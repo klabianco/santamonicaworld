@@ -3051,6 +3051,7 @@ const HOME_APT = { front: 669, mid: -1095, len: 23, deep: 31, f1: 1.5, fh: 3, st
 HOME_APT.doors = [['01', 13.5, -2.5, 'n'], ['02', 19.5, -2.5, 'n'], ['03', 24, 0, 'b'], ['04', 19.5, 2.5, 's'], ['05', 13.5, 2.5, 's']];   // [number, u, v, which wall]
 HOME_APT.startU = 22.8; HOME_APT.startV = .2;   // outside 303, at the far end of the courtyard, facing the way to the stairwell
 const homeST = (u, v) => [HOME_APT.front + u, HOME_APT.mid + v];
+let camPull = 1;   // how far out the camera is allowed (a wall between you and it pulls it in)
 let walkRef = Infinity;   // how high the walker is standing now: picks the floor in the stacked parts of home (Infinity: the top one)
 function inHomeBuilding(o){ if (!o || !o.onLand || !(o.gh > homeBase() + .5)) return false; const [s, t] = landST(o.x, o.y), u = s - HOME_APT.front, v = t - HOME_APT.mid;   // (up the steps, in the passage, the courtyard or the stairwell, or on a catwalk)
   return u > -HOME_APT.steps && u < HOME_APT.deep && Math.abs(v) < HOME_APT.len/2; }
@@ -4470,13 +4471,13 @@ function poseLife(m, o, dt){ const u = m.userData, v = Math.hypot(o.vx || 0, o.v
   if (moving){ const amp = run ? 1 : .7; m.position.y += Math.abs(Math.cos(ph))*(run ? .07 : .035) - (run ? .03 : .015); m.rotation.z += run ? .14 : .03;   // (bob; lean forward into a run)
     u.body.rotation.x = sw*(run ? .16 : .09);   // (hips and shoulders counter-twist)
     u.arms.la.sh.rotation.set(0, 0, Math.PI - sw*.65*amp); u.arms.ra.sh.rotation.set(0, 0, Math.PI + sw*.65*amp); u.arms.la.sh.rotation.x = -.08; u.arms.ra.sh.rotation.x = .08;
-    const eb = run ? -1.35 : -.3; u.arms.la.el.rotation.set(0, 0, eb - Math.max(0, sw)*(run ? .2 : .35)); u.arms.ra.el.rotation.set(0, 0, eb - Math.max(0, -sw)*(run ? .2 : .35));
+    const eb = run ? 1.35 : .3; u.arms.la.el.rotation.set(0, 0, eb + Math.max(0, -sw)*(run ? .2 : .35)); u.arms.ra.el.rotation.set(0, 0, eb + Math.max(0, sw)*(run ? .2 : .35));   // (elbows bend forward, + is forward: more as each arm swings forward)
     u.legs.ll.hp.rotation.z = sw*.6*amp; u.legs.rl.hp.rotation.z = -sw*.6*amp;
     u.legs.ll.kn.rotation.z = -Math.max(0, -Math.sin(ph - .6))*(run ? 1.3 : .8); u.legs.rl.kn.rotation.z = -Math.max(0, Math.sin(ph - .6))*(run ? 1.3 : .8);
     for (const [id, f] of [['ll', 1], ['rl', -1]]){ const L = u.legs[id], roll = Math.sin(ph*f + .4)*.25; for (const ft of [L.ft, L.sh]) if (ft) ft.rotation.x = 0, ft.rotation.y = roll*.0, ft.rotation.z = Math.PI/2 + roll*.6; } }
   else { const t = time, br = Math.sin(t*1.6)*.5 + .5, shift = Math.sin(t*.37);   // (breathing, a slow weight shift)
     if (u.torso && u.tee){ u.tee.scale.x *= 1; } m.position.y += br*.004; u.body.rotation.x = shift*.02; m.rotation.x += shift*.025;
-    u.arms.la.sh.rotation.set(-.06, 0, Math.PI - .05 - br*.025); u.arms.ra.sh.rotation.set(.06, 0, Math.PI + .05 + br*.025); u.arms.la.el.rotation.set(0, 0, -.18); u.arms.ra.el.rotation.set(0, 0, -.18);
+    u.arms.la.sh.rotation.set(-.06, 0, Math.PI - .05 - br*.025); u.arms.ra.sh.rotation.set(.06, 0, Math.PI + .05 + br*.025); u.arms.la.el.rotation.set(0, 0, .18); u.arms.ra.el.rotation.set(0, 0, .18);
     u.legs.ll.hp.rotation.z = .02 + shift*.03; u.legs.rl.hp.rotation.z = -.02 + shift*.03; u.legs.ll.kn.rotation.z = -Math.max(0, shift)*.08; u.legs.rl.kn.rotation.z = -Math.max(0, -shift)*.08;
     for (const id of ['ll', 'rl']){ const L = u.legs[id]; for (const ft of [L.ft, L.sh]) if (ft) ft.rotation.set(0, 0, Math.PI/2); } } }
 /* The real person (Microsoft Rocketbox "Male_Adult_01", MIT license: a scanned-quality rigged human, converted to a 0.9 MB file): the game keeps
@@ -4637,7 +4638,7 @@ function poseWalk(m, ph, moving){
   const sw = moving ? Math.sin(ph) : 0;
   u.body.rotation.set(0, 0, 0);
   u.arms.la.sh.rotation.set(0, 0, Math.PI - sw*.55); u.arms.ra.sh.rotation.set(0, 0, Math.PI + sw*.55);
-  u.arms.la.el.rotation.set(0, 0, -.25); u.arms.ra.el.rotation.set(0, 0, -.25);
+  u.arms.la.el.rotation.set(0, 0, .25); u.arms.ra.el.rotation.set(0, 0, .25);
   u.legs.ll.hp.rotation.z = sw*.55; u.legs.rl.hp.rotation.z = -sw*.55;
   u.legs.ll.kn.rotation.z = -Math.max(0, -sw)*.6; u.legs.rl.kn.rotation.z = -Math.max(0, sw)*.6;
 }
@@ -7025,7 +7026,7 @@ const BRAND_MENU = {   // what the real places sell (a few favorites each)
   'Uovo': [M('🍝', 'Cacio e pepe', 19), M('🥣', 'Tortellini in brodo', 21), M('🍝', 'Tagliatelle al ragù', 22), M('🍰', 'Tiramisu', 11)],
   'Elephante': [M('🍆', 'Whipped eggplant dip with flatbread', 16), M('🍕', 'Wood-fired pizza', 22), M('🍝', 'Rooftop pasta', 26)],
   'SUGARFISH by sushi nozawa': [M('🍣', "'Trust Me' set (Nozawa's chef's choice)", 42), M('🍣', "'Trust Me Lite'", 32), M('🦀', 'Blue crab hand roll', 9)],
-  'Farmers Market': [M('🍓', 'Basket of strawberries', 6), M('🍊', 'Bag of oranges', 5), M('🥑', 'Avocado', 3), M('🥕', 'Bunch of carrots', 3), M('🍑', 'Peach', 2), M('🍯', 'Jar of honey', 8, 'play', { say: 'Honey from bees just up the coast!' }), M('🌻', 'Sunflowers', 10, 'play', { say: 'Fresh from the farm this morning!' })],   // (the Downtown Farmers Market on Arizona Ave: see MARKET)
+  'Farmers Market': [M('🍓', 'Basket of strawberries', 6), M('🍊', 'Bag of oranges', 5), M('🥑', 'Avocado', 3), M('🥕', 'Bunch of carrots', 3), M('🍑', 'Peach', 2), M('🍯', 'Jar of honey', 8, 'play', { say: 'Honey from bees just up the coast!' }), M('🌻', 'Sunflowers', 10, 'play', { say: 'Big and bright, fresh from the farm this morning!' })],   // (the Downtown Farmers Market on Arizona Ave: see MARKET)
   'Crab Station': [M('🦀', 'Dungeness crab cocktail', 14), M('🥣', 'Clam chowder in a sourdough bread bowl', 12), M('🍤', 'Shrimp cocktail', 10)], "Frankie's Crab Stand": [M('🦀', 'Steamed Dungeness crab', 16), M('🥣', 'Clam chowder bread bowl', 12)], 'Supreme Crab': [M('🦀', 'Crab sandwich on sourdough', 15), M('🥣', 'Clam chowder', 9)],
   'Boudin Bakery': [M('🍞', 'Sourdough loaf', 8), M('🐢', 'Turtle-shaped sourdough', 10), M('🥣', 'Clam chowder in a bread bowl', 12)], 'In-N-Out Burger': [M('🍔', 'Double-Double', 8), M('🍟', 'Fries', 4), M('🥤', 'Chocolate shake', 5, 'drink')],
   'Ghirardelli': [M('🍨', 'Hot fudge sundae', 12), M('🍫', 'Chocolate squares', 6), M('☕', 'Hot cocoa', 5, 'drink')], 'Buena Vista Cafe': [M('🍳', 'Breakfast', 12), M('☕', 'Hot cocoa', 5, 'drink')], "Alioto's": [M('🐟', 'Fish and chips', 15), M('🦀', 'Cioppino', 20)], "Scoma's": [M('🐟', 'Sand dabs', 18), M('🦀', 'Crab cakes', 16)],
@@ -7105,7 +7106,9 @@ const BRAND_MENU = {   // what the real places sell (a few favorites each)
   'Apple Store': [M('📱', 'iPhone', 300, 'selfie'), M('🎧', 'AirPods', 120, 'tune'), M('⌚', 'Apple Watch', 200, 'time')],
   'Google Store': [M('📱', 'Pixel phone', 250, 'selfie'), M('🎧', 'Pixel Buds', 100, 'tune')], 'T-Mobile': [M('📱', 'Phone', 150, 'selfie')] };
 const PLAY_VERB = [[/lip gloss/i, 'Put it on'], [/nail polish/i, 'Paint your nails'], [/lotion/i, 'Rub it on'], [/yo-yo/i, 'Yo-yo it'], [/duck/i, 'Squeeze it'], [/snow globe/i, 'Shake it'], [/necklace/i, 'Put it on'], [/keychain/i, 'Jingle it'], [/postcard/i, 'Read it'], [/lego/i, 'Build it'],
-  [/tote/i, 'Swing it'], [/fossil|space rock/i, 'Look closer'], [/geode/i, 'Crack it open'], [/microphone/i, 'Sing'], [/pen\b/i, 'Doodle'], [/figure/i, 'Play']];
+  [/tote/i, 'Swing it'], [/fossil|space rock|shark tooth|polished stones/i, 'Look closer'], [/geode/i, 'Crack it open'], [/microphone/i, 'Sing'], [/pens?\b/i, 'Doodle'], [/figure/i, 'Play'],
+  [/sunflower/i, 'Hold them up'], [/bait/i, 'Bait a hook'], [/towel/i, 'Spread it out'], [/crystal/i, 'Hold it to the light'], [/cards/i, 'Shuffle them'], [/bracelet/i, 'Put it on'], [/bubble/i, 'Blow bubbles'],
+  [/honey/i, 'Taste it'], [/notebook/i, 'Write in it'], [/magnet/i, 'Look at it'], [/sunscreen/i, 'Put it on']];   // (every item does what you'd really do with it: nothing just says Play unless it's a toy)
 const playVerb = n => (PLAY_VERB.find(([re]) => re.test(n || '')) || [0, 'Play'])[1];
 const ACT_DO = { ball: 'Play', froyo: 'Eat a spoonful', gacha: 'Open it', puzzle: 'Do the puzzle', game: 'Play', lick: 'Lick', eat: 'Eat', drink: 'Drink', hug: 'Hug', read: 'Read', play: 'Play', selfie: 'Take a selfie', tune: 'Play music', time: 'Check the time', spritz: 'Spritz' };
 const ACT_SAY = { gacha: 'Tap Open it to see what you got', puzzle: 'Tap Do the puzzle', game: 'Tap Play to play it', eat: 'Tap Eat to eat it', drink: 'Tap Drink to drink it', hug: 'Tap Hug for a big hug', read: 'Tap Read to read it', play: 'Tap Play to play with it', selfie: 'Tap Take a selfie', tune: 'Tap Play music', time: 'Tap Check the time', spritz: 'Tap Spritz' };
@@ -11057,7 +11060,7 @@ function renderStore(){
       if (it.act === 'movie' && r.name === 'The Cube VR'){ closeStore(); startVR(ocean); return; }   // (a real VR swim, not a film)
       if (it.act === 'movie'){ closeStore(); playMovie(`now showing at ${r.name}`); return; }
       if (it.act === 'tattoo'){ save.tattoo = it.e; persist(); flushCloud(); closeStore(); heartsAt = time; banner(`${it.e} New tattoo!`, 'Look at your arm! (It\'s only temporary)'); return; }
-      treat = { ...it, bites: it.bites || (it.act === 'drink' ? 4 : 3) }; closeStore(); banner(`You got the ${it.n.toLowerCase()}!`, ACT_SAY[it.act] || ''); }, on); }
+      treat = { ...it, bites: it.bites || (it.act === 'drink' ? 4 : 3) }; closeStore(); banner(`You got the ${it.n.toLowerCase()}!`, it.act === 'play' ? `Tap ${playVerb(it.n)}` : ACT_SAY[it.act] || ''); }, on); }
   const slots = [...new Set(list.filter(it => it.act === 'wear').map(it => it.slot))].filter(k => worn[k]);   // take off what you're wearing (for free)
   for (const k of slots) card(`<div class="em">${{ hat: '🧢', shirt: '👕', shoes: '👟', shades: '🕶️' }[k]}</div><h3>Take it off</h3><p>${{ hat: 'Your cap', shirt: 'Back to your blue T-shirt', shoes: 'Your sneakers', shades: 'Your sunglasses' }[k]}</p>`, 'Take it off', () => {
     const w = { ...save.wear }; delete w[k]; save.wear = w; persist(); flushCloud(); sfx(520, .08, 'triangle', .05); renderStore(); }, false, 'secondary');
@@ -13832,9 +13835,12 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
     _tp.set(px - fx*d, Math.max(floorY, py + h), pz - fz*d); _tl.set(px + fx*3.2, py - .2 + sub*.1, pz + fz*3.2); }
   if (kind !== 'title' && kind !== 'house' && (_tp.x/U > coastX(_tp.z/U) - 300 || (ocean && onPierNow(ocean)))){
     if ((kind === 'car' || kind === 'ocean') && ocean?.onLand && !inHomeBuilding(ocean)){   // in town: a wall between you and the camera pulls the camera in close (rather than up onto the roof)
-      const ex = _tp.x - px, ey = _tp.y - py, ez = _tp.z - pz; let f = 1;
-      for (let k = 2; k <= 14; k++){ const q = k/14; if (walkH((px + ex*q)/U, (pz + ez*q)/U) > py + ey*q - .25){ f = Math.max(.12, (k - 1.5)/14); break; } }
-      if (f < 1) _tp.set(px + ex*f, py + ey*f, pz + ez*f); }
+      const ex = _tp.x - px, ey = _tp.y - py, ez = _tp.z - pz, h0 = Math.min(1.4, ey);   // (the line from your head, so a counter or table beside you doesn't count as a wall)
+      const pull = (ax, az) => { for (let k = 2; k <= 14; k++){ const q = k/14; if (walkH((px + ax*q)/U, (pz + az*q)/U) > py + h0 + (ey - h0)*q - .25) return Math.max(.12, (k - 1.5)/14); } return 1; };
+      let f = pull(ex, ez);
+      if (kind === 'ocean' && roomAt(...landST(px/U, pz/U), true)){ const L = Math.hypot(ex, ez); for (let i = 0; i < 12; i++){ const a = i*Math.PI/6; f = Math.min(f, pull(Math.cos(a)*L, Math.sin(a)*L)); } }   // in a shop: as far out as it can go all the way round, so turning the camera doesn't zoom it in and out
+      camPull = f < camPull ? f : Math.min(f, camPull + dt*.7); f = camPull;   // (in at once, so you never see through the wall, but back out slowly: turning the camera round in a little shop or walking out the door doesn't pump it in and out)
+      if (f < 1) _tp.set(px + ex*f, py + ey*f, pz + ez*f); } else camPull = 1;
     const gh = walkH(_tp.x/U, _tp.z/U) + .8; if (_tp.y < gh) _tp.y = gh;   // (never inside the bluff)
     const rr = kind === 'ocean' && ocean?.onLand && !ocean.car ? roomAt(...landST(ocean.x, ocean.y), true) : null;   // (in a shop: under its ceiling, upstairs or down)
     if (rr){ const lv = rr.lvs && rr.lvs[jrCeilLv(rr, ocean.gh ?? rr.floor, ...landST(_tp.x/U, _tp.z/U))], cy = lv ? lv.y + lv.ceil - .25 : downIn(ocean) ? rr.down.yB + 3.9 : rr.floor + (rr.ceil || 3.5) - .25; if (_tp.y > cy) _tp.y = cy; }

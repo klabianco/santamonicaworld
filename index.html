@@ -249,6 +249,7 @@
   .coin{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#ffc53d 45%,#c98a10);box-shadow:inset 0 0 0 2px #b07a10}
   .shopgroup{grid-column:1/-1;margin:6px 0 -2px;font-family:var(--display);font-weight:400;font-size:20px;color:var(--deep)}
   .shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  #bagItems h3.sect{margin:14px 0 8px} #bagItems .item.on{border-color:#43a047} #bagItems .row2b{display:flex;gap:6px;flex-wrap:wrap} #bagItems .row2b .btn{flex:1;min-width:110px}
   .item{background:#fff;border:3px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:6px;text-align:left}
   .item h3{margin:0;font-family:var(--display);font-weight:400;font-size:20px}
   .item p{margin:0;font-size:13px;font-weight:700;color:var(--muted);line-height:1.35}
@@ -459,6 +460,7 @@
     <div class="hudrow"><div class="chip mph" id="mphChip" hidden><b id="mphVal">0</b><span>mph</span></div>
     <div class="chip coins" id="coinChip"><span class="coin" aria-hidden="true"></span><b id="coinVal">0</b></div></div>
     <div class="hudrow"><button class="chip phonechip" id="phoneBtn" type="button" aria-label="Phone">📱<b id="phoneBadge" hidden></b></button>
+    <button class="chip phonechip" id="bagBtn" type="button" aria-label="Backpack">🎒<b id="bagBadge" hidden></b></button>
     <button class="chip" id="swimmerBtn" type="button">Menu</button>
     <button class="chip" id="viewBtn" type="button">View</button></div>
     <div class="hudrow"><button class="chip build" id="buildBtn" type="button" hidden>Build</button>
@@ -656,6 +658,14 @@
     <input id="boothQ" class="bq" type="search" placeholder="🔎 Search: Kyoto, pier, Disneyland..." autocomplete="off" enterkeyhint="go">
     <div id="boothList" class="booths"></div>
     <div class="row2"><button id="boothClose" class="btn secondary" type="button">Close</button></div></div>
+</div>
+<div id="bagPanel" class="overlay" hidden>
+  <div class="panel">
+    <div><p class="kicker">🎒 Your backpack</p><h2>Your stuff</h2></div>
+    <p class="savechip" id="bagNote"></p>
+    <div id="bagItems"></div>
+    <div class="row2"><button id="bagClose" class="btn secondary" type="button">Close</button></div>
+  </div>
 </div>
 <div id="storePanel" class="overlay" hidden>
   <div class="panel">
@@ -860,7 +870,7 @@ const SITE_URL = 'https://klabianco.github.io/santamonicaworld/';   // (it was /
 function saveCode(sv){ const { updatedAt, ...d } = sv; return btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function readSaveCode(c){ try { const d = JSON.parse(decodeURIComponent(escape(atob(c.replace(/-/g, '+').replace(/_/g, '/'))))); return d && typeof d === 'object' && Array.isArray(d.worlds) ? d : null; } catch(e){ return null; } }
 function readLocal(){ try { const s = localStorage.getItem(LOCAL_KEY) || localStorage.getItem('swimworlds.v1'); return s ? migrate(JSON.parse(s)) : null; } catch(e){ return null; } }
-function persist(){ try { localStorage.setItem(LOCAL_KEY, JSON.stringify(save)); } catch(e){} if (account) cloudDirty = true; }
+function persist(){ try { if (typeof treat !== 'undefined') save.hand = treat ? bagSafe(treat) : null; } catch(e){} try { localStorage.setItem(LOCAL_KEY, JSON.stringify(save)); } catch(e){} if (account) cloudDirty = true; }
 async function flushCloud(){
   if (!account || !cloudDirty) return; cloudDirty = false;
   try { await account.db.doc(`data/users/${account.uid}/save`).set({ ...save, updatedAt: Date.now() }); }
@@ -2531,7 +2541,7 @@ const newOcean = () => ({ ...((([x, y]) => ({ x, y }))(landXY(...homeST(HOME_APT
 function startOcean(){
   updShipChest();
   if (save.char !== 'swimmer'){ save.char = 'swimmer'; persist(); }   // you always start at home as yourself, a person (change into an animal in the Menu)
-  syncHouse(); placeLighthouse(); ocean = newOcean(); save.houseFound = true;
+  syncHouse(); placeLighthouse(); ocean = newOcean(); save.houseFound = true; if (!treat && save.hand?.e) treat = save.hand; bagBadge();   // (still holding what you had last time)
   { const [s, t] = PROM_START, [x, y] = landXY(s, t), [dx, dy] = landXY(PROM_DINOS[1][0], PROM_DINOS[1][1]); Object.assign(ocean, { x, y, gh: landH(s, t), ang: Math.atan2(dy - y, dx - x) }); }   // (Kevin's pick: start on the Promenade, not at home)
   awardWhalePrize(ocean);
   if (save.whaleQuest?.reward && !krakenBeaten()) ocean.held = 'sunstone';
@@ -7061,7 +7071,7 @@ const BRAND_MENU = {   // what the real places sell (a few favorites each)
   'Boudin Bakery': [M('🍞', 'Sourdough loaf', 8), M('🐢', 'Turtle-shaped sourdough', 10), M('🥣', 'Clam chowder in a bread bowl', 12)], 'In-N-Out Burger': [M('🍔', 'Double-Double', 8), M('🍟', 'Fries', 4), M('🥤', 'Chocolate shake', 5, 'drink')],
   'Ghirardelli': [M('🍨', 'Hot fudge sundae', 12), M('🍫', 'Chocolate squares', 6), M('☕', 'Hot cocoa', 5, 'drink')], 'Buena Vista Cafe': [M('🍳', 'Breakfast', 12), M('☕', 'Hot cocoa', 5, 'drink')], "Alioto's": [M('🐟', 'Fish and chips', 15), M('🦀', 'Cioppino', 20)], "Scoma's": [M('🐟', 'Sand dabs', 18), M('🦀', 'Crab cakes', 16)],
   'Starbucks': [M('🍫', 'Hot chocolate', 6, 'drink'), M('🥤', 'Pink Drink', 7, 'drink'), M('🍭', 'Cake pop', 4), M('🥤', 'Frappuccino', 8, 'drink')],
-  'The Coffee Bean & Tea Leaf': [M('🥤', 'Ice Blended', 8, 'drink'), M('🍫', 'Hot cocoa', 6, 'drink'), M('🍪', 'Cookie', 4)],
+  'The Coffee Bean & Tea Leaf': [M('🥤', 'Ice Blended', 8, 'drink'), M('☕', 'Hot cocoa', 6, 'drink'), M('🍪', 'Cookie', 4)],
   'Chipotle': [M('🌯', 'Burrito', 12), M('🌮', 'Tacos', 10), M('🥑', 'Chips & guac', 6)],
   "Raising Cane's": [M('🍗', 'Chicken fingers', 12), M('🍟', 'Crinkle fries', 5), M('🍋', 'Lemonade', 4, 'drink')],
   "Wetzel's Pretzels": [M('🥨', 'Pretzel', 6), M('🌭', 'Wetzel Dog', 7), M('🍋', 'Lemonade', 4, 'drink')],
@@ -10880,6 +10890,7 @@ function placeAction(o){   // what you can do right where you're standing (or nu
   if (!o || mode !== 'ocean' || !o.onLand || o.car) return null;
   if (o.workout?.k === 'sit') return { label: '🧍 Stand up', go: stopWorkout }; if (o.workout?.k === 'slide') return null; if (o.workout?.k === 'spin') return { label: '🛑 Get off the spinner', go: stopWorkout };
   { const b = !o.workout && boothAt(o); if (b) return { label: '🌀 Use the teleport', go: () => openBooth(b) }; }
+  if (!o.workout && atMyDoor(o) && [treat, ...(save.bag || [])].some(homeOK)) return { label: '🏠 Put things out by your door', go: openBag };
   if (!o.workout && o.onLand && !o.car && PALI_SPOTS.length){ const [ps, pt] = landST(o.x, o.y); if (ps > 300 && ps < 420 && pt < 0){ const P = PALI_SPOTS.find(q => Math.hypot(q.s - ps, q.t - pt) < q.r); if (P) return P; } }   // (Palisades Park)
   if (!o.workout && fountainNear(o)) return { label: '💧 Drink from the fountain', go: () => { initAudio(); quench(100); [520, 640, 760].forEach((f, i) => sfx(f, .12, 'sine', .03, i*.1)); banner('💧 Gulp gulp gulp', 'Cold, fresh and free. Not thirsty any more'); } };
   { const K = kioskNear(o); if (K) return { label: '🕹️ Play on the touchscreen', go: openKiosk }; }
@@ -11122,7 +11133,7 @@ function renderStore(){
   $('storeNote').textContent = `You have ${save.coins || 0} coins.` + (menu === 'scoops' ? ` Pick up to 3 scoops: 1 for ${SCOOP_PRICE[1]}, 2 for ${SCOOP_PRICE[2]}, 3 for ${SCOOP_PRICE[3]} coins.` : '');
   const card = (html, label, onclick, disabled = false, cls = 'primary') => { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = html; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = label; b.disabled = disabled; b.onclick = onclick; d.appendChild(b); box.appendChild(d); return d; };
   cv.hidden = menu !== 'scoops' && menu !== 'froyo';
-  const waterCard = () => card(`<div class="em">💧</div><h3>Cup of water</h3><p>Free: just ask</p>`, 'Free · ask for one', () => { treat = { ...WATER_CUP, bites: 4 }; closeStore(); banner('💧 Here you go!', 'A cup of water, free. Tap Drink'); });
+  const waterCard = () => card(`<div class="em">💧</div><h3>Cup of water</h3><p>Free: just ask</p>`, 'Free · ask for one', () => { give({ ...WATER_CUP, bites: 4 }); closeStore(); banner('💧 Here you go!', 'A cup of water, free. Tap Drink'); });
   if (menu === 'froyo'){ froyoStore(r, card, box, cv); waterCard(); return; }
   if (menu === 'scoops'){ const fl = SCOOPS[r.name] || SCOOPS[''];
     cv.innerHTML = cone.map(i => `<i style="background:${fl[i][1]}"></i>`).reverse().join('') + '<b></b>' + `<p>${cone.length ? cone.map(i => fl[i][0]).join(' + ') : 'Your cone is empty. Pick a flavor!'}</p>`;
@@ -11147,21 +11158,77 @@ function renderStore(){
           if (has){ const a = document.createElement('a'); a.className = 'btn secondary'; a.href = amazonUrl(B.asin); a.target = '_blank'; a.rel = 'noopener'; a.textContent = '🛒 Get it on Amazon'; d.appendChild(a); } continue; }
         const d = card(`${face}<h3>${htmlText(B.title)}</h3><p>${htmlText(B.kind)}</p>`, '📖 Read it', () => openBook(id, 'store'));
         const b = document.createElement('button'); b.type = 'button'; b.className = 'btn secondary'; b.textContent = mine ? "It's yours" : 'Buy · 15 coins'; b.disabled = mine;
-        b.onclick = () => { if (!payFor(15, 'that book')) return; treat = { e: B.e, n: B.title, act: 'read', book: id, page: 0 }; closeStore(); banner(`${B.title} is yours!`, 'Tap Read to read it anywhere'); }; d.appendChild(b); } }
+        b.onclick = () => { if (!payFor(15, 'that book')) return; give({ e: B.e, n: B.title, act: 'read', book: id, page: 0 }); closeStore(); banner(`${B.title} is yours!`, 'Tap Read to read it anywhere'); }; d.appendChild(b); } }
     if (!storeDown) return; const h = document.createElement('h3'); h.className = 'sect'; h.textContent = 'Toys, games & records'; box.appendChild(h); }
   const worn = save.wear || {}, list0 = menu === 'books' ? DOWN_MENU : menu, list = list0.some(it => ['eat', 'drink', 'lick', 'froyo'].includes(it.act)) ? [...list0, WATER_CUP] : list0;   // (anywhere that sells food or drinks gives you a cup of water free)
   for (const it of list){ const on = it.act === 'wear' && worn[it.slot] === wearKey(it);
     card(`<div class="em">${it.slot === 'shades' && it.col ? `<svg viewBox="0 0 64 32" width="52" height="26"><path d="M2 8h60M30 10q2-3 4 0" stroke="#333" stroke-width="3" fill="none"/><ellipse cx="16" cy="16" rx="13" ry="10" fill="${it.col}" stroke="#333" stroke-width="2"/><ellipse cx="48" cy="16" rx="13" ry="10" fill="${it.col}" stroke="#333" stroke-width="2"/><path d="M8 12q5-4 10-1M40 12q5-4 10-1" stroke="rgba(255,255,255,.7)" stroke-width="2" fill="none"/></svg>` : it.e}</div><h3>${htmlText(it.n)}</h3><p>${it.water ? 'Free: just ask' : it.act === 'wear' ? 'Wear it around town' : it.act === 'movie' ? 'Watch the movie, Ocean Wonders' : ACT_SAY[it.act] ? 'Carry it around' : ''}</p>`, on ? "You're wearing it" : it.p ? `Buy · ${it.p} coins` : 'Free · ask for one', () => {
       if (it.p && !payFor(it.p, `the ${it.n.toLowerCase()}`)) return;
-      if (it.act === 'wear'){ save.wear = { ...(save.wear || {}), [it.slot]: wearKey(it) }; persist(); flushCloud(); closeStore(); if (it.slot === 'phones'){ const i = (Math.random()*SONGS.length)|0; playSong(i, 'hand'); banner('🎧 Headphones on!', `Now playing: ${SONGS[i].title}. Change songs in the 📱 music app`); } else banner(`You're wearing the ${it.n.toLowerCase()}!`, it.slot === 'shades' ? 'Tap View for your eyes: everything looks tinted' : 'Looking good'); return; }
+      if (it.act === 'wear'){ closetAdd(it); save.wear = { ...(save.wear || {}), [it.slot]: wearKey(it) }; persist(); flushCloud(); closeStore(); if (it.slot === 'phones'){ const i = (Math.random()*SONGS.length)|0; playSong(i, 'hand'); banner('🎧 Headphones on!', `Now playing: ${SONGS[i].title}. Change songs in the 📱 music app`); } else banner(`You're wearing the ${it.n.toLowerCase()}!`, it.slot === 'shades' ? 'Tap View for your eyes: everything looks tinted' : 'Looking good'); return; }
       if (it.act === 'movie' && r.name === 'The Cube VR'){ closeStore(); startVR(ocean); return; }   // (a real VR swim, not a film)
       if (it.act === 'movie'){ closeStore(); playMovie(`now showing at ${r.name}`); return; }
       if (it.act === 'tattoo'){ save.tattoo = it.e; persist(); flushCloud(); closeStore(); heartsAt = time; banner(`${it.e} New tattoo!`, 'Look at your arm! (It\'s only temporary)'); return; }
-      treat = { ...it, bites: it.bites || (it.act === 'drink' ? 4 : 3) }; closeStore(); banner(`You got the ${it.n.toLowerCase()}!`, it.act === 'play' ? `Tap ${playVerb(it.n)}` : ACT_SAY[it.act] || ''); }, on); }
+      give({ ...it, bites: it.bites || (it.act === 'drink' ? 4 : 3) }); closeStore(); banner(`You got the ${it.n.toLowerCase()}!`, it.act === 'play' ? `Tap ${playVerb(it.n)}` : ACT_SAY[it.act] || ''); }, on); }
   const slots = [...new Set(list.filter(it => it.act === 'wear').map(it => it.slot))].filter(k => worn[k]);   // take off what you're wearing (for free)
   for (const k of slots) card(`<div class="em">${{ hat: '🧢', shirt: '👕', shoes: '👟', shades: '🕶️' }[k]}</div><h3>Take it off</h3><p>${{ hat: 'Your cap', shirt: 'Back to your blue T-shirt', shoes: 'Your sneakers', shades: 'Your sunglasses' }[k]}</p>`, 'Take it off', () => {
     const w = { ...save.wear }; delete w[k]; save.wear = w; persist(); flushCloud(); sfx(520, .08, 'triangle', .05); renderStore(); }, false, 'secondary');
 }
+/* Home: take things home and put them out by your door (303, on the top floor's walkway). Flowers go in a pot by the door; little
+   things (snow globes, fossils, the duck...) go on a small table beside it. They stay there, and you can take them back any time. */
+const HOME_FLOWER = /sunflower|flower|rose|tulip|bouquet|daisy|orchid/i, HOME_SMALL = /snow globe|fossil|geode|crystal|stone|shell|rock|magnet|lego|figure|duck|keychain|postcard|tooth|yo-yo|cards|notebook|honey|tote|necklace|bracelet|capsule|plush|toy|book/i;
+const homeOK = it => !!it && (HOME_FLOWER.test(it.n || '') || HOME_SMALL.test(it.n || '') || it.act === 'read');
+const atMyDoor = o => { if (!o?.onLand || o.car || !inHomeBuilding(o)) return false; const [s, t] = landST(o.x, o.y), [ds, dt] = homeST(HOME_APT.startU, HOME_APT.startV); return Math.hypot(s - ds, t - dt) < 3 && Math.abs((o.gh ?? 0) - homeFloor(3)) < 1; };
+let decorGrp = null;
+function drawHomeDecor(){ if (!coastGroup) return; if (decorGrp){ decorGrp.parent?.remove(decorGrp); decorGrp.traverse(q => { q.geometry?.dispose?.(); }); } decorGrp = new THREE.Group(); coastGroup.add(decorGrp);
+  const D = save.homeDecor || [], y0 = homeFloor(3), at = (u, v, y) => { const [x, z] = landXY(...homeST(u, v)); return [x*U, y, z*U]; };
+  const flowers = D.filter(it => HOME_FLOWER.test(it.n || '')), small = D.filter(it => !HOME_FLOWER.test(it.n || ''));
+  if (flowers.length){ const pot = new THREE.Mesh(new THREE.CylinderGeometry(.24, .18, .45, 14), std(0xb5653a, .8)); pot.position.set(...at(23.3, 1.25, y0 + .22)); decorGrp.add(pot);
+    const stem = std(0x3f7a2e, .8), petal = std(0xffc72c, .6), mid = std(0x5a3a1a, .8), R = mulberry(5);
+    for (let k = 0; k < Math.min(7, 3*flowers.length); k++){ const a = k*2.4, r = .08 + R()*.08, h = .7 + R()*.35, [px, py, pz] = at(23.3 + Math.cos(a)*r, 1.25 + Math.sin(a)*r, y0 + .45);
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(.015, .02, h, 5), stem); st.position.set(px, py + h/2, pz); decorGrp.add(st);
+      const head = new THREE.Group(); head.position.set(px, py + h, pz); head.rotation.set(-.5 + R()*.3, a, 0); decorGrp.add(head);
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .02, 16), petal); disc.rotation.x = Math.PI/2; head.add(disc); const c = new THREE.Mesh(new THREE.CylinderGeometry(.065, .065, .03, 12), mid); c.rotation.x = Math.PI/2; c.position.z = .012; head.add(c); } }
+  if (small.length){ const top = new THREE.Mesh(new THREE.BoxGeometry(.8, .05, .45), std(0x8d6e53, .7)); top.position.set(...at(22.6, -1.3, y0 + .72)); decorGrp.add(top);
+    for (const [du, dv] of [[-.35, -.18], [.35, -.18], [-.35, .18], [.35, .18]]){ const l = new THREE.Mesh(new THREE.BoxGeometry(.04, .7, .04), std(0x6d5440, .7)); l.position.set(...at(22.6 + du, -1.3 + dv, y0 + .35)); decorGrp.add(l); }
+    small.slice(0, 6).forEach((it, k) => { const sp = sprite(labelTex(it.e, 'rgba(0,0,0,0)', '#000', 128, 128, 100), .26, .26); sp.position.set(...at(22.6 - .3 + (k % 3)*.3, -1.3 + (k < 3 ? -.1 : .1), y0 + .88)); decorGrp.add(sp); }); } }
+function putAtHome(it){ save.homeDecor = [...(save.homeDecor || []), bagSafe(it)].slice(-12); persist(); flushCloud(); drawHomeDecor(); [523, 659, 784].forEach((f, i) => sfx(f, .1, 'triangle', .04, i*.08));
+  banner(`🏠 ${it.e} Home sweet home`, HOME_FLOWER.test(it.n || '') ? `Your ${it.n.toLowerCase()} are in a pot by your door` : `Your ${(it.n || 'thing').toLowerCase()} is on the little table by your door`); }
+/* The backpack 🎒: everything you buy is kept. Buy something new and what you were holding goes in the backpack (nothing just vanishes);
+   take it out to hold it again, or throw it away (two taps). Clothes you've bought stay in it to wear again. Your Swim World gear is in
+   there too, with an on/off switch for each piece. What you're holding is still in your hand next time. */
+const BAG_MAX = 40, BAG_KEYS = ['e', 'n', 'p', 'act', 'say', 'bites', 'book', 'page', 'scoops', 'licks', 'cup', 'ball', 'left', 'water', 'protein', 'col', 'slot', 'g', 'kind', 'open', 'roast', 'burnt'];
+const bagSafe = it => { if (!it) return null; try { const o = {}; for (const k of BAG_KEYS) if (it[k] != null && typeof it[k] !== 'function') o[k] = typeof it[k] === 'string' ? it[k].slice(0, 90) : it[k]; return JSON.parse(JSON.stringify(o)); } catch(e){ return null; } };   // (just what's needed to hold it again: online saves have to stay small)
+function bagPut(it, quiet){ const c = bagSafe(it); if (!c) return; save.bag = [c, ...(save.bag || [])].slice(0, BAG_MAX); persist(); flushCloud(); bagBadge(); if (!quiet) banner(`🎒 ${it.e} In your backpack`, `Your ${(it.n || 'thing').toLowerCase()} is safe in your backpack. Tap 🎒 to take it out`); }
+function give(it){ if (treat && treat !== it) bagPut(treat, true); treat = it; return it; }   // (hold something new: what you had goes in the backpack)
+function closetAdd(it){ const key = wearKey(it), C = save.closet || []; if (C.some(c => c.key === key)) return; save.closet = [...C, { key, slot: it.slot, e: it.e, n: it.n, col: it.col || null, g: it.g || null }]; }
+function bagBadge(){ const b = $('bagBadge'); if (!b) return; const n = (save.bag || []).length; b.hidden = !n; b.textContent = n; }
+let bagArm = -1;
+function openBag(){ if (!playing() || paused) return; initAudio(); paused = true; ptr.down = false; bagArm = -1; renderBag(); $('bagPanel').hidden = false; resetPick(); }
+function closeBag(){ $('bagPanel').hidden = true; paused = false; graceAfterPause(); resetPick(); }
+function renderBag(){ const box = $('bagItems'), o = ocean; box.innerHTML = ''; if (!o) return;
+  for (const w of Object.entries(save.wear || {})) if (w[1] && !(save.closet || []).some(c => c.key === w[1])){ const v = w[1], g = v.startsWith?.('g:') ? GARMENTS[v.slice(2)] : null; save.closet = [...(save.closet || []), { key: v, slot: w[0], e: { hat: '🧢', shirt: '👕', shoes: '👟', shades: '🕶️', phones: '🎧' }[w[0]] || '👕', n: g ? (g.name || g.id.replace(/_/g, ' ')) : `${w[0]} you're wearing`, col: g ? g.col : v }]; }   // (what you're wearing already counts)
+  const head = t => { const h = document.createElement('h3'); h.className = 'sect'; h.textContent = t; box.appendChild(h); }, grid = () => { const d = document.createElement('div'); d.className = 'shop'; box.appendChild(d); return d; };
+  const card = (into, html, btns, cls = '') => { const d = document.createElement('div'); d.className = 'item' + (cls ? ' ' + cls : ''); d.innerHTML = html; const r = document.createElement('div'); r.className = 'row2b'; for (const [label, fn, k = 'primary'] of btns){ const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + k; b.textContent = label; b.onclick = () => { sfx(620, .06, 'triangle', .04); fn(); }; r.appendChild(b); } d.appendChild(r); into.appendChild(d); return d; };
+  const what = it => it.act === 'read' ? 'A book to read' : it.act === 'play' ? playVerb(it.n) : ACT_DO[it.act] || '';
+  const bag = save.bag || [], closet = save.closet || [];
+  $('bagNote').textContent = bag.length || treat ? `${bag.length} thing${bag.length === 1 ? '' : 's'} in your backpack. Everything you buy is kept here.` : 'Your backpack is empty. Everything you buy is kept here: buy something and see!';
+  const door = atMyDoor(o), homeBtn = (it, take) => door && homeOK(it) ? [['🏠 Put it by your door', () => { take(); putAtHome(it); closeBag(); }]] : [];
+  head('✋ In your hand'); { const g = grid(); if (treat) card(g, `<div class="em">${treat.e}</div><h3>${htmlText(treat.n || '')}</h3><p>${htmlText(what(treat))}</p>`, [...homeBtn(treat, () => { treat = null; }), ['🎒 Put it away', () => { bagPut(treat, true); treat = null; renderBag(); }], ...(bagArm === -2 ? [['🗑️ Yes, throw it away', () => { treat = null; bagArm = -1; renderBag(); }, 'secondary']] : [['🗑️ Throw it away', () => { bagArm = -2; renderBag(); }, 'secondary']])]);
+    else card(g, `<div class="em">🤲</div><h3>Nothing</h3><p>Take something out of your backpack to hold it</p>`, []); }
+  head('🎒 In your backpack'); { const g = grid(); if (!bag.length) card(g, `<div class="em">🎒</div><h3>Empty</h3><p>Shops, cafés and the market: what you buy comes here</p>`, []);
+    bag.forEach((it, i) => card(g, `<div class="em">${it.e}</div><h3>${htmlText(it.n || '')}</h3><p>${htmlText(what(it))}</p>`, [...homeBtn(it, () => { const L = [...(save.bag || [])]; L.splice(i, 1); save.bag = L; bagBadge(); }), ['✋ Take it out', () => { const L = [...(save.bag || [])], [x] = L.splice(i, 1); save.bag = L; if (treat) save.bag = [bagSafe(treat), ...save.bag].filter(Boolean); treat = x; persist(); flushCloud(); bagBadge(); closeBag(); banner(`${x.e} ${x.n}`, x.act === 'play' ? `Tap ${playVerb(x.n)}` : ACT_SAY[x.act] || 'In your hand'); }],
+      bagArm === i ? ['🗑️ Yes, throw it away', () => { const L = [...(save.bag || [])]; L.splice(i, 1); save.bag = L; bagArm = -1; persist(); flushCloud(); bagBadge(); renderBag(); }, 'secondary'] : ['🗑️ Throw it away', () => { bagArm = i; renderBag(); }, 'secondary']])); }
+  { const H = save.homeDecor || []; if (H.length || door){ head('🏠 By your door at home'); const g = grid(); if (!H.length) card(g, `<div class="em">🪴</div><h3>Nothing yet</h3><p>Flowers and souvenirs: tap 🏠 Put it by your door</p>`, []);
+    H.forEach((it, i) => card(g, `<div class="em">${it.e}</div><h3>${htmlText(it.n || '')}</h3><p>${HOME_FLOWER.test(it.n || '') ? 'In a pot by your door' : 'On the little table by your door'}</p>`, door ? [['🎒 Take it back', () => { const L = [...H]; L.splice(i, 1); save.homeDecor = L; bagPut(it, true); drawHomeDecor(); renderBag(); }, 'secondary']] : [])); } }
+  if (!door && [treat, ...bag].some(homeOK)) $('bagNote').textContent += ' Flowers and souvenirs can go home: take them to your door (303, top floor) and open your backpack there.';
+  if (closet.length){ head('👕 Your clothes'); const g = grid(), worn = save.wear || {};
+    for (const c of closet){ const on = worn[c.slot] === c.key; card(g, `<div class="em">${c.col && !String(c.col).startsWith('g:') ? `<span style="display:inline-block;width:34px;height:34px;border-radius:9px;background:${c.col};border:3px solid #fff;box-shadow:0 0 0 2px #ccc;vertical-align:middle"></span>` : c.e}</div><h3>${htmlText(c.n || '')}</h3><p>${on ? "You're wearing it" : 'In your backpack'}</p>`,
+      on ? [['Take it off', () => { const w = { ...save.wear }; delete w[c.slot]; save.wear = w; persist(); flushCloud(); renderBag(); }, 'secondary']] : [['👕 Wear it', () => { save.wear = { ...(save.wear || {}), [c.slot]: c.key }; persist(); flushCloud(); renderBag(); }]], on ? 'on' : ''); } }
+  const gear = SHOP.filter(it => it.id !== 'ship' && ownedLv(it.id));
+  if (gear.length){ head('🐬 Your Swim World gear'); const g = grid();
+    for (const it of gear){ const n = ownedLv(it.id), on = equipped(it.id), info = it.boat ? 'Swim into the water and tap Boats to get in' : it.gadget ? 'Tap its box at the bottom of the screen to hold it' : on ? 'On: it works for every animal' : 'Off for now';
+      card(g, `<div class="em">${it.icon || (it.boat ? '⛵' : '⭐')}</div><h3>${htmlText(it.name)}${n > 1 ? ` · level ${n}` : ''}</h3><p>${info}</p>`, it.boat || it.gadget ? [] : [[on ? 'On ✓ (tap to take off)' : 'Off (tap to put on)', () => { save.off = on ? [...new Set([...(save.off || []), it.id])] : (save.off || []).filter(x => x !== it.id); persist(); flushCloud(); renderBag(); }, on ? 'primary' : 'secondary']], on ? 'on' : ''); } } }
+$('bagBtn').onclick = openBag; $('bagClose').onclick = closeBag;
 function useTreat(){ const o = ocean; if (o?.bike && !paused) return bikeOff(o); if (o?.workout && o.workout.k !== 'sit') return workTap(); if (o?.skating && !paused){ initAudio(); return iceSpin(o); } const it = treat; if (!o || paused) return; if (!it && o.workout?.k === 'sit'){ o.workout.seat?.order?.(); return; } if (!it){ if (inGym(o)){ initAudio(); flex(); } return; } initAudio();
   const done = (t, s) => { treat = null; banner(t, s); };
   if (it.act === 'roast') return roastTap(o, it);
@@ -11191,7 +11258,7 @@ function useTreat(){ const o = ocean; if (o?.bike && !paused) return bikeOff(o);
   else if (it.act === 'spritz'){ heartsAt = time; banner('Spritz!', 'Mmm, smells lovely'); sfx(3000, .2, 'sawtooth', .01, 0, -1500); } }
 const treatTex = {};
 function drawTreat(o, m){   // hold what you bought in your hand (and show the buttons)
-  if (treat && mode === 'ocean' && !o.onLand && !o.car && !(o.jumpY > 0) && !o.onShip && !o.onBoat && !o.vehicle){ banner(`Oh no! Your ${treat.act === 'lick' ? 'ice cream' : treat.n.toLowerCase()} fell in the water`, ''); treat = null; }
+  if (treat && mode === 'ocean' && !o.onLand && !o.car && !(o.jumpY > 0) && !o.onShip && !o.onBoat && !o.vehicle){ if (['lick', 'froyo', 'drink', 'eat', 'roast'].includes(treat.act)) banner(`Oh no! Your ${treat.act === 'lick' ? 'ice cream' : treat.n.toLowerCase()} fell in the water`, ''); else { bagPut(treat, true); banner(`🎒 Into your backpack`, `You tucked your ${treat.n.toLowerCase()} away before you swam`); } treat = null; }
   const w = o.workout, tb = $('treatBtn'), tt = paused || !o.onLand || o.car ? '' : w?.k === 'sit' && !treat ? (w.seat?.order ? '🍴 Order food' : '') : w && w.k !== 'sit' ? (w.k === 'golf' ? (w.phase === 'aim' ? '⛳ Putt! ' + '▮'.repeat(1 + Math.round(w.pow*5)) + '▯'.repeat(5 - Math.round(w.pow*5)) : '⛳ ...') : w.k === 'ride2' && ['bus', 'eline', 'bbb', 'gtram', 'matter'].includes(w.key) ? '' : SPOT[w.k][1] + (w.k === 'weights' && w.n ? ` · ${w.n}` : '')) : o.bike ? (o.bike.scooter ? '🛴 Get off' : '🚲 Get off') : o.skating ? '🌀 Spin' : treat ? `${treat.e} ${treat.act === 'roast' ? (nearPit(o) && !treat.done ? 'Roast' : 'Eat') : treat.act === 'kite' ? (treat.fly ? 'Reel in' : 'Fly it') : treat.act === 'rc' ? 'Drive' : treat.act === 'ball' ? ({ tennis: 'Hit it up', bball: 'Dribble', football: 'Toss it' }[treat.ball] + (treat.n2 ? ` · ${treat.n2}` : '')) : treat.act === 'play' ? playVerb(treat.n) : treat.act === 'fish' ? (treat.bite ? 'Reel in! 🐟' : treat.cast ? 'Reel in' : 'Cast') : ACT_DO[treat.act]}` : inGym(o) ? '💪 Flex' : '';
   if (tb.hidden === !!tt) tb.hidden = !tt; if (tt && tb.firstChild.textContent !== tt) tb.firstChild.textContent = tt;
   placeNow = paused ? null : placeAction(o); if (song && ac && ac.currentTime > song.end){ song = null; if (!$('musicPanel').hidden) renderMusic(); } const bb = $('buyBtn'), bt = placeNow ? placeNow.label : '';
@@ -12764,7 +12831,7 @@ function moveClouds(list, cx, cz){ for (const s of list){ s.visible = !realSky; 
   x = ((x + 350) % 700 + 700) % 700 - 350; s.position.set(cx + x, o.y, cz + z); } }
 
 function buildOcean(){
-  oceanBuilt = true; mergeSouth(); applyLooks();
+  oceanBuilt = true; mergeSouth(); applyLooks(); try { drawHomeDecor(); } catch(e){}
   oceanWaterMesh = new THREE.Mesh(new THREE.PlaneGeometry(256, 256, 256, 256), oceanWater); oceanWaterMesh.rotation.x = -Math.PI/2;
   { const p = oceanWaterMesh.geometry.attributes.position;
     for (let i=0;i<p.count;i++){ const stretch = v => Math.sign(v)*(.5*Math.abs(v) + 1936*Math.pow(Math.max(0,Math.abs(v)-96)/32,3));

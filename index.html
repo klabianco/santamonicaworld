@@ -6678,7 +6678,7 @@ function buildCoast(){
     if (b.apple) continue;   // (the Apple Store is built by hand: buildAppleStore)
     if (inSMP(sc, tc)) continue;
     if (sc > 2600 && b.k === 3 && b.h < 9){ extrude(b.p, b.base, b.top, [0xb7bcbf, 0xa9aeb1, 0xc4c6c4, 0x9fa6aa][hashOf(b) % 4], 0x8e9396, true); continue; }   // (Bergamot Station: the old rail-yard warehouses, gray corrugated metal, no windows)
-    if (BY_HAND.has(b.name)) continue;   // (Casa del Mar and Shutters: see buildBeachHotels)
+    if (BY_HAND.has(b.name) || (b.look && b.look.s === 192 && b.look.t === 132)) continue;   // (Casa del Mar, Shutters and the lifeguard headquarters: see buildBeachHotels)
     if (b.look){ extrude(b.p, b.base + (b.look.lift || 0), b.top, b.look.wall, b.look.roof, b.look.plain, b.fair ? (a, c) => { const ms = (a[0] + c[0])/2, mt = (a[1] + c[1])/2; return inFairLobby(ms, mt) && Math.min(Math.abs(mt - FAIR.fig[2]), Math.abs(mt - FAIR.lobby[2])) > .6; } : null); continue; }   // (the Civic Center and the beach hotels, in their real colors)
     { const H = OCEAN_HOTELS.find(H => Math.abs(s0 - H.box[0]) < 1.5 && Math.abs(t0 - H.box[1]) < 1.5); if (H){ extrude(H.round ? roundCorner(b.p, H.round) : b.p, b.base, H.ht ? b.base + H.ht : b.top, H.c, H.c, true); continue; } }   // (the Georgian and the Shangri-La: see buildOceanHotels)
     { const W = W100.find(W => Math.abs(s0 - W.box[0]) < 1.5 && Math.abs(t0 - W.box[1]) < 1.5); if (W){ extrude(W.r ? roundRect(W.box, W.r) : b.p, b.base, b.top, 0xf4f4f1, 0xdcdad4, true); continue; } }   // (100 Wilshire: white, its window ribbons in buildW100)
@@ -10021,6 +10021,16 @@ function buildBeachHotels(g, P3){ const grp = new THREE.Group(), M = {}, mat = (
     { const ms = 384, mt = 334; G = landH(ms, mt); bx(ms - 1, ms + .4, mt - 3.2, mt + 3.2, 0, 1.3, 0xf2f0ea); sign(ms + .42, mt + .4, .85, 4.6, .55, 'L O E W S', '#f2f0ea', '#9a968c', 120, Math.PI/2); sign(ms + .42, mt + .4, .38, 4.6, .22, 'SANTA MONICA BEACH HOTEL', '#f2f0ea', '#9a968c', 80, Math.PI/2);
       for (let t = mt - 3.6; t < mt + 3.7; t += .7) at(new THREE.IcosahedronGeometry(.3, 0), (t*3 | 0) % 2 ? 0xd84a6a : 0xf2c14e, ms + 1, t, .25); G = B0; }   // the carved monument sign in its flower bed
     for (let t = 247; t < 349; t += 4.2) for (const y of [6, 9, 12, 15]){ const aw = bx(303.2, 304.4, t, t + 2.4, y, y + .15, 0x7a1f2b); aw.rotation.z = -.4; } }   // maroon awnings on the beach side
+  /* The lifeguard headquarters on the sand (1642 Ocean Front Walk; Flickr photo 2007): a long low building of beige ribbed metal, a row of
+     thin white barrel vaults over it like raised eyebrows, the glass lookout room up in the middle under its own curved white roofs, 1642 on
+     the wall, the vehicle bay, and the grey LIFEGUARD HEADQUARTERS sign on two posts on the lawn. (Its depth and the back are guesses) */
+  { const s0 = 185, s1 = 212, t0 = 119.4, t1 = 143.2, H = 4.4, BG = 0xd9cdb0; G = landH(s1, (t0 + t1)/2);
+    bx(s0, s1, t0, t1, 0, H, BG); for (let t = t0 + .3; t < t1; t += .5){ bx(s1, s1 + .08, t, t + .12, 0, H, 0xc8bc9e); bx(s0 - .08, s0, t, t + .12, 0, H, 0xc8bc9e); }   // the ribbed walls
+    const vault = (sa, sb, tc, r, y) => { for (let k = 0; k < 10; k++){ const a0 = k/10*Math.PI, a1 = (k + 1)/10*Math.PI, ta = tc - r*Math.cos(a0), tb = tc - r*Math.cos(a1), ya = y + r*.45*Math.sin(a0), yb = y + r*.45*Math.sin(a1), me = bx(sa, sb, Math.min(ta, tb), Math.max(ta, tb) + .02, Math.min(ya, yb), Math.max(ya, yb) + .1, W); } };
+    for (let t = t0 + 2.4; t < t1 - 2; t += 4.8) vault(s0 - .4, s1 + .4, t, 2.4, H);   // the row of white barrel vaults
+    { const tc = (t0 + t1)/2; bx(s0 + 8, s1 - 8, tc - 4.5, tc + 4.5, H, H + 3.2, 0x9fc0cc).material = (() => { const m = std(0x9fc0cc, .1, .3); m.transparent = true; m.opacity = .75; return m; })(); for (let t = tc - 4.5; t <= tc + 4.6; t += 1.5) bx(s1 - 8, s1 - 7.9, t - .05, t + .05, H, H + 3.2, W); vault(s0 + 7.6, s1 - 7.6, tc - 2.25, 2.25, H + 3.2); vault(s0 + 7.6, s1 - 7.6, tc + 2.25, 2.25, H + 3.2); }   // the glass lookout room
+    bx(s1, s1 + .12, (t0 + t1)/2 - 3, (t0 + t1)/2 + 3, 0, 3.2, 0x3a3a36); sign(s1 + .14, t0 + 3, 3.6, 1.6, .4, '1642', '#d9cdb0', '#4a4436', 220, Math.PI/2); bx(s1 + .1, s1 + .14, t0 + 7, t0 + 9.4, 2.2, 2.8, 0x2f6fb0);
+    { const ss = s1 + 9, st = t0 + 6; for (const d of [-1.6, 1.6]) bx(ss - .15, ss + .15, st + d - .15, st + d + .15, 0, .7, 0xb8b6b0); bx(ss - .1, ss + .1, st - 2.4, st + 2.4, .6, 1.6, 0xb9bab6); sign(ss + .12, st, 1.1, 4.6, .55, 'LIFEGUARD HEADQUARTERS', '#b9bab6', '#2b2b2b', 90, Math.PI/2); } }
   g.add(grp); mergeStatic(grp); }
 const W100 = [{ box: [429.6, -817.0, 465.8, -774.2], r: 3.2, f0: 7.5, fh: 3.95, top: 3.5 }, { box: [439.6, -774.2, 465.8, -699.6], r: 0, f0: 8, fh: 3.7, top: 2.5, lobby: 1 }];
 const roundRect = ([s0, t0, s1, t1], r) => { const p = []; for (const [cs, ct, a0] of [[s1 - r, t1 - r, 0], [s0 + r, t1 - r, Math.PI/2], [s0 + r, t0 + r, Math.PI], [s1 - r, t0 + r, Math.PI*1.5]]) for (let k = 0; k <= 6; k++){ const a = a0 + k/6*Math.PI/2; p.push([cs + Math.cos(a)*r, ct + Math.sin(a)*r]); } return p; };

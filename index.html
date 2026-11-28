@@ -9998,6 +9998,29 @@ function buildBeachHotels(g, P3){ const grp = new THREE.Group(), M = {}, mat = (
       bx(s0 - 1.4, s0, a, b, 3.9, 4.1, W); bx(s0 - 1.45, s0 - 1.35, a, b, 4.1, 5, W); for (let t = a; t < b - .4; t += 1){ const x = bx(s0 - 1.42, s0 - 1.38, t, t + 1.3, 4.5, 4.56, W); x.rotation.x = .6; const x2 = bx(s0 - 1.42, s0 - 1.38, t, t + 1.3, 4.5, 4.56, W); x2.rotation.x = -.6; } bx(s0 - 1.45, s0 - 1.35, a, b, 5, 5.1, W); }
     bx(s0 + 30, s1, t0 + 45, t1, 0, 12, SH); bx(s0 + 38, s1, t0, t0 + 26, 0, 14, SH); bx(s1 - 8, s1, t0 + 26, t0 + 47, 0, 14, SH);   // (the rest of the hotel toward Ocean Way)
   }
+  /* The Loews Santa Monica Beach Hotel (1989; Flickr 2006-2011, Commons panoramio 2015): OpenStreetMap has its real shape, white, with the
+     concave front round the circular drive on Ocean Ave. Added: the tall pale-blue glass bay with its pointed gable in the middle of that
+     curve, the atrium's long pitched glass roof on white trusses running from it toward the beach, the yellow-gold canopy along the drive on
+     diagonal struts, royal-blue awnings over the windows, the white pipe rail round the roof, the carved white L O E W S monument sign in its
+     flower bed, and maroon awnings on the beach side. (The beach side is from one distant photo: a guess) */
+  { const B0 = 8.09, top = 24.7, cs = 375.5, ct = 306, R = 16.3; G = B0;
+    const glass = std(0xa9cde0, .1, .3); glass.transparent = true; glass.opacity = .55;
+    const prism = (s0, s1, tc, w, y, rise, m) => { const sh = new THREE.Shape(); sh.moveTo(-w/2, 0); sh.lineTo(0, rise); sh.lineTo(w/2, 0); sh.lineTo(-w/2, 0); const me = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: s1 - s0, bevelEnabled: false }), m); me.rotation.y = Math.PI/2; me.position.set(...P3(s0, tc, G + y)); grp.add(me); return me; };
+    const seg = (a, b, y0, y1, hex, dep) => { const [s1, t1] = a, [s2, t2] = b, p1 = P3(s1, t1, 0), p2 = P3(s2, t2, 0), L = Math.hypot(p2[0] - p1[0], p2[2] - p1[2]); const me = new THREE.Mesh(new THREE.BoxGeometry(L + .05, y1 - y0, dep), typeof hex === 'number' ? mat(hex) : hex); me.position.set((p1[0] + p2[0])/2, G + (y0 + y1)/2, (p1[2] + p2[2])/2); me.rotation.y = -Math.atan2(p2[2] - p1[2], p2[0] - p1[0]); grp.add(me); return me; };
+    const arc = (r, th) => [cs + r*Math.cos(th), ct + r*Math.sin(th)], D = Math.PI/180;
+    // the glass bay with its pointed gable, and the atrium's glass roof behind it
+    { const gs = 355.6, ge = 359.6; bx(gs, ge, ct - 3.6, ct + 3.6, 2, top + 1.5, null, glass); prism(gs, ge + .05, ct, 7.4, top + 1.5, 3.4, glass); for (let t = ct - 3.6; t <= ct + 3.7; t += 1.2) bx(ge, ge + .08, t - .04, t + .04, 2, top + 1.5, W); for (let y = 2; y < top + 1.5; y += 2.4) bx(ge, ge + .08, ct - 3.6, ct + 3.6, y, y + .08, W);
+      prism(310, gs, ct, 12, top, 4.2, glass); for (let s = 310; s <= gs; s += 3.2){ const r1 = bx(s - .08, s + .08, ct - 6.1, ct, top + 2.05, top + 2.2, W); r1.rotation.x = .61; const r2 = bx(s - .08, s + .08, ct, ct + 6.1, top + 2.05, top + 2.2, W); r2.rotation.x = -.61; } bx(310, gs, ct - .1, ct + .1, top + 4.1, top + 4.3, W);
+      bx(306, 310, ct - 6, ct + 6, 0, top - 3, null, (() => { const m = std(0x2c4a7a, .1, .4); m.transparent = true; m.opacity = .7; return m; })()); prism(306, 310, ct, 12, top - 3, 4, glass); }   // (its dark-blue glass end toward the beach, a guess)
+    const Gf = landH(362, ct) - B0;   // (the street level, up the bluff)
+    for (let th = 132*D; th < 228*D; th += 6*D){ const a = arc(R - .1, th), b = arc(R - .1, th + 6*D);
+      if (Math.abs(th + 3*D - Math.PI) > 9*D) for (const y of [6.4, 9.4, 12.4, 15.4, 18.4]) seg(arc(R - .3, th + 1.5*D), arc(R - .3, th + 4.5*D), Gf + y, Gf + y + .5, 0x2340a0, .8);   // royal-blue awnings
+      seg(arc(R - 3.4, th), arc(R - 3.4, th + 6*D), Gf + 3.6, Gf + 3.95, 0xe0b23a, 3.4); seg(arc(R - 5, th), arc(R - 5, th + 6*D), Gf + 3.4, Gf + 3.65, 0xc9971e, .3);   // the yellow-gold canopy
+      seg(a, b, top + .9, top + 1, W, .06); }   // (the white pipe rail round the roof)
+    for (let th = 135*D; th < 226*D; th += 15*D){ const [s, t] = arc(R - 4.6, th), [s2, t2] = arc(R - .3, th); const st = seg([s, t], [s2, t2], Gf + 2.6, Gf + 2.72, 0x8a8f94, .12); st.rotation.z = .35; }   // (its diagonal struts)
+    { const ms = 384, mt = 334; G = landH(ms, mt); bx(ms - 1, ms + .4, mt - 3.2, mt + 3.2, 0, 1.3, 0xf2f0ea); sign(ms + .42, mt + .4, .85, 4.6, .55, 'L O E W S', '#f2f0ea', '#9a968c', 120, Math.PI/2); sign(ms + .42, mt + .4, .38, 4.6, .22, 'SANTA MONICA BEACH HOTEL', '#f2f0ea', '#9a968c', 80, Math.PI/2);
+      for (let t = mt - 3.6; t < mt + 3.7; t += .7) at(new THREE.IcosahedronGeometry(.3, 0), (t*3 | 0) % 2 ? 0xd84a6a : 0xf2c14e, ms + 1, t, .25); G = B0; }   // the carved monument sign in its flower bed
+    for (let t = 247; t < 349; t += 4.2) for (const y of [6, 9, 12, 15]){ const aw = bx(303.2, 304.4, t, t + 2.4, y, y + .15, 0x7a1f2b); aw.rotation.z = -.4; } }   // maroon awnings on the beach side
   g.add(grp); mergeStatic(grp); }
 const W100 = [{ box: [429.6, -817.0, 465.8, -774.2], r: 3.2, f0: 7.5, fh: 3.95, top: 3.5 }, { box: [439.6, -774.2, 465.8, -699.6], r: 0, f0: 8, fh: 3.7, top: 2.5, lobby: 1 }];
 const roundRect = ([s0, t0, s1, t1], r) => { const p = []; for (const [cs, ct, a0] of [[s1 - r, t1 - r, 0], [s0 + r, t1 - r, Math.PI/2], [s0 + r, t0 + r, Math.PI], [s1 - r, t0 + r, Math.PI*1.5]]) for (let k = 0; k <= 6; k++){ const a = a0 + k/6*Math.PI/2; p.push([cs + Math.cos(a)*r, ct + Math.sin(a)*r]); } return p; };

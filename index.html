@@ -4011,6 +4011,17 @@ function adaptQuality(dt){
     gfx--; gfxT = 0; frameMs = 16; applyGfx(); }
   else if (frameMs < 17.5 && gfxT > 8 && gfx < gfxCap){ gfx++; gfxT = 0; gfxUpAt = time; applyGfx(); }   // smooth for a while: try a notch higher
 }
+/* Loading faster: the city has ~180 different shaders, and the GPU used to compile them one at a time as each first came into view, which was
+   most of the loading wait (and the hitches walking into new places after it). Now they all go to the GPU at once while the loading screen
+   is up, compiled side by side in the background, and the first frame is only drawn when they're ready (10 s at most). */
+let shaderWarm = 0;   // 0 not yet, 1 compiling, 2 done
+function warmShaders(scene){
+  if (shaderWarm) return; if (!renderer.compileAsync){ shaderWarm = 2; return; }
+  shaderWarm = 1; const t0 = performance.now(), rt = renderer.getRenderTarget(), fin = () => { if (shaderWarm !== 1) return; shaderWarm = 2; framesDrawn = 0; window.__WARM = Math.round(performance.now() - t0); loadingStep(); };   // (then a few real frames before the loading screen goes)
+  try { renderer.setRenderTarget(composer && GFX[gfx].bloom ? composer.readBuffer : null);   // (the same target the first real frame draws into, so the shaders match it)
+    const pr = renderer.compileAsync(scene, camera); renderer.setRenderTarget(rt); pr.then(fin, fin); setTimeout(fin, 10000); }
+  catch(e){ renderer.setRenderTarget(rt); shaderWarm = 2; }
+}
 function draw(scene){
   // with shadows off, a scene's shadow map still has to exist: draw it once, then wipe it blank
   const fresh = !renderer.shadowMap.autoUpdate && SUNS.some(sn => !sn.shadow.map && sn.parent === scene);
@@ -13821,7 +13832,7 @@ function loadingStep(){ if (loadGone) return; const p = assetsTotal ? assetsDone
   $('ldFill').style.width = Math.round(8 + p*88 + (framesDrawn > 3 ? 4 : 0)) + '%';
   const say = LOAD_SAY[Math.min(LOAD_SAY.length - 1, Math.floor(p*LOAD_SAY.length))]; if ($('ldNote').textContent !== say) $('ldNote').textContent = say;
   if (secs > 12 && $('ldSkip').hidden) $('ldSkip').hidden = false;
-  if ((assetsTotal && assetsDone >= assetsTotal && framesDrawn > 3 && fontsOK) || secs > 45) hideLoading(); }
+  if ((assetsTotal && assetsDone >= assetsTotal && framesDrawn > 3 && fontsOK && shaderWarm !== 1) || secs > 45) hideLoading(); }
 function hideLoading(){ if (loadGone) return; loadGone = true; $('ldFill').style.width = '100%'; const el = $('loading'); setTimeout(() => el.classList.add('gone'), 150); setTimeout(() => { el.hidden = true; }, 600); }
 $('ldSkip').onclick = hideLoading;
 function loadAssets(){
@@ -14079,7 +14090,8 @@ function render3D(dt){
     underwaterLook(poolScene, [poolWater, channelWater, seaWater], camera.position.y < 0, POOL_UW, .085, POOL_FOG, .005);
     draw(poolScene);
   } else if ((mode === 'ocean' || mode === 'title' || mode === 'choose') && ocean){
-    if (!oceanBuilt){ if (!SOUTHP.done && performance.now() < SOUTHP.until) return; buildOcean(); }   // (wait a moment for Venice's map)
+    if (!oceanBuilt){ if (!SOUTHP.done && performance.now() < SOUTHP.until) return; buildOcean(); playerModel(oceanScene); warmShaders(oceanScene); }   // (wait a moment for Venice's map)
+    if (shaderWarm === 1 && !loadGone) return;   // (still compiling the city's shaders behind the loading screen)
     updOceanWorld(ocean);
     const m = playerModel(oceanScene), px = ocean.x*U, pz = ocean.y*U, wy = waveH(px, pz, OC.amp, 1);
     const dep = ocean.depth || 0, sub = clamp(dep/.4, 0, 1); curDepth = dep;

@@ -6530,7 +6530,7 @@ function buildTongvaReal(g, P3){ const TG = SOUTHP.TG, grp = new THREE.Group(), 
     fig([527, 80], 1, 1910); for (const [c, sd] of [[[546, 76], 3], [[558, 80], 5], [[569, 75], 7]]) fig(c, .8, sd);
     for (const [ps, pt] of [[519, 87], [524, 92], [533, 90]]){ const H = landH(ps, pt), wood = std(0x9c7a55, .8); for (const [w, h, d, y] of [[1.9, .06, .8, .75], [1.9, .05, .3, .45]]){ const top = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wood); top.position.set(...P3(ps, pt, H + y)); grp.add(top); } const b2 = new THREE.Mesh(new THREE.BoxGeometry(1.9, .05, .3), wood); b2.position.set(...P3(ps, pt + .8, H + .45)); grp.add(b2); addSeatST(ps, pt - .55, H + .47, 0, 1, 1.6, 1, 0); addSeatST(ps, pt + .8, H + .47, 0, -1, 1.6, 1, 0); }   // (picnic tables)
     }
-  { const [s, t] = TG.EN[0], sg = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.2), new THREE.MeshBasicMaterial({ map: labelTex('Tongva Park', '#1e7f86', '#ffffff', 512, 256, 96), side: THREE.DoubleSide })); sg.position.set(...P3(s + 1, t + 6, landH(s + 1, t + 6) + 1.5)); sg.rotation.y = Math.PI/2; grp.add(sg); }   // (the park sign, teal)
+  { const [s, t] = TG.EN[0], m = new THREE.MeshBasicMaterial({ map: labelTex('Tongva Park', '#1e7f86', '#ffffff', 512, 256, 96) }); for (const k of [1, -1]){ const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.2), m); sg.position.set(...P3(s + 1 + k*.02, t + 6, landH(s + 1, t + 6) + 1.5)); sg.rotation.y = k*Math.PI/2; grp.add(sg); } }   // (the park sign, teal: a face each way, so it never reads backwards)
   g.add(grp); }
 function buildTongva(g, P3){ if (SOUTHP.TG) return buildTongvaReal(g, P3); const grp = new THREE.Group(), steel = std(0xe9ecef, .35, .5), at = (s, t, y) => P3(s, t, landH(s, t) + y);
   for (const H of TONGVA){ const n = H.n === 'Observation Hill' ? 3 : 2;   // the overlooks: white steel ribbons curling up off the top of the hills
@@ -6541,7 +6541,7 @@ function buildTongva(g, P3){ if (SOUTHP.TG) return buildTongvaReal(g, P3); const
     const R = mulberry(2013); for (let k = 0; k < 14; k++){ const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(.4 + R()*.5, 0), std(0x8d8478, .9)); rk.position.set(...at(525 + (R() - .5)*8, 205 + (R() - .5)*8, .45)); grp.add(rk); } }
   { const H = TONGVA[2], cols = [0xff7043, 0xfdd835, 0x26a69a]; for (let k = 0; k < 3; k++){ const sl = new THREE.Mesh(new THREE.TorusGeometry(2.2, .12, 6, 16, Math.PI), std(cols[k], .5)); sl.position.set(...at(H.s - 8 + k*5, H.t - 10, 1.6)); grp.add(sl); } }
   { const pts = []; for (let u = 0; u <= 1; u += .02) pts.push([420 + u*160, 60 + Math.sin(u*TAU*1.3)*40 + u*120]); }   // (paths: drawn with the park's ground)
-  const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.2, .7), new THREE.MeshBasicMaterial({ map: labelTex('TONGVA PARK', '#2f3b2f', '#e8e2c8', 1024, 170, 120), side: THREE.DoubleSide })); sg.position.set(...at(423, 60, 1.4)); sg.rotation.y = Math.PI/2; grp.add(sg);
+  { const m = new THREE.MeshBasicMaterial({ map: labelTex('TONGVA PARK', '#2f3b2f', '#e8e2c8', 1024, 170, 120) }); for (const k of [1, -1]){ const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.2, .7), m); sg.position.set(...at(423 + k*.02, 60, 1.4)); sg.rotation.y = k*Math.PI/2; grp.add(sg); } }   // (a face each way, so it never reads backwards)
   const wall = new THREE.Mesh(new THREE.BoxGeometry(.6, 1, 5), std(0xc9bfae, .9)); wall.position.set(...at(423.4, 60, .5)); grp.add(wall);
   g.add(grp); mergeStatic(grp); }
 function buildCoast(){

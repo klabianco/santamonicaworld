@@ -3204,7 +3204,7 @@ function landName(x, y){
   if (s < 300) return 'Santa Monica Beach';
   if (!isNaN(m) && s < m + 8) return 'The Palisades bluffs';
   if (t < -40 && s < AVES.ocean - 9) return 'Palisades Park';
-  if (t > 20 && s < AVES.ocean - 10) return 'Ocean Front Walk';
+  if (t > 20 && s < AVES.ocean - 10) return s > AVES.ocean - 17 ? 'Ocean Avenue' : 'Ocean Front Walk';   // (Ocean Ave's own west sidewalk first; the walk is down on the beach)
   return t > XST.wilshire && s < AVES.fourth + 60 ? 'Downtown Santa Monica' : 'Santa Monica';
 }
 function groundAt(x, y){

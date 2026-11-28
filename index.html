@@ -2386,7 +2386,7 @@ const GUIDE_HERE = { grotto: [8, 'Look for the door deep under water'], eagleroc
 let homeGuide = false;
 function drawGuideArrow(o){
   if (mapGuide){ if (Math.hypot(mapGuide.x - o.x, mapGuide.y - o.y) < 5*METERS){ banner("You're here!", mapGuide.name); mapGuide = null; return; } return arrowTo(o, mapGuide.x, mapGuide.y, mapGuide.name); }
-  if (aptGuide){ const [x, y] = landXY(HOME_APT.front - 3, HOME_APT.mid); if (Math.hypot(x - o.x, y - o.y) < 6*METERS || inHomeBuilding(o)){ aptGuide = false; banner("You're home! 🏠", 'Up the steps to your apartment'); return; } return arrowTo(o, x, y, 'Home'); }
+  if (aptGuide){ const [x, y] = landXY(HOME_APT.front - 3, HOME_APT.mid); if (Math.hypot(x - o.x, y - o.y) < 6*METERS || inHomeBuilding(o)){ aptGuide = false; banner("You're home! 🏠", `Up the steps to apartment ${myHome()} (${floorName(unitDoor(myHome()).n)})`); return; } return arrowTo(o, x, y, 'Home'); }
   if (homeGuide){ if (Math.hypot(HOUSE.x - o.x, HOUSE.y - o.y) < 20*METERS || o.onLand && onHome(o)){ homeGuide = false; return; } return arrowTo(o, HOUSE.x, HOUSE.y, 'Your house'); }
   if (!leagueGuide || !leagueTrack){ const qt = save.board?.[questPick] && questTarget(save.board[questPick]); return; }   // (the quest arrow is off while quests are hidden)
   const at = LEAGUE_AT[leagueTrack], d = Math.hypot(at.x - o.x, at.y - o.y)/METERS, [near, msg] = GUIDE_HERE[leagueTrack];
@@ -2521,7 +2521,7 @@ let aptGuide = false;
 $('aptWayBtn').onclick = () => { closePanel(); aptGuide = true; leagueGuide = false; homeGuide = false; sfx(700, .08, 'triangle', .05); banner('Follow the gold arrow home!', ''); };
 $('aptBtn').onclick = () => { const o = ocean; if (!o) return; closePanel(); if (o.car){ const c = o.car; parkCar({ x: c.x, y: c.y, ang: c.ang, h: c.h, color: c.color }); o.car = null; myCar.visible = false; }
   o.vehicle = null; o.sitting = null; o.sleeping = null; o.bison = null; o.workout = null; o.bike = null; if (bikeObj) bikeObj.visible = false; o.skates = false; o.onShip = false; o.onBoat = null; o.ride = null; o.climb = null; o.jumpY = 0; o.jumpV = 0; o.glide = false; aptGuide = false;
-  const [x, y] = landXY(...homeST(HOME_APT.startU, HOME_APT.startV)); Object.assign(o, { x, y, vx: 0, vy: 0, depth: 0, onLand: true, gh: homeFloor(3), ang: Math.PI }); walkRef = homeFloor(3) + .5; camHead = o.ang; camInit = false; banner('Home sweet home!', ''); };
+  const D = doorSpot(), [x, y] = landXY(...homeST(D.u, D.v)); Object.assign(o, { x, y, vx: 0, vy: 0, depth: 0, onLand: true, gh: homeFloor(D.n), ang: D.ang }); walkRef = homeFloor(D.n) + .5; camHead = o.ang; camInit = false; banner('Home sweet home!', `Apartment ${myHome()}`); };
 $('promBtn').onclick = () => { const o = ocean; if (!o) return; closePanel();   // lost out at sea? straight back to where every trip starts (the boat waits for you at sea)
   if (o.car){ const c = o.car; parkCar({ x: c.x, y: c.y, ang: c.ang, h: c.h, color: c.color }); o.car = null; myCar.visible = false; }   // (your car stays parked where you left it)
   o.vehicle = null; o.sitting = null; o.sleeping = null; o.bison = null; o.workout = null; o.bike = null; if (bikeObj) bikeObj.visible = false; o.skates = false; o.onShip = false; o.onBoat = null; o.ride = null; o.climb = null; o.jumpY = 0; o.jumpV = 0; o.glide = false;
@@ -2535,13 +2535,13 @@ function chestsNear(o){ const out = [], cx = Math.floor(o.x/CH), cy = Math.floor
   return out; }
 function jellyPos(j){ return [j.x + Math.cos(time*.1 + j.ph)*j.wr, j.y + Math.sin(time*.13 + j.ph)*j.wr, j.d0 + Math.sin(time*.35 + j.ph)*.5]; }
 const taken = new Set();
-const newOcean = () => ({ ...((([x, y]) => ({ x, y }))(landXY(...homeST(HOME_APT.startU, HOME_APT.startV)))), gh: homeFloor(3), vx:0, vy:0, ang:Math.PI,   /* home: outside your apartment door, facing the stairs */ onLand:true, homeDone:true,   // everyone starts on their own island
+const newOcean = () => ({ ...((([x, y]) => ({ x, y }))(landXY(...homeST(doorSpot().u, doorSpot().v)))), gh: homeFloor(doorSpot().n), vx:0, vy:0, ang:doorSpot().ang,   /* home: outside your apartment door, facing the stairs */ onLand:true, homeDone:true,   // everyone starts on their own island
    zone:0, bg:[...ZONES[0].water], dark:0, limbs:newLimbs(), edgeMsg:0, saveT:0,
     hurtT:0, sharks:[], sharkSpawnT:2, beatT:0, ride:null, rideFrom:null, rideAway:null, rideTarget:null });
 function startOcean(){
   updShipChest();
   if (save.char !== 'swimmer'){ save.char = 'swimmer'; persist(); }   // you always start at home as yourself, a person (change into an animal in the Menu)
-  syncHouse(); placeLighthouse(); ocean = newOcean(); save.houseFound = true; if (!treat && save.hand?.e) treat = save.hand; bagBadge();   // (still holding what you had last time)
+  homeSetup(); syncHouse(); placeLighthouse(); ocean = newOcean(); save.houseFound = true; if (!treat && save.hand?.e) treat = save.hand; bagBadge();   // (still holding what you had last time)
   { const [s, t] = PROM_START, [x, y] = landXY(s, t), [dx, dy] = landXY(PROM_DINOS[1][0], PROM_DINOS[1][1]); Object.assign(ocean, { x, y, gh: landH(s, t), ang: Math.atan2(dy - y, dx - x) }); }   // (Kevin's pick: start on the Promenade, not at home)
   awardWhalePrize(ocean);
   if (save.whaleQuest?.reward && !krakenBeaten()) ocean.held = 'sunstone';
@@ -3063,6 +3063,16 @@ const HOME_APT = { front: 669, mid: -1095, len: 23, deep: 31, f1: 1.5, fh: 3, st
 HOME_APT.doors = [['01', 13.5, -2.5, 'n'], ['02', 19.5, -2.5, 'n'], ['03', 24, 0, 'b'], ['04', 19.5, 2.5, 's'], ['05', 13.5, 2.5, 's']];   // [number, u, v, which wall]
 HOME_APT.startU = 22.8; HOME_APT.startV = .2;   // outside 303, at the far end of the courtyard, facing the way to the stairwell
 const homeST = (u, v) => [HOME_APT.front + u, HOME_APT.mid + v];
+/* Homes: everyone gets their own apartment, free. The building has 15 (101-105, 201-205, 301-305); a new player is given a free one and it's
+   theirs (saved with them, and claimed online at homes/apt<number> so no two people get the same one). Walk up to any free door to move in
+   there instead. Your door is red with its window lit and the HOME sign over it; other people's homes have their windows lit. */
+const HOMES = { taken: {}, known: false, doors: {}, busy: false };   // taken: number -> who lives there (uid_swimmer); known: the online list has been read
+const HOME_UNITS = [1, 2, 3].flatMap(n => HOME_APT.doors.map(d => n + d[0]));
+const DOOR_OUT = { n: [0, 1], s: [0, -1], b: [-1, 0] };   // which way each wall's doors look out (u, v)
+function unitDoor(num){ const d = HOME_APT.doors.find(d => d[0] === String(num).slice(1)); if (!d) return null; const [fu, fv] = DOOR_OUT[d[3]]; return { num: String(num), n: +String(num)[0], u: d[1], v: d[2], w: d[3], fu, fv, au: fv ? 1 : 0, av: fu ? 1 : 0 }; }
+const myHome = () => HOME_UNITS.includes(save?.home) ? save.home : '303';
+function doorSpot(num = myHome(), out = .65){ const D = unitDoor(num); return { u: D.u + D.fu*out, v: D.v + D.fv*out, n: D.n, ang: Math.atan2(D.fv, D.fu) }; }   // (on the walkway just outside it, back to the door)
+const floorName = n => ['', 'ground floor, across the courtyard', '2nd floor', 'top floor'][n] || '';
 let camPull = 1; const camSweep = { x: 1e9, y: 0, z: 0, L: 0, f: 1 };   // how far out the camera is allowed (a wall between you and it pulls it in)
 let walkRef = Infinity;   // how high the walker is standing now: picks the floor in the stacked parts of home (Infinity: the top one)
 function inHomeBuilding(o){ if (!o || !o.onLand || !(o.gh > homeBase() + .5)) return false; const [s, t] = landST(o.x, o.y), u = s - HOME_APT.front, v = t - HOME_APT.mid;   // (up the steps, in the passage, the courtyard or the stairwell, or on a catwalk)
@@ -6818,12 +6828,13 @@ function buildCoast(){
     mergeStatic(hm);
     // doors onto the courtyard (and the catwalks), with numbers; yours is red and its window is lit
     const wallFace = { n: 0, s: Math.PI, b: -Math.PI/2 }, faceOff = { n: [0, .04], s: [0, -.04], b: [-.04, 0] };
-    for (const n of [1, 2, 3]) for (const [d, u, v, w] of H.doors){ const num = n + d, mine = num === '303', [du, dv] = faceOff[w], along = w === 'b' ? [0, 1] : [1, 0];
-      plane(u + du, v + dv, F(n) + 1.05, .95, 2.1, std(mine ? 0xb8452e : [0x2f5d7c, 0x6b4a32, 0x3f6b4a][(n + +d) % 3], .55), wallFace[w]);
+    for (const n of [1, 2, 3]) for (const [d, u, v, w] of H.doors){ const num = n + d, mine = false, [du, dv] = faceOff[w], along = w === 'b' ? [0, 1] : [1, 0], base = [0x2f5d7c, 0x6b4a32, 0x3f6b4a][(n + +d) % 3];
+      const dm = std(base, .55), wm = new THREE.MeshBasicMaterial({ color: 0x4d5e6b }); HOMES.doors[num] = { door: dm, win: wm, base };   // (colored by paintHomes: yours red, lived-in windows lit)
+      plane(u + du, v + dv, F(n) + 1.05, .95, 2.1, dm, wallFace[w]);
       plane(u + du*1.5 + along[0]*.0, v + dv*1.5, F(n) + 2.3, .5, .25, new THREE.MeshBasicMaterial({ map: labelTex(num, '#f7f4ec', '#22303c', 256, 128, 90) }), wallFace[w]);
-      plane(u + du + along[0]*1.3, v + dv + along[1]*1.3, F(n) + 1.4, .8, .8, new THREE.MeshBasicMaterial({ color: mine ? 0xffd36b : 0x4d5e6b }), wallFace[w]); }
+      plane(u + du + along[0]*1.3, v + dv + along[1]*1.3, F(n) + 1.4, .8, .8, wm, wallFace[w]); }
     const sign = sprite(labelTex('HOME', '#ffb300', '#fff', 512, 200, 140), 3.2, 1.25); { const [x, z] = at3(c1 + 1, 0); sign.position.set(x, roofY + 3.2, z); } hm.add(sign);   // up on the roof, over 303
-    g.add(hm); homeSign = sign; }
+    g.add(hm); homeSign = sign; paintHomes(); }
   for (const arr of tiles.values()){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr.pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(arr.uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(arr.col, 3)); geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, bldMat); m.receiveShadow = true; g.add(m);
     if (arr.par){ const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(arr.par.pos, 3)); pg.setAttribute('color', new THREE.Float32BufferAttribute(arr.par.col, 3)); pg.computeVertexNormals(); const pm = new THREE.Mesh(pg, parMat); pm.receiveShadow = true; g.add(pm); } }
@@ -10902,6 +10913,7 @@ function placeAction(o){   // what you can do right where you're standing (or nu
   if (o.workout?.k === 'sit') return { label: '🧍 Stand up', go: stopWorkout }; if (o.workout?.k === 'slide') return null; if (o.workout?.k === 'spin') return { label: '🛑 Get off the spinner', go: stopWorkout };
   { const b = !o.workout && boothAt(o); if (b) return { label: '🌀 Use the teleport', go: () => openBooth(b) }; }
   if (!o.workout && atMyDoor(o) && [treat, ...(save.bag || [])].some(homeOK)) return { label: '🏠 Put things out by your door', go: openBag };
+  if (!o.workout && inHomeBuilding(o)) for (const num of HOME_UNITS) if (num !== myHome() && !HOMES.taken[num] && atDoor(o, num)) return { label: `🔑 Move into ${num}: it's free`, go: () => moveHome(num) };
   if (!o.workout && o.onLand && !o.car && PALI_SPOTS.length){ const [ps, pt] = landST(o.x, o.y); if (ps > 300 && ps < 420 && pt < 0){ const P = PALI_SPOTS.find(q => Math.hypot(q.s - ps, q.t - pt) < q.r); if (P) return P; } }   // (Palisades Park)
   if (!o.workout && fountainNear(o)) return { label: '💧 Drink from the fountain', go: () => { initAudio(); quench(100); [520, 640, 760].forEach((f, i) => sfx(f, .12, 'sine', .03, i*.1)); banner('💧 Gulp gulp gulp', 'Cold, fresh and free. Not thirsty any more'); } };
   { const K = kioskNear(o); if (K) return { label: '🕹️ Play on the touchscreen', go: openKiosk }; }
@@ -11188,22 +11200,52 @@ function renderStore(){
    things (snow globes, fossils, the duck...) go on a small table beside it. They stay there, and you can take them back any time. */
 const HOME_FLOWER = /sunflower|flower|rose|tulip|bouquet|daisy|orchid/i, HOME_SMALL = /snow globe|fossil|geode|crystal|stone|shell|rock|magnet|lego|figure|duck|keychain|postcard|tooth|yo-yo|cards|notebook|honey|tote|necklace|bracelet|capsule|plush|toy|book/i;
 const homeOK = it => !!it && (HOME_FLOWER.test(it.n || '') || HOME_SMALL.test(it.n || '') || it.act === 'read');
-const atMyDoor = o => { if (!o?.onLand || o.car || !inHomeBuilding(o)) return false; const [s, t] = landST(o.x, o.y), [ds, dt] = homeST(HOME_APT.startU, HOME_APT.startV); return Math.hypot(s - ds, t - dt) < 3 && Math.abs((o.gh ?? 0) - homeFloor(3)) < 1; };
+const atDoor = (o, num) => { if (!o?.onLand || o.car || !inHomeBuilding(o)) return false; const D = doorSpot(num), [s, t] = landST(o.x, o.y), [ds, dt] = homeST(D.u, D.v); return Math.hypot(s - ds, t - dt) < 2.2 && Math.abs((o.gh ?? 0) - homeFloor(D.n)) < 1; };
+const atMyDoor = o => atDoor(o, myHome());
 let decorGrp = null;
 function drawHomeDecor(){ if (!coastGroup) return; if (decorGrp){ decorGrp.parent?.remove(decorGrp); decorGrp.traverse(q => { q.geometry?.dispose?.(); }); } decorGrp = new THREE.Group(); coastGroup.add(decorGrp);
-  const D = save.homeDecor || [], y0 = homeFloor(3), at = (u, v, y) => { const [x, z] = landXY(...homeST(u, v)); return [x*U, y, z*U]; };
+  const D = save.homeDecor || [], Dr = unitDoor(myHome()), y0 = homeFloor(Dr.n), at = (u, v, y) => { const [x, z] = landXY(...homeST(u, v)); return [x*U, y, z*U]; };
+  const P = (out, side) => [Dr.u + Dr.fu*out + Dr.au*side, Dr.v + Dr.fv*out + Dr.av*side], [pu, pv] = P(.4, 1.25), [tu, tv] = P(.35, -1.3);   // (the pot on one side of your door, the little table on the other)
   const flowers = D.filter(it => HOME_FLOWER.test(it.n || '')), small = D.filter(it => !HOME_FLOWER.test(it.n || ''));
-  if (flowers.length){ const pot = new THREE.Mesh(new THREE.CylinderGeometry(.24, .18, .45, 14), std(0xb5653a, .8)); pot.position.set(...at(23.3, 1.25, y0 + .22)); decorGrp.add(pot);
+  if (flowers.length){ const pot = new THREE.Mesh(new THREE.CylinderGeometry(.24, .18, .45, 14), std(0xb5653a, .8)); pot.position.set(...at(pu, pv, y0 + .22)); decorGrp.add(pot);
     const stem = std(0x3f7a2e, .8), petal = std(0xffc72c, .6), mid = std(0x5a3a1a, .8), R = mulberry(5);
-    for (let k = 0; k < Math.min(7, 3*flowers.length); k++){ const a = k*2.4, r = .08 + R()*.08, h = .7 + R()*.35, [px, py, pz] = at(23.3 + Math.cos(a)*r, 1.25 + Math.sin(a)*r, y0 + .45);
+    for (let k = 0; k < Math.min(7, 3*flowers.length); k++){ const a = k*2.4, r = .08 + R()*.08, h = .7 + R()*.35, [px, py, pz] = at(pu + Math.cos(a)*r, pv + Math.sin(a)*r, y0 + .45);
       const st = new THREE.Mesh(new THREE.CylinderGeometry(.015, .02, h, 5), stem); st.position.set(px, py + h/2, pz); decorGrp.add(st);
       const head = new THREE.Group(); head.position.set(px, py + h, pz); head.rotation.set(-.5 + R()*.3, a, 0); decorGrp.add(head);
       const disc = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .02, 16), petal); disc.rotation.x = Math.PI/2; head.add(disc); const c = new THREE.Mesh(new THREE.CylinderGeometry(.065, .065, .03, 12), mid); c.rotation.x = Math.PI/2; c.position.z = .012; head.add(c); } }
-  if (small.length){ const top = new THREE.Mesh(new THREE.BoxGeometry(.8, .05, .45), std(0x8d6e53, .7)); top.position.set(...at(22.6, -1.3, y0 + .72)); decorGrp.add(top);
-    for (const [du, dv] of [[-.35, -.18], [.35, -.18], [-.35, .18], [.35, .18]]){ const l = new THREE.Mesh(new THREE.BoxGeometry(.04, .7, .04), std(0x6d5440, .7)); l.position.set(...at(22.6 + du, -1.3 + dv, y0 + .35)); decorGrp.add(l); }
-    small.slice(0, 6).forEach((it, k) => { const sp = sprite(labelTex(it.e, 'rgba(0,0,0,0)', '#000', 128, 128, 100), .26, .26); sp.position.set(...at(22.6 - .3 + (k % 3)*.3, -1.3 + (k < 3 ? -.1 : .1), y0 + .88)); decorGrp.add(sp); }); } }
+  if (small.length){ const top = new THREE.Mesh(new THREE.BoxGeometry(.8, .05, .45), std(0x8d6e53, .7)); top.position.set(...at(tu, tv, y0 + .72)); if (Dr.av) top.rotation.y = Math.PI/2; decorGrp.add(top);
+    for (const [da, df] of [[-.35, -.18], [.35, -.18], [-.35, .18], [.35, .18]]){ const l = new THREE.Mesh(new THREE.BoxGeometry(.04, .7, .04), std(0x6d5440, .7)); l.position.set(...at(tu + Dr.au*da + Dr.fu*df, tv + Dr.av*da + Dr.fv*df, y0 + .35)); decorGrp.add(l); }
+    small.slice(0, 6).forEach((it, k) => { const sp = sprite(labelTex(it.e, 'rgba(0,0,0,0)', '#000', 128, 128, 100), .26, .26); { const a = -.3 + (k % 3)*.3, f = k < 3 ? .1 : -.1; sp.position.set(...at(tu + Dr.au*a + Dr.fu*f, tv + Dr.av*a + Dr.fv*f, y0 + .88)); } decorGrp.add(sp); }); } }
 function putAtHome(it){ save.homeDecor = [...(save.homeDecor || []), bagSafe(it)].slice(-12); persist(); flushCloud(); drawHomeDecor(); [523, 659, 784].forEach((f, i) => sfx(f, .1, 'triangle', .04, i*.08));
   banner(`🏠 ${it.e} Home sweet home`, HOME_FLOWER.test(it.n || '') ? `Your ${it.n.toLowerCase()} are in a pot by your door` : `Your ${(it.n || 'thing').toLowerCase()} is on the little table by your door`); }
+// your apartment (see HOMES): pick one, claim it online, paint the doors, move
+const homeKey = () => fbAuth && account ? `${fbAuth.uid}_${account.sid || save.sid || 'main'}` : null;
+function pickHome(){ const free = HOME_UNITS.filter(n => !HOMES.taken[n]), been = save.homeDecor?.length || save.tutorialDone;
+  if (been && free.includes('303')) return '303';   // (everyone who played before lived at 303: the first of them back keeps it)
+  const pool = free.filter(n => n !== '303'), L = pool.length ? pool : free.length ? free : HOME_UNITS; return L[Math.floor(Math.random()*L.length)]; }
+function paintHomes(){ const mine = myHome();
+  for (const [num, h] of Object.entries(HOMES.doors)){ const me = num === mine; h.door.color.setHex(me ? 0xb8452e : h.base); h.win.color.setHex(me ? 0xffd36b : HOMES.taken[num] ? 0xe9c27c : 0x4d5e6b); }
+  if (homeSign){ const D = unitDoor(mine), [x, z] = landXY(...homeST(D.u - D.fu*2.5, D.v - D.fv*2.5)); homeSign.position.x = x*U; homeSign.position.z = z*U; } }   // (the HOME sign over your own)
+const claimHome = num => fsWrite(`/homes/apt${num}`, { owner: fbAuth.uid, key: homeKey(), at: Date.now() }, '?currentDocument.exists=false');
+function homeSetup(){ if (!HOME_UNITS.includes(save.home)){ save.home = pickHome(); save.homeOn = false; persist(); } paintHomes(); if (oceanBuilt) drawHomeDecor(); homesSync(); }
+async function homesSync(){   // read who lives where, and make sure your apartment is claimed as yours (or find you a free one if someone got there first)
+  if (HOMES.busy || !socialOn()) return; HOMES.busy = true; const key = homeKey(), was = myHome();
+  try { const j = await fsReq('/homes?pageSize=100'), mine = []; HOMES.taken = {};
+    for (const d of j?.documents || []){ const num = d.name.split('/').pop().replace(/^apt/, ''), o = fsObj(d); if (o.key === key) mine.push(num); else HOMES.taken[num] = o.key || '?'; }
+    HOMES.known = true;
+    for (let k = 0; k < 4 && !mine.includes(save.home); k++){
+      if (HOMES.taken[save.home]) save.home = pickHome();
+      try { await claimHome(save.home); mine.push(save.home); } catch(e){ if (!e.status || e.status >= 500) break; HOMES.taken[save.home] = '?'; } }   // (someone claimed it this very second: try another)
+    for (const n of mine) if (n !== save.home) fsDel(`/homes/apt${n}`).catch(() => {});   // (one home each)
+    if (mine.includes(save.home)){ save.homeOn = true; persist(); flushCloud(); }
+    if (save.home !== was) banner(`🔑 Your home: apartment ${save.home}`, `${was} turned out to be someone else's, so ${save.home} is yours (${floorName(unitDoor(save.home).n)}). It's free!`); }
+  catch(e){}   // (offline, or the homes list isn't switched on yet: keep the one you have, and try again next time)
+  HOMES.busy = false; paintHomes(); if (oceanBuilt) drawHomeDecor(); }
+async function moveHome(num){ if (HOMES.busy || num === myHome()) return; const was = myHome();
+  if (socialOn() && HOMES.known){ HOMES.busy = true; try { await claimHome(num); } catch(e){ HOMES.busy = false; HOMES.taken[num] = '?'; paintHomes(); return banner('Someone just moved in there!', 'Try another free door'); }
+    HOMES.busy = false; fsDel(`/homes/apt${was}`).catch(() => {}); }
+  save.home = num; save.homeOn = HOMES.known; persist(); flushCloud(); paintHomes(); drawHomeDecor(); [523, 659, 784, 1047].forEach((f, i) => sfx(f, .1, 'triangle', .04, i*.08));
+  banner(`🔑 Apartment ${num} is yours!`, save.homeDecor?.length ? 'Free, and your things came with you' : 'Free, and yours to keep. Bring flowers and souvenirs home'); }
 /* The backpack 🎒: everything you buy is kept. Buy something new and what you were holding goes in the backpack (nothing just vanishes);
    take it out to hold it again, or throw it away (two taps). Clothes you've bought stay in it to wear again. Your Swim World gear is in
    there too, with an on/off switch for each piece. What you're holding is still in your hand next time. */
@@ -11231,7 +11273,7 @@ function renderBag(){ const box = $('bagItems'), o = ocean; box.innerHTML = ''; 
       bagArm === i ? ['🗑️ Yes, throw it away', () => { const L = [...(save.bag || [])]; L.splice(i, 1); save.bag = L; bagArm = -1; persist(); flushCloud(); bagBadge(); renderBag(); }, 'secondary'] : ['🗑️ Throw it away', () => { bagArm = i; renderBag(); }, 'secondary']])); }
   { const H = save.homeDecor || []; if (H.length || door){ head('🏠 By your door at home'); const g = grid(); if (!H.length) card(g, `<div class="em">🪴</div><h3>Nothing yet</h3><p>Flowers and souvenirs: tap 🏠 Put it by your door</p>`, []);
     H.forEach((it, i) => card(g, `<div class="em">${it.e}</div><h3>${htmlText(it.n || '')}</h3><p>${HOME_FLOWER.test(it.n || '') ? 'In a pot by your door' : 'On the little table by your door'}</p>`, door ? [['🎒 Take it back', () => { const L = [...H]; L.splice(i, 1); save.homeDecor = L; bagPut(it, true); drawHomeDecor(); renderBag(); }, 'secondary']] : [])); } }
-  if (!door && [treat, ...bag].some(homeOK)) $('bagNote').textContent += ' Flowers and souvenirs can go home: take them to your door (303, top floor) and open your backpack there.';
+  if (!door && [treat, ...bag].some(homeOK)) $('bagNote').textContent += ' Flowers and souvenirs can go home: take them to your door (${myHome()}, ${floorName(unitDoor(myHome()).n)}) and open your backpack there.';
   if (closet.length){ head('👕 Your clothes'); const g = grid(), worn = save.wear || {};
     for (const c of closet){ const on = worn[c.slot] === c.key; card(g, `<div class="em">${c.col && !String(c.col).startsWith('g:') ? `<span style="display:inline-block;width:34px;height:34px;border-radius:9px;background:${c.col};border:3px solid #fff;box-shadow:0 0 0 2px #ccc;vertical-align:middle"></span>` : c.e}</div><h3>${htmlText(c.n || '')}</h3><p>${on ? "You're wearing it" : 'In your backpack'}</p>`,
       on ? [['Take it off', () => { const w = { ...save.wear }; delete w[c.slot]; save.wear = w; persist(); flushCloud(); renderBag(); }, 'secondary']] : [['👕 Wear it', () => { save.wear = { ...(save.wear || {}), [c.slot]: c.key }; persist(); flushCloud(); renderBag(); }]], on ? 'on' : ''); } }

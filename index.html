@@ -9939,7 +9939,7 @@ function buildAz4th(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r
    grey hip roof and a white chimney, the curved white two-story pavilion with Shutters / ON THE BEACH on its fascia and umbrellas on its
    terrace, the taller block behind with white roof rails, the low south wing with X-pattern white railings and navy awnings, white picket
    gates. (Floor and window counts are read from the photos.) */
-const BY_HAND = new Set(['Hotel Casa Del Mar', 'Shutters on the Beach', 'Sandbourne Santa Monica, Autograph Collection']);
+const BY_HAND = new Set(['Hotel Casa Del Mar', 'Shutters on the Beach', 'Sandbourne Santa Monica, Autograph Collection', 'Santa Monica City Hall']);
 function buildBeachHotels(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
   let G = 0;
   const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
@@ -10041,6 +10041,31 @@ function buildBeachHotels(g, P3){ const grp = new THREE.Group(), M = {}, mat = (
     for (let s = s0 + 16; s < s1 - 36; s += 4.5) for (const t of [c0 + 3.5, c1 - 3.5]){ at(new THREE.CylinderGeometry(.04, .04, 2.4, 5), 0xa07850, s, t, 2.2); at(new THREE.ConeGeometry(1.5, .5, 12), 0xf7f4ec, s, t, 3.5); bx(s - .4, s + .4, t - 1, t + 1, 1, 1.35, 0xf2f2ee); }   // white umbrellas and loungers
     for (const t of [c0 + 5, c1 - 5]){ bx(s1 - 26, s1 - 24.5, t - 1.6, t + 1.6, 1, 3.6, 0x4a3a2e); const ar = at(new THREE.CylinderGeometry(1.6, 1.6, .3, 14, 1, false, 0, Math.PI), WH, s1 - 25.5, t, 3.6); ar.rotation.set(0, 0, Math.PI/2); }   // arched cabanas
     { const gm = std(0xcfe6ec, .1, .1); gm.transparent = true; gm.opacity = .35; bx(s0 + 3.8, s0 + 4, c0, c1, 1, 2.3, null, gm); } }
+  /* Santa Monica City Hall (1685 Main St, 1938, Donald B. Parkinson and J.M. Estep, PWA Moderne, a landmark; Commons photos 2008, 2022, 2025):
+     smooth off-white concrete, long two-story wings with tall many-paned steel windows and a small sawtooth parapet, the taller centre with
+     two pylons (a strip of little square windows up each) round the recessed entrance in its frame of blue, orange, yellow and cream tile with
+     zigzags and four tent shapes, CITY HALL in gold Deco letters above, bronze lanterns, the stepped tower top like a stack of plates under a
+     tall thin mast, the glass half-dome on the north roof, and Ken Genser Square's cascade of wavy basins down the axis. (The back is a guess) */
+  { const s0 = 647.6, s1 = 706, t0 = 148, t1 = 229.8, tc = 185.6, WH = 0xeeede6; G = landH(s0, tc);
+    bx(s0, s1, t0, t1 - 9, 0, 9, WH); bx(s0 + 2, s1, t1 - 10, t1, 0, 9, WH);
+    for (let t = t0; t < t1 - 9; t += 1.2){ bx(s0 - .05, s0 + .3, t, t + .6, 9, 9.35, WH); } for (let s = s0; s < s1; s += 1.2){ bx(s, s + .6, t0 - .05, t0 + .3, 9, 9.35, WH); }   // the little sawtooth parapet
+    const winW = (t, y) => { bx(s0 - .06, s0, t - .9, t + .9, y, y + 2.8, 0x2a3036); for (let k = 1; k < 3; k++) bx(s0 - .09, s0 - .05, t - .9 + k*.6 - .02, t - .9 + k*.6 + .02, y, y + 2.8, 0x55595c); for (let k = 1; k < 4; k++) bx(s0 - .09, s0 - .05, t - .9, t + .9, y + k*.7 - .02, y + k*.7 + .02, 0x55595c); };
+    for (let t = t0 + 3; t < t1 - 10; t += 3.6) if (Math.abs(t - tc) > 10){ winW(t, 1.2); winW(t, 5.2); }
+    for (const [a, b] of [[tc - 8.6, tc - 4.6], [tc + 4.6, tc + 8.6]]){ bx(s0 - 2, s0 + 12, a, b, 0, 12.4, WH); for (let y = 3; y < 11; y += .95) bx(s0 - 2.06, s0 - 2, (a + b)/2 - .25, (a + b)/2 + .25, y, y + .45, 0x2a3036); }   // the pylons, a strip of little windows up each
+    bx(s0 + 1, s0 + 18, tc - 9.6, tc + 9.6, 0, 13.4, WH); for (let t = tc - 9.6; t < tc + 9.6; t += .8) bx(s0 + .85, s0 + 1.1, t, t + .4, 13.4, 13.7, WH);   // the taller attic
+    // the tiled entrance, the bronze door grid and CITY HALL
+    { const tex = canvasTex(256, 512, (c, w, h) => { c.fillStyle = '#f3ead2'; c.fillRect(0, 0, w, h); const cs = ['#2f5fa8', '#e07b2a', '#f2c230', '#2f5fa8']; for (let y = 0; y < h; y += 24) for (let x = 0; x < w; x += 24){ c.fillStyle = cs[((x + y)/24) % 4]; c.beginPath(); c.moveTo(x, y + 24); c.lineTo(x + 12, y); c.lineTo(x + 24, y + 24); c.fill(); } c.fillStyle = '#20232a'; c.fillRect(w*.18, h*.16, w*.64, h*.84); }, false);
+      const fr = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 8.6), new THREE.MeshStandardMaterial({ map: tex, roughness: .5 })); fr.position.set(...P3(s0 - .04, tc, G + 4.3)); fr.rotation.y = -Math.PI/2; grp.add(fr);
+      for (let t = tc - 1.75; t <= tc + 1.8; t += .7) bx(s0 - .12, s0 - .06, t - .03, t + .03, 0, 7.2, 0x6b4f2e); for (let y = .2; y < 7.2; y += .8) bx(s0 - .12, s0 - .06, tc - 1.8, tc + 1.8, y, y + .05, 0x6b4f2e);
+      sign(s0 - .05, tc, 9.8, 4.4, .7, 'CITY HALL', '#eeede6', '#b8913a', 200, -Math.PI/2);
+      for (const d of [-3.6, 3.6]){ at(new THREE.CylinderGeometry(.22, .18, .7, 8), 0xf4e9c8, s0 - .35, tc + d, 3); bx(s0 - .25, s0, tc + d - .05, tc + d + .05, 3.2, 3.5, 0x6b4f2e); }
+      for (let k = 0; k < 4; k++) bx(s0 - 2.4 - k*.5, s0 - 2, tc - 4, tc + 4, 0, .45 - k*.11, 0xd9d4c8); bx(s0 - 2, s0 - .1, tc - 2.6, tc + 2.6, 0, .45, 0xd9d4c8); }   // (bronze lanterns, the steps)
+    // the stepped tower top, the mast, the glass half-dome
+    for (let k = 0; k < 7; k++){ const w = 7 - k*.55; bx(s0 + 9.5 - w/2, s0 + 9.5 + w/2, tc - w*.9, tc + w*.9, 13.7 + k*.45, 13.95 + k*.45, k % 2 ? 0xd8d6cf : WH); } bx(s0 + 8.5, s0 + 10.5, tc - 1, tc + 1, 16.8, 17.8, WH); at(new THREE.CylinderGeometry(.06, .12, 14, 6), 0xbfc3c6, s0 + 9.5, tc, 24.8);
+    { const dm = at(new THREE.SphereGeometry(2.6, 16, 8, 0, TAU, 0, Math.PI/2), 0x9fc2cf, s0 + 5, t0 + 5, 9); dm.material = (() => { const m = std(0x9fc2cf, .15, .3); m.transparent = true; m.opacity = .7; return m; })(); }
+    // Ken Genser Square: the cascade of wavy basins on the axis
+    { const fs0 = s0 - 4; for (let k = 0; k < 9; k++){ const s = fs0 - k*3.2, y = Math.max(.05, .9 - k*.1), w = 5 + k*.25; const bs = landH(s, tc); const by = bs - G; bx(s - 3, s, tc - w, tc + w, by - .4, by + y, 0x9a8a72); bx(s - 2.85, s - .15, tc - w + .15, tc + w - .15, by + y - .05, by + y + .02, 0x4fa3b8); }
+      for (const d of [-14, 14]) bx(fs0 - 30, fs0, tc + d - .6, tc + d + .6, landH(fs0 - 15, tc) - G - .2, landH(fs0 - 15, tc) - G + .5, 0xc9c3b6); } }
   /* The lifeguard headquarters on the sand (1642 Ocean Front Walk; Flickr photo 2007): a long low building of beige ribbed metal, a row of
      thin white barrel vaults over it like raised eyebrows, the glass lookout room up in the middle under its own curved white roofs, 1642 on
      the wall, the vehicle bay, and the grey LIFEGUARD HEADQUARTERS sign on two posts on the lawn. (Its depth and the back are guesses) */

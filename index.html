@@ -50,6 +50,7 @@
   .chip.food i{display:block;width:54px;height:8px;border-radius:5px;background:rgba(0,0,0,.12);overflow:hidden}
   .chip.food b{display:block;height:100%;width:70%;background:#43a047;border-radius:5px;transition:width .5s}
   .chip.food.low b{background:#e53935}
+  .chip.food.water b{background:#29a3e0}.chip.food.water.low b{background:#e53935}
   .chip.food.low{animation:foodPulse 1s ease-in-out infinite alternate}@keyframes foodPulse{to{transform:scale(1.08)}}
   .chip.mph{display:flex;align-items:baseline;gap:5px;font-family:var(--display)}
   .chip.mph b{font-size:22px;font-weight:400;min-width:1.6em;text-align:right}
@@ -454,7 +455,7 @@
   <div class="hud-col right">
     <div class="chip lvl" id="airChip" hidden><span>Air</span><div class="xpbar"><i id="airFill"></i></div></div>
     <div class="chip rank" id="rankChip"><div class="rk"><b id="rankName">Visitor</b><span id="xpVal">0 XP</span></div><div class="xpbar"><i id="xpFill"></i></div><span id="xpFloat" aria-hidden="true"></span></div>
-    <div class="hudrow"><div class="chip food" id="foodChip" hidden title="How full you are">🍔<i><b id="foodFill"></b></i></div></div>
+    <div class="hudrow"><div class="chip food" id="foodChip" hidden title="How full you are">🍔<i><b id="foodFill"></b></i></div><div class="chip food water" id="waterChip" hidden title="How thirsty you are">💧<i><b id="waterFill"></b></i></div></div>
     <div class="hudrow"><div class="chip mph" id="mphChip" hidden><b id="mphVal">0</b><span>mph</span></div>
     <div class="chip coins" id="coinChip"><span class="coin" aria-hidden="true"></span><b id="coinVal">0</b></div></div>
     <div class="hudrow"><button class="chip phonechip" id="phoneBtn" type="button" aria-label="Phone">📱<b id="phoneBadge" hidden></b></button>
@@ -2707,6 +2708,7 @@ function mapPlaces(){ if (mapPlaces.L) return mapPlaces.L; const L = [], add = (
   add('Frost on 5th ice rink', '⛸️', (ICE.site[0] + ICE.site[1])/2, (ICE.site[2] + ICE.site[3])/2, 2); add('Dive Shop (on the beach)', '🤿', ...DIVE_SHOP, 2);
   add('Santa Monica Place (mall)', '🏬', 700, -105, 2); add('Palisades Park', '🌴', 385, -900, 2); add('California Incline', '🛣️', 360, -1250, 1); add('Santa Monica Beach', '🏖️', 120, -300, 2);
   for (const r of BIKE_RACKS) add(`🚲 Rent a bike: ${r.name}`, '🚲', r.s, r.t, 2);
+  for (const f of FOUNTAINS.at) add('💧 Drinking fountain', '💧', f.s, f.t, 1, 'water');
   if (typeof PHONE_BOOTHS !== 'undefined') for (const b of PHONE_BOOTHS) add(`🌀 Teleport: ${b.name}`, '🌀', b.s, b.t, 2, 'teleport');
   for (const r of promRooms()){ if (!r.name || r.cat === 'vacant' || r.cat === 'soon' || /For Lease/.test(r.name)) continue; add(r.name, MAP_CAT_E[r.cat] || '🏬', r.fs + r.inw*Math.min(4, r.D/2), (r.t0 + r.t1)/2, 0); }
   for (const Lm of LANDMARKS) L.push({ name: Lm.name, e: '⭐', x: Lm.x, y: Lm.y, big: 1, sea: true });
@@ -3051,7 +3053,7 @@ const HOME_APT = { front: 669, mid: -1095, len: 23, deep: 31, f1: 1.5, fh: 3, st
 HOME_APT.doors = [['01', 13.5, -2.5, 'n'], ['02', 19.5, -2.5, 'n'], ['03', 24, 0, 'b'], ['04', 19.5, 2.5, 's'], ['05', 13.5, 2.5, 's']];   // [number, u, v, which wall]
 HOME_APT.startU = 22.8; HOME_APT.startV = .2;   // outside 303, at the far end of the courtyard, facing the way to the stairwell
 const homeST = (u, v) => [HOME_APT.front + u, HOME_APT.mid + v];
-let camPull = 1;   // how far out the camera is allowed (a wall between you and it pulls it in)
+let camPull = 1; const camSweep = { x: 1e9, y: 0, z: 0, L: 0, f: 1 };   // how far out the camera is allowed (a wall between you and it pulls it in)
 let walkRef = Infinity;   // how high the walker is standing now: picks the floor in the stacked parts of home (Infinity: the top one)
 function inHomeBuilding(o){ if (!o || !o.onLand || !(o.gh > homeBase() + .5)) return false; const [s, t] = landST(o.x, o.y), u = s - HOME_APT.front, v = t - HOME_APT.mid;   // (up the steps, in the passage, the courtyard or the stairwell, or on a catwalk)
   return u > -HOME_APT.steps && u < HOME_APT.deep && Math.abs(v) < HOME_APT.len/2; }
@@ -3181,7 +3183,8 @@ function walkH(x, y){   // what you stand on: the ground, the pier, and roofs (t
   if (s > PROM.s0 - 47 && s < PROM.s1 + 47 && t > PROM.t0 && t < PROM.t1){ const r = roomAt(s, t); if (r) return (s - r.fs)*r.inw > 0 ? roomH(r, s, t) : landH(s, t); }   // in a shop on the Promenade (or its doorway)
   if (s > 20 && !inFairLobby(s, t)){ const b = bldAt(s, t); if (b && b.top > h) h = b.top; }   /* (the Fairmont's lobby is open inside) */
   if (t > SOUTH.t0 - 5 && s > SOUTH.s0 - 5){ const b = southBld(s, t); if (b && b.base != null) h = Math.max(h, b.base + b.h); }   // (Ocean Park and Venice's stand-in buildings)
-  for (const b of LAND_BOXES) if (s > b[0] && s < b[2] && t > b[1] && t < b[3] && !(b[5] != null && walkRef < b[5])) h = Math.max(h, b[4]);   // (b[5]: a box only up on the pier deck, not down on the sand under it)
+  for (const b of LAND_BOXES) if (s > b[0] && s < b[2] && t > b[1] && t < b[3] && !(b[5] != null && walkRef < b[5])) h = Math.max(h, b[4]);
+  { const R = FAIR.stepsR; if (R && s > R[0] && s < R[1] && t > R[2] && t <= R[3] + .02) h = Math.max(h, lerp(R[4], R[5], clamp((R[3] - t)/(R[3] - R[2]), 0, 1))); }   // (the Fairmont's steps out to the pool)   // (b[5]: a box only up on the pier deck, not down on the sand under it)
   if (s > -222 && s < -190 && t > -26 && t < 2){ const m = mariH(s, t); if (m != null) h = m; }   // (Mariasol's floors and walls)
   if (s > HOME_APT.front - HOME_APT.steps - .1 && s < HOME_APT.front + HOME_APT.deep && Math.abs(t - HOME_APT.mid) < HOME_APT.len/2 + .1){ const L = homeLayers(s, t);   // home's floors and stairs: the one you're on
     if (L.length){ L.push(h); const below = L.filter(v => v <= walkRef + .6); h = below.length ? Math.max(...below) : Math.min(...L); } }
@@ -3649,6 +3652,7 @@ function walkStep(o, dt){
   if (o.bike && (roomAt(...landST(o.x, o.y)) || inHomeBuilding(o))){ o.x = wx0; o.y = wy0; o.vx = o.vy = 0; if (time > (o.bike.nagT || 0)){ o.bike.nagT = time + 3; coach('🚲 Get off your bike to go inside (tap Get off)', 2.5); } }
   if (o.x > coastX(o.y) - 200 || wasPier || onPierNow(o)) steepStop(o, wx0, wy0);   // (on the pier too: its buildings and walls are solid)
   if (o.x > coastX(o.y) - 12000){ iceCollide(o, wx0, wy0); shopGlass(o, wx0, wy0); pierRail(o, wx0, wy0); }
+  solidPush(o, o.bike ? .5 : .3);   // (tree trunks, fountains: solid)
   o.gh = groundAt(o.x, o.y);   // (the floor you're on now, for the stacked parts of home)
   o.walkPh = (o.walkPh || 0) + dt*(walking ? run ? 13 : 8 : 0); o.walking = walking;
   o.depth = 0; o.vd = 0; o.pitch = 0; o.idle = 0; o.air = airMax(); o.gasp = false;
@@ -3813,9 +3817,10 @@ function updOcean(dt){
     if (a.t <= 0){ o.rideAway = null; o.rideFrom = null; } }
   o.rideTarget = o.ride || o.onLand || o.vehicle ? null : findDolphin(o);
   { const px = o.mphX ?? o.x, py = o.mphY ?? o.y, v = Math.hypot(o.x - px, o.y - py)/Math.max(dt, 1e-3)/METERS*2.23694;   // how fast you're really going, in miles per hour
-    o.mphX = o.x; o.mphY = o.y; o.mph = v > 20000 ? o.mph || 0 : lerp(o.mph || 0, v, Math.min(1, dt*4));   // (ignore teleports)
-    if ((o.mphT = (o.mphT || 0) - dt) <= 0){ o.mphT = .2; showSpeedBar(); const foot = o.onLand && !o.car && !o.skating; $('mphChip').hidden = foot; if (mode === 'ocean' && $('speedBar').hidden !== foot) $('speedBar').hidden = foot;   // (on foot the speed and the top-speed slider just get in the way)
-      const gm = gameMph(o.mph); $('mphVal').textContent = gm < 10 ? gm.toFixed(1) : Math.round(gm).toLocaleString(); } }
+    const jump = Math.hypot(o.x - px, o.y - py)/METERS; o.mphX = o.x; o.mphY = o.y; o.mph = v > 20000 || (o.onLand && jump > 15) ? o.mph || 0 : lerp(o.mph || 0, v, Math.min(1, dt*4));   // (ignore teleports, and on land any jump of more than 15 m in one frame: a door or a lift)
+    if ((o.mphT = (o.mphT || 0) - dt) <= 0){ o.mphT = .2; showSpeedBar(); const foot = o.onLand && !o.car && !o.skating, noBar = foot || !!o.car; $('mphChip').hidden = false; /* (how fast you're going, always: walking, running, biking, skating, driving or swimming) */ if (mode === 'ocean' && $('speedBar').hidden !== noBar) $('speedBar').hidden = noBar;   // (on foot the speed and the top-speed slider just get in the way; in a car the slider doesn't apply: it's your swimming speed)
+      if (o.car){ $('mphVal').textContent = Math.round(Math.hypot(o.car.vx, o.car.vy)*2.23694); }   // (driving: the car's real speedometer, in miles per hour)
+      else { const gm = o.onLand ? o.mph : gameMph(o.mph); $('mphVal').textContent = gm < 10 ? gm.toFixed(1) : Math.round(gm).toLocaleString(); } } }   // (on land it's your real speed: about 3 mph walking, 7 running)
   { const k = superK(), fx = $('speedFx'), op = k ? (.25 + .5*k).toFixed(2) : '0'; if (fx.style.opacity !== op){ fx.style.opacity = op; fx.style.transform = `rotate(${(time*40)%9}deg)`; } }
   { const cb = $('climbBtn'), showC = ropeNear(o) >= 0; if (cb.hidden === showC) cb.hidden = !showC; }
   { const zb = $('sleepBtn'), showZ = nearBed(o); if (zb.hidden === showZ) zb.hidden = !showZ; }
@@ -5686,10 +5691,11 @@ function visitStep(o){ const V = VISIT; if (!V?.marks.length || !o) return; { co
    aren't documented: they're a guess in the hotel's style.) */
 const FAIR = { lobby: [449, 481, -965.6, -933.5], door: [462, 468], spots: [] };   // (the Ocean Tower's ground floor, from the motor-court doors through to the glass on the garden side)
 FAIR.fig = [481, 503, -963.6, -941];
+FAIR.gdoor = [463.4, 466.6];   // the glass doors from the Lobby Lounge out to the pool garden (the lobby bar opens onto the pool patio: Fodor's via a search summary; where along the glass they are is a guess)
 FAIR.hallway = [480.7, 517.6, -940.9, -936.5];   // (the wide hallway from the lobby out to 2nd St, FIG off it: Kevin, and Yelp photos)
 FAIR.hall = { box: [404 + 27, 404 + 63.5, -833 - 122.4, -833 - 118.6], y: 0, room: [404 + 27.6, 404 + 32, -833 - 130.4, -833 - 122.5], balc: [404 + 27.6, 404 + 32, -833 - 131.8, -833 - 130.4] };
 const inFairHall = (s, t) => [FAIR.hall.box, FAIR.hall.room, FAIR.hall.balc].some(B => s > B[0] && s < B[1] && t > B[2] && t < B[3]);   // (the 5th floor: the corridor, room 501 and its balcony)   // (a guest corridor down the middle of the Ocean Tower, set when it's built)   // (FIG, in the 1939 Administration Building next door: a guess from the research, the building fits its pitched ceiling)
-const inFairLobby = (s, t) => (s > FAIR.lobby[0] && s < FAIR.lobby[1] && t > FAIR.lobby[2] && t < FAIR.lobby[3]) || (s > FAIR.fig[0] && s < FAIR.fig[1] && t > FAIR.fig[2] && t < FAIR.fig[3]) || (s > FAIR.hallway[0] && s < FAIR.hallway[1] && t > FAIR.hallway[2] && t < FAIR.hallway[3]) || (s > 505.3 && s < 516.4 && t > -950 && t < -940.8);   // (and the green lounge off it)
+const inFairLobby = (s, t) => (s > FAIR.lobby[0] && s < FAIR.lobby[1] && t > FAIR.lobby[2] && t < FAIR.lobby[3]) || (s > FAIR.fig[0] && s < FAIR.fig[1] && t > FAIR.fig[2] && t < FAIR.fig[3]) || (s > FAIR.hallway[0] && s < FAIR.hallway[1] && t > FAIR.hallway[2] && t < FAIR.hallway[3]) || (s > 505.3 && s < 516.4 && t > -950 && t < -940.8) || (s > FAIR.gdoor[0] && s < FAIR.gdoor[1] && t > -968.4 && t <= -965.5);   // (and the green lounge off it, and the steps out the garden doors)
 function buildFairLobby(g, P3){ const [s0, s1, t0, t1] = FAIR.lobby, grp = new THREE.Group(), H = 4.7, base = landH((s0 + s1)/2, (t0 + t1)/2), XY = (x, y) => [404 + x, -833 - y];
   // The lobby on the Ocean Tower's ground floor (research "fairmont_detail.interior" + the hotel's photos, 2022-2023): in from the motor court, the
   // long check-in desk faces you (two raised sections of cream marble with dark stone bands and a granite top) against a dark green wall hung
@@ -5707,11 +5713,13 @@ function buildFairLobby(g, P3){ const [s0, s1, t0, t1] = FAIR.lobby, grp = new T
   bx(s0, s1, t0, t1, -.02, .02, M(0xe3d6bf, .35, .05)); B(45, 73, 115.5, 132.4, .02, .03, M(0xc9c9c6, .95)); const ceil = Object.assign(std(0xf4f1ea, .8), { emissive: new THREE.Color(0x8c8880) }); bx(s0, s1, t0, t1, H, H + .15, ceil); B(48, 63.5, 117, 131, H - .45, H - .35, ceil);   // (the white ceiling, lit by its recessed lights)
   for (let x = 48; x < 70; x += 3) for (let y = 104; y < 131; y += 3.4){ const l = new THREE.Mesh(new THREE.CircleGeometry(.09, 10), new THREE.MeshBasicMaterial({ color: 0xfff6dc })); l.rotation.x = Math.PI/2; l.position.set(...P3(...XY(x, y), base + H - .5)); grp.add(l); }
   // the walls, with the doors from the motor court and full glass to the garden
-  LAND_BOXES.push([s0, t0, s1, t0 + .3, base + H]); wall(s0, s0 + .3, t0, t1); wall(s1 - .3, s1, t0, -940.7); wall(s1 - .3, s1, -936.7, t1); bx(s1 - .3, s1, -940.7, -936.7, 3.2, H, white);   // (to your right as you come in: the hallway to FIG and 2nd St) wall(s0, FAIR.door[0], t1 - .3, t1); wall(FAIR.door[1], s1, t1 - .3, t1); bx(FAIR.door[0], FAIR.door[1], t1 - .3, t1, 3.2, H, white);
+  LAND_BOXES.push([s0, t0, FAIR.gdoor[0], t0 + .3, base + H], [FAIR.gdoor[1], t0, s1, t0 + .3, base + H]); wall(s0, s0 + .3, t0, t1);   // (the garden wall, with the doors out to the pool) wall(s1 - .3, s1, t0, -940.7); wall(s1 - .3, s1, -936.7, t1); bx(s1 - .3, s1, -940.7, -936.7, 3.2, H, white);   // (to your right as you come in: the hallway to FIG and 2nd St) wall(s0, FAIR.door[0], t1 - .3, t1); wall(FAIR.door[1], s1, t1 - .3, t1); bx(FAIR.door[0], FAIR.door[1], t1 - .3, t1, 3.2, H, white);
   { const [a, c] = XY(64, 114.3), [b, d] = XY(73.5, 132.3); wall(a, b, c, d); }   // (the lift and stair core at the foot of the elevator tower)
   const glassM = new THREE.MeshStandardMaterial({ color: 0xbfe0ee, roughness: .05, metalness: .3, transparent: true, opacity: .22, depthWrite: false });
   for (const ds of [0, 1]){ const gl = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3, .06), glassM); gl.position.set(...P3(FAIR.door[0] + 1.6 + ds*2.8, t1 + .4, base + 1.5)); grp.add(gl); }
-  bx(s0 + .3, s1 - .3, t0 + .32, t0 + .36, .1, H - .2, glassM); for (let s2 = s0 + 1; s2 < s1; s2 += 2.6) bx(s2, s2 + .08, t0 + .3, t0 + .4, 0, H, M(0x2b2f33, .5));   // (the garden wall is all glass)
+  bx(s0 + .3, FAIR.gdoor[0], t0 + .32, t0 + .36, .1, H - .2, glassM); bx(FAIR.gdoor[1], s1 - .3, t0 + .32, t0 + .36, .1, H - .2, glassM); bx(FAIR.gdoor[0], FAIR.gdoor[1], t0 + .32, t0 + .36, 2.9, H - .2, glassM);   // (the garden wall is all glass, with a pair of glass doors standing open in the middle)
+  for (let s2 = s0 + 1; s2 < s1; s2 += 2.6) if (s2 + .08 < FAIR.gdoor[0] || s2 > FAIR.gdoor[1]) bx(s2, s2 + .08, t0 + .3, t0 + .4, 0, H, M(0x2b2f33, .5)); for (const s2 of FAIR.gdoor) bx(s2 - .06, s2 + .06, t0 + .28, t0 + .42, 0, H, M(0x2b2f33, .5)); bx(FAIR.gdoor[0], FAIR.gdoor[1], t0 + .28, t0 + .42, 2.8, 2.92, M(0x2b2f33, .5));
+  for (const [a, sd] of [[FAIR.gdoor[0], 1], [FAIR.gdoor[1], -1]]){ const d = bx(a, a + sd*.04, t0 - 1.5, t0, .05, 2.75, glassM); }   // (the door leaves, swung open onto the terrace)
   // the front desk and its art wall
   { const [ds0, , ] = XY(50, 0), [ds1] = XY(63, 0), [, dt] = XY(0, 111.6), [, wt] = XY(0, 114); wall(ds0 - 1, ds1 + 1, wt - .2, wt + .2); bx(ds0 - 1, ds1 + 1, wt + .21, wt + .23, 0, 3.4, green); bx(ds0 - 1, ds1 + 1, wt + .2, wt + .3, 3.4, 3.55, white);
     const prints = canvasTex(1024, 256, (x, w, hh) => { x.fillStyle = '#2f4a3a'; x.fillRect(0, 0, w, hh); const R = mulberry(8742); let px = 14; while (px < w - 40){ let py = 14; while (py < hh - 40){ const fw = 40 + R()*70, fh = 40 + R()*80; if (py + fh > hh - 8) break; x.fillStyle = '#f7f4ee'; x.fillRect(px, py, fw, fh); const C = ['#2e5fb4', '#e8b23a', '#d8452e', '#1d1d1f', '#7fb3d5', '#f2a65a', '#3a7d5c'];
@@ -5729,11 +5737,11 @@ function buildFairLobby(g, P3){ const [s0, s1, t0, t1] = FAIR.lobby, grp = new T
       if (k % 3 === 1){ const [sx, sz] = landXY(...XY((xa + xb)/2, (ya + yb)/2)); const n = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), ang); addSeat(sx*U, sz*U, { y: base + .46, f: [n.x, n.z], order: () => openPlaceMenu('Lobby Lounge', 'food') }); } } }   // (the serpentine teal banquette)
   for (const [x, y] of [[50.2, 121.6], [54.2, 126.6], [58.6, 121.2], [60.2, 126.6], [53, 130], [58.5, 130.2], [47.5, 129.6]]){ cyl(x, y, .4, .72, .76, marble, 20); cyl(x, y, .05, 0, .72, brass, 8); cyl(x, y, .25, 0, .03, brass, 12); cyl(x, y, .05, .76, .96, brass, 8); cyl(x, y, .09, .96, 1.06, M(0xffe9b0, .3), 10);
     for (const a of [.6, 2.4, 4.2]){ const cx = x + Math.cos(a)*.85, cy = y + Math.sin(a)*.85, ch = cyl(cx, cy, .3, .4, .47, (a > 4 ? teal : cognac), 10); cyl(cx + Math.cos(a)*.2, cy + Math.sin(a)*.2, .3, .47, .9, a > 4 ? teal : cognac, 10).scale.set(1, 1, .35); addSeatST(...XY(cx, cy), base + .48, ...(() => { const [p1, q1] = XY(x, y), [p2, q2] = XY(cx, cy); return [p1 - p2, q1 - q2]; })(), 0, 0, 0, () => openPlaceMenu('Lobby Lounge', 'food')); } }
-  for (const [x, y] of [[46, 117.5], [62.6, 117], [46, 131.2], [61.8, 131.4], [56.5, 116.4]]){ cyl(x, y, .4, 0, .8, M(0xd8cdb8, .7)); for (let k = 0; k < 8; k++){ const fr = new THREE.Mesh(new THREE.ConeGeometry(.15, 1.7, 4), M(0x3f7a3a, .8)), a3 = k/8*TAU; fr.position.set(...P3(...XY(x + Math.cos(a3)*.5, y + Math.sin(a3)*.5), base + 1.9)); fr.rotation.set(Math.sin(a3)*1.1, 0, -Math.cos(a3)*1.1); grp.add(fr); } }   // (kentia palms)
+  for (const [x, y] of [[46, 117.5], [62.6, 117], [46, 131.2], [63.8, 131.4], [56.5, 116.4]]){ cyl(x, y, .4, 0, .8, M(0xd8cdb8, .7)); for (let k = 0; k < 8; k++){ const fr = new THREE.Mesh(new THREE.ConeGeometry(.15, 1.7, 4), M(0x3f7a3a, .8)), a3 = k/8*TAU; fr.position.set(...P3(...XY(x + Math.cos(a3)*.5, y + Math.sin(a3)*.5), base + 1.9)); fr.rotation.set(Math.sin(a3)*1.1, 0, -Math.cos(a3)*1.1); grp.add(fr); } }   // (kentia palms)
   FAIR.spots.push({ s: 404 + 57, t: -833 - 124.5, r: 3, label: '🍹 Lobby Lounge', go: () => openPlaceMenu('Lobby Lounge', 'food') });
   // the stairs and lifts at the NE end, by the elevator tower
   for (let k = 0; k < 12; k++) B(66 + k*.5, 66.5 + k*.5, 104, 106.4, 0, .25 + k*.3, M(0xd8cdb8, .6)); for (const x of [70, 72]) B(x, x + 1.4, 113.8, 114.05, 0, 2.6, M(0xb9bec2, .25, .8));
-  FAIR.spots.push({ s: 465, t: t0 + 1.6, r: 1.8, label: '🏊 Out to the pool garden', go: o => { const [x, y] = landXY(465, -971); o.x = x; o.y = y; walkRef = 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3; banner('🌴 The pool garden', 'The heated pool, the hot tub and the bungalows round the courtyard'); } });
+  if (false) FAIR.spots.push({ s: 465, t: t0 + 1.6, r: 1.8, label: '🏊 Out to the pool garden', go: o => { const [x, y] = landXY(465, -971); o.x = x; o.y = y; walkRef = 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3; banner('🌴 The pool garden', 'The heated pool, the hot tub and the bungalows round the courtyard'); } });
   // the koi fishpond and its waterfall beside the Lobby Lounge (research: the EIR mentions it; its exact spot is a guess)
   { const [ps0, pt0] = XY(45.6, 116.5), [ps1, pt1] = XY(48.6, 112.5); bx(ps0 - .3, ps1 + .3, pt0 - .3, pt1 + .3, 0, .45, M(0xb9a688, .35, .05)); bx(ps0, ps1, pt0, pt1, .42, .46, new THREE.MeshStandardMaterial({ color: 0x1f4f4a, roughness: .05, metalness: .2, transparent: true, opacity: .8 })); LAND_BOXES.push([Math.min(ps0, ps1) - .3, Math.min(pt0, pt1) - .3, Math.max(ps0, ps1) + .3, Math.max(pt0, pt1) + .3, base + 1.2, base - 1]);
     bx(s0 + .3, s0 + .6, pt1, pt0, 0, 3.2, M(0x5a5048, .9)); bx(s0 + .62, s0 + .66, pt1 + .6, pt0 - .6, .46, 3, new THREE.MeshStandardMaterial({ color: 0xcfeff5, roughness: .1, transparent: true, opacity: .55 }));
@@ -5864,6 +5872,9 @@ FAIR.court = [446, 486, -1010, -967];
 const inFairCourt = (s, t) => { const C = FAIR.court; return s > C[0] && s < C[1] && t > C[2] && t < C[3]; };
 function buildFairPool(g, P3){ const KID = (() => { const c = [404 + 60.5, -833 - 150], pts = []; for (let k = 0; k < 40; k++){ const a = k/40*TAU, r = 1 + .18*Math.cos(2*a) - .22*Math.cos(a - .6)*(Math.cos(a - .6) > .4 ? 1 : 0); pts.push([c[0] + Math.cos(a)*9.3*r, c[1] + Math.sin(a)*8.6*r]); } return pts; })();   // (research: a free-form kidney pool about 19 x 18 m at x 51-70, y 141-159; the round spa, about 3.5 m, just off its ocean side)
   let h = -1e9; for (let ss = 447; ss <= 485; ss += 2) for (let tt = -1009; tt <= -968; tt += 2) h = Math.max(h, landH(ss, tt)); h += .02; FAIR.poolH = h; LAND_BOXES.push([447, -1009, 485, -968, h + .06, h - 3]);   // (the deck sits level over the sloping ground)
+  { const lb = landH((FAIR.lobby[0] + FAIR.lobby[1])/2, (FAIR.lobby[2] + FAIR.lobby[3])/2), n = Math.max(1, Math.ceil((h + .06 - lb)/.22)), L = 2.4/n, sm = std(0xe9e2d2, .7);   // steps up from the Lobby Lounge's garden doors to the pool deck
+    FAIR.stepsR = [FAIR.gdoor[0], FAIR.gdoor[1], -968, -965.6, lb, h + .06];   // (they meet the deck at its edge, t = -968)   // (you walk up them like a ramp: see walkH)
+    for (let k = 0; k < n; k++){ const ta = -965.6 - k*L, tb = ta - L, y = lb + (k + 1)*(h + .06 - lb)/n; const me = new THREE.Mesh(new THREE.BoxGeometry(FAIR.gdoor[1] - FAIR.gdoor[0], y - lb + .2, L), sm); const [x, z] = landXY((FAIR.gdoor[0] + FAIR.gdoor[1])/2, (ta + tb)/2); me.position.set(x*U, (y + lb - .2)/2, z*U); const [x2, z2] = landXY(FAIR.gdoor[0], (ta + tb)/2); me.rotation.y = -Math.atan2(z2 - z, x2 - x) + Math.PI; me.receiveShadow = true; g.add(me); } }
   const grp = new THREE.Group(), P = [455, 477, -993, -982], tub = [452, -990, 1.75], stone = std(0xe9e2d2, .75);
   const bx = (a, b, c, d, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m); me.position.set(...P3((a + b)/2, (c + d)/2, h + (y0 + y1)/2)); me.castShadow = me.receiveShadow = true; grp.add(me); return me; };
   // the deck with the kidney pool cut out of it, the pool (tile floor and walls, coping, the water), its edge you can't walk off, and the round spa
@@ -5896,10 +5907,10 @@ function buildFairPool(g, P3){ const KID = (() => { const c = [404 + 60.5, -833 
       x.fillStyle = 'rgba(0,0,0,.18)'; x.font = '700 22px Nunito, sans-serif'; x.fillText('JONAS NEVER 2021', w - 230, hh - 18); }, false);
     const ms = 404 + 68.5, mt = -833 - 131.12, gb = bldAt(ms, mt - 2)?.base ?? h;   // (research: black and white, about 3.5 m wide and 5.5 m tall, on the lower NW face of the Ocean Tower's elevator tower, floors 2 and 3, facing the pool)
     const mu = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 5.6), new THREE.MeshStandardMaterial({ map: tex, roughness: .9 })); mu.position.set(...P3(ms, mt, gb + 8.2)); mu.lookAt(new THREE.Vector3(...P3(ms, mt - 5, gb + 8.2))); grp.add(mu); }
-  // the glass doors in and out of the lobby
-  { const dm = new THREE.MeshStandardMaterial({ color: 0x2a3a44, roughness: .05, metalness: .6 }); for (const tt of [-966.4, -959.1]){ const d = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.8), dm); d.position.set(...P3(465, tt, h + 1.4)); const a = new THREE.Vector3(...P3(462, tt, 0)), b = new THREE.Vector3(...P3(468, tt, 0)); d.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x) + (tt < -960 ? Math.PI : 0); grp.add(d); } }
+  // (the glass doors in and out of the lobby: now real open doors in the Lobby Lounge's glass wall, see buildFairLobby; these old stand-ins hung dark in the way)
+  if (false){ const dm = new THREE.MeshStandardMaterial({ color: 0x2a3a44, roughness: .05, metalness: .6 }); for (const tt of [-966.4, -959.1]){ const d = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.8), dm); d.position.set(...P3(465, tt, h + 1.4)); const a = new THREE.Vector3(...P3(462, tt, 0)), b = new THREE.Vector3(...P3(468, tt, 0)); d.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x) + (tt < -960 ? Math.PI : 0); grp.add(d); } }
   const sp = (s, t, r, label, go) => FAIR.spots.push({ s, t, r, label, go, court: true });
-  sp(465, -969.5, 2, '🛎️ Back into the lobby', o => { const [x, y] = landXY(465, -956.5); o.x = x; o.y = y; walkRef = 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3; });
+  if (false) sp(465, -969.5, 2, '🛎️ Back into the lobby', o => { const [x, y] = landXY(465, -956.5); o.x = x; o.y = y; walkRef = 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3; });
   sp(460, -971.4, 2.4, '🏊 Swim in the pool', o => { const [x, y] = landXY(464.5, -983); o.workout = { k: 'sit', x, y, sy: h - .95, t0: time, ex: o.x, ey: o.y, eg: o.gh }; o.x = x; o.y = y; sfx(300, .4, 'sine', .04, 0, -150); banner('🏊 The Fairmont pool', 'Heated and calm, under the palms. Move to climb out'); });
   sp(466, -994.6, 2.4, '🏊 Swim in the pool', o => { const [x, y] = landXY(464.5, -983); o.workout = { k: 'sit', x, y, sy: h - .95, t0: time, ex: o.x, ey: o.y, eg: o.gh }; o.x = x; o.y = y; sfx(300, .4, 'sine', .04, 0, -150); banner('🏊 The Fairmont pool', 'Heated and calm, under the palms. Move to climb out'); });
   sp(tub[0] - 2.4, tub[1] + 1.5, 2, '♨️ Soak in the hot tub', o => { const [x, y] = landXY(tub[0], tub[1]); o.workout = { k: 'sit', x, y, sy: h - .15, t0: time, ex: o.x, ey: o.y, eg: o.gh }; o.x = x; o.y = y; banner('♨️ The whirlpool', 'Bubbles and warm water. Ahhh. Move to get out'); });
@@ -6545,8 +6556,24 @@ function buildTongva(g, P3){ if (SOUTHP.TG) return buildTongvaReal(g, P3); const
   { const m = new THREE.MeshBasicMaterial({ map: labelTex('TONGVA PARK', '#2f3b2f', '#e8e2c8', 1024, 170, 120) }); for (const k of [1, -1]){ const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.2, .7), m); sg.position.set(...at(423 + k*.02, 60, 1.4)); sg.rotation.y = k*Math.PI/2; grp.add(sg); } }   // (a face each way, so it never reads backwards)
   const wall = new THREE.Mesh(new THREE.BoxGeometry(.6, 1, 5), std(0xc9bfae, .9)); wall.position.set(...at(423.4, 60, .5)); grp.add(wall);
   g.add(grp); mergeStatic(grp); }
+/* Solid things you can't walk, bike or drive through: tree trunks, fountains... (circles [s, t, radius] in a grid, filled in as the town is built) */
+const SOLID = { cell: 8, m: new Map() };
+const addSolid = (s, t, r) => { const k = Math.floor(s/SOLID.cell) + ',' + Math.floor(t/SOLID.cell); (SOLID.m.get(k) || SOLID.m.set(k, []).get(k)).push([s, t, r]); };
+function solidAt(s, t, pad = 0){ const i = Math.floor(s/SOLID.cell), j = Math.floor(t/SOLID.cell); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++){ const L = SOLID.m.get((i + a) + ',' + (j + b)); if (L) for (const q of L) if (Math.hypot(s - q[0], t - q[1]) < q[2] + pad) return q; } return null; }
+function solidPush(o, rad = .3){ if (!SOLID.m.size || !o.onLand) return; let [s, t] = landST(o.x, o.y), moved = false;
+  for (let n = 0; n < 2; n++){ const q = solidAt(s, t, rad); if (!q) break; const d = Math.hypot(s - q[0], t - q[1]) || 1e-3, R = q[2] + rad + .01; s = q[0] + (s - q[0])/d*R; t = q[1] + (t - q[1])/d*R; moved = true; }
+  if (moved){ const [x, y] = landXY(s, t); o.x = x; o.y = y; } }
+/* Drinking fountains: the real public ones in Santa Monica (OpenStreetMap, amenity=drinking_water, read Nov 28 2026; the one inside a gym left out).
+   Walk up to one for a drink: it's free and it quenches your thirst. They're on the map as 💧. */
+const FOUNTAINS = { ll: [[34.020797,-118.506231],[34.03589,-118.480056],[34.015369,-118.49978],[34.02476,-118.511332],[34.005183,-118.48677],[34.005886,-118.491438],[34.020313,-118.505553],[34.01924,-118.504285],[34.023563,-118.509636],[34.025575,-118.512812],[34.022813,-118.508595],[34.035256,-118.47934],[34.046139,-118.495844],[34.006004,-118.46564],[34.009972,-118.495468],[34.039018,-118.504741],[34.026305,-118.514186],[34.005844,-118.464571],[33.986021,-118.473109],[33.986988,-118.474798],[33.985251,-118.472293],[34.016892,-118.497473],[34.016481,-118.497195],[33.985752,-118.473883],[34.011617,-118.49548],[34.018918,-118.469881],[34.020633,-118.48084],[34.017537,-118.502515],[34.008234,-118.481701],[34.00523,-118.466605]], at: [] };
+function buildFountains(g){ const A = FOUNTAINS.at; A.length = 0; if (typeof geoToGame !== 'function') return;
+  for (const [lat, lon] of FOUNTAINS.ll){ const q = geoToGame(lat, lon); if (!q || q.city !== 'sm') continue; const [s, t] = landST(q.x, q.y); if (A.some(f => Math.hypot(f.s - s, f.t - t) < 4)) continue; A.push({ s, t }); }
+  if (!A.length) return; const mt = std(0x8c9499, .45, .35), bowl = std(0xb7bfc4, .3, .6), ped = new THREE.InstancedMesh(new THREE.CylinderGeometry(.13, .18, .8, 10), mt, A.length), top = new THREE.InstancedMesh(new THREE.CylinderGeometry(.26, .16, .14, 14), bowl, A.length), m4 = new THREE.Matrix4();
+  A.forEach((f, i) => { const [x, y] = landXY(f.s, f.t), h = landH(f.s, f.t); f.h = h; m4.makeTranslation(x*U, h + .4, y*U); ped.setMatrixAt(i, m4); m4.makeTranslation(x*U, h + .86, y*U); top.setMatrixAt(i, m4); addSolid(f.s, f.t, .28); });
+  ped.castShadow = true; g.add(ped, top); }
+const fountainNear = o => { if (!o?.onLand || o.car || !FOUNTAINS.at.length) return null; const [s, t] = landST(o.x, o.y); return FOUNTAINS.at.find(f => Math.hypot(f.s - s, f.t - t) < 1.6) || null; };
 function buildCoast(){
-  const g = new THREE.Group(); coastGroup = g; bldIndex();
+  const g = new THREE.Group(); coastGroup = g; bldIndex(); buildFountains(g);
   const at = (obj, s, t, lift = 0, h) => { const [x, y] = landXY(s, t); obj.position.set(x*U, (h ?? landH(s, t)) + lift, y*U); g.add(obj); return obj; };
   const P3 = (s, t, y) => { const [x, z] = landXY(s, t); return [x*U, y, z*U]; };
   // ---- the ground: in tiles 200 m long (so only the ones in view are drawn), finest on the bluff and around the Incline ----
@@ -6680,7 +6707,7 @@ function buildCoast(){
     if (inSMP(sc, tc)) continue;
     if (sc > 2600 && b.k === 3 && b.h < 9){ extrude(b.p, b.base, b.top, [0xb7bcbf, 0xa9aeb1, 0xc4c6c4, 0x9fa6aa][hashOf(b) % 4], 0x8e9396, true); continue; }   // (Bergamot Station: the old rail-yard warehouses, gray corrugated metal, no windows)
     if (BY_HAND.has(b.name) || (b.look && b.look.s === 192 && b.look.t === 132)) continue;   // (Casa del Mar, Shutters and the lifeguard headquarters: see buildBeachHotels)
-    if (b.look){ extrude(b.p, b.base + (b.look.lift || 0), b.top, b.look.wall, b.look.roof, b.look.plain, b.fair ? (a, c) => { const ms = (a[0] + c[0])/2, mt = (a[1] + c[1])/2; return inFairLobby(ms, mt) && Math.min(Math.abs(mt - FAIR.fig[2]), Math.abs(mt - FAIR.lobby[2])) > .6; } : null); continue; }   // (the Civic Center and the beach hotels, in their real colors)
+    if (b.look){ extrude(b.p, b.base + (b.look.lift || 0), b.top, b.look.wall, b.look.roof, b.look.plain, b.fair ? (a, c) => { const ms = (a[0] + c[0])/2, mt = (a[1] + c[1])/2; return inFairLobby(ms, mt) && Math.abs(mt - FAIR.fig[2]) > .6; } : null); continue; }   // (the Civic Center and the beach hotels, in their real colors)
     { const H = OCEAN_HOTELS.find(H => Math.abs(s0 - H.box[0]) < 1.5 && Math.abs(t0 - H.box[1]) < 1.5); if (H){ extrude(H.round ? roundCorner(b.p, H.round) : b.p, b.base, H.ht ? b.base + H.ht : b.top, H.c, H.c, true); continue; } }   // (the Georgian and the Shangri-La: see buildOceanHotels)
     { const W = W100.find(W => Math.abs(s0 - W.box[0]) < 1.5 && Math.abs(t0 - W.box[1]) < 1.5); if (W){ extrude(W.r ? roundRect(W.box, W.r) : b.p, b.base, b.top, 0xf4f4f1, 0xdcdad4, true); continue; } }   // (100 Wilshire: white, its window ribbons in buildW100)
     if (Math.abs(s0 - BAY_TOWERS[0]) < 1.5 && Math.abs(t0 - BAY_TOWERS[1]) < 1.5){ extrude(b.p, b.base, b.top, 0xf3f2ee, 0xd6d4ce); continue; }   // (Santa Monica Bay Towers, 101 California: white, balconies added in buildBeacon)
@@ -6803,15 +6830,17 @@ function buildCoast(){
       spots.forEach(([s, t, k, r], i) => { const [x, y] = landXY(s, t); _cm.compose(_cv.set(x*U, landH(s, t), y*U), _cq.setFromAxisAngle(_cu, r), _cs.setScalar(k)); im.setMatrixAt(i, _cm); });
       im.computeBoundingSphere(); g.add(im); } };
   { const fan = [], can = [], PR = mulberry(7);
-    for (let t = -70; t > -2420; t -= 13){ const m = bluffMid(t); for (const s of [isNaN(m) ? 372 : m + 13, AVES.ocean - 15]){ const q = inclineAt(s, t); if ((q && q.d < 10) || Math.abs(t - XST.california) < 12) continue;
-      ((Math.round(t/13) + (s > 380 ? 1 : 0)) % 2 === 0 ? fan : can).push([s, t, .85 + PR()*.35, PR()*TAU]); } }
+    for (let t = -70; t > -2420; t -= 13){ const m = bluffMid(t); for (const s of [isNaN(m) ? 372 : m + 13, Math.min(AVES.ocean - 15, parkCurb(t) - 3)]){ const q = inclineAt(s, t); if ((q && q.d < 10) || Math.abs(t - XST.california) < 12) continue;
+      const isFan = (Math.round(t/13) + (s > 380 ? 1 : 0)) % 2 === 0, sc = .85 + PR()*.35, rt = PR()*TAU; if ([0, 1.2, -1.2].some(e => onRoadway(s + e, t) || onRoadway(s, t + e))) continue;   // (where Ocean Ave curves away north of Montana the rows used to run out into the road)
+      (isFan ? fan : can).push([s, t, sc, rt]); } }
     for (let t = 30; t < 200; t += 14) fan.push([248, t, .8 + PR()*.3, PR()*TAU]);   // along Ocean Front Walk
     for (let t = -2300; t > -2600; t -= 11) fan.push([40 + PR()*20, t, .7 + PR()*.3, PR()*TAU]);
-    for (const [s, t] of CITY.trees) if (t > 300 && s < 300) fan.push([s, t, .85 + PR()*.4, PR()*TAU]);   // (Ocean Park and Venice's beachfront: tall fan palms along the boardwalk)
+    for (const [s, t] of CITY.trees) if (t > 300 && s < 300 && !onRoadway(s, t)) fan.push([s, t, .85 + PR()*.4, PR()*TAU]);   // (Ocean Park and Venice's beachfront: tall fan palms along the boardwalk)
+    for (const q of fan) addSolid(q[0], q[1], .3); for (const q of can) addSolid(q[0], q[1], .45);   // (you can't walk or drive through a palm)
     instanceOf(palm(10.5), fan); instanceOf(canary(6.5), can); }
   { const tree = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(.14, .2, 3, 6), std(0x6b5440, .9)); tr.position.y = 1.5; tree.add(tr);   // street trees (from OpenStreetMap)
     const top = new THREE.Mesh(new THREE.IcosahedronGeometry(1.9, 0), std(0x4f7f3a, .85)); top.position.y = 3.9; top.scale.y = .8; tree.add(top);
-    const PR = mulberry(3); instanceOf(tree, CITY.trees.filter(([s, t]) => !bldAt(s, t) && !(t > 300 && s < 300)).map(([s, t]) => [s, t, .85 + PR()*.4, PR()*TAU])); }
+    const PR = mulberry(3); const st = CITY.trees.filter(([s, t]) => !bldAt(s, t) && !(t > 300 && s < 300) && !onRoadway(s, t)); for (const [s, t] of st) addSolid(s, t, .22); instanceOf(tree, st.map(([s, t]) => [s, t, .85 + PR()*.4, PR()*TAU])); }
   // ---- waves washing up the beach: a band of foam that runs up the sand and slides back (two of them, one after the other), all along the shore ----
   { const mk = (ph0) => { const pa = [], pb = [], ed = [], ph = [], idx = []; let n = 0;
       for (let t = -2650; t <= 900; t += 3){ if (onPierDeck(5, t) || landH(4, t) > 3) continue;   // (not where the pier is, or a cliff comes down to the water)
@@ -6992,6 +7021,7 @@ const SCOOPS = { "McConnell's": [['Sea Salt Cream & Cookies', '#efe6da'], ['Salt
   '': [['Vanilla', '#fbf3df'], ['Chocolate', '#5a3524'], ['Strawberry', '#f3a6b8'], ['Mint Chip', '#a8e0c2'], ['Cookies & Cream', '#e4ddd3'], ['Cotton Candy', '#a9d8f5'], ['Rocky Road', '#7a4e36'], ['Birthday Cake', '#fff3b0']] };
 const SCOOP_PRICE = [0, 8, 12, 15];   // one, two or three scoops
 const M = (e, n, p, act = 'eat', x = {}) => ({ e, n, p, act, ...x });
+const WATER_CUP = M('💧', 'Cup of water', 0, 'drink', { water: true, say: 'Free: just ask' });
 const COLORS = [['Red', '#e53935'], ['Yellow', '#fdd835'], ['Green', '#43a047'], ['Blue', '#1e88e5'], ['Purple', '#8e24aa'], ['Pink', '#f06292'], ['Black', '#222222'], ['White', '#f4f4f0']];
 const SPRING_COL = '#00e5ff', springShoes = () => save.wear?.shoes === SPRING_COL;   // (spring shoes: bright cyan soles; wear other shoes and they're off)
 const CAPS = COLORS.slice(0, 7).map(([c, h]) => M('🧢', `${c} cap`, 30, 'wear', { slot: 'hat', col: h }));
@@ -7440,8 +7470,9 @@ function endTurn(){ if (!game) return; const who = game.turn;
 // ---- getting stronger at the gym: every lift counts (save.lifts), your arms, shoulders and chest grow, and you can flex ----
 /* Food: you get hungry as you play (faster when you run, swim or work out), and eating fills you back up. Eat more
    than you need, or lots of sweets, and you get chubbier; running, swimming, skating and working out burn it off. */
-const chubNow = () => clamp(save.chub || 0, 0, 1), fullNow = () => clamp(save.full ?? 70, 0, 100);
-let foodT = 0, hungerNagT = 0;
+const chubNow = () => clamp(save.chub || 0, 0, 1), fullNow = () => clamp(save.full ?? 70, 0, 100), wetNow = () => clamp(save.wet ?? 80, 0, 100);   // (wet: how much you've had to drink; 0 is very thirsty)
+const quench = n => { const w = wetNow(); save.wet = Math.min(100, w + n); if (w < 30 && save.wet >= 30) banner('💧 Ahh, refreshing!', 'Not thirsty any more'); };
+let foodT = 0, hungerNagT = 0, thirstNagT = 0;
 function feed(kind){ const full = fullNow(), add = kind === 'lick' ? 5 : kind === 'drink' ? 3 : 9, sweet = kind === 'lick' || kind === 'froyo' || kind === 'roast';
   save.full = Math.min(100, full + add); let gain = kind === 'drink' ? .006 : (sweet ? .028 : .02) + (full > 85 ? .03 : 0); /* (every bite shows: about 40 bites from slim to round, quicker if you keep eating when you're full) */ save.chub = Math.min(1, chubNow() + gain);
   if (full < 30 && save.full >= 30) banner('😋 That hit the spot!', 'Not hungry any more');
@@ -7449,10 +7480,15 @@ function feed(kind){ const full = fullNow(), add = kind === 'lick' ? 5 : kind ==
 function foodStep(dt, o){ if (paused || o.workout?.k === 'sit') return; foodT += dt; if (foodT < 1) return; const k = foodT; foodT = 0;
   const busy = (o.workout && o.workout.k !== 'ride2' && !o.workout.pier) || o.skating ||   /* (riding a ride or a bus isn't exercise) */ (o.bike && o.walking) || (!o.onLand && !o.car) || (o.walking && diveHeld()) ? 2.2 : o.walking ? 1 : .5;   // (sitting in a car or standing still uses less)
   save.full = Math.max(0, fullNow() - k*busy/18); if (busy > 2){ if (chubNow() > 0) save.chub = Math.max(0, chubNow() - k*.003); save.fit = Math.min(1800, (save.fit || 0) + k); }   // (about 25 min from full to starving; ~5 min of exercise burns off a lot of chub, and all of it builds muscle)
+  if (!o.onLand && !o.car) quench(k*.4);   // (swimming: you're not drinking the sea, but you don't get thirsty in the water either)
+  else save.wet = Math.max(0, wetNow() - k*busy/9);   // (thirst comes about twice as fast as hunger: about 15 min of walking from not thirsty at all to very)
   const f = fullNow(), chip = $('foodChip'); if (chip){ chip.hidden = false; $('foodFill').style.width = f + '%'; chip.classList.toggle('low', f < 25); }
+  { const w = wetNow(), wc = $('waterChip'); if (wc){ wc.hidden = false; $('waterFill').style.width = w + '%'; wc.classList.toggle('low', w < 25); }
+    if (w < 25 && time > thirstNagT && time > hungerNagT - 85){ thirstNagT = time + (w < 10 ? 45 : 90); sfx(300, .15, 'sine', .03, 0, -100);
+      coach(w < 10 ? "💧 You're really thirsty and slowing down! Every café and restaurant has free water, or find a drinking fountain (💧 on the map)" : "💧 You're getting thirsty. Ask for a free cup of water at any café or restaurant, or find a drinking fountain", 5); return; } }
   if (f < 25 && time > hungerNagT){ hungerNagT = time + (f < 10 ? 45 : 90); sfx(90, .35, 'sawtooth', .03, 0, -30); sfx(70, .3, 'sawtooth', .03, .3, -20);
     coach(f < 10 ? "🍔 You're starving! You're slowing down. Go get something to eat" : '🍔 Your tummy is rumbling! Find something to eat on the Promenade', 4); } }
-const foodSpeed = () => (fullNow() < 10 ? .7 : 1)*(1 - .18*chubNow());
+const foodSpeed = () => (fullNow() < 10 ? .7 : 1)*(wetNow() < 10 ? .8 : 1)*(1 - .18*chubNow());   // (hungry or thirsty only slows you down: nothing is ever taken away)
 const muscleNow = () => Math.min(1, (save.lifts || 0)/200 + (save.fit || 0)/1800), /* (lifting weights, or 30 minutes of running, swimming, skating, the treadmill or the bike: toned and strong) */ strengthLv = () => 1 + Math.floor((save.lifts || 0)/20);
 function setTattoo(m, e){   // a temporary tattoo, on the outside of your right forearm
   const u = m.userData; if (u.kind !== 'swimmer' || u.tatE === (e || '')) return; u.tatE = e || ''; if (u.tat){ u.tat.parent.remove(u.tat); u.tat = null; } if (!e) return;
@@ -8059,6 +8095,7 @@ function boothRender(){ const o = ocean, box = $('boothList'); box.innerHTML = '
   if (BOOTH.city){ const c = BOOTH.city, list = all.filter(b => boothCity(b) === c); head(`${BOOTH_CITIES[c][0]} ${BOOTH_CITIES[c][1]}`);
     for (const b of list.slice(0, 12)) one(b, true); if (list.length > 12) head(`${list.length - 12} more: search for them`);
     mk('← All places', () => { BOOTH.city = null; boothRender(); resetPick(); }, 'secondary'); return; }
+  { const P = all.find(b => b.id === 'prom'); if (P && d2(P) > 60*60) mk(`🏠 Back to the Promenade<small>${htmlText(P.more)}</small>`, () => zapTo(P)); }   // (lost out at the edge of the map: one tap home)
   const near = all.filter(b => boothCity(b) === here).sort((a, b) => d2(a) - d2(b)).slice(0, 3);
   if (near.length){ head('Near you'); for (const b of near) one(b); }
   head(near.length ? 'Other places' : 'Places'); const grid = document.createElement('div'); grid.className = 'bcities'; box.appendChild(grid);
@@ -10126,6 +10163,7 @@ function buildBeacon(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, 
     for (let fy = 5.5; fy < h - 1; fy += 3.3){ const yy = base + fy; box(a0 - 1.1, a0, b0 + 1, b1 - 1, yy, yy + .2, 0xf6f5f1); box(a1, a1 + 1.1, b0 + 1, b1 - 1, yy, yy + .2, 0xf6f5f1); box(a0 + 1, a1 - 1, b0 - 1.1, b0, yy, yy + .2, 0xf6f5f1); box(a0 + 1, a1 - 1, b1, b1 + 1.1, yy, yy + .2, 0xf6f5f1);
       box(a0 - 1.1, a0 - 1.05, b0 + 1, b1 - 1, yy + .2, yy + 1.1, 0, glassM()); box(a0 + 1, a1 - 1, b0 - 1.1, b0 - 1.05, yy + .2, yy + 1.1, 0, glassM()); box(a0 + 1, a1 - 1, b1 + 1.05, b1 + 1.1, yy + .2, yy + 1.1, 0, glassM()); } }
   g.add(grp); mergeStatic(grp); }
+const PALI_SPOTS = [];   // things to tap in Palisades Park (the totem pole's wolf, the cannon, the plaque...)
 /* Palisades Park details, from a Street View survey (Jul-Aug 2024) + OpenStreetMap: the Saint Monica statue at the foot of Wilshire,
    the low rope fences round the succulent beds between the two paths (Colorado to Wilshire), the 1912 pergola past Washington,
    the Idaho stone gate, the Rose Garden past Montana, the old fluted lamp posts, and the Camera Obscura building by Broadway. */
@@ -10167,6 +10205,62 @@ function buildPalisades(g, P3){ const grp = new THREE.Group(), M = {}, mat = (he
     for (let t = -40; t > -2380; t -= 34){ const s = parkCurb(t) - 13.5; if (inclineAt(s, t) || Math.abs(t - XST.california) < 10) continue; const p = new THREE.Mesh(col, cM); p.position.set(...P3(s, t, landH(s, t) + 1.8)); grp.add(p); const gl = new THREE.Mesh(glob, gM); gl.position.set(...P3(s, t, landH(s, t) + 3.8)); grp.add(gl); } }
   // the Camera Obscura building by Broadway (closed to the public since 2020)
   { const t = XST.broadway - 40, s = parkCurb(t) - 23, sg = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .5), new THREE.MeshBasicMaterial({ map: labelTex('CAMERA OBSCURA', '#efe6d2', '#4e342e', 512, 72, 50) })); sg.position.set(...P3(s + 11, t, landH(s + 11, t) + 2.6)); sg.rotation.y = Math.PI/2; grp.add(sg); }
+  // ---- more of the park, from research (Nov 2026: the city's Cultural Affairs page, Wikipedia, HMdb, Clio, OpenStreetMap), south to north ----
+  const sign = (txt, s, t, y, w = 2.4, bg = '#2e4a2c', fg = '#ffffff') => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, w*.2), new THREE.MeshBasicMaterial({ map: labelTex(txt, bg, fg, 512, 102, 44), side: THREE.DoubleSide })); sg.position.set(...P3(s, t, landH(s, t) + y)); sg.rotation.y = Math.PI/2; grp.add(sg); return sg; };
+  const spot = (s, t, r, label, title, say) => PALI_SPOTS.push({ s, t, r, label, go: () => { initAudio(); sfx(660, .1, 'triangle', .04); banner(title, say); } });
+  const parkS = (t, inset, m = 2) => { const c = parkCurb(t), f = fenceS(t, 1); return isNaN(f) ? c - inset : f >= c - 2*m ? NaN : clamp(c - inset, f + m, c - m); };   // (somewhere in the park, between the bluff fence and the curb: the park is only 10 m wide in places)
+  const northT = (w = 8) => { for (let t = XST.sanvicente; t < XST.montana; t += 4){ const c = parkCurb(t), f = fenceS(t, 1); if (!isNaN(f) && c - f >= w) return t; } return XST.georgina; };   // (the game's park ends a little short of San Vicente, where Ocean Ave drops off the bluff)
+  const hut = (s, t, ws, wt, h, wallHex, roofHex, label) => { add(new THREE.BoxGeometry(ws, h, wt), wallHex, s, t, h/2); add(new THREE.BoxGeometry(ws + .6, .25, wt + .6), roofHex, s, t, h + .12); LAND_BOXES.push([s - ws/2, t - wt/2, s + ws/2, t + wt/2, landH(s, t) + h + .3]); if (label) sign(label, s + ws/2 + .02, t, h - .5, Math.min(wt - .4, 3)); };
+  // the shuffleboard court by the Camera Obscura (OSM): a long smooth slab with the scoring triangles at each end
+  { const t = XST.broadway + 20, s = parkS(t, 33, 2); add(new THREE.BoxGeometry(2, .06, 15.6), 0xc9c3b6, s, t, .03);
+    const tri = canvasTex(128, 512, (x, w, h) => { x.fillStyle = '#c9c3b6'; x.fillRect(0, 0, w, h); x.strokeStyle = '#1d1d1f'; x.lineWidth = 4; for (const y0 of [8, h - 160]){ x.beginPath(); x.moveTo(w/2, y0); x.lineTo(w - 10, y0 + 150); x.lineTo(10, y0 + 150); x.closePath(); x.stroke(); x.beginPath(); x.moveTo(20, y0 + 100); x.lineTo(w - 20, y0 + 100); x.stroke(); } x.fillStyle = '#1d1d1f'; x.font = 'bold 26px sans-serif'; x.fillText('10', w/2 - 15, 70); x.fillText('10', w/2 - 15, h - 40); }, false);
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 15.4), new THREE.MeshBasicMaterial({ map: tri })); top.rotation.x = -Math.PI/2; top.position.set(...P3(s, t, landH(s, t) + .065)); grp.add(top);
+    spot(s, t, 3, '🥌 Shuffleboard court', '🥌 Shuffleboard', 'Slide the discs down the court into the triangle at the far end. 10 points at the tip!'); }
+  // the Civil War cannon (an 1861 Rodman seacoast gun, brought here in 1908), aimed out to sea from the bluff near Colorado and Broadway (exact spot: a guess)
+  { const t = XST.broadway + 30, f = fenceS(t, 1), s = (isNaN(f) ? parkCurb(t) - 30 : f + 3), iron = std(0x23272b, .45, .6);
+    add(new THREE.BoxGeometry(2.6, .8, 1.6), 0xb9b2a4, s, t, .4); for (const dt of [-.55, .55]) add(new THREE.BoxGeometry(1.6, .55, .18), 0x2b2f33, s, t + dt, 1.05);
+    const gun = new THREE.Mesh(new THREE.CylinderGeometry(.2, .36, 3, 16), iron); gun.position.set(...P3(s - .2, t, landH(s, t) + 1.35)); gun.rotation.z = Math.PI/2 - .08; grp.add(gun);
+    add(new THREE.SphereGeometry(.4, 14, 10), 0x23272b, s + 1.35, t, 1.32, 0, 0, 0, iron); add(new THREE.CylinderGeometry(.08, .08, 1.3, 8), 0x23272b, s + .3, t, 1.35, Math.PI/2, 0, 0, iron);
+    addSolid(s, t, 1.4); spot(s + 1.8, t, 2.4, '💣 The Civil War cannon', '💣 The old cannon', 'A Rodman seacoast gun cast in 1861, during the Civil War. It has pointed out to sea from Palisades Park since 1908'); }
+  // the Visitor Information kiosk just south of Santa Monica Blvd (OSM)
+  { const t = XST.smblvd + 80, s = parkS(t, 7, 2.5); hut(s, t, 3, 4, 2.7, 0xe9e1cf, 0x3c5a7a, 'VISITOR INFORMATION');
+    spot(s + 2.6, t, 2.2, 'ℹ️ Visitor information', 'ℹ️ Santa Monica Visitor Information', 'Maps, tips, the Big Blue Bus and things to do. Ask the friendly folks inside!'); }
+  // the Will Rogers Highway plaque at the end of Santa Monica Blvd (1952, bronze on an angled stone): the end of Route 66
+  { const t = XST.smblvd - 6, s = parkCurb(t) - 2.6; add(new THREE.BoxGeometry(1.2, .9, 1.4), 0x9a8f80, s, t, .45);
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(1, .7), new THREE.MeshBasicMaterial({ map: canvasTex(256, 180, (x, w, h) => { x.fillStyle = '#7a5a2c'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d6b36a'; x.lineWidth = 6; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#f0d58a'; x.textAlign = 'center'; x.font = 'bold 26px Georgia, serif'; x.fillText('WILL ROGERS', w/2, 52); x.fillText('HIGHWAY', w/2, 82); x.font = '17px Georgia, serif'; x.fillText('U.S. 66 · DEDICATED 1952', w/2, 116); x.fillText('· · · · · · · ·', w/2, 146); }, false) }));
+    pl.position.set(...P3(s + .45, t, landH(s, t) + .98)); pl.rotation.set(0, Math.PI/2, 0); pl.rotateX(-.5); grp.add(pl); addSolid(s, t, .8);
+    spot(s + 1.2, t, 2, '🛣️ Read the Route 66 plaque', '🛣️ Will Rogers Highway', 'A 1952 plaque naming Route 66 for Will Rogers, the cowboy humorist. Route 66 ran from Chicago all the way here to Santa Monica'); }
+  // the Veterans Memorial (1999) between Santa Monica Blvd and Arizona: a curve of stone pillars, one for each branch of the service
+  { const tc = (XST.smblvd + XST.arizona)/2, sc = parkS(tc, 6, 3), names = ['ARMY', 'NAVY', 'AIR FORCE', 'MARINES', 'COAST GUARD'];
+    names.forEach((nm, k) => { const a = (k - 2)*.42, s = sc + 1.2 - Math.cos(a)*2.6, t = tc + Math.sin(a)*4; add(new THREE.BoxGeometry(.7, 2, .7), 0x8b8880, s, t, 1, 0, a); add(new THREE.BoxGeometry(.8, .15, .8), 0x6f6c66, s, t, 2.05, 0, a); sign(nm, s + .36, t, 1.4, .66, '#6f6c66', '#f4f1ea'); addSolid(s, t, .5); });
+    add(new THREE.CylinderGeometry(3, 3, .04, 32), 0xcdc6b8, sc, tc, .02);
+    spot(sc, tc, 3, '🇺🇸 Veterans Memorial', '🇺🇸 Veterans Memorial', 'Stone pillars for the Army, Navy, Air Force, Marines and Coast Guard, honoring everyone who served. (Sources differ on four or five pillars.)'); }
+  // restrooms (OSM): small block buildings between Wilshire and California, at Idaho, and at the north end
+  for (const t of [XST.wilshire - 123, XST.washington - 188, northT(12) + 40]){ const s = parkS(t, 21, 3.4); if (isNaN(s)) continue; hut(s, t, 4.5, 7, 2.8, 0xd8cdb8, 0x6b5a48, 'RESTROOMS'); spot(s + 3.2, t, 2.2, '🚻 Restrooms', '🚻 Restrooms', 'Wash your hands! There are restrooms like these up and down the park'); }
+  // the chess tables (OSM "Chess Park @ Palisades Park", by 620 Ocean): stone tables with a board inlaid, stools round them
+  { const tc = XST.montana - 177, sc = parkS(tc, 16, 4), board = canvasTex(128, 128, (x, w, h) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++){ x.fillStyle = (i + j) % 2 ? '#2b2b2b' : '#e8e2d4'; x.fillRect(i*16, j*16, 16, 16); } }, false);
+    for (let k = 0; k < 4; k++){ const s = sc + (k % 2)*3.4, t = tc + Math.floor(k/2)*3.4; add(new THREE.CylinderGeometry(.18, .25, .7, 8), 0x9a948a, s, t, .35); add(new THREE.BoxGeometry(.9, .08, .9), 0xb5ada0, s, t, .74);
+      const b = new THREE.Mesh(new THREE.PlaneGeometry(.66, .66), new THREE.MeshBasicMaterial({ map: board })); b.rotation.x = -Math.PI/2; b.position.set(...P3(s, t, landH(s, t) + .785)); grp.add(b);
+      for (const ds of [-.9, .9]){ add(new THREE.CylinderGeometry(.2, .22, .45, 10), 0x9a948a, s + ds, t, .22); addSeatST(s + ds, t, landH(s, t) + .46, -ds, 0, 0, 0, 0); } addSolid(s, t, .5); }
+    spot(sc + 1.7, tc + 1.7, 3.4, '♟️ The chess tables', '♟️ Chess in the park', 'Sit down at a stone table: the board is built right in. Players meet here to play in the sea breeze'); }
+  // Gestation III (Baile Oakes): a wooden sphere-like sculpture at the end of Palisades Ave, lined up with the winter-solstice sunset (its look is a guess from descriptions)
+  { const t = XST.palisades - 4, f = fenceS(t, 1), s = isNaN(f) ? parkCurb(t) - 26 : f + 4, wood = std(0x8a6340, .8);
+    add(new THREE.CylinderGeometry(.6, .7, .6, 12), 0x9a948a, s, t, .3); for (let k = 0; k < 7; k++){ const r = new THREE.Mesh(new THREE.TorusGeometry(1.1, .09, 6, 28), wood); r.position.set(...P3(s, t, landH(s, t) + 1.75)); r.rotation.set(Math.PI/2, k/7*Math.PI, 0); grp.add(r); }
+    addSolid(s, t, 1.1); spot(s + 1.8, t, 2.4, '🌅 Gestation III', '🌅 Gestation III', 'A wooden sculpture by Baile Oakes, lined up with where the sun sets on the shortest day of the year'); }
+  // the totem pole at Ocean and San Vicente (given to the city in 1926; carved about 1925, said to be Tlingit work from Alaska): a wolf at the bottom
+  //   (runners tap its nose for luck), a bear, a fish and a raven on top, about 5.5 m tall. (Its paint colors aren't documented: classic black, red and blue-green on cedar is a guess.)
+  { const t = northT(9) + 6, s = parkS(t, 5, 2), cedar = 0x8a5a3a, tex = canvasTex(256, 1024, (x, w, h) => { x.fillStyle = '#8a5a3a'; x.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 6){ x.fillStyle = `rgba(60,35,20,${.08 + Math.random()*.08})`; x.fillRect(0, y, w, 2); }
+      const face = (y, h2, brow, mouth) => { x.fillStyle = '#1d1d1f'; for (const cx of [w*.3, w*.7]){ x.beginPath(); x.ellipse(cx, y + h2*.32, w*.13, h2*.09, 0, 0, TAU); x.fill(); x.fillStyle = '#e9e1cf'; x.beginPath(); x.ellipse(cx, y + h2*.32, w*.06, h2*.045, 0, 0, TAU); x.fill(); x.fillStyle = '#1d1d1f'; }
+        x.fillStyle = brow; x.fillRect(w*.12, y + h2*.18, w*.76, h2*.05); x.fillStyle = mouth; x.beginPath(); x.ellipse(w/2, y + h2*.75, w*.3, h2*.08, 0, 0, Math.PI); x.fill(); x.fillStyle = '#e9e1cf'; for (let k = 0; k < 6; k++) x.fillRect(w*.24 + k*w*.09, y + h2*.75, w*.05, h2*.04); };
+      face(h*.72, h*.28, '#1d1d1f', '#b0302a'); face(h*.44, h*.28, '#2e7d74', '#b0302a'); x.fillStyle = '#2e7d74'; x.beginPath(); x.ellipse(w/2, h*.34, w*.42, h*.07, 0, 0, TAU); x.fill(); x.fillStyle = '#1d1d1f'; x.beginPath(); x.arc(w*.25, h*.33, 10, 0, TAU); x.fill(); x.strokeStyle = '#b0302a'; x.lineWidth = 6; for (let k = 0; k < 4; k++){ x.beginPath(); x.moveTo(w*.45 + k*20, h*.3); x.lineTo(w*.45 + k*20, h*.38); x.stroke(); }
+      face(h*.04, h*.22, '#1d1d1f', '#1d1d1f'); }, false);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.3, .36, 5.2, 14), new THREE.MeshStandardMaterial({ map: tex, roughness: .85 })); pole.position.set(...P3(s, t, landH(s, t) + 2.6)); pole.rotation.y = Math.PI; grp.add(pole);
+    add(new THREE.BoxGeometry(.24, .2, .32), 0x1d1d1f, s + .4, t, 1.05); add(new THREE.SphereGeometry(.07, 8, 6), 0x2b2b2b, s + .53, t, 1.1, 0, 0, 0, std(0x3a3a3a, .2, .6));   // the wolf's snout, its nose rubbed shiny
+    add(new THREE.BoxGeometry(.3, .16, .26), 0x1d1d1f, s + .42, t, 2.45);   // the bear's snout
+    add(new THREE.ConeGeometry(.1, .6, 6), 0x1d1d1f, s + .5, t, 4.85, 0, 0, -Math.PI/2); for (const sd of [-1, 1]) add(new THREE.BoxGeometry(.5, .9, .08), 0x1d1d1f, s - .05, t + sd*.55, 4.6, sd*.5, 0, 0);   // the raven's beak and wings on top
+    add(new THREE.CylinderGeometry(.6, .7, .3, 12), 0x9a948a, s, t, .15); sign('TOTEM POLE · 1926', s + .75, t, .6, 1.4, '#5d4030', '#f4e8d0'); addSolid(s, t, .5);
+    PALI_SPOTS.push({ s: s + .9, t, r: 1.9, label: '🐺 Tap the wolf\'s nose', go: () => { initAudio(); [523, 659, 784].forEach((f, i) => sfx(f, .1, 'triangle', .04, i*.08)); heartsAt = time; banner('🐺 Boop! Good luck!', "Runners tap the wolf's nose on their way past. The pole has a wolf, a bear, a fish and a raven on top. It came to Santa Monica in 1926"); } }); }
   g.add(grp); mergeStatic(grp); }
 /* The Santa Monica Pier, building by building, from a Street View survey (Mar 2019 / Aug 2024) and OpenStreetMap footprints.
    Real pier coordinates: A = meters out from the Ocean Ave crosswalk, off = meters north (+) / south (-) of the centerline;
@@ -10786,6 +10880,8 @@ function placeAction(o){   // what you can do right where you're standing (or nu
   if (!o || mode !== 'ocean' || !o.onLand || o.car) return null;
   if (o.workout?.k === 'sit') return { label: '🧍 Stand up', go: stopWorkout }; if (o.workout?.k === 'slide') return null; if (o.workout?.k === 'spin') return { label: '🛑 Get off the spinner', go: stopWorkout };
   { const b = !o.workout && boothAt(o); if (b) return { label: '🌀 Use the teleport', go: () => openBooth(b) }; }
+  if (!o.workout && o.onLand && !o.car && PALI_SPOTS.length){ const [ps, pt] = landST(o.x, o.y); if (ps > 300 && ps < 420 && pt < 0){ const P = PALI_SPOTS.find(q => Math.hypot(q.s - ps, q.t - pt) < q.r); if (P) return P; } }   // (Palisades Park)
+  if (!o.workout && fountainNear(o)) return { label: '💧 Drink from the fountain', go: () => { initAudio(); quench(100); [520, 640, 760].forEach((f, i) => sfx(f, .12, 'sine', .03, i*.1)); banner('💧 Gulp gulp gulp', 'Cold, fresh and free. Not thirsty any more'); } };
   { const K = kioskNear(o); if (K) return { label: '🕹️ Play on the touchscreen', go: openKiosk }; }
   { const P2 = tplayAct(o) || playlandAct(o) || hippoAct(o) || fairAct(o) || caytonAct(o) || cparkAct(o); if (P2) return P2; }
   { const V = vendorNear(o); if (V) return { label: `${V.e} ${V.name}`, go: () => openPlaceMenu(V.name, 'food') }; }
@@ -11026,7 +11122,8 @@ function renderStore(){
   $('storeNote').textContent = `You have ${save.coins || 0} coins.` + (menu === 'scoops' ? ` Pick up to 3 scoops: 1 for ${SCOOP_PRICE[1]}, 2 for ${SCOOP_PRICE[2]}, 3 for ${SCOOP_PRICE[3]} coins.` : '');
   const card = (html, label, onclick, disabled = false, cls = 'primary') => { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = html; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = label; b.disabled = disabled; b.onclick = onclick; d.appendChild(b); box.appendChild(d); return d; };
   cv.hidden = menu !== 'scoops' && menu !== 'froyo';
-  if (menu === 'froyo') return froyoStore(r, card, box, cv);
+  const waterCard = () => card(`<div class="em">💧</div><h3>Cup of water</h3><p>Free: just ask</p>`, 'Free · ask for one', () => { treat = { ...WATER_CUP, bites: 4 }; closeStore(); banner('💧 Here you go!', 'A cup of water, free. Tap Drink'); });
+  if (menu === 'froyo'){ froyoStore(r, card, box, cv); waterCard(); return; }
   if (menu === 'scoops'){ const fl = SCOOPS[r.name] || SCOOPS[''];
     cv.innerHTML = cone.map(i => `<i style="background:${fl[i][1]}"></i>`).reverse().join('') + '<b></b>' + `<p>${cone.length ? cone.map(i => fl[i][0]).join(' + ') : 'Your cone is empty. Pick a flavor!'}</p>`;
     const buy = document.createElement('div'); buy.className = 'row2';
@@ -11034,7 +11131,7 @@ function renderStore(){
         treat = { e: '🍦', n: cone.map(i => fl[i][0]).join(' + '), act: 'lick', scoops: cone.map(i => fl[i][1]), licks: 0 }; closeStore(); banner(`${cone.length > 1 ? `${cone.length} scoops` : 'One scoop'}: yum!`, `${treat.n}. Tap Lick to lick it`); }, !cone.length, 'primary'],
       ['Start over', () => { cone = []; renderStore(); }, !cone.length, 'secondary']]){ const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = label; b.disabled = dis; b.onclick = fn; buy.appendChild(b); }
     cv.appendChild(buy);
-    fl.forEach(([n, c], i) => card(`<div class="sw" style="background:${c}"></div><h3>${htmlText(n)}</h3>`, cone.length >= 3 ? 'Your cone is full' : 'Add a scoop', () => { if (cone.length < 3){ cone.push(i); sfx(600 + cone.length*120, .08, 'triangle', .05); renderStore(); } }, cone.length >= 3, 'secondary'));
+    waterCard(); fl.forEach(([n, c], i) => card(`<div class="sw" style="background:${c}"></div><h3>${htmlText(n)}</h3>`, cone.length >= 3 ? 'Your cone is full' : 'Add a scoop', () => { if (cone.length < 3){ cone.push(i); sfx(600 + cone.length*120, .08, 'triangle', .05); renderStore(); } }, cone.length >= 3, 'secondary'));
     return; }
   if (menu === 'books'){ const bn = !!r.down, sec = bn && !storeDown ? bnSection(r) : null;   // (Barnes & Noble: you see the books of the section you're standing at)
     const up = sec ? [[sec.k, sec.name]] : [['own', 'New & Noteworthy: the owners\' own books'], ['ya', 'Young Adult & Teen']], shelves = bn ? (storeDown ? [...KID_SHELVES, ['ownkids', "Owners' Own Books for Kids"]] : up) : KID_SHELVES;   // (the kids' books are all downstairs)
@@ -11052,10 +11149,10 @@ function renderStore(){
         const b = document.createElement('button'); b.type = 'button'; b.className = 'btn secondary'; b.textContent = mine ? "It's yours" : 'Buy · 15 coins'; b.disabled = mine;
         b.onclick = () => { if (!payFor(15, 'that book')) return; treat = { e: B.e, n: B.title, act: 'read', book: id, page: 0 }; closeStore(); banner(`${B.title} is yours!`, 'Tap Read to read it anywhere'); }; d.appendChild(b); } }
     if (!storeDown) return; const h = document.createElement('h3'); h.className = 'sect'; h.textContent = 'Toys, games & records'; box.appendChild(h); }
-  const worn = save.wear || {}, list = menu === 'books' ? DOWN_MENU : menu;
+  const worn = save.wear || {}, list0 = menu === 'books' ? DOWN_MENU : menu, list = list0.some(it => ['eat', 'drink', 'lick', 'froyo'].includes(it.act)) ? [...list0, WATER_CUP] : list0;   // (anywhere that sells food or drinks gives you a cup of water free)
   for (const it of list){ const on = it.act === 'wear' && worn[it.slot] === wearKey(it);
-    card(`<div class="em">${it.slot === 'shades' && it.col ? `<svg viewBox="0 0 64 32" width="52" height="26"><path d="M2 8h60M30 10q2-3 4 0" stroke="#333" stroke-width="3" fill="none"/><ellipse cx="16" cy="16" rx="13" ry="10" fill="${it.col}" stroke="#333" stroke-width="2"/><ellipse cx="48" cy="16" rx="13" ry="10" fill="${it.col}" stroke="#333" stroke-width="2"/><path d="M8 12q5-4 10-1M40 12q5-4 10-1" stroke="rgba(255,255,255,.7)" stroke-width="2" fill="none"/></svg>` : it.e}</div><h3>${htmlText(it.n)}</h3><p>${it.act === 'wear' ? 'Wear it around town' : it.act === 'movie' ? 'Watch the movie, Ocean Wonders' : ACT_SAY[it.act] ? 'Carry it around' : ''}</p>`, on ? "You're wearing it" : `Buy · ${it.p} coins`, () => {
-      if (!payFor(it.p, `the ${it.n.toLowerCase()}`)) return;
+    card(`<div class="em">${it.slot === 'shades' && it.col ? `<svg viewBox="0 0 64 32" width="52" height="26"><path d="M2 8h60M30 10q2-3 4 0" stroke="#333" stroke-width="3" fill="none"/><ellipse cx="16" cy="16" rx="13" ry="10" fill="${it.col}" stroke="#333" stroke-width="2"/><ellipse cx="48" cy="16" rx="13" ry="10" fill="${it.col}" stroke="#333" stroke-width="2"/><path d="M8 12q5-4 10-1M40 12q5-4 10-1" stroke="rgba(255,255,255,.7)" stroke-width="2" fill="none"/></svg>` : it.e}</div><h3>${htmlText(it.n)}</h3><p>${it.water ? 'Free: just ask' : it.act === 'wear' ? 'Wear it around town' : it.act === 'movie' ? 'Watch the movie, Ocean Wonders' : ACT_SAY[it.act] ? 'Carry it around' : ''}</p>`, on ? "You're wearing it" : it.p ? `Buy · ${it.p} coins` : 'Free · ask for one', () => {
+      if (it.p && !payFor(it.p, `the ${it.n.toLowerCase()}`)) return;
       if (it.act === 'wear'){ save.wear = { ...(save.wear || {}), [it.slot]: wearKey(it) }; persist(); flushCloud(); closeStore(); if (it.slot === 'phones'){ const i = (Math.random()*SONGS.length)|0; playSong(i, 'hand'); banner('🎧 Headphones on!', `Now playing: ${SONGS[i].title}. Change songs in the 📱 music app`); } else banner(`You're wearing the ${it.n.toLowerCase()}!`, it.slot === 'shades' ? 'Tap View for your eyes: everything looks tinted' : 'Looking good'); return; }
       if (it.act === 'movie' && r.name === 'The Cube VR'){ closeStore(); startVR(ocean); return; }   // (a real VR swim, not a film)
       if (it.act === 'movie'){ closeStore(); playMovie(`now showing at ${r.name}`); return; }
@@ -11068,7 +11165,8 @@ function renderStore(){
 function useTreat(){ const o = ocean; if (o?.bike && !paused) return bikeOff(o); if (o?.workout && o.workout.k !== 'sit') return workTap(); if (o?.skating && !paused){ initAudio(); return iceSpin(o); } const it = treat; if (!o || paused) return; if (!it && o.workout?.k === 'sit'){ o.workout.seat?.order?.(); return; } if (!it){ if (inGym(o)){ initAudio(); flex(); } return; } initAudio();
   const done = (t, s) => { treat = null; banner(t, s); };
   if (it.act === 'roast') return roastTap(o, it);
-  if (['froyo', 'lick', 'eat', 'drink'].includes(it.act)){ feed(it.act); biteT = time; if (it.protein){ save.fit = Math.min(1800, (save.fit || 0) + 40); persist(); } }   // (and up it goes to your mouth: see drawTreat)
+  if (it.act === 'drink') quench(it.water ? 14 : 10); else if (it.act === 'lick' || it.act === 'froyo') quench(2);   // (any drink helps; water most)
+  if (['froyo', 'lick', 'eat', 'drink'].includes(it.act)){ if (!it.water) feed(it.act); biteT = time; if (it.protein){ save.fit = Math.min(1800, (save.fit || 0) + 40); persist(); } }   // (and up it goes to your mouth: see drawTreat)
   if (it.act === 'froyo'){ it.licks++; sfx(700 + Math.random()*150, .07, 'sine', .04); if (it.licks % 2 === 0){ it.scoops.pop(); if (!it.scoops.length) return done('All gone! Yum', 'That froyo was delicious'); } return; }
   if (it.act === 'lick'){ it.licks++; sfx(900 + Math.random()*200, .08, 'sine', .04); if (Math.random() < .08) banner('Brain freeze!', 'Brrrr! Lick slower');
     if (it.licks % 3 === 0){ if (it.scoops.length) it.scoops.pop(); else return done('Crunch! All gone', 'That was delicious'); if (!it.scoops.length) banner('Now the cone!', 'Crunchy'); } }
@@ -12127,7 +12225,7 @@ function carHits(c, x, y, ang = c.ang){   // how many spots around the car's edg
   const fx = Math.cos(ang), fy = Math.sin(ang); let n = 0;
   for (const [a, b] of [[2.1, 0], [2, .78], [2, -.78], [-2.05, .78], [-2.05, -.78], [0, .85], [0, -.85]]){
     const px = x + (fx*a - fy*b)*METERS, py = y + (fy*a + fx*b)*METERS;
-    const [ss, st] = landST(px, py); if (ss < .5 || !onMainland(px, py) || inPromenade(ss, st) || !onRoadway(ss, st) || (ss > 257 && onPierDeck(ss, st)) || carGround(px, py, c.h) > c.h + .85) n++; }   /* (the temporary bridge is for people on foot: cars use the ramp from the beach lot) */   // (off the road: the curb stops you)
+    const [ss, st] = landST(px, py); if (ss < .5 || !onMainland(px, py) || inPromenade(ss, st) || !onRoadway(ss, st) || solidAt(ss, st) || (ss > 257 && onPierDeck(ss, st)) || carGround(px, py, c.h) > c.h + .85) n++; }   /* (the temporary bridge is for people on foot: cars use the ramp from the beach lot) */   // (off the road: the curb stops you)
   return n; }
 function carBlocked(c, x, y){ const fx = Math.cos(c.ang)*2.1*METERS, fy = Math.sin(c.ang)*2.1*METERS; if (fenceCross(c.x, c.y, x + fx, y + fy) || fenceCross(c.x, c.y, x - fx, y - fy)) return true;   // (the fence along the top of the bluff stops cars too: down only by the Incline)
   const n = carHits(c, x, y); return n > 0 && n > carHits(c, c.x, c.y); }   // (already scraping a wall? you can slide along it, or back away)
@@ -13838,7 +13936,9 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
       const ex = _tp.x - px, ey = _tp.y - py, ez = _tp.z - pz, h0 = Math.min(1.4, ey);   // (the line from your head, so a counter or table beside you doesn't count as a wall)
       const pull = (ax, az) => { for (let k = 2; k <= 14; k++){ const q = k/14; if (walkH((px + ax*q)/U, (pz + az*q)/U) > py + h0 + (ey - h0)*q - .25) return Math.max(.12, (k - 1.5)/14); } return 1; };
       let f = pull(ex, ez);
-      if (kind === 'ocean' && roomAt(...landST(px/U, pz/U), true)){ const L = Math.hypot(ex, ez); for (let i = 0; i < 12; i++){ const a = i*Math.PI/6; f = Math.min(f, pull(Math.cos(a)*L, Math.sin(a)*L)); } }   // in a shop: as far out as it can go all the way round, so turning the camera doesn't zoom it in and out
+      if (kind === 'ocean' && roomAt(...landST(px/U, pz/U), true)){ const L = Math.hypot(ex, ez), C = camSweep;   // in a shop: as far out as it can go all the way round, so turning the camera doesn't zoom it in and out
+        if (!(Math.hypot(C.x - px, C.z - pz) < .25 && Math.abs(C.y - py) < .2 && Math.abs(C.L - L) < .2)){ let m = 1; for (let i = 0; i < 10; i++){ const a = i*Math.PI/5; m = Math.min(m, pull(Math.cos(a)*L, Math.sin(a)*L)); } Object.assign(C, { x: px, y: py, z: pz, L, f: m }); }   // (only worked out again once you've moved: turning the camera on the spot costs nothing)
+        f = Math.min(f, C.f); }
       camPull = f < camPull ? f : Math.min(f, camPull + dt*.7); f = camPull;   // (in at once, so you never see through the wall, but back out slowly: turning the camera round in a little shop or walking out the door doesn't pump it in and out)
       if (f < 1) _tp.set(px + ex*f, py + ey*f, pz + ez*f); } else camPull = 1;
     const gh = walkH(_tp.x/U, _tp.z/U) + .8; if (_tp.y < gh) _tp.y = gh;   // (never inside the bluff)
@@ -14000,7 +14100,7 @@ let mode = 'title', time = 0, paused = false;
 const MODE = () => mode;
 function setMode(m){ if (m !== 'ocean') engineSound(false);
   if (m !== 'ocean' && m !== 'dead' && typeof mpLeave === 'function') mpLeave();
-  mode = m; paused = false; renderGadgetBar(); if (ocean) ocean.workout = null; if (m !== 'ocean'){ $('foodChip').hidden = true; $('mphChip').hidden = $('questChip').hidden = $('leagueChip').hidden = $('holdChip').hidden = $('krakenBtn').hidden = $('buyBtn').hidden = $('treatBtn').hidden = $('grabBtn').hidden = $('useBtn').hidden = $('casinoBtn').hidden = true; $('speedFx').style.opacity = '0'; }
+  mode = m; paused = false; renderGadgetBar(); if (ocean) ocean.workout = null; if (m !== 'ocean'){ $('foodChip').hidden = $('waterChip').hidden = true; $('mphChip').hidden = $('questChip').hidden = $('leagueChip').hidden = $('holdChip').hidden = $('krakenBtn').hidden = $('buyBtn').hidden = $('treatBtn').hidden = $('grabBtn').hidden = $('useBtn').hidden = $('casinoBtn').hidden = true; $('speedFx').style.opacity = '0'; }
   if (m === 'title'){ startArmed = false; arrangeTitle(); hItems = null; heldItem = null; }
   $('title').hidden = m !== 'title'; $('choose').hidden = m !== 'choose'; $('results').hidden = m !== 'results' && m !== 'dead'; $('panel').hidden = true;
   $('hud').hidden = !playing(); $('limbs').hidden = !playing(); $('speedBar').hidden = !(m === 'ocean' || m === 'pool'); if (m === 'ocean' || m === 'pool') showSpeedBar(); $('strokeBtn').hidden = m !== 'race'; $('diveBtn').hidden = m === 'race'; if (m !== 'ocean') $('surfBtn').hidden = $('jumpBtn').hidden = $('sonarBtn').hidden = true; diveBtnHeld = false; if (m !== 'ocean') $('talkBtn').hidden = true; if (m !== 'ocean') $('rideBtn').hidden = true; if (m !== 'ocean') $('carBtn').hidden = $('hornBtn').hidden = true;
@@ -14470,7 +14570,7 @@ function friendsOnline(){ const out = []; if (!ocean) return out;
     out.push({ ...f, m, dir: dirs[((Math.round(Math.atan2(dy, dx)/(Math.PI/4)) % 8) + 8) % 8] }); } return out; }
 // the screens
 const APPS = [['camera', '📸', 'Camera', '#ffd23f'], ['friends', '👫', 'Friends', '#3fb6a8'], ['messages', '🎙️', 'Messages', '#ff6f59'], ['find', '📍', 'Find Friends', '#b57bff'],
-  ['map', '🗺️', 'Map', '#e9d8a6'], ['music', '🎵', 'Music', '#ff7eb6']];   // (Nov 2026: no Boat app, Kevin's call)
+  ['map', '🗺️', 'Map', '#e9d8a6'], ['music', '🎵', 'Music', '#ff7eb6'], ['go', '🧭', 'Go somewhere', '#5ec8f0']];   // (Nov 2026: no Boat app, Kevin's call)
 const loginFirst = '<p>Log in to your account to use this. Only friends you add with a friend code can reach you.</p>';
 function showPhone(scr = 'home', arg = null){
   phoneScreen = scr; phoneArg = arg; const el = $('phoneScreen'), d = new Date(); $('phoneClock').textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -14505,6 +14605,7 @@ $('phoneClose').onclick = () => closePhone();
 $('phoneScreen').addEventListener('click', async e => {
   const app = e.target.closest('[data-app]')?.dataset.app, act = e.target.closest('[data-act]')?.dataset.act, ph = e.target.closest('[data-photo]');
   if (app === 'map'){ closePhone(); openMap(); return; }
+  if (app === 'go'){ closePhone(); $('goBtn').onclick(); return; }   // (teleport from anywhere: the same list as Menu → Go somewhere)
   if (app === 'boat'){ closePhone(); boatsButton(); return; }
   if (app === 'music'){ closePhone(); setTimeout(() => openMusic('📱 Music'), 0); return; }
   if (app){ showPhone(app); return; }

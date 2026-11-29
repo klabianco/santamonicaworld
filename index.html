@@ -5614,7 +5614,12 @@ function placeTexture(k){ if (placeTex[k]) return placeTex[k]; return placeTex[k
   else if (k === 'mq_lounge'){ x.fillStyle = '#3d3d40'; x.fillRect(0, 0, w, h); const r = w/8, hx = (cx, cy, rr) => { x.beginPath(); for (let i = 0; i < 6; i++){ const t = i*Math.PI/3; x.lineTo(cx + Math.cos(t)*rr, cy + Math.sin(t)*rr); } x.closePath(); };   // (the charcoal carpet of gray hexagons, from the hotel's photos)
     for (let j = -1; j < h/(r*1.732) + 1; j++) for (let i = -1; i < w/(r*1.5) + 1; i++){ const cx = i*r*1.5, cy = j*r*1.732 + (i % 2 ? r*.866 : 0); hx(cx, cy, r*.92); x.fillStyle = '#56575b'; x.fill(); hx(cx, cy, r*.62); x.fillStyle = '#2e2e31'; x.fill(); hx(cx, cy, r*.4); x.fillStyle = '#6a6b6f'; x.fill(); } }
   else if (k === 'mq_room'){ x.fillStyle = '#6f6c69'; x.fillRect(0, 0, w, h); for (let j = 0; j < h; j += 16){ x.fillStyle = (j/16) % 2 ? '#77736f' : '#696562'; x.fillRect(0, j, w, 15); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(((j*53) % w), j, 2, 16); x.fillRect(((j*53 + w/2) % w), j, 2, 16); } }   // (gray wood-look planks)
-  else if (k === 'mq_gold' || k === 'mq_teal' || k === 'mq_blue' || k === 'mq_plain' || k === 'mq_room'){ const [bg, fg, ac] = { mq_room: ['#7d8794', '#727c89', '#8a94a1'], mq_gold: ['#b39a68', '#8a6f3e', '#d8c494'], mq_teal: ['#2f5f63', '#244a4d', '#6fa39c'], mq_blue: ['#1f2d55', '#2c3e70', '#c9a25a'], mq_plain: ['#8d877c', '#857f74', '#958f84'] }[k];   // (hotel carpets: a repeating medallion)
+  else if (k === 'mq_gold'){ const C = ['#6f6b67', '#7d7771', '#8a837c', '#736e69', '#857e77', '#6a6662', '#7b746d', '#8c847b', '#76716b', '#9a6b4f'];   // (Nov 29, from the hotel's photos: the pre-function carpet in long chevrons of grays, taupe and a rust stripe)
+    for (let i = -h; i < w + h; i += 5){ x.fillStyle = C[((Math.round(i/5) % C.length) + C.length) % C.length]; x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 5, 0); x.lineTo(i + 5 + h/2, h/2); x.lineTo(i + 5, h); x.lineTo(i, h); x.lineTo(i + h/2, h/2); x.closePath(); x.fill(); } }
+  else if (k === 'mq_blue' || k === 'mq_teal'){ const R = mulberry(k === 'mq_blue' ? 31 : 37); x.fillStyle = '#76675c'; x.fillRect(0, 0, w, h);   // (and the ballrooms' mottled taupe and plum carpet with thin swirling lines)
+    for (let i = 0; i < 260; i++){ x.fillStyle = ['#8a7868', '#5f5049', '#9a8a7a', '#6b5260', '#7f6f66'][i % 5]; x.globalAlpha = .4; const cx = R()*w, cy = R()*h, r = 1 + R()*5; x.fillRect(cx, cy, r*2, r); } x.globalAlpha = 1;
+    x.strokeStyle = 'rgba(214,200,182,.3)'; x.lineWidth = 1; for (let i = 0; i < 5; i++){ x.beginPath(); let px = R()*w, py = R()*h; x.moveTo(px, py); for (let k2 = 0; k2 < 4; k2++){ const nx = px + (R() - .5)*w*.8, ny = py + (R() - .5)*h*.8; x.quadraticCurveTo(px + (R() - .5)*w*.5, py + (R() - .5)*h*.5, nx, ny); px = nx; py = ny; } x.stroke(); } }
+  else if (k === 'mq_plain' || k === 'mq_room'){ const [bg, fg, ac] = { mq_room: ['#7d8794', '#727c89', '#8a94a1'], mq_gold: ['#b39a68', '#8a6f3e', '#d8c494'], mq_teal: ['#2f5f63', '#244a4d', '#6fa39c'], mq_blue: ['#1f2d55', '#2c3e70', '#c9a25a'], mq_plain: ['#8d877c', '#857f74', '#958f84'] }[k];   // (hotel carpets: a repeating medallion)
     x.fillStyle = bg; x.fillRect(0, 0, w, h); x.strokeStyle = fg; x.lineWidth = 6; for (const [cx, cy] of [[0, 0], [w, 0], [0, h], [w, h], [w/2, h/2]]){ x.beginPath(); x.arc(cx, cy, 30, 0, Math.PI*2); x.stroke(); } x.fillStyle = ac; for (const [cx, cy] of [[w/2, 0], [0, h/2], [w, h/2], [w/2, h]]){ x.beginPath(); x.moveTo(cx, cy - 9); x.lineTo(cx + 9, cy); x.lineTo(cx, cy + 9); x.lineTo(cx - 9, cy); x.fill(); } }
   else { x.fillStyle = '#d8d2c6'; x.fillRect(0, 0, w, h); x.fillStyle = '#3c4a56'; for (const [wx, wy] of [[18, 30], [74, 30]]) x.fillRect(wx, wy, 36, 44); }   // (a plain modern building with windows)
   }, true); }
@@ -5682,7 +5687,7 @@ function buildPack(pk){ const P = pk.place, D = pk.data, g = new THREE.Group(), 
           lo.push(q(b.base, b.base + Hm, (Hm + .3)/3)); up.push(q(b.base + Hm, b.base + H, (H - Hm)/3)); along += L; }
         (T['w:travertine'] || (T['w:travertine'] = [])).push(...lo); (T['w:enamel'] || (T['w:enamel'] = [])).push(...up); }
       else { const wp = T['w:' + wk] || (T['w:' + wk] = []); wp.push(wall); }
-      if (rk === 'flat' || rk === 'white'){ const tri = THREE.ShapeUtils.triangulateShape(p.map(([x, y]) => new THREE.Vector2(x, y)), []), arr = []; for (const [i, j, k] of tri) for (const v of [p[i], p[k], p[j]]) arr.push(...W3(v[0], v[1], b.base + H)); push(T, 'rf:' + rk, arr); continue; }
+      if (rk === 'flat' || rk === 'white'){ const tri = THREE.ShapeUtils.triangulateShape(p.map(([x, y]) => new THREE.Vector2(x, y)), []), arr = []; for (const [i, j, k] of tri) for (const v of [p[i], p[k], p[j]]) arr.push(...W3(v[0], v[1], b.base + H)); push(T, 'rf:' + rk, ...arr); continue; }   // (Nov 29: was pushing the list itself, so every flat roof in a faraway place came out as NaN and wasn't drawn)
       const roofH = b.k === 'temple' || b.k === 'shrine' || b.k === 'gate' ? b.h - H : Math.max(1.4, b.h - H), ov = b.k === 'temple' || b.k === 'gate' ? 1.4 : b.k === 'shrine' ? 1.1 : .55;   // (a hipped roof with deep eaves)
       let cx = 0, cy = 0; for (const [x, y] of p){ cx += x/p.length; cy += y/p.length; }
       if (p.length === 4){ const e1 = [p[1][0] - p[0][0], p[1][1] - p[0][1]], e2 = [p[2][0] - p[1][0], p[2][1] - p[1][1]], L1 = Math.hypot(...e1), L2 = Math.hypot(...e2), [ux, uy] = L1 >= L2 ? [e1[0]/L1, e1[1]/L1] : [e2[0]/L2, e2[1]/L2], [vx, vy] = [-uy, ux], hl = Math.max(L1, L2)/2 + ov, hw = Math.min(L1, L2)/2 + ov, rl = Math.max(.1, hl - hw*.9);
@@ -5919,6 +5924,25 @@ function mqUpstairsDecor(g, P3, L){ const zV = L.zV, zR = L.zR, lounge = L.level
   box(M.pink, -19.1, 8.95, zR, .75, .75, .42); box(M.pink, -19.1, 8.62, zR + .42, .75, .12, .45); seat(-19.1, 9.05, zR + .45, -19.1, 10.5); box(M.pink, -19.1, 9.75, zR, .5, .45, .38);
   for (const b of [8.75, 12.25]) plane(M.curtain, -17.68, b, zR + 1.3, .7, 2.6, R4 + Math.PI/2);
   for (const [m, arr] of parts){ const me = new THREE.Mesh(mergeGeometries(arr), m); me.receiveShadow = true; g.add(me); } }
+/* The meeting levels' finishes, from the hotel's own photos of its ballrooms and pre-function spaces (Nov 2026): ring pendants of light
+   down the foyers, dark textured wall panels with framed black-and-white art, sconces; in the ballrooms long slot lights across the
+   ceiling and pilasters down the walls. (Which photo shows which room, and the spacing, are guesses.) */
+function mqMeetDecor(g, P3, L){ const parts = new Map(), R4 = Math.PI/4, add = (m, q) => (parts.get(m) || parts.set(m, []).get(m)).push(q.index ? q.toNonIndexed() : q);
+  const ring = (m, a, b, z, r, t) => { const q = new THREE.TorusGeometry(r, t, 6, 36); q.rotateX(Math.PI/2); q.translate(...P3(a, b, z)); add(m, q); };
+  const box = (m, a, b, z, la, lb, h, rot = 0) => { const q = new THREE.BoxGeometry(la, h, lb); q.rotateY(R4 + rot); q.translate(...P3(a, b, z + h/2)); add(m, q); };
+  const panelTex = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#2c2a29'; c.fillRect(0, 0, w, h); const R = mulberry(12); for (let i = 0; i < 900; i++){ c.fillStyle = `rgba(${70 + R()*40},${66 + R()*36},${62 + R()*30},.6)`; c.fillRect(R()*w, R()*h, 2 + R()*5, 2 + R()*5); } }, true);
+  const artTex = canvasTex(256, 192, (c, w, h) => { c.fillStyle = '#f3f1ec'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8e6e0'; c.fillRect(18, 18, w - 36, h - 36); c.strokeStyle = '#222'; const R = mulberry(5); for (let i = 0; i < 14; i++){ c.lineWidth = 1 + R()*5; c.beginPath(); c.moveTo(30 + R()*(w - 60), 30 + R()*(h - 60)); c.lineTo(30 + R()*(w - 60), 30 + R()*(h - 60)); c.stroke(); } }, false);
+  const M = { ring: new THREE.MeshBasicMaterial({ color: 0xfff3d8 }), wire: std(0x222222, .4, .6), panel: new THREE.MeshStandardMaterial({ map: panelTex, roughness: .9 }), art: new THREE.MeshStandardMaterial({ map: artTex, roughness: .6 }), sconce: new THREE.MeshBasicMaterial({ color: 0xffe9c2 }), slot: new THREE.MeshBasicMaterial({ color: 0xfffaf0 }), pil: std(0xe4dccd, .8) };
+  const near = (b, list) => list.some(v => Math.abs(b - v) < 3.2);
+  for (const [z, b0, b1, skip] of [[L.zG, -60, 40, [5, -66, -11, -25.5]], [L.zY, -68, -24, [-40, -66, -62.3, -57.65]]]){
+    for (let b = b0; b <= b1; b += 8){ ring(M.ring, -80.9, b, z + 3.5, 1.1, .045); const q = new THREE.CylinderGeometry(.006, .006, .95, 4); q.translate(...P3(-80.9, b, z + 4.0)); add(M.wire, q); }
+    for (let b = b0 + 4; b <= b1; b += 12){ if (near(b, skip)) continue; box(M.panel, -86.66, b, z + .9, .04, 3.2, 2.6); box(M.art, -86.62, b, z + 1.5, .03, 1.3, 1);   // (the panel and its picture on the foyer's outer wall)
+      for (const d of [-2.1, 2.1]) box(M.sconce, -86.62, b + d, z + 2.1, .1, .14, .45); } }
+  // the ballrooms: slot lights at an angle across the ceiling, pilasters down the long walls
+  for (const [a0, b0, a1, b1, z, c] of [[-74.8, -64.6, -30, -28.2, L.zY, 7.5], [-73.1, -78, -32.07, -64.6, L.zY, 7.5], [-74.8, 4, -39.4, 42.4, L.zG, 4.3]]){
+    for (let a = a0 + 3; a < a1 - 2; a += 4.5) for (let b = b0 + 2.5; b < b1 - 2; b += 6) box(M.slot, a, b, z + c - .06, .12, 3, .04, .5);
+    for (let a = a0 + 4; a < a1 - 1; a += 6) for (const b of [b0 + .15, b1 - .15]) box(M.pil, a, b, z, .6, .3, c - .05); }
+  for (const [m, arr] of parts) g.add(new THREE.Mesh(mergeGeometries(arr), m)); }
 function buildMarquis(pk, g, W3){ const T = pk.blds.find(b => b.mq === 'tower'); if (!T) return; const base = Math.min(...pk.blds.filter(b => b.mq).map(b => b.base)) + .3;
   { const [dx, dy] = mqXY(-93.5, -24); MQ.zL = packGround(pk, dx, dy) + .05; } MQ.L = mqLayout(MQ.zL, base); const L = MQ.L;
   const P3 = (a, b, z) => W3(...mqXY(a, b), z), em = (c, k = .3) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: .8 }); m.emissive = new THREE.Color(c).multiplyScalar(k); return m; };
@@ -6034,6 +6058,7 @@ function buildMarquis(pk, g, W3){ const T = pk.blds.find(b => b.mq === 'tower');
     signs.push({ t: 'Front Desk', a: -66.55, b: -23.5, z: zL + 2.4, da: -1, db: 0, w: 4, bg: '#2a2622', fg: '#efe6d2' }, { t: 'Elevators · Guest Rooms', a: -58.1, b: -32.75, z: zL + 2.9, da: -1, db: 0, w: 3.6, bg: '#2a2622', fg: '#efe6d2' }, { t: 'The View Lounge · 39', a: -58.1, b: -14.25, z: zL + 2.9, da: -1, db: 0, w: 3.6, bg: '#2a2622', fg: '#e9d8a6' }, { t: 'Meeting levels ↓', sub: 'Golden Gate (B2) · Yerba Buena (Lower B2)', a: -82.25, b: -10.9, z: zL + 3.2, da: 0, db: -1, w: 4.4 },
       { t: 'San Francisco Marriott Marquis', a: -57.9, b: -23.75, z: zL + 3.6, da: -1, db: 0, w: 9, bg: '#2a2622', fg: '#e9d8a6' }); }
   mqUpstairsDecor(g, P3, L);
+  mqMeetDecor(g, P3, L);
     signs.push({ t: 'THE VIEW', sub: 'Lounge · 39th floor', a: -36.0, b: -32, z: L.zV + 3.2, da: -1, db: 0, w: 3.4, bg: '#1b1410', fg: '#e9d8a6' });
   // the meeting levels' signs: room names over the doors (by room name, as the hotel signs them)
   { const zG = L.zG, zY = L.zY; { const q = new THREE.BoxGeometry(1.2, 1.05, 10); q.rotateY(Math.PI/4); q.translate(...P3(-78.9, 5, zG + .525)); g.add(new THREE.Mesh(q, em(0x5b3b2a, .25))); }

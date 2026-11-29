@@ -4068,12 +4068,29 @@ const TOUCH_DEVICE = navigator.maxTouchPoints > 1 || matchMedia('(pointer: coars
 /* iPads and phones: Safari closes the page ("can't open this page") when the graphics memory runs out, and every painted
    texture (signs, storefronts, facades, clothes) adds up: over 1,000 of them, most 1024 px wide. On a touch device (or ?lowmem=1)
    each painted canvas is shrunk to at most 512 px on its long side before it goes to the graphics chip (a quarter of the memory). */
-const LOWMEM = TOUCH_DEVICE || /lowmem=1/.test(location.search) || (navigator.deviceMemory || 8) <= 4;
-const TEX_CAP = LOWMEM ? 512 : 1e9;
+/* Crash guard (Nov 29): when a page runs out of memory Safari closes it and opens it again, and on an iPad the same thing can happen
+   over and over. Each load writes how far it got; if the last load on this tab died part-way, this one starts in light mode:
+   the lowest graphics, smaller pictures, and nothing extra out at sea or on the horizon. (?light=1 to try it) */
+const LOADSTAGE = (() => { let prev = null; try { prev = JSON.parse(sessionStorage.getItem('smw.stage') || 'null'); } catch(e){}
+  const fresh = prev && Date.now() - prev.t < 15*60e3, died = !!fresh && prev.s !== 'ok' && prev.s !== 'left';
+  return { died, light: died || !!(fresh && prev.light) || /light=1/.test(location.search), prev: prev?.s || '' }; })();
+function loadStage(s){ LOADSTAGE.s = s; LOADSTAGE.at = performance.now(); try { sessionStorage.setItem('smw.stage', JSON.stringify({ s, t: Date.now(), light: LOADSTAGE.light })); } catch(e){} }
+loadStage('boot'); addEventListener('pagehide', () => loadStage('left'));
+setInterval(() => { if ((LOADSTAGE.s === 'title' || LOADSTAGE.s === 'arrived') && performance.now() - LOADSTAGE.at > 20000) loadStage('ok'); }, 5000);   // (20 s on the title or in a new place: it made it)
+const LOWMEM = LOADSTAGE.light || TOUCH_DEVICE || /lowmem=1/.test(location.search) || (navigator.deviceMemory || 8) <= 4;
+const TEX_CAP = LOADSTAGE.light ? 256 : LOWMEM ? 512 : 1e9;
+// (iPads, Nov 29: the whole city's shapes were kept twice, once on the graphics chip and once as plain numbers in the page, ~300 MB.
+//  On low-memory devices the big unchanging ones drop the page copy as soon as they're on the chip. Anything that changes shape
+//  while you play (the water, the sea floor, flags, ropes) is small or named, and is never touched.)
+function leanTree(root){ if (!LOWMEM || !root) return; const uses = new Map(); root.traverse(o => { if (o.geometry) uses.set(o.geometry, (uses.get(o.geometry) || 0) + 1); });
+  root.traverse(o => { const g = o.geometry; if (!o.isMesh || o.isSkinnedMesh || o.name || !g || g.__lean || g.userData.keep || uses.get(g) !== 1 || g.morphAttributes?.position) return;
+    const pos = g.attributes.position; if (!pos || pos.isInterleavedBufferAttribute || pos.count < 3000) return; g.__lean = true;
+    if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox();
+    for (const a of [...Object.values(g.attributes), g.index]) if (a && !a.isInterleavedBufferAttribute && a.usage === THREE.StaticDrawUsage) a.onUpload(function(){ this.array = null; }); }); }
 function shrinkCanvas(c){ const k = TEX_CAP/Math.max(c.width, c.height); if (!(k < 1)) return c; const d = document.createElement('canvas'); d.width = Math.max(1, Math.round(c.width*k)); d.height = Math.max(1, Math.round(c.height*k));
   const g = d.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, d.width, d.height); return d; }
 document.body.classList.toggle('touch', TOUCH_DEVICE);   // (the start screen shows the phone way to play, or the keyboard way)
-let gfx = TOUCH_DEVICE ? 2 : 6, gfxCap = GFX.length - 1, gfxT = 0, gfxUpAt = -99, frameMs = 16, VIEW_R = 6, NEAR_R = 3, FISH_R = 32;
+let gfx = LOADSTAGE.light ? 0 : TOUCH_DEVICE ? 2 : 6, gfxCap = GFX.length - 1, gfxT = 0, gfxUpAt = -99, frameMs = 16, VIEW_R = 6, NEAR_R = 3, FISH_R = 32;
 const SAND_Q = { value: 1 };   // (the sand's close-up detail: rake marks, footprints, tire tracks, ripples; off on the lowest graphics levels)
 function applyGfx(first){
   const g = GFX[gfx]; maxPR = g.pr; VIEW_R = g.view; NEAR_R = g.near; FISH_R = g.fish; SAND_Q.value = gfx >= 2 ? 1 : 0;
@@ -4159,9 +4176,17 @@ function drawHearts(x, y, z, dt){
 function hideHearts(){ if (heartSprites) for (const sp of heartSprites) sp.visible = false; }
 function canvasTex(w, h, draw, repeat = true){
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(shrinkCanvas(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANI;
+  const d = shrinkCanvas(c), t = new THREE.CanvasTexture(d); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANI;
+  if (d !== c){ const dw = d.width, dh = d.height; d.__redo = () => { const c2 = document.createElement('canvas'); c2.width = w; c2.height = h; draw(c2.getContext('2d'), w, h);
+      d.width = dw; d.height = dh; const g = d.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c2, 0, 0, dw, dh); d.__freed = false; }; LEANTEX.add(t); }
   if (repeat){ t.wrapS = t.wrapT = THREE.RepeatWrapping; } return t;
 }
+/* (iPads, Nov 29: about 1,400 shop signs and fronts kept their 512 px picture in the page after it went to the graphics chip, ~250 MB.
+   On low-memory devices the picture is let go once it's on the chip, and painted again by itself if it's ever needed again.) */
+const LEANTEX = new Set();
+{ const D = Object.getOwnPropertyDescriptor(THREE.Texture.prototype, 'image'); if (D?.get) Object.defineProperty(THREE.Texture.prototype, 'image', { configurable: true, set: D.set,
+    get(){ const d = D.get.call(this); if (d && d.__freed) d.__redo(); return d; } }); }
+if (LOWMEM) setInterval(() => { for (const t of LEANTEX){ const d = t.source.data; if (!d || d.__freed || !t.version) continue; const P = renderer.properties.get(t); if (P.__webglTexture && P.__version === t.version){ d.width = d.height = 1; d.__freed = true; } } }, 2000);
 /* Close-up detail, painted in world space so nothing needs UVs: one small tiling noise texture (R: fine grain, G: soft blotches, B: thin cracks)
    sampled at three scales and mixed into a material's color and roughness. Fine grain fades out with distance (no shimmer far away), so up
    close asphalt has aggregate, tar seams and cracks; sidewalks have their scored joints every 5 ft; grass, dirt and sand have clumps; and
@@ -5089,7 +5114,7 @@ function sfWalkH(wx, wz){ if (sfSomaAt(wx, wz)) return somaWalkH(wx, wz); const 
   return SF.walk[k] ? SF.LAND : -6; }
 function sfPlaceName(wx, wz){ if (sfSomaAt(wx, wz)) return somaName(wx, wz); const [x, y] = sfLocal(wx, wz); let best = null, bd = 70; for (const [n, px, py] of SF.data?.poi || []){ const d = Math.hypot(px - x, py - y); if (d < bd){ bd = d; best = n; } }
   return best ? best.replace(/ \(.*\)| - ESTIMATED|, .*$/g, '') : "Fisherman's Wharf"; }
-function loadSF(){ if (SF.loading) return SF.loading; return SF.loading = fetch('sf.json').then(r => r.json()).then(D => { SF.data = D; sfReality(D); sfGrid(D); buildSF(D); }).catch(e => { SF.loading = null; console.warn('SF', e); }); }
+function loadSF(){ if (SF.loading) return SF.loading; loadStage('zap'); return SF.loading = fetch('sf.json').then(r => r.json()).then(D => { SF.data = D; sfReality(D); sfGrid(D); buildSF(D); loadStage('arrived'); }).catch(e => { SF.loading = null; console.warn('SF', e); }); }
 function sfGrid(D){ const { W, H, x0, y0 } = SF, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c.getContext('2d'); }, X = x => x - x0, Y = y => y0 + H - y;
   const path = (g, f) => { g.beginPath(); for (let i = 0; i < f.length; i += 2) g[i ? 'lineTo' : 'moveTo'](X(f[i]), Y(f[i + 1])); g.closePath(); };
   const w = mk(); w.fillStyle = '#fff'; path(w, D.land); w.fill(); for (const P of D.piers) if (P.k !== 'float'){ path(w, P.p); w.fill(); }
@@ -5241,7 +5266,7 @@ function buildSF(D){ const g = new THREE.Group(), L = SF.LAND, W3 = (x, y, h) =>
     for (const sd of [-1, 1]){ const pts = []; const tA = T[1].center, tB = T[0].center; for (let k = -6; k <= 36; k++){ const f = k/30, x = lerp(tA[0], tB[0], f)*K - uy*sd*12*K, y = lerp(tA[1], tB[1], f)*K + ux*sd*12*K; pts.push(new THREE.Vector3(...W3(x, y, K*(f < 0 || f > 1 ? 70 + 150*Math.min(1, Math.abs(f < 0 ? -f : f - 1)*0) + (227 - 70)*(1 - Math.min(1, (f < 0 ? -f : f - 1)*5)) : 72 + 155*(2*f - 1)**2)))); }
       g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 1.5*K, 6), orange)); } }
   sfStreets(D, g, W3, add, flatGeo, off); sfPlaza(D, g, W3, add, flatGeo); sfCarousel(D, g, W3); sfHydeWorks(g, W3); sfPeople(g); sfCruiseBuild(g);
-  oceanWorld.add(g); SF.group = g; }
+  oceanWorld.add(g); SF.group = g; leanTree(g); }
 function sfStreets(D, g, W3, add, flatGeo, off){ const L = SF.LAND, m4 = new THREE.Matrix4();
   add((D.parks || []).map(([, f]) => flatGeo(f, L + .045)), off(0x6f9c4c), 2);
   { const geos = []; for (const f of D.curbs || []) for (let i = 0; i + 3 < f.length; i += 2){ const ax = f[i], ay = f[i + 1], bx2 = f[i + 2], by = f[i + 3], len = Math.hypot(bx2 - ax, by - ay); if (len < .2) continue; const q = new THREE.BoxGeometry(len, .16, .3); q.applyMatrix4(new THREE.Matrix4().makeRotationY(Math.atan2(by - ay, bx2 - ax)).setPosition(SF.X + (ax + bx2)/2, L + .06, SF.Z - (ay + by)/2)); geos.push(q); } add(geos, std(0xb8b3aa, .9)); }
@@ -5545,7 +5570,7 @@ function placeName(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt
   if (pk.data.marks){ let bm = null, bd2 = 30; for (const m of pk.data.marks){ const d = Math.hypot(m.x - x, m.y - y); if (d < bd2){ bd2 = d; bm = m; } } if (bm) return bm.n.replace(/\s*\(.*?\)/g, '').split(/[:,]/)[0]; const bb = packBld(pk, x, y); if (bb?.n) return bb.n; }
   let best = null, bd = 14; for (const r of pk.named || []){ if (x < r.box[0] - 14 || x > r.box[2] + 14 || y < r.box[1] - 14 || y > r.box[3] + 14) continue; for (let i = 0; i < r.p.length - 1; i++){ const d = segD(x, y, r.p[i], r.p[i + 1]); if (d < bd){ bd = d; best = r; } } }
   return best ? (best.nj && best.n && best.nj !== best.n ? `${best.n} · ${best.nj}` : best.n || best.nj) : pk.name; }
-function loadPack(pk){ if (pk.loading) return pk.loading; return pk.loading = fetch(pk.file).then(r => r.json()).then(D => { prepPack(pk, D); buildPack(pk); return pk; }).catch(e => { pk.loading = null; console.warn('place', pk.id, e?.stack || e); }); }
+function loadPack(pk){ if (pk.loading) return pk.loading; loadStage('zap'); return pk.loading = fetch(pk.file).then(r => r.json()).then(D => { prepPack(pk, D); buildPack(pk); loadStage('arrived'); return pk; }).catch(e => { pk.loading = null; console.warn('place', pk.id, e?.stack || e); }); }
 function prepPack(pk, D){ pk.data = D; D.E.h = Float32Array.from(D.E.h); const [bx0, by0, bx1, by1] = pk.box;
   { const W = Math.ceil((bx1 - bx0)/2), H = Math.ceil((by1 - by0)/2), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), X = x => (x - bx0)/2, Y = y => (by1 - y)/2;   // the water and bridges, painted onto a 2 m grid
     const fill = (p, col) => { g.fillStyle = col; g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); g.closePath(); g.fill(); };
@@ -5668,6 +5693,7 @@ function buildPack(pk){ const P = pk.place, D = pk.data, g = new THREE.Group(), 
     if (key.startsWith('w:')){ const pos = [], uv = []; for (const wall of arr) for (let i = 0; i < wall.length; i += 2){ pos.push(...wall[i]); uv.push(...wall[i + 1]); } const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals(); const me = new THREE.Mesh(geo, m); me.castShadow = me.receiveShadow = true; g.add(me); }
     else if (key.startsWith('rf:')){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); geo.computeVertexNormals(); const me = new THREE.Mesh(geo, m); me.castShadow = true; g.add(me); }
     else { const me = new THREE.Mesh(mergeGeometries(arr.map(q => { q = q.index ? q.toNonIndexed() : q; q.deleteAttribute('uv'); return q; })), m); me.castShadow = true; g.add(me); } }
+  tiles.clear();   // (the number lists are in the meshes now: let them go)
   // torii: the vermilion gates (from the map's gate points and lines, and Fushimi Inari's tunnels of thousands of them)
   { const spots = [], addT = (x, y, ang, w, h) => spots.push([x, y, ang, w, h]), TR = D.torii && !Array.isArray(D.torii) ? D.torii : { torii: D.torii || [] };
     const roadAng = (x, y) => { let best = 0, bd = 30; for (const r of D.rd || []) for (let i = 0; i < (r.p?.length || 0) - 1; i++){ const a = r.p[i], c = r.p[i + 1]; if (Math.abs(a[0] - x) > 60 || Math.abs(a[1] - y) > 60) continue; const d = segD(x, y, a, c); if (d < bd){ bd = d; best = Math.atan2(c[1] - a[1], c[0] - a[0]); } } return best; };
@@ -5717,7 +5743,7 @@ function buildPack(pk){ const P = pk.place, D = pk.data, g = new THREE.Group(), 
   if (pk.id === 'marquis') buildMarquis(pk, g, W3);
   // a phone booth to get home again
   { const [bx, by] = pk.booth, h = packGround(pk, bx, by), bg = new THREE.Group(), red = std(0xc62828, .45); bg.position.set(...W3(bx, by, h)); for (const [w, hh, d, x, y, z] of [[1.1, .1, 1.1, 0, .05, 0], [1.1, .1, 1.1, 0, 2.45, 0], [.08, 2.4, .08, -.52, 1.2, -.52], [.08, 2.4, .08, .52, 1.2, -.52], [.08, 2.4, .08, -.52, 1.2, .52], [.08, 2.4, .08, .52, 1.2, .52]]){ const me = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), red); me.position.set(x, y, z); bg.add(me); } g.add(bg); }
-  oceanWorld.add(g); pk.group = g; }
+  oceanWorld.add(g); pk.group = g; leanTree(g); }
 /* The San Francisco Marriott Marquis (55 4th St / 780 Mission St): 39 floors, 133 m, opened Oct 17 1989 (the day of the Loma Prieta
    earthquake); Herb Caen said its top looks like a jukebox. Built on the hotel's own axes: a runs along Mission Street toward 3rd,
    b along 4th Street toward Market (pack x = (a - b)/√2, y = (a + b)/√2). Under it, the meeting levels: the Golden Gate level (B2) and
@@ -7559,6 +7585,7 @@ function buildCoast(){
   for (const [key, arr] of strips){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
     if (key === 'paver' || key === 'conc' || key === 'hex'){ const k = key === 'hex' ? 1.4 : key === 'conc' ? 1.5 : 1.6, uv = []; for (let i = 0; i < arr.length; i += 3) uv.push(arr[i]/k, arr[i + 2]/k); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); }
     geo.computeVertexNormals(); const m = STRIPMAT[key]; addDetail(m, { asph: 'asph', walk: 'walk', conc: 'conc', curb: 'curb', bike: 'asph', dg: 'dirt', hex: 'paver', paver: 'paver' }[key]); m.polygonOffset = true; { const lay = key === 'conc' ? 1 : key === 'curb' ? 2 : key === 'yellow' ? 5 : 3.5; m.polygonOffsetFactor = -lay; m.polygonOffsetUnits = -lay*2; } const mesh = new THREE.Mesh(geo, m); mesh.receiveShadow = true; g.add(mesh); }   // (layered: sidewalk under the curb under the road under the paint, so far-off sidewalk never shows through the road)
+  strips.clear();   // (the plain number lists are copied into the meshes: let them go, or they sit in memory, ~50 MB, for good)
   // ---- parks, playgrounds, ball fields and parking lots ----
   { const PCOL = [0x5f9a45, 0xc9a77a, 0x5b9a4a, 0x55585d, null, null], pos = [], col = [], cc = new THREE.Color();
     for (const q of CITY.polys){ const hex = PCOL[q.k]; if (hex == null || q.p.length < 3 || (q.k === 2 && q.p[0][0] < 300)) continue; cc.setHex(hex);   // (the ball fields on the sand are volleyball courts: sand)
@@ -7728,6 +7755,7 @@ function buildCoast(){
   for (const arr of tiles.values()){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr.pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(arr.uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(arr.col, 3)); geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, bldMat); m.receiveShadow = true; g.add(m);
     if (arr.par){ const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(arr.par.pos, 3)); pg.setAttribute('color', new THREE.Float32BufferAttribute(arr.par.col, 3)); pg.computeVertexNormals(); const pm = new THREE.Mesh(pg, parMat); pm.receiveShadow = true; g.add(pm); } }
+  tiles.clear();   // (same: the building lists are in the meshes now; kept, they held ~150 MB on iPads)
   // up on the roofs: air conditioners, and the boxes over the stairs (on the bigger buildings)
   { const R = mulberry(77), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3(), C3 = new THREE.Color(), list = [];
     for (const b of CITY.bldgs){ if (!b.box || !(b.top - b.base > 5)) continue; const [s0, t0, s1, t1] = b.box, area = (s1 - s0)*(t1 - t0); if (area < 120) continue; const n = area > 900 ? 4 : area > 400 ? 3 : area > 200 ? 2 : 1;
@@ -15098,7 +15126,7 @@ function buildOcean(){
   for (let i=0;i<14;i++){ const r = new THREE.Mesh(new THREE.PlaneGeometry(1.4 + Math.random()*1.8, 26), new THREE.MeshBasicMaterial({ map: rayTex, transparent: true, opacity: .16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     r.userData.off = new THREE.Vector2((Math.random() - .5)*26, (Math.random() - .5)*26); r.userData.ph = Math.random()*TAU; r.visible = false; oceanWorld.add(r); rays.push(r); }
   addClouds(oceanScene, clouds);
-  buildLandmarks(); buildHouse(); buildWreck(); buildCatalina(); buildCoast(); for (const n of neighbors) if (!n.group) drawNeighbor(n);   // (Nov 2026: no Pool Island: the real pier runs out over the water where it was)
+  buildLandmarks(); buildHouse(); buildWreck(); buildCatalina(); buildCoast(); leanTree(coastGroup); for (const n of neighbors) if (!n.group) drawNeighbor(n);   // (Nov 2026: no Pool Island: the real pier runs out over the water where it was)
   applyAssetsToOcean();
 }
 
@@ -16026,7 +16054,7 @@ function assetNote(){ const n = $('loadNote'); if (n) n.textContent = assetsDone
 // The loading screen stays up until everything's in: the sky, the textures and the 3D models, the fonts, and a few frames of the world drawn behind it.
 // (On a slow connection a Start anyway button shows up after a while, and after 45 seconds it goes away by itself.)
 let framesDrawn = 0, loadGone = false, fontsOK = false; const loadT0 = performance.now();
-if (document.getElementById('freeze')){ loadGone = true; setTimeout(() => resumeAfterUpdate(), 0); }   // (back from an update: no loading screen, straight back where you were)
+if (document.getElementById('freeze')){ loadGone = true; loadStage('title'); setTimeout(() => resumeAfterUpdate(), 0); }   // (back from an update: no loading screen, straight back where you were)
 document.fonts?.ready.then(() => { fontsOK = true; loadingStep(); }).catch(() => { fontsOK = true; });
 const LOAD_SAY = ['Getting the beach ready…', 'Filling up the ocean…', 'Building the Promenade…', 'Turning on the Ferris wheel…', 'Freezing the ice rink…', 'Waking up the dolphins…'];
 function loadingStep(){ if (loadGone) return; const p = assetsTotal ? assetsDone/assetsTotal : 0, secs = (performance.now() - loadT0)/1000;
@@ -16034,7 +16062,7 @@ function loadingStep(){ if (loadGone) return; const p = assetsTotal ? assetsDone
   const say = LOAD_SAY[Math.min(LOAD_SAY.length - 1, Math.floor(p*LOAD_SAY.length))]; if ($('ldNote').textContent !== say) $('ldNote').textContent = say;
   if (secs > 12 && $('ldSkip').hidden) $('ldSkip').hidden = false;
   if ((assetsTotal && assetsDone >= assetsTotal && framesDrawn > 3 && fontsOK && shaderWarm !== 1) || secs > 45) hideLoading(); }
-function hideLoading(){ if (loadGone) return; loadGone = true; $('ldFill').style.width = '100%'; const el = $('loading'); setTimeout(() => el.classList.add('gone'), 150); setTimeout(() => { el.hidden = true; }, 600); }
+function hideLoading(){ if (loadGone) return; loadGone = true; loadStage('title'); if (LOADSTAGE.died) setTimeout(() => titleNote('The page had to restart, so it\'s in light mode: simpler graphics, so it fits on this device.'), 50); $('ldFill').style.width = '100%'; const el = $('loading'); setTimeout(() => el.classList.add('gone'), 150); setTimeout(() => { el.hidden = true; }, 600); }
 $('ldSkip').onclick = hideLoading;
 function loadAssets(){
   const hdr = new RGBELoader(), gl = new GLTFLoader(), tl = new THREE.TextureLoader();
@@ -16046,7 +16074,7 @@ function loadAssets(){
   const phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;   // (phones get a half-size sky: 1.4 MB instead of 3.6)
   hdr.load(phone ? 'assets/sky_s.hdr.wasm' : 'assets/sky.hdr.wasm', t => { try { applySky(t); } catch(e){} done(); }, undefined, done);
   for (const [k, u] of Object.entries(models)) gl.load(u, g => { MODELS[k] = g.scene; g.scene.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } }); done(); }, undefined, done);
-  const wait = () => { if (!loadGone) return setTimeout(wait, 1000); loadFar(); for (const [k, u] of Object.entries(texs)) tl.load(u, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAXANI; if (k.endsWith('Map')) t.colorSpace = THREE.SRGBColorSpace; TEX[k] = t; applyAssetsToOcean(); }); for (const [k, u] of Object.entries(later)) gl.load(u, g => { MODELS[k] = g.scene; g.scene.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } }); applyAssetsToOcean(); }); }; setTimeout(wait, 1000);   // (after the loading screen)
+  const wait = () => { if (!loadGone) return setTimeout(wait, 1000); if (LOADSTAGE.light) return; loadFar(); for (const [k, u] of Object.entries(texs)) tl.load(u, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAXANI; if (k.endsWith('Map')) t.colorSpace = THREE.SRGBColorSpace; TEX[k] = t; applyAssetsToOcean(); }); for (const [k, u] of Object.entries(later)) gl.load(u, g => { MODELS[k] = g.scene; g.scene.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } }); applyAssetsToOcean(); }); }; setTimeout(wait, 1000);   // (after the loading screen)
 }
 /* The sky on the real clock: the sun is where the real sun is over Santa Monica right now (from the date and time), so mornings, golden
    sunsets over the bay and nights all happen when they really do. By day the photo sky with its clouds; around sunrise and sunset a
@@ -17178,10 +17206,11 @@ function updOffer(){ if (document.getElementById('updChip')) return; const b = d
   b.onclick = () => { b.remove(); if (!updGoing) updNow(); }; document.body.appendChild(b); }
 setTimeout(checkUpdate, 4000); setInterval(checkUpdate, 20000);
 // It never interrupts play: in the game it waits until you're away in another tab or app, or you tap the "New stuff ready" chip. On the title screen it loads straight away.
-function updStep(){ if (!updPending || updGoing || !loadGone) return; if (mode === 'ocean') return; if (mode !== 'title' && (paused || menuEl())) return; updNow(); }
+function updStep(){ if (!updPending || updGoing || !loadGone) return; { let at = 0; try { at = +sessionStorage.getItem('smw.updAt') || 0; } catch(e){} if (Date.now() - at < 120e3) return; }   // (never more than one update reload in 2 minutes: a flickering server can't loop it)
+  if (mode === 'ocean') return; if (mode !== 'title' && (paused || menuEl())) return; updNow(); }
 addEventListener('visibilitychange', () => { if (document.hidden && updPending && !updGoing && loadGone && mode === 'ocean' && ocean && !ocean.workout) updNow(true); });
 function updNow(quiet){
-  updGoing = true; try { persist(); flushCloud(); } catch(e){}
+  updGoing = true; try { sessionStorage.setItem('smw.updAt', String(Date.now())); } catch(e){} try { persist(); flushCloud(); } catch(e){}
   if (mode === 'ocean' && ocean){ const o = ocean; try { sessionStorage.setItem(UPD_KEY, JSON.stringify({ at: Date.now(), sid: account?.sid || save.sid || null, x: o.x, y: o.y, ang: o.ang, onLand: !!o.onLand, gh: o.gh, depth: o.depth || 0, walkRef, camHead, skates: !!o.skates, treat: treat && !treat.scoops ? treat : treat ? { ...treat } : null, bike: o.bike ? { color: o.bike.color } : null })); } catch(e){} }
   if (mode === 'ocean' && !quiet){ snapWant = url => { try { sessionStorage.setItem('smw.freeze', url); } catch(e){} location.reload(); }; setTimeout(() => location.reload(), 1500); }   // (a picture of right now, to show while the new version loads)
   else location.reload(); }

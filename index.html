@@ -847,12 +847,16 @@ const LOCAL_KEY = 'swimworlds.v2';
 function randomHouse(){ const a = Math.random()*TAU, d = 24000 + Math.random()*8000; return seaHouse({ x: Math.round(Math.cos(a)*d), y: Math.round(Math.sin(a)*d) }); }
 // A house the mainland now covers floats straight out to sea. The same rule runs for friends' houses, so everyone sees them in the same spot.
 function seaHouse(h){ if (!h || coastS(h.x, h.y) > 2400) return h; return { x: Math.round(Math.min(-Math.abs(h.x), coastX(h.y) - 2400)), y: h.y }; }
-const fresh = () => ({ house: randomHouse(), houseFound:false, mapPieces:[], bestTime:0, coins:250, giftNov26: true, gear:[], chests:[], swimSec:0, best:0, tunnels:0, races:0, char:'swimmer', worlds:[0], landmarks:[], pearls:0, tutorialDone:false, dist:0 });
+const fresh = () => ({ house: randomHouse(), houseFound:false, mapPieces:[], bestTime:0, coins:250, giftNov26: true, gear:[], chests:[], swimSec:0, best:0, tunnels:0, races:0, char:'swimmer', worlds:[0], landmarks:[], pearls:0, tutorialDone:false, dist:0, noHeadwear:true });
 let save = fresh();
 let account = null;          // { db, uid } once logged in
 let startArmed = false;      // Start Game asks once before replacing a saved swimmer
 let cloudDirty = false;
-function migrate(d){ if (d && d.swimSec == null && d.xp) d.swimSec = d.xp; return d; }
+function migrate(d){ if (d && d.swimSec == null && d.xp) d.swimSec = d.xp;
+  if (d && !d.noHeadwear){ const hw = c => c.slot === 'hat' || c.slot === 'shades', C = Array.isArray(d.closet) ? d.closet : [], w = d.wear || {};   // (caps and sunglasses left the game 2026-11-28: off your head, out of the closet, and 30 coins back for each)
+    const n = C.filter(hw).length + ['hat', 'shades'].filter(k => w[k] && !C.some(c => c.key === w[k])).length;
+    if (d.closet) d.closet = C.filter(c => !hw(c)); if (d.wear){ d.wear = { ...w }; delete d.wear.hat; delete d.wear.shades; } if (n) d.coins = (d.coins || 0) + 30*n; d.noHeadwear = true; }
+  return d; }
 // Two saves of the same player (this device and the account): keep everything from both, so gear, chests and places are never lost.
 function mergeSaves(a, b){
   if (!a) return b; if (!b) return a;
@@ -4414,10 +4418,7 @@ function buildSwimmer(){
   for (const o of street) o.visible = false;
   // things you can buy on the Promenade and wear: a cap, sunglasses, sneakers (and the T-shirt's color)
   const wearM = { hat: std(0xe53935, .7), shades: Object.assign(std(0x111111, .25, .25), { emissiveIntensity: .25 }), shoes: std(0xf4f4f0, .7), phones: std(0x222222, .4) }, wear = { hat: [], shades: [], shoes: [], phones: [] };
-  { const h = new THREE.Mesh(new THREE.SphereGeometry(.119, 24, 12, 0, TAU, 0, Math.PI*.52), wearM.hat); h.scale.setScalar(1.2); h.rotation.z = -.8; h.position.copy(head.position); h.castShadow = true; body.add(h); wear.hat.push(h);
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .014, 20), wearM.hat); brim.scale.set(1, 1, .95); brim.rotation.z = Math.PI/2 - .15; brim.position.set(.735, -.1, 0); body.add(brim); wear.hat.push(brim); }
-  for (const s of [-1, 1]){ const l = ellip(.042, .8, .6, 1.15, wearM.shades, 14); l.position.set(.668, -.1, s*.04); body.add(l); wear.shades.push(l); }   // (big enough to see, over the eyes)
-  { const bar = new THREE.Mesh(new THREE.BoxGeometry(.012, .012, .2), wearM.shades); bar.position.set(.676, -.094, 0); body.add(bar); wear.shades.push(bar); }
+  // (no caps or sunglasses: taken out of the game 2026-11-28, they never sat right on the realistic head)
   for (const id of ['ll', 'rl']){ const sh = sneaker(wearM.shoes); sh.position.set(-.43, -.004, 0); legs[id].kn.add(sh); wear.shoes.push(sh); legs[id].sh = sh; }   // (sneakers: the upper takes the shoes' color)
   { const hg = new THREE.Group(); hg.position.copy(head.position); hg.rotation.x = Math.PI/2; body.add(hg);   // headphones: a band over the top of your head and a cup on each ear
     const band = new THREE.Mesh(new THREE.TorusGeometry(.118, .013, 8, 24, Math.PI), wearM.phones); band.rotation.z = -Math.PI/2; hg.add(band); wear.phones.push(band);
@@ -7172,7 +7173,7 @@ const STORE_KIND = { 'JOHN REED Fitness': 'gym', 'Sephora': 'beauty', 'MAC Cosme
   'Sole & Laces': 'shoes', 'Oakley': 'shades', 'Uniqlo': 'clothes', 'Gallini': 'gift', 'Seasons By': 'clothes', '2bella': 'clothes', 'Cherokee of California': 'clothes',   // (Gallini, Seasons By, 2bella, Cherokee: what they sell is a guess)
   'See Sea': 'gift', 'Dodgers Clubhouse': 'clothes', 'Trastevere': 'food', "Carlo's Bake Shop": 'bakery', 'HOLEY MOLLY': 'bakery' };
 const STORE_HELLO = { clothes: 'Racks and racks of clothes', shoes: 'Shoes all the way up the walls', food: 'Something smells good!', bakery: 'Fresh out of the oven', icecream: 'So many flavors!', books: 'Shelves full of books. Tap Read a book!',
-  tech: 'Phones and computers to try out', toys: 'Puzzles, games and stuffed animals', candy: 'Bins and bins of candy', beauty: 'Makeup and perfume', shades: 'Sunglasses to try on', movies: 'Popcorn! Movies are showing',
+  tech: 'Phones and computers to try out', toys: 'Puzzles, games and stuffed animals', candy: 'Bins and bins of candy', beauty: 'Makeup and perfume', shades: 'Gifts and souvenirs', movies: 'Popcorn! Movies are showing',
   gym: 'Walk up to a treadmill, a bike, the weights or the DJ booth', vacant: 'This shop is empty right now. For lease!', gacha: 'Capsule toys and claw machines!', golf: 'Mini golf! Walk up to a tee to play', illusions: 'Things are not what they seem! Try every room', pickle: 'Pickleball! Walk onto the court to play', froyo: 'Fill your own cup at the machines, add toppings, then weigh it', soon: 'Opening soon! Come back and see', gallery: 'Contemporary art and art made with technology. Walk up to an artwork to read about it, or paint your own at the easel', vr: 'Virtual reality! Walk up to a headset', tattoo: 'Real tattoos are for grown-ups. Temporary ones are for everybody!', theatre: 'A little stage: climb up and perform!', gift: 'Little treasures on every shelf' };
 let PROM_ROOMS = null;
 const GENERIC_SHOPS = [];   // (no made-up shops any more: every shop is a real one, and a front with no shop is just a window)
@@ -7294,7 +7295,7 @@ const BRAND_MENU = {   // what the real places sell (a few favorites each)
   'Holey Moley': [M('🍔', 'Slider', 8), M('🍕', 'Pizza', 10), M('🥨', 'Churros', 6), M('🍦', 'Ice cream', 6), M('🍋', 'Lemonade', 4, 'drink')],
   'TMNT Pizzeria': [M('🍕', 'Cheese slice', 6), M('🍕', 'Pepperoni slice', 7), M('🍕', 'Whole pie to share', 22, 'eat', { bites: 8 }), M('🧄', 'Garlic knots', 5), M('🥤', 'Soda', 4, 'drink')],   // (New York–style pies)
   'Ugo': [M('🍨', 'Gelato', 6), M('🍰', 'Tiramisu', 7), M('☕', 'Hot chocolate', 5, 'drink')],
-  'Lids': CAPS, 'Dodgers Clubhouse': [M('🧢', 'Dodgers cap', 35, 'wear', { slot: 'hat', col: '#005a9c' }), M('👕', 'Dodgers jersey', 60, 'wear', { slot: 'shirt', col: '#f4f4f0', g: 'dodgers_jersey' }), M('👕', 'Dodgers LA tee', 35, 'wear', { slot: 'shirt', col: '#005a9c', g: 'dodgers_tee' })],
+  'Lids': COLORS.map(([c, h]) => M('👕', `${c} T-shirt`, 40, 'wear', { slot: 'shirt', col: h })), 'Dodgers Clubhouse': [M('🧢', 'Dodgers cap', 35, 'wear', { slot: 'hat', col: '#005a9c' }), M('👕', 'Dodgers jersey', 60, 'wear', { slot: 'shirt', col: '#f4f4f0', g: 'dodgers_jersey' }), M('👕', 'Dodgers LA tee', 35, 'wear', { slot: 'shirt', col: '#005a9c', g: 'dodgers_tee' })],
   'Apple Store': [M('📱', 'iPhone', 300, 'selfie'), M('🎧', 'AirPods', 120, 'tune'), M('⌚', 'Apple Watch', 200, 'time')],
   'Google Store': [M('📱', 'Pixel phone', 250, 'selfie'), M('🎧', 'Pixel Buds', 100, 'tune')], 'T-Mobile': [M('📱', 'Phone', 150, 'selfie')] };
 const PLAY_VERB = [[/lip gloss/i, 'Put it on'], [/nail polish/i, 'Paint your nails'], [/lotion/i, 'Rub it on'], [/yo-yo/i, 'Yo-yo it'], [/duck/i, 'Squeeze it'], [/snow globe/i, 'Shake it'], [/necklace/i, 'Put it on'], [/keychain/i, 'Jingle it'], [/postcard/i, 'Read it'], [/lego/i, 'Build it'],
@@ -11090,7 +11091,7 @@ function placeAction(o){   // what you can do right where you're standing (or nu
   if (r.cat === 'gym' || r.cat === 'vacant' || r.cat === 'soon' || r.cat === 'gallery' || r.cat === 'illusions' || r.cat === 'pickle') return null;
   if (r.cat === 'books') return d > .8 ? { label: '📖 Read a book', go: openStoreHere } : null;
   if (r.cat === 'theatre') return d > .8 && d < r.D - 2.6 ? { label: '🎟️ Watch the show', go: openStoreHere } : null;
-  { const SHOP = { shoes: '👟 Shop for shoes', clothes: '👕 Shop for clothes', shades: '🕶️ Try on sunglasses', beauty: '💄 Shop here', gift: '🎁 Shop here', toys: '🧸 Shop for toys', candy: '🍬 Pick some candy', tattoo: '🐉 Temporary tattoos' }[r.cat];
+  { const SHOP = { shoes: '👟 Shop for shoes', clothes: '👕 Shop for clothes', beauty: '💄 Shop here', gift: '🎁 Shop here', toys: '🧸 Shop for toys', candy: '🍬 Pick some candy', tattoo: '🐉 Temporary tattoos' }[r.cat];
     if (SHOP && d > 1.2) return { label: SHOP, go: openStoreHere }; }   // (anywhere in the shop, by the shoes or the racks: you don't have to go to the counter)
   if (d <= r.D - 3.9) return null;
   return { label: r.cat === 'froyo' ? '⚖️ Weigh your cup' : r.cat === 'golf' ? '🍔 Snack bar' : r.cat === 'gacha' ? '🥚 Get a capsule toy' : storeMenu(r) === 'scoops' ? '🍦 Order ice cream' : r.cat === 'movies' ? '🎟️ Buy a ticket' : r.kind === 1 ? '🍴 Order food' : '🛍️ Buy something', go: openStoreHere }; }
@@ -11272,7 +11273,9 @@ function drawKite(o, m, hand){
   const P = U2.line.geometry.attributes.position, n = P.count; for (let k = 0; k < n; k++){ const f = k/(n - 1), sag = Math.sin(f*Math.PI)*.12*hand.distanceTo(U2.pos)*.15; P.setXYZ(k, lerp(hand.x, U2.pos.x, f), lerp(hand.y, U2.pos.y, f) - sag, lerp(hand.z, U2.pos.z, f)); } P.needsUpdate = true; }
 let biteT = -9, treat = null, treatObj = null, storeAt = null, storeDown = false, cone = [];
 const DOWN_MENU = [M('🧸', 'Plush toy', 20, 'hug'), M('🎲', 'Snakes & Ladders', 25, 'game'), M('🧩', 'Puzzle', 20, 'puzzle'), M('💿', 'Vinyl record', 20, 'tune'), M('📀', 'DVD: Ocean Wonders', 15, 'movie')];   // (downstairs at Barnes & Noble)
-const storeMenu = r => r.cat === 'froyo' ? 'froyo' : (SCOOPS[r.name] || r.cat === 'icecream') ? 'scoops' : BRAND_MENU[r.name] || STORE_MENU[r.cat] || STORE_MENU.gift;
+const HEADWEAR = it => it.slot === 'hat' || it.slot === 'shades';   // (caps and sunglasses aren't in the game any more)
+const storeMenu = r => { const m = r.cat === 'froyo' ? 'froyo' : (SCOOPS[r.name] || r.cat === 'icecream') ? 'scoops' : BRAND_MENU[r.name] || STORE_MENU[r.cat] || STORE_MENU.gift; if (!Array.isArray(m)) return m;
+  const l = m.filter(it => !HEADWEAR(it)); return l.length ? l : STORE_MENU.gift; };   // (a stand that only sold hats or sunglasses sells souvenirs now)
 function atCounter(o){   // the shop whose counter you're standing at (or null)
   if (!o || !o.onLand || o.car || mode !== 'ocean') return null; const [s, t] = landST(o.x, o.y); if (s < PROM.s0 - 47 || s > PROM.s1 + 47) return null;
   const r = roomAt(s, t, true); return r && (s - r.fs)*r.inw > r.D - 3.9 ? r : null; }
@@ -15085,9 +15088,6 @@ function frame(now){
   if (mode === 'ocean' && ocean && ocean.hurtT > 0){
     const g = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*.25, W/2, H/2, Math.max(W,H)*.7);
     g.addColorStop(0, 'rgba(220,30,40,0)'); g.addColorStop(1, `rgba(220,30,40,${ocean.hurtT*.7})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
-  if (camMode === 'first' && playing() && mode === 'ocean' && ocean?.onLand && save.wear?.shades){ const c = new THREE.Color(save.wear.shades), dark = c.getHSL({}).l < .2;   // through your sunglasses: the whole view tinted their color
-    ctx.save(); ctx.fillStyle = `rgba(${c.r*255|0},${c.g*255|0},${c.b*255|0},${dark ? .32 : .2})`; ctx.fillRect(0, 0, W, H); if (dark){ ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(0, 0, W, H); }
-    const g2 = ctx.createRadialGradient(W/2, H/2, Math.min(W, H)*.45, W/2, H/2, Math.max(W, H)*.75); g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(0,0,0,.35)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   if (camMode === 'first' && playing() && hasGear('snorkel')){   // looking out through your dive mask
     ctx.save(); ctx.fillStyle = 'rgba(10,16,24,.85)'; ctx.beginPath(); ctx.rect(0, 0, W, H);
     const mw = W*.97, mh = H*.92, r = Math.min(W, H)*.14; ctx.roundRect ? ctx.roundRect((W - mw)/2, (H - mh)/2, mw, mh, r) : ctx.rect((W - mw)/2, (H - mh)/2, mw, mh);

@@ -5107,6 +5107,7 @@ function sfDo(o){ if (sfSomaAt(o.x*U, o.y*U)) return somaDo(o); const [x, y] = s
   if (Math.hypot(x + 6, y - 101.5) < 14) return { label: '🕹️ Play an old machine · 1 coin', go: () => museePlay() };   // (Musée Mécanique, Pier 45: free to walk in, the machines take quarters)
   if (Math.hypot(x - 64, y - 12) < 4.5) return { label: '👀 Watch the bakers', go: () => banner('🍞 Boudin\'s bakers at the window', 'Behind the big window on Jefferson they shape sourdough by hand, even turtles and crabs. The starter goes back to 1849, the Gold Rush!') };
   if (Math.hypot(x - 365, y - 256) < 40) return { label: '🦭 Bark at the sea lions', go: () => { sfx(180, .25, 'sawtooth', .06, 0, -60); sfx(160, .3, 'sawtooth', .06, .3, -40); banner('🦭 ARF! ARF!', 'California sea lions have hauled out on these K-Dock floats since 1990. Sometimes more than a thousand!'); } };
+  if (Math.hypot(x + 485.3, y + 156) < 4) return { label: '🚋 Cable car to Union Square & the Marquis · 9 coins', go: () => sfCableRide(false) };
   if (Math.hypot(x + 485.3, y + 142.9) < 10) return { label: '🚋 Push the cable car round', go: () => { SF.ttSpin = time; sfx(300, .6, 'square', .02); banner('🚋 Round it goes!', 'At the end of the line, the gripman and riders push the cable car round on the turntable'); } };
   return null; }
 // many small copies of a model (a fishing fleet, a herd of sea lions) baked into one mesh per material, so they cost a few draws instead of thousands
@@ -5921,6 +5922,13 @@ function buildMarquis(pk, g, W3){ const T = pk.blds.find(b => b.mq === 'tower');
     for (const b of [-32.75, -44.65, -54.2, -63.4]) signs.push({ t: 'Yerba Buena Salon 9', a: -22.55, b, z: zY + 2.85, da: -1, db: 0, w: 3.2 });
     signs.push({ t: 'Service Corridor', a: -29.65, b: -48.4, z: zY + 2.7, da: 1, db: 0, w: 3.4, bg: '#444', fg: '#ddd' }, { t: 'Salons 7 & 8', a: -30.1, b: -48.4, z: zY + 5.6, da: -1, db: 0, w: 8, bg: '#7a5c2a' }, { t: 'Salons 1-6', a: -32.2, b: -71.3, z: zY + 5.6, da: -1, db: 0, w: 6, bg: '#7a5c2a' },
       { t: '2026 USTOA Annual Conference & Marketplace', a: -86.6, b: -54, z: zY + 3.4, da: 1, db: 0, w: 8, bg: '#111', fg: '#fff' }); }
+  // a cable car waiting on the Powell & Market turntable (red and cream, POWELL & HYDE on its roof sign)
+  { const cc = new THREE.Group(), [tx, ty] = [-307.8, -120.8], gh = packGround(pk, tx, ty), tt = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, .1, 28), std(0x6d5a48, .8)); tt.position.set(...W3(tx, ty, gh + .05)); g.add(tt);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(8.4, 1.6, 2.4), std(0xb71c1c, .5)); body.position.y = 1.3; cc.add(body); const top = new THREE.Mesh(new THREE.BoxGeometry(8.6, 1.4, 2.5), std(0xf3e5c0, .5)); top.position.y = 2.8; cc.add(top);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(8.8, .25, 2.7), std(0x3e2723, .6)); roof.position.y = 3.6; cc.add(roof);
+    for (const z of [-1.25, 1.25]) for (const x of [-3.5, -1.2, 1.2, 3.5]){ const p = new THREE.Mesh(new THREE.BoxGeometry(.08, 1.4, .08), std(0x3e2723, .6)); p.position.set(x, 2.8, z); cc.add(p); }
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(3, .5), new THREE.MeshBasicMaterial({ map: labelTex('POWELL & HYDE', '#111111', '#ffffff', 512, 86, 56), side: THREE.DoubleSide })); sg.position.set(0, 4, 0); cc.add(sg);
+    cc.position.set(...W3(tx, ty, gh + .1)); cc.rotation.y = Math.PI/2 + .17; g.add(cc); }   // (lined up with Powell Street, about 10 degrees west of north)
   // round the map: the rest of the city as plain ground at the edge's height (the real hills and skyline beyond come later), and the bay east of the Embarcadero
   { const [bx0, by0, bx1, by1] = pk.box, st = 60, R = 1500, XE = 1000, pos = [], hh = (x, y) => packE(pk, clamp(x, bx0 + 1, bx1 - 1), clamp(y, by0 + 1, by1 - 1)) - .5;
     for (let y0 = by0 - R; y0 < by1 + R; y0 += st) for (let x0 = bx0 - R; x0 < XE; x0 += st){ const x1 = Math.min(XE, x0 + st), y1 = y0 + st; if (x0 >= bx0 && x1 <= bx1 && y0 >= by0 && y1 <= by1) continue;
@@ -5934,11 +5942,27 @@ const SF_SOMA = { id: 'sfsoma', name: 'San Francisco', where: 'SoMa, Yerba Buena
 SF_SOMA.packs[0].place = SF_SOMA;
 const sfSomaAt = (wx, wz) => { const B = SF_SOMA.packs[0].box, x = wx - SF_SOMA.X, y = SF_SOMA.Z - wz; return x > B[0] && x < B[2] && y > B[1] && y < B[3]; };
 function somaWalkH(wx, wz){ const P = SF_SOMA, pk = P.packs[0]; if (pk.data && MQ.L){ const [x, y] = placeLocal(P, wx, wz), [a, b] = mqAB(x, y); if (a > -100 && a < 5 && b > -92 && b < 76){ const h = mqWalk(a, b); if (h != null) return h; } } return placeWalkH(P, wx, wz); }
-function somaName(wx, wz){ const [x, y] = placeLocal(SF_SOMA, wx, wz), [a, b] = mqAB(x, y); return (a > -100 && a < 5 && b > -92 && b < 76 && mqRoomName(a, b)) || placeName(SF_SOMA, wx, wz); }
+function somaName(wx, wz){ const [x, y] = placeLocal(SF_SOMA, wx, wz), [a, b] = mqAB(x, y); const r = a > -100 && a < 5 && b > -92 && b < 76 && mqRoomName(a, b); if (r) return r;
+  for (const [sx, sy, rr, , title] of SOMA_SPOTS) if (Math.hypot(x - sx, y - sy) < rr) return title.replace(/^\S+\s/, '').replace(/,.*$/, ''); return placeName(SF_SOMA, wx, wz); }
 // go somewhere in the hotel: (a, b) on its axes, standing on level z, facing along (da, db)
 function mqGo(a, b, z, da, db, title, sub){ const o = ocean, P = SF_SOMA, [x, y] = mqXY(a, b), [dx, dy] = mqXY(da, db); o.x = (P.X + x)/U; o.y = (P.Z - y)/U; o.vx = o.vy = 0; walkRef = z + .3; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true;
   o.ang = camHead = Math.atan2(-dy, dx); camInit = false; if (title) banner(title, sub || ''); }
-function somaDo(o){ const L = MQ.L; if (!L) return null; const [x, y] = placeLocal(SF_SOMA, o.x*U, o.y*U), [a, b] = mqAB(x, y), on = z => walkRef >= z - 2 && walkRef <= z + 3.2;
+// the Powell–Hyde cable car between downtown (Powell & Market) and the Wharf (Hyde & Beach): $9 a ride (SFMTA, 2026), about 25 minutes on the real line
+function sfCableRide(toWharf){ if ((save.coins || 0) < 9){ banner('🚋 9 coins a ride', 'A cable car ride costs $9. Find a few more coins and come back!'); return; } save.coins -= 9; persist(); $('coinVal').textContent = save.coins;
+  for (let k = 0; k < 2; k++) sfx(1320, .14, 'triangle', .06, k*.25);   // (ding ding!)
+  banner('🚋 Ding ding! All aboard the Powell–Hyde', toWharf ? 'Up Powell past Union Square and over Nob Hill, along Jackson, then down Hyde past Lombard Street to the bay' : 'Up Hyde past Lombard Street, over Nob Hill on Jackson and Washington, then down Powell to Market');
+  setTimeout(() => zapTo(PHONE_BOOTHS.find(b => b.id === (toWharf ? 'sf-cablewharf' : 'sf-cabledown'))), 1400); }
+// downtown, the real way: [x, y, radius, label, title, what]
+const SOMA_SPOTS = [[171.3, -140.8, 14, '💧 The Martin Luther King Jr. Memorial', '💧 Martin Luther King Jr. Memorial', 'A wide waterfall in Yerba Buena Gardens. Walk in behind the falling water: his words are etched on glass panels there, in English and other languages'],
+  [320.6, 14, 42, '🎨 SFMOMA', '🎨 SFMOMA, the San Francisco Museum of Modern Art', 'Adults $30, 18 and under free (with a ticket). Open 10 to 5, Thursdays noon to 8, closed Wednesdays'],
+  [-294.6, 237.4, 48, '🗽 Union Square', '🗽 Union Square', 'The plaza in the middle of the shopping streets. The column in the center, the Dewey Monument (1903), has Victory on top'],
+  [58.2, -27.2, 16, '⛪ St. Patrick Church', '⛪ St. Patrick Church', 'The red-brick church right next to the Marquis, built in 1872 and rebuilt after the 1906 earthquake and fire'],
+  [38.6, 13.4, 14, '🏛️ The Contemporary Jewish Museum', '🏛️ The Contemporary Jewish Museum', 'Temporarily closed right now'],
+  [104, -177, 24, '🎬 Metreon', '🎬 Metreon', 'The AMC Metreon 16 movie theater and a Target; out the back, the gardens on its roof lead into Yerba Buena Gardens']];
+function somaDo(o){ const L = MQ.L; if (!L) return null;
+  { const [x, y] = placeLocal(SF_SOMA, o.x*U, o.y*U); if (Math.abs((o.gh ?? 0) - packGround(SF_SOMA.packs[0], x, y)) < 3){
+      if (Math.hypot(x + 307.8, y + 120.8) < 7) return { label: '🚋 Cable car to Fisherman\'s Wharf · 9 coins', go: () => sfCableRide(true) };
+      for (const [sx, sy, r, label, title, what] of SOMA_SPOTS) if (Math.hypot(x - sx, y - sy) < r) return { label, go: () => banner(title, what) }; } } const [x, y] = placeLocal(SF_SOMA, o.x*U, o.y*U), [a, b] = mqAB(x, y), on = z => walkRef >= z - 2 && walkRef <= z + 3.2;
   if (on(L.zY)){
     for (const [aa, bb, l, nm] of MQ_PREMIER) if (nm && Math.hypot(a - aa, b - bb) < 1.8) return { label: `⭐ ${l}: ${nm}`, go: () => banner(`⭐ ${nm}`, `Premier table ${l}, Associate to Associate · Salons 1-6`) };
     if (Math.hypot(a + 76, b + 57.65) < 2.2) return { label: '♻️ USTOA Sustainability Desk', go: () => banner('♻️ USTOA Sustainability Desk', 'In the Yerba Buena Ballroom Foyer, by the Salons 7 & 8 doors') };
@@ -9081,11 +9105,13 @@ for (const P of PLACES) for (const pk of P.packs){ const [s, t] = landST((P.X + 
 { const P = SF_SOMA, pk = P.packs[0], at = (id, name, xy, more, extra = {}) => { const [s, t] = landST((P.X + xy[0])/U, (P.Z - xy[1])/U); PHONE_BOOTHS.push({ id, name, s, t, face: 0, more, pack: pk, ...extra }); }, faceA = Math.atan2(-MQ.r, MQ.r);   // (downtown San Francisco: the Marquis, and two places to land without a booth)
   at('sf-marquis', 'San Francisco: Marriott Marquis', pk.booth, pk.more);
   at('sf-door', 'San Francisco: Marriott Marquis front doors', mqXY(-96.6, -24), 'On 4th Street at the Marriott Marquis front doors', { virt: true, ang: faceA });
+  at('sf-cabledown', 'Powell & Market cable car turnaround', [-307.8, -110], 'The foot of Powell Street at Market, a block from Union Square and three from the Marriott Marquis', { virt: true, hide: true, ang: 0 });
+  { const [s, t] = landST((SF.X - 485.3)/U, (SF.Z + 151)/U); PHONE_BOOTHS.push({ id: 'sf-cablewharf', name: 'Hyde & Beach cable car turnaround', s, t, face: 0, more: 'The end of the Powell–Hyde line, by Aquatic Park and Ghirardelli Square', virt: true, hide: true, wharf: true, ang: -Math.PI/2 }); }
   at('sf-ustoa', 'San Francisco: Yerba Buena Ballroom Foyer (USTOA)', mqXY(-80.5, -48.4), 'Down on the Yerba Buena level (Lower B2) of the Marriott Marquis, outside Salons 7 & 8', { virt: true, lvl: 'zY', ang: faceA }); }
 const boothAt = o => { const [s, t] = landST(o.x, o.y); return PHONE_BOOTHS.find(b => !b.soon && !b.virt && Math.abs(s - b.s) < 1.1 && Math.abs(t - b.t) < 1.1 && Math.abs((o.gh ?? 0) - groundAt(...landXY(b.s, b.t))) < 1.5); };
 /* The booth menu: a search box, the 3 booths nearest you, then one button per city (tap one to see its booths). It stays short when there are thousands of booths. */
 const BOOTH_CITIES = { sm: ['🏖️', 'Santa Monica'], sf: ['🌉', 'San Francisco'], kyoto: ['⛩️', 'Kyoto'], getty: ['🏛️', 'The Getty'], disney: ['🎢', 'Disneyland'], hb: ['🏄', 'Huntington Beach'] };
-const boothCity = b => b.pack ? b.id.split('-')[0] : b.id === 'sf' ? 'sf' : 'sm';
+const boothCity = b => b.pack ? b.id.split('-')[0] : b.id === 'sf' || b.wharf ? 'sf' : 'sm';
 const boothShort = b => b.name.replace(/^[^:]+:\s*/, '');
 const bnorm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const BOOTH = { from: null, city: null };
@@ -9094,7 +9120,7 @@ function openBooth(from){ const o = ocean; if (!o) return; paused = true; $('boo
   $('boothPanel').hidden = false; resetPick(); }
 function boothRender(){ const o = ocean, box = $('boothList'); box.innerHTML = ''; if (!o) return;
   const here = cityOf(o), [s0, t0] = landST(o.x, o.y), d2 = b => (b.s - s0)**2 + (b.t - t0)**2;
-  const all = PHONE_BOOTHS.filter(b => b !== BOOTH.from && !b.soon), q = bnorm($('boothQ').value).trim();
+  const all = PHONE_BOOTHS.filter(b => b !== BOOTH.from && !b.soon && !b.hide), q = bnorm($('boothQ').value).trim();
   const head = t => { const h = document.createElement('p'); h.className = 'bhead'; h.textContent = t; box.appendChild(h); };
   const mk = (html, fn, cls = 'primary', into = box) => { const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'btn ' + cls; bt.innerHTML = html; bt.onclick = fn; into.appendChild(bt); return bt; };
   const one = (b, short) => mk(`🌀 ${htmlText(short ? boothShort(b) : b.name)}<small>${htmlText(b.more)}</small>`, () => zapTo(b));
@@ -9120,7 +9146,7 @@ function zapTo(b){ const o = ocean; $('boothPanel').hidden = true; let z = $('za
   z.style.opacity = '1'; [523, 784, 1046, 1568].forEach((f, i) => sfx(f, .1, 'triangle', .05, i*.05)); sfx(200, .5, 'sawtooth', .03, 0, 1400);
   const go = () => setTimeout(() => { const [x, y] = landXY(b.s, b.t); o.x = x; o.y = y; o.vx = o.vy = 0; walkRef = b.lvl && MQ.L ? MQ.L[b.lvl] + .3 : 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3; o.onLand = true; mapGuide = null; if (b.ang != null){ o.ang = camHead = b.ang; camInit = false; }
     paused = false; graceAfterPause(); setTimeout(() => { z.style.opacity = '0'; banner(`🌀 ${b.name}`, b.more); }, 120); }, 380);
-  if (b.pack) loadPack(b.pack).then(go); else if (b.id === 'sf' && !SF.walk) loadSF().then(go); else go(); }
+  if (b.pack) loadPack(b.pack).then(go); else if ((b.id === 'sf' || b.wharf) && !SF.walk) loadSF().then(go); else go(); }
 /* 3rd Street between Wilshire and California (the 1100 block), building by building from Google Street View (Jul 2025,
    the middle of the block Feb 2022) and listings. side 1 = the inland side (fronts face the ocean), -1 = the ocean side. */
 const BLOCK1100 = [

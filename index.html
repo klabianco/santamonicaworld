@@ -5499,11 +5499,18 @@ function sfCarousel(D, g, W3){ const C = SF.carousel; if (!C) return; const L = 
   // the ticket booth and the fence round it don't turn
   const fence = new THREE.Mesh(new THREE.TorusGeometry(R + .9, .04, 4, 48), gold); fence.rotation.x = Math.PI/2; fence.position.set(...W3(C.cx, C.cy, L + .95)); g.add(fence); }
 function sfCarouselBoard(o){ const C = SF.carousel; if ((save.coins || 0) < 5){ banner('🎠 5 coins a ride', 'Find a few more coins and come back!'); return; } save.coins -= 5; persist(); $('coinVal').textContent = save.coins;
-  const [x, y] = sfLocal(o.x*U, o.y*U), a = Math.atan2(y - C.cy, x - C.cx), r = C.r*.86; o.x = (SF.X + C.cx + Math.cos(a)*r)/U; o.y = (SF.Z - C.cy - Math.sin(a)*r)/U; o.vx = o.vy = 0; walkRef = 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.ang = Math.atan2(-Math.cos(a), -Math.sin(a));
-  const t = (Date.now()/1000) % SFC_CYCLE; banner('🎠 All aboard!', t < SFC_RIDE ? 'Hold on, round and round! Hand-painted in Italy, with San Francisco on its panels' : `It starts turning in ${Math.ceil(SFC_CYCLE - t)} seconds. Stand by a horse!`); sfx(660, .1, 'triangle', .05); sfx(880, .1, 'triangle', .05, .12); }
+  // up on a horse of the outer ring, the one nearest you, and round with it until the ride stops
+  const [x, y] = sfLocal(o.x*U, o.y*U), a0 = Math.atan2(-(y - C.cy), x - C.cx) - (SF.carPiv?.rotation.y || 0); let best = 0, bd = 9; for (let i = 0; i < 12; i++){ const d = Math.abs(Math.atan2(Math.sin(i/12*TAU - a0), Math.cos(i/12*TAU - a0))); if (d < bd){ bd = d; best = i; } }
+  startRide2(o, 'sfcarousel'); o.workout.horse = best; o.workout.cy = Math.floor(Date.now()/1000/SFC_CYCLE); sfCarouselRide(o, o.workout);
+  const t = (Date.now()/1000) % SFC_CYCLE; banner('🎠 All aboard!', t < SFC_RIDE ? 'Hold on, round and round! Hand-painted in Italy, with San Francisco on its panels' : `It starts turning in ${Math.ceil(SFC_CYCLE - t)} seconds. Hold on to the pole!`); sfx(660, .1, 'triangle', .05); sfx(880, .1, 'triangle', .05, .12); }
+// on your horse: where it is on the turning floor right now (the clock turns it, so everyone sees you on the same horse)
+function sfCarouselRide(o, w){ const C = SF.carousel, piv = SF.carPiv; if (!C || !piv) return; const i = w.horse ?? 0, a = i/12*TAU, ring = C.r*.78, y = .45 + (i % 2)*.18 + 1.12;
+  piv.updateMatrixWorld(true); const p = new THREE.Vector3(Math.cos(a)*ring, y, Math.sin(a)*ring).applyMatrix4(piv.matrixWorld), q = new THREE.Vector3(Math.cos(a + .05)*ring, y, Math.sin(a + .05)*ring).applyMatrix4(piv.matrixWorld);
+  o.x = p.x/U; o.y = p.z/U; w.py = p.y; o.gh = p.y; o.onLand = true; w.p = { sit: true }; o.ang = Math.atan2(p.z - q.z, p.x - q.x);   // (facing the way the horse goes round)
+  const spin = sfCarouselSpin(); if (spin > 0) w.went = true; if (w.went && spin === 0){ w.done = true; return stopWorkout(); } }
 // keep the carousel turning; anyone standing on its deck turns with it
 function sfCarouselStep(dt){ const C = SF.carousel, piv = SF.carPiv; if (!C || !piv) return; const A = sfCarouselAngle(); let da = A - C.ang; if (da < -Math.PI) da += TAU; if (da > Math.PI) da -= TAU; if (Math.abs(da) > .5) da = 0; C.ang = A; piv.rotation.y = A;
-  const o = ocean; if (!o?.onLand || !da) return; const [x, y] = sfLocal(o.x*U, o.y*U), dx = x - C.cx, dy = y - C.cy, r = Math.hypot(dx, dy); if (r > C.r - .1 || (o.gh ?? 0) < SF.LAND + .3) return;
+  const o = ocean; if (!o?.onLand || !da || o.workout) return; const [x, y] = sfLocal(o.x*U, o.y*U), dx = x - C.cx, dy = y - C.cy, r = Math.hypot(dx, dy); if (r > C.r - .1 || (o.gh ?? 0) < SF.LAND + .3) return;
   const a = Math.atan2(dy, dx) + da, nx = C.cx + Math.cos(a)*r, ny = C.cy + Math.sin(a)*r; o.x = (SF.X + nx)/U; o.y = (SF.Z - ny)/U; o.ang -= da; }   // (it turns counterclockwise seen from above, like American carousels)
 function sfStep(dt){ for (const p of SF.steam || []){ const u = (time*.5 + p.userData.k/3) % 1; p.position.y = p.userData.y0 + u*1.8; p.scale.setScalar(.6 + u*1.2); p.material.opacity = .3*(1 - u); } if (SF.car && SF.ttSpin && time - SF.ttSpin < 4){ const k = (time - SF.ttSpin)/4; SF.car.rotation.y = Math.PI*k; if (SF.tt) SF.tt.rotation.y = Math.PI*k; } sfCarouselStep(dt); sfPeopleStep(dt); sfCruiseStep(); }
 /* Faraway places: real neighborhoods from OpenStreetMap (buildings, streets, paths, rivers, parks, trees, shops, shrines) with the
@@ -12349,6 +12356,7 @@ const RIDES = {
   eline: { name: 'the E Line', exit: [0, 0], dur: 1e9, f: T => ({ sit: true }) },
   gtram: { name: 'the Getty tram', exit: [0, 0], dur: 1e9, f: T => ({ sit: true }) },
   sfcruise: { name: 'the Bay Cruise', exit: [0, 0], dur: 1e9, f: T => ({ sit: true }) },
+  sfcarousel: { name: 'the San Francisco Carousel', exit: [0, 0], dur: 1e9, f: T => ({ sit: true }) },
   matter: { name: 'the Matterhorn Bobsleds', exit: [0, 0], dur: 1e9, f: T => ({ sit: true }) },
   carousel: { name: 'the carousel', exit: [171.5, -18], dur: 1e6, f: T => ({ sit: true, arms: false }) },   // (the ride ends when the carousel stops)
   trapeze: { name: 'the trapeze', exit: [372, -18.5], dur: 9.5, f: T => {   // up the ladder, swing out, let go, drop into the net, bounce
@@ -12376,7 +12384,7 @@ function startRide2(o, key, track){ const R = RIDES[key]; initAudio(); o.workout
   if (key === 'bbb') return banner('🚌 Big Blue Bus', 'Downtown loop: 4th St, Santa Monica Blvd, 2nd St, Broadway. Get off at any blue stop');
   if (key === 'eline') return banner('🚆 All aboard the E Line!', ELINE.at?.d < ELINE.L/2 ? 'To 26th St/Bergamot, with a stop at 17th St/SMC. About 5 minutes' : 'To Downtown Santa Monica, with a stop at 17th St/SMC. About 5 minutes');
   if (key === 'bus') return banner('🚌 All aboard the sightseeing bus!', 'Sit up top and look around. Hop off at any tour stop');
-  if (key === 'sfcruise') return;   // (the Bay Cruise says its own All aboard)
+  if (key === 'sfcruise' || key === 'sfcarousel') return;   // (the Bay Cruise and the carousel say their own All aboard)
   if (key === 'carousel') return banner('🎠 The Santa Monica Pier carousel!', 'Hand-carved horses from 1922. Hold on: it starts when the bell rings');
   banner(`🎢 ${R.name}!`, key === 'trapeze' ? 'Up the ladder... swing... and let go!' : 'Hold on tight! (Tap Wheee! to scream)'); }
 function ride2Step(o, w, dt){ const R = RIDES[w.key]; w.T += dt; o.vx = o.vy = 0; o.walking = false; o.air = airMax(); o.idle = 0;
@@ -12402,6 +12410,7 @@ function ride2Step(o, w, dt){ const R = RIDES[w.key]; w.T += dt; o.vx = o.vy = 0
     if (!w.splash && w.d >= T.splash - 1){ w.splash = true; sfx(140, .7, 'sine', .09, 0, -90); sfx(3000, .5, 'sawtooth', .015, 0, -2500); camShake = Math.max(camShake || 0, .25); heartsAt = time; }
     M.sled.updateMatrixWorld(); const c = new THREE.Vector3(1.5, .55, 0).applyMatrix4(M.sled.matrixWorld); o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = { sit: true, arms: w.v > 8.5 }; o.ang = -A.yaw; return; }   // (in the front seat)
   if (w.key === 'sfcruise') return sfCruiseRide(o, w);
+  if (w.key === 'sfcarousel') return sfCarouselRide(o, w);
   if (w.key === 'gtram' && GTRAM.cars.length){ const car = GTRAM.cars[0]; car.updateMatrixWorld(); const c = new THREE.Vector3(2.4, 1.15, .6).applyMatrix4(car.matrixWorld); o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = p; o.ang = -car.rotation.y + (GTRAM.dir < 0 ? Math.PI : 0); return; }   // (a seat at the uphill end, by the window)
   if (w.key === 'eline' && ELINE.cars.length){ const car = ELINE.cars[0]; car.updateMatrixWorld(); const c = new THREE.Vector3(-4, 1.9, .8).applyMatrix4(car.matrixWorld); o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = p; o.ang = -car.rotation.y + (ELINE.dir < 0 ? Math.PI : 0); return; }   // (in a seat in the front car)
   if (w.key === 'bbb' && w.bus){ const B = w.bus; B.m.updateMatrixWorld(); const c = new THREE.Vector3(3.2, .9, .6).applyMatrix4(B.m.matrixWorld); o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = p; o.ang = -B.ang; return; }   // (in a front seat of the city bus)
@@ -12422,7 +12431,8 @@ function ride2Step(o, w, dt){ const R = RIDES[w.key]; w.T += dt; o.vx = o.vy = 0
   if (w.key === 'plunge' && w.T > 5.6 && !w.yelled){ w.yelled = true; sfx(900, .9, 'sawtooth', .03, 0, -600); }
   if (w.key === 'trapeze' && w.T > 6 && !w.yelled){ w.yelled = true; sfx(700, .5, 'sine', .05, 0, -400); } if (w.key === 'trapeze' && w.T > 7 && !w.netT){ w.netT = 1; sfx(160, .15, 'triangle', .05); heartsAt = time; }
   if (w.key === 'bumper' && (w.bumpT = (w.bumpT || 0) - dt) <= 0){ w.bumpT = 1.4 + Math.random()*1.6; sfx(120, .12, 'square', .05); camShake = Math.max(camShake || 0, .25); } }
-function endRide2(o, w){ if (w.key === 'sfcruise'){ const [bx, by] = SF_CRUISE.booth; o.x = (SF.X + bx + 2)/U; o.y = (SF.Z - by + 2)/U; o.vx = o.vy = 0; walkRef = 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; if (w.done) banner('⛴️ Back at Pier 41', 'Thanks for cruising the bay!'); return null; }
+function endRide2(o, w){ if (w.key === 'sfcarousel'){ const C = SF.carousel, [x, y] = sfLocal(o.x*U, o.y*U), a = Math.atan2(y - C.cy, x - C.cx); o.x = (SF.X + C.cx + Math.cos(a)*(C.r + 1.3))/U; o.y = (SF.Z - C.cy - Math.sin(a)*(C.r + 1.3))/U; o.vx = o.vy = 0; walkRef = SF.LAND + .3; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; if (w.done) banner('🎠 That was fun!', 'Ride again for 5 coins'); return null; }   // (off your horse, just outside the carousel)
+  if (w.key === 'sfcruise'){ const [bx, by] = SF_CRUISE.booth; o.x = (SF.X + bx + 2)/U; o.y = (SF.Z - by + 2)/U; o.vx = o.vy = 0; walkRef = 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; if (w.done) banner('⛴️ Back at Pier 41', 'Thanks for cruising the bay!'); return null; }
   if (w.key === 'matter' || w.key === 'gtram'){ const pk = w.key === 'matter' ? MATTER.pk : GTRAM.pk, P = pk.place, [ex, ey] = w.key === 'matter' ? MATTER.exit : (() => { const [sx, sy, , a] = gtramAt(GTRAM.d - 14); return [sx - Math.sin(a)*4, sy + Math.cos(a)*4]; })();
     if (MATTER.sled) MATTER.sled.visible = false; if (w.key === 'matter' && MATTER.waiting) for (const k in MATTER.waiting) for (const m of MATTER.waiting[k]) m.visible = true; if (w.key === 'matter'){ mtAudioStop(); MATTER.roll = MATTER.pitch = 0; for (const k in MATTER.tunM || {}) MATTER.tunM[k].visible = false; for (const Y of MATTER.yetis || []) Y.m.visible = Y.light.visible = false; if (MATTER.clipU){ MATTER.clipU.uClipR.value = 0; MATTER.clipU.uHalf.value = 0; MATTER.clipU.uDef.value = 0; } if (MATTER.trackM) for (const k in MATTER.trackM) for (const m of MATTER.trackM[k]) m.visible = true; for (const m of MATTER.glowM || []) m.visible = true; if (MATTER.skyTube) MATTER.skyTube.visible = true; } o.x = (P.X + ex)/U; o.y = (P.Z - ey)/U; o.vx = o.vy = 0; walkRef = 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3;
     if (w.key === 'matter' && w.done) setTimeout(() => openMatterEnd(o, w.track), 600); return null; }

@@ -11977,13 +11977,14 @@ function scooterOn(o, sc){ if ((save.coins || 0) < 2){ sfx(200, .2, 'square', .0
   SCOOTERS.grp.remove(sc.m); SCOOTERS.list.splice(SCOOTERS.list.indexOf(sc), 1); o.bike = { ph: 0, wh: 0, scooter: sc.brand }; if (scooterObj){ scooterObj.parent?.remove(scooterObj); scooterObj = null; }
   sfx(1568, .06, 'square', .03); sfx(2093, .08, 'square', .03, .08); banner(`🛴 ${sc.brand} unlocked!`, 'Stand on the deck and go. Hold Run for full speed (about 15 mph). Tap Get off to park it anywhere'); }
 function drawScooter(o, px, gy, pz){ if (!scooterObj){ scooterObj = scooterMesh(o.bike.scooter); oceanScene.add(scooterObj); } if (scooterObj.parent !== oceanScene) oceanScene.add(scooterObj); scooterObj.visible = true; scooterObj.position.set(px, gy, pz); scooterObj.rotation.set(0, -o.ang, 0); if (bikeObj) bikeObj.visible = false; }
-function drawBike(o, px, gy, pz){ if (!bikeObj){ bikeObj = new THREE.Group(); const fm = std(o.bike.color, .4, .3), dk = std(0x222222, .6), mtl = std(0xb0b0b0, .3, .8), wheels = [];
+function makeBikeMesh(color){ const bikeObj = new THREE.Group(), fm = std(color, .4, .3), dk = std(0x222222, .6), mtl = std(0xb0b0b0, .3, .8), wheels = [];
     for (const x of [-.52, .52]){ const w = new THREE.Group(); w.position.set(x, .34, 0); const tire = new THREE.Mesh(new THREE.TorusGeometry(.31, .035, 8, 24), dk); w.add(tire); for (let k = 0; k < 6; k++){ const sp = new THREE.Mesh(new THREE.BoxGeometry(.6, .01, .01), mtl); sp.rotation.z = k/6*Math.PI; w.add(sp); } bikeObj.add(w); wheels.push(w); }
     const tube = (a, b, m = fm, r = .022) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), t = new THREE.Mesh(new THREE.CylinderGeometry(r, r, A.distanceTo(B), 6), m); t.position.copy(A).add(B).multiplyScalar(.5); t.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.sub(A).normalize()); bikeObj.add(t); };
     tube([-.52, .34, 0], [-.05, .36, 0]); tube([-.05, .36, 0], [.42, .82, 0]); tube([-.52, .34, 0], [-.2, .78, 0]); tube([-.2, .78, 0], [.42, .8, 0]); tube([-.05, .36, 0], [-.2, .82, 0]); tube([.52, .34, 0], [.42, .82, 0], mtl);
     tube([.42, .82, 0], [.4, 1.02, 0], mtl); tube([.4, 1.02, -.24], [.4, 1.02, .24], dk, .02); const seat = new THREE.Mesh(new THREE.BoxGeometry(.24, .05, .12), dk); seat.position.set(-.22, .88, 0); bikeObj.add(seat);
     const basket = new THREE.Mesh(new THREE.BoxGeometry(.22, .16, .3), std(0x8d6e63, .9)); basket.position.set(.58, .92, 0); bikeObj.add(basket);
-    bikeObj.userData = { wheels, paint: c => fm.color.setHex(c) }; oceanScene.add(bikeObj); }
+    bikeObj.userData = { wheels, paint: c => fm.color.setHex(c) }; return bikeObj; }
+function drawBike(o, px, gy, pz){ if (!bikeObj){ bikeObj = makeBikeMesh(o.bike.color); oceanScene.add(bikeObj); }
   if (scooterObj) scooterObj.visible = false; if (bikeObj.parent !== oceanScene) oceanScene.add(bikeObj); bikeObj.visible = true; bikeObj.position.set(px, gy, pz); bikeObj.rotation.set(0, -o.ang, 0); for (const w of bikeObj.userData.wheels) w.rotation.z = -o.bike.wh; }
 function buildBikeRacks(g, P3){ for (const r of BIKE_RACKS){ const gh = landH(r.s, r.t), grp = new THREE.Group(); grp.position.set(...P3(r.s, r.t, gh)); { const [x1, y1] = landXY(r.s, r.t + 1), [x0, y0] = landXY(r.s, r.t); grp.rotation.y = -Math.atan2(y1 - y0, x1 - x0); }
     const base = new THREE.Mesh(new THREE.BoxGeometry(7, .08, .5), std(0x9e9e9e, .7)); base.position.y = .04; grp.add(base);
@@ -15841,11 +15842,27 @@ function mpTick(dt){
     c: curChar().id, g: LOOK_GEAR.filter(id => hasGear(id)).join(',').slice(0, 60),
     x: Math.round(o.x), y: Math.round(o.y), w: +m.position.y.toFixed(2), a: +o.ang.toFixed(2), p: +m.rotation.z.toFixed(2),
     l: o.workout?.k === 'sit' ? 4 : o.onShip ? 2 : o.onBoat ? 3 : o.onLand ? 1 : 0, d: +(o.depth || 0).toFixed(2),
-    wr: ['shirt', 'shoes', 'shades'].map(k => save.wear?.[k] || '').join('|').slice(0, 80), sf: o.surfing && !o.onLand && !o.vehicle && !o.ride ? 1 : 0 };   // (sf: on a surfboard, so others see the board)   // what you're wearing, so everyone sees the same clothes on you
+    wr: ['shirt', 'shoes', 'shades'].map(k => save.wear?.[k] || '').join('|').slice(0, 80), sf: o.surfing && !o.onLand && !o.vehicle && !o.ride ? 1 : 0,
+    ac: (o.car ? `car:${o.car.color}:${(+o.car.h || 0).toFixed(2)}` : o.vehicle ? `veh:${o.vehicle}` : o.sleeping ? 'sleep' : o.skating ? 'skate' : o.bike?.scooter ? `scoot:${o.bike.scooter}` : o.bike ? `bike:${o.bike.color}` : o.dancing && !o.walking ? 'dance' : '').slice(0, 40) };   // (what you're doing, so others see your bike, scooter, car, boat, skates, bed or dance)   // (sf: on a surfboard, so others see the board)   // what you're wearing, so everyone sees the same clothes on you
   const key = JSON.stringify(me); if (key === mpLast && (mpSendT = step, (o.mpIdle = (o.mpIdle || 0) + step) < 4)) return;   // still: resend only now and then so you don't vanish
   o.mpIdle = 0; mpLast = key; mpSay({ ...me, t: { '.sv': 'timestamp' } });
 }
-function dropOther(o){ if (o.board?.parent) o.board.parent.remove(o.board); o.board = null; if (o.model?.parent) o.model.parent.remove(o.model); if (o.tag?.parent) o.tag.parent.remove(o.tag); o.model = o.tag = null; }
+// what another player is doing (o.ac): their bike, scooter, car or boat drawn under them, and the pose to match, the same as they see themselves
+function otherDoing(o, m, u, t, moving){ const ac = o.ac || '', i = ac.indexOf(':'), k = i < 0 ? ac : ac.slice(0, i), arg = i < 0 ? '' : ac.slice(i + 1), human = u.kind === 'swimmer', px = o.sx*U, pz = o.sy*U;
+  const prop = (key, make) => { if (o.propKey !== key){ if (o.prop?.parent) o.prop.parent.remove(o.prop); o.prop = key ? make() : null; o.propKey = key; if (o.prop) oceanWorld.add(o.prop); } return o.prop; };
+  m.rotation.order = 'YZX'; m.visible = true;
+  if (k === 'bike' && human){ const b = prop(ac, () => makeBikeMesh(+arg || 0x1e88e5)); o.ph = (o.ph || 0) + (moving ? .12 : 0); b.position.set(px, o.sw - 1.13, pz); b.rotation.set(0, -o.sa, 0); for (const w of b.userData.wheels) w.rotation.z = -o.ph*1.6;
+    poseWalk(m, 0, false); for (const [l, sg] of [['ll', 1], ['rl', -1]]){ u.legs[l].hp.rotation.z = 1.05 + sg*Math.sin(o.ph)*.42; u.legs[l].kn.rotation.z = -1.15 - sg*Math.cos(o.ph)*.42; } for (const a of ['la', 'ra']){ u.arms[a].sh.rotation.set(0, 0, Math.PI + 1.15); u.arms[a].el.rotation.set(0, 0, .2); } }
+  else if (k === 'scoot'){ const sc = prop(ac, () => scooterMesh(SCOOTERS.brands[arg] ? arg : Object.keys(SCOOTERS.brands)[0])); sc.position.set(px, o.sw - (human ? 1.34 : .26), pz); sc.rotation.set(0, -o.sa, 0);
+    if (human){ poseWalk(m, 0, false); u.legs.ll.hp.rotation.z = .16; u.legs.ll.kn.rotation.z = -.12; u.legs.rl.hp.rotation.z = -.12; u.legs.rl.kn.rotation.z = -.18; for (const a of ['la', 'ra']){ u.arms[a].sh.rotation.set(a === 'la' ? -.15 : .15, 0, Math.PI + .78); u.arms[a].el.rotation.set(0, 0, -.5); } } }
+  else if (k === 'car'){ const [col, h] = arg.split(':'), c = prop(ac.replace(/:[^:]*$/, ''), () => makeCarModel(/^#|^\d/.test(col) ? (col[0] === '#' ? col : +col) : 0x888888)); const wr = walkRef; poseCar(c, o.sx, o.sy, +h || 0, o.sa, 0, 0); walkRef = wr; m.visible = false; }   // (they're inside: you see their car)
+  else if (k === 'veh' && VEH[arg]){ const V = VEH[arg], g = prop(ac, () => buildVehicle(arg)); g.position.set(px, V.sub ? -(o.d || 0) : waveH(px, pz, OC.amp, 1) - .05, pz); g.rotation.set(0, -o.sa, 0, 'YXZ'); if (g.userData.prop) g.userData.prop.rotation.x += .3;
+    if (V.hide) m.visible = false; else if (human){ poseWalk(m, 0, false); if (V.sit) for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = 1.5; u.legs[l].kn.rotation.z = -.3; } } }   // (in a kayak or canoe they sit; in the sub you only see the sub)
+  else { prop('', null);
+    if (k === 'sleep'){ m.rotation.order = 'YXZ'; m.rotation.set(human ? Math.PI : 0, -o.sa, 0); poseWalk(m, 0, false); }
+    else if (k === 'skate' && human){ o.ph = (o.ph || 0) + (moving ? .1 : 0); poseWalk(m, o.ph, moving); u.arms.la.sh.rotation.set(0, 1.3, 0); u.arms.ra.sh.rotation.set(0, -1.3, 0); u.arms.la.el.rotation.set(0, 0, 0); u.arms.ra.el.rotation.set(0, 0, 0); }
+    else if (k === 'dance' && human){ poseWalk(m, 0, false); const a = Math.sin(t*6.5); u.arms.la.sh.rotation.set(0, 0, .4 + a*.5); u.arms.ra.sh.rotation.set(0, 0, -.4 + a*.5); u.legs.ll.hp.rotation.z = a*.3; u.legs.rl.hp.rotation.z = -a*.3; } } }
+function dropOther(o){ if (o.board?.parent) o.board.parent.remove(o.board); o.board = null; if (o.prop?.parent) o.prop.parent.remove(o.prop); o.prop = null; o.propKey = ''; if (o.model?.parent) o.model.parent.remove(o.model); if (o.tag?.parent) o.tag.parent.remove(o.tag); o.model = o.tag = null; }
 function drawOthers(t){
   let keep = null;
   if (others.size > 25 && ocean){ keep = new Set([...others.entries()].sort((a, b) => Math.hypot(a[1].x - ocean.x, a[1].y - ocean.y) - Math.hypot(b[1].x - ocean.x, b[1].y - ocean.y)).slice(0, 25).map(([k]) => k)); }
@@ -15865,6 +15882,7 @@ function drawOthers(t){
     else poseModel(m, moving ? null : RIDE_POSE, t*1.2);
     if (o.sf && !o.board){ o.board = surfBoard.clone(true); o.board.visible = true; oceanWorld.add(o.board); } else if (!o.sf && o.board){ o.board.parent?.remove(o.board); o.board = null; }   // their surfboard
     if (o.board){ o.board.position.set(o.sx*U, o.sw - (u.kind === 'swimmer' ? 1.09 : .09), o.sy*U); o.board.rotation.set(0, -o.sa, u.kind === 'swimmer' ? (o.p ?? 0) - Math.PI/2 : (o.p ?? 0), 'YXZ'); }
+    otherDoing(o, m, u, t, moving);
     humanSync(m);   // (other players are real people too)
     o.tag.position.set(o.sx*U, o.sw + (o.l ? 1.2 : .9), o.sy*U); }
 }

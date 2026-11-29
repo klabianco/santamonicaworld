@@ -902,8 +902,8 @@ async function flushCloud(){
 setInterval(flushCloud, 6000);
 addEventListener('visibilitychange', () => { if (document.hidden){ persist(); flushCloud(); } });
 
-// Santa Monica World (it was called Swimworld) also runs as a plain website (GitHub Pages) outside claude.ai: there's no account login there, so saves stay on the device
-const STANDALONE = /(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+// Santa Monica World (it was called Swimworld) also runs as a plain website (GitHub Pages, Cloudflare Pages, custom domains) outside claude.ai
+const STANDALONE = !(typeof window !== 'undefined' && window.claude && typeof window.claude.use === 'function');
 async function useCap(name){
   if (STANDALONE) return null;
   const cl = window.claude; if (!cl || typeof cl.use !== 'function') return null;
@@ -5718,13 +5718,18 @@ function hopOff(o){ const S = BUS.stopAt; if (!S) return; o.workout = null; cons
      ?stops=[{"title":"The pier","lat":34.0094,"lon":-118.4973},...]   (JSON, or the same JSON in base64url): numbered markers, and a gold arrow from stop to stop
      ?ref=plantrip   where the visitor came from (kept with their swimmer)
    Visitors play without logging in. Only the places built so far work: Santa Monica, and San Francisco's Fisherman's Wharf. */
+const PLACE_ALIASES = { sm: 'prom', promenade: 'prom', prom: 'prom', pier: 'pier', park: 'park', palisades: 'park', fairmont: 'park',
+  sf: 'sf', 'san-francisco': 'sf', wharf: 'sf', kyoto: 'kyoto-core', gion: 'kyoto-core', 'kyoto-core': 'kyoto-core',
+  fushimi: 'kyoto-fushimi', 'kyoto-fushimi': 'kyoto-fushimi', arashiyama: 'kyoto-arashiyama', 'kyoto-arashiyama': 'kyoto-arashiyama',
+  getty: 'getty-center', 'getty-center': 'getty-center', disney: 'disney-resort', disneyland: 'disney-resort', 'disney-resort': 'disney-resort' };
 const VISIT = (() => { let q; try { q = new URLSearchParams(location.search); } catch(e){ return null; }
   const num = v => { const n = parseFloat(v); return isFinite(n) ? n : null; };
   let at = null; { const m = (q.get('at') || '').split(','); if (m.length === 2 && num(m[0]) != null && num(m[1]) != null) at = { lat: num(m[0]), lon: num(m[1]) }; }
   let stops = []; { const raw = q.get('stops'); if (raw){ let j = null; try { j = JSON.parse(raw); } catch(e){ try { j = JSON.parse(atob(raw.replace(/-/g, '+').replace(/_/g, '/'))); } catch(_){} }
     if (Array.isArray(j)) stops = j.slice(0, 40).map((s, i) => ({ title: String(s?.title || s?.name || `Stop ${i + 1}`).slice(0, 60), lat: num(s?.lat ?? s?.latitude), lon: num(s?.lon ?? s?.lng ?? s?.longitude) })).filter(s => s.lat != null && s.lon != null); } }
-  if (!at && !stops.length) return null;
-  return { at: at || { lat: stops[0].lat, lon: stops[0].lon }, heading: num(q.get('heading')), stops, ref: (q.get('ref') || '').replace(/[^\w.-]/g, '').slice(0, 40), done: false, marks: [], next: 0 }; })();
+  const place = PLACE_ALIASES[String(q.get('place') || '').toLowerCase().trim()] || null;
+  if (!at && !stops.length && !place) return null;
+  return { at: at || (stops[0] ? { lat: stops[0].lat, lon: stops[0].lon } : null), place, heading: num(q.get('heading')), stops, ref: (q.get('ref') || '').replace(/[^\w.-]/g, '').slice(0, 40), done: false, marks: [], next: 0 }; })();
 // real latitude/longitude to the game's own map: Santa Monica (the same projection the OpenStreetMap city was built with) or San Francisco
 function geoToGame(lat, lon){
   { const LAT0 = 34.0100, LON0 = -118.4960, ML = 110940, MO = 111320*Math.cos(34.015*Math.PI/180), a = 134.8*Math.PI/180, NW = [Math.cos(a), Math.sin(a)], NE = [NW[1], -NW[0]], K = .00923;
@@ -5736,9 +5741,11 @@ function geoToGame(lat, lon){
     if (x > SF.x0 && x < SF.x0 + SF.W && y > SF.y0 && y < SF.y0 + SF.H) return { city: 'sf', x: (SF.X + x)/U, y: (SF.Z - y)/U }; }
   return null; }
 function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) return; V.done = true; if (V.ref && !save.ref){ save.ref = V.ref; persist(); }
-  const where = geoToGame(V.at.lat, V.at.lon), places = V.stops.map(s => ({ ...s, g: geoToGame(s.lat, s.lon) }));
+  const booth = !V.at && V.place ? PHONE_BOOTHS.find(b => b.id === V.place) : null;
+  const where = booth ? (() => { const [x, y] = landXY(booth.s, booth.t); return { city: boothCity(booth), pack: booth.pack || null, x, y, booth }; })() : (V.at ? geoToGame(V.at.lat, V.at.lon) : null);
+  const places = V.stops.map(s => ({ ...s, g: geoToGame(s.lat, s.lon) }));
   const go = () => { if (where){ o.x = where.x; o.y = where.y; o.vx = o.vy = 0; walkRef = 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; camInit = false;
-      if (V.heading != null){ const a = geoToGame(V.at.lat + Math.cos(V.heading*Math.PI/180)*1e-4, V.at.lon + Math.sin(V.heading*Math.PI/180)*1.2e-4); if (a) o.ang = camHead = Math.atan2(a.y - o.y, a.x - o.x); } }
+      if (V.at && V.heading != null){ const a = geoToGame(V.at.lat + Math.cos(V.heading*Math.PI/180)*1e-4, V.at.lon + Math.sin(V.heading*Math.PI/180)*1.2e-4); if (a) o.ang = camHead = Math.atan2(a.y - o.y, a.x - o.x); } }
     const mat = new THREE.MeshBasicMaterial({ color: 0xffc23a, transparent: true, opacity: .35, depthWrite: false });
     places.forEach((P, i) => { if (!P.g) return; const gh = (() => { walkRef = 1e9; const h = groundAt(P.g.x, P.g.y); walkRef = o.gh + .3; return h; })(), grp = new THREE.Group();
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, 30, 16, 1, true), mat); beam.position.y = 15; grp.add(beam);
@@ -5747,6 +5754,7 @@ function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) retu
       grp.position.set(P.g.x*U, gh, P.g.y*U); oceanScene.add(grp); V.marks.push({ ...P, i, grp, seen: false }); });
     const out = places.filter(P => !P.g).length;
     if (!where) banner('🧭 That place isn\'t built yet', 'So far you can visit Santa Monica, Venice, San Francisco\'s Fisherman\'s Wharf, Kyoto and the Getty. Here\'s Santa Monica!');
+    else if (booth) banner(`🌀 ${booth.name}`, booth.more);
     else banner('🧭 Try it before you go!', V.marks.length ? `${V.marks.length} stops on your trip. Follow the gold arrow` : 'Walk around and see what\'s here');
     if (out && where) setTimeout(() => banner(`${out} of your stops ${out === 1 ? 'isn\'t' : 'aren\'t'} built yet`, 'So far: Santa Monica, Venice, San Francisco\'s Fisherman\'s Wharf and Kyoto'), 4000);
     visitNext(); };
@@ -5760,7 +5768,7 @@ function trackCity(o){ if (!o || mode !== 'ocean' || paused || ((trackCity.t = (
   let c = cityOf(o); if (c === 'sm' && o.onLand){ const [s, t] = landST(o.x, o.y); if (s > 2600) c = 'bergamot'; else if (t > 2100) c = 'venice'; }
   if (c === 'sm' && !o.onLand) return; const L = save.cities || (save.cities = []); if (!L.includes(c)){ L.push(c); persist(); } }
 function visitNext(){ const V = VISIT, here = ocean ? cityOf(ocean) : 'sm', M = V?.marks.find(m => !m.seen && m.g.city === here); if (!M){ if (V?.marks.length) mapGuide = null; if (V?.marks.some(m => !m.seen)) banner('More stops in another city', 'Get there from a 🌀 teleport'); return; }    mapGuide = { x: M.g.x, y: M.g.y, name: `${M.i + 1}. ${M.title}` }; }
-function visitStep(o){ const V = VISIT; if (!V?.marks.length || !o) return; { const c = cityOf(o); if (V.city && V.city !== c) visitNext(); V.city = c; }   // (teleported to the other city: point to its stops)
+function tripVisitStep(o){ const V = VISIT; if (!V?.marks.length || !o) return; { const c = cityOf(o); if (V.city && V.city !== c) visitNext(); V.city = c; }   // (teleported to the other city: point to its stops)
   for (const M of V.marks){ M.grp.children[0].material.opacity = .25 + .15*Math.sin(time*3 + M.i);
     if (!M.seen && Math.hypot(M.g.x - o.x, M.g.y - o.y) < 12*METERS){ M.seen = true; [523, 659, 784].forEach((f, k) => sfx(f, .1, 'triangle', .04, k*.08)); const left = V.marks.filter(m => !m.seen).length;
       banner(`📍 ${M.i + 1}. ${M.title}`, left ? `A stop on your trip. ${left} more to go: follow the gold arrow` : 'The last stop on your trip!'); visitNext(); } } }
@@ -8099,13 +8107,14 @@ function attnStep(dt, o){ if (paused || document.hidden || o.x < coastX(o.y) - 4
    Database (visits/<day>/<place>), at most once per place per play, sent in one batch about once a minute. Nothing about
    who: no user id, name, device or real location, only the game's own place name (landName or the water zone), and once per
    play the trip link's ref (refs/<day>/<ref>). Only the live website sends these. */
-const VISIT_ON = /(^|\.)github\.io$/.test(location.hostname) || window.__visitTest === true;
+const URL_REF = (() => { try { return (new URLSearchParams(location.search).get('ref') || '').replace(/[^\w.-]/g, '').slice(0, 40); } catch(e){ return ''; } })();
+const VISIT_ON = (STANDALONE && !/^(localhost|127\.0\.0\.1)?$/.test(location.hostname)) || window.__visitTest === true;
 const visitSeen = new Set(), visitQ = new Map(); let visitCur = '', visitDwell = 0, visitFlushT = 0, visitRefSent = false;
 const visitKey = v => String(v || '').replace(/[.#$\/\[\]\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
 function visitFlush(){ if (!visitQ.size) return; const day = new Date().toISOString().slice(0, 10), body = {};
   for (const [k, n] of visitQ) body[k] = { '.sv': { increment: n } }; visitQ.clear();
   fetch(`${RTDB}/visits/${day}.json`, { method: 'PATCH', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
-  const ref = visitKey(VISIT?.ref).replace(/[^\w-]/g, '').slice(0, 30);
+  const ref = visitKey(VISIT?.ref || URL_REF).replace(/[^\w-]/g, '').slice(0, 30);
   if (ref && !visitRefSent){ visitRefSent = true; fetch(`${RTDB}/refs/${day}.json`, { method: 'PATCH', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [ref]: { '.sv': { increment: 1 } } }) }).catch(() => {}); } }
 function visitStep(dt, o){ if (!VISIT_ON || paused || document.hidden || mode !== 'ocean') return;
   let n = ''; try { const ashore = o.onLand && (onMainland(o.x, o.y) || onPierNow(o)); n = visitKey(ashore ? landName(o.x, o.y) : ZONES[o.zone]?.name); } catch(e){ return; }
@@ -13350,7 +13359,7 @@ function updCoast(o){
   drawCar(o, dt);
   if (!coastCars || !o) return; const [ps, pt] = landST(o.x, o.y);
   if (coastFill) coastFill.intensity = underNow || ps < -160 ? 0 : .75*smooth(-160, -60, ps);   // (only near the beach, and never under water)
-  if (SF.group) sfStep(dt); busStep(dt); signalStep(); smpStep(o, dt); visitStep(o); bergStep(dt); elineStep(dt); gtramStep(dt); matterStep(dt); vrStep(o, dt); trackCity(o); farStep(o);   // (the tour bus keeps going round, even while you're away)
+  if (SF.group) sfStep(dt); busStep(dt); signalStep(); smpStep(o, dt); tripVisitStep(o); bergStep(dt); elineStep(dt); gtramStep(dt); matterStep(dt); vrStep(o, dt); trackCity(o); farStep(o);   // (the tour bus keeps going round, even while you're away)
   if (pt > 700 || pt < -3000 || ps < -400) return;   // (far away: the cars can wait)
   if (Math.abs(pt) < 400 && ps < 700) parkStep(dt);   // (the Ferris wheel turns and the coaster runs)
   { const r = o.onLand && !o.car ? roomAt(ps, pt, true) : null; if (r !== updCoast.shop){ updCoast.shop = r; if (song?.from === 'store') stopSong(); if (r) banner(r.name, STORE_HELLO[r.cat] || ''); }   // walking into a shop
@@ -15349,8 +15358,8 @@ for (const id of ['loginName', 'loginPass']) $(id).addEventListener('input', () 
 function openLogin(gate){
   loginGate = !!gate; loginCreate = false; if (playing()){ paused = true; ptr.down = false; }
   for (const id of ['panel','shopPanel','mapPanel','movePanel']) $(id).hidden = true;
-  $('loginKicker').textContent = gate ? 'Nice swimming!' : 'Your player, on any device';
-  $('loginBack').hidden = gate; loginSay(''); setLoginMode(false); $('loginPanel').hidden = false; resetPick();
+  $('loginKicker').textContent = gate ? 'Save your progress' : 'Your player, on any device';
+  $('loginBack').hidden = false; loginSay(''); setLoginMode(false); $('loginPanel').hidden = false; resetPick();
   setTimeout(() => { try { $('loginName').focus(); } catch(e){} }, 50); }
 function setLoginMode(create){
   loginCreate = create; $('loginTitle').textContent = create ? 'Make an account' : (loginGate ? 'Log in to keep playing' : 'Log in');
@@ -15390,6 +15399,8 @@ const islandsNear = iid => fsReq(':runQuery', { method: 'POST', body: JSON.strin
   .then(q => (q || []).filter(r => r.document).map(r => ({ iid: r.document.name.split('/').pop(), ...fsData(r.document) })));
 const newSid = () => Math.random().toString(36).slice(2, 8);
 const islandId = sv => `${fbAuth.uid}_${sv.sid}`;
+// the name other people see: your player's name, but a clone ("Troy's clone") goes by the name of whoever is logged in and playing it
+const whoName = (sv = save) => { const l = sv?.label || ''; return (!l || /'s clone$/.test(l)) && fbAuth?.name ? fbAuth.name : l || fbAuth?.name || 'Player'; };
 const htmlText = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 async function listSwimmers(){
   const j = await fsReq(`/saves/${fbAuth.uid}/swimmers?pageSize=60`);
@@ -15404,7 +15415,7 @@ async function putSwimmer(sv){
 const swimDb = { doc: () => ({ async set(obj){ try { await putSwimmer(obj); } catch(e){ const x = new Error('save failed'); x.code = !e.status || e.status >= 500 ? 'unavailable' : 'denied'; throw x; } } }) };
 let islandSent = '';
 function publishIsland(sv){
-  if (!fbAuth || !sv.sid || !sv.house) return; const body = JSON.stringify({ house: sv.house, build: sv.build || '', name: sv.label || fbAuth.name });
+  if (!fbAuth || !sv.sid || !sv.house) return; const body = JSON.stringify({ house: sv.house, build: sv.build || '', name: whoName(sv) });
   if (body + (sv.near || '') === islandSent) return; islandSent = body + (sv.near || '');
   fsPut(`/islands/${islandId(sv)}`, { data: body, near: sv.near || '', owner: fbAuth.uid }).catch(() => { islandSent = ''; }); }
 // who lives next door: the swimmer you were cloned from, and everyone cloned from you
@@ -15424,7 +15435,7 @@ function playSwimmer(sv, hello){
   persist(); guestT = 0; islandSent = ''; publishIsland(save);
   for (const id of ['swimPanel', 'clonePanel', 'loginPanel']) $(id).hidden = true; resetPick();
   enterGame(); loadNeighbors();
-  banner(hello || `Hi, ${save.label || fbAuth.name}!`, `${RANKS[rankOf()].n} · ${xpNow().toLocaleString()} XP · ${save.coins || 0} coins`);
+  banner(hello || `Hi, ${whoName()}!`, `${RANKS[rankOf()].n} · ${xpNow().toLocaleString()} XP · ${save.coins || 0} coins`);
 }
 function showSwimmers(){
   titleNote('');
@@ -15474,7 +15485,7 @@ async function shareCode(){
   persist(); await flushCloud();
   const snap = JSON.parse(JSON.stringify(save)); for (const k of ['build', 'sid', 'label', 'near', 'houseItems', 'lampOff', 'updatedAt', 'house', 'houseFound', 'homeRuns', 'homeBest', 'attn']) delete snap[k];
   snap.coins = (save.coins || 0) + blockRefund(save.build);   // the blocks stay behind, as coins
-  const body = { snap, from: islandId(save), fromHouse: save.house, owner: fbAuth.name, label: save.label || fbAuth.name, exp: Date.now() + 864e5 };
+  const body = { snap, from: islandId(save), fromHouse: save.house, owner: fbAuth.name, label: whoName(), exp: Date.now() + 864e5 };
   for (let tries = 0; tries < 5; tries++){ const code = CODE_WORDS[(Math.random()*CODE_WORDS.length)|0] + '-' + (1000 + ((Math.random()*9000)|0));
     try { await fsPut(`/clonecodes/${code}`, { data: JSON.stringify(body), owner: fbAuth.uid }, '?currentDocument.exists=false');
       $('codeShow').textContent = code;
@@ -15516,7 +15527,7 @@ $('cloneCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('clon
 function codeTidy(el){ const v = el.value.toUpperCase().replace(/[^A-Z0-9]/g, ''), m = v.match(/^([A-Z]+)(\d{1,4})\d*$/); const t = m ? `${m[1]}-${m[2]}` : v.replace(/\d+/g, ''); if (el.value !== t) el.value = t; }
 document.addEventListener('input', e => { if (e.target.id === 'cloneCode' || e.target.id === 'friendCodeIn') codeTidy(e.target); });
 async function makeClone(pc){
-  const sv = Object.assign(fresh(), JSON.parse(JSON.stringify(pc.snap || {})), { sid: newSid(), label: `${pc.label}'s clone`.slice(0, 30), near: pc.from, build: '', houseFound: true, tutorialDone: true });
+  const sv = Object.assign(fresh(), JSON.parse(JSON.stringify(pc.snap || {})), { sid: newSid(), label: (fbAuth?.name || `${pc.label}'s clone`).slice(0, 30), near: pc.from, build: '', houseFound: true, tutorialDone: true });
   sv.house = await neighborSpot(pc.fromHouse, pc.from); await putSwimmer(sv); return sv; }
 // a spot for a clone's island, a short swim from the original's and clear of the other clones
 async function neighborSpot(at, fromIid){
@@ -15623,7 +15634,7 @@ const loginFirst = '<p>Log in to your account to use this. Only friends you add 
 function showPhone(scr = 'home', arg = null){
   phoneScreen = scr; phoneArg = arg; const el = $('phoneScreen'), d = new Date(); $('phoneClock').textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   let h = '';
-  if (scr === 'home') h = `<h3>Hi, ${htmlText(save.label || fbAuth?.name || 'there')}!</h3><div class="apps">${APPS.map(([id, ic, name, col]) =>
+  if (scr === 'home') h = `<h3>Hi, ${htmlText(fbAuth ? whoName() : save.label || 'there')}!</h3><div class="apps">${APPS.map(([id, ic, name, col]) =>
     `<button class="app" data-app="${id}" type="button"><i style="background:${col}">${ic}</i>${name}${id === 'messages' && inbox.length ? `<b>${inbox.length}</b>` : ''}${id === 'music' && musicOn ? ' ♪' : ''}</button>`).join('')}</div>`;
   else if (scr === 'friends') h = !socialOn() ? `<h3>👫 Friends</h3>${loginFirst}` : `<h3>👫 Friends</h3>
     <div class="prow"><div class="who">Your friend code<small>Tell it to a friend so you can send each other messages. It works for 24 hours.</small></div></div>
@@ -15684,7 +15695,7 @@ async function mpConnect(){
     if (!v || (v.t && Date.now() - v.t > 60000)){ const o = others.get(uid); if (o){ dropOther(o); others.delete(uid); } return; }
     const o = others.get(uid), fresh = !o;
     const n = o || { sx: v.x, sy: v.y, sw: v.w ?? 0, sa: v.a ?? 0 }; Object.assign(n, v, { seen: performance.now() }); others.set(uid, n);
-    if (fresh && v.n && mode === 'ocean') banner(`${v.n} is swimming too!`, 'Look for their name in the water'); };
+    if (fresh && v.n && mode === 'ocean') banner(`${v.n} is here too!`, v.l ? 'Look for their name tag' : 'Look for their name in the water'); };
   const onData = (kind) => e => { let msg; try { msg = JSON.parse(e.data); } catch(_){ return; } if (!msg) return;
     const parts = msg.path.split('/').filter(Boolean);
     if (!parts.length){ if (kind === 'put'){ for (const [uid, o] of others) if (!msg.data || !(uid in msg.data)){ dropOther(o); others.delete(uid); } }
@@ -15704,18 +15715,23 @@ addEventListener('pagehide', () => { if (mpOn) mpLeave(); });
 function mpTick(dt){
   if (!mpReady()){ if (mpOn || mpSrc) mpLeave(); return; }
   if (!mpSrc){ if ((mpRetryT -= dt) <= 0) mpConnect(); return; }
-  if ((mpSendT -= dt) > 0) return; mpSendT = .2;   // five times a second
+  const step = others.size > 20 ? 1.2 : others.size > 8 ? .5 : .2;   // ease off in a crowd so RTDB stays fast
+  if ((mpSendT -= dt) > 0) return; mpSendT = step;
   const o = ocean, m = player; if (!m) return;
-  const me = { n: (leagueBadge() + (save.label || fbAuth.name)).slice(0, 20),   // your league badge shows on your name tag c: curChar().id, g: LOOK_GEAR.filter(id => hasGear(id)).join(',').slice(0, 60),
+  const me = { n: (leagueBadge() + whoName()).slice(0, 20),   // your league badge shows on your name tag
+    c: curChar().id, g: LOOK_GEAR.filter(id => hasGear(id)).join(',').slice(0, 60),
     x: Math.round(o.x), y: Math.round(o.y), w: +m.position.y.toFixed(2), a: +o.ang.toFixed(2), p: +m.rotation.z.toFixed(2),
     l: o.workout?.k === 'sit' ? 4 : o.onShip ? 2 : o.onBoat ? 3 : o.onLand ? 1 : 0, d: +(o.depth || 0).toFixed(2) };
-  const key = JSON.stringify(me); if (key === mpLast && (mpSendT = .2, (o.mpIdle = (o.mpIdle || 0) + .2) < 4)) return;   // still: resend only now and then so you don't vanish
+  const key = JSON.stringify(me); if (key === mpLast && (mpSendT = step, (o.mpIdle = (o.mpIdle || 0) + step) < 4)) return;   // still: resend only now and then so you don't vanish
   o.mpIdle = 0; mpLast = key; mpSay({ ...me, t: { '.sv': 'timestamp' } });
 }
 function dropOther(o){ if (o.model?.parent) o.model.parent.remove(o.model); if (o.tag?.parent) o.tag.parent.remove(o.tag); o.model = o.tag = null; }
 function drawOthers(t){
+  let keep = null;
+  if (others.size > 25 && ocean){ keep = new Set([...others.entries()].sort((a, b) => Math.hypot(a[1].x - ocean.x, a[1].y - ocean.y) - Math.hypot(b[1].x - ocean.x, b[1].y - ocean.y)).slice(0, 25).map(([k]) => k)); }
   for (const [uid, o] of others){
     if (performance.now() - o.seen > 15000 || (o.t && Date.now() - o.t > 60000)){ dropOther(o); others.delete(uid); continue; }   // gone quiet: they closed the game
+    if (keep && !keep.has(uid)){ dropOther(o); continue; }
     if (!o.model || o.kind !== o.c){ dropOther(o); o.model = buildModel(o.c || 'swimmer'); o.model.rotation.order = 'YZX'; o.kind = o.c; oceanWorld.add(o.model);
       o.tag = sprite(labelTex(o.n || 'Player', '#082b45', '#fff', 512, 128, 80), 1.4, .35); oceanWorld.add(o.tag); }
     const k = .18, moving = Math.hypot(o.x - o.sx, o.y - o.sy) > 1.5;   // glide toward the latest spot between updates
@@ -15736,7 +15752,7 @@ const SEAT_PHRASES = ['Hi! 👋', 'Nice spot!', 'This food is yummy 😋', 'Want
 const SEATCHAT = { with: null, lines: [], pollT: 0, closedFor: null, seen: new Set(), el: null,
   send: m => fsWrite(`/seatchats/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, m),
   poll: () => fsQuery('seatchats', 'to', 'EQUAL', fbAuth.uid), drop: id => fsDel(`/seatchats/${id}`).catch(() => {}),
-  ready: () => socialOn(), me: () => fbAuth?.uid, myName: () => (save.label || fbAuth?.name || 'Player').slice(0, 30) };
+  ready: () => socialOn(), me: () => fbAuth?.uid, myName: () => whoName().slice(0, 30) };
 function seatBuddy(){ const o = ocean; if (!o || o.workout?.k !== 'sit') return null; let best = null, bd = 2.6;   // (another player sitting within a couple of meters: the same bench or table)
   for (const [key, v] of others){ if (v.l !== 4) continue; const d = Math.hypot(v.x - o.x, v.y - o.y)*U; if (d < bd){ bd = d; best = { key, uid: key.split('_')[0], name: v.n || 'Player' }; } }
   if (best) best.friend = friends.some(f => f.uid === best.uid); return best; }
@@ -15887,7 +15903,7 @@ function frame(now){
     ctx.fill('evenodd'); ctx.restore(); }
   if ((mode === 'race' || mode === 'results') && race){ drawRaceOverlay(); drawBeat(); }
   else if (mode === 'ocean' && ocean){ drawMinimap(); drawWhiskers(); drawSharkWarn(); drawLeagueHud(); }
-  if (!account && !VISIT && playing() && !paused && (guestT += dt) > GUEST_SECS){ if (STANDALONE) openLogin(true); else openGate(); }
+  if (!STANDALONE && !account && !VISIT && playing() && !paused && (guestT += dt) > GUEST_SECS) openGate();
   chipT -= dt; if (chipT <= 0){ chipT = .5; refreshLevelChip(); $('coinVal').textContent = save.coins || 0; }
   requestAnimationFrame(frame);
 }

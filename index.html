@@ -6377,6 +6377,150 @@ function buildCarouselPark(g, P3){ const grp = new THREE.Group(), H = (s, t) => 
   { const sgn = put(new THREE.PlaneGeometry(3.2, .7), new THREE.MeshBasicMaterial({ map: labelTex('CAROUSEL PARK', '#4c8a6a', '#ffffff', 512, 112, 64), side: THREE.DoubleSide }), 271.6, 30, H(271.6, 30) + 2.2); const a = new THREE.Vector3(...P3(271.6, 29, 0)), b = new THREE.Vector3(...P3(271.6, 31, 0)); sgn.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x); }
   g.add(grp); }
 function cparkAct(o){ if (!o?.onLand || o.workout) return null; const [s, t] = landST(o.x, o.y), B = CPARK.box; if (s < B[0] - 3 || s > B[1] + 3 || t < B[2] - 3 || t > B[3] + 3) return null; let best = null, bd = 9; for (const P of CPARK.spots){ const d = Math.hypot(P.s - s, P.t - t); if (d < P.r && d < bd){ bd = d; best = P; } } return best ? { label: best.label, go: () => best.go(o) } : null; }
+/* The Santa Monica Yacht Harbor sign (1941, the Pan-Pacific Neon Sign Co.; a California landmark since 1996), over the top of the pier bridge at
+   Ocean Ave and Colorado, built 1:1 from photos: straight on at night (Carol Highsmith for the Library of Congress), by day from the side (Commons,
+   Sept 2023), a 2012 night photo and the back from the pier. The city gives its size, 20 ft at its highest point and 12 ft at its lowest (the
+   bottom of the cafes tab); everything else is measured off the straight-on photo. The blue arch between two pylons, each with three gold bars at
+   the top and bottom (the bottom ones ending in a blue point toward the road) and three gold flutes between, standing on blue steel lattice
+   columns; SANTA MONICA in blue letters on the white plaque on top, on its white ledge, with the little stepped crest; YACHT HARBOR between two
+   stars; SPORT FISHING ★ BOATING along the arch; and cafes on the tab hanging under the middle. The letters stand off the sign, cream with a
+   glass neon tube on each, and at night the neon is lit: YACHT HARBOR white, SPORT FISHING BOATING green, cafes and the flutes yellow, the trim
+   orange. The back is the bare blue steel frame. (The real sign went to YESCO in Las Vegas in Oct 2026 to be restored, and comes back with the
+   new bridge; here it's as it stood.) */
+const PIERSIGN = { light: null };
+const SIGN_GLYPH = {   // the letters as neon-style strokes, cap height 1 (y up); [width, strokes]
+  A: [.7, [['M', 0, 0], ['L', .35, 1], ['L', .7, 0], ['M', .13, .36], ['L', .57, .36]]],
+  B: [.56, [['M', 0, 0], ['L', 0, 1], ['L', .3, 1], ['E', .3, .75, .25, .25, 90, -90, 1], ['L', 0, .5], ['M', .3, .5], ['E', .31, .25, .26, .25, 90, -90, 1], ['L', 0, 0]]],
+  C: [.66, [['E', .36, .5, .34, .5, 48, 312, 0]]],
+  F: [.48, [['M', .48, 1], ['L', 0, 1], ['L', 0, 0], ['M', 0, .53], ['L', .38, .53]]],
+  G: [.7, [['E', .36, .5, .34, .5, 48, 360, 0], ['L', .42, .5]]],
+  H: [.6, [['M', 0, 0], ['L', 0, 1], ['M', .6, 0], ['L', .6, 1], ['M', 0, .52], ['L', .6, .52]]],
+  I: [0, [['M', 0, 0], ['L', 0, 1]]],
+  N: [.6, [['M', 0, 0], ['L', 0, 1], ['L', .6, 0], ['L', .6, 1]]],
+  O: [.78, [['E', .39, .5, .39, .5, 0, 360, 0]]],
+  P: [.54, [['M', 0, 0], ['L', 0, 1], ['L', .28, 1], ['E', .28, .74, .26, .26, 90, -90, 1], ['L', 0, .48]]],
+  R: [.58, [['M', 0, 0], ['L', 0, 1], ['L', .28, 1], ['E', .28, .74, .26, .26, 90, -90, 1], ['L', 0, .48], ['M', .24, .48], ['L', .58, 0]]],
+  S: [.54, [['E', .27, .75, .25, .25, 15, 270, 0], ['E', .27, .25, .27, .25, 90, -165, 1]]],
+  T: [.58, [['M', 0, 1], ['L', .58, 1], ['M', .29, 1], ['L', .29, 0]]],
+  Y: [.58, [['M', 0, 1], ['L', .05, .56], ['E', .29, .56, .24, .17, 180, 360, 0], ['L', .58, 1], ['M', .29, .39], ['L', .29, 0]]],   // (the sign's Y: a cup on a stem)
+  M: [.92, [['M', 0, 0], ['L', 0, .74], ['E', .23, .74, .23, .26, 180, 0, 1], ['L', .46, 0], ['M', .46, .74], ['E', .69, .74, .23, .26, 180, 0, 1], ['L', .92, 0]]],   // (SANTA MONICA's M: two round humps)
+  c: [.8, [['E', .42, .5, .4, .5, 45, 315, 0]]],
+  a: [.86, [['E', .4, .5, .4, .5, 0, 360, 0], ['M', .84, 1], ['L', .84, 0]]],
+  e: [.8, [['M', .02, .5], ['L', .8, .5], ['E', .41, .5, .39, .5, 0, 315, 0]]],
+  s: [.6, [['E', .3, .75, .26, .25, 10, 270, 0], ['E', .3, .25, .3, .25, 90, -160, 1]]],
+  f: [.62, [['M', .64, 1.45], ['Q', .45, 1.75, .32, 1.35], ['L', .3, -.15], ['Q', .27, -.52, -.04, -.42], ['M', .02, .95], ['L', .6, .95]]],
+  '*': [.62, 'star'] };
+function buildPierSign(g, at){
+  const S = new THREE.Group(), phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900, DEG = Math.PI/180;
+  // the outline in meters: x across the bridge (+ = on your right looking from Ocean Ave), y up from the bridge deck, z out of the face
+  const TOP = { cy: -2.53, r: 7.89 }, BOT = { cy: -3.04, r: 7.25 }, PX = 4.37;   // the arch's top and bottom edges (arcs), and the pylons' centers
+  const yOn = (c, x) => c.cy + Math.sqrt(c.r*c.r - x*x), angOn = (c, x) => Math.atan2(Math.sqrt(c.r*c.r - x*x), x);
+  const TAB = { t: 1.09, b: 1.0, y: 3.66, yc: 3.72 }, CT = { cy: -2.79, r: 8.71, half: 2.41 }, LEDGE = { r0: 7.89, r1: 8.0, half: 2.62 };
+  const DEPTH = .3, ZF = DEPTH/2;
+  // the arch and its tab, as one outline
+  const band = new THREE.Shape(); band.moveTo(-PX, yOn(BOT, -PX)); band.lineTo(-PX, yOn(TOP, -PX)); band.absarc(0, TOP.cy, TOP.r, angOn(TOP, -PX), angOn(TOP, PX), true);
+  band.lineTo(PX, yOn(BOT, PX)); band.absarc(0, BOT.cy, BOT.r, angOn(BOT, PX), angOn(BOT, TAB.t), false);
+  band.lineTo(TAB.b, TAB.yc + .08); band.quadraticCurveTo(TAB.b - .01, TAB.yc, TAB.b - .08, TAB.yc - .004); band.quadraticCurveTo(0, 2*TAB.y - TAB.yc, -(TAB.b - .08), TAB.yc - .004);
+  band.quadraticCurveTo(-(TAB.b - .01), TAB.yc, -TAB.b, TAB.yc + .08); band.lineTo(-TAB.t, yOn(BOT, -TAB.t)); band.absarc(0, BOT.cy, BOT.r, angOn(BOT, -TAB.t), angOn(BOT, -PX), false);
+  // the white plaque on top (its ends square to the arch), with the stepped crest
+  const ct = { cy: CT.cy, r: CT.r }, cTop = x => yOn(ct, x), bx2 = CT.half*8/Math.hypot(CT.half, cTop(CT.half) - TOP.cy), by2 = TOP.cy + (cTop(CT.half) - TOP.cy)*8/Math.hypot(CT.half, cTop(CT.half) - TOP.cy);
+  const plaque = new THREE.Shape(); plaque.moveTo(-bx2, by2); plaque.lineTo(-CT.half, cTop(-CT.half)); plaque.absarc(0, ct.cy, ct.r, angOn(ct, -CT.half), angOn(ct, -.53), true);
+  const cb = cTop(.53); for (const [x, y] of [[-.53, cb + .03], [-.17, cb + .03], [-.17, cb + .1], [-.11, cb + .1], [-.11, cb + .17], [-.06, cb + .17], [-.06, cb + .22], [.06, cb + .22], [.06, cb + .17], [.11, cb + .17], [.11, cb + .1], [.17, cb + .1], [.17, cb + .03], [.53, cb + .03], [.53, cb]]) plaque.lineTo(x, y);
+  plaque.absarc(0, ct.cy, ct.r, angOn(ct, .53), angOn(ct, CT.half), true); plaque.lineTo(bx2, by2); plaque.absarc(0, TOP.cy, 8, Math.atan2(by2 - TOP.cy, bx2), Math.atan2(by2 - TOP.cy, -bx2), false);
+  // the white ledge it sits on
+  const la = Math.asin(LEDGE.half/LEDGE.r1), ledge = new THREE.Shape(); ledge.absarc(0, TOP.cy, LEDGE.r1, Math.PI/2 + la, Math.PI/2 - la, true); ledge.absarc(0, TOP.cy, LEDGE.r0, Math.PI/2 - la, Math.PI/2 + la, false);
+  // ---- the painted face (and the neon, and its glow), all on one canvas over the whole sign ----
+  const X0 = -4.95, X1 = 4.95, Y0 = 2.3, Y1 = 6.25, PPM = phone ? 150 : 230, Pp = (x, y, k = PPM) => [(x - X0)*k, (Y1 - y)*k];
+  const outline = (x, sh, k) => { const pts = sh.getPoints(64); x.beginPath(); pts.forEach((p, i) => { const [a, b] = Pp(p.x, p.y, k); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath(); };
+  // the words: each letter's spot (baseline middle) and turn along its arc
+  const runs = [];
+  const arcRun = (txt, cy, rb, h, sw, span, kind, word = .5) => { const ws = [...txt].map(ch => ch === ' ' ? 0 : (SIGN_GLYPH[ch][0] + sw/h)*h), spaces = [...txt].filter(c => c === ' ').length, n = txt.length - 1 - 2*spaces;
+    const L = 2*rb*Math.asin(span/2/rb), tr = (L - ws.reduce((a, b) => a + b, 0) - spaces*word)/Math.max(1, n); let s = -L/2;
+    [...txt].forEach((ch, i) => { if (ch === ' '){ s += word - tr; return; } const th = (s + ws[i]/2)/rb; runs.push({ ch, x: Math.sin(th)*rb, y: cy + Math.cos(th)*rb, rot: th, h, sw, w: ws[i], kind: ch === '*' ? 'star' : kind }); s += ws[i] + tr; }); };
+  arcRun('SANTA MONICA', TOP.cy, 8.065, .37, .072, 4.6, 'cart', .34);
+  arcRun('YACHT HARBOR', TOP.cy, 7.49, .3, .045, 5.3, 'white', .5);
+  arcRun('SPORT FISHING * BOATING', BOT.cy, 7.425, .35, .05, 7.3, 'green', .26);
+  { const h = .26, sw = .055, ws = [...'cafes'].map(ch => (SIGN_GLYPH[ch][0] + sw/h)*h), tr = (1.74 - ws.reduce((a, b) => a + b, 0))/4; let s = -.87; [...'cafes'].forEach((ch, i) => { runs.push({ ch, x: s + ws[i]/2, y: 3.83, rot: 0, h, sw, w: ws[i], kind: 'yellow' }); s += ws[i] + tr; }); }
+  for (const sx of [-1, 1]){ const th = sx*.405; runs.push({ ch: '*', x: Math.sin(th)*7.53, y: TOP.cy + Math.cos(th)*7.53, rot: th, h: .23, sw: .03, w: .14, kind: 'star' }); }
+  const glyphPath = (x, ch) => { const G = SIGN_GLYPH[ch]; x.beginPath(); if (G[1] === 'star'){ for (let k = 0; k < 10; k++){ const r = k % 2 ? .21 : .5, a = Math.PI/2 + k*Math.PI/5; x.lineTo(.31 + Math.cos(a)*r, .5 + Math.sin(a)*r); } x.closePath(); return; }
+    for (const c of G[1]){ if (c[0] === 'M') x.moveTo(c[1], c[2]); else if (c[0] === 'L') x.lineTo(c[1], c[2]); else if (c[0] === 'Q') x.quadraticCurveTo(c[1], c[2], c[3], c[4]); else x.ellipse(c[1], c[2], c[3], c[4], 0, c[5]*DEG, c[6]*DEG, !!c[7]); } };
+  const letter = (x, r, k, paint, dx = 0, dy = 0) => { const [px, py] = Pp(r.x, r.y, k); x.save(); x.translate(px + dx, py + dy); x.rotate(r.rot); x.scale(r.h*k, -r.h*k); x.translate(-r.w/2/r.h + r.sw/2/r.h, 0); glyphPath(x, r.ch); paint(x, r.sw/r.h); x.restore(); };
+  const round = x => { x.lineCap = 'round'; x.lineJoin = 'round'; };
+  const stripeTop = [], stripeBot = []; { const rt = { cy: TOP.cy, r: TOP.r - .075 }, ri = { cy: BOT.cy, r: BOT.r + .07 };
+    for (let k = 0; k <= 80; k++){ const xx = -PX + .35 + (2*PX - .7)*k/80; stripeTop.push([xx, yOn(rt, xx)]); }
+    for (let k = 0; k <= 40; k++){ const xx = -PX + .35 + (-(TAB.t - .07) - (-PX + .35))*k/40; stripeBot.push([xx, yOn(ri, xx)]); }
+    stripeBot.push([-(TAB.b - .06), TAB.yc + .12]); for (let k = 0; k <= 20; k++){ const f = k/20, xx = -(TAB.b - .1) + 2*(TAB.b - .1)*f; stripeBot.push([xx, TAB.yc + .07 - (TAB.yc - TAB.y)*(1 - (2*f - 1)**2)]); } stripeBot.push([TAB.b - .06, TAB.yc + .12]);
+    for (let k = 0; k <= 40; k++){ const xx = (TAB.t - .07) + (PX - .35 - (TAB.t - .07))*k/40; stripeBot.push([xx, yOn(ri, xx)]); } }
+  const poly = (x, pts, k) => { x.beginPath(); pts.forEach(([xx, yy], i) => { const [a, b] = Pp(xx, yy, k); i ? x.lineTo(a, b) : x.moveTo(a, b); }); };
+  const NEON = { white: ['#eef6ff', '#9ccaff'], green: ['#8dffb0', '#0fe050'], yellow: ['#ffe27a', '#ffb800'], star: ['#ffe9cf', '#ffb27a'], cart: null };
+  const faceTex = canvasTex(Math.round((X1 - X0)*PPM), Math.round((Y1 - Y0)*PPM), (x, w, h) => { round(x);
+    x.fillStyle = '#1f4796'; x.fillRect(0, 0, w, h);   // the arch's blue
+    { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,.05)'); gr.addColorStop(1, 'rgba(0,0,30,.08)'); x.fillStyle = gr; x.fillRect(0, 0, w, h); }   // (a little sun-faded at the top, grimier underneath)
+    x.fillStyle = '#efebe2'; outline(x, plaque, PPM); x.fill(); x.fillStyle = '#f4f1ea'; outline(x, ledge, PPM); x.fill();
+    x.strokeStyle = 'rgba(40,40,40,.35)'; x.lineWidth = .012*PPM; outline(x, plaque, PPM); x.stroke();
+    // the cream pinstripes: along the arch's top, and along its bottom and round the tab; and a white rim at its very edge
+    x.strokeStyle = '#f1ede2'; x.lineWidth = .035*PPM; poly(x, stripeTop, PPM); x.stroke(); poly(x, stripeBot, PPM); x.stroke();
+    x.strokeStyle = 'rgba(240,238,230,.9)'; x.lineWidth = .02*PPM; outline(x, band, PPM); x.stroke();
+    // the letters: standing off the sign, so each has its side showing and a shadow on the blue behind it; then the neon tube along it
+    for (const r of runs){ const cart = r.kind === 'cart', face = cart ? '#2347a0' : r.kind === 'star' ? '#efe6d2' : '#f3f1ea', side = cart ? '#f2f0ea' : '#aab3bf';
+      x.save(); x.shadowColor = cart ? 'rgba(20,20,30,.3)' : 'rgba(2,10,35,.6)'; x.shadowBlur = .03*PPM; x.shadowOffsetX = .02*PPM; x.shadowOffsetY = .035*PPM;
+      letter(x, r, PPM, (c, lw) => { c.lineWidth = lw; c.strokeStyle = side; if (r.ch === '*'){ c.fillStyle = side; c.fill(); } else c.stroke(); }, .006*PPM, .018*PPM); x.restore();
+      letter(x, r, PPM, (c, lw) => { c.lineWidth = lw; c.strokeStyle = face; if (r.ch === '*'){ c.fillStyle = face; c.fill(); } else c.stroke(); });
+      if (!cart && r.ch !== '*') letter(x, r, PPM, (c, lw) => { c.lineWidth = .013/r.h; c.strokeStyle = r.kind === 'yellow' ? 'rgba(196,150,40,.95)' : 'rgba(85,92,100,.85)'; c.stroke(); });   // (the tubes: cafes' are yellow glass)
+      if (cart) letter(x, r, PPM, (c, lw) => { c.lineWidth = lw*.12; c.strokeStyle = 'rgba(255,255,255,.18)'; c.stroke(); }, -.004*PPM, -.006*PPM); }   // (a glint along the blue letters' top edges)
+  }, false);
+  // at night: the neon tubes and what they light (and the floodlit plaque), for the emissive map; and a soft glow round them, drawn in front
+  const NK = PPM*.5, neonTex = canvasTex(Math.round((X1 - X0)*NK), Math.round((Y1 - Y0)*NK), (x, w, h) => { round(x); x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#b4b0a6'; outline(x, plaque, NK); x.fill();   // (the plaque's floodlights)
+    x.strokeStyle = '#ff5a2c'; x.lineWidth = .03*NK; outline(x, ledge, NK); x.stroke(); x.globalAlpha = .75; x.lineWidth = .03*NK; poly(x, stripeTop, NK); x.stroke(); poly(x, stripeBot, NK); x.stroke(); x.globalAlpha = 1;
+    for (const r of runs){ const c = NEON[r.kind]; if (r.kind === 'cart'){ letter(x, r, NK, (q, lw) => { q.lineWidth = lw; q.strokeStyle = '#000'; q.stroke(); }); continue; }
+      letter(x, r, NK, (q, lw) => { q.lineWidth = lw; q.strokeStyle = c[1]; q.globalAlpha = .55; r.ch === '*' ? (q.fillStyle = c[1], q.fill()) : q.stroke(); q.globalAlpha = 1; if (r.ch !== '*'){ q.lineWidth = lw*.4; q.strokeStyle = c[0]; q.stroke(); } }); } }, false);
+  const GK = PPM*.25, glowTex = canvasTex(Math.round((X1 - X0)*GK), Math.round((Y1 - Y0)*GK), (x, w, h) => { round(x); x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
+    for (const r of runs){ const c = NEON[r.kind]; if (!c) continue; x.save(); x.shadowColor = c[1]; x.shadowBlur = .14*GK; letter(x, r, GK, (q, lw) => { q.lineWidth = lw*1.3; q.strokeStyle = c[1]; q.globalAlpha = r.kind === 'star' ? .3 : .55; r.ch === '*' ? (q.fillStyle = c[1], q.fill()) : q.stroke(); }); x.restore();
+    }
+    x.save(); x.shadowColor = '#ffb21a'; x.shadowBlur = .2*GK; x.fillStyle = 'rgba(255,190,40,.55)'; for (const sx of [-1, 1]) for (const k of [-1, 0, 1]){ const [a, b] = Pp(sx*PX + k*.2 - .07, 4.3, GK); x.fillRect(a, b, .14*GK, 1.42*GK); } x.restore();
+    x.save(); x.shadowColor = '#ff5a2c'; x.shadowBlur = .1*GK; x.strokeStyle = 'rgba(255,90,44,.45)'; x.lineWidth = .05*GK; outline(x, ledge, GK); x.stroke(); poly(x, stripeTop, GK); x.stroke(); poly(x, stripeBot, GK); x.stroke(); x.restore(); }, false);
+  // and the lit tubes themselves, in their true colors over the letters (this layer isn't tone-mapped, so the green stays green)
+  const tubeTex = canvasTex(Math.round((X1 - X0)*NK), Math.round((Y1 - Y0)*NK), (x, w, h) => { round(x); x.clearRect(0, 0, w, h);
+    for (const r of runs){ const c = NEON[r.kind]; if (!c) continue; letter(x, r, NK, (q, lw) => { if (r.ch === '*'){ q.fillStyle = c[1]; q.globalAlpha = .5; q.fill(); return; } q.lineWidth = lw*.9; q.strokeStyle = c[1]; q.globalAlpha = .9; q.stroke(); q.globalAlpha = 1; q.lineWidth = lw*.3; q.strokeStyle = c[0]; q.stroke(); }); }
+    x.strokeStyle = '#ff5a2c'; x.lineWidth = .028*NK; outline(x, ledge, NK); x.stroke(); poly(x, stripeTop, NK); x.stroke(); poly(x, stripeBot, NK); x.stroke(); }, false);
+  const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, emissiveMap: neonTex, emissive: 0xffffff, emissiveIntensity: 0, roughness: .5, metalness: .05, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  // the back: the bare blue steel frame (chords along the arch and a zigzag web between them)
+  const backTex = canvasTex(Math.round((X1 - X0)*NK), Math.round((Y1 - Y0)*NK), (x, w, h) => { x.fillStyle = '#1c428e'; x.fillRect(0, 0, w, h); x.strokeStyle = '#163572'; x.lineWidth = .09*NK;
+    for (const c of [{ cy: TOP.cy, r: TOP.r - .12 }, { cy: BOT.cy, r: BOT.r + .12 }]){ x.beginPath(); for (let k = 0; k <= 60; k++){ const xx = -PX + .3 + (2*PX - .6)*k/60, [a, b] = Pp(xx, yOn(c, xx), NK); k ? x.lineTo(a, b) : x.moveTo(a, b); } x.stroke(); }
+    x.lineWidth = .06*NK; x.beginPath(); for (let k = 0; k <= 16; k++){ const xx = -PX + .3 + (2*PX - .6)*k/16, [a, b] = Pp(xx, k % 2 ? yOn({ cy: TOP.cy, r: TOP.r - .12 }, xx) : yOn({ cy: BOT.cy, r: BOT.r + .12 }, xx), NK); k ? x.lineTo(a, b) : x.moveTo(a, b); } x.stroke(); }, false);
+  const backMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: .6, metalness: .2 });
+  const blue = std(0x1f4796, .55, 0), white = std(0xf1eee6, .55), gold = new THREE.MeshStandardMaterial({ color: 0xdca42e, roughness: .45, metalness: .25, emissive: 0xffb020, emissiveIntensity: 0 });
+  const uvMap = geo => { const p = geo.attributes.position, uv = new Float32Array(p.count*2); for (let i = 0; i < p.count; i++){ uv[i*2] = (p.getX(i) - X0)/(X1 - X0); uv[i*2 + 1] = (p.getY(i) - Y0)/(Y1 - Y0); } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return geo; };
+  const noCap = new THREE.MeshBasicMaterial({ visible: false });   // (the extrusions' own caps are left out: the painted face and the back are drawn instead, so nothing fights the face for depth from far off)
+  const slab = (shape, zFront, depth, sideMat, faced = true) => { const ex = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 64 }); const m = new THREE.Mesh(ex, [noCap, sideMat]); m.position.z = zFront - depth; m.castShadow = m.receiveShadow = true; S.add(m);
+    if (faced){ const f = new THREE.Mesh(uvMap(new THREE.ShapeGeometry(shape, 64)), faceMat); f.position.z = zFront + .003; f.receiveShadow = true; S.add(f); }
+    const b = new THREE.Mesh(uvMap(new THREE.ShapeGeometry(shape, 64).rotateY(Math.PI)), backMat); b.position.z = zFront - depth - .003; S.add(b); };
+  slab(band, ZF, DEPTH, blue); slab(ledge, ZF + .12, DEPTH + .2, white); slab(plaque, ZF + .05, DEPTH, white);
+  // the pylons
+  const box = (w, h, d, x, y, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; S.add(b); return b; };
+  const flutes = [];
+  for (const sx of [-1, 1]){ const cx = sx*PX;
+    box(.65, 2.38, .5, cx, 3.58, 0, blue);
+    for (const [y0, y1] of [[4.33, 4.77], [2.39, 2.83]]){ box(.88, y1 - y0, .52, cx, (y0 + y1)/2, 0, blue); for (let k = 0; k < 3; k++) box(.93, .1, .57, cx, y1 - .05 - k*.17, 0, gold); }
+    { const tri = new THREE.Shape(), xi = cx - sx*.44; tri.moveTo(xi, 2.39); tri.lineTo(xi - sx*.25, 2.61); tri.lineTo(xi, 2.83); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: .46, bevelEnabled: false }), blue); m.position.z = -.23; S.add(m); }   // (the point toward the road)
+    for (const k of [-1, 0, 1]){ const f = new THREE.Mesh(new THREE.CapsuleGeometry(.068, 1.26, 4, 12), gold); f.position.set(cx + k*.2, 3.58, .25); f.scale.z = .7; f.castShadow = true; S.add(f); flutes.push(f); } }
+  // the blue steel lattice columns it all stands on (behind the pylons, down to the deck)
+  { const lat = new THREE.Group(), add = (a, b) => { const d = new THREE.Vector3().subVectors(b, a), m = new THREE.Mesh(new THREE.BoxGeometry(.045, d.length(), .045), blue); m.position.copy(a).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); lat.add(m); };
+    for (const sx of [-1, 1]){ const cx = sx*PX, cz = -.47, hw = .27, top = 4.5, V = (x, y, z) => new THREE.Vector3(x, y, z);
+      for (const [ox, oz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]){ const p = new THREE.Mesh(new THREE.BoxGeometry(.07, top, .07), blue); p.position.set(cx + ox*hw, top/2, cz + oz*hw); lat.add(p); }
+      const n = 7, st = top/n; for (let k = 0; k < n; k++){ const y0 = k*st, y1 = y0 + st;
+        for (const [a, b] of [[[-1, -1], [1, -1]], [[1, -1], [1, 1]], [[1, 1], [-1, 1]], [[-1, 1], [-1, -1]]]){ add(V(cx + a[0]*hw, y0, cz + a[1]*hw), V(cx + b[0]*hw, y1, cz + b[1]*hw)); add(V(cx + b[0]*hw, y0, cz + b[1]*hw), V(cx + a[0]*hw, y1, cz + a[1]*hw)); add(V(cx + a[0]*hw, y1, cz + a[1]*hw), V(cx + b[0]*hw, y1, cz + b[1]*hw)); } } }
+    S.add(lat); mergeStatic(lat); }
+  // the glow round the lit neon (night only), on the face
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Y1 - Y0), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }));
+  const tubes = new THREE.Mesh(glow.geometry, new THREE.MeshBasicMaterial({ map: tubeTex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  tubes.position.set((X0 + X1)/2, (Y0 + Y1)/2, ZF + .006); tubes.visible = false; tubes.renderOrder = 2; S.add(tubes);
+  glow.position.set((X0 + X1)/2, (Y0 + Y1)/2, ZF + .008);   // (flat on the face, so it stays with the letters from any angle) glow.visible = false; glow.renderOrder = 3; S.add(glow);
+  PIERSIGN.light = n => { faceMat.emissiveIntensity = .9*n; gold.emissiveIntensity = .9*n; glow.material.opacity = n; glow.visible = n > .02; tubes.material.opacity = Math.min(1, n*1.2); tubes.visible = n > .02; };
+  PIERSIGN.light(SKYCLOCK.night ?? 0); S.rotation.y = Math.PI/2; at(S, 377, 0);   // (its face toward Ocean Ave)
+  for (const sx of [-1, 1]) addSolid(377 - .47, -sx*PX, .42);   // (you can't walk through its columns)
+}
 function buildBridgeWorks(g, P3){ const grp = new THREE.Group(), [o0, o1, ta, tb] = BRIDGEWORK.old, H = (s, t) => landH(s, t), concrete = std(0xbdb7ab, .9), yellow = std(0xf2b705, .5), dark = std(0x2a2a2a, .6);
   const put = (geo, m, s, t, y) => { const me = new THREE.Mesh(geo, m); me.position.set(...P3(s, t, y)); me.castShadow = true; grp.add(me); return me; };
   { const dirt = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), std(0x8a6f52, 1)); dirt.rotation.x = -Math.PI/2; const [x0, z0] = landXY(o0, ta - 2), [x1, z1] = landXY(BRIDGEWORK.zone, tb + 2); dirt.scale.set(Math.abs(x1 - x0)*U + 4, Math.abs(z1 - z0)*U + 4, 1); dirt.position.set((x0 + x1)/2*U, H((o0 + BRIDGEWORK.zone)/2, 0) + .05, (z0 + z1)/2*U); grp.add(dirt); }
@@ -6966,21 +7110,7 @@ function buildCoast(){
     g.add(hut); }
   buildBooths(g, P3); buildBlock1100(g, P3); buildBlock1200(g, P3); buildBlock1200M(g, P3); buildArizonaCorner(g, P3); buildBlock1300(g, P3); buildBlock1300S(g, P3); buildCriterion(g, P3); buildAMC7(g, P3); buildBlock1400(g, P3); buildBlock1400W(g, P3); buildOcean1300(g, P3); buildKeller(g, P3); buildSMP(g, P3); buildBikeRacks(g, P3); buildPierTown(g, P3); buildParkRides(g, P3); buildRideGates(g, P3); buildCarousel(g, P3); buildFreewayFence(g, P3); buildPierRailings(g, P3); buildBus(g); buildFairmont(g, P3); (SOUTHP.on ? (buildVenice(g, P3), buildVPier(g, P3)) : buildSouth(g)); buildAnnenberg(g, P3); buildLooks(g, P3); buildBergamot(g, P3); if (SOUTHP.box) buildEline(g, P3); buildStorefronts(g); buildPierLot(g, P3); buildTongva(g, P3);
   buildPacificPark(g, P3);
-  // the 1941 neon arch at Ocean and Colorado: SANTA MONICA / YACHT HARBOR / SPORT FISHING · BOATING · CAFES
-  { const arch = new THREE.Group(), blue = std(0x1b3f9c, .5), cream = std(0xf2c230, .6), span = 7.6, H = 5.8;
-    for (const z of [-span/2, span/2]){ const post = new THREE.Mesh(new THREE.BoxGeometry(.45, H, .45), cream); post.position.set(0, H/2, z); arch.add(post); }
-    const tex = (() => { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 360; const x = cv.getContext('2d');
-      x.fillStyle = '#f7f4ec'; x.fillRect(0, 0, 1024, 120); x.fillStyle = '#1b3f9c'; x.fillRect(0, 110, 1024, 250);   // (the white crown with blue SANTA MONICA, over the cobalt arch panel in white neon)
-      x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 96px Nunito, sans-serif'; x.fillStyle = '#1b3f9c'; x.fillText('SANTA MONICA', 512, 62);
-      x.fillStyle = '#ffffff'; x.shadowColor = '#bfe4ff'; x.shadowBlur = 20; x.font = '800 50px Nunito, sans-serif'; x.fillText('YACHT HARBOR', 512, 160);
-      x.font = '900 70px Nunito, sans-serif'; x.fillText('SPORT FISHING ★ BOATING', 512, 240); x.font = 'italic 700 56px Georgia, serif'; x.fillText('Cafes', 512, 318);
-      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(span + .4, 2.6), new THREE.MeshBasicMaterial({ map: tex })); sign.position.set(-.05, H - .6, 0); sign.rotation.y = -Math.PI/2; arch.add(sign);
-    const back = new THREE.Mesh(new THREE.BoxGeometry(.12, 2.75, span + .55), blue); back.position.set(.05, H - .6, 0); arch.add(back);
-    const street = sign.clone(); street.position.x = .15; street.rotation.y = Math.PI/2; arch.add(street);   // (and from Ocean Avenue)
-    const crown = new THREE.Mesh(new THREE.TorusGeometry(span/2 + .2, .14, 8, 28, Math.PI), cream); crown.position.y = H + .6; crown.scale.y = .35; crown.rotation.y = Math.PI/2; arch.add(crown);
-    for (const z of [-span/2, span/2]) for (const dz of [-.12, .12]){ const st = new THREE.Mesh(new THREE.BoxGeometry(.47, H*.8, .06), blue); st.position.set(0, H*.4, z + dz); arch.add(st); }   // (blue stripes up the gold pylons)
-    arch.scale.setScalar(1.45); at(arch, 377, 0); }
+  buildPierSign(g, at);   // the 1941 neon arch at Ocean and Colorado (see buildPierSign)
   // ---- the railing along the top of the bluff in Palisades Park: cream precast concrete posts and three rails (with a gap where the California Incline goes down) ----
   { const posts = [], rails = [], E = CITY.E; let prev = null;
     for (let t = E.t0; t < E.t0 + (E.nt - 1)*E.dt; t += 2.5){ const s = fenceS(t); if (isNaN(s) || inclineAt(s, t)){ prev = null; continue; }
@@ -13918,6 +14048,7 @@ function skyClock(dt){ const K = SKYCLOCK; if ((K.next -= dt) > 0) return; K.nex
   for (const sun of SUNS){ if (night > .5){ sun.color.setRGB(.62, .72, 1); sun.intensity = moonI; } else { sun.color.copy(K.sunCol); sun.intensity = Math.max(sunI, .25); } }
   for (const sc of [poolScene, oceanScene]) sc.traverse(o => { if (o.isHemisphereLight){ o.intensity = mode === 'photo' ? .12 : lerp(.5, .32, night); o.color.setRGB(lerp(.87, .45, night), lerp(.95, .55, night), lerp(1, .85, night)); } });
   EXPO = .52*(1 + .25*golden + .35*night);
+  K.night = night; PIERSIGN.light?.(night);   // (the pier sign's neon comes on at dusk)
   if (!K.stars){ const P = [], R = mulberry(5); for (let k = 0; k < 900; k++){ const u = R()*TAU, v = Math.acos(1 - R()*.95); P.push(Math.cos(u)*Math.sin(v)*3000, Math.cos(v)*3000, Math.sin(u)*Math.sin(v)*3000); } const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     K.stars = new THREE.Points(g2, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false })); K.stars.frustumCulled = false; oceanScene.add(K.stars); }
   K.stars.material.opacity = night*.9; K.stars.visible = night > .05; }

@@ -4019,8 +4019,9 @@ const GFX = [   // lowest to highest
 const TOUCH_DEVICE = navigator.maxTouchPoints > 1 || matchMedia('(pointer: coarse)').matches;
 document.body.classList.toggle('touch', TOUCH_DEVICE);   // (the start screen shows the phone way to play, or the keyboard way)
 let gfx = TOUCH_DEVICE ? 2 : 6, gfxCap = GFX.length - 1, gfxT = 0, gfxUpAt = -99, frameMs = 16, VIEW_R = 6, NEAR_R = 3, FISH_R = 32;
+const SAND_Q = { value: 1 };   // (the sand's close-up detail: rake marks, footprints, tire tracks, ripples; off on the lowest graphics levels)
 function applyGfx(first){
-  const g = GFX[gfx]; maxPR = g.pr; VIEW_R = g.view; NEAR_R = g.near; FISH_R = g.fish;
+  const g = GFX[gfx]; maxPR = g.pr; VIEW_R = g.view; NEAR_R = g.near; FISH_R = g.fish; SAND_Q.value = gfx >= 2 ? 1 : 0;
   // Shadows switch off by no longer redrawing the shadow map and wiping it blank, which is instant. (Turning shadows fully off
   // would make every material rebuild its shader at once, which freezes the game for seconds.)
   renderer.shadowMap.autoUpdate = g.shadow; if (!g.shadow) shadowWipe = true;
@@ -4117,11 +4118,11 @@ const DETAIL_TEX = (() => { const N = 256, R = mulberry(77), blur = (a, r) => { 
   const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, MAXANI); t.needsUpdate = true; return t; })();
 // kind: [fine grain strength, blotch strength, crack strength, joint spacing in m (0: none), fine scale in m, streaks (walls)]
 const DETAIL_KINDS = { asph: [.22, .16, .5, 0, .45, 0], walk: [.12, .1, .25, 1.52, .6, 0], conc: [.12, .1, .25, 1.52, .6, 0], curb: [.1, .08, .15, 0, .5, 0], ground: [.3, .34, 0, 0, .5, 2], dirt: [.2, .22, .1, 0, .5, 0], wall: [.07, .1, 0, 0, .9, 1], paver: [.08, .08, 0, 0, .7, 0] };
-function addDetail(mat, kind){ const K = DETAIL_KINDS[kind]; if (!K || mat.userData.detail) return mat; mat.userData.detail = kind;
-  const prev = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { prev?.call(mat, sh, r); sh.uniforms.uDet = { value: DETAIL_TEX }; sh.uniforms.uDK = { value: new THREE.Vector4(K[0], K[1], K[2], K[3]) }; sh.uniforms.uDK2 = { value: new THREE.Vector2(K[4], K[5]) };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDW; varying vec3 vDN;').replace('#include <project_vertex>', '#include <project_vertex>\n vDW = (modelMatrix * vec4(transformed, 1.0)).xyz; vDN = normalize(mat3(modelMatrix) * objectNormal);');
+function addDetail(mat, kind){ const K = DETAIL_KINDS[kind]; if (!K || mat.userData.detail) return mat; mat.userData.detail = kind; mat.defaultAttributeValues = { ...(mat.defaultAttributeValues || {}), aSand: [0, 0, 0] };   // (only the ground mesh has sand; everything else reads 0)
+  const prev = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { prev?.call(mat, sh, r); sh.uniforms.uDet = { value: DETAIL_TEX }; sh.uniforms.uSwT = SWASH.time; sh.uniforms.uSandQ = SAND_Q; sh.uniforms.uDK = { value: new THREE.Vector4(K[0], K[1], K[2], K[3]) }; sh.uniforms.uDK2 = { value: new THREE.Vector2(K[4], K[5]) };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDW; varying vec3 vDN; attribute vec3 aSand; varying vec3 vSand;').replace('#include <project_vertex>', '#include <project_vertex>\n vDW = (modelMatrix * vec4(transformed, 1.0)).xyz; vDN = normalize(mat3(modelMatrix) * objectNormal); vSand = aSand;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform sampler2D uDet; uniform vec4 uDK; uniform vec2 uDK2; varying vec3 vDW; varying vec3 vDN; float dRough = 1.0;`).replace('#include <color_fragment>', `#include <color_fragment>
+uniform sampler2D uDet; uniform vec4 uDK; uniform vec2 uDK2; varying vec3 vDW; varying vec3 vDN; float dRough = 1.0; uniform float uSwT; uniform float uSandQ; varying vec3 vSand; float sandR = -1.0; vec2 sandG = vec2(0.0);`).replace('#include <color_fragment>', `#include <color_fragment>
 { vec2 p = abs(vDN.y) > .55 ? vDW.xz : vec2(abs(vDN.x) > abs(vDN.z) ? vDW.z : vDW.x, vDW.y);
   float dist = distance(cameraPosition, vDW), nearF = 1.0 - smoothstep(25.0, 90.0, dist);
   float f = texture2D(uDet, p / (uDK2.x * 64.0)).r, f2 = texture2D(uDet, p / (uDK2.x * 64.0) * 3.7 + .31).r, m = texture2D(uDet, p / 38.0).g, c = texture2D(uDet, p / 11.0).b;
@@ -4129,9 +4130,34 @@ uniform sampler2D uDet; uniform vec4 uDK; uniform vec2 uDK2; varying vec3 vDW; v
   if (uDK.w > 0.0){ vec2 j = abs(fract(p / uDK.w + .5) - .5) * uDK.w; float line = 1.0 - smoothstep(.006, .02, min(j.x, j.y)); k -= line * .22 * (1.0 - smoothstep(15.0, 60.0, dist)); }
   if (uDK2.y > 1.5){ vec3 col = diffuseColor.rgb; float green = smoothstep(.02, .12, col.g - max(col.r, col.b));   // grass: a real lawn's olive green, clumps, and dry yellowed patches
     float lum = dot(col, vec3(.3, .59, .11)); col = mix(col, vec3(lum), .22 * green) * mix(1.0, .9, green); float dry = smoothstep(.5, .8, texture2D(uDet, p / 23.0 + .5).g) * green; col = mix(col, col * vec3(1.25, 1.08, .62), dry * .7);
-    float tuft = texture2D(uDet, p / 6.0).r; col *= mix(1.0, .8 + tuft * .4, green * nearF); diffuseColor.rgb = col; }
+    float tuft = texture2D(uDet, p / 6.0).r; col *= mix(1.0, .8 + tuft * .4, green * nearF); diffuseColor.rgb = col;
+    if (vSand.z > .01){ vec3 sc = diffuseColor.rgb; float s = vSand.x, tt = vSand.y, close = 1.0 - smoothstep(4.0, 30.0, dist);   // ---- the sand (Santa Monica: fine, pale warm tan) ----
+      float mac = texture2D(uDet, p / 170.0 + .23).g, mac2 = texture2D(uDet, p / 61.0 + .7).g;   // big soft patches: drier and paler, or a little warmer
+      sc *= mix(.9, 1.07, mac) * mix(.96, 1.04, mac2); sc = mix(sc, sc * vec3(1.04, 1.0, .9), smoothstep(.45, .8, mac2) * .5);
+      float g1 = texture2D(uDet, p / 2.1).r, g2 = texture2D(uDet, p / .77 + .5).r;   // the grains, and darker mineral specks among the pale quartz
+      sc *= 1.0 + ((g1 - .5) * .2 + (g2 - .5) * .16) * close; sc = mix(sc, sc * vec3(.5, .46, .42), smoothstep(.8, .95, g2) * .4 * (1.0 - smoothstep(2.0, 12.0, dist)));
+      float wl = 6.5 + (texture2D(uDet, vec2(tt / 40.0, .3)).g - .5) * 3.0, wrack = (1.0 - smoothstep(.0, .8, abs(s - wl))) * smoothstep(.58, .78, texture2D(uDet, vec2(tt / 2.5, s / 2.5)).r);   // the wrack line: bits of dried kelp at the last high tide
+      sc = mix(sc, vec3(.09, .08, .04), wrack * .65);
+      float de = 9.0 + (texture2D(uDet, vec2(tt / 25.0, .7)).g - .5) * 7.0, damp = 1.0 - smoothstep(.5, de, s);   // damp, darker sand near the water (its edge wanders)
+      float ph = tt * .045 + sin(tt * .013) * 1.7, w1 = .5 + .5 * sin(uSwT * .8 + ph), w2 = .5 + .5 * sin(uSwT * .8 + ph + 3.14159);   // (the same clock as the foam washing up the beach)
+      float edge = max(-1.6 + 4.0 * pow(w1, 1.5), -1.6 + 4.0 * pow(w2, 1.5)), film = 1.0 - smoothstep(max(edge, -1.0), 2.9, s);   // the glossy film each wave leaves as it slides back
+      sc = mix(sc, sc * vec3(.56, .5, .44), damp * damp * (3.0 - 2.0 * damp)); sc = mix(sc, sc * vec3(.8, .86, .95), film * .6); sc *= mix(1.0, .82, film);
+      float fade = (1.0 - smoothstep(22.0, 40.0, dist)) * uSandQ;
+      if (fade > .001){ float walk = smoothstep(.42, .66, texture2D(uDet, p / 9.0 + .13).g) * smoothstep(3.0, 8.0, s);   // where people walk: footprints instead of rake marks
+        float tc = 26.0 + 7.0 * sin(tt * .004) + 3.0 * sin(tt * .013), dts = abs(abs(s - tc) - .85), tire = (1.0 - smoothstep(.12, .17, dts)) * step(-2300.0, tt) * step(tt, 2300.0) * smoothstep(9.0, 12.0, s);   // a lifeguard truck's tracks along the beach
+        float rip = smoothstep(.55, .7, mac2) * smoothstep(50.0, 80.0, s) * (1.0 - smoothstep(10.0, 18.0, dist));   // wind ripples up by the bike path
+        float rake = smoothstep(10.0, 15.0, s) * (1.0 - walk) * (1.0 - tire) * (1.0 - rip);   // the city's beach rakers: corduroy grooves in passes along the beach
+        float sw = floor(s / 2.4), swh = fract(sin(sw * 12.9898 + floor(tt / 60.0) * 7.1) * 43758.5), ra = (swh - .5) * .14, rc = (s + tt * ra) * 26.0 + swh * 6.28, rk = cos(rc);
+        float rf = 1.0 - smoothstep(9.0, 20.0, dist); sc *= 1.0 + sin(rc) * .045 * rake * fade * rf; sandG += vec2(26.0, 26.0 * ra) * rk * .003 * rake * fade * rf;   // (faded out before the grooves get too fine to draw)
+        float rpc = (s * .94 + tt * .34) * 50.0 + sin(tt * .8) * .6; sc *= 1.0 + sin(rpc) * .035 * rip * fade; sandG += vec2(.94, .34) * 50.0 * cos(rpc) * .0016 * rip * fade;
+        float tread = step(.5, fract(tt / .16)); sc *= 1.0 - tire * (.07 + tread * .06) * fade; sandG.x += tire * (tread - .5) * .25 * fade;
+        vec2 fp = p / .85, ci = floor(fp), fr = fract(fp) - .5; float hs = fract(sin(dot(ci, vec2(127.1, 311.7))) * 43758.5), hs2 = fract(hs * 17.31);   // footprints, scattered where people walk
+        if (hs < .5 * max(walk, (1.0 - smoothstep(4.0, 9.0, s)) * .6) && s > -1.0){ float a = hs2 * 6.28; vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * (fr - (vec2(hs, hs2) - .5) * .25); float e = length(q / vec2(.14, .06)), dip = 1.0 - smoothstep(.55, 1.0, e);
+          sc *= 1.0 - dip * .12 * fade + (smoothstep(.85, 1.05, e) - smoothstep(1.05, 1.35, e)) * .05 * fade; sandG += normalize(q + 1e-4) * (dip * (1.0 - smoothstep(.2, .55, e)) * 0.0 + (smoothstep(.45, .95, e) - smoothstep(.95, 1.3, e)) * .45) * fade * (1.0 - film); } }
+      diffuseColor.rgb = mix(diffuseColor.rgb, sc, vSand.z); sandR = mix(mix(1.0, .82, damp), .12, film); } }
   else if (uDK2.y > 0.0){ float st = texture2D(uDet, vec2(p.x / 9.0, p.y / 70.0)).g; k -= smoothstep(.55, .85, st) * .08; }
-  diffuseColor.rgb *= clamp(k, .55, 1.35); dRough = 1.0 + (f - .5) * .3 + c * uDK.z * .2; }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor * dRough, .04, 1.0);'); };
+  diffuseColor.rgb *= clamp(k, .55, 1.35); dRough = 1.0 + (f - .5) * .3 + c * uDK.z * .2; }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor * dRough, .04, 1.0); if (sandR >= 0.0) roughnessFactor = mix(roughnessFactor, sandR, vSand.z);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if (vSand.z > .01 && dot(sandG, sandG) > 1e-8) normal = normalize(normal + mat3(viewMatrix) * vec3(-sandG.x, 0.0, -sandG.y) * vSand.z);'); };
   const pk = prev ? prev.toString() : ''; mat.customProgramCacheKey = () => pk + '|det';   // (detail materials share one program; the kind is just uniforms)
   mat.needsUpdate = true; return mat; }
 function rep(t, rx, ry){ const c = t.clone(); c.repeat.set(rx, ry); c.needsUpdate = true; return c; }
@@ -4876,17 +4902,18 @@ function bubble(x, y, vx, vy){ if (curDepth > .3){ sprayAt(x*U, -curDepth, y*U, 
 // The mainland in 3D: one big sheet of ground following the coast (sand, paths, roads, the bluff, grass, hills), then the things on it
 let landFogK = 1, coastGroup = null, coastCars = null, coastFill = null, homeSign = null, coastPeople = null, dinoSpray = [];
 function landColor(s, t, h, c){
-  const n = Math.sin(s*.37 + t*.21)*Math.sin(t*.29 - s*.13), wild = Math.max(smooth(-2250, -2550, t), smooth(5130, 5210, t));
-  if (s < 0) return c.setHex(0xb59f74);
-  if (wild > .5) return h < 1.2 ? c.setHex(0xe2cf9e) : c.setHex(n > .2 ? 0x7d7a4c : 0x6b7140).lerp(c2.setHex(0x9a7d5a), smooth(15, 2, h) * (t > 0 ? 1 : 0));   // Malibu chaparral, Palos Verdes rock
+  const n = Math.sin(s*.37 + t*.21)*Math.sin(t*.29 - s*.13), wild = Math.max(smooth(-2250, -2550, t), smooth(5130, 5210, t)); landColor.sand = 0;   // (sand: the ground shader adds grain, rake marks, footprints and the wet band; see addDetail)
+  if (s < 0){ landColor.sand = 1; return c.setHex(0xa48d66); }
+  if (wild > .5) return h < 1.2 ? (landColor.sand = 1, c.setHex(0xcdb88f)) : c.setHex(n > .2 ? 0x7d7a4c : 0x6b7140).lerp(c2.setHex(0x9a7d5a), smooth(15, 2, h) * (t > 0 ? 1 : 0));   // Malibu chaparral, Palos Verdes rock
   { const mt = smooth(-2150, -2500, t)*smooth(450, 900, s); if (mt > .03) return c.setHex(0xb9b3a6).lerp(c2.setHex(0x74774a).lerp(c3.setHex(0x8c8a62), (n + 1)/2), smooth(.03, .25, mt)); }   // the mountains behind Pacific Palisades
-  if (s < 1.6) return c.setHex(0xcbb68a);                                                                            // wet sand
+  if (s < 1.6){ landColor.sand = 1; return c.setHex(0xc8b289); }                                                    // the sand at the water (the shader darkens it and makes it shine as the waves slide back)
   const inc = inclineAt(s, t); if (inc && inc.d < INCLINE.w + .3) return c.setHex(0x45484d);                         // the Incline
   const m = bluffMid(t);
   if (!isNaN(m) && Math.abs(s - m) < 12){ const k = Math.sin(t*.023 + 1.3)*Math.cos(t*.0071) + Math.sin(s*.09 + t*.005)*.5;   // the bluff face: sandstone, with big soft patches of ice plant and brush
     return c.setHex(0xc8a46e).lerp(c2.setHex(0xaa8656), (n + 1)/4).lerp(c2.setHex(0x5f8a3a), smooth(.1, .7, k)*.85); }
   const beachTo = !isNaN(m) ? m - 12 : t > 25 ? 236 : 300;
-  if (s < beachTo) return s > 320 || (t > -150 && t < 25 && s > 290) ? c.setHex(0xb9b3a6) : c.setHex(0xead8a8).lerp(c2.setHex(0xdfca96), (n + 1)*.25);   // the sand (the land at the foot of the bluff)
+  if (s < beachTo){ if (s > 320 || (t > -150 && t < 25 && s > 290)) return c.setHex(0xb9b3a6); landColor.sand = 1;   // Santa Monica sand: a warm pale tan (not white), a little greyer and damp in the pier's shade
+    return onPierDeck(s, t) && s > 2 ? c.setHex(0xa8946f) : c.setHex(0xcdb88f).lerp(c2.setHex(0xc2ab82), (n + 1)*.25); }   // the sand (the land at the foot of the bluff)
   if (t < -40 && s < AVES.ocean - 10.5 && t > -2420) return c.setHex(0x5a8f3c).lerp(c2.setHex(0x6c9e48), (n + 1)/2);   // Palisades Park
   if (t > -60 && t < 40 && s < AVES.ocean - 10.5) return c.setHex(0x6c9a4c).lerp(c2.setHex(0xb9b3a6), n > .3 ? .8 : 0);   // round the top of the pier bridge
   if (t < XST.montana - 10 || t > 300) return c.setHex(0x8ea36c).lerp(c2.setHex(0xb4aea3), n > .45 ? .6 : .15);   // north of Montana and south in Ocean Park: houses with lawns and gardens
@@ -6775,22 +6802,22 @@ function buildCoast(){
     S.sort((a, b) => a - b); Tl.sort((a, b) => a - b);
     const inWell = (s, t) => { for (const w of WELLS) if (s > w[0] && s < w[1] && t > w[2] && t < w[3]) return w[4]; return null; };
     const mat = addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), 'ground'), c = new THREE.Color(), NS = S.length;
-    for (let j0 = 0; j0 < Tl.length - 1;){ const j1 = Math.min(Tl.length - 1, j0 + 24), NT = j1 - j0 + 1, pos = new Float32Array(NS*NT*3), col = new Float32Array(NS*NT*3);
+    for (let j0 = 0; j0 < Tl.length - 1;){ const j1 = Math.min(Tl.length - 1, j0 + 24), NT = j1 - j0 + 1, pos = new Float32Array(NS*NT*3), col = new Float32Array(NS*NT*3), sa = new Float32Array(NS*NT*3);
       for (let j = 0; j < NT; j++) for (let i = 0; i < NS; i++){ const s = S[i], t = Tl[j0 + j], k = (j*NS + i)*3, [x, y] = landXY(s, t), wl = inWell(s, t), h = i === 0 ? -shelfD(7.6) - 1.2 : wl ?? landH(s, t);   // (a skirt under the edge; and dropped away under a stairwell)
-        pos[k] = x*U; pos[k + 1] = h; pos[k + 2] = y*U; landColor(s, t, h, c); col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b; }
+        pos[k] = x*U; pos[k + 1] = h; pos[k + 2] = y*U; landColor(s, t, h, c); col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b; sa[k] = s; sa[k + 1] = t; sa[k + 2] = landColor.sand; }
       const idx = []; for (let j = 0; j < NT - 1; j++) for (let i = 0; i < NS - 1; i++){ const a = j*NS + i, b = a + 1, d = a + NS, e = d + 1; if (SOUTHP.TG && S[i] >= 416 && S[i + 1] <= 590 && Tl[j0 + j] >= 26 && Tl[j0 + j + 1] <= 248) continue; if (SOUTHP.segs.length && Tl[j0 + j + 1] > 3400 && (canalD(S[i], Tl[j0 + j]) < 3 || canalD(S[i + 1], Tl[j0 + j]) < 3 || canalD(S[i], Tl[j0 + j + 1]) < 3 || canalD(S[i + 1], Tl[j0 + j + 1]) < 3)) continue; idx.push(a, d, b, b, d, e); }   // (round the canals the fine patch below takes over)
-      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('aSand', new THREE.BufferAttribute(sa, 3)); geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
       const ground = new THREE.Mesh(geo, mat); ground.receiveShadow = true; g.add(ground); j0 = j1; }
-    if (SOUTHP.TG){ const s0 = 414, s1 = 592, t0 = 24, t1 = 250, st = 2, NS2 = Math.round((s1 - s0)/st) + 1, NT2 = Math.round((t1 - t0)/st) + 1, pos = new Float32Array(NS2*NT2*3), col = new Float32Array(NS2*NT2*3), idx = [];   // Tongva Park's hills, every 2 m
-      for (let j = 0; j < NT2; j++) for (let i = 0; i < NS2; i++){ const s = s0 + i*st, t = t0 + j*st, k = (j*NS2 + i)*3, [x, y] = landXY(s, t), h = landH(s, t); pos[k] = x*U; pos[k + 1] = h; pos[k + 2] = y*U; landColor(s, t, h, c); col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b; }
+    if (SOUTHP.TG){ const s0 = 414, s1 = 592, t0 = 24, t1 = 250, st = 2, NS2 = Math.round((s1 - s0)/st) + 1, NT2 = Math.round((t1 - t0)/st) + 1, pos = new Float32Array(NS2*NT2*3), col = new Float32Array(NS2*NT2*3), sa = new Float32Array(NS2*NT2*3), idx = [];   // Tongva Park's hills, every 2 m
+      for (let j = 0; j < NT2; j++) for (let i = 0; i < NS2; i++){ const s = s0 + i*st, t = t0 + j*st, k = (j*NS2 + i)*3, [x, y] = landXY(s, t), h = landH(s, t); pos[k] = x*U; pos[k + 1] = h; pos[k + 2] = y*U; landColor(s, t, h, c); col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b; sa[k] = s; sa[k + 1] = t; sa[k + 2] = landColor.sand; }
       for (let j = 0; j < NT2 - 1; j++) for (let i = 0; i < NS2 - 1; i++){ const a = j*NS2 + i; idx.push(a, a + NS2, a + 1, a + 1, a + NS2, a + NS2 + 1); }
-      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere(); const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; g.add(m); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('aSand', new THREE.BufferAttribute(sa, 3)); geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere(); const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; g.add(m); }
     if (SOUTHP.segs.length){ let s0 = 1e9, s1 = -1e9, t0 = 1e9, t1 = -1e9; for (const q of SOUTHP.segs) for (const [s, t] of [q.a, q.b]){ s0 = Math.min(s0, s); s1 = Math.max(s1, s); t0 = Math.min(t0, t); t1 = Math.max(t1, t); }   // the canals: ground every 2.5 m near the water, so the banks come out right
       s0 = Math.max(0, Math.floor((s0 - 60)/2.5)*2.5); s1 += 60; t0 = Math.max(3400, Math.floor((t0 - 60)/2.5)*2.5); t1 = Math.min(4800, t1 + 60); const st = 2.5, NS2 = Math.ceil((s1 - s0)/st) + 1;
-      for (let tA = t0; tA < t1; tA += 200){ const NT2 = Math.ceil(Math.min(200, t1 - tA)/st) + 1, pos = new Float32Array(NS2*NT2*3), col = new Float32Array(NS2*NT2*3), near = new Uint8Array(NS2*NT2);
-        for (let j = 0; j < NT2; j++) for (let i = 0; i < NS2; i++){ const s = s0 + i*st, t = tA + j*st, k = (j*NS2 + i)*3, [x, y] = landXY(s, t), h = landH(s, t); pos[k] = x*U; pos[k + 1] = h; pos[k + 2] = y*U; landColor(s, t, h, c); if (h < 1 && canalD(s, t) < 0) c.setHex(0x9c9a92); col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b; near[j*NS2 + i] = canalD(s, t) < 58 ? 1 : 0; }   // (the banks: concrete)
+      for (let tA = t0; tA < t1; tA += 200){ const NT2 = Math.ceil(Math.min(200, t1 - tA)/st) + 1, pos = new Float32Array(NS2*NT2*3), col = new Float32Array(NS2*NT2*3), sa = new Float32Array(NS2*NT2*3), near = new Uint8Array(NS2*NT2);
+        for (let j = 0; j < NT2; j++) for (let i = 0; i < NS2; i++){ const s = s0 + i*st, t = tA + j*st, k = (j*NS2 + i)*3, [x, y] = landXY(s, t), h = landH(s, t); pos[k] = x*U; pos[k + 1] = h; pos[k + 2] = y*U; landColor(s, t, h, c); if (h < 1 && canalD(s, t) < 0){ c.setHex(0x9c9a92); landColor.sand = 0; } col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b; sa[k] = s; sa[k + 1] = t; sa[k + 2] = landColor.sand; near[j*NS2 + i] = canalD(s, t) < 58 ? 1 : 0; }   // (the banks: concrete)
         const idx = []; for (let j = 0; j < NT2 - 1; j++) for (let i = 0; i < NS2 - 1; i++){ const a = j*NS2 + i; if (!near[a] && !near[a + 1] && !near[a + NS2] && !near[a + NS2 + 1]) continue; idx.push(a, a + NS2, a + 1, a + 1, a + NS2, a + NS2 + 1); }
-        if (!idx.length) continue; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere(); const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; g.add(m); } } }
+        if (!idx.length) continue; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('aSand', new THREE.BufferAttribute(sa, 3)); geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere(); const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; g.add(m); } } }
   // ---- streets, paths and the Promenade (from OpenStreetMap), draped on the ground ----
   const strips = new Map();   // material key -> [positions]
   const strip = (pts, w, key, lift = .06, hf = (s, t) => landH(s, t)) => { const out = strips.get(key) || strips.set(key, []).get(key); if (key !== 'yellow') for (let i = 0; i < pts.length - 1; i++) pathSeg(pts[i], pts[i + 1], w);
@@ -7047,8 +7074,8 @@ function buildCoast(){
           }`,
         fragmentShader: `varying float vE; varying float vW; varying float vN;
           #include <fog_pars_fragment>
-          void main(){ float line = smoothstep(.78, .95, vE)*(1. - smoothstep(.985, 1., vE)); float lace = .75 + .25*sin(gl_FragCoord.x*.21 + vN*3.)*sin(gl_FragCoord.y*.17 - vN*2.); float wash = smoothstep(0., 1., vE)*.6*lace; float a = min(.95, (line*1.2 + wash)*(.45 + .55*vW));
-            gl_FragColor = vec4(vec3(.97, .99, 1.), a);
+          void main(){ float line = smoothstep(.78, .95, vE)*(1. - smoothstep(.985, 1., vE)); float lace = .75 + .25*sin(gl_FragCoord.x*.21 + vN*3.)*sin(gl_FragCoord.y*.17 - vN*2.); float wash = smoothstep(0., 1., vE)*.22*lace; float a = min(.95, (line*1.25 + wash)*(.45 + .55*vW));   // (behind the foam, the backwash is a thin sheet of clear water)
+            gl_FragColor = vec4(mix(vec3(.6, .72, .78), vec3(.97, .99, 1.), clamp(line*1.4, 0., 1.)), a);
             #include <fog_fragment>
           }` }));
       m.material.uniforms.time = SWASH.time; m.renderOrder = 5; m.frustumCulled = false; g.add(m); };   // (merge copies uniforms: share the clock)

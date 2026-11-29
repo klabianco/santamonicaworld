@@ -5585,9 +5585,10 @@ function prepPack(pk, D){ pk.data = D; D.E.h = Float32Array.from(D.E.h); const [
   pk.cells = new Map(); pk.blds = []; const mqOuter = pk.id === 'marquis' ? (D.b || []).find(b => b.n === 'San Francisco Marriott Marquis') : null;   // (the Marquis is built whole in buildMarquis: its tower and podium parts, not the outline round them)
   const covPts = []; for (const r of D.rd || []) if (r.cov && r.p) for (let i = 0; i < r.p.length - 1; i++){ const a = r.p[i], c = r.p[i + 1], n = Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1])/3); for (let k = 0; k <= n; k++) covPts.push([lerp(a[0], c[0], k/n), lerp(a[1], c[1], k/n)]); }   // (the arcades' roofs are mapped as buildings: they're just roofs)
   for (const b of D.b || []){ if (!b.p || b.p.length < 3) continue; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, lo = 1e9; for (const [x, y] of b.p){ x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); lo = Math.min(lo, packE(pk, x, y)); }
-    if (covPts.length && !(b.h > 12)){ let n = 0; for (const [x, y] of covPts) if (x > x0 && x < x1 && y > y0 && y < y1 && inPoly(b.p, x, y) && ++n >= 3) break; if (n >= 3) continue; }
+    if (covPts.length && pk.place?.style !== 'sf' && !(b.h > 12)){ let n = 0; for (const [x, y] of covPts) if (x > x0 && x < x1 && y > y0 && y < y1 && inPoly(b.p, x, y) && ++n >= 3) break; if (n >= 3) continue; }
     if (pk.id === 'resort' && !b.n && (x0 + x1)/2 > 80 && (x0 + x1)/2 < 133 && (y0 + y1)/2 > 73 && (y0 + y1)/2 < 141) continue;   // (unnamed bits of the ride's own structure mapped inside the Matterhorn: the mountain covers them)
     const area = (x1 - x0)*(y1 - y0), B = { ...b, box: [x0, y0, x1, y1], base: lo - .3 };
+    if (pk.place?.style === 'sf' && b.n === 'Metreon') B.h = 26;   // (the map says 50 m; the Metreon has 4 floors (Wikipedia), tall cinema floors: about 26 m)
     if (mqOuter){ if (b === mqOuter) continue; if (inPoly(mqOuter.p, (x0 + x1)/2, (y0 + y1)/2)) B.mq = b.h >= 100 ? 'tower' : 'pod'; }
     if (b.k === 'roof' || b.k === 'getty_roof' || (pk.id === 'resort' && !b.n && Math.abs(x0 - 96) < 2 && Math.abs(y0 - 143) < 2)){ B.canopy = true;   /* (the Matterhorn's loading station is an open shed you walk into) */ B.h = 4.2; B.top = B.base + 4.5; pk.blds.push(B); continue; }   // (a roof on posts over a walkway or a queue: you walk under it)
     if (!b.h || b.h === 7.5){ B.h = b.k === 'temple' ? clamp(Math.sqrt(area)*.55, 7, 20) : b.k === 'shrine' ? clamp(Math.sqrt(area)*.45, 4.5, 12) : b.k === 'gate' ? 9 : area < 60 ? 6 : 7.5; }   // (no height in the map: a guess from its size and kind)
@@ -5609,6 +5610,8 @@ function placeTexture(k){ if (placeTex[k]) return placeTex[k]; return placeTex[k
   else if (k === 'stucco'){ x.fillStyle = '#ede3cf'; x.fillRect(0, 0, w, h); x.fillStyle = '#4a5866'; x.fillRect(22, 36, 32, 40); x.fillRect(76, 36, 32, 40); x.fillStyle = '#ffffff'; x.fillRect(20, 76, 36, 4); x.fillRect(74, 76, 36, 4); }
   else if (k === 'vermilion'){ x.fillStyle = '#c9412a'; x.fillRect(0, 0, w, h); x.fillStyle = '#efe7d6'; x.fillRect(16, 20, w - 32, h - 50); x.fillStyle = '#c9412a'; x.fillRect(w/2 - 3, 20, 6, h - 50); }
   else if (k === 'marq'){ x.fillStyle = '#ddd5c4'; x.fillRect(0, 0, w, h); x.fillStyle = '#7d7468'; x.fillRect(26, 30, 76, 66); x.fillStyle = '#2b3a47'; x.fillRect(31, 35, 66, 56); x.fillStyle = '#4d6a80'; x.fillRect(31, 35, 66, 10); x.fillStyle = '#f1ede4'; x.fillRect(0, 0, 7, h); x.fillRect(22, 96, 84, 5); }   // (the Marquis: cream precast, deep-set windows, white fins)
+  else if (k === 'marqgran'){ x.fillStyle = '#5e2a26'; x.fillRect(0, 0, w, h); for (let n = 0; n < 900; n++){ x.fillStyle = ['#4a1f1c', '#73362f', '#82453b', '#3d1a18'][n % 4]; x.fillRect((n*53) % w, (n*97) % h, 1 + n % 3, 1 + (n >> 2) % 2); }
+    x.fillStyle = 'rgba(255,240,230,.18)'; x.fillRect(0, 0, w, 3); x.fillRect(0, 0, 3, h); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, 62, w, 2); x.fillRect(62, 0, 2, h); }   // (polished maroon granite in 1.5 m panels, as at the Mission and 4th Street fronts)
   else if (k === 'marqpod'){ x.fillStyle = '#d6cebd'; x.fillRect(0, 0, w, h); x.fillStyle = '#8a8070'; x.fillRect(6, 38, 116, 50); x.fillStyle = '#33414c'; x.fillRect(9, 41, 110, 44); x.fillStyle = '#d6cebd'; for (let i = 36; i < w; i += 28) x.fillRect(i, 41, 3, 44); }
   else if (k === 'sfstone' || k === 'sfstone2'){ x.fillStyle = k === 'sfstone' ? '#cdbf9f' : '#aaa69d'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(0, 0, w, 5); x.fillStyle = '#e6dcc6'; x.fillRect(32, 24, 64, 76); x.fillStyle = k === 'sfstone' ? '#3b4652' : '#2f3a44'; x.fillRect(36, 28, 56, 68); x.fillStyle = '#e6dcc6'; x.fillRect(62, 28, 4, 68); }   // (downtown's stone and terra cotta fronts)
   else if (k === 'sfbrick'){ x.fillStyle = '#8b4a3a'; x.fillRect(0, 0, w, h); x.fillStyle = '#9f6150'; for (let j = 0; j < h; j += 8) x.fillRect(0, j, w, 1.5); x.fillStyle = '#ebe5d8'; x.fillRect(34, 22, 60, 78); x.fillStyle = '#34404a'; x.fillRect(39, 27, 50, 68); }
@@ -5622,6 +5625,7 @@ function placeTexture(k){ if (placeTex[k]) return placeTex[k]; return placeTex[k
   else if (k === 'mq_blue' || k === 'mq_teal'){ const R = mulberry(k === 'mq_blue' ? 31 : 37); x.fillStyle = '#76675c'; x.fillRect(0, 0, w, h);   // (and the ballrooms' mottled taupe and plum carpet with thin swirling lines)
     for (let i = 0; i < 260; i++){ x.fillStyle = ['#8a7868', '#5f5049', '#9a8a7a', '#6b5260', '#7f6f66'][i % 5]; x.globalAlpha = .4; const cx = R()*w, cy = R()*h, r = 1 + R()*5; x.fillRect(cx, cy, r*2, r); } x.globalAlpha = 1;
     x.strokeStyle = 'rgba(214,200,182,.3)'; x.lineWidth = 1; for (let i = 0; i < 5; i++){ x.beginPath(); let px = R()*w, py = R()*h; x.moveTo(px, py); for (let k2 = 0; k2 < 4; k2++){ const nx = px + (R() - .5)*w*.8, ny = py + (R() - .5)*h*.8; x.quadraticCurveTo(px + (R() - .5)*w*.5, py + (R() - .5)*h*.5, nx, ny); px = nx; py = ny; } x.stroke(); } }
+  else if (k === 'mq_drive'){ x.fillStyle = '#8f8d88'; x.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++){ x.fillStyle = ['#7d7b76', '#a19f9a', '#888681'][i % 3]; x.fillRect((i*37) % w, (i*71) % h, 2, 2); } x.fillStyle = 'rgba(60,58,55,.4)'; x.fillRect(0, 0, w, 2); x.fillRect(0, 0, 2, h); }   // (the porte-cochère's concrete pavers)
   else if (k === 'mq_wood'){ for (let j = 0; j < h; j += 16){ x.fillStyle = ['#6b4c35', '#5e4230', '#755339', '#634632'][(j/16) % 4]; x.fillRect(0, j, w, 16); x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(0, j + 15, w, 1); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect((j*37) % w, j, 2, 16); x.fillRect((j*37 + w/2) % w, j, 2, 16); } }   // (B55: dark wood planks)
   else if (k === 'mq_tile'){ for (let j = 0; j < h; j += 21){ x.fillStyle = ['#c9c6c0', '#bdbab4', '#d2cfc9'][(j/21) % 3]; x.fillRect(0, j, w, 20); x.fillStyle = 'rgba(90,85,80,.35)'; x.fillRect((j*41) % w, j, 2, 21); x.fillRect((j*41 + w/2) % w, j, 2, 21); x.fillRect(0, j + 20, w, 1); } }   // (the Pantry: pale gray wood-look plank tile)
   else if (k === 'mq_plain' || k === 'mq_room'){ const [bg, fg, ac] = { mq_room: ['#7d8794', '#727c89', '#8a94a1'], mq_gold: ['#b39a68', '#8a6f3e', '#d8c494'], mq_teal: ['#2f5f63', '#244a4d', '#6fa39c'], mq_blue: ['#1f2d55', '#2c3e70', '#c9a25a'], mq_plain: ['#8d877c', '#857f74', '#958f84'] }[k];   // (hotel carpets: a repeating medallion)
@@ -5657,12 +5661,12 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
       let prev = null, prevC = null; for (let i = 0; i < P2.length; i++){ const [x, y] = P2[i], [x0, y0] = P2[Math.max(0, i - 1)], [x1, y1] = P2[Math.min(P2.length - 1, i + 1)], L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0)/L*w/2, ny = (x1 - x0)/L*w/2;
         const hA = (r.br ? packE(pk, x + nx, y + ny) : packGround(pk, x + nx, y + ny)) + lift, hB = (r.br ? packE(pk, x - nx, y - ny) : packGround(pk, x - nx, y - ny)) + lift, A = W3(x + nx, y + ny, hA), B = W3(x - nx, y - ny, hB);
         if (prev) out.push(...prev[0], ...A, ...prev[1], ...prev[1], ...A, ...B); prev = [A, B];
-        if (r.cov){ const hc = Math.max(hA, hB) + 4.2, A2 = W3(x + nx*1.05, y + ny*1.05, hc), B2 = W3(x - nx*1.05, y - ny*1.05, hc); if (prevC){ arc.push(...prevC[0], ...A2, ...prevC[1], ...prevC[1], ...A2, ...B2); const cc2 = new THREE.Color([0xd2453a, 0x3a9a5a, 0xe6b83a][Math.floor(arc.length/18) % 3]); for (let k = 0; k < 6; k++) arcC.push(cc2.r, cc2.g, cc2.b); } prevC = [A2, B2]; } } }   // (Nishiki's roof: red, green and yellow glass)
+        if (r.cov && P.style !== 'sf'){ const hc = Math.max(hA, hB) + 4.2, A2 = W3(x + nx*1.05, y + ny*1.05, hc), B2 = W3(x - nx*1.05, y - ny*1.05, hc); if (prevC){ arc.push(...prevC[0], ...A2, ...prevC[1], ...prevC[1], ...A2, ...B2); const cc2 = new THREE.Color([0xd2453a, 0x3a9a5a, 0xe6b83a][Math.floor(arc.length/18) % 3]); for (let k = 0; k < 6; k++) arcC.push(cc2.r, cc2.g, cc2.b); } prevC = [A2, B2]; } } }   // (Nishiki's roof: red, green and yellow glass)
     const add = (arr, m) => { if (!arr.length) return; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); geo.computeVertexNormals(); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; g.add(new THREE.Mesh(geo, m)); };
     add(asph, std(0x45474b, .9)); add(stone, std(0xb3ab9b, .92)); add(step, std(0x9c968a, .9));
     if (arc.length){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arc, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(arcC, 3)); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .68, side: THREE.DoubleSide, depthWrite: false })));   // (daylight through the colored glass, just over the shopfronts)
       const R3 = mulberry(1993), stall = [], goods = [], noren = [];   // and the stalls down both sides, open to the lane: a counter of goods, a noren curtain over the front
-      for (const r of D.rd || []){ if (!r.cov || !r.p || r.p.length < 2) continue; const w = roadW(r);
+      for (const r of D.rd || []){ if (!r.cov || !r.p || r.p.length < 2 || P.style === 'sf') continue; const w = roadW(r);   // (Kyoto's covered market lanes; in San Francisco a covered way is the underside of a building)
         for (let i = 0; i < r.p.length - 1; i++){ const a = r.p[i], c = r.p[i + 1], L = Math.hypot(c[0] - a[0], c[1] - a[1]), ux = (c[0] - a[0])/L, uy = (c[1] - a[1])/L, ang = Math.atan2(uy, ux);
           for (let d = 2; d < L - 2; d += 3.6) for (const sd of [-1, 1]){ const x = a[0] + ux*d - uy*sd*(w/2 - .4), y = a[1] + uy*d + ux*sd*(w/2 - .4), h = packGround(pk, x, y);
             const q = new THREE.BoxGeometry(3.1, .95, .6); q.rotateY(-ang); q.translate(...W3(x, y, h + .48)); stall.push(q);
@@ -5787,13 +5791,13 @@ function mqLayout(zL, base){ const zG = zL - 5.5, zY = zG - 5, zV = base + 116.2
   const doors = (aa0, aa1, list, f = {}) => list.map(([b0, b1]) => R(aa0, b0, aa1, b1, 2.4, { d: 1, ...f }));
   const ybN = [[-33.64, -31.9], [-35.95, -34.21], [-43.17, -41.44], [-45.49, -43.75], [-52.76, -51.03], [-55.07, -53.34], [-61.96, -60.18], [-64.27, -62.54]];
   const lobby = { z: zL, name: 'Lobby', rects: [R(-92.1, -36.5, -84, -11, 5.5, { g: 1, k: 'stone' }), R(-80.5, -36.5, -58, -11, 5.5, { k: 'stone' }), R(-84, -36.5, -80.5, -23.5, 5.5, { k: 'stone' }), R(-84, -14, -80.5, -11, 5.5, { k: 'stone' }),
-    R(-92.7, -27, -92.1, -21, 3.4, { d: 1, k: 'stone', open: 1 }),
+    R(-92.7, -27, -92.1, -21, 3.4, { d: 1, k: 'stone', open: 1 }), R(-54.9, -85.2, -41.4, -76.3, 6.5, { k: 'drive', n: 1, noWalls: 1, nm: 'Porte-cochère (Mission Street)' }),
     // (Nov 29, places are guesses: B55 off the lobby's north end behind the 4th Street glass; a hall south from the lobby under the tower to the
     //  Mission Street Pantry and its seating court, under the Atrium)
     R(-75.5, -11, -73, -10.7, 2.6, { d: 1, k: 'wood' }), R(-92.1, -10.7, -73, 7.6, 4.2, { k: 'wood', g: 1, nm: 'B55 Craft House & Kitchen' }),
     R(-68, -53, -60, -36.5, 4.2, { k: 'stone', nm: 'Marriott Marquis lobby' }), R(-80, -62, -56, -53, 4.2, { k: 'tile', nm: 'Mission Street Pantry' }), R(-80, -72.5, -62, -62, 3.6, { k: 'tile', nm: 'Mission Street Pantry' })], blocks: [[-66.5, -30, -64, -17]], walled: false };
   // up the tower: The View Lounge on the 39th floor, under the big fan window (open 4 PM to midnight), and a guest room on the 30th floor looking northeast (a guess)
-  const lounge = { z: zV, name: 'The View Lounge', rects: [R(-51, -41.5, -35, -24.2, 8.8, { k: 'lounge', nm: 'The View Lounge · 39th floor', noWalls: 1, n: 1 })], blocks: [[-38.6, -36, -37.2, -28], [-35.6, -36.2, -35, -27.8]], walled: true, box: [-58, -48, -28, -18] };
+  const lounge = { z: zV, name: 'The View Lounge', rects: [R(-51.65, -40.85, -34.35, -24.85, 8.8, { k: 'lounge', nm: 'The View Lounge · 39th floor', noWalls: 1, n: 1 })], blocks: [mqLoungeB([-38.6, -36, -37.2, -28]), mqLoungeB([-35.6, -36.2, -35, -27.8])], walled: true, box: [-58, -48, -28, -18] };
   const room = { z: zR, name: 'Guest room', rects: [R(-24.6, 8.4, -17.6, 12.6, 2.7, { k: 'room', nm: 'Guest room · 30th floor', ga1: 1 })], blocks: [[-22.65, 8.4, -20.55, 10.6], [-23.6, 12.05, -20.4, 12.6], [-18.45, 9.4, -17.6, 11.8]], walled: true, box: [-30, 4, -14, 17] };
   const gg = { z: zG, name: 'Golden Gate level (B2)', rects: [R(-86.7, -29.6, -75.1, -11, 5.5, { n: 1, k: 'gold', nm: 'Golden Gate Foyer' }), R(-86.7, -11, -75.1, 42.4, 4.5, { k: 'gold', nm: 'Golden Gate Foyer' }), R(-86.7, -70.5, -75.1, -29.6, 4.5, { k: 'gold', nm: 'Golden Gate Foyer' }),
     R(-86.7, -79.2, -83.9, -70.5, 4.5, { k: 'gold', nm: 'Golden Gate Foyer' }), R(-76.8, -79.2, -75.1, -70.5, 4.5, { k: 'gold', nm: 'Golden Gate Foyer' }), R(-86.7, -83, -75.1, -79.2, 4.5, { k: 'gold', nm: 'Golden Gate Foyer' }),
@@ -5817,9 +5821,12 @@ function mqLayout(zL, base){ const zG = zL - 5.5, zY = zG - 5, zV = base + 116.2
   yb.blocks.push([-76.6, -58.6, -75.4, -56.7]);   // (D: the Sustainability Desk)
   // the second level: the Atrium, five stories tall under the glass roof at Mission & 4th (Marriott lists it 97 x 75 ft), up the grand staircase from the lobby
   //   (the photos show the staircase coming up into the Atrium's north side; where it starts in the lobby is a guess)
-  const zA = zL + 5.5, atr = { z: zA, name: 'Atrium (2nd level)', rects: [R(-90, -83, -67, -53.4, 14.7, { k: 'gold', nm: 'Atrium · 2nd level', n: 1 }), R(-86, -53.4, -78, -47, 3.4, { k: 'gold', nm: 'Atrium · 2nd level' })], blocks: [], walled: true, box: [-91, -84, -66, -46.5] };
+  const zA = zL + 5.5, atr = { z: zA, name: 'Atrium (2nd level)', rects: [R(-88.5, -81.4, -67, -53.4, 14.7, { k: 'gold', nm: 'Atrium · 2nd level', n: 1 }), R(-86, -53.4, -78, -47, 3.4, { k: 'gold', nm: 'Atrium · 2nd level' })], blocks: [], walled: true, box: [-91, -84, -66, -46.5] };
   return { zL, zG, zY, zV, zR, zA, levels: [lobby, gg, yb, lounge, room, atr], ramps: [[-84, -23.5, -80.5, -14, zG, zL, 'Escalators: Lobby ↔ Golden Gate level (B2)'], [-83.9, -79.2, -76.8, -70.5, zG, zY, 'Escalator: Golden Gate (B2) ↔ Yerba Buena (Lower B2)'],
     [-84.4, -47, -80.2, -36.5, zA, zL, 'The grand staircase: Lobby ↔ Atrium', 'stair']] }; }
+// The View Lounge turned to face 4th Street: (a, b) in its first layout (window to the southeast) to where it is now
+function mqLoungeT(a, b){ return [-43 + (b + 32.85), -32.85 - (a + 43)]; }
+function mqLoungeB(k){ const [a0, b0] = mqLoungeT(k[0], k[1]), [a1, b1] = mqLoungeT(k[2], k[3]); return [Math.min(a0, a1), Math.min(b0, b1), Math.max(a0, a1), Math.max(b0, b1)]; }
 const mqIn = (q, a, b) => a >= q.a0 && a <= q.a1 && b >= q.b0 && b <= q.b1;
 // what you stand on in the hotel's floors (null: not in them, so the street, the building or its roof)
 function mqWalk(a, b){ const L = MQ.L; if (!L) return null;
@@ -5831,7 +5838,10 @@ function mqWalk(a, b){ const L = MQ.L; if (!L) return null;
 function mqRoomName(a, b){ const L = MQ.L; if (!L) return null; for (const R of L.ramps) if (a > R[0] && a < R[2] && b > R[1] && b < R[3]) return R[6];
   for (const V of L.levels){ if (walkRef < V.z - 2 || walkRef > V.z + 3.2) continue; for (const q of V.rects) if (mqIn(q, a, b) && !q.d) return q.nm || (V.z === L.zL ? 'Marriott Marquis lobby' : V.name); } return null; }
 // the tower's height above the street at (a, b): tiers down the spur to Mission Street and the wing to 4th Street; the jukebox crown on top (tiers: a guess from photos)
-function mqTowerH(a, b){ let h = b < -45.1 ? (b < -80 ? 48 : b < -75 ? 57 : b < -70 ? 66 : b < -65 ? 75 : 105) : a < -56.4 ? (a < -83 ? 73 : a < -74 ? 82 : a < -65 ? 91 : 100) : 116;
+// (Nov 30, from Google's 3D view from the southeast and the west and the photos from Yerba Buena Gardens and Market Street: the spur down to
+//  Mission rises from a podium-high front over the porte-cochère in four stepped tiers, each with its fan; the wing to 4th Street is a block
+//  about 14 floors high on 4th Street with its fan facing 4th, then steps up to the tower)
+function mqTowerH(a, b){ let h = b < -45.1 ? (b < -80 ? 24.5 : b < -75 ? 48 : b < -70 ? 57 : b < -65 ? 66 : b < -60 ? 75 : 105) : a < -56.4 ? (a < -75 ? 48 : a < -65 ? 82 : 100) : 116;
   if (a > -52 && a < -34 && b > -42 && b < -12) h = 126; if (a > -50 && a < -36 && b > -36 && b < -18) h = 133; return h; }
 // signs: painted 8 to an atlas (1024 x 1024, 1024 x 128 each), unlit so they read down in the meeting levels
 function mqSignMeshes(list, g, W3){ for (let s = 0; s < list.length; s += 8){ const part = list.slice(s, s + 8), cv = document.createElement('canvas'); cv.width = 1024; cv.height = 1024; const c2 = cv.getContext('2d'), pos = [], uv = [];
@@ -5890,12 +5900,15 @@ function mqLobbyDecor(g, P3, L){ const zL = L.zL, lob = L.levels[0], parts = new
    and magenta cushions under the window, a long white credenza with the TV, a round white table, a pink armchair, sheer curtains.
    (The furniture layout in both is a guess from the photos.) */
 function mqUpstairsDecor(g, P3, L){ const zV = L.zV, zR = L.zR, lounge = L.levels[3], parts = new Map(), R4 = Math.PI/4;
+  // (Nov 30: the lounge was laid out with its fan window to the southeast; the window really faces 4th Street, so the whole room is turned a
+  //  quarter round about its middle, with mqLoungeT)
+  let LR = false; const tf = (a, b) => LR ? mqLoungeT(a, b) : [a, b], rr = () => LR ? -Math.PI/2 : 0, P3L = (a, b, z) => P3(...tf(a, b), z), tb4 = k => { if (!LR) return k; const [a0, b0] = tf(k[0], k[1]), [a1, b1] = tf(k[2], k[3]); return [Math.min(a0, a1), Math.min(b0, b1), Math.max(a0, a1), Math.max(b0, b1)]; };
   const add = (m, q) => (parts.get(m) || parts.set(m, []).get(m)).push(q.index ? q.toNonIndexed() : q);
-  const box = (m, a, b, z, la, lb, h) => { const q = new THREE.BoxGeometry(la, h, lb); q.rotateY(R4); q.translate(...P3(a, b, z + h/2)); add(m, q); };
-  const cyl = (m, a, b, z, r, h, r2 = r, n = 18) => { const q = new THREE.CylinderGeometry(r2, r, h, n); q.translate(...P3(a, b, z + h/2)); add(m, q); };
-  const plane = (m, a, b, z, w, h, rotY, flat) => { const q = new THREE.PlaneGeometry(w, h); if (flat) q.rotateX(-Math.PI/2); q.rotateY(rotY); q.translate(...P3(a, b, z)); add(m, q); };
+  const box = (m, a, b, z, la, lb, h) => { [a, b] = tf(a, b); const q = new THREE.BoxGeometry(la, h, lb); q.rotateY(R4 + rr()); q.translate(...P3(a, b, z + h/2)); add(m, q); };
+  const cyl = (m, a, b, z, r, h, r2 = r, n = 18) => { [a, b] = tf(a, b); const q = new THREE.CylinderGeometry(r2, r, h, n); q.translate(...P3(a, b, z + h/2)); add(m, q); };
+  const plane = (m, a, b, z, w, h, rotY, flat) => { [a, b] = tf(a, b); const q = new THREE.PlaneGeometry(w, h); if (flat) q.rotateX(-Math.PI/2); q.rotateY(rotY + rr()); q.translate(...P3(a, b, z)); add(m, q); };
   const dirOf = (a, b, ta, tb) => { const [x0, , z0] = P3(a, b, 0), [x1, , z1] = P3(ta, tb, 0), d = Math.hypot(x1 - x0, z1 - z0) || 1; return [(x1 - x0)/d, (z1 - z0)/d]; };
-  const seat = (a, b, y, ta, tb, la, lb, len) => { const [x, , z] = P3(a, b, 0); addSeat(x, z, { y, f: dirOf(a, b, ta, tb), a: len ? dirOf(a, b, a + la, b + lb) : null, len: len || 0 }); };
+  const seat = (a, b, y, ta, tb, la, lb, len) => { [a, b] = tf(a, b); [ta, tb] = tf(ta, tb); if (LR && len) [la, lb] = [lb, -la]; const [x, , z] = P3(a, b, 0); addSeat(x, z, { y, f: dirOf(a, b, ta, tb), a: len ? dirOf(a, b, a + la, b + lb) : null, len: len || 0 }); };
   const stone = canvasTex(512, 512, (c, w, h) => { c.fillStyle = '#d9d4cb'; c.fillRect(0, 0, w, h); const R = mulberry(9); for (let i = 0; i < 70; i++){ c.strokeStyle = `rgba(${90 + R()*40},${85 + R()*35},${80 + R()*30},${.25 + R()*.35})`; c.lineWidth = 1 + R()*5; c.beginPath(); let x = R()*w, y = R()*h; c.moveTo(x, y); for (let k = 0; k < 6; k++){ x += (R() - .4)*120; y += (R() - .5)*60; c.lineTo(x, y); } c.stroke(); } }, true);
   const headTex = canvasTex(512, 512, (c, w, h) => { c.fillStyle = '#c9b99c'; c.fillRect(0, 0, w, h); const R = mulberry(4); for (let i = 0; i < 4000; i++){ c.fillStyle = `rgba(${120 + R()*60},${105 + R()*50},${80 + R()*40},.35)`; c.fillRect(R()*w, R()*h, 1 + R()*3, 6 + R()*14); }
       c.fillStyle = '#3a3632'; for (const x of [0, 168, 336, 504]) c.fillRect(x, 0, 10, h); }, false);
@@ -5905,15 +5918,15 @@ function mqUpstairsDecor(g, P3, L){ const zV = L.zV, zR = L.zR, lounge = L.level
     pink: std(0xc98a98, .9), chairG: std(0x8e9093, .85), rug: std(0x8b8d90, .95), curtain: new THREE.MeshStandardMaterial({ color: 0xf4f2ec, transparent: true, opacity: .55, side: THREE.DoubleSide, roughness: 1 }), wood: std(0x5a4636, .6) };
   M.rug.polygonOffset = true; M.rug.polygonOffsetFactor = -2; M.rug.polygonOffsetUnits = -4;
   // ---- The View Lounge ----
-  const zc = zV + 4.2;   // (the back of the room has a low dark ceiling; the front is open up into the vault)
+  LR = true; const zc = zV + 4.2;   // (the back of the room has a low dark ceiling; the front is open up into the vault)
   plane(M.dark, -50.98, -30.1, zV + 2.1, 11.8, 4.2, R4 + Math.PI/2); plane(M.dark, -35.02, -30.1, zV + 2.1, 11.8, 4.2, -R4); plane(M.dark, -43, -24.22, zV + 2.1, 16, 4.2, R4);   // (walls)
-  { const q = new THREE.PlaneGeometry(16, 11.8); q.rotateX(Math.PI/2); q.rotateY(R4); q.translate(...P3(-43, -30.1, zc)); add(M.ceil, q); }
+  { const q = new THREE.PlaneGeometry(16, 11.8); q.rotateX(Math.PI/2); q.rotateY(R4 + rr()); q.translate(...P3L(-43, -30.1, zc)); add(M.ceil, q); }
   { const sh = new THREE.Shape(), r = 8, y0 = zc - (zV - .2), x0 = Math.sqrt(r*r - y0*y0); sh.moveTo(x0, y0); for (let k = 0; k <= 24; k++){ const t = Math.asin(y0/r) + (Math.PI - 2*Math.asin(y0/r))*k/24; sh.lineTo(Math.cos(t)*r, Math.sin(t)*r); } sh.lineTo(x0, y0);
-    const q = new THREE.ShapeGeometry(sh); q.rotateY(R4 + Math.PI); q.translate(...P3(-43, -36, zV - .2)); add(M.lintel, q); }   // (the wall over the opening where the vault ends)
-  for (let a = -49; a <= -37; a += 3) for (let b = -34.5; b <= -26; b += 3){ const q = new THREE.CircleGeometry(.12, 10); q.rotateX(Math.PI/2); q.translate(...P3(a, b, zc - .02)); add(M.lamp, q); }
+    const q = new THREE.ShapeGeometry(sh); q.rotateY(R4 + Math.PI + rr()); q.translate(...P3L(-43, -36, zV - .2)); add(M.lintel, q); }   // (the wall over the opening where the vault ends)
+  for (let a = -49; a <= -37; a += 3) for (let b = -34.5; b <= -26; b += 3){ const q = new THREE.CircleGeometry(.12, 10); q.rotateX(Math.PI/2); q.translate(...P3L(a, b, zc - .02)); add(M.lamp, q); }
   // banquettes along the side wall and the back wall, with black round tables
-  box(M.seatG, -50.45, -30.5, zV, .9, 11, .45); box(M.seatG, -50.85, -30.5, zV + .45, .2, 11, .6); seat(-50.3, -30.5, zV + .47, -48, -30.5, 0, 1, 10.6); lounge.blocks.push([-51, -36, -50, -25]);
-  box(M.seatG, -44, -24.65, zV, 12, .9, .45); box(M.seatG, -44, -24.3, zV + .45, 12, .2, .6); seat(-44, -24.8, zV + .47, -44, -27, 1, 0, 11.6); lounge.blocks.push([-50, -25.1, -38, -24.2]);
+  box(M.seatG, -50.45, -30.5, zV, .9, 11, .45); box(M.seatG, -50.85, -30.5, zV + .45, .2, 11, .6); seat(-50.3, -30.5, zV + .47, -48, -30.5, 0, 1, 10.6); lounge.blocks.push(tb4([-51, -36, -50, -25]));
+  box(M.seatG, -44, -24.65, zV, 12, .9, .45); box(M.seatG, -44, -24.3, zV + .45, 12, .2, .6); seat(-44, -24.8, zV + .47, -44, -27, 1, 0, 11.6); lounge.blocks.push(tb4([-50, -25.1, -38, -24.2]));
   const table = (a, b, r = .38) => { cyl(M.gold, a, b, zV, .2, .05); cyl(M.black, a, b, zV + .05, .04, .5); cyl(M.gold, a, b, zV + .55, r + .02, .04); cyl(M.glassTop, a, b, zV + .59, r, .02); };
   for (const b of [-34.5, -31.5, -28.5]) table(-49.3, b); for (const a of [-48, -45, -42]) table(a, -26.1);
   // green velvet armchairs and gold drum stools by the window, round tables between
@@ -5925,6 +5938,7 @@ function mqUpstairsDecor(g, P3, L){ const zV = L.zV, zR = L.zR, lounge = L.level
   for (let b = -35.5; b <= -28.5; b += 1){ cyl(M.gold, -39.15, b, zV, .03, .72); cyl(M.black, -39.15, b, zV + .72, .2, .07); seat(-39.15, b, zV + .78, -37.9, b); }
   plane(M.stone, -35.04, -32, zV + 2.1, 8.4, 4.2, -R4); for (const z of [1.2, 1.8, 2.4]){ box(M.wood, -35.3, -32, zV + z, .45, 7.6, .04); for (let b = -35.4; b <= -28.6; b += .32) cyl(M.bottles, -35.3, b + ((z*7) % .2), zV + z + .04, .045, .3, .03, 6); }
   plane(M.art, -50.98, -26.4, zV + 2.4, 1, 1.3, R4 + Math.PI/2); plane(M.art, -50.98, -34.6, zV + 2.4, 1, 1.3, R4 + Math.PI/2);
+  LR = false;
   // ---- the king room ----
   plane(M.rug, -21.4, 10.4, zR + .045, 3.6, 3.4, R4, true);
   plane(M.head, -21.6, 8.43, zR + 1.3, 3.4, 2.6, -3*R4);
@@ -6013,7 +6027,7 @@ function mqAtriumDecor(g, P3, L){ const zA = L.zA, zL = L.zL, atr = L.levels[5],
   const M = { cream: std(0xe8e1d2, .7), creamD: new THREE.MeshStandardMaterial({ color: 0xe8e1d2, roughness: .8, side: THREE.DoubleSide }), glass: std(0x3b4652, .25, .4), lantern: std(0x2a2826, .6, .3), glow: new THREE.MeshBasicMaterial({ color: 0xfff0cf }), wood: new THREE.MeshStandardMaterial({ map: lat, roughness: .7 }), stone: std(0xdcd6ca, .5), brass: std(0xc9a24a, .3, .8),
     sofa: std(0x9a9c9f, .9), pink: std(0xc2285e, .75), orange: std(0xe2581f, .7), white: std(0xf1f0ec, .4), screen: new THREE.MeshStandardMaterial({ map: scr, roughness: .8, side: THREE.DoubleSide }), black: std(0x1d1d1f, .5, .3) };
   // the balconies: three tiers round the south, east and west walls, each a cream parapet with the dark glass of the corridor behind; lanterns on the piers
-  const A0 = -90, A1 = -67, B0 = -83, B1 = -53.4;
+  const A0 = -88.5, A1 = -67, B0 = -81.4, B1 = -53.4;   // (Nov 30: inside the podium's stepped corner at 4th & Mission, from the map's outline)
   for (const z of [4.4, 7.8, 11.2]){ for (const [a, b, la, lb] of [[(A0 + A1)/2, B0 + .45, A1 - A0, .9], [A0 + .45, (B0 + B1)/2, .9, B1 - B0], [A1 - .45, (B0 + B1)/2, .9, B1 - B0]]){ box(M.cream, a, b, zA + z, la, lb, 1.15); box(M.glass, a + (la < 1 ? Math.sign(a - (A0 + A1)/2)*.4 : 0), b + (lb < 1 ? -.4 : 0), zA + z + 1.15, la < 1 ? .05 : la, lb < 1 ? .05 : lb, 2.1); }
     for (let a = A0 + 3; a < A1 - 1; a += 4){ box(M.cream, a, B0 + .5, zA + z - 1.2, .5, 1, 1.2); cyl(M.lantern, a, B0 + 1.15, zA + z - .5, .14, .4, .26, 8); cyl(M.glow, a, B0 + 1.15, zA + z - .58, .12, .06, .12, 8); }
     for (let b = B0 + 3; b < B1 - 1; b += 4) for (const a of [A0 + .5, A1 - .5]){ box(M.cream, a, b, zA + z - 1.2, 1, .5, 1.2); cyl(M.lantern, a + Math.sign((A0 + A1)/2 - a)*.65, b, zA + z - .5, .14, .4, .26, 8); cyl(M.glow, a + Math.sign((A0 + A1)/2 - a)*.65, b, zA + z - .58, .12, .06, .12, 8); } }
@@ -6033,8 +6047,8 @@ function mqAtriumDecor(g, P3, L){ const zA = L.zA, zL = L.zL, atr = L.levels[5],
   const screen = (a, b, la, lb) => { box(M.screen, a, b, zA, la, lb, 1.9); atr.blocks.push([a - la/2 - .05, b - lb/2 - .05, a + la/2 + .05, b + lb/2 + .05]); };
   for (const [a, b] of [[-84, -76], [-74, -76], [-84, -62], [-73, -62]]){ sofa(a, b - 1.4, 3, a, b); sofa(a - 1.9, b, 2.2, a, b); pinkChair(a + 1.6, b + .9, a, b); cyl(M.white, a, b, zA, .35, .45, .38); screen(a, b + 2.4, 3.8, .06); }
   for (const [a, b] of [[-79, -69], [-79, -57.5]]){ box(M.white, a, b, zA, 5, 1, .75); atr.blocks.push([a - 2.5, b - .5, a + 2.5, b + .5]); for (let k = -2; k <= 2; k++) for (const s2 of [-1, 1]){ const ca = a + k*1.05, cb = b + s2*.85; cyl(M.black, ca, cb, zA, .03, .45); box(M.orange, ca, cb, zA + .45, .44, .44, .06); box(M.orange, ca, cb + s2*.2, zA + .5, .44, .05, .42); seat(ca, cb, zA + .48, ca, b); } }
-  for (const [a, b] of [[-88, -55], [-69, -80.5], [-69, -56]]){ cyl(M.white, a, b, zA, .32, .5, .32); pinkChair(a + .9, b, a, b); pinkChair(a - .9, b, a, b); }
-  signs.push({ t: 'Atrium', sub: '2nd level · up the grand staircase', a: -82.3, b: -36.45, z: zL + 3.3, da: 0, db: 1, w: 4.2, bg: '#2a2622', fg: '#e9d8a6' }, { t: 'SoMa', a: -78.5, b: -82.95, z: zA + 3, da: 0, db: 1, w: 2.4, bg: '#2a2622', fg: '#efe6d2' }, { t: 'Foothill A–J  →', a: -66.95, b: -68, z: zA + 2.6, da: -1, db: 0, w: 3.2, bg: '#2a2622', fg: '#efe6d2' });
+  for (const [a, b] of [[-86.8, -55], [-69, -79.5], [-69, -56]]){ cyl(M.white, a, b, zA, .32, .5, .32); pinkChair(a + .9, b, a, b); pinkChair(a - .9, b, a, b); }
+  signs.push({ t: 'Atrium', sub: '2nd level · up the grand staircase', a: -82.3, b: -36.45, z: zL + 3.3, da: 0, db: 1, w: 4.2, bg: '#2a2622', fg: '#e9d8a6' }, { t: 'SoMa', a: -78.5, b: -81.35, z: zA + 3, da: 0, db: 1, w: 2.4, bg: '#2a2622', fg: '#efe6d2' }, { t: 'Foothill A–J  →', a: -66.95, b: -68, z: zA + 2.6, da: -1, db: 0, w: 3.2, bg: '#2a2622', fg: '#efe6d2' });
   for (const [m, arr] of parts){ const me = new THREE.Mesh(mergeGeometries(arr), m); me.receiveShadow = true; g.add(me); }
   return signs; }
 /* B55 Craft House & Kitchen and the Mission Street Pantry, as in the hotel's photos (2026). B55: a long bar in front of backlit shelves of
@@ -6087,7 +6101,7 @@ function somaPeople(g, pk, W3){ const P = SF_SOMA, R = mulberry(55), people = []
   const paths = [[[-94.3, -84], [-94.3, 70]], [[-95.7, -84], [-95.7, 70]], [[-118, -88], [-118, 70]], [[-119.4, -88], [-119.4, 70]],   // (4th Street, both sides)
     [[-92, -87.2], [-8, -87.2]], [[-92, -88.6], [-8, -88.6]], [[-118, -111.5], [-8, -111.5]], [[-118, -113], [-8, -113]]];   // (Mission Street, both sides)
   for (const pth of paths){ const [[a0, b0], [a1, b1]] = pth, L = Math.hypot(a1 - a0, b1 - b0), n = Math.round(L/9); for (let i = 0; i < n; i++) people.push({ a0, b0, ua: (a1 - a0)/L, ub: (b1 - b0)/L, L, d: R()*L, dir: R() < .5 ? 1 : -1, v: .9 + R()*.5, ph: R()*TAU }); }
-  for (const [a, b] of [[-51.5, -87.4], [-50.2, -87.8], [-46.6, -87.3], [-45.3, -87.9]]) people.push({ fixed: [a, b], bag: true, ph: R()*TAU });   // (guests with their bags under the Mission Street canopy, by the hotel's driveway)
+  for (const [a, b] of [[-52.6, -77.6], [-51.3, -78], [-45.2, -77.5], [-43.9, -78.1]]) people.push({ fixed: [a, b], bag: true, ph: R()*TAU });   // (guests with their bags at the back of the porte-cochère, by the doors)
   // the lawn in Yerba Buena Gardens: the biggest park in the pack near the gardens, away from the MLK fountain
   const lawn = (pk.data.parks || []).filter(q => q.k === 'park' && q.p.length > 8).map(q => { let cx = 0, cy = 0; for (const [x, y] of q.p){ cx += x; cy += y; } return { q, cx: cx/q.p.length, cy: cy/q.p.length }; }).sort((u, v) => Math.hypot(u.cx - 156, u.cy + 128) - Math.hypot(v.cx - 156, v.cy + 128))[0];
   const sit = [];
@@ -6129,20 +6143,28 @@ function buildMarquis(pk, g, W3){ const T = pk.blds.find(b => b.mq === 'tower');
   // a neighbor is lower, seen from outside only (so from inside the lobby you see out through the glass)
   { const cs = 1.5, A0 = -93.9, B0 = -86.7, NA = 54, NB = 109, H = new Float32Array(NA*NB), pods = pk.blds.filter(b => b.mq === 'pod'), PODH = 20.2;
     for (let j = 0; j < NB; j++) for (let i = 0; i < NA; i++){ const a = A0 + (i + .5)*cs, b = B0 + (j + .5)*cs, [x, y] = mqXY(a, b); H[j*NA + i] = inPoly(T.p, x, y) ? mqTowerH(a, b) : pods.some(p => inPoly(p.p, x, y)) ? PODH : 0; }
-    const hAt = (i, j) => i < 0 || j < 0 || i >= NA || j >= NB ? 0 : H[j*NA + i], wall = [], wuv = [], pw = [], puv = [], roof = [], crown = [], cuv = [];
-    for (let j = 0; j < NB; j++) for (let i = 0; i < NA; i++){ const h = H[j*NA + i]; if (!h) continue; const a0 = A0 + i*cs, a1 = a0 + cs, b0 = B0 + j*cs, b1 = b0 + cs, pod = h <= PODH;
+    const hAt = (i, j) => i < 0 || j < 0 || i >= NA || j >= NB ? 0 : H[j*NA + i], wall = [], wuv = [], pw = [], puv = [], roof = [], crown = [], cuv = [], gw = [], guv = [], vc = [];
+    // (the porte-cochère on Mission Street, from Street View at 760 Mission: cars drive in under the spur, 13.5 m wide, 9 m deep and 6.5 m high,
+    //  between polished maroon granite walls; the hotel's glass doors at the back. The rest of the street fronts: that granite up to about 8.5 m)
+    const PCH = 6.5, voidAt = (i, j) => i >= 26 && i <= 34 && j >= 1 && j <= 6, GR = 8.5;
+    for (let j = 0; j < NB; j++) for (let i = 0; i < NA; i++){ const h = H[j*NA + i]; if (!h) continue; const a0 = A0 + i*cs, a1 = a0 + cs, b0 = B0 + j*cs, b1 = b0 + cs, pod = h <= 25, vd = voidAt(i, j);
       tri(roof, null, P3(a0, b0, base + h), P3(a1, b0, base + h), P3(a1, b1, base + h), P3(a0, b1, base + h));
-      for (const [ni, nj, side] of [[i - 1, j, 0], [i + 1, j, 1], [i, j - 1, 2], [i, j + 1, 3]]){ const nh = hAt(ni, nj); if (nh >= h) continue;
-        let z0 = nh; if (side === 0 && !nh && a0 < -92 && b0 > -37.5 && b1 < 8) z0 = 5.5;   // (the tall glass front on 4th Street, under the tower: the lobby)
-        if (side === 2 && !nh && b0 < -85 && a0 > -57 && a1 < -40) z0 = 5.5;   // (and the Mission Street doors)
+      if (vd) tri(vc, null, P3(a0, b0, base + PCH), P3(a0, b1, base + PCH), P3(a1, b1, base + PCH), P3(a1, b0, base + PCH));   // (its ceiling)
+      for (const [ni, nj, side] of [[i - 1, j, 0], [i + 1, j, 1], [i, j - 1, 2], [i, j + 1, 3]]){ let nh = hAt(ni, nj); const nv = !vd && voidAt(ni, nj); if (nh >= h && !nv) continue;
+        let z0 = nh, z1 = h; if (nv){ z0 = 0; z1 = PCH; } else if (vd && !nh) z0 = PCH;   // (the walls round the porte-cochère, facing in; its open front)
+        if (side === 0 && !nh && a0 < -92 && b0 > -37.5 && b1 < 8) z0 = 5.5;   // (the tall glass front on 4th Street, under the tower: the lobby)
         const [p, q] = side === 0 ? [[a0, b1], [a0, b0]] : side === 1 ? [[a1, b0], [a1, b1]] : side === 2 ? [[a0, b0], [a1, b0]] : [[a1, b1], [a0, b1]], along = side < 2 ? [p[1], q[1]] : [p[0], q[0]];
-        const U0 = along[0]/(pod ? 3 : 12), U1 = along[1]/(pod ? 3 : 12), quad = (A, Bu, za, zb) => tri(A, Bu, P3(p[0], p[1], base + za), P3(q[0], q[1], base + za), P3(q[0], q[1], base + zb), P3(p[0], p[1], base + zb), [U0, za/3, U1, za/3, U1, zb/3, U0, za/3, U1, zb/3, U0, zb/3]);
-        if (pod) quad(pw, puv, z0, h); else { const ZC = 96; if (z0 < ZC) quad(wall, wuv, z0, Math.min(h, ZC)); if (h > ZC) quad(crown, cuv, Math.max(z0, ZC), h); } } }   // (up top, from the 33rd floor, the jukebox: mostly glass between the piers)
+        const U0 = along[0]/(pod ? 3 : 12), U1 = along[1]/(pod ? 3 : 12), quad = (A, Bu, za, zb, k = 1, Ua = U0, Ub = U1) => tri(A, Bu, P3(p[0], p[1], base + za), P3(q[0], q[1], base + za), P3(q[0], q[1], base + zb), P3(p[0], p[1], base + zb), [Ua, za/k, Ub, za/k, Ub, zb/k, Ua, za/k, Ub, zb/k, Ua, zb/k]), G0 = along[0]/1.5, G1 = along[1]/1.5;
+        if (nv){ quad(gw, guv, 0, PCH, 1.5, G0, G1); continue; }
+        if (!nh && z0 < GR){ quad(gw, guv, z0, GR, 1.5, G0, G1); z0 = GR; }   // (the maroon granite at the foot of the street fronts)
+        if (pod) quad(pw, puv, z0, z1); else { const ZC = 96; if (z0 < ZC) quad(wall, wuv, z0, Math.min(z1, ZC)); if (z1 > ZC) quad(crown, cuv, Math.max(z0, ZC), z1); } } }
+    mesh(gw, new THREE.MeshStandardMaterial({ map: placeTexture('marqgran'), roughness: .3, metalness: .1 }), guv); mesh(vc, std(0xf2efe8, .9), null, false);   // (up top, from the 33rd floor, the jukebox: mostly glass between the piers)
     const twr = canvasTex(512, 128, (x, w, h) => { for (let k = 0; k < 3; k++){ const o = k*128; x.fillStyle = '#ddd5c4'; x.fillRect(o, 0, 128, h); x.fillStyle = '#7d7468'; x.fillRect(o + 26, 30, 76, 66); x.fillStyle = '#2b3a47'; x.fillRect(o + 31, 35, 66, 56); x.fillStyle = '#4d6a80'; x.fillRect(o + 31, 35, 66, 10); x.fillStyle = '#f1ede4'; x.fillRect(o, 0, 7, h); x.fillRect(o + 22, 96, 84, 5); }
-      x.fillStyle = '#f1ede4'; x.fillRect(384, 0, 128, h); x.fillStyle = '#26405a'; x.fillRect(396, 0, 104, h); x.fillStyle = '#4f7391'; x.fillRect(396, 0, 104, 22); x.fillStyle = '#1b2c3d'; x.fillRect(396, 100, 104, 8); x.fillStyle = '#9fb3c2'; x.fillRect(447, 0, 2, h); });   // (cream precast bays and, every fourth bay, a dark blue glass slot)
+      x.fillStyle = '#e6dfd2'; x.fillRect(384, 0, 128, h); { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#9db3c4'); gr.addColorStop(.55, '#5f7d96'); gr.addColorStop(1, '#3f5a72'); x.fillStyle = gr; x.fillRect(400, 0, 96, h); }
+      x.fillStyle = '#d5dde2'; x.fillRect(400, 0, 96, 3); x.fillRect(400, 62, 96, 2); x.fillRect(447, 0, 2, h); x.fillRect(400, 0, 2, h); x.fillRect(494, 0, 2, h); });   // (cream precast bays and, every fourth bay, a slot of silvery mirror glass on a fine grid, as in the photos)
     mesh(wall, new THREE.MeshStandardMaterial({ map: twr, roughness: .6, metalness: .05 }), wuv);
     const ctx = canvasTex(512, 128, (x, w, h) => { for (let k = 0; k < 2; k++){ const o = k*128; x.fillStyle = '#ddd5c4'; x.fillRect(o, 0, 128, h); x.fillStyle = '#7d7468'; x.fillRect(o + 36, 34, 56, 58); x.fillStyle = '#2b3a47'; x.fillRect(o + 40, 38, 48, 50); x.fillStyle = '#f1ede4'; x.fillRect(o, 0, 7, h); }   // (Nov 29, from the photo: up the crown the cream piers, with their small square windows, are as wide as the glass between them)
-      for (let k = 2; k < 4; k++){ const o = k*128; x.fillStyle = '#2f4c68'; x.fillRect(o, 0, 128, h); x.fillStyle = '#6f93b0'; x.fillRect(o, 0, 128, 40); x.fillStyle = '#4f7391'; x.fillRect(o, 64, 128, 18); x.fillStyle = '#c9d2d8'; x.fillRect(o, 0, 3, h); x.fillRect(o + 63, 0, 2, h); x.fillRect(o, 62, 128, 3); x.fillRect(o, 125, 128, 3); } });
+      for (let k = 2; k < 4; k++){ const o = k*128; x.fillStyle = '#4f6f8a'; x.fillRect(o, 0, 128, h); x.fillStyle = '#93adc0'; x.fillRect(o, 0, 128, 40); x.fillStyle = '#4f7391'; x.fillRect(o, 64, 128, 18); x.fillStyle = '#c9d2d8'; x.fillRect(o, 0, 3, h); x.fillRect(o + 63, 0, 2, h); x.fillRect(o, 62, 128, 3); x.fillRect(o, 125, 128, 3); } });
     mesh(crown, new THREE.MeshStandardMaterial({ map: ctx, roughness: .25, metalness: .35 }), cuv); mesh(pw, new THREE.MeshStandardMaterial({ map: placeTexture('marqpod'), roughness: .8 }), puv); mesh(roof, std(0xb9b4aa, .85)); }
   // the jukebox: glass barrel vaults over each setback, ending in a half-round fan window (rays and rings, as in the photos): down the spur to Mission,
   // along the wing to 4th Street, and the two big ones on the crown each way
@@ -6157,30 +6179,40 @@ function buildMarquis(pk, g, W3){ const T = pk.blds.find(b => b.mq === 'tower');
         x.lineWidth = 9; for (const r of [30, 110, 180, 250]){ x.beginPath(); x.arc(c, c, r, Math.PI, 0); x.stroke(); } x.clearRect(0, c + 2, w, h); }, false);
     const vG = canvasTex(256, 256, (x, w, h) => { x.fillStyle = 'rgba(120,160,190,.25)'; x.fillRect(0, 0, w, h); x.strokeStyle = '#3b3128'; x.lineWidth = 8; for (let i = 0; i <= w; i += 64){ x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); } x.beginPath(); x.moveTo(0, 0); x.lineTo(w, 0); x.moveTo(0, h); x.lineTo(w, h); x.stroke(); });
     const glassFanM = new THREE.MeshStandardMaterial({ map: fanG, transparent: true, depthWrite: false, metalness: .3, roughness: .08, side: THREE.DoubleSide }), glassVaultM = new THREE.MeshStandardMaterial({ map: vG, transparent: true, depthWrite: false, metalness: .3, roughness: .08, side: THREE.DoubleSide });
-    for (const [a, b, z, r, da, db, Lv] of [[-48.4, -85.2, 48, 4, 0, -1, 5.2], [-48.4, -80, 57, 4, 0, -1, 5], [-48.4, -75, 66, 4, 0, -1, 5], [-48.4, -70, 75, 4.5, 0, -1, 5], [-48.4, -65, 105, 5, 0, -1, 7], [-48.4, -45.1, 116, 6, 0, -1, 3],   // (each tier's front, at its top)
-      [-43, -42, 116, 8, 0, -1, 6], [-43, -36, 126, 6.5, 0, -1, 6], [-41, -12, 116, 6, 0, 1, 5], [-43, -18, 126, 6.5, 0, 1, 6],   // (set into the crown's faces)
-      [-92.4, -23.8, 73, 4, -1, 0, 9.4], [-83, -23.8, 82, 4, -1, 0, 9], [-74, -30.3, 91, 4, -1, 0, 9], [-65, -30.3, 100, 4.5, -1, 0, 8.6], [-56.4, -30.3, 116, 5, -1, 0, 4]]){
+    // (each tier's front, at its top; Nov 30: the biggest, the one The View Lounge looks out of, faces 4th Street, as in the hotel's photo and Google's 3D view.
+    //  Under each fan a glass bay narrows down the face to a point, the 'jukebox' look in the photos from Yerba Buena Gardens)
+    const podsF = pk.blds.filter(q => q.mq === 'pod'), hAtAB = (a, b) => { const [x, y] = mqXY(a, b); return inPoly(T.p, x, y) ? mqTowerH(a, b) : podsF.some(q => inPoly(q.p, x, y)) ? 20.2 : 0; }, cones = [], hoods = [];
+    for (const [a, b, z, r, da, db, Lv] of [[-48.15, -85.2, 24.5, 5.5, 0, -1, 4.8], [-48.4, -80, 48, 4, 0, -1, 5], [-48.4, -75, 57, 4, 0, -1, 5], [-48.4, -70, 66, 4, 0, -1, 5], [-48.4, -65, 75, 4.5, 0, -1, 5], [-48.4, -60, 105, 5, 0, -1, 7], [-48.4, -45.1, 116, 6, 0, -1, 3],
+      [-52, -32.85, 116, 8, -1, 0, 6], [-43, -42, 116, 6, 0, -1, 5], [-43, -36, 126, 6.5, 0, -1, 6], [-41, -12, 116, 6, 0, 1, 5], [-43, -18, 126, 6.5, 0, 1, 6],   // (set into the crown's faces)
+      [-92.4, -23.85, 48, 4.5, -1, 0, 9], [-75, -30.3, 82, 4, -1, 0, 9], [-65, -30.3, 100, 4.5, -1, 0, 8.6], [-56.4, -30.3, 116, 5, -1, 0, 4]]){
       const [dx, dy] = mqXY(da, db), rot = Math.atan2(dx, -dy), at = P3(a, b, base + z), place = q => { q.rotateY(rot); q.translate(...at); return q; };
-      const big = a === -43 && b === -42;
+      const big = a === -52 && b === -32.85;
+      { const below = hAtAB(a + da*1.2, b + db*1.2), hc = Math.min(r*2.3, z - below - .6); if (hc > 2 && z > 30){ const q = new THREE.ConeGeometry(r*.8, hc, 16, 1, true, -Math.PI/2, Math.PI); q.rotateZ(Math.PI); q.translate(0, -hc/2, .02); cones.push(place(q)); } }
+      { const q = new THREE.TorusGeometry(r + .35, .42, 6, 20, Math.PI); q.translate(0, 0, .12); hoods.push(place(q)); }
       { const q = new THREE.CylinderGeometry(r, r, Lv, 20, 1, true, -Math.PI/2, Math.PI); q.rotateX(-Math.PI/2); q.translate(0, 0, -Lv/2 + .02); (big ? vaultsG : vaults).push(place(q)); }   // (the vault runs back from the fan window, over the setback)
       { const q = new THREE.CircleGeometry(r, 20, 0, Math.PI); q.translate(0, 0, .03); (big ? fansG : fans).push(place(q)); }
       { const q = new THREE.TorusGeometry(r, .22, 6, 20, Math.PI); q.translate(0, 0, .05); frames.push(place(q)); } }
-    for (const [arr, m] of [[vaults, vaultM], [fans, fanM], [frames, frameM], [vaultsG, glassVaultM], [fansG, glassFanM]]){ const me = new THREE.Mesh(mergeGeometries(arr.map(q => q.index ? q.toNonIndexed() : q)), m); me.castShadow = true; g.add(me); } }
+    for (const [arr, m] of [[vaults, vaultM], [fans, fanM], [frames, frameM], [vaultsG, glassVaultM], [fansG, glassFanM], [cones, vaultM], [hoods, std(0xd9d0c0, .75)]]){ if (!arr.length) continue; const me = new THREE.Mesh(mergeGeometries(arr.map(q => q.index ? q.toNonIndexed() : q)), m); me.castShadow = true; g.add(me); } }
   // the street fronts: tall glass on 4th Street with the doors and a canopy, the Mission Street doors; signs (names as text)
   const signs = [];
   { const glass = new THREE.MeshStandardMaterial({ color: 0x2c3e4a, metalness: .5, roughness: .1, transparent: true, opacity: .55, side: THREE.DoubleSide }), mull = std(0x3b3f44, .4, .6), gl = [], mu = [];
     const front = (a, b0, b1, gap) => { for (let b = b0; b < b1 - .01; b += 1.5){ const e = Math.min(b1, b + 1.5); if (gap && e > gap[0] + .01 && b < gap[1] - .01) continue; tri(gl, null, P3(a, b, base), P3(a, e, base), P3(a, e, base + 5.5), P3(a, b, base + 5.5)); const q = new THREE.BoxGeometry(.12, 5.5, .12); q.translate(...P3(a - .02, b, base + 2.75)); mu.push(q); } };
     front(-92.4, -36.9, -10.7, [-27, -21]); front(-92.4, -10.7, 7.6);   // (and B55's windows on 4th Street) { const q = new THREE.BoxGeometry(.2, .3, 26.2); q.rotateY(Math.PI/4); q.translate(...P3(-92.45, -23.8, base + 5.4)); mu.push(q); }
-    for (let a = -56.4; a < -40.41; a += 1.6){ const e = Math.min(-40.4, a + 1.6); tri(gl, null, P3(e, -85.2, base), P3(a, -85.2, base), P3(a, -85.2, base + 5.5), P3(e, -85.2, base + 5.5)); }
+    for (let a = -54.9; a < -41.41; a += 1.5){ const e = Math.min(-41.4, a + 1.5); tri(gl, null, P3(e, -76.25, base), P3(a, -76.25, base), P3(a, -76.25, base + 3.4), P3(e, -76.25, base + 3.4)); const q = new THREE.BoxGeometry(.1, 3.4, .1); q.translate(...P3(a, -76.3, base + 1.7)); mu.push(q); }   // (the glass doors at the back of the porte-cochère)
+    { const q = new THREE.BoxGeometry(13.5, .25, .2); q.rotateY(Math.PI/4); q.translate(...P3(-48.15, -76.3, base + 3.45)); mu.push(q); }
+    // (over the porte-cochère, as at 760 Mission: a white band with the name, then a tall glass bay with three flags out over the street)
+    for (let a = -53.4; a < -42.91; a += 1.5){ const e = a + 1.5; tri(gl, null, P3(a, -85.25, base + 9.4), P3(e, -85.25, base + 9.4), P3(e, -85.25, base + 19.6), P3(a, -85.25, base + 19.6)); const q = new THREE.BoxGeometry(.14, 10.2, .14); q.translate(...P3(a, -85.3, base + 14.5)); mu.push(q); }
     mesh(gl, glass, null, false); g.add(new THREE.Mesh(mergeGeometries(mu.map(q => q.index ? q.toNonIndexed() : q)), mull));
     const bronze = std(0x4a3f35, .5, .4), can = [];
     { const q = new THREE.BoxGeometry(4, .35, 9); q.rotateY(Math.PI/4); q.translate(...P3(-94.4, -24, base + 4.3)); can.push(q); }   // (the canopy over the 4th Street doors)
     { const q = new THREE.BoxGeometry(3.8, .02, 8.8); q.rotateY(Math.PI/4); q.translate(...P3(-94.4, -24, base + 4.11)); g.add(new THREE.Mesh(q, new THREE.MeshBasicMaterial({ color: 0xffd9a3 }))); }   // (its warm-lit underside)
-    { const q = new THREE.BoxGeometry(12, .35, 4); q.rotateY(Math.PI/4); q.translate(...P3(-48.4, -87.2, base + 4.3)); can.push(q); }   // (and over the Mission Street doors)
+    { const q = new THREE.BoxGeometry(14.6, 1.6, .25); q.rotateY(Math.PI/4); q.translate(...P3(-48.15, -85.32, base + 7.3)); g.add(new THREE.Mesh(q, std(0xf2efe8, .6))); }   // (the white band over the porte-cochère)
+    for (const a of [-51.6, -48.15, -44.7]){ const q = new THREE.CylinderGeometry(.05, .05, 4.2, 6); q.rotateX(.7); q.translate(0, 0, 0); const [dx, dy] = mqXY(0, -1); const pole = new THREE.Mesh(q, std(0xd9d9d9, .4, .6)); pole.position.set(...P3(a, -86.5, base + 10.6)); pole.rotation.y = Math.atan2(dx, -dy); g.add(pole);
+      const fl = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .95), new THREE.MeshStandardMaterial({ color: a < -50 ? 0x8b1a2b : a > -46 ? 0xf3f3f3 : 0x1f3a7a, side: THREE.DoubleSide, roughness: .9 })); fl.position.set(...P3(a, -87.9, base + 11.2)); fl.rotation.y = Math.atan2(dx, -dy) + Math.PI/2; g.add(fl); }   // (flags on poles out over the sidewalk: colors a guess)
     for (const [a, b] of [[-96.2, -28.3], [-96.2, -19.7]]){ const q = new THREE.CylinderGeometry(.12, .12, 4.2, 8); q.translate(...P3(a, b, packGround(pk, ...mqXY(a, b)) + 2.1)); can.push(q); }
     g.add(new THREE.Mesh(mergeGeometries(can.map(q => q.index ? q.toNonIndexed() : q)), bronze));
     signs.push({ t: 'MARRIOTT MARQUIS', a: -96.45, b: -24, z: base + 4.3, da: -1, db: 0, w: 8.6, bg: '#e6dccb', fg: '#a3162c' },   // (red letters on the stone band over the doors, as in the hotel's photo)
-       { t: 'MARRIOTT MARQUIS', sub: '780 Mission Street', a: -48.4, b: -89.25, z: base + 4.3, da: 0, db: -1, w: 6, bg: '#2a2622', fg: '#efe6d2' },
+       { t: 'MARRIOTT MARQUIS', a: -48.15, b: -85.5, z: base + 7.3, da: 0, db: -1, w: 7.2, bg: '#f2efe8', fg: '#3a3330' },   // (the name on the white band over the porte-cochère, from Street View)
       { t: 'B55 Craft House & Kitchen', a: -92.5, b: -2, z: base + 3.6, da: -1, db: 0, w: 6, bg: '#1c1c1c', fg: '#e9b65c' }, { t: 'Mission Street Pantry', a: -70, b: -85.3, z: base + 3.6, da: 0, db: -1, w: 6, bg: '#30402f', fg: '#f3ead6' }); }
   // glass pyramids over the podium roof at Mission & 4th (seen from the tower)
   { const geos = []; const top = base + 20.2;
@@ -6238,7 +6270,7 @@ function buildMarquis(pk, g, W3){ const T = pk.blds.find(b => b.mq === 'tower');
       { t: 'San Francisco Marriott Marquis', a: -57.9, b: -23.75, z: zL + 3.6, da: -1, db: 0, w: 9, bg: '#2a2622', fg: '#e9d8a6' }); }
   mqUpstairsDecor(g, P3, L);
   mqMeetDecor(g, P3, L); signs.push(...mqGGDecor(g, P3, L), ...mqAtriumDecor(g, P3, L), ...mqDiningDecor(g, P3, L));
-    signs.push({ t: 'THE VIEW', sub: 'Lounge · 39th floor', a: -36.0, b: -32, z: L.zV + 3.2, da: -1, db: 0, w: 3.4, bg: '#1b1410', fg: '#e9d8a6' });
+    signs.push({ t: 'THE VIEW', sub: 'Lounge · 39th floor', a: -42.15, b: -39.82, z: L.zV + 3.2, da: 0, db: 1, w: 3.4, bg: '#1b1410', fg: '#e9d8a6' });
   // the meeting levels' signs: room names over the doors (by room name, as the hotel signs them)
   { const zG = L.zG, zY = L.zY; 
     signs.push({ t: 'Golden Gate Foyer', a: -86.6, b: 5, z: zG + 3.1, da: 1, db: 0, w: 6 }, 
@@ -6309,16 +6341,16 @@ function somaDo(o){ const L = MQ.L; if (!L) return null;
     if (a > -74.8 && a < -39.4 && b > 22.4 && b < 42.4) return { label: '🍽️ Golden Gate A', go: () => banner('🍽️ Golden Gate A', 'Set for a luncheon: rounds of ten, the stage at the far end. Find a chair and sit down') };
     if (a > -74.8 && a < -39.4 && b > 4 && b < 22.1){ if (Math.abs(b - 5) < 1.4 || Math.abs(b - 21.1) < 1.4) return { label: '🥤 Order at the bar', go: () => openPlaceMenu('Golden Gate B reception', 'food') }; return null; }
     return null; }
-  if (on(L.zV)){ if (a > -41 && a < -36 && b > -37 && b < -27) return { label: '🍸 Order at the bar', go: () => openPlaceMenu('The View Lounge', 'food') };
+  if (on(L.zV)){ if (a > -47.15 && a < -37.15 && b > -39.85 && b < -34.85) return { label: '🍸 Order at the bar', go: () => openPlaceMenu('The View Lounge', 'food') };
     return { label: '🛗 Elevator down to the lobby', go: () => mqGo(-60, -14.25, L.zL, -1, 0, '🏨 Marriott Marquis lobby') }; }
   if (on(L.zR)){ if (a > -19.6) return { label: '🌉 Look out the window', go: () => banner('🌇 The view from the 30th floor', 'Out over SoMa to the northeast: SFMOMA and Yerba Buena below, Salesforce Tower and the Financial District, and the Bay Bridge out over the bay') };
     return { label: '🛗 Elevator down to the lobby', go: () => mqGo(-60, -32.75, L.zL, -1, 0, '🏨 Marriott Marquis lobby') }; }
   if (on(L.zL)){
     if (Math.hypot(a + 59.3, b + 32.75) < 2.2) return { label: '🛗 Up to your room (30th floor)', go: () => mqGo(-24.1, 11.2, L.zR, 1, 0, '🛏️ Your room on the 30th floor', 'A king room looking northeast over SoMa. Walk to the window!') };
     if (Math.hypot(a + 59.3, b + 14.25) < 2.2) return { label: '🛗 Up to The View Lounge (39)', go: () => { const hr = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hourCycle: 'h23' }).format(new Date());
-      if (hr < 16) { banner('🍸 The View Lounge opens at 4 PM', 'Up on the 39th floor under the big fan window: open daily 4 PM to midnight (San Francisco time)'); return; } mqGo(-39.6, -26, L.zV, -.2, -1, '🍸 The View Lounge', '39 floors up, under the jukebox\'s big fan window. Open daily 4 PM to midnight'); } };
+      if (hr < 16) { banner('🍸 The View Lounge opens at 4 PM', 'Up on the 39th floor under the big fan window: open daily 4 PM to midnight (San Francisco time)'); return; } mqGo(-36.15, -36.25, L.zV, -1, .2, '🍸 The View Lounge', '39 floors up, under the jukebox\'s big fan window. Open daily 4 PM to midnight'); } };
     if (a > -69 && a < -62 && b > -31 && b < -16) return { label: '🛎️ Front desk', go: () => banner('🛎️ Welcome to the San Francisco Marriott Marquis', 'The meeting levels are down the escalators by the windows: the Golden Gate level (B2), then the Yerba Buena level (Lower B2)') };
-    if (Math.hypot(a + 48.4, b + 87.5) < 4.5) return { label: '🚪 Go in (Mission Street doors)', go: () => mqGo(-63, -57.5, L.zL, 0, 1, '🏨 Marriott Marquis', 'By the Mission Street Pantry. The lobby is straight ahead, up the hall') };
+    if (a > -55 && a < -41.3 && b > -80 && b < -75.5) return { label: '🚪 Go in (Mission Street doors)', go: () => mqGo(-63, -57.5, L.zL, 0, 1, '🏨 Marriott Marquis', 'By the Mission Street Pantry. The lobby is straight ahead, up the hall') };
     const hr = sfHour();
     if (a > -78 && a < -75.6 && b > -8 && b < 5.6) return { label: '🍔 Order at B55', go: () => { if (hr >= 6.5 && hr < 10.5) openPlaceMenu('B55 Craft House & Kitchen · breakfast', 'food'); else if (hr >= 17 && hr < 22) openPlaceMenu('B55 Craft House & Kitchen', 'food'); else banner('🍔 B55 is closed right now', 'Breakfast buffet 6:30 to 10:30 AM, dinner 5 to 10 PM (San Francisco time). The Mission Street Pantry is open for a snack'); } };
     if (a > -80 && a < -62 && b > -72.5 && b < -62) return { label: '🥐 Mission Street Pantry', go: () => { if (hr >= 6 && hr < 23) openPlaceMenu('Mission Street Pantry', 'food'); else banner('🥐 The Pantry is closed', 'Open 6 AM to 11 PM (San Francisco time)'); } }; }

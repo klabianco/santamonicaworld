@@ -5229,11 +5229,11 @@ function buildSF(D){ const g = new THREE.Group(), L = SF.LAND, W3 = (x, y, h) =>
     const fleet = new THREE.Group(); for (const [x, y, a, r] of boats){ const b = proto[Math.floor(r*proto.length)].clone(); b.position.set(...W3(x, y, 0)); b.rotation.y = a + (r - .5)*.06; fleet.add(b); }
     g.add(bakeByMat(fleet)); SF.boats = boats.length; }
   // out in the bay: Alcatraz (with the cellhouse and lighthouse), Angel Island, and the Golden Gate Bridge, seen through the haze
-  { const far = c => new THREE.MeshLambertMaterial({ color: c, fog: false }), A = D.alc;
-    const isl = new THREE.Mesh(slab(A.o, -2, 22), far(0x8a8f7a)); g.add(isl); add(A.b.map(B => slab(B.p, 22, 22 + Math.min(14, B.h))), far(0xd8d2c4));
-    if (A.lh){ const lh = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2, A.lh.height, 8), far(0xf0eee8)); lh.position.set(...W3(A.lh.center[0], A.lh.center[1], 22 + A.lh.height/2)); g.add(lh); }
+  { const far = c => new THREE.MeshLambertMaterial({ color: c, emissive: new THREE.Color(c).multiplyScalar(.3), fog: false }), A = D.alc;   // (a little glow of their own: lit from behind they'd go black, but across the bay you still see their color)
+    sfAlcatraz(A, g, W3, slab, far);
     const K = .6, sc = f => f.map(v => v*K);   // (past the camera's reach, so drawn 60% as far and 60% as big: they look the same size from the Wharf)
-    g.add(new THREE.Mesh(slab(sc(D.ang), -2, 240*K), far(0x4f6b4a)));
+    { const P = sc(D.ang), m = P.length/2; let ax = 0, ay = 0; for (let i = 0; i < m; i++){ ax += P[i*2]/m; ay += P[i*2 + 1]/m; }   // Angel Island: a green hill in steps up to Mount Livermore (240 m, drawn at 60%), not a cliff
+      for (const [k, h0, h1, c] of [[1, -2, 22, 0x6d7a52], [.8, 22, 55, 0x5d7347], [.6, 55, 88, 0x55703f], [.4, 88, 118, 0x4f6b3c], [.2, 118, 144, 0x4a6438]]) g.add(new THREE.Mesh(slab(P.map((v, i) => i % 2 ? ay + (v - ay)*k : ax + (v - ax)*k), h0, h1), far(c))); }
     const T = D.gg.towers, orange = far(0xc0362c), [a, b] = D.gg.deckEnds.map(q => q.map(v => v*K)), dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy), ux = dx/len, uy = dy/len;   // the Golden Gate Bridge: two towers, the deck, the main cables
     for (const t of T){ const cx = t.center[0]*K, cy = t.center[1]*K; for (const sd of [-1, 1]){ const tw = new THREE.Mesh(new THREE.BoxGeometry(6*K, 227*K, 6*K), orange); tw.position.set(...W3(cx - uy*sd*12*K, cy + ux*sd*12*K, 113*K)); g.add(tw); } const xb = new THREE.Mesh(new THREE.BoxGeometry(4*K, 8*K, 30*K), orange); xb.position.set(...W3(cx, cy, 215*K)); xb.rotation.y = Math.atan2(dy, dx); g.add(xb); }
     const deck = new THREE.Mesh(new THREE.BoxGeometry(len, 6*K, 27*K), orange); deck.position.set(...W3((a[0] + b[0])/2, (a[1] + b[1])/2, 67*K)); deck.rotation.y = Math.atan2(dy, dx); g.add(deck);
@@ -5384,6 +5384,39 @@ function sfCruiseRide(o, w){ const P = sfCruisePose(), A = P.A; if (A.cy !== w.c
   if (!A.docked && !w.told){ w.told = true; sfx(150, 1.2, 'sawtooth', .05, 0, -20); banner('⛴️ Off we go!', 'Out into the bay. That\'s Alcatraz ahead: the old prison island, a National Park now'); }
   const s = w.seat ?? 0, lx = -6 + (s % 5)*3 - .5, lz = (s < 5 ? -1.6 : 1.6), cy2 = Math.cos(P.yaw), sy2 = Math.sin(P.yaw), wx = P.x + lx*cy2 - lz*sy2*0, wy = P.y + lx*sy2;
   const bx = SF.X + P.x + lx*cy2 + lz*sy2, bz = SF.Z - P.y - lx*sy2 + lz*cy2; o.x = bx/U; o.y = bz/U; w.py = 5.15; o.gh = w.py; o.onLand = true; w.p = { sit: true }; o.ang = -P.yaw; return; }   // (on the benches, facing the bow)
+/* Alcatraz from the Wharf and the Bay Cruise (from photos and the island's map; building roles from their size and place, so approximate):
+   tan rock cliffs in steps up to a green-topped crown about 40 m up, the long cellhouse on top with the lighthouse at its south end,
+   Building 64 by the dock with UNITED STATES PENITENTIARY on it (and INDIANS WELCOME, painted in the 1969 occupation), the New Industries
+   building along the west shore, the rusty water tower and the power house smokestack, and the empty parade ground at the south end. */
+function sfAlcatraz(A, g, W3, slab, far){ const o = A.o, n = o.length/2; let cx = 0, cy = 0; for (let i = 0; i < n; i++){ cx += o[i*2]/n; cy += o[i*2 + 1]/n; }
+  const inset = k => o.map((v, i) => i % 2 ? cy + (v - cy)*k : cx + (v - cx)*k), LAY = [[1, -2, 9, 0x8c7a5f], [.9, 9, 19, 0x857257], [.76, 19, 27, 0x6f7b4f], [.55, 27, 31, 0x667548]];
+  for (const [k, h0, h1, c] of LAY) g.add(new THREE.Mesh(slab(inset(k), h0, h1), far(c)));
+  const inPoly = (p, x, y) => { let c2 = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2){ const a = p[i], b = p[i + 1], c3 = p[j], d = p[j + 1]; if ((b > y) !== (d > y) && x < (c3 - a)*(y - b)/(d - b) + a) c2 = !c2; } return c2; };
+  const groundAt = (x, y) => { let h = 9; for (const [k, , h1] of LAY) if (inPoly(inset(k), x, y)) h = h1; return h; };
+  const cen = p => { let sx = 0, sy = 0; const m = p.length/2; for (let i = 0; i < m; i++){ sx += p[i*2]/m; sy += p[i*2 + 1]/m; } return [sx, sy]; };
+  const walls = [], roofs = [], b64 = [];
+  for (const B of A.b){ const [bx, by] = cen(B.p); if (B.h >= 20) continue; const big = (Math.max(...B.p.filter((v, i) => i % 2 === 0)) - Math.min(...B.p.filter((v, i) => i % 2 === 0)));
+    const is64 = bx > -570 && bx < -490 && by > 2000 && by < 2080, cell = bx > -680 && bx < -590 && by > 1995 && by < 2070, base = is64 ? 4 : groundAt(bx, by) - .5, h = is64 ? 17 : cell ? 13 : B.h > 8.5 ? 10 : Math.min(9, B.h);
+    (is64 ? b64 : walls).push(slab(B.p, base, base + h)); roofs.push(slab(B.p, base + h, base + h + .4));
+    if (is64) A.b64 = { x: Math.max(...B.p.filter((v, i) => i % 2 === 0)), y: by, top: base + h }; }
+  const ni = q => q.index ? q.toNonIndexed() : q, concrete = far(0xd9d1bd); if (walls.length) g.add(new THREE.Mesh(mergeGeometries(walls.map(ni)), concrete)); if (b64.length) g.add(new THREE.Mesh(mergeGeometries(b64.map(ni)), far(0xc9bfa6)));
+  g.add(new THREE.Mesh(mergeGeometries(roofs.map(ni)), far(0x7d776c)));
+  // a band of dark windows round the cellhouse, and the sign on Building 64 facing the dock
+  if (A.b64){ const sg = new THREE.Mesh(new THREE.PlaneGeometry(26, 4.2), new THREE.MeshBasicMaterial({ fog: false, map: canvasTex(512, 84, (x, w, h) => { x.fillStyle = '#f2efe6'; x.fillRect(0, 0, w, h); x.fillStyle = '#1d1d1d'; x.font = 'bold 34px Arial, sans-serif'; x.textAlign = 'center'; x.fillText('UNITED STATES PENITENTIARY', w/2, 66);
+      x.fillStyle = '#b3261e'; x.font = 'bold 22px Georgia, serif'; x.fillText('INDIANS WELCOME', w/2, 26); }, false) })); sg.position.set(...W3(A.b64.x + .4, A.b64.y, A.b64.top - 3.5)); sg.rotation.y = Math.PI/2; g.add(sg); }
+  // the lighthouse (white, a black lantern on top) at the cellhouse's south end
+  if (A.lh){ const [lx, ly] = A.lh.center, b0 = groundAt(lx, ly) - .5, Hh = A.lh.height; const t = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.3, Hh, 10), far(0xf2f0ea)); t.position.set(...W3(lx, ly, b0 + Hh/2)); g.add(t);
+    const lan = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 2.4, 10), far(0x1e1e1e)); lan.position.set(...W3(lx, ly, b0 + Hh + 1.2)); g.add(lan); const cap = new THREE.Mesh(new THREE.ConeGeometry(2, 1.6, 10), far(0x1e1e1e)); cap.position.set(...W3(lx, ly, b0 + Hh + 3.2)); g.add(cap); }
+  // the rusty water tower on its legs (with the occupation's words still on it) and the power house smokestack, at the north end
+  { const [wx, wy] = [-700, 2152], b0 = groundAt(wx, wy), tank = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 6, 14), far(0x8a5a44)); tank.position.set(...W3(wx, wy, b0 + 17)); g.add(tank);
+    const top = new THREE.Mesh(new THREE.ConeGeometry(5.3, 2, 14), far(0x6e4636)); top.position.set(...W3(wx, wy, b0 + 21)); g.add(top);
+    for (const [dx, dy] of [[-3.5, -3.5], [3.5, -3.5], [-3.5, 3.5], [3.5, 3.5]]){ const lg = new THREE.Mesh(new THREE.CylinderGeometry(.25, .3, 14, 6), far(0x6e4636)); lg.position.set(...W3(wx + dx, wy + dy, b0 + 7)); g.add(lg); }
+    const words = new THREE.Mesh(new THREE.CylinderGeometry(5.05, 5.05, 3, 14, 1, true, Math.PI*.9, Math.PI*.6), new THREE.MeshBasicMaterial({ fog: false, transparent: true, side: THREE.DoubleSide, map: canvasTex(256, 48, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#f4efe6'; x.font = 'bold 15px Arial, sans-serif'; x.textAlign = 'center'; x.fillText('PEACE AND FREEDOM · WELCOME', w/2, 20); x.fillText('HOME OF THE FREE INDIAN LAND', w/2, 40); }, false) }));
+    words.position.set(...W3(wx, wy, b0 + 17)); g.add(words);
+    const [sx, sy] = [-790, 2196], s0 = groundAt(sx, sy) - 2, st = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.8, 30, 10), far(0xb9b2a2)); st.position.set(...W3(sx, sy, s0 + 15)); g.add(st); }
+  // greenery and rubble: low dark green clumps on the terraces, gray rubble on the parade ground at the south end
+  { const geos = [], rub = [], R = mulberry(81); for (let k = 0; k < 140; k++){ const x = -860 + R()*450, y = 1860 + R()*360; if (!inPoly(inset(.9), x, y)) continue; const h = groundAt(x, y), q = new THREE.IcosahedronGeometry(2 + R()*3, 0); q.scale(1, .55, 1); q.translate(...W3(x, y, h + .6)); (y < 1975 && x > -560 ? rub : geos).push(q); }
+    if (geos.length) g.add(new THREE.Mesh(mergeGeometries(geos), far(0x4f6a3a))); if (rub.length) g.add(new THREE.Mesh(mergeGeometries(rub), far(0x9d968a))); } }
 /* The Wharf as it is now (Nov 2026): Alioto's restaurant (No. 8, at Taylor and the wharf) closed in 2020 and was torn down in January 2026;
    Alioto's Plaza opened on its footprint on Sept 2, 2026 (picnic tables, benches facing the bay, wave-shaped seats, plantings, a pop-up kiosk).
    The San Francisco Carousel on Pier 39 is drawn as the carousel itself, not as a building. */
@@ -8253,7 +8286,7 @@ function pathSeg(a, b, w){ const s0 = Math.min(a[0], b[0]) - w, s1 = Math.max(a[
 function onPath(s, t){ const L = PATHS.get(Math.floor(s/PATH_C)*100000 + Math.floor(t/PATH_C)); if (!L) return false;
   for (let i = 0; i < L.length; i += 5){ const ax = L[i], ay = L[i + 1], bx = L[i + 2], by = L[i + 3], dx = bx - ax, dy = by - ay, q = clamp(((s - ax)*dx + (t - ay)*dy)/(dx*dx + dy*dy || 1), 0, 1); if (Math.hypot(s - ax - dx*q, t - ay - dy*q) < L[i + 4]) return true; } return false; }
 const GRASS = { mesh: null, at: null, cell: .55, R: 12 };
-function grassStep(){ const o = ocean; if (!o?.onLand || o.x < coastX(o.y) || gfx < 2 || o.inside){ if (GRASS.mesh) GRASS.mesh.visible = false; return; }
+function grassStep(){ const o = ocean; if (!o?.onLand || o.x < coastX(o.y) || gfx < 2 || o.inside || o.workout?.key === 'sfcruise'){ if (GRASS.mesh) GRASS.mesh.visible = false; return; }
   const [ps, pt] = landST(o.x, o.y); if (GRASS.at && Math.hypot(ps - GRASS.at[0], pt - GRASS.at[1]) < 2 && GRASS.mesh.visible) return; GRASS.at = [ps, pt];
   const max = gfx >= 3 ? 2400 : 900;
   if (!GRASS.mesh){ const bl = []; for (let k = 0; k < 5; k++){ const a = k/5*Math.PI + .3, q = new THREE.BufferGeometry(), h = .16 + (k % 3)*.05, lean = .05; q.setAttribute('position', new THREE.Float32BufferAttribute([-.032, 0, 0, .032, 0, 0, lean, h, 0], 3)); q.setAttribute('color', new THREE.Float32BufferAttribute([.8, .85, .7, .8, .85, .7, 1.2, 1.2, 1], 3)); q.rotateY(a); q.translate(Math.cos(a*3)*.06, 0, Math.sin(a*3)*.06); bl.push(q); }

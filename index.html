@@ -7284,7 +7284,7 @@ function buildCoast(){
     rails.forEach(([a, b], i) => { const [x0, y0] = landXY(...a), [x1, y1] = landXY(...b), h0 = landH(...a), h1 = landH(...b), L = Math.hypot((x1 - x0)*U, (y1 - y0)*U); q.setFromAxisAngle(up, -Math.atan2((y1 - y0), (x1 - x0)));
       for (const [k, hh] of [[0, .38], [1, .74], [2, 1.12]]){ m4.compose(v.set((x0 + x1)/2*U, (h0 + h1)/2 + hh, (y0 + y1)/2*U), q, sc.set(L, 1, 1)); rm.setMatrixAt(i*3 + k, m4); } });
     for (const m of [pm, rm]){ m.castShadow = true; g.add(m); } }
-  buildPalisades(g, P3); buildScooters(g, P3, instanceOf); buildBeacon(g, P3); buildW100(g, P3); buildWilshireS(g, P3); buildCalN(g, P3); buildOcean1500(g, P3); buildBway200(g, P3); buildSMB400(g, P3); buildSecond1300(g, P3); buildFourth1400(g, P3); buildOcean1000(g, P3); buildAz4th(g, P3); buildWil4(g, P3); buildWil34(g, P3); buildSecondW(g, P3); buildPickle(g, P3); buildOceanS(g, P3); buildBeachHotels(g, P3); buildOceanHotels(g, P3); buildClockTower(g, P3); buildSMBlvd(g, P3); buildO1299(g, P3); buildShore(g, P3); buildMarket(g, P3); buildBuskers(g, P3); buildAqua(g, P3); buildOMB(g, P3); buildGulls(g); buildAir(g); buildBBB(g); buildVball(g, P3); buildBeachBits(g, P3); buildOceanBikeLanes(g, P3);
+  buildPalisades(g, P3); buildScooters(g, P3, instanceOf); buildBeacon(g, P3); buildW100(g, P3); buildWilshireS(g, P3); buildCalN(g, P3); buildOcean1500(g, P3); buildBway200(g, P3); buildSMB400(g, P3); buildSecond1300(g, P3); buildFourth1400(g, P3); buildOcean1000(g, P3); buildAz4th(g, P3); buildWil4(g, P3); buildWil34(g, P3); buildSecondW(g, P3); buildPickle(g, P3); buildOceanS(g, P3); buildRand(g, P3); buildBeachHotels(g, P3); buildOceanHotels(g, P3); buildClockTower(g, P3); buildSMBlvd(g, P3); buildO1299(g, P3); buildShore(g, P3); buildMarket(g, P3); buildBuskers(g, P3); buildAqua(g, P3); buildOMB(g, P3); buildGulls(g); buildAir(g); buildBBB(g); buildVball(g, P3); buildBeachBits(g, P3); buildOceanBikeLanes(g, P3);
   // ---- street signs at every corner downtown: Ocean Ave, 2nd, 3rd (the Promenade), 4th, 5th, 6th and 7th, at each cross street from Colorado to Montana ----
   {
     // Real Santa Monica blades (photos at Ocean & Montana): blue, a thin orange stripe along the bottom, the name in big white letters
@@ -11068,6 +11068,30 @@ function buildOceanS(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, 
     { const ps = s0 - 1.5, pt = t1 - .5; const po = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 8, 8), mat(TQ, .5, .2)); po.position.set(...P3(ps, pt, G + 4)); grp.add(po);
       bx(ps - .1, ps + .1, pt - 1.4, pt + 1.4, 4.2, 6.6, 0xf2d23c); sign(ps - .12, pt, 5.4, 2.6, 2.2, 'OCEAN LODGE', '#f2d23c', '#1d4fa0', 170, OW); sign(ps - .12, pt, 4.5, 1.6, .35, 'OFFICE', '#d9262b', '#ffffff', 150, OW); bx(ps - .08, ps + .08, pt - 1.2, pt + 1.2, 6.9, 8, 0x9fd4ea); sign(ps - .1, pt, 7.45, 2.2, .9, 'OCEAN LODGE', '#9fd4ea', '#1d4fa0', 150, OW); } }
   g.add(grp); mergeStatic(grp); }
+/* RAND's headquarters (1776 Main St, DMJM Design, opened 2004), from photos (Commons, Jan 2007 and Mar 2015; Moore Ruble Yudell's aerial):
+   a long oval ring along Main St round a green courtyard crossed by skybridges; the ground floor set back behind big round white columns
+   under a white overhang; four floors of curved bands above, each alternating clear windows and pale aqua glass with striped frit, short
+   white fins shifting from floor to floor in a checker; a thick white band along the top; the stone RAND sign on the lawn by Main St.
+   (Floor heights and the courtyard planting are read from the photos; the entrance block at the end is left out) */
+function buildRand(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const cs = 526.1, ct = 404.3, A = 46.4, B = 86.6, W = 17, H = 25.2, N = 56, G = landH(cs, ct) - .3, WH = 0xf1f1ee;
+  const E = (a, r) => [cs + (A - r)*Math.cos(a), ct + (B - r)*Math.sin(a)], V = (s, t, y) => new THREE.Vector3(...P3(s, t, G + y));
+  const tex = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#e9ecec'; x.fillRect(0, 0, w, h);
+    for (let f = 0; f < 2; f++){ const y0 = f*128; x.fillStyle = '#9fd0d8'; x.fillRect(0, y0 + 10, w, 70); x.fillStyle = '#2f4a5a'; for (const a of [8, 136]) x.fillRect(a + (f ? 60 : 0), y0 + 10, 40, 70);
+      x.fillStyle = '#b9dfe4'; x.fillRect(0, y0 + 84, w, 36); x.fillStyle = 'rgba(255,255,255,.55)'; for (let yy = y0 + 86; yy < y0 + 118; yy += 5) x.fillRect(0, yy, w, 2); x.fillStyle = '#ffffff'; for (const a of [56, 184]) x.fillRect(a + (f ? -40 : 0), y0 + 10, 10, 72); } });   // windows, aqua glass, fritted bands, white fins in a checker
+  const fm = new THREE.MeshStandardMaterial({ map: tex, roughness: .35, metalness: .1 });
+  for (let k = 0; k < N; k++){ const a0 = k/N*TAU, a1 = (k + 1)/N*TAU, am = (a0 + a1)/2, [so0, to0] = E(a0, 0), [so1, to1] = E(a1, 0), [si, ti] = E(am, W), [so, to] = E(am, 0), [sm, tm] = E(am, W/2);
+    const Lo = Math.hypot(so1 - so0, to1 - to0) + .25, rd = V(si, ti, 0).sub(V(so, to, 0)), Wd = rd.length();
+    { const me = new THREE.Mesh(new THREE.BoxGeometry(Lo, H - 5, Wd), mat(WH)); me.position.copy(V(sm, tm, (H + 5)/2)); me.lookAt(V(si, ti, (H + 5)/2)); grp.add(me); }   // the ring
+    { const [sg, tg] = E(am, W/2 + 1.2), me = new THREE.Mesh(new THREE.BoxGeometry(Lo*.92, 5, Wd - 2.4), mat(0x2c3a46, .2, .4)); me.position.copy(V(sg, tg, 2.5)); me.lookAt(V(si, ti, 2.5)); grp.add(me); }   // the set-back glass ground floor
+    { const p = new THREE.Mesh(new THREE.PlaneGeometry(Lo, 16.4), fm); const [sp, tp] = E(am, -.06); p.position.copy(V(sp, tp, 5.6 + 8.2)); p.lookAt(V(...E(am, -5), 5.6 + 8.2)); grp.add(p); }   // the banded facade
+    if (k % 2 === 0){ const [sc2, tc2] = E(am, .4), c = new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, 5, 14), mat(WH)); c.position.copy(V(sc2, tc2, 2.5)); grp.add(c); } }   // the round white columns
+  { const lawn = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 3, 40), mat(0x5f8f45, .95)); lawn.position.copy(V(cs, ct, .1)); const ax = V(cs + A - W, ct, 0).distanceTo(V(cs, ct, 0)), az = V(cs, ct + B - W, 0).distanceTo(V(cs, ct, 0)); lawn.scale.set(ax, 1, az); grp.add(lawn);   // (a level courtyard: the ground under it slopes)
+    for (const [ds, dt] of [[-10, -40], [8, -25], [-6, -8], [9, 12], [-8, 28], [5, 45], [0, -55], [-3, 58]]){ const tr = new THREE.Mesh(new THREE.IcosahedronGeometry(2.6, 1), mat(0x3f6b33)); tr.position.copy(V(cs + ds, ct + dt, 5)); tr.scale.y = .9; grp.add(tr); const tk = new THREE.Mesh(new THREE.CylinderGeometry(.18, .25, 4, 6), mat(0x7a6a58)); tk.position.copy(V(cs + ds, ct + dt, 2)); grp.add(tk); }   // the green courtyard
+    for (const [dt, y] of [[-6, 9.6], [6, 13.7]]){ const br = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat(WH)); const a = V(cs - (A - W) - 1, ct + dt, y), b = V(cs + (A - W) + 1, ct + dt, y); br.scale.set(3, 3, a.distanceTo(b)); br.position.copy(a).lerp(b, .5); br.lookAt(b); grp.add(br); } }   // the skybridges
+  { const ss = cs + A + 6, st = ct; const mn = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat(0x9a8468)); mn.scale.set(.8, 1.2, 5); mn.position.copy(V(ss, st, .6)); mn.lookAt(V(ss + 5, st, .6)); grp.add(mn);
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(4, .7), new THREE.MeshBasicMaterial({ map: labelTex('RAND', '#9a8468', '#d9dcdf', 1024, 180, 150) })); sg.position.copy(V(ss + .42, st, .7)); sg.lookAt(V(ss + 5, st, .7)); grp.add(sg); }   // the stone RAND sign on the Main St lawn
+  g.add(grp); mergeStatic(grp); }
 /* The two hotels on the sand south of the pier, built by hand from photos (Wikimedia Commons, Flickr 2005-2019, Tim Street-Porter 2015).
    Hotel Casa del Mar (1926): a U opening to the beach, two red-orange brick wings over two floors of cream cast stone, cream quoins, white
    windows with arched pairs on top, red clay tile hip roofs with deep eaves and brick chimneys; between the wings a curved two-story cast
@@ -11077,7 +11101,7 @@ function buildOceanS(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, 
    grey hip roof and a white chimney, the curved white two-story pavilion with Shutters / ON THE BEACH on its fascia and umbrellas on its
    terrace, the taller block behind with white roof rails, the low south wing with X-pattern white railings and navy awnings, white picket
    gates. (Floor and window counts are read from the photos.) */
-const BY_HAND = new Set(['Hotel Casa Del Mar', 'Shutters on the Beach', 'Sandbourne Santa Monica, Autograph Collection', 'Santa Monica City Hall', 'Viceroy Santa Monica']);
+const BY_HAND = new Set(['Hotel Casa Del Mar', 'Shutters on the Beach', 'Sandbourne Santa Monica, Autograph Collection', 'Santa Monica City Hall', 'Viceroy Santa Monica', 'RAND Corporation']);
 function buildBeachHotels(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
   let G = 0;
   const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };

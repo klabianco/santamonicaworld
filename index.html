@@ -5101,7 +5101,7 @@ function buildSF(D){ const g = new THREE.Group(), L = SF.LAND, W3 = (x, y, h) =>
   const add = (geos, mt, ro = 0) => { if (!geos.length) return null; const m = new THREE.Mesh(mergeGeometries(geos.map(q => { q = q.index ? q.toNonIndexed() : q; for (const a of Object.keys(q.attributes)) if (a !== 'position' && a !== 'normal') q.deleteAttribute(a); return q; })), mt); m.renderOrder = ro; m.receiveShadow = true; g.add(m); return m; };
   const off = n => { const m = std(n, .9); m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; return m; };
   // the ground: the land a little above the water, sand at Aquatic Park, wood piers, the sea-lion floats down low, the docks, and the bay floor
-  add([slab(D.land, -6, L)], std(0xc9c3b6, .95));
+  add([slab(D.land, -6, L)], std(0xaeaaa2, .95));   // (gray concrete sidewalks, as in Street View)
   { const f = new THREE.Mesh(new THREE.PlaneGeometry(4000, 3000), std(0x2f5d62, 1)); f.rotation.x = -Math.PI/2; f.position.set(SF.X - 50, -6.2, SF.Z + 50); g.add(f); }
   { const wtr = new THREE.Mesh(new THREE.PlaneGeometry(16000, 12000), new THREE.MeshStandardMaterial({ color: 0x3f6f86, roughness: .25, metalness: .2, transparent: true, opacity: .85 })); wtr.rotation.x = -Math.PI/2; wtr.position.set(SF.X - 2000, -.06, SF.Z - 2000); g.add(wtr); }   // (the bay, out to the Golden Gate: gray-green, the way it usually looks)
   add(D.beach.map(f => flatGeo(f, L + .02)), off(0xe6d3a3));
@@ -5119,25 +5119,47 @@ function buildSF(D){ const g = new THREE.Group(), L = SF.LAND, W3 = (x, y, h) =>
   // buildings, by kind: Pier 39's weathered wood, ships, the old brick factories (Ghirardelli, the Cannery, the Argonaut) and pale stucco, with windows
   { const winTex = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h); x.fillStyle = '#3d4b57'; x.fillRect(18, 14, 28, 34); x.fillStyle = '#d8d2c6'; x.fillRect(16, 48, 32, 4); });
     winTex.wrapS = winTex.wrapT = THREE.RepeatWrapping; winTex.repeat.set(1/3.2, 1/3.5);
-    const walls = new Map(), roofs = [], COL = { wood: 0x9a8470, ship: 0x3d4650, brick: 0xa0503d, a: 0xece6d8, b: 0xdfd3bc, c: 0xf2e8cc, d: 0xcfd8db, e: 0xe7cdb8, f: 0xd9e2cf };
+    const walls = new Map(), roofs = [], COL = { wood: 0x9a8470, ship: 0x3d4650, brick: 0xa0503d, a: 0xece6d8, b: 0xdfd3bc, c: 0xf2e8cc, d: 0xcfd8db, e: 0xe7cdb8, f: 0xd9e2cf, wharfa: 0xf1ece0, wharfb: 0xe9dfc8, wharfc: 0xdfe6e4 };
+    const shopTex = canvasTex(64, 256, (x, w, h) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h); const g0 = h - h*3.6/8; x.fillStyle = '#2f3d47'; x.fillRect(3, g0 + 10, w - 6, h - g0 - 10); x.fillStyle = '#56707f'; x.fillRect(6, g0 + 14, w - 12, h - g0 - 30); x.fillStyle = '#d9d4c8'; x.fillRect(w/2 - 1, g0 + 14, 2, h - g0 - 14); x.fillStyle = '#8f8a80'; x.fillRect(0, g0, w, 10);   // (a whole 8 m wall, ground up: a storefront 3.6 m tall, a trim band, then the upper floor's windows)
+      x.fillStyle = '#3d4b57'; x.fillRect(16, h*.22, 32, h*.2); x.fillStyle = '#cfc9bc'; x.fillRect(14, h*.42, 36, 4); }, true); shopTex.wrapT = THREE.ClampToEdgeWrapping; shopTex.repeat.set(1/4.2, 1/8);
     for (const B of D.b){ const n = B.p.length/2, cx = B.p.reduce((a, v, i) => i % 2 ? a : a + v, 0)/n, cy = B.p.reduce((a, v, i) => i % 2 ? a + v : a, 0)/n; B.cx = cx; B.cy = cy;
-      const k = B.t === 'ship' ? 'ship' : (cx > 330 && cx < 620 && cy > 0) ? 'wood' : /Ghirardelli|Cannery|Argonaut|Haslett|Del Monte/i.test(B.n) || (cx < -560 && cy < -230) ? 'brick' : 'abcdef'[Math.abs(Math.round(cx*7 + cy*13)) % 6];
+      const k = B.t === 'ship' ? 'ship' : (cx > 330 && cx < 620 && cy > 0) ? 'wood' : /Ghirardelli|Cannery|Argonaut|Haslett|Del Monte/i.test(B.n) || (cx < -560 && cy < -230) ? 'brick' : (cy > -80 && cx > -340 && cx < 330 && B.hh < 13) ? 'wharf' + 'abc'[Math.abs(Math.round(cx*7 + cy*13)) % 3] : 'abcdef'[Math.abs(Math.round(cx*7 + cy*13)) % 6];   // (the low restaurants and shops along the Wharf: glass storefronts under a sign band, painted stucco above)
       const base = B.t === 'ship' ? 0 : L, top = base + B.hh, arr = walls.get(k) || walls.set(k, { pos: [], uv: [] }).get(k);
       for (let i = 0; i < n; i++){ const ax = B.p[i*2], ay = B.p[i*2 + 1], bx2 = B.p[((i + 1) % n)*2], by = B.p[((i + 1) % n)*2 + 1], len = Math.hypot(bx2 - ax, by - ay); if (len < .05) continue;
         const [x0, , z0] = W3(ax, ay, 0), [x1, , z1] = W3(bx2, by, 0), u0 = 0, u1 = len; arr.pos.push(x0, base, z0, x1, base, z1, x1, top, z1, x0, base, z0, x1, top, z1, x0, top, z0); arr.uv.push(u0, 0, u1, 0, u1, B.hh, u0, 0, u1, B.hh, u0, B.hh); }
       const rq = new THREE.ShapeGeometry(shapeOf(B.p)); rq.rotateX(-Math.PI/2); rq.translate(SF.X, top, SF.Z); roofs.push(rq); }
     for (const [k, arr] of walls){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr.pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(arr.uv, 2)); geo.computeVertexNormals();
-      const m = new THREE.MeshStandardMaterial({ color: COL[k], map: k === 'ship' ? null : winTex, roughness: .85, side: THREE.DoubleSide }); g.add(new THREE.Mesh(geo, m)); }
+      const m = new THREE.MeshStandardMaterial({ color: COL[k], map: k === 'ship' ? null : k.startsWith('wharf') ? shopTex : winTex, roughness: .85, side: THREE.DoubleSide }); g.add(new THREE.Mesh(geo, m)); }
     add(roofs, std(0x8f8a82, .95)); }
-  // signs: the crab wheel at Jefferson & Taylor, and the big names
-  { const post = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 4.4, 8), std(0x2f3a45, .5)); post.position.set(...W3(0, 0, L + 2.2)); g.add(post);
-    const tex = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#1565c0'; x.beginPath(); x.arc(w/2, h/2, 250, 0, TAU); x.fill(); x.fillStyle = '#fdd835'; for (let k = 0; k < 8; k++){ const a = k/8*TAU; x.beginPath(); x.arc(w/2 + Math.cos(a)*236, h/2 + Math.sin(a)*236, 16, 0, TAU); x.fill(); }
-      x.fillStyle = '#fff'; x.beginPath(); x.arc(w/2, h/2, 175, 0, TAU); x.fill(); x.fillStyle = '#d32f2f'; x.beginPath(); x.ellipse(w/2, h/2 + 10, 95, 62, 0, 0, TAU); x.fill(); for (const sx of [-1, 1]){ x.beginPath(); x.ellipse(w/2 + sx*120, h/2 - 50, 34, 22, sx*.6, 0, TAU); x.fill(); for (let l = 0; l < 3; l++){ x.fillRect(w/2 + sx*(85 + l*14) - 6, h/2 + 20 + l*16, sx*50, 9); } }
-      x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '900 34px Nunito, sans-serif'; x.fillText("FISHERMAN'S WHARF", w/2, 78); x.font = '900 30px Nunito, sans-serif'; x.fillText('OF SAN FRANCISCO', w/2, 456); }, false);
-    for (const ry of [0, Math.PI]){ const m = new THREE.Mesh(new THREE.CircleGeometry(1.7, 40), new THREE.MeshBasicMaterial({ map: tex })); m.position.set(...W3(0, 0, L + 5.2)); m.rotation.y = ry; m.translateZ(.04); g.add(m); } }
+  // the Fisherman's Wharf sign at Jefferson & Taylor (from Street View): a ship's wheel about 3 m across on a thick rope-wrapped post on a round concrete base;
+  // a dark rim with a pale outer ring and eight turned wooden handles, a cream face lettered FISHERMANS WHARF / OF SAN FRANCISCO in dark red, and an orange crab in the middle
+  { const C = W3(0, 0, 0), sg = new THREE.Group(); sg.position.set(C[0], L, C[2]); g.add(sg);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.15, .9, 24), std(0xb9b3a8, .9)); base.position.y = .45; sg.add(base);
+    const ropeT = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#c9b48d'; x.fillRect(0, 0, w, h); x.strokeStyle = '#8f7a55'; x.lineWidth = 5; for (let i = -h; i < w + h; i += 12){ x.beginPath(); x.moveTo(i, 0); x.lineTo(i + h*.55, h); x.stroke(); } }); ropeT.repeat.set(3, 9);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(.34, .38, 5.2, 16), new THREE.MeshStandardMaterial({ map: ropeT, roughness: .95 })); post.position.y = .9 + 2.6; sg.add(post);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .18, 16), std(0x3b2f27, .6)); cap.position.y = 6.15; sg.add(cap);
+    const wheel = new THREE.Group(); wheel.position.y = 7.3; sg.add(wheel); const wood = std(0x4a3426, .6), dark = std(0x23302f, .5);
+    wheel.add(new THREE.Mesh(new THREE.TorusGeometry(1.55, .13, 10, 48), dark)); const ring = new THREE.Mesh(new THREE.TorusGeometry(1.4, .045, 6, 48), std(0xdfe3e2, .4, .3)); wheel.add(ring);
+    for (let k = 0; k < 8; k++){ const a = k/8*TAU + TAU/16, sp = new THREE.Mesh(new THREE.CylinderGeometry(.06, .09, .75, 8), wood); sp.position.set(Math.cos(a)*1.95, Math.sin(a)*1.95, 0); sp.rotation.z = a - Math.PI/2; wheel.add(sp);
+      const kn = new THREE.Mesh(new THREE.SphereGeometry(.1, 8, 6), wood); kn.position.set(Math.cos(a)*2.34, Math.sin(a)*2.34, 0); wheel.add(kn); }
+    const tex = canvasTex(512, 512, (x, w, h) => { const c = w/2; x.fillStyle = '#f6edd3'; x.beginPath(); x.arc(c, c, 254, 0, TAU); x.fill(); x.strokeStyle = '#2f3b3a'; x.lineWidth = 10; x.beginPath(); x.arc(c, c, 248, 0, TAU); x.stroke();
+      x.strokeStyle = '#7a2a1e'; x.lineWidth = 5; x.beginPath(); x.arc(c, c, 118, 0, TAU); x.stroke(); x.fillStyle = '#efe4c8'; x.beginPath(); x.arc(c, c, 115, 0, TAU); x.fill();
+      x.fillStyle = '#7a2a1e'; x.font = '900 62px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      const arc = (txt, r, a0, a1, up) => { const n = txt.length; for (let i = 0; i < n; i++){ const a = a0 + (a1 - a0)*(i + .5)/n; x.save(); x.translate(c + Math.cos(a)*r, c + Math.sin(a)*r); x.rotate(up ? a + Math.PI/2 : a - Math.PI/2); x.fillText(txt[i], 0, 0); x.restore(); } };
+      arc('FISHERMANS WHARF', 182, Math.PI*1.08, Math.PI*1.92, true); arc('OF SAN FRANCISCO', 182, Math.PI*.9, Math.PI*.1, false);
+      x.fillStyle = '#e8743b'; x.beginPath(); x.ellipse(c, c + 8, 58, 38, 0, 0, TAU); x.fill(); x.strokeStyle = '#e8743b'; x.lineWidth = 7; x.lineCap = 'round';
+      for (const sd of [-1, 1]){ for (let l = 0; l < 4; l++){ x.beginPath(); x.moveTo(c + sd*44, c + 8 + l*9 - 6); x.quadraticCurveTo(c + sd*(72 + l*4), c + 2 + l*12, c + sd*(84 + l*3), c + 30 + l*12); x.stroke(); }
+        x.beginPath(); x.moveTo(c + sd*30, c - 20); x.quadraticCurveTo(c + sd*52, c - 62, c + sd*62, c - 52); x.stroke(); x.beginPath(); x.ellipse(c + sd*66, c - 60, 14, 10, sd*.5, 0, TAU); x.fill(); }
+      x.fillStyle = '#c4532a'; for (let k = 0; k < 14; k++){ x.beginPath(); x.arc(c - 40 + (k*37 % 80), c - 10 + (k*23 % 34), 3, 0, TAU); x.fill(); } }, false);
+    for (const ry of [0, Math.PI]){ const m = new THREE.Mesh(new THREE.CircleGeometry(1.47, 48), new THREE.MeshBasicMaterial({ map: tex })); m.rotation.y = ry; m.translateZ(.08); wheel.add(m); }
+    const back = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, .14, 48), dark); back.rotation.x = Math.PI/2; wheel.add(back);
+    sg.rotation.y = -.75; }   // (it faces up Taylor and along Jefferson, at the corner)
   const big = (txt, x, y, h, w, bg, fg, ry = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w*.18), new THREE.MeshBasicMaterial({ map: labelTex(txt, bg, fg, 1024, 184, 110), side: THREE.DoubleSide })); m.position.set(...W3(x, y, L + h)); m.rotation.y = ry; g.add(m); };
   big('PIER 39', 436.7, 33, 7.5, 9, '#0d47a1', '#ffffff'); big('MUSÉE MÉCANIQUE', -6, 92, 6, 8, '#8e1b1b', '#fdd835'); big('BOUDIN', 74.6, 16, 7, 6, '#f5f0e1', '#8d1c1c'); big('AQUARIUM OF THE BAY', 564.2, 44, 6, 9, '#00838f', '#ffffff');
   big('IN-N-OUT BURGER', -241.3, -70, 5, 7, '#ffffff', '#d32f2f'); big('GHIRARDELLI', -636, -262, 22, 22, 'rgba(0,0,0,0)', '#ffffff'); big('THE CANNERY', -322.3, -125, 6, 8, '#5d4037', '#fdd835'); big('USS PAMPANITO', -59.3, 170, 6, 7, '#263238', '#ffffff');
+  { const roofSign = (txt, x, y, h, w, fg, bg, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w*.2), new THREE.MeshBasicMaterial({ map: labelTex(txt, bg, fg, 1024, 205, 120), side: THREE.DoubleSide, transparent: true })); m.position.set(...W3(x, y, L + h)); m.rotation.y = ry; g.add(m);
+      const fr = new THREE.Mesh(new THREE.BoxGeometry(w, .08, .08), std(0x555b60, .5, .5)); fr.position.set(...W3(x, y, L + h - w*.1 - .3)); fr.rotation.y = ry; g.add(fr); for (const sx of [-.42, 0, .42]){ const p = new THREE.Mesh(new THREE.BoxGeometry(.08, w*.2 + 1.2, .08), std(0x555b60, .5, .5)); p.position.set(...W3(x + Math.cos(ry)*sx*w, y - Math.sin(ry)*sx*w, L + h - .2)); g.add(p); } };
+    roofSign("9  FISHERMAN'S GROTTO", -49, 58, 13.5, 11, '#f2c230', 'rgba(20,40,80,.92)', 0); roofSign("ALIOTO'S  8", -35, 28, 12.5, 8, '#2fb4a4', 'rgba(250,245,235,.95)', Math.PI/2); }   // (the classic rooftop signs at Taylor and the wharf: No. 9 and No. 8 are the old fish-stall numbers)
   big('ALCATRAZ FERRY · PIER 33', 1000, -140, 6, 10, '#1b5e20', '#ffffff', -Math.PI/2); big('CRAB STATION', -24.3, 4, 3.4, 5, '#c62828', '#ffffff');
   // a cable car waiting on the Hyde & Beach turntable: red and cream, POWELL & HYDE on the roof sign
   { const cc = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(8.4, 1.6, 2.4), std(0xb71c1c, .5)); body.position.y = 1.3; cc.add(body); const top = new THREE.Mesh(new THREE.BoxGeometry(8.6, 1.4, 2.5), std(0xf3e5c0, .5)); top.position.y = 2.8; cc.add(top);
@@ -5147,7 +5169,7 @@ function buildSF(D){ const g = new THREE.Group(), L = SF.LAND, W3 = (x, y, h) =>
   // sea lions on the K-Dock floats off Pier 39
   { const R = mulberry(39), slG = new THREE.CapsuleGeometry(.32, 1.2, 4, 8), slM = std(0x6d4c41, .5), floats = D.piers.filter(P => P.k === 'float' && P.p[0] > 330 && P.p[1] > 220), list = [];
     for (const P of floats){ const cx = P.p.reduce((a, v, i) => i % 2 ? a : a + v, 0)/(P.p.length/2), cy = P.p.reduce((a, v, i) => i % 2 ? a + v : a, 0)/(P.p.length/2); for (let k = 0; k < 2 + (R()*3|0); k++) list.push([cx + (R() - .5)*3, cy + (R() - .5)*5, R()*TAU]); }
-    const im = new THREE.InstancedMesh(slG, slM, list.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); list.forEach(([x, y, a], i) => { m4.compose(new THREE.Vector3(...W3(x, y, .62)), q.setFromEuler(e.set(0, a, Math.PI/2)), new THREE.Vector3(1, 1, 1)); im.setMatrixAt(i, m4); }); g.add(im); }
+    const proto = [buildSeaLion(true), buildSeaLion(false)]; list.forEach(([x, y, a], i) => { const sl = proto[i % 3 ? 1 : 0].clone(); sl.position.set(...W3(x, y, .36)); sl.rotation.y = a; sl.scale.setScalar(.9 + R()*.35); g.add(sl); }); void slG; void slM; }   // (California sea lions, some propped up on their flippers, most flopped flat)
   // out in the bay: Alcatraz (with the cellhouse and lighthouse), Angel Island, and the Golden Gate Bridge, seen through the haze
   { const far = c => new THREE.MeshLambertMaterial({ color: c, fog: false }), A = D.alc;
     const isl = new THREE.Mesh(slab(A.o, -2, 22), far(0x8a8f7a)); g.add(isl); add(A.b.map(B => slab(B.p, 22, 22 + Math.min(14, B.h))), far(0xd8d2c4));

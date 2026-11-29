@@ -11039,7 +11039,8 @@ function buildPickle(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, 
 const OCEAN_S = [{ side: 1, s: 421.6, t0: 209.4, skip: true, name: 'Ocean Lodge' }, { side: 1, s: 423.4, t0: 265.8, ht: 20.5, c: 0xf3f2ee, roof: 0xd9d8d2, name: 'Waverly' },
   { side: 1, s: 425.8, t0: 295.2, ht: 31.5, c: 0xeae2cf, roof: 0xd7d2c6, name: 'Seychelle' }, { side: 1, s: 504.4, t0: 294.0, c: 0xf2f2ee, roof: 0xd8d8d2, name: 'OAS rental' }, { side: 1, s: 443.6, t0: 295.2, c: 0xf2f2ee, name: 'OAS bridge' },
   { side: 1, s: 420.6, t0: 179.2, skip: true, name: 'Chez Jay' }, { side: 1, s: 557.8, t0: 498.0, skip: true, name: 'Civic Auditorium' }, { side: 1, s: 630.4, t0: 278.2, c: 0xf3f2ee, roof: 0xd9d9d4, name: 'Courthouse' },
-  { side: 1, s: 722.2, t0: 282.0, skip: true, name: 'Civic Center Parking' }, { side: 1, s: 698.0, t0: 287.6, c: 0xdccaa4, roof: 0xcbbd9c, name: 'Civic parking tower' }];
+  { side: 1, s: 722.2, t0: 282.0, skip: true, name: 'Civic Center Parking' }, { side: 1, s: 698.0, t0: 287.6, c: 0xdccaa4, roof: 0xcbbd9c, name: 'Civic parking tower' },
+  { side: 1, s: 714.8, t0: 160.6, ht: 19, c: 0xddd2ba, roof: 0xcfc6b0, name: 'Public Safety Facility' }];
 function buildOceanS(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
   let G = 0;
   const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
@@ -11146,6 +11147,22 @@ function buildCivicSouth(g, P3){ const grp = new THREE.Group(), M = {}, mat = (h
       bx(S - 8, S - 7.2, tc + 8, tc + 22, 0, 1.4, 0xf0efea); sign(S - 8.05, tc + 15, .8, 12, 1.1, 'SANTA MONICA COURTHOUSE', null, '#8a8a86', 70, OW); }   // the planter wall with the court's name
     for (const [T, sg, a, b] of [[303.4, 1, 647, 692], [359.6, -1, 648, 709]]) for (let q = a + .5; q < b - 3; q += 3.3){ bx(q, q + .3, T, T + sg*.35, 0, H, 0xfafaf6); for (const y of [1.3, 5.2]) bx(q + .8, q + 2.8, T, T + sg*.06, y, y + 2.1, 0x2c3a46); }   // (and round the entry court)
     for (const [s, t] of [[S - 3, 300], [S - 4, 307], [S - 3, 352], [S - 5, 360], [S - 9, 318]]){ const p = palm(5.5); p.scale.set(1.6, 1, 1.6); p.position.set(...P3(s, t, landH(s, t))); grp.add(p); } }   // stout fan palms
+  // ---- the Public Safety Facility (333 Olympic Dr, police headquarters, ~2002; ROMA's photos ~2003-05): about four floors and a penthouse of
+  //      buff stone panels, grey metal boxes standing out with vertical louvers, glass bands behind stacked horizontal sunshade louvers, a
+  //      steel trellis at the 2nd floor, the flat entry canopy, and the dark granite water wall pouring into a planted pool by the striped
+  //      stairs, with date palms. (Which corner the entry plaza is on and how the boxes sit are guesses) ----
+  { const S = 714.8, T = 228, H = 19; G = landH(S, 200) - .2;
+    for (let y = 1.5; y < H; y += 1.5) bx(S - .03, S, 162, 228, y, y + .03, 0xc4b89e);   // the stone panel joints
+    for (const [a, b] of [[170, 186], [198, 214]]){ bx(S - .1, S, a, b, 4.5, 15.5, 0x34414c); for (let y = 4.8; y < 15.5; y += .55) bx(S - .5, S - .1, a, b, y, y + .08, 0x8a9096); }   // glass bands behind horizontal louvers
+    bx(S - 2.4, S, 186.5, 197.5, 8, 17.5, 0x8d949a); for (let t = 187; t < 197.5; t += .6) bx(S - 2.5, S - 2.4, t, t + .1, 8.5, 17, 0x6f767c); bx(S - 2.5, S - 2.4, 188, 196, 11, 14.5, 0x34414c);   // the grey metal box with vertical louvers
+    bx(S - 4, S, 214.5, 227.5, 7.4, 7.6, 0x9aa0a4); for (let t = 215; t < 227.5; t += 1.2) bx(S - 4, S, t, t + .1, 7.6, 7.75, 0x7a8086);   // the steel trellis at the 2nd floor
+    bx(S + 6, S + 22, 175, 215, H, H + 3, 0xd9cdb4);   // the penthouse
+    bx(726, 740.6, 228, 228.1, 4.5, 15.5, 0x34414c); for (let y = 4.8; y < 15.5; y += .55) bx(726, 740.6, 228.1, 228.5, y, y + .08, 0x8a9096); bx(742, 757, 226.8, 226.9, 4.5, 15.5, 0x34414c); for (let y = 4.8; y < 15.5; y += .55) bx(742, 757, 226.9, 227.3, y, y + .08, 0x8a9096);   // (and on the Olympic side)
+    bx(760.8, 760.9, 195, 211, 4.5, 15.5, 0x34414c); for (let y = 4.8; y < 15.5; y += .55) bx(760.9, 761.3, 195, 211, y, y + .08, 0x8a9096); for (let y = 1.5; y < H; y += 1.5) bx(719, 740.8, 228, 228.03, y, y + .03, 0xc4b89e);
+    bx(S - 3.4, S, 205, 212, 3.3, 3.5, 0xb9bfc4); bx(S - .08, S, 206, 211, 0, 3.2, 0x2c3a46);   // the flat entry canopy and doors
+    { const ws = S - 9, wt = 220; bx(ws - .5, ws + .5, wt - 5, wt + 5, 0, 3.4, 0x2a2c2e); const fm = std(0xbfe0ea, .05, .2); fm.transparent = true; fm.opacity = .55; bx(ws - .65, ws - .5, wt - 4.8, wt + 4.8, .3, 3.3, null, fm); bx(ws - 4.5, ws - .5, wt - 5, wt + 5, 0, .35, 0x9aa8ae); bx(ws - 4.4, ws - .6, wt - 4.9, wt + 4.9, .2, .38, 0x3f7f9a);   // the dark granite water wall and its pool
+      for (let k = 0; k < 6; k++) bx(ws - 9 + k*.45, ws - 8.5 + k*.45, wt + 5.5, wt + 10, 0, .2 + k*.2, k % 2 ? 0x8f949a : 0xc9ccd0); }   // the striped stairs
+    for (const t of [166, 176, 186, 196, 226]){ const p = palm(9); p.position.set(...P3(S - 6, t, landH(S - 6, t))); grp.add(p); } }
   // ---- the Civic Center Parking Structure (333 Civic Center Dr, Moore Ruble Yudell, 2007; Bendheim's and Architect Magazine's photos): open
   //      decks behind vertical strips of colored glass hung from grey steel rails on outriggers, spaced unevenly and mixed at random, blue, lime,
   //      aqua and mint on the long side, orange-red, teal, pale grey and yellow-green round the others; solar canopies over the top deck and the

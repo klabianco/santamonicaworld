@@ -4065,6 +4065,13 @@ const GFX = [   // lowest to highest
   { pr:1.5, bloom:true,  shadow:true,  view:6, near:3, fish:32 },
   { pr:1.5, bloom:true,  shadow:true,  view:6, near:3, fish:32, ao:true } ];   // (the top level adds soft contact shadows: ambient occlusion where things meet; slower devices step down and go without)
 const TOUCH_DEVICE = navigator.maxTouchPoints > 1 || matchMedia('(pointer: coarse)').matches;
+/* iPads and phones: Safari closes the page ("can't open this page") when the graphics memory runs out, and every painted
+   texture (signs, storefronts, facades, clothes) adds up: over 1,000 of them, most 1024 px wide. On a touch device (or ?lowmem=1)
+   each painted canvas is shrunk to at most 512 px on its long side before it goes to the graphics chip (a quarter of the memory). */
+const LOWMEM = TOUCH_DEVICE || /lowmem=1/.test(location.search) || (navigator.deviceMemory || 8) <= 4;
+const TEX_CAP = LOWMEM ? 512 : 1e9;
+function shrinkCanvas(c){ const k = TEX_CAP/Math.max(c.width, c.height); if (!(k < 1)) return c; const d = document.createElement('canvas'); d.width = Math.max(1, Math.round(c.width*k)); d.height = Math.max(1, Math.round(c.height*k));
+  const g = d.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, d.width, d.height); return d; }
 document.body.classList.toggle('touch', TOUCH_DEVICE);   // (the start screen shows the phone way to play, or the keyboard way)
 let gfx = TOUCH_DEVICE ? 2 : 6, gfxCap = GFX.length - 1, gfxT = 0, gfxUpAt = -99, frameMs = 16, VIEW_R = 6, NEAR_R = 3, FISH_R = 32;
 const SAND_Q = { value: 1 };   // (the sand's close-up detail: rake marks, footprints, tire tracks, ripples; off on the lowest graphics levels)
@@ -4152,7 +4159,7 @@ function drawHearts(x, y, z, dt){
 function hideHearts(){ if (heartSprites) for (const sp of heartSprites) sp.visible = false; }
 function canvasTex(w, h, draw, repeat = true){
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANI;
+  const t = new THREE.CanvasTexture(shrinkCanvas(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANI;
   if (repeat){ t.wrapS = t.wrapT = THREE.RepeatWrapping; } return t;
 }
 /* Close-up detail, painted in world space so nothing needs UVs: one small tiling noise texture (R: fine grain, G: soft blotches, B: thin cracks)
@@ -4333,7 +4340,7 @@ const WATER_NORM = (() => {
   for (let y=0;y<N;y++) for (let x=0;x<N;x++){ const dx = h[y*N + (x+1)%N] - h[y*N + (x-1+N)%N], dy = h[((y+1)%N)*N + x] - h[((y-1+N)%N)*N + x];
     const nx = -dx*.35, ny = -dy*.35, l = Math.hypot(nx, ny, 1), o = (y*N + x)*4;
     img.data[o] = (nx/l*.5 + .5)*255; img.data[o+1] = (ny/l*.5 + .5)*255; img.data[o+2] = (1/l*.5 + .5)*255; img.data[o+3] = 255; }
-  g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; return t;
+  g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(shrinkCanvas(c)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; return t;
 })();
 function waterMat(o){
   return new THREE.ShaderMaterial({ vertexShader: WATER_VS, fragmentShader: WATER_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -4734,7 +4741,7 @@ function garmentTexture(id){ if (_gtex.has(id)) return _gtex.get(id); const G = 
     for (const p of prints){ const onBack = p.at === 'back'; if (r !== 1 || onBack === front) continue; const cxp = p.at === 'left' ? .09 : 0, cyp = p.at === 'left' ? .03 : p.at === 'back' ? -.04 : -.02; const u = .5 + (onBack ? -(x - cxp) : (x - cxp))/p.w, vv = .5 - (y - cyp)/p.h; if (u < 0 || u >= 1 || vv < 0 || vv >= 1) continue;
       const pi = (Math.floor(vv*p.ph)*p.pw + Math.floor(u*p.pw))*4, al = p.img.data[pi + 3]/255; if (al > 0){ R2 = R2*(1 - al) + p.img.data[pi]*sh*al; G2 = G2*(1 - al) + p.img.data[pi + 1]*sh*al; B2 = B2*(1 - al) + p.img.data[pi + 2]*sh*al; } }
     out.data[j] = Math.min(255, R2); out.data[j + 1] = Math.min(255, G2); out.data[j + 2] = Math.min(255, B2); }
-  cx.putImageData(out, 0, 0); const tex = new THREE.CanvasTexture(cv); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; _gtex.set(id, tex); return tex; }
+  cx.putImageData(out, 0, 0); const tex = new THREE.CanvasTexture(shrinkCanvas(cv)); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; _gtex.set(id, tex); return tex; }
 /* Sunglasses: real models, worn on the real face (their own frame shape, frame color and lens tint; mirrored lenses shine) */
 const SHADES = {
   oak_holbrook: { n: 'Oakley Holbrook', style: 'holbrook', frame: '#1b1b1b', lens: '#2a64c8', mirror: true, say: 'Matte black frame, Prizm Sapphire mirror lenses' },
@@ -5460,7 +5467,7 @@ function buildPack(pk){ const P = pk.place, D = pk.data, g = new THREE.Group(), 
         const b = packBld(pk, q.x, q.y), ang = (() => { let best = 0, bd = 25; for (const r of D.rd || []) for (let k = 0; k < (r.p?.length || 0) - 1; k++){ const A = r.p[k], C = r.p[k + 1]; if (Math.abs(A[0] - q.x) > 40 || Math.abs(A[1] - q.y) > 40) continue; const d = segD(q.x, q.y, A, C); if (d < bd){ bd = d; best = Math.atan2(C[1] - A[1], C[0] - A[0]); } } return best; })();
         const h = (b ? b.base : packGround(pk, q.x, q.y)) + 3.2, ux = Math.cos(ang)*1.2, uy = Math.sin(ang)*1.2, cA = W3(q.x - ux, q.y - uy, h - .3), cB = W3(q.x + ux, q.y + uy, h - .3), cC = W3(q.x + ux, q.y + uy, h + .3), cD = W3(q.x - ux, q.y - uy, h + .3), u0 = cx/2048, u1 = (cx + 256)/2048, v0 = 1 - (cy + 64)/2048, v1 = 1 - cy/2048;
         pos.push(...cA, ...cB, ...cC, ...cA, ...cC, ...cD); uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1); });
-      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAXANI; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }))); }
+      const tex = new THREE.CanvasTexture(shrinkCanvas(cv)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAXANI; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }))); }
     pk.shops = list; }
   // Kiyomizu-dera's stage (butai): about 13 m over the slope, some 200 m² of hinoki boards on a lattice of 18 tall zelkova pillars tied with beams, no nails (the temple's own figures)
   if (pk.id === 'core'){ const sx = (135.785024 - 135.775)*91188, sy = (34.994665 - 35)*110940; let hall = null, bd = 60; for (const b of pk.blds){ const cx = (b.box[0] + b.box[2])/2, cy = (b.box[1] + b.box[3])/2, d = Math.hypot(cx - sx, cy - sy); if (b.k === 'temple' && (b.box[2] - b.box[0])*(b.box[3] - b.box[1]) > 600 && d < bd){ bd = d; hall = b; } }
@@ -5689,7 +5696,7 @@ function buildMatter(pk, g, W3){ const b = pk.blds.find(b => b.n === 'Matterhorn
     for (let j = 0; j < NZ; j++) for (let k = 0; k < NT; k++){ if (near.has(j*NT + k) || sky(j, k)) continue; const a = j*NT + k, b2 = j*NT + (k + 1) % NT, c = (j + 1)*NT + k, d = (j + 1)*NT + (k + 1) % NT; idx.push(a, b2, d, a, d, c); }
     // the waterfalls: down the south-east and south-west flanks into the two pools at the foot, and a little one low on the east side by the Fantasyland track (where the south ones fall is a guess)
     { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 128; const x2 = cv.getContext('2d'); x2.fillStyle = 'rgba(220,240,255,.55)'; x2.fillRect(0, 0, 64, 128); for (let i = 0; i < 90; i++){ x2.fillStyle = `rgba(255,255,255,${.4 + RN()*.6})`; x2.fillRect(RN()*64, RN()*128, 1 + RN()*3, 8 + RN()*30); }
-      const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; MATTER.fallTex = tex; const fm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: .85, side: THREE.DoubleSide, depthWrite: false }), falls = [];
+      const tex = new THREE.CanvasTexture(shrinkCanvas(cv)); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; MATTER.fallTex = tex; const fm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: .85, side: THREE.DoubleSide, depthWrite: false }), falls = [];
       for (const [px0, py0, top, w] of [[126.5, 84, 14, 3], [80, 79, 13, 3], [131, 106, 5, 1.6]]) for (const push of [0, 2.5, 5]){ const th0 = Math.atan2(py0 - cen(0)[1], px0 - cen(0)[0]), px = px0 + Math.cos(th0)*push, py = py0 + Math.sin(th0)*push;   /* (moved out a little if a track passes too close) */ const th = Math.atan2(py - cen(0)[1], px - cen(0)[0]), k = ((Math.round(th/(2*Math.PI)*NT) % NT) + NT) % NT, j = Math.round(top/(Hm/NZ)), c = cen(j), rT = R[j][k] + .4, tx = c[0] + Math.cos(th)*rT, ty = c[1] + Math.sin(th)*rT, nx = -Math.sin(th)*w/2, ny = Math.cos(th)*w/2, hb = packGround(pk, px, py) - .6;
         if (!mtClear((tx + px)/2, (ty + py)/2, h0 + top/2, 3.2) || !mtClear(px, py, hb + 1, 3)) continue; const q = [...W3(tx - nx, ty - ny, h0 + top), ...W3(tx + nx, ty + ny, h0 + top), ...W3(px + nx, py + ny, hb), ...W3(tx - nx, ty - ny, h0 + top), ...W3(px + nx, py + ny, hb), ...W3(px - nx, py - ny, hb)], g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g2.setAttribute('uv', new THREE.Float32BufferAttribute([0, 3, 1, 3, 1, 0, 0, 3, 1, 0, 0, 0], 2)); falls.push(g2); break; }
       if (falls.length) g.add(Object.assign(new THREE.Mesh(mergeGeometries(falls), fm), { name: 'mt:falls' })); }
@@ -5768,7 +5775,7 @@ function buildMatter(pk, g, W3){ const b = pk.blds.find(b => b.n === 'Matterhorn
       for (const [x, ry] of [[118.45, 0], [104.95, 0]]) for (let y = 138.6; y < 142; y += 1.6) box(.08, .9, 1.5, x, y, h + .73, ry, panels);
       put(mergeGeometries(fl.map(q => q.toNonIndexed())), plank); put(mergeGeometries(posts2.map(q => q.toNonIndexed())), wood); put(mergeGeometries(roof2.map(q => q.toNonIndexed())), shingle);
       const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128; const c2 = cv.getContext('2d'); c2.fillStyle = '#b8282e'; c2.fillRect(0, 0, 128, 128); c2.fillStyle = '#f4efe2'; c2.fillRect(8, 8, 112, 112); c2.fillStyle = '#2f6b3a'; for (const [px, py] of [[64, 40], [40, 76], [88, 76]]){ c2.beginPath(); c2.arc(px, py, 14, 0, 7); c2.fill(); } c2.fillStyle = '#b8282e'; c2.beginPath(); c2.moveTo(64, 104); c2.arc(56, 92, 9, 0, 7); c2.arc(72, 92, 9, 0, 7); c2.fill(); c2.fillStyle = '#e2b13a'; for (const [px, py] of [[64, 40], [40, 76], [88, 76]]){ c2.beginPath(); c2.arc(px, py, 5, 0, 7); c2.fill(); }   // (a Swiss folk-art panel: flowers and a heart in red, green, cream and gold)
-      const pt = new THREE.CanvasTexture(cv); pt.colorSpace = THREE.SRGBColorSpace; put(mergeGeometries(panels.map(q => q.toNonIndexed())), new THREE.MeshStandardMaterial({ map: pt, roughness: .8 })); }
+      const pt = new THREE.CanvasTexture(shrinkCanvas(cv)); pt.colorSpace = THREE.SRGBColorSpace; put(mergeGeometries(panels.map(q => q.toNonIndexed())), new THREE.MeshStandardMaterial({ map: pt, roughness: .8 })); }
     { const [sx, sy] = MATTER.exitSign, h = gh(sx, sy), post = new THREE.CylinderGeometry(.08, .08, 2.4, 6); post.translate(...W3(sx, sy, h + 1.2)); put(post, dark); const ex2 = new THREE.Mesh(new THREE.PlaneGeometry(1.2, .45), new THREE.MeshBasicMaterial({ map: labelTex('EXIT →', '#2e7d32', '#ffffff', 512, 192, 110), side: THREE.DoubleSide })); ex2.position.set(...W3(sx, sy, h + 2.3)); ex2.rotation.y = Math.PI/2; g.add(ex2); } }
   // the sleds: since 2012 two little cars of three single seats each, one rider behind another, in red, blue or green
   const mkSled = col => { const sg = new THREE.Group(); sg.rotation.order = 'YZX'; const body = std(col, .4, .15), wht = std(0xf4f4f0, .35), blk = std(0x2a2a2a, .7);
@@ -7033,8 +7040,8 @@ function buildCoast(){
   const STRIPMAT = { dg: std(0xc8ad83, .97), asph: std(0x3c3f44, .9), paver: null, curb: std(0xc4c0b8, .8), bike: std(0x8f8b85, .9), walk: std(0xd6ccb4, .9), yellow: new THREE.MeshBasicMaterial({ color: 0xf2c230 }) };
   { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'); x.fillStyle = '#d9c7a2'; x.fillRect(0, 0, 128, 128);   // the Promenade's pavers
     for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++){ x.fillStyle = (i + j) % 2 ? '#cdb994' : '#e2d2b0'; x.fillRect(i*16 + 1, j*16 + 1, 14, 14); }
-    const tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; STRIPMAT.paver = new THREE.MeshStandardMaterial({ map: tx, roughness: .9 }); }
-  { const mkTex = draw => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; draw(cv.getContext('2d')); const tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: tx, roughness: .9 }); };
+    const tx = new THREE.CanvasTexture(shrinkCanvas(cv)); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; STRIPMAT.paver = new THREE.MeshStandardMaterial({ map: tx, roughness: .9 }); }
+  { const mkTex = draw => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; draw(cv.getContext('2d')); const tx = new THREE.CanvasTexture(shrinkCanvas(cv)); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: tx, roughness: .9 }); };
     STRIPMAT.conc = mkTex(x => { x.fillStyle = '#aeaaa2'; x.fillRect(0, 0, 128, 128); x.fillStyle = 'rgba(0,0,0,.08)'; for (let i = 0; i < 4000; i++) x.fillRect(Math.random()*128, Math.random()*128, 1, 1); x.fillStyle = '#9a968e'; x.fillRect(0, 0, 128, 2); x.fillRect(0, 0, 2, 128); });
     STRIPMAT.hex = mkTex(x => { const R = mulberry(12), C = ['#8f8a84', '#9a948d', '#7f7a74', '#94705f', '#8e8882', '#b0aaa2', '#a39d96', '#86817b'];   // the Promenade's street: rectangular pavers laid like bricks, grey with some terracotta (Street View, Aug 2024)
       x.fillStyle = '#6f6a65'; x.fillRect(0, 0, 128, 128); for (let j = 0; j < 8; j++) for (let i = -1; i < 5; i++){ const w = 32, h = 16, ox = (j % 2)*16; x.fillStyle = C[(R()*C.length)|0]; x.fillRect(i*w + ox + 1, j*h + 1, w - 2, h - 2); } }); }
@@ -7065,12 +7072,12 @@ function buildCoast(){
       x.fillStyle = '#d0d0d0'; x.fillRect(wx + ww/2 - 1.5, wy, 3, wh); x.fillRect(wx, wy + wh*.45, ww, 3);   //   the bars,
       x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(wx, wy, ww, 4); x.fillRect(wx, wy, 4, wh);   //   the shadow at the top of the recess,
       x.fillStyle = '#f4f4f4'; x.fillRect(wx - 6, wy + wh + 4, ww + 12, 5); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(wx - 6, wy + wh + 9, ww + 12, 3); }   //   and the sill
-    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANI; return t; })();
+    const t = new THREE.CanvasTexture(shrinkCanvas(cv)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANI; return t; })();
   const winNor = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'); x.fillStyle = 'rgb(128,128,255)'; x.fillRect(0, 0, 128, 128);
     for (const [wx, wy, ww, wh] of WIN){ x.fillStyle = 'rgb(128,60,200)'; x.fillRect(wx, wy, ww, 5); x.fillStyle = 'rgb(128,200,200)'; x.fillRect(wx, wy + wh - 5, ww, 5);   // (the recess: its top and bottom faces,
       x.fillStyle = 'rgb(200,128,200)'; x.fillRect(wx, wy, 5, wh); x.fillStyle = 'rgb(60,128,200)'; x.fillRect(wx + ww - 5, wy, 5, wh);   //  its sides,
       x.fillStyle = 'rgb(128,40,180)'; x.fillRect(wx - 6, wy + wh + 8, ww + 12, 3); }   //  and the edge of the sill)
-    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+    const t = new THREE.CanvasTexture(shrinkCanvas(cv)); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
   const bldMat = addDetail(new THREE.MeshStandardMaterial({ map: winTex, normalMap: winNor, normalScale: new THREE.Vector2(1.4, 1.4), vertexColors: true, roughness: .85, side: THREE.DoubleSide }), 'wall');   // (two-sided: the walls are wound facing in, and shop rooms look at their inside)
   const parMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide });   // (the parapets along the rooflines)
   const PAL = [[0xf1e6cf, 0xf4f2ee, 0xe2cfae, 0xe9c6bd, 0xeadcc0, 0xd8a88a, 0xc9d3d6, 0xe8c98f], [0xf4efe4, 0xe8d9c0, 0xd9c2a8, 0xc9b79c, 0xcf9f82, 0xb9c7cc], [0xe9dcc6, 0xd8cfc4, 0xf0e2d0, 0xc7b8a8, 0xb9c4c8], [0xcfd3d6, 0xbfc6cc, 0xe0ddd6, 0xa9b4bb], [0xf4f2ee, 0x63c7bd, 0xeee3cf, 0xf1d9c4], [0xf2ede2], [0x9aa0a6], [0xc0bfbb]];
@@ -9313,7 +9320,7 @@ function buildBlock1300(g, P3){ const grp = new THREE.Group(), M = {}, mat = (he
   const plank = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), C = ['#6b4a33', '#55392a', '#7a5a40', '#4a3324', '#634430', '#6f5039'];   // dark weathered boards laid on the diagonal
     x.fillStyle = '#3d2a1e'; x.fillRect(0, 0, 256, 256); let k = 0;
     for (let i = -512; i < 256; i += 32, k++){ x.fillStyle = C[k % C.length]; x.beginPath(); x.moveTo(i, 256); x.lineTo(i + 29, 256); x.lineTo(i + 29 + 256, 0); x.lineTo(i + 256, 0); x.fill(); }
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
+    const t = new THREE.CanvasTexture(shrinkCanvas(c)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const panel = (B, t0, t1, y0, y1, out = .125) => { const tx = plank.clone(); tx.needsUpdate = true; tx.repeat.set((t1 - t0)/2.6, (y1 - y0)/2.6); const me = new THREE.Mesh(new THREE.PlaneGeometry(t1 - t0, y1 - y0), new THREE.MeshStandardMaterial({ map: tx, roughness: .9 })); me.position.set(...P3(B.side > 0 ? B.s - out : B.s + out, (t0 + t1)/2, gl(B) + (y0 + y1)/2)); me.rotation.y = rot(B); grp.add(me); };
   const diamond = (B, tc, y, out = .14) => { const me = new THREE.Mesh(new THREE.BoxGeometry(.05, .32, .32), mat(0x4a4f55, .6)); me.position.set(...P3(B.side > 0 ? B.s - out : B.s + out, tc, gl(B) + y)); me.rotation.x = Math.PI/4; grp.add(me); };
   const glassM = new THREE.MeshStandardMaterial({ color: 0x8fbcc4, roughness: .1, metalness: .4, transparent: true, opacity: .8 });
@@ -9663,7 +9670,7 @@ function buildBlock1400W(g, P3){ const grp = new THREE.Group(), M = {}, mat = (h
   const bx = (s0, s1, t0, t1, y0, y1, hex, base) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), mat(hex)); const sc = (s0 + s1)/2, tc = (t0 + t1)/2; me.position.set(...P3(sc, tc, base + (y0 + y1)/2)); grp.add(me); return me; };
   const f = (B, t0, t1, y0, y1, hex, dep = .12, out = 0) => bx(B.s + out, B.s + out + dep, t0, t1, y0, y1, hex, gl(B));
   const pic = (B, t0, t1, y0, y1, tex, out = .14) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(t1 - t0, y1 - y0), new THREE.MeshBasicMaterial({ map: tex })); me.position.set(...P3(B.s + out, (t0 + t1)/2, gl(B) + (y0 + y1)/2)); me.rotation.y = Math.PI/2; grp.add(me); };
-  const cv = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const cv = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(shrinkCanvas(c)); t.colorSpace = THREE.SRGBColorSpace; return t; };
   { const B = L('1410');   // El Husuba: big white panels, the gold E
     for (let y = 6.2; y < B.h; y += 1.6) f(B, B.t0, B.t1, y, y + .04, 0xd5d5d2, .03); for (let t = B.t0 + 1.9; t < B.t1 - .3; t += 1.9) f(B, t, t + .04, 4.7, B.h, 0xd5d5d2, .03);
     const c = (B.t0 + B.t1)/2; f(B, c - 1.3, c + 1.3, 6.4, 8.4, 0xb08d4a, .15); for (const y of [6.7, 7.29, 7.88]) f(B, c - .9, c + .9, y, y + .22, 0xeeeeec, .17); f(B, c - .9, c + .3, 6.92, 7.29, 0xb08d4a, .17); f(B, c - .9, c + .3, 7.51, 7.88, 0xb08d4a, .17); f(B, c + .6, c + .9, 6.7, 8.1, 0xeeeeec, .17);
@@ -13539,7 +13546,7 @@ function buildRooms(g, P3){
           for (let k = 0; k < 4; k++) B(jb + .3 + k*.75, jb + .6 + k*.75, T0 + 1.5, T0 + 1.8, 0, .75, 0xffffff); r.spots.push({ k: 'froyo', d: jb + 1.6, t: T0 + 1.6, rad: 1.6, label: '🥤 Juice bar', menu: 'John Reed Juice Bar' }); }
         { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; const x = cv.getContext('2d'), L = 'JOHN REED', cols = ['#f7c6d9', '#bfe3f2', '#fff1a8', '#c8f0d2', '#f7c6d9', '#d9ccf5', '#bfe3f2', '#ffd8b0', '#c8f0d2'];   // the surfboard wall
           for (let k = 0; k < 9; k++){ const cx = 60 + k*113; x.fillStyle = cols[k]; x.beginPath(); x.ellipse(cx, 128, 44, 120, 0, 0, TAU); x.fill(); x.strokeStyle = 'rgba(0,0,0,.15)'; x.lineWidth = 3; x.beginPath(); x.moveTo(cx, 12); x.lineTo(cx, 244); x.stroke(); x.fillStyle = '#1d1d1f'; x.font = '900 64px Nunito, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(L[k], cx, 128); }
-          const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const sb = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(7, D*.4), Math.min(7, D*.4)/4), new THREE.MeshBasicMaterial({ map: tex, transparent: true })); sb.position.set(...P3(S(fd(.22)), T1 - .08, y0 + 1.9)); const a2 = new THREE.Vector3(...P3(S(fd(.22)), T1, 0)), b2 = new THREE.Vector3(...P3(S(fd(.22)) + inw, T1, 0)); sb.rotation.y = -Math.atan2(b2.z - a2.z, b2.x - a2.x) + (inw > 0 ? 0 : Math.PI); sb.lookAt(new THREE.Vector3(...P3(S(fd(.22)), T0, y0 + 1.9))); g.add(sb); }
+          const tex = new THREE.CanvasTexture(shrinkCanvas(cv)); tex.colorSpace = THREE.SRGBColorSpace; const sb = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(7, D*.4), Math.min(7, D*.4)/4), new THREE.MeshBasicMaterial({ map: tex, transparent: true })); sb.position.set(...P3(S(fd(.22)), T1 - .08, y0 + 1.9)); const a2 = new THREE.Vector3(...P3(S(fd(.22)), T1, 0)), b2 = new THREE.Vector3(...P3(S(fd(.22)) + inw, T1, 0)); sb.rotation.y = -Math.atan2(b2.z - a2.z, b2.x - a2.x) + (inw > 0 ? 0 : Math.PI); sb.lookAt(new THREE.Vector3(...P3(S(fd(.22)), T0, y0 + 1.9))); g.add(sb); }
         const tl = T0 + 1.1, tr = T1 - 1.1;
         // the cardio deck along one wall: treadmills, then stair climbers, then ellipticals
         { let d = fd(.2); const machine = (kind, n) => { for (let k = 0; k < n; k++, d += 1.9){ if (d > D*.72) return;
@@ -13621,7 +13628,7 @@ function buildPromenade(g, P3, at, instanceOf){
   const genUV = {}; GENERIC_SHOPS.forEach(([name, cat], j) => { const i = PROM_STORES.length + j, c = i % 4, r = (i/4)|0, x0 = c*512, y0 = r*CELL_H;   // (the plain shops' signs)
     ax.fillStyle = ['#2f5d4f', '#7a3e1d', '#1f6b8a', '#22303c', '#5b2c83', '#c27c1a', '#3a444c', '#1d1d1f', '#d14a7a', '#7a3e1d', '#e86a92'][j % 11]; ax.fillRect(x0, y0, 512, CELL_H); ax.fillStyle = '#fff'; ax.textAlign = 'center'; ax.textBaseline = 'middle';
     ax.font = '900 72px Nunito, sans-serif'; ax.fillText(name, x0 + 256, y0 + CELL_H/2 + 4); genUV[name] = [c/4, 1 - (r + 1)/ROW, (c + 1)/4, 1 - r/ROW]; });
-  const atlas = new THREE.CanvasTexture(cv); atlas.colorSpace = THREE.SRGBColorSpace; atlas.anisotropy = 4;
+  const atlas = new THREE.CanvasTexture(shrinkCanvas(cv)); atlas.colorSpace = THREE.SRGBColorSpace; atlas.anisotropy = 4;
   promRooms(); stores.forEach((q, i) => { q.t = promRooms.signs[i].t; const r = PROM_ROOMS.find(r2 => r2.i === i && !r2.generic); if (r){ q.t = (r.t0 + r.t1)/2; q.w = Math.min(q.name === 'Apple Store' ? 2.2 : 6, r.t1 - r.t0 - .4); } });   // (each sign centered over its own shopfront, as wide as the shop at most)
   for (const r of promRooms()) if (r.generic) stores.push({ side: r.side, t: (r.t0 + r.t1)/2, name: r.name, kind: r.kind, uv: genUV[r.name], w: Math.min(6, r.t1 - r.t0 - .4) });
   const signPos = [], signUV = [], awn = [], awnCol = [], cc = new THREE.Color(), AWN = [0xb8452e, 0x1f6b8a, 0x2e7d4f, 0x22303c, 0x7a3e1d];
@@ -13640,7 +13647,7 @@ function buildPromenade(g, P3, at, instanceOf){
   // glass shopfronts along both sides, lit from inside, with dark frames every few meters
   const glassTex = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d'); const gr = x.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, '#7a8a94'); gr.addColorStop(1, '#3a4650'); x.fillStyle = gr; x.fillRect(0, 0, 128, 64);
     x.fillStyle = 'rgba(255,226,170,.45)'; x.fillRect(10, 30, 50, 30); x.fillRect(70, 26, 44, 34); x.fillStyle = '#20262b'; x.fillRect(0, 0, 6, 64); x.fillRect(0, 0, 128, 5); x.fillRect(122, 0, 6, 64);
-    const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
+    const t = new THREE.CanvasTexture(shrinkCanvas(c)); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const glass = [], glassUV = [], clear = [], fr = new THREE.Group(), frM = std(0x23282c, .45, .4), matM = std(0x3b3f44, .95), doorGlassM = new THREE.MeshStandardMaterial({ color: 0xa9d4e6, transparent: true, opacity: .45, roughness: .05, metalness: .4, depthWrite: false }), openTex = labelTex('OPEN', '#c62828', '#ffffff', 256, 96, 70);
   const fbox = (s0, s1, t0, t1, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.max(.02, Math.abs(s1 - s0)), y1 - y0, Math.max(.02, Math.abs(t1 - t0))), m); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, (y0 + y1)/2)); fr.add(me); return me; };   // (window frames, door frames, doormats)
   for (const side of [-1, 1]){ const fs = (side < 0 ? PROM.s0 : PROM.s1) - side*.06, R = promRooms().filter(r => r.side === side);

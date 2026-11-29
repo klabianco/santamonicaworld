@@ -5088,16 +5088,17 @@ function sfWalkH(wx, wz){ const [x, y] = sfLocal(wx, wz); if (!SF.walk){ loadSF(
   return SF.walk[k] ? SF.LAND : -6; }
 function sfPlaceName(wx, wz){ const [x, y] = sfLocal(wx, wz); let best = null, bd = 70; for (const [n, px, py] of SF.data?.poi || []){ const d = Math.hypot(px - x, py - y); if (d < bd){ bd = d; best = n; } }
   return best ? best.replace(/ \(.*\)| - ESTIMATED|, .*$/g, '') : "Fisherman's Wharf"; }
-function loadSF(){ if (SF.loading) return SF.loading; return SF.loading = fetch('sf.json').then(r => r.json()).then(D => { SF.data = D; sfGrid(D); buildSF(D); }).catch(e => { SF.loading = null; console.warn('SF', e); }); }
+function loadSF(){ if (SF.loading) return SF.loading; return SF.loading = fetch('sf.json').then(r => r.json()).then(D => { SF.data = D; sfReality(D); sfGrid(D); buildSF(D); }).catch(e => { SF.loading = null; console.warn('SF', e); }); }
 function sfGrid(D){ const { W, H, x0, y0 } = SF, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c.getContext('2d'); }, X = x => x - x0, Y = y => y0 + H - y;
   const path = (g, f) => { g.beginPath(); for (let i = 0; i < f.length; i += 2) g[i ? 'lineTo' : 'moveTo'](X(f[i]), Y(f[i + 1])); g.closePath(); };
   const w = mk(); w.fillStyle = '#fff'; path(w, D.land); w.fill(); for (const P of D.piers) if (P.k !== 'float'){ path(w, P.p); w.fill(); }
   w.strokeStyle = '#fff'; w.lineCap = 'round'; for (const d of D.docks){ w.lineWidth = Math.max(1.5, d.w); w.beginPath(); for (let i = 0; i < d.l.length; i += 2) w[i ? 'lineTo' : 'moveTo'](X(d.l[i]), Y(d.l[i + 1])); w.stroke(); }
   const wd = w.getImageData(0, 0, W, H).data; SF.walk = new Uint8Array(W*H); for (let k = 0; k < W*H; k++) SF.walk[k] = wd[k*4] > 127 ? 1 : 0;
-  const b = mk(); b.imageSmoothingEnabled = false; D.b.forEach((B, n) => { B.hh = B.t === 'ship' ? 7 : Math.max(3, B.h || 8); const id = n + 1; b.fillStyle = `rgb(${id & 255},${id >> 8},0)`; path(b, B.p); b.fill(); });
+  const b = mk(); b.imageSmoothingEnabled = false; D.b.forEach((B, n) => { B.hh = B.t === 'ship' ? 7 : B.carousel ? .45 : Math.max(3, B.h || 8); if (B.gone) return; const id = n + 1; b.fillStyle = `rgb(${id & 255},${id >> 8},0)`; path(b, B.p); b.fill(); });
   const bd = b.getImageData(0, 0, W, H).data; SF.bid = new Uint16Array(W*H); for (let k = 0; k < W*H; k++) SF.bid[k] = bd[k*4] + (bd[k*4 + 1] << 8); }
-const SF_MENU_SPOTS = [['Crab Station', -24.3, 9.4], ["Frankie's Crab Stand", 104.6, 80], ['Supreme Crab', -69, -42.1], ['Boudin Bakery', 74.6, 22.6], ['Boudin Bakery', 507.5, 61.4], ['In-N-Out Burger', -241.3, -62.4], ['Ghirardelli', -578.3, -284.8], ['Ghirardelli', -669.6, -268], ['Buena Vista Cafe', -444.5, -201.2], ["Alioto's", -27.9, 39.5], ["Scoma's", -239.7, 68.4], ['Bubba Gump', 482.7, 304.8]];
+const SF_MENU_SPOTS = [['Crab Station', -24.3, 9.4], ["Frankie's Crab Stand", 104.6, 80], ['Supreme Crab', -69, -42.1], ['Boudin Bakery', 74.6, 22.6], ['Boudin Bakery', 507.5, 61.4], ['In-N-Out Burger', -241.3, -62.4], ['Ghirardelli', -578.3, -284.8], ['Ghirardelli', -669.6, -268], ['Buena Vista Cafe', -444.5, -201.2], ["Scoma's", -239.7, 68.4], ['Bubba Gump', 482.7, 304.8]];
 function sfDo(o){ const [x, y] = sfLocal(o.x*U, o.y*U); for (const F of SF.fronts || []) if (Math.hypot(F.x - x, F.y - y) < 2.2) return F.cat ? { label: `🛍️ ${F.name}`, go: () => openPlaceMenu(F.name, F.cat) } : { label: `🎟️ ${F.name}`, go: () => banner(F.name, F.kind === 'hotel' ? 'A hotel on the Wharf' : F.kind === 'museum' || F.kind === 'attraction' ? 'One of the Wharf\'s sights. Take a look around!' : 'A shop on the Wharf') }; for (const [n, px, py] of SF_MENU_SPOTS) if (Math.hypot(px - x, py - y) < 9) return { label: `🦀 ${n}`, go: () => openPlaceMenu(n, 'food') };
+  { const C = SF.carousel; if (C){ const r = Math.hypot(x - C.cx, y - C.cy); if (r < C.r + 1.6 && !(r < C.r - .1 && (o.gh ?? 0) > SF.LAND + .3)) return { label: '🎠 Ride the carousel · 5 coins', go: () => sfCarouselBoard(o) }; } }
   if (Math.hypot(x + 6, y - 101.5) < 14) return { label: '🕹️ Play an old machine · 1 coin', go: () => museePlay() };   // (Musée Mécanique, Pier 45: free to walk in, the machines take quarters)
   if (Math.hypot(x - 64, y - 12) < 4.5) return { label: '👀 Watch the bakers', go: () => banner('🍞 Boudin\'s bakers at the window', 'Behind the big window on Jefferson they shape sourdough by hand, even turtles and crabs. The starter goes back to 1849, the Gold Rush!') };
   if (Math.hypot(x - 365, y - 256) < 40) return { label: '🦭 Bark at the sea lions', go: () => { sfx(180, .25, 'sawtooth', .06, 0, -60); sfx(160, .3, 'sawtooth', .06, .3, -40); banner('🦭 ARF! ARF!', 'California sea lions have hauled out on these K-Dock floats since 1990. Sometimes more than a thousand!'); } };
@@ -5118,14 +5119,14 @@ function buildSF(D){ const g = new THREE.Group(), L = SF.LAND, W3 = (x, y, h) =>
   const shapeOf = f => { const sh = new THREE.Shape(); for (let i = 0; i < f.length; i += 2) sh[i ? 'lineTo' : 'moveTo'](f[i], f[i + 1]); return sh; };
   const flatGeo = (f, h) => { const q = new THREE.ShapeGeometry(shapeOf(f)); q.rotateX(-Math.PI/2); q.translate(SF.X, h, SF.Z); return q; };
   const slab = (f, h0, h1) => { const q = new THREE.ExtrudeGeometry(shapeOf(f), { depth: h1 - h0, bevelEnabled: false }); q.rotateX(-Math.PI/2); q.translate(SF.X, h0, SF.Z); return q; };
-  const add = (geos, mt, ro = 0) => { if (!geos.length) return null; const m = new THREE.Mesh(mergeGeometries(geos.map(q => { q = q.index ? q.toNonIndexed() : q; for (const a of Object.keys(q.attributes)) if (a !== 'position' && a !== 'normal') q.deleteAttribute(a); return q; })), mt); m.renderOrder = ro; m.receiveShadow = true; g.add(m); return m; };
+  const add = (geos, mt, ro = 0, uv = false) => { if (!geos.length) return null; const m = new THREE.Mesh(mergeGeometries(geos.map(q => { q = q.index ? q.toNonIndexed() : q; for (const a of Object.keys(q.attributes)) if (a !== 'position' && a !== 'normal' && !(uv && a === 'uv')) q.deleteAttribute(a); return q; })), mt); m.renderOrder = ro; m.receiveShadow = true; g.add(m); return m; };
   const off = n => { const m = std(n, .9); m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; return m; };
   // the ground: the land a little above the water, sand at Aquatic Park, wood piers, the sea-lion floats down low, the docks, and the bay floor
   add([slab(D.land, -6, L)], std(0xaeaaa2, .95));   // (gray concrete sidewalks, as in Street View)
   { const f = new THREE.Mesh(new THREE.PlaneGeometry(4000, 3000), std(0x2f5d62, 1)); f.rotation.x = -Math.PI/2; f.position.set(SF.X - 50, -6.2, SF.Z + 50); g.add(f); }
   { const wtr = new THREE.Mesh(new THREE.PlaneGeometry(16000, 12000), new THREE.MeshStandardMaterial({ color: 0x3f6f86, roughness: .25, metalness: .2, transparent: true, opacity: .85 })); wtr.rotation.x = -Math.PI/2; wtr.position.set(SF.X - 2000, -.06, SF.Z - 2000); g.add(wtr); }   // (the bay, out to the Golden Gate: gray-green, the way it usually looks)
   add(D.beach.map(f => flatGeo(f, L + .02)), off(0xe6d3a3));
-  add(D.piers.filter(P => P.k !== 'float').map(P => P.o ? slab(P.p, L - 1.2, L) : flatGeo(P.p, L + .03)), off(0x8d7b68));
+  add(D.piers.filter(P => P.k !== 'float').map(P => P.o ? slab(P.p, L - 1.2, L) : flatGeo(P.p, L + .03)), sfPlankMat(), 0, true);
   add(D.piers.filter(P => P.k === 'float').map(P => slab(P.p, -.3, .35)), std(0x7d7468, .9));
   { const geos = []; for (const d of D.docks) for (let i = 0; i + 3 < d.l.length; i += 2){ const ax = d.l[i], ay = d.l[i + 1], bx2 = d.l[i + 2], by = d.l[i + 3], len = Math.hypot(bx2 - ax, by - ay); if (len < .2) continue;
       const q = new THREE.BoxGeometry(len, .3, Math.max(1.2, d.w)); q.applyMatrix4(new THREE.Matrix4().makeRotationY(Math.atan2(by - ay, bx2 - ax)).setPosition(SF.X + (ax + bx2)/2, L - .15, SF.Z - (ay + by)/2)); geos.push(q); } add(geos, std(0x9a8c78, .9)); }
@@ -5147,7 +5148,7 @@ function buildSF(D){ const g = new THREE.Group(), L = SF.LAND, W3 = (x, y, h) =>
       x.fillStyle = '#5a4636'; x.fillRect(0, g0 - 4, w, 10); x.fillStyle = '#e9e2d0'; for (let i = 0; i < w; i += 10) x.fillRect(i, g0 - 30, 3, 26); x.fillRect(0, g0 - 32, w, 4);
       x.fillStyle = '#e9e2d0'; x.fillRect(30, h*.14, 68, h*.22); x.fillStyle = '#3a4a54'; x.fillRect(34, h*.15, 60, h*.2); x.fillStyle = '#e9e2d0'; x.fillRect(62, h*.15, 4, h*.2); }, true); p39Tex.wrapT = THREE.ClampToEdgeWrapping; p39Tex.repeat.set(1/6, 1/8);
     const gables = [];
-    for (const B of D.b){ const n = B.p.length/2, cx = B.p.reduce((a, v, i) => i % 2 ? a : a + v, 0)/n, cy = B.p.reduce((a, v, i) => i % 2 ? a + v : a, 0)/n; B.cx = cx; B.cy = cy;
+    for (const B of D.b){ if (B.gone || B.carousel) continue; const n = B.p.length/2, cx = B.p.reduce((a, v, i) => i % 2 ? a : a + v, 0)/n, cy = B.p.reduce((a, v, i) => i % 2 ? a + v : a, 0)/n; B.cx = cx; B.cy = cy;
       const k = B.t === 'ship' ? 'ship' : (cx > 330 && cx < 620 && cy > 0) ? 'wood' : /Ghirardelli|Cannery|Argonaut|Haslett|Del Monte/i.test(B.n) || (cx < -560 && cy < -230) ? 'brick' : (cy > -80 && cx > -340 && cx < 330 && B.hh < 13) ? 'wharf' + 'abc'[Math.abs(Math.round(cx*7 + cy*13)) % 3] : 'abcdef'[Math.abs(Math.round(cx*7 + cy*13)) % 6];   // (the low restaurants and shops along the Wharf: glass storefronts under a sign band, painted stucco above)
       const base = B.t === 'ship' ? 0 : L, top = base + B.hh, arr = walls.get(k) || walls.set(k, { pos: [], uv: [] }).get(k);
       for (let i = 0; i < n; i++){ const ax = B.p[i*2], ay = B.p[i*2 + 1], bx2 = B.p[((i + 1) % n)*2], by = B.p[((i + 1) % n)*2 + 1], len = Math.hypot(bx2 - ax, by - ay); if (len < .05) continue;
@@ -5191,7 +5192,7 @@ function buildSF(D){ const g = new THREE.Group(), L = SF.LAND, W3 = (x, y, h) =>
   big('IN-N-OUT BURGER', -241.3, -70, 5, 7, '#ffffff', '#d32f2f'); big('GHIRARDELLI', -636, -262, 22, 22, 'rgba(0,0,0,0)', '#ffffff'); big('THE CANNERY', -322.3, -125, 6, 8, '#5d4037', '#fdd835'); big('USS PAMPANITO', -59.3, 170, 6, 7, '#263238', '#ffffff');
   { const roofSign = (txt, x, y, h, w, fg, bg, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w*.2), new THREE.MeshBasicMaterial({ map: labelTex(txt, bg, fg, 1024, 205, 120), side: THREE.DoubleSide, transparent: true })); m.position.set(...W3(x, y, L + h)); m.rotation.y = ry; g.add(m);
       const fr = new THREE.Mesh(new THREE.BoxGeometry(w, .08, .08), std(0x555b60, .5, .5)); fr.position.set(...W3(x, y, L + h - w*.1 - .3)); fr.rotation.y = ry; g.add(fr); for (const sx of [-.42, 0, .42]){ const p = new THREE.Mesh(new THREE.BoxGeometry(.08, w*.2 + 1.2, .08), std(0x555b60, .5, .5)); p.position.set(...W3(x + Math.cos(ry)*sx*w, y - Math.sin(ry)*sx*w, L + h - .2)); g.add(p); } };
-    roofSign("9  FISHERMAN'S GROTTO", -49, 58, 13.5, 11, '#f2c230', 'rgba(20,40,80,.92)', 0); roofSign("ALIOTO'S  8", -35, 28, 12.5, 8, '#2fb4a4', 'rgba(250,245,235,.95)', Math.PI/2); }   // (the classic rooftop signs at Taylor and the wharf: No. 9 and No. 8 are the old fish-stall numbers)
+    roofSign("9  FISHERMAN'S GROTTO", -49, 58, 13.5, 11, '#f2c230', 'rgba(20,40,80,.92)', 0); }   // (the classic rooftop sign at Taylor and the wharf: No. 9 is the old fish-stall number. Alioto's No. 8 sign came down with the building in Jan 2026 and is in storage)
   big('ALCATRAZ FERRY · PIER 33', 1000, -140, 6, 10, '#1b5e20', '#ffffff', -Math.PI/2); big('CRAB STATION', -24.3, 4, 3.4, 5, '#c62828', '#ffffff');
   // a cable car waiting on the Hyde & Beach turntable: red and cream, POWELL & HYDE on the roof sign
   { const cc = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(8.4, 1.6, 2.4), std(0xb71c1c, .5)); body.position.y = 1.3; cc.add(body); const top = new THREE.Mesh(new THREE.BoxGeometry(8.6, 1.4, 2.5), std(0xf3e5c0, .5)); top.position.y = 2.8; cc.add(top);
@@ -5233,7 +5234,7 @@ function buildSF(D){ const g = new THREE.Group(), L = SF.LAND, W3 = (x, y, h) =>
     const deck = new THREE.Mesh(new THREE.BoxGeometry(len, 6*K, 27*K), orange); deck.position.set(...W3((a[0] + b[0])/2, (a[1] + b[1])/2, 67*K)); deck.rotation.y = Math.atan2(dy, dx); g.add(deck);
     for (const sd of [-1, 1]){ const pts = []; const tA = T[1].center, tB = T[0].center; for (let k = -6; k <= 36; k++){ const f = k/30, x = lerp(tA[0], tB[0], f)*K - uy*sd*12*K, y = lerp(tA[1], tB[1], f)*K + ux*sd*12*K; pts.push(new THREE.Vector3(...W3(x, y, K*(f < 0 || f > 1 ? 70 + 150*Math.min(1, Math.abs(f < 0 ? -f : f - 1)*0) + (227 - 70)*(1 - Math.min(1, (f < 0 ? -f : f - 1)*5)) : 72 + 155*(2*f - 1)**2)))); }
       g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 1.5*K, 6), orange)); } }
-  sfStreets(D, g, W3, add, flatGeo, off);
+  sfStreets(D, g, W3, add, flatGeo, off); sfPlaza(D, g, W3, add, flatGeo); sfCarousel(D, g, W3);
   oceanWorld.add(g); SF.group = g; }
 function sfStreets(D, g, W3, add, flatGeo, off){ const L = SF.LAND, m4 = new THREE.Matrix4();
   add((D.parks || []).map(([, f]) => flatGeo(f, L + .045)), off(0x6f9c4c), 2);
@@ -5290,7 +5291,90 @@ function sfStreets(D, g, W3, add, flatGeo, off){ const L = SF.LAND, m4 = new THR
       SF.fronts.push({ name, kind, cat: shopCat, x: cx + nx*1.6, y: cy + ny*1.6 }); }
     if (gG.length) g.add(new THREE.Mesh(mergeGeometries(gG), glass)); if (fG.length) g.add(new THREE.Mesh(mergeGeometries(fG), frame)); for (const [c, geos] of aw) g.add(new THREE.Mesh(mergeGeometries(geos), std(new THREE.Color(c).getHex(), .8))); } }
 
-function sfStep(dt){ for (const p of SF.steam || []){ const u = (time*.5 + p.userData.k/3) % 1; p.position.y = p.userData.y0 + u*1.8; p.scale.setScalar(.6 + u*1.2); p.material.opacity = .3*(1 - u); } if (SF.car && SF.ttSpin && time - SF.ttSpin < 4){ const k = (time - SF.ttSpin)/4; SF.car.rotation.y = Math.PI*k; if (SF.tt) SF.tt.rotation.y = Math.PI*k; } }
+/* The Wharf as it is now (Nov 2026): Alioto's restaurant (No. 8, at Taylor and the wharf) closed in 2020 and was torn down in January 2026;
+   Alioto's Plaza opened on its footprint on Sept 2, 2026 (picnic tables, benches facing the bay, wave-shaped seats, plantings, a pop-up kiosk).
+   The San Francisco Carousel on Pier 39 is drawn as the carousel itself, not as a building. */
+function sfReality(D){
+  for (const B of D.b){ const n = B.p.length/2; let cx = 0, cy = 0; for (let i = 0; i < n; i++){ cx += B.p[i*2]/n; cy += B.p[i*2 + 1]/n; }
+    if (!B.n && Math.hypot(cx + 34.8, cy - 35.4) < 5){ B.gone = true; SF.plaza = { p: B.p.slice(), cx, cy }; }
+    if (B.n === 'San Francisco Carousel'){ B.carousel = true; SF.carousel = { cx, cy, r: 5.1 }; } }
+  for (const p of D.poi || []) if (/^Alioto's Restaurant/.test(p[0])) p[0] = "Alioto's Plaza";
+  D.shops = (D.shops || []).filter(sh => !(D.b[sh[4]]?.gone)); }
+// the wharves' and piers' plank decks: weathered boards about 20 cm wide with dark gaps, in world meters (one tile = 4 m)
+function sfPlankMat(){ if (SF.plankMat) return SF.plankMat; const t = canvasTex(256, 256, (x, w, h) => { const R = mulberry(31); for (let i = 0; i < 20; i++){ const v = R(); x.fillStyle = `rgb(${120 + v*30 | 0},${104 + v*26 | 0},${86 + v*22 | 0})`; x.fillRect(0, i*12.8, w, 12.8);
+    x.fillStyle = 'rgba(40,30,22,.75)'; x.fillRect(0, i*12.8, w, 1.6); const cut = R()*w; x.fillRect(cut, i*12.8, 1.6, 12.8); for (let k = 0; k < 14; k++){ x.fillStyle = R() < .5 ? 'rgba(60,45,35,.18)' : 'rgba(220,205,180,.12)'; x.fillRect(R()*w, i*12.8 + 2 + R()*9, 10 + R()*40, 1); } } });
+  t.repeat.set(.25, .25); return SF.plankMat = new THREE.MeshStandardMaterial({ map: t, roughness: .92, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); }
+// Alioto's Plaza (Taylor St at the wharf, ~5,000 sq ft, opened Sept 2026): pale pavers, picnic tables, benches facing the bay, two wave-shaped seats, planters, a pop-up kiosk
+function sfPlaza(D, g, W3, add, flatGeo){ const P = SF.plaza; if (!P) return; const L = SF.LAND;
+  const pav = canvasTex(256, 256, (x, w, h) => { const R = mulberry(7); for (let a = 0; a < 8; a++) for (let b = 0; b < 4; b++){ const v = R(); x.fillStyle = `rgb(${206 + v*18 | 0},${200 + v*16 | 0},${188 + v*14 | 0})`; x.fillRect(a*32 + (b % 2)*16, b*64, 32, 64); x.fillRect(a*32 + (b % 2)*16 - 256, b*64, 32, 64); }
+    x.strokeStyle = 'rgba(120,112,100,.5)'; x.lineWidth = 1.5; for (let b = 0; b < 4; b++) for (let a = -1; a < 9; a++) x.strokeRect(a*32 + (b % 2)*16, b*64, 32, 64); }); pav.repeat.set(.25, .25);
+  add([flatGeo(P.p, L + .045)], new THREE.MeshStandardMaterial({ map: pav, roughness: .9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), 1, true);
+  const wood = [], metal = [], green = [], pots = [], wave = [], kio = [], put = (arr, geo, x, y, h, ry = 0) => { geo.rotateY(ry); const [wx, , wz] = W3(x, y, 0); geo.translate(wx, L + h, wz); arr.push(geo); };
+  // picnic tables in two rows (tabletop, two bench boards, A-frame legs)
+  for (const [tx, ty] of [[-37.5, 30], [-31.5, 30], [-37.5, 36.5], [-31.5, 36.5], [-37.5, 43], [-31.5, 43]]){
+    put(wood, new THREE.BoxGeometry(2.4, .07, .8), tx, ty, .76); for (const sd of [-1, 1]) put(wood, new THREE.BoxGeometry(2.4, .06, .3), tx, ty + sd*.68, .45);
+    for (const sd of [-1, 1]) put(metal, new THREE.BoxGeometry(.06, .06, 1.9), tx + sd*.95, ty, .42), put(metal, new THREE.BoxGeometry(.06, .78, .06), tx + sd*.95, ty, .38); }
+  // benches along the bay edge, facing out over the water (backs to the plaza)
+  for (const by of [28.5, 33.5, 38.5, 43.5, 48]){ put(wood, new THREE.BoxGeometry(2.2, .07, .5), -42.6, by, .46, Math.PI/2); put(wood, new THREE.BoxGeometry(2.2, .45, .06), -42.3, by, .78, Math.PI/2); for (const sd of [-1, 1]) put(metal, new THREE.BoxGeometry(.07, .46, .45), -42.6, by + sd*.95, .23, Math.PI/2); }   // (along the lagoon side, looking out over the fishing boats to the bay)
+  // the wave seats: long low ribbons of pale concrete that rise and fall like swells
+  for (const [wx0, wy0, len, ry] of [[-40, 48.6, 12, 0]]){ const n = 24; for (let i = 0; i < n; i++){ const f = i/(n - 1), x = wx0 + f*len, h = .38 + Math.sin(f*Math.PI*2.4)*.16, y = wy0 + Math.sin(f*Math.PI*1.2)*.9;
+    put(wave, new THREE.BoxGeometry(len/n + .03, h, .55), x, y, h/2, ry + Math.cos(f*Math.PI*1.2)*.35); } }
+  // planters with coastal grasses along the Taylor Street side
+  for (let py = 27; py <= 46; py += 4.5){ put(pots, new THREE.BoxGeometry(1.2, .55, 1.2), -25.6, py, .275); for (let k = 0; k < 5; k++) put(green, new THREE.ConeGeometry(.22, .7 + (k % 2)*.25, 5), -25.6 + ((k*37) % 7 - 3)*.12, py + ((k*53) % 7 - 3)*.12, .9); }
+  // the pop-up kiosk at the plaza's back corner
+  put(kio, new THREE.BoxGeometry(3, 2.6, 2.2), -41.5, 26.4, 1.3); put(metal, new THREE.BoxGeometry(3.4, .12, 2.8), -41.5, 26.4, 2.7);
+  const mk = (arr, mt) => { if (arr.length){ const m = new THREE.Mesh(mergeGeometries(arr.map(q => { q = q.index ? q.toNonIndexed() : q; for (const a of Object.keys(q.attributes)) if (a !== 'position' && a !== 'normal') q.deleteAttribute(a); return q; })), mt); m.castShadow = m.receiveShadow = true; g.add(m); } };
+  mk(wood, std(0x9c7a55, .8)); mk(metal, std(0x3d4448, .5, .4)); mk(green, std(0x7f9a4e, .9)); mk(pots, std(0x8a8578, .9)); mk(wave, std(0xd9d4c8, .85)); mk(kio, std(0x2f6f73, .7));
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .45), new THREE.MeshBasicMaterial({ map: labelTex("ALIOTO'S PLAZA", '#1f3b4d', '#ffffff', 512, 90, 52), side: THREE.DoubleSide })); sg.position.set(...W3(-41.5, 25.25, L + 2.25)); sg.rotation.y = Math.PI; g.add(sg); }
+/* The San Francisco Carousel at the bay end of Pier 39 (built in Italy, here since 2008): a double-decker, hand-painted Venetian carousel with
+   about 30 animals, scenes of San Francisco on its panels and some 1,800 lights. It turns on the shared clock (2 minutes round, 1 minute to get on),
+   so everyone sees it turn together, and anyone standing on its deck is carried round. Colors and the exact animal count are from photos (approximate). */
+const SFC_CYCLE = 180, SFC_RIDE = 120;
+function sfCarouselAngle(){ const T = Date.now()/1000, n = Math.floor(T/SFC_CYCLE), t = T - n*SFC_CYCLE, w = TAU/16;   // (where it has turned to, worked out from the clock alone, so every player sees the horses in the same place)
+  const part = t < 6 ? t*t/12 : t < SFC_RIDE - 6 ? 3 + (t - 6) : t < SFC_RIDE ? 3 + (SFC_RIDE - 12) + (36 - (SFC_RIDE - t)**2)/12 : SFC_RIDE - 6; return ((n % 1000)*(SFC_RIDE - 6)*w + part*w) % TAU; }
+function sfCarouselSpin(){ const t = (Date.now()/1000) % SFC_CYCLE; return t < SFC_RIDE ? Math.min(1, t/6, (SFC_RIDE - t)/6) : 0; }   // (0 to 1: how fast it's turning now)
+function sfCarousel(D, g, W3){ const C = SF.carousel; if (!C) return; const L = SF.LAND, R = C.r, piv = new THREE.Group(); piv.position.set(...W3(C.cx, C.cy, L)); g.add(piv); SF.carPiv = piv; C.ang = 0;
+  const parts = new THREE.Group(), cream = std(0xf3ead2, .6), gold = std(0xc9a23f, .35, .6), red = std(0xa8323a, .6), floor = std(0x8c6b4a, .7);
+  const deck = (y, r, mt) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, .25, 40), mt); m.position.y = y; parts.add(m); };
+  deck(.32, R, floor); deck(3.55, R*.92, floor);   // the turning floor and the upper deck
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 7.2, 16), cream); core.position.y = 3.9; parts.add(core);
+  // the painted panels round the core and the fascias: scenes of the city (the Golden Gate, cable cars, the Painted Ladies) in little framed pictures
+  const scenes = canvasTex(1024, 128, (x, w, h) => { x.fillStyle = '#f3ead2'; x.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++){ const x0 = i*128 + 8; x.fillStyle = '#c9a23f'; x.fillRect(x0 - 4, 10, 120, 108);
+      const sky = x.createLinearGradient(0, 14, 0, 110); sky.addColorStop(0, '#9cc7e8'); sky.addColorStop(1, '#f6e3c2'); x.fillStyle = sky; x.fillRect(x0, 14, 112, 100);
+      if (i % 3 === 0){ x.fillStyle = '#c0362c'; x.fillRect(x0 + 24, 34, 8, 76); x.fillRect(x0 + 80, 34, 8, 76); x.fillRect(x0, 82, 112, 6); x.strokeStyle = '#c0362c'; x.lineWidth = 2; x.beginPath(); x.moveTo(x0, 60); x.quadraticCurveTo(x0 + 56, 120, x0 + 112, 60); x.stroke(); }
+      else if (i % 3 === 1){ x.fillStyle = '#b71c1c'; x.fillRect(x0 + 20, 70, 72, 24); x.fillStyle = '#f3e5c0'; x.fillRect(x0 + 20, 56, 72, 14); x.fillStyle = '#3e2723'; x.fillRect(x0 + 16, 52, 80, 5); x.fillRect(x0, 104, 112, 6); }
+      else { for (let k = 0; k < 4; k++){ x.fillStyle = ['#e57373', '#81c784', '#64b5f6', '#ffd54f'][k]; x.fillRect(x0 + 6 + k*26, 50, 24, 60); x.fillStyle = '#5d4037'; x.beginPath(); x.moveTo(x0 + 6 + k*26, 50); x.lineTo(x0 + 18 + k*26, 36); x.lineTo(x0 + 30 + k*26, 50); x.fill(); } } } }, true);
+  scenes.wrapT = THREE.ClampToEdgeWrapping; scenes.repeat.set(2, 1);
+  const pans = [], panel = (y, r, hh) => { const q = new THREE.CylinderGeometry(r, r, hh, 40, 1, true); q.translate(0, y, 0); pans.push(q); };
+  panel(2.2, 1.34, 1.6); panel(5.6, 1.34, 1.6); panel(3.3, R + .05, .55); panel(7.05, R*.95, .7);   // (round the core, and the two fascias with their lights below)
+  const panM = new THREE.Mesh(mergeGeometries(pans), new THREE.MeshStandardMaterial({ map: scenes, roughness: .6, side: THREE.DoubleSide }));   // (kept apart from the baked parts: the pictures need their texture coordinates)
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(R*1.02, 1.8, 40, 1, true), new THREE.MeshStandardMaterial({ color: 0xf6efe0, roughness: .6, side: THREE.DoubleSide })); roof.position.y = 8.3; parts.add(roof);
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(.6, .9, .9, 16), gold); crown.position.y = 9.4; parts.add(crown); const flag = new THREE.Mesh(new THREE.ConeGeometry(.25, .9, 8), red); flag.position.y = 10.3; parts.add(flag);
+  // brass poles from floor to canopy, with a horse (or a sea creature) on each, on both decks
+  const horse = (cx, cz, y0, col, a) => { const h = new THREE.Group(); const body = new THREE.Mesh(new THREE.CapsuleGeometry(.22, .75, 4, 8), std(col, .5)); body.rotation.z = Math.PI/2; body.position.y = .95; h.add(body);
+      const neck = new THREE.Mesh(new THREE.CapsuleGeometry(.11, .38, 4, 6), std(col, .5)); neck.position.set(.45, 1.22, 0); neck.rotation.z = -.7; h.add(neck); const head = new THREE.Mesh(new THREE.BoxGeometry(.38, .17, .17), std(col, .5)); head.position.set(.66, 1.42, 0); head.rotation.z = -.35; h.add(head);
+      const sad = new THREE.Mesh(new THREE.BoxGeometry(.36, .06, .46), red); sad.position.set(-.02, 1.19, 0); h.add(sad);
+      for (const [lx, lz] of [[.32, .12], [.32, -.12], [-.32, .12], [-.32, -.12]]){ const lg = new THREE.Mesh(new THREE.CylinderGeometry(.05, .04, .62, 5), std(col, .5)); lg.position.set(lx, .55, lz); lg.rotation.z = lx > 0 ? -.35 : .35; h.add(lg); }
+      h.position.set(cx, y0, cz); h.rotation.y = a; parts.add(h); };
+  const cols = [0xf5f5f0, 0xe8d6b0, 0x8d6e63, 0xf0e0e8, 0xcfd8dc, 0xffe9a8];
+  for (const [ring, y0, n, top] of [[R*.78, .45, 12, 3.42], [R*.5, .45, 8, 3.42], [R*.7, 3.68, 10, 7.0]]) for (let i = 0; i < n; i++){ const a = (i + (ring < R*.6 ? .5 : 0))/n*TAU, x = Math.cos(a)*ring, z = Math.sin(a)*ring;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, top - y0, 6), gold); pole.position.set(x, (y0 + top)/2, z); parts.add(pole); horse(x, z, y0 + (i % 2)*.18, cols[(i*5 + n) % cols.length], -a); }
+  // the outer posts that hold the upper deck, and the stair up to it
+  for (let i = 0; i < 12; i++){ const a = i/12*TAU, p = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 3.2, 8), gold); p.position.set(Math.cos(a)*R*.94, 1.9, Math.sin(a)*R*.94); parts.add(p); }
+  // the lights: little warm bulbs round both fascias and up the roof
+  const bulbs = []; for (const [rr, y, n] of [[R + .08, 3.05, 64], [R*.97, 6.72, 60], [R*.6, 8.8, 30]]) for (let i = 0; i < n; i++){ const a = i/n*TAU, q = new THREE.SphereGeometry(.055, 5, 4); q.translate(Math.cos(a)*rr, y, Math.sin(a)*rr); bulbs.push(q); }
+  parts.add(new THREE.Mesh(mergeGeometries(bulbs), new THREE.MeshBasicMaterial({ color: 0xffe7a0 })));
+  const baked = bakeByMat(parts); piv.add(baked); piv.add(panM);
+  // the ticket booth and the fence round it don't turn
+  const fence = new THREE.Mesh(new THREE.TorusGeometry(R + .9, .04, 4, 48), gold); fence.rotation.x = Math.PI/2; fence.position.set(...W3(C.cx, C.cy, L + .95)); g.add(fence); }
+function sfCarouselBoard(o){ const C = SF.carousel; if ((save.coins || 0) < 5){ banner('🎠 5 coins a ride', 'Find a few more coins and come back!'); return; } save.coins -= 5; persist(); $('coinVal').textContent = save.coins;
+  const [x, y] = sfLocal(o.x*U, o.y*U), a = Math.atan2(y - C.cy, x - C.cx), r = C.r*.86; o.x = (SF.X + C.cx + Math.cos(a)*r)/U; o.y = (SF.Z - C.cy - Math.sin(a)*r)/U; o.vx = o.vy = 0; walkRef = 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.ang = Math.atan2(-Math.cos(a), -Math.sin(a));
+  const t = (Date.now()/1000) % SFC_CYCLE; banner('🎠 All aboard!', t < SFC_RIDE ? 'Hold on, round and round! Hand-painted in Italy, with San Francisco on its panels' : `It starts turning in ${Math.ceil(SFC_CYCLE - t)} seconds. Stand by a horse!`); sfx(660, .1, 'triangle', .05); sfx(880, .1, 'triangle', .05, .12); }
+// keep the carousel turning; anyone standing on its deck turns with it
+function sfCarouselStep(dt){ const C = SF.carousel, piv = SF.carPiv; if (!C || !piv) return; const A = sfCarouselAngle(); let da = A - C.ang; if (da < -Math.PI) da += TAU; if (da > Math.PI) da -= TAU; if (Math.abs(da) > .5) da = 0; C.ang = A; piv.rotation.y = A;
+  const o = ocean; if (!o?.onLand || !da) return; const [x, y] = sfLocal(o.x*U, o.y*U), dx = x - C.cx, dy = y - C.cy, r = Math.hypot(dx, dy); if (r > C.r - .1 || (o.gh ?? 0) < SF.LAND + .3) return;
+  const a = Math.atan2(dy, dx) + da, nx = C.cx + Math.cos(a)*r, ny = C.cy + Math.sin(a)*r; o.x = (SF.X + nx)/U; o.y = (SF.Z - ny)/U; o.ang -= da; }   // (it turns counterclockwise seen from above, like American carousels)
+function sfStep(dt){ for (const p of SF.steam || []){ const u = (time*.5 + p.userData.k/3) % 1; p.position.y = p.userData.y0 + u*1.8; p.scale.setScalar(.6 + u*1.2); p.material.opacity = .3*(1 - u); } if (SF.car && SF.ttSpin && time - SF.ttSpin < 4){ const k = (time - SF.ttSpin)/4; SF.car.rotation.y = Math.PI*k; if (SF.tt) SF.tt.rotation.y = Math.PI*k; } sfCarouselStep(dt); }
 /* Faraway places: real neighborhoods from OpenStreetMap (buildings, streets, paths, rivers, parks, trees, shops, shrines) with the
    ground from the SRTM survey, each in its own frame (x meters east, y meters north of lat0/lon0), placed far out in the world like
    San Francisco and loaded only when you go there (a phone booth, or a trip link). One builder for all of them; each place has its
@@ -15712,6 +15796,7 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
     if (ocean?.onLand && inAqua(ocean)){ const A = AQUA, [cs, ct] = landST(_tp.x/U, _tp.z/U), [nx, nz] = landXY(clamp(cs, A.s0 + .5, A.s1 - .5), clamp(ct, A.t0 + .5, A.t1 - .5)); _tp.x = nx*U; _tp.z = nz*U; _tp.y = Math.min(_tp.y, A.base + 3.5); }   // (in the aquarium under the pier: the camera stays inside, under its ceiling)
     if (ocean?.onLand){ const [cs, ct] = landST(_tp.x/U, _tp.z/U), cA = 390 - cs, cO = -ct; if (cA > MARI.A0 && cA < MARI.A1 && cO > MARI.o0 && cO < MARI.oPatio){ const dk = pierDeckH(cs); _tp.y = Math.min(_tp.y, dk + (walkRef - dk > 2.5 ? MARI.up + 3.2 : MARI.up - .35)); } if (cA > 158 && cA < 185 && cO > -40 && cO < -15 && walkRef > PIER_L.h1 - 2){ const dk = pierDeckH(cs), dc = Math.hypot(cA - CAROUSEL.A, cO - CAROUSEL.off); _tp.y = Math.min(_tp.y, dk + (dc < CAROUSEL.R + .6 ? 3.7 : 8.5)); } } }   // (in the Hippodrome: under its ceiling, and under the carousel's canopy)
   const k = camInit ? 1 - Math.exp(-dt*(kind === 'ocean' && camAir > .5 ? 14 : 5)) : 1; camPos.lerp(_tp, k); camLook.lerp(_tl, k); camInit = true;   // follow fast during a big leap
+  if (kind === 'ocean' && ocean?.onLand && camPull < 1 && walkH(camPos.x/U, camPos.z/U) > camPos.y - .15) camPos.copy(_tp);   // (still easing round in a narrow lane: never through a wall, jump straight to the pulled-in spot)
   camera.position.copy(camPos); camera.lookAt(camLook);
   if (camShake > .001){ camera.position.x += (Math.random() - .5)*camShake; camera.position.y += (Math.random() - .5)*camShake; camShake = Math.max(0, camShake - dt*1.6); }   // (a crash shakes the camera)
 }

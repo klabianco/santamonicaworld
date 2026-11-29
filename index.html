@@ -7239,11 +7239,12 @@ function buildCoast(){
   { const br = new THREE.Group(), deckM = std(0xbab4a6, .85), boardM = std(0x7a6654, .9), railW = std(0xf1ede2, .55), lampM = std(0x2d3a35, .5), glow = new THREE.MeshBasicMaterial({ color: 0xfff1c8 });
     for (let s = PIER_L.s0; s < PIER_L.s2; s += 4){ const s2 = Math.min(PIER_L.s2, s + 4), [ta, tb] = pierSides(s + 2), tm = (ta + tb)/2, hw = (tb - ta)/2, a = new THREE.Vector3(...P3(s, tm, pierDeckH(s))), b = new THREE.Vector3(...P3(s2, tm, pierDeckH(s2))), len = a.distanceTo(b), tilt = Math.atan2(b.y - a.y, b.x - a.x), mid = a.clone().add(b).multiplyScalar(.5);
       const d = new THREE.Mesh(new THREE.BoxGeometry(len + .05, .4, hw*2), s < PIER_L.s1 ? boardM : deckM); d.position.copy(mid).add(new THREE.Vector3(0, -.2, 0)); d.rotation.z = tilt; br.add(d);
-      for (const side of [-1, 1]){ const r = new THREE.Mesh(new THREE.BoxGeometry(len + .05, .08, .08), railW); r.position.copy(mid).add(new THREE.Vector3(0, 1, side*(hw - .05))); r.rotation.z = tilt; br.add(r);
-        const r2 = r.clone(); r2.position.y -= .5; br.add(r2);
-        const post = new THREE.Mesh(new THREE.BoxGeometry(.1, 1, .1), railW); post.position.copy(a).add(new THREE.Vector3(0, .5, side*(hw - .05))); br.add(post);
-        if (Math.round(s) % 16 === 0){ const lp = new THREE.Mesh(new THREE.CylinderGeometry(.07, .09, 3.6, 8), lampM); lp.position.copy(a).add(new THREE.Vector3(0, 1.8, side*(hw + .1))); br.add(lp);
-          const bulb = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 8), glow); bulb.position.copy(a).add(new THREE.Vector3(0, 3.7, side*(hw + .1))); br.add(bulb); } }
+      for (const side of [-1, 1]){ const deck = s < 255;   // (on the deck the wooden railing (buildPierRailings) runs right round the edge; this white one is just for the bridge, or the two doubled up)
+        if (!deck){ const r = new THREE.Mesh(new THREE.BoxGeometry(len + .05, .08, .08), railW); r.position.copy(mid).add(new THREE.Vector3(0, 1, side*(hw - .05))); r.rotation.z = tilt; br.add(r);
+          const r2 = r.clone(); r2.position.y -= .5; br.add(r2);
+          const post = new THREE.Mesh(new THREE.BoxGeometry(.1, 1, .1), railW); post.position.copy(a).add(new THREE.Vector3(0, .5, side*(hw - .05))); br.add(post); }
+        if (Math.round(s) % 16 === 0 && (!deck || s > 200)){ const lw = side*(hw - .35); const lp = new THREE.Mesh(new THREE.CylinderGeometry(.07, .09, 3.6, 8), lampM); lp.position.copy(a).add(new THREE.Vector3(0, 1.8, lw)); br.add(lp);   // (lamps inside the railing, not out over the water;
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 8), glow); bulb.position.copy(a).add(new THREE.Vector3(0, 3.7, lw)); br.add(bulb); } }   //  further out the pier has its own lanterns)
       if (Math.round(s) % 8 === 0 && a.y - landH(s, tm) > 1.2) for (let k = -hw + .7; k < hw; k += 9){ const gh = landH(s, tm + k), ph = a.y - gh; const p = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, ph, 8), deckM); p.position.set(a.x, gh + ph/2 - .3, a.z + k); br.add(p); } }
     // stairs down to the sand on each side (the north ones beside Bubba Gump, like the real North Beach Stairs): wood treads and risers between
     // side stringers, posts and rails both sides, a wooden landing at the bottom, then a plank walkway across the sand, landward to the beach
@@ -7903,7 +7904,22 @@ function buildPacificPark(g, P3){
   { const N = 420, P = curve.getSpacedPoints(N); for (let i = 0; i < N; i += 3){ const p = P[i], q = P[i + 1] || P[0], dir = q.clone().sub(p).normalize(), side = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar(.45);
       const tie = new THREE.Mesh(new THREE.BoxGeometry(.12, .08, 1.1), std(0x5d4037, .8)); tie.position.copy(p); tie.lookAt(p.clone().add(side)); g.add(tie);
       if (i % 12 === 0){ const col = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 1, 6), std([0x7b1fa2, 0xd32f2f, 0x2e9d4f, 0x1e6fd9, 0xf06292][(i/12) % 5], .45, .3));   /* (round columns painted purple, red, green, blue and pink) */ const gy = (() => { const [ls, lt] = landST(p.x/U, p.z/U); return pierDeckH(ls); })(); col.scale.y = Math.max(.1, p.y - gy); col.position.set(p.x, (p.y + gy)/2, p.z); g.add(col); } } }
-  const train = new THREE.Group(); for (let k = 0; k < 5; k++){ const car = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(1.6, .6, 1.1), std([0xfdd835, 0x1e88e5, 0x43a047, 0xe53935, 0xff7043][k], .45)); body.position.y = .45; car.add(body); const seat = new THREE.Mesh(new THREE.BoxGeometry(.5, .5, 1), std(0x222222, .7)); seat.position.set(-.5, .8, 0); car.add(seat); train.add(car); }
+  /* the train (research: one red train, 5 cars, each 3 rows of 2 = 30 riders): open cars with high seat backs, a lap bar for each row, a
+     rounded nose on the front car, wheels hugging the track. Some seats carry other riders, a new mix every time it goes round. Car-local: +x forward. */
+  const train = new THREE.Group(); { const redM = std(0xc62828, .35, .25), trimM = std(0xf4f4f0, .4), blkM = std(0x1d1d1f, .7), barM = std(0xc9ced3, .3, .7), seatM = std(0x263238, .75), yelM = std(0xfdd835, .45),
+      riderG = new THREE.CapsuleGeometry(.16, .34, 3, 8), headG = new THREE.SphereGeometry(.115, 10, 8), RC = mulberry(77), wheelG = new THREE.CylinderGeometry(.11, .11, .09, 10); wheelG.rotateX(Math.PI/2);
+    for (let k = 0; k < 5; k++){ const car = new THREE.Group(), add = (geo, m, x, y, z) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = true; car.add(me); return me; };
+      add(new THREE.BoxGeometry(2.5, .14, 1.22), redM, 0, .3, 0);   // the floor pan
+      for (const z of [-.6, .6]){ add(new THREE.BoxGeometry(2.5, .46, .07), redM, 0, .58, z); add(new THREE.BoxGeometry(2.5, .05, .09), trimM, 0, .83, z); }   // the sides, with a white stripe on top
+      add(new THREE.BoxGeometry(.07, .46, 1.22), redM, -1.22, .58, 0);
+      for (const r of [0, 1, 2]){ const x = .78 - r*.8; add(new THREE.BoxGeometry(.44, .14, 1.1), seatM, x - .04, .49, 0);   // the seat (its top 0.56 above the rail)
+        add(new THREE.BoxGeometry(.09, .6, 1.12), redM, x - .3, .83, 0); add(new THREE.BoxGeometry(.1, .05, 1.12), trimM, x - .3, 1.14, 0);   // the high seat back
+        add(new THREE.BoxGeometry(.05, .05, .92), barM, x + .3, .84, 0); for (const z of [-.47, .47]) add(new THREE.BoxGeometry(.05, .3, .05), barM, x + .3, .7, z); }   // the lap bar
+      if (k === 0){ const nose = add(new THREE.SphereGeometry(.62, 18, 10, 0, Math.PI), redM, 1.25, .5, 0); nose.scale.set(.75, .55, 1); nose.rotation.y = Math.PI/2; const st = add(new THREE.BoxGeometry(.1, .3, 1.24), yelM, 1.3, .55, 0); st.scale.y = .5; }   // (a rounded nose with a yellow band)
+      else { add(new THREE.BoxGeometry(.07, .46, 1.22), redM, 1.22, .58, 0); add(new THREE.BoxGeometry(.5, .08, .08), blkM, 1.45, .25, 0); }   // (the coupling to the car ahead)
+      for (const x of [-.95, .95]) for (const z of [-.32, .32]){ add(wheelG, blkM, x, .1, z); }
+      car.userData.riders = []; for (const r of [0, 1, 2]) for (const sd of [0, 1]){ const x = .78 - r*.8 - .02, z = sd ? .28 : -.28, b = add(riderG, std([0x1e88e5, 0xffffff, 0x43a047, 0xf06292, 0x222222, 0xffb300, 0x8e24aa, 0xff7043][(RC()*8)|0], .7), x, .56 + .27, z), hd = add(headG, std([0x8d5524, 0xc68642, 0xe0ac69, 0xf1c27d][(RC()*4)|0], .6), x - .02, .56 + .65, z); b.visible = hd.visible = false; car.userData.riders.push([b, hd]); }
+      train.add(car); } }
   g.add(train);
   { const S0 = -34.6, S1 = -17.7, T0 = 72.8, T1 = 81.1, dk = pierDeckH(-26), bxs = (s0, s1, t0, t1, y0, y1, hex) => { const m = new THREE.Mesh(new THREE.BoxGeometry(s1 - s0, y1 - y0, t1 - t0), std(hex, .7)); m.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, dk + (y0 + y1)/2)); g.add(m); };   // the station (OpenStreetMap footprint): a platform beside the track, a red roof, the back wall
     bxs(S0, S1, T0, 77.2, 0, 1.25, 0x8d6e63); bxs(S0, S1, 78.6, T1, 0, 1.25, 0x8d6e63); bxs(S0 - .3, S1 + .3, T0 - .3, T1 + .3, 4.4, 4.7, 0xd32f2f); bxs(S0, S1, T1 - .25, T1, 1.25, 4.4, 0xf4ead2);
@@ -7912,7 +7928,7 @@ function buildPacificPark(g, P3){
   // Inkie's Scrambler, built like a real Eli Bridge Scrambler: a center tower, three long arms running LOW, under the cars, each ending in
   // a hub with four sweeps, and a two-seat car on the end of every sweep. The arms turn one way and the hubs the other, so the cars whip
   // past each other at the corners. Nothing passes over the cars, so nothing ever goes through you. (Colors are a guess.)
-  let scrCup = null; const scr = new THREE.Group(); scr.position.set(...P3(-54, 55, pierDeckH(-54)));   /* (inside the coaster's seaward loop, like the real one: 8 m clear of every column, its reach is under 7) */ g.add(scr); const scrSpin = new THREE.Group(); scrSpin.position.y = .5; scr.add(scrSpin);
+  let scrCup = null; const scrSeats = [], scr = new THREE.Group(); scr.position.set(...P3(-54, 55, pierDeckH(-54)));   /* (inside the coaster's seaward loop, like the real one: 8 m clear of every column, its reach is under 7) */ g.add(scr); const scrSpin = new THREE.Group(); scrSpin.position.y = .5; scr.add(scrSpin);
   { const purple = std(0x6a1b9a, .45, .2), yellow = std(0x2e9d4f, .45, .3), steel = std(0x9aa0a6, .35, .7);   // (green arms and silver cars, from photos)
     const base = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.7, .45, 16), purple); base.position.y = .22; scr.add(base);
     const tower = new THREE.Mesh(new THREE.CylinderGeometry(.35, .5, 3.4, 12), purple); tower.position.y = 1.7; scr.add(tower);
@@ -7936,7 +7952,8 @@ function buildPacificPark(g, P3){
         add(new THREE.BoxGeometry(1.45, .35, .08), shell, 0, .22, .5);   // front
         add(new THREE.BoxGeometry(1.2, .05, .05), steel, 0, .82, .12);   // the lap bar
         for (const sx of [-.6, .6]) add(new THREE.BoxGeometry(.05, .3, .05), steel, sx, .68, .12);
-        if (!k && !j){ scrCup = new THREE.Object3D(); scrCup.position.set(-.3, .57, -.12); car.add(scrCup); } } } }   // (your seat: the left one in the first car)
+        if (!k && !j){ scrCup = new THREE.Object3D(); scrCup.position.set(-.3, .57, -.12); car.add(scrCup); }
+        for (const sx of [-.3, .3]){ const so = new THREE.Object3D(); so.position.set(sx, .57, -.12); car.add(so); scrSeats.push(so); } } } }   // (two seats in every car)
   // signs: PACIFIC PARK over the way in, and Route 66's End of the Trail
   const sign = (txt, w, h, s, t, y, bg, fg, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(txt, bg, fg, 1024, Math.round(1024*h/w), Math.round(1024*h/w*.62)), side: THREE.DoubleSide })); m.position.set(...P3(s, t, y)); m.rotation.y = ry; g.add(m); return m; };
   sign('PACIFIC PARK', 9, 1.6, 70, 62, pierDeckH(70) + 5.2, '#1565c0', '#ffeb3b', Math.PI/2);
@@ -7946,7 +7963,7 @@ function buildPacificPark(g, P3){
       x.font = '800 66px Nunito, sans-serif'; x.fillText('SANTA MONICA', w/2, 100); x.font = '900 190px Nunito, sans-serif'; x.fillText('66', w/2, 260); x.font = '800 50px Nunito, sans-serif'; x.fillText('END OF THE TRAIL', w/2, 420); }, false);
     for (const ry of [Math.PI/2, -Math.PI/2]){ const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), new THREE.MeshBasicMaterial({ map: tex })); pl.position.y = 3.2; pl.rotation.y = ry; pl.translateZ(.02); r66.add(pl); }
     r66.position.set(...P3(84, 1, pierDeckH(84))); g.add(r66); }
-  pacPark = { wheel, spin, gond, ang: 0, curve, L: curve.getLength(), train, tu: 0, tv: 3, scrSpin, scrCup, top: (() => { let y = -1e9, u = 0; for (let i = 0; i < 200; i++){ const p = curve.getPointAt(i/200); if (p.y > y){ y = p.y; u = i/200; } } return { y, u }; })() };
+  pacPark = { wheel, spin, gond, ang: 0, curve, L: curve.getLength(), train, tu: 0, tv: 3, scrSpin, scrCup, scrSeats, top: (() => { let y = -1e9, u = 0; for (let i = 0; i < 200; i++){ const p = curve.getPointAt(i/200); if (p.y > y){ y = p.y; u = i/200; } } return { y, u }; })() };
 }
 /* Up in the sky: airliners climbing out of LAX west over the bay (about one every two minutes, far off to the south), little propeller
    planes taking off from Santa Monica Airport over the city, and a helicopter that works its way up and down the coast past the pier at
@@ -7998,28 +8015,72 @@ function airStep(dt){ const now = Date.now()/1000, cam = camera.position, v = ne
     if (A.kind === 'jet') m.rotateZ(.12); if (A.kind === 'prop') m.userData.pr.rotation.x += dt*60; if (A.kind === 'heli'){ m.userData.rot.rotation.y += dt*28; m.rotateZ(-.08); heliD = v.distanceTo(cam); } }
   if (heliD < 700 && ac && (AIR.thumpT -= dt) <= 0){ AIR.thumpT = .11; const vol = .05*Math.max(0, 1 - heliD/700)**1.5; if (vol > .002) sfx(55 + Math.random()*8, .08, 'square', vol, 0, -20); } }
 // the little rides turn all day; when you're on one it starts slow, whirls, and slows to a stop
-function kidCoveStep(dt, w){ const run = key => kidPhase(key).sp;
+function dragonStep(){ const D = PARK_ANIM.dragon, R = PARK_ANIM.dragonRows; if (!D || !R) return; const ph = kidPhase('dragon'); D.rotation.z = ph.running ? dragonSwing(ph.T) : 0;
+  const taken = seatsTaken('dragon', ph.n); R.riders.forEach(([b, hd], i) => { let h = (ph.n*2654435761 + i*40503 + 7) >>> 0; h = (h ^ (h >>> 15))*2246822519 >>> 0; b.visible = hd.visible = (h % 100) < 45 && !taken.has(i); }); }   // (other riders: a new boatload every time)
+function dragonSeat(seat){ const D = PARK_ANIM.dragon, R = PARK_ANIM.dragonRows; if (!D || !R) return null; const r = Math.floor(seat/4) % 10, x = R.ROWX[r], e = Math.sign(x); D.updateWorldMatrix(true, false);
+  return { pos: new THREE.Vector3(x + e*.02, R.yF(x) + .45, R.SEATZ[seat % 4]).applyMatrix4(D.matrixWorld), fwd: new THREE.Vector3(-e, 0, 0).transformDirection(D.matrixWorld) }; }   // (seats 0-3 the far end row... 36-39 the other end; facing the middle)
+// how far a timed ride has turned, on the shared clock: every finished go-round plus this one (it eases up to speed over 4 s and down over 4 s)
+function kidSpin(key){ const S = KID_RIDES[key], ph = kidPhase(key), R = S.run, T = ph.T, a = !ph.running ? 0 : T < 4 ? T*T/8 : T <= R - 4 ? 2 + (T - 4) : (R - 4) - (R - T)**2/8; return ph.n*(R - 4) + a; }
+// a seat on a kiddie ride (or the Scrambler): where it is now and which way it faces. One rider per car on the spinning rides; the Seaside
+// Swing's two benches seat eight a side, the Frog Hopper seven in a row, the Scrambler two to a car
+const KID_SEAT = { airlift: [0, .42, -.22, 0, 1], wavejump: [0, .69, -.2, 0, 1], seaplanes: [0, .1, -.15, 0, 1], frenzy: [-.3, .36, 0, 1, 0] };
+function kidSeat(key, seat){ const K = PARK_ANIM[key]; let obj, l;
+  if (key === 'scrambler'){ const so = pacPark?.scrSeats?.[seat % 24]; if (!so) return null; so.updateWorldMatrix(true, false); const c = so.getWorldPosition(new THREE.Vector3()), f = new THREE.Vector3(0, 0, 1).transformDirection(so.matrixWorld); f.y = 0; f.normalize(); c.y -= .35; return { c, f, pitch: 0 }; }
+  if (!K) return null;
+  if (key === 'swing'){ obj = K.car; const sd = seat % 16 < 8 ? 1 : -1; l = [sd*.55, .26, -1.4 + (seat % 8)*.4, sd, 0]; }
+  else if (key === 'frog'){ obj = K.car; l = [.86, .06, -1.5 + (seat % 7)*.5, 1, 0]; }
+  else { obj = K.cars[seat % K.cars.length].car; l = KID_SEAT[key]; }
+  obj.updateWorldMatrix(true, false); const c = new THREE.Vector3(l[0], l[1], l[2]).applyMatrix4(obj.matrixWorld), f = new THREE.Vector3(l[3], 0, l[4]).transformDirection(obj.matrixWorld), pitch = Math.asin(clamp(f.y, -1, 1)); f.y = 0; f.normalize(); return { c, f, pitch }; }
+function kidCoveStep(dt, w){ const run = key => kidPhase(key).sp; dragonStep(); const mySeat = key => w?.k === 'ride2' && w.key === key ? w.seat ?? 0 : -1;
   { const F = PARK_ANIM.frog; if (F && !(w?.k === 'ride2' && w.key === 'frog')){ const ph = kidPhase('frog'); F.car.position.y = .6 + (ph.running ? frogH(ph.T) : 0); } }   // (the frog seats hop for everyone)
-  { const K = PARK_ANIM.wavejump; if (K){ const sp = run('wavejump'); K.ang -= dt*.63*sp; K.spin.rotation.y = K.ang; K.cars.forEach(C => { C.car.position.y = .55*sp*Math.max(0, Math.sin(time*2.2 + C.ph)); C.car.rotation.z = .12*sp*Math.sin(time*2.2 + C.ph + .8); }); } }   // (clockwise, 6 rpm at most, bobbing over the waves)
+  { const K = PARK_ANIM.wavejump; if (K){ const sp = run('wavejump'); K.ang = -.63*kidSpin('wavejump'); K.spin.rotation.y = K.ang; const tt = rideNow(); K.cars.forEach(C => { C.car.position.y = .55*sp*Math.max(0, Math.sin(tt*2.2 + C.ph)); C.car.rotation.z = .12*sp*Math.sin(tt*2.2 + C.ph + .8); }); } }   // (clockwise, 6 rpm at most, bobbing over the waves)
   { const K = PARK_ANIM.swing; if (K){ const sp = run('swing'), mine = w?.k === 'ride2' && w.key === 'swing'; const ph = kidPhase('swing'); K.pivot.rotation.z = ph.running ? Math.PI/4*Math.min(1, ph.T/14, (KID_RIDES.swing.run - ph.T)/10)*Math.sin(ph.T*1.43) : 0;   /* (a 4.8 m pendulum: about 4.4 s a swing; it builds up to 45 degrees and dies back down) */ } }   // (to and fro through a 45 degree arc)
-  { const K = PARK_ANIM.seaplanes; if (K){ const sp = run('seaplanes'), mine = w?.k === 'ride2' && w.key === 'seaplanes'; K.ang -= dt*1.2*sp; K.spin.rotation.y = K.ang; K.cars.forEach((C, i) => { const up = mine && i === 0 ? (w.climb ?? 0) : .4 + .4*Math.sin(time*.6 + i); C.car.position.y = -1.2 + 1.6*up*sp; C.car.rotation.x = .2*Math.cos(time*.6 + i)*sp; C.prop.rotation.z += dt*25*sp; }); } } }
+  { const K = PARK_ANIM.seaplanes; if (K){ const sp = run('seaplanes'), mine = w?.k === 'ride2' && w.key === 'seaplanes'; K.ang = -1.2*kidSpin('seaplanes'); K.spin.rotation.y = K.ang; const tt = rideNow(), me = mySeat('seaplanes') % K.cars.length; K.cars.forEach((C, i) => { const up = mine && i === me ? (w.climb ?? 0) : .4 + .4*Math.sin(tt*.6 + i); C.car.position.y = -1.2 + 1.6*up*sp; C.car.rotation.x = .2*Math.cos(tt*.6 + i)*sp; C.prop.rotation.z += dt*25*sp; }); } } }
 function kiddieStep(dt, w){ kidCoveStep(dt, w); for (const key of ['airlift', 'frenzy']){ const K = PARK_ANIM[key]; if (!K) continue; const mine = w?.k === 'ride2' && w.key === key, sp = kidPhase(key).sp;
-    K.ang += dt*(key === 'airlift' ? 1.1 : 1.3)*sp; K.spin.rotation.y = K.ang;
-    if (key === 'airlift') K.cars.forEach((C, i) => { C.car.position.y = 1.2*sp*(.5 + .5*Math.sin(K.ang*1.5 + i*1.1)); C.car.rotation.y = -K.ang*.5 + (mine && i === 0 ? w.cup || 0 : 0); });   // (the balloons rise and fall as they go round)
-    else K.cars.forEach((C, i) => { C.car.rotation.y += dt*sp*(2.4 + 1.6*Math.sin(K.ang*.9 + C.ph)); }); } }   // (and each shark car spins on its own: sometimes slow, sometimes wild)
+    const A = kidSpin(key); K.ang = A*(key === 'airlift' ? 1.1 : 1.3); K.spin.rotation.y = K.ang; const me = mine ? (w.seat ?? 0) % K.cars.length : -1;   // (on the shared clock)
+    if (key === 'airlift') K.cars.forEach((C, i) => { C.car.position.y = 1.2*sp*(.5 + .5*Math.sin(K.ang*1.5 + i*1.1)); C.car.rotation.y = -K.ang*.5 + (i === me ? w.cup || 0 : 0); });   // (the balloons rise and fall as they go round)
+    else K.cars.forEach((C, i) => { C.car.rotation.y = C.ph*3 + A*(2.4 + .9*Math.sin(C.ph*1.7)) + 1.4*Math.sin(A*.7 + C.ph); }); } }   // (and each shark car spins on its own: sometimes slow, sometimes wild)
 function parkStep(dt){ const P = pacPark; if (!P) return; const w = ocean?.workout; carouselStep(dt); kiddieStep(dt, w);
   wheelCtl(P, dt, w); P.spin.rotation.z = P.ang; wheelLEDs(); const W = PP.wheel, C = P.wc;
   P.gond.forEach((gp, k) => { const a = P.ang + k/W.n*TAU; gp.position.set(Math.cos(a)*W.R, Math.sin(a)*W.R, 0);   // (the cars hang straight down as the wheel turns,
     const ax = -Math.sin(a)*C.alpha*W.R, sw = gp.userData.sway; gp.userData.th ??= 0; gp.userData.tv ??= 0; gp.userData.tv += (-5.2*gp.userData.th - 1.1*gp.userData.tv - ax/1.9)*dt; gp.userData.th += gp.userData.tv*dt; if (sw) sw.rotation.z = gp.userData.th; });   //  and swing a little when it starts and stops)
-  { const rw = w?.k === 'ride2' && w.key === 'scrambler' ? w.p?.sp ?? 0 : 1; P.scrV = lerp(P.scrV ?? 1, rw, Math.min(1, dt*2)); P.scrSpin.rotation.y += dt*1.6*P.scrV; P.scrPh = (P.scrPh || 0) + dt*2.6*P.scrV;   // (it stops to let you on, then whips you round)
+  { const A = kidSpin('scrambler'); P.scrSpin.rotation.y = 1.6*A; P.scrPh = 2.6*A;   // (on the shared clock: it stops to let everyone on, then whips them round)
     P.scrSpin.children.forEach(a => { if (a.children[1]) a.children[1].rotation.y = -P.scrPh; }); }
-  if (w?.k !== 'coaster'){ coasterMove(P, dt); }
-  placeTrain(P); }
-function coasterSpeed(P, u){ const p = P.curve.getPointAt(u % 1); if ((u % 1) < .012) return 2.2; if ((u % 1) < P.top.u) return P.liftV || 2; if ((u % 1) > .95) return 2.6;   // (out of the station, up the lift hill on the chain, gravity, then the brakes)
-  return clamp(Math.sqrt(Math.max(9, 2*9.8*(P.top.y - p.y))), 3, 16.5); }
-function coasterMove(P, dt){ if (!P.liftV){ let t = 0; for (let i = 0; i < 2000; i++){ const u = i/2000; if (u >= .012 && u < P.top.u) continue; t += P.L/2000/coasterSpeed(P, u); } P.liftV = 1; const liftLen = (P.top.u - .012)*P.L; P.liftV = clamp(liftLen/Math.max(10, 67 - t), 1.2, 6); }   // (a ride takes about 1:07, like the real one)
-  P.tv = coasterSpeed(P, P.tu); P.tu += P.tv*dt/P.L; }
-function placeTrain(P){ const u0 = P.tu % 1; P.train.children.forEach((car, k) => { const u = ((u0 - k*2/P.L) % 1 + 1) % 1, p = P.curve.getPointAt(u), q = P.curve.getPointAt((u + .002) % 1); car.position.copy(p); car.lookAt(q); car.rotateY(-Math.PI/2); }); }
+  coasterShared(P); }
+/* The West Coaster runs on the real clock, the same moment on every device (like the kiddie rides): the train waits in the station while
+   everyone boards, goes round once (about 1:07, like the real ride: out of the station, up the lift hill on the chain, the drops and the two
+   helixes, then the brakes) and comes back to let everyone off. So friends who queue together ride the same train, in seats next to each
+   other, and everyone sees everyone in their seat. */
+const CO = { load: 30, unload: 8, off: 11, carL: 2.7, seats: 30 };
+const rideNow = () => Date.now()/1000 - RT_EPOCH;   // (the shared ride clock)
+function coTable(P){ if (P.co) return P.co; const C = P.curve, L = P.L, [tx, tz] = landXY(-18.6, 78); let u0 = 0, bd = 1e9;
+  for (let i = 0; i < 600; i++){ const u = i/6000, p = C.getPointAt(u), d = Math.hypot(p.x - tx*U, p.z - tz*U); if (d < bd){ bd = d; u0 = u; } }   // (the front of the train waits at the far end of the station)
+  const top = P.top, spd = (d, lv) => { const u = (u0 + d) % 1, rem = (1 - d)*L; if (d*L < 5) return 2.2; if (u > u0 && u < top.u) return lv;
+    const p = C.getPointAt(u), g = clamp(Math.sqrt(Math.max(9, 2*9.8*(top.y - p.y))), 3, 16.5); return Math.max(.5, Math.min(g, Math.sqrt(2*1.6*rem))); };   // (out, up the chain, gravity, the brakes)
+  const run = lv => { const dt = .05, d = [0]; let x = 0; while (x < 1 && d.length < 6000){ x = Math.min(1, x + spd(x, lv)*dt/L); d.push(x); } return { d, dt, runT: (d.length - 1)*dt }; };
+  const lv = 2.8, R = run(lv);   // (the chain pulls you up at about 2.8 m/s: some 20 s up the lift hill)
+  return P.co = { u0, lv, liftU: top.u, d: Float32Array.from(R.d), dt: R.dt, runT: R.runT }; }
+function coPhase(){ const P = pacPark, T = coTable(P), cyc = CO.load + T.runT + CO.unload, c = rideNow() + CO.off, n = Math.floor(c/cyc), ph = c - n*cyc;
+  if (ph < CO.load) return { st: 'load', n, d: 0, v: 0, T: 0, toGo: CO.load - ph, cyc };
+  const t = ph - CO.load; if (t < T.runT){ const i = t/T.dt, i0 = Math.floor(i), a = T.d[i0], b = T.d[Math.min(i0 + 1, T.d.length - 1)]; return { st: 'run', n, d: a + (b - a)*(i - i0), v: (b - a)/T.dt*P.L, T: t, cyc }; }
+  return { st: 'off', n, d: 1, v: 0, T: t, toNext: cyc - ph, cyc }; }
+function coGate(o, ps){ const ph = coPhase(), T = pacPark.co;
+  if (ph.st === 'load' && ph.toGo > 2) return { label: `🎢 Board the West Coaster · leaves in ${Math.ceil(ph.toGo)} s`, go: () => startRide(ps) };
+  const wait = ph.st === 'load' ? ph.cyc - CO.load + ph.toGo : ph.st === 'run' ? T.runT - ph.T + CO.unload : ph.toNext;
+  return { label: `⏳ West Coaster: next train in ${Math.max(1, Math.ceil(wait))} s`, go: () => banner('⏳ West Coaster', 'The train is out on the track. Wait here: everyone gets off, then you board') }; }
+function placeTrain(P){ const u0 = P.tu % 1; P.train.children.forEach((car, k) => { const u = ((u0 - k*CO.carL/P.L) % 1 + 1) % 1, p = P.curve.getPointAt(u), q = P.curve.getPointAt((u + .002) % 1); car.position.copy(p); car.lookAt(q); car.rotateY(-Math.PI/2); }); }
+// the seats: 0-5 in the front car (row by row, left then right), 6-11 in the next...
+function coSeat(seat){ const P = pacPark, car = P.train.children[Math.floor(seat/6)] || P.train.children[0], r = Math.floor(seat % 6/2), sd = seat % 2; car.updateMatrixWorld(true);
+  return { pos: new THREE.Vector3(.76 - r*.8, .56, sd ? .28 : -.28).applyMatrix4(car.matrixWorld), fwd: new THREE.Vector3(1, 0, 0).transformDirection(car.matrixWorld) }; }
+// which seats real players have on a ride this time round (you, and everyone you can see)
+function seatsTaken(tag, cy){ const out = new Set(), w = ocean?.workout; if (w && rideTagOf(w)?.startsWith(tag + ':') && (w.cy ?? null) === cy) out.add(w.seat);
+  for (const o of others.values()){ const r = (o.rd || '').split(':'); if (r[0] === tag && +r[2] === cy) out.add(+r[1]); } return out; }
+// a seat for you: next to the friend who got on before you, or any free one
+function pickSeat(tag, cy, N, mine = ''){ const taken = new Set(); for (const o of others.values()){ const r = (o.rd || '').split(':'); if (r[0] === tag && +r[2] === cy) taken.add(+r[1]); }
+  if (taken.size){ const f = Math.min(...taken); if ((f ^ 1) < N && !taken.has(f ^ 1)) return f ^ 1; for (let d = 1; d < N; d++) for (const k of [f + d, f - d]) if (k >= 0 && k < N && !taken.has(k)) return k; }   // (the seat beside them first)
+  let h = 0; for (const ch of (mine || 'me')) h = (h*31 + ch.charCodeAt(0)) >>> 0; for (let d = 0; d < N; d++){ const k = (h + d) % N; if (!taken.has(k)) return k; } return h % N; }
+function coasterShared(P){ const ph = coPhase(); P.coPh = ph; P.tu = P.co.u0 + ph.d; P.tv = ph.v; placeTrain(P);
+  const taken = seatsTaken('c', ph.n); let i = 0; for (const car of P.train.children) for (const [b, hd] of car.userData.riders){ let h = (ph.n*2654435761 + i*40503) >>> 0; h = (h ^ (h >>> 15))*2246822519 >>> 0; const on = (h % 100) < 38 && !taken.has(i); b.visible = hd.visible = on; i++; } }   // (other riders: a new mix every time round, never in a real player's seat)
 function nearPierSpot(o){ if (!o?.onLand || o.car || !pacPark) return null; const [s, t] = landST(o.x, o.y); if (s > 120 || s < -80 || t < 30 || t > 90) return null;
   const G = inRideLine(390 - s, -t); if (G && (G[0] === 'wheel' || G[0] === 'coaster')) return PIER_SPOTS.find(sp => sp.k === G[0]);
   return PIER_SPOTS.find(sp => Math.hypot(sp.s - s, sp.t - t) < sp.rad) || null; }
@@ -8029,37 +8090,49 @@ function nearPierSpot(o){ if (!o?.onLand || o.car || !pacPark) return null; cons
    stops to let the cars ahead of you off, till yours is back at the platform (about two and a half minutes). */
 const WSTEP = TAU/20, WV = .26, WACC = .12;
 const wheelGondAtBottom = C => ((-Math.round((C.ang + Math.PI/2)/WSTEP)) % 20 + 20) % 20;
-const wheelStopped = C => !!C && C.v === 0 && C.hold > -1e6 && Math.abs(C.ang - (-Math.PI/2 + C.k*WSTEP)) < 1e-4;
-function wheelWaiting(){ const o = ocean; if (!o?.onLand || o.workout || mode !== 'ocean') return false; return nearPierSpot(o)?.k === 'wheel'; }
-function wheelCtl(P, dt, w){ const C = P.wc || (P.wc = { ang: -Math.PI/2, k: 0, v: 0, hold: 3, plan: [], mine: false, alpha: 0 }), v0 = C.v;
-  if (C.mine && ocean?.workout?.k !== 'wheel'){ C.mine = false; C.plan = []; for (const gp of P.gond) for (const r of gp.userData.riders || []) r.visible = true; }   // (you left the ride some other way: the wheel carries on)
-  const wait = !C.mine && wheelWaiting();
-  if (wait && C.v > 0){ const kStop = Math.ceil((C.ang + C.v*C.v/(2*WACC) + Math.PI/2)/WSTEP - 1e-6); if (kStop < C.k){ C.k = kStop; C.plan = []; } }   // (the operator sees you and stops at the next gondola)
-  const tA = -Math.PI/2 + C.k*WSTEP, d = tA - C.ang;
-  if (d > 2e-3){ const vt = Math.min(WV, Math.sqrt(2*WACC*d)); C.v = Math.min(vt, C.v + WACC*dt); C.ang = Math.min(tA, C.ang + Math.max(C.v, .004)*dt); }
-  else if (C.v > 0 || C.ang !== tA){ C.ang = tA; C.v = 0; C.hold = Math.max(C.hold, 0); }
-  else if (!(wait && !C.mine) && !(C.mine && !C.plan.length) && (C.hold -= dt) <= 0){   // (at a stop: wait, then do the next thing)
-    if (!C.plan.length) C.plan = [...Array(6)].flatMap(() => [['go', 1], ['hold', 5]]).concat([['go', 40], ['hold', 4]]);   // (on its own: six loading stops, then two turns)
-    while (C.plan.length){ const [a, n] = C.plan.shift(); if (a === 'hold'){ C.hold = n; break; } if (a === 'go'){ C.k += n; C.hold = 0; break; } if (a === 'say' && C.mine) n(); } }
-  C.alpha = lerp(C.alpha, dt > 0 ? (C.v - v0)/dt : 0, Math.min(1, dt*8)); P.ang = C.ang; }
+/* On the shared clock now, the same moment on every device: twenty loading stops (it moves one gondola along, stops 4 s while people
+   get off and on), then two full turns without stopping, then the loading stops again. Get on at a stop; your gondola comes back round to
+   the platform at the same stop next time (about three and a half minutes), and you step off. */
+const WHL = { hold: 4, nLoad: 20, spin: 40, endHold: 4, off: 29 };
+WHL.t1 = 2*Math.sqrt(WSTEP/WACC); WHL.tA = WV/WACC; WHL.tS = 2*WHL.tA + (WHL.spin*WSTEP - WV*WHL.tA)/WV; WHL.load = WHL.nLoad*(WHL.t1 + WHL.hold); WHL.cyc = WHL.load + WHL.tS + WHL.endHold;
+function wheelPhase(){ const c = rideNow() + WHL.off, n = Math.floor(c/WHL.cyc), ph = c - n*WHL.cyc; let st, v, stop = false, left = 0, next = 0;
+  if (ph < WHL.load){ const L = WHL.t1 + WHL.hold, i = Math.floor(ph/L), r = ph - i*L;
+    if (r < WHL.t1){ const h = WHL.t1/2, x = r < h ? .5*WACC*r*r : WSTEP - .5*WACC*(WHL.t1 - r)**2; st = i + x/WSTEP; v = WACC*(r < h ? r : WHL.t1 - r); next = WHL.t1 - r; }
+    else { st = i + 1; v = 0; stop = true; left = L - r; } }
+  else { const r = ph - WHL.load; if (r < WHL.tS){ const D = WHL.spin*WSTEP, aD = .5*WACC*WHL.tA**2, x = r < WHL.tA ? .5*WACC*r*r : r < WHL.tS - WHL.tA ? aD + WV*(r - WHL.tA) : D - .5*WACC*(WHL.tS - r)**2; st = WHL.nLoad + x/WSTEP; v = r < WHL.tA ? WACC*r : r < WHL.tS - WHL.tA ? WV : WACC*(WHL.tS - r); next = WHL.tS - r; }
+    else { st = WHL.nLoad + WHL.spin; v = 0; stop = true; left = WHL.cyc - ph; } }
+  const S = n*(WHL.nLoad + WHL.spin) + st; return { S, ang: -Math.PI/2 + (S % 20)*WSTEP, v, stop, left, next, spin: ph >= WHL.load && ph < WHL.load + WHL.tS }; }
+const wheelStopped = C => !!C && C.stop && C.left > 1.2;
+function wheelCtl(P, dt, w){ const C = P.wc || (P.wc = { ang: -Math.PI/2, k: 0, v: 0, alpha: 0 }), v0 = C.v, ph = wheelPhase(); C.ang = ph.ang; C.v = ph.v; C.k = Math.round(ph.S); C.stop = ph.stop; C.left = ph.left; C.next = ph.next; C.ph = ph;
+  C.alpha = lerp(C.alpha, dt > 0 ? (C.v - v0)/dt : 0, Math.min(1, dt*8)); P.ang = C.ang;
+  const busy = new Set(); if (w?.k === 'wheel') busy.add(w.g); for (const o of others.values()){ const r = (o.rd || '').split(':'); if (r[0] === 'w') busy.add(Math.floor(+r[1]/6)); }   // (gondolas with real players in: no made-up riders there)
+  P.gond.forEach((gp, k) => { for (const r of gp.userData.riders || []) r.visible = !busy.has(k); }); }
+// a seat in a gondola (six to a gondola: two benches of three facing each other); seat = gondola*6 + place
+function wheelSeat(seat){ const P = pacPark; if (!P) return null; const g = Math.floor(seat/6) % P.gond.length, j = seat % 6, gp = P.gond[g], sw = gp.userData.sway || gp, sd = j < 3 ? -1 : 1; P.wheel.updateMatrixWorld(true); sw.updateMatrixWorld(true);
+  return { pos: sw.localToWorld(new THREE.Vector3(-.4 + (j % 3)*.4, -1.84, .55*sd)), fwd: new THREE.Vector3(0, 0, -sd).transformDirection(sw.matrixWorld), h: .73 }; }
 function startRide(sp){ const o = ocean, P = pacPark; if (!o || paused || !P) return; initAudio();
-  if (sp.k === 'wheel'){ const C = P.wc; if (!wheelStopped(C) || C.mine) return banner('🎡 Pacific Wheel', 'The operator is stopping the wheel for you…');
-    const g = wheelGondAtBottom(C), gp = P.gond[g]; for (const r of gp.userData.riders) r.visible = false;   // (your own gondola)
-    const say = (t, sub) => ['say', () => banner(t, sub)];
-    C.mine = true; C.plan = [['hold', 2.5], say('🔒 The operator latches your gate', 'Up we go, one gondola at a time while the others load'), ['go', 1], ['hold', 6], ['go', 1], ['hold', 6], ['go', 1], ['hold', 6], ['go', 1], ['hold', 6], ['go', 1], ['hold', 5],
-      say('🎡 Here we go!', 'Two and a half turns a minute. Tap Photo for a picture. Drag to look around'), ['go', 51], ['hold', 6], say('🎡 Unloading', 'The wheel stops for each gondola below you to get off'), ['go', 1], ['hold', 6], ['go', 1], ['hold', 6], ['go', 1], ['hold', 6], ['go', 1], ['hold', 1.5]];
-    o.workout = { k: 'wheel', pier: true, sp, g, steps0: C.k, t0: time, tapT: -9, lvl: 1, n: 0 }; banner('🎡 The Pacific Wheel!', 'Step in and sit down. Six to a gondola'); sfx(880, .08, 'sine', .04); }
-  else { P.tu = Math.floor(P.tu) + 0; o.workout = { k: 'coaster', pier: true, sp, u: 0, t0: time, tapT: -9, lvl: 1, n: 0 }; P.tu = 0; banner('🎢 The West Coaster!', 'Hold on tight! Tap Hands up on the drops'); }
+  if (sp.k === 'wheel'){ const C = P.wc; if (!wheelStopped(C)) return banner('🎡 Pacific Wheel', 'Wait for the wheel to stop at the platform…');
+    const g = wheelGondAtBottom(C), taken = new Set(); for (const o2 of others.values()){ const r = (o2.rd || '').split(':'); if (r[0] === 'w' && Math.floor(+r[1]/6) === g) taken.add(+r[1] % 6); }
+    let j = 0; if (taken.size){ const f = Math.min(...taken); j = [f + 1, f - 1, f + 3, f - 3, 0, 1, 2, 3, 4, 5].find(q => q >= 0 && q < 6 && !taken.has(q) && Math.floor(q/3) === Math.floor(f/3)) ?? [0, 1, 2, 3, 4, 5].find(q => !taken.has(q)) ?? 0; } else j = 4;   // (beside a friend who's already in, or facing the ocean)
+    o.workout = { k: 'wheel', pier: true, sp, g, seat: g*6 + j, S0: C.k, t0: time, tapT: -9, lvl: 1, n: 0 }; banner('🎡 The Pacific Wheel!', 'Step in and sit down. Six to a gondola. Up we go, one stop at a time while the others load'); sfx(880, .08, 'sine', .04); }
+  else { const ph = coPhase(); if (ph.st !== 'load' || ph.toGo < 2) return banner('⏳ West Coaster', 'The train is out on the track. Wait here: everyone gets off, then you board');
+    const seat = pickSeat('c', ph.n, CO.seats, typeof mpKey === 'function' ? mpKey() : ''), car = Math.floor(seat/6), row = Math.floor(seat % 6/2);
+    o.workout = { k: 'coaster', pier: true, sp, cy: ph.n, seat, t0: time, tapT: -9, lvl: 1, n: 0 }; banner('🎢 The West Coaster!', `${car ? `Car ${car + 1}` : 'The front car'}, row ${row + 1}. The lap bar comes down… it leaves in ${Math.ceil(ph.toGo)} s`); }
   sfx(660, .1, 'triangle', .05); rideStep(o, o.workout, 0); }
 function rideStep(o, w, dt){ const P = pacPark; o.vx = o.vy = 0; o.walking = false; o.air = airMax(); o.idle = 0; let p, face;
   if (w.k === 'wheel'){ const C = P.wc, gp = P.gond[w.g], sw = gp.userData.sway || gp; P.wheel.updateMatrixWorld(true); sw.updateMatrixWorld(true);
-    if (w.f == null){ const a = sw.localToWorld(new THREE.Vector3(0, -1.8, 0)), b = sw.localToWorld(new THREE.Vector3(0, -1.8, 1)), [s0] = landST(a.x/U, a.z/U), [s1] = landST(b.x/U, b.z/U); w.f = s1 < s0 ? 1 : -1; }   // (sit facing the ocean side)
-    p = sw.localToWorld(new THREE.Vector3(0, -1.84, -.55*w.f)); const nv = new THREE.Vector3(0, 0, w.f).transformDirection(sw.matrixWorld); face = Math.atan2(nv.z, nv.x);
+    const S = wheelSeat(w.seat); p = S.pos; face = Math.atan2(S.fwd.z, S.fwd.x);
+    if (C.ph?.spin && !w.spinSaid){ w.spinSaid = true; banner('🎡 Here we go!', 'Two turns without stopping: two and a half turns a minute. Tap Photo for a picture. Drag to look around'); }
+    if (!C.ph?.spin && w.spinSaid && !w.unloadSaid){ w.unloadSaid = true; banner('🎡 Unloading', 'The wheel stops for each gondola below you to get off'); }
     const top = Math.sin(P.ang + w.g*WSTEP) > .97; if (top && !w.topSaid){ w.topSaid = true; banner('🌅 85 feet up', 'Malibu and the mountains up the coast, Palos Verdes down it, the whole city behind you'); } if (!top) w.topSaid = false;
-    if (C.mine && !C.plan.length && wheelStopped(C) && C.k - w.steps0 >= 60){ C.mine = false; C.hold = 3; for (const r of gp.userData.riders) r.visible = true; return endRide(o, w, 'What a view! Step off onto the platform'); } }
-  else { coasterMove(P, dt); w.u = P.tu; p = P.curve.getPointAt(P.tu % 1).clone(); const q = P.curve.getPointAt((P.tu + .003) % 1); face = Math.atan2(q.z - p.z, q.x - p.x); p.y += .55;
+    if (C.stop && C.k - w.S0 >= 60) return endRide(o, w, 'What a view! Step off onto the platform'); }   // (round to the platform again)
+  else { const ph = P.coPh || coPhase(); if (ph.n !== w.cy || (ph.st === 'off' && ph.T - P.co.runT > 3)) return endRide(o, w, 'Whoa! What a ride! The lap bar pops up');   // (back in the station: everyone off)
+    if (ph.st === 'run' && !w.went){ w.went = true; sfx(330, .15, 'square', .04); sfx(440, .2, 'square', .04, .18); banner('🎢 Here we go!', 'Up the lift hill: clack, clack, clack… Tap Hands up on the drops'); }
+    if (ph.st === 'off' && !w.home){ w.home = true; banner('🎢 Back in the station', 'The brakes hiss and the lap bars pop up'); sfx(900, .9, 'sawtooth', .02, 0, -700); }
+    const u = P.tu % 1; if (ph.st === 'run' && u > P.co.u0 && u < P.co.liftU && (w.clk = (w.clk ?? 0) - dt) <= 0){ w.clk = .28; sfx(95 + Math.random()*20, .05, 'square', .03); }   // (the lift chain)
+    const S = coSeat(w.seat); p = S.pos; face = Math.atan2(S.fwd.z, S.fwd.x); w.pitch = Math.asin(clamp(S.fwd.y, -1, 1));
     if (!w.lastY) w.lastY = p.y; if (p.y < w.lastY - .08 && P.tv > 9 && time - (w.wee || 0) > 2.5){ w.wee = time; sfx(900, .6, 'sawtooth', .015, 0, -400); } w.lastY = p.y;
-    if (P.tu >= 1){ P.tu = 0; return endRide(o, w, 'Whoa! What a ride!'); } }
+    if (camMode === 'first') p.add(new THREE.Vector3(S.fwd.x, 0, S.fwd.z).normalize().multiplyScalar(-.55)); }   // (your eyes in your seat: the eye view sits a little ahead of where you are)
   o.x = p.x/U; o.y = p.z/U; w.x = o.x; w.y = o.y; w.py = p.y; o.ang = face; }
 function endRide(o, w, msg){ o.workout = null; const [x, y] = landXY(w.sp.es, w.sp.et); o.x = x; o.y = y; walkRef = pierDeckH(w.sp.es) + .5; o.gh = groundAt(x, y); banner(msg, ''); [523, 659, 784].forEach((f, i) => sfx(f, .12, 'triangle', .04, i*.1)); }
 // ---- mini golf at Holey Moley: walk up to a tee, aim with left/right (or the stick), tap Putt when the power is right ----
@@ -11250,22 +11323,22 @@ function buildPierTown(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex
   // lamps: tall white cobra-heads along the north edge of the wide deck; black lanterns on shepherd's crooks out on the narrow pier and the end
   for (let A = 190; A < 455; A += 27){ const off = A > 258 && A < 288 ? 22.4 : 4.8; cyl(A, off, 0, .1, 9, 0xeeeeee, 8, .07); bx(A - .9, A + .1, off - .1, off + .1, 8.9, 9.05, 0xeeeeee); const lt = new THREE.Mesh(new THREE.BoxGeometry(.6, .16, .3), new THREE.MeshBasicMaterial({ color: 0xfff6d8 })); const s = S(A - .9); lt.position.set(...P3(s, -off, dh(s) + 8.86)); grp.add(lt);
     const ban = new THREE.Mesh(new THREE.PlaneGeometry(.5, 1.3), mat(0x1565c0)); const s2 = S(A); ban.position.set(...P3(s2 - .3, -off, dh(s2) + 6.6)); ban.rotation.y = Math.PI/2; grp.add(ban); }
-  for (let A = 462; A < 633; A += 10) for (const off of A > 579 ? [34, -18.4] : [4.5, -6]){ cyl(A, off, 0, .06, 4.2, 0x1e1e1e, 6); const arm = new THREE.Mesh(new THREE.TorusGeometry(.35, .035, 5, 10, Math.PI), mat(0x1e1e1e)); const s = S(A); arm.position.set(...P3(s, -off + (off > 0 ? .35 : -.35), dh(s) + 4.2)); arm.rotation.y = Math.PI/2; grp.add(arm); const bell = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff1c8 })); bell.position.set(...P3(s, -off + (off > 0 ? .7 : -.7), dh(s) + 3.95)); grp.add(bell); }
+  for (let A = 462; A < 633; A += 10) for (const off of A > 579 ? [-pierSides(S(A))[0] - 1, -pierSides(S(A))[1] + .6] : [4.5, -6]){   /* (just inside the railing, wherever the deck's edge is) */ cyl(A, off, 0, .06, 4.2, 0x1e1e1e, 6); const arm = new THREE.Mesh(new THREE.TorusGeometry(.35, .035, 5, 10, Math.PI), mat(0x1e1e1e)); const s = S(A); arm.position.set(...P3(s, -off + (off > 0 ? .35 : -.35), dh(s) + 4.2)); arm.rotation.y = Math.PI/2; grp.add(arm); const bell = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff1c8 })); bell.position.set(...P3(s, -off + (off > 0 ? .7 : -.7), dh(s) + 3.95)); grp.add(bell); }
   g.add(grp); mergeStatic(grp); }
 /* Things to do on the pier: rides (Sea Dragon, the Pacific Plunge, the Scrambler, bumper cars), the trapeze school, Playland's
    arcade, fishing off the rail, the food and shops. Spots are in real pier coordinates (A along, off north+), like buildPierTown. */
 const PARK_ANIM = {};   // (the moving parts of the rides, filled in by buildParkRides)
 const RIDES = {
-  dragon: { name: 'Sea Dragon', exit: [406.6, -62], dur: 24, f: T => { const amp = Math.min(1.15, T*.16)*Math.min(1, Math.max(0, (24 - T)/5)), a = amp*Math.sin(T*1.25); return { sit: true, arms: Math.abs(a) > .7, swing: a }; } },   // (a real swing ship goes about every 5 seconds)
+  dragon: { name: 'Sea Dragon', exit: [406.6, -62], dur: 1e9, f: T => { const a = dragonSwing(T); return { sit: true, arms: Math.abs(a) > .8, swing: a }; } },   // (on the shared clock: see KID_RIDES)
   plunge: { name: 'Pacific Plunge', exit: [443, -63.5], dur: 9, f: T => { const y = T < 4 ? T/4*12 : T < 5.6 ? 12 : T < 6.3 ? 12 - (T - 5.6)/.7*11.2 : .8 + Math.abs(Math.sin((T - 6.3)*5))*.4*Math.max(0, 1 - (T - 6.3)/1.5); return { A: 443 + 1.7, off: -70.5, y, sit: true, arms: T > 5.5 && T < 7, ang: 0 }; } },
-  scrambler: { name: "Inkie's Scrambler", exit: [436, -46.5], dur: 16, f: T => { const sp = Math.min(1, T/3)*Math.min(1, Math.max(0, (16 - T)/3)), a = T*1.3*sp, b = T*3.4*sp; return { sit: true, arms: sp > .9, sp }; } },
+  scrambler: { name: "Inkie's Scrambler", exit: [436, -46.5], dur: 1e9, f: T => { const sp = Math.min(1, T/4)*Math.min(1, Math.max(0, (KID_RIDES.scrambler.run - T)/4)), a = T*1.3*sp, b = T*3.4*sp; return { sit: true, arms: sp > .9, sp }; } },
   airlift: { name: "Inkie's Air Lift", exit: [379, -63], dur: 1e9, f: T => ({ sit: true, arms: T > 6 && T < 60 }) },
   wavejump: { name: "Inkie's Wave Jumper", exit: [341, -64.5], dur: 1e9, f: T => ({ sit: true, arms: T > 6 && T < 50 }) },
   swing: { name: 'the Seaside Swing', exit: [348, -76], dur: 1e9, f: T => ({ sit: true, arms: T > 8 && T < 40 }) },
   seaplanes: { name: 'the Sea Planes', exit: [384, -78.5], dur: 1e9, f: T => ({ sit: true }) },
   frog: { name: "Inkie's Frog Hopper", exit: [369, -76], dur: 1e9, f: T => { const h = frogH(T); return { sit: true, arms: h > 4.6, h }; } },
   frenzy: { name: 'Shark Frenzy', exit: [391, -58.5], dur: 1e9, f: T => ({ sit: true, arms: T > 5 && T < 50 }) },
-  bumper: { name: 'Sig Alert bumper cars', exit: [356, -68.5], dur: 15, f: T => ({ A: 356 + 5*Math.sin(T*.9), off: -75 + 3*Math.sin(T*1.3 + 1), y: .1, sit: true, car: true, ang: Math.atan2(3*1.3*Math.cos(T*1.3 + 1), -5*.9*Math.cos(T*.9)) }) },
+  bumper: { name: 'Sig Alert bumper cars', exit: [356, -68.5], dur: 1e9, f: (T0, seat = 0) => { const T = T0 + seat*7.3, k = seat % 2 ? -1 : 1; return { A: 356 + k*5*Math.sin(T*.9), off: -75 + 3*Math.sin(T*1.3 + 1), y: .1, sit: true, car: true, ang: Math.atan2(3*1.3*Math.cos(T*1.3 + 1), -k*5*.9*Math.cos(T*.9)) }; } },   // (each seat: its own loop round the floor)
   bus: { name: 'the sightseeing bus', exit: [0, 0], dur: 1e9, f: T => ({ sit: true }) },
   bbb: { name: 'the Big Blue Bus', exit: [0, 0], dur: 1e9, f: T => ({ sit: true }) },
   eline: { name: 'the E Line', exit: [0, 0], dur: 1e9, f: T => ({ sit: true }) },
@@ -11281,14 +11354,17 @@ const RIDES = {
 /* The kiddie rides run like the real ones: the operator loads everyone, the ride runs a minute or so, it stops, everyone gets off, the next
    group gets on (the same timing for everyone, on the real clock). Walk into the line while it's loading and you can get on; while it's
    running you wait for the next go. */
-const KID_RIDES = { airlift: { run: 70, load: 25, off: 0 }, frenzy: { run: 60, load: 25, off: 31 }, frog: { run: 45, load: 20, off: 13 }, seaplanes: { run: 70, load: 25, off: 47 }, wavejump: { run: 60, load: 25, off: 7 }, swing: { run: 50, load: 20, off: 23 } };
-function kidPhase(key){ const S = KID_RIDES[key], P = S.run + S.load, ph = (((Date.now()/1000 - RT_EPOCH + S.off) % P) + P) % P; return ph < S.load ? { running: false, toStart: S.load - ph, T: 0, sp: 0 } : (() => { const T = ph - S.load; return { running: true, T, toStop: S.run - T, sp: Math.min(1, T/4, (S.run - T)/4) }; })(); }
+/* The Sea Dragon (research: builds up over 5 or 6 swings, a full swing about every 7 s, near-vertical at the top, about 2 minutes) */
+const dragonSwing = T => { const R = KID_RIDES.dragon.run, amp = 1.22*Math.min(1, T/32)**1.3*Math.min(1, Math.max(0, (R - T)/24)); return amp*Math.sin(T*TAU/7); };
+const KID_RIDES = { dragon: { run: 110, load: 25, off: 41 }, scrambler: { run: 60, load: 25, off: 19 }, bumper: { run: 90, load: 25, off: 53 }, airlift: { run: 70, load: 25, off: 0 }, frenzy: { run: 60, load: 25, off: 31 }, frog: { run: 45, load: 20, off: 13 }, seaplanes: { run: 70, load: 25, off: 47 }, wavejump: { run: 60, load: 25, off: 7 }, swing: { run: 50, load: 20, off: 23 } };
+function kidPhase(key){ const S = KID_RIDES[key], P = S.run + S.load, c = Date.now()/1000 - RT_EPOCH + S.off, n = Math.floor(c/P), ph = c - n*P; return ph < S.load ? { running: false, toStart: S.load - ph, T: 0, sp: 0, n } : (() => { const T = ph - S.load; return { running: true, n, T, toStop: S.run - T, sp: Math.min(1, T/4, (S.run - T)/4) }; })(); }
 function frogH(T){ if (T < 2) return 0; const c = (T - 2) % 4.2, top = 5.4; if (c < 2.8){ const st = Math.floor(c/.7), f = (c % .7)/.7; return top*(st + f*f*(3 - 2*f))/4; } const d = (c - 2.8)/1.4; return d < .72 ? top*(1 - (d/.72)**2) : .55*Math.sin((d - .72)/.28*Math.PI); }   // (Inkie's Frog Hopper: up the 18 ft tower in four hops, then the drop and a little bounce)
 function kidGate(o, k, label){ const ph = kidPhase(k), nm = RIDES[k].name.replace(/^the /, '');
   if (ph.running) return { label: `⏳ ${nm}: next ride in ${Math.max(1, Math.ceil(ph.toStop + 2))} s`, go: () => banner(`⏳ ${nm}`, 'It\'s going now. Wait in line: everyone gets off, then it\'s your turn') };
   if (ph.toStart < 2) return { label: `⏳ ${nm}: starting…`, go: () => banner(`⏳ ${nm}`, 'Too late for this one! Next ride soon') };
   return { label, go: () => startRide2(o, k) }; }
-function startRide2(o, key, track){ const R = RIDES[key]; initAudio(); o.workout = { k: 'ride2', key, T: 0, t0: time, tapT: -9, py: o.gh ?? 0 }; [523, 659, 784].forEach((f, i) => sfx(f, .1, 'triangle', .04, i*.08));
+function startRide2(o, key, track){ const R = RIDES[key]; initAudio(); o.workout = { k: 'ride2', key, T: 0, t0: time, tapT: -9, py: o.gh ?? 0 };
+  if (SEAT_N[key] && KID_RIDES[key]){ const n = kidPhase(key).n, N = SEAT_N[key](); o.workout.cy = n; o.workout.seat = pickSeat(key, n, N, typeof mpKey === 'function' ? mpKey() : ''); } [523, 659, 784].forEach((f, i) => sfx(f, .1, 'triangle', .04, i*.08));
   if (key === 'matter'){ mtAudioStart(); MATTER.photo = null; setTimeout(() => { if (ocean?.workout?.key === 'matter') banner('🎙️ "Remain seated, please"', '"Permanecer sentados, por favor." The safety spiel crackles out as your bobsled rolls away'); }, 1500);   /* (the ride's famous two-language safety spiel, as you leave the station) */ const w = ocean.workout, T = MATTER.tracks[track || 'R']; if (MATTER.waiting?.[T.key]) for (const m of MATTER.waiting[T.key]) m.visible = false;   /* (your sled is the one that was waiting; the next one pulls up after you're off) */ w.track = T.key; w.d = 0; w.T = -5; MATTER.sled.visible = true; sfx(500, .2, 'triangle', .04); return banner(`🎢 ${T.name}`, 'You climb in, one rider behind another. The lap belt clicks… keep your hands inside'); }
   if (key === 'gtram'){ return banner('🚡 All aboard the Getty tram!', GTRAM.d > GTRAM.L/2 ? 'Down to the parking structure on Sepulveda' : 'Up the hill to the museum. Look out the windows at the 405'); }
   if (key === 'bbb') return banner('🚌 Big Blue Bus', 'Downtown loop: 4th St, Santa Monica Blvd, 2nd St, Broadway. Get off at any blue stop');
@@ -11297,9 +11373,9 @@ function startRide2(o, key, track){ const R = RIDES[key]; initAudio(); o.workout
   if (key === 'carousel') return banner('🎠 The Santa Monica Pier carousel!', 'Hand-carved horses from 1922. Hold on: it starts when the bell rings');
   banner(`🎢 ${R.name}!`, key === 'trapeze' ? 'Up the ladder... swing... and let go!' : 'Hold on tight! (Tap Wheee! to scream)'); }
 function ride2Step(o, w, dt){ const R = RIDES[w.key]; w.T += dt; o.vx = o.vy = 0; o.walking = false; o.air = airMax(); o.idle = 0;
-  let p; if (KID_RIDES[w.key]){ const ph = kidPhase(w.key); if (ph.running) w.went = true; if (w.went && !ph.running){ w.done = true; return stopWorkout(); }   // (it stops: everyone off)
+  let p; if (KID_RIDES[w.key]){ const ph = kidPhase(w.key); if (ph.running) w.went = true; if ((w.went && !ph.running) || (w.cy != null && ph.n !== w.cy)){ w.done = true; return stopWorkout(); }   // (it stops: everyone off)
     if (!ph.running && !w.toldWait && w.T > 1.5){ w.toldWait = true; banner('🔒 Lap bar down', `The operator checks everyone's belts. It starts in ${Math.ceil(ph.toStart)} s`); } if (ph.running && !w.toldGo){ w.toldGo = true; sfx(988, .15, 'square', .03); sfx(1319, .2, 'square', .03, .15); }
-    p = R.f(ph.running ? ph.T : 0); } else p = w.T < R.dur ? R.f(w.T) : null; if (!p) return stopWorkout();
+    p = R.f(ph.running ? ph.T : 0, w.seat ?? 0); } else p = w.T < R.dur ? R.f(w.T) : null; if (!p) return stopWorkout();
   if (w.key === 'matter' && MATTER.pk){ const M = MATTER, T = M.tracks[w.track], d0 = w.d || 0; if (w.T >= T.time + 3){ w.done = true; return stopWorkout(); } if (w.T >= T.time && !w.home){ w.home = true; banner('🏔️ Back at the station', 'The belt pops open. Exit to your left'); }
     if (w.T < 0 && w.T + dt >= -1.2 && !w.go){ w.go = true; sfx(330, .15, 'square', .04); sfx(440, .15, 'square', .04, .18); }   // (a buzz, and you're off)
     w.d = Math.max(0, mtDofT(T, Math.min(w.T, T.time))); w.v = (w.d - d0)/Math.max(dt, 1e-3);   // (timed like the real ride, moment by moment)
@@ -11322,18 +11398,16 @@ function ride2Step(o, w, dt){ const R = RIDES[w.key]; w.T += dt; o.vx = o.vy = 0
   if (w.key === 'eline' && ELINE.cars.length){ const car = ELINE.cars[0]; car.updateMatrixWorld(); const c = new THREE.Vector3(-4, 1.9, .8).applyMatrix4(car.matrixWorld); o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = p; o.ang = -car.rotation.y + (ELINE.dir < 0 ? Math.PI : 0); return; }   // (in a seat in the front car)
   if (w.key === 'bbb' && w.bus){ const B = w.bus; B.m.updateMatrixWorld(); const c = new THREE.Vector3(3.2, .9, .6).applyMatrix4(B.m.matrixWorld); o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = p; o.ang = -B.ang; return; }   // (in a front seat of the city bus)
   if (w.key === 'bus' && BUS.mesh){ BUS.mesh.updateMatrixWorld(); const c = new THREE.Vector3(-2.2, 2.85, .6).applyMatrix4(BUS.mesh.matrixWorld); o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = p; o.ang = -BUS.ang; return; }   // (up top, on the open deck)
-  if (w.key === 'dragon' && PARK_ANIM.dragon){ PARK_ANIM.dragon.rotation.z = p.swing; PARK_ANIM.dragon.updateWorldMatrix(true, false); const c = PARK_ANIM.dragonSeat.clone().applyMatrix4(PARK_ANIM.dragon.matrixWorld); o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = p;   // (in the boat's end seat, swinging with it)
-    const fw = new THREE.Vector3(-Math.sign(PARK_ANIM.dragonSeat.x), 0, 0).applyQuaternion(PARK_ANIM.dragon.parent.quaternion); o.ang = Math.atan2(fw.z, fw.x); return; }   // (facing the middle of the ship, like the real seats: you watch the other end swing up)
+  if (w.key === 'dragon' && PARK_ANIM.dragonRows){ dragonStep(); const S = dragonSeat(w.seat ?? 0), c = S.pos; w.pitch = Math.asin(clamp(S.fwd.y, -1, 1)); o.ang = Math.atan2(S.fwd.z, S.fwd.x); w.sitH = .35;   // (on your bench, swinging with the ship, facing the middle like the real seats:
+    if (camMode === 'first') c.add(new THREE.Vector3(S.fwd.x, 0, S.fwd.z).normalize().multiplyScalar(-.55)); o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = p; return; }   //  you watch the other end swing up)
   if (w.key === 'carousel' && PARK_ANIM.carousel){ const K = PARK_ANIM.carousel, c = carouselSeat(w.horse ?? 0); o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = p; o.ang = c.ang; if (K.running) w.went = true; if (w.went && !K.running && K.stopT > 1.5){ w.done = true; return stopWorkout(); } return; }   // (on your horse, round and up and down with the band organ, until it stops)
-  if (w.key === 'frog' && PARK_ANIM.frog){ const F = PARK_ANIM.frog; F.car.position.y = .6 + p.h; F.car.updateMatrixWorld(true); const c = F.seat.clone().applyMatrix4(F.car.matrixWorld), ctr = F.car.getWorldPosition(new THREE.Vector3()), f = new THREE.Vector3(c.x - ctr.x, 0, c.z - ctr.z).normalize(); if (camMode === 'first') c.addScaledVector(f, -.55); o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = p; o.ang = Math.atan2(f.z, f.x); return; }   // (up the tower in little hops, then the drop)
+  if (w.key === 'frog' && PARK_ANIM.frog){ const F = PARK_ANIM.frog; F.car.position.y = .6 + p.h; const S = kidSeat('frog', w.seat ?? 0), c = S.c, f = S.f; if (camMode === 'first') c.addScaledVector(f, -.55); o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = p; o.ang = Math.atan2(f.z, f.x); return; }   // (up the tower in little hops, then the drop)
   if (w.key === 'seaplanes' && PARK_ANIM.seaplanes){ const up = !!(keys.w || keys.arrowup || (typeof wantHeading === 'function' && wantHeading())); w.climb = clamp((w.climb ?? .3) + dt*(up ? .5 : -.35), 0, 1); if (w.T > 4 && !w.told){ w.told = true; banner('✈️ Sea Planes', 'Hold forward (W / up) to fly higher, let go to come down'); } }
-  if ((w.key === 'airlift' || w.key === 'frenzy' || w.key === 'wavejump' || w.key === 'swing' || w.key === 'seaplanes') && PARK_ANIM[w.key]){ const K = PARK_ANIM[w.key], C = K.cars[0]; C.car.updateWorldMatrix(true, false);   // (in your seat: the balloon basket, the shark's mouth, the boat, the swing's bench, the plane's cockpit;
-    const [sx, sy, sz, fx, fz] = { airlift: [0, .42, -.22, 0, 1], wavejump: [0, .69, -.2, 0, 1], swing: [.55, .26, .3, 1, 0], seaplanes: [0, .1, -.15, 0, 1], frenzy: [-.3, .36, 0, 1, 0] }[w.key];   //  facing the way your car faces)
-    const c = new THREE.Vector3(sx, sy, sz).applyMatrix4(C.car.matrixWorld), f = new THREE.Vector3(fx, 0, fz).transformDirection(C.car.matrixWorld); f.y = 0; f.normalize();
+  if ((w.key === 'airlift' || w.key === 'frenzy' || w.key === 'wavejump' || w.key === 'swing' || w.key === 'seaplanes') && PARK_ANIM[w.key]){ const S = kidSeat(w.key, w.seat ?? 0), c = S.c, f = S.f;   // (in your seat: the balloon basket, the shark's mouth, the boat, the swing's bench, the plane's cockpit; facing the way your car faces)
     if (w.key === 'airlift'){ const s2 = moveInput(); w.cup = (w.cup || 0) - s2.x*dt*2.4; if (!w.toldCup && w.T > 3){ w.toldCup = true; banner('🎈 Spin your balloon!', 'Turn the wheel: left and right spin your basket round'); } }
     if (camMode === 'first') c.addScaledVector(f, -.55);   // (your eyes in your seat: the eye view sits a little ahead of where you are)
-    o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = p; w.ride = true; o.ang = Math.atan2(f.z, f.x); return; }
-  if (w.key === 'scrambler' && pacPark?.scrCup){ const S = pacPark.scrCup, c = S.getWorldPosition(new THREE.Vector3()), f = new THREE.Vector3(0, 0, 1).applyQuaternion(S.getWorldQuaternion(new THREE.Quaternion())); o.x = c.x/U; o.y = c.z/U; w.py = c.y - .35; o.gh = w.py; w.p = p; o.ang = Math.atan2(f.z, f.x); return; }   // (you sit in your car, facing the way it faces, flung round with it)
+    if (w.key === 'swing') w.pitch = S.pitch; o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = p; w.ride = true; o.ang = Math.atan2(f.z, f.x); return; }
+  if (w.key === 'scrambler' && pacPark?.scrSeats){ const S = kidSeat('scrambler', w.seat ?? 0), c = S.c; if (camMode === 'first') c.addScaledVector(S.f, -.55); o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = p; o.ang = Math.atan2(S.f.z, S.f.x); return; }   // (you sit in your car, facing the way it faces, flung round with it)
   const s = 390 - p.A, t = -p.off, [x, y] = landXY(s, t), px = o.x, py = o.y; o.x = x; o.y = y; w.py = pierDeckH(s) + p.y; o.gh = w.py; w.p = p;   // (the camera follows you up)
   if (p.ang != null) o.ang = p.ang; else if (Math.hypot(x - px, y - py) > .02*METERS) o.ang = Math.atan2(y - py, x - px);
   if (w.key === 'dragon' && PARK_ANIM.dragon) PARK_ANIM.dragon.rotation.z = p.swing; if (w.key === 'plunge' && PARK_ANIM.plunge) PARK_ANIM.plunge.position.y = p.y + .6;
@@ -11344,10 +11418,10 @@ function endRide2(o, w){ if (w.key === 'matter' || w.key === 'gtram'){ const pk 
     if (MATTER.sled) MATTER.sled.visible = false; if (w.key === 'matter' && MATTER.waiting) for (const k in MATTER.waiting) for (const m of MATTER.waiting[k]) m.visible = true; if (w.key === 'matter'){ mtAudioStop(); MATTER.roll = MATTER.pitch = 0; for (const k in MATTER.tunM || {}) MATTER.tunM[k].visible = false; for (const Y of MATTER.yetis || []) Y.m.visible = Y.light.visible = false; if (MATTER.clipU){ MATTER.clipU.uClipR.value = 0; MATTER.clipU.uHalf.value = 0; MATTER.clipU.uDef.value = 0; } if (MATTER.trackM) for (const k in MATTER.trackM) for (const m of MATTER.trackM[k]) m.visible = true; for (const m of MATTER.glowM || []) m.visible = true; if (MATTER.skyTube) MATTER.skyTube.visible = true; } o.x = (P.X + ex)/U; o.y = (P.Z - ey)/U; o.vx = o.vy = 0; walkRef = 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3;
     if (w.key === 'matter' && w.done) setTimeout(() => openMatterEnd(o, w.track), 600); return null; }
   const R = RIDES[w.key], [x, y] = landXY(390 - R.exit[0], -R.exit[1]); o.x = x; o.y = y; o.vx = o.vy = 0; walkRef = 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3;
-  if (PARK_ANIM.dragon) PARK_ANIM.dragon.rotation.z = 0; if (PARK_ANIM.frog) PARK_ANIM.frog.car.position.y = .6; if (PARK_ANIM.plunge) PARK_ANIM.plunge.position.y = .6;
+  if (PARK_ANIM.frog) PARK_ANIM.frog.car.position.y = .6; if (PARK_ANIM.plunge) PARK_ANIM.plunge.position.y = .6;
   if (w.key === 'carousel') return banner('🎠 What a ride!', 'Try a different one next time: a jumper, the goat, the rabbit or a chariot');
   banner(w.key === 'trapeze' ? 'You flew! 🤸' : `What a ride! 🎢`, w.key === 'trapeze' ? 'Right into the net. Again?' : `${R.name} on the Santa Monica Pier`); }
-function poseRide2(m, px, gy, pz, human){ const w = ocean.workout, p = w.p || {}, u = m.userData; m.position.set(px, (w.py ?? gy) + (human ? (p.sit ? .78 : 1.2) : .12), pz); m.rotation.set(0, -ocean.ang - (p.spin ? p.spin*2 : 0), human ? Math.PI/2 : 0); poseWalk(m, p.climb ? time*7 : 0, !!p.climb); if (!human) return;
+function poseRide2(m, px, gy, pz, human){ const w = ocean.workout, p = w.p || {}, u = m.userData; m.position.set(px, (w.py ?? gy) + (human ? (p.sit ? w.sitH ?? .78 : 1.2) : .12), pz); m.rotation.set(0, -ocean.ang - (p.spin ? p.spin*2 : 0), human ? Math.PI/2 : 0); poseWalk(m, p.climb ? time*7 : 0, !!p.climb); if (w.pitch) tiltRider(m, ocean.ang, w.pitch); if (!human) return;
   if (p.sit) for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = 1.5; u.legs[l].kn.rotation.z = -1.5; }
   if (p.arms || p.hang || p.climb){ u.arms.la.sh.rotation.set(0, 0, .15); u.arms.ra.sh.rotation.set(0, 0, -.15); } }
 // fishing off the rail: buy a rod at Bait & Tackle, stand at the railing, cast, wait for a bite, reel it in. Real Santa Monica Pier fish (let go after)
@@ -11560,7 +11634,7 @@ function carouselBoardTex(){ return canvasTex(2048, 128, (x, w, h) => { x.fillSt
 const carouselY = (F, ang) => .55 + (F.jump ? .18*Math.sin(ang*6 + F.ph) + .18 : .3);   // (jumpers rise and fall about 35 cm, six times a turn)
 function carouselStep(dt){ const K = PARK_ANIM.carousel; if (!K) return; const C = CAROUSEL, P = C.RUN + C.STOP, ph = (((Date.now()/1000 - RT_EPOCH) % P) + P) % P, was = K.running;
   K.running = ph < C.RUN; K.toStop = K.running ? C.RUN - ph : 0; K.stopT = K.running ? 0 : ph - C.RUN;
-  const full = .576, sp = K.running ? full*Math.min(1, ph/5, (C.RUN - ph)/6) : 0; K.ang += sp*dt; K.spin.rotation.y = K.ang;   // (about 5 1/2 turns a minute, counterclockwise from above; it eases up to speed and slows to a stop)
+  const full = .576, R = C.RUN, n = Math.floor((Date.now()/1000 - RT_EPOCH)/P), a = !K.running ? R - 5.5 : ph < 5 ? ph*ph/10 : ph < R - 6 ? 2.5 + (ph - 5) : R - 5.5 - (R - ph)**2/12; K.ang = full*(n*(R - 5.5) + a); K.spin.rotation.y = K.ang;   // (about 5 1/2 turns a minute, counterclockwise from above; it eases up to speed and slows to a stop)
   if (was !== K.running && ac){ const d = camera.position.distanceTo(K.base.getWorldPosition(K.v)); if (d < 40){ const vol = .05*Math.max(.15, 1 - d/40); sfx(1568, .5, 'sine', vol); sfx(2093, .6, 'sine', vol*.7, .12); } }   // (the bell: starting, and stopping)
   if (K.running) carouselMusic(K, dt);
   let hi = 0; for (const F of K.list){ const y = carouselY(F, K.ang); K.v.set(Math.cos(F.a)*F.r, y, -Math.sin(F.a)*F.r); K.q.setFromEuler(K.e.set(0, F.a + Math.PI/2, 0)); K.m4.compose(K.v, K.q, K.one);   /* (nose forward along the circle, the way it turns) */
@@ -11604,18 +11678,41 @@ function buildRideGates(g, P3){ const grp = new THREE.Group(), S = A => 390 - A,
   g.add(grp); mergeStatic(grp); }
 function buildParkRides(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .7) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), S = A => 390 - A;
   const put = (o, A, off, y = 0) => { const s = S(A); o.position.set(...P3(s, -off, pierDeckH(s) + y)); grp.add(o); return o; };
-  { const sd = new THREE.Group(), fr = new THREE.BoxGeometry(.3, 8.4, .3), gray = mat(0x9e9e9e);   // the Sea Dragon (OpenStreetMap: 11 m long, swinging along the pier): A-frames each side, the boat hanging from the top
-    for (const z of [-2.2, 2.2]) for (const x of [-1, 1]){ const l = new THREE.Mesh(fr, gray); l.position.set(x*1.3, 3.9, z); l.rotation.z = x*.32; sd.add(l); }
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, 4.8, 8), gray); top.rotation.x = Math.PI/2; top.position.y = 7.7; sd.add(top);
-    const pivot = new THREE.Group(); pivot.position.y = 7.6; sd.add(pivot); PARK_ANIM.dragon = pivot; const green = mat(0x2e7d32), gold = mat(0xd4af37, .4), red = mat(0xc62828);
-    const hull = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 9.5, 16, 1, true, Math.PI/2, Math.PI), green); hull.material = green.clone(); hull.material.side = THREE.DoubleSide; hull.rotation.z = Math.PI/2; hull.position.y = -5.0; pivot.add(hull);   // (an open boat: a half-tube along the swing)
-    for (const x of [-3.6, -2.2, -.8, .8, 2.2, 3.6]){ const bench = new THREE.Mesh(new THREE.BoxGeometry(.5, .14, 2.5), mat(0x5d4037)); bench.position.set(x, -5.6, 0); pivot.add(bench); }
-    for (const z of [-1.5, 1.5]){ const rail = new THREE.Mesh(new THREE.BoxGeometry(9.5, .12, .12), gold); rail.position.set(0, -5.0, z); pivot.add(rail); }
-    for (const e of [-1, 1]){ const neck = new THREE.Mesh(new THREE.CylinderGeometry(.35, .55, 2.6, 8), green); neck.position.set(e*5.3, -4.0, 0); neck.rotation.z = -e*.7; pivot.add(neck);
-      const head = new THREE.Mesh(new THREE.ConeGeometry(.55, 1.6, 6), red); head.position.set(e*6.1, -2.8, 0); head.rotation.z = -e*1.4; pivot.add(head); }
-    for (const z of [-.9, .9]){ const arm = new THREE.Mesh(new THREE.BoxGeometry(.2, 4.4, .2), gray); arm.position.set(0, -2.6, z); pivot.add(arm); }
+  /* the Sea Dragon (research: a Chance swinging ship, new in 2023, bright green with a dragon head at each end, on a green lattice A-frame;
+     10 rows of bench seats across the ship, 5 each side of the middle, riders in each half facing the middle; the ends give the biggest
+     drops). OpenStreetMap: 11 m long, swinging along the pier. Pivot-local: x along the ship, y up, z across. */
+  { const sd = new THREE.Group(), green = mat(0x2e9d4f, .5), dkGreen = mat(0x1b5e20, .6), gold = mat(0xd4af37, .4), red = mat(0xc62828, .55), seatM = mat(0x1f6f3a, .6), barM = mat(0xcfd8dc, .35), white = mat(0xf4f4f0, .5);
+    const legG = new THREE.BoxGeometry(.32, 8.6, .32); for (const z of [-2.35, 2.35]) for (const x of [-1, 1]){ const l = new THREE.Mesh(legG, green); l.position.set(x*1.32, 3.95, z); l.rotation.z = x*.33; sd.add(l);   // (the A-frames)
+      for (let k = 1; k < 6; k++){ const y = k*1.3, w = 2.75*(1 - y/8.1), br = new THREE.Mesh(new THREE.BoxGeometry(w*2, .1, .1), dkGreen); br.position.set(0, y, z); sd.add(br); if (k < 5){ const d = new THREE.Mesh(new THREE.BoxGeometry(.08, 1.5, .08), dkGreen); d.position.set(x*w*.5, y + .65, z); d.rotation.z = x*.75; sd.add(d); } } }   // (cross braces: the lattice)
+    const axle = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, 5.1, 10), gold); axle.rotation.x = Math.PI/2; axle.position.y = 7.7; sd.add(axle);
+    const pivot = new THREE.Group(); pivot.position.y = 7.6; sd.add(pivot); PARK_ANIM.dragon = pivot;
+    const yF = x => -6.05 + .075*x*x, XE = 5.4, prof = (f, x0 = -XE, x1 = XE, n = 40) => [...Array(n + 1)].map((_, i) => { const x = x0 + (x1 - x0)*i/n; return new THREE.Vector2(x, f(x)); });
+    const slab = (bot, top, depth, z, m) => { const sh = new THREE.Shape([...prof(bot), ...prof(top).reverse()]), geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false, curveSegments: 4 }); geo.translate(0, 0, z - depth/2); const me = new THREE.Mesh(geo, m); me.castShadow = true; pivot.add(me); return me; };
+    slab(x => yF(x) - .55 - .35*(1 - (x/XE)**2), yF, 3.2, 0, green);   // the hull, its top the floor you put your feet on
+    for (const z of [-1.62, 1.62]){ slab(yF, x => yF(x) + .72, .1, z, green); slab(x => yF(x) + .72, x => yF(x) + .81, .2, z, gold); }   // (low enough that you see everyone riding)   // the sides, with a gold rail along the top
+    for (const e of [-1, 1]){ const x = e*XE; { const sh = new THREE.Shape([new THREE.Vector2(-1.6, yF(x) - .55), new THREE.Vector2(1.6, yF(x) - .55), new THREE.Vector2(1.6, yF(x) + .95), new THREE.Vector2(-1.6, yF(x) + .95)]), me = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .12, bevelEnabled: false }), green); me.rotation.y = Math.PI/2; me.position.x = x - .06; pivot.add(me); } }   // (the end walls)
+    // the rows: a bench, a high back on the outside, a lap bar in front; riders face the middle
+    const ROWX = [-4.35, -3.4, -2.45, -1.5, -.6, .6, 1.5, 2.45, 3.4, 4.35], SEATZ = [-1.08, -.36, .36, 1.08], riders = [], riderG = new THREE.CapsuleGeometry(.17, .36, 3, 8), headG = new THREE.SphereGeometry(.12, 10, 8), RC = mulberry(23);
+    ROWX.forEach((x, r) => { const e = Math.sign(x), y0 = yF(x), sy = y0 + .45;
+      const bench = new THREE.Mesh(new THREE.BoxGeometry(.5, .45, 3.05), seatM); bench.position.set(x + e*.02, y0 + .225, 0); pivot.add(bench);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(.12, .75, 3.05), green); back.position.set(x + e*.3, sy + .37, 0); pivot.add(back); const tr = new THREE.Mesh(new THREE.BoxGeometry(.16, .07, 3.05), gold); tr.position.set(x + e*.3, sy + .76, 0); pivot.add(tr);
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, 3, 8), barM); bar.rotation.x = Math.PI/2; bar.position.set(x - e*.36, sy + .38, 0); pivot.add(bar); for (const z of [-1.5, 1.5]){ const st = new THREE.Mesh(new THREE.BoxGeometry(.05, .4, .05), barM); st.position.set(x - e*.36, sy + .2, z); pivot.add(st); }
+      for (const z of SEATZ){ const b = new THREE.Mesh(riderG, std([0x1e88e5, 0xffffff, 0x43a047, 0xf06292, 0x222222, 0xffb300, 0x8e24aa, 0xff7043][(RC()*8)|0], .7)), hd = new THREE.Mesh(headG, std([0x8d5524, 0xc68642, 0xe0ac69, 0xf1c27d][(RC()*4)|0], .6));
+        b.position.set(x + e*.02, sy + .27, z); hd.position.set(x + e*.02, sy + .66, z); b.visible = hd.visible = false; pivot.add(b, hd); riders.push([b, hd]); } });
+    // a dragon head at each end: a long neck curling up, the head with a snout, horns, eyes and a red frill
+    for (const e of [-1, 1]){ const neck = new THREE.CatmullRomCurve3([new THREE.Vector3(e*5.1, yF(5.1) + .2, 0), new THREE.Vector3(e*5.7, yF(5.1) + 1.2, 0), new THREE.Vector3(e*6.0, -2.6, 0), new THREE.Vector3(e*5.9, -1.7, 0)]);
+      const nm = new THREE.Mesh(new THREE.TubeGeometry(neck, 24, .42, 10), green); pivot.add(nm);
+      const hg = new THREE.Group(); hg.position.set(e*5.95, -1.45, 0); hg.rotation.y = e > 0 ? 0 : Math.PI; pivot.add(hg);
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(.55, 14, 10), green); skull.scale.set(1.1, .85, .8); hg.add(skull);
+      const snout = new THREE.Mesh(new THREE.CylinderGeometry(.22, .42, 1.1, 10), green); snout.rotation.z = -Math.PI/2; snout.position.set(.85, -.12, 0); hg.add(snout);
+      const jaw = new THREE.Mesh(new THREE.BoxGeometry(1, .14, .5), red); jaw.position.set(.85, -.4, 0); jaw.rotation.z = -.15; hg.add(jaw);
+      for (const z of [-.28, .28]){ const eye = new THREE.Mesh(new THREE.SphereGeometry(.13, 10, 8), mat(0xfff59d, .3)); eye.position.set(.35, .2, z); hg.add(eye); const pu = new THREE.Mesh(new THREE.SphereGeometry(.06, 8, 6), mat(0x111111, .3)); pu.position.set(.44, .22, z*1.05); hg.add(pu);
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(.09, .65, 8), gold); horn.position.set(-.25, .55, z*.9); horn.rotation.z = .7; hg.add(horn); const fr = new THREE.Mesh(new THREE.ConeGeometry(.16, .5, 4), red); fr.position.set(-.5, .1, z*1.6); fr.rotation.x = -Math.sign(z)*1.2; hg.add(fr); }
+      for (let k = 0; k < 4; k++){ const sp = new THREE.Mesh(new THREE.ConeGeometry(.12, .4, 4), red); const pt = neck.getPointAt(.25 + k*.2); sp.position.copy(pt).add(new THREE.Vector3(-e*.38, .1, 0)); sp.rotation.z = e*.9; pivot.add(sp); } }   // (red spines down the neck)
+    for (const z of [-1.72, 1.72]) for (const x of [-1.9, 1.9]){ const a = new THREE.Vector3(0, 0, z), bb = new THREE.Vector3(x, yF(x) + .8, z), arm = new THREE.Mesh(new THREE.BoxGeometry(.2, a.distanceTo(bb), .2), dkGreen); arm.position.copy(a).add(bb).multiplyScalar(.5); arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), bb.clone().sub(a).normalize()); pivot.add(arm); }   // (the swing arms: a V each side, from the axle down to the hull)
+    { const N = 46, bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(.05, 6, 4), new THREE.MeshBasicMaterial({ color: 0xfff1b8 }), N*2), m4 = new THREE.Matrix4(); for (let k = 0; k < N; k++){ const x = -XE + .2 + (2*XE - .4)*k/(N - 1); for (const [j, z] of [[0, -1.73], [1, 1.73]]){ m4.makeTranslation(x, yF(x) + .55, z); bulbs.setMatrixAt(k*2 + j, m4); } } pivot.add(bulbs); }   // (lights along the sides)
     const s = 390 - 406.6, a = new THREE.Vector3(...P3(s, 68.4, 0)), b = new THREE.Vector3(...P3(s - 1, 68.4, 0)); sd.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);   // (its length along the pier)
-    sd.position.set(...P3(s, 68.4, pierDeckH(s))); g.add(sd); PARK_ANIM.dragonSeat = new THREE.Vector3(3.6, -5.5, .6); }
+    sd.position.set(...P3(s, 68.4, pierDeckH(s))); g.add(sd); PARK_ANIM.dragonRows = { ROWX, SEATZ, yF, riders }; }
   { const tw = new THREE.Group(), col = new THREE.Mesh(new THREE.CylinderGeometry(.7, .9, 14, 12), mat(0x1565c0)); col.position.y = 7; tw.add(col); const ring = new THREE.Mesh(new THREE.TorusGeometry(1.6, .35, 8, 18), mat(0xfdd835)); ring.rotation.x = Math.PI/2; ring.position.y = .6; tw.add(ring); PARK_ANIM.plunge = ring; const top = new THREE.Mesh(new THREE.ConeGeometry(1.2, 1.4, 12), mat(0xc62828)); top.position.y = 14.7; tw.add(top); const s2 = 390 - 443; tw.position.set(...P3(s2, 70.5, pierDeckH(s2))); g.add(tw); }   // (its seat ring rides up and drops)
   { const bc = new THREE.Group(), roof = new THREE.Mesh(new THREE.BoxGeometry(14, .4, 10), mat(0x0277bd)); roof.position.y = 4.4; bc.add(roof); for (const [x, z] of [[-6.8, -4.8], [6.8, -4.8], [-6.8, 4.8], [6.8, 4.8]]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(.15, .15, 4.4, 6), mat(0xeeeeee)); p.position.set(x, 2.2, z); bc.add(p); }
     for (let k = 0; k < 6; k++){ const car = new THREE.Mesh(new THREE.CylinderGeometry(.8, .9, .6, 12), mat([0xe53935, 0xfdd835, 0x43a047, 0x1e88e5, 0xff7043, 0x8e24aa][k])); car.position.set(-4 + (k % 3)*4, .3, k < 3 ? -2 : 2); bc.add(car); }
@@ -11865,7 +11962,7 @@ function placeHere(o){   // what you can do right where you're standing (or null
     return B ? { label: '🚌 Board the Big Blue Bus (1 coin)', go: () => { if (!(save.coins >= 1)) return banner('🚌 Big Blue Bus', 'The fare is 1 coin'); save.coins -= 1; persist(); startRide2(o, 'bbb'); o.workout.bus = B; } } : { label: '🚏 Big Blue Bus stop', go: () => banner('🚏 Big Blue Bus stop', 'A bus comes round every couple of minutes. The fare is 1 coin') }; } }
   if (!o.workout){ const S = busStopNear(o); if (S) return BUS.stopAt === S ? { label: '🚌 Hop on the sightseeing bus', go: () => startRide2(o, 'bus') } : { label: `🚏 Tour bus stop · next bus in ${Math.max(1, Math.round(busETA(S)/60))} min`, go: () => banner('🚏 ' + S.name, `The next bus comes in about ${busETA(S)} seconds. Wait here, then hop on!`) }; }
   if (o.workout?.pier || o.workout?.k === 'ride2') return null;   // (no getting off a ride halfway)
-  { const ps = nearPierSpot(o); if (ps && !o.workout) return { label: ps.k === 'wheel' ? (wheelStopped(pacPark?.wc) && !pacPark.wc.mine ? '🎡 Step into the gondola' : '🎡 Pacific Wheel: stopping for you…') : '🎢 Ride the West Coaster', go: () => startRide(ps) }; }
+  { const ps = nearPierSpot(o); if (ps && !o.workout) return ps.k === 'coaster' ? coGate(o, ps) : { label: wheelStopped(pacPark?.wc) ? '🎡 Step into the gondola' : `🎡 Pacific Wheel: next stop in ${Math.max(1, Math.ceil((pacPark?.wc?.next ?? 0) + (pacPark?.wc?.stop ? 0 : 0)))} s`, go: () => startRide(ps) }; }
   if (o.workout) return { label: o.workout.k === 'stage' ? '⏹ Get off the stage' : o.workout.k === 'dj' ? '⏹ Stop the music' : '⏹ Stop', go: stopWorkout };
   { const ia = iceAction(o); if (ia) return ia; }
   const [s, t] = landST(o.x, o.y); if (s < PROM.s0 - 47 || s > PROM.s1 + 47) return null;
@@ -11921,10 +12018,12 @@ function workStep(o, dt){ const w = o.workout; if (w.k === 'slide') return slide
     if (L >= 2) sfx([110, 110, 131, 98][(b >> 1) % 4], .2, 'sawtooth', .025, .24);
     if (L >= 3 || w.k === 'stage') sfx([523, 659, 784, 659, 587, 698, 880, 698][b], .14, 'triangle', .03);
     if (w.k === 'dj' && w.crowd && b === 7 && Math.random() < .5) sfx(700 + Math.random()*300, .35, 'sine', .015, .1, 500); } } }   // (the crowd: woo!)
+const _tq = new THREE.Quaternion(), _ta = new THREE.Vector3();
+function tiltRider(m, ang, pitch){ _ta.set(-Math.sin(ang), 0, Math.cos(ang)); m.quaternion.premultiply(_tq.setFromAxisAngle(_ta, pitch)); }   // (nose up or down with your seat: a lift hill, a drop, a swinging ship)
 function poseWork(m, px, gy, pz, human){ const w = ocean.workout, u = m.userData, k = w.k; if (k === 'ride2') return poseRide2(m, px, gy, pz, human);
   m.rotation.set(0, -ocean.ang, human ? Math.PI/2 : 0); if (bells) bells.visible = false;
   if (k === 'sit' || k === 'slide' || k === 'spin'){ m.position.set(px, w.sy + (human ? .34 : .05), pz); poseWalk(m, 0, false); if (human) for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = 1.5; u.legs[l].kn.rotation.z = -1.5; } return; }   // sitting on a bench or a chair
-  if (w.pier){ m.position.set(px, (w.py ?? gy) + (k === 'wheel' ? .73 : .35) + (human ? 0 : -.4), pz); poseWalk(m, 0, false); if (!human) return;   // riding: sitting down
+  if (w.pier){ m.position.set(px, (w.py ?? gy) + (k === 'wheel' ? .73 : .35) + (human ? 0 : -.4), pz); poseWalk(m, 0, false); if (w.pitch) tiltRider(m, ocean.ang, w.pitch); if (!human) return;   // riding: sitting down (tipping with the car on the coaster)
     for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = 1.5; u.legs[l].kn.rotation.z = -1.5; }
     if (k === 'coaster' && (time - w.tapT < 2 || (pacPark?.tv > 9))){ u.arms.la.sh.rotation.set(0, 0, .2); u.arms.ra.sh.rotation.set(0, 0, -.2); } return; }
   if (k === 'tread'){ const f = [0, 8, 12, 16][w.lvl]; m.position.set(px, gy + (human ? 1.2 : .12) + Math.abs(Math.sin(time*f))*.03*w.lvl, pz); poseWalk(m, time*f, true); return; }
@@ -15232,7 +15331,7 @@ function render3D(dt){
       m.rotation.set((waveH(px + .5, pz, OC.amp, 1) - waveH(px - .5, pz, OC.amp, 1))*.6*(1 - sub), -ocean.ang, air > 0 ? airPitch : (ocean.pitch || 0)); poseModel(m, swimPose(ocean), ocean.swimPh || 0); } }
     if (dep > .45 && Math.random() < dt*2.5) sprayAt(px + Math.cos(ocean.ang)*.6, -dep + .05, pz + Math.sin(ocean.ang)*.6, 0, .3, 0, 1);
     amesLook(m, ocean); drawVehicle(ocean, dt, wy); drawGadgets(ocean, px, m.position.y, pz); drawTreat(ocean, m); setMuscle(m, muscleNow()); humanSync(m); setTattoo(m, save.tattoo); if (!(ocean.hugT > time) && !((treat || ocean.workout) && time - heartsAt < 2.6)) hideHearts(); if (bells && !ocean.workout) bells.visible = false; if (golfVis && ocean.workout?.k !== 'golf') golfVis.ball.visible = golfVis.line.visible = golfVis.club.visible = false; followSun(oceanSun, px, pz); updSpray(dt, wy);
-    fpPitch = ocean.workout?.key === 'swing' && PARK_ANIM.swing ? PARK_ANIM.swing.pivot.rotation.z*.9 - .05 : ocean.onLand ? -.05 : (ocean.pitch || 0);   /* (on the Seaside Swing you tip back and forth with the bench) */ fpEye = ocean.car ? .55 : ocean.workout?.k === 'wheel' || KID_RIDES[ocean.workout?.key] ? .25 : ocean.onLand ? 1.05 : .1; m.visible = camMode !== 'first' && !VEH[ocean.vehicle]?.hide && !ocean.car; updateGearLook(m, (!!ocean.onLand || !!ocean.landJump) && !ocean.onShip && !ocean.onBoat);   /* (a jump on land keeps your clothes on) */ updDiveLight(ocean.wIn ? 1 : Math.max(OC.dark, 1 - Math.exp(-dep/7)));   // how dark it is around you, 0 to 1
+    fpPitch = ocean.workout?.key === 'swing' && PARK_ANIM.swing ? PARK_ANIM.swing.pivot.rotation.z*.9 - .05 : ocean.workout?.pitch ? ocean.workout.pitch*.85 - .05 : ocean.onLand ? -.05 : (ocean.pitch || 0);   /* (on the Seaside Swing you tip back and forth with the bench) */ fpEye = ocean.car ? .55 : ocean.workout?.k === 'wheel' || ocean.workout?.k === 'coaster' || KID_RIDES[ocean.workout?.key] ? .25 : ocean.onLand ? 1.05 : .1; m.visible = camMode !== 'first' && !VEH[ocean.vehicle]?.hide && !ocean.car; updateGearLook(m, (!!ocean.onLand || !!ocean.landJump) && !ocean.onShip && !ocean.onBoat);   /* (a jump on land keeps your clothes on) */ updDiveLight(ocean.wIn ? 1 : Math.max(OC.dark, 1 - Math.exp(-dep/7)));   // how dark it is around you, 0 to 1
     houseLook(ocean, dt); casinoLook(ocean, dt); houseItems(ocean, dt); camAir = ocean.onLand ? 0 : ocean.jumpY || 0; rideCamStep(dt);
     placeCamera(px, ocean.car ? ocean.car.h + .6 : ocean.onLand ? (ocean.workout?.pier || ocean.workout?.k === 'ride2' ? ocean.workout.py + .6 : landY(ocean) + .6 + (ocean.climb?.h || 0)) : wy*.5*(1 - sub) - dep + (ocean.jumpY || 0)*.85, pz,   /* the camera rises with a dolphin's leap */ ocean.ang, dt, mode === 'title' || mode === 'choose' ? 'title' : ocean.car ? 'car' : ocean.onShip || ocean.onBoat ? 'ship' : ocean.vehicle ? 'vehicle' : ocean.onLand && (ocean.inHouse || ocean.inCasino) ? 'house' : 'ocean', ocean.onLand ? 0 : sub, floorY(ocean.x, ocean.y) + .4); if (ocean.onLand) camOutOfBlocks(px, landY(ocean), pz); if (building) buildCamera();
     const cUnder = camera.position.y < waveH(camera.position.x, camera.position.z, OC.amp, 1) - .02;
@@ -15853,6 +15952,7 @@ function mpTick(dt){
     l: o.workout?.k === 'sit' ? 4 : o.onShip ? 2 : o.onBoat ? 3 : o.onLand ? 1 : 0, d: +(o.depth || 0).toFixed(2),
     wr: ['shirt', 'shoes', 'shades'].map(k => save.wear?.[k] || '').join('|').slice(0, 80), sf: o.surfing && !o.onLand && !o.vehicle && !o.ride ? 1 : 0,
     ac: (o.car ? `car:${o.car.color}:${(+o.car.h || 0).toFixed(2)}` : o.vehicle ? `veh:${o.vehicle}` : o.sleeping ? 'sleep' : o.skating ? 'skate' : o.bike?.scooter ? `scoot:${o.bike.scooter}` : o.bike ? `bike:${o.bike.color}` : o.dancing && !o.walking ? 'dance' : '').slice(0, 40) };   // (what you're doing, so others see your bike, scooter, car, boat, skates, bed or dance)   // (sf: on a surfboard, so others see the board)   // what you're wearing, so everyone sees the same clothes on you
+  { const rd = rideTagOf(o.workout); if (rd) me.rd = rd; }   // (on a ride: which ride, your seat and which go round, so everyone sees you in your seat)
   const key = JSON.stringify(me); if (key === mpLast && (mpSendT = step, (o.mpIdle = (o.mpIdle || 0) + step) < 4)) return;   // still: resend only now and then so you don't vanish
   o.mpIdle = 0; mpLast = key; mpSay({ ...me, t: { '.sv': 'timestamp' } });
 }
@@ -15871,6 +15971,29 @@ function otherDoing(o, m, u, t, moving){ const ac = o.ac || '', i = ac.indexOf('
     if (k === 'sleep'){ m.rotation.order = 'YXZ'; m.rotation.set(human ? Math.PI : 0, -o.sa, 0); poseWalk(m, 0, false); }
     else if (k === 'skate' && human){ o.ph = (o.ph || 0) + (moving ? .1 : 0); poseWalk(m, o.ph, moving); u.arms.la.sh.rotation.set(0, 1.3, 0); u.arms.ra.sh.rotation.set(0, -1.3, 0); u.arms.la.el.rotation.set(0, 0, 0); u.arms.ra.el.rotation.set(0, 0, 0); }
     else if (k === 'dance' && human){ poseWalk(m, 0, false); const a = Math.sin(t*6.5); u.arms.la.sh.rotation.set(0, 0, .4 + a*.5); u.arms.ra.sh.rotation.set(0, 0, -.4 + a*.5); u.legs.ll.hp.rotation.z = a*.3; u.legs.rl.hp.rotation.z = -a*.3; } } }
+/* Riding together: every ride runs on the shared clock, so a player's ride, seat and go-round say exactly where they are. They're drawn
+   in that seat, moving with your copy of the ride, instead of gliding after positions that arrive a few times a second. */
+function rideTagOf(w){ if (!w) return ''; if (w.k === 'coaster' && w.seat != null) return `c:${w.seat}:${w.cy}`; if (w.k === 'wheel' && w.seat != null) return `w:${w.seat}:0`;
+  if (w.k === 'ride2' && w.key === 'carousel') return `carousel:${w.horse ?? 0}:0`; if (w.k === 'ride2' && w.seat != null && SHARED_SEATS[w.key]) return `${w.key}:${w.seat}:${w.cy ?? 0}`;
+  if (w.k === 'ride2' || w.k === 'wheel' || w.k === 'coaster') return 'x:0:0'; return ''; }   // (any other ride: just 'sitting down')
+function otherSeat(rd, o){ const [k, s0, c0] = rd.split(':'), seat = +s0, cy = +c0; if (k === 'x') return { pos: new THREE.Vector3(o.x*U, o.w ?? 0, o.y*U), fwd: new THREE.Vector3(Math.cos(o.a ?? 0), 0, Math.sin(o.a ?? 0)), h: 0, raw: true };   // (riding something without fixed seats: seated where they are)
+  if (!Number.isFinite(seat) || !pacPark) return null;
+  if (k === 'c'){ const ph = pacPark.coPh; if (!ph || ph.n !== cy) return null; const S = coSeat(seat); return { pos: S.pos, fwd: S.fwd, arms: pacPark.tv > 9 }; }
+  if (k === 'w') return typeof wheelSeat === 'function' ? wheelSeat(seat, cy) : null;
+  const F = SHARED_SEATS[k]; return F ? F(seat, cy) : null; }
+function placeOtherRider(o, m, u){ const S = otherSeat(o.rd, o); if (!S) return false; m.visible = true; if (o.prop?.parent){ o.prop.parent.remove(o.prop); o.prop = null; o.propKey = ''; }
+  const ang = Math.atan2(S.fwd.z, S.fwd.x), pitch = Math.asin(clamp(S.fwd.y, -1, 1)), human = u.kind === 'swimmer';
+  const h = S.h ?? .35; if (S.raw){ o.sx += (o.x - o.sx)*.35; o.sy += (o.y - o.sy)*.35; o.sw += ((o.w ?? 0) - o.sw)*.35; S.pos.set(o.sx*U, o.sw, o.sy*U); }   // (no fixed seat: follow them closely)
+  m.rotation.order = 'YZX'; m.rotation.set(0, -ang, human ? Math.PI/2 : 0); m.position.set(S.pos.x, S.pos.y + (human ? h : -.05), S.pos.z); poseWalk(m, 0, false); if (pitch) tiltRider(m, ang, pitch);
+  if (human){ for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = 1.5; u.legs[l].kn.rotation.z = -1.5; } if (S.arms){ u.arms.la.sh.rotation.set(0, 0, .2); u.arms.ra.sh.rotation.set(0, 0, -.2); } }
+  if (!S.raw){ o.sx = o.x; o.sy = o.y; o.sw = o.w ?? 0; } o.sa = o.a ?? 0; o.tag.position.set(S.pos.x, S.pos.y + h + 1.1, S.pos.z); return true; }
+const SEAT_N = { dragon: () => 40, scrambler: () => 24, swing: () => 16, frog: () => 7, bumper: () => 12, airlift: () => PARK_ANIM.airlift?.cars.length || 6, frenzy: () => PARK_ANIM.frenzy?.cars.length || 7,
+  wavejump: () => PARK_ANIM.wavejump?.cars.length || 6, seaplanes: () => PARK_ANIM.seaplanes?.cars.length || 6 };   // (how many seats each timed ride has)
+const kidShared = key => (seat, cy) => { if (kidPhase(key).n !== cy) return null; if (key === 'bumper'){ const ph = kidPhase(key), p = RIDES.bumper.f(ph.running ? ph.T : 0, seat), sx = 390 - p.A, [x, y] = landXY(sx, -p.off); return { pos: new THREE.Vector3(x*U, pierDeckH(sx) + p.y, y*U), fwd: new THREE.Vector3(Math.cos(p.ang), 0, Math.sin(p.ang)), h: .78 }; }
+  const S = kidSeat(key, seat); if (!S) return null; const fwd = S.f.clone(); if (S.pitch){ fwd.multiplyScalar(Math.cos(S.pitch)); fwd.y = Math.sin(S.pitch); } return { pos: S.c, fwd, h: .78, arms: kidPhase(key).sp > .9 }; };
+const SHARED_SEATS = { scrambler: kidShared('scrambler'), swing: kidShared('swing'), frog: kidShared('frog'), bumper: kidShared('bumper'), airlift: kidShared('airlift'), frenzy: kidShared('frenzy'), wavejump: kidShared('wavejump'), seaplanes: kidShared('seaplanes'),
+  carousel: seat => { if (!PARK_ANIM.carousel) return null; const p = carouselSeat(seat); return { pos: p, fwd: new THREE.Vector3(Math.cos(p.ang), 0, Math.sin(p.ang)), h: .78 }; },
+  dragon: (seat, cy) => { const ph = kidPhase('dragon'); if (ph.n !== cy) return null; const S = dragonSeat(seat); return S && { ...S, arms: Math.abs(PARK_ANIM.dragon.rotation.z) > .8 }; } };   // (ride key -> (seat, go-round) -> where that seat is now; filled in below for each ride)
 function dropOther(o){ if (o.board?.parent) o.board.parent.remove(o.board); o.board = null; if (o.prop?.parent) o.prop.parent.remove(o.prop); o.prop = null; o.propKey = ''; if (o.model?.parent) o.model.parent.remove(o.model); if (o.tag?.parent) o.tag.parent.remove(o.tag); o.model = o.tag = null; }
 function drawOthers(t){
   let keep = null;
@@ -15892,8 +16015,9 @@ function drawOthers(t){
     if (o.sf && !o.board){ o.board = surfBoard.clone(true); o.board.visible = true; oceanWorld.add(o.board); } else if (!o.sf && o.board){ o.board.parent?.remove(o.board); o.board = null; }   // their surfboard
     if (o.board){ o.board.position.set(o.sx*U, o.sw - (u.kind === 'swimmer' ? 1.09 : .09), o.sy*U); o.board.rotation.set(0, -o.sa, u.kind === 'swimmer' ? (o.p ?? 0) - Math.PI/2 : (o.p ?? 0), 'YXZ'); }
     otherDoing(o, m, u, t, moving);
+    const seated = !!o.rd && placeOtherRider(o, m, u);   // (on a ride: in their seat, moving with the ride)
     humanSync(m);   // (other players are real people too)
-    o.tag.position.set(o.sx*U, o.sw + (o.l ? 1.2 : .9), o.sy*U); }
+    if (!seated) o.tag.position.set(o.sx*U, o.sw + (o.l ? 1.2 : .9), o.sy*U); }
 }
 /* ---------- Sitting together: sit down next to another player and a little chat opens, just for the two of you ----------
    With a friend (friend codes, on the phone) you can type. With anyone else you can only tap ready-made phrases, so nothing typed

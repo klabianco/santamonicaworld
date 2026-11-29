@@ -5229,7 +5229,9 @@ const PLACES = [
   { id: 'getty', name: 'The Getty Center', where: 'Brentwood, Los Angeles · free, reserve a time · closed Mondays', X: SF.X + 45000, Z: 0, span: [-1500, 1500], frame: { lat0: 34.078, lon0: -118.474, kx: 92213, ky: 110940 }, style: 'getty',
     packs: [ { id: 'center', file: 'places/getty.json', name: 'the museum', box: [-840, -900, 840, 1335], booth: [-96, 18], more: 'at the tram\'s arrival plaza, on top of the hill' } ] },
   { id: 'disney', name: 'Disneyland Resort', where: 'Anaheim, California', X: SF.X + 60000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.8121, lon0: -117.919, kx: 92525, ky: 110940 }, style: 'disney',   // (the real layout from the map: paths, water, buildings and ride tracks at their real sizes, named like a map names them; no characters or logos)
-    packs: [ { id: 'resort', file: 'places/disneyland.json', name: 'the Matterhorn', box: [-900, -1080, 630, 780], booth: [150, 145], more: 'at the Matterhorn Bobsleds entrance, on the walk by the Submarine lagoon' } ] } ];
+    packs: [ { id: 'resort', file: 'places/disneyland.json', name: 'the Matterhorn', box: [-900, -1080, 630, 780], booth: [150, 145], more: 'at the Matterhorn Bobsleds entrance, on the walk by the Submarine lagoon' } ] },
+  { id: 'hb', name: 'Huntington Beach', where: 'Huntington Beach, California · Surf City USA', X: SF.X + 75000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6575, lon0: -118.0, kx: 92659, ky: 110940 }, style: '',   // (first version: the raw map pack from tools/place/build_pack.py, buildings at their real heights)
+    packs: [ { id: 'pier', file: 'places/hb.json', name: 'the pier', box: [-464, -555, 464, 555], booth: [-111, -100], more: 'on Pacific Coast Highway at the foot of the pier, by Main Street' } ] } ];
 for (const P of PLACES) for (const pk of P.packs) pk.place = P;
 const placeAtX = wx => PLACES.find(P => wx > P.X + P.span[0] && wx < P.X + P.span[1]) || null;   // (world meters)
 const placeLocal = (P, wx, wz) => [wx - P.X, P.Z - wz];
@@ -5824,7 +5826,7 @@ function hopOff(o){ const S = BUS.stopAt; if (!S) return; o.workout = null; cons
 const PLACE_ALIASES = { sm: 'prom', promenade: 'prom', prom: 'prom', pier: 'pier', park: 'park', palisades: 'park', fairmont: 'park',
   sf: 'sf', 'san-francisco': 'sf', wharf: 'sf', kyoto: 'kyoto-core', gion: 'kyoto-core', 'kyoto-core': 'kyoto-core',
   fushimi: 'kyoto-fushimi', 'kyoto-fushimi': 'kyoto-fushimi', arashiyama: 'kyoto-arashiyama', 'kyoto-arashiyama': 'kyoto-arashiyama',
-  getty: 'getty-center', 'getty-center': 'getty-center', disney: 'disney-resort', disneyland: 'disney-resort', 'disney-resort': 'disney-resort' };
+  getty: 'getty-center', 'getty-center': 'getty-center', disney: 'disney-resort', disneyland: 'disney-resort', 'disney-resort': 'disney-resort', hb: 'hb-pier', 'huntington-beach': 'hb-pier', 'hb-pier': 'hb-pier' };
 const VISIT = (() => { let q; try { q = new URLSearchParams(location.search); } catch(e){ return null; }
   const num = v => { const n = parseFloat(v); return isFinite(n) ? n : null; };
   let at = null; { const m = (q.get('at') || '').split(','); if (m.length === 2 && num(m[0]) != null && num(m[1]) != null) at = { lat: num(m[0]), lon: num(m[1]) }; }
@@ -5866,7 +5868,7 @@ function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) retu
 // (the gold arrow only points to stops in the city you're in)
 const cityOf = o => placeAtX(o.x*U)?.id || (inSFu(o.x) ? 'sf' : 'sm');
 // the places you've been, for the Menu
-const CITY_LIST = [['sm', 'Santa Monica'], ['venice', 'Venice'], ['bergamot', 'Bergamot Station'], ['sf', 'San Francisco'], ['kyoto', 'Kyoto'], ['getty', 'The Getty']];
+const CITY_LIST = [['sm', 'Santa Monica'], ['venice', 'Venice'], ['bergamot', 'Bergamot Station'], ['sf', 'San Francisco'], ['kyoto', 'Kyoto'], ['getty', 'The Getty'], ['hb', 'Huntington Beach']];
 function trackCity(o){ if (!o || mode !== 'ocean' || paused || ((trackCity.t = (trackCity.t || 0) + 1) % 30)) return;   // (only while you're really playing, never on the title screen)
   let c = cityOf(o); if (c === 'sm' && o.onLand){ const [s, t] = landST(o.x, o.y); if (s > 2600) c = 'bergamot'; else if (t > 2100) c = 'venice'; }
   if (c === 'sm' && !o.onLand) return; const L = save.cities || (save.cities = []); if (!L.includes(c)){ L.push(c); persist(); } }
@@ -8527,7 +8529,7 @@ const PHONE_BOOTHS = [
 for (const P of PLACES) for (const pk of P.packs){ const [s, t] = landST((P.X + pk.booth[0])/U, (P.Z - pk.booth[1])/U); PHONE_BOOTHS.push({ id: P.id + '-' + pk.id, name: `${P.name}: ${pk.name}`, s, t, face: 0, more: pk.more, pack: pk }); }   // (a booth in each faraway place)
 const boothAt = o => { const [s, t] = landST(o.x, o.y); return PHONE_BOOTHS.find(b => !b.soon && Math.abs(s - b.s) < 1.1 && Math.abs(t - b.t) < 1.1 && Math.abs((o.gh ?? 0) - groundAt(...landXY(b.s, b.t))) < 1.5); };
 /* The booth menu: a search box, the 3 booths nearest you, then one button per city (tap one to see its booths). It stays short when there are thousands of booths. */
-const BOOTH_CITIES = { sm: ['🏖️', 'Santa Monica'], sf: ['🌉', 'San Francisco'], kyoto: ['⛩️', 'Kyoto'], getty: ['🏛️', 'The Getty'], disney: ['🎢', 'Disneyland'] };
+const BOOTH_CITIES = { sm: ['🏖️', 'Santa Monica'], sf: ['🌉', 'San Francisco'], kyoto: ['⛩️', 'Kyoto'], getty: ['🏛️', 'The Getty'], disney: ['🎢', 'Disneyland'], hb: ['🏄', 'Huntington Beach'] };
 const boothCity = b => b.pack ? b.id.split('-')[0] : b.id === 'sf' ? 'sf' : 'sm';
 const boothShort = b => b.name.replace(/^[^:]+:\s*/, '');
 const bnorm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');

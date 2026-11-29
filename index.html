@@ -6481,7 +6481,7 @@ function buildStorefronts(g){ bldIndex(); const glass = new THREE.MeshStandardMa
     TOWN_FRONTS.push({ name, kind, cat: SHOP_CAT[kind], s: cx + f.nx*1.6, t: cy + f.ny*1.6 }); }
   // every downtown ground floor that faces a street gets shop windows (most of them are shops, cafés and lobbies), named or not
   for (const b of CITY.bldgs){ if (!b.box || b.top - b.base < 4.5) continue; const [s0, t0, s1, t1] = b.box, sc = (s0 + s1)/2, tc = (t0 + t1)/2; if (sc < 410 || sc > 1000 || tc < -1060 || tc > 40 || inSMP(sc, tc) || (sc > 636 && sc < 672 && tc > -845 && tc < -195)) continue;
-    if ([...WIL4, ...WIL34].some(L => Math.abs(L.s - (L.side > 0 ? s0 : s1)) < 1.2 && Math.abs(L.t0 - t0) < 1.2)) continue;   // (built by hand with their own fronts: see buildWil4)
+    if ([...WIL4, ...WIL34, ...SECOND_W].some(L => Math.abs(L.s - (L.side > 0 ? s0 : s1)) < 1.2 && Math.abs(L.t0 - t0) < 1.2)) continue;   // (built by hand with their own fronts: see buildWil4)
     const P = b.p, cs = P.reduce((a, q) => a + q[0], 0)/P.length, ct = P.reduce((a, q) => a + q[1], 0)/P.length;
     for (let k = 0; k < P.length; k++){ const A = P[k], B = P[(k + 1) % P.length], dx = B[0] - A[0], dy = B[1] - A[1], len = Math.hypot(dx, dy); if (len < 5) continue; let nx = -dy/len, ny = dx/len; const mx = (A[0] + B[0])/2, my = (A[1] + B[1])/2; if ((mx - cs)*nx + (my - ct)*ny < 0){ nx = -nx; ny = -ny; }
       if (![4, 7, 10].some(q => onRoadway(mx + nx*q, my + ny*q))) continue; const ang = -Math.atan2(dy, dx), base = b.base + .4, top = Math.min(b.top - .3, base + 3.3);
@@ -7049,7 +7049,7 @@ function buildCoast(){
     { const W = W100.find(W => Math.abs(s0 - W.box[0]) < 1.5 && Math.abs(t0 - W.box[1]) < 1.5); if (W){ extrude(W.r ? roundRect(W.box, W.r) : b.p, b.base, b.top, 0xf4f4f1, 0xdcdad4, true); continue; } }   // (100 Wilshire: white, its window ribbons in buildW100)
     if (Math.abs(s0 - BAY_TOWERS[0]) < 1.5 && Math.abs(t0 - BAY_TOWERS[1]) < 1.5){ extrude(b.p, b.base, b.top, 0xf3f2ee, 0xd6d4ce); continue; }   // (Santa Monica Bay Towers, 101 California: white, balconies added in buildBeacon)
     if (s0 > 420 && s1 < 525 && t0 > -1030 && t1 < -880){ const tower = b.h > 20; extrude(b.p, b.base, b.top, tower ? 0xf7f4ee : 0xf1e4c8, tower ? 0xd8d2c6 : 0xb5532f); continue; }   // (the Fairmont Miramar: the white Ocean Tower and the garden bungalows with tile roofs)
-    { const lk = [...BLOCK1100, ...BLOCK1200, ...BLOCK1300, ...BLOCK1400, ...OCEAN1300, ...WIL_S, ...CAL_N, ...OCEAN1500, ...BWAY200, ...SMB400, ...SECOND1300, ...FOURTH1400, ...OCEAN1000, ...AZ4TH, ...WIL4, ...WIL34].find(L => Math.abs(L.s - (L.side > 0 ? s0 : s1)) < 1.2 && Math.abs(L.t0 - t0) < 1.2); if (lk){ if (lk.skip) continue; extrude(lk.round ? roundCorner(b.p, lk.round) : b.p, b.base, lk.ht ? b.top - b.h + lk.ht : b.top, lk.c, lk.roof ?? null, true); continue; } }   // (3rd St, Wilshire to California from Street View; the middle of the 1300 block from photos)
+    { const lk = [...BLOCK1100, ...BLOCK1200, ...BLOCK1300, ...BLOCK1400, ...OCEAN1300, ...WIL_S, ...CAL_N, ...OCEAN1500, ...BWAY200, ...SMB400, ...SECOND1300, ...FOURTH1400, ...OCEAN1000, ...AZ4TH, ...WIL4, ...WIL34, ...SECOND_W].find(L => Math.abs(L.s - (L.side > 0 ? s0 : s1)) < 1.2 && Math.abs(L.t0 - t0) < 1.2); if (lk){ if (lk.skip) continue; extrude(lk.round ? roundCorner(b.p, lk.round) : b.p, b.base, lk.ht ? b.top - b.h + lk.ht : b.top, lk.c, lk.roof ?? null, true); continue; } }   // (3rd St, Wilshire to California from Street View; the middle of the 1300 block from photos)
     extrude(b.p, b.base, b.top, pav ? 0x2f5d4f : b.name === 'Apple Store' ? 0xdfe6ea : onProm ? ERA[hashOf(b) % ERA.length] : pal[hashOf(b) % pal.length], b.k === 1 ? 0x9c5a3c : null); }   // (on the Promenade: colored by when it was built; the pavilions are green iron)
   // the corner building next to home (not in OpenStreetMap; a guess, the size of its neighbors)
   { const p = [[670, -1060], [698, -1060], [698, -1081.5], [670, -1081.5]], lo = Math.min(...p.map(([s, t]) => landH(s, t))) - .4; extrude(p, lo, lo + 10.5, 0xe8dcc8); CITY.bldgs.push({ h: 10.5, k: 0, name: '', p, base: lo, top: lo + 10.5, box: [670, -1081.5, 698, -1060] });
@@ -7283,7 +7283,7 @@ function buildCoast(){
     rails.forEach(([a, b], i) => { const [x0, y0] = landXY(...a), [x1, y1] = landXY(...b), h0 = landH(...a), h1 = landH(...b), L = Math.hypot((x1 - x0)*U, (y1 - y0)*U); q.setFromAxisAngle(up, -Math.atan2((y1 - y0), (x1 - x0)));
       for (const [k, hh] of [[0, .38], [1, .74], [2, 1.12]]){ m4.compose(v.set((x0 + x1)/2*U, (h0 + h1)/2 + hh, (y0 + y1)/2*U), q, sc.set(L, 1, 1)); rm.setMatrixAt(i*3 + k, m4); } });
     for (const m of [pm, rm]){ m.castShadow = true; g.add(m); } }
-  buildPalisades(g, P3); buildScooters(g, P3, instanceOf); buildBeacon(g, P3); buildW100(g, P3); buildWilshireS(g, P3); buildCalN(g, P3); buildOcean1500(g, P3); buildBway200(g, P3); buildSMB400(g, P3); buildSecond1300(g, P3); buildFourth1400(g, P3); buildOcean1000(g, P3); buildAz4th(g, P3); buildWil4(g, P3); buildWil34(g, P3); buildBeachHotels(g, P3); buildOceanHotels(g, P3); buildClockTower(g, P3); buildSMBlvd(g, P3); buildO1299(g, P3); buildShore(g, P3); buildMarket(g, P3); buildBuskers(g, P3); buildAqua(g, P3); buildOMB(g, P3); buildGulls(g); buildAir(g); buildBBB(g); buildVball(g, P3); buildBeachBits(g, P3); buildOceanBikeLanes(g, P3);
+  buildPalisades(g, P3); buildScooters(g, P3, instanceOf); buildBeacon(g, P3); buildW100(g, P3); buildWilshireS(g, P3); buildCalN(g, P3); buildOcean1500(g, P3); buildBway200(g, P3); buildSMB400(g, P3); buildSecond1300(g, P3); buildFourth1400(g, P3); buildOcean1000(g, P3); buildAz4th(g, P3); buildWil4(g, P3); buildWil34(g, P3); buildSecondW(g, P3); buildBeachHotels(g, P3); buildOceanHotels(g, P3); buildClockTower(g, P3); buildSMBlvd(g, P3); buildO1299(g, P3); buildShore(g, P3); buildMarket(g, P3); buildBuskers(g, P3); buildAqua(g, P3); buildOMB(g, P3); buildGulls(g); buildAir(g); buildBBB(g); buildVball(g, P3); buildBeachBits(g, P3); buildOceanBikeLanes(g, P3);
   // ---- street signs at every corner downtown: Ocean Ave, 2nd, 3rd (the Promenade), 4th, 5th, 6th and 7th, at each cross street from Colorado to Montana ----
   {
     // Real Santa Monica blades (photos at Ocean & Montana): blue, a thin orange stripe along the bottom, the name in big white letters
@@ -10939,6 +10939,68 @@ function buildWil34(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r
     fW(s0 + .5, s1 - .5, .3, 3.3, GL, .1, .3); fW(s0 + .5, s1 - .5, 3.45, 4.15, 0xf6f6f6, .08, .4); sign((s0 + s1)/2, T - .5, 3.8, s1 - s0 - 1, .6, 'OPTOMETRY  |  320  |  eve', '#f6f6f6', '#1f3f7a', 90, Math.PI);
     bx(s1, s1 + .9, T, T + 3, 0, 9, 0x8a3e2e);   // (the old red brick pier)
     for (const s of [s0 + 4, s1 - 3]) palmAt(s, T - 3, 13); }
+  g.add(grp); mergeStatic(grp); }
+/* 2nd St's west side from Santa Monica Blvd toward Arizona, from photos (losangelestheatres.blogspot.com 2016 and 2018, toddrickallen.com
+   June 2017, aeworldmap / Moule & Polyzoides ~2003). The Laemmle Monica Film Center (1332 2nd St, rebuilt 2016): two tall white floors, the
+   thin roof slab reaching far out over the sidewalk, five tall windows between deep white fins over a long sloped white awning and glass
+   doors, the stacked LAEMMLE blade sign in red neon with its starburst, Flower Child behind grey slats at the south end with its green sign,
+   and the white rail of Elephante up on the roof. Step Up on Second (1328): grey vertical wood siding over a concrete band with its name and
+   square columns, a big tree with string lights. The Chelsea (1318-1320, 2016): five floors of navy panels with light grey trim, big white
+   framed windows, glass balconies hung on steel rods, an off-white overhang over the shops (CAVA, UOVO, HiHo). The NRDC's Robert Redford
+   Building (1314, 1917, renovated 2003): mauve-grey clapboard with board pilasters, a white cornice, six tall small-paned windows upstairs,
+   shop glass and the glass double door under N R D C, the dark passage at its south end, a big ficus. (Floor counts of Step Up and the
+   Chelsea, and the red brick of 1302-1310 seen in a 2003 photo, are guesses) */
+const SECOND_W = [{ side: -1, s: 518.8, t0: -518.6, skip: true, name: 'Laemmle' }, { side: -1, s: 515.4, t0: -533.6, skip: true, name: 'Step Up' },
+  { side: -1, s: 515.8, t0: -564.4, ht: 16.5, c: 0x22305e, roof: 0xb9bcc0, name: 'Chelsea' }, { side: -1, s: 519.0, t0: -579.4, ht: 10, c: 0x9e96a2, roof: 0xe9e7e2, name: 'NRDC' },
+  { side: -1, s: 519.6, t0: -594.6, c: 0x9a4c3a, name: '1302' }];
+function buildSecondW(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  let G = 0;
+  const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const at = (geo, hex, s, t, y) => { const me = new THREE.Mesh(geo, mat(hex)); me.position.set(...P3(s, t, G + y)); grp.add(me); return me; };
+  const sign = (s, t, y, w, h, text, bg, fg, size, ry = Math.PI/2) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, bg, fg, 1024, Math.round(1024*h/w), size) })); sg.position.set(...P3(s, t, G + y)); sg.rotation.y = ry; grp.add(sg); return sg; };
+  const tree = (s, t, r, trunk = 0xb8b4aa, leaf = 0x3d6a32) => { const th = 3 + r*.9; at(new THREE.CylinderGeometry(.28, .45, th, 7), trunk, s, t, th/2); const c = at(new THREE.IcosahedronGeometry(r, 1), leaf, s, t, th + r*.5); c.scale.y = .6; };
+  const WH = 0xf6f5f1, GL = 0x27313a;
+  // ---- the Laemmle Monica: front on 2nd St at s 518.8 (looks toward bigger s), Flower Child at the south (bigger t) end ----
+  { const s0 = 473.3, S = 518.8, t0 = -518.6, t1 = -489.4, H = 9.8, tf = -499.5; G = landH(S, (t0 + t1)/2) - .1;
+    const f = (a, b, y0, y1, hex, dep = .1, out = 0) => bx(S + out, S + out + dep, a, b, y0, y1, hex);
+    bx(s0, S - 1.5, t0, t1, 0, H, WH); bx(s0, S, t0, t1, H, H + .15, 0xdcdcd8); bx(S - 1.5, S, t0 - .01, t0 + .6, 0, H, WH); bx(S - 1.5, S, t1 - .6, t1 + .01, 0, H, WH); bx(S - 1.5, S, tf, tf + .8, 0, H, WH); bx(S - 1.5, S, tf, t1, H - 1, H, WH);   // (the front is carved back: fins, slats and glass sit in it)
+    { const sl = bx(S - 2, S + 3.6, t0 - .4, tf, H - .35, H, WH); sl.rotation.z = 0; }   // the thin roof slab reaching out over the sidewalk
+    f(t0, tf, 4.4, H - .4, 0xfafaf7, .1, -1.4); for (let k = 0; k <= 5; k++){ const t = t0 + .6 + k*(tf - t0 - 1.2)/5; bx(S - 1.4, S + .2, t - .3, t + .3, 4.2, H - .35, WH); }   // the deep white fins
+    for (let k = 0; k < 5; k++){ const a = t0 + .6 + k*(tf - t0 - 1.2)/5 + .5, b = a + (tf - t0 - 1.2)/5 - 1; bx(S - 1.32, S - 1.28, a, b, 4.9, 8.6, GL); for (const y of [6.4]) bx(S - 1.3, S - 1.22, a, b, y, y + .08, WH); bx(S - 1.3, S - 1.22, (a + b)/2 - .04, (a + b)/2 + .04, 4.9, 8.6, WH); }
+    { const aw = bx(S - .2, S + 2.6, t0 + .4, tf, 3.9, 4.05, WH); aw.rotation.z = 0; } f(t0 + .5, tf - .5, 0, 3.8, GL, .08, -.2); bx(S - 1.5, S - .1, t0, tf, 3.8, 4.4, WH); for (let t = t0 + 1.5; t < tf - 1; t += 2.6) f(t, t + .12, 0, 3.8, WH, .1, .05);   // the long white awning, the glass doors
+    { const bs = S + .9, bt = t0 + 2.2; for (let k = 0; k < 7; k++){ bx(bs - .25, bs + .25, bt - .45, bt + .45, 4.5 + k*.72, 5.15 + k*.72, 0x222222); sign(bs + .26, bt, 4.83 + k*.72, .8, .6, 'LAEMMLE'[k], '#222222', '#ff3b30', 300); sign(bs - .26, bt, 4.83 + k*.72, .8, .6, 'LAEMMLE'[k], '#222222', '#ff3b30', 300, -Math.PI/2); }
+      at(new THREE.CylinderGeometry(.55, .55, .25, 12), 0xd8262b, bs, bt, 10.1).rotation.x = Math.PI/2; }   // the LAEMMLE blade sign and its red starburst
+    const sm = canvasTex(64, 16, (x, w, h) => { x.fillStyle = '#8f9397'; x.fillRect(0, 0, w, h); x.fillStyle = '#c9ccce'; for (let i = 0; i < w; i += 6) x.fillRect(i, 0, 3, h); }); sm.repeat.set(8, 1);
+    { const sl = f(tf + .8, t1 - .6, 3.3, H - 1, null, .08, -.5); sl.material = new THREE.MeshStandardMaterial({ map: sm, roughness: .5, metalness: .3 }); } f(tf + .8, t1 - .6, 0, 3.2, GL, .08, -.5);   // Flower Child behind grey slats
+    sign(S + .05, (tf + t1)/2 + .3, 3.0, 5.4, .55, 'FLOWER CHILD', '#2e6a3a', '#ffffff', 150);
+    for (let t = t0 + .4; t < t1; t += .5) bx(S - .9, S - .85, t, t + .06, H + .15, H + 1.2, WH); bx(S - .9, S - .85, t0 + .4, t1, H + 1.15, H + 1.25, WH); bx(s0 + 8, s0 + 22, t0 + 6, t1 - 6, H, H + 3, WH);   // Elephante's white rail and pavilion on the roof
+    for (const t of [t0 + 9, tf - 4]) tree(S + 3, t, 1.2, 0x7a6a58, 0x6a8a4a); }
+  // ---- Step Up on Second: grey vertical siding over its named concrete band ----
+  { const s0 = 474.2, S = 515.4, t0 = -533.6, t1 = -518.6, H = 15.6; G = landH(S, (t0 + t1)/2) - .1;
+    const f = (a, b, y0, y1, hex, dep = .1, out = 0) => bx(S + out, S + out + dep, a, b, y0, y1, hex);
+    const sd = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#8d8f8c'; x.fillRect(0, 0, w, h); x.fillStyle = '#767876'; for (let i = 0; i < w; i += 8) x.fillRect(i, 0, 2, h); }); sd.repeat.set(5, 4);
+    const sdm = new THREE.MeshStandardMaterial({ map: sd, roughness: .9 }); bx(s0, S, t0, t1, 4.6, H, null, sdm); bx(s0, S - 2, t0, t1, 0, 4.6, 0xa4a39e);
+    f(t0, t1, 3.6, 4.6, 0x9e9d98, .3); sign(S + .32, (t0 + t1)/2, 4.1, 10, .6, 'STEP UP ON SECOND', '#9e9d98', '#4a4a48', 110);
+    for (const t of [t0 + .5, (t0 + t1)/2, t1 - .9]) bx(S - .6, S + .2, t, t + .7, 0, 3.6, 0xa9a8a3); f(t0 + 1.4, t1 - 1.4, .2, 3.4, GL, .08, -1.9);
+    for (let k = 0; k < 3; k++){ const y = 6 + k*3.2; for (const t of [t0 + 3, t0 + 8.5]) { f(t, t + 2.2, y, y + 1.6, GL, .1); f(t - .1, t + 2.3, y - .1, y, 0xd8d8d4, .12); } }
+    tree(S + 3.2, (t0 + t1)/2, 3.4, 0x6e5e4a, 0x2f5226); }
+  // ---- the Chelsea: white framed windows, glass balconies on rods, the off-white overhang over the shops ----
+  { const S = 515.6, t0 = -563.8, t1 = -533.6, H = 16.5; G = landH(S, (t0 + t1)/2) - .1;
+    const f = (a, b, y0, y1, hex, dep = .1, out = 0) => bx(S + out, S + out + dep, a, b, y0, y1, hex);
+    bx(S - .4, S + 1.3, t0, t1, 4.2, 4.6, 0xeeece6); f(t0 + .4, t1 - .4, .2, 4.1, 0x1c1e20, .06, -.1); f(t0 + .4, t1 - .4, .2, 1.1, 0x8a8478, .08, -.05);   // the overhang, dark shop glass over reclaimed wood
+    for (let k = 0; k < 4; k++){ const y = 5.4 + k*2.75; for (let t = t0 + 1.2; t < t1 - 2.5; t += 4.4){ f(t - .1, t + 2.9, y - .1, y + 2.1, 0xf2f2ee, .06); f(t, t + 2.8, y, y + 2, GL, .08); f(t + 1.38, t + 1.42, y, y + 2, 0xf2f2ee, .1); }
+      for (let t = t0 + 6; t < t1 - 3; t += 13.2){ const gm = std(0xbfdbe2, .1, .2); gm.transparent = true; gm.opacity = .45; bx(S, S + 1.1, t, t + 3, y - .25, y - .1, 0xd9d9d6); bx(S + 1.06, S + 1.1, t, t + 3, y - .1, y + .95, null, gm); const rd = bx(S + .5, S + .54, t + 1.5 - .02, t + 1.5 + .02, y + .5, y + 2.6, 0x9aa0a4); rd.rotation.z = .45; } }
+    for (let t = t0 + .1; t < t1; t += 7.4) f(t, t + .35, 4.6, H, 0xc9cdd2, .12); f(t0, t1, H - .4, H, 0xc9cdd2, .15); }
+  // ---- the NRDC (Robert Redford Building): mauve-grey clapboard, board pilasters, white cornice ----
+  { const S = 518.6, t0 = -579.2, t1 = -564, H = 10; G = landH(S, (t0 + t1)/2) - .1;
+    const f = (a, b, y0, y1, hex, dep = .1, out = 0) => bx(S + out, S + out + dep, a, b, y0, y1, hex);
+    for (let y = .4; y < H - .6; y += .28) f(t0, t1, y, y + .04, 0x8b8490, .03);   // clapboard lines
+    for (const t of [t0 + .2, t0 + 3.2, t0 + 6.2, t1 - 6.4, t1 - 3.4, t1 - .6]) f(t, t + .4, 0, H - .6, 0xa9a2ad, .1);
+    f(t0 - .1, t1 + .1, H - .7, H, 0xf2f1ec, .35); f(t0, t1, H, H + .6, 0xf2f1ec, .08);   // the white cornice and parapet
+    for (const t of [t0 + 1.6, t0 + 4.6, t0 + 7.4, t0 + 9, t1 - 4.9, t1 - 1.9]){ f(t - .6, t + .6, 5.4, 8.6, 0xf6f6f2, .06); f(t - .5, t + .5, 5.5, 8.5, GL, .08); for (const y of [6.5, 7.5]) f(t - .5, t + .5, y, y + .04, 0xf6f6f2, .1); f(t - .02, t + .02, 5.5, 8.5, 0xf6f6f2, .1); }   // six tall small-paned windows
+    f(t0 + 3.6, t1 - .8, .4, 3.6, GL, .08); for (let t = t0 + 3.6; t < t1 - .8; t += 1.2) f(t, t + .06, .4, 3.6, 0xf6f6f2, .1); f(t1 - 3.2, t1, 0, 3.4, 0x141414, .12, -.1);   // shop glass, the dark passage at the south end
+    sign(S + .12, (t0 + t1)/2, 4.1, 2.6, .5, 'N R D C', '#9e96a2', '#ffffff', 170);
+    tree(S + 3, (t0 + t1)/2 + 2, 3.6); }
   g.add(grp); mergeStatic(grp); }
 /* The two hotels on the sand south of the pier, built by hand from photos (Wikimedia Commons, Flickr 2005-2019, Tim Street-Porter 2015).
    Hotel Casa del Mar (1926): a U opening to the beach, two red-orange brick wings over two floors of cream cast stone, cream quoins, white

@@ -38,7 +38,7 @@
     .hud{gap:8px} .hud .hud-col{gap:5px;flex:1 1 auto;min-width:0} .hud .hud-col.right{flex:0 0 auto}   /* (the buttons on the right keep their size; the left side shrinks) */
     .hud .chip{padding:6px 10px;font-size:13px;border-radius:12px}
     .hud .big.name{font-size:17px;line-height:1.1}
-    .hud .chip.place{max-width:100%}
+    .hud .chip.place{max-width:100%;box-sizing:border-box}
     .hud .hudrow .chip{padding:6px 9px}
     .hud .chip.quest,.hud .chip.league{font-size:12px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .hud .chip.place .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -46,6 +46,40 @@
     .hud .chip.mph b{font-size:18px}
     body .speedbar{top:60%}
   }
+  /* Phones and iPads: a tidy HUD. Top right is one row of coins, the backpack and ☰ (which holds the phone, the view and
+     the menu), with your rank and how full and thirsty you are small underneath; the speed shows only while you're moving.
+     The buttons for what you can do here stack above the joystick, small and out of the way, never on top of the HUD. */
+  #moreBtn,.morepop{display:none}
+  .actstack{display:contents}
+  body.touch #moreBtn{display:inline-flex}
+  body.touch #phoneBtn,body.touch #swimmerBtn,body.touch #viewBtn{display:none}
+  body.touch .hud .hud-col.right{gap:5px}
+  body.touch .hud .hudbtns{order:-1}
+  body.touch .hud .hudbtns .chip{height:38px;box-sizing:border-box;padding:0 11px;display:inline-flex;align-items:center;justify-content:center}
+  body.touch .hud .hudbtns .chip.phonechip{width:42px;padding:0;font-size:20px}
+  body.touch .hud .chip.coins{font-size:15px}
+  body.touch .hud .chip.rank{padding:5px 10px;font-size:12px}
+  body.touch .hud .chip.rank .xpbar{width:64px;height:5px}
+  body.touch .hud .chip.food{padding:4px 8px;font-size:13px;gap:5px}
+  body.touch .hud .chip.food i{width:34px;height:6px}
+  body.touch .hud .chip.mph{padding:4px 10px}
+  body.touch .hud .chip.mph b{font-size:16px}
+  body.touch .hud .chip.mph.idle{display:none}
+  body.touch .morepop{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 54px);z-index:30;display:flex;flex-direction:column;gap:4px;min-width:200px;
+    padding:8px;border-radius:18px;background:rgba(247,251,255,.97);box-shadow:0 6px 24px rgba(8,43,69,.3)}
+  body.touch .morepop[hidden]{display:none}
+  .morepop button{display:flex;align-items:center;gap:10px;border:0;background:transparent;border-radius:12px;padding:11px 12px;font:800 16px var(--body);color:var(--ink);text-align:left;cursor:pointer}
+  .morepop button:active{background:#e3f1fa}
+  .morepop button b{position:static;margin-left:auto;background:var(--coral);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px}
+  body.touch .actstack{display:flex;flex-direction:column-reverse;align-items:center;gap:8px;position:fixed;left:50%;transform:translateX(-50%);z-index:5;
+    bottom:calc(env(safe-area-inset-bottom,0px) + 160px);width:max-content;max-width:calc(100vw - 24px);pointer-events:none}
+  body.touch .actstack .ridebtn{position:static;transform:none;top:auto;left:auto;pointer-events:auto;padding:9px 18px;font-size:18px;gap:8px;max-width:calc(100vw - 24px);
+    overflow:hidden;text-overflow:ellipsis;animation:bobY 1.6s ease-in-out infinite}
+  body.touch .actstack .ridebtn small{display:none}
+  body.touch .actstack .ridebtn[hidden]{display:none}
+  @keyframes bobY{50%{transform:translateY(-3px)}}
+  @media (orientation:landscape) and (max-height:500px){ body.touch .actstack{bottom:calc(env(safe-area-inset-bottom,0px) + 22px)} }
+  body.touch:has(#coach:not([hidden])) .actstack{bottom:calc(env(safe-area-inset-bottom,0px) + 226px)}   /* (above the coach's tip while it's up) */
   .chip.food{display:flex;align-items:center;gap:6px;font-size:15px;padding:6px 10px}
   .chip.food i{display:block;width:54px;height:8px;border-radius:5px;background:rgba(0,0,0,.12);overflow:hidden}
   .chip.food b{display:block;height:100%;width:70%;background:#43a047;border-radius:5px;transition:width .5s}
@@ -459,21 +493,24 @@
     <div class="hudrow"><div class="chip food" id="foodChip" hidden title="How full you are">🍔<i><b id="foodFill"></b></i></div><div class="chip food water" id="waterChip" hidden title="How thirsty you are">💧<i><b id="waterFill"></b></i></div></div>
     <div class="hudrow"><div class="chip mph" id="mphChip" hidden><b id="mphVal">0</b><span>mph</span></div>
     <div class="chip coins" id="coinChip"><span class="coin" aria-hidden="true"></span><b id="coinVal">0</b></div></div>
-    <div class="hudrow"><button class="chip phonechip" id="phoneBtn" type="button" aria-label="Phone">📱<b id="phoneBadge" hidden></b></button>
+    <div class="hudrow hudbtns"><button class="chip phonechip" id="phoneBtn" type="button" aria-label="Phone">📱<b id="phoneBadge" hidden></b></button>
     <button class="chip phonechip" id="bagBtn" type="button" aria-label="Backpack">🎒<b id="bagBadge" hidden></b></button>
     <button class="chip" id="swimmerBtn" type="button">Menu</button>
-    <button class="chip" id="viewBtn" type="button">View</button></div>
+    <button class="chip" id="viewBtn" type="button">View</button>
+    <button class="chip phonechip" id="moreBtn" type="button" aria-label="Menu" aria-expanded="false">☰<b id="moreBadge" hidden></b></button></div>
     <div class="hudrow"><button class="chip build" id="buildBtn" type="button" hidden>Build</button>
     <button class="chip boats" id="boatBtn" type="button" hidden>Boats</button></div>
   </div>
 </div>
 
+<div id="morePop" class="morepop" hidden role="menu"></div>
 <div id="speedBar" class="speedbar" hidden><span class="sb-lbl">Top speed</span><div class="sb-track" id="sbTrack" role="slider" aria-label="Top speed" aria-valuemin="0" aria-valuemax="100"><i id="sbFill"></i><b id="sbKnob"></b></div><span class="sb-val"><b id="sbVal">0</b> mph</span></div>
 <div id="gadgetBar" class="gadgetbar" hidden></div>
 <div id="limbs" class="limbs" hidden>
   <div id="stickPad" class="stickpad" aria-label="Joystick: drag to swim"><div id="stickKnob" class="knob"></div></div>
   <div class="rightbtns"><button class="limb stroke" id="strokeBtn" type="button" hidden>Stroke<small>on the beat</small></button><button class="limb jump" id="sonarBtn" type="button" hidden>Sonar<small>P</small></button><button class="limb jump" id="surfBtn" type="button" hidden>Surf<small>B · board</small></button><button class="limb jump" id="jumpBtn" type="button" hidden>Jump<small>J</small></button><button class="limb jump gadgetuse" id="gadgetUse" type="button" hidden>Use<small>F</small></button><button class="limb jump" id="upBtn" type="button" hidden>Up<small>hold</small></button><button class="limb jump" id="hornBtn" type="button" hidden>Horn<small>H</small></button><button class="limb dive" id="diveBtn" type="button">Dive<small>hold</small></button></div>
 </div>
+<div id="actStack" class="actstack">
 <button id="rideBtn" class="ridebtn" type="button" hidden>Ride the dolphin<small>E</small></button>
 <button id="talkBtn" class="ridebtn" type="button" hidden>Talk<small>T</small></button>
 <button id="carBtn" class="ridebtn" type="button" hidden>Drive the car<small>F</small></button>
@@ -485,6 +522,7 @@
 <button id="buyBtn" class="ridebtn" type="button" hidden>Buy something<small>G</small></button>
 <button id="treatBtn" class="ridebtn" type="button" hidden>Eat<small>U</small></button>
 <button id="krakenBtn" class="ridebtn" type="button" hidden>Hold it up<small>U</small></button>
+</div>
 <div id="speedFx" aria-hidden="true"></div>
 <div id="sleepFade" aria-hidden="true"><div class="moon"></div><div class="zzz">Z<span>z</span><span>z</span></div></div>
 <div id="coach" class="coach" hidden><div class="face" aria-hidden="true">C</div><p><span class="who" id="coachWho">Coach</span><span id="coachTxt"></span></p></div>
@@ -3866,7 +3904,8 @@ function updOcean(dt){
     const jump = Math.hypot(o.x - px, o.y - py)/METERS; o.mphX = o.x; o.mphY = o.y; o.mph = v > 20000 || (o.onLand && jump > 15) ? o.mph || 0 : lerp(o.mph || 0, v, Math.min(1, dt*4));   // (ignore teleports, and on land any jump of more than 15 m in one frame: a door or a lift)
     if ((o.mphT = (o.mphT || 0) - dt) <= 0){ o.mphT = .2; showSpeedBar(); const foot = o.onLand && !o.car && !o.skating, noBar = foot || !!o.car; $('mphChip').hidden = false; /* (how fast you're going, always: walking, running, biking, skating, driving or swimming) */ if (mode === 'ocean' && $('speedBar').hidden !== noBar) $('speedBar').hidden = noBar;   // (on foot the speed and the top-speed slider just get in the way; in a car the slider doesn't apply: it's your swimming speed)
       if (o.car){ $('mphVal').textContent = Math.round(Math.hypot(o.car.vx, o.car.vy)*2.23694); }   // (driving: the car's real speedometer, in miles per hour)
-      else { const gm = o.onLand ? o.mph : gameMph(o.mph); $('mphVal').textContent = gm < 10 ? gm.toFixed(1) : Math.round(gm).toLocaleString(); } } }   // (on land it's your real speed: about 3 mph walking, 7 running)
+      else { const gm = o.onLand ? o.mph : gameMph(o.mph); $('mphVal').textContent = gm < 10 ? gm.toFixed(1) : Math.round(gm).toLocaleString(); }
+      $('mphChip').classList.toggle('idle', o.car ? Math.hypot(o.car.vx, o.car.vy) < .2 : (o.mph || 0) < .3); } }   // (phones: no "0.0 mph" while you stand still)   // (on land it's your real speed: about 3 mph walking, 7 running)
   { const k = superK(), fx = $('speedFx'), op = k ? (.25 + .5*k).toFixed(2) : '0'; if (fx.style.opacity !== op){ fx.style.opacity = op; fx.style.transform = `rotate(${(time*40)%9}deg)`; } }
   { const cb = $('climbBtn'), showC = ropeNear(o) >= 0; if (cb.hidden === showC) cb.hidden = !showC; }
   { const zb = $('sleepBtn'), showZ = nearBed(o); if (zb.hidden === showZ) zb.hidden = !showZ; }
@@ -15246,6 +15285,16 @@ function nextView(){ if (!playing() || paused) return; camMode = camMode === 'ch
   const name = camMode === 'first' ? 'First-person view' : camMode === 'top' ? 'Top view' : 'Behind-you view'; viewLabel();
   banner(name, ''); }
 $('viewBtn').onclick = () => { initAudio(); nextView(); };
+/* Phones and iPads: ☰ opens a short list (the phone, the view and the menu) instead of a row of buttons. (Build and Boats still pop up on their own.)
+   Each item just presses the regular button, so everything works the same; the coins move up next to the backpack. */
+if (TOUCH_DEVICE){ $('moreBtn').parentNode.insertBefore($('coinChip'), $('phoneBtn')); }
+function morePop(open){ const pop = $('morePop'); open = open ?? pop.hidden; pop.hidden = !open; $('moreBtn').setAttribute('aria-expanded', open); if (!open) return;
+  const vw = camMode === 'first' ? 'eyes' : camMode === 'top' ? 'from above' : 'behind you', inb = inbox?.length || 0;
+  const items = [['📱', 'Phone & map', 'phoneBtn', inb], ['👁️', `View: ${vw}`, 'viewBtn'], ['☰', 'Menu: go somewhere, settings', 'swimmerBtn']].filter(([, , id]) => !$(id).hidden);
+  pop.innerHTML = items.map(([e, n, id, b]) => `<button type="button" role="menuitem" data-for="${id}"><span>${e}</span>${htmlText(n)}${b ? `<b>${b}</b>` : ''}</button>`).join(''); }
+$('moreBtn').onclick = e => { e.stopPropagation(); initAudio(); morePop(); };
+$('morePop').addEventListener('click', e => { const b = e.target.closest('[data-for]'); if (!b) return; e.stopPropagation(); morePop(false); $(b.dataset.for).click(); });
+document.addEventListener('pointerdown', e => { if (!$('morePop').hidden && !e.target.closest('#morePop,#moreBtn')) morePop(false); }, true);
 document.querySelectorAll('[data-shark]').forEach(b => b.onclick = () => { save.sharkMode = b.dataset.shark; persist(); flushCloud(); renderPanel(); sfx(700, .08, 'triangle');
   if (ocean && save.sharkMode === 'friendly') for (const s of ocean.sharks) if (s.state !== 'patrol'){ s.state = 'retreat'; s.t = 0; } });
 $('resumeBtn').onclick = closePanel;
@@ -15611,7 +15660,7 @@ async function checkInbox(){
 setInterval(() => { if (socialOn() && !document.hidden) checkInbox(); }, 10000);
 function playVoice(m){ const a = new Audio(m.audio); a.play().catch(() => phoneNote("Couldn't play it on this device."));
   heardMsgs.add(m.id); inbox = inbox.filter(x => x.id !== m.id); fsDel(`/voicemsgs/${m.id}`).catch(() => {}); phoneBadge(); showPhone('messages'); }   // played once, then gone
-function phoneBadge(){ const n = inbox.length, b = $('phoneBadge'); b.hidden = !n; b.textContent = n; }
+function phoneBadge(){ const n = inbox.length, b = $('phoneBadge'); b.hidden = !n; b.textContent = n; const mb = $('moreBadge'); mb.hidden = !n; mb.textContent = n; }
 // camera: the next frame of the game becomes a picture
 function takePhoto(){ closePhone(); setTimeout(() => { snapWant = url => { photos.unshift(url); photos = photos.slice(0, 12); const s = $('shutter'); s.classList.add('on'); requestAnimationFrame(() => s.classList.remove('on'));
   sfx(1800, .05, 'square', .04); sfx(900, .08, 'square', .03, .05); openPhone('photo', 0); }; }, 350); }

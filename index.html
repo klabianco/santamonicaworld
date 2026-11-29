@@ -5560,7 +5560,9 @@ const packAt = (P, x, y) => P.packs.find(pk => x > pk.box[0] && x < pk.box[2] &&
 function packE(pk, x, y){ const E = pk.data.E, fi = clamp((x - E.x0)/E.dx, 0, E.nx - 1.001), fj = clamp((y - E.y0)/E.dy, 0, E.ny - 1.001), i = fi|0, j = fj|0, u = fi - i, v = fj - j, H = E.h, k = j*E.nx + i;
   return (H[k]*(1 - u) + H[k + 1]*u)*(1 - v) + (H[k + E.nx]*(1 - u) + H[k + E.nx + 1]*u)*v; }
 function packMask(pk, x, y){ const M = pk.mask; if (!M) return 0; const i = Math.floor((x - M.x0)/2), j = Math.floor((M.y1 - y)/2); return i < 0 || j < 0 || i >= M.W || j >= M.H ? 0 : M.m[j*M.W + i]; }   // (1: river or pond, 2: a bridge over it)
-function packGround(pk, x, y){ const h = packE(pk, x, y), m = packMask(pk, x, y); return m === 1 ? h - 1.6 : h; }   // (the water lies about a meter and a half below the banks)
+function packGround(pk, x, y){ const h = packE(pk, x, y), m = packMask(pk, x, y), r = m === 1 ? h - 1.6 : h;
+  if (pk.id === 'marquis' && MQ.flat != null){ const [a, b] = mqAB(x, y); if (a > -92.3 && a < -40 && b > -85 && b < 19.5) return Math.min(r, MQ.flat); }   // (inside the Marquis the hill is dug out under its street floor, so it never shows through B55's or the Pantry's floors)
+  return r; }   // (the water lies about a meter and a half below the banks)
 function packBld(pk, x, y){ const L = pk.cells.get(Math.floor(x/25) + ',' + Math.floor(y/25)); if (!L) return null; for (const b of L){ const B = b.box; if (x > B[0] && x < B[2] && y > B[1] && y < B[3] && inPoly(b.p, x, y)) return b; } return null; }
 function placeWalkH(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt(P, x, y); if (!pk) return -6; if (!pk.data){ loadPack(pk); return 60; }
   let h = packGround(pk, x, y); const b = packBld(pk, x, y); if (b && b.top > h) h = b.top;
@@ -5619,11 +5621,13 @@ function placeTexture(k){ if (placeTex[k]) return placeTex[k]; return placeTex[k
   else if (k === 'mq_blue' || k === 'mq_teal'){ const R = mulberry(k === 'mq_blue' ? 31 : 37); x.fillStyle = '#76675c'; x.fillRect(0, 0, w, h);   // (and the ballrooms' mottled taupe and plum carpet with thin swirling lines)
     for (let i = 0; i < 260; i++){ x.fillStyle = ['#8a7868', '#5f5049', '#9a8a7a', '#6b5260', '#7f6f66'][i % 5]; x.globalAlpha = .4; const cx = R()*w, cy = R()*h, r = 1 + R()*5; x.fillRect(cx, cy, r*2, r); } x.globalAlpha = 1;
     x.strokeStyle = 'rgba(214,200,182,.3)'; x.lineWidth = 1; for (let i = 0; i < 5; i++){ x.beginPath(); let px = R()*w, py = R()*h; x.moveTo(px, py); for (let k2 = 0; k2 < 4; k2++){ const nx = px + (R() - .5)*w*.8, ny = py + (R() - .5)*h*.8; x.quadraticCurveTo(px + (R() - .5)*w*.5, py + (R() - .5)*h*.5, nx, ny); px = nx; py = ny; } x.stroke(); } }
+  else if (k === 'mq_wood'){ for (let j = 0; j < h; j += 16){ x.fillStyle = ['#6b4c35', '#5e4230', '#755339', '#634632'][(j/16) % 4]; x.fillRect(0, j, w, 16); x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(0, j + 15, w, 1); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect((j*37) % w, j, 2, 16); x.fillRect((j*37 + w/2) % w, j, 2, 16); } }   // (B55: dark wood planks)
+  else if (k === 'mq_tile'){ for (let j = 0; j < h; j += 21){ x.fillStyle = ['#c9c6c0', '#bdbab4', '#d2cfc9'][(j/21) % 3]; x.fillRect(0, j, w, 20); x.fillStyle = 'rgba(90,85,80,.35)'; x.fillRect((j*41) % w, j, 2, 21); x.fillRect((j*41 + w/2) % w, j, 2, 21); x.fillRect(0, j + 20, w, 1); } }   // (the Pantry: pale gray wood-look plank tile)
   else if (k === 'mq_plain' || k === 'mq_room'){ const [bg, fg, ac] = { mq_room: ['#7d8794', '#727c89', '#8a94a1'], mq_gold: ['#b39a68', '#8a6f3e', '#d8c494'], mq_teal: ['#2f5f63', '#244a4d', '#6fa39c'], mq_blue: ['#1f2d55', '#2c3e70', '#c9a25a'], mq_plain: ['#8d877c', '#857f74', '#958f84'] }[k];   // (hotel carpets: a repeating medallion)
     x.fillStyle = bg; x.fillRect(0, 0, w, h); x.strokeStyle = fg; x.lineWidth = 6; for (const [cx, cy] of [[0, 0], [w, 0], [0, h], [w, h], [w/2, h/2]]){ x.beginPath(); x.arc(cx, cy, 30, 0, Math.PI*2); x.stroke(); } x.fillStyle = ac; for (const [cx, cy] of [[w/2, 0], [0, h/2], [w, h/2], [w/2, h]]){ x.beginPath(); x.moveTo(cx, cy - 9); x.lineTo(cx + 9, cy); x.lineTo(cx, cy + 9); x.lineTo(cx - 9, cy); x.fill(); } }
   else { x.fillStyle = '#d8d2c6'; x.fillRect(0, 0, w, h); x.fillStyle = '#3c4a56'; for (const [wx, wy] of [[18, 30], [74, 30]]) x.fillRect(wx, wy, 36, 44); }   // (a plain modern building with windows)
   }, true); }
-function buildPack(pk){ const P = pk.place, D = pk.data, g = new THREE.Group(), W3 = (x, y, h) => [P.X + x, h, P.Z - y], [bx0, by0, bx1, by1] = pk.box, R = mulberry(pk.id.length*7919);
+function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = packGround(pk, ...mqXY(-93.5, -24)) - .2; } const P = pk.place, D = pk.data, g = new THREE.Group(), W3 = (x, y, h) => [P.X + x, h, P.Z - y], [bx0, by0, bx1, by1] = pk.box, R = mulberry(pk.id.length*7919);
   const col = new THREE.Color(), tiles = new Map(), tileOf = (x, y) => { const k = Math.floor(x/250) + ',' + Math.floor(y/250); return tiles.get(k) || tiles.set(k, {}).get(k); }, push = (T, key, ...v) => (T[key] || (T[key] = [])).push(...v);
   // the ground: every 6 m, colored by what's on it (woods, gardens, cemeteries, parking), dropping into the rivers
   { const cv = document.createElement('canvas'), S = 3, CW = Math.ceil((bx1 - bx0)/S), CH = Math.ceil((by1 - by0)/S); cv.width = CW; cv.height = CH; const c2 = cv.getContext('2d'), X = x => (x - bx0)/S, Y = y => (by1 - y)/S;
@@ -5670,7 +5674,7 @@ function buildPack(pk){ const P = pk.place, D = pk.data, g = new THREE.Group(), 
   { const getty = P.style === 'getty', dis = P.style === 'disney', roofOf = b => P.style === 'sf' ? 'flat' : dis ? (b.k === 'house' ? 'clay' : 'flat') : getty ? (/getty|parking/.test(b.k) ? 'white' : 'clay') : b.roofk || (b.k === 'shrine' ? 'bark' : b.k === 'apartments' || (b.h > 11 && b.k !== 'temple') ? 'flat' : 'tile'), wallOf = b => P.style === 'sf' ? (h => b.h > 60 ? (h % 2 ? 'sfglass' : 'sfstone2') : ['sfstone', 'sfbrick', 'sfstone2', 'sfstone'][h % 4])(Math.abs(Math.round(b.p[0][0]*7 + b.p[0][1]*13))) : dis ? 'pastel' + (Math.abs(Math.round(b.p[0][0]*7 + b.p[0][1]*13)) % 4) : getty ? (/getty/.test(b.k) ? 'travertine' : 'stucco') : b.k === 'shrine' || b.k === 'gate' ? 'vermilion' : b.k === 'temple' ? 'plaster' : b.k === 'apartments' || b.h > 11 ? 'modern' : P.style === 'kyoto' ? 'koshi' : 'stucco';   // (the Getty: rough beige travertine and off-white panels, flat roofs; the houses round it in stucco with clay-tile roofs)
     const disney = P.style === 'disney', LM = disney ? (D.landmarks || []) : [];
     for (const b of pk.blds){ if (b.mq) continue; const p = b.p, T = tileOf(p[0][0], p[0][1]), wk = wallOf(b), top = b.base + b.h, rk = roofOf(b);
-      if (b.canopy){ const tri = THREE.ShapeUtils.triangulateShape(p.map(([x, y]) => new THREE.Vector2(x, y)), []), arr = []; for (const [i, j, k] of tri) for (const v of [p[i], p[k], p[j]]) arr.push(...W3(v[0], v[1], b.base + b.h)); push(T, 'rf:white', arr); continue; }
+      if (b.canopy){ const tri = THREE.ShapeUtils.triangulateShape(p.map(([x, y]) => new THREE.Vector2(x, y)), []), arr = []; for (const [i, j, k] of tri) for (const v of [p[i], p[k], p[j]]) arr.push(...W3(v[0], v[1], b.base + b.h)); push(T, 'rf:white', ...arr); continue; }   // (Nov 29: the list itself was pushed, so every canopy came out as NaN)
       if (disney){ const lm = LM.find(l => l.on_footprint && inPoly(p, l.x, l.y)), cx = (b.box[0] + b.box[2])/2, cy = (b.box[1] + b.box[3])/2, r = Math.min(b.box[2] - b.box[0], b.box[3] - b.box[1])/2;   // (the tall landmarks as plain massing: a castle-like keep with towers, a snowy mountain, a white dome)
         if (lm && /Matterhorn/.test(lm.n)) continue;   // (the Matterhorn is shaped round its two tracks in buildMatter)
         if (lm && /Space Mountain/.test(lm.n)){ const q = new THREE.ConeGeometry(r*1.05, lm.h_m, 24, 1); q.translate(...W3(cx, cy, b.base + lm.h_m/2)); push(T, 'g:snow', q); continue; }
@@ -5782,7 +5786,11 @@ function mqLayout(zL, base){ const zG = zL - 5.5, zY = zG - 5, zV = base + 116.2
   const doors = (aa0, aa1, list, f = {}) => list.map(([b0, b1]) => R(aa0, b0, aa1, b1, 2.4, { d: 1, ...f }));
   const ybN = [[-33.64, -31.9], [-35.95, -34.21], [-43.17, -41.44], [-45.49, -43.75], [-52.76, -51.03], [-55.07, -53.34], [-61.96, -60.18], [-64.27, -62.54]];
   const lobby = { z: zL, name: 'Lobby', rects: [R(-92.1, -36.5, -84, -11, 5.5, { g: 1, k: 'stone' }), R(-80.5, -36.5, -58, -11, 5.5, { k: 'stone' }), R(-84, -36.5, -80.5, -23.5, 5.5, { k: 'stone' }), R(-84, -14, -80.5, -11, 5.5, { k: 'stone' }),
-    R(-92.7, -27, -92.1, -21, 3.4, { d: 1, k: 'stone', open: 1 })], blocks: [[-66.5, -30, -64, -17]], walled: false };
+    R(-92.7, -27, -92.1, -21, 3.4, { d: 1, k: 'stone', open: 1 }),
+    // (Nov 29, places are guesses: B55 off the lobby's north end behind the 4th Street glass; a hall south from the lobby under the tower to the
+    //  Mission Street Pantry and its seating court, under the Atrium)
+    R(-75.5, -11, -73, -10.7, 2.6, { d: 1, k: 'wood' }), R(-92.1, -10.7, -73, 7.6, 4.2, { k: 'wood', g: 1, nm: 'B55 Craft House & Kitchen' }),
+    R(-68, -53, -60, -36.5, 4.2, { k: 'stone', nm: 'Marriott Marquis lobby' }), R(-80, -62, -56, -53, 4.2, { k: 'tile', nm: 'Mission Street Pantry' }), R(-80, -72.5, -62, -62, 3.6, { k: 'tile', nm: 'Mission Street Pantry' })], blocks: [[-66.5, -30, -64, -17]], walled: false };
   // up the tower: The View Lounge on the 39th floor, under the big fan window (open 4 PM to midnight), and a guest room on the 30th floor looking northeast (a guess)
   const lounge = { z: zV, name: 'The View Lounge', rects: [R(-51, -41.5, -35, -24.2, 8.8, { k: 'lounge', nm: 'The View Lounge · 39th floor', noWalls: 1, n: 1 })], blocks: [[-38.6, -36, -37.2, -28], [-35.6, -36.2, -35, -27.8]], walled: true, box: [-58, -48, -28, -18] };
   const room = { z: zR, name: 'Guest room', rects: [R(-24.6, 8.4, -17.6, 12.6, 2.7, { k: 'room', nm: 'Guest room · 30th floor', ga1: 1 })], blocks: [[-22.65, 8.4, -20.55, 10.6], [-23.6, 12.05, -20.4, 12.6], [-18.45, 9.4, -17.6, 11.8]], walled: true, box: [-30, 4, -14, 17] };
@@ -5791,8 +5799,8 @@ function mqLayout(zL, base){ const zG = zL - 5.5, zY = zG - 5, zV = base + 116.2
     // (the Golden Gate Ballroom, 116 x 197 ft, as Marriott lists it: A 116 x 66 ft and B 116 x 59 ft, 14 ft ceilings; C 116 x 72 ft as C1, C2, C3 side by side, 63 ft deep, 9.5-10 ft ceilings)
     R(-74.8, 22.4, -39.4, 42.4, 4.3, { k: 'teal', nm: 'Golden Gate A' }), R(-74.8, 4, -39.4, 22.1, 4.3, { k: 'teal', nm: 'Golden Gate B' }), R(-74.8, 1.4, -39.4, 3.7, 2.9, { k: 'gold', nm: 'Golden Gate C corridor' }),
     R(-74.8, -17.8, -63.5, 1.1, 3, { k: 'teal', nm: 'Golden Gate C1' }), R(-63.2, -17.8, -50.8, 1.1, 2.9, { k: 'teal', nm: 'Golden Gate C2' }), R(-50.5, -17.8, -39.4, 1.1, 2.9, { k: 'teal', nm: 'Golden Gate C3' }),
-    ...doors(-75.1, -74.8, [[35, 37.5], [28, 30.5], [15, 17.5], [9, 11.5], [-8, -6], [1.6, 3.5]], { k: 'teal' }), R(-58, 1.1, -56, 1.4, 2.4, { d: 1, k: 'teal' }), R(-46, 1.1, -44, 1.4, 2.4, { d: 1, k: 'teal' })], blocks: [[-79.5, 0, -78.3, 10]], walled: true, box: [-87.5, -84, -39, 43] };
-  const yb = { z: zY, name: 'Yerba Buena level (Lower B2)', rects: [R(-74.8, -64.6, -30, -28.2, 7.5, { k: 'blue', nm: 'Yerba Buena Ballroom · Salons 7 & 8' }), R(-73.1, -78, -32.07, -64.6, 7.5, { k: 'blue', nm: 'Yerba Buena Ballroom · Salons 1-6' }),
+    ...doors(-75.1, -74.8, [[35, 37.5], [28, 30.5], [15, 17.5], [9, 11.5], [-8, -6], [1.6, 3.5]], { k: 'teal' }), R(-58, 1.1, -56, 1.4, 2.4, { d: 1, k: 'teal' }), R(-46, 1.1, -44, 1.4, 2.4, { d: 1, k: 'teal' })], blocks: [], walled: true, box: [-87.5, -84, -39, 43] };
+  const yb = { z: zY, name: 'Yerba Buena level (Lower B2)', rects: [R(-74.8, -64.6, -30, -28.2, 7.5, { k: 'blue', nm: 'Yerba Buena Ballroom · Salons 7 & 8' }), R(-73.1, -78, -32.07, -64.6, 5.6, { k: 'blue', nm: 'Yerba Buena Ballroom · Salons 1-6' }),
     R(-86.7, -70.5, -75.1, -22.4, 4.5, { k: 'gold', nm: 'Yerba Buena Ballroom Foyer' }), R(-86.7, -82.9, -83.9, -70.5, 5, { n: 1, k: 'gold', nm: 'Yerba Buena Ballroom Foyer' }), R(-76.8, -82.9, -75.1, -70.5, 5, { n: 1, k: 'gold', nm: 'Yerba Buena Ballroom Foyer' }), R(-83.9, -82.9, -76.8, -79.2, 5, { n: 1, k: 'gold', nm: 'Yerba Buena Ballroom Foyer' }),
     R(-29.7, -82.9, -22.5, -22.4, 3.5, { k: 'plain', nm: 'Service corridor' }), R(-22.2, -78, 2.5, -28.2, 7, { k: 'blue', nm: 'Yerba Buena Salon 9' }),
     R(-97.6, -27.7, -87, -22.4, 3.5, { k: 'teal', nm: 'Nob Hill D' }), R(-97.6, -34.6, -87, -28, 3.5, { k: 'teal', nm: 'Nob Hill C' }), R(-97.6, -41.4, -87, -34.9, 3.5, { k: 'teal', nm: 'Nob Hill B' }), R(-97.6, -48.1, -87, -41.7, 3.5, { k: 'teal', nm: 'Nob Hill A' }),
@@ -5806,7 +5814,11 @@ function mqLayout(zL, base){ const zG = zL - 5.5, zY = zG - 5, zV = base + 116.2
   for (const [a, b] of MQ_ROUNDS) yb.blocks.push([a - .4, b - .4, a + .4, b + .4]);
   for (const [a, b, l] of MQ_PREMIER) yb.blocks.push(l === '1' ? [a - .4, b - .9, a + .4, b + .9] : [a - .4, b - 1, a + .4, b + 1]);
   yb.blocks.push([-76.6, -58.6, -75.4, -56.7]);   // (D: the Sustainability Desk)
-  return { zL, zG, zY, zV, zR, levels: [lobby, gg, yb, lounge, room], ramps: [[-84, -23.5, -80.5, -14, zG, zL, 'Escalators: Lobby ↔ Golden Gate level (B2)'], [-83.9, -79.2, -76.8, -70.5, zG, zY, 'Escalator: Golden Gate (B2) ↔ Yerba Buena (Lower B2)']] }; }
+  // the second level: the Atrium, five stories tall under the glass roof at Mission & 4th (Marriott lists it 97 x 75 ft), up the grand staircase from the lobby
+  //   (the photos show the staircase coming up into the Atrium's north side; where it starts in the lobby is a guess)
+  const zA = zL + 5.5, atr = { z: zA, name: 'Atrium (2nd level)', rects: [R(-90, -83, -67, -53.4, 14.7, { k: 'gold', nm: 'Atrium · 2nd level', n: 1 }), R(-86, -53.4, -78, -47, 3.4, { k: 'gold', nm: 'Atrium · 2nd level' })], blocks: [], walled: true, box: [-91, -84, -66, -46.5] };
+  return { zL, zG, zY, zV, zR, zA, levels: [lobby, gg, yb, lounge, room, atr], ramps: [[-84, -23.5, -80.5, -14, zG, zL, 'Escalators: Lobby ↔ Golden Gate level (B2)'], [-83.9, -79.2, -76.8, -70.5, zG, zY, 'Escalator: Golden Gate (B2) ↔ Yerba Buena (Lower B2)'],
+    [-84.4, -47, -80.2, -36.5, zA, zL, 'The grand staircase: Lobby ↔ Atrium', 'stair']] }; }
 const mqIn = (q, a, b) => a >= q.a0 && a <= q.a1 && b >= q.b0 && b <= q.b1;
 // what you stand on in the hotel's floors (null: not in them, so the street, the building or its roof)
 function mqWalk(a, b){ const L = MQ.L; if (!L) return null;
@@ -5866,9 +5878,9 @@ function mqLobbyDecor(g, P3, L){ const zL = L.zL, lob = L.levels[0], parts = new
     lob.blocks.push([a - 1.5, -36.5, a + 1.5, -35.6]); }
   for (let a = -79.6; a <= -69.6; a += 2.5){ for (let k = 0; k <= 6; k++){ box(M.metal, a - 1.1 + k*.366, -31.2, zL, .035, .07, 2.3); box(M.metal, a, -31.2, zL + k*.383, 2.2, .07, .035); } lob.blocks.push([a - 1.1, -31.3, a + 1.1, -31.1]); }
   // more chairs on the far side of the escalators
-  for (const [ta, tb] of [[-77, -13], [-72.5, -13]]){ cyl(M.white, ta, tb, zL, .3, .5, .32); cyl(M.white, ta, tb, zL + .5, .34, .04); [[.95, 0], [-.95, 0]].forEach(([da, db], k) => chairAt(ta + da, tb + db, ta, tb, k ? M.red : M.orange)); }
+  for (const [ta, tb] of [[-77.6, -13], [-70.5, -13]]){ cyl(M.white, ta, tb, zL, .3, .5, .32); cyl(M.white, ta, tb, zL + .5, .34, .04); [[.95, 0], [-.95, 0]].forEach(([da, db], k) => chairAt(ta + da, tb + db, ta, tb, k ? M.red : M.orange)); }
   // the ring chandeliers
-  for (const [a, b, r] of [[-88.3, -31.8, 1.3], [-74.5, -33.8, 1.6], [-74.8, -13, 1.2], [-70, -23.5, 1.4]]){ ring(M.brass, a, b, zL + 4.3, r, .05); ring(M.lamp, a, b, zL + 4.22, r - .08, .035); cyl(M.metal, a, b, zL + 4.35, .01, 1.15); }
+  for (const [a, b, r] of [[-88.3, -31.8, 1.3], [-74.5, -33.8, 1.6], [-74.1, -13, 1.2], [-70, -23.5, 1.4]]){ ring(M.brass, a, b, zL + 4.3, r, .05); ring(M.lamp, a, b, zL + 4.22, r - .08, .035); cyl(M.metal, a, b, zL + 4.35, .01, 1.15); }
   for (const [m, arr] of parts){ const me = new THREE.Mesh(mergeGeometries(arr), m); me.receiveShadow = true; g.add(me); } }
 /* Upstairs, as in the hotel's photos (2026). The View Lounge (39th floor): under the glass vault behind the big fan window, whose bronze
    ribs curve in overhead; charcoal hexagon carpet; dark gray banquettes along the walls, black round tables with glass tops on gold
@@ -5939,10 +5951,132 @@ function mqMeetDecor(g, P3, L){ const parts = new Map(), R4 = Math.PI/4, add = (
     for (let b = b0 + 4; b <= b1; b += 12){ if (near(b, skip)) continue; box(M.panel, -86.66, b, z + .9, .04, 3.2, 2.6); box(M.art, -86.62, b, z + 1.5, .03, 1.3, 1);   // (the panel and its picture on the foyer's outer wall)
       for (const d of [-2.1, 2.1]) box(M.sconce, -86.62, b + d, z + 2.1, .1, .14, .45); } }
   // the ballrooms: slot lights at an angle across the ceiling, pilasters down the long walls
-  for (const [a0, b0, a1, b1, z, c] of [[-74.8, -64.6, -30, -28.2, L.zY, 7.5], [-73.1, -78, -32.07, -64.6, L.zY, 7.5], [-74.8, 4, -39.4, 42.4, L.zG, 4.3]]){
+  for (const [a0, b0, a1, b1, z, c] of [[-74.8, -64.6, -30, -28.2, L.zY, 7.5], [-73.1, -78, -32.07, -64.6, L.zY, 5.6], [-74.8, 4, -39.4, 42.4, L.zG, 4.3]]){
     for (let a = a0 + 3; a < a1 - 2; a += 4.5) for (let b = b0 + 2.5; b < b1 - 2; b += 6) box(M.slot, a, b, z + c - .06, .12, 3, .04, .5);
     for (let a = a0 + 4; a < a1 - 1; a += 6) for (const b of [b0 + .15, b1 - .15]) box(M.pil, a, b, z, .6, .3, c - .05); }
   for (const [m, arr] of parts) g.add(new THREE.Mesh(mergeGeometries(arr), m)); }
+/* The Golden Gate level set for the USTOA conference: the registration counter in the Golden Gate Foyer (badge pickup, the printing kiosks,
+   a backdrop with the conference's name as text, a queue line); Golden Gate A set for a luncheon (72-inch rounds of 10 with white cloths,
+   a low stage and two screens at the end); Golden Gate B set for a reception (cocktail tables in white covers, two bars, a few lounge groups).
+   Chairs and tables are instanced (one mesh each, cheap on the iPad). (How the counter is split, the room sets and the stage end are guesses:
+   the conference's own setup plans aren't public.) */
+function mqGGDecor(g, P3, L){ const em = (c, k = .3) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: .8 }); m.emissive = new THREE.Color(c).multiplyScalar(k); return m; }, zG = L.zG, gg = L.levels[1], parts = new Map(), R4 = Math.PI/4, add = (m, q) => (parts.get(m) || parts.set(m, []).get(m)).push(q.index ? q.toNonIndexed() : q), signs = [];
+  const box = (m, a, b, z, la, lb, h) => { const q = new THREE.BoxGeometry(la, h, lb); q.rotateY(R4); q.translate(...P3(a, b, z + h/2)); add(m, q); };
+  const cyl = (m, a, b, z, r, h, r2 = r, n = 16) => { const q = new THREE.CylinderGeometry(r2, r, h, n); q.translate(...P3(a, b, z + h/2)); add(m, q); };
+  const dirOf = (a, b, ta, tb) => { const [x0, , z0] = P3(a, b, 0), [x1, , z1] = P3(ta, tb, 0), d = Math.hypot(x1 - x0, z1 - z0) || 1; return [(x1 - x0)/d, (z1 - z0)/d]; };
+  const M = { cloth: em(0xf4f2ec, .3), navy: em(0x1d2b4f, .25), top: std(0xf6f6f2, .4), chair: std(0x2a2b2e, .6, .2), gold: std(0xc8a046, .3, .8), stage: em(0x22252b, .2), screen: new THREE.MeshBasicMaterial({ color: 0x1f3f73 }),
+    belt: std(0x2b3a67, .6), post: std(0xb9bcc0, .3, .8), kiosk: std(0x303236, .4, .3), glow: new THREE.MeshBasicMaterial({ color: 0xcfe4ff }), bar: em(0x2a2522, .2), wood: std(0x6b4a33, .6), sofa: std(0x6f7277, .9), flower: std(0xd8475a, .8), leaf: std(0x3f7a4a, .8) };
+  // instanced banquet chairs and tables: [a, b, facing a, facing b]
+  const chairs = [], rounds = [];
+  { // ---- registration: four skirted 6 ft tables end to end on the foyer's ballroom wall between the Golden Gate B and A doors, the backdrop behind, two badge kiosks, a queue line ----
+    const a = -78.9; for (let b = 19.2; b < 26.6; b += 1.85){ box(M.navy, a, b, zG, .76, 1.83, .74); box(M.top, a, b, zG + .74, .8, 1.86, .03); box(M.kiosk, a + .05, b + .45, zG + .77, .3, .38, .28); box(M.glow, a - .11, b + .45, zG + .8, .02, .32, .2); }   // (the badge printers' screens)
+    box(M.navy, -75.4, 22.75, zG, .2, 9.6, 3.1); box(M.gold, -75.52, 22.75, zG + 3.1, .06, 9.6, .06);   // (the backdrop)
+    signs.push({ t: 'USTOA', sub: '2026 Annual Conference & Marketplace · San Francisco', a: -75.52, b: 22.75, z: zG + 2.2, da: -1, db: 0, w: 8.4, bg: '#1d2b4f', fg: '#ffffff' },
+      { t: 'Registration · Badge Pickup', a: -79.3, b: 22.6, z: zG + .45, da: -1, db: 0, w: 3.2, bg: '#b5172b', fg: '#ffffff' }, { t: 'Members & Delegates', a: -79.3, b: 19.7, z: zG + .45, da: -1, db: 0, w: 2, bg: '#ffffff', fg: '#1d2b4f' }, { t: 'Exhibitors & Speakers', a: -79.3, b: 25.5, z: zG + .45, da: -1, db: 0, w: 2, bg: '#ffffff', fg: '#1d2b4f' });
+    for (const b of [16.4, 29.4]){ box(M.kiosk, -80.6, b, zG, .5, .45, 1.05); box(M.kiosk, -80.7, b, zG + 1.05, .32, .55, .45); box(M.glow, -80.88, b, zG + 1.12, .02, .46, .34); gg.blocks.push([-80.9, b - .3, -80.3, b + .3]);
+      signs.push({ t: 'Self check-in', sub: 'Scan your QR code · print your badge', a: -80.9, b, z: zG + 1.9, da: -1, db: 0, w: 1.7, bg: '#1d2b4f', fg: '#ffffff' }); }
+    for (const aa of [-81.8, -83.2]){ const b0 = 18.6, b1 = 26.9; for (let b = b0; b <= b1 + .01; b += 2.075){ cyl(M.post, aa, b, zG, .16, .03); cyl(M.post, aa, b, zG, .025, .95); } box(M.belt, aa, (b0 + b1)/2, zG + .86, .03, b1 - b0, .05); }
+    gg.blocks.push([-79.4, 18.2, -78.4, 27.3], [-75.6, 17.9, -75.1, 27.6]); }
+  { // ---- Golden Gate A: the luncheon (45 rounds of 10), a stage at the east end ----
+    for (let a = -71.4; a <= -46; a += 3.6) for (let b = 25.2; b <= 40; b += 3.6){ rounds.push([a, b]); gg.blocks.push([a - .95, b - .95, a + .95, b + .95]); for (let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; chairs.push([a + Math.cos(t)*1.32, b + Math.sin(t)*1.32, a, b]); } }
+    box(M.stage, -41.6, 32.4, zG, 3.6, 12, .6); gg.blocks.push([-43.4, 26.4, -39.4, 38.4]); box(M.wood, -43, 30, zG + .6, .5, .6, 1.15);
+    for (const b of [25.6, 39.2]){ box(M.stage, -39.55, b, zG + 1.2, .08, 3.9, 2.3); box(M.screen, -39.6, b, zG + 1.3, .02, 3.6, 2.05); }
+    signs.push({ t: 'Welcome to San Francisco', sub: 'USTOA 2026 Annual Conference & Marketplace', a: -39.62, b: 25.6, z: zG + 2.35, da: -1, db: 0, w: 3.5, bg: '#1f3f73', fg: '#ffffff' }, { t: 'USTOA', sub: 'Annual Conference & Marketplace', a: -39.62, b: 39.2, z: zG + 2.35, da: -1, db: 0, w: 3.5, bg: '#1f3f73', fg: '#ffffff' }); }
+  { // ---- Golden Gate B: the reception (cocktail tables, two bars, lounge groups) ----
+    { const hb = new THREE.LatheGeometry([[.3, 0], [.3, .02], [.13, .35], [.09, .62], [.16, .9], [.4, 1.03], [.41, 1.07], [0, 1.08]].map(([r, y]) => new THREE.Vector2(r, y)), 16);   // (a cocktail table in its white stretch cover: the hourglass shape)
+      for (let a = -70; a <= -48; a += 4.4) for (let b = 7.6; b <= 18.6; b += 3.7){ const q = hb.clone(); q.translate(...P3(a, b, zG)); add(M.cloth, q); gg.blocks.push([a - .4, b - .4, a + .4, b + .4]); } }
+    for (const [a0, b] of [[-72.6, 5], [-72.6, 21.1]]){ box(M.bar, a0 + 2.6, b, zG, 5.2, .7, 1.07); box(M.top, a0 + 2.6, b, zG + 1.07, 5.3, .78, .04); gg.blocks.push([a0, b - .45, a0 + 5.2, b + .45]); }
+    for (const [a, b] of [[-44, 9], [-44, 17]]){ box(M.sofa, a, b, zG, .9, 2.2, .45); box(M.sofa, a + .4, b, zG + .45, .2, 2.2, .45); box(M.wood, a - 1.2, b, zG, .7, 1.2, .42); const [x, , z] = P3(a - .05, b, 0); addSeat(x, z, { y: zG + .47, f: dirOf(a, b, a - 2, b), a: dirOf(a, b, a, b + 1), len: 2 }); gg.blocks.push([a - .45, b - 1.1, a + .5, b + 1.1]); } }
+  for (const [m, arr] of parts){ const me = new THREE.Mesh(mergeGeometries(arr), m); me.receiveShadow = true; g.add(me); }
+  // the instanced chairs (a banquet chair: seat, four legs, a back) and the 72-inch rounds with their cloths and a little vase of flowers
+  { const cg = [], cb = (w, h, d, x, y, z) => { const q = new THREE.BoxGeometry(w, h, d); q.translate(x, y, z); cg.push(q.toNonIndexed()); };
+    cb(.44, .06, .44, 0, .47, 0); for (const [x, z] of [[-.19, -.19], [.19, -.19], [-.19, .19], [.19, .19]]) cb(.03, .44, .03, x, .22, z); cb(.05, .5, .42, -.2, .75, 0);
+    const chairG = mergeGeometries(cg), im = new THREE.InstancedMesh(chairG, M.chair, chairs.length), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), s1 = new THREE.Vector3(1, 1, 1), mtx = new THREE.Matrix4();
+    chairs.forEach(([a, b, ta, tb], i) => { const [x, y, z] = P3(a, b, zG), [dx, dz] = dirOf(a, b, ta, tb); q.setFromAxisAngle(up, Math.atan2(-dz, dx)); im.setMatrixAt(i, mtx.compose(new THREE.Vector3(x, y, z), q, s1)); addSeat(x, z, { y: zG + .5, f: [dx, dz] }); });
+    im.receiveShadow = true; g.add(im);
+    const tg = mergeGeometries([new THREE.CylinderGeometry(.95, .95, .74, 24, 1, true).translate(0, .37, 0), new THREE.CircleGeometry(.95, 24).rotateX(-Math.PI/2).translate(0, .745, 0)].map(q2 => q2.index ? q2.toNonIndexed() : q2)), it = new THREE.InstancedMesh(tg, M.cloth, rounds.length);
+    const vg = new THREE.SphereGeometry(.15, 10, 6, 0, Math.PI*2, 0, Math.PI/2).translate(0, .76, 0), iv = new THREE.InstancedMesh(vg, M.flower, rounds.length);   // (a low round of flowers in the middle)
+    rounds.forEach(([a, b], i) => { mtx.makeTranslation(...P3(a, b, zG)); it.setMatrixAt(i, mtx); iv.setMatrixAt(i, mtx); }); g.add(it, iv); }
+  return signs; }
+/* The Atrium and the grand staircase, as in the hotel's photos (2026): five stories of cream balconies round a big room under the glass
+   roof, dark lanterns on the piers between them, a gray, brown and orange chevron carpet; gray sectional sofas and pink accent chairs in
+   groups behind dark perforated screens, long white work tables with orange chairs, little round white tables. The staircase comes up
+   between paneled sides of pale wood with brass rails. (Where each group sits and the balcony heights are guesses from the photos.) */
+function mqAtriumDecor(g, P3, L){ const zA = L.zA, zL = L.zL, atr = L.levels[5], parts = new Map(), R4 = Math.PI/4, signs = [], add = (m, q) => (parts.get(m) || parts.set(m, []).get(m)).push(q.index ? q.toNonIndexed() : q);
+  const box = (m, a, b, z, la, lb, h) => { const q = new THREE.BoxGeometry(la, h, lb); q.rotateY(R4); q.translate(...P3(a, b, z + h/2)); add(m, q); };
+  const cyl = (m, a, b, z, r, h, r2 = r, n = 14) => { const q = new THREE.CylinderGeometry(r2, r, h, n); q.translate(...P3(a, b, z + h/2)); add(m, q); };
+  const dirOf = (a, b, ta, tb) => { const [x0, , z0] = P3(a, b, 0), [x1, , z1] = P3(ta, tb, 0), d = Math.hypot(x1 - x0, z1 - z0) || 1; return [(x1 - x0)/d, (z1 - z0)/d]; };
+  const seat = (a, b, y, ta, tb, la = 0, lb = 0, len = 0) => { const [x, , z] = P3(a, b, 0); addSeat(x, z, { y, f: dirOf(a, b, ta, tb), a: len ? dirOf(a, b, a + la, b + lb) : null, len }); };
+  const lat = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#c9a57a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#8a6a48'; c.lineWidth = 5; for (let k = -h; k < w; k += 32){ c.beginPath(); c.moveTo(k, 0); c.lineTo(k + h, h); c.stroke(); c.beginPath(); c.moveTo(k + h, 0); c.lineTo(k, h); c.stroke(); } }, true);
+  const scr = canvasTex(128, 256, (c, w, h) => { c.fillStyle = '#4a4c50'; c.fillRect(0, 0, w, h); c.fillStyle = '#2a2b2e'; for (let y = 6; y < h; y += 12) for (let x = 6 + (y % 24 ? 6 : 0); x < w; x += 12) c.fillRect(x, y, 5, 5); }, true);
+  const M = { cream: std(0xe8e1d2, .7), creamD: new THREE.MeshStandardMaterial({ color: 0xe8e1d2, roughness: .8, side: THREE.DoubleSide }), glass: std(0x3b4652, .25, .4), lantern: std(0x2a2826, .6, .3), glow: new THREE.MeshBasicMaterial({ color: 0xfff0cf }), wood: new THREE.MeshStandardMaterial({ map: lat, roughness: .7 }), stone: std(0xdcd6ca, .5), brass: std(0xc9a24a, .3, .8),
+    sofa: std(0x9a9c9f, .9), pink: std(0xc2285e, .75), orange: std(0xe2581f, .7), white: std(0xf1f0ec, .4), screen: new THREE.MeshStandardMaterial({ map: scr, roughness: .8, side: THREE.DoubleSide }), black: std(0x1d1d1f, .5, .3) };
+  // the balconies: three tiers round the south, east and west walls, each a cream parapet with the dark glass of the corridor behind; lanterns on the piers
+  const A0 = -90, A1 = -67, B0 = -83, B1 = -53.4;
+  for (const z of [4.4, 7.8, 11.2]){ for (const [a, b, la, lb] of [[(A0 + A1)/2, B0 + .45, A1 - A0, .9], [A0 + .45, (B0 + B1)/2, .9, B1 - B0], [A1 - .45, (B0 + B1)/2, .9, B1 - B0]]){ box(M.cream, a, b, zA + z, la, lb, 1.15); box(M.glass, a + (la < 1 ? Math.sign(a - (A0 + A1)/2)*.4 : 0), b + (lb < 1 ? -.4 : 0), zA + z + 1.15, la < 1 ? .05 : la, lb < 1 ? .05 : lb, 2.1); }
+    for (let a = A0 + 3; a < A1 - 1; a += 4){ box(M.cream, a, B0 + .5, zA + z - 1.2, .5, 1, 1.2); cyl(M.lantern, a, B0 + 1.15, zA + z - .5, .14, .4, .26, 8); cyl(M.glow, a, B0 + 1.15, zA + z - .58, .12, .06, .12, 8); }
+    for (let b = B0 + 3; b < B1 - 1; b += 4) for (const a of [A0 + .5, A1 - .5]){ box(M.cream, a, b, zA + z - 1.2, 1, .5, 1.2); cyl(M.lantern, a + Math.sign((A0 + A1)/2 - a)*.65, b, zA + z - .5, .14, .4, .26, 8); cyl(M.glow, a + Math.sign((A0 + A1)/2 - a)*.65, b, zA + z - .58, .12, .06, .12, 8); } }
+  // the grand staircase: stone treads, pale wood sides with a lattice, brass rails; a low wood rail round the stair well on the Atrium side
+  { const [sa0, sb0, sa1, sb1] = [-84.4, -47, -80.2, -36.5], n = 28; for (let k = 0; k < n; k++){ const f = (k + .5)/n, b = sb0 + (sb1 - sb0)*f, z = zA + (zL - zA)*(k + 1)/n; box(M.stone, (sa0 + sa1)/2, b, zL - .02, sa1 - sa0, (sb1 - sb0)/n + .01, z - zL + .02); }
+    for (const a of [sa0 - .1, sa1 + .1]){ const q = new THREE.BufferGeometry(), A = P3(a, sb0, zL), B = P3(a, sb1, zL), C = P3(a, sb1, zL + 1), D = P3(a, sb0, zA + 1);
+      q.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...B, ...C, ...A, ...C, ...D], 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 4, 0, 4, 1.2, 0, 0, 4, 1.2, 0, 2.6], 2)); q.computeVertexNormals(); add(M.wood, q);
+      const L2 = Math.hypot(sb1 - sb0, zA - zL), r = new THREE.CylinderGeometry(.035, .035, L2, 8); r.rotateX(Math.PI/2); r.lookAt(new THREE.Vector3(...P3(a, sb1, 0)).sub(new THREE.Vector3(...P3(a, sb0, 0))).setY(zL - zA)); r.translate(...P3(a, (sb0 + sb1)/2, (zA + zL)/2 + 1.05)); add(M.brass, r); }
+    lat.repeat.set(1, 1); }
+  { const quad = (m, p1, p2, p3, p4) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([...p1, ...p2, ...p3, ...p1, ...p3, ...p4], 3)); q.computeVertexNormals(); add(m, q); }, top = zA + 3.4;   // (the stair hall: cream walls up to a ceiling level with the landing's, closing it off from the lobby's lower ceiling)
+    for (const a of [-84.55, -80.05]) quad(M.creamD, P3(a, -47, zL), P3(a, -36.5, zL), P3(a, -36.5, top), P3(a, -47, top));
+    quad(M.creamD, P3(-84.55, -47, top), P3(-80.05, -47, top), P3(-80.05, -36.5, top), P3(-84.55, -36.5, top)); quad(M.creamD, P3(-84.55, -36.5, zL + 5.5), P3(-80.05, -36.5, zL + 5.5), P3(-80.05, -36.5, top), P3(-84.55, -36.5, top)); }
+  // furniture: lounge groups behind screens, long work tables with orange chairs, round white side tables (sittable)
+  const sofa = (a, b, len, ta, tb) => { const alongA = Math.abs(ta - a) < Math.abs(tb - b); box(M.sofa, a, b, zA, alongA ? len : .9, alongA ? .9 : len, .42); const ba = alongA ? a : a - Math.sign(ta - a)*.35, bb = alongA ? b - Math.sign(tb - b)*.35 : b; box(M.sofa, ba, bb, zA + .42, alongA ? len : .2, alongA ? .2 : len, .4);
+    seat(a, b, zA + .45, ta, tb, alongA ? 1 : 0, alongA ? 0 : 1, len - .3); atr.blocks.push([a - (alongA ? len/2 : .45), b - (alongA ? .45 : len/2), a + (alongA ? len/2 : .45), b + (alongA ? .45 : len/2)]); };
+  const pinkChair = (a, b, ta, tb) => { box(M.pink, a, b, zA, .8, .8, .45); const [da, db] = [a - ta, b - tb], d = Math.hypot(da, db) || 1; box(M.pink, a + da/d*.34, b + db/d*.34, zA + .45, Math.abs(db) > Math.abs(da) ? .8 : .14, Math.abs(db) > Math.abs(da) ? .14 : .8, .55); seat(a, b, zA + .47, ta, tb); };
+  const screen = (a, b, la, lb) => { box(M.screen, a, b, zA, la, lb, 1.9); atr.blocks.push([a - la/2 - .05, b - lb/2 - .05, a + la/2 + .05, b + lb/2 + .05]); };
+  for (const [a, b] of [[-84, -76], [-74, -76], [-84, -62], [-73, -62]]){ sofa(a, b - 1.4, 3, a, b); sofa(a - 1.9, b, 2.2, a, b); pinkChair(a + 1.6, b + .9, a, b); cyl(M.white, a, b, zA, .35, .45, .38); screen(a, b + 2.4, 3.8, .06); }
+  for (const [a, b] of [[-79, -69], [-79, -57.5]]){ box(M.white, a, b, zA, 5, 1, .75); atr.blocks.push([a - 2.5, b - .5, a + 2.5, b + .5]); for (let k = -2; k <= 2; k++) for (const s2 of [-1, 1]){ const ca = a + k*1.05, cb = b + s2*.85; cyl(M.black, ca, cb, zA, .03, .45); box(M.orange, ca, cb, zA + .45, .44, .44, .06); box(M.orange, ca, cb + s2*.2, zA + .5, .44, .05, .42); seat(ca, cb, zA + .48, ca, b); } }
+  for (const [a, b] of [[-88, -55], [-69, -80.5], [-69, -56]]){ cyl(M.white, a, b, zA, .32, .5, .32); pinkChair(a + .9, b, a, b); pinkChair(a - .9, b, a, b); }
+  signs.push({ t: 'Atrium', sub: '2nd level · up the grand staircase', a: -82.3, b: -36.45, z: zL + 3.3, da: 0, db: 1, w: 4.2, bg: '#2a2622', fg: '#e9d8a6' }, { t: 'SoMa', a: -78.5, b: -82.95, z: zA + 3, da: 0, db: 1, w: 2.4, bg: '#2a2622', fg: '#efe6d2' }, { t: 'Foothill A–J  →', a: -66.95, b: -68, z: zA + 2.6, da: -1, db: 0, w: 3.2, bg: '#2a2622', fg: '#efe6d2' });
+  for (const [m, arr] of parts){ const me = new THREE.Mesh(mergeGeometries(arr), m); me.receiveShadow = true; g.add(me); }
+  return signs; }
+/* B55 Craft House & Kitchen and the Mission Street Pantry, as in the hotel's photos (2026). B55: a long bar in front of backlit shelves of
+   bottles with TVs over it, globe-cluster chandeliers, high-top tables with copper metal stools, a long communal table with green chairs,
+   dark wood floor. The Pantry: a white front with its lit name over the door, white lattice panels and a green mosaic column; inside, gray
+   metal tables of snacks, glass pastry cases, the coffee counter, a wall of drinks fridges and black pendant lamps; out front a seating court
+   of wood tables with wire chairs and a long counter with green stools. (The rooms' places in the hotel and their layouts are guesses.) */
+function mqDiningDecor(g, P3, L){ const zL = L.zL, lob = L.levels[0], parts = new Map(), R4 = Math.PI/4, signs = [], add = (m, q) => (parts.get(m) || parts.set(m, []).get(m)).push(q.index ? q.toNonIndexed() : q);
+  const box = (m, a, b, z, la, lb, h) => { const q = new THREE.BoxGeometry(la, h, lb); q.rotateY(R4); q.translate(...P3(a, b, z + h/2)); add(m, q); };
+  const cyl = (m, a, b, z, r, h, r2 = r, n = 12) => { const q = new THREE.CylinderGeometry(r2, r, h, n); q.translate(...P3(a, b, z + h/2)); add(m, q); };
+  const ball = (m, a, b, z, r) => { const q = new THREE.SphereGeometry(r, 10, 8); q.translate(...P3(a, b, z)); add(m, q); };
+  const dirOf = (a, b, ta, tb) => { const [x0, , z0] = P3(a, b, 0), [x1, , z1] = P3(ta, tb, 0), d = Math.hypot(x1 - x0, z1 - z0) || 1; return [(x1 - x0)/d, (z1 - z0)/d]; };
+  const seat = (a, b, y, ta, tb) => { const [x, , z] = P3(a, b, 0); addSeat(x, z, { y, f: dirOf(a, b, ta, tb) }); };
+  const M = { dark: std(0x2b211b, .5), wood: std(0x6b4a33, .55), top: std(0xd8d2c6, .3), glow: new THREE.MeshBasicMaterial({ color: 0xfff1d0 }), shelfGlow: new THREE.MeshBasicMaterial({ color: 0xbfe6de }), bottle: new THREE.MeshBasicMaterial({ color: 0xc98a3a }),
+    tv: std(0x111214, .3, .3), field: new THREE.MeshBasicMaterial({ color: 0x2f7d3b }), copper: std(0xb07a4f, .35, .75), green: std(0x1f4d3a, .7), black: std(0x18191b, .5, .3), white: std(0xf3f2ee, .5), gray: std(0x7d8085, .4, .5),
+    case: new THREE.MeshStandardMaterial({ color: 0xcfe3ea, transparent: true, opacity: .3, roughness: .05, metalness: .2 }), pastry: std(0xd99a4e, .7), fridge: new THREE.MeshBasicMaterial({ color: 0xe9f3ff }), mosaic: std(0x4f9a52, .5), lime: std(0x8fc73e, .6), lattice: std(0xf6f6f2, .5) };
+  // ---- B55 ----
+  box(M.dark, -76.5, -1.25, zL, .75, 12.5, 1.05); box(M.top, -76.5, -1.25, zL + 1.05, .9, 12.7, .05); lob.blocks.push([-77, -7.6, -76, 5.1]);   // (the bar)
+  for (const z of [1.1, 1.75, 2.4]){ box(M.shelfGlow, -73.15, -1.25, zL + z - .05, .08, 12.4, .5); for (let b = -7.2; b <= 4.7; b += .34) cyl(M.bottle, -73.4, b + ((z*9) % .2), zL + z, .045, .3, .03, 6); }
+  for (const b of [-5, -1.25, 2.5]){ box(M.tv, -73.2, b, zL + 3, .1, 2, 1.1); box(M.field, -73.27, b, zL + 3.06, .02, 1.85, .98); }
+  for (let b = -7; b <= 4.6; b += 1.05){ cyl(M.copper, -77.4, b, zL, .03, .74); cyl(M.copper, -77.4, b, zL + .74, .19, .05); seat(-77.4, b, zL + .78, -76.5, b); }
+  for (const a of [-88.6, -85]) for (let b = -7.6; b <= 6; b += 3.4){ cyl(M.dark, a, b, zL, .05, 1.02); cyl(M.dark, a, b, zL + 1.02, .42, .04); lob.blocks.push([a - .42, b - .42, a + .42, b + .42]);
+    for (const [da, db] of [[-.75, 0], [.75, 0], [0, -.75], [0, .75]]){ cyl(M.copper, a + da, b + db, zL, .03, .7); cyl(M.copper, a + da, b + db, zL + .7, .18, .05); seat(a + da, b + db, zL + .74, a, b); } }
+  box(M.wood, -81, -2, zL, 1.1, 10, .76); lob.blocks.push([-81.55, -7, -80.45, 3]); for (let b = -6.3; b <= 2.4; b += .96) for (const s2 of [-1, 1]){ const ca = -81 + s2*.85; box(M.green, ca, b, zL, .45, .45, .46); box(M.green, ca + s2*.2, b, zL + .46, .05, .45, .44); seat(ca, b, zL + .48, -81, b); }
+  for (const [a, b] of [[-86.8, -3], [-81, -1], [-86.8, 4]]){ cyl(M.black, a, b, zL + 3.2, .01, 1, .01, 4); for (let k = 0; k < 9; k++){ const t = k*2.4, r = .25 + (k % 3)*.18; ball(M.glow, a + Math.cos(t)*r, b + Math.sin(t)*r, zL + 3.05 - (k % 3)*.12, .09); } }
+  signs.push({ t: 'B55 Craft House & Kitchen', a: -74.25, b: -11.05, z: zL + 3.3, da: 0, db: -1, w: 4.6, bg: '#1c1c1c', fg: '#e9b65c' });
+  // ---- the Mission Street Pantry ----
+  const zP = zL; box(M.white, -71, -62, zP + 2.7, 18, .3, .9); box(M.white, -79.3, -62, zP, 1.4, .3, 2.7); box(M.white, -62.7, -62, zP, 1.4, .3, 2.7);   // (the white front: a fascia over the open front and its two ends)
+  box(M.mosaic, -71, -62, zP, .6, .6, 2.7); lob.blocks.push([-71.35, -62.35, -70.65, -61.65], [-80, -62.2, -78.55, -61.8], [-63.45, -62.2, -62, -61.8]);
+  for (const a of [-76.4, -65.6]){ box(M.lattice, a, -61.8, zP + .4, 2.2, .05, 2); for (let k = 0; k < 6; k++) box(M.mosaic, a - .9 + k*.36, -61.76, zP + .6 + (k % 3)*.5, .25, .02, .25); }
+  signs.push({ t: 'MISSION STREET PANTRY', a: -71, b: -61.82, z: zP + 3.15, da: 0, db: 1, w: 5.2, bg: '#f4f1ea', fg: '#7a1f2b' });
+  for (const a of [-78.6, -75]){ box(M.gray, a, -65.5, zP, 1.6, .9, .8); for (let k = 0; k < 8; k++) box([M.pastry, M.lime, M.white][k % 3], a - .6 + (k % 4)*.4, -65.7 + Math.floor(k/4)*.4, zP + .8, .3, .3, .18); lob.blocks.push([a - .85, -66, a + .85, -65]); }
+  for (const a of [-72.5, -69.5]){ box(M.black, a, -69.6, zP, 1.6, .8, .85); box(M.case, a, -69.6, zP + .85, 1.6, .8, .55); for (let k = 0; k < 6; k++) box(M.pastry, a - .55 + (k % 3)*.55, -69.75 + Math.floor(k/3)*.3, zP + .95, .3, .2, .1); lob.blocks.push([a - .85, -70, a + .85, -69.2]); }
+  box(M.wood, -75.5, -72.1, zP, 5, .7, .95); box(M.black, -76.8, -72.15, zP + .95, .6, .5, .55); box(M.black, -75.6, -72.15, zP + .95, .6, .5, .55); box(M.tv, -75.5, -72.45, zP + 2.2, 4, .05, .8); box(M.glow, -75.5, -72.42, zP + 2.25, 3.8, .02, .7); lob.blocks.push([-78, -72.5, -73, -71.7]);
+  box(M.fridge, -62.25, -67.2, zP, .5, 8.5, 2.3); for (let k = 0; k < 4; k++) for (let b = -71.2; b < -63.2; b += .3) box([M.lime, M.pastry, M.field, M.bottle][(((k + Math.round(b*3)) % 4) + 4) % 4], -62.55, b, zP + .25 + k*.5, .12, .1, .28); lob.blocks.push([-62.6, -71.5, -62, -63]);
+  for (const [a, b] of [[-74, -67.5], [-70, -66.3], [-66.5, -68]]){ cyl(M.black, a, b, zP + 2.9, .01, .7, .01, 4); cyl(M.black, a, b, zP + 2.55, .35, .35, .05, 14); }
+  // the seating court: wood tables with wire chairs, and the long counter with green stools along its north side
+  for (const [a, b] of [[-77.5, -58.5], [-73.5, -58.5], [-69.5, -58.5], [-65.5, -58.5], [-61.5, -58.5]]){ cyl(M.black, a, b, zP, .05, .72); box(M.wood, a, b, zP + .72, .8, 1.2, .04); lob.blocks.push([a - .4, b - .6, a + .4, b + .6]);
+    for (const [da, db] of [[-.65, -.35], [-.65, .35], [.65, -.35], [.65, .35]]){ box(M.gray, a + da, b + db, zP + .42, .42, .42, .04); box(M.lime, a + da, b + db, zP + .46, .38, .38, .04); for (const [la, lb] of [[-.17, -.17], [.17, .17], [-.17, .17], [.17, -.17]]) box(M.gray, a + da + la, b + db + lb, zP, .02, .02, .42); seat(a + da, b + db, zP + .49, a, b + db); } }
+  box(M.gray, -72, -53.55, zP, 14, .5, 1.05); lob.blocks.push([-79, -53.8, -65, -53.3]); for (let a = -78.4; a <= -65.6; a += 1.1){ cyl(M.black, a, -54.2, zP, .03, .74); cyl(M.lime, a, -54.2, zP + .74, .18, .07); seat(a, -54.2, zP + .8, a, -53.55); }
+  signs.push({ t: 'Mission Street Pantry', sub: 'Coffee · breakfast · grab and go', a: -64, b: -36.45, z: zL + 4.85, da: 0, db: 1, w: 5, bg: '#f4f1ea', fg: '#7a1f2b' });
+  for (const [m, arr] of parts){ const me = new THREE.Mesh(mergeGeometries(arr), m); me.receiveShadow = true; g.add(me); }
+  return signs; }
 function buildMarquis(pk, g, W3){ const T = pk.blds.find(b => b.mq === 'tower'); if (!T) return; const base = Math.min(...pk.blds.filter(b => b.mq).map(b => b.base)) + .3;
   { const [dx, dy] = mqXY(-93.5, -24); MQ.zL = packGround(pk, dx, dy) + .05; } MQ.L = mqLayout(MQ.zL, base); const L = MQ.L;
   const P3 = (a, b, z) => W3(...mqXY(a, b), z), em = (c, k = .3) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: .8 }); m.emissive = new THREE.Color(c).multiplyScalar(k); return m; };
@@ -5956,7 +6090,7 @@ function buildMarquis(pk, g, W3){ const T = pk.blds.find(b => b.mq === 'tower');
     for (let j = 0; j < NB; j++) for (let i = 0; i < NA; i++){ const h = H[j*NA + i]; if (!h) continue; const a0 = A0 + i*cs, a1 = a0 + cs, b0 = B0 + j*cs, b1 = b0 + cs, pod = h <= PODH;
       tri(roof, null, P3(a0, b0, base + h), P3(a1, b0, base + h), P3(a1, b1, base + h), P3(a0, b1, base + h));
       for (const [ni, nj, side] of [[i - 1, j, 0], [i + 1, j, 1], [i, j - 1, 2], [i, j + 1, 3]]){ const nh = hAt(ni, nj); if (nh >= h) continue;
-        let z0 = nh; if (side === 0 && !nh && a0 < -92 && b0 > -37.5 && b1 < -10) z0 = 5.5;   // (the tall glass front on 4th Street, under the tower: the lobby)
+        let z0 = nh; if (side === 0 && !nh && a0 < -92 && b0 > -37.5 && b1 < 8) z0 = 5.5;   // (the tall glass front on 4th Street, under the tower: the lobby)
         if (side === 2 && !nh && b0 < -85 && a0 > -57 && a1 < -40) z0 = 5.5;   // (and the Mission Street doors)
         const [p, q] = side === 0 ? [[a0, b1], [a0, b0]] : side === 1 ? [[a1, b0], [a1, b1]] : side === 2 ? [[a0, b0], [a1, b0]] : [[a1, b1], [a0, b1]], along = side < 2 ? [p[1], q[1]] : [p[0], q[0]];
         const U0 = along[0]/(pod ? 3 : 12), U1 = along[1]/(pod ? 3 : 12), quad = (A, Bu, za, zb) => tri(A, Bu, P3(p[0], p[1], base + za), P3(q[0], q[1], base + za), P3(q[0], q[1], base + zb), P3(p[0], p[1], base + zb), [U0, za/3, U1, za/3, U1, zb/3, U0, za/3, U1, zb/3, U0, zb/3]);
@@ -5993,7 +6127,7 @@ function buildMarquis(pk, g, W3){ const T = pk.blds.find(b => b.mq === 'tower');
   const signs = [];
   { const glass = new THREE.MeshStandardMaterial({ color: 0x2c3e4a, metalness: .5, roughness: .1, transparent: true, opacity: .55, side: THREE.DoubleSide }), mull = std(0x3b3f44, .4, .6), gl = [], mu = [];
     const front = (a, b0, b1, gap) => { for (let b = b0; b < b1 - .01; b += 1.5){ const e = Math.min(b1, b + 1.5); if (gap && e > gap[0] + .01 && b < gap[1] - .01) continue; tri(gl, null, P3(a, b, base), P3(a, e, base), P3(a, e, base + 5.5), P3(a, b, base + 5.5)); const q = new THREE.BoxGeometry(.12, 5.5, .12); q.translate(...P3(a - .02, b, base + 2.75)); mu.push(q); } };
-    front(-92.4, -36.9, -10.7, [-27, -21]); { const q = new THREE.BoxGeometry(.2, .3, 26.2); q.rotateY(Math.PI/4); q.translate(...P3(-92.45, -23.8, base + 5.4)); mu.push(q); }
+    front(-92.4, -36.9, -10.7, [-27, -21]); front(-92.4, -10.7, 7.6);   // (and B55's windows on 4th Street) { const q = new THREE.BoxGeometry(.2, .3, 26.2); q.rotateY(Math.PI/4); q.translate(...P3(-92.45, -23.8, base + 5.4)); mu.push(q); }
     for (let a = -56.4; a < -40.41; a += 1.6){ const e = Math.min(-40.4, a + 1.6); tri(gl, null, P3(e, -85.2, base), P3(a, -85.2, base), P3(a, -85.2, base + 5.5), P3(e, -85.2, base + 5.5)); }
     mesh(gl, glass, null, false); g.add(new THREE.Mesh(mergeGeometries(mu.map(q => q.index ? q.toNonIndexed() : q)), mull));
     const bronze = std(0x4a3f35, .5, .4), can = [];
@@ -6008,7 +6142,7 @@ function buildMarquis(pk, g, W3){ const T = pk.blds.find(b => b.mq === 'tower');
   // glass pyramids over the podium roof at Mission & 4th (seen from the tower)
   { const geos = []; const top = base + 20.2;
     for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++){ const q = new THREE.ConeGeometry(2.6, 2.2, 4, 1); q.rotateY(Math.PI/4 + Math.PI/4); q.translate(...P3(-86 + i*3.8, -73 + j*3.8, top + 1.1)); geos.push(q); }
-    g.add(new THREE.Mesh(mergeGeometries(geos), new THREE.MeshStandardMaterial({ color: 0x6f8ea6, metalness: .5, roughness: .15 }))); }
+    g.add(new THREE.Mesh(mergeGeometries(geos), new THREE.MeshStandardMaterial({ color: 0x6f8ea6, metalness: .5, roughness: .15, side: THREE.DoubleSide }))); }   // (both sides: they're the Atrium's glass roof, seen from under it too)
   // inside: floors, ceilings and walls of every room, cut open where a doorway or the next room joins it
   const KM = {}, kmat = k => KM[k] || (KM[k] = (() => { const m = new THREE.MeshStandardMaterial({ map: placeTexture('mq_' + k), roughness: k === 'stone' ? .35 : .95, side: THREE.DoubleSide }); m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = .28; return m; })());
   const wallM = em(0xd8cdb8, .32), ceilM = em(0xf1ede4, .4), railM = new THREE.MeshStandardMaterial({ color: 0x9fb8c4, transparent: true, opacity: .35, side: THREE.DoubleSide }); wallM.side = ceilM.side = THREE.DoubleSide;
@@ -6032,7 +6166,7 @@ function buildMarquis(pk, g, W3){ const T = pk.blds.find(b => b.mq === 'tower');
   if (lamps.length) g.add(new THREE.Mesh(mergeGeometries(lamps.map(q => q.index ? q.toNonIndexed() : q)), new THREE.MeshBasicMaterial({ color: 0xfff1d6 })));
   // escalators: steps, glass sides and black handrails
   { const stepM = std(0x5d6166, .45, .6), sideM = new THREE.MeshStandardMaterial({ color: 0xa9c2cc, transparent: true, opacity: .4, side: THREE.DoubleSide }), hand = std(0x151515, .4), st = [], sd = [], hd = [];
-    for (const [a0, b0, a1, b1, z0, z1] of L.ramps){ const w = a1 - a0, lanes = Math.max(1, Math.round(w/1.7));
+    for (const [a0, b0, a1, b1, z0, z1, , kind] of L.ramps){ if (kind === 'stair') continue; const w = a1 - a0, lanes = Math.max(1, Math.round(w/1.7));
       for (let l = 0; l < lanes; l++){ const la0 = a0 + l*w/lanes + .08, la1 = a0 + (l + 1)*w/lanes - .08, n = Math.ceil(Math.abs(z1 - z0)/.2);
         for (let s = 0; s < n; s++){ const f0 = s/n, f1 = (s + 1)/n, bA = b0 + (b1 - b0)*f0, bB = b0 + (b1 - b0)*f1, zA = z0 + (z1 - z0)*f0, zB = z0 + (z1 - z0)*f1, zs = Math.max(zA, zB);
           tri(st, null, P3(la0, bA, zs), P3(la1, bA, zs), P3(la1, bB, zs), P3(la0, bB, zs)); const lo = Math.min(zA, zB); if (zs - lo > .01){ const bS = zA > zB ? bB : bA; tri(st, null, P3(la0, bS, lo), P3(la1, bS, lo), P3(la1, bS, zs), P3(la0, bS, zs)); } }
@@ -6060,11 +6194,11 @@ function buildMarquis(pk, g, W3){ const T = pk.blds.find(b => b.mq === 'tower');
     signs.push({ t: 'Front Desk', a: -66.55, b: -23.5, z: zL + 2.4, da: -1, db: 0, w: 4, bg: '#2a2622', fg: '#efe6d2' }, { t: 'Elevators · Guest Rooms', a: -58.1, b: -32.75, z: zL + 2.9, da: -1, db: 0, w: 3.6, bg: '#2a2622', fg: '#efe6d2' }, { t: 'The View Lounge · 39', a: -58.1, b: -14.25, z: zL + 2.9, da: -1, db: 0, w: 3.6, bg: '#2a2622', fg: '#e9d8a6' }, { t: 'Meeting levels ↓', sub: 'Golden Gate (B2) · Yerba Buena (Lower B2)', a: -82.25, b: -10.9, z: zL + 3.2, da: 0, db: -1, w: 4.4 },
       { t: 'San Francisco Marriott Marquis', a: -57.9, b: -23.75, z: zL + 3.6, da: -1, db: 0, w: 9, bg: '#2a2622', fg: '#e9d8a6' }); }
   mqUpstairsDecor(g, P3, L);
-  mqMeetDecor(g, P3, L);
+  mqMeetDecor(g, P3, L); signs.push(...mqGGDecor(g, P3, L), ...mqAtriumDecor(g, P3, L), ...mqDiningDecor(g, P3, L));
     signs.push({ t: 'THE VIEW', sub: 'Lounge · 39th floor', a: -36.0, b: -32, z: L.zV + 3.2, da: -1, db: 0, w: 3.4, bg: '#1b1410', fg: '#e9d8a6' });
   // the meeting levels' signs: room names over the doors (by room name, as the hotel signs them)
-  { const zG = L.zG, zY = L.zY; { const q = new THREE.BoxGeometry(1.2, 1.05, 10); q.rotateY(Math.PI/4); q.translate(...P3(-78.9, 5, zG + .525)); g.add(new THREE.Mesh(q, em(0x5b3b2a, .25))); }
-    signs.push({ t: 'Golden Gate Foyer', a: -86.6, b: 5, z: zG + 3.1, da: 1, db: 0, w: 6 }, { t: 'Registration', a: -79.5, b: 5, z: zG + 2.4, da: -1, db: 0, w: 3.6, bg: '#b5172b' },
+  { const zG = L.zG, zY = L.zY; 
+    signs.push({ t: 'Golden Gate Foyer', a: -86.6, b: 5, z: zG + 3.1, da: 1, db: 0, w: 6 }, 
       { t: 'Escalators up to the Lobby ↑', a: -82.25, b: -25.5, z: zG + 3.3, da: 0, db: -1, w: 4.2 }, { t: 'Escalator down to Yerba Buena ↓', sub: 'Yerba Buena Ballroom · Salons 1-13 · Nob Hill (Lower B2)', a: -86.6, b: -66, z: zG + 3.1, da: 1, db: 0, w: 5.6 }, { t: '← Yerba Buena Ballroom (Lower B2)', a: -80.9, b: -11.1, z: zG + 3.6, da: 0, db: 1, w: 5 });
     for (const [b, n] of [[36.25, 'Golden Gate A'], [29.25, 'Golden Gate A'], [16.25, 'Golden Gate B'], [10.25, 'Golden Gate B'], [-7, 'Golden Gate C1'], [2.55, 'Golden Gate C2 · C3 →']]) signs.push({ t: n, a: -75.15, b, z: zG + 2.9, da: -1, db: 0, w: 3.2 });
     for (const [a, n] of [[-57, 'Golden Gate C2'], [-45, 'Golden Gate C3']]) signs.push({ t: n, a, b: 1.45, z: zG + 2.6, da: 0, db: 1, w: 2.8 });
@@ -6075,7 +6209,7 @@ function buildMarquis(pk, g, W3){ const T = pk.blds.find(b => b.mq === 'tower');
       { t: '← Yerba Buena Salons 10-13', a: -80.9, b: -22.5, z: zY + 3, da: 0, db: -1, w: 5 }, { t: 'North Registration A · B', a: -86.6, b: -57.5, z: zY + 2.6, da: 1, db: 0, w: 5 }, { t: 'Restrooms', a: -86.6, b: -66.5, z: zY + 2.6, da: 1, db: 0, w: 2.6 });
     for (const [b, n] of [[-25.15, 'Nob Hill D'], [-31.45, 'Nob Hill C'], [-38.25, 'Nob Hill B'], [-45.05, 'Nob Hill A']]) signs.push({ t: n, a: -86.75, b, z: zY + 2.85, da: 1, db: 0, w: 2.8 });
     for (const b of [-32.75, -44.65, -54.2, -63.4]) signs.push({ t: 'Yerba Buena Salon 9', a: -22.55, b, z: zY + 2.85, da: -1, db: 0, w: 3.2 });
-    signs.push({ t: 'Service Corridor', a: -29.65, b: -48.4, z: zY + 2.7, da: 1, db: 0, w: 3.4, bg: '#444', fg: '#ddd' }, { t: 'Salons 7 & 8', a: -30.1, b: -48.4, z: zY + 5.6, da: -1, db: 0, w: 8, bg: '#7a5c2a' }, { t: 'Salons 1-6', a: -32.2, b: -71.3, z: zY + 5.6, da: -1, db: 0, w: 6, bg: '#7a5c2a' },
+    signs.push({ t: 'Service Corridor', a: -29.65, b: -48.4, z: zY + 2.7, da: 1, db: 0, w: 3.4, bg: '#444', fg: '#ddd' }, { t: 'Salons 7 & 8', a: -30.1, b: -48.4, z: zY + 5.6, da: -1, db: 0, w: 8, bg: '#7a5c2a' }, { t: 'Salons 1-6', a: -32.2, b: -71.3, z: zY + 4.4, da: -1, db: 0, w: 6, bg: '#7a5c2a' },
       { t: '2026 USTOA Annual Conference & Marketplace', a: -86.6, b: -54, z: zY + 3.4, da: 1, db: 0, w: 8, bg: '#111', fg: '#fff' }); }
   // a cable car waiting on the Powell & Market turntable (red and cream, POWELL & HYDE on its roof sign)
   { const cc = new THREE.Group(), [tx, ty] = [-307.8, -120.8], gh = packGround(pk, tx, ty), tt = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, .1, 28), std(0x6d5a48, .8)); tt.position.set(...W3(tx, ty, gh + .05)); g.add(tt);
@@ -6099,6 +6233,7 @@ const sfSomaAt = (wx, wz) => { const B = SF_SOMA.packs[0].box, x = wx - SF_SOMA.
 function somaWalkH(wx, wz){ const P = SF_SOMA, pk = P.packs[0]; if (pk.data && MQ.L){ const [x, y] = placeLocal(P, wx, wz), [a, b] = mqAB(x, y); if (a > -100 && a < 5 && b > -92 && b < 76){ const h = mqWalk(a, b); if (h != null) return h; } } return placeWalkH(P, wx, wz); }
 function somaName(wx, wz){ const [x, y] = placeLocal(SF_SOMA, wx, wz), [a, b] = mqAB(x, y); const r = a > -100 && a < 5 && b > -92 && b < 76 && mqRoomName(a, b); if (r) return r;
   for (const [sx, sy, rr, , title] of SOMA_SPOTS) if (Math.hypot(x - sx, y - sy) < rr) return title.replace(/^\S+\s/, '').replace(/,.*$/, ''); return placeName(SF_SOMA, wx, wz); }
+const sfHour = () => { const d = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()), v = k => +(d.find(q => q.type === k)?.value || 0); return v('hour') + v('minute')/60; };   // (the time in San Francisco, in hours)
 // go somewhere in the hotel: (a, b) on its axes, standing on level z, facing along (da, db)
 function mqGo(a, b, z, da, db, title, sub){ const o = ocean, P = SF_SOMA, [x, y] = mqXY(a, b), [dx, dy] = mqXY(da, db); o.x = (P.X + x)/U; o.y = (P.Z - y)/U; o.vx = o.vy = 0; walkRef = z + .3; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true;
   o.ang = camHead = Math.atan2(-dy, dx); camInit = false; if (title) banner(title, sub || ''); }
@@ -6126,7 +6261,10 @@ function somaDo(o){ const L = MQ.L; if (!L) return null;
     { let best = null, bd = 1.3; for (const B of MQ_BOOTHS){ const [b0, b1, a0, a1] = B, d = Math.max(0, b0 - b, b - b1); if (a > a0 && a < a1 && d < bd){ bd = d; best = B; } }   // (the booth you're in, or the nearest across the aisle)
       if (best){ const [, , , , , num, nm] = best; return { label: `🤝 Booth ${num}`, go: () => banner(`🤝 ${nm}`, `Booth ${num} · Yerba Buena Ballroom, Salons 7 & 8 · USTOA Marketplace`) }; } }
     return null; }
-  if (on(L.zG)){ if (a > -81 && a < -76.5 && b > -1 && b < 11) return { label: '🪪 Registration', go: () => banner('🪪 Registration', 'USTOA registration is here in the Golden Gate Foyer (B2). The Marketplace is one floor down, in the Yerba Buena Ballroom (Lower B2)') }; return null; }
+  if (on(L.zG)){ if (a > -81.4 && a < -76.5 && b > 15.6 && b < 30.2) return { label: '🪪 Pick up your badge', go: () => { sfx(880, .08, 'triangle', .05); sfx(1320, .1, 'triangle', .05, .12); banner('🪪 Here\'s your badge!', 'Welcome to the 2026 USTOA Annual Conference & Marketplace. The Marketplace is one floor down, in the Yerba Buena Ballroom (Lower B2): take the escalator at the south end of this foyer'); } };
+    if (a > -74.8 && a < -39.4 && b > 22.4 && b < 42.4) return { label: '🍽️ Golden Gate A', go: () => banner('🍽️ Golden Gate A', 'Set for a luncheon: rounds of ten, the stage at the far end. Find a chair and sit down') };
+    if (a > -74.8 && a < -39.4 && b > 4 && b < 22.1){ if (Math.abs(b - 5) < 1.4 || Math.abs(b - 21.1) < 1.4) return { label: '🥤 Order at the bar', go: () => openPlaceMenu('Golden Gate B reception', 'food') }; return null; }
+    return null; }
   if (on(L.zV)){ if (a > -41 && a < -36 && b > -37 && b < -27) return { label: '🍸 Order at the bar', go: () => openPlaceMenu('The View Lounge', 'food') };
     return { label: '🛗 Elevator down to the lobby', go: () => mqGo(-60, -14.25, L.zL, -1, 0, '🏨 Marriott Marquis lobby') }; }
   if (on(L.zR)){ if (a > -19.6) return { label: '🌉 Look out the window', go: () => banner('🌇 The view from the 30th floor', 'Out over SoMa to the northeast: SFMOMA and Yerba Buena below, Salesforce Tower and the Financial District, and the Bay Bridge out over the bay') };
@@ -6136,7 +6274,10 @@ function somaDo(o){ const L = MQ.L; if (!L) return null;
     if (Math.hypot(a + 59.3, b + 14.25) < 2.2) return { label: '🛗 Up to The View Lounge (39)', go: () => { const hr = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hourCycle: 'h23' }).format(new Date());
       if (hr < 16) { banner('🍸 The View Lounge opens at 4 PM', 'Up on the 39th floor under the big fan window: open daily 4 PM to midnight (San Francisco time)'); return; } mqGo(-39.6, -26, L.zV, -.2, -1, '🍸 The View Lounge', '39 floors up, under the jukebox\'s big fan window. Open daily 4 PM to midnight'); } };
     if (a > -69 && a < -62 && b > -31 && b < -16) return { label: '🛎️ Front desk', go: () => banner('🛎️ Welcome to the San Francisco Marriott Marquis', 'The meeting levels are down the escalators by the windows: the Golden Gate level (B2), then the Yerba Buena level (Lower B2)') };
-    if (Math.hypot(a + 48.4, b + 87.5) < 4.5) return { label: '🚪 Go in (Mission Street doors)', go: () => mqGo(-70, -20, L.zL, 0, -1, '🏨 Marriott Marquis lobby', 'The escalators down to the meeting levels are by the 4th Street windows') }; }
+    if (Math.hypot(a + 48.4, b + 87.5) < 4.5) return { label: '🚪 Go in (Mission Street doors)', go: () => mqGo(-63, -57.5, L.zL, 0, 1, '🏨 Marriott Marquis', 'By the Mission Street Pantry. The lobby is straight ahead, up the hall') };
+    const hr = sfHour();
+    if (a > -78 && a < -75.6 && b > -8 && b < 5.6) return { label: '🍔 Order at B55', go: () => { if (hr >= 6.5 && hr < 10.5) openPlaceMenu('B55 Craft House & Kitchen · breakfast', 'food'); else if (hr >= 17 && hr < 22) openPlaceMenu('B55 Craft House & Kitchen', 'food'); else banner('🍔 B55 is closed right now', 'Breakfast buffet 6:30 to 10:30 AM, dinner 5 to 10 PM (San Francisco time). The Mission Street Pantry is open for a snack'); } };
+    if (a > -80 && a < -62 && b > -72.5 && b < -62) return { label: '🥐 Mission Street Pantry', go: () => { if (hr >= 6 && hr < 23) openPlaceMenu('Mission Street Pantry', 'food'); else banner('🥐 The Pantry is closed', 'Open 6 AM to 11 PM (San Francisco time)'); } }; }
   return null; }
 /* Things to do in Kyoto, each where it really happens (researched, with sources, in the scratchpad's kyoto/activities.json): [id, lat, lon,
    emoji, title, what you really do, a tip, coins, yen]. Prices are real, at 1 coin = ¥160. */
@@ -8101,7 +8242,11 @@ const STORE_MENU = {
   movies: [M('🎟️', 'Ticket: Ocean Wonders', 10, 'movie'), M('🍿', 'Popcorn', 8), M('🥤', 'Soda', 5, 'drink'), M('🍫', 'Movie candy', 5)],
   theatre: [M('🎟️', 'Ticket to the show', 10, 'movie'), M('🍪', 'Cookie', 5)] };
 const BRAND_MENU = {   // what the real places sell (a few favorites each)
-  'The View Lounge': [M('🍹', 'Mocktail', 14, 'drink'), M('🍟', 'Truffle fries', 15), M('🧀', 'Cheese board', 26), M('🥤', 'Soda', 6, 'drink')],   // (the Marquis's 39th-floor lounge: small plates and drinks; prices approximate)
+  'The View Lounge': [M('🌮', 'Chicken adobo tacos', 22), M('🐟', 'Tuna tartare', 26), M('🍮', 'Crème brûlée', 14), M('🍹', 'Skyline Punch, alcohol-free', 14, 'drink'), M('🥤', 'Soda', 6, 'drink')],   // (the Marquis's 39th-floor lounge: its signature dishes as the hotel lists them, Nov 2026; prices approximate)
+  'Golden Gate B reception': [M('🥤', 'Sparkling water', 0, 'drink'), M('🍤', 'Shrimp skewer', 0), M('🧀', 'Cheese and crackers', 0), M('🍓', 'Fruit cup', 0)],   // (a hosted reception: free)
+  'B55 Craft House & Kitchen': [M('🍔', 'B55 burger and fries', 26), M('🌮', 'Fish tacos', 22), M('🍗', 'Chicken wings', 19), M('🥨', 'Soft pretzel', 14), M('🥤', 'Root beer float', 9, 'drink')],   // (comfort food and 55 beers and bourbons, as the hotel describes it; dishes from its photos and listings, prices approximate)
+  'B55 Craft House & Kitchen · breakfast': [M('🍳', 'Breakfast buffet', 42), M('☕', 'Coffee', 5, 'drink'), M('🧃', 'Orange juice', 6, 'drink')],   // (the hotel lists the breakfast buffet from $42)
+  'Mission Street Pantry': [M('☕', 'Latte', 6, 'drink'), M('🥐', 'Croissant', 5), M('🥪', 'Turkey sandwich', 15), M('🥗', 'Salad bowl', 14), M('🍪', 'Cookie', 4), M('🧃', 'Juice', 6, 'drink')],   // (grab-and-go: coffee, pastries, sandwiches and salads; prices approximate)
   'Oakley': ['oak_holbrook', 'oak_frogskins', 'oak_radar', 'oak_sutro'].map(id => SHADES_ITEM(id)), 'Sunglass Hut': ['rb_wayfarer', 'rb_aviator', 'rb_round', 'oak_holbrook'].map(id => SHADES_ITEM(id)), 'Sunsations': ['beach_pink', 'beach_black'].map(id => SHADES_ITEM(id)),
   // the clothing stores: each brand's own garments (a first pass from what each is known for; matching their real current catalogs comes later)
   'Abercrombie & Fitch': [M('👕', 'Moose logo tee', 45, 'wear', { slot: 'shirt', col: '#f4f4f0', g: 'af_moose_tee' }), M('🧥', 'ABERCROMBIE logo hoodie', 80, 'wear', { slot: 'shirt', col: '#9a9a9a', g: 'af_logo_hoodie' }), M('👕', 'Waffle henley', 55, 'wear', { slot: 'shirt', col: '#e9e1cf', g: 'af_henley' })],
@@ -9839,7 +9984,7 @@ function buildSMP(g, P3){ buildCayton(g, P3); SMP.boxes = []; const grp = new TH
       face(B, 's1', a, b, 20.5, 22, 0x2f4250, .12); for (let q = a; q < b; q += .6) face(B, 's1', q, q + .3, 22.4, 22.5, 0xd8d8d8, 1.4); for (let q = a + 3; q < b; q += 6) for (const d of [-.8, .8]){ const st = face(B, 's1', q + d - .05, q + d + .05, 20.5, 22.4, 0x9e9e9e, .06, .7); st.rotation.x = d*.5; }
       for (let y = 0; y < h; y += 1.2) for (let q = b - 14; q < b; q += 1.2) face(B, 't1', q, q + 1, y, y + 1, (q*7 + y*3|0) % 3 ? 0xcfd8dc : 0xeceff1, .1);   //   silver disc panels round the Colorado corner,
       face(B, 't1', b - 14, b, 6, 14, 0x3d6f9e, .14); sign(B, 't0', (s0 + s1)/2, 3.5, 9, 1.1, 'CLUB STUDIO', '#111111', '#ffffff', 120);   //   blue glass, and the gym on the ground floor
-      bx(s0 + 6, s1 - 6, t0 + 6, t1 - 6, h + .5, h + 5, 0x2b2b2b, null, B.base); sign([s0 + 6, s1 - 6, t0 + 6, t1 - 6], 't0', (s0 + s1)/2, h + 3, 22, 3, 'ARTE MUSEUM · OPENS DEC 17', '#111111', '#ffffff', 90, .05); B.base; continue; }   //   and the ARTE Museum coming on top (where the cinema was)
+      bx(s0 + 6, s1 - 6, t0 + 6, t1 - 6, h + .5, h + 5, 0x2b2b2b, null, B.base); sign(Object.assign([s0 + 6, s1 - 6, t0 + 6, t1 - 6], { base: B.base }), 't0', (s0 + s1)/2, h + 3, 22, 3, 'ARTE MUSEUM · OPENS DEC 17', '#111111', '#ffffff', 90, .05); continue; }   // (Nov 29: the box had no base, so the sign was NaN and never drawn)   //   and the ARTE Museum coming on top (where the cinema was)
     // shops: glass storefronts at street level, white curved fascias with dark wood soffits, glass rails on the levels above
     for (const side of ['s0', 's1', 't0', 't1']){ const [a, b] = span(B, side), edgeIn = (side === 's0' && s0 <= SMP.s0 + .1) || (side === 's1' && s1 >= SMP.s1 - .1) || (side === 't0' && t0 <= SMP.t0 + .1) || (side === 't1' && t1 >= SMP.t1 - .1);
       if (!signs[side] && edgeIn && look !== 'tesla') continue;

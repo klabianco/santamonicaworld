@@ -3735,7 +3735,7 @@ function walkStep(o, dt){
   walkRef = o.gh ?? Infinity; const wx0 = o.x, wy0 = o.y, wasPier = onPierNow(o); o.x += o.vx*dt; o.y += o.vy*dt;
   if (o.bike && (roomAt(...landST(o.x, o.y)) || inHomeBuilding(o))){ o.x = wx0; o.y = wy0; o.vx = o.vy = 0; if (time > (o.bike.nagT || 0)){ o.bike.nagT = time + 3; coach('🚲 Get off your bike to go inside (tap Get off)', 2.5); } }
   if (o.x > coastX(o.y) - 200 || wasPier || onPierNow(o)) steepStop(o, wx0, wy0);   // (on the pier too: its buildings and walls are solid)
-  if (o.x > coastX(o.y) - 12000){ iceCollide(o, wx0, wy0); shopGlass(o, wx0, wy0); pierRail(o, wx0, wy0); smpRail(o, wx0, wy0); cayRail(o, wx0, wy0); }
+  if (o.x > coastX(o.y) - 12000){ iceCollide(o, wx0, wy0); shopGlass(o, wx0, wy0); pierRail(o, wx0, wy0); smpRail(o, wx0, wy0); cayRail(o, wx0, wy0); playerBump(o); }
   solidPush(o, o.bike ? .5 : .3);   // (tree trunks, fountains: solid)
   o.gh = groundAt(o.x, o.y);   // (the floor you're on now, for the stacked parts of home)
   o.walkPh = (o.walkPh || 0) + dt*(walking ? run ? 13 : 8 : 0); o.walking = walking;
@@ -3891,7 +3891,7 @@ function updOcean(dt){
   updCannons(o, dt); if (mode === 'dead') return;
   questStep(o, dt);
   leagueStep(o, dt);
-  mpTick(dt); seatChatTick(dt); if (mode === 'ocean' && AIR.list.length) airStep(dt); if (mode === 'ocean'){ tplayStep(dt); grassStep(); } skyClock(dt); if (SKYCLOCK.stars) SKYCLOCK.stars.position.copy(camera.position);
+  mpTick(dt); seatChatTick(dt); giftTick(dt); if (mode === 'ocean' && AIR.list.length) airStep(dt); if (mode === 'ocean'){ tplayStep(dt); grassStep(); } skyClock(dt); if (SKYCLOCK.stars) SKYCLOCK.stars.position.copy(camera.position);
   o.tripT = (o.tripT || 0) + dt;
   if (!o.wentFar && Math.hypot(o.x - HOUSE.x, o.y - HOUSE.y) > 300*METERS){ o.wentFar = true; o.homeDone = false; }   // a real trip: coming back home counts
   { const hx = HOUSE.x - o.x, hy = HOUSE.y - o.y, hd = Math.hypot(hx, hy);
@@ -4614,12 +4614,15 @@ function poseLife(m, o, dt){ const u = m.userData, v = Math.hypot(o.vx || 0, o.v
    pass from what each brand is known for; matching each store's real current catalog comes later. */
 const GARMENTS = {};
 const garment = (id, type, col, opt = {}) => (GARMENTS[id] = { id, type, col, ...opt }, id);
-const wearKey = it => it.g ? 'g:' + it.g : it.col, shirtColor = v => v?.startsWith?.('g:') ? (GARMENTS[v.slice(2)]?.col || '#3f9fd2') : (v || '#3f9fd2');
+const wearKey = it => it.g ? 'g:' + it.g : it.sg ? 'sg:' + it.sg : it.col, shirtColor = v => v?.startsWith?.('g:') ? (GARMENTS[v.slice(2)]?.col || '#3f9fd2') : (v || '#3f9fd2');
 const printText = (txt, col, font = '900 120px Nunito, sans-serif', opts = {}) => (x, w, h) => { x.fillStyle = col; x.font = font; const tw = x.measureText(txt).width, fit = Math.min(1, w*.92/tw, h*.9/(parseInt(font.match(/(\d+)px/)[1]) || 100)); if (fit < 1) x.font = font.replace(/(\d+)px/, (m0, n) => Math.floor(n*fit) + 'px'); x.textAlign = 'center'; x.textBaseline = 'middle'; if (opts.stroke){ x.strokeStyle = opts.stroke; x.lineWidth = opts.lw || 8; x.strokeText(txt, w/2, h/2); } x.fillText(txt, w/2, h/2); };
 const GP = { };
 { // the designs
   const moose = col => (x, w, h) => { x.fillStyle = col; x.save(); x.translate(w/2, h/2); x.beginPath(); x.ellipse(0, 18, 60, 40, 0, 0, TAU); x.fill(); x.fillRect(-48, 40, 14, 60); x.fillRect(34, 40, 14, 60); x.beginPath(); x.ellipse(70, -10, 24, 32, .4, 0, TAU); x.fill(); for (const sd of [-1, 1]){ x.beginPath(); x.ellipse(70 + sd*34, -60, 30, 14, sd*.5, 0, TAU); x.fill(); } x.restore(); };
-  const trefoil = col => (x, w, h) => { x.fillStyle = col; for (const [dx, a] of [[-70, -.5], [0, 0], [70, .5]]){ x.save(); x.translate(w/2 + dx, h/2 + 10); x.rotate(a); x.beginPath(); x.ellipse(0, -30, 42, 70, 0, 0, TAU); x.fill(); x.restore(); } x.fillStyle = 'rgba(0,0,0,0)'; };
+  const trefoil = col => (x, w, h) => { const S = Math.min(w, h*1.25)/512, cx0 = w/2, by = h*.68; x.save(); x.fillStyle = col;
+    for (const [a, L, wd] of [[-.95, 190, 62], [0, 230, 66], [.95, 190, 62]]){ x.save(); x.translate(cx0, by); x.rotate(a); x.beginPath(); x.ellipse(0, -L*S/2, wd*S, L*S/2, 0, 0, TAU); x.fill(); x.restore(); }
+    x.globalCompositeOperation = 'destination-out'; for (const k of [0, 1, 2]) x.fillRect(0, by - (30 + k*58)*S, w, 15*S); x.fillRect(0, by - 2*S, w, h);   /* (the three cuts across the leaves) */
+    x.globalCompositeOperation = 'source-over'; x.font = `700 ${Math.round(96*S)}px "Helvetica Neue", Arial, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText('adidas', cx0, by + 14*S); x.restore(); };
   const mountain = (x, w, h) => { const g = x.createLinearGradient(0, h*.2, 0, h*.8); for (const [st, c] of [[0, '#e94e1b'], [.3, '#f39c34'], [.55, '#8e44ad'], [.75, '#2c3e8f'], [1, '#1b2a5c']]) g.addColorStop(st, c); x.fillStyle = g; x.fillRect(w*.15, h*.25, w*.7, h*.45); x.fillStyle = '#1d1d1f'; x.beginPath(); x.moveTo(w*.15, h*.7); x.lineTo(w*.35, h*.38); x.lineTo(w*.47, h*.52); x.lineTo(w*.62, h*.3); x.lineTo(w*.85, h*.7); x.fill(); x.fillStyle = '#1d1d1f'; x.font = '900 70px Georgia, serif'; x.textAlign = 'center'; x.fillText('patagonia', w/2, h*.88); };
   const swoosh = col => (x, w, h) => { x.fillStyle = col; x.beginPath(); x.moveTo(w*.12, h*.6); x.quadraticCurveTo(w*.2, h*.85, w*.5, h*.6); x.lineTo(w*.92, h*.3); x.quadraticCurveTo(w*.4, h*.62, w*.25, h*.6); x.quadraticCurveTo(w*.16, h*.58, w*.22, h*.42); x.closePath(); x.fill(); };
   const dodgers = (x, w, h) => { x.fillStyle = '#005a9c'; x.font = 'italic 900 110px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.save(); x.translate(w/2, h/2); x.rotate(-.12); x.fillText('Dodgers', 0, 0); x.restore(); x.fillStyle = '#ef3e42'; x.font = '900 60px Nunito, sans-serif'; x.fillText('35', w*.82, h*.86); };
@@ -4675,7 +4678,7 @@ function prepRealTex(gl){ let body = null; gl.scene.traverse(o => { if (o.isSkin
   const segs = [[1, pel, nk], [2, A.lua, A.lfa], [2, A.rua, A.rfa], [3, A.lfa, A.lh], [3, A.rfa, A.rh], [4, A.lth, A.lca], [4, A.rth, A.rca]], tmp = new THREE.Vector3(), seg = (p, a, b) => { const ab = tmp.copy(b).sub(a), t = clamp(p.clone().sub(a).dot(ab)/ab.lengthSq(), 0, 1); return p.distanceTo(a.clone().addScaledVector(ab, t)); };
   const g = body.geometry, pos = g.attributes.position, uv = g.attributes.uv, idx = g.index.array, grp = g.groups.find(q => q.materialIndex === bi) || { start: 0, count: idx.length };
   const lab = new Uint8Array(pos.count), lx = new Float32Array(pos.count), ly = new Float32Array(pos.count), lz = new Float32Array(pos.count), v = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++){ body.getVertexPosition(i, v); body.localToWorld(v); let best = 0, bd = 1e9; for (const [k, a, b] of segs){ const d = seg(v, a, b); if (d < bd){ bd = d; best = k; } } lab[i] = best; const d = v.clone().sub(chest); lx[i] = d.dot(left); ly[i] = d.dot(up); lz[i] = d.dot(fwd); }
+  for (let i = 0; i < pos.count; i++){ body.getVertexPosition(i, v); body.localToWorld(v); let best = 0, bd = 1e9; let bs = null; for (const sg of segs){ const d = seg(v, sg[1], sg[2]); if (d < bd){ bd = d; best = sg[0]; bs = sg; } } if (best === 3){ const ab = bs[2].clone().sub(bs[1]); if (v.clone().sub(bs[1]).dot(ab)/ab.lengthSq() > .97) best = 5; } lab[i] = best;   /* (5: the hand, past the wrist) */ const d = v.clone().sub(chest); lx[i] = d.dot(left); ly[i] = d.dot(up); lz[i] = d.dot(fwd); }
   const REG = new Uint8Array(W*H), PX = new Float32Array(W*H), PY = new Float32Array(W*H), PZ = new Float32Array(W*H);
   for (let t = grp.start; t < grp.start + grp.count; t += 3){ const a = idx[t], b = idx[t + 1], c = idx[t + 2], L = lab[a] === lab[b] ? lab[a] : lab[b] === lab[c] ? lab[b] : lab[a] === lab[c] ? lab[a] : Math.min(lab[a], lab[b], lab[c]);
     const ax = uv.getX(a)*W, ay = uv.getY(a)*H, bx = uv.getX(b)*W, by = uv.getY(b)*H, cx2 = uv.getX(c)*W, cy = uv.getY(c)*H, x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx2))), x1 = Math.min(W - 1, Math.ceil(Math.max(ax, bx, cx2))), y0 = Math.max(0, Math.floor(Math.min(ay, by, cy))), y1 = Math.min(H - 1, Math.ceil(Math.max(ay, by, cy)));
@@ -4687,17 +4690,20 @@ function prepRealTex(gl){ let body = null; gl.scene.traverse(o => { if (o.isSkin
   const box = (src, dst, R, horiz) => { for (let a = 0; a < (horiz ? H : W); a++){ let acc = 0; const at = i => horiz ? src[a*W + Math.min(W - 1, Math.max(0, i))] : src[Math.min(H - 1, Math.max(0, i))*W + a]; for (let i = -R; i <= R; i++) acc += at(i); for (let i = 0; i < (horiz ? W : H); i++){ dst[horiz ? a*W + i : i*W + a] = acc/(2*R + 1); acc += at(i + R + 1) - at(i - R); } } };
   const blur = new Float32Array(W*H), tmpB = new Float32Array(W*H); box(lum, tmpB, 28, true); box(tmpB, blur, 28, false); box(blur, tmpB, 28, true); box(tmpB, blur, 28, false);   // (a soft 2D blur: the folds stay, the polo's stripes go)
   const sat = j => { const r = orig.data[j], g2 = orig.data[j + 1], b = orig.data[j + 2], mx = Math.max(r, g2, b), mn = Math.min(r, g2, b); return mx ? (mx - mn)/mx : 0; };
-  let sl = 0, sn = 0, kr = 0, kg = 0, kb = 0, kn = 0; for (let k = 0; k < W*H; k++){ const j = k*4; if ((REG[k] === 1 || REG[k] === 2) && (sat(j) < .22 || Math.max(orig.data[j], orig.data[j + 1], orig.data[j + 2]) < 95)){ sl += blur[k]; sn++; } if (REG[k] === 3 && sat(j) > .25){ kr += orig.data[j]; kg += orig.data[j + 1]; kb += orig.data[j + 2]; kn++; } }
-  return RTEX.prep = { W, H, orig, REG, PX, PY, PZ, blur, sat, shirtLum: sl/Math.max(1, sn), skin: [kr/Math.max(1, kn), kg/Math.max(1, kn), kb/Math.max(1, kn)], bodyIndex: bi }; }
+  let sl = 0, sn = 0, kr = 0, kg = 0, kb = 0, kn = 0; for (let k = 0; k < W*H; k++){ const j = k*4; if ((REG[k] === 1 || REG[k] === 2) && (sat(j) < .22 || Math.max(orig.data[j], orig.data[j + 1], orig.data[j + 2]) < 95)){ sl += blur[k]; sn++; } if ((REG[k] === 3 || REG[k] === 5) && sat(j) > .25){ kr += orig.data[j]; kg += orig.data[j + 1]; kb += orig.data[j + 2]; kn++; } }
+  let armX = 0; for (let k = 0; k < W*H; k++) if (REG[k] === 3) armX = Math.max(armX, Math.abs(PX[k]));   // (how far out the wrists are, arms spread)
+  return RTEX.prep = { W, H, orig, REG, PX, PY, PZ, blur, sat, armX, shirtLum: sl/Math.max(1, sn), skin: [kr/Math.max(1, kn), kg/Math.max(1, kn), kb/Math.max(1, kn)], bodyIndex: bi }; }
 const _gtex = new Map();
 function garmentTexture(id){ if (_gtex.has(id)) return _gtex.get(id); const G = GARMENTS[id], T = RTEX.prep; if (!G || !T) return null; const { W, H, orig, REG, PX, PY, PZ, blur, sat } = T;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d'), out = cx.createImageData(W, H); out.data.set(orig.data);
   const hex = c => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }, base = hex(G.col), c2 = G.stripes ? hex(G.stripes[1]) : null, trim = G.trim ? hex(G.trim) : null, pl = G.plaid?.map(hex), dot = G.dots ? hex(G.dots) : null, ss = G.sleeveStripes ? hex(G.sleeveStripes) : null;
   const prints = (G.prints || []).map(p0 => { const cap = p0.at === 'chest' ? .22 : p0.at === 'back' ? .26 : p0.w, k2 = Math.min(1, cap/p0.w), p = { ...p0, w: p0.w*k2, h: p0.h*k2 };   /* (no wider than the chest or the back) */ const pc = document.createElement('canvas'); pc.width = 512; pc.height = Math.round(512*p.h/p.w); const x = pc.getContext('2d'); p.draw(x, pc.width, pc.height); return { ...p, img: x.getImageData(0, 0, pc.width, pc.height), pw: pc.width, ph: pc.height }; });
   const long = G.type === 'long' || G.type === 'hoodie', tank = G.type === 'tank';
-  const isF = new Uint8Array(W*H); for (let k = 0; k < W*H; k++){ const r = REG[k], j = k*4; if ((r === 1 || r === 2) && (sat(j) < .22 || Math.max(orig.data[j], orig.data[j + 1], orig.data[j + 2]) < 95)) isF[k] = 1; }
-  for (let pass = 0; pass < 2; pass++){ const nx = isF.slice(); for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++){ const k = y*W + x; if (isF[k] || (REG[k] !== 1 && REG[k] !== 2)) continue; let n = 0; for (const d of [-2, 2, -2*W, 2*W, -1, 1, -W, W]) n += isF[k + d]; if (n >= 5) nx[k] = 1; } isF.set(nx); }   // (fill the specks left at the old stripes' edges)
-  for (let k = 0; k < W*H; k++){ const r = REG[k]; if (!r || r === 4) continue; const j = k*4, shirtPx = isF[k] === 1;   /* (the polo's light and dark stripes and its collar; not skin, not the khaki shorts) */ let paint = false, skinPx = false;
+  const isF = new Uint8Array(W*H); for (let k = 0; k < W*H; k++){ const r = REG[k], j = k*4; if ((r === 1 || r === 2 || (r === 4 && PY[k] > -.47)) && (sat(j) < .22 || Math.max(orig.data[j], orig.data[j + 1], orig.data[j + 2]) < 95)) isF[k] = 1; }
+  const shirtReg = k => REG[k] === 1 || REG[k] === 2 || (REG[k] === 4 && PY[k] > -.47);
+  for (let pass = 0; pass < 3; pass++){ const nx = isF.slice(); for (let y = 4; y < H - 4; y++) for (let x = 4; x < W - 4; x++){ const k = y*W + x; if (isF[k] || !shirtReg(k)) continue;
+    const any = (d) => isF[k + d] || isF[k + 2*d] || isF[k + 3*d] || isF[k + 4*d]; if ((any(-W) && any(W)) || (any(-1) && any(1))) nx[k] = 1; } isF.set(nx); }   // (fill the thin specks and lines left at the old stripes' edges: anything with shirt on both sides)
+  for (let k = 0; k < W*H; k++){ let r = REG[k]; if (r === 4 && isF[k]) r = 1; if (!r || r === 4 || r === 5) continue; const j = k*4, shirtPx = isF[k] === 1;   /* (the polo's hem by the hips counts as shirt: it no longer peeks out under everything) */   /* (the polo's light and dark stripes and its collar; not skin, not the khaki shorts) */ let paint = false, skinPx = false;
     if (r === 1 && shirtPx) paint = true; else if (r === 2 && (shirtPx || long)) { if (tank) skinPx = true; else paint = true; } else if (r === 3 && long && PY[k] > -.62) paint = true;   // (long sleeves to the wrist)
     if (skinPx){ out.data[j] = T.skin[0]*blur[k]/T.shirtLum*.9; out.data[j + 1] = T.skin[1]*blur[k]/T.shirtLum*.9; out.data[j + 2] = T.skin[2]*blur[k]/T.shirtLum*.9; continue; }
     if (!paint) continue; const x = PX[k], y = PY[k], z = PZ[k], front = z > 0; let c = base;
@@ -4706,13 +4712,55 @@ function garmentTexture(id){ if (_gtex.has(id)) return _gtex.get(id); const G = 
     if (dot && (Math.floor((y + 2)/.02) + Math.floor((x + 2)/.02)) % 5 === 0) c = dot;
     if (ss && r !== 1 && Math.abs(Math.abs(z) - .0) < .5 && Math.floor((Math.atan2(z, x) + 4)*9) % 4 === 0) c = ss;   // (three stripes down the sleeves)
     if (trim && ((r === 2 && !long && y < -.12) || (r === 1 && y > .14 && Math.abs(x) < .09))) c = trim;   // (ringer cuffs and collar)
-    let sh = clamp(blur[k]/T.shirtLum, .55, 1.25); if (G.heather) sh *= .92 + ((k*2654435761) >>> 24)/255*.16; if (G.fleece) sh *= .9 + ((k*40503) >>> 26)/63*.2;
+    let sh = clamp(blur[k]/T.shirtLum, .55, 1.25);
+    if (G.type === 'hoodie'){ const ax = Math.abs(x), rib = .9 + .1*Math.abs(Math.sin((r === 3 ? z : x)*900));
+      if (r === 3 && Math.abs(x) > T.armX - .06) sh *= rib*.94;   // (ribbed cuffs)
+      if (r === 1 && y < -.405) sh *= rib*.94;   // (the ribbed waistband)
+      if (r === 1 && front && y > -.385 && y < -.2){ const hw = .115 - (y + .385)*.25, slant = y > -.25 ? .085 - (y + .25)*.6 : hw; const edge = Math.min(Math.abs(ax - Math.min(hw, slant)), y - -.385, -.2 - y);
+        if (ax < Math.min(hw, slant) + .004){ sh *= .95; if (edge < .005) sh *= .86; } }   // (the kangaroo pocket: its seams and its slanted hand openings)
+      if (r === 1 && front && y > .02 && y < .16 && Math.abs(ax - .032) < .0045){ c = G.cord ? hex(G.cord) : base.map(v2 => v2*.86); if (y < .035) c = [60, 60, 60]; }   // (the drawstrings, with their tips)
+    }
+    if (G.heather) sh *= .92 + ((k*2654435761) >>> 24)/255*.16; if (G.fleece) sh *= .9 + ((k*40503) >>> 26)/63*.2;
     let R2 = c[0]*sh, G2 = c[1]*sh, B2 = c[2]*sh;
     for (const p of prints){ const onBack = p.at === 'back'; if (r !== 1 || onBack === front) continue; const cxp = p.at === 'left' ? .09 : 0, cyp = p.at === 'left' ? .03 : p.at === 'back' ? -.04 : -.02; const u = .5 + (onBack ? -(x - cxp) : (x - cxp))/p.w, vv = .5 - (y - cyp)/p.h; if (u < 0 || u >= 1 || vv < 0 || vv >= 1) continue;
       const pi = (Math.floor(vv*p.ph)*p.pw + Math.floor(u*p.pw))*4, al = p.img.data[pi + 3]/255; if (al > 0){ R2 = R2*(1 - al) + p.img.data[pi]*sh*al; G2 = G2*(1 - al) + p.img.data[pi + 1]*sh*al; B2 = B2*(1 - al) + p.img.data[pi + 2]*sh*al; } }
     out.data[j] = Math.min(255, R2); out.data[j + 1] = Math.min(255, G2); out.data[j + 2] = Math.min(255, B2); }
   cx.putImageData(out, 0, 0); const tex = new THREE.CanvasTexture(cv); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; _gtex.set(id, tex); return tex; }
-const REAL = { glb: null, loading: false, on: () => !!REAL.glb && gfx >= 2 && !REAL.off };
+/* Sunglasses: real models, worn on the real face (their own frame shape, frame color and lens tint; mirrored lenses shine) */
+const SHADES = {
+  oak_holbrook: { n: 'Oakley Holbrook', style: 'holbrook', frame: '#1b1b1b', lens: '#2a64c8', mirror: true, say: 'Matte black frame, Prizm Sapphire mirror lenses' },
+  oak_frogskins: { n: 'Oakley Frogskins', style: 'wayfarer', frame: '#f1f1ee', lens: '#d2452a', mirror: true, say: 'Polished white frame, Prizm Ruby lenses' },
+  oak_radar: { n: 'Oakley Radar EV Path', style: 'shield', frame: '#f4f4f2', lens: '#c03a5c', mirror: true, say: 'Sport shield with Prizm Road lenses' },
+  oak_sutro: { n: 'Oakley Sutro', style: 'shield', frame: '#1b1b1b', lens: '#e0a020', mirror: true, say: 'Big cycling shield, Prizm 24K gold mirror' },
+  rb_wayfarer: { n: 'Ray-Ban Original Wayfarer', style: 'wayfarer', frame: '#141414', lens: '#36452f', say: 'Black frame, classic green G-15 lenses' },
+  rb_aviator: { n: 'Ray-Ban Aviator Classic', style: 'aviator', frame: '#c9a24a', lens: '#3a4934', metal: true, say: 'Gold metal frame, green G-15 lenses' },
+  rb_round: { n: 'Ray-Ban Round Metal', style: 'round', frame: '#b08d57', lens: '#4a3a2c', metal: true, say: 'Round gold frame, brown lenses' },
+  beach_pink: { n: 'Pink beach sunglasses', style: 'round', frame: '#f06292', lens: '#5a3a4a', say: 'Plastic, fun, and cheap' },
+  beach_black: { n: 'Black sport sunglasses', style: 'shield', frame: '#222222', lens: '#2a2a30', say: 'Wrap-around and tough' } };
+const shadesOf = v => v?.startsWith?.('sg:') ? SHADES[v.slice(3)] : null;
+function buildShades(sg){ const G = new THREE.Group(), fr = new THREE.MeshStandardMaterial({ color: sg.frame, roughness: sg.metal ? .25 : .45, metalness: sg.metal ? .9 : .05 }),
+    ln = new THREE.MeshStandardMaterial({ color: sg.lens, roughness: .08, metalness: sg.mirror ? .85 : .2, emissive: sg.mirror ? sg.lens : '#000000', emissiveIntensity: sg.mirror ? .25 : 0, transparent: true, opacity: sg.mirror ? .97 : .9, side: THREE.DoubleSide });
+  const outline = (st, sx = 1) => { const pts = [], N = 28; for (let i = 0; i < N; i++){ const a = i/N*TAU, c = Math.cos(a), s2 = Math.sin(a); let x, y;
+      if (st === 'round'){ x = c*.022; y = s2*.022; }
+      else if (st === 'aviator'){ const inner = -c*sx; x = c*.028; y = s2 > 0 ? s2*.019 : s2*(.026 + .008*Math.max(0, inner)); if (s2 < 0) x -= sx*.004*(-s2); }   // (the teardrop: flat-ish brow, the lens dropping deepest toward the nose)   // (the teardrop: deeper toward the nose... and the outer bottom)
+      else { const hw = st === 'holbrook' ? .027 : .026, hh = st === 'holbrook' ? .019 : .02, p = 6, sq = v => Math.sign(v)*Math.pow(Math.abs(v), 2/p); x = sq(c)*hw*(s2 < 0 ? .9 : 1.04); y = sq(s2)*hh; if (st === 'wayfarer' && s2 > 0) x += sx*.003*s2; }
+      pts.push(new THREE.Vector2(x, y)); } return pts; };
+  const frameW = sg.metal ? .0022 : .0055, depth = sg.metal ? .002 : .005;
+  if (sg.style === 'shield'){ const pts = []; for (let i = 0; i <= 40; i++){ const f = i/40, x = (f - .5)*.142, top = .022 - Math.pow(Math.abs(x)/.071, 4)*.006, bot = -.024 + Math.pow(Math.abs(x)/.071, 2)*.012 + Math.max(0, .012 - Math.abs(x))*1.1; pts.push([x, top, bot]); }
+    const sh = new THREE.Shape(); pts.forEach(([x, t], i) => i ? sh.lineTo(x, t) : sh.moveTo(x, t)); for (let i = pts.length - 1; i >= 0; i--) sh.lineTo(pts[i][0], pts[i][2]);
+    const lg = new THREE.ShapeGeometry(sh, 6), P = lg.attributes.position; for (let i = 0; i < P.count; i++){ const x = P.getX(i); P.setZ(i, .008 - x*x*3.2); } lg.computeVertexNormals(); G.add(new THREE.Mesh(lg, ln));   // (one lens that wraps round the face)
+    const top = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x, t]) => new THREE.Vector3(x, t + .001, .009 - x*x*3.2))), 30, .003, 6), fr); G.add(top); }
+  else for (const sx of [1, -1]){ const o = outline(sg.style, sx), cx0 = sx*.033, wrap = sx*.12, lens = new THREE.Shape(o), ring = new THREE.Shape(o.map(v => v.clone().multiplyScalar(1 + frameW/Math.max(.015, v.length())))); ring.holes.push(new THREE.Path(o));
+    const L = new THREE.Mesh(new THREE.ShapeGeometry(lens, 4), ln), F = new THREE.Mesh(new THREE.ExtrudeGeometry(ring, { depth, bevelEnabled: false, curveSegments: 4 }), fr);
+    for (const m of [L, F]){ m.position.set(cx0, 0, m === F ? -depth/2 : 0); m.rotation.y = wrap; G.add(m); } }
+  if (sg.style !== 'shield'){ const bridge = new THREE.Mesh(new THREE.TorusGeometry(.0075, sg.metal ? .0013 : .0028, 6, 12, Math.PI), fr); bridge.position.set(0, sg.style === 'aviator' ? .006 : .004, .002); G.add(bridge);
+    if (sg.style === 'aviator'){ const b2 = new THREE.Mesh(new THREE.CylinderGeometry(.0011, .0011, .03, 6), fr); b2.rotation.z = Math.PI/2; b2.position.set(0, .019, .001); G.add(b2); } }   // (an aviator's double bridge)
+  for (const sx of [1, -1]){ const t = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(sx*.071, .01, -.004), new THREE.Vector3(sx*.077, .011, -.05), new THREE.Vector3(sx*.076, .008, -.088), new THREE.Vector3(sx*.07, -.012, -.1)]), 16, sg.metal ? .0013 : .0028, 6), fr); G.add(t);   // (the arms, back over the ears)
+    if (sg.style !== 'shield'){ const hinge = new THREE.Mesh(new THREE.BoxGeometry(.008, .008, .007), fr); hinge.position.set(sx*.066, .01, -.002); G.add(hinge); } }
+  G.traverse(o => { if (o.isMesh) o.castShadow = false; }); return G; }
+const SHADES_FIT = { up: 0, fw: .031, s: 1 };   // (from the eyes: the lenses sit about 3 cm in front of them)
+const HOOD_FIT = { w: .1, d: .085, tube: .019, up: 0, fw: 0, bw: .13, bh: .16, bt: .045, by: -.1, tilt: .12 };   // (sizes in metres around the real model's neck)
+const REAL = { glb: null, loading: false, on: () => !!REAL.glb && !REAL.off };   // (on every device now: the simple figure couldn't show stripes, logos or hoods, so clothes looked different on slower iPads)
 function loadReal(){ if (REAL.loading) return; REAL.loading = true; new GLTFLoader().load('models/person_m01.glb.wasm', g => { g.scene.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; for (const mt of [].concat(o.material)) if (/opacity/i.test(mt.name)){ mt.alphaTest = .5; mt.transparent = false; mt.side = THREE.DoubleSide; } } }); REAL.glb = g; }, undefined, () => { REAL.off = true; }); }
 const _rv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], _rq = new THREE.Quaternion(), _rq2 = new THREE.Quaternion(), _rm = new THREE.Matrix4();
 function attachReal(root){ const u = root.userData, s = SkeletonUtils.clone(REAL.glb.scene), B = {}, bn = n => s.getObjectByName(n) || s.getObjectByName(n.replace(/ /g, '_')) || s.getObjectByName(n.replace(/ /g, ''));
@@ -4727,9 +4775,15 @@ function attachReal(root){ const u = root.userData, s = SkeletonUtils.clone(REAL
   for (const f of follow) f.o.traverse(o => { const i = hide.indexOf(o); if (i >= 0) hide.splice(i, 1); });
   if (!RTEX.prep) prepRealTex(REAL.glb); let bodyMesh = null; s.traverse(o => { if (o.isSkinnedMesh && !bodyMesh) bodyMesh = o; }); if (bodyMesh){ bodyMesh.material = Array.isArray(bodyMesh.material) ? bodyMesh.material.map(mt => mt.clone()) : bodyMesh.material.clone(); }   /* (a single material stays single: a list without geometry groups draws nothing) */   // (its own materials, so its shirt is its own)
   const bodyMat = bodyMesh && [].concat(bodyMesh.material)[RTEX.prep?.bodyIndex ?? 0], origMap = bodyMat?.map;
-  const hood = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10, 0, TAU, 0, Math.PI*.55), new THREE.MeshStandardMaterial({ color: 0x9a9a9a, roughness: .9, side: THREE.DoubleSide })); hood.scale.set(.13, .1, .1); hood.castShadow = true; hood.visible = false;   // (a hood resting on the shoulders, for hoodies)
-  { const nw = W(B.neck), hp = nw.clone().addScaledVector(fwd, -.085).addScaledVector(up, -.01); hood.position.copy(hp); hood.lookAt(hp.clone().addScaledVector(fwd, -1).addScaledVector(up, .6)); s.add(hood); B.spine2.attach(hood); }
-  return u.real = { s, B, bindQ, hipH, rest, hide, follow, muK: '', bodyMat, origMap, hood, shirt: undefined }; }
+  // a hoodie's hood, down: a thick rolled neckline that crosses over in a V at the front (hiding the polo's collar), and the hood itself lying on the upper back
+  const hoodM = new THREE.MeshStandardMaterial({ color: 0x9a9a9a, roughness: .95 }), hood = new THREE.Group(); hood.visible = false;
+  { const HD = HOOD_FIT, P = (x, y, z) => new THREE.Vector3(x*HD.w, y, z*HD.d), roll = new THREE.CatmullRomCurve3([P(.012, -.105, .9), P(.55, -.04, .82), P(.9, .0, .25), P(.78, -.01, -.6), P(0, -.03, -1), P(-.78, -.01, -.6), P(-.9, .0, .25), P(-.55, -.04, .82), P(-.012, -.105, .9)]);
+    const rm = new THREE.Mesh(new THREE.TubeGeometry(roll, 48, HD.tube, 10, false), hoodM); rm.castShadow = true; hood.add(rm);
+    const back = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12, 0, TAU, 0, Math.PI/2), hoodM); back.scale.set(HD.bw, HD.bt, HD.bh); back.rotation.x = -Math.PI/2 + HD.tilt; back.position.set(0, HD.by, -HD.d*1.02); back.castShadow = true; hood.add(back);   // (the hood, a soft dome flat against the back)
+    const nw = W(B.neck).addScaledVector(up, HD.up).addScaledVector(fwd, HD.fw); hood.position.copy(nw); hood.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, up, fwd)); s.add(hood); B.spine2.attach(hood); }
+  const eyes = [bn('Bip01 LEye'), bn('Bip01 REye')], mount = new THREE.Object3D();   // (where sunglasses go: between the eyes, facing forward, riding on the head)
+  { const mid = eyes[0] && eyes[1] ? W(eyes[0]).add(W(eyes[1])).multiplyScalar(.5) : W(B.head).addScaledVector(up, .099).addScaledVector(fwd, .086); mount.position.copy(mid.addScaledVector(fwd, SHADES_FIT.fw).addScaledVector(up, SHADES_FIT.up)); mount.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, up, fwd)); s.add(mount); B.head.attach(mount); }
+  return u.real = { s, B, bindQ, hipH, rest, hide, follow, muK: '', bodyMat, origMap, hood, mount, shirt: undefined, shades: undefined }; }
 function humanSync(m){ const u = m.userData; if (u.kind !== 'swimmer') return; if (!REAL.glb && !REAL.off) loadReal(); if (!REAL.on()){ if (u.real && u.real.s.visible){ u.real.s.visible = false; u.real.layered = false; for (const o of u.real.hide) o.layers.set(0); } return; }   // (the simple figure comes back)
   const R = u.real || attachReal(m); if (!R){ REAL.off = true; return; } const { s, B } = R; if (s.parent !== m.parent && m.parent) m.parent.add(s); s.visible = m.visible; if (!m.visible) return;
   if (!R.layered){ R.layered = true; for (const o of R.hide) o.layers.set(31); }   // (the simple figure's meshes go to a layer no camera draws, whatever the clothes code does with them)
@@ -4747,8 +4801,9 @@ function humanSync(m){ const u = m.userData; if (u.kind !== 'swimmer') return; i
   for (const [id, ua, fa, h, f2] of [['la', B.lua, B.lfa, B.lh, B.lf2], ['ra', B.rua, B.rfa, B.rh, B.rf2]]){ const A = u.arms[id], sh = P(A.sh, 0, 0, 0, v()), el = P(A.el, 0, 0, 0, v()), wr = P(A.el, .3, 0, 0, v()), tip = P(A.el, .42, 0, 0, v()); aim(ua, fa, sh, el); aim(fa, h, el, wr); aim(h, f2, wr, tip); }
   for (const [id, th, ca, ft, to] of [['ll', B.lth, B.lca, B.lft, B.lto], ['rl', B.rth, B.rca, B.rft, B.rto]]){ const L = u.legs[id], hp = P(L.hp, 0, 0, 0, v()), kn = P(L.kn, 0, 0, 0, v()), an = P(L.kn, -.43, -.02, 0, v()), toe = P(L.sh || L.ft, -.1, 0, 0, v()); aim(th, ca, hp, kn); aim(ca, ft, kn, an); aim(ft, to, an, toe); }
   // the shirt they're wearing: a shop garment painted onto the body (or a plain tee in a color), a hood for hoodies
-  { const want = m === player ? (save.wear?.shirt ?? null) : null; if (R.shirt !== want && R.bodyMat && RTEX.prep){ R.shirt = want; let id = null; if (want?.startsWith?.('g:')) id = want.slice(2); else if (want){ id = 'plain:' + want; if (!GARMENTS[id]) garment(id, 'tee', want); }
-      R.bodyMat.map = id ? garmentTexture(id) || R.origMap : R.origMap; R.bodyMat.needsUpdate = true; const G = id && GARMENTS[id]; R.hood.visible = G?.type === 'hoodie'; if (R.hood.visible) R.hood.material.color.set(G.col); } }
+  { const want = m === player ? (save.wear?.shirt ?? null) : (u.otherWear?.shirt ?? null); if (R.shirt !== want && R.bodyMat && RTEX.prep){ R.shirt = want; let id = null; if (want?.startsWith?.('g:')) id = want.slice(2); else if (want){ id = 'plain:' + want; if (!GARMENTS[id]) garment(id, 'tee', want); }
+      R.bodyMat.map = id ? garmentTexture(id) || R.origMap : R.origMap; R.bodyMat.needsUpdate = true; const G = id && GARMENTS[id]; R.hood.visible = G?.type === 'hoodie'; if (R.hood.visible) R.hood.children[0].material.color.set(G.col); } }
+  { const want = (m === player ? save.wear?.shades : u.otherWear?.shades) || null; if (R.shades !== want){ R.shades = want; for (const c of [...R.mount.children]) R.mount.remove(c); const sg = shadesOf(want); if (sg) R.mount.add(buildShades(sg)); } }   // sunglasses on the real face
   // gear the player wears moves to the real head (and back)
   const headW = B.head.getWorldPosition(new THREE.Vector3()).addScaledVector(upv, .1), rigHead = P(u.body, .64, 0, 0, v()), dl = u.body.worldToLocal(headW.clone()).sub(u.body.worldToLocal(rigHead.clone()));
   for (const f of R.follow) f.o.position.copy(f.base).add(dl); }
@@ -4813,7 +4868,7 @@ function showGear(m, has, dry = false, wear = null){   // (dry: walking around o
   if (g.cap) g.cap.visible = !dry; if (g.street) for (const o of g.street) o.visible = dry; if (g.suit) for (const o of g.suit) o.visible = !dry;   // (the swimsuit hides under the street clothes)
   g.capM.color.set(has('goldcap') ? 0xf5c030 : 0x1f5fe0); g.capM.metalness = has('goldcap') ? .7 : 0;
   if (g.wear){ const w = (dry && wear) || {}, sc = shirtColor(w.shirt); if (g.shirtM.userData.c !== sc){ g.shirtM.userData.c = sc; g.shirtM.color.set(sc); }   // what you bought on the Promenade (on land only)
-    for (const k in g.wear){ const on = (!!w[k] || (k === 'shoes' && dry)) && !(k === 'shoes' && SHOES_OFF && m === player); for (const o of g.wear[k]) o.visible = on; if (on){ g.wearM[k].color.set(w[k] || '#f4f4f0'); if (k === 'shades') g.wearM[k].emissive.set(w[k] || '#111111'); } } }   // (shades glow a little in their own color, so gold looks gold)   // (on land you always have sneakers on: white ones, till you buy some)
+    for (const k in g.wear){ const on = (!!w[k] || (k === 'shoes' && dry)) && !(k === 'shoes' && SHOES_OFF && m === player); for (const o of g.wear[k]) o.visible = on; if (on){ const cv = k === 'shades' ? shadesOf(w[k])?.lens || '#111111' : w[k] || '#f4f4f0'; g.wearM[k].color.set(cv); if (k === 'shades') g.wearM[k].emissive.set(cv); } } }   // (shades glow a little in their own color, so gold looks gold)   // (on land you always have sneakers on: white ones, till you buy some)
 }
 function updateGearLook(m, dry){ showGear(m, hasGear, dry, save.wear); }
 let diveLight = null;
@@ -7269,7 +7324,7 @@ const STORE_KIND = { 'JOHN REED Fitness': 'gym', 'Sephora': 'beauty', 'MAC Cosme
   'Sole & Laces': 'shoes', 'Oakley': 'shades', 'Uniqlo': 'clothes', 'Gallini': 'gift', 'Seasons By': 'clothes', '2bella': 'clothes', 'Cherokee of California': 'clothes',   // (Gallini, Seasons By, 2bella, Cherokee: what they sell is a guess)
   'See Sea': 'gift', 'Dodgers Clubhouse': 'clothes', 'Trastevere': 'food', "Carlo's Bake Shop": 'bakery', 'HOLEY MOLLY': 'bakery' };
 const STORE_HELLO = { clothes: 'Racks and racks of clothes', shoes: 'Shoes all the way up the walls', food: 'Something smells good!', bakery: 'Fresh out of the oven', icecream: 'So many flavors!', books: 'Shelves full of books. Tap Read a book!',
-  tech: 'Phones and computers to try out', toys: 'Puzzles, games and stuffed animals', candy: 'Bins and bins of candy', beauty: 'Makeup and perfume', shades: 'Gifts and souvenirs', movies: 'Popcorn! Movies are showing',
+  tech: 'Phones and computers to try out', toys: 'Puzzles, games and stuffed animals', candy: 'Bins and bins of candy', beauty: 'Makeup and perfume', shades: 'Sunglasses to try on', movies: 'Popcorn! Movies are showing',
   gym: 'Walk up to a treadmill, a bike, the weights or the DJ booth', vacant: 'This shop is empty right now. For lease!', gacha: 'Capsule toys and claw machines!', golf: 'Mini golf! Walk up to a tee to play', illusions: 'Things are not what they seem! Try every room', pickle: 'Pickleball! Walk onto the court to play', froyo: 'Fill your own cup at the machines, add toppings, then weigh it', soon: 'Opening soon! Come back and see', gallery: 'Contemporary art and art made with technology. Walk up to an artwork to read about it, or paint your own at the easel', vr: 'Virtual reality! Walk up to a headset', tattoo: 'Real tattoos are for grown-ups. Temporary ones are for everybody!', theatre: 'A little stage: climb up and perform!', gift: 'Little treasures on every shelf' };
 let PROM_ROOMS = null;
 const GENERIC_SHOPS = [];   // (no made-up shops any more: every shop is a real one, and a front with no shop is just a window)
@@ -7284,13 +7339,15 @@ const WATER_CUP = M('💧', 'Cup of water', 0, 'drink', { water: true, say: 'Fre
 const COLORS = [['Red', '#e53935'], ['Yellow', '#fdd835'], ['Green', '#43a047'], ['Blue', '#1e88e5'], ['Purple', '#8e24aa'], ['Pink', '#f06292'], ['Black', '#222222'], ['White', '#f4f4f0']];
 const SPRING_COL = '#00e5ff', springShoes = () => save.wear?.shoes === SPRING_COL;   // (spring shoes: bright cyan soles; wear other shoes and they're off)
 const CAPS = COLORS.slice(0, 7).map(([c, h]) => M('🧢', `${c} cap`, 30, 'wear', { slot: 'hat', col: h }));
+const SHADES_P = { oak_holbrook: 85, oak_frogskins: 80, oak_radar: 95, oak_sutro: 90, rb_wayfarer: 75, rb_aviator: 80, rb_round: 70, beach_pink: 20, beach_black: 25 };
+const SHADES_ITEM = id => M('🕶️', SHADES[id].n, SHADES_P[id], 'wear', { slot: 'shades', col: SHADES[id].lens, sg: id, say: SHADES[id].say });
 const STORE_MENU = {
   food: [M('🍔', 'Burger', 12), M('🍟', 'Fries', 6), M('🍕', 'Pizza slice', 8), M('🍋', 'Lemonade', 5, 'drink')],
   bakery: [M('🧁', 'Cupcake', 8), M('🍪', 'Cookie', 5), M('🥐', 'Croissant', 6), M('🍰', 'Slice of cake', 10)],
   candy: [M('🍭', 'Giant lollipop', 10), M('🍬', 'Gummy bears', 6), M('🍫', 'Chocolate bar', 6), M('🌈', 'Rainbow sour belts', 6)],
   clothes: [...COLORS.map(([c, h]) => M('👕', `${c} T-shirt`, 40, 'wear', { slot: 'shirt', col: h })), CAPS[0], CAPS[3]],
   shoes: [M('🦘', 'Spring shoes', 120, 'wear', { slot: 'shoes', col: SPRING_COL, say: 'Boing! Jump (J) about three times as high while you wear them' }), ...[['White', '#f4f4f0'], ['Red', '#e53935'], ['Black', '#222222'], ['Blue', '#1e88e5'], ['Pink', '#f06292'], ['Neon green', '#76ff03']].map(([c, h]) => M('👟', `${c} sneakers`, 50, 'wear', { slot: 'shoes', col: h }))],
-  shades: [['Black', '#111111'], ['Pink', '#f06292'], ['Gold', '#d4a020'], ['Blue mirror', '#2f80ed'], ['Red', '#e53935']].map(([c, h]) => M('🕶️', `${c} sunglasses`, 30, 'wear', { slot: 'shades', col: h })),
+  shades: ['beach_pink', 'beach_black', 'rb_wayfarer'].map(id => SHADES_ITEM(id)),
   books: 'books',   // (bookshops: read any book for free, or buy one to take with you; see BOOKS)
   toys: [M('🧸', 'Teddy bear', 30, 'hug'), M('🎲', 'Snakes & Ladders', 25, 'game'), M('🪀', 'Yo-yo', 10, 'play', { say: 'Up and down, up and down!' }), M('🦆', 'Rubber duck', 8, 'play', { say: 'Squeak squeak!' }), M('🧩', 'Puzzle', 20, 'puzzle'), M('🪁', 'Kite', 20, 'kite')],
   tech: [M('📱', 'Phone', 150, 'selfie'), M('🎧', 'Headphones', 80, 'wear', { slot: 'phones', col: '#222222' }), M('⌚', 'Watch', 100, 'time')],
@@ -7299,6 +7356,7 @@ const STORE_MENU = {
   movies: [M('🎟️', 'Ticket: Ocean Wonders', 10, 'movie'), M('🍿', 'Popcorn', 8), M('🥤', 'Soda', 5, 'drink'), M('🍫', 'Movie candy', 5)],
   theatre: [M('🎟️', 'Ticket to the show', 10, 'movie'), M('🍪', 'Cookie', 5)] };
 const BRAND_MENU = {   // what the real places sell (a few favorites each)
+  'Oakley': ['oak_holbrook', 'oak_frogskins', 'oak_radar', 'oak_sutro'].map(id => SHADES_ITEM(id)), 'Sunglass Hut': ['rb_wayfarer', 'rb_aviator', 'rb_round', 'oak_holbrook'].map(id => SHADES_ITEM(id)), 'Sunsations': ['beach_pink', 'beach_black'].map(id => SHADES_ITEM(id)),
   // the clothing stores: each brand's own garments (a first pass from what each is known for; matching their real current catalogs comes later)
   'Abercrombie & Fitch': [M('👕', 'Moose logo tee', 45, 'wear', { slot: 'shirt', col: '#f4f4f0', g: 'af_moose_tee' }), M('🧥', 'ABERCROMBIE logo hoodie', 80, 'wear', { slot: 'shirt', col: '#9a9a9a', g: 'af_logo_hoodie' }), M('👕', 'Waffle henley', 55, 'wear', { slot: 'shirt', col: '#e9e1cf', g: 'af_henley' })],
   'Zara': [M('👕', 'Basic white tee', 25, 'wear', { slot: 'shirt', col: '#f4f4f2', g: 'zara_tee' }), M('👕', 'Striped knit tee', 35, 'wear', { slot: 'shirt', col: '#1f2a44', g: 'zara_stripe' }), M('👕', 'Black textured polo', 40, 'wear', { slot: 'shirt', col: '#1d1d1f', g: 'zara_polo' }), M('🧥', 'Oversized hoodie', 50, 'wear', { slot: 'shirt', col: '#c9c3b6', g: 'zara_hoodie' })],
@@ -8420,7 +8478,6 @@ $('boothClose').onclick = closeBooth;
 function zapTo(b){ const o = ocean; $('boothPanel').hidden = true; let z = $('zap'); if (!z){ z = document.createElement('div'); z.id = 'zap'; document.body.appendChild(z); }
   z.style.opacity = '1'; [523, 784, 1046, 1568].forEach((f, i) => sfx(f, .1, 'triangle', .05, i*.05)); sfx(200, .5, 'sawtooth', .03, 0, 1400);
   const go = () => setTimeout(() => { const [x, y] = landXY(b.s, b.t); o.x = x; o.y = y; o.vx = o.vy = 0; walkRef = 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3; o.onLand = true; mapGuide = null;
-    if (updPending && !updGoing){ paused = false; return updNow(); }   // (a new version is waiting: it loads during the jump, and you arrive in it)
     paused = false; graceAfterPause(); setTimeout(() => { z.style.opacity = '0'; banner(`🌀 ${b.name}`, b.more); }, 120); }, 380);
   if (b.pack) loadPack(b.pack).then(go); else if (b.id === 'sf' && !SF.walk) loadSF().then(go); else go(); }
 /* 3rd Street between Wilshire and California (the 1100 block), building by building from Google Street View (Jul 2025,
@@ -8810,6 +8867,10 @@ function smpFloors(s, t){ const L = smpLv(), out = []; out.esc = null;   // ever
 function smpWalkH(s, t){ const g = landH(s, t), L = [g, ...smpFloors(s, t)], below = L.filter(v => v <= walkRef + .6); let h = below.length ? Math.max(...below) : Math.min(...L);
   for (const b of LAND_BOXES) if (s > b[0] && s < b[2] && t > b[1] && t < b[3] && !(b[5] != null && walkRef < b[5]) && b[4] > h + .05) h = b[4];   // (the blocks, walls and counters)
   return h; }
+// other players are solid: you bump into them and slide around them instead of walking through (people on foot, at about shoulder width)
+function playerBump(o){ if (!others.size || !Number.isFinite(o.gh)) return; const R = .55/U;
+  for (const v of others.values()){ if (!(v.l === 1 || v.l === 4) || v.sx == null || Math.abs((v.sw ?? 0) - o.gh) > 1.2) continue; const dx = o.x - v.sx, dy = o.y - v.sy, d = Math.hypot(dx, dy);
+    if (d < R){ const k = d > 1e-6 ? R/d : 0; if (k){ o.x = v.sx + dx*k; o.y = v.sy + dy*k; } else o.x = v.sx + R; } } }
 function smpRail(o, x0, y0){ const [s, t] = landST(o.x, o.y); if (!inSMP(s, t) || !Number.isFinite(o.gh)) return; const F = smpFloors(s, t), y = o.gh;
   if ((y > landH(s, t) + 1.5 && !F.some(v => Math.abs(v - y) < .7)) || (F.esc != null && F.esc > y + .6 && F.esc < y + 2.4)){ o.x = x0; o.y = y0; o.vx = o.vy = 0; } }   // (the glass rails: you can't step off a balcony; or walk into an escalator's side)
 function smpPlaceName(s, t){ const L = smpLv(), y = ocean?.gh ?? 0;
@@ -11756,7 +11817,8 @@ function buildBeachVendors(g, P3){ const grp = new THREE.Group(), H = (s, t) => 
     VENDORS.push({ s, t, name: V.name, e: V.e }); });
   g.add(grp); }
 function vendorNear(o){ if (!o?.onLand || o.workout || o.car) return null; const [s, t] = landST(o.x, o.y); if (s < 120 || s > 165) return null; let best = null, bd = 2.3; for (const V of VENDORS){ const d = Math.hypot(V.s - s, V.t - t); if (d < bd){ bd = d; best = V; } } return best; }
-function placeAction(o){   // what you can do right where you're standing (or null)
+function placeAction(o){ const a = placeHere(o); if (a || !o || mode !== 'ocean' || o.workout || o.car) return a; const b = giftBuddy(); return b ? { label: `🎁 Give to ${b.name}`, go: openBag } : null; }   // (next to another player, with nothing else to do here: give them something)
+function placeHere(o){   // what you can do right where you're standing (or null)
   if (!o || mode !== 'ocean' || !o.onLand || o.car) return null;
   if (o.workout?.k === 'sit') return { label: '🧍 Stand up', go: stopWorkout }; if (o.workout?.k === 'slide') return null; if (o.workout?.k === 'spin') return { label: '🛑 Get off the spinner', go: stopWorkout };
   { const b = !o.workout && boothAt(o); if (b) return { label: '🌀 Use the teleport', go: () => openBooth(b) }; }
@@ -11808,7 +11870,7 @@ function placeAction(o){   // what you can do right where you're standing (or nu
   if (r.cat === 'gym' || r.cat === 'vacant' || r.cat === 'soon' || r.cat === 'gallery' || r.cat === 'illusions' || r.cat === 'pickle') return null;
   if (r.cat === 'books') return d > .8 ? { label: '📖 Read a book', go: openStoreHere } : null;
   if (r.cat === 'theatre') return d > .8 && d < r.D - 2.6 ? { label: '🎟️ Watch the show', go: openStoreHere } : null;
-  { const SHOP = { shoes: '👟 Shop for shoes', clothes: '👕 Shop for clothes', beauty: '💄 Shop here', gift: '🎁 Shop here', toys: '🧸 Shop for toys', candy: '🍬 Pick some candy', tattoo: '🐉 Temporary tattoos' }[r.cat];
+  { const SHOP = { shoes: '👟 Shop for shoes', clothes: '👕 Shop for clothes', shades: '🕶️ Try on sunglasses', beauty: '💄 Shop here', gift: '🎁 Shop here', toys: '🧸 Shop for toys', candy: '🍬 Pick some candy', tattoo: '🐉 Temporary tattoos' }[r.cat];
     if (SHOP && d > 1.2) return { label: SHOP, go: openStoreHere }; }   // (anywhere in the shop, by the shoes or the racks: you don't have to go to the counter)
   if (d <= r.D - 3.9) return null;
   return { label: r.cat === 'froyo' ? '⚖️ Weigh your cup' : r.cat === 'golf' ? '🍔 Snack bar' : r.cat === 'gacha' ? '🥚 Get a capsule toy' : storeMenu(r) === 'scoops' ? '🍦 Order ice cream' : r.cat === 'movies' ? '🎟️ Buy a ticket' : r.kind === 1 ? '🍴 Order food' : '🛍️ Buy something', go: openStoreHere }; }
@@ -11990,7 +12052,7 @@ function drawKite(o, m, hand){
   const P = U2.line.geometry.attributes.position, n = P.count; for (let k = 0; k < n; k++){ const f = k/(n - 1), sag = Math.sin(f*Math.PI)*.12*hand.distanceTo(U2.pos)*.15; P.setXYZ(k, lerp(hand.x, U2.pos.x, f), lerp(hand.y, U2.pos.y, f) - sag, lerp(hand.z, U2.pos.z, f)); } P.needsUpdate = true; }
 let biteT = -9, treat = null, treatObj = null, storeAt = null, storeDown = false, cone = [];
 const DOWN_MENU = [M('🧸', 'Plush toy', 20, 'hug'), M('🎲', 'Snakes & Ladders', 25, 'game'), M('🧩', 'Puzzle', 20, 'puzzle'), M('💿', 'Vinyl record', 20, 'tune'), M('📀', 'DVD: Ocean Wonders', 15, 'movie')];   // (downstairs at Barnes & Noble)
-const HEADWEAR = it => it.slot === 'hat' || it.slot === 'shades';   // (caps and sunglasses aren't in the game any more)
+const HEADWEAR = it => it.slot === 'hat' || (it.slot === 'shades' && !it.sg);   // (caps aren't in the game any more; sunglasses are real models now, the old colored ones are gone)
 const storeMenu = r => { const m = r.cat === 'froyo' ? 'froyo' : (SCOOPS[r.name] || r.cat === 'icecream') ? 'scoops' : BRAND_MENU[r.name] || STORE_MENU[r.cat] || STORE_MENU.gift; if (!Array.isArray(m)) return m;
   const l = m.filter(it => !HEADWEAR(it)); return l.length ? l : STORE_MENU.gift; };   // (a stand that only sold hats or sunglasses sells souvenirs now)
 function atCounter(o){   // the shop whose counter you're standing at (or null)
@@ -12035,13 +12097,19 @@ function renderStore(){
     if (!storeDown) return; const h = document.createElement('h3'); h.className = 'sect'; h.textContent = 'Toys, games & records'; box.appendChild(h); }
   const worn = save.wear || {}, list0 = menu === 'books' ? DOWN_MENU : menu, list = list0.some(it => ['eat', 'drink', 'lick', 'froyo'].includes(it.act)) ? [...list0, WATER_CUP] : list0;   // (anywhere that sells food or drinks gives you a cup of water free)
   for (const it of list){ const on = it.act === 'wear' && worn[it.slot] === wearKey(it);
-    card(`<div class="em">${it.slot === 'shades' && it.col ? `<svg viewBox="0 0 64 32" width="52" height="26"><path d="M2 8h60M30 10q2-3 4 0" stroke="#333" stroke-width="3" fill="none"/><ellipse cx="16" cy="16" rx="13" ry="10" fill="${it.col}" stroke="#333" stroke-width="2"/><ellipse cx="48" cy="16" rx="13" ry="10" fill="${it.col}" stroke="#333" stroke-width="2"/><path d="M8 12q5-4 10-1M40 12q5-4 10-1" stroke="rgba(255,255,255,.7)" stroke-width="2" fill="none"/></svg>` : it.e}</div><h3>${htmlText(it.n)}</h3><p>${it.water ? 'Free: just ask' : it.act === 'wear' ? 'Wear it around town' : it.act === 'movie' ? 'Watch the movie, Ocean Wonders' : ACT_SAY[it.act] ? 'Carry it around' : ''}</p>`, on ? "You're wearing it" : it.p ? `Buy · ${it.p} coins` : 'Free · ask for one', () => {
+    const cd = card(`<div class="em">${it.slot === 'shades' && it.col ? `<svg viewBox="0 0 64 32" width="52" height="26"><path d="M2 8h60M30 10q2-3 4 0" stroke="#333" stroke-width="3" fill="none"/><ellipse cx="16" cy="16" rx="13" ry="10" fill="${it.col}" stroke="#333" stroke-width="2"/><ellipse cx="48" cy="16" rx="13" ry="10" fill="${it.col}" stroke="#333" stroke-width="2"/><path d="M8 12q5-4 10-1M40 12q5-4 10-1" stroke="rgba(255,255,255,.7)" stroke-width="2" fill="none"/></svg>` : it.e}</div><h3>${htmlText(it.n)}</h3><p>${it.water ? 'Free: just ask' : it.act === 'wear' ? htmlText(it.say || 'Wear it around town') : it.act === 'movie' ? 'Watch the movie, Ocean Wonders' : ACT_SAY[it.act] ? 'Carry it around' : ''}</p>`, on ? "You're wearing it" : it.p ? `Buy · ${it.p} coins` : 'Free · ask for one', () => {
       if (it.p && !payFor(it.p, `the ${it.n.toLowerCase()}`)) return;
-      if (it.act === 'wear'){ closetAdd(it); save.wear = { ...(save.wear || {}), [it.slot]: wearKey(it) }; persist(); flushCloud(); closeStore(); if (it.slot === 'phones'){ const i = (Math.random()*SONGS.length)|0; playSong(i, 'hand'); banner('🎧 Headphones on!', `Now playing: ${SONGS[i].title}. Change songs in the 📱 music app`); } else banner(`You're wearing the ${it.n.toLowerCase()}!`, it.slot === 'shades' ? 'Tap View for your eyes: everything looks tinted' : 'Looking good'); return; }
+      if (it.act === 'wear'){ closetAdd(it); save.wear = { ...(save.wear || {}), [it.slot]: wearKey(it) }; persist(); flushCloud(); closeStore(); if (it.slot === 'phones'){ const i = (Math.random()*SONGS.length)|0; playSong(i, 'hand'); banner('🎧 Headphones on!', `Now playing: ${SONGS[i].title}. Change songs in the 📱 music app`); } else banner(`You're wearing the ${it.n.toLowerCase()}!`, it.slot === 'shades' ? 'Looking cool 😎' : 'Looking good'); return; }
       if (it.act === 'movie' && r.name === 'The Cube VR'){ closeStore(); startVR(ocean); return; }   // (a real VR swim, not a film)
       if (it.act === 'movie'){ closeStore(); playMovie(`now showing at ${r.name}`); return; }
       if (it.act === 'tattoo'){ save.tattoo = it.e; persist(); flushCloud(); closeStore(); heartsAt = time; banner(`${it.e} New tattoo!`, 'Look at your arm! (It\'s only temporary)'); return; }
-      give({ ...it, bites: it.bites || (it.act === 'drink' ? 4 : 3) }); closeStore(); banner(`You got the ${it.n.toLowerCase()}!`, it.act === 'play' ? `Tap ${playVerb(it.n)}` : ACT_SAY[it.act] || ''); }, on); }
+      give({ ...it, bites: it.bites || (it.act === 'drink' ? 4 : 3) }); closeStore(); banner(`You got the ${it.n.toLowerCase()}!`, it.act === 'play' ? `Tap ${playVerb(it.n)}` : ACT_SAY[it.act] || ''); }, on);
+    const owned = it.act === 'wear' && (save.closet || []).find(c => c.key === wearKey(it));   // bought it here? you can bring it back for your coins
+    if (owned && it.p){ const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'btn secondary'; const back = owned.p || it.p; rb.textContent = `↩️ Return it · +${back} coins`;
+      rb.onclick = () => { if (!rb.dataset.sure){ rb.dataset.sure = '1'; rb.textContent = `Sure? You get ${back} coins back`; return; }
+        save.closet = (save.closet || []).filter(c => c.key !== owned.key); if (save.wear?.[it.slot] === owned.key){ const w = { ...save.wear }; delete w[it.slot]; save.wear = w; }
+        save.coins = (save.coins || 0) + back; $('coinVal').textContent = save.coins; persist(); flushCloud(); sfx(660, .1, 'triangle', .05); banner(`Returned the ${it.n}`, `+${back} coins back`); renderStore(); };
+      cd.appendChild(rb); } }
   const slots = [...new Set(list.filter(it => it.act === 'wear').map(it => it.slot))].filter(k => worn[k]);   // take off what you're wearing (for free)
   for (const k of slots) card(`<div class="em">${{ hat: '🧢', shirt: '👕', shoes: '👟', shades: '🕶️' }[k]}</div><h3>Take it off</h3><p>${{ hat: 'Your cap', shirt: 'Back to your blue T-shirt', shoes: 'Your sneakers', shades: 'Your sunglasses' }[k]}</p>`, 'Take it off', () => {
     const w = { ...save.wear }; delete w[k]; save.wear = w; persist(); flushCloud(); sfx(520, .08, 'triangle', .05); renderStore(); }, false, 'secondary');
@@ -12103,7 +12171,7 @@ const BAG_MAX = 40, BAG_KEYS = ['e', 'n', 'p', 'act', 'say', 'bites', 'book', 'p
 const bagSafe = it => { if (!it) return null; try { const o = {}; for (const k of BAG_KEYS) if (it[k] != null && typeof it[k] !== 'function') o[k] = typeof it[k] === 'string' ? it[k].slice(0, 90) : it[k]; return JSON.parse(JSON.stringify(o)); } catch(e){ return null; } };   // (just what's needed to hold it again: online saves have to stay small)
 function bagPut(it, quiet){ const c = bagSafe(it); if (!c) return; save.bag = [c, ...(save.bag || [])].slice(0, BAG_MAX); persist(); flushCloud(); bagBadge(); if (!quiet) banner(`🎒 ${it.e} In your backpack`, `Your ${(it.n || 'thing').toLowerCase()} is safe in your backpack. Tap 🎒 to take it out`); }
 function give(it){ if (treat && treat !== it) bagPut(treat, true); treat = it; return it; }   // (hold something new: what you had goes in the backpack)
-function closetAdd(it){ const key = wearKey(it), C = save.closet || []; if (C.some(c => c.key === key)) return; save.closet = [...C, { key, slot: it.slot, e: it.e, n: it.n, col: it.col || null, g: it.g || null }]; }
+function closetAdd(it){ const key = wearKey(it), C = save.closet || []; if (C.some(c => c.key === key)) return; save.closet = [...C, { key, slot: it.slot, e: it.e, n: it.n, col: it.col || null, g: it.g || null, sg: it.sg || null, p: it.p || 0, shop: storeAt?.name || null }]; }
 function bagBadge(){ const b = $('bagBadge'); if (!b) return; const n = (save.bag || []).length; b.hidden = !n; b.textContent = n; }
 let bagArm = -1;
 function openBag(){ if (!playing() || paused) return; initAudio(); paused = true; ptr.down = false; bagArm = -1; renderBag(); $('bagPanel').hidden = false; resetPick(); }
@@ -12116,10 +12184,12 @@ function renderBag(){ const box = $('bagItems'), o = ocean; box.innerHTML = ''; 
   const bag = save.bag || [], closet = save.closet || [];
   $('bagNote').textContent = bag.length || treat ? `${bag.length} thing${bag.length === 1 ? '' : 's'} in your backpack. Everything you buy is kept here.` : 'Your backpack is empty. Everything you buy is kept here: buy something and see!';
   const door = atMyDoor(o), homeBtn = (it, take) => door && homeOK(it) ? [['🏠 Put it by your door', () => { take(); putAtHome(it); closeBag(); }]] : [];
-  head('✋ In your hand'); { const g = grid(); if (treat) card(g, `<div class="em">${treat.e}</div><h3>${htmlText(treat.n || '')}</h3><p>${htmlText(what(treat))}</p>`, [...homeBtn(treat, () => { treat = null; }), ['🎒 Put it away', () => { bagPut(treat, true); treat = null; renderBag(); }], ...(bagArm === -2 ? [['🗑️ Yes, throw it away', () => { treat = null; bagArm = -1; renderBag(); }, 'secondary']] : [['🗑️ Throw it away', () => { bagArm = -2; renderBag(); }, 'secondary']])]);
+  const gb = giftBuddy(), giveBtn = (it, take, back) => gb ? [[`🎁 Give to ${gb.name}`, () => { giveItem(gb, it, take, back); closeBag(); }]] : [];
+  if (gb){ head(`🎁 Give ${gb.name} some coins`); const g = grid(); for (const n of [5, 10, 25, 50, 100]) card(g, `<div class="em">🪙</div><h3>${n} coins</h3><p>${(save.coins || 0) >= n ? `You have ${save.coins}` : 'Not enough coins'}</p>`, (save.coins || 0) >= n ? [[`🎁 Give ${n}`, () => { giveCoins(gb, n); closeBag(); }]] : []); }
+  head('✋ In your hand'); { const g = grid(); if (treat) card(g, `<div class="em">${treat.e}</div><h3>${htmlText(treat.n || '')}</h3><p>${htmlText(what(treat))}</p>`, [...giveBtn(treat, () => { treat = null; }, c => give(c)), ...homeBtn(treat, () => { treat = null; }), ['🎒 Put it away', () => { bagPut(treat, true); treat = null; renderBag(); }], ...(bagArm === -2 ? [['🗑️ Yes, throw it away', () => { treat = null; bagArm = -1; renderBag(); }, 'secondary']] : [['🗑️ Throw it away', () => { bagArm = -2; renderBag(); }, 'secondary']])]);
     else card(g, `<div class="em">🤲</div><h3>Nothing</h3><p>Take something out of your backpack to hold it</p>`, []); }
   head('🎒 In your backpack'); { const g = grid(); if (!bag.length) card(g, `<div class="em">🎒</div><h3>Empty</h3><p>Shops, cafés and the market: what you buy comes here</p>`, []);
-    bag.forEach((it, i) => card(g, `<div class="em">${it.e}</div><h3>${htmlText(it.n || '')}</h3><p>${htmlText(what(it))}</p>`, [...homeBtn(it, () => { const L = [...(save.bag || [])]; L.splice(i, 1); save.bag = L; bagBadge(); }), ['✋ Take it out', () => { const L = [...(save.bag || [])], [x] = L.splice(i, 1); save.bag = L; if (treat) save.bag = [bagSafe(treat), ...save.bag].filter(Boolean); treat = x; persist(); flushCloud(); bagBadge(); closeBag(); banner(`${x.e} ${x.n}`, x.act === 'play' ? `Tap ${playVerb(x.n)}` : ACT_SAY[x.act] || 'In your hand'); }],
+    bag.forEach((it, i) => card(g, `<div class="em">${it.e}</div><h3>${htmlText(it.n || '')}</h3><p>${htmlText(what(it))}</p>`, [...giveBtn(it, () => { const L = [...(save.bag || [])]; L.splice(i, 1); save.bag = L; }, c => bagPut(c, true)), ...homeBtn(it, () => { const L = [...(save.bag || [])]; L.splice(i, 1); save.bag = L; bagBadge(); }), ['✋ Take it out', () => { const L = [...(save.bag || [])], [x] = L.splice(i, 1); save.bag = L; if (treat) save.bag = [bagSafe(treat), ...save.bag].filter(Boolean); treat = x; persist(); flushCloud(); bagBadge(); closeBag(); banner(`${x.e} ${x.n}`, x.act === 'play' ? `Tap ${playVerb(x.n)}` : ACT_SAY[x.act] || 'In your hand'); }],
       bagArm === i ? ['🗑️ Yes, throw it away', () => { const L = [...(save.bag || [])]; L.splice(i, 1); save.bag = L; bagArm = -1; persist(); flushCloud(); bagBadge(); renderBag(); }, 'secondary'] : ['🗑️ Throw it away', () => { bagArm = i; renderBag(); }, 'secondary']])); }
   { const H = save.homeDecor || []; if (H.length || door){ head('🏠 By your door at home'); const g = grid(); if (!H.length) card(g, `<div class="em">🪴</div><h3>Nothing yet</h3><p>Flowers and souvenirs: tap 🏠 Put it by your door</p>`, []);
     H.forEach((it, i) => card(g, `<div class="em">${it.e}</div><h3>${htmlText(it.n || '')}</h3><p>${HOME_FLOWER.test(it.n || '') ? 'In a pot by your door' : 'On the little table by your door'}</p>`, door ? [['🎒 Take it back', () => { const L = [...H]; L.splice(i, 1); save.homeDecor = L; bagPut(it, true); drawHomeDecor(); renderBag(); }, 'secondary']] : [])); } }
@@ -15770,11 +15840,12 @@ function mpTick(dt){
   const me = { n: (leagueBadge() + whoName()).slice(0, 20),   // your league badge shows on your name tag
     c: curChar().id, g: LOOK_GEAR.filter(id => hasGear(id)).join(',').slice(0, 60),
     x: Math.round(o.x), y: Math.round(o.y), w: +m.position.y.toFixed(2), a: +o.ang.toFixed(2), p: +m.rotation.z.toFixed(2),
-    l: o.workout?.k === 'sit' ? 4 : o.onShip ? 2 : o.onBoat ? 3 : o.onLand ? 1 : 0, d: +(o.depth || 0).toFixed(2) };
+    l: o.workout?.k === 'sit' ? 4 : o.onShip ? 2 : o.onBoat ? 3 : o.onLand ? 1 : 0, d: +(o.depth || 0).toFixed(2),
+    wr: ['shirt', 'shoes', 'shades'].map(k => save.wear?.[k] || '').join('|').slice(0, 80), sf: o.surfing && !o.onLand && !o.vehicle && !o.ride ? 1 : 0 };   // (sf: on a surfboard, so others see the board)   // what you're wearing, so everyone sees the same clothes on you
   const key = JSON.stringify(me); if (key === mpLast && (mpSendT = step, (o.mpIdle = (o.mpIdle || 0) + step) < 4)) return;   // still: resend only now and then so you don't vanish
   o.mpIdle = 0; mpLast = key; mpSay({ ...me, t: { '.sv': 'timestamp' } });
 }
-function dropOther(o){ if (o.model?.parent) o.model.parent.remove(o.model); if (o.tag?.parent) o.tag.parent.remove(o.tag); o.model = o.tag = null; }
+function dropOther(o){ if (o.board?.parent) o.board.parent.remove(o.board); o.board = null; if (o.model?.parent) o.model.parent.remove(o.model); if (o.tag?.parent) o.tag.parent.remove(o.tag); o.model = o.tag = null; }
 function drawOthers(t){
   let keep = null;
   if (others.size > 25 && ocean){ keep = new Set([...others.entries()].sort((a, b) => Math.hypot(a[1].x - ocean.x, a[1].y - ocean.y) - Math.hypot(b[1].x - ocean.x, b[1].y - ocean.y)).slice(0, 25).map(([k]) => k)); }
@@ -15787,9 +15858,13 @@ function drawOthers(t){
     o.sx += (o.x - o.sx)*k; o.sy += (o.y - o.sy)*k; o.sw += ((o.w ?? 0) - o.sw)*k; o.sa = lerpAngle(o.sa, o.a ?? 0, k);
     const m = o.model, u = m.userData; m.visible = true;
     m.position.set(o.sx*U, o.sw, o.sy*U); m.rotation.set(0, -o.sa, o.p ?? 0);
-    { const gear = (o.g || '').split(','); showGear(m, id => gear.includes(id), o.l === 1 || o.l === 4); }   // (their kit, and street clothes when they're walking around on land)
+    { const gear = (o.g || '').split(','), [shirt, shoes, shades] = (o.wr || '').split('|'); u.otherWear = { shirt: shirt || null, shoes: shoes || null, shades: shades || null }; showGear(m, id => gear.includes(id), o.l === 1 || o.l === 4, u.otherWear); }   // (their kit, and street clothes when they're walking around on land)
     if (o.l === 4 && u.kind === 'swimmer'){ poseWalk(m, 0, false); for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = 1.5; u.legs[l].kn.rotation.z = -1.5; } }   // (sitting on a bench or at a table)
-    else if (o.l && u.kind === 'swimmer') poseWalk(m, moving ? t*8 : 0, moving); else poseModel(m, moving ? null : RIDE_POSE, t*1.2);
+    else if (o.l && u.kind === 'swimmer') poseWalk(m, moving ? t*8 : 0, moving);
+    else if (o.sf && u.kind === 'swimmer'){ poseWalk(m, 0, false); u.legs.ll.hp.rotation.z = .24; u.legs.rl.hp.rotation.z = -.24; u.legs.ll.kn.rotation.z = -.3; u.legs.rl.kn.rotation.z = -.3; u.arms.la.sh.rotation.set(0, 1.35, Math.PI); u.arms.ra.sh.rotation.set(0, -1.35, Math.PI); }   // (standing on their board, arms out)
+    else poseModel(m, moving ? null : RIDE_POSE, t*1.2);
+    if (o.sf && !o.board){ o.board = surfBoard.clone(true); o.board.visible = true; oceanWorld.add(o.board); } else if (!o.sf && o.board){ o.board.parent?.remove(o.board); o.board = null; }   // their surfboard
+    if (o.board){ o.board.position.set(o.sx*U, o.sw - (u.kind === 'swimmer' ? 1.09 : .09), o.sy*U); o.board.rotation.set(0, -o.sa, u.kind === 'swimmer' ? (o.p ?? 0) - Math.PI/2 : (o.p ?? 0), 'YXZ'); }
     humanSync(m);   // (other players are real people too)
     o.tag.position.set(o.sx*U, o.sw + (o.l ? 1.2 : .9), o.sy*U); }
 }
@@ -15805,6 +15880,30 @@ const SEATCHAT = { with: null, lines: [], pollT: 0, closedFor: null, seen: new S
 function seatBuddy(){ const o = ocean; if (!o || o.workout?.k !== 'sit') return null; let best = null, bd = 2.6;   // (another player sitting within a couple of meters: the same bench or table)
   for (const [key, v] of others){ if (v.l !== 4) continue; const d = Math.hypot(v.x - o.x, v.y - o.y)*U; if (d < bd){ bd = d; best = { key, uid: key.split('_')[0], name: v.n || 'Player' }; } }
   if (best) best.friend = friends.some(f => f.uid === best.uid); return best; }
+/* ---------- Giving: hand something (from your hand or backpack) or some coins to a player standing next to you ----------
+   gifts/<id> { from, to, toSid, fromName, item (a backpack item as JSON) | coins, at }. Their game picks it up within a few seconds, adds it and
+   deletes it. From someone who isn't your friend, an item keeps its name only if it's something the game sells (so nothing typed reaches a stranger). */
+const GIFT = { pollT: 3, seen: new Set(), busy: false, known: null };
+function giftBuddy(){ const o = ocean; if (!o || !socialOn()) return null; let best = null, bd = 5;   // (another player within about 5 m)
+  for (const [key, v] of others){ const d = Math.hypot(v.x - o.x, v.y - o.y)*U; if (d < bd){ bd = d; const i = key.indexOf('_'); best = { key, uid: i > 0 ? key.slice(0, i) : key, sid: i > 0 ? key.slice(i + 1) : '', name: String(v.n || 'Player').replace(/^[^\p{L}\p{N}]+/u, '') || 'Player' }; } } return best; }
+const giftSend = (b, body) => fsWrite(`/gifts/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, { from: fbAuth.uid, to: b.uid, toSid: b.sid.slice(0, 12), fromName: whoName().slice(0, 30), ...body, at: Date.now() });
+async function giveCoins(b, n){ if ((save.coins || 0) < n) return; save.coins -= n; $('coinVal').textContent = save.coins; persist(); flushCloud();
+  try { await giftSend(b, { coins: n }); sfx(880, .12, 'triangle', .05); banner(`🎁 You gave ${b.name} ${n} coins`, 'They get them right away'); }
+  catch(e){ save.coins += n; $('coinVal').textContent = save.coins; persist(); flushCloud(); banner("Couldn't send the coins", e?.status === 403 ? 'Giving isn\'t switched on yet' : 'Check the internet and try again'); } }
+async function giveItem(b, it, take, putBack){ const c = bagSafe(it); if (!c) return; take(); persist(); flushCloud(); bagBadge();
+  try { await giftSend(b, { item: JSON.stringify(c).slice(0, 1500) }); sfx(880, .12, 'triangle', .05); banner(`🎁 You gave ${b.name} your ${(c.n || 'thing').toLowerCase()}`, 'It goes right into their hand'); }
+  catch(e){ putBack(c); banner(`Couldn't give the ${(c.n || 'thing').toLowerCase()}`, e?.status === 403 ? 'Giving isn\'t switched on yet' : 'Check the internet and try again'); } }
+function giftKnown(){ if (GIFT.known) return GIFT.known; const K = new Set(); const add = L => { if (Array.isArray(L)) for (const it of L) if (it?.n) K.add(it.n); };
+  for (const L of Object.values(BRAND_MENU)) add(L); for (const L of Object.values(STORE_MENU)) add(L); add(DOWN_MENU); return GIFT.known = K; }
+function takeGift(g){ const who = String(g.fromName || 'A friend').slice(0, 30), friend = friends.some(f => f.uid === g.from);
+  if (Number.isInteger(g.coins) && g.coins > 0){ const n = Math.min(1000, g.coins); save.coins = (save.coins || 0) + n; $('coinVal').textContent = save.coins; persist(); flushCloud(); [784, 988, 1319].forEach((f, i) => sfx(f, .12, 'triangle', .05, i*.07)); banner(`🎁 ${who} gave you ${n} coins!`, 'Say thank you!'); return; }
+  let it = null; try { it = bagSafe(JSON.parse(g.item || 'null')); } catch(e){} if (!it) return;
+  if (!friend && !giftKnown().has(it.n)) it.n = { lick: 'Ice cream', froyo: 'Frozen yogurt', drink: 'Drink', eat: 'Snack', read: 'Book', play: 'Toy' }[it.act] || 'Present';   // (a stranger's present keeps only a plain name)
+  if (typeof it.e !== 'string' || !/^\p{Extended_Pictographic}/u.test(it.e) || it.e.length > 8) it.e = '🎁';
+  give(it); persist(); flushCloud(); [660, 880, 1100].forEach((f, i) => sfx(f, .12, 'triangle', .05, i*.08)); banner(`🎁 ${who} gave you ${it.e} ${it.n}!`, "It's in your hand: tap to use it"); }
+async function giftTick(dt){ if (!socialOn() || !account?.sid || mode !== 'ocean' || GIFT.busy) return; if ((GIFT.pollT -= dt) > 0) return; GIFT.pollT = others.size ? 3 : 30; GIFT.busy = true;   // (often when other players are around; now and then otherwise)
+  try { for (const g of await fsQuery('gifts', 'to', 'EQUAL', fbAuth.uid)){ if (GIFT.seen.has(g.id) || (g.toSid && g.toSid !== save.sid)) continue; GIFT.seen.add(g.id); fsDel(`/gifts/${g.id}`).catch(() => {}); takeGift(g); } }
+  catch(e){ if (e?.status === 403) GIFT.pollT = 120; } finally { GIFT.busy = false; } }
 function seatChatTick(dt){ const S = SEATCHAT, b = seatBuddy();
   if (!b){ if (S.with) closeSeatChat(); S.closedFor = null; return; }
   if (S.closedFor === b.key) return;
@@ -15902,10 +16001,12 @@ const SWASH = { time: { value: 0 } };   // (the clock for the waves on the beach
 const UPD_KEY = 'smw.resume'; let updTag = null, updPending = false, updGoing = false, resumeSid = null;   // (resumeSid: the swimmer you were playing before an update, to go straight back to)
 async function checkUpdate(){ if (document.hidden || updPending) return;
   try { const r = await fetch(location.pathname + '?u=' + Date.now(), { method: 'HEAD', cache: 'no-store' }), tag = r.ok && (r.headers.get('etag') || r.headers.get('last-modified')); if (!tag) return;
-    if (updTag == null) updTag = tag; else if (tag !== updTag) updPending = true; } catch(e){} }
+    if (updTag == null) updTag = tag; else if (tag !== updTag){ updPending = true; if (mode === 'ocean') updOffer(); } } catch(e){} }
+// in the game it never reloads on its own (that froze the world for everyone mid-play): it offers, and you tap when you're ready
+function updOffer(){ if (document.getElementById('updChip')) return; const b = document.createElement('button'); b.id = 'updChip'; b.type = 'button'; b.textContent = '✨ New stuff ready · tap to get it'; b.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 10px);transform:translateX(-50%);z-index:40;border:0;border-radius:999px;padding:8px 14px;font:800 13px Nunito,sans-serif;background:rgba(8,43,69,.82);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25)';
+  b.onclick = () => { b.remove(); if (!updGoing) updNow(); }; document.body.appendChild(b); }
 setTimeout(checkUpdate, 4000); setInterval(checkUpdate, 20000);
-// It never interrupts play: in the game it waits for a natural break, the next time you teleport (the new version loads during the jump)
-// or while you're away in another tab or app. On the title screen it loads straight away.
+// It never interrupts play: in the game it waits until you're away in another tab or app, or you tap the "New stuff ready" chip. On the title screen it loads straight away.
 function updStep(){ if (!updPending || updGoing || !loadGone) return; if (mode === 'ocean') return; if (mode !== 'title' && (paused || menuEl())) return; updNow(); }
 addEventListener('visibilitychange', () => { if (document.hidden && updPending && !updGoing && loadGone && mode === 'ocean' && ocean && !ocean.workout) updNow(true); });
 function updNow(quiet){

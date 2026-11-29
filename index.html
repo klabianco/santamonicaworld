@@ -5083,6 +5083,7 @@ const sfLocal = (wx, wz) => [wx - SF.X, SF.Z - wz];   // (world meters → SF me
 const inSFu = xu => xu*U > SF.X - 3000 && xu*U < SF.X + 6000;   // (is this world x, in units, out in San Francisco?)
 function sfInPoly(f, x, y){ let c = false; for (let i = 0, j = f.length - 2; i < f.length; j = i, i += 2){ const a = f[i], b = f[i + 1], cx = f[j], cy = f[j + 1]; if ((b > y) !== (cy > y) && x < (cx - a)*(y - b)/(cy - b) + a) c = !c; } return c; }
 function sfWalkH(wx, wz){ const [x, y] = sfLocal(wx, wz); if (!SF.walk){ loadSF(); return SF.LAND; }
+  { const C = SF_CRUISE.cur; if (C && ocean?.workout?.key === 'sfcruise' && Math.abs(x - C.x) < 16 && Math.abs(y - C.y) < 16) return 4.65; }   // (riding the Bay Cruise: its top deck is the ground under you)
   const i = Math.floor(x - SF.x0), j = Math.floor(SF.y0 + SF.H - y); if (i < 0 || j < 0 || i >= SF.W || j >= SF.H) return -6;
   const k = j*SF.W + i, b = SF.bid[k]; if (b){ const B = SF.data.b[b - 1]; if (B && sfInPoly(B.p, x, y)) return (B.w && B.t === 'ship' ? 0 : SF.LAND) + B.hh; }
   return SF.walk[k] ? SF.LAND : -6; }
@@ -5099,6 +5100,7 @@ function sfGrid(D){ const { W, H, x0, y0 } = SF, mk = () => { const c = document
   const bd = b.getImageData(0, 0, W, H).data; SF.bid = new Uint16Array(W*H); for (let k = 0; k < W*H; k++) SF.bid[k] = bd[k*4] + (bd[k*4 + 1] << 8); }
 const SF_MENU_SPOTS = [['Crab Station', -24.3, 9.4], ["Frankie's Crab Stand", 104.6, 80], ['Supreme Crab', -69, -42.1], ['Boudin Bakery', 74.6, 22.6], ['Boudin Bakery', 507.5, 61.4], ['In-N-Out Burger', -241.3, -62.4], ['Ghirardelli', -578.3, -284.8], ['Ghirardelli', -669.6, -268], ['Buena Vista Cafe', -444.5, -201.2], ["Scoma's", -239.7, 68.4], ['Bubba Gump', 482.7, 304.8]];
 function sfDo(o){ const [x, y] = sfLocal(o.x*U, o.y*U); for (const F of SF.fronts || []) if (Math.hypot(F.x - x, F.y - y) < 2.2) return F.cat ? { label: `🛍️ ${F.name}`, go: () => openPlaceMenu(F.name, F.cat) } : { label: `🎟️ ${F.name}`, go: () => banner(F.name, F.kind === 'hotel' ? 'A hotel on the Wharf' : F.kind === 'museum' || F.kind === 'attraction' ? 'One of the Wharf\'s sights. Take a look around!' : 'A shop on the Wharf') }; for (const [n, px, py] of SF_MENU_SPOTS) if (Math.hypot(px - x, py - y) < 9) return { label: `🦀 ${n}`, go: () => openPlaceMenu(n, 'food') };
+  if (Math.hypot(x - SF_CRUISE.booth[0], y - SF_CRUISE.booth[1]) < 4.5) return sfCruiseAction(o);
   for (const B of SF_BUSKERS) if (Math.hypot(x - B.x, y - B.y) < 3.2) return { label: `${B.em} Tip the ${B.who} · 1 coin`, go: () => sfTip(B) };
   if (Math.hypot(x - SF_HYDE_SIGN[0], y - SF_HYDE_SIGN[1]) < 7) return { label: '🚧 Why is the pier closed?', go: () => banner('🚧 Hyde Street Pier is being rebuilt', 'The old pier is being replaced (a $102 million job, several years). Its historic ships (the Balclutha, the ferry Eureka, the schooner C.A. Thayer and the tugs Hercules and Eppleton Hall) wait at Mare Island and come back when it reopens.') };
   { const C = SF.carousel; if (C){ const r = Math.hypot(x - C.cx, y - C.cy); if (r < C.r + 1.6 && !(r < C.r - .1 && (o.gh ?? 0) > SF.LAND + .3)) return { label: '🎠 Ride the carousel · 5 coins', go: () => sfCarouselBoard(o) }; } }
@@ -5237,7 +5239,7 @@ function buildSF(D){ const g = new THREE.Group(), L = SF.LAND, W3 = (x, y, h) =>
     const deck = new THREE.Mesh(new THREE.BoxGeometry(len, 6*K, 27*K), orange); deck.position.set(...W3((a[0] + b[0])/2, (a[1] + b[1])/2, 67*K)); deck.rotation.y = Math.atan2(dy, dx); g.add(deck);
     for (const sd of [-1, 1]){ const pts = []; const tA = T[1].center, tB = T[0].center; for (let k = -6; k <= 36; k++){ const f = k/30, x = lerp(tA[0], tB[0], f)*K - uy*sd*12*K, y = lerp(tA[1], tB[1], f)*K + ux*sd*12*K; pts.push(new THREE.Vector3(...W3(x, y, K*(f < 0 || f > 1 ? 70 + 150*Math.min(1, Math.abs(f < 0 ? -f : f - 1)*0) + (227 - 70)*(1 - Math.min(1, (f < 0 ? -f : f - 1)*5)) : 72 + 155*(2*f - 1)**2)))); }
       g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 1.5*K, 6), orange)); } }
-  sfStreets(D, g, W3, add, flatGeo, off); sfPlaza(D, g, W3, add, flatGeo); sfCarousel(D, g, W3); sfHydeWorks(g, W3); sfPeople(g);
+  sfStreets(D, g, W3, add, flatGeo, off); sfPlaza(D, g, W3, add, flatGeo); sfCarousel(D, g, W3); sfHydeWorks(g, W3); sfPeople(g); sfCruiseBuild(g);
   oceanWorld.add(g); SF.group = g; }
 function sfStreets(D, g, W3, add, flatGeo, off){ const L = SF.LAND, m4 = new THREE.Matrix4();
   add((D.parks || []).map(([, f]) => flatGeo(f, L + .045)), off(0x6f9c4c), 2);
@@ -5349,6 +5351,39 @@ function sfPeopleStep(dt){ const C = SF.people; if (!C) return; const o = ocean,
       yaw = Math.atan2(sg.uy*p.dir, sg.ux*p.dir); }
     _cq.setFromAxisAngle(_cu, yaw - Math.PI/2); _cs.setScalar(1); _cm.compose(_cv.set(SF.X + x, h + hop, SF.Z - y), _cq, _cs); C.mb.setMatrixAt(i, _cm); C.mh.setMatrixAt(i, _cm); C.ml.setMatrixAt(i, _cm); });
   C.mb.instanceMatrix.needsUpdate = C.mh.instanceMatrix.needsUpdate = C.ml.instanceMatrix.needsUpdate = true; }
+/* The Bay Cruise from Pier 41 (Blue & Gold Fleet's one-hour Bay Cruise: about $47, kids $34): a white two-deck tour boat with a blue band that
+   leaves on the shared clock (40 s to board, then 5½ minutes out round Alcatraz and back, faster than the real boat; the real cruise also goes under the Golden Gate).
+   Everyone sees the same boat in the same place; riders sit on its top deck. Buy a ticket at the booth by Pier 41. */
+const SF_CRUISE = { booth: [298, 86], dock: [292, 124], board: 40, run: 330, pts: [[292, 124], [262, 300], [120, 820], [-160, 1500], [-300, 1900], [-480, 2300], [-820, 2360], [-1030, 2060], [-900, 1720], [-500, 1250], [-120, 720], [200, 330], [292, 160]] };   // (out round Alcatraz, close in on all sides)
+function sfCruiseCurve(){ if (SF_CRUISE.curve) return SF_CRUISE.curve; return SF_CRUISE.curve = new THREE.CatmullRomCurve3(SF_CRUISE.pts.map(([x, y]) => new THREE.Vector3(x, 0, y)), true, 'centripetal'); }
+function sfCruiseAt(){ const C = SF_CRUISE, T = Date.now()/1000 + (C.tOff || 0), cyc = C.board + C.run, t = T % cyc, cy = Math.floor(T/cyc);   // where the boat is now: docked while boarding, then round the loop
+  if (t < C.board) return { u: 0, docked: true, toGo: C.board - t, cy }; const f = (t - C.board)/C.run, e = f < .06 ? f*f/.12 : f > .94 ? 1 - (1 - f)*(1 - f)/.12 : f - .03; return { u: clamp(e/.94, 0, 1) % 1, docked: false, left: C.run - (t - C.board), cy }; }
+function sfCruiseBuild(g){ const L = SF.LAND, b = new THREE.Group(), white = std(0xf4f4f0, .5), blue = std(0x1d4e9e, .5), dark = std(0x23303a, .3, .2), gold = std(0xe2b23a, .5);
+  const box = (w, h, d, m, x, y, z) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y, z); b.add(q); return q; };
+  box(30, 2.2, 9, white, 0, .7, 0); box(30.2, .6, 9.2, blue, 0, 1.6, 0);   // the hull, with its blue band
+  { const bow = new THREE.Mesh(new THREE.ConeGeometry(4.6, 6, 4, 1), white); bow.rotation.z = -Math.PI/2; bow.rotation.x = Math.PI/4; bow.scale.set(1, 1, .5); bow.position.set(17.5, .9, 0); b.add(bow); }
+  box(24, 2.5, 8.4, white, -1, 3.15, 0); box(24.1, 1.1, 8.5, dark, -1, 3.3, 0);   // the main cabin, with its band of windows
+  box(18, .2, 8.8, white, -2, 4.5, 0); for (const z of [-4.3, 4.3]) box(18, .9, .08, white, -2, 5, z); box(.08, .9, 8.6, white, -11, 5, 0); box(.08, .9, 8.6, white, 7, 5, 0);   // the open top deck and its rail
+  box(4, 2, 5, white, -9.5, 5.5, 0); box(4.1, .8, 5.1, dark, -9.5, 5.9, 0); box(4.4, .2, 5.4, blue, -9.5, 6.6, 0);   // the wheelhouse (aft on the top deck, so the benches look out over the bow)
+  for (let i = 0; i < 5; i++) box(1.4, .45, 6.2, blue, -6 + i*3, 4.85, 0);   // benches up top
+  box(.25, 3, .25, gold, -9.5, 8.1, 0);
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(10, 1), new THREE.MeshBasicMaterial({ map: labelTex('BLUE & GOLD FLEET', '#1d4e9e', '#ffffff', 1024, 102, 70), side: THREE.DoubleSide })); sg.position.set(-1, 3.4, 4.75); b.add(sg); const sg2 = sg.clone(); sg2.position.z = -4.75; sg2.rotation.y = Math.PI; b.add(sg2);
+  const boat = bakeByMat(b); boat.add(sg, sg2); g.add(boat); SF_CRUISE.boat = boat;
+  // the ticket booth at Pier 41
+  const k = new THREE.Group(); const kb = new THREE.Mesh(new THREE.BoxGeometry(3, 2.6, 2.2), std(0x1d4e9e, .6)); kb.position.y = 1.3; k.add(kb); const kr = new THREE.Mesh(new THREE.BoxGeometry(3.6, .2, 2.8), std(0xe2b23a, .5)); kr.position.y = 2.7; k.add(kr);
+  const ks = new THREE.Mesh(new THREE.PlaneGeometry(2.8, .5), new THREE.MeshBasicMaterial({ map: labelTex('BAY CRUISE TICKETS', '#ffffff', '#1d4e9e', 512, 90, 50), side: THREE.DoubleSide })); ks.position.set(0, 2.25, 1.12); k.add(ks);
+  const [bx, by] = SF_CRUISE.booth; k.position.set(SF.X + bx, L, SF.Z - by); k.rotation.y = Math.PI*.1; g.add(k); }
+function sfCruisePose(){ const c = sfCruiseCurve(), A = sfCruiseAt(), p = c.getPointAt(A.u), tg = c.getTangentAt(A.u), yaw = Math.atan2(tg.z, tg.x); return { x: p.x, y: p.z, yaw, A }; }
+function sfCruiseStep(){ const B = SF_CRUISE.boat; if (!B) return; const P = sfCruisePose(); SF_CRUISE.cur = P; B.position.set(SF.X + P.x, Math.sin(time*1.1)*.06, SF.Z - P.y); B.rotation.set(Math.sin(time*.9)*.012, P.yaw, Math.sin(time*.7)*.01); }   // (it rocks a little on the swell)
+function sfCruiseAction(o){ const A = sfCruiseAt();
+  if (!SF.cruiseTicket) return { label: '⛴️ Bay Cruise ticket · 47 coins', go: () => { if ((save.coins || 0) < 47){ banner('⛴️ Bay Cruise: 47 coins', 'Kids are 34 dollars in real life. Save up a few more coins!'); return; } save.coins -= 47; persist(); $('coinVal').textContent = save.coins; SF.cruiseTicket = true; sfx(784, .1, 'triangle', .05);
+    banner('🎟️ Ticket for the Bay Cruise', A.docked ? 'The boat is boarding now at Pier 41. Hop on!' : `The boat is out on the bay. Next boarding in about ${Math.ceil(A.left + 2)} seconds`); } };
+  if (!A.docked) return { label: `⛴️ Next boarding in ${Math.ceil(A.left)} s`, go: () => banner('⛴️ The boat is out on the bay', 'Wait by the booth: it comes back to Pier 41 and boards again') };
+  return { label: '⛴️ Board the Bay Cruise', go: () => { SF.cruiseTicket = false; startRide2(o, 'sfcruise'); o.workout.cy = A.cy; o.workout.seat = Math.floor(Math.random()*10); banner('⛴️ All aboard!', 'Find a seat on the top deck. Out past Alcatraz and back to Pier 41'); } }; }
+function sfCruiseRide(o, w){ const P = sfCruisePose(), A = P.A; if (A.cy !== w.cy && A.docked){ w.done = true; return stopWorkout(); }   // (back at the dock: everyone off)
+  if (!A.docked && !w.told){ w.told = true; sfx(150, 1.2, 'sawtooth', .05, 0, -20); banner('⛴️ Off we go!', 'Out into the bay. That\'s Alcatraz ahead: the old prison island, a National Park now'); }
+  const s = w.seat ?? 0, lx = -6 + (s % 5)*3 - .5, lz = (s < 5 ? -1.6 : 1.6), cy2 = Math.cos(P.yaw), sy2 = Math.sin(P.yaw), wx = P.x + lx*cy2 - lz*sy2*0, wy = P.y + lx*sy2;
+  const bx = SF.X + P.x + lx*cy2 + lz*sy2, bz = SF.Z - P.y - lx*sy2 + lz*cy2; o.x = bx/U; o.y = bz/U; w.py = 5.15; o.gh = w.py; o.onLand = true; w.p = { sit: true }; o.ang = -P.yaw; return; }   // (on the benches, facing the bow)
 /* The Wharf as it is now (Nov 2026): Alioto's restaurant (No. 8, at Taylor and the wharf) closed in 2020 and was torn down in January 2026;
    Alioto's Plaza opened on its footprint on Sept 2, 2026 (picnic tables, benches facing the bay, wave-shaped seats, plantings, a pop-up kiosk).
    The San Francisco Carousel on Pier 39 is drawn as the carousel itself, not as a building. */
@@ -5436,7 +5471,7 @@ function sfCarouselBoard(o){ const C = SF.carousel; if ((save.coins || 0) < 5){ 
 function sfCarouselStep(dt){ const C = SF.carousel, piv = SF.carPiv; if (!C || !piv) return; const A = sfCarouselAngle(); let da = A - C.ang; if (da < -Math.PI) da += TAU; if (da > Math.PI) da -= TAU; if (Math.abs(da) > .5) da = 0; C.ang = A; piv.rotation.y = A;
   const o = ocean; if (!o?.onLand || !da) return; const [x, y] = sfLocal(o.x*U, o.y*U), dx = x - C.cx, dy = y - C.cy, r = Math.hypot(dx, dy); if (r > C.r - .1 || (o.gh ?? 0) < SF.LAND + .3) return;
   const a = Math.atan2(dy, dx) + da, nx = C.cx + Math.cos(a)*r, ny = C.cy + Math.sin(a)*r; o.x = (SF.X + nx)/U; o.y = (SF.Z - ny)/U; o.ang -= da; }   // (it turns counterclockwise seen from above, like American carousels)
-function sfStep(dt){ for (const p of SF.steam || []){ const u = (time*.5 + p.userData.k/3) % 1; p.position.y = p.userData.y0 + u*1.8; p.scale.setScalar(.6 + u*1.2); p.material.opacity = .3*(1 - u); } if (SF.car && SF.ttSpin && time - SF.ttSpin < 4){ const k = (time - SF.ttSpin)/4; SF.car.rotation.y = Math.PI*k; if (SF.tt) SF.tt.rotation.y = Math.PI*k; } sfCarouselStep(dt); sfPeopleStep(dt); }
+function sfStep(dt){ for (const p of SF.steam || []){ const u = (time*.5 + p.userData.k/3) % 1; p.position.y = p.userData.y0 + u*1.8; p.scale.setScalar(.6 + u*1.2); p.material.opacity = .3*(1 - u); } if (SF.car && SF.ttSpin && time - SF.ttSpin < 4){ const k = (time - SF.ttSpin)/4; SF.car.rotation.y = Math.PI*k; if (SF.tt) SF.tt.rotation.y = Math.PI*k; } sfCarouselStep(dt); sfPeopleStep(dt); sfCruiseStep(); }
 /* Faraway places: real neighborhoods from OpenStreetMap (buildings, streets, paths, rivers, parks, trees, shops, shrines) with the
    ground from the SRTM survey, each in its own frame (x meters east, y meters north of lat0/lon0), placed far out in the world like
    San Francisco and loaded only when you go there (a phone booth, or a trip link). One builder for all of them; each place has its
@@ -7609,8 +7644,8 @@ const BRAND_MENU = {   // what the real places sell (a few favorites each)
   'SUGARFISH by sushi nozawa': [M('🍣', "'Trust Me' set (Nozawa's chef's choice)", 42), M('🍣', "'Trust Me Lite'", 32), M('🦀', 'Blue crab hand roll', 9)],
   'Farmers Market': [M('🍓', 'Basket of strawberries', 6), M('🍊', 'Bag of oranges', 5), M('🥑', 'Avocado', 3), M('🥕', 'Bunch of carrots', 3), M('🍑', 'Peach', 2), M('🍯', 'Jar of honey', 8, 'play', { say: 'Honey from bees just up the coast!' }), M('🌻', 'Sunflowers', 10, 'play', { say: 'Big and bright, fresh from the farm this morning!' })],   // (the Downtown Farmers Market on Arizona Ave: see MARKET)
   'Crab Station': [M('🦀', 'Dungeness crab cocktail', 17), M('🥣', 'Clam chowder in a sourdough bread bowl', 12), M('🍤', 'Shrimp cocktail', 10)], "Frankie's Crab Stand": [M('🦀', 'Steamed Dungeness crab', 16), M('🥣', 'Clam chowder bread bowl', 12)], 'Supreme Crab': [M('🦀', 'Crab sandwich on sourdough', 15), M('🥣', 'Clam chowder', 9)],
-  'Boudin Bakery': [M('🍞', 'Sourdough loaf', 8), M('🐢', 'Turtle-shaped sourdough', 10), M('🥣', 'Clam chowder in a bread bowl', 12)], 'In-N-Out Burger': [M('🍔', 'Double-Double', 8), M('🍟', 'Fries', 4), M('🥤', 'Chocolate shake', 5, 'drink')],
-  'Ghirardelli': [M('🍨', 'Hot fudge sundae', 12), M('🍫', 'Chocolate squares', 6), M('☕', 'Hot cocoa', 5, 'drink')], 'Buena Vista Cafe': [M('🍳', 'Breakfast', 12), M('☕', 'Hot cocoa', 5, 'drink')], "Alioto's": [M('🐟', 'Fish and chips', 15), M('🦀', 'Cioppino', 20)], "Scoma's": [M('🐟', 'Sand dabs', 18), M('🦀', 'Crab cakes', 16)],
+  'Boudin Bakery': [M('🍞', 'Sourdough loaf', 8), M('🐢', 'Turtle-shaped sourdough', 10), M('🥣', 'Clam chowder in a bread bowl', 17)], 'In-N-Out Burger': [M('🍔', 'Double-Double', 7), M('🍔', 'Cheeseburger', 5), M('🍟', 'Fries', 3), M('🥤', 'Chocolate shake', 4, 'drink')],
+  'Ghirardelli': [M('🍨', 'World Famous hot fudge sundae', 18), M('🍫', 'Chocolate squares', 6), M('☕', 'Hot cocoa', 6, 'drink')], 'Buena Vista Cafe': [M('🍳', 'Breakfast', 12), M('☕', 'Hot cocoa', 5, 'drink')], "Alioto's": [M('🐟', 'Fish and chips', 15), M('🦀', 'Cioppino', 20)], "Scoma's": [M('🐟', 'Sand dabs', 18), M('🦀', 'Crab cakes', 16)],
   'Starbucks': [M('🍫', 'Hot chocolate', 6, 'drink'), M('🥤', 'Pink Drink', 7, 'drink'), M('🍭', 'Cake pop', 4), M('🥤', 'Frappuccino', 8, 'drink')],
   'The Coffee Bean & Tea Leaf': [M('🥤', 'Ice Blended', 8, 'drink'), M('☕', 'Hot cocoa', 6, 'drink'), M('🍪', 'Cookie', 4)],
   'Chipotle': [M('🌯', 'Burrito', 12), M('🌮', 'Tacos', 10), M('🥑', 'Chips & guac', 6)],
@@ -11987,6 +12022,7 @@ const RIDES = {
   bbb: { name: 'the Big Blue Bus', exit: [0, 0], dur: 1e9, f: T => ({ sit: true }) },
   eline: { name: 'the E Line', exit: [0, 0], dur: 1e9, f: T => ({ sit: true }) },
   gtram: { name: 'the Getty tram', exit: [0, 0], dur: 1e9, f: T => ({ sit: true }) },
+  sfcruise: { name: 'the Bay Cruise', exit: [0, 0], dur: 1e9, f: T => ({ sit: true }) },
   matter: { name: 'the Matterhorn Bobsleds', exit: [0, 0], dur: 1e9, f: T => ({ sit: true }) },
   carousel: { name: 'the carousel', exit: [171.5, -18], dur: 1e6, f: T => ({ sit: true, arms: false }) },   // (the ride ends when the carousel stops)
   trapeze: { name: 'the trapeze', exit: [372, -18.5], dur: 9.5, f: T => {   // up the ladder, swing out, let go, drop into the net, bounce
@@ -12014,6 +12050,7 @@ function startRide2(o, key, track){ const R = RIDES[key]; initAudio(); o.workout
   if (key === 'bbb') return banner('🚌 Big Blue Bus', 'Downtown loop: 4th St, Santa Monica Blvd, 2nd St, Broadway. Get off at any blue stop');
   if (key === 'eline') return banner('🚆 All aboard the E Line!', ELINE.at?.d < ELINE.L/2 ? 'To 26th St/Bergamot, with a stop at 17th St/SMC. About 5 minutes' : 'To Downtown Santa Monica, with a stop at 17th St/SMC. About 5 minutes');
   if (key === 'bus') return banner('🚌 All aboard the sightseeing bus!', 'Sit up top and look around. Hop off at any tour stop');
+  if (key === 'sfcruise') return;   // (the Bay Cruise says its own All aboard)
   if (key === 'carousel') return banner('🎠 The Santa Monica Pier carousel!', 'Hand-carved horses from 1922. Hold on: it starts when the bell rings');
   banner(`🎢 ${R.name}!`, key === 'trapeze' ? 'Up the ladder... swing... and let go!' : 'Hold on tight! (Tap Wheee! to scream)'); }
 function ride2Step(o, w, dt){ const R = RIDES[w.key]; w.T += dt; o.vx = o.vy = 0; o.walking = false; o.air = airMax(); o.idle = 0;
@@ -12038,6 +12075,7 @@ function ride2Step(o, w, dt){ const R = RIDES[w.key]; w.T += dt; o.vx = o.vy = 0
     if (!w.shot && w.d > T.liftEnd + 20 && A.dark < .3 && (w.outT = (w.outT || 0) + dt) > .7){ w.shot = true; M.wantShot = true; sfx(1800, .05, 'square', .02); }   // (snap! high on the mountain, right after you burst out)
     if (!w.splash && w.d >= T.splash - 1){ w.splash = true; sfx(140, .7, 'sine', .09, 0, -90); sfx(3000, .5, 'sawtooth', .015, 0, -2500); camShake = Math.max(camShake || 0, .25); heartsAt = time; }
     M.sled.updateMatrixWorld(); const c = new THREE.Vector3(1.5, .55, 0).applyMatrix4(M.sled.matrixWorld); o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = { sit: true, arms: w.v > 8.5 }; o.ang = -A.yaw; return; }   // (in the front seat)
+  if (w.key === 'sfcruise') return sfCruiseRide(o, w);
   if (w.key === 'gtram' && GTRAM.cars.length){ const car = GTRAM.cars[0]; car.updateMatrixWorld(); const c = new THREE.Vector3(2.4, 1.15, .6).applyMatrix4(car.matrixWorld); o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = p; o.ang = -car.rotation.y + (GTRAM.dir < 0 ? Math.PI : 0); return; }   // (a seat at the uphill end, by the window)
   if (w.key === 'eline' && ELINE.cars.length){ const car = ELINE.cars[0]; car.updateMatrixWorld(); const c = new THREE.Vector3(-4, 1.9, .8).applyMatrix4(car.matrixWorld); o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = p; o.ang = -car.rotation.y + (ELINE.dir < 0 ? Math.PI : 0); return; }   // (in a seat in the front car)
   if (w.key === 'bbb' && w.bus){ const B = w.bus; B.m.updateMatrixWorld(); const c = new THREE.Vector3(3.2, .9, .6).applyMatrix4(B.m.matrixWorld); o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = p; o.ang = -B.ang; return; }   // (in a front seat of the city bus)
@@ -12058,7 +12096,8 @@ function ride2Step(o, w, dt){ const R = RIDES[w.key]; w.T += dt; o.vx = o.vy = 0
   if (w.key === 'plunge' && w.T > 5.6 && !w.yelled){ w.yelled = true; sfx(900, .9, 'sawtooth', .03, 0, -600); }
   if (w.key === 'trapeze' && w.T > 6 && !w.yelled){ w.yelled = true; sfx(700, .5, 'sine', .05, 0, -400); } if (w.key === 'trapeze' && w.T > 7 && !w.netT){ w.netT = 1; sfx(160, .15, 'triangle', .05); heartsAt = time; }
   if (w.key === 'bumper' && (w.bumpT = (w.bumpT || 0) - dt) <= 0){ w.bumpT = 1.4 + Math.random()*1.6; sfx(120, .12, 'square', .05); camShake = Math.max(camShake || 0, .25); } }
-function endRide2(o, w){ if (w.key === 'matter' || w.key === 'gtram'){ const pk = w.key === 'matter' ? MATTER.pk : GTRAM.pk, P = pk.place, [ex, ey] = w.key === 'matter' ? MATTER.exit : (() => { const [sx, sy, , a] = gtramAt(GTRAM.d - 14); return [sx - Math.sin(a)*4, sy + Math.cos(a)*4]; })();
+function endRide2(o, w){ if (w.key === 'sfcruise'){ const [bx, by] = SF_CRUISE.booth; o.x = (SF.X + bx + 2)/U; o.y = (SF.Z - by + 2)/U; o.vx = o.vy = 0; walkRef = 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; if (w.done) banner('⛴️ Back at Pier 41', 'Thanks for cruising the bay!'); return null; }
+  if (w.key === 'matter' || w.key === 'gtram'){ const pk = w.key === 'matter' ? MATTER.pk : GTRAM.pk, P = pk.place, [ex, ey] = w.key === 'matter' ? MATTER.exit : (() => { const [sx, sy, , a] = gtramAt(GTRAM.d - 14); return [sx - Math.sin(a)*4, sy + Math.cos(a)*4]; })();
     if (MATTER.sled) MATTER.sled.visible = false; if (w.key === 'matter' && MATTER.waiting) for (const k in MATTER.waiting) for (const m of MATTER.waiting[k]) m.visible = true; if (w.key === 'matter'){ mtAudioStop(); MATTER.roll = MATTER.pitch = 0; for (const k in MATTER.tunM || {}) MATTER.tunM[k].visible = false; for (const Y of MATTER.yetis || []) Y.m.visible = Y.light.visible = false; if (MATTER.clipU){ MATTER.clipU.uClipR.value = 0; MATTER.clipU.uHalf.value = 0; MATTER.clipU.uDef.value = 0; } if (MATTER.trackM) for (const k in MATTER.trackM) for (const m of MATTER.trackM[k]) m.visible = true; for (const m of MATTER.glowM || []) m.visible = true; if (MATTER.skyTube) MATTER.skyTube.visible = true; } o.x = (P.X + ex)/U; o.y = (P.Z - ey)/U; o.vx = o.vy = 0; walkRef = 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3;
     if (w.key === 'matter' && w.done) setTimeout(() => openMatterEnd(o, w.track), 600); return null; }
   const R = RIDES[w.key], [x, y] = landXY(390 - R.exit[0], -R.exit[1]); o.x = x; o.y = y; o.vx = o.vy = 0; walkRef = 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3;
@@ -12985,7 +13024,7 @@ function useTreat(){ const o = ocean; if (o?.bike && !paused) return bikeOff(o);
 const treatTex = {};
 function drawTreat(o, m){   // hold what you bought in your hand (and show the buttons)
   if (treat && mode === 'ocean' && !o.onLand && !o.car && !(o.jumpY > 0) && !o.onShip && !o.onBoat && !o.vehicle){ if (['lick', 'froyo', 'drink', 'eat', 'roast'].includes(treat.act)) banner(`Oh no! Your ${treat.act === 'lick' ? 'ice cream' : treat.n.toLowerCase()} fell in the water`, ''); else { bagPut(treat, true); banner(`🎒 Into your backpack`, `You tucked your ${treat.n.toLowerCase()} away before you swam`); } treat = null; }
-  const w = o.workout, tb = $('treatBtn'), tt = paused || !o.onLand || o.car ? '' : w?.k === 'sit' && !treat ? (w.seat?.order ? '🍴 Order food' : '') : w && w.k !== 'sit' ? (w.k === 'golf' ? (w.phase === 'aim' ? '⛳ Putt! ' + '▮'.repeat(1 + Math.round(w.pow*5)) + '▯'.repeat(5 - Math.round(w.pow*5)) : '⛳ ...') : w.k === 'ride2' && ['bus', 'eline', 'bbb', 'gtram', 'matter'].includes(w.key) ? '' : SPOT[w.k][1] + (w.k === 'weights' && w.n ? ` · ${w.n}` : '')) : o.bike ? (o.bike.scooter ? '🛴 Get off' : '🚲 Get off') : o.skating ? '🌀 Spin' : treat ? `${treat.e} ${treat.act === 'roast' ? (nearPit(o) && !treat.done ? 'Roast' : 'Eat') : treat.act === 'kite' ? (treat.fly ? 'Reel in' : 'Fly it') : treat.act === 'rc' ? 'Drive' : treat.act === 'ball' ? ({ tennis: 'Hit it up', bball: 'Dribble', football: 'Toss it' }[treat.ball] + (treat.n2 ? ` · ${treat.n2}` : '')) : treat.act === 'play' ? playVerb(treat.n) : treat.act === 'fish' ? (treat.bite ? 'Reel in! 🐟' : treat.cast ? 'Reel in' : 'Cast') : ACT_DO[treat.act]}` : inGym(o) ? '💪 Flex' : '';
+  const w = o.workout, tb = $('treatBtn'), tt = paused || !o.onLand || o.car ? '' : w?.k === 'sit' && !treat ? (w.seat?.order ? '🍴 Order food' : '') : w && w.k !== 'sit' ? (w.k === 'golf' ? (w.phase === 'aim' ? '⛳ Putt! ' + '▮'.repeat(1 + Math.round(w.pow*5)) + '▯'.repeat(5 - Math.round(w.pow*5)) : '⛳ ...') : w.k === 'ride2' && ['bus', 'eline', 'bbb', 'gtram', 'matter', 'sfcruise'].includes(w.key) ? '' : SPOT[w.k][1] + (w.k === 'weights' && w.n ? ` · ${w.n}` : '')) : o.bike ? (o.bike.scooter ? '🛴 Get off' : '🚲 Get off') : o.skating ? '🌀 Spin' : treat ? `${treat.e} ${treat.act === 'roast' ? (nearPit(o) && !treat.done ? 'Roast' : 'Eat') : treat.act === 'kite' ? (treat.fly ? 'Reel in' : 'Fly it') : treat.act === 'rc' ? 'Drive' : treat.act === 'ball' ? ({ tennis: 'Hit it up', bball: 'Dribble', football: 'Toss it' }[treat.ball] + (treat.n2 ? ` · ${treat.n2}` : '')) : treat.act === 'play' ? playVerb(treat.n) : treat.act === 'fish' ? (treat.bite ? 'Reel in! 🐟' : treat.cast ? 'Reel in' : 'Cast') : ACT_DO[treat.act]}` : inGym(o) ? '💪 Flex' : '';
   if (tb.hidden === !!tt) tb.hidden = !tt; if (tt && tb.firstChild.textContent !== tt) tb.firstChild.textContent = tt;
   placeNow = paused ? null : placeAction(o); if (song && ac && ac.currentTime > song.end){ song = null; if (!$('musicPanel').hidden) renderMusic(); } const bb = $('buyBtn'), bt = placeNow ? placeNow.label : '';
   if (bb.hidden === !!bt) bb.hidden = !bt; if (bt && bb.firstChild.textContent !== bt) bb.firstChild.textContent = bt;

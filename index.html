@@ -6481,7 +6481,7 @@ function buildStorefronts(g){ bldIndex(); const glass = new THREE.MeshStandardMa
     TOWN_FRONTS.push({ name, kind, cat: SHOP_CAT[kind], s: cx + f.nx*1.6, t: cy + f.ny*1.6 }); }
   // every downtown ground floor that faces a street gets shop windows (most of them are shops, cafés and lobbies), named or not
   for (const b of CITY.bldgs){ if (!b.box || b.top - b.base < 4.5) continue; const [s0, t0, s1, t1] = b.box, sc = (s0 + s1)/2, tc = (t0 + t1)/2; if (sc < 410 || sc > 1000 || tc < -1060 || tc > 40 || inSMP(sc, tc) || (sc > 636 && sc < 672 && tc > -845 && tc < -195)) continue;
-    if (WIL4.some(L => Math.abs(L.s - (L.side > 0 ? s0 : s1)) < 1.2 && Math.abs(L.t0 - t0) < 1.2)) continue;   // (built by hand with their own fronts: see buildWil4)
+    if ([...WIL4, ...WIL34].some(L => Math.abs(L.s - (L.side > 0 ? s0 : s1)) < 1.2 && Math.abs(L.t0 - t0) < 1.2)) continue;   // (built by hand with their own fronts: see buildWil4)
     const P = b.p, cs = P.reduce((a, q) => a + q[0], 0)/P.length, ct = P.reduce((a, q) => a + q[1], 0)/P.length;
     for (let k = 0; k < P.length; k++){ const A = P[k], B = P[(k + 1) % P.length], dx = B[0] - A[0], dy = B[1] - A[1], len = Math.hypot(dx, dy); if (len < 5) continue; let nx = -dy/len, ny = dx/len; const mx = (A[0] + B[0])/2, my = (A[1] + B[1])/2; if ((mx - cs)*nx + (my - ct)*ny < 0){ nx = -nx; ny = -ny; }
       if (![4, 7, 10].some(q => onRoadway(mx + nx*q, my + ny*q))) continue; const ang = -Math.atan2(dy, dx), base = b.base + .4, top = Math.min(b.top - .3, base + 3.3);
@@ -7049,7 +7049,7 @@ function buildCoast(){
     { const W = W100.find(W => Math.abs(s0 - W.box[0]) < 1.5 && Math.abs(t0 - W.box[1]) < 1.5); if (W){ extrude(W.r ? roundRect(W.box, W.r) : b.p, b.base, b.top, 0xf4f4f1, 0xdcdad4, true); continue; } }   // (100 Wilshire: white, its window ribbons in buildW100)
     if (Math.abs(s0 - BAY_TOWERS[0]) < 1.5 && Math.abs(t0 - BAY_TOWERS[1]) < 1.5){ extrude(b.p, b.base, b.top, 0xf3f2ee, 0xd6d4ce); continue; }   // (Santa Monica Bay Towers, 101 California: white, balconies added in buildBeacon)
     if (s0 > 420 && s1 < 525 && t0 > -1030 && t1 < -880){ const tower = b.h > 20; extrude(b.p, b.base, b.top, tower ? 0xf7f4ee : 0xf1e4c8, tower ? 0xd8d2c6 : 0xb5532f); continue; }   // (the Fairmont Miramar: the white Ocean Tower and the garden bungalows with tile roofs)
-    { const lk = [...BLOCK1100, ...BLOCK1200, ...BLOCK1300, ...BLOCK1400, ...OCEAN1300, ...WIL_S, ...CAL_N, ...OCEAN1500, ...BWAY200, ...SMB400, ...SECOND1300, ...FOURTH1400, ...OCEAN1000, ...AZ4TH, ...WIL4].find(L => Math.abs(L.s - (L.side > 0 ? s0 : s1)) < 1.2 && Math.abs(L.t0 - t0) < 1.2); if (lk){ if (lk.skip) continue; extrude(lk.round ? roundCorner(b.p, lk.round) : b.p, b.base, lk.ht ? b.top - b.h + lk.ht : b.top, lk.c, lk.roof ?? null, true); continue; } }   // (3rd St, Wilshire to California from Street View; the middle of the 1300 block from photos)
+    { const lk = [...BLOCK1100, ...BLOCK1200, ...BLOCK1300, ...BLOCK1400, ...OCEAN1300, ...WIL_S, ...CAL_N, ...OCEAN1500, ...BWAY200, ...SMB400, ...SECOND1300, ...FOURTH1400, ...OCEAN1000, ...AZ4TH, ...WIL4, ...WIL34].find(L => Math.abs(L.s - (L.side > 0 ? s0 : s1)) < 1.2 && Math.abs(L.t0 - t0) < 1.2); if (lk){ if (lk.skip) continue; extrude(lk.round ? roundCorner(b.p, lk.round) : b.p, b.base, lk.ht ? b.top - b.h + lk.ht : b.top, lk.c, lk.roof ?? null, true); continue; } }   // (3rd St, Wilshire to California from Street View; the middle of the 1300 block from photos)
     extrude(b.p, b.base, b.top, pav ? 0x2f5d4f : b.name === 'Apple Store' ? 0xdfe6ea : onProm ? ERA[hashOf(b) % ERA.length] : pal[hashOf(b) % pal.length], b.k === 1 ? 0x9c5a3c : null); }   // (on the Promenade: colored by when it was built; the pavilions are green iron)
   // the corner building next to home (not in OpenStreetMap; a guess, the size of its neighbors)
   { const p = [[670, -1060], [698, -1060], [698, -1081.5], [670, -1081.5]], lo = Math.min(...p.map(([s, t]) => landH(s, t))) - .4; extrude(p, lo, lo + 10.5, 0xe8dcc8); CITY.bldgs.push({ h: 10.5, k: 0, name: '', p, base: lo, top: lo + 10.5, box: [670, -1081.5, 698, -1060] });
@@ -7283,7 +7283,7 @@ function buildCoast(){
     rails.forEach(([a, b], i) => { const [x0, y0] = landXY(...a), [x1, y1] = landXY(...b), h0 = landH(...a), h1 = landH(...b), L = Math.hypot((x1 - x0)*U, (y1 - y0)*U); q.setFromAxisAngle(up, -Math.atan2((y1 - y0), (x1 - x0)));
       for (const [k, hh] of [[0, .38], [1, .74], [2, 1.12]]){ m4.compose(v.set((x0 + x1)/2*U, (h0 + h1)/2 + hh, (y0 + y1)/2*U), q, sc.set(L, 1, 1)); rm.setMatrixAt(i*3 + k, m4); } });
     for (const m of [pm, rm]){ m.castShadow = true; g.add(m); } }
-  buildPalisades(g, P3); buildScooters(g, P3, instanceOf); buildBeacon(g, P3); buildW100(g, P3); buildWilshireS(g, P3); buildCalN(g, P3); buildOcean1500(g, P3); buildBway200(g, P3); buildSMB400(g, P3); buildSecond1300(g, P3); buildFourth1400(g, P3); buildOcean1000(g, P3); buildAz4th(g, P3); buildWil4(g, P3); buildBeachHotels(g, P3); buildOceanHotels(g, P3); buildClockTower(g, P3); buildSMBlvd(g, P3); buildO1299(g, P3); buildShore(g, P3); buildMarket(g, P3); buildBuskers(g, P3); buildAqua(g, P3); buildOMB(g, P3); buildGulls(g); buildAir(g); buildBBB(g); buildVball(g, P3); buildBeachBits(g, P3); buildOceanBikeLanes(g, P3);
+  buildPalisades(g, P3); buildScooters(g, P3, instanceOf); buildBeacon(g, P3); buildW100(g, P3); buildWilshireS(g, P3); buildCalN(g, P3); buildOcean1500(g, P3); buildBway200(g, P3); buildSMB400(g, P3); buildSecond1300(g, P3); buildFourth1400(g, P3); buildOcean1000(g, P3); buildAz4th(g, P3); buildWil4(g, P3); buildWil34(g, P3); buildBeachHotels(g, P3); buildOceanHotels(g, P3); buildClockTower(g, P3); buildSMBlvd(g, P3); buildO1299(g, P3); buildShore(g, P3); buildMarket(g, P3); buildBuskers(g, P3); buildAqua(g, P3); buildOMB(g, P3); buildGulls(g); buildAir(g); buildBBB(g); buildVball(g, P3); buildBeachBits(g, P3); buildOceanBikeLanes(g, P3);
   // ---- street signs at every corner downtown: Ocean Ave, 2nd, 3rd (the Promenade), 4th, 5th, 6th and 7th, at each cross street from Colorado to Montana ----
   {
     // Real Santa Monica blades (photos at Ocean & Montana): blue, a thin orange stripe along the bottom, the name in big white letters
@@ -10879,6 +10879,66 @@ function buildWil4(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r 
       const ge = new THREE.ConeGeometry((t1 - t0 + 2.2)/Math.SQRT2, 2.2, 4, 1); ge.rotateY(Math.PI/4); const rf = new THREE.Mesh(ge, mat(0x6a6d70)); rf.scale.set((s1 - s0 + 2.2)/(t1 - t0 + 2.2), 1, 1); rf.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + H + .25 + 1.1)); grp.add(rf);
       bx(s0 + 6, s0 + 7.2, t1 - 4, t1 - 2.8, H, H + 3.4, 0x8a4a36); }
     for (const t of [-790.5, -774.6]) tree(S + 3.3, t, 4.6, 0xb9b5ad, 0x3f6b33); }
+  g.add(grp); mergeStatic(grp); }
+/* Wilshire between the alley and 4th St, from photos (LoopNet listings of 319-335 and 318-322 Wilshire, ~2021-23; the T-Mobile store photo,
+   May 2024; toddrickallen.com 2022-24; Palisades News, April 2025). North side, 319-335 Wilshire (1925): two floors of mustard-yellow
+   Spanish Revival stucco under red clay tile, the square corner tower a half-floor higher with its own hip roof, bracketed eaves and little
+   arched attic windows, a second tile pavilion at the alley end, white window surrounds, black iron balconies, black awnings over the
+   shops, an arched entry mid-block, LensCrafters, and T-Mobile on the corner with its ground floor painted white; fan palms along both
+   streets. South side: 326 Wilshire (1984) with Mikomi Sushi (open April 2025) in mixed slate tile over a low tan stone wall, black corner
+   columns and the black arched canopy, a beige upper floor with ribbon windows; 320 Wilshire (1949, three floors) with its black tile frame
+   round a dark mirrored curtain wall and the white OPTOMETRY 320 eve band, the old red brick pier between them, two palms.
+   (The north building's roof is simplified to one hip, and the 1936 buildings up 4th St are left as they were: no photos) */
+const WIL34 = [{ side: 1, s: 716.6, t0: -877.8, skip: true, name: '319 Wilshire' }, { side: 1, s: 717.4, t0: -816.6, skip: true, name: '320 Wilshire' }, { side: 1, s: 732.2, t0: -816.6, skip: true, name: '326 Wilshire' }];
+function buildWil34(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  let G = 0;
+  const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const at = (geo, hex, s, t, y) => { const me = new THREE.Mesh(geo, mat(hex)); me.position.set(...P3(s, t, G + y)); grp.add(me); return me; };
+  const sign = (s, t, y, w, h, text, bg, fg, size, ry) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, bg, fg, 1024, Math.round(1024*h/w), size) })); sg.position.set(...P3(s, t, G + y)); sg.rotation.y = ry; grp.add(sg); return sg; };
+  const hip = (s0, s1, t0, t1, y, rise, hex) => { const ge = new THREE.ConeGeometry((t1 - t0)/Math.SQRT2, rise, 4, 1); ge.rotateY(Math.PI/4); const r = new THREE.Mesh(ge, mat(hex)); r.scale.set((s1 - s0)/(t1 - t0), 1, 1); r.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + y + rise/2)); grp.add(r); };
+  const palmAt = (s, t, h) => { const p = palm(h); p.position.set(...P3(s, t, landH(s, t))); grp.add(p); };
+  const GL = 0x23292f, WT = 0xf4f1e8, BK = 0x1c1c1c, TL = 0xc0643a;
+  // ---- 319-335 Wilshire: Wilshire face at t -846.4 (looks toward bigger t), 4th St face at s 764.2 ----
+  { const s0 = 716.6, S = 764.2, t0 = -877.8, T = -846.4, H = 8.4, YL = 0xd9a83e; G = landH(740, T) - .1;
+    const fW = (a, b, y0, y1, hex, dep = .1, out = 0) => bx(a, b, T + out, T + out + dep, y0, y1, hex);
+    const f4 = (a, b, y0, y1, hex, dep = .1, out = 0) => bx(S + out, S + out + dep, a, b, y0, y1, hex);
+    bx(s0, S, t0, T, 0, H, YL); bx(s0 - .6, S + .6, t0 - .6, T + .6, H, H + .2, 0xe8dcc0); hip(s0 - .6, S + .6, t0 - .6, T + .6, H + .2, 3.2, TL);
+    bx(S - 10, S, T - 10, T, H, H + 2.4, YL); bx(S - 10.7, S + .7, T - 10.7, T + .7, H + 2.4, H + 2.6, 0xe8dcc0); hip(S - 10.7, S + .7, T - 10.7, T + .7, H + 2.6, 3, TL);   // the corner tower
+    bx(s0, s0 + 10, T - 13, T, H, H + 1.4, YL); bx(s0 - .7, s0 + 10.7, T - 13.7, T + .7, H + 1.4, H + 1.6, 0xe8dcc0); hip(s0 - .7, s0 + 10.7, T - 13.7, T + .7, H + 1.6, 2.8, TL);   // the alley-end pavilion
+    for (let s = s0 + .6; s < S; s += 1.1) fW(s, s + .25, H - .45, H, 0x7a5236, .5);   // the eave brackets
+    for (const [a, y] of [[S - 5, H + 1.3]]){ for (const face of ['W', '4']){ const c = face === 'W' ? at(new THREE.CircleGeometry(.55, 12, 0, Math.PI), GL, a, T + .12, y) : at(new THREE.CircleGeometry(.55, 12, 0, Math.PI), GL, S + .12, T - 5, y); if (face === '4') c.rotation.y = Math.PI/2; } }   // little arched attic windows
+    fW(s0, S, 4.1, 4.4, WT, .2); f4(t0, T, 4.1, 4.4, WT, .2);   // the white band between the floors
+    for (let s = s0 + 2.5; s < S - 2; s += 3.4){ fW(s - .1, s + 1.4, 5.0, 7.4, WT, .06); fW(s, s + 1.3, 5.1, 7.3, GL, .08); }
+    for (let t = t0 + 2.5; t < T - 2; t += 3.4){ f4(t - .1, t + 1.4, 5.0, 7.4, WT, .06); f4(t, t + 1.3, 5.1, 7.3, GL, .08); }
+    for (const s of [s0 + 6, s0 + 29]){ bx(s - 1.6, s + 1.6, T, T + .7, 4.7, 4.82, BK); bx(s - 1.6, s + 1.6, T + .68, T + .72, 4.8, 5.8, BK); }   // black iron balconies
+    // the shops: black awnings, the arched entry, T-Mobile's white corner
+    for (let s = s0 + 1.5; s < S - 1; s += 5.6){ if (Math.abs(s + 2.2 - 740) < 2.6) continue; fW(s, s + 4.4, .3, 3.3, GL, .08); const aw = bx(s - .1, s + 4.5, T + .2, T + 1.3, 3.3, 3.42, BK); aw.rotation.x = -.35; }
+    fW(738, 742, 0, 3.4, GL, .08); { const ar = at(new THREE.CircleGeometry(2, 16, 0, Math.PI), GL, 740, T + .09, 3.4); const af = at(new THREE.RingGeometry(2, 2.3, 16, 1, 0, Math.PI), WT, 740, T + .11, 3.4); }
+    fW(S - 16, S, 0, 4.1, 0xf4f4f2, .14); f4(t0 + 8, T, 0, 4.1, 0xf4f4f2, .14); for (let t = t0 + 10; t < T - 4; t += 4.5) f4(t, t + 1.2, 1.2, 3, 0xe20074, .16);   // T-Mobile's white ground floor, its magenta panels
+    sign(S - 6, T + .2, 3.7, 3, .5, 'T-Mobile', '#f4f4f2', '#e20074', 170, 0); sign(S + .2, T - 6, 3.7, 3, .5, 'T-Mobile', '#f4f4f2', '#e20074', 170, Math.PI/2); sign(S - 3, T + .22, 2.9, .8, .35, '335', '#f4f4f2', '#222222', 160, 0);
+    sign(s0 + 13, T + .2, 3.75, 4, .45, 'LensCrafters', '#d9a83e', '#5a4410', 150, 0);
+    for (const s of [s0 + 8, s0 + 20, s0 + 32, S - 3]) palmAt(s, T + 3, 15); for (const t of [t0 + 8, T - 14]) palmAt(S + 3, t, 15); }
+  // ---- 326 Wilshire (Mikomi Sushi): Wilshire face at t -816.6 (looks toward smaller t), 4th St face at s 762.6 ----
+  { const s0 = 732.2, S = 762.6, T = -816.6, t1 = -794, H = 9; G = landH(748, T) - .1;
+    const fW = (a, b, y0, y1, hex, dep = .1, out = 0) => bx(a, b, T - out - dep, T - out, y0, y1, hex);
+    const f4 = (a, b, y0, y1, hex, dep = .1, out = 0) => bx(S + out, S + out + dep, a, b, y0, y1, hex);
+    const sl = canvasTex(64, 64, (x, w, h) => { const C = ['#a89a84', '#8f6a52', '#7c7c78', '#b8a888', '#9a7a5e', '#6e6a66'], R = mulberry(326); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++){ x.fillStyle = C[Math.floor(R()*6)]; x.fillRect(i*16, j*16, 15, 15); } x.fillStyle = '#5a554e'; });
+    sl.repeat.set(6, 1); const slate = new THREE.MeshStandardMaterial({ map: sl, roughness: .85 });
+    bx(s0, S, T, t1, 0, 4.4, 0xc9b9a0); bx(s0 + .6, S - .6, T + .6, t1, 4.4, H, 0xd3c2a6); bx(s0 + .4, S - .4, T + .4, t1, H - .3, H, 0xc4b398);   // the slate ground floor, the beige upper floor set back
+    fW(s0, S, 0, 4.4, null, .06).material = slate; f4(T, t1, 0, 4.4, null, .06).material = slate;
+    fW(s0 + 1, S - 1, 1.1, 3.6, GL, .1); f4(T + 1, t1 - 1, 1.1, 3.6, GL, .1); fW(s0, S, 0, 1, 0xb59f7c, .25); f4(T, t1, 0, 1, 0xb59f7c, .25);   // the shop glass over the low tan stone wall
+    for (const [s, t] of [[S + .2, T - .2], [S - 4, T - .3], [S + .3, T + 4]]) at(new THREE.CylinderGeometry(.3, .3, 4.4, 12), BK, s, t, 2.2);   // the black corner columns
+    fW(s0 + .6, S - .6, 5.6, 7.6, GL, .1, -.6);   // the ribbon windows upstairs
+    { const c = 748; fW(c - 4, c + 4, 4.4, 7.2, null, .3).material = slate; const cv = at(new THREE.CylinderGeometry(3.6, 3.6, 1.2, 20, 1, true, -Math.PI/2, Math.PI), BK, c, T - .4, 3.6); cv.rotation.set(Math.PI/2, 0, Math.PI/2); cv.scale.set(1, 1, .3);
+      sign(c, T - .32, 6.3, 5.4, .8, 'MIKOMI Sushi', '#3b3b3b', '#ffffff', 130, Math.PI); sign(c, T - .32, 5.4, 4.2, .4, 'JAPANESE RESTAURANT', '#151515', '#ffffff', 110, Math.PI); } }
+  // ---- 320 Wilshire: the black tile frame round a dark mirrored curtain wall ----
+  { const s0 = 717.4, s1 = 732.6, T = -816.6, t1 = -787.6, H = 14; G = landH(725, T) - .1;
+    const fW = (a, b, y0, y1, hex, dep = .1, out = 0) => bx(a, b, T - out - dep, T - out, y0, y1, hex);
+    bx(s0, s1, T, t1, 0, H, 0xa9aaa6); fW(s0, s1, 0, H, 0x111214, .3); const mir = std(0x6a7f94, .12, .55); fW(s0 + .8, s1 - .8, 4.3, H - .6, null, .1, .3).material = mir;
+    for (let s = s0 + .8 + 1.7; s < s1 - 1; s += 1.7) fW(s, s + .06, 4.3, H - .6, 0x0e0e10, .05, .4); for (const y of [7.4, 10.6]) fW(s0 + .8, s1 - .8, y, y + .08, 0x0e0e10, .05, .4);
+    fW(s0 + .5, s1 - .5, .3, 3.3, GL, .1, .3); fW(s0 + .5, s1 - .5, 3.45, 4.15, 0xf6f6f6, .08, .4); sign((s0 + s1)/2, T - .5, 3.8, s1 - s0 - 1, .6, 'OPTOMETRY  |  320  |  eve', '#f6f6f6', '#1f3f7a', 90, Math.PI);
+    bx(s1, s1 + .9, T, T + 3, 0, 9, 0x8a3e2e);   // (the old red brick pier)
+    for (const s of [s0 + 4, s1 - 3]) palmAt(s, T - 3, 13); }
   g.add(grp); mergeStatic(grp); }
 /* The two hotels on the sand south of the pier, built by hand from photos (Wikimedia Commons, Flickr 2005-2019, Tim Street-Porter 2015).
    Hotel Casa del Mar (1926): a U opening to the beach, two red-orange brick wings over two floors of cream cast stone, cream quoins, white

@@ -5093,11 +5093,14 @@ function sfGrid(D){ const { W, H, x0, y0 } = SF, mk = () => { const c = document
   const path = (g, f) => { g.beginPath(); for (let i = 0; i < f.length; i += 2) g[i ? 'lineTo' : 'moveTo'](X(f[i]), Y(f[i + 1])); g.closePath(); };
   const w = mk(); w.fillStyle = '#fff'; path(w, D.land); w.fill(); for (const P of D.piers) if (P.k !== 'float'){ path(w, P.p); w.fill(); }
   w.strokeStyle = '#fff'; w.lineCap = 'round'; for (const d of D.docks){ w.lineWidth = Math.max(1.5, d.w); w.beginPath(); for (let i = 0; i < d.l.length; i += 2) w[i ? 'lineTo' : 'moveTo'](X(d.l[i]), Y(d.l[i + 1])); w.stroke(); }
+  w.strokeStyle = '#000'; w.lineWidth = 2; w.beginPath(); w.moveTo(X(SF_HYDE_FENCE[0][0]), Y(SF_HYDE_FENCE[0][1])); w.lineTo(X(SF_HYDE_FENCE[1][0]), Y(SF_HYDE_FENCE[1][1])); w.stroke();   // (the construction fence across Hyde Street Pier)
   const wd = w.getImageData(0, 0, W, H).data; SF.walk = new Uint8Array(W*H); for (let k = 0; k < W*H; k++) SF.walk[k] = wd[k*4] > 127 ? 1 : 0;
   const b = mk(); b.imageSmoothingEnabled = false; D.b.forEach((B, n) => { B.hh = B.t === 'ship' ? 7 : B.carousel ? .45 : Math.max(3, B.h || 8); if (B.gone) return; const id = n + 1; b.fillStyle = `rgb(${id & 255},${id >> 8},0)`; path(b, B.p); b.fill(); });
   const bd = b.getImageData(0, 0, W, H).data; SF.bid = new Uint16Array(W*H); for (let k = 0; k < W*H; k++) SF.bid[k] = bd[k*4] + (bd[k*4 + 1] << 8); }
 const SF_MENU_SPOTS = [['Crab Station', -24.3, 9.4], ["Frankie's Crab Stand", 104.6, 80], ['Supreme Crab', -69, -42.1], ['Boudin Bakery', 74.6, 22.6], ['Boudin Bakery', 507.5, 61.4], ['In-N-Out Burger', -241.3, -62.4], ['Ghirardelli', -578.3, -284.8], ['Ghirardelli', -669.6, -268], ['Buena Vista Cafe', -444.5, -201.2], ["Scoma's", -239.7, 68.4], ['Bubba Gump', 482.7, 304.8]];
 function sfDo(o){ const [x, y] = sfLocal(o.x*U, o.y*U); for (const F of SF.fronts || []) if (Math.hypot(F.x - x, F.y - y) < 2.2) return F.cat ? { label: `🛍️ ${F.name}`, go: () => openPlaceMenu(F.name, F.cat) } : { label: `🎟️ ${F.name}`, go: () => banner(F.name, F.kind === 'hotel' ? 'A hotel on the Wharf' : F.kind === 'museum' || F.kind === 'attraction' ? 'One of the Wharf\'s sights. Take a look around!' : 'A shop on the Wharf') }; for (const [n, px, py] of SF_MENU_SPOTS) if (Math.hypot(px - x, py - y) < 9) return { label: `🦀 ${n}`, go: () => openPlaceMenu(n, 'food') };
+  for (const B of SF_BUSKERS) if (Math.hypot(x - B.x, y - B.y) < 3.2) return { label: `${B.em} Tip the ${B.who} · 1 coin`, go: () => sfTip(B) };
+  if (Math.hypot(x - SF_HYDE_SIGN[0], y - SF_HYDE_SIGN[1]) < 7) return { label: '🚧 Why is the pier closed?', go: () => banner('🚧 Hyde Street Pier is being rebuilt', 'The old pier is being replaced (a $102 million job, several years). Its historic ships (the Balclutha, the ferry Eureka, the schooner C.A. Thayer and the tugs Hercules and Eppleton Hall) wait at Mare Island and come back when it reopens.') };
   { const C = SF.carousel; if (C){ const r = Math.hypot(x - C.cx, y - C.cy); if (r < C.r + 1.6 && !(r < C.r - .1 && (o.gh ?? 0) > SF.LAND + .3)) return { label: '🎠 Ride the carousel · 5 coins', go: () => sfCarouselBoard(o) }; } }
   if (Math.hypot(x + 6, y - 101.5) < 14) return { label: '🕹️ Play an old machine · 1 coin', go: () => museePlay() };   // (Musée Mécanique, Pier 45: free to walk in, the machines take quarters)
   if (Math.hypot(x - 64, y - 12) < 4.5) return { label: '👀 Watch the bakers', go: () => banner('🍞 Boudin\'s bakers at the window', 'Behind the big window on Jefferson they shape sourdough by hand, even turtles and crabs. The starter goes back to 1849, the Gold Rush!') };
@@ -5234,7 +5237,7 @@ function buildSF(D){ const g = new THREE.Group(), L = SF.LAND, W3 = (x, y, h) =>
     const deck = new THREE.Mesh(new THREE.BoxGeometry(len, 6*K, 27*K), orange); deck.position.set(...W3((a[0] + b[0])/2, (a[1] + b[1])/2, 67*K)); deck.rotation.y = Math.atan2(dy, dx); g.add(deck);
     for (const sd of [-1, 1]){ const pts = []; const tA = T[1].center, tB = T[0].center; for (let k = -6; k <= 36; k++){ const f = k/30, x = lerp(tA[0], tB[0], f)*K - uy*sd*12*K, y = lerp(tA[1], tB[1], f)*K + ux*sd*12*K; pts.push(new THREE.Vector3(...W3(x, y, K*(f < 0 || f > 1 ? 70 + 150*Math.min(1, Math.abs(f < 0 ? -f : f - 1)*0) + (227 - 70)*(1 - Math.min(1, (f < 0 ? -f : f - 1)*5)) : 72 + 155*(2*f - 1)**2)))); }
       g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 1.5*K, 6), orange)); } }
-  sfStreets(D, g, W3, add, flatGeo, off); sfPlaza(D, g, W3, add, flatGeo); sfCarousel(D, g, W3);
+  sfStreets(D, g, W3, add, flatGeo, off); sfPlaza(D, g, W3, add, flatGeo); sfCarousel(D, g, W3); sfHydeWorks(g, W3); sfPeople(g);
   oceanWorld.add(g); SF.group = g; }
 function sfStreets(D, g, W3, add, flatGeo, off){ const L = SF.LAND, m4 = new THREE.Matrix4();
   add((D.parks || []).map(([, f]) => flatGeo(f, L + .045)), off(0x6f9c4c), 2);
@@ -5291,6 +5294,61 @@ function sfStreets(D, g, W3, add, flatGeo, off){ const L = SF.LAND, m4 = new THR
       SF.fronts.push({ name, kind, cat: shopCat, x: cx + nx*1.6, y: cy + ny*1.6 }); }
     if (gG.length) g.add(new THREE.Mesh(mergeGeometries(gG), glass)); if (fG.length) g.add(new THREE.Mesh(mergeGeometries(fG), frame)); for (const [c, geos] of aw) g.add(new THREE.Mesh(mergeGeometries(geos), std(new THREE.Color(c).getHex(), .8))); } }
 
+// Hyde Street Pier, closed for its rebuild: a fence with a green screen across the pier, a sign, orange barriers, and a work barge with a crawler crane and stacked piles alongside (layout a guess)
+const SF_HYDE_FENCE = [[-504.3, 102.3], [-511.8, 95.3]], SF_HYDE_SIGN = [-505, 96];
+function sfHydeWorks(g, W3){ const L = SF.LAND, [a, b] = SF_HYDE_FENCE, len = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = Math.atan2(b[1] - a[1], b[0] - a[0]), mx = (a[0] + b[0])/2, my = (a[1] + b[1])/2;
+  const part = [], steel = std(0x8d9296, .5, .6), orange = std(0xe8661c, .6), put = (geo, mt, x, y, h, ry = 0) => { const m = new THREE.Mesh(geo, mt); m.position.set(...W3(x, y, h)); m.rotation.y = ry; part.push(m); return m; };
+  const screen = canvasTex(256, 64, (x, w, h) => { x.fillStyle = '#2f5d3a'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(255,255,255,.12)'; for (let i = 0; i < w; i += 6){ x.beginPath(); x.moveTo(i, 0); x.lineTo(i + h, h); x.stroke(); } });
+  const fence = new THREE.Mesh(new THREE.PlaneGeometry(len, 2.1), new THREE.MeshStandardMaterial({ map: screen, roughness: .9, side: THREE.DoubleSide })); fence.position.set(...W3(mx, my, L + 1.05)); fence.rotation.y = ang; g.add(fence);
+  for (let k = 0; k <= 5; k++){ const f = k/5; put(new THREE.CylinderGeometry(.04, .04, 2.3, 6), steel, a[0] + (b[0] - a[0])*f, a[1] + (b[1] - a[1])*f, L + 1.15); }
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.4), new THREE.MeshBasicMaterial({ map: canvasTex(512, 170, (x, w, h) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h); x.fillStyle = '#e8661c'; x.fillRect(0, 0, w, 36); x.fillStyle = '#ffffff'; x.font = 'bold 24px Arial, sans-serif'; x.textAlign = 'center'; x.fillText('PIER CLOSED · CONSTRUCTION', w/2, 26);
+      x.fillStyle = '#1d2a33'; x.font = 'bold 30px Arial, sans-serif'; x.fillText('HYDE STREET PIER REBUILD', w/2, 80); x.font = '20px Arial, sans-serif'; x.fillText('The historic ships are at Mare Island', w/2, 115); x.fillText('and will return when the pier reopens', w/2, 142); }, false), side: THREE.DoubleSide }));
+  sg.position.set(...W3(mx + .734*.5, my - .679*.5, L + 1.45)); sg.rotation.y = ang + Math.PI; g.add(sg);   // (just in front of the fence, on the shore side)
+  for (let k = 0; k < 4; k++){ const f = .15 + k*.23; put(new THREE.BoxGeometry(1.1, .8, .4), orange, a[0] + (b[0] - a[0])*f + 1.3, a[1] + (b[1] - a[1])*f - 1.2, L + .4, ang); }   // (barriers in front, on the shore side)
+  // out along the pier: the work barge, a crawler crane on it with its lattice boom up, and stacks of new piles
+  const ux = -.734, uy = .679, nx = .679, ny = .734, at = (d, o) => [-500 + ux*d + nx*o, 99 + uy*d + ny*o];
+  { const [bx, by] = at(70, 15), ry = -Math.atan2(uy, ux); put(new THREE.BoxGeometry(32, 2.2, 13), std(0x5b6064, .85), bx, by, .4, ry);
+    const crane = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(5, 3, 4), std(0xf2b51c, .6)); body.position.y = 3.6; crane.add(body); const cab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.8, 1.6), std(0x2b3238, .4)); cab.position.set(2.4, 3.9, 1.4); crane.add(cab);
+    for (const sd of [-1.6, 1.6]){ const tr = new THREE.Mesh(new THREE.BoxGeometry(6.5, 1.1, 1.1), std(0x2b2b2b, .8)); tr.position.set(0, 2, sd); crane.add(tr); }
+    const boom = new THREE.Group(); boom.position.set(2.2, 4.6, 0); boom.rotation.z = 1.05; crane.add(boom); const bm = std(0xf2b51c, .6);
+    for (const [yy, zz] of [[.5, .5], [-.5, .5], [.5, -.5], [-.5, -.5]]){ const c = new THREE.Mesh(new THREE.BoxGeometry(32, .14, .14), bm); c.position.set(16, yy, zz); boom.add(c); }
+    for (let k = 0; k < 16; k++){ const r = new THREE.Mesh(new THREE.BoxGeometry(.08, 1.4, .08), bm); r.position.set(1 + k*2, 0, (k % 2 ? .5 : -.5)); r.rotation.x = Math.PI/4; boom.add(r); }
+    const cable = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, 22, 4), std(0x222222, .5)); cable.position.set(32*Math.cos(1.05) + 2.2, 4.6 + 32*Math.sin(1.05) - 11, 0); crane.add(cable);
+    crane.position.set(...W3(bx, by, 1.5)); crane.rotation.y = ry + Math.PI/2; part.push(crane);
+    for (let k = 0; k < 9; k++){ const [px, py] = at(62 + (k % 3)*.7, 11 - Math.floor(k/3)*.7); put(new THREE.CylinderGeometry(.32, .32, 18, 10).rotateZ(Math.PI/2), std(0x6b5a45, .9), px, py, 1.9 + Math.floor(k/3)*.62, ry); } }
+  const grp = new THREE.Group(); for (const m of part) grp.add(m); g.add(bakeByMat(grp)); }
+// street performers by the Pier 39 entrance (typical of the Wharf, not particular people): a silver "statue" who moves when you tip, and a bucket drummer
+const SF_BUSKERS = [{ id: 'statue', who: 'silver statue', em: '🗿', x: 418, y: 24 }, { id: 'drums', who: 'bucket drummer', em: '🥁', x: 395, y: 26 }];
+function sfTip(B){ if ((save.coins || 0) < 1){ banner(`${B.em} Out of coins`, 'Street performers live on tips. Come back with a coin!'); return; } save.coins -= 1; persist(); $('coinVal').textContent = save.coins; B.t = time;
+  if (B.id === 'drums'){ for (let k = 0; k < 12; k++) sfx(k % 4 === 0 ? 90 : 160 + (k % 3)*40, .08, k % 2 ? 'square' : 'triangle', .07, k*.12); banner('🥁 Ba-dum-tss!', 'A fast run on the buckets, pots and pans. Bucket drummers play the Wharf most days.'); }
+  else { sfx(520, .3, 'sine', .04); sfx(780, .3, 'sine', .04, .35); banner('🗿 The statue comes to life!', 'A slow robot bow, a wink... and frozen again. Painted performers stand still for hours at the Wharf.'); } }
+/* People on the Wharf: visitors walking both sidewalks of Jefferson Street and up and down Pier 39's main lane, plus the two street performers.
+   Simple shapes in one instanced mesh per part (cheap on the iPad); they turn round at the ends and wait for you to pass. */
+const SF_PATHS = [ { p: [[-160, -39], [-138, -32], [-7, -11.5], [32, -6], [136, 11], [249.5, 29], [272, 30]], o: [7.4, -7.4], n: 52 },
+  { p: [[494, 30], [498, 65], [504, 85], [506, 105], [504, 125], [490, 135], [477, 150], [470, 170], [468, 185], [460, 200], [456, 215], [456, 235], [448, 248]], o: [-1.2, 1.2], n: 28 } ];   // (Jefferson's busy blocks, both sidewalks; Pier 39's main lane, measured from the map)
+function sfPeople(g){ const L = SF.LAND, body = new THREE.CylinderGeometry(.22, .27, 1.05, 8); body.translate(0, .95, 0); const head = new THREE.SphereGeometry(.17, 10, 8); head.translate(0, 1.66, 0); const legs = new THREE.CylinderGeometry(.2, .16, .45, 8); legs.translate(0, .22, 0);
+  const JACKET = [0x1f3b6f, 0xb71c1c, 0x2e7d4f, 0x3a3a3c, 0xf2f2ee, 0xe68a1f, 0x6d4c9e, 0x8d6e63, 0x0f7c8a], SKIN = [0xf1c9a5, 0xc99a74, 0x8d5a3b, 0xe0b48c, 0x5c3a24], R = mulberry(77), people = [], cc2 = new THREE.Color();
+  for (const P of SF_PATHS){ const seg = []; let tot = 0; for (let i = 0; i < P.p.length - 1; i++){ const [ax, ay] = P.p[i], [bx, by] = P.p[i + 1], l = Math.hypot(bx - ax, by - ay); seg.push({ ax, ay, ux: (bx - ax)/l, uy: (by - ay)/l, l, d0: tot }); tot += l; } P.seg = seg; P.len = tot;
+    const okAt = (d, o2) => { const sg = seg.find(q => d >= q.d0 && d <= q.d0 + q.l) || seg[seg.length - 1], f = d - sg.d0, x = sg.ax + sg.ux*f - sg.uy*o2, y = sg.ay + sg.uy*f + sg.ux*o2, k = Math.floor(SF.y0 + SF.H - y)*SF.W + Math.floor(x - SF.x0); return SF.walk?.[k] && !SF.bid?.[k]; };
+    for (let i = 0; i < P.n; i++){ let d = 0, o2 = 0, tries = 0; do { d = R()*tot; o2 = P.o[i % P.o.length] + (R() - .5)*(P.n > 40 ? 1.6 : .8); } while (!okAt(d, o2) && ++tries < 30); if (tries < 30) people.push({ P, d, o: o2, dir: R() < .5 ? 1 : -1, v: .8 + R()*.6, ph: R()*TAU }); } }   // (only where there's room to stand)
+  for (const B of SF_BUSKERS) people.push({ busker: B });
+  const N = people.length, mb = new THREE.InstancedMesh(body, new THREE.MeshStandardMaterial({ roughness: .8 }), N), mh = new THREE.InstancedMesh(head, std(0xc99a74, .7), N), ml = new THREE.InstancedMesh(legs, std(0x2d3d58, .8), N);
+  people.forEach((p, i) => { mb.setColorAt(i, cc2.setHex(p.busker ? (p.busker.id === 'statue' ? 0xc0c4c8 : 0x2b2b2b) : JACKET[i % JACKET.length])); mh.setColorAt(i, cc2.setHex(p.busker?.id === 'statue' ? 0xc0c4c8 : SKIN[(i*3) % SKIN.length])); });
+  for (const m of [mb, mh, ml]){ m.castShadow = true; m.frustumCulled = false; g.add(m); }
+  { const buckets = new THREE.Group(), B = SF_BUSKERS[1]; for (let k = 0; k < 4; k++){ const bk = new THREE.Mesh(new THREE.CylinderGeometry(.17, .14, .38, 10), std(k % 2 ? 0xe8661c : 0xf0f0f0, .6)); bk.position.set(Math.cos(k*1.6)*.55, .19, Math.sin(k*1.6)*.55 + .4); buckets.add(bk); } buckets.position.set(SF.X + B.x, L, SF.Z - B.y); g.add(buckets);
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(.45, .5, .35, 12), std(0x9e9e9e, .7)); const S = SF_BUSKERS[0]; ped.position.set(SF.X + S.x, L + .17, SF.Z - S.y); g.add(ped); }
+  SF.people = { people, mb, mh, ml }; }
+function sfPeopleStep(dt){ const C = SF.people; if (!C) return; const o = ocean, [px, py] = o ? sfLocal(o.x*U, o.y*U) : [1e9, 1e9], L = SF.LAND;
+  if (Math.hypot(px - 0, py - 0) > 900) return;   // (only when you're at the Wharf)
+  C.people.forEach((p, i) => { let x, y, yaw, hop = 0, h = L;
+    if (p.busker){ const B = p.busker, dt2 = time - (B.t || -99); x = B.x; y = B.y; yaw = Math.PI/2; if (B.id === 'statue'){ h = L + .35; if (dt2 < 3) yaw += Math.sin(dt2*2)*.5, hop = -Math.sin(Math.min(1, dt2)*Math.PI)*.25; } else hop = Math.abs(Math.sin(time*(dt2 < 2.5 ? 16 : 8)))*.04; }
+    else { const P = p.P; let sg = P.seg.find(q => p.d >= q.d0 && p.d <= q.d0 + q.l) || P.seg[P.seg.length - 1]; const f = p.d - sg.d0; x = sg.ax + sg.ux*f - sg.uy*p.o; y = sg.ay + sg.uy*f + sg.ux*p.o;
+      const near = Math.hypot(x + sg.ux*p.dir*.9 - px, y + sg.uy*p.dir*.9 - py) < 1.2;
+      if (!near){ const nd = p.d + p.dir*p.v*dt, nf = nd - sg.d0, nx = sg.ax + sg.ux*nf - sg.uy*p.o, ny = sg.ay + sg.uy*nf + sg.ux*p.o, i2 = Math.floor(nx - SF.x0), j2 = Math.floor(SF.y0 + SF.H - ny), k = j2*SF.W + i2;
+        if (nd < 0 || nd > P.len || !SF.walk?.[k] || SF.bid?.[k]) p.dir *= -1; else p.d = nd; hop = Math.abs(Math.sin(time*7 + p.ph))*.05; }
+      yaw = Math.atan2(sg.uy*p.dir, sg.ux*p.dir); }
+    _cq.setFromAxisAngle(_cu, yaw - Math.PI/2); _cs.setScalar(1); _cm.compose(_cv.set(SF.X + x, h + hop, SF.Z - y), _cq, _cs); C.mb.setMatrixAt(i, _cm); C.mh.setMatrixAt(i, _cm); C.ml.setMatrixAt(i, _cm); });
+  C.mb.instanceMatrix.needsUpdate = C.mh.instanceMatrix.needsUpdate = C.ml.instanceMatrix.needsUpdate = true; }
 /* The Wharf as it is now (Nov 2026): Alioto's restaurant (No. 8, at Taylor and the wharf) closed in 2020 and was torn down in January 2026;
    Alioto's Plaza opened on its footprint on Sept 2, 2026 (picnic tables, benches facing the bay, wave-shaped seats, plantings, a pop-up kiosk).
    The San Francisco Carousel on Pier 39 is drawn as the carousel itself, not as a building. */
@@ -5299,6 +5357,10 @@ function sfReality(D){
     if (!B.n && Math.hypot(cx + 34.8, cy - 35.4) < 5){ B.gone = true; SF.plaza = { p: B.p.slice(), cx, cy }; }
     if (B.n === 'San Francisco Carousel'){ B.carousel = true; SF.carousel = { cx, cy, r: 5.1 }; } }
   for (const p of D.poi || []) if (/^Alioto's Restaurant/.test(p[0])) p[0] = "Alioto's Plaza";
+  // Hyde Street Pier is closed while it's rebuilt (from 2025, for several years): the Balclutha, Eureka, C.A. Thayer, Hercules and Eppleton Hall
+  // were towed to the Mare Island Coal Sheds in Aug 2025 and come back when it reopens. (The scow schooner Alma is assumed to have gone with them.)
+  D.poi = (D.poi || []).filter(p => !/ESTIMATED|^Alma /.test(p[0])); D.poi.push(['Hyde Street Pier (closed for rebuilding)', -560, 150]);
+  for (const B of D.b) if (B.n === 'Alma') B.gone = true;
   D.shops = (D.shops || []).filter(sh => !(D.b[sh[4]]?.gone)); }
 // the wharves' and piers' plank decks: weathered boards about 20 cm wide with dark gaps, in world meters (one tile = 4 m)
 function sfPlankMat(){ if (SF.plankMat) return SF.plankMat; const t = canvasTex(256, 256, (x, w, h) => { const R = mulberry(31); for (let i = 0; i < 20; i++){ const v = R(); x.fillStyle = `rgb(${120 + v*30 | 0},${104 + v*26 | 0},${86 + v*22 | 0})`; x.fillRect(0, i*12.8, w, 12.8);
@@ -5374,7 +5436,7 @@ function sfCarouselBoard(o){ const C = SF.carousel; if ((save.coins || 0) < 5){ 
 function sfCarouselStep(dt){ const C = SF.carousel, piv = SF.carPiv; if (!C || !piv) return; const A = sfCarouselAngle(); let da = A - C.ang; if (da < -Math.PI) da += TAU; if (da > Math.PI) da -= TAU; if (Math.abs(da) > .5) da = 0; C.ang = A; piv.rotation.y = A;
   const o = ocean; if (!o?.onLand || !da) return; const [x, y] = sfLocal(o.x*U, o.y*U), dx = x - C.cx, dy = y - C.cy, r = Math.hypot(dx, dy); if (r > C.r - .1 || (o.gh ?? 0) < SF.LAND + .3) return;
   const a = Math.atan2(dy, dx) + da, nx = C.cx + Math.cos(a)*r, ny = C.cy + Math.sin(a)*r; o.x = (SF.X + nx)/U; o.y = (SF.Z - ny)/U; o.ang -= da; }   // (it turns counterclockwise seen from above, like American carousels)
-function sfStep(dt){ for (const p of SF.steam || []){ const u = (time*.5 + p.userData.k/3) % 1; p.position.y = p.userData.y0 + u*1.8; p.scale.setScalar(.6 + u*1.2); p.material.opacity = .3*(1 - u); } if (SF.car && SF.ttSpin && time - SF.ttSpin < 4){ const k = (time - SF.ttSpin)/4; SF.car.rotation.y = Math.PI*k; if (SF.tt) SF.tt.rotation.y = Math.PI*k; } sfCarouselStep(dt); }
+function sfStep(dt){ for (const p of SF.steam || []){ const u = (time*.5 + p.userData.k/3) % 1; p.position.y = p.userData.y0 + u*1.8; p.scale.setScalar(.6 + u*1.2); p.material.opacity = .3*(1 - u); } if (SF.car && SF.ttSpin && time - SF.ttSpin < 4){ const k = (time - SF.ttSpin)/4; SF.car.rotation.y = Math.PI*k; if (SF.tt) SF.tt.rotation.y = Math.PI*k; } sfCarouselStep(dt); sfPeopleStep(dt); }
 /* Faraway places: real neighborhoods from OpenStreetMap (buildings, streets, paths, rivers, parks, trees, shops, shrines) with the
    ground from the SRTM survey, each in its own frame (x meters east, y meters north of lat0/lon0), placed far out in the world like
    San Francisco and loaded only when you go there (a phone booth, or a trip link). One builder for all of them; each place has its

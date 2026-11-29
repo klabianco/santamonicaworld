@@ -1003,6 +1003,7 @@ const onMinimap = e => mode === 'ocean' && Math.hypot(e.clientX - mmHit.x, e.cli
 cv.addEventListener('pointerdown', e => { if (building){ buildDrag = { x: e.clientX, y: e.clientY, moved: false }; try { cv.setPointerCapture(e.pointerId); } catch(_){} return; } if (onMinimap(e) && !paused){ initAudio(); openMap(); return; } initAudio(); touchPts.set(e.pointerId, [e.clientX, e.clientY]); pinchD = 0; if (touchPts.size > 1) return; ptr.down = true; ptr.id = e.pointerId; ptr.x = e.clientX; ptr.y = e.clientY; try{cv.setPointerCapture(e.pointerId);}catch(_){} });
 cv.addEventListener('pointermove', e => { if (building && buildDrag){ const dx = e.clientX - buildDrag.x; if (Math.abs(dx) + Math.abs(e.clientY - buildDrag.y) > 6) buildDrag.moved = true; if (buildDrag.moved){ buildYaw += dx*.008; buildDrag.x = e.clientX; buildDrag.y = e.clientY; } return; } if (touchPts.has(e.pointerId)){ touchPts.set(e.pointerId, [e.clientX, e.clientY]); if (touchPts.size === 2){ const [a, b] = [...touchPts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinchD && d > 0) camZoom = clamp(camZoom*pinchD/d, .45, 2.4); pinchD = d; return; } }   // two fingers: pinch to zoom
   if (e.pointerId !== ptr.id) return;
+  if (ptr.down && playing() && !paused && camMode === 'first' && rideCam != null){ fpYaw = clamp(fpYaw + (e.clientX - ptr.x)*.006, -2.2, 2.2); fpLookP = clamp(fpLookP - (e.clientY - ptr.y)*.004, -.9, .7); }   // (on a ride: turn your head)
   if (ptr.down && playing() && !paused && camMode !== 'first'){ camHead += (e.clientX - ptr.x)*.007; camPitch = clamp(camPitch + (e.clientY - ptr.y)*.004, -.45, .85); camHoldT = time + 1.5; }   // drag to look around (and up and down)
   ptr.x = e.clientX; ptr.y = e.clientY; cv.style.cursor = onMinimap(e) ? 'pointer' : ''; });
 const ptrUp = e => { touchPts.delete(e.pointerId); pinchD = 0; if (e.pointerId === ptr.id) ptr.down = false; };
@@ -6236,7 +6237,7 @@ function buildEline(g, P3){ const E = ELINE, rails = [], bal = [], road = [], po
       const flo = new THREE.Mesh(new THREE.BoxGeometry(26.3, .05, 2.5), dark); flo.position.y = 1.86; car.add(flo); for (let x = -11; x <= 11; x += 2.2) for (const z of [-.8, .8]){ const seat = new THREE.Mesh(new THREE.BoxGeometry(.5, .45, .9), std(0x1f3a63, .7)); seat.position.set(x, 2.1, z); car.add(seat); }
       const pan = new THREE.Mesh(new THREE.BoxGeometry(2, .1, .1), dark); pan.position.set(0, 4.1, 0); pan.rotation.z = .5; car.add(pan); g.add(car); E.cars.push(car); } }
   elineStep(0); }
-let elineCam = null;
+
 function elineReset(E){ E.d = E.stations[0].d; E.dir = 1; E.v = 0; E.wait = 40; E.at = E.stations[0]; E.left = null; }
 function elineAdvance(E, dt, quiet){
   if (E.wait > 0){ E.wait -= dt; E.v = 0; if (E.wait <= 0 && E.at?.end && ((E.dir > 0 && E.at.d > E.L/2) || (E.dir < 0 && E.at.d < E.L/2))) E.dir = -E.dir; if (E.wait <= 0) E.left = E.at; }
@@ -6244,7 +6245,7 @@ function elineAdvance(E, dt, quiet){
     E.v = Math.min(top, E.v + dt*1.1, Math.sqrt(2*1.1*Math.max(0, toGo)) + .3); E.d += E.v*dt*E.dir;
     if (nxt && (nxt.d - E.d)*E.dir <= 0){ E.d = nxt.d; E.at = nxt; E.wait = nxt.end ? 40 : 20; E.left = null; if (nxt === E.stations[0]) E.lap++; if (!quiet){ sfx(700, .12, 'sine', .03);
       if (ocean?.workout?.key === 'eline') banner(`🚉 ${nxt.name}`, nxt.end ? 'End of the line. Tap Get off' : 'Doors open… next stop: ' + (E.dir > 0 ? '26th St/Bergamot' : 'Downtown Santa Monica')); } } else E.at = null; } }
-function elineStep(dt){ const E = ELINE; if (!E.cars.length) return; if (elineCam && !['eline', 'bbb', 'gtram', 'matter'].includes(ocean?.workout?.key)){ camMode = elineCam; elineCam = null; camInit = false; }   // (off the train: your view back)
+function elineStep(dt){ const E = ELINE; if (!E.cars.length) return;
   realSync(E, elineReset, elineAdvance);
   E.cars.forEach((car, k) => { const [s, t, a, h] = elineAt(E.d - E.dir*(13.5 + k*27.6)), [x, y] = landXY(s, t); car.position.set(x*U, h + .05, y*U); car.rotation.y = -a; }); }
 function elineStationNear(o){ const [s, t] = landST(o.x, o.y); return ELINE.stations.find(S => S.end && S.plat && Math.hypot(S.plat[0] - s, S.plat[1] - t) < 45) || ELINE.stations.find(S => S.end && S.name === '26th St/Bergamot' && Math.hypot(BERG.station[0] - s, BERG.station[1] - t) < 45 && (S.plat = S.plat || BERG.station)); }
@@ -10666,9 +10667,8 @@ const RIDES = {
     if (T < 7) return { A: 376.6, off: -26, y: lerp(6.8, 2.5, (T - 6)), arms: true };
     return { A: 376.6, off: -26, y: 2.5 + Math.abs(Math.sin((T - 7)*6))*.7*Math.max(0, 1 - (T - 7)/2.2) }; } } };
 function startRide2(o, key, track){ const R = RIDES[key]; initAudio(); o.workout = { k: 'ride2', key, T: 0, t0: time, tapT: -9, py: o.gh ?? 0 }; [523, 659, 784].forEach((f, i) => sfx(f, .1, 'triangle', .04, i*.08));
-  if (key === 'matter'){ mtAudioStart(); MATTER.photo = null; setTimeout(() => { if (ocean?.workout?.key === 'matter') banner('🎙️ "Remain seated, please"', '"Permanecer sentados, por favor." The safety spiel crackles out as your bobsled rolls away'); }, 1500);   /* (the ride's famous two-language safety spiel, as you leave the station) */ const w = ocean.workout, T = MATTER.tracks[track || 'R']; if (MATTER.waiting?.[T.key]) for (const m of MATTER.waiting[T.key]) m.visible = false;   /* (your sled is the one that was waiting; the next one pulls up after you're off) */ w.track = T.key; w.d = 0; w.T = -5; MATTER.sled.visible = true; elineCam = camMode; camMode = 'first'; camInit = false; sfx(500, .2, 'triangle', .04); return banner(`🎢 ${T.name}`, 'You climb in, one rider behind another. The lap belt clicks… keep your hands inside'); }
-  if (key === 'gtram'){ elineCam = camMode; camMode = 'first'; camInit = false; return banner('🚡 All aboard the Getty tram!', GTRAM.d > GTRAM.L/2 ? 'Down to the parking structure on Sepulveda' : 'Up the hill to the museum. Look out the windows at the 405'); }
-  if (key === 'eline' || key === 'bbb'){ elineCam = camMode; camMode = 'first'; camInit = false; }   // (on the train or the city bus you look out of the windows)
+  if (key === 'matter'){ mtAudioStart(); MATTER.photo = null; setTimeout(() => { if (ocean?.workout?.key === 'matter') banner('🎙️ "Remain seated, please"', '"Permanecer sentados, por favor." The safety spiel crackles out as your bobsled rolls away'); }, 1500);   /* (the ride's famous two-language safety spiel, as you leave the station) */ const w = ocean.workout, T = MATTER.tracks[track || 'R']; if (MATTER.waiting?.[T.key]) for (const m of MATTER.waiting[T.key]) m.visible = false;   /* (your sled is the one that was waiting; the next one pulls up after you're off) */ w.track = T.key; w.d = 0; w.T = -5; MATTER.sled.visible = true; sfx(500, .2, 'triangle', .04); return banner(`🎢 ${T.name}`, 'You climb in, one rider behind another. The lap belt clicks… keep your hands inside'); }
+  if (key === 'gtram'){ return banner('🚡 All aboard the Getty tram!', GTRAM.d > GTRAM.L/2 ? 'Down to the parking structure on Sepulveda' : 'Up the hill to the museum. Look out the windows at the 405'); }
   if (key === 'bbb') return banner('🚌 Big Blue Bus', 'Downtown loop: 4th St, Santa Monica Blvd, 2nd St, Broadway. Get off at any blue stop');
   if (key === 'eline') return banner('🚆 All aboard the E Line!', ELINE.at?.d < ELINE.L/2 ? 'To 26th St/Bergamot, with a stop at 17th St/SMC. About 5 minutes' : 'To Downtown Santa Monica, with a stop at 17th St/SMC. About 5 minutes');
   if (key === 'bus') return banner('🚌 All aboard the sightseeing bus!', 'Sit up top and look around. Hop off at any tour stop');
@@ -11107,7 +11107,7 @@ function startWorkout(r, sp){ const o = ocean; if (!o || paused) return; initAud
   const hi = { tread: ['On the treadmill!', 'Tap Faster to speed up. Walk away when you\'re done'], bike: ['Spin time!', 'Tap Pedal faster to go faster'], weights: ['Pump some iron!', 'Tap Lift! for every lift'],
     stretch: ['Stretch it out', 'Reach up high! Tap Big stretch'], dj: ['You\'re the DJ!', 'Tap Drop the beat and people will come dance'], stage: ['You\'re on stage!', 'Dance! Tap Take a bow when you\'re done'] }[sp.k];
   banner(...(sp.say || hi)); sfx(660, .1, 'triangle', .05); }
-function stopWorkout(){ const o = ocean, w = o?.workout; if (!w) return; o.workout = null; if (w.k === 'sit' || w.k === 'slide' || w.k === 'spin'){ o.x = w.ex; o.y = w.ey; walkRef = w.eg + .3; o.gh = groundAt(o.x, o.y); return; }   /* (stand up where you were standing) */ if (w.k === 'ride2') return endRide2(o, w); if (w.k === 'rc'){ if (rcObj) rcObj.visible = false; sfx(600, .08, 'triangle', .04); return banner('Picked up your mini car', 'Tap Drive to drive it again'); }
+function stopWorkout(){ const o = ocean, w = o?.workout; if (!w) return; o.workout = null; if (w.k === 'sit' || w.k === 'slide' || w.k === 'spin'){ o.x = w.ex; o.y = w.ey; walkRef = w.eg + .3; o.gh = groundAt(o.x, o.y); return; }   /* (stand up where you were standing) */ if (w.k === 'ride2') return endRide2(o, w); if (w.pier) return endRide(o, w, w.k === 'wheel' ? 'Back on the platform' : 'Back at the station'); if (w.k === 'rc'){ if (rcObj) rcObj.visible = false; sfx(600, .08, 'triangle', .04); return banner('Picked up your mini car', 'Tap Drive to drive it again'); }
   if (w.k === 'golf'){ const [x, y] = landXY(w.r.fs + w.r.inw*(w.sp.d - .8), w.sp.t); if (Number.isFinite(x) && Number.isFinite(y)){ o.x = x; o.y = y; } walkRef = w.r.floor + .3; o.gh = groundAt(o.x, o.y); return; }   // (step back off the tee: golf spots have no exit point)
   { const [x, y] = landXY(w.r.fs + w.r.inw*(w.sp.ed ?? w.sp.d), w.sp.et ?? w.sp.t); if (Number.isFinite(x) && Number.isFinite(y)){ o.x = x; o.y = y; } walkRef = (w.r.lvs ? w.r.lvs[w.sp.lv ?? 1].y : w.r.floor) + .3; o.gh = groundAt(o.x, o.y); }
   const secs = Math.round(time - w.t0), how = w.k === 'tread' ? `You ran ${Math.round(w.dist)} meters` : w.k === 'bike' ? `You rode ${Math.round(w.dist)} meters` : w.k === 'weights' ? `${w.n} lift${w.n === 1 ? '' : 's'}. Strength ${strengthLv()} 💪` : w.k === 'stretch' ? `${secs} seconds of stretching` : '';
@@ -14157,7 +14157,7 @@ function underwaterLook(scene, mats, under, uwCol, uwD, col, d){
   causticMat.uniforms.uFogD.value = scene === poolScene ? scene.fog.density : causticMat.uniforms.uFogD.value;
   if (oceanCaustic && scene === oceanScene) oceanCaustic.material.uniforms.uFogD.value = scene.fog.density;
 }
-let fpPitch = 0, fpEye = .1, camAir = 0;   // camAir: how high a dolphin leap is right now
+let fpPitch = 0, fpEye = .1, camAir = 0, fx2 = 1, fz2 = 0;   // camAir: how high a dolphin leap is right now
 function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
   const follow = camFollows() || kind === 'race' || kind === 'pool' || kind === 'title';
   camHead = camMode === 'first' ? heading : !camInit ? heading : follow && camFollowOK && time > camHoldT ? lerpAngle(camHead, heading, Math.min(1, dt*(kind === 'car' ? 3.2 : 2.2))) : camHead;
@@ -14165,8 +14165,9 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
   const boom = (d, h) => { const L = Math.hypot(d, h)*camZoom, a = clamp(Math.atan2(h, d) + camPitch, .04, 1.35); return [L*Math.cos(a), L*Math.sin(a)]; };   // (tilted and zoomed the way you set it)
   const fx = Math.cos(camHead), fz = Math.sin(camHead);
   if (kind !== 'title' && camMode === 'first'){   // through your own eyes
-    const onMt = ocean?.workout?.key === 'matter', p = fpPitch + (onMt ? MATTER.pitch || 0 : 0), eye = _tp.set(px + fx*.62, py + fpEye, pz + fz*.62);
-    camera.position.copy(eye); camera.lookAt(eye.x + fx*Math.cos(p)*4, eye.y + Math.sin(p)*4 - (fpEye < .5 ? .5 : 0), eye.z + fz*Math.cos(p)*4); if (onMt) camera.rotateZ(MATTER.roll || 0);   // (on the bobsleds you lean and tip with the sled)
+    const onMt = ocean?.workout?.key === 'matter', p = fpPitch + (onMt ? MATTER.pitch || 0 : 0) + (rideCam != null ? fpLookP : 0), eye = _tp.set(px + fx*.62, py + fpEye, pz + fz*.62);
+    if (rideCam != null && fpYaw){ const h2 = camHead + fpYaw; fx2 = Math.cos(h2); fz2 = Math.sin(h2); } else { fx2 = fx; fz2 = fz; }   // (turning your head on a ride: your eyes stay put, the look turns)
+    camera.position.copy(eye); camera.lookAt(eye.x + fx2*Math.cos(p)*4, eye.y + Math.sin(p)*4 - (fpEye < .5 ? .5 : 0), eye.z + fz2*Math.cos(p)*4); if (onMt) camera.rotateZ(MATTER.roll || 0);   // (on the bobsleds you lean and tip with the sled)
     camPos.copy(camera.position); camInit = true; return; }
   if (kind === 'title'){ const a = Math.sin(time*.15); _tp.set(px + 2.6 + a*1.2, 1.5, pz - 4.4); _tl.set(px - .3, -.15, pz + .4); }
   else if (camMode === 'top' && sub > 0){ _tp.set(px, py + 6, pz + 2); _tl.set(px, py, pz - .5); }
@@ -14323,7 +14324,7 @@ function render3D(dt){
     if (dep > .45 && Math.random() < dt*2.5) sprayAt(px + Math.cos(ocean.ang)*.6, -dep + .05, pz + Math.sin(ocean.ang)*.6, 0, .3, 0, 1);
     amesLook(m, ocean); drawVehicle(ocean, dt, wy); drawGadgets(ocean, px, m.position.y, pz); drawTreat(ocean, m); setMuscle(m, muscleNow()); humanSync(m); setTattoo(m, save.tattoo); if (!(ocean.hugT > time) && !((treat || ocean.workout) && time - heartsAt < 2.6)) hideHearts(); if (bells && !ocean.workout) bells.visible = false; if (golfVis && ocean.workout?.k !== 'golf') golfVis.ball.visible = golfVis.line.visible = golfVis.club.visible = false; followSun(oceanSun, px, pz); updSpray(dt, wy);
     fpPitch = ocean.onLand ? -.05 : (ocean.pitch || 0); fpEye = ocean.car ? .55 : ocean.onLand ? 1.05 : .1; m.visible = camMode !== 'first' && !VEH[ocean.vehicle]?.hide && !ocean.car; updateGearLook(m, (!!ocean.onLand || !!ocean.landJump) && !ocean.onShip && !ocean.onBoat);   /* (a jump on land keeps your clothes on) */ updDiveLight(ocean.wIn ? 1 : Math.max(OC.dark, 1 - Math.exp(-dep/7)));   // how dark it is around you, 0 to 1
-    houseLook(ocean, dt); casinoLook(ocean, dt); houseItems(ocean, dt); camAir = ocean.onLand ? 0 : ocean.jumpY || 0;
+    houseLook(ocean, dt); casinoLook(ocean, dt); houseItems(ocean, dt); camAir = ocean.onLand ? 0 : ocean.jumpY || 0; rideCamStep(dt);
     placeCamera(px, ocean.car ? ocean.car.h + .6 : ocean.onLand ? (ocean.workout?.pier || ocean.workout?.k === 'ride2' ? ocean.workout.py + .6 : landY(ocean) + .6 + (ocean.climb?.h || 0)) : wy*.5*(1 - sub) - dep + (ocean.jumpY || 0)*.85, pz,   /* the camera rises with a dolphin's leap */ ocean.ang, dt, mode === 'title' || mode === 'choose' ? 'title' : ocean.car ? 'car' : ocean.onShip || ocean.onBoat ? 'ship' : ocean.vehicle ? 'vehicle' : ocean.onLand && (ocean.inHouse || ocean.inCasino) ? 'house' : 'ocean', ocean.onLand ? 0 : sub, floorY(ocean.x, ocean.y) + .4); if (ocean.onLand) camOutOfBlocks(px, landY(ocean), pz); if (building) buildCamera();
     const cUnder = camera.position.y < waveH(camera.position.x, camera.position.z, OC.amp, 1) - .02;
     WATERU.under.value = cUnder ? 1 : 0; WATERU.tint.value.copy(OC.deep).lerp(OC.sh, .45).multiplyScalar(.9); WATERU.k.value = [.11, .22, .16, .11, .26, .15, .5][ocean.zone] || .15;
@@ -14442,8 +14443,17 @@ function renderPanel(){
 }
 $('swimmerBtn').onclick = openPanel;
 // camera views: behind you, through your own eyes, or from above (the View button, or C)
+const viewLabel = () => { $('viewBtn').textContent = camMode === 'first' ? 'View: eyes' : camMode === 'top' ? 'View: top' : 'View'; };
+/* On any ride (the Pacific Wheel, the West Coaster, every ride on the pier, the carousel, the Matterhorn, the trams, trains and buses) you see
+   it through your own eyes; when the ride's over the view goes back to what you had. Drag to turn your head and look around while you ride. */
+let rideCam = null, fpYaw = 0, fpLookP = 0;
+const onRideNow = () => mode === 'ocean' && !!ocean?.workout && ['wheel', 'coaster', 'ride2'].includes(ocean.workout.k);
+function rideCamStep(dt){ const on = onRideNow();
+  if (on && rideCam == null){ rideCam = camMode; fpYaw = fpLookP = 0; if (camMode !== 'first'){ camMode = 'first'; camInit = false; } viewLabel(); }
+  else if (!on && rideCam != null){ if (camMode === 'first' && rideCam !== 'first'){ camMode = rideCam; camInit = false; } rideCam = null; fpYaw = fpLookP = 0; viewLabel(); }
+  if (on && !ptr.down){ const k = Math.min(1, dt*.6); fpYaw -= fpYaw*k; fpLookP -= fpLookP*k; } }   // (let go and your head drifts back to looking ahead)
 function nextView(){ if (!playing() || paused) return; camMode = camMode === 'chase' ? 'first' : camMode === 'first' ? 'top' : 'chase'; camInit = false;
-  const name = camMode === 'first' ? 'First-person view' : camMode === 'top' ? 'Top view' : 'Behind-you view'; $('viewBtn').textContent = camMode === 'first' ? 'View: eyes' : camMode === 'top' ? 'View: top' : 'View';
+  const name = camMode === 'first' ? 'First-person view' : camMode === 'top' ? 'Top view' : 'Behind-you view'; viewLabel();
   banner(name, ''); }
 $('viewBtn').onclick = () => { initAudio(); nextView(); };
 document.querySelectorAll('[data-shark]').forEach(b => b.onclick = () => { save.sharkMode = b.dataset.shark; persist(); flushCloud(); renderPanel(); sfx(700, .08, 'triangle');

@@ -708,6 +708,16 @@
   </div>
 </div>
 
+<div id="midPanel" class="overlay" hidden>
+  <div class="panel">
+    <div><p class="kicker">Midway Games · Pacific Park</p><h2 id="midName">Midway</h2></div>
+    <p class="savechip" id="midHow"></p>
+    <canvas id="midCv" width="640" height="400" style="width:100%;max-width:640px;aspect-ratio:16/10;touch-action:none;border-radius:14px;display:block;margin:8px auto;background:#10202f"></canvas>
+    <p class="savechip" id="midMsg" style="text-align:center;font-size:15px;color:var(--ink)"></p>
+    <div class="row2"><button id="midGo" class="btn primary" type="button">Play: 5 coins</button><button id="midClose" class="btn secondary" type="button">Walk away</button></div>
+  </div>
+</div>
+
 <div id="gamePanel" class="overlay" hidden>
   <div class="panel">
     <div><p class="kicker">Board game</p><h2>Snakes &amp; Ladders</h2></div>
@@ -3851,13 +3861,13 @@ function updOcean(dt){
   { const k = superK(), fx = $('speedFx'), op = k ? (.25 + .5*k).toFixed(2) : '0'; if (fx.style.opacity !== op){ fx.style.opacity = op; fx.style.transform = `rotate(${(time*40)%9}deg)`; } }
   { const cb = $('climbBtn'), showC = ropeNear(o) >= 0; if (cb.hidden === showC) cb.hidden = !showC; }
   { const zb = $('sleepBtn'), showZ = nearBed(o); if (zb.hidden === showZ) zb.hidden = !showZ; }
-  { const f = friendNear(o), tb = $('talkBtn'); if (tb.hidden === !!f) tb.hidden = !f;
+  { const f = !onRideNow() && friendNear(o), tb = $('talkBtn'); if (tb.hidden === !!f) tb.hidden = !f;
     if (f){ const t = f.person ? ({ keeper:'Talk to the lighthouse keeper', captain:'Talk to the pirate captain', gunner:'Talk to the gunner', lookout:'Talk to the lookout', deckhand:'Talk to the deckhand' }[f.person] || 'Talk to the fisherman') : `Talk to the ${SPECIES_NAME[f.id].toLowerCase()}`; if (tb.firstChild.textContent !== t) tb.firstChild.textContent = t; } }
   { const bb = $('buildBtn'), showB = !!o.onLand && onHome(o); if (bb.hidden === showB) bb.hidden = !showB; }
   { const cb = $('carBtn'), showC = !!o.car || !!carNear(o); if (cb.hidden === showC) cb.hidden = !showC;   // hop into a car / get out
     const ct = o.car ? 'Get out' : 'Drive the car'; if (cb.firstChild.textContent !== ct) cb.firstChild.textContent = ct;
     const hb = $('hornBtn'); if (hb.hidden === !!o.car) hb.hidden = !o.car;
-    const db = $('diveBtn'), dt2 = o.car ? 'Drift' : o.onLand && onMainland(o.x, o.y) ? 'Run' : 'Dive'; if (db.firstChild.textContent !== dt2) db.firstChild.textContent = dt2; }   // (in a car, the Dive button is the handbrake)
+    const db = $('diveBtn'), onR = onRideNow(); if (mode === 'ocean' && db.hidden !== onR) db.hidden = onR;   /* (nothing to dive or run with on a ride) */ const dt2 = o.car ? 'Drift' : o.onLand && onMainland(o.x, o.y) ? 'Run' : 'Dive'; if (db.firstChild.textContent !== dt2) db.firstChild.textContent = dt2; }   // (in a car, the Dive button is the handbrake)
   { const bb = $('boatBtn'), showBt = !!o.vehicle || (canBoard(o) && ownedBoats().length > 0); if (bb.hidden === showBt) bb.hidden = !showBt;
     const bt = o.vehicle ? 'Get out' : 'Boats'; if (bb.textContent !== bt) bb.textContent = bt;
     const ub = $('upBtn'), showU = !!VEH[o.vehicle]?.sub; if (ub.hidden === showU) ub.hidden = !showU; }
@@ -7676,7 +7686,8 @@ function poseFlex(m, px, gy, pz, human){ m.position.set(px, gy + (human ? 1.2 : 
   const u = m.userData, sq = Math.sin(time*9)*.08; u.arms.la.sh.rotation.set(0, Math.PI/2, 0); u.arms.la.el.rotation.set(0, -1.9 - sq, 0); u.arms.ra.sh.rotation.set(0, -Math.PI/2, 0); u.arms.ra.el.rotation.set(0, 1.9 + sq, 0); }
 // ---- Pacific Park on the pier: the Pacific Wheel and the West Coaster you can ride, and the Route 66 "End of the Trail" sign.
 //      (The real wheel and coaster stand on the part of the pier out over the water; here they're on the end of the deck, where the pier meets the sea.) ----
-const PP = { wheel: { s: -38.1, t: 66.1, R: 12, hub: 13.6, n: 20, a: [-29.9, 56.7], b: [-47.9, 74.7] },   // (OpenStreetMap: the Pacific Wheel stands on a diagonal across the park, from a to b)
+const PP = { wheel: { s: -38.1, t: 66.1, R: 11.6, hub: 14.13, n: 20,   // (85 ft / 26 m to the top of the rim, 20 gondolas; the bottom one stops level with a low loading platform)
+    a: [-29.9, 56.7], b: [-47.9, 74.7] },   // (OpenStreetMap: the Pacific Wheel stands on a diagonal across the park, from a to b)
   coaster: [[-35.0,77.9,2.0],[-26.3,78.0,2.0],[-17.7,78.0,2.0],[-9.1,78.0,2.88],[-0.5,78.0,5.04],[8.1,78.0,7.97],[16.8,78.0,11.16],[25.4,78.0,14.03],[34.0,78.0,16.08],[42.6,78.0,16.8],[49.8,77.3,16.32],[51.6,76.8,16.08],[53.2,75.7,15.79],[55.7,72.9,15.15],[56.9,69.6,14.47],[56.3,65.9,13.68],[55.6,64.3,13.31],[54.5,62.8,12.92],[53.1,61.6,12.54],[51.6,60.6,12.17],[49.3,59.8,11.7],[47.3,59.6,11.34],[44.4,59.9,10.87],[42.7,60.9,10.6],[40.4,63.1,10.25],[39.1,65.6,10.06],[38.6,68.2,10.0],[39.1,71.4,9.93],[40.5,74.1,9.74],[42.6,76.1,9.48],[45.2,77.0,9.16],[47.9,77.1,8.8],[51.3,76.5,8.29],[52.9,75.4,8.0],[55.1,73.0,7.5],[56.3,70.2,7.05],[56.8,67.4,6.67],[56.5,65.7,6.46],[55.8,63.8,6.24],[54.6,62.4,6.08],[52.1,60.5,5.8],[49.0,59.3,5.8],[40.6,59.2,6.02],[32.1,59.1,6.62],[23.7,59.0,7.46],[15.2,58.9,8.45],[6.8,58.8,9.46],[-1.7,58.7,10.38],[-10.1,58.6,11.08],[-15.6,57.8,11.38],[-21.3,56.1,11.5],[-29.0,52.8,11.47],[-36.6,49.5,11.38],[-44.3,46.3,11.26],[-48.8,45.1,11.17],[-54.5,45.8,11.07],[-58.0,47.4,10.99],[-59.7,49.7,10.93],[-61.3,52.1,10.88],[-62.3,55.2,10.82],[-62.5,57.2,10.78],[-62.3,59.5,10.74],[-61.2,62.2,10.69],[-59.4,64.5,10.65],[-56.8,66.9,10.6],[-53.8,67.9,10.57],[-51.0,68.2,10.54],[-48.2,67.9,10.52],[-45.1,66.5,10.5],[-43.3,64.9,10.5],[-42.6,64.2,10.5],[-41.0,61.7,10.29],[-40.3,59.0,9.82],[-40.2,54.8,8.8],[-41.2,52.3,8.04],[-42.5,50.0,7.29],[-44.7,47.8,6.48],[-47.3,46.5,5.9],[-50.3,46.0,5.55],[-54.2,46.1,5.5],[-57.8,47.8,5.5],[-60.0,49.0,5.5],[-61.8,51.6,5.5],[-62.8,55.1,5.5],[-62.6,66.8,5.5],[-61.6,70.9,5.5],[-60.2,73.2,5.5],[-58.8,74.3,5.5],[-56.0,76.2,5.5],[-52.3,77.1,5.17],[-43.6,77.5,3.28]] };   // the West Coaster's real track (OpenStreetMap, in the direction the train goes): out of the station toward land up the lift hill, two turns of a helix down, back along the north side, round twice over Inkie's Scrambler (high, then low), and into the station. Heights are estimates (17 m at the top, like the real one)
 let pacPark = null;
 const PIER_SPOTS = [{ k: 'wheel', s: -35.6, t: 68.6, rad: 2.5, es: -31.5, et: 66 }, { k: 'coaster', s: -25, t: 75.6, rad: 2.5, es: -15, et: 72 }];
@@ -7700,25 +7711,41 @@ function wheelLEDs(){ const L = PP.leds; if (!L) return; const now = performance
 function buildPacificPark(g, P3){
   const W = PP.wheel, steel = std(0xf2f2f2, .35, .4), wheel = new THREE.Group(), spin = new THREE.Group(); wheel.position.set(...P3(W.s, W.t, pierDeckH(W.s) + W.hub)); wheel.add(spin); g.add(wheel);
   { const a = new THREE.Vector3(...P3(...W.a, 0)), b = new THREE.Vector3(...P3(...W.b, 0)); wheel.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x); }   // (turned to stand on its real diagonal)
-  for (const z of [-.9, .9]){ for (const [r, w] of [[W.R, .17], [W.R*.55, .1]]){ const ring = new THREE.Mesh(new THREE.TorusGeometry(r, w, 8, 72), steel); ring.position.z = z; spin.add(ring); } }
-  for (let k = 0; k < W.n; k++){ const a = k/W.n*TAU; for (const z of [-.9, .9]){ const sp = new THREE.Mesh(new THREE.BoxGeometry(W.R, .08, .08), steel); sp.position.set(Math.cos(a)*W.R/2, Math.sin(a)*W.R/2, z); sp.rotation.z = a; spin.add(sp); } }
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(.7, .7, 2.6, 16), steel); hub.rotation.x = Math.PI/2; wheel.add(hub);
+  for (const z of [-1.3, 1.3]){ for (const [r, w] of [[W.R, .17], [W.R*.55, .1]]){   // (the two rims, far enough apart for the gondolas to hang between them)
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, w, 8, 72), steel); ring.position.z = z; spin.add(ring); } }
+  for (let k = 0; k < W.n; k++){ const a = k/W.n*TAU; for (const z of [-1.3, 1.3]){ const sp = new THREE.Mesh(new THREE.BoxGeometry(W.R, .08, .08), steel); sp.position.set(Math.cos(a)*W.R/2, Math.sin(a)*W.R/2, z); sp.rotation.z = a; spin.add(sp); } }
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(.7, .7, 3.4, 16), steel); hub.rotation.x = Math.PI/2; wheel.add(hub);
   const leg = (x0, y0, z0, x1, y1, z1) => { const a = new THREE.Vector3(x0, y0, z0), b = new THREE.Vector3(x1, y1, z1), m = new THREE.Mesh(new THREE.BoxGeometry(.35, a.distanceTo(b), .35), steel); m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); wheel.add(m); };
   for (const z of [-1.8, 1.8]) for (const x of [-6.5, 6.5]) leg(x, -W.hub, z*1.4, 0, 0, z*.7);
-  const LN = 96, lights = new THREE.InstancedMesh(new THREE.SphereGeometry(.2, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffffff }), LN*2), m4 = new THREE.Matrix4(), c = new THREE.Color();
-  for (let k = 0; k < LN; k++) for (const [j, z] of [[0, -.9], [1, .9]]){ const a = k/LN*TAU; m4.makeTranslation(Math.cos(a)*(W.R + .2), Math.sin(a)*(W.R + .2), z); lights.setMatrixAt(k*2 + j, m4); lights.setColorAt(k*2 + j, c.setHSL(k/LN, .9, .6)); }
+  const LN = 96, lights = new THREE.InstancedMesh(new THREE.BoxGeometry(.07, W.R*TAU/96*.8, .07), new THREE.MeshBasicMaterial({ color: 0xffffff }), LN*2), m4 = new THREE.Matrix4(), c = new THREE.Color();   // (LED strips: short bright bars round the rims and along the spokes, not bulbs)
+  for (let k = 0; k < LN; k++) for (const [j, z] of [[0, -1.3], [1, 1.3]]){ const a = k/LN*TAU; m4.makeRotationZ(a).setPosition(Math.cos(a)*(W.R + .2), Math.sin(a)*(W.R + .2), z); lights.setMatrixAt(k*2 + j, m4); lights.setColorAt(k*2 + j, c.setHSL(k/LN, .9, .6)); }
   spin.add(lights);
   // the LED show (research: 174,000+ LEDs on the 40 spokes and the hubs since 2016, computer-made shows every evening): lights all along every spoke too
-  const SN = 18, spk = new THREE.InstancedMesh(new THREE.SphereGeometry(.17, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }), W.n*2*SN);
-  for (let k = 0; k < W.n; k++) for (const [j, z] of [[0, -.95], [1, .95]]) for (let q = 0; q < SN; q++){ const a = k/W.n*TAU, r = 1 + (W.R - 1.2)*q/(SN - 1); m4.makeTranslation(Math.cos(a)*r, Math.sin(a)*r, z); spk.setMatrixAt((k*2 + j)*SN + q, m4); spk.setColorAt((k*2 + j)*SN + q, c.setRGB(.2, .2, .2)); }
+  const SN = 18, spk = new THREE.InstancedMesh(new THREE.BoxGeometry((W.R - 1.2)/SN*.8, .06, .06), new THREE.MeshBasicMaterial({ color: 0xffffff }), W.n*2*SN);
+  for (let k = 0; k < W.n; k++) for (const [j, z] of [[0, -1.35], [1, 1.35]]) for (let q = 0; q < SN; q++){ const a = k/W.n*TAU, r = 1 + (W.R - 1.2)*q/(SN - 1); m4.makeRotationZ(a).setPosition(Math.cos(a)*r, Math.sin(a)*r, z); spk.setMatrixAt((k*2 + j)*SN + q, m4); spk.setColorAt((k*2 + j)*SN + q, c.setRGB(.2, .2, .2)); }
   spin.add(spk); PP.leds = { rim: lights, spk, LN, SN, n: W.n, next: 0 };
   const gond = [], GC = [0xe53935, 0xfdd835];
-  for (let k = 0; k < W.n; k++){ const gp = new THREE.Group(), cm = std(GC[k % GC.length], .5);   // (open cars: a floor, a low wall, posts and a roof, so you can see who's riding)
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(1.7, .1, 1.5), cm); floor.position.y = -2.35; gp.add(floor); for (const z of [-.5, .5]){ const bn = new THREE.Mesh(new THREE.BoxGeometry(1.5, .12, .4), std(0xf4f4f0, .6)); bn.position.set(0, -1.95, z); gp.add(bn); }
-    for (const [x, z, w, d] of [[-.82, 0, .06, 1.5], [.82, 0, .06, 1.5], [0, -.72, 1.7, .06], [0, .72, 1.7, .06]]){ const wl = new THREE.Mesh(new THREE.BoxGeometry(w, .6, d), cm); wl.position.set(x, -2.0, z); gp.add(wl); }
-    for (const [x, z] of [[-.8, -.7], [.8, -.7], [-.8, .7], [.8, .7]]){ const po = new THREE.Mesh(new THREE.BoxGeometry(.06, 2.1, .06), std(0xf4f4f0, .5)); po.position.set(x, -1.25, z); gp.add(po); }
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.9, .15, 1.7), std(0xf4f4f0, .5)); roof.position.y = -.2; gp.add(roof);
+  /* the gondolas (research, Aug 2026 photo): open hexagonal tubs, alternating red and yellow, under dark-gray hexagonal canopies on a center
+     pole, hung from the rim; two benches facing each other (six adults). Some carry other riders. */
+  const canopyM = std(0x3a3d42, .55, .2), whiteM = std(0xf4f4f0, .5), poleM = std(0xd8d8d8, .35, .6), riderG = new THREE.CapsuleGeometry(.2, .42, 3, 8), headG = new THREE.SphereGeometry(.13, 10, 8), R = mulberry(51);
+  for (let k = 0; k < W.n; k++){ const gp = new THREE.Group(), cm = std(GC[k % GC.length], .5), sway = new THREE.Group(); gp.add(sway); gp.userData.sway = sway;
+    const hang = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .45, 8), poleM); hang.position.y = -.22; sway.add(hang);
+    const roof = new THREE.Mesh(new THREE.CylinderGeometry(.22, 1.12, .38, 6), canopyM); roof.position.y = -.62; sway.add(roof);
+    const eave = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.12, .06, 6), canopyM); eave.position.y = -.84; sway.add(eave);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1.5, 8), poleM); pole.position.y = -1.58; sway.add(pole);
+    const floor = new THREE.Mesh(new THREE.CylinderGeometry(1, .96, .1, 6), cm); floor.position.y = -2.3; sway.add(floor);
+    const tub = new THREE.Mesh(new THREE.CylinderGeometry(1.02, .98, .72, 6, 1, true), new THREE.MeshStandardMaterial({ color: GC[k % GC.length], roughness: .5, side: THREE.DoubleSide })); tub.position.y = -1.95; sway.add(tub);
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(1.02, .045, 6, 6), whiteM); lip.rotation.x = Math.PI/2; lip.rotation.z = Math.PI/6; lip.position.y = -1.59; sway.add(lip);
+    for (const z of [-.55, .55]){ const bn = new THREE.Mesh(new THREE.BoxGeometry(1.25, .08, .36), whiteM); bn.position.set(0, -1.88, z); sway.add(bn); const bk = new THREE.Mesh(new THREE.BoxGeometry(1.2, .38, .06), whiteM); bk.position.set(0, -1.66, z*1.42); sway.add(bk); }
+    gp.userData.riders = []; if (k % 3 !== 1) for (let q = 0; q < 1 + (R()*3|0); q++){ const z = q % 2 ? .52 : -.52, x = -.4 + (q >> 1)*.8, b = new THREE.Mesh(riderG, std([0x1e88e5, 0xffffff, 0x43a047, 0xf06292, 0x222222, 0xffb300][(k + q*5) % 6], .7)); b.position.set(x, -1.5, z); sway.add(b);
+      const hd = new THREE.Mesh(headG, std([0x8d5524, 0xc68642, 0xe0ac69, 0xf1c27d][(k*7 + q) % 4], .6)); hd.position.set(x, -1.06, z); sway.add(hd); gp.userData.riders.push(b, hd); }   // (other riders, sitting)
     wheel.add(gp); gond.push(gp); }
+  { const pz = (() => { const v = new THREE.Vector3(...P3(PIER_SPOTS[0].s, PIER_SPOTS[0].t, 0)); wheel.updateMatrixWorld(); return Math.sign(wheel.worldToLocal(v).z) || 1; })();   // (the loading side: toward the line)
+    PP.wheel.side = pz; const plat = new THREE.Mesh(new THREE.BoxGeometry(4.6, .18, 3.4), std(0x8d8f91, .8)); plat.position.set(0, -W.hub + .09, pz*1.1); wheel.add(plat);
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(4.6, .02, .12), std(0xfdd835, .6)); edge.position.set(0, -W.hub + .19, pz*-.62); wheel.add(edge);   // (the yellow edge where the gondola stops)
+    for (const x of [-2.3, 2.3]){ const r = new THREE.Mesh(new THREE.BoxGeometry(.05, 1, 3.4), poleM); r.position.set(x, -W.hub + .68, pz*1.1); wheel.add(r); const rt = new THREE.Mesh(new THREE.BoxGeometry(.06, .06, 3.4), poleM); rt.position.set(x, -W.hub + 1.15, pz*1.1); wheel.add(rt); }   // (rails each side)
+    const bth = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.3, 1.4), std(0xf4f4f0, .6)); bth.position.set(3.4, -W.hub + 1.15, pz*1.6); wheel.add(bth); const btr = new THREE.Mesh(new THREE.BoxGeometry(1.6, .12, 1.6), std(0xc62828, .5)); btr.position.set(3.4, -W.hub + 2.36, pz*1.6); wheel.add(btr);   // (the operator's booth)
+    const op = new THREE.Mesh(riderG, std(0xc62828, .7)); op.position.set(2.75, -W.hub + .55, pz*1.2); wheel.add(op); const oh = new THREE.Mesh(headG, std(0xc68642, .6)); oh.position.set(2.75, -W.hub + 1, pz*1.2); wheel.add(oh); }   // (and the operator, in a red Pacific Park shirt)
   // the West Coaster: a red track looping round the park on white supports, and its little train
   const pts = PP.coaster.map(([s, t, h]) => new THREE.Vector3(...P3(s, t, pierDeckH(s) + h))), curve = new THREE.CatmullRomCurve3(pts, true, 'centripetal');
   g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 420, .16, 8, true), std(0xfdd835, .45, .3)));   // (yellow track, from photos)
@@ -7829,8 +7856,9 @@ function kiddieStep(dt, w){ kidCoveStep(dt, w); for (const key of ['airlift', 'f
     if (key === 'airlift') K.cars.forEach((C, i) => { C.car.position.y = 1.2*sp*(.5 + .5*Math.sin(K.ang*1.5 + i*1.1)); C.car.rotation.y = -K.ang*.5; });   // (the balloons rise and fall as they go round)
     else K.cars.forEach((C, i) => { C.car.rotation.y += dt*sp*(2.4 + 1.6*Math.sin(K.ang*.9 + C.ph)); }); } }   // (and each shark car spins on its own: sometimes slow, sometimes wild)
 function parkStep(dt){ const P = pacPark; if (!P) return; const w = ocean?.workout; carouselStep(dt); kiddieStep(dt, w);
-  P.ang += dt*.26; P.spin.rotation.z = P.ang; wheelLEDs();   /* (2.5 turns a minute, like the real one) */ const W = PP.wheel;
-  P.gond.forEach((gp, k) => { const a = P.ang + k/W.n*TAU; gp.position.set(Math.cos(a)*W.R, Math.sin(a)*W.R, 0); });   // (the cars hang straight down as the wheel turns)
+  wheelCtl(P, dt, w); P.spin.rotation.z = P.ang; wheelLEDs(); const W = PP.wheel, C = P.wc;
+  P.gond.forEach((gp, k) => { const a = P.ang + k/W.n*TAU; gp.position.set(Math.cos(a)*W.R, Math.sin(a)*W.R, 0);   // (the cars hang straight down as the wheel turns,
+    const ax = -Math.sin(a)*C.alpha*W.R, sw = gp.userData.sway; gp.userData.th ??= 0; gp.userData.tv ??= 0; gp.userData.tv += (-5.2*gp.userData.th - 1.1*gp.userData.tv - ax/1.9)*dt; gp.userData.th += gp.userData.tv*dt; if (sw) sw.rotation.z = gp.userData.th; });   //  and swing a little when it starts and stops)
   { const rw = w?.k === 'ride2' && w.key === 'scrambler' ? w.p?.sp ?? 0 : 1; P.scrV = lerp(P.scrV ?? 1, rw, Math.min(1, dt*2)); P.scrSpin.rotation.y += dt*1.6*P.scrV; P.scrPh = (P.scrPh || 0) + dt*2.6*P.scrV;   // (it stops to let you on, then whips you round)
     P.scrSpin.children.forEach(a => { if (a.children[1]) a.children[1].rotation.y = -P.scrPh; }); }
   if (w?.k !== 'coaster'){ coasterMove(P, dt); }
@@ -7843,14 +7871,40 @@ function placeTrain(P){ const u0 = P.tu % 1; P.train.children.forEach((car, k) =
 function nearPierSpot(o){ if (!o?.onLand || o.car || !pacPark) return null; const [s, t] = landST(o.x, o.y); if (s > 120 || s < -80 || t < 30 || t > 90) return null;
   const G = inRideLine(390 - s, -t); if (G && (G[0] === 'wheel' || G[0] === 'coaster')) return PIER_SPOTS.find(sp => sp.k === G[0]);
   return PIER_SPOTS.find(sp => Math.hypot(sp.s - s, sp.t - t) < sp.rad) || null; }
+/* The Pacific Wheel runs like the real one (research: 2.5 turns a minute, intermittent stops to load, 20 gondolas): it moves a gondola at a
+   time to the platform and stops while people get off and on, then goes round and round. Walk into the line and the operator stops it at the
+   next gondola and holds it for you. Your ride: five more stops while others board below you, two full turns and most of a third, then
+   stops to let the cars ahead of you off, till yours is back at the platform (about two and a half minutes). */
+const WSTEP = TAU/20, WV = .26, WACC = .12;
+const wheelGondAtBottom = C => ((-Math.round((C.ang + Math.PI/2)/WSTEP)) % 20 + 20) % 20;
+const wheelStopped = C => !!C && C.v === 0 && C.hold > -1e6 && Math.abs(C.ang - (-Math.PI/2 + C.k*WSTEP)) < 1e-4;
+function wheelWaiting(){ const o = ocean; if (!o?.onLand || o.workout || mode !== 'ocean') return false; return nearPierSpot(o)?.k === 'wheel'; }
+function wheelCtl(P, dt, w){ const C = P.wc || (P.wc = { ang: -Math.PI/2, k: 0, v: 0, hold: 3, plan: [], mine: false, alpha: 0 }), v0 = C.v;
+  if (C.mine && ocean?.workout?.k !== 'wheel'){ C.mine = false; C.plan = []; for (const gp of P.gond) for (const r of gp.userData.riders || []) r.visible = true; }   // (you left the ride some other way: the wheel carries on)
+  const wait = !C.mine && wheelWaiting();
+  if (wait && C.v > 0){ const kStop = Math.ceil((C.ang + C.v*C.v/(2*WACC) + Math.PI/2)/WSTEP - 1e-6); if (kStop < C.k){ C.k = kStop; C.plan = []; } }   // (the operator sees you and stops at the next gondola)
+  const tA = -Math.PI/2 + C.k*WSTEP, d = tA - C.ang;
+  if (d > 2e-3){ const vt = Math.min(WV, Math.sqrt(2*WACC*d)); C.v = Math.min(vt, C.v + WACC*dt); C.ang = Math.min(tA, C.ang + Math.max(C.v, .004)*dt); }
+  else if (C.v > 0 || C.ang !== tA){ C.ang = tA; C.v = 0; C.hold = Math.max(C.hold, 0); }
+  else if (!(wait && !C.mine) && !(C.mine && !C.plan.length) && (C.hold -= dt) <= 0){   // (at a stop: wait, then do the next thing)
+    if (!C.plan.length) C.plan = [...Array(6)].flatMap(() => [['go', 1], ['hold', 5]]).concat([['go', 40], ['hold', 4]]);   // (on its own: six loading stops, then two turns)
+    while (C.plan.length){ const [a, n] = C.plan.shift(); if (a === 'hold'){ C.hold = n; break; } if (a === 'go'){ C.k += n; C.hold = 0; break; } if (a === 'say' && C.mine) n(); } }
+  C.alpha = lerp(C.alpha, dt > 0 ? (C.v - v0)/dt : 0, Math.min(1, dt*8)); P.ang = C.ang; }
 function startRide(sp){ const o = ocean, P = pacPark; if (!o || paused || !P) return; initAudio();
-  if (sp.k === 'wheel'){ const W = PP.wheel; let g = 0, bd = 9; for (let k = 0; k < W.n; k++){ const a = ((P.ang + k/W.n*TAU + Math.PI/2) % TAU + TAU) % TAU, d = Math.min(a, TAU - a); if (d < bd){ bd = d; g = k; } }
-    o.workout = { k: 'wheel', pier: true, sp, g, a0: P.ang, t0: time, tapT: -9, lvl: 1, n: 0 }; banner('🎡 The Pacific Wheel!', 'Up, up, up! Tap Photo to take a picture of the view'); }
+  if (sp.k === 'wheel'){ const C = P.wc; if (!wheelStopped(C) || C.mine) return banner('🎡 Pacific Wheel', 'The operator is stopping the wheel for you…');
+    const g = wheelGondAtBottom(C), gp = P.gond[g]; for (const r of gp.userData.riders) r.visible = false;   // (your own gondola)
+    const say = (t, sub) => ['say', () => banner(t, sub)];
+    C.mine = true; C.plan = [['hold', 2.5], say('🔒 The operator latches your gate', 'Up we go, one gondola at a time while the others load'), ['go', 1], ['hold', 6], ['go', 1], ['hold', 6], ['go', 1], ['hold', 6], ['go', 1], ['hold', 6], ['go', 1], ['hold', 5],
+      say('🎡 Here we go!', 'Two and a half turns a minute. Tap Photo for a picture. Drag to look around'), ['go', 51], ['hold', 6], say('🎡 Unloading', 'The wheel stops for each gondola below you to get off'), ['go', 1], ['hold', 6], ['go', 1], ['hold', 6], ['go', 1], ['hold', 6], ['go', 1], ['hold', 1.5]];
+    o.workout = { k: 'wheel', pier: true, sp, g, steps0: C.k, t0: time, tapT: -9, lvl: 1, n: 0 }; banner('🎡 The Pacific Wheel!', 'Step in and sit down. Six to a gondola'); sfx(880, .08, 'sine', .04); }
   else { P.tu = Math.floor(P.tu) + 0; o.workout = { k: 'coaster', pier: true, sp, u: 0, t0: time, tapT: -9, lvl: 1, n: 0 }; P.tu = 0; banner('🎢 The West Coaster!', 'Hold on tight! Tap Hands up on the drops'); }
   sfx(660, .1, 'triangle', .05); rideStep(o, o.workout, 0); }
 function rideStep(o, w, dt){ const P = pacPark; o.vx = o.vy = 0; o.walking = false; o.air = airMax(); o.idle = 0; let p, face;
-  if (w.k === 'wheel'){ const W = PP.wheel, a = P.ang + w.g/W.n*TAU; P.wheel.updateMatrixWorld(); p = P.wheel.localToWorld(new THREE.Vector3(Math.cos(a)*W.R, Math.sin(a)*W.R - 1.95, 0)); const nv = new THREE.Vector3(0, 0, 1).applyQuaternion(P.wheel.quaternion); face = Math.atan2(nv.z, nv.x);
-    if (P.ang - w.a0 > TAU) return endRide(o, w, 'What a view! You went all the way around'); }
+  if (w.k === 'wheel'){ const C = P.wc, gp = P.gond[w.g], sw = gp.userData.sway || gp; P.wheel.updateMatrixWorld(true); sw.updateMatrixWorld(true);
+    if (w.f == null){ const a = sw.localToWorld(new THREE.Vector3(0, -1.8, 0)), b = sw.localToWorld(new THREE.Vector3(0, -1.8, 1)), [s0] = landST(a.x/U, a.z/U), [s1] = landST(b.x/U, b.z/U); w.f = s1 < s0 ? 1 : -1; }   // (sit facing the ocean side)
+    p = sw.localToWorld(new THREE.Vector3(0, -1.84, -.55*w.f)); const nv = new THREE.Vector3(0, 0, w.f).transformDirection(sw.matrixWorld); face = Math.atan2(nv.z, nv.x);
+    const top = Math.sin(P.ang + w.g*WSTEP) > .97; if (top && !w.topSaid){ w.topSaid = true; banner('🌅 85 feet up', 'Malibu and the mountains up the coast, Palos Verdes down it, the whole city behind you'); } if (!top) w.topSaid = false;
+    if (C.mine && !C.plan.length && wheelStopped(C) && C.k - w.steps0 >= 60){ C.mine = false; C.hold = 3; for (const r of gp.userData.riders) r.visible = true; return endRide(o, w, 'What a view! Step off onto the platform'); } }
   else { coasterMove(P, dt); w.u = P.tu; p = P.curve.getPointAt(P.tu % 1).clone(); const q = P.curve.getPointAt((P.tu + .003) % 1); face = Math.atan2(q.z - p.z, q.x - p.x); p.y += .55;
     if (!w.lastY) w.lastY = p.y; if (p.y < w.lastY - .08 && P.tv > 9 && time - (w.wee || 0) > 2.5){ w.wee = time; sfx(900, .6, 'sawtooth', .015, 0, -400); } w.lastY = p.y;
     if (P.tu >= 1){ P.tu = 0; return endRide(o, w, 'Whoa! What a ride!'); } }
@@ -10876,9 +10930,120 @@ function fishStep(dt, o){ const it = treat; if (!it || it.act !== 'fish' || !it.
 // the Midway's ten games (research): $5 a play, a plush if you win
 const MIDWAY = [['Top Glow', '✨'], ['Whac-A-Mole', '🔨'], ['Long Range', '🎯'], ['Ring Toss', '⭕'], ['Roll A Ball', '🎳'], ['Pop-a-Lot', '🎈'], ['Water Race', '🔫'], ['Goblet Toss', '🥂'], ['Beach Bash', '🏐'], ['Penalty Kick', '⚽']];
 const PLUSH = ['a giant banana', 'a rainbow unicorn', 'a sea turtle', 'Inkie the octopus', 'a pink flamingo', 'a big shark', 'a smiling avocado', 'a dolphin'];
-function midwayPlay(k){ const [name, em] = MIDWAY[k]; if ((save.coins || 0) < 5) return banner(`${em} ${name}`, 'You need 5 coins to play'); save.coins -= 5; persist(); sfx(600, .08, 'square', .03);
-  banner(`${em} ${name}`, { 'Top Glow': 'Toss the ball so it lands on a lit-up cup...', 'Whac-A-Mole': 'Bop the moles as fast as they pop up!', 'Long Range': 'Aim down the gallery and squeeze...', 'Ring Toss': 'Flick a ring at the bottle necks...', 'Roll A Ball': 'Roll it up the lane into the holes...', 'Pop-a-Lot': 'Throw the dart at the balloons...', 'Water Race': 'Squirt the target to race your horse up!', 'Goblet Toss': 'Bounce a ball into a glass goblet...', 'Beach Bash': 'Knock the stack down with a beach ball...', 'Penalty Kick': 'Kick it past the goalie...' }[name]);
-  setTimeout(() => { const win = Math.random() < .38; if (win){ sfx(880, .12, 'square', .04); sfx(1175, .14, 'square', .04, .12); sfx(1568, .2, 'square', .04, .26); banner('🧸 Winner!', `You win ${PLUSH[(Math.random()*PLUSH.length)|0]} plush!`); } else { sfx(300, .3, 'sawtooth', .03, 0, -120); banner(`${em} So close!`, 'Try again for $5?'); } }, 2000); }
+/* The midway games, playable. Each is a little game on its own screen: tap (or press Space) to aim, tap again for power; or tap the moles,
+   the ducks, the water target. 5 coins a play; win and a plush goes in your backpack. Most of them share one throwing game (an arrow sweeps
+   side to side, then a power bar), each with its own targets: cups that light up, bottle necks, goblets, balloons, a can stack, a goal. */
+let MID = null;
+const MID_HOW = { 'Top Glow': 'Toss the ball into a cup that glows. 3 balls: land one in a lit cup to win.', 'Whac-A-Mole': 'Bop the moles as they pop up! 25 seconds: bop 14 to win. (Keys: 1 to 9, or Q W E / A S D / Z X C)',
+  'Long Range': 'Shoot the ducks as they swim by. 10 shots: hit 6 to win. (Tap a duck, or arrows + Space)', 'Ring Toss': 'Ring a bottle neck! 3 rings: one ringer wins.', 'Roll A Ball': 'Roll it up the lane into the holes. 5 balls: score 150 to win.',
+  'Pop-a-Lot': 'Throw darts at the balloons. 3 darts: pop 2 to win.', 'Water Race': 'Hold on the target to squirt it and race your horse to the top! Beat the other 3. (Hold and drag, or hold Space and steer with the arrows)',
+  'Goblet Toss': 'Bounce a ball into a glass goblet. 3 balls: one in wins.', 'Beach Bash': 'Knock all six cans off the shelf with the beach ball. 3 throws.', 'Penalty Kick': 'Kick it past the goalie! 3 kicks: score 2 to win.' };
+const MID_TOSS = { 'Top Glow': { n: 3, ball: '#ffffff' }, 'Ring Toss': { n: 3, ball: 'ring' }, 'Roll A Ball': { n: 5, ball: '#ffd54f', roll: true }, 'Pop-a-Lot': { n: 3, ball: 'dart' }, 'Goblet Toss': { n: 3, ball: '#ff7043' }, 'Beach Bash': { n: 3, ball: 'beach' }, 'Penalty Kick': { n: 3, ball: 'soccer' } };
+function midTargets(G){ const R = mulberry(G.seed), T = [];   // board coords: x -1..1 across, y 0 (near) to 1 (far)
+  if (G.name === 'Top Glow'){ for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) T.push({ x: -.72 + c*.36, y: .42 + r*.15, r: .085, lit: false }); for (let k = 0; k < 4; k++) T[(R()*T.length)|0].lit = true; }
+  if (G.name === 'Ring Toss') for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) T.push({ x: -.75 + c*.3 + (r % 2)*.15, y: .45 + r*.14, r: .055 });
+  if (G.name === 'Goblet Toss') for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) T.push({ x: -.75 + c*.3 + (r % 2)*.15, y: .42 + r*.15, r: .075, col: ['#4fc3f7', '#f06292', '#ffd54f', '#81c784'][(r + c) % 4] });
+  if (G.name === 'Pop-a-Lot') for (let r = 0; r < 4; r++) for (let c = 0; c < 7; c++) T.push({ x: -.84 + c*.28, y: .55 + r*.13, r: .1, col: ['#e53935', '#fdd835', '#1e88e5', '#43a047', '#f06292', '#ff9800'][(r*7 + c) % 6], up: true });
+  if (G.name === 'Roll A Ball'){ T.push({ x: 0, y: .93, r: .07, pts: 100 }, { x: -.55, y: .9, r: .07, pts: 100 }, { x: .55, y: .9, r: .07, pts: 100 }, { x: 0, y: .78, r: .1, pts: 50 }, { x: -.45, y: .7, r: .11, pts: 40 }, { x: .45, y: .7, r: .11, pts: 40 }, { x: 0, y: .6, r: .13, pts: 30 }, { x: 0, y: .44, r: .16, pts: 20 }); }
+  if (G.name === 'Beach Bash') for (const [x, y] of [[-.15, .7], [0, .7], [.15, .7], [-.075, .79], [.075, .79], [0, .88]]) T.push({ x, y, r: .075, up: true, can: true });
+  if (G.name === 'Penalty Kick'){ T.push({ goal: true }); G.keeper = 0; G.dive = 0; }
+  return T; }
+function midProj(G, x, y){ const W = 640, H = 400, k = 1 - y*.5; return [W/2 + x*W*.44*k, H*.92 - y*H*.62, k]; }
+function openMidway(k){ const o = ocean; if (!o || paused) return; initAudio(); const [name, em] = MIDWAY[k]; MID = { k, name, em, phase: 'ready', t: 0, seed: (Math.random()*1e9)|0 }; paused = true; ptr.down = false;
+  $('midName').textContent = `${em} ${name}`; $('midHow').textContent = MID_HOW[name] || ''; $('midMsg').textContent = `You have ${save.coins || 0} coins`; $('midGo').textContent = 'Play: 5 coins'; $('midGo').hidden = false; $('midPanel').hidden = false; pick = 0; showPick(); midReset(); requestAnimationFrame(midLoop); }
+function closeMidway(){ $('midPanel').hidden = true; MID = null; paused = false; graceAfterPause(); showPick(); }
+function midReset(){ const G = MID; G.T = midTargets(G); G.shots = 0; G.score = 0; G.hits = 0; G.fly = null; G.aimT = 0; G.ax = 0; G.pw = 0; G.sub = 'aim';
+  if (G.name === 'Whac-A-Mole'){ G.holes = [...Array(9)].map(() => ({ up: 0, t: 0, hit: 0 })); G.left = 25; G.nextT = .5; }
+  if (G.name === 'Long Range'){ G.ducks = []; G.cx = 0; G.cy = 0; G.left = 10; G.spawn = 0; G.flash = 0; }
+  if (G.name === 'Water Race'){ G.horses = [0, 0, 0, 0]; G.tx = 0; G.ty = 0; G.sx = 0; G.sy = 0; G.on = false; G.ai = [.055, .062, .058].map(v => v*(.9 + Math.random()*.2)); } }
+function midStart(){ const G = MID; if (!G || G.phase === 'play') return; if ((save.coins || 0) < 5) return void ($('midMsg').textContent = 'You need 5 coins to play');
+  save.coins -= 5; persist(); flushCloud(); sfx(600, .08, 'square', .03); G.seed = (Math.random()*1e9)|0; midReset(); G.phase = 'play'; G.t = 0; $('midGo').hidden = true; $('midMsg').textContent = MID_TOSS[G.name] ? 'Tap (or Space) to stop the arrow, then again for power' : 'Go!'; }
+function midEnd(win, why){ const G = MID; G.phase = 'done'; $('midGo').hidden = false; $('midGo').textContent = 'Play again: 5 coins';
+  if (win){ const n = PLUSH[(Math.random()*PLUSH.length)|0], nm = n.replace(/^an? /, ''); bagPut({ e: '🧸', n: nm[0].toUpperCase() + nm.slice(1) + ' plush', p: 0, act: 'hug' }, true); heartsAt = time; [880, 1175, 1568, 2093].forEach((f, i) => sfx(f, .14, 'square', .04, i*.12)); $('midMsg').textContent = `🧸 WINNER! ${why} You win ${n} plush. It's in your backpack 🎒`; }
+  else { sfx(300, .3, 'sawtooth', .03, 0, -120); $('midMsg').textContent = `So close! ${why} Try again?`; } }
+function midTap(px, py){ const G = MID; if (!G || G.phase !== 'play') return;
+  if (MID_TOSS[G.name]){ if (G.fly) return; if (G.sub === 'aim'){ G.sub = 'power'; G.pwT = 0; sfx(500, .05, 'square', .03); } else if (G.sub === 'power'){ G.sub = 'fly'; midThrow(G); } return; }
+  if (G.name === 'Whac-A-Mole'){ const i = px == null ? -1 : midHole(px, py); if (i >= 0) midWhack(i); return; }
+  if (G.name === 'Long Range'){ if (px != null){ G.cx = (px - 320)/290; G.cy = (py - 200)/150; } midShoot(G); } }
+function midHole(px, py){ for (let i = 0; i < 9; i++){ const cx = 170 + (i % 3)*150, cy = 120 + ((i/3)|0)*105; if (Math.hypot(px - cx, (py - cy)*1.4) < 62) return i; } return -1; }
+function midWhack(i){ const G = MID, h = G.holes[i]; if (h.up > .35 && !h.hit){ h.hit = 1; h.t = Math.min(h.t, .25); G.score++; sfx(220, .08, 'square', .05); sfx(900, .05, 'triangle', .03, .03); } else sfx(140, .05, 'square', .02); }
+function midShoot(G){ if (G.left <= 0) return; G.left--; G.flash = .12; sfx(1200, .06, 'square', .03); sfx(200, .08, 'sawtooth', .03);
+  for (const d of G.ducks) if (!d.hit && Math.hypot((d.x - G.cx)*290, (d.y - G.cy)*150) < 30){ d.hit = 1; G.hits++; sfx(700, .12, 'triangle', .04, .05); break; }
+  if (G.left <= 0) setTimeout(() => { if (MID === G && G.phase === 'play') midEnd(G.hits >= 6, `${G.hits} of 10 ducks.`); }, 600); }
+function midThrow(G){ const tx = G.ax + (Math.random() - .5)*.05, ty = .25 + G.pw*.78; G.fly = { t: 0, dur: MID_TOSS[G.name].roll ? 1.1 : .8, x: tx, y: ty }; G.shots++; sfx(400, .15, 'triangle', .03, 0, 300);
+  if (G.name === 'Penalty Kick'){ G.dive = [-1, 0, 1][(Math.random()*3)|0]; if (Math.random() < .35) G.dive = Math.sign(tx)*(Math.abs(tx) > .2 ? 1 : 0); } }
+function midLand(G){ const { x, y } = G.fly, N = MID_TOSS[G.name].n; let msg = '';
+  const near = (t, k = 1) => Math.hypot(x - t.x, (y - t.y)*1.6) < t.r*k;
+  if (G.name === 'Top Glow'){ const t = G.T.find(t => near(t)); if (t?.lit){ G.hits++; msg = 'In a glowing cup!'; t.win = 1; } else msg = t ? 'In a cup... not a lit one' : 'Missed the cups'; }
+  if (G.name === 'Ring Toss'){ const t = G.T.find(t => near(t, 1.1)); if (t){ G.hits++; t.ring = 1; msg = 'RINGER!'; } else msg = 'Clink... it bounced off'; }
+  if (G.name === 'Goblet Toss'){ const t = G.T.find(t => near(t, 1.05)); if (t && Math.random() < .8){ G.hits++; t.ball = 1; msg = 'Plink! In the goblet!'; } else msg = t ? 'It bounced right out!' : 'Missed'; }
+  if (G.name === 'Pop-a-Lot'){ const t = G.T.find(t => t.up && near(t, 1.1)); if (t){ t.up = false; G.hits++; msg = 'POP!'; sfx(1500, .06, 'square', .04); } else msg = 'The dart sticks in the board'; }
+  if (G.name === 'Roll A Ball'){ const t = G.T.find(t => near(t)); const pts = t ? t.pts : 10; G.score += pts; msg = `+${pts}`; }
+  if (G.name === 'Beach Bash'){ let n = 0; for (const t of G.T) if (t.up && Math.hypot(x - t.x, (y - t.y)*1.6) < .17){ t.up = false; n++; } G.hits = G.T.filter(t => !t.up).length; msg = n ? `Crash! ${n} can${n === 1 ? '' : 's'} down` : 'Whoosh... missed the stack'; }
+  if (G.name === 'Penalty Kick'){ const inGoal = Math.abs(x) < .62 && y > .62 && y < 1.02, zone = Math.abs(x) < .2 ? 0 : Math.sign(x), saved = inGoal && zone === G.dive && Math.abs(x) < .56; if (inGoal && !saved){ G.hits++; msg = 'GOOOAL!'; } else msg = saved ? 'Saved by the goalie!' : 'Wide of the post!'; }
+  if (msg) $('midMsg').textContent = msg; G.fly = null; G.sub = 'aim'; G.aimT = Math.random()*3;
+  const won = G.name === 'Roll A Ball' ? G.score >= 150 : G.name === 'Pop-a-Lot' || G.name === 'Penalty Kick' ? G.hits >= 2 : G.name === 'Beach Bash' ? G.hits >= 6 : G.hits >= 1;
+  if (won) return setTimeout(() => MID === G && midEnd(true, msg), 500); if (G.shots >= N) setTimeout(() => MID === G && G.phase === 'play' && midEnd(false, G.name === 'Roll A Ball' ? `${G.score} points.` : msg), 700); }
+function midLoop(){ const G = MID; if (!G || $('midPanel').hidden) return; const now = performance.now(), dt = Math.min(.05, (now - (G.last || now))/1000); G.last = now; if (G.phase === 'play') midStep(G, dt); midDraw(G); requestAnimationFrame(midLoop); }
+function midStep(G, dt){ G.t += dt;
+  if (MID_TOSS[G.name]){ if (G.sub === 'aim'){ G.aimT += dt; G.ax = Math.sin(G.aimT*1.7)*.9; } else if (G.sub === 'power'){ G.pwT += dt; G.pw = .5 - .5*Math.cos(G.pwT*2.8); } else if (G.fly && (G.fly.t += dt) >= G.fly.dur) midLand(G); if (G.name === 'Penalty Kick') G.keeper = lerp(G.keeper, G.fly ? G.dive*.45 : Math.sin(G.t*1.3)*.15, Math.min(1, dt*(G.fly ? 6 : 2))); return; }
+  if (G.name === 'Whac-A-Mole'){ G.left -= dt; G.nextT -= dt; const pace = 1 - G.t/40;
+    if (G.nextT <= 0){ const free = G.holes.map((h, i) => h.up <= 0 ? i : -1).filter(i => i >= 0); if (free.length){ const h = G.holes[free[(Math.random()*free.length)|0]]; h.up = .01; h.t = (.75 + Math.random()*.45)*pace + .25; h.hit = 0; } G.nextT = (.35 + Math.random()*.4)*pace; }
+    for (const h of G.holes) if (h.up > 0){ h.t -= dt; h.up = h.t > 0 ? Math.min(1, h.up + dt*7) : h.up - dt*6; if (h.up <= 0){ h.up = 0; h.hit = 0; } }
+    if (G.left <= 0) midEnd(G.score >= 14, `You bopped ${G.score} moles.`); else $('midMsg').textContent = `Bops: ${G.score} · ${Math.ceil(G.left)} s`; return; }
+  if (G.name === 'Long Range'){ G.flash = Math.max(0, G.flash - dt); if ((G.spawn -= dt) <= 0){ const row = Math.random() < .5 ? 0 : 1; G.ducks.push({ x: row ? 1.15 : -1.15, y: row ? .25 : -.35, v: (row ? -1 : 1)*(.32 + Math.random()*.18), hit: 0 }); G.spawn = .55 + Math.random()*.5; }
+    for (const d of G.ducks){ d.x += d.v*dt; if (d.hit) d.y += dt*1.5; } G.ducks = G.ducks.filter(d => Math.abs(d.x) < 1.3 && d.y < 1.3);
+    const s2 = moveInput(); G.cx = clamp(G.cx + s2.x*dt*1.6, -1, 1); G.cy = clamp(G.cy - s2.y*dt*1.6, -1, 1); $('midMsg').textContent = `Hits: ${G.hits} · shots left: ${G.left}`; return; }
+  if (G.name === 'Water Race'){ G.tx = Math.sin(G.t*.9)*.55 + Math.sin(G.t*2.1)*.15; G.ty = Math.cos(G.t*.7)*.25;
+    const s2 = moveInput(); if (!MID.drag){ G.sx = clamp(G.sx + s2.x*dt*1.4, -1, 1); G.sy = clamp(G.sy - s2.y*dt*1.4, -1, 1); }
+    const on = (G.on || keys[' ']) && Math.hypot(G.sx - G.tx, (G.sy - G.ty)*1.5) < .16; if (on){ G.horses[0] += dt*.085; if ((G.drip = (G.drip || 0) - dt) <= 0){ G.drip = .12; sfx(1800 + Math.random()*400, .03, 'sine', .015); } }
+    G.ai.forEach((v, i) => { G.horses[i + 1] += dt*v*(.6 + .8*Math.random()); }); const win = G.horses.findIndex(h => h >= 1);
+    if (win >= 0) midEnd(win === 0, win === 0 ? 'Your horse got there first!' : `The ${['blue', 'green', 'pink'][win - 1]} horse won.`); else $('midMsg').textContent = on ? '💦 On target!' : 'Squirt the bullseye!'; } }
+function midDraw(G){ const x = $('midCv').getContext('2d'), W = 640, H = 400; x.clearRect(0, 0, W, H);
+  const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0d2740'); bg.addColorStop(1, '#16466b'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 16; i++){ x.fillStyle = (i + ((G.t*3)|0)) % 3 ? '#ffd54f' : '#ff7043'; x.beginPath(); x.arc(20 + i*40, 12, 5, 0, TAU); x.fill(); }   // (the chaser lights round the top)
+  const disc = (cx, cy, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill(); };
+  if (MID_TOSS[G.name]){ const sh = G.name === 'Roll A Ball' ? '#c49a6c' : G.name === 'Penalty Kick' ? '#3f8f4f' : '#26394d';
+    { const [a, b] = midProj(G, -1, 0), [c, d] = midProj(G, 1, 0), [e, f] = midProj(G, 1, 1), [g2, h] = midProj(G, -1, 1); x.fillStyle = sh; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.lineTo(e, f); x.lineTo(g2, h); x.fill(); }
+    if (G.name === 'Penalty Kick'){ const [l, top] = midProj(G, -.62, 1.02), [r] = midProj(G, .62, 1.02), [, gy] = midProj(G, 0, .62); x.strokeStyle = '#fff'; x.lineWidth = 6; x.strokeRect(l, top - 90, r - l, 90 + (gy - top)*.1); x.strokeStyle = 'rgba(255,255,255,.25)'; x.lineWidth = 1; for (let q = l; q < r; q += 14){ x.beginPath(); x.moveTo(q, top - 90); x.lineTo(q, top); x.stroke(); }
+      const [kx, ky] = midProj(G, G.keeper, .95); disc(kx, ky - 62, 13, '#f1c27d'); x.fillStyle = '#fdd835'; x.fillRect(kx - 16 - Math.abs(G.dive)*10*(G.fly ? 1 : 0), ky - 50, 32, 40); x.fillStyle = '#222'; x.fillRect(kx - 14, ky - 10, 28, 12); }
+    const Ts = [...G.T].sort((a, b) => b.y - a.y);
+    for (const t of Ts){ if (t.goal) continue; const [sx, sy, k] = midProj(G, t.x, t.y), r = t.r*W*.44*k;
+      if (G.name === 'Top Glow'){ const glow = t.lit && ((G.t*4|0) % 2 || t.win); x.fillStyle = glow ? '#fff59d' : '#90a4ae'; x.beginPath(); x.ellipse(sx, sy, r, r*.55, 0, 0, TAU); x.fill(); x.fillStyle = glow ? '#ffeb3b' : '#455a64'; x.beginPath(); x.ellipse(sx, sy, r*.7, r*.36, 0, 0, TAU); x.fill(); }
+      if (G.name === 'Ring Toss'){ x.fillStyle = '#2e7d32'; x.fillRect(sx - r*.45, sy - r*3.2, r*.9, r*3.2); x.fillStyle = '#1b5e20'; x.fillRect(sx - r*.2, sy - r*4.3, r*.4, r*1.2); if (t.ring){ x.strokeStyle = '#ff4081'; x.lineWidth = 4; x.beginPath(); x.ellipse(sx, sy - r*1.2, r*1.2, r*.45, 0, 0, TAU); x.stroke(); } }
+      if (G.name === 'Goblet Toss'){ x.fillStyle = t.col; x.globalAlpha = .75; x.beginPath(); x.ellipse(sx, sy - r*1.4, r, r*.5, 0, 0, TAU); x.fill(); x.fillRect(sx - r*.12, sy - r*1.3, r*.24, r*1.3); x.globalAlpha = 1; if (t.ball) disc(sx, sy - r*1.45, r*.4, '#ff7043'); }
+      if (G.name === 'Pop-a-Lot' && t.up){ disc(sx, sy - r*.3, r, t.col); disc(sx - r*.3, sy - r*.6, r*.25, 'rgba(255,255,255,.5)'); }
+      if (G.name === 'Roll A Ball'){ disc(sx, sy, r, '#3e2723'); x.fillStyle = '#fff'; x.font = `bold ${Math.round(12*k + 6)}px sans-serif`; x.textAlign = 'center'; x.fillText(t.pts, sx, sy - r - 4); }
+      if (G.name === 'Beach Bash' && t.up){ x.fillStyle = '#b0bec5'; x.fillRect(sx - r*.8, sy - r*2.4, r*1.6, r*2.4); x.fillStyle = '#e53935'; x.fillRect(sx - r*.8, sy - r*1.7, r*1.6, r*.7); } }
+    if (G.phase === 'play' && !G.fly){ const [ax, ay] = midProj(G, G.ax, .3), [bx2, by2] = midProj(G, G.ax*.15, 0); x.strokeStyle = '#ffeb3b'; x.lineWidth = 5; x.beginPath(); x.moveTo(bx2, by2 - 6); x.lineTo(ax, ay); x.stroke(); disc(ax, ay, 7, '#ffeb3b');
+      if (G.sub === 'power'){ x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(W - 46, 60, 26, 300); const g3 = x.createLinearGradient(0, 360, 0, 60); g3.addColorStop(0, '#43a047'); g3.addColorStop(.6, '#fdd835'); g3.addColorStop(1, '#e53935'); x.fillStyle = g3; x.fillRect(W - 43, 357 - G.pw*294, 20, G.pw*294); } }
+    if (G.fly){ const f = G.fly, u = Math.min(1, f.t/f.dur), bx3 = lerp(G.ax*.15, f.x, u), by3 = lerp(0, f.y, u), [sx, sy, k] = midProj(G, bx3, by3), lift = MID_TOSS[G.name].roll ? 0 : Math.sin(u*Math.PI)*120*(.4 + f.y*.6), b = MID_TOSS[G.name].ball, rr = 12*k;
+      x.fillStyle = 'rgba(0,0,0,.3)'; x.beginPath(); x.ellipse(sx, sy, rr, rr*.4, 0, 0, TAU); x.fill();
+      if (b === 'ring'){ x.strokeStyle = '#ff4081'; x.lineWidth = 4; x.beginPath(); x.ellipse(sx, sy - lift, rr*1.3, rr*.6, 0, 0, TAU); x.stroke(); } else if (b === 'dart'){ x.strokeStyle = '#eee'; x.lineWidth = 3; x.beginPath(); x.moveTo(sx, sy - lift); x.lineTo(sx, sy - lift + 22*k); x.stroke(); disc(sx, sy - lift + 22*k, 4, '#e53935'); }
+      else if (b === 'beach'){ disc(sx, sy - lift, rr*1.6, '#fff'); x.fillStyle = '#e53935'; x.beginPath(); x.arc(sx, sy - lift, rr*1.6, 0, Math.PI*.66); x.lineTo(sx, sy - lift); x.fill(); x.fillStyle = '#1e88e5'; x.beginPath(); x.arc(sx, sy - lift, rr*1.6, Math.PI*1.33, TAU); x.lineTo(sx, sy - lift); x.fill(); }
+      else if (b === 'soccer'){ disc(sx, sy - lift, rr*1.2, '#fff'); disc(sx, sy - lift, rr*.45, '#222'); } else disc(sx, sy - lift, rr, b); }
+    x.fillStyle = '#fff'; x.font = 'bold 18px Nunito, sans-serif'; x.textAlign = 'left'; x.fillText(G.name === 'Roll A Ball' ? `Score ${G.score} · balls ${MID_TOSS[G.name].n - G.shots}` : `${G.name === 'Ring Toss' ? 'Rings' : G.name === 'Pop-a-Lot' ? 'Darts' : G.name === 'Penalty Kick' ? 'Kicks' : 'Balls'} left: ${MID_TOSS[G.name].n - G.shots}`, 14, 44); }
+  if (G.name === 'Whac-A-Mole') for (let i = 0; i < 9; i++){ const cx = 170 + (i % 3)*150, cy = 120 + ((i/3)|0)*105, h = G.holes?.[i] || { up: 0 };
+    x.fillStyle = '#4e342e'; x.beginPath(); x.ellipse(cx, cy + 22, 56, 20, 0, 0, TAU); x.fill(); x.save(); x.beginPath(); x.rect(cx - 60, cy - 70, 120, 92); x.clip(); const my = cy + 22 - h.up*60;
+    if (h.up > 0){ x.fillStyle = h.hit ? '#8d6e63' : '#795548'; x.beginPath(); x.ellipse(cx, my + 20, 30, 40, 0, 0, TAU); x.fill(); disc(cx - 10, my, 5, '#000'); disc(cx + 10, my, 5, '#000'); disc(cx, my + 12, 7, '#f48fb1'); if (h.hit){ x.fillStyle = '#ffeb3b'; x.font = 'bold 22px sans-serif'; x.textAlign = 'center'; x.fillText('✶ BOP ✶', cx, my - 22); } } x.restore();
+    x.fillStyle = 'rgba(255,255,255,.35)'; x.font = 'bold 13px sans-serif'; x.textAlign = 'center'; x.fillText('QWEASDZXC'[i], cx, cy + 56); }
+  if (G.name === 'Long Range'){ x.fillStyle = '#1b3a5c'; x.fillRect(0, 140, W, 14); x.fillRect(0, 270, W, 14); for (let q = 0; q < W; q += 40){ disc(q + 20, 290, 18, '#1565c0'); disc(q, 160, 18, '#1565c0'); }
+    for (const d of G.ducks || []){ const dx = 320 + d.x*290, dy = 200 + d.y*150; x.save(); x.translate(dx, dy); if (d.v < 0) x.scale(-1, 1); disc(0, 0, 18, d.hit ? '#9e9e9e' : '#fdd835'); disc(14, -14, 10, d.hit ? '#9e9e9e' : '#fdd835'); x.fillStyle = '#ff9800'; x.fillRect(22, -16, 10, 5); disc(16, -16, 2.5, '#000'); x.restore(); }
+    const cx = 320 + G.cx*290, cy = 200 + G.cy*150; x.strokeStyle = G.flash ? '#fff' : '#ff5252'; x.lineWidth = 3; x.beginPath(); x.arc(cx, cy, 18, 0, TAU); x.moveTo(cx - 28, cy); x.lineTo(cx + 28, cy); x.moveTo(cx, cy - 28); x.lineTo(cx, cy + 28); x.stroke(); }
+  if (G.name === 'Water Race'){ const cols = ['#ffeb3b', '#42a5f5', '#66bb6a', '#f06292']; for (let i = 0; i < 4; i++){ const lx = 70 + i*55; x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(lx - 14, 40, 28, 330); const hy = 360 - (G.horses?.[i] || 0)*310; x.fillStyle = cols[i]; x.beginPath(); x.ellipse(lx, hy, 9, 14, 0, 0, TAU); x.fill(); x.beginPath(); x.ellipse(lx, hy - 16, 7, 9, 0, 0, TAU); x.fill(); x.beginPath(); x.moveTo(lx - 6, hy - 22); x.lineTo(lx - 3, hy - 31); x.lineTo(lx, hy - 23); x.moveTo(lx + 6, hy - 22); x.lineTo(lx + 3, hy - 31); x.lineTo(lx, hy - 23); x.fill(); x.fillStyle = '#5d4037'; x.fillRect(lx - 2, hy - 30, 4, 12); disc(lx - 3, hy - 17, 1.8, '#000'); disc(lx + 3, hy - 17, 1.8, '#000'); }   // (a little racing pony in each lane)
+    x.fillStyle = '#fff'; x.fillRect(48, 44, 210, 4); x.font = 'bold 12px sans-serif'; x.fillStyle = '#ffeb3b'; x.fillText('YOU', 70, 386);
+    const tx = 460 + (G.tx || 0)*150, ty = 200 + (G.ty || 0)*150; for (const [r, c] of [[34, '#e53935'], [24, '#fff'], [14, '#e53935']]) disc(tx, ty, r, c);
+    const sx = 460 + (G.sx || 0)*150, sy = 200 + (G.sy || 0)*150; if (G.on || keys[' ']){ x.strokeStyle = 'rgba(120,200,255,.8)'; x.lineWidth = 6; x.beginPath(); x.moveTo(460, 400); x.quadraticCurveTo(460, sy + 60, sx, sy); x.stroke(); } x.strokeStyle = '#80deea'; x.lineWidth = 2; x.beginPath(); x.arc(sx, sy, 10, 0, TAU); x.stroke(); }
+  if (G.phase === 'ready'){ x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(0, 0, W, H); x.fillStyle = '#fff'; x.font = 'bold 30px Nunito, sans-serif'; x.textAlign = 'center'; x.fillText(`${G.em} ${G.name}`, W/2, H/2 - 10); x.font = 'bold 18px Nunito, sans-serif'; x.fillText('Tap Play to start', W/2, H/2 + 24); } }
+const midXY = e => { const r = $('midCv').getBoundingClientRect(); return [(e.clientX - r.left)*640/r.width, (e.clientY - r.top)*400/r.height]; };
+$('midCv').addEventListener('pointerdown', e => { const G = MID; if (!G) return; e.preventDefault(); const [px, py] = midXY(e); if (G.phase !== 'play') return; if (G.name === 'Water Race'){ G.on = true; G.drag = true; G.sx = (px - 460)/150; G.sy = (py - 200)/150; try { $('midCv').setPointerCapture(e.pointerId); } catch(_){} return; } midTap(px, py); });
+$('midCv').addEventListener('pointermove', e => { const G = MID; if (!G || G.phase !== 'play') return; const [px, py] = midXY(e); if (G.name === 'Water Race' && G.drag){ G.sx = clamp((px - 460)/150, -1.2, 1.2); G.sy = clamp((py - 200)/150, -1.3, 1.3); } if (G.name === 'Long Range' && e.pointerType === 'mouse'){ G.cx = (px - 320)/290; G.cy = (py - 200)/150; } });
+const midUp = () => { if (MID){ MID.on = false; MID.drag = false; } }; $('midCv').addEventListener('pointerup', midUp); $('midCv').addEventListener('pointercancel', midUp);
+function midKey(e){ const G = MID; if (!G || $('midPanel').hidden || G.phase !== 'play') return false; const k = e.key.toLowerCase();
+  if (G.name === 'Whac-A-Mole'){ const i = '123456789'.indexOf(k) >= 0 ? '789456123'.indexOf(k) : 'qweasdzxc'.indexOf(k); if (i >= 0){ if (!e.repeat) midWhack(i); return true; } }
+  if (k === ' ' || k === 'enter'){ if (!e.repeat && G.name !== 'Water Race') midTap(); return true; }
+  return ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k); }
+$('midGo').onclick = () => { initAudio(); midStart(); }; $('midClose').onclick = closeMidway;
 // what you can do where on the pier
 const PIER_DO = [
   ['frog', 366, -77.8, 2, "🐸 Ride Inkie's Frog Hopper"], ['wavejump', 338, -66.5, 2.2, "🌊 Ride Inkie's Wave Jumper"], ['swing', 345, -77.5, 2.2, '⛵ Ride the Seaside Swing'], ['seaplanes', 382, -75.5, 2.2, '✈️ Fly the Sea Planes'], ['airlift', 376, -64.5, 2.4, "🎈 Ride Inkie's Air Lift"], ['frenzy', 388, -60.5, 2.2, '🦈 Ride Shark Frenzy'], ['dragon', 406, -61, 2.2, '🐉 Ride the Sea Dragon'], ['closed:Pacific Plunge', 443, -64, 2, '🚧 Pacific Plunge: closed for maintenance'], ['scrambler', 436, -47, 2.2, "🌀 Ride Inkie's Scrambler"], ['bumper', 356, -69, 2.4, '🚗 Bumper cars'], 
@@ -10893,7 +11058,7 @@ function pierDo(o){ if (!onPierNow(o)) return null; const [s, t] = landST(o.x, o
   { const G = inRideLine(A, off); if (G && G[0] === 'plunge') return { label: '🚧 Pacific Plunge: closed for maintenance', go: () => banner('🚧 Pacific Plunge', 'Temporarily closed for maintenance (Pacific Park, November 2026). Try the Scrambler or the Sea Dragon!') }; if (G && RIDES[G[0]]) return { label: PIER_DO.find(P => P[0] === G[0])?.[4] || `Ride ${G[5]}`, go: () => startRide2(o, G[0]) }; }
   for (const P of PIER_DO){ const d = Math.hypot(A - P[1], off - P[2]); if (d < P[3] && d < bd){ bd = d; best = P; } } if (!best) return null; const [k, , , , label] = best;
   if (k.startsWith('menu:')) return { label, go: () => openPlaceMenu(k.slice(5), 'food') };
-  if (k.startsWith('midway:')) return { label, go: () => midwayPlay(+k.slice(7)) };
+  if (k.startsWith('midway:')) return { label, go: () => openMidway(+k.slice(7)) };
   if (k.startsWith('closed:')) return { label, go: () => banner('🚧 ' + k.slice(7), 'Temporarily closed for maintenance (Pacific Park, November 2026). Try the Scrambler or the Sea Dragon!') };
   if (k === 'arcade') return { label, go: () => openArcadeMenu() };
   if (k === 'bikes') return o.bike ? null : { label: label + ' · 10 coins', go: () => bikeOn(o, 10, 'BLAZING SADDLES') };
@@ -11220,7 +11385,7 @@ function placeAction(o){   // what you can do right where you're standing (or nu
     return B ? { label: '🚌 Board the Big Blue Bus (1 coin)', go: () => { if (!(save.coins >= 1)) return banner('🚌 Big Blue Bus', 'The fare is 1 coin'); save.coins -= 1; persist(); startRide2(o, 'bbb'); o.workout.bus = B; } } : { label: '🚏 Big Blue Bus stop', go: () => banner('🚏 Big Blue Bus stop', 'A bus comes round every couple of minutes. The fare is 1 coin') }; } }
   if (!o.workout){ const S = busStopNear(o); if (S) return BUS.stopAt === S ? { label: '🚌 Hop on the sightseeing bus', go: () => startRide2(o, 'bus') } : { label: `🚏 Tour bus stop · next bus in ${Math.max(1, Math.round(busETA(S)/60))} min`, go: () => banner('🚏 ' + S.name, `The next bus comes in about ${busETA(S)} seconds. Wait here, then hop on!`) }; }
   if (o.workout?.pier || o.workout?.k === 'ride2') return null;   // (no getting off a ride halfway)
-  { const ps = nearPierSpot(o); if (ps && !o.workout) return { label: ps.k === 'wheel' ? '🎡 Ride the Pacific Wheel' : '🎢 Ride the West Coaster', go: () => startRide(ps) }; }
+  { const ps = nearPierSpot(o); if (ps && !o.workout) return { label: ps.k === 'wheel' ? (wheelStopped(pacPark?.wc) && !pacPark.wc.mine ? '🎡 Step into the gondola' : '🎡 Pacific Wheel: stopping for you…') : '🎢 Ride the West Coaster', go: () => startRide(ps) }; }
   if (o.workout) return { label: o.workout.k === 'stage' ? '⏹ Get off the stage' : o.workout.k === 'dj' ? '⏹ Stop the music' : '⏹ Stop', go: stopWorkout };
   { const ia = iceAction(o); if (ia) return ia; }
   const [s, t] = landST(o.x, o.y); if (s < PROM.s0 - 47 || s > PROM.s1 + 47) return null;
@@ -14467,7 +14632,7 @@ function render3D(dt){
       m.rotation.set((waveH(px + .5, pz, OC.amp, 1) - waveH(px - .5, pz, OC.amp, 1))*.6*(1 - sub), -ocean.ang, air > 0 ? airPitch : (ocean.pitch || 0)); poseModel(m, swimPose(ocean), ocean.swimPh || 0); } }
     if (dep > .45 && Math.random() < dt*2.5) sprayAt(px + Math.cos(ocean.ang)*.6, -dep + .05, pz + Math.sin(ocean.ang)*.6, 0, .3, 0, 1);
     amesLook(m, ocean); drawVehicle(ocean, dt, wy); drawGadgets(ocean, px, m.position.y, pz); drawTreat(ocean, m); setMuscle(m, muscleNow()); humanSync(m); setTattoo(m, save.tattoo); if (!(ocean.hugT > time) && !((treat || ocean.workout) && time - heartsAt < 2.6)) hideHearts(); if (bells && !ocean.workout) bells.visible = false; if (golfVis && ocean.workout?.k !== 'golf') golfVis.ball.visible = golfVis.line.visible = golfVis.club.visible = false; followSun(oceanSun, px, pz); updSpray(dt, wy);
-    fpPitch = ocean.onLand ? -.05 : (ocean.pitch || 0); fpEye = ocean.car ? .55 : ocean.onLand ? 1.05 : .1; m.visible = camMode !== 'first' && !VEH[ocean.vehicle]?.hide && !ocean.car; updateGearLook(m, (!!ocean.onLand || !!ocean.landJump) && !ocean.onShip && !ocean.onBoat);   /* (a jump on land keeps your clothes on) */ updDiveLight(ocean.wIn ? 1 : Math.max(OC.dark, 1 - Math.exp(-dep/7)));   // how dark it is around you, 0 to 1
+    fpPitch = ocean.onLand ? -.05 : (ocean.pitch || 0); fpEye = ocean.car ? .55 : ocean.workout?.k === 'wheel' ? .25 : ocean.onLand ? 1.05 : .1; m.visible = camMode !== 'first' && !VEH[ocean.vehicle]?.hide && !ocean.car; updateGearLook(m, (!!ocean.onLand || !!ocean.landJump) && !ocean.onShip && !ocean.onBoat);   /* (a jump on land keeps your clothes on) */ updDiveLight(ocean.wIn ? 1 : Math.max(OC.dark, 1 - Math.exp(-dep/7)));   // how dark it is around you, 0 to 1
     houseLook(ocean, dt); casinoLook(ocean, dt); houseItems(ocean, dt); camAir = ocean.onLand ? 0 : ocean.jumpY || 0; rideCamStep(dt);
     placeCamera(px, ocean.car ? ocean.car.h + .6 : ocean.onLand ? (ocean.workout?.pier || ocean.workout?.k === 'ride2' ? ocean.workout.py + .6 : landY(ocean) + .6 + (ocean.climb?.h || 0)) : wy*.5*(1 - sub) - dep + (ocean.jumpY || 0)*.85, pz,   /* the camera rises with a dolphin's leap */ ocean.ang, dt, mode === 'title' || mode === 'choose' ? 'title' : ocean.car ? 'car' : ocean.onShip || ocean.onBoat ? 'ship' : ocean.vehicle ? 'vehicle' : ocean.onLand && (ocean.inHouse || ocean.inCasino) ? 'house' : 'ocean', ocean.onLand ? 0 : sub, floorY(ocean.x, ocean.y) + .4); if (ocean.onLand) camOutOfBlocks(px, landY(ocean), pz); if (building) buildCamera();
     const cUnder = camera.position.y < waveH(camera.position.x, camera.position.z, OC.amp, 1) - .02;
@@ -14621,6 +14786,7 @@ document.querySelectorAll('.btn').forEach(b => b.addEventListener('pointerenter'
 addEventListener('keydown', e => {
   if (!loadGone) return;   // (nothing to press while it's loading)
   if (e.target && e.target.tagName === 'INPUT'){ if (e.key === 'Enter' && e.target.closest('#loginPanel')){ e.preventDefault(); $('loginGo').click(); } return; }
+  if (midKey(e)){ e.preventDefault(); return; }   // (playing a midway game: the keys are the game's)
   const bs = menuBtns(); if (!bs.length) return;
   const k = e.key;
   if (!$('bookPanel').hidden && (k === 'ArrowRight' || k === 'ArrowLeft')){ e.preventDefault(); turnBook(k === 'ArrowRight' ? 1 : -1); return; }   // (the arrows turn the pages)

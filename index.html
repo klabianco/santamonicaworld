@@ -4087,7 +4087,8 @@ function leanTree(root){ if (!LOWMEM || !root) return; const uses = new Map(); r
     const pos = g.attributes.position; if (!pos || pos.isInterleavedBufferAttribute || pos.count < 3000) return; g.__lean = true;
     if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox();
     for (const a of [...Object.values(g.attributes), g.index]) if (a && !a.isInterleavedBufferAttribute && a.usage === THREE.StaticDrawUsage) a.onUpload(function(){ this.array = null; }); }); }
-function shrinkCanvas(c){ const k = TEX_CAP/Math.max(c.width, c.height); if (!(k < 1)) return c; const d = document.createElement('canvas'); d.width = Math.max(1, Math.round(c.width*k)); d.height = Math.max(1, Math.round(c.height*k));
+function shrinkCanvas(c){ const k = (LOADSTAGE.light && c.__text ? (c.__text === 2 ? 512 : 384) : TEX_CAP)/Math.max(c.width, c.height);   // (in light mode words stay sharper than pictures, so signs stay readable: the hotel's signs and the conference's booth names at 512 px, other signs at 384; pictures go down to 256)
+  if (!(k < 1)) return c; const d = document.createElement('canvas'); d.width = Math.max(1, Math.round(c.width*k)); d.height = Math.max(1, Math.round(c.height*k));
   const g = d.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, d.width, d.height); return d; }
 document.body.classList.toggle('touch', TOUCH_DEVICE);   // (the start screen shows the phone way to play, or the keyboard way)
 let gfx = LOADSTAGE.light ? 0 : TOUCH_DEVICE ? 2 : 6, gfxCap = GFX.length - 1, gfxT = 0, gfxUpAt = -99, frameMs = 16, VIEW_R = 6, NEAR_R = 3, FISH_R = 32;
@@ -4174,8 +4175,8 @@ function drawHearts(x, y, z, dt){
   heartSprites.forEach((sp, i) => { const t = (k*.8 + i/6) % 1; sp.visible = k < 2.6; sp.position.set(x + Math.sin(i*2.1 + k*2)*.35, y + t*1.4, z + Math.cos(i*1.7)*.3); sp.material.opacity = 1 - t; });
 }
 function hideHearts(){ if (heartSprites) for (const sp of heartSprites) sp.visible = false; }
-function canvasTex(w, h, draw, repeat = true){
-  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+function canvasTex(w, h, draw, repeat = true, text = false){
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c.__text = text; draw(c.getContext('2d'), w, h);
   const d = shrinkCanvas(c), t = new THREE.CanvasTexture(d); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANI;
   if (d !== c){ const dw = d.width, dh = d.height; d.__redo = () => { const c2 = document.createElement('canvas'); c2.width = w; c2.height = h; draw(c2.getContext('2d'), w, h);
       d.width = dw; d.height = dh; const g = d.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c2, 0, 0, dw, dh); d.__freed = false; }; LEANTEX.add(t); }
@@ -4271,7 +4272,7 @@ function labelTex(text, bg, fg = '#fff', w = 512, h = 256, size = 150){
     if (bg){ g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(8,8,w-16,h-16,40) : g.rect(8,8,w-16,h-16); g.fill(); }
     g.font = `${size}px 'Lilita One', 'Arial Rounded MT Bold', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = size*.12; g.strokeStyle = 'rgba(8,43,69,.7)'; g.strokeText(text, w/2, h/2+6); g.fillStyle = fg; g.fillText(text, w/2, h/2+6);
-  }, false);
+  }, false, true);
 }
 function sprite(tex, w, h){ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); s.scale.set(w, h, 1); s.renderOrder = 10; return s; }   // drawn after the see-through water, so the water can't wash signs out
 
@@ -5736,7 +5737,7 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
         const b = packBld(pk, q.x, q.y), ang = (() => { let best = 0, bd = 25; for (const r of D.rd || []) for (let k = 0; k < (r.p?.length || 0) - 1; k++){ const A = r.p[k], C = r.p[k + 1]; if (Math.abs(A[0] - q.x) > 40 || Math.abs(A[1] - q.y) > 40) continue; const d = segD(q.x, q.y, A, C); if (d < bd){ bd = d; best = Math.atan2(C[1] - A[1], C[0] - A[0]); } } return best; })();
         const h = (b ? b.base : packGround(pk, q.x, q.y)) + 3.2, ux = Math.cos(ang)*1.2, uy = Math.sin(ang)*1.2, cA = W3(q.x - ux, q.y - uy, h - .3), cB = W3(q.x + ux, q.y + uy, h - .3), cC = W3(q.x + ux, q.y + uy, h + .3), cD = W3(q.x - ux, q.y - uy, h + .3), u0 = cx/2048, u1 = (cx + 256)/2048, v0 = 1 - (cy + 64)/2048, v1 = 1 - cy/2048;
         pos.push(...cA, ...cB, ...cC, ...cA, ...cC, ...cD); uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1); });
-      const tex = new THREE.CanvasTexture(shrinkCanvas(cv)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAXANI; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }))); }
+      cv.__text = 2; const tex = new THREE.CanvasTexture(shrinkCanvas(cv)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAXANI; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }))); }
     pk.shops = list; }
   // Kiyomizu-dera's stage (butai): about 13 m over the slope, some 200 m² of hinoki boards on a lattice of 18 tall zelkova pillars tied with beams, no nails (the temple's own figures)
   if (pk.id === 'core'){ const sx = (135.785024 - 135.775)*91188, sy = (34.994665 - 35)*110940; let hall = null, bd = 60; for (const b of pk.blds){ const cx = (b.box[0] + b.box[2])/2, cy = (b.box[1] + b.box[3])/2, d = Math.hypot(cx - sx, cy - sy); if (b.k === 'temple' && (b.box[2] - b.box[0])*(b.box[3] - b.box[1]) > 600 && d < bd){ bd = d; hall = b; } }
@@ -5840,7 +5841,7 @@ function mqSignMeshes(list, g, W3){ for (let s = 0; s < list.length; s += 8){ co
       const [x, y] = mqXY(S.a, S.b), [dx, dy] = mqXY(S.da, S.db), ux = -dy, uy = dx, hw = S.w/2, hh = S.w/16, z = S.z, ox = x + dx*.06, oy = y + dy*.06;   // (u: along the sign, to its right as you face it)
       const A = W3(ox - ux*hw, oy - uy*hw, z - hh), B = W3(ox + ux*hw, oy + uy*hw, z - hh), C = W3(ox + ux*hw, oy + uy*hw, z + hh), D = W3(ox - ux*hw, oy - uy*hw, z + hh), v0 = 1 - (y0 + 128)/1024, v1 = 1 - y0/1024;
       pos.push(...A, ...B, ...C, ...A, ...C, ...D); uv.push(0, v0, 1, v0, 1, v1, 0, v0, 1, v1, 0, v1); });
-    const tex = new THREE.CanvasTexture(shrinkCanvas(cv)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAXANI; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    cv.__text = 2; const tex = new THREE.CanvasTexture(shrinkCanvas(cv)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAXANI; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }))); } }
 /* The lobby as it is in the hotel's own photos (2026): the long white front desk, lit from underneath, in front of a wall of white
    faceted panels; a lounge of red and orange chairs round little white tables before a wall of white shelves and dark wood slats;
@@ -6077,6 +6078,48 @@ function mqDiningDecor(g, P3, L){ const zL = L.zL, lob = L.levels[0], parts = ne
   signs.push({ t: 'Mission Street Pantry', sub: 'Coffee · breakfast · grab and go', a: -64, b: -36.45, z: zL + 4.85, da: 0, db: 1, w: 5, bg: '#f4f1ea', fg: '#7a1f2b' });
   for (const [m, arr] of parts){ const me = new THREE.Mesh(mergeGeometries(arr), m); me.receiveShadow = true; g.add(me); }
   return signs; }
+/* Street life round the Marquis: people walking both sidewalks of 4th Street and Mission Street, a few guests with bags waiting under
+   the Mission Street canopy with a yellow cab and two rideshare cars pulled in at the hotel's driveway there, and people sitting out on the big
+   lawn in Yerba Buena Gardens (on blankets, in pairs and alone). Simple shapes, instanced (cheap on the iPad); walkers turn at the ends
+   and wait for you to pass. (How many and where exactly: a guess from Street View and photos of a sunny afternoon.) */
+const SOMA_PEOPLE = { list: null };
+function somaPeople(g, pk, W3){ const P = SF_SOMA, R = mulberry(55), people = [], gnd = (a, b) => packGround(pk, ...mqXY(a, b));
+  const paths = [[[-94.3, -84], [-94.3, 70]], [[-95.7, -84], [-95.7, 70]], [[-118, -88], [-118, 70]], [[-119.4, -88], [-119.4, 70]],   // (4th Street, both sides)
+    [[-92, -87.2], [-8, -87.2]], [[-92, -88.6], [-8, -88.6]], [[-118, -111.5], [-8, -111.5]], [[-118, -113], [-8, -113]]];   // (Mission Street, both sides)
+  for (const pth of paths){ const [[a0, b0], [a1, b1]] = pth, L = Math.hypot(a1 - a0, b1 - b0), n = Math.round(L/9); for (let i = 0; i < n; i++) people.push({ a0, b0, ua: (a1 - a0)/L, ub: (b1 - b0)/L, L, d: R()*L, dir: R() < .5 ? 1 : -1, v: .9 + R()*.5, ph: R()*TAU }); }
+  for (const [a, b] of [[-51.5, -87.4], [-50.2, -87.8], [-46.6, -87.3], [-45.3, -87.9]]) people.push({ fixed: [a, b], bag: true, ph: R()*TAU });   // (guests with their bags under the Mission Street canopy, by the hotel's driveway)
+  // the lawn in Yerba Buena Gardens: the biggest park in the pack near the gardens, away from the MLK fountain
+  const lawn = (pk.data.parks || []).filter(q => q.k === 'park' && q.p.length > 8).map(q => { let cx = 0, cy = 0; for (const [x, y] of q.p){ cx += x; cy += y; } return { q, cx: cx/q.p.length, cy: cy/q.p.length }; }).sort((u, v) => Math.hypot(u.cx - 156, u.cy + 128) - Math.hypot(v.cx - 156, v.cy + 128))[0];
+  const sit = [];
+  if (lawn && Math.hypot(lawn.cx - 156, lawn.cy + 128) < 40){ const xs = lawn.q.p.map(v => v[0]), ys = lawn.q.p.map(v => v[1]), wet = (pk.data.water || []).filter(w => w.p.length > 2);
+    for (let tries = 0; tries < 1400 && sit.length < 52; tries++){ const x = Math.min(...xs) + R()*(Math.max(...xs) - Math.min(...xs)), y = -125 + R()*70;   // (the great lawn: between the MLK falls and Mission Street)
+      if (!inPoly(lawn.q.p, x, y) || Math.hypot(x - 176, y + 140) < 20 || wet.some(w => inPoly(w.p, x, y)) || packBld(pk, x, y) || sit.some(q => Math.hypot(q.x - x, q.y - y) < 2.4)) continue;
+      const pair = R() < .45, yaw = R()*TAU; sit.push({ x, y, yaw, blanket: R() < .6 }); if (pair) sit.push({ x: x + Math.cos(yaw + Math.PI/2)*.7, y: y + Math.sin(yaw + Math.PI/2)*.7, yaw, blanket: false }); } }
+  const body = new THREE.CylinderGeometry(.22, .27, 1.05, 8).translate(0, .95, 0), head = new THREE.SphereGeometry(.17, 10, 8).translate(0, 1.66, 0), legs = new THREE.CylinderGeometry(.2, .16, .45, 8).translate(0, .22, 0);
+  const sBody = new THREE.CylinderGeometry(.21, .25, .62, 8).translate(0, .41, 0), sHead = new THREE.SphereGeometry(.16, 10, 8).translate(0, .88, 0), sLegs = new THREE.BoxGeometry(.5, .16, .36).translate(.3, .1, 0), bag = new THREE.BoxGeometry(.36, .55, .24).translate(.42, .3, 0);
+  const JACKET = [0x1f3b6f, 0xb71c1c, 0x2e7d4f, 0x3a3a3c, 0xf2f2ee, 0xe68a1f, 0x6d4c9e, 0x8d6e63, 0x0f7c8a, 0x222222], SKIN = [0xf1c9a5, 0xc99a74, 0x8d5a3b, 0xe0b48c, 0x5c3a24], cc = new THREE.Color();
+  const N = people.length, mb = new THREE.InstancedMesh(body, new THREE.MeshStandardMaterial({ roughness: .8 }), N), mh = new THREE.InstancedMesh(head, new THREE.MeshStandardMaterial({ roughness: .7 }), N), ml = new THREE.InstancedMesh(legs, std(0x2d3d58, .8), N), mg = new THREE.InstancedMesh(bag, std(0x2b2b2e, .5), 4);
+  people.forEach((q, i) => { mb.setColorAt(i, cc.setHex(JACKET[(i*7) % JACKET.length])); mh.setColorAt(i, cc.setHex(SKIN[(i*3) % SKIN.length])); });
+  const S = sit.length, sb = new THREE.InstancedMesh(sBody, new THREE.MeshStandardMaterial({ roughness: .8 }), Math.max(1, S)), sh = new THREE.InstancedMesh(sHead, new THREE.MeshStandardMaterial({ roughness: .7 }), Math.max(1, S)), sl = new THREE.InstancedMesh(sLegs, std(0x3b4a66, .85), Math.max(1, S));
+  const blankets = sit.filter(q => q.blanket), bl = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, .02, 1.4).translate(.2, .01, .3), new THREE.MeshStandardMaterial({ roughness: 1 }), Math.max(1, blankets.length));
+  const Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1), MX = new THREE.Matrix4(), V = new THREE.Vector3(); let bi = 0;
+  sit.forEach((q, i) => { sb.setColorAt(i, cc.setHex(JACKET[(i*5 + 2) % JACKET.length])); sh.setColorAt(i, cc.setHex(SKIN[(i*2 + 1) % SKIN.length])); MX.compose(V.set(...W3(q.x, q.y, packGround(pk, q.x, q.y) + .02)), Q.setFromAxisAngle(UP, q.yaw), ONE); sb.setMatrixAt(i, MX); sh.setMatrixAt(i, MX); sl.setMatrixAt(i, MX);
+    if (q.blanket){ bl.setMatrixAt(bi, MX); bl.setColorAt(bi++, cc.setHex([0xc0392b, 0x2e86c1, 0xf4d03f, 0x7d3c98, 0x27ae60][i % 5])); } });
+  // the cars pulled in at the hotel's driveway on Mission Street (Marriott: the driveway is on Mission between 3rd and 4th), nose west
+  { const [dx, dy] = mqXY(-1, 0), yaw = Math.atan2(dy, dx); for (const [a, col] of [[-53, 0xf2c200], [-46.6, 0x1b1c1f], [-40.2, 0xc9ccd1]]){ const m = makeCarModel(col), b = -90.4, [x, y] = mqXY(a, b); m.position.set(...W3(x, y, packGround(pk, x, y))); m.rotation.y = yaw; g.add(m);
+      if (col === 0xf2c200){ const sg = new THREE.Mesh(new THREE.BoxGeometry(.5, .22, .14), new THREE.MeshBasicMaterial({ color: 0xfff6c8 })); sg.position.set(0, 1.62, 0); m.add(sg); } } }
+  for (const m of [mb, mh, ml, mg, sb, sh, sl, bl]){ m.castShadow = true; m.frustumCulled = false; g.add(m); } if (!S){ sb.count = sh.count = sl.count = 0; } if (!blankets.length) bl.count = 0;
+  SOMA_PEOPLE.list = { people, mb, mh, ml, mg, pk, W3, gnd }; somaPeopleStep(0, true); }
+function somaPeopleStep(dt, force){ const C = SOMA_PEOPLE.list; if (!C) return; const o = ocean; if (!force && (!o || !sfSomaAt(o.x*U, o.y*U))) return;
+  const [px, py] = o ? placeLocal(SF_SOMA, o.x*U, o.y*U) : [1e9, 1e9], [pa, pb] = mqAB(px, py), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1), MX = new THREE.Matrix4(), V = new THREE.Vector3(); let k = 0;
+  C.people.forEach((q, i) => { let a, b, yaw, hop = 0;
+    if (q.fixed){ [a, b] = q.fixed; const [fx, fy] = mqXY(0, -1); yaw = Math.atan2(fy, fx); hop = Math.sin(time*.8 + q.ph)*.01; }
+    else { a = q.a0 + q.ua*q.d; b = q.b0 + q.ub*q.d; const near = Math.hypot(a + q.ua*q.dir*.9 - pa, b + q.ub*q.dir*.9 - pb) < 1.2;
+      if (!near){ const nd = q.d + q.dir*q.v*dt; if (nd < 0 || nd > q.L) q.dir *= -1; else q.d = nd; hop = Math.abs(Math.sin(time*7 + q.ph))*.05; }
+      const [dx, dy] = mqXY(q.ua*q.dir, q.ub*q.dir); yaw = Math.atan2(dy, dx); }
+    const [x, y] = mqXY(a, b), W = C.W3(x, y, packGround(C.pk, x, y) + hop); Q.setFromAxisAngle(UP, yaw - Math.PI/2); MX.compose(V.set(...W), Q, ONE); C.mb.setMatrixAt(i, MX); C.mh.setMatrixAt(i, MX); C.ml.setMatrixAt(i, MX);
+    if (q.bag && k < 4){ Q.setFromAxisAngle(UP, yaw); MX.compose(V.set(...W), Q, ONE); C.mg.setMatrixAt(k++, MX); } });
+  C.mb.instanceMatrix.needsUpdate = C.mh.instanceMatrix.needsUpdate = C.ml.instanceMatrix.needsUpdate = C.mg.instanceMatrix.needsUpdate = true; }
 function buildMarquis(pk, g, W3){ const T = pk.blds.find(b => b.mq === 'tower'); if (!T) return; const base = Math.min(...pk.blds.filter(b => b.mq).map(b => b.base)) + .3;
   { const [dx, dy] = mqXY(-93.5, -24); MQ.zL = packGround(pk, dx, dy) + .05; } MQ.L = mqLayout(MQ.zL, base); const L = MQ.L;
   const P3 = (a, b, z) => W3(...mqXY(a, b), z), em = (c, k = .3) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: .8 }); m.emissive = new THREE.Color(c).multiplyScalar(k); return m; };
@@ -6224,7 +6267,7 @@ function buildMarquis(pk, g, W3){ const T = pk.blds.find(b => b.mq === 'tower');
       tri(pos, null, W3(x0, y0, hh(x0, y0)), W3(x1, y0, hh(x1, y0)), W3(x1, y1, hh(x1, y1)), W3(x0, y1, hh(x0, y1))); }
     const me = mesh(pos, std(0x7f7b74, 1), null, false); if (me) me.receiveShadow = true;
     const wtr = new THREE.Mesh(new THREE.PlaneGeometry(8000, 9000), new THREE.MeshStandardMaterial({ color: 0x3f6f86, roughness: .25, metalness: .2 })); wtr.rotation.x = -Math.PI/2; wtr.position.set(...W3(XE + 4000 - 10, 0, -.15)); g.add(wtr); }
-  mqSignMeshes(signs, g, W3); }
+  somaPeople(g, pk, W3); mqSignMeshes(signs, g, W3); }
 // downtown San Francisco round the Marquis: a map pack (OpenStreetMap + USGS) at its real spot in San Francisco, 2.5 km south of the Wharf
 const SF_SOMA = { id: 'sfsoma', name: 'San Francisco', where: 'SoMa, Yerba Buena & Union Square, San Francisco', X: SF.X + 1015.0, Z: SF.Z + 2500.6, span: [-760, 760], frame: { lat0: 37.7858, lon0: -122.4042, kx: 87977, ky: 110940 }, style: 'sf',
   packs: [ { id: 'marquis', file: 'places/sf_soma.json', name: 'Marriott Marquis', box: [-704, -755, 704, 744], booth: mqXY(-95.6, -32.5), more: "on 4th Street by the Marriott Marquis's front doors, a block from Yerba Buena Gardens" } ] };
@@ -6247,6 +6290,7 @@ const SOMA_SPOTS = [[171.3, -140.8, 14, '💧 The Martin Luther King Jr. Memoria
   [320.6, 14, 42, '🎨 SFMOMA', '🎨 SFMOMA, the San Francisco Museum of Modern Art', 'Adults $30, 18 and under free (with a ticket). Open 10 to 5, Thursdays noon to 8, closed Wednesdays'],
   [-294.6, 237.4, 48, '🗽 Union Square', '🗽 Union Square', 'The plaza in the middle of the shopping streets. The column in the center, the Dewey Monument (1903), has Victory on top'],
   [58.2, -27.2, 16, '⛪ St. Patrick Church', '⛪ St. Patrick Church', 'The red-brick church right next to the Marquis, built in 1872 and rebuilt after the 1906 earthquake and fire'],
+  [150, -88, 34, '🌳 Yerba Buena Gardens', '🌳 Yerba Buena Gardens', 'The big lawn between the MLK falls and Mission Street, right across from the Marquis: people picnic, read and lie in the sun here. Free, open every day'],
   [38.6, 13.4, 14, '🏛️ The Contemporary Jewish Museum', '🏛️ The Contemporary Jewish Museum', 'Temporarily closed right now'],
   [104, -177, 24, '🎬 Metreon', '🎬 Metreon', 'The AMC Metreon 16 movie theater and a Target; out the back, the gardens on its roof lead into Yerba Buena Gardens']];
 function somaDo(o){ const L = MQ.L; if (!L) return null;
@@ -6695,7 +6739,7 @@ const PLACE_ALIASES = { sm: 'prom', promenade: 'prom', prom: 'prom', pier: 'pier
   sf: 'sf', 'san-francisco': 'sf', wharf: 'sf', kyoto: 'kyoto-core', gion: 'kyoto-core', 'kyoto-core': 'kyoto-core',
   fushimi: 'kyoto-fushimi', 'kyoto-fushimi': 'kyoto-fushimi', arashiyama: 'kyoto-arashiyama', 'kyoto-arashiyama': 'kyoto-arashiyama',
   getty: 'getty-center', 'getty-center': 'getty-center', disney: 'disney-resort', disneyland: 'disney-resort', 'disney-resort': 'disney-resort', hb: 'hb-pier', 'huntington-beach': 'hb-pier', 'hb-pier': 'hb-pier',
-  marquis: 'sf-door', 'sf-marquis': 'sf-door', 'marriott-marquis': 'sf-door', soma: 'sf-marquis', 'yerba-buena': 'sf-marquis', ustoa: 'sf-ustoa', 'sf-ustoa': 'sf-ustoa', 'yerba-buena-ballroom': 'sf-ustoa' };
+  marquis: 'sf-door', 'sf-marquis': 'sf-door', 'marriott-marquis': 'sf-door', soma: 'sf-marquis', 'yerba-buena': 'sf-marquis', ustoa: 'sf-ustoa', 'sf-ustoa': 'sf-ustoa', 'yerba-buena-ballroom': 'sf-ustoa', registration: 'sf-registration', 'ustoa-registration': 'sf-registration', badges: 'sf-registration', atrium: 'sf-atrium', b55: 'sf-b55', pantry: 'sf-pantry', 'mission-street-pantry': 'sf-pantry' };
 const VISIT = (() => { let q; try { q = new URLSearchParams(location.search); } catch(e){ return null; }
   const num = v => { const n = parseFloat(v); return isFinite(n) ? n : null; };
   let at = null; { const m = (q.get('at') || '').split(','); if (m.length === 2 && num(m[0]) != null && num(m[1]) != null) at = { lat: num(m[0]), lon: num(m[1]) }; }
@@ -9409,7 +9453,11 @@ for (const P of PLACES) for (const pk of P.packs){ const [s, t] = landST((P.X + 
   at('sf-door', 'San Francisco: Marriott Marquis front doors', mqXY(-96.6, -24), 'On 4th Street at the Marriott Marquis front doors', { virt: true, ang: faceA });
   at('sf-cabledown', 'Powell & Market cable car turnaround', [-307.8, -110], 'The foot of Powell Street at Market, a block from Union Square and three from the Marriott Marquis', { virt: true, hide: true, ang: 0 });
   { const [s, t] = landST((SF.X - 485.3)/U, (SF.Z + 151)/U); PHONE_BOOTHS.push({ id: 'sf-cablewharf', name: 'Hyde & Beach cable car turnaround', s, t, face: 0, more: 'The end of the Powell–Hyde line, by Aquatic Park and Ghirardelli Square', virt: true, hide: true, wharf: true, ang: -Math.PI/2 }); }
-  at('sf-ustoa', 'San Francisco: Yerba Buena Ballroom Foyer (USTOA)', mqXY(-80.5, -48.4), 'Down on the Yerba Buena level (Lower B2) of the Marriott Marquis, outside Salons 7 & 8', { virt: true, lvl: 'zY', ang: faceA }); }
+  at('sf-ustoa', 'San Francisco: Yerba Buena Ballroom Foyer (USTOA)', mqXY(-80.5, -48.4), 'Down on the Yerba Buena level (Lower B2) of the Marriott Marquis, outside Salons 7 & 8', { virt: true, lvl: 'zY', ang: faceA });
+  at('sf-registration', 'San Francisco: USTOA registration (Golden Gate Foyer)', mqXY(-83.6, 22.75), 'The Golden Gate level (B2) of the Marriott Marquis, at the USTOA registration counter', { virt: true, lvl: 'zG', ang: faceA });
+  at('sf-atrium', 'San Francisco: the Marriott Marquis Atrium', mqXY(-82.3, -55.5), 'The second level of the Marriott Marquis, at the top of the grand staircase', { virt: true, lvl: 'zA', ang: Math.atan2(MQ.r, MQ.r) });
+  at('sf-b55', 'San Francisco: B55 Craft House & Kitchen', mqXY(-83.5, -9.2), 'In the Marriott Marquis, off the lobby', { virt: true, lvl: 'zL', ang: faceA });
+  at('sf-pantry', 'San Francisco: Mission Street Pantry', mqXY(-71, -55.6), 'In the Marriott Marquis, by the Mission Street doors', { virt: true, lvl: 'zL', ang: Math.atan2(MQ.r, MQ.r) }); }
 const boothAt = o => { const [s, t] = landST(o.x, o.y); return PHONE_BOOTHS.find(b => !b.soon && !b.virt && Math.abs(s - b.s) < 1.1 && Math.abs(t - b.t) < 1.1 && Math.abs((o.gh ?? 0) - groundAt(...landXY(b.s, b.t))) < 1.5); };
 /* The booth menu: a search box, the 3 booths nearest you, then one button per city (tap one to see its booths). It stays short when there are thousands of booths. */
 const BOOTH_CITIES = { sm: ['🏖️', 'Santa Monica'], sf: ['🌉', 'San Francisco'], kyoto: ['⛩️', 'Kyoto'], getty: ['🏛️', 'The Getty'], disney: ['🎢', 'Disneyland'], hb: ['🏄', 'Huntington Beach'] };
@@ -14891,7 +14939,7 @@ function updCoast(o){
   drawCar(o, dt);
   if (!coastCars || !o) return; const [ps, pt] = landST(o.x, o.y);
   if (coastFill) coastFill.intensity = underNow || ps < -160 ? 0 : .75*smooth(-160, -60, ps);   // (only near the beach, and never under water)
-  if (SF.group) sfStep(dt); busStep(dt); signalStep(); smpStep(o, dt); tripVisitStep(o); bergStep(dt); elineStep(dt); gtramStep(dt); matterStep(dt); vrStep(o, dt); trackCity(o); farStep(o);   // (the tour bus keeps going round, even while you're away)
+  if (SF.group) sfStep(dt); somaPeopleStep(dt); busStep(dt); signalStep(); smpStep(o, dt); tripVisitStep(o); bergStep(dt); elineStep(dt); gtramStep(dt); matterStep(dt); vrStep(o, dt); trackCity(o); farStep(o);   // (the tour bus keeps going round, even while you're away)
   if (pt > 700 || pt < -3000 || ps < -400) return;   // (far away: the cars can wait)
   if (Math.abs(pt) < 400 && ps < 700) parkStep(dt);   // (the Ferris wheel turns and the coaster runs)
   { const r = o.onLand && !o.car ? roomAt(ps, pt, true) : null; if (r !== updCoast.shop){ updCoast.shop = r; if (song?.from === 'store') stopSong(); if (r) banner(r.name, STORE_HELLO[r.cat] || ''); }   // walking into a shop

@@ -7284,7 +7284,7 @@ function buildCoast(){
     rails.forEach(([a, b], i) => { const [x0, y0] = landXY(...a), [x1, y1] = landXY(...b), h0 = landH(...a), h1 = landH(...b), L = Math.hypot((x1 - x0)*U, (y1 - y0)*U); q.setFromAxisAngle(up, -Math.atan2((y1 - y0), (x1 - x0)));
       for (const [k, hh] of [[0, .38], [1, .74], [2, 1.12]]){ m4.compose(v.set((x0 + x1)/2*U, (h0 + h1)/2 + hh, (y0 + y1)/2*U), q, sc.set(L, 1, 1)); rm.setMatrixAt(i*3 + k, m4); } });
     for (const m of [pm, rm]){ m.castShadow = true; g.add(m); } }
-  buildPalisades(g, P3); buildScooters(g, P3, instanceOf); buildBeacon(g, P3); buildW100(g, P3); buildWilshireS(g, P3); buildCalN(g, P3); buildOcean1500(g, P3); buildBway200(g, P3); buildSMB400(g, P3); buildSecond1300(g, P3); buildFourth1400(g, P3); buildOcean1000(g, P3); buildAz4th(g, P3); buildWil4(g, P3); buildWil34(g, P3); buildSecondW(g, P3); buildPickle(g, P3); buildOceanS(g, P3); buildRand(g, P3); buildBeachHotels(g, P3); buildOceanHotels(g, P3); buildClockTower(g, P3); buildSMBlvd(g, P3); buildO1299(g, P3); buildShore(g, P3); buildMarket(g, P3); buildBuskers(g, P3); buildAqua(g, P3); buildOMB(g, P3); buildGulls(g); buildAir(g); buildBBB(g); buildVball(g, P3); buildBeachBits(g, P3); buildOceanBikeLanes(g, P3);
+  buildPalisades(g, P3); buildScooters(g, P3, instanceOf); buildBeacon(g, P3); buildW100(g, P3); buildWilshireS(g, P3); buildCalN(g, P3); buildOcean1500(g, P3); buildBway200(g, P3); buildSMB400(g, P3); buildSecond1300(g, P3); buildFourth1400(g, P3); buildOcean1000(g, P3); buildAz4th(g, P3); buildWil4(g, P3); buildWil34(g, P3); buildSecondW(g, P3); buildPickle(g, P3); buildOceanS(g, P3); buildRand(g, P3); buildCivicSouth(g, P3); buildBeachHotels(g, P3); buildOceanHotels(g, P3); buildClockTower(g, P3); buildSMBlvd(g, P3); buildO1299(g, P3); buildShore(g, P3); buildMarket(g, P3); buildBuskers(g, P3); buildAqua(g, P3); buildOMB(g, P3); buildGulls(g); buildAir(g); buildBBB(g); buildVball(g, P3); buildBeachBits(g, P3); buildOceanBikeLanes(g, P3);
   // ---- street signs at every corner downtown: Ocean Ave, 2nd, 3rd (the Promenade), 4th, 5th, 6th and 7th, at each cross street from Colorado to Montana ----
   {
     // Real Santa Monica blades (photos at Ocean & Montana): blue, a thin orange stripe along the bottom, the name in big white letters
@@ -11037,7 +11037,8 @@ function buildPickle(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, 
    with fine joints, light blue-grey metal boxes standing out, thin balcony slabs with glass rails, a metal penthouse; palms along Ocean Ave.
    (Which roof box is which color, floor counts on the back buildings and the 2002 building by the freeway are guesses) */
 const OCEAN_S = [{ side: 1, s: 421.6, t0: 209.4, skip: true, name: 'Ocean Lodge' }, { side: 1, s: 423.4, t0: 265.8, ht: 20.5, c: 0xf3f2ee, roof: 0xd9d8d2, name: 'Waverly' },
-  { side: 1, s: 425.8, t0: 295.2, ht: 31.5, c: 0xeae2cf, roof: 0xd7d2c6, name: 'Seychelle' }, { side: 1, s: 504.4, t0: 294.0, c: 0xf2f2ee, roof: 0xd8d8d2, name: 'OAS rental' }, { side: 1, s: 443.6, t0: 295.2, c: 0xf2f2ee, name: 'OAS bridge' }];
+  { side: 1, s: 425.8, t0: 295.2, ht: 31.5, c: 0xeae2cf, roof: 0xd7d2c6, name: 'Seychelle' }, { side: 1, s: 504.4, t0: 294.0, c: 0xf2f2ee, roof: 0xd8d8d2, name: 'OAS rental' }, { side: 1, s: 443.6, t0: 295.2, c: 0xf2f2ee, name: 'OAS bridge' },
+  { side: 1, s: 420.6, t0: 179.2, skip: true, name: 'Chez Jay' }, { side: 1, s: 557.8, t0: 498.0, skip: true, name: 'Civic Auditorium' }];
 function buildOceanS(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
   let G = 0;
   const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
@@ -11091,6 +11092,47 @@ function buildRand(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r 
     for (const [dt, y] of [[-6, 9.6], [6, 13.7]]){ const br = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat(WH)); const a = V(cs - (A - W) - 1, ct + dt, y), b = V(cs + (A - W) + 1, ct + dt, y); br.scale.set(3, 3, a.distanceTo(b)); br.position.copy(a).lerp(b, .5); br.lookAt(b); grp.add(br); } }   // the skybridges
   { const ss = cs + A + 6, st = ct; const mn = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat(0x9a8468)); mn.scale.set(.8, 1.2, 5); mn.position.copy(V(ss, st, .6)); mn.lookAt(V(ss + 5, st, .6)); grp.add(mn);
     const sg = new THREE.Mesh(new THREE.PlaneGeometry(4, .7), new THREE.MeshBasicMaterial({ map: labelTex('RAND', '#9a8468', '#d9dcdf', 1024, 180, 150) })); sg.position.copy(V(ss + .42, st, .7)); sg.lookAt(V(ss + 5, st, .7)); grp.add(sg); }   // the stone RAND sign on the Main St lawn
+  g.add(grp); mergeStatic(grp); }
+/* Chez Jay (1657 Ocean Ave, 1959, a landmark) and the Santa Monica Civic Auditorium (1855 Main St, 1958, Welton Becket; closed since 2013),
+   from photos (Commons, Sept 2022 and Sept 2023, and an older undated one). Chez Jay: one low story, slate-blue siding under white stucco,
+   the long underwater mural of dolphins, fish and seaweed along the top of its wall, the pink CHEZ JAY letters on the roof, the sky-blue
+   blade sign at the corner, the giant silver clam shell, the round dolphin plaque and teal planters. The Civic: the big box wrapped in a
+   white concrete grille in a brick-bond pattern, the taller plain white fly tower behind, the long thin white canopy over the glass doors,
+   the row of very tall thin white masts with lights at the top, the lawn, and the Santa Monica CIVIC AUDITORIUM sign. (The Civic's sides and
+   back are simplified; which wall of Chez Jay faces the lot is read from one photo) */
+function buildCivicSouth(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  let G = 0;
+  const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const at = (geo, hex, s, t, y) => { const me = new THREE.Mesh(geo, mat(hex)); me.position.set(...P3(s, t, G + y)); grp.add(me); return me; };
+  const sign = (s, t, y, w, h, text, bg, fg, size, ry = 0) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, bg, fg, 1024, Math.round(1024*h/w), size), transparent: !bg })); sg.position.set(...P3(s, t, G + y)); sg.rotation.y = ry; grp.add(sg); return sg; };
+  const plane = (s, t, y, w, h, tex, ry) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: .8 })); p.position.set(...P3(s, t, G + y)); p.rotation.y = ry; grp.add(p); return p; };
+  const WH = 0xf6f5f0, OW = -Math.PI/2;
+  // ---- Chez Jay: the long wall faces its lot to the south (t 187.6), the end faces Ocean Ave (s 420.6) ----
+  { const s0 = 420.6, s1 = 454.6, t0 = 179.4, T = 187.6, H = 4.4, SL = 0x4f6478; G = landH(436, T) - .1;
+    bx(s0, s1, t0, T, 0, H, WH); bx(s0 - .5, s1, t0 - .4, T + .6, H, H + .22, WH);   // the white stucco box, the thin roof edge
+    bx(s0 + 2.5, s1 - 9, T, T + .1, 0, 2.5, SL); for (let y = .3; y < 2.5; y += .3) bx(s0 + 2.5, s1 - 9, T + .1, T + .13, y, y + .04, 0x3e5062);   // slate-blue siding
+    { const mt = canvasTex(512, 64, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2b6c9a'); gr.addColorStop(1, '#5fb0c8'); x.fillStyle = gr; x.fillRect(0, 0, w, h); const R = mulberry(1959);
+        for (let i = 0; i < 26; i++){ x.strokeStyle = '#2f8a5a'; x.lineWidth = 3; const a = R()*w; x.beginPath(); x.moveTo(a, h); x.quadraticCurveTo(a + 8, h*.5, a - 4, h*.2); x.stroke(); }
+        for (let i = 0; i < 22; i++){ x.fillStyle = ['#ffffff', '#f08a4a', '#d9e8ee', '#e9c23a'][i % 4]; const a = R()*w, b = 10 + R()*(h - 24); x.beginPath(); x.ellipse(a, b, 9, 4, 0, 0, TAU); x.fill(); x.beginPath(); x.moveTo(a - 8, b); x.lineTo(a - 14, b - 4); x.lineTo(a - 14, b + 4); x.fill(); }
+        x.fillStyle = '#c98a5a'; x.fillRect(w*.8, h*.75, w*.2, h*.25); x.fillStyle = '#b8453a'; for (let i = w*.8; i < w; i += 8) x.fillRect(i, h*.75, 3, h*.25); }, false);
+      plane((s0 + s1 - 9)/2 + 1, T + .14, 3.35, s1 - s0 - 12, 1.7, mt, 0); }   // the underwater mural
+    bx(s1 - 14, s1 - 13, T + .02, T + .14, 3, 3.6, 0x2b3a44); bx(s1 - 10.5, s1 - 9.5, T + .02, T + .14, 3, 3.6, 0x2b3a44);   // the two little windows high on the wall
+    { const d = at(new THREE.CylinderGeometry(.55, .55, .08, 18), 0x2f7fb0, s0 + 16, T + .16, 2.3); d.rotation.x = Math.PI/2; }   // the round dolphin plaque
+    { const cl = at(new THREE.SphereGeometry(1.6, 18, 8, 0, TAU, 0, Math.PI/2), 0xcfd4d8, s0 + 12, T + 1.6, 0); cl.scale.set(1, .75, .9); cl.material = std(0xd9dde0, .3, .6); }   // the giant silver clam shell
+    bx(s0, s0 + 8, T + .2, T + 1.2, 0, .55, 0x2f9aa8); bx(s0 + 17, s1 - 9, T + .2, T + 1, 0, .45, 0x2f9aa8);   // teal planters
+    sign((s0 + s1)/2 - 2, (t0 + T)/2, H + 1.2, 13, 1.6, 'CHEZ JAY', null, '#f4a0a8', 150, 0); sign((s0 + s1)/2 - 2, (t0 + T)/2 - .02, H + 1.2, 13, 1.6, 'CHEZ JAY', null, '#f4a0a8', 150, Math.PI);   // the pink letters on the roof
+    { const bs = s0 - .8, bt = T + .4; bx(bs - .2, bs + .2, bt - .5, bt + .5, 2.8, 7.6, 0x6fb6e0); bx(bs - .06, bs + .06, bt - .06, bt + .06, 0, 2.8, 0x8a9aa6); const L = ['CHEZ', 'J', 'A', 'Y']; for (let k = 0; k < 4; k++){ sign(bs - .22, bt, 7.0 - k*1.15, .95, .9, L[k], '#6fb6e0', '#ffffff', k ? 380 : 190, OW); sign(bs + .22, bt, 7.0 - k*1.15, .95, .9, L[k], '#6fb6e0', '#ffffff', k ? 380 : 190, -OW); } }   // the blade sign at the corner
+    bx(s0 - .12, s0, t0 + 2, t0 + 3.4, 0, 2.3, 0x4a2e1e); sign(s0 - .14, t0 + 5.5, 3.2, 3.2, .7, 'SEAFOOD · STEAKS', '#f6f5f0', '#e8508a', 110, OW); }   // the door and the pink neon on the Ocean end
+  // ---- the Civic Auditorium: its front faces Main St (s 566.6, looks toward smaller s) ----
+  { const S = 566.6, s1 = 614.4, t0 = 510.2, t1 = 580.4, H = 15.5; G = landH(S, (t0 + t1)/2) - .2;
+    bx(S, s1, t0, t1, 0, H, WH); bx(584, 614.2, 525, 566, H, 24.2, WH);   // the box, the fly tower
+    bx(563.4, 630.4, 498.2, t0, 0, 6, WH); bx(563.4, 615, t1, 589.6, 0, 6, WH); bx(s1, 638.2, 532.6, 564.8, 0, 7, WH);   // the low wings round it
+    const gt = canvasTex(128, 64, (x, w, h) => { x.fillStyle = '#2a2e33'; x.fillRect(0, 0, w, h); x.fillStyle = '#f2f2ee'; for (let r = 0; r < 4; r++){ const y = r*16, off = r % 2 ? 16 : 0; x.fillRect(0, y, w, 4); for (let c = -1; c < 5; c++) x.fillRect(c*32 + off, y, 4, 16); } });   // the concrete grille in a brick-bond pattern
+    const gm = (n, m2) => { const t2 = gt.clone(); t2.needsUpdate = true; t2.repeat.set(n, m2); return t2; };
+    plane(S - .06, (t0 + t1)/2, 4.6 + (H - 4.6)/2, t1 - t0, H - 4.6, gm(22, 7), OW); plane((S + s1)/2, t0 - .06, 4.6 + (H - 4.6)/2, s1 - S, H - 4.6, gm(15, 7), Math.PI); plane((S + s1)/2, t1 + .06, 4.6 + (H - 4.6)/2, s1 - S, H - 4.6, gm(15, 7), 0);
+    bx(S - .1, S, t0 + 1, t1 - 1, .2, 3.6, 0x2c3a46); bx(S - 8, S, t0 - 6, t1 + 6, 4, 4.35, WH); for (let t = t0 - 5; t < t1 + 6; t += 6.5) bx(S - 7.6, S - 7.3, t, t + .3, 0, 4, WH);   // the glass doors under the long thin canopy
+    for (let k = 0; k < 6; k++){ const t = t0 + 3 + k*(t1 - t0 - 6)/5, ms = S - 12; at(new THREE.CylinderGeometry(.12, .3, 26, 8), WH, ms, t, 13); for (let j = 0; j < 4; j++){ const l = new THREE.Mesh(new THREE.SphereGeometry(.18, 6, 4), new THREE.MeshBasicMaterial({ color: 0xfff4d8 })); l.position.set(...P3(ms + (j % 2 ? .3 : -.3), t + (j < 2 ? .3 : -.3), G + 24 + (j % 3)*.5)); grp.add(l); } }   // the tall thin masts
+    { const ss = S - 16, st = t0 - 8; bx(ss - .3, ss + .3, st - 2, st + 2, 0, 2.2, WH); sign(ss - .32, st, 1.3, 3.8, 1.2, 'Santa Monica CIVIC AUDITORIUM', '#ffffff', '#1d4fa0', 70, OW); } }
   g.add(grp); mergeStatic(grp); }
 /* The two hotels on the sand south of the pier, built by hand from photos (Wikimedia Commons, Flickr 2005-2019, Tim Street-Porter 2015).
    Hotel Casa del Mar (1926): a U opening to the beach, two red-orange brick wings over two floors of cream cast stone, cream quoins, white

@@ -5588,7 +5588,8 @@ function prepPack(pk, D){ pk.data = D; D.E.h = Float32Array.from(D.E.h); const [
     if (covPts.length && pk.place?.style !== 'sf' && !(b.h > 12)){ let n = 0; for (const [x, y] of covPts) if (x > x0 && x < x1 && y > y0 && y < y1 && inPoly(b.p, x, y) && ++n >= 3) break; if (n >= 3) continue; }
     if (pk.id === 'resort' && !b.n && (x0 + x1)/2 > 80 && (x0 + x1)/2 < 133 && (y0 + y1)/2 > 73 && (y0 + y1)/2 < 141) continue;   // (unnamed bits of the ride's own structure mapped inside the Matterhorn: the mountain covers them)
     const area = (x1 - x0)*(y1 - y0), B = { ...b, box: [x0, y0, x1, y1], base: lo - .3 };
-    if (pk.place?.style === 'sf' && b.n === 'Metreon') B.h = 26;   // (the map says 50 m; the Metreon has 4 floors (Wikipedia), tall cinema floors: about 26 m)
+    if (pk.place?.style === 'sf' && b.n === 'Metreon') B.h = 26;
+    if (pk.place?.style === 'sf'){ const hero = { 'Saint Patrick Catholic Church': 23, 'Contemporary Jewish Museum': 15, 'San Francisco Museum of Modern Art': 50 }[b.n]; if (hero){ B.hero = true; B.h = hero; } }   // (built in buildSomaHeroes; the height here is what you bump into)   // (the map says 50 m; the Metreon has 4 floors (Wikipedia), tall cinema floors: about 26 m)
     if (mqOuter){ if (b === mqOuter) continue; if (inPoly(mqOuter.p, (x0 + x1)/2, (y0 + y1)/2)) B.mq = b.h >= 100 ? 'tower' : 'pod'; }
     if (b.k === 'roof' || b.k === 'getty_roof' || (pk.id === 'resort' && !b.n && Math.abs(x0 - 96) < 2 && Math.abs(y0 - 143) < 2)){ B.canopy = true;   /* (the Matterhorn's loading station is an open shed you walk into) */ B.h = 4.2; B.top = B.base + 4.5; pk.blds.push(B); continue; }   // (a roof on posts over a walkway or a queue: you walk under it)
     if (!b.h || b.h === 7.5){ B.h = b.k === 'temple' ? clamp(Math.sqrt(area)*.55, 7, 20) : b.k === 'shrine' ? clamp(Math.sqrt(area)*.45, 4.5, 12) : b.k === 'gate' ? 9 : area < 60 ? 6 : 7.5; }   // (no height in the map: a guess from its size and kind)
@@ -5678,7 +5679,7 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
   // buildings: Kyoto's low wooden machiya with dark tile roofs, white-plastered temple halls under big roofs, vermilion shrine buildings and gates, pagodas in tiers
   { const getty = P.style === 'getty', dis = P.style === 'disney', roofOf = b => P.style === 'sf' ? 'flat' : dis ? (b.k === 'house' ? 'clay' : 'flat') : getty ? (/getty|parking/.test(b.k) ? 'white' : 'clay') : b.roofk || (b.k === 'shrine' ? 'bark' : b.k === 'apartments' || (b.h > 11 && b.k !== 'temple') ? 'flat' : 'tile'), wallOf = b => P.style === 'sf' ? (h => b.h > 60 ? (h % 2 ? 'sfglass' : 'sfstone2') : ['sfstone', 'sfbrick', 'sfstone2', 'sfstone'][h % 4])(Math.abs(Math.round(b.p[0][0]*7 + b.p[0][1]*13))) : dis ? 'pastel' + (Math.abs(Math.round(b.p[0][0]*7 + b.p[0][1]*13)) % 4) : getty ? (/getty/.test(b.k) ? 'travertine' : 'stucco') : b.k === 'shrine' || b.k === 'gate' ? 'vermilion' : b.k === 'temple' ? 'plaster' : b.k === 'apartments' || b.h > 11 ? 'modern' : P.style === 'kyoto' ? 'koshi' : 'stucco';   // (the Getty: rough beige travertine and off-white panels, flat roofs; the houses round it in stucco with clay-tile roofs)
     const disney = P.style === 'disney', LM = disney ? (D.landmarks || []) : [];
-    for (const b of pk.blds){ if (b.mq) continue; const p = b.p, T = tileOf(p[0][0], p[0][1]), wk = wallOf(b), top = b.base + b.h, rk = roofOf(b);
+    for (const b of pk.blds){ if (b.mq || b.hero) continue; const p = b.p, T = tileOf(p[0][0], p[0][1]), wk = wallOf(b), top = b.base + b.h, rk = roofOf(b);
       if (b.canopy){ const tri = THREE.ShapeUtils.triangulateShape(p.map(([x, y]) => new THREE.Vector2(x, y)), []), arr = []; for (const [i, j, k] of tri) for (const v of [p[i], p[k], p[j]]) arr.push(...W3(v[0], v[1], b.base + b.h)); push(T, 'rf:white', ...arr); continue; }   // (Nov 29: the list itself was pushed, so every canopy came out as NaN)
       if (disney){ const lm = LM.find(l => l.on_footprint && inPoly(p, l.x, l.y)), cx = (b.box[0] + b.box[2])/2, cy = (b.box[1] + b.box[3])/2, r = Math.min(b.box[2] - b.box[0], b.box[3] - b.box[1])/2;   // (the tall landmarks as plain massing: a castle-like keep with towers, a snowy mountain, a white dome)
         if (lm && /Matterhorn/.test(lm.n)) continue;   // (the Matterhorn is shaped round its two tracks in buildMatter)
@@ -5756,7 +5757,7 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
       for (const [q, m] of parts){ const me = new THREE.Mesh(q, m); me.castShadow = true; g.add(me); } } }
   if (P.style === 'getty') buildGetty(pk, g, W3);
   if (P.style === 'disney') buildMatter(pk, g, W3);
-  if (pk.id === 'marquis') buildMarquis(pk, g, W3);
+  if (pk.id === 'marquis'){ buildMarquis(pk, g, W3); buildSomaHeroes(pk, g, W3); }
   // a phone booth to get home again
   { const [bx, by] = pk.booth, h = packGround(pk, bx, by), bg = new THREE.Group(), red = std(0xc62828, .45); bg.position.set(...W3(bx, by, h)); for (const [w, hh, d, x, y, z] of [[1.1, .1, 1.1, 0, .05, 0], [1.1, .1, 1.1, 0, 2.45, 0], [.08, 2.4, .08, -.52, 1.2, -.52], [.08, 2.4, .08, .52, 1.2, -.52], [.08, 2.4, .08, -.52, 1.2, .52], [.08, 2.4, .08, .52, 1.2, .52]]){ const me = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), red); me.position.set(x, y, z); bg.add(me); } g.add(bg); }
   oceanWorld.add(g); pk.group = g; leanTree(g); }
@@ -6115,7 +6116,7 @@ function mqDiningDecor(g, P3, L){ const zL = L.zL, lob = L.levels[0], parts = ne
   for (const [a, b] of [[-74, -67.5], [-70, -66.3], [-66.5, -68]]){ cyl(M.black, a, b, zP + 2.9, .01, .7, .01, 4); cyl(M.black, a, b, zP + 2.55, .35, .35, .05, 14); }
   // the seating court: wood tables with wire chairs, and the long counter with green stools along its north side
   for (const [a, b] of [[-77.5, -58.5], [-73.5, -58.5], [-69.5, -58.5], [-65.5, -58.5], [-61.5, -58.5]]){ cyl(M.black, a, b, zP, .05, .72); box(M.wood, a, b, zP + .72, .8, 1.2, .04); lob.blocks.push([a - .4, b - .6, a + .4, b + .6]);
-    for (const [da, db] of [[-.65, -.35], [-.65, .35], [.65, -.35], [.65, .35]]){ box(M.gray, a + da, b + db, zP + .42, .42, .42, .04); box(M.lime, a + da, b + db, zP + .46, .38, .38, .04); for (const [la, lb] of [[-.17, -.17], [.17, .17], [-.17, .17], [.17, -.17]]) box(M.gray, a + da + la, b + db + lb, zP, .02, .02, .42); seat(a + da, b + db, zP + .49, a, b + db); } }
+    for (const [da, db] of [[-.65, -.35], [-.65, .35], [.65, -.35], [.65, .35]]){ box(M.gray, a + da, b + db, zP + .42, .42, .42, .04); box(M.lime, a + da, b + db, zP + .46, .38, .38, .04); for (const [la, lb] of [[-.17, -.17], [.17, .17], [-.17, .17], [.17, -.17]]) box(M.gray, a + da + la, b + db + lb, zP, .02, .02, .42); box(M.gray, a + da + Math.sign(da)*.2, b + db, zP + .46, .03, .38, .42); seat(a + da, b + db, zP + .49, a, b + db); } }
   box(M.gray, -72, -53.55, zP, 14, .5, 1.05); lob.blocks.push([-79, -53.8, -65, -53.3]); for (let a = -78.4; a <= -65.6; a += 1.1){ cyl(M.black, a, -54.2, zP, .03, .74); cyl(M.lime, a, -54.2, zP + .74, .18, .07); seat(a, -54.2, zP + .8, a, -53.55); }
   signs.push({ t: 'Mission Street Pantry', sub: 'Coffee · breakfast · grab and go', a: -64, b: -36.45, z: zL + 4.85, da: 0, db: 1, w: 5, bg: '#f4f1ea', fg: '#7a1f2b' });
   for (const [m, arr] of parts){ const me = new THREE.Mesh(mergeGeometries(arr), m); me.receiveShadow = true; g.add(me); }
@@ -6152,7 +6153,10 @@ function somaPeople(g, pk, W3){ const P = SF_SOMA, R = mulberry(55), people = []
       if (col === 0xf2c200){ const sg = new THREE.Mesh(new THREE.BoxGeometry(.5, .22, .14), new THREE.MeshBasicMaterial({ color: 0xfff6c8 })); sg.position.set(0, 1.62, 0); m.add(sg); } } }
   for (const m of [mb, mh, ml, mg, sb, sh, sl, bl]){ m.castShadow = true; m.frustumCulled = false; g.add(m); } if (!S){ sb.count = sh.count = sl.count = 0; } if (!blankets.length) bl.count = 0;
   SOMA_PEOPLE.list = { people, mb, mh, ml, mg, pk, W3, gnd }; somaPeopleStep(0, true); }
-function somaPeopleStep(dt, force){ const C = SOMA_PEOPLE.list; if (!C) return; const o = ocean; if (!force && (!o || !sfSomaAt(o.x*U, o.y*U))) return;
+// (Nov 30: the walkers nearest you are real people, the same body other players have, in their jacket colors; farther off they stay
+//  simple shapes, cheap on the iPad)
+const SOMA_REAL = { pool: [], n: 8 };
+function somaPeopleStep(dt, force){ const C = SOMA_PEOPLE.list; if (!C) return; const o = ocean; if (!force && (!o || !sfSomaAt(o.x*U, o.y*U))){ for (const m of SOMA_REAL.pool) if (m.visible){ m.visible = false; humanSync(m); } return; }
   const [px, py] = o ? placeLocal(SF_SOMA, o.x*U, o.y*U) : [1e9, 1e9], [pa, pb] = mqAB(px, py), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1), MX = new THREE.Matrix4(), V = new THREE.Vector3(); let k = 0;
   C.people.forEach((q, i) => { let a, b, yaw, hop = 0;
     if (q.fixed){ [a, b] = q.fixed; const [fx, fy] = mqXY(0, -1); yaw = Math.atan2(fy, fx); hop = Math.sin(time*.8 + q.ph)*.01; }
@@ -6161,7 +6165,67 @@ function somaPeopleStep(dt, force){ const C = SOMA_PEOPLE.list; if (!C) return; 
       const [dx, dy] = mqXY(q.ua*q.dir, q.ub*q.dir); yaw = Math.atan2(dy, dx); }
     const [x, y] = mqXY(a, b), W = C.W3(x, y, packGround(C.pk, x, y) + hop); Q.setFromAxisAngle(UP, yaw - Math.PI/2); MX.compose(V.set(...W), Q, ONE); C.mb.setMatrixAt(i, MX); C.mh.setMatrixAt(i, MX); C.ml.setMatrixAt(i, MX);
     if (q.bag && k < 4){ Q.setFromAxisAngle(UP, yaw); MX.compose(V.set(...W), Q, ONE); C.mg.setMatrixAt(k++, MX); } });
+  if (o && REAL.on() && Math.abs((o.gh ?? 0) - (MQ.zL ?? 0)) < 8){ const near = [];   /* (only up at street level: not from the meeting levels or the tower) */ C.people.forEach((q, i) => { if (q.fixed) return; const a = q.a0 + q.ua*q.d, b = q.b0 + q.ub*q.d, d = Math.hypot(a - pa, b - pb); if (d < 45) near.push([d, i, a, b, q]); });
+    near.sort((x, y) => x[0] - y[0]); near.length = Math.min(near.length, SOMA_REAL.n);
+    while (SOMA_REAL.pool.length < near.length){ const m = buildModel('swimmer'); m.rotation.order = 'YZX'; m.userData.npcK = -1; oceanWorld.add(m); SOMA_REAL.pool.push(m); }
+    const Z = new THREE.Matrix4().makeScale(0, 0, 0); SOMA_REAL.pool.forEach((m, k) => { const v = near[k]; if (!v){ if (m.visible){ m.visible = false; humanSync(m); } return; } const [, i, a, b, q] = v;
+      C.mb.setMatrixAt(i, Z); C.mh.setMatrixAt(i, Z); C.ml.setMatrixAt(i, Z);   // (its simple shape steps aside)
+      const [x, y] = mqXY(a, b), [dx, dy] = mqXY(q.ua*q.dir, q.ub*q.dir), ang = Math.atan2(-dy, dx), moving = !(Math.hypot(a + q.ua*q.dir*.9 - pa, b + q.ub*q.dir*.9 - pb) < 1.2); m.visible = true;
+      m.position.set(...C.W3(x, y, packGround(C.pk, x, y) + 1.2)); m.rotation.set(0, -ang, Math.PI/2);   /* (stood up, as a player on land is) */
+      if (m.userData.npcK !== i){ m.userData.npcK = i; const wear = { shirt: ['#1f3b6f', '#b71c1c', '#2e7d4f', '#3a3a3c', '#e68a1f'][(i*7) % 5], shoes: '#2b2b2b', shades: null }; m.userData.otherWear = wear; showGear(m, () => false, true, wear); }   /* (five tee colors: each is one painted texture, shared) */
+      poseWalk(m, moving ? time*7.5 + q.ph*6 : 0, moving); humanSync(m); }); }
+  else for (const m of SOMA_REAL.pool) if (m.visible){ m.visible = false; humanSync(m); }
   C.mb.instanceMatrix.needsUpdate = C.mh.instanceMatrix.needsUpdate = C.ml.instanceMatrix.needsUpdate = C.mg.instanceMatrix.needsUpdate = true; }
+/* Downtown neighbors of the Marquis the way they look (Nov 30, from Street View on Mission Street, Wikipedia and Google's 3D view), in place of
+   the map's plain blocks:
+   - St. Patrick Church (1872, rebuilt after 1906) next door on Mission: red brick Gothic Revival, a square tower with corner pinnacles over
+     the pointed-arch doors (green, up a flight of steps), a big Gothic window over them, a gabled nave behind.
+   - The Contemporary Jewish Museum on Jessie Square: the old Jessie Street Substation's red brick with its tall arched windows, and Daniel
+     Libeskind's tilted cube of dark blue steel (the museum closed in December 2024; in 2026 it said it would sell the building).
+   - SFMOMA on 3rd Street: Mario Botta's stepped front of red-brown brick round the black-and-white striped cylinder of its skylight, cut on a
+     slant; Snøhetta's white rippled addition behind it, ten floors, from Minna to Howard.
+   - The Martin Luther King Jr. Memorial in Yerba Buena Gardens: a wall of dark granite with a sheet of water falling over it into its pool.
+   (Guesses from photos: the tower's and the cylinder's heights, the cube's size and tilt, the addition's height, the falls' size.) */
+function buildSomaHeroes(pk, g, W3){ const P3 = (a, b, z) => W3(...mqXY(a, b), z), gnd = (a, b) => packGround(pk, ...mqXY(a, b)), R4 = Math.PI/4, parts = new Map(),
+    add = (m, q) => (parts.get(m) || parts.set(m, []).get(m)).push(q.index ? q.toNonIndexed() : q);
+  const box = (m, a, b, z, la, lb, h, rot = 0) => { const q = new THREE.BoxGeometry(la, h, lb); q.rotateY(R4 + rot); q.translate(...P3(a, b, z + h/2)); add(m, q); };
+  const cyl = (m, a, b, z, r, h, n = 24, r2 = r) => { const q = new THREE.CylinderGeometry(r2, r, h, n); q.translate(...P3(a, b, z + h/2)); add(m, q); };
+  const brickTex = (c1, c2) => canvasTex(256, 256, (x, w, h) => { x.fillStyle = c2; x.fillRect(0, 0, w, h); for (let j = 0; j < h; j += 8) for (let i = -16; i < w; i += 32){ const o = (j/8) % 2 ? 16 : 0, R = ((i*7 + j*13) % 23)/23; x.fillStyle = c1; x.globalAlpha = .82 + R*.18; x.fillRect(i + o + 1, j + 1, 30, 6); } x.globalAlpha = 1; });
+  const M = { brick: new THREE.MeshStandardMaterial({ map: brickTex('#9c4733', '#b9a493'), roughness: .9 }), stone: std(0xd8cdb6, .8), green: std(0x3f6b55, .6, .2), roof: new THREE.MeshStandardMaterial({ color: 0x5b5a58, roughness: .85, side: THREE.DoubleSide }), glass: std(0x2d3a44, .2, .4),
+    sub: new THREE.MeshStandardMaterial({ map: brickTex('#a8503a', '#c7b29e'), roughness: .9 }), cube: new THREE.MeshStandardMaterial({ map: canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#25427a'; x.fillRect(0, 0, w, h); const R = mulberry(8); for (let k = 0; k < 40; k++){ x.fillStyle = `rgba(${40 + R()*40},${70 + R()*50},${130 + R()*60},.9)`; x.beginPath(); const cx = R()*w, cy = R()*h; x.moveTo(cx, cy); x.lineTo(cx + 40 + R()*60, cy + R()*30); x.lineTo(cx + R()*40, cy + 40 + R()*50); x.fill(); } x.strokeStyle = '#162a52'; x.lineWidth = 2; for (let i = 0; i < w; i += 32){ x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); } }), roughness: .35, metalness: .55 }),
+    botta: new THREE.MeshStandardMaterial({ map: brickTex('#8a4a39', '#9d6a58'), roughness: .85 }), stripe: new THREE.MeshStandardMaterial({ map: canvasTex(64, 256, (x, w, h) => { for (let j = 0; j < h; j += 32){ x.fillStyle = '#1a1a1a'; x.fillRect(0, j, w, 16); x.fillStyle = '#f2f0ea'; x.fillRect(0, j + 16, w, 16); } }), roughness: .5 }),
+    white: new THREE.MeshStandardMaterial({ map: canvasTex(128, 256, (x, w, h) => { x.fillStyle = '#f4f3ef'; x.fillRect(0, 0, w, h); for (let j = 0; j < h; j += 4){ const s = Math.sin(j/18)*10; x.fillStyle = 'rgba(180,178,172,.35)'; x.fillRect(0, j, w, 1); x.fillStyle = 'rgba(150,148,142,.25)'; x.fillRect(40 + s, j, 6, 4); x.fillRect(96 - s, j, 5, 4); } }), roughness: .7 }),
+    granite: std(0x34312f, .4, .1), gable: new THREE.MeshStandardMaterial({ color: 0x9c4733, roughness: .9, side: THREE.DoubleSide }), water: new THREE.MeshStandardMaterial({ color: 0xa9c9d8, transparent: true, opacity: .45, roughness: .05, metalness: .2, side: THREE.DoubleSide }), win: std(0x26323a, .25, .3) };
+  M.brick.map.repeat.set(4, 4); M.sub.map.repeat.set(5, 3); M.botta.map.repeat.set(5, 3); M.stripe.map.repeat.set(1, 2.4); M.white.map.repeat.set(10, 4);
+  // ---- St. Patrick Church: the tower on Mission Street, the nave behind ----
+  { const z0 = gnd(22.5, -84) - .1, tw = 8.2;
+    box(M.brick, 22.5, -80.6, z0, tw, tw, 38); for (const [da, db] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ const a = 22.5 + da*(tw/2 - .4), b = -80.6 + db*(tw/2 - .4); box(M.stone, a, b, z0 + 38, .9, .9, 4.2); const q = new THREE.ConeGeometry(.55, 2.2, 4); q.rotateY(R4); q.translate(...P3(a, b, z0 + 43.3)); add(M.stone, q); }
+    box(M.stone, 22.5, -80.6, z0 + 37.6, tw + .4, tw + .4, .5); for (let k = -1; k <= 1; k += 2) box(M.stone, 22.5 + k*1.6, -84.75, z0 + 26, 1.4, .1, 5);   // (the belfry's louvres)
+    box(M.stone, 22.5, -84.78, z0 + 4.2, 4.8, .2, .6); box(M.green, 22.5, -84.74, z0 + .9, 2.8, .1, 4.3); box(M.stone, 22.5, -84.77, z0 + .9, 3.6, .1, .3);   // (the doors)
+    { const sh = new THREE.Shape(); sh.moveTo(-1.6, 0); sh.lineTo(-1.6, 4.6); sh.quadraticCurveTo(-1.4, 6.6, 0, 7.6); sh.quadraticCurveTo(1.4, 6.6, 1.6, 4.6); sh.lineTo(1.6, 0); const q = new THREE.ShapeGeometry(sh); q.rotateY(R4); q.translate(...P3(22.5, -84.8, z0 + 11)); add(M.win, q); }   // (the big Gothic window)
+    for (let k = 0; k < 6; k++) box(M.stone, 22.5, -86.2 + k*.32, z0 - .6 + k*.18, 6.5, .34, .2);   // (the steps up to the doors)
+    box(M.brick, 22.5, -57.5, z0, 21, 42, 15);
+    { const pos = [], t3 = (...v) => pos.push(...v.flat()), e = z0 + 15, r = z0 + 23, A0 = 11.8, A1 = 33.2, B0 = -78.7, B1 = -36.3, p = (a, b, z) => P3(a, b, z);
+      t3(p(A0, B0, e), p(22.5, B0, r), p(22.5, B1, r)); t3(p(A0, B0, e), p(22.5, B1, r), p(A0, B1, e)); t3(p(A1, B0, e), p(22.5, B1, r), p(22.5, B0, r)); t3(p(A1, B0, e), p(A1, B1, e), p(22.5, B1, r));
+      const gq = new THREE.BufferGeometry(); gq.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gq.computeVertexNormals(); add(M.roof, gq);
+      const gp = []; for (const b of [B0, B1]) gp.push(...p(A0 + .2, b, e), ...p(A1 - .2, b, e), ...p(22.5, b, r - .2)); const gg2 = new THREE.BufferGeometry(); gg2.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); gg2.computeVertexNormals(); add(M.gable, gg2); }   // (the gabled roof and its brick gables)
+    for (let b = -74; b <= -42; b += 5.4) for (const a of [11.9, 33.1]){ box(M.win, a, b, z0 + 4, .2, 1.6, 7); box(M.stone, a, b, z0 + 11, .3, 2, .5); } }
+  // ---- the Contemporary Jewish Museum: the substation and the cube ----
+  { const z0 = gnd(60, -16) - .1; box(M.sub, 62, -16, z0, 58, 28, 15); box(M.stone, 62, -16, z0 + 14.6, 58.6, 28.6, .7);
+    for (const a of [44, 62, 80]){ box(M.win, a, -30.05, z0 + 3, 4.2, .1, 7.5); const q = new THREE.CircleGeometry(2.1, 16, 0, Math.PI); q.rotateY(R4); q.translate(...P3(a, -30.08, z0 + 10.5)); add(M.win, q); }   // (the tall arched windows on Jessie Square)
+    { const s = 17, q = new THREE.BoxGeometry(s, s, s); q.rotateZ(.32); q.rotateX(.18); q.rotateY(R4 + .35); q.translate(...P3(18.5, -15.5, z0 + s*.62)); add(M.cube, q); } }
+  // ---- SFMOMA: Botta's front on 3rd Street round the striped cylinder, Snøhetta's white addition behind ----
+  { const z0 = gnd(196, -202) - .1;
+    for (const [a0, a1, b0, b1, h] of [[182.5, 200, -232, -172, 24], [200, 212, -226, -178, 30], [189, 203, -218, -186, 33]]) box(M.botta, (a0 + a1)/2, (b0 + b1)/2, z0, a1 - a0, b1 - b0, h);
+    { const r = 7.6, q = new THREE.CylinderGeometry(r, r, 18, 32, 1, true); q.translate(...P3(193.5, -202, z0 + 24 + 9)); add(M.stripe, q); const top = new THREE.CircleGeometry(r, 32); top.rotateX(-Math.PI/2); top.rotateZ(.35); top.translate(...P3(193.5, -202, z0 + 41)); add(M.glass, top); }
+    box(M.white, 240, -225, z0, 54, 106, 50); box(M.white, 197, -255, z0, 29, 46, 32); box(M.glass, 182.45, -202, z0, .2, 14, 4.5); }
+  // ---- the footbridge over Howard Street from the gardens to Moscone South (OpenStreetMap's bridge at this spot; its height over the street a guess) ----
+  { const a = 59, b0 = -268, b1 = -310, h = Math.max(gnd(a, b0), gnd(a, b1)) + 6.4, L = b0 - b1; box(M.stone, a, (b0 + b1)/2, h - .5, 4.6, L, .5); for (const s2 of [-1, 1]){ box(M.water, a + s2*2.25, (b0 + b1)/2, h, .05, L, 1.1); box(M.stone, a + s2*2.3, (b0 + b1)/2, h + 2.6, .25, L, .25); for (let b = b1; b <= b0 + .01; b += L/8) box(M.stone, a + s2*2.3, b, h, .22, .22, 2.7); }
+    for (const b of [b0 - 6, b1 + 6]) for (const s2 of [-1, 1]) box(M.stone, a + s2*1.6, b, gnd(a, b) - .2, .7, .7, h - gnd(a, b) - .3); }
+  // ---- the MLK Memorial falls ----
+  { const a = 21.6, b = -227.5, z0 = gnd(a, b - 2) - .2; box(M.granite, a, b - .9, z0, 21, 1.8, 6.6); box(M.granite, a, b + .35, z0 + 6.6, 21.4, .7, .35);
+    const q = new THREE.PlaneGeometry(20.4, 6.4); q.rotateY(R4 + Math.PI); q.translate(...P3(a, b + .1, z0 + 3.4)); add(M.water, q); }
+  for (const [m, arr] of parts){ const me = new THREE.Mesh(mergeGeometries(arr), m); me.castShadow = me.receiveShadow = true; g.add(me); } }
 function buildMarquis(pk, g, W3){ const T = pk.blds.find(b => b.mq === 'tower'); if (!T) return; const base = Math.min(...pk.blds.filter(b => b.mq).map(b => b.base)) + .3;
   { const [dx, dy] = mqXY(-93.5, -24); MQ.zL = packGround(pk, dx, dy) + .05; } MQ.L = mqLayout(MQ.zL, base); const L = MQ.L;
   const P3 = (a, b, z) => W3(...mqXY(a, b), z), P3o = P3, mqXYo = mqXY, P3G = (a, b, z) => P3(...mqTG(a, b), z), P3Y = (a, b, z) => P3(...mqTY(a, b), z), em = (c, k = .3) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: .8 }); m.emissive = new THREE.Color(c).multiplyScalar(k); return m; };
@@ -6358,7 +6422,7 @@ const SOMA_SPOTS = [[171.3, -140.8, 14, '💧 The Martin Luther King Jr. Memoria
   [-294.6, 237.4, 48, '🗽 Union Square', '🗽 Union Square', 'The plaza in the middle of the shopping streets. The column in the center, the Dewey Monument (1903), has Victory on top'],
   [58.2, -27.2, 16, '⛪ St. Patrick Church', '⛪ St. Patrick Church', 'The red-brick church right next to the Marquis, built in 1872 and rebuilt after the 1906 earthquake and fire'],
   [150, -88, 34, '🌳 Yerba Buena Gardens', '🌳 Yerba Buena Gardens', 'The big lawn between the MLK falls and Mission Street, right across from the Marquis: people picnic, read and lie in the sun here. Free, open every day'],
-  [38.6, 13.4, 14, '🏛️ The Contemporary Jewish Museum', '🏛️ The Contemporary Jewish Museum', 'Temporarily closed right now'],
+  [38.6, 13.4, 14, '🏛️ The Contemporary Jewish Museum', '🏛️ The Contemporary Jewish Museum', 'Closed since December 2024; in 2026 the museum said it would sell its building. The blue steel cube is Daniel Libeskind\'s, on the old Jessie Street power substation'],
   [104, -177, 24, '🎬 Metreon', '🎬 Metreon', 'The AMC Metreon 16 movie theater and a Target; out the back, the gardens on its roof lead into Yerba Buena Gardens']];
 function somaDo(o){ const L = MQ.L; if (!L) return null;
   { const [x, y] = placeLocal(SF_SOMA, o.x*U, o.y*U); if (Math.abs((o.gh ?? 0) - packGround(SF_SOMA.packs[0], x, y)) < 3){

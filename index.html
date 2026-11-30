@@ -5111,6 +5111,7 @@ function sfInPoly(f, x, y){ let c = false; for (let i = 0, j = f.length - 2; i <
 function sfWalkH(wx, wz){ if (sfSomaAt(wx, wz)) return somaWalkH(wx, wz); const [x, y] = sfLocal(wx, wz); if (!SF.walk){ loadSF(); return SF.LAND; }
   { const C = SF_CRUISE.cur; if (C && ocean?.workout?.key === 'sfcruise' && Math.abs(x - C.x) < 16 && Math.abs(y - C.y) < 16) return 4.65; }   // (riding the Bay Cruise: its top deck is the ground under you)
   const i = Math.floor(x - SF.x0), j = Math.floor(SF.y0 + SF.H - y); if (i < 0 || j < 0 || i >= SF.W || j >= SF.H) return -6;
+  { const z = sfDeckH(x, y); if (z != null) return z; }
   const k = j*SF.W + i, b = SF.bid[k]; if (b){ const B = SF.data.b[b - 1]; if (B && sfInPoly(B.p, x, y)) return (B.w && B.t === 'ship' ? 0 : SF.LAND) + B.hh; }
   return SF.walk[k] ? SF.LAND : -6; }
 function sfPlaceName(wx, wz){ if (sfSomaAt(wx, wz)) return somaName(wx, wz); const [x, y] = sfLocal(wx, wz); let best = null, bd = 70; for (const [n, px, py] of SF.data?.poi || []){ const d = Math.hypot(px - x, py - y); if (d < bd){ bd = d; best = n; } }
@@ -5147,6 +5148,31 @@ const MUSEE = [['😂', 'Laughing Sal', 'The giant laughing lady from Playland a
 function museePlay(){ if ((save.coins || 0) < 1){ banner('🕹️ Out of coins', 'The machines take coins (a quarter to a dollar each)'); return; } save.coins -= 1; persist(); const [em, n, t] = MUSEE[Math.floor(Math.random()*MUSEE.length)];
   if (n === 'Laughing Sal') for (let k = 0; k < 6; k++) sfx(520 - k*30, .12, 'square', .04, k*.16, -80); else for (let k = 0; k < 4; k++) sfx(660 + k*110, .08, 'triangle', .04, k*.1);
   banner(`${em} ${n}`, t); }
+/* Pier 39's upper level: the wooden galleries along the fronts of its two-storey buildings, a storey up over the shop fronts, on posts, with a
+   railing, and a flight of stairs up at one end of each long run (Pier 39's own site and Google's 3D view show the upper-level boardwalk
+   and its stairs; which fronts have one, the depth and the stair spots are approximate). You walk up the stairs and along the galleries. */
+function sfDeckH(x, y){ const D = SF.decks; if (!D) return null; for (const d of D){ if (x < d.bx0 || x > d.bx1 || y < d.by0 || y > d.by1) continue; const rx = x - d.x0, ry = y - d.y0, u = rx*d.ux + ry*d.uy, v = rx*d.nx + ry*d.ny;
+    if (u < 0 || u > d.L || v < 0 || v > d.d) continue; if (u < d.st){ const z = SF.LAND + (d.z - SF.LAND)*u/d.st; if (Math.abs(walkRef - .3 - z) < 1.3) return z; continue; } if (walkRef > d.z - 1.2) return d.z; } return null; }
+function sfGalleries(D, g, W3){ const L = SF.LAND, zD = L + 3.7, decks = [], free = (x, y) => { const i = Math.floor(x - SF.x0), j = Math.floor(SF.y0 + SF.H - y); return i >= 0 && j >= 0 && i < SF.W && j < SF.H && SF.walk[j*SF.W + i] && !SF.bid[j*SF.W + i]; };
+  for (const B of D.b){ if (B.gone || B.carousel || B.t === 'ship' || !(B.cx > 400 && B.cx < 515 && B.cy > 88 && B.cy < 340)) continue; const n = B.p.length/2; let A2 = 0;
+    for (let i = 0; i < n; i++){ const j = (i + 1) % n; A2 += B.p[i*2]*B.p[j*2 + 1] - B.p[j*2]*B.p[i*2 + 1]; }
+    for (let i = 0; i < n; i++){ const j = (i + 1) % n, ax = B.p[i*2], ay = B.p[i*2 + 1], bx = B.p[j*2], by = B.p[j*2 + 1], len = Math.hypot(bx - ax, by - ay); if (len < 7) continue;
+      const ux = (bx - ax)/len, uy = (by - ay)/len, nx = A2 > 0 ? uy : -uy, ny = A2 > 0 ? -ux : ux; let ok = 0, all = 0;
+      for (let u = 1.5; u < len - 1.4; u += 1.5){ all++; if ([1.2, 2.6, 6].every(v => free(ax + ux*u + nx*v, ay + uy*u + ny*v))) ok++; }
+      if (!all || ok/all < .85) continue; const x0 = ax + ux*.6, y0 = ay + uy*.6, Ld = len - 1.2, st = Ld >= 14 ? 6.5 : 0, d = { x0, y0, ux, uy, nx, ny, L: Ld, d: 2.4, st, z: zD };
+      const cs = [[x0, y0], [x0 + ux*Ld, y0 + uy*Ld], [x0 + nx*2.4, y0 + ny*2.4], [x0 + ux*Ld + nx*2.4, y0 + uy*Ld + ny*2.4]]; d.bx0 = Math.min(...cs.map(c => c[0])); d.bx1 = Math.max(...cs.map(c => c[0])); d.by0 = Math.min(...cs.map(c => c[1])); d.by1 = Math.max(...cs.map(c => c[1])); decks.push(d); } }
+  SF.decks = decks; if (!decks.length) return;
+  const plank = [], wood = [], rail = [], P = (d, u, v, z) => W3(d.x0 + d.ux*u + d.nx*v, d.y0 + d.uy*u + d.ny*v, z);
+  const bx = (arr, d, u0, u1, v0, v1, z, h) => { const q = new THREE.BoxGeometry(u1 - u0, h, v1 - v0); q.rotateY(Math.atan2(d.uy, d.ux)); const [wx, , wz] = P(d, (u0 + u1)/2, (v0 + v1)/2, 0); q.translate(wx, z + h/2, wz); arr.push(q); };
+  for (const d of decks){ bx(plank, d, d.st, d.L, 0, d.d, d.z - .22, .22);   // (the gallery floor)
+    for (let u = Math.max(d.st, .15); u <= d.L - .1; u += 3) bx(wood, d, u - .12, u + .12, d.d - .3, d.d - .06, L, d.z - L);   // (its posts)
+    bx(wood, d, d.L - .24, d.L, d.d - .3, d.d - .06, L, d.z - L);
+    bx(rail, d, d.st, d.L, d.d - .1, d.d, d.z + .95, .1); bx(rail, d, d.st, d.L, d.d - .08, d.d - .02, d.z + .45, .06);   // (the railing)
+    for (let u = d.st + 1.5; u < d.L; u += 1.5) bx(rail, d, u - .04, u + .04, d.d - .09, d.d - .01, d.z, .97);
+    if (d.st){ const nS = Math.ceil((d.z - L)/.18); for (let k = 0; k < nS; k++){ const u0 = d.st*k/nS, u1 = d.st*(k + 1)/nS; bx(plank, d, u0, u1, .3, d.d, L, (d.z - L)*(k + 1)/nS); }   // (the stairs up, along the front)
+      bx(rail, d, d.st - .1, d.st, .3, d.d, d.z, 1.05); } }
+  const mk = (arr, m) => { const me = new THREE.Mesh(mergeGeometries(arr.map(q => q.index ? q.toNonIndexed() : q)), m); me.castShadow = me.receiveShadow = true; g.add(me); };
+  mk(plank, std(0x8b7b67, .9)); mk(wood, std(0x6f6253, .9)); mk(rail, std(0xe9e2d0, .7)); }
 function buildSF(D){ const g = new THREE.Group(), L = SF.LAND, W3 = (x, y, h) => [SF.X + x, h, SF.Z - y];
   const shapeOf = f => { const sh = new THREE.Shape(); for (let i = 0; i < f.length; i += 2) sh[i ? 'lineTo' : 'moveTo'](f[i], f[i + 1]); return sh; };
   const flatGeo = (f, h) => { const q = new THREE.ShapeGeometry(shapeOf(f)); q.rotateX(-Math.PI/2); q.translate(SF.X, h, SF.Z); return q; };
@@ -5175,9 +5201,9 @@ function buildSF(D){ const g = new THREE.Group(), L = SF.LAND, W3 = (x, y, h) =>
     const walls = new Map(), roofs = [], COL = { wood: 0x9a8470, ship: 0x3d4650, brick: 0xa0503d, a: 0xece6d8, b: 0xdfd3bc, c: 0xf2e8cc, d: 0xcfd8db, e: 0xe7cdb8, f: 0xd9e2cf, wharfa: 0xf1ece0, wharfb: 0xe9dfc8, wharfc: 0xdfe6e4 };
     const shopTex = canvasTex(64, 256, (x, w, h) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h); const g0 = h - h*3.6/8; x.fillStyle = '#2f3d47'; x.fillRect(3, g0 + 10, w - 6, h - g0 - 10); x.fillStyle = '#56707f'; x.fillRect(6, g0 + 14, w - 12, h - g0 - 30); x.fillStyle = '#d9d4c8'; x.fillRect(w/2 - 1, g0 + 14, 2, h - g0 - 14); x.fillStyle = '#8f8a80'; x.fillRect(0, g0, w, 10);   // (a whole 8 m wall, ground up: a storefront 3.6 m tall, a trim band, then the upper floor's windows)
       x.fillStyle = '#3d4b57'; x.fillRect(16, h*.22, 32, h*.2); x.fillStyle = '#cfc9bc'; x.fillRect(14, h*.42, 36, 4); }, true); shopTex.wrapT = THREE.ClampToEdgeWrapping; shopTex.repeat.set(1/4.2, 1/8);
-    const p39Tex = canvasTex(128, 256, (x, w, h) => { const R2 = mulberry(39); for (let i = 0; i < w; i += 8){ const v = R2(); x.fillStyle = `rgb(${128 + v*30 | 0},${112 + v*26 | 0},${94 + v*22 | 0})`; x.fillRect(i, 0, 8, h); x.fillStyle = 'rgba(40,30,22,.45)'; x.fillRect(i, 0, 1, h); }   // (Pier 39: weathered board siding, a shop window below, the balcony rail and windows of the upper level; a wall is 8 m, ground up)
+    const p39Tex = canvasTex(128, 256, (x, w, h) => { const R2 = mulberry(39); for (let i = 0; i < w; i += 8){ const v = R2(); x.fillStyle = `rgb(${116 + v*26 | 0},${108 + v*22 | 0},${98 + v*18 | 0})`; x.fillRect(i, 0, 8, h); x.fillStyle = 'rgba(40,30,22,.45)'; x.fillRect(i, 0, 1, h); }   // (Pier 39: weathered board siding, a shop window below, the balcony rail and windows of the upper level; a wall is 8 m, ground up)
       const g0 = h - h*3.4/8; x.fillStyle = '#e9e2d0'; x.fillRect(14, g0 + 12, w - 28, h - g0 - 12); x.fillStyle = '#34444d'; x.fillRect(18, g0 + 16, w - 36, h - g0 - 16); x.fillStyle = '#e9e2d0'; x.fillRect(w/2 - 2, g0 + 16, 4, h - g0 - 16);
-      x.fillStyle = '#5a4636'; x.fillRect(0, g0 - 4, w, 10); x.fillStyle = '#e9e2d0'; for (let i = 0; i < w; i += 10) x.fillRect(i, g0 - 30, 3, 26); x.fillRect(0, g0 - 32, w, 4);
+      x.fillStyle = '#4a3f36'; x.fillRect(0, g0 - 4, w, 10);   // (the floor line: the galleries in front are built, see sfGalleries)
       x.fillStyle = '#e9e2d0'; x.fillRect(30, h*.14, 68, h*.22); x.fillStyle = '#3a4a54'; x.fillRect(34, h*.15, 60, h*.2); x.fillStyle = '#e9e2d0'; x.fillRect(62, h*.15, 4, h*.2); }, true); p39Tex.wrapT = THREE.ClampToEdgeWrapping; p39Tex.repeat.set(1/6, 1/8);
     const gables = [];
     for (const B of D.b){ if (B.gone || B.carousel) continue; const n = B.p.length/2, cx = B.p.reduce((a, v, i) => i % 2 ? a : a + v, 0)/n, cy = B.p.reduce((a, v, i) => i % 2 ? a + v : a, 0)/n; B.cx = cx; B.cy = cy;
@@ -5192,10 +5218,11 @@ function buildSF(D){ const g = new THREE.Group(), L = SF.LAND, W3 = (x, y, h) =>
         if (best.A > 30 && best.A < 3000){ const P2 = (u, v) => [cx + u*ux - v*uy, cy + u*uy + v*ux], rise = Math.min(3.2, (v1 - v0)*.35), vm = (v0 + v1)/2, o = .4;
           const c = [P2(u0 - o, v0 - o), P2(u1 + o, v0 - o), P2(u1 + o, v1 + o), P2(u0 - o, v1 + o), P2(u0 - o, vm), P2(u1 + o, vm)], V = c.map(([x, y], i) => W3(x, y, top + (i > 3 ? rise : -.1)));
           for (const [a, b2, c2] of [[0, 1, 5], [0, 5, 4], [2, 3, 4], [2, 4, 5], [0, 4, 3], [1, 2, 5]]) gables.push(...V[a], ...V[b2], ...V[c2]); } } }
-    if (gables.length){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(gables, 3)); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x6a5c50, roughness: .95, side: THREE.DoubleSide }))); }
+    if (gables.length){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(gables, 3)); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x545b61, roughness: .95, side: THREE.DoubleSide }))); }   // (Pier 39's roofs: slate-gray shingles, from Google's 3D view)
     for (const [k, arr] of walls){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr.pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(arr.uv, 2)); geo.computeVertexNormals();
       const m = new THREE.MeshStandardMaterial({ color: k === 'wood' ? 0xffffff : COL[k], map: k === 'ship' ? null : k.startsWith('wharf') ? shopTex : k === 'wood' ? p39Tex : winTex, roughness: .85, side: THREE.DoubleSide }); g.add(new THREE.Mesh(geo, m)); }
     add(roofs, std(0x8f8a82, .95)); }
+  sfGalleries(D, g, W3);
   // the Fisherman's Wharf sign at Jefferson & Taylor (from Street View): a ship's wheel about 3 m across on a thick rope-wrapped post on a round concrete base;
   // a dark rim with a pale outer ring and eight turned wooden handles, a cream face lettered FISHERMANS WHARF / OF SAN FRANCISCO in dark red, and an orange crab in the middle
   { const C = W3(0, 0, 0), sg = new THREE.Group(); sg.position.set(C[0], L, C[2]); g.add(sg);
@@ -5368,7 +5395,7 @@ function sfPeople(g){ const L = SF.LAND, body = new THREE.CylinderGeometry(.22, 
     const ped = new THREE.Mesh(new THREE.CylinderGeometry(.45, .5, .35, 12), std(0x9e9e9e, .7)); const S = SF_BUSKERS[0]; ped.position.set(SF.X + S.x, L + .17, SF.Z - S.y); g.add(ped); }
   SF.people = { people, mb, mh, ml }; }
 function sfPeopleStep(dt){ const C = SF.people; if (!C) return; const o = ocean, [px, py] = o ? sfLocal(o.x*U, o.y*U) : [1e9, 1e9], L = SF.LAND;
-  if (Math.hypot(px - 0, py - 0) > 900) return;   // (only when you're at the Wharf)
+  if (Math.hypot(px - 0, py - 0) > 900){ for (const m of SF_REAL.pool) if (m.visible){ m.visible = false; humanSync(m); } return; }   // (only when you're at the Wharf)
   C.people.forEach((p, i) => { let x, y, yaw, hop = 0, h = L;
     if (p.busker){ const B = p.busker, dt2 = time - (B.t || -99); x = B.x; y = B.y; yaw = Math.PI/2; if (B.id === 'statue'){ h = L + .35; if (dt2 < 3) yaw += Math.sin(dt2*2)*.5, hop = -Math.sin(Math.min(1, dt2)*Math.PI)*.25; } else hop = Math.abs(Math.sin(time*(dt2 < 2.5 ? 16 : 8)))*.04; }
     else { const P = p.P; let sg = P.seg.find(q => p.d >= q.d0 && p.d <= q.d0 + q.l) || P.seg[P.seg.length - 1]; const f = p.d - sg.d0; x = sg.ax + sg.ux*f - sg.uy*p.o; y = sg.ay + sg.uy*f + sg.ux*p.o;
@@ -5376,8 +5403,20 @@ function sfPeopleStep(dt){ const C = SF.people; if (!C) return; const o = ocean,
       if (!near){ const nd = p.d + p.dir*p.v*dt, nf = nd - sg.d0, nx = sg.ax + sg.ux*nf - sg.uy*p.o, ny = sg.ay + sg.uy*nf + sg.ux*p.o, i2 = Math.floor(nx - SF.x0), j2 = Math.floor(SF.y0 + SF.H - ny), k = j2*SF.W + i2;
         if (nd < 0 || nd > P.len || !SF.walk?.[k] || SF.bid?.[k]) p.dir *= -1; else p.d = nd; hop = Math.abs(Math.sin(time*7 + p.ph))*.05; }
       yaw = Math.atan2(sg.uy*p.dir, sg.ux*p.dir); }
+    p.cx = x; p.cy = y; p.cyaw = yaw; p.mv = !p.busker && hop > 0;
     _cq.setFromAxisAngle(_cu, yaw - Math.PI/2); _cs.setScalar(1); _cm.compose(_cv.set(SF.X + x, h + hop, SF.Z - y), _cq, _cs); C.mb.setMatrixAt(i, _cm); C.mh.setMatrixAt(i, _cm); C.ml.setMatrixAt(i, _cm); });
+  // the nearest walkers as the game's real person model (as on 4th and Mission): only down at street level, the rest stay simple shapes
+  if (o && REAL.on() && (o.gh ?? L) < L + 2){ const near = []; C.people.forEach((p, i) => { if (p.busker || p.cx == null) return; const d = Math.hypot(p.cx - px, p.cy - py); if (d < 45) near.push([d, i, p]); });
+    near.sort((a, b) => a[0] - b[0]); near.length = Math.min(near.length, SF_REAL.n);
+    while (SF_REAL.pool.length < near.length){ const m = buildModel('swimmer'); m.rotation.order = 'YZX'; m.userData.npcK = -1; oceanWorld.add(m); SF_REAL.pool.push(m); }
+    const Z = new THREE.Matrix4().makeScale(0, 0, 0); SF_REAL.pool.forEach((m, k) => { const v = near[k]; if (!v){ if (m.visible){ m.visible = false; humanSync(m); } return; } const [, i, p] = v;
+      C.mb.setMatrixAt(i, Z); C.mh.setMatrixAt(i, Z); C.ml.setMatrixAt(i, Z); m.visible = true;
+      m.position.set(SF.X + p.cx, L + 1.2, SF.Z - p.cy); m.rotation.set(0, p.cyaw, Math.PI/2);
+      if (m.userData.npcK !== i){ m.userData.npcK = i; const wear = { shirt: ['#1f3b6f', '#b71c1c', '#2e7d4f', '#3a3a3c', '#e68a1f'][(i*7) % 5], shoes: '#2b2b2b', shades: null }; m.userData.otherWear = wear; showGear(m, () => false, true, wear); }
+      poseWalk(m, p.mv ? time*7.5 + p.ph*6 : 0, p.mv); humanSync(m); }); }
+  else for (const m of SF_REAL.pool) if (m.visible){ m.visible = false; humanSync(m); }
   C.mb.instanceMatrix.needsUpdate = C.mh.instanceMatrix.needsUpdate = C.ml.instanceMatrix.needsUpdate = true; }
+const SF_REAL = { pool: [], n: 8 };
 /* The Bay Cruise from Pier 41 (Blue & Gold Fleet's one-hour Bay Cruise: about $47, kids $34): a white two-deck tour boat with a blue band that
    leaves on the shared clock (40 s to board, then 5½ minutes out round Alcatraz and back, faster than the real boat; the real cruise also goes under the Golden Gate).
    Everyone sees the same boat in the same place; riders sit on its top deck. Buy a ticket at the booth by Pier 41. */
@@ -5452,6 +5491,7 @@ function sfReality(D){
     if (!B.n && Math.hypot(cx + 34.8, cy - 35.4) < 5){ B.gone = true; SF.plaza = { p: B.p.slice(), cx, cy }; }
     if (B.n === 'San Francisco Carousel'){ B.carousel = true; SF.carousel = { cx, cy, r: 5.1 }; } }
   for (const p of D.poi || []) if (/^Alioto's Restaurant/.test(p[0])) p[0] = "Alioto's Plaza";
+  for (const p of D.poi || []) if (/^Ripley's/.test(p[0])) p[0] = "Ripley's Believe It or Not · closing at the end of 2026";   // (Ripley's said in Sept 2026 the Wharf museum closes before the year is out, after nearly 60 years: ABC7. Madame Tussauds next door closed in Aug 2024 and isn't in the map)
   // Hyde Street Pier is closed while it's rebuilt (from 2025, for several years): the Balclutha, Eureka, C.A. Thayer, Hercules and Eppleton Hall
   // were towed to the Mare Island Coal Sheds in Aug 2025 and come back when it reopens. (The scow schooner Alma is assumed to have gone with them.)
   D.poi = (D.poi || []).filter(p => !/ESTIMATED|^Alma /.test(p[0])); D.poi.push(['Hyde Street Pier (closed for rebuilding)', -560, 150]);
@@ -5600,11 +5640,12 @@ function prepPack(pk, D){ pk.data = D; D.E.h = Float32Array.from(D.E.h); const [
     const px = g.getImageData(0, 0, W, H).data, m = new Uint8Array(W*H); for (let k = 0; k < W*H; k++) m[k] = px[k*4 + 1] > 127 ? 2 : px[k*4] > 127 ? 1 : 0; pk.mask = { m, W, H, x0: bx0, y1: by1 }; }
   if (pk.id === 'marquis'){ pitPrep(pk);
     // The Emporium's Beaux-Arts front on Market (Albert Pissis, 1896, kept when the store behind it was rebuilt): the middle third of the
-    // block between 4th and 5th, seven storeys (KPF's Bloomingdale's project page), in front of the mall that rises behind it. The map has the
+    // block between 4th and 5th, seven storeys (KPF's Bloomingdale's project page), in front of the mall that rises behind it (San Francisco Centre:
+    // emptied out from 2023 and closed for good on Jan 24, 2026, Wikipedia; a buyer was picked in Oct 2026). The map has the
     // whole mall as one 62 m block; the front 17.5 m of its middle third becomes the Emporium's own building (built in buildSomaHeroes).
     const wf = (D.b || []).find(b => b.k === 'retail' && b.h === 62 && b.p.length === 28 && !b.n);
     if (wf){ const i0 = wf.p.findIndex(q => q[0] === -291.2 && q[1] === -174.8), i1 = wf.p.findIndex(q => q[0] === -201.6 && q[1] === -85.8);
-      if (i0 >= 0 && i1 > i0){ wf.p = [...wf.p.slice(0, i0 + 1), [-264.7, -148.4], [-252.3, -160.8], ...wf.p.slice(i1 + 1)]; D.b.push({ p: [[-264.7, -148.4], [-201.7, -85.7], [-189.2, -98.0], [-252.3, -160.8]], h: 33, k: 'retail', n: 'The Emporium' }); wf.n = 'Emporium Centre San Francisco'; } } }
+      if (i0 >= 0 && i1 > i0){ wf.p = [...wf.p.slice(0, i0 + 1), [-264.7, -148.4], [-252.3, -160.8], ...wf.p.slice(i1 + 1)]; D.b.push({ p: [[-264.7, -148.4], [-201.7, -85.7], [-189.2, -98.0], [-252.3, -160.8]], h: 33, k: 'retail', n: 'The Emporium' }); wf.n = 'San Francisco Centre (closed)'; } } }
   pk.cells = new Map(); pk.blds = []; const mqOuter = pk.id === 'marquis' ? (D.b || []).find(b => b.n === 'San Francisco Marriott Marquis') : null;   // (the Marquis is built whole in buildMarquis: its tower and podium parts, not the outline round them)
   const covPts = []; for (const r of D.rd || []) if (r.cov && r.p) for (let i = 0; i < r.p.length - 1; i++){ const a = r.p[i], c = r.p[i + 1], n = Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1])/3); for (let k = 0; k <= n; k++) covPts.push([lerp(a[0], c[0], k/n), lerp(a[1], c[1], k/n)]); }   // (the arcades' roofs are mapped as buildings: they're just roofs)
   for (const b of D.b || []){ if (!b.p || b.p.length < 3) continue; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, lo = 1e9; for (const [x, y] of b.p){ x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); lo = Math.min(lo, packE(pk, x, y)); }
@@ -6344,19 +6385,20 @@ function buildSomaHeroes(pk, g, W3){ const P3 = (a, b, z) => W3(...mqXY(a, b), z
       const sh = new THREE.Shape(A.p.map(([x, y]) => new THREE.Vector2(x, y))), rg = new THREE.ShapeGeometry(sh); rg.rotateX(Math.PI/2); const pos = rg.attributes.position;
       for (let k = 0; k < pos.count; k++){ const [wx, , wz] = W3(pos.getX(k), pos.getZ(k), 0); pos.setXYZ(k, wx, z0 + H + .02, wz); } rg.computeVertexNormals(); add(roofA, rg); } }
   // ---- The Emporium's front on Market Street (Albert Pissis, 1896; kept when the store behind it was rebuilt, and again in 2006 when the
-  //      mall was built behind it; renamed Emporium Centre in 2024): pale sandstone, seven storeys (KPF): a two-storey base of shop windows
-  //      round the tall arched entrance in the middle, a giant order of columns through the next four floors, the cornice, and an attic floor.
-  //      Bay count and the column spacing are approximate. Behind, the mall's glass dome (1908, 102 ft across, raised three floors in 2006 so it
+  //      mall was built behind it; the mall closed in January 2026, so its shop windows are dark): white sandstone, seven storeys (KPF): a two-storey
+  //      base of shop windows round the tall arched entrance in the middle, a giant order of columns through the next four floors with arched windows
+  //      on the top one, the cornice, and an attic floor (from the photo on Wikipedia's Emporium Capwell page). The bay count is approximate. Behind, the mall's glass dome (1908, 102 ft across, raised three floors in 2006 so it
   //      shows above the roof) — its spot on the roof is a guess. ----
-  { const E = pk.blds.find(b => b.n === 'The Emporium'); if (E){ const z0 = E.base + .2, a0 = -292.1, a1 = -203.2, bF = 82.1, ac = (a0 + a1)/2, L = a1 - a0, sto = std(0xdcd4c4, .8), sto2 = std(0xc7bca8, .85), bays = 12, bw = L/bays;
+  { const E = pk.blds.find(b => b.n === 'The Emporium'); if (E){ const z0 = E.base + .2, a0 = -292.1, a1 = -203.2, bF = 82.1, ac = (a0 + a1)/2, L = a1 - a0, sto = std(0xece7dc, .8), sto2 = std(0xd9d2c4, .85), bays = 20, bw = L/bays;
       box(sto, ac, bF - 8.75, z0, L, 17.5, 33); box(sto2, ac, bF + .25, z0, L, .5, 9.6); box(sto2, ac, bF + .3, z0 + 9.4, L + .2, .6, .5);
-      for (let k = 0; k < bays; k++){ const a = a0 + (k + .5)*bw; if (k !== 5 && k !== 6){ box(M.win, a, bF + .55, z0 + .4, bw - 2.2, .1, 4.6); box(M.win, a, bF + .55, z0 + 5.9, bw - 2.8, .1, 2.6); }
-        for (let fl = 0; fl < 4; fl++) box(M.win, a, bF + .06, z0 + 10.5 + fl*3.9, bw - 2.6, .1, 2.6);
+      for (let k = 0; k < bays; k++){ const a = a0 + (k + .5)*bw; if (k !== 9 && k !== 10){ box(M.win, a, bF + .55, z0 + .4, bw - 1.2, .1, 4.6); box(M.win, a, bF + .55, z0 + 5.9, bw - 1.8, .1, 2.6); }
+        for (let fl = 0; fl < 3; fl++) box(M.win, a, bF + .06, z0 + 10.5 + fl*3.9, bw - 1.9, .1, 2.6);
+        box(M.win, a, bF + .06, z0 + 22.2, bw - 1.9, .1, 2.2); { const q = new THREE.CircleGeometry((bw - 1.9)/2, 12, 0, Math.PI); q.rotateY(R4 + Math.PI); q.translate(...P3(a, bF + .07, z0 + 24.4)); add(M.win, q); }   // (the top floor's arched windows)
         box(M.win, a, bF + .06, z0 + 29.3, bw*.42, .1, 1.9); }
-      for (let k = 0; k <= bays; k++){ const a = a0 + k*bw; cyl(sto, a, bF + .85, z0 + 10.4, .55, 15.2, 14); box(sto2, a, bF + .85, z0 + 9.9, 1.5, 1.5, .5); box(sto2, a, bF + .85, z0 + 25.5, 1.6, 1.6, .6); }   // (the columns, their bases and capitals)
+      for (let k = 0; k <= bays; k++){ const a = a0 + k*bw; cyl(sto, a, bF + .7, z0 + 10.4, .4, 15.2, 12); box(sto2, a, bF + .7, z0 + 9.9, 1.1, 1.1, .5); box(sto2, a, bF + .7, z0 + 25.5, 1.2, 1.2, .6); }   // (the columns, their bases and capitals)
       box(M.win, ac, bF + .55, z0, 9, .1, 8.6); { const q = new THREE.CircleGeometry(4.5, 20, 0, Math.PI); q.rotateY(R4 + Math.PI); q.translate(...P3(ac, bF + .56, z0 + 8.6)); add(M.win, q); }   // (the tall arched entrance)
       box(sto2, ac, bF + .6, z0 + 26.1, L + .6, 1.2, 1.7); box(sto, ac, bF + 1.1, z0 + 27.8, L + 1.4, 2.2, .7); box(sto2, ac, bF - .1, z0 + 33, L, .7, 1);   // (the entablature, the cornice, the parapet)
-      const W = pk.blds.find(b => b.n === 'Emporium Centre San Francisco'); if (W){ const zt = W.top - .3, dome = new THREE.MeshStandardMaterial({ color: 0x7fa39b, roughness: .15, metalness: .45 }), rib = std(0x4c5b58, .5, .5);
+      const W = pk.blds.find(b => b.n === 'San Francisco Centre (closed)'); if (W){ const zt = W.top - .3, dome = new THREE.MeshStandardMaterial({ color: 0x7fa39b, roughness: .15, metalness: .45 }), rib = std(0x4c5b58, .5, .5);
         cyl(sto, -250, 42, zt, 13.6, 2.4, 32); const q = new THREE.SphereGeometry(15.5, 32, 8, 0, Math.PI*2, 0, 1.05); q.translate(...P3(-250, 42, zt + 2.4 - 15.5*Math.cos(1.05))); add(dome, q);
         for (let k = 0; k < 16; k++){ const t = k*Math.PI/8, r = q.parameters.radius; const rq = new THREE.TorusGeometry(r + .05, .12, 4, 24, 1.05); rq.rotateZ(Math.PI/2 - 1.05); rq.rotateY(t); rq.translate(...P3(-250, 42, zt + 2.4 - r*Math.cos(1.05))); add(rib, rq); } } } }
   for (const [m, arr] of parts){ const me = new THREE.Mesh(mergeGeometries(arr), m); me.castShadow = me.receiveShadow = true; g.add(me); } }

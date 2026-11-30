@@ -3088,16 +3088,24 @@ function fenceCross(x0, y0, x1, y1){ const [s0, t0] = landST(x0, y0), [s1, t1] =
   return (s0 - f)*(s1 - f) <= 0 && s0 !== s1 && !inclineAt(f, t); }   // (the Incline goes through it)
 function fenceBack(o, x0, y0){ if (!(o.jumpY > 3) && fenceCross(x0, y0, o.x, o.y)){ o.x = x0; o.y = y0; o.vx = o.vy = 0; } }
 // The California Incline (from OpenStreetMap): from Ocean Avenue at California, through the park and down the bluff face to PCH
-const INCLINE = { w: 6.5, p: [[404.3, -1045.5], [391.9, -1046.8], [383.7, -1048.7], [376.8, -1052.1], [371.1, -1058], [368, -1065.2], [367, -1069.9], [351.2, -1316.6], [347.5, -1342.5],
+const INCLINE = { w: 6.5, lw: 5.31, p: [[404.3, -1045.5], [391.9, -1046.8], [383.7, -1048.7], [376.8, -1052.1], [371.1, -1058], [368, -1065.2], [367, -1069.9], [351.2, -1316.6], [347.5, -1342.5],
   [343.5, -1366], [339.6, -1381.1], [330.8, -1424], [328.6, -1435], [326.3, -1445.7], [322.4, -1454.4], [317.9, -1461.3], [313, -1464], [304, -1464.2]] };
 { let L = 0; INCLINE.at = INCLINE.p.map((q, i) => i ? (L += Math.hypot(q[0] - INCLINE.p[i - 1][0], q[1] - INCLINE.p[i - 1][1])) : 0); INCLINE.L = L;
   INCLINE.h0 = smElev(...INCLINE.p[0]); INCLINE.h1 = smElev(...INCLINE.p[INCLINE.p.length - 1]); }
-function inclineAt(s, t){   // { d: meters from its middle, h: the road's height there, a: meters down from the top } (or null when it's far)
-  if (s < 296 || s > 412 || t > -1036 || t < -1474) return null;
-  const P = INCLINE.p; let bd = 1e9, ba = 0;
+// its real grades (the 2016 plan): meters below the top at each distance down it, then an even slope to PCH; and how wide it is: the line is the
+// road's middle, 5.31 m from the bluff side's edge and 10.54 m from the ocean side's (the bike lanes and the sidewalk), narrower at each end
+const INC_DROP = [[0, 0], [31, 1], [51.4, 2.46], [81.9, 4.44], [260.6, 14.81], [285.4, 16.24]];
+function incH(a){ const D = INC_DROP, n = D.length - 1; if (a >= D[n][0]) return lerp(INCLINE.h0 - D[n][1], INCLINE.h1, Math.min(1, (a - D[n][0])/(INCLINE.L - 8 - D[n][0]))); let i = 0; while (D[i + 1][0] < a) i++; return INCLINE.h0 - lerp(D[i][1], D[i + 1][1], (a - D[i][0])/(D[i + 1][0] - D[i][0])); }
+const incSea = a => a < 22 ? lerp(6.5, 10.54, Math.max(0, a)/22) : lerp(10.54, 5.8, smooth(316, 346, a));
+function incNear(s, t){   // { a: meters down from the top, off: meters from its middle (+ toward the ocean), ex: meters outside its edge (negative on it) }
+  const P = INCLINE.p; let bd = 1e9, ba = 0, bo = 0;
   for (let i = 0; i < P.length - 1; i++){ const [ax, ay] = P[i], [bx, by] = P[i + 1], dx = bx - ax, dy = by - ay, l2 = dx*dx + dy*dy, f = clamp(((s - ax)*dx + (t - ay)*dy)/l2, 0, 1), d = Math.hypot(s - ax - dx*f, t - ay - dy*f);
-    if (d < bd){ bd = d; ba = INCLINE.at[i] + f*Math.sqrt(l2); } }
-  return bd > INCLINE.w + 1.5 ? null : { d: bd, a: ba, h: lerp(INCLINE.h0, INCLINE.h1, ba/INCLINE.L) }; }
+    if (d < bd){ bd = d; ba = INCLINE.at[i] + f*Math.sqrt(l2); bo = (s - ax)*dy - (t - ay)*dx > 0 ? d : -d; } }
+  return { a: ba, off: bo, ex: bo > 0 ? bo - incSea(ba) : -bo - INCLINE.lw }; }
+function inclineAt(s, t){   // { d: INCLINE.w at its edge, less on it, more outside, h: the road's height there, a, off } (or null when it's far)
+  if (s < 292 || s > 412 || t > -1028 || t < -1474) return null;
+  const q = incNear(s, t); return q.ex > 1.5 ? null : { d: INCLINE.w + q.ex, a: q.a, off: q.off, h: incH(q.a) }; }
+function incBarrier(x0, y0, x1, y1){ const p = inclineAt(...landST(x0, y0)), q = p && inclineAt(...landST(x1, y1)); return !!q && q.a > 26 && q.a < 316 && (p.off - 5.1)*(q.off - 5.1) < 0; }   // (the concrete barrier between the cars and the bike lanes)
 // The pier (OpenStreetMap): the bridge down from Ocean and Colorado, then the deck, level on its pilings, across the sand and on out over the water (about 240 m past the waterline)
 const PIER_L = { s0: -243, s1: 262, s2: 366, h0: 8.5, h1: 8.5 }; PIER_L.h2 = smElev(PIER_L.s2, 9.1);   // (where the temporary bridge meets Ocean Ave)
 const pierSides = s => s > 257 ? [6.9, 11.3] : s > 227 ? [-5, Math.max(11.4, lerp(7, 89, (257 - s)/30))] : s > -68 ? [s > 102 && s < 132 ? -23 : s > 135 && s < 157 ? -7 : -5, 89] : s > -188 ? (s > -161 && s < -140 ? [-12, 12] : [-5, 6.3]) : s > -210 ? [-26, 19] : [-35, 19];   // the deck's edges (t), from the survey: the bridge, the wide deck (Bubba Gump's patio bulging north, the parking deck and Pacific Park to the south), the long narrow pier with its fishing decks, and the wide end   // where the deck's edges are (t): the bridge, the deck, wide where Pacific Park is, the long narrow pier, and the wider end
@@ -3714,7 +3722,7 @@ function steepStop(o, x0, y0){
   const shop = x0 > coastX(y0) && roomAt(...landST(x0, y0), true);   // (in a shop you can hop down off a table or the counter)
   const fw0 = !o.car && onFreeway(x0, y0);
   const farAway = !!placeAtX(x0*U) || inSFu(x0);   // (Bergamot's island edge only applies at home, not in Kyoto, the Getty or Disneyland)
-  const ok = (x, y) => { if (SOUTHP.box && !farAway && bergOut(...landST(x, y))) return false; if (farAway && MATTER.railHit && MATTER.railHit(x0, y0, x, y)) return false; if (!o.car && !fw0 && onFreeway(x, y)) return false;   /* (the fence along the trench stops you, like the real one; the green 10 signs say what it is) */ const d = Math.hypot(x - x0, y - y0)*U, dh = groundAt(x, y) - h0; return (shop && dh < 0 && dh > -2) || Math.abs(dh) <= d*.9 + .004 && (Math.abs(dh) < .003 || !steep(x, y)); };   // (and no zigzagging up a cliff)
+  const ok = (x, y) => { if (SOUTHP.box && !farAway && bergOut(...landST(x, y))) return false; if (farAway && MATTER.railHit && MATTER.railHit(x0, y0, x, y)) return false; if (!farAway && incBarrier(x0, y0, x, y)) return false; if (!o.car && !fw0 && onFreeway(x, y)) return false;   /* (the fence along the trench stops you, like the real one; the green 10 signs say what it is) */ const d = Math.hypot(x - x0, y - y0)*U, dh = groundAt(x, y) - h0; return (shop && dh < 0 && dh > -2) || Math.abs(dh) <= d*.9 + .004 && (Math.abs(dh) < .003 || !steep(x, y)); };   // (and no zigzagging up a cliff)
   if (ok(o.x, o.y)) return;
   const dx = o.x - x0, dy = o.y - y0, len = Math.hypot(dx, dy);
   for (const a of [.3, -.3, .7, -.7, 1.1, -1.1]){ const c = Math.cos(a), sn = Math.sin(a), nx = x0 + (dx*c - dy*sn)*c, ny = y0 + (dx*sn + dy*c)*c;   // slide along the edge, as straight on as it lets you
@@ -5056,7 +5064,7 @@ function landColor(s, t, h, c){
   const inc = inclineAt(s, t); if (inc && inc.d < INCLINE.w + .3) return c.setHex(0x45484d);                         // the Incline
   const m = bluffMid(t);
   if (!isNaN(m) && Math.abs(s - m) < 12){ const k = Math.sin(t*.023 + 1.3)*Math.cos(t*.0071) + Math.sin(s*.09 + t*.005)*.5;   // the bluff face: sandstone, with big soft patches of ice plant and brush
-    return c.setHex(0xc8a46e).lerp(c2.setHex(0xaa8656), (n + 1)/4).lerp(c2.setHex(0x5f8a3a), smooth(.1, .7, k)*.85); }
+    return c.setHex(0xb99c74).lerp(c2.setHex(0x97795a), (n + 1)/4).lerp(c2.setHex(0x66713f), smooth(.1, .7, k)*.8); }
   const beachTo = !isNaN(m) ? m - 12 : t > 25 ? 236 : 300;
   if (s < beachTo){ if (s > 320 || (t > -150 && t < 25 && s > 290)) return c.setHex(0xb9b3a6); landColor.sand = 1;   // Santa Monica sand: a warm pale tan (not white), a little greyer and damp in the pier's shade
     return onPierDeck(s, t) && s > 2 ? c.setHex(0xa8946f) : c.setHex(0xcdb88f).lerp(c2.setHex(0xc2ab82), (n + 1)*.25); }   // the sand (the land at the foot of the bluff)
@@ -5067,6 +5075,52 @@ function landColor(s, t, h, c){
 }
 const c2 = new THREE.Color(), c3 = new THREE.Color();
 const PROM_SHOPS = ['TOYS', 'ICE CREAM', 'BOOKS', 'SHOES', 'SURF SHOP', 'PIZZA', 'TACOS', 'CANDY', 'BAKERY', 'FROZEN YOGURT', 'PRETZELS', 'SUNGLASSES', 'GAMES', 'MUSIC', 'ART', 'MOVIES'];
+/* The California Incline as rebuilt in 2016 (T.Y. Lin's general plan and the cross-section in the Coastal Commission's report
+   5-13-1031, and photos from before and after the rebuild): a 753 ft (230 m) concrete slab bridge, 52 ft wide, on 19 rows of five 30-inch piles that show
+   where the bluff has worn away under its edge. From the bluff out: a concrete barrier, a 4 ft shoulder, the lane down, the lane up, a
+   shoulder, a barrier, two bike lanes, a 5 ft sidewalk and the arched cream balustrade. No wall on the land side: the city kept the bare
+   bluff (held by soil nails you can't see). Near PCH it's on the ground, with a low retaining wall on the ocean side.
+   (Guesses: the arches' exact spacing, where the bluff has worn away, the bike lane markings and how the deck narrows at each end.) */
+function buildIncline(g, P3){ const grp = new THREE.Group(), I = INCLINE, P = [], at = a => { let i = 0; while (i < I.p.length - 2 && I.at[i + 1] < a) i++; const f = (a - I.at[i])/(I.at[i + 1] - I.at[i]); return [lerp(I.p[i][0], I.p[i + 1][0], f), lerp(I.p[i][1], I.p[i + 1][1], f)]; };
+  for (let a = 1; a < I.L - 1; a += 1.5){ const av = [-4, -2, 0, 2, 4].map(d => at(clamp(a + d, 0, I.L))), s = av.reduce((m, q) => m + q[0], 0)/5, t = av.reduce((m, q) => m + q[1], 0)/5, [s0, t0] = at(Math.max(0, a - 5)), [s1, t1] = at(Math.min(I.L, a + 5)), L = Math.hypot(s1 - s0, t1 - t0) || 1; P.push({ a, s, t, ns: (t1 - t0)/L, nt: -(s1 - s0)/L, h: incH(a), w: incSea(a) }); }   // (ns, nt: toward the ocean)
+  const pt = (p, off, y) => P3(p.s + p.ns*off, p.t + p.nt*off, p.h + y), geoOf = (pos, uv) => { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (uv) ge.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); ge.computeVertexNormals(); return ge; };
+  // a band along the road, between two offsets (numbers, or worked out at each point) and heights, from a0 to a1
+  const V = (v, p) => typeof v === 'function' ? v(p) : v, band = (out, a0, a1, o0, y0, o1, y1, dash = 0) => { for (let i = 0; i + 1 < P.length; i++){ const p = P[i], q = P[i + 1]; if (p.a < a0 || q.a > a1 || (dash && i % dash >= dash/2)) continue;
+      const A = pt(p, V(o0, p), V(y0, p)), B = pt(p, V(o1, p), V(y1, p)), C = pt(q, V(o0, q), V(y0, q)), D = pt(q, V(o1, q), V(y1, q)); out.push(...A, ...B, ...C, ...C, ...B, ...D); } };
+  const add = (pos, color, po = 0, basic = false) => { if (!pos.length) return; const side = po ? THREE.BackSide : THREE.DoubleSide, m = basic ? new THREE.MeshBasicMaterial({ color, side }) : new THREE.MeshStandardMaterial({ color, roughness: .85, side }); /* (the road and its lines: from above only) */ if (po){ m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -po; } const me = new THREE.Mesh(geoOf(pos), m); me.receiveShadow = true; me.castShadow = !po; grp.add(me); return me; };
+  const lw = -I.lw, B0 = 26, B1 = 316, bri0 = 31, bri1 = 260.6, road = [], path = [], walk = [], white = [], yel = [], wall = [];
+  band(road, 0, I.L, lw, .07, p => p.w, .07); band(path, B0, B1, 5.31, .085, 8.66, .085); band(walk, B0, B1, 8.66, .1, p => p.w - .3, .1);
+  for (const o of [-.16, .16]) band(yel, 17, I.L - 16, o - .06, .095, o + .06, .095);
+  for (const o of [-3.66, 3.66]) band(white, 17, I.L - 30, o - .06, .095, o + .06, .095);
+  band(white, B0, B1, 8.6, .105, 8.72, .105); band(yel, B0, B1, 7.09, .11, 7.19, .11, 4);
+  const box = (a0, a1, o0, o1, y) => { band(wall, a0, a1, o0, 0, o0, y); band(wall, a0, a1, o0, y, o1, y); band(wall, a0, a1, o1, 0, o1, y); };
+  box(22, I.L - 60, lw, lw + .43, .81); box(B0, B1, 4.88, 5.31, .81);   // (the barriers)
+  const se = p => p.w, si = p => p.w - .3, R0 = I.L - 84, R1 = I.L - 37, T0 = 37;   /* (it starts where the park's path joins the bike lanes and the sidewalk) */   // (the balustrade's faces; the retaining wall, 154 ft)
+  for (const f of [se, si]) band(wall, T0, R1, f, 0, f, .2);
+  band(wall, T0, R1, si, 1.07, se, 1.07);
+  band(wall, 10, R1, p => p.w + .03, p => p.a < T0 ? .06 : .2, p => p.w + .03, -.56); band(wall, bri0, bri1, se, -.56, p => p.w - 5, -.56);   // (the slab: 1'10" thick)
+  band(wall, R0, R1, se, 0, se, p => Math.min(-.1, landH(p.s + p.ns*(p.w + 1.7), p.t + p.nt*(p.w + 1.7)) - p.h - .4));
+  add(road, 0x45484d, 2); add(path, 0x8f8f8a, 3); add(walk, 0xb9b4a8, 4); add(white, 0xe8e8e2, 6, true); add(yel, 0xe0b030, 6, true); add(wall, 0xe2dac4);
+  { const pos = [], uv = [], N = 2.9;   // the balustrade: groups of little arched openings between wide posts
+    const tx = canvasTex(512, 160, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#e2dac4'; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 7; i++){ const cx = 98 + i*56, r = 17; x.beginPath(); x.moveTo(cx - r, h - 12); x.lineTo(cx - r, 18 + r); x.arc(cx, 18 + r, r, Math.PI, 0); x.lineTo(cx + r, h - 12); x.closePath(); x.fill(); } x.globalCompositeOperation = 'source-over'; });
+    for (const f of [se, si]) for (let i = 0; i + 1 < P.length; i++){ const p = P[i], q = P[i + 1]; if (p.a < T0 || q.a > R1) continue; const A = pt(p, f(p), .2), B = pt(p, f(p), 1.07), C = pt(q, f(q), .2), D = pt(q, f(q), 1.07), u0 = p.a/N, u1 = q.a/N; pos.push(...A, ...B, ...C, ...C, ...B, ...D); uv.push(u0, 0, u0, 1, u1, 0, u1, 0, u0, 1, u1, 1); }
+    const m = new THREE.Mesh(geoOf(pos, uv), new THREE.MeshStandardMaterial({ map: tx, alphaTest: .5, roughness: .8, side: THREE.DoubleSide })); m.castShadow = true; grp.add(m); }
+  { const bents = [0], ft = [42.5, 56.5, 56.5, 56.5, 37.67, 37.67, 37.67, 56.5, 56.5, 33, 29.5, 29.5, 36, 45.5, 34, 41.5, 34, 32.33]; for (const f of ft) bents.push(bents[bents.length - 1] + f*.3048);   // (from the bottom abutment up)
+    const piles = []; for (const b of bents){ const a = bri1 - b, p = P.reduce((m, q) => Math.abs(q.a - a) < Math.abs(m.a - a) ? q : m); for (const o of [p.w - 1.5, p.w - 4.7]) piles.push(pt(p, o, -.56 - 3.5)); }   // (the two rows nearest the edge: the rest are always underground)
+    const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(.38, .38, 7, 12), std(0xcfc7b2, .85), piles.length), M4 = new THREE.Matrix4(); piles.forEach((q, i) => im.setMatrixAt(i, M4.makeTranslation(...q))); im.computeBoundingSphere(); grp.add(im); }
+  // the bluff above and below it, in rows along the road (the city's square ground grid cut its steep sides into spikes)
+  { const rows = P.filter(p => p.a > 12 && p.a < 338), X = [10, 8, 6.5, 5.2, 4, 3, 2.2, 1.5, .8, 0].map(v => [0, -v]).concat([[2, 0], ...[-4.6, -4.2, -3.4, -2.4, -1.2, -.02, .5, 1, 1.5, 2.2, 3.2, 4.5, 6, 8, 10].map(v => [1, v])]);
+    const NX = X.length, pos = [], col = [], sa = [], idx = [], c = new THREE.Color(), tan = new THREE.Color();
+    rows.forEach((p, j) => { const worn = p.a > bri0 + 3 && p.a < bri1 - 6, k = smooth(-.15, .45, Math.sin(p.a*.19) + .6*Math.sin(p.a*.43 + 1)), T1 = landH(p.s + p.ns*(p.w + 1.6), p.t + p.nt*(p.w + 1.6)), top = p.h - .62, low = Math.min(top, Math.max(T1, p.h - 5.5));
+      X.forEach(([side, v], i) => { const off = side === 0 ? lw + v : side === 2 ? 0 : p.w + v, s = p.s + p.ns*off, t = p.t + p.nt*off, deck = off > lw + .01 && off < p.w - .01; let y = landH(s, t), sh = 1;
+        if (deck) y = p.h - .3;
+        if (worn && side === 1 && v > -4.5 && v < 1.5){ const f = smooth(-4.5, -3, v)*(1 - k), yi = lerp(top, low, f); y = v <= 0 ? yi : Math.min(y, lerp(yi, T1, v/1.5)); if (v < .3) sh = 1 - .4*f; }
+        const [wx, wy, wz] = P3(s, t, y), q = inclineAt(s, t); landColor(s, t, y, c); if (q && q.d < I.w + .4) c.setHex(0xb39a78);
+        if (!deck || worn){ const n = Math.sin(p.a*2.3) + Math.sin(p.a*1.1 + y*.15); sh *= 1 + n*.055; if (Math.abs(off) < 40) c.lerp(tan.setHex(0xa58d6c), .25); }   // (rain has cut grooves down it)
+        c.multiplyScalar(sh); pos.push(wx, wy, wz); col.push(c.r, c.g, c.b); sa.push(s, t, 0); if (j && i){ const b = j*NX + i, a = b - NX; idx.push(a - 1, a, b - 1, b - 1, a, b); } }); });
+    const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); ge.setAttribute('aSand', new THREE.Float32BufferAttribute(sa, 3)); ge.setIndex(idx); ge.computeVertexNormals();
+    const me = new THREE.Mesh(ge, addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide }), 'ground')); me.receiveShadow = true; grp.add(me); }
+  g.add(grp); }
 function buildFreewayFence(g, P3){ const tex = canvasTex(64, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = 'rgba(170,176,180,1)'; x.lineWidth = 3; for (let i = -64; i < 128; i += 16){ x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 64, 64); x.stroke(); x.beginPath(); x.moveTo(i + 64, 0); x.lineTo(i, 64); x.stroke(); } });
   const mesh = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: .3, side: THREE.DoubleSide, roughness: .5, metalness: .5 }), posts = [], geos = [], H = 2.1;
   const ok = (s, t) => { if (fwDist(s, t) < 8.6) return false; return !onFwBridge(s, t, 2) && !onRoadway(s, t); };
@@ -8532,7 +8586,7 @@ function buildCoast(){
     for (let j0 = 0; j0 < Tl.length - 1;){ const j1 = Math.min(Tl.length - 1, j0 + 24), NT = j1 - j0 + 1, pos = new Float32Array(NS*NT*3), col = new Float32Array(NS*NT*3), sa = new Float32Array(NS*NT*3);
       for (let j = 0; j < NT; j++) for (let i = 0; i < NS; i++){ const s = S[i], t = Tl[j0 + j], k = (j*NS + i)*3, [x, y] = landXY(s, t), wl = inWell(s, t), h = i === 0 ? -shelfD(7.6) - 1.2 : wl ?? landH(s, t);   // (a skirt under the edge; and dropped away under a stairwell)
         pos[k] = x*U; pos[k + 1] = h; pos[k + 2] = y*U; landColor(s, t, h, c); col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b; sa[k] = s; sa[k + 1] = t; sa[k + 2] = landColor.sand; }
-      const idx = []; for (let j = 0; j < NT - 1; j++) for (let i = 0; i < NS - 1; i++){ const a = j*NS + i, b = a + 1, d = a + NS, e = d + 1; if (SOUTHP.TG && S[i] >= 416 && S[i + 1] <= 590 && Tl[j0 + j] >= 26 && Tl[j0 + j + 1] <= 248) continue; if (SOUTHP.segs.length && Tl[j0 + j + 1] > 3400 && (canalD(S[i], Tl[j0 + j]) < 3 || canalD(S[i + 1], Tl[j0 + j]) < 3 || canalD(S[i], Tl[j0 + j + 1]) < 3 || canalD(S[i + 1], Tl[j0 + j + 1]) < 3)) continue; idx.push(a, d, b, b, d, e); }   // (round the canals the fine patch below takes over)
+      const idx = []; for (let j = 0; j < NT - 1; j++) for (let i = 0; i < NS - 1; i++){ const a = j*NS + i, b = a + 1, d = a + NS, e = d + 1; if (S[i] > 300 && S[i + 1] < 412 && Tl[j0 + j] > -1420 && Tl[j0 + j] < -1020 && [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]].some(([u, v]) => { const q = incNear(S[u], Tl[j0 + v]); return q.ex < 4.5 && q.a > 22 && q.a < 328; })) continue; if (SOUTHP.TG && S[i] >= 416 && S[i + 1] <= 590 && Tl[j0 + j] >= 26 && Tl[j0 + j + 1] <= 248) continue; if (SOUTHP.segs.length && Tl[j0 + j + 1] > 3400 && (canalD(S[i], Tl[j0 + j]) < 3 || canalD(S[i + 1], Tl[j0 + j]) < 3 || canalD(S[i], Tl[j0 + j + 1]) < 3 || canalD(S[i + 1], Tl[j0 + j + 1]) < 3)) continue; idx.push(a, d, b, b, d, e); }   // (round the canals the fine patch below takes over)
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('aSand', new THREE.BufferAttribute(sa, 3)); geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
       const ground = new THREE.Mesh(geo, mat); ground.receiveShadow = true; g.add(ground); j0 = j1; }
     if (SOUTHP.TG){ const s0 = 414, s1 = 592, t0 = 24, t1 = 250, st = 2, NS2 = Math.round((s1 - s0)/st) + 1, NT2 = Math.round((t1 - t0)/st) + 1, pos = new Float32Array(NS2*NT2*3), col = new Float32Array(NS2*NT2*3), sa = new Float32Array(NS2*NT2*3), idx = [];   // Tongva Park's hills, every 2 m
@@ -8556,9 +8610,9 @@ function buildCoast(){
   const ROADKEY = ['asph', 'asph', 'asph', 'asph', 'asph', 'asph', 'paver', 'bike', 'asph', 'walk', 'walk'];
   for (const r of CITY.roads){ if (r.p.every(([s, t]) => onPierDeck(s, t) || (s < 380 && Math.abs(t) < 12))) continue;   // (the pier has its own deck)
     if (r.c === 6 && r.name === '3rd Street Promenade') continue;   // (paved facade to facade below)
-    const inc = r.name === 'California Incline'; if (inc && r.c !== 1) continue;
-    if (!inc && r.c >= 1 && r.c <= 4){ strip(r.p, ROAD_W[r.c] + 5.4, 'conc', .035); strip(r.p, ROAD_W[r.c] + .36, 'curb', .045); }   // sidewalks along the streets, and the curb (a light edge the road sits inside)
-    strip(r.p, inc ? 12.4 : ROAD_W[r.c], ROADKEY[r.c], r.c >= 9 ? .04 : r.c === 7 ? .05 : .06); }
+    if (r.name === 'California Incline'){ for (let i = 0; i < r.p.length - 1; i++) pathSeg(r.p[i], r.p[i + 1], 16); continue; }   // (built by buildIncline)
+    if (r.c >= 1 && r.c <= 4){ strip(r.p, ROAD_W[r.c] + 5.4, 'conc', .035); strip(r.p, ROAD_W[r.c] + .36, 'curb', .045); }   // sidewalks along the streets, and the curb (a light edge the road sits inside)
+    strip(r.p, ROAD_W[r.c], ROADKEY[r.c], r.c >= 9 ? .04 : r.c === 7 ? .05 : .06); }
   for (const [t0, t1] of [[PROM.t0, XST.arizona - 9], [XST.arizona + 9, XST.smblvd - 9], [XST.smblvd + 9, PROM.t1]]){   // the Promenade: wide concrete sidewalks with curbs, and the old roadway down the middle paved with gray hexagons
     strip([[(PROM.s0 + 648.5)/2, t0], [(PROM.s0 + 648.5)/2, t1]], 648.5 - PROM.s0, 'conc', .07); strip([[(657.5 + PROM.s1)/2, t0], [(657.5 + PROM.s1)/2, t1]], PROM.s1 - 657.5, 'conc', .07);
     strip([[653, t0], [653, t1]], 9, 'hex', .05); for (const cs of [648.5, 657.5]) strip([[cs, t0], [cs, t1]], .3, 'curb', .1); }
@@ -8566,7 +8620,6 @@ function buildCoast(){
   for (const r of CITY.roads){ if (r.c < 1 || r.c > 3 || r.name === 'California Incline' || r.p.length < 2) continue;
     for (const off of [-.14, .14]){ const pts = r.p.map(([s, t], i) => { const [s0, t0] = r.p[Math.max(0, i - 1)], [s1, t1] = r.p[Math.min(r.p.length - 1, i + 1)], L = Math.hypot(s1 - s0, t1 - t0) || 1; return [s - (t1 - t0)/L*off, t + (s1 - s0)/L*off]; });
       strip(pts, .12, 'yellow', .075); } }
-  strip(INCLINE.p.map(([s, t]) => [s, t]), .12, 'yellow', .075, (s, t) => { const q = inclineAt(s, t); return q ? q.h : landH(s, t); });
   const STRIPMAT = { dg: std(0xc8ad83, .97), asph: std(0x3c3f44, .9), paver: null, curb: std(0xc4c0b8, .8), bike: std(0x8f8b85, .9), walk: std(0xd6ccb4, .9), yellow: new THREE.MeshBasicMaterial({ color: 0xf2c230 }) };
   { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'); x.fillStyle = '#d9c7a2'; x.fillRect(0, 0, 128, 128);   // the Promenade's pavers
     for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++){ x.fillStyle = (i + j) % 2 ? '#cdb994' : '#e2d2b0'; x.fillRect(i*16 + 1, j*16 + 1, 14, 14); }
@@ -8828,15 +8881,7 @@ function buildCoast(){
       for (const y of [.45, .85]){ const A0 = P3(a[0], a[1], ha + y), B0 = P3(b[0], b[1], hb + y), A1 = P3(a[0], a[1], ha + y + .08), B1 = P3(b[0], b[1], hb + y + .08); pos.push(...A0, ...B0, ...B1, ...A0, ...B1, ...A1); } }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: .9, side: THREE.DoubleSide })));
     const post = new THREE.Mesh(new THREE.BoxGeometry(.1, .95, .1), railM); post.position.y = .47; const pg = new THREE.Group(); pg.add(post); instanceOf(pg, posts); }
-  // ---- the California Incline's walls: a low wall on the ocean side, a retaining wall cut into the bluff on the land side ----
-  { const pos = [], P = []; for (let i = 0; i < INCLINE.p.length - 1; i++){ const [a, b] = INCLINE.p[i], [c, d] = INCLINE.p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(c - a, d - b)/3)); for (let k = 0; k < n; k++) P.push([lerp(a, c, k/n), lerp(b, d, k/n)]); }
-    let prev = null;
-    for (let i = 6; i < P.length - 2; i++){ const [s, t] = P[i], [s1, t1] = P[i + 1], L = Math.hypot(s1 - s, t1 - t) || 1, ns = -(t1 - t)/L, nt = (s1 - s)/L, sea = ns < 0 ? 1 : -1, q = inclineAt(s, t), h = q ? q.h : landH(s, t);
-      const es = s + ns*sea*(INCLINE.w + .1), et = t + nt*sea*(INCLINE.w + .1), ls = s - ns*sea*(INCLINE.w + .1), lt = t - nt*sea*(INCLINE.w + .1);
-      const cur = [P3(es, et, Math.min(h, landH(es + ns*sea*1.4, et + nt*sea*1.4)) - .3), P3(es, et, h + .9), P3(ls, lt, h - .1), P3(ls, lt, Math.max(h + .9, landH(ls - ns*sea*1.6, lt - nt*sea*1.6) + .1))];
-      if (prev) for (const [u, v] of [[0, 1], [2, 3]]) pos.push(...prev[u], ...cur[u], ...cur[v], ...prev[u], ...cur[v], ...prev[v]); prev = cur; }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
-    const wm = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xd8d2c4, roughness: .8, side: THREE.DoubleSide })); wm.castShadow = true; g.add(wm); }
+  buildIncline(g, P3);
   // ---- the McClure Tunnel's mouth, where PCH dives under the bluff just north of the pier ----
   { let best = null; for (const r of CITY.roads) if (r.c === 0) for (const q of [r.p[0], r.p[r.p.length - 1]]) if (q[0] > 300 && q[0] < 380 && q[1] < 0 && q[1] > -300 && (!best || q[1] > best[1])) best = q;
     const [ps, pt] = best || [336, -96], tun = new THREE.Group(), conc = std(0xd8d2c4, .8), base = landH(ps, pt - 2);
@@ -15556,7 +15601,7 @@ function carHits(c, x, y, ang = c.ang){   // how many spots around the car's edg
     const px = x + (fx*a - fy*b)*METERS, py = y + (fy*a + fx*b)*METERS;
     const [ss, st] = landST(px, py); if (ss < .5 || !onMainland(px, py) || inPromenade(ss, st) || !onRoadway(ss, st) || solidAt(ss, st) || (ss > 257 && onPierDeck(ss, st)) || carGround(px, py, c.h) > c.h + .85) n++; }   /* (the temporary bridge is for people on foot: cars use the ramp from the beach lot) */   // (off the road: the curb stops you)
   return n; }
-function carBlocked(c, x, y){ const fx = Math.cos(c.ang)*2.1*METERS, fy = Math.sin(c.ang)*2.1*METERS; if (fenceCross(c.x, c.y, x + fx, y + fy) || fenceCross(c.x, c.y, x - fx, y - fy)) return true;   // (the fence along the top of the bluff stops cars too: down only by the Incline)
+function carBlocked(c, x, y){ const fx = Math.cos(c.ang)*2.1*METERS, fy = Math.sin(c.ang)*2.1*METERS; if (fenceCross(c.x, c.y, x + fx, y + fy) || fenceCross(c.x, c.y, x - fx, y - fy) || incBarrier(c.x, c.y, x + fx, y + fy) || incBarrier(c.x, c.y, x - fx, y - fy)) return true;   // (the fence along the top of the bluff stops cars too: down only by the Incline)
   const n = carHits(c, x, y); return n > 0 && n > carHits(c, c.x, c.y); }   // (already scraping a wall? you can slide along it, or back away)
 function crash(impact){ if (impact < 2.5) return; camShake = Math.min(.5, impact*.025); sfx(70 + Math.random()*30, .35, 'sawtooth', Math.min(.14, .03 + impact*.006), 0, -40); sfx(260, .12, 'square', .04); if (impact > 9) sfx(900, .18, 'triangle', .03, .05, -500); }
 function horn(){ if (!ocean?.car) return; initAudio(); sfx(392, .38, 'square', .045); sfx(494, .38, 'square', .045); for (const t of trafficCars()) if (Math.hypot(t.x - ocean.x, t.y - ocean.y) < 25*METERS) t.c.stopT = 0; }   // (honk and the cars in your way get going)

@@ -3168,6 +3168,13 @@ function homeLayers(s, t){   // every walkable surface of the building over this
 const landST = (x, y) => [(x - coastX(y))*U, y*U];
 const landXY = (s, t) => [coastX(t*METERS) + s*METERS, t*METERS];   // (back to units)
 { const L = LANDMARKS.find(L => L.kind === 'smpier'); if (L){ const [x, y] = landXY(-38, 68); L.x = x; L.y = y; L.r = 700; } }   // (the landmark is the real pier's Pacific Wheel now)
+/* Pacific Coast Highway (OpenStreetMap: three lanes each way; from California south they're split by a concrete barrier, north of it
+   there's a two-way turn lane down the middle): its middle, [t, s], and it's about 23 m wide */
+const PCHL = { t0: -319, t1: -2400, split: -1050, p: [[-319, 326.5], [-461, 330.5], [-614, 335.3], [-704, 337], [-783, 336.8], [-878, 334], [-1044, 326.8], [-1057, 326.2], [-1134, 322], [-1390, 312], [-1464, 309], [-1643, 301], [-1670, 300], [-1932, 288], [-2006, 283], [-2071, 275], [-2102, 271], [-2144, 265], [-2214, 251], [-2311, 227], [-2400, 204.7]] };
+const pchMid = t => { const P = PCHL.p; let i = 0; while (i < P.length - 2 && P[i + 1][0] > t) i++; const [a, b] = P[i], [c, d] = P[i + 1]; return lerp(b, d, clamp((t - a)/(c - a), 0, 1)); };
+const pchHalf = t => lerp(12, 11.4, clamp((-319 - t)/140, 0, 1));
+const pchJoin = t => 9*smooth(-1432, -1444, t)*(1 - smooth(-1476, -1488, t));   // (how much wider the level ground is where the Incline comes in)
+const pchIn = (s, t) => s > 190 && s < 352 && t < PCHL.t0 && t > PCHL.t1 && Math.abs(s - pchMid(t)) < pchHalf(t);
 function landH(s, t){   // the ground (what the 3D land shows)
   if (s > 20000){ const [x, y] = landXY(s, t), P = placeAtX(x*U); return P ? placeWalkH(P, x*U, y*U) : sfWalkH(x*U, y*U); }   // (San Francisco, or a faraway place)
    // (San Francisco)
@@ -3176,6 +3183,8 @@ function landH(s, t){   // the ground (what the 3D land shows)
   h = Math.min(h, .3 + s*.12);   // the sand slopes up out of the water
   h += tongvaH(s, t);   // (Tongva Park's hills)
   if (SOUTHP.segs.length && t > 3400 && t < 4800){ const d = canalD(s, t); if (d < 0 && !onBridge(s, t)) h = Math.min(h, Math.max(-.8, h - .3 + d*1.3)); }   // (the Venice canals: banks down to the water)
+  if (s > 180 && s < 360 && t < PCHL.t0 && t > PCHL.t1){ const mid = pchMid(t), d = s - mid, hw = pchHalf(t) + (s > mid ? pchJoin(t) : 0);   // PCH is level from curb to curb (the survey smears the foot of the bluff across it)
+    if (d > -hw - 4 && d < hw + 8){ const k = (d > 0 ? 1 - smooth(hw + 2.6, hw + 8, d) : 1 - smooth(hw + 1, hw + 4, -d))*smooth(-319, -345, t)*smooth(-2400, -2360, t); if (k > 0) h = lerp(h, smElev(mid - 6, t), k); } }
   const inc = inclineAt(s, t); if (inc) h = inc.d < INCLINE.w ? inc.h : lerp(inc.h, h, (inc.d - INCLINE.w)/1.5);   // the Incline, cut into the bluff (with walls each side)
   const km = smooth(-2250, -2550, t), kp = smooth(5130, 5210, t);   // (Palos Verdes: far down the coast now, past the flat beach towns)
   if (km > 0){ const to = t + STRETCH.d*U;   // past Pacific Palisades: the Malibu hills come down to a narrow beach (as before the city grew)
@@ -3238,7 +3247,7 @@ function footLift(o){   // (streets, sidewalks and the Promenade's pavers are dr
   if (s > PROM.s0 - 47 && s < PROM.s1 + 47 && roomAt(s, t, true)) return 0;   // (inside a shop)
   return (s > PROM.s0 - 1 && s < PROM.s1 + 1 && t > PROM.t0 && t < PROM.t1) || roadAt(s, t) ? .06 : 0; }
 function onRoadway(s, t){   // (for cars: on the road itself, curb to curb)
-  if (inclineAt(s, t) || onPierDeck(s, t) || rampH(s, t) != null || (s > BEACHLOT[0] && s < BEACHLOT[1] && t > BEACHLOT[2] && t < BEACHLOT[3])) return true; roadIndex(); const L = roadCells.get(bldKey(Math.floor(s/BLD_CELL), Math.floor(t/BLD_CELL))); if (!L) return false;
+  if (pchIn(s, t) || inclineAt(s, t) || onPierDeck(s, t) || rampH(s, t) != null || (s > BEACHLOT[0] && s < BEACHLOT[1] && t > BEACHLOT[2] && t < BEACHLOT[3])) return true; roadIndex(); const L = roadCells.get(bldKey(Math.floor(s/BLD_CELL), Math.floor(t/BLD_CELL))); if (!L) return false;
   for (const [n, q] of L){ const r = CITY.roads[n]; if (r.c === 6 || r.c === 7 || r.c >= 9) continue; const [ax, ay] = r.p[q], [bx, by] = r.p[q + 1], dx = bx - ax, dy = by - ay, l2 = dx*dx + dy*dy || 1, f = clamp(((s - ax)*dx + (t - ay)*dy)/l2, 0, 1);
     if (Math.hypot(s - ax - dx*f, t - ay - dy*f) < ROAD_W[r.c]/2 + .4) return true; }
   return false; }
@@ -3294,7 +3303,7 @@ function landName(x, y){
   { const r = roomAt(s, t, true); if (r) return r.name; }
   if (inSMP(s, t)) return smpPlaceName(s, t);
   if (s > PROM.s0 && s < PROM.s1 && t > PROM.t0 - 9 && t < PROM.t1 + 9) return '3rd Street Promenade';
-  const inc = inclineAt(s, t); if (inc && inc.d < INCLINE.w + .5) return 'The California Incline';
+  const inc = inclineAt(s, t); if (inc && inc.d < INCLINE.w + .5) return 'The California Incline'; if (pchIn(s, t)) return 'Pacific Coast Highway';
   const r = roadAt(s, t); if (r) return r.name === 'Santa Monica Beach Path' ? 'The Beach Bike Path' : r.name === 'Palisades Beach Road' ? 'Pacific Coast Highway' : r.name;
   const m = bluffMid(t);
   if (t < -2250) return s < 300 ? 'Will Rogers State Beach' : 'Pacific Palisades';
@@ -5066,6 +5075,7 @@ function landColor(s, t, h, c){
   if (!isNaN(m) && Math.abs(s - m) < 12){ const k = Math.sin(t*.023 + 1.3)*Math.cos(t*.0071) + Math.sin(s*.09 + t*.005)*.5;   // the bluff face: sandstone, with big soft patches of ice plant and brush
     return c.setHex(0xb99c74).lerp(c2.setHex(0x97795a), (n + 1)/4).lerp(c2.setHex(0x66713f), smooth(.1, .7, k)*.8); }
   const beachTo = !isNaN(m) ? m - 12 : t > 25 ? 236 : 300;
+  if (t < PCHL.t0 && t > PCHL.t1 && s < beachTo && s > pchMid(t) + 4) return pchJoin(t) > 3 && s < pchMid(t) + pchHalf(t) + pchJoin(t) ? c.setHex(0x45484d) : c.setHex(0xa28b66).lerp(c2.setHex(0x66713f), .35 + .35*n);   // the strip of dirt and brush between PCH's sidewalk and the bluff
   if (s < beachTo){ if (s > 320 || (t > -150 && t < 25 && s > 290)) return c.setHex(0xb9b3a6); landColor.sand = 1;   // Santa Monica sand: a warm pale tan (not white), a little greyer and damp in the pier's shade
     return onPierDeck(s, t) && s > 2 ? c.setHex(0xa8946f) : c.setHex(0xcdb88f).lerp(c2.setHex(0xc2ab82), (n + 1)*.25); }   // the sand (the land at the foot of the bluff)
   if (t < -40 && s < AVES.ocean - 10.5 && t > -2420) return c.setHex(0x5a8f3c).lerp(c2.setHex(0x6c9e48), (n + 1)/2);   // Palisades Park
@@ -5120,6 +5130,27 @@ function buildIncline(g, P3){ const grp = new THREE.Group(), I = INCLINE, P = []
         c.multiplyScalar(sh); pos.push(wx, wy, wz); col.push(c.r, c.g, c.b); sa.push(s, t, 0); if (j && i){ const b = j*NX + i, a = b - NX; idx.push(a - 1, a, b - 1, b - 1, a, b); } }); });
     const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); ge.setAttribute('aSand', new THREE.Float32BufferAttribute(sa, 3)); ge.setIndex(idx); ge.computeVertexNormals();
     const me = new THREE.Mesh(ge, addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide }), 'ground')); me.receiveShadow = true; grp.add(me); }
+  g.add(grp); }
+/* Pacific Coast Highway below the bluffs (OpenStreetMap's lanes; Commons photos of Dec 2011): three lanes each way with white dashes, a
+   concrete barrier with yellow edge lines down the middle south of California, a two-way turn lane with yellow lines north of it, curbs
+   and sidewalks, and tall grey streetlights leaning over the road. (Guesses: the lane widths, the lights' spacing, the sidewalks' width.) */
+function buildPCH(g, P3){ const grp = new THREE.Group(), L = PCHL, rows = []; for (let t = L.t0; t >= L.t1; t -= 3){ const s = pchMid(t), d = pchMid(t - 2) - pchMid(t + 2), l = Math.hypot(d, 4); rows.push({ t, s, hw: pchHalf(t), ns: 4/l, nt: d/l }); }
+  const X = {}, band = (key, t0, t1, o0, y0, o1, y1, on = 1, per = 1) => { const out = X[key] || (X[key] = []); for (let i = 0; i + 1 < rows.length; i++){ const p = rows[i], q = rows[i + 1]; if (p.t > t0 || q.t < t1 || i % per >= on) continue;
+      const V = (o, r) => typeof o === 'function' ? o(r) : o, pt = (r, o, y) => { const v = V(o, r), s = r.s + r.ns*v, t = r.t + r.nt*v; return P3(s, t, landH(s, t) + y); };
+      const A = pt(p, o0, y0), B = pt(p, o1, y1), C = pt(q, o0, y0), D = pt(q, o1, y1); out.push(...A, ...C, ...B, ...B, ...C, ...D); } };
+  const a = L.t0, z = L.t1, m = L.split, w = r => r.hw; for (const k of [-1, -.5, 0, .5]) band('road', a, z, r => r.hw*k, .07, r => r.hw*(k + .5), .07);   // (in four strips across, so it follows the ground)
+  for (let k = 0; k < 3; k++) band('road', -1441, -1480, r => r.hw + pchJoin(r.t)*k/3, .07, r => r.hw + pchJoin(r.t)*(k + 1)/3, .07);
+  const inc = [-1441, -1480];   // (no curb where the Incline comes in)
+  for (const sd of [-1, 1]) for (const [t0, t1] of sd > 0 ? [[a, inc[0]], [inc[1], z]] : [[a, z]]){ band('curb', t0, t1, r => sd*r.hw, .13, r => sd*(r.hw + .2), .13); band('walk', t0, t1, r => sd*(r.hw + .2), .12, r => sd*(r.hw + 1.8), .12); }
+  for (const sd of [-1, 1]){ for (const o of [4.25, 7.65]) band('white', a, m, sd*o - .06, .1, sd*o + .06, .1, 1, 5); for (const o of [4.8, 8]) band('white', m, z, sd*o - .06, .1, sd*o + .06, .1, 1, 5);
+    band('yellow', a, m + 12, sd*.8 - .07, .1, sd*.8 + .07, .1); band('yellow', m - 12, z, sd*1.6 - .06, .1, sd*1.6 + .06, .1); band('yellow', m - 12, z, sd*1.33 - .06, .1, sd*1.33 + .06, .1, 1, 5); }
+  for (const [t0, t1] of [[a - 20, -868], [-889, m + 12]]){ band('wall', t0, t1, -.3, .05, -.12, .45); band('wall', t0, t1, -.12, .45, -.08, .82); band('wall', t0, t1, -.08, .82, .08, .82); band('wall', t0, t1, .08, .82, .12, .45); band('wall', t0, t1, .12, .45, .3, .05); for (const t of [t0, t1]){ const q = rows.reduce((b, c) => Math.abs(c.t - t) < Math.abs(b.t - t) && c.t <= t0 && c.t >= t1 ? c : b, rows.find(c => c.t <= t0)), E = (o, y) => P3(q.s + o, q.t, landH(q.s, q.t) + y); X.wall.push(...E(-.3, .05), ...E(.3, .05), ...E(.1, .82), ...E(-.3, .05), ...E(.1, .82), ...E(-.1, .82)); } }   // (the barrier, open where cars turn into the beach lot)
+  const MT = { road: [0x45484d, 2], curb: [0xc4c0b8, 3], walk: [0xb4afa5, 3], white: [0xe8e8e2, 6, 1], yellow: [0xe0b030, 6, 1], wall: [0xbdb8ab, 0] };
+  for (const k in X){ const [color, po, basic] = MT[k], ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(X[k], 3)); ge.computeVertexNormals();
+    const mt = basic ? new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ color, roughness: .9, side: THREE.DoubleSide }); if (po){ mt.polygonOffset = true; mt.polygonOffsetFactor = mt.polygonOffsetUnits = -po; } const me = new THREE.Mesh(ge, mt); me.receiveShadow = true; grp.add(me); }
+  const pole = mergeGeometries([new THREE.CylinderGeometry(.08, .13, 9, 8).translate(0, 4.5, 0), new THREE.CylinderGeometry(.05, .06, 3, 6).rotateZ(Math.PI/2 - .18).translate(-1.45, 9.22, 0), new THREE.BoxGeometry(.75, .14, .3).translate(-3.1, 9.48, 0)]), at = [];
+  for (let t = -350, i = 0; t > -2350; t -= 32, i++){ const sd = i % 2 ? 1 : -1, s = pchMid(t) + sd*(pchHalf(t) + .9); if (t < -1430 && t > -1490) continue; at.push([s, t, sd]); }
+  const im = new THREE.InstancedMesh(pole, std(0x9aa0a3, .5, .4), at.length), d = new THREE.Object3D(); at.forEach(([s, t, sd], i) => { d.position.set(...P3(s, t, landH(s, t))); d.rotation.y = sd > 0 ? 0 : Math.PI; d.updateMatrix(); im.setMatrixAt(i, d.matrix); }); im.computeBoundingSphere(); grp.add(im);
   g.add(grp); }
 function buildFreewayFence(g, P3){ const tex = canvasTex(64, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = 'rgba(170,176,180,1)'; x.lineWidth = 3; for (let i = -64; i < 128; i += 16){ x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 64, 64); x.stroke(); x.beginPath(); x.moveTo(i + 64, 0); x.lineTo(i, 64); x.stroke(); } });
   const mesh = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: .3, side: THREE.DoubleSide, roughness: .5, metalness: .5 }), posts = [], geos = [], H = 2.1;
@@ -8574,7 +8605,7 @@ function buildCoast(){
   const at = (obj, s, t, lift = 0, h) => { const [x, y] = landXY(s, t); obj.position.set(x*U, (h ?? landH(s, t)) + lift, y*U); g.add(obj); return obj; };
   const P3 = (s, t, y) => { const [x, z] = landXY(s, t); return [x*U, y, z*U]; };
   // ---- the ground: in tiles 200 m long (so only the ones in view are drawn), finest on the bluff and around the Incline ----
-  { const S = [-7.6, -7, -6, -5, -4, -3, -2, -1.5, -1, -.5]; for (let v = 0; v < 40; v += 2) S.push(v); for (let v = 40; v < 300; v += 12) S.push(v); for (let v = 300; v < 416; v += 2.5) S.push(v); for (let v = 416; v <= 1260; v += 15) S.push(v);
+  { const S = [-7.6, -7, -6, -5, -4, -3, -2, -1.5, -1, -.5]; for (let v = 0; v < 40; v += 2) S.push(v); for (let v = 40; v < 184; v += 12) S.push(v); for (let v = 184; v < 300; v += 4) S.push(v); for (let v = 300; v < 416; v += 2.5) S.push(v); for (let v = 416; v <= 1260; v += 15) S.push(v);
     const Tl = []; for (let v = -2700; v < -2300; v += 20) Tl.push(v); for (let v = -2300; v < -1480; v += 10) Tl.push(v); for (let v = -1480; v < -1030; v += 4) Tl.push(v); for (let v = -1030; v < 200; v += 10) Tl.push(v); for (let v = 200; v <= 420; v += 20) Tl.push(v); for (let v = 460; v <= (SOUTHP.on ? 4800 : 3000); v += 40) Tl.push(v);   // (south: Ocean Park and Venice's flat beach)
     // stairwells down through a shop floor (Barnes & Noble): the ground must open up there, or you'd look down into... the ground
     const WELLS = promRooms().filter(r => r.down).map(r => { const a = r.fs, b = r.fs + r.inw*(r.D + .12); return [Math.min(a, b), Math.max(a, b), r.t0, r.t1, r.down.yB - 1.5]; });   // (under the whole store: the downstairs runs under all of it, and the street's ground cut through its rooms; a little past the back wall so the edge of the hole hides behind it)
@@ -8610,6 +8641,9 @@ function buildCoast(){
   const ROADKEY = ['asph', 'asph', 'asph', 'asph', 'asph', 'asph', 'paver', 'bike', 'asph', 'walk', 'walk'];
   for (const r of CITY.roads){ if (r.p.every(([s, t]) => onPierDeck(s, t) || (s < 380 && Math.abs(t) < 12))) continue;   // (the pier has its own deck)
     if (r.c === 6 && r.name === '3rd Street Promenade') continue;   // (paved facade to facade below)
+    if (r.c === 0 && r.p.some(([s, t]) => t < PCHL.t0 - 1 && t > PCHL.t1) && /Pacific Coast|Palisades Beach/.test(r.name)){   // (PCH: built by buildPCH; only the bits past its two ends are drawn here)
+      for (let i = 0; i < r.p.length - 1; i++){ const [a, b] = [r.p[i], r.p[i + 1]].sort((u, v) => u[1] - v[1]), cut = t => [lerp(a[0], b[0], (t - a[1])/(b[1] - a[1])), t]; pathSeg(a, b, 24);
+        if (b[1] > PCHL.t0 + 1) strip([a[1] < PCHL.t0 - 1 ? cut(PCHL.t0 - 1) : a, b], ROAD_W[0], 'asph'); else if (a[1] < PCHL.t1) strip([a, b[1] > PCHL.t1 + 1 ? cut(PCHL.t1 + 1) : b], ROAD_W[0], 'asph'); } continue; }
     if (r.name === 'California Incline'){ for (let i = 0; i < r.p.length - 1; i++) pathSeg(r.p[i], r.p[i + 1], 16); continue; }   // (built by buildIncline)
     if (r.c >= 1 && r.c <= 4){ strip(r.p, ROAD_W[r.c] + 5.4, 'conc', .035); strip(r.p, ROAD_W[r.c] + .36, 'curb', .045); }   // sidewalks along the streets, and the curb (a light edge the road sits inside)
     strip(r.p, ROAD_W[r.c], ROADKEY[r.c], r.c >= 9 ? .04 : r.c === 7 ? .05 : .06); }
@@ -8881,7 +8915,7 @@ function buildCoast(){
       for (const y of [.45, .85]){ const A0 = P3(a[0], a[1], ha + y), B0 = P3(b[0], b[1], hb + y), A1 = P3(a[0], a[1], ha + y + .08), B1 = P3(b[0], b[1], hb + y + .08); pos.push(...A0, ...B0, ...B1, ...A0, ...B1, ...A1); } }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: .9, side: THREE.DoubleSide })));
     const post = new THREE.Mesh(new THREE.BoxGeometry(.1, .95, .1), railM); post.position.y = .47; const pg = new THREE.Group(); pg.add(post); instanceOf(pg, posts); }
-  buildIncline(g, P3);
+  buildIncline(g, P3); buildPCH(g, P3);
   // ---- the McClure Tunnel's mouth, where PCH dives under the bluff just north of the pier ----
   { let best = null; for (const r of CITY.roads) if (r.c === 0) for (const q of [r.p[0], r.p[r.p.length - 1]]) if (q[0] > 300 && q[0] < 380 && q[1] < 0 && q[1] > -300 && (!best || q[1] > best[1])) best = q;
     const [ps, pt] = best || [336, -96], tun = new THREE.Group(), conc = std(0xd8d2c4, .8), base = landH(ps, pt - 2);
@@ -15453,11 +15487,11 @@ function buildTraffic(g){
   for (const xk of new Set(N.map(n => n.xk))){ const L = N.filter(n => n.xk === xk).sort((a, b) => a.s - b.s); for (let i = 0; i + 1 < L.length; i++){ const ow = xk === 'colorado' && L[i + 1].s <= AVES.fifth + 1; link(ow ? L[i + 1] : L[i], ow ? L[i] : L[i + 1], xk, 'ew', ow); } }
   TRAF.nodes = N.filter(n => n.out.length); TRAF.portals = TRAF.nodes.filter(n => n.deg < 4); TRAF.edges = TRAF.nodes.flatMap(n => n.out); TRAF.gridMax = 320;
   // ---- set routes: PCH both ways, up and down the Incline (through the McClure Tunnel), out Wilshire and Santa Monica Blvd; the buses
-  const I = INCLINE.p, pchS = [[318, -1300], [329, -1000], [330, -600], [tps - 2, tpt - 30]], incDown = [...I, [300, -1470], ...pchS], incUp = [...[...pchS].reverse(), [300, -1470], ...[...I].reverse()];
-  const pchN = [[tps, tpt - 4], [330, -600], [329, -1000], [318, -1300], [307, -1600], [292, -1900], [262, -2200], [230, -2450]], C = XST.colorado, S7 = N.find(n => n.ns === '7th Street')?.s ?? 1020;
+  const I = INCLINE.p, pchS = [...PCHL.p.filter(q => q[0] > -1440).reverse().map(([t, s]) => [s, t]), [tps - 2, tpt - 30]], incDown = [...I, [300, -1470], ...pchS], incUp = [...[...pchS].reverse(), [300, -1470], ...[...I].reverse()];
+  const pchN = [[tps, tpt - 4], ...PCHL.p.map(([t, s]) => [s, t])], C = XST.colorado, S7 = N.find(n => n.ns === '7th Street')?.s ?? 1020;
   const along = (ns, k, dir) => { const L = N.filter(n => n.ns === ns).sort((a, b) => a.t - b.t).map(n => [n.s, n.t]); return dir > 0 ? L : L.reverse(); };
   const ROUTES = [
-    { p: pchN, off: 5, v: 20, n: 9 }, { p: [...pchN].reverse(), off: 5, v: 20, n: 9 }, { p: pchN, off: 8.2, v: 21, n: 6 }, { p: [...pchN].reverse(), off: 8.2, v: 21, n: 6 },   // (PCH: three lanes each way, 45 mph)
+    { p: pchN, off: 6.2, v: 20, n: 9 }, { p: [...pchN].reverse(), off: 6.2, v: 20, n: 9 }, { p: pchN, off: 2.9, v: 21, n: 6 }, { p: [...pchN].reverse(), off: 2.9, v: 21, n: 6 },   // (PCH: three lanes each way, 45 mph)
     { p: [[O, C], [O, XST.california], ...incDown.slice(1), [tps, tpt], TE, [O + 10, C + 6], [O, C]], off: 2.8, v: 11, n: 4, hide: 'tunnel' },
     { p: [[O, C + 2], TE, [tps, tpt], ...incUp, [O, XST.california], [O, C + 2]], off: 2.8, v: 11, n: 4, hide: 'tunnel' },
     { p: [[S7, XST.wilshire], [1250, XST.wilshire]], off: 2, v: 12, n: 5 }, { p: [[1250, XST.wilshire], [S7, XST.wilshire]], off: 2, v: 12, n: 5 },

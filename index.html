@@ -5497,7 +5497,30 @@ function sfReality(D){
   // were towed to the Mare Island Coal Sheds in Aug 2025 and come back when it reopens. (The scow schooner Alma is assumed to have gone with them.)
   D.poi = (D.poi || []).filter(p => !/ESTIMATED|^Alma /.test(p[0])); D.poi.push(['Hyde Street Pier (closed for rebuilding)', -560, 150]);
   for (const B of D.b) if (B.n === 'Alma') B.gone = true;
-  D.shops = (D.shops || []).filter(sh => !(D.b[sh[4]]?.gone)); }
+  D.shops = (D.shops || []).filter(sh => !(D.b[sh[4]]?.gone));
+  sfShopsNow(D); }
+/* Jefferson Street and Pier 39 storefronts as they are now (checked Nov 29, 2026 against each business's Google Maps listing, and Pier 39's own
+   shop and dining directory, pier39.com). OpenStreetMap still had shops that are gone: Google lists them "Permanently closed" (Blazing Saddles at 465
+   Jefferson, Mango Crazy, the Jefferson Starbucks), "Temporarily closed" (San Francisco Bicycle Rentals), or has nothing on Jefferson under that name
+   any more (the rest), and Pier 39's directory no longer lists them. Shops that opened since are added at Google's map pin. */
+const SF_SHOPS_GONE = new Set(['Blazing Saddles', 'San Francisco Bicycle Rentals', 'San Francisco Battleground', 'Quickly', 'Pepper Palace', 'Nautical Antiques', 'California City Wear',
+  'California Smiles', 'Cable Car Souvenirs', 'Eden Fine Art', '$10 Hoodie Store', 'Krispy Krunchy Chicken', 'Harley Davidson', 'Aquamassage', 'Lush', 'Mango Crazy',
+  // Pier 39 (not in its directory)
+  'Old Tyme Treats', 'Rock Shop', 'Ride the Flyer', 'The Flyer', 'Whale Tours', 'Mrs. Fields', 'Scentchips', 'The Hook', 'Golden Gate', 'Pier 39 Boat Rides', 'Solve-It',
+  'Charms By The Bay', 'Hot Licks', 'Biscoff', 'Carmel Honey Company', 'Swarovski', 'Green Planet CBD', "Lefty's", 'Happy Bubbles', 'Bow Wow', 'Alpaca Fashion', 'Hidden Dragon',
+  '7D Experience', '7D Ride Experience', 'Bliss', 'Lorenzo’s Pizzeria']);
+// renamed since the map was drawn: Pier 39's gelato counter is Atalia's Gelato, Houdini's became the Magic Shop by Vanishing Inc., and the fairy shop is Fairies and Fables (a guess that it's the same spot)
+const SF_SHOPS_RENAME = { 'Gelato': "Atalia's Gelato", 'Houdini’s Magic Shop': 'Magic Shop by Vanishing Inc.' }, SF_SHOPS_RENAME_AT = [['Fairy Tales', 462, 161, 'Fairies and Fables']];
+// opened since (Google Maps pins, Nov 2026; Krispy Kreme's pin sits 16 m back from the street, so its sign is put on the Jefferson front next to Little Sweet), in SF meters: [name, kind, x, y, facing x, facing y, [sign, letters]]
+const SF_SHOPS_NEW = [["Raising Cane's", 'food', -34.6, -36.7, 0, 1, ['#c8102e', '#ffd200']], ['Everett and Jones Barbeque', 'food', -191.8, -25.2, 0, -1, ['#3b1f14', '#f2c14e']],
+  ["Nation's Giant Hamburgers", 'food', 94.8, -29.0, 0, 1, ['#c62828', '#ffffff']], ['Krispy Kreme', 'bakery', -228, -58, 0, 1, ['#00704a', '#ffffff']],
+  ['Only In California', 'gift', -250.8, -18.1, 0, -1, null], ['Sweet Heaven', 'candy', 221.0, 13.4, 0, -1, ['#e91e63', '#ffffff']], ['Chowder Hut', 'seafood', 8.9, 48.6, -1, 0, ['#1b5e20', '#ffffff']]];
+function sfShopsNow(D){
+  D.shops = D.shops.filter(sh => !SF_SHOPS_GONE.has(sh[0]) && !(sh[0] === 'Starbucks' && Math.hypot(sh[2] - 237.5, sh[3] - 11.5) < 3));   // (the Jefferson Street Starbucks; the one up on Columbus stays)
+  for (const sh of D.shops){ if (SF_SHOPS_RENAME[sh[0]]) sh[0] = SF_SHOPS_RENAME[sh[0]]; for (const [a, x, y, b] of SF_SHOPS_RENAME_AT) if (sh[0] === a && Math.hypot(sh[2] - x, sh[3] - y) < 3) sh[0] = b; }
+  for (const [name, kind, x, y, fx, fy, col] of SF_SHOPS_NEW){ let bi = D.b.findIndex(B => !B.gone && sfInPoly(B.p, x, y));
+    if (bi < 0){ let bd = 12; D.b.forEach((B, i) => { if (B.gone) return; const n = B.p.length/2; for (let k = 0; k < n; k++){ const ax = B.p[k*2], ay = B.p[k*2 + 1], bx = B.p[((k + 1) % n)*2], by = B.p[((k + 1) % n)*2 + 1], L2 = (bx - ax)**2 + (by - ay)**2 || 1, u = clamp(((x - ax)*(bx - ax) + (y - ay)*(by - ay))/L2, 0, 1), d = Math.hypot(x - ax - u*(bx - ax), y - ay - u*(by - ay)); if (d < bd){ bd = d; bi = i; } } }); }
+    D.shops.push([name, kind, x, y, bi, fx, fy, col]); } }
 // the wharves' and piers' plank decks: weathered boards about 20 cm wide with dark gaps, in world meters (one tile = 4 m)
 function sfPlankMat(){ if (SF.plankMat) return SF.plankMat; const t = canvasTex(256, 256, (x, w, h) => { const R = mulberry(31); for (let i = 0; i < 20; i++){ const v = R(); x.fillStyle = `rgb(${120 + v*30 | 0},${104 + v*26 | 0},${86 + v*22 | 0})`; x.fillRect(0, i*12.8, w, 12.8);
     x.fillStyle = 'rgba(40,30,22,.75)'; x.fillRect(0, i*12.8, w, 1.6); const cut = R()*w; x.fillRect(cut, i*12.8, 1.6, 12.8); for (let k = 0; k < 14; k++){ x.fillStyle = R() < .5 ? 'rgba(60,45,35,.18)' : 'rgba(220,205,180,.12)'; x.fillRect(R()*w, i*12.8 + 2 + R()*9, 10 + R()*40, 1); } } });
@@ -5603,6 +5626,9 @@ function sfWheel(g, W3){ const L = SF.LAND, white = std(0xf2f3f4, .45, .35), ste
   const axle = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, 5, 12), steel); axle.rotation.x = Math.PI/2; legs.add(axle);
   const bed = new THREE.Mesh(new THREE.BoxGeometry(24, 1.2, 9.5), dark); bed.position.y = -SFW.hub + .6; legs.add(bed);
   const plat = new THREE.Mesh(new THREE.BoxGeometry(9, .9, 5), std(0x8d949a, .7)); plat.position.set(0, -SFW.hub + .45, 6.6); legs.add(plat);   // (the boarding platform, on the Jefferson side)
+  { const pm = std(0x8d949a, .7), ramp = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(3, .9), .2, 2.4), pm); ramp.position.set(6, -SFW.hub + .45, 6.6 + 1.25); ramp.rotation.z = -Math.atan2(.9, 3); legs.add(ramp);   // (a ramp up its east end, clear of the ticket booth: a guess)
+    const y0 = SFW.y - 4.1, d = { x0: SFW.x + 7.5, y0, ux: -1, uy: 0, nx: 0, ny: -1, L: 12, d: 5, st: 3, z: L + .9 }; d.bx0 = SFW.x - 4.5; d.bx1 = SFW.x + 7.5; d.by0 = y0 - 5; d.by1 = y0;   // (you can walk up onto the boarding platform)
+    (SF.decks || (SF.decks = [])).push(d); }
   root.add(bakeByMat(legs));
   // the gondolas: closed white capsules with tinted glass all round, hanging level as the wheel turns
   const cab = new THREE.CapsuleGeometry(1.05, 1.1, 4, 10); cab.rotateZ(Math.PI/2);
@@ -5668,6 +5694,19 @@ for (const P of PLACES) for (const pk of P.packs) pk.place = P;
 const placeAtX = wx => PLACES.find(P => wx > P.X + P.span[0] && wx < P.X + P.span[1]) || null;   // (world meters)
 const placeLocal = (P, wx, wz) => [wx - P.X, P.Z - wz];
 const packAt = (P, x, y) => P.packs.find(pk => x > pk.box[0] && x < pk.box[2] && y > pk.box[1] && y < pk.box[3]) || null;
+/* Yerba Buena Gardens' Upper Terrace (Dec 1): the long raised garden walk between the Esplanade and Howard Street, on top of Moscone North's
+   Howard Street lobby, with the Martin Luther King Jr. Memorial falls pouring off its north edge (the falls are 20 ft high, so the terrace is
+   about that above the Esplanade). Its outline in the hotel's axes, read off Google's satellite view with right-click coordinates
+   (37.784178,-122.402484 at the west end by the Metreon, 37.784797,-122.401498 at the east end by YBCA, 37.783955,-122.402097 on the Howard
+   Street edge): from the Metreon to the Yerba Buena Center for the Arts, from the falls to Howard Street. The Sister City Gardens, flowering plants
+   from San Francisco's 18 sister cities, run its whole length (yerbabuenagardens.com); Joyride Pizza's kiosk stands on it (OpenStreetMap).
+   The map's small things up on it (planters, the kiosk, a canopy) and its trees are taken off the ground and drawn on top instead. */
+const YBG_TERR = { name: 'Yerba Buena Gardens Upper Terrace', a0: -17, a1: 88, b0: -274, b1: -229.5 };
+const ybgPoly = () => { const T = YBG_TERR; return [[T.a0, T.b0], [T.a1, T.b0], [T.a1, T.b1], [T.a0, T.b1]].map(([a, b]) => mqXY(a, b)); };
+const ybgZT = pk => packE(pk, ...mqXY(21.6, -229.5)) + 6.25;   // (the top of the MLK falls)
+function ybgTerracePrep(pk, D){ const T = ybgPoly(), inT = (x, y) => inPoly(T, x, y);
+  D.b = (D.b || []).filter(b => { if (!b.p?.length) return true; let cx = 0, cy = 0; for (const [x, y] of b.p){ cx += x/b.p.length; cy += y/b.p.length; } return !inT(cx, cy); });
+  D.trees = (D.trees || []).filter(t => !inT(t[0], t[1])); D.b.push({ p: T, h: 7, k: 'other', n: YBG_TERR.name }, { p: [[-5, -263], [12, -263], [12, -255], [-5, -255]].map(([a, b]) => mqXY(a, b)), h: 3.7, k: 'other', n: 'Joyride Pizza' }); }
 function packE(pk, x, y){ const E = pk.data.E, fi = clamp((x - E.x0)/E.dx, 0, E.nx - 1.001), fj = clamp((y - E.y0)/E.dy, 0, E.ny - 1.001), i = fi|0, j = fj|0, u = fi - i, v = fj - j, H = E.h, k = j*E.nx + i;
   return (H[k]*(1 - u) + H[k + 1]*u)*(1 - v) + (H[k + E.nx]*(1 - u) + H[k + E.nx + 1]*u)*v; }
 function packMask(pk, x, y){ const M = pk.mask; if (!M) return 0; const i = Math.floor((x - M.x0)/2), j = Math.floor((M.y1 - y)/2); return i < 0 || j < 0 || i >= M.W || j >= M.H ? 0 : M.m[j*M.W + i]; }   // (1: river or pond, 2: a bridge over it)
@@ -5709,6 +5748,7 @@ function prepPack(pk, D){ pk.data = D; D.E.h = Float32Array.from(D.E.h); const [
     for (const r of D.rd || []) if (r.br && r.p?.length > 1){ g.strokeStyle = '#00ff00'; g.lineWidth = Math.max(1.5, (roadW(r) + 1)/2); g.beginPath(); r.p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); g.stroke(); }
     const px = g.getImageData(0, 0, W, H).data, m = new Uint8Array(W*H); for (let k = 0; k < W*H; k++) m[k] = px[k*4 + 1] > 127 ? 2 : px[k*4] > 127 ? 1 : 0; pk.mask = { m, W, H, x0: bx0, y1: by1 }; }
   if (pk.id === 'marquis'){ pitPrep(pk);
+    ybgTerracePrep(pk, D);
     // The Emporium's Beaux-Arts front on Market (Albert Pissis, 1896, kept when the store behind it was rebuilt): the middle third of the
     // block between 4th and 5th, seven storeys (KPF's Bloomingdale's project page), in front of the mall that rises behind it (San Francisco Centre:
     // emptied out from 2023 and closed for good on Jan 24, 2026, Wikipedia; a buyer was picked in Oct 2026). The map has the
@@ -5725,7 +5765,9 @@ function prepPack(pk, D){ pk.data = D; D.E.h = Float32Array.from(D.E.h); const [
     if (pk.place?.style === 'sf' && !b.h && (b.k === 'train_station' || /Station|Platform|Concourse/.test(b.n || '') || b.n === 'George R Moscone Convention Center')) continue;   // (the map's outlines of the subway stations, their platforms and Moscone's halls under Howard Street are underground: without a height they'd stand up as 7.5 m slabs over Market Street and Union Square)
     if (pk.pit && x1 > -390 && x0 < -315 && y1 > -190 && y0 < -140 && (b.k === 'elevator' || b.n === 'Cable Car Coffee' || b.n === 'San Francisco Visitor Information Center')) continue;   // (down in Hallidie Plaza's pit, under the street: built in buildPit)
     if (pk.place?.style === 'sf' && b.n === 'Metreon') B.h = 26;
-    if (pk.place?.style === 'sf' && b.n === 'Moscone Convention Center West') B.h = 33.5;   // (three levels, about 110 ft, per its curtain-wall builder Enclos and Gensler; the map said 50 m)
+    if (pk.place?.style === 'sf' && b.n === 'Moscone Convention Center West') B.h = 33.5;
+    if (pk.place?.style === 'sf' && b.n === YBG_TERR.name){ B.hero = true; B.h = ybgZT(pk) - B.base - .3; }
+    if (pk.place?.style === 'sf' && b.n === 'Joyride Pizza' && b.h === 3.7 && !b.id){ B.hero = true; B.h = ybgZT(pk) + 3.4 - B.base - .3; }   // (its kiosk up on the terrace)   // (Yerba Buena Gardens' Upper Terrace: you walk on top of it; drawn in buildSomaHeroes)   // (three levels, about 110 ft, per its curtain-wall builder Enclos and Gensler; the map said 50 m)
     if (pk.place?.style === 'sf'){ const hero = { 'Saint Patrick Catholic Church': 23, 'Contemporary Jewish Museum': 15, 'San Francisco Museum of Modern Art': 50, 'Apple Union Square': 15, 'The Emporium': 33 }[b.n]; if (hero){ B.hero = true; B.h = hero; } }   // (built in buildSomaHeroes; the height here is what you bump into)   // (the map says 50 m; the Metreon has 4 floors (Wikipedia), tall cinema floors: about 26 m)
     if (mqOuter){ if (b === mqOuter) continue; if (inPoly(mqOuter.p, (x0 + x1)/2, (y0 + y1)/2)) B.mq = b.h >= 100 ? 'tower' : 'pod'; }
     if (b.k === 'roof' || b.k === 'getty_roof' || (pk.id === 'resort' && !b.n && Math.abs(x0 - 96) < 2 && Math.abs(y0 - 143) < 2)){ B.canopy = true;   /* (the Matterhorn's loading station is an open shed you walk into) */ B.h = 4.2; B.top = B.base + 4.5; pk.blds.push(B); continue; }   // (a roof on posts over a walkway or a queue: you walk under it)
@@ -6443,7 +6485,7 @@ function buildSomaHeroes(pk, g, W3){ const P3 = (a, b, z) => W3(...mqXY(a, b), z
     { const r = 7.6, q = new THREE.CylinderGeometry(r, r, 18, 32, 1, true); q.translate(...P3(193.5, -202, z0 + 24 + 9)); add(M.stripe, q); const top = new THREE.CircleGeometry(r, 32); top.rotateX(-Math.PI/2); top.rotateZ(.35); top.translate(...P3(193.5, -202, z0 + 41)); add(M.glass, top); }
     box(M.white, 240, -225, z0, 54, 106, 50); box(M.white, 197, -255, z0, 29, 46, 32); box(M.glass, 182.45, -202, z0, .2, 14, 4.5); }
   // ---- the footbridge over Howard Street from the gardens to Moscone South (OpenStreetMap's bridge at this spot; its height over the street a guess) ----
-  { const a = 59, b0 = -268, b1 = -310, h = Math.max(gnd(a, b0), gnd(a, b1)) + 6.4, L = b0 - b1; box(M.stone, a, (b0 + b1)/2, h - .5, 4.6, L, .5); for (const s2 of [-1, 1]){ box(M.water, a + s2*2.25, (b0 + b1)/2, h, .05, L, 1.1); box(M.stone, a + s2*2.3, (b0 + b1)/2, h + 2.6, .25, L, .25); for (let b = b1; b <= b0 + .01; b += L/8) box(M.stone, a + s2*2.3, b, h, .22, .22, 2.7); }
+  { const a = 59, b0 = -274, b1 = -310, h = ybgZT(pk), L = b0 - b1;   // (it leaves the Upper Terrace at the terrace's own height) box(M.stone, a, (b0 + b1)/2, h - .5, 4.6, L, .5); for (const s2 of [-1, 1]){ box(M.water, a + s2*2.25, (b0 + b1)/2, h, .05, L, 1.1); box(M.stone, a + s2*2.3, (b0 + b1)/2, h + 2.6, .25, L, .25); for (let b = b1; b <= b0 + .01; b += L/8) box(M.stone, a + s2*2.3, b, h, .22, .22, 2.7); }
     for (const b of [b0 - 6, b1 + 6]) for (const s2 of [-1, 1]) box(M.stone, a + s2*1.6, b, gnd(a, b) - .2, .7, .7, h - gnd(a, b) - .3); }
   // ---- the MLK Memorial falls (Dec 1: 50 ft wide and 20 ft high, KQED and Secret SF; it was drawn 21 m wide and 6.6 m high) ----
   { const a = 21.6, b = -227.5, z0 = gnd(a, b - 2) - .2; box(M.granite, a, b - .9, z0, 15.2, 1.8, 6.1); box(M.granite, a, b + .35, z0 + 6.1, 15.6, .7, .35);
@@ -6485,7 +6527,40 @@ function buildSomaHeroes(pk, g, W3){ const P3 = (a, b, z) => W3(...mqXY(a, b), z
       const W = pk.blds.find(b => b.n === 'San Francisco Centre (closed)'); if (W){ const zt = W.top - .3, dome = new THREE.MeshStandardMaterial({ color: 0x7fa39b, roughness: .15, metalness: .45 }), rib = std(0x4c5b58, .5, .5);
         cyl(sto, -250, 42, zt, 13.6, 2.4, 32); const q = new THREE.SphereGeometry(15.5, 32, 8, 0, Math.PI*2, 0, 1.05); q.translate(...P3(-250, 42, zt + 2.4 - 15.5*Math.cos(1.05))); add(dome, q);
         for (let k = 0; k < 16; k++){ const t = k*Math.PI/8, r = q.parameters.radius; const rq = new THREE.TorusGeometry(r + .05, .12, 4, 24, 1.05); rq.rotateZ(Math.PI/2 - 1.05); rq.rotateY(t); rq.translate(...P3(-250, 42, zt + 2.4 - r*Math.cos(1.05))); add(rib, rq); } } } }
+  ybgTerrace(pk, g, box, cyl, add, gnd, P3, M);
   for (const [m, arr] of parts){ const me = new THREE.Mesh(mergeGeometries(arr), m); me.castShadow = me.receiveShadow = true; g.add(me); } }
+// the Upper Terrace (see YBG_TERR): its body, the paver top, the Sister City Gardens' beds, trees, Joyride Pizza's kiosk, the railing along
+// the Esplanade side and two flights of stairs down to the Esplanade beside the falls (where the stairs are, and their width, is a guess)
+function ybgTerrace(pk, g, box, cyl, add, gnd, P3, M){ const T = YBG_TERR, ZT = ybgZT(pk), am = (T.a0 + T.a1)/2, bm = (T.b0 + T.b1)/2, LA = T.a1 - T.a0, LB = T.b1 - T.b0, zlo = Math.min(gnd(T.a0, T.b0), gnd(T.a1, T.b0), gnd(T.a0, T.b1), gnd(T.a1, T.b1)) - .4;
+  const conc = std(0xcdc4b4, .85), lobby = std(0x5f7684, .12, .5), soil = std(0x4a3a2c, .95), rail = std(0x6c6f70, .4, .6), leaf = [std(0x3f6b3a, .8), std(0x557a3c, .8), std(0x2f5a3a, .8)], bloom = [std(0xd96aa7, .7), std(0xb38bd6, .7), std(0xf1c84b, .7), std(0xe8eef0, .7), std(0xe36a4c, .7)];
+  const pav = new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (x, w, h) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++){ x.fillStyle = (i + j) % 2 ? '#bdb6a8' : '#d9d3c6'; x.fillRect(i*32, j*32, 32, 32); } x.strokeStyle = 'rgba(90,85,78,.35)'; for (let i = 0; i <= 128; i += 32){ x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 128); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(128, i); x.stroke(); } }), roughness: .9 });
+  pav.map.wrapS = pav.map.wrapT = THREE.RepeatWrapping; pav.map.repeat.set(LA/4, LB/4);
+  box(conc, am, bm, zlo, LA, LB, ZT - zlo - .05);   // (the body: Moscone North's lobby and the memorial under it)
+  { const q = new THREE.PlaneGeometry(LA, LB); q.rotateX(-Math.PI/2); q.rotateY(Math.PI/4); q.translate(...P3(am, bm, ZT + .01)); add(pav, q); }   // (the checkered pavers on top)
+  box(lobby, am + 6, T.b0 - .06, gnd(am, T.b0 - 2) - .1, LA - 30, .12, ZT - gnd(am, T.b0 - 2) - 1.2);   // (Moscone North's glass lobby front on Howard Street)
+  box(conc, am, T.b0 - .3, ZT - 1.3, LA, .6, 1.3); box(conc, am, T.b1 + .3, ZT - 1, LA, .6, 1);   // (the edge bands)
+  // the railing along the Esplanade side, open at the two stairs and behind the falls' cap
+  const STAIRS = [[5, 11.5], [31.5, 38]], gaps = [...STAIRS, [13.8, 29.4]].sort((p, q) => p[0] - q[0]); let a = T.a0 + .3;
+  for (const [g0, g1] of [...gaps, [T.a1 - .3, T.a1]]){ if (g0 > a + .5){ box(rail, (a + g0)/2, T.b1 - .15, ZT + 1.05, g0 - a, .08, .08); for (let k = a; k <= g0 + .01; k += 1.8) box(rail, Math.min(k, g0), T.b1 - .15, ZT, .07, .07, 1.1); } a = g1; }
+  // the stairs down to the Esplanade, a step 18 cm up and 30 cm deep, with a railing each side; each step is also a deck you stand on
+  const decks = pk.decks || (pk.decks = []);
+  for (const [s0, s1] of STAIRS){ const zb = packE(pk, ...mqXY((s0 + s1)/2, T.b1 + 12)), n = Math.max(2, Math.ceil((ZT - zb)/.18)), rise = (ZT - zb)/n;
+    for (let k = 1; k < n; k++){ const h = ZT - k*rise, b0 = T.b1 + (k - 1)*.3, b1 = b0 + .3; box(conc, (s0 + s1)/2, (b0 + b1)/2, zb - .2, s1 - s0, .3, h - zb + .2);
+      decks.push({ p: [[s0, b0], [s1, b0], [s1, b1], [s0, b1]].map(([u, v]) => mqXY(u, v)), h }); }
+    const bEnd = T.b1 + (n - 1)*.3; for (const ar of [s0 + .05, s1 - .05]){ const v0 = new THREE.Vector3(...P3(ar, T.b1, ZT + 1)), v1 = new THREE.Vector3(...P3(ar, bEnd, zb + 1)), q = new THREE.BoxGeometry(.07, .07, v0.distanceTo(v1));
+      q.applyMatrix4(new THREE.Matrix4().lookAt(v0, v1, new THREE.Vector3(0, 1, 0)).setPosition(v0.clone().add(v1).multiplyScalar(.5))); add(rail, q); } }
+  // the Sister City Gardens: 18 raised beds of flowering shrubs, one for each sister city, in two rows down the terrace (bed sizes and spacing a guess)
+  { const R = mulberry(118); let n = 0; for (const bb of [-238.5, -251]) for (let k = 0; k < 9; k++){ const a0 = T.a0 + 21 + k*7.4; if (a0 > T.a1 - 4) continue; n++;
+      box(conc, a0, bb, ZT, 5.6, 3.2, .5); box(soil, a0, bb, ZT + .45, 5.2, 2.8, .1);
+      for (let j = 0; j < 7; j++){ const q = new THREE.IcosahedronGeometry(.45 + R()*.4, 0); q.scale(1, .75, 1); q.translate(...P3(a0 - 2.2 + R()*4.4, bb - 1.1 + R()*2.2, ZT + .75)); add(j < 3 ? leaf[j % 3] : bloom[(n + j) % bloom.length], q); } } }
+  // trees on the terrace: saucer magnolias and Tasmanian tree ferns among the beds (a tree tour of the gardens lists them; spots a guess)
+  { const R = mulberry(77), trunk = std(0x5b4636, .9); for (let k = 0; k < 9; k++){ const a0 = T.a0 + 24 + k*7.4 + 3.7, bb = -244.8 + (R() - .5)*2; if (a0 > T.a1 - 3) continue; const fern = k % 3 === 1;
+      cyl(trunk, a0, bb, ZT, fern ? .22 : .16, fern ? 2.6 : 2.2, 6); const q = fern ? new THREE.ConeGeometry(2.1, 1, 9, 1, true) : new THREE.IcosahedronGeometry(1.9, 1); if (fern) q.rotateX(Math.PI); else q.scale(1, .8, 1); q.translate(...P3(a0, bb, ZT + (fern ? 2.9 : 3.4))); add(fern ? leaf[2] : (k % 2 ? bloom[0] : leaf[1]), q); } }
+  // Joyride Pizza's kiosk at the west end (OpenStreetMap's outline: about 19 by 10 m and 3.7 m high), with its name as text
+  { const KA = 3.5, KB = -259, kio = std(0xeeeae2, .7); box(kio, KA, KB, ZT, 17, 8, 3.4); box(std(0x2b2b2b, .6), KA, KB, ZT + 3.4, 17.6, 8.6, .3); box(M.glass, KA, KB + 4.03, ZT + .9, 12, .06, 1.9);
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(6, .9), new THREE.MeshBasicMaterial({ map: labelTex('Joyride Pizza', '#e2412f', '#ffffff', 512, 80, 54) })); sg.position.set(...P3(KA, KB + 4.36, ZT + 3.1)); sg.rotation.y = Math.PI/4 + Math.PI; g.add(sg); }
+  // the name at the top of the stairs
+  { const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.2, .7), new THREE.MeshBasicMaterial({ map: labelTex('Sister City Gardens', '#2f4a36', '#f3efe2', 512, 84, 46) })); sg.position.set(...P3(40.5, T.b1 - .5, ZT + 1.6)); sg.rotation.y = Math.PI/4 + Math.PI; g.add(sg); } }
 /* Market Street from 3rd to Powell, as it is (2026): the red brick sidewalks with a granite curb (the Better Market Street rebuild stopped
    at 5th Street and put off replacing the brick), the F-line's two streetcar tracks down the middle, and the Path of Gold light standards
    (1916: tall bronze-green poles with three lamps on a trident top) along both curbs. Market runs along the hotel's a axis about 100 m up
@@ -6717,6 +6792,7 @@ function sfCableRide(toWharf){ if ((save.coins || 0) < 9){ banner('🚋 9 coins 
   setTimeout(() => zapTo(PHONE_BOOTHS.find(b => b.id === (toWharf ? 'sf-cablewharf' : 'sf-cabledown'))), 1400); }
 // downtown, the real way: [x, y, radius, label, title, what]
 const SOMA_SPOTS = [[171.3, -140.8, 14, '💧 The Martin Luther King Jr. Memorial', '💧 Martin Luther King Jr. Memorial', 'A wide waterfall in Yerba Buena Gardens. Walk in behind the falling water: his words are etched on glass panels there, in English and other languages'],
+  [198, -148.5, 18, '🌸 Sister City Gardens', '🌸 The Sister City Gardens, on the Upper Terrace', "Flowering plants from San Francisco's 18 sister cities, the whole length of the terrace above the MLK falls. Take the stairs beside the falls. Free, open 6 AM to 10 PM"],
   [320.6, 14, 42, '🎨 SFMOMA', '🎨 SFMOMA, the San Francisco Museum of Modern Art', 'Adults $30, 18 and under free (with a ticket). Open 10 to 5, Thursdays noon to 8, closed Wednesdays'],
   [-294.6, 237.4, 48, '🗽 Union Square', '🗽 Union Square', 'The plaza in the middle of the shopping streets. The column in the center, the Dewey Monument (1903), has Victory on top'],
   [58.2, -27.2, 16, '⛪ St. Patrick Church', '⛪ St. Patrick Church', 'The red-brick church right next to the Marquis, built in 1872 and rebuilt after the 1906 earthquake and fire'],

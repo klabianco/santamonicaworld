@@ -3085,7 +3085,7 @@ const OCEAN_C = (() => { const E = CITY.E, out = new Float32Array(E.nt).fill(AVE
 const parkCurb = t => { const E = CITY.E, j = clamp(Math.round((t - E.t0)/E.dt), 0, E.nt - 1); return OCEAN_C[j] - (t > XST.california ? 12 : 8); };   // (Palisades Park's edge at the Ocean Ave curb: Survey Nov 2026)
 function fenceS(t, inner){ const E = CITY.E, fj = (t - E.t0)/E.dt, j = Math.floor(fj); if (j < 0 || j >= E.nt - 1) return NaN; const F = inner ? FENCE_IN : FENCE, a = F[j], b = F[j + 1]; return isNaN(a) || isNaN(b) ? NaN : lerp(a, b, fj - j); }
 function fenceCross(x0, y0, x1, y1){ const [s0, t0] = landST(x0, y0), [s1, t1] = landST(x1, y1), t = (t0 + t1)/2, f = fenceS(t); if (isNaN(f)) return false;
-  return (s0 - f)*(s1 - f) <= 0 && s0 !== s1 && !inclineAt(f, t); }   // (the Incline goes through it)
+  return (s0 - f)*(s1 - f) <= 0 && s0 !== s1 && !inclineAt(f, t) && !overNear(f, t, 1.6); }   // (the Incline goes through it)
 function fenceBack(o, x0, y0){ if (!(o.jumpY > 3) && fenceCross(x0, y0, o.x, o.y)){ o.x = x0; o.y = y0; o.vx = o.vy = 0; } }
 // The California Incline (from OpenStreetMap): from Ocean Avenue at California, through the park and down the bluff face to PCH
 const INCLINE = { w: 6.5, lw: 5.31, p: [[404.3, -1045.5], [391.9, -1046.8], [383.7, -1048.7], [376.8, -1052.1], [371.1, -1058], [368, -1065.2], [367, -1069.9], [351.2, -1316.6], [347.5, -1342.5],
@@ -3105,7 +3105,7 @@ function incNear(s, t){   // { a: meters down from the top, off: meters from its
 function inclineAt(s, t){   // { d: INCLINE.w at its edge, less on it, more outside, h: the road's height there, a, off } (or null when it's far)
   if (s < 292 || s > 412 || t > -1028 || t < -1474) return null;
   const q = incNear(s, t); return q.ex > 1.5 ? null : { d: INCLINE.w + q.ex, a: q.a, off: q.off, h: incH(q.a) }; }
-function incBarrier(x0, y0, x1, y1){ const p = inclineAt(...landST(x0, y0)), q = p && inclineAt(...landST(x1, y1)); return !!q && q.a > 26 && q.a < 316 && (p.off - 5.1)*(q.off - 5.1) < 0; }   // (the concrete barrier between the cars and the bike lanes)
+function incBarrier(x0, y0, x1, y1){ const p = inclineAt(...landST(x0, y0)), q = p && inclineAt(...landST(x1, y1)); return !!q && !(walkRef < 1e6 && walkRef > q.h + 2) && q.a > 26 && q.a < 316 && (p.off - 5.1)*(q.off - 5.1) < 0; }   // (the concrete barrier between the cars and the bike lanes)
 // The pier (OpenStreetMap): the bridge down from Ocean and Colorado, then the deck, level on its pilings, across the sand and on out over the water (about 240 m past the waterline)
 const PIER_L = { s0: -243, s1: 262, s2: 366, h0: 8.5, h1: 8.5 }; PIER_L.h2 = smElev(PIER_L.s2, 9.1);   // (where the temporary bridge meets Ocean Ave)
 const pierSides = s => s > 257 ? [6.9, 11.3] : s > 227 ? [-5, Math.max(11.4, lerp(7, 89, (257 - s)/30))] : s > -68 ? [s > 102 && s < 132 ? -23 : s > 135 && s < 157 ? -7 : -5, 89] : s > -188 ? (s > -161 && s < -140 ? [-12, 12] : [-5, 6.3]) : s > -210 ? [-26, 19] : [-35, 19];   // the deck's edges (t), from the survey: the bridge, the wide deck (Bubba Gump's patio bulging north, the parking deck and Pacific Park to the south), the long narrow pier with its fishing decks, and the wide end   // where the deck's edges are (t): the bridge, the deck, wide where Pacific Park is, the long narrow pier, and the wider end
@@ -3277,6 +3277,7 @@ function walkH(x, y){   // what you stand on: the ground, the pier, and roofs (t
   if (FAIR.hall.y && walkRef > FAIR.hall.y - 1.5 && inFairHall(s, t)) return FAIR.hall.y;   // (up in the Ocean Tower's guest corridor)
   if (onPierDeck(s, t)){ const dk = pierDeckH(s); if (!(dk - h > 2.2 && walkRef < dk - 1.2)) h = Math.max(h, dk); }   // (the deck, unless you're down on the sand under it)
   { const st = pierStairH(s, t); if (st != null) h = Math.max(h, st); }
+  { const ov = overH(s, t); if (ov != null) h = Math.max(h, ov); }   // (the footbridges over PCH)
   { const rh = rampH(s, t); if (rh != null && !(rh - h > 2.2 && walkRef < rh - 1.2)) h = Math.max(h, rh); }
   { const ah = amphH(s, t); if (ah != null) h = Math.max(h, ah); }   // (the temporary vehicle ramp up to the deck parking)
   if (t > 4250 && t < 4420 && s < 160 && VPIER.poly && vpierAt(s, t)){ const dk = vpierDeck(s); if (!(dk - h > 2.2 && walkRef < dk - 1.2)) h = Math.max(h, dk); }   // (the Venice Fishing Pier)
@@ -5105,15 +5106,14 @@ function buildIncline(g, P3){ const grp = new THREE.Group(), I = INCLINE, P = []
   band(white, B0, B1, 8.6, .105, 8.72, .105); band(yel, B0, B1, 7.09, .11, 7.19, .11, 4);
   const box = (a0, a1, o0, o1, y) => { band(wall, a0, a1, o0, 0, o0, y); band(wall, a0, a1, o0, y, o1, y); band(wall, a0, a1, o1, 0, o1, y); };
   box(22, I.L - 60, lw, lw + .43, .81); box(B0, B1, 4.88, 5.31, .81);   // (the barriers)
-  const se = p => p.w, si = p => p.w - .3, R0 = I.L - 84, R1 = I.L - 37, T0 = 37;   /* (it starts where the park's path joins the bike lanes and the sidewalk) */   // (the balustrade's faces; the retaining wall, 154 ft)
-  for (const f of [se, si]) band(wall, T0, R1, f, 0, f, .2);
-  band(wall, T0, R1, si, 1.07, se, 1.07);
-  band(wall, 10, R1, p => p.w + .03, p => p.a < T0 ? .06 : .2, p => p.w + .03, -.56); band(wall, bri0, bri1, se, -.56, p => p.w - 5, -.56);   // (the slab: 1'10" thick)
+  const se = p => p.w, si = p => p.w - .3, R0 = I.L - 84, R1 = I.L - 37, T0 = 37, GAP = a => (a > 308.5 && a < 314) || (a > 325 && a < 330.5);   /* (and it's open where the footbridges come in) */   /* (it starts where the park's path joins the bike lanes and the sidewalk) */   // (the balustrade's faces; the retaining wall, 154 ft)
+  for (const [u, v] of [[T0, 308.5], [314, 325], [330.5, R1]]){ for (const f of [se, si]) band(wall, u, v, f, 0, f, .2); band(wall, u, v, si, 1.07, se, 1.07); }
+  band(wall, 10, R1, p => p.w + .03, p => p.a < T0 || GAP(p.a) ? .06 : .2, p => p.w + .03, -.56); band(wall, bri0, bri1, se, -.56, p => p.w - 5, -.56);   // (the slab: 1'10" thick)
   band(wall, R0, R1, se, 0, se, p => Math.min(-.1, landH(p.s + p.ns*(p.w + 1.7), p.t + p.nt*(p.w + 1.7)) - p.h - .4));
   add(road, 0x45484d, 2); add(path, 0x8f8f8a, 3); add(walk, 0xb9b4a8, 4); add(white, 0xe8e8e2, 6, true); add(yel, 0xe0b030, 6, true); add(wall, 0xe2dac4);
   { const pos = [], uv = [], N = 2.9;   // the balustrade: groups of little arched openings between wide posts
     const tx = canvasTex(512, 160, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#e2dac4'; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 7; i++){ const cx = 98 + i*56, r = 17; x.beginPath(); x.moveTo(cx - r, h - 12); x.lineTo(cx - r, 18 + r); x.arc(cx, 18 + r, r, Math.PI, 0); x.lineTo(cx + r, h - 12); x.closePath(); x.fill(); } x.globalCompositeOperation = 'source-over'; });
-    for (const f of [se, si]) for (let i = 0; i + 1 < P.length; i++){ const p = P[i], q = P[i + 1]; if (p.a < T0 || q.a > R1) continue; const A = pt(p, f(p), .2), B = pt(p, f(p), 1.07), C = pt(q, f(q), .2), D = pt(q, f(q), 1.07), u0 = p.a/N, u1 = q.a/N; pos.push(...A, ...B, ...C, ...C, ...B, ...D); uv.push(u0, 0, u0, 1, u1, 0, u1, 0, u0, 1, u1, 1); }
+    for (const f of [se, si]) for (let i = 0; i + 1 < P.length; i++){ const p = P[i], q = P[i + 1]; if (p.a < T0 || q.a > R1 || GAP(p.a)) continue; const A = pt(p, f(p), .2), B = pt(p, f(p), 1.07), C = pt(q, f(q), .2), D = pt(q, f(q), 1.07), u0 = p.a/N, u1 = q.a/N; pos.push(...A, ...B, ...C, ...C, ...B, ...D); uv.push(u0, 0, u0, 1, u1, 0, u1, 0, u0, 1, u1, 1); }
     const m = new THREE.Mesh(geoOf(pos, uv), new THREE.MeshStandardMaterial({ map: tx, alphaTest: .5, roughness: .8, side: THREE.DoubleSide })); m.castShadow = true; grp.add(m); }
   { const bents = [0], ft = [42.5, 56.5, 56.5, 56.5, 37.67, 37.67, 37.67, 56.5, 56.5, 33, 29.5, 29.5, 36, 45.5, 34, 41.5, 34, 32.33]; for (const f of ft) bents.push(bents[bents.length - 1] + f*.3048);   // (from the bottom abutment up)
     const piles = []; for (const b of bents){ const a = bri1 - b, p = P.reduce((m, q) => Math.abs(q.a - a) < Math.abs(m.a - a) ? q : m); for (const o of [p.w - 1.5, p.w - 4.7]) piles.push(pt(p, o, -.56 - 3.5)); }   // (the two rows nearest the edge: the rest are always underground)
@@ -5151,6 +5151,53 @@ function buildPCH(g, P3){ const grp = new THREE.Group(), L = PCHL, rows = []; fo
   const pole = mergeGeometries([new THREE.CylinderGeometry(.08, .13, 9, 8).translate(0, 4.5, 0), new THREE.CylinderGeometry(.05, .06, 3, 6).rotateZ(Math.PI/2 - .18).translate(-1.45, 9.22, 0), new THREE.BoxGeometry(.75, .14, .3).translate(-3.1, 9.48, 0)]), at = [];
   for (let t = -350, i = 0; t > -2350; t -= 32, i++){ const sd = i % 2 ? 1 : -1, s = pchMid(t) + sd*(pchHalf(t) + .9); if (t < -1430 && t > -1490) continue; at.push([s, t, sd]); }
   const im = new THREE.InstancedMesh(pole, std(0x9aa0a3, .5, .4), at.length), d = new THREE.Object3D(); at.forEach(([s, t, sd], i) => { d.position.set(...P3(s, t, landH(s, t))); d.rotation.y = sd > 0 ? 0 : Math.PI; d.updateMatrix(); im.setMatrixAt(i, d.matrix); }); im.computeBoundingSphere(); grp.add(im);
+  g.add(grp); }
+/* The footbridges over PCH (OpenStreetMap's paths, stairs and bridges; Commons photos of Dec 2011; the city's release of Oct 7, 2016), all
+   walkable from Palisades Park down to the beach: Broadway (41 steps up from the beach), Palisades by Arizona Ave (a concrete arch with a
+   chain-link fence on top), the one at the California Incline (a spiral ramp on the beach, over PCH to the Incline's sidewalk; from the park, the
+   7 ft Idaho Trail and a curving bridge over the Incline with stairs spiraling down to it) and Montana (a slim arched deck between tall
+   railings of crossing arches, with spiral stairs). Each is a list of [s, t, height] along its middle (no height: evenly between the ones
+   that have it; 'g': on the ground), kept above the ground and never steeper than stairs.
+   (Guesses: the heights, the widths except the Idaho Trail's, the railings at Broadway and Idaho, the posts.) */
+const OVERX = [
+  { n: 'Broadway', w: 2.2, rail: 'bars', p: [[293.4, -299.6, 'g'], [305.6, -299, 12.2], [335, -298.8, 12.2], [349.8, -298.6], [360.4, -297.8], [364, -298.2, 'g']] },
+  { n: 'Palisades', w: 1.9, rail: 'mesh', arch: [321, 350], p: [[321.8, -626.6, 'g'], [316.4, -626.6, 8.3], [316.4, -624.4, 8.4], [321.6, -624.4, 11.2], [352.2, -623.2, 11.3], [354.6, -623.2], [354.4, -617], [356.6, -617], [357, -627.8], [359.4, -627.6], [359.2, -623.2], [366.8, -622.6], [375.6, -622, 'g']] },
+  { n: 'Incline', w: 2.4, rail: 'bars', p: [[279.4, -1349.4, 'g'], [284.2, -1344.4], [287.2, -1342.4], [290.4, -1341.6], [293.8, -1342], [296, -1343.4], [296.8, -1346], [296.4, -1351.2], [295.6, -1353.2], [293.8, -1355.2], [291.6, -1356.2], [289, -1356.2], [286.6, -1355], [285, -1352.8], [284.4, -1350.2], [285.4, -1347.6], [287.4, -1346], [290, -1345.4, 10.6], [301, -1345.4, 11.3], [334, -1346.4, 12.4], [341, -1347.6, 'g']] },
+  { n: 'Idaho', w: 2.13, rail: 'bars', p: [[365, -1466.8, 'g'], [361, -1466.6], [358, -1462.6], [356.4, -1458.2], [357.4, -1346.6], [357.2, -1336], [353.6, -1328.6, 20.8], [352, -1326.6], [349.2, -1325], [345, -1324], [338.4, -1324.6, 20.2], [333.8, -1327.4], [332.8, -1328.8], [332.4, -1330.6], [332.8, -1332.2], [334.4, -1333.4], [336.2, -1333.6], [338.2, -1332.4], [340.6, -1331, 'g'], [342.6, -1330.8, 'g']] },
+  { n: 'Montana', w: 2.1, rail: 'arches', camber: [283, 338, .7], p: [[285, -1627, 'g'], [285.2, -1624.2], [284.4, -1621.6], [282.2, -1619.2], [278.2, -1618.2], [275.8, -1619.2], [273.2, -1621.4], [272, -1625], [272.2, -1627.6], [273.4, -1629.8], [275.4, -1631.4], [280.6, -1632.6, 11.2], [338.6, -1634.8, 11.6], [339.8, -1633.2], [341.8, -1625.2], [344.8, -1622.2], [359.2, -1620.4], [363.4, -1628.2], [364, -1630.6], [363.6, -1635.8], [361.4, -1641.2], [363.2, -1645.4], [361.2, -1648.6], [358.4, -1656], [356.8, -1661.2], [359.8, -1666.8], [361, -1667.2], [369.6, -1660.2], [377.2, -1660.2, 'g']] } ];
+function overInit(){ if (overInit.done) return; overInit.done = true;
+  for (const O of OVERX){ const at = [0]; for (let i = 1; i < O.p.length; i++) at.push(at[i - 1] + Math.hypot(O.p[i][0] - O.p[i - 1][0], O.p[i][1] - O.p[i - 1][1]));
+    const key = []; O.p.forEach((q, i) => { if (q[2] != null) key.push([at[i], q[2] === 'g' ? landH(q[0], q[1]) + .02 : q[2]]); });
+    const S = [], L = at[at.length - 1], n = Math.round(L/.5); for (let k = 0; k <= n; k++){ const a = L*k/n; let i = 0; while (i < at.length - 2 && at[i + 1] < a) i++; const f = (a - at[i])/(at[i + 1] - at[i] || 1), s = lerp(O.p[i][0], O.p[i + 1][0], f), t = lerp(O.p[i][1], O.p[i + 1][1], f);
+      let j = 0; while (j < key.length - 2 && key[j + 1][0] < a) j++; let h = lerp(key[j][1], key[j + 1][1], clamp((a - key[j][0])/(key[j + 1][0] - key[j][0] || 1), 0, 1)); if (O.camber && s > O.camber[0] && s < O.camber[1] && h > 10 && h < 12) h += O.camber[2]*Math.sin(Math.PI*(s - O.camber[0])/(O.camber[1] - O.camber[0])); S.push({ s, t, h, a }); }
+    S.forEach((p, k) => { const b = S[Math.max(0, k - 1)], c = S[Math.min(n, k + 1)], l = Math.hypot(c.s - b.s, c.t - b.t) || 1; p.ns = -(c.t - b.t)/l; p.nt = (c.s - b.s)/l; if (k > 3 && k < n - 3) for (const o of [-.5, 0, .5]) p.h = Math.max(p.h, landH(p.s + p.ns*O.w*o, p.t + p.nt*O.w*o) + .1); });
+    const st = L/n*.74; for (let k = 1; k <= n; k++) S[k].h = Math.max(S[k].h, S[k - 1].h - st); for (let k = n - 1; k >= 0; k--) S[k].h = Math.max(S[k].h, S[k + 1].h - st);
+    O.S = S; O.box = [Math.min(...S.map(p => p.s)) - 3, Math.min(...S.map(p => p.t)) - 3, Math.max(...S.map(p => p.s)) + 3, Math.max(...S.map(p => p.t)) + 3]; } }
+function overH(s, t){   // how high the footbridge (or its stairs) is here, if you're up on it (or stepping onto it)
+  if (s < 265 || s > 385 || t > -290 || t < -1675) return null; overInit(); let best = null;
+  for (const O of OVERX){ const [a, b, c, d] = O.box; if (s < a || s > c || t < b || t > d) continue; const S = O.S, r2 = O.w*O.w/4;
+    let nd = r2, nh = null; const take = () => { if (nh != null && nh < walkRef + .6 && (best == null || nh > best)) best = nh; nd = r2; nh = null; };   // (the nearest spot on each pass: a spiral goes over itself)
+    for (let i = 0; i < S.length - 1; i++){ const p = S[i], q = S[i + 1]; if (Math.abs(s - p.s) > 2 || Math.abs(t - p.t) > 2){ take(); continue; } const dx = q.s - p.s, dy = q.t - p.t, f = clamp(((s - p.s)*dx + (t - p.t)*dy)/(dx*dx + dy*dy || 1), 0, 1), ex = s - p.s - dx*f, ey = t - p.t - dy*f, d2 = ex*ex + ey*ey;
+      if (d2 > r2){ take(); continue; } if (d2 < nd){ nd = d2; nh = p.h + (q.h - p.h)*f; } }
+    take(); }
+  return best; }
+function overNear(s, t, r = 1.9){ if (s < 265 || s > 385 || t > -290 || t < -1675) return false; overInit(); return OVERX.some(O => O.S.some(p => Math.hypot(p.s - s, p.t - t) < r)); }
+function buildOverX(g, P3){ overInit(); const grp = new THREE.Group(), geoOf = (pos, uv) => { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (uv) ge.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); ge.computeVertexNormals(); return ge; };
+  const conc = [], step = [], posts = [], rails = { bars: [[], []], mesh: [[], []], arches: [[], []] }, RH = { bars: 1.1, mesh: 2, arches: 2.2 };
+  for (const O of OVERX){ const S = O.S, hw = O.w/2, pt = (p, o, y) => P3(p.s + p.ns*o, p.t + p.nt*o, p.h + y), quad = (out, A, B, C, D) => out.push(...A, ...C, ...B, ...B, ...C, ...D);
+    for (let i = 0; i < S.length - 1; i++){ const p = S[i], q = S[i + 1], up = Math.abs(q.h - p.h)/(q.a - p.a) > .2, out = up && i % 2 ? step : conc, th = -.38;
+      quad(out, pt(p, -hw, 0), pt(p, hw, 0), pt(q, -hw, 0), pt(q, hw, 0)); quad(conc, pt(p, -hw, th), pt(p, hw, th), pt(q, -hw, th), pt(q, hw, th));   // (stairs: light and dark treads)
+      for (const o of [-hw, hw]){ quad(conc, pt(p, o, .06), pt(p, o, th), pt(q, o, .06), pt(q, o, th));
+        const H = RH[p.h - landH(p.s, p.t) > 3.5 ? O.rail : 'bars'], k = H === 1.1 ? 'bars' : O.rail, [pos, uv] = rails[k], u0 = p.a/(k === 'arches' ? 2.2 : 1), u1 = q.a/(k === 'arches' ? 2.2 : 1); if (i > 1 && i < S.length - 3){ quad(pos, pt(p, o, .04), pt(p, o, H), pt(q, o, .04), pt(q, o, H)); uv.push(u0, 0, u1, 0, u0, 1, u0, 1, u1, 0, u1, 1); } }
+      if (i % 14 === 7){ const gh = landH(p.s, p.t), d = p.h - .38 - gh; if (d > .5 && !pchIn(p.s, p.t) && !inclineAt(p.s, p.t) && !onRoadway(p.s, p.t)) posts.push([p.s, p.t, gh - .3, d + .3]); } }
+    if (O.arch){ const [a, b] = O.arch, L = S.filter(p => p.s >= a && p.s <= b && p.h > 11 && p.t > -625), f = p => { const x = (p.s - (a + b)/2)/((b - a)/2); return -.75 - 4.2*x*x*x*x - 1.1*x*x; };   // the concrete arch
+      for (let i = 0; i < L.length - 1; i++){ const p = L[i], q = L[i + 1]; for (const o of [-hw + .05, hw - .05]) quad(conc, pt(p, o, -.3), pt(p, o, f(p)), pt(q, o, -.3), pt(q, o, f(q))); quad(conc, pt(p, -hw, f(p)), pt(p, hw, f(p)), pt(q, -hw, f(q)), pt(q, hw, f(q))); } } }
+  const add = (pos, color) => { const m = new THREE.Mesh(geoOf(pos), new THREE.MeshStandardMaterial({ color, roughness: .85, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; grp.add(m); }; add(conc, 0xb9b3a4); add(step, 0x989284);
+  const TX = { bars: canvasTex(128, 128, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#a3aaad'; x.fillRect(0, 0, w, 10); x.fillRect(0, h - 14, w, 8); for (let i = 0; i < 8; i++) x.fillRect(i*16 + 5, 0, 5, h); }),
+    mesh: canvasTex(128, 256, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = '#b3babd'; x.lineWidth = 3; for (let i = -256; i < 256; i += 21.33){ x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 256, h); x.moveTo(i + 256, 0); x.lineTo(i, h); x.stroke(); } x.fillStyle = '#b3babd'; x.fillRect(0, 0, w, 8); x.fillRect(0, 0, 7, h); }),
+    arches: canvasTex(256, 256, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = '#b6bec1'; x.lineWidth = 9; for (const c of [-128, 0, 128, 256, 384]){ x.beginPath(); x.ellipse(c, h, 128, h - 8, 0, Math.PI, TAU); x.stroke(); } x.fillStyle = '#b6bec1'; x.fillRect(0, 0, w, 9); x.lineWidth = 4; for (let i = 0; i < 16; i++){ x.beginPath(); x.moveTo(i*16 + 8, h*.5); x.lineTo(i*16 + 8, h); x.stroke(); } x.fillRect(0, h*.5 - 4, w, 8); }) };
+  for (const k in rails) if (rails[k][0].length) grp.add(new THREE.Mesh(geoOf(...rails[k]), new THREE.MeshStandardMaterial({ map: TX[k], alphaTest: .35, roughness: .7, side: THREE.DoubleSide })));
+  const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(.2, .2, 1, 10).translate(0, .5, 0), std(0xa9a394, .85), posts.length), M4 = new THREE.Matrix4(); posts.forEach(([s, t, y, d], i) => im.setMatrixAt(i, M4.makeScale(1, d, 1).setPosition(...P3(s, t, y)))); im.castShadow = true; im.computeBoundingSphere(); grp.add(im);
   g.add(grp); }
 function buildFreewayFence(g, P3){ const tex = canvasTex(64, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = 'rgba(170,176,180,1)'; x.lineWidth = 3; for (let i = -64; i < 128; i += 16){ x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 64, 64); x.stroke(); x.beginPath(); x.moveTo(i + 64, 0); x.lineTo(i, 64); x.stroke(); } });
   const mesh = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: .3, side: THREE.DoubleSide, roughness: .5, metalness: .5 }), posts = [], geos = [], H = 2.1;
@@ -8640,6 +8687,7 @@ function buildCoast(){
       if (prev) out.push(...prev[0], ...A, ...prev[1], ...prev[1], ...A, ...B); prev = [A, B]; } };
   const ROADKEY = ['asph', 'asph', 'asph', 'asph', 'asph', 'asph', 'paver', 'bike', 'asph', 'walk', 'walk'];
   for (const r of CITY.roads){ if (r.p.every(([s, t]) => onPierDeck(s, t) || (s < 380 && Math.abs(t) < 12))) continue;   // (the pier has its own deck)
+    if ((r.c === 7 || r.c >= 9) && r.p.every(([s, t]) => overNear(s, t, 2.2) || (s > 331 && s < 346 && t > -1357 && t < -1323))) continue;   // (the footbridges and their stairs: built by buildOverX)
     if (r.c === 6 && r.name === '3rd Street Promenade') continue;   // (paved facade to facade below)
     if (r.c === 0 && r.p.some(([s, t]) => t < PCHL.t0 - 1 && t > PCHL.t1) && /Pacific Coast|Palisades Beach/.test(r.name)){   // (PCH: built by buildPCH; only the bits past its two ends are drawn here)
       for (let i = 0; i < r.p.length - 1; i++){ const [a, b] = [r.p[i], r.p[i + 1]].sort((u, v) => u[1] - v[1]), cut = t => [lerp(a[0], b[0], (t - a[1])/(b[1] - a[1])), t]; pathSeg(a, b, 24);
@@ -8910,12 +8958,12 @@ function buildCoast(){
     mergeStatic(towers); }
   // ---- the bluff: a wooden rail along the top edge of the park ----
   { const railM = std(0x8a6a48, .9), pos = []; const posts = [];
-    for (let t = -62; t > -2420; t -= 3){ const m = bluffMid(t), m2 = bluffMid(t - 3); if (isNaN(m) || isNaN(m2)) continue; const q = inclineAt(m + 9, t); if (q && q.d < INCLINE.w + 3) continue;
+    for (let t = -62; t > -2420; t -= 3){ const m = bluffMid(t), m2 = bluffMid(t - 3); if (isNaN(m) || isNaN(m2)) continue; const q = inclineAt(m + 9, t); if ((q && q.d < INCLINE.w + 3) || overNear(m + 9, t, 2.6) || overNear(m2 + 9, t - 3, 2.6)) continue;
       const a = [m + 9, t], b = [m2 + 9, t - 3], ha = landH(...a), hb = landH(...b); posts.push([a[0], a[1], 1, 0]);
       for (const y of [.45, .85]){ const A0 = P3(a[0], a[1], ha + y), B0 = P3(b[0], b[1], hb + y), A1 = P3(a[0], a[1], ha + y + .08), B1 = P3(b[0], b[1], hb + y + .08); pos.push(...A0, ...B0, ...B1, ...A0, ...B1, ...A1); } }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: .9, side: THREE.DoubleSide })));
     const post = new THREE.Mesh(new THREE.BoxGeometry(.1, .95, .1), railM); post.position.y = .47; const pg = new THREE.Group(); pg.add(post); instanceOf(pg, posts); }
-  buildIncline(g, P3); buildPCH(g, P3);
+  buildIncline(g, P3); buildPCH(g, P3); buildOverX(g, P3);
   // ---- the McClure Tunnel's mouth, where PCH dives under the bluff just north of the pier ----
   { let best = null; for (const r of CITY.roads) if (r.c === 0) for (const q of [r.p[0], r.p[r.p.length - 1]]) if (q[0] > 300 && q[0] < 380 && q[1] < 0 && q[1] > -300 && (!best || q[1] > best[1])) best = q;
     const [ps, pt] = best || [336, -96], tun = new THREE.Group(), conc = std(0xd8d2c4, .8), base = landH(ps, pt - 2);
@@ -8964,7 +9012,7 @@ function buildCoast(){
   buildPierSign(g, at);   // the 1941 neon arch at Ocean and Colorado (see buildPierSign)
   // ---- the railing along the top of the bluff in Palisades Park: cream precast concrete posts and three rails (with a gap where the California Incline goes down) ----
   { const posts = [], rails = [], E = CITY.E; let prev = null;
-    for (let t = E.t0; t < E.t0 + (E.nt - 1)*E.dt; t += 2.5){ const s = fenceS(t); if (isNaN(s) || inclineAt(s, t)){ prev = null; continue; }
+    for (let t = E.t0; t < E.t0 + (E.nt - 1)*E.dt; t += 2.5){ const s = fenceS(t); if (isNaN(s) || inclineAt(s, t) || overNear(s, t)){ prev = null; continue; }
       posts.push([s, t]); if (prev) rails.push([prev, [s, t]]); prev = [s, t]; }
     const mat = std(0xe3d9c3, .85), pm = new THREE.InstancedMesh(new THREE.BoxGeometry(.18, 1.2, .18), mat, posts.length), rm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .1, .1), mat, rails.length*3), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), sc = new THREE.Vector3();
     posts.forEach(([s, t], i) => { const [x, y] = landXY(s, t); m4.compose(v.set(x*U, landH(s, t) + .55, y*U), q.identity(), sc.set(1, 1, 1)); pm.setMatrixAt(i, m4); });

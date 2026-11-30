@@ -4078,7 +4078,7 @@ function loadStage(s){ LOADSTAGE.s = s; LOADSTAGE.at = performance.now(); try { 
 loadStage('boot'); addEventListener('pagehide', () => loadStage('left'));
 setInterval(() => { if ((LOADSTAGE.s === 'title' || LOADSTAGE.s === 'arrived') && performance.now() - LOADSTAGE.at > 20000) loadStage('ok'); }, 5000);   // (20 s on the title or in a new place: it made it)
 const LOWMEM = LOADSTAGE.light || TOUCH_DEVICE || /lowmem=1/.test(location.search) || (navigator.deviceMemory || 8) <= 4;
-const TEX_CAP = LOADSTAGE.light ? 256 : LOWMEM ? 512 : 1e9;
+const TEX_CAP = LOADSTAGE.light ? 384 : LOWMEM ? 512 : 1e9;   // (light mode: pictures at 384, Dec 1; they were 256 and blurry, and the light-mode total stays well under normal touch mode's)
 // (iPads, Nov 29: the whole city's shapes were kept twice, once on the graphics chip and once as plain numbers in the page, ~300 MB.
 //  On low-memory devices the big unchanging ones drop the page copy as soon as they're on the chip. Anything that changes shape
 //  while you play (the water, the sea floor, flags, ropes) is small or named, and is never touched.)
@@ -4087,7 +4087,7 @@ function leanTree(root){ if (!LOWMEM || !root) return; const uses = new Map(); r
     const pos = g.attributes.position; if (!pos || pos.isInterleavedBufferAttribute || pos.count < 3000) return; g.__lean = true;
     if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox();
     for (const a of [...Object.values(g.attributes), g.index]) if (a && !a.isInterleavedBufferAttribute && a.usage === THREE.StaticDrawUsage) a.onUpload(function(){ this.array = null; }); }); }
-function shrinkCanvas(c){ const k = (LOADSTAGE.light && c.__text ? (c.__text === 2 ? 512 : 384) : TEX_CAP)/Math.max(c.width, c.height);   // (in light mode words stay sharper than pictures, so signs stay readable: the hotel's signs and the conference's booth names at 512 px, other signs at 384; pictures go down to 256)
+function shrinkCanvas(c){ const k = (LOADSTAGE.light && c.__text ? (c.__text === 2 ? 512 : 384) : TEX_CAP)/Math.max(c.width, c.height);   // (in light mode words stay sharper than pictures, so signs stay readable: the hotel's signs and the conference's booth names at 512 px, other signs at 384; pictures at 384 too)
   if (!(k < 1)) return c; const d = document.createElement('canvas'); d.width = Math.max(1, Math.round(c.width*k)); d.height = Math.max(1, Math.round(c.height*k));
   const g = d.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, d.width, d.height); return d; }
 document.body.classList.toggle('touch', TOUCH_DEVICE);   // (the start screen shows the phone way to play, or the keyboard way)
@@ -5128,6 +5128,7 @@ function sfGrid(D){ const { W, H, x0, y0 } = SF, mk = () => { const c = document
 const SF_MENU_SPOTS = [['Crab Station', -24.3, 9.4], ["Frankie's Crab Stand", 104.6, 80], ['Supreme Crab', -69, -42.1], ['Boudin Bakery', 74.6, 22.6], ['Boudin Bakery', 507.5, 61.4], ['In-N-Out Burger', -241.3, -62.4], ['Ghirardelli', -578.3, -284.8], ['Ghirardelli', -669.6, -268], ['Buena Vista Cafe', -444.5, -201.2], ["Scoma's", -239.7, 68.4], ['Bubba Gump', 482.7, 304.8]];
 function sfDo(o){ if (sfSomaAt(o.x*U, o.y*U)) return somaDo(o); const [x, y] = sfLocal(o.x*U, o.y*U); for (const F of SF.fronts || []) if (Math.hypot(F.x - x, F.y - y) < 2.2) return F.cat ? { label: `🛍️ ${F.name}`, go: () => openPlaceMenu(F.name, F.cat) } : { label: `🎟️ ${F.name}`, go: () => banner(F.name, F.kind === 'hotel' ? 'A hotel on the Wharf' : F.kind === 'museum' || F.kind === 'attraction' ? 'One of the Wharf\'s sights. Take a look around!' : 'A shop on the Wharf') }; for (const [n, px, py] of SF_MENU_SPOTS) if (Math.hypot(px - x, py - y) < 9) return { label: `🦀 ${n}`, go: () => openPlaceMenu(n, 'food') };
   if (Math.hypot(x - SF_CRUISE.booth[0], y - SF_CRUISE.booth[1]) < 4.5) return sfCruiseAction(o);
+  if (Math.hypot(x - SFW.booth[0], y - SFW.booth[1]) < 4.5) return { label: sfWheelOpen() ? `🎡 Ride the SkyStar Wheel · ${SFW.fee} coins` : '🎡 SkyStar Wheel: opens at 10 AM', go: () => sfWheelBoard(o) };
   for (const B of SF_BUSKERS) if (Math.hypot(x - B.x, y - B.y) < 3.2) return { label: `${B.em} Tip the ${B.who} · 1 coin`, go: () => sfTip(B) };
   if (Math.hypot(x - SF_HYDE_SIGN[0], y - SF_HYDE_SIGN[1]) < 7) return { label: '🚧 Why is the pier closed?', go: () => banner('🚧 Hyde Street Pier is being rebuilt', 'The old pier is being replaced (a $102 million job, several years). Its historic ships (the Balclutha, the ferry Eureka, the schooner C.A. Thayer and the tugs Hercules and Eppleton Hall) wait at Mare Island and come back when it reopens.') };
   { const C = SF.carousel; if (C){ const r = Math.hypot(x - C.cx, y - C.cy); if (r < C.r + 1.6 && !(r < C.r - .1 && (o.gh ?? 0) > SF.LAND + .3)) return { label: '🎠 Ride the carousel · 5 coins', go: () => sfCarouselBoard(o) }; } }
@@ -5201,18 +5202,18 @@ function buildSF(D){ const g = new THREE.Group(), L = SF.LAND, W3 = (x, y, h) =>
     const walls = new Map(), roofs = [], COL = { wood: 0x9a8470, ship: 0x3d4650, brick: 0xa0503d, a: 0xece6d8, b: 0xdfd3bc, c: 0xf2e8cc, d: 0xcfd8db, e: 0xe7cdb8, f: 0xd9e2cf, wharfa: 0xf1ece0, wharfb: 0xe9dfc8, wharfc: 0xdfe6e4 };
     const shopTex = canvasTex(64, 256, (x, w, h) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h); const g0 = h - h*3.6/8; x.fillStyle = '#2f3d47'; x.fillRect(3, g0 + 10, w - 6, h - g0 - 10); x.fillStyle = '#56707f'; x.fillRect(6, g0 + 14, w - 12, h - g0 - 30); x.fillStyle = '#d9d4c8'; x.fillRect(w/2 - 1, g0 + 14, 2, h - g0 - 14); x.fillStyle = '#8f8a80'; x.fillRect(0, g0, w, 10);   // (a whole 8 m wall, ground up: a storefront 3.6 m tall, a trim band, then the upper floor's windows)
       x.fillStyle = '#3d4b57'; x.fillRect(16, h*.22, 32, h*.2); x.fillStyle = '#cfc9bc'; x.fillRect(14, h*.42, 36, 4); }, true); shopTex.wrapT = THREE.ClampToEdgeWrapping; shopTex.repeat.set(1/4.2, 1/8);
-    const p39Tex = canvasTex(128, 256, (x, w, h) => { const R2 = mulberry(39); for (let i = 0; i < w; i += 8){ const v = R2(); x.fillStyle = `rgb(${116 + v*26 | 0},${108 + v*22 | 0},${98 + v*18 | 0})`; x.fillRect(i, 0, 8, h); x.fillStyle = 'rgba(40,30,22,.45)'; x.fillRect(i, 0, 1, h); }   // (Pier 39: weathered board siding, a shop window below, the balcony rail and windows of the upper level; a wall is 8 m, ground up)
+    const mkP39 = paint => canvasTex(128, 256, (x, w, h) => { const R2 = mulberry(39); for (let i = 0; i < w; i += 8){ const v = R2(); x.fillStyle = paint ? `rgb(${158 + v*10 | 0},${172 + v*10 | 0},${184 + v*8 | 0})` : `rgb(${116 + v*26 | 0},${108 + v*22 | 0},${98 + v*18 | 0})`; x.fillRect(i, 0, 8, h); x.fillStyle = paint ? 'rgba(60,72,84,.35)' : 'rgba(40,30,22,.45)'; x.fillRect(i, 0, 1, h); } if (paint){ x.fillStyle = '#f4f4f0'; x.fillRect(0, 0, 4, h); x.fillRect(w - 4, 0, 4, h); x.fillRect(0, 0, w, 5); }   // (Pier 39: weathered board siding, a shop window below, the balcony rail and windows of the upper level; a wall is 8 m, ground up)
       const g0 = h - h*3.4/8; x.fillStyle = '#e9e2d0'; x.fillRect(14, g0 + 12, w - 28, h - g0 - 12); x.fillStyle = '#34444d'; x.fillRect(18, g0 + 16, w - 36, h - g0 - 16); x.fillStyle = '#e9e2d0'; x.fillRect(w/2 - 2, g0 + 16, 4, h - g0 - 16);
       x.fillStyle = '#4a3f36'; x.fillRect(0, g0 - 4, w, 10);   // (the floor line: the galleries in front are built, see sfGalleries)
-      x.fillStyle = '#e9e2d0'; x.fillRect(30, h*.14, 68, h*.22); x.fillStyle = '#3a4a54'; x.fillRect(34, h*.15, 60, h*.2); x.fillStyle = '#e9e2d0'; x.fillRect(62, h*.15, 4, h*.2); }, true); p39Tex.wrapT = THREE.ClampToEdgeWrapping; p39Tex.repeat.set(1/6, 1/8);
+      x.fillStyle = '#e9e2d0'; x.fillRect(30, h*.14, 68, h*.22); x.fillStyle = '#3a4a54'; x.fillRect(34, h*.15, 60, h*.2); x.fillStyle = '#e9e2d0'; x.fillRect(62, h*.15, 4, h*.2); }, true), p39Tex = mkP39(false), p39Paint = mkP39(true); for (const t of [p39Tex, p39Paint]){ t.wrapT = THREE.ClampToEdgeWrapping; t.repeat.set(1/6, 1/8); }
     const gables = [];
     for (const B of D.b){ if (B.gone || B.carousel) continue; const n = B.p.length/2, cx = B.p.reduce((a, v, i) => i % 2 ? a : a + v, 0)/n, cy = B.p.reduce((a, v, i) => i % 2 ? a + v : a, 0)/n; B.cx = cx; B.cy = cy;
-      const k = B.t === 'ship' ? 'ship' : (cx > 330 && cx < 620 && cy > 0) ? 'wood' : /Ghirardelli|Cannery|Argonaut|Haslett|Del Monte/i.test(B.n) || (cx < -560 && cy < -230) ? 'brick' : (cy > -80 && cx > -340 && cx < 330 && B.hh < 13) ? 'wharf' + 'abc'[Math.abs(Math.round(cx*7 + cy*13)) % 3] : 'abcdef'[Math.abs(Math.round(cx*7 + cy*13)) % 6];   // (the low restaurants and shops along the Wharf: glass storefronts under a sign band, painted stucco above)
+      const k = B.t === 'ship' ? 'ship' : (cx > 330 && cx < 620 && cy > 0) ? (cy < 80 ? 'paint' : 'wood') : /Ghirardelli|Cannery|Argonaut|Haslett|Del Monte/i.test(B.n) || (cx < -560 && cy < -230) ? 'brick' : (cy > -80 && cx > -340 && cx < 330 && B.hh < 13) ? 'wharf' + 'abc'[Math.abs(Math.round(cx*7 + cy*13)) % 3] : 'abcdef'[Math.abs(Math.round(cx*7 + cy*13)) % 6];   // (the low restaurants and shops along the Wharf: glass storefronts under a sign band, painted stucco above)
       const base = B.t === 'ship' ? 0 : L, top = base + B.hh, arr = walls.get(k) || walls.set(k, { pos: [], uv: [] }).get(k);
       for (let i = 0; i < n; i++){ const ax = B.p[i*2], ay = B.p[i*2 + 1], bx2 = B.p[((i + 1) % n)*2], by = B.p[((i + 1) % n)*2 + 1], len = Math.hypot(bx2 - ax, by - ay); if (len < .05) continue;
         const [x0, , z0] = W3(ax, ay, 0), [x1, , z1] = W3(bx2, by, 0), u0 = 0, u1 = len; arr.pos.push(x0, base, z0, x1, base, z1, x1, top, z1, x0, base, z0, x1, top, z1, x0, top, z0); arr.uv.push(u0, 0, u1, 0, u1, B.hh, u0, 0, u1, B.hh, u0, B.hh); }
       const rq = new THREE.ShapeGeometry(shapeOf(B.p)); rq.rotateX(-Math.PI/2); rq.translate(SF.X, top, SF.Z); roofs.push(rq);
-      if (k === 'wood' && n >= 4){ let best = null; for (let d = 0; d < 180; d += 3){ const a = d*Math.PI/180, ux = Math.cos(a), uy = Math.sin(a); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (let i = 0; i < n; i++){ const px = B.p[i*2] - cx, py = B.p[i*2 + 1] - cy, u = px*ux + py*uy, v = -px*uy + py*ux; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }   // (a pitched roof over each of Pier 39's wooden buildings: the smallest box round the footprint, ridge along its length)
+      if ((k === 'wood' || k === 'paint') && n >= 4){ let best = null; for (let d = 0; d < 180; d += 3){ const a = d*Math.PI/180, ux = Math.cos(a), uy = Math.sin(a); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (let i = 0; i < n; i++){ const px = B.p[i*2] - cx, py = B.p[i*2 + 1] - cy, u = px*ux + py*uy, v = -px*uy + py*ux; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }   // (a pitched roof over each of Pier 39's wooden buildings: the smallest box round the footprint, ridge along its length)
           const A = (u1 - u0)*(v1 - v0); if (!best || A < best.A) best = { A, ux, uy, u0, u1, v0, v1 }; }
         const { ux, uy, u0, u1, v0, v1 } = best.u1 - best.u0 >= best.v1 - best.v0 ? best : { ...best, ux: -best.uy, uy: best.ux, u0: best.v0, u1: best.v1, v0: -best.u1, v1: -best.u0 };
         if (best.A > 30 && best.A < 3000){ const P2 = (u, v) => [cx + u*ux - v*uy, cy + u*uy + v*ux], rise = Math.min(3.2, (v1 - v0)*.35), vm = (v0 + v1)/2, o = .4;
@@ -5220,7 +5221,7 @@ function buildSF(D){ const g = new THREE.Group(), L = SF.LAND, W3 = (x, y, h) =>
           for (const [a, b2, c2] of [[0, 1, 5], [0, 5, 4], [2, 3, 4], [2, 4, 5], [0, 4, 3], [1, 2, 5]]) gables.push(...V[a], ...V[b2], ...V[c2]); } } }
     if (gables.length){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(gables, 3)); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x545b61, roughness: .95, side: THREE.DoubleSide }))); }   // (Pier 39's roofs: slate-gray shingles, from Google's 3D view)
     for (const [k, arr] of walls){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr.pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(arr.uv, 2)); geo.computeVertexNormals();
-      const m = new THREE.MeshStandardMaterial({ color: k === 'wood' ? 0xffffff : COL[k], map: k === 'ship' ? null : k.startsWith('wharf') ? shopTex : k === 'wood' ? p39Tex : winTex, roughness: .85, side: THREE.DoubleSide }); g.add(new THREE.Mesh(geo, m)); }
+      const m = new THREE.MeshStandardMaterial({ color: k === 'wood' || k === 'paint' ? 0xffffff : COL[k], map: k === 'ship' ? null : k.startsWith('wharf') ? shopTex : k === 'wood' ? p39Tex : k === 'paint' ? p39Paint : winTex, roughness: .85, side: THREE.DoubleSide }); g.add(new THREE.Mesh(geo, m)); }
     add(roofs, std(0x8f8a82, .95)); }
   sfGalleries(D, g, W3);
   // the Fisherman's Wharf sign at Jefferson & Taylor (from Street View): a ship's wheel about 3 m across on a thick rope-wrapped post on a round concrete base;
@@ -5293,7 +5294,7 @@ function buildSF(D){ const g = new THREE.Group(), L = SF.LAND, W3 = (x, y, h) =>
     const deck = new THREE.Mesh(new THREE.BoxGeometry(len, 6*K, 27*K), orange); deck.position.set(...W3((a[0] + b[0])/2, (a[1] + b[1])/2, 67*K)); deck.rotation.y = Math.atan2(dy, dx); g.add(deck);
     for (const sd of [-1, 1]){ const pts = []; const tA = T[1].center, tB = T[0].center; for (let k = -6; k <= 36; k++){ const f = k/30, x = lerp(tA[0], tB[0], f)*K - uy*sd*12*K, y = lerp(tA[1], tB[1], f)*K + ux*sd*12*K; pts.push(new THREE.Vector3(...W3(x, y, K*(f < 0 || f > 1 ? 70 + 150*Math.min(1, Math.abs(f < 0 ? -f : f - 1)*0) + (227 - 70)*(1 - Math.min(1, (f < 0 ? -f : f - 1)*5)) : 72 + 155*(2*f - 1)**2)))); }
       g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 1.5*K, 6), orange)); } }
-  sfStreets(D, g, W3, add, flatGeo, off); sfPlaza(D, g, W3, add, flatGeo); sfCarousel(D, g, W3); sfHydeWorks(g, W3); sfPeople(g); sfCruiseBuild(g);
+  sfStreets(D, g, W3, add, flatGeo, off); sfPlaza(D, g, W3, add, flatGeo); sfCarousel(D, g, W3); sfWheel(g, W3); sfP39Front(g, W3); sfHydeWorks(g, W3); sfPeople(g); sfCruiseBuild(g);
   oceanWorld.add(g); SF.group = g; leanTree(g); }
 function sfStreets(D, g, W3, add, flatGeo, off){ const L = SF.LAND, m4 = new THREE.Matrix4();
   add((D.parks || []).map(([, f]) => flatGeo(f, L + .045)), off(0x6f9c4c), 2);
@@ -5578,7 +5579,76 @@ function sfCarouselRide(o, w){ const C = SF.carousel, piv = SF.carPiv; if (!C ||
 function sfCarouselStep(dt){ const C = SF.carousel, piv = SF.carPiv; if (!C || !piv) return; const A = sfCarouselAngle(); let da = A - C.ang; if (da < -Math.PI) da += TAU; if (da > Math.PI) da -= TAU; if (Math.abs(da) > .5) da = 0; C.ang = A; piv.rotation.y = A;
   const o = ocean; if (!o?.onLand || !da || o.workout) return; const [x, y] = sfLocal(o.x*U, o.y*U), dx = x - C.cx, dy = y - C.cy, r = Math.hypot(dx, dy); if (r > C.r - .1 || (o.gh ?? 0) < SF.LAND + .3) return;
   const a = Math.atan2(dy, dx) + da, nx = C.cx + Math.cos(a)*r, ny = C.cy + Math.sin(a)*r; o.x = (SF.X + nx)/U; o.y = (SF.Z - ny)/U; o.ang -= da; }   // (it turns counterclockwise seen from above, like American carousels)
-function sfStep(dt){ for (const p of SF.steam || []){ const u = (time*.5 + p.userData.k/3) % 1; p.position.y = p.userData.y0 + u*1.8; p.scale.setScalar(.6 + u*1.2); p.material.opacity = .3*(1 - u); } if (SF.car && SF.ttSpin && time - SF.ttSpin < 4){ const k = (time - SF.ttSpin)/4; SF.car.rotation.y = Math.PI*k; if (SF.tt) SF.tt.rotation.y = Math.PI*k; } sfCarouselStep(dt); sfPeopleStep(dt); sfCruiseStep(); }
+/* The SkyStar Wheel (research: at the Wharf since Nov 13, 2023, still turning in 2026; 150 ft / 45.7 m tall, 137 ft / 41.8 m across,
+   36 closed gondolas for up to six; 2860 Taylor St, the lot on the bay side of Jefferson between Mason and Powell, between Boudin and Pier 39:
+   Google Maps 37.80868, -122.41333 and OpenStreetMap agree within 10 m; open till 10 PM, about $19). It turns on the shared clock, so
+   everyone sees the same gondolas in the same place; ride once round for 19 coins. Which way it faces and its opening hour are guesses. */
+const SFW = { x: 207.6, y: 41.2, R: 20.9, hub: 24.8, n: 36, rev: 240, fee: 19, booth: [207.6, 30.2] };
+function sfWheelAngle(){ return ((Date.now()/1000) % SFW.rev)/SFW.rev*TAU; }
+function sfWheel(g, W3){ const L = SF.LAND, white = std(0xf2f3f4, .45, .35), steel = std(0xc9ced3, .4, .5), dark = std(0x30363c, .5, .4), parts = new THREE.Group(), spin = new THREE.Group();
+  const root = new THREE.Group(); root.position.set(...W3(SFW.x, SFW.y, L + SFW.hub)); g.add(root); SFW.root = root;
+  // the turning part: two white rims tied with cross bars, spokes from the hub in pairs, a ring of lights on each rim
+  for (const z of [-1.3, 1.3]){ const rim = new THREE.Mesh(new THREE.TorusGeometry(SFW.R, .32, 6, 96), white); rim.position.z = z; parts.add(rim); const inner = new THREE.Mesh(new THREE.TorusGeometry(SFW.R - 1.6, .16, 5, 96), white); inner.position.z = z; parts.add(inner);
+    for (let i = 0; i < SFW.n; i++){ const a = i/SFW.n*TAU, sp = new THREE.Mesh(new THREE.CylinderGeometry(.07, .1, SFW.R - .4, 5), steel); sp.position.set(Math.cos(a)*(SFW.R - .4)/2, Math.sin(a)*(SFW.R - .4)/2, z*.55); sp.rotation.z = a - Math.PI/2; parts.add(sp); } }
+  for (let i = 0; i < SFW.n; i++){ const a = i/SFW.n*TAU, c = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, 2.6, 5), white); c.rotation.x = Math.PI/2; c.position.set(Math.cos(a)*SFW.R, Math.sin(a)*SFW.R, 0); parts.add(c);
+    for (const z of [-1.3, 1.3]){ const tr = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 1.7, 4), white); tr.position.set(Math.cos(a)*(SFW.R - .8), Math.sin(a)*(SFW.R - .8), z); tr.rotation.z = a; parts.add(tr); } }
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 3.4, 20), steel); hub.rotation.x = Math.PI/2; parts.add(hub);
+  const bulbs = []; for (const z of [-1.3, 1.3]) for (let i = 0; i < 144; i++){ const a = i/144*TAU, q = new THREE.SphereGeometry(.15, 4, 3); q.translate(Math.cos(a)*(SFW.R + .34), Math.sin(a)*(SFW.R + .34), z); bulbs.push(q); }
+  for (let i = 0; i < SFW.n; i += 2){ const a = i/SFW.n*TAU; for (let k = 2; k < SFW.R - 1; k += 1.6){ const q = new THREE.SphereGeometry(.12, 4, 3); q.translate(Math.cos(a)*k, Math.sin(a)*k, 0); bulbs.push(q); } }
+  SFW.bulbM = new THREE.MeshBasicMaterial({ color: 0xffffff }); parts.add(new THREE.Mesh(mergeGeometries(bulbs), SFW.bulbM));
+  spin.add(bakeByMat(parts)); root.add(spin); SFW.spin = spin;
+  // the legs: two splayed white trusses each side, down to the trailers it travels on, and the axle between them
+  const legs = new THREE.Group(); for (const z of [-3.2, 3.2]) for (const sx of [-1, 1]){ const fx = sx*10.5, fz = z*1.9, dx = fx, dy = -SFW.hub + 1.2, dz = fz - z*.6, Lg = Math.hypot(dx, dy, dz);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(.35, .55, Lg, 8), white); m.position.set(dx/2, dy/2, z*.6 + dz/2); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, dy, dz).normalize()); legs.add(m); }
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, 5, 12), steel); axle.rotation.x = Math.PI/2; legs.add(axle);
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(24, 1.2, 9.5), dark); bed.position.y = -SFW.hub + .6; legs.add(bed);
+  const plat = new THREE.Mesh(new THREE.BoxGeometry(9, .9, 5), std(0x8d949a, .7)); plat.position.set(0, -SFW.hub + .45, 6.6); legs.add(plat);   // (the boarding platform, on the Jefferson side)
+  root.add(bakeByMat(legs));
+  // the gondolas: closed white capsules with tinted glass all round, hanging level as the wheel turns
+  const cab = new THREE.CapsuleGeometry(1.05, 1.1, 4, 10); cab.rotateZ(Math.PI/2);
+  SFW.cabs = new THREE.InstancedMesh(cab, std(0xf7f7f5, .35, .2), SFW.n); SFW.glass = new THREE.InstancedMesh(new THREE.CylinderGeometry(1.08, 1.08, 1.75, 12, 1, true).rotateZ(Math.PI/2).rotateY(Math.PI/2), new THREE.MeshStandardMaterial({ color: 0x23394a, roughness: .15, metalness: .6, side: THREE.DoubleSide }), SFW.n);
+  SFW.cabs.frustumCulled = SFW.glass.frustumCulled = false; root.add(SFW.cabs, SFW.glass);
+  // the ticket booth on Jefferson with the name on it
+  const bx = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.6, 2.2), std(0x1d2b4f, .5)); bx.position.set(...W3(SFW.booth[0], SFW.booth[1], L + 1.3)); g.add(bx);
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.2, .76), new THREE.MeshBasicMaterial({ map: labelTex('SKYSTAR WHEEL', '#1d2b4f', '#ffffff', 1024, 184, 110), side: THREE.DoubleSide })); sg.position.set(...W3(SFW.booth[0], SFW.booth[1] - 1.15, L + 3.05)); g.add(sg);
+  sfWheelStep(); }
+function sfWheelStep(){ if (!SFW.spin) return; const A = sfWheelAngle(); SFW.spin.rotation.z = A; const m4 = new THREE.Matrix4();
+  for (let i = 0; i < SFW.n; i++){ const a = A + i/SFW.n*TAU; m4.makeTranslation(Math.cos(a)*SFW.R, Math.sin(a)*SFW.R - 1.55, 0); SFW.cabs.setMatrixAt(i, m4); SFW.glass.setMatrixAt(i, m4); }
+  SFW.cabs.instanceMatrix.needsUpdate = SFW.glass.instanceMatrix.needsUpdate = true;
+  if (SKYCLOCK.night != null){ const n = SKYCLOCK.night, t = time*.25; SFW.bulbM.color.setRGB(lerp(.95, .55 + .45*Math.sin(t), n), lerp(.95, .55 + .45*Math.sin(t + 2.1), n), lerp(.95, .55 + .45*Math.sin(t + 4.2), n)); } }   // (by night the lights roll through colors)
+function sfWheelOpen(){ const q = new URLSearchParams(location.search).get('hour'), h = q != null && !isNaN(+q) ? +q : sfHour(); return h >= 10 && h < 22; }
+function sfWheelBoard(o){ if (!sfWheelOpen()) return banner('🎡 The SkyStar Wheel is closed', 'It turns from 10 AM to 10 PM, San Francisco time');
+  if ((save.coins || 0) < SFW.fee) return banner(`🎡 ${SFW.fee} coins a ride`, 'Find a few more coins and come back!'); save.coins -= SFW.fee; persist(); $('coinVal').textContent = save.coins;
+  const A = sfWheelAngle(); let best = 0, bd = 9; for (let i = 0; i < SFW.n; i++){ const a = A + i/SFW.n*TAU, d = Math.abs(Math.atan2(Math.sin(a + Math.PI/2), Math.cos(a + Math.PI/2))); if (d < bd){ bd = d; best = i; } }   // (the gondola at the bottom now)
+  startRide2(o, 'sfwheel'); o.workout.cab = best; o.workout.a0 = A; sfWheelRide(o, o.workout); sfx(660, .1, 'triangle', .05); sfx(990, .1, 'triangle', .05, .12);
+  banner('🎡 Up you go!', '150 feet over the Wharf: Alcatraz, the Golden Gate, Coit Tower and the Bay Bridge. Once round, about 4 minutes'); }
+// in your gondola: where it is right now from the clock (so everyone sees you in the same one), sitting facing the bay
+function sfWheelRide(o, w){ if (!SFW.root) return; const A = sfWheelAngle(), a = A + w.cab/SFW.n*TAU; SFW.root.updateMatrixWorld(true);
+  const p = new THREE.Vector3(Math.cos(a)*SFW.R + .5, Math.sin(a)*SFW.R - 2.4, 0).applyMatrix4(SFW.root.matrixWorld); o.x = p.x/U; o.y = p.z/U; w.py = p.y; o.gh = p.y; o.onLand = true; w.p = { sit: true }; o.ang = -Math.PI/2;
+  let gone = A - w.a0; if (gone < 0) gone += TAU; if (gone > .3) w.went = true; if (w.went && gone < .2){ w.done = true; return stopWorkout(); } }
+function sfWheelEnd(o, w){ const [bx, by] = SFW.booth; o.x = (SF.X + bx + 2.5)/U; o.y = (SF.Z - by)/U; o.vx = o.vy = 0; walkRef = 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; if (w.done) banner('🎡 Back on the ground', 'Ride again for 19 coins'); return null; }
+/* The plaza between Pier 41 and Pier 39 (Street View, May 2025): the bronze sea lions on a stone block, wooden barrel planters and iron benches;
+   Pier 39's footbridge over the Embarcadero (satellite: from its west building's upper floor south over the road, then west to the Pier 39
+   Garage): a brown-railed walkway on steel posts. Its height and width are guesses, and it's to look at for now (not walkable). */
+function sfP39Front(g, W3){ const L = SF.LAND, bronze = std(0x4b3a2a, .45, .55), stone = std(0x8f8a82, .85), grp = new THREE.Group();
+  { const S = W3(444.5, 44.5, L), sc = new THREE.Group(); sc.position.set(S[0], L, S[2]); sc.rotation.y = .5;
+    const block = new THREE.Mesh(new THREE.BoxGeometry(3.2, .75, 1.6), stone); block.position.y = .38; sc.add(block);
+    for (const [x, z, r, up] of [[-.5, .1, 1, .9], [.75, -.15, .8, .5]]){ const body = new THREE.Mesh(new THREE.CapsuleGeometry(.36*r, 1.3*r, 4, 10), bronze); body.position.set(x, .75 + .34*r, z); body.rotation.z = Math.PI/2 - up*.6; sc.add(body);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(.24*r, 10, 8), bronze); head.position.set(x - .78*r, .75 + (.5 + up*.55)*r, z); head.scale.set(1.3, 1, 1); sc.add(head);
+      for (const s of [-1, 1]){ const fl = new THREE.Mesh(new THREE.BoxGeometry(.42*r, .05, .2*r), bronze); fl.position.set(x - .2*r, .78, z + s*.38*r); fl.rotation.y = s*.5; sc.add(fl); } }
+    grp.add(sc); }
+  const barrel = new THREE.CylinderGeometry(.55, .5, .7, 14), soil = new THREE.SphereGeometry(.42, 8, 4, 0, TAU, 0, Math.PI/2), wood = std(0x7a5a3c, .8), leaf = std(0x5d8a4a, .9);
+  for (const [x, y] of [[437, 22], [438.4, 21], [441, 22.5], [446, 21.5], [447.4, 22.8], [452, 21.8]]){ const b = new THREE.Mesh(barrel, wood); b.position.set(...W3(x, y, L + .35)); grp.add(b); const s = new THREE.Mesh(soil, leaf); s.position.set(...W3(x, y, L + .7)); grp.add(s); }
+  for (const [x, y] of [[443.5, 21.6], [449.6, 21.6]]){ const bn = new THREE.Mesh(new THREE.BoxGeometry(1.9, .08, .55), std(0x6e7b86, .6, .4)); bn.position.set(...W3(x, y, L + .45)); grp.add(bn); const bk = new THREE.Mesh(new THREE.BoxGeometry(1.9, .5, .06), std(0x6e7b86, .6, .4)); bk.position.set(...W3(x, y - .26, L + .72)); grp.add(bk); }
+  // the footbridge
+  const path = [[464.3, 33], [464.6, -15.4], [403.7, -21.1]], deck = 6.2, rail = std(0x6b4a33, .8), post = std(0x8a8f94, .5, .5), deckM = std(0x7b6450, .85);
+  for (let i = 0; i + 1 < path.length; i++){ const [ax, ay] = path[i], [bx, by] = path[i + 1], len = Math.hypot(bx - ax, by - ay), ang = Math.atan2(-(by - ay), bx - ax), mid = W3((ax + bx)/2, (ay + by)/2, L + deck);
+    const d = new THREE.Mesh(new THREE.BoxGeometry(len + 3.4, .45, 3.4), deckM); d.position.set(...mid); d.rotation.y = ang; grp.add(d);
+    for (const s of [-1.6, 1.6]){ const r = new THREE.Mesh(new THREE.BoxGeometry(len + 3.4, 1.05, .12), rail); r.position.set(mid[0] - Math.sin(ang)*s, mid[1] + .75, mid[2] - Math.cos(ang)*s); r.rotation.y = ang; grp.add(r); }
+    for (let k = 0; k <= len; k += 9){ const f = k/len, [px, , pz] = W3(ax + (bx - ax)*f, ay + (by - ay)*f, 0); const p = new THREE.Mesh(new THREE.CylinderGeometry(.28, .28, deck, 8), post); p.position.set(px, L + deck/2, pz); grp.add(p); } }
+  { const s = new THREE.Mesh(new THREE.PlaneGeometry(4.6, .82), new THREE.MeshBasicMaterial({ map: labelTex('PIER 39', '#0d47a1', '#ffffff', 1024, 184, 120), side: THREE.DoubleSide })); s.position.set(...W3(464.45, 4, L + deck + 1.3)); s.rotation.y = Math.PI/2; grp.add(s); }
+  g.add(bakeByMat(grp)); }
+function sfStep(dt){ for (const p of SF.steam || []){ const u = (time*.5 + p.userData.k/3) % 1; p.position.y = p.userData.y0 + u*1.8; p.scale.setScalar(.6 + u*1.2); p.material.opacity = .3*(1 - u); } if (SF.car && SF.ttSpin && time - SF.ttSpin < 4){ const k = (time - SF.ttSpin)/4; SF.car.rotation.y = Math.PI*k; if (SF.tt) SF.tt.rotation.y = Math.PI*k; } sfCarouselStep(dt); sfWheelStep(); sfPeopleStep(dt); sfCruiseStep(); }
 /* Faraway places: real neighborhoods from OpenStreetMap (buildings, streets, paths, rivers, parks, trees, shops, shrines) with the
    ground from the SRTM survey, each in its own frame (x meters east, y meters north of lat0/lon0), placed far out in the world like
    San Francisco and loaded only when you go there (a phone booth, or a trip link). One builder for all of them; each place has its
@@ -5934,8 +6004,13 @@ function mqLayout(zL, base){ const zG = zL - 5.5, zY = zG - 5, zV = base + 116.2
       dr(-81.5, -49, -81.2, -47), dr(-81.5, -57, -81.2, -55), dr(-72, -64.8, -70, -64.5), dr(-58.5, -60, -58.2, -58), dr(-76, -40, -74, -39.7),   // (the Atrium's doors)
       rm('Foothill C', -55, -76, -41.6, -60.3, 3.5), dr(-55.3, -66, -55, -64), rm('M Club Lounge', -66.4, -36.4, -52.6, -20.2, 3.05), dr(-62, -36.7, -60, -36.4), rm('SoMa', -85.5, -36.4, -66.7, -22.9, 3.05), dr(-76, -36.7, -74, -36.4),
       rm('Foothill H', -66.6, -84.3, -59.6, -75.9, 3.2), dr(-64, -75.9, -62, -75.6), rm('Foothill G2', -75.8, -84.3, -66.9, -75.9, 3.2), dr(-72, -75.9, -70, -75.6), rm('Foothill G1', -85, -84.3, -76.1, -75.9, 3.2), dr(-80, -75.9, -78, -75.6),
-      rm('Foothill D', -88.4, -51, -84.3, -41.3, 3.05), dr(-84.3, -47, -84, -45), rm('Foothill E', -91.7, -64.6, -84.3, -52.2, 3.2), dr(-84.3, -59, -84, -57), rm('Foothill F', -91.2, -75.6, -84.3, -66.5, 3.2), dr(-84.3, -71, -84, -69));
-    atr.box = [-92, -85, -41, -19.5]; }
+      rm('Foothill D', -88.4, -51, -84.3, -41.3, 3.05), dr(-84.3, -47, -84, -45), rm('Foothill E', -91.7, -64.6, -84.3, -52.2, 3.2), dr(-84.3, -59, -84, -57), rm('Foothill F', -91.2, -75.6, -84.3, -66.5, 3.2), dr(-84.3, -71, -84, -69),
+      // (Dec 1: the rest of sfodtf04, same scale and key: the elevator hall in front of the tower's guest elevators, Foothill A and B beside them toward
+      //  Jessie Street, Foothill J and I down the narrow hall past C. Ceilings: A and B 8 ft from the room table; I and J 8 ft too, a guess)
+      R(-55.3, -60.3, -49.58, -36.45, 3.2, fy), R(-52.6, -36.45, -49.58, -25.37, 3.2, fy), R(-49.58, -27.2, -38.37, -25.37, 3.2, fy), R(-58.2, -78.3, -55.3, -75.4, 3.2, fy), R(-55.3, -78.3, -41.6, -76.6, 3.2, fy),
+      rm('Foothill A', -38.37, -30.01, -31.36, -21.06, 2.44), dr(-38.67, -27.2, -38.37, -25.5), rm('Foothill B', -51.09, -25.37, -39.66, -19.88, 2.44), dr(-45, -25.67, -42, -25.37),
+      rm('Foothill J', -52.17, -83.48, -41.6, -78.3, 2.44), dr(-45, -78.3, -43, -78), rm('Foothill I', -55.83, -83.48, -52.38, -78.3, 2.44), dr(-54.8, -78.3, -53.2, -78));
+    atr.box = [-92, -85, -30, -19.5]; }
   return { zL, zG, zY, zV, zR, zA, levels: [lobby, gg, yb, lounge, room, atr], ramps: [[-38.1, -69.7, -29.3, -63.8, zL, zG, 'Escalators: Lobby ↔ Golden Gate level (B2)', 'esc', 'a'], [-34.65, -129.6, -27.55, -120.9, zY, zG, 'Escalator: Golden Gate (B2) ↔ Yerba Buena (Lower B2)'],
     [-64.2, -53, -60.2, -41, zA, zL, 'The grand staircase: Lobby ↔ Atrium', 'stair']] }; }
 // The meeting levels as the hotel's own floor plans have them (Marriott's B2 and Lower B2 plans, 2026): they were first laid out turned half
@@ -6190,8 +6265,9 @@ function mqAtriumDecor(g, P3, L){ const zA = L.zA, zL = L.zL, atr = L.levels[5],
   for (const [a, b] of [[-73, -53.5], [-73, -49.4]]){ box(M.white, a, b, zA, 5, 1, .75); atr.blocks.push([a - 2.5, b - .5, a + 2.5, b + .5]); for (let k = -2; k <= 2; k++) for (const s2 of [-1, 1]){ const ca = a + k*1.05, cb = b + s2*.85; cyl(M.black, ca, cb, zA, .03, .45); box(M.orange, ca, cb, zA + .45, .44, .44, .06); box(M.orange, ca, cb + s2*.2, zA + .5, .44, .05, .42); seat(ca, cb, zA + .48, ca, b); } }
   for (const [a, b] of [[-79.6, -51.5], [-66.3, -56.5], [-61.2, -60]]){ cyl(M.white, a, b, zA, .32, .5, .32); pinkChair(a + .9, b, a, b); pinkChair(a - .9, b, a, b); }
   signs.push({ t: 'Atrium', sub: '2nd level · up the grand staircase', a: -62.2, b: -40.9, z: zL + 3.7, da: 0, db: 1, w: 3.8, bg: '#2a2622', fg: '#e9d8a6' }, { t: 'SoMa · M Club Lounge  →', a: -72.5, b: -40.05, z: zA + 3, da: 0, db: -1, w: 3.6, bg: '#2a2622', fg: '#efe6d2' },
+    { t: 'Elevators', sub: 'Lobby · Guest Rooms', a: -49.6, b: -37.5, z: zA + 2.45, da: -1, db: 0, w: 2.4, bg: '#2a2622', fg: '#efe6d2' }, { t: 'Foothill A · B', a: -50.9, b: -36.2, z: zA + 2.6, da: -1, db: 0, w: 2.6, bg: '#2a2622', fg: '#efe6d2' },
     { t: 'Foothill G · H  →', a: -72.5, b: -64.45, z: zA + 2.6, da: 0, db: 1, w: 3, bg: '#2a2622', fg: '#efe6d2' }, { t: 'Foothill D · E · F', a: -81.15, b: -52, z: zA + 2.6, da: 1, db: 0, w: 3, bg: '#2a2622', fg: '#efe6d2' },
-    ...[['Foothill C', -55.32, -65, -1, 0], ['M Club Lounge', -61, -36.72, 0, -1], ['SoMa', -75, -36.72, 0, -1], ['Foothill H', -63, -75.58, 0, 1], ['Foothill G2', -71, -75.58, 0, 1], ['Foothill G1', -79, -75.58, 0, 1], ['Foothill D', -83.98, -46, 1, 0], ['Foothill E', -83.98, -58, 1, 0], ['Foothill F', -83.98, -70, 1, 0]].map(([t, a, b, da, db]) => ({ t, a, b, z: zA + 2.6, da, db, w: 2, bg: '#2a2622', fg: '#efe6d2' })));
+    ...[['Foothill C', -55.32, -65, -1, 0], ['M Club Lounge', -61, -36.72, 0, -1], ['SoMa', -75, -36.72, 0, -1], ['Foothill H', -63, -75.58, 0, 1], ['Foothill G2', -71, -75.58, 0, 1], ['Foothill G1', -79, -75.58, 0, 1], ['Foothill D', -83.98, -46, 1, 0], ['Foothill E', -83.98, -58, 1, 0], ['Foothill F', -83.98, -70, 1, 0], ['Foothill A', -38.69, -26.35, -1, 0], ['Foothill B', -43.5, -25.69, 0, -1], ['Foothill J', -44, -77.98, 0, 1], ['Foothill I', -54, -77.98, 0, 1]].map(([t, a, b, da, db]) => ({ t, a, b, z: zA + 2.6, da, db, w: 2, bg: '#2a2622', fg: '#efe6d2' })));
   for (const [m, arr] of parts){ const me = new THREE.Mesh(mergeGeometries(arr), m); me.receiveShadow = true; g.add(me); }
   return signs; }
 /* B55 Craft House & Kitchen and the Mission Street Pantry, as in the hotel's photos (2026). B55: a long bar in front of backlit shelves of
@@ -6369,9 +6445,17 @@ function buildSomaHeroes(pk, g, W3){ const P3 = (a, b, z) => W3(...mqXY(a, b), z
   // ---- the footbridge over Howard Street from the gardens to Moscone South (OpenStreetMap's bridge at this spot; its height over the street a guess) ----
   { const a = 59, b0 = -268, b1 = -310, h = Math.max(gnd(a, b0), gnd(a, b1)) + 6.4, L = b0 - b1; box(M.stone, a, (b0 + b1)/2, h - .5, 4.6, L, .5); for (const s2 of [-1, 1]){ box(M.water, a + s2*2.25, (b0 + b1)/2, h, .05, L, 1.1); box(M.stone, a + s2*2.3, (b0 + b1)/2, h + 2.6, .25, L, .25); for (let b = b1; b <= b0 + .01; b += L/8) box(M.stone, a + s2*2.3, b, h, .22, .22, 2.7); }
     for (const b of [b0 - 6, b1 + 6]) for (const s2 of [-1, 1]) box(M.stone, a + s2*1.6, b, gnd(a, b) - .2, .7, .7, h - gnd(a, b) - .3); }
-  // ---- the MLK Memorial falls ----
-  { const a = 21.6, b = -227.5, z0 = gnd(a, b - 2) - .2; box(M.granite, a, b - .9, z0, 21, 1.8, 6.6); box(M.granite, a, b + .35, z0 + 6.6, 21.4, .7, .35);
-    const q = new THREE.PlaneGeometry(20.4, 6.4); q.rotateY(R4 + Math.PI); q.translate(...P3(a, b + .1, z0 + 3.4)); add(M.water, q); }
+  // ---- the MLK Memorial falls (Dec 1: 50 ft wide and 20 ft high, KQED and Secret SF; it was drawn 21 m wide and 6.6 m high) ----
+  { const a = 21.6, b = -227.5, z0 = gnd(a, b - 2) - .2; box(M.granite, a, b - .9, z0, 15.2, 1.8, 6.1); box(M.granite, a, b + .35, z0 + 6.1, 15.6, .7, .35);
+    const q = new THREE.PlaneGeometry(14.6, 5.9); q.rotateY(R4 + Math.PI); q.translate(...P3(a, b + .1, z0 + 3.15)); add(M.water, q); }
+  // ---- the Esplanade's walks (Dec 1, from Google's satellite view: the great lawn is ringed by a checkered paver walk about 4 m wide, a circle about
+  //      92 m across centred at 37.784881, -122.402675 (the north edge at 37.785295, -122.402606, Google's coordinates), with a smaller ring round the
+  //      garden on its east side, read off the photo, good to a few metres) ----
+  { const pav = new THREE.MeshStandardMaterial({ color: 0xc8c1b4, roughness: .92, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
+    const ring = (cx, cy, r, w, a0 = 0, a1 = TAU) => { const pos = [], n = Math.max(24, Math.round((a1 - a0)*r/2)); for (let i = 0; i < n; i++){ const t0 = a0 + (a1 - a0)*i/n, t1 = a0 + (a1 - a0)*(i + 1)/n, P = (t, rr) => { const x = cx + Math.cos(t)*rr, y = cy + Math.sin(t)*rr; return W3(x, y, packGround(pk, x, y) + .07); };
+        const A = P(t0, r - w/2), B = P(t0, r + w/2), C = P(t1, r + w/2), D = P(t1, r - w/2); pos.push(...A, ...B, ...C, ...A, ...C, ...D); }
+      const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.computeVertexNormals(); add(pav, q); };
+    ring(134.2, -102, 46, 4); ring(159.6, -93.1, 15, 3, 1.25, 6.6); }
   // ---- Apple Union Square (Foster + Partners, 2016), on Post Street across from the square: the front to the square all glass, two storeys
   //      tall, with its two giant sliding doors; the other sides pale stone; a thin flat roof slab over all of it ----
   { const A = pk.blds.find(b => b.n === 'Apple Union Square'); if (A){ const z0 = A.base + .3, H = 14.6, sq = [-292, 237], cx = A.p.reduce((s2, v) => s2 + v[0], 0)/A.p.length, cy = A.p.reduce((s2, v) => s2 + v[1], 0)/A.p.length;
@@ -6661,6 +6745,7 @@ function somaDo(o){ const L = MQ.L; if (!L) return null;
     return { label: '🛗 Elevator down to the lobby', go: () => mqGo(-44.5, -41.45, L.zL, -1, 0, '🏨 Marriott Marquis lobby') }; }
   if (on(L.zR)){ if (a > -19.6) return { label: '🌉 Look out the window', go: () => banner('🌇 The view from the 30th floor', 'Out over SoMa to the northeast: SFMOMA and Yerba Buena below, Salesforce Tower and the Financial District, and the Bay Bridge out over the bay') };
     return { label: '🛗 Elevator down to the lobby', go: () => mqGo(-44.5, -31.7, L.zL, -1, 0, '🏨 Marriott Marquis lobby') }; }
+  if (on(L.zA) && a > -51.2 && a < -49.2 && b > -47 && b < -28) return { label: '🛗 Elevator down to the lobby', go: () => mqGo(-44.5, -31.7, L.zL, -1, 0, '🏨 Marriott Marquis lobby') };   // (the guest elevators stop on the second level too)
   if (on(L.zL)){
     if (a > -47.2 && a < -38.3 && b > -33.2 && b < -30.2) return { label: '🛗 Up to your room (30th floor)', go: () => mqGo(-24.1, 11.2, L.zR, 1, 0, '🛏️ Your room on the 30th floor', 'A king room looking northeast over SoMa. Walk to the window!') };
     if (a > -47.2 && a < -38.3 && b > -42.7 && b < -40.2) return { label: '🛗 Up to The View Lounge (39)', go: () => { const hr = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hourCycle: 'h23' }).format(new Date());
@@ -13048,6 +13133,7 @@ const RIDES = {
   gtram: { name: 'the Getty tram', exit: [0, 0], dur: 1e9, f: T => ({ sit: true }) },
   sfcruise: { name: 'the Bay Cruise', exit: [0, 0], dur: 1e9, f: T => ({ sit: true }) },
   sfcarousel: { name: 'the San Francisco Carousel', exit: [0, 0], dur: 1e9, f: T => ({ sit: true }) },
+  sfwheel: { name: 'the SkyStar Wheel', exit: [0, 0], dur: 1e9, f: T => ({ sit: true }) },
   matter: { name: 'the Matterhorn Bobsleds', exit: [0, 0], dur: 1e9, f: T => ({ sit: true }) },
   carousel: { name: 'the carousel', exit: [171.5, -18], dur: 1e6, f: T => ({ sit: true, arms: false }) },   // (the ride ends when the carousel stops)
   trapeze: { name: 'the trapeze', exit: [372, -18.5], dur: 9.5, f: T => {   // up the ladder, swing out, let go, drop into the net, bounce
@@ -13075,7 +13161,7 @@ function startRide2(o, key, track){ const R = RIDES[key]; initAudio(); o.workout
   if (key === 'bbb') return banner('🚌 Big Blue Bus', 'Downtown loop: 4th St, Santa Monica Blvd, 2nd St, Broadway. Get off at any blue stop');
   if (key === 'eline') return banner('🚆 All aboard the E Line!', ELINE.at?.d < ELINE.L/2 ? 'To 26th St/Bergamot, with a stop at 17th St/SMC. About 5 minutes' : 'To Downtown Santa Monica, with a stop at 17th St/SMC. About 5 minutes');
   if (key === 'bus') return banner('🚌 All aboard the sightseeing bus!', 'Sit up top and look around. Hop off at any tour stop');
-  if (key === 'sfcruise' || key === 'sfcarousel') return;   // (the Bay Cruise and the carousel say their own All aboard)
+  if (key === 'sfcruise' || key === 'sfcarousel' || key === 'sfwheel') return;   // (the Bay Cruise and the carousel say their own All aboard)
   if (key === 'carousel') return banner('🎠 The Santa Monica Pier carousel!', 'Hand-carved horses from 1922. Hold on: it starts when the bell rings');
   banner(`🎢 ${R.name}!`, key === 'trapeze' ? 'Up the ladder... swing... and let go!' : 'Hold on tight! (Tap Wheee! to scream)'); }
 function ride2Step(o, w, dt){ const R = RIDES[w.key]; w.T += dt; o.vx = o.vy = 0; o.walking = false; o.air = airMax(); o.idle = 0;
@@ -13102,6 +13188,7 @@ function ride2Step(o, w, dt){ const R = RIDES[w.key]; w.T += dt; o.vx = o.vy = 0
     M.sled.updateMatrixWorld(); const c = new THREE.Vector3(1.5, .55, 0).applyMatrix4(M.sled.matrixWorld); o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = { sit: true, arms: w.v > 8.5 }; o.ang = -A.yaw; return; }   // (in the front seat)
   if (w.key === 'sfcruise') return sfCruiseRide(o, w);
   if (w.key === 'sfcarousel') return sfCarouselRide(o, w);
+  if (w.key === 'sfwheel') return sfWheelRide(o, w);
   if (w.key === 'gtram' && GTRAM.cars.length){ const car = GTRAM.cars[0]; car.updateMatrixWorld(); const c = new THREE.Vector3(2.4, 1.15, .6).applyMatrix4(car.matrixWorld); o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = p; o.ang = -car.rotation.y + (GTRAM.dir < 0 ? Math.PI : 0); return; }   // (a seat at the uphill end, by the window)
   if (w.key === 'eline' && ELINE.cars.length){ const car = ELINE.cars[0]; car.updateMatrixWorld(); const c = new THREE.Vector3(-4, 1.9, .8).applyMatrix4(car.matrixWorld); o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = p; o.ang = -car.rotation.y + (ELINE.dir < 0 ? Math.PI : 0); return; }   // (in a seat in the front car)
   if (w.key === 'bbb' && w.bus){ const B = w.bus; B.m.updateMatrixWorld(); const c = new THREE.Vector3(3.2, .9, .6).applyMatrix4(B.m.matrixWorld); o.x = c.x/U; o.y = c.z/U; w.py = c.y; o.gh = w.py; w.p = p; o.ang = -B.ang; return; }   // (in a front seat of the city bus)
@@ -13122,7 +13209,7 @@ function ride2Step(o, w, dt){ const R = RIDES[w.key]; w.T += dt; o.vx = o.vy = 0
   if (w.key === 'plunge' && w.T > 5.6 && !w.yelled){ w.yelled = true; sfx(900, .9, 'sawtooth', .03, 0, -600); }
   if (w.key === 'trapeze' && w.T > 6 && !w.yelled){ w.yelled = true; sfx(700, .5, 'sine', .05, 0, -400); } if (w.key === 'trapeze' && w.T > 7 && !w.netT){ w.netT = 1; sfx(160, .15, 'triangle', .05); heartsAt = time; }
   if (w.key === 'bumper' && (w.bumpT = (w.bumpT || 0) - dt) <= 0){ w.bumpT = 1.4 + Math.random()*1.6; sfx(120, .12, 'square', .05); camShake = Math.max(camShake || 0, .25); } }
-function endRide2(o, w){ if (w.key === 'sfcarousel'){ const C = SF.carousel, [x, y] = sfLocal(o.x*U, o.y*U), a = Math.atan2(y - C.cy, x - C.cx); o.x = (SF.X + C.cx + Math.cos(a)*(C.r + 1.3))/U; o.y = (SF.Z - C.cy - Math.sin(a)*(C.r + 1.3))/U; o.vx = o.vy = 0; walkRef = SF.LAND + .3; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; if (w.done) banner('🎠 That was fun!', 'Ride again for 5 coins'); return null; }   // (off your horse, just outside the carousel)
+function endRide2(o, w){ if (w.key === 'sfwheel') return sfWheelEnd(o, w); if (w.key === 'sfcarousel'){ const C = SF.carousel, [x, y] = sfLocal(o.x*U, o.y*U), a = Math.atan2(y - C.cy, x - C.cx); o.x = (SF.X + C.cx + Math.cos(a)*(C.r + 1.3))/U; o.y = (SF.Z - C.cy - Math.sin(a)*(C.r + 1.3))/U; o.vx = o.vy = 0; walkRef = SF.LAND + .3; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; if (w.done) banner('🎠 That was fun!', 'Ride again for 5 coins'); return null; }   // (off your horse, just outside the carousel)
   if (w.key === 'sfcruise'){ const [bx, by] = SF_CRUISE.booth; o.x = (SF.X + bx + 2)/U; o.y = (SF.Z - by + 2)/U; o.vx = o.vy = 0; walkRef = 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; if (w.done) banner('⛴️ Back at Pier 41', 'Thanks for cruising the bay!'); return null; }
   if (w.key === 'matter' || w.key === 'gtram'){ const pk = w.key === 'matter' ? MATTER.pk : GTRAM.pk, P = pk.place, [ex, ey] = w.key === 'matter' ? MATTER.exit : (() => { const [sx, sy, , a] = gtramAt(GTRAM.d - 14); return [sx - Math.sin(a)*4, sy + Math.cos(a)*4]; })();
     if (MATTER.sled) MATTER.sled.visible = false; if (w.key === 'matter' && MATTER.waiting) for (const k in MATTER.waiting) for (const m of MATTER.waiting[k]) m.visible = true; if (w.key === 'matter'){ mtAudioStop(); MATTER.roll = MATTER.pitch = 0; for (const k in MATTER.tunM || {}) MATTER.tunM[k].visible = false; for (const Y of MATTER.yetis || []) Y.m.visible = Y.light.visible = false; if (MATTER.clipU){ MATTER.clipU.uClipR.value = 0; MATTER.clipU.uHalf.value = 0; MATTER.clipU.uDef.value = 0; } if (MATTER.trackM) for (const k in MATTER.trackM) for (const m of MATTER.trackM[k]) m.visible = true; for (const m of MATTER.glowM || []) m.visible = true; if (MATTER.skyTube) MATTER.skyTube.visible = true; } o.x = (P.X + ex)/U; o.y = (P.Z - ey)/U; o.vx = o.vy = 0; walkRef = 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3;

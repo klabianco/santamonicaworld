@@ -12440,19 +12440,31 @@ function buildVball(g, P3){ const grp = new THREE.Group(), line = std(0x2f6fb3, 
     const ns = Math.max(1, Math.floor((s1 - s0 - 4)/14)), nt = Math.max(1, Math.floor((t1 - t0 - 4)/22));   // a court area: fill it with courts
     for (let i = 0; i < ns; i++) for (let j = 0; j < nt; j++) court(s0 + (s1 - s0)*(i + .5)/ns, t0 + (t1 - t0)*(j + .5)/nt); }
   g.add(grp); mergeStatic(grp); }
-/* Big Blue Bus, Santa Monica's own city buses (blue since 1928), on a downtown loop: up 4th St, along Santa Monica Blvd (the buses-only
+/* (The buses look like two Commons photos of one at Santa Monica Blvd and 4th, Oct 2019: bright blue all over, roof too, separate dark windows,
+   a lighter wave along the bottom, big blue bus up by the roof toward the back, white letters on the sign, a bike on the rack in front.
+   The sign's words, the sizes and the window spacing are guesses.)
+   Big Blue Bus, Santa Monica's own city buses (blue since 1928), on a downtown loop: up 4th St, along Santa Monica Blvd (the buses-only
    crossing at the Promenade), down 2nd St and back along Broadway, stopping at the blue bus-stop signs. Two buses, for show (not rideable). */
 const BBB = { buses: [], route: null, stops: [], last: 0 };
 function buildBBB(g){ const r = BBB.route = laneRoute([[AVES.fourth, XST.broadway], [AVES.fourth, XST.smblvd], [AVES.second, XST.smblvd], [AVES.second, XST.broadway], [AVES.fourth, XST.broadway]], 2.8);
   const at = d => { d = ((d % r.L) + r.L) % r.L; const sg = r.segs.find(q => d >= q.at && d <= q.at + q.l) || r.segs[r.segs.length - 1], f = (d - sg.at)/(sg.l || 1); return [lerp(sg.a[0], sg.b[0], f), lerp(sg.a[1], sg.b[1], f), Math.atan2(sg.b[1] - sg.a[1], sg.b[0] - sg.a[0])]; }; BBB.at = at;
-  const blue = std(0x1f5fbf, .45, .1), light = std(0x6fb3ff, .5), dark = std(0x182028, .25, .3), white = std(0xf4f6f8, .6);
-  const side = new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(1024, 96, x => { x.fillStyle = '#ffffff'; x.font = "bold 60px 'Helvetica Neue', Arial, sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('BIG BLUE BUS', 512, 52); }, false) });
-  const sign = new THREE.MeshBasicMaterial({ map: canvasTex(512, 64, x => { x.fillStyle = '#111'; x.fillRect(0, 0, 512, 64); x.fillStyle = '#ffb300'; x.font = "bold 40px monospace"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('1  DOWNTOWN SM', 256, 34); }, false) });
+  const blue = std(0x3b82e2, .35, .1), roofM = std(0x2f70cc, .4, .1), dark = std(0x182028, .25, .3), metal = std(0xb9bfc4, .4, .6), tire = std(0x1b1d1f, .85), red = std(0xc62f2f, .5);
+  const bbbName = (x, X, y) => { x.fillStyle = '#ffffff'; x.textBaseline = 'alphabetic'; x.textAlign = 'left'; for (const [w, f] of [['big', 74], ['blue', 104], ['bus', 62]]){ x.font = `bold ${f}px 'Helvetica Neue', Arial, sans-serif`; x.fillText(w, X, y); X += x.measureText(w).width + 2; } };
+  const side = new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(512, 128, x => { x.clearRect(0, 0, 512, 128); bbbName(x, 30, 100); }, false) });
+  const wave = new THREE.MeshStandardMaterial({ transparent: true, roughness: .4, map: canvasTex(1024, 96, x => { x.clearRect(0, 0, 1024, 96); for (const [c, y, a, f, q] of [['#5b9bf0', 34, 20, .0075, 0], ['#79b0f5', 62, 14, .006, 2]]){ x.fillStyle = c; x.beginPath(); x.moveTo(0, 96); for (let k = 0; k <= 1024; k += 8) x.lineTo(k, y + a*Math.sin(k*f + q)); x.lineTo(1024, 96); x.fill(); } }, false) });
+  const sign = new THREE.MeshBasicMaterial({ map: canvasTex(512, 80, x => { x.fillStyle = '#111'; x.fillRect(0, 0, 512, 80); x.fillStyle = '#f4f6f2'; x.font = "bold 46px monospace"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('1  DOWNTOWN SM', 256, 42); }, false) });
   for (let k = 0; k < 2; k++){ const b = new THREE.Group(), add = (geo, m, x, y, z, rx = 0) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.rotation.x = rx; b.add(me); return me; };
-    add(new THREE.BoxGeometry(12, 2.6, 2.55), blue, 0, 1.75, 0); add(new THREE.BoxGeometry(12.02, 1.05, 2.57), dark, 0, 2.15, 0); add(new THREE.BoxGeometry(12.04, .35, 2.59), light, 0, 1.1, 0); add(new THREE.BoxGeometry(11.6, .2, 2.4), white, 0, 3.12, 0);   // body, window band, light stripe, white roof
-    add(new THREE.BoxGeometry(.06, 1.7, 2.3), new THREE.MeshStandardMaterial({ color: 0x182028, roughness: .1, transparent: true, opacity: .35 }), 6.01, 1.95, 0);   // (the windshield: see-through, so riders can look out) for (const x of [-4, 4.2]) for (const z of [-1.28, 1.28]) add(new THREE.CylinderGeometry(.5, .5, .32, 14), dark, x, .5, z, Math.PI/2);
-    for (const z of [-1.29, 1.29]){ const sg = new THREE.Mesh(new THREE.PlaneGeometry(6, .55), side); sg.position.set(-.5, 1.3, z); sg.rotation.y = z < 0 ? Math.PI : 0; b.add(sg); }
-    const fs = new THREE.Mesh(new THREE.PlaneGeometry(2, .25), sign); fs.position.set(6.05, 2.85, 0); fs.rotation.y = Math.PI/2; b.add(fs);
+    add(new THREE.BoxGeometry(12, 2.6, 2.55), blue, 0, 1.75, 0); add(new THREE.BoxGeometry(11.5, .28, 2.2), roofM, -.1, 3.17, 0); add(new THREE.BoxGeometry(12.04, .16, 2.5), dark, 0, .5, 0);   // body, roof, bumpers
+    add(new THREE.PlaneGeometry(2.3, 1.45).rotateY(Math.PI/2), dark, 6.02, 1.95, 0);   // (the windshield: dark from outside, and nothing from inside, so riders can look out)
+    for (const x of [-3.6, 3.7]) for (const z of [-1.2, 1.2]){ add(new THREE.CylinderGeometry(.62, .62, .2, 18), dark, x, .62, z, Math.PI/2); add(new THREE.CylinderGeometry(.5, .5, .34, 18), tire, x, .5, z, Math.PI/2); add(new THREE.CylinderGeometry(.27, .27, .37, 12), metal, x, .5, z, Math.PI/2); }
+    for (const z of [-1.29, 1.29]){ const ry = z < 0 ? Math.PI : 0, put = (w, h, m, x, y, o = 0) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); q.position.set(x, y, z + Math.sign(z)*o); q.rotation.y = ry; b.add(q); };
+      for (let q = 0; q < 7; q++){ const x = 2.75 - q*1.16; add(new THREE.BoxGeometry(.98, 1.0, .04), dark, x, 2.08, z); add(new THREE.BoxGeometry(.98, .04, .06), metal, x, 2.32, z); } add(new THREE.BoxGeometry(.8, 1.05, .04), dark, 5.1, 2.05, z);
+      put(11.9, .8, wave, 0, .98, -.002); put(2.9, .72, side, -2.7, 2.93, .012); }
+    for (const x of [4.15, -1.35]) add(new THREE.BoxGeometry(1.05, 2.15, .05), dark, x, 1.62, 1.3);   // the doors, on the curb side
+    for (const z of [-.95, .95]){ add(new THREE.BoxGeometry(.05, .16, .26), metal, 6.03, .88, z); add(new THREE.BoxGeometry(.05, .3, .12), red, -6.02, 1.2, z); }
+    add(new THREE.BoxGeometry(.5, .04, 1.9), metal, 6.35, .62, 0); for (const z of [-.5, .5]){ add(new THREE.TorusGeometry(.3, .025, 6, 18), tire, 6.38, .97, z).rotation.y = Math.PI/2; }   // the rack, and a bike on it
+    for (const [y0, z0, y1, z1] of [[.97, -.5, 1.32, -.2], [1.32, -.2, 1.3, .3], [1.3, .3, .97, .5], [1.3, .3, .95, 0], [.95, 0, 1.32, -.2], [.95, 0, .97, -.5]]) add(new THREE.BoxGeometry(.035, .035, Math.hypot(y1 - y0, z1 - z0)), red, 6.38, (y0 + y1)/2, (z0 + z1)/2, -Math.atan2(y1 - y0, z1 - z0));
+    const fs = new THREE.Mesh(new THREE.PlaneGeometry(2, .3), sign); fs.position.set(6.05, 2.84, 0); fs.rotation.y = Math.PI/2; b.add(fs);
     mergeStatic(b); g.add(b); BBB.buses.push({ m: b, d: k*r.L/2, v: 0, wait: 0, ang: null }); }   // (merged into a few meshes while still at the origin; the bus moves as one)
   const near = (sv, t) => { let best = 0, bd = 1e9; for (let q = 0; q < 2000; q++){ const d = q/2000*r.L, [a, c] = at(d), e = Math.hypot(a - sv, c - t); if (e < bd){ bd = e; best = d; } } return best; };
   for (const [sv, t] of [[AVES.fourth + 4, -300], [600, XST.smblvd - 4], [AVES.second - 4, -300]]){ const d = near(sv, t), [ps, pt, h] = at(d), nx = -Math.sin(h), ny = Math.cos(h), qs = ps + nx*3.4, qt = pt + ny*3.4;   // the stops: a blue sign on a pole at the curb
@@ -16184,14 +16196,14 @@ function buildTraffic(g){
     r.stops.sort((a, b) => a.d - b.d); if (r.bus){ r.busStops = []; for (let d = 120; d < r.L - 60; d += 380) r.busStops.push(d); } return r; });
   // ---- the vehicles: a fixed pool (each kind drawn as instances), parked off-screen when not on the road
   const cars = [], kinds = {}, kind = k => kinds[k] || (kinds[k] = { n: 0, list: [] });
-  const mk = (type, x) => { const c = { type, color: type === 'bus' ? 0x1554d6 : pickW(VEH_COLORS), v: 0, d: 0, len: VEH_T[type].L, spin: 0, brk: false, vis: false, idle: true, s: 0, t: 0, ...x }; c.ti = kind(type).n++; kind(type).list.push(c); cars.push(c); return c; };
+  const mk = (type, x) => { const c = { type, color: type === 'bus' ? 0x3b82e2 : pickW(VEH_COLORS), v: 0, d: 0, len: VEH_T[type].L, spin: 0, brk: false, vis: false, idle: true, s: 0, t: 0, ...x }; c.ti = kind(type).n++; kind(type).list.push(c); cars.push(c); return c; };
   for (let k = 0; k < TRAF.gridMax; k++) mk(pickW(VEH_MIX), { grid: true });
   TRAF.routes.forEach((r, ri) => { for (let k = 0; k < r.n; k++) mk(r.bus ? 'bus' : pickW(VEH_MIX), { r: ri, ri: k, bus: r.bus, d: r.L*k/r.n + Math.random()*8, idle: false, v: r.v*.8 }); });
   const paintM = CAR_MAT.paint.clone(), wheelM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .3 }), brakeM = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const logo = new THREE.MeshBasicMaterial({ map: labelTex('bigbluebus', '#1554d6', '#ffffff', 1024, 160, 120), transparent: false });
+  const logo = new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(512, 128, x => { x.clearRect(0, 0, 512, 128); x.fillStyle = '#ffffff'; let X = 30; for (const [w, f] of [['big', 74], ['blue', 104], ['bus', 62]]){ x.font = `bold ${f}px 'Helvetica Neue', Arial, sans-serif`; x.fillText(w, X, 100); X += x.measureText(w).width + 2; } }, false) });
   for (const [k, K] of Object.entries(kinds)){ const G = vehGeo(k), n = K.n, im = (geo, m, c = n) => { const me = new THREE.InstancedMesh(geo, m, c); me.frustumCulled = false; me.count = c; g.add(me); return me; };
     K.paint = im(G.paint, paintM); K.paint.castShadow = true; K.dark = im(G.dark, CAR_MAT.dark); K.lights = im(G.lights, CAR_MAT.lights); K.brake = im(G.brake, brakeM); K.wheels = im(G.wheel, wheelM, n*4); K.G = G;
-    if (k === 'bus') K.logo = im(mergeGeometries([new THREE.PlaneGeometry(4.2, .65).translate(-.6, 1.05, 1.285), new THREE.PlaneGeometry(4.2, .65).rotateY(Math.PI).translate(-.6, 1.05, -1.285)]), logo);
+    if (k === 'bus') K.logo = im(mergeGeometries([new THREE.PlaneGeometry(2.5, .62).translate(-2.8, 2.86, 1.287), new THREE.PlaneGeometry(2.5, .62).rotateY(Math.PI).translate(-2.8, 2.86, -1.287)]), logo);
     for (const c of K.list){ K.paint.setColorAt(c.ti, new THREE.Color(c.color)); K.brake.setColorAt(c.ti, new THREE.Color(.5, .04, .04)); } }
   TRAF.cars = cars; TRAF.kinds = kinds; coastCars = TRAF; }
 // where along a leg (a list of land points) a car is: [s, t, heading]

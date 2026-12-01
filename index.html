@@ -8857,7 +8857,7 @@ function buildXings(g){ const stripes = [], diag = [], peds = [], poles = [], he
     for (const sd of [-1, 1]){ const tc = xt + sd*(ht + 2.2); for (let q = -hs + .6; q < hs - .4; q += 1.25) stripes.push([sx + q, tc, .6, 3]); }   // across the north-south street
     if (!X.prom) for (const sd of [-1, 1]){ const scx = sx + sd*(hs + 2.2); for (let q = -ht + .6; q < ht - .4; q += 1.25) stripes.push([scx, xt + q, 3, .6]); }   // across the cross street
     else for (const sd of [-1, 1]){ const scx = sx + sd*(hs + 2.2); for (let q = -ht + .6; q < ht - .4; q += 1.25) stripes.push([scx, xt + q, 3, .6]); }
-    for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]){ const ps = sx + a*(hs + .9), pt = xt + b*(ht + .9); poles.push([ps, pt]); if (scr) peds.push([ps, pt, -a, -b]);
+    for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]){ const ps = a < 0 && X.ns === 'Ocean Avenue' && xt < -200 && xt > -1000 ? Math.min(sx - hs - .9, 390.4) : sx + a*(hs + .9), pt = xt + b*(ht + .9);   /* (Ocean's park side: past the bikeway) */ poles.push([ps, pt]); if (scr) peds.push([ps, pt, -a, -b]);
       // the light on this corner faces the cars coming toward it: on a north-south corner it faces along t, on the others along s
       heads[((a === b) ? 'ns' : 'ew') + (scr ? 'S' : '')].push([ps, pt, (a === b) ? [0, b] : [a, 0]]); } }
   { const geos = []; for (const [s0, t0, w, d] of stripes){ const q = new THREE.PlaneGeometry(w, d); q.rotateX(-Math.PI/2); const [x, y] = landXY(s0, t0); q.translate(x*U, landH(s0, t0) + .09, y*U); geos.push(q); }
@@ -9084,6 +9084,7 @@ function buildCoast(){
   for (const r of CITY.roads){ if (r.p.every(([s, t]) => onPierDeck(s, t) || (s < 380 && Math.abs(t) < 12))) continue;   // (the pier has its own deck)
     if ((r.c === 7 || r.c >= 9) && r.p.every(([s, t]) => overNear(s, t, 2.2) || (s > 331 && s < 346 && t > -1357 && t < -1323))) continue;   // (the footbridges and their stairs: built by buildOverX)
     if (r.c === 5 && r.p.length === 2 && r.p.some(([s, t]) => pchIn(s, t))) continue;   // (a lot's driveway: see buildLots)
+    if (onBikeway(r)){ for (let i = 0; i < r.p.length - 1; i++) pathSeg(r.p[i], r.p[i + 1], 3.2); continue; }   // (built by buildBikeways)
     if (r.c === 6 && r.name === '3rd Street Promenade') continue;   // (paved facade to facade below)
     if (r.c === 0 && r.p.some(([s, t]) => t < PCHL.t0 - 1 && t > PCHL.t1) && /Pacific Coast|Palisades Beach/.test(r.name)){   // (PCH: built by buildPCH; only the bits past its two ends are drawn here)
       for (let i = 0; i < r.p.length - 1; i++){ const [a, b] = [r.p[i], r.p[i + 1]].sort((u, v) => u[1] - v[1]), cut = t => [lerp(a[0], b[0], (t - a[1])/(b[1] - a[1])), t]; pathSeg(a, b, 24);
@@ -9427,7 +9428,7 @@ function buildCoast(){
     rails.forEach(([a, b], i) => { const [x0, y0] = landXY(...a), [x1, y1] = landXY(...b), h0 = landH(...a), h1 = landH(...b), L = Math.hypot((x1 - x0)*U, (y1 - y0)*U); q.setFromAxisAngle(up, -Math.atan2((y1 - y0), (x1 - x0)));
       for (const [k, hh] of [[0, .38], [1, .74], [2, 1.12]]){ m4.compose(v.set((x0 + x1)/2*U, (h0 + h1)/2 + hh, (y0 + y1)/2*U), q, sc.set(L, 1, 1)); rm.setMatrixAt(i*3 + k, m4); } });
     for (const m of [pm, rm]){ m.castShadow = true; g.add(m); } }
-  buildPalisades(g, P3); buildStreetPaint(g, P3); buildScooters(g, P3, instanceOf); buildBeacon(g, P3); buildW100(g, P3); buildWilshireS(g, P3); buildCalN(g, P3); buildOcean1500(g, P3); buildBway200(g, P3); buildSMB400(g, P3); buildSecond1300(g, P3); buildFourth1400(g, P3); buildOcean1000(g, P3); buildAz4th(g, P3); buildWil4(g, P3); buildWil34(g, P3); buildSecondW(g, P3); buildPickle(g, P3); buildOceanS(g, P3); buildRand(g, P3); buildCivicSouth(g, P3); buildSMB300(g, P3); buildGold(g, P3); buildNBeach(g, P3); buildShores(g, P3); buildWindward(g, P3); buildSkatepark(g, P3); buildMBV(g, P3); buildVPlay(g, P3); buildLots(g, P3); buildBeachHotels(g, P3); buildOceanHotels(g, P3); buildClockTower(g, P3); buildSMBlvd(g, P3); buildO1299(g, P3); buildShore(g, P3); buildMarket(g, P3); buildBuskers(g, P3); buildAqua(g, P3); buildOMB(g, P3); buildGulls(g); buildAir(g); buildBBB(g); buildVball(g, P3); buildBeachBits(g, P3); buildOceanBikeLanes(g, P3);
+  buildPalisades(g, P3); buildStreetPaint(g, P3); buildScooters(g, P3, instanceOf); buildBeacon(g, P3); buildW100(g, P3); buildWilshireS(g, P3); buildCalN(g, P3); buildOcean1500(g, P3); buildBway200(g, P3); buildSMB400(g, P3); buildSecond1300(g, P3); buildFourth1400(g, P3); buildOcean1000(g, P3); buildAz4th(g, P3); buildWil4(g, P3); buildWil34(g, P3); buildSecondW(g, P3); buildPickle(g, P3); buildOceanS(g, P3); buildRand(g, P3); buildCivicSouth(g, P3); buildSMB300(g, P3); buildGold(g, P3); buildNBeach(g, P3); buildShores(g, P3); buildWindward(g, P3); buildSkatepark(g, P3); buildMBV(g, P3); buildVPlay(g, P3); buildLots(g, P3); buildBeachHotels(g, P3); buildOceanHotels(g, P3); buildClockTower(g, P3); buildSMBlvd(g, P3); buildO1299(g, P3); buildShore(g, P3); buildMarket(g, P3); buildBuskers(g, P3); buildAqua(g, P3); buildOMB(g, P3); buildGulls(g); buildAir(g); buildBBB(g); buildVball(g, P3); buildBeachBits(g, P3); buildBikeways(g, P3);
   // ---- street signs at every corner downtown: Ocean Ave, 2nd, 3rd (the Promenade), 4th, 5th, 6th and 7th, at each cross street from Colorado to Montana ----
   {
     // Real Santa Monica blades (photos at Ocean & Montana): blue, a thin orange stripe along the bottom, the name in big white letters
@@ -12268,14 +12269,38 @@ function buildStreetPaint(g, P3){ const arr = { w: [], y: [] }, XT = [XST.califo
         if (near) quad('w', v0, v0 + .35, ...o(.35, edge)); else quad('w', v1 - .35, v1, ...o(.35, edge)); } } }
   for (const [k, hex] of [['w', 0xe8e8e2], ['y', 0xf2c230]]){ const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(arr[k], 3));
     g.add(new THREE.Mesh(ge, new THREE.MeshBasicMaterial({ color: hex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 }))); } }
-/* Ocean Avenue's bike lanes: bright green paint just inside each curb, with a white line on the traffic side (they show in the photos of
-   1299 Ocean and of the Georgian), from Colorado to California. */
-function buildOceanBikeLanes(g, P3){ const oc = t => { const E = CITY.E, f = clamp((t - E.t0)/E.dt, 0, E.nt - 1.001), j = Math.floor(f); return lerp(OCEAN_C[j], OCEAN_C[j + 1], f - j); };
-  const road = CITY.roads.find(r => r.name === 'Ocean Avenue'), half = ROAD_W[road ? road.c : 2]/2, pos = [], wpos = [];
-  const strip = (arr, d0, d1, t0, t1) => { for (let t = t0; t < t1; t += 4){ const tb = Math.min(t1, t + 4), q = [[oc(t) + d0, t], [oc(t) + d1, t], [oc(tb) + d1, tb], [oc(tb) + d0, tb]].map(([sv, tv]) => P3(sv, tv, landH(sv, tv) + .045)); arr.push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]); } };
-  for (const side of [-1, 1]){ const d0 = side*(half - 2.1), d1 = side*(half - .3); for (const [t0, t1] of [[XST.california + 10, XST.wilshire - 10], [XST.wilshire + 10, XST.arizona - 10], [XST.arizona + 10, XST.smblvd - 10], [XST.smblvd + 10, XST.broadway - 10], [XST.broadway + 10, XST.colorado - 10]]){ strip(pos, Math.min(d0, d1), Math.max(d0, d1), t0, t1); strip(wpos, side*(half - 2.25), side*(half - 2.1), t0, t1); } }
-  for (const [arr, hex] of [[pos, 0x3fae5a], [wpos, 0xf4f4f0]]){ const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); ge.computeVertexNormals();
-    const me = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: hex, roughness: .8, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 })); me.receiveShadow = true; g.add(me); } }
+/* The bikeways, on OpenStreetMap's lines. Ocean Avenue (2020; the curb 2023): two-way, on the park side from the pier to California, behind
+   a concrete curb poured in place (2 ft wide, 6 in high, Streetsblog) and a row of parked cars you can drive away; on the other side the
+   green one-way lane stays. Colorado: two-way along the south side from Ocean to 4th and on toward 5th. (The yellow dashes, the widths,
+   where the parking starts and stops, and what separates Colorado's are guesses.) */
+const BIKEWAY = { ocean: [[394.3, -1022], [394.3, -1012], [393.6, -999.6], [392.6, -846], [392.6, -403.6], [391.4, -197.4], [392, -28.6]], colo: [[417, -.6], [550, -.6], [655.2, -1], [763.6, -.8], [782.6, -.6], [835.8, -.8]] };
+const onBikeway = r => r.c === 7 && (r.p.every(([s, t]) => s > 390 && s < 396.5 && t > -1032 && t < -1) || r.p.every(([s, t]) => s > 415 && s < 837 && t > -3 && t < 0));
+function parkRow(g, cars){ if (!cars.length) return;   // cars parked along a curb, drawn together (hop into any of them): [s, t, ds, dt, 0-1]
+  const G = carGeo(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), c = new THREE.Color(), paintM = CAR_MAT.paint.clone(); paintM.color.set(0xffffff);
+  const sets = [[G.paint, paintM], [G.dark, CAR_MAT.dark], [G.lights, CAR_MAT.lights], [G.wheels, CAR_MAT.tire]].map(([geo, mat]) => { const im = new THREE.InstancedMesh(geo, mat, cars.length); im.castShadow = true; g.add(im); return im; });
+  cars.forEach(([s, t, ds, dt, r], i) => { const [x, y] = landXY(s, t), [x2, y2] = landXY(s + ds, t + dt), ang = Math.atan2(y2 - y, x2 - x), h = landH(s, t) + .06, col = pickW(VEH_COLORS, r);
+    e3.set(0, -ang, 0); q.setFromEuler(e3); m4.compose(v.set(x*U, h, y*U), q, one); for (const im of sets) im.setMatrixAt(i, m4); sets[0].setColorAt(i, c.setHex(col));
+    const a = ds ? 2.15 : .9, b = ds ? .9 : 2.15, box = [s - a, t - b, s + a, t + b, h + 1.5]; LAND_BOXES.push(box);
+    parked.push({ x, y, ang, h, color: col, model: { removeFromParent(){ m4.makeScale(0, 0, 0); for (const im of sets){ im.setMatrixAt(i, m4); im.instanceMatrix.needsUpdate = true; } const k = LAND_BOXES.indexOf(box); if (k >= 0) LAND_BOXES.splice(k, 1); } } }); });
+  for (const im of sets){ im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); } if (sets[0].instanceColor) sets[0].instanceColor.needsUpdate = true; }
+function buildBikeways(g, P3){ const oc = t => { const E = CITY.E, f = clamp((t - E.t0)/E.dt, 0, E.nt - 1.001), j = Math.floor(f); return lerp(OCEAN_C[j], OCEAN_C[j + 1], f - j); };
+  const arr = { asph: [], w: [], y: [], gr: [], cb: [] }, put = (k, q, lift) => { const V = q.map(([s, t, up = 0]) => P3(s, t, landH(s, t) + lift + up)); arr[k].push(...V[0], ...V[1], ...V[2], ...V[0], ...V[2], ...V[3]); };
+  const B = BIKEWAY.ocean, mid = t => { for (let i = 0; i + 1 < B.length; i++) if (t >= B[i][1] && t <= B[i + 1][1]) return lerp(B[i][0], B[i + 1][0], (t - B[i][1])/(B[i + 1][1] - B[i][1])); return null; };
+  const C = BIKEWAY.colo, midC = s => { for (let i = 0; i + 1 < C.length; i++) if (s >= C[i][0] && s <= C[i + 1][0]) return lerp(C[i][1], C[i + 1][1], (s - C[i][0])/(C[i + 1][0] - C[i][0])); return null; };
+  const band = (k, u0, u1, f0, f1, lift, ew) => { for (let u = u0; u < u1 - .01; u += 4){ const e = Math.min(u1, u + 4); put(k, [[u, f0(u)], [u, f1(u)], [e, f1(e)], [e, f0(e)]].map(([a, b]) => ew ? [a, b] : [b, a]), lift); } };
+  const curb = (u0, u1, f, ew) => { for (let u = u0; u < u1 - .01; u += 4){ const e = Math.min(u1, u + 4), P = (a, o, up) => ew ? [a, f(a) + o, up] : [f(a) + o, a, up];   // the curb: sloped sides, a flat top
+    const pr = [[-.3, 0], [-.2, .15], [.2, .15], [.3, 0]]; for (let k = 0; k < 3; k++) put('cb', [P(u, ...pr[k]), P(u, ...pr[k + 1]), P(e, ...pr[k + 1]), P(e, ...pr[k])], .08); } };
+  // Ocean Avenue
+  const t0 = B[0][1], t1 = B[B.length - 1][1], XT = [XST.california, XST.wilshire, XST.arizona, XST.smblvd, XST.broadway, XST.colorado], R = mulberry(1210);
+  band('asph', t0, t1, t => mid(t) - 1.6, t => oc(t) - 6, .085); band('w', t0, t1, t => mid(t) - 1.55, t => mid(t) - 1.43, .1);
+  for (let i = 0; i + 1 < XT.length; i++){ const a = Math.max(t0, XT[i] + 14), b = Math.min(t1, XT[i + 1] - 14); curb(a, b, t => mid(t) + 1.85, false); for (let t = a; t + 1 < b; t += 3.6) band('y', t, t + 1, v => mid(v) - .06, v => mid(v) + .06, .1);
+    const cars = []; for (let t = a + 9; t < b - 12; t += 6.4) if (R() < .5 && !(Math.abs(t + 400) < 8)) cars.push([mid(t) + 3.25, t, 0, 1, R()]); const grp = new THREE.Group(); parkRow(grp, cars); g.add(grp);   // (southbound, on the park side)
+    const z0 = XT[i] + 10, z1 = XT[i + 1] - 10; band('gr', z0, z1, t => oc(t) + 7.4, t => oc(t) + 9.2, .085); band('w', z0, z1, t => oc(t) + 7.25, t => oc(t) + 7.4, .085); }
+  // Colorado
+  { const s0 = C[0][0], s1 = C[C.length - 1][0]; band('asph', s0, s1, s => midC(s) - 1.65, s => midC(s) + 1.65, .085, true);
+    for (const [a, b] of [[s0 + 2, AVES.second - 12], [AVES.second + 12, AVES.fourth - 13], [AVES.fourth + 11, s1]]){ curb(a, b, s => midC(s) - 1.95, true); for (let s = a; s + 1 < b; s += 3.6) band('y', s, s + 1, v => midC(v) - .06, v => midC(v) + .06, .1, true); } }
+  for (const [k, hex, f] of [['asph', 0x3c3f44, 4.5], ['gr', 0x3fae5a, 5], ['w', 0xe8e8e2, 6], ['y', 0xf2c230, 6], ['cb', 0xc9c5bb, 8]]){ const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(arr[k], 3)); ge.computeVertexNormals();
+    const m = new THREE.MeshStandardMaterial({ color: hex, roughness: .9, side: THREE.DoubleSide, polygonOffset: f > 0, polygonOffsetFactor: -f, polygonOffsetUnits: -f*2 }); if (k === 'asph') addDetail(m, 'asph'); const me = new THREE.Mesh(ge, m); me.receiveShadow = true; g.add(me); } }
 function buildVball(g, P3){ const grp = new THREE.Group(), line = std(0x2f6fb3, .6), pole = std(0xdcdcdc, .4, .5), net = new THREE.MeshStandardMaterial({ color: 0x1c1c1c, roughness: .8, transparent: true, opacity: .55, side: THREE.DoubleSide }), band = std(0xf4f4f0, .6);
   const court = (s, t) => { const y = landH(s, t), bx = (a0, a1, c0, c1, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(a1 - a0, y1 - y0, c1 - c0), m); me.position.set(...P3((a0 + a1)/2, (c0 + c1)/2, y + (y0 + y1)/2)); grp.add(me); };
     for (const d of [-4, 4]) bx(s + d - .03, s + d + .03, t - 8, t + 8, .01, .03, line); for (const d of [-8, 8]) bx(s - 4, s + 4, t + d - .03, t + d + .03, .01, .03, line);   // the boundary lines

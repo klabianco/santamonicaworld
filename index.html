@@ -3295,6 +3295,7 @@ function walkH(x, y){   // what you stand on: the ground, the pier, and roofs (t
   { const st = pierStairH(s, t); if (st != null) h = Math.max(h, st); }
   { const ov = overH(s, t); if (ov != null) h = Math.max(h, ov); }   // (the footbridges over PCH)
   { const rh = rampH(s, t); if (rh != null && !(rh - h > 2.2 && walkRef < rh - 1.2)) h = Math.max(h, rh); }
+  { const dq = dsmH(s, t); if (dq != null) h = Math.max(h, dq); }   // (the Downtown E Line station)
   { const ah = amphH(s, t); if (ah != null) h = Math.max(h, ah); }   // (the temporary vehicle ramp up to the deck parking)
   if (t > 4250 && t < 4420 && s < 160 && VPIER.poly && vpierAt(s, t)){ const dk = vpierDeck(s); if (!(dk - h > 2.2 && walkRef < dk - 1.2)) h = Math.max(h, dk); }   // (the Venice Fishing Pier)
   if (s > SMP.s0 - 1 && s < SMP.s1 + 1 && t > SMP.t0 - 1 && t < SMP.t1 + 1) return smpWalkH(s, t);   // (Santa Monica Place: three levels, see smpWalkH)
@@ -8482,16 +8483,85 @@ const ELINE = (() => { const raw = [804.5,29.6,22.3,814.7,26.8,22.4,824.9,24.1,2
   return { p, cum, L, stations, d: 14, dir: 1, v: 0, wait: 30, at: stations[0], cars: [], tr: null }; })();
 function elineAt(d){ const E = ELINE; d = clamp(d, 0, E.L); let i = 0, j = E.p.length - 1; while (j - i > 1){ const m = (i + j) >> 1; if (E.cum[m] <= d) i = m; else j = m; }
   const a = E.p[i], b = E.p[j], f = (d - E.cum[i])/(E.cum[j] - E.cum[i] || 1), s = lerp(a[0], b[0], f), t = lerp(a[1], b[1], f);
-  const inCity = s < 1240 || (SOUTHP.box && s > SOUTHP.box[0] + 5), h = inCity ? landH(s, t) : lerp(a[2], b[2], f);
+  const inCity = s < 1240 || (SOUTHP.box && s > SOUTHP.box[0] + 5), h = s < 905 ? lerp(DSM.BY, landH(s, t), clamp((s - 888)/17, 0, 1)) : inCity ? landH(s, t) : lerp(a[2], b[2], f);   // (level through the Downtown station)
+ 
   return [s, t, Math.atan2(b[1] - a[1], b[0] - a[0]), h]; }
+/* Downtown Santa Monica station (2016), on OpenStreetMap's platforms, tracks and stairs, from Commons photos (Apr 2015, July 2016, July 2017,
+   Oct 2022, July 2023, Nov 2025): two level platforms with yellow edges between three tracks, blue-gray columns, long flat canopies, and
+   ribbons of perforated metal that wave along above them; black name signs, benches, bins, rows of yellow posts; stairs with a steel frame
+   over each at the 5th St end; at 4th St a plaza up two wide flights of stairs, the silver and black Metro pylons, ticket machines under a canopy; by
+   Colorado, yellow poles with strings of lights, and fan palms. You can walk all of it. (Guesses: the heights, where the canopies, signs, posts
+   and poles are and how many, the railings, the plaza's exact edges; the pictures on the frames and machines are made-up shapes.)
+   (u, v): meters along the platforms from their 4th St end, and across them toward the south */
+const DSM = { O: [798.2, 27.6], d: [.9654, -.2613], n: [.2613, .9654], L: 84.2, plats: [[-2.4, 2.45], [5.2, 10.3]], tracks: [-4.2, 3.82, 11.55], BY: 22.4, PY: 23.4 };
+const dsmP = (u, v) => [DSM.O[0] + u*DSM.d[0] + v*DSM.n[0], DSM.O[1] + u*DSM.d[1] + v*DSM.n[1]];
+const dsmE = t => t < 41.5 ? DSM.O[0] + (t - DSM.O[1])*.2707 : 799;   // (the plaza's inland edge)
+function dsmH(s, t){ if (s < 786 || s > 894 || t < -8 || t > 67) return null; const { O, d, n, L, BY, PY } = DSM, u = (s - O[0])*d[0] + (t - O[1])*d[1], v = (s - O[0])*n[0] + (t - O[1])*n[1];
+  if (s > 788 && s < dsmE(t) + .1 && t >= 17 && t <= 53) return PY;
+  if (s > 788 && s < 795.4 && t > 7 && t < 17) return lerp(landH(s, 7), PY, (t - 7)/10); if (s > 788 && s < 798 && t > 53 && t < 65) return lerp(PY, landH(s, 65), (t - 53)/12);
+  for (const [a, b] of DSM.plats) if (v > a && v < b){ if (u > -.2 && u < L) return PY; if (u >= L && u < L + 2.8) return lerp(PY, BY, (u - L)/2.8); }
+  return u > 0 && u < L + 6 && v > -6.2 && v < 13.3 ? Math.max(BY, landH(s, t)) : null; }
+function buildDSM(g, P3, palmOf){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m)), { BY, PY, L } = DSM, ry = Math.atan2(-(dsmP(1, 0)[1] - dsmP(0, 0)[1]), dsmP(1, 0)[0] - dsmP(0, 0)[0]);
+  const steel = mat(0x6d8596, .5, .3), conc = mat(0xb4b1aa, .9), tile = mat(0xc3c1bb, .9), yel = mat(0xf2bd1d, .7), silver = mat(0xb9bec2, .35, .6), blk = mat(0x1b1f23, .5), rail = mat(0xa9afb3, .35, .6);
+  const box = (u0, u1, v0, v1, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, y1 - y0, v1 - v0), m); me.position.set(...P3(...dsmP((u0 + u1)/2, (v0 + v1)/2), (y0 + y1)/2)); me.rotation.y = ry; grp.add(me); return me; };
+  const bx = (s0, s1, t0, t1, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(s1 - s0, y1 - y0, t1 - t0), m); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, (y0 + y1)/2)); grp.add(me); return me; };
+  const bar = (a, b, r, m) => { const A = new THREE.Vector3(...P3(...a)), B = new THREE.Vector3(...P3(...b)), me = new THREE.Mesh(new THREE.CylinderGeometry(r, r, A.distanceTo(B), 7), m); me.position.copy(A).add(B).multiplyScalar(.5); me.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.sub(A).normalize()); grp.add(me); };
+  const sign = (txt, w, h, sp, y, turn, bg = '#1b1f23', fg = '#ffffff', tw = 1024, fs = 76) => { for (const k of [0, Math.PI]){ const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(txt, bg, fg, tw, Math.round(tw*h/w), fs) })); me.position.set(...P3(...sp, y)); me.rotation.y = turn + k; me.translateZ(.07); grp.add(me); } };
+  // ---- the track bed and the three tracks
+  box(0, L + 6, -6.2, 13.3, BY - 2.2, BY, mat(0xa5a199, .95)); for (const v of DSM.tracks) for (const k of [-.72, .72]) box(.8, L + 6, v + k - .04, v + k + .04, BY, BY + .06, mat(0x7d8285, .35, .8));
+  for (const v of DSM.tracks) box(.2, .8, v - 1.1, v + 1.1, BY, BY + 1, mat(0xc0392b, .6));   // the stops at the ends of the tracks
+  // ---- the platforms
+  const perf = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .5, metalness: .3, side: THREE.DoubleSide, alphaTest: .5, map: canvasTex(64, 64, x => { x.clearRect(0, 0, 64, 64); x.fillStyle = '#7f8a91'; x.fillRect(0, 0, 64, 64); x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++){ x.beginPath(); x.arc(8 + i*16, 8 + j*16, 4.4, 0, TAU); x.fill(); } x.globalCompositeOperation = 'source-over'; }, false) }); perf.map.wrapS = perf.map.wrapT = THREE.RepeatWrapping;
+  DSM.plats.forEach(([a, b], pi) => { const c = (a + b)/2; box(0, L, a, b, BY, PY, conc); box(0, L, a + .6, b - .6, PY, PY + .02, tile);
+    for (const [e0, e1] of [[a - .02, a + .6], [b - .6, b + .02]]) box(0, L, e0, e1, PY - .32, PY + .03, yel);   // the yellow edges
+    for (let k = 0; k < 6; k++) box(L + k*.46, L + (k + 1)*.46, a + .3, b - .3, BY, PY - (k + 1)*.166, conc);   // the stairs at the 5th St end, with the frame over them
+    for (const v of [a + .5, b - .5]){ bar([...dsmP(L - .4, v), PY], [...dsmP(L - .4, v), PY + 4.2], .13, steel); for (const q of [a + .35, b - .35]) bar([...dsmP(L, q), PY + .95], [...dsmP(L + 2.8, q), BY + .95], .03, rail); }
+    box(L - .55, L - .25, a + .4, b - .4, PY + 4, PY + 4.25, steel); for (let v = c - .9; v <= c + .91; v += .15) box(L - .43, L - .37, v - .025, v + .025, PY + .1, PY + 1.6, steel);
+    { const art = new THREE.MeshBasicMaterial({ map: canvasTex(512, 170, x => { const R = mulberry(51 + pi), C = pi ? ['#1f6fb2', '#7ec8e3', '#f6d55c', '#ed553b', '#ffffff'] : ['#7b2d3b', '#d95d39', '#f0a202', '#3b1f2b', '#f7e1c4']; x.fillStyle = C[0]; x.fillRect(0, 0, 512, 170); for (let i = 0; i < 34; i++){ x.fillStyle = C[1 + ((R()*4)|0)]; x.beginPath(); x.ellipse(R()*512, R()*170, 12 + R()*46, 8 + R()*22, R()*3, 0, TAU); x.fill(); } }, false) });   // (made-up shapes, not the real artwork)
+      for (const k of [1, -1]){ const me = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.2), art); me.position.set(...P3(...dsmP(L - .4 + k*.06, c), PY + 3.3)); me.rotation.y = ry + k*Math.PI/2; grp.add(me); } }
+    for (let u = 5; u < L - 4; u += 12.2){ bar([...dsmP(u, c), PY], [...dsmP(u, c), PY + 4.7], .16, steel); bar([...dsmP(u, a - .1), PY + 4.75], [...dsmP(u, b + .1), PY + 4.75], .14, steel); }   // the columns, each with a tube across the top
+    for (const u0 of [4, 31, 58]){ box(u0, u0 + 20, c - 1.8, c + 1.8, PY + 3.35, PY + 3.5, mat(0xd9d6cb, .6)); box(u0, u0 + 20, c - 1.85, c + 1.85, PY + 3.48, PY + 3.56, silver); for (const u of [u0 + 3.6, u0 + 10, u0 + 16.4]) bar([...dsmP(u, c - .9), PY], [...dsmP(u, c - .9), PY + 3.4], .1, steel);
+      sign('Downtown Santa Monica  Ⓔ', 3.4, .4, dsmP(u0 + 10, c), PY + 2.75, ry); box(u0 + 8.3, u0 + 11.7, c - .06, c + .06, PY + 2.53, PY + 2.97, blk);
+      const [bs, bt] = dsmP(u0 + 13.4, c + .5); box(u0 + 12.4, u0 + 14.4, c + .25, c + .75, PY + .42, PY + .48, silver); box(u0 + 12.4, u0 + 14.4, c + .72, c + .78, PY + .5, PY + .95, silver); for (const u of [u0 + 12.6, u0 + 14.2]) box(u, u + .06, c + .3, c + .7, PY, PY + .42, silver);
+      const cn = new THREE.Mesh(new THREE.CylinderGeometry(.3, .27, .95, 10), mat(0x8d9498, .5, .4)); cn.position.set(...P3(...dsmP(u0 + 1.8, c + .4), PY + .48)); grp.add(cn); }
+    for (const u of [27, 54]) for (const v of [a + .45, b - .45]) for (let k = -4; k <= 4; k++){ const q = dsmP(u + k*.24, v); bar([...q, PY], [...q, PY + .95], .04, yel); }   // rows of yellow posts, where the cars join
+    // the ribbons: perforated metal waving along over the platform
+    for (let r = 0; r < 4; r++){ const v0 = a + .25 + r*(b - a - .5)/4, v1 = v0 + (b - a - .5)/4 - .18, pos = [], uv = [], N = 190, y = u => PY + 5.15 + .34*Math.sin(u*1.45 + r*1.3) + .2*Math.sin(u*.33 + r*.8 + pi);
+      const at = (u, v) => P3(...dsmP(u, v), y(u)); for (let i = 0; i < N; i++){ const u0 = 2 + (L - 4)*i/N, u1 = 2 + (L - 4)*(i + 1)/N, A = at(u0, v0), B = at(u0, v1), C = at(u1, v0), D = at(u1, v1); pos.push(...A, ...B, ...C, ...C, ...B, ...D); uv.push(u0*1.6, 0, u0*1.6, 1.6, u1*1.6, 0, u1*1.6, 0, u0*1.6, 1.6, u1*1.6, 1.6); }
+      const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); ge.computeVertexNormals(); const me = new THREE.Mesh(ge, perf); me.castShadow = true; g.add(me);
+      for (const v of [v0, v1]){ const tb = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 96 }, (_, i) => new THREE.Vector3(...at(2 + (L - 4)*i/95, v)))), 190, .035, 3), silver); grp.add(tb); } } });
+  // ---- the poles for the wires, along the north track
+  for (let u = 8; u < L; u += 25){ const a = dsmP(u, -5.7); bar([...a, BY], [...a, BY + 7.4], .13, steel); bar([...a, BY + 6.5], [...dsmP(u, 12), BY + 6.5], .04, steel); } for (const v of DSM.tracks) bar([...dsmP(0, v), BY + 6.1], [...dsmP(L + 6, v), BY + 6.1], .012, blk);
+  // ---- the north side: a name sign and a railing along the track
+  { for (const u of [20, 24.2]) box(u - .08, u + .08, -6.18, -6.02, BY - .4, BY + 2.1, rail); box(20, 24.2, -6.13, -6.07, BY + 1.3, BY + 1.95, blk); sign('Downtown Santa Monica', 3.9, .5, dsmP(22.1, -6.1), BY + 1.62, ry); for (let u = 1; u < L; u += 2.4) box(u - .03, u + .03, -6.13, -6.07, BY - .3, BY + 1.1, rail); for (const y of [.55, 1.1]) box(.5, L, -6.12, -6.08, BY + y - .03, BY + y + .03, rail); }
+  // ---- the plaza by 4th St and its two flights of stairs
+  { const sh = new THREE.Shape(); [[788, 17], [dsmE(17), 17], [dsmE(41.4), 41.4], [799, 41.5], [799, 53], [788, 53]].forEach(([s2, t2], i) => { const q = P3(s2, t2, 0); i ? sh.lineTo(q[0], -q[2]) : sh.moveTo(q[0], -q[2]); });
+    const ge = new THREE.ExtrudeGeometry(sh, { depth: 4.4, bevelEnabled: false }); ge.rotateX(-Math.PI/2); ge.translate(0, PY - 4.4, 0); grp.add(new THREE.Mesh(ge, tile));
+    const flight = (s0, s1, ta, tb) => { const g0 = landH((s0 + s1)/2, ta), n = 20, dt = (tb - ta)/n; for (let k = 0; k < n; k++){ const a = ta + k*dt, b2 = ta + (k + 1)*dt; bx(s0, s1, Math.min(a, b2), Math.max(a, b2), g0 - .8, lerp(g0, PY, (k + 1)/n), mat(k % 2 ? 0xaaa79f : 0xb7b4ac, .9)); }
+      for (let q = s0 + .1; q <= s1; q += (s1 - s0 - .2)/3){ bar([q, ta, g0 + .95], [q, tb, PY + .95], .028, rail); for (let k = 0; k <= 5; k++){ const t = lerp(ta, tb, k/5), y = lerp(g0, PY, k/5); bar([q, t, y], [q, t, y + .95], .022, rail); } } };
+    flight(788, 795.4, 7, 17); flight(788, 798, 65, 53);
+    for (let t = 17.2; t <= 52.8; t += 1.78) bar([788.15, t, PY], [788.15, t, PY + 1.05], .025, rail); for (const y of [.55, 1.05]) bar([788.15, 17.2, PY + y], [788.15, 52.8, PY + y], .025, rail); }
+  // ---- by the street: the pylons, the ticket machines under their canopy
+  for (const [s2, t2] of [[798.2, 5.2], [786.9, 55]]){ const y = landH(s2, t2); bx(s2 - .25, s2 + .25, t2 - .55, t2 + .55, y - .2, y + 5.4, silver); bx(s2 - .3, s2 + .3, t2 - .5, t2 + .62, y - .1, y + 3.7, blk);
+    for (const k of [-1, 1]){ const put = (w, h, yy, m, zz) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(...P3(s2 + k*zz, t2, yy)); me.rotation.y = k*Math.PI/2; grp.add(me); };
+      put(.95, 1.3, y + 4.6, new THREE.MeshBasicMaterial({ map: canvasTex(128, 175, x => { x.fillStyle = '#b9bec2'; x.fillRect(0, 0, 128, 175); x.fillStyle = '#1b1f23'; x.beginPath(); x.arc(64, 64, 50, 0, TAU); x.fill(); x.textAlign = 'center'; x.font = 'bold 34px Arial'; x.fillText('Metro', 64, 160); x.fillStyle = '#fff'; x.font = 'bold 70px Arial'; x.fillText('M', 64, 89); }, false) }), .262);
+      put(.95, 1.5, y + 2.7, new THREE.MeshBasicMaterial({ map: canvasTex(128, 200, x => { x.fillStyle = '#1b1f23'; x.fillRect(0, 0, 128, 200); x.fillStyle = '#fff'; x.font = '24px Arial'; ['Downtown', 'Santa', 'Monica'].forEach((q, i) => x.fillText(q, 10, 32 + i*28)); x.fillStyle = '#fdb913'; x.beginPath(); x.arc(30, 130, 20, 0, TAU); x.fill(); x.fillStyle = '#1b1f23'; x.font = 'bold 28px Arial'; x.fillText('E', 21, 140); }, false) }), .312); } }
+  { const y = landH(787.4, 47); for (let k = 0; k < 5; k++){ const t = 43.6 + k*1.65 + (k > 1 ? .7 : 0); bx(787.2, 787.95, t - .7, t + .7, y, y + 2.15, silver); bx(787.14, 787.25, t - .58, t + .58, y + .75, y + 1.85, mat([0xe8962e, 0xe3c542, 0xdfe8e6, 0x2c5d86, 0xd9694f][k], .6)); sign('Downtown Santa Monica', 1.3, .17, [787.2, t], y + 2.02, Math.PI/2, '#1b1f23', '#ffffff', 512, 38); }
+    const cp = bx(785.9, 788.3, 42.4, 53, y + 2.85, y + 2.97, silver); cp.rotation.z = .06; for (const t of [43, 47.5, 52.4]){ bar([786.9, t, y], [786.9, t, y + 3.2], .09, steel); } }
+  // ---- by Colorado: yellow poles, strings of lights and fan palms
+  { const bulbs = [], poles = [[801, 9.2], [808, 8.6], [815, 8.1], [822, 7.8], [829, 7.6]]; for (const [s2, t2] of poles){ const y = landH(s2, t2); bar([s2, t2, y], [s2, t2, y + 7.6], .1, yel); const f = [s2 - 2.5, t2 + 7.4], yf = BY + 5.6;
+      for (let k = 0; k <= 12; k++){ const q = k/12, at = [lerp(s2, f[0], q), lerp(t2, f[1], q), lerp(y + 7.5, yf, q) - 2.2*q*(1 - q)]; bulbs.push(at); if (k){ const q0 = (k - 1)/12; bar([lerp(s2, f[0], q0), lerp(t2, f[1], q0), lerp(y + 7.5, yf, q0) - 2.2*q0*(1 - q0)], at, .012, blk); } } bar([...f, landH(...f)], [...f, yf], .07, steel); }
+    const im = new THREE.InstancedMesh(new THREE.SphereGeometry(.07, 6, 5), new THREE.MeshBasicMaterial({ color: 0xfff0c0 }), bulbs.length), m4 = new THREE.Matrix4(); bulbs.forEach((q, i) => { m4.makeTranslation(...P3(q[0], q[1], q[2] - .1)); im.setMatrixAt(i, m4); }); im.computeBoundingSphere(); g.add(im); for (const [s2, t2] of poles) addSolid(s2, t2, .18);
+    palmOf([[804.5, 10.6, .62, 0], [811.5, 10.2, .7, 1], [818.5, 9.4, .58, 2], [825.5, 9, .68, 3]]); }
+  g.add(grp); mergeStatic(grp); }
 function buildEline(g, P3){ const E = ELINE, rails = [], bal = [], road = [], poles = [], ground = [];
   for (let i = 0; i < E.p.length - 1; i++){ const d0 = E.cum[i], d1 = E.cum[i + 1], [s0, t0, a0, h0] = elineAt(d0), [s1, t1, , h1] = elineAt(d1), L = Math.hypot(s1 - s0, t1 - t0); if (L < .1) continue;
-    const ns = -Math.sin(a0), nt = Math.cos(a0), ms = (s0 + s1)/2, mt = (t0 + t1)/2, h = (h0 + h1)/2, ang = -a0, street = ms < 2212;
-    for (const off of [-2, 2]){ for (const sg of [-.72, .72]){ const r = new THREE.BoxGeometry(L, .14, .08); r.rotateY(ang); r.translate(...P3(ms + ns*(off + sg), mt + nt*(off + sg), h + .1)); rails.push(r); }
+    const ns = -Math.sin(a0), nt = Math.cos(a0), ms = (s0 + s1)/2, mt = (t0 + t1)/2, h = (h0 + h1)/2, ang = -a0, street = ms < 2212, kk = 1 - smooth(1240, 1300, ms);
+    if (ms > 886) for (const off of [lerp(-2, -4.4, kk), lerp(2, 0, kk)]){   /* (in town: the train's own track and the one north of it, as mapped) */ for (const sg of [-.72, .72]){ const r = new THREE.BoxGeometry(L, .14, .08); r.rotateY(ang); r.translate(...P3(ms + ns*(off + sg), mt + nt*(off + sg), h + (street ? .03 : .1))); rails.push(r); }
       if (!street){ const b = new THREE.BoxGeometry(L, .12, 3); b.rotateY(ang); b.translate(...P3(ms + ns*off, mt + nt*off, h + .03)); bal.push(b); } }
     if (ms > 1240 && ms < 2750){ const w = street ? 24 : 9, q = new THREE.BoxGeometry(L + .2, .1, w); q.rotateY(ang); q.translate(...P3(ms, mt, h - .02)); (street ? road : bal).push(q);   // (Colorado Ave out here, past the edge of the map)
       const gq = new THREE.BoxGeometry(L + .4, .1, 150); gq.rotateY(ang); gq.translate(...P3(ms, mt, h - .12)); ground.push(gq); }
-    if (i % 5 === 0){ const pole = new THREE.CylinderGeometry(.09, .09, 7, 6); pole.translate(...P3(ms + ns*(street ? 0 : 4.2), mt + nt*(street ? 0 : 4.2), h + 3.5)); poles.push(pole); } }   // (the poles that hold up the overhead wire)
+    if (i % 5 === 0 && ms > 890){ const pole = new THREE.CylinderGeometry(.09, .09, 7, 6); pole.translate(...P3(ms + ns*(street ? 0 : 4.2), mt + nt*(street ? 0 : 4.2), h + 3.5)); poles.push(pole); } }   // (the poles that hold up the overhead wire)
   const M = (arr, m) => { if (arr.length) g.add(new THREE.Mesh(mergeGeometries(arr), m)); };
   M(rails, std(0x9aa0a6, .35, .8)); M(bal, std(0x6f6a62, .95)); M(road, std(0x3c3f44, .9)); M(poles, std(0x6d7176, .5, .5)); M(ground, std(0x8f8e86, .95));
   { const R = mulberry(17), geos = [], cc = new THREE.Color();   // stand-in blocks along the line, out past the edge of the map
@@ -8499,7 +8569,8 @@ function buildEline(g, P3){ const E = ELINE, rails = [], bal = [], road = [], po
       for (const side of [-1, 1]) for (const off of [20, 48]){ if (R() < .25) continue; const w = 14 + R()*8, dd = 16 + R()*10, hh = 5 + R()*R()*16, cs = s + ns*side*(off + dd/2), ct = t + nt*side*(off + dd/2), box = new THREE.BoxGeometry(w, hh, dd); box.rotateY(-a); box.translate(...P3(cs, ct, h - .1 + hh/2));
         cc.setHex([0xe8dcc8, 0xd9d4ca, 0xc9cfd2, 0xe3cdb5, 0xf2ede2, 0xcfc3b0][(R()*6)|0]); const n = box.attributes.position.count, cols = new Float32Array(n*3); for (let k = 0; k < n; k++){ const f = box.attributes.normal.getY(k) > .5 ? .8 : 1; cols[k*3] = cc.r*f; cols[k*3 + 1] = cc.g*f; cols[k*3 + 2] = cc.b*f; } box.setAttribute('color', new THREE.BufferAttribute(cols, 3)); box.deleteAttribute('uv'); geos.push(box); } }
     M(geos, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 })); }
-  for (const S of E.stations){ if (S.name === '26th St/Bergamot') continue; const [s, t, a, h] = elineAt(S.d + (S.end ? 30 : 0)), plat = new THREE.Group();   // the platforms (Bergamot's is built with the island)
+  E.stations[0].plat = dsmP(34, .9);   // (Downtown: buildDSM)
+  for (const S of E.stations){ if (S.end) continue; const [s, t, a, h] = elineAt(S.d + (S.end ? 30 : 0)), plat = new THREE.Group();   // the platforms (Bergamot's is built with the island)
     const slab = new THREE.Mesh(new THREE.BoxGeometry(80, .9, 4), std(0xb9b4aa, .9)); slab.position.set(0, .45, 0); plat.add(slab); const canopy = new THREE.Mesh(new THREE.BoxGeometry(30, .2, 4.4), std(0xdfe3e6, .5)); canopy.position.set(0, 4.3, 0); plat.add(canopy);
     for (const x of [-12, 0, 12]){ const col = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 3.4, 8), std(0x777777, .5)); col.position.set(x, 2.6, 0); plat.add(col); }
     const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.3), new THREE.MeshBasicMaterial({ map: labelTex('Ⓔ ' + S.name, '#2b2b2b', '#fdb913', 1024, 300, 110), side: THREE.DoubleSide })); sg.position.set(-20, 3, 0); plat.add(sg);
@@ -9442,7 +9513,7 @@ function buildCoast(){
     rails.forEach(([a, b], i) => { const [x0, y0] = landXY(...a), [x1, y1] = landXY(...b), h0 = landH(...a), h1 = landH(...b), L = Math.hypot((x1 - x0)*U, (y1 - y0)*U); q.setFromAxisAngle(up, -Math.atan2((y1 - y0), (x1 - x0)));
       for (const [k, hh] of [[0, .38], [1, .74], [2, 1.12]]){ m4.compose(v.set((x0 + x1)/2*U, (h0 + h1)/2 + hh, (y0 + y1)/2*U), q, sc.set(L, 1, 1)); rm.setMatrixAt(i*3 + k, m4); } });
     for (const m of [pm, rm]){ m.castShadow = true; g.add(m); } }
-  buildPalisades(g, P3); buildStreetPaint(g, P3); buildCurbTrees(instanceOf); buildStreetLights(g, instanceOf); buildScooters(g, P3, instanceOf); buildBeacon(g, P3); buildW100(g, P3); buildWilshireS(g, P3); buildCalN(g, P3); buildOcean1500(g, P3); buildBway200(g, P3); buildSMB400(g, P3); buildSecond1300(g, P3); buildFourth1400(g, P3); buildOcean1000(g, P3); buildAz4th(g, P3); buildWil4(g, P3); buildWil34(g, P3); buildSecondW(g, P3); buildPickle(g, P3); buildOceanS(g, P3); buildRand(g, P3); buildCivicSouth(g, P3); buildSMB300(g, P3); buildFourth1500(g, P3); buildGold(g, P3); buildNBeach(g, P3); buildShores(g, P3); buildWindward(g, P3); buildSkatepark(g, P3); buildMBV(g, P3); buildVPlay(g, P3); buildLots(g, P3); buildBeachHotels(g, P3); buildOceanHotels(g, P3); buildClockTower(g, P3); buildSMBlvd(g, P3); buildO1299(g, P3); buildShore(g, P3); buildMarket(g, P3); buildBuskers(g, P3); buildAqua(g, P3); buildOMB(g, P3); buildGulls(g); buildAir(g); buildBBB(g); buildVball(g, P3); buildBeachBits(g, P3); buildBikeways(g, P3);
+  buildPalisades(g, P3); buildStreetPaint(g, P3); buildCurbTrees(instanceOf); buildStreetLights(g, instanceOf); buildDSM(g, P3, pts => instanceOf(palm(10.5), pts)); buildScooters(g, P3, instanceOf); buildBeacon(g, P3); buildW100(g, P3); buildWilshireS(g, P3); buildCalN(g, P3); buildOcean1500(g, P3); buildBway200(g, P3); buildSMB400(g, P3); buildSecond1300(g, P3); buildFourth1400(g, P3); buildOcean1000(g, P3); buildAz4th(g, P3); buildWil4(g, P3); buildWil34(g, P3); buildSecondW(g, P3); buildPickle(g, P3); buildOceanS(g, P3); buildRand(g, P3); buildCivicSouth(g, P3); buildSMB300(g, P3); buildFourth1500(g, P3); buildGold(g, P3); buildNBeach(g, P3); buildShores(g, P3); buildWindward(g, P3); buildSkatepark(g, P3); buildMBV(g, P3); buildVPlay(g, P3); buildLots(g, P3); buildBeachHotels(g, P3); buildOceanHotels(g, P3); buildClockTower(g, P3); buildSMBlvd(g, P3); buildO1299(g, P3); buildShore(g, P3); buildMarket(g, P3); buildBuskers(g, P3); buildAqua(g, P3); buildOMB(g, P3); buildGulls(g); buildAir(g); buildBBB(g); buildVball(g, P3); buildBeachBits(g, P3); buildBikeways(g, P3);
   // ---- street signs at every corner downtown: Ocean Ave, 2nd, 3rd (the Promenade), 4th, 5th, 6th and 7th, at each cross street from Colorado to Montana ----
   {
     // Real Santa Monica blades (photos at Ocean & Montana): blue, a thin orange stripe along the bottom, the name in big white letters

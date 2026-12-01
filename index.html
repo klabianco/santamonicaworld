@@ -9079,7 +9079,7 @@ function buildCoast(){
     strip([[(PROM.s0 + 648.5)/2, t0], [(PROM.s0 + 648.5)/2, t1]], 648.5 - PROM.s0, 'conc', .07); strip([[(657.5 + PROM.s1)/2, t0], [(657.5 + PROM.s1)/2, t1]], PROM.s1 - 657.5, 'conc', .07);
     strip([[653, t0], [653, t1]], 9, 'hex', .05); for (const cs of [648.5, 657.5]) strip([[cs, t0], [cs, t1]], .3, 'curb', .1); }
   // painted lines: a double yellow line down the middle of the bigger streets
-  for (const r of CITY.roads){ if (r.c < 1 || r.c > 3 || r.name === 'California Incline' || /Moomat/.test(r.name) || r.p.length < 2) continue;
+  for (const r of CITY.roads){ if (r.c < 1 || r.c > 3 || r.name === 'California Incline' || /Moomat/.test(r.name) || r.p.length < 2 || stPainted(r)) continue;
     for (const off of [-.14, .14]){ const pts = r.p.map(([s, t], i) => { const [s0, t0] = r.p[Math.max(0, i - 1)], [s1, t1] = r.p[Math.min(r.p.length - 1, i + 1)], L = Math.hypot(s1 - s0, t1 - t0) || 1; return [s - (t1 - t0)/L*off, t + (s1 - s0)/L*off]; });
       strip(pts, .12, 'yellow', .075); } }
   for (const r of CITY.roads){ const M = /Moomat/.test(r.name), w = M ? 3.85 : 5.1; if (!M && !(r.c === 0 && /Freeway|Pacific Coast/.test(r.name))) continue; const P = r.p.filter(([s, t]) => s > 300 && s < 412 && t > PCHL.t0 - 1 && t < (M ? 112 : -80)); if (P.length < 2 || P.length < r.p.length) continue;   // (one-way: yellow along the left edge, white along the right)
@@ -9410,7 +9410,7 @@ function buildCoast(){
     rails.forEach(([a, b], i) => { const [x0, y0] = landXY(...a), [x1, y1] = landXY(...b), h0 = landH(...a), h1 = landH(...b), L = Math.hypot((x1 - x0)*U, (y1 - y0)*U); q.setFromAxisAngle(up, -Math.atan2((y1 - y0), (x1 - x0)));
       for (const [k, hh] of [[0, .38], [1, .74], [2, 1.12]]){ m4.compose(v.set((x0 + x1)/2*U, (h0 + h1)/2 + hh, (y0 + y1)/2*U), q, sc.set(L, 1, 1)); rm.setMatrixAt(i*3 + k, m4); } });
     for (const m of [pm, rm]){ m.castShadow = true; g.add(m); } }
-  buildPalisades(g, P3); buildScooters(g, P3, instanceOf); buildBeacon(g, P3); buildW100(g, P3); buildWilshireS(g, P3); buildCalN(g, P3); buildOcean1500(g, P3); buildBway200(g, P3); buildSMB400(g, P3); buildSecond1300(g, P3); buildFourth1400(g, P3); buildOcean1000(g, P3); buildAz4th(g, P3); buildWil4(g, P3); buildWil34(g, P3); buildSecondW(g, P3); buildPickle(g, P3); buildOceanS(g, P3); buildRand(g, P3); buildCivicSouth(g, P3); buildSMB300(g, P3); buildGold(g, P3); buildNBeach(g, P3); buildShores(g, P3); buildWindward(g, P3); buildSkatepark(g, P3); buildMBV(g, P3); buildVPlay(g, P3); buildLots(g, P3); buildBeachHotels(g, P3); buildOceanHotels(g, P3); buildClockTower(g, P3); buildSMBlvd(g, P3); buildO1299(g, P3); buildShore(g, P3); buildMarket(g, P3); buildBuskers(g, P3); buildAqua(g, P3); buildOMB(g, P3); buildGulls(g); buildAir(g); buildBBB(g); buildVball(g, P3); buildBeachBits(g, P3); buildOceanBikeLanes(g, P3);
+  buildPalisades(g, P3); buildStreetPaint(g, P3); buildScooters(g, P3, instanceOf); buildBeacon(g, P3); buildW100(g, P3); buildWilshireS(g, P3); buildCalN(g, P3); buildOcean1500(g, P3); buildBway200(g, P3); buildSMB400(g, P3); buildSecond1300(g, P3); buildFourth1400(g, P3); buildOcean1000(g, P3); buildAz4th(g, P3); buildWil4(g, P3); buildWil34(g, P3); buildSecondW(g, P3); buildPickle(g, P3); buildOceanS(g, P3); buildRand(g, P3); buildCivicSouth(g, P3); buildSMB300(g, P3); buildGold(g, P3); buildNBeach(g, P3); buildShores(g, P3); buildWindward(g, P3); buildSkatepark(g, P3); buildMBV(g, P3); buildVPlay(g, P3); buildLots(g, P3); buildBeachHotels(g, P3); buildOceanHotels(g, P3); buildClockTower(g, P3); buildSMBlvd(g, P3); buildO1299(g, P3); buildShore(g, P3); buildMarket(g, P3); buildBuskers(g, P3); buildAqua(g, P3); buildOMB(g, P3); buildGulls(g); buildAir(g); buildBBB(g); buildVball(g, P3); buildBeachBits(g, P3); buildOceanBikeLanes(g, P3);
   // ---- street signs at every corner downtown: Ocean Ave, 2nd, 3rd (the Promenade), 4th, 5th, 6th and 7th, at each cross street from Colorado to Montana ----
   {
     // Real Santa Monica blades (photos at Ocean & Montana): blue, a thin orange stripe along the bottom, the name in big white letters
@@ -12224,6 +12224,32 @@ function buildBeachBits(g, P3){ const grp = new THREE.Group(), steel = std(0x9aa
     { const sl = new THREE.Mesh(new THREE.BoxGeometry(.7, .06, 3.2), yel), y = landH(s, t); sl.position.set(...P3(s, t + 2.9, y + .75)); sl.rotation.x = -.45; grp.add(sl); }
     for (const d of [-1.6, 1.6]) bx(s + 2.4, t + d, -.05, .05, -.05, .05, 0, 2.3, blue); bx(s + 2.4, t, -.05, .05, -1.6, 1.6, 2.25, 2.35, blue); for (const d of [-.6, .6]) bx(s + 2.4, t + d, -.15, .15, -.25, .25, .5, .55, std(0x222222, .6)); }
   g.add(grp); mergeStatic(grp); }
+/* Downtown's painted lines, from OpenStreetMap's lanes (Ocean to 5th, Colorado to California): the double yellow stops at each corner (it ran
+   right through), dashed white lines between lanes on the four-lane streets, white edge lines where there's room to park, bike lanes on
+   2nd (with a painted buffer), Arizona and California, and a white stop line at each light. Colorado is one-way toward the ocean
+   from 5th: white dashes, no yellow. (The widths and the left-turn pockets at the corners are simplified: the cars keep to these lanes.) */
+const ST_PAINT = { 'Ocean Avenue': { ns: 1, lanes: 2 }, '2nd Street': { ns: 1, lanes: 1, bike: 3.9, buf: 3.4 }, '4th Street': { ns: 1, lanes: 1 }, '5th Street': { ns: 1, lanes: 2 },
+  'Wilshire Boulevard': { lanes: 2, park: 1 }, 'Santa Monica Boulevard': { lanes: 2, park: 1 }, 'Broadway': { lanes: 2 }, 'Arizona Avenue': { lanes: 1, bike: 4.4 }, 'California Avenue': { lanes: 1, bike: 3.5, s1: 775 }, 'Colorado Avenue': { one: 1 } };
+const stPainted = r => !!ST_PAINT[r.name] && r.p.every(([s, t]) => s > 390 && s < 900 && t > -1050 && t < -2);
+function buildStreetPaint(g, P3){ const arr = { w: [], y: [] }, XT = [XST.california, XST.wilshire, XST.arizona, XST.smblvd, XST.broadway, XST.colorado], XS = [AVES.ocean, AVES.second, AVES.third, AVES.fourth, AVES.fifth];
+  for (const [name, L] of Object.entries(ST_PAINT)){ const roads = CITY.roads.filter(r => r.name === name && r.c >= 1 && r.c <= 4), ns = L.ns, stops = (ns ? XT : XS).filter(v => (!L.s1 || v <= L.s1) && !(L.one && v === AVES.third));   // (3rd doesn't reach Colorado: Santa Monica Place is there)
+    const at = v => { for (const r of roads) for (let i = 0; i + 1 < r.p.length; i++){ const a = r.p[i], b = r.p[i + 1], u0 = a[ns ? 1 : 0], u1 = b[ns ? 1 : 0]; if ((v - u0)*(v - u1) <= 0 && u0 !== u1){ const m = lerp(a[ns ? 0 : 1], b[ns ? 0 : 1], (v - u0)/(u1 - u0)); if (ns ? m > 390 && m < 910 : m > -1060 && m < 10) return [m, ROAD_W[r.c]/2]; } } return null; };
+    const quad = (k, v0, v1, o0, o1) => { for (let v = v0; v < v1 - .01; v += 4){ const e = Math.min(v1, v + 4), A = at(v), B = at(e); if (!A || !B) continue;
+        const q = [[v, A[0] + o0], [v, A[0] + o1], [e, B[0] + o1], [e, B[0] + o0]].map(([u, w]) => { const [s, t] = ns ? [w, u] : [u, w]; return P3(s, t, landH(s, t) + .085); }); arr[k].push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]); } };
+    const dash = (v0, v1, o) => { for (let v = v0 + 2; v + 3 < v1; v += 12) quad('w', v, v + 3, o - .06, o + .06); };
+    for (let i = 0; i + 1 < stops.length; i++){ const gap = v => { if (!ns) return (Math.abs(v - AVES.ocean) < 1 ? ROAD_W[1] : ROAD_W[3])/2 + 4.7; const k = v === XST.wilshire || v === XST.smblvd ? 1 : v === XST.california ? 4 : v === XST.colorado ? 2 : 3; return ROAD_W[k]/2 + 4.7; };
+      const v0 = stops[i] + gap(stops[i]), v1 = stops[i + 1] - gap(stops[i + 1]), M = at((v0 + v1)/2); if (!M) continue; const h = M[1];
+      if (L.one){ dash(v0, v1, 0); quad('w', v0, v0 + .35, -3.6, 3.6); continue; }   // (the cars head for the ocean: they stop at the low-s end)
+      for (const o of [-.14, .14]) quad('y', v0, v1, o - .06, o + .06);
+      for (const sd of [-1, 1]){ const o = (a, b) => sd > 0 ? [a, b] : [-b, -a], edge = L.lanes === 2 ? Math.min(6.7, h - .3) : L.bike ? L.buf || L.bike : h - .3;
+        if (L.lanes === 2) dash(v0, v1, sd*3.5);
+        if (L.park && h > 8.5) quad('w', v0 + 8, v1 - 8, ...o(6.9, 7.02));
+        if (L.bike) quad('w', v0, v1, ...o(L.bike, L.bike + .13));
+        if (L.buf){ quad('w', v0, v1, ...o(L.buf, L.buf + .1)); }
+        const near = ns ? sd > 0 : sd < 0;   // (drive on the right: which end of the block this side's cars stop at)
+        if (near) quad('w', v0, v0 + .35, ...o(.35, edge)); else quad('w', v1 - .35, v1, ...o(.35, edge)); } } }
+  for (const [k, hex] of [['w', 0xe8e8e2], ['y', 0xf2c230]]){ const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(arr[k], 3));
+    g.add(new THREE.Mesh(ge, new THREE.MeshBasicMaterial({ color: hex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 }))); } }
 /* Ocean Avenue's bike lanes: bright green paint just inside each curb, with a white line on the traffic side (they show in the photos of
    1299 Ocean and of the Georgian), from Colorado to California. */
 function buildOceanBikeLanes(g, P3){ const oc = t => { const E = CITY.E, f = clamp((t - E.t0)/E.dt, 0, E.nt - 1.001), j = Math.floor(f); return lerp(OCEAN_C[j], OCEAN_C[j + 1], f - j); };

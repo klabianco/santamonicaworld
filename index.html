@@ -5102,6 +5102,7 @@ function landColor(s, t, h, c){
   if (t < -40 && s < AVES.ocean - 10.5 && t > -2420) return c.setHex(0x5a8f3c).lerp(c2.setHex(0x6c9e48), (n + 1)/2);   // Palisades Park
   if (t > -60 && t < 40 && s < AVES.ocean - 10.5) return c.setHex(0x6c9a4c).lerp(c2.setHex(0xb9b3a6), n > .3 ? .8 : 0);   // round the top of the pier bridge
   if (t < XST.montana - 10 || t > 300) return c.setHex(0x8ea36c).lerp(c2.setHex(0xb4aea3), n > .45 ? .6 : .15);   // north of Montana and south in Ocean Park: houses with lawns and gardens
+  if (t < XST.wilshire - 8 && s > AVES.ocean + 12) return c.setHex(0x8ea36c).lerp(c2.setHex(0xb4aea3), n > .3 ? .65 : .25);   // (Dec 2) north of Wilshire: apartment blocks with front lawns, hedges and grass strips by the curbs (it was all bare lot color)
   return c.setHex(0xb4aea3).lerp(c2.setHex(0x8ea36c), t < XST.wilshire && n > .35 ? .5 : 0);                        // the city: sidewalks, lots and yards
 }
 const c2 = new THREE.Color(), c3 = new THREE.Color();

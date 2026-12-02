@@ -6433,6 +6433,16 @@ const MQ_BOOTHS = [[-30.65,-28.19,-43.15,-38.24,1,"110","Backroads"],[-30.65,-28
 const MQ_ROUNDS = (() => { const out = [], xs = [-67.26, -69.91, -72.51, -75.16], ys = [-37.13, -39.73, -42.33, -44.93, -47.58, -50.18, -52.78, -55.39, -57.99, -60.64, -63.24];
   ys.forEach((a, r) => xs.forEach((b, c) => out.push([a, b, String(42 - r*4 + c)]))); return out; })();
 const MQ_PREMIER = [[-65.93, -71.35, '1', ''], [-68.49, -68.27, 'A', 'AFAR Media'], [-68.49, -71.4, 'B', 'AXA Assistance'], [-68.49, -74.48, 'C', 'Vox Group']];
+// (Dec 2026, from Marriott's 2021 floor plans of the two meeting levels, read off with each ballroom's listed size as the key)
+// the Golden Gate columns: [a, b, half along a, half along b]; square ones (3 ft) in A, B, C and the Prefunction, tall piers (3 x 8.5 ft) in A and B
+const MQ_GG_COLS = [[-57.17, -34.92], [-57.17, -43.14], [-57.17, -26.56], [-65.17, -34.92], [-73.12, -34.92], [-73.12, -43.14], [-65.03, -43.14], [-79.39, -34.92], [-79.39, -38.99], [-79.39, -26.59], [-73.12, -26.59], [-65.17, -26.59],
+  [-83.11, -76.44], [-73.98, -76.44], [-65.17, -76.44], [-57.17, -76.44], [-83.11, -43.14], [-84.46, -34.92], [-84.46, -38.99], [-84.54, -26.59],
+  [-50.08, -68.3], [-45.53, -68.3], [-49.97, -51.31], [-45.45, -51.31], [-51.35, -60.95], [-45.45, -60.95], [-49.97, -43.14], [-49.97, -34.92]].map(([a, b]) => [a, b, .47, .47])
+  .concat([[-57.53, -59.89], [-57.53, -51.34], [-57.53, -68.3], [-82.37, -51.5], [-82.37, -60], [-82.37, -68.3]].map(([a, b]) => [a, b, 1.3, .47]));
+// the Yerba Buena level: where each salon's door is on its Assembly hall (a: Salons 15 down to 10 on the Howard Street side, 1 to 6 on the Mission side)
+const MQ_YB_DOORS = { w: [-76.01, -69.19, -62.36, -55.57, -48.98, -42.06], e: [-75.54, -68.71, -62.02, -55.2, -48.41, -41.24] };
+// the South and North Registration counters (c: b0, b1) and behind each the passage, men's, women's and passage (b), on the gardens side
+const MQ_YB_WC = [{ nm: 'South', c: [-194.77, -184.02], b: [-199.04, -196.61, -196.31, -189.26, -188.96, -182.95, -182.65, -180.19] }, { nm: 'North', c: [-147.43, -136.61], b: [-151.7, -149.37, -149.07, -142.02, -141.72, -135.82, -135.52, -132.96] }];
 // the floors: rects [a0, b0, a1, b1, ceiling, flags]; flags: d = a doorway, n = no ceiling (open to the floor above), g = glass along a0 (the street front), k = carpet kind
 function mqLayout(zL, base){ const zG = zL - 5.5, zY = zG - 5, zV = base + 116.2, zR = base + 87.15, R = (a0, b0, a1, b1, c, f = {}) => ({ a0, b0, a1, b1, c, ...f });
   const doors = (aa0, aa1, list, f = {}) => list.map(([b0, b1]) => R(aa0, b0, aa1, b1, 2.4, { d: 1, ...f }));
@@ -6501,12 +6511,34 @@ function mqLayout(zL, base){ const zG = zL - 5.5, zY = zG - 5, zV = base + 116.2
       rm('Walnut', -31, -81.5, -20, -77), dr(-29, -77, -27, -76.7), rm('Laurel', -25.1, -60.4, -20, -51.5), dr(-25.4, -57, -25.1, -55),
       R(-25.1, -76.4, -20, -63.2, 2.8, { k: 'plain', nm: 'Business Center' }), dr(-25.4, -71, -25.1, -69),
       R(-38.1, -84.8, -31.3, -76.7, 3, tun), R(-36, -121, -27.5, -84.8, 3, tun)); gg.box = [-88, -121.5, -19.5, -19.5]; }
+  // (Dec 2026, Marriott's 2021 Golden Gate Ballroom plan, about 0.27 m to the point: the restrooms at the end of the hall past Laurel through a little
+  //  vestibule, men's then women's; and the columns (MQ_GG_COLS), which stop you)
+  { const wc = (nm, a0, b0, a1, b1) => R(a0, b0, a1, b1, 2.7, { k: 'tile', nm }), dr = (a0, b0, a1, b1) => R(a0, b0, a1, b1, 2.3, { d: 1, k: 'tile' });
+    gg.rects.push(R(-29.3, -46.6, -20.67, -41.4, 3, { k: 'gold', nm: 'Restrooms' }), wc('Restrooms · Men', -29.3, -41.1, -24.85, -33.7), dr(-28.2, -41.4, -26.6, -41.1), wc('Restrooms · Women', -24.55, -41.1, -20.67, -33.7), dr(-23.4, -41.4, -21.8, -41.1));
+    for (const [a, b, ha, hb] of MQ_GG_COLS) gg.blocks.push([a - ha, b - hb, a + ha, b + hb]); }
   // (the Yerba Buena level: Salon 9 beyond Salons 7 & 8, 147 x 83.9 ft; Salons 10-15 at the far end; the foyer and the service corridor run on to them)
   yb.rects = yb.rects.filter(q => q.nm !== 'Yerba Buena Salon 9' && !(q.d && q.a0 === -22.5)).map(q => mqTRect(q, mqTY)); yb.blocks = yb.blocks.map(k => mqTBlk(k, mqTY)); yb.box = [-115, -213.5, -13, -116];
   yb.rects.push(R(-81.45, -197.5, -36.65, -171.9, 7.47, { k: 'blue', nm: 'Yerba Buena Salon 9' }), R(-79.38, -209.55, -38.35, -197.5, 5.64, { k: 'blue', nm: 'Yerba Buena Salons 10-15' }),
     R(-36.35, -213, -24.75, -177.7, 4.5, { k: 'gold', nm: 'Yerba Buena Ballroom Foyer' }), R(-88.95, -213, -81.75, -177.7, 3.5, { k: 'plain', nm: 'Service corridor' }),
     R(-36.65, -191.5, -36.35, -189, 2.4, { d: 1, k: 'blue' }), R(-36.65, -181, -36.35, -178.5, 2.4, { d: 1, k: 'blue' }), R(-38.35, -205, -36.35, -202.5, 2.4, { d: 1, k: 'blue' }),
     R(-81.75, -194, -81.45, -192.3, 2.4, { d: 1, k: 'blue' }), R(-81.75, -181.5, -81.45, -179.8, 2.4, { d: 1, k: 'blue' }));
+  // (Dec 2026, the rest of Marriott's 2021 Yerba Buena Ballroom plan, about 0.34 m to the point with the ballroom as the key: the Assembly halls
+  //  down both ends of the ballroom, a door into each of Salons 10-15 and Salons 1-6 and double doors up to the service corridor; the foyer on to
+  //  the Howard Street wall; the South and North Registration counters on the gardens side, each with a men's and a women's restroom behind it
+  //  down a passage at either end; the elevator past the escalator. The foyer's ceiling is 11.9 ft (Marriott's Grand Assembly); the halls' a guess)
+  { const fy = { k: 'gold', nm: 'Yerba Buena Ballroom Foyer' }, dr = (a0, b0, a1, b1, k = 'gold', c = 2.4) => R(a0, b0, a1, b1, c, { d: 1, k }), wc = (nm, a0, b0, a1, b1) => R(a0, b0, a1, b1, 2.7, { k: 'tile', nm });
+    for (const q of yb.rects){ if (q.nm === fy.nm && !q.n) q.c = 3.63; if (q.nm === 'Service corridor' && q.b0 < -212) q.b0 = -214.6; }
+    yb.rects.push(R(-36.35, -223.6, -24.75, -213, 3.63, fy),
+      R(-80.5, -214.6, -36.35, -209.85, 3.63, { k: 'gold', nm: 'Assembly · Salons 10-15' }), dr(-81.75, -214.3, -80.5, -210.15),
+      R(-81.75, -121.8, -78.44, -117.2, 3.5, { k: 'plain', nm: 'Service corridor' }), dr(-78.44, -121.5, -78.14, -117.5), R(-78.14, -121.8, -36.35, -117.2, 3.63, { k: 'gold', nm: 'Assembly · Salons 1-6' }),
+      R(-24.75, -122.3, -13.85, -117.2, 3.63, { k: 'gold', nm: 'Elevator' }));
+    for (const a of MQ_YB_DOORS.w) yb.rects.push(dr(a - 1.1, -209.85, a + 1.1, -209.55, 'blue'));
+    for (const a of MQ_YB_DOORS.e) yb.rects.push(dr(a - 1.1, -122.1, a + 1.1, -121.8, 'blue'));
+    for (const W of MQ_YB_WC){ const [l0, l1, m0, m1, w0, w1, r0, r1] = W.b, ps = { k: 'tile', nm: 'Restrooms' };
+      yb.rects.push(R(-24.45, l0, -13.85, l1, 2.7, ps), dr(-24.75, l0 + .1, -24.45, l1 - .1, 'tile'), wc('Restrooms · Men', -20.74, m0, -13.85, m1), dr(-19.4, l1, -17.6, m0, 'tile'),
+        wc('Restrooms · Women', -20.74, w0, -13.85, w1), dr(-19.4, w1, -17.6, r0, 'tile'), R(-24.45, r0, -13.85, r1, 2.7, ps), dr(-24.75, r0 + .1, -24.45, r1 - .1, 'tile'));
+      yb.blocks.push([-25.65, W.c[0], -24.75, W.c[1]]); }
+    yb.box = [-115, -225, -13, -116]; }
   // (Nov 30: where Marriott's second-level plan has it, set in from both streets behind the Foothill rooms, the grand staircase coming up inside it)
   const zA = zL + 5.5, at = { k: 'gold', nm: 'Atrium · 2nd level', n: 1 }, atr = { z: zA, name: 'Atrium (2nd level)', rects: [R(-81.2, -64.5, -58.5, -40, 14.7, { ...at, nf: 1 })], blocks: [], walled: true, box: [-82, -65.5, -57.5, -39], hole: (a, b) => MQ_STAIR.hole(a, b, 'A') };
   // (Nov 30, the rest of Marriott's second-level plan round the Atrium, read off sfodtf04 at about 0.108 m to the pixel with the Atrium as the key:
@@ -6547,7 +6579,7 @@ function mqWalk(a, b){ const L = MQ.L; if (!L) return null;
     if (inR){ for (const k of V.blocks) if (a > k[0] && a < k[2] && b > k[1] && b < k[3]) return V.z + 9; if (V.hole && V.hole(a, b)) return V.z + 9; return V.z; }
     if (V.walled && a > V.box[0] && a < V.box[2] && b > V.box[1] && b < V.box[3]) return V.z + 9; }
   return null; }
-function mqRoomName(a, b){ const L = MQ.L; if (!L) return null; for (const R of L.ramps) if (a > R[0] && a < R[2] && b > R[1] && b < R[3]) return R[6]; for (const R of L.rr || []){ const [u, p] = MQ_STAIR.up(a, b); if (u > 0 && u < MQ_STAIR.len && Math.abs(p - R.p) <= R.hw) return R.nm; }
+function mqRoomName(a, b){ const L = MQ.L; if (!L) return null; for (const R of L.ramps) if (a > R[0] && a < R[2] && b > R[1] && b < R[3]) return R[6]; for (const R of L.rr || []){ const [u, p] = MQ_STAIR.up(a, b); if (u > 0 && u < MQ_STAIR.len && Math.abs(p - R.p) <= R.hw && walkRef > R.z0 - 1 && walkRef < R.z1 + 2) return R.nm; }
   for (const V of L.levels){ if (walkRef < V.z - 2 || walkRef > V.z + 3.2) continue; for (const q of V.rects) if (mqIn(q, a, b) && !q.d) return q.nm || (V.z === L.zL ? 'Marriott Marquis lobby' : V.name); } return null; }
 // the tower's height above the street at (a, b): tiers down the spur to Mission Street and the wing to 4th Street; the jukebox crown on top (tiers: a guess from photos)
 // (Nov 30, from Google's 3D view from the southeast and the west and the photos from Yerba Buena Gardens and Market Street: the spur down to
@@ -6894,9 +6926,10 @@ function mqMeetDecor(g, P3raw, L){ let P3 = P3raw; const P3G = (a, b, z) => P3ra
   P3 = P3raw; { const z = L.zG; for (const a of [-49, -43.8]) for (let b = -73; b <= -30; b += 8.5){ if (a > -47 && b > -46.6) continue; ring(M.ring, a, b, z + 2.85, 1, .045); }   // (down the Prefunction, and the hall past the small rooms)
     for (let b = -73; b <= -48; b += 8.5) ring(M.ring, -27.35, b, z + 2.65, .7, .04);
     for (const b of [-74.4, -65.6, -61.6, -49.6]){ box(M.panel, -25.44, b, z + .6, .04, 2.6, 2.1); box(M.art, -25.48, b, z + 1.2, .03, 1.1, .9); }
-    for (let b = -212; b <= -181; b += 8){ ring(M.ring, -30.55, b, L.zY + 3.5, 1.1, .045); }   // (and down the Yerba Buena foyer's new length)
-    for (let b = -208; b <= -182; b += 12){ box(M.panel, -24.79, b, L.zY + .9, .04, 3.2, 2.6); box(M.art, -24.83, b, L.zY + 1.5, .03, 1.3, 1); for (const d of [-2.1, 2.1]) box(M.sconce, -24.83, b + d, L.zY + 2.1, .1, .14, .45); } }
-  for (const [z, b0, b1, skip] of [[L.zY, -68, -24, [-40, -66, -62.3, -57.65]]]){ P3 = P3Y;
+    for (let b = -220; b <= -181; b += 8){ ring(M.ring, -30.55, b, L.zY + 3.5, 1.1, .045); }   // (and down the Yerba Buena foyer's new length)
+    // (the foyer's gardens-side wall west of the South Registration: the counters, passages and Nob Hill doors take the rest)
+    for (const b of [-210.5, -203]){ box(M.panel, -24.79, b, L.zY + .9, .04, 3.2, 2.6); box(M.art, -24.83, b, L.zY + 1.5, .03, 1.3, 1); for (const d of [-2.1, 2.1]) box(M.sconce, -24.83, b + d, L.zY + 2.1, .1, .14, .45); } }
+  for (const [z, b0, b1, skip] of [[L.zY, -68, -24, [-40, -66, -62.3, -57.65, -52]]]){ P3 = P3Y;
     for (let b = b0; b <= b1; b += 8){ ring(M.ring, -80.9, b, z + 3.5, 1.1, .045); const q = new THREE.CylinderGeometry(.006, .006, .95, 4); q.translate(...P3(-80.9, b, z + 4.0)); add(M.wire, q); }
     for (let b = b0 + 4; b <= b1; b += 12){ if (near(b, skip)) continue; box(M.panel, -86.66, b, z + .9, .04, 3.2, 2.6); box(M.art, -86.62, b, z + 1.5, .03, 1.3, 1);   // (the panel and its picture on the foyer's outer wall)
       for (const d of [-2.1, 2.1]) box(M.sconce, -86.62, b + d, z + 2.1, .1, .14, .45); } }
@@ -6905,6 +6938,51 @@ function mqMeetDecor(g, P3raw, L){ let P3 = P3raw; const P3G = (a, b, z) => P3ra
     for (let a = a0 + 3; a < a1 - 2; a += 4.5) for (let b = b0 + 2.5; b < b1 - 2; b += 6) box(M.slot, a, b, z + c - .06, .12, 3, .04, .5);
     for (let a = a0 + 4; a < a1 - 1; a += 6) for (const b of [b0 + .15, b1 - .15]) box(M.pil, a, b, z, .6, .3, c - .05); }
   for (const [m, arr] of parts) g.add(new THREE.Mesh(mergeGeometries(arr), m)); }
+/* What Marriott's 2021 floor plans add on the meeting levels (Dec 2026): the Golden Gate columns, the restrooms on both levels, the South and
+   North Registration counters, the Assembly halls' salon doors and lights, the Yerba Buena elevator, the loading dock's doors and the stair exit
+   at the Howard Street end. (How the restrooms, counters and doors look is a guess: the plans show only where they are.) */
+function mqPlanDecor(g, P3, L){ const zG = L.zG, zY = L.zY, gg = L.levels[1], yb = L.levels[2], R4 = Math.PI/4, parts = new Map(), signs = [];
+  const add = (m, q) => (parts.get(m) || parts.set(m, []).get(m)).push(q.index ? q.toNonIndexed() : q), box = (m, a, b, z, la, lb, h) => { const q = new THREE.BoxGeometry(la, h, lb); q.rotateY(R4); q.translate(...P3(a, b, z + h/2)); add(m, q); };
+  const ring = (m, a, b, z, r) => { const q = new THREE.TorusGeometry(r, .04, 6, 32); q.rotateX(Math.PI/2); q.translate(...P3(a, b, z)); add(m, q); };
+  const M = { col: std(0xe4dccd, .8), counter: std(0xe9e4da, .5), top: std(0x3a3532, .35), back: std(0x4a3a2e, .6), porc: std(0xf7f7f5, .2), vanity: std(0xd9d4cc, .3), part: std(0x8d8780, .45, .2), mirror: std(0xcfd8dc, .05, .9),
+    steel: std(0xb8bcc0, .35, .8), frame: std(0x6b5a44, .5, .5), dock: std(0x8a8e93, .5, .4), bar: std(0x2a2a2a, .4, .6), ring: new THREE.MeshBasicMaterial({ color: 0xfff3d8 }), btn: new THREE.MeshBasicMaterial({ color: 0xffe2a8 }) };
+  // the Golden Gate columns, each up to its room's ceiling
+  for (const [a, b, ha, hb] of MQ_GG_COLS){ const q = gg.rects.find(r => !r.d && mqIn(r, a, b)); box(M.col, a, b, zG, ha*2, hb*2, q ? q.c : 3.2); }
+  // a strip along a wall: ax 'a' (the wall is at a = v, running along b) or 'b' (at b = v); s: which way is into the room; f0..f1 along the wall
+  const strip = (m, z, ax, v, s, f0, f1, d, z0, h) => ax === 'a' ? box(m, v + s*d/2, (f0 + f1)/2, z + z0, d, f1 - f0, h) : box(m, (f0 + f1)/2, v + s*d/2, z + z0, f1 - f0, d, h);
+  const blk = (V, ax, v, s, f0, f1, d) => { const p0 = Math.min(v, v + s*d), p1 = Math.max(v, v + s*d); V.blocks.push(ax === 'a' ? [p0, f0, p1, f1] : [f0, p0, f1, p1]); };
+  // a restroom: the vanity with basins and a mirror along one wall, a row of stalls along another, urinals in the men's ([ax, v, s, from, to] each)
+  const wc = (V, z, van, st, uri) => {
+    { const [ax, v, s, f0, f1] = van; strip(M.part, z, ax, v, s, f0, f1, .5, 0, .8); strip(M.vanity, z, ax, v, s, f0, f1, .56, .8, .06); strip(M.mirror, z, ax, v, s, f0, f1, .03, 1.05, 1); blk(V, ax, v, s, f0, f1, .6);
+      for (let f = f0 + .5; f < f1 - .3; f += .8) strip(M.porc, z, ax, v + s*.12, s, f - .2, f + .2, .3, .8, .08); }
+    { const [ax, v, s, f0, f1] = st, n = Math.max(1, Math.floor((f1 - f0)/.95)), w = (f1 - f0)/n;
+      for (let k = 0; k <= n; k++){ const f = f0 + k*w; strip(M.part, z, ax, v, s, f - .015, f + .015, 1.5, .3, 1.8); }   // (the dividers)
+      for (let k = 0; k < n; k++){ const f = f0 + k*w; strip(M.part, z, ax, v + s*1.47, s, f + .06, f + w - .06, .03, .3, 1.8); }   // (their doors)
+      blk(V, ax, v, s, f0, f1, 1.55); }
+    if (uri){ const [ax, v, s, list] = uri; for (const f of list){ strip(M.porc, z, ax, v, s, f - .2, f + .2, .35, .45, .65); strip(M.part, z, ax, v, s, f + .38, f + .41, .6, .3, 1.2); blk(V, ax, v, s, f - .25, f + .25, .4); } } };
+  // the Golden Gate restrooms past Laurel: the vestibule's two doors, men's then women's
+  wc(gg, zG, ['a', -29.3, 1, -40.2, -36.6], ['b', -33.7, -1, -29.1, -25.05], ['a', -24.85, -1, [-40.1, -39.2, -38.3]]);
+  wc(gg, zG, ['a', -20.67, -1, -40.4, -36.8], ['b', -33.7, -1, -24.35, -20.87]);
+  signs.push({ t: 'Men', a: -27.4, b: -41.43, z: zG + 2.5, da: 0, db: -1, w: 1 }, { t: 'Women', a: -22.6, b: -41.43, z: zG + 2.5, da: 0, db: -1, w: 1.1 }, { t: 'Restrooms', a: -27.35, b: -46.75, z: zG + 2.6, da: 0, db: -1, w: 2 });
+  // the Yerba Buena level: each registration counter in front of its dark backdrop; the restrooms behind it, down the passages at its ends
+  for (const W of MQ_YB_WC){ const [c0, c1] = W.c, [l0, l1, m0, m1, w0, w1, r0, r1] = W.b, mid = (c0 + c1)/2, len = c1 - c0;
+    box(M.counter, -25.3, mid, zY, .7, len, 1.05); box(M.top, -25.32, mid, zY + 1.05, .8, len + .06, .04); box(M.back, -24.79, mid, zY + .9, .04, len, 1.6);
+    if (W.nm === 'South') signs.push({ t: 'South Registration A · B', a: -24.85, b: mid, z: zY + 2.6, da: -1, db: 0, w: 5 });
+    for (const b of W.nm === 'South' ? [(l0 + l1)/2, (r0 + r1)/2] : [(l0 + l1)/2]) signs.push({ t: 'Restrooms', a: -24.8, b, z: zY + 2.75, da: -1, db: 0, w: 2.2 });   // (the North's other one is already up)
+    wc(yb, zY, ['a', -20.74, 1, m0 + .6, m0 + 3.8], ['a', -13.85, -1, m0 + .3, m1 - .3], ['b', m1, -1, [-19.2, -18.3, -17.4]]);
+    wc(yb, zY, ['a', -20.74, 1, w0 + .4, w0 + 3.6], ['a', -13.85, -1, w0 + .3, w1 - .3]);
+    signs.push({ t: 'Men', a: -18.5, b: l1 - .03, z: zY + 2.5, da: 0, db: -1, w: 1 }, { t: 'Women', a: -18.5, b: r0 + .03, z: zY + 2.5, da: 0, db: 1, w: 1.1 }); }
+  // the Assembly halls: ring lights down the middle, each salon's name over its door
+  for (let a = -77; a < -37; a += 7.6) for (const b of [-212.22, -119.5]) ring(M.ring, a, b, zY + 3.45, .6);
+  MQ_YB_DOORS.w.forEach((a, k) => signs.push({ t: `Salon ${15 - k}`, a, b: -209.9, z: zY + 2.6, da: 0, db: -1, w: 1.6 }));
+  MQ_YB_DOORS.e.forEach((a, k) => signs.push({ t: `Salon ${k + 1}`, a, b: -121.75, z: zY + 2.6, da: 0, db: 1, w: 1.6 }));
+  // the elevator past the escalator, steel doors in a bronze frame; the loading dock's steel doors at the service corridor's end; the stair exit
+  box(M.frame, -23.05, -117.23, zY, 1.5, .06, 2.55); for (const d of [-.28, .28]) box(M.steel, -23.05 + d, -117.27, zY, .54, .03, 2.25); box(M.btn, -22.1, -117.27, zY + 1.05, .08, .02, .14);
+  signs.push({ t: 'Elevator', a: -23.05, b: -117.3, z: zY + 2.75, da: 0, db: -1, w: 1.4 });
+  for (const [a, b, s] of [[-84.45, -214.56, 1], [-83.35, -214.56, 1], [-219.9, -36.31, 0], [-218.8, -36.31, 0]]){ if (s){ box(M.dock, a, b, zY, 1.06, .04, 2.3); box(M.bar, a, b + .05, zY + 1, .9, .03, .06); } else { box(M.dock, b, a, zY, .04, 1.06, 2.3); box(M.bar, b + .05, a, zY + 1, .03, .9, .06); } }
+  signs.push({ t: 'Howard Street Loading Dock', a: -83.9, b: -214.5, z: zY + 2.75, da: 0, db: 1, w: 3.2, bg: '#444', fg: '#ddd' }, { t: 'EXIT', a: -36.27, b: -219.35, z: zY + 2.6, da: 1, db: 0, w: 1, bg: '#1b1b1b', fg: '#ff4a3d' });
+  for (const [m, arr] of parts){ const me = new THREE.Mesh(mergeGeometries(arr), m); me.receiveShadow = true; g.add(me); }
+  return signs; }
 /* The Golden Gate level set for the USTOA conference: the registration counter in the Golden Gate Foyer (badge pickup, the printing kiosks,
    a backdrop with the conference's name as text, a queue line); Golden Gate A set for a luncheon (72-inch rounds of 10 with white cloths,
    a low stage and two screens at the end); Golden Gate B set for a reception (cocktail tables in white covers, two bars, a few lounge groups).
@@ -6916,17 +6994,17 @@ function mqGGDecor(g, P3, L){ const em = (c, k = .3) => { const m = new THREE.Me
   const dirOf = (a, b, ta, tb) => { const [x0, , z0] = P3(a, b, 0), [x1, , z1] = P3(ta, tb, 0), d = Math.hypot(x1 - x0, z1 - z0) || 1; return [(x1 - x0)/d, (z1 - z0)/d]; };
   const M = { cloth: em(0xf4f2ec, .3), navy: em(0x1d2b4f, .25), top: std(0xf6f6f2, .4), chair: std(0x2a2b2e, .6, .2), gold: std(0xc8a046, .3, .8), stage: em(0x22252b, .2), screen: new THREE.MeshBasicMaterial({ color: 0x1f3f73 }),
     belt: std(0x2b3a67, .6), post: std(0xb9bcc0, .3, .8), kiosk: std(0x303236, .4, .3), glow: new THREE.MeshBasicMaterial({ color: 0xcfe4ff }), bar: em(0x2a2522, .2), wood: std(0x6b4a33, .6), sofa: std(0x6f7277, .9), flower: std(0xd8475a, .8), leaf: std(0x3f7a4a, .8) };
-  // instanced banquet chairs and tables: [a, b, facing a, facing b]
-  const chairs = [], rounds = [];
+  // instanced banquet chairs and tables: [a, b, facing a, facing b]; nothing stands in a column (MQ_GG_COLS, turned the same way as this layout)
+  const chairs = [], rounds = [], cols = MQ_GG_COLS.map(([a, b, ha, hb]) => [...mqTG(a, b), ha, hb]), clear = (a, b, r) => cols.every(([ca, cb, ha, hb]) => Math.hypot(Math.max(0, Math.abs(a - ca) - ha), Math.max(0, Math.abs(b - cb) - hb)) > r);
   { // ---- Golden Gate A: the luncheon (45 rounds of 10), a stage at the east end ----
-    for (let a = -71.4; a <= -46; a += 3.6) for (let b = 25.2; b <= 40; b += 3.6){ rounds.push([a, b]); gg.blocks.push([a - .95, b - .95, a + .95, b + .95]); for (let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; chairs.push([a + Math.cos(t)*1.32, b + Math.sin(t)*1.32, a, b]); } }
-    box(M.stage, -41.6, 32.4, zG, 3.6, 12, .6); gg.blocks.push([-43.4, 26.4, -39.4, 38.4]); box(M.wood, -43, 30, zG + .6, .5, .6, 1.15);
+    for (let a = -71.4; a <= -46; a += 3.6) for (let b = 25.2; b <= 40; b += 3.6){ if (!clear(a, b, 1.75)) continue; rounds.push([a, b]); gg.blocks.push([a - .95, b - .95, a + .95, b + .95]); for (let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; chairs.push([a + Math.cos(t)*1.32, b + Math.sin(t)*1.32, a, b]); } }
+    box(M.stage, -41.25, 32.4, zG, 2.9, 12, .6); gg.blocks.push([-42.7, 26.4, -39.8, 38.4]); box(M.wood, -42.2, 30, zG + .6, .5, .6, 1.15);   // (shallow enough to clear the piers)
     for (const b of [25.6, 39.2]){ box(M.stage, -39.55, b, zG + 1.2, .08, 3.9, 2.3); box(M.screen, -39.6, b, zG + 1.3, .02, 3.6, 2.05); }
     signs.push({ t: 'Welcome to San Francisco', sub: 'USTOA 2026 Annual Conference & Marketplace', a: -39.62, b: 25.6, z: zG + 2.35, da: -1, db: 0, w: 3.5, bg: '#1f3f73', fg: '#ffffff' }, { t: 'USTOA', sub: 'Annual Conference & Marketplace', a: -39.62, b: 39.2, z: zG + 2.35, da: -1, db: 0, w: 3.5, bg: '#1f3f73', fg: '#ffffff' }); }
   { // ---- Golden Gate B: the reception (cocktail tables, two bars, lounge groups) ----
     { const hb = new THREE.LatheGeometry([[.3, 0], [.3, .02], [.13, .35], [.09, .62], [.16, .9], [.4, 1.03], [.41, 1.07], [0, 1.08]].map(([r, y]) => new THREE.Vector2(r, y)), 16);   // (a cocktail table in its white stretch cover: the hourglass shape)
-      for (let a = -70; a <= -48; a += 4.4) for (let b = 7.6; b <= 18.6; b += 3.7){ const q = hb.clone(); q.translate(...P3(a, b, zG)); add(M.cloth, q); gg.blocks.push([a - .4, b - .4, a + .4, b + .4]); } }
-    for (const [a0, b] of [[-72.6, 5], [-72.6, 21.1]]){ box(M.bar, a0 + 2.6, b, zG, 5.2, .7, 1.07); box(M.top, a0 + 2.6, b, zG + 1.07, 5.3, .78, .04); gg.blocks.push([a0, b - .45, a0 + 5.2, b + .45]); }
+      for (let a = -70; a <= -48; a += 4.4) for (let b = 7.6; b <= 18.6; b += 3.7){ if (!clear(a, b, .7)) continue; const q = hb.clone(); q.translate(...P3(a, b, zG)); add(M.cloth, q); gg.blocks.push([a - .4, b - .4, a + .4, b + .4]); } }
+    for (const [a0, b] of [[-67.5, 5], [-67.5, 21.1]]){ box(M.bar, a0 + 2.4, b, zG, 4.8, .7, 1.07); box(M.top, a0 + 2.4, b, zG + 1.07, 4.9, .78, .04); gg.blocks.push([a0, b - .45, a0 + 4.8, b + .45]); }   // (between the columns)
     for (const [a, b] of [[-44, 9], [-44, 17]]){ box(M.sofa, a, b, zG, .9, 2.2, .45); box(M.sofa, a + .4, b, zG + .45, .2, 2.2, .45); box(M.wood, a - 1.2, b, zG, .7, 1.2, .42); const [x, , z] = P3(a - .05, b, 0); addSeat(x, z, { y: zG + .47, f: dirOf(a, b, a - 2, b), a: dirOf(a, b, a, b + 1), len: 2 }); gg.blocks.push([a - .45, b - 1.1, a + .5, b + 1.1]); } }
   for (const [m, arr] of parts){ const me = new THREE.Mesh(mergeGeometries(arr), m); me.receiveShadow = true; g.add(me); }
   // the instanced chairs (a banquet chair: seat, four legs, a back) and the 72-inch rounds with their cloths and a little vase of flowers
@@ -7435,7 +7513,7 @@ function buildMarquis(pk, g, W3){ const T = pk.blds.find(b => b.mq === 'tower');
     signs.push(...mqLobbyDecor(g, P3, L));
      }
   mqUpstairsDecor(g, P3, L);
-  mqMeetDecor(g, P3, L); signs.push(...mqRegDecor(g, P3, L)); signs.push(...mqGGDecor(g, P3G, { ...L, levels: L.levels.map((V, i) => i === 1 ? { blocks: { push: (...ks) => V.blocks.push(...ks.map(k => mqTBlk(k, mqTG))) } } : V) }).map(sg => mqTSign(sg, mqTG)), ...mqAtriumDecor(g, P3, L), ...mqDiningDecor(g, P3, L));
+  mqMeetDecor(g, P3, L); signs.push(...mqRegDecor(g, P3, L), ...mqPlanDecor(g, P3, L)); signs.push(...mqGGDecor(g, P3G, { ...L, levels: L.levels.map((V, i) => i === 1 ? { blocks: { push: (...ks) => V.blocks.push(...ks.map(k => mqTBlk(k, mqTG))) } } : V) }).map(sg => mqTSign(sg, mqTG)), ...mqAtriumDecor(g, P3, L), ...mqDiningDecor(g, P3, L));
     signs.push({ t: 'THE VIEW', sub: 'Lounge · 39th floor', a: -42.15, b: -39.82, z: L.zV + 3.2, da: 0, db: 1, w: 3.4, bg: '#1b1410', fg: '#e9d8a6' });
   // the meeting levels' signs: room names over the doors (by room name, as the hotel signs them); first laid out turned round (mqTG, mqTY)
   { const zG = L.zG, zY = L.zY, G = [], Y = [];
@@ -7443,12 +7521,12 @@ function buildMarquis(pk, g, W3){ const T = pk.blds.find(b => b.mq === 'tower');
     for (const [a, n] of [[-57, 'Golden Gate C2'], [-45, 'Golden Gate C3']]) G.push({ t: n, a, b: 1.45, z: zG + 2.5, da: 0, db: 1, w: 2.8 });
     G.push({ t: 'Golden Gate Ballroom', a: -75.15, b: 21, z: zG + 2.85, da: -1, db: 0, w: 4.8, bg: '#7a5c2a' });
     for (const b of [-32.7, -43.6, -53.9]) Y.push({ t: 'Yerba Buena Salons 7 & 8', a: -75.15, b, z: zY + 3.1, da: -1, db: 0, w: 3.8 });
-    Y.push({ t: 'Yerba Buena Salons 1-6', a: -75.15, b: -71.9, z: zY + 3.1, da: -1, db: 0, w: 3.8 }, { t: 'Yerba Buena Ballroom', a: -75.15, b: -48.5, z: zY + 3.9, da: -1, db: 0, w: 8, bg: '#7a5c2a' },
-      { t: 'Yerba Buena Ballroom Foyer', a: -86.6, b: -40, z: zY + 3.4, da: 1, db: 0, w: 6.4 }, { t: 'Escalator up to Golden Gate & the Lobby ↑', a: -80.35, b: -70.3, z: zY + 3.6, da: 0, db: 1, w: 6.4 },
+    Y.push({ t: 'Yerba Buena Salons 1-6', a: -75.15, b: -71.9, z: zY + 3.1, da: -1, db: 0, w: 3.8 }, { t: 'Yerba Buena Ballroom', a: -75.15, b: -48.5, z: zY + 3.2, da: -1, db: 0, w: 8, bg: '#7a5c2a' },
+      { t: 'Yerba Buena Ballroom Foyer', a: -86.6, b: -40, z: zY + 3.2, da: 1, db: 0, w: 6.4 }, { t: 'Escalator up to Golden Gate & the Lobby ↑', a: -80.35, b: -70.3, z: zY + 3.2, da: 0, db: 1, w: 6.4 },
       { t: 'North Registration A · B', a: -86.6, b: -57.5, z: zY + 2.6, da: 1, db: 0, w: 5 }, { t: 'Restrooms', a: -86.6, b: -66.5, z: zY + 2.6, da: 1, db: 0, w: 2.6 });
     for (const [b, n] of [[-25.15, 'Nob Hill D'], [-31.45, 'Nob Hill C'], [-38.25, 'Nob Hill B'], [-45.05, 'Nob Hill A']]) Y.push({ t: n, a: -86.75, b, z: zY + 2.85, da: 1, db: 0, w: 2.8 });
     Y.push({ t: 'Service Corridor', a: -29.65, b: -48.4, z: zY + 2.7, da: 1, db: 0, w: 3.4, bg: '#444', fg: '#ddd' }, { t: 'Salons 7 & 8', a: -30.1, b: -48.4, z: zY + 5.6, da: -1, db: 0, w: 8, bg: '#7a5c2a' }, { t: 'Salons 1-6', a: -32.2, b: -71.3, z: zY + 4.4, da: -1, db: 0, w: 6, bg: '#7a5c2a' },
-      { t: '2026 USTOA Annual Conference & Marketplace', a: -86.6, b: -54, z: zY + 3.4, da: 1, db: 0, w: 8, bg: '#111', fg: '#fff' });
+      { t: '2026 USTOA Annual Conference & Marketplace', a: -86.6, b: -54, z: zY + 3.2, da: 1, db: 0, w: 8, bg: '#111', fg: '#fff' });
     signs.push(...G.map(q => mqTSign(q, mqTG)), ...Y.map(q => mqTSign(q, mqTY)));
     // (and what's only in the real layout: the Prefunction, the escalators to the lobby, the Mission Tunnel Corridor, Salon 9, Salons 10-15)
     signs.push({ t: 'Golden Gate Prefunction', a: -49.3, b: -26.55, z: zG + 2.55, da: 0, db: -1, w: 4.4 },

@@ -16111,7 +16111,8 @@ function buildPromenade(g, P3, at, instanceOf){
   g.add(shops); buildRooms(g, P3);
   // the dinosaur topiaries: ivy over a frame, each on a raised lawn inside a low pink stone wall with a black rail and planters, spouting water from its mouth
   // into a little half-round pool at the lawn's end (photos, 2007)
-  const ivy = std(0x2f6b2a, .95), ivy2 = std(0x3d7d33, .95), stone = std(0xcfc6b4, .8), water = new THREE.MeshStandardMaterial({ color: 0x5fb6d6, roughness: .1, metalness: .2, transparent: true, opacity: .8 });
+  const ivyTex = canvasTex(256, 256, (x, w, h) => { const R = mulberry(1989); x.fillStyle = '#2a5a24'; x.fillRect(0, 0, w, h); for (let k = 0; k < 900; k++){ const v = R(); x.fillStyle = v < .3 ? '#3f7a32' : v < .6 ? '#4f8c3c' : v < .85 ? '#356b2c' : '#6aa24e'; x.beginPath(); x.ellipse(R()*w, R()*h, 3 + R()*4, 2 + R()*3, R()*3, 0, TAU); x.fill(); } }); ivyTex.repeat.set(6, 3);   // (Dec 2: leafy ivy, as in the photos, instead of flat green)
+  const ivy = new THREE.MeshStandardMaterial({ color: 0xc8d8c0, map: ivyTex, roughness: .95 }), ivy2 = new THREE.MeshStandardMaterial({ color: 0xe4f0dc, map: ivyTex, roughness: .95 }), steel = std(0x4f555c, .4, .6), stone = std(0xcfc6b4, .8), water = new THREE.MeshStandardMaterial({ color: 0x5fb6d6, roughness: .1, metalness: .2, transparent: true, opacity: .8 });
   const E = (rx, ry, rz, m, x, y, z) => { const e = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 9), m); e.scale.set(rx, ry, rz); e.position.set(x, y, z); return e; };
   const leg = (m, x, z, h = 1.1) => { const l = new THREE.Mesh(new THREE.CylinderGeometry(.22, .26, h, 8), m); l.position.set(x, h/2 + .35, z); return l; };
   for (const [s, t, kind, dir] of PROM_DINOS){ const d = new THREE.Group(), base = landH(s, t);
@@ -16127,9 +16128,9 @@ function buildPromenade(g, P3, at, instanceOf){
     if (kind === 'tri'){ dino.add(E(1.6, .95, .9, ivy, 0, 1.75, 0), E(.75, .6, .6, ivy2, 1.75, 1.6, 0), E(.25, .9, .95, ivy, 1.35, 2.05, 0), E(1.1, .3, .3, ivy2, -1.9, 1.35, 0));   // body, head, frill, tail
       for (const [x, y, z, rz] of [[2.35, 1.95, .28, -1.2], [2.35, 1.95, -.28, -1.2], [2.55, 1.45, 0, -1.4]]){ const h = new THREE.Mesh(new THREE.ConeGeometry(.1, .7, 6), stone); h.position.set(x, y, z); h.rotation.z = rz; dino.add(h); }
       for (const [x, z] of [[.9, .5], [.9, -.5], [-.9, .5], [-.9, -.5]]) dino.add(leg(ivy2, x, z)); }
-    else { dino.add(E(1.7, 1, .8, ivy, 0, 1.9, 0), E(.45, .35, .32, ivy2, 1.95, 1.25, 0), E(1.3, .32, .3, ivy2, -2.1, 1.5, 0));   // body, little head, tail
-      for (let k = 0; k < 7; k++){ const pl = new THREE.Mesh(new THREE.ConeGeometry(.42 - Math.abs(k - 3)*.06, .9 - Math.abs(k - 3)*.12, 4), ivy2); pl.scale.z = .25; pl.position.set(-1.3 + k*.42, 2.85 - Math.abs(k - 3)*.12, 0); dino.add(pl); }   // the plates on its back
-      for (const z of [.18, -.18]){ const sp = new THREE.Mesh(new THREE.ConeGeometry(.07, .6, 5), stone); sp.position.set(-3.1, 1.75, z); sp.rotation.x = z*4; dino.add(sp); }
+    else { dino.add(E(1.7, 1, .8, ivy, 0, 1.9, 0), E(.45, .35, .32, steel, 1.95, 1.25, 0), E(1.3, .32, .3, ivy2, -2.1, 1.5, 0));   // body, little steel head (Commons photo, Sept 2022), tail
+      for (let k = 0; k < 7; k++){ const pl = new THREE.Mesh(new THREE.ConeGeometry(.42 - Math.abs(k - 3)*.06, .9 - Math.abs(k - 3)*.12, 4), steel); pl.scale.z = .25; pl.position.set(-1.3 + k*.42, 2.85 - Math.abs(k - 3)*.12, 0); dino.add(pl); }   // the plates on its back
+      for (const z of [.18, -.18]){ const sp = new THREE.Mesh(new THREE.ConeGeometry(.07, .6, 5), steel); sp.position.set(-3.1, 1.75, z); sp.rotation.x = z*4; dino.add(sp); }
       for (const [x, z] of [[1, .45], [1, -.45], [-1, .45], [-1, -.45]]) dino.add(leg(ivy2, x, z, 1.3)); }
     dino.rotation.y = Math.PI/2; dino.position.y = .5;   // (standing on its lawn, facing along the Promenade toward its pool)
     mergeStatic(d); d.position.set(...P3(s, t, base)); g.add(d);   // (merged first, while it's still at the middle of its own frame)

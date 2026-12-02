@@ -2780,7 +2780,7 @@ let mapV = null, mapSel = null, mapGuide = null;
 const MAP_CAT_E = { food: '🍔', icecream: '🍦', froyo: '🍦', candy: '🍬', bakery: '🥐', clothes: '👕', shoes: '👟', books: '📚', toys: '🧸', tech: '📱', gym: '💪', movies: '🎬', theatre: '🎭', beauty: '💄', gift: '🎁', gacha: '🥚', golf: '⛳', illusions: '🌀', pickle: '🏓', shades: '🕶️', tattoo: '🐉', vr: '🥽', gallery: '🖼️', star: '⭐' };
 function mapPlaces(){ if (mapPlaces.L) return mapPlaces.L; const L = [], add = (name, e, s, t, big = 1, more = '') => { const [x, y] = landXY(s, t); L.push({ name, e, x, y, big, more }); };
   add('Santa Monica Pier', '🎡', 330, 0, 3); add('Pacific Park (Ferris wheel, roller coaster)', '🎢', -38, 64, 2); add('End of the pier', '🎣', -225, 0, 1);
-  add('3rd Street Promenade', '🛍️', AVES.third, (PROM.t0 + PROM.t1)/2, 3);
+  add('3rd Street Promenade', '🛍️', AVES.third, (PROM.t0 + PROM.t1)/2, 3); L[L.length - 1].land = PROM_START;   // (the pin sits mid-Promenade, right on the ivy sauropods' lawn: land at Santa Monica Boulevard like the game's start, facing them)
   add('Frost on 5th ice rink', '⛸️', (ICE.site[0] + ICE.site[1])/2, (ICE.site[2] + ICE.site[3])/2, 2); add('Dive Shop (on the beach)', '🤿', ...DIVE_SHOP, 2);
   add('Santa Monica Place (mall)', '🏬', 642, -104, 2); add('Palisades Park', '🌴', 385, -900, 2); add('California Incline', '🛣️', 360, -1250, 1); add('Santa Monica Beach', '🏖️', 120, -300, 2);
   for (const r of BIKE_RACKS) add(`Rent a bike: ${r.name}`, '🚲', r.s, r.t, 2);
@@ -2847,7 +2847,9 @@ $('mapGo').onclick = () => { const pl = mapSel, o = ocean; if (!pl || !o) return
   if (o.car){ const c = o.car; parkCar({ x: c.x, y: c.y, ang: c.ang, h: c.h, color: c.color }); o.car = null; myCar.visible = false; }
   o.vehicle = null; o.sitting = null; o.sleeping = null; o.bison = null; o.workout = null; o.bike = null; if (bikeObj) bikeObj.visible = false; o.skates = false; o.onShip = false; o.onBoat = null; o.ride = null; o.climb = null; o.jumpY = 0; o.jumpV = 0; o.glide = false;
   if (pl.booth) return zapTo(pl.booth);
-  const [s, t] = landST(pl.x, pl.y); zapTo({ name: pl.name, more: '', s, t, sea: !!pl.sea, gz: pl.big === 0 ? landH(s, t) + .5 : null }); };   // (a shop: its floor, not its roof)
+  const [s, t] = pl.land || landST(pl.x, pl.y), B = { name: pl.name, more: '', s, t, sea: !!pl.sea, gz: pl.big === 0 ? landH(s, t) + .5 : null };
+  if (pl.land === PROM_START){ const [x, y] = landXY(s, t), [dx, dy] = landXY(PROM_DINOS[1][0], PROM_DINOS[1][1]); B.ang = Math.atan2(dy - y, dx - x); }
+  zapTo(B); };   // (a shop: its floor, not its roof)
 $('mapIn').onclick = () => { mapV.sc = Math.min(12, mapV.sc*1.6); drawMap(); }; $('mapOut').onclick = () => { mapV.sc = Math.max(.02, mapV.sc/1.6); drawMap(); };
 $('mapMe').onclick = () => { if (ocean){ mapV.x = ocean.x; mapV.y = ocean.y; mapV.sc = Math.max(mapV.sc, 1.2); } drawMap(); };
 $('mapFind').oninput = () => { mapListRender(); const q = $('mapFind').value.trim().toLowerCase(); const hit = q && mapPlaces().find(p => p.name.toLowerCase().includes(q)); if (hit) mapSelect(hit, true); };

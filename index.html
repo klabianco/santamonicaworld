@@ -2779,10 +2779,10 @@ function mapPlaces(){ if (mapPlaces.L) return mapPlaces.L; const L = [], add = (
   add('Santa Monica Pier', '🎡', 330, 0, 3); add('Pacific Park (Ferris wheel, roller coaster)', '🎢', -38, 64, 2); add('End of the pier', '🎣', -225, 0, 1);
   add('3rd Street Promenade', '🛍️', AVES.third, (PROM.t0 + PROM.t1)/2, 3);
   add('Frost on 5th ice rink', '⛸️', (ICE.site[0] + ICE.site[1])/2, (ICE.site[2] + ICE.site[3])/2, 2); add('Dive Shop (on the beach)', '🤿', ...DIVE_SHOP, 2);
-  add('Santa Monica Place (mall)', '🏬', 700, -105, 2); add('Palisades Park', '🌴', 385, -900, 2); add('California Incline', '🛣️', 360, -1250, 1); add('Santa Monica Beach', '🏖️', 120, -300, 2);
+  add('Santa Monica Place (mall)', '🏬', 642, -104, 2); add('Palisades Park', '🌴', 385, -900, 2); add('California Incline', '🛣️', 360, -1250, 1); add('Santa Monica Beach', '🏖️', 120, -300, 2);
   for (const r of BIKE_RACKS) add(`🚲 Rent a bike: ${r.name}`, '🚲', r.s, r.t, 2);
   for (const f of FOUNTAINS.at) add('💧 Drinking fountain', '💧', f.s, f.t, 1, 'water');
-  if (typeof PHONE_BOOTHS !== 'undefined') for (const b of PHONE_BOOTHS) add(`🌀 Teleport: ${b.name}`, '🌀', b.s, b.t, 2, 'teleport');
+  if (typeof PHONE_BOOTHS !== 'undefined') for (const b of PHONE_BOOTHS){ add(`🌀 Teleport: ${b.name}`, '🌀', b.s, b.t, 2, 'teleport'); L[L.length - 1].booth = b; }
   for (const r of promRooms()){ if (!r.name || r.cat === 'vacant' || r.cat === 'soon' || /For Lease/.test(r.name)) continue; add(r.name, MAP_CAT_E[r.cat] || '🏬', r.fs + r.inw*Math.min(4, r.D/2), (r.t0 + r.t1)/2, 0); }
   for (const Lm of LANDMARKS) L.push({ name: Lm.name, e: '⭐', x: Lm.x, y: Lm.y, big: 1, sea: true });
   return mapPlaces.L = L; }
@@ -2828,7 +2828,12 @@ function mapListRender(){ const q = $('mapFind').value.trim().toLowerCase(), box
   if (!L.length){ const s = document.createElement('span'); s.className = 'res-line'; s.textContent = 'Nothing by that name yet'; box.appendChild(s); } }
 function mapSelect(pl, center){ mapSel = pl; if (center){ mapV.x = pl.x; mapV.y = pl.y; mapV.sc = Math.max(mapV.sc, pl.big === 0 ? 2.6 : 1); }
   $('mapPick').hidden = !pl; if (pl){ const d = ocean ? Math.round(Math.hypot(pl.x - ocean.x, pl.y - ocean.y)/METERS) : 0; $('mapPickName').textContent = `${pl.e} ${pl.name} · ${d >= 1000 ? (d/1000).toFixed(1) + ' km' : d + ' m'} away`; } drawMap(); }
-$('mapGo').onclick = () => { if (!mapSel) return; mapGuide = { x: mapSel.x, y: mapSel.y, name: mapSel.name }; aptGuide = false; leagueGuide = false; homeGuide = false; closeMap(); sfx(700, .08, 'triangle', .05); banner('Follow the gold arrow!', `It points to ${mapSel.name}`); };
+// Take me there: zaps you straight to the place, like a teleport booth (out of any car, boat or ride first; the car stays parked where you left it)
+$('mapGo').onclick = () => { const pl = mapSel, o = ocean; if (!pl || !o) return; closeMap(); mapGuide = null; aptGuide = false; leagueGuide = false; homeGuide = false;
+  if (o.car){ const c = o.car; parkCar({ x: c.x, y: c.y, ang: c.ang, h: c.h, color: c.color }); o.car = null; myCar.visible = false; }
+  o.vehicle = null; o.sitting = null; o.sleeping = null; o.bison = null; o.workout = null; o.bike = null; if (bikeObj) bikeObj.visible = false; o.skates = false; o.onShip = false; o.onBoat = null; o.ride = null; o.climb = null; o.jumpY = 0; o.jumpV = 0; o.glide = false;
+  if (pl.booth) return zapTo(pl.booth);
+  const [s, t] = landST(pl.x, pl.y); zapTo({ name: pl.name, more: '', s, t, sea: !!pl.sea, gz: pl.big === 0 ? landH(s, t) + .5 : null }); };   // (a shop: its floor, not its roof)
 $('mapIn').onclick = () => { mapV.sc = Math.min(12, mapV.sc*1.6); drawMap(); }; $('mapOut').onclick = () => { mapV.sc = Math.max(.02, mapV.sc/1.6); drawMap(); };
 $('mapMe').onclick = () => { if (ocean){ mapV.x = ocean.x; mapV.y = ocean.y; mapV.sc = Math.max(mapV.sc, 1.2); } drawMap(); };
 $('mapFind').oninput = () => { mapListRender(); const q = $('mapFind').value.trim().toLowerCase(); const hit = q && mapPlaces().find(p => p.name.toLowerCase().includes(q)); if (hit) mapSelect(hit, true); };
@@ -10902,7 +10907,7 @@ function closeBooth(){ $('boothPanel').hidden = true; paused = false; graceAfter
 $('boothClose').onclick = closeBooth;
 function zapTo(b){ const o = ocean; $('boothPanel').hidden = true; let z = $('zap'); if (!z){ z = document.createElement('div'); z.id = 'zap'; document.body.appendChild(z); }
   z.style.opacity = '1'; [523, 784, 1046, 1568].forEach((f, i) => sfx(f, .1, 'triangle', .05, i*.05)); sfx(200, .5, 'sawtooth', .03, 0, 1400);
-  const go = () => setTimeout(() => { const [x, y] = landXY(b.s, b.t); o.x = x; o.y = y; o.vx = o.vy = 0; walkRef = b.lvl && MQ.L ? MQ.L[b.lvl] + .3 : 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3; o.onLand = true; mapGuide = null; if (b.ang != null){ o.ang = camHead = b.ang; camInit = false; }
+  const go = () => setTimeout(() => { const [x, y] = landXY(b.s, b.t); o.x = x; o.y = y; o.vx = o.vy = 0; if (b.sea){ o.onLand = false; o.depth = .3; } else { walkRef = b.lvl && MQ.L ? MQ.L[b.lvl] + .3 : b.gz ?? 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3; o.onLand = true; } mapGuide = null; if (b.ang != null){ o.ang = camHead = b.ang; camInit = false; }
     paused = false; graceAfterPause(); setTimeout(() => { z.style.opacity = '0'; banner(`🌀 ${b.name}`, b.more); }, 120); }, 380);
   if (b.pack) loadPack(b.pack).then(go); else if ((b.id === 'sf' || b.wharf) && !SF.walk) loadSF().then(go); else go(); }
 /* 3rd Street between Wilshire and California (the 1100 block), building by building from Google Street View (Jul 2025,

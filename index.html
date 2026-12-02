@@ -11430,7 +11430,17 @@ function buildSMP(g, P3){ buildCayton(g, P3); SMP.boxes = []; const grp = new TH
     const dr = new THREE.Mesh(new THREE.CylinderGeometry(8, 8, 14, 32, 1, true), glassM); dr.position.set(...P3(553, -108, gh + 7)); grp.add(dr);
     bx(538.6, 539.2, -150, -146, 0, 1.6, 0x8a8f94); const ms = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.2), new THREE.MeshBasicMaterial({ map: labelTex('✺ Santa Monica place', '#8a8f94', '#ffffff', 512, 170, 60) })); ms.position.set(...P3(538.5, -148, gh + 1)); ms.rotation.y = -Math.PI/2; grp.add(ms); }
   // Colorado: the copper-red entrance with its glass elevator tower, stairs up from the street
-  { const gh = gAt(650, -14); bx(659.6, 660, -40, -12, 0, 16, 0xa0522d); const el = new THREE.Mesh(new THREE.BoxGeometry(3, 17, 3), glassM); el.position.set(...P3(657, -15, gh + 8.5)); grp.add(el); }
+  // (Dec 2, from Commons photos, Sept 2022: the copper-red panels run across the whole Colorado front and over the way in, on a block that bridges the
+  //   walkway; beside it a glass elevator tower with a bright woven-pattern band at the bottom and "Santa Monica place" on its glass; planters at
+  //   the curb. The real way in is up a short flight of stairs: here the ground is level. Guesses: the heights, the panel layout, the band's pattern)
+  { const gh = gAt(650, -14), redM = new THREE.MeshStandardMaterial({ map: canvasTex(512, 256, (x, w, h) => { const R = mulberry(9); x.fillStyle = '#86361f'; x.fillRect(0, 0, w, h); for (let r = 0; r < 10; r++) for (let c = -1; c < 4; c++){ x.fillStyle = ['#a4472c', '#9a3f27', '#ad5034', '#b0553a', '#c06240'][(R()*5)|0]; x.fillRect(c*160 + (r % 2)*80 + 1, r*25.6 + 1, 158, 23.6); } }), roughness: .7 });
+    bx(659.6, 660, -40, -12, 0, 16, 0xa0522d); bx(641, 660, -24, -12, 6.5, 16.5, null, redM); bx(641, 660, -24, -12, 6.3, 6.5, 0x2b2b2b); bx(660, 686, -12, -10.95, 5.65, 16, null, redM);
+    const ls = 643.4, lt = -14.2; for (const [ds, dt] of [[-1.6, -1.6], [1.6, -1.6], [1.6, 1.6], [-1.6, 1.6]]) bx(ls + ds - .08, ls + ds + .08, lt + dt - .08, lt + dt + .08, 0, 18, 0xb8bec4);
+    const tw = new THREE.Mesh(new THREE.BoxGeometry(3.2, 18, 3.2), glassM); tw.position.set(...P3(ls, lt, gh + 9)); tw.rotation.y = Math.atan2(-(P3(ls, lt + 1, 0)[2] - P3(ls, lt, 0)[2]), P3(ls, lt + 1, 0)[0] - P3(ls, lt, 0)[0]) + Math.PI/2; grp.add(tw);
+    const kilim = new THREE.MeshStandardMaterial({ map: canvasTex(512, 128, (x, w, h) => { x.fillStyle = '#2e7d5b'; x.fillRect(0, 0, w, h); const C = ['#e8417d', '#f4c430', '#7cc242', '#f08a24', '#7a3f9d']; for (let k = 0; k < 16; k++){ x.fillStyle = C[k % 5]; x.beginPath(); x.moveTo(k*32 + 16, 8); x.lineTo(k*32 + 32, h/2); x.lineTo(k*32 + 16, h - 8); x.lineTo(k*32, h/2); x.closePath(); x.fill(); x.fillStyle = C[(k + 2) % 5]; x.fillRect(k*32 + 12, h/2 - 6, 8, 12); } x.fillStyle = '#e8417d'; x.fillRect(0, 0, w, 6); x.fillRect(0, h - 6, w, 6); }), roughness: .6 });
+    bx(ls - 1.65, ls + 1.65, lt - 1.65, lt + 1.65, 4.6, 6.8, null, kilim);
+    const nm = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.1), new THREE.MeshBasicMaterial({ map: labelTex('SANTA MONICA place', 'rgba(0,0,0,0)', '#f4f6f7', 512, 200, 54), transparent: true })); nm.position.set(...P3(ls, lt + 1.66, gh + 12.5)); grp.add(nm);
+    for (const ps of [646.5, 656.5]){ bx(ps - 1.6, ps + 1.6, -12.9, -11.6, 0, .95, 0xc9c4b8); for (let k = 0; k < 3; k++){ const ag = new THREE.Mesh(new THREE.ConeGeometry(.45, .9, 6), mat(0x6f8f6a, .8)); ag.position.set(...P3(ps - 1 + k, -12.25, gh + 1.35)); grp.add(ag); } LAND_BOXES.push([ps - 1.6, -12.9, ps + 1.6, -11.6, gh + .95]); } }
   buildSMPUpper(grp, P3, mat, glassM);
   g.add(grp); mergeStatic(grp, []); }
 const MICHAELS = { s: 665.4, t0: -908.2, t1: -893.2, porch: 669.5, back: 700.8, h: 7.2 };

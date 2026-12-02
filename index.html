@@ -15164,7 +15164,8 @@ function hangPaint(){ const small = document.createElement('canvas'); small.widt
   $('paintClear').onclick = () => { paintCtx.fillStyle = '#fffdf7'; paintCtx.fillRect(0, 0, cv.width, cv.height); }; $('paintHang').onclick = hangPaint; $('paintClose').onclick = closePaint; }
 function showArt(sp){ const A = SMAM_ART[sp.art]; if (!A) return; sfx(660, .08, 'triangle', .04); banner(`🖼️ ${A.title}`, `${A.kind}. ${A.about}`); }
 function buildBooths(g, P3){ const red = std(0xc62828, .45), glass = new THREE.MeshStandardMaterial({ color: 0xcfe8f5, roughness: .1, metalness: .1, transparent: true, opacity: .35, depthWrite: false }), signM = new THREE.MeshBasicMaterial({ map: labelTex('TELEPORT', '#111111', '#ffffff', 512, 96, 60) });
-  for (const b of PHONE_BOOTHS){ if (b.soon || b.pack) continue; const gh = b.deck ? pierDeckH(b.s) : landH(b.s, b.t), bg = new THREE.Group(); bg.position.set(...P3(b.s, b.t, gh));
+  // (San Francisco's booth stands at its ground height without loading San Francisco: that waits till you go; landing spots have no booth)
+  for (const b of PHONE_BOOTHS){ if (b.soon || b.pack || b.virt) continue; const gh = b.deck ? pierDeckH(b.s) : b.s > 20000 ? SF.LAND : landH(b.s, b.t), bg = new THREE.Group(); bg.position.set(...P3(b.s, b.t, gh));
     { const [x1, y1] = landXY(b.s + 1, b.t), [x0, y0] = landXY(b.s, b.t); bg.rotation.y = -Math.atan2(y1 - y0, x1 - x0) + b.face*Math.PI/2; }
     const bx = (w, h, d, x, y, z, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); me.position.set(x, y, z); me.castShadow = m !== glass; bg.add(me); return me; };
     bx(1.1, .1, 1.1, 0, .05, 0, red); for (const [x, z] of [[-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]]) bx(.1, 2.3, .1, x, 1.2, z, red);
@@ -17586,13 +17587,16 @@ function mergeStatic(g, keep = []){
   g.updateMatrixWorld(true); const buckets = new Map(), olds = [];
   g.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; for (let p = o; p && p !== g; p = p.parent) if (keep.includes(p)) return;
     const m = o.material, key = [m.type, m.color?.getHex(), m.roughness, m.metalness, m.map?.uuid, m.emissive?.getHex(), m.emissiveIntensity, m.side, m.transparent].join('|');
-    (buckets.get(key) || buckets.set(key, { mat: m, geos: [] }).get(key)).geos.push(o.geometry.index ? o.geometry.clone().applyMatrix4(o.matrixWorld) : o.geometry.clone().applyMatrix4(o.matrixWorld)); olds.push(o); });
+    const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();   // (one copy, not two: Dec 2026, a faster start)
+    for (const a of Object.keys(q.attributes)) if (a !== 'position' && a !== 'normal' && a !== 'uv') q.deleteAttribute(a);
+    (buckets.get(key) || buckets.set(key, { mat: m, geos: [] }).get(key)).geos.push(q.applyMatrix4(o.matrixWorld)); olds.push(o); });
   const made = [];
   for (const { mat, geos } of buckets.values()){
-    const norm = geos.map(q => { q = q.index ? q.toNonIndexed() : q; for (const a of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(a)) q.deleteAttribute(a); if (!q.attributes.uv) q.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(q.attributes.position.count*2), 2)); return q; });
+    const norm = geos.map(q => { if (!q.attributes.uv) q.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(q.attributes.position.count*2), 2)); return q; });
     const merged = mergeGeometries(norm); if (!merged) return [];
     const mesh = new THREE.Mesh(merged, mat); mesh.castShadow = mesh.receiveShadow = true; made.push(mesh); }
-  for (const o of olds) o.parent.remove(o);
+  { const gone = new Set(olds); for (const p of new Set(olds.map(o => o.parent))){ p.children = p.children.filter(c => !gone.has(c)); }   // (all at once: one by one was slow in big groups)
+    for (const o of olds){ o.parent = null; o.dispatchEvent({ type: 'removed' }); } }
   for (const m of made) g.add(m);
   return made;
 }
@@ -18353,10 +18357,14 @@ function loadAssets(){
   const texs = { plankMap:'assets/planks_diff.webp', plankNor:'assets/planks_nor.webp', plankRough:'assets/planks_rough.webp', sandMap:'assets/sand_diff.webp', sandNor:'assets/sand_nor.webp', sandRough:'assets/sand_rough.webp', rockMap:'assets/rock_diff.webp', rockNor:'assets/rock_nor.webp', rockRough:'assets/rock_rough.webp' };
   assetsTotal = 1 + Object.keys(models).length; assetNote();   // (the sea floor's sand, the rocks and the wreck's planks are underwater: they load after you're playing too)
   const done = () => { assetsDone++; assetNote(); if (assetsDone === assetsTotal) applyAssetsToOcean(); };
-  const phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;   // (phones get a half-size sky: 1.4 MB instead of 3.6)
-  hdr.load(phone ? 'assets/sky_s.hdr.wasm' : 'assets/sky.hdr.wasm', t => { try { applySky(t); } catch(e){} done(); }, undefined, done);
+  const phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
+  // (Dec 2026, a faster start: everyone gets the half-size sky (1.4 MB) while the loading screen is up; laptops and big screens swap in the
+  //  full one (3.6 MB, which took about 6 s to come down and held up the whole loading screen) once you're playing)
+  hdr.load('assets/sky_s.hdr.wasm', t => { try { applySky(t); } catch(e){} done(); }, undefined, done);
   for (const [k, u] of Object.entries(models)) gl.load(u, g => { MODELS[k] = g.scene; g.scene.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } }); done(); }, undefined, done);
-  const wait = () => { if (!loadGone) return setTimeout(wait, 1000); if (LOADSTAGE.light) return; loadFar(); for (const [k, u] of Object.entries(texs)) tl.load(u, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAXANI; if (k.endsWith('Map')) t.colorSpace = THREE.SRGBColorSpace; TEX[k] = t; applyAssetsToOcean(); }); for (const [k, u] of Object.entries(later)) gl.load(u, g => { MODELS[k] = g.scene; g.scene.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } }); applyAssetsToOcean(); }); }; setTimeout(wait, 1000);   // (after the loading screen)
+  const wait = () => { if (!loadGone) return setTimeout(wait, 1000); if (LOADSTAGE.light) return; loadFar();
+    if (!phone) hdr.load('assets/sky.hdr.wasm', t => { const old = SKYCLOCK.photo, oldEnv = SKYCLOCK.photoEnv; try { applySky(t); SKYCLOCK.envAt = -1e9; if (old && old !== t) old.dispose(); if (oldEnv && oldEnv !== SKYCLOCK.photoEnv) oldEnv.dispose(); } catch(e){} });   // (the small sky's texture and light map go)
+    for (const [k, u] of Object.entries(texs)) tl.load(u, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAXANI; if (k.endsWith('Map')) t.colorSpace = THREE.SRGBColorSpace; TEX[k] = t; applyAssetsToOcean(); }); for (const [k, u] of Object.entries(later)) gl.load(u, g => { MODELS[k] = g.scene; g.scene.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } }); applyAssetsToOcean(); }); }; setTimeout(wait, 1000);   // (after the loading screen)
 }
 /* The sky on the real clock: the sun is where the real sun is over Santa Monica right now (from the date and time), so mornings, golden
    sunsets over the bay and nights all happen when they really do. By day the photo sky with its clouds; around sunrise and sunset a

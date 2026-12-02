@@ -11341,7 +11341,16 @@ function buildSMP(g, P3){ buildCayton(g, P3); SMP.boxes = []; const grp = new TH
   const span = (B, side) => side[0] === 's' ? [B[2], B[3]] : [B[0], B[1]];
   const sign = (B, side, c, y, w, h, text, bg, fg, size = 110, out = .25) => { const [s0, s1, t0, t1] = B, sg = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, bg, fg, 1024, Math.max(64, Math.round(1024*h/w)), size) }));
     const pos = side === 's0' ? [s0 - out, c] : side === 's1' ? [s1 + out, c] : side === 't0' ? [c, t0 - out] : [c, t1 + out]; sg.position.set(...P3(pos[0], pos[1], B.base + y)); sg.rotation.y = side === 's0' ? -Math.PI/2 : side === 's1' ? Math.PI/2 : side === 't0' ? Math.PI : 0; grp.add(sg); return sg; };
-  const palm = (s, t, ht = 9) => { const gh = gAt(s, t), tr = new THREE.Mesh(new THREE.CylinderGeometry(.16, .24, ht, 7), mat(0x8d7b68)); tr.position.set(...P3(s, t, gh + ht/2)); grp.add(tr); for (let k = 0; k < 8; k++){ const fr = new THREE.Mesh(new THREE.BoxGeometry(.12, .05, 1.9), mat(0x3f7a35)); const a = k/8*TAU; fr.position.set(...P3(s + Math.cos(a)*.8, t + Math.sin(a)*.8, gh + ht)); fr.rotation.y = -a; fr.rotation.x = .4; grp.add(fr); } };
+  // Canary Island date palms, as along the walkway and round the oval in photos (July 2023): a thick trunk, a round knob of old leaf bases, a full crown
+  //   of long arching fronds, and the trunk wrapped in a spiral of little warm lights
+  const frondM = mat(0x46743a, .85), frondM2 = mat(0x587f3f, .85), knobM = mat(0x8c7448, .95), trunkM = mat(0x7d6a52, .95), bulbM = new THREE.MeshBasicMaterial({ color: 0xfff1c4 });
+  const palm = (s, t, ht = 9) => { const gh = gAt(s, t), top = P3(s, t, gh + ht), tr = new THREE.Mesh(new THREE.CylinderGeometry(.36, .5, ht, 10), trunkM); tr.position.set(...P3(s, t, gh + ht/2)); grp.add(tr);
+    const kn = new THREE.Mesh(new THREE.SphereGeometry(.75, 12, 8), knobM); kn.position.set(top[0], top[1] + .1, top[2]); grp.add(kn);
+    for (let k = 0; k < 24; k++){ const a = k*2.4, tier = k % 3, e = [.55, .15, -.3][tier], L1 = 2.2, L2 = 2.1, pv = new THREE.Object3D(); pv.position.set(top[0], top[1] + .35, top[2]); pv.rotation.y = a; grp.add(pv);
+      const s1 = new THREE.Mesh(new THREE.BoxGeometry(L1, .04, .55).translate(L1/2, 0, 0), tier ? frondM : frondM2); s1.rotation.z = e; pv.add(s1);
+      const s2 = new THREE.Mesh(new THREE.BoxGeometry(L2, .04, .42).translate(L2/2, 0, 0), tier ? frondM : frondM2); s2.position.set(L1, 0, 0); s2.rotation.z = -.55; s1.add(s2); }
+    for (let y = .8, q = s*.37; y < ht - .4; y += .22, q += 1.35){ const r = .5 - .14*y/ht + .03, b = new THREE.Mesh(new THREE.BoxGeometry(.07, .07, .07), bulbM), [x0, , z0] = P3(s, t, 0); b.position.set(x0 + Math.cos(q)*r, gh + y, z0 + Math.sin(q)*r); grp.add(b); }
+    LAND_BOXES.push([s - .45, t - .45, s + .45, t + .45, gh + ht]); };
   // the ground: gray paver bands through the walkways and the plaza
   for (const B0 of SMP_BLOCKS){ const [s0, s1, t0, t1, h0, look, signs = {}] = B0, B = [s0, s1, t0, t1], sc = (s0 + s1)/2, tc = (t0 + t1)/2; B.base = Math.min(gAt(s0, t0), gAt(s1, t1), gAt(s0, t1), gAt(s1, t0)) - .2; const h = h0 < 0 ? smpLv()[2] - B.base : h0;
     LAND_BOXES.push([s0, t0, s1, t1, B.base + h]); SMP.boxes.push([s0, s1, t0, t1, B.base + h]);
@@ -11376,11 +11385,40 @@ function buildSMP(g, P3){ buildCayton(g, P3); SMP.boxes = []; const grp = new TH
   }
   // the Broadway entrance: Nike's dark glass corner, The Cheesecake Factory sign up top, palms and bollards
   { const B = [620, 644, -194.5, -128]; B.base = gAt(632, -190) - .2; face(B, 's1', -194.5, -165, .3, smpLv()[2] - B.base - .5, 0x1c2a33, .2, 0, glassM); }   // (The Cheesecake Factory is up on top: see buildSMPUpper)
-  for (const s0 of [646, 662]) for (let t = -192; t < -132; t += 12) palm(s0, t, 8 + (t % 3));
+  for (const s0 of [646, 662]) for (let t = -192; t < -132; t += 12) palm(s0, t, 12 + (t % 3));
   for (let s0 = 645; s0 <= 663; s0 += 2.2) bx(s0, s0 + .2, -195.5, -195.3, 0, .9, 0xc0c0c0, std(0xc0c0c0, .2, .8));
+  // the street level's floor, from the photos (Sept 2022, Aug 2026): pale speckled concrete crossed by wide gray bands, and dark gray flagstone
+  //   round the oval's middle (the band layout and the flagstone's edge are guesses); plain concrete in the parking structures
+  { const W = SMP.s1 - SMP.s0, H = SMP.t1 - SMP.t0, PX = 4.5, [os, ot] = SMP.oval, X = s => (s - SMP.s0)*PX, Yt = t => (t - SMP.t0)*PX;
+    const tex = canvasTex(Math.round(W*PX), Math.round(H*PX), (x, w, h) => { const R = mulberry(77); x.fillStyle = '#bdb8ae'; x.fillRect(0, 0, w, h);
+      for (let k = 0; k < 9000; k++){ const v = 175 + (R()*70|0); x.fillStyle = `rgba(${v},${v - 4},${v - 12},.55)`; x.fillRect(R()*w, R()*h, 1.2, 1.2); }
+      x.strokeStyle = 'rgba(150,146,138,.6)'; x.lineWidth = 1.1*PX; for (let k = 0; k < 7; k++){ const a = k/7*Math.PI + .2; x.beginPath(); x.moveTo(X(os) + Math.cos(a)*7.5*PX, Yt(ot) + Math.sin(a)*7.5*PX); x.lineTo(X(os) + Math.cos(a)*400*PX, Yt(ot) + Math.sin(a)*400*PX); x.moveTo(X(os) - Math.cos(a)*7.5*PX, Yt(ot) - Math.sin(a)*7.5*PX); x.lineTo(X(os) - Math.cos(a)*400*PX, Yt(ot) - Math.sin(a)*400*PX); x.stroke(); }
+      x.strokeStyle = 'rgba(120,116,110,.7)'; x.lineWidth = .12*PX; for (let d = 2.5; d < 200; d += 2.5){ x.beginPath(); x.moveTo(0, d*PX*2); x.lineTo(w, d*PX*2 - w*.25); x.stroke(); }
+      x.save(); x.beginPath(); x.ellipse(X(os), Yt(ot), 8*PX, 6.5*PX, 0, 0, TAU); x.clip(); x.fillStyle = '#4f4d4a'; x.fillRect(0, 0, w, h);
+      for (let k = 0; k < 260; k++){ const cx = X(os) + (R() - .5)*17*PX, cy = Yt(ot) + (R() - .5)*14*PX, r = (.35 + R()*.45)*PX, n = 5 + (R()*3|0), v = 70 + (R()*40|0); x.fillStyle = `rgb(${v},${v - 2},${v - 6})`; x.beginPath();
+        for (let q = 0; q < n; q++){ const an = q/n*TAU + R()*.5, rr = r*(.7 + R()*.4); q ? x.lineTo(cx + Math.cos(an)*rr, cy + Math.sin(an)*rr) : x.moveTo(cx + Math.cos(an)*rr, cy + Math.sin(an)*rr); } x.closePath(); x.fill(); }
+      x.restore(); x.strokeStyle = '#ece8e0'; x.lineWidth = .5*PX; x.beginPath(); x.ellipse(X(os), Yt(ot), 8*PX, 6.5*PX, 0, 0, TAU); x.stroke();
+      x.fillStyle = '#a3a39e'; for (const B of SMP_BLOCKS) if (B[5] === 'ps7' || B[5] === 'ps8') x.fillRect(X(B[0]), Yt(B[2]), (B[1] - B[0])*PX, (B[3] - B[2])*PX); }, false);
+    const NS = Math.ceil(W/2.5), NT = Math.ceil(H/2.5), pos = [], uv = [], idx = [];
+    for (let j = 0; j <= NT; j++) for (let i = 0; i <= NS; i++){ const s = SMP.s0 + W*i/NS, t = SMP.t0 + H*j/NT; pos.push(...P3(s, t, gAt(s, t) + .1)); uv.push(i/NS, 1 - j/NT); }
+    for (let j = 0; j < NT; j++) for (let i = 0; i < NS; i++){ const a = j*(NS + 1) + i, b = a + 1, c = a + NS + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    if (geo.attributes.normal.getY(0) < 0){ idx.reverse(); geo.setIndex(idx); geo.computeVertexNormals(); }
+    const fm = new THREE.MeshStandardMaterial({ map: tex, roughness: .85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); grp.add(new THREE.Mesh(geo, fm)); }
+  // the tall black-and-white striped light masts (in the photos one stands by the oval's elevator and others over the walkways; where each stands is a guess)
+  { const bk = mat(0x1b1b1b, .5), wh = mat(0xf2f2ee, .5); for (const [s, t] of [[660, -118], [640, -105], [654, -168]]){ const gh = gAt(s, t);
+      for (let k = 0; k < 20; k++){ const c = new THREE.Mesh(new THREE.CylinderGeometry(.26, .26, 1, 10), k % 2 ? wh : bk); c.position.set(...P3(s, t, gh + k + .5)); grp.add(c); }
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(.42, .3, .5, 10), bk); cap.position.set(...P3(s, t, gh + 20.25)); grp.add(cap); LAND_BOXES.push([s - .3, t - .3, s + .3, t + .3, gh + 20.5]); } }
+  // smooth white stone loungers round the oval (July 2023 photo; their number and spots are guesses)
+  { const [os, ot, rs, rt] = SMP.oval, stoneM = mat(0xeeebe4, .45); for (let k = 0; k < 7; k++){ const a = k/7*TAU + .3 + Math.PI/7, s = os + Math.cos(a)*rs*.42, t = ot + Math.sin(a)*rt*.42;
+      if (s > 654 && s < 661 && t > -113 && t < -97) continue; const gh = gAt(s, t), pb = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 10), stoneM); pb.position.set(...P3(s, t, gh + .12)); pb.scale.set(1.5, .5, .85); pb.rotation.y = a; grp.add(pb);
+      LAND_BOXES.push([s - 1, t - 1, s + 1, t + 1, gh + .5]); } }
+  // a big screen on top of the oval's glass elevator, as in the Sept 2022 photo (what it shows is made up)
+  { const [ls, lt] = SMP_LIFTS[0], top = smpLv()[2] + 3.5, scr = canvasTex(512, 300, (x, w, h) => { const gr = x.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#ff2d8a'); gr.addColorStop(1, '#ff7ac0'); x.fillStyle = gr; x.fillRect(0, 0, w, h); x.fillStyle = '#ffffff'; x.font = 'bold 58px sans-serif'; x.textAlign = 'center'; x.fillText('SANTA MONICA', w/2, h/2 - 10); x.font = 'bold 44px sans-serif'; x.fillText('PLACE', w/2, h/2 + 50); }, false);
+    const fr = bx(ls - .4, ls + .2, lt - 2.4, lt + 2.4, top, top + 3, 0x222222, null, 0); const sc = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.8), new THREE.MeshBasicMaterial({ map: scr })); sc.position.set(...P3(ls - .42, lt, top + 1.5)); sc.rotation.y = -Math.PI/2; grp.add(sc); }
   // the oval atrium: three levels of glass-railed rings round a plaza with cafe tables, umbrellas, palms and a round planter
   { const [os, ot, rs, rt] = SMP.oval, gh = gAt(os, ot), sx = rs/rt;
-    { const pl = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, .8, 28), mat(0xd6d2c6)); pl.position.set(...P3(os, ot, gh + .4)); grp.add(pl); palm(os, ot, 10); const gc = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 1.6, 24, 1, true), glassM); gc.position.set(...P3(os, ot, gh - .2)); grp.add(gc); }
+    { const pl = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, .8, 28), mat(0xd6d2c6)); pl.position.set(...P3(os, ot, gh + .4)); grp.add(pl); palm(os, ot, 13); const gc = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 1.6, 24, 1, true), glassM); gc.position.set(...P3(os, ot, gh - .2)); grp.add(gc); }
     for (let k = 0; k < 7; k++){ const a = k/7*TAU + .3, s = os + Math.cos(a)*rs*.62, t = ot + Math.sin(a)*rt*.62, g0 = gAt(s, t);
       const tb = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, .05, 14), mat(0xfafafa)); tb.position.set(...P3(s, t, g0 + .75)); grp.add(tb); const lg = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .75, 6), mat(0x333333)); lg.position.set(...P3(s, t, g0 + .37)); grp.add(lg);
       const po = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 2.4, 6), mat(0xdddddd)); po.position.set(...P3(s, t, g0 + 1.2)); grp.add(po); const um = new THREE.Mesh(new THREE.ConeGeometry(1.4, .45, 10), mat(k % 2 ? 0xfafafa : 0x2e6b5e)); um.position.set(...P3(s, t, g0 + 2.5)); grp.add(um); }

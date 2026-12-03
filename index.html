@@ -9682,13 +9682,17 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   yield;
   // ---- the pier: the bridge down from Ocean and Colorado, and the deck on its pilings across the sand ----
   { const br = new THREE.Group(), deckM = std(0xbab4a6, .85), boardM = pierPlankMat(), railW = std(0xf1ede2, .55), lampM = std(0x2d3a35, .5), glow = new THREE.MeshBasicMaterial({ color: 0xfff1c8 });
+    const bridgeRailM = std(0x4d6779, .45, .35), bridgePickM = new THREE.MeshStandardMaterial({ roughness: .45, metalness: .35, side: THREE.DoubleSide, alphaTest: .5, map: canvasTex(128, 32, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#4d6779'; for (let i = 0; i < w; i += 8) x.fillRect(i, 0, 4, h); x.fillRect(0, h - 3, w, 3); }) });
+    bridgePickM.map.repeat.set(2, 1);   // (a 4 m stretch of railing: 32 pickets about 12 cm apart)
     for (let s = PIER_L.s0; s < PIER_L.s2; s += 4){ const s2 = Math.min(PIER_L.s2, s + 4), [ta, tb] = pierSides(s + 2), tm = (ta + tb)/2, hw = (tb - ta)/2, a = new THREE.Vector3(...P3(s, tm, pierDeckH(s))), b = new THREE.Vector3(...P3(s2, tm, pierDeckH(s2))), len = a.distanceTo(b), tilt = Math.atan2(b.y - a.y, b.x - a.x), mid = a.clone().add(b).multiplyScalar(.5);
       const dg = new THREE.BoxGeometry(len + .05, .4, hw*2); if (s < PIER_L.s1){ const pa = dg.attributes.position, ua = dg.attributes.uv; for (let i = 0; i < pa.count; i++) ua.setXY(i, (pa.getX(i) + mid.x)/(4*U), (pa.getZ(i) + mid.z)/(4*U)); }   // (the planks: world-placed, so they line up box to box)
       const d = new THREE.Mesh(dg, s < PIER_L.s1 ? boardM : deckM); d.position.copy(mid).add(new THREE.Vector3(0, -.2, 0)); d.rotation.z = tilt; br.add(d);
       for (const side of [-1, 1]){ const deck = s < 255;   // (on the deck the wooden railing (buildPierRailings) runs right round the edge; this white one is just for the bridge, or the two doubled up)
-        if (!deck){ const r = new THREE.Mesh(new THREE.BoxGeometry(len + .05, .08, .08), railW); r.position.copy(mid).add(new THREE.Vector3(0, 1, side*(hw - .05))); r.rotation.z = tilt; br.add(r);
-          const r2 = r.clone(); r2.position.y -= .5; br.add(r2);
-          const post = new THREE.Mesh(new THREE.BoxGeometry(.1, 1, .1), railW); post.position.copy(a).add(new THREE.Vector3(0, .5, side*(hw - .05))); br.add(post); }
+        if (!deck){   // (the bridge's railing, as in a Commons photo at the sign (Sept 2022, 082): blue-gray steel pickets under a flat top rail, on a low concrete curb)
+          const z = side*(hw - .2), cb = new THREE.Mesh(new THREE.BoxGeometry(len + .05, .55, .4), deckM); cb.position.copy(mid).add(new THREE.Vector3(0, .27, z)); cb.rotation.z = tilt; br.add(cb);
+          const pk = new THREE.Mesh(new THREE.PlaneGeometry(len + .05, .62), bridgePickM); pk.position.copy(mid).add(new THREE.Vector3(0, .86, z)); pk.rotation.z = tilt; br.add(pk);
+          const r = new THREE.Mesh(new THREE.BoxGeometry(len + .05, .06, .12), bridgeRailM); r.position.copy(mid).add(new THREE.Vector3(0, 1.2, z)); r.rotation.z = tilt; br.add(r);
+          const post = new THREE.Mesh(new THREE.BoxGeometry(.1, .7, .1), bridgeRailM); post.position.copy(a).add(new THREE.Vector3(0, .9, z)); br.add(post); }
         if (Math.round(s) % 16 === 0 && (!deck || s > 200)){ const lw = side*(hw - .35); const lp = new THREE.Mesh(new THREE.CylinderGeometry(.07, .09, 3.6, 8), lampM); lp.position.copy(a).add(new THREE.Vector3(0, 1.8, lw)); br.add(lp);   // (lamps inside the railing, not out over the water;
           const bulb = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 8), glow); bulb.position.copy(a).add(new THREE.Vector3(0, 3.7, lw)); br.add(bulb); } }   //  further out the pier has its own lanterns)
       if (Math.round(s) % 8 === 0 && a.y - landH(s, tm) > 1.2) for (let k = -hw + .7; k < hw; k += 9){ if (onRamp(s, tm + k, .8)) continue; const gh = landH(s, tm + k), ph = a.y - gh; const p = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, ph, 8), deckM); p.position.set(a.x, gh + ph/2 - .3, a.z + k); br.add(p); } }

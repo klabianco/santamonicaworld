@@ -5553,7 +5553,17 @@ function buildFreewayFence(g, P3){ const tex = canvasTex(64, 64, (x, w, h) => { 
   for (const [a, b, c, d] of FREEWAY.spans){ const L = Math.hypot(c - a, d - b), us = (c - a)/L, ut = (d - b)/L, ns = -ut, nt = us, mid = [(a + c)/2, (b + d)/2];
     for (const sd of [-7.2, 7.2]){ const ps = mid[0] + ns*sd, pt = mid[1] + nt*sd, m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .75), sm), [x0, z0] = landXY(ps, pt), [x1, z1] = landXY(ps + us, pt + ut);
       m.position.set(...P3(ps, pt, landH(ps, pt) + 1.6)); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0); g.add(m); } } }
-// The pier's railings, so you can see the edge: weathered wood posts with a top rail and a middle rail, all round the deck (open where the stairs go down to the sand)
+/* The pier deck's planks, as in Commons photos on the deck (fire truck and ambulance by the Harbor Office, the walk out past the Route 66
+   sign): warm brown weathered boards laid across the pier, about 15 cm wide, some lighter, some grayer, with dark seams and the odd butt
+   joint. One tile = 4 m. (Guesses: the exact board width and how the joints are staggered.) */
+function pierPlankMat(){ const t = canvasTex(512, 512, (x, w, h) => { const R = mulberry(57), bw = w/26;
+    for (let i = 0; i < 26; i++){ const v = R(), g = R() < .3 ? 22 + R()*14 : 0; x.fillStyle = `rgb(${118 + v*46 - g | 0},${92 + v*34 - g*.45 | 0},${70 + v*24 + g*.25 | 0})`; x.fillRect(i*bw, 0, bw, h);
+      for (let k = 0; k < 22; k++){ x.fillStyle = R() < .55 ? 'rgba(70,48,32,.16)' : 'rgba(235,215,185,.12)'; x.fillRect(i*bw + 1 + R()*(bw - 3), R()*h, 1.2, 20 + R()*90); }   // (the grain, along each board)
+      x.fillStyle = 'rgba(34,24,17,.85)'; x.fillRect(i*bw, 0, 2.4, h); for (let c = R()*h; c < h; c += 140 + R()*200) x.fillRect(i*bw, c, bw, 1.6);   // (the seam, and butt joints)
+      for (let c = 0; c < h; c += 64){ x.fillStyle = 'rgba(30,22,16,.55)'; x.fillRect(i*bw + 3, c + 30, 2, 2); x.fillRect(i*bw + bw - 5, c + 30, 2, 2); } } });   // (nail heads over each joist)
+  t.anisotropy = MAXANI; return new THREE.MeshStandardMaterial({ map: t, roughness: .9 }); }
+// The pier's railings, so you can see the edge: blue-gray painted steel posts with a top rail and two lower rails, all round the deck (open where the stairs go down to the sand),
+// as in Commons photos on the deck (they were brown wood). (Guesses: the exact blue and how many lower rails there are everywhere)
 function buildPierRailings(g, P3){ const posts = [], rails = [], H = 1.1, s0 = PIER_L.s0, s1 = 257;
   const gapAt = (s, t) => PIER_STAIRS.some(([a, b, e]) => s > Math.min(a, b) - .3 && s < Math.max(a, b) + .3 && Math.abs(t - e) < 1);
   const run = (pa, pb) => { const L = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]); if (L < .05) return; const n = Math.max(1, Math.round(L/2.2));
@@ -5565,10 +5575,10 @@ function buildPierRailings(g, P3){ const posts = [], rails = [], H = 1.1, s0 = P
       else if (Math.abs(tv - prev) > .01){ run([ps, prev], [sv, tv]); ps = sv; prev = tv; } }
     run([ps, prev], [s1, prev]); }
   { const [a, b] = pierSides(s0 + .5); run([s0 + .15, a], [s0 + .15, b]); }   // the very end, facing the sea
-  const wood = std(0x8a7660, .9), m4 = new THREE.Matrix4(), pm = new THREE.InstancedMesh(new THREE.BoxGeometry(.12, H, .12), wood, posts.length);
+  const wood = std(0x5a7790, .45, .35), m4 = new THREE.Matrix4(), pm = new THREE.InstancedMesh(new THREE.BoxGeometry(.08, H, .08), wood, posts.length);
   posts.forEach(([sv, tv], i) => { const [x, y] = landXY(sv, tv); m4.makeTranslation(x*U, pierDeckH(sv) + H/2, y*U); pm.setMatrixAt(i, m4); }); g.add(pm);
-  const geos = []; for (const [a, b] of rails) for (const [y, th] of [[H, .1], [.55, .06]]){ const [xa, ya] = landXY(...a), [xb, yb] = landXY(...b), va = new THREE.Vector3(xa*U, pierDeckH(a[0]) + y, ya*U), vb = new THREE.Vector3(xb*U, pierDeckH(b[0]) + y, yb*U), L = va.distanceTo(vb);
-    const q = new THREE.BoxGeometry(L, th, .08); q.applyMatrix4(new THREE.Matrix4().makeRotationY(-Math.atan2(vb.z - va.z, vb.x - va.x)).setPosition(va.clone().add(vb).multiplyScalar(.5))); geos.push(q); }
+  const geos = []; for (const [a, b] of rails) for (const [y, th] of [[H, .07], [.72, .045], [.38, .045]]){ const [xa, ya] = landXY(...a), [xb, yb] = landXY(...b), va = new THREE.Vector3(xa*U, pierDeckH(a[0]) + y, ya*U), vb = new THREE.Vector3(xb*U, pierDeckH(b[0]) + y, yb*U), L = va.distanceTo(vb);
+    const q = new THREE.BoxGeometry(L, th, th); q.applyMatrix4(new THREE.Matrix4().makeRotationY(-Math.atan2(vb.z - va.z, vb.x - va.x)).setPosition(va.clone().add(vb).multiplyScalar(.5))); geos.push(q); }
   if (geos.length) g.add(new THREE.Mesh(mergeGeometries(geos), wood)); }
 /* San Francisco: Fisherman's Wharf, real size from OpenStreetMap (sf.json, loaded the first time you go). In the game's world it sits
    by itself, 30 km inland of Santa Monica. SF meters: x east, y north, from the crab wheel sign at Jefferson & Taylor. */
@@ -9671,9 +9681,10 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     tun.position.set(...P3(ps, pt, base)); tun.rotation.y = Math.PI; g.add(tun); coastGroup.userData.tunnel = [ps, pt]; }
   yield;
   // ---- the pier: the bridge down from Ocean and Colorado, and the deck on its pilings across the sand ----
-  { const br = new THREE.Group(), deckM = std(0xbab4a6, .85), boardM = std(0x7a6654, .9), railW = std(0xf1ede2, .55), lampM = std(0x2d3a35, .5), glow = new THREE.MeshBasicMaterial({ color: 0xfff1c8 });
+  { const br = new THREE.Group(), deckM = std(0xbab4a6, .85), boardM = pierPlankMat(), railW = std(0xf1ede2, .55), lampM = std(0x2d3a35, .5), glow = new THREE.MeshBasicMaterial({ color: 0xfff1c8 });
     for (let s = PIER_L.s0; s < PIER_L.s2; s += 4){ const s2 = Math.min(PIER_L.s2, s + 4), [ta, tb] = pierSides(s + 2), tm = (ta + tb)/2, hw = (tb - ta)/2, a = new THREE.Vector3(...P3(s, tm, pierDeckH(s))), b = new THREE.Vector3(...P3(s2, tm, pierDeckH(s2))), len = a.distanceTo(b), tilt = Math.atan2(b.y - a.y, b.x - a.x), mid = a.clone().add(b).multiplyScalar(.5);
-      const d = new THREE.Mesh(new THREE.BoxGeometry(len + .05, .4, hw*2), s < PIER_L.s1 ? boardM : deckM); d.position.copy(mid).add(new THREE.Vector3(0, -.2, 0)); d.rotation.z = tilt; br.add(d);
+      const dg = new THREE.BoxGeometry(len + .05, .4, hw*2); if (s < PIER_L.s1){ const pa = dg.attributes.position, ua = dg.attributes.uv; for (let i = 0; i < pa.count; i++) ua.setXY(i, (pa.getX(i) + mid.x)/(4*U), (pa.getZ(i) + mid.z)/(4*U)); }   // (the planks: world-placed, so they line up box to box)
+      const d = new THREE.Mesh(dg, s < PIER_L.s1 ? boardM : deckM); d.position.copy(mid).add(new THREE.Vector3(0, -.2, 0)); d.rotation.z = tilt; br.add(d);
       for (const side of [-1, 1]){ const deck = s < 255;   // (on the deck the wooden railing (buildPierRailings) runs right round the edge; this white one is just for the bridge, or the two doubled up)
         if (!deck){ const r = new THREE.Mesh(new THREE.BoxGeometry(len + .05, .08, .08), railW); r.position.copy(mid).add(new THREE.Vector3(0, 1, side*(hw - .05))); r.rotation.z = tilt; br.add(r);
           const r2 = r.clone(); r2.position.y -= .5; br.add(r2);
@@ -14730,7 +14741,7 @@ function buildPierTown(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex
     const A2 = new THREE.Vector3(...P3(s, t + (north ? .3 : -.3), gh + 1.2)), B2 = new THREE.Vector3(...P3(s - .6, t + (north ? -2.6 : 2.6), gh + 3.2)), rod = new THREE.Mesh(new THREE.CylinderGeometry(.015, .025, A2.distanceTo(B2), 5), mat(0x222222)); rod.position.copy(A2).add(B2).multiplyScalar(.5); rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B2.clone().sub(A2).normalize()); grp.add(rod);
     const line = new THREE.Mesh(new THREE.CylinderGeometry(.004, .004, gh + 3.2, 3), mat(0xeeeeee)); line.position.set(B2.x, (B2.y)/2, B2.z); grp.add(line); } }
   // the concrete strip down the middle of the deck from the Route 66 sign out to the end
-  for (let A = 280; A < 630; A += 6) bx(A, Math.min(631, A + 6), -.9, .9, .01, .04, 0xc9c6bd);
+  for (let A = 280; A < 630; A += 6) bx(A, Math.min(631, A + 6), -.9, .9, .01, .04, 0x57544f);   // (charcoal gray in the photos, not pale)
   // lamps: tall white cobra-heads along the north edge of the wide deck; black lanterns on shepherd's crooks out on the narrow pier and the end
   for (let A = 190; A < 455; A += 27){ const off = A > 258 && A < 288 ? 22.4 : 4.8; cyl(A, off, 0, .1, 9, 0xeeeeee, 8, .07); bx(A - .9, A + .1, off - .1, off + .1, 8.9, 9.05, 0xeeeeee); const lt = new THREE.Mesh(new THREE.BoxGeometry(.6, .16, .3), new THREE.MeshBasicMaterial({ color: 0xfff6d8 })); const s = S(A - .9); lt.position.set(...P3(s, -off, dh(s) + 8.86)); grp.add(lt);
     const ban = new THREE.Mesh(new THREE.PlaneGeometry(.5, 1.3), mat(0x1565c0)); const s2 = S(A); ban.position.set(...P3(s2 - .3, -off, dh(s2) + 6.6)); ban.rotation.y = Math.PI/2; grp.add(ban); }

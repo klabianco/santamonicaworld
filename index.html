@@ -14813,6 +14813,18 @@ function buildPierTown(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex
     sign(A1 + .02, (o0 + o1)/2 + 4, 4.6, 3.6, .9, 'THE END · 2448 MILES', '#5d4037', '#ffffff', 'w', 70);
     { const mx = (A0 + A1)/2; cyl(mx, (o0 + o1)/2, 7.8, .12, 10, 0xe8e0d0, 8, .07); bx(mx - .06, mx + .06, (o0 + o1)/2 - 2, (o0 + o1)/2 + 2, 14.5, 14.62, 0xe8e0d0); bx(mx - .05, mx + .05, (o0 + o1)/2 - 1.3, (o0 + o1)/2 + 1.3, 16.4, 16.5, 0xe8e0d0);
       const f = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .9), new THREE.MeshBasicMaterial({ map: canvasTex(60, 36, (x, w, h) => { for (let i = 0; i < 7; i++){ x.fillStyle = i % 2 ? '#fff' : '#b22234'; x.fillRect(0, i*h/7, w, h/7); } x.fillStyle = '#3c3b6e'; x.fillRect(0, 0, w*.4, h*.55); }, false), side: THREE.DoubleSide })); const s = S(mx); f.position.set(...P3(s, -(o0 + o1)/2 + .8, dh(s) + 17.3)); grp.add(f); } }
+  /* the Route 66 "End of the Trail" sign, from a Commons photo (Route 66 sign at Santa Monica Pier): a white SANTA MONICA board, the 66 shield and
+     an End of the Trail board, black on white, on a gray post in the middle of the deck just west of Bubba Gump. (Guess: exact spot, size; same both sides.) */
+  { const A = 281, off = 1.5, s = S(A), tex = canvasTex(512, 576, (x, w, h) => { x.clearRect(0, 0, w, h);
+      const board = (y0, y1, x0, x1) => { x.fillStyle = '#111'; x.fillRect(x0, y0, x1 - x0, y1 - y0); x.fillStyle = '#f6f4ee'; x.fillRect(x0 + 6, y0 + 6, x1 - x0 - 12, y1 - y0 - 12); x.strokeStyle = '#111'; x.lineWidth = 4; x.strokeRect(x0 + 14, y0 + 14, x1 - x0 - 28, y1 - y0 - 28); };
+      const shield = (k, col) => { x.fillStyle = col; x.beginPath(); x.arc(256, 292, 165 - k, 0, TAU); x.fill(); x.beginPath(); x.moveTo(66 + k*1.6, 118 + k*.5); x.lineTo(446 - k*1.6, 118 + k*.5); x.lineTo(384 - k, 214); x.lineTo(128 + k, 214); x.closePath(); x.fill(); };
+      shield(0, '#111'); shield(9, '#f6f4ee'); x.strokeStyle = '#111'; x.lineWidth = 5; x.beginPath(); x.arc(256, 292, 138, 0, TAU); x.stroke();
+      x.fillStyle = '#111'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 200px Arial, sans-serif'; x.fillText('66', 256, 300);
+      board(6, 122, 40, 472); x.fillStyle = '#111'; x.font = 'bold 66px Arial, sans-serif'; x.fillText('SANTA MONICA', 256, 66);
+      board(440, 570, 6, 506); x.fillStyle = '#111'; x.font = 'bold 64px Arial, sans-serif'; x.fillText('End of the Trail', 256, 507); }, false);
+    tex.anisotropy = MAXANI; const sm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .5 });
+    for (const k of [-1, 1]){ const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.91), sm); m.position.set(...P3(s + k*.065, -off, dh(s) + 3.55)); m.rotation.y = k*Math.PI/2; grp.add(m); }
+    bx(A - .06, A + .06, off - .06, off + .06, 0, 3.4, 0x50555b); }
   /* the compass rose painted on the deck near the end, from a Commons photo (Sept 2022, 104): a blue and yellow star on a white disc ringed in
      yellow, SANTA MONICA PIER in the middle and "another day in paradise" in red script. (Guess: exactly where it is; the photos round it
      were taken at the Harbor Office and the Last Stop Shop.) */

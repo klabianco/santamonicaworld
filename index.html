@@ -9125,7 +9125,23 @@ function buildBridgeWorks(g, P3){ const grp = new THREE.Group(), [o0, o1, ta, tb
   g.add(grp); }
 function buildPierLot(g, P3){ const grp = new THREE.Group(), S = A => 390 - A, dh = s => pierDeckH(s), A0 = 162, A1 = 328, lines = [], R = mulberry(66);
   const at = (A, off, y) => P3(S(A), -off, dh(S(A)) + y);
-  { const q = new THREE.PlaneGeometry(1, 1); q.rotateX(-Math.PI/2); const [x0, , z0] = at(A0, -45, 0), [x1, , z1] = at(A1, -87, 0); const m = new THREE.Mesh(q, Object.assign(std(0x6b6660, .95), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); m.scale.set(Math.abs(x1 - x0), 1, Math.abs(z1 - z0)); m.position.set((x0 + x1)/2, dh(S((A0 + A1)/2)) + .02, (z0 + z1)/2); grp.add(m); }   // (sealed gray deck)
+  /* the lot is the pier's own wood deck with white lines (Commons, Santa Monica and Venice Sept 2022, 091): no gray plane over it any more.
+     At its southwest corner by the rail, the wrought-iron gazebo from the same photo: eight posts with arches, a bell-shaped crown of ribs and two
+     red pelicans on top. (Guess: where it stands, its size.) */
+  { const G = [], c = new THREE.Vector3(...at(332, -84, 0)), R0 = 2.3, add = (geo, x, y, z, rx = 0, ry = 0) => { geo.rotateX(rx); geo.rotateY(ry); geo.translate(x, y, z); G.push(geo); };
+    for (let k = 0; k < 8; k++){ const a = k*TAU/8, b = a + TAU/16, ch = 2*R0*Math.sin(TAU/16);
+      add(new THREE.BoxGeometry(.09, 3.3, .09), Math.cos(a)*R0, 1.65, Math.sin(a)*R0, 0, -a);
+      add(new THREE.TorusGeometry(ch/2, .035, 4, 14, Math.PI), Math.cos(b)*R0*Math.cos(TAU/16), 2.35, Math.sin(b)*R0*Math.cos(TAU/16), 0, b + Math.PI/2); }
+    for (const [y, r] of [[3.3, R0], [3.45, R0], [5.5, .75], [5.85, .75]]) add(new THREE.TorusGeometry(r, .04, 4, 32), 0, y, 0, Math.PI/2);
+    for (let k = 0; k < 16; k++){ const a = k*TAU/16, d = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), P = (r, y) => d.clone().multiplyScalar(r).setY(y);
+      G.push(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(P(R0, 3.45), P(.85, 3.75), P(.75, 5.5)), 10, .035, 4, false));
+      G.push(new THREE.TubeGeometry(new THREE.LineCurve3(P(.75, 5.5), P(.75, 5.85)), 1, .025, 4, false)); }
+    for (const z of [-.28, .28]) add(new THREE.CylinderGeometry(.03, .03, .8, 5), 0, 6.25, z);
+    const iron = new THREE.Mesh(mergeGeometries(G.map(q => q.index ? q.toNonIndexed() : q)), std(0x34433f, .55, .4)); iron.position.copy(c); grp.add(iron);
+    const pel = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, alphaTest: .5, map: canvasTex(128, 160, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#9c3b22';
+      x.beginPath(); x.ellipse(60, 100, 24, 40, -.15, 0, TAU); x.fill(); x.beginPath(); x.ellipse(70, 34, 13, 15, 0, 0, TAU); x.fill(); x.beginPath(); x.moveTo(78, 28); x.lineTo(124, 52); x.lineTo(80, 46); x.closePath(); x.fill();
+      x.beginPath(); x.moveTo(54, 64); x.quadraticCurveTo(30, 110, 26, 150); x.lineTo(44, 150); x.quadraticCurveTo(54, 112, 72, 70); x.closePath(); x.fill(); x.fillRect(52, 136, 6, 24); x.fillRect(66, 136, 6, 24); }, false) });
+    for (const [z, f] of [[-.28, 1], [.28, -1]]){ const m = new THREE.Mesh(new THREE.PlaneGeometry(.7, .9), pel); m.position.copy(c).add(new THREE.Vector3(0, 7.05, z)); m.scale.x = f; grp.add(m); } }
   const rows = [[-86.5, -81, 1], [-74, -68.5, -1], [-68.5, -63, 1], [-56, -50.5, -1]], cars = [];
   for (const [o0, o1, face] of rows){ for (let A = A0 + 2; A <= A1 - 2; A += 2.7){ lines.push([A, o0, A, o1]); if (A + 2.7 <= A1 - 2 && R() < .45) cars.push([A + 1.35, (o0 + o1)/2, face, R()]); } }   // (a bit under half the stalls taken, like an ordinary afternoon)
   { const geos = []; for (const [a0, o0, a1, o1] of lines){ const q = new THREE.BoxGeometry(.12, .02, Math.abs(o1 - o0)); const [x, y, z] = at((a0 + a1)/2, (o0 + o1)/2, .04); q.translate(x, y, z); geos.push(q); } grp.add(new THREE.Mesh(mergeGeometries(geos), new THREE.MeshBasicMaterial({ color: 0xf4f4f0 }))); }

@@ -4034,7 +4034,8 @@ function updOcean(dt){
   if (o.onLand){ const [hx, hy] = landXY(...DIVE_SHOP), nearHut = Math.hypot(o.x - hx, o.y - hy) < 2.2*METERS; if (nearHut && !o.shopNear){ o.shopNear = true; openShop(); return; } if (!nearHut) o.shopNear = false; }
   o.saveT += dt; if (o.saveT > 4){ o.saveT = 0; persist(); }
   const ashore = ashoreNow(o);
-  const inSF = inSFu(o.x), farP = placeAtX(o.x*U); $('hudLbl').textContent = farP ? farP.name : inSF ? 'San Francisco' : ashore ? 'Santa Monica' : 'World'; $('hudVal').textContent = ashore ? landName(o.x, o.y) : inSF ? 'San Francisco Bay' : farP ? farP.name : ZONES[o.zone].name; $('hudVal').className = 'big name';   // (swimming off the Wharf is the bay, not the Santa Monica zone the ocean grid gives)
+  const inSF = inSFu(o.x), farP = placeAtX(o.x*U), inland = !ashore && !inSF && !farP && landST(o.x, o.y)[0] > 30;   // (inland: swimming in the Venice Canals, not the sea, so it's named like the land round it)
+  $('hudLbl').textContent = farP ? farP.name : inSF ? 'San Francisco' : ashore || inland ? 'Santa Monica' : 'World'; $('hudVal').textContent = ashore || inland ? landName(o.x, o.y) : inSF ? 'San Francisco Bay' : farP ? farP.name : seaName(o); $('hudVal').className = 'big name';   // (swimming off the Wharf is the bay, not the Santa Monica zone the ocean grid gives)
   $('hudProg').hidden = true;
   $('hudSub').textContent = farP ? (farP.where || farP.name) : inSF ? (sfSomaAt(o.x*U, o.y*U) ? 'Downtown · the teleport zaps you home' : 'Fisherman\'s Wharf · the teleport zaps you home') : `Places ${save.worlds.length}/7 · Map ${(save.mapPieces || []).length}/${MAP_N} · ${ZONES[o.zone].where}`;
 }
@@ -10771,8 +10772,11 @@ function visitFlush(){ if (!visitQ.size) return; const day = new Date().toISOStr
   fetch(`${RTDB}/visits/${day}.json`, { method: 'PATCH', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
   const ref = visitKey(VISIT?.ref || URL_REF).replace(/[^\w-]/g, '').slice(0, 30);
   if (ref && !visitRefSent){ visitRefSent = true; fetch(`${RTDB}/refs/${day}.json`, { method: 'PATCH', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [ref]: { '.sv': { increment: 1 } } }) }).catch(() => {}); } }
+/* The sea's name where you swim. The zone south of the pier is called Point Vicente all the way down, but Point Vicente is in Palos Verdes
+   (t > 5100): off Ocean Park and Venice it's named after the beach in front of you instead. */
+function seaName(o){ const z = ZONES[o.zone]?.name; if (z !== 'Point Vicente' || inSFu(o.x) || placeAtX(o.x*U)) return z; const t = landST(o.x, o.y)[1]; if (t > 5000 || t < 100) return z; const [x, y] = landXY(20, t); return 'Off ' + landName(x, y); }
 function visitStep(dt, o){ if (!VISIT_ON || paused || document.hidden || mode !== 'ocean') return;
-  let n = ''; try { const ashore = ashoreNow(o); n = visitKey(ashore ? landName(o.x, o.y) : ZONES[o.zone]?.name); } catch(e){ return; }
+  let n = ''; try { const ashore = ashoreNow(o); n = visitKey(ashore || (!inSFu(o.x) && !placeAtX(o.x*U) && landST(o.x, o.y)[0] > 30) ? landName(o.x, o.y) : seaName(o));   /* (in the Venice Canals: the land's name, not the sea zone's) */ } catch(e){ return; }
   if (n !== visitCur){ visitCur = n; visitDwell = 0; }
   if (n && !visitSeen.has(n) && (visitDwell += dt) >= 5){ visitSeen.add(n); visitQ.set(n, (visitQ.get(n) || 0) + 1); }
   if ((visitFlushT += dt) >= 60){ visitFlushT = 0; visitFlush(); } }

@@ -14637,7 +14637,7 @@ function buildPierTown(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex
 
   // ---- the Looff Hippodrome (1916): the carousel building. Salmon stucco, navy trim, an octagonal tower on each corner,
   //      arched doors with rainbow fanlights, paired arched windows upstairs, a pale tent roof with a navy drum on top
-  { const A0 = 155, A1 = 188, o0 = -43, o1 = -12, salmon = 0xe7a98c, navy = 0x1f2d5a;
+  { const A0 = 155, A1 = 188, o0 = -43, o1 = -12, salmon = 0xd4a382, navy = 0x1f2d5a, blue = 0x2b4f9a;   // (tan, from Commons photos (Sept 2022, 088/090/092); it was salmon pink)
     { const a = A0 + 3, b = A1 - 3, n = o1 - 3, so = o0 + 3, doors = []; for (let A = A0 + 7; A < A1 - 6; A += 3.4) doors.push(A);   // (hollow: walls, the arched doors on the north side open, a wood floor and ceiling inside, the carousel in the middle)
       const wall = (A0, A1, oa, ob) => { LAND_BOXES.push([S(A1), -ob, S(A0), -oa, dh(S((A0 + A1)/2)) + 9.2, dh(S((A0 + A1)/2)) - 1.5]); };   // (solid walls, open doors)
       { let pv = a; for (const d of doors){ wall(pv, d, n - .4, n + .1); pv = d + 1.8; } wall(pv, b, n - .4, n + .1); wall(a, b, so - .1, so + .4); wall(a - .1, a + .4, so, n); wall(b - .4, b + .1, so, n);
@@ -14646,13 +14646,25 @@ function buildPierTown(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex
       bx(a, b, so, so + .3, 0, 9.2, salmon); bx(a, a + .3, so, n, 0, 9.2, salmon); bx(b - .3, b, so, n, 0, 9.2, salmon);
       bx(a, b, so, n, 0, .04, 0x9c6b43); bx(a, b, so, n, 8.9, 9.2, 0x7a5232); bx(a + .3, b - .3, so + .3, so + .4, 1, 1.15, 0x1f2d5a); bx(a + .3, b - .3, n - .4, n - .3, 1, 1.15, 0x1f2d5a); }
     bx(A0 + 2.6, A1 - 2.6, o0 + 2.6, o1 - 2.6, 9.2, 9.6, navy);
-    for (const [A, o] of [[A0 + 3, o0 + 3], [A0 + 3, o1 - 3], [A1 - 3, o0 + 3], [A1 - 3, o1 - 3]]){ cyl(A, o, 0, 3.3, 12, salmon, 8); cyl(A, o, 12, 3.6, .5, navy, 8);
-      for (let k = 0; k < 8; k++){ const a = k/8*TAU + TAU/16, s = S(A) + Math.cos(a)*3.32, t = -o + Math.sin(a)*3.32, w = new THREE.Mesh(new THREE.BoxGeometry(.9, 1.9, .06), mat(0x24344f)); w.position.set(...P3(s, t, dh(s) + 10.2)); w.rotation.y = -a + Math.PI/2; grp.add(w); } }
+    /* (Dec 2026, from Commons photos (Sept 2022, 088, 090, 092): flat-sided octagonal towers with tall pointed Gothic windows in blue frames up
+       top and round-arched ones below, rows of round-arched windows in pairs upstairs, blue cornices, a white tent roof under the navy drum.
+       Guesses: window counts and sizes, the towers' height, the roof's curve.) */
+    const winTex = (gothic) => canvasTex(128, 192, (x, w, h) => { x.fillStyle = '#d4a382'; x.fillRect(0, 0, w, h); const arch = (x0, x1, y0, y1) => { const r = (x1 - x0)/2; x.beginPath(); x.moveTo(x0, y1); if (gothic){ x.lineTo(x0, y0 + r*1.4); x.quadraticCurveTo(x0, y0, (x0 + x1)/2, y0 - r*.2); x.quadraticCurveTo(x1, y0, x1, y0 + r*1.4); } else { x.lineTo(x0, y0 + r); x.arc((x0 + x1)/2, y0 + r, r, Math.PI, 0); } x.lineTo(x1, y1); x.closePath(); };
+        x.fillStyle = '#2b4f9a'; arch(18, 110, 14, 186); x.fill(); x.fillStyle = '#26323c'; arch(28, 100, 26, 176); x.fill(); x.strokeStyle = '#e8ecef'; x.lineWidth = 3; x.beginPath(); x.moveTo(64, gothic ? 30 : 40); x.lineTo(64, 176); for (const y of [80, 120, 150]){ x.moveTo(28, y); x.lineTo(100, y); } x.stroke(); });
+    const octM = new THREE.MeshStandardMaterial({ color: salmon, roughness: .85, flatShading: true }), gothM = new THREE.MeshStandardMaterial({ map: winTex(true), roughness: .7 }), arcM = new THREE.MeshStandardMaterial({ map: winTex(false), roughness: .7 });
+    for (const [A, o] of [[A0 + 3, o0 + 3], [A0 + 3, o1 - 3], [A1 - 3, o0 + 3], [A1 - 3, o1 - 3]]){ { const s = S(A), tw = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.3, 12, 8), octM); tw.position.set(...P3(s, -o, dh(s) + 6)); grp.add(tw); } cyl(A, o, 12, 3.7, .5, navy, 8); cyl(A, o, 8.9, 3.55, .3, navy, 8); cyl(A, o, 3.55, 3.5, .22, blue, 8);
+      for (let k = 0; k < 8; k++){ const a = k/8*TAU + TAU/16; for (const [y, hh, m] of [[10.3, 2.6, gothM], [6.3, 2.2, arcM], [1.6, 2.4, arcM]]){ const s = S(A) + Math.cos(a)*3.08, t = -o + Math.sin(a)*3.08, w = new THREE.Mesh(new THREE.PlaneGeometry(1.75, hh), m); w.position.set(...P3(s, t, dh(s) + y)); w.rotation.y = -a + Math.PI/2; grp.add(w); } } }
+    // the upstairs windows (round-arched, in pairs, blue frames) on all four sides, and the blue cornice between the floors
+    { const a = A0 + 6.3, b = A1 - 6.3, n = o1 - 3, so = o0 + 3, row = (len) => { const m = new THREE.MeshStandardMaterial({ map: winTex(false).clone(), roughness: .7 }); m.map.repeat.set(Math.round(len/1.7), 1); m.map.needsUpdate = true; return m; };
+      for (const [off, face] of [[n + .03, 'n'], [so - .03, 's']]){ const m = new THREE.Mesh(new THREE.PlaneGeometry(b - a, 3.4), row(b - a)); const s = S((a + b)/2); m.position.set(...P3(s, -off, dh(s) + 6.3)); m.rotation.y = face === 'n' ? Math.PI : 0; grp.add(m); }
+      for (const [A, face] of [[A0 + 2.97, 'e'], [A1 - 2.97, 'w']]){ const len = (n - so) - 6.6, m = new THREE.Mesh(new THREE.PlaneGeometry(len, 3.4), row(len)); const s = S(A); m.position.set(...P3(s, -(n + so)/2, dh(s) + 6.3)); m.rotation.y = face === 'e' ? Math.PI/2 : -Math.PI/2; grp.add(m); }
+      bx(A0 + 3, A1 - 3, n, n + .45, 3.55, 3.77, blue); bx(A0 + 3, A1 - 3, so - .45, so, 3.55, 3.77, blue); bx(A0 + 2.55, A0 + 3, so, n, 3.55, 3.77, blue); bx(A1 - 3, A1 - 2.55, so, n, 3.55, 3.77, blue);
+      bx(A0 + 2.5, A1 - 2.5, n - .1, n + .5, 8.9, 9.2, navy); bx(A0 + 2.5, A1 - 2.5, so - .5, so + .1, 8.9, 9.2, navy); }
     for (let A = A0 + 7; A < A1 - 6; A += 3.4){ const fan = new THREE.Mesh(new THREE.CircleGeometry(.9, 12, 0, Math.PI), new THREE.MeshBasicMaterial({ map: canvasTex(64, 32, (x, w, h) => { const c = ['#e53935', '#ff9800', '#fdd835', '#43a047', '#1e88e5', '#8e24aa']; for (let i = 0; i < 6; i++){ x.fillStyle = c[i]; x.beginPath(); x.moveTo(w/2, h); x.arc(w/2, h, h, Math.PI + i*Math.PI/6, Math.PI + (i + 1)*Math.PI/6); x.fill(); } }, false), side: THREE.DoubleSide })); const s = S(A + .9); fan.position.set(...P3(s, -(o1 - 3.12), dh(s) + 2.6)); fan.rotation.y = Math.PI; grp.add(fan);
-      for (const d of [.2, 1.0]) bx(A + d, A + d + .6, o1 - 3.05, o1 - 2.95, 5.4, 7.6, 0x24344f); }
-    { const roof = new THREE.Mesh(new THREE.ConeGeometry(14.5, 5.2, 4, 1, true), mat(0xc9c9c4)); const s = S((A0 + A1)/2); roof.position.set(...P3(s, -(o0 + o1)/2, dh(s) + 12.2)); roof.rotation.y = Math.PI/4; grp.add(roof); }
+      for (const d of [-.08, 1.8]) bx(A + d, A + d + .08, o1 - 3.08, o1 - 2.92, 0, 2.6, blue); }   // (blue frames each side of the arched doors)
+    { const pts = []; for (let k = 0; k <= 12; k++){ const f = k/12; pts.push(new THREE.Vector2(2.2 + 12*(1 - f)*(1 - f), f*5.2)); } const roof = new THREE.Mesh(new THREE.LatheGeometry(pts, 32), new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: .75, side: THREE.DoubleSide })); const s = S((A0 + A1)/2); roof.position.set(...P3(s, -(o0 + o1)/2, dh(s) + 9.6)); roof.scale.set((A1 - A0 - 6)/2/14.2, 1, (o1 - o0 - 6)/2/14.2); grp.add(roof); }   // (the white tent roof, curving up to the drum)
     cyl((A0 + A1)/2, (o0 + o1)/2, 14.6, 2.1, 2.6, navy, 16); cyl((A0 + A1)/2, (o0 + o1)/2, 17.2, 2.4, .35, navy, 16); cyl((A0 + A1)/2, (o0 + o1)/2, 17.55, .3, .65, 0xd4af37, 8, .05);
-    sign((A0 + A1)/2, o1 - 2.9, 8.2, 10, .9, 'MERRY GO ROUND', '#e7a98c', '#1f2d5a', 'n'); sign(A0 + 3, o1 - 6.4, 9.2, 4.6, .8, 'SODA JERKS', '#e7a98c', '#c62828', 'e');
+    sign((A0 + A1)/2, o1 - 2.5, 4.1, 8, .55, 'MERRY  GO  ROUND', '#d4a382', '#2b4f9a', 'n'); sign(A0 + 3, o1 - 6.4, 9.2, 4.6, .8, 'SODA JERKS', '#d4a382', '#c62828', 'e');
     sign(A1 - 6, o1 - 2.9, 3.3, 4.4, .6, 'PIER SHOP', '#1f2d5a', '#ffffff', 'n'); }
   buildHippoInside(grp, bx, S, dh, P3);
   // ---- Seaside on the Pier / the old Rusty's / The Albright: one long low building, white siding over seafoam, a white gable roof

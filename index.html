@@ -14726,7 +14726,20 @@ function buildPierTown(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex
     { const pts = []; for (let k = 0; k <= 12; k++){ const f = k/12; pts.push(new THREE.Vector2(2.2 + 12*(1 - f)*(1 - f), f*5.2)); } const roof = new THREE.Mesh(new THREE.LatheGeometry(pts, 32), new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: .75, side: THREE.DoubleSide })); const s = S((A0 + A1)/2); roof.position.set(...P3(s, -(o0 + o1)/2, dh(s) + 9.6)); roof.scale.set((A1 - A0 - 6)/2/14.2, 1, (o1 - o0 - 6)/2/14.2); grp.add(roof); }   // (the white tent roof, curving up to the drum)
     cyl((A0 + A1)/2, (o0 + o1)/2, 14.6, 2.1, 2.6, navy, 16); cyl((A0 + A1)/2, (o0 + o1)/2, 17.2, 2.4, .35, navy, 16); cyl((A0 + A1)/2, (o0 + o1)/2, 17.55, .3, .65, 0xd4af37, 8, .05);
     sign((A0 + A1)/2, o1 - 2.5, 4.1, 8, .55, 'MERRY  GO  ROUND', '#d4a382', '#2b4f9a', 'n'); sign(A0 + 3, o1 - 6.4, 9.2, 4.6, .8, 'SODA JERKS', '#d4a382', '#c62828', 'e');
-    sign(A1 - 6, o1 - 2.9, 3.3, 4.4, .6, 'PIER SHOP', '#1f2d5a', '#ffffff', 'n'); }
+    sign(A1 - 6, o1 - 2.9, 3.3, 4.4, .6, 'PIER SHOP', '#1f2d5a', '#ffffff', 'n');
+    /* the outside stair on the south side (Commons, Sept 2022, 090): a one-story block with a blue door sticks out from the wall, a balcony with a
+       blue railing on top, and a straight blue steel stair up to it from the seaward end. (Guesses: sizes, where along the wall; you can't climb it.) */
+    { const so = o0 + 3, ob = so - 2.6, ya = 3.6, sA = A1 - 8, sB = A0 + 16, pick = canvasTex(64, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#2b4f9a'; x.fillRect(28, 0, 8, h); }, true);
+      pick.repeat.set(1, 1); const railM = (len) => { const t = pick.clone(); t.repeat.set(Math.round(len/.12), 1); t.needsUpdate = true; return new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .5, side: THREE.DoubleSide, roughness: .6 }); };
+      bx(sB - 5, sB, ob, so, 0, ya, salmon); bx(sB - 5.2, sB + .2, ob - .2, so, ya, ya + .16, blue); bx(sB - 3, sB - 2, ob - .05, ob, 0, 2.1, blue);
+      const V = (A, o, y) => new THREE.Vector3(...P3(S(A), -o, dh(S(A)) + y)), beam = (p, q, w, h, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, p.distanceTo(q)), m); me.position.copy(p).add(q).multiplyScalar(.5); me.lookAt(q); grp.add(me); return me; }, bm = mat(blue);
+      const railPlane = (pA, pB, h) => { const len = pA.distanceTo(pB), me = new THREE.Mesh(new THREE.PlaneGeometry(len, h), railM(len)); me.position.copy(pA).add(pB).multiplyScalar(.5).add(new THREE.Vector3(0, h/2, 0)); me.rotation.y = Math.atan2(-(pB.z - pA.z), pB.x - pA.x); if (Math.abs(pB.y - pA.y) > .01){ const g = me.geometry, d = pB.y - pA.y; for (let i = 0; i < g.attributes.position.count; i++){ const x = g.attributes.position.getX(i); g.attributes.position.setY(i, g.attributes.position.getY(i) + d*(x/len)); } } grp.add(me); return me; };
+      for (const [p, q] of [[V(sB - 5, ob - .1, ya + .16), V(sB, ob - .1, ya + .16)], [V(sB - 5, ob - .1, ya + .16), V(sB - 5, so, ya + .16)], [V(sB, ob - .1, ya + .16), V(sB, so - 1.25, ya + .16)]]){ railPlane(p, q, 1); beam(p.clone().setY(p.y + 1), q.clone().setY(q.y + 1), .07, .07, bm); }
+      const n = 18, oA = so - 1.2, oB = so - .05; for (let k = 0; k < n; k++){ const A = sA - (k + .5)*(sA - sB)/n, y = ya*(k + 1)/n; bx(A - .26, A + .26, oA, oB, y - .05, y, blue); }
+      for (const o of [oA, oB]) beam(V(sA, o, 0), V(sB, o, ya), .06, .3, bm);
+      { const p = V(sA, oA - .02, .1), q = V(sB, oA - .02, ya + .1); railPlane(p, q, .95); beam(p.clone().setY(p.y + .95), q.clone().setY(q.y + .95), .07, .07, bm); }
+      LAND_BOXES.push([S(sA), -oB, S(sB), -oA, dh(S(sA)) + 2.4, dh(S(sA)) - 1.5]); }
+  }
   buildHippoInside(grp, bx, S, dh, P3);
   // ---- Seaside on the Pier / the old Rusty's / The Albright: one long low building, white siding over seafoam, a white gable roof
   { const A0 = 191, A1 = 233, o0 = -41, o1 = -10;

@@ -14737,12 +14737,31 @@ function buildPierTown(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex
   { bx(425, 454, -43, -15, 0, 6, 0xf4f4f0); const r = new THREE.Mesh(new THREE.ConeGeometry(9.5, 3.2, 4), mat(0x1565c0)); const s = S(445.5); r.position.set(...P3(s, 22.5, dh(s) + 7.6)); r.rotation.y = Math.PI/4; grp.add(r); }
   // ---- the end of the pier: the Harbor Office (beige clapboard, a glass lookout, a ship's mast) and Mariasol across the walk
   { const A0 = 581, A1 = 609, o0 = -16, o1 = -2, beige = 0xd9c7a3, green = 0x2e5d3a;
-    bx(A0, A1, o0, o1, 0, 3.6, beige); bx(A0 + 2, A1 - 2, o0 + 1, o1 - 1, 3.6, 6.6, 0x9fc7d8, new THREE.MeshStandardMaterial({ color: 0x9fc7d8, roughness: .1, metalness: .3, transparent: true, opacity: .6 })); bx(A0 + 1.6, A1 - 1.6, o0 + .6, o1 - .6, 6.6, 7.8, beige);
-    for (let A = A0 + 1; A < A1 - 1; A += 3) bx(A, A + 1.6, o1 - .02, o1 + .08, 1, 2.6, green);
-    sign((A0 + A1)/2, o1 + .1, 3.05, 6, .6, 'HARBOR OFFICE', '#d9c7a3', '#2e5d3a', 'n'); sign(A1 - 1, (o0 + o1)/2, 2, 5, .6, 'SANTA MONICA PIER BAIT & TACKLE', '#2e5d3a', '#ffffff', 'w', 50);
+    /* (Dec 2026, from a Commons photo of it (Sept 2022, 102): white siding, the upper floor sticking out over the lower one with a band of
+       windows in teal frames all round, HARBOR OFFICE in blue letters over them, a lit red cross with FIRST AID / WATER SAFETY / INFORMATION,
+       a rail round the roof. Guesses: how far the top sticks out, the window count, the lower floor's doors.) */
+    const wh = 0xeeeee8, teal = 0x1f7f86, glassH = new THREE.MeshStandardMaterial({ color: 0x8fb6c6, roughness: .08, metalness: .35 });
+    bx(A0 + 1.4, A1 - 1.4, o0 + 1.2, o1 - 1.2, 0, 3.6, wh); bx(A0, A1, o0, o1, 3.6, 4.6, wh); bx(A0, A1, o0, o1, 6.5, 7.3, wh);
+    bx(A0 + .15, A1 - .15, o0 + .15, o1 - .15, 4.6, 6.5, 0, glassH); for (const y of [4.6, 6.38]) bx(A0 - .03, A1 + .03, o0 - .03, o1 + .03, y, y + .12, teal);
+    for (let A = A0; A <= A1 + .01; A += 1.4) for (const o of [o0, o1]) bx(A - .06, A + .06, o - .04, o + .04, 4.6, 6.5, teal);
+    for (let o = o0; o <= o1 + .01; o += 1.4) for (const A of [A0, A1]) bx(A - .04, A + .04, o - .06, o + .06, 4.6, 6.5, teal);
+    for (let A = A0 + 3; A < A1 - 3; A += 4) bx(A, A + 1.4, o1 - 1.22, o1 - 1.12, 0, 2.3, 0x8f9a9e);   // (doors in the lower floor)
+    for (const y of [7.6, 8.3]){ bx(A0 + .2, A1 - .2, o1 - .25, o1 - .2, y, y + .05, 0xd8dcdc); bx(A0 + .2, A1 - .2, o0 + .2, o0 + .25, y, y + .05, 0xd8dcdc); bx(A1 - .25, A1 - .2, o0 + .2, o1 - .2, y, y + .05, 0xd8dcdc); bx(A0 + .2, A0 + .25, o0 + .2, o1 - .2, y, y + .05, 0xd8dcdc); }   // (the roof rail)
+    { const hs = sign((A0 + A1)/2, o1 + .02, 6.95, 9, .6, 'HARBOR OFFICE', '#eeeee8', '#1f3f9a', 'n'); hs.material.map.anisotropy = MAXANI;
+      const s = S(A0 + 5), rc = new THREE.Mesh(new THREE.PlaneGeometry(.9, .9), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#f4f4f0'; x.fillRect(0, 0, w, h); x.fillStyle = '#e0202a'; x.fillRect(44, 12, 40, 104); x.fillRect(12, 44, 104, 40); }, false) })); rc.position.set(...P3(s, -(o1 + .05), dh(s) + 4.1)); rc.rotation.y = Math.PI; grp.add(rc);
+      const tx = new THREE.Mesh(new THREE.PlaneGeometry(2.2, .8), new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(512, 186, (x, w, h) => { x.fillStyle = '#1f3f9a'; x.font = 'bold 44px Arial, sans-serif'; x.textAlign = 'right'; ['FIRST AID', 'WATER SAFETY', 'INFORMATION'].forEach((l, i) => x.fillText(l, w - 8, 50 + i*58)); }, false) })); const s2 = S(A0 + 3.1); tx.position.set(...P3(s2, -(o1 + .05), dh(s2) + 4.1)); tx.rotation.y = Math.PI; grp.add(tx); } sign(A1 - 1, (o0 + o1)/2, 2, 5, .6, 'SANTA MONICA PIER BAIT & TACKLE', '#2e5d3a', '#ffffff', 'w', 50);
     sign(A1 + .02, (o0 + o1)/2 + 4, 4.6, 3.6, .9, 'THE END · 2448 MILES', '#5d4037', '#ffffff', 'w', 70);
     { const mx = (A0 + A1)/2; cyl(mx, (o0 + o1)/2, 7.8, .12, 10, 0xe8e0d0, 8, .07); bx(mx - .06, mx + .06, (o0 + o1)/2 - 2, (o0 + o1)/2 + 2, 14.5, 14.62, 0xe8e0d0); bx(mx - .05, mx + .05, (o0 + o1)/2 - 1.3, (o0 + o1)/2 + 1.3, 16.4, 16.5, 0xe8e0d0);
       const f = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .9), new THREE.MeshBasicMaterial({ map: canvasTex(60, 36, (x, w, h) => { for (let i = 0; i < 7; i++){ x.fillStyle = i % 2 ? '#fff' : '#b22234'; x.fillRect(0, i*h/7, w, h/7); } x.fillStyle = '#3c3b6e'; x.fillRect(0, 0, w*.4, h*.55); }, false), side: THREE.DoubleSide })); const s = S(mx); f.position.set(...P3(s, -(o0 + o1)/2 + .8, dh(s) + 17.3)); grp.add(f); } }
+  /* the compass rose painted on the deck near the end, from a Commons photo (Sept 2022, 104): a blue and yellow star on a white disc ringed in
+     yellow, SANTA MONICA PIER in the middle and "another day in paradise" in red script. (Guess: exactly where it is; the photos round it
+     were taken at the Harbor Office and the Last Stop Shop.) */
+  { const A = 574, off = 2, s = S(A), m = new THREE.Mesh(new THREE.CircleGeometry(2.4, 40), new THREE.MeshStandardMaterial({ roughness: .9, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, map: canvasTex(512, 512, (x, w, h) => {
+      const c = 256, star = (n, R, r, rot, col) => { x.fillStyle = col; x.beginPath(); for (let k = 0; k < n*2; k++){ const a = rot + k*Math.PI/n, q = k % 2 ? r : R; x.lineTo(c + Math.cos(a)*q, c + Math.sin(a)*q); } x.closePath(); x.fill(); };
+      x.fillStyle = '#f0b92a'; x.beginPath(); x.arc(c, c, 255, 0, TAU); x.fill(); x.fillStyle = 'rgba(236,232,222,.92)'; x.beginPath(); x.arc(c, c, 228, 0, TAU); x.fill();
+      star(4, 250, 52, -Math.PI/2 + Math.PI/4, '#f0b92a'); star(4, 250, 56, -Math.PI/2, '#1d3f8f'); x.fillStyle = 'rgba(236,232,222,.97)'; x.beginPath(); x.arc(c, c, 88, 0, TAU); x.fill();
+      x.fillStyle = '#1d3f8f'; x.textAlign = 'center'; x.font = 'bold 40px Arial, sans-serif'; ['SANTA', 'MONICA', 'PIER'].forEach((l, i) => x.fillText(l, c, c - 26 + i*38)); x.fillStyle = '#b3242a'; x.font = 'italic 18px Georgia, serif'; x.fillText('another day in paradise', c, c + 74); }, false) }));
+    m.rotation.x = -Math.PI/2; m.rotation.z = .35; m.position.set(...P3(s, -off, dh(s) + .05)); grp.add(m); }
   { const M = MARI, A0 = M.A0, A1 = M.A1, o0 = M.o0, o1 = M.o1, beige = 0xdccba6, green = 0x2e5d3a, U2 = M.up, glassM = new THREE.MeshStandardMaterial({ color: 0x9fc7d8, roughness: .08, metalness: .3, transparent: true, opacity: .35, depthWrite: false });   // Mariasol: you can go in. Downstairs the taco counter, the stairs up to the dining room with big green-framed windows, and the patio with yellow rails over the sea
     solid = false;
     for (const [lv, list] of [[0, M.walls0], [1, M.walls1]]) for (const [a0, a1, b0, b1, ht, kind] of list){ const y0 = lv ? U2 : 0, y1 = y0 + (ht || (lv ? 3.4 : U2));

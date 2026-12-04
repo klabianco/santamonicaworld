@@ -13802,7 +13802,7 @@ function buildSecond1300(g, P3){ const grp = new THREE.Group(), M = {}, mat = (h
    orange band. The Lido Hotel (1447-1457 4th St, 1931; library photo, undated): five floors of buff textured brick, piers up to Deco cast
    panels under the parapet, paired windows over darker spandrels, the fire escape in the middle. (Colors today and the shop fronts are
    guesses: the photos are old or drawings.) */
-const FOURTH1400 = [{ side: -1, s: 762.4, t0: -340.6, ht: 8, c: 0xeee8da, name: 'Central' }, { side: -1, s: 762.4, t0: -295.4, c: 0xb9b8b2, roof: 0xa8a8a4, name: 'PS5' }, { side: 1, s: 786.6, t0: -264.0, c: 0xc9a77c, name: 'Lido' }];
+const FOURTH1400 = [{ side: -1, s: 762.4, t0: -340.6, ht: 8, c: 0xeee8da, name: 'Central' }, { side: -1, s: 762.4, t0: -295.4, ht: 14.6, c: 0x8f9396, roof: 0xa8a8a4, name: 'PS5' }, { side: -1, s: 762.4, t0: -233.0, ht: 14.6, c: 0x8f9396, roof: 0xa8a8a4, name: 'PS5 on Broadway' }, { side: 1, s: 786.6, t0: -264.0, c: 0xc9a77c, name: 'Lido' }];
 function buildFourth1400(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
   let G = 0;
   const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
@@ -13819,12 +13819,30 @@ function buildFourth1400(g, P3){ const grp = new THREE.Group(), M = {}, mat = (h
     for (const [ta, tb] of [[t0, a], [b, t1]]){ for (let t = ta + 1.2; t < tb - 1; t += 2.4) f(t, t + 1.3, 4.6, 6.6, GL, .1); f(ta, tb, .3, 3.6, GL, .1); f(ta, tb, 3.6, 4.0, 0x3b3b3b, .9); }   // the two-story wings and their shops
     f(a, b, .3, 3.4, GL, .1); { const m = (a + b)/2; f(m - 1.2, m + 1.2, .2, 3, 0x4e3424, .12, .02); f(m - 1.6, m + 1.6, 3, 3.3, 0x1b1b1b, .3); f(m - 1.6, m + 1.6, 0, .9, 0x111111, .08, .14); } }   // the entrance: wood doors, black tile
   // ---- Parking Structure 5: 4th St face at s 762.4 ----
-  { const S = 762.4, t0 = -295.4, t1 = -232.8, H = 25; G = landH(S, (t0 + t1)/2);
+  /* (Sept 2022, from the corner of 4th and Broadway: Commons "Santa Monica, California - September 13, 2022 - 19". Above the ground floor it's
+     wrapped in gray aluminum louvers in 3 m panels, some open wider than others; a taller louvered tower on the corner; a red-orange stair tower
+     on the 4th St side with a glass stair beside it; on Broadway a white wall with a big sculpture of chrome balls hung on cables; the Santa
+     Monica Bike Center at the corner. About 15 m tall, not OpenStreetMap's 26. No big 5 or open concrete decks show in the photo. Guesses: the
+     stair tower's and the white wall's spots, the tower's flat top (it slopes in the photo), the louver pattern, whether the Bike Center is still
+     open.) */
+  { const S = 762.4, t0 = -295.4, t1 = -232.8, tb = -219.6, H = 14.6, W0 = 717; G = landH(S, (t0 + t1)/2);
     const f = (a, b, y0, y1, hex, dep = .12, out = 0) => bx(S + out, S + out + dep, a, b, y0, y1, hex);
-    for (let y = 4.4; y < H; y += 2.75){ f(t0 + 1, t1 - 10, y + .9, y + 2.5, 0x2b2d2e, .1, -.05); f(t0, t1, y, y + .9, 0xc2c1bb, .2); }   // open decks between the concrete slabs
-    for (let t = t0; t <= t1; t += 6.2) f(t, t + .5, 3.6, H, 0xb3b2ac, .35);
-    { const tex = canvasTex(256, 512, (c, w, h) => { c.fillStyle = '#9ea3a6'; c.fillRect(0, 0, w, h); c.fillStyle = '#6d7276'; for (let y = 6; y < h; y += 12) for (let x = 6 + (y/12 % 2)*6; x < w; x += 12){ c.beginPath(); c.arc(x, y, 3, 0, TAU); c.fill(); } c.fillStyle = '#eef0f0'; c.font = 'bold 300px sans-serif'; c.textAlign = 'center'; c.fillText('5', w/2, h*.7); }, false);
-      const sc = new THREE.Mesh(new THREE.PlaneGeometry(9, H - 4), new THREE.MeshStandardMaterial({ map: tex, roughness: .7 })); sc.position.set(...P3(S + .3, t1 - 5, G + 4 + (H - 4)/2)); sc.rotation.y = Math.PI/2; grp.add(sc); }   // the perforated screen and the big 5
+    const lt = canvasTex(144, 136, (c, w, h) => { const R = mulberry(55); c.fillStyle = '#2f3336'; c.fillRect(0, 0, w, h); for (let x0 = 0; x0 < w; x0 += 72) for (let y0 = 0; y0 < h; y0 += 68){ const open = R() < .3, gap = open ? 9 : 6;   // (two by two panels, 3 m by 2.8 m each)
+        for (let y = y0 + 2; y < y0 + 66; y += gap){ const v = 150 + (R()*28|0); c.fillStyle = `rgb(${v},${v + 3},${v + 6})`; c.fillRect(x0 + 2, y, 68, open ? 3 : 4); } c.fillStyle = '#4c5154'; c.fillRect(x0, y0, 2, 68); c.fillRect(x0, y0, 72, 2); } });
+    const lm = new THREE.MeshStandardMaterial({ map: lt, roughness: .55, metalness: .35 }), lp = (w, h) => { const ge = new THREE.PlaneGeometry(w, h), uv = ge.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i)*w/6, uv.getY(i)*h/5.6); return ge; };
+    { const m = new THREE.Mesh(lp(tb - t0, H - 3.6), lm); m.rotation.y = Math.PI/2; m.position.set(...P3(S + .35, (t0 + tb)/2, G + 3.6 + (H - 3.6)/2)); grp.add(m); }   // the louvers: 4th St
+    { const m = new THREE.Mesh(lp(S - W0, H - 3.6), lm); m.position.set(...P3((S + W0)/2, tb + .35, G + 3.6 + (H - 3.6)/2)); grp.add(m); }   // and Broadway
+    { const ge = new THREE.BoxGeometry(6, 5, 6.5), uv = ge.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i), uv.getY(i)*.9); const m = new THREE.Mesh(ge, lm); m.position.set(...P3(S - 2.6, tb - 2.9, G + H + 2.2)); grp.add(m); }   // the corner tower, above the roof
+    bx(S + .2, S + 1.4, -262, -256, 3.2, H + 1.6, 0xb4583a); for (let t = -261; t < -256; t += 1.5) bx(S + 1.38, S + 1.45, t, t + .05, 3.2, H + 1.6, 0x8e4430);   // the red-orange stair tower
+    bx(S + .2, S + 1.2, -256, -252.5, 3.2, H + 1.2, 0x2a3135); for (let y = 4.2; y < H; y += 2.75) bx(S + 1.2, S + 1.3, -256, -252.5, y, y + .08, 0x7d8286);   // the glass stair beside it
+    bx(W0 + 9, W0 + 18.5, tb, tb + .7, 3, H - .4, 0xf1f1ec);   // the white wall on Broadway
+    { const balls = [], R = mulberry(9), ws = W0 + 10, y0 = G + 7.2;   // its sculpture: chrome balls in a wing, hung on cables from the top of the wall
+      for (let i = 0; i < 95; i++){ const u = R(), th = 1.7*Math.pow(u, .6)*Math.pow(1 - u, .25), r = .2 + R()*.13, ge = new THREE.SphereGeometry(r, 10, 8); ge.translate(...P3(ws + u*7.5, tb + 1.1 + R()*.5, y0 + .5*u + (R() - .5)*th)); balls.push(ge); }
+      for (let k = 0; k < 7; k++){ const [xa, ya, za] = P3(ws + 4.2, tb + .8, G + H - .8), [xb, yb, zb] = P3(ws + 1 + k*1.05, tb + 1.3, y0 + .3 + k*.1), d = new THREE.Vector3(xb - xa, yb - ya, zb - za), L = d.length(), cg = new THREE.CylinderGeometry(.015, .015, L, 4);
+        cg.translate(0, L/2, 0); cg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); cg.translate(xa, ya, za); balls.push(cg); }
+      grp.add(new THREE.Mesh(mergeGeometries(balls), std(0xe4e8ea, .12, 1))); }
+    bx(W0, S, tb, tb + .12, .2, 3.3, 0x2c3338); for (let s = W0; s < S; s += 1.6) bx(s, s + .08, tb + .1, tb + .2, .2, 3.3, 0x8d9296);   // the glass shop fronts along Broadway
+    f(t1, tb, .2, 3.3, 0x2c3338, .1); sign(S + .3, tb - 3.5, 2.4, 1.6, 1.2, 'BIKE CENTER', '#151515', '#ffffff', 150, Math.PI/2); sign(S + .3, tb - 3.5, 1.55, 1.6, .3, 'SANTA MONICA', '#1fa3a3', '#ffffff', 120, Math.PI/2);   // the Bike Center at the corner
     f(t0 + 1, t1 - 10, .2, 3.3, 0x9dbac4, .1); for (let t = t0 + 1; t < t1 - 10; t += 1.6) f(t, t + .08, .2, 3.3, 0x8d9296, .1, .1);   // the GoSaMo glass front
     for (let t = t0 + 1; t < t1 - 10; t += 1){ const k = (t - t0)/(t1 - 10 - t0), top = 3.6 + .9*Math.max(0, Math.sin(k*TAU*1.5)) + .4*k; f(t, t + 1.02, 3.3, top, 0xf08a24, .25); }   // the wavy orange band on top of the glass
     sign(S + .3, t0 + 18, 2.9, 2.6, .4, 'GoSaMo', '#f08a24', '#ffffff', 200, Math.PI/2); }

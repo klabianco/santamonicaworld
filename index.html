@@ -8577,7 +8577,43 @@ const SOUTH = { t0: 330, t1: 2900, s0: 250, s1: 1150, bs: 70, bt: 95, cells: new
 function southBld(s, t){ const L = SOUTH.cells.get(Math.floor(s/50) + ',' + Math.floor(t/50)); if (!L) return null; for (const B of L) if (s > B.s0 && s < B.s1 && t > B.t0 && t < B.t1) return B; return null; }
 /* Venice, on top of what OpenStreetMap gave the city: water in the canals, white railings on the canal bridges (the VENICE sign
    is in buildWindward) and the gym in buildMBV). */
-function buildVenice(g, P3){ const W = .35;   // (the canals' water level, a guess: about a meter below the walks)
+/* Linnie Canal Park, the little park on the Linnie Canal walk (OpenStreetMap's park and playground outlines), from Commons photos
+   (Santa Monica and Venice, Sept 2022, 246-250): a lawn and a playground on tan rubber inside a brown steel fence, its gate on the canal walk
+   with NO DOGS ALLOWED signs, the wooden LINNIE CANAL PARK sign with concrete bollard stumps by it, a play structure with a tan pyramid roof and
+   a slide, and a big dark green shade sail on tall green posts. Guesses: the play structure's layout, the sail's corners, the gate's spot.
+   The fence and the play things are scenery (no collision). */
+const LINNIE = { park: [[567.6,3921.3],[549.9,3919],[549.5,3947.4],[550.8,3948.5],[567.2,3950.6]], play: [[564.1,3932.8],[551,3931.2],[551.1,3920.4],[564.1,3922]] };
+function buildLinnie(g, P3){ const grp = new THREE.Group(), H = (s, t) => landH(s, t), add = (geo, hex, s, t, y, m) => { const me = new THREE.Mesh(geo, m || std(hex, .8)); me.position.set(...P3(s, t, H(s, t) + y)); grp.add(me); return me; };
+  const flat = (poly, hex, y) => { const tri = THREE.ShapeUtils.triangulateShape(poly.map(([s, t]) => new THREE.Vector2(s, t)), []), pos = []; for (const [i, j, k] of tri) for (const v of [poly[i], poly[k], poly[j]]) pos.push(...P3(v[0], v[1], H(v[0], v[1]) + y));
+    const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.computeVertexNormals(); const m = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: hex, roughness: .95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })); m.receiveShadow = true; grp.add(m); };
+  flat(LINNIE.park, 0x5d9a45, .06); flat(LINNIE.play, 0xc49a7e, .09);   // the lawn, and the playground's rubber
+  // the brown steel fence all round, the gate on the canal walk side
+  { const P = LINNIE.park, fm = std(0x4f3d2f, .6, .3), pick = new THREE.MeshStandardMaterial({ color: 0x4f3d2f, roughness: .6, metalness: .3, transparent: true, alphaTest: .5, side: THREE.DoubleSide, map: canvasTex(64, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#fff'; for (let i = 0; i < 4; i++) x.fillRect(i*16 + 6, 0, 3, h); }) });
+    for (let i = 0; i < P.length; i++){ const a = P[i], b = P[(i + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .5) continue; const gate = i === 3, segs = gate ? [[0, .42], [.58, 1]] : [[0, 1]];
+      for (const [f0, f1] of segs){ const s0 = lerp(a[0], b[0], f0), t0 = lerp(a[1], b[1], f0), s1 = lerp(a[0], b[0], f1), t1 = lerp(a[1], b[1], f1), l = Math.hypot(s1 - s0, t1 - t0), [x0, , z0] = P3(s0, t0, 0), [x1, , z1] = P3(s1, t1, 0), ry = Math.atan2(-(z1 - z0), x1 - x0), sm = (s0 + s1)/2, tm = (t0 + t1)/2;
+        const pg = new THREE.PlaneGeometry(l, 1.15); pg.attributes.uv.array.forEach((v, k, arr) => { if (k % 2 === 0) arr[k] = v*l/.25; }); const pm = new THREE.Mesh(pg, pick); pm.rotation.y = ry; pm.position.set(...P3(sm, tm, H(sm, tm) + .6)); grp.add(pm);
+        for (const y of [.1, 1.12]){ const r = new THREE.Mesh(new THREE.BoxGeometry(l, .05, .05), fm); r.rotation.y = ry; r.position.set(...P3(sm, tm, H(sm, tm) + y)); grp.add(r); }
+        for (let k = 0; k <= Math.ceil(l/2.4); k++){ const f = k/Math.ceil(l/2.4); add(new THREE.BoxGeometry(.08, 1.3, .08), 0, lerp(s0, s1, f), lerp(t0, t1, f), .65, fm); } }
+      if (gate){ const ns = canvasTex(96, 128, (x, w, h) => { x.fillStyle = '#f4f4f0'; x.fillRect(0, 0, w, h); x.fillStyle = '#c62828'; x.font = 'bold 15px Arial'; x.textAlign = 'center'; x.fillText('NO DOGS', w/2, 30); x.fillText('ALLOWED', w/2, 50); x.fillStyle = '#c62828'; x.fillRect(10, 72, w - 20, 30); x.fillStyle = '#fff'; x.font = 'bold 12px Arial'; x.fillText('RESTRICTED', w/2, 92); }, false, true);
+        for (const f of [.39, .61]){ const s = lerp(a[0], b[0], f), t = lerp(a[1], b[1], f), [x0, , z0] = P3(a[0], a[1], 0), [x1, , z1] = P3(b[0], b[1], 0), sg = new THREE.Mesh(new THREE.PlaneGeometry(.38, .5), new THREE.MeshBasicMaterial({ map: ns, side: THREE.DoubleSide })); sg.rotation.y = Math.atan2(-(z1 - z0), x1 - x0); sg.position.set(...P3(s, t + .06, H(s, t) + .75)); grp.add(sg); } } } }
+  // the wooden sign by the walk, with concrete bollard stumps
+  { const s = 554, t = 3946.6, wood = std(0x7a5a3c, .8), tx = canvasTex(512, 160, (x, w, h) => { x.fillStyle = '#6f4f34'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d8c7a6'; x.lineWidth = 6; x.strokeRect(8, 8, w - 16, h - 16); x.fillStyle = '#efe6d2'; x.textAlign = 'center'; x.font = 'bold 38px Georgia, serif'; x.fillText('LINNIE CANAL PARK', w/2, 66); x.font = 'italic 30px Georgia, serif'; x.fillStyle = '#e7c36a'; x.fillText('Welcome', w*.72, 108); x.font = 'bold 18px Arial'; x.fillStyle = '#efe6d2'; x.fillText('CITY OF LOS ANGELES · RECREATION & PARKS', w/2, 142); }, false, true);
+    for (const d of [-1.15, 1.15]) add(new THREE.BoxGeometry(.14, 2.1, .14), 0, s + d, t, 1.05, wood);
+    add(new THREE.BoxGeometry(2.7, .85, .08), 0, s, t, 1.75, wood); for (const [dz, ry] of [[.045, 0], [-.045, Math.PI]]){ const f = new THREE.Mesh(new THREE.PlaneGeometry(2.66, .81), new THREE.MeshBasicMaterial({ map: tx })); f.rotation.y = ry; f.position.set(...P3(s, t, H(s, t) + 1.75)); f.position.z += dz; grp.add(f); }
+    for (const [ds, dt, h] of [[-1.9, -.9, .7], [-1.4, -1.5, .55], [1.6, -1, .6], [2.3, -.8, .5]]) add(new THREE.CylinderGeometry(.24, .26, h, 12), 0, s + ds, t + dt, h/2, std(0x9b9a96, .9)); }
+  // the play structure: decks on green posts under a tan pyramid roof, a slide; the shade sail over it all
+  { const s = 557.5, t = 3926, post = std(0x2f5a3c, .5, .2), tan = std(0xc9a76e, .7), deck = std(0x6b5a4a, .7);
+    for (const [ds, dt] of [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3]]) add(new THREE.CylinderGeometry(.07, .07, 3.6, 8), 0, s + ds, t + dt, 1.8, post);
+    add(new THREE.BoxGeometry(2.7, .1, 2.7), 0, s, t, 1.3, deck);
+    { const r = new THREE.ConeGeometry(2.1, 1.1, 4); r.rotateY(Math.PI/4); add(r, 0, s, t, 4.15, tan); }
+    { const sl = add(new THREE.BoxGeometry(.7, .06, 3.2), 0, s + 2.7, t + .2, .7, std(0xd9b44a, .5)); sl.rotation.z = .42; }
+    for (const [ds, dt] of [[-2.9, 2.6], [-3.4, 3.4]]) add(new THREE.CylinderGeometry(.06, .06, 1.2, 8), 0, s + ds, t + dt, .6, post);
+    const C = [[551.6, 3920.8, 4.6], [563.8, 3922.2, 3.6], [563.6, 3932.4, 4.8], [551.4, 3931, 3.4]], sp = [];
+    for (const [cs, ct, ch] of C){ add(new THREE.CylinderGeometry(.12, .14, ch, 10), 0, cs, ct, ch/2, post); sp.push(P3(cs, ct, H(cs, ct) + ch - .15)); }
+    const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute([...sp[0], ...sp[1], ...sp[2], ...sp[0], ...sp[2], ...sp[3]], 3)); ge.computeVertexNormals();
+    grp.add(new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: 0x2e5a3a, roughness: .9, side: THREE.DoubleSide, transparent: true, opacity: .92 }))); }
+  g.add(grp); mergeStatic(grp); }
+function buildVenice(g, P3){ const W = .35;   buildLinnie(g, P3);   // (the canals' water level, a guess: about a meter below the walks)
   { const pos = [], idx = []; for (const C of SOUTHP.canals){ const p = C.p, hw = C.w/2 - .2;
       for (let i = 0; i < p.length; i++){ const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ns = -(b[1] - a[1])/L*hw, nt = (b[0] - a[0])/L*hw, n = pos.length/3;
         pos.push(...P3(p[i][0] + ns, p[i][1] + nt, W), ...P3(p[i][0] - ns, p[i][1] - nt, W)); if (i) idx.push(n - 2, n - 1, n, n - 1, n + 1, n); } }

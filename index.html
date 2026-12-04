@@ -3988,14 +3988,16 @@ function updOcean(dt){
   if (rb.hidden === showRide) rb.hidden = !showRide;
   if (showRide){ const t = o.bison ? 'Get off the bison' : bis ? 'Ride the bison' : o.onShip || o.onBoat ? 'Jump into the sea' : ladder ? 'Climb aboard' : boat ? 'Climb into the boat' : o.ride ? 'Let go' : 'Ride the dolphin'; if (rb.firstChild.textContent !== t) rb.firstChild.textContent = t; }
 
+  if (o.pvLater && !vrSwim && !onMainland(o.x, o.y) && !ashoreNow(o) && seaName(o) === ZONES[o.zone]?.name) o.zone = null;   /* (swum on from off Venice to the real Point Vicente: find it now) */
   const z = vrSwim || onMainland(o.x, o.y) || ashoreNow(o) ? o.zone : zoneAt(o.x,o.y);   /* (jumping on land or on a pier isn't swimming: it used to say you'd found the wreck or the kelp forest) */   // (in VR you haven't really gone anywhere)   // (on land you're still in the last place you swam)
-  if (z !== o.zone){ o.zone = z;
-    const Z = ZONES[z], fact = Z.facts[(save.worlds.length + (time|0)) % Z.facts.length];
-    if (!save.worlds.includes(z)){ save.worlds.push(z); persist(); flushCloud(); buildMinimap();
+  if (z !== o.zone){ o.zone = z; o.pvLater = false;
+    const Z = ZONES[z], fact = Z.facts[(save.worlds.length + (time|0)) % Z.facts.length], sn = seaName(o);
+    if (sn !== Z.name){ o.pvLater = true; banner(sn, 'Santa Monica Bay'); }   /* (off Ocean Park or Venice the zone is Point Vicente, 30 km south: don't say you found it) */
+    else if (!save.worlds.includes(z)){ save.worlds.push(z); persist(); flushCloud(); buildMinimap();
       banner(`New place: ${Z.name}!`, `${Z.where} · ${save.worlds.length} of 7 places found · +100 coins · +50 XP`); addCoins(100); addXP(50, true);
       [523,659,784].forEach((f,i) => sfx(f,.2,'sine',.07,i*.1)); }
     else banner(Z.name, Z.where);
-    if (time > sayUntil) say('Did you know?', fact, 9);
+    if (time > sayUntil && !o.pvLater) say('Did you know?', fact, 9);
   }
   const tgt = ZONES[z].water; for (let i=0;i<3;i++) o.bg[i] = lerp(o.bg[i], tgt[i], Math.min(1,dt*1.2));
   o.dark = lerp(o.dark, DARK[z], Math.min(1,dt*1.2));

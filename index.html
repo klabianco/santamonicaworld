@@ -9299,6 +9299,76 @@ function tplayStep(dt){ const T = TPLAY; if (CAYTON.disc){ CAYTON.spinT = Math.m
 function slideStep(o, w, dt){ w.T += dt; const f = Math.min(1, w.T/w.dur), P = w.S.path, i = Math.min(P.length - 2, Math.floor(f*(P.length - 1))), u = f*(P.length - 1) - i, a = P[i], b = P[i + 1], s = lerp(a[0], b[0], u), t = lerp(a[1], b[1], u);
   const [x, y] = landXY(s, t), [x2, y2] = landXY(b[0], b[1]); o.x = x; o.y = y; o.ang = Math.atan2(y2 - y, x2 - x); w.sy = lerp(a[2], b[2], u); o.vx = o.vy = 0; o.walking = false;
   if (f >= 1){ const [ex, ey] = landXY(P.at(-1)[0] - 1.2, P.at(-1)[1]); w.ex = ex; w.ey = ey; w.eg = landH(P.at(-1)[0] - 1.2, P.at(-1)[1]); stopWorkout(); sfx(200, .15, 'sine', .05); } }
+/* The Market Pavilion, the kiosk in the middle of the Promenade's 1400 block at Santa Monica Blvd (OSM "Market Pavilion"), from Commons photos
+   (Santa Monica and Venice, Sept 2022, 030 and 031): closed in, dark green steel framing glass in rows like garage doors, round green columns,
+   a low hipped standing-seam roof in weathered bronze-gray with a wide overhang, and on the ridge a bronze pediment lettered MARKET PAVILION with
+   a round white clock on top and a wavy cresting beside it. The Santa Monica Blvd end is the SMPD Public Safety Kiosk (SANTA MONICA POLICE
+   DEPARTMENT, JOIN SMPD with the badge, EMERGENCY 9-1-1, 1400); the rest is the ugo cafe, with yellow ugo signs and black-and-white photo murals.
+   Guesses: where the clock sits along the ridge (over the mural, about 9 m from the police end), the far side (drawn like the near one), the cafe tables at the south end, the sizes. The police
+   moved their main downtown substation into Santa Monica Place in May 2026; whether this kiosk still has its SMPD wrap is not known. */
+function buildMarketPavilion(g, b, P3){ const [s0, t0, s1, t1] = b.box, sc = (s0 + s1)/2, tc = (t0 + t1)/2, base = landH(sc, tc), k = new THREE.Group(), E = 3.35, RH = 1.05, OV = .9;
+  b.top = base + E + RH*.6; b.h = b.top - base;   // (you land on the roof, not 3 m above it)
+  const green = std(0x23413b, .5, .3), bronze = std(0x5d6152, .55, .45), gold = std(0xc9a44a, .35, .7), at = (ds, dt, h) => P3(sc + ds, tc + dt, base + h);
+  // the walls: the footprint as a dark glass prism on a low green plinth, wrapped on its long sides in the kiosk's own graphics
+  { const sh = new THREE.Shape(b.p.map(([s, t]) => new THREE.Vector2(s - sc, t - tc))), ge = new THREE.ExtrudeGeometry(sh, { depth: E - .05, bevelEnabled: false }); ge.rotateX(Math.PI/2); ge.translate(0, E - .05, 0);
+    const gt = canvasTex(64, 64, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2a4642'); gr.addColorStop(1, '#3f5f5a'); x.fillStyle = gr; x.fillRect(0, 0, w, h); x.fillStyle = '#1e3833'; x.fillRect(0, 0, 3, h); x.fillRect(0, 0, w, 3); }); gt.repeat.set(1/1.16, 1/.52);   // (glass in green frames, on the rounded ends too)
+    const m = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ map: gt, roughness: .2, metalness: .4 })); m.position.set(...P3(sc, tc, base)); k.add(m);
+    const pl = new THREE.ExtrudeGeometry(sh, { depth: .38, bevelEnabled: false }); pl.rotateX(Math.PI/2); pl.translate(0, .38, 0); pl.scale(1.03, 1, 1.006); const p2 = new THREE.Mesh(pl, green); p2.position.copy(m.position); k.add(p2); }
+  const A = -395.2 - tc, Bt = -372 - tc, L = Bt - A, PX = 88;   // (the straight run of the long sides; the canvas is 88 px a meter)
+  const wrap = flip => canvasTex(Math.round(L*PX), Math.round(2.6*PX), (x, w, h) => { const X = m => flip ? m*PX : w - m*PX, R = (m0, m1, y0, y1, c) => { x.fillStyle = c; const a = X(m0), z = X(m1); x.fillRect(Math.min(a, z), y0*PX, Math.abs(z - a), (y1 - y0)*PX); };   // (m: meters from the police end)
+    const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#4b6a66'); gr.addColorStop(.45, '#2a4642'); gr.addColorStop(1, '#1d3330'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+    R(11.4, L, 1.2, 2.6, 'rgba(120,92,64,.35)');   // (the cafe's warm inside, low down)
+    const T = (s, m, y, px, c, f = 'bold') => { x.fillStyle = c; x.font = `${f} ${px}px Arial, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, X(m), y*PX); };
+    R(0, 5, 0, .55, '#1b2827'); T('SANTA MONICA', 2.1, .28, 22, '#f2f2ee'); T('POLICE DEPARTMENT', 3.9, .28, 17, '#f2f2ee');
+    for (const [m, c] of [[.45, '#c9a44a'], [.9, '#d8c98a']]){ x.fillStyle = c; x.beginPath(); x.arc(X(m), .28*PX, 15, 0, TAU); x.fill(); }
+    R(0, 5, 1.95, 2.42, '#1b2827'); T('EMERGENCY', 1.9, 2.19, 24, '#f2f2ee'); T('9-1-1', 4.1, 2.19, 26, '#f2f2ee');
+    R(5.1, 8.2, 0, 2.6, '#1f2e2d'); T('JOIN SMPD', 6.65, .38, 30, '#f2f2ee');   // the JOIN SMPD door: the badge, a shield in gold and blue
+    { const cx = X(6.65), y0 = .7*PX, sw = 1.3*PX, sh = 1.25*PX; x.beginPath(); x.moveTo(cx - sw/2, y0); x.lineTo(cx + sw/2, y0); x.lineTo(cx + sw/2, y0 + sh*.62); x.quadraticCurveTo(cx + sw/2, y0 + sh*.9, cx, y0 + sh); x.quadraticCurveTo(cx - sw/2, y0 + sh*.9, cx - sw/2, y0 + sh*.62); x.closePath();
+      x.fillStyle = '#1b3f73'; x.fill(); x.lineWidth = 7; x.strokeStyle = '#d6b54c'; x.stroke(); x.fillStyle = '#7fc4e8'; x.beginPath(); x.arc(cx, y0 + sh*.5, sw*.26, 0, TAU); x.fill(); x.fillStyle = '#e9e2c6'; x.fillRect(cx - 5, y0 + sh*.32, 10, sh*.34);
+      x.fillStyle = '#d6b54c'; x.font = 'bold 15px Arial, sans-serif'; x.textAlign = 'center'; x.fillText('SANTA MONICA', cx, y0 + 16); x.fillText('POLICE', cx, y0 + sh*.84); }
+    T('@SANTAMONICAPD', 6.65, 2.3, 12, '#d8d8d2', 'normal');
+    R(8.3, 11.3, .1, 2.5, '#9a9a96');   // a black-and-white photo mural on the cafe's glass (simplified)
+    { const R2 = mulberry(77); for (let i = 0; i < 9; i++){ const v = 60 + (R2()*150|0); R(8.4 + R2()*2.5, 8.6 + R2()*2.6, .2 + R2()*1.2, 1.4 + R2()*1.1, `rgba(${v},${v},${v},.7)`); } }
+    for (const m of [10.2, 13.2, 16.6, 20.2]){ R(m - .32, m + .32, .9, 1.35, '#f2b81c'); T('ugo', m, 1.12, 24, '#2b2216', 'italic bold'); }   // (the ugo cafe's yellow signs)
+    x.fillStyle = '#1e3833'; for (let y = .55; y < 2.6; y += .52) x.fillRect(0, y*PX - 2, w, 4);   // the glass doors' rows and frames
+    for (let m = 0; m < L; m += 1.16) R(m - .025, m + .025, 0, 2.6, '#1e3833');
+    { x.fillStyle = '#f5f5f0'; x.font = 'bold 26px Arial, sans-serif'; x.textAlign = 'center'; x.fillText('1400', X(.45), 1.75*PX); } }, false, true);
+  for (const side of [1, -1]){ const pm = new THREE.Mesh(new THREE.PlaneGeometry(L, 2.6), new THREE.MeshStandardMaterial({ map: wrap(side < 0), roughness: .25, metalness: .3 }));
+    pm.rotation.y = side*Math.PI/2; pm.position.set(...at(side*((s1 - s0)/2 + .03), (A + Bt)/2, .42 + 1.3)); k.add(pm); }
+  // round green columns along the long sides, and a green band along the top of the glass
+  { const cols = []; for (let i = 0; i <= 7; i++){ const dt = A + L*i/7; for (const side of [1, -1]){ const c = new THREE.CylinderGeometry(.13, .15, E, 10); c.translate(...at(side*((s1 - s0)/2 + .14), dt, E/2)); cols.push(c); } }
+    for (const side of [1, -1]){ const bnd = new THREE.BoxGeometry(.1, .32, L + .4); bnd.translate(...at(side*((s1 - s0)/2 + .06), (A + Bt)/2, E - .2)); cols.push(bnd); }
+    k.add(new THREE.Mesh(mergeGeometries(cols), green)); }
+  // the roof: low hipped standing seam, weathered bronze-gray, wide overhang all round
+  { const W = s1 - s0 + 2*OV, Lr = t1 - t0 + 2*OV, hw = W/2, hl = Lr/2, rt = hl - hw, pos = [], uv = [];
+    const tri = (P, U) => { for (const p of P) pos.push(...p); uv.push(...U.flat()); }, Y = E, Z = E + RH;
+    const SP = .48;   // (the seams, about every half meter, running down the slope)
+    for (const sd of [1, -1]){ const a = [sd*hw, Y, -hl], c = [sd*hw, Y, hl], r1 = [0, Z, rt], r0 = [0, Z, -rt], uvp = p => [p[2]/SP, p[0]];
+      tri([a, c, r1], [a, c, r1].map(uvp)); tri([a, r1, r0], [a, r1, r0].map(uvp)); }
+    for (const ed of [1, -1]){ const a = [-hw, Y, ed*hl], c = [hw, Y, ed*hl], r = [0, Z, ed*rt], uvp = p => [p[0]/SP, p[2]]; tri([a, c, r], [a, c, r].map(uvp)); }
+    const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); ge.computeVertexNormals();
+    const tex = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#8b8774'; x.fillRect(0, 0, w, h); const R2 = mulberry(5); for (let i = 0; i < 90; i++){ x.fillStyle = `rgba(${R2() < .5 ? '60,66,52' : '170,166,140'},.12)`; x.fillRect(R2()*w, R2()*h, 3 + R2()*8, 2 + R2()*10); } x.fillStyle = '#6c6a5a'; x.fillRect(0, 0, 4, h); x.fillStyle = '#a5a28d'; x.fillRect(4, 0, 2, h); });
+    const rm = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ map: tex, roughness: .55, metalness: .35, side: THREE.DoubleSide })); rm.position.set(...P3(sc, tc, base)); k.add(rm);
+    const fas = []; for (const sd of [1, -1]){ const f1 = new THREE.BoxGeometry(.08, .22, Lr); f1.translate(...at(sd*hw, 0, Y - .08)); fas.push(f1); const f2 = new THREE.BoxGeometry(W, .22, .08); f2.translate(...at(0, sd*hl, Y - .08)); fas.push(f2); }
+    k.add(new THREE.Mesh(mergeGeometries(fas), green)); }
+  // on the ridge: the bronze pediment with MARKET PAVILION and the clock on top, a wavy cresting toward the police end, two flagpoles with gold tips
+  { const pt = -2.5, ry = E + RH - .15, pw = 4.4;
+    const sh = new THREE.Shape(); sh.moveTo(-pw/2, 0); sh.lineTo(-pw/2, .75); sh.quadraticCurveTo(-pw/2 + .5, .75, -pw/2 + .9, .95); sh.lineTo(-.75, .95); sh.quadraticCurveTo(-.7, 1.45, 0, 1.6); sh.quadraticCurveTo(.7, 1.45, .75, .95); sh.lineTo(pw/2 - .9, .95); sh.quadraticCurveTo(pw/2 - .5, .75, pw/2, .75); sh.lineTo(pw/2, 0); sh.lineTo(-pw/2, 0);
+    const pg = new THREE.ExtrudeGeometry(sh, { depth: .22, bevelEnabled: false }); pg.translate(0, 0, -.11); pg.rotateY(Math.PI/2); const pm = new THREE.Mesh(pg, bronze); pm.position.set(...at(0, pt, ry)); k.add(pm);
+    const lt = canvasTex(512, 64, (x, w, h) => { x.fillStyle = '#5d6152'; x.fillRect(0, 0, w, h); x.fillStyle = '#c8c2a2'; x.font = 'bold 40px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('MARKET  PAVILION', w/2, h/2 + 2); }, false, true);
+    for (const sd of [1, -1]){ const p = new THREE.Mesh(new THREE.PlaneGeometry(3.2, .4), new THREE.MeshBasicMaterial({ map: lt })); p.rotation.y = sd*Math.PI/2; p.position.set(...at(sd*.12, pt, ry + .45)); k.add(p); }
+    const face = canvasTex(128, 128, x => { x.fillStyle = '#f4f1e8'; x.beginPath(); x.arc(64, 64, 60, 0, TAU); x.fill(); x.strokeStyle = '#2a2a2a'; x.lineWidth = 6; x.stroke(); x.lineCap = 'round'; x.beginPath(); x.moveTo(64, 64); x.lineTo(64, 26); x.moveTo(64, 64); x.lineTo(90, 76); x.stroke(); for (let q = 0; q < 12; q++){ const a = q/12*TAU; x.fillStyle = '#2a2a2a'; x.fillRect(64 + Math.sin(a)*48 - 2, 64 - Math.cos(a)*48 - 6, 4, 12); } }, false);
+    for (const sd of [1, -1]){ const c = new THREE.Mesh(new THREE.CircleGeometry(.4, 24), new THREE.MeshBasicMaterial({ map: face })); c.rotation.y = sd*Math.PI/2; c.position.set(...at(sd*.125, pt, ry + 1.2)); k.add(c);
+      const rg = new THREE.Mesh(new THREE.TorusGeometry(.42, .05, 6, 24), bronze); rg.rotation.y = Math.PI/2; rg.position.set(...at(sd*.11, pt, ry + 1.2)); k.add(rg); }
+    { const cr = new THREE.Mesh(new THREE.BoxGeometry(.1, .45, 3), bronze); cr.position.set(...at(0, pt - 3.9, ry + .3)); k.add(cr); }   // (the wavy cresting, drawn as a plain band)
+    const rt = (t1 - t0 + 2*OV)/2 - (s1 - s0 + 2*OV)/2;
+    for (const [dt, hh, y] of [[pt, 2.2, ry + 1.6], [-rt, 2.4, E + RH]]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(.035, .045, hh, 6), gold); p.position.set(...at(0, dt, y + hh/2)); k.add(p); const f = new THREE.Mesh(new THREE.ConeGeometry(.12, .9, 6), gold); f.position.set(...at(.05, dt, y + hh - .7)); k.add(f); }
+    { const cap = new THREE.Mesh(new THREE.CylinderGeometry(.35, .5, .3, 8), bronze); cap.position.set(...at(0, -rt, E + RH)); k.add(cap); } }
+  // the cafe's tables at the south end, under yellow umbrellas (a guess from the far end of photo 031)
+  { const tbl = std(0xf4f4f0, .5), umb = std(0xf2c12e, .8), pole = std(0x2a2a2a, .5); for (const [ds, dt] of [[-1.5, 2.6], [1.5, 2.6], [0, 5.2]]){ const s = sc + ds, t = t1 + dt;
+      const u = new THREE.Mesh(new THREE.ConeGeometry(1.25, .45, 8), umb); u.position.set(...P3(s, t, base + 2.35)); k.add(u); const p = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 2.3, 5), pole); p.position.set(...P3(s, t, base + 1.15)); k.add(p);
+      const tp = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, .04, 14), tbl); tp.position.set(...P3(s, t, base + .74)); k.add(tp); for (const a of [0, 2.1, 4.2]){ const ch = new THREE.Mesh(new THREE.BoxGeometry(.42, .45, .42), tbl); ch.position.set(...P3(s + Math.cos(a)*.7, t + Math.sin(a)*.7, base + .23)); k.add(ch); } } }
+  g.add(k); mergeStatic(k); }
 function buildTongvaReal(g, P3){ const TG = SOUTHP.TG, grp = new THREE.Group(), cpos = [], ccol = [], C = new THREE.Color();
   const drape = (p, hex, lift) => { if (!p || p.length < 3) return; C.set(hex); const tri = THREE.ShapeUtils.triangulateShape(p.map(([s, t]) => new THREE.Vector2(s, t)), []);
     const put = (a, b, c, d) => { const L = Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.hypot(b[0] - c[0], b[1] - c[1]), Math.hypot(c[0] - a[0], c[1] - a[1]));
@@ -9549,7 +9619,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   // the corner building next to home (not in OpenStreetMap; a guess, the size of its neighbors)
   { const p = [[670, -1060], [698, -1060], [698, -1081.5], [670, -1081.5]], lo = Math.min(...p.map(([s, t]) => landH(s, t))) - .4; extrude(p, lo, lo + 10.5, 0xe8dcc8); CITY.bldgs.push({ h: 10.5, k: 0, name: '', p, base: lo, top: lo + 10.5, box: [670, -1081.5, 698, -1060] });
     const n = CITY.bldgs.length - 1; for (let i = Math.floor(670/BLD_CELL); i <= Math.floor(698/BLD_CELL); i++) for (let j = Math.floor(-1081.5/BLD_CELL); j <= Math.floor(-1060/BLD_CELL); j++){ const k = bldKey(i, j); (bldCells.get(k) || bldCells.set(k, []).get(k)).push(n); } }
-  for (const b of pavilions){ const [s0, t0, s1, t1] = b.box, k = new THREE.Group(), iron = std(0x2f5d4f, .5), base = landH((s0 + s1)/2, (t0 + t1)/2), H = b.top - base - .3;   // the food pavilions: open green iron kiosks with a counter inside
+  for (const b of pavilions){ if (b.name === 'Market Pavilion'){ buildMarketPavilion(g, b, P3); continue; } const [s0, t0, s1, t1] = b.box, k = new THREE.Group(), iron = std(0x2f5d4f, .5), base = landH((s0 + s1)/2, (t0 + t1)/2), H = b.top - base - .3;   // the food pavilions: open green iron kiosks with a counter inside
     for (let t = t0 + .2; t <= t1 - .1; t += Math.max(2, (t1 - t0 - .4)/Math.ceil((t1 - t0)/4))) for (const sv of [s0 + .2, s1 - .2]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(.09, .12, H, 8), iron); p.position.set(...P3(sv, t, base + H/2)); k.add(p); }
     const roofM = std(0x3d4a46, .55, .3), sc = (s0 + s1)/2, tc = (t0 + t1)/2, W = s1 - s0 + 1.2, Lr = t1 - t0 + 1.2, rh = Math.min(W*.35, 1.8);   // a hipped standing-seam roof (photos 2017, 2022): a ridge down the middle, sloping ends
     { const tri = new THREE.Shape(); tri.moveTo(-W/2, 0); tri.lineTo(W/2, 0); tri.lineTo(0, rh); tri.lineTo(-W/2, 0); const ge = new THREE.ExtrudeGeometry(tri, { depth: Math.max(.1, Lr - W), bevelEnabled: false }); ge.translate(0, 0, -Math.max(.1, Lr - W)/2);
@@ -16768,7 +16838,7 @@ function buildPromenade(g, P3, at, instanceOf){
     else if (q.kind === 1){ const bc = BRAND[q.name]; cc.set(bc ? bc[0] : AWN[i % AWN.length]); if (cc.r + cc.g + cc.b > 2.4) cc.setHex(AWN[i % AWN.length]);
       const A = P3(fs + out*.1, ta + .3, h0 + 3.5), B = P3(fs + out*.1, tb - .3, h0 + 3.5), C = P3(fs + out*1.7, tb - .3, h0 + 2.85), D = P3(fs + out*1.7, ta + .3, h0 + 2.85); quad(awn, A, B, C, D); for (let k = 0; k < 6; k++) awnCol.push(cc.r, cc.g, cc.b); } });
   // the pavilion cafes down the middle get their signs on top
-  for (const q of stores.filter(q => q.side === 0)){ const b = [0, -6, 6, -12, 12].map(d => bldAt(653.2, q.t + d)).find(Boolean); if (!b) continue; q.t = (b.box[1] + b.box[3])/2; const [u0, v0, u1, v1] = q.uv, y = b.top + .1;
+  for (const q of stores.filter(q => q.side === 0)){ const b = [0, -6, 6, -12, 12].map(d => bldAt(653.2, q.t + d)).find(Boolean); if (!b) continue; q.t = (b.box[1] + b.box[3])/2; if (b.name === 'Market Pavilion') continue;   /* (its ugo signs are on its glass: buildMarketPavilion) */ const [u0, v0, u1, v1] = q.uv, y = b.top + .1;
     for (const fl of [-1, 1]){ const sx = PROM.s + fl*2.9; quad(signPos, P3(sx, q.t - 3, y + .9), P3(sx, q.t + 3, y + .9), P3(sx, q.t + 3, y), P3(sx, q.t - 3, y)); signUV.push(...(fl > 0 ? [u1, v1, u0, v1, u0, v0, u1, v1, u0, v0, u1, v0] : [u0, v1, u1, v1, u1, v0, u0, v1, u1, v0, u0, v0])); } }
   // glass shopfronts along both sides, lit from inside, with dark frames every few meters
   const glassTex = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d'); const gr = x.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, '#7a8a94'); gr.addColorStop(1, '#3a4650'); x.fillStyle = gr; x.fillRect(0, 0, 128, 64);

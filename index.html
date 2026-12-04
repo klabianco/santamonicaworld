@@ -8583,6 +8583,41 @@ function southBld(s, t){ const L = SOUTH.cells.get(Math.floor(s/50) + ',' + Math
    a slide, and a big dark green shade sail on tall green posts. Guesses: the play structure's layout, the sail's corners, the gate's spot.
    The fence and the play things are scenery (no collision). */
 const LINNIE = { park: [[567.6,3921.3],[549.9,3919],[549.5,3947.4],[550.8,3948.5],[567.2,3950.6]], play: [[564.1,3932.8],[551,3931.2],[551.1,3920.4],[564.1,3922]] };
+/* The Venice Canals' houses (the OpenStreetMap footprints around the canals): homes, not office blocks. Plain walls in the canals' colors
+   (white, cream, pale blue, blush and sage on the old cottages; white, light gray and charcoal on the new ones) with house windows instead of
+   rows of office windows; the ones built before 1950 get a gable roof (terracotta, gray or brown) when their footprint is a plain box, and the
+   ones from 1990 on get big glass and a glass railing round a roof deck. From Commons photos along the canals (Sept 2022, 235-250). Guesses:
+   every house's color, roof and windows: this is the canals' general look, not house by house. */
+let CANAL_BOX = null;
+function canalOf(b){ if (b.canal !== undefined) return b.canal; if (!SOUTHP.on || !SOUTHP.canals?.length) return null;
+  if (!CANAL_BOX){ let a = 1e9, c = -1e9, d = 1e9, e = -1e9; for (const C of SOUTHP.canals) for (const [s, t] of C.p){ a = Math.min(a, s); c = Math.max(c, s); d = Math.min(d, t); e = Math.max(e, t); } CANAL_BOX = [a - 22, d - 22, c + 22, e + 22]; }
+  const [s0, t0, s1, t1] = b.box, sc = (s0 + s1)/2, tc = (t0 + t1)/2, B = CANAL_BOX, ar = (s1 - s0)*(t1 - t0);
+  if (b.name || sc < B[0] || sc > B[2] || tc < B[1] || tc > B[3] || b.h > 13 || ar > 450 || ar < 20) return b.canal = null;
+  let pa = 0; for (let i = 0; i < b.p.length; i++){ const [x1, y1] = b.p[i], [x2, y2] = b.p[(i + 1) % b.p.length]; pa += x1*y2 - x2*y1; }
+  const h = Math.abs(Math.round(t0*7 + s0*3)), old = !b.yr || b.yr < 1950, modern = b.yr >= 1990, rect = Math.abs(pa/2)/ar > .86;
+  const c = (old ? [0xf4f1e8, 0xece0c4, 0xcfdfe6, 0xf0d9cc, 0xdbe5d0, 0xf7f3e4, 0xe2e6ea] : modern ? [0xf7f7f4, 0xebebe7, 0xb8bcbe, 0x484c50, 0xdcd0bc] : [0xf3f0e9, 0xe7e0d3, 0xd5dadc, 0xefe6d6])[h % (old ? 7 : modern ? 5 : 4)];
+  return b.canal = { c, old, modern, gable: old && rect, rf: old && rect ? 0x8f8a84 : 0xbdbab4, roof: [0x9c5a3c, 0x5a5e62, 0x6b5442, 0x7d8a8f][h % 4], h }; }
+function buildCanalHouses(g, P3){ const win = [], fr = [], rails = [], rp = [], rc = [], C = new THREE.Color();
+  const quad = (arr, a, b, c, d) => arr.push(...a, ...b, ...c, ...a, ...c, ...d);
+  for (const b of CITY.bldgs){ const Q = b.box && canalOf(b); if (!Q) continue; const p = b.p, n = p.length, H = b.top - b.base, fl = Math.max(1, Math.round(H/3.1)), cs = p.reduce((a, q) => a + q[0], 0)/n, ct = p.reduce((a, q) => a + q[1], 0)/n;
+    for (let i = 0; i < n; i++){ const a = p[i], c2 = p[(i + 1) % n], L = Math.hypot(c2[0] - a[0], c2[1] - a[1]); if (L < 2.6) continue;
+      let ns = (c2[1] - a[1])/L, nt = -(c2[0] - a[0])/L; const ms = (a[0] + c2[0])/2, mt = (a[1] + c2[1])/2; if ((ms - cs)*ns + (mt - ct)*nt < 0){ ns = -ns; nt = -nt; }
+      const big = Q.modern && L < 12, ww = big ? Math.min(L - 1.2, 4.5) : 1.1, wh = big ? 2.3 : 1.35, k = big ? 1 : Math.max(1, Math.floor(L/3.4));
+      for (let f = 0; f < fl; f++) for (let j = 0; j < k; j++){ const u = (j + .5)/k, s = lerp(a[0], c2[0], u), t = lerp(a[1], c2[1], u), ds = (c2[0] - a[0])/L*ww/2, dt = (c2[1] - a[1])/L*ww/2, y0 = b.base + f*3.1 + (big ? .25 : .95), o = .04;
+        const P = (sx, tx, y, oo) => P3(sx + ns*oo, tx + nt*oo, y);
+        quad(win, P(s - ds, t - dt, y0, o), P(s + ds, t + dt, y0, o), P(s + ds, t + dt, y0 + wh, o), P(s - ds, t - dt, y0 + wh, o));
+        if (!Q.modern){ const e = .1/ww*2; quad(fr, P(s - ds*(1 + e), t - dt*(1 + e), y0 - .1, o*.6), P(s + ds*(1 + e), t + dt*(1 + e), y0 - .1, o*.6), P(s + ds*(1 + e), t + dt*(1 + e), y0 + wh + .1, o*.6), P(s - ds*(1 + e), t - dt*(1 + e), y0 + wh + .1, o*.6)); } }
+      if (Q.modern){ const y = b.top; quad(rails, P3(a[0], a[1], y), P3(c2[0], c2[1], y), P3(c2[0], c2[1], y + .95), P3(a[0], a[1], y + .95)); } }
+    if (Q.gable){ const [s0, t0, s1, t1] = b.box, alT = t1 - t0 >= s1 - s0, o = .35, y = b.top, rise = Math.min(3, .42*(alT ? s1 - s0 : t1 - t0)/2 + .4); C.setHex(Q.roof);
+      const v = alT ? [[s0 - o, t0 - o], [s1 + o, t0 - o], [s1 + o, t1 + o], [s0 - o, t1 + o]] : [[s0 - o, t1 + o], [s0 - o, t0 - o], [s1 + o, t0 - o], [s1 + o, t1 + o]];
+      const m0 = [(v[0][0] + v[1][0])/2, (v[0][1] + v[1][1])/2], m1 = [(v[2][0] + v[3][0])/2, (v[2][1] + v[3][1])/2], E = q => P3(q[0], q[1], y), R = q => P3(q[0], q[1], y + rise);
+      const tris = [[E(v[0]), R(m0), R(m1)], [E(v[0]), R(m1), E(v[3])], [E(v[1]), E(v[2]), R(m1)], [E(v[1]), R(m1), R(m0)], [E(v[0]), E(v[1]), R(m0)], [E(v[3]), R(m1), E(v[2])]];
+      for (const tr of tris) for (const q of tr){ rp.push(...q); rc.push(C.r, C.g, C.b); } } }
+  const mk = (arr, mat) => { if (!arr.length) return; const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); ge.computeVertexNormals(); g.add(new THREE.Mesh(ge, mat)); };
+  mk(win, new THREE.MeshStandardMaterial({ color: 0x2b3540, roughness: .2, metalness: .3, side: THREE.DoubleSide }));
+  mk(fr, new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: .7, side: THREE.DoubleSide }));
+  mk(rails, new THREE.MeshStandardMaterial({ color: 0xbfd8e0, roughness: .1, metalness: .2, transparent: true, opacity: .35, side: THREE.DoubleSide, depthWrite: false }));
+  if (rp.length){ const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); ge.setAttribute('color', new THREE.Float32BufferAttribute(rc, 3)); ge.computeVertexNormals(); const m = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: THREE.DoubleSide })); m.castShadow = true; g.add(m); } }
 function buildLinnie(g, P3){ const grp = new THREE.Group(), H = (s, t) => landH(s, t), add = (geo, hex, s, t, y, m) => { const me = new THREE.Mesh(geo, m || std(hex, .8)); me.position.set(...P3(s, t, H(s, t) + y)); grp.add(me); return me; };
   const flat = (poly, hex, y) => { const tri = THREE.ShapeUtils.triangulateShape(poly.map(([s, t]) => new THREE.Vector2(s, t)), []), pos = []; for (const [i, j, k] of tri) for (const v of [poly[i], poly[k], poly[j]]) pos.push(...P3(v[0], v[1], H(v[0], v[1]) + y));
     const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.computeVertexNormals(); const m = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: hex, roughness: .95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })); m.receiveShadow = true; grp.add(m); };
@@ -8613,7 +8648,7 @@ function buildLinnie(g, P3){ const grp = new THREE.Group(), H = (s, t) => landH(
     const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute([...sp[0], ...sp[1], ...sp[2], ...sp[0], ...sp[2], ...sp[3]], 3)); ge.computeVertexNormals();
     grp.add(new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: 0x2e5a3a, roughness: .9, side: THREE.DoubleSide, transparent: true, opacity: .92 }))); }
   g.add(grp); mergeStatic(grp); }
-function buildVenice(g, P3){ const W = .35;   buildLinnie(g, P3);   // (the canals' water level, a guess: about a meter below the walks)
+function buildVenice(g, P3){ const W = .35;   buildLinnie(g, P3); buildCanalHouses(g, P3);   // (the canals' water level, a guess: about a meter below the walks)
   { const pos = [], idx = []; for (const C of SOUTHP.canals){ const p = C.p, hw = C.w/2 - .2;
       for (let i = 0; i < p.length; i++){ const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ns = -(b[1] - a[1])/L*hw, nt = (b[0] - a[0])/L*hw, n = pos.length/3;
         pos.push(...P3(p[i][0] + ns, p[i][1] + nt, W), ...P3(p[i][0] - ns, p[i][1] - nt, W)); if (i) idx.push(n - 2, n - 1, n, n - 1, n + 1, n); } }
@@ -9689,6 +9724,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     { const Q = shoreOf(b); if (Q){ if (Q.tower || Q.colony) b.noVents = true; extrude(b.p, b.base, b.top, Q.c, Q.rf, !Q.win); continue; } }   // (the Shores and the Sea Colony: see buildShores)
     { const G = goldOf(b); if (G){ if (G.ht){ b.top += G.ht - b.h; b.h = G.ht; } extrude(b.p, b.base, b.top, G.c, G.x === 'mansard' || G.x === 'gable' ? 0x9a9a94 : G.rf ?? 0xcfccc4, true); continue; } }   // (the beach houses on PCH: see buildGold)
     { const lk = [...BLOCK1100, ...BLOCK1200, ...BLOCK1300, ...BLOCK1400, ...OCEAN1300, ...WIL_S, ...CAL_N, ...OCEAN1500, ...BWAY200, ...SMB400, ...SECOND1300, ...FOURTH1400, ...OCEAN1000, ...AZ4TH, ...WIL4, ...WIL34, ...SECOND_W, ...OCEAN_S, ...SMB300, ...FOURTH1500, ...PIERSIDE, ...STATION_HOTELS, ...LIBRARY, ...REED, ...STMONICA, ...PROPER, ...W631, ...FIRE1, ...POSTOFFICE, ...WIL_GLASS, ...LOT1N_BLD].find(L => Math.abs(L.s - (L.side > 0 ? s0 : s1)) < 1.2 && Math.abs(L.t0 - t0) < 1.2); if (lk){ if (lk.skip){ b.noRoof = true; continue; } if (lk.ht) b.roofY = b.top - b.h + lk.ht; extrude(lk.round ? roundCorner(b.p, lk.round) : b.p, b.base, lk.ht ? b.top - b.h + lk.ht : b.top, lk.c, lk.roof ?? null, true); continue; } }   // (3rd St, Wilshire to California from Street View; the middle of the 1300 block from photos)
+    { const Q = canalOf(b); if (Q){ extrude(b.p, b.base, b.top, Q.c, Q.rf, true); continue; } }   // (a Venice Canals house: see buildCanalHouses)
     extrude(b.p, b.base, b.top, pav ? 0x2f5d4f : b.name === 'Apple Store' ? 0xdfe6ea : onProm ? ERA[hashOf(b) % ERA.length] : pal[hashOf(b) % pal.length], b.k === 1 ? 0x9c5a3c : null); }   // (on the Promenade: colored by when it was built; the pavilions are green iron)
   yield;
   // the corner building next to home (not in OpenStreetMap; a guess, the size of its neighbors)

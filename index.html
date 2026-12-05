@@ -10584,7 +10584,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
         // the plank walkway across the sand: landward to the bike path, seaward toward the water
         for (const [s0, s1] of [[ls + w/2 + .8, 141], [ls - w/2 - .8, 18]]){ const n2 = Math.ceil(Math.abs(s1 - s0)/1.2), dir = Math.sign(s1 - s0);
           for (let k = 0; k < n2; k++){ const sa = s0 + dir*k*1.2, sb = sa + dir*1.2, sm = (sa + sb)/2, pl = new THREE.Mesh(new THREE.BoxGeometry(1.15, .06, 2.4), k % 2 ? wood : std(0x96775a, .85)); pl.position.set(...P3(sm, lt, sand(sm, lt) + .05)); br.add(pl); } } } }
-    buildBeachVendors(g, P3); buildBridgeWorks(g, P3); buildCarouselPark(g, P3); buildPierCarts(g, P3);
+    buildBeachVendors(g, P3); buildBridgeWorks(g, P3); buildCarouselPark(g, P3); buildPierCarts(g, P3); buildPierPiles(g, P3);
     g.add(br); mergeStatic(br); }
   yield;
   // the Dive Shop: a stand on the sand just north of the pier (walk in to shop)
@@ -15381,6 +15381,23 @@ function buildPierBluff(instanceOf){ const R = mulberry(4242), mk = (hex, sx, sy
     if (!steep(ss, tt) || onRamp(ss, tt, 2.5) || roadAt(ss, tt) || bldAt(ss, tt) || r < .04) continue;
     const k = r < .42 ? 0 : r < .66 ? 1 : r < .8 ? 2 : r < .87 ? 3 : r < .91 ? 4 : r < .985 ? 5 : 6; kinds[k][1].push([ss, tt, .9 + R()*.7, R()*TAU]); }
   for (const [proto, spots] of kinds) if (spots.length) instanceOf(proto, spots); }
+/* The pier's pilings, from Commons photos from the beach (Sept 2022, 106-108) and Flickr (2013): rows of dark timber piles about 3 m apart along the pier and
+   3 m apart across it, a cap beam across the top of each row under the deck, and along both edges a timber wale halfway down with diagonal
+   braces from row to row. (The old pilings never showed: their loop stepped past every spot it checked.) Guesses: the exact spacings and how
+   deep they go. They aren't solid: you can walk through them under the pier. */
+function buildPierPiles(g, P3){ const spots = [], caps = [], brace = [], wood = std(0x3e342b, .95);
+  const out = (s, t) => (s > AQUA.s0 - 1 && s < AQUA.s1 + 1 && t > AQUA.t0 - 1 && t < AQUA.t1 + 1) || PIER_STAIRS.some(([a, b, e, d]) => s > a - 1 && s < b + 1 && (t - e)*d > -1 && (t - e)*d < 11);
+  const foot = (s, t) => Math.max(-8, landH(s, t)), beam = (A, B, w, h) => { const L = A.distanceTo(B), q = new THREE.BoxGeometry(w, h, L); const m = new THREE.Matrix4().lookAt(A, B, UPV); q.applyMatrix4(m); q.translate((A.x + B.x)/2, (A.y + B.y)/2, (A.z + B.z)/2); return q; };
+  let k = 0; for (let s = PIER_L.s0 + 2; s < PIER_L.s1 - 1; s += 3.2, k++){ const [ta, tb] = pierSides(s), top = pierDeckH(s) - .4, n = Math.max(1, Math.round((tb - ta - 1)/3)), row = [];
+    for (let i = 0; i <= n; i++){ const t = ta + .5 + (tb - ta - 1)*i/n, bot = foot(s, t); if (top - bot < .6 || out(s, t)) continue; spots.push([s, t, top, bot]); row.push(t); }
+    if (row.length > 1){ const A = new THREE.Vector3(...P3(s, row[0], top - .2)), B = new THREE.Vector3(...P3(s, row[row.length - 1], top - .2)); caps.push(beam(A, B, .35, .4)); }
+    const s2 = s + 3.2; if (s2 >= PIER_L.s1 - 1) continue; const [ua, ub] = pierSides(s2); if (Math.abs(ua - ta) > .1 || Math.abs(ub - tb) > .1) continue;
+    for (const t of [ta + .5, tb - .5]){ const top2 = pierDeckH(s2) - .4, mid = (top + Math.max(foot(s, t), -1))/2; if (mid < foot(s, t) + .5 || out(s, t) || out(s2, t)) continue;
+      brace.push(beam(new THREE.Vector3(...P3(s, t, mid)), new THREE.Vector3(...P3(s2, t, mid)), .18, .3));
+      const [y0, y1] = k % 2 ? [top - .5, mid] : [mid, top - .5]; brace.push(beam(new THREE.Vector3(...P3(s, t, y0)), new THREE.Vector3(...P3(s2, t, y1)), .16, .22)); } }
+  const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(.2, .22, 1, 8), wood, spots.length), M4 = new THREE.Matrix4();
+  spots.forEach(([s, t, top, bot], i) => { const [x, , z] = P3(s, t, 0); M4.makeScale(1, top - bot, 1).setPosition(x, (top + bot)/2, z); im.setMatrixAt(i, M4); }); im.computeBoundingSphere(); g.add(im);
+  if (caps.length || brace.length) g.add(new THREE.Mesh(mergeGeometries([...caps, ...brace]), wood)); }
 /* The white retaining walls along Moomat Ahiko Way, from photos from the Pier Bridge (Flickr, Aug 2018; Commons, Sept 2022, 085): where a ramp
    is cut into the bank, a plain white wall holds the slope back beside the road, its top stepping down with the road, and now and then a round
    painted panel on it. Guesses: the heights (from the game's own slope), the panels' spots and what's painted on them. The walls are scenery. */

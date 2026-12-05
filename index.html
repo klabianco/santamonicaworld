@@ -10667,7 +10667,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     parkCar({ x, y, ang: Math.atan2(y2 - y, x2 - x), h: walkH(x, y), color: col, type: streetModels[idx % streetModels.length] }); }
 }
 // ---- the 3rd Street Promenade: shopfronts with awnings and signs, the dinosaur topiary fountains, benches, lamps, bollards and people ----
-const PROM_STORES = [[-1,-801.0,"JOHN REED Fitness",0],[-1,-777.3,"1212 Santa Monica",1],[-1,-763.1,"Chipotle",1],[-1,-756.4,"For Lease",0],[-1,-749.6,"For Lease",0],[-1,-729.5,"Outlandish",0],[-1,-716.0,"Museum of Illusions",0],[-1,-687.4,"Cabo Cantina",1],[-1,-672.7,"Sephora",0],[-1,-664.6,"The Cube VR",0],[-1,-652.4,"For Lease",0],[-1,-604.8,"Stefano's Pizzeria",1],[-1,-593.0,"AMC Santa Monica 7",2],[-1,-572.0,"The Coffee Bean & Tea Leaf",1],[-1,-557.0,"Barnes & Noble",0],[-1,-524.3,"Dragon Alley Kitchen & Burgers (coming soon)",0],[-1,-521.1,"For Lease",0],[-1,-517.9,"Skechers",0],[-1,-508.8,"Sunglass Hut",0],[-1,-505.6,"Gallini",0],[-1,-480.6,"Zara",0],[-1,-477.4,"Surrender Tattoo",0],[-1,-474.2,"Wonders of the World",0],[-1,-471.0,"Lids",0],[-1,-464.5,"BROT (coming soon)",0],[-1,-461.3,"Oakley",0],[-1,-454.9,"Seasons By",0],[-1,-451.7,"Starbucks",1],[-1,-438.4,"For Lease",0],[-1,-388.0,"For Lease",0],[-1,-382.4,"TurboTax (coming soon)",0],[-1,-365.4,"El Husuba",1],[-1,-352.8,"Bruxie",1],[-1,-345.9,"Vans",0],[-1,-342.4,"MINISO",0],[-1,-332.6,"Alo",0],[-1,-322.3,"Sephora (moving here soon)",0],[-1,-306.8,"JD Sports",0],[-1,-286.1,"Urban Outfitters",0],[-1,-260.3,"TMNT Pizzeria",1],[-1,-247.0,"PacSun",0],[-1,-240.5,"Santa Monica Souvenirs",0],[-1,-237.2,"For Lease",0],[-1,-230.7,"McConnell's",1],[-1,-224.8,"Google Store",0],[0,-653.0,"Odd One Out",1],[0,-395.7,"Ugo",1],[1,-810.2,"For Lease",0],[1,-769.1,"For Lease",0],[1,-757.3,"Santa Monica Art Museum",0],[1,-739.6,"For Lease",0],[1,-733.8,"For Lease",0],[1,-722.0,"PicklePop",0],[1,-701.9,"Ugo Trattoria",1],[1,-695.2,"Temen (coming soon)",0],[1,-688.5,"For Lease",0],[1,-675.1,"For Lease",0],[1,-668.4,"For Lease",0],[1,-655.0,"Casa Martin",1],[1,-638.3,"Foot Locker",0],[1,-602.2,"Victoria's Secret",0],[1,-593.9,"For Lease",0],[1,-554.4,"Holey Moley",0],[1,-539.1,"Silverlake Ramen",1],[1,-533.0,"Yogurtland",1],[1,-526.8,"Cherokee of California",0],[1,-520.5,"Abercrombie & Fitch",0],[1,-515.4,"Sole & Laces",0],[1,-513.7,"For Lease",0],[1,-512.0,"2bella",0],[1,-510.3,"Adidas",0],[1,-484.9,"Dodgers Clubhouse",0],[1,-476.4,"Patagonia",0],[1,-462.0,"Wilson",0],[1,-453.0,"Barney's Beanery",1],[1,-446.0,"Cotti Coffee (coming soon)",0],[1,-439.0,"For Lease",0],[1,-397.5,"Raising Cane's",1],[1,-392.7,"For Lease",0],[1,-387.8,"For Lease",0],[1,-383.0,"Sunsations",0],[1,-375.9,"Beyond Yoga",0],[1,-368.0,"Puzzle Zoo",0],[1,-365.0,"Aldo",0],[1,-346.0,"Apple Store",0],[1,-315.6,"For Lease",0],[1,-312.4,"The New York Sewing Center (coming soon)",0],[1,-310.6,"For Lease",0],[1,-305.5,"Uniqlo",0],[1,-290.3,"Culto",0],[1,-281.3,"For Lease",0],[1,-258.9,"Gacha & Catch",0],[1,-255.7,"For Lease",0],[1,-234.2,"For Lease",0],[1,-221.9,"Lululemon",0]];   // every shop on the Promenade, from thirdstreetoccupancy.com (Nov 2026): [side (-1 ocean side, the even numbers; 1 inland, the odd; 0 the pavilions down the middle), t, name, 1 food / 2 movies]. Where each one is: in address order between the ones we know from OpenStreetMap
+const PROM_STORES = [[-1,-801.0,"JOHN REED Fitness",0],[-1,-777.3,"1212 Santa Monica",1],[-1,-763.1,"Chipotle",1],[-1,-756.4,"For Lease",0],[-1,-749.6,"For Lease",0],[-1,-729.5,"Outlandish",0],[-1,-716.0,"Museum of Illusions",0],[-1,-687.4,"Cabo Cantina",1],[-1,-672.7,"Sephora",0],[-1,-664.6,"The Cube VR",0],[-1,-652.4,"For Lease",0],[-1,-604.8,"Stefano's Pizzeria",1],[-1,-593.0,"AMC Santa Monica 7",2],[-1,-572.0,"The Coffee Bean & Tea Leaf",1],[-1,-557.0,"Barnes & Noble",0],[-1,-524.3,"Dragon Alley Kitchen & Burgers (coming soon)",0],[-1,-521.1,"For Lease",0],[-1,-517.9,"Skechers",0],[-1,-508.8,"Sunglass Hut",0],[-1,-505.6,"Gallini",0],[-1,-480.6,"Zara",0],[-1,-477.4,"Surrender Tattoo",0],[-1,-474.2,"Wonders of the World",0],[-1,-471.0,"Lids",0],[-1,-464.5,"BROT (coming soon)",0],[-1,-461.3,"Oakley",0],[-1,-454.9,"Seasons By",0],[-1,-451.7,"Starbucks",1],[-1,-438.4,"For Lease",0],[-1,-388.0,"For Lease",0],[-1,-382.4,"TurboTax (coming soon)",0],[-1,-365.4,"El Husuba",1],[-1,-352.8,"Bruxie",1],[-1,-345.9,"Vans",0],[-1,-342.4,"MINISO",0],[-1,-332.6,"Alo",0],[-1,-322.3,"Sephora (moving here soon)",0],[-1,-306.8,"JD Sports",0],[-1,-286.1,"Urban Outfitters",0],[-1,-260.3,"TMNT Pizzeria",1],[-1,-247.0,"PacSun",0],[-1,-240.5,"Santa Monica Souvenirs",0],[-1,-237.2,"For Lease",0],[-1,-230.7,"McConnell's",1],[-1,-224.8,"Google Store",0],[0,-653.0,"Odd One Out",1],[0,-395.7,"Ugo",1],[1,-810.2,"For Lease",0],[1,-769.1,"For Lease",0],[1,-757.3,"Santa Monica Art Museum",0],[1,-739.6,"For Lease",0],[1,-733.8,"For Lease",0],[1,-722.0,"PicklePop",0],[1,-701.9,"Ugo Trattoria",1],[1,-695.2,"Temen (coming soon)",0],[1,-688.5,"For Lease",0],[1,-675.1,"For Lease",0],[1,-668.4,"For Lease",0],[1,-655.0,"Casa Martin",1],[1,-638.3,"Foot Locker",0],[1,-602.2,"Victoria's Secret",0],[1,-593.9,"For Lease",0],[1,-554.4,"Holey Moley",0],[1,-539.1,"Silverlake Ramen",1],[1,-533.0,"Yogurtland",1],[1,-526.8,"Cherokee of California",0],[1,-520.5,"Abercrombie & Fitch",0],[1,-515.4,"Sole & Laces",0],[1,-513.7,"For Lease",0],[1,-512.0,"2bella",0],[1,-510.3,"Adidas",0],[1,-484.9,"Dodgers Clubhouse",0],[1,-476.4,"Patagonia",0],[1,-462.0,"Wilson",0],[1,-453.0,"Barney's Beanery",1],[1,-446.0,"Cotti Coffee (coming soon)",0],[1,-439.0,"For Lease",0],[1,-397.5,"Raising Cane's",1],[1,-392.7,"For Lease",0],[1,-387.8,"For Lease",0],[1,-383.0,"Sunsations",0],[1,-375.9,"Beyond Yoga",0],[1,-368.0,"Puzzle Zoo",0],[1,-365.0,"Aldo",0],[1,-346.0,"Apple Store",0],[1,-322.5,"For Lease",0],[1,-314.9,"The New York Sewing Center (coming soon)",0],[1,-303.5,"Uniqlo",0],[1,-290.3,"Culto",0],[1,-281.3,"For Lease",0],[1,-258.9,"Gacha & Catch",0],[1,-255.7,"For Lease",0],[1,-234.2,"For Lease",0],[1,-221.9,"Lululemon",0]];   // every shop on the Promenade, from thirdstreetoccupancy.com (Nov 2026): [side (-1 ocean side, the even numbers; 1 inland, the odd; 0 the pavilions down the middle), t, name, 1 food / 2 movies]. Where each one is: in address order between the ones we know from OpenStreetMap
 const PROM_START = [653, -428];   // where every trip starts: the Promenade at Santa Monica Boulevard, facing up the block toward the two big ivy sauropods (Kevin's pick)
 const PROM_DINOS = [[653, -240, 'tri'], [653, -523, 'sauro', 1], [653, -494, 'sauro', -1], [653, -797, 'tri'], [653, -290, 'stego']];   // (down the middle. The Lalannes' 1989 dinosaurs: the two big ivy sauropods, Apatosaurus and Diplodocus, stand nose to nose on raised lawns in the 1300 block (photos, Sept 2022); the triceratops and stegosaurus fountains are toward Broadway (Waymarking). The exact spots and the Wilshire-end triceratops are guesses)
 // Walk into the shops: each one on the Promenade has a room behind its storefront (as deep as the building lets it, up to 9 m), with a door in
@@ -12843,7 +12843,26 @@ function buildKeller(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, 
     const ts = cs - 1.5, tt = ct - 1.5, R = 2.6, top = B.h + 2.4; at(new THREE.CylinderGeometry(R, R, top - 4.7, 8), B.c, ts, tt, base + 4.7 + (top - 4.7)/2, Math.PI/8);
     at(new THREE.CylinderGeometry(R + .25, R + .25, .35, 8), BR2, ts, tt, base + top - .2, Math.PI/8);
     for (let k = 0; k < 8; k++){ const a = k*Math.PI/4 + Math.PI/8, ds = Math.cos(a)*(R + .05), dt = Math.sin(a)*(R + .05); bx(ts + ds - .35, ts + ds + .35, tt + dt - .35, tt + dt + .35, top, top + .8, B.c, base); }   // (merlons)
-    for (const y of [6.0, 9.8]) for (const a of [Math.PI/4]){ const ds = Math.cos(a)*(R + .02), dt = Math.sin(a)*(R + .02); const w = at(new THREE.BoxGeometry(.9, y > 9 ? 1.9 : 2.6, .9), GL, ts + ds, tt + dt, base + y + (y > 9 ? .95 : 1.3), 0); w.rotation.y = -Math.PI/4; } }
+    for (const y of [6.0, 9.8]) for (const a of [Math.PI/4]){ const ds = Math.cos(a)*(R + .02), dt = Math.sin(a)*(R + .02); const w = at(new THREE.BoxGeometry(.9, y > 9 ? 1.9 : 2.6, .9), GL, ts + ds, tt + dt, base + y + (y > 9 ? .95 : 1.3), 0); w.rotation.y = -Math.PI/4; }
+    // Google Store street-level corner storefront (1460 3rd St, matched to real Google Places photo): dark charcoal cast-iron corner pilasters,
+    // beveled octagonal corner canopy with warm wood-plank soffit, slatted wood-and-charcoal brise-soleil awnings on both streets, white "Google Store" over warm wood transom, and black steel sidewalk railing
+    const CI = 0x2d3035, WD = 0xb99264;
+    at(new THREE.CylinderGeometry(3.2, 3.2, .42, 8), CI, cs - .4, ct - .4, base + 4.35, Math.PI/8);
+    at(new THREE.CylinderGeometry(2.95, 2.95, .08, 8), WD, cs - .4, ct - .4, base + 4.12, Math.PI/8);
+    // corner diagonal entrance header with warm wood slat transom & crisp white "Google Store" sign
+    { const gsTex = canvasTex(768, 160, (x, w, h) => { x.fillStyle = '#2d3035'; x.fillRect(0, 0, w, h);
+        for (let y = 10; y < h; y += 14){ x.fillStyle = '#9e7c52'; x.fillRect(0, y, w, 6); }
+        x.fillStyle = '#ffffff'; x.font = '600 84px "Product Sans", "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Google Store', w/2, h/2 + 2); }, false);
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.7, .82), new THREE.MeshBasicMaterial({ map: gsTex })); sg.position.set(...P3(cs + .52, ct + .52, base + 3.45)); sg.rotation.y = Math.PI/4; grp.add(sg); }
+    // Promenade-side slatted brise-soleil awning + black steel patio railing (north of corner)
+    bx(cs, cs + 1.55, ct - 12.2, ct - 2.6, 3.88, 4.02, CI, base);
+    for (let u = ct - 12.0; u <= ct - 2.8; u += .36) bx(cs + .1, cs + 1.48, u, u + .12, 3.82, 3.92, WD, base);
+    for (const u of [ct - 12.0, ct - 7.4, ct - 2.8]) bx(cs - .05, cs + .28, u - .2, u + .2, 0, 4.0, CI, base);
+    bx(cs + 1.7, cs + 1.78, ct - 11.8, ct - 3.2, .95, 1.02, CI, base);
+    for (let u = ct - 11.8; u <= ct - 3.2; u += .35) bx(cs + 1.72, cs + 1.76, u, u + .04, 0, .96, CI, base);
+    // Broadway-side slatted brise-soleil awning (west of corner)
+    bx(cs - 11.5, cs - 2.6, ct, ct + 1.55, 3.88, 4.02, CI, base);
+    for (let u = cs - 11.2; u <= cs - 2.8; u += .36) bx(u, u + .12, ct + .1, ct + 1.48, 3.82, 3.92, WD, base); }
   { const B = L('1404'), base = gl(B), K = 0x1c1f22, WD = 0x9a6a44, top = B.ht;   // 1404-1408 (2024, Blatteis & Schnur; from SMDP's rendering): a black steel frame round two floors of glass, wood ceilings, black louvers, a roof deck
     const gm = new THREE.MeshStandardMaterial({ color: 0x9cc0c8, roughness: .08, metalness: .5, transparent: true, opacity: .55 });
     f(B, B.t0 + 2.6, B.t1 - .6, 4.7, top - .8, 0x2b3a44, .05, -.6);   // (the dark inside behind the glass)
@@ -12862,10 +12881,19 @@ function buildKeller(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, 
   { const B = L('lattice'), tex = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#f4f4f2'; x.fillRect(0, 0, w, h); x.strokeStyle = '#9aa0a4'; x.lineWidth = 7; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++){ x.beginPath(); x.arc(i*64 + (j % 2)*32, j*64, 30, 0, Math.PI*2); x.stroke(); } });
     tex.repeat.set((B.t1 - B.t0)/1.3, (B.h - 4.6)/1.3); const sc = new THREE.Mesh(new THREE.PlaneGeometry(B.t1 - B.t0 - .2, B.h - 4.6), new THREE.MeshStandardMaterial({ map: tex, roughness: .5, metalness: .3 })); sc.position.set(...P3(B.s - .3, (B.t0 + B.t1)/2, gl(B) + 4.6 + (B.h - 4.6)/2)); sc.rotation.y = -Math.PI/2; grp.add(sc);
     f(B, B.t0, B.t0 + .3, 0, B.h, 0xffffff, .35); f(B, B.t1 - .3, B.t1, 0, B.h, 0xffffff, .35); }
-  { const B = L('1906'); f(B, B.t0, B.t1, 4.7, 5.4, 0xe6dcc6, .2);
+  { const B = L('1906'), base = gl(B); f(B, B.t0, B.t1, 4.7, 5.4, 0xe6dcc6, .2);
     for (const y of [5.9, 9.0]) for (let k = 0; k < 3; k++){ const a = B.t0 + 1 + k*(B.t1 - B.t0 - 2)/3, b = a + (B.t1 - B.t0 - 2)/3 - .9;
-      f(B, a, b, y, y + 2, GL, .1); f(B, a - .1, b + .1, y - .2, y, 0xe6dcc6, .16); const aw = bx(B.s - 1.1, B.s, a - .15, b + .15, y + 2.05, y + 2.25, 0xd8ccae, gl(B)); aw.rotation.z = .5; }
-    f(B, B.t0, B.t1, B.h - .3, B.h + .05, 0xe6dcc6, .2); }
+      f(B, a, b, y, y + 2, GL, .1); f(B, a - .1, b + .1, y - .2, y, 0xe6dcc6, .16); const aw = bx(B.s - 1.1, B.s, a - .15, b + .15, y + 2.05, y + 2.25, 0xd8ccae, base); aw.rotation.z = .5; }
+    f(B, B.t0, B.t1, B.h - .3, B.h + .05, 0xe6dcc6, .2);
+    // UNIQLO street-level modernist white portal & brushed stainless-steel mullioned display windows (1431 3rd St, matched to real Places photo)
+    f(B, B.t0 + .1, B.t1 - .1, 3.6, 4.7, 0xf5f5f3, .22); f(B, B.t0 + .1, B.t0 + .55, 0, 4.7, 0xf5f5f3, .22); f(B, B.t1 - .55, B.t1 - .1, 0, 4.7, 0xf5f5f3, .22);
+    for (let u = B.t0 + 1.8; u < B.t1 - 1.2; u += 1.65) f(B, u, u + .09, .15, 3.6, 0xc2c7cc, .16);
+    { const uqTex = canvasTex(512, 256, (x, w, h) => { x.fillStyle = '#f5f5f3'; x.fillRect(0, 0, w, h);
+        x.fillStyle = '#e60012'; x.fillRect(108, 34, 140, 188); x.fillRect(264, 34, 140, 188);
+        x.fillStyle = '#ffffff'; x.font = '900 58px "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.fillText('UNI', 334, 96); x.fillText('QLO', 334, 162);
+        x.font = '800 54px sans-serif'; x.fillText('ユニ', 178, 96); x.fillText('クロ', 178, 162); }, false);
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.05), new THREE.MeshBasicMaterial({ map: uqTex })); sg.position.set(...P3(B.s - .24, (B.t0 + B.t1)/2, base + 4.15)); sg.rotation.y = -Math.PI/2; grp.add(sg); } }
   g.add(grp); mergeStatic(grp); }
 /* 3rd St and Arizona, the ocean-side corner of the 1200 block, from Wikimedia Commons photos (Sept 2022, the Market Pavilion photo) and county
    records: 225 Arizona (1991, offices over shops): cream stone panels over a base of square beige tiles, tall two-floor bays of green glass on
@@ -13130,28 +13158,59 @@ function buildBlock1400W(g, P3){ const grp = new THREE.Group(), M = {}, mat = (h
     for (let y = 6.2; y < B.h; y += 1.6) f(B, B.t0, B.t1, y, y + .04, 0xd5d5d2, .03); for (let t = B.t0 + 1.9; t < B.t1 - .3; t += 1.9) f(B, t, t + .04, 4.7, B.h, 0xd5d5d2, .03);
     const c = (B.t0 + B.t1)/2; f(B, c - 1.3, c + 1.3, 6.4, 8.4, 0xb08d4a, .15); for (const y of [6.7, 7.29, 7.88]) f(B, c - .9, c + .9, y, y + .22, 0xeeeeec, .17); f(B, c - .9, c + .3, 6.92, 7.29, 0xb08d4a, .17); f(B, c - .9, c + .3, 7.51, 7.88, 0xb08d4a, .17); f(B, c + .6, c + .9, 6.7, 8.1, 0xeeeeec, .17);
     for (let t = B.t0 + .3; t < B.t0 + 3.4; t += .5) f(B, t, t + .06, 4.7, B.h - .3, 0x8a8c8e, .1); }   // (the grey grid down one side)
-  { const B = L('1412');   // Bruxie: a screen of brown square lattice, red awnings, red umbrellas and planters
-    f(B, B.t0 + .3, B.t1 - .3, 4.7, B.h - .4, 0x6f5440, .05); for (let y = 5; y < B.h - .5; y += .7) f(B, B.t0 + .3, B.t1 - .3, y, y + .12, 0xa48466, .12); for (let t = B.t0 + .5; t < B.t1 - .3; t += .7) f(B, t, t + .12, 4.7, B.h - .4, 0xa48466, .12);
-    f(B, B.t0 + 1, B.t1 - 1, 4.62, 4.75, 0xb8201f, 1.3);
-    for (const t of [B.t0 + 1.3, B.t1 - 1.3]){ bx(B.s + 2.6, B.s + 2.68, t - .04, t + .04, 0, 2.4, 0xdddddd, gl(B)); const u = new THREE.Mesh(new THREE.ConeGeometry(1.3, .5, 10), mat(0xc8201f)); u.position.set(...P3(B.s + 2.64, t, gl(B) + 2.55)); grp.add(u); bx(B.s + 3.6, B.s + 4.4, t - .6, t + .6, 0, .7, 0x9a9690, gl(B)); bx(B.s + 3.7, B.s + 4.3, t - .5, t + .5, .7, 1.2, 0x5f7f4a, gl(B)); } }
-  { const B = L('1416'), a = B.t0, v = a + 6.4, m = v + 7.2;   // Vans' dark patterned brick, MINISO's mural, then Alo in white with pilasters and a cornice
-    f(B, a, v, 4.7, B.h + 1.2, 0x2a2a2b, .1); for (let y = 4.9, r = 0; y < B.h + 1; y += .35, r++) for (let t = a + .2 + (r % 2)*.3; t < v - .2; t += .6) f(B, t, t + .18, y, y + .18, 0x55575a, .14);
+  { const B = L('1412'), base = gl(B);   // Bruxie (1412 3rd St, matched to real Google Places photo): mustard-yellow stucco behind rusted-brown 5x6 steel waffle grid, matte-black flat steel canopy with "1412" & warm Edison bulbs, bold BRUXIE serif sign + vertical blade sign, black stanchion patio
+    f(B, B.t0 + .1, B.t1 - .1, 4.2, B.h - .15, 0xd5ba59, .08); f(B, B.t0 + .1, B.t0 + .85, 0, 4.2, 0xd5ba59, .1); f(B, B.t1 - .85, B.t1 - .1, 0, 4.2, 0xd5ba59, .1);
+    for (let y = 4.6; y <= B.h - .2; y += 1.0) f(B, B.t0 + .15, B.t1 - .15, y, y + .11, 0x7c5036, .18);
+    for (let t = B.t0 + .2; t <= B.t1 - .15; t += (B.t1 - B.t0 - .4)/5) f(B, t, t + .11, 4.6, B.h - .15, 0x7c5036, .18);
+    bx(B.s, B.s + 2.1, B.t0 - .05, B.t1 + .05, 3.85, 4.35, 0x1b1d20, base);   // matte-black flat steel canopy (NOT red!)
+    pic(B, B.t0 + .15, B.t0 + 1.55, 3.92, 4.3, cv(128, 48, (x, w, h) => { x.fillStyle = '#1b1d20'; x.fillRect(0, 0, w, h); x.fillStyle = '#f4f2ec'; x.font = 'bold 34px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('1412', w/2, h/2 + 1); }), 2.12);
+    for (let k = 0; k < 3; k++){ const eb = new THREE.Mesh(new THREE.SphereGeometry(.09, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffd27a })); eb.position.set(...P3(B.s + 1.35, B.t0 + 1.6 + k*2.1, base + 3.74)); grp.add(eb); }
+    pic(B, B.t0 + 1.2, B.t1 - 1.2, 6.45, 7.65, cv(512, 130, (x, w, h) => { x.fillStyle = '#d5ba59'; x.fillRect(0, 0, w, h); x.fillStyle = '#efe5c8'; x.beginPath(); x.roundRect(22, 14, w - 44, h - 28, 18); x.fill(); x.fillStyle = '#3b2e26'; x.font = '900 76px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('BRUXIE', w/2, h/2 + 4); }), .22);
+    // vertical projecting BRUXIE blade sign on the Vans-side of the canopy (matched to real photo) & black patio stanchions
+    bx(B.s + .15, B.s + 1.05, B.t1 - 1.95, B.t1 - 1.77, 4.35, 6.45, 0x262422, base);
+    for (const ts of [B.t0 + 1.2, B.t0 + 3.6, B.t1 - 1.2]) bx(B.s + 3.4, B.s + 3.48, ts - .04, ts + .04, 0, .92, 0x1d1f22, base);
+    bx(B.s + 3.42, B.s + 3.46, B.t0 + 1.2, B.t1 - 1.2, .82, .86, 0x1d1f22, base); }
+  { const B = L('1416'), a = B.t0, v = a + 6.8, m = v + 6.8, base = gl(B);   // Vans (1416, real Places photo: bold 3D metallic silver/black checkerboard + black canopy + white VANS), MINISO mural (1418), Alo (1422, real Places photo: pure white neoclassical pilasters, warm-oak window/door frames, black lowercase alo + tall black blade sign)
+    const vansTex = cv(512, 384, (x, w, h) => { const sz = 32; for (let r = 0; r < h/sz; r++) for (let c = 0; c < w/sz; c++){ const even = (r + c) % 2 === 0; x.fillStyle = even ? '#14171c' : '#8c96a4'; x.fillRect(c*sz, r*sz, sz, sz); if (!even){ x.fillStyle = '#cfd7e0'; x.fillRect(c*sz, r*sz, sz - 5, sz - 5); } else { x.fillStyle = '#2d323b'; x.fillRect(c*sz + 2, r*sz + 2, sz - 8, 4); } } });
+    pic(B, a, v, 4.2, B.h + 1.2, vansTex, .14);
+    bx(B.s, B.s + 1.6, a, v, 3.7, 4.18, 0x191b1e, base);
+    pic(B, a + 1.4, v - 1.4, 4.35, 5.45, cv(512, 160, (x, w, h) => { x.fillStyle = '#14171c'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffffff'; x.fillRect(102, 24, 308, 16); x.font = 'italic 900 108px "Arial Black", Impact, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('VANS', w/2, 98); }), .22);
     pic(B, v, m, 4.75, B.h - .1, cv(512, 256, (x, w, h) => { const gd = x.createLinearGradient(0, 0, 0, h); gd.addColorStop(0, '#8fd3f4'); gd.addColorStop(1, '#d9f1fb'); x.fillStyle = gd; x.fillRect(0, 0, w, h); x.fillStyle = '#ffffff'; for (const [cx, cy, r] of [[90, 60, 30], [130, 55, 38], [400, 90, 26], [440, 80, 34]]){ x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); }
       x.fillStyle = '#e60012'; x.fillRect(200, 110, 110, 90); x.fillStyle = '#fff'; x.font = 'bold 34px sans-serif'; x.textAlign = 'center'; x.fillText('MINI', 255, 150); x.fillText('SO', 255, 188); x.fillStyle = '#e0457b'; x.font = 'italic bold 52px serif'; x.fillText('Santa Monica', 380, 60);
-      x.fillStyle = '#4a7fd6'; x.beginPath(); x.ellipse(130, 175, 52, 48, 0, 0, 7); x.fill(); x.beginPath(); x.ellipse(80, 135, 16, 40, -.5, 0, 7); x.ellipse(180, 135, 16, 40, .5, 0, 7); x.fill(); }));   // (Stitch, on the real one)
-    for (const t of [m, m + 4.6, B.t1 - .6]) f(B, t, t + .6, 4.7, B.h - .6, 0xe6e3dc, .18); f(B, m, B.t1, B.h - .7, B.h - .3, 0xe6e3dc, .3); f(B, m, B.t1, B.h - .3, B.h + .1, 0xf1efe9, .2); }
+      x.fillStyle = '#4a7fd6'; x.beginPath(); x.ellipse(130, 175, 52, 48, 0, 0, 7); x.fill(); x.beginPath(); x.ellipse(80, 135, 16, 40, -.5, 0, 7); x.ellipse(180, 135, 16, 40, .5, 0, 7); x.fill(); }));
+    // Alo (1422, matched to real Places photo): crisp white neoclassical pilasters, warm oak storefront frames & 4-pane transom, centered black lowercase "alo" & tall left black blade sign
+    f(B, m, B.t1, 4.15, B.h + .1, 0xf7f6f2, .12);
+    const aw = B.t1 - m;
+    for (const p of [0, aw*.24, aw*.72, aw - .65]) f(B, m + p, m + p + .65, 0, B.h - .6, 0xffffff, .26);
+    f(B, m, B.t1, 4.15, 4.75, 0xffffff, .24); f(B, m, B.t1, B.h - .85, B.h - .35, 0xffffff, .32); f(B, m, B.t1, B.h - .35, B.h + .15, 0xf2f0eb, .22);
+    // warm natural-oak window trim & 4-pane oak transom over the open walk-in doors
+    f(B, m + aw*.29, m + aw*.68, 3.3, 4.15, 0xb89668, .18); f(B, m + aw*.31, m + aw*.66, 3.42, 4.02, 0x2f3b44, .2);
+    for (const [t0, t1] of [[m + .7, m + aw*.23], [m + aw*.77, B.t1 - .7]]){ f(B, t0, t1, 3.55, 3.72, 0xb89668, .18); f(B, t0, t0 + .12, 0, 3.72, 0xb89668, .18); f(B, t1 - .12, t1, 0, 3.72, 0xb89668, .18); }
+    pic(B, m + aw*.28, m + aw*.70, 5.1, 6.7, cv(512, 180, (x, w, h) => { x.fillStyle = '#f7f6f2'; x.fillRect(0, 0, w, h); x.strokeStyle = '#e3e1db'; x.lineWidth = 8; x.strokeRect(14, 14, w - 28, h - 28); x.fillStyle = '#15171a'; x.font = '800 120px "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('alo', w/2, h/2 + 4); }), .22);
+    bx(B.s + .1, B.s + .92, B.t1 - .42, B.t1 - .22, 4.3, 6.1, 0x15171a, base); }
   { const B = L('1426');   // Sephora coming soon: its black-and-white striped hoarding
     for (let t = B.t0 + .2, k = 0; t < B.t1 - .2; t += .5, k++) f(B, t, t + .5, 4.7, 6.1, k % 2 ? 0xf4f4f2 : 0x161616, .12); f(B, B.t0, B.t1, 6.1, 6.3, 0x161616, .14); }
-  { const B = L('1432');   // JD Sports: charcoal, the slanted band over the shop
-    const sl = bx(B.s, B.s + 1.1, B.t0 + .3, B.t1 - .3, 4.7, 6.3, 0x2f3133, gl(B)); sl.rotation.z = .25; f(B, B.t0, B.t1, B.h - .3, B.h + .05, 0x2f3133, .2); }
-  { const B = L('1440');   // Urban Outfitters: tan stucco, dark timber beams and posts, a row of windows upstairs
-    f(B, B.t0 + .2, B.t1 - .2, 4.65, 5.05, 0x3b2a1e, .9); for (let t = B.t0 + .5; t < B.t1 - .4; t += 2.4){ f(B, t, t + .25, 0, 4.65, 0x3b2a1e, .25, .6); f(B, t - .1, t + .35, 4.65, 5.1, 0x3b2a1e, .95); }
-    for (let k = 0; k < 7; k++){ const t = B.t0 + 1.2 + k*(B.t1 - B.t0 - 2.4)/7; f(B, t + .3, t + 2.4, 6.2, 8.4, 0x2c3a44, .1); f(B, t + .2, t + 2.5, 6.05, 6.2, 0xb39c7c, .2); } f(B, B.t0, B.t1, B.h - .4, B.h + .05, 0xb8a282, .25); }
+  { const B = L('1432'), base = gl(B);   // JD Sports (1432, matched to real Places photo): matte-black portal frame, backlit acid-yellow/lime soffit grid & crisp glowing white "JD"
+    f(B, B.t0, B.t1, 3.75, B.h, 0x17191c, .16); f(B, B.t0, B.t0 + .85, 0, 3.75, 0x17191c, .16); f(B, B.t1 - .85, B.t1, 0, 3.75, 0x17191c, .16);
+    bx(B.s, B.s + .55, B.t0 + .9, B.t1 - .9, 3.65, 3.82, 0xe6ee36, base);   // signature backlit acid-yellow JD soffit
+    pic(B, (B.t0 + B.t1)/2 - 2.6, (B.t0 + B.t1)/2 + 2.6, 4.2, 6.3, cv(512, 210, (x, w, h) => { x.fillStyle = '#17191c'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffffff'; x.font = 'italic 900 156px "Arial Black", Impact, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('JD', w/2, h/2 + 6); }), .24); }
+  { const B = L('1440'), base = gl(B), RS = 0x6c4230, RS2 = 0x523022;   // Urban Outfitters (1440, matched to real Places photo): massive double-height exposed rusted Cor-Ten steel I-beam structural frame with bolted gussets over huge glass bays, cream concrete parapet with red tie-rod plates, and vibrant turquoise/mint 3D "URBAN OUTFITTERS" letters!
+    f(B, B.t0, B.t1, 3.7, 8.2, 0x26323a, .08);   // upper double-height glass bays (street level stays open walk-in glass!)
+    f(B, B.t0, B.t1, 8.2, B.h + .1, 0xede8dc, .14);   // cream concrete parapet above the steel girder
+    for (let t = B.t0 + 1.8; t < B.t1 - 1.2; t += 3.2) f(B, t, t + .24, 9.0, 9.24, 0x8f2822, .18);   // red steel tie-rod plates on concrete parapet
+    // heavy rusted Cor-Ten steel horizontal I-beams (mid transom + massive top girder) & vertical H-columns
+    f(B, B.t0, B.t1, 7.1, 8.25, RS, .42); f(B, B.t0, B.t1, 7.1, 7.22, RS2, .52); f(B, B.t0, B.t1, 8.13, 8.25, RS2, .52);
+    f(B, B.t0, B.t1, 3.85, 4.25, RS, .34);
+    for (let t = B.t0 + .15; t <= B.t1 - .1; t += (B.t1 - B.t0 - .3)/5){ f(B, t, t + .42, 0, 8.25, RS, .48); f(B, t + .14, t + .28, 0, 8.25, RS2, .56); }
+    for (let t = B.t0 + 1.2; t < B.t1 - .6; t += 2.3) f(B, t, t + .09, 7.2, 8.15, RS2, .48);   // vertical steel web stiffeners along the girder
+    pic(B, (B.t0 + B.t1)/2 - 4.4, (B.t0 + B.t1)/2 + 4.4, 3.85, 5.05, cv(1024, 140, (x, w, h) => { x.fillStyle = '#26323a'; x.fillRect(0, 0, w, h); x.fillStyle = '#143832'; x.font = '900 84px "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('URBAN OUTFITTERS', w/2 + 4, h/2 + 5); x.fillStyle = '#38d9c0'; x.fillText('URBAN OUTFITTERS', w/2, h/2); }), .56); }
   { const B = L('1442'); for (let y = 4.9; y < B.h; y += .3) f(B, B.t0, B.t1, y, y + .03, 0x6e4535, .03); }   // (a brick front)
   { const B = L('1444');   // TMNT Pizzeria: white, red window frames
     for (let k = 0; k < 3; k++){ const t = B.t0 + 2 + k*4.2; f(B, t - .1, t + 2.6, 4.8, 6.3, 0xc8202a, .1); f(B, t + .1, t + 2.4, 4.95, 6.15, 0x2c3a44, .12); f(B, t + 1.2, t + 1.3, 4.95, 6.15, 0xc8202a, .14); } }
-  { const B = L('1446'), m = B.t0 + 8;   // PacSun: a dark frame round a big sunset picture; then Santa Monica Souvenirs' charcoal
-    f(B, B.t0, m, 4.7, B.h, 0x4a4242, .15); pic(B, B.t0 + .7, m - .7, 5.3, 8.6, cv(256, 128, (x, w, h) => { const gd = x.createLinearGradient(0, 0, 0, h); gd.addColorStop(0, '#b9c2d6'); gd.addColorStop(.6, '#e9b7b0'); gd.addColorStop(1, '#6d6070'); x.fillStyle = gd; x.fillRect(0, 0, w, h); x.fillStyle = '#4c4656'; x.beginPath(); x.moveTo(0, h); for (let i = 0; i <= 16; i++) x.lineTo(i*w/16, h*.8 - (i % 3)*6); x.lineTo(w, h); x.fill(); }), .2);
+  { const B = L('1446'), m = B.t0 + 8.4;   // PacSun (1446, matched to real Places photo: matte-black surround, dark weathered wood transom, wide-tracked white P A C S U N letters, tall California photo billboard); then Santa Monica Souvenirs' charcoal
+    f(B, B.t0, m, 3.65, B.h, 0x1e1f22, .16); f(B, B.t0, B.t0 + .65, 0, 3.65, 0x1e1f22, .16); f(B, m - .65, m, 0, 3.65, 0x1e1f22, .16); f(B, B.t0 + .6, m - .6, 3.45, 4.15, 0x3b352e, .2);
+    pic(B, B.t0 + .6, m - .6, 4.2, 5.25, cv(768, 130, (x, w, h) => { x.fillStyle = '#1e1f22'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffffff'; x.font = '800 72px "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('P A C S U N', w/2, h/2 + 2); }), .22);
+    pic(B, B.t0 + .5, m - .5, 5.4, 9.1, cv(256, 128, (x, w, h) => { const gd = x.createLinearGradient(0, 0, 0, h); gd.addColorStop(0, '#c8d6e6'); gd.addColorStop(.55, '#f0d4c2'); gd.addColorStop(1, '#6d6070'); x.fillStyle = gd; x.fillRect(0, 0, w, h); x.fillStyle = '#323640'; x.beginPath(); x.moveTo(0, h); for (let i = 0; i <= 16; i++) x.lineTo(i*w/16, h*.82 - (i % 3)*5); x.lineTo(w, h); x.fill(); }), .2);
     f(B, m, B.t1, 4.7, B.h, 0x353537, .12); }
   // ---- inland (photos 2024-2026): out is toward smaller s ----
   const fI = (B, t0, t1, y0, y1, hex, dep = .12, out = 0) => bx(B.s - out - dep, B.s - out, t0, t1, y0, y1, hex, gl(B));
@@ -13402,9 +13461,18 @@ function buildBlock1400(g, P3){ const grp = new THREE.Group(), M = {}, mat = (he
       R(Math.min(...P) - .2, Math.max(...P) + 1.5, ...W(0, .7), cap, cap + .7, T2); R(Math.min(...P) - .1, Math.max(...P) + 1.4, ...W(0, .4), B.h - .3, B.h + .2, T2); };   // the cornice and the coping
     face(B.t0, B.t1, [B.t0, B.t0 + 5, B.t0 + 9.6, B.t1 - 1.3], B.s, 1, false);
     face(B.s - 15.5, B.s, [B.s - 15.5, B.s - 10.6, B.s - 5.6, B.s - 1.3], B.t0, -1, true); }
-  { const B = L('charcoal'), base = landH(B.s + 3, B.t0 + 3), D = 0x2c3034, Wt = 0xf1f1ee;   // a plain charcoal box, a darker band at the top, the shop fronts framed in white
+  { const B = L('charcoal'), base = landH(B.s + 3, B.t0 + 3), D = 0x2c3034, Wt = 0xf1f1ee;   // 1401 Raising Cane's corner (cream stucco + red vertical accent + black cantilevered canopy + red oval sign), then 1403/1405/Sunsations
     bx(B.s - .14, B.s, B.t0, B.t1, B.h - 1.6, B.h + .15, D, base); bx(B.s - .1, B.s, B.t0, B.t1, 4.65, 4.85, Wt, base);
     bx(B.s, B.s + 20, B.t0 - .14, B.t0, B.h - 1.6, B.h + .15, D, base); bx(B.s, B.s + 20, B.t0 - .1, B.t0, 4.65, 4.85, Wt, base);
+    // Raising Cane's corner treatment (B.t0 .. B.t0 + 8.6): warm cream stucco, bold red architectural corner accent, matte-black canopy & oval sign
+    bx(B.s - .16, B.s - .02, B.t0, B.t0 + 8.6, 3.7, B.h + .15, 0xf2e9d8, base); bx(B.s - .16, B.s - .02, B.t0, B.t0 + .7, 0, 3.7, 0xf2e9d8, base);
+    bx(B.s - .22, B.s - .02, B.t0 + 7.4, B.t0 + 8.6, 0, 5.2, 0xc8201f, base);
+    bx(B.s - 1.5, B.s, B.t0 + .4, B.t0 + 7.2, 3.65, 4.05, 0x1b1d20, base);
+    { const rcTex = canvasTex(512, 220, (x, w, h) => { x.fillStyle = '#f2e9d8'; x.fillRect(0, 0, w, h); x.fillStyle = '#d32027'; x.beginPath(); x.ellipse(w/2, h/2, 228, 86, 0, 0, TAU); x.fill(); x.strokeStyle = '#1b1d20'; x.lineWidth = 10; x.stroke();
+        x.fillStyle = '#ffeb3b'; x.font = 'italic 900 34px Georgia, serif'; x.textAlign = 'center'; x.fillText('Raising', w/2, 62);
+        x.fillStyle = '#ffffff'; x.font = 'italic 900 84px Georgia, serif'; x.fillText("Cane's", w/2, 132);
+        x.fillStyle = '#ffd54f'; x.font = '800 22px Arial, sans-serif'; x.fillText('CHICKEN FINGERS', w/2, 174); }, false);
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.9), new THREE.MeshBasicMaterial({ map: rcTex })); sg.position.set(...P3(B.s - .22, B.t0 + 3.8, base + 6.45)); sg.rotation.y = -Math.PI/2; grp.add(sg); }
     for (const t of [B.t0 + .2, B.t0 + 7.5, B.t0 + 15]) bx(B.s - .12, B.s, t, t + .25, 0, 4.65, Wt, base);
     // past Raising Cane's corner, each front its own color (storefront photos on thirdstreetoccupancy.com, 2024-2026): 1403 in yellow-tan stucco,
     // 1405 white with fine ribs and Sunsations' black band over grey (lined up with the game's shops, which sit a little further along than the real ones)
@@ -13412,12 +13480,27 @@ function buildBlock1400(g, P3){ const grp = new THREE.Group(), M = {}, mat = (he
     P(B.t0 + 8.6, B.t0 + 15.2, 4.85, B.h + .15, 0xe8cf8e); P(B.t0 + 8.6, B.t0 + 15.2, B.h - .2, B.h + .15, 0xd9bf80, .26);
     P(B.t0 + 15.2, B.t0 + 21.8, 4.85, B.h + .15, 0xeeeeea); for (let y = 5.2; y < B.h; y += .3) P(B.t0 + 15.3, B.t0 + 21.7, y, y + .04, 0xd8d8d4, .21);
     P(B.t0 + 21.8, B.t1, 4.85, 6.6, 0x1c1c1c); P(B.t0 + 21.8, B.t1, 6.6, B.h + .15, 0xcfd0ce); }
-  // the old AMC Broadway 4 (1441, 1989; closed Sept 2024, boarded up and for lease), from photos (Commons, July 2022): white postmodern Art Deco,
-  // black tile at the street, a white marquee (its red amc letters gone), the BROADWAY sign of stacked white fins edged in red neon, and the
-  // white tower stepping up behind the front with tall dark slits
-  { const B = L('broadway'), base = landH(B.s - 3, (B.t0 + B.t1)/2), W = 0xf6f5f1, D = 0x2a3138, mt = -255.7, sc = B.s + 4, tc = mt;
-    bx(B.s - .1, B.s, B.t0, B.t1, 0, .9, 0x1c1d1f, base); bx(B.s - .3, B.s, B.t0, B.t1, B.h - .4, B.h + .2, 0xe6e4de, base);
-    for (let y = 5.6; y < B.h - 1.5; y += 3.2) for (let t = B.t0 + 2; t < B.t1 - 2; t += 4.2) if (Math.abs(t + 1 - mt) > 5){ bx(B.s - .08, B.s, t, t + 2, y, y + 1.9, 0xf4f4f0, base); bx(B.s - .1, B.s - .02, t + .12, t + 1.88, y + .12, y + 1.78, 0x2c3a44, base); }
+  // the old AMC Broadway 4 (1441, 1989; closed Sept 2024, boarded up and for lease) + lululemon iconic vertical green/cyan/blue/white striped Broadway corner (1457, matched to real Places photo & Aug 2024 Street View!)
+  { const B = L('broadway'), base = landH(B.s - 3, (B.t0 + B.t1)/2), W = 0xf6f5f1, D = 0x2a3138, mt = -255.7, sc = B.s + 4, tc = mt, luluT0 = B.t1 - 11.2;
+    bx(B.s - .1, B.s, B.t0, luluT0, 0, .9, 0x1c1d1f, base); bx(B.s - .3, B.s, B.t0, luluT0, B.h - .4, B.h + .2, 0xe6e4de, base);
+    for (let y = 5.6; y < B.h - 1.5; y += 3.2) for (let t = B.t0 + 2; t < luluT0 - 2; t += 4.2) if (Math.abs(t + 1 - mt) > 5){ bx(B.s - .08, B.s, t, t + 2, y, y + 1.9, 0xf4f4f0, base); bx(B.s - .1, B.s - .02, t + .12, t + 1.88, y + .12, y + 1.78, 0x2c3a44, base); }
+    // lululemon NE Broadway & 3rd corner (1457 3rd St, matched to real photo): glossy vertical green/mint/cyan/sky-blue/royal-blue/white stripe panels on BOTH Promenade and Broadway faces, tall 2nd-floor windows, slim dark canopy with white "lululemon", warm-wood folding storefront doors & rooftop greenery!
+    { const stripes = [0x005c3c, 0x88d1a8, 0x005c3c, 0x00b4e6, 0xf4f6f8, 0x007a52, 0x005c3c, 0x00b4e6, 0x0088cc, 0x005c3c];
+      const sw = (B.t1 - luluT0)/stripes.length;
+      stripes.forEach((hex, i) => bx(B.s - .26, B.s + .02, luluT0 + i*sw, luluT0 + (i + 1)*sw, i === 0 || i === stripes.length - 1 ? 0 : 3.65, 9.6, hex, base));
+      // wrap the exact same signature stripes around the Broadway south face (s = B.s .. B.s + 9.5)
+      const bw2 = 9.5/stripes.length;
+      stripes.forEach((hex, i) => bx(B.s + i*bw2, B.s + (i + 1)*bw2, B.t1 - .02, B.t1 + .26, 0, 9.6, hex, base));
+      // 2nd-floor dark-framed windows cut cleanly into the striped panels + speckled stone transom + warm natural wood door framing
+      for (const wt of [luluT0 + 2.2, luluT0 + 6.4]){ bx(B.s - .32, B.s - .2, wt, wt + 2.5, 5.4, 8.2, 0x1b2228, base); bx(B.s - .34, B.s - .24, wt + 1.2, wt + 1.3, 5.4, 8.2, 0xe8eaec, base); }
+      bx(B.s - 1.05, B.s, luluT0 - .3, B.t1 + .9, 4.15, 4.48, 0x3b4046, base);   // slim dark cantilevered canopy wrapping corner
+      bx(B.s - .28, B.s + .02, luluT0 + 1.1, B.t1 - 1.1, 3.45, 3.68, 0x9e774c, base);   // warm natural-wood top transom over open walk-in glass doors
+      const luTex = canvasTex(512, 110, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#c8102e'; x.beginPath(); x.arc(72, h/2, 34, 0, TAU); x.fill(); x.strokeStyle = '#ffffff'; x.lineWidth = 7; x.beginPath(); x.arc(72, h/2 + 2, 16, Math.PI*.8, Math.PI*2.2); x.stroke(); x.fillStyle = '#ffffff'; x.font = '600 62px "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText('lululemon', 124, h/2 + 2); }, false);
+      const lsg = new THREE.Mesh(new THREE.PlaneGeometry(4.6, .98), new THREE.MeshBasicMaterial({ map: luTex, transparent: true })); lsg.position.set(...P3(B.s - 1.08, (luluT0 + B.t1)/2, base + 4.95)); lsg.rotation.y = -Math.PI/2; grp.add(lsg);
+      // terracotta-brick 3-story Residences lofts east along Broadway (visible in Aug 2024 Street View) + rooftop terrace trees
+      bx(B.s + 9.5, B.s + 26, B.t1 - .1, B.t1 + .22, 0, 12.6, 0xc77d5c, base);
+      for (let rs = B.s + 11.5; rs < B.s + 25; rs += 3.2) for (const ry of [5.4, 8.8]) bx(rs, rs + 1.9, B.t1 + .16, B.t1 + .26, ry, ry + 2.1, 0x2a3640, base);
+      for (let rt = luluT0 - 6; rt < B.t1 - 1; rt += 2.6){ const tr = new THREE.Mesh(new THREE.SphereGeometry(.85, 8, 6), mat(0x3f6b32)); tr.position.set(...P3(B.s + 1.4, rt, base + 10.2)); grp.add(tr); } }
     bx(B.s - 2.6, B.s, mt - 4.5, mt + 4.5, 3.7, 4.7, W, base); bx(B.s - 2.62, B.s, mt - 4.5, mt + 4.5, 3.62, 3.7, 0x1c1d1f, base);   // the marquee (blank now)
     for (let k = 0; k < 8; k++){ const y = 5.1 + k*.75, d = .7 + k*.22; bx(B.s - d, B.s, mt - .6, mt + .6, y, y + .16, W, base); bx(B.s - d - .03, B.s - d + .03, mt - .6, mt + .6, y, y + .16, 0xe0283a, base, new THREE.MeshBasicMaterial({ color: 0xff3048 })); }   // the stacked fins of the BROADWAY sign, edged in red neon
     { const sg = new THREE.Mesh(new THREE.PlaneGeometry(5.6, .55), new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide, map: canvasTex(1024, 100, x => { x.font = "bold 78px 'Futura', 'Century Gothic', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#b3141f'; x.fillText('B R O A D W A Y', 512, 54); }, false) })); sg.position.set(...P3(B.s - 1.6, mt - .62, base + 8.1)); sg.rotation.set(0, 0, Math.atan2(5.25, 1.54)); grp.add(sg); }
@@ -18652,8 +18735,8 @@ function buildPromenade(g, P3, at, instanceOf){
     'Gacha & Catch': ['#1a1026', '#ff4d94', 'GACHA & CATCH', 'neon'],
     'Lululemon': ['#d22030', '#ffffff', 'lululemon', 'min']
   };
-  const NO_FASCIA = new Set(['Apple Store', 'Barnes & Noble', 'Santa Monica Art Museum', 'Ugo Trattoria', 'Casa Martin', 'Abercrombie & Fitch', 'Dodgers Clubhouse', 'Holey Moley']);
-  const NO_AWN = new Set(["Barney's Beanery", 'Casa Martin', 'Bruxie']);
+  const NO_FASCIA = new Set(['Apple Store', 'Barnes & Noble', 'Santa Monica Art Museum', 'Ugo Trattoria', 'Casa Martin', 'Abercrombie & Fitch', 'Dodgers Clubhouse', 'Holey Moley', 'Bruxie', 'Vans', 'Alo', 'JD Sports', 'Urban Outfitters', 'PacSun', 'Google Store', 'Uniqlo', 'Lululemon', "Raising Cane's"]);
+  const NO_AWN = new Set(["Barney's Beanery", 'Casa Martin', 'Bruxie', "Raising Cane's"]);
   const STRIPED_AWN = new Set(['Cabo Cantina', "Stefano's Pizzeria", '1212 Santa Monica', "McConnell's", "Raising Cane's", 'El Husuba', 'TMNT Pizzeria', 'Silverlake Ramen']);
   const isVacant = nm => nm === 'For Lease' || /soon\)$/i.test(nm);
   const ROW = Math.ceil((PROM_STORES.length + GENERIC_SHOPS.length)/4), CELL_H = 128, cv = document.createElement('canvas'); cv.width = 2048; cv.height = ROW*CELL_H; const ax = cv.getContext('2d');

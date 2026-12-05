@@ -12012,7 +12012,7 @@ function attnStep(dt, o){ if (paused || document.hidden || (o.x < coastX(o.y) - 
    Sends structured funnel, device, retention, load-time, dwell-minute, action, and error counters to Firebase RTDB
    under refs/<day>/<key> (already validated by database.rules.json: ^[A-Za-z0-9_-]{1,30}$, increment 1..5 per batch),
    plus optional GA4 forwarding if TRACK_CFG.gaId is set. Zero PII: no user IDs, IPs, emails, or device fingerprints. */
-const TRACK_CFG = { gaId: '' };   // optional GA4 Measurement ID ('G-XXXXXXXXXX')
+const TRACK_CFG = { gaId: 'G-YM11L0EKGK' };   // GA4 Measurement ID linked to Firebase project testing123-ac9c1 (Property 239873959)
 const URL_REF = (() => { try { return (new URLSearchParams(location.search).get('ref') || '').replace(/[^\w.-]/g, '').slice(0, 40); } catch(e){ return ''; } })();
 const VISIT_ON = (STANDALONE && !/^(localhost|127\.0\.0\.1)?$/.test(location.hostname)) || window.__visitTest === true;
 const visitSeen = new Set(), visitQ = new Map(), trackQ = new Map(), trackOnceSet = new Set();
@@ -12051,7 +12051,7 @@ function trackHub(name){
     if (TRACK_CFG.gaId && VISIT_ON){
       const sc = document.createElement('script'); sc.async = true; sc.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(TRACK_CFG.gaId)}`; document.head.appendChild(sc);
       window.dataLayer = window.dataLayer || []; window.gtag = function(){ window.dataLayer.push(arguments); };
-      window.gtag('js', new Date()); window.gtag('config', TRACK_CFG.gaId, { anonymize_ip: true });
+      window.gtag('js', new Date()); window.gtag('config', TRACK_CFG.gaId, { anonymize_ip: true, send_page_view: true });
     }
     const ua = navigator.userAgent || '', isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1), isAnd = /Android/i.test(ua);
     const w = Math.min(screen.width || 999, screen.height || 999);
@@ -12108,11 +12108,11 @@ function visitStep(dt, o){ if (paused || document.hidden || mode !== 'ocean') re
   if (n){
     const hub = trackHub(n), prevMin = Math.floor((TRACK_STATE.dwellSec[hub] || 0)/60);
     TRACK_STATE.dwellSec[hub] = (TRACK_STATE.dwellSec[hub] || 0) + dt;
-    if (Math.floor(TRACK_STATE.dwellSec[hub]/60) > prevMin) trackEvt(hub, 1);   // 1 tick per active minute in each major area
+    if (Math.floor(TRACK_STATE.dwellSec[hub]/60) > prevMin) trackEvt(hub, 1, { area_hub: hub, place_name: n });   // 1 tick per active minute in each major area
   }
   if (!VISIT_ON) return;
   if (n !== visitCur){ visitCur = n; visitDwell = 0; }
-  if (n && !visitSeen.has(n) && (visitDwell += dt) >= 5){ visitSeen.add(n); visitQ.set(n, (visitQ.get(n) || 0) + 1); }
+  if (n && !visitSeen.has(n) && (visitDwell += dt) >= 5){ visitSeen.add(n); visitQ.set(n, (visitQ.get(n) || 0) + 1); try { if (typeof window.gtag === 'function') window.gtag('event', 'place_visit', { place_name: n, area_hub: trackHub(n) }); } catch(_){} }
   if ((visitFlushT += dt) >= 45){ visitFlushT = 0; visitFlush(); } }
 document.addEventListener('visibilitychange', () => { if (document.hidden && VISIT_ON) visitFlush(); });
 window.addEventListener('pagehide', () => { if (VISIT_ON) visitFlush(); });

@@ -387,7 +387,7 @@
   .btn.primary{background:var(--pool);color:var(--ink)}
   .btn.secondary{background:var(--deep);color:var(--foam)}
   .btn.textlink{background:none;box-shadow:none;border:none;color:var(--muted);font-family:inherit;font-size:15px;font-weight:700;text-decoration:underline;padding:4px;margin-top:-6px}
-  #questChip,#leagueChip{display:none!important}   /* (Nov 2026, Kevin: the map location is enough; no quest chips for now) */
+  #questChip,#leagueChip,#questPanel,#leaguePanel{display:none!important}   /* (quests & Ocean Leagues paused for now) */
   .sharkset{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:8px;align-items:center}
   .sharkset>span{font-family:var(--display);font-size:20px;color:var(--deep);padding-right:4px}
   .btn.seg{font-size:17px;padding:10px 8px;background:#e3eef3;color:var(--deep);line-height:1.1}
@@ -1091,8 +1091,8 @@ addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT' 
   if (k === 'u' && !e.repeat){ if (!$('krakenBtn').hidden) useOnKraken(); else if (!$('casinoBtn').hidden) casinoAct(); else if (!$('treatBtn').hidden) useTreat(); else useItem(); }
   if (k === 'v' && !e.repeat && mode === 'ocean' && !paused) boatsButton();
   if (k === 'm' && !e.repeat && mode === 'ocean'){ if ($('mapPanel').hidden) openMap(); else closeMap(); }
-  if (k === 'q' && !e.repeat && mode === 'ocean'){ if ($('questPanel').hidden) openQuests(); else closeQuests(); }
-  if (k === 'l' && !e.repeat && mode === 'ocean'){ if ($('leaguePanel').hidden) openLeague(); else closeLeague(); }
+  if (QUESTS_ENABLED && k === 'q' && !e.repeat && mode === 'ocean'){ if ($('questPanel').hidden) openQuests(); else closeQuests(); }
+  if (QUESTS_ENABLED && k === 'l' && !e.repeat && mode === 'ocean'){ if ($('leaguePanel').hidden) openLeague(); else closeLeague(); }
   if (k === 'c' && playing() && !paused) nextView();
   if (k === 'j' && !e.repeat) jumpKey();
   if (k === 'b' && !e.repeat && !paused) toggleSurf();
@@ -2220,7 +2220,9 @@ function questDone(o, i){
   addCoins(c, `Quest complete! ${QUEST_KIND[q.kind].icon}`); addXP(xp); persist(); flushCloud(); [523, 659, 784, 1047, 1319].forEach((f, k) => sfx(f, .22, 'triangle', .07, k*.12));
   banner('New quest!', `${QUEST_KIND[save.board[i].kind].icon} ${questText(save.board[i])}`); o.qT = 0;
 }
+const QUESTS_ENABLED = false;   // quests & Ocean Leagues are turned off for now (save data preserved)
 function questStep(o, dt){
+  if (!QUESTS_ENABLED) return;
   boardFix(o);
   const dep = o.depth || 0, near = (x, y, m) => Math.hypot(x - o.x, y - o.y) < m*METERS;
   for (let i = 0; i < 3; i++){ const q = save.board[i]; let done = false;
@@ -2248,7 +2250,7 @@ function renderQuests(){
   $('qpList').innerHTML = save.board.map((q, i) => { const t = questTarget(q), [c] = QUEST_KIND[q.kind].pay;
     return `<div class="lggoal${i === questPick ? ' done' : ''}"><i aria-hidden="true">${QUEST_KIND[q.kind].icon}</i><div><b>${htmlText(questText(q))}</b><p>${t ? `${Math.round(Math.hypot(t.x - o.x, t.y - o.y)/METERS)} m away.` : 'You can do this one anywhere.'}${i === questPick && !leagueGuide && !homeGuide ? ' The gold arrow is showing this one.' : ''}</p><small>Reward: ${c} coins</small>${t ? `<button class="btn primary" type="button" data-quest="${i}">Show me the way</button>` : ''}</div></div>`; }).join('');
 }
-function openQuests(){ if (mode !== 'ocean' || paused || !ocean) return; paused = true; ptr.down = false; renderQuests(); $('questPanel').hidden = false; resetPick(); }
+function openQuests(){ if (!QUESTS_ENABLED || mode !== 'ocean' || paused || !ocean) return; paused = true; ptr.down = false; renderQuests(); $('questPanel').hidden = false; resetPick(); }
 function closeQuests(){ $('questPanel').hidden = true; paused = false; graceAfterPause(); showPick(); }
 $('questChip').onclick = () => { initAudio(); openQuests(); }; $('qpClose').onclick = closeQuests;
 $('qpList').addEventListener('click', e => { const b = e.target.closest('[data-quest]'); if (!b) return; questPick = +b.dataset.quest; leagueGuide = false; homeGuide = false; ocean.qT = 0; closeQuests();
@@ -2263,6 +2265,7 @@ function awardWhalePrize(o){
 }
 // Talking starts real, selectable objectives and keeps any progress already made.
 function whaleTalk(o, b){
+  if (!QUESTS_ENABLED){ say('Humpback whale', 'The Santa Monica Bay currents feel calm today — enjoy exploring the coast!', 6); return; }
   boardFix(o); save.whaleQuest ||= {}; const w = save.whaleQuest; w.started = true;
   for (const kind of ['calf','shells']) if (!w[kind] && !save.board.some(q => q.kind === kind)){
     const i = save.board.findIndex(q => q.kind !== 'calf' && q.kind !== 'shells');
@@ -2281,6 +2284,7 @@ $('qpWhale').addEventListener('click', e => {
 // the quest things you can see: the baby whale and her mom, song shells, the treasure chest, the bottle
 let calfModel = null, momModel = null, qChest = null, qBottle = null; const shellGlow = [];
 function drawQuest(t){
+  if (!QUESTS_ENABLED){ if (calfModel) calfModel.visible = momModel.visible = false; if (qChest) qChest.visible = false; if (qBottle) qBottle.visible = false; for (const m of shellGlow) m.visible = false; return; }
   const board = save.board || [], find = k => board.find(q => q.kind === k), calf = find('calf'), sh = find('shells'), tr = find('treasure'), bo = find('bottle');
   if (calf && !calfModel){ calfModel = buildWhale(); calfModel.scale.setScalar(.32); oceanWorld.add(calfModel); momModel = buildWhale(); oceanWorld.add(momModel); }
   if (calfModel){ calfModel.visible = momModel.visible = !!calf;
@@ -2520,6 +2524,7 @@ function useOnKraken(){
   banner(`WRONG! It ate the ${it.name.toLowerCase()}!`, "Now it's really mad! (It spat it back where you found it.)");
 }
 function leagueStep(o, dt){
+  if (!QUESTS_ENABLED){ $('holdChip').hidden = true; $('leagueChip').hidden = true; $('krakenBtn').hidden = true; return; }
   eelStep(o, dt); krakenStep(o, dt); if (mode !== 'ocean') return;
   junkStep(o);
   if (!leagueDone('grotto') && o.inCave && Math.hypot(o.x - GROTTO.x, o.y - GROTTO.y) < 1.8*METERS && (o.depth || 0) > 4.4) secretFound('grotto');
@@ -2553,7 +2558,7 @@ function renderLeague(){
 let leagueTrack = null, leagueGuide = false;
 $('lgGoals').addEventListener('click', e => { const b = e.target.closest('[data-track]'); if (!b) return; leagueTrack = b.dataset.track; leagueGuide = true; ocean.lgT = 0; closeLeague(); sfx(700, .08, 'triangle', .05);
   banner('Follow the gold arrow!', goalOf(leagueTrack).name); });
-function openLeague(){ if (mode !== 'ocean' || paused || !ocean) return; paused = true; ptr.down = false; renderLeague(); $('leaguePanel').hidden = false; resetPick(); }
+function openLeague(){ if (!QUESTS_ENABLED || mode !== 'ocean' || paused || !ocean) return; paused = true; ptr.down = false; renderLeague(); $('leaguePanel').hidden = false; resetPick(); }
 function closeLeague(){ $('leaguePanel').hidden = true; paused = false; graceAfterPause(); showPick(); }
 $('leagueChip').onclick = () => { initAudio(); openLeague(); }; $('lgClose').onclick = closeLeague;
 $('krakenBtn').addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); useOnKraken(); });
@@ -2566,7 +2571,7 @@ function drawGuideArrow(o){
   if (mapGuide){ if (Math.hypot(mapGuide.x - o.x, mapGuide.y - o.y) < 5*METERS){ banner("You're here!", mapGuide.name); mapGuide = null; return; } return arrowTo(o, mapGuide.x, mapGuide.y, mapGuide.name); }
   if (aptGuide){ const [x, y] = landXY(HOME_APT.front - 3, HOME_APT.mid); if (Math.hypot(x - o.x, y - o.y) < 6*METERS || inHomeBuilding(o)){ aptGuide = false; banner("You're home! 🏠", `Up the steps to apartment ${myHome()} (${floorName(unitDoor(myHome()).n)})`); return; } return arrowTo(o, x, y, 'Home'); }
   if (homeGuide){ if (Math.hypot(HOUSE.x - o.x, HOUSE.y - o.y) < 20*METERS || o.onLand && onHome(o)){ homeGuide = false; return; } return arrowTo(o, HOUSE.x, HOUSE.y, 'Your house'); }
-  if (!leagueGuide || !leagueTrack){ const qt = save.board?.[questPick] && questTarget(save.board[questPick]); return; }   // (the quest arrow is off while quests are hidden)
+  if (!QUESTS_ENABLED || !leagueGuide || !leagueTrack){ return; }   // (quest/league arrows off while quests & Ocean Leagues are paused)
   const at = LEAGUE_AT[leagueTrack], d = Math.hypot(at.x - o.x, at.y - o.y)/METERS, [near, msg] = GUIDE_HERE[leagueTrack];
   if (leagueDone(leagueTrack) || d < near){ leagueGuide = false; if (!leagueDone(leagueTrack)) banner('You\'re here!', msg); return; }
   arrowTo(o, at.x, at.y, goalOf(leagueTrack).name);
@@ -2722,9 +2727,11 @@ function startOcean(){
   if (save.char !== 'swimmer'){ save.char = 'swimmer'; persist(); }   // you always start at home as yourself, a person (change into an animal in the Menu)
   homeSetup(); syncHouse(); placeLighthouse(); ocean = newOcean(); save.houseFound = true; if (!treat && save.hand?.e) treat = save.hand; bagBadge();   // (still holding what you had last time)
   { const [s, t] = PROM_START, [x, y] = landXY(s, t), [dx, dy] = landXY(PROM_DINOS[1][0], PROM_DINOS[1][1]); Object.assign(ocean, { x, y, gh: landH(s, t), ang: Math.atan2(dy - y, dx - x) }); }   // default start for brand-new visits
-  awardWhalePrize(ocean);
-  if (save.whaleQuest?.reward && !krakenBeaten()) ocean.held = 'sunstone';
-  boardFix(ocean); for (const q of save.board) if (q.kind === 'calf' && q.state === 'lead'){ q.x = ocean.x; q.y = ocean.y + 4*METERS; }   // (the baby whale you were leading is right behind you)
+  if (QUESTS_ENABLED){
+    awardWhalePrize(ocean);
+    if (save.whaleQuest?.reward && !krakenBeaten()) ocean.held = 'sunstone';
+    boardFix(ocean); for (const q of save.board) if (q.kind === 'calf' && q.state === 'lead'){ q.x = ocean.x; q.y = ocean.y + 4*METERS; }   // (the baby whale you were leading is right behind you)
+  }
   parts = []; setMode('ocean'); $('airChip').hidden = true;
   ocean.tripT = 0; camHead = ocean.ang; camInit = false;
   const lp = !VISIT && save.lastPos && Number.isFinite(save.lastPos.x) && Number.isFinite(save.lastPos.y) ? save.lastPos : null;

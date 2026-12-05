@@ -860,6 +860,11 @@
 
 <div id="panel" class="overlay" hidden>
   <div class="panel">
+    <div style="display:flex;gap:8px;align-items:center;background:#f3f8fc;border:1.5px solid #d5e6f2;border-radius:14px;padding:8px 12px;margin-bottom:8px">
+      <label for="myNameIn" style="font-size:13px;font-weight:800;color:#0b3954;white-space:nowrap">🏷️ Name Tag</label>
+      <input id="myNameIn" type="text" maxlength="18" placeholder="Your name (shows to players)" style="flex:1;min-width:110px;border:1.5px solid #bdd4e6;border-radius:10px;padding:6px 10px;font:700 14px Nunito,sans-serif;color:#082b45;background:#fff">
+      <button id="myNameSave" class="btn secondary" type="button" style="padding:6px 12px;font-size:13px">Save</button>
+    </div>
     <div class="row2">
       <button id="resumeBtn" class="btn primary" type="button">Keep exploring</button>
       <button id="panelLoginBtn" class="btn primary" type="button" hidden>👤 Sign in / Save progress</button>
@@ -4860,6 +4865,19 @@ garment('pier_tee_white', 'tee', '#f4f4f0', { prints: [{ at: 'chest', w: .3, h: 
 garment('pier_tee_teal', 'tee', '#26a69a', { prints: [{ at: 'chest', w: .26, h: .1, draw: printText('SANTA MONICA PIER', '#fff', '900 80px Nunito, sans-serif') }] });
 garment('pier_tee_blue', 'tee', '#1565c0', { prints: [{ at: 'chest', w: .3, h: .22, draw: GP.pierSign }] });
 garment('sm_tee', 'tee', '#f4f4f0', { prints: [{ at: 'chest', w: .3, h: .12, draw: printText('SANTA MONICA', '#1f6b8a', '900 100px Nunito, sans-serif') }, { at: 'back', w: .26, h: .22, draw: GP.palms('#1f6b8a') }] });
+// Diverse everyday Santa Monica & winter ice-rink NPC garments (hoodies, zip jackets, sweaters, flannel, tees & red STAFF rink jacket)
+garment('npc_staff_red', 'long', '#d3202a', { zip: true, prints: [{ at: 'back', w: .24, h: .09, draw: printText('STAFF', '#ffffff', '900 150px Arial, sans-serif') }] });
+garment('npc_winter_navy', 'hoodie', '#1c2f4f', { fleece: true });
+garment('npc_winter_burgundy', 'hoodie', '#7b1f32', { heather: true });
+garment('npc_winter_forest', 'long', '#1f4d36', { zip: true, fleece: true });
+garment('npc_winter_cream', 'hoodie', '#e8dfd1', { waffle: true });
+garment('npc_winter_plum', 'long', '#4f2c5c', { zip: true });
+garment('npc_street_olive', 'tee', '#556648', { heather: true });
+garment('npc_street_coral', 'tee', '#e06d58');
+garment('npc_street_mustard', 'polo', '#d69c36');
+garment('npc_street_denim', 'long', '#3d5a80', { buttons: '#d8cfc0' });
+garment('npc_street_plaid', 'long', '#2a4a3a', { plaid: ['#2a4a3a', '#162820', '#d4a23c'] });
+garment('npc_street_stripe', 'tee', '#f4f2ec', { stripes: ['#f4f2ec', '#22385c'], stripeW: .032 });
 /* Painting a garment onto the real person: each pixel of the body texture is traced back to where it sits on the body (torso, upper arm or
    forearm; its height, its side, front or back, measured in metres from the chest), the shirt fabric is told apart from skin and the khaki shorts
    by its color, and the new garment is painted in, keeping the original fabric's folds and shading. */
@@ -4981,7 +4999,73 @@ function attachReal(root){ const u = root.userData, s = SkeletonUtils.clone(REAL
     const nw = W(B.neck).addScaledVector(up, HD.up).addScaledVector(fwd, HD.fw); hood.position.copy(nw); hood.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, up, fwd)); s.add(hood); B.spine2.attach(hood); }
   const eyes = [bn('Bip01 LEye'), bn('Bip01 REye')], mount = new THREE.Object3D();   // (where sunglasses go: between the eyes, facing forward, riding on the head)
   { const mid = eyes[0] && eyes[1] ? W(eyes[0]).add(W(eyes[1])).multiplyScalar(.5) : W(B.head).addScaledVector(up, .099).addScaledVector(fwd, .086); mount.position.copy(mid.addScaledVector(fwd, SHADES_FIT.fw).addScaledVector(up, SHADES_FIT.up)); mount.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, up, fwd)); s.add(mount); B.head.attach(mount); }
-  return u.real = { s, B, bindQ, hipH, rest, hide, follow, muK: '', bodyMat, origMap, hood, mount, shirt: undefined, shades: undefined }; }
+  const headAcc = new THREE.Group(); { const hw = W(B.head).addScaledVector(up, .105); headAcc.position.copy(hw); headAcc.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, up, fwd)); s.add(headAcc); B.head.attach(headAcc); }
+  const neckAcc = new THREE.Group(); { const nw = W(B.neck).addScaledVector(up, .01); neckAcc.position.copy(nw); neckAcc.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, up, fwd)); s.add(neckAcc); B.spine2.attach(neckAcc); }
+  const backAcc = new THREE.Group(); { const bw = W(B.spine2).addScaledVector(fwd, -.14); backAcc.position.copy(bw); backAcc.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, up, fwd)); s.add(backAcc); B.spine2.attach(backAcc); }
+  return u.real = { s, B, bindQ, hipH, rest, hide, follow, muK: '', bodyMat, origMap, hood, mount, headAcc, neckAcc, backAcc, shirt: undefined, shades: undefined, npcAcc: '' }; }
+function buildNpcLook(idx, winter = false){
+  const SHIRTS = winter
+    ? ['g:npc_winter_navy', 'g:npc_winter_burgundy', 'g:npc_winter_forest', 'g:npc_winter_cream', 'g:npc_winter_plum', 'g:pt_better_sweater', 'g:ad_track', 'g:alo_accolade', 'g:lu_define', 'g:by_spacedye']
+    : ['g:alo_accolade', 'g:npc_street_olive', 'g:npc_street_coral', 'g:npc_street_mustard', 'g:npc_street_denim', 'g:npc_street_plaid', 'g:npc_street_stripe', 'g:pier_tee_teal', 'g:sm_tee', 'g:dodgers_tee', 'g:uq_ut', 'g:uq_airism_polo', 'g:pt_p6', 'g:by_featherweight', 'g:lu_metal_vent', 'g:pink_hoodie', 'g:ad_trefoil', 'g:wilson_tee'];
+  const SHADE_KEYS = [null, null, 'sg:rb_wayfarer', 'sg:rb_aviator', 'sg:oak_holbrook', null, 'sg:rb_round', 'sg:beach_pink', 'sg:oak_frogskins', null];
+  const HEADS = winter
+    ? ['beanie', 'beanie', 'beanie', 'bun', 'cap', 'long', 'beanie', 'ponytail']
+    : ['none', 'cap', 'long', 'bun', 'none', 'ponytail', 'sunhat', 'cap', 'beanie', 'long', 'none', 'bun'];
+  const HAT_COLS = ['#c62828', '#1f3b6f', '#2e5c46', '#d8a24a', '#24272c', '#7a3e6b', '#d97b59', '#ede6d6', '#3d7a8a'];
+  const HAIR_COLS = ['#1c1614', '#3b281c', '#6b4428', '#a87d48', '#2a1f1b', '#8d482a', '#d4b47c'];
+  const SCARF_COLS = ['#c62828', '#ede6d6', '#1e4e79', '#d89b38', '#2e6b48', '#8e3b5a'];
+  const h = (idx*2654435761) >>> 0;
+  return {
+    shirt: SHIRTS[idx % SHIRTS.length],
+    shades: winter ? (idx % 5 === 0 ? SHADE_KEYS[idx % SHADE_KEYS.length] : null) : SHADE_KEYS[(idx*3) % SHADE_KEYS.length],
+    head: HEADS[(idx*5 + (h & 7)) % HEADS.length],
+    hatCol: HAT_COLS[(idx*3 + 1) % HAT_COLS.length],
+    hairCol: HAIR_COLS[(idx*7 + 2) % HAIR_COLS.length],
+    scarf: winter ? SCARF_COLS[idx % SCARF_COLS.length] : null,
+    pack: !winter && (idx % 4 === 1) ? HAT_COLS[(idx*5) % HAT_COLS.length] : null,
+    sx: .90 + ((h & 15)/15)*.19,
+    sy: .90 + (((h >> 4) & 15)/15)*.17,
+    sz: .90 + (((h >> 8) & 15)/15)*.18
+  };
+}
+function applyNpcAcc(R, L){
+  const key = L ? `${L.head}|${L.hatCol}|${L.hairCol}|${L.scarf || ''}|${L.pack || ''}` : '';
+  if (R.npcAcc === key) return; R.npcAcc = key;
+  for (const grp of [R.headAcc, R.neckAcc, R.backAcc]) while (grp.children.length) grp.remove(grp.children[0]);
+  if (!L) return;
+  const hm = std(L.hatCol, .82), hairM = std(L.hairCol, .78);
+  if (L.head === 'beanie'){
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(.108, 14, 10, 0, TAU, 0, Math.PI*.6), hm); cap.position.set(0, .01, -.005); R.headAcc.add(cap);
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(.102, .018, 6, 16), hm); cuff.rotation.x = Math.PI/2; cuff.position.set(0, .018, -.005); R.headAcc.add(cuff);
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(.032, 8, 6), std(0xf2efe8, .92)); pom.position.set(0, .125, -.01); R.headAcc.add(pom);
+  } else if (L.head === 'cap'){
+    const cr = new THREE.Mesh(new THREE.SphereGeometry(.104, 14, 8, 0, TAU, 0, Math.PI*.52), hm); cr.position.set(0, .015, -.005); R.headAcc.add(cr);
+    const brim = new THREE.Mesh(new THREE.BoxGeometry(.16, .012, .11), hm); brim.position.set(0, .018, .095); brim.rotation.x = .08; R.headAcc.add(brim);
+  } else if (L.head === 'sunhat'){
+    const cr = new THREE.Mesh(new THREE.CylinderGeometry(.092, .102, .07, 14), std(0xd8c398, .9)); cr.position.set(0, .05, -.005); R.headAcc.add(cr);
+    const br = new THREE.Mesh(new THREE.CylinderGeometry(.21, .22, .012, 18), std(0xd8c398, .9)); br.position.set(0, .02, -.005); R.headAcc.add(br);
+  } else if (L.head === 'bun'){
+    const top = new THREE.Mesh(new THREE.SphereGeometry(.102, 12, 8, 0, TAU, 0, Math.PI*.58), hairM); top.position.set(0, .01, -.01); R.headAcc.add(top);
+    const bun = new THREE.Mesh(new THREE.SphereGeometry(.052, 10, 8), hairM); bun.position.set(0, .095, -.075); R.headAcc.add(bun);
+  } else if (L.head === 'ponytail'){
+    const top = new THREE.Mesh(new THREE.SphereGeometry(.102, 12, 8, 0, TAU, 0, Math.PI*.58), hairM); top.position.set(0, .01, -.01); R.headAcc.add(top);
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(.032, .018, .22, 8), hairM); tail.position.set(0, -.03, -.115); tail.rotation.x = .32; R.headAcc.add(tail);
+  } else if (L.head === 'long'){
+    const top = new THREE.Mesh(new THREE.SphereGeometry(.104, 12, 8, 0, TAU, 0, Math.PI*.6), hairM); top.position.set(0, .01, -.01); R.headAcc.add(top);
+    const bk = new THREE.Mesh(new THREE.BoxGeometry(.18, .24, .065), hairM); bk.position.set(0, -.08, -.075); R.headAcc.add(bk);
+    for (const sx of [-1, 1]){ const sd = new THREE.Mesh(new THREE.BoxGeometry(.038, .22, .085), hairM); sd.position.set(sx*.092, -.07, -.015); R.headAcc.add(sd); }
+  }
+  if (L.scarf){
+    const scM = std(L.scarf, .88);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.088, .028, 8, 16), scM); ring.rotation.x = Math.PI/2; R.neckAcc.add(ring);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(.065, .24, .026), scM); tail.position.set(.045, -.12, .078); tail.rotation.z = -.12; R.neckAcc.add(tail);
+  }
+  if (L.pack){
+    const pkM = std(L.pack, .82);
+    const bag = new THREE.Mesh(new THREE.BoxGeometry(.25, .34, .12), pkM); bag.position.set(0, -.04, -.04); R.backAcc.add(bag);
+    const pocket = new THREE.Mesh(new THREE.BoxGeometry(.19, .14, .035), std(0x1f2226, .75)); pocket.position.set(0, -.11, -.105); R.backAcc.add(pocket);
+  }
+}
 function humanSync(m){ const u = m.userData; if (u.kind !== 'swimmer') return; if (!REAL.glb && !REAL.off) loadReal(); if (!REAL.on()){ if (u.real && u.real.s.visible){ u.real.s.visible = false; u.real.layered = false; for (const o of u.real.hide) o.layers.set(0); } return; }   // (the simple figure comes back)
   const R = u.real || attachReal(m); if (!R){ REAL.off = true; return; } const { s, B } = R; if (s.parent !== m.parent && m.parent) m.parent.add(s); s.visible = m.visible; if (!m.visible) return;
   if (!R.layered){ R.layered = true; for (const o of R.hide) o.layers.set(31); }   // (the simple figure's meshes go to a layer no camera draws, whatever the clothes code does with them)
@@ -4991,8 +5075,9 @@ function humanSync(m){ const u = m.userData; if (u.kind !== 'swimmer') return; i
   _rm.makeBasis(lf, upv, fw); s.quaternion.setFromRotationMatrix(_rm).multiply(R.bindQ); s.position.set(0, 0, 0); s.updateMatrixWorld(true);
   const pw = B.pelvis.getWorldPosition(new THREE.Vector3()), target = hip.clone().addScaledVector(upv, R.hipH - .9); s.position.copy(target.sub(pw)); s.updateMatrixWorld(true);
   for (const [b, q] of R.rest) b.quaternion.copy(q);
-  // weight and muscle: a thicker waist and chest
-  { const ch = chubNow(), mu = muscleNow(); s.scale.set(1 + .1*ch + .06*mu, 1, 1 + .16*ch + .04*mu); s.updateMatrixWorld(true); }   // (a fuller figure, more in the belly; broader with muscle)
+  // weight and muscle (player's fitness/chub, or individual NPC height & body build so every pedestrian looks different!)
+  if (u.npcLook){ const L = u.npcLook; s.scale.set(L.sx, L.sy, L.sz); s.updateMatrixWorld(true); }
+  else { const ch = chubNow(), mu = muscleNow(); s.scale.set(1 + .1*ch + .06*mu, 1, 1 + .16*ch + .04*mu); s.updateMatrixWorld(true); }   // (a fuller figure, more in the belly; broader with muscle)
   const aim = (bone, child, from, to) => { bone.updateMatrixWorld(true); const a = bone.getWorldPosition(new THREE.Vector3()), cur = child.getWorldPosition(new THREE.Vector3()).sub(a).normalize(), want = to.clone().sub(from).normalize(); if (want.lengthSq() < 1e-6) return;
     _rq.setFromUnitVectors(cur, want); bone.getWorldQuaternion(_rq2); _rq2.premultiply(_rq); const pq = bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert(); bone.quaternion.copy(pq.multiply(_rq2)); bone.updateMatrixWorld(true); };
   const v = () => new THREE.Vector3();
@@ -5002,6 +5087,7 @@ function humanSync(m){ const u = m.userData; if (u.kind !== 'swimmer') return; i
   { const want = m === player ? (save.wear?.shirt ?? null) : (u.otherWear?.shirt ?? null); if (R.shirt !== want && R.bodyMat && RTEX.prep){ R.shirt = want; let id = null; if (want?.startsWith?.('g:')) id = want.slice(2); else if (want){ id = 'plain:' + want; if (!GARMENTS[id]) garment(id, 'tee', want); }
       R.bodyMat.map = id ? garmentTexture(id) || R.origMap : R.origMap; R.bodyMat.needsUpdate = true; const G = id && GARMENTS[id]; R.hood.visible = G?.type === 'hoodie'; if (R.hood.visible) R.hood.children[0].material.color.set(G.col); } }
   { const want = (m === player ? save.wear?.shades : u.otherWear?.shades) || null; if (R.shades !== want){ R.shades = want; for (const c of [...R.mount.children]) R.mount.remove(c); const sg = shadesOf(want); if (sg) R.mount.add(buildShades(sg)); } }   // sunglasses on the real face
+  applyNpcAcc(R, u.npcLook || null);
   // gear the player wears moves to the real head (and back)
   const headW = B.head.getWorldPosition(new THREE.Vector3()).addScaledVector(upv, .1), rigHead = P(u.body, .64, 0, 0, v()), dl = u.body.worldToLocal(headW.clone()).sub(u.body.worldToLocal(rigHead.clone()));
   for (const f of R.follow) f.o.position.copy(f.base).add(dl); }
@@ -5993,7 +6079,7 @@ function sfPeopleStep(dt){ const C = SF.people; if (!C) return; const o = ocean,
     const Z = new THREE.Matrix4().makeScale(0, 0, 0); SF_REAL.pool.forEach((m, k) => { const v = near[k]; if (!v){ if (m.visible){ m.visible = false; humanSync(m); } return; } const [, i, p] = v;
       C.mb.setMatrixAt(i, Z); C.mh.setMatrixAt(i, Z); C.ml.setMatrixAt(i, Z); m.visible = true;
       m.position.set(SF.X + p.cx, L + 1.2, SF.Z - p.cy); m.rotation.set(0, p.cyaw, Math.PI/2);
-      if (m.userData.npcK !== i){ m.userData.npcK = i; const wear = { shirt: ['#1f3b6f', '#b71c1c', '#2e7d4f', '#3a3a3c', '#e68a1f'][(i*7) % 5], shoes: '#2b2b2b', shades: null }; m.userData.otherWear = wear; showGear(m, () => false, true, wear); }
+      if (m.userData.npcK !== i){ m.userData.npcK = i; const L = buildNpcLook(i, false); m.userData.npcLook = L; const wear = { shirt: L.shirt, shoes: '#2b2b2b', shades: L.shades }; m.userData.otherWear = wear; showGear(m, () => false, true, wear); }
       poseWalk(m, p.mv ? time*7.5 + p.ph*6 : 0, p.mv); humanSync(m); }); }
   else for (const m of SF_REAL.pool) if (m.visible){ m.visible = false; humanSync(m); }
   C.mb.instanceMatrix.needsUpdate = C.mh.instanceMatrix.needsUpdate = C.ml.instanceMatrix.needsUpdate = true; }
@@ -7631,7 +7717,7 @@ function somaPeopleStep(dt, force){ const C = SOMA_PEOPLE.list; if (!C) return; 
       C.mb.setMatrixAt(i, Z); C.mh.setMatrixAt(i, Z); C.ml.setMatrixAt(i, Z);   // (its simple shape steps aside)
       const [x, y] = mqXY(a, b), [dx, dy] = mqXY(q.ua*q.dir, q.ub*q.dir), ang = Math.atan2(-dy, dx), moving = !(Math.hypot(a + q.ua*q.dir*.9 - pa, b + q.ub*q.dir*.9 - pb) < 1.2); m.visible = true;
       m.position.set(...C.W3(x, y, packGround(C.pk, x, y) + 1.2)); m.rotation.set(0, -ang, Math.PI/2);   /* (stood up, as a player on land is) */
-      if (m.userData.npcK !== i){ m.userData.npcK = i; const wear = { shirt: ['#1f3b6f', '#b71c1c', '#2e7d4f', '#3a3a3c', '#e68a1f'][(i*7) % 5], shoes: '#2b2b2b', shades: null }; m.userData.otherWear = wear; showGear(m, () => false, true, wear); }   /* (five tee colors: each is one painted texture, shared) */
+      if (m.userData.npcK !== i){ m.userData.npcK = i; const L = buildNpcLook(i, false); m.userData.npcLook = L; const wear = { shirt: L.shirt, shoes: '#2b2b2b', shades: L.shades }; m.userData.otherWear = wear; showGear(m, () => false, true, wear); }   /* (five tee colors: each is one painted texture, shared) */
       poseWalk(m, moving ? time*7.5 + q.ph*6 : 0, moving); humanSync(m); }); }
   else for (const m of SOMA_REAL.pool) if (m.visible){ m.visible = false; humanSync(m); }
   C.mb.instanceMatrix.needsUpdate = C.mh.instanceMatrix.needsUpdate = C.ml.instanceMatrix.needsUpdate = C.mg.instanceMatrix.needsUpdate = true; }
@@ -10345,7 +10431,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     if (Math.abs(a[0] - b[0]) > .6 || Math.abs(a[1] - b[1]) < .5) return null; const sm = (a[0] + b[0])/2, side = Math.abs(sm - PROM.s0) < 2.6 ? -1 : Math.abs(sm - PROM.s1) < 2.6 ? 1 : 0; if (!side) return null;
     const R = promRooms().filter(r => r.side === side && r.t1 > Math.min(a[1], b[1]) && r.t0 < Math.max(a[1], b[1])); if (!R.length) return null;
     const f = t => clamp((t - a[1])/(b[1] - a[1]), 0, 1), fs = [0, 1]; for (const r of R) fs.push(f(r.t0), f(r.t1)); const F = [...new Set(fs)].sort((x, y) => x - y), out = [];
-    for (let i = 0; i < F.length - 1; i++){ if (F[i + 1] - F[i] < 1e-4) continue; const tm = lerp(a[1], b[1], (F[i] + F[i + 1])/2), r = R.find(r => tm > r.t0 && tm < r.t1); out.push([F[i], F[i + 1], r ? r.floor + 3.5 : null]); }
+    for (let i = 0; i < F.length - 1; i++){ if (F[i + 1] - F[i] < 1e-4) continue; const tm = lerp(a[1], b[1], (F[i] + F[i + 1])/2), r = R.find(r => tm > r.t0 && tm < r.t1); out.push([F[i], F[i + 1], r ? r.floor + (r.openH || 3.5) : null]); }
     return out; };
   for (const b of CITY.bldgs){ const [s0, t0, s1, t1] = b.box, sc = (s0 + s1)/2, tc = (t0 + t1)/2;
     if (sc > -70 && sc < 60 && tc > 0 && tc < 90){ b.noRoof = true; continue; }
@@ -10667,7 +10753,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     parkCar({ x, y, ang: Math.atan2(y2 - y, x2 - x), h: walkH(x, y), color: col, type: streetModels[idx % streetModels.length] }); }
 }
 // ---- the 3rd Street Promenade: shopfronts with awnings and signs, the dinosaur topiary fountains, benches, lamps, bollards and people ----
-const PROM_STORES = [[-1,-801.0,"JOHN REED Fitness",0],[-1,-777.3,"1212 Santa Monica",1],[-1,-763.1,"Chipotle",1],[-1,-756.4,"For Lease",0],[-1,-749.6,"For Lease",0],[-1,-729.5,"Outlandish",0],[-1,-716.0,"Museum of Illusions",0],[-1,-687.4,"Cabo Cantina",1],[-1,-672.7,"Sephora",0],[-1,-664.6,"The Cube VR",0],[-1,-652.4,"For Lease",0],[-1,-604.8,"Stefano's Pizzeria",1],[-1,-593.0,"AMC Santa Monica 7",2],[-1,-572.0,"The Coffee Bean & Tea Leaf",1],[-1,-557.0,"Barnes & Noble",0],[-1,-524.3,"Dragon Alley Kitchen & Burgers (coming soon)",0],[-1,-521.1,"For Lease",0],[-1,-517.9,"Skechers",0],[-1,-508.8,"Sunglass Hut",0],[-1,-505.6,"Gallini",0],[-1,-480.6,"Zara",0],[-1,-477.4,"Surrender Tattoo",0],[-1,-474.2,"Wonders of the World",0],[-1,-471.0,"Lids",0],[-1,-464.5,"BROT (coming soon)",0],[-1,-461.3,"Oakley",0],[-1,-454.9,"Seasons By",0],[-1,-451.7,"Starbucks",1],[-1,-438.4,"For Lease",0],[-1,-388.0,"For Lease",0],[-1,-382.4,"TurboTax (coming soon)",0],[-1,-365.4,"El Husuba",1],[-1,-352.8,"Bruxie",1],[-1,-345.9,"Vans",0],[-1,-342.4,"MINISO",0],[-1,-332.6,"Alo",0],[-1,-322.3,"Sephora (moving here soon)",0],[-1,-306.8,"JD Sports",0],[-1,-286.1,"Urban Outfitters",0],[-1,-260.3,"TMNT Pizzeria",1],[-1,-247.0,"PacSun",0],[-1,-240.5,"Santa Monica Souvenirs",0],[-1,-237.2,"For Lease",0],[-1,-230.7,"McConnell's",1],[-1,-224.8,"Google Store",0],[0,-653.0,"Odd One Out",1],[0,-395.7,"Ugo",1],[1,-810.2,"For Lease",0],[1,-769.1,"For Lease",0],[1,-757.3,"Santa Monica Art Museum",0],[1,-739.6,"For Lease",0],[1,-733.8,"For Lease",0],[1,-722.0,"PicklePop",0],[1,-701.9,"Ugo Trattoria",1],[1,-695.2,"Temen (coming soon)",0],[1,-688.5,"For Lease",0],[1,-675.1,"For Lease",0],[1,-668.4,"For Lease",0],[1,-655.0,"Casa Martin",1],[1,-638.3,"Foot Locker",0],[1,-602.2,"Victoria's Secret",0],[1,-593.9,"For Lease",0],[1,-554.4,"Holey Moley",0],[1,-539.1,"Silverlake Ramen",1],[1,-533.0,"Yogurtland",1],[1,-526.8,"Cherokee of California",0],[1,-520.5,"Abercrombie & Fitch",0],[1,-515.4,"Sole & Laces",0],[1,-513.7,"For Lease",0],[1,-512.0,"2bella",0],[1,-510.3,"Adidas",0],[1,-484.9,"Dodgers Clubhouse",0],[1,-476.4,"Patagonia",0],[1,-462.0,"Wilson",0],[1,-453.0,"Barney's Beanery",1],[1,-446.0,"Cotti Coffee (coming soon)",0],[1,-439.0,"For Lease",0],[1,-397.5,"Raising Cane's",1],[1,-392.7,"For Lease",0],[1,-387.8,"For Lease",0],[1,-383.0,"Sunsations",0],[1,-375.9,"Beyond Yoga",0],[1,-368.0,"Puzzle Zoo",0],[1,-365.0,"Aldo",0],[1,-346.0,"Apple Store",0],[1,-322.5,"For Lease",0],[1,-314.9,"The New York Sewing Center (coming soon)",0],[1,-303.5,"Uniqlo",0],[1,-290.3,"Culto",0],[1,-281.3,"For Lease",0],[1,-258.9,"Gacha & Catch",0],[1,-255.7,"For Lease",0],[1,-234.2,"For Lease",0],[1,-221.9,"Lululemon",0]];   // every shop on the Promenade, from thirdstreetoccupancy.com (Nov 2026): [side (-1 ocean side, the even numbers; 1 inland, the odd; 0 the pavilions down the middle), t, name, 1 food / 2 movies]. Where each one is: in address order between the ones we know from OpenStreetMap
+const PROM_STORES = [[-1,-801.0,"JOHN REED Fitness",0],[-1,-777.3,"1212 Santa Monica",1],[-1,-763.1,"Chipotle",1],[-1,-756.4,"For Lease",0],[-1,-749.6,"For Lease",0],[-1,-729.5,"Outlandish",0],[-1,-716.0,"Museum of Illusions",0],[-1,-687.4,"Cabo Cantina",1],[-1,-672.7,"Sephora",0],[-1,-664.6,"The Cube VR",0],[-1,-652.4,"For Lease",0],[-1,-604.8,"Stefano's Pizzeria",1],[-1,-593.0,"AMC Santa Monica 7",2],[-1,-572.0,"The Coffee Bean & Tea Leaf",1],[-1,-557.0,"Barnes & Noble",0],[-1,-524.3,"Dragon Alley Kitchen & Burgers (coming soon)",0],[-1,-521.1,"For Lease",0],[-1,-517.9,"Skechers",0],[-1,-508.8,"Sunglass Hut",0],[-1,-505.6,"Gallini",0],[-1,-494.5,"Zara",0],[-1,-484.5,"Surrender Tattoo",0],[-1,-478.6,"Wonders of the World",0],[-1,-472.7,"Lids",0],[-1,-466.3,"BROT (coming soon)",0],[-1,-460.3,"Oakley",0],[-1,-454.5,"Seasons By",0],[-1,-448.3,"Starbucks",1],[-1,-435.5,"For Lease",0],[-1,-388.0,"For Lease",0],[-1,-382.4,"TurboTax (coming soon)",0],[-1,-365.4,"El Husuba",1],[-1,-352.8,"Bruxie",1],[-1,-345.9,"Vans",0],[-1,-342.4,"MINISO",0],[-1,-332.6,"Alo",0],[-1,-322.3,"Sephora (moving here soon)",0],[-1,-306.8,"JD Sports",0],[-1,-286.1,"Urban Outfitters",0],[-1,-260.3,"TMNT Pizzeria",1],[-1,-247.0,"PacSun",0],[-1,-240.5,"Santa Monica Souvenirs",0],[-1,-237.2,"For Lease",0],[-1,-230.7,"McConnell's",1],[-1,-224.8,"Google Store",0],[0,-653.0,"Odd One Out",1],[0,-395.7,"Ugo",1],[1,-810.2,"For Lease",0],[1,-769.1,"For Lease",0],[1,-757.3,"Santa Monica Art Museum",0],[1,-739.6,"For Lease",0],[1,-733.8,"For Lease",0],[1,-722.0,"PicklePop",0],[1,-701.9,"Ugo Trattoria",1],[1,-695.2,"Temen (coming soon)",0],[1,-688.5,"For Lease",0],[1,-675.1,"For Lease",0],[1,-668.4,"For Lease",0],[1,-655.0,"Casa Martin",1],[1,-638.3,"Foot Locker",0],[1,-602.2,"Victoria's Secret",0],[1,-593.9,"For Lease",0],[1,-554.4,"Holey Moley",0],[1,-539.1,"Silverlake Ramen",1],[1,-533.0,"Yogurtland",1],[1,-526.8,"Cherokee of California",0],[1,-520.5,"Abercrombie & Fitch",0],[1,-515.4,"Sole & Laces",0],[1,-513.7,"For Lease",0],[1,-512.0,"2bella",0],[1,-510.3,"Adidas",0],[1,-484.9,"Dodgers Clubhouse",0],[1,-476.4,"Patagonia",0],[1,-462.0,"Wilson",0],[1,-453.0,"Barney's Beanery",1],[1,-446.0,"Cotti Coffee (coming soon)",0],[1,-439.0,"For Lease",0],[1,-397.5,"Raising Cane's",1],[1,-392.7,"For Lease",0],[1,-387.8,"For Lease",0],[1,-383.0,"Sunsations",0],[1,-375.9,"Beyond Yoga",0],[1,-368.0,"Puzzle Zoo",0],[1,-365.0,"Aldo",0],[1,-346.0,"Apple Store",0],[1,-322.5,"For Lease",0],[1,-314.9,"The New York Sewing Center (coming soon)",0],[1,-303.5,"Uniqlo",0],[1,-290.3,"Culto",0],[1,-281.3,"For Lease",0],[1,-258.9,"Gacha & Catch",0],[1,-255.7,"For Lease",0],[1,-234.2,"For Lease",0],[1,-221.9,"Lululemon",0]];   // every shop on the Promenade, from thirdstreetoccupancy.com (Nov 2026): [side (-1 ocean side, the even numbers; 1 inland, the odd; 0 the pavilions down the middle), t, name, 1 food / 2 movies]. Where each one is: in address order between the ones we know from OpenStreetMap
 const PROM_START = [653, -428];   // where every trip starts: the Promenade at Santa Monica Boulevard, facing up the block toward the two big ivy sauropods (Kevin's pick)
 const PROM_DINOS = [[653, -240, 'tri'], [653, -523, 'sauro', 1], [653, -494, 'sauro', -1], [653, -797, 'tri'], [653, -290, 'stego']];   // (down the middle. The Lalannes' 1989 dinosaurs: the two big ivy sauropods, Apatosaurus and Diplodocus, stand nose to nose on raised lawns in the 1300 block (photos, Sept 2022); the triceratops and stegosaurus fountains are toward Broadway (Waymarking). The exact spots and the Wilshire-end triceratops are guesses)
 // Walk into the shops: each one on the Promenade has a room behind its storefront (as deep as the building lets it, up to 9 m), with a door in
@@ -10745,7 +10831,7 @@ const BRAND_MENU = {   // what the real places sell (a few favorites each)
   'Crab Station': [M('🦀', 'Dungeness crab cocktail', 17), M('🥣', 'Clam chowder in a sourdough bread bowl', 12), M('🍤', 'Shrimp cocktail', 10)], "Frankie's Crab Stand": [M('🦀', 'Steamed Dungeness crab', 16), M('🥣', 'Clam chowder bread bowl', 12)], 'Supreme Crab': [M('🦀', 'Crab sandwich on sourdough', 15), M('🥣', 'Clam chowder', 9)],
   'Boudin Bakery': [M('🍞', 'Sourdough loaf', 8), M('🐢', 'Turtle-shaped sourdough', 10), M('🥣', 'Clam chowder in a bread bowl', 17)], 'In-N-Out Burger': [M('🍔', 'Double-Double', 7), M('🍔', 'Cheeseburger', 5), M('🍟', 'Fries', 3), M('🥤', 'Chocolate shake', 4, 'drink')],
   'Ghirardelli': [M('🍨', 'World Famous hot fudge sundae', 18), M('🍫', 'Chocolate squares', 6), M('☕', 'Hot cocoa', 6, 'drink')], 'Buena Vista Cafe': [M('🍳', 'Breakfast', 12), M('☕', 'Hot cocoa', 5, 'drink')], "Alioto's": [M('🐟', 'Fish and chips', 15), M('🦀', 'Cioppino', 20)], "Scoma's": [M('🐟', 'Sand dabs', 18), M('🦀', 'Crab cakes', 16)],
-  'Starbucks': [M('🍫', 'Hot chocolate', 6, 'drink'), M('🥤', 'Pink Drink', 7, 'drink'), M('🍭', 'Cake pop', 4), M('🥤', 'Frappuccino', 8, 'drink')],
+  'Starbucks': [M('☕', 'Caffè Latte', 6, 'drink'), M('🧋', 'Iced Caramel Macchiato', 7, 'drink'), M('☕', 'Cold Brew', 6, 'drink'), M('🥤', 'Pink Drink', 7, 'drink'), M('🥤', 'Frappuccino', 8, 'drink'), M('🍫', 'Hot Chocolate', 5, 'drink'), M('🥐', 'Butter Croissant', 4), M('🍭', 'Cake Pop', 4), M('🥪', 'Tomato & Mozzarella Panini', 8)],
   'The Coffee Bean & Tea Leaf': [M('🥤', 'Ice Blended', 8, 'drink'), M('☕', 'Hot cocoa', 6, 'drink'), M('🍪', 'Cookie', 4)],
   'Chipotle': [M('🌯', 'Burrito', 12), M('🌮', 'Tacos', 10), M('🥑', 'Chips & guac', 6)],
   "Raising Cane's": [M('🍗', 'Chicken fingers', 12), M('🍟', 'Crinkle fries', 5), M('🍋', 'Lemonade', 4, 'drink')],
@@ -11577,78 +11663,227 @@ function iceBuild(){ if (iceVis) return iceVis; const I = ICE, [S0, S1, T0, T1] 
   const zt = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw), sg = zt.x*(bx - cx) + zt.z*(by - cy) > 0 ? 1 : -1;   // (local x runs along s; local z along t, or against it)
   const L = (s, t, y = 0) => new THREE.Vector3(s - sc, y, sg*(t - tc)), add = (geo, mat, s, t, y) => { const m = new THREE.Mesh(geo, mat); m.position.copy(L(s, t, y)); g.add(m); return m; };
   const bx3 = (s0, s1, t0, t1, y0, y1, mat) => add(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), mat, (s0 + s1)/2, (t0 + t1)/2, (y0 + y1)/2);
-  const faceT = (m, toward) => { m.rotation.y = (toward < 0) === (sg > 0) ? Math.PI : 0; return m; }, faceS = (m, toward) => { m.rotation.y = toward*Math.PI/2; return m; };   // (turn a sign to face along t or along s)
+  const faceT = (m, toward) => { m.rotation.y = (toward < 0) === (sg > 0) ? Math.PI : 0; return m; }, faceS = (m, toward) => { m.rotation.y = toward*Math.PI/2; return m; };
   const M4 = new THREE.Matrix4(), C3 = new THREE.Color(), inst = (geo, mat, pts, cols) => { const im = new THREE.InstancedMesh(geo, mat, pts.length); pts.forEach(([s, t, y], k) => { const v = L(s, t, y); M4.makeTranslation(v.x, v.y, v.z); im.setMatrixAt(k, M4); if (cols) im.setColorAt(k, C3.setHex(cols[k % cols.length])); }); g.add(im); return im; };
-  const wood = std(0x9a7550, .8), white = std(0xf7f9fb, .5), glass = new THREE.MeshStandardMaterial({ color: 0xdff3ff, transparent: true, opacity: .25, roughness: .05, depthWrite: false }), dark = std(0x30363a, .6);
-  // the deck over the parking lot, with teal turf by the tents and in the Chill Zone
+  const deckTex = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#8b6847'; x.fillRect(0, 0, w, h); for (let r = 0; r < 8; r++){ x.fillStyle = r % 2 ? '#96724f' : '#805e3e'; x.fillRect(0, r*32 + 1, w, 30); x.fillStyle = 'rgba(40,24,10,.35)'; x.fillRect(0, r*32, w, 2); } }); deckTex.repeat.set(16, 16);
+  const wood = new THREE.MeshStandardMaterial({ map: deckTex, roughness: .82 }), woodS = std(0x8e6945, .8), white = std(0xf7f9fb, .45), glass = new THREE.MeshStandardMaterial({ color: 0xdff3ff, transparent: true, opacity: .24, roughness: .05, metalness: .15, depthWrite: false }), dark = std(0x262b30, .55, .25), alum = std(0xc6ccd2, .3, .72);
+  // 1. Timber deck over the 5th & Arizona parking lot with teal turf zones & accessible 5th Street entry ramp
   bx3(S0, S1, T0, T1, 0, .04, wood);
-  { let lo = 1e9; for (let s = S0; s <= S1 + ICE_RAMP; s += 2) for (let t = T0; t <= T1; t += 2) lo = Math.min(lo, landH(s, t)); const y0 = lo - h0 - .1, sk = std(0x6d5038, .9);   // wood skirting down to the lot all round
+  { let lo = 1e9; for (let s = S0; s <= S1 + ICE_RAMP; s += 2) for (let t = T0; t <= T1; t += 2) lo = Math.min(lo, landH(s, t)); const y0 = lo - h0 - .1, sk = std(0x5e4530, .9);
     bx3(S0, S1, T0 - .02, T0, y0, .04, sk); bx3(S0, S1, T1, T1 + .02, y0, .04, sk); bx3(S0 - .02, S0, T0, T1, y0, .04, sk); bx3(S1, S1 + .02, T0, T1, y0, .04, sk);
-    const e0 = I.ent[0], e1 = I.ent[1], gh = landH(S1 + ICE_RAMP, (e0 + e1)/2) - h0, ramp = add(new THREE.BoxGeometry(Math.hypot(ICE_RAMP, .04 - gh), .06, e1 - e0 + .6), wood, S1 + ICE_RAMP/2, (e0 + e1)/2, (.04 + gh)/2);   // the ramp
+    const e0 = I.ent[0], e1 = I.ent[1], gh = landH(S1 + ICE_RAMP, (e0 + e1)/2) - h0, ramp = add(new THREE.BoxGeometry(Math.hypot(ICE_RAMP, .04 - gh), .06, e1 - e0 + .6), woodS, S1 + ICE_RAMP/2, (e0 + e1)/2, (.04 + gh)/2);
     ramp.rotation.z = Math.atan2(.04 - gh, ICE_RAMP); }
-  for (const [a, b, c, d] of [[I.tents[0], I.tents[1], I.tents[2] - 1, T1], [S0, I.rinks[0].s0 - .3, I.rinks[0].t0, I.rinks[0].t1]]){ const q = add(new THREE.PlaneGeometry(b - a, d - c), std(0x2bb5a0, .95), (a + b)/2, (c + d)/2, .045); q.rotation.x = -Math.PI/2; }
-  // glass railings round the deck (open to 5th Street at the entrance)
-  const rail = (s0, s1, t0, t1) => { bx3(s0, s1, t0, t1, .04, 1.05, glass); bx3(s0 - .03, s1 + .03, t0 - .03, t1 + .03, 1.05, 1.11, wood); const n = Math.max(1, Math.round(Math.max(s1 - s0, t1 - t0)/2));
-    for (let k = 0; k <= n; k++){ const f = k/n, s = lerp(s0, s1, f), t = lerp(t0, t1, f); bx3(s - .04, s + .04, t - .04, t + .04, 0, 1.1, dark); } };
-  rail(S0, S1, T0, T0 + .08); rail(S0, S1, T1 - .08, T1); rail(S0, S0 + .08, T0, T1); rail(S1 - .08, S1, T0, I.ent[0]); rail(S1 - .08, S1, I.ent[1], T1);
-  // the rinks: ice, a white dasher with clear boards on top (a gate in each)
-  const iceM = new THREE.MeshStandardMaterial({ color: 0xeaf6ff, roughness: .12, metalness: .15 });
-  for (const R of I.rinks){ const ice = add(new THREE.PlaneGeometry(R.s1 - R.s0, R.t1 - R.t0), iceM, (R.s0 + R.s1)/2, (R.t0 + R.t1)/2, .07); ice.rotation.x = -Math.PI/2; ice.receiveShadow = true;
-    const side = (s0, s1, t0, t1) => { if (Math.abs(s1 - s0) < .01 || Math.abs(t1 - t0) < .01) return; bx3(s0, s1, t0, t1, 0, .55, white); bx3(s0, s1, t0, t1, .55, 1.25, glass); bx3(s0 - .02, s1 + .02, t0 - .02, t1 + .02, 1.25, 1.3, white); };
-    const w = .12, G = R.gate; side(R.s0 - w, R.s0, R.t0 - w, G.side === 's0' ? G.a : R.t1 + w); if (G.side === 's0') side(R.s0 - w, R.s0, G.b, R.t1 + w);
+  for (const [a, b, c, d] of [[I.tents[0], I.tents[1], I.tents[2] - 1, T1], [S0, I.rinks[0].s0 - .3, I.rinks[0].t0, I.rinks[0].t1]]){ const q = add(new THREE.PlaneGeometry(b - a, d - c), std(0x269d8e, .94), (a + b)/2, (c + d)/2, .045); q.rotation.x = -Math.PI/2; }
+  // 2. Real crisp white picket perimeter fencing along 5th Street & Arizona Ave lined with glowing warm-white mini lights (matched to real night photo!)
+  const picketPts = [], fenceLights = [];
+  const picketRun = (s0, s1, t0, t1) => {
+    bx3(s0, s1, t0, t1, .28, .35, white); bx3(s0, s1, t0, t1, .92, .99, white);
+    const len = Math.max(Math.abs(s1 - s0), Math.abs(t1 - t0)), n = Math.max(2, Math.round(len/.22));
+    for (let k = 0; k <= n; k++){ const f = k/n, s = lerp(s0, s1, f), t = lerp(t0, t1, f); picketPts.push([s, t, .58]); if (k % 2 === 0) fenceLights.push([s, t, 1.08]); }
+  };
+  picketRun(S0, S1, T0, T0 + .08); picketRun(S0, S1, T1 - .08, T1); picketRun(S0, S0 + .08, T0, T1);
+  picketRun(S1 - .08, S1, T0, I.ent[0]); picketRun(S1 - .08, S1, I.ent[1], T1);
+  inst(new THREE.BoxGeometry(.09, 1.08, .09), white, picketPts);
+  inst(new THREE.SphereGeometry(.038, 5, 4), new THREE.MeshBasicMaterial({ color: 0xffe9a8 }), fenceLights);
+  // 3. Realistic glossy scored ice surface (procedural frosted sheen + curved skate-blade scratches + cool glacial edges, matched to real Places photo!)
+  const iceTex = canvasTex(512, 512, (x, w, h) => {
+    const gr = x.createRadialGradient(w/2, h/2, 40, w/2, h/2, w*.65);
+    gr.addColorStop(0, '#eef7fc'); gr.addColorStop(.68, '#dff0fa'); gr.addColorStop(1, '#c3e0f2');
+    x.fillStyle = gr; x.fillRect(0, 0, w, h);
+    const R = mulberry(1324);
+    for (let k = 0; k < 48; k++){ x.fillStyle = `rgba(255,255,255,${.12 + R()*.18})`; x.beginPath(); x.ellipse(R()*w, R()*h, 24 + R()*70, 14 + R()*42, R()*TAU, 0, TAU); x.fill(); }
+    for (let k = 0; k < 420; k++){ x.strokeStyle = k % 3 === 0 ? 'rgba(170,210,238,.42)' : 'rgba(255,255,255,.55)'; x.lineWidth = .7 + R()*1.1; x.beginPath(); const cx2 = R()*w, cy2 = R()*h, rad = 18 + R()*95, a0 = R()*TAU; x.arc(cx2, cy2, rad, a0, a0 + .35 + R()*.9); x.stroke(); }
+  });
+  iceTex.repeat.set(3, 2);
+  const iceM = new THREE.MeshStandardMaterial({ map: iceTex, color: 0xf4fbff, roughness: .09, metalness: .22 });
+  // Santa Monica's iconic colorful diagonal-stripe dasher board wrap (navy, teal, coral, gold, violet, sky-blue ribbons + white Downtown Santa Monica banner!)
+  const boardTex = canvasTex(512, 128, (x, w, h) => {
+    x.fillStyle = '#142642'; x.fillRect(0, 0, w, h);
+    const cols = ['#1b3a6b', '#00a8b5', '#ef476f', '#ffd166', '#3a86ff', '#f7f9fb', '#8338ec', '#ff7b54'];
+    for (let k = -8; k < 24; k++){ x.fillStyle = cols[(k + 16) % cols.length]; x.beginPath(); x.moveTo(k*28, h); x.lineTo(k*28 + 18, h); x.lineTo(k*28 + 56, 0); x.lineTo(k*28 + 38, 0); x.fill(); }
+    x.fillStyle = 'rgba(255,255,255,.92)'; x.fillRect(184, 18, 144, 92);
+    x.fillStyle = '#0d4f7a'; x.font = '800 18px "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center'; x.fillText('DOWNTOWN', 256, 48); x.fillText('SANTA MONICA', 256, 72);
+    x.fillStyle = '#00a8b5'; x.font = '700 13px Arial, sans-serif'; x.fillText('ICE AT SANTA MONICA', 256, 94);
+  });
+  boardTex.repeat.set(2, 1);
+  const dashMat = new THREE.MeshStandardMaterial({ map: boardTex, roughness: .42, metalness: .08 });
+  const boardTexShort = boardTex.clone(); boardTexShort.repeat.set(1, 1); boardTexShort.needsUpdate = true;
+  const dashMatShort = new THREE.MeshStandardMaterial({ map: boardTexShort, roughness: .42, metalness: .08 });
+  const kickM = std(0x164a8a, .5), snowRimM = std(0xf2f8fd, .88);
+  for (const R of I.rinks){
+    const ice = add(new THREE.PlaneGeometry(R.s1 - R.s0, R.t1 - R.t0), iceM, (R.s0 + R.s1)/2, (R.t0 + R.t1)/2, .072); ice.rotation.x = -Math.PI/2; ice.receiveShadow = true;
+    const dMat = R.kids ? dashMatShort : dashMat;
+    const side = (s0, s1, t0, t1) => {
+      if (Math.abs(s1 - s0) < .01 || Math.abs(t1 - t0) < .01) return;
+      bx3(s0, s1, t0, t1, 0, .14, kickM);
+      bx3(s0 - .03, s1 + .03, t0 - .03, t1 + .03, .06, .13, snowRimM);   // subtle frosty shaved-ice edge
+      bx3(s0, s1, t0, t1, .14, .88, dMat);
+      bx3(s0, s1, t0, t1, .88, 1.48, glass);
+      bx3(s0 - .025, s1 + .025, t0 - .025, t1 + .025, 1.48, 1.54, white);
+      const len = Math.max(Math.abs(s1 - s0), Math.abs(t1 - t0)), np = Math.max(1, Math.round(len/2.4));
+      for (let k = 0; k <= np; k++){ const f = k/np, ps = lerp(s0, s1, f), pt = lerp(t0, t1, f); bx3(ps - .025, ps + .025, pt - .025, pt + .025, .86, 1.5, alum); }
+    };
+    const w = .14, G = R.gate;
+    side(R.s0 - w, R.s0, R.t0 - w, G.side === 's0' ? G.a : R.t1 + w); if (G.side === 's0') side(R.s0 - w, R.s0, G.b, R.t1 + w);
     side(R.s1, R.s1 + w, R.t0 - w, R.t1 + w); side(R.s0, R.s1, R.t0 - w, R.t0);
-    side(R.s0, G.side === 't1' ? G.a : R.s1, R.t1, R.t1 + w); if (G.side === 't1') side(G.b, R.s1, R.t1, R.t1 + w); }
-  { const k = add(new THREE.PlaneGeometry(2.2, .45), new THREE.MeshBasicMaterial({ map: labelTex("KIDS' RINK", '#e91e63', '#ffffff', 512, 104, 64) }), I.rinks[1].s0 - .14, (I.rinks[1].t0 + I.rinks[1].t1)/2 + 1.6, 1.6); faceS(k, -1); }
-  // the skate building (a clear plastic roof, a counter toward the rink, racks of skates inside)
-  { const [a, b, c, d] = I.hut; bx3(a, b, c, c + .12, 0, 1, white); bx3(a, a + 1.6, c, c + .12, 1, 2.7, white); bx3(b - 1.6, b, c, c + .12, 1, 2.7, white); bx3(a, b, d - .12, d, 0, 2.7, white); bx3(a, a + .12, c, d, 0, 2.7, white); bx3(b - .12, b, c, d, 0, 2.7, white);
-    bx3(a - .1, b + .1, c - .1, d + .1, 2.7, 2.78, new THREE.MeshStandardMaterial({ color: 0xe8f4ff, transparent: true, opacity: .35, roughness: .1, depthWrite: false }));
-    bx3(a + 1.6, b - 1.6, c - .35, c + .12, .95, 1.02, wood); bx3(a + 1.6, b - 1.6, c, c + .12, 2, 2.7, white);   // (the counter window)
-    for (let k = 0; k < 4; k++) bx3(a + .5, b - .5, d - .7, d - .2, .3 + k*.5, .34 + k*.5, dark); const sk = []; for (let k = 0; k < 4; k++) for (let s = a + .6; s < b - .6; s += .28) sk.push([s, d - .45, .45 + k*.5]);
-    inst(new THREE.BoxGeometry(.22, .14, .3), std(0x222222, .5), sk);
-    const sgn = add(new THREE.PlaneGeometry(3.2, .55), new THREE.MeshBasicMaterial({ map: labelTex('⛸️ SKATES', '#0d47a1', '#ffffff', 512, 88, 60) }), (a + b)/2, c - .02, 2.35); faceT(sgn, -1); }
-  // the fire pits, each with a ring of seats, right by the rink
-  const flames = []; for (const [s, t] of I.pits){ add(new THREE.CylinderGeometry(.8, .9, .45, 16), std(0x5d5d5d, .9), s, t, .25); const f = add(new THREE.ConeGeometry(.4, .9, 8), new THREE.MeshBasicMaterial({ color: 0xff8f00 }), s, t, .9); flames.push(f);
-    const f2 = add(new THREE.ConeGeometry(.22, .55, 7), new THREE.MeshBasicMaterial({ color: 0xffe082 }), s, t, .78); flames.push(f2);
-    for (let k = 0; k < 7; k++){ const a = k/7*TAU; bx3(s + Math.cos(a)*1.9 - .3, s + Math.cos(a)*1.9 + .3, t + Math.sin(a)*1.9 - .3, t + Math.sin(a)*1.9 + .3, 0, .45, std([0x8d6e63, 0xeceff1][k % 2], .9)); } }
-  // white tents along the far side (a table and chairs in each)
-  { const [a, b, c, d] = I.tents, n = 4, wd = (b - a)/n, tm = new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: .9, side: THREE.DoubleSide });
-    for (let k = 0; k < n; k++){ const s0 = a + k*wd + .1, s1 = s0 + wd - .2, sm = (s0 + s1)/2, tmid = (c + d)/2; bx3(s0, s1, d - .06, d, 0, 2.2, tm); bx3(s0, s0 + .05, c, d, 0, 2.2, tm); bx3(s1 - .05, s1, c, d, 0, 2.2, tm);
-      const roof = add(new THREE.ConeGeometry(Math.hypot(wd, d - c)/2*.98, 1.5, 4, 1, true), tm, sm, tmid, 2.95); roof.rotation.y = Math.PI/4; roof.scale.set(1, 1, (d - c)/wd);
-      bx3(sm - .45, sm + .45, tmid - .35, tmid + .35, .7, .75, wood); bx3(sm - .05, sm + .05, tmid - .05, tmid + .05, 0, .7, dark); for (const o2 of [-.7, .7]) bx3(sm + o2 - .2, sm + o2 + .2, tmid - .2, tmid + .2, 0, .45, white); } }
-  // the Chill Zone: beanbags, and a movie on the Bank of America wall across the alley
+    side(R.s0, G.side === 't1' ? G.a : R.s1, R.t1, R.t1 + w); if (G.side === 't1') side(G.b, R.s1, R.t1, R.t1 + w);
+  }
+  // 4 blue-and-white safety training cones + horizontal learner bar out on the main rink (exact match to real Places photo!)
+  const coneBlue = std(0x1976d2, .45);
+  for (const [cs, ct] of [[862.2, -595.2], [863.8, -595.2], [862.2, -597.4], [863.8, -597.4]]){
+    bx3(cs - .19, cs + .19, ct - .19, ct + .19, .07, .11, coneBlue);
+    add(new THREE.ConeGeometry(.14, .56, 10), coneBlue, cs, ct, .39);
+    add(new THREE.CylinderGeometry(.085, .105, .1, 10), white, cs, ct, .42);
+  }
+  bx3(862.2, 863.8, -596.35, -596.25, .28, .33, white);
+  // 3 adorable penguin skate-aid walkers on the kids' rink!
+  for (const [ps, pt, ry] of [[876.2, -581.2, .5], [878.8, -583.4, 2.2], [877.4, -580.6, -1.1]]){
+    const pg = new THREE.Group(); pg.position.copy(L(ps, pt, .08)); pg.rotation.y = ry;
+    const pb = new THREE.Mesh(new THREE.CylinderGeometry(.14, .18, .58, 10), std(0x162238, .4)); pb.position.y = .34; pg.add(pb);
+    const pbel = new THREE.Mesh(new THREE.CylinderGeometry(.11, .14, .44, 10), white); pbel.position.set(0, .32, .06); pg.add(pbel);
+    const phd = new THREE.Mesh(new THREE.SphereGeometry(.14, 10, 8), std(0x162238, .4)); phd.position.y = .68; pg.add(phd);
+    const pbk = new THREE.Mesh(new THREE.ConeGeometry(.04, .12, 6), std(0xff9800, .5)); pbk.rotation.x = Math.PI/2; pbk.position.set(0, .67, .15); pg.add(pbk);
+    const bar = new THREE.Mesh(new THREE.TorusGeometry(.16, .022, 6, 12, Math.PI), std(0x1976d2, .4)); bar.position.set(0, .66, -.12); bar.rotation.x = .3; pg.add(bar);
+    g.add(pg);
+  }
+  { const k = add(new THREE.PlaneGeometry(2.4, .48), new THREE.MeshBasicMaterial({ map: labelTex("KIDS' RINK", '#e91e63', '#ffffff', 512, 104, 62) }), I.rinks[1].s0 - .15, (I.rinks[1].t0 + I.rinks[1].t1)/2 + 1.6, 1.75); faceS(k, -1); }
+  // 4. ICONIC 4.2m WALK-THROUGH ILLUMINATED GOLDEN 3D STAR PHOTO SCULPTURE (exact match to real day & night photos!)
+  { const ss = 873.5, st = -587.6, starGrp = new THREE.Group(); starGrp.position.copy(L(ss, st, .05)); starGrp.rotation.y = .45;
+    const goldFrameM = std(0xd8b25c, .32, .72), goldGlowM = new THREE.MeshBasicMaterial({ color: 0xfff0b3 });
+    for (const bx2 of [-.95, .95]){ const bp = new THREE.Mesh(new THREE.CylinderGeometry(.42, .44, .05, 16), goldFrameM); bp.position.set(bx2, .025, 0); starGrp.add(bp); }
+    const starPts = (rad, offY) => Array.from({ length: 10 }, (_, k) => { const a = Math.PI/2 + k*Math.PI/5, r = k % 2 === 0 ? rad : rad*.42; return [Math.cos(a)*r, offY + Math.sin(a)*r]; });
+    const outP = starPts(2.15, 1.98), inP = starPts(1.05, 1.98), starDots = [];
+    for (const pts of [outP, inP]) for (let k = 0; k < 10; k++){
+      const [x0, y0] = pts[k], [x1, y1] = pts[(k + 1) % 10], len = Math.hypot(x1 - x0, y1 - y0), ang = Math.atan2(y1 - y0, x1 - x0);
+      for (const z of [-.18, .18]){ const bar = new THREE.Mesh(new THREE.BoxGeometry(len, .08, .06), goldFrameM); bar.position.set((x0 + x1)/2, (y0 + y1)/2, z); bar.rotation.z = ang; starGrp.add(bar); }
+      const fill = new THREE.Mesh(new THREE.BoxGeometry(len, .06, .34), goldGlowM); fill.position.set((x0 + x1)/2, (y0 + y1)/2, 0); fill.rotation.z = ang; starGrp.add(fill);
+      for (let j = 0; j < 6; j++) starDots.push([lerp(x0, x1, j/6), lerp(y0, y1, j/6), (j % 2 ? .2 : -.2)]);
+    }
+    const dotIM = new THREE.InstancedMesh(new THREE.SphereGeometry(.032, 5, 4), goldGlowM, starDots.length);
+    starDots.forEach(([x, y, z], k) => { M4.makeTranslation(x, y, z); dotIM.setMatrixAt(k, M4); });
+    starGrp.add(dotIM); g.add(starGrp); }
+  // 5. ICONIC FROSTED-ACRYLIC 'Ice AT SANTA MONICA' UPLIT CORNER SIGN (exact match to real photo!) + crisp white 'Ice' backdrop wall
+  { const iceSignTex = canvasTex(512, 256, (x, w, h) => {
+      const gd = x.createLinearGradient(0, 0, 0, h); gd.addColorStop(0, '#eef7fd'); gd.addColorStop(1, '#cbe6f7'); x.fillStyle = gd; x.beginPath(); x.roundRect(10, 12, w - 20, h - 24, 34); x.fill();
+      x.strokeStyle = '#0d5cc2'; x.lineWidth = 7; x.stroke();
+      // snowflake on left
+      x.save(); x.translate(92, 118); x.strokeStyle = '#1b98e0'; x.lineWidth = 5;
+      for (let k = 0; k < 6; k++){ const a = k*Math.PI/3; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a)*54, Math.sin(a)*54); x.stroke(); }
+      x.restore();
+      x.fillStyle = '#0d5cc2'; x.font = 'italic 900 132px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Ice', 302, 108);
+      x.font = '800 28px "Helvetica Neue", Arial, sans-serif'; x.fillText('AT SANTA MONICA', 302, 198);
+    }, false);
+    const sg1 = add(new THREE.PlaneGeometry(3.8, 1.9), new THREE.MeshBasicMaterial({ map: iceSignTex, transparent: true }), S1 - .1, T0 + 2.4, 1.65); sg1.rotation.y = Math.PI*.72;
+    const sg2 = add(new THREE.PlaneGeometry(3.8, 1.9), new THREE.MeshBasicMaterial({ map: iceSignTex, transparent: true }), S1 - .1, T0 + 2.4, 1.65); sg2.rotation.y = -Math.PI*.28;
+    // crisp white rink-side 'Ice' backdrop wall behind north edge of rink (seen in night photo!)
+    bx3(S0 + 2, S0 + 18, T0 + .12, T0 + .32, 0, 3.3, white);
+    const backSgn = add(new THREE.PlaneGeometry(6.8, 2.2), new THREE.MeshBasicMaterial({ map: iceSignTex }), S0 + 10, T0 + .35, 2.05); faceT(backSgn, 1);
+    // icy-blue LED uplight strips washing the corner sign & rink perimeter
+    bx3(S1 - 1.2, S1 - .2, T0 + .8, T0 + 3.8, .05, .14, new THREE.MeshBasicMaterial({ color: 0x2299ff })); }
+  // 6. REAL WHITE ZAMBONI ICE RESURFACER parked beside the rink (exact match to real daytime photo!)
+  { const zm = new THREE.Group(); zm.position.copy(L(847.2, -609.0, .05)); zm.rotation.y = Math.PI/2;
+    const zW = std(0xf2f4f7, .35), zB = std(0x1652a0, .4), zD = std(0x22262a, .8);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.35, 3.4), zW); body.position.set(0, 1.0, .15); zm.add(body);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.89, .24, 3.42), zB); stripe.position.set(0, .92, .15); zm.add(stripe);
+    const cond = new THREE.Mesh(new THREE.BoxGeometry(1.98, .48, .82), std(0xb8c0c8, .3, .7)); cond.position.set(0, .28, -1.78); zm.add(cond);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(.55, .62, .52), zD); seat.position.set(-.45, 1.85, -1.05); zm.add(seat);
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(.22, .03, 6, 12), zD); wheel.position.set(-.45, 1.95, -.62); wheel.rotation.x = .6; zm.add(wheel);
+    const beacon = new THREE.Mesh(new THREE.CylinderGeometry(.08, .09, .14, 10), new THREE.MeshBasicMaterial({ color: 0xff9800 })); beacon.position.set(.52, 1.74, -.9); zm.add(beacon);
+    for (const [wx, wz] of [[-.92, 1.1], [.92, 1.1], [-.92, -1.0], [.92, -1.0]]){ const wh = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, .22, 12), zD); wh.rotation.z = Math.PI/2; wh.position.set(wx, .36, wz); zm.add(wh); }
+    g.add(zm); }
+  // 7. Skate Rental Pavilion (translucent frosted roof, check-in counter, skate racks & wooden lacing benches in front)
+  { const [a, b, c, d] = I.hut; bx3(a, b, c, c + .12, 0, 1, white); bx3(a, a + 1.5, c, c + .12, 1, 2.85, white); bx3(b - 1.5, b, c, c + .12, 1, 2.85, white); bx3(a, b, d - .12, d, 0, 2.85, white); bx3(a, a + .12, c, d, 0, 2.85, white); bx3(b - .12, b, c, d, 0, 2.85, white);
+    bx3(a - .25, b + .25, c - .25, d + .25, 2.85, 2.95, new THREE.MeshStandardMaterial({ color: 0xe8f4ff, transparent: true, opacity: .4, roughness: .1, depthWrite: false }));
+    bx3(a + 1.5, b - 1.5, c - .38, c + .12, .95, 1.03, woodS); bx3(a + 1.5, b - 1.5, c, c + .12, 2.08, 2.85, white);
+    for (let k = 0; k < 4; k++) bx3(a + .5, b - .5, d - .7, d - .2, .3 + k*.5, .34 + k*.5, dark); const skP = []; for (let k = 0; k < 4; k++) for (let s = a + .6; s < b - .6; s += .28) skP.push([s, d - .45, .45 + k*.5]);
+    inst(new THREE.BoxGeometry(.22, .14, .3), std(0x1f2328, .5), skP);
+    const sgn = add(new THREE.PlaneGeometry(4.4, .62), new THREE.MeshBasicMaterial({ map: labelTex('⛸️ SKATE RENTAL · CHECK-IN', '#0d47a1', '#ffffff', 768, 108, 52) }), (a + b)/2, c - .04, 2.45); faceT(sgn, -1);
+    // rubber mat & wooden skate-lacing benches outside the rental window
+    bx3(a + .5, b - .5, c - 2.6, c - .6, .04, .06, std(0x282c30, .95));
+    for (const bs of [a + 1.5, b - 1.5]){ bx3(bs - .9, bs + .9, c - 2.25, c - 1.75, .42, .48, woodS); bx3(bs - .8, bs - .68, c - 2.2, c - 1.8, .05, .42, dark); bx3(bs + .68, bs + .8, c - 2.2, c - 1.8, .05, .42, dark); addSeatST(bs, c - 2.0, h0 + .49, 0, -1, 1.4, 1, 0); } }
+  // 8. Textured dark-stone fire pits with glowing ember beds, flickering flames & cozy sit-able lounge seating
+  const flames = [];
+  for (const [s, t] of I.pits){
+    add(new THREE.CylinderGeometry(.86, .95, .48, 18), std(0x4a4d52, .92), s, t, .24);
+    add(new THREE.CylinderGeometry(.68, .68, .08, 16), new THREE.MeshBasicMaterial({ color: 0xff5722 }), s, t, .46);
+    const f = add(new THREE.ConeGeometry(.38, .88, 8), new THREE.MeshBasicMaterial({ color: 0xff8f00 }), s, t, .88); flames.push(f);
+    const f2 = add(new THREE.ConeGeometry(.22, .56, 7), new THREE.MeshBasicMaterial({ color: 0xffe082 }), s, t, .76); flames.push(f2);
+    for (let k = 0; k < 6; k++){
+      const a = k/6*TAU, sx = s + Math.cos(a)*1.95, tz = t + Math.sin(a)*1.95;
+      bx3(sx - .32, sx + .32, tz - .32, tz + .32, .04, .45, std([0x6d4c41, 0xeae5db][k % 2], .88));
+      addSeatST(sx, tz, h0 + .46, -Math.cos(a), -Math.sin(a));
+    }
+  }
+  // 9. Winter lounge cabanas with blue-accented valances, glowing fairy lights & bistro tables
+  { const [a, b, c, d] = I.tents, n = 4, wd = (b - a)/n, tm = new THREE.MeshStandardMaterial({ color: 0xf7f9fb, roughness: .86, side: THREE.DoubleSide }), blueVal = std(0x0d5cc2, .65);
+    for (let k = 0; k < n; k++){ const s0 = a + k*wd + .1, s1 = s0 + wd - .2, sm = (s0 + s1)/2, tmid = (c + d)/2; bx3(s0, s1, d - .06, d, 0, 2.25, tm); bx3(s0, s0 + .06, c, d, 0, 2.25, tm); bx3(s1 - .06, s1, c, d, 0, 2.25, tm);
+      bx3(s0, s1, c - .04, c + .04, 2.02, 2.28, blueVal);
+      const roof = add(new THREE.ConeGeometry(Math.hypot(wd, d - c)/2*.98, 1.48, 4, 1, true), tm, sm, tmid, 2.98); roof.rotation.y = Math.PI/4; roof.scale.set(1, 1, (d - c)/wd);
+      bx3(sm - .48, sm + .48, tmid - .36, tmid + .36, .7, .75, woodS); bx3(sm - .05, sm + .05, tmid - .05, tmid + .05, 0, .7, dark); for (const o2 of [-.72, .72]) bx3(sm + o2 - .22, sm + o2 + .22, tmid - .22, tmid + .22, 0, .45, white); } }
+  // 10. Chill Zone beanbags + Bank of America winter movie wall
   { const bb = []; for (let t = I.rinks[0].t0 + 1.5; t < I.rinks[0].t1 - 1; t += 2.2) bb.push([S0 + 1.8, t, .25]); const im = inst(new THREE.SphereGeometry(.55, 12, 8), std(0xffffff, .9), bb, [0x26a69a, 0xec407a, 0xffca28, 0x5c6bc0]); im.scale.set(1, .55, 1);
     const scr = canvasTex(512, 288, (x, w, h) => { const sk = x.createLinearGradient(0, 0, 0, h); sk.addColorStop(0, '#0b1a3a'); sk.addColorStop(1, '#35507e'); x.fillStyle = sk; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; for (let k = 0; k < 60; k++) x.fillRect((k*97) % w, (k*53) % (h*.6), 2, 2);
       x.fillStyle = '#eef4fb'; x.beginPath(); x.ellipse(w/2, h + 60, w*.8, 150, 0, 0, TAU); x.fill(); x.fillStyle = '#1b5e20'; for (const tx of [70, 130, 400, 455]){ x.beginPath(); x.moveTo(tx, 140); x.lineTo(tx - 30, 220); x.lineTo(tx + 30, 220); x.fill(); }
       x.fillStyle = '#fff'; for (const [yy, rr] of [[228, 34], [178, 24], [140, 17]]){ x.beginPath(); x.arc(w/2, yy, rr, 0, TAU); x.fill(); } x.fillStyle = '#ff7043'; x.beginPath(); x.moveTo(w/2, 140); x.lineTo(w/2 + 22, 144); x.lineTo(w/2, 147); x.fill();
       x.fillStyle = '#222'; for (const dx of [-6, 6]){ x.beginPath(); x.arc(w/2 + dx, 135, 2.5, 0, TAU); x.fill(); } x.fillStyle = '#e53935'; x.fillRect(w/2 - 20, 156, 40, 7); }, false);
     const m = add(new THREE.PlaneGeometry(10, 5.6), new THREE.MeshBasicMaterial({ map: scr }), 833.3, (I.rinks[0].t0 + I.rinks[0].t1)/2, 3.4); faceS(m, 1); }
-  // the hot cocoa cart
+  // 11. Hot cocoa cart + 5th Street entrance archway
   { const [a, b, c, d] = I.cocoa; bx3(a, b, c, d, 0, 1, std(0xc62828, .6)); bx3(a - .1, b + .1, c - .1, d + .1, 1, 1.06, white); for (const s of [a + .05, b - .05]) bx3(s - .03, s + .03, c, c + .06, 1, 2.2, dark); bx3(a - .2, b + .2, c - .4, d + .2, 2.2, 2.3, std(0xfafafa, .8));
-    const sgn = add(new THREE.PlaneGeometry(1.7, .4), new THREE.MeshBasicMaterial({ map: labelTex('☕ HOT COCOA', '#5d4037', '#ffffff', 512, 120, 64) }), (a + b)/2, c - .02, 1.6); faceT(sgn, -1); }
-  // the way in from 5th Street, under the sign
-  for (const t of [I.ent[0] - .25, I.ent[1] + .25]) bx3(S1 + .2, S1 + .45, t - .12, t + .12, 0, 4, dark);
-  { const tex = labelTex('❄ FROST ON 5TH ❄', '#0d3b66', '#ffffff', 1024, 150, 84); for (const d of [1, -1]){ const m = add(new THREE.PlaneGeometry(4.6, .68), new THREE.MeshBasicMaterial({ map: tex }), S1 + .33 + d*.03, (I.ent[0] + I.ent[1])/2, 3.6); faceS(m, d); } }
-  // little Christmas trees in planters round the deck
-  for (const [s, t] of [[S1 - .8, I.ent[0] - 1.2], [S1 - .8, I.ent[1] + 1.2], [S0 + .8, T0 + .8], [S1 - .8, T0 + .8], [S0 + .8, T1 - .8], [S1 - .8, T1 - .8], [868.5, -574.5]]){ bx3(s - .35, s + .35, t - .35, t + .35, 0, .5, std(0x3e2723, .8)); add(new THREE.ConeGeometry(.45, 1.3, 8), std(0x1b5e20, .9), s, t, 1.15); }
-  // poles all round with strands of lights across, and white star lanterns hanging over the ice
-  const poles = []; for (const s of [S0 + .4, (S0 + S1)/2, S1 - .4]) for (const t of [T0 + .4, -598, T1 - .4]) if (!inRink(s, t)) poles.push([s, t]); for (const [s, t] of poles) bx3(s - .08, s + .08, t - .08, t + .08, 0, 7, dark);
-  const bulbs = [], stars = [], strand = (s0, t0, s1, t1, top, sag, star) => { const n = Math.round(Math.hypot(s1 - s0, t1 - t0)/.6); for (let j = 1; j < n; j++){ const f = j/n, y = top - Math.sin(f*Math.PI)*sag; bulbs.push([lerp(s0, s1, f), lerp(t0, t1, f), y]); if (star && j % 5 === 0) stars.push([lerp(s0, s1, f), lerp(t0, t1, f), y - .55]); } };
-  for (const t of [T0 + .4, -598, T1 - .4]){ strand(S0 + .4, t, (S0 + S1)/2, t, 6.9, .6, true); strand((S0 + S1)/2, t, S1 - .4, t, 6.9, .6, true); }
-  for (const s of [S0 + .4, (S0 + S1)/2, S1 - .4]){ strand(s, T0 + .4, s, -598, 6.9, .5, true); strand(s, -598, s, T1 - .4, 6.9, .5, true); }
-  inst(new THREE.SphereGeometry(.05, 5, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }), bulbs, [0xfff3c4, 0xffe9a8, 0xfffde7]);
-  { const sa = new THREE.OctahedronGeometry(.3), sb = new THREE.OctahedronGeometry(.3); sb.rotateY(Math.PI/4); sb.rotateX(Math.PI/4); const sm = new THREE.MeshBasicMaterial({ color: 0xf5fbff }); inst(sa, sm, stars); inst(sb, sm, stars); }
-  // the big ficus trees along 5th Street, wrapped in fairy lights
+    const sgn = add(new THREE.PlaneGeometry(1.85, .42), new THREE.MeshBasicMaterial({ map: labelTex('☕ HOT COCOA', '#5d4037', '#ffffff', 512, 120, 62) }), (a + b)/2, c - .02, 1.6); faceT(sgn, -1); }
+  for (const t of [I.ent[0] - .25, I.ent[1] + .25]) bx3(S1 + .2, S1 + .45, t - .12, t + .12, 0, 4.1, dark);
+  { const tex = labelTex('❄ ICE AT SANTA MONICA · FROST ON 5TH ❄', '#0d3b66', '#ffffff', 1024, 150, 52); for (const d of [1, -1]){ const m = add(new THREE.PlaneGeometry(5.2, .72), new THREE.MeshBasicMaterial({ map: tex }), S1 + .33 + d*.03, (I.ent[0] + I.ent[1])/2, 3.7); faceS(m, d); } }
+  for (const [s, t] of [[S1 - .8, I.ent[0] - 1.2], [S1 - .8, I.ent[1] + 1.2], [S0 + .8, T0 + .8], [S1 - .8, T0 + .8], [S0 + .8, T1 - .8], [S1 - .8, T1 - .8], [868.5, -574.5]]){ bx3(s - .35, s + .35, t - .35, t + .35, 0, .5, std(0x3e2723, .8)); add(new THREE.ConeGeometry(.45, 1.35, 8), std(0x1b5e20, .9), s, t, 1.18); }
+  // Grand 5.5m illuminated Holiday Christmas Tree beside the Skate Rental Pavilion (layered evergreen boughs, red/gold ornaments, warm fairy lights & golden star topper!)
+  { const ts = 870.5, tt = -581.5, treeM = std(0x185222, .9), ornCols = [0xd32f2f, 0xffd23f, 0xe8f4ff, 0x29b6f6];
+    add(new THREE.CylinderGeometry(.24, .32, .85, 10), std(0x5d3a1a, .9), ts, tt, .44);
+    for (let lv = 0; lv < 5; lv++){ const rr = 1.65 - lv*.27, hh = 1.45 - lv*.1, yy = 1.35 + lv*.82; add(new THREE.ConeGeometry(rr, hh, 12), treeM, ts, tt, yy);
+      for (let k = 0; k < 8 - lv; k++){ const a = k/(8 - lv)*TAU + lv*.6, or = rr*.78; add(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshBasicMaterial({ color: ornCols[(k + lv) % 4] }), ts + Math.cos(a)*or, tt + Math.sin(a)*or, yy - hh*.24); } }
+    add(new THREE.OctahedronGeometry(.34), new THREE.MeshBasicMaterial({ color: 0xffe47a }), ts, tt, 5.45); }
+  // 12. Dark steel lighting truss towers + sparkling icicle-curtain string lights + true spiky 12-pointed white Moravian star lanterns (matched to real daytime & night photos!)
+  const poles = []; for (const s of [S0 + .4, (S0 + S1)/2, S1 - .4]) for (const t of [T0 + .4, -598, T1 - .4]) if (!inRink(s, t)) poles.push([s, t]);
+  for (const [s, t] of poles){
+    bx3(s - .09, s + .09, t - .09, t + .09, 0, 7.2, dark);
+    add(new THREE.SphereGeometry(.14, 8, 6), new THREE.MeshBasicMaterial({ color: 0x3da8ff }), s, t, 6.75);
+  }
+  const bulbs = [], stars = [], strand = (s0, t0, s1, t1, top, sag, star) => {
+    const n = Math.round(Math.hypot(s1 - s0, t1 - t0)/.52);
+    for (let j = 1; j < n; j++){
+      const f = j/n, ss = lerp(s0, s1, f), tt = lerp(t0, t1, f), y = top - Math.sin(f*Math.PI)*sag;
+      bulbs.push([ss, tt, y]);
+      if (j % 2 === 0){ bulbs.push([ss, tt, y - .26]); if (j % 4 === 0) bulbs.push([ss, tt, y - .52]); }   // vertical icicle drops!
+      if (star && j % 6 === 0) stars.push([ss, tt, y - .72]);
+    }
+  };
+  for (const t of [T0 + .4, -598, T1 - .4]){ strand(S0 + .4, t, (S0 + S1)/2, t, 7.0, .58, true); strand((S0 + S1)/2, t, S1 - .4, t, 7.0, .58, true); }
+  for (const s of [S0 + .4, (S0 + S1)/2, S1 - .4]){ strand(s, T0 + .4, s, -598, 7.0, .48, true); strand(s, -598, s, T1 - .4, 7.0, .48, true); }
+  inst(new THREE.SphereGeometry(.045, 5, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }), bulbs, [0xfff4c8, 0xffe9a8, 0xe8f6ff]);
+  // Spiky 3D Moravian star lanterns (4 intersecting elongated star spikes per lantern!)
+  { const starMat = new THREE.MeshBasicMaterial({ color: 0xf7fcff });
+    for (const [rx, ry, rz] of [[0, 0, 0], [Math.PI/2, 0, 0], [0, 0, Math.PI/2], [Math.PI/4, Math.PI/4, 0]]){
+      const spike = new THREE.OctahedronGeometry(.44); spike.scale(.26, 1.0, .26); spike.rotateX(rx); spike.rotateY(ry); spike.rotateZ(rz);
+      inst(spike, starMat, stars);
+    } }
+  // Big ficus trees along 5th Street wrapped in warm fairy lights
   { const fl = [], R = mulberry(55); for (const t of [-611, -603.5, -596, -580, -572.5, -565, -557.5]){ const s = 885.2; add(new THREE.CylinderGeometry(.22, .32, 3.4, 8), std(0x6d5a48, .9), s, t, 1.7);
       const cn = add(new THREE.IcosahedronGeometry(3.3, 1), std(0x2f5d2a, .95), s, t, 5.6); cn.scale.y = .8;
       for (let k = 0; k < 70; k++){ const a = R()*TAU, z = R()*2 - 1, r = Math.sqrt(1 - z*z); fl.push([s + Math.cos(a)*r*3.35, t + Math.sin(a)*r*3.35, 5.6 + z*3.35*.8]); }
       for (let k = 0; k < 14; k++) fl.push([s + (R() - .5)*.6, t + (R() - .5)*.6, .4 + R()*3]); }
     inst(new THREE.SphereGeometry(.045, 4, 3), new THREE.MeshBasicMaterial({ color: 0xfff6d5 }), fl); }
-  // skaters going round and round (scarves and hats: it's winter!), and two little ones in the kids' rink
-  const sk = [], SH = [0xd33a2c, 0x3f9fd2, 0xf2c230, 0x2e7d4f, 0x7a3e9d, 0xff7a2f, 0xd14a7a], SK = [0xf1c9a5, 0xc99a74, 0x8d5a3b, 0xe0b48c, 0x5c3a24];
-  for (let k = 0; k < 9; k++){ const p = new THREE.Group(), b = new THREE.Mesh(new THREE.CylinderGeometry(.2, .24, 1, 8), std(SH[k % 7], .8)), hd = new THREE.Mesh(new THREE.SphereGeometry(.16, 10, 8), std(SK[k % 5], .7)), lg = new THREE.Mesh(new THREE.CylinderGeometry(.18, .14, .5, 8), std(0x2d3d58, .8)), hat = new THREE.Mesh(new THREE.SphereGeometry(.16, 10, 6, 0, TAU, 0, Math.PI/2), std(SH[(k + 3) % 7], .9)), arms = new THREE.Mesh(new THREE.BoxGeometry(.12, .1, 1.3), std(SH[k % 7], .8));
-    b.position.y = .95; hd.position.y = 1.6; lg.position.y = .25; hat.position.y = 1.64; arms.position.y = 1.25; p.add(b, hd, lg, hat, arms); g.add(p); const kid = k >= 7; if (kid) p.scale.setScalar(.65);
-    sk.push({ m: p, R: I.rinks[kid ? 1 : 0], ph: k/7*TAU + Math.random()*.4, v: kid ? .35 + Math.random()*.1 : .16 + Math.random()*.08, lane: kid ? Math.random()*.6 : Math.random()*2.5, dir: k % 3 ? 1 : -1, edge: kid ? 1.2 : 2.6 }); }
-  oceanScene.add(g); return iceVis = { g, L, sk, sg, flames }; }
+  // 13. 10 REALISTIC DIVERSE ARTICULATED SKATERS (7 winter-dressed adults + 2 kids on kids' rink + 1 red-jacket STAFF monitor!)
+  const sk = [];
+  for (let k = 0; k < 10; k++){
+    const kid = k >= 7 && k <= 8, staff = k === 9;
+    const m = buildModel('swimmer'); m.rotation.order = 'YZX';
+    const look = buildNpcLook(k + 40, true);
+    if (staff){ look.shirt = 'g:npc_staff_red'; look.head = 'cap'; look.hatCol = '#1b1d20'; look.scarf = null; }
+    if (kid){ look.sx *= .68; look.sy *= .68; look.sz *= .68; }
+    m.userData.npcLook = look;
+    const wear = { shirt: look.shirt, shoes: '#1b1d20', shades: look.shades };
+    m.userData.otherWear = wear; showGear(m, () => false, true, wear);
+    oceanWorld.add(m);
+    sk.push({ m, kid, staff, R: I.rinks[kid ? 1 : 0], ph: k/8*TAU + (k*.37 % .5), v: kid ? .34 + (k % 2)*.08 : staff ? .11 : .16 + (k % 4)*.03, lane: kid ? (k % 2)*.55 : (k % 4)*.85, dir: k % 3 ? 1 : -1, edge: kid ? 1.15 : 2.3 });
+  }
+  oceanScene.add(g); return iceVis = { g, L, sk, sg, flames, h0 }; }
 /* Attention: where you spend your time and what you look at, kept small inside your own save (so it syncs with the
    swimmer). Time per 25 m square of land (c), per square you're looking at (l), per named place (p), and the last
    things that happened (e). It's how the world gets built out where people actually play. */
@@ -11775,10 +12010,18 @@ function visitStep(dt, o){ if (paused || document.hidden || mode !== 'ocean') re
   if ((visitFlushT += dt) >= 45){ visitFlushT = 0; visitFlush(); } }
 document.addEventListener('visibilitychange', () => { if (document.hidden && VISIT_ON) visitFlush(); });
 window.addEventListener('pagehide', () => { if (VISIT_ON) visitFlush(); });
-function iceStep(dt, o){ const [s, t] = landST(o.x, o.y), [S0, S1, T0, T1] = ICE.site, sc = (S0 + S1)/2, tc = (T0 + T1)/2, near = Math.abs(s - sc) < 220 && Math.abs(t - tc) < 260; if (!near && !iceVis) return; const V = iceBuild(); V.g.visible = near; if (!near) return;
+function iceStep(dt, o){ const [s, t] = landST(o.x, o.y), [S0, S1, T0, T1] = ICE.site, sc = (S0 + S1)/2, tc = (T0 + T1)/2, near = Math.abs(s - sc) < 220 && Math.abs(t - tc) < 260; if (!near && !iceVis) return; const V = iceBuild(); V.g.visible = near;
+  if (!near){ for (const k of V.sk) if (k.m.visible){ k.m.visible = false; humanSync(k.m); } return; }
   for (const k of V.sk){ const R = k.R, a = (R.s1 - R.s0)/2 - k.edge - k.lane, b = (R.t1 - R.t0)/2 - k.edge - k.lane, cs = (R.s0 + R.s1)/2, ct = (R.t0 + R.t1)/2; k.ph += k.dir*k.v*dt;
     const ss = cs + Math.cos(k.ph)*a, tt = ct + Math.sin(k.ph)*b, ds = -Math.sin(k.ph)*a*k.dir, dtt = Math.cos(k.ph)*b*k.dir;
-    k.m.position.copy(V.L(ss, tt, .07 + Math.abs(Math.sin(k.ph*9))*.03)); k.m.rotation.set(0, Math.atan2(-V.sg*dtt, ds), Math.sin(k.ph*6)*.12); }
+    const [wx, wy] = landXY(ss, tt), [wx2, wy2] = landXY(ss + ds*.1, tt + dtt*.1), ang = Math.atan2(wy2 - wy, wx2 - wx);
+    k.m.visible = true;
+    k.m.position.set(wx*U, V.h0 + (k.kid ? .86 : 1.24) + Math.abs(Math.sin(k.ph*8))*.025, wy*U);
+    k.m.rotation.set(0, -ang, Math.PI/2);
+    poseWalk(k.m, k.ph*16, true);
+    const u = k.m.userData;
+    if (u?.arms){ u.arms.la.sh.rotation.set(0, .55, Math.PI + Math.sin(k.ph*8)*.25); u.arms.ra.sh.rotation.set(0, -.55, Math.PI - Math.sin(k.ph*8)*.25); }
+    humanSync(k.m); }
   V.flames.forEach((f, k) => { f.scale.set(1 + Math.sin(time*7 + k)*.08, 1 + Math.sin(time*11 + k*2)*.22, 1 + Math.cos(time*8 + k)*.08); });
   if (o.skates && (Math.abs(s - sc) > 60 || Math.abs(t - tc) > 60)) o.skates = false; }   // (you took them off when you went off somewhere)
 const onIce = o => o?.onLand && !o.car && mode === 'ocean' && inRink(...landST(o.x, o.y));
@@ -13275,12 +13518,66 @@ function buildBlock1300S(g, P3){ const grp = new THREE.Group(), M = {}, mat = (h
     { const w = 7.5, sh = new THREE.Shape(); sh.moveTo(-w/2, 0); sh.lineTo(-w/2, .4); sh.quadraticCurveTo(0, 1.5, w/2, .4); sh.lineTo(w/2, 0); sh.lineTo(-w/2, 0);   // the curved parapet
       at(new THREE.ExtrudeGeometry(sh, { depth: .25, bevelEnabled: false }), C, fo(B, .25), (B.t0 + B.t1)/2, gl(B) + B.h - .05, rot(B));
       sign(B, (B.t0 + B.t1)/2, B.h + .45, 3.4, .42, 'W.T. GRANT', '#e9e3d4', '#9c9480', 300, .27); } }
-  { const B = L('1354'), a = B.t0 + .2, b = a + 6.1, TC = 0xd2b48c, TC2 = 0xc29e72;   // (Seasons By's 20 ft front; the rest of the building stays plain)
+  { const B = L('1354'), a = B.t0 + .2, b = a + 6.1, TC = 0xd2b48c, TC2 = 0xc29e72, base = gl(B);   // 1354 Seasons By (1930 Art Deco terra cotta) + 1356 Starbucks (matched to real Google Places photos)
     f(B, a + .7, b - .7, 4.8, 6.9, TC, .14); f(B, a + 1.1, b - 1.1, 5.1, 6.6, 0xe9e1cf, .18);   // the terra cotta frame round the flat sign panel
     for (let k = 0; k < 5; k++){ const x = a + .9 + k*(b - a - 1.8)/4; f(B, x - .1, x + .1, 6.65, 6.85, TC2, .2); }   // (its leaf and scroll ornament)
     for (const c of [a + .35, b - .35]) for (let k = 0; k < 4; k++){ const w = .7 - k*.15; f(B, c - w/2, c + w/2, 4.7 + k*.85, 4.7 + (k + 1)*.85 + (k === 3 ? .5 : 0), TC, .22 + (3 - k)*.04); }   // the stepped piers, like little skyscrapers
-    for (let t = a + 1, k = 0; t < b - 1; t += .5, k++){ const z = at(new THREE.BoxGeometry(.12, .5, .12), TC2, fo(B, .12), t, gl(B) + B.h + .1, 0); z.rotation.x = k % 2 ? .8 : -.8; }   // the chevron parapet
-    f(B, B.t0, B.t1, B.h - .2, B.h + .05, 0xd8d0bd, .2); }
+    for (let t = a + 1, k = 0; t < b - 1; t += .5, k++){ const z = at(new THREE.BoxGeometry(.12, .5, .12), TC2, fo(B, .12), t, base + B.h + .1, 0); z.rotation.x = k % 2 ? .8 : -.8; }   // the chevron parapet
+    f(B, B.t0, B.t1, B.h - .2, B.h + .05, 0xd8d0bd, .2);
+    // ---- 1356 Starbucks Coffee (southern half of 1354, b .. B.t1): Art Deco geometric frieze, 3 white gooseneck lamps, tall bronze mullions, glowing green channel-letter STARBUCKS COFFEE sign, '1356' over centered double doors, forest-green umbrellas & ribbed white/charcoal planters ----
+    const s0 = b + .05, s1 = B.t1 - .08, sm = (s0 + s1)/2, BRZ = 0x2c221b, GRN = 0x0c5436, WHT = 0xf4f2ec;
+    // carved Art Deco geometric frieze above the tall glass storefront + upper cornice
+    f(B, s0 - .05, s1 + .05, 4.5, 4.94, 0xd4c8b2, .16);
+    for (let t = s0 + .15; t < s1 - .15; t += .42){ f(B, t, t + .24, 4.58, 4.86, 0xbfb29a, .21); f(B, t + .07, t + .17, 4.66, 4.78, 0xe8e0cf, .23); }
+    // 3 white gooseneck barn lamps illuminating the frieze & sign
+    for (const lt of [s0 + 1.05, sm, s1 - 1.05]){
+      bx(B.s, B.s + .52, lt - .025, lt + .025, 5.26, 5.31, WHT, base); bx(B.s + .48, B.s + .53, lt - .025, lt + .025, 5.06, 5.3, WHT, base);
+      at(new THREE.ConeGeometry(.17, .16, 10), WHT, B.s + .51, lt, base + 5.0, 0);
+      const lb = new THREE.Mesh(new THREE.SphereGeometry(.07, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffe4a8 })); lb.position.set(...P3(B.s + .51, lt, base + 4.91)); grp.add(lb);
+    }
+    // tall dark-bronze framing around the 3 double-height storefront glass bays (leaves glass & centered double doors completely open!)
+    for (const mt of [s0 + .06, sm - 1.06, sm + 1.06, s1 - .06]) f(B, mt - .07, mt + .07, 0, 4.52, BRZ, .14);
+    f(B, s0, s1, 4.44, 4.54, BRZ, .14);
+    // crisp white '1356' address plaque centered on the dark door header bar
+    { const numTex = canvasTex(256, 64, (x, w, h) => { x.fillStyle = '#241c16'; x.fillRect(0, 0, w, h); x.fillStyle = '#f6f5f0'; x.font = 'italic 700 44px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('1356', w/2, h/2 + 2); }, false);
+      const np = new THREE.Mesh(new THREE.PlaneGeometry(.95, .24), new THREE.MeshBasicMaterial({ map: numTex })); np.position.set(...P3(B.s + .16, sm, base + 2.66)); np.rotation.y = Math.PI/2; grp.add(np); }
+    // iconic horizontal silver rail with glowing green 3D channel-letter 'STARBUCKS COFFEE' sign
+    bx(B.s, B.s + .24, s0 + .12, s1 - .12, 3.55, 4.02, 0xc8ccd0, base);
+    { const sbxTex = canvasTex(1024, 128, (x, w, h) => { const gd = x.createLinearGradient(0, 0, 0, h); gd.addColorStop(0, '#dfe3e6'); gd.addColorStop(.5, '#eef1f3'); gd.addColorStop(1, '#aeb4ba'); x.fillStyle = gd; x.fillRect(0, 0, w, h);
+        x.fillStyle = '#084028'; x.font = '900 72px "Helvetica Neue", "Arial Black", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('STARBUCKS COFFEE', w/2 + 3, h/2 + 6);
+        x.fillStyle = '#00a862'; x.fillText('STARBUCKS COFFEE', w/2, h/2 + 3); }, false);
+      const sp = new THREE.Mesh(new THREE.PlaneGeometry(s1 - s0 - .28, .45), new THREE.MeshBasicMaterial({ map: sbxTex, toneMapped: false })); sp.position.set(...P3(B.s + .255, sm, base + 3.785)); sp.rotation.y = Math.PI/2; grp.add(sp); }
+    // round illuminated forest-green projecting blade sign on the left (south) pier (brand colors + star/ring motif)
+    { const blTex = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#006241'; x.beginPath(); x.arc(64, 64, 60, 0, TAU); x.fill(); x.strokeStyle = '#ffffff'; x.lineWidth = 7; x.beginPath(); x.arc(64, 64, 46, 0, TAU); x.stroke(); x.fillStyle = '#ffffff'; x.font = '900 46px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('★', 64, 66); }, false);
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(.32, .32, .08, 18), [mat(0x1b1d20), new THREE.MeshBasicMaterial({ map: blTex }), new THREE.MeshBasicMaterial({ map: blTex })]); disc.rotation.x = Math.PI/2; disc.position.set(...P3(B.s + .42, s1 - .04, base + 3.78)); grp.add(disc); }
+    // Sidewalk patio: TWO forest-green umbrellas flanking the doors, bistro tables & sit-able chairs, ribbed white & charcoal planters with tropical foliage
+    const leafM = mat(0x2d6832), darkLeafM = mat(0x4b2a34);
+    for (const ut of [s0 + 1.15, s1 - 1.15]){
+      const us = B.s + 1.68;
+      // umbrella pole & forest-green octagonal canopy
+      at(new THREE.CylinderGeometry(.035, .04, 2.55, 8), 0x1d1f22, us, ut, base + 1.28, 0);
+      at(new THREE.ConeGeometry(1.22, .42, 8), GRN, us, ut, base + 2.56, Math.PI/8);
+      // round dark bistro table + 2 sit-able café chairs underneath
+      at(new THREE.CylinderGeometry(.38, .38, .04, 14), 0x26282a, us, ut, base + .74, 0);
+      at(new THREE.CylinderGeometry(.035, .035, .72, 8), 0x1d1f22, us, ut, base + .36, 0);
+      at(new THREE.CylinderGeometry(.24, .26, .04, 10), 0x1d1f22, us, ut, base + .02, 0);
+      for (const ds of [-.56, .56]){
+        at(new THREE.CylinderGeometry(.19, .18, .05, 10), 0x2c3034, us + ds, ut, base + .45, 0);
+        bx(us + ds - .03, us + ds + .03, ut - .14, ut + .14, 0, .44, 0x1d1f22, base);
+        bx(us + ds + (ds > 0 ? .14 : -.18), us + ds + (ds > 0 ? .18 : -.14), ut - .16, ut + .16, .45, .82, 0x2c3034, base);
+        addSeatST(us + ds, ut, base + .46, -ds, 0, 0, 0, 0, openStoreHere);
+      }
+    }
+    // Signature ribbed matte-white ceramic planters with grey concrete bases + lush tropical palms & cordyline
+    for (const [ps, pt, r] of [[B.s + 2.65, s0 + .55, .36], [B.s + 2.65, s0 + 1.48, .28], [B.s + 2.65, s1 - 1.38, .34]]){
+      at(new THREE.CylinderGeometry(r*.92, r*.82, .16, 14), 0x8e9296, ps, pt, base + .08, 0);
+      at(new THREE.CylinderGeometry(r, r*.92, .48, 14), 0xf0eee8, ps, pt, base + .4, 0);
+      for (let k = 0; k < 6; k++){ const a = k*TAU/6, lf = new THREE.Mesh(new THREE.BoxGeometry(.08, .55 + (k % 2)*.25, .14), k % 3 === 0 ? darkLeafM : leafM); lf.position.set(...P3(ps + Math.cos(a)*r*.45, pt + Math.sin(a)*r*.45, base + .88)); lf.rotation.set(Math.sin(a)*.45, a, -Math.cos(a)*.45); grp.add(lf); }
+    }
+    // Matte-charcoal rectangular planter boxes on the south/left edge with tall green bamboo
+    bx(B.s + .5, B.s + 2.6, s1 - .42, s1 + .05, 0, .62, 0x222528, base);
+    for (let k = 0; k < 6; k++){ const ps = B.s + .75 + k*.34; at(new THREE.ConeGeometry(.24, 1.15 + (k % 2)*.35, 6), 0x357238, ps, s1 - .18, base + 1.15, k); }
+  }
   { const B = L('Bank of Italy'), C = B.c, J = 0xc7b994, sW = 610.2;   // travertine slabs (lines every slab), and the Deco sunbursts where some came off
     const slabs = (u0, u1, slab) => { slab(u0, u1, B.h - .3, B.h + .1, 0xcfc1a3, .25); for (let y = 6.1; y < B.h - .4; y += 1.4) slab(u0, u1, y, y + .03, J, .14); for (let u = u0 + 1.2; u < u1 - .2; u += 1.2) slab(u, u + .03, 4.7, B.h - .3, J, .14); };
     slabs(B.t0, B.t1, (a, b, y0, y1, hex, dep) => f(B, a, b, y0, y1, hex, dep));
@@ -14001,15 +14298,23 @@ for (const B of BUSKERS) if (B.pier){ B.s = 390 - B.pier; B.t = pierSides(B.s)[0
 const buskerAt = o => { const [s, t] = landST(o.x, o.y); return BUSKERS.find(B => Math.hypot(s - B.s, t - B.t) < 3.8) || null; };
 function tipBusker(B){ if (!(save.coins >= 1)){ banner(`${B.e} The ${B.who} smiles`, 'No coins? Listen anyway! (Coins come from quests and treasure)'); return; }
   save.coins -= 1; persist(); playSong(B.song, 'busker'); banner(`${B.e} Thank you!`, B.say); }
-function buildBuskers(g, P3){ const grp = new THREE.Group(), skin = std(0xc99a74, .7), dark = std(0x2d3d58, .8), wood = std(0x8a4f2a, .5), black = std(0x1a1a1a, .6), gold = std(0xe9c24a, .4, .6), red = std(0x7a1f2b, .8);
-  for (const B of BUSKERS){ const d = new THREE.Group(), add = (geo, m, x, y, z, rx = 0, rz = 0) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.rotation.set(rx, 0, rz); d.add(me); return me; };   // (its own frame: facing +x, toward the middle of the street)
-    add(new THREE.CylinderGeometry(.22, .26, 1.05, 8), std(B.shirt, .8), 0, .95 + .45, 0); add(new THREE.SphereGeometry(.17, 10, 8), skin, 0, 1.66 + .45, 0); add(new THREE.CylinderGeometry(.2, .16, .9, 8), dark, 0, .45, 0);
-    if (B.who === 'violinist'){ add(new THREE.BoxGeometry(.12, .07, .38), wood, .12, 1.78, .2, 0, .3); add(new THREE.CylinderGeometry(.008, .008, .7, 4), std(0xdddddd, .5), .25, 1.85, .05, 1.2, 0); }
-    else if (B.who === 'guitarist'){ add(new THREE.BoxGeometry(.12, .5, .38), wood, .25, 1.3, 0, 0, .6); add(new THREE.BoxGeometry(.05, .5, .06), wood, .38, 1.65, .25, -.9, 0); }
-    else { add(new THREE.BoxGeometry(.4, .06, 1.1), black, .5, 1.05, 0); for (const z of [-.45, .45]) add(new THREE.BoxGeometry(.05, 1, .05), black, .5, .5, z); add(new THREE.BoxGeometry(.3, .01, 1), std(0xf4f4f0, .5), .52, 1.085, 0); }
-    add(new THREE.BoxGeometry(.5, .12, .9), black, .9, .06, .55); add(new THREE.BoxGeometry(.44, .04, .84), red, .9, .12, .55); for (let k = 0; k < 6; k++) add(new THREE.CylinderGeometry(.04, .04, .01, 8), gold, .8 + (k % 3)*.1, .15, .3 + Math.floor(k/3)*.4);   // the open case with a few coins
-    add(new THREE.BoxGeometry(.35, .45, .3), black, -.15, .22, -.6);   // (a little amp)
-    const bh = B.pier ? pierDeckH(B.s) : landH(B.s, B.t); d.rotation.y = B.pier ? -Math.PI/2 : B.s < PROM.s ? 0 : Math.PI; d.position.set(...P3(B.s, B.t, bh)); grp.add(d); LAND_BOXES.push([B.s - .35, B.t - .35, B.s + .35, B.t + .35, bh + 1.9]); }
+function buildBuskers(g, P3){ const grp = new THREE.Group(), skins = [0xf1c9a5, 0xc99a74, 0x8d5a3b, 0xe0b48c, 0x5c3a24], hairC = [0x1c1614, 0x4b301c, 0x8c5a32, 0x222024], dark = std(0x2d3d58, .8), wood = std(0x8a4f2a, .5), black = std(0x1a1a1a, .6), gold = std(0xe9c24a, .4, .6), red = std(0x7a1f2b, .8), shoe = std(0x1e2024, .6);
+  BUSKERS.forEach((B, bi) => { const d = new THREE.Group(), add = (geo, m, x, y, z, rx = 0, rz = 0) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.rotation.set(rx, 0, rz); d.add(me); return me; };   // (its own frame: facing +x, toward the middle of the street)
+    const skin = std(skins[bi % skins.length], .72), shirtM = std(B.shirt, .78), hairM = std(hairC[bi % hairC.length], .82);
+    // Realistic sculpted human performer (two legs + shoes, tapered torso, neck, sculpted head + hair/hat, two arms holding instrument)
+    for (const sz of [-.095, .095]){ add(new THREE.CylinderGeometry(.07, .055, .82, 8), dark, 0, .43, sz); add(new THREE.BoxGeometry(.22, .08, .1), shoe, .04, .04, sz); }
+    const tr = add(new THREE.CylinderGeometry(.17, .14, .56, 10), shirtM, 0, 1.12, 0); tr.scale.set(.78, 1, 1.25);
+    add(new THREE.CylinderGeometry(.055, .062, .12, 8), skin, 0, 1.44, 0);
+    const hd = add(new THREE.SphereGeometry(.125, 12, 10), skin, 0, 1.60, 0); hd.scale.set(.95, 1.08, .92);
+    add(new THREE.SphereGeometry(.13, 12, 8, 0, TAU, 0, Math.PI*.58), hairM, -.01, 1.63, 0);
+    if (bi % 2 === 0){ add(new THREE.CylinderGeometry(.21, .22, .016, 14), black, 0, 1.68, 0); add(new THREE.CylinderGeometry(.11, .12, .08, 12), black, 0, 1.72, 0); }   // fedora/sunhat on half of buskers
+    for (const sz of [-1, 1]){ add(new THREE.CylinderGeometry(.048, .042, .48, 8), shirtM, .12, 1.20, sz*.21, 0, .55); add(new THREE.SphereGeometry(.046, 8, 6), skin, .26, 1.05, sz*.21); }
+    if (B.who === 'violinist'){ add(new THREE.BoxGeometry(.12, .07, .38), wood, .14, 1.42, .18, 0, .3); add(new THREE.CylinderGeometry(.008, .008, .7, 4), std(0xdddddd, .5), .28, 1.45, .04, 1.2, 0); }
+    else if (B.who === 'guitarist'){ add(new THREE.BoxGeometry(.12, .48, .36), wood, .24, 1.08, 0, 0, .6); add(new THREE.BoxGeometry(.05, .48, .06), wood, .34, 1.38, .22, -.9, 0); }
+    else { add(new THREE.BoxGeometry(.4, .06, 1.1), black, .52, 1.02, 0); for (const z of [-.45, .45]) add(new THREE.BoxGeometry(.05, 1, .05), black, .52, .5, z); add(new THREE.BoxGeometry(.3, .01, 1), std(0xf4f4f0, .5), .54, 1.055, 0); }
+    add(new THREE.BoxGeometry(.5, .12, .9), black, .9, .06, .55); add(new THREE.BoxGeometry(.44, .04, .84), red, .9, .12, .55); for (let k = 0; k < 6; k++) add(new THREE.CylinderGeometry(.04, .04, .01, 8), gold, .8 + (k % 3)*.1, .15, .3 + Math.floor(k/3)*.4);
+    add(new THREE.BoxGeometry(.35, .45, .3), black, -.15, .22, -.6);
+    const bh = B.pier ? pierDeckH(B.s) : landH(B.s, B.t); d.rotation.y = B.pier ? -Math.PI/2 : B.s < PROM.s ? 0 : Math.PI; d.position.set(...P3(B.s, B.t, bh)); grp.add(d); LAND_BOXES.push([B.s - .35, B.t - .35, B.s + .35, B.t + .35, bh + 1.9]); });
   g.add(grp); mergeStatic(grp); }
 /* The Santa Monica Downtown Farmers Market, on Arizona Ave (city of Santa Monica; Wednesdays and Saturdays, 8 AM to 1 PM): it's there when it's
    really there, by the time in Santa Monica. Wednesdays it fills Arizona from 2nd St to 4th St, Saturdays from 2nd to the Promenade. Rows of
@@ -16978,8 +17283,14 @@ function closeKiosk(){ const d = $('kioskPanel'); if (!d) return; d.hidden = tru
    off the grill, elote, mango and fruit cups with chili and lime, churros, hats, sunglasses and bracelets, bubbles). Walk up and buy something. */
 const VENDORS = [];
 function buildBeachVendors(g, P3){ const grp = new THREE.Group(), H = (s, t) => landH(s, t);
-  const person = (s, t, shirt, face) => { const p = new THREE.Group(), body = new THREE.Mesh(new THREE.CylinderGeometry(.22, .26, 1.0, 10), std(shirt, .8)); body.position.y = 1.05; p.add(body); const legs = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .55, 8), std(0x2d3d58, .8)); legs.position.y = .28; p.add(legs);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(.16, 10, 8), std([0xc99a74, 0x8d5a3b, 0xf1c9a5, 0xa86f4c][Math.abs(Math.round(s + t)) % 4], .7)); head.position.y = 1.72; p.add(head); const hat = new THREE.Mesh(new THREE.CylinderGeometry(.19, .2, .1, 10), std(0xf4f4f0, .7)); hat.position.y = 1.85; p.add(hat);
+  const person = (s, t, shirt, face) => { const p = new THREE.Group(), idx = Math.abs(Math.round(s + t)), sk = std([0xc99a74, 0x8d5a3b, 0xf1c9a5, 0xa86f4c][idx % 4], .72), shM = std(shirt, .78), ptM = std(0x2d3d58, .82), shoeM = std(0x1f2226, .6);
+    for (const sx of [-.09, .09]){ const lg = new THREE.Mesh(new THREE.CylinderGeometry(.068, .052, .80, 8), ptM); lg.position.set(sx, .42, 0); p.add(lg); const sh = new THREE.Mesh(new THREE.BoxGeometry(.10, .08, .20), shoeM); sh.position.set(sx, .04, .04); p.add(sh); }
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(.165, .14, .56, 10), shM); body.scale.set(1.22, 1, .76); body.position.y = 1.10; p.add(body);
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(.30, .48, .05), std(0xf4f4f0, .82)); apron.position.set(0, .92, .12); p.add(apron);
+    for (const sx of [-1, 1]){ const arm = new THREE.Mesh(new THREE.CylinderGeometry(.046, .040, .52, 8), shM); arm.position.set(sx*.21, 1.08, .06); arm.rotation.x = -.32; p.add(arm); }
+    const head = new THREE.Mesh(new THREE.SphereGeometry(.125, 12, 10), sk); head.scale.set(.94, 1.08, .96); head.position.y = 1.56; p.add(head);
+    const hat = new THREE.Mesh(new THREE.CylinderGeometry(.15, .16, .08, 12), std([0xf4f4f0, 0x1e4e79, 0xd8a24a][idx % 3], .78)); hat.position.y = 1.66; p.add(hat);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(.24, .25, .015, 14), hat.material); brim.position.y = 1.62; p.add(brim);
     p.position.set(...P3(s, t, H(s, t))); p.rotation.y = face; grp.add(p); };
   const cart = (s, t, col, umb, items) => { const c = new THREE.Group(), box = new THREE.Mesh(new THREE.BoxGeometry(1.5, .85, .8), std(col, .5, .2)); box.position.y = .75; c.add(box); const top = new THREE.Mesh(new THREE.BoxGeometry(1.55, .06, .85), std(0xc9ced3, .3, .7)); top.position.y = 1.2; c.add(top);
     for (const x of [-.55, .55]){ const wh = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, .08, 12), std(0x222222, .7)); wh.rotation.x = Math.PI/2; wh.position.set(x, .22, .42); c.add(wh); }
@@ -17011,6 +17322,7 @@ function placeHere(o){   // what you can do right where you're standing (or null
   { const K = kioskNear(o); if (K) return { label: '🕹️ Play on the touchscreen', go: openKiosk }; }
   { const P2 = shelterAct(o) || tplayAct(o) || playlandAct(o) || hippoAct(o) || fairAct(o) || caytonAct(o) || cparkAct(o); if (P2) return P2; }
   { const pd = petAct(o); if (pd) return pd; }
+  { const nt = npcAct(o); if (nt) return nt; }
   { const V = vendorNear(o); if (V) return { label: `${V.e} ${V.name}`, go: () => openPlaceMenu(V.name, 'food') }; }
   { const st = seatNear(o); if (st) return { label: '🪑 Sit down', go: () => sitOn(o, st) }; }
   if (inSFu(o.x)){ const d = !o.workout && sfDo(o); if (d) return d; }
@@ -17352,81 +17664,135 @@ const dogBreed = id => DOG_BREEDS.find(b => b.id === id) || DOG_BREEDS[0];
 
 function buildDogMesh(breedId = 'golden', collarHex = '#e53935', tagName = ''){
   const B = dogBreed(breedId), g = new THREE.Group();
-  const coatM = std(B.coat, .88), bellyM = std(B.belly, .9), earM = std(B.ear, .85), noseM = std(B.nose, .28, .15), eyeM = std(0x111111, .08, .25);
-  const colM = std(collarHex, .45, .15), brassM = std(0xf2c94c, .25, .85);
-  const { L, W, legH } = B, bodyY = legH + W*.52;
-  // torso & pale chest/belly
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(L, W*.92, W*.96), coatM); torso.position.set(0, bodyY, 0); torso.castShadow = true; g.add(torso);
-  const chest = new THREE.Mesh(new THREE.SphereGeometry(W*.52, 10, 8), bellyM); chest.scale.set(1.05, .92, .88); chest.position.set(L*.36, bodyY - .02, 0); g.add(chest);
-  const rump = new THREE.Mesh(new THREE.SphereGeometry(W*.48, 10, 8), coatM); rump.position.set(-L*.38, bodyY, 0); g.add(rump);
-  // collar + brass tag
-  const col = new THREE.Mesh(new THREE.TorusGeometry(W*.42, .026, 6, 14), colM); col.rotation.y = Math.PI/2; col.position.set(L*.44, bodyY + W*.18, 0); g.add(col);
-  const tag = new THREE.Mesh(new THREE.CylinderGeometry(.026, .026, .01, 10), brassM); tag.rotation.z = Math.PI/2; tag.position.set(L*.50, bodyY - W*.14, 0); g.add(tag);
-  // articulated head (snout, eyes, nose, floppy or upright ears, optional poodle topknot, fetch ball in mouth)
-  const head = new THREE.Group(); head.position.set(L*.48, bodyY + W*.38, 0);
-  const cranium = new THREE.Mesh(new THREE.SphereGeometry(W*.50, 12, 10), coatM); cranium.scale.set(1.05, .96, .95); head.add(cranium);
-  if (B.id === 'poodle'){ const puff = new THREE.Mesh(new THREE.SphereGeometry(W*.34, 10, 8), coatM); puff.position.set(.01, W*.42, 0); head.add(puff); }
-  const snoutL = B.id === 'frenchie' ? W*.32 : W*.58;
-  const snout = new THREE.Mesh(new THREE.BoxGeometry(snoutL, W*.34, W*.42), B.id === 'frenchie' ? earM : bellyM); snout.position.set(W*.44 + snoutL*.3, -W*.08, 0); head.add(snout);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(W*.13, 8, 6), noseM); nose.position.set(W*.44 + snoutL*.62, -W*.01, 0); head.add(nose);
+  const furTex = canvasTex(128, 128, (x, w, h) => { const c = new THREE.Color(B.coat), R = mulberry(B.id.length*71 + 11); x.fillStyle = '#' + c.getHexString(); x.fillRect(0, 0, w, h);
+    for (let k = 0; k < 520; k++){ const v = (R() - .5)*.14, c2 = c.clone().offsetHSL(0, (R() - .5)*.05, v); x.fillStyle = '#' + c2.getHexString(); x.fillRect(R()*w, R()*h, 2 + R()*6, 1.5 + R()*2); } });
+  const coatM = new THREE.MeshStandardMaterial({ map: furTex, roughness: .88, metalness: 0 });
+  const bellyM = std(B.belly, .9), earM = std(B.ear, .86), innerEarM = std(0xd99b93, .82), noseM = std(B.nose, .22, .18), eyeM = std(0x14100d, .05, .35), hiM = new THREE.MeshBasicMaterial({ color: 0xffffff }), tongueM = std(0xe5738a, .55);
+  const colM = std(collarHex, .42, .15), brassM = std(0xf2c94c, .22, .88);
+  const { L, W, legH } = B, bodyY = legH + W*.50;
+  const sp = (rx, ry, rz, m, x, y, z, parent = g) => { const q = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), m); q.scale.set(rx, ry, rz); q.position.set(x, y, z); q.castShadow = true; parent.add(q); return q; };
+  // Sculpted organic canine body: deep barrel ribcage, tapered athletic waist, muscular hindquarters, soft chest ruff & belly
+  sp(L*.34, W*.50, W*.48, coatM, L*.16, bodyY + W*.02, 0);                 // deep ribcage / shoulders
+  sp(L*.26, W*.42, W*.42, coatM, -L*.06, bodyY + W*.01, 0);                // tapered mid-back / waist
+  sp(L*.28, W*.46, W*.46, coatM, -L*.27, bodyY + W*.01, 0);                // muscular haunches / rump
+  sp(L*.22, W*.44, W*.40, bellyM, L*.31, bodyY - W*.05, 0);                // soft pale chest ruff
+  sp(L*.32, W*.26, W*.34, bellyM, 0, bodyY - W*.22, 0);                    // pale underbelly
+  if (B.id === 'corgi' || B.id === 'shiba'){                               // signature white neck ruff / chest bib
+    sp(L*.18, W*.40, W*.44, bellyM, L*.28, bodyY + W*.08, 0);
+  }
+  // Arched muscular neck + tailored collar + swinging shiny brass ID tag
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(W*.28, W*.36, W*.55, 12), coatM);
+  neck.position.set(L*.37, bodyY + W*.24, 0); neck.rotation.z = -.45; neck.castShadow = true; g.add(neck);
+  const col = new THREE.Mesh(new THREE.TorusGeometry(W*.34, .024, 8, 18), colM);
+  col.rotation.set(0, Math.PI/2, -.38); col.position.set(L*.39, bodyY + W*.26, 0); g.add(col);
+  const tag = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .009, 10), brassM);
+  tag.rotation.z = Math.PI/2; tag.position.set(L*.48, bodyY + W*.02, 0); g.add(tag);
+  // Sculpted articulated head: rounded cranium, brow ridges, cheeks, tapered muzzle, glossy eyes with catchlights, wet nose, pink tongue, realistic breed ears
+  const head = new THREE.Group(); head.position.set(L*.46, bodyY + W*.45, 0);
+  sp(W*.44, W*.40, W*.40, coatM, 0, .01, 0, head);                         // cranium
+  sp(W*.34, W*.24, W*.44, B.id === 'shiba' || B.id === 'corgi' ? bellyM : coatM, W*.14, -W*.08, 0, head);   // sculpted cheeks
+  if (B.id === 'corgi') sp(W*.14, W*.22, W*.10, bellyM, W*.36, W*.14, 0, head);   // Corgi white forehead blaze
+  if (B.id === 'poodle'){ sp(W*.32, W*.26, W*.30, coatM, -.01, W*.34, 0, head); sp(W*.22, W*.18, W*.22, coatM, W*.14, W*.28, 0, head); }
+  const snoutL = B.id === 'frenchie' ? W*.22 : B.id === 'poodle' ? W*.36 : W*.46;
+  const snoutM = B.id === 'frenchie' ? earM : (B.id === 'shiba' || B.id === 'corgi') ? bellyM : coatM;
+  sp(snoutL*.75, W*.20, W*.24, snoutM, W*.32 + snoutL*.32, -W*.06, 0, head);       // upper muzzle bridge
+  sp(snoutL*.64, W*.12, W*.20, snoutM, W*.30 + snoutL*.28, -W*.18, 0, head);       // lower jaw
+  sp(W*.11, W*.085, W*.12, noseM, W*.34 + snoutL*.82, -W*.02, 0, head);            // matte-wet black nose
+  const tongue = sp(W*.12, W*.04, W*.11, tongueM, W*.34 + snoutL*.45, -W*.22, 0, head);
+  tongue.rotation.z = -.32;
   for (const s of [-1, 1]){
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(W*.085, 8, 6), eyeM); eye.position.set(W*.38, W*.12, s*W*.22); head.add(eye);
+    sp(W*.11, W*.08, W*.11, coatM, W*.28, W*.16, s*W*.20, head);                   // gentle brow ridge
+    sp(W*.085, W*.085, W*.075, eyeM, W*.32, W*.09, s*W*.21, head);                 // dark glossy eye
+    sp(W*.026, W*.026, W*.026, hiM, W*.385, W*.12, s*W*.235, head);                // lively eye catchlight
     if (B.floppy){
-      const ear = new THREE.Mesh(new THREE.BoxGeometry(W*.26, W*.52, W*.12), earM); ear.position.set(-W*.04, -W*.06, s*W*.46); ear.rotation.x = s*.22; ear.rotation.z = -.12; head.add(ear);
+      // soft contoured drooping velvet ear (2 blended lobes so it drapes organically)
+      const eGrp = new THREE.Group(); eGrp.position.set(-W*.02, W*.18, s*W*.37); eGrp.rotation.set(s*.22, s*.12, -.16);
+      sp(W*.18, W*.28, W*.075, earM, 0, -W*.18, 0, eGrp);
+      sp(W*.15, W*.20, W*.06, earM, W*.02, -W*.38, s*.02, eGrp);
+      head.add(eGrp);
     } else {
-      const eH = B.id === 'corgi' || B.id === 'frenchie' ? W*.66 : W*.48;
-      const ear = new THREE.Mesh(new THREE.ConeGeometry(W*.20, eH, 5), earM); ear.position.set(-W*.05, W*.46 + eH*.22, s*W*.26); ear.rotation.x = s*.24; head.add(ear);
+      // expressive upright breed ears with warm pink inner ear shells (big bat ears for Corgi/Frenchie, crisp fox ears for Shiba)
+      const eH = B.id === 'corgi' ? W*.42 : B.id === 'frenchie' ? W*.36 : W*.28;
+      const eW = B.id === 'corgi' || B.id === 'frenchie' ? W*.20 : W*.16;
+      const eGrp = new THREE.Group(); eGrp.position.set(-W*.04, W*.28, s*W*.24); eGrp.rotation.set(s*.24, -s*.18, -.08);
+      sp(W*.07, eH, eW, earM, 0, eH*.7, 0, eGrp);
+      sp(W*.04, eH*.74, eW*.68, innerEarM, W*.042, eH*.64, 0, eGrp);
+      head.add(eGrp);
     }
   }
-  const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(.055, 10, 8), std(0xd4e157, .65)); ballMesh.position.set(W*.52 + snoutL*.52, -W*.14, 0); ballMesh.visible = false; head.add(ballMesh);
+  const tBallTex = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#c8e636'; x.fillRect(0, 0, w, h); x.strokeStyle = '#f8faec'; x.lineWidth = 5; x.beginPath(); x.arc(0, h/2, h*.38, -Math.PI/2, Math.PI/2); x.stroke(); x.beginPath(); x.arc(w, h/2, h*.38, Math.PI/2, Math.PI*1.5); x.stroke(); }, false);
+  const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(.052, 12, 10), new THREE.MeshStandardMaterial({ map: tBallTex, roughness: .88 }));
+  ballMesh.position.set(W*.44 + snoutL*.56, -W*.15, 0); ballMesh.visible = false; head.add(ballMesh);
   g.add(head);
-  // articulated wagging tail
-  const tail = new THREE.Group(); tail.position.set(-L*.46, bodyY + W*.22, 0);
+  // Multi-segment sculpted furred tail
+  const tail = new THREE.Group(); tail.position.set(-L*.48, bodyY + W*.16, 0);
   if (B.tail === 'curl'){
-    const t0 = new THREE.Mesh(new THREE.TorusGeometry(W*.24, W*.10, 6, 12, Math.PI*1.35), coatM); t0.position.set(-W*.06, W*.18, 0); t0.rotation.z = .4; tail.add(t0);
+    const t0 = new THREE.Mesh(new THREE.TorusGeometry(W*.22, W*.095, 8, 16, Math.PI*1.4), coatM); t0.position.set(-W*.05, W*.19, 0); t0.rotation.z = .35; tail.add(t0);
+    sp(W*.11, W*.11, W*.11, bellyM, W*.08, W*.32, 0, tail);
   } else if (B.tail === 'bob'){
-    const t0 = new THREE.Mesh(new THREE.SphereGeometry(W*.16, 8, 6), coatM); t0.position.set(-W*.10, W*.06, 0); tail.add(t0);
+    sp(W*.14, W*.13, W*.13, coatM, -W*.08, W*.06, 0, tail);
   } else {
-    const tLen = B.tail === 'plume' ? L*.48 : L*.38;
-    const t0 = new THREE.Mesh(new THREE.CylinderGeometry(W*.09, W*.14, tLen, 7), coatM); t0.rotation.z = .85; t0.position.set(-tLen*.35, tLen*.32, 0); tail.add(t0);
-    if (B.tail === 'pom'){ const pom = new THREE.Mesh(new THREE.SphereGeometry(W*.18, 8, 6), coatM); pom.position.set(-tLen*.65, tLen*.58, 0); tail.add(pom); }
+    const segs = 4, tLen = B.tail === 'plume' ? L*.48 : L*.38;
+    for (let k = 0; k < segs; k++){
+      const f = k/(segs - 1), rr = lerp(W*.11, W*.065, f);
+      sp(tLen/segs*.78, rr, rr, f > .5 && B.tail === 'plume' ? bellyM : coatM, -f*tLen*.78, f*tLen*.52 + Math.sin(f*Math.PI)*.05, 0, tail);
+    }
+    if (B.tail === 'pom') sp(W*.16, W*.16, W*.16, coatM, -tLen*.82, tLen*.56, 0, tail);
   }
   g.add(tail);
-  // 4 articulated legs with pale paws
-  const mkLeg = (x, z) => { const piv = new THREE.Group(); piv.position.set(x, legH + .04, z);
-    const l = new THREE.Mesh(new THREE.CylinderGeometry(W*.14, W*.11, legH + .04, 7), coatM); l.position.y = -(legH + .04)/2; piv.add(l);
-    const paw = new THREE.Mesh(new THREE.SphereGeometry(W*.13, 7, 6), bellyM); paw.scale.set(1.2, .65, 1); paw.position.set(.02, -legH, 0); piv.add(paw);
-    g.add(piv); return piv; };
-  const legs = { fl: mkLeg(L*.31, W*.32), fr: mkLeg(L*.31, -W*.32), bl: mkLeg(-L*.31, W*.32), br: mkLeg(-L*.31, -W*.32) };
+  // 4 realistic 2-segment articulated legs (muscular upper shoulder/thigh + tapered lower shin + sculpted paw with white socks)
+  const mkLeg = (x, z, back) => {
+    const hip = new THREE.Group(); hip.position.set(x, legH + W*.16, z);
+    const upH = legH*.55, loH = legH*.56;
+    const upper = sp(W*(back ? .18 : .15), upH*.62, W*.14, coatM, back ? -.02 : 0, -upH*.42, 0, hip);
+    const knee = new THREE.Group(); knee.position.set(back ? -.03 : 0, -upH*.82, 0); hip.add(knee);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(W*.10, W*.08, loH, 8), coatM); shin.position.y = -loH*.48; shin.castShadow = true; knee.add(shin);
+    const paw = sp(W*.14, W*.075, W*.11, bellyM, W*.04, -loH*.94, 0, knee);
+    hip.userData = { knee, upper, paw };
+    g.add(hip); return hip;
+  };
+  const legs = { fl: mkLeg(L*.28, W*.28, false), fr: mkLeg(L*.28, -W*.28, false), bl: mkLeg(-L*.29, W*.29, true), br: mkLeg(-L*.29, -W*.29, true) };
   let nameTag = null;
-  if (tagName){ nameTag = sprite(labelTex(`🐾 ${tagName}`, 'rgba(14,28,46,.82)', '#fff', 384, 96, 52), .85, .21); nameTag.position.set(0, bodyY + W*1.25, 0); g.add(nameTag); }
-  g.userData = { breed: B, head, tail, legs, colM, ballMesh, nameTag, bodyY };
+  if (tagName){ nameTag = sprite(labelTex(`🐾 ${tagName}`, 'rgba(14,28,46,.82)', '#fff', 384, 96, 52), .85, .21); nameTag.position.set(0, bodyY + W*1.32, 0); g.add(nameTag); }
+  g.userData = { breed: B, head, tail, legs, colM, ballMesh, tongue, nameTag, bodyY };
   return g;
 }
 
 function animateDog(m, ph, moving, dt, opts = {}){
   const u = m.userData; if (!u?.legs) return;
   const { fl, fr, bl, br } = u.legs;
+  const setK = (l, a) => { if (l.userData?.knee) l.userData.knee.rotation.z = a; };
+  if (u.tongue) u.tongue.visible = !!(opts.happy || opts.sprint || opts.excited || opts.petted);
   if (opts.sleep){
-    m.position.y -= u.breed.legH*.68;
-    fl.rotation.z = 1.25; fr.rotation.z = 1.25; bl.rotation.z = -1.15; br.rotation.z = -1.15;
+    m.position.y -= u.breed.legH*.66;
+    fl.rotation.z = 1.2; fr.rotation.z = 1.2; bl.rotation.z = -1.1; br.rotation.z = -1.1;
+    setK(fl, .35); setK(fr, .35); setK(bl, -.4); setK(br, -.4);
     u.head.rotation.set(0, .35, -.38); u.tail.rotation.y = Math.sin(time*2)*.14; return;
   }
   if (opts.sit){
-    fl.rotation.z = -.08; fr.rotation.z = -.08; bl.rotation.z = 1.15; br.rotation.z = 1.15;
-    u.head.rotation.set(0, Math.sin(time*1.3)*.18, .12); u.tail.rotation.y = Math.sin(time*(opts.excited ? 14 : 6))*.55; return;
+    fl.rotation.z = -.06; fr.rotation.z = -.06; bl.rotation.z = 1.05; br.rotation.z = 1.05;
+    setK(fl, 0); setK(fr, 0); setK(bl, -1.15); setK(br, -1.15);
+    const tilt = opts.petted ? Math.sin(time*7)*.18 : 0;
+    u.head.rotation.set(tilt, Math.sin(time*1.5)*.16, opts.petted ? .22 : .10);
+    u.tail.rotation.y = Math.sin(time*(opts.excited || opts.petted ? 16 : 6))*.58; return;
   }
   if (opts.roll){
     m.rotation.x = Math.sin(opts.roll*Math.PI)*Math.PI*2;
     fl.rotation.z = .6; fr.rotation.z = -.6; bl.rotation.z = .6; br.rotation.z = -.6;
+    setK(fl, -.4); setK(fr, -.4); setK(bl, .4); setK(br, .4);
     u.tail.rotation.y = Math.sin(time*16)*.7; return;
   }
   m.rotation.x = 0;
-  const amp = opts.swim ? .85 : moving ? (opts.sprint ? .92 : .65) : 0;
+  const amp = opts.swim ? .85 : moving ? (opts.sprint ? .88 : .58) : 0;
   const s1 = Math.sin(ph)*amp, s2 = Math.sin(ph + Math.PI)*amp;
   fl.rotation.z = s1; br.rotation.z = s1; fr.rotation.z = s2; bl.rotation.z = s2;
-  u.head.rotation.set(0, Math.sin(time*1.8)*.12, opts.happy ? .18 + Math.sin(time*8)*.12 : 0);
-  u.tail.rotation.y = Math.sin(time*(opts.excited || opts.happy ? 15 : moving ? 9 : 4.5))*(opts.excited ? .68 : .42);
+  setK(fl, moving ? -Math.max(0, Math.cos(ph))*.55 : 0);
+  setK(fr, moving ? -Math.max(0, Math.cos(ph + Math.PI))*.55 : 0);
+  setK(bl, moving ? Math.max(0, -Math.cos(ph + Math.PI))*.45 : 0);
+  setK(br, moving ? Math.max(0, -Math.cos(ph))*.45 : 0);
+  if (moving) m.position.y += Math.abs(Math.sin(ph))*(opts.sprint ? .04 : .02);
+  u.head.rotation.set(opts.petted ? Math.sin(time*8)*.16 : 0, Math.sin(time*1.8)*.12, opts.happy || opts.petted ? .18 + Math.sin(time*8)*.10 : 0);
+  u.tail.rotation.y = Math.sin(time*(opts.excited || opts.happy || opts.petted ? 16 : moving ? 9 : 4.5))*(opts.excited || opts.petted ? .72 : .42);
 }
 
 function buildAnimalShelter(g, P3){
@@ -17546,32 +17912,165 @@ function petSnapToPlayer(){
 }
 function petThrowBall(o){
   if (!save.pet){ banner('🐾 Adopt a dog first!', 'Teleport to Santa Monica Animal Shelter (1640 9th St) to adopt a dog'); return; }
+  if (PET.st === 'fetch_go' || PET.st === 'fetch_back') return;   // ball is already out being fetched!
   if (save.pet.atHome){ save.pet.atHome = false; persist(); petSnapToPlayer(); }
   if (!PET.m) petSyncMesh();
   initAudio(); sfx(620, .1, 'sine', .045, 0, 260); dogBark(1.1);
-  const spd = 11.5 + Math.random()*3.5, fx = Math.cos(o.ang), fy = Math.sin(o.ang), h0 = (o.gh ?? 0) + 1.15;
-  PET.ball = { x: o.x + fx*.5*METERS, y: o.y + fy*.5*METERS, h: h0, vx: fx*spd, vy: fy*spd, vz: 5.2, landed: false, t: 0 };
+  o.throwT = time;   // crisp overhand throw animation!
+  const spd = 10.5 + Math.random()*3.0, fx = Math.cos(o.ang), fy = Math.sin(o.ang), h0 = (o.gh ?? 0) + 1.38;
+  PET.ball = { x: o.x + fx*.55*METERS, y: o.y + fy*.55*METERS, h: h0, vx: fx*spd, vy: fy*spd, vz: 4.8, landed: false, t: 0 };
   PET.st = 'fetch_go'; PET.stT = 0;
-  if (!PET.ballObj){ PET.ballObj = new THREE.Mesh(new THREE.SphereGeometry(.065, 12, 10), std(0xd4e157, .65)); oceanScene.add(PET.ballObj); }
+  if (!PET.ballObj){
+    const tbTex = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#c8e636'; x.fillRect(0, 0, w, h); x.strokeStyle = '#f8faec'; x.lineWidth = 5; x.beginPath(); x.arc(0, h/2, h*.38, -Math.PI/2, Math.PI/2); x.stroke(); x.beginPath(); x.arc(w, h/2, h*.38, Math.PI/2, Math.PI*1.5); x.stroke(); }, false);
+    PET.ballObj = new THREE.Mesh(new THREE.SphereGeometry(.055, 12, 10), new THREE.MeshStandardMaterial({ map: tbTex, roughness: .85 }));
+    oceanScene.add(PET.ballObj);
+  }
   PET.ballObj.visible = true;
   if (typeof trackEvt === 'function') trackEvt('act_fetch');
 }
 function petAct(o){
   if (!o?.onLand || o.workout || o.car || !save.pet || !PET.m || save.pet.atHome) return null;
   const d = Math.hypot(PET.x - o.x, PET.y - o.y)/METERS;
-  if (d < 2.4 && Math.abs(PET.h - (o.gh ?? 0)) < 1.8) return { label: `🐾 Pet ${save.pet.name}`, go: () => petInteract(o) };
+  if (d < 2.6 && Math.abs(PET.h - (o.gh ?? 0)) < 1.8) return { label: `🐾 Pet ${save.pet.name}`, go: () => petInteract(o) };
   return null;
+}
+// ---- Real-Player vs. NPC Name Tags + Interactive Travel-Stranger Conversations, Clues & Physical Pointing Directions ----
+let myPlayerTag = null;
+function playerTagTex(name){
+  return canvasTex(512, 120, (x, w, h) => {
+    x.clearRect(0, 0, w, h);
+    x.fillStyle = 'rgba(8,43,69,.92)'; x.beginPath(); x.roundRect(10, 12, w - 20, h - 24, 48); x.fill();
+    x.strokeStyle = '#ffd23f'; x.lineWidth = 6; x.stroke();
+    x.fillStyle = '#38e54d'; x.beginPath(); x.arc(54, h/2, 15, 0, TAU); x.fill();
+    x.fillStyle = '#ffffff'; x.font = '900 48px Nunito, system-ui, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle';
+    x.fillText(String(name || 'Player').slice(0, 16), 84, h/2 + 2);
+  }, false);
+}
+function npcTagTex(name){
+  return canvasTex(320, 80, (x, w, h) => {
+    x.clearRect(0, 0, w, h);
+    x.fillStyle = 'rgba(255,250,240,.88)'; x.beginPath(); x.roundRect(10, 10, w - 20, h - 20, 30); x.fill();
+    x.strokeStyle = 'rgba(130,115,92,.45)'; x.lineWidth = 4; x.stroke();
+    x.fillStyle = '#2d3a42'; x.font = '800 34px Nunito, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(`💬 ${name}`, w/2, h/2 + 2);
+  }, false);
+}
+const NPC_ROSTER = [
+  ['Maya', 'Santa Monica local'], ['Devon', 'Surfer'], ['Elena', 'Weekend traveler'], ['Carlos', 'Coffee lover'],
+  ['Priya', 'Photographer'], ['Liam', 'Visitor from Seattle'], ['Chloe', 'Promenade regular'], ['Marcus', 'Musician'],
+  ['Hana', 'Foodie'], ['Mateo', 'Skater'], ['Sofia', 'Art student'], ['Noah', 'Dog lover'],
+  ['Ava', 'Beach jogger'], ['Leo', 'Architecture buff'], ['Zoe', 'Bookworm'], ['Omar', 'Travel blogger']
+];
+const npcBio = id => { const [name, role] = NPC_ROSTER[Math.abs(id) % NPC_ROSTER.length]; return { id, name, role }; };
+const NPC_DESTS = [
+  { id: 'ice',     label: '⛸️ Ice Skating Rink', s: 882, t: -587.3, say: 'Head east two blocks to 5th Street & Arizona Ave — look for the giant glowing golden star and fairy-lit ficus trees! You can rent skates or roast marshmallows by the fire pits.' },
+  { id: 'pier',    label: '🎡 Santa Monica Pier', s: 372, t: 38,     say: 'Walk south to Colorado Ave and straight toward the Pacific! Ride the Pacific Wheel, check out the vintage 1922 Looff carousel horses, or grab churros on the boardwalk.' },
+  { id: 'shelter', label: '🐾 Animal Shelter',    s: 1380, t: 130,   say: 'The City of Santa Monica Animal Shelter is at 1640 9th Street — you can adopt a rescue dog there and take them to the beach or your apartment!' },
+  { id: 'sbx',     label: '☕ Starbucks (1356)',   s: 650, t: -448.3, say: 'Right on the 1300 block just north of Santa Monica Blvd! Look for the two forest-green patio umbrellas and tall bronze windows — the lounge inside is super cozy.' },
+  { id: 'apple',   label: '🍏 Apple Store',        s: 655, t: -346,   say: 'Right on the 1400 block of 3rd Street Promenade — you can\'t miss the huge curved glass roof and indoor trees.' },
+  { id: 'mb',      label: '💪 Muscle Beach',       s: 162, t: 295,    say: 'Head down to the sand just south of the Santa Monica Pier! Original Muscle Beach started right there in the 1930s — you can actually swing on the rings and parallel bars.' }
+];
+const NPC_TIPS = [
+  'If you duck inside Barnes & Noble at 1318, take the big oak staircase downstairs — there\'s a whole vinyl listening station and manga room down there!',
+  'Walk into Starbucks at 1356 on the Promenade — they have coastal surf art walls, a warm lounge, and outdoor patio tables right under green umbrellas.',
+  'Wednesdays and Saturdays from 8 AM to 1 PM, Arizona Ave turns into the real Santa Monica Farmers Market with fresh fruit and flowers!',
+  'Down in Venice, check out Linnie Canal Park — the bridges over the canals are gorgeous and you can even ride the slide.',
+  'Inside the Looff Hippodrome on the Pier, the 1922 carousel horses are hand-carved classics. You can hop right on and ride!',
+  'Head up 5th & Arizona for Ice at Santa Monica — especially around sunset when the giant golden star and overhead snowflakes light up!',
+  'Did you know you can rent a bike or scooter right off the Promenade, or hop in a car and cruise down PCH?',
+  'If you love dogs, visit the real Santa Monica Animal Shelter at 1640 9th St — your dog follows you everywhere, plays fetch, and even rides shotgun in cars!'
+];
+const NPC_CLUES = [
+  'Local tip: grab a snorkel or dive gear at the beach — divers say there are glowing pearls and sunken treasure chests resting on the sea floor off the Pier.',
+  'Have you noticed the old wooden shipwreck out in Santa Monica Bay? Swim out past the surf line and explore the deck!',
+  'Word on the boardwalk is a ferry or boat trip way offshore leads all the way to Catalina Island, where wild bison roam the hills above Avalon Casino.',
+  'Look up at the red teleport booths on the Promenade — they\'ll zap you straight to San Francisco, Kyoto, the Getty Center, or Disneyland!',
+  'When the sun sets over the Pacific, the pier lights, Promenade holiday tree, and the 5th Street ice rink star all come alive at night.'
+];
+const NPC_CHAT = { active: false, npcId: -1, bio: null, wx: 0, wy: 0, pointUntil: 0, pointAng: null, tipI: 0, clueI: 0 };
+function npcNear(o){
+  if (!o?.onLand || o.workout || o.car || NPC_CHAT.active) return null;
+  let best = null, bd = 3.4;
+  const PR = window._promReal;
+  if (PR?.pool){
+    for (const m of PR.pool){
+      if (!m.visible || !m.userData.npcRef || !m.userData.npcBio) continue;
+      const p = m.userData.npcRef, d = Math.hypot(p.wx - o.x, p.wy - o.y)/METERS;
+      if (d < bd){ bd = d; best = { id: m.userData.npcK, bio: m.userData.npcBio, wx: p.wx, wy: p.wy }; }
+    }
+  }
+  return best;
+}
+function npcAct(o){
+  const n = npcNear(o);
+  return n ? { label: `💬 Talk to ${n.bio.name}`, go: () => openNpcChat(o, n) } : null;
+}
+function closeNpcChat(){
+  NPC_CHAT.active = false; NPC_CHAT.npcId = -1; NPC_CHAT.pointUntil = 0;
+  const el = $('npcChat'); if (el) el.hidden = true;
+}
+function openNpcChat(o, npc){
+  initAudio(); sfx(620, .07, 'sine', .03);
+  NPC_CHAT.active = true; NPC_CHAT.npcId = npc.id; NPC_CHAT.bio = npc.bio; NPC_CHAT.wx = npc.wx; NPC_CHAT.wy = npc.wy; NPC_CHAT.pointUntil = 0;
+  o.ang = Math.atan2(npc.wy - o.y, npc.wx - o.x);
+  let el = $('npcChat');
+  if (!el){
+    el = document.createElement('div'); el.id = 'npcChat';
+    el.style.cssText = 'position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:58;width:min(520px,calc(100vw - 24px));background:rgba(255,253,248,.96);backdrop-filter:blur(10px);color:#0b2a40;border-radius:20px;padding:14px 16px;box-shadow:0 16px 44px rgba(8,25,42,.34);border:1.5px solid rgba(11,42,64,.12);font-family:Nunito,system-ui,sans-serif';
+    document.body.appendChild(el);
+  }
+  const greet = save.pet && !save.pet.atHome
+    ? `Hey! Aww, is that ${save.pet.name}?! What a cute dog! Loving the holiday lights out on the Promenade today.`
+    : `Hey there! Happy holidays! Exploring Santa Monica? Ask me for directions, cool spots, or local clues!`;
+  const renderChat = (msg, showDirList = false) => {
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="background:#fef3c7;color:#92400e;font-size:11px;font-weight:900;padding:2px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.05em">Local · NPC</span>
+          <b style="font-size:16px">${htmlText(npc.bio.name)}</b>
+          <span style="font-size:12px;color:#526b7f">${htmlText(npc.bio.role)}</span>
+        </div>
+        <button id="npcClose" type="button" style="border:0;background:#eef3f7;color:#0b2a40;border-radius:10px;padding:5px 10px;font-weight:800;cursor:pointer">✕</button>
+      </div>
+      <p style="margin:0 0 10px;font-size:14px;line-height:1.4;color:#143248">${htmlText(msg)}</p>
+      ${showDirList ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${NPC_DESTS.map(d => `<button type="button" data-dir="${d.id}" style="border:1.5px solid #cbd9e6;background:#f4f9fd;color:#0b3954;border-radius:11px;padding:6px 10px;font:800 12px Nunito,sans-serif;cursor:pointer">${d.label}</button>`).join('')}</div>` : ''}
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        <button id="npcIce" type="button" style="border:0;background:#0d47a1;color:#fff;border-radius:11px;padding:7px 11px;font:800 12px Nunito,sans-serif;cursor:pointer">⛸️ Where's the ice rink?</button>
+        <button id="npcCool" type="button" style="border:0;background:#00704a;color:#fff;border-radius:11px;padding:7px 11px;font:800 12px Nunito,sans-serif;cursor:pointer">✨ What's cool here?</button>
+        <button id="npcDirs" type="button" style="border:1.5px solid #c3d6e8;background:#fff;color:#0b2a40;border-radius:11px;padding:7px 11px;font:800 12px Nunito,sans-serif;cursor:pointer">🧭 Directions...</button>
+        <button id="npcClue" type="button" style="border:1.5px solid #e6cfa0;background:#fffbeb;color:#78350f;border-radius:11px;padding:7px 11px;font:800 12px Nunito,sans-serif;cursor:pointer">🤫 Local clue</button>
+      </div>`;
+    el.querySelector('#npcClose').onclick = closeNpcChat;
+    const pointTo = dest => {
+      const [dx, dy] = landXY(dest.s, dest.t), distM = Math.round(Math.hypot(dx - o.x, dy - o.y)/METERS);
+      NPC_CHAT.pointAng = Math.atan2(dy - NPC_CHAT.wy, dx - NPC_CHAT.wx);
+      NPC_CHAT.pointUntil = time + 4.5;
+      mapGuide = { x: dx, y: dy, name: dest.label };
+      sfx(740, .08, 'triangle', .04);
+      renderChat(`👉 (Points that way) ${dest.say} It's about ${distM} meters away — I put a gold arrow on your compass for you!`, false);
+    };
+    el.querySelector('#npcIce').onclick = () => pointTo(NPC_DESTS[0]);
+    el.querySelector('#npcCool').onclick = () => { sfx(660, .06, 'sine', .03); renderChat(NPC_TIPS[(NPC_CHAT.tipI++ + npc.id) % NPC_TIPS.length], false); };
+    el.querySelector('#npcDirs').onclick = () => { sfx(580, .05, 'sine', .025); renderChat('Sure! Where are you trying to head? Tap a place and I\'ll point you right to it:', true); };
+    el.querySelector('#npcClue').onclick = () => { sfx(780, .07, 'triangle', .035); renderChat(NPC_CLUES[(NPC_CHAT.clueI++ + npc.id) % NPC_CLUES.length], false); };
+    el.querySelectorAll('[data-dir]').forEach(b => b.onclick = () => { const d = NPC_DESTS.find(q => q.id === b.dataset.dir); if (d) pointTo(d); });
+  };
+  el.hidden = false; renderChat(greet, false);
 }
 function petInteract(o){
   if (!save.pet) return;
+  // Turn player toward the dog and kneel/reach out to physically pet them! (Walking cancels smoothly so you're never locked)
+  const dx = PET.x - o.x, dy = PET.y - o.y;
+  if (Math.hypot(dx, dy) > .05) o.ang = Math.atan2(dy, dx);
+  o.petT = time + 1.85;
   const tricks = [
-    ['belly', `🐾 ${save.pet.name} loves belly rubs!`, 'Happy tail wags everywhere ❤️'],
-    ['sit',   `🐾 "${save.pet.name}, sit!"`, 'Good dog! Sitting politely'],
+    ['belly', `🐾 Petting ${save.pet.name}!`, 'Happy tail wags & big smiles ❤️'],
+    ['sit',   `🐾 "${save.pet.name}, sit!"`, 'Good dog! Sitting politely for pets'],
     ['roll',  `🐾 "${save.pet.name}, roll over!"`, '360° beach barrel roll!'],
     ['speak', `🐾 "${save.pet.name}, speak!"`, 'Woof! Woof! 🦴']
   ];
   const [st, title, sub] = tricks[PET.trickI++ % tricks.length];
-  PET.st = st === 'belly' ? 'sit' : st; PET.stT = 2.6; heartsAt = time;
+  PET.st = st === 'belly' ? 'sit' : st; PET.stT = 2.4; heartsAt = time;
   dogBark(st === 'speak' ? 1.05 : 1.25); [660, 880].forEach((f, i) => sfx(f, .09, 'triangle', .035, i*.08));
   banner(title, sub);
   if (!treat && !(save.bag || []).some(it => it.act === 'fetch')) give({ e: '🎾', n: 'Dog Tennis Ball', act: 'fetch' });
@@ -17633,13 +18132,13 @@ function openShelterPanel(){
       banner(`🐾 Welcome home, ${cleanName}!`, 'Tap 🎾 Throw to play fetch · Dog bed & bowls are ready at your apartment!');
       if (!account){
         setTimeout(() => {
-          if (!account && !paused && playing()){
+          if (!account && !paused && playing() && PET.st !== 'fetch_go' && PET.st !== 'fetch_back'){
             openLogin(true);
             $('loginKicker').textContent = `Save ${cleanName} forever!`;
             $('loginTitle').textContent = `Save ${cleanName} & your progress`;
             $('loginExplain').textContent = `Log in or make a free account so ${cleanName} stays saved on any phone, iPad, or computer.`;
           }
-        }, 2600);
+        }, 14000);
       }
     };
   };
@@ -17690,16 +18189,22 @@ function petStep(dt){
     return;
   }
 
-  // 3. Tennis ball physics during Fetch
+  // 3. Tennis ball physics during Fetch (bounces cleanly off ground & walls!)
   if (PET.ball && PET.ballObj){
     const B = PET.ball; B.t += dt;
     if (!B.landed){
-      B.vz -= 14.5*dt; B.x += B.vx*METERS*dt; B.y += B.vy*METERS*dt; B.h += B.vz*dt;
+      B.vz -= 15.0*dt;
+      const nx = B.x + B.vx*METERS*dt, ny = B.y + B.vy*METERS*dt;
+      const [ns, nt] = landST(nx, ny);
+      if (solidAt(ns, nt, B.h)){ B.vx = -B.vx*.45; B.vy = -B.vy*.45; }
+      else { B.x = nx; B.y = ny; }
+      B.h += B.vz*dt;
       const wr = walkRef; walkRef = B.h + 1.2; const g = Math.max(.05, groundAt(B.x, B.y)); walkRef = wr;
-      if (B.h <= g + .06){ B.h = g + .06; B.vz = Math.abs(B.vz)*.48; B.vx *= .65; B.vy *= .65; sfx(520, .04, 'sine', .025); if (B.vz < .7){ B.landed = true; B.vx = B.vy = B.vz = 0; } }
+      if (B.h <= g + .055){ B.h = g + .055; B.vz = Math.abs(B.vz)*.48; B.vx *= .68; B.vy *= .68; sfx(520, .04, 'sine', .025); if (B.vz < .65 && Math.hypot(B.vx, B.vy) < .8){ B.landed = true; B.vx = B.vy = B.vz = 0; } }
     }
     PET.ballObj.position.set(B.x*U, B.h, B.y*U);
-    if (B.t > 14){ PET.ball = null; PET.ballObj.visible = false; PET.st = 'follow'; }
+    PET.ballObj.rotation.x += dt*6; PET.ballObj.rotation.z += dt*4;
+    if (B.t > 12){ PET.ball = null; PET.ballObj.visible = false; PET.st = 'follow'; }
   }
 
   // 4. Target selection: Fetch ball -> Bring ball back -> Follow player (or wait on shore if swimming deep)
@@ -17708,7 +18213,7 @@ function petStep(dt){
   let sprint = false, swim = false;
   if (PET.st === 'fetch_go' && PET.ball){
     tx = PET.ball.x; ty = PET.ball.y; sprint = true;
-    if (Math.hypot(tx - PET.x, ty - PET.y)/METERS < .85){
+    if (Math.hypot(tx - PET.x, ty - PET.y)/METERS < .95){
       PET.st = 'fetch_back'; PET.ball = null; if (PET.ballObj) PET.ballObj.visible = false;
       m.userData.ballMesh.visible = true; dogBark(1.2);
     }
@@ -17716,8 +18221,9 @@ function petStep(dt){
     tx = o.x + Math.cos(o.ang)*.95*METERS; ty = o.y + Math.sin(o.ang)*.95*METERS; sprint = true;
     if (Math.hypot(tx - PET.x, ty - PET.y)/METERS < 1.35){
       PET.st = 'sit'; PET.stT = 1.6; m.userData.ballMesh.visible = false;
-      PET.streak++; save.coins = (save.coins || 0) + 2; $('coinVal').textContent = save.coins;
-      addDist?.(15); persist(); heartsAt = time;
+      PET.streak++; save.coins = (save.coins || 0) + 2;
+      const cv = $('coinVal'); if (cv) cv.textContent = save.coins;
+      addXP(15, true); persist(); heartsAt = time;
       [660, 880, 1100].forEach((f, i) => sfx(f, .09, 'triangle', .045, i*.06));
       banner(`🎾 Good dog, ${save.pet.name}!`, `Fetch #${PET.streak} · +2 coins`);
     }
@@ -17747,9 +18253,10 @@ function petStep(dt){
   PET.h = lerp(PET.h, targetH, Math.min(1, dt*14));
   m.position.set(PET.x*U, PET.h, PET.y*U);
   m.rotation.set(0, -PET.ang, 0);
-  const sitNow = PET.st === 'sit' || (!moving && !swim && PET.idleT > 4);
-  animateDog(m, PET.ph, moving, dt, { sit: sitNow, swim, sprint, roll: PET.st === 'roll' ? clamp(1 - PET.stT/2.6, 0, 1) : 0, happy: time - heartsAt < 2.2, excited: sprint || PET.st === 'speak' });
-  if (time - heartsAt < 2.2 && Math.hypot(PET.x - o.x, PET.y - o.y)/METERS < 5) drawHearts(PET.x*U, PET.h + .7, PET.y*U, 0);
+  const petted = !!(o.petT > time && !o.walking);
+  const sitNow = PET.st === 'sit' || petted || (!moving && !swim && PET.idleT > 4);
+  animateDog(m, PET.ph, moving, dt, { sit: sitNow, swim, sprint, petted, roll: PET.st === 'roll' ? clamp(1 - PET.stT/2.6, 0, 1) : 0, happy: time - heartsAt < 2.2, excited: sprint || PET.st === 'speak' });
+  if (time - heartsAt < 2.2 && Math.hypot(PET.x - o.x, PET.y - o.y)/METERS < 5) drawHearts(PET.x*U, PET.h + .72, PET.y*U, 0);
 }
 
 let decorGrp = null;
@@ -17881,24 +18388,34 @@ function useTreat(){ const o = ocean; if (o?.bike && !paused) return bikeOff(o);
 const treatTex = {};
 function drawTreat(o, m){   // hold what you bought in your hand (and show the buttons)
   if (treat && mode === 'ocean' && !o.onLand && !o.car && !(o.jumpY > 0) && !o.onShip && !o.onBoat && !o.vehicle){ if (['lick', 'froyo', 'drink', 'eat', 'roast'].includes(treat.act)) banner(`Oh no! Your ${treat.act === 'lick' ? 'ice cream' : treat.n.toLowerCase()} fell in the water`, ''); else { bagPut(treat, true); banner(`🎒 Into your backpack`, `You tucked your ${treat.n.toLowerCase()} away before you swam`); } treat = null; }
-  const w = o.workout, tb = $('treatBtn'), tt = paused || !o.onLand || o.car ? '' : w?.k === 'sit' && !treat ? (w.seat?.order ? '🍴 Order food' : '') : w && w.k !== 'sit' ? (w.k === 'golf' ? (w.phase === 'aim' ? '⛳ Putt! ' + '▮'.repeat(1 + Math.round(w.pow*5)) + '▯'.repeat(5 - Math.round(w.pow*5)) : '⛳ ...') : w.k === 'ride2' && ['bus', 'eline', 'bbb', 'gtram', 'matter', 'sfcruise'].includes(w.key) ? '' : SPOT[w.k][1] + (w.k === 'weights' && w.n ? ` · ${w.n}` : '')) : o.bike ? (o.bike.scooter ? '🛴 Get off' : '🚲 Get off') : o.skating ? '🌀 Spin' : treat ? `${treat.e} ${treat.act === 'fetch' ? (save.pet ? `Throw for ${save.pet.name}` : 'Throw ball') : treat.act === 'roast' ? (nearPit(o) && !treat.done ? 'Roast' : 'Eat') : treat.act === 'kite' ? (treat.fly ? 'Reel in' : 'Fly it') : treat.act === 'rc' ? 'Drive' : treat.act === 'ball' ? ({ tennis: 'Hit it up', bball: 'Dribble', football: 'Toss it' }[treat.ball] + (treat.n2 ? ` · ${treat.n2}` : '')) : treat.act === 'play' ? playVerb(treat.n) : treat.act === 'fish' ? (treat.bite ? 'Reel in! 🐟' : treat.cast ? 'Reel in' : 'Cast') : ACT_DO[treat.act]}` : inGym(o) ? '💪 Flex' : '';
+  const w = o.workout, tb = $('treatBtn'), fetching = PET.st === 'fetch_go' || PET.st === 'fetch_back', tt = paused || !o.onLand || o.car ? '' : w?.k === 'sit' && !treat ? (w.seat?.order ? '🍴 Order food' : '') : w && w.k !== 'sit' ? (w.k === 'golf' ? (w.phase === 'aim' ? '⛳ Putt! ' + '▮'.repeat(1 + Math.round(w.pow*5)) + '▯'.repeat(5 - Math.round(w.pow*5)) : '⛳ ...') : w.k === 'ride2' && ['bus', 'eline', 'bbb', 'gtram', 'matter', 'sfcruise'].includes(w.key) ? '' : SPOT[w.k][1] + (w.k === 'weights' && w.n ? ` · ${w.n}` : '')) : o.bike ? (o.bike.scooter ? '🛴 Get off' : '🚲 Get off') : o.skating ? '🌀 Spin' : treat ? `${treat.e} ${treat.act === 'fetch' ? (fetching ? `${save.pet?.name || 'Dog'} is fetching...` : save.pet ? `Throw for ${save.pet.name}` : 'Throw ball') : treat.act === 'roast' ? (nearPit(o) && !treat.done ? 'Roast' : 'Eat') : treat.act === 'kite' ? (treat.fly ? 'Reel in' : 'Fly it') : treat.act === 'rc' ? 'Drive' : treat.act === 'ball' ? ({ tennis: 'Hit it up', bball: 'Dribble', football: 'Toss it' }[treat.ball] + (treat.n2 ? ` · ${treat.n2}` : '')) : treat.act === 'play' ? playVerb(treat.n) : treat.act === 'fish' ? (treat.bite ? 'Reel in! 🐟' : treat.cast ? 'Reel in' : 'Cast') : ACT_DO[treat.act]}` : inGym(o) ? '💪 Flex' : '';
   if (tb.hidden === !!tt) tb.hidden = !tt; if (tt && tb.firstChild.textContent !== tt) tb.firstChild.textContent = tt;
   placeNow = paused ? null : placeAction(o); if (song && ac && ac.currentTime > song.end){ song = null; if (!$('musicPanel').hidden) renderMusic(); } const bb = $('buyBtn'), bt = placeNow ? placeNow.label : '';
   if (bb.hidden === !!bt) bb.hidden = !bt; if (bt && bb.firstChild.textContent !== bt) bb.firstChild.textContent = bt;
   if (!treatObj){ treatObj = new THREE.Group(); const cn = new THREE.Mesh(new THREE.ConeGeometry(.05, .17, 14), std(0xd9a35b, .8)); cn.rotation.x = Math.PI; cn.position.y = -.07; treatObj.add(cn);
     const sc = [0, 1, 2].map(i => { const s = new THREE.Mesh(new THREE.SphereGeometry(.055, 16, 12), std(0xffffff, .6)); s.position.y = .03 + i*.075; treatObj.add(s); return s; });
     const cup = new THREE.Mesh(new THREE.CylinderGeometry(.068, .048, .09, 16), std(0xf8e1ee, .6)); cup.position.y = -.01; treatObj.add(cup);
-    const sp = sprite(null, .3, .3); treatObj.add(sp); treatObj.userData = { cn, sc, sp, cup }; }
+    const tbTex = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#c8e636'; x.fillRect(0, 0, w, h); x.strokeStyle = '#f8faec'; x.lineWidth = 5; x.beginPath(); x.arc(0, h/2, h*.38, -Math.PI/2, Math.PI/2); x.stroke(); x.beginPath(); x.arc(w, h/2, h*.38, Math.PI/2, Math.PI*1.5); x.stroke(); }, false);
+    const tBall = new THREE.Mesh(new THREE.SphereGeometry(.048, 12, 10), new THREE.MeshStandardMaterial({ map: tbTex, roughness: .85 })); treatObj.add(tBall);
+    const sp = sprite(null, .3, .3); treatObj.add(sp); treatObj.userData = { cn, sc, sp, cup, tBall }; }
   if (treatObj.parent !== oceanScene) oceanScene.add(treatObj);
-  const show = !!treat && o.onLand && !o.car && (!w || w.k === 'sit') && m.visible; /* (sitting down, you still have it in your hand) */ treatObj.visible = show; if (kiteObj){ kiteObj.visible = false; kiteObj.userData.line.visible = false; } if (ballObj) ballObj.visible = false; if (!show) return;
-  const { cn, sc, sp, cup } = treatObj.userData, u = m.userData, human = u.kind === 'swimmer', cone3 = treat.act === 'lick' || treat.act === 'froyo';
-  cn.visible = cone3 && !treat.cup; cup.visible = cone3 && !!treat.cup; sc.forEach((s, i) => { s.visible = cone3 && i < treat.scoops.length; if (s.visible) s.material.color.set(treat.scoops[i]); }); sp.visible = !cone3;
-  if (!cone3){ if (!treatTex[treat.e]) treatTex[treat.e] = canvasTex(96, 96, (c, w, h) => emo(c, treat.e, w/2, h/2 + 4, 76), false); if (sp.material.map !== treatTex[treat.e]){ sp.material.map = treatTex[treat.e]; sp.material.needsUpdate = true; } }
+  const fetchBallOut = treat?.act === 'fetch' && fetching;
+  const show = !!treat && o.onLand && !o.car && (!w || w.k === 'sit') && m.visible && !fetchBallOut; /* hide tennis ball in hand while thrown/fetched! */
+  treatObj.visible = show; if (kiteObj){ kiteObj.visible = false; kiteObj.userData.line.visible = false; } if (ballObj) ballObj.visible = false;
+  // Crisp overhand throw-arm swing right after releasing the ball (even while ball is out of hand!)
+  const thr = o.throwT != null ? clamp((time - o.throwT)/.42, 0, 1) : 1;
+  const u0 = m.userData, human0 = u0.kind === 'swimmer';
+  if (human0 && thr < 1 && !(o.petT > time && !o.walking)){ const a = u0.arms.ra, sw = Math.sin(thr*Math.PI); a.sh.rotation.set(0, 0, Math.PI - .4 + thr*2.4); a.el.rotation.set(0, 0, .4 + (1 - sw)*.9); }
+  if (!show) return;
+  const { cn, sc, sp, cup, tBall } = treatObj.userData, u = m.userData, human = u.kind === 'swimmer', cone3 = treat.act === 'lick' || treat.act === 'froyo', isFetch = treat.act === 'fetch';
+  cn.visible = cone3 && !treat.cup; cup.visible = cone3 && !!treat.cup; sc.forEach((s, i) => { s.visible = cone3 && i < treat.scoops.length; if (s.visible) s.material.color.set(treat.scoops[i]); });
+  tBall.visible = isFetch; sp.visible = !cone3 && !isFetch;
+  if (!cone3 && !isFetch){ if (!treatTex[treat.e]) treatTex[treat.e] = canvasTex(96, 96, (c, w, h) => emo(c, treat.e, w/2, h/2 + 4, 76), false); if (sp.material.map !== treatTex[treat.e]){ sp.material.map = treatTex[treat.e]; sp.material.needsUpdate = true; } }
   const bite = clamp(1 - Math.abs(time - biteT - .25)/.25, 0, 1);   // (a lick, a bite or a sip: hand up to your mouth and back, half a second)
-  if (human && !(o.hugT > time) && o.sitting == null){ const a = u.arms.ra; a.sh.rotation.set(0, 0, Math.PI + .6 + bite*.75); a.el.rotation.set(0, 0, 1.2 + bite*.9); }   // hold it up in front of you
+  if (human && !(o.hugT > time) && !(o.petT > time && !o.walking) && o.sitting == null && thr >= 1){ const a = u.arms.ra; a.sh.rotation.set(0, 0, Math.PI + (isFetch ? .32 : .6) + bite*.75); a.el.rotation.set(0, 0, (isFetch ? .65 : 1.2) + bite*.9); }   // hold it up in front of you
   m.updateMatrixWorld(true);
   if (human) _cv.set(.33, 0, 0).applyMatrix4(u.arms.ra.el.matrixWorld); else _cv.set(m.position.x + Math.cos(o.ang)*.45, m.position.y + .35, m.position.z + Math.sin(o.ang)*.45);
-  treatObj.position.copy(_cv); treatObj.position.y += cone3 ? .1 : .14;
+  treatObj.position.copy(_cv); treatObj.position.y += isFetch ? 0 : cone3 ? .1 : .14;
   if (bite > 0 && human && u.body){ const mouth = u.body.localToWorld(new THREE.Vector3(.64, .01, 0)); mouth.x += Math.cos(o.ang)*.13; mouth.z += Math.sin(o.ang)*.13; mouth.y -= cone3 ? .16 : .06; treatObj.position.lerp(mouth, bite); }   // (the top of the cone right at your mouth)
   if (treat.act === 'kite'){ sp.visible = false; drawKite(o, m, _cv); }
   if (treat.act === 'ball'){ sp.visible = false; drawBall(o, m, _cv); }
@@ -17909,11 +18426,11 @@ $('musicClose').onclick = closeMusic; $('gameRoll').onclick = () => { if (game &
 $('gameNew').onclick = () => { if (!game || game.busy) return; Object.assign(game, { pos: [0, 0], turn: 0, die: 0, won: 0, msg: 'New game! You go first.' }); drawGame(); };
 $('bookPrev').onclick = () => turnBook(-1); $('bookNext').onclick = () => turnBook(1); $('bookClose').onclick = closeBook;
 $('buyBtn').onclick = () => doPlace(); $('treatBtn').onclick = () => useTreat(); $('storeClose').onclick = closeStore;
-const BIG_SHOP = { 'JOHN REED Fitness': { w: 3, half: 15.4, deep: 46, jr: true }, 'Apple Store': { w: 1, half: 11.7, deep: 37, apple: true }, 'Barnes & Noble': { w: 2, half: 7.6, deep: 18, down: true }, 'Holey Moley': { w: 2, half: 7, deep: 15 }, 'Museum of Illusions': { w: 2, half: 6.5, deep: 16 }, 'PicklePop': { w: 2, half: 7.5, deep: 18 } };   // (the real one is 21,000 square feet over two floors, in the old Athleta at 1318: a staircase in the middle goes down to the kids' books, toys, games and records)
+const BIG_SHOP = { 'JOHN REED Fitness': { w: 3, half: 15.4, deep: 46, jr: true }, 'Apple Store': { w: 1, half: 11.7, deep: 37, apple: true }, 'Barnes & Noble': { w: 2, half: 7.6, deep: 18, down: true }, 'Holey Moley': { w: 2, half: 7, deep: 15 }, 'Museum of Illusions': { w: 2, half: 6.5, deep: 16 }, 'PicklePop': { w: 2, half: 7.5, deep: 18 }, 'Starbucks': { w: 1, half: 3.05, deep: 15, sbx: true } };   // (the real one is 21,000 square feet over two floors, in the old Athleta at 1318: a staircase in the middle goes down to the kids' books, toys, games and records)
 function promRooms(){   // (worked out once: where each shop's sign, door and room go)
   if (PROM_ROOMS) return PROM_ROOMS; bldIndex(); PROM_ROOMS = [];
   const L = PROM_STORES.map(([side, t, name, kind], i) => ({ i, side, t, name, kind, cat: STORE_KIND[name] || (/soon\)$/.test(name) ? 'soon' : kind === 1 ? 'food' : kind === 2 ? 'movies' : 'clothes') }));
-  for (const side of [-1, 1]){ const S = L.filter(q => q.side === side).sort((a, b) => a.t - b.t); for (let i = 1; i < S.length; i++) if (S[i].t - S[i - 1].t < 6.6) S[i].t = S[i - 1].t + 6.6; }   // (side by side, not on top of each other)
+  for (const side of [-1, 1]){ const S = L.filter(q => q.side === side).sort((a, b) => a.t - b.t); for (let i = 1; i < S.length; i++) if (S[i].t - S[i - 1].t < 5.6) S[i].t = S[i - 1].t + 5.6; }   // (side by side, not on top of each other, preserving narrow 6 m storefronts like 1354/1356)
   promRooms.signs = L;
   const blocks = [[PROM.t0, XST.arizona - 9], [XST.arizona + 9, XST.smblvd - 9], [XST.smblvd + 9, PROM.t1]];
   const room = (q, side, own, t0, t1) => {   // a shop room in this building, from t0 to t1, if the building is deep enough
@@ -17924,6 +18441,7 @@ function promRooms(){   // (worked out once: where each shop's sign, door and ro
     D = Math.min(deep, D - .4); if (d0 == null || D < 4) return null;
     door = clamp(door, t0 + 1.2, t1 - 1.2); const r = { ...q, side, door, fs, inw, t0, t1, D, floor: landH(fs, door), s0: Math.min(fs + inw*.3, fs + inw*D), s1: Math.max(fs + inw*.3, fs + inw*D) }; PROM_ROOMS.push(r);
     if (big?.down){ r.door = (t0 + t1)/2; r.floor = landH(fs, r.door); }
+    if (big?.sbx){ r.sbx = true; r.openH = 4.48; r.door = (t0 + t1)/2; r.floor = landH(fs, r.door); }
     if (big?.apple){ r.apple = true; r.door = (t0 + t1)/2; r.dw = 2.4; }
     if (big?.jr){ r.jr = true; r.door = t1 - 15.6; r.dw = 1.8; }   // (JOHN REED: the steel doors into the lobby, from the plans)   // (the Apple Store: its doors are the two middle glass bays)   // (the door in the middle, looking straight at the stairs)
     if (big){ let hi = r.floor; for (let d = .3; d <= D; d += 1) for (let k = 0; k <= 8; k++) hi = Math.max(hi, landH(fs + inw*d, t0 + (t1 - t0)*k/8)); if (hi > r.floor){ r.door0 = r.floor; r.floor = hi + .02; } }   // (a wide shop on a sloping street: level with its highest corner, so the street doesn't poke through)
@@ -18329,6 +18847,170 @@ function buildAppleStore(r, g, y0){
   // merge the boxes into one mesh per material
   for (const [m, geos] of parts){ const me = new THREE.Mesh(mergeGeometries(geos), m); me.castShadow = me.receiveShadow = m !== glassM && m !== finM; L.add(me); }
   r.ceil = 7.6; }
+// Starbucks Coffee (1356 3rd Street Promenade): double-height lounge with deep forest-teal board-and-batten walls, sculptural bronze cylinder pendants,
+// Santa Monica coastal art gallery + oak picture ledges, oval walnut communal high-top & round dining table, dark espresso wood-plank counter, glass pastry
+// case over chilled grab-and-go cooler, 4 backlit menu boards, warm-oak cubby shelves, espresso machines, hemp rope stanchions & green-aproned barista.
+function buildStarbucksInterior(r, g, y0, P3, solid){
+  const grp = new THREE.Group(), inw = r.inw, S = d => r.fs + inw*d, T0 = r.t0 + .16, T1 = r.t1 - .16, W = T1 - T0, tm = (T0 + T1)/2, D = r.D;
+  const H1 = 4.46, H2 = 3.62, split = Math.min(D - 4.8, Math.max(4.4, D*.52));
+  const M = {}, mat = (hex, ro = .78, me = 0) => M[hex + ':' + ro + ':' + me] || (M[hex + ':' + ro + ':' + me] = std(hex, ro, me));
+  const bx = (da, db, ta, tb, ha, hb, m, isSolid = true) => {
+    const sa = S(da), sb = S(db), me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(sb - sa), hb - ha, Math.abs(tb - ta)), typeof m === 'number' ? mat(m) : m);
+    me.position.set(...P3((sa + sb)/2, (ta + tb)/2, y0 + (ha + hb)/2)); grp.add(me);
+    if (isSolid && ha < 1.9 && hb - ha > .03) solid(da, db, ta, tb, hb);
+    return me;
+  };
+  const cyl = (radT, radB, h, d, t, yc, m, seg = 12) => { const me = new THREE.Mesh(new THREE.CylinderGeometry(radT, radB, h, seg), typeof m === 'number' ? mat(m) : m); me.position.set(...P3(S(d), t, y0 + yc)); grp.add(me); return me; };
+  // Textures (all routed through canvasTex -> shrinkCanvas)
+  const panelTex = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#143832'; x.fillRect(0, 0, w, h); for (let xx = 0; xx < w; xx += 32){ x.fillStyle = '#1c4941'; x.fillRect(xx, 0, 5, h); x.fillStyle = '#0c2622'; x.fillRect(xx + 5, 0, 3, h); } });
+  const subwayTex = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#1c1d1f'; x.fillRect(0, 0, w, h); for (let r2 = 0; r2 < 12; r2++) for (let c2 = -1; c2 < 6; c2++){ const v = 34 + ((r2*17 + c2*23) & 15); x.fillStyle = `rgb(${v},${v + 1},${v + 3})`; x.fillRect(c2*48 + (r2 % 2)*24 + 2, r2*21.3 + 2, 44, 18); } });
+  const tileF = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#7e7d78'; x.fillRect(0, 0, w, h); for (let r2 = 0; r2 < 4; r2++) for (let c2 = 0; c2 < 2; c2++){ const v = 136 + ((r2*13 + c2*7) & 12); x.fillStyle = `rgb(${v},${v - 1},${v - 3})`; x.fillRect(c2*128 + (r2 % 2)*64 - 32 + 2, r2*64 + 2, 124, 60); } });
+  const tileB = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#a8967c'; x.fillRect(0, 0, w, h); for (let r2 = 0; r2 < 4; r2++) for (let c2 = 0; c2 < 4; c2++){ const v = 188 + ((r2*11 + c2*19) & 14); x.fillStyle = `rgb(${v},${v - 16},${v - 38})`; x.fillRect(c2*64 + 2, r2*64 + 2, 60, 60); } });
+  const ceilTex = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#ebe8e0'; x.fillRect(0, 0, w, h); x.strokeStyle = '#cfc9bc'; x.lineWidth = 3; for (let k = 0; k <= 4; k++){ x.beginPath(); x.moveTo(k*64, 0); x.lineTo(k*64, h); x.stroke(); x.beginPath(); x.moveTo(0, k*64); x.lineTo(w, k*64); x.stroke(); } });
+  const woodDarkM = mat(0x3a2a1e, .68), walM = mat(0x7c5334, .58), oakM = mat(0xc8a06e, .62), blkM = mat(0x1b1d20, .42, .25), leathM = mat(0x7d482a, .62);
+  const glassM = new THREE.MeshStandardMaterial({ color: 0xdaf0f7, transparent: true, opacity: .28, roughness: .05, metalness: .35, depthWrite: false });
+  const glowAmberM = new THREE.MeshBasicMaterial({ color: 0xffd78c });
+  const panelM = new THREE.MeshStandardMaterial({ map: panelTex, roughness: .72 });
+  const subwayM = new THREE.MeshStandardMaterial({ map: subwayTex, roughness: .38, metalness: .15 });
+  // Floors: front lounge grey-taupe porcelain tile + back café warm sandstone square tile + dark entrance mat
+  { const m1 = new THREE.Mesh(new THREE.PlaneGeometry(split - .25, W), new THREE.MeshStandardMaterial({ map: tileF, roughness: .55 })); tileF.repeat.set(3, 2); m1.rotation.x = -Math.PI/2; m1.position.set(...P3(S((.25 + split)/2), tm, y0 + .008)); grp.add(m1);
+    const m2 = new THREE.Mesh(new THREE.PlaneGeometry(D - split + .05, W), new THREE.MeshStandardMaterial({ map: tileB, roughness: .62 })); tileB.repeat.set(4, 3); m2.rotation.x = -Math.PI/2; m2.position.set(...P3(S((split + D)/2), tm, y0 + .008)); grp.add(m2);
+    bx(.32, 1.45, tm - .88, tm + .88, .005, .022, 0x26292d, false); }
+  // Ceilings: tall acoustic grid ceiling (4.46 m) in front lounge + dropped matte-charcoal ceiling (3.62 m) over service bar
+  { const c1 = new THREE.Mesh(new THREE.PlaneGeometry(split - .2, W), new THREE.MeshStandardMaterial({ map: ceilTex, roughness: .9, side: THREE.DoubleSide })); ceilTex.repeat.set(3, 2); c1.rotation.x = Math.PI/2; c1.position.set(...P3(S((.2 + split)/2), tm, y0 + H1)); grp.add(c1);
+    bx(split - .06, D, T0, T1, H2, H2 + .08, 0x222528, false);
+    bx(split - .08, split, T0, T1, H2, H1, 0x222528, false); }
+  // Side & back walls: deep Starbucks forest-teal vertical board-and-batten in front lounge, glossy dark charcoal subway tile in back bar
+  panelTex.repeat.set(4, 2); subwayTex.repeat.set(5, 2);
+  bx(.25, split, T0 - .05, T0 + .03, 0, H1, panelM, false); bx(.25, split, T1 - .03, T1 + .05, 0, H1, panelM, false);
+  bx(split, D, T0 - .05, T0 + .03, 0, H2, subwayM, false); bx(split, D, T1 - .03, T1 + .05, 0, H2, subwayM, false);
+  bx(D - .04, D + .04, T0, T1, 0, H2, subwayM, false);
+  // ---- Signature lighting: 3 sculptural bronze drum cylinder pendants with matte-black outer rings (matched to real photo) + track spots ----
+  for (const pd of [1.4, 2.75, 4.1]){
+    if (pd > split - .6) break;
+    cyl(.015, .015, .9, pd, tm, H1 - .45, blkM, 6);
+    cyl(.24, .24, .62, pd, tm, H1 - 1.05, std(0x6e4a26, .4, .45), 14);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.36, .022, 6, 18), blkM); ring.position.set(...P3(S(pd), tm, y0 + H1 - 1.08)); ring.rotation.y = pd*.7; grp.add(ring);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), glowAmberM); bulb.position.set(...P3(S(pd), tm, y0 + H1 - 1.24)); grp.add(bulb);
+  }
+  for (const [ld, lt] of [[1.1, T0 + .75], [2.8, T0 + .75], [1.1, T1 - .75], [2.8, T1 - .75]]){
+    if (ld > split - .4) continue;
+    cyl(.012, .012, .65, ld, lt, H1 - .32, blkM, 6); cyl(.08, .08, .28, ld, lt, H1 - .74, blkM, 10);
+    const b2 = new THREE.Mesh(new THREE.SphereGeometry(.06, 6, 4), glowAmberM); b2.position.set(...P3(S(ld), lt, y0 + H1 - .88)); grp.add(b2);
+  }
+  for (const lt of [T0 + .32, T1 - .32]) bx(.6, split - .3, lt - .02, lt + .02, H1 - .14, H1 - .08, blkM, false);
+  for (let d = split + .8; d < D - .6; d += 1.55) for (const lt of [tm - 1.2, tm + 1.2]){
+    const rl = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .02, 8), glowAmberM); rl.position.set(...P3(S(d), lt, y0 + H2 - .01)); grp.add(rl);
+  }
+  // ---- NORTH WALL (T0, left looking out): Santa Monica coastal art gallery + wide navy marine/coffee chalkboard mural + oval walnut high-top communal table ----
+  { const artTex = canvasTex(512, 256, (x, w, h) => { x.fillStyle = '#143832'; x.fillRect(0, 0, w, h);
+      const fr = (ax, ay, aw, ah, bg, draw) => { x.fillStyle = '#b98956'; x.fillRect(ax - 5, ay - 5, aw + 10, ah + 10); x.fillStyle = bg; x.fillRect(ax, ay, aw, ah); draw(ax, ay, aw, ah); };
+      fr(18, 16, 130, 108, '#8ab4c8', (ax, ay, aw, ah) => { x.fillStyle = '#f2c17d'; x.fillRect(ax, ay + ah*.58, aw, ah*.42); x.fillStyle = '#2d4e5a'; x.fillRect(ax, ay + ah*.42, aw, ah*.2); });
+      fr(170, 16, 140, 108, '#f0d8a8', (ax, ay, aw, ah) => { x.fillStyle = '#e08a42'; x.beginPath(); x.arc(ax + aw*.55, ay + ah*.55, 34, 0, TAU); x.fill(); x.strokeStyle = '#1c1c1c'; x.lineWidth = 3; for (let k = -3; k <= 3; k++){ x.beginPath(); x.moveTo(ax + 10, ay + ah); x.lineTo(ax + aw*.5 + k*18, ay + 14); x.stroke(); } });
+      fr(334, 16, 154, 108, '#ede6d8', (ax, ay, aw, ah) => { x.fillStyle = '#c8844c'; x.beginPath(); x.ellipse(ax + aw*.5, ay + ah*.5, 36, 42, 0, 0, TAU); x.fill(); });
+      // wide dark-navy chalk-style nautical/coffee illustration along lower gallery row
+      fr(18, 146, 470, 92, '#1c2a3a', (ax, ay, aw, ah) => { x.strokeStyle = '#e6eef4'; x.lineWidth = 2.5;
+        for (let k = 0; k < 6; k++){ const cx = ax + 42 + k*78, cy = ay + ah/2; x.strokeRect(cx - 24, cy - 24, 48, 48); x.beginPath(); x.arc(cx, cy, 14, 0, TAU); x.stroke(); } }); }, false);
+    const ap = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(3.5, split - 1.1), 1.75), new THREE.MeshBasicMaterial({ map: artTex }));
+    ap.position.set(...P3(S(Math.min(2.7, split*.54)), T0 + .05, y0 + 2.35)); grp.add(ap); }
+  // Long oval walnut high-top communal table + sit-able dark-wood barstools + potted snake plant & laptop
+  { const td0 = 1.45, td1 = Math.min(4.2, split - .55), tc = (td0 + td1)/2, tt = T0 + .92;
+    bx(td0, td1, tt - .38, tt + .38, .98, 1.04, walM); bx(td0 + .35, td1 - .35, tt - .18, tt + .18, 0, .98, 0x4e3524);
+    cyl(.11, .09, .18, tc - .5, tt, 1.13, 0xebe8e0, 10); for (let k = 0; k < 4; k++) bx(tc - .53 + k*.02, tc - .49 + k*.02, tt - .05 + k*.03, tt - .02 + k*.03, 1.22, 1.48, 0x35743c, false);
+    bx(tc + .35, tc + .62, tt - .16, tt + .16, 1.04, 1.06, 0xb8bec4, false); bx(tc + .6, tc + .62, tt - .16, tt + .16, 1.06, 1.26, 0x26292e, false);   // laptop
+    for (const sd of [td0 + .4, tc, td1 - .4]){
+      cyl(.17, .16, .05, sd, tt + .56, .74, 0x24201c, 10); bx(sd - .03, sd + .03, tt + .46, tt + .66, 0, .72, 0x1b1d20, false);
+      addSeatST(S(sd), tt + .56, y0 + .75, 0, -1, 0, 0, 0, openStoreHere);
+    } }
+  // ---- SOUTH WALL (T1, right looking out): warm-oak floating picture ledges with Santa Monica beach/pier sunset photos, dark credenza, mushroom lamp, leather lounge chair & round walnut dining table ----
+  { const ld0 = 1.1, ld1 = Math.min(4.5, split - .4);
+    bx(ld0, ld1, T1 - .22, T1 - .02, 1.42, 1.48, oakM, false); bx(ld0, ld1, T1 - .22, T1 - .02, 2.02, 2.08, oakM, false);
+    const pierTex = canvasTex(512, 160, (x, w, h) => { x.fillStyle = '#143832'; x.fillRect(0, 0, w, h);
+      const cols = ['#e69d5a', '#6ba8c8', '#d9a468', '#5c84a8'];
+      for (let k = 0; k < 4; k++){ const ax = 14 + k*124; x.fillStyle = '#b98956'; x.fillRect(ax - 4, 12, 112, 136); x.fillStyle = cols[k]; x.fillRect(ax, 16, 104, 128); x.fillStyle = '#2d3a42'; x.fillRect(ax, 96, 104, 48); x.fillStyle = '#ffe29a'; x.beginPath(); x.arc(ax + 52, 64, 18, 0, TAU); x.fill(); } }, false);
+    const pp = new THREE.Mesh(new THREE.PlaneGeometry(ld1 - ld0 - .1, .78), new THREE.MeshBasicMaterial({ map: pierTex }));
+    pp.position.set(...P3(S((ld0 + ld1)/2), T1 - .06, y0 + 2.48)); pp.rotation.y = Math.PI; grp.add(pp);
+    // dark credenza + warm glowing mushroom lamp + indoor plants
+    bx(1.3, Math.min(3.1, split - 1.2), T1 - .46, T1 - .04, 0, .82, blkM);
+    cyl(.06, .08, .22, 1.55, T1 - .26, .93, 0xf2ece0, 10); cyl(.14, .18, .12, 1.55, T1 - .26, 1.08, glowAmberM, 12);
+    cyl(.12, .1, .2, 2.35, T1 - .26, .92, 0xf0eee8, 10); cyl(.16, .08, .26, 2.35, T1 - .26, 1.12, 0x2f6d34, 8);
+    // tall potted parlor palm near front window
+    cyl(.2, .17, .48, .78, T1 - .52, .24, 0xeae5d8, 12); solid(.55, 1.0, T1 - .74, T1 - .3, .5);
+    for (let k = 0; k < 5; k++){ const a = k*TAU/5; bx(.75 + Math.cos(a)*.12, .81 + Math.cos(a)*.12, T1 - .55 + Math.sin(a)*.12, T1 - .49 + Math.sin(a)*.12, .48, 1.42, 0x2f6d34, false); }
+    // brown leather lounge armchair near front window (sit-able!)
+    bx(1.35, 2.15, T1 - 1.38, T1 - .62, 0, .42, leathM); bx(1.35, 1.55, T1 - 1.38, T1 - .62, .42, .86, leathM);
+    addSeatST(S(1.75), T1 - 1.0, y0 + .44, -inw, 0, 0, 0, 0, openStoreHere);
+    // round walnut dining table + 2 sit-able chairs
+    const rt = T1 - 1.12, rd = Math.min(3.85, split - .65);
+    cyl(.54, .54, .05, rd, rt, .74, walM, 18); cyl(.06, .08, .72, rd, rt, .36, blkM, 8); solid(rd - .52, rd + .52, rt - .52, rt + .52, .76);
+    for (const dd of [-.72, .72]){
+      bx(rd + dd - .2, rd + dd + .2, rt - .2, rt + .2, 0, .45, 0x4a3424);
+      bx(rd + dd + (dd > 0 ? .14 : -.2), rd + dd + (dd > 0 ? .2 : -.14), rt - .2, rt + .2, .45, .82, 0x4a3424);
+      addSeatST(S(rd + dd), rt, y0 + .46, dd > 0 ? -inw : inw, 0, 0, 0, 0, openStoreHere);
+    } }
+  // ---- BACK SERVICE COUNTER, GLASS PASTRY CASE, CHILLED COOLER, ESPRESSO BAR, 4 MENU BOARDS & HEMP ROPE STANCHIONS (matched to real photo) ----
+  const c0 = D - 2.65, c1 = D - 1.82;
+  // Espresso handoff counter wing along north wall + main dark wood-plank counter with matte-black quartz top
+  bx(split + .2, c0, T0 + .06, T0 + .96, 0, .98, woodDarkM); bx(split + .18, c0, T0 + .04, T0 + 1.0, .98, 1.04, blkM);
+  bx(c0, c1, T0 + .06, T1 - .55, 0, .98, woodDarkM); bx(c0 - .04, c1 + .04, T0 + .04, T1 - .52, .98, 1.04, blkM);
+  // Glass sneeze-guards + dual Mastrena-style espresso machines along the handoff wing
+  bx(split + .4, c0 - .2, T0 + .94, T0 + .98, 1.04, 1.56, glassM, false);
+  for (const ed of [split + .9, split + 2.1]){
+    if (ed > c0 - .5) break;
+    bx(ed, ed + .58, T0 + .16, T0 + .68, 1.04, 1.62, 0x1e2024, false);
+    cyl(.11, .08, .28, ed + .29, T0 + .42, 1.76, 0x3b2618, 10);
+    bx(ed + .15, ed + .45, T0 + .68, T0 + .76, 1.15, 1.38, 0xc8ccd0, false);
+  }
+  // Illuminated glass pastry display case + chilled grab-and-go cooler built into the front of the main counter
+  const p0 = tm - 1.05, p1 = tm + 1.15;
+  bx(c0 - .06, c1 - .08, p0, p1, 1.04, 1.62, glassM, false);
+  bx(c0 - .07, c1 - .07, p0, p1, 1.6, 1.64, blkM, false);
+  for (const [py, cols] of [[1.14, [0xc98846, 0x6b3c22, 0xe8b86a, 0x7c4628, 0xd99b52]], [1.38, [0xf4a8c4, 0xf2d99b, 0x5c3420, 0xdf9c4c, 0xf4a8c4]]]){
+    bx(c0, c1 - .14, p0 + .06, p1 - .06, py - .03, py, 0xe6e2d8, false);
+    for (let k = 0; k < cols.length; k++) bx(c0 + .12, c0 + .42, p0 + .14 + k*.4, p0 + .44 + k*.4, py, py + .14, cols[k], false);
+  }
+  // Chilled grab-and-go beverage & snack cooler below pastry case (colorful juices, sandwiches & wire chip baskets)
+  bx(c0 - .08, c0 + .04, p0 + .05, p1 - .05, .14, .92, 0x16191c, false);
+  for (let k = 0; k < 8; k++){
+    const bt = p0 + .14 + k*.25;
+    bx(c0 - .09, c0 - .01, bt, bt + .16, .62, .84, [0xf59e0b, 0x10b981, 0xef4444, 0xfbbf24, 0x8b5cf6, 0xec4899, 0x3b82f6, 0x22c55e][k], false);
+    bx(c0 - .14, c0 - .02, bt - .02, bt + .18, .26, .48, [0xf97316, 0x22c55e, 0xf472b6, 0xfacc15][k % 4], false);
+  }
+  // POS register touchscreen on right side of counter + friendly Starbucks barista in classic forest-green apron!
+  bx(c0 + .15, c0 + .5, p1 + .22, p1 + .65, 1.04, 1.38, 0x1c1f24, false);
+  bx(D - 1.25, D - .85, tm - .26, tm + .26, 0, .95, 0x242830, false);
+  bx(D - 1.28, D - .82, tm - .28, tm + .28, .95, 1.62, 0x006241, false);   // green Starbucks apron
+  cyl(.14, .14, .28, D - 1.05, tm, 1.78, 0xc99672, 10);
+  // 4 glowing backlit menu boards on the back dark subway-tile wall + warm-oak cubby shelves with coffee bags & white mugs
+  { const menuTex = canvasTex(1024, 256, (x, w, h) => { x.fillStyle = '#181a1d'; x.fillRect(0, 0, w, h);
+      const panels = [
+        ['#dbeafe', '#1e3a5f', 'COFFEEHOUSE CLASSICS', ['Caffè Latte', 'Cappuccino', 'Caramel Macchiato', 'Caffè Mocha', 'Flat White']],
+        ['#e0f2fe', '#0c4a6e', 'STARBUCKS FAVORITES', ['Cold Brew', 'Iced Shaken Espresso', 'Pink Drink', 'Matcha Latte', 'Frappuccino']],
+        ['#e0e7ff', '#312e81', 'FEATURED FLAVORS', ['Vanilla Sweet Cream', 'Brown Sugar Oat', 'Iced Chai', 'Seasonal Roast']],
+        ['#ede9fe', '#4c1d95', 'REFRESHERS & BAKERY', ['Strawberry Açaí', 'Dragon Drink', 'Butter Croissant', 'Cake Pops']]
+      ];
+      panels.forEach(([bg, fg, title, items], k) => {
+        const px = 12 + k*252; x.fillStyle = bg; x.fillRect(px, 12, 240, 232);
+        x.fillStyle = fg; x.font = '800 16px "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center'; x.fillText(title, px + 120, 42);
+        x.fillStyle = '#1e293b'; x.font = '600 15px Arial, sans-serif'; x.textAlign = 'left';
+        items.forEach((it, j) => { x.fillText(it, px + 16, 78 + j*30); x.fillText('$' + (4 + ((k + j) % 4)) + '.95', px + 186, 78 + j*30); });
+      }); }, false);
+    const mp = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(3.8, W - 1.3), 1.02), new THREE.MeshBasicMaterial({ map: menuTex, toneMapped: false }));
+    mp.position.set(...P3(S(D - .08), tm, y0 + 2.58)); mp.rotation.y = Math.PI/2; grp.add(mp); }
+  // Warm-oak cubby shelves flanking the menu boards with coffee bags & white mugs
+  for (const [ta, tb] of [[T0 + .08, T0 + .68], [T1 - .68, T1 - .08]]){
+    bx(D - .36, D - .04, ta, tb, 1.98, 2.04, oakM, false); bx(D - .36, D - .04, ta, tb, 2.48, 2.54, oakM, false); bx(D - .36, D - .04, ta, tb, 2.98, 3.04, oakM, false);
+    for (let k = 0; k < 3; k++){ cyl(.06, .055, .12, D - .2, ta + .12 + k*.18, 2.11, 0xf4f2ec, 8); bx(D - .26, D - .12, ta + .08 + k*.18, ta + .22 + k*.18, 2.54, 2.86, [0x006241, 0xc86428, 0x2c4a6e][k], false); }
+  }
+  // Matte-black stanchion posts with draped nautical hemp rope guiding the café queue
+  for (const [sd, st] of [[c0 - 1.15, T1 - .82], [split + .45, T1 - .82]]){
+    cyl(.16, .18, .04, sd, st, .02, blkM, 10); cyl(.025, .025, .92, sd, st, .48, blkM, 8);
+  }
+  bx(split + .48, c0 - 1.18, T1 - .84, T1 - .80, .74, .79, 0xb89668, false);
+  r.ceil = H1;
+  r.spots = [{ k: 'froyo', d: c0 - .75, t: tm, rad: 2.0, label: '☕ Order at Starbucks', menu: 'Starbucks' }];
+  mergeStatic(grp); g.add(grp);
+}
 function buildRooms(g, P3){
   const rooms = promRooms(), shell = { pos: [], col: [] }, props = { pos: [], col: [] }, glow = { pos: [], col: [] }, lit = [], cc = new THREE.Color();
   const quad = (o, a, b, c, d, hex) => { o.pos.push(...a, ...b, ...c, ...a, ...c, ...d); cc.set(hex); for (let k = 0; k < 6; k++) o.col.push(cc.r, cc.g, cc.b); };
@@ -18345,7 +19027,7 @@ function buildRooms(g, P3){
     const S = d => r.fs + inw*d;   // (meters in from the shopfront)
     const wall = r.name === 'TMNT Pizzeria' ? 0x1c3d27 : r.name === "Victoria's Secret" ? 0xff7ab8 : WALL[r.cat] ?? [0xf4efe6, 0xeae4d8, 0xf1ece2][r.i % 3];
     // the room: floor, ceiling, back and side walls, and the wall over the shopfront
-    if (!r.apple && !r.jr){ if (!r.down) quad(shell, P3(front, T0, y0), P3(back, T0, y0), P3(back, T1, y0), P3(front, T1, y0), FLOOR[r.cat] ?? 0xc9b79c);
+    if (!r.apple && !r.jr && !r.sbx){ if (!r.down) quad(shell, P3(front, T0, y0), P3(back, T0, y0), P3(back, T1, y0), P3(front, T1, y0), FLOOR[r.cat] ?? 0xc9b79c);
     quad(shell, P3(front, T0, y1), P3(front, T1, y1), P3(back, T1, y1), P3(back, T0, y1), 0xf4f2ee);
     quad(shell, P3(back, T0, y0), P3(back, T0, y1), P3(back, T1, y1), P3(back, T1, y0), wall);
     for (const tt of [T0, T1]) quad(shell, P3(front, tt, y0), P3(back, tt, y0), P3(back, tt, y1), P3(front, tt, y1), wall);
@@ -18354,6 +19036,7 @@ function buildRooms(g, P3){
     const G = r.grid = { n: Math.ceil(r.D/.2) + 1, m: Math.ceil((r.t1 - r.t0)/.2) + 1 }; G.top = new Float32Array(G.n*G.m);
     const solid = (da, db, ta, tb, hb) => { const P = .16, i0 = Math.max(0, Math.floor((Math.min(da, db) - P)/.2)), i1 = Math.min(G.n - 1, Math.floor((Math.max(da, db) + P)/.2)), j0 = Math.max(0, Math.floor((ta - P - r.t0)/.2)), j1 = Math.min(G.m - 1, Math.floor((tb + P - r.t0)/.2));
       for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) G.top[i*G.m + j] = Math.max(G.top[i*G.m + j], hb); };
+    if (r.sbx){ buildStarbucksInterior(r, g, y0, P3, solid); continue; }
     const B = (da, db, ta, tb, ha, hb, hex) => { box(props, S(da), S(db), ta, tb, y0 + ha, y0 + hb, hex); if (ha < 1.9 && hb - ha > .02) solid(da, db, ta, tb, hb); }, pick = () => BRIGHT[(R()*BRIGHT.length)|0];
     // the counter at the back, and someone working there
     const counter = (hex = 0xf2ede2) => { B(r.D - 2.4, r.D - 1.6, T0 + .8, T1 - 2.2, 0, 1.05, hex); B(r.D - .9, r.D - .5, T0 + 1.5, T0 + 2.1, 0, 1.1, 0x2d3d58);
@@ -18735,8 +19418,8 @@ function buildPromenade(g, P3, at, instanceOf){
     'Gacha & Catch': ['#1a1026', '#ff4d94', 'GACHA & CATCH', 'neon'],
     'Lululemon': ['#d22030', '#ffffff', 'lululemon', 'min']
   };
-  const NO_FASCIA = new Set(['Apple Store', 'Barnes & Noble', 'Santa Monica Art Museum', 'Ugo Trattoria', 'Casa Martin', 'Abercrombie & Fitch', 'Dodgers Clubhouse', 'Holey Moley', 'Bruxie', 'Vans', 'Alo', 'JD Sports', 'Urban Outfitters', 'PacSun', 'Google Store', 'Uniqlo', 'Lululemon', "Raising Cane's"]);
-  const NO_AWN = new Set(["Barney's Beanery", 'Casa Martin', 'Bruxie', "Raising Cane's"]);
+  const NO_FASCIA = new Set(['Apple Store', 'Barnes & Noble', 'Santa Monica Art Museum', 'Ugo Trattoria', 'Casa Martin', 'Abercrombie & Fitch', 'Dodgers Clubhouse', 'Holey Moley', 'Bruxie', 'Vans', 'Alo', 'JD Sports', 'Urban Outfitters', 'PacSun', 'Google Store', 'Uniqlo', 'Lululemon', "Raising Cane's", 'Starbucks']);
+  const NO_AWN = new Set(["Barney's Beanery", 'Casa Martin', 'Bruxie', "Raising Cane's", 'Starbucks']);
   const STRIPED_AWN = new Set(['Cabo Cantina', "Stefano's Pizzeria", '1212 Santa Monica', "McConnell's", "Raising Cane's", 'El Husuba', 'TMNT Pizzeria', 'Silverlake Ramen']);
   const isVacant = nm => nm === 'For Lease' || /soon\)$/i.test(nm);
   const ROW = Math.ceil((PROM_STORES.length + GENERIC_SHOPS.length)/4), CELL_H = 128, cv = document.createElement('canvas'); cv.width = 2048; cv.height = ROW*CELL_H; const ax = cv.getContext('2d');
@@ -18818,8 +19501,8 @@ function buildPromenade(g, P3, at, instanceOf){
       const cs = [...new Set(cuts.filter(t => t >= t0 && t <= t1))].sort((a, b) => a - b);
       for (let i = 0; i < cs.length - 1; i++){ const ta = cs[i], tb = cs[i + 1]; if (tb - ta < .01) continue; const tm = (ta + tb)/2, room = R.find(r => tm > r.t0 && tm < r.t1), h0 = landH(fs - side*2, tm), apple = side > 0 && tm > -359 && tm < -333 && !room, top = h0 + (apple ? 13.5 : 3.48); if (room?.apple) continue;
         const frM = frMats[room ? Math.abs(Math.round(room.t0)) % frMats.length : 0], vac = room && isVacant(room.name);
-        if (room && Math.abs(tm - room.door) < 1.05){ const y = room.floor, d0 = room.door - 1.05, d1 = room.door + 1.05;
-          quad(clear, P3(fs, ta, y + 3.5), P3(fs, tb, y + 3.5), P3(fs, tb, y + 2.65), P3(fs, ta, y + 2.65));
+        if (room && Math.abs(tm - room.door) < 1.05){ const y = room.floor, rh = room.openH || 3.5, d0 = room.door - 1.05, d1 = room.door + 1.05;
+          quad(clear, P3(fs, ta, y + rh), P3(fs, tb, y + rh), P3(fs, tb, y + 2.65), P3(fs, ta, y + 2.65));
           for (const t of [d0, d1]) fbox(fs - .07, fs + .07, t - .07, t + .07, y, y + 2.65, frM); fbox(fs - .08, fs + .08, d0, d1, y + 2.5, y + 2.66, frM);
           if (!vac){
             const leaf = new THREE.Group(), pane = new THREE.Mesh(new THREE.BoxGeometry(.04, 2.35, 1), doorGlassM), rim = new THREE.Mesh(new THREE.BoxGeometry(.05, 2.4, .06), frM), handle = new THREE.Mesh(new THREE.BoxGeometry(.06, .6, .04), std(0xc8ccd0, .2, .85));
@@ -18830,12 +19513,12 @@ function buildPromenade(g, P3, at, instanceOf){
             quad(paper, P3(fs, d0 + .08, y + 2.48), P3(fs, d1 - .08, y + 2.48), P3(fs, d1 - .08, y + .15), P3(fs, d0 + .08, y + .15)); paperUV.push(0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0);
           }
           continue; }
-        if (room){
+        if (room){ const rh = room.openH || 3.5;
           if (vac){ quad(paper, P3(fs, ta, room.floor + 2.6), P3(fs, tb, room.floor + 2.6), P3(fs, tb, room.floor + .34), P3(fs, ta, room.floor + .34)); paperUV.push(0, 1, Math.max(1, (tb - ta)/2), 1, Math.max(1, (tb - ta)/2), 0, 0, 1, Math.max(1, (tb - ta)/2), 0, 0, 0);
-            quad(clear, P3(fs, ta, room.floor + 3.5), P3(fs, tb, room.floor + 3.5), P3(fs, tb, room.floor + 2.6), P3(fs, ta, room.floor + 2.6)); }
-          else { quad(clear, P3(fs, ta, room.floor + 3.5), P3(fs, tb, room.floor + 3.5), P3(fs, tb, room.floor), P3(fs, ta, room.floor)); }
-          for (const t of [ta, tb]) fbox(fs - .05, fs + .05, t - .05, t + .05, room.floor, room.floor + 3.5, frM);
-          fbox(fs - .06, fs + .06, ta, tb, room.floor, room.floor + .34, frM); fbox(fs - .05, fs + .05, ta, tb, room.floor + 2.6, room.floor + 2.68, frM); fbox(fs - .06, fs + .06, ta, tb, room.floor + 3.42, room.floor + 3.54, frM);
+            quad(clear, P3(fs, ta, room.floor + rh), P3(fs, tb, room.floor + rh), P3(fs, tb, room.floor + 2.6), P3(fs, ta, room.floor + 2.6)); }
+          else { quad(clear, P3(fs, ta, room.floor + rh), P3(fs, tb, room.floor + rh), P3(fs, tb, room.floor), P3(fs, ta, room.floor)); }
+          for (const t of [ta, tb]) fbox(fs - .05, fs + .05, t - .05, t + .05, room.floor, room.floor + rh, frM);
+          fbox(fs - .06, fs + .06, ta, tb, room.floor, room.floor + .34, frM); fbox(fs - .05, fs + .05, ta, tb, room.floor + 2.6, room.floor + 2.68, frM); fbox(fs - .06, fs + .06, ta, tb, room.floor + rh - .08, room.floor + rh + .04, frM);
           continue; }
         quad(glass, P3(fs, ta, top), P3(fs, tb, top), P3(fs, tb, h0 + .05), P3(fs, ta, h0 + .05)); glassUV.push(0, 1, (tb - ta)/3, 1, (tb - ta)/3, 0, 0, 1, (tb - ta)/3, 0, 0, 0); } } }
   const shops = new THREE.Group(), mk = (arr, mat, extra) => { if (!arr.length) return null; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); if (extra) for (const [k, v, n] of extra) geo.setAttribute(k, new THREE.Float32BufferAttribute(v, n)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, mat); shops.add(m); return m; };
@@ -18878,9 +19561,13 @@ function buildPromenade(g, P3, at, instanceOf){
   // benches, old-fashioned lamps and planters with trees down the middle, and bollards where the cross streets are
   { const bench = new THREE.Group(), wood = std(0x8a6a48, .85), iron = std(0x2d3a35, .5); const seat = new THREE.Mesh(new THREE.BoxGeometry(.5, .08, 1.8), wood); seat.position.y = .45; bench.add(seat);
     const back = new THREE.Mesh(new THREE.BoxGeometry(.06, .45, 1.8), wood); back.position.set(-.24, .72, 0); bench.add(back); for (const z of [-.8, .8]){ const l = new THREE.Mesh(new THREE.BoxGeometry(.45, .45, .06), iron); l.position.set(0, .22, z); bench.add(l); }
-    const lamp = new THREE.Group(), blk = std(0x17191b, .45, .3); { const base = new THREE.Mesh(new THREE.CylinderGeometry(.2, .28, .9, 10), blk); base.position.y = .45; lamp.add(base); const p = new THREE.Mesh(new THREE.CylinderGeometry(.07, .1, 3.9, 8), blk); p.position.y = 2.8; lamp.add(p);   // black double-globe lamps with a cross arm and a banner (Street View)
+    const lamp = new THREE.Group(), blk = std(0x17191b, .45, .3); { const base = new THREE.Mesh(new THREE.CylinderGeometry(.2, .28, .9, 10), blk); base.position.y = .45; lamp.add(base); const p = new THREE.Mesh(new THREE.CylinderGeometry(.07, .1, 3.9, 8), blk); p.position.y = 2.8; lamp.add(p);   // black double-globe lamps with a cross arm, banner & seasonal December Winterlit holiday wreath + red bow!
       const arm = new THREE.Mesh(new THREE.BoxGeometry(.06, .06, 1.1), blk); arm.position.y = 4.55; lamp.add(arm); for (const z of [-.5, .5]){ const cap = new THREE.Mesh(new THREE.CylinderGeometry(.14, .2, .14, 8), blk); cap.position.set(0, 4.9, z); lamp.add(cap); const b = new THREE.Mesh(new THREE.SphereGeometry(.2, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff4d6 })); b.position.set(0, 4.7, z); lamp.add(b); }
-      const ban = new THREE.Mesh(new THREE.BoxGeometry(.03, .9, .4), std(0xc9a227, .6)); ban.position.set(0, 3.2, .26); lamp.add(ban); }
+      const ban = new THREE.Mesh(new THREE.BoxGeometry(.03, .9, .4), std(0xc9a227, .6)); ban.position.set(0, 3.2, .26); lamp.add(ban);
+      // Winterlit holiday evergreen wreath + crimson bow + warm fairy light bulbs on every Promenade lamp post
+      const wr = new THREE.Mesh(new THREE.TorusGeometry(.26, .065, 7, 14), std(0x1b5e20, .9)); wr.position.set(0, 3.85, 0); wr.rotation.y = Math.PI/2; lamp.add(wr);
+      const bow = new THREE.Mesh(new THREE.BoxGeometry(.09, .14, .22), std(0xc62828, .55)); bow.position.set(0, 3.58, 0); lamp.add(bow);
+      for (let k = 0; k < 4; k++){ const a = k*Math.PI/2; const wb = new THREE.Mesh(new THREE.SphereGeometry(.035, 5, 4), new THREE.MeshBasicMaterial({ color: k % 2 ? 0xffe48a : 0xff5252 })); wb.position.set(0, 3.85 + Math.sin(a)*.26, Math.cos(a)*.26); lamp.add(wb); } }
     const bol = new THREE.Group(); { const b = new THREE.Mesh(new THREE.CylinderGeometry(.13, .15, .9, 8), std(0x5d6468, .5)); b.position.y = .45; bol.add(b); }
     const bs = [], ls = [], bo = [];
     for (const [t0, t1] of [[PROM.t0, XST.arizona - 9], [XST.arizona + 9, XST.smblvd - 9], [XST.smblvd + 9, PROM.t1]]){
@@ -18925,6 +19612,39 @@ function buildPromenade(g, P3, at, instanceOf){
         let prev = null; for (let t = t0 + 4; t <= t1 - 4; t += .7){ const ph = ((t - t0 - 4) % 36)/36, y = landH(PROM.s, t) + 8.6 - Math.sin(ph*Math.PI)*.9 - Math.abs(k - 5)*.06, q = P3(sv, t, y); pos.push(...q); if (prev) lp.push(...prev, ...q); prev = q; } }
       const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const dot = canvasTex(32, 32, x => { const gr = x.createRadialGradient(16, 16, 0, 16, 16, 15); gr.addColorStop(0, '#fff6d8'); gr.addColorStop(.45, '#ffd27a'); gr.addColorStop(1, 'rgba(255,200,100,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); }, false), pts = new THREE.Points(ge, new THREE.PointsMaterial({ map: dot, size: .09, sizeAttenuation: true, transparent: true, depthWrite: false }));   /* (round little bulbs, not squares) */ pts.frustumCulled = false; g.add(pts);
       const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); const ln = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x3a3a3a, transparent: true, opacity: .45 })); ln.frustumCulled = false; g.add(ln); }
+    // Winterlit Holiday Decorations on 3rd Street Promenade: glowing hanging 3D snowflakes along the canopy + 24-ft Santa Monica Holiday Tree at Santa Monica Blvd plaza!
+    { const flakes = [];
+      for (const [t0, t1] of [[PROM.t0, XST.arizona - 9], [XST.arizona + 9, XST.smblvd - 9], [XST.smblvd + 9, PROM.t1]]){
+        for (let t = t0 + 22; t < t1 - 10; t += 36) for (const sv of [648.5, 653, 657.5]) flakes.push([sv, t, landH(sv, t) + 7.25]);
+      }
+      const flMat = new THREE.MeshBasicMaterial({ color: 0xe8f7ff });
+      for (const rz of [0, Math.PI/3, 2*Math.PI/3]){
+        const arm = new THREE.BoxGeometry(.07, 1.05, .07); arm.rotateZ(rz);
+        const im = new THREE.InstancedMesh(arm, flMat, flakes.length);
+        flakes.forEach(([s, t, y], k) => { _cm.makeTranslation(...P3(s, t, y)); im.setMatrixAt(k, _cm); });
+        g.add(im);
+      }
+      // 24-ft (7.4 m) Santa Monica Winterlit Holiday Tree on the Promenade plaza just north of Santa Monica Blvd (near Starbucks & Barney's!)
+      const ts = 653.0, tt = -431.5, ty = landH(ts, tt), ht = new THREE.Group();
+      const boxM = std(0x8e1b22, .65), trimM = std(0xe6be54, .35, .65), pineM = std(0x165224, .9);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.55, .72, 16), boxM); base.position.y = .36; ht.add(base);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(1.46, .06, 6, 18), trimM); rim.rotation.x = Math.PI/2; rim.position.y = .72; ht.add(rim);
+      const oCols = [0xe53935, 0xffd23f, 0xffffff, 0x29b6f6];
+      for (let lv = 0; lv < 6; lv++){
+        const rr = 2.15 - lv*.31, hh = 1.65 - lv*.08, yy = 1.48 + lv*.94;
+        const cn = new THREE.Mesh(new THREE.ConeGeometry(rr, hh, 14), pineM); cn.position.y = yy; cn.castShadow = true; ht.add(cn);
+        const nO = 10 - lv;
+        for (let k = 0; k < nO; k++){ const a = k/nO*TAU + lv*.55, or = rr*.82;
+          const b = new THREE.Mesh(new THREE.SphereGeometry(.095, 7, 5), new THREE.MeshBasicMaterial({ color: oCols[(k + lv) % 4] })); b.position.set(Math.cos(a)*or, yy - hh*.24, Math.sin(a)*or); ht.add(b);
+          const l = new THREE.Mesh(new THREE.SphereGeometry(.05, 5, 4), new THREE.MeshBasicMaterial({ color: 0xfff0b0 })); l.position.set(Math.cos(a + .28)*or*.94, yy - hh*.04, Math.sin(a + .28)*or*.94); ht.add(l); }
+      }
+      for (const ry of [0, Math.PI/4]){ const st = new THREE.Mesh(new THREE.OctahedronGeometry(.48), new THREE.MeshBasicMaterial({ color: 0xffe47a })); st.scale.set(.9, 1.15, .35); st.rotation.y = ry; st.position.y = 7.42; ht.add(st); }
+      for (const [gx, gz, gw, gh, c1] of [[1.5, .9, .55, .48, 0xd32f2f], [-1.45, 1.0, .62, .52, 0x1e88e5], [1.2, -1.25, .48, .62, 0x2e7d32], [-1.35, -1.1, .58, .44, 0xf9a825]]){
+        const gb = new THREE.Mesh(new THREE.BoxGeometry(gw, gh, gw), std(c1, .6)); gb.position.set(gx, gh/2, gz); gb.rotation.y = gx; ht.add(gb);
+        const rb = new THREE.Mesh(new THREE.BoxGeometry(gw + .02, gh + .02, .08), trimM); rb.position.copy(gb.position); rb.rotation.y = gx; ht.add(rb);
+      }
+      ht.position.set(...P3(ts, tt, ty)); g.add(ht);
+      LAND_BOXES.push([ts - 1.55, tt - 1.55, ts + 1.55, tt + 1.55, ty + 7.5]); }
     instanceOf(pole, pp); g.add(ban); mergeStatic(ban); }
   // the Wilshire end, from photos (July 2022, Sept 2017): no sign over the street, but a tall white pylon in the middle with THIRD STREET PROMENADE
   // up the side facing the Promenade and WILSHIRE on the side facing the street, a blue directory kiosk at its foot; behind it a bed of
@@ -18958,9 +19678,11 @@ function buildPromenade(g, P3, at, instanceOf){
   { const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: canvasTex(128, 160, x => { x.fillStyle = '#fafafa'; x.fillRect(0, 0, 128, 160); x.strokeStyle = '#111'; x.lineWidth = 6; x.strokeRect(5, 5, 118, 150); x.fillStyle = '#111'; x.textAlign = 'center'; x.font = 'bold 15px Arial, sans-serif'; x.fillText('MASS TRANSIT', 64, 30); x.font = 'bold 32px Arial, sans-serif'; x.fillText('BUSES', 64, 68); x.fillText('ONLY', 64, 102); x.font = 'bold 36px Arial, sans-serif'; x.fillText('↓', 64, 146); }, false) }), post = std(0x8a8f93, .4, .5);
     for (const [sv, tv, ry] of [[PROM.s0 - 1.2, XST.smblvd + 9.6, -Math.PI/2], [PROM.s1 + 1.2, XST.smblvd - 9.6, Math.PI/2]]){ const y = landH(sv, tv), p = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 3.4, 6), post); p.position.set(...P3(sv, tv, y + 1.7)); g.add(p);
       const sg = new THREE.Mesh(new THREE.PlaneGeometry(.6, .75), m); sg.position.set(...P3(sv, tv, y + 2.9)); sg.rotation.y = ry; g.add(sg); } }
-  // people out shopping: they stroll up and down each block (see updCoast)
-  { const body = new THREE.CylinderGeometry(.22, .26, 1.05, 8); body.translate(0, .95, 0); const head = new THREE.SphereGeometry(.17, 10, 8); head.translate(0, 1.66, 0); const legs = new THREE.CylinderGeometry(.2, .16, .45, 8); legs.translate(0, .22, 0);
-    const N = 46, mb = new THREE.InstancedMesh(body, new THREE.MeshStandardMaterial({ roughness: .8 }), N), mh = new THREE.InstancedMesh(head, std(0xc99a74, .7), N), ml = new THREE.InstancedMesh(legs, std(0x2d3d58, .8), N);
+  // people out shopping: realistic articulated diverse humans (PROM_REAL pool) near you, plus tapered human silhouettes farther down the Promenade!
+  { const body = new THREE.CylinderGeometry(.17, .14, .62, 10); body.scale(1.25, 1, .75); body.translate(0, 1.15, 0);
+    const head = new THREE.SphereGeometry(.125, 10, 8); head.scale(.92, 1.08, .96); head.translate(0, 1.62, 0);
+    const legs = mergeGeometries([new THREE.CylinderGeometry(.065, .052, .82, 8).translate(-.085, .41, 0), new THREE.CylinderGeometry(.065, .052, .82, 8).translate(.085, .41, 0)]);
+    const N = 46, mb = new THREE.InstancedMesh(body, new THREE.MeshStandardMaterial({ roughness: .82 }), N), mh = new THREE.InstancedMesh(head, std(0xc99a74, .7), N), ml = new THREE.InstancedMesh(legs, std(0x2d3d58, .82), N);
     const SHIRT = [0xd33a2c, 0x3f9fd2, 0xf2c230, 0x2e7d4f, 0xf4f4f0, 0x7a3e9d, 0xff7a2f, 0x1d1d1f, 0xd14a7a], SKIN = [0xf1c9a5, 0xc99a74, 0x8d5a3b, 0xe0b48c, 0x5c3a24], PR = mulberry(21), people = [];
     const blocks = [[PROM.t0, XST.arizona - 9], [XST.arizona + 9, XST.smblvd - 9], [XST.smblvd + 9, PROM.t1]];
     for (let i = 0; i < N; i++){ const [t0, t1] = blocks[i % 3]; people.push({ t0: t0 + 2, t1: t1 - 2, t: t0 + 2 + PR()*(t1 - t0 - 4), s: PROM.s + (PR() < .5 ? -1 : 1)*(4.5 + PR()*4.5), dir: PR() < .5 ? 1 : -1, v: .9 + PR()*.6, ph: PR()*TAU });
@@ -19322,15 +20044,65 @@ function updCoast(o){
   for (const sp of dinoSpray){ const r = sp.userData.rot; sp.children.forEach((d, k) => { const f = (time*.55 + k/14) % 1, a = 2.6 + f*3; d.position.set(Math.cos(r)*a, 2.3 + Math.sin(f*Math.PI)*.8 - f*1.8, -Math.sin(r)*a); }); }   // (an arc from the mouth into the pool)
   if (coastPeople && Math.abs(pt - (PROM.t0 + PROM.t1)/2) < 700 && ps > 300){ const { people, mb, mh, ml } = coastPeople;
     partyStep(dt, o); kidStep(dt, o); iceStep(dt, o); foodStep(dt, o);
-    people.forEach((p, i) => { if (p.party){ const P = p.party, [x, y] = landXY(p.s, p.t), k = P.stage === 'dance' ? (o.workout?.lvl || 1) : 0, hop = k ? Math.abs(Math.sin(time*7.85 + p.ph))*.07*k : Math.abs(Math.sin(time*9 + p.ph))*.05;   // (dancing at the party)
-        _cq.setFromAxisAngle(_cu, -Math.PI/2 + P.yaw + (k ? Math.sin(time*(1.5 + k) + p.ph*3)*.45*k : 0)); _cs.setScalar(1); _cm.compose(_cv.set(x*U, (P.h ?? landH(p.s, p.t)) + hop, y*U), _cq, _cs); mb.setMatrixAt(i, _cm); mh.setMatrixAt(i, _cm); ml.setMatrixAt(i, _cm); return; }
-      const near = !o.car && Math.hypot(p.s - ps, p.t + p.dir*.8 - pt) < 1.1;   // (they wait for you to get out of the way)
+    const nearProm = [];
+    people.forEach((p, i) => { if (p.party){ const P = p.party, [x, y] = landXY(p.s, p.t), k = P.stage === 'dance' ? (o.workout?.lvl || 1) : 0, hop = k ? Math.abs(Math.sin(time*7.85 + p.ph))*.07*k : Math.abs(Math.sin(time*9 + p.ph))*.05;
+        p.wx = x; p.wy = y; p.wh = (P.h ?? landH(p.s, p.t)) + hop; p.wang = P.yaw; p.mv = true;
+        _cq.setFromAxisAngle(_cu, -Math.PI/2 + P.yaw + (k ? Math.sin(time*(1.5 + k) + p.ph*3)*.45*k : 0)); _cs.setScalar(1); _cm.compose(_cv.set(x*U, p.wh, y*U), _cq, _cs); mb.setMatrixAt(i, _cm); mh.setMatrixAt(i, _cm); ml.setMatrixAt(i, _cm);
+        const dist = Math.hypot(p.s - ps, p.t - pt); if (dist < 62) nearProm.push([dist, i, p]); return; }
+      const near = (NPC_CHAT.active && NPC_CHAT.npcId === i) || (!o.car && Math.hypot(p.s - ps, p.t + p.dir*.8 - pt) < 1.1);   // (they stop to chat or wait for you)
       if (!near){ p.t += p.dir*p.v*dt; if (p.t > p.t1 || p.t < p.t0){ p.dir *= -1; p.t = clamp(p.t, p.t0, p.t1); p.s = PROM.s + (Math.random() < .5 ? -1 : 1)*(4.5 + Math.random()*4.5); } }
-      for (const d of PROM_DINOS) if (Math.abs(p.t - d[1]) < (d[2] === 'sauro' ? 7 : 3.6) && Math.abs(p.s - d[0]) < (d[2] === 'sauro' ? 2.7 : 3.6)) p.s += (p.s < d[0] ? -1 : 1)*dt*2;   // (round the fountains,
-      if (bldAt(p.s, p.t)) p.s += (p.s < PROM.s ? -1 : 1)*dt*3;   //  and the food pavilions)
-      const [x, y] = landXY(p.s, p.t), h = landH(p.s, p.t), bob = near ? 0 : Math.abs(Math.sin(time*6*p.v + p.ph))*.06, yaw = p.dir > 0 ? 0 : Math.PI;
+      for (const d of PROM_DINOS) if (Math.abs(p.t - d[1]) < (d[2] === 'sauro' ? 7 : 3.6) && Math.abs(p.s - d[0]) < (d[2] === 'sauro' ? 2.7 : 3.6)) p.s += (p.s < d[0] ? -1 : 1)*dt*2;
+      if (bldAt(p.s, p.t)) p.s += (p.s < PROM.s ? -1 : 1)*dt*3;
+      const [x, y] = landXY(p.s, p.t), [x2, y2] = landXY(p.s, p.t + p.dir*.5), h = landH(p.s, p.t), bob = near ? 0 : Math.abs(Math.sin(time*6*p.v + p.ph))*.04, yaw = p.dir > 0 ? 0 : Math.PI;
+      p.wx = x; p.wy = y; p.wh = h; p.wang = Math.atan2(y2 - y, x2 - x); p.mv = !near;
       _cq.setFromAxisAngle(_cu, -Math.PI/2 + yaw); _cs.setScalar(1);
-      _cm.compose(_cv.set(x*U, h + bob, y*U), _cq, _cs); mb.setMatrixAt(i, _cm); mh.setMatrixAt(i, _cm); ml.setMatrixAt(i, _cm); });
+      _cm.compose(_cv.set(x*U, h + bob, y*U), _cq, _cs); mb.setMatrixAt(i, _cm); mh.setMatrixAt(i, _cm); ml.setMatrixAt(i, _cm);
+      const dist = Math.hypot(p.s - ps, p.t - pt); if (dist < 62) nearProm.push([dist, i, p]); });
+    // Swap the 18 closest Promenade pedestrians into full realistic diverse articulated human models (different outfits, hoodies, hats, hair, sunglasses, backpacks, heights & builds!)
+    if (!window._promReal) window._promReal = { pool: [], n: 18, Z: new THREE.Matrix4().makeScale(0, 0, 0) };
+    const PR = window._promReal;
+    if (NPC_CHAT.active && Math.hypot(NPC_CHAT.wx - o.x, NPC_CHAT.wy - o.y)/METERS > 6) closeNpcChat();
+    if (REAL.on()){
+      nearProm.sort((a, b) => a[0] - b[0]); nearProm.length = Math.min(nearProm.length, PR.n);
+      while (PR.pool.length < nearProm.length){ const m = buildModel('swimmer'); m.rotation.order = 'YZX'; m.userData.npcK = -1; oceanWorld.add(m); PR.pool.push(m); }
+      PR.pool.forEach((m, k) => {
+        const v = nearProm[k];
+        if (!v){ if (m.visible){ m.visible = false; if (m.userData.npcTag) m.userData.npcTag.visible = false; humanSync(m); } return; }
+        const [dist, i, p] = v;
+        mb.setMatrixAt(i, PR.Z); mh.setMatrixAt(i, PR.Z); ml.setMatrixAt(i, PR.Z);
+        m.visible = true;
+        if (m.userData.npcK !== i){
+          m.userData.npcK = i;
+          const L = buildNpcLook(i + 1, false), bio = npcBio(i);
+          m.userData.npcLook = L; m.userData.npcBio = bio; m.userData.npcRef = p;
+          const wear = { shirt: L.shirt, shoes: '#26282c', shades: L.shades }; m.userData.otherWear = wear; showGear(m, () => false, true, wear);
+          if (m.userData.npcTag){ m.userData.npcTag.parent?.remove(m.userData.npcTag); }
+          m.userData.npcTag = sprite(npcTagTex(bio.name), .88, .22);
+          oceanWorld.add(m.userData.npcTag);
+        }
+        const scY = m.userData.npcLook?.sy || 1;
+        const chatting = NPC_CHAT.active && NPC_CHAT.npcId === i;
+        let ang = p.wang, mv = p.mv;
+        if (chatting){
+          mv = false; NPC_CHAT.wx = p.wx; NPC_CHAT.wy = p.wy;
+          ang = NPC_CHAT.pointUntil > time && NPC_CHAT.pointAng != null ? NPC_CHAT.pointAng : Math.atan2(o.y - p.wy, o.x - p.wx);
+        }
+        m.position.set(p.wx*U, p.wh + 1.2*scY, p.wy*U); m.rotation.set(0, -ang, Math.PI/2);
+        poseWalk(m, mv ? time*6.5*p.v + p.ph*5 : 0, mv);
+        if (chatting && NPC_CHAT.pointUntil > time && m.userData.arms){
+          m.userData.arms.ra.sh.rotation.set(0, -.12, Math.PI + 1.48);
+          m.userData.arms.ra.el.rotation.set(0, 0, .05);
+        } else if (chatting && m.userData.arms){
+          m.userData.arms.ra.sh.rotation.set(0, -.15, Math.PI + .85 + Math.sin(time*5)*.22);
+          m.userData.arms.ra.el.rotation.set(0, 0, .95);
+        }
+        humanSync(m);
+        if (m.userData.npcTag){
+          m.userData.npcTag.visible = dist < 5.5;
+          if (m.userData.npcTag.visible) m.userData.npcTag.position.set(p.wx*U, p.wh + 1.98*scY, p.wy*U);
+        }
+      });
+    } else for (const m of PR.pool) if (m.visible){ m.visible = false; if (m.userData.npcTag) m.userData.npcTag.visible = false; humanSync(m); }
     mb.instanceMatrix.needsUpdate = mh.instanceMatrix.needsUpdate = ml.instanceMatrix.needsUpdate = true; }
   trafficStep(o, dt, ps, pt);   // (the cars: see trafficStep)
 }
@@ -20947,23 +21719,55 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
     let a = camHead, dd = .5, best = -9; for (const r of [2.2, 1.7, 1.2, .8]) for (const da of [0, .35, -.35, .7, -.7, 1.1, -1.1, 1.6, -1.6]){ const sc = r - 1.2*Math.abs(da); if (sc > best && open(camHead + da, r)){ best = sc; a = camHead + da; dd = r; } }
     const c = Math.max(0, Math.cos(a - camHead)), ahead = 2.4*Math.max(.2, c);   // (swung round to the side: look at you, not down the catwalk)
     _tp.set(px - Math.cos(a)*dd, py + 1.35 - (1 - c)*.25, pz - Math.sin(a)*dd); _tl.set(px + fx*ahead, py - .5 + (1 - c)*.8, pz + fz*ahead); }
-  else if (kind === 'ocean' && ocean?.onLand){   // on foot: lower, eye-level 3rd-person framing so storefronts, pier & skyline fill the view instead of the ground
-    const [d, h] = boom(4.1, 1.55);
-    _tp.set(px - fx*d, Math.max(floorY, py + h), pz - fz*d); _tl.set(px + fx*5.5, py + 1.15 - camPitch*1.6, pz + fz*5.5); }
+  else if (kind === 'ocean' && ocean?.onLand){   // on foot: smooth GTA-style third-person framing + natural closer conversational zoom when talking to an NPC!
+    const chatK = NPC_CHAT.active ? 1 : 0;
+    const [d, h] = boom(lerp(4.1, 2.75, chatK), lerp(1.55, 1.38, chatK));
+    _tp.set(px - fx*d, Math.max(floorY, py + h), pz - fz*d); _tl.set(px + fx*lerp(5.5, 2.8, chatK), py + 1.15 - camPitch*1.6, pz + fz*lerp(5.5, 2.8, chatK)); }
   else { const [d, h] = kind === 'race' || kind === 'pool' ? [lerp(5.6, 3.3, sub), lerp(3.1, .55, sub)] : boom(kind === 'ship' ? 3.3 : lerp(4.8, 3.3, sub), kind === 'ship' ? 1.2 : lerp(2.4, .55, sub));   // on deck the camera stays low, under the sails
     _tp.set(px - fx*d, Math.max(floorY, py + h), pz - fz*d); _tl.set(px + fx*3.2, py - .2 + sub*.1, pz + fz*3.2); }
+  let gtaTight = 0;
+  const rx = -fz, rz = fx;   // right-hand vector perpendicular to camera look
+  const pRoom = kind === 'ocean' && ocean?.onLand && !ocean.car ? anyRoomAt(px/U, pz/U, true) : null;
   if (kind !== 'title' && kind !== 'house' && (_tp.x/U > coastX(_tp.z/U) - 300 || (ocean && onPierNow(ocean)))){
-    if ((kind === 'car' || kind === 'ocean') && ocean?.onLand && !inHomeBuilding(ocean)){   // in town: a wall between you and the camera pulls the camera in close (rather than up onto the roof)
-      const ex = _tp.x - px, ey = _tp.y - py, ez = _tp.z - pz, h0 = Math.min(1.4, ey);   // (the line from your head, so a counter or table beside you doesn't count as a wall)
-      const pull = (ax, az) => { for (let k = 2; k <= 14; k++){ const q = k/14; if (walkH((px + ax*q)/U, (pz + az*q)/U) > py + h0 + (ey - h0)*q - .25) return Math.max(.12, (k - 1.5)/14); } return 1; };
-      let f = pull(ex, ez);
-      if (kind === 'ocean' && anyRoomAt(px/U, pz/U, true)){ const L = Math.hypot(ex, ez), C = camSweep;   /* in a shop (anywhere): steady radius all round */
-        if (!(Math.hypot(C.x - px, C.z - pz) < .25 && Math.abs(C.y - py) < .2 && Math.abs(C.L - L) < .2)){ let m = 1; for (let i = 0; i < 10; i++){ const a = i*Math.PI/5; m = Math.min(m, pull(Math.cos(a)*L, Math.sin(a)*L)); } Object.assign(C, { x: px, y: py, z: pz, L, f: m }); }
-        f = Math.min(f, C.f); }
-      camPull = f < camPull ? f : Math.min(f, camPull + dt*.7); f = camPull;
-      if (f < 1) _tp.set(px + ex*f, py + ey*f, pz + ez*f); } else camPull = 1;
+    if ((kind === 'car' || kind === 'ocean') && ocean?.onLand && !inHomeBuilding(ocean)){
+      // GTA-style sphere-cast spring arm: probes center + ±0.34 m left/right & vertical cushion against buildings, walls & shop boundaries
+      const ex = _tp.x - px, ey = _tp.y - py, ez = _tp.z - pz, h0 = Math.min(1.15, ey);
+      const hitPt = (wx, wy, wz) => {
+        if (walkH(wx/U, wz/U) > wy - .14) return true;
+        if (kind === 'ocean' && !ocean.car){
+          const cr = anyRoomAt(wx/U, wz/U, true);
+          if (pRoom && cr !== pRoom){
+            // leaving shop through wall (allow only through open doorway!)
+            const [, ct] = landST(wx/U, wz/U);
+            if (Math.abs(ct - pRoom.door) > (pRoom.dw || .95) + .15) return true;
+          } else if (!pRoom && cr){
+            const [, ct] = landST(wx/U, wz/U);
+            if (Math.abs(ct - cr.door) > (cr.dw || .95) + .15) return true;
+          }
+        }
+        return false;
+      };
+      const hitSphere = (wx, wy, wz) => hitPt(wx, wy, wz) || hitPt(wx + rx*.34, wy, wz + rz*.34) || hitPt(wx - rx*.34, wy, wz - rz*.34) || hitPt(wx, wy + .22, wz);
+      let f = 1;
+      const STEPS = 20;
+      for (let k = 2; k <= STEPS; k++){
+        const q = k/STEPS, wx = px + ex*q, wy = py + h0 + (ey - h0)*q, wz = pz + ez*q;
+        if (hitSphere(wx, wy, wz)){ f = Math.max(.14, (k - 1.6)/STEPS); break; }
+      }
+      // Asymmetric GTA spring damping: instant/fast pull-in on obstruction, silky smooth ease-out when clear!
+      camPull = f < camPull ? lerp(camPull, f, Math.min(1, dt*28)) : lerp(camPull, f, 1 - Math.exp(-dt*4.2));
+      if (f < camPull - .04) camPull = f;   // hard safety clamp: never let a wall block even a single frame
+      f = camPull;
+      if (f < 1){
+        gtaTight = clamp((.6 - f)/.45, 0, 1);
+        const sh = gtaTight*.34;   // subtle GTA over-the-shoulder offset when close to a wall so player's head doesn't block view
+        const ox = !hitPt(px + ex*f + rx*sh, py + h0 + (ey - h0)*f + gtaTight*.18, pz + ez*f + rz*sh) ? sh : 0;
+        _tp.set(px + ex*f + rx*ox, py + h0 + (ey - h0)*f + gtaTight*.18, pz + ez*f + rz*ox);
+        if (ox){ _tl.x += rx*ox*.85; _tl.z += rz*ox*.85; }
+      }
+    } else camPull = 1;
     const gh = walkH(_tp.x/U, _tp.z/U) + .55; if (_tp.y < gh) _tp.y = gh;
-    const rr = kind === 'ocean' && ocean?.onLand && !ocean.car ? anyRoomAt(ocean.x, ocean.y, true) : null;
+    const rr = pRoom;
     if (rr){ const lv = rr.lvs && rr.lvs[jrCeilLv(rr, ocean.gh ?? rr.floor, ...landST(_tp.x/U, _tp.z/U))], cy = lv ? lv.y + lv.ceil - .25 : downIn(ocean) ? rr.down.yB + 3.9 : rr.floor + (rr.ceil || 3.5) - .25; if (_tp.y > cy) _tp.y = cy; }
     if (kind === 'ocean' && ocean?.onLand && CAYTON.floor && (ocean.gh ?? 0) > CAYTON.floor - 1.5 && (() => { const [s2, t2] = landST(ocean.x, ocean.y), B = CAYTON.box; return s2 > B[0] && s2 < B[1] && t2 > B[2] && t2 < B[3]; })()){ const cy = CAYTON.floor + CAYTON.H - .6; if (_tp.y > cy) _tp.y = cy; }   // (in the Cayton: under its skylights)
     if (kind === 'ocean' && ocean?.onLand && SMP.lv && (ocean.gh ?? 0) > SMP.lv[2] - 1.5){ const [s2, t2] = landST(ocean.x, ocean.y), n = smpPlaceName(s2, t2), cy = n === 'The Cheesecake Factory' ? SMP.lv[2] + 6.6 : n === 'Din Tai Fung' ? SMP.lv[2] + 4.2 : 0; if (cy && _tp.y > cy) _tp.y = cy; }   // (in the restaurants up on level 3: under the ceiling)
@@ -20972,8 +21776,16 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
     if (ocean?.onLand && !ocean.car && !inAqua(ocean)){ const [ps, pt] = landST(ocean.x, ocean.y); if (onPierDeck(ps, pt) && ocean.gh < pierDeckH(ps) - 2.2) _tp.y = Math.min(_tp.y, pierDeckH(ps) - .45); }   // (down on the sand under the pier: the camera stays under the deck)
     if (ocean?.onLand && inAqua(ocean)){ const A = AQUA, [cs, ct] = landST(_tp.x/U, _tp.z/U), [nx, nz] = landXY(clamp(cs, A.s0 + .5, A.s1 - .5), clamp(ct, A.t0 + .5, A.t1 - .5)); _tp.x = nx*U; _tp.z = nz*U; _tp.y = Math.min(_tp.y, A.base + 3.5); }   // (in the aquarium under the pier: the camera stays inside, under its ceiling)
     if (ocean?.onLand){ const [cs, ct] = landST(_tp.x/U, _tp.z/U), cA = 390 - cs, cO = -ct; if (cA > MARI.A0 && cA < MARI.A1 && cO > MARI.o0 && cO < MARI.oPatio){ const dk = pierDeckH(cs); _tp.y = Math.min(_tp.y, dk + (walkRef - dk > 2.5 ? MARI.up + 3.2 : MARI.up - .35)); } if (cA > 158 && cA < 185 && cO > -40 && cO < -15 && walkRef > PIER_L.h1 - 2){ const dk = pierDeckH(cs), dc = Math.hypot(cA - CAROUSEL.A, cO - CAROUSEL.off); _tp.y = Math.min(_tp.y, dk + (dc < CAROUSEL.R + .6 ? 3.7 : 8.5)); } } }   // (in the Hippodrome: under its ceiling, and under the carousel's canopy)
-  const k = camInit ? 1 - Math.exp(-dt*(kind === 'ocean' && camAir > .5 ? 14 : 5)) : 1; camPos.lerp(_tp, k); camLook.lerp(_tl, k); camInit = true;   // follow fast during a big leap
-  if (kind === 'ocean' && ocean?.onLand && camPull < 1 && walkH(camPos.x/U, camPos.z/U) > camPos.y - .15) camPos.copy(_tp);   // (still easing round in a narrow lane: never through a wall, jump straight to the pulled-in spot)
+  const kPos = camInit ? 1 - Math.exp(-dt*(kind === 'ocean' && camAir > .5 ? 14 : gtaTight > .05 ? 18 : 8.5)) : 1;
+  const kLook = camInit ? 1 - Math.exp(-dt*(kind === 'ocean' && camAir > .5 ? 14 : 10)) : 1;
+  camPos.lerp(_tp, kPos); camLook.lerp(_tl, kLook); camInit = true;
+  // Post-lerp sightline guarantee: if camPos is still swinging behind a corner wall, snap immediately onto the unobstructed _tp!
+  if ((kind === 'ocean' || kind === 'car') && ocean?.onLand && !inHomeBuilding(ocean)){
+    const lx = camPos.x - px, ly = camPos.y - (py + 1.05), lz = camPos.z - pz;
+    let occluded = false;
+    for (let j = 2; j <= 6; j++){ const q = j/6; if (walkH((px + lx*q)/U, (pz + lz*q)/U) > py + 1.05 + ly*q - .15){ occluded = true; break; } }
+    if (occluded) camPos.copy(_tp);
+  }
   camera.position.copy(camPos); camera.lookAt(camLook);
   if (camShake > .001){ camera.position.x += (Math.random() - .5)*camShake; camera.position.y += (Math.random() - .5)*camShake; camShake = Math.max(0, camShake - dt*1.6); }   // (a crash shakes the camera)
 }
@@ -21076,6 +21888,13 @@ function render3D(dt){
       else if (ocean.bison){ const bb = ocean.bison; m.position.set(px, bb.position.y + (human ? 1.55 : 1.2), pz); m.rotation.set(0, -ocean.ang, human ? Math.PI/2 : 0); poseWalk(m, 0, false);   // riding the bison
         if (human) for (const l of ['ll', 'rl']){ m.userData.legs[l].hp.rotation.z = 1.1; m.userData.legs[l].kn.rotation.z = -1.3; } m.position.y += ocean.walking ? Math.abs(Math.sin(ocean.walkPh))*.12 : 0; }
       else if (ocean.climb){ m.position.set(px, gy + 1.2 + ocean.climb.h, pz); m.rotation.set(0, -ocean.ang, Math.PI/2); if (ocean.climb.h >= ocean.climb.top) poseWalk(m, 0, false); else poseClimb(m, ocean.climb.ph); }   // on the rope ladder, standing up in the lookout at the top
+      else if (ocean.petT > time && !ocean.walking && human){   // physically crouching down & reaching out to pet your dog!
+        const u = m.userData, st = Math.sin(time*7.5);
+        m.position.set(px, gy + .92, pz); m.rotation.set(0, -ocean.ang, Math.PI/2 - .34); poseWalk(m, 0, false);
+        u.legs.ll.hp.rotation.z = .82; u.legs.ll.kn.rotation.z = -1.15; u.legs.rl.hp.rotation.z = .58; u.legs.rl.kn.rotation.z = -.92;
+        u.arms.ra.sh.rotation.set(-.14, -.12, Math.PI + .82 + st*.16); u.arms.ra.el.rotation.set(0, 0, .42 + st*.24);
+        u.arms.la.sh.rotation.set(.12, .1, Math.PI + .38); u.arms.la.el.rotation.set(0, 0, .55);
+      }
       else { m.position.set(px, gy + (human ? 1.2 : .12), pz); m.rotation.set(0, -ocean.ang, human ? Math.PI/2 : 0);
       poseWalk(m, ocean.walkPh || 0, ocean.walking); if (human) poseLife(m, ocean, dt); }
     } else if (ocean.vehicle){   // sitting in your boat (inside the submarine you're hidden)
@@ -21093,7 +21912,13 @@ function render3D(dt){
       else { m.position.set(px, (wy + m.userData.float)*(1 - sub) - dep + air, pz);
       m.rotation.set((waveH(px + .5, pz, OC.amp, 1) - waveH(px - .5, pz, OC.amp, 1))*.6*(1 - sub), -ocean.ang, air > 0 ? airPitch : (ocean.pitch || 0)); poseModel(m, swimPose(ocean), ocean.swimPh || 0); } }
     if (dep > .45 && Math.random() < dt*2.5) sprayAt(px + Math.cos(ocean.ang)*.6, -dep + .05, pz + Math.sin(ocean.ang)*.6, 0, .3, 0, 1);
-    amesLook(m, ocean); drawVehicle(ocean, dt, wy); drawGadgets(ocean, px, m.position.y, pz); drawTreat(ocean, m); setMuscle(m, muscleNow()); humanSync(m); setTattoo(m, save.tattoo); if (!(ocean.hugT > time) && !((treat || ocean.workout) && time - heartsAt < 2.6)) hideHearts(); if (bells && !ocean.workout) bells.visible = false; if (golfVis && ocean.workout?.k !== 'golf') golfVis.ball.visible = golfVis.line.visible = golfVis.club.visible = false; followSun(oceanSun, px, pz); updSpray(dt, wy);
+    amesLook(m, ocean); drawVehicle(ocean, dt, wy); drawGadgets(ocean, px, m.position.y, pz); drawTreat(ocean, m); setMuscle(m, muscleNow()); humanSync(m); setTattoo(m, save.tattoo);
+    // Show your own sleek live-player blue name tag above your head whenever you customize your name tag (clearly distinguishing players from NPCs!)
+    if (save.label && camMode !== 'first' && ocean.onLand && !ocean.car && m.visible){
+      if (!myPlayerTag){ myPlayerTag = sprite(playerTagTex(save.label), 1.25, .29); oceanWorld.add(myPlayerTag); }
+      myPlayerTag.visible = true; myPlayerTag.position.set(px, m.position.y + .96, pz);
+    } else if (myPlayerTag) myPlayerTag.visible = false;
+    if (!(ocean.hugT > time) && !((treat || ocean.workout || save.pet) && time - heartsAt < 2.6)) hideHearts(); if (bells && !ocean.workout) bells.visible = false; if (golfVis && ocean.workout?.k !== 'golf') golfVis.ball.visible = golfVis.line.visible = golfVis.club.visible = false; followSun(oceanSun, px, pz); updSpray(dt, wy);
     fpPitch = ocean.workout?.key === 'swing' && PARK_ANIM.swing ? PARK_ANIM.swing.pivot.rotation.z*.9 - .05 : ocean.workout?.pitch ? ocean.workout.pitch*.85 - .05 : ocean.onLand ? -.05 : (ocean.pitch || 0);   /* (on the Seaside Swing you tip back and forth with the bench) */ fpEye = ocean.car ? .55 : ocean.workout?.k === 'wheel' || ocean.workout?.k === 'coaster' || KID_RIDES[ocean.workout?.key] ? .25 : ocean.onLand ? 1.05 : .1; m.visible = camMode !== 'first' && !VEH[ocean.vehicle]?.hide && !ocean.car; updateGearLook(m, (!!ocean.onLand || !!ocean.landJump) && !ocean.onShip && !ocean.onBoat);   /* (a jump on land keeps your clothes on) */ updDiveLight(ocean.wIn ? 1 : Math.max(OC.dark, 1 - Math.exp(-dep/7)));   // how dark it is around you, 0 to 1
     houseLook(ocean, dt); casinoLook(ocean, dt); houseItems(ocean, dt); camAir = ocean.onLand ? 0 : ocean.jumpY || 0; rideCamStep(dt);
     placeCamera(px, ocean.car ? ocean.car.h + .6 : ocean.onLand ? (ocean.workout?.py != null ? ocean.workout.py + .6 : ocean.workout?.sy != null ? ocean.workout.sy + .6 : landY(ocean) + .6 + (ocean.climb?.h || 0)) : wy*.5*(1 - sub) - dep + (ocean.jumpY || 0)*.85, pz,   /* the camera rises with monkey bars, swings, slides and leaps */ ocean.ang, dt, mode === 'title' || mode === 'choose' ? 'title' : ocean.car ? 'car' : ocean.onShip || ocean.onBoat ? 'ship' : ocean.vehicle ? 'vehicle' : ocean.onLand && (ocean.inHouse || ocean.inCasino) ? 'house' : 'ocean', ocean.onLand ? 0 : sub, floorY(ocean.x, ocean.y) + .4); if (ocean.onLand) camOutOfBlocks(px, landY(ocean), pz); if (building) buildCamera();
@@ -21187,6 +22012,7 @@ function closePanel(){ $('panel').hidden = true; paused = false; showPick(); gra
 // coming back from a menu or the map: a moment to get going again before you start to sink
 function graceAfterPause(){ for (const o of [ocean, hub, race]) if (o) o.idle = -2; }
 function renderPanel(){
+  const ni = $('myNameIn'); if (ni) ni.value = save.label || (fbAuth?.name || '');
   document.querySelectorAll('[data-shark]').forEach(b => b.classList.toggle('on', b.dataset.shark === sharkMode()));
   const stat = (lbl, v, extra='') => `<div class="stat"><div class="lbl">${lbl}</div><div class="v">${v}</div>${extra}</div>`;
   $('stats').innerHTML =
@@ -21217,6 +22043,17 @@ function renderPanel(){
   }
 }
 $('swimmerBtn').onclick = openPanel;
+if ($('myNameSave')){
+  const applyMyName = () => {
+    const v = ($('myNameIn').value || '').replace(/[|<>]/g, '').trim().slice(0, 18);
+    save.label = v; persist(); flushCloud();
+    if (myPlayerTag){ myPlayerTag.parent?.remove(myPlayerTag); myPlayerTag = null; }
+    sfx(720, .09, 'triangle', .04);
+    banner(v ? `🏷️ Name tag: ${v}` : '🏷️ Name tag cleared', v ? 'Other players will see your name tag above you!' : 'Using default visitor name');
+  };
+  $('myNameSave').onclick = applyMyName;
+  $('myNameIn').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); applyMyName(); } };
+}
 $('signInBtn').onclick = () => { initAudio(); hideSaveNudge(false); openLogin(false); };
 $('panelLoginBtn').onclick = () => { initAudio(); hideSaveNudge(false); openLogin(false); };
 $('panelCloneBtn').onclick = () => { initAudio(); openClone(); };
@@ -21786,7 +22623,7 @@ function drawOthers(t){
     if (performance.now() - o.seen > 15000 || (o.t && Date.now() - o.t > 60000)){ dropOther(o); others.delete(uid); continue; }   // gone quiet: they closed the game
     if (keep && !keep.has(uid)){ dropOther(o); continue; }
     if (!o.model || o.kind !== o.c){ dropOther(o); o.model = buildModel(o.c || 'swimmer'); o.model.rotation.order = 'YZX'; o.kind = o.c; oceanWorld.add(o.model);
-      o.tag = sprite(labelTex(o.n || 'Player', '#082b45', '#fff', 512, 128, 80), 1.4, .35); oceanWorld.add(o.tag); }
+      o.tag = sprite(playerTagTex(o.n || 'Player'), 1.55, .36); oceanWorld.add(o.tag); }
     const k = .18, moving = Math.hypot(o.x - o.sx, o.y - o.sy) > 1.5;   // glide toward the latest spot between updates
     o.sx += (o.x - o.sx)*k; o.sy += (o.y - o.sy)*k; o.sw += ((o.w ?? 0) - o.sw)*k; o.sa = lerpAngle(o.sa, o.a ?? 0, k);
     const m = o.model, u = m.userData; m.visible = true;

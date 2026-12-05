@@ -6457,7 +6457,7 @@ const PLACES = [
   { id: 'hb', name: 'Huntington Beach', where: 'Huntington Beach, California · Surf City USA', X: SF.X + 75000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6575, lon0: -118.0, kx: 92659, ky: 110940 }, style: '',   // (first version: the raw map pack from tools/place/build_pack.py, buildings at their real heights)
     packs: [ { id: 'pier', file: 'places/hb.json', name: 'the pier', box: [-464, -555, 464, 555], booth: [-111, -100], more: 'on Pacific Coast Highway at the foot of the pier, by Main Street' } ] },
   { id: 'mv', name: 'Mission Viejo', where: 'Finisterra on the Lake · Mission Viejo, CA', X: SF.X + 90000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6262, lon0: -117.6455, kx: 92693, ky: 110940 }, style: 'mv',
-    packs: [ { id: 'finisterra', file: 'places/mv.json', name: '27826 Finisterra', box: [-510, -411, 510, 422], booth: [43.2, -102.0], ang: .624, more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] } ];
+    packs: [ { id: 'finisterra', file: 'places/mv.json', name: '27826 Finisterra', box: [-510, -411, 510, 422], booth: [42.2, -100.7], ang: .624, more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] } ];
 for (const P of PLACES) for (const pk of P.packs) pk.place = P;
 const placeAtX = wx => PLACES.find(P => wx > P.X + P.span[0] && wx < P.X + P.span[1]) || null;   // (world meters)
 const placeLocal = (P, wx, wz) => [wx - P.X, P.Z - wz];
@@ -6502,7 +6502,7 @@ function packGround(pk, x, y){ const h = packE(pk, x, y), m = packMask(pk, x, y)
   return r; }   // (the water lies about a meter and a half below the banks)
 function packBld(pk, x, y){ const L = pk.cells.get(Math.floor(x/25) + ',' + Math.floor(y/25)); if (!L) return null; for (const b of L){ const B = b.box; if (x > B[0] && x < B[2] && y > B[1] && y < B[3] && inPoly(b.p, x, y)) return b; } return null; }
 function placeWalkH(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt(P, x, y); if (!pk) return -6; if (!pk.data){ loadPack(pk); return 60; }
-  const pr = packRoomAt(pk, x, y, false); if (pr){ const [d] = roomDW(pr, x, y); return d > 0 ? packRoomH(pr, x, y) : packGround(pk, x, y); }
+  const pr = packRoomAt(pk, x, y, false); if (pr){ const [d] = roomDW(pr, x, y); return (d > 0 || (pr.mv2Story && walkRef > pr.floor + 1.9)) ? packRoomH(pr, x, y) : packGround(pk, x, y); }
   let h = packGround(pk, x, y); const b = packBld(pk, x, y); if (b && b.top > h) h = b.top;
   for (const d of pk.decks || []) if (inPoly(d.p, x, y) && !(d.h - h > 2.2 && walkRef < d.h - 1.2)) h = Math.max(h, d.h);
   return h; }
@@ -6589,11 +6589,11 @@ function packRoomAt(pk, x, y, inside){
   for (const r of L){
     const [d, w] = roomDW(r, x, y);
     if (r.mv2Story){
-      const up = walkRef > r.floor + 1.8;
+      const up = walkRef > r.floor + 1.9;
       if (up){
-        if (d >= -1.55 && d <= r.D && w > .22 && w < r.W - .22 && (d >= .15 || w <= 3.30 || d >= -1.10)) return r;
+        if (d >= -1.65 && d <= r.D && w > .22 && w < r.W - .22 && (d >= .15 || w <= 3.32 || d >= -1.25)) return r;
       } else {
-        if (d >= .15 && d <= 6.55 && w > .22 && w < r.W - .22) return r;
+        if (d >= .15 && d <= 7.80 && w > .22 && w < r.W - .22) return r;
         if (!inside && d > -.5 && d < 2.2 && w > -1.2 && w < r.W + 1.2) return r;   // (keeps steepStop's ±1m probe from hitting Bldg #275's roof; shopGlass enforces exact doorway width!)
       }
       continue;
@@ -6610,12 +6610,12 @@ function packRoomAtWorld(wx, wz, inside){
 function packRoomH(r, x, y){
   const [d, w] = roomDW(r, x, y);
   if (r.mv2Story){
-    // Smooth 14-step honey-oak staircase from Entry Foyer (d = 1.65, y = 0) up to Main Living Level 2 (d = 5.35, y = +2.80 m)!
-    if (w >= .18 && w <= 1.68 && d >= 1.55 && d <= 5.45) return r.floor + clamp((d - 1.65)/(5.35 - 1.65), 0, 1)*2.80;
-    if (walkRef > r.floor + 1.8){
+    // Smooth full-run 15-step honey-oak staircase from Entry Foyer (d = 1.90, y = 0) up to Main Living Level 2 (d = 6.40, y = +3.05 m)!
+    if (w >= .18 && w <= 1.72 && d >= 1.80 && d <= 6.50) return r.floor + clamp((d - 1.90)/(6.40 - 1.90), 0, 1)*3.05;
+    if (walkRef > r.floor + 1.9){
       const G2 = r.grid2; let top2 = 0;
       if (G2){ const i = Math.floor((d + 2)/.2), j = Math.floor(w/.2); if (i >= 0 && j >= 0 && i < G2.n && j < G2.m) top2 = G2.top[i*G2.m + j]; }
-      return r.floor + 2.80 + top2;
+      return r.floor + 3.05 + top2;
     }
     const G = r.grid; let top = 0;
     if (G){ const i = Math.floor(d/.2), j = Math.floor(w/.2); if (i >= 0 && j >= 0 && i < G.n && j < G.m) top = G.top[i*G.m + j]; }
@@ -6932,12 +6932,20 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
       for (let i = Math.max(0, Math.floor((hx0 - bx0)/st) - 1); i <= Math.min(NX - 2, Math.ceil((hx1 - bx0)/st)); i++) for (let J = Math.max(0, Math.floor((hy0 - by0)/st) - 1); J <= Math.min(NY - 2, Math.ceil((hy1 - by0)/st)); J++){
         const x = bx0 + i*st, y = by0 + J*st; let hit = false; for (let u = 0; u <= st && !hit; u++) for (let v = 0; v <= st && !hit; v++) if (pitH(pk, x + u, y + v) != null) hit = true;
         for (const [px, py] of pk.pit.pit) if (px >= x && px <= x + st && py >= y && py <= y + st) hit = true; if (hit) cut.add(J*NX + i); } }
+    if (pk.id === 'finisterra' && MV_HOME.room){ const mr = MV_HOME.room;
+      for (let i = 0; i < NX - 1; i++) for (let J = 0; J < NY - 1; J++){
+        let hit = false;
+        for (let u = 0; u <= 1 && !hit; u++) for (let v = 0; v <= 1 && !hit; v++){
+          const [dd, ww] = roomDW(mr, bx0 + (i + u)*st, by0 + (J + v)*st);
+          if (dd > .4 && dd < mr.D + .5 && ww > .1 && ww < mr.W - .1) hit = true;
+        }
+        if (hit) cut.add(J*NX + i); } }
     for (let j0 = 0; j0 < NY - 1; j0 += 40){ const nj = Math.min(41, NY - j0), pos = new Float32Array(NX*nj*3), cl = new Float32Array(NX*nj*3), idx = [];
       for (let j = 0; j < nj; j++) for (let i = 0; i < NX; i++){ const x = bx0 + i*st, y = by0 + (j0 + j)*st, k = (j*NX + i)*3, h = packGround(pk, x, y), [wx, , wz] = W3(x, y, 0); pos[k] = wx; pos[k + 1] = h; pos[k + 2] = wz;
         const ci = (Math.min(CH - 1, Math.max(0, Math.floor(Y(y))))*CW + Math.min(CW - 1, Math.max(0, Math.floor(X(x)))))*4; col.setRGB(img[ci]/255, img[ci + 1]/255, img[ci + 2]/255, THREE.SRGBColorSpace); if (packMask(pk, x, y) === 1) col.setHex(0x7d776c); cl[k] = col.r; cl[k + 1] = col.g; cl[k + 2] = col.b; }
       for (let j = 0; j < nj - 1; j++) for (let i = 0; i < NX - 1; i++){ if (cut.has((j0 + j)*NX + i)) continue; const a = j*NX + i; idx.push(a, a + 1, a + NX, a + 1, a + NX + 1, a + NX); }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(cl, 3)); geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere(); const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; g.add(m); }
-    if (cut.size){ const pos = [], cl = [], n = 8, d = st/n, V = (x, y) => { const [wx, , wz] = W3(x, y, 0), ci = (Math.min(CH - 1, Math.max(0, Math.floor(Y(y))))*CW + Math.min(CW - 1, Math.max(0, Math.floor(X(x)))))*4; col.setRGB(img[ci]/255, img[ci + 1]/255, img[ci + 2]/255, THREE.SRGBColorSpace); pos.push(wx, packE(pk, x, y) + .02, wz); cl.push(col.r, col.g, col.b); };
+    if (pk.pit && cut.size){ const pos = [], cl = [], n = 8, d = st/n, V = (x, y) => { const [wx, , wz] = W3(x, y, 0), ci = (Math.min(CH - 1, Math.max(0, Math.floor(Y(y))))*CW + Math.min(CW - 1, Math.max(0, Math.floor(X(x)))))*4; col.setRGB(img[ci]/255, img[ci + 1]/255, img[ci + 2]/255, THREE.SRGBColorSpace); pos.push(wx, packE(pk, x, y) + .02, wz); cl.push(col.r, col.g, col.b); };
       for (const key of cut){ const i = key % NX, J = (key - i)/NX, x = bx0 + i*st, y = by0 + J*st;   // (the ground round the pit's edge, in small squares, up to the edge)
         for (let u = 0; u < n; u++) for (let v = 0; v < n; v++){ const xa = x + u*d, ya = y + v*d, xb = xa + d, yb = ya + d; if (pitH(pk, (xa + xb)/2, (ya + yb)/2) != null) continue; V(xa, ya); V(xb, ya); V(xb, yb); V(xa, ya); V(xb, yb); V(xa, yb); } }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; g.add(m); buildPit(pk, g, W3); } }
@@ -8459,14 +8467,21 @@ function prepMvHome(pk){
   const mx = (A[0] + B2[0])/2, my = (A[1] + B2[1])/2;
   if (!inPoly(b.p, mx + nx*.3, my + ny*.3)){ nx = -nx; ny = -ny; }
   const ux = ny, uy = -nx, dot = dx*ux + dy*uy, P0 = dot >= 0 ? A : B2, rev = dot < 0;
-  const W = 9.4, D2 = 13.0, u0 = .2, ox = P0[0] + ux*u0, oy = P0[1] + uy*u0, door = 1.65;
+  const W = 9.4, D2 = 17.1, u0 = .2, ox = P0[0] + ux*u0, oy = P0[1] + uy*u0, door = 1.70;
   const doorH = packGround(pk, ox - nx*.8 + ux*door, oy - ny*.8 + uy*door);
   const floor = Math.max(doorH + .14, packGround(pk, ox + nx*4.5 + ux*door, oy + ny*4.5 + uy*door) + .06);
-  const ceil = 6.2;
+  // Excavate the raw SRTM hillside vertices beneath 27826 Finisterra's Level 1 foyer & 2-car garage so zero green terrain pokes through the concrete garage slab!
+  { const E = pk.data.E;
+    for (let j = 0; j < E.ny; j++) for (let i = 0; i < E.nx; i++){
+      const gx = E.x0 + i*E.dx, gy = E.y0 + j*E.dy, dx2 = gx - ox, dy2 = gy - oy;
+      const dd = dx2*nx + dy2*ny, ww = dx2*ux + dy2*uy;
+      if (dd > -.5 && dd < D2 + 12 && ww > -4 && ww < W + 14) E.h[j*E.nx + i] = Math.min(E.h[j*E.nx + i], floor - .55);
+    } }
+  const ceil = 6.8;
   const f0 = rev ? (L - (u0 + W))/L : u0/L, f1 = rev ? (L - u0)/L : (u0 + W)/L;
   const cs = [[0, 0], [D2, 0], [D2, W], [0, W]].map(([dd, ww]) => [ox + nx*dd + ux*ww, oy + ny*dd + uy*ww]);
   const r = { id: 'mv_27826', i: pk.rooms.length, pk, placeStyle: 'mv', name: '27826 Finisterra', nj: '', cat: 'home', kind: 0, menu: null, customHome: true, mv2Story: true,
-    ox, oy, nx, ny, ux, uy, W, D: D2, door, dw: .92, floor, door0: doorH, ceil, f0, f1, edgeIdx,
+    ox, oy, nx, ny, ux, uy, W, D: D2, door, dw: 1.02, floor, door0: doorH, ceil, f0, f1, edgeIdx,
     box: [Math.min(...cs.map(q => q[0])), Math.min(...cs.map(q => q[1])), Math.max(...cs.map(q => q[0])), Math.max(...cs.map(q => q[1]))], grid: null };
   pk.rooms.push(r);
   (b.rooms || (b.rooms = {}))[edgeIdx] = [...(b.rooms?.[edgeIdx] || []), r];
@@ -8709,16 +8724,17 @@ function buildMissionViejo(pk, g, W3){
     }
   }
 
-  // 4. HERO BUILDING #275 (27826 FINISTERRA COMPLEX) — TRUE 1978 FINISTERRA ASYMMETRIC SHED-ROOF ARCHITECTURE!
-  // Built directly in Building #275's exact real coordinate frame along Finisterra Street (photo-matched to mv_sv_tight_bldg.jpg & mv_sat_z20.png!)
+  // 4. HERO BUILDING #275 (27826 FINISTERRA COMPLEX) — TRUE 1:1 SCALE 1978 FINISTERRA ARCHITECTURE + ACROSS-STREET CARPORTS!
+  // Grounded in exact OSM Building #275 footprint (17.1 m NW depth, 17.8 m duplex width, Finisterra St + carports) & Kevin's 4K walkthrough video!
   const r = MV_HOME.room;
   if (r){
-    const W = r.W, D = r.D, y0 = r.floor, y2 = 2.80;
+    const W = r.W, D = r.D, y0 = r.floor, y2 = 3.05;
     const gn = Math.ceil(D/.2) + 1, gm = Math.ceil(W/.2) + 1;
     r.grid = { n: gn, m: gm, top: new Float32Array(gn*gm) };
     const gn2 = Math.ceil((D + 2.2)/.2) + 1;
     r.grid2 = { n: gn2, m: gm, top: new Float32Array(gn2*gm) };
     const P3r = (dd, ww, hh) => W3(r.ox + r.nx*dd + r.ux*ww, r.oy + r.ny*dd + r.uy*ww, hh);
+    const relY = (dd, ww) => packGround(pk, r.ox + r.nx*dd + r.ux*ww, r.oy + r.ny*dd + r.uy*ww) - y0;
     const rg = new THREE.Group();
     const [oxW, , ozW] = P3r(0, 0, y0);
     // Exact right-handed orthonormal frame: +X = SE inward into Bldg #275, +Y = up, +Z = SW along Finisterra Street
@@ -8735,7 +8751,7 @@ function buildMissionViejo(pk, g, W3){
       }
       return m;
     };
-    // Level 2 builder (ha, hb are heights above y2 = 2.80 m!) with its own independent collision grid r.grid2
+    // Level 2 builder (ha, hb are heights above y2 = 3.05 m!) with its own independent collision grid r.grid2
     const rBox2 = (da, db, wa, wb, ha, hb, mat, solid = false) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(db - da, hb - ha, wb - wa), mat);
       m.position.set((da + db)/2, y2 + (ha + hb)/2, (wa + wb)/2); m.castShadow = m.receiveShadow = true; rg.add(m);
@@ -8749,9 +8765,7 @@ function buildMissionViejo(pk, g, W3){
 
     // Architectural shed-roof townhouse volume builder: true sloped triangular stucco gables + corrugated clay-tile shed roof + cedar-framed tall vertical window slots + bold square stucco chimneys!
     const addShedBlock = (da, db, wa, wb, yBot, hA, hB, opts = {}) => {
-      // hA = roof height at d = da, hB = roof height at d = db (sloping smoothly along d!)
-      const hMin = Math.min(hA, hB), hMax = Math.max(hA, hB);
-      // Lower rectangular shell (skip front wall if opts.skipFront for the 27826 Finisterra walk-in entry!)
+      const hMin = Math.min(hA, hB);
       if (!opts.skipAllWalls){
         if (!opts.skipFront) rBox(da, da + .24, wa, wb, yBot, hA, stucco);
         rBox(db - .24, db, wa, wb, yBot, hB, stucco);
@@ -8759,7 +8773,6 @@ function buildMissionViejo(pk, g, W3){
         rBox(da, db, wb - .24, wb, yBot, hMin, stucco);
         if (opts.skipFront && hA > 3.35) rBox(da, da + .24, wa, wb, 3.35, hA, stucco);
       }
-      // Two triangular stucco gable end walls (wa and wb) closing the steep asymmetric shed-roof slope!
       const gPos = [];
       const pushTri = (a, b, c) => gPos.push(...a, ...b, ...c);
       for (const zz of [wa + .12, wb - .12]){
@@ -8770,12 +8783,10 @@ function buildMissionViejo(pk, g, W3){
         const gg2 = new THREE.BufferGeometry(); gg2.setAttribute('position', new THREE.Float32BufferAttribute(gPos, 3)); gg2.computeVertexNormals();
         const gm2 = new THREE.Mesh(gg2, stucco); gm2.material = stucco.clone(); gm2.material.side = THREE.DoubleSide; gm2.castShadow = gm2.receiveShadow = true; rg.add(gm2);
       }
-      // Sloped corrugated terracotta Spanish clay-tile shed roof overhang + crisp white stucco fascia!
       const ovD = .55, ovW = .45, Lx = db - da + ovD*2, dH = hB - hA, slopeLen = Math.hypot(Lx, dH), slopeAng = Math.atan2(dH, Lx);
       const rSlab = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, .22, (wb - wa) + ovW*2), tileMat);
       rSlab.position.set((da + db)/2, (hA + hB)/2 + .12, (wa + wb)/2);
       rSlab.rotation.z = slopeAng; rSlab.castShadow = rSlab.receiveShadow = true; rg.add(rSlab);
-      // Signature tall narrow 2–3 story vertical cedar-framed recessed window slot(s) (exact match to mv_sv_tight_bldg.jpg!)
       if (opts.cedarSlotSW){
         const zFace = wb + .02, xd = lerp(da, db, opts.cedarSlotSW), hTop = lerp(hA, hB, opts.cedarSlotSW) - .45;
         rBox(xd - 1.15, xd + 1.15, zFace - .25, zFace + .06, yBot + .6, hTop, cedar);
@@ -8783,16 +8794,6 @@ function buildMissionViejo(pk, g, W3){
         rBox(xd + .12, xd + .88, zFace - .18, zFace + .08, yBot + .9, hTop - .3, glass);
         for (let wy = yBot + 3.2; wy < hTop - .8; wy += 2.8) rBox(xd - 1.05, xd + 1.05, zFace - .10, zFace + .10, wy, wy + .32, stucco);
       }
-      if (opts.frontBalcony){
-        const bW0 = wa + 1.2, bW1 = wb - 1.2;
-        rBox(da - 1.1, da + .2, bW0, bW1, 3.25, 3.45, stucco);   // upper balcony deck
-        rBox(da - 1.15, da - .95, bW0, bW1, 3.45, 4.45, stucco); // solid cream stucco balcony parapet rail
-        rBox(da - 1.15, da + .1, bW0, bW0 + .18, 3.45, 4.45, stucco);
-        rBox(da - 1.15, da + .1, bW1 - .18, bW1, 3.45, 4.45, stucco);
-        rBox(da - .08, da + .22, bW0 + .5, bW1 - .5, 3.55, Math.min(hA - .35, 5.75), cedar);
-        rBox(da - .10, da + .24, bW0 + .65, bW1 - .65, 3.68, Math.min(hA - .48, 5.62), glass);
-      }
-      // Tall bold square cream-stucco chimney tower rising above the shed roof (matches mv_sv_tight_bldg.jpg!)
       if (opts.chimney != null){
         const cd = lerp(da, db, opts.chimney), cw = lerp(wa, wb, opts.chimneyW ?? .25), chTop = Math.max(hA, hB) + 1.9;
         rBox(cd - .72, cd + .72, cw - .58, cw + .58, yBot, chTop, stucco);
@@ -8804,9 +8805,10 @@ function buildMissionViejo(pk, g, W3){
     const stuccoSand = std(0xdfd7c8, .88), stuccoSandCap = std(0xd2c8b6, .90),
           taupeWood = std(0x635547, .80), bronzeFrame = std(0x2c2622, .42, .55),
           deckRust = std(0xb4795a, .85), lavBloom = std(0x8b6bb1, .88), holRed = std(0xc82333, .65),
+          stonePier = std(0xc7bda9, .92), fireRed = std(0xc42828, .82),
           winGlassExt = new THREE.MeshStandardMaterial({ color: 0x2a3b47, roughness: .10, metalness: .45 }),
-          winGlassClear = new THREE.MeshStandardMaterial({ color: 0x7ea4bd, roughness: .08, metalness: .18, transparent: true, opacity: .34 });
-    // Dark chocolate-brown 4x4 raised-panel sectional 2-car garage door with 4 rectangular top glass windows (actual current door from sheet_01.jpg!)
+          winGlassClear = new THREE.MeshStandardMaterial({ color: 0x7ea4bd, roughness: .08, metalness: .18, transparent: true, opacity: .30 });
+    // Dark chocolate-brown 4x4 raised-panel sectional 2-car garage door with 4 rectangular top glass windows (sheet_01.jpg!)
     const garageTex = canvasTex(512, 256, (x, w, h) => {
       x.fillStyle = '#4c3e35'; x.fillRect(0, 0, w, h);
       const cols = 4, rows = 4, pw = w/cols, ph = h/rows;
@@ -8825,7 +8827,7 @@ function buildMissionViejo(pk, g, W3){
       }
     }, false);
     const garageMat = new THREE.MeshStandardMaterial({ map: garageTex, roughness: .58, side: THREE.DoubleSide });
-    // Dark walnut 8-panel square-grid front door with festive evergreen holiday wreath & red berries (exact match to sheet_02.jpg!)
+    // Dark walnut 8-panel square-grid front door (sheet_02.jpg!)
     const doorTex = canvasTex(256, 512, (x, w, h) => {
       x.fillStyle = '#5a4332'; x.fillRect(0, 0, w, h);
       x.strokeStyle = '#3b2b1f'; x.lineWidth = 6; x.strokeRect(4, 4, w - 8, h - 8);
@@ -8841,7 +8843,71 @@ function buildMissionViejo(pk, g, W3){
     const doorMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: .62 });
     const drop = Math.max(.14, y0 - r.door0);
 
-    // === VIDEO-VERIFIED FINISTERRA TOWNHOME UNIT BUILDER (sheet_01–02 & CRMLS 0.jpg–17.jpg!) ===
+    // === 4A. FINISTERRA STREET FULL-WIDTH ASPHALT + CURBS + COVERED CARPORT ACROSS FINISTERRA STREET! (sheet_01.jpg & sheet_11.jpg!) ===
+    {
+      const stAsph = std(0x3a3e44, .92);
+      // Full curb-to-curb dark asphalt street deck along Finisterra St (eliminates green grass under guest stalls!)
+      for (let sw = -42; sw < 22; sw += 8){
+        const sy = relY(-6.8, sw + 4);
+        rBox(-11.65, -1.65, sw, sw + 8.1, sy - .08, sy + .04, stAsph);
+      }
+      // Crisp rolled concrete curbs + SW red fire-lane curb + diagonal guest parking stall lines along Finisterra St!
+      const stY = relY(-11.6, 4);
+      rBox(-11.82, -11.55, -36, 18.5, stY - .15, stY + .12, concrete);          // NW carport-side concrete curb
+      rBox(-1.82, -1.56, 13.5, 19.5, relY(-1.7, 16) - .10, relY(-1.7, 16) + .14, fireRed);  // bright red fire-lane curb at SW corner (sheet_01 row 1!)
+      for (let pw = 3.5; pw <= 17.5; pw += 2.6){
+        const py2 = relY(-10.5, pw);
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.1, .03, .12), cream);
+        stripe.position.set(-10.5, py2 + .06, pw); stripe.rotation.y = .45; rg.add(stripe);
+      }
+      // Long dark-brown timber + split-face stone covered carport directly across Finisterra St (d = -18.2..-11.9, w = -35..+2.5!)
+      const cpBays = [[-35.0, -22.6], [-22.6, -10.2], [-10.2, 2.4]];
+      for (const [wa2, wb2] of cpBays){
+        const wm = (wa2 + wb2)/2, cy2 = relY(-15.0, wm);
+        rBox(-18.2, -11.9, wa2, wb2, cy2 - .25, cy2 + .06, concrete);           // concrete carport pad
+        // Split-face tan block end/divider piers (matches sheet_01 row 2 frames 3–4!)
+        rBox(-17.8, -12.1, wa2, wa2 + .42, cy2, cy2 + 2.58, stonePier);
+        if (wb2 > 2.0) rBox(-17.8, -12.1, wb2 - .42, wb2, cy2, cy2 + 2.58, stonePier);
+        // Dark-brown timber street-side posts + longitudinal header beam + exposed rafter tails!
+        for (let pw = wa2 + 3.1; pw < wb2 - 1.5; pw += 3.1) rBox(-12.38, -12.18, pw - .09, pw + .09, cy2, cy2 + 2.62, darkWood);
+        rBox(-12.42, -12.14, wa2, wb2, cy2 + 2.52, cy2 + 2.78, darkWood);       // heavy front timber beam
+        rBox(-17.95, -17.65, wa2, wb2, cy2 + 2.25, cy2 + 2.50, darkWood);       // rear timber beam
+        for (let rw = wa2 + .45; rw <= wb2 - .35; rw += .92){
+          const raf = new THREE.Mesh(new THREE.BoxGeometry(6.9, .14, .09), darkWood);
+          raf.position.set(-15.0, cy2 + 2.78, rw); raf.rotation.z = .085; rg.add(raf);
+        }
+        // Brown-terracotta corrugated barrel-tile shed roof sloping upward toward Finisterra St!
+        const cRoof = new THREE.Mesh(new THREE.BoxGeometry(7.1, .20, (wb2 - wa2) + .4), tileMat);
+        cRoof.position.set(-15.0, cy2 + 2.98, wm); cRoof.rotation.z = .085; cRoof.castShadow = cRoof.receiveShadow = true; rg.add(cRoof);
+        // 6-ft tall lush green street-side hedges hugging the carport curb (sheet_01 row 2!)
+        rBox(-12.55, -11.65, wa2 + .45, wb2 - .45, cy2 - .10, cy2 + 1.58, hedgeDark);
+        rBox(-12.45, -11.72, wa2 + .65, wb2 - .65, cy2 + 1.15, cy2 + 1.72, hedgeMid);
+      }
+      // Parked pickup trucks & SUVs inside/beside the across-street carport (matching sheet_01 & sheet_11!)
+      const addTruck = (dd, ww, colHex, yaw = 0) => {
+        const ty = relY(dd, ww), tg = new THREE.Group(); tg.position.set(dd, ty + .06, ww); tg.rotation.y = yaw;
+        const bm = std(colHex, .35, .55), cab = new THREE.Mesh(new THREE.BoxGeometry(2.1, .75, 1.82), bm); cab.position.set(-.4, 1.32, 0); tg.add(cab);
+        const body = new THREE.Mesh(new THREE.BoxGeometry(5.1, .68, 1.92), bm); body.position.set(0, .68, 0); tg.add(body);
+        const wgl = new THREE.Mesh(new THREE.BoxGeometry(1.7, .48, 1.86), winGlassExt); wgl.position.set(-.35, 1.38, 0); tg.add(wgl);
+        for (const wx2 of [-1.55, 1.55]) for (const wz2 of [-.88, .88]){
+          const wh = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .26, 10), iron);
+          wh.rotation.x = Math.PI/2; wh.position.set(wx2, .38, wz2); tg.add(wh);
+        }
+        rg.add(tg);
+      };
+      addTruck(-15.0, -2.5, 0x1e2226, 0);          // black pickup parked in carport bay right across from 27826
+      addTruck(-15.0, -7.2, 0x9aa3ab, 0);          // silver pickup parked in carport bay
+      addTruck(-15.0, -15.5, 0x2c4257, 0);         // navy SUV in next carport bay
+      addTruck(-15.0, -26.5, 0xdfd9cf, 0);         // white SUV in far carport bay
+      addTruck(-10.5, 6.2, 0x222529, Math.PI/2);   // black pickup parked cleanly in guest curb stall (sheet_01 row 1!)
+      // Shade trees overhanging Finisterra St from the carport end & divider islands (matching sheet_01 & sheet_11!)
+      for (const [tw, sc] of [[2.8, 1.15], [-10.2, 1.05], [-22.6, 1.10]]){
+        const wx2 = r.ox + r.nx*(-12.2) + r.ux*tw, wy2 = r.oy + r.ny*(-12.2) + r.uy*tw;
+        addTree(wx2, wy2, sc);
+      }
+    }
+
+    // === 4B. TRUE 1:1 FINISTERRA TOWNHOME UNIT BUILDER (y2 = 3.05 m, D = 17.1 m — sheet_01–02 & CRMLS 0.jpg–17.jpg!) ===
     const addFinisterraUnit = (w0, mirror = false, opts = {}) => {
       const U = 9.4;
       const Wu = u => mirror ? (w0 + U - u) : (w0 + u);
@@ -8849,106 +8915,109 @@ function buildMissionViejo(pk, g, W3){
         const wa = Math.min(Wu(ua), Wu(ub)), wb = Math.max(Wu(ua), Wu(ub));
         return rBox(da, db, wa, wb, ha, hb, mat, solid);
       };
-      // 1. CANTILEVERED 2ND-FLOOR 45° CHAMFERED 3-WINDOW BAY TOWER (u = 0..3.45, projecting to d = -1.75 over recessed entry!)
+      // 1. CANTILEVERED 2ND-FLOOR 45° CHAMFERED 3-WINDOW BAY TOWER (u = 0..3.45, projecting to d = -1.78 over recessed entry!)
       if (!opts.isHome){
         const sh = new THREE.Shape();
-        const pts = [[-1.75, 0], [-1.75, 2.35], [-.70, 3.45], [.55, 3.45], [.55, 0]];
+        const pts = [[-1.78, 0], [-1.78, 2.35], [-.70, 3.45], [.55, 3.45], [.55, 0]];
         sh.moveTo(pts[0][0], -Wu(pts[0][1]));
         for (let k = 1; k < pts.length; k++) sh.lineTo(pts[k][0], -Wu(pts[k][1]));
         sh.closePath();
-        const bGeo = new THREE.ExtrudeGeometry(sh, { depth: 3.55, bevelEnabled: false });
+        const bGeo = new THREE.ExtrudeGeometry(sh, { depth: 3.65, bevelEnabled: false });
         const bMesh = new THREE.Mesh(bGeo, stuccoSand);
-        bMesh.rotation.x = -Math.PI/2; bMesh.position.y = 2.72;
+        bMesh.rotation.x = -Math.PI/2; bMesh.position.y = 2.94;
         bMesh.castShadow = bMesh.receiveShadow = true; rg.add(bMesh);
-        const capGeo = new THREE.ExtrudeGeometry(sh, { depth: .12, bevelEnabled: false });
+        const capGeo = new THREE.ExtrudeGeometry(sh, { depth: .14, bevelEnabled: false });
         const capMesh = new THREE.Mesh(capGeo, stuccoSandCap);
-        capMesh.rotation.x = -Math.PI/2; capMesh.position.y = 6.27; rg.add(capMesh);
+        capMesh.rotation.x = -Math.PI/2; capMesh.position.y = 6.59; rg.add(capMesh);
         // Solid dark-bronze bay windows on neighbor units
-        uBox(-1.81, -1.72, 1.32, 2.14, 3.70, 5.42, bronzeFrame);
-        uBox(-1.83, -1.73, 1.40, 2.06, 3.78, 5.34, winGlassExt);
-        const cw = new THREE.Mesh(new THREE.BoxGeometry(.10, 1.72, .88), bronzeFrame);
-        cw.position.set(-1.24, 4.56, Wu(2.90)); cw.rotation.y = mirror ? -Math.PI/4 : Math.PI/4; rg.add(cw);
-        const cg2 = new THREE.Mesh(new THREE.BoxGeometry(.12, 1.56, .74), winGlassExt);
-        cg2.position.set(-1.25, 4.56, Wu(2.90)); cg2.rotation.y = mirror ? -Math.PI/4 : Math.PI/4; rg.add(cg2);
-        uBox(-.52, .48, 3.41, 3.50, 3.92, 5.26, bronzeFrame);
-        uBox(-.44, .40, 3.43, 3.52, 4.00, 5.18, winGlassExt);
-        uBox(-.06, .02, 3.44, 3.53, 4.00, 5.18, bronzeFrame);
+        uBox(-1.84, -1.75, 1.30, 2.16, 3.96, 5.72, bronzeFrame);
+        uBox(-1.86, -1.76, 1.38, 2.08, 4.04, 5.64, winGlassExt);
+        const cw = new THREE.Mesh(new THREE.BoxGeometry(.10, 1.76, .90), bronzeFrame);
+        cw.position.set(-1.25, 4.84, Wu(2.90)); cw.rotation.y = mirror ? -Math.PI/4 : Math.PI/4; rg.add(cw);
+        const cg2 = new THREE.Mesh(new THREE.BoxGeometry(.12, 1.60, .76), winGlassExt);
+        cg2.position.set(-1.26, 4.84, Wu(2.90)); cg2.rotation.y = mirror ? -Math.PI/4 : Math.PI/4; rg.add(cg2);
+        uBox(-.54, .50, 3.41, 3.50, 4.18, 5.56, bronzeFrame);
+        uBox(-.46, .42, 3.43, 3.52, 4.26, 5.48, winGlassExt);
+        uBox(-.06, .02, 3.44, 3.53, 4.26, 5.48, bronzeFrame);
       } else {
         // HOLLOW WALK-IN CANTILEVERED BAY TOWER for 27826 Finisterra #96 (real transparent 3-window chamfered bay bedroom!)
         const shF = new THREE.Shape();
-        const pts = [[-1.75, 0], [-1.75, 2.35], [-.70, 3.45], [1.20, 3.45], [1.20, 0]];
+        const pts = [[-1.78, 0], [-1.78, 2.35], [-.70, 3.45], [1.25, 3.45], [1.25, 0]];
         shF.moveTo(pts[0][0], -Wu(pts[0][1]));
         for (let k = 1; k < pts.length; k++) shF.lineTo(pts[k][0], -Wu(pts[k][1]));
         shF.closePath();
-        const flMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shF, { depth: .14, bevelEnabled: false }), stuccoSand);
-        flMesh.rotation.x = -Math.PI/2; flMesh.position.y = 2.66; rg.add(flMesh);
-        const rfMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shF, { depth: .28, bevelEnabled: false }), stuccoSand);
-        rfMesh.rotation.x = -Math.PI/2; rfMesh.position.y = 5.99; rg.add(rfMesh);
-        const capMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shF, { depth: .12, bevelEnabled: false }), stuccoSandCap);
-        capMesh.rotation.x = -Math.PI/2; capMesh.position.y = 6.27; rg.add(capMesh);
+        const flMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shF, { depth: .15, bevelEnabled: false }), stuccoSand);
+        flMesh.rotation.x = -Math.PI/2; flMesh.position.y = 2.90; rg.add(flMesh);
+        const rfMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shF, { depth: .26, bevelEnabled: false }), stuccoSand);
+        rfMesh.rotation.x = -Math.PI/2; rfMesh.position.y = 6.33; rg.add(rfMesh);
+        const capMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shF, { depth: .14, bevelEnabled: false }), stuccoSandCap);
+        capMesh.rotation.x = -Math.PI/2; capMesh.position.y = 6.59; rg.add(capMesh);
         // Exterior walls of the hollow bay with real openings for the 3 dark-bronze bay windows!
-        uBox(-1.76, 1.20, 0, .18, 2.72, 5.60, stuccoSand);       // left outer wall
-        uBox(-1.76, -1.58, .18, 1.32, 2.72, 5.60, stuccoSand);   // front left pier
-        uBox(-1.76, -1.58, 2.14, 2.38, 2.72, 5.60, stuccoSand);  // front right corner pier
-        uBox(-1.76, -1.58, 1.32, 2.14, 2.72, 3.72, stuccoSand);  // front window knee wall
-        uBox(-1.76, -1.58, 1.32, 2.14, 5.40, 5.60, stuccoSand);  // front window header
-        uBox(-1.79, -1.66, 1.32, 2.14, 3.72, 5.40, winGlassClear);
+        uBox(-1.79, 1.25, 0, .18, 2.94, 6.36, stuccoSand);       // left outer wall
+        uBox(-1.79, -1.61, .18, 1.30, 2.94, 6.36, stuccoSand);   // front left pier
+        uBox(-1.79, -1.61, 2.16, 2.40, 2.94, 6.36, stuccoSand);  // front right corner pier
+        uBox(-1.79, -1.61, 1.30, 2.16, 2.94, 3.98, stuccoSand);  // front window knee wall
+        uBox(-1.79, -1.61, 1.30, 2.16, 5.70, 6.36, stuccoSand);  // front window header
+        uBox(-1.82, -1.69, 1.30, 2.16, 3.98, 5.70, winGlassClear);
+        uBox(-1.83, -1.68, 1.28, 1.34, 3.96, 5.72, bronzeFrame); uBox(-1.83, -1.68, 2.12, 2.18, 3.96, 5.72, bronzeFrame);
+        uBox(-1.83, -1.68, 1.28, 2.18, 3.96, 4.02, bronzeFrame); uBox(-1.83, -1.68, 1.28, 2.18, 5.66, 5.72, bronzeFrame);
         // 45° chamfered wall with real transparent tall window!
         {
-          const chBot = new THREE.Mesh(new THREE.BoxGeometry(.18, 1.00, 1.54), stuccoSand);
-          chBot.position.set(-1.22, 3.22, Wu(2.90)); chBot.rotation.y = Math.PI/4; rg.add(chBot);
-          const chTop = new THREE.Mesh(new THREE.BoxGeometry(.18, .25, 1.54), stuccoSand);
-          chTop.position.set(-1.22, 5.48, Wu(2.90)); chTop.rotation.y = Math.PI/4; rg.add(chTop);
+          const chBot = new THREE.Mesh(new THREE.BoxGeometry(.18, 1.04, 1.56), stuccoSand);
+          chBot.position.set(-1.24, 3.46, Wu(2.90)); chBot.rotation.y = Math.PI/4; rg.add(chBot);
+          const chTop = new THREE.Mesh(new THREE.BoxGeometry(.18, .66, 1.56), stuccoSand);
+          chTop.position.set(-1.24, 6.03, Wu(2.90)); chTop.rotation.y = Math.PI/4; rg.add(chTop);
           const chL = new THREE.Mesh(new THREE.BoxGeometry(.18, 1.72, .34), stuccoSand);
-          chL.position.set(-1.54, 4.56, Wu(2.58)); chL.rotation.y = Math.PI/4; rg.add(chL);
+          chL.position.set(-1.56, 4.84, Wu(2.58)); chL.rotation.y = Math.PI/4; rg.add(chL);
           const chR = new THREE.Mesh(new THREE.BoxGeometry(.18, 1.72, .34), stuccoSand);
-          chR.position.set(-.90, 4.56, Wu(3.22)); chR.rotation.y = Math.PI/4; rg.add(chR);
-          const chGl = new THREE.Mesh(new THREE.BoxGeometry(.06, 1.66, .84), winGlassClear);
-          chGl.position.set(-1.22, 4.56, Wu(2.90)); chGl.rotation.y = Math.PI/4; rg.add(chGl);
+          chR.position.set(-.92, 4.84, Wu(3.22)); chR.rotation.y = Math.PI/4; rg.add(chR);
+          const chGl = new THREE.Mesh(new THREE.BoxGeometry(.06, 1.68, .86), winGlassClear);
+          chGl.position.set(-1.24, 4.84, Wu(2.90)); chGl.rotation.y = Math.PI/4; rg.add(chGl);
         }
         // Balcony-facing right wall of the bay with wide 2-pane transparent horizontal window!
-        uBox(-.72, 1.20, 3.28, 3.46, 2.72, 3.92, stuccoSand);
-        uBox(-.72, 1.20, 3.28, 3.46, 5.24, 5.60, stuccoSand);
-        uBox(-.72, -.48, 3.28, 3.46, 3.92, 5.24, stuccoSand);
-        uBox(.50, 1.20, 3.28, 3.46, 3.92, 5.24, stuccoSand);
-        uBox(-.48, .50, 3.36, 3.44, 3.92, 5.24, winGlassClear);
-        uBox(-.03, .03, 3.34, 3.48, 3.92, 5.24, bronzeFrame);
+        uBox(-.72, 1.25, 3.28, 3.46, 2.94, 4.18, stuccoSand);
+        uBox(-.72, 1.25, 3.28, 3.46, 5.56, 6.36, stuccoSand);
+        uBox(-.72, -.50, 3.28, 3.46, 4.18, 5.56, stuccoSand);
+        uBox(.52, 1.25, 3.28, 3.46, 4.18, 5.56, stuccoSand);
+        uBox(-.50, .52, 3.36, 3.44, 4.18, 5.56, winGlassClear);
+        uBox(-.03, .03, 3.34, 3.48, 4.18, 5.56, bronzeFrame);
+        uBox(-.52, .54, 3.34, 3.48, 4.16, 4.22, bronzeFrame); uBox(-.52, .54, 3.34, 3.48, 5.52, 5.58, bronzeFrame);
       }
 
       // 2. GROUND-FLOOR RECESSED ENTRY ALCOVE (directly underneath the cantilevered bay tower!)
-      uBox(-1.74, -1.26, 0, 3.45, 2.48, 2.74, taupeWood);
-      uBox(-1.68, .20, .01, .28, -drop - .25, 2.50, stuccoSand);
-      uBox(-1.45, .20, 3.16, 3.44, -drop - .25, 2.50, stuccoSand);
+      uBox(-1.76, -1.26, 0, 3.45, 2.66, 2.96, taupeWood);
+      uBox(-1.70, .20, .01, .28, -drop - .25, 2.70, stuccoSand);
+      uBox(-1.45, .20, 3.16, 3.44, -drop - .25, 2.70, stuccoSand);
       // Gently sloped gray concrete entry walkway meeting Finisterra Street asphalt flush + twin boxwood hedges!
       {
-        const wLen = 4.9, wAng = Math.atan2(drop - .04, wLen);
-        const wSlab = new THREE.Mesh(new THREE.BoxGeometry(wLen, .14, 1.62), concrete);
-        wSlab.position.set(-2.20, -drop/2 - .06, Wu(1.60)); wSlab.rotation.z = wAng; wSlab.receiveShadow = true; rg.add(wSlab);
+        const wLen = 4.9, wAng = Math.atan2(drop - .02, wLen);
+        const wSlab = new THREE.Mesh(new THREE.BoxGeometry(wLen, .16, 1.66), concrete);
+        wSlab.position.set(-2.20, -drop/2 + .02, Wu(1.66)); wSlab.rotation.z = wAng; wSlab.receiveShadow = true; rg.add(wSlab);
       }
       uBox(-3.45, -.85, -.42, .80, -drop - .25, -drop + .88, hedgeMid);
-      uBox(-3.45, -.85, 2.40, 3.52, -drop - .25, -drop + .88, hedgeDark);
+      uBox(-3.45, -.85, 2.48, 3.52, -drop - .25, -drop + .88, hedgeDark);
       // Recessed front entry wall (d = .12): dark walnut 8-panel door + left frosted window + coach lantern + "27826" numerals!
-      uBox(.04, .22, .28, .78, -drop, 2.74, stuccoSand);
-      uBox(.04, .22, 2.18, 3.16, -drop, 2.74, stuccoSand);
-      uBox(.04, .22, .78, 2.18, 2.30, 2.74, stuccoSand);
-      uBox(.02, .18, .78, 1.12, .05, 2.28, bronzeFrame);
-      uBox(.00, .19, .83, 1.07, .12, 2.20, winGlassExt);
+      uBox(.04, .22, .28, .78, -drop, 2.96, stuccoSand);
+      uBox(.04, .22, 2.26, 3.16, -drop, 2.96, stuccoSand);
+      uBox(.04, .22, .78, 2.26, 2.34, 2.96, stuccoSand);
+      uBox(.02, .18, .78, 1.14, .05, 2.32, bronzeFrame);
+      uBox(.00, .19, .83, 1.09, .12, 2.24, winGlassExt);
       if (opts.isHome){
-        uBox(.04, .24, 1.12, 1.20, 0, 2.30, taupeWood);
-        uBox(.04, .24, 2.10, 2.18, 0, 2.30, taupeWood);
-        uBox(.04, .24, 1.12, 2.18, 2.24, 2.32, taupeWood);
+        uBox(.04, .24, 1.14, 1.22, 0, 2.34, taupeWood);
+        uBox(.04, .24, 2.18, 2.26, 0, 2.34, taupeWood);
+        uBox(.04, .24, 1.14, 2.26, 2.28, 2.36, taupeWood);
         // Open walnut 8-panel front door swung inward right + evergreen holiday wreath (sheet_02.jpg!)
-        const openDoor = new THREE.Mesh(new THREE.BoxGeometry(.94, 2.24, .06), doorMat);
-        openDoor.position.set(.68, 1.12, Wu(2.08)); rg.add(openDoor);
+        const openDoor = new THREE.Mesh(new THREE.BoxGeometry(.96, 2.28, .06), doorMat);
+        openDoor.position.set(.70, 1.14, Wu(2.16)); rg.add(openDoor);
         const wreath = new THREE.Mesh(new THREE.TorusGeometry(.20, .055, 8, 16), hedgeDark);
-        wreath.position.set(.68, 1.62, Wu(2.03)); rg.add(wreath);
+        wreath.position.set(.70, 1.64, Wu(2.11)); rg.add(wreath);
         const wBow = new THREE.Mesh(new THREE.BoxGeometry(.14, .10, .06), holRed);
-        wBow.position.set(.68, 1.44, Wu(2.02)); rg.add(wBow);
+        wBow.position.set(.70, 1.46, Wu(2.10)); rg.add(wBow);
         // Colorful holiday string lights along taupe entry header beam (sheet_02.jpg!)
         const lCols = [0xff4444, 0x33dd55, 0x44aaff, 0xffdd33];
         for (let k = 0; k < 10; k++){
           const lb = new THREE.Mesh(new THREE.SphereGeometry(.032, 6, 6), new THREE.MeshBasicMaterial({ color: lCols[k % 4] }));
-          lb.position.set(-1.76, 2.48, Wu(.35 + k*.30)); rg.add(lb);
+          lb.position.set(-1.78, 2.66, Wu(.35 + k*.30)); rg.add(lb);
         }
         // "27826" address numerals right under the coach lantern (matches sheet_02.jpg!)
         const numTex = canvasTex(192, 64, (x, w, h) => {
@@ -8957,148 +9026,152 @@ function buildMissionViejo(pk, g, W3){
           x.fillText('27826', w/2, h/2);
         }, false);
         const numPl = new THREE.Mesh(new THREE.PlaneGeometry(.46, .16), new THREE.MeshBasicMaterial({ map: numTex }));
-        numPl.rotation.y = -Math.PI/2; numPl.position.set(.02, 1.62, Wu(2.60)); rg.add(numPl);
+        numPl.rotation.y = -Math.PI/2; numPl.position.set(.02, 1.64, Wu(2.66)); rg.add(numPl);
       } else {
-        const closedDoor = new THREE.Mesh(new THREE.PlaneGeometry(.96, 2.24), doorMat);
-        closedDoor.rotation.y = -Math.PI/2; closedDoor.position.set(.03, 1.12, Wu(1.65)); rg.add(closedDoor);
+        const closedDoor = new THREE.Mesh(new THREE.PlaneGeometry(.98, 2.28), doorMat);
+        closedDoor.rotation.y = -Math.PI/2; closedDoor.position.set(.03, 1.14, Wu(1.70)); rg.add(closedDoor);
       }
-      uBox(-.08, .06, 2.48, 2.66, 1.88, 2.18, bronzeFrame);
-      uBox(-.06, .04, 2.52, 2.62, 1.94, 2.12, warmLit);
+      uBox(-.08, .06, 2.54, 2.72, 1.92, 2.22, bronzeFrame);
+      uBox(-.06, .04, 2.58, 2.68, 1.98, 2.16, warmLit);
 
       // 3. ATTACHED 2-CAR OVERSIZED GARAGE — DARK CHOCOLATE BROWN 4x4 DOOR WITH 4 RECTANGULAR TOP WINDOWS (sheet_01.jpg!)
-      uBox(-.04, .22, 3.45, 3.85, -drop, 2.74, stuccoSand);
-      uBox(-.04, .22, 8.85, 9.40, -drop, 2.74, stuccoSand);
-      uBox(-.04, .22, 3.85, 8.85, 2.34, 2.74, stuccoSand);
-      uBox(-.08, .20, 3.74, 3.86, -drop, 2.46, taupeWood);
-      uBox(-.08, .20, 8.84, 8.96, -drop, 2.46, taupeWood);
-      uBox(-.08, .20, 3.74, 8.96, 2.34, 2.48, taupeWood);
-      const gDoor = new THREE.Mesh(new THREE.PlaneGeometry(4.98, 2.42), garageMat);
-      gDoor.rotation.y = -Math.PI/2; gDoor.position.set(.08, 1.15, Wu(6.35)); rg.add(gDoor);
+      uBox(-.04, .22, 3.45, 3.85, -drop, 2.96, stuccoSand);
+      uBox(-.04, .22, 8.87, 9.40, -drop, 2.96, stuccoSand);
+      uBox(-.04, .22, 3.85, 8.87, 2.48, 2.96, stuccoSand);
+      uBox(-.08, .20, 3.74, 3.86, -drop, 2.58, taupeWood);
+      uBox(-.08, .20, 8.86, 8.98, -drop, 2.58, taupeWood);
+      uBox(-.08, .20, 3.74, 8.98, 2.46, 2.60, taupeWood);
+      const gDoor = new THREE.Mesh(new THREE.PlaneGeometry(5.02, 2.52), garageMat);
+      gDoor.rotation.y = -Math.PI/2; gDoor.position.set(.08, 1.22, Wu(6.36)); rg.add(gDoor);
       {
         const dLen = 4.9, dAng = Math.atan2(drop - .04, dLen);
-        const dSlab = new THREE.Mesh(new THREE.BoxGeometry(dLen, .14, 5.50), concrete);
-        dSlab.position.set(-2.20, -drop/2 - .06, Wu(6.35)); dSlab.rotation.z = dAng; dSlab.receiveShadow = true; rg.add(dSlab);
+        const dSlab = new THREE.Mesh(new THREE.BoxGeometry(dLen, .14, 5.54), concrete);
+        dSlab.position.set(-2.20, -drop/2 - .06, Wu(6.36)); dSlab.rotation.z = dAng; dSlab.receiveShadow = true; rg.add(dSlab);
       }
       if (!mirror){
         uBox(-1.45, -.10, 8.85, 9.95, -drop - .06, -drop + .38, hedgeMid);
         for (const [ld, lw, ly] of [[-1.15, 9.25, .44], [-.95, 9.55, .48], [-.75, 9.15, .46], [-1.25, 9.65, .40]]){
           const fl = new THREE.Mesh(new THREE.SphereGeometry(.18, 7, 6), lavBloom); fl.position.set(ld, -drop + ly, Wu(lw)); rg.add(fl);
         }
-        uBox(-.16, -.04, 9.28, 9.40, -drop, 3.2, stuccoSandCap);
+        uBox(-.16, -.04, 9.28, 9.40, -drop, 3.35, stuccoSandCap);
       }
 
-      // 4. FULL-WIDTH 2ND-FLOOR FRONT BALCONY OVER THE 2-CAR GARAGE (sheet_01.jpg & sheet_10–11.jpg!)
-      uBox(-1.26, 1.25, 3.42, 9.40, 2.70, 2.82, deckRust);
-      uBox(-1.28, -1.06, 3.42, 9.40, 2.82, 3.55, stuccoSand);
-      uBox(-1.24, -1.10, 3.42, 9.40, 4.05, 4.14, taupeWood);
-      for (let pu = 3.62; pu <= 9.25; pu += .26) uBox(-1.21, -1.14, pu - .03, pu + .03, 3.55, 4.08, taupeWood);
-      uBox(-1.26, 1.25, 9.28, 9.42, 2.82, 4.35, stuccoSand);   // taller party divider wall (matches sheet_11.jpg!)
+      // 4. FULL-WIDTH 2ND-FLOOR FRONT BALCONY OVER THE 2-CAR GARAGE (y2 = 3.05 m — sheet_01.jpg & sheet_10–11.jpg!)
+      uBox(-1.35, 1.28, 3.42, 9.40, 2.93, 3.06, deckRust);
+      uBox(-1.38, -1.16, 3.42, 9.40, 3.06, 3.80, stuccoSand);
+      uBox(-1.34, -1.20, 3.42, 9.40, 4.26, 4.35, taupeWood);
+      for (let pu = 3.62; pu <= 9.25; pu += .26) uBox(-1.31, -1.24, pu - .03, pu + .03, 3.80, 4.28, bronzeFrame);
+      uBox(-1.35, 1.28, 9.28, 9.42, 3.06, 4.65, stuccoSand);   // taller party divider wall (matches sheet_11.jpg!)
       if (opts.isHome){
         // Holiday big red bow + white twinkle swag centered on the balcony knee wall (sheet_01.jpg!)
-        uBox(-1.33, -1.27, 6.18, 6.58, 3.12, 3.42, holRed);
-        uBox(-1.32, -1.27, 6.26, 6.36, 2.90, 3.16, holRed);
-        uBox(-1.32, -1.27, 6.40, 6.50, 2.90, 3.16, holRed);
+        uBox(-1.43, -1.37, 6.18, 6.58, 3.36, 3.66, holRed);
+        uBox(-1.42, -1.37, 6.26, 6.36, 3.14, 3.40, holRed);
+        uBox(-1.42, -1.37, 6.40, 6.50, 3.14, 3.40, holRed);
         for (let sw = 3.7; sw <= 9.0; sw += .45){
           const sag = Math.abs(Math.sin((sw - 3.7)/5.3*Math.PI*2))*.22;
           const tw = new THREE.Mesh(new THREE.SphereGeometry(.032, 6, 6), warmLit);
-          tw.position.set(-1.31, 3.48 - sag, Wu(sw)); rg.add(tw);
+          tw.position.set(-1.41, 3.72 - sag, Wu(sw)); rg.add(tw);
         }
-        // Rear balcony wall with REAL OPEN WALK-OUT SLIDERS from Living Room (w = 4.55..5.95) & Master Bedroom (w = 6.65..8.75)!
-        uBox(1.10, 1.28, 3.42, 4.55, 2.80, 5.55, stuccoSand);
-        uBox(1.10, 1.28, 5.95, 6.65, 2.80, 5.55, stuccoSand);
-        uBox(1.10, 1.28, 8.75, 9.40, 2.80, 5.55, stuccoSand);
-        uBox(1.10, 1.28, 4.55, 8.75, 5.05, 5.55, stuccoSand);
+        // Rear balcony wall with REAL OPEN WALK-OUT SLIDERS from Living Room (w = 4.65..6.05) & Master Bedroom (w = 6.65..8.80)!
+        uBox(1.16, 1.32, 3.42, 4.65, 3.05, 6.18, stuccoSand);
+        uBox(1.16, 1.32, 6.05, 6.65, 3.05, 6.18, stuccoSand);
+        uBox(1.16, 1.32, 8.80, 9.40, 3.05, 6.18, stuccoSand);
+        uBox(1.16, 1.32, 4.65, 8.80, 5.35, 6.18, stuccoSand);
         // Dark-bronze slider frames + slid-open glass leaves (walk straight out onto balcony!)
-        uBox(1.06, 1.24, 4.55, 5.30, 2.84, 5.04, winGlassClear);
-        uBox(1.04, 1.26, 4.53, 4.59, 2.82, 5.06, bronzeFrame); uBox(1.04, 1.26, 5.26, 5.32, 2.82, 5.06, bronzeFrame); uBox(1.04, 1.26, 5.91, 5.97, 2.82, 5.06, bronzeFrame);
-        uBox(1.06, 1.24, 6.65, 7.65, 2.84, 5.04, winGlassClear);
-        uBox(1.04, 1.26, 6.63, 6.69, 2.82, 5.06, bronzeFrame); uBox(1.04, 1.26, 7.62, 7.68, 2.82, 5.06, bronzeFrame); uBox(1.04, 1.26, 8.71, 8.77, 2.82, 5.06, bronzeFrame);
-        // Real balcony decor from sheet_10 & sheet_11: beige leaf-pattern rug, wicker loveseat, covered BBQ grill, striped chair & potted red roses!
-        rBox2(-.95, .75, 5.0, 7.7, .02, .05, std(0xd2c4ae, .92));          // outdoor leaf-pattern area rug
-        rBox2(.15, .90, 5.4, 7.0, .05, .44, trimBr, true);                 // brown wicker loveseat seat
-        rBox2(.75, .92, 5.4, 7.0, .44, .92, trimBr, true);                 // wicker loveseat backrest
-        rBox2(-.25, .65, 8.45, 9.15, .05, 1.15, std(0x282b2e, .88), true); // covered black BBQ grill
-        rBox2(.35, .95, 7.80, 8.40, .05, .46, std(0xd8d6a8, .85), true);   // striped patio chair
-        for (const pw of [3.75, 4.25, 4.85, 5.45]){
-          rBox2(-1.05, -.75, pw - .15, pw + .15, .05, .42, std(0x3a3d3f, .8));
-          rBox2(-1.02, -.78, pw - .12, pw + .12, .42, .85, hedgeMid);
-          if (pw < 4.9) rBox2(-.98, -.82, pw - .06, pw + .06, .85, 1.02, holRed);  // red potted roses!
+        uBox(1.12, 1.30, 4.65, 5.36, 3.09, 5.34, winGlassClear);
+        uBox(1.10, 1.32, 4.63, 4.69, 3.07, 5.36, bronzeFrame); uBox(1.10, 1.32, 5.33, 5.39, 3.07, 5.36, bronzeFrame); uBox(1.10, 1.32, 6.01, 6.07, 3.07, 5.36, bronzeFrame);
+        uBox(1.12, 1.30, 6.65, 7.72, 3.09, 5.34, winGlassClear);
+        uBox(1.10, 1.32, 6.63, 6.69, 3.07, 5.36, bronzeFrame); uBox(1.10, 1.32, 7.69, 7.75, 3.07, 5.36, bronzeFrame); uBox(1.10, 1.32, 8.76, 8.82, 3.07, 5.36, bronzeFrame);
+        // Real balcony decor from sheet_10 & sheet_11: beige leaf-pattern rug, wicker loveseat, covered BBQ grill, striped chair, wood planter box & red roses!
+        rBox2(-1.05, .78, 4.95, 7.75, .02, .05, std(0xd2c4ae, .92));       // outdoor leaf-pattern area rug
+        rBox2(.12, .90, 5.45, 7.05, .05, .44, trimBr, true);               // brown wicker loveseat seat
+        rBox2(.74, .92, 5.45, 7.05, .44, .94, trimBr, true);               // wicker loveseat backrest
+        { const [bxW, , bzW] = P3r(.45, 6.25, y0 + y2); addSeat(bxW, bzW, { y: y0 + y2 + .46, f: [-r.nx, r.ny] }); }
+        rBox2(-.25, .65, 8.48, 9.18, .05, 1.18, std(0x282b2e, .88), true); // covered black BBQ grill
+        rBox2(.32, .94, 7.82, 8.42, .05, .46, std(0xd8d6a8, .85), true);   // yellow/white striped patio chair
+        rBox2(-.55, .45, 3.48, 3.92, .05, .52, cedar, true);               // wooden planter box under bay window (sheet_11!)
+        rBox2(-.48, .38, 3.54, 3.86, .52, .85, hedgeMid);
+        for (const pw of [3.85, 4.35, 4.95, 5.55]){
+          rBox2(-1.14, -.84, pw - .15, pw + .15, .05, .42, std(0x3a3d3f, .8));
+          rBox2(-1.10, -.88, pw - .12, pw + .12, .42, .88, hedgeMid);
+          if (pw < 5.0) rBox2(-1.06, -.92, pw - .06, pw + .06, .88, 1.08, holRed);  // red blooming roses!
         }
       } else {
-        uBox(1.12, 1.38, 3.42, 9.40, 2.90, 5.55, stuccoSand);
-        uBox(1.06, 1.18, 3.78, 5.42, 2.96, 5.05, bronzeFrame);
-        uBox(1.04, 1.16, 3.88, 5.32, 3.04, 4.97, winGlassExt);
-        uBox(1.03, 1.17, 4.56, 4.64, 3.04, 4.97, bronzeFrame);
-        uBox(1.06, 1.18, 6.52, 8.92, 2.96, 5.05, bronzeFrame);
-        uBox(1.04, 1.16, 6.62, 8.82, 3.04, 4.97, winGlassExt);
-        uBox(1.03, 1.17, 7.68, 7.76, 3.04, 4.97, bronzeFrame);
+        uBox(1.16, 1.40, 3.42, 9.40, 3.08, 5.95, stuccoSand);
+        uBox(1.10, 1.22, 3.78, 5.48, 3.18, 5.36, bronzeFrame);
+        uBox(1.08, 1.20, 3.88, 5.38, 3.26, 5.28, winGlassExt);
+        uBox(1.07, 1.21, 4.59, 4.67, 3.26, 5.28, bronzeFrame);
+        uBox(1.10, 1.22, 6.52, 8.92, 3.18, 5.36, bronzeFrame);
+        uBox(1.08, 1.20, 6.62, 8.82, 3.26, 5.28, winGlassExt);
+        uBox(1.07, 1.21, 7.68, 7.76, 3.26, 5.28, bronzeFrame);
       }
-      uBox(.98, 1.12, 6.18, 6.34, 4.28, 4.58, bronzeFrame);
-      uBox(1.00, 1.10, 6.21, 6.31, 4.34, 4.52, warmLit);
-      uBox(.56, 1.18, 3.42, 9.40, 5.20, 5.48, taupeWood);
+      uBox(1.02, 1.16, 6.24, 6.40, 4.52, 4.82, bronzeFrame);
+      uBox(1.04, 1.14, 6.27, 6.37, 4.58, 4.76, warmLit);
+      uBox(.56, 1.22, 3.42, 9.40, 5.52, 5.82, taupeWood);
       {
-        const rxL = 5.0, rH = 2.15, rLen = Math.hypot(rxL, rH), rAng = Math.atan2(rH, rxL);
-        const rTile = new THREE.Mesh(new THREE.BoxGeometry(rLen, .20, 6.05), tileMat);
-        rTile.position.set(2.80, 6.46, Wu(6.42)); rTile.rotation.z = rAng; rTile.castShadow = rTile.receiveShadow = true; rg.add(rTile);
+        const rxL = 5.9, rH = 2.45, rLen = Math.hypot(rxL, rH), rAng = Math.atan2(rH, rxL);
+        const rTile = new THREE.Mesh(new THREE.BoxGeometry(rLen, .22, 6.08), tileMat);
+        rTile.position.set(3.40, 6.95, Wu(6.42)); rTile.rotation.z = rAng; rTile.castShadow = rTile.receiveShadow = true; rg.add(rTile);
       }
 
-      // 5. REAR MASSING, TWIN TALL RECTANGULAR CHIMNEY TOWERS & SLOPED CLERESTORY DORMER
+      // 5. REAR MASSING (EXACT 17.1 m OSM DEPTH!), TWIN TALL CHIMNEY TOWERS & SLOPED CLERESTORY DORMER
       if (!opts.isHome){
-        uBox(.50, 13.0, 0, 9.4, -drop, 6.2, stuccoSand);
+        uBox(.50, 17.1, 0, 9.4, -drop, 6.6, stuccoSand);
       } else {
-        // Exterior shell enclosing Kevin's full 2-story footprint (d = 0..13.0, open sky over Enclosed Atrium Patio d = 9.2..12.9, w = 5.15..9.3!)
-        uBox(4.8, 13.0, 0, .20, 2.7, 6.4, stuccoSand);
-        uBox(4.8, 13.0, 9.20, 9.40, 2.7, 6.4, stuccoSand);
-        uBox(12.85, 13.05, 0, 9.4, -drop, 6.4, stuccoSand);
-        // Rear sloped Spanish tile roof covering Living/Dining/Kitchen/Bedrooms (stopping cleanly at w = 5.15 over the open-air Atrium Patio!)
-        const rx2 = 8.4, rH2 = 1.6, rLen2 = Math.hypot(rx2, rH2), rAng2 = Math.atan2(rH2, rx2);
-        const rBackL = new THREE.Mesh(new THREE.BoxGeometry(rLen2, .22, 5.35), tileMat);
-        rBackL.position.set(8.8, 7.2, Wu(2.65)); rBackL.rotation.z = -rAng2*.4; rg.add(rBackL);
-        const rBackR = new THREE.Mesh(new THREE.BoxGeometry(4.6, .22, 4.35), tileMat);
-        rBackR.position.set(7.0, 7.2, Wu(7.25)); rg.add(rBackR);
+        // Exterior shell enclosing Kevin's full 17.1 m two-story footprint (open sky over Enclosed Atrium Patio d = 11.4..17.0, w = 5.20..9.25!)
+        uBox(1.25, 17.12, 0, .20, 2.95, 6.75, stuccoSand);
+        uBox(1.25, 17.12, 9.20, 9.40, 2.95, 6.75, stuccoSand);
+        uBox(16.96, 17.16, 0, 9.40, -drop, 6.75, stuccoSand);
+        // Rear sloped Spanish tile roof covering Living/Dining/Kitchen/Bedrooms (stopping cleanly at w = 5.20 over the open-air Atrium Patio!)
+        const rx2 = 10.6, rH2 = 1.6, rLen2 = Math.hypot(rx2, rH2), rAng2 = Math.atan2(rH2, rx2);
+        const rBackL = new THREE.Mesh(new THREE.BoxGeometry(rLen2, .22, 5.45), tileMat);
+        rBackL.position.set(11.8, 7.65, Wu(2.68)); rBackL.rotation.z = -rAng2*.35; rg.add(rBackL);
+        const rBackR = new THREE.Mesh(new THREE.BoxGeometry(5.5, .22, 4.35), tileMat);
+        rBackR.position.set(8.8, 7.65, Wu(7.25)); rg.add(rBackR);
       }
-      uBox(1.5, 2.85, .15, 1.45, 5.2, 9.65, stuccoSand);
-      uBox(1.42, 2.93, .08, 1.52, 9.65, 9.80, stuccoSandCap);
-      uBox(2.2, 3.55, 1.75, 3.05, 5.2, 9.20, stuccoSand);
-      uBox(2.12, 3.63, 1.68, 3.12, 9.20, 9.35, stuccoSandCap);
-      uBox(4.4, 8.2, 4.2, 7.9, 6.5, 8.5, stuccoSand);
-      uBox(4.32, 4.44, 4.55, 7.55, 6.85, 8.25, bronzeFrame);
-      uBox(4.30, 4.42, 4.68, 5.95, 6.95, 8.15, winGlassExt);
-      uBox(4.30, 4.42, 6.12, 7.42, 6.95, 7.92, winGlassExt);
+      const chBotY = opts.isHome ? 7.35 : 5.6;
+      uBox(1.6, 3.0, .15, 1.48, chBotY, 10.3, stuccoSand);
+      uBox(1.52, 3.08, .08, 1.55, 10.3, 10.46, stuccoSandCap);
+      uBox(2.4, 3.8, 1.78, 3.10, chBotY, 9.85, stuccoSand);
+      uBox(2.32, 3.88, 1.71, 3.17, 9.85, 10.01, stuccoSandCap);
+      uBox(5.2, 9.6, 4.2, 8.0, 6.9, 9.1, stuccoSand);
+      uBox(5.12, 5.24, 4.55, 7.65, 7.25, 8.75, bronzeFrame);
+      uBox(5.10, 5.22, 4.68, 6.02, 7.35, 8.65, winGlassExt);
+      uBox(5.10, 5.22, 6.18, 7.52, 7.35, 8.40, winGlassExt);
       {
-        const dTile = new THREE.Mesh(new THREE.BoxGeometry(4.4, .18, 4.2), tileMat);
-        dTile.position.set(6.3, 8.62, Wu(6.05)); dTile.rotation.z = .18; rg.add(dTile);
+        const dTile = new THREE.Mesh(new THREE.BoxGeometry(4.8, .18, 4.3), tileMat);
+        dTile.position.set(7.4, 9.20, Wu(6.10)); dTile.rotation.z = .18; rg.add(dTile);
       }
     };
 
-    // === NW WING ALONG FINISTERRA STREET (27826 Finisterra #96 + Mirrored SW Twin + NE Duplex Pairs!) ===
+    // === NW WING ALONG FINISTERRA STREET (27826 Finisterra #96 + Mirrored SW Twin + NE Duplex Pairs — EXACT 17.1 m OSM DEPTH!) ===
     addFinisterraUnit(0, false, { isHome: true });
     addFinisterraUnit(9.4, true);
-    rBox(.35, 13.0, -1.2, 0, -drop, 6.6, stuccoSand);
-    rBox(.26, .42, -1.12, -.08, .2, 5.4, bronzeFrame);
-    rBox(.24, .40, -1.04, -.16, .3, 2.35, winGlassExt);
-    rBox(.24, .40, -1.04, -.16, 2.85, 5.25, winGlassExt);
-    addFinisterraUnit(-10.6, true);
-    addFinisterraUnit(-20.0, false);
-    rBox(.35, 13.0, -21.2, -20.0, -drop, 6.6, stuccoSand);
-    addFinisterraUnit(-30.6, true);
-    addFinisterraUnit(-40.0, false);
+    rBox(.35, 17.1, -1.25, 0, -drop, 6.9, stuccoSand);
+    rBox(.26, .42, -1.16, -.08, .2, 5.8, bronzeFrame);
+    rBox(.24, .40, -1.08, -.16, .3, 2.55, winGlassExt);
+    rBox(.24, .40, -1.08, -.16, 3.10, 5.65, winGlassExt);
+    addFinisterraUnit(-10.65, true);
+    addFinisterraUnit(-20.05, false);
+    rBox(.35, 17.1, -21.3, -20.05, -drop, 6.9, stuccoSand);
+    addFinisterraUnit(-30.7, true);
+    addFinisterraUnit(-40.1, false);
 
-    // === CENTRAL LANDSCAPED COURTYARD WALKWAY (d = 13.2..18.2 m, behind NW wing!) ===
-    rBox(13.2, 18.2, -41, 18.5, -.15, .06, brick);
+    // === CENTRAL LANDSCAPED COURTYARD WALKWAY (d = 17.2..21.8 m, exact OSM courtyard behind 17.1 m NW wing!) ===
+    rBox(17.2, 21.8, -41, 18.5, -.15, .06, brick);
     for (let cw = -36; cw <= 14; cw += 7.5){
-      rBox(13.8, 15.0, cw, cw + 2.8, .06, .62, stuccoSand);
-      rBox(14.0, 14.8, cw + .2, cw + 2.6, .62, 1.35, hedgeMid);
-      rBox(16.0, 17.4, cw + 2.0, cw + 4.8, .06, .62, stuccoSand);
-      rBox(16.2, 17.2, cw + 2.2, cw + 4.6, .62, 1.35, hedgeDark);
+      rBox(17.8, 19.0, cw, cw + 2.8, .06, .62, stuccoSand);
+      rBox(18.0, 18.8, cw + .2, cw + 2.6, .62, 1.35, hedgeMid);
+      rBox(19.8, 21.1, cw + 2.0, cw + 4.8, .06, .62, stuccoSand);
+      rBox(20.0, 20.9, cw + 2.2, cw + 4.6, .62, 1.35, hedgeDark);
     }
 
-    // === SE WING (Mazagon / Alicia Pkwy Hillside side — THE EXACT HERO SILHOUETTE IN mv_sv_tight_bldg.jpg!!) ===
-    addShedBlock(18.2, 31.8, -1.0, 17.5, -.6, 11.8, 6.2, { cedarSlotSW: .32, chimney: .22, chimneyW: .84 });
-    addShedBlock(18.0, 32.2, -20.5, -2.5, -.8, 11.4, 6.0, { chimney: .30, chimneyW: .22 });
-    addShedBlock(18.4, 32.0, -39.5, -22.0, -1.0, 11.0, 5.8, { chimney: .70, chimneyW: .75 });
+    // === SE WING (Mazagon / Alicia Pkwy Hillside side — exact OSM d = 21.8..35.2 m, THE HERO SILHOUETTE IN mv_sv_tight_bldg.jpg!) ===
+    addShedBlock(21.8, 35.2, -1.0, 17.5, -.6, 12.2, 6.4, { cedarSlotSW: .32, chimney: .22, chimneyW: .84 });
+    addShedBlock(21.6, 35.4, -20.5, -2.5, -.8, 11.8, 6.2, { chimney: .30, chimneyW: .22 });
+    addShedBlock(22.0, 35.2, -39.5, -22.0, -1.0, 11.4, 6.0, { chimney: .70, chimneyW: .75 });
 
-    // === 27826 FINISTERRA #96 — TRUE TWO-STORY WALK-IN INTERIOR (MAPPED FRAME-BY-FRAME FROM KEVIN'S 4K WALKTHROUGH!) ===
+    // === 27826 FINISTERRA #96 — TRUE 1:1 FULL-SCALE TWO-STORY INTERIOR (17.1 m DEPTH · ~1,506 SQ FT · MATCHED TO 4K WALKTHROUGH!) ===
     const inWall = new THREE.MeshStandardMaterial({ color: 0xdad0be, roughness: .86, emissive: 0x524b40, emissiveIntensity: .46 });
     const inCeil = new THREE.MeshStandardMaterial({ color: 0xf7f7f5, roughness: .90, emissive: 0x5a5a58, emissiveIntensity: .50 });
     const inWhite = new THREE.MeshStandardMaterial({ color: 0xf8f8f6, roughness: .55, emissive: 0x4b4b49, emissiveIntensity: .40 });
@@ -9122,7 +9195,7 @@ function buildMissionViejo(pk, g, W3){
       }
     }, true);
     const inGranite = new THREE.MeshStandardMaterial({ map: graniteTex, roughness: .22, emissive: 0x443e35, emissiveIntensity: .35 });
-    // Signature semicircular arched white-painted brick fireplace + holiday stockings + round mirror (sheet_04.jpg!)
+    // Signature semicircular arched white-painted brick fireplace + holiday stockings (sheet_04.jpg!)
     const archFpTex = canvasTex(512, 512, (x, w, h) => {
       x.fillStyle = '#f3f1ec'; x.fillRect(0, 0, w, h);
       const cx = w/2, cy = h*.78, rOut = 195, rIn = 148;
@@ -9135,13 +9208,11 @@ function buildMissionViejo(pk, g, W3){
         x.beginPath(); x.moveTo(cx + Math.cos(rad)*rIn, cy + Math.sin(rad)*rIn); x.lineTo(cx + Math.cos(rad)*rOut, cy + Math.sin(rad)*rOut); x.stroke();
       }
       for (let yy = cy - rIn + 14; yy < h; yy += 24){ x.beginPath(); x.moveTo(cx - rIn, yy); x.lineTo(cx + rIn, yy); x.stroke(); }
-      // Black-trimmed gas firebox + warm amber glow
       x.fillStyle = '#181818'; x.fillRect(cx - 102, h*.58, 204, 148);
       x.strokeStyle = '#3a3a3a'; x.lineWidth = 8; x.strokeRect(cx - 106, h*.58, 212, 152);
       const gr = x.createRadialGradient(cx, h*.78, 8, cx, h*.76, 84);
       gr.addColorStop(0, '#fff2a6'); gr.addColorStop(.5, '#ff8a24'); gr.addColorStop(1, 'rgba(255,90,0,0)');
       x.fillStyle = gr; x.fillRect(cx - 88, h*.64, 176, 108);
-      // Festive stockings draped along the white brick arch (exact detail from sheet_04.jpg!)
       const stCols = ['#b91c1c', '#166534', '#1d4ed8', '#b91c1c', '#166534'];
       for (let s2 = 0; s2 < 5; s2++){
         const sx2 = cx - 120 + s2*60, sy2 = h*.40 + Math.abs(s2 - 2)*16;
@@ -9151,210 +9222,276 @@ function buildMissionViejo(pk, g, W3){
     }, false);
 
     // Interior warm lighting across both stories
-    const l1Light = new THREE.PointLight(0xfff5e4, 1.5, 12); l1Light.position.set(2.0, 2.2, 2.0); rg.add(l1Light);
-    const gLight = new THREE.PointLight(0xf6f8ff, 1.4, 12); gLight.position.set(3.2, 2.4, 6.3); rg.add(gLight);
-    const l2LightA = new THREE.PointLight(0xfff5e4, 1.8, 16); l2LightA.position.set(4.5, y2 + 2.8, 3.8); rg.add(l2LightA);
-    const l2LightB = new THREE.PointLight(0xfff5e4, 1.6, 14); l2LightB.position.set(10.5, y2 + 2.2, 2.6); rg.add(l2LightB);
+    const l1Light = new THREE.PointLight(0xfff5e4, 1.6, 13); l1Light.position.set(2.2, 2.5, 2.2); rg.add(l1Light);
+    const gLight = new THREE.PointLight(0xf6f8ff, 1.5, 14); gLight.position.set(3.8, 2.6, 6.4); rg.add(gLight);
+    const l2LightA = new THREE.PointLight(0xfff5e4, 1.9, 18); l2LightA.position.set(4.5, y2 + 3.2, 4.0); rg.add(l2LightA);
+    const l2LightB = new THREE.PointLight(0xfff5e4, 1.7, 16); l2LightB.position.set(13.8, y2 + 2.6, 2.8); rg.add(l2LightB);
+    const l2LightC = new THREE.PointLight(0xfff5e4, 1.4, 14); l2LightC.position.set(5.5, y2 + 2.7, 7.6); rg.add(l2LightC);
 
-    // ==================== LEVEL 1: GROUND FLOOR (y = 0.0 .. 2.75 m) ====================
-    // 1A. FRONT ENTRY FOYER (d = 0.14..5.4, w = 0.12..3.45 — sheet_02 & sheet_03!)
-    rBox(.14, 5.5, .12, 3.45, -.08, 0, inOak);                         // honey-oak foyer floor
-    rBox(.14, 5.5, .08, .22, 0, 2.75, inWall);                         // left foyer wall
-    rBox(5.35, 5.55, .12, 3.45, 0, 2.75, inWall, true);                // rear stair wall
+    // ==================== LEVEL 1: GROUND FLOOR (y = 0.0 .. 3.00 m, d = 0.14 .. 7.80 m) ====================
+    // 1A. FRONT ENTRY FOYER (d = 0.14..6.50, w = 0.12..3.45 — sheet_02 & sheet_03!)
+    rBox(.14, 6.50, .12, 3.45, -.08, 0, inOak);                         // honey-oak foyer floor
+    rBox(.14, 6.50, .08, .22, 0, 3.00, inWall);                         // left foyer wall
+    rBox(6.40, 6.58, .12, 3.45, 0, 3.00, inWall, true);                 // rear stair wall
+    rBox(.14, 1.90, .18, 3.45, 2.94, 3.04, inCeil);                     // entry foyer ceiling (stops cleanly at stairwell!)
+    rBox(1.90, 6.50, 1.72, 3.45, 2.94, 3.04, inCeil);                   // right foyer ceiling under Living Room
     // Frosted entry window, potted green fern & tall dark-framed floor mirror on left of entry (sheet_02–03!)
-    rBox(.45, 1.35, .20, .28, .65, 1.95, new THREE.MeshStandardMaterial({ color: 0xe6eef2, roughness: .25 }));
-    rBox(.82, 1.18, .32, .68, 0, .42, std(0xa8643a, .85), true);       // planter pot
-    rBox(.75, 1.25, .26, .74, .42, 1.05, hedgeMid);                    // green fern fronds
-    rBox(1.38, 1.56, .22, .32, .08, 2.05, espresso);                   // tall floor mirror frame
-    rBox(1.40, 1.54, .24, .34, .14, 1.98, steel);                      // mirror reflection
+    rBox(.50, 1.45, .20, .28, .70, 2.05, new THREE.MeshStandardMaterial({ color: 0xe6eef2, roughness: .25 }));
+    rBox(.88, 1.24, .32, .68, 0, .44, std(0xa8643a, .85), true);        // planter pot
+    rBox(.80, 1.32, .26, .74, .44, 1.12, hedgeMid);                     // green fern fronds
+    rBox(1.48, 1.68, .22, .32, .08, 2.12, espresso);                    // tall floor mirror frame
+    rBox(1.50, 1.66, .24, .34, .14, 2.05, steel);                       // mirror reflection
     // Black metal entryway shoe bench + wall key-rack on right foyer wall (sheet_02!)
-    rBox(1.25, 2.15, 2.82, 3.34, 0, .46, iron, true);
-    rBox(2.18, 2.24, 3.24, 3.34, 1.25, 1.62, cedar);                   // wood key hanger
-    // Foyer-to-Garage partition wall (w = 3.35) with OPEN WHITE INTERIOR GARAGE DOOR at d = 2.35..3.30!
-    rBox(.14, 2.35, 3.32, 3.46, 0, 2.75, inWall, true);
-    rBox(3.30, 5.55, 3.32, 3.46, 0, 2.75, inWall, true);
-    rBox(2.35, 3.30, 3.32, 3.46, 2.18, 2.75, inWall);
-    rBox(2.35, 2.42, 3.46, 4.28, 0, 2.14, inWhite);                    // propped-open white garage door!
-    // 14-STEP HONEY-OAK STAIRCASE rising straight ahead from d = 1.65 (y = 0) up to d = 5.35 (y = 2.80 m)! (sheet_02–03!)
-    for (let st = 0; st < 14; st++){
-      const sd0 = 1.65 + st*(3.70/14), sd1 = 1.65 + (st + 1)*(3.70/14), sh2 = (st + 1)*(2.80/14);
-      rBox(sd0, sd1 + .03, .22, 1.66, Math.max(0, sh2 - .22), sh2, inOak);
+    rBox(1.30, 2.30, 2.82, 3.34, 0, .48, iron, true);
+    rBox(2.32, 2.38, 3.24, 3.34, 1.30, 1.68, cedar);                    // wood key hanger
+    // Foyer-to-Garage partition wall (w = 3.38) with WIDE 1.06 m OPEN WHITE INTERIOR GARAGE DOOR at d = 2.45..3.51!
+    rBox(.14, 2.45, 3.32, 3.46, 0, 3.00, inWall, true);
+    rBox(3.51, 6.58, 3.32, 3.46, 0, 3.00, inWall, true);
+    rBox(2.45, 3.51, 3.32, 3.46, 2.24, 3.00, inWall);
+    rBox(2.45, 2.52, 3.46, 4.38, 0, 2.20, inWhite);                     // propped-open white garage door!
+    // FULL-RUN 15-STEP HONEY-OAK STAIRCASE rising gently from d = 1.90 (y = 0) up to d = 6.40 (y2 = 3.05 m)! (sheet_02–03!)
+    for (let st = 0; st < 15; st++){
+      const sd0 = 1.90 + st*(4.50/15), sd1 = 1.90 + (st + 1)*(4.50/15), sh2 = (st + 1)*(3.05/15);
+      rBox(sd0, sd1 + .03, .22, 1.72, Math.max(0, sh2 - .22), sh2, inOak);
     }
-    // Sloped white wall handrail on left + white staircase balustrade on right (sheet_03!)
+    // Sloped white wall handrail on left + white staircase balustrade on right + black orb chandelier over stairwell (sheet_03 & sheet_05!)
     {
-      const sLen = Math.hypot(3.70, 2.80), sAng = Math.atan2(2.80, 3.70);
+      const sLen = Math.hypot(4.50, 3.05), sAng = Math.atan2(3.05, 4.50);
       const hrL = new THREE.Mesh(new THREE.BoxGeometry(sLen, .10, .06), inWhite);
-      hrL.position.set(3.50, 1.40 + .88, .26); hrL.rotation.z = sAng; rg.add(hrL);
+      hrL.position.set(4.15, 1.525 + .90, .26); hrL.rotation.z = sAng; rg.add(hrL);
       const hrR = new THREE.Mesh(new THREE.BoxGeometry(sLen, .10, .08), inWhite);
-      hrR.position.set(3.50, 1.40 + .92, 1.66); hrR.rotation.z = sAng; rg.add(hrR);
-      for (let k = 0; k < 12; k++){
-        const f = k/11, bd = lerp(1.80, 5.20, f), by = f*2.80;
-        rBox(bd - .025, bd + .025, 1.63, 1.69, by, by + .92, inWhite);
+      hrR.position.set(4.15, 1.525 + .95, 1.72); hrR.rotation.z = sAng; rg.add(hrR);
+      for (let k = 0; k < 14; k++){
+        const f = k/13, bd = lerp(2.05, 6.25, f), by = f*3.05;
+        rBox(bd - .025, bd + .025, 1.69, 1.75, by, by + .95, inWhite);
+      }
+      // Black wire orb pendant chandelier hanging high in the open stairwell (sheet_05 row 2 frame 1!)
+      const orbR1 = new THREE.Mesh(new THREE.TorusGeometry(.28, .016, 8, 20), iron);
+      orbR1.position.set(4.6, y2 + 2.55, .96); rg.add(orbR1);
+      const orbR2 = new THREE.Mesh(new THREE.TorusGeometry(.28, .016, 8, 20), iron);
+      orbR2.position.set(4.6, y2 + 2.55, .96); orbR2.rotation.y = Math.PI/2; rg.add(orbR2);
+      const orbCord = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1.15, 6), iron);
+      orbCord.position.set(4.6, y2 + 3.30, .96); rg.add(orbCord);
+    }
+    // 1B. WALK-IN ATTACHED 2-CAR OVERSIZED GARAGE (d = 0.14..7.80, w = 3.45..9.30 — sheet_02–03!)
+    rBox(.14, 7.80, 3.45, 9.30, -.08, 0, inGarageFloor);                // smooth concrete garage floor
+    rBox(.14, 7.80, 3.45, 9.30, 2.94, 3.04, inWhite);                   // high 2.94 m garage ceiling
+    rBox(.14, 7.80, 9.18, 9.32, 0, 2.96, inWhite);                      // right garage wall
+    rBox(7.66, 7.84, 3.45, 9.30, 0, 2.96, inWhite, true);               // rear garage wall
+    rBox(3.65, 4.60, 3.50, 3.92, 0, 1.70, iron, true);                  // tall black shoe rack beside foyer door (sheet_03!)
+    rBox(1.2, 6.6, 8.55, 9.18, 0, 2.15, oak, true);                     // long right-wall wood shelving & storage (sheet_02!)
+    for (const bd of [2.4, 3.4, 4.4]) rBox(bd - .12, bd + .12, 7.60, 8.48, 0, 1.00, std(0x2563eb, .5), true);   // parked family bikes
+    rBox(6.85, 7.62, 8.20, 9.08, 0, 1.92, steel, true);                 // stainless steel garage fridge (sheet_02!)
+    rBox(6.95, 7.62, 6.45, 7.25, 0, 1.92, std(0x8c9298, .5), true);     // water heater & HVAC unit
+    rBox(6.85, 7.55, 4.25, 6.05, 0, 2.05, oak, true);                   // rear wood storage shelves
+    // Overhead tan insulated HVAC flex duct along rear garage ceiling (sheet_02 bottom-right!)
+    const duct = new THREE.Mesh(new THREE.CylinderGeometry(.24, .24, 3.8, 10), std(0xa88255, .85));
+    duct.rotation.x = Math.PI/2; duct.position.set(7.15, 2.66, 7.4); rg.add(duct);
+
+    // ==================== LEVEL 2: MAIN LIVING FLOOR (y2 = 3.05 m · FULL 17.1 m DEPTH · ~1,506 SQ FT!) ====================
+    // Level 2 floor slabs (exact stairwell cutout open at d = 1.85..6.40, w = 0.20..1.72!)
+    rBox2(-1.72, 1.85, .16, 3.45, -.10, 0, inOak);                      // Bay Bedroom floor
+    rBox2(1.85, 6.40, 1.72, 9.25, -.10, 0, inOak);                      // Grand Living Room & Master Suite floor
+    rBox2(6.40, 11.40, .16, 9.25, -.10, 0, inOak);                      // Formal Dining Room, Hallway, Hall Bath & Kids' Bunk Room floor
+    rBox2(11.40, 17.02, .16, 5.20, -.10, .01, inTile);                  // Large-format warm beige ceramic tile in Kitchen & Laundry!
+    rBox2(11.40, 17.02, 5.20, 9.25, -.10, .01, concrete);               // Raw gray poured-concrete Enclosed Atrium Patio (OPEN SKY!)
+    // Level 2 outer interior walls (warm greige-beige; sand-stucco around open-sky Atrium Patio!)
+    rBox2(1.25, 17.02, .16, .26, 0, 4.65, inWall);
+    rBox2(1.25, 11.40, 9.12, 9.24, 0, 3.65, inWall);
+    rBox2(11.40, 17.02, 9.12, 9.24, 0, 3.65, stuccoSand);               // sand-stucco exterior wall inside open Atrium Patio!
+    rBox2(16.90, 17.04, .16, 5.20, 0, 3.40, inWall);                    // rear Kitchen wall
+    rBox2(16.90, 17.04, 5.20, 9.24, 0, 3.65, stuccoSand);               // rear Atrium Patio stucco wall!
+    // SOARING VAULTED WHITE CATHEDRAL CEILING OVER LIVING ROOM & MASTER SUITE + CRISP RIDGE BEAM + STEPPED BULKHEAD (sheet_05 & sheet_08!)
+    {
+      const cVault = new THREE.Mesh(new THREE.BoxGeometry(5.6, .14, 6.1), inCeil);
+      cVault.position.set(3.9, y2 + 3.70, 3.18); cVault.rotation.z = .30; rg.add(cVault);
+      const cBeam = new THREE.Mesh(new THREE.BoxGeometry(5.6, .22, .20), inWhite);
+      cBeam.position.set(3.9, y2 + 3.63, 5.85); cBeam.rotation.z = .30; rg.add(cBeam);
+      rBox2(6.42, 6.56, .20, 6.18, 3.22, 4.65, inWall);                 // dramatic vertical bulkhead above Dining/Hallway opening!
+      // Sloped white vaulted ceiling inside Master Bedroom Suite (hides exterior tile roof cleanly & matches sheet_08 row 3!)
+      const cMaster = new THREE.Mesh(new THREE.BoxGeometry(6.3, .14, 3.25), inCeil);
+      cMaster.position.set(4.35, y2 + 3.45, 7.68); cMaster.rotation.z = .34; rg.add(cMaster);
+    }
+    rBox2(-1.74, 1.28, .16, 3.45, 3.22, 3.34, inCeil);                  // Bay Bedroom ceiling
+    rBox2(6.40, 11.40, .16, 9.25, 3.22, 3.34, inCeil);                  // Dining Room, Hallway, Hall Bath & Bunk Room ceiling
+    rBox2(11.40, 17.02, .16, 5.20, 3.22, 3.34, inCeil);                 // Kitchen ceiling (Atrium Patio at w = 5.20..9.25 stays 100% OPEN SKY!)
+    // Stepped recessed rectangular white Kitchen tray ceiling + 4 glowing LED cans + sleek black dome pendant over peninsula (sheet_05!)
+    rBox2(12.2, 16.2, .75, 3.85, 3.04, 3.22, inCeil);
+    for (const [ld, lw] of [[12.9, 1.35], [12.9, 3.25], [15.4, 1.35], [15.4, 3.25]]) rBox2(ld - .12, ld + .12, lw - .12, lw + .12, 3.18, 3.22, warmLit);
+    const kPend = new THREE.Mesh(new THREE.SphereGeometry(.085, 10, 8), iron); kPend.scale.set(1, .65, 1); kPend.position.set(13.0, y2 + 2.52, 2.95); rg.add(kPend);
+    const kCord = new THREE.Mesh(new THREE.CylinderGeometry(.009, .009, .72, 6), iron); kCord.position.set(13.0, y2 + 2.88, 2.95); rg.add(kCord);
+
+    // 2A. OPEN WHITE STAIRCASE BALUSTRADE + FORMAL DINING ROOM (top of stairs, d = 6.4..11.4, w = 0.2..4.8 — sheet_04 & sheet_05!)
+    rBox2(1.85, 6.40, 1.68, 1.80, 0, .12, inWhite, true);
+    rBox2(1.85, 6.40, 1.70, 1.78, .94, 1.02, inWhite);
+    for (let bd = 2.02; bd <= 6.26; bd += .22) rBox2(bd - .025, bd + .025, 1.72, 1.76, .12, .95, inWhite);
+    // Formal Dining Room: rectangular dark wood table with festive plaid tablecloth + 6 dark chairs + framed art + mirror + built-in white bookcase!
+    rBox2(7.60, 9.85, 1.30, 2.60, .74, .80, plaidMat, true);            // festive plaid holiday tablecloth (sheet_04–05!)
+    for (const [tx2, tz2] of [[7.70, 1.40], [9.75, 1.40], [7.70, 2.50], [9.75, 2.50]]) rBox2(tx2 - .05, tx2 + .05, tz2 - .05, tz2 + .05, 0, .74, espresso);
+    for (const [cd, cw] of [[8.05, .94], [9.35, .94], [8.05, 2.94], [9.35, 2.94], [7.18, 1.95], [10.25, 1.95]]) rBox2(cd - .22, cd + .22, cw - .22, cw + .22, 0, .48, espresso, true);
+    // Framed mountain landscape on left wall & mirror with greenery on rear dining wall (sheet_05 row 2 frame 3!)
+    rBox2(8.35, 9.35, .24, .30, 1.45, 2.15, espresso);
+    rBox2(8.42, 9.28, .25, .31, 1.52, 2.08, std(0x4b7496, .8));
+    rBox2(11.24, 11.30, .70, 1.65, 1.38, 2.18, espresso);
+    rBox2(11.22, 11.28, .76, 1.59, 1.44, 2.12, steel);
+    // Built-in white living/dining bookcase divider (sheet_04 top row!)
+    rBox2(6.45, 7.10, 3.65, 4.85, 0, 2.55, inWhite, true);
+    // Dining-to-Kitchen rear wall (d = 11.35) with WIDE 1.20 m OPEN DOORWAY at w = 2.00..3.20!
+    rBox2(11.28, 11.42, .16, 2.00, 0, 3.22, inWall, true);
+    rBox2(11.28, 11.42, 3.20, 4.88, 0, 3.22, inWall, true);
+    rBox2(11.28, 11.42, 2.00, 3.20, 2.24, 3.22, inWall);
+
+    // 2B. GRAND VAULTED LIVING ROOM (d = 1.25..6.50, w = 1.72..6.15 — sheet_04 rows 1–2 & sheet_05!)
+    // Front wall (d = 1.25): SIGNATURE ARCHED WHITE-PAINTED BRICK FIREPLACE + round black-framed mirror + 5 stockings!
+    rBox2(1.25, 2.02, 3.05, 4.65, 0, 4.10, inWhite, true);              // full-height projecting white chimney breast
+    rBox2(1.25, 2.22, 2.98, 4.72, 0, .14, inWhite, true);               // low white hearth ledge
+    const fpFace = new THREE.Mesh(new THREE.PlaneGeometry(1.58, 2.32), new THREE.MeshBasicMaterial({ map: archFpTex }));
+    fpFace.rotation.y = Math.PI/2; fpFace.position.set(2.04, y2 + 1.18, 3.85); rg.add(fpFace);
+    const mirRing = new THREE.Mesh(new THREE.TorusGeometry(.44, .04, 8, 24), iron);
+    mirRing.rotation.y = Math.PI/2; mirRing.position.set(2.06, y2 + 2.78, 3.85); rg.add(mirRing);
+    const mirDisc = new THREE.Mesh(new THREE.CircleGeometry(.42, 24), steel);
+    mirDisc.rotation.y = Math.PI/2; mirDisc.position.set(2.05, y2 + 2.78, 3.85); rg.add(mirDisc);
+    // Tall bright vertical stairwell window on the left notch wall (w = 0.22, right above the front of the stairwell — sheet_04 row 2 frame 1!)
+    rBox2(1.42, 2.38, .22, .30, .75, 2.75, new THREE.MeshBasicMaterial({ color: 0xeaf4ff }));
+    rBox2(1.38, 2.42, .21, .31, .70, .78, inWhite); rBox2(1.38, 2.42, .21, .31, 2.72, 2.80, inWhite);
+    // Soft slate-blue curtains framing the Living Room balcony slider (w = 4.65..6.05)
+    rBox2(1.32, 1.50, 5.82, 6.12, .05, 2.55, std(0x6e8596, .88));
+    // Living Room furniture (sheet_04!): spacious light gray rug, sit-able charcoal sofa, round glass coffee table, black leather recliner, wood credenza & acoustic guitar!
+    rBox2(2.40, 5.50, 2.15, 5.45, .01, .03, std(0xc9ced2, .94));        // generous light gray woven area rug
+    rBox2(4.85, 5.75, 2.65, 4.95, 0, .46, sofaGray, true);              // charcoal-gray sofa facing fireplace
+    rBox2(5.48, 5.78, 2.65, 4.95, .46, .92, sofaGray, true);
+    { const [sxW, , szW] = P3r(5.15, 3.80, y0 + y2); addSeat(sxW, szW, { y: y0 + y2 + .47, f: [-r.nx, r.ny] }); }
+    const cTab = new THREE.Mesh(new THREE.CylinderGeometry(.50, .50, .06, 18), winGlassClear);
+    cTab.position.set(4.00, y2 + .44, 3.80); rg.add(cTab);              // round glass coffee table
+    rBox2(2.55, 3.35, 3.45, 4.30, 0, .48, iron, true);                  // black leather recliner facing sofa/room
+    rBox2(2.55, 2.78, 3.45, 4.30, .48, 1.05, iron, true);
+    rBox2(2.50, 4.65, 5.58, 6.08, 0, .86, espresso, true);              // wood credenza against Master wall
+    // Sculpted potted houseplant on credenza + curved wooden acoustic guitar leaning beside it (sheet_04 row 1–2!)
+    {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(.15, .11, .24, 10), std(0x8e5232, .82));
+      pot.position.set(2.90, y2 + .98, 5.82); rg.add(pot);
+      for (let lf = 0; lf < 7; lf++){
+        const a = lf/7*TAU, frond = new THREE.Mesh(new THREE.BoxGeometry(.34, .03, .11), lf % 2 ? hedgeMid : hedgeLight);
+        frond.position.set(2.90 + Math.cos(a)*.14, y2 + 1.20 + (lf % 2)*.07, 5.82 + Math.sin(a)*.14);
+        frond.rotation.set(Math.sin(a)*.45, -a, Math.cos(a)*.35); rg.add(frond);
+      }
+      const gWood = std(0xc78942, .58);
+      const gLow = new THREE.Mesh(new THREE.CylinderGeometry(.20, .20, .09, 14), gWood); gLow.rotation.x = Math.PI/2; gLow.position.set(2.14, y2 + .24, 5.92); rg.add(gLow);
+      const gUp = new THREE.Mesh(new THREE.CylinderGeometry(.15, .15, .09, 14), gWood); gUp.rotation.x = Math.PI/2; gUp.position.set(2.14, y2 + .48, 5.92); rg.add(gUp);
+      const gHole = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .10, 12), iron); gHole.rotation.x = Math.PI/2; gHole.position.set(2.14, y2 + .42, 5.91); rg.add(gHole);
+      const gNeck = new THREE.Mesh(new THREE.BoxGeometry(.05, .48, .035), espresso); gNeck.position.set(2.14, y2 + .84, 5.94); rg.add(gNeck);
+    }
+
+    // 2C. CANTILEVERED 3-WINDOW CHAMFERED BAY BEDROOM (d = -1.72..+1.25, w = 0.2..3.40 — sheet_04 bottom row!)
+    // Partition wall at d = 1.25 with WIDE 1.02 m OPEN WHITE DOORWAY (w = 1.98..3.00) right next to the fireplace!
+    rBox2(1.18, 1.32, .18, 1.98, 0, 3.22, inWall, true);
+    rBox2(1.18, 1.32, 1.98, 3.00, 2.22, 3.22, inWall);
+    rBox2(1.26, 2.12, 1.98, 2.04, 0, 2.18, inWhite);                    // propped-open white bedroom door with paper snowflake holiday wreath!
+    {
+      const bWr = new THREE.Mesh(new THREE.TorusGeometry(.16, .038, 8, 16), hedgeMid);
+      bWr.position.set(1.68, y2 + 1.56, 2.06); rg.add(bWr);
+      const bFlake = new THREE.Mesh(new THREE.CircleGeometry(.12, 12), inWhite);
+      bFlake.position.set(1.68, y2 + 1.56, 2.065); rg.add(bFlake);
+    }
+    // Bed with tufted gray headboard & sage/white bedding tucked into the 3-window chamfered bay (sheet_04 bottom!)
+    rBox2(-1.48, .42, .40, 1.92, 0, .54, std(0x9fb09e, .88), true);     // bed + sage quilt
+    rBox2(-1.60, -1.46, .40, 1.92, .54, 1.22, sofaGray, true);          // tufted gray headboard
+
+    // 2D. U-SHAPED WHITE & SPECKLED BEIGE GRANITE KITCHEN + BREAKFAST NOOK + INSIDE LAUNDRY (d = 11.4..17.0, w = 0.2..5.20 — sheet_05–06!)
+    rBox2(16.18, 16.90, .26, 4.10, 0, .92, inWhite, true);              // rear white base cabinets
+    rBox2(16.14, 16.92, .24, 4.14, .92, .98, inGranite, true);          // speckled beige granite counter
+    rBox2(16.45, 16.90, .35, 4.00, 1.54, 2.48, inWhite);                // rear white upper cabinets
+    rBox2(16.14, 16.90, 1.72, 2.54, 0, .96, inWhite, true);             // white freestanding gas range (sheet_05!)
+    rBox2(16.20, 16.84, 1.80, 2.46, .96, 1.00, iron);                   // dark range grates
+    rBox2(16.30, 16.90, 1.72, 2.54, 1.56, 2.04, inWhite);               // over-range white microwave
+    rBox2(14.55, 15.85, .26, 1.10, 0, 1.98, std(0x3a4046, .35, .65), true);   // dark stainless kitchen fridge
+    rBox2(14.55, 16.15, 3.35, 4.10, 0, .92, steel, true);               // stainless dishwasher
+    rBox2(12.60, 13.48, 1.80, 4.12, 0, .92, inWhite, true);             // angled kitchen peninsula
+    rBox2(12.56, 13.52, 1.76, 4.16, .92, .98, inGranite, true);         // granite peninsula countertop
+    rBox2(12.82, 13.28, 2.95, 3.74, .96, .99, steel);                   // double stainless sink
+    rBox2(12.86, 12.92, 3.32, 3.38, .98, 1.36, steel);                  // chrome gooseneck faucet
+    rBox2(12.05, 12.42, 2.10, 2.46, 0, .66, espresso, true);            // peninsula bar stool 1
+    rBox2(12.05, 12.42, 2.75, 3.11, 0, .66, espresso, true);            // peninsula bar stool 2
+    // Inside Laundry Closet behind white louvered bifold doors (d = 11.50..12.60, w = 4.20..5.10 — sheet_06 top-left!)
+    rBox2(11.50, 12.55, 4.20, 5.10, 0, 2.28, inWhite, true);
+    // Wide open dark-bronze sliding glass door with white curtains from Breakfast Nook into ENCLOSED CONCRETE ATRIUM PATIO (w = 5.20, d = 13.45..15.75!)
+    rBox2(11.40, 13.45, 5.13, 5.27, 0, 3.22, inWall, true);
+    rBox2(15.75, 17.02, 5.13, 5.27, 0, 3.22, inWall, true);
+    rBox2(13.45, 15.75, 5.13, 5.27, 2.30, 3.22, inWall);
+    rBox2(13.45, 14.55, 5.17, 5.23, .04, 2.28, winGlassClear);
+    rBox2(13.42, 13.48, 5.13, 5.27, 0, 2.30, bronzeFrame); rBox2(15.72, 15.78, 5.13, 5.27, 0, 2.30, bronzeFrame);
+    rBox2(13.38, 13.68, 4.96, 5.14, .05, 2.42, inWhite);                // white breakfast-nook curtain left (sheet_06!)
+    rBox2(15.55, 15.85, 4.96, 5.14, .05, 2.42, inWhite);                // white breakfast-nook curtain right
+
+    // 2E. ENCLOSED CONCRETE ATRIUM PATIO (d = 11.40..17.00, w = 5.20..9.22, 100% OPEN TO THE SKY! — sheet_06!)
+    rBox2(13.60, 15.40, 5.95, 7.00, .74, .80, inOak, true);             // warm wood patio dining table (sheet_06!)
+    for (const [pd, pw] of [[13.70, 6.05], [15.30, 6.05], [13.70, 6.90], [15.30, 6.90]]) rBox2(pd - .04, pd + .04, pw - .04, pw + .04, 0, .74, inOak);
+    {
+      // Potted herbs on patio table + sculptural tall banana palm in corner planter (exact match to sheet_06!)
+      const hPot = new THREE.Mesh(new THREE.CylinderGeometry(.14, .10, .20, 10), iron); hPot.position.set(14.20, y2 + .90, 6.48); rg.add(hPot);
+      for (let lf = 0; lf < 5; lf++){
+        const a = lf/5*TAU, fr = new THREE.Mesh(new THREE.BoxGeometry(.24, .03, .08), hedgeMid);
+        fr.position.set(14.20 + Math.cos(a)*.10, y2 + 1.08, 6.48 + Math.sin(a)*.10); fr.rotation.set(Math.sin(a)*.4, -a, Math.cos(a)*.3); rg.add(fr);
+      }
+      const bPot = new THREE.Mesh(new THREE.CylinderGeometry(.24, .18, .44, 12), std(0xd8d3ca, .85)); bPot.position.set(16.10, y2 + .22, 8.10); rg.add(bPot);
+      const bStem = new THREE.Mesh(new THREE.CylinderGeometry(.045, .06, .95, 8), hedgeDark); bStem.position.set(16.10, y2 + .85, 8.10); rg.add(bStem);
+      for (let lf = 0; lf < 7; lf++){
+        const a = lf/7*TAU, leaf = new THREE.Mesh(new THREE.BoxGeometry(.78, .025, .24), lf % 2 ? hedgeLight : hedgeMid);
+        leaf.position.set(16.10 + Math.cos(a)*.38, y2 + 1.32 + (lf % 3)*.12, 8.10 + Math.sin(a)*.38);
+        leaf.rotation.set(Math.sin(a)*.35, -a, Math.cos(a)*.25 - .22); rg.add(leaf);
       }
     }
-    // 1B. WALK-IN ATTACHED 2-CAR OVERSIZED GARAGE (d = 0.14..6.55, w = 3.45..9.30 — sheet_02–03!)
-    rBox(.14, 6.55, 3.45, 9.30, -.08, 0, inGarageFloor);               // smooth concrete garage floor
-    rBox(.14, 6.55, 3.45, 9.30, 2.66, 2.78, inWhite);                  // garage ceiling
-    rBox(.14, 6.55, 9.18, 9.32, 0, 2.72, inWhite);                     // right garage wall
-    rBox(6.42, 6.58, 3.45, 9.30, 0, 2.72, inWhite, true);              // rear garage wall
-    // Tall black shoe rack beside foyer door + wood storage shelves + parked bikes + stainless garage fridge + water heater/HVAC!
-    rBox(3.45, 4.35, 3.50, 3.90, 0, 1.65, iron, true);                 // tall shoe rack (sheet_03!)
-    rBox(1.0, 5.6, 8.55, 9.18, 0, 2.05, oak, true);                    // right-wall wood shelving & storage (sheet_02!)
-    for (const bd of [2.2, 3.0, 3.8]) rBox(bd - .12, bd + .12, 7.6, 8.45, 0, .95, std(0x2563eb, .5), true);   // parked family bikes
-    rBox(5.65, 6.40, 8.20, 9.05, 0, 1.85, steel, true);                // stainless steel garage fridge (sheet_02!)
-    rBox(5.75, 6.40, 6.45, 7.20, 0, 1.85, std(0x8c9298, .5), true);    // water heater & HVAC unit
-    rBox(5.6, 6.3, 4.3, 6.0, 0, 1.95, oak, true);                      // rear wood storage shelves
-    // Overhead tan insulated HVAC flex duct along rear garage ceiling (sheet_02 bottom-right!)
-    const duct = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, 3.4, 10), std(0xa88255, .85));
-    duct.rotation.x = Math.PI/2; duct.position.set(5.95, 2.42, 7.5); rg.add(duct);
-
-    // ==================== LEVEL 2: MAIN LIVING FLOOR (y2 = 2.80 m, ENTIRE 1,479 SQ FT!) ====================
-    // Level 2 floor slabs (leaving the exact stairwell cutout open at d = 1.55..5.35, w = 0.20..1.68!)
-    rBox2(-1.68, 1.55, .16, 3.45, -.10, 0, inOak);                     // Bay Bedroom floor
-    rBox2(1.55, 5.40, 1.66, 9.25, -.10, 0, inOak);                     // Living Room & Master Bedroom floor
-    rBox2(5.40, 9.20, .16, 9.25, -.10, 0, inOak);                      // Dining Room, Hallway, Hall Bath & Kids' Bunk Room floor
-    rBox2(9.20, 12.90, .16, 5.15, -.10, .01, inTile);                  // Large-format warm beige ceramic tile in Kitchen & Laundry!
-    rBox2(9.20, 12.90, 5.15, 9.25, -.10, .01, concrete);               // Raw gray poured-concrete Enclosed Atrium Patio (open sky!)
-    // Level 2 outer interior walls (warm greige-beige!)
-    rBox2(1.20, 12.90, .16, .26, 0, 3.5, inWall);
-    rBox2(1.20, 12.90, 9.12, 9.24, 0, 3.5, inWall);
-    rBox2(12.78, 12.92, .16, 9.24, 0, 3.5, inWall);
-    // Soaring vaulted asymmetric white cathedral ceiling over Living Room (cleanly hides underside of exterior tile roof!) + airy 3.25m flat white ceilings over Dining/Hall/Bedrooms/Kitchen
-    {
-      const cVault = new THREE.Mesh(new THREE.BoxGeometry(5.6, .14, 6.2), inCeil);
-      cVault.position.set(3.5, y2 + 3.55, 3.1); cVault.rotation.z = .36; rg.add(cVault);
-    }
-    rBox2(-1.72, 1.25, .16, 3.45, 3.15, 3.26, inCeil);                 // Bay Bedroom ceiling
-    rBox2(5.40, 9.20, .16, 9.25, 3.20, 3.32, inCeil);                  // Dining Room, Hallway, Hall Bath & Bunk Room ceiling
-    rBox2(1.20, 6.20, 6.10, 9.25, 3.30, 3.42, inCeil);                 // Vaulted Master Bedroom ceiling
-    rBox2(9.20, 12.90, .16, 5.15, 3.20, 3.32, inCeil);                 // Kitchen ceiling (Atrium Patio at w = 5.15..9.25 stays OPEN SKY!)
-    // Stepped recessed rectangular white Kitchen tray ceiling with 4 glowing recessed can lights (sheet_05 bottom row!)
-    rBox2(9.8, 12.3, .75, 3.65, 3.02, 3.20, inCeil);
-    for (const [ld, lw] of [[10.3, 1.3], [10.3, 3.1], [11.8, 1.3], [11.8, 3.1]]) rBox2(ld - .11, ld + .11, lw - .11, lw + .11, 3.16, 3.20, warmLit);
-
-    // 2A. OPEN WHITE STAIRCASE BALUSTRADE + FORMAL DINING ROOM (top of stairs, d = 5.4..9.2, w = 0.2..4.6 — sheet_04 & sheet_05!)
-    rBox2(1.55, 5.40, 1.64, 1.76, 0, .12, inWhite, true);
-    rBox2(1.55, 5.40, 1.66, 1.74, .92, 1.00, inWhite);
-    for (let bd = 1.72; bd <= 5.28; bd += .22) rBox2(bd - .025, bd + .025, 1.68, 1.72, .12, .93, inWhite);
-    // Formal Dining Room: rectangular dark wood table with festive plaid tablecloth + black chairs + built-in white bookcase!
-    rBox2(6.35, 8.25, 1.25, 2.45, .72, .78, plaidMat, true);           // festive plaid holiday tablecloth (sheet_04–05!)
-    for (const [tx2, tz2] of [[6.45, 1.35], [8.15, 1.35], [6.45, 2.35], [8.15, 2.35]]) rBox2(tx2 - .05, tx2 + .05, tz2 - .05, tz2 + .05, 0, .72, espresso);
-    for (const [cd, cw] of [[6.7, .92], [7.8, .92], [6.7, 2.78], [7.8, 2.78], [5.95, 1.85], [8.65, 1.85]]) rBox2(cd - .22, cd + .22, cw - .22, cw + .22, 0, .46, espresso, true);
-    // Built-in white living/dining bookcase divider (sheet_04 top row!)
-    rBox2(5.45, 6.05, 3.65, 4.75, 0, 2.45, inWhite, true);
-    // Dining-to-Kitchen rear wall (d = 9.15) with OPEN DOORWAY at w = 2.05..3.15!
-    rBox2(9.10, 9.24, .16, 2.05, 0, 2.70, inWall, true);
-    rBox2(9.10, 9.24, 3.15, 4.85, 0, 2.70, inWall, true);
-    rBox2(9.10, 9.24, 2.05, 3.15, 2.15, 2.70, inWall);
-
-    // 2B. GRAND VAULTED LIVING ROOM (d = 1.15..5.5, w = 1.55..6.15 — sheet_04 rows 1–2!)
-    // Front wall (d = 1.15): SIGNATURE ARCHED WHITE-PAINTED BRICK FIREPLACE + round black-framed mirror + stockings!
-    rBox2(1.15, 1.88, 2.95, 4.55, 0, 3.85, inWhite, true);             // full-height projecting white chimney breast
-    rBox2(1.15, 2.08, 2.88, 4.62, 0, .12, inWhite, true);              // low white hearth ledge
-    const fpFace = new THREE.Mesh(new THREE.PlaneGeometry(1.56, 2.25), new THREE.MeshBasicMaterial({ map: archFpTex }));
-    fpFace.rotation.y = Math.PI/2; fpFace.position.set(1.90, y2 + 1.14, 3.75); rg.add(fpFace);
-    const mirRing = new THREE.Mesh(new THREE.TorusGeometry(.42, .04, 8, 24), iron);
-    mirRing.rotation.y = Math.PI/2; mirRing.position.set(1.92, y2 + 2.68, 3.75); rg.add(mirRing);
-    const mirDisc = new THREE.Mesh(new THREE.CircleGeometry(.40, 24), steel);
-    mirDisc.rotation.y = Math.PI/2; mirDisc.position.set(1.91, y2 + 2.68, 3.75); rg.add(mirDisc);
-    // Soft slate-blue curtains framing the Living Room balcony slider (w = 4.55..5.95)
-    rBox2(1.24, 1.42, 5.75, 6.08, .05, 2.35, std(0x6e8596, .88));
-    // Living Room furniture (sheet_04!): light gray rug, charcoal sofa, round glass coffee table, black recliner, wood credenza & acoustic guitar!
-    rBox2(2.25, 4.85, 2.15, 5.25, .01, .03, std(0xc9ced2, .94));       // light gray woven area rug
-    rBox2(4.25, 5.10, 2.65, 4.85, 0, .46, sofaGray, true);             // charcoal-gray sofa facing fireplace
-    rBox2(4.85, 5.12, 2.65, 4.85, .46, .90, sofaGray, true);
-    { const [sxW, , szW] = P3r(4.55, 3.75, y0 + y2); addSeat(sxW, szW, { y: y0 + y2 + .47, f: [-r.nx, r.ny] }); }
-    const cTab = new THREE.Mesh(new THREE.CylinderGeometry(.46, .46, .06, 18), winGlassClear);
-    cTab.position.set(3.55, y2 + .44, 3.75); rg.add(cTab);             // round glass coffee table
-    rBox2(2.35, 3.10, 3.55, 4.35, 0, .48, iron, true);                 // black leather recliner facing sofa/room
-    rBox2(2.35, 2.55, 3.55, 4.35, .48, 1.02, iron, true);
-    rBox2(2.25, 4.20, 5.58, 6.06, 0, .82, espresso, true);             // wood credenza against left wall
-    rBox2(2.45, 2.75, 5.65, 5.95, .82, 1.35, hedgeMid);                // potted plant on credenza
-    rBox2(1.80, 2.08, 5.65, 5.95, 0, .98, std(0xc78942, .65), true);   // acoustic guitar leaning by credenza!
-
-    // 2C. CANTILEVERED 3-WINDOW CHAMFERED BAY BEDROOM (d = -1.65..+1.15, w = 0.2..3.35 — sheet_04 bottom row!)
-    // Partition wall at d = 1.15 with OPEN WHITE DOORWAY (w = 2.00..2.92) right next to the fireplace!
-    rBox2(1.10, 1.24, .18, 2.00, 0, 2.75, inWall, true);
-    rBox2(1.10, 1.24, 2.00, 2.92, 2.15, 2.75, inWall);
-    rBox2(1.15, 1.98, 2.00, 2.06, 0, 2.12, inWhite);                   // propped-open white bedroom door with wreath!
-    // Bed with tufted gray headboard & sage/white bedding tucked into the 3-window chamfered bay (sheet_04 bottom!)
-    rBox2(-1.45, .35, .40, 1.85, 0, .52, std(0x9fb09e, .88), true);    // bed + sage quilt
-    rBox2(-1.55, -1.42, .40, 1.85, .52, 1.18, sofaGray, true);         // tufted gray headboard
-
-    // 2D. U-SHAPED WHITE & SPECKLED BEIGE GRANITE KITCHEN + BREAKFAST NOOK + INSIDE LAUNDRY (d = 9.2..12.9, w = 0.2..5.15 — sheet_05–06!)
-    rBox2(12.10, 12.78, .26, 3.95, 0, .90, inWhite, true);             // rear white base cabinets
-    rBox2(12.06, 12.80, .24, 3.98, .90, .96, inGranite, true);         // speckled beige granite counter
-    rBox2(12.35, 12.78, .35, 3.85, 1.50, 2.40, inWhite);               // rear white upper cabinets
-    rBox2(12.05, 12.78, 1.65, 2.45, 0, .94, inWhite, true);            // white freestanding gas range (sheet_05!)
-    rBox2(12.12, 12.72, 1.72, 2.38, .94, .98, iron);                   // dark range grates
-    rBox2(12.22, 12.78, 1.65, 2.45, 1.52, 1.98, inWhite);              // over-range white microwave
-    rBox2(10.85, 12.05, .26, 1.05, 0, 1.92, std(0x3a4046, .35, .65), true);   // dark stainless kitchen fridge
-    rBox2(10.80, 12.10, 3.25, 3.95, 0, .90, steel, true);              // stainless dishwasher
-    rBox2(9.90, 10.72, 1.75, 3.98, 0, .90, inWhite, true);             // angled kitchen peninsula
-    rBox2(9.86, 10.76, 1.72, 4.02, .90, .96, inGranite, true);         // granite peninsula countertop
-    rBox2(10.12, 10.56, 2.85, 3.60, .94, .97, steel);                  // double stainless sink
-    rBox2(10.16, 10.22, 3.20, 3.26, .96, 1.32, steel);                 // chrome gooseneck faucet
-    rBox2(9.42, 9.76, 2.15, 2.48, 0, .64, espresso, true);             // peninsula bar stool
-    // Inside Laundry Closet behind white louvered bifold doors (d = 9.25..10.15, w = 4.15..5.05 — sheet_06 top-left!)
-    rBox2(9.25, 10.05, 4.15, 5.05, 0, 2.20, inWhite, true);
-    // Open dark-bronze sliding glass door with white curtains from Breakfast Nook into ENCLOSED CONCRETE ATRIUM PATIO (w = 5.15, d = 10.35..12.25!)
-    rBox2(9.20, 10.35, 5.08, 5.22, 0, 2.75, inWall, true);
-    rBox2(12.25, 12.90, 5.08, 5.22, 0, 2.75, inWall, true);
-    rBox2(10.35, 12.25, 5.08, 5.22, 2.25, 2.75, inWall);
-    rBox2(10.35, 11.25, 5.12, 5.18, .04, 2.24, winGlassClear);
-    rBox2(10.32, 10.38, 5.08, 5.22, 0, 2.26, bronzeFrame); rBox2(12.22, 12.28, 5.08, 5.22, 0, 2.26, bronzeFrame);
-
-    // 2E. ENCLOSED CONCRETE ATRIUM PATIO (d = 9.2..12.85, w = 5.15..9.20, OPEN TO THE SKY! — sheet_06!)
-    // Warm wood patio dining table + chairs + potted plants & banana palm + gray bin!
-    rBox2(10.65, 12.15, 5.85, 6.75, .72, .78, inOak, true);            // wood patio table (sheet_06!)
-    for (const [pd, pw] of [[10.75, 5.95], [12.05, 5.95], [10.75, 6.65], [12.05, 6.65]]) rBox2(pd - .04, pd + .04, pw - .04, pw + .04, 0, .72, inOak);
-    rBox2(11.85, 12.45, 7.65, 8.25, 0, .42, std(0x3a3d3f, .85), true); // banana palm planter
-    rBox2(11.75, 12.55, 7.55, 8.35, .42, 1.55, hedgeLight);            // lush banana palm leaves!
-    rBox2(10.95, 11.35, 8.55, 9.05, 0, .62, sofaGray, true);           // gray patio bin
+    rBox2(14.55, 14.98, 8.60, 9.08, 0, .65, sofaGray, true);            // gray patio bin
 
     // 2F. GALLERY HALLWAY, HALL BATHROOM, KIDS' BUNK ROOM & MASTER BEDROOM SUITE (sheet_07–10!)
-    // Gallery Hallway (w = 4.80..6.15, d = 5.55..9.15) with framed black-and-white family photos!
-    for (const hd of [6.1, 6.9, 7.7]) rBox2(hd - .24, hd + .24, 6.06, 6.12, 1.35, 1.85, iron);
-    // Hall Bathroom (d = 7.30..9.15, w = 3.25..4.80 — sheet_07–08!): dark espresso vanity + marble top + toilet + beige-tile tub/shower!
-    rBox2(7.24, 7.36, 3.25, 4.82, 0, 2.70, inWall, true);
-    rBox2(7.24, 9.15, 3.20, 3.32, 0, 2.70, inWall, true);
-    rBox2(7.24, 7.75, 4.74, 4.86, 0, 2.70, inWall, true);
-    rBox2(8.62, 9.15, 4.74, 4.86, 0, 2.70, inWall, true);
-    rBox2(7.75, 8.62, 4.74, 4.86, 2.15, 2.70, inWall);
-    rBox2(7.35, 9.12, 3.30, 4.78, .01, .025, inTile);
-    rBox2(7.38, 7.92, 3.38, 4.35, 0, .86, espresso, true);             // espresso vanity
-    rBox2(7.36, 7.94, 3.36, 4.37, .86, .92, inWhite, true);            // marble-look vanity top
-    rBox2(8.45, 9.08, 3.35, 4.15, 0, .48, inWhite, true);              // white bathtub
-    rBox2(8.42, 8.48, 3.35, 4.15, .48, 1.98, winGlassClear);           // sliding glass shower door
-    rBox2(8.52, 9.02, 4.25, 4.65, 0, .44, inWhite, true);              // white toilet
-    // Kids' Bunk Bedroom (d = 6.15..9.15, w = 6.15..9.15 — sheet_07 top row!) with OPEN SLIDER to Enclosed Atrium Patio (d = 9.15, w = 6.75..8.35)!
-    rBox2(6.10, 6.22, 6.12, 9.18, 0, 2.75, inWall, true);
-    rBox2(6.15, 6.95, 6.08, 6.20, 0, 2.70, inWall, true);
-    rBox2(7.90, 9.15, 6.08, 6.20, 0, 2.70, inWall, true);
-    rBox2(6.95, 7.90, 6.08, 6.20, 2.15, 2.70, inWall);
-    rBox2(9.10, 9.24, 6.12, 6.75, 0, 2.75, inWall, true);
-    rBox2(9.10, 9.24, 8.35, 9.20, 0, 2.75, inWall, true);
-    rBox2(9.10, 9.24, 6.75, 8.35, 2.25, 2.75, inWall);
-    rBox2(9.14, 9.20, 6.75, 7.55, .04, 2.24, winGlassClear);           // open slider to Atrium Patio!
-    rBox2(6.40, 8.35, 7.95, 9.02, 0, .48, bedBlue, true);              // lower bunk
-    rBox2(6.40, 8.35, 7.95, 9.02, 1.38, 1.62, bedBlue);                // upper bunk
-    for (const [bd, bw] of [[6.42, 7.98], [8.32, 7.98], [6.42, 9.00], [8.32, 9.00]]) rBox2(bd - .03, bd + .03, bw - .03, bw + .03, 0, 1.85, iron);
-    // Master Bedroom Suite (d = 1.15..6.15, w = 6.15..9.15 — sheet_08–10!) with mirrored closet, blue/teal king bed, dresser, en-suite bath & balcony slider!
-    rBox2(1.15, 5.05, 6.08, 6.20, 0, 3.10, inWall, true);              // wall separating Living Room from Master Bedroom (open entry from hallway at d = 5.05..6.10!)
-    rBox2(5.05, 6.10, 6.08, 6.20, 2.20, 3.10, inWall);
-    rBox2(4.95, 6.05, 6.22, 6.32, 0, 2.25, steel);                     // tall mirrored sliding closet doors on entry!
-    rBox2(1.95, 4.05, 7.25, 9.02, 0, .55, bedBlue, true);              // king bed with blue & teal bedding (sheet_09!)
-    rBox2(2.45, 3.75, 7.45, 8.65, .54, .60, bedTeal);
-    rBox2(1.95, 4.05, 8.92, 9.08, .55, 1.32, espresso, true);          // dark wood curved headboard
-    rBox2(2.15, 3.85, 6.25, 6.75, 0, .92, espresso, true);             // dark wood master dresser
-    // Master En-Suite Bathroom (d = 4.65..6.10, w = 7.45..9.12 — sheet_09–10!): espresso vanity + marble top + beige-tile glass shower + toilet!
-    rBox2(4.60, 4.72, 7.40, 9.15, 0, 2.85, inWall, true);
-    rBox2(4.65, 5.15, 7.36, 7.48, 0, 2.85, inWall, true);
-    rBox2(4.70, 6.10, 7.45, 9.12, .01, .025, inTile);
-    rBox2(4.76, 5.28, 7.65, 8.65, 0, .86, espresso, true);             // master espresso vanity
-    rBox2(4.74, 5.30, 7.63, 8.67, .86, .92, inWhite, true);            // marble vanity top
-    rBox2(5.45, 6.08, 8.15, 9.08, .02, 2.15, winGlassClear);           // glass walk-in shower enclosure
-    rBox2(5.55, 6.05, 7.52, 7.98, 0, .44, inWhite, true);              // master toilet
+    // Wide 1.30 m Gallery Hallway (w = 4.85..6.15, d = 6.50..11.40) with matted framed family photos!
+    for (const [hd, colHex] of [[7.2, 0xb8c5d0], [8.2, 0xcabaa4], [9.2, 0xa8beaf]]){
+      rBox2(hd - .26, hd + .26, 6.06, 6.10, 1.40, 1.92, iron);
+      rBox2(hd - .22, hd + .22, 6.04, 6.08, 1.44, 1.88, inWhite);
+      rBox2(hd - .15, hd + .15, 6.03, 6.07, 1.50, 1.82, std(colHex, .8));
+    }
+    // Hall Bathroom (d = 8.40..11.40, w = 3.25..4.85 — sheet_07–08!): dark espresso vanity + marble top + mirror + toilet + beige-tile tub/shower!
+    rBox2(8.34, 8.46, 3.25, 4.86, 0, 3.22, inWall, true);
+    rBox2(8.34, 11.40, 3.20, 3.32, 0, 3.22, inWall, true);
+    rBox2(8.34, 9.05, 4.78, 4.90, 0, 3.22, inWall, true);
+    rBox2(10.10, 11.40, 4.78, 4.90, 0, 3.22, inWall, true);
+    rBox2(9.05, 10.10, 4.78, 4.90, 2.22, 3.22, inWall);
+    rBox2(8.46, 11.34, 3.32, 4.82, .01, .025, inTile);
+    rBox2(8.52, 9.12, 3.42, 4.45, 0, .88, espresso, true);              // espresso vanity
+    rBox2(8.50, 9.14, 3.40, 4.47, .88, .94, inWhite, true);             // marble-look vanity top
+    rBox2(8.46, 8.52, 3.55, 4.32, 1.25, 2.12, espresso);                // dark-framed bathroom mirror (sheet_08 top-left!)
+    rBox2(8.48, 8.54, 3.61, 4.26, 1.31, 2.06, steel);
+    rBox2(10.45, 11.28, 3.36, 4.25, 0, .50, inWhite, true);             // white bathtub
+    rBox2(10.42, 10.48, 3.36, 4.25, .50, 2.05, winGlassClear);          // sliding glass shower door
+    rBox2(10.55, 11.15, 4.32, 4.72, 0, .44, inWhite, true);             // white toilet
+    // Kids' Bunk Bedroom (d = 7.40..11.40, w = 6.15..9.20 — sheet_07 top row!) with WIDE OPEN SLIDER to Atrium Patio (d = 11.40, w = 6.75..8.55)!
+    rBox2(7.34, 7.46, 6.12, 9.20, 0, 3.22, inWall, true);
+    rBox2(7.40, 8.35, 6.08, 6.20, 0, 3.22, inWall, true);
+    rBox2(9.45, 11.40, 6.08, 6.20, 0, 3.22, inWall, true);
+    rBox2(8.35, 9.45, 6.08, 6.20, 2.22, 3.22, inWall);
+    rBox2(11.32, 11.46, 6.12, 6.75, 0, 3.22, inWall, true);
+    rBox2(11.32, 11.46, 8.55, 9.22, 0, 3.22, inWall, true);
+    rBox2(11.32, 11.46, 6.75, 8.55, 2.30, 3.22, inWall);
+    rBox2(11.36, 11.42, 6.75, 7.65, .04, 2.28, winGlassClear);          // open slider to Atrium Patio!
+    rBox2(7.70, 9.85, 7.95, 9.06, 0, .50, bedBlue, true);               // lower bunk
+    rBox2(7.70, 9.85, 7.95, 9.06, 1.44, 1.68, bedBlue);                 // upper bunk
+    for (const [bd, bw] of [[7.72, 7.98], [9.82, 7.98], [7.72, 9.04], [9.82, 9.04]]) rBox2(bd - .03, bd + .03, bw - .03, bw + .03, 0, 1.92, iron);
+    // Master Bedroom Suite (d = 1.25..7.40, w = 6.15..9.20 — sheet_08–10!) with mirrored closet, blue/teal king bed, dresser, en-suite bath & balcony slider!
+    rBox2(1.25, 6.15, 6.08, 6.20, 0, 3.55, inWall, true);               // wall separating Living Room from Master Suite (wide open hallway entry at d = 6.15..7.32!)
+    rBox2(6.15, 7.34, 6.08, 6.20, 2.24, 3.55, inWall);
+    rBox2(6.05, 7.25, 6.22, 6.32, 0, 2.35, steel);                      // tall mirrored sliding closet doors on entry (sheet_08 bottom-left!)
+    rBox2(2.15, 4.35, 7.20, 9.06, 0, .56, bedBlue, true);               // king bed with dark blue & teal bedding (sheet_08–09!)
+    rBox2(2.65, 4.05, 7.40, 8.70, .55, .62, bedTeal);
+    rBox2(2.15, 4.35, 8.95, 9.10, .56, 1.38, espresso, true);           // dark wood curved headboard
+    rBox2(2.35, 4.25, 6.24, 6.78, 0, .94, espresso, true);              // dark wood master dresser
+    // Master En-Suite Bathroom (d = 5.20..7.34, w = 7.45..9.14 — sheet_09–10!): espresso vanity + marble top + beige-tile glass walk-in shower + toilet!
+    rBox2(5.14, 5.26, 7.40, 9.18, 0, 3.22, inWall, true);
+    rBox2(5.20, 5.85, 7.36, 7.48, 0, 3.22, inWall, true);
+    rBox2(5.26, 7.34, 7.46, 9.14, .01, .025, inTile);
+    rBox2(5.32, 5.88, 7.65, 8.70, 0, .88, espresso, true);              // master espresso vanity
+    rBox2(5.30, 5.90, 7.63, 8.72, .88, .94, inWhite, true);             // marble vanity top
+    rBox2(6.35, 7.30, 8.15, 9.10, .02, 2.25, winGlassClear);            // glass walk-in shower enclosure
+    rBox2(6.55, 7.15, 7.52, 8.00, 0, .44, inWhite, true);               // master toilet
     grp.add(rg);
   }
 
@@ -9410,13 +9547,13 @@ function mvAct(o){
   const [x, y] = placeLocal(P, o.x*U, o.y*U);
   const r = MV_HOME.room;
   if (r){
-    const [d, w] = roomDW(r, x, y), up = walkRef > r.floor + 1.8;
-    if (up && d > 9.1 && d < 13.0 && w > .2 && w < 5.1) return { label: '☕ Make coffee / grab a snack', go: () => {
+    const [d, w] = roomDW(r, x, y), up = walkRef > r.floor + 1.9;
+    if (up && d > 11.2 && d < 17.0 && w > .2 && w < 5.2) return { label: '☕ Make coffee / grab a snack', go: () => {
       initAudio(); [660, 880].forEach((f, i) => sfx(f, .09, 'triangle', .04, i*.08));
       give({ e: '☕', n: 'Fresh Home Coffee', act: 'sip', bites: 4, free: true });
       banner('☕ Fresh coffee at 27826 Finisterra!', 'Brewed right in your upstairs kitchen · tap Sip anytime');
     } };
-    if (up && d < 1.1 && d > -1.2 && w > 3.4 && w < 9.3) return { label: '🌅 Enjoy the Finisterra Balcony', go: () => {
+    if (up && d < 1.2 && d > -1.35 && w > 3.4 && w < 9.35) return { label: '🌅 Enjoy the Finisterra Balcony', go: () => {
       initAudio(); sfx(620, .09, 'triangle', .04);
       banner('🌅 27826 Finisterra Front Balcony', 'Overlooking Finisterra St, the Lake Mission Viejo sunset & summer fireworks');
     } };
@@ -18516,7 +18653,7 @@ function roomAction(o, r, d, s, t){
     if (best?.menu) return { label: best.label, go: () => openPlaceMenu(best.menu, 'food') };
     if (best) return { label: best.label || SPOT[best.k][0], go: () => best.k === 'art' ? showArt(best) : best.k === 'paint' ? openPaint() : best.k === 'vr' ? startVR(o) : best.k === 'gallery' ? openIllusions() : best.k === 'froyo' ? openStoreHere() : best.k === 'pickle' ? startPickle(r, best) : best.k === 'phone' ? tryPhone() : best.k === 'records' ? openMusic() : best.k === 'boardgame' ? openGame('store') : startWorkout(r, best) };
   }
-  if (r.cat === 'gym' || r.cat === 'vacant' || r.cat === 'soon' || r.cat === 'gallery' || r.cat === 'illusions' || r.cat === 'pickle') return null;
+  if (r.customHome || r.cat === 'gym' || r.cat === 'vacant' || r.cat === 'soon' || r.cat === 'gallery' || r.cat === 'illusions' || r.cat === 'pickle') return null;
   if (r.cat === 'books') return d > .8 ? { label: '📖 Read a book', go: openStoreHere } : null;
   if (r.cat === 'theatre') return d > .8 && d < r.D - 2.6 ? { label: '🎟️ Watch the show', go: openStoreHere } : null;
   { const SHOP = { shoes: '👟 Shop for shoes', clothes: '👕 Shop for clothes', shades: '🕶️ Try on sunglasses', beauty: '💄 Shop here', gift: '🎁 Shop here', toys: '🧸 Shop for toys', candy: '🍬 Pick some candy', tattoo: '🐉 Temporary tattoos', convenience: '🏪 Shop here', tech: '📱 Browse tech' }[r.cat];
@@ -19625,7 +19762,7 @@ function shopGlass(o, x0, y0){   /* you can't walk through a shop window: only t
     const a = packRoomAt(pk, px0, py0, true), b = packRoomAt(pk, px1, py1, true);
     if (a === b) return;
     const r = a || b;
-    if (!(a && b)){ const [, w0] = roomDW(r, px0, py0), [, w1] = roomDW(r, px1, py1), dw = r.dw || .95; if (!(r.mv2Story && walkRef > r.floor + 1.8) && Math.abs(w0 - r.door) < dw && Math.abs(w1 - r.door) < dw) return; }
+    if (!(a && b)){ const [, w0] = roomDW(r, px0, py0), [, w1] = roomDW(r, px1, py1), dw = r.dw || .95; if (!(r.mv2Story && walkRef > r.floor + 1.9) && Math.abs(w0 - r.door) < dw && Math.abs(w1 - r.door) < dw) return; }
     const [d0] = roomDW(r, px0, py0), [, w1] = roomDW(r, px1, py1);
     const [sx, sy] = roomXY(r, d0, w1);
     if (packRoomAt(pk, sx, sy, true) === a){ o.x = (P.X + sx)/U; o.y = (P.Z - sy)/U; return; }
@@ -21169,7 +21306,7 @@ function engineSound(on, rpm = 50, load = 0){   // a running engine: two buzzing
   eng.gn.gain.setTargetAtTime(on ? .028 + .03*load : 0, t, .08); if (!on) return;
   eng.o1.frequency.setTargetAtTime(rpm, t, .05); eng.o2.frequency.setTargetAtTime(rpm*.502, t, .05); eng.f.frequency.setTargetAtTime(260 + rpm*5 + load*300, t, .08); }
 function drawCar(o, dt){   // your car, and its engine
-  const c = o?.car; if (myCar) myCar.visible = !!c; if (!c){ engineSound(false); if (camera.fov !== 60){ camera.fov = 60; camera.updateProjectionMatrix(); } return; }
+  const c = o?.car; if (myCar) myCar.visible = !!c; if (!c){ engineSound(false); const inMv = o?.onLand && anyRoomAt(o.x, o.y, true)?.mv2Story; const targetFov = inMv ? (camMode === 'first' ? 76 : 72) : 60; if (Math.abs(camera.fov - targetFov) > .05){ camera.fov += (targetFov - camera.fov)*Math.min(1, dt*8); camera.updateProjectionMatrix(); } else if (camera.fov !== targetFov){ camera.fov = targetFov; camera.updateProjectionMatrix(); } return; }
   const u = myCar.userData, sp = Math.hypot(c.vx, c.vy);
   poseCar(myCar, c.x, c.y, c.h, c.ang, clamp(-c.yaw*sp*.012, -.09, .09), c.air ? clamp(c.vz*.02, -.25, .25) : c.brake ? -.025 : 0);
   for (const w of u.wheels){ w.spin.rotation.z = -c.wheel; w.piv.rotation.y = w.front ? -c.steer*.5 : 0; }
@@ -22851,8 +22988,9 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
   if (!follow && !paused && !gameArrows()) camHead += ((keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0))*1.7*dt;   // (the arrow keys turn the camera, except in mini golf and pickleball: there they aim and move)
   const boom = (d, h) => { const L = Math.hypot(d, h)*camZoom, a = clamp(Math.atan2(h, d) + camPitch, -.22, 1.35); return [L*Math.cos(a), L*Math.sin(a)]; };   // (tilted and zoomed the way you set it; lets you look up at signs & Ferris wheel)
   const fx = Math.cos(camHead), fz = Math.sin(camHead);
+  const pRoom = kind === 'ocean' && ocean?.onLand && !ocean.car ? anyRoomAt(px/U, pz/U, true) : null;
   if (kind !== 'title' && camMode === 'first'){   // through your own eyes
-    const onMt = ocean?.workout?.key === 'matter', p = fpPitch + (onMt ? MATTER.pitch || 0 : 0) + (rideCam != null ? fpLookP : 0), eye = _tp.set(px + fx*.62, py + fpEye, pz + fz*.62);
+    const onMt = ocean?.workout?.key === 'matter', p = fpPitch + (onMt ? MATTER.pitch || 0 : 0) + (rideCam != null ? fpLookP : 0), eyeFwd = pRoom?.mv2Story ? .28 : .62, eye = _tp.set(px + fx*eyeFwd, py + fpEye, pz + fz*eyeFwd);
     if (rideCam != null && fpYaw){ const h2 = camHead + fpYaw; fx2 = Math.cos(h2); fz2 = Math.sin(h2); } else { fx2 = fx; fz2 = fz; }   // (turning your head on a ride: your eyes stay put, the look turns)
     camera.position.copy(eye); camera.lookAt(eye.x + fx2*Math.cos(p)*4, eye.y + Math.sin(p)*4 - (fpEye < .5 ? .5 : 0), eye.z + fz2*Math.cos(p)*4); if (onMt) camera.rotateZ(MATTER.roll || 0);   // (on the bobsleds you lean and tip with the sled)
     camPos.copy(camera.position); camInit = true; return; }
@@ -22871,15 +23009,15 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
     let a = camHead, dd = .5, best = -9; for (const r of [2.2, 1.7, 1.2, .8]) for (const da of [0, .35, -.35, .7, -.7, 1.1, -1.1, 1.6, -1.6]){ const sc = r - 1.2*Math.abs(da); if (sc > best && open(camHead + da, r)){ best = sc; a = camHead + da; dd = r; } }
     const c = Math.max(0, Math.cos(a - camHead)), ahead = 2.4*Math.max(.2, c);   // (swung round to the side: look at you, not down the catwalk)
     _tp.set(px - Math.cos(a)*dd, py + 1.35 - (1 - c)*.25, pz - Math.sin(a)*dd); _tl.set(px + fx*ahead, py - .5 + (1 - c)*.8, pz + fz*ahead); }
-  else if (kind === 'ocean' && ocean?.onLand){   // on foot: smooth GTA-style third-person framing + natural closer conversational zoom when talking to an NPC!
-    const chatK = NPC_CHAT.active ? 1 : 0;
-    const [d, h] = boom(lerp(4.1, 2.75, chatK), lerp(1.55, 1.38, chatK));
-    _tp.set(px - fx*d, Math.max(floorY, py + h), pz - fz*d); _tl.set(px + fx*lerp(5.5, 2.8, chatK), py + 1.15 - camPitch*1.6, pz + fz*lerp(5.5, 2.8, chatK)); }
+  else if (kind === 'ocean' && ocean?.onLand){   // on foot: smooth GTA-style third-person framing + natural closer conversational zoom (and airy indoor framing inside 27826 Finisterra!)
+    const chatK = NPC_CHAT.active ? 1 : 0, inMv = !!pRoom?.mv2Story;
+    const [d, h] = boom(inMv ? lerp(2.25, 1.85, chatK) : lerp(4.1, 2.75, chatK), inMv ? lerp(1.42, 1.32, chatK) : lerp(1.55, 1.38, chatK));
+    const ahead = inMv ? lerp(3.2, 2.2, chatK) : lerp(5.5, 2.8, chatK);
+    _tp.set(px - fx*d, Math.max(floorY, py + h), pz - fz*d); _tl.set(px + fx*ahead, py + (inMv ? 1.22 : 1.15) - camPitch*1.6, pz + fz*ahead); }
   else { const [d, h] = kind === 'race' || kind === 'pool' ? [lerp(5.6, 3.3, sub), lerp(3.1, .55, sub)] : boom(kind === 'ship' ? 3.3 : lerp(4.8, 3.3, sub), kind === 'ship' ? 1.2 : lerp(2.4, .55, sub));   // on deck the camera stays low, under the sails
     _tp.set(px - fx*d, Math.max(floorY, py + h), pz - fz*d); _tl.set(px + fx*3.2, py - .2 + sub*.1, pz + fz*3.2); }
   let gtaTight = 0;
   const rx = -fz, rz = fx;   // right-hand vector perpendicular to camera look
-  const pRoom = kind === 'ocean' && ocean?.onLand && !ocean.car ? anyRoomAt(px/U, pz/U, true) : null;
   if (kind !== 'title' && kind !== 'house' && (_tp.x/U > coastX(_tp.z/U) - 300 || (ocean && onPierNow(ocean)))){
     if ((kind === 'car' || kind === 'ocean') && ocean?.onLand && !inHomeBuilding(ocean)){
       // GTA-style sphere-cast spring arm: probes center + ±0.34 m left/right & vertical cushion against buildings, walls & shop boundaries
@@ -22889,10 +23027,18 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
         if (kind === 'ocean' && !ocean.car){
           const cr = anyRoomAt(wx/U, wz/U, true);
           if (pRoom && cr !== pRoom){
-            // leaving shop through wall (allow only through open doorway!)
+            // leaving shop through wall (allow only through open doorway, or open front balcony/atrium view in mv2Story!)
+            if (pRoom.mv2Story){
+              const P = MV_HOME.pk?.place; if (P){ const [lx, ly] = placeLocal(P, wx, wz), [cd, cw] = roomDW(pRoom, lx, ly); if (walkRef > pRoom.floor + 1.9 && cd < -1.15 && cw > 3.2 && cw < 9.4) return false; if (walkRef <= pRoom.floor + 1.9 && cd < .3 && Math.abs(cw - pRoom.door) <= (pRoom.dw || 1.02) + .2) return false; }
+              return true;
+            }
             const [, ct] = landST(wx/U, wz/U);
             if (Math.abs(ct - pRoom.door) > (pRoom.dw || .95) + .15) return true;
           } else if (!pRoom && cr){
+            if (cr.mv2Story){
+              const P = MV_HOME.pk?.place; if (P){ const [lx, ly] = placeLocal(P, wx, wz), [cd, cw] = roomDW(cr, lx, ly); if (cd < .3 && Math.abs(cw - cr.door) <= (cr.dw || 1.02) + .2) return false; }
+              return true;
+            }
             const [, ct] = landST(wx/U, wz/U);
             if (Math.abs(ct - cr.door) > (cr.dw || .95) + .15) return true;
           }
@@ -22920,7 +23066,7 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
     } else camPull = 1;
     const gh = walkH(_tp.x/U, _tp.z/U) + .55; if (_tp.y < gh) _tp.y = gh;
     const rr = pRoom;
-    if (rr){ const lv = rr.lvs && rr.lvs[jrCeilLv(rr, ocean.gh ?? rr.floor, ...landST(_tp.x/U, _tp.z/U))], cy = lv ? lv.y + lv.ceil - .25 : downIn(ocean) ? rr.down.yB + 3.9 : rr.floor + (rr.ceil || 3.5) - .25; if (_tp.y > cy) _tp.y = cy; }
+    if (rr){ const lv = rr.lvs && rr.lvs[jrCeilLv(rr, ocean.gh ?? rr.floor, ...landST(_tp.x/U, _tp.z/U))], cy = rr.mv2Story ? (walkRef > rr.floor + 1.9 ? rr.floor + 3.05 + 3.12 : rr.floor + 2.86) : lv ? lv.y + lv.ceil - .25 : downIn(ocean) ? rr.down.yB + 3.9 : rr.floor + (rr.ceil || 3.5) - .25; if (_tp.y > cy) _tp.y = cy; }
     if (kind === 'ocean' && ocean?.onLand && CAYTON.floor && (ocean.gh ?? 0) > CAYTON.floor - 1.5 && (() => { const [s2, t2] = landST(ocean.x, ocean.y), B = CAYTON.box; return s2 > B[0] && s2 < B[1] && t2 > B[2] && t2 < B[3]; })()){ const cy = CAYTON.floor + CAYTON.H - .6; if (_tp.y > cy) _tp.y = cy; }   // (in the Cayton: under its skylights)
     if (kind === 'ocean' && ocean?.onLand && SMP.lv && (ocean.gh ?? 0) > SMP.lv[2] - 1.5){ const [s2, t2] = landST(ocean.x, ocean.y), n = smpPlaceName(s2, t2), cy = n === 'The Cheesecake Factory' ? SMP.lv[2] + 6.6 : n === 'Din Tai Fung' ? SMP.lv[2] + 4.2 : 0; if (cy && _tp.y > cy) _tp.y = cy; }   // (in the restaurants up on level 3: under the ceiling)
     if (kind === 'ocean' && ocean?.onLand && FAIR.hall.y && (ocean.gh ?? 0) > FAIR.hall.y - 1){ const [ps, pt] = landST(ocean.x, ocean.y), inRoom = pt < FAIR.hall.box[2], B = inRoom ? [FAIR.hall.room[0], FAIR.hall.room[1], FAIR.hall.balc[2] - 1.5, FAIR.hall.room[3]] : FAIR.hall.box; if (inFairHall(ps, pt)){ const [cs, ct] = landST(_tp.x/U, _tp.z/U), [nx, nz] = landXY(clamp(cs, B[0] + .3, B[1] - .3), clamp(ct, B[2] + .25, B[3] - .25)); _tp.x = nx*U; _tp.z = nz*U; _tp.y = Math.min(_tp.y, FAIR.hall.y + 2.4); } }   // (in the Ocean Tower's corridor: the camera stays in the hall)

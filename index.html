@@ -952,6 +952,7 @@ function mergeSaves(a, b){
   if (a.homeDecor || b.homeDecor){ const seen = new Set(); m.homeDecor = [...(a.homeDecor || []), ...(b.homeDecor || [])].filter(it => { const k = JSON.stringify(it); return it && !seen.has(k) && seen.add(k); }); }
   if (!m.myArt && (a.myArt || b.myArt)) m.myArt = a.myArt || b.myArt;
   if (!m.tattoo && (a.tattoo || b.tattoo)) m.tattoo = a.tattoo || b.tattoo;
+  if (!m.pet && (a.pet || b.pet)) m.pet = a.pet || b.pet;
   m.bestTime = Math.min(...[a.bestTime, b.bestTime].filter(t => t > 0), Infinity); if (!isFinite(m.bestTime)) m.bestTime = 0;
   m.gearLv = { ...(a.gearLv || {}) }; for (const k in b.gearLv || {}) m.gearLv[k] = Math.max(m.gearLv[k] || 0, b.gearLv[k]);
   m.houseFound = !!(a.houseFound || b.houseFound); m.tutorialDone = !!(a.tutorialDone || b.tutorialDone);
@@ -3425,7 +3426,7 @@ function landName(x, y){
   { const [s, t] = landST(x, y); if (s > 415 && s < 590 && t > 70 && t < 255 && Math.abs(fwDist(s, t)) > 10 && t < 256 - (s < 470 ? 0 : 0)) return s > 480 && t > 180 ? 'Tongva Park · Discovery Hill' : 'Tongva Park'; }
   const [s, t] = landST(x, y);
   if (t > 3140 && t < 3220 && s > 112 && s < 172 && inPoly(SKPK.outer, s, t)) return 'The Venice Skatepark';
-  if (t < -2500) return 'Malibu'; if (s > 2600) return 'Bergamot Station'; if (s > 1260 && s < 2600) return 'the E Line'; if (t > 5100) return 'Palos Verdes'; if (t > 4250 && t < 4420 && VPIER.poly && vpierAt(s, t)) return 'the Venice Fishing Pier'; if (t > 200 && s > -30) return t < 2100 ? 'Ocean Park' : SOUTHP.segs.length && canalD(s, t) < 60 ? 'the Venice Canals' : s < 330 ? 'Venice Beach' : 'Venice'; if (t > 200) return 'Palos Verdes';
+  if (t < -2500) return 'Malibu'; if (inShelterArea(s, t)) return 'Santa Monica Animal Shelter'; if (s > 2600) return 'Bergamot Station'; if (s > 1260 && s < 2600) return 'the E Line'; if (t > 5100) return 'Palos Verdes'; if (t > 4250 && t < 4420 && VPIER.poly && vpierAt(s, t)) return 'the Venice Fishing Pier'; if (t > 200 && s > -30) return t < 2100 ? 'Ocean Park' : SOUTHP.segs.length && canalD(s, t) < 60 ? 'the Venice Canals' : s < 330 ? 'Venice Beach' : 'Venice'; if (t > 200) return 'Palos Verdes';
   if (s > HOME_APT.front - HOME_APT.steps - .2 && s < HOME_APT.front + HOME_APT.deep && Math.abs(t - HOME_APT.mid) < HOME_APT.len/2 + .3) return '3rd Street';
   if (onPierDeck(s, t)) return s > PIER_L.s1 ? 'The Pier Bridge' : 'Santa Monica Pier';
   if (s > PIER_L.s2 - 1 && s < AVES.ocean - 9 && Math.abs(t) < 9) return 'The Pier Bridge';
@@ -4041,7 +4042,7 @@ function updOcean(dt){
   updCannons(o, dt); if (mode === 'dead') return;
   questStep(o, dt);
   leagueStep(o, dt);
-  mpTick(dt); seatChatTick(dt); giftTick(dt); if (mode === 'ocean' && AIR.list.length) airStep(dt); if (mode === 'ocean'){ tplayStep(dt); grassStep(); } skyClock(dt); if (SKYCLOCK.stars) SKYCLOCK.stars.position.copy(camera.position);
+  mpTick(dt); seatChatTick(dt); giftTick(dt); if (mode === 'ocean' && AIR.list.length) airStep(dt); if (mode === 'ocean'){ tplayStep(dt); petStep(dt); grassStep(); } skyClock(dt); if (SKYCLOCK.stars) SKYCLOCK.stars.position.copy(camera.position);
   o.tripT = (o.tripT || 0) + dt;
   if (!o.wentFar && Math.hypot(o.x - HOUSE.x, o.y - HOUSE.y) > 300*METERS){ o.wentFar = true; o.homeDone = false; }   // a real trip: coming back home counts
   { const hx = HOUSE.x - o.x, hy = HOUSE.y - o.y, hd = Math.hypot(hx, hy);
@@ -8463,7 +8464,7 @@ function hopOff(o){ const S = BUS.stopAt; if (!S) return; o.workout = null; cons
      ?stops=[{"title":"The pier","lat":34.0094,"lon":-118.4973},...]   (JSON, or the same JSON in base64url): numbered markers, and a gold arrow from stop to stop
      ?ref=plantrip   where the visitor came from (kept with their swimmer)
    Visitors play without logging in. Only the places built so far work: Santa Monica, and San Francisco's Fisherman's Wharf. */
-const PLACE_ALIASES = { sm: 'prom', promenade: 'prom', prom: 'prom', pier: 'pier', park: 'park', palisades: 'park', fairmont: 'park',
+const PLACE_ALIASES = { sm: 'prom', promenade: 'prom', prom: 'prom', pier: 'pier', park: 'park', palisades: 'park', fairmont: 'park', shelter: 'shelter', 'animal-shelter': 'shelter', dogs: 'shelter', pets: 'shelter',
   sf: 'sf', 'san-francisco': 'sf', wharf: 'sf', kyoto: 'kyoto-core', gion: 'kyoto-core', 'kyoto-core': 'kyoto-core',
   fushimi: 'kyoto-fushimi', 'kyoto-fushimi': 'kyoto-fushimi', arashiyama: 'kyoto-arashiyama', 'kyoto-arashiyama': 'kyoto-arashiyama',
   getty: 'getty-center', 'getty-center': 'getty-center', disney: 'disney-resort', disneyland: 'disney-resort', 'disney-resort': 'disney-resort', hb: 'hb-pier', 'huntington-beach': 'hb-pier', 'hb-pier': 'hb-pier',
@@ -8481,6 +8482,7 @@ function geoToGame(lat, lon){
   { const LAT0 = 34.0100, LON0 = -118.4960, ML = 110940, MO = 111320*Math.cos(34.015*Math.PI/180), a = 134.8*Math.PI/180, NW = [Math.cos(a), Math.sin(a)], NE = [NW[1], -NW[0]], K = .00923;
     const x = (lon - LON0)*MO, y = (lat - LAT0)*ML, s0 = x*NE[0] + y*NE[1], t0 = -(x*NW[0] + y*NW[1]), t = t0 - K*s0 + 42.5, s = s0 + K*t0 + 222 - southShift(t);   // (south of the pier, moved in with the coast like the map)
     const BX = SOUTHP.box; if (BX && s > BX[0] && s < BX[2] && t > BX[1] && t < BX[3]){ const [gx, gy] = landXY(s, t); return { city: 'sm', x: gx, y: gy }; }   // (Bergamot Station)
+    if (inShelterArea(s, t)){ const [gx, gy] = landXY(s, t); return { city: 'sm', x: gx, y: gy }; }   // (City of Santa Monica Animal Shelter, 1640 9th St)
     if (s > -400 && s < 1250 && t > -2450 && t < (SOUTHP.on ? 4700 : 2900)){ const [gx, gy] = landXY(s, t); return { city: 'sm', x: gx, y: gy }; } }
   for (const P of PLACES){ const F = P.frame, x = (lon - F.lon0)*F.kx, y = (lat - F.lat0)*F.ky, pk = packAt(P, x, y); if (pk) return { city: P.id, pack: pk, x: (P.X + x)/U, y: (P.Z - y)/U }; }   // (Kyoto and the other faraway places)
   { const F = SF_SOMA.frame, x = (lon - F.lon0)*F.kx, y = (lat - F.lat0)*F.ky, pk = packAt(SF_SOMA, x, y); if (pk) return { city: 'sf', pack: pk, x: (SF_SOMA.X + x)/U, y: (SF_SOMA.Z - y)/U }; }   // (downtown, round the Marriott Marquis)
@@ -8967,7 +8969,9 @@ function buildLinnie(g, P3){ const grp = new THREE.Group(), H = (s, t) => landH(
     for (const [ds, dt] of [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3]]) add(new THREE.CylinderGeometry(.07, .07, 3.6, 8), 0, s + ds, t + dt, 1.8, post);
     add(new THREE.BoxGeometry(2.7, .1, 2.7), 0, s, t, 1.3, deck);
     { const r = new THREE.ConeGeometry(2.1, 1.1, 4); r.rotateY(Math.PI/4); add(r, 0, s, t, 4.15, tan); }
-    { const sl = add(new THREE.BoxGeometry(.7, .06, 3.2), 0, s + 2.7, t + .2, .7, std(0xd9b44a, .5)); sl.rotation.z = .42; }
+    { const sl = add(new THREE.BoxGeometry(.7, .06, 3.2), 0, s + 2.7, t + .2, .7, std(0xd9b44a, .5)); sl.rotation.z = .42;
+      const y0 = H(s, t), sp = Array.from({ length: 12 }, (_, k) => { const f = k/11; return [s + 1.3 + f*2.8, t + .2, y0 + lerp(1.38, .18, f)]; });
+      BPLAY_ACTS.push({ s: s + 1.2, t: t + .2, r: 2.1, label: '🛝 Go down the Linnie Canal slide', go: o => startSlide(o, { n: 'the Linnie Canal slide', path: sp }) }); }
     for (const [ds, dt] of [[-2.9, 2.6], [-3.4, 3.4]]) add(new THREE.CylinderGeometry(.06, .06, 1.2, 8), 0, s + ds, t + dt, .6, post);
     const C = [[551.6, 3920.8, 4.6], [563.8, 3922.2, 3.6], [563.6, 3932.4, 4.8], [551.4, 3931, 3.4]], sp = [];
     for (const [cs, ct, ch] of C){ add(new THREE.CylinderGeometry(.12, .14, ch, 10), 0, cs, ct, ch/2, post); sp.push(P3(cs, ct, H(cs, ct) + ch - .15)); }
@@ -10614,7 +10618,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   defer(cg => { buildOceanS(cg, P3); buildRand(cg, P3); buildCivicSouth(cg, P3); buildSMB300(cg, P3); buildFourth1500(cg, P3); });
   defer((cg, atC, instC) => { buildPierside(cg, P3, pts => instC(palm(10.5), pts)); buildStationHotels(cg, P3); buildDSMArt(cg, P3); buildLibrary(cg, P3, pts => instC(palm(10), pts)); });
   defer((cg, atC, instC) => { buildReedPark(cg, P3, instC); buildStMonica(cg, P3); buildProper(cg, P3); build631(cg, P3); });
-  defer(cg => { buildFire1(cg, P3); buildHistMuseum(cg, P3); buildPostOffice(cg, P3); buildWilGlass(cg, P3); });
+  defer(cg => { buildFire1(cg, P3); buildHistMuseum(cg, P3); buildPostOffice(cg, P3); buildWilGlass(cg, P3); buildAnimalShelter(cg, P3); });
   defer(cg => { buildGold(cg, P3); buildNBeach(cg, P3); buildShores(cg, P3); buildWindward(cg, P3); });
   defer(cg => { buildSkatepark(cg, P3); buildMBV(cg, P3); buildVPlay(cg, P3); buildLots(cg, P3); });
   defer(cg => { buildBeachHotels(cg, P3); buildOceanHotels(cg, P3); buildClockTower(cg, P3); buildSMBlvd(cg, P3); buildO1299(cg, P3); buildShore(cg, P3); });
@@ -11991,6 +11995,7 @@ const PHONE_BOOTHS = [
   { id: 'prom', name: '3rd Street Promenade', s: 645.4, t: -458, face: 1, more: 'at Santa Monica Boulevard' },
   { id: 'pier', name: 'Santa Monica Pier', s: 85, t: 5.2, face: 0, more: "at Route 66's End of the Trail sign", deck: true },
   { id: 'park', name: 'Palisades Park', s: 392, t: -846, face: 2, more: 'at the end of Wilshire' },
+  { id: 'shelter', name: 'Santa Monica Animal Shelter', s: 1381.8, t: 131.8, face: 2, ang: Math.PI, more: '1640 9th St · adopt a real shelter dog!' },
   (() => { const [x, y] = [(SF.X + 8)/U, (SF.Z - 6)/U], [s, t] = landST(x, y); return { id: 'sf', name: "San Francisco: Fisherman's Wharf", s, t, face: 0, more: 'at the crab wheel sign, Jefferson & Taylor', city: 'San Francisco' }; })() ];
 for (const P of PLACES) for (const pk of P.packs){ const [s, t] = landST((P.X + pk.booth[0])/U, (P.Z - pk.booth[1])/U); PHONE_BOOTHS.push({ id: P.id + '-' + pk.id, name: `${P.name}: ${pk.name}`, s, t, face: 0, more: pk.more, pack: pk }); }   // (a booth in each faraway place)
 { const P = SF_SOMA, pk = P.packs[0], at = (id, name, xy, more, extra = {}) => { const [s, t] = landST((P.X + xy[0])/U, (P.Z - xy[1])/U); PHONE_BOOTHS.push({ id, name, s, t, face: 0, more, pack: pk, ...extra }); }, faceA = Math.atan2(-MQ.r, MQ.r);   // (downtown San Francisco: the Marquis, and two places to land without a booth)
@@ -12040,7 +12045,7 @@ $('boothClose').onclick = closeBooth;
 function zapTo(b){ const o = ocean; if (typeof trackEvt === 'function') trackEvt('act_teleport'); $('boothPanel').hidden = true; if (!b.pack && b.id !== 'sf' && !b.wharf) finishDeferredNow(); let z = $('zap'); if (!z){ z = document.createElement('div'); z.id = 'zap'; document.body.appendChild(z); }
   z.style.opacity = '1'; [523, 784, 1046, 1568].forEach((f, i) => sfx(f, .1, 'triangle', .05, i*.05)); sfx(200, .5, 'sawtooth', .03, 0, 1400);
   const go = () => setTimeout(() => { const [x, y] = landXY(b.s, b.t); o.x = x; o.y = y; o.vx = o.vy = 0; if (b.sea){ o.onLand = false; o.depth = .3; } else { walkRef = b.lvl && MQ.L ? MQ.L[b.lvl] + .3 : b.gz ?? 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3; o.onLand = true; } mapGuide = null; if (b.ang != null){ o.ang = camHead = b.ang; camInit = false; }
-    paused = false; graceAfterPause(); setTimeout(() => { z.style.opacity = '0'; banner(`🌀 ${b.name}`, b.more); }, 120); }, 380);
+    petSnapToPlayer(); paused = false; graceAfterPause(); setTimeout(() => { z.style.opacity = '0'; banner(`🌀 ${b.name}`, b.more); }, 120); }, 380);
   if (b.pack) loadPack(b.pack).then(go); else if ((b.id === 'sf' || b.wharf) && !SF.walk) loadSF().then(go); else go(); }
 /* 3rd Street between Wilshire and California (the 1100 block), building by building from Google Street View (Jul 2025,
    the middle of the block Feb 2022) and listings. side 1 = the inland side (fronts face the ocean), -1 = the ocean side. */
@@ -13250,11 +13255,28 @@ function buildBlock1300S(g, P3){ const grp = new THREE.Group(), M = {}, mat = (h
     for (const [a, b] of [[B.t0, B.t0 + .5], [B.t1 - .5, B.t1]]) f(B, a, b, 4.7, B.h, 0xd3d2cd, .18);
     f(B, B.t0 + .5, B.t1 - .5, 4.7, 5.4, 0x26292c, .12); f(B, B.t0 + .5, B.t1 - .5, 5.4, B.h - .4, 0x5d6f7c, .08); for (let t = B.t0 + .5 + 1.3; t < B.t1 - .6; t += 1.3) f(B, t, t + .05, 5.4, B.h - .4, 0x3a3f44, .11);
     f(B, B.t0 + .5, B.t1 - .5, 6.4, 6.45, 0x3a3f44, .11); f(B, B.t0, B.t1, B.h - .4, B.h + .05, 0xd3d2cd, .2); }
-  /* 1315 (1991; Holey Moley since Dec 2024), from the CBRE leasing brochure photos (2025-26): all white, stepping back like a wedding cake. The street
-     floor and a plain band with the HOLEY MOLEY sign, then a terrace under a big white frame with teal glass rails, yellow umbrellas and an angled
-     slatted pergola, a set-back floor with a thin rail, and the narrow top with dark glass and the big round-arched window rising over the roof */
+  /* 1315 (1991; Holey Moley since Dec 2024), updated from August 2026 Google Street View + CBRE photos: white wedding-cake upper tiers,
+     corrugated grey metal lower fascia with multi-colored 3D HOLEY MOLEY / GOLF CLUB letters, hot-pink patterned sidewalk patio fence
+     with white planter boxes holding tall green columnar cacti, giant dimpled white golf ball at the entrance, and bistro string lights */
   { const B = L('1315'), W = 0xf0f0ec, G0 = gl(B), a = B.t0, b = B.t1, sE = 710.8, TG = std(0x5a9db5, .1, .2); TG.transparent = true; TG.opacity = .55;
-    f(B, a, b, 4.7, 5.0, 0xd8dada, .2); sign(B, a + 5.5, 6.25, 6.4, 1.15, 'HOLEY MOLEY', '#f0f0ec', '#e8412c', 150, .14); sign(B, a + 5.5, 5.35, 2.6, .4, 'GOLF CLUB', '#f0f0ec', '#2a6fc4', 120, .14);
+    f(B, a, b, 4.7, 7.1, 0x8a8f94, .16);   // grey ribbed metal fascia behind Holey Moley sign (Aug 2026 Street View)
+    { const hmTex = canvasTex(1024, 240, (x, w, h) => { x.fillStyle = '#8a8f94'; x.fillRect(0, 0, w, h);
+        const word = 'HOLEY MOLEY', cols = ['#e53935','#fdd835','#1e88e5','#43a047','#ff7043','#fff','#e53935','#fdd835','#1e88e5','#e91e63','#00acc1'];
+        x.font = '900 108px "Arial Black", Impact, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        let cx = 92; for (let i = 0; i < word.length; i++){ const ch = word[i]; if (ch !== ' '){ x.fillStyle = '#141618'; x.fillText(ch, cx + 5, 102); x.fillStyle = cols[i % cols.length]; x.fillText(ch, cx, 96); } cx += ch === ' ' ? 48 : 82; }
+        x.fillStyle = '#1d2226'; x.font = '800 44px "Helvetica Neue", Arial, sans-serif'; x.fillText('G O L F   C L U B', w*.62, 186); }, false);
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 1.8), new THREE.MeshBasicMaterial({ map: hmTex })); sg.position.set(...P3(B.s - .22, a + 5.8, G0 + 5.95)); sg.rotation.y = -Math.PI/2; grp.add(sg); }
+    // Aug 2026 Street View sidewalk patio: hot-pink patterned fence, white planter boxes with tall columnar cacti & giant golf ball
+    { const pink = 0xe91e63, pW = 0xf4f4f0, cac = 0x3b7a2c;
+      bx(B.s - 2.4, B.s - 2.3, a + .8, a + 9.4, 0, .98, pink, G0);
+      bx(B.s - 2.4, B.s - .2, a + .8, a + .92, 0, .98, pink, G0);
+      bx(B.s - 2.4, B.s - .2, a + 9.3, a + 9.42, 0, .98, pink, G0);
+      for (const tc of [a + 2.5, a + 7.4]){
+        bx(B.s - 2.35, B.s - 1.55, tc - 1.2, tc + 1.2, .12, .95, pW, G0);
+        for (const [dt, ch] of [[-.5, 1.5], [0, 2.25], [.55, 1.35]]){ const c = new THREE.Mesh(new THREE.CylinderGeometry(.11, .13, ch, 8), mat(cac)); c.position.set(...P3(B.s - 1.95, tc + dt, G0 + .95 + ch/2)); grp.add(c); }
+      }
+      const gb = new THREE.Mesh(new THREE.SphereGeometry(.42, 14, 12), mat(0xf6f6f2)); gb.position.set(...P3(B.s - 1.4, a + 10.6, G0 + .82)); grp.add(gb);
+      bx(B.s - 1.52, B.s - 1.28, a + 10.48, a + 10.72, 0, .44, 0x5c3d24, G0); }
     { const cn = bx(B.s - 1.2, B.s, b - 3.6, b - .6, 4.65, 5.2, 0x4a4f55, G0); sign(B, b - 2.1, 4.92, 2.8, .4, '• 1315 3RD •', '#4a4f55', '#ffffff', 150, 1.22); }   // (the charcoal box canopy over the office lobby door)
     const sT = B.s + 3;   // the terrace: the floor sets back 3 m behind a glass rail, under a white frame
     bx(sT, sE, a + .3, b - .3, 7.4, 10.9, W, G0); win1315(sT, a + 1, b - 1, 7.9, 10.4);
@@ -15801,7 +15823,11 @@ function buildPierTown(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex
     { const r = new THREE.Mesh(new THREE.CylinderGeometry(.01, 13.5, 3.4, 4, 1), mat(0x546e7a, .75)); const s = S((A0 + A1)/2); r.position.set(...P3(s, -(o0 + o1)/2, dh(s) + 8.9)); r.scale.set(1.1, 1, 1.15); r.rotation.y = Math.PI/4; grp.add(r); }
     sign(A0 + 11, o1 + .22, 6.7, 9.6, .85, 'SEASIDE ON THE PIER', '#00695c', '#ffffff', 'n', 78);
     sign(A0 + 11, o1 + 1.48, 4.35, 6.4, .58, "RUSTY'S SURF RANCH", '#ff7043', '#fff8e1', 'n', 68);
-    solid = false; for (const A of [196, 202, 208]) patioTable(A, o1 + 2.8, [0x00897b, 0xff7043, 0x1e88e5][A % 3]); stringLights(A0 + 1, o1 + 1.4, A1 - 1, o1 + 1.4, 5.2, 10); solid = true; }
+    // 2026 Google satellite: royal blue umbrellas on upstairs deck terrace + two wooden corner pergola frames on east end
+    solid = false;
+    for (const A of [195, 200, 205, 210]) patioTable(A, o1 + 2.8, 0x1565c0);
+    for (const [pA, po] of [[193, -15], [193, -34]]){ for (const [da, dd] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) bx(pA + da - .08, pA + da + .08, po + dd - .08, po + dd + .08, 7.2, 9.5, 0xa87c4f); for (let k = -1.6; k <= 1.61; k += .64) bx(pA - 1.7, pA + 1.7, po + k - .06, po + k + .06, 9.45, 9.6, 0xb88b5a); }
+    stringLights(A0 + 1, o1 + 1.4, A1 - 1, o1 + 1.4, 5.2, 10); solid = true; }
   { const A0 = 215, A1 = 233, o0 = -41, o1 = -11;   // The Albright: white clapboard seafood house with navy gable roof & lively picnic patio
     bx(A0, A1, o0, o1, 0, 6.2, 0xf6f5ef); bx(A0, A1, o0, o1, 0, .9, 0x1d3557);
     northRow(A0 + 1, A1 - 1, o1, 1.1, 3.6, 5, 0x263f4a, 0x1d3557);
@@ -15927,28 +15953,38 @@ function buildPierTown(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex
     for (let A = A0; A <= A1; A += 3) bx(A, A + .2, o1 + .1, o1 + .3, 0, 4.4, 0x1565c0);
     sign(337, o1 + .35, 3.95, 3.6, .4, 'Kiddie Rides', '#f6f6f2', '#c62828', 'n', 60); }
   // (the trapeze school's rig stood here until March 2026, when the school moved to Santa Monica Airport)
-  // ---- Snackville: vibrant coastal food court plaza with wave mural parapet, lit order windows, striped awnings, dining tables & string lights ----
+  // ---- Snackville & Pier Gear / Funnel Cakes (matched to Google Street View & 2026 satellite imagery!):
+  //      East bay = Pier Gear (deep purple facade, navy awning, surfboard sign, yellow curb bumper & spinner racks);
+  //      Next bay = Funnel Cakes / Cosmic Funnel Cake (bright yellow facade, green sloped parapet, blue-and-white striped awning);
+  //      Patio = royal blue & golden yellow umbrellas (2026 satellite) ----
   { const A0 = 386, A1 = 415, o0 = -27.5, o1 = -11;
-    bx(A0, A1, o0, o1, 0, 5.2, 0xe86512); bx(A0 - .22, A1 + .22, o0 - .22, o1 + .22, 5.12, 5.45, 0xf7f4eb);   // crisp white cornice cap
-    bx(A0, A1, o0, o0 + 3.2, 5.45, 6.75, 0x4527a0); bx(A0 - .12, A1 + .12, o0 - .1, o0 + 3.3, 6.72, 6.92, 0xffd54f);
-    // coastal surf wave mural panel along the upper north & east friezes
+    bx(A0, A0 + 7.2, o0, o1, 0, 5.2, 0x3b1f6e);     // Pier Gear deep purple bay (Street View)
+    bx(A0 + 7.2, A0 + 14.4, o0, o1, 0, 5.2, 0xf2c21a); // Funnel Cakes bright yellow bay (Street View)
+    bx(A0 + 7.2, A0 + 14.4, o0, o1, 5.2, 6.8, 0x0d7a3e); // emerald-green sloped upper parapet (Street View)
+    bx(A0 + 14.4, A1, o0, o1, 0, 5.2, 0xe86512);    // Smashies / Coffee Bean bays
+    bx(A0 - .22, A1 + .22, o0 - .22, o1 + .22, 5.12, 5.36, 0xf7f4eb);
+    bx(A0 + 14.4, A1, o0, o0 + 3.2, 5.36, 6.75, 0x4527a0); bx(A0 + 14.3, A1 + .12, o0 - .1, o0 + 3.3, 6.72, 6.92, 0xffd54f);
+    // coastal surf wave mural panel along the east frieze
     const waveMural = canvasTex(512, 96, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#00838f'); gr.addColorStop(1, '#26c6da'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
       x.fillStyle = '#ffd54f'; x.beginPath(); x.arc(w*.82, h*.4, 24, 0, TAU); x.fill();
       x.fillStyle = '#e0f7fa'; x.beginPath(); x.moveTo(0, h); for (let u = 0; u <= w; u += 16) x.lineTo(u, h*.58 + Math.sin(u/24)*12); x.lineTo(w, h); x.closePath(); x.fill();
       x.fillStyle = '#006064'; x.beginPath(); x.moveTo(0, h); for (let u = 0; u <= w; u += 16) x.lineTo(u, h*.76 + Math.cos(u/20)*9); x.lineTo(w, h); x.closePath(); x.fill(); }, false);
-    { const mN = new THREE.Mesh(new THREE.PlaneGeometry(A1 - A0 - .6, 1.0), new THREE.MeshBasicMaterial({ map: waveMural })); const s2 = S((A0 + A1)/2); mN.position.set(...P3(s2, -(o1 + .14), dh(s2) + 4.45)); mN.rotation.y = Math.PI; grp.add(mN);
-      const mE = new THREE.Mesh(new THREE.PlaneGeometry(o1 - o0 - .6, 1.0), new THREE.MeshBasicMaterial({ map: waveMural })); const sE = S(A0 - .14); mE.position.set(...P3(sE, -(o0 + o1)/2, dh(sE) + 4.45)); mE.rotation.y = Math.PI/2; grp.add(mE); }
-    // north stands: Pier Gear, Cosmic Funnel Cakes, Smashies Burger, The Coffee Bean (with lit order windows, counters, striped awnings)
+    { const mE = new THREE.Mesh(new THREE.PlaneGeometry(o1 - o0 - .6, 1.0), new THREE.MeshBasicMaterial({ map: waveMural })); const sE = S(A0 - .14); mE.position.set(...P3(sE, -(o0 + o1)/2, dh(sE) + 4.45)); mE.rotation.y = Math.PI/2; grp.add(mE); }
+    // north stands: Pier Gear (purple + navy awning + wooden surfboard sign), Funnel Cakes (yellow + blue/white awning), Smashies Burger, The Coffee Bean
     const litWin = new THREE.MeshBasicMaterial({ color: 0xfff1cc });
-    for (const [k, [n, bg, fg, aHex]] of [['Pier Gear', '#00897b', '#fff', 0x00897b], ['Cosmic Funnel Cakes', '#6a1b9a', '#ffeb3b', 0x6a1b9a], ['Smashies Burger', '#c62828', '#fff', 0xc62828], ['The Coffee Bean', '#4e342e', '#fff', 0x4e342e]].entries()){
-      const a = A0 + 1 + k*7;
-      bx(a, a + 5.6, o1 + .02, o1 + .14, 1.05, 2.75, 0, litWin);   // warm illuminated service window
-      bx(a - .05, a + 5.65, o1, o1 + .55, .98, 1.08, 0xcfd8dc);   // stainless counter ledge
-      bx(a + .1, a + 5.5, o1 + .02, o1 + .18, 0, .98, 0xf2eee4);   // tiled counter base
-      // striped valanced awning over each stand
-      for (let j = 0; j < 6; j++){ const ja = a + j*5.6/6; bx(ja, ja + 5.6/6, o1 + .05, o1 + 1.45, 2.86, 2.98, j % 2 ? 0xffffff : aHex); bx(ja, ja + 5.6/6, o1 + 1.4, o1 + 1.48, 2.66, 2.88, j % 2 ? 0xffffff : aHex); }
-      sign(a + 2.8, o1 + .22, 3.42, 5.5, .58, n, bg, fg, 'n', 54); }
-    sign((A0 + A1)/2, o0 + 3.35, 6.1, 13.5, 1.05, 'SNACKVILLE AT PACIFIC PARK', '#4527a0', '#ffeb3b', 'n', 70);
+    for (const [k, [n, bg, fg, aHex, altHex]] of [['PIER GEAR', '#b86b28', '#fff8e1', 0x1b3668, 0x1b3668], ['FUNNEL CAKES', '#1246a8', '#ffffff', 0x1246a8, 0xffffff], ['Smashies Burger', '#c62828', '#fff', 0xc62828, 0xffffff], ['The Coffee Bean', '#4e342e', '#fff', 0x4e342e, 0xffffff]].entries()){
+      const a = A0 + .8 + k*7.1;
+      bx(a, a + 5.8, o1 + .02, o1 + .14, 1.05, 2.75, 0, litWin);
+      bx(a - .05, a + 5.85, o1, o1 + .55, .98, 1.08, 0xcfd8dc);
+      bx(a + .1, a + 5.7, o1 + .02, o1 + .18, 0, .98, 0xf2eee4);
+      for (let j = 0; j < 6; j++){ const ja = a + j*5.8/6; bx(ja, ja + 5.8/6, o1 + .05, o1 + 1.5, 2.86, 2.98, j % 2 ? altHex : aHex); bx(ja, ja + 5.8/6, o1 + 1.44, o1 + 1.52, 2.66, 2.88, j % 2 ? altHex : aHex); }
+      sign(a + 2.9, o1 + .22, 3.65, 5.6, .78, n, bg, fg, 'n', k < 2 ? 72 : 54); }
+    // Pier Gear street-view details: yellow curb bumper, steel queue guardrail & postcard spinner racks out front
+    solid = false;
+    bx(A0 + .4, A0 + 7.0, o1 + 2.1, o1 + 2.35, 0, .22, 0xf2c21a);
+    for (let rk = 0; rk < 3; rk++) bx(A0 + 1.2 + rk*1.3, A0 + 1.9 + rk*1.3, o1 + 1.2, o1 + 1.85, .2, 1.65, rk % 2 ? 0x1e88e5 : 0xd84315);
+    solid = true;
+    sign((A0 + 14.4 + A1)/2, o0 + 3.35, 6.1, 10.5, .95, 'SNACKVILLE AT PACIFIC PARK', '#4527a0', '#ffeb3b', 'n', 62);
     // east stands facing the main pier approach: Dippin' Dots, Chicken Shack & eegee's, Scoops Creamery, Wetzel's Pretzels, Churrita Churros
     for (const [k, [n, bg, fg, aHex]] of [["Dippin' Dots", '#1565c0', '#fff', 0x1565c0], ["Chicken Shack", '#d84315', '#fff', 0xd84315], ['Scoops Creamery', '#ec407a', '#fff', 0xec407a], ["Wetzel's Pretzels", '#0d47a1', '#ffeb3b', 0x0d47a1], ['Churrita Churros', '#6d4c41', '#ffcc80', 0x6d4c41]].entries()){
       const o = o1 - .8 - k*3.15;
@@ -15957,9 +15993,9 @@ function buildPierTown(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex
       bx(A0 - .16, A0 - .02, o - 2.75, o, 0, .98, 0xf2eee4);
       for (let j = 0; j < 4; j++){ const jo = o - j*2.75/4; bx(A0 - 1.35, A0 - .05, jo - 2.75/4, jo, 2.82, 2.94, j % 2 ? 0xffffff : aHex); bx(A0 - 1.38, A0 - 1.3, jo - 2.75/4, jo, 2.62, 2.84, j % 2 ? 0xffffff : aHex); }
       sign(A0 - .22, o - 1.38, 3.4, 2.7, .48, n, bg, fg, 'e', 42); }
-    // Snackville outdoor dining plaza: picnic tables, bright umbrellas & overhead warm string lights
+    // Snackville outdoor dining plaza: royal blue & golden yellow umbrellas matching 2026 Google satellite!
     solid = false;
-    for (const [A, o, c] of [[390, -7.8, 0xff7043], [396, -7.8, 0x00897b], [402, -7.8, 0xfdd835], [408, -7.8, 0x1e88e5], [381.5, -15, 0xec407a], [381.5, -22, 0xffa000]]) patioTable(A, o, c);
+    for (const [A, o, c] of [[390, -7.8, 0x1565c0], [396, -7.8, 0xfbc02d], [402, -7.8, 0x1565c0], [408, -7.8, 0xfbc02d], [381.5, -15, 0x1565c0], [381.5, -22, 0xfbc02d]]) patioTable(A, o, c);
     stringLights(A0, o1 + 1.5, A1, o1 + 1.5, 4.4, 12); stringLights(A0 - 1.5, o0 + 1, A0 - 1.5, o1 - 1, 4.4, 8);
     solid = true; }
   // ---- Midway Games: classic boardwalk carnival pavilion with striped awnings, chasing marquee bulbs on all 4 sides, themed east/north walls & 3D booth props ----
@@ -16883,7 +16919,8 @@ function placeHere(o){   // what you can do right where you're standing (or null
   if (!o.workout && o.onLand && !o.car && PALI_SPOTS.length){ const [ps, pt] = landST(o.x, o.y); if (ps > 300 && ps < 420 && pt < 0){ const P = PALI_SPOTS.find(q => Math.hypot(q.s - ps, q.t - pt) < q.r); if (P) return P; } }   // (Palisades Park)
   if (!o.workout && fountainNear(o)) return { label: '💧 Drink from the fountain', go: () => { initAudio(); quench(100); [520, 640, 760].forEach((f, i) => sfx(f, .12, 'sine', .03, i*.1)); banner('💧 Gulp gulp gulp', 'Cold, fresh and free. Not thirsty any more'); } };
   { const K = kioskNear(o); if (K) return { label: '🕹️ Play on the touchscreen', go: openKiosk }; }
-  { const P2 = tplayAct(o) || playlandAct(o) || hippoAct(o) || fairAct(o) || caytonAct(o) || cparkAct(o); if (P2) return P2; }
+  { const P2 = shelterAct(o) || tplayAct(o) || playlandAct(o) || hippoAct(o) || fairAct(o) || caytonAct(o) || cparkAct(o); if (P2) return P2; }
+  { const pd = petAct(o); if (pd) return pd; }
   { const V = vendorNear(o); if (V) return { label: `${V.e} ${V.name}`, go: () => openPlaceMenu(V.name, 'food') }; }
   { const st = seatNear(o); if (st) return { label: '🪑 Sit down', go: () => sitOn(o, st) }; }
   if (inSFu(o.x)){ const d = !o.workout && sfDo(o); if (d) return d; }
@@ -17205,6 +17242,417 @@ const HOME_FLOWER = /sunflower|flower|rose|tulip|bouquet|daisy|orchid/i, HOME_SM
 const homeOK = it => !!it && (HOME_FLOWER.test(it.n || '') || HOME_SMALL.test(it.n || '') || it.act === 'read');
 const atDoor = (o, num) => { if (!o?.onLand || o.car || !inHomeBuilding(o)) return false; const D = doorSpot(num), [s, t] = landST(o.x, o.y), [ds, dt] = homeST(D.u, D.v); return Math.hypot(s - ds, t - dt) < 2.2 && Math.abs((o.gh ?? 0) - homeFloor(D.n)) < 1; };
 const atMyDoor = o => atDoor(o, myHome());
+/* ---------- City of Santa Monica Animal Shelter (1640 9th St, exact GPS 34.01664, -118.48644) & Adoptable Dog System ----------
+   Built from July 2025 Google Street View & 2026 satellite imagery: single-story taupe modernist stucco shelter with weathered horizontal
+   wood-plank front canopy ("SANTA MONICA ANIMAL SHELTER"), double aluminum glass entry doors, raised white planter with ornamental grasses,
+   light grey ribbed metal yard wall, shady magnolia street tree, white Animal Control van at the curb, front parking lot, and bright-green
+   turfed outdoor dog play yard behind the building. Guesses: interior reception desk layout and kennel arrangement. */
+const SHELTER = { s: 1368, t: 131, s0: 1340, s1: 1404, t0: 98, t1: 164, dogs: [], built: false };
+const inShelterArea = (s, t) => s > SHELTER.s0 - 6 && s < SHELTER.s1 + 6 && t > SHELTER.t0 - 6 && t < SHELTER.t1 + 6;
+const DOG_BREEDS = [
+  { id: 'golden', name: 'Golden Retriever', def: 'Sunny',  coat: 0xdca454, belly: 0xf2d7a0, ear: 0xc28738, nose: 0x1b1917, L: .66, H: .48, W: .28, legH: .28, floppy: true,  tail: 'plume', bio: 'Loves beach fetch, belly rubs, and riding with the window down.' },
+  { id: 'corgi',  name: 'Pembroke Corgi',   def: 'Biscuit',coat: 0xd47d34, belly: 0xf7f2e8, ear: 0xc26c26, nose: 0x1b1917, L: .58, H: .30, W: .26, legH: .14, floppy: false, tail: 'bob',   bio: 'Short legs, huge ears, fastest zoomies on 3rd Street Promenade.' },
+  { id: 'frenchie',name:'French Bulldog',   def: 'Mochi',  coat: 0xe6d6bc, belly: 0xf4ecde, ear: 0x3b3530, nose: 0x1a1817, L: .46, H: .34, W: .26, legH: .19, floppy: false, tail: 'bob',   bio: 'Compact beach buddy with bat ears and big snorts.' },
+  { id: 'shiba',  name: 'Shiba Inu',        def: 'Kuma',   coat: 0xc96c2c, belly: 0xf6ebd6, ear: 0xb55a20, nose: 0x1b1917, L: .54, H: .40, W: .24, legH: .24, floppy: false, tail: 'curl',  bio: 'Alert, loyal explorer with a curled donut tail.' },
+  { id: 'labmix', name: 'Beach Lab Mix',    def: 'Baja',   coat: 0x4b3628, belly: 0xf2ede4, ear: 0x38271c, nose: 0x151312, L: .68, H: .50, W: .28, legH: .30, floppy: true,  tail: 'otter', bio: 'Born surfer dog who splashes straight into the Pacific.' },
+  { id: 'poodle', name: 'Mini Poodle',      def: 'Coco',   coat: 0xd99b66, belly: 0xebd1b0, ear: 0xc7844c, nose: 0x1c1816, L: .48, H: .38, W: .22, legH: .24, floppy: true,  tail: 'pom',   bio: 'Bouncy, clever trick-master with a fluffy topknot.' }
+];
+const DOG_COLLARS = [['#e53935', 'Red'], ['#1e88e5', 'Ocean'], ['#ffb300', 'Gold'], ['#26a69a', 'Mint'], ['#ec407a', 'Pink'], ['#7e57c2', 'Purple']];
+const dogBreed = id => DOG_BREEDS.find(b => b.id === id) || DOG_BREEDS[0];
+
+function buildDogMesh(breedId = 'golden', collarHex = '#e53935', tagName = ''){
+  const B = dogBreed(breedId), g = new THREE.Group();
+  const coatM = std(B.coat, .88), bellyM = std(B.belly, .9), earM = std(B.ear, .85), noseM = std(B.nose, .28, .15), eyeM = std(0x111111, .08, .25);
+  const colM = std(collarHex, .45, .15), brassM = std(0xf2c94c, .25, .85);
+  const { L, W, legH } = B, bodyY = legH + W*.52;
+  // torso & pale chest/belly
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(L, W*.92, W*.96), coatM); torso.position.set(0, bodyY, 0); torso.castShadow = true; g.add(torso);
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(W*.52, 10, 8), bellyM); chest.scale.set(1.05, .92, .88); chest.position.set(L*.36, bodyY - .02, 0); g.add(chest);
+  const rump = new THREE.Mesh(new THREE.SphereGeometry(W*.48, 10, 8), coatM); rump.position.set(-L*.38, bodyY, 0); g.add(rump);
+  // collar + brass tag
+  const col = new THREE.Mesh(new THREE.TorusGeometry(W*.42, .026, 6, 14), colM); col.rotation.y = Math.PI/2; col.position.set(L*.44, bodyY + W*.18, 0); g.add(col);
+  const tag = new THREE.Mesh(new THREE.CylinderGeometry(.026, .026, .01, 10), brassM); tag.rotation.z = Math.PI/2; tag.position.set(L*.50, bodyY - W*.14, 0); g.add(tag);
+  // articulated head (snout, eyes, nose, floppy or upright ears, optional poodle topknot, fetch ball in mouth)
+  const head = new THREE.Group(); head.position.set(L*.48, bodyY + W*.38, 0);
+  const cranium = new THREE.Mesh(new THREE.SphereGeometry(W*.50, 12, 10), coatM); cranium.scale.set(1.05, .96, .95); head.add(cranium);
+  if (B.id === 'poodle'){ const puff = new THREE.Mesh(new THREE.SphereGeometry(W*.34, 10, 8), coatM); puff.position.set(.01, W*.42, 0); head.add(puff); }
+  const snoutL = B.id === 'frenchie' ? W*.32 : W*.58;
+  const snout = new THREE.Mesh(new THREE.BoxGeometry(snoutL, W*.34, W*.42), B.id === 'frenchie' ? earM : bellyM); snout.position.set(W*.44 + snoutL*.3, -W*.08, 0); head.add(snout);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(W*.13, 8, 6), noseM); nose.position.set(W*.44 + snoutL*.62, -W*.01, 0); head.add(nose);
+  for (const s of [-1, 1]){
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(W*.085, 8, 6), eyeM); eye.position.set(W*.38, W*.12, s*W*.22); head.add(eye);
+    if (B.floppy){
+      const ear = new THREE.Mesh(new THREE.BoxGeometry(W*.26, W*.52, W*.12), earM); ear.position.set(-W*.04, -W*.06, s*W*.46); ear.rotation.x = s*.22; ear.rotation.z = -.12; head.add(ear);
+    } else {
+      const eH = B.id === 'corgi' || B.id === 'frenchie' ? W*.66 : W*.48;
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(W*.20, eH, 5), earM); ear.position.set(-W*.05, W*.46 + eH*.22, s*W*.26); ear.rotation.x = s*.24; head.add(ear);
+    }
+  }
+  const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(.055, 10, 8), std(0xd4e157, .65)); ballMesh.position.set(W*.52 + snoutL*.52, -W*.14, 0); ballMesh.visible = false; head.add(ballMesh);
+  g.add(head);
+  // articulated wagging tail
+  const tail = new THREE.Group(); tail.position.set(-L*.46, bodyY + W*.22, 0);
+  if (B.tail === 'curl'){
+    const t0 = new THREE.Mesh(new THREE.TorusGeometry(W*.24, W*.10, 6, 12, Math.PI*1.35), coatM); t0.position.set(-W*.06, W*.18, 0); t0.rotation.z = .4; tail.add(t0);
+  } else if (B.tail === 'bob'){
+    const t0 = new THREE.Mesh(new THREE.SphereGeometry(W*.16, 8, 6), coatM); t0.position.set(-W*.10, W*.06, 0); tail.add(t0);
+  } else {
+    const tLen = B.tail === 'plume' ? L*.48 : L*.38;
+    const t0 = new THREE.Mesh(new THREE.CylinderGeometry(W*.09, W*.14, tLen, 7), coatM); t0.rotation.z = .85; t0.position.set(-tLen*.35, tLen*.32, 0); tail.add(t0);
+    if (B.tail === 'pom'){ const pom = new THREE.Mesh(new THREE.SphereGeometry(W*.18, 8, 6), coatM); pom.position.set(-tLen*.65, tLen*.58, 0); tail.add(pom); }
+  }
+  g.add(tail);
+  // 4 articulated legs with pale paws
+  const mkLeg = (x, z) => { const piv = new THREE.Group(); piv.position.set(x, legH + .04, z);
+    const l = new THREE.Mesh(new THREE.CylinderGeometry(W*.14, W*.11, legH + .04, 7), coatM); l.position.y = -(legH + .04)/2; piv.add(l);
+    const paw = new THREE.Mesh(new THREE.SphereGeometry(W*.13, 7, 6), bellyM); paw.scale.set(1.2, .65, 1); paw.position.set(.02, -legH, 0); piv.add(paw);
+    g.add(piv); return piv; };
+  const legs = { fl: mkLeg(L*.31, W*.32), fr: mkLeg(L*.31, -W*.32), bl: mkLeg(-L*.31, W*.32), br: mkLeg(-L*.31, -W*.32) };
+  let nameTag = null;
+  if (tagName){ nameTag = sprite(labelTex(`🐾 ${tagName}`, 'rgba(14,28,46,.82)', '#fff', 384, 96, 52), .85, .21); nameTag.position.set(0, bodyY + W*1.25, 0); g.add(nameTag); }
+  g.userData = { breed: B, head, tail, legs, colM, ballMesh, nameTag, bodyY };
+  return g;
+}
+
+function animateDog(m, ph, moving, dt, opts = {}){
+  const u = m.userData; if (!u?.legs) return;
+  const { fl, fr, bl, br } = u.legs;
+  if (opts.sleep){
+    m.position.y -= u.breed.legH*.68;
+    fl.rotation.z = 1.25; fr.rotation.z = 1.25; bl.rotation.z = -1.15; br.rotation.z = -1.15;
+    u.head.rotation.set(0, .35, -.38); u.tail.rotation.y = Math.sin(time*2)*.14; return;
+  }
+  if (opts.sit){
+    fl.rotation.z = -.08; fr.rotation.z = -.08; bl.rotation.z = 1.15; br.rotation.z = 1.15;
+    u.head.rotation.set(0, Math.sin(time*1.3)*.18, .12); u.tail.rotation.y = Math.sin(time*(opts.excited ? 14 : 6))*.55; return;
+  }
+  if (opts.roll){
+    m.rotation.x = Math.sin(opts.roll*Math.PI)*Math.PI*2;
+    fl.rotation.z = .6; fr.rotation.z = -.6; bl.rotation.z = .6; br.rotation.z = -.6;
+    u.tail.rotation.y = Math.sin(time*16)*.7; return;
+  }
+  m.rotation.x = 0;
+  const amp = opts.swim ? .85 : moving ? (opts.sprint ? .92 : .65) : 0;
+  const s1 = Math.sin(ph)*amp, s2 = Math.sin(ph + Math.PI)*amp;
+  fl.rotation.z = s1; br.rotation.z = s1; fr.rotation.z = s2; bl.rotation.z = s2;
+  u.head.rotation.set(0, Math.sin(time*1.8)*.12, opts.happy ? .18 + Math.sin(time*8)*.12 : 0);
+  u.tail.rotation.y = Math.sin(time*(opts.excited || opts.happy ? 15 : moving ? 9 : 4.5))*(opts.excited ? .68 : .42);
+}
+
+function buildAnimalShelter(g, P3){
+  if (SHELTER.built) return; SHELTER.built = true;
+  const grp = new THREE.Group(), base = landH(SHELTER.s, SHELTER.t);
+  const bx = (s0, s1, t0, t1, y0, y1, m) => { const q = new THREE.Mesh(new THREE.BoxGeometry(s1 - s0, y1 - y0, t1 - t0), m); q.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, base + (y0 + y1)/2)); q.castShadow = y1 - y0 > .3; q.receiveShadow = true; grp.add(q); return q; };
+  const wall = (s0, s1, t0, t1, y0, y1, m) => { bx(s0, s1, t0, t1, y0, y1, m); LAND_BOXES.push([s0, t0, s1, t1, base + y1]); };
+  const asph = std(0x3a3e44, .95), conc = std(0xd8d4ca, .9), stucco = std(0xb7afa2, .88), darkStucco = std(0x6e6961, .88);
+  const woodM = std(0x7c6852, .85), whiteM = std(0xefede7, .86), turfM = std(0x3e8d38, .92), ribM = std(0xc9cccf, .75, .15), glassM = new THREE.MeshStandardMaterial({ color: 0xaad2e6, transparent: true, opacity: .38, roughness: .1, metalness: .45 });
+  // solid ground pad covering 9th Street, sidewalk, front parking lot, building, and green turf play yard
+  bx(1342, 1383, 102, 160, -.4, .02, conc);
+  bx(1383, 1402, 100, 162, -.42, -.02, asph);   // 9th Street roadway
+  bx(1352, 1378, 138.5, 156, -.35, .04, asph);  // Shelter visitor parking lot (south/left of building per Street View)
+  for (let s = 1356; s <= 1374; s += 3.2) bx(s, s + .12, 140, 145.5, .04, .06, whiteM);
+  // low white CMU block parking wall on left (visible in July 2025 Street View)
+  wall(1375.5, 1378, 138.5, 142.5, 0, .95, whiteM);
+  // main shelter building (1640 9th St): open lobby front doors on east (s=1377.5) & rear passage out to green turf play yard (s=1357)
+  bx(1357, 1377.6, 118, 138, 0, .06, std(0xdfdbd2, .82));   // interior lobby floor
+  wall(1357, 1377.6, 118, 118.4, 0, 4.1, stucco);            // north wall
+  wall(1357, 1377.6, 137.6, 138, 0, 4.1, stucco);            // south wall
+  wall(1377.2, 1377.6, 118, 129.6, 0, 4.1, darkStucco);      // front right dark stucco wall (with horizontal window)
+  wall(1377.2, 1377.6, 134.0, 138, 0, 4.1, stucco);          // front left stucco pier
+  bx(1377.2, 1377.6, 129.6, 134.0, 2.75, 4.1, stucco);       // transom header over open double entry doors
+  bx(1377.6, 1377.72, 120.5, 127.8, 1.55, 2.55, glassM);     // front horizontal clerestory window
+  // open aluminum-framed glass doors swung invitingly open
+  for (const [tz, ang] of [[130.0, 1.2], [133.6, -1.2]]){ const lf = new THREE.Mesh(new THREE.BoxGeometry(.05, 2.55, 1.35), glassM); lf.position.set(...P3(1377.9, tz, base + 1.3)); lf.rotation.y = ang; grp.add(lf); }
+  // iconic weathered horizontal wood-plank canopy & "SANTA MONICA ANIMAL SHELTER" fascia lettering (Street View July 2025)
+  bx(1377.2, 1379.6, 118, 138, 3.35, 4.25, woodM);
+  bx(1356.8, 1378.0, 117.8, 138.2, 4.1, 4.45, stucco);       // flat roof slab
+  { const stex = canvasTex(1024, 140, (x, w, h) => { x.fillStyle = '#c8c1b4'; x.fillRect(0, 0, w, h); x.fillStyle = '#1f2326'; x.font = '700 54px "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SANTA MONICA ANIMAL SHELTER', w/2, h/2 + 2); }, false);
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 1.15), new THREE.MeshBasicMaterial({ map: stex })); sg.position.set(...P3(1377.72, 128, base + 3.05)); sg.rotation.y = Math.PI/2; grp.add(sg);
+    const num = new THREE.Mesh(new THREE.PlaneGeometry(1.4, .42), new THREE.MeshBasicMaterial({ map: labelTex('1640', '#2b2e32', '#f4f1ea', 256, 84, 58) })); num.position.set(...P3(1377.72, 135.4, base + 2.35)); num.rotation.y = Math.PI/2; grp.add(num); }
+  // raised white concrete planter under the front right window with lush green ornamental grasses (Street View)
+  wall(1377.6, 1379.0, 120.2, 129.0, 0, .68, whiteM);
+  const grassM = std(0x557f30, .9);
+  for (let k = 0; k < 22; k++){ const bl = new THREE.Mesh(new THREE.ConeGeometry(.14, .75 + (k % 3)*.18, 5), grassM); bl.position.set(...P3(1378.25 + ((k % 3) - 1)*.18, 120.8 + k*.37, base + 1.0)); bl.rotation.z = ((k % 5) - 2)*.14; grp.add(bl); }
+  // ribbed light-grey concrete/metal yard wall running north along 9th St + shady magnolia street tree (Street View)
+  wall(1377.2, 1377.7, 103, 118, 0, 3.4, ribM);
+  { const tr = new THREE.Group(), trunk = new THREE.Mesh(new THREE.CylinderGeometry(.24, .34, 2.8, 8), std(0x6d5c4c, .9)); trunk.position.y = 1.4; tr.add(trunk);
+    const crownM = std(0x3a6429, .92);
+    for (const [x, y, z, r] of [[0, 4.2, 0, 2.5], [1.2, 3.6, 1.1, 1.7], [-1.3, 3.8, -1.0, 1.8], [.6, 4.9, -.8, 1.6]]){ const c = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), crownM); c.position.set(x, y, z); tr.add(c); }
+    tr.position.set(...P3(1381.4, 114.5, base)); grp.add(tr); }
+  // white Santa Monica ANIMAL CONTROL van parked at the curb (visible in July 2025 Street View!)
+  { const van = new THREE.Group();
+    const vb = new THREE.Mesh(new THREE.BoxGeometry(2.05, 1.85, 5.1), whiteM); vb.position.y = 1.25; vb.castShadow = true; van.add(vb);
+    const vh = new THREE.Mesh(new THREE.BoxGeometry(1.96, 1.05, 1.1), whiteM); vh.position.set(0, .86, 2.85); van.add(vh);
+    const ws = new THREE.Mesh(new THREE.BoxGeometry(1.88, .72, .08), std(0x1e2832, .15, .4)); ws.position.set(0, 1.65, 2.56); van.add(ws);
+    for (const [x, z] of [[-.95, 1.8], [.95, 1.8], [-.95, -1.6], [.95, -1.6]]){ const wh = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, .22, 12), std(0x1b1d20, .85)); wh.rotation.z = Math.PI/2; wh.position.set(x, .36, z); van.add(wh); }
+    const vtx = labelTex('🐾 ANIMAL CONTROL · adopt', '#f2f2ee', '#1d3557', 512, 110, 40);
+    for (const sd of [-1, 1]){ const p = new THREE.Mesh(new THREE.PlaneGeometry(3.4, .65), new THREE.MeshBasicMaterial({ map: vtx })); p.position.set(sd*1.04, 1.4, -.2); p.rotation.y = sd*Math.PI/2; van.add(p); }
+    van.position.set(...P3(1384.6, 138.5, base)); grp.add(van); LAND_BOXES.push([1383.3, 135.2, 1385.9, 141.8, base + 2.2]); }
+  // rear passage out to the bright-green turfed outdoor dog play yard (seen in 2026 satellite!)
+  wall(1356.8, 1357.2, 118, 126.2, 0, 4.1, stucco); wall(1356.8, 1357.2, 130.0, 138, 0, 4.1, stucco);
+  bx(1356.8, 1357.2, 126.2, 130.0, 2.75, 4.1, stucco);
+  bx(1344, 1357, 116, 138, .01, .07, turfM);   // bright-green turfed outdoor play yard
+  wall(1343.6, 1344.1, 116, 138, 0, 2.3, whiteM); wall(1344, 1357, 115.6, 116.1, 0, 2.3, whiteM); wall(1344, 1357, 137.9, 138.4, 0, 2.3, whiteM);
+  // reception desk inside lobby + adoption board + water bowls in the play yard
+  wall(1367.5, 1368.8, 121, 128, 0, 1.05, woodM);
+  const rsg = new THREE.Mesh(new THREE.PlaneGeometry(4.6, .85), new THREE.MeshBasicMaterial({ map: labelTex('🐾 ADOPT A DOG · FREE', '#1565c0', '#ffffff', 768, 140, 56) })); rsg.position.set(...P3(1368.2, 124.5, base + 2.35)); rsg.rotation.y = Math.PI/2; grp.add(rsg);
+  for (const [bs, bt] of [[1354, 121], [1354, 133], [1348, 127]]){ const bw = new THREE.Mesh(new THREE.CylinderGeometry(.26, .30, .14, 12), std(0x90a4ae, .3, .7)); bw.position.set(...P3(bs, bt, base + .12)); grp.add(bw); const wa = new THREE.Mesh(new THREE.CircleGeometry(.22, 12), std(0x4fc3f7, .15, .2)); wa.rotation.x = -Math.PI/2; wa.position.set(...P3(bs, bt, base + .18)); grp.add(wa); }
+  // 6 animated adoptable shelter dogs hanging out in the green turf yard & lobby
+  SHELTER.dogs = DOG_BREEDS.map((B, idx) => {
+    const cs = idx < 4 ? 1347.5 + (idx % 2)*5.2 : 1363.5 + (idx - 4)*3.2;
+    const ct = idx < 4 ? 120.5 + Math.floor(idx/2)*11.5 : 132.5 - (idx - 4)*3.5;
+    const m = buildDogMesh(B.id, DOG_COLLARS[idx % DOG_COLLARS.length][0], B.def);
+    const [x, z] = landXY(cs, ct); m.position.set(x*U, base + .07, z*U); oceanWorld.add(m);
+    return { breed: B, m, s0: cs, t0: ct, s: cs, t: ct, ang: idx*1.1, ph: idx*2.1, r: idx < 4 ? 2.4 : 1.3, base: base + .07 };
+  });
+  g.add(grp);
+}
+
+function shelterAct(o){
+  if (!o?.onLand || o.workout || o.car) return null;
+  const [s, t] = landST(o.x, o.y);
+  if (!inShelterArea(s, t)) return null;
+  const nearDesk = Math.hypot(s - 1370, t - 125) < 5.5;
+  const nearYard = s > 1343.5 && s < 1376 && t > 116 && t < 138;
+  if (nearDesk || nearYard) return { label: save.pet ? '🐾 Visit Shelter / Switch Dog' : '🐾 Adopt a Shelter Dog!', go: openShelterPanel };
+  return null;
+}
+
+const PET = { m: null, breed: '', collar: '', name: '', x: 0, y: 0, h: 0, ang: 0, ph: 0, st: 'follow', stT: 0, idleT: 0, trickI: 0, ball: null, ballObj: null, streak: 0, lastBark: 0, homeBed: null };
+function dogBark(pitch = 1){
+  if (time - PET.lastBark < .45) return; PET.lastBark = time; initAudio();
+  const f = 320*pitch + Math.random()*70; sfx(f, .09, 'sawtooth', .045, 0, -f*.35); sfx(f*1.12, .11, 'triangle', .04, .11, -f*.4);
+}
+function petSyncMesh(){
+  const p = save.pet;
+  if (!p){ if (PET.m){ PET.m.parent?.remove(PET.m); PET.m = null; } PET.breed = ''; return; }
+  if (PET.m && PET.breed === p.breed && PET.collar === p.collar && PET.name === p.name) return;
+  if (PET.m) PET.m.parent?.remove(PET.m);
+  PET.m = buildDogMesh(p.breed, p.collar || '#e53935', p.name || dogBreed(p.breed).def);
+  PET.breed = p.breed; PET.collar = p.collar; PET.name = p.name;
+  if (oceanWorld) oceanWorld.add(PET.m);
+  petSnapToPlayer();
+}
+function petSnapToPlayer(){
+  const o = ocean; if (!o || !save.pet) return;
+  if (save.pet.atHome){
+    const Dr = unitDoor(myHome()), [bu, bv] = [Dr.u + Dr.fu*.55 - Dr.au*2.15, Dr.v + Dr.fv*.55 - Dr.av*2.15], [x, y] = landXY(...homeST(bu, bv));
+    PET.x = x; PET.y = y; PET.h = homeFloor(Dr.n) + .06; PET.ang = Math.atan2(Dr.fv, Dr.fu); PET.st = 'sleep'; return;
+  }
+  const side = o.ang + Math.PI*.65;
+  PET.x = o.x + Math.cos(side)*1.4*METERS; PET.y = o.y + Math.sin(side)*1.4*METERS;
+  PET.h = Math.max(0, o.gh ?? 0); PET.ang = o.ang; PET.st = 'follow'; PET.ball = null;
+  if (PET.ballObj) PET.ballObj.visible = false;
+  if (PET.m?.userData?.ballMesh) PET.m.userData.ballMesh.visible = false;
+}
+function petThrowBall(o){
+  if (!save.pet){ banner('🐾 Adopt a dog first!', 'Teleport to Santa Monica Animal Shelter (1640 9th St) to adopt a dog'); return; }
+  if (save.pet.atHome){ save.pet.atHome = false; persist(); petSnapToPlayer(); }
+  if (!PET.m) petSyncMesh();
+  initAudio(); sfx(620, .1, 'sine', .045, 0, 260); dogBark(1.1);
+  const spd = 11.5 + Math.random()*3.5, fx = Math.cos(o.ang), fy = Math.sin(o.ang), h0 = (o.gh ?? 0) + 1.15;
+  PET.ball = { x: o.x + fx*.5*METERS, y: o.y + fy*.5*METERS, h: h0, vx: fx*spd, vy: fy*spd, vz: 5.2, landed: false, t: 0 };
+  PET.st = 'fetch_go'; PET.stT = 0;
+  if (!PET.ballObj){ PET.ballObj = new THREE.Mesh(new THREE.SphereGeometry(.065, 12, 10), std(0xd4e157, .65)); oceanScene.add(PET.ballObj); }
+  PET.ballObj.visible = true;
+  if (typeof trackEvt === 'function') trackEvt('act_fetch');
+}
+function petAct(o){
+  if (!o?.onLand || o.workout || o.car || !save.pet || !PET.m || save.pet.atHome) return null;
+  const d = Math.hypot(PET.x - o.x, PET.y - o.y)/METERS;
+  if (d < 2.4 && Math.abs(PET.h - (o.gh ?? 0)) < 1.8) return { label: `🐾 Pet ${save.pet.name}`, go: () => petInteract(o) };
+  return null;
+}
+function petInteract(o){
+  if (!save.pet) return;
+  const tricks = [
+    ['belly', `🐾 ${save.pet.name} loves belly rubs!`, 'Happy tail wags everywhere ❤️'],
+    ['sit',   `🐾 "${save.pet.name}, sit!"`, 'Good dog! Sitting politely'],
+    ['roll',  `🐾 "${save.pet.name}, roll over!"`, '360° beach barrel roll!'],
+    ['speak', `🐾 "${save.pet.name}, speak!"`, 'Woof! Woof! 🦴']
+  ];
+  const [st, title, sub] = tricks[PET.trickI++ % tricks.length];
+  PET.st = st === 'belly' ? 'sit' : st; PET.stT = 2.6; heartsAt = time;
+  dogBark(st === 'speak' ? 1.05 : 1.25); [660, 880].forEach((f, i) => sfx(f, .09, 'triangle', .035, i*.08));
+  banner(title, sub);
+  if (!treat && !(save.bag || []).some(it => it.act === 'fetch')) give({ e: '🎾', n: 'Dog Tennis Ball', act: 'fetch' });
+}
+function openShelterPanel(){
+  let d = $('shelterPanel');
+  if (!d){
+    d = document.createElement('div'); d.id = 'shelterPanel';
+    d.style.cssText = 'position:fixed;inset:0;z-index:65;background:rgba(8,22,38,.78);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto';
+    document.body.appendChild(d);
+  }
+  paused = true; ptr.down = false;
+  let selBreed = save.pet?.breed || DOG_BREEDS[0].id;
+  let selCollar = save.pet?.collar || DOG_COLLARS[0][0];
+  let curName = save.pet?.name || dogBreed(selBreed).def;
+  const render = () => {
+    const B = dogBreed(selBreed);
+    d.innerHTML = `<div style="background:#fff;color:#0b2a40;border-radius:22px;padding:20px;width:min(540px,100%);max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35);font-family:Nunito,system-ui,sans-serif">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div><div style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#1565c0">1640 9th St · City of Santa Monica</div>
+        <h2 style="margin:2px 0 0;font-size:22px">🐾 Santa Monica Animal Shelter</h2></div>
+        <button id="shClose" type="button" style="border:0;background:#eef3f7;color:#0b2a40;border-radius:12px;padding:8px 13px;font-weight:800;cursor:pointer">✕</button>
+      </div>
+      <p style="margin:8px 0 14px;font-size:14px;color:#415b70">Pick a real shelter dog to adopt for free. Your dog walks everywhere with you, plays fetch on the beach, rides shotgun in cars, and has its own dog bed at your apartment!</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin-bottom:14px">
+        ${DOG_BREEDS.map(b => `<button type="button" data-breed="${b.id}" style="text-align:left;padding:10px;border-radius:14px;border:2px solid ${b.id === selBreed ? '#1565c0' : '#dce5ee'};background:${b.id === selBreed ? '#e8f2ff' : '#f8fafc'};cursor:pointer">
+          <div style="display:flex;align-items:center;gap:7px"><span style="width:16px;height:16px;border-radius:50%;background:#${b.coat.toString(16).padStart(6,'0')};border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.2)"></span><b style="font-size:14px;color:#0b2a40">${b.def}</b></div>
+          <div style="font-size:12px;color:#48637a;margin-top:2px">${b.name}</div>
+        </button>`).join('')}
+      </div>
+      <div style="background:#f4f8fb;border-radius:14px;padding:12px;margin-bottom:14px;font-size:13px;color:#27445c"><b>${B.name}:</b> ${B.bio}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px">
+        <label style="flex:1;min-width:170px;font-size:13px;font-weight:800">Dog's Name
+          <input id="shName" maxlength="16" value="${htmlText(curName)}" style="display:block;width:100%;margin-top:4px;padding:9px 12px;border-radius:12px;border:2px solid #cbd7e3;font:700 15px Nunito,sans-serif;box-sizing:border-box">
+        </label>
+        <div><div style="font-size:13px;font-weight:800;margin-bottom:6px">Collar Color</div>
+          <div style="display:flex;gap:6px">${DOG_COLLARS.map(([hex, lbl]) => `<button type="button" data-col="${hex}" title="${lbl}" style="width:28px;height:28px;border-radius:50%;background:${hex};border:3px solid ${hex === selCollar ? '#0b2a40' : '#fff'};box-shadow:0 0 0 1px rgba(0,0,0,.2);cursor:pointer"></button>`).join('')}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button id="shCancel" type="button" class="btn secondary">Not now</button>
+        <button id="shAdopt" type="button" class="btn primary">🐾 Adopt ${htmlText(curName || B.def)} (Free!)</button>
+      </div>
+    </div>`;
+    d.querySelector('#shClose').onclick = d.querySelector('#shCancel').onclick = () => { d.hidden = true; paused = false; graceAfterPause?.(); };
+    d.querySelectorAll('[data-breed]').forEach(bt => bt.onclick = () => { const prevDef = dogBreed(selBreed).def; selBreed = bt.dataset.breed; if (!curName || curName === prevDef) curName = dogBreed(selBreed).def; render(); });
+    d.querySelectorAll('[data-col]').forEach(bt => bt.onclick = () => { selCollar = bt.dataset.col; render(); });
+    const inp = d.querySelector('#shName');
+    inp.oninput = () => { curName = inp.value.slice(0, 16); d.querySelector('#shAdopt').textContent = `🐾 Adopt ${curName.trim() || dogBreed(selBreed).def} (Free!)`; };
+    d.querySelector('#shAdopt').onclick = () => {
+      const cleanName = (curName || '').replace(/[|<>]/g, '').trim().slice(0, 16) || dogBreed(selBreed).def;
+      save.pet = { breed: selBreed, name: cleanName, collar: selCollar, adoptedAt: Date.now(), atHome: false };
+      markGuestDirty(); persist(); flushCloud();
+      give({ e: '🎾', n: 'Dog Tennis Ball', act: 'fetch' });
+      drawHomeDecor(); petSyncMesh(); petSnapToPlayer();
+      if (typeof trackEvt === 'function') trackEvt('act_adopt');
+      d.hidden = true; paused = false; graceAfterPause?.();
+      dogBark(1.1); [523, 659, 784, 1046].forEach((f, i) => sfx(f, .12, 'triangle', .05, i*.08)); heartsAt = time;
+      banner(`🐾 Welcome home, ${cleanName}!`, 'Tap 🎾 Throw to play fetch · Dog bed & bowls are ready at your apartment!');
+      if (!account){
+        setTimeout(() => {
+          if (!account && !paused && playing()){
+            openLogin(true);
+            $('loginKicker').textContent = `Save ${cleanName} forever!`;
+            $('loginTitle').textContent = `Save ${cleanName} & your progress`;
+            $('loginExplain').textContent = `Log in or make a free account so ${cleanName} stays saved on any phone, iPad, or computer.`;
+          }
+        }, 2600);
+      }
+    };
+  };
+  d.hidden = false; render();
+}
+
+function petStep(dt){
+  const o = ocean; if (!o) return;
+  // animate the shelter dogs hanging out at 1640 9th St when player is nearby
+  if (SHELTER.dogs.length){
+    const [ps, pt] = landST(o.x, o.y);
+    if (inShelterArea(ps, pt)){
+      for (const sd of SHELTER.dogs){
+        const a = time*.42 + sd.ph, ns = sd.s0 + Math.cos(a)*sd.r, nt = sd.t0 + Math.sin(a*1.3)*sd.r*.8;
+        const [x, z] = landXY(ns, nt), dx = x*U - sd.m.position.x, dz = z*U - sd.m.position.z;
+        sd.m.position.set(x*U, sd.base, z*U);
+        if (Math.hypot(dx, dz) > .002) sd.m.rotation.y = lerpAngle(sd.m.rotation.y, -Math.atan2(dz, dx), Math.min(1, dt*6));
+        animateDog(sd.m, time*7 + sd.ph, true, dt, { excited: Math.hypot(ps - ns, pt - nt) < 4 });
+      }
+    }
+  }
+  if (!save.pet){ if (PET.m) PET.m.visible = false; return; }
+  petSyncMesh();
+  const m = PET.m; if (!m) return;
+  m.visible = true;
+  if (PET.stT > 0){ PET.stT -= dt; if (PET.stT <= 0 && ['sit', 'roll', 'speak'].includes(PET.st)) PET.st = 'follow'; }
+
+  // 1. Riding shotgun in your car (passenger seat or Tacoma pickup bed!)
+  if (o.car && myCar){
+    const c = o.car, spec = VEH_T[c.type] || VEH_T.tesla3, inBed = !!spec.bed;
+    const fx = Math.cos(c.ang), fy = Math.sin(c.ang);
+    const fwdOff = inBed ? -1.45 : .18, sideOff = inBed ? -.28 : .48, upOff = inBed ? 1.15 : .88;
+    const wx = c.x + (fx*fwdOff - fy*sideOff)*METERS, wy = c.y + (fy*fwdOff + fx*sideOff)*METERS;
+    PET.x = wx; PET.y = wy; PET.h = c.h + upOff; PET.ang = c.ang;
+    m.position.set(wx*U, PET.h, wy*U); m.rotation.set(0, -c.ang, 0);
+    animateDog(m, 0, false, dt, { sit: true, excited: Math.hypot(c.vx, c.vy) > 4 });
+    return;
+  }
+
+  // 2. Napping at your home apartment dog bed (when sent home or when you visit your door)
+  if (save.pet.atHome){
+    const Dr = unitDoor(myHome()), [bu, bv] = [Dr.u + Dr.fu*.55 - Dr.au*2.15, Dr.v + Dr.fv*.55 - Dr.av*2.15];
+    const [bx, by] = landXY(...homeST(bu, bv)), bh = homeFloor(Dr.n) + .06;
+    PET.x = bx; PET.y = by; PET.h = bh; PET.ang = Math.atan2(Dr.fv, Dr.fu);
+    m.position.set(bx*U, bh, by*U); m.rotation.set(0, -PET.ang, 0);
+    const nearMe = Math.hypot(o.x - bx, o.y - by)/METERS < 3.5;
+    animateDog(m, 0, false, dt, { sleep: !nearMe, sit: nearMe, excited: nearMe });
+    return;
+  }
+
+  // 3. Tennis ball physics during Fetch
+  if (PET.ball && PET.ballObj){
+    const B = PET.ball; B.t += dt;
+    if (!B.landed){
+      B.vz -= 14.5*dt; B.x += B.vx*METERS*dt; B.y += B.vy*METERS*dt; B.h += B.vz*dt;
+      const wr = walkRef; walkRef = B.h + 1.2; const g = Math.max(.05, groundAt(B.x, B.y)); walkRef = wr;
+      if (B.h <= g + .06){ B.h = g + .06; B.vz = Math.abs(B.vz)*.48; B.vx *= .65; B.vy *= .65; sfx(520, .04, 'sine', .025); if (B.vz < .7){ B.landed = true; B.vx = B.vy = B.vz = 0; } }
+    }
+    PET.ballObj.position.set(B.x*U, B.h, B.y*U);
+    if (B.t > 14){ PET.ball = null; PET.ballObj.visible = false; PET.st = 'follow'; }
+  }
+
+  // 4. Target selection: Fetch ball -> Bring ball back -> Follow player (or wait on shore if swimming deep)
+  let tx = o.x - Math.cos(o.ang)*1.35*METERS + Math.sin(o.ang)*.7*METERS;
+  let ty = o.y - Math.sin(o.ang)*1.35*METERS - Math.cos(o.ang)*.7*METERS;
+  let sprint = false, swim = false;
+  if (PET.st === 'fetch_go' && PET.ball){
+    tx = PET.ball.x; ty = PET.ball.y; sprint = true;
+    if (Math.hypot(tx - PET.x, ty - PET.y)/METERS < .85){
+      PET.st = 'fetch_back'; PET.ball = null; if (PET.ballObj) PET.ballObj.visible = false;
+      m.userData.ballMesh.visible = true; dogBark(1.2);
+    }
+  } else if (PET.st === 'fetch_back'){
+    tx = o.x + Math.cos(o.ang)*.95*METERS; ty = o.y + Math.sin(o.ang)*.95*METERS; sprint = true;
+    if (Math.hypot(tx - PET.x, ty - PET.y)/METERS < 1.35){
+      PET.st = 'sit'; PET.stT = 1.6; m.userData.ballMesh.visible = false;
+      PET.streak++; save.coins = (save.coins || 0) + 2; $('coinVal').textContent = save.coins;
+      addDist?.(15); persist(); heartsAt = time;
+      [660, 880, 1100].forEach((f, i) => sfx(f, .09, 'triangle', .045, i*.06));
+      banner(`🎾 Good dog, ${save.pet.name}!`, `Fetch #${PET.streak} · +2 coins`);
+    }
+  } else if (!o.onLand && (o.depth || 0) > 2.2){
+    // player dove deep into ocean: wait safely at water's edge
+    tx = PET.x; ty = PET.y;
+  } else if (!o.onLand && (o.depth || 0) <= 2.2){
+    swim = true;
+  }
+
+  const distM = Math.hypot(tx - PET.x, ty - PET.y)/METERS;
+  if (distM > 42 && !PET.ball){ petSnapToPlayer(); return; }   // snapped across map/elevator
+  const moving = distM > (sprint ? .35 : .65) && !['roll', 'sit'].includes(PET.st);
+  if (moving){
+    const spd = sprint ? 8.8 : swim ? 3.4 : Math.min(7.8, 2.2 + distM*.9);
+    const dx = (tx - PET.x)/(distM*METERS || 1), dy = (ty - PET.y)/(distM*METERS || 1);
+    const step = Math.min(distM, spd*dt)*METERS;
+    PET.x += dx*step; PET.y += dy*step;
+    PET.ang = lerpAngle(PET.ang, Math.atan2(dy, dx), Math.min(1, dt*10));
+    PET.ph += dt*(sprint ? 16 : 11); PET.idleT = 0;
+  } else {
+    PET.idleT += dt;
+    PET.ang = lerpAngle(PET.ang, Math.atan2(o.y - PET.y, o.x - PET.x), Math.min(1, dt*4));
+  }
+  const wr = walkRef; walkRef = (o.gh ?? PET.h) + 1.4; const gh = groundAt(PET.x, PET.y); walkRef = wr;
+  const targetH = swim ? Math.max(gh, -.18 + waveH(PET.x*U, PET.y*U, OC.amp)) : Math.max(0, gh > -20 ? gh : (o.gh ?? 0));
+  PET.h = lerp(PET.h, targetH, Math.min(1, dt*14));
+  m.position.set(PET.x*U, PET.h, PET.y*U);
+  m.rotation.set(0, -PET.ang, 0);
+  const sitNow = PET.st === 'sit' || (!moving && !swim && PET.idleT > 4);
+  animateDog(m, PET.ph, moving, dt, { sit: sitNow, swim, sprint, roll: PET.st === 'roll' ? clamp(1 - PET.stT/2.6, 0, 1) : 0, happy: time - heartsAt < 2.2, excited: sprint || PET.st === 'speak' });
+  if (time - heartsAt < 2.2 && Math.hypot(PET.x - o.x, PET.y - o.y)/METERS < 5) drawHearts(PET.x*U, PET.h + .7, PET.y*U, 0);
+}
+
 let decorGrp = null;
 function drawHomeDecor(){ if (!coastGroup) return; if (decorGrp){ decorGrp.parent?.remove(decorGrp); decorGrp.traverse(q => { q.geometry?.dispose?.(); }); } decorGrp = new THREE.Group(); coastGroup.add(decorGrp);
   const D = save.homeDecor || [], Dr = unitDoor(myHome()), y0 = homeFloor(Dr.n), at = (u, v, y) => { const [x, z] = landXY(...homeST(u, v)); return [x*U, y, z*U]; };
@@ -17218,7 +17666,18 @@ function drawHomeDecor(){ if (!coastGroup) return; if (decorGrp){ decorGrp.paren
       const disc = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .02, 16), petal); disc.rotation.x = Math.PI/2; head.add(disc); const c = new THREE.Mesh(new THREE.CylinderGeometry(.065, .065, .03, 12), mid); c.rotation.x = Math.PI/2; c.position.z = .012; head.add(c); } }
   if (small.length){ const top = new THREE.Mesh(new THREE.BoxGeometry(.8, .05, .45), std(0x8d6e53, .7)); top.position.set(...at(tu, tv, y0 + .72)); if (Dr.av) top.rotation.y = Math.PI/2; decorGrp.add(top);
     for (const [da, df] of [[-.35, -.18], [.35, -.18], [-.35, .18], [.35, .18]]){ const l = new THREE.Mesh(new THREE.BoxGeometry(.04, .7, .04), std(0x6d5440, .7)); l.position.set(...at(tu + Dr.au*da + Dr.fu*df, tv + Dr.av*da + Dr.fv*df, y0 + .35)); decorGrp.add(l); }
-    small.slice(0, 6).forEach((it, k) => { const sp = sprite(labelTex(it.e, 'rgba(0,0,0,0)', '#000', 128, 128, 100), .26, .26); { const a = -.3 + (k % 3)*.3, f = k < 3 ? .1 : -.1; sp.position.set(...at(tu + Dr.au*a + Dr.fu*f, tv + Dr.av*a + Dr.fv*f, y0 + .88)); } decorGrp.add(sp); }); } }
+    small.slice(0, 6).forEach((it, k) => { const sp = sprite(labelTex(it.e, 'rgba(0,0,0,0)', '#000', 128, 128, 100), .26, .26); { const a = -.3 + (k % 3)*.3, f = k < 3 ? .1 : -.1; sp.position.set(...at(tu + Dr.au*a + Dr.fu*f, tv + Dr.av*a + Dr.fv*f, y0 + .88)); } decorGrp.add(sp); }); }
+  // plush dog bed + food & water bowls right outside your apartment door once you adopt a shelter dog
+  if (save.pet){
+    const [bu, bv] = P(.55, -2.15), [wu, wv] = P(.50, -1.68), colHex = save.pet.collar || '#e53935';
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(.36, .085, 8, 18), std(colHex, .88)); rim.rotation.x = Math.PI/2; rim.position.set(...at(bu, bv, y0 + .09)); decorGrp.add(rim);
+    const cush = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .09, 16), std(0xf4efe4, .92)); cush.position.set(...at(bu, bv, y0 + .05)); decorGrp.add(cush);
+    for (const [k, fillHex] of [[0, 0x4fc3f7], [.24, 0x6d4c41]]){
+      const [ku, kv] = P(.45 + k*.2, -1.72);
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(.10, .12, .07, 12), std(0xb0bec5, .25, .8)); bowl.position.set(...at(ku, kv, y0 + .035)); decorGrp.add(bowl);
+      const fl = new THREE.Mesh(new THREE.CircleGeometry(.088, 12), std(fillHex, .4)); fl.rotation.x = -Math.PI/2; fl.position.set(...at(ku, kv, y0 + .068)); decorGrp.add(fl);
+    }
+  } }
 function putAtHome(it){ save.homeDecor = [...(save.homeDecor || []), bagSafe(it)].slice(-12); persist(); flushCloud(); drawHomeDecor(); [523, 659, 784].forEach((f, i) => sfx(f, .1, 'triangle', .04, i*.08));
   banner(`🏠 ${it.e} Home sweet home`, HOME_FLOWER.test(it.n || '') ? `Your ${it.n.toLowerCase()} are in a pot by your door` : `Your ${(it.n || 'thing').toLowerCase()} is on the little table by your door`); }
 // your apartment (see HOMES): pick one, claim it online, paint the doors, move
@@ -17271,6 +17730,11 @@ function renderBag(){ const box = $('bagItems'), o = ocean; box.innerHTML = ''; 
   const door = atMyDoor(o), homeBtn = (it, take) => door && homeOK(it) ? [['🏠 Put it by your door', () => { take(); putAtHome(it); closeBag(); }]] : [];
   const gb = giftBuddy(), giveBtn = (it, take, back) => gb ? [[`🎁 Give to ${gb.name}`, () => { giveItem(gb, it, take, back); closeBag(); }]] : [];
   if (gb){ head(`🎁 Give ${gb.name} some coins`); const g = grid(); for (const n of [5, 10, 25, 50, 100]) card(g, `<div class="em">🪙</div><h3>${n} coins</h3><p>${(save.coins || 0) >= n ? `You have ${save.coins}` : 'Not enough coins'}</p>`, (save.coins || 0) >= n ? [[`🎁 Give ${n}`, () => { giveCoins(gb, n); closeBag(); }]] : []); }
+  if (save.pet){ const P = save.pet, B = dogBreed(P.breed); head(`🐾 Your Dog · ${P.name}`); const g = grid();
+    card(g, `<div class="em">🐶</div><h3>${htmlText(P.name)}</h3><p>${B.name} · ${P.atHome ? `Napping at Apt ${myHome()}` : 'Right beside you'}</p>`, [
+      ['🎾 Grab Tennis Ball', () => { give({ e: '🎾', n: 'Dog Tennis Ball', act: 'fetch' }); persist(); closeBag(); banner(`🎾 Tennis ball ready!`, `Tap Throw to play fetch with ${P.name}`); }],
+      [P.atHome ? '🐾 Call Dog Here' : `🏠 Send to Apt ${myHome()}`, () => { P.atHome = !P.atHome; persist(); flushCloud(); petSnapToPlayer(); renderBag(); banner(P.atHome ? `🏠 ${P.name} went home` : `🐾 ${P.name} is here!`, P.atHome ? `Curled up in the dog bed at Apt ${myHome()}` : 'Ready to explore Santa Monica'); }, 'secondary']
+    ]); }
   head('✋ In your hand'); { const g = grid(); if (treat) card(g, `<div class="em">${treat.e}</div><h3>${htmlText(treat.n || '')}</h3><p>${htmlText(what(treat))}</p>`, [...giveBtn(treat, () => { treat = null; }, c => give(c)), ...homeBtn(treat, () => { treat = null; }), ['🎒 Put it away', () => { bagPut(treat, true); treat = null; renderBag(); }], ...(bagArm === -2 ? [['🗑️ Yes, throw it away', () => { treat = null; bagArm = -1; renderBag(); }, 'secondary']] : [['🗑️ Throw it away', () => { bagArm = -2; renderBag(); }, 'secondary']])]);
     else card(g, `<div class="em">🤲</div><h3>Nothing</h3><p>Take something out of your backpack to hold it</p>`, []); }
   head('🎒 In your backpack'); { const g = grid(); if (!bag.length) card(g, `<div class="em">🎒</div><h3>Empty</h3><p>Shops, cafés and the market: what you buy comes here</p>`, []);
@@ -17307,6 +17771,7 @@ function useTreat(){ const o = ocean; if (o?.bike && !paused) return bikeOff(o);
   else if (it.act === 'play'){ heartsAt = time; banner(`${it.e} ${playVerb(it.n) === 'Play' ? it.n : playVerb(it.n) + '!'}`, it.say || 'Fun!'); [660, 880, 990].forEach((f, i) => sfx(f, .08, 'triangle', .04, i*.08)); }
   else if (it.act === 'selfie') takePhoto();
   else if (it.act === 'rc') startRC(o);
+  else if (it.act === 'fetch') petThrowBall(o);
   else if (it.act === 'ball') ballTap(o, it);
   else if (it.act === 'fish') fishTap(o, it);
   else if (it.act === 'kite'){ if (!it.fly && (anyRoomAt(o.x, o.y) || inHomeBuilding?.(o))) return banner('Go outside to fly it!', 'Kites need the wind. The beach and the park are best'); it.fly = !it.fly; it.flyT = time;
@@ -17317,7 +17782,7 @@ function useTreat(){ const o = ocean; if (o?.bike && !paused) return bikeOff(o);
 const treatTex = {};
 function drawTreat(o, m){   // hold what you bought in your hand (and show the buttons)
   if (treat && mode === 'ocean' && !o.onLand && !o.car && !(o.jumpY > 0) && !o.onShip && !o.onBoat && !o.vehicle){ if (['lick', 'froyo', 'drink', 'eat', 'roast'].includes(treat.act)) banner(`Oh no! Your ${treat.act === 'lick' ? 'ice cream' : treat.n.toLowerCase()} fell in the water`, ''); else { bagPut(treat, true); banner(`🎒 Into your backpack`, `You tucked your ${treat.n.toLowerCase()} away before you swam`); } treat = null; }
-  const w = o.workout, tb = $('treatBtn'), tt = paused || !o.onLand || o.car ? '' : w?.k === 'sit' && !treat ? (w.seat?.order ? '🍴 Order food' : '') : w && w.k !== 'sit' ? (w.k === 'golf' ? (w.phase === 'aim' ? '⛳ Putt! ' + '▮'.repeat(1 + Math.round(w.pow*5)) + '▯'.repeat(5 - Math.round(w.pow*5)) : '⛳ ...') : w.k === 'ride2' && ['bus', 'eline', 'bbb', 'gtram', 'matter', 'sfcruise'].includes(w.key) ? '' : SPOT[w.k][1] + (w.k === 'weights' && w.n ? ` · ${w.n}` : '')) : o.bike ? (o.bike.scooter ? '🛴 Get off' : '🚲 Get off') : o.skating ? '🌀 Spin' : treat ? `${treat.e} ${treat.act === 'roast' ? (nearPit(o) && !treat.done ? 'Roast' : 'Eat') : treat.act === 'kite' ? (treat.fly ? 'Reel in' : 'Fly it') : treat.act === 'rc' ? 'Drive' : treat.act === 'ball' ? ({ tennis: 'Hit it up', bball: 'Dribble', football: 'Toss it' }[treat.ball] + (treat.n2 ? ` · ${treat.n2}` : '')) : treat.act === 'play' ? playVerb(treat.n) : treat.act === 'fish' ? (treat.bite ? 'Reel in! 🐟' : treat.cast ? 'Reel in' : 'Cast') : ACT_DO[treat.act]}` : inGym(o) ? '💪 Flex' : '';
+  const w = o.workout, tb = $('treatBtn'), tt = paused || !o.onLand || o.car ? '' : w?.k === 'sit' && !treat ? (w.seat?.order ? '🍴 Order food' : '') : w && w.k !== 'sit' ? (w.k === 'golf' ? (w.phase === 'aim' ? '⛳ Putt! ' + '▮'.repeat(1 + Math.round(w.pow*5)) + '▯'.repeat(5 - Math.round(w.pow*5)) : '⛳ ...') : w.k === 'ride2' && ['bus', 'eline', 'bbb', 'gtram', 'matter', 'sfcruise'].includes(w.key) ? '' : SPOT[w.k][1] + (w.k === 'weights' && w.n ? ` · ${w.n}` : '')) : o.bike ? (o.bike.scooter ? '🛴 Get off' : '🚲 Get off') : o.skating ? '🌀 Spin' : treat ? `${treat.e} ${treat.act === 'fetch' ? (save.pet ? `Throw for ${save.pet.name}` : 'Throw ball') : treat.act === 'roast' ? (nearPit(o) && !treat.done ? 'Roast' : 'Eat') : treat.act === 'kite' ? (treat.fly ? 'Reel in' : 'Fly it') : treat.act === 'rc' ? 'Drive' : treat.act === 'ball' ? ({ tennis: 'Hit it up', bball: 'Dribble', football: 'Toss it' }[treat.ball] + (treat.n2 ? ` · ${treat.n2}` : '')) : treat.act === 'play' ? playVerb(treat.n) : treat.act === 'fish' ? (treat.bite ? 'Reel in! 🐟' : treat.cast ? 'Reel in' : 'Cast') : ACT_DO[treat.act]}` : inGym(o) ? '💪 Flex' : '';
   if (tb.hidden === !!tt) tb.hidden = !tt; if (tt && tb.firstChild.textContent !== tt) tb.firstChild.textContent = tt;
   placeNow = paused ? null : placeAction(o); if (song && ac && ac.currentTime > song.end){ song = null; if (!$('musicPanel').hidden) renderMusic(); } const bb = $('buyBtn'), bt = placeNow ? placeNow.label : '';
   if (bb.hidden === !!bt) bb.hidden = !bt; if (bt && bb.firstChild.textContent !== bt) bb.firstChild.textContent = bt;
@@ -18323,7 +18788,16 @@ function buildPromenade(g, P3, at, instanceOf){
       for (let t = t0 + 14; t < t1 - 6; t += 22){ if (PROM_DINOS.some(d => Math.abs(d[1] - t) < (d[2] === 'sauro' ? 9 : 7))) continue; bs.push([PROM.s - 6, t, 1, 0], [PROM.s + 6, t, 1, Math.PI]); }   // (facing in, toward the middle of the street, backs to the shops)
       for (let t = t0 + 4; t < t1; t += 18) ls.push([PROM.s - 7.5, t, 1, 0], [PROM.s + 7.5, t, 1, 0]);
       for (const tt of [t0 + .5, t1 - .5]) for (let s = PROM.s0 + 1.5; s < PROM.s1 - 1; s += 2.2) bo.push([s, tt, 1, 0]); }
-    instanceOf(bench, bs); instanceOf(lamp, ls); instanceOf(bol, bo); for (const [s, t, , r] of bs){ const [x, z] = landXY(s, t); addSeat(x*U, z*U, { y: landH(s, t) + .49, f: [Math.cos(r), -Math.sin(r)], a: [Math.sin(r), Math.cos(r)], len: 1.8 }); } }
+    instanceOf(bench, bs); instanceOf(lamp, ls); instanceOf(bol, bo); for (const [s, t, , r] of bs){ const [x, z] = landXY(s, t); addSeat(x*U, z*U, { y: landH(s, t) + .49, f: [Math.cos(r), -Math.sin(r)], a: [Math.sin(r), Math.cos(r)], len: 1.8 }); }
+    // Aug 2026 Google Street View: bright lime-green Adirondack lounge chairs along the Promenade center strip
+    { const chair = new THREE.Group(), lime = std(0x6cc22e, .72);
+      const st = new THREE.Mesh(new THREE.BoxGeometry(.62, .06, .62), lime); st.position.y = .38; st.rotation.z = -.12; chair.add(st);
+      const bk = new THREE.Mesh(new THREE.BoxGeometry(.07, .68, .58), lime); bk.position.set(-.28, .70, 0); bk.rotation.z = .26; chair.add(bk);
+      for (const z of [-.32, .32]){ const arm = new THREE.Mesh(new THREE.BoxGeometry(.58, .06, .08), lime); arm.position.set(-.02, .56, z); chair.add(arm); const lg = new THREE.Mesh(new THREE.BoxGeometry(.07, .55, .07), lime); lg.position.set(.24, .28, z); chair.add(lg); }
+      const chs = [];
+      for (const t of [-566, -564.2, -552, -550.2, -536, -534.2, -372, -370.2]) chs.push([PROM.s - 2.6, t, 1, .2], [PROM.s + 2.6, t, 1, Math.PI - .2]);
+      instanceOf(chair, chs);
+      for (const [s, t, , r] of chs){ const [x, z] = landXY(s, t); addSeat(x*U, z*U, { y: landH(s, t) + .42, f: [Math.cos(r), -Math.sin(r)], a: [Math.sin(r), Math.cos(r)], len: .65 }); } } }
   // jacarandas (purple in late spring) and tall palms along the curbs, and art banners strung high across the Promenade
   // (Dec 2, from Commons photos of the 1400 block, Sept 2022: slender gray-brown trunks that fork low into a few leaning limbs, and a wide, open,
   //   flat-topped crown of fine leaves with sky showing through, about 7 to 8 m up; the tall palms between them are skinny Mexican fan palms)
@@ -21157,7 +21631,7 @@ function mpTick(dt){
     c: curChar().id, g: LOOK_GEAR.filter(id => hasGear(id)).join(',').slice(0, 60),
     x: Math.round(o.x), y: Math.round(o.y), w: +m.position.y.toFixed(2), a: +o.ang.toFixed(2), p: +m.rotation.z.toFixed(2),
     l: o.workout?.k === 'sit' ? 4 : o.onShip ? 2 : o.onBoat ? 3 : o.onLand ? 1 : 0, d: +(o.depth || 0).toFixed(2),
-    wr: ['shirt', 'shoes', 'shades'].map(k => save.wear?.[k] || '').join('|').slice(0, 80), sf: o.surfing && !o.onLand && !o.vehicle && !o.ride ? 1 : 0,
+    wr: ['shirt', 'shoes', 'shades'].map(k => save.wear?.[k] || '').concat(save.pet && !save.pet.atHome ? [`dog:${save.pet.breed}:${(save.pet.collar || '#e53935').replace('#','')}:${(save.pet.name || '').slice(0, 12)}`] : []).join('|').slice(0, 80), sf: o.surfing && !o.onLand && !o.vehicle && !o.ride ? 1 : 0,
     ac: (o.car ? `car:${o.car.color}:${(+o.car.h || 0).toFixed(2)}` : o.vehicle ? `veh:${o.vehicle}` : o.sleeping ? 'sleep' : o.skating ? 'skate' : o.bike?.scooter ? `scoot:${o.bike.scooter}` : o.bike ? `bike:${o.bike.color}` : o.workout?.k === 'slide' ? `slide:${(o.workout.pitch || 0).toFixed(2)}:${o.workout.armsUp ? 1 : 0}` : o.workout?.k === 'mbar' ? `mbar:${o.workout.gripL >= 0 ? 1 : 0}:${o.workout.gripR >= 0 ? 1 : 0}:${(o.workout.theta || 0).toFixed(2)}` : o.workout?.k === 'swing' ? `swing:${(o.workout.theta || 0).toFixed(2)}` : (o.workout?.k === 'hbar' || o.workout?.k === 'rings') ? `pull:${(o.workout.pull || 0).toFixed(2)}` : o.dancing && !o.walking ? 'dance' : '').slice(0, 40) };
   { const rd = rideTagOf(o.workout); if (rd) me.rd = rd; }   // (on a ride: which ride, your seat and which go round, so everyone sees you in your seat)
   const key = JSON.stringify(me); if (key === mpLast && (mpSendT = step, (o.mpIdle = (o.mpIdle || 0) + step) < 4)) return;   // still: resend only now and then so you don't vanish
@@ -21205,7 +21679,7 @@ const kidShared = key => (seat, cy) => { if (kidPhase(key).n !== cy) return null
 const SHARED_SEATS = { scrambler: kidShared('scrambler'), swing: kidShared('swing'), frog: kidShared('frog'), bumper: kidShared('bumper'), airlift: kidShared('airlift'), frenzy: kidShared('frenzy'), wavejump: kidShared('wavejump'), seaplanes: kidShared('seaplanes'),
   carousel: seat => { if (!PARK_ANIM.carousel) return null; const p = carouselSeat(seat); return { pos: p, fwd: new THREE.Vector3(Math.cos(p.ang), 0, Math.sin(p.ang)), h: .78 }; },
   dragon: (seat, cy) => { const ph = kidPhase('dragon'); if (ph.n !== cy) return null; const S = dragonSeat(seat); return S && { ...S, arms: Math.abs(PARK_ANIM.dragon.rotation.z) > .8 }; } };   // (ride key -> (seat, go-round) -> where that seat is now; filled in below for each ride)
-function dropOther(o){ if (o.board?.parent) o.board.parent.remove(o.board); o.board = null; if (o.prop?.parent) o.prop.parent.remove(o.prop); o.prop = null; o.propKey = ''; if (o.model?.parent) o.model.parent.remove(o.model); if (o.tag?.parent) o.tag.parent.remove(o.tag); o.model = o.tag = null; }
+function dropOther(o){ if (o.pet?.parent) o.pet.parent.remove(o.pet); o.pet = null; o.petKey = ''; if (o.board?.parent) o.board.parent.remove(o.board); o.board = null; if (o.prop?.parent) o.prop.parent.remove(o.prop); o.prop = null; o.propKey = ''; if (o.model?.parent) o.model.parent.remove(o.model); if (o.tag?.parent) o.tag.parent.remove(o.tag); o.model = o.tag = null; }
 function drawOthers(t){
   let keep = null;
   if (others.size > 25 && ocean){ keep = new Set([...others.entries()].sort((a, b) => Math.hypot(a[1].x - ocean.x, a[1].y - ocean.y) - Math.hypot(b[1].x - ocean.x, b[1].y - ocean.y)).slice(0, 25).map(([k]) => k)); }
@@ -21218,7 +21692,13 @@ function drawOthers(t){
     o.sx += (o.x - o.sx)*k; o.sy += (o.y - o.sy)*k; o.sw += ((o.w ?? 0) - o.sw)*k; o.sa = lerpAngle(o.sa, o.a ?? 0, k);
     const m = o.model, u = m.userData; m.visible = true;
     m.position.set(o.sx*U, o.sw, o.sy*U); m.rotation.set(0, -o.sa, o.p ?? 0);
-    { const gear = (o.g || '').split(','), [shirt, shoes, shades] = (o.wr || '').split('|'); u.otherWear = { shirt: shirt || null, shoes: shoes || null, shades: shades || null }; showGear(m, id => gear.includes(id), o.l === 1 || o.l === 4, u.otherWear); }   // (their kit, and street clothes when they're walking around on land)
+    { const gear = (o.g || '').split(','), [shirt, shoes, shades, petTok] = (o.wr || '').split('|'); u.otherWear = { shirt: shirt || null, shoes: shoes || null, shades: shades || null }; showGear(m, id => gear.includes(id), o.l === 1 || o.l === 4, u.otherWear);
+      if (petTok && petTok.startsWith('dog:')){
+        if (o.petKey !== petTok){ if (o.pet?.parent) o.pet.parent.remove(o.pet); const [, br, hx, nm] = petTok.split(':'); o.pet = buildDogMesh(br || 'golden', hx ? '#' + hx : '#e53935', nm || ''); o.petKey = petTok; oceanWorld.add(o.pet); }
+        const px2 = o.sx*U - Math.cos(o.sa)*1.1 + Math.sin(o.sa)*.75, pz2 = o.sy*U - Math.sin(o.sa)*1.1 - Math.cos(o.sa)*.75;
+        o.pet.position.set(px2, Math.max(0, o.sw - (u.kind === 'swimmer' ? .9 : 0)), pz2); o.pet.rotation.set(0, -o.sa, 0);
+        animateDog(o.pet, moving ? t*10 : 0, moving, .016, { sit: !moving && o.l === 4 });
+      } else if (o.pet){ o.pet.parent?.remove(o.pet); o.pet = null; o.petKey = ''; } }   // (their kit, street clothes, and adopted dog)
     if (o.l === 4 && u.kind === 'swimmer'){ poseWalk(m, 0, false); for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = 1.5; u.legs[l].kn.rotation.z = -1.5; } }   // (sitting on a bench or at a table)
     else if (o.l && u.kind === 'swimmer') poseWalk(m, moving ? t*8 : 0, moving);
     else if (o.sf && u.kind === 'swimmer'){ poseWalk(m, 0, false); u.legs.ll.hp.rotation.z = .24; u.legs.rl.hp.rotation.z = -.24; u.legs.ll.kn.rotation.z = -.3; u.legs.rl.kn.rotation.z = -.3; u.arms.la.sh.rotation.set(0, 1.35, Math.PI); u.arms.ra.sh.rotation.set(0, -1.35, Math.PI); }   // (standing on their board, arms out)

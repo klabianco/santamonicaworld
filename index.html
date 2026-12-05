@@ -5002,7 +5002,34 @@ function attachReal(root){ const u = root.userData, s = SkeletonUtils.clone(REAL
   const headAcc = new THREE.Group(); { const hw = W(B.head).addScaledVector(up, .105); headAcc.position.copy(hw); headAcc.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, up, fwd)); s.add(headAcc); B.head.attach(headAcc); }
   const neckAcc = new THREE.Group(); { const nw = W(B.neck).addScaledVector(up, .01); neckAcc.position.copy(nw); neckAcc.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, up, fwd)); s.add(neckAcc); B.spine2.attach(neckAcc); }
   const backAcc = new THREE.Group(); { const bw = W(B.spine2).addScaledVector(fwd, -.14); backAcc.position.copy(bw); backAcc.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, up, fwd)); s.add(backAcc); B.spine2.attach(backAcc); }
-  return u.real = { s, B, bindQ, hipH, rest, hide, follow, muK: '', bodyMat, origMap, hood, mount, headAcc, neckAcc, backAcc, shirt: undefined, shades: undefined, npcAcc: '' }; }
+  const chestTag = new THREE.Group(); { const cw = W(B.spine2).addScaledVector(fwd, .142).addScaledVector(left, .072).addScaledVector(up, .055); chestTag.position.copy(cw); chestTag.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, up, fwd)); chestTag.rotation.x -= .08; chestTag.rotation.y += .18; s.add(chestTag); B.spine2.attach(chestTag); }
+  return u.real = { s, B, bindQ, hipH, rest, hide, follow, muK: '', bodyMat, origMap, hood, mount, headAcc, neckAcc, backAcc, chestTag, shirt: undefined, shades: undefined, npcAcc: '', tagTxt: '' }; }
+function shirtNameTagTex(name){
+  return canvasTex(256, 152, (x, w, h) => {
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#0d5cc2'; x.fillRect(0, 0, w, 52);
+    x.fillStyle = '#ffffff'; x.font = '900 22px "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('HELLO', w/2, 18);
+    x.font = '700 14px "Helvetica Neue", Arial, sans-serif'; x.fillText('my name is', w/2, 40);
+    x.fillStyle = '#111827';
+    let fs = 42, txt = String(name || '').slice(0, 14);
+    x.font = `900 ${fs}px Nunito, "Comic Sans MS", sans-serif`;
+    while (x.measureText(txt).width > w - 24 && fs > 18){ fs -= 2; x.font = `900 ${fs}px Nunito, "Comic Sans MS", sans-serif`; }
+    x.fillText(txt, w/2, 102);
+    x.strokeStyle = '#0d5cc2'; x.lineWidth = 8; x.strokeRect(4, 4, w - 8, h - 8);
+  }, false);
+}
+function applyChestTag(R, txt){
+  const clean = (txt || '').trim().slice(0, 16);
+  if (R.tagTxt === clean) return;
+  R.tagTxt = clean;
+  while (R.chestTag.children.length) R.chestTag.remove(R.chestTag.children[0]);
+  if (!clean) return;
+  const back = new THREE.Mesh(new THREE.BoxGeometry(.115, .068, .006), std(0xf8fafc, .55));
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(.112, .065), new THREE.MeshBasicMaterial({ map: shirtNameTagTex(clean) }));
+  face.position.z = .0036;
+  R.chestTag.add(back, face);
+}
 function buildNpcLook(idx, winter = false){
   const SHIRTS = winter
     ? ['g:npc_winter_navy', 'g:npc_winter_burgundy', 'g:npc_winter_forest', 'g:npc_winter_cream', 'g:npc_winter_plum', 'g:pt_better_sweater', 'g:ad_track', 'g:alo_accolade', 'g:lu_define', 'g:by_spacedye']
@@ -5088,6 +5115,8 @@ function humanSync(m){ const u = m.userData; if (u.kind !== 'swimmer') return; i
       R.bodyMat.map = id ? garmentTexture(id) || R.origMap : R.origMap; R.bodyMat.needsUpdate = true; const G = id && GARMENTS[id]; R.hood.visible = G?.type === 'hoodie'; if (R.hood.visible) R.hood.children[0].material.color.set(G.col); } }
   { const want = (m === player ? save.wear?.shades : u.otherWear?.shades) || null; if (R.shades !== want){ R.shades = want; for (const c of [...R.mount.children]) R.mount.remove(c); const sg = shadesOf(want); if (sg) R.mount.add(buildShades(sg)); } }   // sunglasses on the real face
   applyNpcAcc(R, u.npcLook || null);
+  const wantTag = m === player ? (save.label || (fbAuth?.name || '')) : (u.shirtTag || '');
+  applyChestTag(R, wantTag);
   // gear the player wears moves to the real head (and back)
   const headW = B.head.getWorldPosition(new THREE.Vector3()).addScaledVector(upv, .1), rigHead = P(u.body, .64, 0, 0, v()), dl = u.body.worldToLocal(headW.clone()).sub(u.body.worldToLocal(rigHead.clone()));
   for (const f of R.follow) f.o.position.copy(f.base).add(dl); }
@@ -19624,8 +19653,8 @@ function buildPromenade(g, P3, at, instanceOf){
         flakes.forEach(([s, t, y], k) => { _cm.makeTranslation(...P3(s, t, y)); im.setMatrixAt(k, _cm); });
         g.add(im);
       }
-      // 24-ft (7.4 m) Santa Monica Winterlit Holiday Tree on the Promenade plaza just north of Santa Monica Blvd (near Starbucks & Barney's!)
-      const ts = 653.0, tt = -431.5, ty = landH(ts, tt), ht = new THREE.Group();
+      // 24-ft (7.4 m) Santa Monica Winterlit Holiday Tree in the spacious 1300-block holiday plaza (south of Barnes & Noble / Arizona Ave, keeping the Santa Monica Blvd landing view 100% open!)
+      const ts = 653.0, tt = -558.0, ty = landH(ts, tt), ht = new THREE.Group();
       const boxM = std(0x8e1b22, .65), trimM = std(0xe6be54, .35, .65), pineM = std(0x165224, .9);
       const base = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.55, .72, 16), boxM); base.position.y = .36; ht.add(base);
       const rim = new THREE.Mesh(new THREE.TorusGeometry(1.46, .06, 6, 18), trimM); rim.rotation.x = Math.PI/2; rim.position.y = .72; ht.add(rim);
@@ -21913,11 +21942,7 @@ function render3D(dt){
       m.rotation.set((waveH(px + .5, pz, OC.amp, 1) - waveH(px - .5, pz, OC.amp, 1))*.6*(1 - sub), -ocean.ang, air > 0 ? airPitch : (ocean.pitch || 0)); poseModel(m, swimPose(ocean), ocean.swimPh || 0); } }
     if (dep > .45 && Math.random() < dt*2.5) sprayAt(px + Math.cos(ocean.ang)*.6, -dep + .05, pz + Math.sin(ocean.ang)*.6, 0, .3, 0, 1);
     amesLook(m, ocean); drawVehicle(ocean, dt, wy); drawGadgets(ocean, px, m.position.y, pz); drawTreat(ocean, m); setMuscle(m, muscleNow()); humanSync(m); setTattoo(m, save.tattoo);
-    // Show your own sleek live-player blue name tag above your head whenever you customize your name tag (clearly distinguishing players from NPCs!)
-    if (save.label && camMode !== 'first' && ocean.onLand && !ocean.car && m.visible){
-      if (!myPlayerTag){ myPlayerTag = sprite(playerTagTex(save.label), 1.25, .29); oceanWorld.add(myPlayerTag); }
-      myPlayerTag.visible = true; myPlayerTag.position.set(px, m.position.y + .96, pz);
-    } else if (myPlayerTag) myPlayerTag.visible = false;
+    if (myPlayerTag) myPlayerTag.visible = false;
     if (!(ocean.hugT > time) && !((treat || ocean.workout || save.pet) && time - heartsAt < 2.6)) hideHearts(); if (bells && !ocean.workout) bells.visible = false; if (golfVis && ocean.workout?.k !== 'golf') golfVis.ball.visible = golfVis.line.visible = golfVis.club.visible = false; followSun(oceanSun, px, pz); updSpray(dt, wy);
     fpPitch = ocean.workout?.key === 'swing' && PARK_ANIM.swing ? PARK_ANIM.swing.pivot.rotation.z*.9 - .05 : ocean.workout?.pitch ? ocean.workout.pitch*.85 - .05 : ocean.onLand ? -.05 : (ocean.pitch || 0);   /* (on the Seaside Swing you tip back and forth with the bench) */ fpEye = ocean.car ? .55 : ocean.workout?.k === 'wheel' || ocean.workout?.k === 'coaster' || KID_RIDES[ocean.workout?.key] ? .25 : ocean.onLand ? 1.05 : .1; m.visible = camMode !== 'first' && !VEH[ocean.vehicle]?.hide && !ocean.car; updateGearLook(m, (!!ocean.onLand || !!ocean.landJump) && !ocean.onShip && !ocean.onBoat);   /* (a jump on land keeps your clothes on) */ updDiveLight(ocean.wIn ? 1 : Math.max(OC.dark, 1 - Math.exp(-dep/7)));   // how dark it is around you, 0 to 1
     houseLook(ocean, dt); casinoLook(ocean, dt); houseItems(ocean, dt); camAir = ocean.onLand ? 0 : ocean.jumpY || 0; rideCamStep(dt);
@@ -22044,12 +22069,11 @@ function renderPanel(){
 }
 $('swimmerBtn').onclick = openPanel;
 if ($('myNameSave')){
-  const applyMyName = () => {
+    const applyMyName = () => {
     const v = ($('myNameIn').value || '').replace(/[|<>]/g, '').trim().slice(0, 18);
     save.label = v; persist(); flushCloud();
-    if (myPlayerTag){ myPlayerTag.parent?.remove(myPlayerTag); myPlayerTag = null; }
     sfx(720, .09, 'triangle', .04);
-    banner(v ? `🏷️ Name tag: ${v}` : '🏷️ Name tag cleared', v ? 'Other players will see your name tag above you!' : 'Using default visitor name');
+    banner(v ? `🏷️ Shirt name tag: ${v}` : '🏷️ Name tag removed', v ? 'Pinned right onto your shirt!' : 'No name tag on your shirt');
   };
   $('myNameSave').onclick = applyMyName;
   $('myNameIn').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); applyMyName(); } };
@@ -22623,10 +22647,10 @@ function drawOthers(t){
     if (performance.now() - o.seen > 15000 || (o.t && Date.now() - o.t > 60000)){ dropOther(o); others.delete(uid); continue; }   // gone quiet: they closed the game
     if (keep && !keep.has(uid)){ dropOther(o); continue; }
     if (!o.model || o.kind !== o.c){ dropOther(o); o.model = buildModel(o.c || 'swimmer'); o.model.rotation.order = 'YZX'; o.kind = o.c; oceanWorld.add(o.model);
-      o.tag = sprite(playerTagTex(o.n || 'Player'), 1.55, .36); oceanWorld.add(o.tag); }
+      o.tag = sprite(playerTagTex(o.n || 'Player'), 1.55, .36); o.tag.visible = o.c !== 'swimmer'; oceanWorld.add(o.tag); }
     const k = .18, moving = Math.hypot(o.x - o.sx, o.y - o.sy) > 1.5;   // glide toward the latest spot between updates
     o.sx += (o.x - o.sx)*k; o.sy += (o.y - o.sy)*k; o.sw += ((o.w ?? 0) - o.sw)*k; o.sa = lerpAngle(o.sa, o.a ?? 0, k);
-    const m = o.model, u = m.userData; m.visible = true;
+    const m = o.model, u = m.userData; m.visible = true; u.shirtTag = o.n || 'Player'; if (o.tag) o.tag.visible = u.kind !== 'swimmer';
     m.position.set(o.sx*U, o.sw, o.sy*U); m.rotation.set(0, -o.sa, o.p ?? 0);
     { const gear = (o.g || '').split(','), [shirt, shoes, shades, petTok] = (o.wr || '').split('|'); u.otherWear = { shirt: shirt || null, shoes: shoes || null, shades: shades || null }; showGear(m, id => gear.includes(id), o.l === 1 || o.l === 4, u.otherWear);
       if (petTok && petTok.startsWith('dog:')){

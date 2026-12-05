@@ -15428,6 +15428,14 @@ function buildPalisades(g, P3){ const grp = new THREE.Group(), M = {}, mat = (he
     add(new THREE.ConeGeometry(.26, .55, 10), white, s, t, 5.45); add(new THREE.BoxGeometry(.14, .4, .16), white, s - .28, t, 4.15, 0, 0, .2);
     const pl = new THREE.Mesh(new THREE.PlaneGeometry(.8, .3), new THREE.MeshBasicMaterial({ map: labelTex('SANTA MONICA · 1934', '#5d5a52', '#ffffff', 512, 192, 60) })); pl.position.set(...P3(s + .51, t, landH(s, t) + 1.25)); pl.rotation.y = Math.PI/2; grp.add(pl);
     for (let k = 0; k < 14; k++){ const a = k/14*TAU, p = new THREE.Mesh(new THREE.BoxGeometry(.1, .5, .1), mat(0x2f5b3a)); p.position.set(...P3(s + Math.cos(a)*3.5, t + Math.sin(a)*3.5, landH(s, t) + .25)); grp.add(p); } }   // (low green posts round the lawn)
+  // the stone exedra south of Wilshire, from a Commons photo (Sept 2022, 134): a curved stone bench with a high back round a round platform, two
+  // round steps in front, a drum at each end, and a tall plain pedestal rising from the middle of the back; it opens toward the sea, next to the
+  // rope fence. (Guesses: its exact spot, the sizes; it's scenery, not a seat.)
+  { const t = XST.wilshire - 36, f = fenceS(t, 1), sc = isNaN(f) ? parkCurb(t) - 20 : f + 3.4, st = 0xd2cdc3, sect = (r0, r1, a0, a1, h) => { const sh = new THREE.Shape(); sh.absarc(0, 0, r1, a0, a1, false); sh.absarc(0, 0, r0, a1, a0, true); const ge = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: 28 }); ge.rotateX(-Math.PI/2); return ge; };
+    add(new THREE.CylinderGeometry(2.75, 2.8, .17, 40), st, sc, t, .085); add(new THREE.CylinderGeometry(2.4, 2.4, .17, 40), st, sc, t, .25); add(new THREE.CylinderGeometry(2.25, 2.25, .02, 40), 0xa8957f, sc, t, .345);
+    const A = 1.75; add(sect(1.95, 2.42, -A, A, .43), st, sc, t, .33); add(sect(2.42, 2.72, -A, A, 1.4), st, sc, t, .33); add(sect(2.38, 2.76, -A, A, .08), 0xc4bfb4, sc, t, 1.73);
+    for (const k of [-1, 1]){ const a = k*A, ds = Math.cos(a)*2.5, dt = -Math.sin(a)*2.5; add(new THREE.CylinderGeometry(.46, .5, 1.5, 20), st, sc + ds, t + dt, .75); add(new THREE.CylinderGeometry(.42, .46, .06, 20), 0xc4bfb4, sc + ds, t + dt, 1.53); }
+    add(new THREE.BoxGeometry(.8, 3, 1.15), st, sc + 2.55, t, 1.5); add(new THREE.BoxGeometry(.95, .18, 1.35), st, sc + 2.55, t, 3.05); add(new THREE.BoxGeometry(.85, .3, 1.25), 0xc4bfb4, sc + 2.55, t, .45); }
   // the low fences between the two paths: pale square posts with a thick rope sagging between them, round beds of agave and dragon trees
   { const ropeM = mat(0xb99b6b, .95), postM = mat(0xd5d3cc), posts = [], ropes = [];
     for (let t0 = -20; t0 > -830; t0 -= 26){ const t1 = t0 - 18, f0 = fenceS(t0, 1), f1 = fenceS(t1, 1); if (isNaN(f0) || isNaN(f1)) continue; const a = (t0 > -205 ? 3.4 : 4), b = (t0 > -205 ? 8 : 9);

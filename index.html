@@ -26,15 +26,15 @@
   button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 
   /* HUD */
-  .hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 0;
+  .hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-right,0px) + 16px) 0 calc(env(safe-area-inset-left,0px) + 16px);
     display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
   .hud-col{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
   .hud-col.right{align-items:flex-end}
   .hudrow{display:flex;gap:6px;justify-content:flex-end;align-items:center}   /* (coins beside the speed; phone, Menu and View side by side) */
   .chip.place .sub{font-size:12px;font-weight:800;color:var(--muted);margin-top:2px}
   .chip.place .sub:empty{display:none}
-  @media (max-width:600px){
-    .hud{padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 0}
+  @media (max-width:600px),(orientation:landscape) and (max-height:500px){
+    .hud{padding:calc(env(safe-area-inset-top,0px) + 8px) calc(env(safe-area-inset-right,0px) + 10px) 0 calc(env(safe-area-inset-left,0px) + 10px)}
     .hud{gap:8px} .hud .hud-col{gap:5px;flex:1 1 auto;min-width:0} .hud .hud-col.right{flex:0 0 auto}   /* (the buttons on the right keep their size; the left side shrinks) */
     .hud .chip{padding:6px 10px;font-size:13px;border-radius:12px}
     .hud .big.name{font-size:17px;line-height:1.1}
@@ -46,13 +46,15 @@
     .hud .chip.mph b{font-size:18px}
     body .speedbar{top:60%}
   }
-  /* Phones and iPads: a tidy HUD. Top right is one row of coins, the backpack and ☰ (which holds the phone, the view and
-     the menu), with your rank and how full and thirsty you are small underneath; the speed shows only while you're moving.
-     The buttons for what you can do here stack above the joystick, small and out of the way, never on top of the HUD. */
+  /* Phones and iPads: a tidy HUD. Top right is one row of coins, the backpack and ☰ (which holds Sign in, phone, view and
+     menu); hunger/thirst only appear when getting low, and speed only while moving fast. */
   #moreBtn,.morepop{display:none}
   .actstack{display:contents}
   body.touch #moreBtn{display:inline-flex}
-  body.touch #phoneBtn,body.touch #swimmerBtn,body.touch #viewBtn{display:none}
+  body.touch #phoneBtn,body.touch #swimmerBtn,body.touch #viewBtn,body.touch #signInBtn{display:none}
+  body.touch #rankChip{display:none}
+  body.touch.in-ocean .chip.place .sub{display:none}
+  body.touch .chip.food:not(.showlow):not(.low){display:none}
   body.touch .hud .hud-col.right{gap:5px}
   body.touch .hud .hudbtns{order:-1}
   body.touch .hud .hudbtns .chip{height:38px;box-sizing:border-box;padding:0 11px;display:inline-flex;align-items:center;justify-content:center}
@@ -65,7 +67,7 @@
   body.touch .hud .chip.mph{padding:4px 10px}
   body.touch .hud .chip.mph b{font-size:16px}
   body.touch .hud .chip.mph.idle{display:none}
-  body.touch .morepop{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 54px);z-index:30;display:flex;flex-direction:column;gap:4px;min-width:200px;
+  body.touch .morepop{position:fixed;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 54px);z-index:30;display:flex;flex-direction:column;gap:4px;min-width:210px;
     padding:8px;border-radius:18px;background:rgba(247,251,255,.97);box-shadow:0 6px 24px rgba(8,43,69,.3)}
   body.touch .morepop[hidden]{display:none}
   .morepop button{display:flex;align-items:center;gap:10px;border:0;background:transparent;border-radius:12px;padding:11px 12px;font:800 16px var(--body);color:var(--ink);text-align:left;cursor:pointer}
@@ -78,8 +80,12 @@
   body.touch .actstack .ridebtn small{display:none}
   body.touch .actstack .ridebtn[hidden]{display:none}
   @keyframes bobY{50%{transform:translateY(-3px)}}
-  @media (orientation:landscape) and (max-height:500px){ body.touch .actstack{bottom:calc(env(safe-area-inset-bottom,0px) + 22px)} }
-  body.touch:has(#coach:not([hidden])) .actstack{bottom:calc(env(safe-area-inset-bottom,0px) + 226px)}   /* (above the coach's tip while it's up) */
+  @media (orientation:landscape) and (max-height:500px){ body.touch .actstack{bottom:calc(env(safe-area-inset-bottom,0px) + 22px)} .stickpad{width:104px;height:104px} .stickpad .knob{width:46px;height:46px;margin:-23px 0 0 -23px} }
+  body.touch #jumpBtn small,body.touch #hornBtn small,body.touch #sonarBtn small,body.touch #surfBtn small,body.touch #gadgetUse small,body.touch #mbarL small,body.touch #mbarR small,body.touch #mbarDrop small{display:none}
+  .limb.mbar{background:#ffe599;font-size:21px}
+  .limb.mbar.on{background:#f59e0b;color:#fff}
+  .limb.mbardrop{background:#ffd2cc;font-size:20px}
+  .chip.signin{background:#0b4f7c;color:#fff}
   .chip.food{display:flex;align-items:center;gap:6px;font-size:15px;padding:6px 10px}
   .chip.food i{display:block;width:54px;height:8px;border-radius:5px;background:rgba(0,0,0,.12);overflow:hidden}
   .chip.food b{display:block;height:100%;width:70%;background:#43a047;border-radius:5px;transition:width .5s}
@@ -128,13 +134,25 @@
   #seatChat form{display:flex;gap:6px;margin-top:7px}#seatChat input{flex:1;min-width:0;border:2px solid #cfe0ea;border-radius:12px;padding:6px 9px;font:600 14px Nunito,sans-serif}#seatChat form button{border:0;background:#1e88e5;color:#fff;border-radius:12px;padding:6px 12px;font:800 14px Nunito,sans-serif}
   .coach{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 108px);
     width:min(calc(100% - 32px),520px);box-sizing:border-box;background:var(--foam);border-radius:18px;padding:12px 16px;
-    box-shadow:0 5px 0 rgba(8,43,69,.3);display:flex;gap:12px;align-items:center;pointer-events:none}
+    box-shadow:0 5px 0 rgba(8,43,69,.3);display:flex;gap:12px;align-items:center;pointer-events:auto;cursor:pointer;z-index:25}
   .coach .face{flex:none;width:40px;height:40px;border-radius:50%;background:var(--coral);color:#fff;display:grid;place-items:center;
     font-family:var(--display);font-size:20px}
-  .coach p{margin:0;font-weight:800;font-size:15px;line-height:1.35}
+  .coach p{margin:0;flex:1;font-weight:800;font-size:15px;line-height:1.35}
   .coach .who{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:900}
+  .coach .cx{flex:none;font-weight:900;font-size:14px;color:var(--muted);padding:4px 6px;border-radius:8px;line-height:1}
+  body.touch .coach{top:calc(env(safe-area-inset-top,0px) + 60px);bottom:auto;padding:9px 12px;width:min(calc(100% - 24px),420px)}
+  body.touch .coach .face{width:32px;height:32px;font-size:16px}
+  body.touch .coach p{font-size:14px}
+  .savenudge{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 112px);z-index:28;
+    width:min(calc(100% - 24px),440px);box-sizing:border-box;background:rgba(247,251,255,.97);border-radius:18px;padding:10px 12px;
+    box-shadow:0 6px 24px rgba(8,43,69,.3);display:flex;gap:10px;align-items:center;pointer-events:auto}
+  .savenudge[hidden]{display:none}
+  .savenudge p{margin:0;flex:1;font:800 14px/1.3 var(--body);color:var(--ink)}
+  .savenudge .sn-go{border:0;border-radius:12px;padding:8px 13px;background:#0b4f7c;color:#fff;font:800 14px var(--body);white-space:nowrap}
+  .savenudge .sn-no{border:0;border-radius:10px;padding:6px 9px;background:#e6f0f7;color:var(--muted);font:800 13px var(--body);white-space:nowrap}
+  body.touch .savenudge{top:calc(env(safe-area-inset-top,0px) + 60px);bottom:auto}
 
-  .limbs{position:fixed;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-area-inset-bottom,0px) + 14px);
+  .limbs{position:fixed;left:0;right:0;bottom:0;padding:0 calc(env(safe-area-inset-right,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 14px) calc(env(safe-area-inset-left,0px) + 16px);
     display:flex;justify-content:space-between;gap:10px;pointer-events:none}
   .limbs .rightbtns{display:flex;gap:10px;align-items:flex-end;margin-left:auto}
   .stickpad{pointer-events:auto;touch-action:none;width:132px;height:132px;border-radius:50%;background:rgba(247,251,255,.28);border:3px solid rgba(247,251,255,.65);position:relative;box-shadow:0 4px 18px rgba(8,43,69,.25)}
@@ -276,7 +294,7 @@
   @keyframes zz{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(-14px);opacity:1}}
   #surfBtn{background:#ffe0a0;font-size:20px}
   #surfBtn.on{background:#94edcf;box-shadow:0 0 0 2px #fff,0 4px 0 rgba(8,43,69,.3)}
-  @media (max-width:600px){.limbs .rightbtns{max-width:calc(100vw - 158px);flex-wrap:wrap;justify-content:flex-end;gap:7px}.rightbtns .limb{width:65px;height:65px;font-size:18px;border-radius:18px}}
+  @media (max-width:600px),(orientation:landscape) and (max-height:500px){.limbs .rightbtns{max-width:calc(100vw - 158px);flex-wrap:wrap;justify-content:flex-end;gap:7px}.rightbtns .limb{width:65px;height:65px;font-size:18px;border-radius:18px}.gslot{width:48px;height:48px;font-size:24px}}
   #jumpBtn{background:#bfe6ff}
   .limb.jump{background:#c9f0e0;font-size:22px}
   .coins{display:flex;align-items:center;gap:8px;font-family:var(--display);font-size:20px;font-weight:400}
@@ -309,7 +327,7 @@
   #sunoBar .sunohead{display:flex;gap:6px;align-items:center;padding:5px 6px;font:700 13px Nunito,sans-serif}#sunoBar a{color:#9fd3ff}#sunoBar button{border:1px solid #11131a;background:linear-gradient(#5d6473,#363b47);color:#e8ecf4;border-radius:3px;width:30px;height:26px;cursor:pointer;font-size:13px}#sunoBar button:active{background:#2a2e38}
   #sunoFrame{display:block;width:100%;height:86px;border:0}
   #sunoBar.mini #sunoFrame{height:0}#sunoBar.mini{width:200px}
-  body.touch #sunoBar{left:50%;transform:translateX(-50%);bottom:auto;top:6px}
+  body.touch #sunoBar{left:50%;transform:translateX(-50%);bottom:auto;top:calc(env(safe-area-inset-top,0px) + 6px)}
   .paintcols{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0}.paintcols button{width:30px;height:30px;border-radius:50%;border:2px solid rgba(0,0,0,.2);cursor:pointer}.paintcols button.on{outline:3px solid #082b45;outline-offset:2px}
   .bq{display:block;width:100%;box-sizing:border-box;margin:10px 0 2px;padding:12px 14px;border-radius:14px;border:2px solid #cfe0ea;background:#fff;color:#1d3557;font:inherit;font-size:17px;font-weight:700}.bhead{margin:8px 2px 0;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.6}.bcities{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bcities .btn{padding:10px 12px;font-size:17px}.booths{display:grid;gap:8px;margin:10px 0}.booths .sw{display:inline-block;width:30px;height:24px;border-radius:4px;vertical-align:-4px;margin-right:10px;border:2px solid #b8a171}.booths .btn{width:100%;text-align:left}.booths .btn small{display:block;font-weight:700;opacity:.7}
   #zap{position:fixed;inset:0;z-index:9000;pointer-events:none;background:radial-gradient(circle,#fff 0,#fff 30%,#ffe082 60%,rgba(255,224,130,0) 100%);opacity:0;transition:opacity .35s}
@@ -496,7 +514,8 @@
     <div class="hudrow"><div class="chip food" id="foodChip" hidden title="How full you are">🍔<i><b id="foodFill"></b></i></div><div class="chip food water" id="waterChip" hidden title="How thirsty you are">💧<i><b id="waterFill"></b></i></div></div>
     <div class="hudrow"><div class="chip mph" id="mphChip" hidden><b id="mphVal">0</b><span>mph</span></div>
     <div class="chip coins" id="coinChip"><span class="coin" aria-hidden="true"></span><b id="coinVal">0</b></div></div>
-    <div class="hudrow hudbtns"><button class="chip phonechip" id="phoneBtn" type="button" aria-label="Phone">📱<b id="phoneBadge" hidden></b></button>
+    <div class="hudrow hudbtns"><button class="chip signin" id="signInBtn" type="button" hidden>Sign in</button>
+    <button class="chip phonechip" id="phoneBtn" type="button" aria-label="Phone">📱<b id="phoneBadge" hidden></b></button>
     <button class="chip phonechip" id="bagBtn" type="button" aria-label="Backpack">🎒<b id="bagBadge" hidden></b></button>
     <button class="chip" id="swimmerBtn" type="button">Menu</button>
     <button class="chip" id="viewBtn" type="button">View</button>
@@ -511,7 +530,7 @@
 <div id="gadgetBar" class="gadgetbar" hidden></div>
 <div id="limbs" class="limbs" hidden>
   <div id="stickPad" class="stickpad" aria-label="Joystick: drag to swim"><div id="stickKnob" class="knob"></div></div>
-  <div class="rightbtns"><button class="limb stroke" id="strokeBtn" type="button" hidden>Stroke<small>on the beat</small></button><button class="limb jump" id="sonarBtn" type="button" hidden>Sonar<small>P</small></button><button class="limb jump" id="surfBtn" type="button" hidden>Surf<small>B · board</small></button><button class="limb jump" id="jumpBtn" type="button" hidden>Jump<small>J</small></button><button class="limb jump gadgetuse" id="gadgetUse" type="button" hidden>Use<small>F</small></button><button class="limb jump" id="upBtn" type="button" hidden>Up<small>hold</small></button><button class="limb jump" id="hornBtn" type="button" hidden>Horn<small>H</small></button><button class="limb dive" id="diveBtn" type="button">Dive<small>hold</small></button></div>
+  <div class="rightbtns"><button class="limb mbar" id="mbarL" type="button" hidden>🖐️ L<small>A / Q</small></button><button class="limb mbar" id="mbarR" type="button" hidden>🤚 R<small>D / E</small></button><button class="limb mbardrop" id="mbarDrop" type="button" hidden>Drop<small>Space</small></button><button class="limb stroke" id="strokeBtn" type="button" hidden>Stroke<small>on the beat</small></button><button class="limb jump" id="sonarBtn" type="button" hidden>Sonar<small>P</small></button><button class="limb jump" id="surfBtn" type="button" hidden>Surf<small>B · board</small></button><button class="limb jump" id="jumpBtn" type="button" hidden>Jump<small>J</small></button><button class="limb jump gadgetuse" id="gadgetUse" type="button" hidden>Use<small>F</small></button><button class="limb jump" id="upBtn" type="button" hidden>Up<small>hold</small></button><button class="limb jump" id="hornBtn" type="button" hidden>Horn<small>H</small></button><button class="limb dive" id="diveBtn" type="button">Dive<small>hold</small></button></div>
 </div>
 <div id="actStack" class="actstack">
 <button id="rideBtn" class="ridebtn" type="button" hidden>Ride the dolphin<small>E</small></button>
@@ -528,10 +547,11 @@
 </div>
 <div id="speedFx" aria-hidden="true"></div>
 <div id="sleepFade" aria-hidden="true"><div class="moon"></div><div class="zzz">Z<span>z</span><span>z</span></div></div>
-<div id="coach" class="coach" hidden><div class="face" aria-hidden="true">C</div><p><span class="who" id="coachWho">Coach</span><span id="coachTxt"></span></p></div>
+<div id="coach" class="coach" hidden role="button" tabindex="0" aria-label="Dismiss tip"><div class="face" aria-hidden="true">C</div><p><span class="who" id="coachWho">Coach</span><span id="coachTxt"></span></p><span class="cx" aria-hidden="true">✕</span></div>
+<div id="saveNudge" class="savenudge" hidden><p id="saveNudgeTxt">Save your progress for free?</p><button class="sn-go" id="saveNudgeGo" type="button">Save free</button><button class="sn-no" id="saveNudgeNo" type="button">Later</button></div>
 <div id="banner" class="banner" hidden><b id="banTitle"></b><span id="banSub"></span></div>
 
-<div id="title" class="overlay">
+<div id="title" class="overlay" hidden>
   <div class="panel title">
     <div>
       <p class="kicker">Real places · real size</p>
@@ -842,6 +862,7 @@
   <div class="panel">
     <div class="row2">
       <button id="resumeBtn" class="btn primary" type="button">Keep exploring</button>
+      <button id="panelLoginBtn" class="btn primary" type="button" hidden>👤 Sign in / Save progress</button>
       <button id="goBtn" class="btn primary" type="button">🧭 Go somewhere</button>
       <button id="homeBtn" class="btn primary" type="button" hidden>Go to my island</button>
       <button id="promBtn" class="btn primary" type="button" hidden>Back to the Promenade</button>
@@ -849,7 +870,8 @@
       <button id="aptBtn" class="btn secondary" type="button" hidden>Go home</button>
       <button id="shopBtn" class="btn secondary" type="button">🤿 Swim gear shop</button>
       <button id="tripBtn" class="btn secondary" type="button">📋 Copy trip report</button>
-      <button id="exitBtn" class="btn secondary" type="button">Exit to title</button>
+      <button id="panelCloneBtn" class="btn secondary" type="button" hidden>Clone an account</button>
+      <button id="exitBtn" class="btn secondary" type="button" hidden>Exit to title</button>
       <button id="moveBtn" class="btn secondary" type="button">Play on another device</button>
       <button id="switchBtn" class="btn secondary" type="button" hidden>Switch player</button>
       <button id="shareBtn" class="btn secondary" type="button" hidden>Share a clone code</button>
@@ -907,22 +929,29 @@ const LOCAL_KEY = 'swimworlds.v2';
 function randomHouse(){ const a = Math.random()*TAU, d = 24000 + Math.random()*8000; return seaHouse({ x: Math.round(Math.cos(a)*d), y: Math.round(Math.sin(a)*d) }); }
 // A house the mainland now covers floats straight out to sea. The same rule runs for friends' houses, so everyone sees them in the same spot.
 function seaHouse(h){ if (!h || coastS(h.x, h.y) > 2400) return h; return { x: Math.round(Math.min(-Math.abs(h.x), coastX(h.y) - 2400)), y: h.y }; }
-const fresh = () => ({ house: randomHouse(), houseFound:false, mapPieces:[], bestTime:0, coins:250, giftNov26: true, gear:[], chests:[], swimSec:0, best:0, tunnels:0, races:0, char:'swimmer', worlds:[0], landmarks:[], pearls:0, tutorialDone:false, dist:0, noHeadwear:true });
+const fresh = () => ({ house: randomHouse(), houseFound:false, mapPieces:[], bestTime:0, coins:250, giftNov26: true, allowDay: new Date().toDateString(), gear:[], chests:[], swimSec:0, best:0, tunnels:0, races:0, char:'swimmer', worlds:[0], landmarks:[], pearls:0, tutorialDone:false, dist:0, noHeadwear:true });
 let save = fresh();
 let account = null;          // { db, uid } once logged in
 let startArmed = false;      // Start Game asks once before replacing a saved swimmer
-let cloudDirty = false;
+let cloudDirty = false, guestDirty = false, guestEarned = 0;
+function markGuestDirty(){ if (!account) guestDirty = true; }
 function migrate(d){ if (d && d.swimSec == null && d.xp) d.swimSec = d.xp;
-  if (d && !d.noHeadwear){ const hw = c => c.slot === 'hat' || c.slot === 'shades', C = Array.isArray(d.closet) ? d.closet : [], w = d.wear || {};   // (caps and sunglasses left the game 2026-11-28: off your head, out of the closet, and 30 coins back for each)
+  if (d && !d.noHeadwear){ const hw = c => c.slot === 'hat' || c.slot === 'shades', C = Array.isArray(d.closet) ? d.closet : [], w = d.wear || {};   /* caps and sunglasses left the game 2026-11-28 */
     const n = C.filter(hw).length + ['hat', 'shades'].filter(k => w[k] && !C.some(c => c.key === w[k])).length;
     if (d.closet) d.closet = C.filter(c => !hw(c)); if (d.wear){ d.wear = { ...w }; delete d.wear.hat; delete d.wear.shades; } if (n) d.coins = (d.coins || 0) + 30*n; d.noHeadwear = true; }
   return d; }
-// Two saves of the same player (this device and the account): keep everything from both, so gear, chests and places are never lost.
+// Two saves of the same player (this device and the account): keep everything from both, so gear, chests, clothes and places are never lost.
 function mergeSaves(a, b){
   if (!a) return b; if (!b) return a;
   const xa = a.xp ?? a.dist ?? 0, xb = b.xp ?? b.dist ?? 0, main = xa >= xb ? a : b, m = { ...(main === a ? b : a), ...main };
-  for (const k of ['gear','chests','worlds','landmarks','mapPieces','secrets','bosses']) m[k] = [...new Set([...(a[k] || []), ...(b[k] || [])])];
-  for (const k of ['coins','xp','dist','swimSec','pearls','races','homeRuns','best','tunnels','legend','questsDone']) if (a[k] != null || b[k] != null) m[k] = Math.max(a[k] || 0, b[k] || 0);
+  for (const k of ['gear','chests','worlds','landmarks','mapPieces','secrets','bosses','cities','cayStickers']) m[k] = [...new Set([...(a[k] || []), ...(b[k] || [])])];
+  for (const k of ['coins','xp','dist','swimSec','pearls','races','homeRuns','best','tunnels','legend','questsDone','lifts','fit']) if (a[k] != null || b[k] != null) m[k] = Math.max(a[k] || 0, b[k] || 0);
+  if (a.closet || b.closet){ const seen = new Set(); m.closet = [...(a.closet || []), ...(b.closet || [])].filter(c => c && !seen.has(c.key) && seen.add(c.key)); }
+  if (a.wear || b.wear) m.wear = { ...(main === a ? b.wear : a.wear), ...(main === a ? a.wear : b.wear) };
+  if (a.bag || b.bag){ const seen = new Set(); m.bag = [...(a.bag || []), ...(b.bag || [])].filter(it => { const k = JSON.stringify(it); return it && !seen.has(k) && seen.add(k); }).slice(0, 40); }
+  if (a.homeDecor || b.homeDecor){ const seen = new Set(); m.homeDecor = [...(a.homeDecor || []), ...(b.homeDecor || [])].filter(it => { const k = JSON.stringify(it); return it && !seen.has(k) && seen.add(k); }); }
+  if (!m.myArt && (a.myArt || b.myArt)) m.myArt = a.myArt || b.myArt;
+  if (!m.tattoo && (a.tattoo || b.tattoo)) m.tattoo = a.tattoo || b.tattoo;
   m.bestTime = Math.min(...[a.bestTime, b.bestTime].filter(t => t > 0), Infinity); if (!isFinite(m.bestTime)) m.bestTime = 0;
   m.gearLv = { ...(a.gearLv || {}) }; for (const k in b.gearLv || {}) m.gearLv[k] = Math.max(m.gearLv[k] || 0, b.gearLv[k]);
   m.houseFound = !!(a.houseFound || b.houseFound); m.tutorialDone = !!(a.tutorialDone || b.tutorialDone);
@@ -930,11 +959,16 @@ function mergeSaves(a, b){
   return m;
 }
 /* Moving a swimmer between devices: the whole save rides along in a link, https://klabianco.github.io/santamonicaworld/#save=... */
-const SITE_URL = 'https://klabianco.github.io/santamonicaworld/';   // (it was /swimworld/ until Nov 2026: that address forwards here, #save links too)
+const SITE_URL = 'https://klabianco.github.io/santamonicaworld/';   /* it was /swimworld/ until Nov 2026 */
 function saveCode(sv){ const { updatedAt, ...d } = sv; return btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function readSaveCode(c){ try { const d = JSON.parse(decodeURIComponent(escape(atob(c.replace(/-/g, '+').replace(/_/g, '/'))))); return d && typeof d === 'object' && Array.isArray(d.worlds) ? d : null; } catch(e){ return null; } }
 function readLocal(){ try { const s = localStorage.getItem(LOCAL_KEY) || localStorage.getItem('swimworlds.v1'); return s ? migrate(JSON.parse(s)) : null; } catch(e){ return null; } }
-function persist(){ try { if (typeof treat !== 'undefined') save.hand = treat ? bagSafe(treat) : null; } catch(e){} try { localStorage.setItem(LOCAL_KEY, JSON.stringify(save)); } catch(e){} if (account) cloudDirty = true; }
+function persist(){
+  try { if (typeof treat !== 'undefined') save.hand = treat ? bagSafe(treat) : null; } catch(e){}
+  if (account){ try { localStorage.setItem(LOCAL_KEY, JSON.stringify(save)); } catch(e){} cloudDirty = true; return; }
+  if (!guestDirty) return;
+  try { const prev = readLocal(); if (prev && prev.sid) return; localStorage.setItem(LOCAL_KEY, JSON.stringify(save)); } catch(e){}
+}
 async function flushCloud(){
   if (!account || !cloudDirty) return; cloudDirty = false;
   try { await account.db.doc(`data/users/${account.uid}/save`).set({ ...save, updatedAt: Date.now() }); }
@@ -997,7 +1031,7 @@ function sfx(f, d=.12, type='sine', vol=.08, delay=0, slide=0){
   g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+d);
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t+d+.02);
 }
-function initAudio(){ if (ac) return; try { ac = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+function initAudio(){ try { if (!ac) ac = new (window.AudioContext||window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch(e){} }
 
 /* ---------- Input ---------- */
 const keys = {};
@@ -1008,6 +1042,15 @@ addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT' 
   if (k === ' ' && !e.repeat && mode === 'race' && race && race.state === 'go'){ raceStroke(race); e.preventDefault(); }
   if (['w','a','s','d'].includes(k) && playing()) e.preventDefault();
   if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k) && playing()) e.preventDefault();
+  if (mode === 'ocean' && !paused && ocean?.workout?.k === 'mbar'){
+    if ((k === 'a' || k === 'q') && !e.repeat){ mbarKey('L', true); return; }
+    if ((k === 'd' || k === 'e') && !e.repeat){ mbarKey('R', true); return; }
+    if ((k === ' ' || k === 'j') && !e.repeat){ mbarDrop(); return; }
+    if (k === 'escape' && !e.repeat){ mbarDrop(); return; }
+  }
+  if (mode === 'ocean' && !paused && (ocean?.workout?.k === 'swing' || ocean?.workout?.k === 'hbar' || ocean?.workout?.k === 'rings')){
+    if ((k === ' ' || k === 'j') && !e.repeat){ physLaunch(); return; }
+  }
   if (k === 'e' && !e.repeat) toggleRide();
   if (k === 't' && !e.repeat) talkToFriend();
   if (k === 'z' && !e.repeat) goToSleep();
@@ -1055,8 +1098,9 @@ function closeTopWindow(){
 // tap anywhere outside a window (on the dark backdrop around it) to close it, like Escape
 for (const id of ['shopPanel', 'leaguePanel', 'questPanel', 'mapPanel', 'boatPanel', 'arcadePanel', 'phonePanel', 'clonePanel', 'codePanel', 'swimPanel', 'loginPanel', 'movePanel', 'panel', 'choose'])
   $(id).addEventListener('click', e => { if (e.target === e.currentTarget) closeTopWindow(); });
-addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; if (e.key.toLowerCase() === 'f'){ gadgetHeld = false; $('gadgetUse').classList.remove('on'); } });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+addEventListener('keyup', e => { const uk = e.key.toLowerCase(); keys[uk] = false; if (uk === 'f'){ gadgetHeld = false; $('gadgetUse').classList.remove('on'); }
+  if (ocean?.workout?.k === 'mbar'){ if (uk === 'a' || uk === 'q') mbarKey('L', false); if (uk === 'd' || uk === 'e') mbarKey('R', false); } });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (typeof mbarBtn !== 'undefined'){ mbarBtn.L = mbarBtn.R = false; } });
 const ptr = { x:0, y:0, down:false, id: null }, touchPts = new Map(); let pinchD = 0;   // (fingers on the screen, for pinching)
 const mmHit = { x:-1e4, y:-1e4, r:0 };   // where the minimap is on screen: tapping it opens the full map
 const onMinimap = e => mode === 'ocean' && Math.hypot(e.clientX - mmHit.x, e.clientY - mmHit.y) < mmHit.r;
@@ -1098,11 +1142,43 @@ function nextBanner(){
 /* ---------- Coach ---------- */
 let coachTimer = 0, coachLast = '';
 function coach(text, secs = 0){
-  if (!text){ $('coach').hidden = true; coachLast = ''; return; }
+  if (!text){ $('coach').hidden = true; coachLast = ''; coachTimer = 0; return; }
   if (!coach.keepWho) $('coachWho').textContent = 'Coach';
   if (text !== coachLast){ $('coachTxt').textContent = text; coachLast = text; }
-  $('coach').hidden = false; coachTimer = secs;
+  $('coach').hidden = false;
+  coachTimer = secs > 0 ? secs : (mode === 'ocean' ? 6 : 0);
 }
+{ const cEl = $('coach');
+  cEl.addEventListener('pointerdown', e => e.stopPropagation());
+  cEl.addEventListener('click', e => { e.stopPropagation(); coach(''); }); }
+/* Natural save nudge: after a guest buys or earns something worth keeping, gently offer a free sign-in once per session. */
+let saveNudgeT = 0, saveNudgePending = '';
+function hideSaveNudge(done){
+  if (saveNudgeT){ clearTimeout(saveNudgeT); saveNudgeT = 0; }
+  $('saveNudge').hidden = true;
+  if (done) try { sessionStorage.setItem('smw.saveNudgeDone', '1'); } catch(e){}
+}
+function showSaveNudgeNow(reason){
+  if (!STANDALONE || account || fbAuth || VISIT || mode !== 'ocean') return;
+  try { if (sessionStorage.getItem('smw.saveNudgeDone')) return; } catch(e){}
+  if (paused || menuEl()){ saveNudgePending = reason; return; }
+  saveNudgePending = '';
+  $('saveNudgeTxt').textContent = reason || `Keep your ${save.coins || 0} coins & stuff? Sign in free.`;
+  $('saveNudge').hidden = false;
+  if (saveNudgeT) clearTimeout(saveNudgeT);
+  saveNudgeT = setTimeout(() => hideSaveNudge(true), 12000);
+}
+function maybeNudgeSave(reason){
+  markGuestDirty();
+  if (!STANDALONE || account || fbAuth || VISIT) return;
+  try { if (sessionStorage.getItem('smw.saveNudgeDone')) return; } catch(e){}
+  saveNudgePending = reason;
+  setTimeout(() => { if (saveNudgePending && !paused && !menuEl()) showSaveNudgeNow(saveNudgePending); }, 1100);
+}
+{ const sn = $('saveNudge');
+  sn.addEventListener('pointerdown', e => e.stopPropagation());
+  $('saveNudgeGo').onclick = e => { e.stopPropagation(); initAudio(); hideSaveNudge(true); openLogin(false); setLoginMode(true); };
+  $('saveNudgeNo').onclick = e => { e.stopPropagation(); hideSaveNudge(true); }; }
 
 /* ---------- Controls: a joystick, like Roblox ----------
    Touch: drag the thumbstick (bottom left). Keyboard: W A S D or the arrow keys. Directions follow the camera, so up swims
@@ -1260,10 +1336,11 @@ function refreshPearls(){ const now = Date.now(); let gone = false;
   if (gone) try { localStorage.setItem(PEARL_KEY, JSON.stringify(pearlTimes)); } catch(e){} }
 setInterval(refreshPearls, 30000);
 function addCoins(n, why){
-  save.coins = (save.coins || 0) + n; persist();
+  save.coins = (save.coins || 0) + n; markGuestDirty(); persist();
   const c = $('coinChip'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
   if (why) banner(`+${n} coins`, why);
   sfx(1320, .08, 'square', .03); sfx(1760, .1, 'square', .025, .06);
+  if (!account && n > 0){ guestEarned += n; if (guestEarned >= 50) maybeNudgeSave(`You've earned ${guestEarned} coins! Save your progress free?`); }
 }
 function renderShop(){
   renderGadgetBar();
@@ -1282,7 +1359,8 @@ function renderShop(){
       if ((save.coins || 0) < price){ sfx(200, .2, 'square', .04); $('shopNote').textContent = `You need ${price - (save.coins || 0)} more coins for ${n ? `level ${n + 1} ${it.name.toLowerCase()}` : `the ${it.name.toLowerCase()}`}.`; return; }
       shopLock = performance.now() + 500;   // gear first, so coins are never taken without it
       if (!(save.gear || []).includes(it.id)) save.gear = [...(save.gear || []), it.id];
-      save.gearLv = { ...(save.gearLv || {}), [it.id]: n + 1 }; save.coins -= price; persist(); flushCloud();
+      save.gearLv = { ...(save.gearLv || {}), [it.id]: n + 1 }; save.coins -= price; markGuestDirty(); persist(); flushCloud();
+      maybeNudgeSave(`Save your new ${it.name.toLowerCase()} & ${save.coins} coins?`);
       [784, 988, 1319].forEach((f, i) => sfx(f, .15, 'triangle', .06, i*.08)); renderShop(); pickShopBack();
       $('shopNote').textContent = `${it.boat ? `You bought the ${it.name.toLowerCase()}! Swim into the water and tap Boats to get in` : it.gadget ? `You got the ${it.name.toLowerCase()}! Tap its box at the bottom of the screen to hold it` : it.many ? `Turbo! You're now ${2**(n + 1)}× as fast` : n ? `Level ${n + 1} ${it.name.toLowerCase()}` : `You bought the ${it.name.toLowerCase()}`}! You have ${save.coins} coins left.`; };
     d.appendChild(b);
@@ -1298,7 +1376,7 @@ let shopFrom = null, shopLock = 0;
 // the highlight starts on "Back to swimming", so Space (which is also the dive key) or Enter can never buy something by accident
 function pickShopBack(){ pick = Math.max(0, menuBtns().indexOf($('shopClose'))); showPick(); }
 function openShop(){ shopFrom = !$('panel').hidden ? 'panel' : null; $('panel').hidden = true; paused = true; renderShop(); $('shopPanel').hidden = false; pickShopBack(); }
-function closeShop(){ $('shopPanel').hidden = true; paused = false; graceAfterPause(); if (ocean) ocean.shopNear = true; showPick(); }
+function closeShop(){ $('shopPanel').hidden = true; paused = false; graceAfterPause(); if (ocean) ocean.shopNear = true; showPick(); if (saveNudgePending) setTimeout(() => { if (saveNudgePending && !paused && !menuEl()) showSaveNudgeNow(saveNudgePending); }, 1000); }
 $('shopBtn').onclick = openShop; $('shopClose').onclick = closeShop;
 
 /* ---------- Diving: hold Space (or the Dive button) to go under ----------
@@ -1980,6 +2058,8 @@ const canJump = () => curChar().id === 'dolphin' || hasGear('springfins');
 // Jumping: on land anyone can jump (J, or Jump); spring shoes from the shoe stores make it about three times as high, and Double Jump from
 // the dive shop gives you a second jump in mid-air
 function jumpKey(){ const o = ocean; if (mode !== 'ocean' || !o || paused) return; if (o.skating) return iceJump(o);
+  if (o.workout && (o.workout.k === 'swing' || o.workout.k === 'hbar' || o.workout.k === 'rings')) return physLaunch();
+  if (o.workout?.k === 'mbar') return mbarDrop();
   if (o.jumpY > 0){ if (hasGear('doublejump') && (o.jumps || 1) < 2 && !o.glide && !o.jetOn){ o.jumps = 2; o.jumpV = Math.max(o.jumpV, (o.landJump ? landJumpV() : 5.5)); sfx(520, .18, 'sine', .05, 0, 500); for (let i = 0; i < 8; i++) bubble(o.x + (Math.random() - .5)*20, o.y + (Math.random() - .5)*20, (Math.random() - .5)*40, (Math.random() - .5)*40); } return; }
   if (o.onLand) return landJump(o); dolphinJump(); if (o.jumpY > 0) o.jumps = 1; }
 const landJumpV = () => springShoes() ? 7.6 : 4.4;   // (about 1 m up, or about 3 m in spring shoes)
@@ -2617,9 +2697,9 @@ function startOcean(){
   ocean.tripT = 0; camHead = ocean.ang; camInit = false;
   { const today = new Date().toDateString(); let got = 0, why = ''; if (!save.giftNov26){ save.giftNov26 = true; got += 250; why = 'A gift to spend on the Promenade'; } if (save.allowDay !== today){ save.allowDay = today; got += 50; why = why || 'Your daily allowance'; }   // (coins to spend: a one-time gift, and 50 every day you play)
     if (got){ save.coins = (save.coins || 0) + got; persist(); flushCloud(); setTimeout(() => banner(`💰 +${got} coins!`, why), 2500); } }
-  ocean.teach = !save.tutorialDone;
-  if (!ocean.teach) coach(OCEAN_HELLO, 4);
-  visitArrive();   // (came from a trip link: go to that place)
+  ocean.teach = !save.tutorialDone; ocean.landWalkT = 0;
+  if (ocean.teach) coach(TOUCH_DEVICE ? 'Drag the stick to walk · drag anywhere to look around.' : 'Use W A S D to walk · drag to look around.', 5);
+  visitArrive();   /* came from a trip link: go to that place */
 }
 const OCEAN_HELLO = 'Real-size Santa Monica. Go explore!';
 // Waves and currents: the pool is calm, the ocean pushes you around.
@@ -3775,7 +3855,7 @@ function fwDist(s, t){ let d = 1e9; if (s < 400 || s > 1400 || t < -10 || t > 35
 function onFreeway(x, y){ const [s, t] = landST(x, y); if (fwDist(s, t) > 8.5) return false; return !onFwBridge(s, t); }
 function steepStop(o, x0, y0){
   const h0 = groundAt(x0, y0), e = 6, steep = (x, y) => Math.hypot(groundAt(x + e, y) - groundAt(x - e, y), groundAt(x, y + e) - groundAt(x, y - e))/(2*e*U) > 1.1;
-  const shop = x0 > coastX(y0) && roomAt(...landST(x0, y0), true);   // (in a shop you can hop down off a table or the counter)
+  const shop = anyRoomAt(x0, y0, true);   /* in a shop (Santa Monica or any faraway place) you can hop down off a table or counter */
   const fw0 = !o.car && onFreeway(x0, y0);
   const farAway = !!placeAtX(x0*U) || inSFu(x0);   // (Bergamot's island edge only applies at home, not in Kyoto, the Getty or Disneyland)
   const ok = (x, y) => { if (SOUTHP.box && !farAway && bergOut(...landST(x, y))) return false; if (farAway && MATTER.railHit && MATTER.railHit(x0, y0, x, y)) return false; if (!farAway && (incBarrier(x0, y0, x, y) || pchMedian(x0, y0, x, y) || skateRail(x0, y0, x, y) || mbvBlock(x0, y0, x, y) || vplayBlock(x0, y0, x, y))) return false; if (!o.car && !fw0 && onFreeway(x, y)) return false;   /* (the fence along the trench stops you, like the real one; the green 10 signs say what it is) */ const d = Math.hypot(x - x0, y - y0)*U, dh = groundAt(x, y) - h0; return (shop && dh < 0 && dh > -2) || Math.abs(dh) <= d*.9 + .004 && (Math.abs(dh) < .003 || !steep(x, y)); };   // (and no zigzagging up a cliff)
@@ -3798,7 +3878,7 @@ function walkStep(o, dt){
   if (o.bike && !main){ bikeOff(o, o.bike.scooter ? "Scooters don't swim! 🛴 You left it on the sand" : "Bikes don't swim! 🚲 You left it on the sand"); }
   const acc = air && o.iceJ ? 0 : sk ? (walking ? 1.3 : .3) : o.bike ? (walking ? 1.6 : .9) : 8; o.vx += (Math.cos(o.ang)*sp - o.vx)*Math.min(1, dt*acc); o.vy += (Math.sin(o.ang)*sp - o.vy)*Math.min(1, dt*acc);   // (in the air you just keep going)
   walkRef = o.gh ?? Infinity; const wx0 = o.x, wy0 = o.y, wasPier = onPierNow(o); o.x += o.vx*dt; o.y += o.vy*dt;
-  if (o.bike && (roomAt(...landST(o.x, o.y)) || inHomeBuilding(o))){ o.x = wx0; o.y = wy0; o.vx = o.vy = 0; if (time > (o.bike.nagT || 0)){ o.bike.nagT = time + 3; coach('🚲 Get off your bike to go inside (tap Get off)', 2.5); } }
+  if (o.bike && (anyRoomAt(o.x, o.y) || inHomeBuilding(o))){ o.x = wx0; o.y = wy0; o.vx = o.vy = 0; if (time > (o.bike.nagT || 0)){ o.bike.nagT = time + 3; coach('🚲 Get off your bike to go inside (tap Get off)', 2.5); } }
   if (o.x > coastX(o.y) - 200 || wasPier || onPierNow(o)) steepStop(o, wx0, wy0);   // (on the pier too: its buildings and walls are solid)
   if (o.x > coastX(o.y) - 12000){ iceCollide(o, wx0, wy0); shopGlass(o, wx0, wy0); pierRail(o, wx0, wy0); smpRail(o, wx0, wy0); cayRail(o, wx0, wy0); playerBump(o); }
   solidPush(o, o.bike ? .5 : .3);   // (tree trunks, fountains: solid)
@@ -3905,10 +3985,12 @@ function updOcean(dt){
   leagueCollide(o);
   const cur = o.cur || [0, 0];
   o.dx = (o.dx || 0) + cur[0]*dt*1.6; o.dy = (o.dy || 0) + cur[1]*dt*1.6;
-  if (o.teach && !o.onLand && time > sayUntil){
-    if ((o.swimPh || 0) < 3) coach('Swim with the joystick (or W A S D). Push the way you want to go. Drag the screen to turn the camera, and pinch to zoom.');
-    else { o.teach = false; save.tutorialDone = true; persist(); coach(OCEAN_HELLO, 4); }
-  } else if (coachTimer > 0){ coachTimer -= dt; if (coachTimer <= 0) coach(''); }
+  if (coachTimer > 0){ coachTimer -= dt; if (coachTimer <= 0) coach(''); }
+  if (o.teach && o.onLand && o.walking){ o.landWalkT = (o.landWalkT || 0) + dt; if (o.landWalkT > 1.5 && coachTimer > 0) coach(''); }
+  if (o.teach && !o.onLand && !o.landJump && !(o.jumpY > 0) && !o.onShip && !o.onBoat && !o.ride && !o.vehicle && time > sayUntil){
+    if (!o.swimHinted){ o.swimHinted = true; coach(TOUCH_DEVICE ? 'Drag the stick to swim. Drag to look around, pinch to zoom.' : 'Swim with W A S D. Drag to look around, scroll to zoom.', 6); }
+    if ((o.swimPh || 0) >= 3){ o.teach = false; save.tutorialDone = true; persist(); coach(OCEAN_HELLO, 4); }
+  }
   let d = Math.hypot(o.x,o.y);
   // animals are solid: you bump off whales, sharks, dolphins and the rest instead of swimming through them
   const air = o.jumpY || 0;   // a leaping dolphin sails over things lower than the jump
@@ -3970,7 +4052,7 @@ function updOcean(dt){
     if ((o.mphT = (o.mphT || 0) - dt) <= 0){ o.mphT = .2; showSpeedBar(); const foot = o.onLand && !o.car && !o.skating, noBar = foot || !!o.car; $('mphChip').hidden = false; /* (how fast you're going, always: walking, running, biking, skating, driving or swimming) */ if (mode === 'ocean' && $('speedBar').hidden !== noBar) $('speedBar').hidden = noBar;   // (on foot the speed and the top-speed slider just get in the way; in a car the slider doesn't apply: it's your swimming speed)
       if (o.car){ $('mphVal').textContent = Math.round(Math.hypot(o.car.vx, o.car.vy)*2.23694); }   // (driving: the car's real speedometer, in miles per hour)
       else { const gm = o.onLand ? o.mph : gameMph(o.mph); $('mphVal').textContent = gm < 10 ? gm.toFixed(1) : Math.round(gm).toLocaleString(); }
-      $('mphChip').classList.toggle('idle', o.car ? Math.hypot(o.car.vx, o.car.vy) < .2 : (o.mph || 0) < .3); } }   // (phones: no "0.0 mph" while you stand still)   // (on land it's your real speed: about 3 mph walking, 7 running)
+      $('mphChip').classList.toggle('idle', (o.car ? Math.hypot(o.car.vx, o.car.vy) < .2 : (o.mph || 0) < .3) || (TOUCH_DEVICE && foot && !o.bike)); } }   /* phones: stay clean when idle or walking on foot */
   { const k = superK(), fx = $('speedFx'), op = k ? (.25 + .5*k).toFixed(2) : '0'; if (fx.style.opacity !== op){ fx.style.opacity = op; fx.style.transform = `rotate(${(time*40)%9}deg)`; } }
   { const cb = $('climbBtn'), showC = ropeNear(o) >= 0; if (cb.hidden === showC) cb.hidden = !showC; }
   { const zb = $('sleepBtn'), showZ = nearBed(o); if (zb.hidden === showZ) zb.hidden = !showZ; }
@@ -3980,11 +4062,12 @@ function updOcean(dt){
   { const cb = $('carBtn'), showC = !!o.car || !!carNear(o); if (cb.hidden === showC) cb.hidden = !showC;   // hop into a car / get out
     const ct = o.car ? 'Get out' : 'Drive the car'; if (cb.firstChild.textContent !== ct) cb.firstChild.textContent = ct;
     const hb = $('hornBtn'); if (hb.hidden === !!o.car) hb.hidden = !o.car;
-    const db = $('diveBtn'), onR = onRideNow(); if (mode === 'ocean' && db.hidden !== onR) db.hidden = onR;   /* (nothing to dive or run with on a ride) */ const dt2 = o.car ? 'Drift' : o.onLand && onMainland(o.x, o.y) ? 'Run' : 'Dive'; if (db.firstChild.textContent !== dt2) db.firstChild.textContent = dt2; }   // (in a car, the Dive button is the handbrake)
+    const db = $('diveBtn'), onR = onRideNow() || o.workout?.k === 'mbar' || o.workout?.k === 'swing' || o.workout?.k === 'hbar' || o.workout?.k === 'rings'; if (mode === 'ocean' && db.hidden !== onR) db.hidden = onR;   /* nothing to dive or run with on a ride or bars */ const dt2 = o.car ? 'Drift' : o.onLand && onMainland(o.x, o.y) ? 'Run' : 'Dive'; if (db.firstChild.textContent !== dt2) db.firstChild.textContent = dt2;
+    const onMb = o.workout?.k === 'mbar'; for (const id of ['mbarL', 'mbarR', 'mbarDrop']){ const el = $(id); if (el && el.hidden === onMb) el.hidden = !onMb; } }
   { const bb = $('boatBtn'), showBt = !!o.vehicle || (canBoard(o) && ownedBoats().length > 0); if (bb.hidden === showBt) bb.hidden = !showBt;
     const bt = o.vehicle ? 'Get out' : 'Boats'; if (bb.textContent !== bt) bb.textContent = bt;
     const ub = $('upBtn'), showU = !!VEH[o.vehicle]?.sub; if (ub.hidden === showU) ub.hidden = !showU; }
-  { const jb = $('jumpBtn'), showJ = (canJump() && !o.onLand && !o.ride && !o.vehicle) || !!o.skating || (o.onLand && !o.car && !o.bike && !o.workout && !o.vehicle) || (o.jumpY > 0 && hasGear('doublejump') && (o.jumps || 1) < 2); if (jb.hidden === showJ) jb.hidden = !showJ;
+  { const jb = $('jumpBtn'), showJ = (canJump() && !o.onLand && !o.ride && !o.vehicle) || !!o.skating || (o.onLand && !o.car && !o.bike && !o.workout && !o.vehicle) || (o.workout && (o.workout.k === 'swing' || o.workout.k === 'hbar' || o.workout.k === 'rings')) || (o.jumpY > 0 && hasGear('doublejump') && (o.jumps || 1) < 2); if (jb.hidden === showJ) jb.hidden = !showJ;
     const sb = $('sonarBtn'), showS = !o.onLand && !o.ride && !o.vehicle && hasGear('sonar'); if (sb.hidden === showS) sb.hidden = !showS; }
   const rb = $('rideBtn'), ladder = !o.vehicle && shipLadderNear(o), boat = !ladder && !o.vehicle && boatNear(o), bis = !o.bison && bisonNear(o), showRide = !!(o.ride || o.rideTarget || ladder || boat || o.onShip || o.onBoat || o.bison || bis);
   if (rb.hidden === showRide) rb.hidden = !showRide;
@@ -5486,6 +5569,7 @@ function mbvFence(){ const P = MBV.gym, out = []; P.forEach((a, i) => { const b 
 function mbvBlock(x0, y0, x1, y1){ const [s0, t0] = landST(x0, y0); if (s0 < 165 || s0 > 197 || t0 < 3474 || t0 > 3512 || !SOUTHP.on) return false; const Q = landST(x1, y1), P = [s0, t0], o = (a, b, c) => (b[0] - a[0])*(c[1] - a[1]) - (b[1] - a[1])*(c[0] - a[0]);
   return (MBV.F ||= mbvFence()).some(([a, b]) => o(a, b, P)*o(a, b, Q) < 0 && o(P, Q, a)*o(P, Q, b) < 0); }
 function mbvAt(o){ const [s, t] = landST(o.x, o.y); if (s < 170 || s > 192 || t < 3480 || t > 3508 || o.gh > landH(s, t) + 1) return null; const E = MBV.kit.find(k => Math.hypot(s - k[0], t - k[1]) < 1.9); if (!E) return null;
+  if (E[2] === 'pull-up bars' && curChar().id === 'swimmer') return { label: '💪 Hang on the pull-up bars', go: () => startBarHang(o, 'hbar', E[0], E[1], landH(E[0], E[1]) + 2.45, 'Muscle Beach Venice pull-up bars') };
   return { label: `💪 Use the ${E[2]}`, go: () => { save.lifts = (save.lifts || 0) + 3; persist(); sfx(160, .12, 'square', .04, .3); if (save.lifts % 20 < 3) flex(); banner(`💪 Muscle Beach Venice: the ${E[2]}`, MBV_FACTS[mbvK++ % MBV_FACTS.length]); } }; }
 function buildMBV(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), conc = std(0xb9b3a4, .85), steel = std(0xa8adb0, .35, .7), blue = std(0x273a80, .5), black = std(0x23282c, .6), pad = std(0x2f5fb0, .7), tile = std(0xaebfd4, .35, .25), dark = std(0x1d2022, .9);
   const at = (ge, m, s, t, y, ry = 0) => { const me = new THREE.Mesh(ge, m); me.position.set(...P3(s, t, y)); me.rotation.y = ry; me.castShadow = true; grp.add(me); return me; }, G = landH(180, 3495), flat = (P, m, y, N = 8) => { const pos = []; for (let i = 0; i < P.length - 2; i++){ const A = P[0], B = P[i + 1], C = P[i + 2], V = (u, v) => { const s = A[0] + (B[0] - A[0])*u + (C[0] - A[0])*v, t = A[1] + (B[1] - A[1])*u + (C[1] - A[1])*v; return P3(s, t, landH(s, t) + y); }; for (let a = 0; a < N; a++) for (let b = 0; b < N - a; b++){ pos.push(...V(a/N, b/N), ...V((a + 1)/N, b/N), ...V(a/N, (b + 1)/N)); if (b < N - a - 1) pos.push(...V((a + 1)/N, b/N), ...V((a + 1)/N, (b + 1)/N), ...V(a/N, (b + 1)/N)); } }
@@ -6218,10 +6302,12 @@ function packGround(pk, x, y){ const h = packE(pk, x, y), m = packMask(pk, x, y)
   return r; }   // (the water lies about a meter and a half below the banks)
 function packBld(pk, x, y){ const L = pk.cells.get(Math.floor(x/25) + ',' + Math.floor(y/25)); if (!L) return null; for (const b of L){ const B = b.box; if (x > B[0] && x < B[2] && y > B[1] && y < B[3] && inPoly(b.p, x, y)) return b; } return null; }
 function placeWalkH(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt(P, x, y); if (!pk) return -6; if (!pk.data){ loadPack(pk); return 60; }
+  const pr = packRoomAt(pk, x, y, false); if (pr){ const [d] = roomDW(pr, x, y); return d > 0 ? packRoomH(pr, x, y) : packGround(pk, x, y); }
   let h = packGround(pk, x, y); const b = packBld(pk, x, y); if (b && b.top > h) h = b.top;
-  for (const d of pk.decks || []) if (inPoly(d.p, x, y) && !(d.h - h > 2.2 && walkRef < d.h - 1.2)) h = Math.max(h, d.h);   // (Kiyomizu's stage)
+  for (const d of pk.decks || []) if (inPoly(d.p, x, y) && !(d.h - h > 2.2 && walkRef < d.h - 1.2)) h = Math.max(h, d.h);
   return h; }
 function placeName(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt(P, x, y); if (!pk?.data) return P.name;
+  const pr = packRoomAt(pk, x, y, true); if (pr) return pr.nj && pr.name !== pr.nj ? `${pr.name} · ${pr.nj}` : pr.name;
   if (pk.data.marks){ let bm = null, bd2 = 30; for (const m of pk.data.marks){ const d = Math.hypot(m.x - x, m.y - y); if (d < bd2){ bd2 = d; bm = m; } } if (bm) return bm.n.replace(/\s*\(.*?\)/g, '').split(/[:,]/)[0]; const bb = packBld(pk, x, y); if (bb?.n) return bb.n; }
   let best = null, bd = 14; for (const r of pk.named || []){ if (x < r.box[0] - 14 || x > r.box[2] + 14 || y < r.box[1] - 14 || y > r.box[3] + 14) continue; for (let i = 0; i < r.p.length - 1; i++){ const d = segD(x, y, r.p[i], r.p[i + 1]); if (d < bd){ bd = d; best = r; } } }
   return best ? (best.nj && best.n && best.nj !== best.n ? `${best.n} · ${best.nj}` : best.n || best.nj) : pk.name; }
@@ -6263,7 +6349,292 @@ function prepPack(pk, D){ pk.data = D; D.E.h = Float32Array.from(D.E.h); const [
     B.top = B.base + B.h + .3; pk.blds.push(B);
     if (B.canopy) continue;
     for (let i = Math.floor(x0/25); i <= Math.floor(x1/25); i++) for (let j = Math.floor(y0/25); j <= Math.floor(y1/25); j++){ const k = i + ',' + j; (pk.cells.get(k) || pk.cells.set(k, []).get(k)).push(B); } }
-  pk.named = (D.rd || []).filter(r => (r.n || r.nj) && r.p?.length > 1).map(r => ({ ...r, box: [Math.min(...r.p.map(q => q[0])), Math.min(...r.p.map(q => q[1])), Math.max(...r.p.map(q => q[0])), Math.max(...r.p.map(q => q[1]))] })); }
+  pk.named = (D.rd || []).filter(r => (r.n || r.nj) && r.p?.length > 1).map(r => ({ ...r, box: [Math.min(...r.p.map(q => q[0])), Math.min(...r.p.map(q => q[1])), Math.max(...r.p.map(q => q[0])), Math.max(...r.p.map(q => q[1]))] }));
+  prepPackRooms(pk, D); }
+/* ---------- Portable Walk-In Interiors for Faraway PLACES & SF_SOMA ----------
+   Automatically carves real walk-in shop rooms behind street-facing OSM POIs in any place pack (plus optional explicit D.rooms
+   entries in pack JSONs), with wall cutouts, glass fronts, open doors, category furniture, solid 20 cm grids, world-meter seating,
+   counters, regional menus, and ceiling camera clamping — using merged vertex-colored buffers (zero per-room textures for iPad). */
+const PACK_SHOP_CAT = { restaurant: 'food', fast_food: 'food', bar: 'food', pub: 'food', deli: 'food', seafood: 'food', butcher: 'food', spices: 'food',
+  cafe: 'cafe', tea: 'cafe', beverages: 'cafe', coffee: 'cafe', bakery: 'bakery', pastry: 'bakery',
+  confectionery: 'candy', chocolate: 'candy', candy: 'candy', ice_cream: 'icecream',
+  clothes: 'clothes', kimono: 'clothes', bag: 'clothes', department_store: 'clothes', fashion: 'clothes',
+  shoes: 'shoes', optician: 'shades', sunglasses: 'shades', books: 'books', stationery: 'books',
+  toys: 'toys', beauty: 'beauty', cosmetics: 'beauty', chemist: 'beauty',
+  mobile_phone: 'tech', electronics: 'tech', computer: 'tech',
+  convenience: 'convenience', supermarket: 'convenience', greengrocer: 'convenience',
+  gift: 'gift', souvenir: 'gift', craft: 'gift', handicraft: 'gift', antiques: 'gift', jewelry: 'gift', florist: 'gift', variety_store: 'gift', variety: 'gift', art: 'gift',
+  gallery: 'gallery', museum: 'gallery', cinema: 'movies', theatre: 'theatre' };
+const packCatOf = k => PACK_SHOP_CAT[String(k || '').toLowerCase().replace(/^shop_/, '')] || null;
+const roomXY = (r, d, w) => [r.ox + r.nx*d + r.ux*w, r.oy + r.ny*d + r.uy*w];
+const roomDW = (r, x, y) => { const dx = x - r.ox, dy = y - r.oy; return [dx*r.nx + dy*r.ny, dx*r.ux + dy*r.uy]; };
+function packAtWorld(wx, wz){
+  if (typeof sfSomaAt === 'function' && sfSomaAt(wx, wz)) return SF_SOMA.packs[0];
+  const P = placeAtX(wx); if (!P) return null;
+  const [x, y] = placeLocal(P, wx, wz); return packAt(P, x, y);
+}
+function packRoomAt(pk, x, y, inside){
+  if (!pk?.roomCells) return null;
+  const L = pk.roomCells.get(Math.floor(x/25) + ',' + Math.floor(y/25)); if (!L) return null;
+  for (const r of L){
+    const [d, w] = roomDW(r, x, y);
+    if (d >= .15 && d <= r.D && w > .2 && w < r.W - .2) return r;
+    if (!inside && d > -.5 && d < 2.2 && Math.abs(w - r.door) < (r.dw || .95) + .1) return r;
+  }
+  return null;
+}
+function packRoomAtWorld(wx, wz, inside){
+  const pk = packAtWorld(wx, wz); if (!pk?.roomCells) return null;
+  const [x, y] = placeLocal(pk.place, wx, wz); return packRoomAt(pk, x, y, inside);
+}
+function packRoomH(r, x, y){
+  const [d, w] = roomDW(r, x, y), G = r.grid;
+  let top = 0; if (G){ const i = Math.floor(d/.2), j = Math.floor(w/.2); if (i >= 0 && j >= 0 && i < G.n && j < G.m) top = G.top[i*G.m + j]; }
+  return (r.door0 != null && d < 1 ? lerp(r.door0, r.floor, clamp(d, 0, 1)) : r.floor) + top;
+}
+function anyRoomAt(ux, uy, inside){
+  const [s, t] = landST(ux, uy);
+  if (s >= PROM.s0 - 47 && s <= PROM.s1 + 47 && t >= PROM.t0 && t <= PROM.t1){ const r = roomAt(s, t, inside); if (r) return r; }
+  return packRoomAtWorld(ux*U, uy*U, inside);
+}
+function packWallHOf(P, b){
+  const getty = P.style === 'getty', dis = P.style === 'disney';
+  const rk = P.style === 'sf' ? 'flat' : dis ? (b.k === 'house' ? 'clay' : 'flat') : getty ? (/getty|parking/.test(b.k) ? 'white' : 'clay') : b.roofk || (b.k === 'shrine' ? 'bark' : b.k === 'apartments' || (b.h > 11 && b.k !== 'temple') ? 'flat' : 'tile');
+  return Math.max(2.4, rk === 'flat' || rk === 'white' ? b.h : b.k === 'temple' || b.k === 'shrine' || b.k === 'gate' ? b.h*.42 : b.h*.62);
+}
+function prepPackRooms(pk, D){
+  pk.rooms = []; pk.roomCells = new Map(); pk.fronts = []; pk.roomByPoi = new Map();
+  const P = pk.place, rdCells = new Map();
+  for (const r of D.rd || []){ if (!r.p || r.p.length < 2 || /motorway|trunk/.test(r.c || '')) continue;
+    for (let i = 0; i < r.p.length - 1; i++){ const a = r.p[i], c = r.p[i + 1];
+      const i0 = Math.floor(Math.min(a[0], c[0])/25), i1 = Math.floor(Math.max(a[0], c[0])/25), j0 = Math.floor(Math.min(a[1], c[1])/25), j1 = Math.floor(Math.max(a[1], c[1])/25);
+      for (let gx = i0; gx <= i1; gx++) for (let gy = j0; gy <= j1; gy++){ const k = gx + ',' + gy; (rdCells.get(k) || rdCells.set(k, []).get(k)).push([a, c]); } } }
+  const nearRoad = (x, y, rad) => { const gx = Math.floor(x/25), gy = Math.floor(y/25);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const [a, c] of rdCells.get((gx + dx) + ',' + (gy + dy)) || []) if (segD(x, y, a, c) < rad) return true;
+    return false; };
+  const cands = [], seenName = [];
+  for (const er of D.rooms || []) if (er && er.name) cands.push({ name: er.name, nj: er.nj || '', x: er.x, y: er.y, cat: er.cat || 'gift', custom: er, prio: -1000 });
+  const [bx, by] = pk.booth || [0, 0];
+  for (const q of D.poi || []){
+    const name = q.n || q.nj; if (!name) continue;
+    const cat = packCatOf(q.k); if (!cat) continue;
+    if (seenName.some(s => s[0] === name && Math.hypot(s[1] - q.x, s[2] - q.y) < 15)) continue;
+    seenName.push([name, q.x, q.y]);
+    const dist = Math.hypot(q.x - bx, q.y - by), prio = (BRAND_MENU[name] ? -200 : 0) + dist;
+    cands.push({ name, nj: q.nj || '', x: q.x, y: q.y, cat, poi: q, prio });
+  }
+  cands.sort((a, b) => a.prio - b.prio);
+  const byEdge = new Map();
+  const findHost = (x, y) => {
+    let b = packBld(pk, x, y); if (b) return b;
+    const gx = Math.floor(x/25), gy = Math.floor(y/25); let best = null, bd = 6;
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const q of pk.cells.get((gx + dx) + ',' + (gy + dy)) || []){
+      const B = q.box; if (x < B[0] - 6 || x > B[2] + 6 || y < B[1] - 6 || y > B[3] + 6) continue;
+      for (let i = 0; i < q.p.length; i++){ const d = segD(x, y, q.p[i], q.p[(i + 1) % q.p.length]); if (d < bd){ bd = d; best = q; } }
+    }
+    return best;
+  };
+  for (const c of cands){
+    const b = findHost(c.x, c.y);
+    if (!b || b.mq || b.hero || b.canopy || b.k === 'pagoda'){ pk.fronts.push({ name: c.name, nj: c.nj, cat: c.cat, x: c.x, y: c.y, menu: c.custom?.menu }); continue; }
+    const wallH = packWallHOf(P, b);
+    if (wallH < 3.2){ pk.fronts.push({ name: c.name, nj: c.nj, cat: c.cat, x: c.x, y: c.y, menu: c.custom?.menu }); continue; }
+    let bestE = null, bestSc = 1e9;
+    for (let i = 0; i < b.p.length; i++){
+      const A = b.p[i], B2 = b.p[(i + 1) % b.p.length], dx = B2[0] - A[0], dy = B2[1] - A[1], L = Math.hypot(dx, dy);
+      if (L < 3.6) continue;
+      let nx = -dy/L, ny = dx/L;
+      const mx = (A[0] + B2[0])/2, my = (A[1] + B2[1])/2;
+      if (!inPoly(b.p, mx + nx*.25, my + ny*.25)){ nx = -nx; ny = -ny; if (!inPoly(b.p, mx + nx*.25, my + ny*.25)) continue; }
+      const f = clamp(((c.x - A[0])*dx + (c.y - A[1])*dy)/(L*L), 0, 1), px = A[0] + dx*f, py = A[1] + dy*f, dPoi = Math.hypot(c.x - px, c.y - py);
+      if (packBld(pk, px - nx*1.3, py - ny*1.3) || packMask(pk, px - nx*1.3, py - ny*1.3) === 1) continue;
+      const sc = dPoi + (nearRoad(px - nx*4.5, py - ny*4.5, 11) ? 0 : 30);
+      if (sc < bestSc){ bestSc = sc; bestE = { i, A, B2, L, nx, ny, f }; }
+    }
+    if (!bestE){ pk.fronts.push({ name: c.name, nj: c.nj, cat: c.cat, x: c.x, y: c.y, menu: c.custom?.menu }); continue; }
+    const key = b.p[0][0].toFixed(1) + ',' + b.p[0][1].toFixed(1) + ':' + bestE.i;
+    let grp = byEdge.get(key); if (!grp) byEdge.set(key, grp = { b, wallH, e: bestE, items: [] });
+    grp.items.push({ ...c, f: bestE.f });
+  }
+  const maxAuto = LOWMEM ? 120 : 240; let autoCount = 0;
+  const edgeGroups = [...byEdge.values()].sort((a, b) => Math.min(...a.items.map(q => q.prio)) - Math.min(...b.items.map(q => q.prio)));
+  const bldUsed = new Map();
+  for (const grp of edgeGroups){
+    const { b, wallH, e } = grp, { A, B2, L, nx, ny } = e;
+    const ux = ny, uy = -nx, dot = (B2[0] - A[0])*ux + (B2[1] - A[1])*uy;
+    const P0 = dot >= 0 ? A : B2, rev = dot < 0;
+    const maxSlots = Math.max(1, Math.floor((L - .6)/4.0));
+    const list = grp.items.sort((x, y) => x.prio - y.prio);
+    const keep = list.slice(0, maxSlots), extra = list.slice(maxSlots);
+    for (const q of extra) pk.fronts.push({ name: q.name, nj: q.nj, cat: q.cat, x: q.x, y: q.y, menu: q.custom?.menu });
+    keep.sort((x, y) => (rev ? y.f - x.f : x.f - y.f));
+    const span = Math.min(L - .6, keep.length*8.5), startU = Math.max(.3, (L - span)/2), slotW = span/keep.length;
+    const prevRooms = bldUsed.get(b) || []; bldUsed.set(b, prevRooms);
+    keep.forEach((c, idx) => {
+      if (!c.custom && autoCount >= maxAuto){ pk.fronts.push({ name: c.name, nj: c.nj, cat: c.cat, x: c.x, y: c.y }); return; }
+      const wantW = clamp(c.custom?.W || slotW - .2, 3.2, Math.min(8.5, slotW));
+      const wantD = clamp(c.custom?.D || 8.5, 4, 12);
+      const uMid = startU + (idx + .5)*slotW;
+      let W = wantW, D2 = 0, u0 = uMid - W/2;
+      const fits = (uStart, ww, dd) => {
+        const ox = P0[0] + ux*uStart, oy = P0[1] + uy*uStart;
+        for (const wf of [.15, .35, .5, .65, .85]){
+          const px = ox + nx*dd + ux*ww*wf, py = oy + ny*dd + uy*ww*wf;
+          if (!inPoly(b.p, px, py)) return false;
+          for (const pr of prevRooms){ const [pd, pw] = roomDW(pr, px, py); if (pd > -.2 && pd < pr.D + .2 && pw > -.2 && pw < pr.W + .2) return false; }
+        }
+        return true;
+      };
+      for (let tries = 0; tries < 3 && D2 < 3.8; tries++){
+        W = clamp(wantW*(1 - tries*.18), 3.2, slotW); u0 = clamp(uMid - W/2, .25, L - .25 - W); D2 = 0;
+        for (let dd = .6; dd <= wantD + .4; dd += .5){ if (fits(u0, W, dd)) D2 = dd; else break; }
+        D2 = Math.min(wantD, D2 - .35);
+      }
+      if (D2 < 3.8){ pk.fronts.push({ name: c.name, nj: c.nj, cat: c.cat, x: c.x, y: c.y, menu: c.custom?.menu }); return; }
+      const ox = P0[0] + ux*u0, oy = P0[1] + uy*u0, door = W/2;
+      const doorH = packGround(pk, ox - nx*.7 + ux*door, oy - ny*.7 + uy*door);
+      let maxG = doorH, goodD = D2;
+      for (let dd = 1; dd <= D2; dd += 1){
+        let stepMax = doorH;
+        for (const wf of [.15, .5, .85]) stepMax = Math.max(stepMax, packGround(pk, ox + nx*dd + ux*W*wf, oy + ny*dd + uy*W*wf));
+        if (stepMax - doorH > 1.25){ goodD = dd - 1; break; }
+        maxG = Math.max(maxG, stepMax);
+      }
+      if (goodD < 3.6){ pk.fronts.push({ name: c.name, nj: c.nj, cat: c.cat, x: c.x, y: c.y, menu: c.custom?.menu }); return; }
+      D2 = goodD;
+      const floor = Math.max(-.25, doorH, maxG + .08);
+      const ceil = Math.min(c.custom?.ceil || 3.45, b.base + wallH - floor - .08);
+      if (ceil < 2.7){ pk.fronts.push({ name: c.name, nj: c.nj, cat: c.cat, x: c.x, y: c.y, menu: c.custom?.menu }); return; }
+      const f0 = rev ? (L - (u0 + W))/L : u0/L, f1 = rev ? (L - u0)/L : (u0 + W)/L;
+      const cs = [[0, 0], [D2, 0], [D2, W], [0, W]].map(([dd, ww]) => [ox + nx*dd + ux*ww, oy + ny*dd + uy*ww]);
+      const r = { id: pk.id + '_' + pk.rooms.length, i: pk.rooms.length, pk, placeStyle: P.style || '', name: c.name, nj: c.nj, cat: c.cat, kind: /food|cafe|bakery|icecream/.test(c.cat) ? 1 : c.cat === 'movies' ? 2 : 0, menu: c.custom?.menu || null,
+        ox, oy, nx, ny, ux, uy, W, D: D2, door, dw: Math.min(.95, W*.32), floor, door0: floor > doorH + .05 ? Math.max(-.25, doorH) : null, ceil, f0, f1, edgeIdx: e.i,
+        box: [Math.min(...cs.map(q => q[0])), Math.min(...cs.map(q => q[1])), Math.max(...cs.map(q => q[0])), Math.max(...cs.map(q => q[1]))], grid: null };
+      pk.rooms.push(r); prevRooms.push(r); if (!c.custom) autoCount++;
+      if (c.poi) pk.roomByPoi.set(c.poi, r);
+      (b.rooms || (b.rooms = {}))[e.i] = [...(b.rooms?.[e.i] || []), r];
+      for (let gx = Math.floor((r.box[0] - 2)/25); gx <= Math.floor((r.box[2] + 2)/25); gx++)
+        for (let gy = Math.floor((r.box[1] - 2)/25); gy <= Math.floor((r.box[3] + 2)/25); gy++){
+          const k = gx + ',' + gy; (pk.roomCells.get(k) || pk.roomCells.set(k, []).get(k)).push(r); }
+    });
+  }
+}
+let PACK_OPEN_TEX = null;
+function buildPackRooms(pk, g, W3){
+  if (!pk.rooms?.length) return;
+  const col = new THREE.Color(), shell = { p: [], c: [] }, props = { p: [], c: [] }, lit = [], fr = { p: [], c: [] }, clear = [];
+  const pushQ = (buf, verts, hex) => { col.setHex(hex); for (const v of [verts[0], verts[1], verts[2], verts[0], verts[2], verts[3]]){ buf.p.push(...v); buf.c.push(col.r, col.g, col.b); } };
+  const P3r = (r, d, w, y) => W3(r.ox + r.nx*d + r.ux*w, r.oy + r.ny*d + r.uy*w, y);
+  const box = (buf, r, da, db, wa, wb, ha, hb, hex, solid) => {
+    const a = P3r(r, da, wa, ha), b = P3r(r, db, wa, ha), c = P3r(r, db, wb, ha), d = P3r(r, da, wb, ha);
+    const e = P3r(r, da, wa, hb), f = P3r(r, db, wa, hb), g2 = P3r(r, db, wb, hb), h = P3r(r, da, wb, hb);
+    pushQ(buf, [a, b, f, e], hex); pushQ(buf, [b, c, g2, f], hex); pushQ(buf, [c, d, h, g2], hex); pushQ(buf, [d, a, e, h], hex);
+    pushQ(buf, [e, f, g2, h], hex);
+    if (solid && r.grid && ha - r.floor < 1.9){
+      const G = r.grid, P = .16, i0 = Math.max(0, Math.floor((da - P)/.2)), i1 = Math.min(G.n - 1, Math.floor((db + P)/.2));
+      const j0 = Math.max(0, Math.floor((wa - P)/.2)), j1 = Math.min(G.m - 1, Math.floor((wb + P)/.2)), topH = hb - r.floor;
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (topH > G.top[i*G.m + j]) G.top[i*G.m + j] = topH;
+    }
+  };
+  const openPos = [], openUv = [];
+  for (const r of pk.rooms){
+    const W = r.W, D = r.D, y0 = r.floor, y1 = y0 + r.ceil, R = mulberry(r.i*919 + 17);
+    const gn = Math.ceil(D/.2) + 1, gm = Math.ceil(W/.2) + 1;
+    r.grid = { n: gn, m: gm, top: new Float32Array(gn*gm) };
+    const pal = { clothes: [0xf4f0e8, 0xd8c8b0], shoes: [0xebe8e0, 0x3b3d42], food: [0xf2e6d4, 0x8f6b4a], cafe: [0xf0e4d2, 0x7b563a], bakery: [0xf7e6dc, 0xc9a070], icecream: [0xfcebf2, 0xe8d8c4], books: [0xefe5d4, 0x7c5a3a], tech: [0xf6f7f9, 0xdadce0], toys: [0xfff5d6, 0x4fa3d9], candy: [0xffe4f0, 0xf2c230], beauty: [0xf8eef5, 0xe6d8e0], shades: [0xeff3f7, 0x5c6873], convenience: [0xf2f4f0, 0xd4d8d2], gallery: [0xf8f8f6, 0xe4e0d8], movies: [0x2a2434, 0x6b222a], theatre: [0x302430, 0x6b222a], gift: [0xf4ece0, 0xc9b48c] }[r.cat] || [0xf2ece2, 0xcabca4];
+    const [wCol, fCol] = pal, ky = r.placeStyle === 'kyoto';
+    /* Shell: floor, ceiling, back wall, side walls */
+    pushQ(shell, [P3r(r, 0, 0, y0), P3r(r, D, 0, y0), P3r(r, D, W, y0), P3r(r, 0, W, y0)], ky ? 0x9b7a54 : fCol);
+    pushQ(shell, [P3r(r, 0, 0, y1), P3r(r, 0, W, y1), P3r(r, D, W, y1), P3r(r, D, 0, y1)], ky ? 0x5e4734 : 0xf2f0eb);
+    pushQ(shell, [P3r(r, D, 0, y0), P3r(r, D, W, y0), P3r(r, D, W, y1), P3r(r, D, 0, y1)], ky && r.cat !== 'convenience' ? 0xe9e0cc : wCol);
+    pushQ(shell, [P3r(r, 0, 0, y0), P3r(r, D, 0, y0), P3r(r, D, 0, y1), P3r(r, 0, 0, y1)], ky && r.cat !== 'convenience' ? 0xe4dac4 : wCol);
+    pushQ(shell, [P3r(r, D, W, y0), P3r(r, 0, W, y0), P3r(r, 0, W, y1), P3r(r, D, W, y1)], ky && r.cat !== 'convenience' ? 0xe4dac4 : wCol);
+    if (r.door0 != null){ pushQ(shell, [P3r(r, 0, r.door - r.dw, r.door0), P3r(r, 1, r.door - r.dw, y0), P3r(r, 1, r.door + r.dw, y0), P3r(r, 0, r.door + r.dw, r.door0)], 0xb9b4aa); }
+    /* Ceiling light strip */
+    const lw = Math.min(W*.55, 2.2), lm = W/2;
+    for (let dd = 1.6; dd < D - 1; dd += 2.8){ const q = [P3r(r, dd - .22, lm - lw/2, y1 - .02), P3r(r, dd + .22, lm - lw/2, y1 - .02), P3r(r, dd + .22, lm + lw/2, y1 - .02), P3r(r, dd - .22, lm + lw/2, y1 - .02)]; lit.push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]); }
+    /* Storefront glass, doorframe, open door leaf, doormat, OPEN sign */
+    const d0 = Math.max(.2, r.door - r.dw), d1 = Math.min(W - .2, r.door + r.dw), fHex = ky ? 0x4b3526 : 0x2b3036;
+    box(fr, r, -.06, .08, 0, W, y1 - .14, y1, fHex, false);
+    for (const wx of [0, d0, d1, W - .08]) box(fr, r, -.06, .08, wx, wx + .08, y0, y1, fHex, false);
+    box(fr, r, -.06, .08, d0, d1, y0 + 2.25, y0 + 2.35, fHex, false);
+    box(fr, r, .05, .95, d0, d0 + .06, y0 + .02, y0 + 2.22, fHex, false);   /* propped-open door leaf */
+    box(fr, r, -.1, .45, r.door - .55, r.door + .55, y0, y0 + .03, 0x4d4741, false);   /* doormat */
+    for (const [wa, wb] of [[.08, d0], [d1, W - .08]]) if (wb - wa > .15){
+      const q = [P3r(r, .01, wa, y0 + .05), P3r(r, .01, wb, y0 + .05), P3r(r, .01, wb, y1 - .14), P3r(r, .01, wa, y1 - .14)];
+      clear.push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]);
+    }
+    const oA = P3r(r, -.08, Math.min(W - .55, d1 + .1), y0 + 1.5), oB = P3r(r, -.08, Math.min(W - .15, d1 + .5), y0 + 1.5), oC = P3r(r, -.08, Math.min(W - .15, d1 + .5), y0 + 1.66), oD = P3r(r, -.08, Math.min(W - .55, d1 + .1), y0 + 1.66);
+    openPos.push(...oA, ...oB, ...oC, ...oA, ...oC, ...oD); openUv.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1);
+    /* Back counter + register + cashier */
+    const cd = Math.max(2.1, D - 1.55), cw0 = Math.max(.35, W*.14), cw1 = Math.min(W - .35, W*.86);
+    box(props, r, cd - .38, cd + .38, cw0, cw1, y0, y0 + .96, ky ? 0x6f4d32 : 0x5c4a3a, true);
+    box(props, r, cd - .4, cd + .4, cw0 - .03, cw1 + .03, y0 + .96, y0 + 1.02, 0xe8e2d6, true);
+    box(props, r, cd - .12, cd + .14, (cw0 + cw1)/2 - .16, (cw0 + cw1)/2 + .16, y0 + 1.02, y0 + 1.24, 0x22262a, false);
+    /* Cashier figure behind counter */
+    const csW = (cw0 + cw1)/2, csD = Math.min(D - .35, cd + .72);
+    box(props, r, csD - .14, csD + .14, csW - .18, csW + .18, y0 + .72, y0 + 1.38, [0x2b5d8a, 0x7b2d3b, 0x2e6b4e, 0x3b3532][r.i % 4], false);
+    box(props, r, csD - .1, csD + .1, csW - .1, csW + .1, y0 + 1.4, y0 + 1.64, 0xf1c27d, false);
+    /* Category-specific interior props */
+    const stopD = Math.max(1.4, cd - 1.5);
+    if (r.cat === 'food' || r.cat === 'cafe' || r.cat === 'bakery' || r.cat === 'icecream'){
+      const cols = W >= 5.2 ? [W*.26, W*.74] : [W*.5];
+      for (let dd = 1.6; dd < stopD; dd += 2.1) for (const tw of cols){
+        box(props, r, dd - .42, dd + .42, tw - .42, tw + .42, y0 + .72, y0 + .78, 0x8a6442, true);
+        box(props, r, dd - .07, dd + .07, tw - .07, tw + .07, y0, y0 + .72, 0x3a3d40, true);
+        for (const sd of [-.68, .68]){
+          box(props, r, dd + sd - .17, dd + sd + .17, tw - .17, tw + .17, y0, y0 + .46, 0x5c4636, true);
+          const [sx, , sz] = P3r(r, dd + sd, tw, y0), [fx, , fz] = P3r(r, dd, tw, y0), fl = Math.hypot(fx - sx, fz - sz) || 1;
+          addSeat(sx, sz, { y: y0 + .48, f: [(fx - sx)/fl, (fz - sz)/fl], order: openStoreHere });
+        }
+      }
+    } else if (r.cat === 'clothes' || r.cat === 'shoes' || r.cat === 'shades'){
+      const colors = [0xd64545, 0x2e6fb3, 0x3b8c5a, 0xe8b838, 0x2a2c30, 0xe8e4dc, 0xc76b98];
+      for (const sideW of [.22, W - .42]) for (let dd = 1.1; dd < stopD; dd += 1.45){
+        box(props, r, dd - .55, dd + .55, sideW, sideW + .28, y0, y0 + 1.85, 0xdcd6cc, true);
+        box(props, r, dd - .45, dd + .45, sideW + .02, sideW + .26, y0 + .9, y0 + 1.55, colors[(r.i + Math.floor(dd*3)) % colors.length], false);
+      }
+      if (W >= 4.4) for (let dd = 1.8; dd < stopD; dd += 2.2){
+        box(props, r, dd - .45, dd + .45, W/2 - .55, W/2 + .55, y0, y0 + .82, 0xc9b89c, true);
+        box(props, r, dd - .32, dd + .32, W/2 - .4, W/2 + .4, y0 + .82, y0 + 1.0, colors[(r.i + Math.floor(dd*5)) % colors.length], false);
+      }
+    } else if (r.cat === 'books' || r.cat === 'convenience' || r.cat === 'toys' || r.cat === 'candy'){
+      const sCol = r.cat === 'books' ? 0x6b4a2e : r.cat === 'candy' ? 0xf27ca4 : 0xd8dce0;
+      const bCols = [0xc9413a, 0x2f6fb3, 0x3b8c5a, 0xf2c230, 0x8a4baf, 0xe87a2e];
+      for (const sideW of [.18, W - .5]) for (let dd = 1.1; dd < stopD; dd += 1.6){
+        box(props, r, dd - .65, dd + .65, sideW, sideW + .32, y0, y0 + 1.9, sCol, true);
+        for (const sy of [.5, 1.0, 1.5]) box(props, r, dd - .56, dd + .56, sideW + .03, sideW + .29, y0 + sy, y0 + sy + .28, bCols[(r.i + Math.floor(dd*4 + sy*3)) % bCols.length], false);
+      }
+      if (W >= 4.8) for (let dd = 2.0; dd < stopD; dd += 2.2) box(props, r, dd - .55, dd + .55, W/2 - .35, W/2 + .35, y0, y0 + 1.35, sCol, true);
+    } else {
+      /* gift, tech, beauty, gallery, movies, theatre */
+      const dCol = r.cat === 'tech' ? 0xd9c2a0 : r.cat === 'gallery' ? 0xf4f4f2 : 0xa38564;
+      for (let dd = 1.7; dd < stopD; dd += 2.1){
+        box(props, r, dd - .45, dd + .45, W/2 - .65, W/2 + .65, y0, y0 + .85, dCol, true);
+        box(props, r, dd - .3, dd + .3, W/2 - .45, W/2 + .45, y0 + .85, y0 + 1.02, [0x45a3d9, 0xe87a5a, 0xf2c230, 0x6bbf8a][(r.i + Math.floor(dd)) % 4], false);
+      }
+    }
+  }
+  const addVC = (buf, rough, met = 0) => { if (!buf.p.length) return; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(buf.p, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(buf.c, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: met, side: THREE.DoubleSide })); m.receiveShadow = true; g.add(m); };
+  addVC(shell, .85); addVC(props, .65); addVC(fr, .45, .25);
+  if (lit.length){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(lit, 3)); g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xfff8e6, side: THREE.DoubleSide }))); }
+  if (clear.length){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(clear, 3)); g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x9fd8f0, transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false }))); }
+  if (openPos.length){
+    if (!PACK_OPEN_TEX) PACK_OPEN_TEX = canvasTex(128, 48, (x, w, h) => { x.fillStyle = '#c62828'; x.fillRect(0, 0, w, h); x.strokeStyle = '#ffffff'; x.lineWidth = 4; x.strokeRect(4, 4, w - 8, h - 8); x.fillStyle = '#ffffff'; x.font = 'bold 28px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('OPEN', w/2, h/2 + 2); }, false, true);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(openPos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(openUv, 2));
+    g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: PACK_OPEN_TEX, side: THREE.DoubleSide })));
+  }
+}
+function placeDo(o){
+  if (!o?.onLand || o.workout || o.car) return null;
+  const pk = packAtWorld(o.x*U, o.y*U); if (!pk?.fronts?.length) return null;
+  const [x, y] = placeLocal(pk.place, o.x*U, o.y*U);
+  let best = null, bd = 2.6;
+  for (const F of pk.fronts){ const d = Math.hypot(F.x - x, F.y - y); if (d < bd){ bd = d; best = F; } }
+  if (!best) return null;
+  const lbl = best.cat === 'food' || best.cat === 'cafe' ? `🍴 ${best.name}` : `🛍️ ${best.name}`;
+  return { label: lbl, go: () => { openPlaceMenu(best.name, best.cat); if (best.menu) { storeAt.menu = best.menu; renderStore(); } } };
+}
 const ROADW_P = { motorway: 16, trunk: 15, primary: 13, secondary: 11, tertiary: 8.5, residential: 5.5, unclassified: 5, living_street: 4, service: 3.6, pedestrian: 5, footway: 2.4, path: 1.8, steps: 2.4, cycleway: 2.4, track: 3 };
 const roadW = r => (+r.w > 0 && +r.w < 40 ? +r.w : ROADW_P[r.c] || 4);
 const placeTex = {};
@@ -6368,10 +6739,26 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
       if (b.k === 'pagoda'){ const n = b.h > 30 ? 5 : 3, cx = (b.box[0] + b.box[2])/2, cy = (b.box[1] + b.box[3])/2, half = Math.min(b.box[2] - b.box[0], b.box[3] - b.box[1])/2, th = b.h/(n + .8);   // (a pagoda: a stack of shrinking stories, each with its own wide roof, and the spire on top)
         for (let k = 0; k < n; k++){ const hw = half*(1 - k*.08), y0 = b.base + k*th, q = new THREE.BoxGeometry(hw*1.5, th*.62, hw*1.5); q.translate(...W3(cx, cy, y0 + th*.31)); push(T, /Yasaka|Hokan|八坂|法観/.test((b.n || '') + (b.nj || '')) ? 'g:darkwood' : 'g:vermilion', q);   /* (Kiyomizu's pagoda is vermilion; the Yasaka Pagoda is dark old wood) */ const r = new THREE.ConeGeometry(hw*1.55, th*.42, 4, 1); r.rotateY(Math.PI/4); r.translate(...W3(cx, cy, y0 + th*.62 + th*.21)); push(T, 'r:tile', r); }
         const sp = new THREE.CylinderGeometry(.18, .25, th*.8, 6); sp.translate(...W3(cx, cy, b.base + n*th + th*.4)); push(T, 'r:bronze', sp); continue; }
-      const H = Math.max(2.4, rk === 'flat' || rk === 'white' ? b.h : b.k === 'temple' || b.k === 'shrine' || b.k === 'gate' ? b.h*.42 : b.h*.62), wall = []; let along = 0;   // (temple halls are mostly roof)
-      for (let i = 0; i < p.length; i++){ const a = p[i], c = p[(i + 1) % p.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L < .05) continue; const A0 = W3(a[0], a[1], b.base), A1 = W3(a[0], a[1], b.base + H), B0 = W3(c[0], c[1], b.base), B1 = W3(c[0], c[1], b.base + H), u0 = along/3, u1 = (along + L)/3, v1 = wk === 'koshi' ? 1 : (H + .3)/3;   // (a machiya front fills its whole wall, top to bottom)
-        wall.push([...A0, ...B0, ...B1, ...A0, ...B1, ...A1], [u0, 0, u1, 0, u1, v1, u0, 0, u1, v1, u0, v1]); along += L; }
-      if (getty && b.k === 'getty'){ const f = /Pavilion|Entrance|Auditorium|Arrival/.test(b.n || '') ? .66 : .3, Hm = H*f, lo = [], up = []; along = 0;   // (the Getty: rough-cut travertine below, off-white enamelled aluminium panels above; the museum is mostly stone, the institutes mostly panels)
+      const H = Math.max(2.4, rk === 'flat' || rk === 'white' ? b.h : b.k === 'temple' || b.k === 'shrine' || b.k === 'gate' ? b.h*.42 : b.h*.62), wall = []; let along = 0;   /* temple halls are mostly roof */
+      const emitEdge = (a, c, L, edgeIdx, emit) => {
+        const rs = b.rooms?.[edgeIdx];
+        if (!rs?.length){ emit(a, c, along, along + L, b.base, b.base + H); along += L; return; }
+        const sorted = [...rs].sort((x, y) => x.f0 - y.f0);
+        let f = 0;
+        for (const r of sorted){
+          if (r.f0 > f + .005){ const p0 = [lerp(a[0], c[0], f), lerp(a[1], c[1], f)], p1 = [lerp(a[0], c[0], r.f0), lerp(a[1], c[1], r.f0)]; emit(p0, p1, along + f*L, along + r.f0*L, b.base, b.base + H); }
+          const y0 = r.floor + r.ceil;
+          if (y0 < b.base + H - .05){ const p0 = [lerp(a[0], c[0], r.f0), lerp(a[1], c[1], r.f0)], p1 = [lerp(a[0], c[0], r.f1), lerp(a[1], c[1], r.f1)]; emit(p0, p1, along + r.f0*L, along + r.f1*L, y0, b.base + H); }
+          f = Math.max(f, r.f1);
+        }
+        if (f < .995){ const p0 = [lerp(a[0], c[0], f), lerp(a[1], c[1], f)]; emit(p0, c, along + f*L, along + L, b.base, b.base + H); }
+        along += L;
+      };
+      for (let i = 0; i < p.length; i++){ const a = p[i], c = p[(i + 1) % p.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L < .05) continue;
+        emitEdge(a, c, L, i, (p0, p1, al0, al1, z0, z1) => {
+          const A0 = W3(p0[0], p0[1], z0), A1 = W3(p0[0], p0[1], z1), B0 = W3(p1[0], p1[1], z0), B1 = W3(p1[0], p1[1], z1), u0 = al0/3, u1 = al1/3, v0 = wk === 'koshi' ? (z0 - b.base)/H : (z0 - b.base)/3, v1 = wk === 'koshi' ? 1 : (z1 - b.base + .3)/3;
+          wall.push([...A0, ...B0, ...B1, ...A0, ...B1, ...A1], [u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1]); }); }
+      if (getty && b.k === 'getty'){ const f = /Pavilion|Entrance|Auditorium|Arrival/.test(b.n || '') ? .66 : .3, Hm = H*f, lo = [], up = []; along = 0;
         for (let i = 0; i < p.length; i++){ const a = p[i], c = p[(i + 1) % p.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L < .05) continue; const u0 = along/3, u1 = (along + L)/3, q = (z0, z1, v1) => [[...W3(a[0], a[1], z0), ...W3(c[0], c[1], z0), ...W3(c[0], c[1], z1), ...W3(a[0], a[1], z0), ...W3(c[0], c[1], z1), ...W3(a[0], a[1], z1)], [u0, 0, u1, 0, u1, v1, u0, 0, u1, v1, u0, v1]];
           lo.push(q(b.base, b.base + Hm, (Hm + .3)/3)); up.push(q(b.base + Hm, b.base + H, (H - Hm)/3)); along += L; }
         (T['w:travertine'] || (T['w:travertine'] = [])).push(...lo); (T['w:enamel'] || (T['w:enamel'] = [])).push(...up); }
@@ -6389,7 +6776,8 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
     if (key.startsWith('w:')){ const pos = [], uv = []; for (const wall of arr) for (let i = 0; i < wall.length; i += 2){ pos.push(...wall[i]); uv.push(...wall[i + 1]); } const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals(); const me = new THREE.Mesh(geo, m); me.castShadow = me.receiveShadow = true; g.add(me); }
     else if (key.startsWith('rf:')){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); geo.computeVertexNormals(); const me = new THREE.Mesh(geo, m); me.castShadow = true; g.add(me); }
     else { const me = new THREE.Mesh(mergeGeometries(arr.map(q => { q = q.index ? q.toNonIndexed() : q; q.deleteAttribute('uv'); return q; })), m); me.castShadow = true; g.add(me); } }
-  tiles.clear();   // (the number lists are in the meshes now: let them go)
+  tiles.clear();
+  buildPackRooms(pk, g, W3);
   // torii: the vermilion gates (from the map's gate points and lines, and Fushimi Inari's tunnels of thousands of them)
   { const spots = [], addT = (x, y, ang, w, h) => spots.push([x, y, ang, w, h]), TR = D.torii && !Array.isArray(D.torii) ? D.torii : { torii: D.torii || [] };
     const roadAng = (x, y) => { let best = 0, bd = 30; for (const r of D.rd || []) for (let i = 0; i < (r.p?.length || 0) - 1; i++){ const a = r.p[i], c = r.p[i + 1]; if (Math.abs(a[0] - x) > 60 || Math.abs(a[1] - y) > 60) continue; const d = segD(x, y, a, c); if (d < bd){ bd = d; best = Math.atan2(c[1] - a[1], c[0] - a[0]); } } return best; };
@@ -6418,10 +6806,19 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
     for (let a = 0; a < list.length; a += 256){ const part = list.slice(a, a + 256), cv = document.createElement('canvas'); cv.width = 2048; cv.height = 2048; const c2 = cv.getContext('2d'), pos = [], uv = [];
       part.forEach((q, i) => { const cx = (i % 8)*256, cy = Math.floor(i/8)*64, pal = [['#f4efe2', '#2b2b2b'], ['#2b2b2b', '#f4efe2'], ['#7b1f2b', '#fff6e0'], ['#1f3b4d', '#ffffff'], ['#e9d8a6', '#3b2412']][(i*7) % 5];
         c2.fillStyle = pal[0]; c2.fillRect(cx + 2, cy + 2, 252, 60); c2.fillStyle = pal[1]; const t = (q.nj || q.n).slice(0, 14); c2.font = `bold ${t.length > 9 ? 26 : 34}px "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif`; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillText(t, cx + 128, cy + 33, 244);
-        const b = packBld(pk, q.x, q.y), ang = (() => { let best = 0, bd = 25; for (const r of D.rd || []) for (let k = 0; k < (r.p?.length || 0) - 1; k++){ const A = r.p[k], C = r.p[k + 1]; if (Math.abs(A[0] - q.x) > 40 || Math.abs(A[1] - q.y) > 40) continue; const d = segD(q.x, q.y, A, C); if (d < bd){ bd = d; best = Math.atan2(C[1] - A[1], C[0] - A[0]); } } return best; })();
-        const h = (b ? b.base : packGround(pk, q.x, q.y)) + 3.2, ux = Math.cos(ang)*1.2, uy = Math.sin(ang)*1.2, cA = W3(q.x - ux, q.y - uy, h - .3), cB = W3(q.x + ux, q.y + uy, h - .3), cC = W3(q.x + ux, q.y + uy, h + .3), cD = W3(q.x - ux, q.y - uy, h + .3), u0 = cx/2048, u1 = (cx + 256)/2048, v0 = 1 - (cy + 64)/2048, v1 = 1 - cy/2048;
+        const wr = pk.roomByPoi?.get(q);
+        let cA, cB, cC, cD;
+        if (wr){
+          const sw = Math.min(2.6, (wr.W - .4)/2), [sx, sy] = roomXY(wr, -.14, wr.W/2), sh = wr.floor + wr.ceil + .35;
+          cA = W3(sx - wr.ux*sw, sy - wr.uy*sw, sh - .32); cB = W3(sx + wr.ux*sw, sy + wr.uy*sw, sh - .32); cC = W3(sx + wr.ux*sw, sy + wr.uy*sw, sh + .32); cD = W3(sx - wr.ux*sw, sy - wr.uy*sw, sh + .32);
+        } else {
+          const b = packBld(pk, q.x, q.y), ang = (() => { let best = 0, bd = 25; for (const r of D.rd || []) for (let k = 0; k < (r.p?.length || 0) - 1; k++){ const A = r.p[k], C = r.p[k + 1]; if (Math.abs(A[0] - q.x) > 40 || Math.abs(A[1] - q.y) > 40) continue; const d = segD(q.x, q.y, A, C); if (d < bd){ bd = d; best = Math.atan2(C[1] - A[1], C[0] - A[0]); } } return best; })();
+          const h = (b ? b.base : packGround(pk, q.x, q.y)) + 3.2, ux = Math.cos(ang)*1.2, uy = Math.sin(ang)*1.2;
+          cA = W3(q.x - ux, q.y - uy, h - .3); cB = W3(q.x + ux, q.y + uy, h - .3); cC = W3(q.x + ux, q.y + uy, h + .3); cD = W3(q.x - ux, q.y - uy, h + .3);
+        }
+        const u0 = cx/2048, u1 = (cx + 256)/2048, v0 = 1 - (cy + 64)/2048, v1 = 1 - cy/2048;
         pos.push(...cA, ...cB, ...cC, ...cA, ...cC, ...cD); uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1); });
-      cv.__text = 2; const tex = new THREE.CanvasTexture(shrinkCanvas(cv)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAXANI; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }))); }
+      cv.__text = 2; const tex = new THREE.CanvasTexture(shrinkCanvas(cv)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAXANI; if (LOWMEM) LEANTEX.push(tex); const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }))); }
     pk.shops = list; }
   // Kiyomizu-dera's stage (butai): about 13 m over the slope, some 200 m² of hinoki boards on a lattice of 18 tall zelkova pillars tied with beams, no nails (the temple's own figures)
   if (pk.id === 'core'){ const sx = (135.785024 - 135.775)*91188, sy = (34.994665 - 35)*110940; let hall = null, bd = 60; for (const b of pk.blds){ const cx = (b.box[0] + b.box[2])/2, cy = (b.box[1] + b.box[3])/2, d = Math.hypot(cx - sx, cy - sy); if (b.k === 'temple' && (b.box[2] - b.box[0])*(b.box[3] - b.box[1]) > 600 && d < bd){ bd = d; hall = b; } }
@@ -9364,7 +9761,8 @@ function buildTongvaPlay(grp, P3){ buildRioBench(grp, P3); const T = TPLAY, H = 
       q.rotateY(Math.PI/2); q.applyMatrix4(m4); q.translate((A.x + B.x)/2, (A.y + B.y)/2, (A.z + B.z)/2); sl.push(q); for (const sd of [-1, 1]){ const r = new THREE.BoxGeometry(len + .02, .18, .05); r.rotateY(Math.PI/2); r.translate(sd*(S.roller ? .37 : .32), .09, 0); r.applyMatrix4(m4); r.translate((A.x + B.x)/2, (A.y + B.y)/2, (A.z + B.z)/2); sl.push(r); } }
     grp.add(new THREE.Mesh(mergeGeometries(sl.map(q => q.toNonIndexed())), M(S.col, .3, .2))); if (S.roller){ const rl = []; for (let k = 0; k < 40; k++){ const f = k/40, ss = lerp(s0, s1, f), tt = lerp(t0, t1, f), q = new THREE.CylinderGeometry(.04, .04, .62, 6); q.rotateX(Math.PI/2); q.translate(...P3(ss, tt, Math.max(H(ss, tt) + .25, lerp(h0, h1, f)) + .06)); rl.push(q); } grp.add(new THREE.Mesh(mergeGeometries(rl.map(q => q.toNonIndexed())), M(0x1e6fd9, .3, .3))); }
     S.path = Array.from({ length: 21 }, (_, k) => { const f = k/20, ss = lerp(s0, s1, f), tt = lerp(t0, t1, f); return [ss, tt, Math.max(H(ss, tt) + .25, lerp(h0, h1, f)) + .1]; });
-    T.acts.push({ s: s0 + 1.2, t: t0, r: 1.3, label: `🛝 Go down ${S.n}`, go: o => { o.workout = { k: 'slide', S, T: 0, dur: L/4.2, x: o.x, y: o.y, sy: S.path[0][2], ex: o.x, ey: o.y, eg: o.gh }; initAudio(); sfx(520, .9, 'sine', .03, 0, -260); } }); }
+    T.acts.push({ s: s0 + 1.2, t: t0, r: 1.4, label: `🛝 Go down ${S.n}`, go: o => startSlide(o, S) }); }
+  addMonkeyBars(grp, P3, { s0: 544, t0: 207, ds: 1, dt: 0, n: 8, h: 2.38, col: 0x2f6fb3, rungCol: 0xffd200, name: 'Tongva Park monkey bars' });
   { const holds = [], cols = [0xffd200, 0x1e6fd9, 0x7b3fb5, 0xd32f2f, 0x2e9d4f]; const R = mulberry(77); for (let k = 0; k < 45; k++){ const s = 517 + R()*12, t = 205 + R()*3.6, q = new THREE.SphereGeometry(.09 + R()*.05, 6, 4); q.scale(1, .5, 1); q.translate(...P3(s, t, H(s, t) + .3)); holds.push([q, cols[k % 5]]); }
     for (const c of cols){ const gs = holds.filter(h => h[1] === c).map(h => h[0].toNonIndexed()); if (gs.length) grp.add(new THREE.Mesh(mergeGeometries(gs), M(c, .6))); } }
   // the splash pad: a square of soft surfacing with ground jets that pulse up and down
@@ -9395,9 +9793,264 @@ function climbFort(o, s, t, up, kind){ initAudio(); if (!up){ banner('🐝 Peeka
   const [x, y] = landXY(s, t); o.workout = { k: 'sit', x, y, sy: landH(s, t) + up + .45, t0: time, ex: o.x, ey: o.y, eg: o.gh }; o.x = x; o.y = y;   /* (sitting up on top: move and you climb back down) */ sfx(392, .12, 'triangle', .04); sfx(523, .15, 'triangle', .04, .1); banner(kind === 'yellow' ? '🧗 Up the net to the top of the yellow fort!' : '🏰 Up in the viewing fort', 'Move to climb back down'); }
 function tplayStep(dt){ const T = TPLAY; if (CAYTON.disc){ CAYTON.spinT = Math.max(0, (CAYTON.spinT || 0) - dt); CAYTON.disc.rotation.y += dt*(.3 + CAYTON.spinT*1.5); } if (CAYTON.glow){ CAYTON.glowT = Math.max(0, (CAYTON.glowT || 0) - dt); CAYTON.glow.material.emissiveIntensity = .2 + CAYTON.glowT*.6; } for (const rk of GETTY_KINETIC){ rk.rotation.y += dt*.25*(1 + Math.sin(Date.now()/1000*.2)); rk.children.forEach((a, i) => a.children[0].rotation.y = Math.sin(Date.now()/1000*.4 + i)*.6); } if (FAIR.koi){ const K = FAIR.koi, tm = Date.now()/1000; for (const q of K.koi){ const a = tm*.35 + q.ph, s2 = K.c[0] + Math.cos(a)*q.r*.9, t2 = K.c[1] + Math.sin(a)*q.r*1.6; q.f.position.set(...K.P3(s2, t2, K.y)); q.f.rotation.y = -a; } } if (T.wf){ const o = ocean, near = o && T.wfAt && Math.hypot(...landST(o.x, o.y).map((v, i) => v - T.wfAt[i])) < 22, gust = .7 + .3*Math.sin(Date.now()/1000*.31); for (const W of T.wf) W.rot.rotation.y += dt*7*W.sp*gust; if (near && Math.random() < dt*.35) sfx([523, 659, 784, 880, 1047][(Math.random()*5)|0], 1.2, 'sine', .012); }   // (the cups spin in the breeze; close by you hear its soft notes)
   if (T.jets){ const tm = Date.now()/1000; for (const J of T.jets){ const k = .5 + .5*Math.sin(tm*1.4 + J.ph), hgt = .2 + 1.4*k*k; J.m.scale.y = hgt; J.m.position.y = J.y0 + hgt/2; } } }
-function slideStep(o, w, dt){ w.T += dt; const f = Math.min(1, w.T/w.dur), P = w.S.path, i = Math.min(P.length - 2, Math.floor(f*(P.length - 1))), u = f*(P.length - 1) - i, a = P[i], b = P[i + 1], s = lerp(a[0], b[0], u), t = lerp(a[1], b[1], u);
-  const [x, y] = landXY(s, t), [x2, y2] = landXY(b[0], b[1]); o.x = x; o.y = y; o.ang = Math.atan2(y2 - y, x2 - x); w.sy = lerp(a[2], b[2], u); o.vx = o.vy = 0; o.walking = false;
-  if (f >= 1){ const [ex, ey] = landXY(P.at(-1)[0] - 1.2, P.at(-1)[1]); w.ex = ex; w.ey = ey; w.eg = landH(P.at(-1)[0] - 1.2, P.at(-1)[1]); stopWorkout(); sfx(200, .15, 'sine', .05); } }
+/* ---------- Character Physicality: gravity slides, independent left/right-arm monkey bars, launchable swings & pull-up bars ---------- */
+const MONKEY_BARS = [], SWINGS = [], BPLAY_ACTS = [], mbarBtn = { L: false, R: false };
+let mbarRing = null;
+function startSlide(o, S){
+  const P = S.path; let segL = [0]; for (let i = 1; i < P.length; i++){ const a = P[i - 1], b = P[i]; segL.push(segL[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); }
+  o.workout = { k: 'slide', S, u: 0, v: 1.8, segL, totalL: segL[segL.length - 1], pitch: -.3, clickU: 0, armsUp: 0, x: o.x, y: o.y, sy: P[0][2], py: P[0][2], ex: o.x, ey: o.y, eg: o.gh };
+  initAudio(); sfx(520, .35, 'sine', .035, 0, -180);
+  coach(TOUCH_DEVICE ? 'Push stick up to tuck faster, down to brake, or tap Hands up!' : 'Hold W to tuck faster, S to brake, or press U for hands up!', 3.2);
+}
+function slideStep(o, w, dt){
+  const P = w.S.path, SL = w.segL, L = w.totalL || 1, inp = moveInput();
+  let i = 0; while (i < P.length - 2 && SL[i + 1] < w.u) i++;
+  const seg = Math.max(.01, SL[i + 1] - SL[i]), f = clamp((w.u - SL[i])/seg, 0, 1), a = P[i], b = P[i + 1];
+  const dh = b[2] - a[2], sinSlope = clamp(-dh/seg, -.2, .85), tuck = inp.y > .25 ? 1 : 0, brake = inp.y < -.25 ? 1 : 0;
+  const gAcc = 9.8*sinSlope*(tuck ? 1.25 : 1) + (w.S.roller ? 2.4 : 1.9);
+  const drag = (brake ? 4.8 : tuck ? .35 : .85) + .04*w.v*w.v;
+  w.v = clamp(w.v + (gAcc - drag)*dt, brake ? 1.2 : 2.1, tuck ? 10.5 : 8.5);
+  w.u += w.v*dt;
+  const s = lerp(a[0], b[0], f), t = lerp(a[1], b[1], f), bump = w.S.roller ? Math.sin(w.u*18)*.016 : 0;
+  const [x, y] = landXY(s, t), [x2, y2] = landXY(b[0], b[1]);
+  o.x = x; o.y = y; o.ang = Math.atan2(y2 - y, x2 - x);
+  w.sy = lerp(a[2], b[2], f) + bump; w.py = w.sy; w.pitch = Math.atan2(dh, Math.hypot(b[0] - a[0], b[1] - a[1]) || 1);
+  w.tuck = tuck; w.armsUp = time - (w.tapT || -9) < 1.8 || w.v > 6.8 ? 1 : 0;
+  if (w.S.roller && w.u - w.clickU > .36){ w.clickU = w.u; sfx(210 + Math.min(280, w.v*28), .028, 'triangle', .022); }
+  o.vx = o.vy = 0; o.walking = false;
+  if (w.u >= L){
+    const lastA = P[P.length - 2], lastB = P[P.length - 1], ds = lastB[0] - lastA[0], dt2 = lastB[1] - lastA[1], dl = Math.hypot(ds, dt2) || 1;
+    const es = lastB[0] + ds/dl*1.15, et = lastB[1] + dt2/dl*1.15, [ex, ey] = landXY(es, et), eg = landH(es, et);
+    o.workout = null; o.x = ex; o.y = ey; walkRef = eg + .4;
+    if (w.v > 4.2){ o.onLand = false; o.landJump = true; o.jumpY = Math.max(eg + .05, w.sy - .1); o.jumpV = Math.min(3.4, w.v*.32); o.vx = Math.cos(o.ang)*w.v*.55*METERS; o.vy = Math.sin(o.ang)*w.v*.55*METERS; o.jumps = 1; }
+    else { o.gh = eg; }
+    sfx(220, .14, 'sine', .045, 0, -60);
+  }
+}
+function addMonkeyBars(grp, P3, cfg){
+  const n = cfg.n || 8, sp = cfg.sp || .56, h = cfg.h || 2.45, halfW = .44;
+  const s0 = cfg.s0, t0 = cfg.t0, ds = cfg.ds, dt = cfg.dt, len = Math.hypot(ds, dt) || 1, us = ds/len, ut = dt/len, ps = -ut, pt = us;
+  const s1 = s0 + us*(n - 1)*sp, t1 = t0 + ut*(n - 1)*sp, base = Math.max(landH(s0, t0), landH(s1, t1)), topY = base + h;
+  const fMat = std(cfg.col || 0x2f6fb3, .4, .5), rMat = std(cfg.rungCol || 0xffd200, .4, .3);
+  const seg = (a, b, r, mat) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), L = A.distanceTo(B);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 7), mat); m.position.copy(A).add(B).multiplyScalar(.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); grp.add(m); };
+  for (const sd of [-halfW, halfW]){
+    seg(P3(s0 + ps*sd, t0 + pt*sd, base), P3(s0 + ps*sd, t0 + pt*sd, topY), .055, fMat);
+    seg(P3(s1 + ps*sd, t1 + pt*sd, base), P3(s1 + ps*sd, t1 + pt*sd, topY), .055, fMat);
+    seg(P3(s0 + ps*sd, t0 + pt*sd, topY), P3(s1 + ps*sd, t1 + pt*sd, topY), .045, fMat);
+    for (const stepY of [.55, 1.15, 1.75]){ seg(P3(s0 - us*.35 + ps*sd, t0 - ut*.35 + pt*sd, base + stepY), P3(s0 + ps*sd, t0 + pt*sd, base + stepY), .028, fMat); }
+  }
+  const rungs = [];
+  for (let i = 0; i < n; i++){
+    const rs = s0 + us*i*sp, rt = t0 + ut*i*sp, [rx, rz] = landXY(rs, rt);
+    rungs.push({ s: rs, t: rt, x: rx*U, y: topY, z: rz*U });
+    seg(P3(rs - ps*halfW, rt - pt*halfW, topY), P3(rs + ps*halfW, rt + pt*halfW, topY), .026, rMat);
+  }
+  const [x0, y0] = landXY(s0, t0), [x1, y1] = landXY(s1, t1);
+  MONKEY_BARS.push({ name: cfg.name || 'Monkey bars', s0, t0, s1, t1, us, ut, sp, y: topY, base, rungs, ang: Math.atan2(y1 - y0, x1 - x0) });
+}
+function mbarAt(o){
+  if (!o?.onLand || o.workout || o.car || curChar().id !== 'swimmer') return null;
+  const [s, t] = landST(o.x, o.y);
+  for (const B of MONKEY_BARS){
+    const d0 = Math.hypot(s - B.s0, t - B.t0), d1 = Math.hypot(s - B.s1, t - B.t1);
+    if (d0 < 2.2 || d1 < 2.2) return { label: '🐒 Grab the monkey bars', go: () => startMbar(o, B, d1 < d0 ? -1 : 1) };
+  }
+  return null;
+}
+function startMbar(o, B, dir = 1){
+  initAudio(); const i0 = dir > 0 ? 0 : B.rungs.length - 1, R0 = B.rungs[i0];
+  const ang = dir > 0 ? B.ang : B.ang + Math.PI;
+  o.ang = ang; o.vx = o.vy = 0; o.walking = false;
+  mbarBtn.L = mbarBtn.R = false;
+  o.workout = { k: 'mbar', B, dir, gripL: i0, gripR: i0, holdL: true, holdR: true, autoL: 0, autoR: 0, theta: 0, omega: 0, reach: -1, crossed: false, t0: time, x: R0.x/U, y: R0.z/U, py: B.y - .98, ex: o.x, ey: o.y, eg: o.gh };
+  o.x = R0.x/U; o.y = R0.z/U;
+  for (const id of ['mbarL', 'mbarR', 'mbarDrop']){ const el = $(id); if (el) el.hidden = false; }
+  $('mbarL')?.classList.add('on'); $('mbarR')?.classList.add('on');
+  sfx(420, .1, 'triangle', .05);
+  coach(TOUCH_DEVICE ? 'Tap or hold L & R hands to swing rung-to-rung · stick pumps your swing!' : 'Hold/release A (left arm) & D (right arm) to reach the next rung · W/S pumps swing · Space drops', 5.5);
+}
+function mbarNearestRung(w, hand){
+  const B = w.B, other = hand === 'L' ? w.gripR : w.gripL;
+  const pivot = other >= 0 ? B.rungs[other] : B.rungs[w.dir > 0 ? 0 : B.rungs.length - 1];
+  const armReach = .82, fx = Math.cos(ocean.ang), fz = Math.sin(ocean.ang);
+  const shX = pivot.x + Math.sin(w.theta)*fx*.58, shZ = pivot.z + Math.sin(w.theta)*fz*.58;
+  let best = -1, bestScore = 1e9;
+  for (let i = 0; i < B.rungs.length; i++){
+    const R = B.rungs[i], d = Math.hypot(R.x - shX, R.z - shZ);
+    if (d > armReach) continue;
+    const step = (i - other)*w.dir;
+    const score = d - (step > 0 ? .28 : 0);
+    if (score < bestScore){ bestScore = score; best = i; }
+  }
+  return best;
+}
+function mbarKey(hand, down){
+  const o = ocean, w = o?.workout; if (!w || w.k !== 'mbar') return;
+  initAudio();
+  const isL = hand === 'L';
+  if (down){
+    if (isL){ mbarBtn.L = true; } else { mbarBtn.R = true; }
+    const g = isL ? w.gripL : w.gripR, other = isL ? w.gripR : w.gripL;
+    if (g >= 0 && other >= 0){
+      /* Both hands already gripping: pressing one hand releases it briefly with a forward kick so tapping L-R-L-R works naturally too! */
+      if (isL){ w.gripL = -1; w.holdL = false; w.autoL = .24; } else { w.gripR = -1; w.holdR = false; w.autoR = .24; }
+      w.omega = Math.max(w.omega, 2.5);
+      sfx(280, .06, 'sine', .025);
+    } else if (g < 0){
+      const nr = mbarNearestRung(w, hand);
+      if (nr >= 0){
+        if (isL){ w.gripL = nr; w.holdL = true; w.autoL = 0; } else { w.gripR = nr; w.holdR = true; w.autoR = 0; }
+        w.omega *= .45; sfx(520 + nr*28, .08, 'triangle', .045);
+        mbarCheckEnd(w, nr);
+      } else { sfx(180, .07, 'square', .02); }
+    }
+  } else {
+    if (isL){ mbarBtn.L = false; w.holdL = false; if (w.gripL >= 0){ w.gripL = -1; w.omega += .9; } }
+    else { mbarBtn.R = false; w.holdR = false; if (w.gripR >= 0){ w.gripR = -1; w.omega += .9; } }
+    if (w.gripL < 0 && w.gripR < 0) mbarDrop();
+  }
+  $('mbarL')?.classList.toggle('on', w.gripL >= 0); $('mbarR')?.classList.toggle('on', w.gripR >= 0);
+}
+function mbarCheckEnd(w, idx){
+  const goal = w.dir > 0 ? w.B.rungs.length - 1 : 0;
+  if (!w.crossed && idx === goal){
+    w.crossed = true; heartsAt = time;
+    [523, 659, 784, 1046].forEach((f, i) => sfx(f, .14, 'triangle', .05, i*.08));
+    save.lifts = (save.lifts || 0) + 4; markGuestDirty(); persist();
+    banner('🐒 Across the monkey bars!', 'Tap Drop (or Space) to leap off, or swing back!');
+  }
+}
+function mbarDrop(){
+  const o = ocean, w = o?.workout; if (!w || w.k !== 'mbar') return;
+  if (mbarRing) mbarRing.visible = false;
+  mbarBtn.L = mbarBtn.R = false; $('mbarL')?.classList.remove('on'); $('mbarR')?.classList.remove('on');
+  const vt = w.omega * 1.0, vx = Math.cos(o.ang)*vt*Math.cos(w.theta), vz = Math.sin(o.ang)*vt*Math.cos(w.theta), vy = Math.max(1.2, Math.abs(vt*Math.sin(w.theta)) + 1.4);
+  o.workout = null; walkRef = w.B.base + .4; o.onLand = false; o.landJump = true;
+  o.jumpY = Math.max(w.B.base + .15, (w.py ?? w.B.y - 1.1) - .95); o.jumpV = vy;
+  o.vx = vx*METERS; o.vy = vz*METERS; o.jumps = 1;
+  sfx(300, .14, 'triangle', .04, 0, -90);
+}
+function mbarStep(o, w, dt){
+  const B = w.B, inp = moveInput();
+  if (w.autoL > 0){ w.autoL -= dt; if (w.autoL <= 0 && w.gripL < 0){ const nr = mbarNearestRung(w, 'L'); if (nr >= 0){ w.gripL = nr; w.holdL = true; w.omega *= .45; sfx(520 + nr*28, .08, 'triangle', .045); mbarCheckEnd(w, nr); } } }
+  if (w.autoR > 0){ w.autoR -= dt; if (w.autoR <= 0 && w.gripR < 0){ const nr = mbarNearestRung(w, 'R'); if (nr >= 0){ w.gripR = nr; w.holdR = true; w.omega *= .45; sfx(520 + nr*28, .08, 'triangle', .045); mbarCheckEnd(w, nr); } } }
+  if (w.gripL < 0 && w.gripR < 0) return mbarDrop();
+  const oneHand = w.gripL < 0 || w.gripR < 0;
+  const pump = inp.y * (oneHand ? 8.5 : 4.2);
+  w.omega += (-9.8/.95 * Math.sin(w.theta) + pump - (oneHand ? .75 : 1.8)*w.omega)*dt;
+  w.theta = clamp(w.theta + w.omega*dt, -1.05, 1.05);
+  const RL = w.gripL >= 0 ? B.rungs[w.gripL] : null, RR = w.gripR >= 0 ? B.rungs[w.gripR] : null;
+  const px = RL && RR ? (RL.x + RR.x)/2 : (RL || RR).x, pz = RL && RR ? (RL.z + RR.z)/2 : (RL || RR).z;
+  const hangL = .96, fx = Math.cos(o.ang), fz = Math.sin(o.ang);
+  const bx = px + Math.sin(w.theta)*hangL*fx, bz = pz + Math.sin(w.theta)*hangL*fz, by = B.y - Math.cos(w.theta)*hangL;
+  o.x = bx/U; o.y = bz/U; w.py = by; o.vx = o.vy = 0; o.walking = false; o.air = airMax(); o.idle = 0;
+  const freeH = w.gripL < 0 ? 'L' : w.gripR < 0 ? 'R' : null;
+  w.reach = freeH ? mbarNearestRung(w, freeH) : -1;
+  if (!mbarRing){ mbarRing = new THREE.Mesh(new THREE.TorusGeometry(.18, .035, 8, 20), new THREE.MeshBasicMaterial({ color: 0xffd54f })); mbarRing.rotation.x = Math.PI/2; }
+  if (mbarRing.parent !== oceanScene) oceanScene.add(mbarRing);
+  if (w.reach >= 0){ const TR = B.rungs[w.reach]; mbarRing.visible = true; mbarRing.position.set(TR.x, TR.y, TR.z); mbarRing.scale.setScalar(1 + Math.sin(time*10)*.14); }
+  else mbarRing.visible = false;
+  $('mbarL')?.classList.toggle('on', w.gripL >= 0); $('mbarR')?.classList.toggle('on', w.gripR >= 0);
+}
+const _ikV = new THREE.Vector3(), _ikM = new THREE.Matrix4();
+function aimArmTo(m, arm, worldTarget){
+  m.updateMatrixWorld(true);
+  _ikM.copy(m.matrixWorld).invert();
+  const shL = arm.sh.position;
+  _ikV.copy(worldTarget).applyMatrix4(_ikM).sub(shL);
+  /* Body local frame: +X = overhead, -Y = front, +/-Z = side */
+  const dx = _ikV.x, dy = _ikV.y, dz = _ikV.z, L1 = .31, L2 = .30, dist = clamp(Math.hypot(dx, dy, dz), .12, L1 + L2 - .01);
+  const yaw = Math.atan2(-dz, Math.max(.08, Math.hypot(dx, dy)));
+  const baseZ = Math.atan2(dy, dx);
+  const cosA = clamp((L1*L1 + dist*dist - L2*L2)/(2*L1*dist), -1, 1);
+  const cosB = clamp((L1*L1 + L2*L2 - dist*dist)/(2*L1*L2), -1, 1);
+  const a = Math.acos(cosA), b = Math.PI - Math.acos(cosB);
+  arm.sh.rotation.set(0, yaw, baseZ + a*.65);
+  arm.el.rotation.set(0, 0, -b*.85);
+}
+function poseMbar(m, px, pz, human, w){
+  const u = m.userData, B = w.B;
+  m.rotation.order = 'YZX';
+  const twist = (w.gripL >= 0 && w.gripR >= 0 ? (w.gripL - w.gripR)*w.dir*.14 : w.gripL < 0 ? -.18 : .18);
+  m.position.set(px, w.py ?? B.y - .96, pz);
+  m.rotation.set(0, -ocean.ang + twist, (human ? Math.PI/2 : 0) + w.theta*.85);
+  poseWalk(m, 0, false); if (!human) return;
+  const rx = -Math.sin(ocean.ang), rz = Math.cos(ocean.ang), fx = Math.cos(ocean.ang), fz = Math.sin(ocean.ang);
+  const targetFor = (idx, side) => {
+    if (idx >= 0){ const R = B.rungs[idx]; return new THREE.Vector3(R.x + rx*side*.19, R.y, R.z + rz*side*.19); }
+    if (w.reach >= 0){ const R = B.rungs[w.reach]; return new THREE.Vector3(R.x + rx*side*.19, R.y - .12, R.z + rz*side*.19); }
+    return new THREE.Vector3(px + fx*.4 + rx*side*.22, B.y - .25, pz + fz*.4 + rz*side*.22);
+  };
+  aimArmTo(m, u.arms.la, targetFor(w.gripL, -1));
+  aimArmTo(m, u.arms.ra, targetFor(w.gripR, 1));
+  const lag = -w.theta*.65;
+  u.legs.ll.hp.rotation.z = lag + .12; u.legs.rl.hp.rotation.z = lag - .12;
+  u.legs.ll.kn.rotation.z = -.45; u.legs.rl.kn.rotation.z = -.35;
+}
+function startSwing(o, SW){
+  initAudio();
+  o.ang = SW.ang; o.vx = o.vy = 0; o.walking = false;
+  o.workout = { k: 'swing', SW, theta: .15, omega: 1.1, t0: time, x: SW.x/U, y: SW.z/U, py: SW.topY - SW.L + .55, ex: o.x, ey: o.y, eg: o.gh };
+  sfx(480, .18, 'sine', .04, 0, 140);
+  coach(TOUCH_DEVICE ? 'Push stick up & down to pump higher! Tap Jump to fly off!' : 'Pump with W / S to swing higher! Press Space or J at the top to fly off!', 4.5);
+}
+function swingStep(o, w, dt){
+  const SW = w.SW, inp = moveInput();
+  const pump = inp.y * 5.2 * Math.cos(w.theta);
+  w.omega += (-9.8/SW.L * Math.sin(w.theta) + pump - .28*w.omega)*dt;
+  w.theta = clamp(w.theta + w.omega*dt, -1.25, 1.25);
+  if (SW.pivot) SW.pivot.rotation.z = w.theta;
+  const fx = Math.cos(SW.ang), fz = Math.sin(SW.ang);
+  const sx = SW.x + Math.sin(w.theta)*SW.L*fx, sz = SW.z + Math.sin(w.theta)*SW.L*fz, sy = SW.topY - Math.cos(w.theta)*SW.L;
+  o.x = sx/U; o.y = sz/U; o.ang = SW.ang; w.py = sy + .55; o.vx = o.vy = 0; o.walking = false; o.air = airMax(); o.idle = 0;
+  if (Math.abs(w.theta) > .85 && Math.abs(w.omega) < .2 && time - (w.whooshT || 0) > 1.2){ w.whooshT = time; sfx(360 + Math.abs(w.theta)*220, .2, 'sine', .025, 0, 120); }
+}
+function startBarHang(o, k, s, t, barY, label){
+  initAudio(); const [x, y] = landXY(s, t), base = landH(s, t);
+  o.x = x; o.y = y; o.vx = o.vy = 0; o.walking = false;
+  o.workout = { k, x, y, barY, base, pull: 0, pullV: 0, theta: 0, omega: 0, n: 0, t0: time, py: barY - .95, ex: o.x, ey: o.y, eg: o.gh, label };
+  sfx(380, .1, 'triangle', .045);
+  banner(`💪 ${label}`, TOUCH_DEVICE ? 'Tap Pull up! to rep, stick to swing, Jump to drop!' : 'Press U to do pull-ups, W/S to swing, Space/J to drop!');
+}
+function barHangStep(o, w, dt){
+  const inp = moveInput();
+  w.omega += (-9.8/.95*Math.sin(w.theta) + inp.y*6.2 - 1.1*w.omega)*dt;
+  w.theta = clamp(w.theta + w.omega*dt, -.95, .95);
+  const p = clamp(1 - Math.abs((time - (w.tapT || -9)) - .35)/.35, 0, 1);
+  w.pull = Math.sin(p*Math.PI/2);
+  w.py = w.barY - .95 + w.pull*.46;
+  o.x = w.x; o.y = w.y; o.vx = o.vy = 0; o.walking = false; o.air = airMax(); o.idle = 0;
+}
+function physLaunch(){
+  const o = ocean, w = o?.workout; if (!w) return;
+  if (w.k === 'swing'){
+    const SW = w.SW, vt = w.omega * SW.L, fx = Math.cos(SW.ang), fz = Math.sin(SW.ang);
+    if (SW.pivot) SW.pivot.rotation.z = 0;
+    const vx = fx*vt*Math.cos(w.theta), vz = fz*vt*Math.cos(w.theta), vy = Math.max(2.6, Math.abs(vt*Math.sin(w.theta)) + 3.2);
+    o.workout = null; walkRef = SW.base + .4; o.onLand = false; o.landJump = true;
+    o.jumpY = Math.max(SW.base + .2, (w.py ?? SW.base + .6) - .4); o.jumpV = vy;
+    o.vx = vx*METERS*1.1; o.vy = vz*METERS*1.1; o.jumps = 1;
+    sfx(560, .25, 'sine', .05, 0, 260);
+    if (Math.abs(w.theta) > .65) banner('🚀 Big swing launch!', 'Nice airtime!');
+  } else if (w.k === 'hbar' || w.k === 'rings'){
+    const vt = w.omega * .95, fx = Math.cos(o.ang), fz = Math.sin(o.ang);
+    o.workout = null; walkRef = w.base + .4; o.onLand = false; o.landJump = true;
+    o.jumpY = Math.max(w.base + .2, w.py - .9); o.jumpV = Math.max(1.8, Math.abs(vt*Math.sin(w.theta)) + 1.8);
+    o.vx = fx*vt*METERS; o.vy = fz*vt*METERS; o.jumps = 1;
+    if (w.n) flushCloud();
+    sfx(320, .14, 'triangle', .04, 0, -80);
+  }
+}
+function beachPlayAct(o){
+  if (!o?.onLand || o.workout || o.car) return null;
+  const mb = mbarAt(o); if (mb) return mb;
+  const [s, t] = landST(o.x, o.y);
+  for (const SW of SWINGS) if (Math.hypot(s - SW.s, t - SW.t) < 1.9) return { label: '🛝 Hop on the swing', go: () => startSwing(o, SW) };
+  for (const A of BPLAY_ACTS) if (Math.hypot(s - A.s, t - A.t) < A.r) return { label: A.label, go: () => A.go(o) };
+  return null;
+}
 /* The Market Pavilion, the kiosk in the middle of the Promenade's 1400 block at Santa Monica Blvd (OSM "Market Pavilion"), from Commons photos
    (Santa Monica and Venice, Sept 2022, 030 and 031): closed in, dark green steel framing glass in rows like garage doors, round green columns,
    a low hipped standing-seam roof in weathered bronze-gray with a wide overhang, and on the ridge a bronze pediment lettered MARKET PAVILION with
@@ -10013,7 +10666,7 @@ const STORE_KIND = { 'JOHN REED Fitness': 'gym', 'Sephora': 'beauty', 'MAC Cosme
   'Outlandish': 'tech', 'The Cube VR': 'vr', 'Santa Monica Art Museum': 'gallery', 'Surrender Tattoo': 'tattoo', 'Wonders of the World': 'gift', 'Santa Monica Souvenirs': 'gift', 'Vans': 'shoes', 'JD Sports': 'shoes',
   'Sole & Laces': 'shoes', 'Oakley': 'shades', 'Uniqlo': 'clothes', 'Gallini': 'gift', 'Seasons By': 'clothes', '2bella': 'clothes', 'Cherokee of California': 'clothes',   // (Gallini, Seasons By, 2bella, Cherokee: what they sell is a guess)
   'See Sea': 'gift', 'Dodgers Clubhouse': 'clothes', 'Trastevere': 'food', "Carlo's Bake Shop": 'bakery', 'HOLEY MOLLY': 'bakery' };
-const STORE_HELLO = { clothes: 'Racks and racks of clothes', shoes: 'Shoes all the way up the walls', food: 'Something smells good!', bakery: 'Fresh out of the oven', icecream: 'So many flavors!', books: 'Shelves full of books. Tap Read a book!',
+const STORE_HELLO = { clothes: 'Racks and racks of clothes', shoes: 'Shoes all the way up the walls', food: 'Something smells good!', cafe: 'Fresh coffee, tea and pastries', convenience: 'Snacks, drinks and everyday picks', bakery: 'Fresh out of the oven', icecream: 'So many flavors!', books: 'Shelves full of books. Tap Read a book!',
   tech: 'Phones and computers to try out', toys: 'Puzzles, games and stuffed animals', candy: 'Bins and bins of candy', beauty: 'Makeup and perfume', shades: 'Sunglasses to try on', movies: 'Popcorn! Movies are showing',
   gym: 'Walk up to a treadmill, a bike, the weights or the DJ booth', vacant: 'This shop is empty right now. For lease!', gacha: 'Capsule toys and claw machines!', golf: 'Mini golf! Walk up to a tee to play', illusions: 'Things are not what they seem! Try every room', pickle: 'Pickleball! Walk onto the court to play', froyo: 'Fill your own cup at the machines, add toppings, then weigh it', soon: 'Opening soon! Come back and see', gallery: 'Contemporary art and art made with technology. Walk up to an artwork to read about it, or paint your own at the easel', vr: 'Virtual reality! Walk up to a headset', tattoo: 'Real tattoos are for grown-ups. Temporary ones are for everybody!', theatre: 'A little stage: climb up and perform!', gift: 'Little treasures on every shelf' };
 let PROM_ROOMS = null;
@@ -10033,6 +10686,14 @@ const SHADES_P = { oak_holbrook: 85, oak_frogskins: 80, oak_radar: 95, oak_sutro
 const SHADES_ITEM = id => M('🕶️', SHADES[id].n, SHADES_P[id], 'wear', { slot: 'shades', col: SHADES[id].lens, sg: id, say: SHADES[id].say });
 const STORE_MENU = {
   food: [M('🍔', 'Burger', 12), M('🍟', 'Fries', 6), M('🍕', 'Pizza slice', 8), M('🍋', 'Lemonade', 5, 'drink')],
+  cafe: [M('☕', 'Latte', 6, 'drink'), M('🍵', 'Iced matcha', 7, 'drink'), M('🥐', 'Butter croissant', 5), M('🍪', 'Chocolate chip cookie', 4)],
+  convenience: [M('🍙', 'Rice ball', 4), M('🥪', 'Egg salad sandwich', 6), M('🧃', 'Fruit juice', 4, 'drink'), M('🍫', 'Snack bar', 4)],
+  'kyoto:food': [M('🍜', 'Kyoto ramen', 10), M('🍡', 'Mitarashi dango', 5), M('🍣', 'Salmon nigiri', 12), M('🍵', 'Cold green tea', 4, 'drink')],
+  'kyoto:cafe': [M('🍵', 'Uji matcha latte', 7, 'drink'), M('🍨', 'Matcha parfait', 9, 'eat'), M('🍡', 'Warabimochi', 6), M('☕', 'Pour-over coffee', 6, 'drink')],
+  'kyoto:candy': [M('🍡', 'Yatsuhashi cinnamon mochi', 7), M('🍬', 'Konpeito sugar stars', 5), M('🍵', 'Matcha chocolates', 8)],
+  'kyoto:convenience': [M('🍙', 'Tuna mayo onigiri', 3), M('🥪', 'Tamago sando', 5), M('🧃', 'Yuzu sparkling drink', 4, 'drink'), M('🍡', 'Daifuku mochi', 4)],
+  'kyoto:gift': [M('🪭', 'Kyoto folding fan', 18, 'play', { say: 'Cool breeze!' }), M('🎐', 'Wind chime', 15, 'play', { say: 'Ting-a-ling!' }), M('🐱', 'Lucky maneki-neko', 20, 'play', { say: 'Good luck!' }), M('💌', 'Kyoto postcard', 4, 'play', { say: 'Greetings from Kyoto!' })],
+  'kyoto:clothes': [M('👘', 'Indigo kimono jacket', 65, 'wear', { slot: 'shirt', col: '#1f3b5c' }), M('👕', 'Kyoto wave tee', 35, 'wear', { slot: 'shirt', col: '#2a4d69' }), M('👕', 'Matcha green tee', 35, 'wear', { slot: 'shirt', col: '#4a7c59' })],
   bakery: [M('🧁', 'Cupcake', 8), M('🍪', 'Cookie', 5), M('🥐', 'Croissant', 6), M('🍰', 'Slice of cake', 10)],
   candy: [M('🍭', 'Giant lollipop', 10), M('🍬', 'Gummy bears', 6), M('🍫', 'Chocolate bar', 6), M('🌈', 'Rainbow sour belts', 6)],
   clothes: [...COLORS.map(([c, h]) => M('👕', `${c} T-shirt`, 40, 'wear', { slot: 'shirt', col: h })), CAPS[0], CAPS[3]],
@@ -10500,8 +11161,8 @@ function foodStep(dt, o){ if (paused || o.workout?.k === 'sit') return; foodT +=
   save.full = Math.max(0, fullNow() - k*busy/18); if (busy > 2){ if (chubNow() > 0) save.chub = Math.max(0, chubNow() - k*.003); save.fit = Math.min(1800, (save.fit || 0) + k); }   // (about 25 min from full to starving; ~5 min of exercise burns off a lot of chub, and all of it builds muscle)
   if (!o.onLand && !o.car) quench(k*.4);   // (swimming: you're not drinking the sea, but you don't get thirsty in the water either)
   else save.wet = Math.max(0, wetNow() - k*busy/9);   // (thirst comes about twice as fast as hunger: about 15 min of walking from not thirsty at all to very)
-  const f = fullNow(), chip = $('foodChip'); if (chip){ chip.hidden = false; $('foodFill').style.width = f + '%'; chip.classList.toggle('low', f < 25); }
-  { const w = wetNow(), wc = $('waterChip'); if (wc){ wc.hidden = false; $('waterFill').style.width = w + '%'; wc.classList.toggle('low', w < 25); }
+  const f = fullNow(), chip = $('foodChip'); if (chip){ chip.hidden = false; $('foodFill').style.width = f + '%'; chip.classList.toggle('low', f < 25); chip.classList.toggle('showlow', f < 45); }
+  { const w = wetNow(), wc = $('waterChip'); if (wc){ wc.hidden = false; $('waterFill').style.width = w + '%'; wc.classList.toggle('low', w < 25); wc.classList.toggle('showlow', w < 45); }
     if (w < 25 && time > thirstNagT && time > hungerNagT - 85){ thirstNagT = time + (w < 10 ? 45 : 90); sfx(300, .15, 'sine', .03, 0, -100);
       coach(w < 10 ? "💧 You're really thirsty and slowing down! Every café and restaurant has free water, or find a drinking fountain (💧 on the map)" : "💧 You're getting thirsty. Ask for a free cup of water at any café or restaurant, or find a drinking fountain", 5); return; } }
   if (f < 25 && time > hungerNagT){ hungerNagT = time + (f < 10 ? 45 : 90); sfx(90, .35, 'sawtooth', .03, 0, -30); sfx(70, .3, 'sawtooth', .03, .3, -20);
@@ -11211,7 +11872,7 @@ function partyStep(dt, o){ const C = coastPeople, dj = o.workout?.k === 'dj' ? o
       if (L <= v){ p.s = ts; p.t = tt; if (++P.k >= P.path.length){ if (P.stage === 'in') P.stage = 'dance'; else { p.party = null; p.t = clamp(p.t, p.t0, p.t1); p.dir = Math.random() < .5 ? 1 : -1; continue; } } }
       else { p.s += ds/L*v; p.t += dd/L*v; } }
     const d = (p.s - r.fs)*r.inw; P.h = d > 0 ? r.floor : landH(p.s, p.t); } }
-const SPOT = { sit: ['', ''], slide: ['', ''], spin: ['', ''], ride2: ['', '🙌 Wheee!'], art: ['🖼️ Look closer', ''], paint: ['🎨 Paint a picture', ''], rc: ['', '🚗 Pick it up'], golf: ['⛳ Play mini golf', '⛳ Putt!'], wheel: ['', '📸 Photo'], coaster: ['', '🙌 Hands up!'], elevator: ['🛗 Elevator', ''], records: ['🎶 Listen to records', ''], boardgame: ['🎲 Play a board game', ''], tread: ['🏃 Treadmill', '⏩ Faster'], bike: ['🚴 Spin bike', '⏩ Pedal faster'], weights: ['🏋️ Lift weights', '💪 Lift!'], stretch: ['🧘 Stretch', '🙆 Big stretch'],
+const SPOT = { sit: ['', ''], slide: ['', '🙌 Hands up!'], spin: ['', ''], mbar: ['', ''], swing: ['', '🚀 Jump off!'], hbar: ['', '💪 Pull up!'], rings: ['', '💪 Pull up!'], ride2: ['', '🙌 Wheee!'], art: ['🖼️ Look closer', ''], paint: ['🎨 Paint a picture', ''], rc: ['', '🚗 Pick it up'], golf: ['⛳ Play mini golf', '⛳ Putt!'], wheel: ['', '📸 Photo'], coaster: ['', '🙌 Hands up!'], elevator: ['🛗 Elevator', ''], records: ['🎶 Listen to records', ''], boardgame: ['🎲 Play a board game', ''], tread: ['🏃 Treadmill', '⏩ Faster'], bike: ['🚴 Spin bike', '⏩ Pedal faster'], weights: ['🏋️ Lift weights', '💪 Lift!'], stretch: ['🧘 Stretch', '🙆 Big stretch'],
   dj: ['🎧 Be the DJ', '🎵 Drop the beat'], stage: ['🎭 Get on stage', '🙇 Take a bow'], phone: ['📱 Try a phone', ''], gallery: ['🖼️ Test your eyes', ''], vr: ['🥽 Try VR', ''], froyo: ['🍨 Fill a cup', ''], pickle: ['🏓 Play pickleball', '🏓 Hit!'] };
 let placeNow = null, bells = null;
 const inGym = o => { if (!o?.onLand || o.car) return false; const [s, t] = landST(o.x, o.y); return s > PROM.s0 - 47 && s < PROM.s1 + 47 && roomAt(s, t, true)?.cat === 'gym'; };
@@ -12834,10 +13495,19 @@ const BEACH_BITS = { showers: [[204.1, -1633.4], [180.6, -2167.2]], play: [[211.
 function buildBeachBits(g, P3){ const grp = new THREE.Group(), steel = std(0x9aa3a8, .35, .6), conc = std(0xcfcac0, .9), blue = std(0x2f6fb3, .5), yel = std(0xf2c230, .5), red = std(0xd33a2c, .5);
   const bx = (s, t, ds0, ds1, dt0, dt1, y0, y1, m) => { const y = landH(s, t), me = new THREE.Mesh(new THREE.BoxGeometry(ds1 - ds0, y1 - y0, dt1 - dt0), m); me.position.set(...P3(s + (ds0 + ds1)/2, t + (dt0 + dt1)/2, y + (y0 + y1)/2)); grp.add(me); };
   for (const [s, t] of BEACH_BITS.showers){ bx(s, t, -1.5, 1.5, -1.5, 1.5, 0, .12, conc); bx(s, t, -.08, .08, -.08, .08, 0, 2.6, steel); for (const d of [-.5, .5]){ bx(s, t, -.04, .04, d < 0 ? -.5 : 0, d < 0 ? 0 : .5, 2.5, 2.55, steel); bx(s, t, -.1, .1, d - .1, d + .1, 2.38, 2.48, steel); } }
-  for (const [s, t] of BEACH_BITS.play){ bx(s, t, -3, 3, -4, 4, 0, .02, std(0x8a6a48, .9));   // a wood-chip pad, a climbing frame with a deck and a slide, and a swing set
+  for (const [s, t] of BEACH_BITS.play){ bx(s, t, -3, 3, -4, 4, 0, .02, std(0x8a6a48, .9));   /* wood-chip pad, deck, slide, animated swings & monkey bars */
     for (const [a, b2] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) bx(s + a, t + b2, -.07, .07, -.07, .07, 0, 2.8, blue); bx(s, t, -1.6, 1.6, -1.6, 1.6, 1.4, 1.55, yel); bx(s, t, -1.6, 1.6, -1.6, 1.6, 2.7, 2.85, red);
-    { const sl = new THREE.Mesh(new THREE.BoxGeometry(.7, .06, 3.2), yel), y = landH(s, t); sl.position.set(...P3(s, t + 2.9, y + .75)); sl.rotation.x = -.45; grp.add(sl); }
-    for (const d of [-1.6, 1.6]) bx(s + 2.4, t + d, -.05, .05, -.05, .05, 0, 2.3, blue); bx(s + 2.4, t, -.05, .05, -1.6, 1.6, 2.25, 2.35, blue); for (const d of [-.6, .6]) bx(s + 2.4, t + d, -.15, .15, -.25, .25, .5, .55, std(0x222222, .6)); }
+    { const sl = new THREE.Mesh(new THREE.BoxGeometry(.7, .06, 3.2), yel), y = landH(s, t); sl.position.set(...P3(s, t + 2.9, y + .75)); sl.rotation.x = -.45; grp.add(sl);
+      const sp = Array.from({ length: 12 }, (_, k) => { const f = k/11; return [s, t + 1.5 + f*2.8, y + lerp(1.5, .18, f)]; });
+      BPLAY_ACTS.push({ s, t: t + 1.4, r: 2.0, label: '🛝 Go down the beach slide', go: o => startSlide(o, { n: 'the beach slide', path: sp }) }); }
+    for (const d of [-1.6, 1.6]) bx(s + 2.4, t + d, -.05, .05, -.05, .05, 0, 2.3, blue); bx(s + 2.4, t, -.05, .05, -1.6, 1.6, 2.25, 2.35, blue);
+    const y0 = landH(s + 2.4, t), dark = std(0x222222, .6);
+    for (const d of [-.6, .6]){ const pv = new THREE.Group(), [wx, , wz] = P3(s + 2.4, t + d, y0 + 2.3); pv.position.set(wx, y0 + 2.3, wz);
+      for (const dz of [-.2, .2]){ const ch = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, 1.78, 4), dark); ch.position.set(0, -.89, dz); pv.add(ch); }
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(.25, .04, .5), dark); seat.position.set(0, -1.78, 0); pv.add(seat); g.add(pv);
+      const [ax, ay] = landXY(s + 2.4, t + d), [bx2, by2] = landXY(s + 3.4, t + d);
+      SWINGS.push({ s: s + 2.4, t: t + d, x: wx, z: wz, topY: y0 + 2.3, base: y0, L: 1.78, ang: Math.atan2(by2 - ay, bx2 - ax), pivot: pv }); }
+    addMonkeyBars(grp, P3, { s0: s - 2.6, t0: t - 1.8, ds: 0, dt: 1, n: 7, h: 2.35, col: 0x2f6fb3, rungCol: 0xf2c230, name: 'Beach playground monkey bars' }); }
   g.add(grp); mergeStatic(grp); }
 /* Downtown's painted lines, from OpenStreetMap's lanes (Ocean to 5th, Colorado to California): the double yellow stops at each corner (it ran
    right through), dashed white lines between lanes on the four-lane streets, white edge lines where there's room to park, bike lanes on
@@ -13022,21 +13692,27 @@ let ombK = 0;
 function ombAt(o){ const [s, t] = landST(o.x, o.y); if (s < 180 || s > 270 || t < 140 || t > 250 || o.gh > landH(s, t) + 2) return null;
   if (s > CHESS.s0 - 1.5 && s < CHESS.s1 + 1.5 && t > CHESS.t0 - 1.5 && t < CHESS.t1 + 1.5) return { label: '♟️ Watch a chess game', go: () => banner('♟️ The Chess Park', 'Players come to these stone tables by the pier every day. Some play speed chess with a clock: tap, tap, tap!') };
   const E = OMB.find(E => Math.hypot(s - E.s, t - E.t) < 2.6); if (!E) return null;
-  if (E.k === 'swing') return { label: '🛝 Swing!', go: () => { sfx(520, .25, 'sine', .04, 0, 200); banner('Wheee! 🛝', 'Higher, higher... you can see the pier from up here!'); } };
+  if (E.k === 'swing') return null;   /* handled interactively by SWINGS in beachPlayAct */
+  if ((E.k === 'hbar' || E.k === 'rings') && curChar().id === 'swimmer') return { label: E.k === 'rings' ? '🤸 Grab the Roman rings' : '💪 Grab the high bar', go: () => startBarHang(o, E.k, E.s, E.t, landH(E.s, E.t) + (E.k === 'rings' ? 2.55 : 2.6), `Muscle Beach ${E.n}`) };
   return { label: `💪 Use the ${E.n}`, go: () => { save.lifts = (save.lifts || 0) + 3; persist(); sfx(160, .12, 'square', .04, .3); if (save.lifts % 20 < 3) flex(); banner(`💪 Muscle Beach: the ${E.n}`, OMB_FACTS[ombK++ % OMB_FACTS.length]); } }; }
 function buildOMB(g, P3){ const grp = new THREE.Group(), steel = std(0x5f6a72, .4, .6), blue = std(0x2f6fb3, .5, .3), wood = std(0x8a6a48, .85), rope = std(0xc9b48a, .9), stone = std(0xbdb6a8, .8), dark = std(0x2b2b2b, .6);
   const put = (E, d) => { d.position.set(...P3(E.s, E.t, landH(E.s, E.t))); grp.add(d); };
   const add = (d, geo, m, x, y, z, rx = 0, rz = 0) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.rotation.set(rx, 0, rz); d.add(me); return me; };
   for (const E of OMB){ const d = new THREE.Group();
-    if (E.k === 'rings' || E.k === 'swing' || E.k === 'rope'){ const H = E.k === 'swing' ? 3 : 5.2, W = E.k === 'swing' ? 3.6 : 2.4; for (const z of [-W/2, W/2]) for (const x of [-.9, .9]) add(d, new THREE.CylinderGeometry(.08, .09, H + .3, 6), E.k === 'swing' ? blue : steel, x*.5, H/2, z, 0, x > 0 ? -.18 : .18);   // A-frame legs
+    if (E.k === 'rings' || E.k === 'swing' || E.k === 'rope'){ const H = E.k === 'swing' ? 3 : 5.2, W = E.k === 'swing' ? 3.6 : 2.4; for (const z of [-W/2, W/2]) for (const x of [-.9, .9]) add(d, new THREE.CylinderGeometry(.08, .09, H + .3, 6), E.k === 'swing' ? blue : steel, x*.5, H/2, z, 0, x > 0 ? -.18 : .18);
       add(d, new THREE.CylinderGeometry(.06, .06, W, 6), E.k === 'swing' ? blue : steel, 0, H, 0, Math.PI/2);
       if (E.k === 'rings') for (const z of [-.3, .3]){ add(d, new THREE.CylinderGeometry(.012, .012, 2.6, 4), dark, 0, H - 1.3, z); add(d, new THREE.TorusGeometry(.11, .025, 6, 14), wood, 0, H - 2.7, z); }
       if (E.k === 'rope') for (const z of [-.6, .6]) add(d, new THREE.CylinderGeometry(.03, .03, H - .2, 6), rope, 0, H/2 + .1, z);
-      if (E.k === 'swing') for (const z of [-.9, .9]){ for (const dz of [-.22, .22]) add(d, new THREE.CylinderGeometry(.01, .01, 2.4, 4), dark, 0, H - 1.2, z + dz); add(d, new THREE.BoxGeometry(.25, .04, .55), dark, 0, H - 2.42, z); } }
+      if (E.k === 'swing'){ const y0 = landH(E.s, E.t), [cx, , cz] = P3(E.s, E.t, y0), [ax, ay] = landXY(E.s, E.t), [bx2, by2] = landXY(E.s - 1, E.t), sang = Math.atan2(by2 - ay, bx2 - ax);
+        for (const z of [-.9, .9]){ const pv = new THREE.Group(); pv.position.set(cx, y0 + H, cz + z);
+          for (const dz of [-.22, .22]){ const ch = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, 2.4, 4), dark); ch.position.set(0, -1.2, dz); pv.add(ch); }
+          const seat = new THREE.Mesh(new THREE.BoxGeometry(.25, .04, .55), dark); seat.position.set(0, -2.42, 0); pv.add(seat); g.add(pv);
+          SWINGS.push({ s: E.s, t: E.t + z, x: cx, z: cz + z, topY: y0 + H, base: y0, L: 2.42, ang: sang, pivot: pv }); } } }
     if (E.k === 'pbars'){ for (const z of [-.25, .25]){ add(d, new THREE.CylinderGeometry(.03, .03, 3, 6), wood, 0, 1.6, z, 0, Math.PI/2); for (const x of [-1.2, 1.2]) add(d, new THREE.CylinderGeometry(.04, .04, 1.6, 6), steel, x, .8, z); } }
     if (E.k === 'hbar'){ add(d, new THREE.CylinderGeometry(.02, .02, 2.4, 6), steel, 0, 2.6, 0, Math.PI/2); for (const z of [-1.2, 1.2]) add(d, new THREE.CylinderGeometry(.05, .05, 2.7, 6), steel, 0, 1.35, z); }
     if (E.k === 'beam'){ add(d, new THREE.BoxGeometry(5, .12, .12), wood, 0, 1.1, 0); for (const x of [-2, 2]) add(d, new THREE.CylinderGeometry(.05, .07, 1.1, 6), steel, x, .55, 0); }
     put(E, d); }
+  addMonkeyBars(grp, P3, { s0: 214, t0: 214, ds: 0, dt: -1, n: 9, h: 2.48, col: 0x2f6fb3, rungCol: 0xffd200, name: 'Muscle Beach monkey bars' });
   for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++){ const d = new THREE.Group(), s = CHESS.s0 + 1.4 + i*3, t = CHESS.t0 + 1 + j*2;   // the stone chess tables, a board on each, and two stools
     add(d, new THREE.CylinderGeometry(.15, .2, .7, 8), stone, 0, .35, 0); add(d, new THREE.BoxGeometry(.8, .08, .8), stone, 0, .74, 0);
     add(d, new THREE.BoxGeometry(.5, .01, .5), new THREE.MeshStandardMaterial({ roughness: .5, map: canvasTex(64, 64, x => { for (let a = 0; a < 8; a++) for (let b2 = 0; b2 < 8; b2++){ x.fillStyle = (a + b2) % 2 ? '#2a2a2a' : '#e8e0cc'; x.fillRect(a*8, b2*8, 8, 8); } }, false) }), 0, .785, 0);
@@ -15743,7 +16419,7 @@ function vendorNear(o){ if (!o?.onLand || o.workout || o.car) return null; const
 function placeAction(o){ const a = placeHere(o); if (a || !o || mode !== 'ocean' || o.workout || o.car) return a; const b = giftBuddy(); return b ? { label: `🎁 Give to ${b.name}`, go: openBag } : null; }   // (next to another player, with nothing else to do here: give them something)
 function placeHere(o){   // what you can do right where you're standing (or null)
   if (!o || mode !== 'ocean' || !o.onLand || o.car) return null;
-  if (o.workout?.k === 'sit') return { label: '🧍 Stand up', go: stopWorkout }; if (o.workout?.k === 'slide') return null; if (o.workout?.k === 'spin') return { label: '🛑 Get off the spinner', go: stopWorkout };
+  if (o.workout?.k === 'sit') return { label: '🧍 Stand up', go: stopWorkout }; if (o.workout?.k === 'slide' || o.workout?.k === 'mbar') return null; if (o.workout?.k === 'spin') return { label: '🛑 Get off the spinner', go: stopWorkout }; if (o.workout?.k === 'swing') return { label: '🛑 Step off swing', go: stopWorkout }; if (o.workout?.k === 'hbar' || o.workout?.k === 'rings') return { label: '⬇️ Drop down', go: physLaunch };
   { const b = !o.workout && boothAt(o); if (b) return { label: '🌀 Use the teleport', go: () => openBooth(b) }; }
   if (!o.workout && atMyDoor(o) && [treat, ...(save.bag || [])].some(homeOK)) return { label: '🏠 Put things out by your door', go: openBag };
   if (!o.workout && inHomeBuilding(o)) for (const num of HOME_UNITS) if (num !== myHome() && !HOMES.taken[num] && atDoor(o, num)) return { label: `🔑 Move into ${num}: it's free`, go: () => moveHome(num) };
@@ -15755,7 +16431,9 @@ function placeHere(o){   // what you can do right where you're standing (or null
   { const st = seatNear(o); if (st) return { label: '🪑 Sit down', go: () => sitOn(o, st) }; }
   if (inSFu(o.x)){ const d = !o.workout && sfDo(o); if (d) return d; }
   { const d = gettyAct(o) || matterAct(o); if (d) return d; }
-  { const d = !o.workout && (kyotoAct(o) || disneyAct(o)); if (d) return d; }   // (Kyoto: shrines, fortunes, food, the stage... and the rides at Disneyland)
+  { const d = !o.workout && (kyotoAct(o) || disneyAct(o)); if (d) return d; }
+  { const pr = !o.workout && packRoomAtWorld(o.x*U, o.y*U, true); if (pr){ const [px2, py2] = placeLocal(pr.pk.place, o.x*U, o.y*U), [dd] = roomDW(pr, px2, py2), a = roomAction(o, pr, dd); if (a) return a; } }
+  { const pd2 = !o.workout && placeDo(o); if (pd2) return pd2; }
   if (BERG.signAt && !o.workout){ const [s, t] = landST(o.x, o.y); if (Math.hypot(s - BERG.signAt[0], t - BERG.signAt[1]) < 40) return { label: '🖼️ Look around the galleries', go: () => { const k = (bergArt = (bergArt + 1) % SMAM_ART.length), A = SMAM_ART[k]; sfx(660, .08, 'triangle', .04); banner(`🖼️ ${A.title}`, `${A.kind}. ${A.about} (Bergamot's galleries change their shows all the time; this one is made up for the game)`); } }; }
   if (!o.workout){ const F = townFront(o); if (F) return F.cat ? { label: `🛍️ ${F.name}`, go: () => openPlaceMenu(F.name, F.cat) } : { label: `${F.kind === 'bank' ? '🏦' : '🏨'} ${F.name}`, go: () => banner(F.name, F.kind === 'bank' ? 'A bank: grown-up money business. Your coins are safe in your pocket!' : 'A hotel. Guests only!') }; }
   if (!o.workout && !o.bike && !o.car){ const sc = scooterAt(o); if (sc) return { label: `🛴 Ride the ${sc.brand} scooter · 2 coins`, go: () => scooterOn(o, sc) }; }
@@ -15763,7 +16441,7 @@ function placeHere(o){   // what you can do right where you're standing (or null
   { const pd = !o.workout && pierDo(o); if (pd) return pd; }
   { const S = !o.workout && smpAct(o); if (S) return S; }   // (Santa Monica Place: the elevators, Sbarro's counter...)
   { const A = !o.workout && aquaAct(o); if (A) return A; }
-  { const E = !o.workout && (ombAt(o) || (SOUTHP.on && (mbvAt(o) || vplayAt(o)))); if (E) return E; }
+  { const E = !o.workout && (beachPlayAct(o) || ombAt(o) || (SOUTHP.on && (mbvAt(o) || vplayAt(o)))); if (E) return E; }
   { const B = !o.workout && buskerAt(o); if (B) return { label: `${B.e} Tip the ${B.who} (1 coin)`, go: () => tipBusker(B) }; }
   if (!o.workout && marketAt(o)) return { label: '🥕 Shop the farmers market', go: () => openPlaceMenu('Farmers Market', 'food') };
   if (!o.workout && nearMichaels(o)) return { label: "🍽️ Eat at Michael's", go: () => openPlaceMenu("Michael's", 'food') };
@@ -15784,19 +16462,23 @@ function placeHere(o){   // what you can do right where you're standing (or null
   { const ia = iceAction(o); if (ia) return ia; }
   const [s, t] = landST(o.x, o.y); if (s < PROM.s0 - 47 || s > PROM.s1 + 47) return null;
   const r = roomAt(s, t, true); if (!r) return null; const d = (s - r.fs)*r.inw;
-  let best = null, bd = 9; const dn = r.down && downIn(o), lvNow = r.lvs ? lvOf(r, o.gh ?? r.floor) : 1; for (const sp of r.spots || []){ if (!!sp.down !== !!dn || (sp.lv ?? 1) !== lvNow) continue; const k = Math.hypot(sp.d - d, sp.t - t); if (k < (sp.rad || 1.2) && k < bd){ bd = k; best = sp; } }
-  if (best?.k === 'golf') return { label: `⛳ Hole ${best.hole + 1}: ${r.golf[best.hole].name}`, go: () => startGolf(r, best) };
-  if (best?.k === 'elevator') return { label: dn ? '🛗 Elevator up' : '🛗 Elevator down', go: () => rideElevator(r, !dn) };
-  if (best?.go) return { label: best.label, go: () => best.go(o) };
-  if (best?.menu) return { label: best.label, go: () => openPlaceMenu(best.menu, 'food') };
-  if (best) return { label: best.label || SPOT[best.k][0], go: () => best.k === 'art' ? showArt(best) : best.k === 'paint' ? openPaint() : best.k === 'vr' ? startVR(o) : best.k === 'gallery' ? openIllusions() : best.k === 'froyo' ? openStoreHere() : best.k === 'pickle' ? startPickle(r, best) : best.k === 'phone' ? tryPhone() : best.k === 'records' ? openMusic() : best.k === 'boardgame' ? openGame('store') : startWorkout(r, best) };
+  return roomAction(o, r, d, s, t); }
+function roomAction(o, r, d, s, t){
+  if (r.spots?.length && s != null){
+    let best = null, bd = 9; const dn = r.down && downIn(o), lvNow = r.lvs ? lvOf(r, o.gh ?? r.floor) : 1; for (const sp of r.spots || []){ if (!!sp.down !== !!dn || (sp.lv ?? 1) !== lvNow) continue; const k = Math.hypot(sp.d - d, sp.t - t); if (k < (sp.rad || 1.2) && k < bd){ bd = k; best = sp; } }
+    if (best?.k === 'golf') return { label: `⛳ Hole ${best.hole + 1}: ${r.golf[best.hole].name}`, go: () => startGolf(r, best) };
+    if (best?.k === 'elevator') return { label: dn ? '🛗 Elevator up' : '🛗 Elevator down', go: () => rideElevator(r, !dn) };
+    if (best?.go) return { label: best.label, go: () => best.go(o) };
+    if (best?.menu) return { label: best.label, go: () => openPlaceMenu(best.menu, 'food') };
+    if (best) return { label: best.label || SPOT[best.k][0], go: () => best.k === 'art' ? showArt(best) : best.k === 'paint' ? openPaint() : best.k === 'vr' ? startVR(o) : best.k === 'gallery' ? openIllusions() : best.k === 'froyo' ? openStoreHere() : best.k === 'pickle' ? startPickle(r, best) : best.k === 'phone' ? tryPhone() : best.k === 'records' ? openMusic() : best.k === 'boardgame' ? openGame('store') : startWorkout(r, best) };
+  }
   if (r.cat === 'gym' || r.cat === 'vacant' || r.cat === 'soon' || r.cat === 'gallery' || r.cat === 'illusions' || r.cat === 'pickle') return null;
   if (r.cat === 'books') return d > .8 ? { label: '📖 Read a book', go: openStoreHere } : null;
   if (r.cat === 'theatre') return d > .8 && d < r.D - 2.6 ? { label: '🎟️ Watch the show', go: openStoreHere } : null;
-  { const SHOP = { shoes: '👟 Shop for shoes', clothes: '👕 Shop for clothes', shades: '🕶️ Try on sunglasses', beauty: '💄 Shop here', gift: '🎁 Shop here', toys: '🧸 Shop for toys', candy: '🍬 Pick some candy', tattoo: '🐉 Temporary tattoos' }[r.cat];
-    if (SHOP && d > 1.2) return { label: SHOP, go: openStoreHere }; }   // (anywhere in the shop, by the shoes or the racks: you don't have to go to the counter)
+  { const SHOP = { shoes: '👟 Shop for shoes', clothes: '👕 Shop for clothes', shades: '🕶️ Try on sunglasses', beauty: '💄 Shop here', gift: '🎁 Shop here', toys: '🧸 Shop for toys', candy: '🍬 Pick some candy', tattoo: '🐉 Temporary tattoos', convenience: '🏪 Shop here', tech: '📱 Browse tech' }[r.cat];
+    if (SHOP && d > 1.2) return { label: SHOP, go: openStoreHere }; }
   if (d <= r.D - 3.9) return null;
-  return { label: r.cat === 'froyo' ? '⚖️ Weigh your cup' : r.cat === 'golf' ? '🍔 Snack bar' : r.cat === 'gacha' ? '🥚 Get a capsule toy' : storeMenu(r) === 'scoops' ? '🍦 Order ice cream' : r.cat === 'movies' ? '🎟️ Buy a ticket' : r.kind === 1 ? '🍴 Order food' : '🛍️ Buy something', go: openStoreHere }; }
+  return { label: r.cat === 'froyo' ? '⚖️ Weigh your cup' : r.cat === 'golf' ? '🍔 Snack bar' : r.cat === 'gacha' ? '🥚 Get a capsule toy' : storeMenu(r) === 'scoops' ? '🍦 Order ice cream' : r.cat === 'movies' ? '🎟️ Buy a ticket' : r.cat === 'cafe' ? '☕ Order coffee & treats' : r.kind === 1 ? '🍴 Order food' : '🛍️ Buy something', go: openStoreHere }; }
 function rideElevator(r, toDown){ const o = ocean; if (!o || paused) return; initAudio(); sfx(1046, .25, 'sine', .05); sfx(784, .35, 'sine', .05, .22);   // ding!
   walkRef = (toDown ? r.down.yB : r.floor) + .5; const [x, y] = landXY(r.fs + r.inw*(r.D - 3), r.t1 - .2 - 1); o.x = x; o.y = y; o.vx = o.vy = 0; o.gh = groundAt(x, y);
   banner(toDown ? '🛗 Ding! Downstairs' : '🛗 Ding! Main floor', toDown ? "Kids' books, toys, games, cookbooks and records" : 'Fiction, mysteries, sci-fi and New & Noteworthy'); }
@@ -15809,7 +16491,7 @@ function startWorkout(r, sp){ const o = ocean; if (!o || paused) return; initAud
   const hi = { tread: ['On the treadmill!', 'Tap Faster to speed up. Walk away when you\'re done'], bike: ['Spin time!', 'Tap Pedal faster to go faster'], weights: ['Pump some iron!', 'Tap Lift! for every lift'],
     stretch: ['Stretch it out', 'Reach up high! Tap Big stretch'], dj: ['You\'re the DJ!', 'Tap Drop the beat and people will come dance'], stage: ['You\'re on stage!', 'Dance! Tap Take a bow when you\'re done'] }[sp.k];
   banner(...(sp.say || hi)); sfx(660, .1, 'triangle', .05); }
-function stopWorkout(){ const o = ocean, w = o?.workout; if (!w) return; o.workout = null; if (w.k === 'sit' || w.k === 'slide' || w.k === 'spin'){ o.x = w.ex; o.y = w.ey; walkRef = w.eg + .3; o.gh = groundAt(o.x, o.y); return; }   /* (stand up where you were standing) */ if (w.k === 'ride2') return endRide2(o, w); if (w.pier) return endRide(o, w, w.k === 'wheel' ? 'Back on the platform' : 'Back at the station'); if (w.k === 'rc'){ if (rcObj) rcObj.visible = false; sfx(600, .08, 'triangle', .04); return banner('Picked up your mini car', 'Tap Drive to drive it again'); }
+function stopWorkout(){ const o = ocean, w = o?.workout; if (!w) return; o.workout = null; if (mbarRing) mbarRing.visible = false; if (w.k === 'swing' && w.SW?.pivot) w.SW.pivot.rotation.z = 0; if (w.k === 'sit' || w.k === 'slide' || w.k === 'spin' || w.k === 'mbar' || w.k === 'swing' || w.k === 'hbar' || w.k === 'rings'){ o.x = w.ex; o.y = w.ey; walkRef = w.eg + .3; o.gh = groundAt(o.x, o.y); return; }   /* stand up where you were standing */ if (w.k === 'ride2') return endRide2(o, w); if (w.pier) return endRide(o, w, w.k === 'wheel' ? 'Back on the platform' : 'Back at the station'); if (w.k === 'rc'){ if (rcObj) rcObj.visible = false; sfx(600, .08, 'triangle', .04); return banner('Picked up your mini car', 'Tap Drive to drive it again'); }
   if (w.k === 'golf'){ const [x, y] = landXY(w.r.fs + w.r.inw*(w.sp.d - .8), w.sp.t); if (Number.isFinite(x) && Number.isFinite(y)){ o.x = x; o.y = y; } walkRef = w.r.floor + .3; o.gh = groundAt(o.x, o.y); return; }   // (step back off the tee: golf spots have no exit point)
   { const [x, y] = landXY(w.r.fs + w.r.inw*(w.sp.ed ?? w.sp.d), w.sp.et ?? w.sp.t); if (Number.isFinite(x) && Number.isFinite(y)){ o.x = x; o.y = y; } walkRef = (w.r.lvs ? w.r.lvs[w.sp.lv ?? 1].y : w.r.floor) + .3; o.gh = groundAt(o.x, o.y); }
   const secs = Math.round(time - w.t0), how = w.k === 'tread' ? `You ran ${Math.round(w.dist)} meters` : w.k === 'bike' ? `You rode ${Math.round(w.dist)} meters` : w.k === 'weights' ? `${w.n} lift${w.n === 1 ? '' : 's'}. Strength ${strengthLv()} 💪` : w.k === 'stretch' ? `${secs} seconds of stretching` : '';
@@ -15818,14 +16500,17 @@ function stopWorkout(){ const o = ocean, w = o?.workout; if (!w) return; o.worko
   if (w.k === 'golf') return;
   if (w.k === 'dj') banner('What a set!', w.tips ? `The whole gym was dancing, and they tipped you ${w.tips} coins!` : 'The whole gym was dancing'); else if (w.k === 'stage') banner('What a show!', 'Take a bow next time too'); else banner('Great workout! 💪', how); }
 function workTap(){ const o = ocean, w = o?.workout; if (!w || paused) return; initAudio(); w.tapT = time; if (w.k === 'rc') return stopWorkout(); if (w.k === 'ride2'){ sfx(700 + Math.random()*300, .4, 'sine', .04, 0, 300); heartsAt = time; return; }
-  if (w.k === 'wheel') return takePhoto(); if (w.k === 'golf') return golfPutt(w); if (w.k === 'pickle') return pkHit(w); if (w.k === 'coaster'){ sfx(1000, .7, 'sawtooth', .015, 0, -500); return; }
+  if (w.k === 'wheel') return takePhoto(); if (w.k === 'golf') return golfPutt(w); if (w.k === 'pickle') return pkHit(w); if (w.k === 'coaster' || w.k === 'slide'){ sfx(920, .35, 'sine', .03, 0, 240); return; }
+  if (w.k === 'swing') return physLaunch();
+  if (w.k === 'hbar' || w.k === 'rings'){ if (time - (w.tapT0 || 0) < .45) return; w.tapT0 = time; w.n++; save.lifts = (save.lifts || 0) + 1; markGuestDirty(); persist(); sfx(170, .12, 'triangle', .045, 0, 90);
+    if (save.lifts % 20 === 0){ flex(); banner(`Stronger! 💪 Strength ${strengthLv()}`, save.lifts < 200 ? 'Your muscles are growing!' : 'Maximum muscles!'); } return; }
   if (w.k === 'tread' || w.k === 'bike'){ w.lvl = w.lvl % 3 + 1; coach(`${['', w.k === 'bike' ? 'Easy pedaling' : 'Walking', w.k === 'bike' ? 'Faster!' : 'Jogging!', w.k === 'bike' ? 'Racing!' : 'Sprinting!'][w.lvl]} Speed ${w.lvl} of 3`, 2); sfx(500 + w.lvl*150, .08, 'square', .03); }
   else if (w.k === 'weights'){ if (time - w.tapT0 < .45) return; w.tapT0 = time; w.n++; save.lifts = (save.lifts || 0) + 1; persist(); sfx(140, .12, 'square', .04, .3);   // (one lift at a time)
     if (save.lifts % 20 === 0){ flex(); banner(`Stronger! 💪 Strength ${strengthLv()}`, save.lifts < 200 ? 'Your muscles are growing!' : 'Maximum muscles!'); } }
   else if (w.k === 'stretch'){ w.n++; sfx(400, .4, 'sine', .03, 0, 300); coach(['Reach for the sky!', 'Breathe in... and out', 'Stretch, stretch, stretch!'][w.n % 3], 2); }
   else if (w.k === 'dj'){ w.lvl = w.lvl % 3 + 1; [0, .13, .26].forEach(dl => sfx(466, .11, 'sawtooth', .03, dl)); coach(['', 'Chill beat', 'Turn it up!', 'Full party mode!'][w.lvl], 2); }
   else if (w.k === 'stage'){ w.bowT = time; heartsAt = time; for (let k = 0; k < 26; k++) sfx(1800 + Math.random()*2500, .04, 'square', .012, Math.random()*1.4); banner('Bravo! 👏', 'The audience loves you'); } }
-function workStep(o, dt){ const w = o.workout; if (w.k === 'slide') return slideStep(o, w, dt); if (w.k === 'spin'){ o.x = w.x; o.y = w.y; o.ang += dt*5; o.vx = o.vy = 0; o.walking = false; if (time - w.t0 > .6 && wantHeading()) stopWorkout(); return; } if (w.k === 'rc') return rcStep(o, w, dt); if (w.k === 'ride2') return ride2Step(o, w, dt); if (w.pier) return rideStep(o, w, dt); if (w.k === 'golf') return golfStep(o, w, dt); if (w.k === 'pickle') return pickleStep(o, w, dt); o.vx = o.vy = 0; o.x = w.x; o.y = w.y; o.walking = false; o.air = airMax(); o.idle = 0;
+function workStep(o, dt){ const w = o.workout; if (w.k === 'slide') return slideStep(o, w, dt); if (w.k === 'mbar') return mbarStep(o, w, dt); if (w.k === 'swing') return swingStep(o, w, dt); if (w.k === 'hbar' || w.k === 'rings') return barHangStep(o, w, dt); if (w.k === 'spin'){ o.x = w.x; o.y = w.y; o.ang += dt*5; o.vx = o.vy = 0; o.walking = false; if (time - w.t0 > .6 && wantHeading()) stopWorkout(); return; } if (w.k === 'rc') return rcStep(o, w, dt); if (w.k === 'ride2') return ride2Step(o, w, dt); if (w.pier) return rideStep(o, w, dt); if (w.k === 'golf') return golfStep(o, w, dt); if (w.k === 'pickle') return pickleStep(o, w, dt); o.vx = o.vy = 0; o.x = w.x; o.y = w.y; o.walking = false; o.air = airMax(); o.idle = 0;
   if (time - w.t0 > .6 && wantHeading()) return stopWorkout();
   if (w.k === 'tread' || w.k === 'bike'){ const v = [0, 1.5, 2.7, 4][w.lvl]*(w.k === 'bike' ? 2 : 1), before = w.dist; w.dist += v*dt;
     if (Math.floor(w.dist/100) > Math.floor(before/100)){ coach(`${Math.floor(w.dist/100)*100} meters! Keep going!`, 2); sfx(880, .1, 'triangle', .04); }
@@ -15839,7 +16524,21 @@ const _tq = new THREE.Quaternion(), _ta = new THREE.Vector3();
 function tiltRider(m, ang, pitch){ _ta.set(-Math.sin(ang), 0, Math.cos(ang)); m.quaternion.premultiply(_tq.setFromAxisAngle(_ta, pitch)); }   // (nose up or down with your seat: a lift hill, a drop, a swinging ship)
 function poseWork(m, px, gy, pz, human){ const w = ocean.workout, u = m.userData, k = w.k; if (k === 'ride2') return poseRide2(m, px, gy, pz, human);
   m.rotation.set(0, -ocean.ang, human ? Math.PI/2 : 0); if (bells) bells.visible = false;
-  if (k === 'sit' || k === 'slide' || k === 'spin'){ m.position.set(px, w.sy + (human ? .34 : .05), pz); poseWalk(m, 0, false); if (human) for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = 1.5; u.legs[l].kn.rotation.z = -1.5; } return; }   // sitting on a bench or a chair
+  if (k === 'mbar') return poseMbar(m, px, pz, human, w);
+  if (k === 'slide'){ m.position.set(px, w.sy + (human ? .32 : .05), pz); m.rotation.set(0, -ocean.ang, human ? Math.PI/2 - .34 + (w.pitch || 0)*.55 : 0); poseWalk(m, 0, false); if (!human) return;
+    for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = 1.46; u.legs[l].kn.rotation.z = -.12; }
+    if (w.armsUp){ u.arms.la.sh.rotation.set(0, .25, .15); u.arms.ra.sh.rotation.set(0, -.25, -.15); u.arms.la.el.rotation.set(0, 0, -.15); u.arms.ra.el.rotation.set(0, 0, -.15); }
+    else if (w.tuck){ u.arms.la.sh.rotation.set(0, .1, Math.PI + .8); u.arms.ra.sh.rotation.set(0, -.1, Math.PI + .8); u.arms.la.el.rotation.set(0, 0, 1.2); u.arms.ra.el.rotation.set(0, 0, 1.2); }
+    else { u.arms.la.sh.rotation.set(0, .95, Math.PI + .2); u.arms.ra.sh.rotation.set(0, -.95, Math.PI + .2); } return; }
+  if (k === 'swing'){ m.position.set(px, (w.py ?? gy), pz); m.rotation.set(0, -ocean.ang, (human ? Math.PI/2 : 0) + w.theta*.85); poseWalk(m, 0, false); if (!human) return;
+    const kick = clamp(w.theta*.85 + (w.omega || 0)*.18, -.9, .9);
+    for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = 1.45; u.legs[l].kn.rotation.z = clamp(-.75 + kick*.75, -1.55, -.08); }
+    for (const a of ['la', 'ra']){ u.arms[a].sh.rotation.set(0, a === 'la' ? .22 : -.22, .45); u.arms[a].el.rotation.set(0, 0, -.55); } return; }
+  if (k === 'hbar' || k === 'rings'){ m.position.set(px, w.py ?? gy + 1.4, pz); m.rotation.set(0, -ocean.ang, (human ? Math.PI/2 : 0) + w.theta*.8); poseWalk(m, 0, false); if (!human) return;
+    const p = w.pull || 0;
+    for (const a of ['la', 'ra']){ u.arms[a].sh.rotation.set(0, a === 'la' ? .22 + p*.35 : -.22 - p*.35, -.05 + p*.9); u.arms[a].el.rotation.set(0, 0, -.15 - p*1.55); }
+    for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = -w.theta*.5 + p*.2; u.legs[l].kn.rotation.z = -.35 - p*.45; } return; }
+  if (k === 'sit' || k === 'spin'){ m.position.set(px, w.sy + (human ? .34 : .05), pz); poseWalk(m, 0, false); if (human) for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = 1.5; u.legs[l].kn.rotation.z = -1.5; } return; }   /* sitting on a bench or spinner */
   if (w.pier){ m.position.set(px, (w.py ?? gy) + (k === 'wheel' ? .73 : .35) + (human ? 0 : -.4), pz); poseWalk(m, 0, false); if (w.pitch) tiltRider(m, ocean.ang, w.pitch); if (!human) return;   // riding: sitting down (tipping with the car on the coaster)
     for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = 1.5; u.legs[l].kn.rotation.z = -1.5; }
     if (k === 'coaster' && (time - w.tapT < 2 || (pacPark?.tv > 9))){ u.arms.la.sh.rotation.set(0, 0, .2); u.arms.ra.sh.rotation.set(0, 0, -.2); } return; }
@@ -15979,16 +16678,19 @@ function drawKite(o, m, hand){
 let biteT = -9, treat = null, treatObj = null, storeAt = null, storeDown = false, cone = [];
 const DOWN_MENU = [M('🧸', 'Plush toy', 20, 'hug'), M('🎲', 'Snakes & Ladders', 25, 'game'), M('🧩', 'Puzzle', 20, 'puzzle'), M('💿', 'Vinyl record', 20, 'tune'), M('📀', 'DVD: Ocean Wonders', 15, 'movie')];   // (downstairs at Barnes & Noble)
 const HEADWEAR = it => it.slot === 'hat' || (it.slot === 'shades' && !it.sg);   // (caps aren't in the game any more; sunglasses are real models now, the old colored ones are gone)
-const storeMenu = r => { const m = r.cat === 'froyo' ? 'froyo' : (SCOOPS[r.name] || r.cat === 'icecream') ? 'scoops' : BRAND_MENU[r.name] || STORE_MENU[r.cat] || STORE_MENU.gift; if (!Array.isArray(m)) return m;
-  const l = m.filter(it => !HEADWEAR(it)); return l.length ? l : STORE_MENU.gift; };   // (a stand that only sold hats or sunglasses sells souvenirs now)
-function atCounter(o){   // the shop whose counter you're standing at (or null)
-  if (!o || !o.onLand || o.car || mode !== 'ocean') return null; const [s, t] = landST(o.x, o.y); if (s < PROM.s0 - 47 || s > PROM.s1 + 47) return null;
-  const r = roomAt(s, t, true); return r && (s - r.fs)*r.inw > r.D - 3.9 ? r : null; }
-function openStoreHere(){ const o = ocean; if (!o || paused) return; const r = roomAt(...landST(o.x, o.y), true); if (!r) return; initAudio(); storeAt = r; storeDown = !!downIn(o); cone = []; paused = true; ptr.down = false; renderStore(); $('storePanel').hidden = false; pick = Math.max(0, menuBtns().indexOf($('storeClose'))); showPick(); }
+const storeMenu = r => { const m = r.menu || (r.cat === 'froyo' ? 'froyo' : (SCOOPS[r.name] || r.cat === 'icecream') ? 'scoops' : BRAND_MENU[r.name] || (r.placeStyle && STORE_MENU[r.placeStyle + ':' + r.cat]) || STORE_MENU[r.cat] || STORE_MENU.gift); if (!Array.isArray(m)) return m;
+  const l = m.filter(it => !HEADWEAR(it)); return l.length ? l : STORE_MENU.gift; };
+function atCounter(o){
+  if (!o || !o.onLand || o.car || mode !== 'ocean') return null;
+  const r = anyRoomAt(o.x, o.y, true); if (!r) return null;
+  if (r.pk){ const [px2, py2] = placeLocal(r.pk.place, o.x*U, o.y*U); return roomDW(r, px2, py2)[0] > r.D - 3.9 ? r : null; }
+  const [s] = landST(o.x, o.y); return (s - r.fs)*r.inw > r.D - 3.9 ? r : null; }
+function openStoreHere(){ const o = ocean; if (!o || paused) return; const r = anyRoomAt(o.x, o.y, true); if (!r) return; initAudio(); storeAt = r; storeDown = !!downIn(o); cone = []; paused = true; ptr.down = false; renderStore(); $('storePanel').hidden = false; pick = Math.max(0, menuBtns().indexOf($('storeClose'))); showPick(); }
 function openPlaceMenu(name, cat){ const o = ocean; if (!o || paused) return; initAudio(); storeAt = { name, cat, D: 9, t0: 0, t1: 0, fs: 0, inw: 1 }; storeDown = false; cone = []; paused = true; ptr.down = false; renderStore(); $('storePanel').hidden = false; pick = Math.max(0, menuBtns().indexOf($('storeClose'))); showPick(); }   // (a place that isn't a Promenade shop: a menu at the door)
-function closeStore(){ $('storePanel').hidden = true; paused = false; graceAfterPause(); showPick(); }
+function closeStore(){ $('storePanel').hidden = true; paused = false; graceAfterPause(); showPick(); if (saveNudgePending) setTimeout(() => { if (saveNudgePending && !paused && !menuEl()) showSaveNudgeNow(saveNudgePending); }, 1000); }
 function payFor(price, what){ if ((save.coins || 0) < price){ sfx(200, .2, 'square', .04); $('storeNote').textContent = `You need ${price - (save.coins || 0)} more coins for ${what}. Pearls, races and treasure chests get you coins!`; return false; }
-  save.coins -= price; persist(); flushCloud(); $('coinVal').textContent = save.coins; [784, 988, 1319].forEach((f, i) => sfx(f, .12, 'triangle', .05, i*.07)); return true; }
+  save.coins -= price; markGuestDirty(); persist(); flushCloud(); $('coinVal').textContent = save.coins; [784, 988, 1319].forEach((f, i) => sfx(f, .12, 'triangle', .05, i*.07));
+  maybeNudgeSave(`Keep your new ${what} & ${save.coins} coins? Sign in free.`); return true; }
 function renderStore(){
   const r = storeAt, menu = storeMenu(r), box = $('storeItems'), cv = $('storeCone'); $('storeName').textContent = r.name; box.innerHTML = '';
   $('storeNote').textContent = `You have ${save.coins || 0} coins.` + (menu === 'scoops' ? ` Pick up to 3 scoops: 1 for ${SCOOP_PRICE[1]}, 2 for ${SCOOP_PRICE[2]}, 3 for ${SCOOP_PRICE[3]} coins.` : '');
@@ -16150,7 +16852,7 @@ function useTreat(){ const o = ocean; if (o?.bike && !paused) return bikeOff(o);
   else if (it.act === 'rc') startRC(o);
   else if (it.act === 'ball') ballTap(o, it);
   else if (it.act === 'fish') fishTap(o, it);
-  else if (it.act === 'kite'){ if (!it.fly && (roomAt(...landST(o.x, o.y)) || inHomeBuilding?.(o))) return banner('Go outside to fly it!', 'Kites need the wind. The beach and the park are best'); it.fly = !it.fly; it.flyT = time;
+  else if (it.act === 'kite'){ if (!it.fly && (anyRoomAt(o.x, o.y) || inHomeBuilding?.(o))) return banner('Go outside to fly it!', 'Kites need the wind. The beach and the park are best'); it.fly = !it.fly; it.flyT = time;
     if (it.fly){ [523, 659, 784, 1046].forEach((f, i) => sfx(f, .12, 'triangle', .04, i*.1)); banner('🪁 Up, up and away!', coastS(o.x, o.y) > -320 ? 'Great wind here by the ocean! Tap again to reel it in' : 'Tap again to reel it in. It flies higher by the beach'); } else { sfx(400, .3, 'sine', .03, 0, -150); banner('Reeled it in', 'Tap to fly it again'); } }
   else if (it.act === 'tune'){ if (song?.from === 'hand'){ stopSong(); banner('Music off', ''); } else { const i = (Math.random()*SONGS.length)|0; playSong(i, 'hand'); banner(`🎶 ${SONGS[i].title}`, SONGS[i].by); } }
   else if (it.act === 'time'){ banner(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), 'is the time right now'); sfx(1200, .05, 'square', .03); }
@@ -16225,11 +16927,23 @@ function promRooms(){   // (worked out once: where each shop's sign, door and ro
 function pierRail(o, x0, y0){   // (the pier's railings: you can't walk off the edge, only off at Ocean Ave or down the stairs)
   const [s0, t0] = landST(x0, y0), [s1, t1] = landST(o.x, o.y); if (!onPierDeck(s0, t0) || onPierDeck(s1, t1) || (o.gh ?? -9) < pierDeckH(s0) - 1 || s1 >= PIER_L.s2 - .6 || pierStairH(s1, t1) != null) return;
   if (onPierDeck(s1, t0)){ const [x, y] = landXY(s1, t0); o.x = x; o.y = y; return; } if (onPierDeck(s0, t1)){ const [x, y] = landXY(s0, t1); o.x = x; o.y = y; return; } o.x = x0; o.y = y0; o.vx = o.vy = 0; }
-function shopGlass(o, x0, y0){   // (you can't walk through a shop window: only through the door)
+function shopGlass(o, x0, y0){   /* you can't walk through a shop window: only through the door (Santa Monica & all faraway places) */
+  const pk = packAtWorld(o.x*U, o.y*U);
+  if (pk?.roomCells){
+    const P = pk.place, [px0, py0] = placeLocal(P, x0*U, y0*U), [px1, py1] = placeLocal(P, o.x*U, o.y*U);
+    const a = packRoomAt(pk, px0, py0, true), b = packRoomAt(pk, px1, py1, true);
+    if (a === b) return;
+    const r = a || b;
+    if (!(a && b)){ const [, w0] = roomDW(r, px0, py0), [, w1] = roomDW(r, px1, py1), dw = r.dw || .95; if (Math.abs(w0 - r.door) < dw && Math.abs(w1 - r.door) < dw) return; }
+    const [d0] = roomDW(r, px0, py0), [, w1] = roomDW(r, px1, py1);
+    const [sx, sy] = roomXY(r, d0, w1);
+    if (packRoomAt(pk, sx, sy, true) === a){ o.x = (P.X + sx)/U; o.y = (P.Z - sy)/U; return; }
+    o.x = x0; o.y = y0; o.vx *= .3; o.vy *= .3; return;
+  }
   const [s1, t1] = landST(o.x, o.y); if (s1 < PROM.s0 - 12 || s1 > PROM.s1 + 12 || t1 < PROM.t0 - 2 || t1 > PROM.t1 + 2) return;
   const [s0, t0] = landST(x0, y0), ok = (sa, ta, sb, tb) => { const a = roomAt(sa, ta, true), b = roomAt(sb, tb, true); if (a === b) return true; if (a && b) return false; const r = a || b; return Math.abs(tb - r.door) < (r.dw || .95) && Math.abs(ta - r.door) < (r.dw || .95); };
   if (ok(s0, t0, s1, t1)) return;
-  if (ok(s0, t0, s0, t1)){ const [x, y] = landXY(s0, t1); o.x = x; o.y = y; return; }   // slide along the glass
+  if (ok(s0, t0, s0, t1)){ const [x, y] = landXY(s0, t1); o.x = x; o.y = y; return; }   /* slide along the glass */
   if (ok(s0, t0, s1, t0)){ const [x, y] = landXY(s1, t0); o.x = x; o.y = y; return; }
   o.x = x0; o.y = y0; o.vx *= .3; o.vy *= .3; }
 function roomTop(r, s, t, G = r.grid){ if (!G) return 0; const i = Math.floor((s - r.fs)*r.inw/.2), j = Math.floor((t - r.t0)/.2); return i < 0 || j < 0 || i >= G.n || j >= G.m ? 0 : G.top[i*G.m + j]; }   // (the counter, a table, a shelf...)
@@ -17406,10 +18120,10 @@ function updCoast(o){
   attnStep(dt, o); visitStep(dt, o); ballStep(dt, o); fishStep(dt, o); skateStep();   // (everywhere: they used to run only near the Promenade, so nothing ever bit off the pier, and the beach, the pier and Venice were never counted)
   if (coastFill) coastFill.intensity = underNow || ps < -160 ? 0 : .75*smooth(-160, -60, ps);   // (only near the beach, and never under water)
   if (SF.group) sfStep(dt); somaPeopleStep(dt); busStep(dt); signalStep(); smpStep(o, dt); tripVisitStep(o); bergStep(dt); elineStep(dt); gtramStep(dt); matterStep(dt); vrStep(o, dt); trackCity(o); farStep(o);   // (the tour bus keeps going round, even while you're away)
-  if (pt > 700 || pt < -3000 || ps < -400) return;   // (far away: the cars can wait)
-  if (Math.abs(pt) < 400 && ps < 700) parkStep(dt);   // (the Ferris wheel turns and the coaster runs)
-  { const r = o.onLand && !o.car ? roomAt(ps, pt, true) : null; if (r !== updCoast.shop){ updCoast.shop = r; if (song?.from === 'store') stopSong(); if (r) banner(r.name, STORE_HELLO[r.cat] || ''); }   // walking into a shop
-    const dn = !!(r?.down && downIn(o)); if (dn !== !!updCoast.down){ updCoast.down = dn; if (dn) banner('Downstairs', "Kids' books, toys, games and records"); else if (r?.down) banner('Upstairs', 'Fiction, mysteries, sci-fi and New & Noteworthy'); } }   //   (and going downstairs)
+  { const r = o.onLand && !o.car ? anyRoomAt(o.x, o.y, true) : null; if (r !== updCoast.shop){ updCoast.shop = r; if (song?.from === 'store') stopSong(); if (r) banner(r.name, STORE_HELLO[r.cat] || ''); }
+    const dn = !!(r?.down && downIn(o)); if (dn !== !!updCoast.down){ updCoast.down = dn; if (dn) banner('Downstairs', "Kids' books, toys, games and records"); else if (r?.down) banner('Upstairs', 'Fiction, mysteries, sci-fi and New & Noteworthy'); } }
+  if (pt > 700 || pt < -3000 || ps < -400) return;   /* far away: the Santa Monica cars can wait */
+  if (Math.abs(pt) < 400 && ps < 700) parkStep(dt);
   // the dinosaur fountains spout, and the people on the Promenade stroll
   gullStep(o); bbbStep();
   for (const sp of dinoSpray){ const r = sp.userData.rot; sp.children.forEach((d, k) => { const f = (time*.55 + k/14) % 1, a = 2.6 + f*3; d.position.set(Math.cos(r)*a, 2.3 + Math.sin(f*Math.PI)*.8 - f*1.8, -Math.sin(r)*a); }); }   // (an arc from the mouth into the pool)
@@ -18850,7 +19564,7 @@ function loadingStep(){ if (loadGone) return; const secs = (performance.now() - 
   const say = LOAD_SAY[Math.min(LOAD_SAY.length - 1, Math.floor(p*LOAD_SAY.length))]; if ($('ldNote').textContent !== say) $('ldNote').textContent = say;
   if (secs > 12 && $('ldSkip').hidden) $('ldSkip').hidden = false;
   if ((assetsTotal && assetsDone >= assetsTotal && worldDone && framesDrawn > 3 && fontsOK && shaderWarm !== 1) || secs > 45) hideLoading(); }
-function hideLoading(){ if (loadGone) return; loadGone = true; loadStage('title'); if (LOADSTAGE.died) setTimeout(() => titleNote('The page had to restart, so it\'s in light mode: simpler graphics, so it fits on this device.'), 50); $('ldFill').style.width = '100%'; const el = $('loading'); setTimeout(() => el.classList.add('gone'), 150); setTimeout(() => { el.hidden = true; }, 600); }
+function hideLoading(){ if (loadGone) return; loadGone = true; loadStage('title'); $('ldFill').style.width = '100%'; const el = $('loading'); bootIntoGame(); setTimeout(() => el.classList.add('gone'), 150); setTimeout(() => { el.hidden = true; }, 600); }
 $('ldSkip').onclick = hideLoading;
 function loadAssets(){
   const hdr = new RGBELoader(), gl = new GLTFLoader(), tl = new THREE.TextureLoader();
@@ -19037,13 +19751,13 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
       const ex = _tp.x - px, ey = _tp.y - py, ez = _tp.z - pz, h0 = Math.min(1.4, ey);   // (the line from your head, so a counter or table beside you doesn't count as a wall)
       const pull = (ax, az) => { for (let k = 2; k <= 14; k++){ const q = k/14; if (walkH((px + ax*q)/U, (pz + az*q)/U) > py + h0 + (ey - h0)*q - .25) return Math.max(.12, (k - 1.5)/14); } return 1; };
       let f = pull(ex, ez);
-      if (kind === 'ocean' && roomAt(...landST(px/U, pz/U), true)){ const L = Math.hypot(ex, ez), C = camSweep;   // in a shop: as far out as it can go all the way round, so turning the camera doesn't zoom it in and out
-        if (!(Math.hypot(C.x - px, C.z - pz) < .25 && Math.abs(C.y - py) < .2 && Math.abs(C.L - L) < .2)){ let m = 1; for (let i = 0; i < 10; i++){ const a = i*Math.PI/5; m = Math.min(m, pull(Math.cos(a)*L, Math.sin(a)*L)); } Object.assign(C, { x: px, y: py, z: pz, L, f: m }); }   // (only worked out again once you've moved: turning the camera on the spot costs nothing)
+      if (kind === 'ocean' && anyRoomAt(px/U, pz/U, true)){ const L = Math.hypot(ex, ez), C = camSweep;   /* in a shop (anywhere): steady radius all round */
+        if (!(Math.hypot(C.x - px, C.z - pz) < .25 && Math.abs(C.y - py) < .2 && Math.abs(C.L - L) < .2)){ let m = 1; for (let i = 0; i < 10; i++){ const a = i*Math.PI/5; m = Math.min(m, pull(Math.cos(a)*L, Math.sin(a)*L)); } Object.assign(C, { x: px, y: py, z: pz, L, f: m }); }
         f = Math.min(f, C.f); }
-      camPull = f < camPull ? f : Math.min(f, camPull + dt*.7); f = camPull;   // (in at once, so you never see through the wall, but back out slowly: turning the camera round in a little shop or walking out the door doesn't pump it in and out)
+      camPull = f < camPull ? f : Math.min(f, camPull + dt*.7); f = camPull;
       if (f < 1) _tp.set(px + ex*f, py + ey*f, pz + ez*f); } else camPull = 1;
-    const gh = walkH(_tp.x/U, _tp.z/U) + .8; if (_tp.y < gh) _tp.y = gh;   // (never inside the bluff)
-    const rr = kind === 'ocean' && ocean?.onLand && !ocean.car ? roomAt(...landST(ocean.x, ocean.y), true) : null;   // (in a shop: under its ceiling, upstairs or down)
+    const gh = walkH(_tp.x/U, _tp.z/U) + .8; if (_tp.y < gh) _tp.y = gh;
+    const rr = kind === 'ocean' && ocean?.onLand && !ocean.car ? anyRoomAt(ocean.x, ocean.y, true) : null;
     if (rr){ const lv = rr.lvs && rr.lvs[jrCeilLv(rr, ocean.gh ?? rr.floor, ...landST(_tp.x/U, _tp.z/U))], cy = lv ? lv.y + lv.ceil - .25 : downIn(ocean) ? rr.down.yB + 3.9 : rr.floor + (rr.ceil || 3.5) - .25; if (_tp.y > cy) _tp.y = cy; }
     if (kind === 'ocean' && ocean?.onLand && CAYTON.floor && (ocean.gh ?? 0) > CAYTON.floor - 1.5 && (() => { const [s2, t2] = landST(ocean.x, ocean.y), B = CAYTON.box; return s2 > B[0] && s2 < B[1] && t2 > B[2] && t2 < B[3]; })()){ const cy = CAYTON.floor + CAYTON.H - .6; if (_tp.y > cy) _tp.y = cy; }   // (in the Cayton: under its skylights)
     if (kind === 'ocean' && ocean?.onLand && SMP.lv && (ocean.gh ?? 0) > SMP.lv[2] - 1.5){ const [s2, t2] = landST(ocean.x, ocean.y), n = smpPlaceName(s2, t2), cy = n === 'The Cheesecake Factory' ? SMP.lv[2] + 6.6 : n === 'Din Tai Fung' ? SMP.lv[2] + 4.2 : 0; if (cy && _tp.y > cy) _tp.y = cy; }   // (in the restaurants up on level 3: under the ceiling)
@@ -19175,7 +19889,7 @@ function render3D(dt){
     amesLook(m, ocean); drawVehicle(ocean, dt, wy); drawGadgets(ocean, px, m.position.y, pz); drawTreat(ocean, m); setMuscle(m, muscleNow()); humanSync(m); setTattoo(m, save.tattoo); if (!(ocean.hugT > time) && !((treat || ocean.workout) && time - heartsAt < 2.6)) hideHearts(); if (bells && !ocean.workout) bells.visible = false; if (golfVis && ocean.workout?.k !== 'golf') golfVis.ball.visible = golfVis.line.visible = golfVis.club.visible = false; followSun(oceanSun, px, pz); updSpray(dt, wy);
     fpPitch = ocean.workout?.key === 'swing' && PARK_ANIM.swing ? PARK_ANIM.swing.pivot.rotation.z*.9 - .05 : ocean.workout?.pitch ? ocean.workout.pitch*.85 - .05 : ocean.onLand ? -.05 : (ocean.pitch || 0);   /* (on the Seaside Swing you tip back and forth with the bench) */ fpEye = ocean.car ? .55 : ocean.workout?.k === 'wheel' || ocean.workout?.k === 'coaster' || KID_RIDES[ocean.workout?.key] ? .25 : ocean.onLand ? 1.05 : .1; m.visible = camMode !== 'first' && !VEH[ocean.vehicle]?.hide && !ocean.car; updateGearLook(m, (!!ocean.onLand || !!ocean.landJump) && !ocean.onShip && !ocean.onBoat);   /* (a jump on land keeps your clothes on) */ updDiveLight(ocean.wIn ? 1 : Math.max(OC.dark, 1 - Math.exp(-dep/7)));   // how dark it is around you, 0 to 1
     houseLook(ocean, dt); casinoLook(ocean, dt); houseItems(ocean, dt); camAir = ocean.onLand ? 0 : ocean.jumpY || 0; rideCamStep(dt);
-    placeCamera(px, ocean.car ? ocean.car.h + .6 : ocean.onLand ? (ocean.workout?.pier || ocean.workout?.k === 'ride2' ? ocean.workout.py + .6 : landY(ocean) + .6 + (ocean.climb?.h || 0)) : wy*.5*(1 - sub) - dep + (ocean.jumpY || 0)*.85, pz,   /* the camera rises with a dolphin's leap */ ocean.ang, dt, mode === 'title' || mode === 'choose' ? 'title' : ocean.car ? 'car' : ocean.onShip || ocean.onBoat ? 'ship' : ocean.vehicle ? 'vehicle' : ocean.onLand && (ocean.inHouse || ocean.inCasino) ? 'house' : 'ocean', ocean.onLand ? 0 : sub, floorY(ocean.x, ocean.y) + .4); if (ocean.onLand) camOutOfBlocks(px, landY(ocean), pz); if (building) buildCamera();
+    placeCamera(px, ocean.car ? ocean.car.h + .6 : ocean.onLand ? (ocean.workout?.py != null ? ocean.workout.py + .6 : ocean.workout?.sy != null ? ocean.workout.sy + .6 : landY(ocean) + .6 + (ocean.climb?.h || 0)) : wy*.5*(1 - sub) - dep + (ocean.jumpY || 0)*.85, pz,   /* the camera rises with monkey bars, swings, slides and leaps */ ocean.ang, dt, mode === 'title' || mode === 'choose' ? 'title' : ocean.car ? 'car' : ocean.onShip || ocean.onBoat ? 'ship' : ocean.vehicle ? 'vehicle' : ocean.onLand && (ocean.inHouse || ocean.inCasino) ? 'house' : 'ocean', ocean.onLand ? 0 : sub, floorY(ocean.x, ocean.y) + .4); if (ocean.onLand) camOutOfBlocks(px, landY(ocean), pz); if (building) buildCamera();
     const cUnder = camera.position.y < waveH(camera.position.x, camera.position.z, OC.amp, 1) - .02;
     WATERU.under.value = cUnder ? 1 : 0; WATERU.tint.value.copy(OC.deep).lerp(OC.sh, .45).multiplyScalar(.9); WATERU.k.value = [.11, .22, .16, .11, .26, .15, .5][ocean.zone] || .15;
     underwaterLook(oceanScene, [oceanWater], cUnder, tmpC2.copy(OC.deep).lerp(OC.sh, .35).multiplyScalar(Math.exp(-dep*.09)*(ocean.wIn ? .45 : 1)), (OC.dark > .5 ? .14 : .075)*(hasGear('snorkel') ? .65 : 1), OC.fog, lerp(.0105, .0034, landFogK = lerp(landFogK, smooth(-80, 25, -coastS(ocean.x, ocean.y)*U), Math.min(1, dt*1.5)))*(1 + superK()*1.5)/(1 + (Math.max(0, camera.position.y - Math.max(0, landH(...landST(camera.position.x/U, camera.position.z/U))) - 6)/16)**1.6));   /* (the haze thins the higher you are: from the top of the Pacific Wheel or a rooftop you see the whole skyline) */   // (thinner over the land, so you can see down the streets)
@@ -19204,14 +19918,17 @@ function charThumb(id){
    ================================================================= */
 let mode = 'title', time = 0, paused = false;
 const MODE = () => mode;
+function syncSignInBtn(){ const show = STANDALONE && !account && mode === 'ocean'; const b = $('signInBtn'); if (b) b.hidden = !show; }
 function setMode(m){ if (m !== 'ocean') engineSound(false);
   if (m !== 'ocean' && m !== 'dead' && typeof mpLeave === 'function') mpLeave();
   mode = m; paused = false; renderGadgetBar(); if (ocean) ocean.workout = null; if (m !== 'ocean'){ $('foodChip').hidden = $('waterChip').hidden = true; $('mphChip').hidden = $('questChip').hidden = $('leagueChip').hidden = $('holdChip').hidden = $('krakenBtn').hidden = $('buyBtn').hidden = $('treatBtn').hidden = $('grabBtn').hidden = $('useBtn').hidden = $('casinoBtn').hidden = true; $('speedFx').style.opacity = '0'; }
+  document.body.classList.toggle('in-ocean', m === 'ocean');
   if (m === 'title'){ startArmed = false; arrangeTitle(); hItems = null; heldItem = null; }
-  $('title').hidden = m !== 'title'; $('choose').hidden = m !== 'choose'; $('results').hidden = m !== 'results' && m !== 'dead'; $('panel').hidden = true;
-  $('hud').hidden = !playing(); $('limbs').hidden = !playing(); $('speedBar').hidden = !(m === 'ocean' || m === 'pool'); if (m === 'ocean' || m === 'pool') showSpeedBar(); $('strokeBtn').hidden = m !== 'race'; $('diveBtn').hidden = m === 'race'; if (m !== 'ocean') $('surfBtn').hidden = $('jumpBtn').hidden = $('sonarBtn').hidden = true; diveBtnHeld = false; if (m !== 'ocean') $('talkBtn').hidden = true; if (m !== 'ocean') $('rideBtn').hidden = true; if (m !== 'ocean') $('carBtn').hidden = $('hornBtn').hidden = true;
-  if (!playing()) coach('');
-  if (m === 'title'){ syncHouse(); placeLighthouse(); ocean = newOcean(); }   // the title floats over the real ocean, by Pool Island
+  $('title').hidden = m !== 'title' || !loadGone; $('choose').hidden = m !== 'choose'; $('results').hidden = m !== 'results' && m !== 'dead'; $('panel').hidden = true;
+  $('hud').hidden = !playing(); $('limbs').hidden = !playing(); $('speedBar').hidden = !(m === 'ocean' || m === 'pool'); if (m === 'ocean' || m === 'pool') showSpeedBar(); $('strokeBtn').hidden = m !== 'race'; $('diveBtn').hidden = m === 'race'; if (m !== 'ocean') $('surfBtn').hidden = $('jumpBtn').hidden = $('sonarBtn').hidden = $('mbarL').hidden = $('mbarR').hidden = $('mbarDrop').hidden = true; diveBtnHeld = false; if (m !== 'ocean') $('talkBtn').hidden = true; if (m !== 'ocean') $('rideBtn').hidden = true; if (m !== 'ocean') $('carBtn').hidden = $('hornBtn').hidden = true;
+  if (!playing()){ coach(''); hideSaveNudge(false); }
+  if (m === 'title'){ syncHouse(); placeLighthouse(); ocean = newOcean(); }
+  syncSignInBtn();
   ptr.down = false; refreshLevelChip(); resetPick();
 }
 let resA = null, resB = null, deadIn = null;
@@ -19241,7 +19958,7 @@ function die(cause){
      <p class="res-line">${cannon ? 'The pirates saw you coming. When you hear the boom, dive under or swerve, because cannonballs can\'t reach you deep down. Or sneak up to the rope ladder and climb aboard.' : jelly ? 'Orange-red sea nettles have long stinging tentacles. Swim wide around them, and never dive underneath one.' : shark ? 'Sharks are faster than you, but they turn badly. When one lunges, swerve hard to the side.  Or ride a dolphin, or stay near the pier and Pool Island, where sharks never go.'
        : 'You stayed under too long. Come up before your Air bar runs out, and keep moving so you don\'t sink.'}</p>`,
     'Try again', () => startOcean(),
-    'Exit to title', () => setMode('title'), 'dead');
+    'Back to Promenade', () => startOcean(), 'dead');
 }
 function showResults(title, html, aLabel, aFn, bLabel, bFn, m = 'results'){
   setMode(m); $('resTitle').textContent = title; $('resBody').innerHTML = html;
@@ -19273,9 +19990,10 @@ function renderPanel(){
       ? `<span class="wchip on" style="background:rgb(${z.water.join(',')})">${z.name}</span>` : `<span class="wchip">??? world</span>`).join('')
     : `<span class="wchip">7 ocean worlds are waiting past the gate</span>`;
   $('homeBtn').hidden = !(mode === 'ocean' && (save.houseFound || save.homeRuns)); $('promBtn').hidden = $('aptWayBtn').hidden = $('aptBtn').hidden = mode !== 'ocean';
+  $('panelLoginBtn').hidden = !(STANDALONE && !account); $('panelCloneBtn').hidden = !STANDALONE; $('panelCloneBtn').textContent = fbAuth && account ? 'Clone a player' : 'Clone an account';
   $('logoutBtn').hidden = !(STANDALONE && fbAuth && account); $('switchBtn').hidden = $('shareBtn').hidden = !(STANDALONE && fbAuth && account && save.sid); $('moveBtn').hidden = STANDALONE;
-  $('saveInfo').textContent = STANDALONE ? (fbAuth && account ? `Logged in as ${fbAuth.name}. Your player saves to your account.` : 'Not logged in. Progress saves on this device only.') : account ? 'Progress saves to your account, so you can continue on any device.'
-    : 'Progress saves on this device. Use Continue on the title screen to log in and keep it on your account.';
+  $('saveInfo').textContent = STANDALONE ? (fbAuth && account ? `Logged in as ${fbAuth.name}. Your player saves to your account.` : 'Playing as guest. Sign in free anytime to save across devices.') : account ? 'Progress saves to your account, so you can continue on any device.'
+    : 'Progress saves on this device.';
   const box = $('chars'); box.innerHTML = '';
   for (const c of CHARS){
     const locked = xpNow() < c.need, sel = curChar().id === c.id;
@@ -19292,6 +20010,9 @@ function renderPanel(){
   }
 }
 $('swimmerBtn').onclick = openPanel;
+$('signInBtn').onclick = () => { initAudio(); hideSaveNudge(false); openLogin(false); };
+$('panelLoginBtn').onclick = () => { initAudio(); hideSaveNudge(false); openLogin(false); };
+$('panelCloneBtn').onclick = () => { initAudio(); openClone(); };
 // camera views: behind you, through your own eyes, or from above (the View button, or C)
 const viewLabel = () => { $('viewBtn').textContent = camMode === 'first' ? 'View: eyes' : camMode === 'top' ? 'View: top' : 'View'; };
 /* On any ride (the Pacific Wheel, the West Coaster, every ride on the pier, the carousel, the Matterhorn, the trams, trains and buses) you see
@@ -19311,7 +20032,9 @@ $('viewBtn').onclick = () => { initAudio(); nextView(); };
 if (TOUCH_DEVICE){ $('moreBtn').parentNode.insertBefore($('coinChip'), $('phoneBtn')); }
 function morePop(open){ const pop = $('morePop'); open = open ?? pop.hidden; pop.hidden = !open; $('moreBtn').setAttribute('aria-expanded', open); if (!open) return;
   const vw = camMode === 'first' ? 'eyes' : camMode === 'top' ? 'from above' : 'behind you', inb = inbox?.length || 0;
-  const items = [['📱', 'Phone & map', 'phoneBtn', inb], ['👁️', `View: ${vw}`, 'viewBtn'], ['☰', 'Menu: go somewhere, settings', 'swimmerBtn']].filter(([, , id]) => !$(id).hidden);
+  const items = [];
+  if (STANDALONE && !account) items.push(['👤', 'Sign in / Save progress', 'signInBtn']);
+  items.push(...[['📱', 'Phone & map', 'phoneBtn', inb], ['👁️', `View: ${vw}`, 'viewBtn'], ['☰', 'Menu: go somewhere, settings', 'swimmerBtn']].filter(([, , id]) => !$(id).hidden));
   pop.innerHTML = items.map(([e, n, id, b]) => `<button type="button" role="menuitem" data-for="${id}"><span>${e}</span>${htmlText(n)}${b ? `<b>${b}</b>` : ''}</button>`).join(''); }
 $('moreBtn').onclick = e => { e.stopPropagation(); initAudio(); morePop(); };
 $('morePop').addEventListener('click', e => { const b = e.target.closest('[data-for]'); if (!b) return; e.stopPropagation(); morePop(false); $(b.dataset.for).click(); });
@@ -19325,6 +20048,10 @@ $('exitBtn').onclick = () => { persist(); flushCloud(); setMode('title'); titleN
 { const d = $('diveBtn'), on = v => { diveBtnHeld = v; d.classList.toggle('on', v); };
   d.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); on(true); try { d.setPointerCapture(e.pointerId); } catch(_){} });
   for (const ev of ['pointerup','pointercancel','lostpointercapture']) d.addEventListener(ev, () => on(false)); }
+for (const [id, hand] of [['mbarL', 'L'], ['mbarR', 'R']]){ const b = $(id);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); try { b.setPointerCapture(e.pointerId); } catch(_){} mbarKey(hand, true); });
+  for (const ev of ['pointerup','pointercancel','lostpointercapture']) b.addEventListener(ev, () => mbarKey(hand, false)); }
+$('mbarDrop').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); initAudio(); mbarDrop(); });
 function limbsNow(){ return mode === 'race' ? race && race.limbs : mode === 'pool' ? hub && hub.limbs : mode === 'ocean' ? ocean && ocean.limbs : null; }
 
 /* ---------- Keyboard menus: up/down to choose, Space or Enter to press ---------- */
@@ -19523,15 +20250,16 @@ async function startAccount(){
   swimmers = list; $('loginPanel').hidden = true;
   if (pendingClone){ const pc = pendingClone; pendingClone = null; const sv = await makeClone(pc); swimmers.unshift(sv); playSwimmer(sv, `You cloned ${pc.label}!`); return; }
   if (pendingNew){ pendingNew = false; await addNewSwimmer(); return; }
-  if (inGame){   // logged in while playing as a guest: that swimmer joins the account
-    const sv = list.length ? { ...mergeSaves(list[0], { ...save }), sid: list[0].sid, label: list[0].label } : { ...save, sid: newSid(), label: fbAuth.name };
-    account = { db: swimDb, uid: fbAuth.uid, sid: sv.sid }; save = Object.assign(fresh(), sv); persist(); cloudDirty = true; flushCloud(); guestT = 0;
-    resetPick(); paused = false; if (ocean) buildMinimap(); loadNeighbors(); banner(`Logged in as ${fbAuth.name}!`, 'Your player now saves to your account.'); return; }
+  if (inGame){   /* logged in while playing as a guest: keep guest stuff only if guest actually earned/bought something */
+    try { if (typeof treat !== 'undefined') save.hand = treat ? bagSafe(treat) : null; } catch(e){}
+    const sv = list.length ? (guestDirty ? { ...mergeSaves(list[0], { ...save }), sid: list[0].sid, label: list[0].label } : { ...list[0] }) : { ...save, sid: newSid(), label: fbAuth.name };
+    account = { db: swimDb, uid: fbAuth.uid, sid: sv.sid }; save = Object.assign(fresh(), sv); guestDirty = false; persist(); cloudDirty = true; flushCloud(); guestT = 0;
+    hideSaveNudge(true); syncSignInBtn(); homeSetup(); syncHouse(); if (typeof drawHomeDecor === 'function') drawHomeDecor(); if (!treat && save.hand?.e) treat = save.hand; bagBadge();
+    resetPick(); paused = false; graceAfterPause(); if (ocean) buildMinimap(); loadNeighbors(); banner(`Logged in as ${fbAuth.name}!`, 'Your player now saves to your account.'); return; }
   if (!list.length){ const local = readLocal(), sv = hasSwimmer(local) && !local.sid ? { ...local, sid: newSid(), label: fbAuth.name } : newSwimmer(fbAuth.name);
     try { await putSwimmer(sv); } catch(e){} swimmers = [sv]; playSwimmer(sv, `Hi, ${fbAuth.name}!`); return; }
-  if (resumeSid){ const sv = list.find(x => x.sid === resumeSid); resumeSid = null; if (sv){ playSwimmer(sv); return; } }   // (back from an update: the same swimmer, no questions)
-  if (list.length === 1){ playSwimmer(list[0], `Welcome back, ${list[0].label || fbAuth.name}!`); return; }
-  showSwimmers();
+  if (resumeSid){ const sv = list.find(x => x.sid === resumeSid); resumeSid = null; if (sv){ playSwimmer(sv); return; } }
+  playSwimmer(list[0], `Welcome back, ${list[0].label || fbAuth.name}!`);
 }
 // the one-swimmer save from before (used only until the new database rules are published)
 async function legacyAccount(inGame){
@@ -19545,8 +20273,8 @@ async function legacyAccount(inGame){
 }
 $('swimNew').onclick = () => { $('swimNote').textContent = 'Making a new player…'; addNewSwimmer(); };
 $('swimClone').onclick = () => openClone();
-$('swimBack').onclick = () => { $('swimPanel').hidden = true; resetPick(); };
-$('switchBtn').onclick = async () => { $('panel').hidden = true; persist(); await flushCloud(); setMode('title'); try { swimmers = await listSwimmers(); } catch(e){} showSwimmers(); };
+$('swimBack').onclick = () => { $('swimPanel').hidden = true; if (playing()){ paused = false; graceAfterPause(); } resetPick(); };
+$('switchBtn').onclick = async () => { $('panel').hidden = true; persist(); await flushCloud(); paused = true; try { swimmers = await listSwimmers(); } catch(e){} showSwimmers(); };
 // clone codes
 const CODE_WORDS = ['SHARK', 'WHALE', 'SEAL', 'CRAB', 'SQUID', 'OTTER', 'TUNA', 'ORCA', 'CORAL', 'PEARL', 'MANTA', 'KELP'];
 const blockRefund = build => { let c = 0; for (const [, t] of parseBuild(build || '')) c += BLOCKS[t]?.cost || 0; return c; };
@@ -19700,7 +20428,7 @@ function friendsOnline(){ const out = []; if (!ocean) return out;
 // the screens
 const APPS = [['camera', '📸', 'Camera', '#ffd23f'], ['friends', '👫', 'Friends', '#3fb6a8'], ['messages', '🎙️', 'Messages', '#ff6f59'], ['find', '📍', 'Find Friends', '#b57bff'],
   ['map', '🗺️', 'Map', '#e9d8a6'], ['music', '🎵', 'Music', '#ff7eb6'], ['go', '🧭', 'Go somewhere', '#5ec8f0']];   // (Nov 2026: no Boat app, Kevin's call)
-const loginFirst = '<p>Log in to your account to use this. Only friends you add with a friend code can reach you.</p>';
+const loginFirst = '<p>Sign in to your free account to use this. Only friends you add with a friend code can reach you.</p><button class="pbtn wide" data-act="login" type="button">👤 Sign in / Make an account</button>';
 function showPhone(scr = 'home', arg = null){
   phoneScreen = scr; phoneArg = arg; const el = $('phoneScreen'), d = new Date(); $('phoneClock').textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   let h = '';
@@ -19740,6 +20468,7 @@ $('phoneScreen').addEventListener('click', async e => {
   if (app){ showPhone(app); return; }
   if (ph){ showPhone('photo', +ph.dataset.photo); return; }
   if (act === 'snap'){ takePhoto(); return; }
+  if (act === 'login'){ closePhone(); openLogin(false); return; }
   if (act === 'share'){ sharePhoto(phoneArg); return; }
   if (act === 'code'){ phoneNote('Making a code…'); try { myFriendCode = await makeFriendCode(); showPhone('friends'); } catch(err){ phoneNote("Couldn't make a code. Check the internet and try again."); } return; }
   if (act === 'add'){ const v = document.getElementById('friendCodeIn')?.value || ''; phoneNote('Looking…'); try { const msg = await addFriend(v); showPhone('friends'); phoneNote(msg); } catch(err){ phoneNote("Couldn't reach the server. Check the internet and try again."); } return; }
@@ -19793,7 +20522,7 @@ function mpTick(dt){
     x: Math.round(o.x), y: Math.round(o.y), w: +m.position.y.toFixed(2), a: +o.ang.toFixed(2), p: +m.rotation.z.toFixed(2),
     l: o.workout?.k === 'sit' ? 4 : o.onShip ? 2 : o.onBoat ? 3 : o.onLand ? 1 : 0, d: +(o.depth || 0).toFixed(2),
     wr: ['shirt', 'shoes', 'shades'].map(k => save.wear?.[k] || '').join('|').slice(0, 80), sf: o.surfing && !o.onLand && !o.vehicle && !o.ride ? 1 : 0,
-    ac: (o.car ? `car:${o.car.color}:${(+o.car.h || 0).toFixed(2)}` : o.vehicle ? `veh:${o.vehicle}` : o.sleeping ? 'sleep' : o.skating ? 'skate' : o.bike?.scooter ? `scoot:${o.bike.scooter}` : o.bike ? `bike:${o.bike.color}` : o.dancing && !o.walking ? 'dance' : '').slice(0, 40) };   // (what you're doing, so others see your bike, scooter, car, boat, skates, bed or dance)   // (sf: on a surfboard, so others see the board)   // what you're wearing, so everyone sees the same clothes on you
+    ac: (o.car ? `car:${o.car.color}:${(+o.car.h || 0).toFixed(2)}` : o.vehicle ? `veh:${o.vehicle}` : o.sleeping ? 'sleep' : o.skating ? 'skate' : o.bike?.scooter ? `scoot:${o.bike.scooter}` : o.bike ? `bike:${o.bike.color}` : o.workout?.k === 'slide' ? `slide:${(o.workout.pitch || 0).toFixed(2)}:${o.workout.armsUp ? 1 : 0}` : o.workout?.k === 'mbar' ? `mbar:${o.workout.gripL >= 0 ? 1 : 0}:${o.workout.gripR >= 0 ? 1 : 0}:${(o.workout.theta || 0).toFixed(2)}` : o.workout?.k === 'swing' ? `swing:${(o.workout.theta || 0).toFixed(2)}` : (o.workout?.k === 'hbar' || o.workout?.k === 'rings') ? `pull:${(o.workout.pull || 0).toFixed(2)}` : o.dancing && !o.walking ? 'dance' : '').slice(0, 40) };
   { const rd = rideTagOf(o.workout); if (rd) me.rd = rd; }   // (on a ride: which ride, your seat and which go round, so everyone sees you in your seat)
   const key = JSON.stringify(me); if (key === mpLast && (mpSendT = step, (o.mpIdle = (o.mpIdle || 0) + step) < 4)) return;   // still: resend only now and then so you don't vanish
   o.mpIdle = 0; mpLast = key; mpSay({ ...me, t: { '.sv': 'timestamp' } });
@@ -19812,7 +20541,11 @@ function otherDoing(o, m, u, t, moving){ const ac = o.ac || '', i = ac.indexOf('
   else { prop('', null);
     if (k === 'sleep'){ m.rotation.order = 'YXZ'; m.rotation.set(human ? Math.PI : 0, -o.sa, 0); poseWalk(m, 0, false); }
     else if (k === 'skate' && human){ o.ph = (o.ph || 0) + (moving ? .1 : 0); poseWalk(m, o.ph, moving); u.arms.la.sh.rotation.set(0, 1.3, 0); u.arms.ra.sh.rotation.set(0, -1.3, 0); u.arms.la.el.rotation.set(0, 0, 0); u.arms.ra.el.rotation.set(0, 0, 0); }
-    else if (k === 'dance' && human){ poseWalk(m, 0, false); const a = Math.sin(t*6.5); u.arms.la.sh.rotation.set(0, 0, .4 + a*.5); u.arms.ra.sh.rotation.set(0, 0, -.4 + a*.5); u.legs.ll.hp.rotation.z = a*.3; u.legs.rl.hp.rotation.z = -a*.3; } } }
+    else if (k === 'dance' && human){ poseWalk(m, 0, false); const a = Math.sin(t*6.5); u.arms.la.sh.rotation.set(0, 0, .4 + a*.5); u.arms.ra.sh.rotation.set(0, 0, -.4 + a*.5); u.legs.ll.hp.rotation.z = a*.3; u.legs.rl.hp.rotation.z = -a*.3; }
+    else if (k === 'slide' && human){ const [ptc, up] = arg.split(':'); poseWalk(m, 0, false); m.rotation.z = Math.PI/2 - .34 + (+ptc || 0)*.55; for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = 1.46; u.legs[l].kn.rotation.z = -.12; } if (+up){ u.arms.la.sh.rotation.set(0, .25, .15); u.arms.ra.sh.rotation.set(0, -.25, -.15); } else { u.arms.la.sh.rotation.set(0, .95, Math.PI + .2); u.arms.ra.sh.rotation.set(0, -.95, Math.PI + .2); } }
+    else if (k === 'mbar' && human){ const [gL, gR, th] = arg.split(':'); poseWalk(m, 0, false); m.rotation.z = Math.PI/2 + (+th || 0)*.85; u.arms.la.sh.rotation.set(0, .18, +gL ? -.05 : -.45); u.arms.ra.sh.rotation.set(0, -.18, +gR ? -.05 : -.45); u.arms.la.el.rotation.set(0, 0, -.25); u.arms.ra.el.rotation.set(0, 0, -.25); for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = -(+th || 0)*.6; u.legs[l].kn.rotation.z = -.4; } }
+    else if (k === 'swing' && human){ const th = +arg || 0; poseWalk(m, 0, false); m.rotation.z = Math.PI/2 + th*.85; for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = 1.45; u.legs[l].kn.rotation.z = clamp(-.75 + th*.75, -1.55, -.08); } for (const a of ['la', 'ra']){ u.arms[a].sh.rotation.set(0, a === 'la' ? .22 : -.22, .45); u.arms[a].el.rotation.set(0, 0, -.55); } }
+    else if (k === 'pull' && human){ const p = +arg || 0; poseWalk(m, 0, false); for (const a of ['la', 'ra']){ u.arms[a].sh.rotation.set(0, a === 'la' ? .22 + p*.35 : -.22 - p*.35, -.05 + p*.9); u.arms[a].el.rotation.set(0, 0, -.15 - p*1.55); } for (const l of ['ll', 'rl']) u.legs[l].kn.rotation.z = -.35 - p*.45; } } }
 /* Riding together: every ride runs on the shared clock, so a player's ride, seat and go-round say exactly where they are. They're drawn
    in that seat, moving with your copy of the ride, instead of gliding after positions that arrive a few times a second. */
 function rideTagOf(w){ if (!w) return ''; if (w.k === 'coaster' && w.seat != null) return `c:${w.seat}:${w.cy}`; if (w.k === 'wheel' && w.seat != null) return `w:${w.seat}:0`;
@@ -19931,7 +20664,7 @@ function leaveHumanThings(){
   if (o.onShip){ const was = paused; paused = false; jumpOffShip(); paused = was; }
   if (o.onBoat){ const was = paused; paused = false; jumpOffBoat(); paused = was; }
 }
-function logOut(){ mpLeave(); persist(); flushCloud(); fbKeep(null); account = null; save = fresh(); setNeighbors([]); swimmers = []; friends = []; inbox = []; myFriendCode = null; inboxReady = false; phoneBadge(); try { localStorage.removeItem(LOCAL_KEY); } catch(e){} setMode('title'); titleNote('Logged out. Press Continue to log in again.'); }
+function logOut(){ mpLeave(); persist(); flushCloud(); fbKeep(null); account = null; guestDirty = false; guestEarned = 0; save = fresh(); setNeighbors([]); swimmers = []; friends = []; inbox = []; myFriendCode = null; inboxReady = false; phoneBadge(); try { localStorage.removeItem(LOCAL_KEY); } catch(e){} syncSignInBtn(); enterGame(); banner('Logged out', 'Playing as guest · sign in anytime from Menu'); }
 function openGate(){ paused = true; ptr.down = false; for (const id of ['panel','shopPanel','mapPanel']) $(id).hidden = true; $('gateNote').textContent = ''; $('gatePanel').hidden = false; resetPick(); }
 $('gateLogin').onclick = async () => {
   const btn = $('gateLogin'); btn.disabled = true; btn.textContent = 'Logging in…'; $('gateNote').textContent = '';
@@ -20009,14 +20742,44 @@ function updNow(quiet){
   if (mode === 'ocean' && !quiet){ snapWant = url => { try { sessionStorage.setItem('smw.freeze', url); } catch(e){} location.reload(); }; setTimeout(() => location.reload(), 1500); }   // (a picture of right now, to show while the new version loads)
   else location.reload(); }
 function unfreeze(){ const f = $('freeze'); if (!f) return; f.style.opacity = '0'; setTimeout(() => f.remove(), 600); }
-function resumeAfterUpdate(){ let R = null; try { R = JSON.parse(sessionStorage.getItem(UPD_KEY) || 'null'); sessionStorage.removeItem(UPD_KEY); } catch(e){} if (!R || Date.now() - R.at > 5*60*1000) return unfreeze();
-  if (STANDALONE && !fbAuth) return unfreeze();   // (not logged in: start from the title as usual)
-  resumeSid = R.sid || null; setTimeout(unfreeze, 12000); bannerQuietUntil = performance.now() + 8000;   // (just in case; and no welcome-back banners)
-  let tries = 0; const go = () => { if (mode !== 'ocean' || !ocean || !worldDone){ if (++tries < 100) setTimeout(go, 200); return; } const o = ocean;   // (and the world built: it's built in steps now)
+let booted = false, authPrefetch = null, hashImported = false;
+function startAuthPrefetch(){
+  if (!STANDALONE || !fbAuth) return;
+  authPrefetch = fbToken().then(() => listSwimmers()).then(list => ({ ok: true, list })).catch(e => ({ ok: false, err: e }));
+}
+async function bootIntoGame(fromResume){
+  if (booted) return; booted = true;
+  if (STANDALONE && fbAuth){
+    try {
+      const p = authPrefetch || fbToken().then(() => listSwimmers()).then(list => ({ ok: true, list })).catch(e => ({ ok: false, err: e }));
+      const res = await Promise.race([p, new Promise(r => setTimeout(() => r({ ok: false, timeout: true }), 4000))]);
+      if (res && res.ok){
+        swimmers = res.list || [];
+        if (resumeSid){ const sv = swimmers.find(x => x.sid === resumeSid); resumeSid = null; if (sv){ playSwimmer(sv); return; } }
+        if (!swimmers.length){ const local = readLocal(), sv = hasSwimmer(local) && !local.sid ? { ...local, sid: newSid(), label: fbAuth.name } : newSwimmer(fbAuth.name);
+          try { await putSwimmer(sv); } catch(e){} swimmers = [sv]; playSwimmer(sv, `Hi, ${fbAuth.name}!`); return; }
+        playSwimmer(swimmers[0], `Welcome back, ${swimmers[0].label || fbAuth.name}!`);
+        return;
+      }
+      if (res?.err?.status === 403){ await legacyAccount(false); return; }
+      if (fbAuth){ const local = readLocal(); if (local){ save = Object.assign(fresh(), local); enterGame(); banner('Offline mode', 'Loaded your last saved player'); return; } }
+    } catch(e){}
+  }
+  const local = readLocal();
+  if (local && (!local.sid || !STANDALONE) && (hasSwimmer(local) || hashImported)){
+    account = null; save = Object.assign(fresh(), local); guestDirty = true; enterGame();
+  } else {
+    account = null; save = fresh(); guestDirty = false; enterGame();
+  }
+  if (LOADSTAGE.died) setTimeout(() => coach('Light mode is on so everything runs smoothly on this device.', 5), 600);
+}
+function resumeAfterUpdate(){ let R = null; try { R = JSON.parse(sessionStorage.getItem(UPD_KEY) || 'null'); sessionStorage.removeItem(UPD_KEY); } catch(e){} if (!R || Date.now() - R.at > 5*60*1000){ bootIntoGame(); return unfreeze(); }
+  resumeSid = R.sid || null; setTimeout(unfreeze, 12000); bannerQuietUntil = performance.now() + 8000;
+  let tries = 0; const go = () => { if (mode !== 'ocean' || !ocean || !worldDone){ if (++tries < 100) setTimeout(go, 200); return; } const o = ocean;
     Object.assign(o, { x: R.x, y: R.y, ang: R.ang, onLand: R.onLand, gh: R.gh, depth: R.depth, vx: 0, vy: 0, skates: R.skates }); walkRef = R.walkRef; camHead = R.camHead; camInit = false;
-    if (R.treat) treat = R.treat; if (R.bike) o.bike = { ph: 0, wh: 0, color: R.bike.color };   // (still holding what you had, still on your bike)
+    if (R.treat) treat = R.treat; if (R.bike) o.bike = { ph: 0, wh: 0, color: R.bike.color };
     if (!$('shopPanel').hidden) closeShop(); requestAnimationFrame(() => requestAnimationFrame(unfreeze)); coach('✨ New stuff just arrived!', 2.5); };
-  $('continueBtn').click(); go(); }
+  bootIntoGame(true); go(); }
 function frame(now){
   SWASH.time.value = time; updStep();
   if (!loadGone){ framesDrawn++; if (framesDrawn % 10 === 4) loadingStep(); }
@@ -20056,11 +20819,12 @@ if (STANDALONE) $('titleNote').textContent = fbAuth ? `Log in to keep playing as
 { const m = location.hash.match(/^#save=([\w-]+)/);   // arrived with a swimmer in the link: keep it on this device
   if (m){ try { history.replaceState(null, '', location.pathname + location.search); } catch(e){}
     const d = readSaveCode(m[1]);
-    if (d){ const merged = mergeSaves(readLocal(), migrate(d)); try { localStorage.setItem(LOCAL_KEY, JSON.stringify(merged)); } catch(e){}
+    if (d){ hashImported = true; const merged = mergeSaves(readLocal(), migrate(d)); try { localStorage.setItem(LOCAL_KEY, JSON.stringify(merged)); } catch(e){}
       titleNote(`Your player is here! ${merged.coins || 0} coins, ${(merged.xp || 0).toLocaleString()} XP. Press Continue to keep playing.`); }
     else titleNote("That swimmer link didn't work. Try copying it again.", true); } }
 }
 initTitleNotes();
+startAuthPrefetch();
 setMode('title');
 try { loadAssets(); } catch(e){}
 requestAnimationFrame(frame);

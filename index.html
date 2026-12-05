@@ -958,6 +958,7 @@ function mergeSaves(a, b){
   if (!m.myArt && (a.myArt || b.myArt)) m.myArt = a.myArt || b.myArt;
   if (!m.tattoo && (a.tattoo || b.tattoo)) m.tattoo = a.tattoo || b.tattoo;
   if (!m.pet && (a.pet || b.pet)) m.pet = a.pet || b.pet;
+  if (a.lastPos || b.lastPos) m.lastPos = (a.lastPos?.at || 0) >= (b.lastPos?.at || 0) ? a.lastPos : b.lastPos;
   m.bestTime = Math.min(...[a.bestTime, b.bestTime].filter(t => t > 0), Infinity); if (!isFinite(m.bestTime)) m.bestTime = 0;
   m.gearLv = { ...(a.gearLv || {}) }; for (const k in b.gearLv || {}) m.gearLv[k] = Math.max(m.gearLv[k] || 0, b.gearLv[k]);
   m.houseFound = !!(a.houseFound || b.houseFound); m.tutorialDone = !!(a.tutorialDone || b.tutorialDone);
@@ -969,8 +970,32 @@ const SITE_URL = 'https://klabianco.github.io/santamonicaworld/';   /* it was /s
 function saveCode(sv){ const { updatedAt, ...d } = sv; return btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function readSaveCode(c){ try { const d = JSON.parse(decodeURIComponent(escape(atob(c.replace(/-/g, '+').replace(/_/g, '/'))))); return d && typeof d === 'object' && Array.isArray(d.worlds) ? d : null; } catch(e){ return null; } }
 function readLocal(){ try { const s = localStorage.getItem(LOCAL_KEY) || localStorage.getItem('swimworlds.v1'); return s ? migrate(JSON.parse(s)) : null; } catch(e){ return null; } }
+let posReady = false;   // true once startOcean finishes placing/restoring the player so boot never clobbers a saved spot
+function captureLastPos(force){
+  if (!posReady || mode !== 'ocean' || !ocean || !worldDone) return;
+  const o = ocean;
+  if (!Number.isFinite(o.x) || !Number.isFinite(o.y)) return;
+  if (typeof onRideNow === 'function' && onRideNow()) return;
+  if (o.workout || o.onShip || o.onBoat) return;
+  const [sx, sy] = landXY(...PROM_START);
+  if (!save.lastPos && !force && o.onLand && Math.hypot(o.x - sx, o.y - sy) < 1.0*METERS) return;
+  const prev = save.lastPos;
+  if (!force && prev && Math.hypot(o.x - prev.x, o.y - prev.y) < .4*METERS && Math.abs((o.ang || 0) - (prev.ang || 0)) < .15 && !!o.onLand === !!prev.onLand) return;
+  save.lastPos = {
+    x: Math.round(o.x*10)/10,
+    y: Math.round(o.y*10)/10,
+    ang: Math.round((o.ang || 0)*1000)/1000,
+    onLand: !!o.onLand,
+    gh: Number.isFinite(o.gh) ? Math.round(o.gh*100)/100 : 0,
+    depth: Number.isFinite(o.depth) ? Math.round(o.depth*100)/100 : 0,
+    walkRef: Number.isFinite(walkRef) ? Math.round(walkRef*100)/100 : 0,
+    at: Date.now()
+  };
+  if (!account) guestDirty = true;
+}
 function persist(){
   try { if (typeof treat !== 'undefined') save.hand = treat ? bagSafe(treat) : null; } catch(e){}
+  try { captureLastPos(); } catch(e){}
   if (account){ try { localStorage.setItem(LOCAL_KEY, JSON.stringify(save)); } catch(e){} cloudDirty = true; return; }
   if (!guestDirty) return;
   try { const prev = readLocal(); if (prev && prev.sid) return; localStorage.setItem(LOCAL_KEY, JSON.stringify(save)); } catch(e){}
@@ -981,7 +1006,8 @@ async function flushCloud(){
   catch(e){ if (e && e.code === 'unavailable') cloudDirty = true; }
 }
 setInterval(flushCloud, 6000);
-addEventListener('visibilitychange', () => { if (document.hidden){ persist(); flushCloud(); } });
+addEventListener('visibilitychange', () => { if (document.hidden){ captureLastPos(); persist(); flushCloud(); } });
+addEventListener('pagehide', () => { captureLastPos(); persist(); flushCloud(); });
 
 // Santa Monica World (it was called Swimworld) also runs as a plain website (GitHub Pages, Cloudflare Pages, custom domains) outside claude.ai
 const STANDALONE = !(typeof window !== 'undefined' && window.claude && typeof window.claude.use === 'function');
@@ -2667,18 +2693,18 @@ $('bZoomIn').onclick = () => { buildZoom = Math.max(7, buildZoom - 3); };
 $('bZoomOut').onclick = () => { buildZoom = Math.min(30, buildZoom + 3); };
 // Menu: jump straight to your island once you've found it
 $('homeBtn').onclick = () => { const o = ocean; if (!o) return; closePanel(); o.vehicle = null; o.sitting = null; o.sleeping = null; o.bison = null; o.x = HOUSE.x; o.y = HOUSE.y + (HOUSE.r - 110); o.vx = o.vy = 0; o.depth = 0; o.onLand = true; o.homeDone = true;
-  o.onShip = false; o.onBoat = null; o.ride = null; o.ang = -Math.PI/2; camInit = false; banner('Welcome home!', 'Press Build to build around your house'); };
+  o.onShip = false; o.onBoat = null; o.ride = null; o.ang = -Math.PI/2; camInit = false; captureLastPos(true); persist(); flushCloud(); banner('Welcome home!', 'Press Build to build around your house'); };
 // home: the gold arrow shows the way (to the steps up from the sidewalk), or go straight there
 let aptGuide = false;
 $('aptWayBtn').onclick = () => { closePanel(); aptGuide = true; leagueGuide = false; homeGuide = false; sfx(700, .08, 'triangle', .05); banner('Follow the gold arrow home!', ''); };
 $('aptBtn').onclick = () => { const o = ocean; if (!o) return; closePanel(); if (o.car){ const c = o.car; parkCar({ x: c.x, y: c.y, ang: c.ang, h: c.h, color: c.color }); o.car = null; myCar.visible = false; }
   o.vehicle = null; o.sitting = null; o.sleeping = null; o.bison = null; o.workout = null; o.bike = null; if (bikeObj) bikeObj.visible = false; o.skates = false; o.onShip = false; o.onBoat = null; o.ride = null; o.climb = null; o.jumpY = 0; o.jumpV = 0; o.glide = false; aptGuide = false;
-  const D = doorSpot(), [x, y] = landXY(...homeST(D.u, D.v)); Object.assign(o, { x, y, vx: 0, vy: 0, depth: 0, onLand: true, gh: homeFloor(D.n), ang: D.ang }); walkRef = homeFloor(D.n) + .5; camHead = o.ang; camInit = false; banner('Home sweet home!', `Apartment ${myHome()}`); };
+  const D = doorSpot(), [x, y] = landXY(...homeST(D.u, D.v)); Object.assign(o, { x, y, vx: 0, vy: 0, depth: 0, onLand: true, gh: homeFloor(D.n), ang: D.ang }); walkRef = homeFloor(D.n) + .5; camHead = o.ang; camInit = false; captureLastPos(true); persist(); flushCloud(); banner('Home sweet home!', `Apartment ${myHome()}`); };
 $('promBtn').onclick = () => { const o = ocean; if (!o) return; closePanel();   // lost out at sea? straight back to where every trip starts (the boat waits for you at sea)
   if (o.car){ const c = o.car; parkCar({ x: c.x, y: c.y, ang: c.ang, h: c.h, color: c.color }); o.car = null; myCar.visible = false; }   // (your car stays parked where you left it)
   o.vehicle = null; o.sitting = null; o.sleeping = null; o.bison = null; o.workout = null; o.bike = null; if (bikeObj) bikeObj.visible = false; o.skates = false; o.onShip = false; o.onBoat = null; o.ride = null; o.climb = null; o.jumpY = 0; o.jumpV = 0; o.glide = false;
   const [s, t] = PROM_START, [x, y] = landXY(s, t), [dx, dy] = landXY(PROM_DINOS[1][0], PROM_DINOS[1][1]); Object.assign(o, { x, y, vx: 0, vy: 0, depth: 0, onLand: true, gh: landH(s, t), ang: Math.atan2(dy - y, dx - x) });
-  walkRef = landH(s, t) + .5; camHead = o.ang; camInit = false; banner('Back on the Promenade!', 'Santa Monica Blvd and the 3rd Street Promenade'); };
+  walkRef = landH(s, t) + .5; camHead = o.ang; camInit = false; captureLastPos(true); persist(); flushCloud(); banner('Back on the Promenade!', 'Santa Monica Blvd and the 3rd Street Promenade'); };
 function landY(o){ if (o.onBoat){ const bt = o.onBoat; return waveH(bt.x*U, bt.y*U, OC.amp) - .15 + .27; }
   if (o.onShip){ const [lx, lz] = shipLocal(o.x, o.y); return SHIP.keelY + (shipDeckH(lx, lz) ?? 3); } return groundAt(o.x, o.y) + (o.onLand ? o.blockShow || 0 : 0); }   // standing on your blocks
 function chestsNear(o){ const out = [], cx = Math.floor(o.x/CH), cy = Math.floor(o.y/CH);
@@ -2691,16 +2717,53 @@ const newOcean = () => ({ ...((([x, y]) => ({ x, y }))(landXY(...homeST(doorSpot
    zone:0, bg:[...ZONES[0].water], dark:0, limbs:newLimbs(), edgeMsg:0, saveT:0,
     hurtT:0, sharks:[], sharkSpawnT:2, beatT:0, ride:null, rideFrom:null, rideAway:null, rideTarget:null });
 function startOcean(){
+  posReady = false;
   updShipChest();
   if (save.char !== 'swimmer'){ save.char = 'swimmer'; persist(); }   // you always start at home as yourself, a person (change into an animal in the Menu)
   homeSetup(); syncHouse(); placeLighthouse(); ocean = newOcean(); save.houseFound = true; if (!treat && save.hand?.e) treat = save.hand; bagBadge();   // (still holding what you had last time)
-  { const [s, t] = PROM_START, [x, y] = landXY(s, t), [dx, dy] = landXY(PROM_DINOS[1][0], PROM_DINOS[1][1]); Object.assign(ocean, { x, y, gh: landH(s, t), ang: Math.atan2(dy - y, dx - x) }); }   // (Kevin's pick: start on the Promenade, not at home)
+  { const [s, t] = PROM_START, [x, y] = landXY(s, t), [dx, dy] = landXY(PROM_DINOS[1][0], PROM_DINOS[1][1]); Object.assign(ocean, { x, y, gh: landH(s, t), ang: Math.atan2(dy - y, dx - x) }); }   // default start for brand-new visits
   awardWhalePrize(ocean);
   if (save.whaleQuest?.reward && !krakenBeaten()) ocean.held = 'sunstone';
   boardFix(ocean); for (const q of save.board) if (q.kind === 'calf' && q.state === 'lead'){ q.x = ocean.x; q.y = ocean.y + 4*METERS; }   // (the baby whale you were leading is right behind you)
   parts = []; setMode('ocean'); $('airChip').hidden = true;
-  banner('3rd Street Promenade', 'At Santa Monica Boulevard, looking up the 1300 block to the ivy dinosaurs');
   ocean.tripT = 0; camHead = ocean.ang; camInit = false;
+  const lp = !VISIT && save.lastPos && Number.isFinite(save.lastPos.x) && Number.isFinite(save.lastPos.y) ? save.lastPos : null;
+  if (lp){
+    const o = ocean;
+    const applySaved = () => {
+      if (ocean !== o) return;
+      o.x = lp.x; o.y = lp.y; o.vx = o.vy = 0;
+      if (Number.isFinite(lp.ang)) o.ang = lp.ang;
+      o.onLand = lp.onLand !== false;
+      if (o.onLand){
+        walkRef = Number.isFinite(lp.walkRef) ? lp.walkRef : (Number.isFinite(lp.gh) ? lp.gh + .3 : 1e9);
+        o.gh = groundAt(o.x, o.y);
+        walkRef = o.gh + .3;
+        o.depth = 0;
+      } else {
+        o.depth = Number.isFinite(lp.depth) ? Math.max(0, lp.depth) : 0;
+        o.gh = groundAt(o.x, o.y);
+      }
+      for (const q of save.board) if (q.kind === 'calf' && q.state === 'lead'){ q.x = o.x; q.y = o.y + 4*METERS; }
+      camHead = o.ang; camInit = false;
+      petSnapToPlayer();
+      posReady = true;
+      const spot = o.onLand ? (landName(o.x, o.y) || 'Santa Monica') : (seaName(o) || 'Santa Monica Bay');
+      banner('Welcome back!', `Right where you left off · ${spot}`);
+    };
+    const pk = packAtWorld(lp.x*U, lp.y*U);
+    const needSF = !pk && inSFu(lp.x) && !SF.walk;
+    if (pk && !pk.data) loadPack(pk).then(applySaved);
+    else if (needSF) loadSF().then(applySaved);
+    else {
+      const [s, t] = landST(lp.x, lp.y);
+      if (Math.hypot(s - PROM_START[0], t - PROM_START[1]) > 120) finishDeferredNow();
+      applySaved();
+    }
+  } else {
+    banner('3rd Street Promenade', 'At Santa Monica Boulevard, looking up the 1300 block to the ivy dinosaurs');
+    posReady = true;
+  }
   { const today = new Date().toDateString(); let got = 0, why = ''; if (!save.giftNov26){ save.giftNov26 = true; got += 250; why = 'A gift to spend on the Promenade'; } if (save.allowDay !== today){ save.allowDay = today; got += 50; why = why || 'Your daily allowance'; }   // (coins to spend: a one-time gift, and 50 every day you play)
     if (got){ save.coins = (save.coins || 0) + got; persist(); flushCloud(); setTimeout(() => banner(`💰 +${got} coins!`, why), 2500); } }
   ocean.teach = !save.tutorialDone; ocean.landWalkT = 0;
@@ -12317,7 +12380,7 @@ $('boothClose').onclick = closeBooth;
 function zapTo(b){ const o = ocean; if (typeof trackEvt === 'function') trackEvt('act_teleport'); $('boothPanel').hidden = true; if (!b.pack && b.id !== 'sf' && !b.wharf) finishDeferredNow(); let z = $('zap'); if (!z){ z = document.createElement('div'); z.id = 'zap'; document.body.appendChild(z); }
   z.style.opacity = '1'; [523, 784, 1046, 1568].forEach((f, i) => sfx(f, .1, 'triangle', .05, i*.05)); sfx(200, .5, 'sawtooth', .03, 0, 1400);
   const go = () => setTimeout(() => { const [x, y] = landXY(b.s, b.t); o.x = x; o.y = y; o.vx = o.vy = 0; if (b.sea){ o.onLand = false; o.depth = .3; } else { walkRef = b.lvl && MQ.L ? MQ.L[b.lvl] + .3 : b.gz ?? 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3; o.onLand = true; } mapGuide = null; if (b.ang != null){ o.ang = camHead = b.ang; camInit = false; }
-    petSnapToPlayer(); paused = false; graceAfterPause(); setTimeout(() => { z.style.opacity = '0'; banner(`🌀 ${b.name}`, b.more); }, 120); }, 380);
+    petSnapToPlayer(); captureLastPos(true); persist(); flushCloud(); paused = false; graceAfterPause(); setTimeout(() => { z.style.opacity = '0'; banner(`🌀 ${b.name}`, b.more); }, 120); }, 380);
   if (b.pack) loadPack(b.pack).then(go); else if ((b.id === 'sf' || b.wharf) && !SF.walk) loadSF().then(go); else go(); }
 /* 3rd Street between Wilshire and California (the 1100 block), building by building from Google Street View (Jul 2025,
    the middle of the block Feb 2022) and listings. side 1 = the inland side (fronts face the ocean), -1 = the ocean side. */
@@ -22297,11 +22360,14 @@ let swimmers = [], pendingClone = null, pendingNew = false;
 const newSwimmer = label => Object.assign(fresh(), { sid: newSid(), label });
 function playSwimmer(sv, hello){
   if (mpOn) mpLeave();   // your spot in the ocean is per swimmer
+  const loc = readLocal();
+  if (loc && loc.sid === sv.sid && (loc.lastPos?.at || 0) > (sv.lastPos?.at || 0)) sv = { ...sv, lastPos: loc.lastPos };
   save = Object.assign(fresh(), sv); account = { db: swimDb, uid: fbAuth.uid, sid: sv.sid }; hItems = null; heldItem = null; homeBlocks = null; titleNote('');
   persist(); guestT = 0; islandSent = ''; publishIsland(save);
   for (const id of ['swimPanel', 'clonePanel', 'loginPanel']) $(id).hidden = true; resetPick();
   enterGame(); loadNeighbors();
-  banner(hello || `Hi, ${whoName()}!`, `${RANKS[rankOf()].n} · ${xpNow().toLocaleString()} XP · ${save.coins || 0} coins`);
+  const spot = posReady && save.lastPos && ocean ? (ocean.onLand ? landName(ocean.x, ocean.y) : seaName(ocean)) : '';
+  banner(hello || `Hi, ${whoName()}!`, (spot ? `${spot} · ` : '') + `${RANKS[rankOf()].n} · ${xpNow().toLocaleString()} XP · ${save.coins || 0} coins`);
 }
 function showSwimmers(){
   titleNote('');
@@ -22842,7 +22908,7 @@ async function bootIntoGame(fromResume){
     } catch(e){}
   }
   const local = readLocal();
-  if (local && (!local.sid || !STANDALONE) && (hasSwimmer(local) || hashImported)){
+  if (local && (!local.sid || !STANDALONE) && (hasSwimmer(local) || hashImported || !!local.lastPos || !!local.label)){
     account = null; save = Object.assign(fresh(), local); guestDirty = true; enterGame();
   } else {
     account = null; save = fresh(); guestDirty = false; enterGame();

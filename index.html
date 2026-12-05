@@ -6455,7 +6455,9 @@ const PLACES = [
   { id: 'disney', name: 'Disneyland Resort', where: 'Anaheim, California', X: SF.X + 60000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.8121, lon0: -117.919, kx: 92525, ky: 110940 }, style: 'disney',   // (the real layout from the map: paths, water, buildings and ride tracks at their real sizes, named like a map names them; no characters or logos)
     packs: [ { id: 'resort', file: 'places/disneyland.json', name: 'the Matterhorn', box: [-900, -1080, 630, 780], booth: [150, 145], more: 'at the Matterhorn Bobsleds entrance, on the walk by the Submarine lagoon' } ] },
   { id: 'hb', name: 'Huntington Beach', where: 'Huntington Beach, California · Surf City USA', X: SF.X + 75000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6575, lon0: -118.0, kx: 92659, ky: 110940 }, style: '',   // (first version: the raw map pack from tools/place/build_pack.py, buildings at their real heights)
-    packs: [ { id: 'pier', file: 'places/hb.json', name: 'the pier', box: [-464, -555, 464, 555], booth: [-111, -100], more: 'on Pacific Coast Highway at the foot of the pier, by Main Street' } ] } ];
+    packs: [ { id: 'pier', file: 'places/hb.json', name: 'the pier', box: [-464, -555, 464, 555], booth: [-111, -100], more: 'on Pacific Coast Highway at the foot of the pier, by Main Street' } ] },
+  { id: 'mv', name: 'Mission Viejo', where: 'Finisterra on the Lake · Mission Viejo, CA', X: SF.X + 90000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6262, lon0: -117.6455, kx: 92693, ky: 110940 }, style: 'mv',
+    packs: [ { id: 'finisterra', file: 'places/mv.json', name: '27826 Finisterra', box: [-510, -411, 510, 422], booth: [46.1, -105.1], ang: .624, more: 'outside 27826 Finisterra · Finisterra on the Lake' } ] } ];
 for (const P of PLACES) for (const pk of P.packs) pk.place = P;
 const placeAtX = wx => PLACES.find(P => wx > P.X + P.span[0] && wx < P.X + P.span[1]) || null;   // (world meters)
 const placeLocal = (P, wx, wz) => [wx - P.X, P.Z - wz];
@@ -6494,6 +6496,7 @@ function pitH(pk, x, y){ const H = pk.pit, B = H.box; if (x < B[0] || x > B[2] |
 function packGround(pk, x, y){ const h = packE(pk, x, y), m = packMask(pk, x, y), r = m === 1 ? h - 1.6 : h;
   if (pk.pit){ const z = pitH(pk, x, y); if (z != null) return z; }
   if (pk.id === 'marquis' && MQ.flat != null){ const [a, b] = mqAB(x, y); if (a > -92.3 && a < -40 && b > -85 && b < 19.5) return Math.min(r, MQ.flat); }   // (inside the Marquis the hill is dug out under its street floor, so it never shows through B55's or the Pantry's floors)
+  if (pk.id === 'finisterra' && MV_HOME.room){ const [dd, ww] = roomDW(MV_HOME.room, x, y); if (dd > -1 && dd < MV_HOME.room.D + 7 && ww > -6 && ww < MV_HOME.room.W + 6) return Math.min(r, MV_HOME.room.floor - .35); }   // (dig out the Mission Viejo hillside under 27826 Finisterra's oak floor!)
   return r; }   // (the water lies about a meter and a half below the banks)
 function packBld(pk, x, y){ const L = pk.cells.get(Math.floor(x/25) + ',' + Math.floor(y/25)); if (!L) return null; for (const b of L){ const B = b.box; if (x > B[0] && x < B[2] && y > B[1] && y < B[3] && inPoly(b.p, x, y)) return b; } return null; }
 function placeWalkH(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt(P, x, y); if (!pk) return -6; if (!pk.data){ loadPack(pk); return 60; }
@@ -6510,7 +6513,7 @@ function loadPack(pk){ if (pk.loading) return pk.loading; loadStage('zap'); retu
 function prepPack(pk, D){ pk.data = D; D.E.h = Float32Array.from(D.E.h); const [bx0, by0, bx1, by1] = pk.box;
   { const W = Math.ceil((bx1 - bx0)/2), H = Math.ceil((by1 - by0)/2), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), X = x => (x - bx0)/2, Y = y => (by1 - y)/2;   // the water and bridges, painted onto a 2 m grid
     const fill = (p, col) => { g.fillStyle = col; g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); g.closePath(); g.fill(); };
-    for (const w of D.water || []) if (w.p?.length > 2 && (w.k === 'river' || w.k === 'water' || w.k === 'pond' || w.k === 'canal' || w.k === 'shallow' || !w.k)) fill(w.p, '#ff0000');
+    for (const w of D.water || []) if (w.p?.length > 2 && (w.k === 'river' || w.k === 'water' || w.k === 'pond' || w.k === 'canal' || w.k === 'shallow' || w.k === 'lake' || !w.k)) fill(w.p, '#ff0000');
     g.lineCap = 'round'; for (const w of D.ww || []) if ((w.k === 'stream' || w.k === 'canal') && w.p?.length > 1){ g.strokeStyle = '#ff0000'; g.lineWidth = Math.max(1, (+w.w || 3)/2); g.beginPath(); w.p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); g.stroke(); }
     for (const b of D.bridges || []) if (b.p?.length > 2) fill(b.p, '#00ff00');
     for (const r of D.rd || []) if (r.br && r.p?.length > 1){ g.strokeStyle = '#00ff00'; g.lineWidth = Math.max(1.5, (roadW(r) + 1)/2); g.beginPath(); r.p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); g.stroke(); }
@@ -6539,13 +6542,23 @@ function prepPack(pk, D){ pk.data = D; D.E.h = Float32Array.from(D.E.h); const [
     if (pk.place?.style === 'sf'){ const hero = { 'Saint Patrick Catholic Church': 23, 'Contemporary Jewish Museum': 15, 'San Francisco Museum of Modern Art': 50, 'Apple Union Square': 15, 'The Emporium': 33 }[b.n]; if (hero){ B.hero = true; B.h = hero; } }   // (built in buildSomaHeroes; the height here is what you bump into)   // (the map says 50 m; the Metreon has 4 floors (Wikipedia), tall cinema floors: about 26 m)
     if (mqOuter){ if (b === mqOuter) continue; if (inPoly(mqOuter.p, (x0 + x1)/2, (y0 + y1)/2)) B.mq = b.h >= 100 ? 'tower' : 'pod'; }
     if (b.k === 'roof' || b.k === 'getty_roof' || (pk.id === 'resort' && !b.n && Math.abs(x0 - 96) < 2 && Math.abs(y0 - 143) < 2)){ B.canopy = true;   /* (the Matterhorn's loading station is an open shed you walk into) */ B.h = 4.2; B.top = B.base + 4.5; pk.blds.push(B); continue; }   // (a roof on posts over a walkway or a queue: you walk under it)
+    if (pk.place?.style === 'mv'){
+      const cx = (x0 + x1)/2, cy = (y0 + y1)/2;
+      if (!b.h){
+        if (b.p.length <= 8 && area < 650 && Math.hypot(cx - 80, cy + 40) < 280){ B.h = 3.1; B.roofk = 'clay'; B.mvKind = 'carport'; }
+        else if (b.p.length >= 12){ B.h = 9.4; B.roofk = 'clay'; B.mvKind = 'condo'; }
+        else { B.h = area < 150 ? 4.4 : 7.6; B.roofk = 'clay'; }
+      } else { B.roofk = 'clay'; }
+      if (Math.hypot(cx - 77.4, cy + 100.8) < 12){ B.n = '27826 Finisterra'; B.mvHomeBld = true; }
+    }
     if (!b.h || b.h === 7.5){ B.h = b.k === 'temple' ? clamp(Math.sqrt(area)*.55, 7, 20) : b.k === 'shrine' ? clamp(Math.sqrt(area)*.45, 4.5, 12) : b.k === 'gate' ? 9 : area < 60 ? 6 : 7.5; }   // (no height in the map: a guess from its size and kind)
     if (pk.id === 'core' && b.k === 'temple' && area > 600 && Math.hypot((x0 + x1)/2 - 906, (y0 + y1)/2 + 581) < 30){ B.roofk = 'bark'; B.h = 18; }   // (Kiyomizu-dera's main hall: about 18 m, under a huge roof of hinoki cypress bark)
     B.top = B.base + B.h + .3; pk.blds.push(B);
     if (B.canopy) continue;
     for (let i = Math.floor(x0/25); i <= Math.floor(x1/25); i++) for (let j = Math.floor(y0/25); j <= Math.floor(y1/25); j++){ const k = i + ',' + j; (pk.cells.get(k) || pk.cells.set(k, []).get(k)).push(B); } }
   pk.named = (D.rd || []).filter(r => (r.n || r.nj) && r.p?.length > 1).map(r => ({ ...r, box: [Math.min(...r.p.map(q => q[0])), Math.min(...r.p.map(q => q[1])), Math.max(...r.p.map(q => q[0])), Math.max(...r.p.map(q => q[1]))] }));
-  prepPackRooms(pk, D); }
+  prepPackRooms(pk, D);
+  if (pk.place?.style === 'mv') prepMvHome(pk); }
 /* ---------- Portable Walk-In Interiors for Faraway PLACES & SF_SOMA ----------
    Automatically carves real walk-in shop rooms behind street-facing OSM POIs in any place pack (plus optional explicit D.rooms
    entries in pack JSONs), with wall cutouts, glass fronts, open doors, category furniture, solid 20 cm grids, world-meter seating,
@@ -6733,6 +6746,7 @@ function buildPackRooms(pk, g, W3){
   };
   const openPos = [], openUv = [];
   for (const r of pk.rooms){
+    if (r.customHome) continue;
     const W = r.W, D = r.D, y0 = r.floor, y1 = y0 + r.ceil, R = mulberry(r.i*919 + 17);
     const gn = Math.ceil(D/.2) + 1, gm = Math.ceil(W/.2) + 1;
     r.grid = { n: gn, m: gm, top: new Float32Array(gn*gm) };
@@ -6841,6 +6855,8 @@ function placeTexture(k){ if (placeTex[k]) return placeTex[k]; return placeTex[k
   else if (k === 'enamel'){ x.fillStyle = '#efede7'; x.fillRect(0, 0, w, h); x.fillStyle = '#4c5a66'; x.fillRect(0, h*.5, w, h*.25); x.fillStyle = '#c9c6bd'; for (let i = 0; i <= w; i += 32) x.fillRect(i - 1, 0, 2, h); for (let j = 0; j <= h; j += 32) x.fillRect(0, j - 1, w, 2); x.fillStyle = '#e9e7e0'; for (let i = 0; i < w; i += 32) x.fillRect(i - 1, h*.5, 3, h*.25); }   // (the Getty's 30-inch enamelled panels, with a ribbon of glass)
   else if (k === 'paving'){ const R2 = mulberry(9); for (let a = 0; a < 4; a++) for (let b2 = 0; b2 < 4; b2++){ const v = R2(); x.fillStyle = `rgb(${222 + v*20 | 0},${210 + v*18 | 0},${184 + v*16 | 0})`; x.fillRect(a*32, b2*32, 32, 32); } for (let i = 0; i < 900; i++){ x.fillStyle = R2() < .5 ? 'rgba(130,105,70,.16)' : 'rgba(255,252,240,.22)'; x.fillRect(R2()*w, R2()*h, 1 + R2()*6, 1 + R2()); } x.fillStyle = 'rgba(105,88,62,.55)'; for (let i = 0; i <= w; i += 32){ x.fillRect(i - 1, 0, 2, h); x.fillRect(0, i - 1, w, 2); } }   // (travertine paving in 76 cm squares, each stone a little different)
   else if (k === 'stucco'){ x.fillStyle = '#ede3cf'; x.fillRect(0, 0, w, h); x.fillStyle = '#4a5866'; x.fillRect(22, 36, 32, 40); x.fillRect(76, 36, 32, 40); x.fillStyle = '#ffffff'; x.fillRect(20, 76, 36, 4); x.fillRect(74, 76, 36, 4); }
+  else if (k === 'mv_stucco'){ x.fillStyle = '#f1eadf'; x.fillRect(0, 0, w, h); const R2 = mulberry(27); for (let i = 0; i < 400; i++){ x.fillStyle = R2() < .5 ? 'rgba(180,165,140,.08)' : 'rgba(255,252,245,.12)'; x.fillRect(R2()*w, R2()*h, 2, 2); } x.fillStyle = '#5c4a39'; x.fillRect(16, 16, 42, 92); x.fillRect(76, 22, 34, 46); x.fillStyle = '#334554'; x.fillRect(21, 22, 32, 36); x.fillRect(21, 64, 32, 38); x.fillRect(80, 26, 26, 38); x.fillStyle = '#e7dfd2'; x.fillRect(21, 39, 32, 3); x.fillRect(80, 44, 26, 2); x.fillStyle = '#d6c9b4'; x.fillRect(14, 108, 46, 4); }   // (Finisterra on the Lake: warm cream stucco + dark chocolate-bronze recessed window bays)
+  else if (k === 'mv_carport'){ x.fillStyle = '#ece4d6'; x.fillRect(0, 0, w, h); x.fillStyle = '#4e453d'; x.fillRect(10, 24, w - 20, h - 24); x.fillStyle = '#8b4d36'; x.fillRect(0, 0, w, 14); }
   else if (k === 'vermilion'){ x.fillStyle = '#c9412a'; x.fillRect(0, 0, w, h); x.fillStyle = '#efe7d6'; x.fillRect(16, 20, w - 32, h - 50); x.fillStyle = '#c9412a'; x.fillRect(w/2 - 3, 20, 6, h - 50); }
   else if (k === 'marq'){ x.fillStyle = '#ddd5c4'; x.fillRect(0, 0, w, h); x.fillStyle = '#7d7468'; x.fillRect(26, 30, 76, 66); x.fillStyle = '#2b3a47'; x.fillRect(31, 35, 66, 56); x.fillStyle = '#4d6a80'; x.fillRect(31, 35, 66, 10); x.fillStyle = '#f1ede4'; x.fillRect(0, 0, 7, h); x.fillRect(22, 96, 84, 5); }   // (the Marquis: cream precast, deep-set windows, white fins)
   else if (k === 'marqgran'){ x.fillStyle = '#5e2a26'; x.fillRect(0, 0, w, h); for (let n = 0; n < 900; n++){ x.fillStyle = ['#4a1f1c', '#73362f', '#82453b', '#3d1a18'][n % 4]; x.fillRect((n*53) % w, (n*97) % h, 1 + n % 3, 1 + (n >> 2) % 2); }
@@ -6874,12 +6890,17 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
   const col = new THREE.Color(), tiles = new Map(), tileOf = (x, y) => { const k = Math.floor(x/250) + ',' + Math.floor(y/250); return tiles.get(k) || tiles.set(k, {}).get(k); }, push = (T, key, ...v) => (T[key] || (T[key] = [])).push(...v);
   // the ground: every 6 m, colored by what's on it (woods, gardens, cemeteries, parking), dropping into the rivers
   { const cv = document.createElement('canvas'), S = 3, CW = Math.ceil((bx1 - bx0)/S), CH = Math.ceil((by1 - by0)/S); cv.width = CW; cv.height = CH; const c2 = cv.getContext('2d'), X = x => (x - bx0)/S, Y = y => (by1 - y)/S;
-    const BASE = P.style === 'sf' ? '#8f8b84' : P.style === 'disney' ? '#cdc5b6' : P.style === 'getty' ? '#a39c8c' : '#86837c'; c2.fillStyle = BASE; c2.fillRect(0, 0, CW, CH);
-    { const E = D.E; c2.fillStyle = '#3b5a2f'; if (P.style !== 'sf') for (let j = 0; j < E.ny; j++) for (let i = 0; i < E.nx; i++){ const x = E.x0 + i*E.dx, y = E.y0 + j*E.dy, sl = Math.hypot(packE(pk, x + 12, y) - packE(pk, x - 12, y), packE(pk, x, y + 12) - packE(pk, x, y - 12))/24;   // (the hillsides are forest...
+    const BASE = P.style === 'sf' ? '#8f8b84' : P.style === 'disney' ? '#cdc5b6' : P.style === 'getty' ? '#a39c8c' : P.style === 'mv' ? '#7b9956' : '#86837c'; c2.fillStyle = BASE; c2.fillRect(0, 0, CW, CH);
+    { const E = D.E; c2.fillStyle = P.style === 'mv' ? '#58743c' : '#3b5a2f'; if (P.style !== 'sf') for (let j = 0; j < E.ny; j++) for (let i = 0; i < E.nx; i++){ const x = E.x0 + i*E.dx, y = E.y0 + j*E.dy, sl = Math.hypot(packE(pk, x + 12, y) - packE(pk, x - 12, y), packE(pk, x, y + 12) - packE(pk, x, y - 12))/24;   // (the hillsides are forest...
         if (sl > .1) c2.fillRect(X(x - E.dx/2), Y(y + E.dy/2), E.dx/S + 1, E.dy/S + 1); }
       c2.strokeStyle = c2.fillStyle = BASE; c2.lineWidth = 8/S; c2.lineJoin = 'round'; for (const b of pk.blds){ c2.beginPath(); b.p.forEach(([x, y], i) => c2[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); c2.closePath(); c2.fill(); c2.stroke(); } }   // ...except where there are buildings)
     const PC = { wood: '#3f5e31', forest: '#3f5e31', garden: '#5f8a45', park: '#6b9550', grass: '#7aa35a', cemetery: '#9a968c', parking: '#6d6c68', plaza: '#d9d1c2' };
     for (const q of [...(D.parks || []), ...(D.plazas || []).map(q => ({ p: q.p || q, k: 'plaza' })), ...(D.woods || []).map(p => ({ p, k: 'wood' })), ...(D.bamboo || []).map(b => ({ p: b.p, k: 'wood' }))]){ let c = PC[q.k]; if (!c || !q.p || q.p.length < 3) continue; if (P.style === 'sf' && q.k === 'park' && Math.hypot(q.p.reduce((s, v) => s + v[0], 0)/q.p.length + 292, q.p.reduce((s, v) => s + v[1], 0)/q.p.length - 237) < 6) c = '#b3ada3'; /* (Union Square is a granite plaza, not a lawn) */ if (P.style === 'sf' && q.k === 'plaza') c = '#a8a196'; /* (downtown's plazas are gray granite and brick: the pale paving read as white in the sun) */ c2.fillStyle = c; c2.beginPath(); q.p.forEach(([x, y], i) => c2[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); c2.closePath(); c2.fill(); }
+    if (P.style === 'mv'){
+      c2.lineCap = 'round'; c2.lineJoin = 'round';
+      for (const r of D.rd || []){ if (!r.p || r.p.length < 2) continue; const w = roadW(r), isPath = /footway|path|pedestrian|cycleway|steps/.test(r.c || '');
+        if (!isPath){ c2.strokeStyle = '#d6d0c4'; c2.lineWidth = (w + 2.4)/S; c2.beginPath(); r.p.forEach(([x, y], i) => c2[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); c2.stroke(); }
+        c2.strokeStyle = isPath ? '#d4cec2' : '#4d5055'; c2.lineWidth = Math.max(2, w/S); c2.beginPath(); r.p.forEach(([x, y], i) => c2[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); c2.stroke(); } }
     const img = c2.getImageData(0, 0, CW, CH).data, st = 6, NX = Math.ceil((bx1 - bx0)/st) + 1, NY = Math.ceil((by1 - by0)/st) + 1, mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 });
     const cut = new Set(); if (pk.pit){ const [hx0, hy0, hx1, hy1] = pk.pit.box;   // (the ground's squares over Hallidie Plaza's pit and stairs are left out: the plaza is built down in it)
       for (let i = Math.max(0, Math.floor((hx0 - bx0)/st) - 1); i <= Math.min(NX - 2, Math.ceil((hx1 - bx0)/st)); i++) for (let J = Math.max(0, Math.floor((hy0 - by0)/st) - 1); J <= Math.min(NY - 2, Math.ceil((hy1 - by0)/st)); J++){
@@ -6897,12 +6918,12 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
   // the water: rivers and ponds, a little below the banks
   { const pos = []; const put = (a, b, c, d) => { const L = Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.hypot(b[0] - c[0], b[1] - c[1]), Math.hypot(c[0] - a[0], c[1] - a[1]));
       if (L > 14 && d < 7){ const m = (u, v) => [(u[0] + v[0])/2, (u[1] + v[1])/2], ab = m(a, b), bc = m(b, c), ca = m(c, a); put(a, ab, ca, d + 1); put(ab, b, bc, d + 1); put(ca, bc, c, d + 1); put(ab, bc, ca, d + 1); return; }
-      for (const v of [a, b, c]) pos.push(...W3(v[0], v[1], packE(pk, v[0], v[1]) - (P.style === 'getty' ? .3 : .9))); };   // (the Getty's pools are shallow, brimming at the paving)
+      for (const v of [a, b, c]) pos.push(...W3(v[0], v[1], packE(pk, v[0], v[1]) - (P.style === 'getty' ? .3 : P.style === 'mv' ? .35 : .9))); };   // (the Getty's pools & Lake Mission Viejo sit high near the banks)
     for (const w of D.water || []){ if (!w.p || w.p.length < 3) continue; const tri = THREE.ShapeUtils.triangulateShape(w.p.map(([x, y]) => new THREE.Vector2(x, y)), []); for (const [i, j, k] of tri) put(w.p[i], w.p[k], w.p[j], 0); }
-    if (pos.length){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x4f7a78, roughness: .12, metalness: .2, side: THREE.DoubleSide }))); } }
+    if (pos.length){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: P.style === 'mv' ? 0x1e6b8a : 0x4f7a78, roughness: P.style === 'mv' ? .10 : .12, metalness: .22, side: THREE.DoubleSide }))); } }
   // streets and paths, draped on the ground: asphalt for roads, pale stone for the lanes and paths, and roofs over the covered arcades (Nishiki)
   { const asph = [], stone = [], step = [], arc = [], arcC = [];
-    for (const r of D.rd || []){ if (!r.p || r.p.length < 2) continue; const w = roadW(r), out = r.c === 'steps' ? step : /footway|path|pedestrian|living_street|cycleway/.test(r.c) ? stone : asph, lift = out === asph ? .07 : .09;
+    for (const r of D.rd || []){ if (!r.p || r.p.length < 2) continue; const w = roadW(r), out = r.c === 'steps' ? step : /footway|path|pedestrian|living_street|cycleway/.test(r.c) ? stone : asph, lift = P.style === 'mv' ? (out === asph ? .16 : .20) : (out === asph ? .07 : .09);
       const P2 = []; for (let i = 0; i < r.p.length - 1; i++){ const [a, b] = r.p[i], [c, d] = r.p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(c - a, d - b)/4)); for (let k = 0; k < n; k++) P2.push([lerp(a, c, k/n), lerp(b, d, k/n)]); } P2.push(r.p[r.p.length - 1]);
       let prev = null, prevC = null; for (let i = 0; i < P2.length; i++){ const [x, y] = P2[i], [x0, y0] = P2[Math.max(0, i - 1)], [x1, y1] = P2[Math.min(P2.length - 1, i + 1)], L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0)/L*w/2, ny = (x1 - x0)/L*w/2;
         const hA = (r.br ? packE(pk, x + nx, y + ny) : packGround(pk, x + nx, y + ny)) + lift, hB = (r.br ? packE(pk, x - nx, y - ny) : packGround(pk, x - nx, y - ny)) + lift, A = W3(x + nx, y + ny, hA), B = W3(x - nx, y - ny, hB);
@@ -6922,7 +6943,7 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
   // bridges: a deck with low railings
   for (const b of D.bridges || []){ if (!b.p || b.p.length < 3) continue; const shp = new THREE.Shape(b.p.map(([x, y]) => new THREE.Vector2(x, y))), q = new THREE.ExtrudeGeometry(shp, { depth: .6, bevelEnabled: false }); q.rotateX(-Math.PI/2); let lo = 1e9; for (const [x, y] of b.p) lo = Math.min(lo, packE(pk, x, y)); q.translate(P.X, lo + .02, P.Z); q.scale(1, 1, 1); const m = new THREE.Mesh(q, std(0xb7b0a2, .85)); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); g.add(m); }
   // buildings: Kyoto's low wooden machiya with dark tile roofs, white-plastered temple halls under big roofs, vermilion shrine buildings and gates, pagodas in tiers
-  { const getty = P.style === 'getty', dis = P.style === 'disney', roofOf = b => P.style === 'sf' ? 'flat' : dis ? (b.k === 'house' ? 'clay' : 'flat') : getty ? (/getty|parking/.test(b.k) ? 'white' : 'clay') : b.roofk || (b.k === 'shrine' ? 'bark' : b.k === 'apartments' || (b.h > 11 && b.k !== 'temple') ? 'flat' : 'tile'), wallOf = b => P.style === 'sf' ? (h => b.h > 60 ? (h % 2 ? 'sfglass' : 'sfstone2') : ['sfstone', 'sfbrick', 'sfstone2', 'sfstone'][h % 4])(Math.abs(Math.round(b.p[0][0]*7 + b.p[0][1]*13))) : dis ? 'pastel' + (Math.abs(Math.round(b.p[0][0]*7 + b.p[0][1]*13)) % 4) : getty ? (/getty/.test(b.k) ? 'travertine' : 'stucco') : b.k === 'shrine' || b.k === 'gate' ? 'vermilion' : b.k === 'temple' ? 'plaster' : b.k === 'apartments' || b.h > 11 ? 'modern' : P.style === 'kyoto' ? 'koshi' : 'stucco';   // (the Getty: rough beige travertine and off-white panels, flat roofs; the houses round it in stucco with clay-tile roofs)
+  { const getty = P.style === 'getty', dis = P.style === 'disney', mv = P.style === 'mv', roofOf = b => P.style === 'sf' ? 'flat' : mv ? 'clay' : dis ? (b.k === 'house' ? 'clay' : 'flat') : getty ? (/getty|parking/.test(b.k) ? 'white' : 'clay') : b.roofk || (b.k === 'shrine' ? 'bark' : b.k === 'apartments' || (b.h > 11 && b.k !== 'temple') ? 'flat' : 'tile'), wallOf = b => P.style === 'sf' ? (h => b.h > 60 ? (h % 2 ? 'sfglass' : 'sfstone2') : ['sfstone', 'sfbrick', 'sfstone2', 'sfstone'][h % 4])(Math.abs(Math.round(b.p[0][0]*7 + b.p[0][1]*13))) : mv ? (b.mvKind === 'carport' ? 'mv_carport' : 'mv_stucco') : dis ? 'pastel' + (Math.abs(Math.round(b.p[0][0]*7 + b.p[0][1]*13)) % 4) : getty ? (/getty/.test(b.k) ? 'travertine' : 'stucco') : b.k === 'shrine' || b.k === 'gate' ? 'vermilion' : b.k === 'temple' ? 'plaster' : b.k === 'apartments' || b.h > 11 ? 'modern' : P.style === 'kyoto' ? 'koshi' : 'stucco';   // (the Getty: rough beige travertine and off-white panels, flat roofs; Mission Viejo: cream stucco + dark-bronze recessed bays + terracotta clay roofs)
     const disney = P.style === 'disney', LM = disney ? (D.landmarks || []) : [];
     for (const b of pk.blds){ if (b.mq || b.hero) continue; const p = b.p, T = tileOf(p[0][0], p[0][1]), wk = wallOf(b), top = b.base + b.h, rk = roofOf(b);
       if (b.canopy){ const tri = THREE.ShapeUtils.triangulateShape(p.map(([x, y]) => new THREE.Vector2(x, y)), []), arr = []; for (const [i, j, k] of tri) for (const v of [p[i], p[k], p[j]]) arr.push(...W3(v[0], v[1], b.base + b.h)); push(T, 'rf:white', ...arr); continue; }   // (Nov 29: the list itself was pushed, so every canopy came out as NaN)
@@ -6966,7 +6987,7 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
         push(T, 'rf:' + rk, ...c1, ...c2, ...r2, ...c1, ...r2, ...r1, ...c3, ...c4, ...r1, ...c3, ...r1, ...r2, ...c2, ...c3, ...r2, ...c4, ...c1, ...r1); }
       else { const e = b.base + H - .15, t2 = b.base + H + roofH*.8, arr = []; for (let i = 0; i < p.length; i++){ const a = p[i], c = p[(i + 1) % p.length], grow = q => { const dx = q[0] - cx, dy = q[1] - cy, d = Math.hypot(dx, dy) || 1; return [q[0] + dx/d*ov, q[1] + dy/d*ov]; }, A = grow(a), C2 = grow(c); arr.push(...W3(A[0], A[1], e), ...W3(C2[0], C2[1], e), ...W3(cx, cy, t2)); } push(T, 'rf:' + rk, ...arr); } } }
   const MAT = { 'w:koshi': () => new THREE.MeshStandardMaterial({ map: placeTexture('koshi'), roughness: .85 }), 'w:plaster': () => new THREE.MeshStandardMaterial({ map: placeTexture('plaster'), roughness: .9 }), 'w:vermilion': () => new THREE.MeshStandardMaterial({ map: placeTexture('vermilion'), roughness: .7 }), 'w:modern': () => new THREE.MeshStandardMaterial({ map: placeTexture('modern'), roughness: .8 }),
-    'rf:tile': () => std(0x4f5257, .7, .15), 'r:tile': () => std(0x4f5257, .7, .15), 'rf:bark': () => std(0x5a3d2b, .95), 'rf:white': () => std(0xeeebe3, .6), 'rf:clay': () => std(0xa85a3c, .85), 'w:travertine': () => new THREE.MeshStandardMaterial({ map: placeTexture('travertine'), roughness: .95 }), 'w:enamel': () => new THREE.MeshStandardMaterial({ map: placeTexture('enamel'), roughness: .45, metalness: .1 }), 'w:stucco': () => new THREE.MeshStandardMaterial({ map: placeTexture('stucco'), roughness: .9 }), 'w:pastel0': () => new THREE.MeshStandardMaterial({ map: placeTexture('stucco'), color: 0xfff2e0, roughness: .9 }), 'w:pastel1': () => new THREE.MeshStandardMaterial({ map: placeTexture('stucco'), color: 0xd9ecf2, roughness: .9 }), 'w:pastel2': () => new THREE.MeshStandardMaterial({ map: placeTexture('stucco'), color: 0xf6d9d4, roughness: .9 }), 'w:pastel3': () => new THREE.MeshStandardMaterial({ map: placeTexture('stucco'), color: 0xe6efd6, roughness: .9 }), 'g:rock': () => std(0x9a9a96, .9), 'g:snow': () => std(0xf4f6f8, .6), 'g:stone': () => std(0xe9d9c9, .8), 'g:blue': () => std(0x3c6fb0, .5), 'rf:flat': () => std(0x8d8a84, .9), 'r:bronze': () => std(0x8a6a3a, .5, .6), 'g:vermilion': () => std(0xc9412a, .7), 'g:darkwood': () => std(0x4d3b2d, .85), 'g:wood': () => std(0x6e5340, .85) }, mats = {};
+    'rf:tile': () => std(0x4f5257, .7, .15), 'r:tile': () => std(0x4f5257, .7, .15), 'rf:bark': () => std(0x5a3d2b, .95), 'rf:white': () => std(0xeeebe3, .6), 'rf:clay': () => std(0xb45c3e, .82), 'w:mv_stucco': () => new THREE.MeshStandardMaterial({ map: placeTexture('mv_stucco'), roughness: .88 }), 'w:mv_carport': () => new THREE.MeshStandardMaterial({ map: placeTexture('mv_carport'), roughness: .9 }), 'w:travertine': () => new THREE.MeshStandardMaterial({ map: placeTexture('travertine'), roughness: .95 }), 'w:enamel': () => new THREE.MeshStandardMaterial({ map: placeTexture('enamel'), roughness: .45, metalness: .1 }), 'w:stucco': () => new THREE.MeshStandardMaterial({ map: placeTexture('stucco'), roughness: .9 }), 'w:pastel0': () => new THREE.MeshStandardMaterial({ map: placeTexture('stucco'), color: 0xfff2e0, roughness: .9 }), 'w:pastel1': () => new THREE.MeshStandardMaterial({ map: placeTexture('stucco'), color: 0xd9ecf2, roughness: .9 }), 'w:pastel2': () => new THREE.MeshStandardMaterial({ map: placeTexture('stucco'), color: 0xf6d9d4, roughness: .9 }), 'w:pastel3': () => new THREE.MeshStandardMaterial({ map: placeTexture('stucco'), color: 0xe6efd6, roughness: .9 }), 'g:rock': () => std(0x9a9a96, .9), 'g:snow': () => std(0xf4f6f8, .6), 'g:stone': () => std(0xe9d9c9, .8), 'g:blue': () => std(0x3c6fb0, .5), 'rf:flat': () => std(0x8d8a84, .9), 'r:bronze': () => std(0x8a6a3a, .5, .6), 'g:vermilion': () => std(0xc9412a, .7), 'g:darkwood': () => std(0x4d3b2d, .85), 'g:wood': () => std(0x6e5340, .85) }, mats = {};
   for (const T of tiles.values()) for (const [key, arr] of Object.entries(T)){ const m = mats[key] || (mats[key] = (MAT[key] || (() => new THREE.MeshStandardMaterial({ map: placeTexture(key.slice(key.indexOf(':') + 1)), roughness: .8 })))()); m.side = THREE.DoubleSide;
     if (key.startsWith('w:')){ const pos = [], uv = []; for (const wall of arr) for (let i = 0; i < wall.length; i += 2){ pos.push(...wall[i]); uv.push(...wall[i + 1]); } const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals(); const me = new THREE.Mesh(geo, m); me.castShadow = me.receiveShadow = true; g.add(me); }
     else if (key.startsWith('rf:')){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); geo.computeVertexNormals(); const me = new THREE.Mesh(geo, m); me.castShadow = true; g.add(me); }
@@ -7028,9 +7049,10 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
       for (const [q, m] of parts){ const me = new THREE.Mesh(q, m); me.castShadow = true; g.add(me); } } }
   if (P.style === 'getty') buildGetty(pk, g, W3);
   if (P.style === 'disney') buildMatter(pk, g, W3);
+  if (P.style === 'mv') buildMissionViejo(pk, g, W3);
   if (pk.id === 'marquis'){ buildMarquis(pk, g, W3); buildSomaHeroes(pk, g, W3); }
-  // a phone booth to get home again
-  { const [bx, by] = pk.booth, h = packGround(pk, bx, by), bg = new THREE.Group(), red = std(0xc62828, .45); bg.position.set(...W3(bx, by, h)); for (const [w, hh, d, x, y, z] of [[1.1, .1, 1.1, 0, .05, 0], [1.1, .1, 1.1, 0, 2.45, 0], [.08, 2.4, .08, -.52, 1.2, -.52], [.08, 2.4, .08, .52, 1.2, -.52], [.08, 2.4, .08, -.52, 1.2, .52], [.08, 2.4, .08, .52, 1.2, .52]]){ const me = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), red); me.position.set(x, y, z); bg.add(me); } g.add(bg); }
+  // a phone booth to get home again (in Mission Viejo, tuck it neatly on the curb beside the walkway so the house view stays clear!)
+  { const [bx0, by0] = pk.booth, bx = P.style === 'mv' ? bx0 + 1.9 : bx0, by = P.style === 'mv' ? by0 + 2.8 : by0, h = packGround(pk, bx, by), bg = new THREE.Group(), red = std(0xc62828, .45); bg.position.set(...W3(bx, by, h)); for (const [w, hh, d, x, y, z] of [[1.1, .1, 1.1, 0, .05, 0], [1.1, .1, 1.1, 0, 2.45, 0], [.08, 2.4, .08, -.52, 1.2, -.52], [.08, 2.4, .08, .52, 1.2, -.52], [.08, 2.4, .08, -.52, 1.2, .52], [.08, 2.4, .08, .52, 1.2, .52]]){ const me = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), red); me.position.set(x, y, z); bg.add(me); } g.add(bg); }
   oceanWorld.add(g); pk.group = g; leanTree(g); }
 /* The San Francisco Marriott Marquis (55 4th St / 780 Mission St): 39 floors, 133 m, opened Oct 17 1989 (the day of the Loma Prieta
    earthquake); Herb Caen said its top looks like a jukebox. Built on the hotel's own axes: a runs along Mission Street toward 3rd,
@@ -8394,6 +8416,346 @@ function gettyAct(o){ if (!GTRAM.cars.length) return null; const T = GTRAM;
   if (here) return { label: i ? '🚡 Ride the tram down to the parking' : '🚡 Ride the tram up to the museum', go: () => startRide2(o, 'gtram') };
   const eta = Math.round((i === 1) === (T.dir > 0) ? Math.abs(T.stops[i] - T.d)/4.4 + 5 : Math.max(0, T.wait) + Math.abs(T.d - T.stops[1 - i])/4.4 + 30 + T.L/4.4);
   return { label: `🚡 Tram · next one in ${eta < 60 ? eta + ' s' : Math.round(eta/60) + ' min'}`, go: () => banner('🚡 The Getty tram', `Driverless, pulled by a cable and floating on air. The next one is here in about ${eta} seconds`) }; }
+/* ---------- Finisterra on the Lake · 27826 Finisterra, Mission Viejo, CA ----------
+   Exterior & site grounded in Google Maps Street View (Alicia Pkwy & Finisterra gate, hillside, building facade) and
+   high-res satellite imagery (Finisterra peninsula, Lake Mission Viejo private boat docks, Mazagon community pool).
+   Interior of 27826 Finisterra is a realistic ~1,480 sq ft California lakeside condo layout (walk-in living room,
+   fireplace, open kitchen island, dining nook, and courtyard sliders). */
+const MV_HOME = { room: null, pk: null };
+function prepMvHome(pk){
+  const b = (pk.blds || []).find(q => q.mvHomeBld);
+  if (!b) return;
+  // Edge 2 of building #275 faces NW straight onto Finisterra Street: [48.8, -114.1] -> [55.5, -104.8] (length 11.46 m)
+  let edgeIdx = b.p.findIndex(q => Math.hypot(q[0] - 48.8, q[1] + 114.1) < .3);
+  if (edgeIdx < 0) edgeIdx = 2;
+  const A = b.p[edgeIdx], B2 = b.p[(edgeIdx + 1) % b.p.length], dx = B2[0] - A[0], dy = B2[1] - A[1], L = Math.hypot(dx, dy);
+  let nx = -dy/L, ny = dx/L;
+  const mx = (A[0] + B2[0])/2, my = (A[1] + B2[1])/2;
+  if (!inPoly(b.p, mx + nx*.3, my + ny*.3)){ nx = -nx; ny = -ny; }
+  const ux = ny, uy = -nx, dot = dx*ux + dy*uy, P0 = dot >= 0 ? A : B2, rev = dot < 0;
+  const W = 8.6, D2 = 9.6, u0 = Math.max(.3, (L - W)/2), ox = P0[0] + ux*u0, oy = P0[1] + uy*u0, door = W/2;
+  const doorH = packGround(pk, ox - nx*.8 + ux*door, oy - ny*.8 + uy*door);
+  const floor = Math.max(doorH + .18, packGround(pk, ox + nx*4.5 + ux*door, oy + ny*4.5 + uy*door) + .06);
+  const ceil = 3.25;
+  const f0 = rev ? (L - (u0 + W))/L : u0/L, f1 = rev ? (L - u0)/L : (u0 + W)/L;
+  const cs = [[0, 0], [D2, 0], [D2, W], [0, W]].map(([dd, ww]) => [ox + nx*dd + ux*ww, oy + ny*dd + uy*ww]);
+  const r = { id: 'mv_27826', i: pk.rooms.length, pk, placeStyle: 'mv', name: '27826 Finisterra', nj: '', cat: 'home', kind: 0, menu: null, customHome: true,
+    ox, oy, nx, ny, ux, uy, W, D: D2, door, dw: 1.05, floor, door0: doorH, ceil, f0, f1, edgeIdx,
+    box: [Math.min(...cs.map(q => q[0])), Math.min(...cs.map(q => q[1])), Math.max(...cs.map(q => q[0])), Math.max(...cs.map(q => q[1]))], grid: null };
+  pk.rooms.push(r);
+  (b.rooms || (b.rooms = {}))[edgeIdx] = [...(b.rooms?.[edgeIdx] || []), r];
+  for (let gx = Math.floor((r.box[0] - 2)/25); gx <= Math.floor((r.box[2] + 2)/25); gx++)
+    for (let gy = Math.floor((r.box[1] - 2)/25); gy <= Math.floor((r.box[3] + 2)/25); gy++){
+      const k = gx + ',' + gy; (pk.roomCells.get(k) || pk.roomCells.set(k, []).get(k)).push(r); }
+  MV_HOME.room = r; MV_HOME.pk = pk;
+}
+function buildMissionViejo(pk, g, W3){
+  const grp = new THREE.Group();
+  const stucco = std(0xf1eadf, .88), trimBr = std(0x5a4838, .75), tile = std(0xb45c3e, .80), darkWood = std(0x4a3322, .72),
+        oak = std(0xb98d5c, .68), cream = std(0xf6f2ea, .85), iron = std(0x23262a, .45, .65), glass = new THREE.MeshStandardMaterial({ color: 0x3b586c, roughness: .12, metalness: .35 }),
+        warmLit = new THREE.MeshBasicMaterial({ color: 0xfff0cc }), quartz = std(0xf2f0ec, .25, .05), steel = std(0x9ca4ac, .32, .75),
+        hedgeM = std(0x365b2c, .92), palmTrunk = std(0x7c6751, .94), palmFrond = std(0x477336, .82), concrete = std(0xd8d2c6, .9);
+  const addBox = (parent, sx, sy, sz, x, y, z, mat, ry = 0) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
+    m.position.set(x, y, z); if (ry) m.rotation.y = ry; m.castShadow = m.receiveShadow = true; parent.add(m); return m;
+  };
+  // Reusable tall California Mexican fan palm (as seen right in front of 27826 Finisterra in Street View!)
+  const addPalm = (px, py, H = 13.5, lean = .05) => {
+    if (packMask(pk, px, py) === 1) return;
+    const h0 = packGround(pk, px, py), [wx, , wz] = W3(px, py, 0);
+    const pg = new THREE.Group(); pg.position.set(wx, h0, wz);
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(.17, .28, H, 7), palmTrunk);
+    tr.position.y = H/2; tr.rotation.z = lean; tr.castShadow = true; pg.add(tr);
+    const crown = new THREE.Group(); crown.position.set(-Math.sin(lean)*H*.5, H, 0);
+    for (let k = 0; k < 10; k++){
+      const a = k/10*TAU + (px % 1), fr = new THREE.Mesh(new THREE.ConeGeometry(.55, 2.7, 4), palmFrond);
+      fr.scale.set(1, 1, .28); fr.rotation.z = .95 + (k % 2)*.25; fr.rotation.y = a;
+      fr.position.set(Math.cos(a)*1.05, .15 - (k % 2)*.25, Math.sin(a)*1.05); crown.add(fr);
+    }
+    pg.add(crown); grp.add(pg);
+  };
+  const addTree = (px, py, sc = 1) => {
+    if (packMask(pk, px, py) === 1) return;
+    const h0 = packGround(pk, px, py), [wx, , wz] = W3(px, py, 0);
+    const tg = new THREE.Group(); tg.position.set(wx, h0, wz);
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(.16*sc, .24*sc, 2.8*sc, 6), palmTrunk); tr.position.y = 1.4*sc; tg.add(tr);
+    const cr = new THREE.Mesh(new THREE.IcosahedronGeometry(2.1*sc, 1), hedgeM); cr.position.y = 3.9*sc; cr.scale.set(1.15, .82, 1.15); cr.castShadow = true; tg.add(cr);
+    grp.add(tg);
+  };
+
+  // 1. FINISTERRA ON THE LAKE — MONUMENT SIGN & GUARDHOUSE (Alicia Pkwy & Finisterra, photo-matched to Street View)
+  {
+    // Monument sign on west corner of Finisterra entry ([-1.9, -156.4], facing Alicia Pkwy)
+    const [sx, sy] = [-1.9, -156.4], sh = packGround(pk, sx, sy), [wx, , wz] = W3(sx, sy, 0);
+    const mg = new THREE.Group(); mg.position.set(wx, sh, wz); mg.rotation.y = -.56;
+    addBox(mg, 4.6, 1.55, .42, 0, .78, 0, stucco);
+    addBox(mg, 4.8, .12, .52, 0, 1.56, 0, trimBr);
+    const arch = new THREE.Mesh(new THREE.CylinderGeometry(.72, .72, .42, 16, 1, false, -Math.PI/2, Math.PI), stucco);
+    arch.rotation.x = Math.PI/2; arch.position.set(0, 1.54, 0); mg.add(arch);
+    const signTex = canvasTex(512, 180, (x, w, h) => {
+      x.fillStyle = '#f5efe4'; x.fillRect(0, 0, w, h);
+      x.strokeStyle = '#bfa682'; x.lineWidth = 6; x.strokeRect(8, 8, w - 16, h - 16);
+      x.fillStyle = '#b48a4e'; x.beginPath(); x.moveTo(w/2, 14); x.lineTo(w/2 + 20, 44); x.lineTo(w/2 - 16, 44); x.closePath(); x.fill();
+      x.fillStyle = '#4e3c2d'; x.font = 'italic 700 54px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText('Finisterra', w/2, 82);
+      x.font = '800 24px "Helvetica Neue", Arial, sans-serif'; x.fillStyle = '#5c4a39';
+      x.fillText('ON THE LAKE', w/2, 126);
+    }, false);
+    const sFace = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.25), new THREE.MeshBasicMaterial({ map: signTex }));
+    sFace.position.set(0, .92, .225); mg.add(sFace);
+    const sBack = sFace.clone(); sBack.rotation.y = Math.PI; sBack.position.z = -.225; mg.add(sBack);
+    addBox(mg, 5.4, .42, 1.1, 0, .21, .75, hedgeM);
+    const boulder = new THREE.Mesh(new THREE.DodecahedronGeometry(.48, 0), concrete); boulder.position.set(-.3, .36, 1.05); boulder.scale.set(1.3, .8, 1); mg.add(boulder);
+    grp.add(mg);
+
+    // Guardhouse at Finisterra gate ([8.0, -147.0]): white stucco, terracotta hipped roof, brown fabric awnings, barrier arm
+    const [gx, gy] = [7.6, -147.2], gh = packGround(pk, gx, gy), [gwx, , gwz] = W3(gx, gy, 0);
+    const gg = new THREE.Group(); gg.position.set(gwx, gh, gwz); gg.rotation.y = .58;
+    addBox(gg, 3.2, 2.7, 2.5, 0, 1.35, 0, stucco);
+    const gRoof = new THREE.Mesh(new THREE.ConeGeometry(2.65, 1.35, 4), tile); gRoof.rotation.y = Math.PI/4; gRoof.position.y = 3.35; gRoof.castShadow = true; gg.add(gRoof);
+    addBox(gg, 3.5, .42, .65, 0, 2.42, 1.42, trimBr); addBox(gg, 3.5, .42, .65, 0, 2.42, -1.42, trimBr);
+    addBox(gg, 1.9, 1.15, .08, 0, 1.55, 1.26, glass); addBox(gg, .08, 1.15, 1.4, 1.61, 1.55, 0, glass);
+    // Gate barrier arm across the lane
+    addBox(gg, .28, 1.05, .28, 2.2, .52, .2, std(0xd8d2c6, .6));
+    addBox(gg, 3.8, .08, .08, 4.1, .95, .2, std(0xd32f2f, .5));
+    grp.add(gg);
+
+    // Curved white retaining wall + black wrought-iron perimeter fence with stucco pilasters along Alicia Pkwy hillside
+    const fencePts = [[16, -155], [30, -154], [46, -152], [62, -152], [78, -156], [94, -162]];
+    for (let i = 0; i < fencePts.length - 1; i++){
+      const [ax, ay] = fencePts[i], [bx, by] = fencePts[i + 1], segL = Math.hypot(bx - ax, by - ay), ang = Math.atan2(by - ay, bx - ax);
+      const midx = (ax + bx)/2, midy = (ay + by)/2, fh = packGround(pk, midx, midy), [fx, , fz] = W3(midx, midy, 0);
+      addBox(grp, segL + .1, .75, .28, fx, fh + .35, fz, stucco, ang);
+      addBox(grp, segL, .06, .06, fx, fh + 1.85, fz, iron, ang);
+      addBox(grp, segL, .06, .06, fx, fh + .92, fz, iron, ang);
+      for (let pk2 = .45; pk2 < segL - .3; pk2 += .55){
+        const f = pk2/segL, px2 = lerp(ax, bx, f), py2 = lerp(ay, by, f), ph2 = packGround(pk, px2, py2), [wx2, , wz2] = W3(px2, py2, 0);
+        addBox(grp, .04, .95, .04, wx2, ph2 + 1.38, wz2, iron, ang);
+      }
+      const [px, , pz] = W3(ax, ay, 0), ph = packGround(pk, ax, ay);
+      addBox(grp, .48, 2.05, .48, px, ph + 1.0, pz, stucco, ang);
+    }
+  }
+
+  // 2. SIGNATURE STUCCO CHIMNEYS ON FINISTERRA CONDO BUILDINGS (matches Street View roofline!)
+  for (const b of pk.blds || []){
+    if (b.mvKind !== 'condo') continue;
+    const [x0, y0, x1, y1] = b.box, cx = (x0 + x1)/2, cy = (y0 + y1)/2;
+    const spots = [[lerp(x0, x1, .3), lerp(y0, y1, .3)], [lerp(x0, x1, .7), lerp(y0, y1, .7)]];
+    for (const [qx, qy] of spots){
+      if (!inPoly(b.p, qx, qy)) continue;
+      const [wx, , wz] = W3(qx, qy, 0), top = b.base + b.h;
+      addBox(grp, 1.05, 2.6, .85, wx, top - .2, wz, stucco);
+      const flue = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .65, 8), steel); flue.position.set(wx, top + 1.35, wz); grp.add(flue);
+    }
+  }
+
+  // 3. 27826 FINISTERRA — WALK-IN RESIDENCE EXTERIOR ENTRY + FULL CALIFORNIA LAKESIDE INTERIOR
+  const r = MV_HOME.room;
+  if (r){
+    const W = r.W, D = r.D, y0 = r.floor, y1 = y0 + r.ceil;
+    const gn = Math.ceil(D/.2) + 1, gm = Math.ceil(W/.2) + 1;
+    r.grid = { n: gn, m: gm, top: new Float32Array(gn*gm) };
+    const ang = Math.atan2(r.ny, r.nx);   // rotation around Y aligning local +X -> inward (nx, -ny) and +Z -> along (ux, -uy)
+    // Helper placing box in room (d, w, h) coordinates: d = depth inward from front wall, w = width along wall
+    const P3r = (dd, ww, hh) => W3(r.ox + r.nx*dd + r.ux*ww, r.oy + r.ny*dd + r.uy*ww, hh);
+    const rg = new THREE.Group();
+    const [oxW, , ozW] = P3r(0, 0, y0);
+    // Exact orthonormal basis: local X = inward (r.nx, 0, -r.ny), local Y = up (0, 1, 0), local Z = along (r.ux, 0, -r.uy)
+    const basis = new THREE.Matrix4().makeBasis(new THREE.Vector3(r.nx, 0, -r.ny), new THREE.Vector3(0, 1, 0), new THREE.Vector3(r.ux, 0, -r.uy));
+    rg.position.set(oxW, y0, ozW); rg.quaternion.setFromRotationMatrix(basis);
+    const rBox = (da, db, wa, wb, ha, hb, mat, solid = false) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(db - da, hb - ha, wb - wa), mat);
+      m.position.set((da + db)/2, (ha + hb)/2, (wa + wb)/2); m.castShadow = m.receiveShadow = true; rg.add(m);
+      if (solid && ha < 1.9){
+        const P = .16, i0 = Math.max(0, Math.floor((da - P)/.2)), i1 = Math.min(gn - 1, Math.floor((db + P)/.2));
+        const j0 = Math.max(0, Math.floor((wa - P)/.2)), j1 = Math.min(gm - 1, Math.floor((wb + P)/.2));
+        for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (hb > r.grid.top[i*gm + j]) r.grid.top[i*gm + j] = hb;
+      }
+      return m;
+    };
+
+    // Warm sunlit California interior materials (gentle emissive bounce so the rooms glow invitingly through the open door!)
+    const inWall = new THREE.MeshStandardMaterial({ color: 0xf7f2e8, roughness: .85, emissive: 0x5c5244, emissiveIntensity: .52 });
+    const inOak = new THREE.MeshStandardMaterial({ color: 0xc29564, roughness: .65, emissive: 0x4a3420, emissiveIntensity: .42 });
+    const inSofa = new THREE.MeshStandardMaterial({ color: 0xf8f4ec, roughness: .9, emissive: 0x504940, emissiveIntensity: .42 });
+    const inQuartz = new THREE.MeshStandardMaterial({ color: 0xf5f3ef, roughness: .22, emissive: 0x4c4a46, emissiveIntensity: .4 });
+    const inLight = new THREE.PointLight(0xfff2d6, 1.8, 16); inLight.position.set(4.5, 2.8, W/2); rg.add(inLight);
+
+    // Shell: warm oak floor, off-white walls, vaulted cream ceiling with dark wood beams
+    rBox(0, D, 0, W, -.08, 0, inOak);
+    rBox(0, D, 0, W, r.ceil, r.ceil + .12, inWall);
+    for (let dd = 1.6; dd < D - .8; dd += 2.2) rBox(dd - .11, dd + .11, .08, W - .08, r.ceil - .16, r.ceil, darkWood);
+    rBox(D - .12, D, 0, W, 0, r.ceil, inWall);   // back wall
+    rBox(0, D, 0, .12, 0, r.ceil, inWall);       // left wall
+    rBox(0, D, W - .12, W, 0, r.ceil, inWall);   // right wall
+    // Front wall with open entry door (w = door - dw .. door + dw) + recessed chocolate-brown framing & front windows!
+    const d0 = r.door - r.dw, d1 = r.door + r.dw;
+    rBox(-.12, .12, 0, d0, 0, r.ceil, stucco);
+    rBox(-.12, .12, d1, W, 0, r.ceil, stucco);
+    rBox(-.12, .12, d0, d1, 2.38, r.ceil, stucco);
+    // Signature Finisterra chocolate-brown recessed vertical trim & front windows flanking the door (warm sunlit glass + cream mullions!)
+    const winGlass = new THREE.MeshStandardMaterial({ color: 0x5c7c94, roughness: .12, metalness: .35, emissive: 0x263848, emissiveIntensity: .35 });
+    rBox(-.20, .14, .45, d0 - .75, .75, 2.35, trimBr);
+    rBox(-.22, .15, .56, d0 - .86, .86, 2.24, winGlass);
+    rBox(-.23, .16, .56, d0 - .86, 1.52, 1.58, cream);
+    rBox(-.20, .14, d1 + .75, W - .45, .75, 2.35, trimBr);
+    rBox(-.22, .15, d1 + .86, W - .56, .86, 2.24, winGlass);
+    rBox(-.23, .16, d1 + .86, W - .56, 1.52, 1.58, cream);
+    // Front door frame + dark walnut door propped invitingly open inside!
+    rBox(-.16, .16, d0 - .08, d0 + .06, 0, 2.42, darkWood);
+    rBox(-.16, .16, d1 - .06, d1 + .08, 0, 2.42, darkWood);
+    rBox(-.16, .16, d0 - .08, d1 + .08, 2.36, 2.48, darkWood);
+    rBox(.08, 1.05, d0 + .06, d0 + .15, 0, 2.32, darkWood, true);   // open walnut door panel
+    // Terracotta-tiled entry porch canopy + tiled entry steps down to Finisterra walkway!
+    rBox(-1.65, .05, d0 - .85, d1 + .85, 2.65, 2.86, tile);
+    rBox(-1.55, -1.35, d0 - .75, d0 - .55, -(y0 - r.door0), 2.70, trimBr);
+    rBox(-1.55, -1.35, d1 + .55, d1 + .75, -(y0 - r.door0), 2.70, trimBr);
+    // Walkway ramp + steps from Finisterra street up to porch
+    const drop = Math.max(.15, y0 - r.door0);
+    for (let st = 0; st < 3; st++){
+      const f = (st + 1)/3;
+      rBox(-1.6 + st*.55, 0, d0 - .4, d1 + .4, -drop*(1 - f) - .15, -drop*(1 - f), concrete);
+    }
+    rBox(-5.2, -1.5, d0 - .35, d1 + .35, -drop - .22, -drop - .02, concrete);   // front walkway to Finisterra sidewalk!
+    // Glowing brass porch lantern + crisp "27826" address plaque right beside the front door!
+    rBox(-.28, -.12, d1 + .22, d1 + .38, 1.72, 2.02, warmLit);
+    const numTex = canvasTex(256, 128, (x, w, h) => {
+      x.fillStyle = '#3c2e22'; x.fillRect(0, 0, w, h);
+      x.strokeStyle = '#d4b483'; x.lineWidth = 8; x.strokeRect(8, 8, w - 16, h - 16);
+      x.fillStyle = '#fff8ea'; x.font = '900 66px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText('27826', w/2, h/2 + 2);
+    }, false);
+    const plaque = new THREE.Mesh(new THREE.PlaneGeometry(.62, .30), new THREE.MeshBasicMaterial({ map: numTex }));
+    plaque.rotation.y = -Math.PI/2; plaque.position.set(-.16, 1.72, d0 - .36); rg.add(plaque);
+
+    // Recessed warm ceiling downlights inside the home
+    for (const dd of [2.2, 5.0, 7.6]) for (const ww of [2.3, 6.3]) rBox(dd - .15, dd + .15, ww - .15, ww + .15, r.ceil - .03, r.ceil, warmLit);
+
+    // LIVING ROOM (left half, d = 1.8..6.2, w = 0.2..4.6): Fireplace, coastal art, L-sectional sofa, rug, walnut coffee table, TV
+    rBox(2.4, 4.6, .12, .78, 0, r.ceil, stucco, true);   // fireplace chimney breast
+    rBox(2.2, 4.8, .12, 1.05, 0, .28, std(0x6b645c, .7), true);   // stone hearth
+    rBox(2.8, 4.2, .14, .82, .28, 1.15, std(0x1c1917, .9));   // firebox
+    rBox(3.05, 3.95, .32, .72, .32, .65, new THREE.MeshBasicMaterial({ color: 0xff8c2b }));   // warm hearth glow
+    rBox(2.25, 4.75, .12, .94, 1.38, 1.50, darkWood);   // mantle shelf
+    // Framed Lake Mission Viejo sunset painting above mantle
+    const artTex = canvasTex(256, 160, (x, w, h) => {
+      const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3a6b9c'); gr.addColorStop(.52, '#f4a261'); gr.addColorStop(.56, '#1e6b8a'); gr.addColorStop(1, '#123e54');
+      x.fillStyle = gr; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#fff3c4'; x.beginPath(); x.arc(w*.62, h*.44, 18, 0, Math.PI*2); x.fill();
+      x.fillStyle = '#2d4739'; x.beginPath(); x.moveTo(0, h*.58); x.lineTo(w*.38, h*.46); x.lineTo(w*.72, h*.56); x.lineTo(w, h*.48); x.lineTo(w, h*.62); x.lineTo(0, h*.62); x.fill();
+    }, false);
+    const art = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .92), new THREE.MeshBasicMaterial({ map: artTex }));
+    art.position.set(3.5, 2.15, .80); rg.add(art);
+    // Woven area rug + walnut coffee table + plush cream L-shaped sectional sofa (sit-able!)
+    rBox(2.0, 5.4, 1.4, 4.6, .005, .025, std(0xd8cbb8, .95));
+    rBox(2.9, 4.3, 2.2, 3.0, 0, .44, inOak, true);   // coffee table
+    rBox(2.3, 4.9, 3.65, 4.55, 0, .45, inSofa, true); rBox(2.3, 4.9, 4.35, 4.60, .45, .88, inSofa, true);   // main sofa facing fireplace
+    rBox(4.85, 5.7, 2.2, 4.55, 0, .45, inSofa, true); rBox(5.50, 5.75, 2.2, 4.55, .45, .88, inSofa, true);   // chaise / L-return
+    // Register sit-able living room sofa seat!
+    { const [sxW, , szW] = P3r(3.6, 4.05, y0); addSeat(sxW, szW, { y: y0 + .47, f: [-r.ux, r.uy] }); }
+    // Media console + 65" flat-screen TV on front-left wall
+    rBox(1.2, 1.7, 1.4, 3.6, 0, .58, darkWood, true);
+    rBox(1.32, 1.40, 1.75, 3.25, .85, 1.75, std(0x14171c, .15, .4));
+
+    // OPEN CALIFORNIA KITCHEN (back-right, d = 6.6..9.5, w = 4.6..8.45)
+    rBox(8.75, 9.48, 4.6, 8.45, 0, .92, inWall, true);   // back cabinets
+    rBox(8.72, 9.48, 4.58, 8.46, .92, .98, inQuartz, true);   // quartz countertop
+    rBox(8.95, 9.48, 4.7, 7.3, 1.55, 2.35, inWall);   // upper cabinets
+    rBox(8.72, 9.46, 7.45, 8.38, 0, 2.15, steel, true);   // stainless fridge
+    rBox(8.74, 9.44, 5.75, 6.55, .02, .96, steel);   // stainless range
+    // Kitchen island peninsula + 3 barstools
+    rBox(6.8, 7.55, 5.2, 8.1, 0, .92, std(0x3a4d5c, .65), true);
+    rBox(6.72, 7.62, 5.12, 8.18, .92, .98, inQuartz, true);
+    for (const ww of [5.65, 6.65, 7.65]){ rBox(6.15, 6.55, ww - .18, ww + .18, 0, .66, oak, true); }
+    // Espresso / coffee machine on counter
+    rBox(8.88, 9.28, 4.85, 5.25, .98, 1.38, steel);
+
+    // DINING NOOK (front-right, d = 2.0..5.0, w = 5.6..8.1)
+    rBox(2.8, 4.2, 6.1, 7.7, .72, .78, oak, true);   // dining table top
+    rBox(2.9, 3.05, 6.2, 6.35, 0, .72, darkWood); rBox(4.05, 4.18, 6.2, 6.35, 0, .72, darkWood);
+    rBox(2.9, 3.05, 7.55, 7.68, 0, .72, darkWood); rBox(4.05, 4.18, 7.55, 7.68, 0, .72, darkWood);
+    for (const [cd, cw] of [[2.45, 6.5], [2.45, 7.3], [4.55, 6.5], [4.55, 7.3]]) rBox(cd - .22, cd + .22, cw - .22, cw + .22, 0, .46, oak, true);
+    { const [dxW, , dzW] = P3r(2.45, 6.9, y0); addSeat(dxW, dzW, { y: y0 + .47, f: [r.nx, -r.ny] }); }
+    // Sunny rear sliding glass doors overlooking Finisterra courtyard!
+    rBox(D - .16, D + .04, 1.2, 4.2, .05, 2.35, glass);
+    rBox(D - .18, D + .05, 2.66, 2.74, .05, 2.35, trimBr);
+    grp.add(rg);
+  }
+
+  // 4. LUSH PALM TREES & SHADE TREES AROUND FINISTERRA ON THE LAKE (matches mv_sv_gate.jpg & mv_sat_z20.png!)
+  // Iconic solitary tall palm right in front of 27826 Finisterra's south gable + palms along Alicia hillside & courtyard
+  for (const [px, py, H] of [
+    [54, -134, 16.5], [32, -138, 13.5], [75, -142, 14.0], [18, -120, 12.5], [38, -98, 12.0],
+    [62, -62, 13.0], [98, -50, 13.5], [140, -68, 14.0], [225, 18, 13.0], [252, 14, 13.5],
+    [-24, -40, 13.0], [-48, -62, 12.5], [6, 36, 14.0], [32, 62, 13.0]
+  ]) addPalm(px, py, H);
+  for (const [tx, ty, sc] of [
+    [22, -140, 1.35], [26, -118, 1.25], [34, -106, 1.1], [48, -82, 1.15], [76, -146, 1.25],
+    [102, -125, 1.1], [116, -96, 1.15], [20, -64, 1.1], [-14, -76, 1.2], [-34, -52, 1.15],
+    [14, 18, 1.2], [218, 8, 1.1], [250, 26, 1.15], [90, -16, 1.1]
+  ]) addTree(tx, ty, sc);
+
+  // 5. FINISTERRA COMMUNITY POOL & SPA (Mazagon, [239.1, 16.6])
+  {
+    const [px, py] = [239.1, 16.6], ph = packGround(pk, px, py), [wx, , wz] = W3(px, py, 0);
+    const pg = new THREE.Group(); pg.position.set(wx, ph + .08, wz); pg.rotation.y = .45;
+    addBox(pg, 18, .18, 13, 0, .09, 0, concrete);   // travertine pool deck
+    addBox(pg, 11.5, .14, 6.2, -1.2, .15, 0, new THREE.MeshStandardMaterial({ color: 0x22b8cf, roughness: .12, metalness: .15 }));   // sparkling turquoise pool
+    const spa = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, .24, 16), new THREE.MeshStandardMaterial({ color: 0x38d9e8, roughness: .12 }));
+    spa.position.set(6.4, .18, 2.2); pg.add(spa);
+    for (let k = -3.6; k <= 1.8; k += 1.8) addBox(pg, .75, .28, 1.85, k, .32, -4.6, cream);   // poolside loungers
+    addBox(pg, 18.2, 1.2, .08, 0, .6, -6.5, iron); addBox(pg, 18.2, 1.2, .08, 0, .6, 6.5, iron);
+    addBox(pg, .08, 1.2, 13, -9.1, .6, 0, iron); addBox(pg, .08, 1.2, 13, 9.1, .6, 0, iron);
+    grp.add(pg);
+  }
+
+  // 6. LAKE MISSION VIEJO FLOATING BOAT DOCKS & DUFFY-STYLE LAKE BOATS (real shoreline dock coordinates!)
+  for (const [dx, dy, yaw] of [[-33.4, -22.2, 2.55], [-2.8, 55.5, 2.65], [-88.1, -75.4, 2.35]]){
+    const dh = packE(pk, dx, dy) - .15, [wx, , wz] = W3(dx, dy, 0);
+    const dg = new THREE.Group(); dg.position.set(wx, dh, wz); dg.rotation.y = yaw;
+    addBox(dg, 14, .22, 2.4, 5, .25, 0, oak);   // main pier walkway jutting into Lake Mission Viejo
+    for (const fz of [-3.4, 3.4]) addBox(dg, 6.5, .18, 1.1, 8.5, .22, fz, oak);   // floating finger slips
+    for (const px of [1, 5, 9, 12]) for (const pz of [-1.1, 1.1]){
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(.11, .12, 1.9, 6), darkWood); post.position.set(px, .45, pz); dg.add(post);
+    }
+    // Two moored electric pontoon / Duffy lake boats!
+    for (const [bx, bz, colHex] of [[8.2, -1.9, 0x1b4965], [8.6, 1.9, 0x8b2635]]){
+      addBox(dg, 5.2, .55, 1.95, bx, .18, bz, cream);
+      addBox(dg, 4.9, .24, 1.88, bx, .34, bz, std(colHex, .5));
+      addBox(dg, 3.6, .08, 1.85, bx - .2, 1.68, bz, std(colHex, .75));   // canvas bimini canopy
+      for (const cx of [-1.8, 1.4]) for (const cz of [-.85, .85]) addBox(dg, .06, 1.25, .06, bx + cx, 1.05, bz + cz, steel);
+    }
+    grp.add(dg);
+  }
+  g.add(grp);
+}
+function mvAct(o){
+  const P = placeAtX(o.x*U); if (!P || P.id !== 'mv') return null;
+  const [x, y] = placeLocal(P, o.x*U, o.y*U);
+  const r = MV_HOME.room;
+  if (r){
+    const [d, w] = roomDW(r, x, y);
+    if (d > 5.2 && d < r.D && w > 4.2 && w < r.W) return { label: '☕ Make coffee / grab a snack', go: () => {
+      initAudio(); [660, 880].forEach((f, i) => sfx(f, .09, 'triangle', .04, i*.08));
+      give({ e: '☕', n: 'Fresh Home Coffee', act: 'sip', bites: 4, free: true });
+      banner('☕ Fresh coffee at 27826 Finisterra!', 'Brewed right in your kitchen · tap Sip anytime');
+    } };
+  }
+  if (Math.hypot(x + 33.4, y + 22.2) < 16 || Math.hypot(x + 2.8, y - 55.5) < 16 || Math.hypot(x + 88.1, y + 75.4) < 16){
+    return { label: '⛵ Lake Mission Viejo Boat Dock', go: () => {
+      initAudio(); sfx(620, .09, 'triangle', .04);
+      banner('⛵ Finisterra on the Lake · Private Docks', 'Lake Mission Viejo — electric Duffy boats, fishing, lakeside beaches & summer concerts');
+    } };
+  }
+  if (Math.hypot(x - 239.1, y - 16.6) < 14){
+    return { label: '🏊 Finisterra Pool & Spa', go: () => {
+      initAudio(); sfx(700, .09, 'triangle', .04);
+      banner('🏊 Finisterra Community Pool', 'Lakeside resort pool & spa right off Mazagon');
+    } };
+  }
+  return null;
+}
 /* The Matterhorn Bobsleds (1959, Disneyland's first roller coaster): a 44.8 m (147 ft) mountain at 1/100 the real one's size, with two
    intertwined steel tracks: the Tomorrowland side (left, 621 m, 2:07, faster and steeper) and the Fantasyland side (right, 650 m, 2:26,
    longer, more turns). Each track's route is OpenStreetMap's (relations 7751714/7751715, chained), and its moments are timed from
@@ -8650,7 +9012,7 @@ function hopOff(o){ const S = BUS.stopAt; if (!S) return; o.workout = null; cons
      ?stops=[{"title":"The pier","lat":34.0094,"lon":-118.4973},...]   (JSON, or the same JSON in base64url): numbered markers, and a gold arrow from stop to stop
      ?ref=plantrip   where the visitor came from (kept with their swimmer)
    Visitors play without logging in. Only the places built so far work: Santa Monica, and San Francisco's Fisherman's Wharf. */
-const PLACE_ALIASES = { sm: 'prom', promenade: 'prom', prom: 'prom', pier: 'pier', park: 'park', palisades: 'park', fairmont: 'park', shelter: 'shelter', 'animal-shelter': 'shelter', dogs: 'shelter', pets: 'shelter',
+const PLACE_ALIASES = { sm: 'prom', promenade: 'prom', prom: 'prom', pier: 'pier', park: 'park', palisades: 'park', fairmont: 'park', shelter: 'shelter', 'animal-shelter': 'shelter', dogs: 'shelter', pets: 'shelter', mv: 'mv-finisterra', missionviejo: 'mv-finisterra', 'mission-viejo': 'mv-finisterra', finisterra: 'mv-finisterra', '27826': 'mv-finisterra',
   sf: 'sf', 'san-francisco': 'sf', wharf: 'sf', kyoto: 'kyoto-core', gion: 'kyoto-core', 'kyoto-core': 'kyoto-core',
   fushimi: 'kyoto-fushimi', 'kyoto-fushimi': 'kyoto-fushimi', arashiyama: 'kyoto-arashiyama', 'kyoto-arashiyama': 'kyoto-arashiyama',
   getty: 'getty-center', 'getty-center': 'getty-center', disney: 'disney-resort', disneyland: 'disney-resort', 'disney-resort': 'disney-resort', hb: 'hb-pier', 'huntington-beach': 'hb-pier', 'hb-pier': 'hb-pier',
@@ -8699,7 +9061,7 @@ function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) retu
 // (the gold arrow only points to stops in the city you're in)
 const cityOf = o => placeAtX(o.x*U)?.id || (inSFu(o.x) ? 'sf' : 'sm');
 // the places you've been, for the Menu
-const CITY_LIST = [['sm', 'Santa Monica'], ['venice', 'Venice'], ['bergamot', 'Bergamot Station'], ['sf', 'San Francisco'], ['kyoto', 'Kyoto'], ['getty', 'The Getty'], ['hb', 'Huntington Beach']];
+const CITY_LIST = [['sm', 'Santa Monica'], ['mv', 'Mission Viejo'], ['venice', 'Venice'], ['bergamot', 'Bergamot Station'], ['sf', 'San Francisco'], ['kyoto', 'Kyoto'], ['getty', 'The Getty'], ['hb', 'Huntington Beach']];
 function trackCity(o){ if (!o || mode !== 'ocean' || paused || ((trackCity.t = (trackCity.t || 0) + 1) % 30)) return;   // (only while you're really playing, never on the title screen)
   let c = cityOf(o); if (c === 'sm' && o.onLand){ const [s, t] = landST(o.x, o.y); if (s > 2600) c = 'bergamot'; else if (t > 2100) c = 'venice'; }
   if (c === 'sm' && !o.onLand) return; const L = save.cities || (save.cities = []); if (!L.includes(c)){ L.push(c); persist(); } }
@@ -12029,6 +12391,7 @@ function trackEvt(key, n = 1, params){
 function trackOnce(key, params){ const k = trackKey(key); if (!k || trackOnceSet.has(k)) return; trackOnceSet.add(k); trackEvt(k, 1, params); }
 function trackHub(name){
   const s = String(name || '').toLowerCase();
+  if (/finisterra|mission viejo|lake mission/.test(s)) return 'dw_mv';
   if (/promenade/.test(s)) return 'dw_promenade';
   if (/ice at santa monica|ice rink|frost/.test(s)) return 'dw_ice';
   if (/animal shelter/.test(s)) return 'dw_shelter';
@@ -12346,7 +12709,7 @@ const PHONE_BOOTHS = [
   { id: 'park', name: 'Palisades Park', s: 392, t: -846, face: 2, more: 'at the end of Wilshire' },
   { id: 'shelter', name: 'Santa Monica Animal Shelter', s: 1381.8, t: 131.8, face: 2, ang: Math.PI, more: '1640 9th St · adopt a real shelter dog!' },
   (() => { const [x, y] = [(SF.X + 8)/U, (SF.Z - 6)/U], [s, t] = landST(x, y); return { id: 'sf', name: "San Francisco: Fisherman's Wharf", s, t, face: 0, more: 'at the crab wheel sign, Jefferson & Taylor', city: 'San Francisco' }; })() ];
-for (const P of PLACES) for (const pk of P.packs){ const [s, t] = landST((P.X + pk.booth[0])/U, (P.Z - pk.booth[1])/U); PHONE_BOOTHS.push({ id: P.id + '-' + pk.id, name: `${P.name}: ${pk.name}`, s, t, face: 0, more: pk.more, pack: pk }); }   // (a booth in each faraway place)
+for (const P of PLACES) for (const pk of P.packs){ const [s, t] = landST((P.X + pk.booth[0])/U, (P.Z - pk.booth[1])/U); PHONE_BOOTHS.push({ id: P.id + '-' + pk.id, name: `${P.name}: ${pk.name}`, s, t, face: 0, ang: pk.ang ?? null, more: pk.more, pack: pk }); }   // (a booth in each faraway place)
 { const P = SF_SOMA, pk = P.packs[0], at = (id, name, xy, more, extra = {}) => { const [s, t] = landST((P.X + xy[0])/U, (P.Z - xy[1])/U); PHONE_BOOTHS.push({ id, name, s, t, face: 0, more, pack: pk, ...extra }); }, faceA = Math.atan2(-MQ.r, MQ.r);   // (downtown San Francisco: the Marquis, and two places to land without a booth)
   at('sf-marquis', 'San Francisco: Marriott Marquis', pk.booth, pk.more);
   at('sf-door', 'San Francisco: Marriott Marquis front doors', mqXY(-96.6, -24), 'On 4th Street at the Marriott Marquis front doors', { virt: true, ang: faceA });
@@ -12359,7 +12722,7 @@ for (const P of PLACES) for (const pk of P.packs){ const [s, t] = landST((P.X + 
   at('sf-pantry', 'San Francisco: Mission Street Pantry', mqXY(-71, -55.6), 'In the Marriott Marquis, by the Mission Street doors', { virt: true, lvl: 'zL', ang: Math.atan2(MQ.r, MQ.r) }); }
 const boothAt = o => { const [s, t] = landST(o.x, o.y); return PHONE_BOOTHS.find(b => !b.soon && !b.virt && Math.abs(s - b.s) < 1.1 && Math.abs(t - b.t) < 1.1 && Math.abs((o.gh ?? 0) - groundAt(...landXY(b.s, b.t))) < 1.5); };
 /* The booth menu: a search box, the 3 booths nearest you, then one button per city (tap one to see its booths). It stays short when there are thousands of booths. */
-const BOOTH_CITIES = { sm: ['🏖️', 'Santa Monica'], sf: ['🌉', 'San Francisco'], kyoto: ['⛩️', 'Kyoto'], getty: ['🏛️', 'The Getty'], disney: ['🎢', 'Disneyland'], hb: ['🏄', 'Huntington Beach'] };
+const BOOTH_CITIES = { sm: ['🏖️', 'Santa Monica'], mv: ['🏡', 'Mission Viejo'], sf: ['🌉', 'San Francisco'], kyoto: ['⛩️', 'Kyoto'], getty: ['🏛️', 'The Getty'], disney: ['🎢', 'Disneyland'], hb: ['🏄', 'Huntington Beach'] };
 const boothCity = b => b.pack ? b.id.split('-')[0] : b.id === 'sf' || b.wharf ? 'sf' : 'sm';
 const boothShort = b => b.name.replace(/^[^:]+:\s*/, '');
 const bnorm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -17433,7 +17796,7 @@ function placeHere(o){   // what you can do right where you're standing (or null
   { const st = seatNear(o); if (st) return { label: '🪑 Sit down', go: () => sitOn(o, st) }; }
   if (inSFu(o.x)){ const d = !o.workout && sfDo(o); if (d) return d; }
   { const d = gettyAct(o) || matterAct(o); if (d) return d; }
-  { const d = !o.workout && (kyotoAct(o) || disneyAct(o)); if (d) return d; }
+  { const d = !o.workout && (kyotoAct(o) || disneyAct(o) || mvAct(o)); if (d) return d; }
   { const pr = !o.workout && packRoomAtWorld(o.x*U, o.y*U, true); if (pr){ const [px2, py2] = placeLocal(pr.pk.place, o.x*U, o.y*U), [dd] = roomDW(pr, px2, py2), a = roomAction(o, pr, dd); if (a) return a; } }
   { const pd2 = !o.workout && placeDo(o); if (pd2) return pd2; }
   if (BERG.signAt && !o.workout){ const [s, t] = landST(o.x, o.y); if (Math.hypot(s - BERG.signAt[0], t - BERG.signAt[1]) < 40) return { label: '🖼️ Look around the galleries', go: () => { const k = (bergArt = (bergArt + 1) % SMAM_ART.length), A = SMAM_ART[k]; sfx(660, .08, 'triangle', .04); banner(`🖼️ ${A.title}`, `${A.kind}. ${A.about} (Bergamot's galleries change their shows all the time; this one is made up for the game)`); } }; }

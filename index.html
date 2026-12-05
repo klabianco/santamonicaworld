@@ -15789,8 +15789,18 @@ function buildPierTown(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex
     for (const e of [-.9, .9]){ const ey = new THREE.Mesh(new THREE.SphereGeometry(.45, 10, 8), mat(0xffffff)); ey.position.set(...P3(s + 2.1, 22 + e, dh(s) + 9.4)); grp.add(ey); const pu = new THREE.Mesh(new THREE.SphereGeometry(.22, 8, 6), mat(0x111111)); pu.position.set(...P3(s + 2.45, 22 + e, dh(s) + 9.4)); grp.add(pu); }
     for (let k = 0; k < 8; k++){ const a = k/8*TAU, tn = new THREE.Mesh(new THREE.CylinderGeometry(.18, .45, 6, 8), ink); tn.position.set(...P3(s + Math.cos(a)*2.4, 22 + Math.sin(a)*2.4, dh(s) + 5.2)); tn.rotation.set(Math.sin(a)*.5, 0, -Math.cos(a)*.5); grp.add(tn); }
     sign((A0 + A1)/2, -9.8, 4.6, 7, .8, 'PACIFIC PARK', '#6a1b9a', '#ffeb3b', 'n'); }
-  // the building by the far end of the park, under its blue pyramid shade roof
-  { bx(425, 454, -43, -15, 0, 6, 0xf4f4f0); const r = new THREE.Mesh(new THREE.ConeGeometry(9.5, 3.2, 4), mat(0x1565c0)); const s = S(445.5); r.position.set(...P3(s, 22.5, dh(s) + 7.6)); r.rotation.y = Math.PI/4; grp.add(r); }
+  // the buildings at the far end of the park, from a Commons photo from the lower pier (Sept 2022, 106): royal-blue corrugated metal, a taller
+  // block with a white-framed window and a balcony rail up top and a lattice radio mast beside it, a lower blue block to the south, and a blue
+  // tent shade on poles on the north side. (Guesses: where each part's walls are, the heights, the mast's height; it was a white box under a
+  // blue pyramid.)
+  { const blueM = new THREE.MeshStandardMaterial({ roughness: .6, metalness: .2, map: canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#2149a8'; x.fillRect(0, 0, w, h); for (let i = 0; i < w; i += 8){ x.fillStyle = '#1a3d8f'; x.fillRect(i, 0, 3, h); x.fillStyle = '#2d57b8'; x.fillRect(i + 4, 0, 2, h); } }) });
+    blueM.map.repeat.set(6, 1); bx(425, 454, -43, -36, 0, 4.2, 0, blueM); bx(425, 454, -36, -22, 0, 6.2, 0, blueM); bx(430, 454, -33, -24, 6.2, 9.2, 0, blueM);
+    bx(424.8, 454.2, -43.1, -21.9, 4.2, 4.35, 0x1a3d8f); bx(429.8, 454.2, -33.1, -23.9, 9.2, 9.4, 0x1a3d8f);
+    bx(454, 454.12, -31.5, -27.5, 6.8, 8.6, 0xffffff); bx(454.12, 454.18, -31.3, -27.7, 7, 8.4, 0x2a3540); bx(454.12, 454.2, -29.55, -29.45, 7, 8.4, 0xffffff);   // (the window upstairs)
+    for (let o = -35.6; o <= -22.4; o += .5) bx(453.85, 453.95, o, o + .05, 6.2, 7.2, 0xd9dde2); bx(453.8, 454, -35.8, -22.2, 7.15, 7.25, 0xd9dde2);   // (the balcony rail)
+    { const A = 455, o = -36.5; for (const [da, dob] of [[-.25, -.25], [.25, -.25], [0, .25]]) bx(A + da - .04, A + da + .04, o + dob - .04, o + dob + .04, 0, 22, 0xb0b4b8); for (let y = 1; y < 22; y += 1.2) bx(A - .3, A + .3, o - .3, o + .3, y, y + .05, 0xb0b4b8); }   // (the lattice mast)
+    for (const [a, o] of [[427, -21], [452, -21], [427, -15.5], [452, -15.5]]) cyl(a, o, 0, .1, 4.4, 0x9aa0a6, 8);
+    const cg = new THREE.ConeGeometry(9, 2.6, 4, 1, true); cg.rotateY(Math.PI/4); const r = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ color: 0x1a56b8, roughness: .8, side: THREE.DoubleSide })); const s = S(439.5); r.position.set(...P3(s, 18.2, dh(s) + 5.6)); r.scale.set(2.2, 1, .52); grp.add(r); }
   // ---- the end of the pier: the Harbor Office (beige clapboard, a glass lookout, a ship's mast) and Mariasol across the walk
   { const A0 = 581, A1 = 609, o0 = -16, o1 = -2, beige = 0xd9c7a3, green = 0x2e5d3a;
     /* (Dec 2026, from a Commons photo of it (Sept 2022, 102): white siding, the upper floor sticking out over the lower one with a band of

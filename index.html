@@ -5875,6 +5875,28 @@ function mbvBlock(x0, y0, x1, y1){ const [s0, t0] = landST(x0, y0); if (s0 < 165
 function mbvAt(o){ const [s, t] = landST(o.x, o.y); if (s < 170 || s > 192 || t < 3480 || t > 3508 || o.gh > landH(s, t) + 1) return null; const E = MBV.kit.find(k => Math.hypot(s - k[0], t - k[1]) < 1.9); if (!E) return null;
   if (E[2] === 'pull-up bars' && curChar().id === 'swimmer') return { label: '💪 Hang on the pull-up bars', go: () => startBarHang(o, 'hbar', E[0], E[1], landH(E[0], E[1]) + 2.45, 'Muscle Beach Venice pull-up bars') };
   return { label: `💪 Use the ${E[2]}`, go: () => { save.lifts = (save.lifts || 0) + 3; persist(); sfx(160, .12, 'square', .04, .3); if (save.lifts % 20 < 3) flex(); banner(`💪 Muscle Beach Venice: the ${E[2]}`, MBV_FACTS[mbvK++ % MBV_FACTS.length]); } }; }
+/* Edgemar (2437 Main St, Ocean Park; Frank Gehry, 1988), from a Commons photo ("Edgemar by Frank Gehry in Santa Monica, CA on 4-8-2012")
+   and OpenStreetMap's footprints: the street front in galvanized gray sheet metal with big shop windows, an open steel cube frame on a gray
+   box on the roof, a white block with teal glass set back above, the tall gray tower with its pointed cap, the angled EDGEMAR pylon at the
+   courtyard way in; the mint green 1920s building next door. (Guesses: where each part sits along the front, heights; no shop signs) */
+const EDGEMAR = [{ s: 497.4, t0: 1231.6, c: 0x8e9396, roof: 0x7f8487, name: 'Edgemar' }, { s: 498.0, t0: 1269.0, c: 0x858a8d, roof: 0x7a7f82, name: 'Edgemar tower' }, { s: 497.2, t0: 1307.4, c: 0xbfe3c9, roof: 0xd6d8d2, win: true, name: '2441 Main' }];
+function buildEdgemar(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const F = 497.4, G = landH(F, 1260) - .1;
+  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const GR = 0x8e9396, GL = 0x2b3640, TE = 0x7fc9c0, ST = 0x9aa0a3, WH = 0xeeece6;
+  const seg = (A, B, u0, u1, y0, y1, hex, out = .06, th = .08) => { const ds = B[0] - A[0], dt = B[1] - A[1], L = Math.hypot(ds, dt), ns = -dt/L, nt = ds/L, m0 = [A[0] + ds*u0 + ns*out, A[1] + dt*u0 + nt*out], m1 = [A[0] + ds*u1 + ns*out, A[1] + dt*u1 + nt*out];
+    const P = new THREE.Vector3(...P3(m0[0], m0[1], G)), Q = new THREE.Vector3(...P3(m1[0], m1[1], G)), me = new THREE.Mesh(new THREE.BoxGeometry(P.distanceTo(Q), y1 - y0, th), mat(hex)); me.position.copy(P).lerp(Q, .5); me.position.y = G + (y0 + y1)/2; me.rotation.y = -Math.atan2(Q.z - P.z, Q.x - P.x); grp.add(me); };
+  const curve = [[497.8, 1254.8], [500.2, 1258.4], [503.4, 1262], [507.6, 1265.4], [512.8, 1267.8], [517.8, 1268.8]];   // (the curved front, from OpenStreetMap)
+  for (let i = 0; i < curve.length - 1; i++){ const A = curve[i], B = curve[i + 1]; seg(A, B, .1, .9, .4, 3.5, GL, .07); for (const u of [0, .5]) seg(A, B, u, u + .03, .3, 8.6, 0x767b7e, .09); }
+  for (let t = 1232.4; t < 1245; t += .9) bx(F - .06, F, t, t + .05, .3, 8.6, 0x767b7e); bx(F - .1, F, 1235, 1243, .4, 3.4, GL);
+  bx(503, 511, 1233.5, 1244.5, 8.9, 12.8, WH); bx(502.9, 503, 1235, 1238.5, 10, 12.2, TE); bx(502.9, 503, 1240, 1243.5, 10, 12.2, TE);   // (the white block above with teal glass)
+  bx(507, 514, 1253, 1261, 8.9, 11.4, GR); bx(506.95, 507, 1254.5, 1256.5, 9.6, 10.8, GL); bx(506.95, 507, 1258, 1260, 9.6, 10.8, GL);
+  { const c = [507.2, 513.8, 1253.2, 1260.8], y0 = 11.4, y1 = 16.4, r = .12; for (const s of [c[0], c[1]]) for (const t of [c[2], c[3]]) bx(s - r, s + r, t - r, t + r, y0, y1, ST);
+    for (const y of [y1 - r, y0 + 1.2]){ bx(c[0], c[1], c[2] - r, c[2] + r, y - r, y + r, ST); bx(c[0], c[1], c[3] - r, c[3] + r, y - r, y + r, ST); bx(c[0] - r, c[0] + r, c[2], c[3], y - r, y + r, ST); bx(c[1] - r, c[1] + r, c[2], c[3], y - r, y + r, ST); } }   // (the open cube frame)
+  { const ge = new THREE.ConeGeometry(1, 1, 4, 1); ge.rotateY(Math.PI/4); const cap = new THREE.Mesh(ge, mat(0x7f8487)); cap.scale.set(9, 6, 9.6); const [x, y, z] = P3(504.6, 1282.4, G + 14.8 + 3); cap.position.set(x, y, z); grp.add(cap); }   // (the tower's pointed cap)
+  { const s = F - 1.2, t = 1246.4, h = 6.8, p = new THREE.Mesh(new THREE.BoxGeometry(.7, h, 1.1), mat(0x7d8285)); p.position.set(...P3(s, t, G + h/2)); p.rotateOnWorldAxis(new THREE.Vector3(...P3(s, t + 1, 0)).sub(new THREE.Vector3(...P3(s, t, 0))).normalize(), .16); grp.add(p);
+    for (const k of [-1, 1]){ const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.6, .62), new THREE.MeshBasicMaterial({ map: labelTex('EDGEMAR', '#7d8285', '#1d1f22', 1024, 138, 110) })); sg.position.copy(p.position); sg.quaternion.copy(p.quaternion); sg.rotateZ(Math.PI/2); sg.rotateY(k > 0 ? 0 : Math.PI); sg.translateZ(k > 0 ? .36 : .36); grp.add(sg); } addSolid(s, t, .7); }
+  g.add(grp); mergeStatic(grp); }
 /* The Binoculars Building (340 Main St, Venice; Frank Gehry with Claes Oldenburg and Coosje van Bruggen, 1991, built for Chiat/Day, Google's
    Los Angeles office since 2011), from Commons photos ("Binoculars Building", "ChiatDay Gehry", "052607-007-Chiat-Day-wide"): on Main St,
    north to south, the white "boat" wing with its bowed front and ribbon windows, the giant dark gray binoculars (cars drive in between
@@ -11912,7 +11934,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     if (inSMP(sc, tc)){ b.noRoof = true; continue; }
     if (sc > 2600 && b.k === 3 && b.h < 9){ extrude(b.p, b.base, b.top, [0xb7bcbf, 0xa9aeb1, 0xc4c6c4, 0x9fa6aa][hashOf(b) % 4], 0x8e9396, true); continue; }   // (Bergamot Station: the old rail-yard warehouses, gray corrugated metal, no windows)
     if (BY_HAND.has(b.name) || (b.look && b.look.s === 192 && b.look.t === 132)){ b.noRoof = true; continue; }   // (Casa del Mar, Shutters and the lifeguard headquarters: see buildBeachHotels)
-    { const lk = [...OCEAN_S, ...PIERSIDE, ...VENICE_LM].find(L => Math.abs(L.s - s0) < 1.2 && Math.abs(L.t0 - t0) < 1.2); if (lk){ if (lk.skip){ b.noRoof = true; continue; } if (lk.ht) b.roofY = b.top - b.h + lk.ht; extrude(b.p, b.base, lk.ht ? b.top - b.h + lk.ht : b.top, lk.c, lk.roof ?? null, !lk.win); continue; } }   // (Ocean Avenue South and Ocean Lodge: before the civic-center looks, see buildOceanS)
+    { const lk = [...OCEAN_S, ...PIERSIDE, ...VENICE_LM, ...EDGEMAR].find(L => Math.abs(L.s - s0) < 1.2 && Math.abs(L.t0 - t0) < 1.2); if (lk){ if (lk.skip){ b.noRoof = true; continue; } if (lk.ht) b.roofY = b.top - b.h + lk.ht; extrude(b.p, b.base, lk.ht ? b.top - b.h + lk.ht : b.top, lk.c, lk.roof ?? null, !lk.win); continue; } }   // (Ocean Avenue South and Ocean Lodge: before the civic-center looks, see buildOceanS)
     if (b.look){ extrude(b.p, b.base + (b.look.lift || 0), b.top, b.look.wall, b.look.roof, b.look.plain, b.fair ? (a, c) => { const ms = (a[0] + c[0])/2, mt = (a[1] + c[1])/2; return inFairLobby(ms, mt) && Math.abs(mt - FAIR.fig[2]) > .6; } : null); continue; }   // (the Civic Center and the beach hotels, in their real colors)
     { const H = OCEAN_HOTELS.find(H => Math.abs(s0 - H.box[0]) < 1.5 && Math.abs(t0 - H.box[1]) < 1.5); if (H){ if (H.ht) b.roofY = b.base + H.ht; extrude(H.round ? roundCorner(b.p, H.round) : b.p, b.base, H.ht ? b.base + H.ht : b.top, H.c, H.c, true); continue; } }   // (the Georgian and the Shangri-La: see buildOceanHotels)
     { const W = W100.find(W => Math.abs(s0 - W.box[0]) < 1.5 && Math.abs(t0 - W.box[1]) < 1.5); if (W){ extrude(W.r ? roundRect(W.box, W.r) : b.p, b.base, b.top, 0xf4f4f1, 0xdcdad4, true); continue; } }   // (100 Wilshire: white, its window ribbons in buildW100)
@@ -12173,7 +12195,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   defer((cg, atC, instC) => { buildReedPark(cg, P3, instC); buildStMonica(cg, P3); buildProper(cg, P3); build631(cg, P3); });
   defer(cg => { buildFire1(cg, P3); buildHistMuseum(cg, P3); buildPostOffice(cg, P3); buildWilGlass(cg, P3); buildAnimalShelter(cg, P3); });
   defer(cg => { buildGold(cg, P3); buildNBeach(cg, P3); buildShores(cg, P3); buildWindward(cg, P3); });
-  defer(cg => { buildSkatepark(cg, P3); buildMBV(cg, P3); buildVPlay(cg, P3); buildBino(cg, P3); buildClown(cg, P3); buildLots(cg, P3); });
+  defer(cg => { buildSkatepark(cg, P3); buildMBV(cg, P3); buildVPlay(cg, P3); buildBino(cg, P3); buildClown(cg, P3); buildEdgemar(cg, P3); buildLots(cg, P3); });
   defer(cg => { buildBeachHotels(cg, P3); buildOceanHotels(cg, P3); buildClockTower(cg, P3); buildSMBlvd(cg, P3); buildO1299(cg, P3); buildShore(cg, P3); });
   defer(cg => { buildGulls(cg); buildAir(cg); buildBBB(cg); buildVball(cg, P3); buildBeachBits(cg, P3); buildBikeways(cg, P3); });
   // ---- street signs at every corner downtown: Ocean Ave, 2nd, 3rd (the Promenade), 4th, 5th, 6th and 7th, at each cross street from Colorado to Montana ----

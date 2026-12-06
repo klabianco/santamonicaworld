@@ -4458,8 +4458,26 @@ function adaptQuality(dt){
   if (frameMs > 24 && gfxT > 1.5 && gfx > 0){                  // slower than about 40 frames a second: step down
     if (time - gfxUpAt < 12) gfxCap = gfx - 1;                   // we just stepped up and it didn't hold: stay below that level
     gfx--; gfxT = 0; frameMs = 16; applyGfx(); }
-  else if (frameMs < 17.5 && gfxT > 8 && gfx < gfxCap){ gfx++; gfxT = 0; gfxUpAt = time; applyGfx(); }   // smooth for a while: try a notch higher
+  else if (frameMs < 17.5 && gfxT > 8 && gfx < gfxCap){   // smooth for a while: try a notch higher
+    if (composer && GFX[gfx + 1].bloom && !GFX[gfx].bloom && bloomWarm !== 2){ warmBloom(); return; }   // (the glow levels need every shader again: built in the background first)
+    gfx++; gfxT = 0; gfxUpAt = time; applyGfx(); }
 }
+// With the glow on, the world is drawn into an offscreen picture, and every one of the ~180 shaders needs a version for that. Stepping up to it
+// used to build them all on the spot: a half-second freeze or more on a phone, just because the game was running well. Now they're built in the
+// background first, and the step up waits for them.
+let bloomWarm = 0;
+function warmBloom(){ if (bloomWarm) return; bloomWarm = 1; const M = new Map(); oceanScene.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material) for (const m of [].concat(o.material)) if (!M.has(m)) M.set(m, o); });
+  const L = [...new Set(M.values())]; let left = L.length; if (!left){ bloomWarm = 2; return; } for (const o of L) warmLater(o, composer.readBuffer, () => { if (--left === 0) bloomWarm = 2; }); }
+// Shaders built in the background, a few objects a frame (three.js prepares each one on the spot before the graphics chip takes over, which for
+// ~180 at once was itself a freeze): as many a frame as fit in a few ms.
+const WARMQ = { q: [], i: 0, n: 4 };
+function warmLater(o, rt, cb){ WARMQ.q.push({ o, rt, cb }); }
+function warmStep(){ const W = WARMQ, Q = W.q; if (W.i >= Q.length){ if (Q.length){ Q.length = 0; W.i = 0; } return; }
+  const rt = Q[W.i].rt, part = []; while (part.length < W.n && W.i < Q.length && Q[W.i].rt === rt) part.push(Q[W.i++]);
+  const t0 = performance.now(), R = renderer.getRenderTarget(); let p;
+  try { renderer.setRenderTarget(rt); p = renderer.compileAsync({ traverse(f){ for (const it of part) f(it.o); }, traverseVisible(){} }, camera, oceanScene); } catch(e){ p = Promise.resolve(); }
+  renderer.setRenderTarget(R); const d = performance.now() - t0; W.n = d < 2 ? Math.min(64, W.n*2) : d > 6 ? Math.max(1, W.n >> 1) : W.n;
+  const done = () => { for (const it of part) it.cb?.(); }; p.then(done, done); }
 /* Loading faster: the city has ~180 different shaders, and the GPU used to compile them one at a time as each first came into view, which was
    most of the loading wait (and the hitches walking into new places after it). Now they all go to the GPU at once while the loading screen
    is up, compiled side by side in the background, and the first frame is only drawn when they're ready (10 s at most). */
@@ -4509,6 +4527,87 @@ function tileWatch(){ for (let i = TILED.length - 1; i >= 0; i--){ const R = TIL
   if (o.parent !== R.par || o.instanceMatrix.version !== R.mv || o.instanceColor?.version !== R.cv || o.count !== R.n || o.material !== R.mat || o.geometry !== R.geo) tileFit(R);
   for (const t of R.tiles){ t.visible = o.visible; t.castShadow = o.castShadow; t.position.copy(o.position); t.quaternion.copy(o.quaternion); t.scale.copy(o.scale); } } }
 let tileScanT = 0;
+// Static batching (Kevin, Dec 6: "a faster, smoother experience"). The city was ~18,000 separate objects and three.js visits every one of
+// them every frame (placing it, checking it against the view) before it draws a thing: on a phone that alone took most of the frame.
+// Small pieces that have stood still for 6 s are merged with their neighbors that share a material, in 120 m tiles, and leave the
+// scene graph. They're not gone: the game keeps them, their parent stays their parent, and a watcher checks a few hundred a frame. If
+// the game moves, hides, swaps, reshapes or removes one, it goes back to being a normal object at once and its tile is rebuilt.
+// Never merged: anything named (the game looks those up), see-through, skinned or instanced, on players and people, or in build mode.
+const BT_CAP = 150, BATCH = { urgent: new Set(), recs: new Set(), list: [], wi: 0, tiles: new Map(), dirty: new Set(), pend: null, scanAt: 0, queue: [], pars: new Map(), mats: new Map(), mit: null }, BT_M = 120, _bm = new THREE.Matrix4();
+const BT_MP = ['side', 'flatShading', 'vertexColors', 'fog', 'toneMapped', 'wireframe', 'depthWrite', 'depthTest', 'alphaTest', 'polygonOffset', 'polygonOffsetFactor', 'roughness', 'metalness', 'emissiveIntensity', 'opacity', 'envMapIntensity', 'lightMapIntensity', 'aoMapIntensity', 'clearcoat', 'shininess', 'transmission'],
+  BT_MT = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'aoMap', 'bumpMap', 'lightMap', 'envMap', 'specularMap', 'displacementMap'], BT_CANON = new Map();
+function btLook(m, g){ if (m.isShaderMaterial || Object.keys(m.defines || {}).some(d => d !== 'STANDARD' && d !== 'PHYSICAL')) return 'u' + m.uuid; let k = m.type;
+  // (the game's two shader add-ons, surface detail and the underwater tint, read only shared settings and the detail kind: materials with
+  //  the same add-ons, kind and look draw the same. Anything else custom stays unique.)
+  if (m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile || m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey){
+    if (Object.keys(m.userData).some(u => u !== 'wz' && u !== 'detail')) return 'u' + m.uuid; k += '|ud' + (m.userData.detail || '') + (m.userData.wz ? 'W' : '') + '|ck' + m.customProgramCacheKey(); }
+  for (const n of BT_MP) if (m[n] !== undefined) k += '|' + m[n]; for (const n of BT_MT) if (m[n]) k += '|' + n + m[n].uuid; if (m.color && m.vertexColors) k += '|c' + m.color.getHexString(); else if (m.color) k += '|VC';   // (VC: its paint color is baked into the merged shape instead)
+  if (m.emissive) k += '|e' + m.emissive.getHexString(); if (m.specular) k += '|s' + m.specular.getHexString();
+  if (m.normalScale) k += '|ns' + m.normalScale.x + ',' + m.normalScale.y; return k; }
+const btSig = g => Object.keys(g.attributes).sort().map(k => k + g.attributes[k].itemSize + (g.attributes[k].normalized ? 'n' : '') + g.attributes[k].array.constructor.name).join() + (g.index ? '|i' : '');
+function btOK(o){ if (!o.isMesh || !o.visible || o.isSkinnedMesh || o.isInstancedMesh || o.name || o.userData.tileOf || o.userData.btTile || o.userData.bt || o.userData.noBatch) return false;
+  const m = o.material, g = o.geometry; if (!m || Array.isArray(m) || m.transparent || !g || g.__lean || g.morphAttributes?.position || !g.attributes.position) return false;   // (one material, so face groups like a box's six don't matter)
+  if (g.attributes.position.count > 2000 || !o.matrixAutoUpdate || o.layers.mask !== 1 || !o.frustumCulled || o.renderOrder || o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender || o.children.length) return false;
+  for (const a of Object.values(g.attributes)) if (a.isInterleavedBufferAttribute || !a.array) return false; if (g.index && !g.index.array) return false;
+  for (let q = o.parent; q; q = q.parent){ if (!q.visible || q.isBone || q === player || q.userData?.kind || blockMeshes.includes(q)) return false; if (q === oceanScene) return true; } return false; }
+const btSnap = o => ({ o, par: o.parent, pm: o.parent.matrixWorld.elements.slice(), v: [o.position.x, o.position.y, o.position.z, o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w, o.scale.x, o.scale.y, o.scale.z], vis: o.visible, mat: o.material, geo: o.geometry, gv: o.geometry.attributes.position.version, iv: o.geometry.index?.version, look: btLook(o.material), col: o.material.color ? [o.material.color.r, o.material.color.g, o.material.color.b] : null });
+function btSame(r){ const o = r.o, p = o.position, q = o.quaternion, c = o.scale, v = r.v;
+  if (p.x !== v[0] || p.y !== v[1] || p.z !== v[2] || q.x !== v[3] || q.y !== v[4] || q.z !== v[5] || q.w !== v[6] || c.x !== v[7] || c.y !== v[8] || c.z !== v[9]) return false;
+  if (o.visible !== r.vis || o.material !== r.mat || ((btLook(o.material) !== r.look || (r.col && (o.material.color.r !== r.col[0] || o.material.color.g !== r.col[1] || o.material.color.b !== r.col[2])))) || o.geometry !== r.geo || o.geometry.attributes.position.version !== r.gv || o.geometry.index?.version !== r.iv || o.parent !== r.par) return false;
+  const e = r.par.matrixWorld.elements; for (let i = 0; i < 16; i++) if (e[i] !== r.pm[i]) return false;
+  for (let a = r.par; a; a = a.parent){ if (!a.visible) return false; if (a === oceanScene) return true; } return false; }
+function btOwn(r){ const o = r.o, p = o.position, q = o.quaternion, c = o.scale, v = r.v;
+  return p.x === v[0] && p.y === v[1] && p.z === v[2] && q.x === v[3] && q.y === v[4] && q.z === v[5] && q.w === v[6] && c.x === v[7] && c.y === v[8] && c.z === v[9] &&
+    o.visible === r.vis && o.material === r.mat && o.geometry === r.geo && o.parent === r.par && o.geometry.attributes.position.version === r.gv && o.geometry.index?.version === r.iv; }
+function btLink(r){ let P = BATCH.pars.get(r.par); if (!P){ P = { par: r.par, pm: r.pm, recs: new Set() }; BATCH.pars.set(r.par, P); } P.recs.add(r); r.P = P;
+  let M = BATCH.mats.get(r.mat); if (!M){ M = { mat: r.mat, look: r.look, col: r.col, recs: new Set() }; BATCH.mats.set(r.mat, M); } M.recs.add(r); r.M = M; }
+function btUnlink(r){ const P = r.P, M = r.M; if (P){ P.recs.delete(r); if (!P.recs.size) BATCH.pars.delete(P.par); } if (M){ M.recs.delete(r); if (!M.recs.size) BATCH.mats.delete(M.mat); } r.P = r.M = null; }
+function btPut(r){ const o = r.o, i = r.par.children.indexOf(o); if (i < 0) return false;
+  o.updateMatrix(); r.world = new THREE.Matrix4().multiplyMatrices(r.par.matrixWorld, o.matrix);
+  { const d = r.world.determinant(); if (!(d > 1e-9) || !r.world.elements.every(Number.isFinite)){ o.userData.noBatch = true; return false; } }   // (shrunk to nothing to hide it, or mirrored: its lighting would bake in broken)
+  const g = o.geometry, k = r.look + '|' + (o.castShadow ? 1 : 0) + (o.receiveShadow ? 1 : 0) + '|' + btSig(g) + '|' + Math.floor(r.world.elements[12]/BT_M) + ',' + Math.floor(r.world.elements[14]/BT_M);
+  let j = 0, T; while ((T = BATCH.tiles.get(k + '#' + j)) && T.recs.size >= BT_CAP) j++;   // (at most 150 pieces a tile, so rebuilding one never stutters)
+  if (!T){ let cm = BT_CANON.get(r.look); if (cm === null){ o.userData.noBatch = true; return false; }
+    if (!cm){ cm = r.mat.clone(); const ud = r.mat.userData; cm.userData = {}; cm.onBeforeCompile = THREE.Material.prototype.onBeforeCompile; cm.customProgramCacheKey = THREE.Material.prototype.customProgramCacheKey;
+      if (ud.detail) addDetail(cm, ud.detail); if (ud.wz) waterize(cm); if (cm.customProgramCacheKey() !== r.mat.customProgramCacheKey()){ cm.dispose(); cm = null; }   // (couldn't rebuild its shader exactly: leave that look alone)
+      BT_CANON.set(r.look, cm); if (!cm){ o.userData.noBatch = true; return false; } cm.userData.btCanon = true; if (r.look.includes('|VC')){ cm.color.setRGB(1, 1, 1); cm.vertexColors = true; } }
+    // a new look's shader is built in the background first (building it on the spot froze the game half a second); its pieces wait for the next pass
+    if (!cm.userData.btReady){ if (!cm.userData.btBusy){ cm.userData.btBusy = true; const t = new THREE.Mesh(o.geometry, cm), done = () => { cm.userData.btReady = true; };
+        t.castShadow = o.castShadow; t.receiveShadow = o.receiveShadow; t.matrixWorld.copy(r.world); t.matrixAutoUpdate = false; warmLater(t, composer && GFX[gfx].bloom ? composer.readBuffer : null, done); } return false; }   // (for the picture it'll really draw into)
+    T = { k: k + '#' + j, mat: cm, cs: o.castShadow, rs: o.receiveShadow, recs: new Set(), mesh: null }; BATCH.tiles.set(T.k, T); }
+  r.par.children.splice(i, 1);   // (out of the scene graph, but o.parent still points home)
+  r.T = T; T.recs.add(r); o.userData.bt = r; BATCH.recs.add(r); BATCH.list.push(r); BATCH.dirty.add(T); btLink(r); return true; }
+function btBack(r){ const o = r.o; if (!BATCH.recs.delete(r)) return; btUnlink(r); r.T.recs.delete(r); BATCH.dirty.add(r.T); BATCH.urgent.add(r.T); delete o.userData.bt; const p = o.position, v = r.v; if (!(o.material === r.mat && o.visible === r.vis && o.parent === r.par && o.geometry === r.geo && p.x === v[0] && p.y === v[1] && p.z === v[2])) o.userData.noBatch = true;   // (only repainted: it can join a tile again later)
+  if (o.parent === r.par && !r.par.children.includes(o)) r.par.children.push(o); }
+function btBuild(T){ if (T.mesh){ T.mesh.removeFromParent(); T.mesh.geometry.dispose(); T.mesh = null; } if (!T.recs.size){ BATCH.tiles.delete(T.k); return; }
+  const vc = T.k.includes('|VC'), parts = []; for (const r of T.recs){ const q = r.o.geometry.clone().applyMatrix4(r.world);
+    if (vc && r.col){ const n = q.attributes.position.count, a = new Float32Array(n*3); for (let i = 0; i < n; i++){ a[i*3] = r.col[0]; a[i*3 + 1] = r.col[1]; a[i*3 + 2] = r.col[2]; } q.setAttribute('color', new THREE.BufferAttribute(a, 3)); }
+    parts.push(q); } const g = mergeGeometries(parts); for (const q of parts) q.dispose(); if (!g) return;
+  g.computeBoundingSphere(); if (LOWMEM) for (const a of [...Object.values(g.attributes), g.index]) if (a) a.onUpload(function(){ this.array = null; });   // (rebuilt from the pieces if it changes)
+  for (const r of T.recs) r.o.geometry.dispose();   // (frees the piece's own copy on the graphics chip; its data stays here and goes back up if it's ever drawn alone again)
+  const m = new THREE.Mesh(g, T.mat); m.castShadow = T.cs; m.receiveShadow = T.rs; m.matrixAutoUpdate = false; m.name = ''; m.userData.btTile = T; T.mesh = m; oceanScene.add(m); }
+{ const rm = THREE.Object3D.prototype.remove, cl = THREE.Object3D.prototype.clear; THREE.Object3D.prototype.remove = function(...objs){ for (const o of objs) if (o?.userData?.bt) btBack(o.userData.bt); return rm.apply(this, objs); };
+  THREE.Object3D.prototype.clear = function(){ const P = BATCH.pars.get(this); if (P) for (const r of [...P.recs]){ btBack(r); } return cl.call(this); }; }   // (merged pieces aren't in children: bring them back first so clear() takes them too)
+function batchStep(){ if (window.__NOBATCH) return; const now = performance.now();
+  // watch. Every frame: each parent group the merged pieces hang from (moved, hidden or taken out of the world: all its pieces come back at once).
+  // Every ~3 frames: each piece's own place, look and shape. Every ~half second: each material's paint (night lights, recolors).
+  for (const P of BATCH.pars.values()){ const e = P.par.matrixWorld.elements, m = P.pm; let ok = true; for (let i = 0; i < 16; i++) if (e[i] !== m[i]){ ok = false; break; }
+    if (ok) for (let q = P.par; ; q = q.parent){ if (!q || !q.visible){ ok = false; break; } if (q === oceanScene) break; }
+    if (!ok) for (const r of [...P.recs]) btBack(r); }
+  const L = BATCH.list; if (L.length){ let n = Math.max(200, Math.ceil(L.length/3)); while (n-- > 0 && L.length){ if (BATCH.wi >= L.length) BATCH.wi = 0; const r = L[BATCH.wi];
+      if (!BATCH.recs.has(r)){ L[BATCH.wi] = L[L.length - 1]; L.pop(); continue; } if (!btOwn(r)) btBack(r); BATCH.wi++; } }
+  for (let k = Math.min(BATCH.mats.size, Math.max(20, Math.ceil(BATCH.mats.size/30))); k > 0; k--){ let it = BATCH.mit?.next(); if (!it || it.done){ BATCH.mit = BATCH.mats.values(); it = BATCH.mit.next(); if (it.done) break; }
+    const M = it.value, m = M.mat; if (btLook(m) !== M.look || (M.col && (m.color.r !== M.col[0] || m.color.g !== M.col[1] || m.color.b !== M.col[2]))) for (const r of [...M.recs]) btBack(r); }
+  // find: every 10 s look for still pieces; merge the ones still exactly the same 6 s later. All of it in ~2 ms slices a frame, so it never stutters.
+  const t1 = performance.now(), more = () => performance.now() - t1 < 2;
+  if (!BATCH.pend && !BATCH.scan && now > BATCH.scanAt){ BATCH.scanAt = now + 10000; BATCH.scan = { st: [oceanScene], c: [] }; }
+  if (BATCH.scan){ const S = BATCH.scan; let n = 0; while (S.st.length && (++n & 63 || more())){ const o = S.st.pop(); if (btOK(o)) S.c.push(btSnap(o)); else for (const ch of o.children) S.st.push(ch); }
+    if (!S.st.length){ BATCH.pend = { at: performance.now() + 6000, c: S.c, i: 0 }; BATCH.scan = null; } }
+  else if (BATCH.pend && now > BATCH.pend.at){ const P = BATCH.pend; let n = 0; while (P.i < P.c.length && (++n & 31 || more())){ const r = P.c[P.i++]; if (btSame(r) && btOK(r.o)) BATCH.queue.push(r); } if (P.i >= P.c.length) BATCH.pend = null; }
+  { let n = 0; while (BATCH.queue.length && (++n & 15 || more())){ const r = BATCH.queue.pop(); if (btSame(r)) btPut(r); } }
+  // a piece that came back is drawn on its own at once, so its old tile is rebuilt this frame (no ghost copy); past ~4 ms, it's hidden until its turn
+  const t0 = performance.now(); for (const T of BATCH.urgent){ BATCH.urgent.delete(T); if (performance.now() - t0 < 4){ BATCH.dirty.delete(T); btBuild(T); } else if (T.mesh) T.mesh.visible = false; }
+  const t2 = performance.now(); for (const T of BATCH.dirty){ BATCH.dirty.delete(T); btBuild(T); if (performance.now() - t2 > 3) break; } }
 function draw(scene){
   // with shadows off, a scene's shadow map still has to exist: draw it once, then wipe it blank
   const fresh = !renderer.shadowMap.autoUpdate && SUNS.some(sn => !sn.shadow.map && sn.parent === scene);
@@ -4517,6 +4616,7 @@ function draw(scene){
   // Keep physical sky dome & starfield centered on the camera so golden hour, dusk & starry nights render everywhere (Finisterra, SF, Kyoto, Getty, Disneyland, HB)!
   if (scene.userData.sky) scene.userData.sky.position.set(camera.position.x, camera.position.y, camera.position.z);
   if (scene === oceanScene && typeof SKYCLOCK !== 'undefined' && SKYCLOCK.stars) SKYCLOCK.stars.position.set(camera.position.x, camera.position.y, camera.position.z);
+  if (scene === oceanScene){ batchStep(); warmStep(); }
   if (scene === oceanScene && !window.__NOTILES){ if (performance.now() > tileScanT){ tileScanT = performance.now() + 8000; tileScan(scene); } tileWatch(); }   // (new places load in later, so it looks again every few seconds)
   { const f = scene.fog, d = f?.isFogExp2 ? 2.3/Math.max(1e-6, f.density) : f?.isFog ? f.far : 0; FOGCULL.on = !window.__NOFOGCULL; FOGCULL.scene = scene; FOGCULL.d = d > 0 ? d : 1e9; FOGCULL.k = renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360)); FOGCULL.x = camera.position.x; FOGCULL.y = camera.position.y; FOGCULL.z = camera.position.z; }
   let done = false;

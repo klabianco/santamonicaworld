@@ -77,6 +77,17 @@
   body.touch .chip.food:not(.showlow):not(.low){display:none}
   body.touch .hud .hud-col.right{gap:5px}
   body.touch .hud .hudbtns{order:-1}
+  /* (Kevin, Dec 6: on phones it's one row (anything extra tucks in under it on the right); where you are and the phone are what matter. Coins only show for a few seconds when they
+     change (and in ☰), hunger and thirst only when getting low, small, in the same row) */
+  body.touch .hud .hud-col.right{flex-direction:row-reverse;flex-wrap:wrap;align-items:center;justify-content:flex-start;max-width:62%;row-gap:5px}
+  body.touch .hud .hud-col.right .hudrow{display:contents}
+  body.touch .hud .hud-col #moreBtn{order:1} body.touch .hud .hud-col #bagBtn{order:2} body.touch .hud .hud-col #phoneBtn{order:3} body.touch .hud .hud-col #coinChip{order:4} body.touch .hud .hud-col #buildBtn,body.touch .hud .hud-col #boatBtn{order:7}
+  body.touch .hud .hud-col.right .hudrow:has(.chip.food.showlow,.chip.food.low){display:flex;flex-basis:100%;justify-content:flex-end;order:6}   /* (hunger and thirst together, on their own line) */
+  body.touch .hud .hud-col #coinChip{height:38px;box-sizing:border-box;padding:0 9px;display:inline-flex;align-items:center;gap:5px;font-size:14px}
+  body.touch .hud .hud-col #coinChip:not(.flash){display:none}
+  body.touch .hud .hud-col .chip.food{height:38px;box-sizing:border-box;padding:0 7px;gap:4px;font-size:14px}
+  body.touch .hud .hud-col .chip.food i{width:22px;height:6px}
+  .morepop .mpcoins{display:flex;align-items:center;gap:8px;padding:8px 12px 4px;font-weight:900;font-size:14px;color:var(--deep)}
   body.touch .hud .hudbtns .chip{height:38px;box-sizing:border-box;padding:0 11px;display:inline-flex;align-items:center;justify-content:center}
   body.touch .hud .hudbtns .chip.phonechip{width:42px;padding:0;font-size:20px}
   body.touch .hud .chip.coins{font-size:15px}
@@ -1231,6 +1242,7 @@ function coach(text, secs = 0, act = null){
   if (!coach.keepWho) $('coachWho').textContent = 'Coach';
   if (text !== coachLast){ $('coachTxt').textContent = text; coachLast = text; }
   $('coach').hidden = false;
+  if (document.body.classList.contains('touch')){ const h = $('hud'), r = !h.hidden && h.getBoundingClientRect(); $('coach').style.top = r && r.bottom > 0 ? Math.round(r.bottom + 8) + 'px' : ''; }   // (on phones: under the top bar, never over it)
   coachTimer = secs > 0 ? secs : (mode === 'ocean' ? 6 : 0);
 }
 { const cEl = $('coach');
@@ -23503,12 +23515,19 @@ $('viewBtn').onclick = () => { initAudio(); nextView(); };
 /* Phones and iPads: the phone stays on the bar (first, before the backpack); ☰ opens a short list (sign in, the view and the menu) instead of a row of buttons. (Build and Boats still pop up on their own.)
    Each item just presses the regular button, so everything works the same; the coins move up next to the backpack. */
 if (TOUCH_DEVICE){ $('moreBtn').parentNode.insertBefore($('coinChip'), $('phoneBtn')); }
+// On phones the coin chip shows for a few seconds whenever your coins change, short (157K), and ☰ always has the full amount
+{ const cv = $('coinVal'), cc = $('coinChip'); let last = null, fT = 0, busy = false;
+  const short = n => n >= 1e6 ? (n/1e6).toFixed(n < 1e7 ? 1 : 0).replace(/\.0$/, '') + 'M' : n >= 1e4 ? Math.floor(n/1e3) + 'K' : String(n);
+  new MutationObserver(() => { if (busy) return; const n = +String(cv.textContent).replace(/[^0-9]/g, '') || 0, touch = document.body.classList.contains('touch');
+    if (last != null && n !== last && touch){ cc.classList.add('flash'); clearTimeout(fT); fT = setTimeout(() => cc.classList.remove('flash'), 5000); }
+    last = n; const t = touch ? short(n) : String(n); if (cv.textContent !== t){ busy = true; cv.textContent = t; Promise.resolve().then(() => busy = false); } })
+    .observe(cv, { childList: true, characterData: true, subtree: true }); }
 function morePop(open){ const pop = $('morePop'); open = open ?? pop.hidden; pop.hidden = !open; $('moreBtn').setAttribute('aria-expanded', open); if (!open) return;
   const vw = camMode === 'first' ? 'eyes' : camMode === 'top' ? 'from above' : 'behind you';
   const items = [];
   if (STANDALONE && !account) items.push(['👤', 'Sign in / Save progress', 'signInBtn']);
   items.push(...[['👁️', `View: ${vw}`, 'viewBtn'], ['☰', 'Menu: go somewhere, settings', 'swimmerBtn']].filter(([, , id]) => !$(id).hidden));
-  pop.innerHTML = items.map(([e, n, id, b]) => `<button type="button" role="menuitem" data-for="${id}"><span>${e}</span>${htmlText(n)}${b ? `<b>${b}</b>` : ''}</button>`).join(''); }
+  pop.innerHTML = `<div class="mpcoins"><span class="coin" aria-hidden="true"></span>${(save.coins || 0).toLocaleString()} coins</div>` + items.map(([e, n, id, b]) => `<button type="button" role="menuitem" data-for="${id}"><span>${e}</span>${htmlText(n)}${b ? `<b>${b}</b>` : ''}</button>`).join(''); }
 $('moreBtn').onclick = e => { e.stopPropagation(); initAudio(); morePop(); };
 $('morePop').addEventListener('click', e => { const b = e.target.closest('[data-for]'); if (!b) return; e.stopPropagation(); morePop(false); $(b.dataset.for).click(); });
 document.addEventListener('pointerdown', e => { if (!$('morePop').hidden && !e.target.closest('#morePop,#moreBtn')) morePop(false); }, true);

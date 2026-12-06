@@ -13782,7 +13782,8 @@ function attnStep(dt, o){ if (paused || document.hidden || (o.x < coastX(o.y) - 
    plus optional GA4 forwarding if TRACK_CFG.gaId is set. Zero PII: no user IDs, IPs, emails, or device fingerprints. */
 const TRACK_CFG = { gaId: 'G-YM11L0EKGK' };   // GA4 Measurement ID linked to Firebase project testing123-ac9c1 (Property 239873959)
 const URL_REF = (() => { try { return (new URLSearchParams(location.search).get('ref') || '').replace(/[^\w.-]/g, '').slice(0, 40); } catch(e){ return ''; } })();
-const VISIT_ON = (STANDALONE && !/^(localhost|127\.0\.0\.1)?$/.test(location.hostname)) || window.__visitTest === true;
+// (Dec 6: local test runs at [::1] and automated browsers were counted as visitors, 14 fake "users" in one half hour; never count them)
+const VISIT_ON = (STANDALONE && !/^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)?$/.test(location.hostname) && !navigator.webdriver) || window.__visitTest === true;
 const visitSeen = new Set(), visitQ = new Map(), trackQ = new Map(), trackOnceSet = new Set();
 let visitCur = '', visitDwell = 0, visitFlushT = 0, visitRefSent = false;
 const TRACK_STATE = { started: performance.now(), loadMs: null, activeSec: 0, dwellSec: {}, events: {}, moved: false, startPos: null, errCount: 0, flushCount: 0 };

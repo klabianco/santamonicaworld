@@ -3605,6 +3605,7 @@ function landName(x, y){
   { const [s, t] = landST(x, y); if (s > 415 && s < 590 && t > 70 && t < 255 && Math.abs(fwDist(s, t)) > 10 && t < 256 - (s < 470 ? 0 : 0)) return s > 480 && t > 180 ? 'Tongva Park · Discovery Hill' : 'Tongva Park'; }
   const [s, t] = landST(x, y);
   if (t > 3140 && t < 3220 && s > 112 && s < 172 && inPoly(SKPK.outer, s, t)) return 'The Venice Skatepark';
+  if (s > 660 && s < 762 && t > 478 && t < 626) return 'Historic Belmar Park';
   if (t < -2500) return 'Malibu'; if (inShelterArea(s, t)) return 'Santa Monica Animal Shelter'; if (s > 2600) return 'Bergamot Station'; if (s > 1260 && s < 2600) return 'the E Line'; if (t > 5100) return 'Palos Verdes'; if (t > 4250 && t < 4420 && VPIER.poly && vpierAt(s, t)) return 'the Venice Fishing Pier'; if (t > 200 && s > -30) return t < 2100 ? 'Ocean Park' : SOUTHP.segs.length && canalD(s, t) < 60 ? 'the Venice Canals' : s < 330 ? 'Venice Beach' : 'Venice'; if (t > 200) return 'Palos Verdes';
   if (s > HOME_APT.front - HOME_APT.steps - .2 && s < HOME_APT.front + HOME_APT.deep && Math.abs(t - HOME_APT.mid) < HOME_APT.len/2 + .3) return '3rd Street';
   if (onPierDeck(s, t)) return s > PIER_L.s1 ? 'The Pier Bridge' : 'Santa Monica Pier';
@@ -12102,7 +12103,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   defer(cg => { buildBeacon(cg, P3); buildW100(cg, P3); buildWilshireS(cg, P3); buildCalN(cg, P3); buildOcean1500(cg, P3); });
   defer(cg => { buildBway200(cg, P3); buildSMB400(cg, P3); buildSecond1300(cg, P3); buildFourth1400(cg, P3); buildOcean1000(cg, P3); });
   defer(cg => { buildAz4th(cg, P3); buildWil4(cg, P3); buildWil34(cg, P3); buildWil5(cg, P3); buildSecondW(cg, P3); buildPickle(cg, P3); });
-  defer(cg => { buildOceanS(cg, P3); buildRand(cg, P3); buildCivicSouth(cg, P3); buildSMB300(cg, P3); buildFourth1500(cg, P3); });
+  defer(cg => { buildOceanS(cg, P3); buildRand(cg, P3); buildCivicSouth(cg, P3); buildBelmar(cg, P3); buildSMB300(cg, P3); buildFourth1500(cg, P3); });
   defer((cg, atC, instC) => { buildPierside(cg, P3, pts => instC(palm(10.5), pts)); buildStationHotels(cg, P3); buildDSMArt(cg, P3); buildLibrary(cg, P3, pts => instC(palm(10), pts)); });
   defer((cg, atC, instC) => { buildReedPark(cg, P3, instC); buildStMonica(cg, P3); buildProper(cg, P3); build631(cg, P3); });
   defer(cg => { buildFire1(cg, P3); buildHistMuseum(cg, P3); buildPostOffice(cg, P3); buildWilGlass(cg, P3); buildAnimalShelter(cg, P3); });
@@ -16971,6 +16972,87 @@ function buildRand(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r 
     for (const [dt, y] of [[-6, 9.6], [6, 13.7]]){ const br = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat(WH)); const a = V(cs - (A - W) - 1, ct + dt, y), b = V(cs + (A - W) + 1, ct + dt, y); br.scale.set(3, 3, a.distanceTo(b)); br.position.copy(a).lerp(b, .5); br.lookAt(b); grp.add(br); } }   // the skybridges
   { const ss = cs + A + 6, st = ct; const mn = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat(0x9a8468)); mn.scale.set(.8, 1.2, 5); mn.position.copy(V(ss, st, .6)); mn.lookAt(V(ss + 5, st, .6)); grp.add(mn);
     const sg = new THREE.Mesh(new THREE.PlaneGeometry(4, .7), new THREE.MeshBasicMaterial({ map: labelTex('RAND', '#9a8468', '#d9dcdf', 1024, 180, 150) })); sg.position.copy(V(ss + .42, st, .7)); sg.lookAt(V(ss + 5, st, .7)); grp.add(sg); }   // the stone RAND sign on the Main St lawn
+  g.add(grp); mergeStatic(grp); }
+/* Historic Belmar Park (opened 2021; 1840 4th St, between Olympic and Pico, west of 4th): from Commons photos (Santa Monica and Venice,
+   Sept 2022, 072-077), the city's Belmar History + Art site guide (2020: its site plan and the artwork's page) and its park pages: a 3.5-acre artificial-turf sports field with white soccer lines and yellow lines for the smaller
+   fields, goals, a chain-link fence round it, tall gray poles with ball-stop netting at the ends, tall light poles, little red sheds with white
+   trim by the gate, the dark green HISTORIC BELMAR PARK sign with its yellow stripe in a planter, a path round the outside with the
+   Belmar History + Art panels. The Belmar neighborhood, a Black community, stood here until the city took the land in the 1950s.
+   The field runs along 4th St, three small fields cross it; the red sculpture and the restroom stand between it and 4th St at the north end.
+   (Fitted from the site plan by eye: the field's outline, the gates, the restroom's size, the light poles, the sculpture's details) */
+function buildBelmar(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const S0 = 667, S1 = 746, T0 = 487, T1 = 611, F = 1.2;   // the turf, and the fence 1.2 m outside it
+  const flat = (s0, t0, s1, t1, m, lift, alongT) => { const P = [[s0, t0], [s1, t0], [s1, t1], [s0, t1]], v = [], uv = alongT ? [0, 0, 1, 0, 1, 1, 0, 1] : [0, 0, 0, 1, 1, 1, 1, 0];
+    for (const [s, t] of P) v.push(...P3(s, t, landH(s, t) + lift)); const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const bx = (a, b, c, d, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), typeof m === 'number' ? mat(m) : m); me.position.set(...P3((a + b)/2, (c + d)/2, (y0 + y1)/2)); grp.add(me); return me; };
+  const ground = (m, off) => Object.assign(m, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off });
+  const gh = (s, t) => landH(s, t);
+  // the turf: mown stripes, white soccer lines, yellow lines for two small-sided fields across it
+  const turf = ground(new THREE.MeshStandardMaterial({ roughness: .95, map: canvasTex(316, 496, (x, w, h) => { const k = 4;
+    for (let i = 0; i < 14; i++){ x.fillStyle = i % 2 ? '#3f8a3a' : '#469641'; x.fillRect(0, i*h/14, w, h/14); }
+    x.lineWidth = 2; x.strokeStyle = '#f4f4f0'; const m = 4*k; x.strokeRect(m, m, w - 2*m, h - 2*m); x.beginPath(); x.moveTo(m, h/2); x.lineTo(w - m, h/2); x.stroke();
+    x.beginPath(); x.arc(w/2, h/2, 9.15*k, 0, TAU); x.stroke(); for (const e of [0, 1]){ const y = e ? h - m : m, d = e ? -1 : 1; x.strokeRect(w/2 - 20*k, e ? y - 16.5*k : y, 40*k, 16.5*k); x.strokeRect(w/2 - 9*k, e ? y - 5.5*k : y, 18*k, 5.5*k);
+      x.beginPath(); x.arc(w/2, y + d*11*k, 9.15*k, e ? Math.PI + .93 : .93, e ? TAU - .93 : Math.PI - .93); x.stroke(); }
+    x.strokeStyle = '#e8c53a'; for (const f of [1, 2]){ x.beginPath(); x.moveTo(m, h*f/3); x.lineTo(w - m, h*f/3); x.stroke(); }
+    for (let i = 0; i < 3; i++){ const c = (i + .5)*h/3; for (const e of [0, 1]){ const xb = e ? w - m - 12*k : m; x.strokeRect(xb, c - 9*k, 12*k, 18*k); } } }, false) }), -3);
+  flat(S0, T0, S1, T1, turf, .07, true);
+  // the path round the outside (and the sidewalk-wide apron at the gates)
+  const conc = ground(std(0xcfccc4, .9), -2);
+  for (const [a, b, c, d] of [[S0 - F - 3.4, S0 - F - .4, T0 - F - 3.4, T1 + F + 3.4], [S1 + F + .4, S1 + F + 3.4, T0 - F - 3.4, T1 + F + 3.4], [S0 - F - .4, S1 + F + .4, T0 - F - 3.4, T0 - F - .4], [S0 - F - .4, S1 + F + .4, T1 + F + .4, T1 + F + 3.4]]) flat(a, c, b, d, conc, .05, true);
+  // the fence: chain link 2.6 m tall, gates on 4th St (mid-block) and at the north-east corner
+  const chain = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, transparent: true, alphaTest: .25, metalness: .5, roughness: .5, map: canvasTex(64, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = 'rgba(70,74,76,1)'; x.lineWidth = 3; for (let k = -1; k < 3; k++){ x.beginPath(); x.moveTo(k*w/2, 0); x.lineTo(k*w/2 + w/2, h); x.moveTo(k*w/2 + w/2, 0); x.lineTo(k*w/2, h); x.stroke(); } }) });
+  const post = std(0x8d9295, .5, .5);
+  const fenceRun = (a, b, c, d, H, m) => { const L = Math.hypot(c - a, d - b); if (L < .2) return; const y0 = gh(a, b) + .05, y1 = gh(c, d) + .05, A = P3(a, b, y0), B = P3(c, d, y1), geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...B, B[0], y1 + H, B[2], A[0], y0 + H, A[2]], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, L/.6, 0, L/.6, H/.6, 0, H/.6], 2)); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m));
+    for (let u = 0; u <= L + .01; u += L/Math.ceil(L/3)){ const s = a + (c - a)*u/L, t = b + (d - b)*u/L; bx(s - .04, s + .04, t - .04, t + .04, gh(s, t), gh(s, t) + H + .05, post); }
+    for (let u = .6; u < L; u += 1.2) addSolid(a + (c - a)*u/L, b + (d - b)*u/L, .45); };
+  const fs0 = S0 - F, fs1 = S1 + F, ft0 = T0 - F, ft1 = T1 + F, gT = 604, gS = 738, gW = 500, GW = 2.2;
+  fenceRun(fs0, ft0, gS - GW, ft0, 2.6, chain); fenceRun(gS + GW, ft0, fs1, ft0, 2.6, chain); fenceRun(fs1, ft0, fs1, gT - GW, 2.6, chain); fenceRun(fs1, gT + GW, fs1, ft1, 2.6, chain);
+  fenceRun(fs0, ft1, fs1, ft1, 2.6, chain); fenceRun(fs0, ft0, fs0, gW - GW, 2.6, chain); fenceRun(fs0, gW + GW, fs0, ft1, 2.6, chain);
+  // the ball-stop netting at both ends: tall gray poles, a dark net
+  const net = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, transparent: true, alphaTest: .2, roughness: .8, map: canvasTex(32, 32, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = 'rgba(40,42,44,1)'; x.lineWidth = 2; x.strokeRect(0, 0, w, h); }) });
+  for (const t of [ft0 - .3, ft1 + .3]){ const a = S0 + 4, b = S1 - 4, H = 11; for (let s = a; s <= b + .01; s += (b - a)/6){ bx(s - .14, s + .14, t - .14, t + .14, gh(s, t), gh(s, t) + H, post); addSolid(s, t, .3); }
+    const y0 = gh(a, t) + 2.6, A = P3(a, t, y0), B = P3(b, t, y0), geo = new THREE.BufferGeometry(), L = b - a, Hn = H - 2.6;
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...B, B[0], y0 + Hn, B[2], A[0], y0 + Hn, A[2]], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, L/.25, 0, L/.25, Hn/.25, 0, Hn/.25], 2)); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, net)); }
+  // goals: a full-size one at each end, two small ones on the side lines
+  const white = std(0xf4f4f0, .5);
+  const goal = (sm, t, d, W, Hh) => { const y = gh(sm, t) + .07; for (const s of [sm - W/2, sm + W/2]){ bx(s - .06, s + .06, t - .06, t + .06, y, y + Hh, white); bx(s - .03, s + .03, t, t + d*1.6, y, y + .06, white); }
+    bx(sm - W/2 - .06, sm + W/2 + .06, t - .06, t + .06, y + Hh - .12, y + Hh, white); const b = new THREE.Mesh(new THREE.PlaneGeometry(W, Hh), net); b.position.set(...P3(sm, t + d*1.2, y + Hh/2)); grp.add(b); };
+  goal((S0 + S1)/2, T0 + 3.2, -1, 7.3, 2.44); goal((S0 + S1)/2, T1 - 3.2, 1, 7.3, 2.44); 
+  // tall light poles along both long sides
+  for (const s of [fs0 - 1.6, fs1 + 1.6]) for (const t of [T0 + 14, (T0 + T1)/2, T1 - 14]){ const y = gh(s, t); bx(s - .2, s + .2, t - .2, t + .2, y, y + 18, post); bx(s - .9, s + .9, t - .5, t + .5, y + 17.6, y + 18.4, 0x55595c); addSolid(s, t, .35); }
+  // the restroom between the field and 4th St: red with white trim
+  { const a = 750.5, b = 757, c = 521, d = 537, y = gh((a + b)/2, (c + d)/2); bx(a, b, c, d, y, y + 3, 0xa8312c); bx(a - .2, b + .2, c - .2, d + .2, y + 3, y + 3.18, 0xf2f0ea);
+    for (const t of [c, (c + d)/2, d]) bx(a - .05, b + .05, t - .1, t + .1, y, y + 3, 0xf2f0ea); for (const t of [c + 3, c + 6.5, d - 6.5, d - 3]) bx(b, b + .04, t - .55, t + .55, y, y + 2.2, 0xf2f0ea);
+    for (let t = c + .6; t < d; t += 1.6) addSolid((a + b)/2, t, 3.3); }
+  /* "A Resurrection in Four Stanzas" (April Banks, 2020): a shotgun house drawn in red metal lines as four sculptures in a row (porch, door, house,
+     window), 12 ft wide, 12 ft 6 in high, about 28 ft long; quotations cut into the roof of the porch. (The pieces' details are guesses) */
+  { const red = std(0xc4262a, .5, .3), sc = 754.2, W = 3.66, H = 3.81, E = 2.7, t0 = 497.5, r = .09, y = gh(sc, t0 + 4) + .02;
+    const frame = (t, open) => { for (const k of [-1, 1]) bx(sc + k*W/2 - r, sc + k*W/2 + r, t - r, t + r, y, y + E, red);
+      for (const k of [-1, 1]){ const L = Math.hypot(W/2, H - E), m = new THREE.Mesh(new THREE.BoxGeometry(2*r, L, 2*r), red); m.position.set(...P3(sc + k*W/4, t, y + (E + H)/2)); const A = new THREE.Vector3(...P3(sc + k*W/2, t, y + E)), B = new THREE.Vector3(...P3(sc, t, y + H)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); grp.add(m); }
+      if (!open) bx(sc - W/2, sc + W/2, t - r, t + r, y + E - r, y + E + r, red); addSolid(sc - W/2, t, .2); addSolid(sc + W/2, t, .2); };
+    frame(t0, true); bx(sc - W/2, sc + W/2, t0, t0 + 2.2, y + E - .05, y + E + .05, new THREE.MeshStandardMaterial({ color: 0xc4262a, roughness: .5, metalness: .3, transparent: true, alphaTest: .4, side: THREE.DoubleSide, map: canvasTex(128, 64, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 14; i++) for (let j = 0; j < 6; j++) if ((i + j) % 3) x.fillRect(4 + i*9, 4 + j*10, 6, 5); }, false) }));
+    for (const k of [-1, 1]) bx(sc + k*W/2 - r, sc + k*W/2 + r, t0 + 2.2 - r, t0 + 2.2 + r, y, y + E, red);
+    frame(t0 + 2.4, false); bx(sc - .5 - r, sc - .5 + r, t0 + 2.4 - r, t0 + 2.4 + r, y, y + 2.1, red); bx(sc + .5 - r, sc + .5 + r, t0 + 2.4 - r, t0 + 2.4 + r, y, y + 2.1, red); bx(sc - .5, sc + .5, t0 + 2.4 - r, t0 + 2.4 + r, y + 2.05, y + 2.15, red);
+    frame(t0 + 5.4, false); for (let u = -1.4; u <= 1.41; u += .35) bx(sc + u - .03, sc + u + .03, t0 + 5.4 - .03, t0 + 5.4 + .03, y + .4, y + E - .1, red);
+    frame(t0 + 8.5, false); for (const [a, b, c, d] of [[-.7, .7, 1.1, 1.17], [-.7, .7, 2.13, 2.2], [-.7, -.63, 1.1, 2.2], [.63, .7, 1.1, 2.2]]) bx(sc + a, sc + b, t0 + 8.5 - .05, t0 + 8.5 + .05, y + c, y + d, red);
+    for (const k of [-1, 1]) bx(sc + k*W/2 - .05, sc + k*W/2 + .05, t0 + 2.4, t0 + 8.5, y + E - .05, y + E + .05, red);
+    bx(sc - 2.6, sc + 2.6, t0 - 2, t0 + 10.5, y - .02, y + .03, new THREE.MeshStandardMaterial({ color: 0xbdb7ab, roughness: .9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); }
+  // the park sign in its planter outside the north-east gate, facing the corner of 4th St
+  { const ss = 757, ts = 482.5, y = gh(ss, ts), wood = std(0x2c3b2c, .7); const pl = new THREE.Mesh(new THREE.BoxGeometry(5.2, .5, 2.2), mat(0x5c6b45)); pl.position.set(...P3(ss, ts, y + .25)); grp.add(pl);
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.8, .95), new THREE.MeshStandardMaterial({ roughness: .7, map: canvasTex(1024, 256, (x, w, h) => { x.fillStyle = '#2e3d2e'; x.fillRect(0, 0, w, h); x.fillStyle = '#f2efe6'; x.font = 'bold 92px Arial, sans-serif'; x.textBaseline = 'middle'; x.fillText('HISTORIC BELMAR PARK', 40, 90);
+      x.fillStyle = '#d9b62e'; x.fillRect(40, 160, 820, 7); x.fillStyle = '#f2efe6'; x.font = '34px Arial, sans-serif'; x.textAlign = 'right'; x.fillText('City of Santa Monica', 860, 210); x.fillStyle = '#d9b62e'; x.beginPath(); x.arc(940, 190, 46, 0, TAU); x.fill(); x.strokeStyle = '#2e3d2e'; x.lineWidth = 9; x.beginPath(); x.arc(940, 190, 26, -2.2, 1.6); x.stroke(); }, false) }));
+    sg.position.set(...P3(ss, ts, y + 1.15)); sg.lookAt(new THREE.Vector3(...P3(ss + 30, ts - 30, y + 1.15))); grp.add(sg);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(3.95, 1.05, .14), wood); back.position.copy(sg.position); back.quaternion.copy(sg.quaternion); back.translateZ(-.08); grp.add(back);
+    for (const k of [-1, 1]){ const p = new THREE.Mesh(new THREE.BoxGeometry(.14, .7, .14), wood); p.position.copy(back.position); p.quaternion.copy(sg.quaternion); p.translateX(k*1.6); p.position.y = y + .5 + .1; grp.add(p); } addSolid(ss, ts, 1.4);
+    for (let i = 0; i < 7; i++){ const b = new THREE.Mesh(new THREE.IcosahedronGeometry(.5 + (i % 3)*.15, 1), mat(0x4f7a3e)); b.position.set(...P3(ss - 2.4 + i*.8, ts + (i % 2 ? .5 : -.4), y + .7)); grp.add(b); } }
+  // the history panels on short posts along the path (16 round the field)
+  { const pm = std(0xd8d2c4, .6), red = std(0xe3604a, .7), dark = std(0x2d2d2d, .6), P = [];
+    for (let k = 0; k < 16; k++){ const u = k/16, per = 2*((fs1 - fs0) + (ft1 - ft0)), d = u*per; let s, t;
+      if (d < fs1 - fs0){ s = fs0 + d; t = ft0 - 3.6; } else if (d < (fs1 - fs0) + (ft1 - ft0)){ s = fs1 + 3.6; t = ft0 + d - (fs1 - fs0); } else if (d < 2*(fs1 - fs0) + (ft1 - ft0)){ s = fs1 - (d - (fs1 - fs0) - (ft1 - ft0)); t = ft1 + 3.6; } else { s = fs0 - 3.6; t = ft1 - (d - 2*(fs1 - fs0) - (ft1 - ft0)); }
+      if (s > fs1 && t < 540) continue; const y = gh(s, t); bx(s - .05, s + .05, t - .05, t + .05, y, y + .8, dark);
+      const pn = new THREE.Mesh(new THREE.BoxGeometry(.9, .6, .04), pm); pn.position.set(...P3(s, t, y + .95)); pn.lookAt(new THREE.Vector3(...P3((S0 + S1)/2, (T0 + T1)/2, y + 1.6))); pn.rotateY(Math.PI); grp.add(pn);
+      const rp = new THREE.Mesh(new THREE.PlaneGeometry(.36, .5), red); rp.position.copy(pn.position); rp.quaternion.copy(pn.quaternion); rp.translateX(.2); rp.translateZ(.025); grp.add(rp); } }
   g.add(grp); mergeStatic(grp); }
 /* Chez Jay (1657 Ocean Ave, 1959, a landmark) and the Santa Monica Civic Auditorium (1855 Main St, 1958, Welton Becket; closed since 2013),
    from photos (Commons, Sept 2022 and Sept 2023, and an older undated one). Chez Jay: one low story, slate-blue siding under white stucco,

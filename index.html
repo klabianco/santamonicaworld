@@ -24330,7 +24330,7 @@ function arrangeTitle(){
   if (back) st.before(co); else co.before(st);
   $('makeBtn').hidden = !STANDALONE || !!fbAuth; $('cloneBtn').hidden = !STANDALONE; $('cloneBtn').textContent = fbAuth ? 'Clone a player' : 'Clone an account';
 }
-if (VISIT){ const T = $('title'); T.querySelector('.kicker').textContent = 'Try it before you go'; T.querySelector('.explain').textContent = VISIT.stops.length ? `Walk your trip in a real-size 3D city before you get there: ${VISIT.stops.length} stops, with a gold arrow from one to the next. No account needed.` : 'Walk around the real place, real size, before you get there. No account needed.'; }   // (came from a trip link)
+if (VISIT){ const T = $('title'), K = T.querySelector('.kicker'), E = T.querySelector('.explain'); if (K) K.textContent = 'Try it before you go'; if (E) E.textContent = VISIT.stops.length ? `Walk your trip in a real-size 3D city before you get there: ${VISIT.stops.length} stops, with a gold arrow from one to the next. No account needed.` : 'Walk around the real place, real size, before you get there. No account needed.'; }   // (came from a trip link)
 function titleNote(text, warn){ const n = $('titleNote'); n.textContent = text; n.className = 'note' + (warn ? ' warn' : ''); }
 function enterGame(){ taken.clear(); refreshPearls(); buildMinimap(); startOcean(); }   // no pool any more: straight into the ocean
 function goPool(){ if (!save.tutorialDone) startRace(true, true); else startPool(); }

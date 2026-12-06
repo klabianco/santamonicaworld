@@ -9878,7 +9878,7 @@ const PLACE_ALIASES = { sm: 'prom', promenade: 'prom', prom: 'prom', pier: 'pier
   sf: 'sf', 'san-francisco': 'sf', wharf: 'sf', kyoto: 'kyoto-core', gion: 'kyoto-core', 'kyoto-core': 'kyoto-core',
   fushimi: 'kyoto-fushimi', 'kyoto-fushimi': 'kyoto-fushimi', arashiyama: 'kyoto-arashiyama', 'kyoto-arashiyama': 'kyoto-arashiyama',
   getty: 'getty-center', 'getty-center': 'getty-center', disney: 'disney-resort', disneyland: 'disney-resort', 'disney-resort': 'disney-resort', hb: 'hb-pier', 'huntington-beach': 'hb-pier', 'hb-pier': 'hb-pier',
-  marquis: 'sf-door', 'sf-marquis': 'sf-door', 'marriott-marquis': 'sf-door', soma: 'sf-marquis', 'yerba-buena': 'sf-marquis', 'yerba-buena-ballroom': 'sf-yerbabuena', lobby: 'sf-lobby', 'sf-lobby': 'sf-lobby', 'marquis-lobby': 'sf-lobby', 'front-desk': 'sf-lobby', atrium: 'sf-atrium', b55: 'sf-b55', pantry: 'sf-pantry', 'mission-street-pantry': 'sf-pantry' };
+  marquis: 'sf-door', 'sf-marquis': 'sf-door', 'marriott-marquis': 'sf-door', soma: 'sf-marquis', 'yerba-buena': 'sf-marquis', 'yerba-buena-ballroom': 'sf-yerbabuena', lobby: 'sf-lobby', 'sf-lobby': 'sf-lobby', 'marquis-lobby': 'sf-lobby', 'front-desk': 'sf-lobby', atrium: 'sf-atrium', b55: 'sf-b55', pantry: 'sf-pantry', 'mission-street-pantry': 'sf-pantry', paris: 'paris-eiffel', eiffel: 'paris-eiffel', 'eiffel-tower': 'paris-eiffel' };
 const VISIT = (() => { let q; try { q = new URLSearchParams(location.search); } catch(e){ return null; }
   const num = v => { const n = parseFloat(v); return isFinite(n) ? n : null; };
   let at = null; { const m = (q.get('at') || '').split(','); if (m.length === 2 && num(m[0]) != null && num(m[1]) != null) at = { lat: num(m[0]), lon: num(m[1]) }; }
@@ -9923,7 +9923,7 @@ function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) retu
 // (the gold arrow only points to stops in the city you're in)
 const cityOf = o => placeAtX(o.x*U)?.id || (inSFu(o.x) ? 'sf' : 'sm');
 // the places you've been, for the Menu
-const CITY_LIST = [['sm', 'Santa Monica'], ['mv', 'Mission Viejo'], ['venice', 'Venice'], ['bergamot', 'Bergamot Station'], ['sf', 'San Francisco'], ['kyoto', 'Kyoto'], ['getty', 'The Getty'], ['hb', 'Huntington Beach']];
+const CITY_LIST = [['sm', 'Santa Monica'], ['mv', 'Mission Viejo'], ['venice', 'Venice'], ['bergamot', 'Bergamot Station'], ['sf', 'San Francisco'], ['kyoto', 'Kyoto'], ['getty', 'The Getty'], ['hb', 'Huntington Beach'], ['paris', 'Paris']];
 function trackCity(o){ if (!o || mode !== 'ocean' || paused || ((trackCity.t = (trackCity.t || 0) + 1) % 30)) return;   // (only while you're really playing, never on the title screen)
   let c = cityOf(o); if (c === 'sm' && o.onLand){ const [s, t] = landST(o.x, o.y); if (s > 2600) c = 'bergamot'; else if (t > 2100) c = 'venice'; }
   if (c === 'sm' && !o.onLand) return; const L = save.cities || (save.cities = []); if (!L.includes(c)){ L.push(c); persist(); } }
@@ -13584,7 +13584,7 @@ for (const P of PLACES) for (const pk of P.packs){ const [s, t] = landST((P.X + 
   at('sf-pantry', 'San Francisco: Mission Street Pantry', mqXY(-71, -55.6), 'In the Marriott Marquis, by the Mission Street doors', { virt: true, lvl: 'zL', ang: Math.atan2(MQ.r, MQ.r) }); }
 const boothAt = o => { const [s, t] = landST(o.x, o.y); return PHONE_BOOTHS.find(b => !b.soon && !b.virt && Math.abs(s - b.s) < 1.1 && Math.abs(t - b.t) < 1.1 && Math.abs((o.gh ?? 0) - groundAt(...landXY(b.s, b.t))) < 1.5); };
 /* The booth menu: a search box, the 3 booths nearest you, then one button per city (tap one to see its booths). It stays short when there are thousands of booths. */
-const BOOTH_CITIES = { sm: ['🏖️', 'Santa Monica'], mv: ['🏡', 'Mission Viejo'], sf: ['🌉', 'San Francisco'], kyoto: ['⛩️', 'Kyoto'], getty: ['🏛️', 'The Getty'], disney: ['🎢', 'Disneyland'], hb: ['🏄', 'Huntington Beach'] };
+const BOOTH_CITIES = { sm: ['🏖️', 'Santa Monica'], mv: ['🏡', 'Mission Viejo'], sf: ['🌉', 'San Francisco'], kyoto: ['⛩️', 'Kyoto'], getty: ['🏛️', 'The Getty'], disney: ['🎢', 'Disneyland'], hb: ['🏄', 'Huntington Beach'], paris: ['🗼', 'Paris'] };
 const boothCity = b => b.pack ? b.id.split('-')[0] : b.id === 'sf' || b.wharf ? 'sf' : 'sm';
 const boothShort = b => b.name.replace(/^[^:]+:\s*/, '');
 const bnorm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');

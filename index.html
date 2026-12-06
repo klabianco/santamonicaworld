@@ -932,6 +932,41 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+/* Steady skinned characters far from the map's center (Kevin, Dec 5: "the avatar shakes" in Paris). Positions are meters from Santa Monica,
+   and the faraway places sit 55-135 km out. three.js hands each bone's WORLD matrix to the GPU in 32-bit floats, which out there only
+   resolve 1-1.5 cm (worse past 131 km, where Paris is), so every vertex of you and the other people snaps around frame to frame. Here the
+   bones go up measured from a point near the character (o) instead, and each mesh's bindMatrixInverse takes that same o back out, all
+   worked out in 64-bit first: the GPU's math is the same, just in small numbers. Done in Skeleton.update, which the renderer runs right
+   before a skeleton's first draw in every render (shadows included), so the two halves always match. */
+{ const _bm = new THREE.Matrix4(), _to = new THREE.Matrix4();
+  const skinMeshes = new WeakMap();   // skeleton -> its attached SkinnedMeshes
+  const upd = THREE.SkinnedMesh.prototype.updateMatrixWorld;
+  THREE.SkinnedMesh.prototype.updateMatrixWorld = function(force){
+    upd.call(this, force); const sk = this.skeleton; if (!sk) return;
+    let set = skinMeshes.get(sk); if (!set) skinMeshes.set(sk, set = new Set()); set.add(this);
+    const o = sk.__o; if (o && this.bindMode === THREE.AttachedBindMode) this.bindMatrixInverse.multiply(_to.makeTranslation(o.x, o.y, o.z));   // (the o its bones were last sent with)
+  };
+  THREE.Skeleton.prototype.update = function(){
+    const bones = this.bones, inv = this.boneInverses, out = this.boneMatrices, set = skinMeshes.get(this);
+    let ok = !!(set && set.size && bones[0]);
+    if (ok) for (const m of set){ if (m.skeleton !== this){ set.delete(m); continue; } if (m.bindMode !== THREE.AttachedBindMode) ok = false; }
+    const o = this.__o || (this.__o = new THREE.Vector3());
+    if (ok && set.size){ const e = bones[0].matrixWorld.elements; o.set(Math.round(e[12]), Math.round(e[13]), Math.round(e[14])); } else o.set(0, 0, 0);
+    for (let i = 0; i < bones.length; i++){
+      _bm.multiplyMatrices(bones[i] ? bones[i].matrixWorld : _to.identity(), inv[i]);
+      _bm.elements[12] -= o.x; _bm.elements[13] -= o.y; _bm.elements[14] -= o.z;
+      _bm.toArray(out, i*16); }
+    if (set) for (const m of set) if (m.bindMode === THREE.AttachedBindMode) m.bindMatrixInverse.copy(m.matrixWorld).invert().multiply(_to.makeTranslation(o.x, o.y, o.z));
+    if (this.boneTexture !== null) this.boneTexture.needsUpdate = true;
+  };
+  // three's own CPU skinning (bounding boxes for culling, raycasts, the shop painting clothes onto the body) reads bindMatrixInverse
+  // with the bones' plain world matrices, so it gets the plain inverse back while it runs
+  const abt = THREE.SkinnedMesh.prototype.applyBoneTransform, _keep = new THREE.Matrix4();
+  THREE.SkinnedMesh.prototype.applyBoneTransform = function(i, v){
+    if (this.bindMode !== THREE.AttachedBindMode || !this.skeleton?.__o) return abt.call(this, i, v);
+    _keep.copy(this.bindMatrixInverse); this.bindMatrixInverse.copy(this.matrixWorld).invert();
+    try { return abt.call(this, i, v); } finally { this.bindMatrixInverse.copy(_keep); }
+  }; }
 (() => {
 const $ = id => document.getElementById(id);
 const cv = $('game'), fx = $('fx'), ctx = fx.getContext('2d');

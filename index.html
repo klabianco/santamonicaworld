@@ -3606,6 +3606,7 @@ function landName(x, y){
   const [s, t] = landST(x, y);
   if (t > 3140 && t < 3220 && s > 112 && s < 172 && inPoly(SKPK.outer, s, t)) return 'The Venice Skatepark';
   if (s > 660 && s < 762 && t > 478 && t < 626) return 'Historic Belmar Park';
+  if (Math.hypot(s - 166.1, t - 690.7) < 7) return 'The Ink Well';
   if (t < -2500) return 'Malibu'; if (inShelterArea(s, t)) return 'Santa Monica Animal Shelter'; if (s > 2600) return 'Bergamot Station'; if (s > 1260 && s < 2600) return 'the E Line'; if (t > 5100) return 'Palos Verdes'; if (t > 4250 && t < 4420 && VPIER.poly && vpierAt(s, t)) return 'the Venice Fishing Pier'; if (t > 200 && s > -30) return t < 2100 ? 'Ocean Park' : SOUTHP.segs.length && canalD(s, t) < 60 ? 'the Venice Canals' : s < 330 ? 'Venice Beach' : 'Venice'; if (t > 200) return 'Palos Verdes';
   if (s > HOME_APT.front - HOME_APT.steps - .2 && s < HOME_APT.front + HOME_APT.deep && Math.abs(t - HOME_APT.mid) < HOME_APT.len/2 + .3) return '3rd Street';
   if (onPierDeck(s, t)) return s > PIER_L.s1 ? 'The Pier Bridge' : 'Santa Monica Pier';
@@ -12103,7 +12104,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   defer(cg => { buildBeacon(cg, P3); buildW100(cg, P3); buildWilshireS(cg, P3); buildCalN(cg, P3); buildOcean1500(cg, P3); });
   defer(cg => { buildBway200(cg, P3); buildSMB400(cg, P3); buildSecond1300(cg, P3); buildFourth1400(cg, P3); buildOcean1000(cg, P3); });
   defer(cg => { buildAz4th(cg, P3); buildWil4(cg, P3); buildWil34(cg, P3); buildWil5(cg, P3); buildSecondW(cg, P3); buildPickle(cg, P3); });
-  defer(cg => { buildOceanS(cg, P3); buildRand(cg, P3); buildCivicSouth(cg, P3); buildBelmar(cg, P3); buildSMB300(cg, P3); buildFourth1500(cg, P3); });
+  defer(cg => { buildOceanS(cg, P3); buildRand(cg, P3); buildCivicSouth(cg, P3); buildBelmar(cg, P3); buildInkWell(cg, P3); buildSMB300(cg, P3); buildFourth1500(cg, P3); });
   defer((cg, atC, instC) => { buildPierside(cg, P3, pts => instC(palm(10.5), pts)); buildStationHotels(cg, P3); buildDSMArt(cg, P3); buildLibrary(cg, P3, pts => instC(palm(10), pts)); });
   defer((cg, atC, instC) => { buildReedPark(cg, P3, instC); buildStMonica(cg, P3); buildProper(cg, P3); build631(cg, P3); });
   defer(cg => { buildFire1(cg, P3); buildHistMuseum(cg, P3); buildPostOffice(cg, P3); buildWilGlass(cg, P3); buildAnimalShelter(cg, P3); });
@@ -16973,6 +16974,28 @@ function buildRand(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r 
   { const ss = cs + A + 6, st = ct; const mn = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat(0x9a8468)); mn.scale.set(.8, 1.2, 5); mn.position.copy(V(ss, st, .6)); mn.lookAt(V(ss + 5, st, .6)); grp.add(mn);
     const sg = new THREE.Mesh(new THREE.PlaneGeometry(4, .7), new THREE.MeshBasicMaterial({ map: labelTex('RAND', '#9a8468', '#d9dcdf', 1024, 180, 150) })); sg.position.copy(V(ss + .42, st, .7)); sg.lookAt(V(ss + 5, st, .7)); grp.add(sg); }   // the stone RAND sign on the Main St lawn
   g.add(grp); mergeStatic(grp); }
+/* The Ink Well marker (Bay St and the beach path; Commons "Santa Monica and Venice, CA (September 2022) - 221", OSM point via the photo's
+   geotag): a reddish-brown boulder with a dark bronze plaque, "THE INK WELL" / A Place of Celebration and Pain, in a round planter of sandy
+   soil with a dark spiky dracaena, by a palm. The beach between Bay and Bicknell Streets was a gathering place for Black Angelenos from the
+   1920s to the 1950s; Nick Gabaldón, the first documented Black surfer, taught himself to surf here in the 1940s. (Guesses: the boulder's
+   exact size and turn, the planter's size) */
+function buildInkWell(g, P3){ const grp = new THREE.Group(), s = 166.1, t = 690.7, y = landH(s, t), R = mulberry(1927);
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, .25, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0x9b958b, roughness: .9, side: THREE.DoubleSide })); ring.position.set(...P3(s, t, y + .1)); grp.add(ring);
+  const soil = new THREE.Mesh(new THREE.CircleGeometry(2.6, 28), new THREE.MeshStandardMaterial({ color: 0xb59c7a, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); soil.rotation.x = -Math.PI/2; soil.position.set(...P3(s, t, y + .06)); grp.add(soil);
+  const rg = new THREE.IcosahedronGeometry(1, 2), pos = rg.attributes.position; for (let i = 0; i < pos.count; i++){ const X = pos.getX(i), Y = pos.getY(i), Z = pos.getZ(i), k = .9 + .07*Math.sin(5.1*X + 2.3*Y) + .05*Math.cos(4.3*Z - 3.1*X + 1.7*Y); pos.setXYZ(i, X*k, Y*k*(Y < -.3 ? .7 : 1), Z*k); } rg.computeVertexNormals();
+  const rock = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ color: 0x9a5e3e, roughness: .95, flatShading: true })); rock.scale.set(.72, .64, .32); rock.position.set(...P3(s, t, y + .5)); grp.add(rock);
+  const face = new THREE.Vector3(...P3(s + 4, t + 1, y + .5));
+  rock.lookAt(face);
+  const plaque = new THREE.Mesh(new THREE.PlaneGeometry(.56, .4), new THREE.MeshStandardMaterial({ roughness: .5, metalness: .4, map: canvasTex(560, 400, (x, w, h) => { x.fillStyle = '#2c3029'; x.fillRect(0, 0, w, h); x.strokeStyle = '#8f8a62'; x.lineWidth = 6; x.strokeRect(6, 6, w - 12, h - 12);
+    x.fillStyle = '#d9c46a'; x.textAlign = 'center'; x.font = 'bold 44px Georgia, serif'; x.fillText('"THE INK WELL"', w/2, 62); x.font = 'bold 32px Georgia, serif'; x.fillText('A Place of Celebration and Pain', w/2, 104);
+    x.font = '15px Georgia, serif'; ['The beach near this site between Bay and Bicknell Streets, known by some as', '"the Ink Well," was an important gathering place for African Americans long after', 'racial restrictions on public beaches were abandoned in 1927.', '',
+      'African-American groups from Santa Monica, Venice and Los Angeles, as early as the', '1920s to the end of the Jim Crow era in the 1950s, preferred to enjoy the sun and surf', 'here because they encountered less racial harassment than at other Southland beaches.', '',
+      'In the 1940s, Nick Gabaldon, a Santa Monica High School student and the first', 'documented black surfer, taught himself how to surf here.'].forEach((l, i) => x.fillText(l, w/2, 146 + i*22)); }, false) }));
+  plaque.position.set(...P3(s, t, y + .55)); plaque.lookAt(face); plaque.translateZ(.3); grp.add(plaque);
+  const dark = new THREE.MeshStandardMaterial({ color: 0x3d3b2c, roughness: .8 }), base = new THREE.Vector3(...P3(s - 1, t - .7, y + .35)), up = new THREE.Vector3(0, 1, 0);
+  for (let k = 0; k < 30; k++){ const L = .7 + R()*.6, c = new THREE.Mesh(new THREE.ConeGeometry(.045, L, 3), dark), a = k/30*TAU*3.1, tl = .2 + R()*1.05, d = new THREE.Vector3(Math.sin(tl)*Math.cos(a), Math.cos(tl), Math.sin(tl)*Math.sin(a));
+    c.quaternion.setFromUnitVectors(up, d); c.position.copy(base).addScaledVector(d, L/2); grp.add(c); }
+  addSolid(s, t, .8); g.add(grp); mergeStatic(grp); }
 /* Historic Belmar Park (opened 2021; 1840 4th St, between Olympic and Pico, west of 4th): from Commons photos (Santa Monica and Venice,
    Sept 2022, 072-077), the city's Belmar History + Art site guide (2020: its site plan and the artwork's page) and its park pages: a 3.5-acre artificial-turf sports field with white soccer lines and yellow lines for the smaller
    fields, goals, a chain-link fence round it, tall gray poles with ball-stop netting at the ends, tall light poles, little red sheds with white

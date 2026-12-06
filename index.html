@@ -1224,9 +1224,10 @@ function nextBanner(){
 
 
 /* ---------- Coach ---------- */
-let coachTimer = 0, coachLast = '';
-function coach(text, secs = 0){
-  if (!text){ $('coach').hidden = true; coachLast = ''; coachTimer = 0; return; }
+let coachTimer = 0, coachLast = '', coachAct = null;   // (coachAct: what tapping the message does, e.g. getting an update; the ✕ only closes it)
+function coach(text, secs = 0, act = null){
+  if (!text){ $('coach').hidden = true; coachLast = ''; coachTimer = 0; coachAct = null; return; }
+  coachAct = act;
   if (!coach.keepWho) $('coachWho').textContent = 'Coach';
   if (text !== coachLast){ $('coachTxt').textContent = text; coachLast = text; }
   $('coach').hidden = false;
@@ -1234,7 +1235,7 @@ function coach(text, secs = 0){
 }
 { const cEl = $('coach');
   cEl.addEventListener('pointerdown', e => e.stopPropagation());
-  cEl.addEventListener('click', e => { e.stopPropagation(); coach(''); }); }
+  cEl.addEventListener('click', e => { e.stopPropagation(); const a = !e.target.closest('.cx') && coachAct; coach(''); if (a) a(); }); }
 /* Natural save nudge: after a guest buys or earns something worth keeping, gently offer a free sign-in once per session. */
 let saveNudgeT = 0, saveNudgePending = '';
 function hideSaveNudge(done){
@@ -24205,11 +24206,14 @@ async function checkUpdate(){ if (document.hidden || updPending) return;
   try { const r = await fetch(location.pathname + '?u=' + Date.now(), { method: 'HEAD', cache: 'no-store' }), tag = r.ok && (r.headers.get('etag') || r.headers.get('last-modified')); if (!tag) return;
     if (updTag == null) updTag = tag; else if (tag !== updTag){ updPending = true; if (mode === 'ocean') updOffer(); } } catch(e){} }
 // in the game it never reloads on its own (that froze the world for everyone mid-play): it offers, and you tap when you're ready
-function updOffer(){ if (document.getElementById('updChip')) return; const b = document.createElement('button'); b.id = 'updChip'; b.type = 'button'; b.textContent = '✨ New stuff ready · tap to get it'; b.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 10px);transform:translateX(-50%);z-index:40;border:0;border-radius:999px;padding:8px 14px;font:800 13px Nunito,sans-serif;background:rgba(8,43,69,.82);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25)';
-  b.onclick = () => { b.remove(); if (!updGoing) updNow(); }; document.body.appendChild(b); }
+// (Kevin, Dec 6: one place for notices, the coach at the top, not a second chip at the bottom; if something else takes the coach
+// or you close it, it asks again a minute later while the update's still waiting)
+let updOfferAt = -1e9;
+function updOffer(){ if (updGoing || mode !== 'ocean') return; updOfferAt = time; coach('✨ New stuff is ready! Tap here to get it', 10, () => { if (!updGoing) updNow(); }); }
 setTimeout(checkUpdate, 4000); setInterval(checkUpdate, 20000);
-// It never interrupts play: in the game it waits until you're away in another tab or app, or you tap the "New stuff ready" chip. On the title screen it loads straight away.
-function updStep(){ if (!updPending || updGoing || !loadGone) return; { let at = 0; try { at = +sessionStorage.getItem('smw.updAt') || 0; } catch(e){} if (Date.now() - at < 120e3) return; }   // (never more than one update reload in 2 minutes: a flickering server can't loop it)
+// It never interrupts play: in the game it waits until you're away in another tab or app, or you tap the coach's "New stuff is ready". On the title screen it loads straight away.
+function updStep(){ if (!updPending || updGoing || !loadGone) return; if (mode === 'ocean' && $('coach').hidden && time - updOfferAt > 60) updOffer();
+  { let at = 0; try { at = +sessionStorage.getItem('smw.updAt') || 0; } catch(e){} if (Date.now() - at < 120e3) return; }   // (never more than one update reload in 2 minutes: a flickering server can't loop it)
   if (mode === 'ocean') return; if (mode !== 'title' && (paused || menuEl())) return; updNow(); }
 addEventListener('visibilitychange', () => { if (document.hidden && updPending && !updGoing && loadGone && mode === 'ocean' && ocean && !ocean.workout) updNow(true); });
 function updNow(quiet){

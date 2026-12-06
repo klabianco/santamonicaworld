@@ -21367,14 +21367,20 @@ function updCoast(o){
       _cm.compose(_cv.set(x*U, h + bob, y*U), _cq, _cs); mb.setMatrixAt(i, _cm); mh.setMatrixAt(i, _cm); ml.setMatrixAt(i, _cm);
       const dist = Math.hypot(p.s - ps, p.t - pt); if (dist < 62) nearProm.push([dist, i, p]); });
     // Swap the 18 closest Promenade pedestrians into full realistic diverse articulated human models (different outfits, hoodies, hats, hair, sunglasses, backpacks, heights & builds!)
-    if (!window._promReal) window._promReal = { pool: [], n: 18, Z: new THREE.Matrix4().makeScale(0, 0, 0) };
+    // (phones: 6, not 18. Each is a full skinned figure; 18 of them took a phone-like test from 18 to 12 fps on the Promenade)
+    if (!window._promReal) window._promReal = { pool: [], n: TOUCH_DEVICE ? 6 : 18, Z: new THREE.Matrix4().makeScale(0, 0, 0) };
     const PR = window._promReal;
     if (NPC_CHAT.active && Math.hypot(NPC_CHAT.wx - o.x, NPC_CHAT.wy - o.y)/METERS > 6) closeNpcChat();
     if (REAL.on()){
       nearProm.sort((a, b) => a[0] - b[0]); nearProm.length = Math.min(nearProm.length, PR.n);
       while (PR.pool.length < nearProm.length){ const m = buildModel('swimmer'); m.rotation.order = 'YZX'; m.userData.npcK = -1; oceanWorld.add(m); PR.pool.push(m); }
+      // each figure keeps its person while they stay near (slot k used to go to the k-th closest, so as people passed each other the figures
+      // were re-dressed and given fresh name tags many times a second: the stalls and the growing memory on phones)
+      const want = new Map(nearProm.map(v => [v[1], v])), slot = PR.pool.map(() => null), free = [];
+      PR.pool.forEach((m, k) => { const v = want.get(m.userData.npcK); if (v){ slot[k] = v; want.delete(m.userData.npcK); } else free.push(k); });
+      for (const v of want.values()){ const k = free.shift(); if (k == null) break; slot[k] = v; }
       PR.pool.forEach((m, k) => {
-        const v = nearProm[k];
+        const v = slot[k];
         if (!v){ if (m.visible){ m.visible = false; if (m.userData.npcTag) m.userData.npcTag.visible = false; humanSync(m); } return; }
         const [dist, i, p] = v;
         mb.setMatrixAt(i, PR.Z); mh.setMatrixAt(i, PR.Z); ml.setMatrixAt(i, PR.Z);
@@ -21384,7 +21390,7 @@ function updCoast(o){
           const L = buildNpcLook(i + 1, false), bio = npcBio(i);
           m.userData.npcLook = L; m.userData.npcBio = bio; m.userData.npcRef = p;
           const wear = { shirt: L.shirt, shoes: '#26282c', shades: L.shades }; m.userData.otherWear = wear; showGear(m, () => false, true, wear);
-          if (m.userData.npcTag){ m.userData.npcTag.parent?.remove(m.userData.npcTag); }
+          if (m.userData.npcTag){ const g = m.userData.npcTag; g.parent?.remove(g); g.material.map?.dispose(); g.material.dispose(); }   // (free the old tag's texture)
           m.userData.npcTag = sprite(npcTagTex(bio.name), .88, .22);
           oceanWorld.add(m.userData.npcTag);
         }

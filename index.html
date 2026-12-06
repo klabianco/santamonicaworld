@@ -46,12 +46,12 @@
     .hud .chip.mph b{font-size:18px}
     body .speedbar{top:60%}
   }
-  /* Phones and iPads: a tidy HUD. Top right is one row of coins, the backpack and ☰ (which holds Sign in, phone, view and
-     menu); hunger/thirst only appear when getting low, and speed only while moving fast. */
+  /* Phones and iPads: a tidy HUD. Top right is one row of coins, the phone, the backpack and ☰ (which holds Sign in, view and
+     menu: the phone matters most, so it always stays on the bar, first); hunger/thirst only appear when getting low, and speed only while moving fast. */
   #moreBtn,.morepop{display:none}
   .actstack{display:contents}
   body.touch #moreBtn{display:inline-flex}
-  body.touch #phoneBtn,body.touch #swimmerBtn,body.touch #viewBtn,body.touch #signInBtn{display:none}
+  body.touch #swimmerBtn,body.touch #viewBtn,body.touch #signInBtn{display:none}
   body.touch #rankChip{display:none}
   body.touch.in-ocean .chip.place .sub{display:none}
   body.touch .chip.food:not(.showlow):not(.low){display:none}
@@ -23386,14 +23386,14 @@ function nextView(){ if (!playing() || paused) return; camMode = camMode === 'ch
   const name = camMode === 'first' ? 'First-person view' : camMode === 'top' ? 'Top view' : 'Behind-you view'; viewLabel();
   banner(name, ''); }
 $('viewBtn').onclick = () => { initAudio(); nextView(); };
-/* Phones and iPads: ☰ opens a short list (the phone, the view and the menu) instead of a row of buttons. (Build and Boats still pop up on their own.)
+/* Phones and iPads: the phone stays on the bar (first, before the backpack); ☰ opens a short list (sign in, the view and the menu) instead of a row of buttons. (Build and Boats still pop up on their own.)
    Each item just presses the regular button, so everything works the same; the coins move up next to the backpack. */
 if (TOUCH_DEVICE){ $('moreBtn').parentNode.insertBefore($('coinChip'), $('phoneBtn')); }
 function morePop(open){ const pop = $('morePop'); open = open ?? pop.hidden; pop.hidden = !open; $('moreBtn').setAttribute('aria-expanded', open); if (!open) return;
-  const vw = camMode === 'first' ? 'eyes' : camMode === 'top' ? 'from above' : 'behind you', inb = inbox?.length || 0;
+  const vw = camMode === 'first' ? 'eyes' : camMode === 'top' ? 'from above' : 'behind you';
   const items = [];
   if (STANDALONE && !account) items.push(['👤', 'Sign in / Save progress', 'signInBtn']);
-  items.push(...[['📱', 'Phone & map', 'phoneBtn', inb], ['👁️', `View: ${vw}`, 'viewBtn'], ['☰', 'Menu: go somewhere, settings', 'swimmerBtn']].filter(([, , id]) => !$(id).hidden));
+  items.push(...[['👁️', `View: ${vw}`, 'viewBtn'], ['☰', 'Menu: go somewhere, settings', 'swimmerBtn']].filter(([, , id]) => !$(id).hidden));
   pop.innerHTML = items.map(([e, n, id, b]) => `<button type="button" role="menuitem" data-for="${id}"><span>${e}</span>${htmlText(n)}${b ? `<b>${b}</b>` : ''}</button>`).join(''); }
 $('moreBtn').onclick = e => { e.stopPropagation(); initAudio(); morePop(); };
 $('morePop').addEventListener('click', e => { const b = e.target.closest('[data-for]'); if (!b) return; e.stopPropagation(); morePop(false); $(b.dataset.for).click(); });
@@ -23773,7 +23773,7 @@ async function checkInbox(){
 setInterval(() => { if (socialOn() && !document.hidden) checkInbox(); }, 10000);
 function playVoice(m){ const a = new Audio(m.audio); a.play().catch(() => phoneNote("Couldn't play it on this device."));
   heardMsgs.add(m.id); inbox = inbox.filter(x => x.id !== m.id); fsDel(`/voicemsgs/${m.id}`).catch(() => {}); phoneBadge(); showPhone('messages'); }   // played once, then gone
-function phoneBadge(){ const n = inbox.length, b = $('phoneBadge'); b.hidden = !n; b.textContent = n; const mb = $('moreBadge'); mb.hidden = !n; mb.textContent = n; }
+function phoneBadge(){ const n = inbox.length, b = $('phoneBadge'); b.hidden = !n; b.textContent = n; }   // (the phone is on the bar on touch too, so ☰ needs no badge for it)
 // camera: the next frame of the game becomes a picture
 function takePhoto(){ if (typeof trackEvt === 'function') trackEvt('act_photo'); closePhone(); setTimeout(() => { snapWant = url => { photos.unshift(url); photos = photos.slice(0, 12); const s = $('shutter'); s.classList.add('on'); requestAnimationFrame(() => s.classList.remove('on'));
   sfx(1800, .05, 'square', .04); sfx(900, .08, 'square', .03, .05); openPhone('photo', 0); }; }, 350); }

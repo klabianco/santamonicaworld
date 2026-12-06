@@ -4474,7 +4474,10 @@ function warmShaders(scene){
 // Skip what the fog has already hidden (Kevin, Dec 6: choppy on his Pixel). The game drew everything out to 4 km, about 1,400 draw calls
 // and 3.7 million triangles a frame, though past ~650 m the fog paints a thing in its own color (here: 99.5% fog). Same test as three.js's
 // own view check, plus that distance; only for things the fog covers (the sky, the sea and anything with fog off are always drawn).
-const FOGCULL = { on: false, x: 0, y: 0, z: 0, d: 1e9, k: 0 }, _fcS = new THREE.Sphere();
+const FOGCULL = { on: false, x: 0, y: 0, z: 0, d: 1e9, k: 0, scene: null }, _fcS = new THREE.Sphere();
+// Only while the game's own camera draws the game's world: the glow effect paints the finished picture with its own little camera at the
+// world's center, which from Paris (135 km out) looked tiny and far, so the whole screen went black (fixed Dec 6).
+{ const rr = renderer.render.bind(renderer); renderer.render = (s, c) => { const was = FOGCULL.on; if (was && (c !== camera || s !== FOGCULL.scene)) FOGCULL.on = false; try { return rr(s, c); } finally { FOGCULL.on = was; } }; }
 THREE.Frustum.prototype.intersectsObject = function(o){
   if (o.boundingSphere !== undefined){ if (o.boundingSphere === null) o.computeBoundingSphere(); _fcS.copy(o.boundingSphere).applyMatrix4(o.matrixWorld); }
   else { const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); _fcS.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); }
@@ -4515,7 +4518,7 @@ function draw(scene){
   if (scene.userData.sky) scene.userData.sky.position.set(camera.position.x, camera.position.y, camera.position.z);
   if (scene === oceanScene && typeof SKYCLOCK !== 'undefined' && SKYCLOCK.stars) SKYCLOCK.stars.position.set(camera.position.x, camera.position.y, camera.position.z);
   if (scene === oceanScene && !window.__NOTILES){ if (performance.now() > tileScanT){ tileScanT = performance.now() + 8000; tileScan(scene); } tileWatch(); }   // (new places load in later, so it looks again every few seconds)
-  { const f = scene.fog, d = f?.isFogExp2 ? 2.3/Math.max(1e-6, f.density) : f?.isFog ? f.far : 0; FOGCULL.on = !window.__NOFOGCULL; FOGCULL.d = d > 0 ? d : 1e9; FOGCULL.k = renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360)); FOGCULL.x = camera.position.x; FOGCULL.y = camera.position.y; FOGCULL.z = camera.position.z; }
+  { const f = scene.fog, d = f?.isFogExp2 ? 2.3/Math.max(1e-6, f.density) : f?.isFog ? f.far : 0; FOGCULL.on = !window.__NOFOGCULL; FOGCULL.scene = scene; FOGCULL.d = d > 0 ? d : 1e9; FOGCULL.k = renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360)); FOGCULL.x = camera.position.x; FOGCULL.y = camera.position.y; FOGCULL.z = camera.position.z; }
   let done = false;
   if (composer && GFX[gfx].bloom){ renderPass.scene = scene; if (aoPass){ aoPass.enabled = !!GFX[gfx].ao && !underNow; aoPass.scene = scene; } try { composer.render(); done = true; } catch(e){ composer = null; } }
   if (!done) renderer.render(scene, camera);

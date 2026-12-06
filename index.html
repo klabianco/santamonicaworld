@@ -530,7 +530,7 @@
 <div id="gadgetBar" class="gadgetbar" hidden></div>
 <div id="limbs" class="limbs" hidden>
   <div id="stickPad" class="stickpad" aria-label="Joystick: drag to swim"><div id="stickKnob" class="knob"></div></div>
-  <div class="rightbtns"><button class="limb mbar" id="mbarL" type="button" hidden>🖐️ L<small>A / Q</small></button><button class="limb mbar" id="mbarR" type="button" hidden>🤚 R<small>D / E</small></button><button class="limb mbardrop" id="mbarDrop" type="button" hidden>Drop<small>Space</small></button><button class="limb stroke" id="strokeBtn" type="button" hidden>Stroke<small>on the beat</small></button><button class="limb jump" id="sonarBtn" type="button" hidden>Sonar<small>P</small></button><button class="limb jump" id="surfBtn" type="button" hidden>Surf<small>B · board</small></button><button class="limb jump" id="jumpBtn" type="button" hidden>Jump<small>J</small></button><button class="limb jump gadgetuse" id="gadgetUse" type="button" hidden>Use<small>F</small></button><button class="limb jump" id="upBtn" type="button" hidden>Up<small>hold</small></button><button class="limb jump" id="hornBtn" type="button" hidden>Horn<small>H</small></button><button class="limb dive" id="diveBtn" type="button">Dive<small>hold</small></button></div>
+  <div class="rightbtns"><button class="limb mbar" id="mbarL" type="button" hidden>🖐️ L<small>A / Q</small></button><button class="limb mbar" id="mbarR" type="button" hidden>🤚 R<small>D / E</small></button><button class="limb mbardrop" id="mbarDrop" type="button" hidden>Drop<small>Space</small></button><button class="limb stroke" id="strokeBtn" type="button" hidden>Stroke<small>on the beat</small></button><button class="limb jump" id="sonarBtn" type="button" hidden>Sonar<small>P</small></button><button class="limb jump" id="surfBtn" type="button" hidden>Surf<small>B · board</small></button><button class="limb jump" id="jumpBtn" type="button" hidden>Fly<small>hold J</small></button><button class="limb jump gadgetuse" id="gadgetUse" type="button" hidden>Use<small>F</small></button><button class="limb jump" id="upBtn" type="button" hidden>Up<small>hold</small></button><button class="limb jump" id="hornBtn" type="button" hidden>Horn<small>H</small></button><button class="limb dive" id="diveBtn" type="button">Dive<small>hold</small></button></div>
 </div>
 <div id="actStack" class="actstack">
 <button id="rideBtn" class="ridebtn" type="button" hidden>Ride the dolphin<small>E</small></button>
@@ -1094,10 +1094,9 @@ addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT' 
   if (QUESTS_ENABLED && k === 'q' && !e.repeat && mode === 'ocean'){ if ($('questPanel').hidden) openQuests(); else closeQuests(); }
   if (QUESTS_ENABLED && k === 'l' && !e.repeat && mode === 'ocean'){ if ($('leaguePanel').hidden) openLeague(); else closeLeague(); }
   if (k === 'c' && playing() && !paused) nextView();
-  if (k === 'j' && !e.repeat) jumpKey();
+  if (k === 'j' && !e.repeat && flyAlt()) jumpKey();   // (skating, the swings and bars: J still does those)
   if (k === 'b' && !e.repeat && !paused) toggleSurf();
-  if (/^[1-3]$/.test(k) && !e.repeat && mode === 'ocean' && !paused){ const id = ownedGadgets()[+k - 1]; if (id) holdGadget(id); }
-  if (k === 'f' && heldGadget){ gadgetHeld = true; $('gadgetUse').classList.add('on'); }
+  if ((k === 'f' || (k === 'j' && !flyAlt())) && mode === 'ocean' && !paused) flyHeld = true;   // (J or F: hold to fly)
   else if (k === 'f' && !e.repeat && mode === 'ocean') carKey();
   if (k === 'h' && !e.repeat && mode === 'ocean') horn();
   if (k === 'p' && !e.repeat) sonarPing();
@@ -1130,7 +1129,7 @@ function closeTopWindow(){
 // tap anywhere outside a window (on the dark backdrop around it) to close it, like Escape
 for (const id of ['shopPanel', 'leaguePanel', 'questPanel', 'mapPanel', 'boatPanel', 'arcadePanel', 'phonePanel', 'clonePanel', 'codePanel', 'swimPanel', 'loginPanel', 'movePanel', 'panel', 'choose'])
   $(id).addEventListener('click', e => { if (e.target === e.currentTarget) closeTopWindow(); });
-addEventListener('keyup', e => { const uk = e.key.toLowerCase(); keys[uk] = false; if (uk === 'f'){ gadgetHeld = false; $('gadgetUse').classList.remove('on'); }
+addEventListener('keyup', e => { const uk = e.key.toLowerCase(); keys[uk] = false; if (uk === 'f' || uk === 'j'){ gadgetHeld = false; flyHeld = false; }
   if (ocean?.workout?.k === 'mbar'){ if (uk === 'a' || uk === 'q') mbarKey('L', false); if (uk === 'd' || uk === 'e') mbarKey('R', false); } });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (typeof mbarBtn !== 'undefined'){ mbarBtn.L = mbarBtn.R = false; } });
 const ptr = { x:0, y:0, down:false, id: null }, touchPts = new Map(); let pinchD = 0;   // (fingers on the screen, for pinching)
@@ -1346,7 +1345,7 @@ const legendTiers = () => save.legend || 0;
 const maxLv = it => it.inf ? Infinity : it.lv.length + (it.legend ? legendTiers() : 0);
 const SPEED_GEAR = ['fins', 'turbotail', 'flippers', 'paws'], BREATH_GEAR = ['snorkel', 'blowhole', 'bubblefur'];   // (Deep Lungs multiplies instead)
 // the shop is grouped by what gear does (all of it works for every animal); `who` only says which animal's model shows looks-only gear
-const SHOP_GROUPS = [['Found in secret places', ['springfins']], ['Jumping', ['doublejump']], ['Gadgets', ['paraglider', 'grapple', 'jetpack']], ['Boosters', ['turbo']], ['Go faster', ['fins', 'turbotail', 'flippers', 'paws']],
+const SHOP_GROUPS = [['Found in secret places', ['springfins']], ['Boosters', ['turbo']], ['Go faster', ['fins', 'turbotail', 'flippers', 'paws']],
   ['Hold your breath longer', ['snorkel', 'blowhole', 'bubblefur', 'lungs', 'scuba']], ['Special powers', ['magnet', 'chestmag', 'pouch', 'armor', 'sonar', 'light', 'whiskers', 'rocketfin']],
   ['Just for looks', ['goldcap', 'rainbow', 'crown', 'bowtie']], ['Boats & submarines', ['kayak', 'canoe', 'sailboat', 'motorboat', 'sub', 'ship']]];
 // the level you own (0 = not bought); older saves only listed gear in save.gear, which counts as level 1
@@ -2019,12 +2018,19 @@ function updCannons(o, dt){
    ahead and zips you to land or a ship. Jetpack: hold Use to fly (fuel refills when you land). */
 const GADGETS = ['paraglider', 'grapple', 'jetpack'];
 let heldGadget = null, gadgetHeld = false;   // gadgetHeld: the Use button (or F) is down right now
+/* Flying (Dec 2026, Kevin): no Jump button and no gadget bar. Everyone can fly: hold Fly (or J / F) and the jetpack goes on and lifts you,
+   from land or water; let go in the air and the glider opens and you float down, steering with the stick. Not indoors (shops, homes,
+   the Finisterra house), not on a ship or in anything you ride. On the ice, the swings and the bars the same button still does those. */
+let flyHeld = false;
+const flyAlt = () => { const o = ocean; return !!o && (!!o.skating || !!(o.workout && ['swing', 'hbar', 'rings', 'mbar'].includes(o.workout.k))); };
+function canFlyHere(o){ return !(o.vehicle || o.ride || o.car || o.bike || o.workout || o.sleeping || o.sitting != null || o.bison || o.grapple || o.onShip || o.onBoat || o.climb || o.inHouse || o.inCasino || o.skating)
+  && !(o.onLand && (anyRoomAt(o.x, o.y, true) || inHomeBuilding(o))); }
 const ownedGadgets = () => GADGETS.filter(id => ownedLv(id));
 function renderGadgetBar(){
   const bar = $('gadgetBar'), mine = ownedGadgets(); if (heldGadget && !mine.includes(heldGadget)) heldGadget = null;
-  bar.hidden = !mine.length || mode !== 'ocean';
+  bar.hidden = true;   // (Dec 2026, Kevin: no 1-2-3 bar; everyone flies with Fly, and letting go in the air glides)
   bar.innerHTML = mine.map((id, i) => { const it = SHOP.find(x => x.id === id); return `<button class="gslot${id === heldGadget ? ' on' : ''}" type="button" data-g="${id}" aria-label="${it.name}"><small>${i + 1}</small>${it.icon}</button>`; }).join('');
-  const u = $('gadgetUse'); u.hidden = !heldGadget || mode !== 'ocean'; if (heldGadget) u.firstChild.textContent = heldGadget === 'jetpack' ? 'Fly' : heldGadget === 'grapple' ? 'Shoot' : 'Glide'; }
+  const u = $('gadgetUse'); u.hidden = true; if (heldGadget) u.firstChild.textContent = heldGadget === 'jetpack' ? 'Fly' : heldGadget === 'grapple' ? 'Shoot' : 'Glide'; }
 function holdGadget(id){ heldGadget = heldGadget === id ? null : id; sfx(heldGadget ? 700 : 400, .06, 'triangle', .04); renderGadgetBar();
   if (heldGadget && !ocean?.gadgetTold?.[heldGadget]){ (ocean.gadgetTold = ocean.gadgetTold || {})[heldGadget] = true;
     coach({ paraglider: 'Paraglider: jump high (dolphin jump, jetpack, or climb something tall), then tap Glide to float down.', grapple: 'Grappling hook: face land and tap Shoot. It zips you there!',
@@ -2039,9 +2045,11 @@ function gadgetStep(o, dt){
   const inAir = o.jumpY > 0, busy = o.vehicle || o.ride || o.onBoat || o.sleeping || o.sitting != null || o.bison || o.grapple;
   if (!inAir && !o.jetOn) o.fuel = Math.min(6, (o.fuel ?? 6) + dt*1.5);   // refuel on the ground or in the water
   o.jetOn = false;
-  if (heldGadget === 'jetpack' && gadgetHeld && !busy && (o.fuel ?? 6) > 0){
-    if (!inAir){ if (o.onShip || o.inHouse || o.inCasino || o.climb) return; o.jumpY = o.onLand ? Math.max(.1, groundAt(o.x, o.y) + .1) : .05; o.jumpV = 3; o.onLand = false; o.depth = 0; o.vd = 0; sfx(160, .4, 'sawtooth', .05, 0, 300); }
-    o.jetOn = true; o.fuel = 6; }   // (the jetpack never runs out)
+  if (flyHeld && (inAir || canFlyHere(o))){
+    if (!inAir){ o.jumpY = o.onLand ? Math.max(.1, groundAt(o.x, o.y) + .1) : .05; o.jumpV = 3; o.onLand = false; o.depth = 0; o.vd = 0; sfx(160, .4, 'sawtooth', .05, 0, 300); }
+    o.jetOn = true; o.glide = false; o.flew = true; o.fuel = 6; }   // (the jetpack never runs out)
+  else if (o.flew && inAir && !o.glide){ o.glide = true; sfx(500, .2, 'sine', .05, 0, 200); }   // let go up there: the glider opens
+  if (!inAir) o.flew = false;
   if (!tap || busy) return;
   if (heldGadget === 'paraglider'){
     if (o.climb && o.climb.h >= o.climb.top - .1){   // from the crow's nest: take off!
@@ -2070,6 +2078,22 @@ function grappleStep(o, dt){
     else { o.onShip = false; o.onBoat = null; o.onLand = true; o.climb = null; } } }
 // the paraglider canopy, the jetpack's flame and the grappling rope, drawn around you
 let gadgetFx = null;
+// the jetpack (two silver tanks on your back, the flame under them) and the glider, in a frame where +x is the way you face
+function makeJetpack(){ const g = new THREE.Group(), tk = std(0xc9ced3, .35, .6), strap = std(0x2b2f33, .7);
+  for (const z of [-.11, .11]){ const c = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .46, 12), tk); c.position.set(-.26, .28, z); g.add(c);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(.09, 12, 6, 0, TAU, 0, Math.PI/2), std(0xe53935, .5)); cap.position.set(-.26, .51, z); g.add(cap);
+    const noz = new THREE.Mesh(new THREE.CylinderGeometry(.05, .07, .08, 10), strap); noz.position.set(-.26, .01, z); g.add(noz); }
+  const pl = new THREE.Mesh(new THREE.BoxGeometry(.06, .36, .3), strap); pl.position.set(-.19, .3, 0); g.add(pl);
+  const fl = new THREE.Mesh(new THREE.ConeGeometry(.12, .55, 10), new THREE.MeshBasicMaterial({ color: 0xffa020, transparent: true, opacity: .85 })); fl.rotation.x = Math.PI; fl.position.set(-.26, -.3, 0); g.add(fl); g.userData.flame = fl;
+  return g; }
+function makeCanopy(){ const g = new THREE.Group();
+  const cm = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 8, 0, TAU, 0, Math.PI/2), new THREE.MeshStandardMaterial({ color: 0xff6f59, side: THREE.DoubleSide, roughness: .7 })); cm.scale.set(.9, .35, 2.2); g.add(cm);
+  for (let i = 0; i < 3; i++){ const st = new THREE.Mesh(new THREE.BoxGeometry(.05, .06, 4.4), std([0xffffff, 0xffc53d, 0x3c78d8][i], .6)); st.position.set(-.5 + i*.5, .3 - Math.abs(i - 1)*.08, 0); g.add(st); }
+  for (const z of [-1.8, 1.8]){ const l = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, 2.1, 4), std(0xeeeeee, .5)); l.position.set(0, -1, z*.5); l.rotation.x = z > 0 ? -.45 : .45; g.add(l); }
+  return g; }
+function placeFlyGear(jet, can, flying, gliding, px, py, pz, ang){   // (yours and other players', the same way)
+  if (jet){ jet.visible = flying || gliding; if (jet.visible){ jet.position.set(px, py, pz); jet.rotation.set(0, -ang, 0); jet.userData.flame.visible = flying; if (flying) jet.userData.flame.scale.y = .8 + Math.random()*.5; } }
+  if (can){ can.visible = gliding; if (gliding){ can.position.set(px, py + 2.3, pz); can.rotation.set(0, -ang, 0); } } }
 function drawGadgets(o, px, py, pz){
   if (!gadgetFx){ const g = gadgetFx = { canopy: new THREE.Group(), flame: new THREE.Mesh(new THREE.ConeGeometry(.16, .6, 10), new THREE.MeshBasicMaterial({ color: 0xffa020, transparent: true, opacity: .85 })),
       rope: new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0x3a2a1a })), hook: new THREE.Mesh(new THREE.TorusGeometry(.14, .04, 6, 12, Math.PI*1.4), std(0x888888, .3, .8)) };
@@ -2078,8 +2102,8 @@ function drawGadgets(o, px, py, pz){
     for (const z of [-1.8, 1.8]){ const l = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, 2.1, 4), std(0xeeeeee, .5)); l.position.set(0, -1, z*.5); l.rotation.x = z > 0 ? -.45 : .45; g.canopy.add(l); }
     g.flame.rotation.x = Math.PI; for (const m of [g.canopy, g.flame, g.rope, g.hook]){ m.visible = false; oceanScene.add(m); } }
   const g = gadgetFx;
-  g.canopy.visible = !!o.glide && o.jumpY > 0; if (g.canopy.visible){ g.canopy.position.set(px, py + 2.3, pz); g.canopy.rotation.set(0, -o.ang, 0); }
-  g.flame.visible = !!o.jetOn; if (g.flame.visible){ g.flame.position.set(px, py - .45, pz); g.flame.scale.y = .8 + Math.random()*.5; }
+  if (!g.jet){ g.jet = makeJetpack(); g.jet.visible = false; oceanScene.add(g.jet); }
+  g.flame.visible = false; placeFlyGear(g.jet, g.canopy, !!o.jetOn, !!o.glide && o.jumpY > 0, px, py, pz, o.ang);
   g.rope.visible = g.hook.visible = !!o.grapple;
   if (o.grapple){ const gr = o.grapple, f = gr.hit ? (gr.t < .25 ? gr.t/.25 : 1) : Math.min(1, gr.t/.3)*(gr.t > .3 ? Math.max(0, 1 - (gr.t - .3)/.25) : 1);
     const hx = gr.hit ? lerp(px, gr.hit.x*U, f) : px + gr.fx*25*f, hz = gr.hit ? lerp(pz, gr.hit.y*U, f) : pz + gr.fy*25*f, hy = gr.hit ? lerp(py + .8, gr.hit.h, f) : py + .8;
@@ -2123,7 +2147,9 @@ function jumpStep(o, dt){
     for (let i=0;i<18;i++) bubble(o.x + fx*20 + (Math.random()-.5)*40, o.y + fy*20 + (Math.random()-.5)*40, (Math.random()-.5)*60, (Math.random()-.5)*60); }
   return true;
 }
-$('jumpBtn').addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); jumpKey(); });
+{ const jb = $('jumpBtn'), on = v => { flyHeld = v; jb.classList.toggle('on', v); };
+  jb.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); if (flyAlt()){ jumpKey(); return; } on(true); try { jb.setPointerCapture(e.pointerId); } catch(_){} });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) jb.addEventListener(ev, () => on(false)); }
 $('hornBtn').addEventListener('pointerdown', e => { e.preventDefault(); horn(); });
 $('carBtn').onclick = () => { initAudio(); carKey(); };
 $('sonarBtn').addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); sonarPing(); });
@@ -4142,12 +4168,13 @@ function updOcean(dt){
   { const cb = $('carBtn'), showC = !!o.car || !!carNear(o); if (cb.hidden === showC) cb.hidden = !showC;   // hop into a car / get out
     const ct = o.car ? 'Get out' : 'Drive the car'; if (cb.firstChild.textContent !== ct) cb.firstChild.textContent = ct;
     const hb = $('hornBtn'); if (hb.hidden === !!o.car) hb.hidden = !o.car;
-    const db = $('diveBtn'), onR = onRideNow() || o.workout?.k === 'mbar' || o.workout?.k === 'swing' || o.workout?.k === 'hbar' || o.workout?.k === 'rings'; if (mode === 'ocean' && db.hidden !== onR) db.hidden = onR;   /* nothing to dive or run with on a ride or bars */ const dt2 = o.car ? 'Drift' : o.onLand && onMainland(o.x, o.y) ? 'Run' : 'Dive'; if (db.firstChild.textContent !== dt2) db.firstChild.textContent = dt2;
+    const db = $('diveBtn'), onR = onRideNow() || o.workout?.k === 'mbar' || o.workout?.k === 'swing' || o.workout?.k === 'hbar' || o.workout?.k === 'rings' || o.jumpY > 0; if (mode === 'ocean' && db.hidden !== onR) db.hidden = onR;   /* nothing to dive or run with on a ride or bars, or up in the air flying */ const dt2 = o.car ? 'Drift' : o.onLand && onMainland(o.x, o.y) ? 'Run' : 'Dive'; if (db.firstChild.textContent !== dt2) db.firstChild.textContent = dt2;
     const onMb = o.workout?.k === 'mbar'; for (const id of ['mbarL', 'mbarR', 'mbarDrop']){ const el = $(id); if (el && el.hidden === onMb) el.hidden = !onMb; } }
   { const bb = $('boatBtn'), showBt = !!o.vehicle || (canBoard(o) && ownedBoats().length > 0); if (bb.hidden === showBt) bb.hidden = !showBt;
     const bt = o.vehicle ? 'Get out' : 'Boats'; if (bb.textContent !== bt) bb.textContent = bt;
     const ub = $('upBtn'), showU = !!VEH[o.vehicle]?.sub; if (ub.hidden === showU) ub.hidden = !showU; }
-  { const jb = $('jumpBtn'), showJ = (canJump() && !o.onLand && !o.ride && !o.vehicle) || !!o.skating || (o.onLand && !o.car && !o.bike && !o.workout && !o.vehicle) || (o.workout && (o.workout.k === 'swing' || o.workout.k === 'hbar' || o.workout.k === 'rings')) || (o.jumpY > 0 && hasGear('doublejump') && (o.jumps || 1) < 2); if (jb.hidden === showJ) jb.hidden = !showJ;
+  { const jb = $('jumpBtn'), alt = flyAlt(), showJ = alt || o.jumpY > 0 || canFlyHere(o); if (jb.hidden === showJ) jb.hidden = !showJ;
+    const lbl = !alt ? 'Fly' : o.skating ? 'Jump' : o.workout.k === 'swing' ? 'Jump off' : o.workout.k === 'mbar' ? 'Drop' : 'Pull up'; if (jb.firstChild.textContent !== lbl) jb.firstChild.textContent = lbl;
     const sb = $('sonarBtn'), showS = !o.onLand && !o.ride && !o.vehicle && hasGear('sonar'); if (sb.hidden === showS) sb.hidden = !showS; }
   const rb = $('rideBtn'), ladder = !o.vehicle && shipLadderNear(o), boat = !ladder && !o.vehicle && boatNear(o), bis = !o.bison && bisonNear(o), showRide = !!(o.ride || o.rideTarget || ladder || boat || o.onShip || o.onBoat || o.bison || bis);
   if (rb.hidden === showRide) rb.hidden = !showRide;
@@ -23255,8 +23282,8 @@ function render3D(dt){
     if (myPlayerTag) myPlayerTag.visible = false;
     if (!(ocean.hugT > time) && !((treat || ocean.workout || save.pet) && time - heartsAt < 2.6)) hideHearts(); if (bells && !ocean.workout) bells.visible = false; if (golfVis && ocean.workout?.k !== 'golf') golfVis.ball.visible = golfVis.line.visible = golfVis.club.visible = false; followSun(oceanSun, px, pz); updSpray(dt, wy);
     fpPitch = ocean.workout?.key === 'swing' && PARK_ANIM.swing ? PARK_ANIM.swing.pivot.rotation.z*.9 - .05 : ocean.workout?.pitch ? ocean.workout.pitch*.85 - .05 : ocean.onLand ? -.05 : (ocean.pitch || 0);   /* (on the Seaside Swing you tip back and forth with the bench) */ fpEye = ocean.car ? .55 : ocean.workout?.k === 'wheel' || ocean.workout?.k === 'coaster' || KID_RIDES[ocean.workout?.key] ? .25 : ocean.onLand ? 1.05 : .1; m.visible = camMode !== 'first' && !VEH[ocean.vehicle]?.hide && !ocean.car; updateGearLook(m, (!!ocean.onLand || !!ocean.landJump) && !ocean.onShip && !ocean.onBoat);   /* (a jump on land keeps your clothes on) */ updDiveLight(ocean.wIn ? 1 : Math.max(OC.dark, 1 - Math.exp(-dep/7)));   // how dark it is around you, 0 to 1
-    houseLook(ocean, dt); casinoLook(ocean, dt); houseItems(ocean, dt); camAir = ocean.onLand ? 0 : ocean.jumpY || 0; rideCamStep(dt);
-    placeCamera(px, ocean.car ? ocean.car.h + .6 : ocean.onLand ? (ocean.workout?.py != null ? ocean.workout.py + .6 : ocean.workout?.sy != null ? ocean.workout.sy + .6 : landY(ocean) + .6 + (ocean.climb?.h || 0)) : wy*.5*(1 - sub) - dep + (ocean.jumpY || 0)*.85, pz,   /* the camera rises with monkey bars, swings, slides and leaps */ ocean.ang, dt, mode === 'title' || mode === 'choose' ? 'title' : ocean.car ? 'car' : ocean.onShip || ocean.onBoat ? 'ship' : ocean.vehicle ? 'vehicle' : ocean.onLand && (ocean.inHouse || ocean.inCasino) ? 'house' : 'ocean', ocean.onLand ? 0 : sub, floorY(ocean.x, ocean.y) + .4); if (ocean.onLand) camOutOfBlocks(px, landY(ocean), pz); if (building) buildCamera();
+    houseLook(ocean, dt); casinoLook(ocean, dt); houseItems(ocean, dt); camAir = ocean.onLand ? 0 : Math.min(12, Math.max(0, (ocean.jumpY || 0) - Math.max(0, groundAt(ocean.x, ocean.y))));   // (height above the ground under you, not above the sea: flying from the Promenade, 25 m up, put the camera 18 m back) rideCamStep(dt);
+    placeCamera(px, ocean.car ? ocean.car.h + .6 : ocean.onLand ? (ocean.workout?.py != null ? ocean.workout.py + .6 : ocean.workout?.sy != null ? ocean.workout.sy + .6 : landY(ocean) + .6 + (ocean.climb?.h || 0)) : wy*.5*(1 - sub) - dep + (ocean.jumpY || 0)*(ocean.jetOn || ocean.glide || ocean.flew ? 1 : .85), pz,   /* the camera rises with monkey bars, swings, slides and leaps (all the way when flying: at .85, 49 m up it sat 7 m under you, looking at the street) */ ocean.ang, dt, mode === 'title' || mode === 'choose' ? 'title' : ocean.car ? 'car' : ocean.onShip || ocean.onBoat ? 'ship' : ocean.vehicle ? 'vehicle' : ocean.onLand && (ocean.inHouse || ocean.inCasino) ? 'house' : 'ocean', ocean.onLand ? 0 : sub, floorY(ocean.x, ocean.y) + .4); if (ocean.onLand) camOutOfBlocks(px, landY(ocean), pz); if (building) buildCamera();
     const cUnder = camera.position.y < waveH(camera.position.x, camera.position.z, OC.amp, 1) - .02;
     WATERU.under.value = cUnder ? 1 : 0; WATERU.tint.value.copy(OC.deep).lerp(OC.sh, .45).multiplyScalar(.9); WATERU.k.value = [.11, .22, .16, .11, .26, .15, .5][ocean.zone] || .15;
     underwaterLook(oceanScene, [oceanWater], cUnder, tmpC2.copy(OC.deep).lerp(OC.sh, .35).multiplyScalar(Math.exp(-dep*.09)*(ocean.wIn ? .45 : 1)), (OC.dark > .5 ? .14 : .075)*(hasGear('snorkel') ? .65 : 1), OC.fog, lerp(.0105, .0034, landFogK = lerp(landFogK, smooth(-80, 25, -coastS(ocean.x, ocean.y)*U), Math.min(1, dt*1.5)))*(1 + superK()*1.5)/(1 + (Math.max(0, camera.position.y - Math.max(0, landH(...landST(camera.position.x/U, camera.position.z/U))) - 6)/16)**1.6));   /* (the haze thins the higher you are: from the top of the Pacific Wheel or a rooftop you see the whole skyline) */   // (thinner over the land, so you can see down the streets)
@@ -23907,7 +23934,7 @@ function mpTick(dt){
     x: Math.round(o.x), y: Math.round(o.y), w: +m.position.y.toFixed(2), a: +o.ang.toFixed(2), p: +m.rotation.z.toFixed(2),
     l: o.workout?.k === 'sit' ? 4 : o.onShip ? 2 : o.onBoat ? 3 : o.onLand ? 1 : 0, d: +(o.depth || 0).toFixed(2),
     wr: ['shirt', 'shoes', 'shades'].map(k => save.wear?.[k] || '').concat(save.pet && !save.pet.atHome ? [`dog:${save.pet.breed}:${(save.pet.collar || '#e53935').replace('#','')}:${(save.pet.name || '').slice(0, 12)}`] : []).join('|').slice(0, 80), sf: o.surfing && !o.onLand && !o.vehicle && !o.ride ? 1 : 0,
-    ac: (o.car ? `car:${o.car.color}:${(+o.car.h || 0).toFixed(2)}` : o.vehicle ? `veh:${o.vehicle}` : o.sleeping ? 'sleep' : o.skating ? 'skate' : o.bike?.scooter ? `scoot:${o.bike.scooter}` : o.bike ? `bike:${o.bike.color}` : o.workout?.k === 'slide' ? `slide:${(o.workout.pitch || 0).toFixed(2)}:${o.workout.armsUp ? 1 : 0}` : o.workout?.k === 'mbar' ? `mbar:${o.workout.gripL >= 0 ? 1 : 0}:${o.workout.gripR >= 0 ? 1 : 0}:${(o.workout.theta || 0).toFixed(2)}` : o.workout?.k === 'swing' ? `swing:${(o.workout.theta || 0).toFixed(2)}` : (o.workout?.k === 'hbar' || o.workout?.k === 'rings') ? `pull:${(o.workout.pull || 0).toFixed(2)}` : o.dancing && !o.walking ? 'dance' : '').slice(0, 40) };
+    ac: (o.car ? `car:${o.car.color}:${(+o.car.h || 0).toFixed(2)}` : o.vehicle ? `veh:${o.vehicle}` : o.sleeping ? 'sleep' : o.skating ? 'skate' : o.bike?.scooter ? `scoot:${o.bike.scooter}` : o.bike ? `bike:${o.bike.color}` : o.workout?.k === 'slide' ? `slide:${(o.workout.pitch || 0).toFixed(2)}:${o.workout.armsUp ? 1 : 0}` : o.workout?.k === 'mbar' ? `mbar:${o.workout.gripL >= 0 ? 1 : 0}:${o.workout.gripR >= 0 ? 1 : 0}:${(o.workout.theta || 0).toFixed(2)}` : o.workout?.k === 'swing' ? `swing:${(o.workout.theta || 0).toFixed(2)}` : (o.workout?.k === 'hbar' || o.workout?.k === 'rings') ? `pull:${(o.workout.pull || 0).toFixed(2)}` : o.jetOn ? 'fly' : o.glide && o.jumpY > 0 ? 'glide' : o.dancing && !o.walking ? 'dance' : '').slice(0, 40) };
   { const rd = rideTagOf(o.workout); if (rd) me.rd = rd; }   // (on a ride: which ride, your seat and which go round, so everyone sees you in your seat)
   const key = JSON.stringify(me); if (key === mpLast && (mpSendT = step, (o.mpIdle = (o.mpIdle || 0) + step) < 4)) return;   // still: resend only now and then so you don't vanish
   o.mpIdle = 0; mpLast = key; mpSay({ ...me, t: { '.sv': 'timestamp' } });
@@ -23923,6 +23950,8 @@ function otherDoing(o, m, u, t, moving){ const ac = o.ac || '', i = ac.indexOf('
   else if (k === 'car'){ const [col, h] = arg.split(':'), c = prop(ac.replace(/:[^:]*$/, ''), () => makeCarModel(/^#|^\d/.test(col) ? (col[0] === '#' ? col : +col) : 0x888888)); const wr = walkRef; poseCar(c, o.sx, o.sy, +h || 0, o.sa, 0, 0); walkRef = wr; m.visible = false; }   // (they're inside: you see their car)
   else if (k === 'veh' && VEH[arg]){ const V = VEH[arg], g = prop(ac, () => buildVehicle(arg)); g.position.set(px, V.sub ? -(o.d || 0) : waveH(px, pz, OC.amp, 1) - .05, pz); g.rotation.set(0, -o.sa, 0, 'YXZ'); if (g.userData.prop) g.userData.prop.rotation.x += .3;
     if (V.hide) m.visible = false; else if (human){ poseWalk(m, 0, false); if (V.sit) for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = 1.5; u.legs[l].kn.rotation.z = -.3; } } }   // (in a kayak or canoe they sit; in the sub you only see the sub)
+  else if (k === 'fly' || k === 'glide'){ const g = prop(k, () => { const w = new THREE.Group(), j = makeJetpack(), c = makeCanopy(); w.add(j, c); w.userData.j = j; w.userData.c = c; return w; });
+    placeFlyGear(g.userData.j, g.userData.c, k === 'fly', k === 'glide', px, o.sw, pz, o.sa); }   // (their jetpack and glider, as they see them)
   else { prop('', null);
     if (k === 'sleep'){ m.rotation.order = 'YXZ'; m.rotation.set(human ? Math.PI : 0, -o.sa, 0); poseWalk(m, 0, false); }
     else if (k === 'skate' && human){ o.ph = (o.ph || 0) + (moving ? .1 : 0); poseWalk(m, o.ph, moving); u.arms.la.sh.rotation.set(0, 1.3, 0); u.arms.ra.sh.rotation.set(0, -1.3, 0); u.arms.la.el.rotation.set(0, 0, 0); u.arms.ra.el.rotation.set(0, 0, 0); }

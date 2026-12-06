@@ -506,13 +506,11 @@
 @keyframes ldShine{to{transform:translateX(100%)}}
 @media (prefers-reduced-motion:reduce){.ld-bar i::after{animation:none}}
   .ld-note{font-weight:800;font-size:15px;opacity:.85;margin:0}
-  .loading .btn{margin-top:18px}
 </style>
 
 <div id="loading" class="loading" role="status" aria-live="polite"><div class="ld-in">
-  <p class="kicker">Real places · real size</p><h1 class="name">Earth<em>skip</em></h1>
+  <h1 class="name">Earth<em>skip</em></h1>
   <div class="ld-bar"><i id="ldFill"></i></div><p class="ld-note" id="ldNote">Getting the beach ready…</p>
-  <button id="ldSkip" class="btn secondary" type="button" hidden>Start anyway</button>
 </div></div>
 <script>try { if (sessionStorage.getItem('smw.resume')){ document.getElementById('loading').hidden = true; const f = sessionStorage.getItem('smw.freeze'); sessionStorage.removeItem('smw.freeze');
   const d = document.createElement('div'); d.id = 'freeze'; d.style.cssText = 'position:fixed;inset:0;z-index:10000;background:#0b4f7c center/cover no-repeat;transition:opacity .5s' + (f ? ';background-image:url(' + f + ')' : ''); document.body.appendChild(d); } } catch(e){}</script>
@@ -574,7 +572,7 @@
 <div id="title" class="overlay" hidden>
   <div class="panel title">
     <div>
-      <p class="kicker">Real places · real size</p>
+      
       <h1 class="name">Earth<em>skip</em></h1>
     </div>
     <p class="explain">Walk the real Santa Monica, then teleport to San Francisco, Kyoto, the Getty and Disneyland. Try it before you go.</p>
@@ -22921,7 +22919,7 @@ const TEX = {}, MODELS = {};
 let assetsDone = 0, assetsTotal = 0, buoys = [];
 function assetNote(){ const n = $('loadNote'); if (n) n.textContent = assetsDone < assetsTotal ? `Loading the real sky and 3D models… ${Math.round(assetsDone/assetsTotal*100)}%` : ''; loadingStep(); }
 // The loading screen stays up until everything's in: the sky, the textures and the 3D models, the fonts, and a few frames of the world drawn behind it.
-// (On a slow connection a Start anyway button shows up after a while, and after 45 seconds it goes away by itself.)
+// (On a slow connection it goes away by itself after 45 seconds.)
 let framesDrawn = 0, loadGone = false, fontsOK = false; const loadT0 = performance.now();
 if (document.getElementById('freeze')){ loadGone = true; loadStage('title'); setTimeout(() => resumeAfterUpdate(), 0); }   // (back from an update: no loading screen, straight back where you were)
 document.fonts?.ready.then(() => { fontsOK = true; loadingStep(); }).catch(() => { fontsOK = true; });
@@ -22931,12 +22929,10 @@ function loadingStep(){ if (loadGone) return; const secs = (performance.now() - 
   const p = Math.min(1, .82*pb + (shaderWarm === 2 ? .13 : 0) + (worldDone && framesDrawn > 1 ? .05 : 0));
   $('ldFill').style.width = Math.round(6 + p*94) + '%';
   const say = LOAD_SAY[Math.min(LOAD_SAY.length - 1, Math.floor(p*LOAD_SAY.length))]; if ($('ldNote').textContent !== say) $('ldNote').textContent = say;
-  if (secs > 10 && $('ldSkip').hidden) $('ldSkip').hidden = false;
   if ((worldDone && framesDrawn > 1 && shaderWarm !== 1) || secs > 45) hideLoading(); }
 function hideLoading(){ if (loadGone) return; loadGone = true; loadStage('title'); $('ldFill').style.width = '100%';
   if (typeof trackOnce === 'function'){ const ms = Math.round(performance.now() - loadT0); TRACK_STATE.loadMs = ms; trackOnce('fn_loaded', { load_ms: ms }); trackOnce(ms < 3000 ? 'ld_0_3s' : ms < 6000 ? 'ld_3_6s' : ms < 10000 ? 'ld_6_10s' : ms < 20000 ? 'ld_10_20s' : 'ld_20s_plus'); }
   const el = $('loading'); bootIntoGame(); setTimeout(() => el.classList.add('gone'), 150); setTimeout(() => { el.hidden = true; }, 600); }
-$('ldSkip').onclick = hideLoading;
 function loadAssets(){
   const hdr = new RGBELoader(), gl = new GLTFLoader(), tl = new THREE.TextureLoader();
   // (binary files carry a .wasm name only so the host serves them byte-for-byte; they're ordinary .glb / .hdr files)

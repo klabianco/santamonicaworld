@@ -3608,6 +3608,7 @@ function landName(x, y){
   if (s > 660 && s < 762 && t > 478 && t < 626) return 'Historic Belmar Park';
   if (Math.hypot(s - 166.1, t - 690.7) < 7) return 'The Ink Well';
   if (s > 518 && s < 563 && t > 1404 && t < 1426) return 'Ocean Park Library';
+  if (s > 446 && s < 472 && t > 1899 && t < 1963) return 'The old Transfer Station';
   if (t < -2500) return 'Malibu'; if (inShelterArea(s, t)) return 'Santa Monica Animal Shelter'; if (s > 2600) return 'Bergamot Station'; if (s > 1260 && s < 2600) return 'the E Line'; if (t > 5100) return 'Palos Verdes'; if (t > 4250 && t < 4420 && VPIER.poly && vpierAt(s, t)) return 'the Venice Fishing Pier'; if (t > 200 && s > -30) return t < 2100 ? 'Ocean Park' : SOUTHP.segs.length && canalD(s, t) < 60 ? 'the Venice Canals' : s < 330 ? 'Venice Beach' : 'Venice'; if (t > 200) return 'Palos Verdes';
   if (s > HOME_APT.front - HOME_APT.steps - .2 && s < HOME_APT.front + HOME_APT.deep && Math.abs(t - HOME_APT.mid) < HOME_APT.len/2 + .3) return '3rd Street';
   if (onPierDeck(s, t)) return s > PIER_L.s1 ? 'The Pier Bridge' : 'Santa Monica Pier';
@@ -5944,6 +5945,35 @@ function buildOPLib(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r
   addSolid(533.8, 1414, 7.5); addSolid(552.3, 1416, 7.5);
   g.add(grp); mergeStatic(grp);
   const p = palm(9); p.position.set(...P3(535.5, 1424.6, landH(535.5, 1424.6))); g.add(p); }
+/* The old Santa Monica transfer station (174 Kinney St at Neilson Way, 1909), where the Pacific Electric's standard-gauge and narrow-gauge
+   streetcars met; Enterprise Fish Co. from 1979 to 2020. From the Commons photo "Santa Monica transfer station, July 2017": one story of red
+   brick, the front on Kinney St stepped up in three parts between tall pilasters with blue caps, a big window each side of the door; the
+   long side on Neilson Way with a red tile coping, small barred windows and clipped hedges; white rooms with blue trim set back on the roof.
+   The restaurant's signs are left off (it closed). (Guesses: heights, the rooftop rooms' size, the back and the south end) */
+const PE_XFER = [{ s: 449.8, t0: 1902.6, skip: true, name: 'Transfer station' }];
+function buildXfer(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .85, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const S0 = 449.8, S1 = 469.8, T0 = 1902.6, T1 = 1961.6, G = landH(460, 1930) - .1, BR = 0x9a4b36, BD = 0x8a4130;
+  const bx = (a, b, c, d, y0, y1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), typeof hex === 'number' ? mat(hex) : hex); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const brick = new THREE.MeshStandardMaterial({ roughness: .9, map: canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#c9b8a4'; x.fillRect(0, 0, w, h); for (let r = 0; r < 16; r++) for (let c = -1; c < 5; c++){ const R = (r*7 + c*13) % 5; x.fillStyle = ['#9b4a35', '#a3533b', '#8f432f', '#a85a40', '#94462f'][R]; x.fillRect(c*32 + (r % 2)*16 + 1, r*8 + 1, 30, 6); } }) });
+  brick.map.repeat.set(12, 3);
+  // the body and its tile coping along Neilson Way and the back
+  bx(S0, S1, T0 + .4, T1, 0, 4.6, brick); bx(S0 + .02, S1 - .02, T0 + .42, T1 - .02, 4.57, 4.64, 0x6d6a66); bx(S0 - .35, S0 + .5, T0 + 4, T1, 4.45, 4.75, 0xb4573c); bx(S0 - .2, S1, T1 - .5, T1 + .2, 4.45, 4.75, 0xb4573c);
+  for (const t of [1912, 1931, 1950]){ bx(S0 - .06, S0, t, t + 1.6, 1.4, 2.8, 0x2a2a2a); for (let k = 0; k < 5; k++) bx(S0 - .1, S0 - .06, t + .2 + k*.3, t + .25 + k*.3, 1.4, 2.8, 0x55524e); }
+  // the front on Kinney St: east part, pilaster, middle part with the door, the tall pilaster, west part, the corner pier
+  const F0 = T0 - .2, F1 = T0 + .5;
+    for (const [a, b, h, c] of [[465.3, S1, 6.0, BR], [S1 - .8, S1, 6.4, BD], [464.3, 465.3, 8.3, BD], [459.3, 464.3, 7.3, BR], [460.8, 462.8, 7.75, BR], [458.3, 459.3, 9.2, BD], [451.0, 458.3, 6.6, BR], [S0 - .2, 451.0, 7.0, BD]]) { bx(a, b, F0 - (c === BD ? .25 : 0), F1, 0, h, c === BR ? brick : c); bx(a + .01, b - .01, F0 - (c === BD ? .24 : -.01), F1 - .01, h - .03, h + .06, BD); }
+  for (const [a, b, h] of [[465.3, S1, 6.0], [459.3, 464.3, 7.3], [451.0, 458.3, 6.6]]) bx(a, b, F0 - .12, F0, h - .35, h - .2, BD);   // (a brick band under each parapet)
+  for (const [s, h] of [[464.8, 8.3], [458.8, 9.2]]){ const cap = new THREE.Mesh(new THREE.CylinderGeometry(.32, .36, .75, 14), mat(0x2f6fb3, .4, .3)); cap.position.set(...P3(s, F0 - .1, G + h + .37)); grp.add(cap); const top = new THREE.Mesh(new THREE.SphereGeometry(.2, 10, 6), mat(0x2f6fb3, .4, .3)); top.position.set(...P3(s, F0 - .1, G + h + .8)); grp.add(top); }
+  bx(466.0, 468.6, F0 - .06, F0, .9, 3.6, 0x1f262b); bx(452.4, 457.0, F0 - .06, F0, .8, 3.9, 0x1f262b);   // (the two big windows)
+  bx(460.6, 463.0, F0 - .06, F0, 0, 3.2, 0x2a1f18); bx(460.2, 463.4, F0 - .7, F0, 3.3, 3.45, 0x9a6a45);   // (the door and its little copper awning)
+  bx(451.8, 469.4, F0 - 1.1, F0 - .2, 0, .45, 0x6e6a62);   // (the planter along the front)
+  { const R = mulberry(1909), leaf = mat(0x5e8a3e, .9); for (let i = 0; i < 12; i++){ const s = 452.3 + R()*16.6; if (s > 460 && s < 463.6) continue; const b = new THREE.Mesh(new THREE.IcosahedronGeometry(.3 + R()*.2, 0), leaf); b.position.set(...P3(s, F0 - .65, G + .7)); grp.add(b); } }
+  // the clipped hedges along Neilson Way
+  for (let t = 1914; t < 1958; t += 5.2) bx(S0 - 1.4, S0 - .2, t, t + 4.6, 0, 2.5, 0x4d7f37);
+  // the white rooms with blue trim on the roof, set back from both streets
+  for (const [a, b, c, d, h] of [[454.5, 467.5, 1909, 1924, 7.4], [455, 466, 1929, 1941, 7.0]]){ bx(a, b, c, d, 4.6, h, 0xefefea); bx(a - .15, b + .15, c - .15, d + .15, h - .25, h, 0x3d63a8); bx(a - .1, b + .1, c - .1, d + .1, h, h + .12, 0xcfd0cc); bx(a - .04, b + .04, c + 1, d - 1, h - 1.9, h - .5, 0x2d3a46); for (let t = c + 1; t <= d - 1; t += 1.6) bx(a - .07, a, t - .05, t + .05, h - 1.9, h - .5, 0x3d63a8); }
+  addSolid(459.8, 1915, 10); addSolid(459.8, 1935, 10); addSolid(459.8, 1952, 10);
+  g.add(grp); mergeStatic(grp); }
 /* The Binoculars Building (340 Main St, Venice; Frank Gehry with Claes Oldenburg and Coosje van Bruggen, 1991, built for Chiat/Day, Google's
    Los Angeles office since 2011), from Commons photos ("Binoculars Building", "ChiatDay Gehry", "052607-007-Chiat-Day-wide"): on Main St,
    north to south, the white "boat" wing with its bowed front and ribbon windows, the giant dark gray binoculars (cars drive in between
@@ -12024,7 +12054,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     if (inSMP(sc, tc)){ b.noRoof = true; continue; }
     if (sc > 2600 && b.k === 3 && b.h < 9){ extrude(b.p, b.base, b.top, [0xb7bcbf, 0xa9aeb1, 0xc4c6c4, 0x9fa6aa][hashOf(b) % 4], 0x8e9396, true); continue; }   // (Bergamot Station: the old rail-yard warehouses, gray corrugated metal, no windows)
     if (BY_HAND.has(b.name) || (b.look && b.look.s === 192 && b.look.t === 132)){ b.noRoof = true; continue; }   // (Casa del Mar, Shutters and the lifeguard headquarters: see buildBeachHotels)
-    { const lk = [...OCEAN_S, ...PIERSIDE, ...VENICE_LM, ...EDGEMAR, ...OPLIB].find(L => Math.abs(L.s - s0) < 1.2 && Math.abs(L.t0 - t0) < 1.2); if (lk){ if (lk.skip){ b.noRoof = true; continue; } if (lk.ht) b.roofY = b.top - b.h + lk.ht; extrude(b.p, b.base, lk.ht ? b.top - b.h + lk.ht : b.top, lk.c, lk.roof ?? null, !lk.win); continue; } }   // (Ocean Avenue South and Ocean Lodge: before the civic-center looks, see buildOceanS)
+    { const lk = [...OCEAN_S, ...PIERSIDE, ...VENICE_LM, ...EDGEMAR, ...OPLIB, ...PE_XFER].find(L => Math.abs(L.s - s0) < 1.2 && Math.abs(L.t0 - t0) < 1.2); if (lk){ if (lk.skip){ b.noRoof = true; continue; } if (lk.ht) b.roofY = b.top - b.h + lk.ht; extrude(b.p, b.base, lk.ht ? b.top - b.h + lk.ht : b.top, lk.c, lk.roof ?? null, !lk.win); continue; } }   // (Ocean Avenue South and Ocean Lodge: before the civic-center looks, see buildOceanS)
     if (b.look){ extrude(b.p, b.base + (b.look.lift || 0), b.top, b.look.wall, b.look.roof, b.look.plain, b.fair ? (a, c) => { const ms = (a[0] + c[0])/2, mt = (a[1] + c[1])/2; return inFairLobby(ms, mt) && Math.abs(mt - FAIR.fig[2]) > .6; } : null); continue; }   // (the Civic Center and the beach hotels, in their real colors)
     { const H = OCEAN_HOTELS.find(H => Math.abs(s0 - H.box[0]) < 1.5 && Math.abs(t0 - H.box[1]) < 1.5); if (H){ if (H.ht) b.roofY = b.base + H.ht; extrude(H.round ? roundCorner(b.p, H.round) : b.p, b.base, H.ht ? b.base + H.ht : b.top, H.c, H.c, true); continue; } }   // (the Georgian and the Shangri-La: see buildOceanHotels)
     { const W = W100.find(W => Math.abs(s0 - W.box[0]) < 1.5 && Math.abs(t0 - W.box[1]) < 1.5); if (W){ extrude(W.r ? roundRect(W.box, W.r) : b.p, b.base, b.top, 0xf4f4f1, 0xdcdad4, true); continue; } }   // (100 Wilshire: white, its window ribbons in buildW100)
@@ -12285,7 +12315,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   defer((cg, atC, instC) => { buildReedPark(cg, P3, instC); buildStMonica(cg, P3); buildProper(cg, P3); build631(cg, P3); });
   defer(cg => { buildFire1(cg, P3); buildHistMuseum(cg, P3); buildPostOffice(cg, P3); buildWilGlass(cg, P3); buildAnimalShelter(cg, P3); });
   defer(cg => { buildGold(cg, P3); buildNBeach(cg, P3); buildShores(cg, P3); buildWindward(cg, P3); });
-  defer(cg => { buildSkatepark(cg, P3); buildMBV(cg, P3); buildVPlay(cg, P3); buildBino(cg, P3); buildClown(cg, P3); buildEdgemar(cg, P3); buildOPLib(cg, P3); buildLots(cg, P3); });
+  defer(cg => { buildSkatepark(cg, P3); buildMBV(cg, P3); buildVPlay(cg, P3); buildBino(cg, P3); buildClown(cg, P3); buildEdgemar(cg, P3); buildOPLib(cg, P3); buildXfer(cg, P3); buildLots(cg, P3); });
   defer(cg => { buildBeachHotels(cg, P3); buildOceanHotels(cg, P3); buildClockTower(cg, P3); buildSMBlvd(cg, P3); buildO1299(cg, P3); buildShore(cg, P3); });
   defer(cg => { buildGulls(cg); buildAir(cg); buildBBB(cg); buildVball(cg, P3); buildBeachBits(cg, P3); buildBikeways(cg, P3); });
   // ---- street signs at every corner downtown: Ocean Ave, 2nd, 3rd (the Promenade), 4th, 5th, 6th and 7th, at each cross street from Colorado to Montana ----

@@ -7169,7 +7169,7 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
         }
         const u0 = cx/2048, u1 = (cx + 256)/2048, v0 = 1 - (cy + 64)/2048, v1 = 1 - cy/2048;
         pos.push(...cA, ...cB, ...cC, ...cA, ...cC, ...cD); uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1); });
-      cv.__text = 2; const tex = new THREE.CanvasTexture(shrinkCanvas(cv)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAXANI; if (LOWMEM) LEANTEX.push(tex); const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }))); }
+      cv.__text = 2; const tex = new THREE.CanvasTexture(shrinkCanvas(cv)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAXANI; if (LOWMEM) LEANTEX.add(tex); const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }))); }
     pk.shops = list; }
   // Kiyomizu-dera's stage (butai): about 13 m over the slope, some 200 m² of hinoki boards on a lattice of 18 tall zelkova pillars tied with beams, no nails (the temple's own figures)
   if (pk.id === 'core'){ const sx = (135.785024 - 135.775)*91188, sy = (34.994665 - 35)*110940; let hall = null, bd = 60; for (const b of pk.blds){ const cx = (b.box[0] + b.box[2])/2, cy = (b.box[1] + b.box[3])/2, d = Math.hypot(cx - sx, cy - sy); if (b.k === 'temple' && (b.box[2] - b.box[0])*(b.box[3] - b.box[1]) > 600 && d < bd){ bd = d; hall = b; } }

@@ -10695,11 +10695,27 @@ function buildBergamot(g, P3){ const B = SOUTHP.box; if (!B) return; const c = n
   if (best){ const p = best.p, cum = [0]; for (let i = 1; i < p.length; i++) cum.push(cum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); BERG.path = { p, cum, L: best.L };
     let sd = 0, bd = 1e9; for (let i = 0; i < p.length - 1; i++) for (let f = 0; f <= 1; f += .05){ const s = lerp(p[i][0], p[i + 1][0], f), t = lerp(p[i][1], p[i + 1][1], f), d = Math.hypot(s - BERG.station[0], t - BERG.station[1]); if (d < bd){ bd = d; sd = cum[i] + f*(cum[i + 1] - cum[i]); } }
     BERG.stopD = sd; BERG.d = Math.max(0, sd - 150);
-    { const [s, t, ang] = bergAt(sd), h = landH(s, t), plat = new THREE.Group();   // the platform, with its station sign (Metro's E Line is gold)
-      const slab = new THREE.Mesh(new THREE.BoxGeometry(80, .9, 4), std(0xb9b4aa, .9)); slab.position.set(0, .45, 0); plat.add(slab);
-      const canopy = new THREE.Mesh(new THREE.BoxGeometry(30, .2, 4.4), std(0xdfe3e6, .5)); canopy.position.set(0, 4.3, 0); plat.add(canopy); for (const x of [-12, 0, 12]){ const col = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 3.4, 8), std(0x777777, .5)); col.position.set(x, 2.6, 0); plat.add(col); }
-      const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.3), new THREE.MeshBasicMaterial({ map: labelTex('Ⓔ 26th St/Bergamot', '#2b2b2b', '#fdb913', 1024, 370, 120), side: THREE.DoubleSide })); sg.position.set(-20, 3, 0); plat.add(sg);
-      const off = 4.3, side = landXY(s - Math.sin(ang)*off, t + Math.cos(ang)*off); plat.position.set(side[0]*U, h, side[1]*U); plat.rotation.y = -ang; g.add(plat); }
+    { const A0 = [3265.4, 289.2], A1 = [3460.2, 368.8], ang = Math.atan2(A1[1] - A0[1], A1[0] - A0[0]), us = Math.cos(ang), ut = Math.sin(ang), [s0, t0] = BERG.station, k = (s0 - A0[0])*us + (t0 - A0[1])*ut, s = A0[0] + us*k, t = A0[1] + ut*k, h = landH(s, t), plat = new THREE.Group();
+      // 26th St/Bergamot from the Commons photo "26th St Bergamot Station Platform": two side platforms outside the two tracks (4.4 m apart here),
+      // gray pavers with yellow edges, slate-blue columns under a flat perforated-metal roof, wavy metal-mesh shades, yellow end barriers.
+      // (Guesses: which platform has which roof, the lengths, the sign and bench spots.) Local x runs along the track, z across toward +t; track A is z 0, B is z 4.4
+      const box = (x0, x1, y0, y1, z0, z1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), m); me.position.set((x0 + x1)/2, (y0 + y1)/2, (z0 + z1)/2); plat.add(me); return me; };
+      const pave = std(0xa8a7a2, .9), yel = std(0xf2c21b, .6), blu = std(0x5e7a89, .5, .3), rf = std(0xc9cdd0, .6, .4), PH = .95, L2 = 41;
+      const perf = new THREE.MeshStandardMaterial({ color: 0xc4c8cb, roughness: .6, metalness: .4, side: THREE.DoubleSide, map: canvasTex(64, 64, (x, w) => { x.fillStyle = '#d2d5d7'; x.fillRect(0, 0, w, w); x.fillStyle = '#8f9599'; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++){ x.beginPath(); x.arc(4 + i*8, 4 + j*8, 2, 0, TAU); x.fill(); } }) });
+      perf.map.repeat.set(20, 2);
+      for (const [z0, z1, edge] of [[-5.9, -1.5, -1.5], [5.9, 10.3, 5.9]]){ const sg = edge < 0 ? -1 : 1, back = edge < 0 ? z0 : z1;
+        box(-L2, L2, 0, PH, z0, z1, pave); box(-L2, L2, PH, PH + .02, edge < 0 ? edge - .6 : edge, edge < 0 ? edge : edge + .6, yel);
+        for (let x = -L2 + 1; x < L2; x += 2) box(x - .02, x + .02, PH, PH + 1.1, back - sg*.05 - .02, back - sg*.05 + .02, blu); box(-L2, L2, PH + 1.05, PH + 1.12, back - sg*.05 - .04, back - sg*.05 + .04, blu);   // (the railing along the back)
+        for (const xe of [-L2, L2]){ const d = xe < 0 ? 1 : -1, xa = Math.min(xe, xe + d*.08), xb = Math.max(xe, xe + d*.08), za = Math.min(edge, edge - sg*2.4), zb = Math.max(edge, edge - sg*2.4); for (const y of [.45, .95]) box(xa, xb, PH + y, PH + y + .1, za, zb, yel); for (const z of [za, (za + zb)/2, zb]) box(xa, xb, PH, PH + 1.05, z - .05, z + .05, yel); }   // (the yellow barriers at the ends)
+        const zc = (z0 + z1)/2 + sg*.8;
+        for (const x of [-10, 10]){ box(x - 1.2, x + 1.2, PH + .42, PH + .5, back - sg*1.3 - .25, back - sg*1.3 + .25, blu); }   // (benches)
+        const snM = new THREE.MeshBasicMaterial({ map: labelTex('Ⓔ 26th St/Bergamot', '#2b2b2b', '#fdb913', 1024, 228, 120) }); for (const r of [0, Math.PI]){ const sn = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .8), snM); sn.rotation.y = r; sn.position.set(-26, PH + 2.8, back - sg*.4 + (r ? -.02 : .02)); plat.add(sn); }
+        for (const x of [-27.6, -24.4]) box(x - .06, x + .06, PH, PH + 3.2, back - sg*.4 - .06, back - sg*.4 + .06, blu);
+        if (edge < 0){ for (let x = -18; x <= 18; x += 9) box(x - .16, x + .16, PH, PH + 3.9, zc - .16, zc + .16, blu); box(-21, 21, PH + 3.9, PH + 4.05, z0 - .4, z1 + .3, perf); box(-21, 21, PH + 3.75, PH + 3.9, zc - .2, zc + .2, blu); }
+        else { for (let x = -24; x <= 24; x += 8) box(x - .12, x + .12, PH, PH + 3.4, zc - .12, zc + .12, blu);
+          const wg = new THREE.PlaneGeometry(52, 4.2, 104, 1); wg.rotateX(-Math.PI/2); const wp = wg.attributes.position; for (let i = 0; i < wp.count; i++){ const x = wp.getX(i); wp.setY(i, PH + 3.7 + .45*Math.sin(x*.55) + wp.getZ(i)*.06*Math.sin(x*.55 + 1)); } wg.translate(0, 0, zc); wg.computeVertexNormals();
+          plat.add(new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0xaeb4b8, roughness: .5, metalness: .5, side: THREE.DoubleSide, transparent: true, opacity: .8 }))); } }
+      plat.position.set(...P3(s, t, h)); plat.rotation.y = -ang; g.add(plat); }
     { const tr = new THREE.Group(), body = std(0xd9dcdf, .35, .4), dark = std(0x23272b, .2, .3), gold = std(0xfdb913, .5);   // a 3-car train (the look is a guess: silver, dark windows, a gold stripe)
       for (let k = 0; k < 3; k++){ const car = new THREE.Group(); car.position.x = -k*27.5; const b = new THREE.Mesh(new THREE.BoxGeometry(26.5, 3.1, 2.65), body); b.position.y = 2.2; car.add(b);
         const w = new THREE.Mesh(new THREE.BoxGeometry(26.6, 1, 2.67), dark); w.position.y = 2.6; car.add(w); const st2 = new THREE.Mesh(new THREE.BoxGeometry(26.6, .22, 2.67), gold); st2.position.y = 1.55; car.add(st2);

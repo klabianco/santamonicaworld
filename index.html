@@ -9114,25 +9114,46 @@ function buildMissionViejo(pk, g, W3){
     // ==================== LEVEL 1: GROUND FLOOR (y = 0.0 .. 3.00 m, d = 0.14 .. 7.80 m) ====================
     // 1A. FRONT ENTRY FOYER (d = 0.14..6.50, w = 0.12..3.45 — sheet_02 & sheet_03!)
     // (2026-12-05: the front door is at lidar d 3.0 = local 1.6, so the foyer starts there and its front pieces moved 1.5 m in; item 8 redoes it)
-    rBox(1.6, 6.50, .12, 3.45, -.08, 0, inOak);                         // honey-oak foyer floor
+    // Foyer, left/right from the video (item 6, 2026-12-05): from the front door the stair rises along the LEFT wall (t069); the far wall
+    // faces you with the black shoe bench under a painting (t069/t075); the RIGHT wall has the white door to the garage near the front, then
+    // the key rack + light switch, then the corner (t077/t079). The foyer is ~2.2 m deep: entry wall (local 1.8) to the far wall (local
+    // 4.0) = the open front door's swing + the garage door + the key rack (door rulers 0.91 / 0.81 m). Depth GUESS +-0.3 m until item 8.
+    const FOY = 4.0, PW = 3.85;   // the foyer's far wall (local d) and the foyer/garage wall (u, = the porch's right wall line)
+    rBox(1.6, 6.50, .12, PW, -.08, 0, inOak);                          // honey-oak foyer floor (behind the far wall: closed off until item 7 checks the garage office alcove)
     rBox(1.6, 6.50, .08, .22, 0, 3.00, inWall);                         // left foyer wall
-    rBox(6.40, 6.58, .12, 3.45, 0, 3.00, inWall, true);                 // rear stair wall
-    rBox(1.6, 1.90, .18, 3.45, 2.94, 3.04, inCeil);                     // entry foyer ceiling (stops cleanly at stairwell!)
-    rBox(1.90, 6.50, 1.72, 3.45, 2.94, 3.04, inCeil);                   // right foyer ceiling under Living Room
+    rBox(6.40, 6.58, .12, PW, 0, 3.00, inWall, true);                   // rear stair wall
+    rBox(FOY, FOY + .12, 1.72, PW, 0, 3.00, inWall, true);              // the far wall, right of the stair
+    rBox(1.6, 1.90, .18, PW, 2.94, 3.04, inCeil);                       // entry foyer ceiling (stops at the stairwell)
+    rBox(1.90, FOY, 1.72, PW, 2.94, 3.04, inCeil);                      // foyer ceiling right of the stair
     // Frosted entry window, potted green fern & tall dark-framed floor mirror on left of entry (sheet_02–03!)
     rBox(2.00, 2.95, .20, .28, .70, 2.05, new THREE.MeshStandardMaterial({ color: 0xe6eef2, roughness: .25 }));
     rBox(2.38, 2.74, .32, .68, 0, .44, std(0xa8643a, .85), true);       // planter pot
     rBox(2.30, 2.82, .26, .74, .44, 1.12, hedgeMid);                    // green fern fronds
     rBox(2.98, 3.18, .22, .32, .08, 2.12, espresso);                    // tall floor mirror frame
     rBox(3.00, 3.16, .24, .34, .14, 2.05, steel);                       // mirror reflection
-    // Black metal entryway shoe bench + wall key-rack on right foyer wall (sheet_02!)
-    rBox(2.80, 3.80, 2.82, 3.34, 0, .48, iron, true);
-    rBox(3.82, 3.88, 3.24, 3.34, 1.30, 1.68, cedar);                    // wood key hanger
-    // Foyer-to-Garage partition wall (w = 3.38) with WIDE 1.06 m OPEN WHITE INTERIOR GARAGE DOOR at d = 2.45..3.51!
-    rBox(1.6, 2.45, 3.32, 3.46, 0, 3.00, inWall, true);
-    rBox(3.51, 6.58, 3.32, 3.46, 0, 3.00, inWall, true);
-    rBox(2.45, 3.51, 3.32, 3.46, 2.24, 3.00, inWall);
-    rBox(2.45, 2.52, 3.46, 4.38, 0, 2.20, inWhite);                     // propped-open white garage door!
+    // the black metal shoe bench against the far wall, facing the front door, shoes on its lower rack (t069); a painting above it (t069/t075)
+    rBox(FOY - .38, FOY - .02, 1.98, 3.04, .40, .46, iron, true); rBox(FOY - .38, FOY - .02, 1.98, 3.04, .10, .13, iron);
+    for (const [a, b] of [[1.98, 2.02], [3.00, 3.04]]) for (const dd of [FOY - .38, FOY - .06]) rBox(dd, dd + .04, a, b, 0, .46, iron);
+    for (const [ws, c] of [[2.15, 0xb9bcc4], [2.45, 0x8a8f99], [2.8, 0x2b2b2b]]) rBox(FOY - .32, FOY - .08, ws, ws + .22, .13, .22, std(c, .8));   // shoes
+    { const art = canvasTex(256, 320, (x, w, h) => { x.fillStyle = '#d8d0c4'; x.fillRect(0, 0, w, h); for (let i = 0; i < 9; i++){ x.fillStyle = i % 2 ? '#3d3428' : '#5a4a38'; x.fillRect(14 + i*27, 0, 7, h); }
+        x.fillStyle = '#c8902e'; for (let i = 0; i < 70; i++){ x.globalAlpha = .7; x.fillRect((i*53) % w, (i*97) % (h*.55), 10, 8); } x.globalAlpha = 1; x.fillStyle = '#8a5a22'; x.fillRect(0, h*.82, w, h*.18); });
+      const pm = new THREE.Mesh(new THREE.PlaneGeometry(.5, .62), new THREE.MeshStandardMaterial({ map: art, roughness: .7 })); pm.rotation.y = -Math.PI/2; pm.position.set(FOY - .005, 1.62, 2.52); rg.add(pm); }   // (a print of gold-leafed trees)
+    // the foyer/garage wall at the porch's right wall line (u 3.85..4.0; the garage starts at u 4.0, lidar), with the white door to the garage
+    // near the front: opening local 2.74..3.55 (0.81 x 2.03 interior door), lever on the far side, propped open into the garage (swing GUESS)
+    const GD0 = 2.74, GD1 = 3.55;
+    rBox(.14, GD0, PW, PW + .15, 0, 3.00, inWall, true);
+    rBox(GD1, 6.58, PW, PW + .15, 0, 3.00, inWall, true);
+    rBox(GD0, GD1, PW, PW + .15, 2.03, 3.00, inWall);
+    for (const [a, b] of [[GD0 - .06, GD0], [GD1, GD1 + .06]]) rBox(a, b, PW - .02, PW + .17, 0, 2.09, inWhite); rBox(GD0 - .06, GD1 + .06, PW - .02, PW + .17, 2.03, 2.09, inWhite);
+    rBox(GD0, GD0 + .04, PW + .15, PW + .96, 0, 2.03, inWhite);         // the door, open into the garage
+    rBox(GD1 + .10, GD1 + .30, PW - .02, PW, 1.30, 1.66, cedar);        // wood key rack (t079), then the light switch below it
+    rBox(GD1 + .16, GD1 + .24, PW - .015, PW, 1.12, 1.24, inWhite);
+    // garage side: the tall black wire shoe rack stands LEFT of this door as you face it from the garage (Kevin; t105/t107): toward the
+    // big garage door, against the wall the porch shares with the garage (rack ~0.9 m wide, ~1.75 m tall, 10 shelves)
+    rBox(GD0 - 1.02, GD0 - .10, PW + .15, PW + .50, 0, 1.75, null, true);
+    for (const dd of [GD0 - 1.02, GD0 - .14]) for (const ww of [PW + .16, PW + .46]) rBox(dd, dd + .03, ww, ww + .03, 0, 1.75, iron);
+    for (let k = 0; k < 10; k++){ const hy = .08 + k*.17; rBox(GD0 - 1.02, GD0 - .11, PW + .16, PW + .49, hy, hy + .02, iron);
+      if (k < 8) for (let j = 0; j < 3; j++) rBox(GD0 - .98 + j*.29, GD0 - .76 + j*.29, PW + .2, PW + .45, hy + .02, hy + .1, std([0x6b4a2e, 0x2f6d8a, 0x9a3b3b, 0x3d3d3d, 0xd9d4c8][(k*3 + j) % 5], .8)); }
     // 15-step staircase from local d 1.90 up to d 6.40 (the main floor, y2 = 2.63 m); step count and run get measured in item 8
     for (let st = 0; st < 15; st++){
       const sd0 = 1.90 + st*(4.50/15), sd1 = 1.90 + (st + 1)*(4.50/15), sh2 = (st + 1)*(y2/15);
@@ -9159,11 +9180,10 @@ function buildMissionViejo(pk, g, W3){
     }
     // 1B. WALK-IN ATTACHED 2-CAR OVERSIZED GARAGE (d = 0.14..7.80, w = 3.45..9.30 — sheet_02–03!)
     // (2026-12-05: the right wall moved out to the party wall, u 9.86; it stood inside the door opening, u 4.56..9.44. Item 7 measures the rest)
-    rBox(.14, 7.80, 3.45, 9.86, -.08, 0, inGarageFloor);                // smooth concrete garage floor
-    rBox(.14, 7.80, 3.45, 9.86, 2.94, 3.04, inWhite);                   // garage ceiling (homeFit drops it under the main floor)
+    rBox(.14, 7.80, PW + .15, 9.86, -.08, 0, inGarageFloor);            // smooth concrete garage floor (from u 4.0)
+    rBox(.14, 7.80, PW + .15, 9.86, 2.94, 3.04, inWhite);               // garage ceiling (homeFit drops it under the main floor)
     rBox(.14, 7.80, 9.72, 9.86, 0, 2.96, inWhite);                      // right garage wall (= the party wall)
-    rBox(7.66, 7.84, 3.45, 9.86, 0, 2.96, inWhite, true);               // rear garage wall
-    rBox(3.65, 4.60, 3.50, 3.92, 0, 1.70, iron, true);                  // tall black shoe rack beside foyer door (sheet_03!)
+    rBox(7.66, 7.84, PW + .15, 9.86, 0, 2.96, inWhite, true);           // rear garage wall
     rBox(1.2, 6.6, 8.55, 9.18, 0, 2.15, oak, true);                     // long right-wall wood shelving & storage (sheet_02!)
     for (const bd of [2.4, 3.4, 4.4]) rBox(bd - .12, bd + .12, 7.60, 8.48, 0, 1.00, std(0x2563eb, .5), true);   // parked family bikes
     rBox(6.85, 7.62, 8.20, 9.08, 0, 1.92, steel, true);                 // stainless steel garage fridge (sheet_02!)
@@ -22881,7 +22901,7 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
     const onMt = ocean?.workout?.key === 'matter', p = fpPitch + (onMt ? MATTER.pitch || 0 : 0) + (rideCam != null ? fpLookP : 0), eyeFwd = pRoom?.mv2Story ? .28 : .62, eye = _tp.set(px + fx*eyeFwd, py + fpEye, pz + fz*eyeFwd);
     if (rideCam != null && fpYaw){ const h2 = camHead + fpYaw; fx2 = Math.cos(h2); fz2 = Math.sin(h2); } else { fx2 = fx; fz2 = fz; }   // (turning your head on a ride: your eyes stay put, the look turns)
     camera.position.copy(eye); camera.lookAt(eye.x + fx2*Math.cos(p)*4, eye.y + Math.sin(p)*4 - (fpEye < .5 ? .5 : 0), eye.z + fz2*Math.cos(p)*4); if (onMt) camera.rotateZ(MATTER.roll || 0);   // (on the bobsleds you lean and tip with the sled)
-    if (window.__FP){ const F = window.__FP; eye.y = py - .6 + F.eye; camera.position.copy(eye); camera.lookAt(eye.x + fx2*Math.cos(F.pitch)*4, eye.y + Math.sin(F.pitch)*4, eye.z + fz2*Math.cos(F.pitch)*4); if (camera.fov !== F.fov){ camera.fov = F.fov; camera.updateProjectionMatrix(); } }   // (testing only: match a reference video frame's eye height, tilt and lens)
+    if (window.__FP){ const F = window.__FP, h3 = camHead + (F.yaw || 0), lx = Math.cos(h3), lz = Math.sin(h3); eye.y = py - .6 + F.eye; camera.position.copy(eye); camera.lookAt(eye.x + lx*Math.cos(F.pitch)*4, eye.y + Math.sin(F.pitch)*4, eye.z + lz*Math.cos(F.pitch)*4); if (camera.fov !== F.fov){ camera.fov = F.fov; camera.updateProjectionMatrix(); } }   // (testing only: match a reference video frame's eye height, tilt and lens)
     camPos.copy(camera.position); camInit = true; return; }
   if (kind === 'title'){ const a = Math.sin(time*.15); _tp.set(px + 2.6 + a*1.2, 1.5, pz - 4.4); _tl.set(px - .3, -.15, pz + .4); }
   else if (camMode === 'top' && sub > 0){ _tp.set(px, py + 6, pz + 2); _tl.set(px, py, pz - .5); }

@@ -17952,18 +17952,35 @@ function buildPierTown(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex
       x.fillStyle = '#1d3f8f'; x.textAlign = 'center'; x.font = 'bold 40px Arial, sans-serif'; ['SANTA', 'MONICA', 'PIER'].forEach((l, i) => x.fillText(l, c, c - 26 + i*38)); x.fillStyle = '#b3242a'; x.font = 'italic 18px Georgia, serif'; x.fillText('another day in paradise', c, c + 74); }, false) }));
     m.rotation.x = -Math.PI/2; m.rotation.z = .35; m.position.set(...P3(s, -off, dh(s) + .05)); grp.add(m); }
   { const M = MARI, A0 = M.A0, A1 = M.A1, o0 = M.o0, o1 = M.o1, beige = 0xdccba6, green = 0x2e5d3a, U2 = M.up, glassM = new THREE.MeshStandardMaterial({ color: 0x9fc7d8, roughness: .08, metalness: .3, transparent: true, opacity: .35, depthWrite: false });   // Mariasol: you can go in. Downstairs the taco counter, the stairs up to the dining room with big green-framed windows, and the patio with yellow rails over the sea
-    solid = false;
+    solid = false; const clapM = new THREE.MeshStandardMaterial({ roughness: .85, map: canvasTex(32, 64, (x, w, h) => { x.fillStyle = '#d9c8a0'; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8){ x.fillStyle = '#b9a67c'; x.fillRect(0, y + 6, w, 2); x.fillStyle = '#e6d7b2'; x.fillRect(0, y, w, 1); } }) }); clapM.map.repeat.set(4, 2);
     for (const [lv, list] of [[0, M.walls0], [1, M.walls1]]) for (const [a0, a1, b0, b1, ht, kind] of list){ const y0 = lv ? U2 : 0, y1 = y0 + (ht || (lv ? 3.4 : U2));
       if (kind === 'glass'){ bx(a0, a1, b0, b1, y0, y0 + .9, beige); bx(a0, a1, b0, b1, y0 + .9, y1 - .4, 0, glassM); bx(a0, a1, b0, b1, y1 - .4, y1, beige); const along = a1 - a0 > b1 - b0; for (let k = 0; k <= (along ? a1 - a0 : b1 - b0); k += 2.4) along ? bx(a0 + k - .06, a0 + k + .06, b0 - .03, b1 + .03, y0 + .9, y1 - .4, green) : bx(a0 - .03, a1 + .03, b0 + k - .06, b0 + k + .06, y0 + .9, y1 - .4, green); }
       else if (kind === 'rail'){ bx(a0, a1, b0, b1, y0 + 1, y1, 0xfdd835); const along = a1 - a0 > b1 - b0; for (let k = 0; k <= (along ? a1 - a0 : b1 - b0); k += .8) along ? bx(a0 + k, a0 + k + .07, b0, b1, y0, y0 + 1, 0xfdd835) : bx(a0, a1, b0 + k, b0 + k + .07, y0, y0 + 1, 0xfdd835); }
       else if (kind === 'counter'){ bx(a0, a1, b0, b1, y0, y0 + 1.05, 0x00897b); bx(a0 - .05, a1 + .05, b0 - .05, b1 + .05, y0 + 1.05, y0 + 1.12, 0xf4ead2); }
-      else bx(a0, a1, b0, b1, y0, y1, beige); }
+      else bx(a0, a1, b0, b1, y0, y1, beige, clapM); }
     bx(A0, A1, o0, o1, .01, .05, 0xc9a27a); bx(A0, A1, o0, M.oPatio, U2 - .25, U2, 0xf4ead2);   // floors: terracotta tile downstairs; the upstairs floor (with the stairwell left open)
     bx(M.st[0], A1, M.st[3], M.oPatio, U2 - .25, U2 + .02, 0xb07a4f); bx(M.st[1], A1, o0, M.st[3], U2 - .25, U2 + .02, 0xb07a4f); bx(M.st[0], M.st[1], o0, M.st[2], U2 - .25, U2 + .02, 0xb07a4f); bx(A0, A1, M.oPatio, o1, U2 - .25, U2 + .02, 0x9e9e9e);
     for (let k = 0; k < 14; k++){ const f = k/14, oo = M.st[2] + (M.st[3] - M.st[2])*f; bx(M.st[0] + .05, M.st[1] - .05, oo, oo + (M.st[3] - M.st[2])/14 + .02, 0, U2*(k + 1)/14, 0x8d5a3b); }   // the stairs
     bx(A0, A1, o0, M.oPatio, U2 + 3.4, U2 + 3.6, beige);   // the roof over the dining room
-    { const r = new THREE.Mesh(new THREE.ConeGeometry(13.6, 2.4, 4), mat(0xd8b46a)); const sR = S((A0 + A1)/2); r.position.set(...P3(sR, -(o0 + M.oPatio)/2, dh(sR) + U2 + 4.8)); r.rotation.y = Math.PI/4; r.scale.set(.98, 1, .9); grp.add(r);
-      for (const [A, o] of [[A0, o0], [A0, M.oPatio], [A1, o0], [A1, M.oPatio]]){ const tip = new THREE.Mesh(new THREE.ConeGeometry(.35, 1.2, 6), mat(0xd84315)); const s2 = S(A); tip.position.set(...P3(s2, -o, dh(s2) + U2 + 3.9)); tip.rotation.z = (A === A0 ? 1 : -1)*.9; grp.add(tip); } }
+    /* (Dec 6 2026, from Commons photos: "Mariasol Restaurant, Santa Monica Pier (juillet 2022)", "Santa Monica Pier 01 – Mariasol Restaurant" and
+       "Mariasol Restaurant, Santa Monica Pier-15229084575": a low flat roof edged in yellow with brown rafter ends, its corners sweeping out into
+       long red points with a white disc, a raised sign box in the middle of the roof with Mariasol and a dark sun; tan clapboard, white window
+       frames upstairs. Guesses: the length of the points, the sign box's size, the clapboard on every wall.) */
+    { const yel = 0xf2c534, red = 0xc9302c, rY = U2 + 3.4, oR = M.oPatio;
+      bx(A0 - .5, A1 + .5, o0 - .5, oR + .5, rY, rY + .2, 0xe9dfc4); for (const [a0, a1, b0, b1] of [[A0 - .7, A1 + .7, o0 - .7, o0 - .4], [A0 - .7, A1 + .7, oR + .4, oR + .7], [A0 - .7, A0 - .4, o0 - .7, oR + .7], [A1 + .4, A1 + .7, o0 - .7, oR + .7]]) bx(a0, a1, b0, b1, rY - .05, rY + .5, yel);
+      for (let A = A0 + .6; A < A1; A += 1.6) for (const o of [o0 - .35, oR + .35]) bx(A - .09, A + .09, o - .3, o + .3, rY - .22, rY - .02, 0x5b3a24);
+      for (let o = o0 + .8; o < oR; o += 1.6) for (const A of [A0 - .35, A1 + .35]) bx(A - .3, A + .3, o - .09, o + .09, rY - .22, rY - .02, 0x5b3a24);
+      const up = new THREE.Vector3(0, 1, 0), disc = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#c9302c'; x.fillRect(0, 0, w, h); x.fillStyle = '#f6f2e8'; x.beginPath(); x.arc(32, 32, 22, 0, TAU); x.fill(); x.fillStyle = '#c9302c'; x.beginPath(); x.arc(32, 32, 8, 0, TAU); x.fill(); }, false);
+      for (const [A, o, dA, dO] of [[A0 - .6, o0 - .6, -1, -1], [A1 + .6, o0 - .6, 1, -1], [A0 - .6, oR + .6, -1, 1], [A1 + .6, oR + .6, 1, 1]]){
+        const sA = S(A), p0 = new THREE.Vector3(...P3(sA, -o, dh(sA) + rY + .25)), s2 = S(A + dA), p1 = new THREE.Vector3(...P3(s2, -(o + dO), dh(s2) + rY + .25)), d = p1.clone().sub(p0).normalize(); d.y = .32; d.normalize();
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(.55, 3.4, 4), mat(red)); tip.scale.set(1, 1, .35); tip.quaternion.setFromUnitVectors(up, d); tip.position.copy(p0).addScaledVector(d, 1.5); grp.add(tip);
+        const dc = new THREE.Mesh(new THREE.CircleGeometry(.24, 16), new THREE.MeshBasicMaterial({ map: disc, side: THREE.DoubleSide })); dc.position.copy(p0).addScaledVector(d, 1.1); dc.lookAt(dc.position.clone().add(new THREE.Vector3(-d.z, 0, d.x))); grp.add(dc); }
+      const sb = [A0 + 6.5, A1 - 6.5, o0 + 1.5, o0 + 3.5]; bx(sb[0], sb[1], sb[2], sb[3], rY + .2, rY + 2.1, 0xf3e7b8); bx(sb[0] - .15, sb[1] + .15, sb[2] - .15, sb[3] + .15, rY + 2.1, rY + 2.3, yel);
+      const sun = canvasTex(256, 256, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#3b2a1e'; for (let k = 0; k < 16; k++){ const a = k*TAU/16; x.beginPath(); x.moveTo(128 + Math.cos(a - .12)*58, 128 + Math.sin(a - .12)*58); x.lineTo(128 + Math.cos(a)*120, 128 + Math.sin(a)*120); x.lineTo(128 + Math.cos(a + .12)*58, 128 + Math.sin(a + .12)*58); x.fill(); } x.beginPath(); x.arc(128, 128, 56, 0, TAU); x.fill(); x.fillStyle = '#e9b23a'; x.beginPath(); x.arc(128, 128, 40, 0, TAU); x.fill(); }, false);
+      for (const [o, f, k] of [[sb[2] - .02, 's', 1], [sb[3] + .02, 'n', -1]]){ sign((A0 + A1)/2 - k*.9, o, rY + 1.15, 3.6, 1.1, 'Mariasol', '#f3e7b8', '#3b2a1e', f, 120);
+        const sm = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), new THREE.MeshBasicMaterial({ map: sun, transparent: true, alphaTest: .4 })), sA = S((A0 + A1)/2 + k*2.1); sm.position.set(...P3(sA, -(o - k*.01), dh(sA) + rY + 1.15)); sm.rotation.y = f === 's' ? 0 : Math.PI; grp.add(sm); }
+      for (let A = A0 + 1.6; A < A1 - 1; A += 2.4) for (const o of [o0 - .08]) bx(A - .1, A + .1, o - .04, o + .04, U2 + .9, rY - .4, 0xf4f2ea);
+      bx(A0, A1, o0 - .1, o0 - .02, U2 + .82, U2 + .94, 0xf4f2ea); bx(A0, A1, o0 - .1, o0 - .02, rY - .46, rY - .34, 0xf4f2ea); }   // (white frames on the upstairs windows)
     // tables: downstairs by the windows, upstairs in the dining room, and on the patio under umbrellas
     const table = (A, o, y, umb) => { cyl(A, o, y, .06, .72, 0x333333, 6); cyl(A, o, y + .72, .5, .05, 0xf4f4f0, 14); for (const [da, dd] of [[.8, 0], [-.8, 0], [0, .8], [0, -.8]]){ cyl(A + da, o + dd, y, .2, .45, 0x00897b, 8); addSeatST(S(A + da), -(o + dd), dh(S(A + da)) + y + .45, da, dd, 0, 0, 0, () => openPlaceMenu('Mariasol', 'food')); }
       if (umb){ cyl(A, o, y + .72, .03, 1.7, 0x333333, 6); const u = new THREE.Mesh(new THREE.ConeGeometry(1.3, .5, 8), mat([0xe53935, 0xfdd835, 0x00897b][Math.round(A) % 3])); const s2 = S(A); u.position.set(...P3(s2, -o, dh(s2) + y + 2.5)); grp.add(u); } };
@@ -17973,7 +17990,7 @@ function buildPierTown(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex
     // papel picado over the counter, a menu board, the sign
     { const cols = ['#e53935', '#fdd835', '#43a047', '#1e88e5', '#8e24aa', '#ff7043']; for (let k = 0; k < 12; k++){ const f = new THREE.Mesh(new THREE.PlaneGeometry(.55, .45), new THREE.MeshBasicMaterial({ color: cols[k % 6], side: THREE.DoubleSide })); const A = 591.5 + k*1, s2 = S(A); f.position.set(...P3(s2, -19.6, dh(s2) + 3.1)); grp.add(f); } }
     sign(598, 23.5, 2.3, 5, .9, 'TACOS · MARISCOS · AGUAS FRESCAS', '#2e5d3a', '#fdd835', 's', 46);
-    sign((A0 + A1)/2, o0 - .1, U2 + 3.95, 5.4, .7, 'MARIASOL', '#00897b', '#ffffff', 's'); sign(M.door[0] - .9, o0 - .1, 2.4, 1.4, .3, 'OPEN', '#c62828', '#ffffff', 's', 60);
+    sign(M.door[0] - .9, o0 - .1, 2.4, 1.4, .3, 'OPEN', '#c62828', '#ffffff', 's', 60);
     solid = true; }
   // Tom's Fast Food stand: retro yellow/red kiosk with lit order window, counter & striped awning + Last Stop Shop + Bait & Tackle rod racks
   { bx(579, 583.2, 4, 8.2, 0, 3.1, 0xfdd835); bx(578.8, 579.0, 4.5, 7.7, 1.05, 2.25, 0xfff3d0, new THREE.MeshBasicMaterial({ color: 0xfff0c8 }));

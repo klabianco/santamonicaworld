@@ -23122,6 +23122,11 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
     _tp.set(px - fx*d, Math.max(floorY, py + h), pz - fz*d); _tl.set(px + fx*3.2, py - .2 + sub*.1, pz + fz*3.2); }
   // In tight spaces the steady camera (Kevin, Dec 5: the GTA spring arm, probing sideways and snapping in and out, was rough to control in
   // small rooms like Holey Moley; outside it's fine, so it stays outside)
+  // Looking up (Kevin, Dec 6, at the foot of the Eiffel Tower): tilting up swings the camera low behind you, and past about -.3 its spot
+  // is under the ground. The wall test below took the ground for a wall and pulled the camera right into your back, so all you saw was
+  // yourself. Ground isn't a wall: the camera rides just over it at full distance instead and looks up past you. (Only ground about level
+  // with your feet or lower; a roof or wall behind you is still a wall.)
+  if (kind === 'ocean' && ocean?.onLand && !ocean.car){ const g = walkH(_tp.x/U, _tp.z/U); if (g < py + .6 && _tp.y < g + .55) _tp.y = g + .55; }
   let gtaTight = 0;
   const rx = -fz, rz = fx;   // right-hand vector perpendicular to camera look
   const camTight = !!pRoom && !pRoom.mv2Story;   // (Finisterra's two-storey house keeps its own handling below)

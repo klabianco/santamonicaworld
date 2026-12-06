@@ -510,7 +510,7 @@
 </style>
 
 <div id="loading" class="loading" role="status" aria-live="polite"><div class="ld-in">
-  <p class="kicker">Real places · real size</p><h1 class="name">Santa Monica <em>World</em></h1>
+  <p class="kicker">Real places · real size</p><h1 class="name">Earth<em>skip</em></h1>
   <div class="ld-bar"><i id="ldFill"></i></div><p class="ld-note" id="ldNote">Getting the beach ready…</p>
   <button id="ldSkip" class="btn secondary" type="button" hidden>Start anyway</button>
 </div></div>
@@ -575,7 +575,7 @@
   <div class="panel title">
     <div>
       <p class="kicker">Real places · real size</p>
-      <h1 class="name">Santa Monica <em>World</em></h1>
+      <h1 class="name">Earth<em>skip</em></h1>
     </div>
     <p class="explain">Walk the real Santa Monica, then teleport to San Francisco, Kyoto, the Getty and Disneyland. Try it before you go.</p>
     <ul class="how">
@@ -19705,7 +19705,7 @@ async function moveHome(num){ if (HOMES.busy || num === myHome()) return; const 
   save.home = num; save.homeOn = HOMES.known; persist(); flushCloud(); paintHomes(); drawHomeDecor(); [523, 659, 784, 1047].forEach((f, i) => sfx(f, .1, 'triangle', .04, i*.08));
   banner(`🔑 Apartment ${num} is yours!`, save.homeDecor?.length ? 'Free, and your things came with you' : 'Free, and yours to keep. Bring flowers and souvenirs home'); }
 /* The backpack 🎒: everything you buy is kept. Buy something new and what you were holding goes in the backpack (nothing just vanishes);
-   take it out to hold it again, or throw it away (two taps). Clothes you've bought stay in it to wear again. Your Swim World gear is in
+   take it out to hold it again, or throw it away (two taps). Clothes you've bought stay in it to wear again. Your swim gear is in
    there too, with an on/off switch for each piece. What you're holding is still in your hand next time. */
 const BAG_MAX = 40, BAG_KEYS = ['e', 'n', 'p', 'act', 'say', 'bites', 'book', 'page', 'scoops', 'licks', 'cup', 'ball', 'left', 'water', 'protein', 'col', 'slot', 'g', 'kind', 'open', 'roast', 'burnt'];
 const bagSafe = it => { if (!it) return null; try { const o = {}; for (const k of BAG_KEYS) if (it[k] != null && typeof it[k] !== 'function') o[k] = typeof it[k] === 'string' ? it[k].slice(0, 90) : it[k]; return JSON.parse(JSON.stringify(o)); } catch(e){ return null; } };   // (just what's needed to hold it again: online saves have to stay small)
@@ -19743,7 +19743,7 @@ function renderBag(){ const box = $('bagItems'), o = ocean; box.innerHTML = ''; 
     for (const c of closet){ const on = worn[c.slot] === c.key; card(g, `<div class="em">${c.col && !String(c.col).startsWith('g:') ? `<span style="display:inline-block;width:34px;height:34px;border-radius:9px;background:${c.col};border:3px solid #fff;box-shadow:0 0 0 2px #ccc;vertical-align:middle"></span>` : c.e}</div><h3>${htmlText(c.n || '')}</h3><p>${on ? "You're wearing it" : 'In your backpack'}</p>`,
       on ? [['Take it off', () => { const w = { ...save.wear }; delete w[c.slot]; save.wear = w; persist(); flushCloud(); renderBag(); }, 'secondary']] : [['👕 Wear it', () => { save.wear = { ...(save.wear || {}), [c.slot]: c.key }; persist(); flushCloud(); renderBag(); }]], on ? 'on' : ''); } }
   const gear = SHOP.filter(it => it.id !== 'ship' && ownedLv(it.id));
-  if (gear.length){ head('🐬 Your Swim World gear'); const g = grid();
+  if (gear.length){ head('🐬 Your swim gear'); const g = grid();
     for (const it of gear){ const n = ownedLv(it.id), on = equipped(it.id), info = it.boat ? 'Swim into the water and tap Boats to get in' : it.gadget ? 'Tap its box at the bottom of the screen to hold it' : on ? 'On: it works for every animal' : 'Off for now';
       card(g, `<div class="em">${it.icon || (it.boat ? '⛵' : '⭐')}</div><h3>${htmlText(it.name)}${n > 1 ? ` · level ${n}` : ''}</h3><p>${info}</p>`, it.boat || it.gadget ? [] : [[on ? 'On ✓ (tap to take off)' : 'Off (tap to put on)', () => { save.off = on ? [...new Set([...(save.off || []), it.id])] : (save.off || []).filter(x => x !== it.id); persist(); flushCloud(); renderBag(); }, on ? 'primary' : 'secondary']], on ? 'on' : ''); } } }
 $('bagBtn').onclick = openBag; $('bagClose').onclick = closeBag;

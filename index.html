@@ -10842,7 +10842,7 @@ function buildStorefronts(g){ bldIndex(); const glass = new THREE.MeshStandardMa
     TOWN_FRONTS.push({ name, kind, cat: SHOP_CAT[kind], s: cx + f.nx*1.6, t: cy + f.ny*1.6 }); }
   // every downtown ground floor that faces a street gets shop windows (most of them are shops, cafés and lobbies), named or not
   for (const b of CITY.bldgs){ if (!b.box || b.top - b.base < 4.5) continue; const [s0, t0, s1, t1] = b.box, sc = (s0 + s1)/2, tc = (t0 + t1)/2; if (sc < 410 || sc > 1000 || tc < -1060 || tc > 40 || inSMP(sc, tc) || (sc > 636 && sc < 672 && tc > -845 && tc < -195)) continue;
-    if ([...WIL4, ...WIL34, ...SECOND_W, ...SMB300, ...FOURTH1500, ...PIERSIDE, ...STATION_HOTELS].some(L => Math.abs(L.s - (L.side > 0 ? s0 : s1)) < 1.2 && Math.abs(L.t0 - t0) < 1.2)) continue;   // (built by hand with their own fronts: see buildWil4)
+    if ([...WIL4, ...WIL34, ...WIL5, ...SECOND_W, ...SMB300, ...FOURTH1500, ...PIERSIDE, ...STATION_HOTELS].some(L => Math.abs(L.s - (L.side > 0 ? s0 : s1)) < 1.2 && Math.abs(L.t0 - t0) < 1.2)) continue;   // (built by hand with their own fronts: see buildWil4)
     const P = b.p, cs = P.reduce((a, q) => a + q[0], 0)/P.length, ct = P.reduce((a, q) => a + q[1], 0)/P.length;
     for (let k = 0; k < P.length; k++){ const A = P[k], B = P[(k + 1) % P.length], dx = B[0] - A[0], dy = B[1] - A[1], len = Math.hypot(dx, dy); if (len < 5) continue; let nx = -dy/len, ny = dx/len; const mx = (A[0] + B[0])/2, my = (A[1] + B[1])/2; if ((mx - cs)*nx + (my - ct)*ny < 0){ nx = -nx; ny = -ny; }
       if (![4, 7, 10].some(q => onRoadway(mx + nx*q, my + ny*q))) continue; const ang = -Math.atan2(dy, dx), base = b.base + .4, top = Math.min(b.top - .3, base + 3.3);
@@ -11858,7 +11858,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     { const Q = windOf(b); if (Q){ if (Q.ht){ b.top += Q.ht - b.h; b.h = Q.ht; } extrude(b.p, b.base, b.top, Q.c, 0xc9c6bd, true); continue; } }   // (Windward Avenue, Venice: see buildWindward)
     { const Q = shoreOf(b); if (Q){ if (Q.tower || Q.colony) b.noVents = true; extrude(b.p, b.base, b.top, Q.c, Q.rf, !Q.win); continue; } }   // (the Shores and the Sea Colony: see buildShores)
     { const G = goldOf(b); if (G){ if (G.ht){ b.top += G.ht - b.h; b.h = G.ht; } extrude(b.p, b.base, b.top, G.c, G.x === 'mansard' || G.x === 'gable' ? 0x9a9a94 : G.rf ?? 0xcfccc4, true); continue; } }   // (the beach houses on PCH: see buildGold)
-    { const lk = [...BLOCK1100, ...BLOCK1200, ...BLOCK1300, ...BLOCK1400, ...OCEAN1300, ...WIL_S, ...CAL_N, ...OCEAN1500, ...BWAY200, ...SMB400, ...SECOND1300, ...FOURTH1400, ...OCEAN1000, ...AZ4TH, ...WIL4, ...WIL34, ...SECOND_W, ...OCEAN_S, ...SMB300, ...FOURTH1500, ...PIERSIDE, ...STATION_HOTELS, ...LIBRARY, ...REED, ...STMONICA, ...PROPER, ...W631, ...FIRE1, ...POSTOFFICE, ...WIL_GLASS, ...LOT1N_BLD].find(L => Math.abs(L.s - (L.side > 0 ? s0 : s1)) < 1.2 && Math.abs(L.t0 - t0) < 1.2); if (lk){ if (lk.skip){ b.noRoof = true; continue; } if (lk.ht) b.roofY = b.top - b.h + lk.ht; extrude(lk.round ? roundCorner(b.p, lk.round) : b.p, b.base, lk.ht ? b.top - b.h + lk.ht : b.top, lk.c, lk.roof ?? null, true); continue; } }   // (3rd St, Wilshire to California from Street View; the middle of the 1300 block from photos)
+    { const lk = [...BLOCK1100, ...BLOCK1200, ...BLOCK1300, ...BLOCK1400, ...OCEAN1300, ...WIL_S, ...CAL_N, ...OCEAN1500, ...BWAY200, ...SMB400, ...SECOND1300, ...FOURTH1400, ...OCEAN1000, ...AZ4TH, ...WIL4, ...WIL34, ...WIL5, ...SECOND_W, ...OCEAN_S, ...SMB300, ...FOURTH1500, ...PIERSIDE, ...STATION_HOTELS, ...LIBRARY, ...REED, ...STMONICA, ...PROPER, ...W631, ...FIRE1, ...POSTOFFICE, ...WIL_GLASS, ...LOT1N_BLD].find(L => Math.abs(L.s - (L.side > 0 ? s0 : s1)) < 1.2 && Math.abs(L.t0 - t0) < 1.2); if (lk){ if (lk.skip){ b.noRoof = true; continue; } if (lk.ht) b.roofY = b.top - b.h + lk.ht; extrude(lk.round ? roundCorner(b.p, lk.round) : b.p, b.base, lk.ht ? b.top - b.h + lk.ht : b.top, lk.c, lk.roof ?? null, true); continue; } }   // (3rd St, Wilshire to California from Street View; the middle of the 1300 block from photos)
     { const Q = canalOf(b); if (Q){ extrude(b.p, b.base, b.top, Q.c, Q.rf, true); continue; } }   // (a Venice Canals house: see buildCanalHouses)
     extrude(b.p, b.base, b.top, pav ? 0x2f5d4f : b.name === 'Apple Store' ? 0xdfe6ea : onProm ? ERA[hashOf(b) % ERA.length] : pal[hashOf(b) % pal.length], b.k === 1 ? 0x9c5a3c : null); }   // (on the Promenade: colored by when it was built; the pavilions are green iron)
   yield;
@@ -12101,7 +12101,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   defer((cg, atC, instC) => { buildDSM(cg, P3, pts => instC(palm(10.5), pts)); buildPierBluff(instC); buildMoomatWalls(cg, P3); buildEsplanade(cg, P3); buildLot1N(cg, P3, instC); buildScooters(cg, P3, instC); });
   defer(cg => { buildBeacon(cg, P3); buildW100(cg, P3); buildWilshireS(cg, P3); buildCalN(cg, P3); buildOcean1500(cg, P3); });
   defer(cg => { buildBway200(cg, P3); buildSMB400(cg, P3); buildSecond1300(cg, P3); buildFourth1400(cg, P3); buildOcean1000(cg, P3); });
-  defer(cg => { buildAz4th(cg, P3); buildWil4(cg, P3); buildWil34(cg, P3); buildSecondW(cg, P3); buildPickle(cg, P3); });
+  defer(cg => { buildAz4th(cg, P3); buildWil4(cg, P3); buildWil34(cg, P3); buildWil5(cg, P3); buildSecondW(cg, P3); buildPickle(cg, P3); });
   defer(cg => { buildOceanS(cg, P3); buildRand(cg, P3); buildCivicSouth(cg, P3); buildSMB300(cg, P3); buildFourth1500(cg, P3); });
   defer((cg, atC, instC) => { buildPierside(cg, P3, pts => instC(palm(10.5), pts)); buildStationHotels(cg, P3); buildDSMArt(cg, P3); buildLibrary(cg, P3, pts => instC(palm(10), pts)); });
   defer((cg, atC, instC) => { buildReedPark(cg, P3, instC); buildStMonica(cg, P3); buildProper(cg, P3); build631(cg, P3); });
@@ -16773,6 +16773,49 @@ function buildWil34(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r
     fW(s0 + .5, s1 - .5, .3, 3.3, GL, .1, .3); fW(s0 + .5, s1 - .5, 3.45, 4.15, 0xf6f6f6, .08, .4); sign((s0 + s1)/2, T - .5, 3.8, s1 - s0 - 1, .6, 'OPTOMETRY  |  320  |  eve', '#f6f6f6', '#1f3f7a', 90, Math.PI);
     bx(s1, s1 + .9, T, T + 3, 0, 9, 0x8a3e2e);   // (the old red brick pier)
     for (const s of [s0 + 4, s1 - 3]) palmAt(s, T - 3, 13); }
+  g.add(grp); mergeStatic(grp); }
+/* 501-507 Wilshire, the north side at 5th St (Commons "Santa Monica and Venice, CA (September 2022) - 020"): Shake Shack's one-storey corner
+   with its tall white sign board and the little house sign with the burger; then the white streamline front (2009) with teal bands, a ribbon
+   window upstairs, a teal frame round three yellow fins over the 507 door, a glass-block strip, and the white apartments set back above it
+   behind gray horizontal louvers, with sage-green balcony boxes; palms along the curb. (Guesses: depths, the back, the exact heights) */
+const WIL5 = [{ side: 1, s: 924.6, t0: -891.2, skip: true, name: '507 Wilshire' }];
+function buildWil5(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const T = -847.6, s0 = 924.6, s1 = 955, t0 = -891.2, G = landH(940, T) - .1;
+  const bx = (a0, a1, b0, b1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(a1 - a0), y1 - y0, Math.abs(b1 - b0)), m || mat(hex)); me.position.set(...P3((a0 + a1)/2, (b0 + b1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const fW = (a, b, y0, y1, hex, dep = .1, out = 0) => bx(a, b, T + out, T + out + dep, y0, y1, hex);
+  const sign = (s, t, y, w, h, text, bg, fg, size) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, bg, fg, 1024, Math.round(1024*h/w), size) })); sg.position.set(...P3(s, t, G + y)); grp.add(sg); return sg; };
+  const palmAt = (s, t, h) => { const p = palm(h); p.position.set(...P3(s, t, landH(s, t))); grp.add(p); };
+  const WT = 0xf6f5f1, TE = 0x3aa6a0, YL = 0xe9c23e, GL = 0x26313a, LV = 0x9b9d9c, SG = 0xa8c39b;
+  // the streamline base: the lower rounded wing at the 5th St end, then the main two-storey front
+  bx(s0 + 2, s0 + 7, t0, T, 0, 7.2, WT); bx(s0, s0 + 2, t0, T - 2, 0, 7.2, WT);
+  { const c = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 7.2, 20), mat(WT)); c.position.set(...P3(s0 + 2, T - 2, G + 3.6)); grp.add(c);
+    const k = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.35, .7, 20), mat(TE)); k.position.set(...P3(s0 + 2, T - 2, G + 7.2)); grp.add(k); }   // (the rounded corner)
+  fW(s0 + 2, s0 + 7, 6.85, 7.55, TE, .35); fW(s0 + 2.5, s0 + 6.6, 4.7, 6.1, GL, .08); fW(s0 + 2.3, s0 + 6.8, 4.5, 4.7, TE, .2); fW(s0 + 2.3, s0 + 6.8, 6.1, 6.3, TE, .15);
+  bx(s0 + 7, s1, t0, T, 0, 8.6, WT); fW(s0 + 11.2, s1 - 3.6, 7.9, 8.8, TE, .45); fW(s0 + 11.2, s1 - 3.6, 8.8, 9.2, WT, .3);   // the deep teal top band
+  fW(s0 + 12, s1 - 4.5, 5.0, 6.6, GL, .08); for (let s = s0 + 12.9; s < s1 - 4.6; s += .9) fW(s, s + .07, 5.0, 6.6, 0xe9eeee, .1);
+  fW(s0 + 11.6, s1 - 4.1, 4.75, 5.0, TE, .25); fW(s0 + 11.6, s1 - 4.1, 6.6, 6.75, TE, .15);   // the ribbon window and its teal sills
+  fW(s0 + 7, s1, 3.55, 3.85, TE, .9); fW(s0 + 14, s1 - 5, .35, 3.45, GL, .08); for (let s = s0 + 17; s < s1 - 5; s += 3.2) fW(s, s + .15, .35, 3.45, 0x5a6266, .12);   // the shop canopy and glass
+  fW(s0 + 7.4, s0 + 9.6, .2, 3.3, GL, .08); sign(s0 + 8.5, T + .12, 3.0, .7, .3, '507', '#f6f5f1', '#333333', 170);
+  // the yellow fins in their teal frame, and the glass-block strip beside them
+  fW(s0 + 7, s0 + 7.4, 3.85, 10.6, TE, .7); fW(s0 + 10.2, s0 + 10.6, 3.85, 10.6, TE, .7); fW(s0 + 7, s0 + 10.6, 10.3, 10.7, TE, .7);
+  for (const s of [s0 + 7.7, s0 + 8.6, s0 + 9.5]) fW(s, s + .5, 4.2, 10.1, YL, .55);
+  { const gb = canvasTex(32, 32, (x) => { x.fillStyle = '#cfe0e2'; x.fillRect(0, 0, 32, 32); x.strokeStyle = '#9fb3b6'; x.lineWidth = 2; for (let i = 0; i <= 32; i += 8){ x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 32); x.moveTo(0, i); x.lineTo(32, i); x.stroke(); } });
+    gb.repeat.set(2, 7); fW(s0 + 10.6, s0 + 11.6, 4.0, 10.2, null, .1, 0).material = new THREE.MeshStandardMaterial({ map: gb, roughness: .3 }); }
+  // the apartments above, set back, with the louver screens and the balcony boxes; the east end comes down flush to the street
+  const B = T - 3.2; bx(s0 + 6, s1, t0, B, 8.6, 19.2, WT); bx(s1 - 3.6, s1, B, T, 8.6, 19.2, WT);
+  for (const [a, b] of [[s0 + 7, s0 + 15], [s0 + 20.5, s1 - 4.5]]){ for (let y = 9.4; y < 18.4; y += 1.1) bx(a + .5, b - .5, B + .3, B + .95, y, y + .26, GL);
+    for (let y = 9.2; y < 18.6; y += .36) bx(a, b, B + 1.0, B + 1.12, y, y + .14, LV); for (const s of [a, b]) bx(s - .1, s + .1, B + .9, B + 1.2, 9, 18.6, 0x7d807f); }
+  bx(s0 + 15.5, s0 + 20, B, B + 1.8, 11.2, 13.4, SG); bx(s0 + 15.8, s0 + 19.7, B + 1.8, B + 1.85, 11.6, 13, 0xbcd2b0); bx(s0 + 15.8, s0 + 19.7, B - .05, B, 14, 17, GL);
+  for (let s = s0 + 7; s < s1 - 4; s += .7) bx(s, s + .12, B - 4, B + 1.4, 19.3, 19.45, LV); bx(s0 + 7, s1 - 4, B + 1.25, B + 1.4, 19.1, 19.3, LV);   // the sun trellis on top
+  for (let y = 10; y < 18.5; y += 3) { bx(s1 - .05, s1, t0 + 4, T - 4, y, y + 1.4, GL); }
+  bx(s1 - 3.2, s1 - .6, T, T + .08, 10.2, 11.8, GL); bx(s1 - 3.2, s1 - .6, T, T + .08, 13.4, 15, GL); bx(s1 - 3.2, s1 - .6, T, T + .08, 16.6, 18.2, GL);
+  // Shake Shack: its tall white sign board on the front and the little house sign with the burger at the corner
+  { const a = 912.4, b = 922.6; bx(a, b, T - .9, T - .3, 4.2, 7.0, WT); sign((a + b)/2, T - .28, 5.5, 8.4, 1.1, 'SHAKE SHACK', '#f6f5f1', '#1c2123', 150);
+    fW(922.4, 923.4, 0, 4.3, YL, .12, .02); fW(923.4, 924.2, 0, 4.3, 0x2f62a8, .12, .02);
+    const ps = 910.2, pt = T + 1.6; bx(ps - .08, ps + .08, pt - .08, pt + .08, 0, 3.4, 0x2b2b2b); bx(ps - .75, ps + .75, pt - .1, pt + .1, 3.4, 4.6, WT);
+    { const ge = new THREE.ConeGeometry(1.06, .55, 4, 1); ge.rotateY(Math.PI/4); const rf = new THREE.Mesh(ge, mat(WT)); rf.scale.set(1, 1, .14); rf.position.set(...P3(ps, pt, G + 4.87)); grp.add(rf); }
+    bx(ps - .3, ps + .3, pt - .14, pt + .14, 3.7, 4.3, 0x4c9a3c); }
+  for (const s of [917, 928, 937.5, 952]) palmAt(s, T + 3.2, 16 + (s % 3));
   g.add(grp); mergeStatic(grp); }
 /* 2nd St's west side from Santa Monica Blvd toward Arizona, from photos (losangelestheatres.blogspot.com 2016 and 2018, toddrickallen.com
    June 2017, aeworldmap / Moule & Polyzoides ~2003). The Laemmle Monica Film Center (1332 2nd St, rebuilt 2016): two tall white floors, the

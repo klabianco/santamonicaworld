@@ -178,7 +178,8 @@
   .coach p{margin:0;flex:1;font-weight:800;font-size:15px;line-height:1.35}
   .coach .who{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:900}
   .coach .cx{flex:none;font-weight:900;font-size:14px;color:var(--muted);padding:4px 6px;border-radius:8px;line-height:1}
-  body.touch .coach{top:calc(env(safe-area-inset-top,0px) + 60px);bottom:auto;padding:9px 12px;width:min(calc(100% - 24px),420px)}
+  .coach{will-change:transform;contain:layout}   /* (its own layer: showing it doesn't make the phone redraw the rest) */
+  body.touch .coach{top:var(--hudB,calc(env(safe-area-inset-top,0px) + 60px));bottom:auto;padding:9px 12px;width:min(calc(100% - 24px),420px)}
   body.touch .coach .face{width:32px;height:32px;font-size:16px}
   body.touch .coach p{font-size:14px}
   .savenudge{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 112px);z-index:28;
@@ -1251,10 +1252,12 @@ function coach(text, secs = 0, act = null){
   if (!coach.keepWho) $('coachWho').textContent = 'Coach';
   if (text !== coachLast){ $('coachTxt').textContent = text; coachLast = text; }
   $('coach').hidden = false;
-  if (document.body.classList.contains('touch')){ const h = $('hud'), r = !h.hidden && h.getBoundingClientRect(); $('coach').style.top = r && r.bottom > 0 ? Math.round(r.bottom + 8) + 'px' : ''; }   // (on phones: under the top bar, never over it)
   coachTimer = secs > 0 ? secs : (mode === 'ocean' ? 6 : 0);
 }
 { const cEl = $('coach');
+  // (on phones it sits just under the top bar; the bar's height is watched, not measured each time the coach pops up, which made the
+  //  phone lay the whole page out again right then: Kevin, Dec 6, "a slowdown when the coach notifications pop up")
+  if (window.ResizeObserver) new ResizeObserver(() => { const h = $('hud'), r = h.getBoundingClientRect(); document.documentElement.style.setProperty('--hudB', r.bottom > 0 ? Math.round(r.bottom + 8) + 'px' : ''); }).observe($('hud'));
   cEl.addEventListener('pointerdown', e => e.stopPropagation());
   cEl.addEventListener('click', e => { e.stopPropagation(); const a = !e.target.closest('.cx') && coachAct; coach(''); if (a) a(); }); }
 /* Natural save nudge: after a guest buys or earns something worth keeping, gently offer a free sign-in once per session. */
@@ -4468,6 +4471,41 @@ function warmShaders(scene){
     const pr = renderer.compileAsync(scene, camera); renderer.setRenderTarget(rt); pr.then(fin, fin); setTimeout(fin, TOUCH_DEVICE ? 900 : 2200); }
   catch(e){ renderer.setRenderTarget(rt); shaderWarm = 2; }
 }
+// Skip what the fog has already hidden (Kevin, Dec 6: choppy on his Pixel). The game drew everything out to 4 km, about 1,400 draw calls
+// and 3.7 million triangles a frame, though past ~650 m the fog paints a thing in its own color (here: 99.5% fog). Same test as three.js's
+// own view check, plus that distance; only for things the fog covers (the sky, the sea and anything with fog off are always drawn).
+const FOGCULL = { on: false, x: 0, y: 0, z: 0, d: 1e9, k: 0 }, _fcS = new THREE.Sphere();
+THREE.Frustum.prototype.intersectsObject = function(o){
+  if (o.boundingSphere !== undefined){ if (o.boundingSphere === null) o.computeBoundingSphere(); _fcS.copy(o.boundingSphere).applyMatrix4(o.matrixWorld); }
+  else { const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); _fcS.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); }
+  if (FOGCULL.on){ const c = _fcS.center, dx = c.x - FOGCULL.x, dy = c.y - FOGCULL.y, dz = c.z - FOGCULL.z, d2 = dx*dx + dy*dy + dz*dz, R = _fcS.radius;
+    if (R*R*FOGCULL.k*FOGCULL.k < d2*1.21) return false;   // (smaller than about 2 pixels across on screen: a bench or bollard 400 m off)
+    const m = Array.isArray(o.material) ? o.material[0] : o.material; if (m && m.fog){ const r = FOGCULL.d + R; if (d2 > r*r) return false; } }
+  return this.intersectsSphere(_fcS); };
+// Big sets of copies (every palm, lamp post or bollard along the coast in one mesh) were drawn whole every frame wherever you looked:
+// 1.9 of the 3.7 million triangles on the Promenade. Each big spread-out set is cut into ~200 m tiles, so tiles behind you or deep in
+// the fog are skipped. The original stays where it was, on the layer no camera draws, and is watched every frame: if the game moves,
+// adds, recolors, swaps or hides its copies, its tiles follow (rebuilt). Build-mode blocks are left alone (tapping them needs the original).
+const TILED = [], TILE_M = 200, _tv = new THREE.Vector3();
+function tileSet(o){ const n = o.count, A = o.instanceMatrix.array, C = o.instanceColor?.array, B = new Map();
+  for (let i = 0; i < n; i++){ const k = Math.floor(A[i*16 + 12]/TILE_M) + ',' + Math.floor(A[i*16 + 14]/TILE_M); let L = B.get(k); if (!L) B.set(k, L = []); L.push(i); }
+  const tiles = []; if (B.size < 2) return tiles;
+  for (const L of B.values()){ const t = new THREE.InstancedMesh(o.geometry, o.material, L.length);
+    L.forEach((i, j) => { t.instanceMatrix.array.set(A.subarray(i*16, i*16 + 16), j*16); if (C){ t.instanceColor || t.setColorAt(0, new THREE.Color()); t.instanceColor.array.set(C.subarray(i*3, i*3 + 3), j*3); } });
+    t.castShadow = o.castShadow; t.receiveShadow = o.receiveShadow; t.renderOrder = o.renderOrder; t.name = (o.name || 'set') + ' tile'; t.userData.tileOf = o;
+    t.position.copy(o.position); t.quaternion.copy(o.quaternion); t.scale.copy(o.scale); t.visible = o.visible; t.computeBoundingSphere(); o.parent.add(t); tiles.push(t); }
+  return tiles; }
+function tileFit(R){ const o = R.o; for (const t of R.tiles) t.removeFromParent(); R.tiles = o.parent ? tileSet(o) : [];
+  o.layers.mask = R.tiles.length ? 1 << 31 : R.mask; R.mv = o.instanceMatrix.version; R.cv = o.instanceColor?.version; R.n = o.count; R.mat = o.material; R.geo = o.geometry; R.par = o.parent; }
+function tileScan(root){ root.traverse(o => { if (!o.isInstancedMesh || o.userData.tileChecked || o.userData.tileOf) return;
+  if (o.frustumCulled === false || o.count < 12 || blockMeshes.includes(o) || o.layers.mask !== 1) return; o.userData.tileChecked = true;
+  if (o.boundingSphere === null) o.computeBoundingSphere(); if (o.boundingSphere.radius*o.getWorldScale(_tv).x < 150) return;
+  const R = { o, tiles: [], mask: o.layers.mask }; tileFit(R); if (R.tiles.length) TILED.push(R); }); }
+function tileWatch(){ for (let i = TILED.length - 1; i >= 0; i--){ const R = TILED[i], o = R.o;
+  if (!o.parent){ for (const t of R.tiles) t.removeFromParent(); TILED.splice(i, 1); continue; }
+  if (o.parent !== R.par || o.instanceMatrix.version !== R.mv || o.instanceColor?.version !== R.cv || o.count !== R.n || o.material !== R.mat || o.geometry !== R.geo) tileFit(R);
+  for (const t of R.tiles){ t.visible = o.visible; t.castShadow = o.castShadow; t.position.copy(o.position); t.quaternion.copy(o.quaternion); t.scale.copy(o.scale); } } }
+let tileScanT = 0;
 function draw(scene){
   // with shadows off, a scene's shadow map still has to exist: draw it once, then wipe it blank
   const fresh = !renderer.shadowMap.autoUpdate && SUNS.some(sn => !sn.shadow.map && sn.parent === scene);
@@ -4476,9 +4514,12 @@ function draw(scene){
   // Keep physical sky dome & starfield centered on the camera so golden hour, dusk & starry nights render everywhere (Finisterra, SF, Kyoto, Getty, Disneyland, HB)!
   if (scene.userData.sky) scene.userData.sky.position.set(camera.position.x, camera.position.y, camera.position.z);
   if (scene === oceanScene && typeof SKYCLOCK !== 'undefined' && SKYCLOCK.stars) SKYCLOCK.stars.position.set(camera.position.x, camera.position.y, camera.position.z);
+  if (scene === oceanScene && !window.__NOTILES){ if (performance.now() > tileScanT){ tileScanT = performance.now() + 8000; tileScan(scene); } tileWatch(); }   // (new places load in later, so it looks again every few seconds)
+  { const f = scene.fog, d = f?.isFogExp2 ? 2.3/Math.max(1e-6, f.density) : f?.isFog ? f.far : 0; FOGCULL.on = !window.__NOFOGCULL; FOGCULL.d = d > 0 ? d : 1e9; FOGCULL.k = renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360)); FOGCULL.x = camera.position.x; FOGCULL.y = camera.position.y; FOGCULL.z = camera.position.z; }
   let done = false;
   if (composer && GFX[gfx].bloom){ renderPass.scene = scene; if (aoPass){ aoPass.enabled = !!GFX[gfx].ao && !underNow; aoPass.scene = scene; } try { composer.render(); done = true; } catch(e){ composer = null; } }
   if (!done) renderer.render(scene, camera);
+  FOGCULL.on = false;
   if (fresh || shadowWipe){ shadowWipe = false; wipeShadows(); } }
 applyGfx(true); window.__r3d = true; resize3D();
 let EXPO = .52;   // (the sky clock below raises it at dusk and at night)

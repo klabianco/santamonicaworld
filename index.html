@@ -3610,6 +3610,7 @@ function landName(x, y){
   if (s > 230 && s < 271 && t > 2182 && t < 2203) return 'The Chagall mural';
   if (s > 549 && s < 600 && t > 2234 && t < 2272 && t < 2243.6 + (s - 550.6)*.19 + 12) return 'Venice Heritage Museum';
   if (s > 518 && s < 563 && t > 1404 && t < 1426) return 'Ocean Park Library';
+  if (s > 474 && s < 503 && t > 1940 && t < 1967) return 'The Parkhurst Building';
   if (s > 446 && s < 472 && t > 1899 && t < 1946) return 'The old Transfer Station';
   if (s > 446 && s < 472 && t >= 1946 && t < 1964) return "The old General Agent's Office";
   if (t < -2500) return 'Malibu'; if (inShelterArea(s, t)) return 'Santa Monica Animal Shelter'; if (s > 2600) return 'Bergamot Station'; if (s > 1260 && s < 2600) return 'the E Line'; if (t > 5100) return 'Palos Verdes'; if (t > 4250 && t < 4420 && VPIER.poly && vpierAt(s, t)) return 'the Venice Fishing Pier'; if (t > 200 && s > -30) return t < 2100 ? 'Ocean Park' : SOUTHP.segs.length && canalD(s, t) < 60 ? 'the Venice Canals' : s < 330 ? 'Venice Beach' : 'Venice'; if (t > 200) return 'Palos Verdes';
@@ -6068,6 +6069,43 @@ function buildChagall(g, P3){ const grp = new THREE.Group(), G = landH(250, 2194
     p.position.set(...P3(234.4 - .08, 2192, G + 5.2)); p.lookAt(new THREE.Vector3(...P3(220, 2192, G + 5.2))); grp.add(p); }
   { const ramp = new THREE.Mesh(new THREE.BoxGeometry(1.6, .12, 5.5), std(0xb9b6ae, .9)); ramp.rotation.x = .1; ramp.position.set(...P3(233.3, 2193.2, G + .28)); grp.add(ramp); const red = std(0xc8282c, .5);
     for (const s of [232.5, 234.1]){ const r = new THREE.Mesh(new THREE.BoxGeometry(.06, .06, 5.5), red); r.rotation.x = .1; r.position.set(...P3(s, 2193.2, G + 1.2)); grp.add(r); for (const t of [2190.8, 2193.2, 2195.6]){ const q = new THREE.Mesh(new THREE.BoxGeometry(.05, 1, .05), red); q.position.set(...P3(s, t, G + .5 + (2195.6 - t)*.1)); grp.add(q); } } }
+  g.add(grp); mergeStatic(grp); }
+/* The Parkhurst Building (Main St at Pier Ave, Ocean Park; 1927), from John Margolies' 1978 photos (Library of Congress, on Commons):
+   two floors of buff stucco with red tile edging along Main St and Pier Ave, and on the corner an eight-sided tower: shopfronts in dark
+   red frames below, a carved band, tall panels of Spanish Baroque relief with a window in each face above, pilasters with urn finials,
+   and an open lantern with a little dome on top. (Guesses: today's paint, the wing windows, the tower's exact size, the back) */
+const PARKHURST = [{ s: 475.2, t0: 1942.0, ht: 8.4, c: 0xd9c3a3, roof: 0x9d8f7d, name: 'Parkhurst Building' }];
+function buildParkhurst(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .85, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const G = landH(490, 1955) - .1, BF = 0xd9c3a3, TL = 0xb0533a, C = [496.6, 1961.6], R = 4.1, ROT = Math.PI/8;
+  const seg = (A, B, y0, y1, out, th, hex) => { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), ds = (B[0] - A[0])/L, dt = (B[1] - A[1])/L, P = new THREE.Vector3(...P3(A[0], A[1], 0)), Q = new THREE.Vector3(...P3(B[0], B[1], 0));
+    const me = new THREE.Mesh(new THREE.BoxGeometry(P.distanceTo(Q), y1 - y0, th), mat(hex)); me.position.copy(P).lerp(Q, .5); me.position.x += 0; const o = new THREE.Vector3(...P3(A[0] - dt*out, A[1] + ds*out, 0)).sub(P); me.position.add(o); me.position.y = G + (y0 + y1)/2; me.rotation.y = -Math.atan2(Q.z - P.z, Q.x - P.x); grp.add(me); };
+  // the wings: tile edging and the carved band along both streets
+  const main = [[499.4, 1943.8], [500.0, 1960.2]], pier = [[494.2, 1964.2], [475.6, 1961.8]];
+  for (const [A, B] of [main, pier]){ const sg = -1; seg(A, B, 8.4, 8.75, sg*.25, .9, TL); seg(A, B, 4.0, 4.6, sg*.12, .25, 0xc9b08c); seg(A, B, 0, .6, sg*.08, .16, 0xbca385);
+    const L = Math.hypot(B[0] - A[0], B[1] - A[1]), pt = u => [A[0] + (B[0] - A[0])*u/L, A[1] + (B[1] - A[1])*u/L];   // (two floors: shopfronts in dark red frames, windows above)
+    for (let u = 1.2; u < L - 2; u += 3.4){ seg(pt(u), pt(u + 2.6), .7, 3.6, sg*.06, .1, 0x6a2a22); seg(pt(u + .15), pt(u + 2.45), .85, 3.45, sg*.16, .06, 0x2b2f33); seg(pt(u + .6), pt(u + 2.0), 5.2, 7.3, sg*.06, .1, 0x7a2f26); seg(pt(u + .72), pt(u + 1.88), 5.32, 7.18, sg*.16, .06, 0x2b2f33); } }
+  // the tower
+  const panel = canvasTex(1024, 512, (x, w, h) => { const fw = w/8;
+    for (let f = 0; f < 8; f++){ const x0 = f*fw; x.fillStyle = '#dcc6a6'; x.fillRect(x0, 0, fw, h);
+      x.fillStyle = '#5a2a22'; x.fillRect(x0 + fw*.18, h*.70, fw*.64, h*.27); x.fillStyle = '#2b2f33'; x.fillRect(x0 + fw*.24, h*.73, fw*.52, h*.18); x.fillStyle = '#e8dcc6'; for (let k = 1; k < 4; k++) x.fillRect(x0 + fw*.24 + k*fw*.13, h*.73, 2, h*.18);   // (the shopfront)
+      x.fillStyle = '#cbb08a'; x.fillRect(x0, h*.6, fw, h*.06); x.strokeStyle = '#a88d68'; x.lineWidth = 2; for (let k = 0; k < 5; k++){ x.beginPath(); x.arc(x0 + fw*(k + .5)/5, h*.63, 6, 0, TAU); x.stroke(); }   // (the carved band)
+      x.fillStyle = '#d2b893'; x.fillRect(x0 + fw*.1, h*.05, fw*.8, h*.52); x.strokeStyle = '#ae9168'; x.lineWidth = 2;
+      for (let yy = h*.07; yy < h*.55; yy += 13) for (let xx = x0 + fw*.12; xx < x0 + fw*.88; xx += 13){ x.beginPath(); x.moveTo(xx, yy + 6); x.lineTo(xx + 6, yy); x.lineTo(xx + 12, yy + 6); x.lineTo(xx + 6, yy + 12); x.closePath(); x.stroke(); }   // (the relief: a lattice of little diamonds)
+      x.fillStyle = '#e6d6bc'; x.fillRect(x0 + fw*.3, h*.26, fw*.4, h*.24); x.fillStyle = '#7a2f26'; x.fillRect(x0 + fw*.34, h*.28, fw*.32, h*.21); x.fillStyle = '#2b2f33'; x.fillRect(x0 + fw*.37, h*.30, fw*.26, h*.17); x.fillStyle = '#7a2f26'; x.fillRect(x0 + fw*.49, h*.30, 3, h*.17);   // (the window)
+      x.fillStyle = '#e6d6bc'; x.beginPath(); x.arc(x0 + fw*.5, h*.2, fw*.08, 0, TAU); x.fill(); } }, false);
+  const tw = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 11, 8, 1, true), new THREE.MeshStandardMaterial({ roughness: .9, map: panel, side: THREE.DoubleSide })); tw.rotation.y = ROT; tw.position.set(...P3(C[0], C[1], G + 5.5)); grp.add(tw);
+  for (const [y0, y1, r, hex] of [[11, 11.45, R + .35, 0xcbb08a], [11.45, 11.6, R + .15, 0xbfa37e], [-.05, .5, R + .12, 0xbca385]]){ const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, y1 - y0, 8), mat(hex)); c.rotation.y = ROT; c.position.set(...P3(C[0], C[1], G + (y0 + y1)/2)); grp.add(c); }
+  // pilasters at the eight corners, urn finials on the four facing the streets, the lantern and its little dome
+  const ctr = new THREE.Vector3(...P3(C[0], C[1], G));
+  for (let k = 0; k < 8; k++){ const a = k*Math.PI/4 + ROT, v = new THREE.Vector3(Math.sin(a)*(R + .05), 0, Math.cos(a)*(R + .05)).add(ctr), p = new THREE.Mesh(new THREE.BoxGeometry(.7, 11.6, .7), mat(0xd3bb98)); p.position.set(v.x, G + 5.8, v.z); p.rotation.y = a; grp.add(p);
+    const toStreet = new THREE.Vector3(...P3(C[0] + 10, C[1] + 10, G)).sub(ctr).normalize(), dir = v.clone().sub(ctr).normalize(); if (dir.dot(toStreet) > -.2){ const u = new THREE.Mesh(new THREE.SphereGeometry(.34, 10, 8), mat(0xcdb58f)); u.position.set(v.x, G + 12.0, v.z); grp.add(u); const sp = new THREE.Mesh(new THREE.ConeGeometry(.16, .7, 8), mat(0xcdb58f)); sp.position.set(v.x, G + 12.5, v.z); grp.add(sp); const ped = new THREE.Mesh(new THREE.CylinderGeometry(.24, .3, .45, 8), mat(0xcdb58f)); ped.position.set(v.x, G + 11.8, v.z); grp.add(ped); } }
+  { const lan = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.35, 1.7, 8, 1, true), new THREE.MeshStandardMaterial({ roughness: .9, side: THREE.DoubleSide, map: canvasTex(256, 64, (x, w, h) => { x.fillStyle = '#c9ad85'; x.fillRect(0, 0, w, h); x.fillStyle = '#2b2a28'; for (let f = 0; f < 8; f++){ x.fillRect(f*w/8 + 7, 10, w/8 - 14, h - 14); x.beginPath(); x.arc(f*w/8 + w/16, 12, w/16 - 7, Math.PI, 0); x.fill(); } }, false) }));
+    lan.rotation.y = ROT; lan.position.set(...P3(C[0], C[1], G + 12.45)); grp.add(lan);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.9, .3, 8), mat(0xbfa37e)); base.rotation.y = ROT; base.position.set(...P3(C[0], C[1], G + 11.65)); grp.add(base);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.5, .25, 8), mat(0xbfa37e)); cap.rotation.y = ROT; cap.position.set(...P3(C[0], C[1], G + 13.4)); grp.add(cap);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(1.35, 16, 8, 0, TAU, 0, Math.PI/2), mat(0xb0533a, .7)); dome.scale.y = .7; dome.position.set(...P3(C[0], C[1], G + 13.5)); grp.add(dome);
+    const fin = new THREE.Mesh(new THREE.ConeGeometry(.14, .8, 8), mat(0xcdb58f)); fin.position.set(...P3(C[0], C[1], G + 14.8)); grp.add(fin); }
+  addSolid(C[0], C[1], R);
   g.add(grp); mergeStatic(grp); }
 /* The Binoculars Building (340 Main St, Venice; Frank Gehry with Claes Oldenburg and Coosje van Bruggen, 1991, built for Chiat/Day, Google's
    Los Angeles office since 2011), from Commons photos ("Binoculars Building", "ChiatDay Gehry", "052607-007-Chiat-Day-wide"): on Main St,
@@ -12149,7 +12187,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     if (inSMP(sc, tc)){ b.noRoof = true; continue; }
     if (sc > 2600 && b.k === 3 && b.h < 9){ extrude(b.p, b.base, b.top, [0xb7bcbf, 0xa9aeb1, 0xc4c6c4, 0x9fa6aa][hashOf(b) % 4], 0x8e9396, true); continue; }   // (Bergamot Station: the old rail-yard warehouses, gray corrugated metal, no windows)
     if (BY_HAND.has(b.name) || (b.look && b.look.s === 192 && b.look.t === 132)){ b.noRoof = true; continue; }   // (Casa del Mar, Shutters and the lifeguard headquarters: see buildBeachHotels)
-    { const lk = [...OCEAN_S, ...PIERSIDE, ...VENICE_LM, ...EDGEMAR, ...OPLIB, ...PE_XFER].find(L => Math.abs(L.s - s0) < 1.2 && Math.abs(L.t0 - t0) < 1.2); if (lk){ if (lk.skip){ b.noRoof = true; continue; } if (lk.ht) b.roofY = b.top - b.h + lk.ht; extrude(b.p, b.base, lk.ht ? b.top - b.h + lk.ht : b.top, lk.c, lk.roof ?? null, !lk.win); continue; } }   // (Ocean Avenue South and Ocean Lodge: before the civic-center looks, see buildOceanS)
+    { const lk = [...OCEAN_S, ...PIERSIDE, ...VENICE_LM, ...EDGEMAR, ...OPLIB, ...PE_XFER, ...PARKHURST].find(L => Math.abs(L.s - s0) < 1.2 && Math.abs(L.t0 - t0) < 1.2); if (lk){ if (lk.skip){ b.noRoof = true; continue; } if (lk.ht) b.roofY = b.top - b.h + lk.ht; extrude(b.p, b.base, lk.ht ? b.top - b.h + lk.ht : b.top, lk.c, lk.roof ?? null, !lk.win); continue; } }   // (Ocean Avenue South and Ocean Lodge: before the civic-center looks, see buildOceanS)
     if (b.look){ extrude(b.p, b.base + (b.look.lift || 0), b.top, b.look.wall, b.look.roof, b.look.plain, b.fair ? (a, c) => { const ms = (a[0] + c[0])/2, mt = (a[1] + c[1])/2; return inFairLobby(ms, mt) && Math.abs(mt - FAIR.fig[2]) > .6; } : null); continue; }   // (the Civic Center and the beach hotels, in their real colors)
     { const H = OCEAN_HOTELS.find(H => Math.abs(s0 - H.box[0]) < 1.5 && Math.abs(t0 - H.box[1]) < 1.5); if (H){ if (H.ht) b.roofY = b.base + H.ht; extrude(H.round ? roundCorner(b.p, H.round) : b.p, b.base, H.ht ? b.base + H.ht : b.top, H.c, H.c, true); continue; } }   // (the Georgian and the Shangri-La: see buildOceanHotels)
     { const W = W100.find(W => Math.abs(s0 - W.box[0]) < 1.5 && Math.abs(t0 - W.box[1]) < 1.5); if (W){ extrude(W.r ? roundRect(W.box, W.r) : b.p, b.base, b.top, 0xf4f4f1, 0xdcdad4, true); continue; } }   // (100 Wilshire: white, its window ribbons in buildW100)
@@ -12410,7 +12448,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   defer((cg, atC, instC) => { buildReedPark(cg, P3, instC); buildStMonica(cg, P3); buildProper(cg, P3); build631(cg, P3); });
   defer(cg => { buildFire1(cg, P3); buildHistMuseum(cg, P3); buildPostOffice(cg, P3); buildWilGlass(cg, P3); buildAnimalShelter(cg, P3); });
   defer(cg => { buildGold(cg, P3); buildNBeach(cg, P3); buildShores(cg, P3); buildWindward(cg, P3); });
-  defer(cg => { buildSkatepark(cg, P3); buildMBV(cg, P3); buildVPlay(cg, P3); buildBino(cg, P3); buildClown(cg, P3); buildVHM(cg, P3); buildChagall(cg, P3); buildEdgemar(cg, P3); buildOPLib(cg, P3); buildXfer(cg, P3); buildLots(cg, P3); });
+  defer(cg => { buildSkatepark(cg, P3); buildMBV(cg, P3); buildVPlay(cg, P3); buildBino(cg, P3); buildClown(cg, P3); buildVHM(cg, P3); buildChagall(cg, P3); buildEdgemar(cg, P3); buildOPLib(cg, P3); buildXfer(cg, P3); buildParkhurst(cg, P3); buildLots(cg, P3); });
   defer(cg => { buildBeachHotels(cg, P3); buildOceanHotels(cg, P3); buildClockTower(cg, P3); buildSMBlvd(cg, P3); buildO1299(cg, P3); buildShore(cg, P3); });
   defer(cg => { buildGulls(cg); buildAir(cg); buildBBB(cg); buildVball(cg, P3); buildBeachBits(cg, P3); buildBikeways(cg, P3); });
   // ---- street signs at every corner downtown: Ocean Ave, 2nd, 3rd (the Promenade), 4th, 5th, 6th and 7th, at each cross street from Colorado to Montana ----

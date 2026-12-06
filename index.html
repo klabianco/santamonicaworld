@@ -6617,11 +6617,15 @@ function packRoomAtWorld(wx, wz, inside){
   const pk = packAtWorld(wx, wz); if (!pk?.roomCells) return null;
   const [x, y] = placeLocal(pk.place, wx, wz); return packRoomAt(pk, x, y, inside);
 }
+// Finisterra #96's stair (item 8, 2026-12-05; FINDINGS "The stair"): 15 risers of y2/15 (counted: t069 puts the sock on tread 4, t128 shows 11 more
+// risers to the top), first riser at local d 3.0 (t069 camera solve +-0.15), 14 treads of 0.254 (1978 code minimum, GUESS +-0.02), 1.1 m wide
+// (+-0.2, t128 riser bands) along the left wall.
+const MV_STAIR = { d0: 3.0, run: .254, n: 15, w0: .22, w1: 1.32 }; MV_STAIR.d1 = MV_STAIR.d0 + (MV_STAIR.n - 1)*MV_STAIR.run;
 function packRoomH(r, x, y){
   const [d, w] = roomDW(r, x, y);
   if (r.mv2Story){
-    // Smooth full-run 15-step honey-oak staircase from Entry Foyer (d = 1.90, y = 0) up to Main Living Level 2 (d = 6.40, y = +3.05 m)!
-    if (w >= .18 && w <= 1.72 && d >= 1.80 && d <= 6.50) return r.floor + clamp((d - 1.90)/(6.40 - 1.90), 0, 1)*r.y2;
+    // the stair (MV_STAIR): walk it as a smooth ramp from the first riser to the top nosing
+    const S = MV_STAIR; if (w >= S.w0 - .05 && w <= S.w1 + .05 && d >= S.d0 - .3 && d <= S.d1 + .15) return r.floor + clamp((d - S.d0 + S.run)/(S.d1 - S.d0 + S.run), 0, 1)*r.y2;
     if (walkRef > r.floor + 1.9){
       const G2 = r.grid2; let top2 = 0;
       if (G2){ const i = Math.floor((d + 2)/.2), j = Math.floor(w/.2); if (i >= 0 && j >= 0 && i < G2.n && j < G2.m) top2 = G2.top[i*G2.m + j]; }
@@ -9121,13 +9125,14 @@ function buildMissionViejo(pk, g, W3){
     // 0.81 m = 280 px): the shoe rack, the door, then 0.70 m of wall (sign, outlet, cable) to the corner. So the far wall is at local 3.5
     // (+-0.2; t069's bench, ~1 m wide, agrees), and the garage door sits right behind the open front door (local 2.0..2.81).
     const FOY = 3.5, PW = 3.85;   // the foyer's far wall (local d) and the foyer/garage wall (u, = the porch's right wall line)
-    rBox(1.6, FOY + .12, .12, PW, -.08, 0, inOak); rBox(FOY + .12, 6.50, .12, 1.72, -.08, 0, inOak);   // honey-oak foyer floor (+ under the stair)
+    const ST = MV_STAIR, SW = ST.w1 + .14;   // the stair (measured, see MV_STAIR) and the face of the wall along its right side
+    rBox(1.6, FOY + .12, .12, PW, -.08, 0, inOak); rBox(FOY + .12, ST.d1, .12, ST.w1, -.08, 0, inOak);   // honey-oak foyer floor (+ under the stair)
     rBox(1.6, 6.50, .08, .22, 0, 3.00, inWall);                         // left foyer wall
-    rBox(6.40, 6.58, .12, 1.86, 0, 3.00, inWall, true);                 // rear stair wall
-    rBox(FOY, FOY + .12, 1.72, PW + .15, 0, 3.00, inWall, true);        // the far wall, right of the stair (its back is the office alcove's front wall)
-    rBox(FOY + .12, 6.40, 1.72, 1.86, 0, 3.00, inWall, true);           // the wall under the stair's right side (behind it: storage, never shown, GUESS)
+    rBox(ST.d1, ST.d1 + .16, .12, 2.35, 0, 3.00, inWall, true);         // the wall behind the stair top (and the closed storage beside it, to the alcove's side at u 2.35)
+    rBox(FOY, FOY + .12, ST.w1, PW + .15, 0, 3.00, inWall, true);       // the far wall, right of the stair (its back is the office alcove's front wall)
+    rBox(FOY, ST.d1, ST.w1, SW, 0, 3.00, inWall, true);                 // the wall along the stair's right side above the far wall (behind it: storage, never shown, GUESS)
     rBox(1.6, 1.90, .18, PW, 2.94, 3.04, inCeil);                       // entry foyer ceiling (stops at the stairwell)
-    rBox(1.90, FOY, 1.72, PW, 2.94, 3.04, inCeil);                      // foyer ceiling right of the stair
+    rBox(1.90, FOY, ST.w1 + .14, PW, 2.94, 3.04, inCeil);               // foyer ceiling right of the stair (the stairwell above the stair is open)
     // Frosted entry window, potted green fern & tall dark-framed floor mirror on left of entry (sheet_02–03!)
     rBox(2.00, 2.95, .20, .28, .70, 2.05, new THREE.MeshStandardMaterial({ color: 0xe6eef2, roughness: .25 }));
     rBox(2.38, 2.74, .32, .68, 0, .44, std(0xa8643a, .85), true);       // planter pot
@@ -9135,12 +9140,12 @@ function buildMissionViejo(pk, g, W3){
     rBox(2.98, 3.18, .22, .32, .08, 2.12, espresso);                    // tall floor mirror frame
     rBox(3.00, 3.16, .24, .34, .14, 2.05, steel);                       // mirror reflection
     // the black metal shoe bench against the far wall, facing the front door, shoes on its lower rack (t069); a painting above it (t069/t075)
-    rBox(FOY - .38, FOY - .02, 1.98, 3.04, .40, .46, iron, true); rBox(FOY - .38, FOY - .02, 1.98, 3.04, .10, .13, iron);
-    for (const [a, b] of [[1.98, 2.02], [3.00, 3.04]]) for (const dd of [FOY - .38, FOY - .06]) rBox(dd, dd + .04, a, b, 0, .46, iron);
-    for (const [ws, c] of [[2.15, 0xb9bcc4], [2.45, 0x8a8f99], [2.8, 0x2b2b2b]]) rBox(FOY - .32, FOY - .08, ws, ws + .22, .13, .22, std(c, .8));   // shoes
+    rBox(FOY - .38, FOY - .02, 1.95, 2.87, .40, .46, iron, true); rBox(FOY - .38, FOY - .02, 1.95, 2.87, .10, .13, iron);   // (t069 solve: u 1.98..2.81)
+    for (const [a, b] of [[1.95, 1.99], [2.83, 2.87]]) for (const dd of [FOY - .38, FOY - .06]) rBox(dd, dd + .04, a, b, 0, .46, iron);
+    for (const [ws, c] of [[2.05, 0xb9bcc4], [2.33, 0x8a8f99], [2.6, 0x2b2b2b]]) rBox(FOY - .32, FOY - .08, ws, ws + .22, .13, .22, std(c, .8));   // shoes
     { const art = canvasTex(256, 320, (x, w, h) => { x.fillStyle = '#d8d0c4'; x.fillRect(0, 0, w, h); for (let i = 0; i < 9; i++){ x.fillStyle = i % 2 ? '#3d3428' : '#5a4a38'; x.fillRect(14 + i*27, 0, 7, h); }
         x.fillStyle = '#c8902e'; for (let i = 0; i < 70; i++){ x.globalAlpha = .7; x.fillRect((i*53) % w, (i*97) % (h*.55), 10, 8); } x.globalAlpha = 1; x.fillStyle = '#8a5a22'; x.fillRect(0, h*.82, w, h*.18); });
-      const pm = new THREE.Mesh(new THREE.PlaneGeometry(.5, .62), new THREE.MeshStandardMaterial({ map: art, roughness: .7 })); pm.rotation.y = -Math.PI/2; pm.position.set(FOY - .005, 1.62, 2.52); rg.add(pm); }   // (a print of gold-leafed trees)
+      const pm = new THREE.Mesh(new THREE.PlaneGeometry(.5, .62), new THREE.MeshStandardMaterial({ map: art, roughness: .7 })); pm.rotation.y = -Math.PI/2; pm.position.set(FOY - .005, 1.62, 2.41); rg.add(pm); }   // (a print of gold-leafed trees)
     // the foyer/garage wall at the porch's right wall line (u 3.85..4.0; the garage starts at u 4.0, lidar), with the white door to the garage
     // near the front: opening local 2.0..2.81 (0.81 x 2.03 interior door), hinges street-side, lever on the far side (t106), shown propped open
     // into the garage. The wall ends at the foyer's far wall (local 3.62): past that the garage opens into the office alcove (t099/t102/t106).
@@ -9163,29 +9168,28 @@ function buildMissionViejo(pk, g, W3){
     rBox(.45, 1.0, PW + .18, PW + .24, .48, 1.08, std(0x2f7fd6, .6)); rBox(.5, .95, PW + .24, PW + .25, .53, 1.03, std(0xf2efe6, .8));
     // the cable from the outlet beside the door hangs to a small black box at the wall's end (t099/t106)
     rBox(FOY - .02, FOY + .1, PW + .15, PW + .22, .95, 1.25, iron); rBox(GD1 + .30, GD1 + .40, PW + .15, PW + .16, .95, 1.10, inWhite);
-    // 15-step staircase from local d 1.90 up to d 6.40 (the main floor, y2 = 2.63 m); step count and run get measured in item 8
-    for (let st = 0; st < 15; st++){
-      const sd0 = 1.90 + st*(4.50/15), sd1 = 1.90 + (st + 1)*(4.50/15), sh2 = (st + 1)*(y2/15);
-      rBox(sd0, sd1 + .03, .22, 1.72, Math.max(0, sh2 - .22), sh2, inOak);
-    }
-    // Sloped white wall handrail on left + white staircase balustrade on right + black orb chandelier over stairwell (sheet_03 & sheet_05!)
+    // THE STAIR (item 8; MV_STAIR): 15 risers of y2/15 = 0.175 m, 14 honey-laminate treads with a bullnose, from local d 3.0 to the main floor
+    // at d 6.56, 1.1 m wide along the left wall. White board wall rail on the left the whole way (t124-t134); on the right at the bottom a
+    // white newel + square balusters + a wide white cap up to the far wall (4 balusters, t069), then the wall (t127-t131).
+    { const rr = y2/ST.n;
+      for (let k = 1; k < ST.n; k++){ const a = ST.d0 + (k - 1)*ST.run, h = k*rr;
+        rBox(a, a + ST.run + .02, ST.w0, ST.w1, Math.max(0, h - .3), h, inOak);
+        rBox(a - .025, a + .01, ST.w0, ST.w1, h - .035, h, std(0xb07a3e, .6)); }   // bullnose
+      const pitch = Math.atan2(rr, ST.run), sLen = (ST.d1 - ST.d0 + ST.run)/Math.cos(pitch), midD = (ST.d0 - ST.run + ST.d1)/2;
+      const hrL = new THREE.Mesh(new THREE.BoxGeometry(sLen, .14, .035), inWhite); hrL.position.set(midD, y2/2 + .86, ST.w0 + .02); hrL.rotation.z = pitch; rg.add(hrL);
+      rBox(ST.d0 - .06, ST.d0 + .06, ST.w1, ST.w1 + .12, 0, 1.05, inWhite, true); rBox(ST.d0 - .08, ST.d0 + .08, ST.w1 - .02, ST.w1 + .14, 1.0, 1.08, inWhite);   // newel
+      const capL = (FOY - ST.d0)/Math.cos(pitch), cap = new THREE.Mesh(new THREE.BoxGeometry(capL, .05, .14), inWhite);
+      cap.position.set((ST.d0 + FOY)/2, 1.02 + (FOY - ST.d0)/2*Math.tan(pitch), ST.w1 + .06); cap.rotation.z = pitch; rg.add(cap);
+      for (let k = 1; k <= 4; k++){ const bd = ST.d0 + k*(FOY - ST.d0)/5, base = Math.max(0, Math.floor((bd - ST.d0)/ST.run + 1))*rr;
+        rBox(bd - .022, bd + .022, ST.w1 + .04, ST.w1 + .085, base, 1.0 + (bd - ST.d0)*Math.tan(pitch), inWhite); } }
     {
-      const sLen = Math.hypot(4.50, y2), sAng = Math.atan2(y2, 4.50);
-      const hrL = new THREE.Mesh(new THREE.BoxGeometry(sLen, .10, .06), inWhite);
-      hrL.position.set(4.15, y2/2 + .90, .26); hrL.rotation.z = sAng; rg.add(hrL);
-      const hrR = new THREE.Mesh(new THREE.BoxGeometry(sLen, .10, .08), inWhite);
-      hrR.position.set(4.15, y2/2 + .95, 1.72); hrR.rotation.z = sAng; rg.add(hrR);
-      for (let k = 0; k < 14; k++){
-        const f = k/13, bd = lerp(2.05, 6.25, f), by = f*y2;
-        rBox(bd - .025, bd + .025, 1.69, 1.75, by, by + .95, inWhite);
-      }
-      // Black wire orb pendant chandelier hanging high in the open stairwell (sheet_05 row 2 frame 1!)
+    // Black wire orb pendant chandelier hanging high in the open stairwell (sheet_05 row 2 frame 1!)
       const orbR1 = new THREE.Mesh(new THREE.TorusGeometry(.28, .016, 8, 20), iron);
-      orbR1.position.set(4.6, y2 + 2.55, .96); rg.add(orbR1);
+      orbR1.position.set(4.6, y2 + 2.55, (ST.w0 + ST.w1)/2); rg.add(orbR1);
       const orbR2 = new THREE.Mesh(new THREE.TorusGeometry(.28, .016, 8, 20), iron);
-      orbR2.position.set(4.6, y2 + 2.55, .96); orbR2.rotation.y = Math.PI/2; rg.add(orbR2);
+      orbR2.position.set(4.6, y2 + 2.55, (ST.w0 + ST.w1)/2); orbR2.rotation.y = Math.PI/2; rg.add(orbR2);
       const orbCord = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1.15, 6), iron);
-      orbCord.position.set(4.6, y2 + 3.30, .96); rg.add(orbCord);
+      orbCord.position.set(4.6, y2 + 3.30, (ST.w0 + ST.w1)/2); rg.add(orbCord);
     }
     // 1B. THE GARAGE, measured in item 7 (2026-12-05; FINDINGS "The garage"). Inside u 4.0..9.86 (lidar), from the big door (local .14) to
     // the back wall at local 5.7 (+-0.5: camera solves of t093 against the door/wall-end/heater/fridge rulers land at 5.0..6.4; Gemini had 7.8).
@@ -9258,10 +9262,20 @@ function buildMissionViejo(pk, g, W3){
     for (const bd of [1.5, 2.1, 2.7, 3.3]) rBox(bd - .04, bd + .04, 8.45, 9.15, 0, 1.0, std([0x2aa6c9, 0x2b8a3e, 0x9a3b3b, 0x3d3d3d][Math.round(bd*10) % 4], .5), true);   // bikes
 
     // ==================== LEVEL 2: MAIN LIVING FLOOR (y2 = 2.63 m over the garage; Gemini's layout, being rebuilt from plan/rooms.py) ====================
-    // Level 2 floor slabs (exact stairwell cutout open at d = 1.85..6.40, w = 0.20..1.72!)
+    // Level 2 floor slabs, with the stairwell open over the stair (d 1.85..6.56, u up to 1.32; item 8)
     rBox2(-.30, 1.85, .66, 3.84, -.10, 0, inOak); rBox2(-.85, -.30, 1.21, 3.29, -.10, 0, inOak);   // Bay Bedroom floor (lidar: the bay starts at d 0.5 = local -.9, corners chamfered)
-    rBox2(1.85, 6.40, 1.72, 9.25, -.10, 0, inOak);                      // Grand Living Room & Master Suite floor
-    rBox2(6.40, 11.40, .16, 9.25, -.10, 0, inOak);                      // Formal Dining Room, Hallway, Hall Bath & Kids' Bunk Room floor
+    rBox2(1.85, ST.d1, ST.w1, 9.25, -.10, 0, inOak);                    // living room & master floor (to the stairwell's edge)
+    rBox2(ST.d1, 11.40, .16, 9.25, -.10, 0, inOak);                     // dining room, hallway, hall bath & bunk room floor (from the stair top)
+    // the white guard along the stairwell's right edge, spindles with kid-safety mesh behind them (t131-t139); and the white pressure gate at
+    // the stair top with its angled side panels (t136-t139). The gate isn't solid: you can open it.
+    { const top = .92, mesh = new THREE.MeshStandardMaterial({ color: 0xf4f4f2, transparent: true, opacity: .3, roughness: .9, depthWrite: false });
+      rBox2(1.85, ST.d1, ST.w1, ST.w1 + .07, top - .05, top, inWhite, true); rBox2(1.85, ST.d1, ST.w1, ST.w1 + .07, 0, .06, inWhite);
+      for (let bd = 1.95; bd < ST.d1; bd += .11) rBox2(bd - .015, bd + .015, ST.w1 + .02, ST.w1 + .05, .06, top - .05, inWhite);
+      rBox2(1.85, ST.d1, ST.w1 + .075, ST.w1 + .08, .02, top - .02, mesh);
+      const gD = ST.d1 + .22, gate = [[ST.d1 + .02, ST.w0 + .02, gD, ST.w0 + .3], [gD, ST.w0 + .3, gD, ST.w1 - .28], [gD, ST.w1 - .28, ST.d1 + .02, ST.w1 - .02]];
+      for (const [a0, b0, a1, b1] of gate){ const L = Math.hypot(a1 - a0, b1 - b0), ang = Math.atan2(b1 - b0, a1 - a0), n = Math.max(2, Math.round(L/.075));
+        for (let k = 0; k <= n; k++){ const f = k/n, bar = new THREE.Mesh(new THREE.BoxGeometry(.018, .74, .018), inWhite); bar.position.set(lerp(a0, a1, f), y2 + .39, lerp(b0, b1, f)); rg.add(bar); }
+        for (const hy of [.05, .76]){ const rl = new THREE.Mesh(new THREE.BoxGeometry(L, .025, .025), inWhite); rl.position.set((a0 + a1)/2, y2 + hy, (b0 + b1)/2); rl.rotation.y = -ang; rg.add(rl); } } }
     rBox2(11.40, 17.02, .16, 5.20, -.10, .01, inTile);                  // Large-format warm beige ceramic tile in Kitchen & Laundry!
     rBox2(11.40, 17.02, 5.20, 9.25, -.10, .01, concrete);               // Raw gray poured-concrete Enclosed Atrium Patio (OPEN SKY!)
     // Level 2 outer interior walls (warm greige-beige; sand-stucco around open-sky Atrium Patio!)
@@ -9292,10 +9306,8 @@ function buildMissionViejo(pk, g, W3){
     const kPend = new THREE.Mesh(new THREE.SphereGeometry(.085, 10, 8), iron); kPend.scale.set(1, .65, 1); kPend.position.set(13.0, y2 + 2.52, 2.95); rg.add(kPend);
     const kCord = new THREE.Mesh(new THREE.CylinderGeometry(.009, .009, .72, 6), iron); kCord.position.set(13.0, y2 + 2.88, 2.95); rg.add(kCord);
 
-    // 2A. OPEN WHITE STAIRCASE BALUSTRADE + FORMAL DINING ROOM (top of stairs, d = 6.4..11.4, w = 0.2..4.8 — sheet_04 & sheet_05!)
-    rBox2(1.85, 6.40, 1.68, 1.80, 0, .12, inWhite, true);
-    rBox2(1.85, 6.40, 1.70, 1.78, .94, 1.02, inWhite);
-    for (let bd = 2.02; bd <= 6.26; bd += .22) rBox2(bd - .025, bd + .025, 1.72, 1.76, .12, .95, inWhite);
+    // 2A. FORMAL DINING ROOM (top of the stair; item 9 measures it)
+    // (the stairwell's guard and gate are built with the L2 floor, item 8)
     // Formal Dining Room: rectangular dark wood table with festive plaid tablecloth + 6 dark chairs + framed art + mirror + built-in white bookcase!
     rBox2(7.60, 9.85, 1.30, 2.60, .74, .80, plaidMat, true);            // festive plaid holiday tablecloth (sheet_04–05!)
     for (const [tx2, tz2] of [[7.70, 1.40], [9.75, 1.40], [7.70, 2.50], [9.75, 2.50]]) rBox2(tx2 - .05, tx2 + .05, tz2 - .05, tz2 + .05, 0, .74, espresso);

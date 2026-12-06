@@ -1192,7 +1192,7 @@ cv.addEventListener('pointerdown', e => { if (building){ buildDrag = { x: e.clie
 cv.addEventListener('pointermove', e => { if (building && buildDrag){ const dx = e.clientX - buildDrag.x; if (Math.abs(dx) + Math.abs(e.clientY - buildDrag.y) > 6) buildDrag.moved = true; if (buildDrag.moved){ buildYaw += dx*.008; buildDrag.x = e.clientX; buildDrag.y = e.clientY; } return; } if (touchPts.has(e.pointerId)){ touchPts.set(e.pointerId, [e.clientX, e.clientY]); if (touchPts.size === 2){ const [a, b] = [...touchPts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinchD && d > 0) camZoom = clamp(camZoom*pinchD/d, .45, 2.4); pinchD = d; return; } }   // two fingers: pinch to zoom
   if (e.pointerId !== ptr.id) return;
   if (ptr.down && playing() && !paused && camMode === 'first' && rideCam != null){ fpYaw = clamp(fpYaw + (e.clientX - ptr.x)*.006, -2.2, 2.2); fpLookP = clamp(fpLookP - (e.clientY - ptr.y)*.004, -.9, .7); }   // (on a ride: turn your head)
-  if (ptr.down && playing() && !paused && camMode !== 'first'){ camHead += (e.clientX - ptr.x)*.007; camPitch = clamp(camPitch + (e.clientY - ptr.y)*.004, -.55, .85); camHoldT = time + 1.5; }   // drag to look around (and up and down)
+  if (ptr.down && playing() && !paused && camMode !== 'first'){ camHead += (e.clientX - ptr.x)*.007; const sw = camSweeps(); camPitch = clamp(camPitch + (e.clientY - ptr.y)*.004, sw ? -1.25 : -.55, sw ? 1.25 : .85); camHoldT = time + 1.5; }   // drag to look around (and up and down)
   ptr.x = e.clientX; ptr.y = e.clientY; cv.style.cursor = onMinimap(e) ? 'pointer' : ''; });
 const ptrUp = e => { touchPts.delete(e.pointerId); pinchD = 0; if (e.pointerId === ptr.id) ptr.down = false; };
 cv.addEventListener('wheel', e => { if (!playing() || paused) return; e.preventDefault(); camZoom = clamp(camZoom*Math.exp(e.deltaY*.0012), .45, 2.4); }, { passive: false });   // the mouse wheel (or two fingers on a trackpad) zooms
@@ -1272,6 +1272,7 @@ const stick = { x:0, y:0, active:false };
 const newLimbs = () => ({ la:{t:-1}, ll:{t:-1}, rl:{t:-1}, ra:{t:-1} });   // every limb resting (the pose for holding still)
 let limbQueue = [];                               // (old four-limb presses; nothing adds to it any more)
 let camFollowOK = true, camHoldT = 0, camPitch = 0, camZoom = 1;
+const camSweeps = () => mode === 'ocean' && !!ocean?.onLand && !ocean.car && !ocean.vehicle && camMode !== 'first' && camMode !== 'top';   // (on foot the tilt goes all the way round: see placeCamera)
 // Like Roblox: on foot and swimming the camera stays where you put it (drag the screen to turn and tilt it, the mouse wheel zooms,
 // the ← → arrow keys turn it) and the stick or W A S D move you relative to it. In a car, a boat or on a dolphin it follows behind you.
 const camFollows = () => mode !== 'ocean' || !ocean || !!ocean.car || !!ocean.vehicle || !!ocean.ride || camMode === 'first';
@@ -23073,7 +23074,7 @@ function playerModel(scene){
   return player;
 }
 let camMode = 'chase', camInit = false, camHead = -Math.PI/2;
-const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), _tp = new THREE.Vector3(), _tl = new THREE.Vector3();
+const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), _tp = new THREE.Vector3(), _tl = new THREE.Vector3(), _tp2 = new THREE.Vector3();
 // Under water the fog turns blue and thick, and the surface above shimmers.
 const POOL_UW = new THREE.Color(0x1f97b8), POOL_FOG = new THREE.Color(0xbcd9ea), tmpC2 = new THREE.Color();
 let underNow = false;
@@ -23090,7 +23091,7 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
   const follow = camFollows() || kind === 'race' || kind === 'pool' || kind === 'title';
   camHead = camMode === 'first' ? heading : !camInit ? heading : follow && camFollowOK && time > camHoldT ? lerpAngle(camHead, heading, Math.min(1, dt*(kind === 'car' ? 3.2 : 2.2))) : camHead;
   if (!follow && !paused && !gameArrows()) camHead += ((keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0))*1.7*dt;   // (the arrow keys turn the camera, except in mini golf and pickleball: there they aim and move)
-  const boom = (d, h) => { const L = Math.hypot(d, h)*camZoom, a = clamp(Math.atan2(h, d) + camPitch, -.22, 1.35); return [L*Math.cos(a), L*Math.sin(a)]; };   // (tilted and zoomed the way you set it; lets you look up at signs & Ferris wheel)
+  const cp = clamp(camPitch, -.55, .85), boom = (d, h) => { const L = Math.hypot(d, h)*camZoom, a = clamp(Math.atan2(h, d) + cp, -.22, 1.35); return [L*Math.cos(a), L*Math.sin(a)]; };   // (tilted and zoomed the way you set it; lets you look up at signs & Ferris wheel)
   const fx = Math.cos(camHead), fz = Math.sin(camHead);
   const pRoom = kind === 'ocean' && ocean?.onLand && !ocean.car ? anyRoomAt(px/U, pz/U, true) : null;
   if (kind !== 'title' && camMode === 'first'){   // through your own eyes
@@ -23118,7 +23119,15 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
     const chatK = NPC_CHAT.active ? 1 : 0, inMv = !!pRoom?.mv2Story;
     const [d, h] = boom(inMv ? lerp(2.25, 1.85, chatK) : lerp(4.1, 2.75, chatK), inMv ? lerp(1.42, 1.32, chatK) : lerp(1.55, 1.38, chatK));
     const ahead = inMv ? lerp(3.2, 2.2, chatK) : lerp(5.5, 2.8, chatK);
-    _tp.set(px - fx*d, Math.max(floorY, py + h), pz - fz*d); _tl.set(px + fx*ahead, py + (inMv ? 1.22 : 1.15) - camPitch*1.6, pz + fz*ahead); }
+    _tp.set(px - fx*d, Math.max(floorY, py + h), pz - fz*d); _tl.set(px + fx*ahead, py + (inMv ? 1.22 : 1.15) - cp*1.6, pz + fz*ahead);
+    if (cp > 0 && !chatK) _tl.lerp(_tp2.set(px, py + 1, pz), cp/.85*.85);   // (tilting down, the look slides from ahead of you onto you, so you stay in the picture)
+    // The whole C (Kevin, Dec 6, under the Eiffel Tower): past the usual range the drag keeps going round. Tilting up, the camera sweeps from
+    // low behind you up to just over your head, turning till it looks straight up; tilting down, it rises over you till it looks straight down.
+    if (camPitch < -.55 && !chatK){ const u = clamp((-.55 - camPitch)/.7, 0, 1), q = u*Math.PI/2, h0 = Math.max(.55, _tp.y - py), dd = Math.max(.12, d*Math.cos(q)), hy = lerp(h0, 2.05, Math.sin(q));
+      const th0 = Math.atan2(_tl.y - _tp.y, d + ahead), th = lerp(th0, 1.5, Math.sin(q));
+      _tp.set(px - fx*dd, py + hy, pz - fz*dd); _tl.set(_tp.x + fx*Math.cos(th)*10, _tp.y + Math.sin(th)*10, _tp.z + fz*Math.cos(th)*10); }
+    else if (camPitch > .85 && !chatK){ const u = clamp((camPitch - .85)/.4, 0, 1), L = Math.hypot(d, h)*lerp(1, 1.25, u), a = lerp(Math.atan2(h, d), 1.5, u);
+      _tp.set(px - fx*L*Math.cos(a), py + L*Math.sin(a), pz - fz*L*Math.cos(a)); _tl.lerp(_tp2.set(px, py + 1, pz), u); } }
   else { const [d, h] = kind === 'race' || kind === 'pool' ? [lerp(5.6, 3.3, sub), lerp(3.1, .55, sub)] : boom(kind === 'ship' ? 3.3 : lerp(4.8, 3.3, sub), kind === 'ship' ? 1.2 : lerp(2.4, .55, sub));   // on deck the camera stays low, under the sails
     _tp.set(px - fx*d, Math.max(floorY, py + h), pz - fz*d); _tl.set(px + fx*3.2, py - .2 + sub*.1, pz + fz*3.2); }
   // In tight spaces the steady camera (Kevin, Dec 5: the GTA spring arm, probing sideways and snapping in and out, was rough to control in

@@ -2854,7 +2854,7 @@ function startOcean(){
         o.depth = Number.isFinite(lp.depth) ? Math.max(0, lp.depth) : 0;
         o.gh = groundAt(o.x, o.y);
       }
-      for (const q of save.board) if (q.kind === 'calf' && q.state === 'lead'){ q.x = o.x; q.y = o.y + 4*METERS; }
+      for (const q of save.board || []) if (q.kind === 'calf' && q.state === 'lead'){ q.x = o.x; q.y = o.y + 4*METERS; }
       camHead = o.ang; camInit = false;
       petSnapToPlayer();
       posReady = true;
@@ -24865,6 +24865,13 @@ function updNow(quiet){
   if (mode === 'ocean' && ocean){ const o = ocean; try { sessionStorage.setItem(UPD_KEY, JSON.stringify({ at: Date.now(), sid: account?.sid || save.sid || null, x: o.x, y: o.y, ang: o.ang, onLand: !!o.onLand, gh: o.gh, depth: o.depth || 0, walkRef, camHead, skates: !!o.skates, treat: treat && !treat.scoops ? treat : treat ? { ...treat } : null, bike: o.bike ? { color: o.bike.color } : null })); } catch(e){} }
   if (mode === 'ocean' && !quiet){ snapWant = url => { try { sessionStorage.setItem('smw.freeze', url); } catch(e){} location.reload(); }; setTimeout(() => location.reload(), 1500); }   // (a picture of right now, to show while the new version loads)
   else location.reload(); }
+// The picture dropping out (Kevin, Dec 6, in Surrender Tattoo on his Pixel: the game kept running but the screen went plain blue). Phones
+// take the 3D drawing away from a page when memory runs short or after switching apps, and nothing brought it back. Now the game saves
+// where you are and reloads you right there (once you're back on the page); never twice in a minute, so it can't loop.
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (updGoing) return; let at = 0; try { at = +sessionStorage.getItem('smw.glLost') || 0; } catch(_){}
+  if (Date.now() - at < 60e3){ coach('The phone ran short of memory for the picture. Close some other apps or tabs, then reload the page', 0); return; }
+  try { sessionStorage.setItem('smw.glLost', String(Date.now())); } catch(_){}
+  const go = () => updNow(true); if (!document.hidden) go(); else addEventListener('visibilitychange', function back(){ if (!document.hidden){ removeEventListener('visibilitychange', back); go(); } }); });
 function unfreeze(){ const f = $('freeze'); if (!f) return; f.style.opacity = '0'; setTimeout(() => f.remove(), 600); }
 let booted = false, authPrefetch = null, hashImported = false;
 function startAuthPrefetch(){
@@ -24902,7 +24909,7 @@ function resumeAfterUpdate(){ let R = null; try { R = JSON.parse(sessionStorage.
   let tries = 0; const go = () => { if (mode !== 'ocean' || !ocean || !worldDone){ if (++tries < 100) setTimeout(go, 200); return; } const o = ocean;
     Object.assign(o, { x: R.x, y: R.y, ang: R.ang, onLand: R.onLand, gh: R.gh, depth: R.depth, vx: 0, vy: 0, skates: R.skates }); walkRef = R.walkRef; camHead = R.camHead; camInit = false;
     if (R.treat) treat = R.treat; if (R.bike) o.bike = { ph: 0, wh: 0, color: R.bike.color };
-    if (!$('shopPanel').hidden) closeShop(); requestAnimationFrame(() => requestAnimationFrame(unfreeze)); coach('✨ New stuff just arrived!', 2.5); };
+    if (!$('shopPanel').hidden) closeShop(); requestAnimationFrame(() => requestAnimationFrame(unfreeze)); coach((() => { try { return Date.now() - (+sessionStorage.getItem('smw.glLost') || 0) < 30e3; } catch(_){ return false; } })() ? "🔄 The picture dropped out, so the game reloaded. You're right where you were" : '✨ New stuff just arrived!', 3); };
   bootIntoGame(true); go(); }
 function frame(now){
   SWASH.time.value = time; updStep();

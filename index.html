@@ -10813,9 +10813,16 @@ function buildDSM(g, P3, palmOf){ const grp = new THREE.Group(), M = {}, mat = (
     palmOf([[804.5, 10.6, .62, 0], [811.5, 10.2, .7, 1], [818.5, 9.4, .58, 2], [825.5, 9, .68, 3]]); }
   g.add(grp); mergeStatic(grp); }
 function buildEline(g, P3){ const E = ELINE, rails = [], bal = [], road = [], poles = [], ground = [];
+  const SMC_D = E.stations[1].d, smcOff = d => { const k = clamp((Math.abs(d - SMC_D) - 45)/35, 0, 1); return -4.4 - 5.9*(1 - k*k*(3 - 2*k)); };   // (17th St/SMC has an island platform, so the north track swings out round it)
+  { let lo = 1e9, hi = -1e9; for (let i = 0; i < E.p.length - 1; i++){ const d0 = E.cum[i], d1 = E.cum[i + 1], L = d1 - d0; if (L >= .1 && Math.abs((d0 + d1)/2 - SMC_D) < 80 + L/2){ lo = Math.min(lo, d0); hi = Math.max(hi, d1); } }
+    const at = d => { const [s, t, a, h] = elineAt(d), o = smcOff(d); return [s - Math.sin(a)*o, t + Math.cos(a)*o, h]; };
+    for (let d = lo; d < hi - .01; d += 2){ const e = Math.min(hi, d + 2), P = at(d), Q = at(e), L = Math.hypot(Q[0] - P[0], Q[1] - P[1]), ang = -Math.atan2(Q[1] - P[1], Q[0] - P[0]), ns = -(Q[1] - P[1])/L, nt = (Q[0] - P[0])/L, ms = (P[0] + Q[0])/2, mt = (P[1] + Q[1])/2, h = (P[2] + Q[2])/2;
+      const street = ms < 2212; for (const sg of [-.72, .72]){ const r = new THREE.BoxGeometry(L + .02, .14, .08); r.rotateY(ang); r.translate(...P3(ms + ns*sg, mt + nt*sg, h + (street ? .07 : .1))); rails.push(r); }
+      if (!street){ const bb = new THREE.BoxGeometry(L + .05, .12, 3); bb.rotateY(ang); bb.translate(...P3(ms, mt, h + .03)); bal.push(bb); } } }
   for (let i = 0; i < E.p.length - 1; i++){ const d0 = E.cum[i], d1 = E.cum[i + 1], [s0, t0, a0, h0] = elineAt(d0), [s1, t1, , h1] = elineAt(d1), L = Math.hypot(s1 - s0, t1 - t0); if (L < .1) continue;
     const ns = -Math.sin(a0), nt = Math.cos(a0), ms = (s0 + s1)/2, mt = (t0 + t1)/2, h = (h0 + h1)/2, ang = -a0, street = ms < 2212;
-    if (ms > 886) for (const off of [-4.4, 0]){   /* (the train's own track and the one north of it, as mapped in town) */ for (const sg of [-.72, .72]){ const r = new THREE.BoxGeometry(L, .14, .08); r.rotateY(ang); r.translate(...P3(ms + ns*(off + sg), mt + nt*(off + sg), h + (street ? .07 : .1))); rails.push(r); }
+    const nearSMC = Math.abs((d0 + d1)/2 - SMC_D) < 80 + L/2;
+    if (ms > 886) for (const off of nearSMC ? [0] : [-4.4, 0]){   /* (the train's own track and the one north of it, as mapped in town) */ for (const sg of [-.72, .72]){ const r = new THREE.BoxGeometry(L, .14, .08); r.rotateY(ang); r.translate(...P3(ms + ns*(off + sg), mt + nt*(off + sg), h + (street ? .07 : .1))); rails.push(r); }
       if (!street){ const b = new THREE.BoxGeometry(L, .12, 3); b.rotateY(ang); b.translate(...P3(ms + ns*off, mt + nt*off, h + .03)); bal.push(b); } }
     if (ms > 1240 && ms < 2750){ const w = street ? 24 : 9, q = new THREE.BoxGeometry(L + .2, .1, w); q.rotateY(ang); q.translate(...P3(ms, mt, h - .02)); (street ? road : bal).push(q);   // (Colorado Ave out here, past the edge of the map)
       const gq = new THREE.BoxGeometry(L + .4, .1, 150); gq.rotateY(ang); gq.translate(...P3(ms, mt, h - .12)); ground.push(gq); }
@@ -10828,11 +10835,31 @@ function buildEline(g, P3){ const E = ELINE, rails = [], bal = [], road = [], po
         cc.setHex([0xe8dcc8, 0xd9d4ca, 0xc9cfd2, 0xe3cdb5, 0xf2ede2, 0xcfc3b0][(R()*6)|0]); const n = box.attributes.position.count, cols = new Float32Array(n*3); for (let k = 0; k < n; k++){ const f = box.attributes.normal.getY(k) > .5 ? .8 : 1; cols[k*3] = cc.r*f; cols[k*3 + 1] = cc.g*f; cols[k*3 + 2] = cc.b*f; } box.setAttribute('color', new THREE.BufferAttribute(cols, 3)); box.deleteAttribute('uv'); geos.push(box); } }
     M(geos, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 })); }
   E.stations[0].plat = dsmP(34, .9);   // (Downtown: buildDSM)
-  for (const S of E.stations){ if (S.end) continue; const [s, t, a, h] = elineAt(S.d + (S.end ? 30 : 0)), plat = new THREE.Group();   // the platforms (Bergamot's is built with the island)
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(80, .9, 4), std(0xb9b4aa, .9)); slab.position.set(0, .45, 0); plat.add(slab); const canopy = new THREE.Mesh(new THREE.BoxGeometry(30, .2, 4.4), std(0xdfe3e6, .5)); canopy.position.set(0, 4.3, 0); plat.add(canopy);
-    for (const x of [-12, 0, 12]){ const col = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 3.4, 8), std(0x777777, .5)); col.position.set(x, 2.6, 0); plat.add(col); }
-    const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.3), new THREE.MeshBasicMaterial({ map: labelTex('Ⓔ ' + S.name, '#2b2b2b', '#fdb913', 1024, 300, 110), side: THREE.DoubleSide })); sg.position.set(-20, 3, 0); plat.add(sg);
-    const [x, y] = landXY(s - Math.sin(a)*4.3, t + Math.cos(a)*4.3); plat.position.set(x*U, h, y*U); plat.rotation.y = -a; g.add(plat); S.plat = [s - Math.sin(a)*4.3, t + Math.cos(a)*4.3]; }
+  /* 17th St/SMC (2016), from Commons "MetroELineSMCStation.jpg" (May 2016): an island platform between the two tracks, gray pavers with
+     yellow edges, a row of slate-blue columns down the middle under flat roofs, and at the street end the way in: two blue posts holding the
+     black 17th St/SMC Station sign, the red MUST VALIDATE FARE HERE board, an art panel on top, TAP validators and the silver Metro Fares
+     machines. (Guesses: the length, the roofs' spans, the ramp, which end the entrance is: the downtown end) */
+  for (const S of E.stations){ if (S.end) continue; const [s, t, a, h] = elineAt(S.d), plat = new THREE.Group(), PH = .95, Z0 = -8.8, Z1 = -1.5, ZC = (Z0 + Z1)/2, X0 = -41, X1 = 41;
+    const box = (x0, x1, y0, y1, z0, z1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), m); me.position.set((x0 + x1)/2, (y0 + y1)/2, (z0 + z1)/2); plat.add(me); return me; };
+    const pave = std(0xa8a7a2, .9), yel = std(0xf2c21b, .6), blu = std(0x5e7a89, .5, .3), roof = std(0xd4d8db, .55, .35), silver = std(0xb9bec2, .35, .6), dark = std(0x1d2024, .5);
+    box(X0, X1, 0, PH, Z0, Z1, pave); for (const z of [Z0, Z1 - .6]) box(X0, X1, PH, PH + .02, z, z + .6, yel);
+    { const ramp = new THREE.Mesh(new THREE.BoxGeometry(10.2, .2, Z1 - Z0), pave); ramp.rotation.z = Math.atan2(PH, 10); ramp.position.set(X0 - 5, PH/2 - .08, ZC); plat.add(ramp); }   // (the ramp down to the street at the downtown end)
+    for (const z of [Z0 + .1, Z1 - .1]){ const tr = new THREE.Mesh(new THREE.BoxGeometry(10.05, .07, .06), blu); tr.rotation.z = Math.atan2(PH, 10); tr.position.set(X0 - 5, PH/2 + 1, z); plat.add(tr); for (let x = X0 - 9.5; x <= X0; x += 1.9){ const y0 = PH*(1 - (X0 - x)/10); box(x - .03, x + .03, y0 - .1, y0 + 1, z - .03, z + .03, blu); } }
+    for (const [r0, r1] of [[-34, -6], [2, 34]]){ for (let x = r0 + 2; x <= r1 - 2; x += 8) box(x - .15, x + .15, PH, PH + 3.8, ZC - .15, ZC + .15, blu); box(r0, r1, PH + 3.8, PH + 3.95, Z0 + .3, Z1 - .3, roof); box(r0, r1, PH + 3.65, PH + 3.8, ZC - .2, ZC + .2, blu); }
+    for (const x of [-26, -14, 10, 22]) box(x - 1.2, x + 1.2, PH + .42, PH + .5, ZC + .3, ZC + .8, blu);   // (benches)
+    // the way in at the downtown end
+    const E0 = X0 + 3; for (const z of [Z0 + .5, Z1 - .5]) box(E0 - .14, E0 + .14, PH, PH + 4.6, z - .14, z + .14, blu);
+    box(E0 - .25, E0 + .25, PH + 4.6, PH + 4.75, Z0 + .2, Z1 - .2, roof);
+    const face = (w, hgt, y, tex) => { const m = new THREE.MeshBasicMaterial({ map: tex }); for (const r of [0, Math.PI]){ const p = new THREE.Mesh(new THREE.PlaneGeometry(w, hgt), m); p.rotation.y = r - Math.PI/2; p.position.set(E0 + (r ? .06 : -.06), y, ZC); plat.add(p); } };
+    box(E0 - .05, E0 + .05, PH + 2.3, PH + 3.4, Z0 + .6, Z1 - .6, dark);
+    face(Z1 - Z0 - 1.3, .45, PH + 3.15, labelTex(S.name + ' Station Ⓔ', '#141618', '#ffffff', 1024, 72, 46));
+    face(Z1 - Z0 - 1.3, .55, PH + 2.6, labelTex('MUST VALIDATE FARE HERE', '#d7262e', '#ffffff', 1024, 84, 50));
+    face(Z1 - Z0 - 1.3, 1.2, PH + 4.05, canvasTex(512, 96, (x, w, hh) => { const R = mulberry(17); for (let i = 0; i < 46; i++){ x.fillStyle = ['#e8b04a', '#d3523c', '#3f7fb5', '#6fb07a', '#f2e6c8', '#8a5fa8', '#2b3a4a'][(R()*7)|0]; x.fillRect(i*w/46, 0, w/46 + 1, hh*(.55 + R()*.45)); } x.fillStyle = '#cfe3ec'; x.fillRect(0, 0, w, hh*.18); }, false));   // (the art panel on top: a guess at its colors)
+    for (const z of [Z0 + 1.5, Z1 - 1.5]){ box(E0 + 1.2, E0 + 1.5, PH, PH + 1.15, z - .15, z + .15, silver); box(E0 + 1.15, E0 + 1.55, PH + 1.15, PH + 1.3, z - .2, z + .2, yel); }   // (TAP validators)
+    box(E0 + 3, E0 + 3.9, PH, PH + 2.1, Z1 - 1.6, Z1 - .7, silver); box(E0 + 2.97, E0 + 3, PH + 1.1, PH + 1.9, Z1 - 1.5, Z1 - .8, dark);   // (the Metro Fares machine)
+    for (const z of [Z0 + 1, ZC, Z1 - 1]) box(X0 - 10.6, X0 - 10.3, 0, .9, z - .12, z + .12, yel);   // (yellow posts at the foot of the ramp)
+    const o = ZC; S.plat = [s - Math.sin(a)*o, t + Math.cos(a)*o];
+    plat.position.set(...P3(s, t, h)); plat.rotation.y = -a; g.add(plat); }
   { const silver = std(0xb4b9bc, .3, .6), light = std(0xd9dcdb, .5, .2), yel = std(0xe6dc1f, .5), dark = std(0x17191c, .35, .2), floorM = std(0x4a4f55, .8), seatM = std(0x1f3a63, .7), glass = new THREE.MeshStandardMaterial({ color: 0x1d262d, roughness: .08, metalness: .3, transparent: true, opacity: .5, depthWrite: false });
     // the train, as in photos at this station (July 2017, Oct 2022, Nov 2025): silver sides with dark windows and double doors and a low yellow stripe, Metro Rail along the light
     // roof edge, and at both ends of each car a black face with yellow corners, headlights and an amber destination sign. The floor is level with the platform. (Window and door spacing, sizes and the inside are guesses.)

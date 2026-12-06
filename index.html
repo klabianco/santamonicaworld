@@ -17746,7 +17746,8 @@ function buildPierTown(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex
     const sbCols = [0xff7043, 0x29b6f6, 0xffd54f, 0x66bb6a];
     for (let k = 0; k < 4; k++){ const sb = new THREE.Mesh(new THREE.CapsuleGeometry(.22, 1.35, 4, 8), mat(sbCols[k], .4)); const s2 = S(A0 + 3.2 + k*5.2); sb.position.set(...P3(s2, -(o1 + .18), dh(s2) + 2.1)); sb.rotation.z = .12*(k % 2 ? 1 : -1); grp.add(sb); }
     sign(A0 + 11, o1 + .22, 6.7, 9.6, .85, 'SEASIDE ON THE PIER', '#00695c', '#ffffff', 'n', 78);
-    sign(A0 + 11, o1 + 1.48, 4.35, 6.4, .58, "RUSTY'S SURF RANCH", '#ff7043', '#fff8e1', 'n', 68);
+    /* (no RUSTY'S SURF RANCH sign any more: Rusty's, 256 Santa Monica Pier, closed late 2024 and its space stood empty; in 2026 the council
+       approved a lease for a Santa Monica Brew Works surf shack there, not open yet as far as we know. SMDP, Patch) */
     // 2026 Google satellite: royal blue umbrellas on upstairs deck terrace + two wooden corner pergola frames on east end
     solid = false;
     for (const A of [195, 200, 205, 210]) patioTable(A, o1 + 2.8, 0x1565c0);

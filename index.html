@@ -6514,7 +6514,13 @@ function placeName(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt
   if (pk.data.marks){ let bm = null, bd2 = 30; for (const m of pk.data.marks){ const d = Math.hypot(m.x - x, m.y - y); if (d < bd2){ bd2 = d; bm = m; } } if (bm) return bm.n.replace(/\s*\(.*?\)/g, '').split(/[:,]/)[0]; const bb = packBld(pk, x, y); if (bb?.n) return bb.n; }
   let best = null, bd = 14; for (const r of pk.named || []){ if (x < r.box[0] - 14 || x > r.box[2] + 14 || y < r.box[1] - 14 || y > r.box[3] + 14) continue; for (let i = 0; i < r.p.length - 1; i++){ const d = segD(x, y, r.p[i], r.p[i + 1]); if (d < bd){ bd = d; best = r; } } }
   return best ? (best.nj && best.n && best.nj !== best.n ? `${best.n} · ${best.nj}` : best.n || best.nj) : pk.name; }
-function loadPack(pk){ if (pk.loading) return pk.loading; loadStage('zap'); return pk.loading = fetch(pk.file).then(r => r.json()).then(D => { prepPack(pk, D); buildPack(pk); loadStage('arrived'); return pk; }).catch(e => { pk.loading = null; console.warn('place', pk.id, e?.stack || e); }); }
+/* A place can keep its own hand-built code in its own file (pk.code: 'places/<id>.js', an ES module), so two places can be built
+   at the same time without touching the same lines of this file. The module exports build(pk, g, W3, api) and, if it moves,
+   step(dt, api). api hands it three.js and the shared helpers; see PLACE_API. It loads only when someone travels there. */
+const PLACE_API = { THREE, std, canvasTex, labelTex, shrinkCanvas, bakeByMat, mulberry, packGround: (pk, x, y) => packGround(pk, x, y), get time(){ return time; }, get LOWMEM(){ return LOWMEM; } };
+const PLACE_MODS = [];
+function placeModStep(dt){ for (const m of PLACE_MODS) try { m.step(dt, PLACE_API); } catch (e){ console.warn('place step', e); } }
+function loadPack(pk){ if (pk.loading) return pk.loading; loadStage('zap'); const mod = pk.code ? import('./' + pk.code) : Promise.resolve(null); return pk.loading = Promise.all([fetch(pk.file).then(r => r.json()), mod]).then(([D, M]) => { pk.mod = M; prepPack(pk, D); buildPack(pk); if (M?.step) PLACE_MODS.push(M); loadStage('arrived'); return pk; }).catch(e => { pk.loading = null; console.warn('place', pk.id, e?.stack || e); }); }
 function prepPack(pk, D){ pk.data = D; D.E.h = Float32Array.from(D.E.h); const [bx0, by0, bx1, by1] = pk.box;
   { const W = Math.ceil((bx1 - bx0)/2), H = Math.ceil((by1 - by0)/2), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), X = x => (x - bx0)/2, Y = y => (by1 - y)/2;   // the water and bridges, painted onto a 2 m grid
     const fill = (p, col) => { g.fillStyle = col; g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); g.closePath(); g.fill(); };
@@ -7088,6 +7094,7 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
   if (P.style === 'disney') buildMatter(pk, g, W3);
   if (P.style === 'mv') buildMissionViejo(pk, g, W3);
   if (pk.id === 'marquis'){ buildMarquis(pk, g, W3); buildSomaHeroes(pk, g, W3); }
+  if (pk.mod?.build) pk.mod.build(pk, g, W3, PLACE_API);   // (a place's own code file, if it has one)
   // a phone booth to get home again (in Mission Viejo, tuck it neatly on the curb beside the walkway so the house view stays clear!)
   { const [bx0, by0] = pk.booth, bx = P.style === 'mv' ? bx0 + 1.9 : bx0, by = P.style === 'mv' ? by0 + 2.8 : by0, h = packGround(pk, bx, by), bg = new THREE.Group(), red = std(0xc62828, .45); bg.position.set(...W3(bx, by, h)); for (const [w, hh, d, x, y, z] of [[1.1, .1, 1.1, 0, .05, 0], [1.1, .1, 1.1, 0, 2.45, 0], [.08, 2.4, .08, -.52, 1.2, -.52], [.08, 2.4, .08, .52, 1.2, -.52], [.08, 2.4, .08, -.52, 1.2, .52], [.08, 2.4, .08, .52, 1.2, .52]]){ const me = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), red); me.position.set(x, y, z); bg.add(me); } g.add(bg); }
   oceanWorld.add(g); pk.group = g; leanTree(g); }
@@ -21339,7 +21346,7 @@ function updCoast(o){
   if (!coastCars || !o) return; const [ps, pt] = landST(o.x, o.y);
   attnStep(dt, o); visitStep(dt, o); ballStep(dt, o); fishStep(dt, o); skateStep();   // (everywhere: they used to run only near the Promenade, so nothing ever bit off the pier, and the beach, the pier and Venice were never counted)
   if (coastFill) coastFill.intensity = underNow || ps < -160 ? 0 : .75*smooth(-160, -60, ps);   // (only near the beach, and never under water)
-  if (SF.group) sfStep(dt); somaPeopleStep(dt); busStep(dt); signalStep(); smpStep(o, dt); tripVisitStep(o); bergStep(dt); elineStep(dt); gtramStep(dt); matterStep(dt); vrStep(o, dt); trackCity(o); farStep(o);   // (the tour bus keeps going round, even while you're away)
+  if (SF.group) sfStep(dt); somaPeopleStep(dt); busStep(dt); signalStep(); smpStep(o, dt); tripVisitStep(o); bergStep(dt); elineStep(dt); gtramStep(dt); matterStep(dt); placeModStep(dt); vrStep(o, dt); trackCity(o); farStep(o);   // (the tour bus keeps going round, even while you're away)
   { const r = o.onLand && !o.car ? anyRoomAt(o.x, o.y, true) : null; if (r !== updCoast.shop){ updCoast.shop = r; if (song?.from === 'store') stopSong(); if (r){ banner(r.name, STORE_HELLO[r.cat] || ''); if (typeof trackEvt === 'function') trackEvt('act_store'); } }
     const dn = !!(r?.down && downIn(o)); if (dn !== !!updCoast.down){ updCoast.down = dn; if (dn) banner('Downstairs', "Kids' books, toys, games and records"); else if (r?.down) banner('Upstairs', 'Fiction, mysteries, sci-fi and New & Noteworthy'); } }
   if (pt > 700 || pt < -3000 || ps < -400) return;   /* far away: the Santa Monica cars can wait */

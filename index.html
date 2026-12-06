@@ -23036,52 +23036,66 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
     _tp.set(px - fx*d, Math.max(floorY, py + h), pz - fz*d); _tl.set(px + fx*ahead, py + (inMv ? 1.22 : 1.15) - camPitch*1.6, pz + fz*ahead); }
   else { const [d, h] = kind === 'race' || kind === 'pool' ? [lerp(5.6, 3.3, sub), lerp(3.1, .55, sub)] : boom(kind === 'ship' ? 3.3 : lerp(4.8, 3.3, sub), kind === 'ship' ? 1.2 : lerp(2.4, .55, sub));   // on deck the camera stays low, under the sails
     _tp.set(px - fx*d, Math.max(floorY, py + h), pz - fz*d); _tl.set(px + fx*3.2, py - .2 + sub*.1, pz + fz*3.2); }
+  // In tight spaces the steady camera (Kevin, Dec 5: the GTA spring arm, probing sideways and snapping in and out, was rough to control in
+  // small rooms like Holey Moley; outside it's fine, so it stays outside)
   let gtaTight = 0;
   const rx = -fz, rz = fx;   // right-hand vector perpendicular to camera look
+  const camTight = !!pRoom && !pRoom.mv2Story;   // (Finisterra's two-storey house keeps its own handling below)
   if (kind !== 'title' && kind !== 'house' && (_tp.x/U > coastX(_tp.z/U) - 300 || (ocean && onPierNow(ocean)))){
-    if ((kind === 'car' || kind === 'ocean') && ocean?.onLand && !inHomeBuilding(ocean)){
-      // GTA-style sphere-cast spring arm: probes center + ±0.34 m left/right & vertical cushion against buildings, walls & shop boundaries
-      const ex = _tp.x - px, ey = _tp.y - py, ez = _tp.z - pz, h0 = Math.min(1.15, ey);
-      const hitPt = (wx, wy, wz) => {
-        if (walkH(wx/U, wz/U) > wy - .14) return true;
-        if (kind === 'ocean' && !ocean.car){
-          const cr = anyRoomAt(wx/U, wz/U, true);
-          if (pRoom && cr !== pRoom){
-            // leaving shop through wall (allow only through open doorway, or open front balcony/atrium view in mv2Story!)
-            if (pRoom.mv2Story){
-              const P = MV_HOME.pk?.place; if (P){ const [lx, ly] = placeLocal(P, wx, wz), [cd, cw] = roomDW(pRoom, lx, ly); if (walkRef > pRoom.floor + 1.9 && cd < -1.15 && cw > 3.2 && cw < 9.4) return false; if (walkRef <= pRoom.floor + 1.9 && cd < .3 && Math.abs(cw - pRoom.door) <= (pRoom.dw || 1.02) + .2) return false; }
-              return true;
+    if ((kind === 'car' || kind === 'ocean') && ocean?.onLand && !inHomeBuilding(ocean)){   // a wall between you and the camera pulls the camera in close (rather than up onto the roof)
+      if (camTight){   // indoors / tight spaces (a shop, Holey Moley's mini golf...): the steady camera, a fixed radius all round that eases back out slowly
+        const ex = _tp.x - px, ey = _tp.y - py, ez = _tp.z - pz, h0 = Math.min(1.4, ey);   // (the line from your head, so a counter or table beside you doesn't count as a wall)
+        const pull = (ax, az) => { for (let k = 2; k <= 14; k++){ const q = k/14; if (walkH((px + ax*q)/U, (pz + az*q)/U) > py + h0 + (ey - h0)*q - .25) return Math.max(.12, (k - 1.5)/14); } return 1; };
+        let f = pull(ex, ez);
+        if (kind === 'ocean' && anyRoomAt(px/U, pz/U, true)){ const L = Math.hypot(ex, ez), C = camSweep;   /* in a shop (anywhere): steady radius all round */
+          if (!(Math.hypot(C.x - px, C.z - pz) < .25 && Math.abs(C.y - py) < .2 && Math.abs(C.L - L) < .2)){ let m = 1; for (let i = 0; i < 10; i++){ const a = i*Math.PI/5; m = Math.min(m, pull(Math.cos(a)*L, Math.sin(a)*L)); } Object.assign(C, { x: px, y: py, z: pz, L, f: m }); }
+          f = Math.min(f, C.f); }
+        camPull = f < camPull ? f : Math.min(f, camPull + dt*.7); f = camPull;
+        if (f < 1) _tp.set(px + ex*f, py + ey*f, pz + ez*f);
+      } else {   // outdoors: the GTA spring arm (Dec 5)
+        // GTA-style sphere-cast spring arm: probes center + ±0.34 m left/right & vertical cushion against buildings, walls & shop boundaries
+        const ex = _tp.x - px, ey = _tp.y - py, ez = _tp.z - pz, h0 = Math.min(1.15, ey);
+        const hitPt = (wx, wy, wz) => {
+          if (walkH(wx/U, wz/U) > wy - .14) return true;
+          if (kind === 'ocean' && !ocean.car){
+            const cr = anyRoomAt(wx/U, wz/U, true);
+            if (pRoom && cr !== pRoom){
+              // leaving shop through wall (allow only through open doorway, or open front balcony/atrium view in mv2Story!)
+              if (pRoom.mv2Story){
+                const P = MV_HOME.pk?.place; if (P){ const [lx, ly] = placeLocal(P, wx, wz), [cd, cw] = roomDW(pRoom, lx, ly); if (walkRef > pRoom.floor + 1.9 && cd < -1.15 && cw > 3.2 && cw < 9.4) return false; if (walkRef <= pRoom.floor + 1.9 && cd < .3 && Math.abs(cw - pRoom.door) <= (pRoom.dw || 1.02) + .2) return false; }
+                return true;
+              }
+              const [, ct] = landST(wx/U, wz/U);
+              if (Math.abs(ct - pRoom.door) > (pRoom.dw || .95) + .15) return true;
+            } else if (!pRoom && cr){
+              if (cr.mv2Story){
+                const P = MV_HOME.pk?.place; if (P){ const [lx, ly] = placeLocal(P, wx, wz), [cd, cw] = roomDW(cr, lx, ly); if (cd < .3 && Math.abs(cw - cr.door) <= (cr.dw || 1.02) + .2) return false; }
+                return true;
+              }
+              const [, ct] = landST(wx/U, wz/U);
+              if (Math.abs(ct - cr.door) > (cr.dw || .95) + .15) return true;
             }
-            const [, ct] = landST(wx/U, wz/U);
-            if (Math.abs(ct - pRoom.door) > (pRoom.dw || .95) + .15) return true;
-          } else if (!pRoom && cr){
-            if (cr.mv2Story){
-              const P = MV_HOME.pk?.place; if (P){ const [lx, ly] = placeLocal(P, wx, wz), [cd, cw] = roomDW(cr, lx, ly); if (cd < .3 && Math.abs(cw - cr.door) <= (cr.dw || 1.02) + .2) return false; }
-              return true;
-            }
-            const [, ct] = landST(wx/U, wz/U);
-            if (Math.abs(ct - cr.door) > (cr.dw || .95) + .15) return true;
           }
+          return false;
+        };
+        const hitSphere = (wx, wy, wz) => hitPt(wx, wy, wz) || hitPt(wx + rx*.34, wy, wz + rz*.34) || hitPt(wx - rx*.34, wy, wz - rz*.34) || hitPt(wx, wy + .22, wz);
+        let f = 1;
+        const STEPS = 20;
+        for (let k = 2; k <= STEPS; k++){
+          const q = k/STEPS, wx = px + ex*q, wy = py + h0 + (ey - h0)*q, wz = pz + ez*q;
+          if (hitSphere(wx, wy, wz)){ f = Math.max(.14, (k - 1.6)/STEPS); break; }
         }
-        return false;
-      };
-      const hitSphere = (wx, wy, wz) => hitPt(wx, wy, wz) || hitPt(wx + rx*.34, wy, wz + rz*.34) || hitPt(wx - rx*.34, wy, wz - rz*.34) || hitPt(wx, wy + .22, wz);
-      let f = 1;
-      const STEPS = 20;
-      for (let k = 2; k <= STEPS; k++){
-        const q = k/STEPS, wx = px + ex*q, wy = py + h0 + (ey - h0)*q, wz = pz + ez*q;
-        if (hitSphere(wx, wy, wz)){ f = Math.max(.14, (k - 1.6)/STEPS); break; }
-      }
-      // Asymmetric GTA spring damping: instant/fast pull-in on obstruction, silky smooth ease-out when clear!
-      camPull = f < camPull ? lerp(camPull, f, Math.min(1, dt*28)) : lerp(camPull, f, 1 - Math.exp(-dt*4.2));
-      if (f < camPull - .04) camPull = f;   // hard safety clamp: never let a wall block even a single frame
-      f = camPull;
-      if (f < 1){
-        gtaTight = clamp((.6 - f)/.45, 0, 1);
-        const sh = gtaTight*.34;   // subtle GTA over-the-shoulder offset when close to a wall so player's head doesn't block view
-        const ox = !hitPt(px + ex*f + rx*sh, py + h0 + (ey - h0)*f + gtaTight*.18, pz + ez*f + rz*sh) ? sh : 0;
-        _tp.set(px + ex*f + rx*ox, py + h0 + (ey - h0)*f + gtaTight*.18, pz + ez*f + rz*ox);
-        if (ox){ _tl.x += rx*ox*.85; _tl.z += rz*ox*.85; }
+        // Asymmetric GTA spring damping: instant/fast pull-in on obstruction, silky smooth ease-out when clear!
+        camPull = f < camPull ? lerp(camPull, f, Math.min(1, dt*28)) : lerp(camPull, f, 1 - Math.exp(-dt*4.2));
+        if (f < camPull - .04) camPull = f;   // hard safety clamp: never let a wall block even a single frame
+        f = camPull;
+        if (f < 1){
+          gtaTight = clamp((.6 - f)/.45, 0, 1);
+          const sh = gtaTight*.34;   // subtle GTA over-the-shoulder offset when close to a wall so player's head doesn't block view
+          const ox = !hitPt(px + ex*f + rx*sh, py + h0 + (ey - h0)*f + gtaTight*.18, pz + ez*f + rz*sh) ? sh : 0;
+          _tp.set(px + ex*f + rx*ox, py + h0 + (ey - h0)*f + gtaTight*.18, pz + ez*f + rz*ox);
+          if (ox){ _tl.x += rx*ox*.85; _tl.z += rz*ox*.85; }
+        }
       }
     } else camPull = 1;
     const gh = walkH(_tp.x/U, _tp.z/U) + .55; if (_tp.y < gh) _tp.y = gh;
@@ -23094,11 +23108,12 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
     if (ocean?.onLand && !ocean.car && !inAqua(ocean)){ const [ps, pt] = landST(ocean.x, ocean.y); if (onPierDeck(ps, pt) && ocean.gh < pierDeckH(ps) - 2.2) _tp.y = Math.min(_tp.y, pierDeckH(ps) - .45); }   // (down on the sand under the pier: the camera stays under the deck)
     if (ocean?.onLand && inAqua(ocean)){ const A = AQUA, [cs, ct] = landST(_tp.x/U, _tp.z/U), [nx, nz] = landXY(clamp(cs, A.s0 + .5, A.s1 - .5), clamp(ct, A.t0 + .5, A.t1 - .5)); _tp.x = nx*U; _tp.z = nz*U; _tp.y = Math.min(_tp.y, A.base + 3.5); }   // (in the aquarium under the pier: the camera stays inside, under its ceiling)
     if (ocean?.onLand){ const [cs, ct] = landST(_tp.x/U, _tp.z/U), cA = 390 - cs, cO = -ct; if (cA > MARI.A0 && cA < MARI.A1 && cO > MARI.o0 && cO < MARI.oPatio){ const dk = pierDeckH(cs); _tp.y = Math.min(_tp.y, dk + (walkRef - dk > 2.5 ? MARI.up + 3.2 : MARI.up - .35)); } if (cA > 158 && cA < 185 && cO > -40 && cO < -15 && walkRef > PIER_L.h1 - 2){ const dk = pierDeckH(cs), dc = Math.hypot(cA - CAROUSEL.A, cO - CAROUSEL.off); _tp.y = Math.min(_tp.y, dk + (dc < CAROUSEL.R + .6 ? 3.7 : 8.5)); } } }   // (in the Hippodrome: under its ceiling, and under the carousel's canopy)
-  const kPos = camInit ? 1 - Math.exp(-dt*(kind === 'ocean' && camAir > .5 ? 14 : gtaTight > .05 ? 18 : 8.5)) : 1;
-  const kLook = camInit ? 1 - Math.exp(-dt*(kind === 'ocean' && camAir > .5 ? 14 : 10)) : 1;
+  const kPos = camInit ? 1 - Math.exp(-dt*(kind === 'ocean' && camAir > .5 ? 14 : camTight ? 5 : gtaTight > .05 ? 18 : 8.5)) : 1;
+  const kLook = camInit ? 1 - Math.exp(-dt*(kind === 'ocean' && camAir > .5 ? 14 : camTight ? 5 : 10)) : 1;
   camPos.lerp(_tp, kPos); camLook.lerp(_tl, kLook); camInit = true;
   // Post-lerp sightline guarantee: if camPos is still swinging behind a corner wall, snap immediately onto the unobstructed _tp!
-  if ((kind === 'ocean' || kind === 'car') && ocean?.onLand && !inHomeBuilding(ocean)){
+  if (camTight){ if (camPull < 1 && walkH(camPos.x/U, camPos.z/U) > camPos.y - .15) camPos.copy(_tp); }   // (still easing round: never through a wall, jump straight to the pulled-in spot)
+  else if ((kind === 'ocean' || kind === 'car') && ocean?.onLand && !inHomeBuilding(ocean)){
     const lx = camPos.x - px, ly = camPos.y - (py + 1.05), lz = camPos.z - pz;
     let occluded = false;
     for (let j = 2; j <= 6; j++){ const q = j/6; if (walkH((px + lx*q)/U, (pz + lz*q)/U) > py + 1.05 + ly*q - .15){ occluded = true; break; } }

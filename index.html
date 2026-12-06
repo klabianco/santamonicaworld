@@ -87,6 +87,13 @@
   body.touch .hud .hud-col #coinChip:not(.flash){display:none}
   body.touch .hud .hud-col .chip.food{height:38px;box-sizing:border-box;padding:0 7px;gap:4px;font-size:14px}
   body.touch .hud .hud-col .chip.food i{width:22px;height:6px}
+  /* (Kevin, Dec 6, later: "at the top I just need the location and a phone icon. That's it." The backpack, menu, view, sign in, coins,
+     hunger and thirst are apps in the phone; only things you need right now, like air under water or a quest you're on, still show) */
+  body.touch .hud #bagBtn,body.touch .hud #moreBtn,body.touch .hud .hud-col #coinChip,body.touch .hud .hud-col .chip.food,body.touch .hud #mphChip{display:none!important}
+  #phoneBtn .mic{display:none} body.touch #phoneBtn .pic{display:none} body.touch #phoneBtn .mic{display:inline;font-size:22px;font-weight:900}   /* (on phones the one button is ☰, which everyone knows, and it opens the phone) */
+  .apps .app.warn i{box-shadow:0 0 0 3px #e53935,0 4px 10px rgba(0,0,0,.25)}
+  .hbar{height:12px;border-radius:7px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:6px}.hbar i{display:block;height:100%;border-radius:7px}
+  .bigcoins{font-family:var(--display);font-size:40px;text-align:center;margin:14px 0 4px}
   .morepop .mpcoins{display:flex;align-items:center;gap:8px;padding:8px 12px 4px;font-weight:900;font-size:14px;color:var(--deep)}
   body.touch .hud .hudbtns .chip{height:38px;box-sizing:border-box;padding:0 11px;display:inline-flex;align-items:center;justify-content:center}
   body.touch .hud .hudbtns .chip.phonechip{width:42px;padding:0;font-size:20px}
@@ -544,7 +551,7 @@
     <div class="hudrow"><div class="chip mph" id="mphChip" hidden><b id="mphVal">0</b><span>mph</span></div>
     <div class="chip coins" id="coinChip"><span class="coin" aria-hidden="true"></span><b id="coinVal">0</b></div></div>
     <div class="hudrow hudbtns"><button class="chip signin" id="signInBtn" type="button" hidden>Sign in</button>
-    <button class="chip phonechip" id="phoneBtn" type="button" aria-label="Phone">📱<b id="phoneBadge" hidden></b></button>
+    <button class="chip phonechip" id="phoneBtn" type="button" aria-label="Phone"><span class="pic">📱</span><span class="mic">☰</span><b id="phoneBadge" hidden></b></button>
     <button class="chip phonechip" id="bagBtn" type="button" aria-label="Backpack">🎒<b id="bagBadge" hidden></b></button>
     <button class="chip" id="swimmerBtn" type="button">Menu</button>
     <button class="chip" id="viewBtn" type="button">View</button>
@@ -12640,7 +12647,7 @@ function endTurn(){ if (!game) return; const who = game.turn;
    than you need, or lots of sweets, and you get chubbier; running, swimming, skating and working out burn it off. */
 const chubNow = () => clamp(save.chub || 0, 0, 1), fullNow = () => clamp(save.full ?? 70, 0, 100), wetNow = () => clamp(save.wet ?? 80, 0, 100);   // (wet: how much you've had to drink; 0 is very thirsty)
 const quench = n => { const w = wetNow(); save.wet = Math.min(100, w + n); if (w < 30 && save.wet >= 30) banner('💧 Ahh, refreshing!', 'Not thirsty any more'); };
-let foodT = 0, hungerNagT = 0, thirstNagT = 0;
+let foodT = 0, hungerNagT = 0, thirstNagT = 0; const lowShown = { on: false };   // (very hungry or thirsty: a dot on the phone)
 function feed(kind){ const full = fullNow(), add = kind === 'lick' ? 5 : kind === 'drink' ? 3 : 9, sweet = kind === 'lick' || kind === 'froyo' || kind === 'roast';
   save.full = Math.min(100, full + add); let gain = kind === 'drink' ? .006 : (sweet ? .028 : .02) + (full > 85 ? .03 : 0); /* (every bite shows: about 40 bites from slim to round, quicker if you keep eating when you're full) */ save.chub = Math.min(1, chubNow() + gain);
   if (full < 30 && save.full >= 30) banner('😋 That hit the spot!', 'Not hungry any more');
@@ -12651,6 +12658,7 @@ function foodStep(dt, o){ if (paused || o.workout?.k === 'sit') return; foodT +=
   if (!o.onLand && !o.car) quench(k*.4);   // (swimming: you're not drinking the sea, but you don't get thirsty in the water either)
   else save.wet = Math.max(0, wetNow() - k*busy/9);   // (thirst comes about twice as fast as hunger: about 15 min of walking from not thirsty at all to very)
   const f = fullNow(), chip = $('foodChip'); if (chip){ chip.hidden = false; $('foodFill').style.width = f + '%'; chip.classList.toggle('low', f < 25); chip.classList.toggle('showlow', f < 45); }
+  { const lo = fullNow() < 25 || wetNow() < 25; if (lo !== lowShown.on){ lowShown.on = lo; phoneBadge(); } }
   { const w = wetNow(), wc = $('waterChip'); if (wc){ wc.hidden = false; $('waterFill').style.width = w + '%'; wc.classList.toggle('low', w < 25); wc.classList.toggle('showlow', w < 45); }
     if (w < 25 && time > thirstNagT && time > hungerNagT - 85){ thirstNagT = time + (w < 10 ? 45 : 90); sfx(300, .15, 'sine', .03, 0, -100);
       coach(w < 10 ? "💧 You're really thirsty and slowing down! Every café and restaurant has free water, or find a drinking fountain (💧 on the map)" : "💧 You're getting thirsty. Ask for a free cup of water at any café or restaurant, or find a drinking fountain", 5); return; } }
@@ -19721,7 +19729,7 @@ async function moveHome(num){ if (HOMES.busy || num === myHome()) return; const 
    there too, with an on/off switch for each piece. What you're holding is still in your hand next time. */
 const BAG_MAX = 40, BAG_KEYS = ['e', 'n', 'p', 'act', 'say', 'bites', 'book', 'page', 'scoops', 'licks', 'cup', 'ball', 'left', 'water', 'protein', 'col', 'slot', 'g', 'kind', 'open', 'roast', 'burnt'];
 const bagSafe = it => { if (!it) return null; try { const o = {}; for (const k of BAG_KEYS) if (it[k] != null && typeof it[k] !== 'function') o[k] = typeof it[k] === 'string' ? it[k].slice(0, 90) : it[k]; return JSON.parse(JSON.stringify(o)); } catch(e){ return null; } };   // (just what's needed to hold it again: online saves have to stay small)
-function bagPut(it, quiet){ const c = bagSafe(it); if (!c) return; save.bag = [c, ...(save.bag || [])].slice(0, BAG_MAX); persist(); flushCloud(); bagBadge(); if (!quiet) banner(`🎒 ${it.e} In your backpack`, `Your ${(it.n || 'thing').toLowerCase()} is safe in your backpack. Tap 🎒 to take it out`); }
+function bagPut(it, quiet){ const c = bagSafe(it); if (!c) return; save.bag = [c, ...(save.bag || [])].slice(0, BAG_MAX); persist(); flushCloud(); bagBadge(); if (!quiet) banner(`🎒 ${it.e} In your backpack`, `Your ${(it.n || 'thing').toLowerCase()} is safe in your backpack. ${document.body.classList.contains('touch') ? 'Tap ☰, then Backpack,' : 'Tap 🎒'} to take it out`); }
 function give(it){ if (treat && treat !== it) bagPut(treat, true); treat = it; return it; }   // (hold something new: what you had goes in the backpack)
 function closetAdd(it){ const key = wearKey(it), C = save.closet || []; if (C.some(c => c.key === key)) return; save.closet = [...C, { key, slot: it.slot, e: it.e, n: it.n, col: it.col || null, g: it.g || null, sg: it.sg || null, p: it.p || 0, shop: storeAt?.name || null }]; }
 function bagBadge(){ const b = $('bagBadge'); if (!b) return; const n = (save.bag || []).length; b.hidden = !n; b.textContent = n; }
@@ -23901,12 +23909,12 @@ async function checkInbox(){
     const before = new Set(inbox.map(m => m.id)); inbox = all.filter(m => m.expireAt > now && !heardMsgs.has(m.id)).sort((a, b) => a.createdAt - b.createdAt);
     const fresh = inbox.filter(m => !before.has(m.id));
     if (fresh.length && inboxReady && playing()){ const m = fresh[fresh.length - 1]; [1318, 1568, 1318, 1568].forEach((f, i) => sfx(f, .12, 'sine', .06, i*.16));   // ring ring
-      banner(`📱 ${m.fromName} sent you a voice message`, 'Open your phone to listen'); }
+      banner(`📱 ${m.fromName} sent you a voice message`, document.body.classList.contains('touch') ? 'Tap ☰ to listen' : 'Open your phone to listen'); }
     inboxReady = true; phoneBadge(); if (!$('phonePanel').hidden && (phoneScreen === 'messages' || phoneScreen === 'home')) showPhone(phoneScreen, phoneArg); } catch(e){} }
 setInterval(() => { if (socialOn() && !document.hidden) checkInbox(); }, 10000);
 function playVoice(m){ const a = new Audio(m.audio); a.play().catch(() => phoneNote("Couldn't play it on this device."));
   heardMsgs.add(m.id); inbox = inbox.filter(x => x.id !== m.id); fsDel(`/voicemsgs/${m.id}`).catch(() => {}); phoneBadge(); showPhone('messages'); }   // played once, then gone
-function phoneBadge(){ const n = inbox.length, b = $('phoneBadge'); b.hidden = !n; b.textContent = n; }   // (the phone is on the bar on touch too, so ☰ needs no badge for it)
+function phoneBadge(){ const n = inbox.length, low = document.body.classList.contains('touch') && hungry(), b = $('phoneBadge'); b.hidden = !n && !low; b.textContent = n || '!'; }   // (the phone is on the bar on touch too, so ☰ needs no badge for it)
 // camera: the next frame of the game becomes a picture
 function takePhoto(){ if (typeof trackEvt === 'function') trackEvt('act_photo'); closePhone(); setTimeout(() => { snapWant = url => { photos.unshift(url); photos = photos.slice(0, 12); const s = $('shutter'); s.classList.add('on'); requestAnimationFrame(() => s.classList.remove('on'));
   sfx(1800, .05, 'square', .04); sfx(900, .08, 'square', .03, .05); openPhone('photo', 0); }; }, 350); }
@@ -23924,13 +23932,15 @@ function friendsOnline(){ const out = []; if (!ocean) return out;
     out.push({ ...f, m, dir: dirs[((Math.round(Math.atan2(dy, dx)/(Math.PI/4)) % 8) + 8) % 8] }); } return out; }
 // the screens
 const APPS = [['camera', '📸', 'Camera', '#ffd23f'], ['friends', '👫', 'Friends', '#3fb6a8'], ['messages', '🎙️', 'Messages', '#ff6f59'], ['find', '📍', 'Find Friends', '#b57bff'],
-  ['map', '🗺️', 'Map', '#e9d8a6'], ['music', '🎵', 'Music', '#ff7eb6'], ['go', '🧭', 'Go somewhere', '#5ec8f0']];   // (Nov 2026: no Boat app, Kevin's call)
+  ['map', '🗺️', 'Map', '#e9d8a6'], ['music', '🎵', 'Music', '#ff7eb6'], ['go', '🧭', 'Go somewhere', '#5ec8f0'],
+  ['bag', '🎒', 'Backpack', '#f4a259'], ['health', '❤️', 'Health', '#ff8fa3'], ['wallet', '🪙', 'Wallet', '#ffd166'], ['view', '👁️', 'View', '#8ecae6'], ['settings', '⚙️', 'Settings', '#9aa5b1'], ['signin', '👤', 'Sign in', '#0b4f7c']];   // (Dec 6: the top bar's buttons live here now)
+const hungry = () => fullNow() < 25 || wetNow() < 25;   // (Nov 2026: no Boat app, Kevin's call)
 const loginFirst = '<p>Sign in to your free account to use this. Only friends you add with a friend code can reach you.</p><button class="pbtn wide" data-act="login" type="button">👤 Sign in / Make an account</button>';
 function showPhone(scr = 'home', arg = null){
   phoneScreen = scr; phoneArg = arg; const el = $('phoneScreen'), d = new Date(); $('phoneClock').textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   let h = '';
-  if (scr === 'home') h = `<h3>Hi, ${htmlText(fbAuth ? whoName() : save.label || 'there')}!</h3><div class="apps">${APPS.map(([id, ic, name, col]) =>
-    `<button class="app" data-app="${id}" type="button"><i style="background:${col}">${ic}</i>${name}${id === 'messages' && inbox.length ? `<b>${inbox.length}</b>` : ''}${id === 'music' && musicOn ? ' ♪' : ''}</button>`).join('')}</div>`;
+  if (scr === 'home') h = `<h3>Hi, ${htmlText(fbAuth ? whoName() : save.label || 'there')}!</h3><div class="apps">${APPS.filter(([id]) => id !== 'signin' || (STANDALONE && !account)).map(([id, ic, name, col]) =>
+    `<button class="app${id === 'health' && hungry() ? ' warn' : ''}" data-app="${id}" type="button"><i style="background:${col}">${ic}</i>${name}${id === 'messages' && inbox.length ? `<b>${inbox.length}</b>` : ''}${id === 'music' && musicOn ? ' ♪' : ''}</button>`).join('')}</div>`;
   else if (scr === 'friends') h = !socialOn() ? `<h3>👫 Friends</h3>${loginFirst}` : `<h3>👫 Friends</h3>
     <div class="prow"><div class="who">Your friend code<small>Tell it to a friend so you can send each other messages. It works for 24 hours.</small></div></div>
     ${myFriendCode ? `<div class="bigcode2">${myFriendCode}</div>` : '<button class="pbtn wide" data-act="code" type="button">Get my friend code</button>'}
@@ -23944,6 +23954,10 @@ function showPhone(scr = 'home', arg = null){
     ${friends.length ? friends.map((f, i) => `<div class="prow"><div class="who">${htmlText(f.name)}</div><button class="pbtn talk" data-talk="${i}" type="button">Hold to talk</button></div>`).join('') : '<p>Add a friend first (in the Friends app).</p>'}`;
   else if (scr === 'find'){ const on = friendsOnline(); h = !socialOn() ? `<h3>📍 Find Friends</h3>${loginFirst}` : `<h3>📍 Find Friends</h3>
     ${on.length ? on.map(f => `<div class="prow"><div class="who">${htmlText(f.name)}<small>${f.m} m to the ${f.dir}</small></div></div>`).join('') : `<p>${friends.length ? 'None of your friends are swimming right now.' : 'Add friends in the Friends app, and see where they are when they swim.'}</p>`}`; }
+  else if (scr === 'health'){ const f = Math.round(fullNow()), w = Math.round(wetNow()), bar = (v, c) => `<div class="hbar"><i style="width:${v}%;background:${v < 25 ? '#e53935' : c}"></i></div>`;
+    h = `<h3>❤️ Health</h3><div class="prow"><div class="who">🍔 Food · ${f}%<small>${f < 25 ? 'Very hungry! Find something to eat.' : f < 45 ? 'Getting hungry.' : 'Full enough.'}</small>${bar(f, '#43a047')}</div></div>
+    <div class="prow"><div class="who">💧 Water · ${w}%<small>${w < 25 ? 'Very thirsty! Find something to drink.' : w < 45 ? 'Getting thirsty.' : 'Not thirsty.'}</small>${bar(w, '#29a3e0')}</div></div>`; }
+  else if (scr === 'wallet') h = `<h3>🪙 Wallet</h3><div class="bigcoins">${(save.coins || 0).toLocaleString()}</div><p style="text-align:center">coins</p>`;
   else if (scr === 'camera') h = `<h3>📸 Camera</h3><button class="pbtn wide" data-act="snap" type="button">Take a picture</button>
     ${photos.length ? '<p>Your pictures:</p>' + photos.map((u, i) => `<img src="${u}" alt="Earthskip picture ${i + 1}" data-photo="${i}">`).join('') : '<p>Point the camera by moving around, then take a picture of the game.</p>'}`;
   else if (scr === 'photo') h = `<h3>📸 Nice shot!</h3><img src="${photos[arg] || ''}" alt="Your picture"><button class="pbtn wide" data-act="share" type="button">Share</button><button class="pbtn wide" data-act="snap" type="button">Take another</button>`;
@@ -23961,6 +23975,10 @@ $('phoneScreen').addEventListener('click', async e => {
   if (app === 'map'){ closePhone(); openMap(); return; }
   if (app === 'go'){ closePhone(); $('goBtn').onclick(); return; }   // (teleport from anywhere: the same list as Menu → Go somewhere)
   if (app === 'boat'){ closePhone(); boatsButton(); return; }
+  if (app === 'bag'){ closePhone(); openBag(); return; }
+  if (app === 'settings'){ closePhone(); $('swimmerBtn').onclick(); return; }
+  if (app === 'view'){ closePhone(); $('viewBtn').onclick(); return; }
+  if (app === 'signin'){ closePhone(); $('signInBtn').click(); return; }
   if (app === 'music'){ closePhone(); setTimeout(() => openMusic('📱 Music'), 0); return; }
   if (app){ showPhone(app); return; }
   if (ph){ showPhone('photo', +ph.dataset.photo); return; }

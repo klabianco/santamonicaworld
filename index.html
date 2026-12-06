@@ -3608,7 +3608,8 @@ function landName(x, y){
   if (s > 660 && s < 762 && t > 478 && t < 626) return 'Historic Belmar Park';
   if (Math.hypot(s - 166.1, t - 690.7) < 7) return 'The Ink Well';
   if (s > 518 && s < 563 && t > 1404 && t < 1426) return 'Ocean Park Library';
-  if (s > 446 && s < 472 && t > 1899 && t < 1963) return 'The old Transfer Station';
+  if (s > 446 && s < 472 && t > 1899 && t < 1946) return 'The old Transfer Station';
+  if (s > 446 && s < 472 && t >= 1946 && t < 1964) return "The old General Agent's Office";
   if (t < -2500) return 'Malibu'; if (inShelterArea(s, t)) return 'Santa Monica Animal Shelter'; if (s > 2600) return 'Bergamot Station'; if (s > 1260 && s < 2600) return 'the E Line'; if (t > 5100) return 'Palos Verdes'; if (t > 4250 && t < 4420 && VPIER.poly && vpierAt(s, t)) return 'the Venice Fishing Pier'; if (t > 200 && s > -30) return t < 2100 ? 'Ocean Park' : SOUTHP.segs.length && canalD(s, t) < 60 ? 'the Venice Canals' : s < 330 ? 'Venice Beach' : 'Venice'; if (t > 200) return 'Palos Verdes';
   if (s > HOME_APT.front - HOME_APT.steps - .2 && s < HOME_APT.front + HOME_APT.deep && Math.abs(t - HOME_APT.mid) < HOME_APT.len/2 + .3) return '3rd Street';
   if (onPierDeck(s, t)) return s > PIER_L.s1 ? 'The Pier Bridge' : 'Santa Monica Pier';
@@ -5952,13 +5953,13 @@ function buildOPLib(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r
    The restaurant's signs are left off (it closed). (Guesses: heights, the rooftop rooms' size, the back and the south end) */
 const PE_XFER = [{ s: 449.8, t0: 1902.6, skip: true, name: 'Transfer station' }];
 function buildXfer(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .85, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
-  const S0 = 449.8, S1 = 469.8, T0 = 1902.6, T1 = 1961.6, G = landH(460, 1930) - .1, BR = 0x9a4b36, BD = 0x8a4130;
+  const S0 = 449.8, S1 = 469.8, T0 = 1902.6, T1 = 1961.6, TX = 1946, G = landH(460, 1930) - .1, BR = 0x9a4b36, BD = 0x8a4130;
   const bx = (a, b, c, d, y0, y1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), typeof hex === 'number' ? mat(hex) : hex); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
   const brick = new THREE.MeshStandardMaterial({ roughness: .9, map: canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#c9b8a4'; x.fillRect(0, 0, w, h); for (let r = 0; r < 16; r++) for (let c = -1; c < 5; c++){ const R = (r*7 + c*13) % 5; x.fillStyle = ['#9b4a35', '#a3533b', '#8f432f', '#a85a40', '#94462f'][R]; x.fillRect(c*32 + (r % 2)*16 + 1, r*8 + 1, 30, 6); } }) });
   brick.map.repeat.set(12, 3);
   // the body and its tile coping along Neilson Way and the back
-  bx(S0, S1, T0 + .4, T1, 0, 4.6, brick); bx(S0 + .02, S1 - .02, T0 + .42, T1 - .02, 4.57, 4.64, 0x6d6a66); bx(S0 - .35, S0 + .5, T0 + 4, T1, 4.45, 4.75, 0xb4573c); bx(S0 - .2, S1, T1 - .5, T1 + .2, 4.45, 4.75, 0xb4573c);
-  for (const t of [1912, 1931, 1950]){ bx(S0 - .06, S0, t, t + 1.6, 1.4, 2.8, 0x2a2a2a); for (let k = 0; k < 5; k++) bx(S0 - .1, S0 - .06, t + .2 + k*.3, t + .25 + k*.3, 1.4, 2.8, 0x55524e); }
+  bx(S0, S1, T0 + .4, TX, 0, 4.6, brick); bx(S0 + .02, S1 - .02, T0 + .42, TX - .02, 4.57, 4.64, 0x6d6a66); bx(S0 - .35, S0 + .5, T0 + 4, TX, 4.45, 4.75, 0xb4573c); bx(S0 - .2, S1, TX - .5, TX + .2, 4.45, 4.75, 0xb4573c);
+  for (const t of [1912, 1925, 1938]){ bx(S0 - .06, S0, t, t + 1.6, 1.4, 2.8, 0x2a2a2a); for (let k = 0; k < 5; k++) bx(S0 - .1, S0 - .06, t + .2 + k*.3, t + .25 + k*.3, 1.4, 2.8, 0x55524e); }
   // the front on Kinney St: east part, pilaster, middle part with the door, the tall pilaster, west part, the corner pier
   const F0 = T0 - .2, F1 = T0 + .5;
     for (const [a, b, h, c] of [[465.3, S1, 6.0, BR], [S1 - .8, S1, 6.4, BD], [464.3, 465.3, 8.3, BD], [459.3, 464.3, 7.3, BR], [460.8, 462.8, 7.75, BR], [458.3, 459.3, 9.2, BD], [451.0, 458.3, 6.6, BR], [S0 - .2, 451.0, 7.0, BD]]) { bx(a, b, F0 - (c === BD ? .25 : 0), F1, 0, h, c === BR ? brick : c); bx(a + .01, b - .01, F0 - (c === BD ? .24 : -.01), F1 - .01, h - .03, h + .06, BD); }
@@ -5969,10 +5970,35 @@ function buildXfer(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r 
   bx(451.8, 469.4, F0 - 1.1, F0 - .2, 0, .45, 0x6e6a62);   // (the planter along the front)
   { const R = mulberry(1909), leaf = mat(0x5e8a3e, .9); for (let i = 0; i < 12; i++){ const s = 452.3 + R()*16.6; if (s > 460 && s < 463.6) continue; const b = new THREE.Mesh(new THREE.IcosahedronGeometry(.3 + R()*.2, 0), leaf); b.position.set(...P3(s, F0 - .65, G + .7)); grp.add(b); } }
   // the clipped hedges along Neilson Way
-  for (let t = 1914; t < 1958; t += 5.2) bx(S0 - 1.4, S0 - .2, t, t + 4.6, 0, 2.5, 0x4d7f37);
+  for (let t = 1914; t < 1942; t += 5.2) bx(S0 - 1.4, S0 - .2, t, t + 4.6, 0, 2.5, 0x4d7f37);
   // the white rooms with blue trim on the roof, set back from both streets
   for (const [a, b, c, d, h] of [[454.5, 467.5, 1909, 1924, 7.4], [455, 466, 1929, 1941, 7.0]]){ bx(a, b, c, d, 4.6, h, 0xefefea); bx(a - .15, b + .15, c - .15, d + .15, h - .25, h, 0x3d63a8); bx(a - .1, b + .1, c - .1, d + .1, h, h + .12, 0xcfd0cc); bx(a - .04, b + .04, c + 1, d - 1, h - 1.9, h - .5, 0x2d3a46); for (let t = c + 1; t <= d - 1; t += 1.6) bx(a - .07, a, t - .05, t + .05, h - 1.9, h - .5, 0x3d63a8); }
-  addSolid(459.8, 1915, 10); addSolid(459.8, 1935, 10); addSolid(459.8, 1952, 10);
+  addSolid(459.8, 1915, 10); addSolid(459.8, 1935, 10);
+  // ---- the old General Agent's Office of the Pacific Electric (the same OSM outline's south end, on the Pier Ave corner), from Commons
+  //      "Santa Monica General Agent's Office building, July 2017": two floors of white stucco, on Neilson Way a raised bay with a maroon
+  //      arch over the upstairs window, a shell medallion, maroon-framed panels each side, green trim and white finials, a maroon and
+  //      green band; shops with blue frames below; on Pier Ave two black awnings; ivy spilling over the top. (Guesses: the depth, the back)
+  { const A0 = 1946, A1 = T1, WH = 0xece9e1, MR = 0x7d2236, GN = 0x3f7a4e;
+    bx(S0, S1, A0, A1, 0, 7.6, WH); bx(S0 - .15, S1 + .15, A0 - .1, A1 + .15, 7.6, 7.85, 0xdedbd2); bx(S0 + .2, S1 - .2, A0 + .2, A1 - .2, 7.85, 7.9, 0x77736d);
+    bx(S0 - .3, S0 + 2, A0 - .1, A0 + 2.4, 7.6, 7.9, 0xb4573c);   // (the bit of red tile at the north end)
+    bx(S0 - .08, S0, A0, A1, 5.5, 5.85, MR); bx(S0 - .1, S0, A0, A1, 5.85, 5.95, GN); bx(S0 - .08, S1, A1, A1 + .08, 5.5, 5.85, MR);
+    // the raised bay: parapet up to 9.3 m with green edges and finials, the maroon arch, the medallion, the panels
+    const B0 = 1948.6, B1 = 1954.6, BC = (B0 + B1)/2; bx(S0 - .45, S0, B0, B1, 0, 8.9, WH); bx(S0 - .55, S0 - .1, B0 + 1.4, B1 - 1.4, 8.9, 9.3, WH); bx(S0 - .6, S0 - .1, B0 - .1, B1 + .1, 8.85, 8.95, GN);
+    for (const t of [B0 + .2, B1 - .2, BC]){ const u = new THREE.Mesh(new THREE.CylinderGeometry(.14, .2, .35, 10), mat(GN)); u.position.set(...P3(S0 - .3, t, G + (t === BC ? 9.45 : 9.1))); grp.add(u); const f = new THREE.Mesh(new THREE.ConeGeometry(.13, .45, 10), mat(0xf4f2ec)); f.position.set(...P3(S0 - .3, t, G + (t === BC ? 9.85 : 9.5))); grp.add(f); }
+    { const arch = new THREE.Mesh(new THREE.TorusGeometry(1.25, .16, 6, 20, Math.PI), mat(MR)); arch.position.set(...P3(S0 - .5, BC, G + 6.9)); arch.lookAt(new THREE.Vector3(...P3(S0 - 10, BC, G + 6.9))); grp.add(arch);
+      const fan = new THREE.Mesh(new THREE.CircleGeometry(1.05, 20, 0, Math.PI), new THREE.MeshStandardMaterial({ roughness: .8, map: canvasTex(128, 64, (x, w, h) => { x.fillStyle = '#efece4'; x.fillRect(0, 0, w, h); x.strokeStyle = '#4f7f5e'; x.lineWidth = 3; for (let i = 0; i <= 8; i++){ const a = Math.PI*i/8; x.beginPath(); x.moveTo(w/2, h); x.lineTo(w/2 + Math.cos(a)*w/2.2, h - Math.sin(a)*h*.9); x.stroke(); } x.fillStyle = '#d9cfc0'; x.beginPath(); x.arc(w/2, h, 14, Math.PI, 0); x.fill(); }, false) }));
+      fan.position.set(...P3(S0 - .47, BC, G + 6.85)); fan.lookAt(new THREE.Vector3(...P3(S0 - 10, BC, G + 6.85))); grp.add(fan); }
+    bx(S0 - .52, S0 - .45, BC - .95, BC + .95, 4.4, 6.75, 0x2c3338); bx(S0 - .55, S0 - .45, BC - 1.1, BC + 1.1, 4.25, 4.4, MR);
+    for (const t of [B0 - 1.3, B1 + 1.3]){ bx(S0 - .2, S0, t - .75, t + .75, 3.9, 7.0, MR); bx(S0 - .25, S0, t - .5, t + .5, 4.15, 6.75, 0xe9e2cf); bx(S0 - .27, S0, t - .3, t + .3, 4.4, 6.5, 0xd4cfc2); }
+    // upstairs windows on both streets, the shops below
+    for (const t of [A0 + .9, A1 - 2.2]) bx(S0 - .06, S0, t, t + 1.3, 4.4, 6.0, 0x2c3338);
+    for (const s of [453, 456.5, 461, 464.5, 467.5]) bx(s - .6, s + .6, A1, A1 + .06, 4.4, 6.0, 0x2c3338);
+    for (const [a, b] of [[B0 + .4, BC - .9], [BC + .9, B1 - .4]]){ bx(S0 - .56, S0 - .5, a, b, .5, 2.9, 0x26303a); bx(S0 - .53, S0 - .45, a - .1, b + .1, .4, 3.0, 0x2f6fb3); }
+    bx(S0 - .55, S0 - .45, BC - .6, BC + .6, 0, 2.6, 0x2f6fb3); bx(S0 - .06, S0, A1 - 3.2, A1 - .8, .4, 2.9, 0x26303a);
+    for (const [a, b] of [[455, 462], [463, 468.8]]){ bx(a, b, A1, A1 + .06, .2, 3.0, 0x26303a); const aw = new THREE.Mesh(new THREE.BoxGeometry(b - a, .1, 1.5), mat(0x161616)); aw.position.set(...P3((a + b)/2, A1 + .75, G + 3.25)); aw.rotation.x = -.35; grp.add(aw); bx(a, b, A1 + 1.45, A1 + 1.5, 2.75, 3.15, 0x161616); }
+    // the ivy over the top
+    { const R = mulberry(1911), ivy = mat(0x5a8a3a, .9); for (let i = 0; i < 150; i++){ const onS = R() < .7, s = onS ? S0 + 4 + R()*15.5 : S0 + R()*.6, t = onS ? A1 - R()*1.2 : B1 + .3 + R()*(A1 - B1 - .5), y = 7.2 + R()*1.3 - (R() < .35 ? R()*1.6 : 0), b = new THREE.Mesh(new THREE.IcosahedronGeometry(.28 + R()*.26, 0), ivy); b.position.set(...P3(onS ? s : s - .2, onS ? t + .3 : t, G + y)); grp.add(b); } }
+    addSolid(459.8, 1954, 9); }
   g.add(grp); mergeStatic(grp); }
 /* The Binoculars Building (340 Main St, Venice; Frank Gehry with Claes Oldenburg and Coosje van Bruggen, 1991, built for Chiat/Day, Google's
    Los Angeles office since 2011), from Commons photos ("Binoculars Building", "ChiatDay Gehry", "052607-007-Chiat-Day-wide"): on Main St,

@@ -3607,6 +3607,7 @@ function landName(x, y){
   if (t > 3140 && t < 3220 && s > 112 && s < 172 && inPoly(SKPK.outer, s, t)) return 'The Venice Skatepark';
   if (s > 660 && s < 762 && t > 478 && t < 626) return 'Historic Belmar Park';
   if (Math.hypot(s - 166.1, t - 690.7) < 7) return 'The Ink Well';
+  if (s > 230 && s < 271 && t > 2182 && t < 2203) return 'The Chagall mural';
   if (s > 549 && s < 600 && t > 2234 && t < 2272 && t < 2243.6 + (s - 550.6)*.19 + 12) return 'Venice Heritage Museum';
   if (s > 518 && s < 563 && t > 1404 && t < 1426) return 'Ocean Park Library';
   if (s > 446 && s < 472 && t > 1899 && t < 1946) return 'The old Transfer Station';
@@ -6030,11 +6031,49 @@ function buildVHM(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r =
   // the steel railing along the lane
   for (let u = 6; u <= 36; u += 2.5) bx(u - .04, u + .04, 0, 1.05, 4.2, .08, 0x77756f); for (const y of [.55, 1.0]) bx(6, 36, y, y + .06, 4.2, .06, 0x77756f);
   g.add(grp); mergeStatic(grp); }
+/* The Israel Levin Center (201 Ocean Front Walk at Ozone Ave, Venice) and Christina Schlesinger's mural "Chagall Returns to Venice Beach"
+   (1996, restored by SPARC in 2015), from Commons photos (June 2016) and SPARC's pages: a one-story white stucco block with the mural
+   wrapped round its lower walls: a night-blue sky with stars and a moon, a red winged fish playing the violin, a fiddler on a little house,
+   a rabbi in his prayer shawl, a menorah, red-brick buildings, a green beach shade, flames at the Speedway end, gold sand; on the beach
+   wall the title, a painted palm and the door up a ramp with red rails, and the center's name above. The painting here is a simple copy.
+   (Guesses: the beach wall's layout beyond the title, palm and door; that the mural is still there today) */
+function buildChagall(g, P3){ const grp = new THREE.Group(), G = landH(250, 2194) - .1, H = 4.3;
+  const wall = (A, B, out, tex, y0, h) => { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), ds = (B[0] - A[0])/L, dt = (B[1] - A[1])/L, ns = out*dt, nt = -out*ds, m = [(A[0] + B[0])/2 + ns*.06, (A[1] + B[1])/2 + nt*.06];
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(L, h), new THREE.MeshStandardMaterial({ roughness: .85, map: tex })); p.position.set(...P3(m[0], m[1], G + y0 + h/2)); p.lookAt(new THREE.Vector3(...P3(m[0] + ns*10, m[1] + nt*10, G + y0 + h/2))); grp.add(p); };
+  const sky = (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1d2f7a'); gr.addColorStop(1, '#2b56a8'); x.fillStyle = gr; x.fillRect(0, 0, w, h); };
+  const star = (x, cx, cy, r) => { x.fillStyle = '#f4d23c'; x.beginPath(); for (let i = 0; i < 10; i++){ const a = i*Math.PI/5 - Math.PI/2, rr = i % 2 ? r*.45 : r; x.lineTo(cx + Math.cos(a)*rr, cy + Math.sin(a)*rr); } x.fill(); };
+  const person = (x, cx, base, hgt, coat, face = '#e9c29a') => { x.fillStyle = coat; x.fillRect(cx - hgt*.13, base - hgt*.78, hgt*.26, hgt*.62); x.fillRect(cx - hgt*.1, base - hgt*.16, hgt*.07, hgt*.16); x.fillRect(cx + hgt*.03, base - hgt*.16, hgt*.07, hgt*.16); x.fillStyle = face; x.beginPath(); x.arc(cx, base - hgt*.87, hgt*.09, 0, TAU); x.fill(); };
+  // the long wall on Ozone Ave (canvas left = the Speedway end)
+  wall([268.6, 2190.2], [234.4, 2186.6], -1, canvasTex(2048, 256, (x, w, h) => { sky(x, w, h); const R = mulberry(1996), sand = h*.62;
+    for (let i = 0; i < 26; i++) star(x, R()*w, 10 + R()*h*.3, 4 + R()*4); x.fillStyle = '#f2e27a'; x.beginPath(); x.arc(w*.57, h*.22, 13, 0, TAU); x.fill();
+    for (const [a, b, top] of [[.44, .5, .38], [.51, .58, .32], [.62, .69, .4], [.95, 1, .3]]){ x.fillStyle = '#a8433a'; x.fillRect(w*a, h*top, w*(b - a), sand - h*top); x.fillStyle = '#3c4b6e'; for (let yy = h*top + 8; yy < sand - 8; yy += 14) for (let xx = w*a + 5; xx < w*b - 6; xx += 12) x.fillRect(xx, yy, 6, 8); }
+    x.fillStyle = '#e8c84a'; x.fillRect(0, sand, w, h - sand); x.fillStyle = '#d9b43c'; for (let i = 0; i < 60; i++) x.fillRect(R()*w, sand + R()*(h - sand), 6, 2);
+    x.fillStyle = '#f06a1e'; x.fillRect(0, h*.25, w*.09, h*.75); x.fillStyle = '#ffb02e'; for (let i = 0; i < 9; i++){ x.beginPath(); const fx = 8 + i*20; x.moveTo(fx, h); x.quadraticCurveTo(fx + 14, h*.6, fx + 6, h*.3); x.quadraticCurveTo(fx + 22, h*.6, fx + 20, h); x.fill(); }   // (the flames)
+    x.fillStyle = '#1e9a9a'; x.fillRect(w*.11, h*.4, w*.018, h*.6);   // (a door)
+    x.strokeStyle = '#e8b04a'; x.lineWidth = 4; for (let k = -3; k <= 3; k++){ x.beginPath(); x.moveTo(w*.2 + k*9, h*.42); x.lineTo(w*.2 + k*9, h*.2 - Math.abs(k)*2); x.stroke(); } x.fillStyle = '#d3523c'; x.beginPath(); x.arc(w*.2, h*.47, 12, 0, TAU); x.fill();   // (the menorah)
+    person(x, w*.31, sand + 40, 120, '#f2f0e6', '#c9a27a'); x.fillStyle = '#2b3a6a'; for (let k = 0; k < 4; k++) x.fillRect(w*.31 - 15, sand - 35 + k*14, 30, 4);   // (the rabbi in his prayer shawl)
+    x.fillStyle = '#b8473a'; x.fillRect(w*.4, sand + 18, 46, 34); x.fillStyle = '#d8d0b8'; x.beginPath(); x.moveTo(w*.4 - 4, sand + 18); x.lineTo(w*.4 + 23, sand); x.lineTo(w*.4 + 50, sand + 18); x.fill(); person(x, w*.4 + 23, sand + 6, 150, '#3f7a3a');
+    x.fillStyle = '#c0753c'; x.fillRect(w*.4 + 34, sand - 120, 22, 10);   // (the fiddler on his house, and his fiddle)
+    x.fillStyle = '#c4422e'; x.beginPath(); x.ellipse(w*.75, h*.33, 72, 22, -.1, 0, TAU); x.fill(); x.beginPath(); x.moveTo(w*.75 + 66, h*.32); x.lineTo(w*.75 + 110, h*.2); x.lineTo(w*.75 + 104, h*.45); x.fill(); x.fillStyle = '#9fd3d0'; for (let k = 0; k < 6; k++){ x.beginPath(); x.moveTo(w*.75 - 30 + k*14, h*.27); x.lineTo(w*.75 - 20 + k*16, h*.04); x.lineTo(w*.75 - 8 + k*14, h*.27); x.fill(); } x.fillStyle = '#f4f2ea'; x.beginPath(); x.arc(w*.75 - 56, h*.31, 5, 0, TAU); x.fill();   // (the winged fish)
+    x.fillStyle = '#1f8f7a'; x.beginPath(); x.moveTo(w*.79 - 70, h*.6); x.lineTo(w*.79, h*.44); x.lineTo(w*.79 + 70, h*.6); x.fill(); x.fillRect(w*.79 - 5, h*.6, 10, h*.4);   // (the green beach shade)
+    x.fillStyle = '#3f7a3a'; x.beginPath(); x.ellipse(w*.88, h*.82, 70, 40, 0, 0, TAU); x.fill(); x.fillStyle = '#f4f2ea'; x.font = 'bold 22px Arial'; x.fillText('201', w*.005, h*.18); }), 0, H);
+  // the beach wall (canvas left = the Ozone Ave end)
+  wall([234.4, 2186.6], [234.8, 2197.4], -1, canvasTex(1024, 320, (x, w, h) => { sky(x, w, h); x.fillStyle = '#e8c84a'; x.fillRect(0, h*.78, w, h*.22);
+    x.fillStyle = '#6b4a2a'; x.fillRect(w*.12, h*.3, 12, h*.5); x.fillStyle = '#2f8a3a'; for (let k = 0; k < 8; k++){ x.beginPath(); x.ellipse(w*.12 + 6 + Math.cos(k*.8)*40, h*.3 + Math.sin(k*.8)*16, 44, 10, k*.8, 0, TAU); x.fill(); }   // (the painted palm)
+    x.fillStyle = '#e7c98f'; x.fillRect(w*.42, h*.33, w*.16, h*.2); x.fillRect(w*.68, h*.33, w*.18, h*.2); x.fillStyle = '#6a4a2a'; for (let k = 0; k < 5; k++){ x.fillRect(w*.44, h*.37 + k*9, w*.12, 3); x.fillRect(w*.7, h*.37 + k*9, w*.14, 3); }
+    x.fillStyle = '#f2d04a'; x.font = 'bold 34px Georgia, serif'; x.textAlign = 'center'; x.fillText('CHAGALL RETURNS TO VENICE BEACH', w/2, h*.2);
+    x.fillStyle = '#2f6fb3'; x.fillRect(w*.3, h*.48, w*.08, h*.52); x.fillStyle = '#7a5a9a'; person(x, w*.62, h*.95, 120, '#8a4a2a'); }), 0, H);
+  // the center's name above, the ramp and its red rails up to the beach door
+  { const p = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.05), new THREE.MeshStandardMaterial({ roughness: .8, transparent: true, map: canvasTex(768, 126, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#1f74c4'; x.font = 'bold 84px Arial'; x.fillText('JFS', 6, 92); x.font = '30px Georgia, serif'; x.fillText('Israel Levin Senior Center', 190, 46); x.fillText('of Jewish Family Service', 190, 92); }, false) }));
+    p.position.set(...P3(234.4 - .08, 2192, G + 5.2)); p.lookAt(new THREE.Vector3(...P3(220, 2192, G + 5.2))); grp.add(p); }
+  { const ramp = new THREE.Mesh(new THREE.BoxGeometry(1.6, .12, 5.5), std(0xb9b6ae, .9)); ramp.rotation.x = .1; ramp.position.set(...P3(233.3, 2193.2, G + .28)); grp.add(ramp); const red = std(0xc8282c, .5);
+    for (const s of [232.5, 234.1]){ const r = new THREE.Mesh(new THREE.BoxGeometry(.06, .06, 5.5), red); r.rotation.x = .1; r.position.set(...P3(s, 2193.2, G + 1.2)); grp.add(r); for (const t of [2190.8, 2193.2, 2195.6]){ const q = new THREE.Mesh(new THREE.BoxGeometry(.05, 1, .05), red); q.position.set(...P3(s, t, G + .5 + (2195.6 - t)*.1)); grp.add(q); } } }
+  g.add(grp); mergeStatic(grp); }
 /* The Binoculars Building (340 Main St, Venice; Frank Gehry with Claes Oldenburg and Coosje van Bruggen, 1991, built for Chiat/Day, Google's
    Los Angeles office since 2011), from Commons photos ("Binoculars Building", "ChiatDay Gehry", "052607-007-Chiat-Day-wide"): on Main St,
    north to south, the white "boat" wing with its bowed front and ribbon windows, the giant dark gray binoculars (cars drive in between
    the barrels), and the "forest" wing of slanting copper-brown posts under a tilted roof. (Guesses: depths, the back, the post count) */
-const VENICE_LM = [{ s: 550.6, t0: 2243.6, ht: 5.4, c: 0xb4b3ae, roof: 0x8f8e8a, name: 'Venice Heritage Museum' }, { s: 545.0, t0: 2386.8, skip: true, name: 'Binoculars Building' }, { s: 468.2, t0: 2138.0, c: 0xece0c2, roof: 0xd8ccb0, win: true, name: 'Renaissance Building' }];   // (the Renaissance Building: cream; its clown, see buildClown)
+const VENICE_LM = [{ s: 234.4, t0: 2186.6, ht: 6.3, c: 0xe8e5dc, roof: 0xcfccc4, name: 'Israel Levin Center' }, { s: 550.6, t0: 2243.6, ht: 5.4, c: 0xb4b3ae, roof: 0x8f8e8a, name: 'Venice Heritage Museum' }, { s: 545.0, t0: 2386.8, skip: true, name: 'Binoculars Building' }, { s: 468.2, t0: 2138.0, c: 0xece0c2, roof: 0xd8ccb0, win: true, name: 'Renaissance Building' }];   // (the Renaissance Building: cream; its clown, see buildClown)
 function buildBino(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
   const F = 545, G = landH(F + 2, 2430) - .1;
   const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
@@ -12371,7 +12410,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   defer((cg, atC, instC) => { buildReedPark(cg, P3, instC); buildStMonica(cg, P3); buildProper(cg, P3); build631(cg, P3); });
   defer(cg => { buildFire1(cg, P3); buildHistMuseum(cg, P3); buildPostOffice(cg, P3); buildWilGlass(cg, P3); buildAnimalShelter(cg, P3); });
   defer(cg => { buildGold(cg, P3); buildNBeach(cg, P3); buildShores(cg, P3); buildWindward(cg, P3); });
-  defer(cg => { buildSkatepark(cg, P3); buildMBV(cg, P3); buildVPlay(cg, P3); buildBino(cg, P3); buildClown(cg, P3); buildVHM(cg, P3); buildEdgemar(cg, P3); buildOPLib(cg, P3); buildXfer(cg, P3); buildLots(cg, P3); });
+  defer(cg => { buildSkatepark(cg, P3); buildMBV(cg, P3); buildVPlay(cg, P3); buildBino(cg, P3); buildClown(cg, P3); buildVHM(cg, P3); buildChagall(cg, P3); buildEdgemar(cg, P3); buildOPLib(cg, P3); buildXfer(cg, P3); buildLots(cg, P3); });
   defer(cg => { buildBeachHotels(cg, P3); buildOceanHotels(cg, P3); buildClockTower(cg, P3); buildSMBlvd(cg, P3); buildO1299(cg, P3); buildShore(cg, P3); });
   defer(cg => { buildGulls(cg); buildAir(cg); buildBBB(cg); buildVball(cg, P3); buildBeachBits(cg, P3); buildBikeways(cg, P3); });
   // ---- street signs at every corner downtown: Ocean Ave, 2nd, 3rd (the Promenade), 4th, 5th, 6th and 7th, at each cross street from Colorado to Montana ----

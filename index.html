@@ -8766,7 +8766,7 @@ function buildMissionViejo(pk, g, W3){
     const [oxW, , ozW] = P3r(0, 0, y0);
     // Exact right-handed orthonormal frame: +X = SE inward into Bldg #275, +Y = up, +Z = SW along Finisterra Street
     const basis = new THREE.Matrix4().makeBasis(new THREE.Vector3(r.nx, 0, -r.ny), new THREE.Vector3(0, 1, 0), new THREE.Vector3(r.ux, 0, -r.uy));
-    rg.position.set(oxW, y0, ozW); rg.quaternion.setFromRotationMatrix(basis);
+    rg.position.set(oxW, y0, ozW); rg.quaternion.setFromRotationMatrix(basis);   window.__MVrg = rg;   // (testing only: __FP.local puts the test camera at a spot in the house)
 
     const rBox = (da, db, wa, wb, ha, hb, mat, solid = false) => {
       if (homeFit){ [ha, hb] = fitL1(ha, hb); if (hb <= ha + .005) return null; }
@@ -9116,13 +9116,15 @@ function buildMissionViejo(pk, g, W3){
     // (2026-12-05: the front door is at lidar d 3.0 = local 1.6, so the foyer starts there and its front pieces moved 1.5 m in; item 8 redoes it)
     // Foyer, left/right from the video (item 6, 2026-12-05): from the front door the stair rises along the LEFT wall (t069); the far wall
     // faces you with the black shoe bench under a painting (t069/t075); the RIGHT wall has the white door to the garage near the front, then
-    // the key rack + light switch, then the corner (t077/t079). The foyer is ~2.2 m deep: entry wall (local 1.8) to the far wall (local
-    // 4.0) = the open front door's swing + the garage door + the key rack (door rulers 0.91 / 0.81 m). Depth GUESS +-0.3 m until item 8.
-    const FOY = 4.0, PW = 3.85;   // the foyer's far wall (local d) and the foyer/garage wall (u, = the porch's right wall line)
-    rBox(1.6, 6.50, .12, PW, -.08, 0, inOak);                          // honey-oak foyer floor (behind the far wall: closed off until item 7 checks the garage office alcove)
+    // the key rack + light switch, then the corner (t077/t079). Item 7 measured that wall from the garage side, face-on in t106 (door ruler
+    // 0.81 m = 280 px): the shoe rack, the door, then 0.70 m of wall (sign, outlet, cable) to the corner. So the far wall is at local 3.5
+    // (+-0.2; t069's bench, ~1 m wide, agrees), and the garage door sits right behind the open front door (local 2.0..2.81).
+    const FOY = 3.5, PW = 3.85;   // the foyer's far wall (local d) and the foyer/garage wall (u, = the porch's right wall line)
+    rBox(1.6, FOY + .12, .12, PW, -.08, 0, inOak); rBox(FOY + .12, 6.50, .12, 1.72, -.08, 0, inOak);   // honey-oak foyer floor (+ under the stair)
     rBox(1.6, 6.50, .08, .22, 0, 3.00, inWall);                         // left foyer wall
-    rBox(6.40, 6.58, .12, PW, 0, 3.00, inWall, true);                   // rear stair wall
-    rBox(FOY, FOY + .12, 1.72, PW, 0, 3.00, inWall, true);              // the far wall, right of the stair
+    rBox(6.40, 6.58, .12, 1.86, 0, 3.00, inWall, true);                 // rear stair wall
+    rBox(FOY, FOY + .12, 1.72, PW + .15, 0, 3.00, inWall, true);        // the far wall, right of the stair (its back is the office alcove's front wall)
+    rBox(FOY + .12, 6.40, 1.72, 1.86, 0, 3.00, inWall, true);           // the wall under the stair's right side (behind it: storage, never shown, GUESS)
     rBox(1.6, 1.90, .18, PW, 2.94, 3.04, inCeil);                       // entry foyer ceiling (stops at the stairwell)
     rBox(1.90, FOY, 1.72, PW, 2.94, 3.04, inCeil);                      // foyer ceiling right of the stair
     // Frosted entry window, potted green fern & tall dark-framed floor mirror on left of entry (sheet_02–03!)
@@ -9139,21 +9141,27 @@ function buildMissionViejo(pk, g, W3){
         x.fillStyle = '#c8902e'; for (let i = 0; i < 70; i++){ x.globalAlpha = .7; x.fillRect((i*53) % w, (i*97) % (h*.55), 10, 8); } x.globalAlpha = 1; x.fillStyle = '#8a5a22'; x.fillRect(0, h*.82, w, h*.18); });
       const pm = new THREE.Mesh(new THREE.PlaneGeometry(.5, .62), new THREE.MeshStandardMaterial({ map: art, roughness: .7 })); pm.rotation.y = -Math.PI/2; pm.position.set(FOY - .005, 1.62, 2.52); rg.add(pm); }   // (a print of gold-leafed trees)
     // the foyer/garage wall at the porch's right wall line (u 3.85..4.0; the garage starts at u 4.0, lidar), with the white door to the garage
-    // near the front: opening local 2.74..3.55 (0.81 x 2.03 interior door), lever on the far side, propped open into the garage (swing GUESS)
-    const GD0 = 2.74, GD1 = 3.55;
+    // near the front: opening local 2.0..2.81 (0.81 x 2.03 interior door), hinges street-side, lever on the far side (t106), shown propped open
+    // into the garage. The wall ends at the foyer's far wall (local 3.62): past that the garage opens into the office alcove (t099/t102/t106).
+    const GD0 = 2.0, GD1 = 2.81;
     rBox(.14, GD0, PW, PW + .15, 0, 3.00, inWall, true);
-    rBox(GD1, 6.58, PW, PW + .15, 0, 3.00, inWall, true);
+    rBox(GD1, FOY + .12, PW, PW + .15, 0, 3.00, inWall, true);
     rBox(GD0, GD1, PW, PW + .15, 2.03, 3.00, inWall);
     for (const [a, b] of [[GD0 - .06, GD0], [GD1, GD1 + .06]]) rBox(a, b, PW - .02, PW + .17, 0, 2.09, inWhite); rBox(GD0 - .06, GD1 + .06, PW - .02, PW + .17, 2.03, 2.09, inWhite);
     rBox(GD0, GD0 + .04, PW + .15, PW + .96, 0, 2.03, inWhite);         // the door, open into the garage
     rBox(GD1 + .10, GD1 + .30, PW - .02, PW, 1.30, 1.66, cedar);        // wood key rack (t079), then the light switch below it
     rBox(GD1 + .16, GD1 + .24, PW - .015, PW, 1.12, 1.24, inWhite);
     // garage side: the tall black wire shoe rack stands LEFT of this door as you face it from the garage (Kevin; t105/t107): toward the
-    // big garage door, against the wall the porch shares with the garage (rack ~0.9 m wide, ~1.75 m tall, 10 shelves)
-    rBox(GD0 - 1.02, GD0 - .10, PW + .15, PW + .50, 0, 1.75, null, true);
-    for (const dd of [GD0 - 1.02, GD0 - .14]) for (const ww of [PW + .16, PW + .46]) rBox(dd, dd + .03, ww, ww + .03, 0, 1.75, iron);
-    for (let k = 0; k < 10; k++){ const hy = .08 + k*.17; rBox(GD0 - 1.02, GD0 - .11, PW + .16, PW + .49, hy, hy + .02, iron);
-      if (k < 8) for (let j = 0; j < 3; j++) rBox(GD0 - .98 + j*.29, GD0 - .76 + j*.29, PW + .2, PW + .45, hy + .02, hy + .1, std([0x6b4a2e, 0x2f6d8a, 0x9a3b3b, 0x3d3d3d, 0xd9d4c8][(k*3 + j) % 5], .8)); }
+    // big garage door, right against the door casing, on the wall the porch shares with the garage (t106: ~0.75 m wide, 10 shelves, ~1.75 m)
+    rBox(GD0 - .86, GD0 - .08, PW + .15, PW + .50, 0, 1.75, null, true);
+    for (const dd of [GD0 - .86, GD0 - .12]) for (const ww of [PW + .16, PW + .46]) rBox(dd, dd + .03, ww, ww + .03, 0, 1.75, iron);
+    for (let k = 0; k < 10; k++){ const hy = .08 + k*.17; rBox(GD0 - .86, GD0 - .09, PW + .16, PW + .49, hy, hy + .02, iron);
+      if (k < 8) for (let j = 0; j < 3; j++) rBox(GD0 - .83 + j*.24, GD0 - .64 + j*.24, PW + .2, PW + .45, hy + .02, hy + .1, std([0x6b4a2e, 0x2f6d8a, 0x9a3b3b, 0x3d3d3d, 0xd9d4c8][(k*3 + j) % 5], .8)); }
+    // nearer the big door: a low white shelf with a blue-framed board leaning on it and bags under it (t094/t095/t106)
+    rBox(.35, GD0 - .95, PW + .15, PW + .55, 0, .48, inWhite, true);
+    rBox(.45, 1.0, PW + .18, PW + .24, .48, 1.08, std(0x2f7fd6, .6)); rBox(.5, .95, PW + .24, PW + .25, .53, 1.03, std(0xf2efe6, .8));
+    // the cable from the outlet beside the door hangs to a small black box at the wall's end (t099/t106)
+    rBox(FOY - .02, FOY + .1, PW + .15, PW + .22, .95, 1.25, iron); rBox(GD1 + .30, GD1 + .40, PW + .15, PW + .16, .95, 1.10, inWhite);
     // 15-step staircase from local d 1.90 up to d 6.40 (the main floor, y2 = 2.63 m); step count and run get measured in item 8
     for (let st = 0; st < 15; st++){
       const sd0 = 1.90 + st*(4.50/15), sd1 = 1.90 + (st + 1)*(4.50/15), sh2 = (st + 1)*(y2/15);
@@ -9178,20 +9186,46 @@ function buildMissionViejo(pk, g, W3){
       const orbCord = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1.15, 6), iron);
       orbCord.position.set(4.6, y2 + 3.30, .96); rg.add(orbCord);
     }
-    // 1B. WALK-IN ATTACHED 2-CAR OVERSIZED GARAGE (d = 0.14..7.80, w = 3.45..9.30 — sheet_02–03!)
-    // (2026-12-05: the right wall moved out to the party wall, u 9.86; it stood inside the door opening, u 4.56..9.44. Item 7 measures the rest)
-    rBox(.14, 7.80, PW + .15, 9.86, -.08, 0, inGarageFloor);            // smooth concrete garage floor (from u 4.0)
-    rBox(.14, 7.80, PW + .15, 9.86, 2.94, 3.04, inWhite);               // garage ceiling (homeFit drops it under the main floor)
-    rBox(.14, 7.80, 9.72, 9.86, 0, 2.96, inWhite);                      // right garage wall (= the party wall)
-    rBox(7.66, 7.84, PW + .15, 9.86, 0, 2.96, inWhite, true);           // rear garage wall
-    rBox(1.2, 6.6, 8.55, 9.18, 0, 2.15, oak, true);                     // long right-wall wood shelving & storage (sheet_02!)
-    for (const bd of [2.4, 3.4, 4.4]) rBox(bd - .12, bd + .12, 7.60, 8.48, 0, 1.00, std(0x2563eb, .5), true);   // parked family bikes
-    rBox(6.85, 7.62, 8.20, 9.08, 0, 1.92, steel, true);                 // stainless steel garage fridge (sheet_02!)
-    rBox(6.95, 7.62, 6.45, 7.25, 0, 1.92, std(0x8c9298, .5), true);     // water heater & HVAC unit
-    rBox(6.85, 7.55, 4.25, 6.05, 0, 2.05, oak, true);                   // rear wood storage shelves
-    // Overhead tan insulated HVAC flex duct along rear garage ceiling (sheet_02 bottom-right!)
-    const duct = new THREE.Mesh(new THREE.CylinderGeometry(.24, .24, 3.8, 10), std(0xa88255, .85));
-    duct.rotation.x = Math.PI/2; duct.position.set(7.15, 2.66, 7.4); rg.add(duct);
+    // 1B. THE GARAGE, measured in item 7 (2026-12-05; FINDINGS "The garage"). Inside u 4.0..9.86 (lidar), from the big door (local .14) to
+    // the back wall at local 5.7 (+-0.5: camera solves of t093 against the door/wall-end/heater/fridge rulers land at 5.0..6.4; Gemini had 7.8).
+    // The OFFICE ALCOVE is a cutout at the back-left corner (t099/t102/t104/t106): the garage's left wall ends at the foyer's far wall (3.62),
+    // the back wall ends at u 5.0, and the alcove behind reaches back 1.3 m past the back wall and left behind the foyer to u 2.5. Its back wall
+    // carries 2-bay pine shelving (~2.5 m: printer ruler, t102), facing the garage; the middle level is the desk. Recess depth +-0.4, GUESS.
+    const GB = 5.7, AL = 2.5, AR = 5.0, AB = 7.0;   // back wall (local d), alcove left side (u), back wall's left end (u), alcove back (local d)
+    rBox(.14, GB, PW + .15, 9.86, -.08, 0, inGarageFloor); rBox(FOY + .12, AB, AL, AR, -.08, 0, inGarageFloor);   // concrete floors
+    rBox(.14, GB, PW + .15, 9.86, 2.94, 3.04, inWhite); rBox(FOY + .12, AB, AL, AR, 2.94, 3.04, inWhite);        // ceilings (homeFit drops them under the main floor)
+    rBox(.14, GB, 9.72, 9.86, 0, 2.96, inWhite);                        // right garage wall (= the party wall)
+    rBox(GB, GB + .15, AR, 9.86, 0, 2.96, inWhite, true);               // the back wall
+    rBox(GB, AB, AR, AR + .15, 0, 2.96, inWhite, true);                 // the alcove's right side (the back wall's end)
+    rBox(AB, AB + .15, AL - .15, AR + .15, 0, 2.96, inWhite, true);     // the alcove's back wall
+    rBox(FOY + .12, AB, AL - .15, AL, 0, 2.96, inWhite, true);          // the alcove's left side (behind it, under the stair: storage, never shown)
+    // the alcove's shelving, 2x4 uprights; desk level with a printer and a (blank) monitor, a black office chair in front (t099/t102/t104)
+    { const s0 = AL + .05, s1 = AR - .05, sm = (s0 + s1)/2, f0 = AB - .55;
+      for (const sw of [s0, sm - .045, s1 - .09]) for (const sd of [f0, AB - .05]) rBox(sd, sd + .045, sw, sw + .09, 0, 2.05, oak);
+      for (const hy of [.10, .76, 1.42, 2.0]) rBox(f0, AB, s0, s1, hy, hy + .03, oak);
+      rBox(f0, AB, s0, s1, 0, 2.05, null, true);
+      const bx = [[s0 + .1, .5, .35, 0xf2f2ee], [s0 + .75, .4, .3, 0x2b2b2b], [sm + .1, .45, .25, 0xe8e6e0], [sm + .65, .3, .28, 0x3b4a3a], [s1 - .45, .4, .3, 0x9a3b3b]];
+      for (const [b0, bw, bh, c] of bx){ rBox(f0 + .08, AB - .05, b0, b0 + bw, 1.45, 1.45 + bh, std(c, .8)); rBox(f0 + .1, AB - .07, b0 + .1, b0 + bw, 2.03, 2.03 + bh*.8, std(0xc8a878, .9)); }
+      rBox(f0 + .1, AB - .1, s0 + .1, s0 + .55, .79, 1.0, std(0xf0f0ec, .6));                // printer
+      rBox(f0 + .25, f0 + .29, sm + .25, sm + .75, .82, 1.12, std(0x1a1a1a, .5));            // monitor (blank)
+      rBox(f0 - .75, f0 - .35, sm + .3, sm + .8, .45, .52, std(0x1c1c1c, .7), true); rBox(f0 - .81, f0 - .75, sm + .3, sm + .8, .52, 1.05, std(0x1c1c1c, .7));   // office chair
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(.06, 10, 8), new THREE.MeshStandardMaterial({ color: 0xfffaf0, emissive: 0xfff2d0, emissiveIntensity: .6 })); bulb.position.set(AB - .7, 2.42, sm); rg.add(bulb); }
+    // along the back wall, left to right (t091/t093/t099, face-on in t099): the empty black TV wall mount, the gas water heater on its white
+    // stand, the gray furnace with the big tan flex duct, the stainless fridge in the right corner. Spacing from the heater (~0.56) and fridge (~0.84)
+    rBox(GB - .08, GB, 5.45, 5.95, 1.55, 1.95, iron); rBox(GB - .14, GB - .08, 5.6, 5.8, 1.6, 1.9, iron);
+    rBox(GB - .65, GB - .05, 6.55, 7.25, 0, .42, inWhite, true);
+    { const wh = new THREE.Mesh(new THREE.CylinderGeometry(.28, .28, 1.45, 18), std(0xb8bcc0, .4)); wh.position.set(GB - .35, .42 + .725, 6.9); rg.add(wh);
+      const fl = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .55, 10), std(0x9a9ea2, .4)); fl.position.set(GB - .35, 2.15, 6.9); rg.add(fl); }
+    rBox(GB - .6, GB - .05, 7.45, 8.25, 0, 2.0, std(0x9a9fa5, .45), true);   // furnace
+    rBox(GB - .75, GB - .03, 8.95, 9.8, 0, 1.75, steel, true);             // fridge
+    { const duct = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, 3.4, 10), std(0xb88a4a, .85));   // tan flex duct from the furnace top, out over the garage
+      duct.rotation.z = Math.PI/2; duct.rotation.y = -.55; duct.position.set(GB - 1.75, 2.3, 7.0); rg.add(duct); }
+    // along the party wall: deep pine shelving full of boxes from near the big door to the fridge, bikes parked in front (t082–t089)
+    rBox(.5, GB - .85, 9.20, 9.72, 0, 2.15, null, true);
+    for (const sd of [.5, 1.6, 2.7, 3.8, GB - .94]) rBox(sd, sd + .09, 9.22, 9.70, 0, 2.15, oak);
+    for (const hy of [.1, .85, 1.5, 2.12]) rBox(.5, GB - .85, 9.20, 9.72, hy, hy + .03, oak);
+    for (let k = 0; k < 8; k++) rBox(.6 + k*.5, .6 + k*.5 + .4, 9.26, 9.66, 1.53, 1.53 + .25 + (k % 3)*.08, std([0xc8a878, 0xe9e4da, 0xb08a5a][k % 3], .9));
+    for (const bd of [1.5, 2.1, 2.7, 3.3]) rBox(bd - .04, bd + .04, 8.45, 9.15, 0, 1.0, std([0x2aa6c9, 0x2b8a3e, 0x9a3b3b, 0x3d3d3d][Math.round(bd*10) % 4], .5), true);   // bikes
 
     // ==================== LEVEL 2: MAIN LIVING FLOOR (y2 = 2.63 m over the garage; Gemini's layout, being rebuilt from plan/rooms.py) ====================
     // Level 2 floor slabs (exact stairwell cutout open at d = 1.85..6.40, w = 0.20..1.72!)
@@ -22901,7 +22935,7 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
     const onMt = ocean?.workout?.key === 'matter', p = fpPitch + (onMt ? MATTER.pitch || 0 : 0) + (rideCam != null ? fpLookP : 0), eyeFwd = pRoom?.mv2Story ? .28 : .62, eye = _tp.set(px + fx*eyeFwd, py + fpEye, pz + fz*eyeFwd);
     if (rideCam != null && fpYaw){ const h2 = camHead + fpYaw; fx2 = Math.cos(h2); fz2 = Math.sin(h2); } else { fx2 = fx; fz2 = fz; }   // (turning your head on a ride: your eyes stay put, the look turns)
     camera.position.copy(eye); camera.lookAt(eye.x + fx2*Math.cos(p)*4, eye.y + Math.sin(p)*4 - (fpEye < .5 ? .5 : 0), eye.z + fz2*Math.cos(p)*4); if (onMt) camera.rotateZ(MATTER.roll || 0);   // (on the bobsleds you lean and tip with the sled)
-    if (window.__FP){ const F = window.__FP, h3 = camHead + (F.yaw || 0), lx = Math.cos(h3), lz = Math.sin(h3); eye.y = py - .6 + F.eye; camera.position.copy(eye); camera.lookAt(eye.x + lx*Math.cos(F.pitch)*4, eye.y + Math.sin(F.pitch)*4, eye.z + lz*Math.cos(F.pitch)*4); if (camera.fov !== F.fov){ camera.fov = F.fov; camera.updateProjectionMatrix(); } }   // (testing only: match a reference video frame's eye height, tilt and lens)
+    if (window.__FP){ const F = window.__FP, h3 = camHead + (F.yaw || 0), lx = Math.cos(h3), lz = Math.sin(h3); eye.y = py - .6 + F.eye; camera.position.copy(eye); camera.lookAt(eye.x + lx*Math.cos(F.pitch)*4, eye.y + Math.sin(F.pitch)*4, eye.z + lz*Math.cos(F.pitch)*4); if (F.report && window.__MVrg){ window.__MVrg.updateMatrixWorld(); const L = window.__MVrg.worldToLocal(eye.clone()); F.at = [+L.x.toFixed(2), +L.z.toFixed(2), +(L.y - F.eye).toFixed(2)]; } if (F.local && window.__MVrg){ const R = window.__MVrg, a = F.local[2]; R.updateMatrixWorld(); const P = R.localToWorld(new THREE.Vector3(F.local[0], F.eye, F.local[1])), Q = new THREE.Quaternion(); R.getWorldQuaternion(Q); camera.position.copy(P); camera.lookAt(P.clone().add(new THREE.Vector3(Math.cos(a)*Math.cos(F.pitch), Math.sin(F.pitch), Math.sin(a)*Math.cos(F.pitch)).applyQuaternion(Q))); } if (camera.fov !== F.fov){ camera.fov = F.fov; camera.updateProjectionMatrix(); } }   // (testing only: match a reference video frame's eye height, tilt and lens)
     camPos.copy(camera.position); camInit = true; return; }
   if (kind === 'title'){ const a = Math.sin(time*.15); _tp.set(px + 2.6 + a*1.2, 1.5, pz - 4.4); _tl.set(px - .3, -.15, pz + .4); }
   else if (camMode === 'top' && sub > 0){ _tp.set(px, py + 6, pz + 2); _tl.set(px, py, pz - .5); }

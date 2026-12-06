@@ -9056,6 +9056,7 @@ function buildMissionViejo(pk, g, W3){
     homeFit = true;   // (see the note at the top of this block)
     // === 4D. 27826 FINISTERRA #96 — TRUE 1:1 FULL-SCALE TWO-STORY INTERIOR (17.1 m DEPTH · ~1,506 SQ FT · MATCHED TO 4K WALKTHROUGH!) ===
     const inWall = new THREE.MeshStandardMaterial({ color: 0xdad0be, roughness: .86, emissive: 0x524b40, emissiveIntensity: .46 });
+    const CEIL_BASE = 0x9a8a78, CEIL_GLOW = 0xa2a2a0;   // (indoor ceilings, item 7b: tuned so the garage ceiling reads ~140 grey like t093)
     const inCeil = new THREE.MeshStandardMaterial({ color: 0xf7f7f5, roughness: .90, emissive: 0x5a5a58, emissiveIntensity: .50 });
     const inWhite = new THREE.MeshStandardMaterial({ color: 0xf8f8f6, roughness: .55, emissive: 0x4b4b49, emissiveIntensity: .40 });
     const inOak = new THREE.MeshStandardMaterial({ color: 0xb9824e, roughness: .56, emissive: 0x48311b, emissiveIntensity: .38 });
@@ -9434,6 +9435,12 @@ function buildMissionViejo(pk, g, W3){
     rBox2(5.30, 5.90, 7.63, 8.72, .88, .94, inWhite, true);             // marble vanity top
     rBox2(6.35, 7.30, 8.15, 9.10, .02, 2.25, winGlassClear);            // glass walk-in shower enclosure
     rBox2(6.55, 7.15, 7.52, 8.00, 0, .44, inWhite, true);               // master toilet
+    // Indoor ceilings (item 7b, 2026-12-05): the sky light's teal ground colour lit every down-facing surface, so ceilings rendered blue-slate
+    // (game 83,92,112 vs the video's neutral 141 in the garage, t093; 64 in the shaded alcove, t102). Ceilings get a warm-cancelling base +
+    // neutral glow standing in for light bouncing off the floors (no extra real-time lights: iPad). Only thin slabs >= 2.2 m above their floor.
+    { const ceilLit = new THREE.MeshStandardMaterial({ color: CEIL_BASE, roughness: .95, emissive: CEIL_GLOW, emissiveIntensity: 1 }), inside = new Set([inCeil, inWhite, inWall]);
+      rg.traverse(m => { if (!m.isMesh || !inside.has(m.material) || m.geometry.type !== 'BoxGeometry') return; const g = m.geometry.parameters;
+        const fl = m.position.y > y2 - .05 ? y2 : 0; if (g.height <= .16 && g.width >= .3 && g.depth >= .3 && m.position.y >= fl + 2.2) m.material = ceilLit; }); }
     grp.add(rg);
   }
 

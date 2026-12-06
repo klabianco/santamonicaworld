@@ -20951,7 +20951,7 @@ function buildPromenade(g, P3, at, instanceOf){
         const gb = new THREE.Mesh(new THREE.BoxGeometry(gw, gh, gw), std(c1, .6)); gb.position.set(gx, gh/2, gz); gb.rotation.y = gx; ht.add(gb);
         const rb = new THREE.Mesh(new THREE.BoxGeometry(gw + .02, gh + .02, .08), trimM); rb.position.copy(gb.position); rb.rotation.y = gx; ht.add(rb);
       }
-      ht.position.set(...P3(ts, tt, ty)); g.add(ht);
+      ht.position.set(...P3(ts, tt, ty)); { const hw = new THREE.Group(); hw.add(ht); g.add(hw); mergeStatic(hw); }   // (one mesh per color, not 108: it cost phones ~100 draw calls)
       LAND_BOXES.push([ts - 1.55, tt - 1.55, ts + 1.55, tt + 1.55, ty + 7.5]); }
     instanceOf(pole, pp); g.add(ban); mergeStatic(ban); }
   // the Wilshire end, from photos (July 2022, Sept 2017): no sign over the street, but a tall white pylon in the middle with THIRD STREET PROMENADE

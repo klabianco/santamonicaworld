@@ -9219,8 +9219,37 @@ function buildMissionViejo(pk, g, W3){
       const fl = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .55, 10), std(0x9a9ea2, .4)); fl.position.set(GB - .35, 2.15, 6.9); rg.add(fl); }
     rBox(GB - .6, GB - .05, 7.45, 8.25, 0, 2.0, std(0x9a9fa5, .45), true);   // furnace
     rBox(GB - .75, GB - .03, 8.95, 9.8, 0, 1.75, steel, true);             // fridge
-    { const duct = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, 3.4, 10), std(0xb88a4a, .85));   // tan flex duct from the furnace top, out over the garage
-      duct.rotation.z = Math.PI/2; duct.rotation.y = -.55; duct.position.set(GB - 1.75, 2.3, 7.0); rg.add(duct); }
+    // the tan insulated flex duct (item 7c): up out of the furnace top, then sagging left along the back of the ceiling toward the TV mount and
+    // up into the ceiling (t091 from the party-wall side, t093/t099 from the front: it stays near the back wall, it doesn't cross the garage).
+    // Path +-0.3 m, GUESS beyond what those three frames show.
+    { const pts = [[GB - .32, 1.95, 7.85], [GB - .38, 2.3, 7.75], [GB - .6, 2.32, 7.2], [GB - .85, 2.2, 6.5], [GB - 1.0, 2.25, 5.8], [GB - 1.1, 2.42, 5.2], [GB - 1.12, 2.6, 5.0]].map(p => new THREE.Vector3(...p));
+      const duct = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, .19, 10, false), std(0xb88a4a, .9)); rg.add(duct);
+      for (let k = 1; k < 12; k++){ const P = duct.geometry.parameters.path.getPoint(k/12), T = duct.geometry.parameters.path.getTangent(k/12);   // the wire rings that make it look ribbed
+        const rr = new THREE.Mesh(new THREE.TorusGeometry(.195, .012, 4, 14), std(0x9a7038, .9)); rr.position.copy(P); rr.lookAt(P.clone().add(T)); rg.add(rr); } }
+    // THE BIG DOOR FROM INSIDE (item 7c; t087/t088/t095): cream steel sections (4 rows, the top row windows, as outside in t043), galvanized
+    // struts; tracks up each side curving into horizontal tracks under the ceiling; a brown wood header over the opening; the opener on its rail
+    // down the middle. Track length and the opener's spot are the standard ones for a 7 ft door (a 10 ft rail puts the motor ~3.3 m back);
+    // t091 shows the motor hanging in front of the furnace, which fits.
+    { const gdIn = canvasTex(512, 224, (x, w, h) => { x.fillStyle = '#e9e5da'; x.fillRect(0, 0, w, h);
+        const row = h/4; x.strokeStyle = '#b9b4a8'; x.lineWidth = 3; for (let k = 1; k < 4; k++){ x.beginPath(); x.moveTo(0, k*row); x.lineTo(w, k*row); x.stroke(); }
+        for (let k = 0; k < 4; k++){ const wx = 8 + k*(w - 16)/4; x.fillStyle = '#cfe2ee'; x.fillRect(wx + 10, 10, (w - 16)/4 - 20, row - 22); x.strokeStyle = '#8f949a'; x.lineWidth = 4; x.strokeRect(wx + 10, 10, (w - 16)/4 - 20, row - 22); }
+        x.fillStyle = '#a7adb3'; for (const sx of [.02, .25, .5, .75, .98]) x.fillRect(sx*w - 4, row, 8, h - row); for (let k = 1; k < 4; k++) x.fillRect(0, k*row + 10, w, 5); }, false);
+      const gi = new THREE.Mesh(new THREE.PlaneGeometry(4.88, 2.13), new THREE.MeshStandardMaterial({ map: gdIn, roughness: .6, emissive: 0x2a2a28, emissiveIntensity: .5 }));
+      gi.rotation.y = Math.PI/2; gi.position.set(.29, 1.065, 7.0); rg.add(gi); }
+    const galv = std(0xa9aeb2, .45, .6);
+    rBox(.30, .36, 4.30, 9.70, 2.13, 2.45, std(0x6b4a2e, .8));          // wood header
+    { const sh = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 5.1, 8), galv); sh.rotation.x = Math.PI/2; sh.position.set(.42, 2.33, 7.0); rg.add(sh); }   // torsion spring shaft
+    for (const tw of [4.47, 9.53]){
+      rBox(.30, .38, tw - .03, tw + .03, 0, 2.05, galv);                // vertical track
+      const bend = new THREE.Mesh(new THREE.TorusGeometry(.32, .025, 5, 10, Math.PI/2), galv); bend.position.set(.68, 2.05, tw); bend.rotation.y = 0; bend.rotation.z = Math.PI/2; rg.add(bend);
+      rBox(.68, 3.0, tw - .03, tw + .03, 2.34, 2.40, galv);             // horizontal track, ~2.4 m back
+      rBox(2.94, 3.0, tw - .02, tw + .02, 2.40, 2.62, galv); }          // its hanger to the ceiling
+    rBox(.45, 3.45, 6.97, 7.03, 2.36, 2.41, galv);                      // opener rail
+    rBox(3.40, 3.85, 6.82, 7.18, 2.22, 2.44, std(0x8e9296, .5));        // opener motor
+    rBox(3.38, 3.40, 6.88, 7.12, 2.25, 2.33, new THREE.MeshStandardMaterial({ color: 0xfff6dc, emissive: 0xfff0c8, emissiveIntensity: .5 }));   // its light lens
+    rBox(3.85, 3.88, 6.95, 7.05, 2.42, 2.62, galv);                     // motor hanger
+    rBox(.55, .7, 6.95, 7.05, 2.28, 2.36, galv); rBox(.36, .6, 6.98, 7.02, 2.0, 2.32, galv);   // trolley + door arm
+    rBox(.6, .62, 6.99, 7.01, 1.75, 2.28, std(0x2a2a2a, .7)); rBox(.57, .65, 6.97, 7.03, 1.66, 1.76, std(0xd8261c, .5));   // red release handle
     // along the party wall: deep pine shelving full of boxes from near the big door to the fridge, bikes parked in front (t082–t089)
     rBox(.5, GB - .85, 9.20, 9.72, 0, 2.15, null, true);
     for (const sd of [.5, 1.6, 2.7, 3.8, GB - .94]) rBox(sd, sd + .09, 9.22, 9.70, 0, 2.15, oak);

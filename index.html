@@ -234,6 +234,8 @@
   .phone-nav button{border:0;border-radius:14px;padding:11px 4px;background:#2b3038;color:#fff;font:800 15px Nunito,sans-serif}
   .phone-nav button:active{background:#454c57}
   .phone-nav button:disabled{opacity:.35}
+  .pnotif{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:16px;background:#fff;color:#082b45;font:800 14px Nunito,sans-serif;padding:11px 12px;margin-bottom:8px;text-align:left;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+  .pnotif span{font-size:22px} .pnotif b{margin-left:auto;font-size:20px;opacity:.5}
   .apps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 8px;margin-top:8px}
   .app{position:relative;border:0;background:none;color:#fff;font:800 12px Nunito,sans-serif;display:flex;flex-direction:column;align-items:center;gap:6px}
   .app i{font-style:normal;width:62px;height:62px;border-radius:18px;display:grid;place-items:center;font-size:32px;box-shadow:0 4px 10px rgba(0,0,0,.25)}
@@ -1207,13 +1209,13 @@ const ptr = { x:0, y:0, down:false, id: null }, touchPts = new Map(); let pinchD
 const mmHit = { x:-1e4, y:-1e4, r:0 };   // where the minimap is on screen: tapping it opens the full map
 const onMinimap = e => mode === 'ocean' && Math.hypot(e.clientX - mmHit.x, e.clientY - mmHit.y) < mmHit.r;
 cv.addEventListener('pointerdown', e => { if (building){ buildDrag = { x: e.clientX, y: e.clientY, moved: false }; try { cv.setPointerCapture(e.pointerId); } catch(_){} return; } if (onMinimap(e) && !paused){ initAudio(); openMap(); return; } initAudio(); touchPts.set(e.pointerId, [e.clientX, e.clientY]); pinchD = 0; if (touchPts.size > 1) return; ptr.down = true; ptr.id = e.pointerId; ptr.x = e.clientX; ptr.y = e.clientY; try{cv.setPointerCapture(e.pointerId);}catch(_){} });
-cv.addEventListener('pointermove', e => { if (building && buildDrag){ const dx = e.clientX - buildDrag.x; if (Math.abs(dx) + Math.abs(e.clientY - buildDrag.y) > 6) buildDrag.moved = true; if (buildDrag.moved){ buildYaw += dx*.008; buildDrag.x = e.clientX; buildDrag.y = e.clientY; } return; } if (touchPts.has(e.pointerId)){ touchPts.set(e.pointerId, [e.clientX, e.clientY]); if (touchPts.size === 2){ const [a, b] = [...touchPts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinchD && d > 0) camZoom = clamp(camZoom*pinchD/d, .45, 2.4); pinchD = d; return; } }   // two fingers: pinch to zoom
+cv.addEventListener('pointermove', e => { if (building && buildDrag){ const dx = e.clientX - buildDrag.x; if (Math.abs(dx) + Math.abs(e.clientY - buildDrag.y) > 6) buildDrag.moved = true; if (buildDrag.moved){ buildYaw += dx*.008; buildDrag.x = e.clientX; buildDrag.y = e.clientY; } return; } if (touchPts.has(e.pointerId)){ touchPts.set(e.pointerId, [e.clientX, e.clientY]); if (touchPts.size === 2){ const [a, b] = [...touchPts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinchD && d > 0) camZoom = clamp(camZoom*pinchD/d, ...zoomRange()); pinchD = d; return; } }   // two fingers: pinch to zoom
   if (e.pointerId !== ptr.id) return;
   if (ptr.down && playing() && !paused && camMode === 'first' && rideCam != null){ fpYaw = clamp(fpYaw + (e.clientX - ptr.x)*.006, -2.2, 2.2); fpLookP = clamp(fpLookP - (e.clientY - ptr.y)*.004, -.9, .7); }   // (on a ride: turn your head)
   if (ptr.down && playing() && !paused && camMode !== 'first'){ camHead += (e.clientX - ptr.x)*.007; const sw = camSweeps(); camPitch = clamp(camPitch + (e.clientY - ptr.y)*.004, sw ? -1.25 : -.55, sw ? 1.25 : .85); camHoldT = time + 1.5; }   // drag to look around (and up and down)
   ptr.x = e.clientX; ptr.y = e.clientY; cv.style.cursor = onMinimap(e) ? 'pointer' : ''; });
 const ptrUp = e => { touchPts.delete(e.pointerId); pinchD = 0; if (e.pointerId === ptr.id) ptr.down = false; };
-cv.addEventListener('wheel', e => { if (!playing() || paused) return; e.preventDefault(); camZoom = clamp(camZoom*Math.exp(e.deltaY*.0012), .45, 2.4); }, { passive: false });   // the mouse wheel (or two fingers on a trackpad) zooms
+cv.addEventListener('wheel', e => { if (!playing() || paused) return; e.preventDefault(); camZoom = clamp(camZoom*Math.exp(e.deltaY*.0012), ...zoomRange()); }, { passive: false });   // the mouse wheel (or two fingers on a trackpad) zooms
 cv.addEventListener('pointerup', e => { if (building && buildDrag){ if (!buildDrag.moved) buildTap(e.clientX, e.clientY); buildDrag = null; } });
 cv.addEventListener('pointerup', ptrUp); cv.addEventListener('pointercancel', ptrUp);
 const left  = () => keys.arrowleft || keys.a, right = () => keys.arrowright || keys.d;
@@ -1291,6 +1293,7 @@ const stick = { x:0, y:0, active:false };
 const newLimbs = () => ({ la:{t:-1}, ll:{t:-1}, rl:{t:-1}, ra:{t:-1} });   // every limb resting (the pose for holding still)
 let limbQueue = [];                               // (old four-limb presses; nothing adds to it any more)
 let camFollowOK = true, camHoldT = 0, camPitch = 0, camZoom = 1;
+const zoomRange = () => camSweeps() ? [.13, 4] : [.45, 2.4];   // (Kevin, Dec 6: on foot, pinch in till you can read your own name tag, or way back; swimming, boats and cars keep the old range)
 const camSweeps = () => mode === 'ocean' && !!ocean?.onLand && !ocean.car && !ocean.vehicle && camMode !== 'first' && camMode !== 'top';   // (on foot the tilt goes all the way round: see placeCamera)
 // Like Roblox: on foot and swimming the camera stays where you put it (drag the screen to turn and tilt it, the mouse wheel zooms,
 // the ← → arrow keys turn it) and the stick or W A S D move you relative to it. In a car, a boat or on a dolphin it follows behind you.
@@ -23111,7 +23114,7 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
   const follow = camFollows() || kind === 'race' || kind === 'pool' || kind === 'title';
   camHead = camMode === 'first' ? heading : !camInit ? heading : follow && camFollowOK && time > camHoldT ? lerpAngle(camHead, heading, Math.min(1, dt*(kind === 'car' ? 3.2 : 2.2))) : camHead;
   if (!follow && !paused && !gameArrows()) camHead += ((keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0))*1.7*dt;   // (the arrow keys turn the camera, except in mini golf and pickleball: there they aim and move)
-  const cp = clamp(camPitch, -.55, .85), boom = (d, h) => { const L = Math.hypot(d, h)*camZoom, a = clamp(Math.atan2(h, d) + cp, -.22, 1.35); return [L*Math.cos(a), L*Math.sin(a)]; };   // (tilted and zoomed the way you set it; lets you look up at signs & Ferris wheel)
+  const zoomOK = kind === 'ocean' && ocean?.onLand && !ocean.car, cz = zoomOK ? camZoom : clamp(camZoom, .45, 2.4), cp = clamp(camPitch, -.55, .85), boom = (d, h) => { const L = Math.hypot(d, h)*cz, a = clamp(Math.atan2(h, d) + cp, -.22, 1.35); return [L*Math.cos(a), L*Math.sin(a)]; };   // (tilted and zoomed the way you set it; lets you look up at signs & Ferris wheel)
   const fx = Math.cos(camHead), fz = Math.sin(camHead);
   const pRoom = kind === 'ocean' && ocean?.onLand && !ocean.car ? anyRoomAt(px/U, pz/U, true) : null;
   if (kind !== 'title' && camMode === 'first'){   // through your own eyes
@@ -23141,6 +23144,8 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
     const ahead = inMv ? lerp(3.2, 2.2, chatK) : lerp(5.5, 2.8, chatK);
     _tp.set(px - fx*d, Math.max(floorY, py + h), pz - fz*d); _tl.set(px + fx*ahead, py + (inMv ? 1.22 : 1.15) - cp*1.6, pz + fz*ahead);
     if (cp > 0 && !chatK) _tl.lerp(_tp2.set(px, py + 1, pz), cp/.85*.85);   // (tilting down, the look slides from ahead of you onto you, so you stay in the picture)
+    { const c = clamp((.6 - cz)/.5, 0, 1); if (c > 0){ const R = player?.userData?.real, tw = R?.chestTag ? R.chestTag.getWorldPosition(_tp2) : _tp2.set(px, py + 1.1, pz), ty = tw.y;   // (pinched in close, the camera circles
+      _tp.y = lerp(_tp.y + c*(ty - py - .1), ty + d*(.12 + cp*.9), c*c); _tl.lerp(tw, c); } }   //   your chest and looks at you: turn round and your name tag fills the screen)
     // The whole C (Kevin, Dec 6, under the Eiffel Tower): past the usual range the drag keeps going round. Tilting up, the camera sweeps from
     // low behind you up to just over your head, turning till it looks straight up; tilting down, it rises over you till it looks straight down.
     if (camPitch < -.55 && !chatK){ const u = clamp((-.55 - camPitch)/.7, 0, 1), q = u*Math.PI/2, h0 = Math.max(.55, _tp.y - py), dd = Math.max(.12, d*Math.cos(q)), hy = lerp(h0, 2.05, Math.sin(q));
@@ -23506,7 +23511,7 @@ $('signInBtn').onclick = () => { initAudio(); hideSaveNudge(false); openLogin(fa
 $('panelLoginBtn').onclick = () => { initAudio(); hideSaveNudge(false); openLogin(false); };
 $('panelCloneBtn').onclick = () => { initAudio(); openClone(); };
 // camera views: behind you, through your own eyes, or from above (the View button, or C)
-const viewLabel = () => { $('viewBtn').textContent = camMode === 'first' ? 'View: eyes' : camMode === 'top' ? 'View: top' : 'View'; };
+const viewLabel = () => { $('viewBtn').textContent = camMode === 'first' ? 'View: your eyes' : 'View: God view'; };
 /* On any ride (the Pacific Wheel, the West Coaster, every ride on the pier, the carousel, the Matterhorn, the trams, trains and buses) you see
    it through your own eyes; when the ride's over the view goes back to what you had. Drag to turn your head and look around while you ride. */
 let rideCam = null, fpYaw = 0, fpLookP = 0;
@@ -23515,10 +23520,9 @@ function rideCamStep(dt){ const on = onRideNow();
   if (on && rideCam == null){ rideCam = camMode; fpYaw = fpLookP = 0; if (camMode !== 'first'){ camMode = 'first'; camInit = false; } viewLabel(); }
   else if (!on && rideCam != null){ if (camMode === 'first' && rideCam !== 'first'){ camMode = rideCam; camInit = false; } rideCam = null; fpYaw = fpLookP = 0; viewLabel(); }
   if (on && !ptr.down){ const k = Math.min(1, dt*.6); fpYaw -= fpYaw*k; fpLookP -= fpLookP*k; } }   // (let go and your head drifts back to looking ahead)
-function nextView(){ if (!playing() || paused) return; camMode = camMode === 'chase' ? 'first' : camMode === 'first' ? 'top' : 'chase'; camInit = false;
+function nextView(){ if (!playing() || paused) return; camMode = camMode === 'first' ? 'chase' : 'first'; camInit = false;   // (Kevin, Dec 6: just two views, God view and through your eyes)
   if (typeof trackEvt === 'function') trackEvt('act_view');
-  const name = camMode === 'first' ? 'First-person view' : camMode === 'top' ? 'Top view' : 'Behind-you view'; viewLabel();
-  banner(name, ''); }
+  viewLabel(); camMode === 'first' ? banner('👀 Your eyes', 'You see what your player sees') : banner('🕊️ God view', 'Drag to swing round you, pinch to zoom'); }
 $('viewBtn').onclick = () => { initAudio(); nextView(); };
 /* Phones and iPads: the phone stays on the bar (first, before the backpack); ☰ opens a short list (sign in, the view and the menu) instead of a row of buttons. (Build and Boats still pop up on their own.)
    Each item just presses the regular button, so everything works the same; the coins move up next to the backpack. */
@@ -23531,7 +23535,7 @@ if (TOUCH_DEVICE){ $('moreBtn').parentNode.insertBefore($('coinChip'), $('phoneB
     last = n; const t = touch ? short(n) : String(n); if (cv.textContent !== t){ busy = true; cv.textContent = t; Promise.resolve().then(() => busy = false); } })
     .observe(cv, { childList: true, characterData: true, subtree: true }); }
 function morePop(open){ const pop = $('morePop'); open = open ?? pop.hidden; pop.hidden = !open; $('moreBtn').setAttribute('aria-expanded', open); if (!open) return;
-  const vw = camMode === 'first' ? 'eyes' : camMode === 'top' ? 'from above' : 'behind you';
+  const vw = camMode === 'first' ? 'your eyes' : 'God view';
   const items = [];
   if (STANDALONE && !account) items.push(['👤', 'Sign in / Save progress', 'signInBtn']);
   items.push(...[['👁️', `View: ${vw}`, 'viewBtn'], ['☰', 'Menu: go somewhere, settings', 'swimmerBtn']].filter(([, , id]) => !$(id).hidden));
@@ -23914,7 +23918,11 @@ async function checkInbox(){
 setInterval(() => { if (socialOn() && !document.hidden) checkInbox(); }, 10000);
 function playVoice(m){ const a = new Audio(m.audio); a.play().catch(() => phoneNote("Couldn't play it on this device."));
   heardMsgs.add(m.id); inbox = inbox.filter(x => x.id !== m.id); fsDel(`/voicemsgs/${m.id}`).catch(() => {}); phoneBadge(); showPhone('messages'); }   // played once, then gone
-function phoneBadge(){ const n = inbox.length, low = document.body.classList.contains('touch') && hungry(), b = $('phoneBadge'); b.hidden = !n && !low; b.textContent = n || '!'; }   // (the phone is on the bar on touch too, so ☰ needs no badge for it)
+// (Kevin, Dec 6: "there's one notification on the menu, but in the phone I don't see it": the number counts these, and the phone lists them first)
+function phoneNotes(){ const L = [], n = inbox.length; if (n) L.push(['🎙️', `${n} new voice message${n > 1 ? 's' : ''}`, 'messages']);
+  if (document.body.classList.contains('touch')){ if (fullNow() < 25) L.push(['🍔', "You're very hungry: find something to eat", 'health']); if (wetNow() < 25) L.push(['💧', "You're very thirsty: find something to drink", 'health']); }
+  return L; }
+function phoneBadge(){ const n = phoneNotes().length, b = $('phoneBadge'); b.hidden = !n; b.textContent = n; }   // (the phone is on the bar on touch too, so ☰ needs no badge for it)
 // camera: the next frame of the game becomes a picture
 function takePhoto(){ if (typeof trackEvt === 'function') trackEvt('act_photo'); closePhone(); setTimeout(() => { snapWant = url => { photos.unshift(url); photos = photos.slice(0, 12); const s = $('shutter'); s.classList.add('on'); requestAnimationFrame(() => s.classList.remove('on'));
   sfx(1800, .05, 'square', .04); sfx(900, .08, 'square', .03, .05); openPhone('photo', 0); }; }, 350); }
@@ -23933,13 +23941,13 @@ function friendsOnline(){ const out = []; if (!ocean) return out;
 // the screens
 const APPS = [['camera', '📸', 'Camera', '#ffd23f'], ['friends', '👫', 'Friends', '#3fb6a8'], ['messages', '🎙️', 'Messages', '#ff6f59'], ['find', '📍', 'Find Friends', '#b57bff'],
   ['map', '🗺️', 'Map', '#e9d8a6'], ['music', '🎵', 'Music', '#ff7eb6'], ['go', '🧭', 'Go somewhere', '#5ec8f0'],
-  ['bag', '🎒', 'Backpack', '#f4a259'], ['health', '❤️', 'Health', '#ff8fa3'], ['wallet', '🪙', 'Wallet', '#ffd166'], ['view', '👁️', 'View', '#8ecae6'], ['settings', '⚙️', 'Settings', '#9aa5b1'], ['signin', '👤', 'Sign in', '#0b4f7c']];   // (Dec 6: the top bar's buttons live here now)
+  ['bag', '🎒', 'Backpack', '#f4a259'], ['health', '❤️', 'Health', '#ff8fa3'], ['wallet', '🪙', 'Wallet', '#ffd166'], ['view', '👁️', 'Change view', '#8ecae6'], ['settings', '⚙️', 'Settings', '#9aa5b1'], ['signin', '👤', 'Sign in', '#0b4f7c']];   // (Dec 6: the top bar's buttons live here now)
 const hungry = () => fullNow() < 25 || wetNow() < 25;   // (Nov 2026: no Boat app, Kevin's call)
 const loginFirst = '<p>Sign in to your free account to use this. Only friends you add with a friend code can reach you.</p><button class="pbtn wide" data-act="login" type="button">👤 Sign in / Make an account</button>';
 function showPhone(scr = 'home', arg = null){
   phoneScreen = scr; phoneArg = arg; const el = $('phoneScreen'), d = new Date(); $('phoneClock').textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   let h = '';
-  if (scr === 'home') h = `<h3>Hi, ${htmlText(fbAuth ? whoName() : save.label || 'there')}!</h3><div class="apps">${APPS.filter(([id]) => id !== 'signin' || (STANDALONE && !account)).map(([id, ic, name, col]) =>
+  if (scr === 'home') h = `${phoneNotes().map(([ic, t, app]) => `<button class="pnotif" data-app="${app}" type="button"><span>${ic}</span>${htmlText(t)}<b>›</b></button>`).join('')}<h3>Hi, ${htmlText(fbAuth ? whoName() : save.label || 'there')}!</h3><div class="apps">${APPS.filter(([id]) => id !== 'signin' || (STANDALONE && !account)).map(([id, ic, name, col]) =>
     `<button class="app${id === 'health' && hungry() ? ' warn' : ''}" data-app="${id}" type="button"><i style="background:${col}">${ic}</i>${name}${id === 'messages' && inbox.length ? `<b>${inbox.length}</b>` : ''}${id === 'music' && musicOn ? ' ♪' : ''}</button>`).join('')}</div>`;
   else if (scr === 'friends') h = !socialOn() ? `<h3>👫 Friends</h3>${loginFirst}` : `<h3>👫 Friends</h3>
     <div class="prow"><div class="who">Your friend code<small>Tell it to a friend so you can send each other messages. It works for 24 hours.</small></div></div>
@@ -23963,7 +23971,8 @@ function showPhone(scr = 'home', arg = null){
   else if (scr === 'photo') h = `<h3>📸 Nice shot!</h3><img src="${photos[arg] || ''}" alt="Your picture"><button class="pbtn wide" data-act="share" type="button">Share</button><button class="pbtn wide" data-act="snap" type="button">Take another</button>`;
   el.innerHTML = h; }
 function phoneNote(t){ const n = document.getElementById('phoneNote'); if (n) n.textContent = t; else if (t) banner(t); }
-function openPhone(scr = 'home', arg = null){ if (!playing()) return; paused = true; ptr.down = false; $('phonePanel').hidden = false; showPhone(scr, arg); resetPick();
+function openPhone(scr = 'home', arg = null){ if (!playing()) return; paused = true; coach('');   // (the phone lists what the coach would say; it mustn't cover it)
+  ptr.down = false; $('phonePanel').hidden = false; showPhone(scr, arg); resetPick();
   if (socialOn()){ loadFriends().then(() => { if (!$('phonePanel').hidden) showPhone(phoneScreen, phoneArg); }); checkInbox(); } }
 function closePhone(){ stopTalk(); $('phonePanel').hidden = true; paused = false; graceAfterPause(); resetPick(); }
 $('phoneBtn').onclick = () => { initAudio(); openPhone(); };

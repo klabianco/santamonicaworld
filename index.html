@@ -3611,6 +3611,7 @@ function landName(x, y){
   if (s > 549 && s < 600 && t > 2234 && t < 2272 && t < 2243.6 + (s - 550.6)*.19 + 12) return 'Venice Heritage Museum';
   if (s > 518 && s < 563 && t > 1404 && t < 1426) return 'Ocean Park Library';
   if (s > 474 && s < 503 && t > 1940 && t < 1967) return 'The Parkhurst Building';
+  if (s > 505 && s < 537 && t > 1568 && t < 1600) return 'The Mendota Block';
   if (s > 446 && s < 472 && t > 1899 && t < 1946) return 'The old Transfer Station';
   if (s > 446 && s < 472 && t >= 1946 && t < 1964) return "The old General Agent's Office";
   if (t < -2500) return 'Malibu'; if (inShelterArea(s, t)) return 'Santa Monica Animal Shelter'; if (s > 2600) return 'Bergamot Station'; if (s > 1260 && s < 2600) return 'the E Line'; if (t > 5100) return 'Palos Verdes'; if (t > 4250 && t < 4420 && VPIER.poly && vpierAt(s, t)) return 'the Venice Fishing Pier'; if (t > 200 && s > -30) return t < 2100 ? 'Ocean Park' : SOUTHP.segs.length && canalD(s, t) < 60 ? 'the Venice Canals' : s < 330 ? 'Venice Beach' : 'Venice'; if (t > 200) return 'Palos Verdes';
@@ -6106,6 +6107,32 @@ function buildParkhurst(g, P3){ const grp = new THREE.Group(), M = {}, mat = (he
     const dome = new THREE.Mesh(new THREE.SphereGeometry(1.35, 16, 8, 0, TAU, 0, Math.PI/2), mat(0xb0533a, .7)); dome.scale.y = .7; dome.position.set(...P3(C[0], C[1], G + 13.5)); grp.add(dome);
     const fin = new THREE.Mesh(new THREE.ConeGeometry(.14, .8, 8), mat(0xcdb58f)); fin.position.set(...P3(C[0], C[1], G + 14.8)); grp.add(fin); }
   addSolid(C[0], C[1], R);
+  g.add(grp); mergeStatic(grp); }
+/* The Mendota Block (2663 Main St at Hill St, Ocean Park; 1913, a city landmark, restored 2021), from John Margolies' 1977 photo
+   (Library of Congress, on Commons): two floors of pale buff brick on Main St, cream pilasters round four shopfronts, four pairs of
+   windows upstairs, a brick frieze of Greek-key steps with MENDOTA BLOCK in a panel, dentils under the cornice, and MENDOTA on a raised
+   bit of parapet at the Hill St corner. Positions along the front are measured off the photo. (Guesses: today's colors after the 2021
+   restoration, the shopfronts' glass, the sides and back; where its north end is) */
+const MENDOTA = [{ s: 507.8, t0: 1565.4, ht: 9.5, c: 0xc2b8a6, roof: 0x8f8a80, name: 'Mendota Block' }];
+function buildMendota(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .85, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const A = [509.6, 1597.6], B = [507.8, 1565.4], L = Math.hypot(B[0] - A[0], B[1] - A[1]), ds = (B[0] - A[0])/L, dt = (B[1] - A[1])/L, os = dt, ot = -ds, ang = Math.atan2(dt, ds), G = landH(509, 1585) - .1, CR = 0xe9dfc6;
+  const at = (u, out) => [A[0] + ds*u + os*out, A[1] + dt*u + ot*out];
+  const bx = (u0, u1, y0, y1, out, th, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, y1 - y0, th), typeof hex === 'number' ? mat(hex) : hex); me.position.set(...P3(...at((u0 + u1)/2, out), G + (y0 + y1)/2)); me.rotation.y = -ang; grp.add(me); return me; };
+  const card = (u, out, y, w, h, tex) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ roughness: .85, map: tex })); p.position.set(...P3(...at(u, out), G + y)); p.lookAt(new THREE.Vector3(...P3(...at(u, out + 10), G + y))); grp.add(p); return p; };
+  const brick = (x, w, h, rows) => { x.fillStyle = '#b9ae9a'; x.fillRect(0, 0, w, h); for (let r = 0; r < rows; r++) for (let c = -1; c < w/24 + 1; c++){ x.fillStyle = ['#cfc5b2', '#c7bca8', '#d6cdbb', '#c2b7a2'][(r*3 + c*7) % 4]; x.fillRect(c*24 + (r % 2)*12 + 1, r*h/rows + 1, 22, h/rows - 2); } };
+  // the upper front: brick, the frieze of Greek-key steps with the name panel, dentils, cornice
+  card(13, .05, 5.85, 26, 3.3, canvasTex(1024, 130, (x, w, h) => brick(x, w, h, 16), false));
+  card(13, .06, 7.85, 26, 1.1, canvasTex(1024, 44, (x, w, h) => { brick(x, w, h, 5); x.strokeStyle = '#8f846f'; x.lineWidth = 3; for (let xx = 4; xx < w; xx += 26){ x.beginPath(); x.moveTo(xx, h*.8); x.lineTo(xx, h*.25); x.lineTo(xx + 14, h*.25); x.lineTo(xx + 14, h*.55); x.lineTo(xx + 22, h*.55); x.stroke(); } }, false));
+  card(13.4, .1, 7.85, 7.8, .6, canvasTex(780, 60, (x, w, h) => { x.fillStyle = '#ece4d2'; x.fillRect(0, 0, w, h); x.fillStyle = '#6f675a'; x.font = 'bold 46px Georgia, serif'; x.textAlign = 'center'; x.fillText('MENDOTA BLOCK', w/2, 47); }, false));
+  bx(-.1, 26.1, 4.0, 4.3, .1, .2, CR); bx(-.05, 26.05, 4.95, 5.08, .1, .15, CR); bx(-.05, 26.05, 7.05, 7.2, .1, .15, CR);
+  for (let u = .2; u < 26; u += .5) bx(u, u + .25, 8.45, 8.75, .15, .2, 0xb3a891); bx(-.2, 26.2, 8.75, 9.0, .25, .45, 0xc9bfa9); bx(-.15, 26.15, 9.0, 9.5, .05, .2, 0xbdb3a0);
+  bx(0, 6.6, 9.5, 9.9, .05, .25, 0xbdb3a0); card(3.3, .2, 9.7, 6.2, .38, canvasTex(620, 38, (x, w, h) => { x.fillStyle = '#b2a891'; x.fillRect(0, 0, w, h); x.fillStyle = '#7a705f'; x.font = 'bold 32px Georgia, serif'; x.textAlign = 'center'; x.fillText('MENDOTA', w/2, 31); }, false));
+  // four pairs of windows upstairs
+  for (const u of [23.7, 21.7, 18.5, 16.3, 11.3, 9.0, 5.35, 3.05]){ bx(u - .72, u + .72, 5.05, 6.95, .08, .1, CR); bx(u - .58, u + .58, 5.15, 6.85, .12, .05, 0x34393d); bx(u - .58, u + .58, 5.97, 6.03, .15, .03, CR); }
+  // the shopfronts: cream pilasters, glass in cream frames, the corner door
+  for (const [a, b] of [[25.1, 26.1], [18.0, 18.9], [12.9, 13.9], [5.9, 6.9], [-.1, .8]]) bx(a, b, 0, 4.0, .14, .3, CR);
+  for (const [a, b] of [[18.9, 25.1], [13.9, 18.0], [6.9, 12.9]]){ bx(a, b, 0, .7, .08, .1, CR); bx(a + .15, b - .15, .7, 3.75, .1, .06, 0x2c3236); bx(a, b, 3.0, 3.08, .14, .06, CR); }
+  bx(.8, 5.9, 0, 3.9, .02, .04, CR); bx(1.2, 2.2, .7, 3.4, .06, .05, 0x2c3236); bx(2.6, 4.6, 0, 2.9, .06, .05, 0x7a6a55); bx(2.6, 4.6, 0, 2.9, .09, .02, 0xd9d2c0);
   g.add(grp); mergeStatic(grp); }
 /* The Binoculars Building (340 Main St, Venice; Frank Gehry with Claes Oldenburg and Coosje van Bruggen, 1991, built for Chiat/Day, Google's
    Los Angeles office since 2011), from Commons photos ("Binoculars Building", "ChiatDay Gehry", "052607-007-Chiat-Day-wide"): on Main St,
@@ -12187,7 +12214,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     if (inSMP(sc, tc)){ b.noRoof = true; continue; }
     if (sc > 2600 && b.k === 3 && b.h < 9){ extrude(b.p, b.base, b.top, [0xb7bcbf, 0xa9aeb1, 0xc4c6c4, 0x9fa6aa][hashOf(b) % 4], 0x8e9396, true); continue; }   // (Bergamot Station: the old rail-yard warehouses, gray corrugated metal, no windows)
     if (BY_HAND.has(b.name) || (b.look && b.look.s === 192 && b.look.t === 132)){ b.noRoof = true; continue; }   // (Casa del Mar, Shutters and the lifeguard headquarters: see buildBeachHotels)
-    { const lk = [...OCEAN_S, ...PIERSIDE, ...VENICE_LM, ...EDGEMAR, ...OPLIB, ...PE_XFER, ...PARKHURST].find(L => Math.abs(L.s - s0) < 1.2 && Math.abs(L.t0 - t0) < 1.2); if (lk){ if (lk.skip){ b.noRoof = true; continue; } if (lk.ht) b.roofY = b.top - b.h + lk.ht; extrude(b.p, b.base, lk.ht ? b.top - b.h + lk.ht : b.top, lk.c, lk.roof ?? null, !lk.win); continue; } }   // (Ocean Avenue South and Ocean Lodge: before the civic-center looks, see buildOceanS)
+    { const lk = [...OCEAN_S, ...PIERSIDE, ...VENICE_LM, ...EDGEMAR, ...OPLIB, ...PE_XFER, ...PARKHURST, ...MENDOTA].find(L => Math.abs(L.s - s0) < 1.2 && Math.abs(L.t0 - t0) < 1.2); if (lk){ if (lk.skip){ b.noRoof = true; continue; } if (lk.ht) b.roofY = b.top - b.h + lk.ht; extrude(b.p, b.base, lk.ht ? b.top - b.h + lk.ht : b.top, lk.c, lk.roof ?? null, !lk.win); continue; } }   // (Ocean Avenue South and Ocean Lodge: before the civic-center looks, see buildOceanS)
     if (b.look){ extrude(b.p, b.base + (b.look.lift || 0), b.top, b.look.wall, b.look.roof, b.look.plain, b.fair ? (a, c) => { const ms = (a[0] + c[0])/2, mt = (a[1] + c[1])/2; return inFairLobby(ms, mt) && Math.abs(mt - FAIR.fig[2]) > .6; } : null); continue; }   // (the Civic Center and the beach hotels, in their real colors)
     { const H = OCEAN_HOTELS.find(H => Math.abs(s0 - H.box[0]) < 1.5 && Math.abs(t0 - H.box[1]) < 1.5); if (H){ if (H.ht) b.roofY = b.base + H.ht; extrude(H.round ? roundCorner(b.p, H.round) : b.p, b.base, H.ht ? b.base + H.ht : b.top, H.c, H.c, true); continue; } }   // (the Georgian and the Shangri-La: see buildOceanHotels)
     { const W = W100.find(W => Math.abs(s0 - W.box[0]) < 1.5 && Math.abs(t0 - W.box[1]) < 1.5); if (W){ extrude(W.r ? roundRect(W.box, W.r) : b.p, b.base, b.top, 0xf4f4f1, 0xdcdad4, true); continue; } }   // (100 Wilshire: white, its window ribbons in buildW100)
@@ -12448,7 +12475,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   defer((cg, atC, instC) => { buildReedPark(cg, P3, instC); buildStMonica(cg, P3); buildProper(cg, P3); build631(cg, P3); });
   defer(cg => { buildFire1(cg, P3); buildHistMuseum(cg, P3); buildPostOffice(cg, P3); buildWilGlass(cg, P3); buildAnimalShelter(cg, P3); });
   defer(cg => { buildGold(cg, P3); buildNBeach(cg, P3); buildShores(cg, P3); buildWindward(cg, P3); });
-  defer(cg => { buildSkatepark(cg, P3); buildMBV(cg, P3); buildVPlay(cg, P3); buildBino(cg, P3); buildClown(cg, P3); buildVHM(cg, P3); buildChagall(cg, P3); buildEdgemar(cg, P3); buildOPLib(cg, P3); buildXfer(cg, P3); buildParkhurst(cg, P3); buildLots(cg, P3); });
+  defer(cg => { buildSkatepark(cg, P3); buildMBV(cg, P3); buildVPlay(cg, P3); buildBino(cg, P3); buildClown(cg, P3); buildVHM(cg, P3); buildChagall(cg, P3); buildEdgemar(cg, P3); buildOPLib(cg, P3); buildXfer(cg, P3); buildParkhurst(cg, P3); buildMendota(cg, P3); buildLots(cg, P3); });
   defer(cg => { buildBeachHotels(cg, P3); buildOceanHotels(cg, P3); buildClockTower(cg, P3); buildSMBlvd(cg, P3); buildO1299(cg, P3); buildShore(cg, P3); });
   defer(cg => { buildGulls(cg); buildAir(cg); buildBBB(cg); buildVball(cg, P3); buildBeachBits(cg, P3); buildBikeways(cg, P3); });
   // ---- street signs at every corner downtown: Ocean Ave, 2nd, 3rd (the Promenade), 4th, 5th, 6th and 7th, at each cross street from Colorado to Montana ----

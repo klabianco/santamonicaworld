@@ -1207,21 +1207,73 @@ for (const id of ['shopPanel', 'leaguePanel', 'questPanel', 'mapPanel', 'boatPan
 addEventListener('keyup', e => { const uk = e.key.toLowerCase(); keys[uk] = false; if (uk === 'f' || uk === 'j'){ gadgetHeld = false; flyHeld = false; }
   if (ocean?.workout?.k === 'mbar'){ if (uk === 'a' || uk === 'q') mbarKey('L', false); if (uk === 'd' || uk === 'e') mbarKey('R', false); } });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (typeof mbarBtn !== 'undefined'){ mbarBtn.L = mbarBtn.R = false; } });
-const ptr = { x:0, y:0, sx:0, sy:0, down:false, id: null, tapNudgeT: 0 }, touchPts = new Map(); let pinchD = 0;   // (fingers on the screen, for pinching)
+const ptr = { x:0, y:0, sx:0, sy:0, maxMove:0, pinched:false, down:false, id: null }, touchPts = new Map(); let pinchD = 0;   // (fingers on the screen, for pinching)
 const mmHit = { x:-1e4, y:-1e4, r:0 };   // where the minimap is on screen: tapping it opens the full map
 const onMinimap = e => mode === 'ocean' && Math.hypot(e.clientX - mmHit.x, e.clientY - mmHit.y) < mmHit.r;
-cv.addEventListener('pointerdown', e => { if (building){ buildDrag = { x: e.clientX, y: e.clientY, moved: false }; try { cv.setPointerCapture(e.pointerId); } catch(_){} return; } if (onMinimap(e) && !paused){ initAudio(); openMap(); return; } initAudio(); touchPts.set(e.pointerId, [e.clientX, e.clientY]); pinchD = 0; if (touchPts.size > 1) return; ptr.down = true; ptr.id = e.pointerId; ptr.x = ptr.sx = e.clientX; ptr.y = ptr.sy = e.clientY; try{cv.setPointerCapture(e.pointerId);}catch(_){} });
-cv.addEventListener('pointermove', e => { if (building && buildDrag){ const dx = e.clientX - buildDrag.x; if (Math.abs(dx) + Math.abs(e.clientY - buildDrag.y) > 6) buildDrag.moved = true; if (buildDrag.moved){ buildYaw += dx*.008; buildDrag.x = e.clientX; buildDrag.y = e.clientY; } return; } if (touchPts.has(e.pointerId)){ touchPts.set(e.pointerId, [e.clientX, e.clientY]); if (touchPts.size === 2){ const [a, b] = [...touchPts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinchD && d > 0) camZoom = clamp(camZoom*pinchD/d, ...zoomRange()); pinchD = d; return; } }   // two fingers: pinch to zoom
+cv.addEventListener('pointerdown', e => { if (building){ buildDrag = { x: e.clientX, y: e.clientY, moved: false }; try { cv.setPointerCapture(e.pointerId); } catch(_){} return; } if (onMinimap(e) && !paused){ initAudio(); openMap(); return; } initAudio(); touchPts.set(e.pointerId, [e.clientX, e.clientY]); pinchD = 0; if (touchPts.size > 1){ ptr.pinched = true; return; } ptr.down = true; ptr.pinched = false; ptr.maxMove = 0; ptr.id = e.pointerId; ptr.x = ptr.sx = e.clientX; ptr.y = ptr.sy = e.clientY; try{cv.setPointerCapture(e.pointerId);}catch(_){} });
+cv.addEventListener('pointermove', e => { if (building && buildDrag){ const dx = e.clientX - buildDrag.x; if (Math.abs(dx) + Math.abs(e.clientY - buildDrag.y) > 6) buildDrag.moved = true; if (buildDrag.moved){ buildYaw += dx*.008; buildDrag.x = e.clientX; buildDrag.y = e.clientY; } return; } if (touchPts.has(e.pointerId)){ touchPts.set(e.pointerId, [e.clientX, e.clientY]); if (touchPts.size === 2){ ptr.pinched = true; const [a, b] = [...touchPts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinchD && d > 0) camZoom = clamp(camZoom*pinchD/d, ...zoomRange()); pinchD = d; return; } }   // two fingers: pinch to zoom
   if (e.pointerId !== ptr.id) return;
+  ptr.maxMove = Math.max(ptr.maxMove, Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy));
   if (ptr.down && playing() && !paused && camMode === 'first' && rideCam != null){ fpYaw = clamp(fpYaw + (e.clientX - ptr.x)*.006, -2.2, 2.2); fpLookP = clamp(fpLookP - (e.clientY - ptr.y)*.004, -.9, .7); }   // (on a ride: turn your head)
   if (ptr.down && playing() && !paused && camMode !== 'first'){ camHead += (e.clientX - ptr.x)*.007; const sw = camSweeps(); camPitch = clamp(camPitch + (e.clientY - ptr.y)*.004, sw ? -1.25 : -.55, sw ? 1.25 : .85); camHoldT = time + 1.5; }   // drag to look around (and up and down)
   ptr.x = e.clientX; ptr.y = e.clientY; cv.style.cursor = onMinimap(e) ? 'pointer' : ''; });
+let tapMark = null;
+function updTapMark(o){
+  const g = o && o.onLand && o.tapGoal;
+  if (!g){ if (tapMark) tapMark.visible = false; return; }
+  if (!tapMark){
+    tapMark = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.45, .68, 32), new THREE.MeshBasicMaterial({ color: 0x00d8ff, transparent: true, opacity: .92, side: THREE.DoubleSide, depthWrite: false }));
+    const halo = new THREE.Mesh(new THREE.RingGeometry(.68, .98, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .45, side: THREE.DoubleSide, depthWrite: false }));
+    const dot = new THREE.Mesh(new THREE.CircleGeometry(.18, 20), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .95, side: THREE.DoubleSide, depthWrite: false }));
+    ring.rotation.x = halo.rotation.x = dot.rotation.x = -Math.PI/2;
+    ring.renderOrder = halo.renderOrder = dot.renderOrder = 10;
+    tapMark.add(ring, dot, halo);
+    oceanScene.add(tapMark);
+  }
+  const prevRef = walkRef; walkRef = (o.gh ?? 0) + 1.5;
+  const gy = groundAt(g.x, g.y); walkRef = prevRef;
+  const dist = Math.hypot(g.x - o.x, g.y - o.y)/METERS;
+  const pulse = 1 + .15*Math.sin(time*7), fade = clamp((dist - .7)/1.4, .2, 1);
+  tapMark.position.set(g.x*U, gy + .14, g.y*U);
+  tapMark.scale.set(pulse, 1, pulse);
+  tapMark.children[0].material.opacity = .92*fade;
+  tapMark.children[1].material.opacity = .95*fade;
+  tapMark.children[2].material.opacity = .45*fade;
+  tapMark.visible = true;
+}
+function tapWalkTo(cx, cy){
+  if (!ocean || !ocean.onLand || !camera) return;
+  _ndc.set(cx/W*2 - 1, -(cy/H)*2 + 1); _ray.setFromCamera(_ndc, camera);
+  const ro = _ray.ray.origin, rd = _ray.ray.direction;
+  if (rd.y > .28) return;   // ignore clicks aimed high up into the sky
+  const prevRef = walkRef; walkRef = (ocean.gh ?? 0) + 1.5;
+  let hitT = null;
+  for (let t = 1.5; t <= 85; t += 1.5){
+    const wx = (ro.x + rd.x*t)/U, wy = (ro.z + rd.z*t)/U, ry = ro.y + rd.y*t;
+    if (ry <= groundAt(wx, wy)){
+      let lo = Math.max(.5, t - 1.5), hi = t;
+      for (let i = 0; i < 6; i++){ const mid = (lo + hi)*.5; if (ro.y + rd.y*mid <= groundAt((ro.x + rd.x*mid)/U, (ro.z + rd.z*mid)/U)) hi = mid; else lo = mid; }
+      hitT = hi; break;
+    }
+  }
+  walkRef = prevRef;
+  let tx, ty;
+  if (hitT != null){ tx = (ro.x + rd.x*hitT)/U; ty = (ro.z + rd.z*hitT)/U; }
+  else { const hl = Math.hypot(rd.x, rd.z) || 1; tx = ocean.x + (rd.x/hl)*24*METERS; ty = ocean.y + (rd.z/hl)*24*METERS; }   // tapped down the street / on a facade
+  let dx = tx - ocean.x, dy = ty - ocean.y, dist = Math.hypot(dx, dy);
+  if (dist < .9*METERS){ ocean.tapGoal = null; return; }
+  if (dist > 80*METERS){ const k = 80*METERS/dist; tx = ocean.x + dx*k; ty = ocean.y + dy*k; dist = 80*METERS; }
+  const prev = ocean.tapGoal, run = !!(prev && time - prev.t0 < .55 && Math.hypot(tx - prev.x, ty - prev.y) < 5*METERS);
+  ocean.tapGoal = { x: tx, y: ty, t0: time, lastD: dist, stuckT: 0, run };
+  sfx(run ? 640 : 520, .05, 'sine', .022);
+  if (typeof traceLog === 'function') traceLog('tapwalk', { d: Math.round(dist/METERS), run: run ? 1 : 0 });
+}
 const ptrUp = e => {
-  const wasTap = e.pointerId === ptr.id && ptr.down && Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy) < 10;
+  const wasTap = e.type === 'pointerup' && e.pointerId === ptr.id && ptr.down && !ptr.pinched && ptr.maxMove < 10 && Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy) < 10;
   touchPts.delete(e.pointerId); pinchD = 0; if (e.pointerId === ptr.id) ptr.down = false;
-  if (wasTap && !TOUCH_DEVICE && mode === 'ocean' && !paused && ocean && (ocean.landWalkT || 0) < 0.8 && time > (ptr.tapNudgeT || 0)) {
-    ptr.tapNudgeT = time + 3.5;
-    coach('Press Arrow keys (↑↓←→) or W A S D — or hold Run — to walk! Click 🌍 Places to travel.', 5);
+  if (wasTap && !building && mode === 'ocean' && !paused && ocean && ocean.onLand && !ocean.car && !ocean.vehicle && !ocean.workout && !ocean.sitting && !ocean.sleeping && !ocean.bison && !ocean.onShip && !ocean.onBoat) {
+    tapWalkTo(e.clientX, e.clientY);
   }
 };
 cv.addEventListener('wheel', e => { if (!playing() || paused) return; e.preventDefault(); camZoom = clamp(camZoom*Math.exp(e.deltaY*.0012), ...zoomRange()); }, { passive: false });   // the mouse wheel (or two fingers on a trackpad) zooms
@@ -1314,13 +1366,19 @@ const gameArrows = () => mode === 'ocean' && (ocean?.workout?.k === 'golf' || oc
 function moveInput(){
   let x = stick.x, y = stick.y;
   if (!stick.active){ const arrows = camFollows() || gameArrows(); x = (keys.d || (arrows && keys.arrowright) ? 1 : 0) - (keys.a || (arrows && keys.arrowleft) ? 1 : 0); y = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0); }
-  if (!x && !y && diveBtnHeld && mode === 'ocean' && ocean?.onLand && !ocean.car && !ocean.vehicle && !ocean.workout) y = 1;   // holding Run on land walks/runs straight ahead!
+  if (!x && !y && diveBtnHeld && mode === 'ocean' && ocean?.onLand && !ocean.tapGoal && !ocean.car && !ocean.vehicle && !ocean.workout) y = 1;   // holding Run on land walks/runs straight ahead!
   const m = Math.hypot(x, y); if (m > 1){ x /= m; y /= m; }
   return { x, y, m: Math.min(1, m) };
 }
 // where the stick points, turned into a direction in the world (relative to the camera)
 function wantHeading(){ const s = moveInput(); camFollowOK = s.m < .15 || Math.abs(Math.atan2(s.x, s.y)) < .9;
-  return s.m < .15 ? null : { ang: camHead + Math.atan2(s.x, s.y), m: s.m }; }
+  if (s.m >= .15){ if (ocean?.tapGoal) ocean.tapGoal = null; return { ang: camHead + Math.atan2(s.x, s.y), m: s.m }; }
+  if (mode === 'ocean' && ocean?.onLand && ocean.tapGoal && !ocean.car && !ocean.vehicle && !ocean.workout && !ocean.sitting && !ocean.sleeping && !ocean.bison){
+    const g = ocean.tapGoal, dx = g.x - ocean.x, dy = g.y - ocean.y, d = Math.hypot(dx, dy);
+    if (d < .85*METERS){ ocean.tapGoal = null; return null; }
+    return { ang: Math.atan2(dy, dx), m: clamp(d/(2.2*METERS), .45, 1), tap: true, run: !!g.run };
+  }
+  return null; }
 const angDiff = (a, b) => ((a - b + Math.PI)%TAU + TAU)%TAU - Math.PI;
 const METERS = 40; // world units per meter
 // Top speed. Past about 150 mph going faster doesn't even look faster (the waves blur and the world can't be built around you in time),
@@ -2891,7 +2949,7 @@ function startOcean(){
   { const today = new Date().toDateString(); let got = 0, why = ''; if (!save.giftNov26){ save.giftNov26 = true; got += 250; why = 'A gift to spend on the Promenade'; } if (save.allowDay !== today){ save.allowDay = today; got += 50; why = why || 'Your daily allowance'; }   // (coins to spend: a one-time gift, and 50 every day you play)
     if (got){ save.coins = (save.coins || 0) + got; persist(); flushCloud(); setTimeout(() => banner(`💰 +${got} coins!`, why), 2500); } }
   ocean.teach = !save.tutorialDone; ocean.landWalkT = 0;
-  if (ocean.teach) coach(TOUCH_DEVICE ? 'Drag the stick to walk · drag anywhere to look · tap 🌍 Places to travel.' : 'Use Arrow keys (↑↓←→) or W A S D to walk · drag to look · click 🌍 Places to travel.', 6);
+  if (ocean.teach) coach(TOUCH_DEVICE ? 'Tap anywhere to walk · drag to look · tap 🌍 Places to travel.' : 'Click anywhere to walk there · or use Arrow keys / W A S D · drag to look · click 🌍 Places to travel.', 6);
   visitArrive();   /* came from a trip link: go to that place */
 }
 const OCEAN_HELLO = 'Real-size Santa Monica. Go explore!';
@@ -4076,7 +4134,7 @@ function walkStep(o, dt){
   const w = wantHeading(), walking = !!w;
   if (w) o.ang += clamp(angDiff(w.ang, o.ang), -(o.bike ? 2.6 : 6)*dt, (o.bike ? 2.6 : 6)*dt);
   const sk = o.skating = !!o.skates && onIce(o);   // (on skates, on the ice: you glide, and it takes a while to stop or turn)
-  const main = o.x > coastX(o.y) || (o.gh ?? 0) > PIER_L.h1 - 1.5, run = main && diveHeld(), sp = walking ? (o.bike ? (run ? 400 : 270)*Math.max(.5, w.m) : sk ? ownTop(230)*speedPct()*(run ? 1.5 : 1) : main ? run ? 330 : 165 : 120)*w.m*foodSpeed() : 0;   // (out on the pier too)   // (skating: as fast as your swimming gear and XP make you, times the Top speed slider; hold Run for a burst)   // (hold Run on the mainland: about 6.75 m/s; the city is real size)                // about 1.5 m/s (2.75 on the mainland: it's a long way down to the water)
+  const main = o.x > coastX(o.y) || (o.gh ?? 0) > PIER_L.h1 - 1.5, run = main && (diveHeld() || !!w?.run), sp = walking ? (o.bike ? (run ? 400 : 270)*Math.max(.5, w.m) : sk ? ownTop(230)*speedPct()*(run ? 1.5 : 1) : main ? run ? 330 : 165 : 120)*w.m*foodSpeed() : 0;   // (out on the pier too)   // (skating: as fast as your swimming gear and XP make you, times the Top speed slider; hold Run for a burst)   // (hold Run on the mainland: about 6.75 m/s; the city is real size)                // about 1.5 m/s (2.75 on the mainland: it's a long way down to the water)
   if (o.bike){ const v = Math.hypot(o.vx, o.vy)/METERS; o.bike.ph += dt*v*2.4; o.bike.wh += dt*v/.33; if (walking && (o.stepSfx = (o.stepSfx || 0) - dt) <= 0){ o.stepSfx = .5; sfx(1800, .02, 'square', .006); } }
   else if (walking && (o.stepSfx = (o.stepSfx || 0) - dt) <= 0){ o.stepSfx = sk ? .55 : run ? .24 : .38; if (sk) sfx(2600, .3, 'sawtooth', .004, 0, -1800); else sfx(150 + Math.random()*40, .06, 'triangle', .03); }
   const air = sk && o.iceJ; if (air && iceAir(o) <= 0 && time - o.iceJ.t0 > .1){ const n = o.iceJ.spun; o.iceJ = null; sfx(140, .15, 'square', .03); if (n){ heartsAt = time; banner(n >= 3 ? 'Triple axel! 🌟🌟🌟' : n === 2 ? 'Double axel! 🌟🌟' : 'Axel jump! 🌟', n >= 3 ? 'Olympic gold!' : 'Tap Spin in the air to spin more'); } }   // landed
@@ -4094,6 +4152,12 @@ function walkStep(o, dt){
   blockCollide(o, dt); houseCollide(o); casinoCollide(o);
   for (const [cx, cy, r] of landObstacles()){ const dx = o.x - cx, dy = o.y - cy, d = Math.hypot(dx, dy), rr = r + 12;
     if (d < rr && d > 1e-6){ o.x = cx + dx/d*rr; o.y = cy + dy/d*rr; } }
+  if (o.tapGoal){
+    const nd = Math.hypot(o.tapGoal.x - o.x, o.tapGoal.y - o.y);
+    if (nd < .85*METERS){ o.tapGoal = null; }
+    else if (nd < o.tapGoal.lastD - .15*METERS*dt){ o.tapGoal.lastD = nd; o.tapGoal.stuckT = 0; }
+    else { o.tapGoal.stuckT = (o.tapGoal.stuckT || 0) + dt; if (o.tapGoal.stuckT > .65) o.tapGoal = null; }
+  }
 }
 // body sizes (meters): half the body's length along its heading, its radius, how deep its middle swims, and its half-height
 const ANIMAL_BODY = { dolphin:[.95, .35, .14, .35], turtle:[.45, .45, .05, .25], otter:[.45, .28, .05, .25], penguin:[.25, .2, .08, .25],
@@ -4175,8 +4239,9 @@ function updOcean(dt){
   else if (!o.onLand && o.jumpY > 0 && !o.ride && !o.vehicle){ const x0 = o.x, y0 = o.y; jumpStep(o, dt); fenceBack(o, x0, y0); }   // flying (a jump, the jetpack, the paraglider)
   else if (o.onShip){ shipWalk(o, dt); $('airChip').hidden = true; }
   else if (o.onBoat){ boatWalk(o, dt); $('airChip').hidden = true; }
-  else if (o.onLand){ if (o.car) carStep(o, dt); else if (o.sleeping) sleepStep(o); else if (o.sitting != null) sitStep(o); else if (o.workout) workStep(o, dt); else if (o.bison) bisonStep(o, dt); else { const x0 = o.x, y0 = o.y; walkStep(o, dt); fenceBack(o, x0, y0); } $('airChip').hidden = true;
-    if (groundAt(o.x, o.y) < -.45){ o.onLand = false; o.idle = 0; o.vx *= .5; o.vy *= .5; o.blockH = o.blockShow = 0;         // walked back into the sea
+  else if (o.onLand){ if (o.car || o.sleeping || o.sitting != null || o.workout || o.bison) o.tapGoal = null;
+    if (o.car) carStep(o, dt); else if (o.sleeping) sleepStep(o); else if (o.sitting != null) sitStep(o); else if (o.workout) workStep(o, dt); else if (o.bison) bisonStep(o, dt); else { const x0 = o.x, y0 = o.y; walkStep(o, dt); fenceBack(o, x0, y0); } $('airChip').hidden = true;
+    if (groundAt(o.x, o.y) < -.45){ o.onLand = false; o.tapGoal = null; o.idle = 0; o.vx *= .5; o.vy *= .5; o.blockH = o.blockShow = 0;         // walked back into the sea
       if (Math.hypot(o.x - EAGLE.x, o.y - EAGLE.y) < (EAGLE.r + 1.5)*METERS){ o.jumpY = EAGLE.top; o.jumpV = 1.5; } }         // (off the edge of Eagle Rock: fall, then splash)
     if (Math.hypot(o.x - HOUSE.x, o.y - HOUSE.y) < 118 + 40 && o.wentFar){ madeItHome(o); return; }
   }
@@ -14480,7 +14545,7 @@ function closeBooth(){ $('boothPanel').hidden = true; paused = false; graceAfter
 $('boothClose').onclick = closeBooth;
 function zapTo(b){ const o = ocean; if (typeof trackEvt === 'function') trackEvt('act_teleport'); $('boothPanel').hidden = true; if (!b.pack && b.id !== 'sf' && !b.wharf) finishDeferredNow(); let z = $('zap'); if (!z){ z = document.createElement('div'); z.id = 'zap'; document.body.appendChild(z); }
   z.style.opacity = '1'; [523, 784, 1046, 1568].forEach((f, i) => sfx(f, .1, 'triangle', .05, i*.05)); sfx(200, .5, 'sawtooth', .03, 0, 1400);
-  const go = () => setTimeout(() => { const [x, y] = landXY(b.s, b.t); o.x = x; o.y = y; o.vx = o.vy = 0; if (b.sea){ o.onLand = false; o.depth = .3; } else { walkRef = b.lvl && MQ.L ? MQ.L[b.lvl] + .3 : b.gz ?? 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3; o.onLand = true; } mapGuide = null; if (b.ang != null){ o.ang = camHead = b.ang; camInit = false; }
+  const go = () => setTimeout(() => { const [x, y] = landXY(b.s, b.t); o.x = x; o.y = y; o.vx = o.vy = 0; o.tapGoal = null; if (b.sea){ o.onLand = false; o.depth = .3; } else { walkRef = b.lvl && MQ.L ? MQ.L[b.lvl] + .3 : b.gz ?? 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3; o.onLand = true; } mapGuide = null; if (b.ang != null){ o.ang = camHead = b.ang; camInit = false; }
     petSnapToPlayer(); captureLastPos(true); persist(); flushCloud(); paused = false; graceAfterPause(); setTimeout(() => { z.style.opacity = '0'; banner(`🌀 ${b.name}`, b.more); }, 120); }, 380);
   if (b.pack) loadPack(b.pack).then(go); else if ((b.id === 'sf' || b.wharf) && !SF.walk) loadSF().then(go); else go(); }
 /* 3rd Street between Wilshire and California (the 1100 block), building by building from Google Street View (Jul 2025,
@@ -24060,7 +24125,7 @@ function underwaterLook(scene, mats, under, uwCol, uwD, col, d){
 let fpPitch = 0, fpEye = .1, camAir = 0, fx2 = 1, fz2 = 0;   // camAir: how high a dolphin leap is right now
 function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
   const follow = camFollows() || kind === 'race' || kind === 'pool' || kind === 'title';
-  camHead = camMode === 'first' ? heading : !camInit ? heading : follow && camFollowOK && time > camHoldT ? lerpAngle(camHead, heading, Math.min(1, dt*(kind === 'car' ? 3.2 : 2.2))) : camHead;
+  camHead = camMode === 'first' ? heading : !camInit ? heading : follow && camFollowOK && time > camHoldT ? lerpAngle(camHead, heading, Math.min(1, dt*(kind === 'car' ? 3.2 : 2.2))) : (!follow && kind === 'ocean' && ocean?.tapGoal && !ptr.down && time > camHoldT && camMode !== 'top') ? lerpAngle(camHead, heading, Math.min(1, dt*1.15)) : camHead;
   if (!follow && !paused && !gameArrows()) camHead += ((keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0))*1.7*dt;   // (the arrow keys turn the camera, except in mini golf and pickleball: there they aim and move)
   const zoomOK = kind === 'ocean' && ocean?.onLand && !ocean.car, cz = zoomOK ? camZoom : clamp(camZoom, .45, 2.4), cp = clamp(camPitch, -.55, .85), boom = (d, h) => { const L = Math.hypot(d, h)*cz, a = clamp(Math.atan2(h, d) + cp, -.22, 1.35); return [L*Math.cos(a), L*Math.sin(a)]; };   // (tilted and zoomed the way you set it; lets you look up at signs & Ferris wheel)
   const fx = Math.cos(camHead), fz = Math.sin(camHead);
@@ -24326,6 +24391,7 @@ function render3D(dt){
     const cUnder = camera.position.y < waveH(camera.position.x, camera.position.z, OC.amp, 1) - .02;
     WATERU.under.value = cUnder ? 1 : 0; WATERU.tint.value.copy(OC.deep).lerp(OC.sh, .45).multiplyScalar(.9); WATERU.k.value = [.11, .22, .16, .11, .26, .15, .5][ocean.zone] || .15;
     underwaterLook(oceanScene, [oceanWater], cUnder, tmpC2.copy(OC.deep).lerp(OC.sh, .35).multiplyScalar(Math.exp(-dep*.09)*(ocean.wIn ? .45 : 1)), (OC.dark > .5 ? .14 : .075)*(hasGear('snorkel') ? .65 : 1), OC.fog, lerp(.0105, .0034, landFogK = lerp(landFogK, smooth(-80, 25, -coastS(ocean.x, ocean.y)*U), Math.min(1, dt*1.5)))*(1 + superK()*1.5)/(1 + (Math.max(0, camera.position.y - Math.max(0, landH(...landST(camera.position.x/U, camera.position.z/U))) - 6)/16)**1.6));   /* (the haze thins the higher you are: from the top of the Pacific Wheel or a rooftop you see the whole skyline) */   // (thinner over the land, so you can see down the streets)
+    updTapMark(ocean);
     draw(oceanScene); if (MATTER.wantShot){ MATTER.wantShot = false; try { MATTER.photo = renderer.domElement.toDataURL('image/jpeg', .85); } catch(e){} }   // (the ride photo: taken right after the frame is drawn)
   }
 }

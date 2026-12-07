@@ -7092,7 +7092,9 @@ const PLACES = [
   { id: 'mv', name: 'Mission Viejo', where: 'Finisterra on the Lake · Mission Viejo, CA', X: SF.X + 90000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6262, lon0: -117.6455, kx: 92693, ky: 110940 }, style: 'mv',
     packs: [ { id: 'finisterra', file: 'places/mv.json', name: '27826 Finisterra', box: [-510, -411, 510, 422], booth: [59.9, -80.8], ang: .624, more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
   { id: 'paris', name: 'Paris', where: 'Eiffel Tower & Champ de Mars · Paris, France', X: SF.X + 105000, Z: 0, span: [-1500, 1500], frame: { lat0: 48.8575, lon0: 2.295, kx: 73241, ky: 110940 }, style: '',
-    packs: [ { id: 'eiffel', file: 'places/paris.json', code: 'places/paris.js', name: 'Eiffel Tower', box: [-623, -555, 623, 555], booth: [129.0, -72.7], ang: -2.361, more: 'on the Champ de Mars facing the Eiffel Tower' } ] } ];
+    packs: [ { id: 'eiffel', file: 'places/paris.json', code: 'places/paris.js', name: 'Eiffel Tower', box: [-623, -555, 623, 555], booth: [129.0, -72.7], ang: -2.361, more: 'on the Champ de Mars facing the Eiffel Tower' } ] },
+  { id: 'mv_christmas', name: 'Mission Viejo Christmas Lights', where: 'Spadra, Preciados & Terreno · Mission Viejo, CA', X: SF.X + 120000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6007, lon0: -117.663, kx: 92720, ky: 110940 }, style: '',
+    packs: [ { id: 'tour', file: 'places/mv_christmas.json', code: 'places/mv_christmas.js', name: 'Christmas Lights Tour', box: [-510, -688, 510, 677], booth: [-17.3, -124.8], ang: -0.3064, more: 'on Spadra Lane at Stop 1 · 25022 Spadra (Plantrip Audio Tour)' } ] } ];
 for (const P of PLACES) for (const pk of P.packs) pk.place = P;
 const placeAtX = wx => PLACES.find(P => wx > P.X + P.span[0] && wx < P.X + P.span[1]) || null;   // (world meters)
 const placeLocal = (P, wx, wz) => [wx - P.X, P.Z - wz];
@@ -7149,7 +7151,14 @@ function placeName(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt
 /* A place can keep its own hand-built code in its own file (pk.code: 'places/<id>.js', an ES module), so two places can be built
    at the same time without touching the same lines of this file. The module exports build(pk, g, W3, api) and, if it moves,
    step(dt, api). api hands it three.js and the shared helpers; see PLACE_API. It loads only when someone travels there. */
-const PLACE_API = { THREE, std, canvasTex, labelTex, shrinkCanvas, bakeByMat, mulberry, packGround: (pk, x, y) => packGround(pk, x, y), get time(){ return time; }, get LOWMEM(){ return LOWMEM; } };
+const PLACE_API = { THREE, std, canvasTex, labelTex, shrinkCanvas, bakeByMat, mulberry, packGround: (pk, x, y) => packGround(pk, x, y), banner, sfx,
+  get player(){ const o = ocean; if (!o) return null; const wx = o.x*U, wz = o.y*U, P = placeAtX(wx), loc = P ? placeLocal(P, wx, wz) : null; return { placeId: P?.id || null, x: loc ? loc[0] : null, y: loc ? loc[1] : null, h: o.gh ?? 0, wx, wz, ang: o.ang ?? 0, paused, mode }; },
+  setGuide(P, x, y, name){ mapGuide = P && x != null && y != null ? { x: (P.X + x)/U, y: (P.Z - y)/U, name: name || '' } : null; },
+  teleportLocal(P, x, y, ang){ const o = ocean; if (!o || !P) return; o.x = (P.X + x)/U; o.y = (P.Z - y)/U; o.vx = o.vy = 0; walkRef = 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; if (ang != null){ o.ang = camHead = ang; camInit = false; } },
+  setSkyHour(h){ SKYCLOCK.hourOverride = h == null ? null : +h; SKYCLOCK.next = 0; skyClock(0); },
+  get skyHour(){ return SKYCLOCK.hourOverride; },
+  get night(){ return SKYCLOCK.night || 0; },
+  get time(){ return time; }, get LOWMEM(){ return LOWMEM; } };
 const PLACE_MODS = [];
 function placeModStep(dt){ for (const m of PLACE_MODS) try { m.step(dt, PLACE_API); } catch (e){ console.warn('place step', e); } }
 function loadPack(pk){ if (pk.loading) return pk.loading; loadStage('zap'); const mod = pk.code ? import('./' + pk.code) : Promise.resolve(null); return pk.loading = Promise.all([fetch(pk.file).then(r => r.json()), mod]).then(([D, M]) => { pk.mod = M; prepPack(pk, D); buildPack(pk); if (M?.step) PLACE_MODS.push(M); loadStage('arrived'); return pk; }).catch(e => { pk.loading = null; console.warn('place', pk.id, e?.stack || e); }); }
@@ -7735,8 +7744,8 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
   if (P.style === 'mv') buildMissionViejo(pk, g, W3);
   if (pk.id === 'marquis'){ buildMarquis(pk, g, W3); buildSomaHeroes(pk, g, W3); }
   if (pk.mod?.build) pk.mod.build(pk, g, W3, PLACE_API);   // (a place's own code file, if it has one)
-  // a phone booth to get home again (in Mission Viejo, tuck it neatly on the curb beside the walkway so the house view stays clear!)
-  { const [bx0, by0] = pk.booth, bx = P.style === 'mv' ? bx0 + 1.9 : bx0, by = P.style === 'mv' ? by0 + 2.8 : by0, h = packGround(pk, bx, by), bg = new THREE.Group(), red = std(0xc62828, .45); bg.position.set(...W3(bx, by, h)); for (const [w, hh, d, x, y, z] of [[1.1, .1, 1.1, 0, .05, 0], [1.1, .1, 1.1, 0, 2.45, 0], [.08, 2.4, .08, -.52, 1.2, -.52], [.08, 2.4, .08, .52, 1.2, -.52], [.08, 2.4, .08, -.52, 1.2, .52], [.08, 2.4, .08, .52, 1.2, .52]]){ const me = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), red); me.position.set(x, y, z); bg.add(me); } g.add(bg); }
+  // a phone booth to get home again (in Mission Viejo & Christmas Lights, tuck it neatly on the curb so the house view stays clear!)
+  { const [bx0, by0] = pk.booth, bx = P.style === 'mv' ? bx0 + 1.9 : P.id === 'mv_christmas' ? bx0 - 1.8 : bx0, by = P.style === 'mv' ? by0 + 2.8 : P.id === 'mv_christmas' ? by0 + 5.7 : by0, h = packGround(pk, bx, by), bg = new THREE.Group(), red = std(0xc62828, .45); bg.position.set(...W3(bx, by, h)); for (const [w, hh, d, x, y, z] of [[1.1, .1, 1.1, 0, .05, 0], [1.1, .1, 1.1, 0, 2.45, 0], [.08, 2.4, .08, -.52, 1.2, -.52], [.08, 2.4, .08, .52, 1.2, -.52], [.08, 2.4, .08, -.52, 1.2, .52], [.08, 2.4, .08, .52, 1.2, .52]]){ const me = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), red); me.position.set(x, y, z); bg.add(me); } g.add(bg); }
   oceanWorld.add(g); pk.group = g; leanTree(g); }
 /* The San Francisco Marriott Marquis (55 4th St / 780 Mission St): 39 floors, 133 m, opened Oct 17 1989 (the day of the Loma Prieta
    earthquake); Herb Caen said its top looks like a jukebox. Built on the hotel's own axes: a runs along Mission Street toward 3rd,
@@ -10481,7 +10490,7 @@ const PLACE_ALIASES = { sm: 'prom', promenade: 'prom', prom: 'prom', pier: 'pier
   sf: 'sf', 'san-francisco': 'sf', wharf: 'sf', kyoto: 'kyoto-core', gion: 'kyoto-core', 'kyoto-core': 'kyoto-core',
   fushimi: 'kyoto-fushimi', 'kyoto-fushimi': 'kyoto-fushimi', arashiyama: 'kyoto-arashiyama', 'kyoto-arashiyama': 'kyoto-arashiyama',
   getty: 'getty-center', 'getty-center': 'getty-center', disney: 'disney-resort', disneyland: 'disney-resort', 'disney-resort': 'disney-resort', hb: 'hb-pier', 'huntington-beach': 'hb-pier', 'hb-pier': 'hb-pier',
-  marquis: 'sf-door', 'sf-marquis': 'sf-door', 'marriott-marquis': 'sf-door', soma: 'sf-marquis', 'yerba-buena': 'sf-marquis', 'yerba-buena-ballroom': 'sf-yerbabuena', lobby: 'sf-lobby', 'sf-lobby': 'sf-lobby', 'marquis-lobby': 'sf-lobby', 'front-desk': 'sf-lobby', atrium: 'sf-atrium', b55: 'sf-b55', pantry: 'sf-pantry', 'mission-street-pantry': 'sf-pantry', paris: 'paris-eiffel', eiffel: 'paris-eiffel', 'eiffel-tower': 'paris-eiffel' };
+  marquis: 'sf-door', 'sf-marquis': 'sf-door', 'marriott-marquis': 'sf-door', soma: 'sf-marquis', 'yerba-buena': 'sf-marquis', 'yerba-buena-ballroom': 'sf-yerbabuena', lobby: 'sf-lobby', 'sf-lobby': 'sf-lobby', 'marquis-lobby': 'sf-lobby', 'front-desk': 'sf-lobby', atrium: 'sf-atrium', b55: 'sf-b55', pantry: 'sf-pantry', 'mission-street-pantry': 'sf-pantry', paris: 'paris-eiffel', eiffel: 'paris-eiffel', 'eiffel-tower': 'paris-eiffel', 'mv-christmas': 'mv_christmas-tour', mv_christmas: 'mv_christmas-tour', christmas: 'mv_christmas-tour', lights: 'mv_christmas-tour', spadra: 'mv_christmas-tour', preciados: 'mv_christmas-tour', terreno: 'mv_christmas-tour' };
 const VISIT = (() => { let q; try { q = new URLSearchParams(location.search); } catch(e){ return null; }
   const num = v => { const n = parseFloat(v); return isFinite(n) ? n : null; };
   let at = null; { const m = (q.get('at') || '').split(','); if (m.length === 2 && num(m[0]) != null && num(m[1]) != null) at = { lat: num(m[0]), lon: num(m[1]) }; }
@@ -10526,7 +10535,7 @@ function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) retu
 // (the gold arrow only points to stops in the city you're in)
 const cityOf = o => placeAtX(o.x*U)?.id || (inSFu(o.x) ? 'sf' : 'sm');
 // the places you've been, for the Menu
-const CITY_LIST = [['sm', 'Santa Monica'], ['mv', 'Mission Viejo'], ['venice', 'Venice'], ['bergamot', 'Bergamot Station'], ['sf', 'San Francisco'], ['kyoto', 'Kyoto'], ['getty', 'The Getty'], ['hb', 'Huntington Beach'], ['paris', 'Paris']];
+const CITY_LIST = [['sm', 'Santa Monica'], ['mv', 'Mission Viejo'], ['mv_christmas', 'Christmas Lights'], ['venice', 'Venice'], ['bergamot', 'Bergamot Station'], ['sf', 'San Francisco'], ['kyoto', 'Kyoto'], ['getty', 'The Getty'], ['hb', 'Huntington Beach'], ['paris', 'Paris']];
 function trackCity(o){ if (!o || mode !== 'ocean' || paused || ((trackCity.t = (trackCity.t || 0) + 1) % 30)) return;   // (only while you're really playing, never on the title screen)
   let c = cityOf(o); if (c === 'sm' && o.onLand){ const [s, t] = landST(o.x, o.y); if (s > 2600) c = 'bergamot'; else if (t > 2100) c = 'venice'; }
   if (c === 'sm' && !o.onLand) return; const L = save.cities || (save.cities = []); if (!L.includes(c)){ L.push(c); persist(); } }
@@ -14232,7 +14241,7 @@ for (const P of PLACES) for (const pk of P.packs){ const [s, t] = landST((P.X + 
   at('sf-pantry', 'San Francisco: Mission Street Pantry', mqXY(-71, -55.6), 'In the Marriott Marquis, by the Mission Street doors', { virt: true, lvl: 'zL', ang: Math.atan2(MQ.r, MQ.r) }); }
 const boothAt = o => { const [s, t] = landST(o.x, o.y); return PHONE_BOOTHS.find(b => !b.soon && !b.virt && Math.abs(s - b.s) < 1.1 && Math.abs(t - b.t) < 1.1 && Math.abs((o.gh ?? 0) - groundAt(...landXY(b.s, b.t))) < 1.5); };
 /* The booth menu: a search box, the 3 booths nearest you, then one button per city (tap one to see its booths). It stays short when there are thousands of booths. */
-const BOOTH_CITIES = { sm: ['🏖️', 'Santa Monica'], mv: ['🏡', 'Mission Viejo'], sf: ['🌉', 'San Francisco'], kyoto: ['⛩️', 'Kyoto'], getty: ['🏛️', 'The Getty'], disney: ['🎢', 'Disneyland'], hb: ['🏄', 'Huntington Beach'], paris: ['🗼', 'Paris'] };
+const BOOTH_CITIES = { sm: ['🏖️', 'Santa Monica'], mv: ['🏡', 'Mission Viejo'], mv_christmas: ['🎄', 'Christmas Lights'], sf: ['🌉', 'San Francisco'], kyoto: ['⛩️', 'Kyoto'], getty: ['🏛️', 'The Getty'], disney: ['🎢', 'Disneyland'], hb: ['🏄', 'Huntington Beach'], paris: ['🗼', 'Paris'] };
 const boothCity = b => b.pack ? b.id.split('-')[0] : b.id === 'sf' || b.wharf ? 'sf' : 'sm';
 const boothShort = b => b.name.replace(/^[^:]+:\s*/, '');
 const bnorm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -23708,8 +23717,8 @@ function loadAssets(){
    sunsets over the bay and nights all happen when they really do. By day the photo sky with its clouds; around sunrise and sunset a
    physical sky that gives the real dawn and dusk colors, low warm light and an orange haze; at night a dark sky with stars and moonlight
    (still bright enough to play), the lamps and the pier lights glowing. Add ?hour=19.5 to the address to see another time of day. */
-const SKYCLOCK = { next: 0, mode: '', photo: null, photoEnv: null, photoHor: null, N: null, E: null, stars: null, envAt: -1e9, sunCol: new THREE.Color(), hemiCol: new THREE.Color() };
-function sunNow(){ const q = new URLSearchParams(location.search).get('hour'), now = new Date(); let t = now.getTime();
+const SKYCLOCK = { next: 0, mode: '', hourOverride: null, photo: null, photoEnv: null, photoHor: null, N: null, E: null, stars: null, envAt: -1e9, sunCol: new THREE.Color(), hemiCol: new THREE.Color() };
+function sunNow(){ const q = SKYCLOCK.hourOverride != null ? SKYCLOCK.hourOverride : new URLSearchParams(location.search).get('hour'), now = new Date(); let t = now.getTime();
   if (q != null && !isNaN(+q)){ const la = new Date(now.toLocaleString('en-US', { timeZone: 'America/Los_Angeles' })), off = now.getTime() - la.getTime(); la.setHours(0, 0, 0, 0); t = la.getTime() + off + (+q)*3600e3; }   // (?hour= : that hour, Santa Monica time, today)
   const rad = Math.PI/180, d = t/86400000 + 2440587.5 - 2451545.0, g = (357.529 + .98560028*d)*rad, q2 = 280.459 + .98564736*d, L = (q2 + 1.915*Math.sin(g) + .020*Math.sin(2*g))*rad, e = (23.439 - .00000036*d)*rad;
   const RA = Math.atan2(Math.cos(e)*Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e)*Math.sin(L)), gmst = ((18.697374558 + 24.06570982441908*d) % 24 + 24) % 24, H = (gmst*15 - 118.4912)*rad - RA, lat = 34.0195*rad;

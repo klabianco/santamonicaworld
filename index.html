@@ -24352,6 +24352,7 @@ $('startBtn').onclick = () => {
 };
 /* Guests get about a minute of play, then they're asked to log in so their progress is saved. */
 const GUEST_SECS = 60;
+const SAVETIP = { t: 0, done: (() => { try { return !!localStorage.getItem('smw.saveTip'); } catch(e){ return true; } })() };
 let guestT = 0;
 /* Accounts on the public website: a swimmer name + password, kept by Firebase (free plan, never bills). The name becomes a
    made-up email (name@swimworld.game) because that's what Firebase logs in with. Each save lives at saves/<user id>, and the
@@ -25087,6 +25088,10 @@ function frame(now){
   if ((mode === 'race' || mode === 'results') && race){ drawRaceOverlay(); drawBeat(); }
   else if (mode === 'ocean' && ocean){ drawMinimap(); drawWhiskers(); drawSharkWarn(); drawLeagueHud(); }
   if (!STANDALONE && !account && !VISIT && playing() && !paused && (guestT += dt) > GUEST_SECS) openGate();
+  // a guest who has played 5 minutes hears once (per device) that the game is saved here, and can sign in to keep it everywhere (Dec 6: nobody ever opened sign-in)
+  if (STANDALONE && !fbAuth && !account && mode === 'ocean' && playing() && !paused && posReady && !SAVETIP.done && (SAVETIP.t += dt) > 300 && $('coach').hidden){ SAVETIP.done = true; try { localStorage.setItem('smw.saveTip', '1'); } catch(e){}
+    if (typeof trackOnce === 'function') trackOnce('fn_signup_tip');
+    const c = save.coins || 0; coach(`Your game is saved on this ${document.body.classList.contains('touch') ? 'phone' : 'computer'}. Tap here to sign in and keep ${c ? `your ${c} coins` : 'it'} on any device.`, 12, () => openLogin(false)); }
   chipT -= dt; if (chipT <= 0){ chipT = .5; refreshLevelChip(); $('coinVal').textContent = save.coins || 0; }
   requestAnimationFrame(frame);
 }

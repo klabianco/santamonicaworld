@@ -1234,7 +1234,7 @@ let parts = [];
 /* ---------- Banner queue ---------- */
 const banQ = []; let banBusy = false;
 let bannerQuietUntil = 0;   // (no banners for a moment after an update brings you back)
-function banner(title, sub=''){ attnNote(title); if (performance.now() < bannerQuietUntil) return; banQ.push([title,sub]); if (!banBusy) nextBanner(); }
+function banner(title, sub=''){ attnNote(title); if (typeof traceLog === 'function') traceLog('ban', { title: String(title || '').slice(0, 60), sub: String(sub || '').slice(0, 80) }); if (performance.now() < bannerQuietUntil) return; banQ.push([title,sub]); if (!banBusy) nextBanner(); }
 function nextBanner(){
   const b = $('banner'); const n = banQ.shift();
   if (!n) { banBusy = false; b.hidden = true; return; }
@@ -1248,6 +1248,7 @@ function nextBanner(){
 let coachTimer = 0, coachLast = '', coachAct = null;   // (coachAct: what tapping the message does, e.g. getting an update; the ✕ only closes it)
 function coach(text, secs = 0, act = null){
   if (!text){ $('coach').hidden = true; coachLast = ''; coachTimer = 0; coachAct = null; return; }
+  if (typeof traceLog === 'function' && text !== coachLast) traceLog('cch', { txt: String(text).slice(0, 100) });
   coachAct = act;
   if (!coach.keepWho) $('coachWho').textContent = 'Coach';
   if (text !== coachLast){ $('coachTxt').textContent = text; coachLast = text; }
@@ -14003,6 +14004,188 @@ function visitStep(dt, o){ if (paused || document.hidden || mode !== 'ocean') re
   if ((visitFlushT += dt) >= 45){ visitFlushT = 0; visitFlush(); } }
 document.addEventListener('visibilitychange', () => { if (document.hidden && VISIT_ON) visitFlush(); });
 window.addEventListener('pagehide', () => { if (VISIT_ON) visitFlush(); });
+/* ---------- Opt-In Session Trace Recorder (?trace=<tag>, e.g. ?place=christmas&trace=cousin) ----------
+   Zero overhead unless ?trace= is explicitly passed in the URL (persists across same-tab reloads via sessionStorage).
+   Streams 1 Hz movement/camera samples + every click/tap/drag/key/banner/error in compact write-once batches
+   to Firebase RTDB traces/<day>/<sid>/ (read-locked to admin service account only; read via tools/trace_report.mjs). */
+const TRACE = (() => {
+  try {
+    const qp = new URLSearchParams(location.search);
+    const raw = (qp.get('trace') || sessionStorage.getItem('smw.trace.tag') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20);
+    const liveHost = STANDALONE && !/^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)?$/.test(location.hostname) && !navigator.webdriver;
+    if (!raw || (!liveHost && window.__traceTest !== true)) return null;
+    const day = new Date().toISOString().slice(0, 10);
+    let sid = sessionStorage.getItem('smw.trace.sid') || '';
+    if (!sid || !sid.startsWith(raw + '_')) {
+      sid = `${raw}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 48);
+      sessionStorage.setItem('smw.trace.tag', raw);
+      sessionStorage.setItem('smw.trace.sid', sid);
+      sessionStorage.setItem('smw.trace.idx', '0');
+    }
+    return {
+      tag: raw, sid, day, rtdb: 'https://testing123-ac9c1.firebaseio.com',
+      t0: performance.now(), buf: [], idx: +(sessionStorage.getItem('smw.trace.idx') || 0),
+      metaSent: false, lastLoc: '', lastMvStop: -1, lastMvPlay: false,
+      idleSince: 0, isIdle: false, lastPos: null, keyLast: {}, ptr: null,
+    };
+  } catch(_) { return null; }
+})();
+function traceT(){ return TRACE ? Math.round((performance.now() - TRACE.t0) / 100) / 10 : 0; }
+function traceLog(k, data){
+  if (!TRACE) return;
+  try {
+    TRACE.buf.push({ t: traceT(), k, ...data });
+    if (TRACE.buf.length >= 40) traceFlush();
+  } catch(_) {}
+}
+function traceFlush(sync = false){
+  if (!TRACE) return;
+  try {
+    const base = `${TRACE.rtdb}/traces/${TRACE.day}/${TRACE.sid}`;
+    if (!TRACE.metaSent) {
+      TRACE.metaSent = true;
+      const meta = JSON.stringify({
+        tag: TRACE.tag, sid: TRACE.sid, at: Date.now(), url: location.href.slice(0, 240), ref: URL_REF || '',
+        vw: window.innerWidth, vh: window.innerHeight, dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100,
+        touch: !!TOUCH_DEVICE, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+        lang: navigator.language || '', ua: (navigator.userAgent || '').slice(0, 220),
+      });
+      fetch(`${base}/meta.json`, { method: 'PUT', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(meta.slice(0, 1950)) }).catch(() => {});
+    }
+    while (TRACE.buf.length) {
+      const chunk = [];
+      let size = 2;
+      while (TRACE.buf.length) {
+        const s = JSON.stringify(TRACE.buf[0]);
+        if (chunk.length && size + s.length + 1 > 14500) break;
+        chunk.push(TRACE.buf.shift()); size += s.length + 1;
+      }
+      const idx = TRACE.idx++;
+      try { sessionStorage.setItem('smw.trace.idx', String(TRACE.idx)); } catch(_) {}
+      fetch(`${base}/b/${idx}.json`, {
+        method: 'PUT', keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(JSON.stringify(chunk)),
+      }).catch(() => {});
+      if (sync) break;
+    }
+  } catch(_) {}
+}
+if (TRACE) {
+  window.smwTrace = { tag: TRACE.tag, sid: TRACE.sid, flush: traceFlush, log: traceLog, buf: TRACE.buf };
+  traceLog('open', { path: (location.pathname + location.search).slice(0, 140) });
+  // Tag GA4 with debug_mode so realtime DebugView shows his session live too
+  try { if (typeof window.gtag === 'function') window.gtag('event', 'trace_start', { trace_tag: TRACE.tag, trace_sid: TRACE.sid, debug_mode: true }); } catch(_) {}
+  // Capture every UI click/tap cleanly (buttons, menus, HUD, tour stops)
+  document.addEventListener('click', e => {
+    try {
+      const el = e.target?.closest?.('button, a, [role="button"], input, select, .card, .b-row, .p-row, .pill, [data-stop]') || e.target;
+      if (!el || el === cv) return;
+      const txt = (el.getAttribute?.('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 48);
+      traceLog('clk', {
+        id: (el.id || '').slice(0, 32), tag: (el.tagName || '').toLowerCase(), txt,
+        cx: Math.round((e.clientX / Math.max(1, window.innerWidth)) * 100),
+        cy: Math.round((e.clientY / Math.max(1, window.innerHeight)) * 100),
+      });
+    } catch(_) {}
+  }, true);
+  // Distinguish 3D canvas taps ("trying to click on a building/object") vs camera drags!
+  document.addEventListener('pointerdown', e => {
+    if (e.target === cv) TRACE.ptr = { x: e.clientX, y: e.clientY, t: performance.now(), pt: e.pointerType || 'mouse' };
+  }, true);
+  document.addEventListener('pointerup', e => {
+    const p = TRACE.ptr; if (!p) return; TRACE.ptr = null;
+    const dx = Math.round(e.clientX - p.x), dy = Math.round(e.clientY - p.y), dist = Math.hypot(dx, dy);
+    const ms = Math.round(performance.now() - p.t);
+    if (dist < 12) {
+      traceLog('tap', {
+        cx: Math.round((e.clientX / Math.max(1, window.innerWidth)) * 100),
+        cy: Math.round((e.clientY / Math.max(1, window.innerHeight)) * 100), ms, pt: p.pt,
+      });
+    } else {
+      traceLog('drag', { dx, dy, ms, pt: p.pt });
+    }
+  }, true);
+  // Throttled keyboard intent (WASD, Arrows, Space, Shift, Fly/J, Menu/Esc)
+  document.addEventListener('keydown', e => {
+    if (e.repeat) return;
+    const code = e.code || e.key || '';
+    if (!/^(Key[WASDJMEFV]|Arrow|Space|Shift|Escape|Enter)/.test(code)) return;
+    const now = performance.now();
+    if (now - (TRACE.keyLast[code] || 0) < 1500) return;
+    TRACE.keyLast[code] = now;
+    traceLog('key', { code });
+  }, true);
+  window.addEventListener('error', e => traceLog('err', { msg: String(e.message || 'js_error').slice(0, 120) }));
+  window.addEventListener('unhandledrejection', e => traceLog('err', { msg: String(e.reason?.message || e.reason || 'rejection').slice(0, 120) }));
+  document.addEventListener('visibilitychange', () => {
+    traceLog('vis', { hidden: !!document.hidden });
+    if (document.hidden) traceFlush(true);
+  });
+  window.addEventListener('pagehide', () => { traceLog('exit', {}); traceFlush(true); });
+  // 1 Hz movement, camera look-direction, state & hesitation sampler (works from title screen through gameplay!)
+  setInterval(() => {
+    try {
+      const o = typeof ocean !== 'undefined' ? ocean : null;
+      const loadingEl = $('loading');
+      const m = (loadingEl && !loadingEl.hidden) ? 'loading' : paused ? 'paused' : (mode || 'init');
+      if (!o || mode !== 'ocean') {
+        traceLog('p', { m });
+        return;
+      }
+      const P = typeof placeAtX === 'function' ? placeAtX(o.x * U) : null;
+      const pl = P ? P.id : (typeof inSFu === 'function' && inSFu(o.x) ? 'sf' : 'sm');
+      let lx = 0, ly = 0;
+      if (P && typeof placeLocal === 'function') [lx, ly] = placeLocal(P, o.x * U, o.y * U);
+      else if (typeof landST === 'function') [lx, ly] = landST(o.x, o.y);
+      const loc = ($('hudVal')?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 42);
+      const spd = Math.round((Math.hypot(o.vx || 0, o.vy || 0) / METERS) * 2.2369 * 10) / 10;
+      const yaw = Math.round((((o.ang || 0) * 180 / Math.PI) % 360 + 360) % 360);
+      let cy = 0, cp = 0;
+      if (typeof camera !== 'undefined' && camera && typeof _camDir !== 'undefined') {
+        camera.getWorldDirection(_camDir);
+        cy = Math.round(((Math.atan2(_camDir.x, -_camDir.z) * 180 / Math.PI) % 360 + 360) % 360);
+        cp = Math.round(Math.asin(Math.max(-1, Math.min(1, _camDir.y))) * 180 / Math.PI);
+      }
+      const st = o.flying ? 'fly' : o.car ? 'car' : o.bike ? 'bike' : o.skating ? 'skate'
+        : o.workout?.k ? o.workout.k : !o.onLand ? 'swim' : spd > 7.5 ? 'run' : spd > 0.4 ? 'walk' : 'stand';
+      const rec = {
+        m, pl, loc, x: Math.round(lx * 10) / 10, y: Math.round(ly * 10) / 10,
+        h: Math.round((o.gh || 0) * 10) / 10, yaw, cy, cp, v: spd, st,
+      };
+      // Track Christmas audio tour stop/playback transitions if inside mv_christmas!
+      const mvx = window.__MVX?.state?.tour;
+      if (pl === 'mv_christmas' && mvx) {
+        rec.stop = mvx.activeIdx + 1;
+        rec.aud = mvx.playing ? 1 : 0;
+        if (mvx.activeIdx !== TRACE.lastMvStop) {
+          TRACE.lastMvStop = mvx.activeIdx;
+          traceLog('stop', { stop: mvx.activeIdx + 1, title: window.__MVX.stops?.[mvx.activeIdx]?.address || '' });
+        }
+        if (!!mvx.playing !== TRACE.lastMvPlay) {
+          TRACE.lastMvPlay = !!mvx.playing;
+          traceLog('aud', { playing: !!mvx.playing, label: (mvx.currentLabel || '').slice(0, 48) });
+        }
+      }
+      if (loc && loc !== TRACE.lastLoc) { TRACE.lastLoc = loc; traceLog('loc', { pl, loc }); }
+      // Hesitation / idle detection (stopped moving >= 6s)
+      const moved = TRACE.lastPos ? Math.hypot(rec.x - TRACE.lastPos[0], rec.y - TRACE.lastPos[1]) > 0.4 : true;
+      TRACE.lastPos = [rec.x, rec.y];
+      if (!moved && !paused) {
+        if (!TRACE.idleSince) TRACE.idleSince = performance.now();
+        else if (!TRACE.isIdle && performance.now() - TRACE.idleSince >= 6000) {
+          TRACE.isIdle = true; traceLog('idle', { pl, loc, x: rec.x, y: rec.y });
+        }
+      } else {
+        if (TRACE.isIdle) { TRACE.isIdle = false; traceLog('move', { pl, loc }); }
+        TRACE.idleSince = 0;
+      }
+      traceLog('p', rec);
+    } catch(_) {}
+  }, 1000);
+  setInterval(() => traceFlush(false), 5000);
+  setTimeout(() => traceFlush(false), 1800);
+}
 function iceStep(dt, o){ const [s, t] = landST(o.x, o.y), [S0, S1, T0, T1] = ICE.site, sc = (S0 + S1)/2, tc = (T0 + T1)/2, near = Math.abs(s - sc) < 220 && Math.abs(t - tc) < 260; if (!near && !iceVis) return; const V = iceBuild(); V.g.visible = near;
   if (!near){ for (const k of V.sk) if (k.m.visible){ k.m.visible = false; humanSync(k.m); } return; }
   for (const k of V.sk){ const R = k.R, a = (R.s1 - R.s0)/2 - k.edge - k.lane, b = (R.t1 - R.t0)/2 - k.edge - k.lane, cs = (R.s0 + R.s1)/2, ct = (R.t0 + R.t1)/2; k.ph += k.dir*k.v*dt;

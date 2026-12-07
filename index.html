@@ -556,6 +556,7 @@
     <div class="hudrow hudbtns"><button class="chip signin" id="signInBtn" type="button" hidden>Sign in</button>
     <button class="chip phonechip" id="phoneBtn" type="button" aria-label="Phone"><span class="pic">📱</span><span class="mic">☰</span><b id="phoneBadge" hidden></b></button>
     <button class="chip phonechip" id="bagBtn" type="button" aria-label="Backpack">🎒<b id="bagBadge" hidden></b></button>
+    <button class="chip" id="placesBtn" type="button">🌍 Places</button>
     <button class="chip" id="swimmerBtn" type="button">Menu</button>
     <button class="chip" id="viewBtn" type="button">View</button>
     <button class="chip phonechip" id="moreBtn" type="button" aria-label="Menu" aria-expanded="false">☰<b id="moreBadge" hidden></b></button></div>
@@ -1206,16 +1207,23 @@ for (const id of ['shopPanel', 'leaguePanel', 'questPanel', 'mapPanel', 'boatPan
 addEventListener('keyup', e => { const uk = e.key.toLowerCase(); keys[uk] = false; if (uk === 'f' || uk === 'j'){ gadgetHeld = false; flyHeld = false; }
   if (ocean?.workout?.k === 'mbar'){ if (uk === 'a' || uk === 'q') mbarKey('L', false); if (uk === 'd' || uk === 'e') mbarKey('R', false); } });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (typeof mbarBtn !== 'undefined'){ mbarBtn.L = mbarBtn.R = false; } });
-const ptr = { x:0, y:0, down:false, id: null }, touchPts = new Map(); let pinchD = 0;   // (fingers on the screen, for pinching)
+const ptr = { x:0, y:0, sx:0, sy:0, down:false, id: null, tapNudgeT: 0 }, touchPts = new Map(); let pinchD = 0;   // (fingers on the screen, for pinching)
 const mmHit = { x:-1e4, y:-1e4, r:0 };   // where the minimap is on screen: tapping it opens the full map
 const onMinimap = e => mode === 'ocean' && Math.hypot(e.clientX - mmHit.x, e.clientY - mmHit.y) < mmHit.r;
-cv.addEventListener('pointerdown', e => { if (building){ buildDrag = { x: e.clientX, y: e.clientY, moved: false }; try { cv.setPointerCapture(e.pointerId); } catch(_){} return; } if (onMinimap(e) && !paused){ initAudio(); openMap(); return; } initAudio(); touchPts.set(e.pointerId, [e.clientX, e.clientY]); pinchD = 0; if (touchPts.size > 1) return; ptr.down = true; ptr.id = e.pointerId; ptr.x = e.clientX; ptr.y = e.clientY; try{cv.setPointerCapture(e.pointerId);}catch(_){} });
+cv.addEventListener('pointerdown', e => { if (building){ buildDrag = { x: e.clientX, y: e.clientY, moved: false }; try { cv.setPointerCapture(e.pointerId); } catch(_){} return; } if (onMinimap(e) && !paused){ initAudio(); openMap(); return; } initAudio(); touchPts.set(e.pointerId, [e.clientX, e.clientY]); pinchD = 0; if (touchPts.size > 1) return; ptr.down = true; ptr.id = e.pointerId; ptr.x = ptr.sx = e.clientX; ptr.y = ptr.sy = e.clientY; try{cv.setPointerCapture(e.pointerId);}catch(_){} });
 cv.addEventListener('pointermove', e => { if (building && buildDrag){ const dx = e.clientX - buildDrag.x; if (Math.abs(dx) + Math.abs(e.clientY - buildDrag.y) > 6) buildDrag.moved = true; if (buildDrag.moved){ buildYaw += dx*.008; buildDrag.x = e.clientX; buildDrag.y = e.clientY; } return; } if (touchPts.has(e.pointerId)){ touchPts.set(e.pointerId, [e.clientX, e.clientY]); if (touchPts.size === 2){ const [a, b] = [...touchPts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinchD && d > 0) camZoom = clamp(camZoom*pinchD/d, ...zoomRange()); pinchD = d; return; } }   // two fingers: pinch to zoom
   if (e.pointerId !== ptr.id) return;
   if (ptr.down && playing() && !paused && camMode === 'first' && rideCam != null){ fpYaw = clamp(fpYaw + (e.clientX - ptr.x)*.006, -2.2, 2.2); fpLookP = clamp(fpLookP - (e.clientY - ptr.y)*.004, -.9, .7); }   // (on a ride: turn your head)
   if (ptr.down && playing() && !paused && camMode !== 'first'){ camHead += (e.clientX - ptr.x)*.007; const sw = camSweeps(); camPitch = clamp(camPitch + (e.clientY - ptr.y)*.004, sw ? -1.25 : -.55, sw ? 1.25 : .85); camHoldT = time + 1.5; }   // drag to look around (and up and down)
   ptr.x = e.clientX; ptr.y = e.clientY; cv.style.cursor = onMinimap(e) ? 'pointer' : ''; });
-const ptrUp = e => { touchPts.delete(e.pointerId); pinchD = 0; if (e.pointerId === ptr.id) ptr.down = false; };
+const ptrUp = e => {
+  const wasTap = e.pointerId === ptr.id && ptr.down && Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy) < 10;
+  touchPts.delete(e.pointerId); pinchD = 0; if (e.pointerId === ptr.id) ptr.down = false;
+  if (wasTap && !TOUCH_DEVICE && mode === 'ocean' && !paused && ocean && (ocean.landWalkT || 0) < 0.8 && time > (ptr.tapNudgeT || 0)) {
+    ptr.tapNudgeT = time + 3.5;
+    coach('Press Arrow keys (↑↓←→) or W A S D — or hold Run — to walk! Click 🌍 Places to travel.', 5);
+  }
+};
 cv.addEventListener('wheel', e => { if (!playing() || paused) return; e.preventDefault(); camZoom = clamp(camZoom*Math.exp(e.deltaY*.0012), ...zoomRange()); }, { passive: false });   // the mouse wheel (or two fingers on a trackpad) zooms
 cv.addEventListener('pointerup', e => { if (building && buildDrag){ if (!buildDrag.moved) buildTap(e.clientX, e.clientY); buildDrag = null; } });
 cv.addEventListener('pointerup', ptrUp); cv.addEventListener('pointercancel', ptrUp);
@@ -1306,6 +1314,7 @@ const gameArrows = () => mode === 'ocean' && (ocean?.workout?.k === 'golf' || oc
 function moveInput(){
   let x = stick.x, y = stick.y;
   if (!stick.active){ const arrows = camFollows() || gameArrows(); x = (keys.d || (arrows && keys.arrowright) ? 1 : 0) - (keys.a || (arrows && keys.arrowleft) ? 1 : 0); y = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0); }
+  if (!x && !y && diveBtnHeld && mode === 'ocean' && ocean?.onLand && !ocean.car && !ocean.vehicle && !ocean.workout) y = 1;   // holding Run on land walks/runs straight ahead!
   const m = Math.hypot(x, y); if (m > 1){ x /= m; y /= m; }
   return { x, y, m: Math.min(1, m) };
 }
@@ -2882,7 +2891,7 @@ function startOcean(){
   { const today = new Date().toDateString(); let got = 0, why = ''; if (!save.giftNov26){ save.giftNov26 = true; got += 250; why = 'A gift to spend on the Promenade'; } if (save.allowDay !== today){ save.allowDay = today; got += 50; why = why || 'Your daily allowance'; }   // (coins to spend: a one-time gift, and 50 every day you play)
     if (got){ save.coins = (save.coins || 0) + got; persist(); flushCloud(); setTimeout(() => banner(`💰 +${got} coins!`, why), 2500); } }
   ocean.teach = !save.tutorialDone; ocean.landWalkT = 0;
-  if (ocean.teach) coach(TOUCH_DEVICE ? 'Drag the stick to walk · drag anywhere to look around.' : 'Use W A S D to walk · drag to look around.', 5);
+  if (ocean.teach) coach(TOUCH_DEVICE ? 'Drag the stick to walk · drag anywhere to look · tap 🌍 Places to travel.' : 'Use Arrow keys (↑↓←→) or W A S D to walk · drag to look · click 🌍 Places to travel.', 6);
   visitArrive();   /* came from a trip link: go to that place */
 }
 const OCEAN_HELLO = 'Real-size Santa Monica. Go explore!';
@@ -24477,7 +24486,7 @@ function morePop(open){ const pop = $('morePop'); open = open ?? pop.hidden; pop
   const vw = camMode === 'first' ? 'your eyes' : 'God view';
   const items = [];
   if (STANDALONE && !account) items.push(['👤', 'Sign in / Save progress', 'signInBtn']);
-  items.push(...[['👁️', `View: ${vw}`, 'viewBtn'], ['☰', 'Menu: go somewhere, settings', 'swimmerBtn']].filter(([, , id]) => !$(id).hidden));
+  items.push(...[['🌍', 'Places: teleport anywhere', 'placesBtn'], ['👁️', `View: ${vw}`, 'viewBtn'], ['☰', 'Menu: settings & more', 'swimmerBtn']].filter(([, , id]) => !$(id).hidden));
   pop.innerHTML = `<div class="mpcoins"><span class="coin" aria-hidden="true"></span>${(save.coins || 0).toLocaleString()} coins</div>` + items.map(([e, n, id, b]) => `<button type="button" role="menuitem" data-for="${id}"><span>${e}</span>${htmlText(n)}${b ? `<b>${b}</b>` : ''}</button>`).join(''); }
 $('moreBtn').onclick = e => { e.stopPropagation(); initAudio(); morePop(); };
 $('morePop').addEventListener('click', e => { const b = e.target.closest('[data-for]'); if (!b) return; e.stopPropagation(); morePop(false); $(b.dataset.for).click(); });
@@ -24485,7 +24494,9 @@ document.addEventListener('pointerdown', e => { if (!$('morePop').hidden && !e.t
 document.querySelectorAll('[data-shark]').forEach(b => b.onclick = () => { save.sharkMode = b.dataset.shark; persist(); flushCloud(); renderPanel(); sfx(700, .08, 'triangle');
   if (ocean && save.sharkMode === 'friendly') for (const s of ocean.sharks) if (s.state !== 'patrol'){ s.state = 'retreat'; s.t = 0; } });
 $('resumeBtn').onclick = closePanel;
-$('goBtn').onclick = () => { closePanel(); openBooth(null); $('boothPanel').querySelector('.kicker').textContent = '🧭 Go somewhere'; $('boothPanel').querySelector('.explain').textContent = 'Pick a place and zap, you\'re there. (Teleports do this too.)'; };
+const openPlacesMenu = () => { coach(''); closePanel(); openBooth(null); $('boothPanel').querySelector('.kicker').textContent = '🧭 Go somewhere'; $('boothPanel').querySelector('.explain').textContent = 'Pick a place and zap, you\'re there. (Teleports do this too.)'; };
+$('goBtn').onclick = openPlacesMenu;
+$('placesBtn').onclick = () => { initAudio(); openPlacesMenu(); };
 $('exitBtn').onclick = () => { persist(); flushCloud(); setMode('title'); titleNote(account ? 'Saved to your account.' : 'Saved on this device.'); };
 
 { const d = $('diveBtn'), on = v => { diveBtnHeld = v; d.classList.toggle('on', v); };

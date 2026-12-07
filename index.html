@@ -7146,7 +7146,7 @@ function packBld(pk, x, y){ const L = pk.cells.get(Math.floor(x/25) + ',' + Math
 function placeWalkH(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt(P, x, y); if (!pk) return -6; if (!pk.data){ loadPack(pk); return 60; }
   const pr = packRoomAt(pk, x, y, false); if (pr){ const [d] = roomDW(pr, x, y); return (d > 0 || (pr.mv2Story && walkRef > pr.floor + 1.9)) ? packRoomH(pr, x, y) : packGround(pk, x, y); }
   let h = packGround(pk, x, y); const b = packBld(pk, x, y); if (b && b.top > h) h = b.top;
-  for (const d of pk.decks || []) if (inPoly(d.p, x, y) && !(d.h - h > 2.2 && walkRef < d.h - 1.2)) h = Math.max(h, d.h);
+  for (const d of pk.decks || []) if (inPoly(d.p, x, y)){ const dh = typeof d.h === 'function' ? d.h(x, y) : d.h; if (!(dh - h > 2.2 && walkRef < dh - 1.2)) h = Math.max(h, dh); }
   return h; }
 function placeName(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt(P, x, y); if (!pk?.data) return P.name;
   const pr = packRoomAt(pk, x, y, true); if (pr) return pr.nj && pr.name !== pr.nj ? `${pr.name} · ${pr.nj}` : pr.name;

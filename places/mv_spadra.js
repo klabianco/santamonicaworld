@@ -83,9 +83,9 @@ function addSolidBox(pk, lot, r0, r1, d0, d1, hTop) {
   }
 }
 
-function addWalkDeck(pk, lot, r0, r1, d0, d1, hRel) {
+function addWalkDeck(pk, lot, r0, r1, d0, d1, hRelOrFn) {
   const poly = [lot.pt(r0, d0), lot.pt(r1, d0), lot.pt(r1, d1), lot.pt(r0, d1)];
-  (pk.decks || (pk.decks = [])).push({ p: poly, h: lot.baseY + hRel });
+  (pk.decks || (pk.decks = [])).push({ p: poly, h: typeof hRelOrFn === 'function' ? hRelOrFn : lot.baseY + hRelOrFn });
 }
 
 function lotBox(THREE, lot, r0, r1, d0, d1, h0, h1, mat) {
@@ -591,8 +591,8 @@ function addGiantBulbSculpture(THREE, grp, g, lot, api, r, d, h0, colorHex, rgbS
     new THREE.Vector2(0.32, 0.42), new THREE.Vector2(0.24, 0.68),
     new THREE.Vector2(0.12, 0.88), new THREE.Vector2(0.0, 0.98),
   ];
-  const bulb = new THREE.Mesh(new THREE.LatheGeometry(pts, 16), glowMat);
-  const pBlb = lot.p3(r, d, h0 + 0.42); bulb.position.set(pBlb[0], pBlb[1], pBlb[2]); grp.add(bulb);
+  const bulb = new THREE.Mesh(new THREE.LatheGeometry(pts, 16), glowMat.clone());
+  const pBlb = lot.p3(r, d, h0 + 0.42); bulb.position.set(pBlb[0], pBlb[1], pBlb[2]); g.add(bulb);
   const poolTex = makeLightPoolTex(api, rgbStr);
   const poolMat = new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false });
   poolMats.push({ mat: poolMat, nightOp: 0.72 });
@@ -600,6 +600,7 @@ function addGiantBulbSculpture(THREE, grp, g, lot, api, r, d, h0, colorHex, rgbS
   const pp = lot.p3(r, d, h0 + 0.03); pool.position.set(pp[0], pp[1], pp[2]); pool.rotation.x = -Math.PI / 2; g.add(pool);
   lights.pushStatic(lot.p3(r, d, h0 + 0.84), colorHex, 1.35);
   lights.pushAnim(lot.p3(r, d, h0 + 1.10), 0xffffff, 'twinkle', r, h0, r * 1.1);
+  return { bulb, pool, r, d, h0, colorHex, pt: lot.pt(r, d) };
 }
 
 /* ---------- Slender Candy-Cane Arch w/ Vertical Legs + Rounded Dome & Hanging C9 Bulbs (030533616_10.jpg!) ---------- */
@@ -1107,14 +1108,12 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
 
   const relG = (r, d) => api.packGround(pk, ...lot.pt(r, d)) - lot.baseY;
 
-  // Sidewalk & curb strip along Spadra Lane following the real rising Mission Viejo slope (always crisp concrete!)
+  // Sidewalk & curb strip along Spadra Lane following the real rising Mission Viejo slope (12 smooth segments so visual concrete matches the walkable ramp!)
   grp.add(lotBox(THREE, lot, -1.6, 9.5, 3.85, 5.6, -0.9, 0.05, mats.concrete));
-  addWalkDeck(pk, lot, -1.6, 9.5, 3.85, 5.6, 0.05);
-  for (let si = 0; si < 6; si++) {
-    const ra = -1.6 - (si + 1) * 2.15, rb = -1.6 - si * 2.15;
+  for (let si = 0; si < 12; si++) {
+    const ra = -1.6 - (si + 1) * 1.12, rb = -1.6 - si * 1.12;
     const hs = Math.max(0.05, relG((ra + rb) * 0.5, 4.75) + 0.08);
     grp.add(lotBox(THREE, lot, ra, rb, 3.85, 5.6, -0.9, hs, mats.concrete));
-    addWalkDeck(pk, lot, ra, rb, 3.85, 5.6, hs);
   }
   // Real red-and-white candy-cane painted curb along the sidewalk tunnel + "25022" curb address! (PXL_20261129_024625835_02.jpg!)
   for (let i = 0; i < 28; i++) {
@@ -1126,7 +1125,6 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
 
   // Wide concrete driveway on RIGHT half (r = -1.5..+6.2, d = 5.2..15.0)
   grp.add(lotBox(THREE, lot, -1.5, 6.2, 5.2, 15.0, -1.1, 0.07, mats.concrete));
-  addWalkDeck(pk, lot, -1.5, 6.2, 5.0, 14.8, 0.08);
   for (const dJ of [8.2, 11.4]) grp.add(lotBox(THREE, lot, -1.45, 6.15, dJ - 0.02, dJ + 0.02, 0.065, 0.08, mats.stoneWall));
   // Real RED CARPET leading straight up the right driveway into Santa's Workshop (024625835_02.jpg!)
   grp.add(lotBox(THREE, lot, 3.05, 4.05, 5.8, 11.2, 0.07, 0.095, mats.redCarpet));
@@ -1148,22 +1146,47 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
   grp.add(lotBox(THREE, lot, -1.85, -1.48, 5.36, 12.62, lawnH, lawnH + 0.06, mats.creamTrim));
   // Terraced left front lawn
   grp.add(lotBox(THREE, lot, -13.0, -1.5, 5.6, 16.2, -1.2, lawnH, mats.lawn));
-  addWalkDeck(pk, lot, -12.8, -1.6, 5.6, 15.8, lawnH);
   // Real 3 white concrete front steps at the BACK-LEFT of the driveway leading up to the front-door walkway (025030463_01.jpg & 030533616_06.jpg!)
   for (let st = 0; st < 3; st++) {
     const d0 = 11.45 + st * 0.48, d1 = d0 + 0.52;
     const hStep = 0.08 + ((st + 1) / 3) * (lawnH - 0.05);
     grp.add(lotBox(THREE, lot, -1.52, -0.32, d0, d1, 0.06, hStep, mats.concrete));
-    addWalkDeck(pk, lot, -1.52, -0.32, d0, d1, hStep);
   }
   grp.add(lotBox(THREE, lot, -2.5, -1.4, 12.6, 13.4, 0.06, lawnH * 0.62, mats.concrete));
-  addWalkDeck(pk, lot, -2.5, -1.4, 12.6, 13.4, lawnH * 0.62);
   grp.add(lotBox(THREE, lot, -2.5, -1.4, 13.3, 14.1, 0.06, lawnH * 0.90, mats.concrete));
-  addWalkDeck(pk, lot, -2.5, -1.4, 13.3, 14.1, lawnH * 0.90);
   // Concrete front-door walkway with expansion joints running from the top of the steps straight to the double plaid front doors! (025128474.MP.jpg!)
   grp.add(lotBox(THREE, lot, -3.4, -1.6, 12.2, 16.0, lawnH - 0.02, lawnH + 0.05, mats.concrete));
   for (const dJ of [13.2, 14.3, 15.3]) grp.add(lotBox(THREE, lot, -3.38, -1.62, dJ - 0.015, dJ + 0.015, lawnH + 0.045, lawnH + 0.055, mats.stoneWall));
-  addWalkDeck(pk, lot, -3.4, -1.6, 12.2, 16.0, lawnH + 0.05);
+
+  // UNIFIED SEAMLESS CONTINUOUS WALKABLE SURFACE across the ENTIRE Spadra display!
+  // Zero discrete deck-edge cliffs so players can walk freely through all 10 sidewalk arches,
+  // onto the driveway & red carpet, up the concrete steps to the plaid front doors, and around the terraced lawn!
+  {
+    const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const hDrive = lot.baseY + 0.08;
+    const hLawn = lot.baseY + lawnH + 0.05;
+    addWalkDeck(pk, lot, -15.6, 9.6, 1.4, 16.1, (x, y) => {
+      const vx = x - lot.sx, vy = y - lot.sy;
+      const r = vx * lot.rx + vy * lot.ry;
+      const d = vx * lot.dx + vy * lot.dy;
+      const gReal = api.packGround(pk, x, y);
+      // Smooth sidewalk height following Mission Viejo's natural street slope (never discrete slabs!)
+      const hSide = lot.baseY + Math.max(0.05, api.packGround(pk, ...lot.pt(r, 4.75)) - lot.baseY + 0.08);
+      // Smooth outer-perimeter fade so stepping off street/left/right edges has 0 mm discontinuity
+      const uCurb = sm(1.5, 3.85, d);
+      const uSideL = sm(-15.5, -13.2, r);
+      const uSideR = sm(9.5, 6.4, r);
+      const uEnv = uCurb * uSideL * uSideR;
+      // Blend sidewalk (d <= 5.5) -> driveway (right) or terraced lawn (left) or concrete steps (center-back)
+      const uInYard = sm(5.3, 7.6, d);
+      const uLeft = sm(-0.4, -2.8, r);
+      const uSteps = sm(10.4, 13.4, d) * sm(0.4, -1.6, r);
+      const hRight = hSide + (hDrive - hSide) * sm(4.0, 5.6, d);
+      const hBack = Math.max(hRight, hRight + (hLawn - hRight) * Math.max(uInYard * uLeft, uSteps));
+      const target = d < 4.0 ? hSide : hBack;
+      return gReal + (target - gReal) * uEnv;
+    });
+  }
   // Side lawn strip right of driveway + lit parkway shrubs (spadra_sv_front.jpg!)
   grp.add(lotBox(THREE, lot, 6.2, 9.5, 5.4, 15.5, -1.2, 0.06, mats.lawn));
   for (const [rs, ds, rad] of [[7.5, 8.8, 0.78], [8.5, 9.2, 0.68], [7.8, 12.2, 0.86], [8.7, 13.0, 0.74]]) {
@@ -1241,18 +1264,23 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
   for (const rUp of [-0.95, 0.35, 2.10, 3.85, 5.15]) {
     grp.add(lotBox(THREE, lot, rUp - 0.12, rUp + 0.12, 15.36, 15.58, 5.02, 5.18, mats.dark));
   }
-  // Giant glowing RED CHRISTMAS BELL with shimmering icy-white chandelier tassel hanging under the garage/porch eave beside the steps! (030533616_01.jpg!)
+  // Giant glowing RED CHRISTMAS BELL in a swinging 3D pivot with shimmering icy-white chandelier tassel beside the steps! (030533616_01.jpg!)
+  const bellPivot = new THREE.Group();
   {
-    const rb = -0.62, db = 13.85, hb = 2.18;
+    const rb = -0.62, db = 13.85, hb = 2.38;
+    const pTop = lot.p3(rb, db, hb);
+    bellPivot.position.set(pTop[0], pTop[1], pTop[2]);
+    bellPivot.rotation.y = lot.rotY;
     const bell = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.38, 12), mats.bulbRed);
-    const pBl = lot.p3(rb, db, hb); bell.position.set(pBl[0], pBl[1], pBl[2]); grp.add(bell);
+    bell.position.y = -0.20; bellPivot.add(bell);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.035, 6, 14), mats.gold);
-    rim.position.set(pBl[0], pBl[1] - 0.18, pBl[2]); rim.rotation.x = Math.PI / 2; grp.add(rim);
+    rim.position.y = -0.38; rim.rotation.x = Math.PI / 2; bellPivot.add(rim);
     const clap = new THREE.Mesh(new THREE.SphereGeometry(0.06, 7, 5), mats.gold);
-    clap.position.set(pBl[0], pBl[1] - 0.22, pBl[2]); grp.add(clap);
+    clap.position.y = -0.42; bellPivot.add(clap);
+    g.add(bellPivot);
     for (let k = 0; k < 6; k++) {
       const a = (k / 6) * Math.PI * 2;
-      lights.addLine(rb + Math.cos(a) * 0.20, db + Math.sin(a) * 0.20, hb - 0.18, rb + Math.cos(a) * 0.22, db + Math.sin(a) * 0.22, hb - 0.62, 0.14, 0xd8f4ff, 'twinkle');
+      lights.addLine(rb + Math.cos(a) * 0.20, db + Math.sin(a) * 0.20, hb - 0.38, rb + Math.cos(a) * 0.22, db + Math.sin(a) * 0.22, hb - 0.82, 0.14, 0xd8f4ff, 'twinkle');
     }
   }
 
@@ -1496,13 +1524,15 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
   // A) THE 4 GIANT C9 BULBS IN A TIGHT ROW RIGHT ON THE DRIVEWAY APRON IN FRONT OF THE TRAIN!
   //    Exact left-to-right color order from video: RED, BLUE, ORANGE, YELLOW!
   const drivewayBulbs = [
-    [-0.10, 5.75, 0.08, 0xff2842, '255, 50, 75', mats.bulbRed],
-    [0.68, 5.75, 0.08, 0x2288ff, '40, 145, 255', mats.bulbBlue],
-    [1.46, 5.75, 0.08, 0xff7718, '255, 125, 30', mats.bulbOrange],
-    [2.24, 5.75, 0.08, 0xffdf2b, '255, 220, 50', mats.bulbYellow],
+    [-0.10, 5.75, 0.08, 0xff2842, '255, 50, 75', mats.bulbRed, 523.25],   // C5
+    [0.68, 5.75, 0.08, 0x2288ff, '40, 145, 255', mats.bulbBlue, 659.25],  // E5
+    [1.46, 5.75, 0.08, 0xff7718, '255, 125, 30', mats.bulbOrange, 783.99],// G5
+    [2.24, 5.75, 0.08, 0xffdf2b, '255, 220, 50', mats.bulbYellow, 1046.5],// C6
   ];
-  for (const [rB, dB, hB, hex, rgbStr, bMat] of drivewayBulbs) {
-    addGiantBulbSculpture(THREE, grp, g, lot, api, rB, dB, hB, hex, rgbStr, bMat, mats, lights, nightPools);
+  const musicalBulbs = [];
+  for (const [rB, dB, hB, hex, rgbStr, bMat, freq] of drivewayBulbs) {
+    const rec = addGiantBulbSculpture(THREE, grp, g, lot, api, rB, dB, hB, hex, rgbStr, bMat, mats, lights, nightPools);
+    musicalBulbs.push({ ...rec, freq, pulse: 0, cool: 0 });
   }
   // Sparkling multicolor mini-light garland snaking around the teal bases of the 4 giant C9 bulbs! (025030463_04.jpg!)
   lights.addLine(-0.42, 5.46, 0.14, 2.56, 5.46, 0.14, 0.18, i => MULTI_PAL[i % MULTI_PAL.length], 'twinkle');
@@ -2213,17 +2243,320 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
     animPts.frustumCulled = false; g.add(animPts);
   }
 
+  // =========================================================================
+  // 10. REAL-LIFE SPADRA INTERACTIVE EXPERIENCES!
+  //     Everything visitors do in real life: Musical Giant Bulbs, Model Train
+  //     Whistle & Turbo, Sleigh Photo-Op, Santa's Workshop Gifts, Mail Letter
+  //     to Santa, 88.3 FM Light-Show Switcher, Snow Machine Bell & Doorbell!
+  // =========================================================================
+  // Reusable 3D Sparkle Burst Pool (1 lightweight draw call for all celebrations!)
+  const BURST_N = api.LOWMEM ? 28 : 48;
+  const burstPos = new Float32Array(BURST_N * 3);
+  const burstCol = new Float32Array(BURST_N * 3);
+  const burstVel = Array.from({ length: BURST_N }, () => ({ vx: 0, vy: 0, vz: 0, life: 0, max: 1 }));
+  const burstGeo = new THREE.BufferGeometry();
+  burstGeo.setAttribute('position', new THREE.BufferAttribute(burstPos, 3));
+  burstGeo.setAttribute('color', new THREE.BufferAttribute(burstCol, 3));
+  const burstPts = new THREE.Points(burstGeo, new THREE.PointsMaterial({
+    map: glowTex, vertexColors: true, size: 0.48, sizeAttenuation: true,
+    transparent: true, opacity: 0.98, depthWrite: false, blending: THREE.AdditiveBlending,
+  }));
+  burstPts.frustumCulled = false; burstPts.visible = false; g.add(burstPts);
+  let burstActive = false;
+  const spawnBurst = (rB, dB, hB, hexArr = [0xffe566, 0xff4466, 0x44ddff, 0x44ff88]) => {
+    const p0 = lot.p3(rB, dB, hB);
+    const c = new THREE.Color();
+    for (let i = 0; i < BURST_N; i++) {
+      burstPos[i * 3] = p0[0]; burstPos[i * 3 + 1] = p0[1]; burstPos[i * 3 + 2] = p0[2];
+      const a = Math.random() * Math.PI * 2, spd = 1.2 + Math.random() * 2.8;
+      burstVel[i] = { vx: Math.cos(a) * spd, vy: 1.8 + Math.random() * 2.8, vz: Math.sin(a) * spd, life: 1.0 + Math.random() * 0.6, max: 1.6 };
+      c.setHex(hexArr[i % hexArr.length]);
+      burstCol[i * 3] = c.r; burstCol[i * 3 + 1] = c.g; burstCol[i * 3 + 2] = c.b;
+    }
+    burstGeo.attributes.position.needsUpdate = true;
+    burstGeo.attributes.color.needsUpdate = true;
+    burstPts.visible = true; burstActive = true;
+  };
+
+  // Animated 3D Flying Letter to Santa (arcs into the NORTH POLE EXPRESS POST mailbox!)
+  const letterGrp = new THREE.Group();
+  letterGrp.add(new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.025, 0.18), mats.snowGlow));
+  const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.035, 8), mats.redGlow);
+  wax.position.y = 0.01; letterGrp.add(wax);
+  letterGrp.visible = false; g.add(letterGrp);
+  const letterAnim = { active: false, u: 0, p0: [0, 0, 0], p1: lot.p3(-1.59, 5.59, 1.12) };
+
+  // Interactive runtime state
+  const SHOW_NAMES = ['✨ Classic Spadra Gold & Ice', '🍬 Candy Cane Red & White Chase', '🌈 Rainbow Party Finale!', '❄️ Frozen Aurora Blue'];
+  const WORKSHOP_GIFTS = ['🍬 Golden Candy Cane', '🚂 North Pole Tin Train', '⛄ Plush Snowman', '🍪 Fresh Gingerbread Cookie', '☕ Spiced Hot Cocoa'];
+  const IX = {
+    showMode: 0,
+    trainBoost: 0,
+    trainAng: 0,
+    skaterAng: 0,
+    snowBlast: 0,
+    bellSwing: 0,
+    faceExcite: 0,
+    giftIdx: 0,
+    done: new Set(),
+    activeHotspot: null,
+    btn: null,
+    keyBound: false,
+  };
+
+  // Helper to play a multi-note holiday melody cleanly via api.sfx
+  const playNotes = (notes) => {
+    for (const [delayMs, freq, dur, wave = 'triangle', gain = 0.07] of notes) {
+      setTimeout(() => { try { api.sfx(freq, dur, wave, gain); } catch (_) {} }, delayMs);
+    }
+  };
+
+  // 7 Tappable / [E] Real-Life Interactive Stations (plus 4 auto-play Musical Giant C9 Bulbs!)
+  const HOTSPOTS = [
+    {
+      id: 'train', r: 1.05, d: 6.75, h: 0.11, rad: 2.35, color: 0xffd866,
+      label: '🚂 Blow Train Whistle & Turbo Boost',
+      run() {
+        IX.trainBoost = 9.0;
+        IX.faceExcite = 5.0;
+        playNotes([[0, 392, 0.24, 'sawtooth', 0.05], [0, 494, 0.24, 'triangle', 0.05], [260, 392, 0.38, 'sawtooth', 0.05], [260, 523, 0.38, 'triangle', 0.05]]);
+        spawnBurst(1.05, 8.25, 1.35, [0xffe566, 0xffffff, 0xff5566]);
+        api.banner('🚂 Choo-Choo! Express Train Turbo!', 'Model train & Alpine pond skaters boosted for 9s!');
+      },
+    },
+    {
+      id: 'sleigh', r: 4.18, d: 9.75, h: 0.11, rad: 2.25, color: 0xff4466,
+      label: "🛷 Sit in Santa's Sleigh & Snap Photo",
+      run() {
+        const [sx2, sy2] = lot.pt(4.38, 10.55);
+        api.teleportLocal(pk.place, sx2, sy2, stop.viewAng - 0.35);
+        playNotes([[0, 1568, 0.07, 'sine', 0.06], [80, 1760, 0.07, 'sine', 0.06], [160, 2093, 0.12, 'sine', 0.07], [280, 2637, 0.16, 'triangle', 0.06]]);
+        spawnBurst(4.38, 10.55, 1.25, [0xffffff, 0xffe888, 0xff4466]);
+        api.banner("📸 Click! Santa's Sleigh Photo Op!", 'Ho Ho Ho from 25022 Spadra Lane! Walk anytime to hop out');
+      },
+    },
+    {
+      id: 'workshop', r: 3.55, d: 10.75, h: 0.11, rad: 1.95, color: 0xff77dd,
+      label: "🎁 Visit Santa's Workshop",
+      run() {
+        const gift = WORKSHOP_GIFTS[IX.giftIdx++ % WORKSHOP_GIFTS.length];
+        playNotes([[0, 523, 0.12], [110, 659, 0.12], [220, 784, 0.14], [340, 1047, 0.28]]);
+        spawnBurst(3.55, 11.15, 1.45, [0xff66cc, 0x55ccff, 0xffe866, 0x44ff88]);
+        api.banner(`🎁 Santa's Workshop Gift: ${gift}!`, "The elves waved from inside Santa's Workshop!");
+      },
+    },
+    {
+      id: 'mailbox', r: -1.35, d: 5.55, h: 0.11, rad: 2.05, color: 0xff3b55,
+      label: '📬 Mail Wish-List Letter to Santa',
+      run(pl) {
+        letterAnim.active = true; letterAnim.u = 0;
+        const pStart = pl?.x != null ? lot.p3(-0.7, 5.2, 1.15) : lot.p3(-0.9, 5.2, 1.15);
+        letterAnim.p0 = pStart;
+        letterGrp.visible = true;
+        playNotes([[0, 587, 0.10], [100, 740, 0.10], [200, 880, 0.12], [310, 1175, 0.25]]);
+        spawnBurst(-1.55, 5.59, 1.28, [0xffe566, 0xff3344, 0xffffff]);
+        api.banner('📬 Letter Mailed to the North Pole!', 'Special Delivery dropped in the North Pole Express Post!');
+      },
+    },
+    {
+      id: 'radio', r: -1.15, d: 6.85, h: 0.11, rad: 1.95, color: 0x66ddff,
+      label: '📻 Switch 88.3 FM Light Show',
+      run() {
+        IX.showMode = (IX.showMode + 1) % SHOW_NAMES.length;
+        IX.faceExcite = 7.0;
+        playNotes([[0, 440, 0.08], [90, 554, 0.08], [180, 659, 0.10], [280, 880, 0.24]]);
+        spawnBurst(-1.45, 6.65, 1.15, [0x66ddff, 0xffe566, 0x44ff88]);
+        api.banner(`📻 88.3 FM · ${SHOW_NAMES[IX.showMode]}`, 'Look up at the 6 mega-trees & singing face-trees!');
+      },
+    },
+    {
+      id: 'bell', r: -1.10, d: 12.6, h: lawnH * 0.65, rad: 2.25, color: 0x88e8ff,
+      label: '❄️ Ring Porch Bell & Blast Snow Machine',
+      run() {
+        IX.bellSwing = 1.0;
+        IX.snowBlast = 10.0;
+        playNotes([[0, 1047, 0.18, 'sine', 0.07], [150, 1318, 0.22, 'sine', 0.07], [300, 1568, 0.34, 'sine', 0.08]]);
+        spawnBurst(-0.62, 13.85, 2.05, [0xd8f6ff, 0x66ccff, 0xffffff, 0xffe566]);
+        api.banner('❄️ Rooftop Snow Machine Blasting!', 'Jingle bell rung — winter flurries cranked to 3x!');
+      },
+    },
+    {
+      id: 'doorbell', r: -2.53, d: 15.05, h: lawnH + 0.08, rad: 2.15, color: 0xffd255,
+      label: '🔔 Ring Gift-Wrapped Front Doorbell',
+      run() {
+        IX.faceExcite = 6.0;
+        // Real "Jingle Bells" phrase: E5 E5 E5 | E5 G5 C5 D5 E5!
+        playNotes([
+          [0, 659.25, 0.14], [170, 659.25, 0.14], [340, 659.25, 0.28],
+          [660, 659.25, 0.14], [830, 783.99, 0.14], [1000, 523.25, 0.14], [1170, 587.33, 0.14], [1340, 659.25, 0.40],
+        ]);
+        spawnBurst(-2.53, 15.65, lawnH + 1.35, [0xff3344, 0x22ee66, 0xffe566, 0xffffff]);
+        api.banner('🎄 Merry Christmas from 25022 Spadra Lane!', 'Thanks for visiting Christmas on Spadra · Tune to 88.3 FM!');
+      },
+    },
+  ];
+
+  // Subtle glowing interactive ground rings at each real-life Spadra station
+  for (const hs of HOTSPOTS) {
+    hs.pt = lot.pt(hs.r, hs.d);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.42, 0.56, 20),
+      new THREE.MeshBasicMaterial({ color: hs.color, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })
+    );
+    const pR = lot.p3(hs.r, hs.d, hs.h);
+    ring.position.set(pR[0], pR[1], pR[2]); ring.rotation.x = -Math.PI / 2;
+    g.add(ring); hs.ring = ring;
+  }
+
+  const triggerHotspot = (hs, pl) => {
+    if (!hs) return;
+    IX.done.add(hs.id);
+    hs.run(pl);
+    if (IX.done.size === HOTSPOTS.length && !IX.allBannered) {
+      IX.allBannered = true;
+      setTimeout(() => api.banner('🌟 Spadra Explorer Complete! (7/7)', 'You tried every real-life holiday activity at 25022 Spadra Lane!'), 2200);
+    }
+  };
+
+  // Floating glowing bottom-center action button (works with Tap/Click AND [E] key!)
+  const ensureActionBtn = () => {
+    if (IX.btn || typeof document === 'undefined') return IX.btn;
+    let el = document.getElementById('spadra-act-btn');
+    if (!el) {
+      el = document.createElement('button');
+      el.id = 'spadra-act-btn';
+      el.type = 'button';
+      el.style.cssText = [
+        'position:fixed;left:50%;bottom:164px;transform:translateX(-50%);z-index:26;',
+        'padding:11px 20px;border-radius:999px;border:2px solid rgba(255,226,130,0.85);',
+        'background:linear-gradient(135deg,rgba(165,24,42,0.94),rgba(20,42,68,0.95));',
+        'color:#fffdf6;font:700 15px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;',
+        'box-shadow:0 8px 26px rgba(0,0,0,0.45),0 0 18px rgba(255,214,102,0.45);',
+        'cursor:pointer;display:none;align-items:center;gap:10px;white-space:nowrap;',
+        'backdrop-filter:blur(6px);transition:transform 0.12s ease;',
+      ].join('');
+      document.body.appendChild(el);
+    }
+    el.onclick = (ev) => {
+      ev.stopPropagation();
+      if (IX.activeHotspot) triggerHotspot(IX.activeHotspot, api.player);
+    };
+    if (!IX.keyBound) {
+      IX.keyBound = true;
+      window.addEventListener('keydown', (ev) => {
+        if (ev.repeat) return;
+        const k = (ev.key || '').toLowerCase();
+        if (k === 'e' && IX.activeHotspot && !api.player?.paused && api.player?.placeId === 'mv_christmas') {
+          triggerHotspot(IX.activeHotspot, api.player);
+        }
+      });
+    }
+    IX.btn = el;
+    return el;
+  };
+  const hideActionBtn = () => { if (IX.btn) IX.btn.style.display = 'none'; IX.activeHotspot = null; };
+
   const _c = { r: 0, g: 0, b: 0 };
 
   return {
     lot,
     modelTrain,
+    hotspots: HOTSPOTS,
+    musicalBulbs,
+    hideActionBtn,
+    trigger(id) {
+      const hs = HOTSPOTS.find(h => h.id === id);
+      if (hs) { triggerHotspot(hs, api.player); return true; }
+      return false;
+    },
+    getState() {
+      return { showMode: IX.showMode, trainBoost: IX.trainBoost, snowBlast: IX.snowBlast, done: [...IX.done], activeId: IX.activeHotspot?.id || null };
+    },
     step(dt, t, nightOn, pl) {
-      if (pl?.x != null && Math.hypot(pl.x - lot.sx, pl.y - lot.sy) > 160) return;
+      const distHome = pl?.x != null ? Math.hypot(pl.x - lot.sx, pl.y - lot.sy) : 999;
+      if (distHome > 160) { hideActionBtn(); return; }
+
+      if (IX.trainBoost > 0) IX.trainBoost = Math.max(0, IX.trainBoost - dt);
+      if (IX.snowBlast > 0) IX.snowBlast = Math.max(0, IX.snowBlast - dt);
+      if (IX.bellSwing > 0) IX.bellSwing = Math.max(0, IX.bellSwing - dt * 0.42);
+      if (IX.faceExcite > 0) IX.faceExcite = Math.max(0, IX.faceExcite - dt);
+
+      // Swing the 3D red Christmas bell when rung!
+      bellPivot.rotation.z = IX.bellSwing > 0 ? Math.sin(t * 14.0) * 0.48 * IX.bellSwing : Math.sin(t * 1.4) * 0.03;
+
+      // Update 4 Auto-Play Musical Giant C9 Bulbs on the driveway apron!
+      for (const mb of musicalBulbs) {
+        if (mb.cool > 0) mb.cool = Math.max(0, mb.cool - dt);
+        if (mb.pulse > 0) mb.pulse = Math.max(0, mb.pulse - dt * 2.6);
+        if (pl?.x != null && mb.cool <= 0 && Math.hypot(pl.x - mb.pt[0], pl.y - mb.pt[1]) < 1.25) {
+          mb.cool = 0.85; mb.pulse = 1.0;
+          try { api.sfx(mb.freq, 0.24, 'triangle', 0.08); } catch (_) {}
+          spawnBurst(mb.r, mb.d, mb.h0 + 1.15, [mb.colorHex, 0xffffff, 0xffe566]);
+        }
+        const sc = 1.0 + mb.pulse * 0.24;
+        mb.bulb.scale.set(sc, sc, sc);
+        mb.bulb.material.emissiveIntensity = 0.92 + mb.pulse * 1.35;
+      }
+
+      // Check proximity to the 7 real-life Spadra interactive stations & show/hide floating action button!
+      let nearest = null, bestD = 1e9;
+      for (const hs of HOTSPOTS) {
+        const sc = 0.92 + 0.14 * Math.sin(t * 3.8 + hs.r);
+        hs.ring.scale.set(sc, sc, 1);
+        hs.ring.material.opacity = nightOn ? (IX.done.has(hs.id) ? 0.34 : 0.72) : 0.45;
+        if (pl?.x != null && !pl.paused) {
+          const dd = Math.hypot(pl.x - hs.pt[0], pl.y - hs.pt[1]);
+          if (dd < hs.rad && dd < bestD) { bestD = dd; nearest = hs; }
+        }
+      }
+      if (nearest && !pl?.paused && distHome < 45) {
+        const btn = ensureActionBtn();
+        IX.activeHotspot = nearest;
+        if (btn) {
+          const badge = `<span style="background:rgba(255,226,130,0.22);border:1px solid rgba(255,226,130,0.65);border-radius:6px;padding:2px 6px;font-size:12px;">E</span>`;
+          const prog = `<span style="opacity:0.82;font-size:12px;font-weight:600;">${IX.done.size}/${HOTSPOTS.length}</span>`;
+          const html = `${badge}<span>${nearest.label}</span>${prog}`;
+          if (btn.innerHTML !== html) btn.innerHTML = html;
+          btn.style.display = 'flex';
+        }
+      } else {
+        hideActionBtn();
+      }
+
+      // Animate 3D Flying Letter to Santa into the NORTH POLE EXPRESS POST mailbox!
+      if (letterAnim.active) {
+        letterAnim.u += dt * 1.15;
+        if (letterAnim.u >= 1) {
+          letterAnim.active = false; letterGrp.visible = false;
+        } else {
+          const u = letterAnim.u, p0 = letterAnim.p0, p1 = letterAnim.p1;
+          letterGrp.position.set(p0[0] + (p1[0] - p0[0]) * u, p0[1] + (p1[1] - p0[1]) * u + Math.sin(u * Math.PI) * 0.85, p0[2] + (p1[2] - p0[2]) * u);
+          letterGrp.rotation.y = u * Math.PI * 3;
+          letterGrp.rotation.x = Math.sin(u * Math.PI) * 0.6;
+        }
+      }
+
+      // Animate 3D Celebration Sparkle Burst Pool!
+      if (burstActive) {
+        let alive = 0;
+        for (let i = 0; i < BURST_N; i++) {
+          const v = burstVel[i];
+          if (v.life <= 0) continue;
+          v.life -= dt;
+          v.vy -= 4.2 * dt;
+          burstPos[i * 3] += v.vx * dt;
+          burstPos[i * 3 + 1] += v.vy * dt;
+          burstPos[i * 3 + 2] += v.vz * dt;
+          if (v.life > 0) alive++;
+        }
+        burstGeo.attributes.position.needsUpdate = true;
+        if (!alive) { burstActive = false; burstPts.visible = false; }
+      }
 
       if (staticPts) staticPts.material.opacity = nightOn ? 0.96 : 0.22;
       if (animPts) animPts.material.opacity = nightOn ? 0.98 : 0.25;
-      snowPts.material.opacity = nightOn ? 0.80 : 0.08;
+      snowPts.material.opacity = IX.snowBlast > 0 ? 0.96 : (nightOn ? 0.80 : 0.08);
+      snowPts.material.size = IX.snowBlast > 0 ? 0.36 : 0.26;
       mats.coreGold.opacity = nightOn ? 0.20 : 0.05;
       mats.coreBlue.opacity = nightOn ? 0.22 : 0.06;
       mats.coreGreen.opacity = nightOn ? 0.18 : 0.05;
@@ -2243,15 +2576,29 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
       flakeWhiteMat.opacity = nightOn ? 0.96 : 0.20;
       flakeBlueMat.opacity = nightOn ? 0.96 : 0.20;
 
-      // 1. Choreographed 88.3 FM light show
+      // 1. Choreographed 88.3 FM Light Show (supports all 4 interactive modes!)
       if (animPts && aMeta.length) {
         const colAttr = animPts.geometry.attributes.color;
         const arr = colAttr.array;
-        const beat = 0.82 + 0.18 * Math.sin(t * 6.28);
+        const mode = IX.showMode;
+        const beat = 0.82 + 0.18 * Math.sin(t * (mode === 2 ? 9.5 : 6.28));
         for (let i = 0; i < aMeta.length; i++) {
           const m = aMeta[i];
           let r = m.br, g2 = m.bg, b = m.bb;
-          if (m.kind === 'twinkle') {
+          const isMega = m.kind.startsWith('mega');
+          if (mode === 1 && (isMega || m.kind === 'wallWave' || m.kind === 'roofChase')) {
+            // Candy Cane Red & White spiral chase!
+            const redOn = Math.sin(m.u * 12.0 - t * 6.0 + m.phase) > 0;
+            r = 1.0 * beat; g2 = (redOn ? 0.16 : 0.96) * beat; b = (redOn ? 0.22 : 0.94) * beat;
+          } else if (mode === 2 && (isMega || m.kind === 'wallWave' || m.kind === 'roofChase')) {
+            // Rainbow Party Finale!
+            hslToRgb(m.u * 0.85 - t * 0.42 + m.phase * 0.12, 0.96, 0.56, _c);
+            r = _c.r * beat; g2 = _c.g * beat; b = _c.b * beat;
+          } else if (mode === 3 && (isMega || m.kind === 'wallWave' || m.kind === 'roofChase')) {
+            // Frozen Aurora Blue & Cyan shimmer!
+            const sh = 0.65 + 0.35 * Math.sin(m.u * 11.0 + t * 5.0 + m.phase);
+            r = 0.35 * sh; g2 = 0.86 * sh; b = 1.0 * sh;
+          } else if (m.kind === 'twinkle') {
             const tw = 0.72 + 0.28 * Math.sin(t * 4.8 + m.phase);
             r *= tw; g2 *= tw; b *= tw;
           } else if (m.kind === 'megaGold') {
@@ -2273,7 +2620,6 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
             const ch = 0.62 + 0.38 * Math.sin(t * 6.0 - m.phase * 2.2);
             r *= ch; g2 *= ch; b *= ch;
           } else if (m.kind === 'wallWave') {
-            // Musical golden wave rippling across the retaining-wall fairy curtain (024625835_08.jpg!)
             const wv = 0.58 + 0.42 * Math.sin(t * 4.2 + m.phase * 0.9 + m.u * 4.0);
             r *= wv * beat; g2 *= wv * beat; b *= wv * beat;
           }
@@ -2282,11 +2628,12 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
         colAttr.needsUpdate = true;
       }
 
-      // 2. Duet choreography for the 2 Singing Green Face-Trees
-      const phrase = Math.floor(t / 4.0) % 3;
+      // 2. Duet choreography for the 2 Singing Green Face-Trees (faster excited duet when triggered!)
+      const phrase = IX.faceExcite > 0 ? 2 : Math.floor(t / 4.0) % 3;
+      const singSpd = IX.faceExcite > 0 ? 13.5 : 7.2;
       for (const ft of faceTrees) {
         const active = phrase === 2 || phrase === ft.idx;
-        const singVal = active ? Math.max(0, Math.round((0.5 + 0.5 * Math.sin(t * 7.2 + ft.idx * 1.4)) * 3)) : 0;
+        const singVal = active ? Math.max(0, Math.round((0.5 + 0.5 * Math.sin(t * singSpd + ft.idx * 1.4)) * 3)) : 0;
         const blink = ((t + ft.idx * 2.3) % 4.7) > 4.56;
         const lookX = phrase === 0 ? 1 : phrase === 1 ? -1 : 0;
         const key = `${singVal}:${blink ? 1 : 0}:${lookX}`;
@@ -2297,9 +2644,12 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
         }
       }
 
-      // 3. Chugging Animated Model Christmas Train + Tiny Ice Skaters gliding on the frozen village pond!
+      // 3. Chugging Animated Model Christmas Train + Tiny Ice Skaters (supports Turbo Whistle Boost!)
       const tr = modelTrain;
-      const baseAng = t * 0.78;
+      const boostMul = IX.trainBoost > 0 ? 2.6 : 1.0;
+      IX.trainAng += dt * 0.78 * boostMul;
+      IX.skaterAng += dt * 1.35 * boostMul;
+      const baseAng = IX.trainAng;
       for (const c of tr.cars) {
         const a = baseAng + c.off;
         const aNext = a + 0.08;
@@ -2309,24 +2659,25 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
         c.mesh.lookAt(pN[0], pN[1], pN[2]);
         if (c.mesh.userData.steam) {
           const st = c.mesh.userData.steam;
-          const u = (t * 1.4) % 1;
-          st.position.y = 0.36 + u * 0.34;
-          st.scale.setScalar(0.55 + u * 1.15);
-          st.material.opacity = 0.65 * (1 - u);
+          const u = (t * (IX.trainBoost > 0 ? 3.2 : 1.4)) % 1;
+          st.position.y = 0.36 + u * (IX.trainBoost > 0 ? 0.62 : 0.34);
+          st.scale.setScalar((IX.trainBoost > 0 ? 0.95 : 0.55) + u * 1.25);
+          st.material.opacity = 0.72 * (1 - u);
         }
       }
       for (const sk of tr.skaters || []) {
-        const a = t * 1.35 + sk.phase;
+        const a = IX.skaterAng + sk.phase;
         const pS = lot.p3(tr.pondR + Math.cos(a) * 0.24, tr.pondD + Math.sin(a) * 0.32, tr.pondH);
         sk.mesh.position.set(pS[0], pS[1], pS[2]);
         sk.mesh.rotation.y = -a;
       }
 
-      // 4. Drifting snow machine flurries
+      // 4. Drifting snow machine flurries (cranks to 2.2x blizzard speed during Snow Blast!)
+      const snowMul = IX.snowBlast > 0 ? 2.2 : 1.0;
       for (let i = 0; i < snowMeta.length; i++) {
         const m = snowMeta[i];
-        m.h -= m.vy * dt;
-        m.r += Math.sin(t * 1.3 + m.drift) * m.amp * dt;
+        m.h -= m.vy * snowMul * dt;
+        m.r += Math.sin(t * 1.3 + m.drift) * m.amp * snowMul * dt;
         if (m.h < 0.08) {
           m.h = 9.2 + Math.random() * 0.6;
           m.r = -11.5 + Math.random() * 19.0;

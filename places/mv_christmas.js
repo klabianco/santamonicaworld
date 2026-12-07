@@ -1972,6 +1972,7 @@ export function step(dt, api) {
       renderHud();
     } else {
       if (hud) hud.hidden = true;
+      STATE.spadraCtrl?.hideActionBtn?.();
       if (STATE.tour.audio) STATE.tour.audio.pause();
       api.setSkyHour(null);
     }

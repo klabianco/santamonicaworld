@@ -263,10 +263,16 @@ function makePlaidDoorTex(api) {
       c.beginPath(); c.moveTo(i + 12, 0); c.lineTo(i + 268, 256); c.stroke();
       c.beginPath(); c.moveTo(i + 244, 0); c.lineTo(i - 12, 256); c.stroke();
     }
-    // Giant red-and-gold satin ribbon bow wrapping the door!
+    // Giant red-and-gold satin ribbon bow wrapping the door + upper-center decorative leaded-glass window! (025128474.MP.jpg!)
     c.fillStyle = '#d92232'; c.fillRect(114, 0, 28, 256); c.fillRect(0, 104, 256, 28);
     c.strokeStyle = '#ffd666'; c.lineWidth = 4;
     c.strokeRect(114, 0, 28, 256); c.strokeRect(0, 104, 256, 28);
+    // Decorative leaded-glass upper door window glowing warmly!
+    c.fillStyle = '#fff0cc'; c.fillRect(68, 26, 120, 62);
+    c.strokeStyle = '#4a2a1c'; c.lineWidth = 4; c.strokeRect(68, 26, 120, 62);
+    c.strokeStyle = '#9a7a5a'; c.lineWidth = 2;
+    for (const gx of [98, 128, 158]) { c.beginPath(); c.moveTo(gx, 26); c.lineTo(gx, 88); c.stroke(); }
+    c.beginPath(); c.moveTo(68, 57); c.lineTo(188, 57); c.stroke();
     c.fillStyle = '#e52838';
     c.beginPath(); c.ellipse(98, 118, 28, 16, -0.35, 0, Math.PI * 2); c.fill(); c.stroke();
     c.beginPath(); c.ellipse(158, 118, 28, 16, 0.35, 0, Math.PI * 2); c.fill(); c.stroke();
@@ -800,6 +806,17 @@ function createDrivewayTrainVillage(THREE, grp, g, lot, api, rC, dC, hBase, rxLo
   pond.position.set(pPond[0], pPond[1], pPond[2]); pond.scale.set(0.85, 1, 1.25); grp.add(pond);
   const pondRim = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.045, 6, 20), mats.snowGlow);
   pondRim.position.set(pPond[0], pPond[1] + 0.01, pPond[2]); pondRim.rotation.x = Math.PI / 2; pondRim.scale.set(0.85, 1.25, 1); grp.add(pondRim);
+  // Miniature village pond fencing, tiny park benches & arched wooden footbridge! (025030463_01.jpg!)
+  for (let fi = 0; fi < 10; fi++) {
+    const a = -0.35 + (fi / 9) * (Math.PI + 0.70);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.09, 5), mats.bark);
+    const pp = lot.p3(rC - 0.55 + Math.cos(a) * 0.44, dC - 0.25 + Math.sin(a) * 0.36, hTable + 0.125);
+    post.position.set(pp[0], pp[1], pp[2]); grp.add(post);
+  }
+  for (const [br, bd] of [[-0.55, -0.62], [-0.30, -0.58]]) {
+    grp.add(lotBox(THREE, lot, rC + br - 0.07, rC + br + 0.07, dC + bd - 0.03, dC + bd + 0.03, hTable + 0.09, hTable + 0.14, mats.bark));
+  }
+  grp.add(lotBox(THREE, lot, rC - 0.72, rC - 0.38, dC + 0.02, dC + 0.12, hTable + 0.11, hTable + 0.15, mats.bark));
   const skaters = [];
   for (const [colM, phase] of [[mats.redGlow, 0], [mats.bulbBlue, Math.PI]]) {
     const sk = new THREE.Group();
@@ -833,28 +850,51 @@ function createDrivewayTrainVillage(THREE, grp, g, lot, api, rC, dC, hBase, rxLo
     const pr = lot.p3(rC + dr, dC + dd, hTable + dh + h * 0.92);
     rf.position.set(pr[0], pr[1], pr[2]); rf.rotation.y = lot.rotY + Math.PI / 4; grp.add(rf);
     if (hasChim) grp.add(lotBox(THREE, lot, rC + dr + w * 0.15, rC + dr + w * 0.30, dC + dd - dep * 0.1, dC + dd + dep * 0.1, hTable + dh + h * 0.78, hTable + dh + h * 1.15, mats.redDark));
-    // Warm glowing dollhouse double windows + arched door!
+    // Warm glowing dollhouse double windows + arched door + stained-glass chapel cross!
     grp.add(lotBox(THREE, lot, rC + dr - w * 0.34, rC + dr - w * 0.08, dC + dd - dep * 0.52, dC + dd - dep * 0.46, hTable + dh + h * 0.22, hTable + dh + h * 0.48, mats.warmWindow));
     grp.add(lotBox(THREE, lot, rC + dr + w * 0.08, rC + dr + w * 0.34, dC + dd - dep * 0.52, dC + dd - dep * 0.46, hTable + dh + h * 0.22, hTable + dh + h * 0.48, mats.warmWindow));
+    grp.add(lotBox(THREE, lot, rC + dr - w * 0.09, rC + dr + w * 0.09, dC + dd - dep * 0.53, dC + dd - dep * 0.46, hTable + dh + 0.01, hTable + dh + h * 0.30, mats.bark));
+    if (h > 0.42) {
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.24, 6), mats.gold);
+      const pSp = lot.p3(rC + dr, dC + dd, hTable + dh + h * 1.24); spire.position.set(pSp[0], pSp[1], pSp[2]); grp.add(spire);
+      lights.pushStatic(lot.p3(rC + dr, dC + dd, hTable + dh + h * 1.36), 0xffe488, 1.15);
+    }
     lights.pushStatic(lot.p3(rC + dr, dC + dd - dep * 0.56, hTable + dh + h * 0.35), 0xffdf88, 0.96);
   }
-  // Tiny yellow holiday village bus + 5 miniature glowing streetlamp posts + 10 bottle-brush snowy pines!
+  // Tiny yellow holiday village bus + 6 bundled miniature villagers + 5 glowing streetlamps w/ strung micro-garland + 2-tier snowy pines! (025030463_01.jpg!)
   grp.add(lotBox(THREE, lot, rC + 0.18, rC + 0.40, dC - 0.22, dC - 0.10, hTable + 0.08, hTable + 0.21, mats.bulbYellow));
   grp.add(lotBox(THREE, lot, rC + 0.20, rC + 0.38, dC - 0.23, dC - 0.09, hTable + 0.14, hTable + 0.19, mats.warmWindow));
-  for (const [dr, dd] of [[-0.62, -0.44], [-0.14, -0.32], [0.28, -0.26], [0.64, -0.24], [-0.26, 0.08]]) {
+  const villagerCols = [mats.redGlow, mats.bulbBlue, mats.elfGreen, mats.gold, mats.redGlow, mats.snowGlow];
+  for (const [vi, vr, vd] of [[0, 0.04, -0.34], [1, 0.12, -0.36], [2, 0.36, -0.32], [3, 0.44, -0.30], [4, -0.18, -0.26], [5, 0.62, -0.20]]) {
+    const vb = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.10, 6), villagerCols[vi]);
+    const pV = lot.p3(rC + vr, dC + vd, hTable + 0.13); vb.position.set(pV[0], pV[1], pV[2]); grp.add(vb);
+    const vh = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 5), mats.peach);
+    vh.position.set(pV[0], pV[1] + 0.065, pV[2]); grp.add(vh);
+  }
+  const lampPts = [[-0.62, -0.44], [-0.14, -0.32], [0.28, -0.26], [0.64, -0.24], [-0.26, 0.08]];
+  for (let li = 0; li < lampPts.length; li++) {
+    const [dr, dd] = lampPts[li];
     const lp = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.28, 5), mats.darkFascia);
     const pL = lot.p3(rC + dr, dC + dd, hTable + 0.22); lp.position.set(pL[0], pL[1], pL[2]); grp.add(lp);
     const gl = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 5), mats.starWarm);
     const pG = lot.p3(rC + dr, dC + dd, hTable + 0.37); gl.position.set(pG[0], pG[1], pG[2]); grp.add(gl);
     lights.pushStatic(pG, 0xffe49a, 0.95);
+    if (li < 3) {
+      const [dr2, dd2] = lampPts[li + 1];
+      lights.addLine(rC + dr, dC + dd, hTable + 0.34, rC + dr2, dC + dd2, hTable + 0.34, 0.16, 0xffe490);
+    }
   }
   for (const [dr, dd, sc] of [
     [-0.92, -0.22, 0.85], [-0.22, -0.46, 0.78], [-0.68, -0.56, 0.68], [0.58, 0.34, 0.95], [0.85, 0.16, 0.85],
     [-0.74, 0.44, 0.80], [-0.14, 0.50, 0.72], [0.34, 0.46, 0.82], [-1.05, 0.20, 0.76], [0.98, 0.02, 0.74],
   ]) {
-    const pine = new THREE.Mesh(new THREE.ConeGeometry(0.11 * sc, 0.38 * sc, 7), mats.darkPine);
-    const pp = lot.p3(rC + dr, dC + dd, hTable + 0.08 + 0.19 * sc); pine.position.set(pp[0], pp[1], pp[2]); grp.add(pine);
-    lights.pushStatic(lot.p3(rC + dr, dC + dd, hTable + 0.08 + 0.38 * sc), 0xfff0aa, 0.85);
+    const pine1 = new THREE.Mesh(new THREE.ConeGeometry(0.115 * sc, 0.24 * sc, 7), mats.darkPine);
+    const pp1 = lot.p3(rC + dr, dC + dd, hTable + 0.08 + 0.12 * sc); pine1.position.set(pp1[0], pp1[1], pp1[2]); grp.add(pine1);
+    const pine2 = new THREE.Mesh(new THREE.ConeGeometry(0.085 * sc, 0.22 * sc, 7), mats.leafMid);
+    const pp2 = lot.p3(rC + dr, dC + dd, hTable + 0.08 + 0.26 * sc); pine2.position.set(pp2[0], pp2[1], pp2[2]); grp.add(pine2);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.045 * sc, 0.08 * sc, 6), mats.snowGlow);
+    cap.position.set(pp2[0], pp2[1] + 0.10 * sc, pp2[2]); grp.add(cap);
+    lights.pushStatic(lot.p3(rC + dr, dC + dd, hTable + 0.08 + 0.38 * sc), 0xfff0aa, 0.88);
   }
 
   // Dual steel oval railroad tracks & wooden ties running around the perimeter of the village!
@@ -896,8 +936,14 @@ function createDrivewayTrainVillage(THREE, grp, g, lot, api, rC, dC, hBase, rxLo
       cab.position.set(0, 0.20 * S, -0.15 * S); car.add(cab);
       const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.042 * S, 0.028 * S, 0.14 * S, 8), mats.dark);
       stack.position.set(0, 0.30 * S, 0.17 * S); car.add(stack);
+      const stackRim = new THREE.Mesh(new THREE.CylinderGeometry(0.048 * S, 0.042 * S, 0.03 * S, 8), mats.gold);
+      stackRim.position.set(0, 0.37 * S, 0.17 * S); car.add(stackRim);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.055 * S, 8, 6), mats.gold);
+      dome.position.set(0, 0.27 * S, 0.02 * S); car.add(dome);
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.052 * S, 8, 6), mats.starWarm);
       lamp.position.set(0, 0.19 * S, 0.25 * S); car.add(lamp);
+      const beam = new THREE.Mesh(new THREE.ConeGeometry(0.16 * S, 0.36 * S, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe89c, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      beam.rotation.x = -Math.PI / 2; beam.position.set(0, 0.18 * S, 0.44 * S); car.add(beam);
       const steam = new THREE.Mesh(new THREE.SphereGeometry(0.08 * S, 7, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.65 }));
       steam.position.set(0, 0.44 * S, 0.17 * S); car.add(steam);
       car.userData.steam = steam;
@@ -1003,6 +1049,7 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
     coreBlue: new THREE.MeshBasicMaterial({ color: 0x88d8ff, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }),
     coreGreen: new THREE.MeshBasicMaterial({ color: 0x33ff88, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }),
     coreMulti: new THREE.MeshBasicMaterial({ color: 0x8866ff, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }),
+    coreRed: new THREE.MeshBasicMaterial({ color: 0xff3344, transparent: true, opacity: 0.19, side: THREE.DoubleSide, depthWrite: false }),
   };
 
   // Dedicated high-density Spadra light bank (2 draw calls: static + choreographed animated!)
@@ -1113,8 +1160,9 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
   addWalkDeck(pk, lot, -2.5, -1.4, 12.6, 13.4, lawnH * 0.62);
   grp.add(lotBox(THREE, lot, -2.5, -1.4, 13.3, 14.1, 0.06, lawnH * 0.90, mats.concrete));
   addWalkDeck(pk, lot, -2.5, -1.4, 13.3, 14.1, lawnH * 0.90);
-  // Concrete front-door walkway running from the top of the steps straight to the plaid gift-wrapped front door (025128474.MP.jpg!)
+  // Concrete front-door walkway with expansion joints running from the top of the steps straight to the double plaid front doors! (025128474.MP.jpg!)
   grp.add(lotBox(THREE, lot, -3.4, -1.6, 12.2, 16.0, lawnH - 0.02, lawnH + 0.05, mats.concrete));
+  for (const dJ of [13.2, 14.3, 15.3]) grp.add(lotBox(THREE, lot, -3.38, -1.62, dJ - 0.015, dJ + 0.015, lawnH + 0.045, lawnH + 0.055, mats.stoneWall));
   addWalkDeck(pk, lot, -3.4, -1.6, 12.2, 16.0, lawnH + 0.05);
   // Side lawn strip right of driveway + lit parkway shrubs (spadra_sv_front.jpg!)
   grp.add(lotBox(THREE, lot, 6.2, 9.5, 5.4, 15.5, -1.2, 0.06, mats.lawn));
@@ -1160,6 +1208,12 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
   grp.add(lotBox(THREE, lot, -0.42, 4.92, 14.68, 14.82, 2.22, 2.34, mats.creamTrim));
   grp.add(lotBox(THREE, lot, -0.45, -0.30, 14.68, 14.82, 0.06, 2.34, mats.creamTrim));
   grp.add(lotBox(THREE, lot, 4.80, 4.95, 14.68, 14.82, 0.06, 2.34, mats.creamTrim));
+  // Pair of warm glowing carriage wall lanterns flanking the garage door!
+  for (const rLan of [-0.82, 5.26]) {
+    grp.add(lotBox(THREE, lot, rLan - 0.09, rLan + 0.09, 14.62, 14.78, 1.72, 2.02, mats.darkFascia));
+    grp.add(lotBox(THREE, lot, rLan - 0.06, rLan + 0.06, 14.60, 14.74, 1.76, 1.96, mats.starWarm));
+    lights.pushStatic(lot.p3(rLan, 14.56, 1.86), 0xffe49a, 1.3);
+  }
 
   // STEEP DARK-SHINGLED MANSARD ROOF SKIRT OVER GARAGE (d = 13.75..15.65, h = 2.72..4.92 m)
   g.add(lotSlopedSlab(THREE, lot, -1.8, 6.0, 13.75, 2.72, 15.65, 4.92, 0.24, shingleMat));
@@ -1177,17 +1231,44 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
   }
   grp.add(lotBox(THREE, lot, 0.6, 3.8, 17.68, 17.82, 5.05, 6.45, mats.darkGlass));
   grp.add(lotBox(THREE, lot, -1.9, 6.1, 15.2, 30.2, 6.62, 6.92, mats.darkRoof));
+  // Crisp white balcony soffit ceiling + real metal rain gutters & corner downspouts + 5 black stage uplights + hanging red Christmas bell beside concrete steps! (030533616_01.jpg!)
+  grp.add(lotBox(THREE, lot, -1.85, 6.05, 15.22, 17.82, 6.56, 6.63, mats.creamTrim));
+  grp.add(lotBox(THREE, lot, -1.88, 6.08, 13.56, 13.66, 2.66, 2.76, mats.chromeMetal));
+  for (const rSp of [-1.62, 5.84]) {
+    const dp = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 4.15, 7), mats.creamTrim);
+    const pD = lot.p3(rSp, 15.28, 4.55); dp.position.set(pD[0], pD[1], pD[2]); grp.add(dp);
+  }
+  for (const rUp of [-0.95, 0.35, 2.10, 3.85, 5.15]) {
+    grp.add(lotBox(THREE, lot, rUp - 0.12, rUp + 0.12, 15.36, 15.58, 5.02, 5.18, mats.dark));
+  }
+  // Giant glowing RED CHRISTMAS BELL with shimmering icy-white chandelier tassel hanging under the garage/porch eave beside the steps! (030533616_01.jpg!)
+  {
+    const rb = -0.62, db = 13.85, hb = 2.18;
+    const bell = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.38, 12), mats.bulbRed);
+    const pBl = lot.p3(rb, db, hb); bell.position.set(pBl[0], pBl[1], pBl[2]); grp.add(bell);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.035, 6, 14), mats.gold);
+    rim.position.set(pBl[0], pBl[1] - 0.18, pBl[2]); rim.rotation.x = Math.PI / 2; grp.add(rim);
+    const clap = new THREE.Mesh(new THREE.SphereGeometry(0.06, 7, 5), mats.gold);
+    clap.position.set(pBl[0], pBl[1] - 0.22, pBl[2]); grp.add(clap);
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      lights.addLine(rb + Math.cos(a) * 0.20, db + Math.sin(a) * 0.20, hb - 0.18, rb + Math.cos(a) * 0.22, db + Math.sin(a) * 0.22, hb - 0.62, 0.14, 0xd8f4ff, 'twinkle');
+    }
+  }
 
-  // REAL BALCONY MARQUEE: GIANT GLOWING "JINGLE   BELLS" LETTERS + 4 GLOWING NUTCRACKERS (030533616_02.jpg!)
+  // REAL BALCONY MARQUEE: GIANT GLOWING MULTICOLOR "JINGLE   BELLS" LETTERS + 4 GLOWING NUTCRACKERS (030533616_01.jpg!)
   const jingleTex = api.canvasTex(512, 128, c => {
     c.clearRect(0, 0, 512, 128);
     c.font = '900 62px Impact, Arial Black, sans-serif'; c.textAlign = 'center';
-    // Crisp dark halo + glowing royal-blue outline + bright icy-white face so JINGLE BELLS pops sharply!
-    c.lineWidth = 14; c.lineJoin = 'round'; c.strokeStyle = 'rgba(10, 26, 56, 0.78)';
+    c.lineWidth = 14; c.lineJoin = 'round'; c.strokeStyle = 'rgba(10, 22, 46, 0.82)';
     c.strokeText('JINGLE', 148, 90); c.strokeText('BELLS', 370, 90);
-    c.lineWidth = 6; c.strokeStyle = '#33aaff'; c.shadowColor = '#33aaff'; c.shadowBlur = 14;
+    // Crisp festive icy-blue & emerald/ruby holiday marquee gradient matching 030533616_01.jpg!
+    const grad = c.createLinearGradient(0, 26, 512, 100);
+    grad.addColorStop(0.0, '#66eeaa'); grad.addColorStop(0.25, '#88ddff');
+    grad.addColorStop(0.50, '#ff8899'); grad.addColorStop(0.75, '#77ffaa'); grad.addColorStop(1.0, '#99e4ff');
+    c.lineWidth = 6; c.strokeStyle = '#33aaff'; c.shadowColor = '#66ddff'; c.shadowBlur = 14;
     c.strokeText('JINGLE', 148, 90); c.strokeText('BELLS', 370, 90);
-    c.fillStyle = '#e8f6ff';
+    c.fillStyle = grad;
     c.fillText('JINGLE', 148, 90); c.fillText('BELLS', 370, 90);
   });
   const jingleMat = new THREE.MeshBasicMaterial({ map: jingleTex, transparent: true, opacity: 0.98, depthWrite: false, side: THREE.DoubleSide });
@@ -1223,16 +1304,27 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
   grp.add(lotBox(THREE, lot, -2.56, -2.50, 15.88, 16.02, lawnH, lawnH + 2.10, mats.creamTrim));
   addPlane(THREE, g, lot, -2.93, 15.94, lawnH + 1.04, 0.76, 2.06, new THREE.MeshStandardMaterial({ map: makePlaidDoorTex(api), roughness: 0.52 }));
   addPlane(THREE, g, lot, -2.13, 15.94, lawnH + 1.04, 0.76, 2.06, new THREE.MeshStandardMaterial({ map: makeGreenPlaidTex(api), roughness: 0.52 }));
-  // Protruding 3D red satin bow loops on BOTH plaid doors + potted poinsettia planter!
+  // Protruding 3D red satin bow loops on BOTH plaid doors + woven welcome mat + white poinsettia planter bowl + "Season's Greetings" stake + cute glowing gingerbread man! (025128474.MP.jpg!)
   for (const rBow of [-2.93, -2.13]) {
     grp.add(lotBox(THREE, lot, rBow - 0.14, rBow + 0.14, 15.83, 15.93, lawnH + 1.04, lawnH + 1.24, mats.redGlow));
     grp.add(lotBox(THREE, lot, rBow - 0.05, rBow + 0.05, 15.80, 15.88, lawnH + 1.08, lawnH + 1.20, mats.gold));
   }
-  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.13, 0.28, 10), mats.creamTrim);
-  const pPot = lot.p3(-3.62, 15.55, lawnH + 0.14); pot.position.set(pPot[0], pPot[1], pPot[2]); grp.add(pot);
-  const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.26, 0), mats.elfGreen);
-  const pBsh = lot.p3(-3.62, 15.55, lawnH + 0.42); bush.position.set(pBsh[0], pBsh[1], pBsh[2]); grp.add(bush);
-  lights.pushStatic(lot.p3(-3.62, 15.55, lawnH + 0.46), 0xff2842, 1.15);
+  grp.add(lotBox(THREE, lot, -3.18, -1.90, 15.32, 15.86, lawnH + 0.05, lawnH + 0.075, mats.dark));
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.15, 0.24, 10), mats.creamTrim);
+  const pPot = lot.p3(-3.62, 15.52, lawnH + 0.12); pot.position.set(pPot[0], pPot[1], pPot[2]); grp.add(pot);
+  const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), mats.elfGreen);
+  const pBsh = lot.p3(-3.62, 15.52, lawnH + 0.36); bush.position.set(pBsh[0], pBsh[1], pBsh[2]); grp.add(bush);
+  lights.pushStatic(lot.p3(-3.62, 15.52, lawnH + 0.44), 0xff2842, 1.15);
+  addPlane(THREE, g, lot, -3.62, 15.48, lawnH + 0.72, 0.28, 0.34, new THREE.MeshBasicMaterial({ map: api.labelTex("SEASON'S\nGREETINGS", '#f6f2e8', '#b81c28', 128, 140, 18), side: THREE.DoubleSide }));
+  // Cute glowing gingerbread man standing right beside the planter! (025128474.MP.jpg!)
+  {
+    const pGb = lot.p3(-3.98, 15.22, lawnH + 0.26);
+    const gBod = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.26, 0.08), mats.reindeerTan);
+    gBod.position.set(pGb[0], pGb[1], pGb[2]); gBod.rotation.y = lot.rotY; grp.add(gBod);
+    const gHd = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), mats.reindeerTan);
+    gHd.position.set(pGb[0], pGb[1] + 0.20, pGb[2]); grp.add(gHd);
+    lights.pushStatic(lot.p3(-3.98, 15.16, lawnH + 0.36), 0xffe49a, 1.15);
+  }
   // Living-room windows draped in warm vertical fairy lights
   for (const [ra, rb] of [[-9.8, -6.8], [-5.8, -4.0]]) {
     grp.add(lotBox(THREE, lot, ra, rb, 15.88, 16.04, lawnH + 0.45, lawnH + 1.85, mats.warmWindow));
@@ -1316,11 +1408,12 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
   ];
 
   // =========================================================================
-  // 4. FIVE TOWERING ROOFTOP MEGA-TREES & ROOFTOP HOLIDAY FIGURES (024625835_05.jpg!)
-  //    (GUESS heights +-0.6 m from photo ratio)
+  // 4. SIX TOWERING ROOFTOP MEGA-TREES (Green, Blue-Multi, Crimson Red + Gold, Ice-Blue, Gold!) & ROOFTOP HOLIDAY FIGURES!
+  //    (Confirmed directly from PXL_20261129_025128474.MP.jpg & PXL_20261129_024950362_08.jpg!)
   // =========================================================================
-  lights.addMegaTree(-4.35, 17.8, 4.95, 5.8, 1.38, 0.08, 20, 24, (s, k) => (k % 5 === 0 ? 0x88ffbb : 0x00ee66), 'megaGreen', mats.coreGreen);
-  lights.addMegaTree(-2.50, 18.0, 5.00, 6.5, 1.28, 0.08, 22, 26, (s, k) => MULTI_PAL[(s + k) % MULTI_PAL.length], 'megaMulti', mats.coreMulti);
+  lights.addMegaTree(-5.05, 17.8, 4.95, 5.9, 1.38, 0.08, 20, 24, (s, k) => (k % 5 === 0 ? 0x88ffbb : 0x00ee66), 'megaGreen', mats.coreGreen);
+  lights.addMegaTree(-3.35, 18.0, 5.00, 6.6, 1.30, 0.08, 22, 26, (s, k) => MULTI_PAL[(s + k) % MULTI_PAL.length], 'megaMulti', mats.coreMulti);
+  lights.addMegaTree(-1.68, 18.0, 5.05, 6.2, 1.26, 0.08, 20, 24, (s, k) => (k % 5 === 0 ? 0xff8899 : 0xff1e33), 'megaRed', mats.coreRed);
   lights.addMegaTree(0.15, 17.8, 6.85, 8.4, 1.72, 0.09, 26, 32, (s, k) => (k % 4 === 0 ? 0xfffbe0 : 0xffdc80), 'megaGold', mats.coreGold);
   lights.addMegaTree(2.35, 17.6, 6.85, 7.3, 1.82, 0.09, 26, 30, (s, k) => (s % 2 === 0 ? 0xd0f4ff : 0x55bbff), 'megaBlue', mats.coreBlue);
   lights.addMegaTree(4.55, 18.0, 6.85, 8.7, 1.78, 0.09, 26, 32, (s, k) => (k % 3 === 0 ? 0xfff9da : 0xffd570), 'megaGold', mats.coreGold);
@@ -1488,9 +1581,26 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
     lights.addLine(rW, dW - D * 0.56, 2.64, rW + W * 0.54, dW - D * 0.56, 1.72, 0.18, i => (i % 2 === 0 ? 0x55bbff : 0xff55cc), 'twinkle');
     // Guarding tall nutcracker soldier & cute glowing reindeer right beside Santa's Workshop (025030463_01.jpg!)
     addBlowMoldNutcracker(THREE, grp, lot, 2.52, 10.82, 0.08, 0.78, mats);
-    addSculptedReindeer(THREE, grp, lot, 2.75, 10.35, 0.08, 0.48, mats);
+    addSculptedReindeer(THREE, grp, lot, 2.75, 10.25, 0.08, 0.50, mats);
+    // REAL GIANT CURVED RUBY-RED PHOTO-OP SLEIGH BESIDE THE ARCHED DOORWAY OF SANTA'S WORKSHOP! (PXL_20261129_025030463_07.jpg!)
+    {
+      const rSl = 4.38, dSl = 10.62;
+      for (const sd of [-0.36, 0.36]) {
+        grp.add(lotBox(THREE, lot, rSl - 0.58, rSl + 0.58, dSl + sd - 0.03, dSl + sd + 0.03, 0.09, 0.16, mats.gold));
+        const curl = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.028, 6, 10, Math.PI), mats.gold);
+        const pCl = lot.p3(rSl - 0.60, dSl + sd, 0.23); curl.position.set(pCl[0], pCl[1], pCl[2]);
+        curl.rotation.y = lot.rotY + Math.PI / 2; grp.add(curl);
+      }
+      // Glossy ruby-red sculpted sleigh body, high scrolled backrest, curved front dashboard & plush velvet seat!
+      grp.add(lotBox(THREE, lot, rSl - 0.52, rSl + 0.52, dSl - 0.38, dSl + 0.38, 0.24, 0.68, mats.bulbRed));
+      grp.add(lotBox(THREE, lot, rSl + 0.36, rSl + 0.56, dSl - 0.40, dSl + 0.40, 0.66, 1.12, mats.bulbRed));
+      grp.add(lotBox(THREE, lot, rSl - 0.58, rSl - 0.40, dSl - 0.39, dSl + 0.39, 0.62, 0.90, mats.bulbRed));
+      grp.add(lotBox(THREE, lot, rSl - 0.54, rSl + 0.54, dSl - 0.40, dSl + 0.40, 0.66, 0.73, mats.gold));
+      grp.add(lotBox(THREE, lot, rSl - 0.38, rSl + 0.36, dSl - 0.32, dSl + 0.32, 0.42, 0.52, mats.redDark));
+      lights.addLine(rSl - 0.56, dSl - 0.41, 0.70, rSl + 0.56, dSl - 0.41, 0.70, 0.20, 0xffdd77, 'twinkle');
+    }
     // Golden stanchion lights lining both edges of the red carpet!
-    for (let dc = 6.2; dc <= 10.8; dc += 1.15) {
+    for (let dc = 6.2; dc <= 10.2; dc += 1.0) {
       for (const rc of [3.02, 4.08]) {
         const pSt = lot.p3(rc, dc, 0.20);
         const st = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.24, 6), mats.gold);
@@ -1503,11 +1613,11 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
   // E) MULTI-TIER RUFFLED DRIVEWAY CHRISTMAS TREES + GIFT STACKS + SANTA, MRS. CLAUS, GIANT ORNAMENT & SILVER NUTCRACKER!
   for (const [rM, dM, hM, rB, col] of [
     [0.05, 11.4, 2.65, 0.74, 0x2277ff], [1.95, 11.5, 2.40, 0.68, 0xff2b44],
-    [4.85, 11.2, 2.75, 0.76, 0x22ee66], [5.85, 10.2, 2.45, 0.68, 0x2288ff],
+    [4.95, 11.4, 2.75, 0.76, 0x22ee66], [5.92, 10.2, 2.45, 0.68, 0x2288ff],
   ]) {
     addRuffledLitTree(THREE, grp, lot, rM, dM, 0.08, hM, rB, col, mats, lights);
   }
-  // Festive wrapped gift boxes + giant red glowing ornament ball + tall silver-blue nutcracker beside Mrs. Claus! (025030463_01.jpg!)
+  // Festive wrapped gift boxes + giant red glowing ornament ball + tall silver-blue nutcracker beside Santa & Mrs. Claus! (025030463_01.jpg & _07.jpg!)
   for (const [rg, dg, sz, bM, rM] of [[4.35, 8.6, 0.38, mats.redGlow, mats.gold], [4.58, 9.1, 0.32, mats.bulbBlue, mats.snowGlow], [5.78, 8.6, 0.36, mats.elfGreen, mats.gold]]) {
     grp.add(lotBox(THREE, lot, rg - sz * 0.5, rg + sz * 0.5, dg - sz * 0.5, dg + sz * 0.5, 0.08, 0.08 + sz, bM));
     grp.add(lotBox(THREE, lot, rg - sz * 0.52, rg + sz * 0.52, dg - sz * 0.1, dg + sz * 0.1, 0.08, 0.10 + sz, rM));
@@ -1520,9 +1630,9 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
     const ornBand = new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.018, 6, 16), mats.gold);
     ornBand.position.set(pO[0], pO[1], pO[2]); ornBand.rotation.x = Math.PI / 2; grp.add(ornBand);
     addPlane(THREE, g, lot, 4.92, 8.06, 0.36, 0.42, 0.20, new THREE.MeshBasicMaterial({ map: api.labelTex('Merry\nChristmas', 'rgba(180,18,32,0)', '#fff6d8', 160, 80, 22), transparent: true, side: THREE.DoubleSide }));
-    addBlowMoldNutcracker(THREE, grp, lot, 5.92, 7.65, 0.08, 0.80, mats);
+    addBlowMoldNutcracker(THREE, grp, lot, 5.95, 7.65, 0.08, 0.80, mats);
   }
-  addSantaAndMrsClaus(THREE, grp, lot, 5.15, 8.8, 0.08, 0.80, mats);
+  addSantaAndMrsClaus(THREE, grp, lot, 5.52, 8.95, 0.08, 0.80, mats);
 
   // =========================================================================
   // 6. DENSE 10-ARCH SIDEWALK LIGHT TUNNEL, CURB SANDBAGS, TINSEL WIRE FENCE,
@@ -1595,33 +1705,45 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
     const hW = Math.max(0.45, relG(rFl, 5.32) + 0.46);
     addPlane(THREE, g, lot, rFl, 5.30, hW, 0.85, 0.85, flakeWhiteMat);
   }
-  // Two snowflakes facing onto the driveway along the return retaining wall (025030463_05.jpg!)
-  addPlane(THREE, g, lot, -1.44, 7.6, 0.58, 0.82, 0.82, flakeWhiteMat, 0, Math.PI / 2);
-  addPlane(THREE, g, lot, -1.44, 10.6, 0.58, 0.82, 0.82, flakeWhiteMat, 0, Math.PI / 2);
+  // Two snowflakes facing onto the driveway along the return retaining wall (025030463_05.jpg & 030533616_04.jpg!)
+  addPlane(THREE, g, lot, -1.44, 7.95, 0.58, 0.84, 0.84, flakeWhiteMat, 0, Math.PI / 2);
+  addPlane(THREE, g, lot, -1.44, 10.6, 0.58, 0.84, 0.84, flakeWhiteMat, 0, Math.PI / 2);
 
-  // REAL VERTICAL BLACK "Christmas on Spadra" QR EASEL SIGN AT DRIVEWAY CORNER (PXL_20261129_025440091.jpg!)
+  // REAL VERTICAL BLACK "Christmas on Spadra" QR EASEL SIGN + RED/WHITE WOODEN ANCHOR BLOCK + MUNICIPAL WATER METER BOX! (PXL_20261129_025440091.jpg!)
+  grp.add(lotBox(THREE, lot, -2.95, -2.48, 5.15, 5.34, 0.05, 0.16, mats.snowGlow));
+  grp.add(lotBox(THREE, lot, -3.15, -2.95, 5.15, 5.34, 0.05, 0.16, mats.redGlow));
+  // Recessed concrete municipal WATER METER utility box at driveway corner (exact 025440091.jpg!)
+  grp.add(lotBox(THREE, lot, -1.72, -1.32, 4.86, 5.36, 0.06, 0.095, mats.stoneWall));
+  grp.add(lotBox(THREE, lot, -1.60, -1.44, 5.02, 5.20, 0.09, 0.11, mats.darkFascia));
   const spadraEaselTex = api.canvasTex(384, 512, c => {
-    c.fillStyle = '#0e1014'; c.fillRect(0, 0, 384, 512);
-    c.strokeStyle = '#2c3038'; c.lineWidth = 4; c.strokeRect(4, 4, 376, 504);
-    // Illustrated golden starry sky + house & mega-trees silhouette at top
+    c.fillStyle = '#0c0e12'; c.fillRect(0, 0, 384, 512);
+    c.strokeStyle = '#282d36'; c.lineWidth = 4; c.strokeRect(4, 4, 376, 504);
+    // Golden twinkling starry night sky
     c.fillStyle = '#ffe588';
-    for (const [sx, sy] of [[86, 62], [134, 44], [250, 52], [296, 72], [110, 92], [274, 96]]) {
-      c.beginPath(); c.arc(sx, sy, 4, 0, Math.PI * 2); c.fill();
+    for (const [sx, sy] of [[84, 54], [128, 38], [156, 72], [250, 48], [294, 66], [108, 92], [278, 94], [182, 56]]) {
+      c.beginPath(); c.arc(sx, sy, 4.5, 0, Math.PI * 2); c.fill();
     }
-    // Center mega-tree + star
-    c.strokeStyle = '#d8e4ff'; c.lineWidth = 3;
-    c.beginPath(); c.moveTo(212, 48); c.lineTo(246, 134); c.lineTo(178, 134); c.closePath(); c.stroke();
-    c.fillStyle = '#ffe588'; c.beginPath(); c.arc(212, 42, 9, 0, Math.PI * 2); c.fill();
-    // House silhouette + 2 little singing tree faces
-    c.fillStyle = '#202632'; c.fillRect(72, 134, 240, 88);
-    c.strokeStyle = '#ffebaa'; c.lineWidth = 3; c.strokeRect(72, 134, 240, 88);
+    // Dotted fairy-light center mega-tree + star + 2 side mega-trees (matching 025440091.jpg illustration!)
+    c.strokeStyle = '#e8f0ff'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(212, 42); c.lineTo(246, 134); c.lineTo(178, 134); c.closePath(); c.stroke();
+    c.fillStyle = '#ffe588'; c.beginPath(); c.arc(212, 36, 9, 0, Math.PI * 2); c.fill();
+    for (const [tx, col] of [[104, '#33dd77'], [134, '#ee4455']]) {
+      c.strokeStyle = col; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(tx, 84); c.lineTo(tx + 14, 134); c.lineTo(tx - 14, 134); c.closePath(); c.stroke();
+    }
+    // Dotted house silhouette + 2 smiling cyan-green face-trees
+    c.fillStyle = '#1d222c'; c.fillRect(72, 134, 240, 88);
+    c.strokeStyle = '#ffebaa'; c.lineWidth = 3; c.setLineDash([4, 4]); c.strokeRect(72, 134, 240, 88); c.setLineDash([]);
     for (const fx of [158, 250]) {
-      c.strokeStyle = '#33ff99'; c.lineWidth = 3;
+      c.strokeStyle = '#44eeff'; c.lineWidth = 3;
       c.beginPath(); c.moveTo(fx, 144); c.lineTo(fx + 18, 178); c.lineTo(fx - 18, 178); c.closePath(); c.stroke();
     }
     // Signature red cursive "Christmas on Spadra" title!
     c.fillStyle = '#ff4455'; c.font = 'italic bold 34px Georgia, serif'; c.textAlign = 'center';
     c.fillText('Christmas on Spadra', 192, 224);
+    // Mini book cover sticker tucked on the left edge (exact 025440091.jpg!)
+    c.fillStyle = '#283652'; c.fillRect(18, 332, 42, 46);
+    c.fillStyle = '#ffe088'; c.fillRect(24, 344, 30, 22);
     // Two red QR codes: Check Out Our Website / Get Your Merch!
     c.fillStyle = '#f2f4f8'; c.font = 'bold 16px sans-serif';
     c.fillText('Check Out', 112, 268); c.fillText('Our Website', 112, 286);
@@ -1635,10 +1757,10 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
     }
     // Bottom 3 white QR panels: Buy My Book! / Support / Instagram
     c.fillStyle = '#dce4f0'; c.font = 'bold 12px sans-serif';
-    for (const [qx, lbl] of [[24, 'Buy My Book!'], [142, '88.3 FM · Donate'], [260, '@CHRISTMASONSPADRA']]) {
+    for (const [qx, lbl, qCol] of [[24, 'Buy My Book!', '#111827'], [142, 'Pay · Support', '#3344aa'], [260, '@CHRISTMASONSPADRA', '#111827']]) {
       c.fillText(lbl, qx + 48, 404);
       c.fillStyle = '#ffffff'; c.fillRect(qx, 412, 96, 86);
-      c.fillStyle = '#111827';
+      c.fillStyle = qCol;
       for (let py = 0; py < 6; py++) for (let px = 0; px < 6; px++) {
         if ((px * 5 + py * 3 + qx) % 2 === 0) c.fillRect(qx + 8 + px * 13, 418 + py * 12, 9, 9);
       }
@@ -1646,10 +1768,25 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
     }
   });
   addPlane(THREE, g, lot, -2.05, 5.26, 0.78, 0.92, 1.24, new THREE.MeshBasicMaterial({ map: spadraEaselTex, side: THREE.DoubleSide }));
-  // White "88.3 FM" radio sign + red "NORTH POLE EXPRESS POST" mailbox right on the driveway-corner post (025440091.jpg & 024625835_02.jpg!)
-  addPlane(THREE, g, lot, -1.46, 5.85, 0.56, 0.58, 0.72, new THREE.MeshBasicMaterial({ map: api.labelTex('TUNE TO\n88.3 FM', '#f8f6f0', '#b81828', 160, 192, 34), side: THREE.DoubleSide }), 0, Math.PI / 2);
-  grp.add(lotBox(THREE, lot, -1.72, -1.48, 5.42, 5.76, 0.85, 1.25, mats.redGlow));
-  addPlane(THREE, g, lot, -1.46, 5.59, 1.05, 0.34, 0.24, new THREE.MeshBasicMaterial({ map: api.labelTex('NORTH POLE POST', '#b81834', '#fff5cc', 160, 96, 18), side: THREE.DoubleSide }), 0, Math.PI / 2);
+  // WIDE BACKLIT WHITE "TUNE TO FM / 88.3" SIGN + CURVED RED "NORTH POLE EXPRESS POST" MAILBOX + HANGING WHITE "Santa Mail" PLAQUE! (030533616_04.jpg & 025440091.jpg!)
+  {
+    const fmTex = api.canvasTex(320, 224, c => {
+      c.fillStyle = '#f6f8fc'; c.fillRect(0, 0, 320, 224);
+      c.strokeStyle = '#c8d0dc'; c.lineWidth = 6; c.strokeRect(4, 4, 312, 216);
+      c.fillStyle = '#141820'; c.font = '900 44px Impact, Arial Black, sans-serif'; c.textAlign = 'center';
+      c.fillText('TUNE TO FM', 160, 68);
+      c.font = 'italic 900 124px Impact, Arial Black, sans-serif';
+      c.fillText('88.3', 160, 198);
+    });
+    addPlane(THREE, g, lot, -1.46, 6.55, 0.56, 1.22, 0.84, new THREE.MeshBasicMaterial({ map: fmTex, side: THREE.DoubleSide }), 0, Math.PI / 2);
+  }
+  // Wooden 4x4 corner post + curved red NORTH POLE EXPRESS POST mailbox + hanging white "Santa Mail" metal plaque below!
+  grp.add(lotBox(THREE, lot, -1.68, -1.52, 5.48, 5.64, 0.08, 1.18, mats.bark));
+  grp.add(lotBox(THREE, lot, -1.72, -1.46, 5.40, 5.78, 0.92, 1.22, mats.redGlow));
+  const mbTop = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.38, 10), mats.redGlow);
+  const pMbt = lot.p3(-1.59, 5.59, 1.22); mbTop.position.set(pMbt[0], pMbt[1], pMbt[2]); mbTop.rotation.x = Math.PI / 2; grp.add(mbTop);
+  addPlane(THREE, g, lot, -1.44, 5.59, 1.08, 0.36, 0.24, new THREE.MeshBasicMaterial({ map: api.labelTex('NORTH POLE\nEXPRESS POST', '#b81834', '#fff5cc', 160, 100, 17), side: THREE.DoubleSide }), 0, Math.PI / 2);
+  addPlane(THREE, g, lot, -1.45, 5.58, 0.66, 0.32, 0.24, new THREE.MeshBasicMaterial({ map: api.labelTex('Santa Mail\nSPECIAL DELIVERY', '#f4f0e8', '#b81828', 160, 110, 16), side: THREE.DoubleSide }), 0, Math.PI / 2);
   // Illustrated red Instagram/Charity board & green Story Book poster along front retaining wall (visible in 024625835_02.jpg!)
   {
     const redBoardTex = api.canvasTex(192, 256, c => {
@@ -1693,15 +1830,19 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
     addSlenderLightArch(THREE, grp, g, lot, -4.4, dArch, lawnH, -1.4, dArch, lawnH, 2.35, candyMat,
       [hangColors[wi % 5], hangColors[(wi + 2) % 5], hangColors[(wi + 4) % 5]], lights);
   }
-  // Dense row of 28 glowing red-and-white CANDY-CANE BORDER STAKES edging the left lawn along the walkway (025128474.MP.jpg!)
-  for (let ci = 0; ci < 24; ci++) {
-    const dc = 7.4 + ci * 0.36;
+  // Dense shoulder-to-shoulder row of 30 glowing CANDY-CANE BORDER STAKES + 5 black solar pathway spotlights edging the left concrete walkway! (025128474.MP.jpg!)
+  for (let ci = 0; ci < 30; ci++) {
+    const dc = 7.4 + ci * 0.275;
     const rc = -3.45;
     const cane = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.78, 6), candyMat);
     const pC = lot.p3(rc, dc, lawnH + 0.39); cane.position.set(pC[0], pC[1], pC[2]); g.add(cane);
     const hook = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.024, 6, 10, Math.PI), candyMat);
     const pH = lot.p3(rc, dc + 0.08, lawnH + 0.78); hook.position.set(pH[0], pH[1], pH[2]); hook.rotation.y = lot.rotY; g.add(hook);
     lights.pushStatic(lot.p3(rc, dc, lawnH + 0.86), ci % 2 === 0 ? 0xff3344 : 0xfff4dd, 0.94);
+    if (ci % 6 === 2) {
+      const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.022, 0.34, 6), mats.dark);
+      const pSp = lot.p3(rc + 0.09, dc, lawnH + 0.17); sp.position.set(pSp[0], pSp[1], pSp[2]); grp.add(sp);
+    }
   }
 
   // Real glowing red "SANTA COMES IN 27 DAYS" LED Countdown Sign overlooking the front yard — cleanly raised above the fence rail with glowing icy-blue globe finial & bearded Santa gnome at foot! (024950362_07.jpg & _08.jpg!)
@@ -1754,6 +1895,35 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
 
   // MAXIMALIST IP-SAFE BLOW-MOLD YARD WONDERLAND ON TERRACED LEFT LAWN (025128474.MP.jpg & 024950362_08.jpg!)
   addYardBlowMoldTrain(THREE, grp, lot, -6.8, 9.0, lawnH, mats, lights);
+  // Tall 1.45 m upright glowing candy-cane light pole behind SANTA R.R. + fluffy winter owl in Santa hat & green scarf + crouching baby fawn! (025128474.MP.jpg!)
+  {
+    const tallCane = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 1.38, 9), candyMat);
+    const pTc = lot.p3(-6.95, 10.25, lawnH + 0.69); tallCane.position.set(pTc[0], pTc[1], pTc[2]); g.add(tallCane);
+    const tallHook = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.065, 8, 12, Math.PI), candyMat);
+    const pTh = lot.p3(-6.95, 10.43, lawnH + 1.38); tallHook.position.set(pTh[0], pTh[1], pTh[2]); tallHook.rotation.y = lot.rotY; g.add(tallHook);
+    lights.pushStatic(lot.p3(-6.95, 10.25, lawnH + 1.56), 0xfff4dd, 1.25);
+    // Fluffy brown-and-white winter owl wearing a red Santa hat & green scarf on far-left lawn!
+    const pOw = lot.p3(-8.45, 7.95, lawnH + 0.34);
+    const owB = new THREE.Mesh(new THREE.SphereGeometry(0.24, 9, 7), mats.reindeerTan); owB.position.set(pOw[0], pOw[1], pOw[2]); owB.scale.set(0.95, 1.25, 0.9); grp.add(owB);
+    const owBel = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), mats.creamTrim); owBel.position.set(pOw[0], pOw[1] - 0.02, pOw[2] - 0.12); grp.add(owBel);
+    const owScf = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.04, 6, 12), mats.elfGreen); owScf.position.set(pOw[0], pOw[1] + 0.16, pOw[2]); owScf.rotation.x = Math.PI / 2; grp.add(owScf);
+    const owHat = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.32, 8), mats.redGlow); owHat.position.set(pOw[0], pOw[1] + 0.42, pOw[2]); grp.add(owHat);
+    // Cute crouching baby fawn beside the walkway candy canes & burlap coal sack!
+    addSculptedReindeer(THREE, grp, lot, -4.15, 8.68, lawnH - 0.14, 0.38, mats);
+    // Classic glowing green ceramic-style Christmas tree with colorful pin-bulbs + lush planted poinsettia holiday shrub beside the snowmen!
+    const cerT = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.95, 10), mats.elfGreen);
+    const pCt = lot.p3(-4.58, 12.92, lawnH + 0.48); cerT.position.set(pCt[0], pCt[1], pCt[2]); grp.add(cerT);
+    for (let bi = 0; bi < 12; bi++) {
+      const a = bi * 1.15, u = bi / 12;
+      lights.pushStatic(lot.p3(-4.58 + Math.cos(a) * 0.30 * (1 - u), 12.92 + Math.sin(a) * 0.30 * (1 - u), lawnH + 0.18 + u * 0.72), MULTI_PAL[bi % MULTI_PAL.length], 1.15);
+    }
+    const pShr = lot.p3(-4.02, 14.35, lawnH + 0.62);
+    const shr = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 0), mats.leafCanopy); shr.position.set(pShr[0], pShr[1], pShr[2]); shr.scale.set(0.85, 1.35, 0.85); grp.add(shr);
+    for (let k = 0; k < 8; k++) {
+      const a = k * 0.8;
+      lights.pushStatic(lot.p3(-4.02 + Math.cos(a) * 0.42, 14.35 + Math.sin(a) * 0.42, lawnH + 0.30 + (k % 4) * 0.25), k % 2 === 0 ? 0xff2842 : 0xffe490, 1.1);
+    }
+  }
   addSculptedReindeer(THREE, grp, lot, -4.6, 9.5, lawnH, 0.72, mats);
   addSculptedReindeer(THREE, grp, lot, -5.5, 10.3, lawnH, 0.68, mats);
   addSculptedReindeer(THREE, grp, lot, -7.8, 10.6, lawnH, 0.64, mats);
@@ -1909,6 +2079,32 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
   ]) {
     addPlane(THREE, g, lot, rf, df, hf, sz, sz, mat);
   }
+  // 3 hanging multicolor glowing ornament wreaths with red bows nestled among the far-left snowflakes + far-left background fence/roof curtain lights! (025128474.MP.jpg!)
+  for (const [rw, dw, hw] of [[-10.4, 9.0, lawnH + 2.35], [-9.9, 9.7, lawnH + 2.25], [-9.4, 10.4, lawnH + 2.40]]) {
+    const wr = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.045, 7, 14), mats.elfGreen);
+    const pWr = lot.p3(rw, dw, hw); wr.position.set(pWr[0], pWr[1], pWr[2]); wr.rotation.y = lot.rotY; grp.add(wr);
+    const bow = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.06), mats.redGlow);
+    bow.position.set(pWr[0], pWr[1] + 0.22, pWr[2]); bow.rotation.y = lot.rotY; grp.add(bow);
+    lights.pushStatic(lot.p3(rw, dw - 0.04, hw + 0.18), 0xff2842, 1.25);
+    lights.pushStatic(lot.p3(rw, dw - 0.04, hw - 0.18), 0xffe044, 1.15);
+  }
+  // 5 graceful catenary fairy-light festoons draping from the giant left shade-tree canopy down above the sidewalk tunnel! (030533616_10.jpg & 024625835_08.jpg!)
+  for (const [r0, d0, h0, r1, d1, h1] of [
+    [-11.6, 5.2, 4.4, -7.8, 7.2, 5.8], [-9.8, 4.8, 4.2, -6.2, 6.8, 5.4],
+    [-8.2, 4.9, 4.1, -4.6, 7.0, 4.8], [-10.8, 8.2, 5.2, -7.2, 10.4, 6.0], [-9.0, 7.6, 5.0, -5.2, 9.8, 5.2],
+  ]) {
+    const steps = 14;
+    for (let k = 0; k <= steps; k++) {
+      const u = k / steps, sag = Math.sin(u * Math.PI) * 0.42;
+      const w = lot.p3(r0 + (r1 - r0) * u, d0 + (d1 - d0) * u, h0 + (h1 - h0) * u - sag);
+      const hex = k % 3 === 0 ? MULTI_PAL[k % MULTI_PAL.length] : 0xfff2cc;
+      if (k % 2 === 0) lights.pushAnim(w, hex, 'twinkle', u, h0, k * 0.5);
+      else lights.pushStatic(w, hex, 1.12);
+    }
+  }
+  for (let rbg = -12.6; rbg <= -10.2; rbg += 0.34) {
+    lights.addLine(rbg, 14.8, 3.85, rbg, 14.8, 2.55, 0.22, k => (k % 3 === 0 ? 0xff4455 : 0xfff2cc), 'twinkle');
+  }
 
   // =========================================================================
   // 8. REAL MEASURED TREES & MISSION VIEJO STREETLAMP (Street View + LiDAR!)
@@ -2032,6 +2228,7 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
       mats.coreBlue.opacity = nightOn ? 0.22 : 0.06;
       mats.coreGreen.opacity = nightOn ? 0.18 : 0.05;
       mats.coreMulti.opacity = nightOn ? 0.16 : 0.05;
+      mats.coreRed.opacity = nightOn ? 0.19 : 0.05;
       for (const np of nightPools) np.mat.opacity = nightOn ? np.nightOp : 0.0;
       if (starMat) starMat.opacity = nightOn ? 1.0 : 0.36;
       if (starMesh) { const sc = 1.0 + 0.055 * Math.sin(t * 3.6); starMesh.scale.set(sc, sc, 1); }
@@ -2066,6 +2263,9 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
           } else if (m.kind === 'megaGreen') {
             const wave = 0.75 + 0.25 * Math.sin(m.u * 9.0 - t * 4.0 + m.phase);
             r *= wave; g2 *= wave; b *= wave;
+          } else if (m.kind === 'megaRed') {
+            const wave = 0.72 + 0.28 * Math.sin(m.u * 10.5 - t * 4.8 + m.phase);
+            r *= wave * beat; g2 *= wave * beat; b *= wave * beat;
           } else if (m.kind === 'megaMulti') {
             hslToRgb(m.u * 0.75 - t * 0.24 + m.v * 0.14, 0.94, 0.56, _c);
             r = _c.r * beat; g2 = _c.g * beat; b = _c.b * beat;

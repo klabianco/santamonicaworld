@@ -861,7 +861,7 @@
       <div id="mapPick" class="mappick" hidden><b id="mapPickName"></b><button id="mapGo" class="btn primary" type="button">➡️ Take me there</button></div></div>
     <div id="mapList" class="maplist"></div>
     <p class="res-line" id="mapNote"></p>
-    <p class="res-line">Streets and buildings © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · ground heights from the USGS</p>
+    <p class="res-line">Streets and buildings © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · ground heights from the USGS · Anonymous gameplay telemetry helps improve Earth Skip (?notrace=1 to opt out)</p>
     <div class="row2"><button id="mapClose" class="btn primary" type="button">Close the map</button></div>
   </div>
 </div>
@@ -14004,26 +14004,33 @@ function visitStep(dt, o){ if (paused || document.hidden || mode !== 'ocean') re
   if ((visitFlushT += dt) >= 45){ visitFlushT = 0; visitFlush(); } }
 document.addEventListener('visibilitychange', () => { if (document.hidden && VISIT_ON) visitFlush(); });
 window.addEventListener('pagehide', () => { if (VISIT_ON) visitFlush(); });
-/* ---------- Opt-In Session Trace Recorder (?trace=<tag>, e.g. ?place=christmas&trace=cousin) ----------
-   Zero overhead unless ?trace= is explicitly passed in the URL (persists across same-tab reloads via sessionStorage).
-   Streams 1 Hz movement/camera samples + every click/tap/drag/key/banner/error in compact write-once batches
-   to Firebase RTDB traces/<day>/<sid>/ (read-locked to admin service account only; read via tools/trace_report.mjs). */
+/* ---------- Hybrid Gameplay Session Trace Recorder (all live players + full 1 Hz ?trace=<tag>) ----------
+   Automatically enabled on live public hosts (disabled on localhost, headless webdriver, and ?notrace=1).
+   - Named ?trace=<tag> (e.g. ?place=christmas&trace=cousin): 1 Hz movement/camera + all clicks/taps/drags/keys/banners/errors (up to 4,000 events).
+   - General public players (tag="pub"): 0.4 Hz (every 2.5s) movement/camera + all events (capped at 1,200 events/session for free-tier safety).
+   Streams compact write-once batches to private RTDB traces/<day>/<sid>/ (read via tools/trace_report.mjs). */
 const TRACE = (() => {
   try {
     const qp = new URLSearchParams(location.search);
-    const raw = (qp.get('trace') || sessionStorage.getItem('smw.trace.tag') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20);
+    if (qp.get('notrace') === '1' || qp.get('trace') === '0') { sessionStorage.setItem('smw.trace.off', '1'); return null; }
+    if (sessionStorage.getItem('smw.trace.off') === '1' && !qp.get('trace')) return null;
     const liveHost = STANDALONE && !/^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)?$/.test(location.hostname) && !navigator.webdriver;
-    if (!raw || (!liveHost && window.__traceTest !== true)) return null;
+    if (!liveHost && window.__traceTest !== true) return null;
+    const named = (qp.get('trace') || sessionStorage.getItem('smw.trace.tag') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20);
+    const isNamed = !!named && named !== 'pub';
+    const raw = named || 'pub';
     const day = new Date().toISOString().slice(0, 10);
     let sid = sessionStorage.getItem('smw.trace.sid') || '';
     if (!sid || !sid.startsWith(raw + '_')) {
       sid = `${raw}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 48);
-      sessionStorage.setItem('smw.trace.tag', raw);
+      if (isNamed) sessionStorage.setItem('smw.trace.tag', raw);
       sessionStorage.setItem('smw.trace.sid', sid);
       sessionStorage.setItem('smw.trace.idx', '0');
     }
     return {
-      tag: raw, sid, day, rtdb: 'https://testing123-ac9c1.firebaseio.com',
+      tag: raw, isNamed, sid, day, rtdb: 'https://testing123-ac9c1.firebaseio.com',
+      sampleMs: isNamed ? 1000 : 2500, flushMs: isNamed ? 5000 : 8000,
+      maxEvents: isNamed ? 4000 : 1200, sentCount: 0,
       t0: performance.now(), buf: [], idx: +(sessionStorage.getItem('smw.trace.idx') || 0),
       metaSent: false, lastLoc: '', lastMvStop: -1, lastMvPlay: false,
       idleSince: 0, isIdle: false, lastPos: null, keyLast: {}, ptr: null,
@@ -14032,8 +14039,9 @@ const TRACE = (() => {
 })();
 function traceT(){ return TRACE ? Math.round((performance.now() - TRACE.t0) / 100) / 10 : 0; }
 function traceLog(k, data){
-  if (!TRACE) return;
+  if (!TRACE || TRACE.sentCount >= TRACE.maxEvents) return;
   try {
+    TRACE.sentCount++;
     TRACE.buf.push({ t: traceT(), k, ...data });
     if (TRACE.buf.length >= 40) traceFlush();
   } catch(_) {}
@@ -14074,8 +14082,8 @@ function traceFlush(sync = false){
 if (TRACE) {
   window.smwTrace = { tag: TRACE.tag, sid: TRACE.sid, flush: traceFlush, log: traceLog, buf: TRACE.buf };
   traceLog('open', { path: (location.pathname + location.search).slice(0, 140) });
-  // Tag GA4 with debug_mode so realtime DebugView shows his session live too
-  try { if (typeof window.gtag === 'function') window.gtag('event', 'trace_start', { trace_tag: TRACE.tag, trace_sid: TRACE.sid, debug_mode: true }); } catch(_) {}
+  // Tag GA4 with debug_mode only on named ?trace=<tag> sessions so public traffic stays clean in DebugView
+  try { if (typeof window.gtag === 'function') window.gtag('event', 'trace_start', TRACE.isNamed ? { trace_tag: TRACE.tag, trace_sid: TRACE.sid, debug_mode: true } : { trace_tag: TRACE.tag }); } catch(_) {}
   // Capture every UI click/tap cleanly (buttons, menus, HUD, tour stops)
   document.addEventListener('click', e => {
     try {
@@ -14182,9 +14190,9 @@ if (TRACE) {
       }
       traceLog('p', rec);
     } catch(_) {}
-  }, 1000);
-  setInterval(() => traceFlush(false), 5000);
-  setTimeout(() => traceFlush(false), 1800);
+  }, TRACE.sampleMs);
+  setInterval(() => traceFlush(false), TRACE.flushMs);
+  setTimeout(() => traceFlush(false), 2200);
 }
 function iceStep(dt, o){ const [s, t] = landST(o.x, o.y), [S0, S1, T0, T1] = ICE.site, sc = (S0 + S1)/2, tc = (T0 + T1)/2, near = Math.abs(s - sc) < 220 && Math.abs(t - tc) < 260; if (!near && !iceVis) return; const V = iceBuild(); V.g.visible = near;
   if (!near){ for (const k of V.sk) if (k.m.visible){ k.m.visible = false; humanSync(k.m); } return; }

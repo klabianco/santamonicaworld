@@ -17,6 +17,8 @@
    - Zero copyrighted/trademarked characters or logos (generic holiday figures everywhere).
 */
 
+import { buildSpadraFlagship } from './mv_spadra.js';
+
 const STOPS = [
   {
     id: 'spadra', num: 1, packId: 'tour', short: 'Spadra',
@@ -121,7 +123,8 @@ const STATE = {
   inPlace: false,
   nightOn: true,
   animClouds: [],       // [{ pts, meta }] — one per loaded pack
-  faceCanvases: [],     // Spadra singing face-trees
+  spadraCtrl: null,     // Flagship 25022 Spadra controller (places/mv_spadra.js)
+  faceCanvases: [],     // legacy hook (Spadra face trees run inside spadraCtrl)
   matrixSign: null,     // Preciados cycling LED matrix
   snowSystems: [],      // [{ id, pts, pos, meta, lot, ... }]
   preciadosSnowBtn: null,
@@ -508,161 +511,8 @@ function createSnowSystem(THREE, g, lot, id, r0, r1, d0, d1, hMax, count, perman
 }
 
 /* ============================================================================
-   STOPS 1, 2, 3 (PACK "tour") — Spadra, Preciados, Terreno
+   STOPS 1, 2, 3 (PACK "tour") — Spadra (places/mv_spadra.js), Preciados, Terreno
 ============================================================================ */
-function buildSpadra(pk, g, W3, api, lights, mats, R) {
-  const { THREE } = api;
-  const lot = makeLot(STOPS[0], pk, W3, api);
-  const grp = new THREE.Group();
-  addSolidBox(pk, lot, -11.4, 5.2, 13.8, 31.2, 7.0);
-  grp.add(lotBox(THREE, lot, -15.5, 7.5, 5.2, 14.2, -1.2, 0.04, mats.lawn));
-  grp.add(lotBox(THREE, lot, -11.0, -5.5, 5.2, 14.0, 0.03, 0.08, mats.concrete));
-  grp.add(lotBox(THREE, lot, -3.5, 3.8, 5.2, 13.6, 0.03, 0.08, mats.pathStone));
-  grp.add(lotBox(THREE, lot, -11.2, -4.4, 14.0, 29.5, -1.2, 3.3, mats.warmStucco));
-  grp.add(lotBox(THREE, lot, -4.6, 5.0, 14.2, 30.5, -1.2, 3.4, mats.warmStucco));
-  grp.add(lotBox(THREE, lot, -4.6, 4.9, 17.6, 29.8, 3.2, 6.6, mats.warmStucco));
-  for (const [ra, rb] of [[-9.6, -6.0], [-3.4, -1.2], [1.0, 3.6]]) {
-    grp.add(lotBox(THREE, lot, ra, rb, 13.9, 14.25, 0.9, 2.5, mats.warmWindow));
-  }
-  grp.add(lotSlopedSlab(THREE, lot, -11.4, -4.4, 13.4, 3.1, 18.2, 4.6, 0.25, mats.darkRoof));
-  grp.add(lotSlopedSlab(THREE, lot, -4.8, 5.3, 13.2, 3.1, 17.8, 5.25, 0.26, mats.darkRoof));
-  grp.add(lotBox(THREE, lot, -11.3, -4.4, 18.0, 29.6, 4.4, 5.1, mats.darkRoof));
-  grp.add(lotBox(THREE, lot, -4.8, 5.2, 17.6, 30.0, 6.4, 6.9, mats.darkRoof));
-  grp.add(lotBox(THREE, lot, -4.7, 5.1, 17.45, 17.8, 5.2, 6.6, mats.warmWallGlow));
-
-  const warmPal = [0xfff2c6, 0xffe6a3, 0xfff8dc, 0xffd880];
-  const multiPal = [0xff2e4c, 0x22ff77, 0x33aaff, 0xffcc22, 0xcc44ff];
-  const rowStep = api.LOWMEM ? 0.34 : 0.24, colStep = api.LOWMEM ? 0.34 : 0.23;
-  for (let u = 0; u <= 1; u += rowStep / 4.5) {
-    const d = 13.3 + u * 4.35, h = 3.22 + u * 2.08;
-    for (let r = -4.6; r <= 5.1; r += colStep) {
-      const w = lot.p3(r + (R() - 0.5) * 0.14, d, h + 0.16);
-      const col = warmPal[(R() * warmPal.length) | 0];
-      if (R() < 0.25) lights.pushAnim(w, col, 'twinkle', r, h, R() * 6.28); else lights.pushStatic(w, col, 1.0);
-    }
-  }
-  for (let u = 0; u <= 1; u += (rowStep * 1.2) / 4.5) {
-    const d = 13.5 + u * 4.5, h = 3.18 + u * 1.48;
-    for (let r = -11.1; r <= -4.6; r += colStep * 1.15) {
-      lights.pushStatic(lot.p3(r + (R() - 0.5) * 0.14, d, h + 0.15), warmPal[(R() * warmPal.length) | 0], 0.95);
-    }
-  }
-  for (let h = 5.35; h <= 6.65; h += 0.28) {
-    for (let r = -4.5; r <= 4.9; r += 0.28) lights.pushStatic(lot.p3(r, 17.35, h), R() < 0.15 ? 0x99e0ff : 0xfff5d4, 1.0);
-  }
-  lights.addLine(lot, -4.7, 17.3, 6.72, 5.1, 17.3, 6.72, 0.38, i => multiPal[i % multiPal.length], 'twinkle');
-  lights.addLine(lot, -11.2, 13.15, 3.08, 5.2, 13.15, 3.08, 0.35, i => (i % 3 === 0 ? 0xff4466 : i % 3 === 1 ? 0x66ccff : 0xfff2c0));
-
-  for (const [idx, rFace] of [[0, -1.95], [1, 2.15]]) {
-    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
-    const ctx = cv.getContext('2d');
-    const drawFace = (mouthOpen) => {
-      ctx.clearRect(0, 0, 256, 256);
-      ctx.fillStyle = 'rgba(18, 32, 42, 0.84)';
-      ctx.beginPath(); ctx.moveTo(128, 22); ctx.lineTo(192, 92); ctx.lineTo(166, 92);
-      ctx.lineTo(212, 152); ctx.lineTo(182, 152); ctx.lineTo(230, 212);
-      ctx.lineTo(26, 212); ctx.lineTo(74, 152); ctx.lineTo(44, 152);
-      ctx.lineTo(90, 92); ctx.lineTo(64, 92); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#33ff99'; ctx.shadowColor = '#00ff88'; ctx.shadowBlur = 14; ctx.lineWidth = 10; ctx.lineJoin = 'round'; ctx.stroke();
-      ctx.shadowBlur = 0;
-      for (const ex of [104, 152]) {
-        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(ex, 118, 17, 23, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#111622'; ctx.beginPath(); ctx.arc(ex + (idx === 0 ? 3 : -3), 120, 8, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.strokeStyle = '#66ffcc'; ctx.lineWidth = 6; ctx.beginPath();
-      if (mouthOpen > 0.45) { ctx.fillStyle = '#18242e'; ctx.ellipse(128, 174, 34, 14 + mouthOpen * 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
-      else { ctx.arc(128, 162, 28, 0.2, Math.PI - 0.2); ctx.stroke(); }
-    };
-    drawFace(0.6);
-    const tex = new THREE.CanvasTexture(api.shrinkCanvas(cv)); tex.colorSpace = THREE.SRGBColorSpace;
-    addSignPlane(THREE, g, lot, rFace, 14.55, 4.72, 2.35, 2.15, tex, -0.40);
-    STATE.faceCanvases.push({ cv, ctx, tex, drawFace, phase: idx * 2.1, lastBucket: -1 });
-  }
-
-  // 5 Rooftop Mega-Trees (GUESS heights +-0.8 m from spadra.jpg ratio)
-  lights.addMegaTree(lot, -6.2, 18.8, 4.9, 5.6, 1.35, 0.08, 18, 22, (s, k) => (k % 5 === 0 ? 0x66ffaa : 0x00ee66), 'twinkle');
-  lights.addMegaTree(lot, -4.3, 19.2, 5.1, 6.4, 1.4, 0.08, 20, 24, (s, k) => multiPal[(s + k) % multiPal.length], 'spadraMulti');
-  lights.addMegaTree(lot, -1.7, 20.0, 6.7, 8.2, 1.75, 0.10, 24, 30, (s, k) => (k % 4 === 0 ? 0xfff9dd : 0xffdf88), 'twinkle');
-  lights.addMegaTree(lot, 0.75, 19.6, 6.7, 7.2, 1.85, 0.10, 24, 28, (s, k) => (s % 2 === 0 ? 0xbbeeff : 0x66ccff), 'twinkle');
-  addStar(THREE, grp, lot, 0.75, 19.6, 14.35, 0.72, mats.starGold);
-  lights.addMegaTree(lot, 3.05, 20.2, 6.7, 8.6, 1.85, 0.10, 24, 30, (s, k) => (k % 3 === 0 ? 0xfff8d6 : 0xffd978), 'twinkle');
-  for (const [rT, dT, hB, hT] of [[-6.2, 18.8, 4.9, 5.6], [-4.3, 19.2, 5.1, 6.4], [-1.7, 20.0, 6.7, 8.2], [0.75, 19.6, 6.7, 7.2], [3.05, 20.2, 6.7, 8.6]]) {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, hT, 6), mats.dark);
-    const p = lot.p3(rT, dT, hB + hT * 0.5); pole.position.set(p[0], p[1], p[2]); grp.add(pole);
-  }
-
-  addSnowman(THREE, grp, lot, -2.1, 18.1, 6.65, 0.72, mats);
-  for (const [dr, dh, rad] of [[0, 0.65, 0.62], [0, 1.42, 0.45], [-0.68, 1.25, 0.28], [0.68, 1.25, 0.28]]) {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(rad, 8, 6), mats.iceBlueGlow);
-    const p = lot.p3(-0.9 + dr, 18.1, 6.65 + dh); m.position.set(p[0], p[1], p[2]); grp.add(m);
-  }
-  for (const [rR, colM] of [[-3.3, mats.warmGoldGlow], [2.4, mats.warmGoldGlow], [3.6, mats.redGlow]]) {
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.52, 10, 8), colM);
-    const p = lot.p3(rR, 18.1, 7.25); body.position.set(p[0], p[1], p[2]); body.scale.set(1.0, 1.25, 0.9); grp.add(body);
-    const hd = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), mats.snow);
-    const ph = lot.p3(rR, 18.1, 8.05); hd.position.set(ph[0], ph[1], ph[2]); grp.add(hd);
-  }
-
-  for (const tr of [{ r: -13.2, d: 10.5, hTrunk: 14.0, rCrown: 5.4 }, { r: -9.8, d: 14.2, hTrunk: 12.5, rCrown: 4.8 }, { r: -12.0, d: 17.5, hTrunk: 15.0, rCrown: 5.5 }]) {
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, tr.hTrunk, 8), mats.bark);
-    const pt = lot.p3(tr.r, tr.d, tr.hTrunk * 0.5); trunk.position.set(pt[0], pt[1], pt[2]); grp.add(trunk);
-    for (let h = 1.0; h < Math.min(11.5, tr.hTrunk - 1); h += 0.35) {
-      const a = h * 4.5, rad = 0.48 - (h / tr.hTrunk) * 0.14;
-      lights.pushStatic(lot.p3(tr.r + Math.cos(a) * rad, tr.d + Math.sin(a) * rad, h), 0xffe8aa);
-      lights.pushStatic(lot.p3(tr.r - Math.cos(a) * rad, tr.d - Math.sin(a) * rad, h + 0.15), 0xfff5cc);
-    }
-    for (const [dr, dd, dh, sc] of [[0, 0, 0, 1.0], [-2.2, -1.2, -1.5, 0.78], [2.1, -0.8, -1.2, 0.82], [0.5, 1.8, -0.5, 0.75]]) {
-      const fol = new THREE.Mesh(new THREE.IcosahedronGeometry(tr.rCrown * sc * 0.75, 1), mats.darkFoliage);
-      const pf = lot.p3(tr.r + dr, tr.d + dd, tr.hTrunk - 1.8 + dh); fol.position.set(pf[0], pf[1], pf[2]); grp.add(fol);
-    }
-    for (let k = 0; k < (api.LOWMEM ? 110 : 210); k++) {
-      const th = R() * Math.PI * 2, ph = (R() - 0.3) * 1.4, rad = tr.rCrown * (0.55 + R() * 0.55);
-      const w = lot.p3(tr.r + Math.cos(th) * rad, tr.d - Math.abs(Math.sin(th)) * rad * 0.8, tr.hTrunk - 4.2 + Math.sin(ph) * tr.rCrown * 0.85);
-      lights.pushStatic(w, R() < 0.55 ? warmPal[(R() * warmPal.length) | 0] : multiPal[(R() * multiPal.length) | 0]);
-    }
-  }
-  addLitPalm(THREE, grp, lot, 6.4, 11.8, 6.8, 0x3377ff, 0x22ee66, lights, mats, R);
-
-  for (let aIdx = 0; aIdx < 3; aIdx++) {
-    const dArch = 7.2 + aIdx * 2.1;
-    for (let k = 0; k <= 16; k++) {
-      const ang = Math.PI * (k / 16);
-      lights.pushAnim(lot.p3(-7.6 + Math.cos(ang) * 1.9, dArch, 0.2 + Math.sin(ang) * 2.65), multiPal[(k + aIdx) % multiPal.length], 'twinkle', k, aIdx, k * 0.4);
-    }
-  }
-  for (const [rM, dM, hM, col] of [[-3.4, 9.0, 2.2, 0x2277ff], [-1.4, 9.6, 2.1, 0xff2e44], [1.8, 9.2, 2.4, 0xffdd55], [3.1, 8.8, 2.1, 0x22ee66], [4.6, 8.6, 2.3, 0x3388ff]]) {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.62, hM, 8), mats.darkPine);
-    const p = lot.p3(rM, dM, hM * 0.5 + 0.1); cone.position.set(p[0], p[1], p[2]); grp.add(cone);
-    lights.addMegaTree(lot, rM, dM, 0.15, hM, 0.68, 0.06, 8, 10, (s, k) => (col === 0xffdd55 ? multiPal[(s + k) % multiPal.length] : col));
-  }
-  const workshopTex = api.canvasTex(256, 256, c => {
-    c.clearRect(0, 0, 256, 256); c.fillStyle = '#9a4c6a';
-    c.beginPath(); c.moveTo(26, 248); c.lineTo(26, 98); c.lineTo(128, 24); c.lineTo(230, 98); c.lineTo(230, 248); c.closePath(); c.fill();
-    c.strokeStyle = '#fff4f8'; c.lineWidth = 16; c.lineJoin = 'round';
-    c.beginPath(); c.moveTo(20, 102); c.lineTo(128, 22); c.lineTo(236, 102); c.stroke();
-    c.fillStyle = '#ffe5ee'; c.fillRect(36, 112, 22, 132); c.fillRect(198, 112, 22, 132);
-    c.fillStyle = '#fff5d6'; c.fillRect(58, 120, 140, 44);
-    c.fillStyle = '#8a1632'; c.font = 'bold 20px sans-serif'; c.textAlign = 'center';
-    c.fillText("SANTA'S", 128, 140); c.fillText('WORKSHOP', 128, 159);
-  });
-  addSignPlane(THREE, g, lot, 0.45, 9.8, 1.35, 2.1, 2.1, workshopTex);
-  addSignPlane(THREE, g, lot, -2.35, 7.35, 1.15, 1.15, 0.44, api.labelTex('NORTH POLE', '#9c1628', '#fff5cc', 256, 96, 36));
-  const fmTex = api.canvasTex(512, 160, c => {
-    c.fillStyle = '#12182b'; c.fillRect(0, 0, 512, 160); c.strokeStyle = '#ffd666'; c.lineWidth = 8; c.strokeRect(6, 6, 500, 148);
-    c.fillStyle = '#ffe484'; c.font = 'bold 34px sans-serif'; c.textAlign = 'center'; c.fillText('CHRISTMAS ON SPADRA', 256, 62);
-    c.fillStyle = '#74f5b8'; c.font = 'bold 42px sans-serif'; c.fillText('TUNE TO 88.3 FM', 256, 120);
-  });
-  addSignPlane(THREE, g, lot, -5.2, 6.2, 0.95, 1.65, 0.52, fmTex);
-  grp.add(lotBox(THREE, lot, -5.26, -5.14, 6.22, 6.32, 0, 0.72, mats.dark));
-  addGiantSanta(THREE, grp, lot, 3.65, 8.2, 0.05, 0.58, mats);
-  STATE.snowSystems.push(createSnowSystem(THREE, g, lot, 'spadra', -8.5, 5.5, 5.5, 14.5, 8.5, api.LOWMEM ? 130 : 240, true, mats.snowSprite));
-
-  const ptLight = new THREE.PointLight(0xffdca0, 2.6, 30, 1.45);
-  const lp = lot.p3(0, 9.5, 4.5); ptLight.position.set(lp[0], lp[1], lp[2]); g.add(ptLight);
-  STATE.houseLights.push({ light: ptLight, x: lot.pt(0, 9.5)[0], y: lot.pt(0, 9.5)[1], baseIntensity: 2.6 });
-  g.add(api.bakeByMat(grp));
-}
-
 function buildPreciados(pk, g, W3, api, lights, mats, R) {
   const { THREE } = api;
   const lot = makeLot(STOPS[1], pk, W3, api);
@@ -2038,7 +1888,9 @@ export function build(pk, g, W3, api) {
   const lights = makeLightBank(THREE, api.LOWMEM);
 
   if (pk.id === 'tour') {
-    buildSpadra(pk, g, W3, api, lights, mats, R);
+    STATE.spadraCtrl = buildSpadraFlagship(pk, g, W3, api, STOPS[0], mats, (light, x, y, baseIntensity) => {
+      STATE.houseLights.push({ light, x, y, baseIntensity });
+    });
     buildPreciados(pk, g, W3, api, lights, mats, R);
     buildTerreno(pk, g, W3, api, lights, mats, R);
     buildNeighborhoodContext(pk, g, W3, api, lights, [0, 1, 2], R);
@@ -2174,11 +2026,8 @@ export function step(dt, api) {
     colAttr.needsUpdate = true;
   }
 
-  // 2. Spadra singing face-trees & Preciados LED matrix sign
-  for (const fc of STATE.faceCanvases) {
-    const bucket = Math.round((0.5 + 0.5 * Math.sin(t * 5.5 + fc.phase)) * 4);
-    if (bucket !== fc.lastBucket) { fc.lastBucket = bucket; fc.drawFace(bucket / 4); fc.tex.needsUpdate = true; }
-  }
+  // 2. Flagship Spadra controller (mega-tree light show, duet singing face-trees, model train, snow) & Preciados LED matrix sign
+  STATE.spadraCtrl?.step(dt, t, STATE.nightOn, pl);
   if (STATE.matrixSign) {
     const stepIdx = Math.floor(t / 3.2);
     if (stepIdx !== STATE.matrixSign.lastStep) { STATE.matrixSign.lastStep = stepIdx; STATE.matrixSign.drawMatrix(t); STATE.matrixSign.tex.needsUpdate = true; }

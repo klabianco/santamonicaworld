@@ -4337,7 +4337,7 @@ function updOcean(dt){
   updCannons(o, dt); if (mode === 'dead') return;
   questStep(o, dt);
   leagueStep(o, dt);
-  mpTick(dt); seatChatTick(dt); giftTick(dt); if (mode === 'ocean' && AIR.list.length) airStep(dt); if (mode === 'ocean'){ tplayStep(dt); petStep(dt); grassStep(); } skyClock(dt); if (SKYCLOCK.stars) SKYCLOCK.stars.position.copy(camera.position);
+  mpTick(dt); agentTick(dt); seatChatTick(dt); giftTick(dt); if (mode === 'ocean' && AIR.list.length) airStep(dt); if (mode === 'ocean'){ tplayStep(dt); petStep(dt); grassStep(); } skyClock(dt); if (SKYCLOCK.stars) SKYCLOCK.stars.position.copy(camera.position);
   o.tripT = (o.tripT || 0) + dt;
   if (!o.wentFar && Math.hypot(o.x - HOUSE.x, o.y - HOUSE.y) > 300*METERS){ o.wentFar = true; o.homeDone = false; }   // a real trip: coming back home counts
   { const hx = HOUSE.x - o.x, hy = HOUSE.y - o.y, hd = Math.hypot(hx, hy);
@@ -6888,9 +6888,6 @@ const SF_PATHS = [ { p: [[-160, -39], [-138, -32], [-7, -11.5], [32, -6], [136, 
   { p: [[494, 30], [498, 65], [504, 85], [506, 105], [504, 125], [490, 135], [477, 150], [470, 170], [468, 185], [460, 200], [456, 215], [456, 235], [448, 248]], o: [-1.2, 1.2], n: 28 } ];   // (Jefferson's busy blocks, both sidewalks; Pier 39's main lane, measured from the map)
 function sfPeople(g){ const L = SF.LAND, body = new THREE.CylinderGeometry(.22, .27, 1.05, 8); body.translate(0, .95, 0); const head = new THREE.SphereGeometry(.17, 10, 8); head.translate(0, 1.66, 0); const legs = new THREE.CylinderGeometry(.2, .16, .45, 8); legs.translate(0, .22, 0);
   const JACKET = [0x1f3b6f, 0xb71c1c, 0x2e7d4f, 0x3a3a3c, 0xf2f2ee, 0xe68a1f, 0x6d4c9e, 0x8d6e63, 0x0f7c8a], SKIN = [0xf1c9a5, 0xc99a74, 0x8d5a3b, 0xe0b48c, 0x5c3a24], R = mulberry(77), people = [], cc2 = new THREE.Color();
-  for (const P of SF_PATHS){ const seg = []; let tot = 0; for (let i = 0; i < P.p.length - 1; i++){ const [ax, ay] = P.p[i], [bx, by] = P.p[i + 1], l = Math.hypot(bx - ax, by - ay); seg.push({ ax, ay, ux: (bx - ax)/l, uy: (by - ay)/l, l, d0: tot }); tot += l; } P.seg = seg; P.len = tot;
-    const okAt = (d, o2) => { const sg = seg.find(q => d >= q.d0 && d <= q.d0 + q.l) || seg[seg.length - 1], f = d - sg.d0, x = sg.ax + sg.ux*f - sg.uy*o2, y = sg.ay + sg.uy*f + sg.ux*o2, k = Math.floor(SF.y0 + SF.H - y)*SF.W + Math.floor(x - SF.x0); return SF.walk?.[k] && !SF.bid?.[k]; };
-    for (let i = 0; i < P.n; i++){ let d = 0, o2 = 0, tries = 0; do { d = R()*tot; o2 = P.o[i % P.o.length] + (R() - .5)*(P.n > 40 ? 1.6 : .8); } while (!okAt(d, o2) && ++tries < 30); if (tries < 30) people.push({ P, d, o: o2, dir: R() < .5 ? 1 : -1, v: .8 + R()*.6, ph: R()*TAU }); } }   // (only where there's room to stand)
   for (const B of SF_BUSKERS) people.push({ busker: B });
   const N = people.length, mb = new THREE.InstancedMesh(body, new THREE.MeshStandardMaterial({ roughness: .8 }), N), mh = new THREE.InstancedMesh(head, std(0xc99a74, .7), N), ml = new THREE.InstancedMesh(legs, std(0x2d3d58, .8), N);
   people.forEach((p, i) => { mb.setColorAt(i, cc2.setHex(p.busker ? (p.busker.id === 'statue' ? 0xc0c4c8 : 0x2b2b2b) : JACKET[i % JACKET.length])); mh.setColorAt(i, cc2.setHex(p.busker?.id === 'statue' ? 0xc0c4c8 : SKIN[(i*3) % SKIN.length])); });
@@ -8607,33 +8604,12 @@ function mqDiningDecor(g, P3, L){ const zL = L.zL, lob = L.levels[0], parts = ne
    lawn in Yerba Buena Gardens (on blankets, in pairs and alone). Simple shapes, instanced (cheap on the iPad); walkers turn at the ends
    and wait for you to pass. (How many and where exactly: a guess from Street View and photos of a sunny afternoon.) */
 const SOMA_PEOPLE = { list: null };
-function somaPeople(g, pk, W3){ const P = SF_SOMA, R = mulberry(55), people = [], gnd = (a, b) => packGround(pk, ...mqXY(a, b));
-  const paths = [[[-94.3, -84], [-94.3, 70]], [[-95.7, -84], [-95.7, 70]], [[-118, -88], [-118, 70]], [[-119.4, -88], [-119.4, 70]],   // (4th Street, both sides)
-    [[-92, -87.2], [-8, -87.2]], [[-92, -88.6], [-8, -88.6]], [[-118, -111.5], [-8, -111.5]], [[-118, -113], [-8, -113]]];   // (Mission Street, both sides)
-  for (const pth of paths){ const [[a0, b0], [a1, b1]] = pth, L = Math.hypot(a1 - a0, b1 - b0), n = Math.round(L/9); for (let i = 0; i < n; i++) people.push({ a0, b0, ua: (a1 - a0)/L, ub: (b1 - b0)/L, L, d: R()*L, dir: R() < .5 ? 1 : -1, v: .9 + R()*.5, ph: R()*TAU }); }
-  for (const [a, b] of [[-52.6, -77.6], [-51.3, -78], [-45.2, -77.5], [-43.9, -78.1]]) people.push({ fixed: [a, b], bag: true, ph: R()*TAU });   // (guests with their bags at the back of the porte-cochère, by the doors)
-  // the lawn in Yerba Buena Gardens: the biggest park in the pack near the gardens, away from the MLK fountain
-  const lawn = (pk.data.parks || []).filter(q => q.k === 'park' && q.p.length > 8).map(q => { let cx = 0, cy = 0; for (const [x, y] of q.p){ cx += x; cy += y; } return { q, cx: cx/q.p.length, cy: cy/q.p.length }; }).sort((u, v) => Math.hypot(u.cx - 156, u.cy + 128) - Math.hypot(v.cx - 156, v.cy + 128))[0];
-  const sit = [];
-  if (lawn && Math.hypot(lawn.cx - 156, lawn.cy + 128) < 40){ const xs = lawn.q.p.map(v => v[0]), ys = lawn.q.p.map(v => v[1]), wet = (pk.data.water || []).filter(w => w.p.length > 2);
-    for (let tries = 0; tries < 1400 && sit.length < 52; tries++){ const x = Math.min(...xs) + R()*(Math.max(...xs) - Math.min(...xs)), y = -125 + R()*70;   // (the great lawn: between the MLK falls and Mission Street)
-      if (!inPoly(lawn.q.p, x, y) || Math.hypot(x - 176, y + 140) < 20 || wet.some(w => inPoly(w.p, x, y)) || packBld(pk, x, y) || sit.some(q => Math.hypot(q.x - x, q.y - y) < 2.4)) continue;
-      const pair = R() < .45, yaw = R()*TAU; sit.push({ x, y, yaw, blanket: R() < .6 }); if (pair) sit.push({ x: x + Math.cos(yaw + Math.PI/2)*.7, y: y + Math.sin(yaw + Math.PI/2)*.7, yaw, blanket: false }); } }
-  const body = new THREE.CylinderGeometry(.22, .27, 1.05, 8).translate(0, .95, 0), head = new THREE.SphereGeometry(.17, 10, 8).translate(0, 1.66, 0), legs = new THREE.CylinderGeometry(.2, .16, .45, 8).translate(0, .22, 0);
-  const sBody = new THREE.CylinderGeometry(.21, .25, .62, 8).translate(0, .41, 0), sHead = new THREE.SphereGeometry(.16, 10, 8).translate(0, .88, 0), sLegs = new THREE.BoxGeometry(.5, .16, .36).translate(.3, .1, 0), bag = new THREE.BoxGeometry(.36, .55, .24).translate(.42, .3, 0);
-  const JACKET = [0x1f3b6f, 0xb71c1c, 0x2e7d4f, 0x3a3a3c, 0xf2f2ee, 0xe68a1f, 0x6d4c9e, 0x8d6e63, 0x0f7c8a, 0x222222], SKIN = [0xf1c9a5, 0xc99a74, 0x8d5a3b, 0xe0b48c, 0x5c3a24], cc = new THREE.Color();
-  const N = people.length, mb = new THREE.InstancedMesh(body, new THREE.MeshStandardMaterial({ roughness: .8 }), N), mh = new THREE.InstancedMesh(head, new THREE.MeshStandardMaterial({ roughness: .7 }), N), ml = new THREE.InstancedMesh(legs, std(0x2d3d58, .8), N), mg = new THREE.InstancedMesh(bag, std(0x2b2b2e, .5), 4);
-  people.forEach((q, i) => { mb.setColorAt(i, cc.setHex(JACKET[(i*7) % JACKET.length])); mh.setColorAt(i, cc.setHex(SKIN[(i*3) % SKIN.length])); });
-  const S = sit.length, sb = new THREE.InstancedMesh(sBody, new THREE.MeshStandardMaterial({ roughness: .8 }), Math.max(1, S)), sh = new THREE.InstancedMesh(sHead, new THREE.MeshStandardMaterial({ roughness: .7 }), Math.max(1, S)), sl = new THREE.InstancedMesh(sLegs, std(0x3b4a66, .85), Math.max(1, S));
-  const blankets = sit.filter(q => q.blanket), bl = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, .02, 1.4).translate(.2, .01, .3), new THREE.MeshStandardMaterial({ roughness: 1 }), Math.max(1, blankets.length));
-  const Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1), MX = new THREE.Matrix4(), V = new THREE.Vector3(); let bi = 0;
-  sit.forEach((q, i) => { sb.setColorAt(i, cc.setHex(JACKET[(i*5 + 2) % JACKET.length])); sh.setColorAt(i, cc.setHex(SKIN[(i*2 + 1) % SKIN.length])); MX.compose(V.set(...W3(q.x, q.y, packGround(pk, q.x, q.y) + .02)), Q.setFromAxisAngle(UP, q.yaw), ONE); sb.setMatrixAt(i, MX); sh.setMatrixAt(i, MX); sl.setMatrixAt(i, MX);
-    if (q.blanket){ bl.setMatrixAt(bi, MX); bl.setColorAt(bi++, cc.setHex([0xc0392b, 0x2e86c1, 0xf4d03f, 0x7d3c98, 0x27ae60][i % 5])); } });
-  // the cars pulled in at the hotel's driveway on Mission Street (Marriott: the driveway is on Mission between 3rd and 4th), nose west
-  { const [dx, dy] = mqXY(-1, 0), yaw = Math.atan2(dy, dx); for (const [a, col] of [[-53, 0xf2c200], [-46.6, 0x1b1c1f], [-40.2, 0xc9ccd1]]){ const m = makeCarModel(col), b = -90.4, [x, y] = mqXY(a, b); m.position.set(...W3(x, y, packGround(pk, x, y))); m.rotation.y = yaw; g.add(m);
-      if (col === 0xf2c200){ const sg = new THREE.Mesh(new THREE.BoxGeometry(.5, .22, .14), new THREE.MeshBasicMaterial({ color: 0xfff6c8 })); sg.position.set(0, 1.62, 0); m.add(sg); } } }
-  for (const m of [mb, mh, ml, mg, sb, sh, sl, bl]){ m.castShadow = true; m.frustumCulled = false; g.add(m); } if (!S){ sb.count = sh.count = sl.count = 0; } if (!blankets.length) bl.count = 0;
-  SOMA_PEOPLE.list = { people, mb, mh, ml, mg, pk, W3, gnd }; somaPeopleStep(0, true); }
+function somaPeople(g, pk, W3){
+  // Fake sidewalk crowd walkers removed — only real players & real AI Builder agents walk the streets.
+  const [dx, dy] = mqXY(-1, 0), yaw = Math.atan2(dy, dx);
+  for (const [a, col] of [[-53, 0xf2c200], [-46.6, 0x1b1c1f], [-40.2, 0xc9ccd1]]){ const m = makeCarModel(col), b = -90.4, [x, y] = mqXY(a, b); m.position.set(...W3(x, y, packGround(pk, x, y))); m.rotation.y = yaw; g.add(m);
+    if (col === 0xf2c200){ const sg = new THREE.Mesh(new THREE.BoxGeometry(.5, .22, .14), new THREE.MeshBasicMaterial({ color: 0xfff6c8 })); sg.position.set(0, 1.62, 0); m.add(sg); } }
+  SOMA_PEOPLE.list = null; }
 // (Nov 30: the walkers nearest you are real people, the same body other players have, in their jacket colors; farther off they stay
 //  simple shapes, cheap on the iPad)
 const SOMA_REAL = { pool: [], n: 8 };
@@ -14576,6 +14552,15 @@ function boothRender(){ const o = ocean, box = $('boothList'); box.innerHTML = '
   if (BOOTH.city){ const c = BOOTH.city, list = all.filter(b => boothCity(b) === c); head(`${BOOTH_CITIES[c][0]} ${BOOTH_CITIES[c][1]}`);
     for (const b of list.slice(0, 12)) one(b, true); if (list.length > 12) head(`${list.length - 12} more: search for them`);
     mk('← All places', () => { BOOTH.city = null; boothRender(); resetPick(); }, 'secondary'); return; }
+  if (typeof liveAgents !== 'undefined' && liveAgents.size){
+    const active = [...liveAgents.values()].filter(a => !a.t || Date.now() - a.t <= 120000);
+    if (active.length){
+      head(`⚡ AI Builders Live (${active.length})`);
+      for (const a of active.slice(0, 4)){
+        mk(`🤖 ${htmlText(a.n || 'AI Builder')}${a.place ? ' · ' + htmlText(a.place) : ''}<small>${htmlText(a.task || 'Building Earthskip live')}</small>`, () => visitAgent(a));
+      }
+    }
+  }
   { const P = all.find(b => b.id === 'prom'); if (P && d2(P) > 60*60) mk(`🏠 Back to the Promenade<small>${htmlText(P.more)}</small>`, () => zapTo(P)); }   // (lost out at the edge of the map: one tap home)
   const near = all.filter(b => boothCity(b) === here).sort((a, b) => d2(a) - d2(b)).slice(0, 3);
   if (near.length){ head('Near you'); for (const b of near) one(b); }
@@ -20471,6 +20456,8 @@ function npcNear(o){
   return best;
 }
 function npcAct(o){
+  const ag = typeof agentNear === 'function' ? agentNear(o) : null;
+  if (ag) return { label: `🤖 ${ag.n || 'AI Builder'} · Live Status`, go: () => inspectAgent(ag) };
   const n = npcNear(o);
   return n ? { label: `💬 Talk to ${n.bio.name}`, go: () => openNpcChat(o, n) } : null;
 }
@@ -22150,17 +22137,8 @@ function buildPromenade(g, P3, at, instanceOf){
   { const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: canvasTex(128, 160, x => { x.fillStyle = '#fafafa'; x.fillRect(0, 0, 128, 160); x.strokeStyle = '#111'; x.lineWidth = 6; x.strokeRect(5, 5, 118, 150); x.fillStyle = '#111'; x.textAlign = 'center'; x.font = 'bold 15px Arial, sans-serif'; x.fillText('MASS TRANSIT', 64, 30); x.font = 'bold 32px Arial, sans-serif'; x.fillText('BUSES', 64, 68); x.fillText('ONLY', 64, 102); x.font = 'bold 36px Arial, sans-serif'; x.fillText('↓', 64, 146); }, false) }), post = std(0x8a8f93, .4, .5);
     for (const [sv, tv, ry] of [[PROM.s0 - 1.2, XST.smblvd + 9.6, -Math.PI/2], [PROM.s1 + 1.2, XST.smblvd - 9.6, Math.PI/2]]){ const y = landH(sv, tv), p = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 3.4, 6), post); p.position.set(...P3(sv, tv, y + 1.7)); g.add(p);
       const sg = new THREE.Mesh(new THREE.PlaneGeometry(.6, .75), m); sg.position.set(...P3(sv, tv, y + 2.9)); sg.rotation.y = ry; g.add(sg); } }
-  // people out shopping: realistic articulated diverse humans (PROM_REAL pool) near you, plus tapered human silhouettes farther down the Promenade!
-  { const body = new THREE.CylinderGeometry(.17, .14, .62, 10); body.scale(1.25, 1, .75); body.translate(0, 1.15, 0);
-    const head = new THREE.SphereGeometry(.125, 10, 8); head.scale(.92, 1.08, .96); head.translate(0, 1.62, 0);
-    const legs = mergeGeometries([new THREE.CylinderGeometry(.065, .052, .82, 8).translate(-.085, .41, 0), new THREE.CylinderGeometry(.065, .052, .82, 8).translate(.085, .41, 0)]);
-    const N = 46, mb = new THREE.InstancedMesh(body, new THREE.MeshStandardMaterial({ roughness: .82 }), N), mh = new THREE.InstancedMesh(head, std(0xc99a74, .7), N), ml = new THREE.InstancedMesh(legs, std(0x2d3d58, .82), N);
-    const SHIRT = [0xd33a2c, 0x3f9fd2, 0xf2c230, 0x2e7d4f, 0xf4f4f0, 0x7a3e9d, 0xff7a2f, 0x1d1d1f, 0xd14a7a], SKIN = [0xf1c9a5, 0xc99a74, 0x8d5a3b, 0xe0b48c, 0x5c3a24], PR = mulberry(21), people = [];
-    const blocks = [[PROM.t0, XST.arizona - 9], [XST.arizona + 9, XST.smblvd - 9], [XST.smblvd + 9, PROM.t1]];
-    for (let i = 0; i < N; i++){ const [t0, t1] = blocks[i % 3]; people.push({ t0: t0 + 2, t1: t1 - 2, t: t0 + 2 + PR()*(t1 - t0 - 4), s: PROM.s + (PR() < .5 ? -1 : 1)*(4.5 + PR()*4.5), dir: PR() < .5 ? 1 : -1, v: .9 + PR()*.6, ph: PR()*TAU });
-      mb.setColorAt(i, cc.setHex(SHIRT[i % SHIRT.length])); mh.setColorAt(i, cc.setHex(SKIN[(i*3) % SKIN.length])); }
-    for (const m of [mb, mh, ml]){ m.castShadow = true; m.frustumCulled = false; g.add(m); }
-    coastPeople = { people, mb, mh, ml }; }
+  // Fake wandering Promenade shopper NPCs removed — only real players & real AI Builder agents walk the streets!
+  coastPeople = null;
 }
 // ---- traffic: cars driving round the real streets (right-hand lanes), along PCH, and up and down the Incline (through the McClure Tunnel) ----
 function laneRoute(pts, off, hideAt = []){   // a route along these spots, kept `off` meters to the right of the middle of the road
@@ -22514,8 +22492,11 @@ function updCoast(o){
   // the dinosaur fountains spout, and the people on the Promenade stroll
   gullStep(o); bbbStep();
   for (const sp of dinoSpray){ const r = sp.userData.rot; sp.children.forEach((d, k) => { const f = (time*.55 + k/14) % 1, a = 2.6 + f*3; d.position.set(Math.cos(r)*a, 2.3 + Math.sin(f*Math.PI)*.8 - f*1.8, -Math.sin(r)*a); }); }   // (an arc from the mouth into the pool)
+  if (Math.abs(pt - (PROM.t0 + PROM.t1)/2) < 700 && ps > 300){
+    kidStep(dt, o); iceStep(dt, o); foodStep(dt, o);
+  }
   if (coastPeople && Math.abs(pt - (PROM.t0 + PROM.t1)/2) < 700 && ps > 300){ const { people, mb, mh, ml } = coastPeople;
-    partyStep(dt, o); kidStep(dt, o); iceStep(dt, o); foodStep(dt, o);
+    partyStep(dt, o);
     const nearProm = [];
     people.forEach((p, i) => { if (p.party){ const P = p.party, [x, y] = landXY(p.s, p.t), k = P.stage === 'dance' ? (o.workout?.lvl || 1) : 0, hop = k ? Math.abs(Math.sin(time*7.85 + p.ph))*.07*k : Math.abs(Math.sin(time*9 + p.ph))*.05;
         p.wx = x; p.wy = y; p.wh = (P.h ?? landH(p.s, p.t)) + hop; p.wang = P.yaw; p.mv = true;
@@ -23926,6 +23907,7 @@ function updOceanWorld(o){
     const fast = s.state === 'lunge' ? 16 : s.state === 'chase' ? 11 : 6, w = Math.sin(time*fast + s.ph);
     m.userData.tail.rotation.y = w*.45; m.userData.body.rotation.y = -w*.07; m.userData.body.rotation.x = clamp((s.turnRate || 0)*-.25, -.35, .35); });
   if (others.size) drawOthers(time);
+  if (typeof drawAgents === 'function' && liveAgents.size) drawAgents(time);
   drawQuest(time); drawLeague(o, time);
   if (houseGroup && (!blockGroup || (!building && (save.build || '') !== blocksFrom))) drawBlocks();
   if (afloatShip){ const [plx, plz] = shipLocal(o.x, o.y), near = Math.hypot(plx, plz) < 60;   // the crew watches you when you come close
@@ -25362,6 +25344,237 @@ function drawOthers(t){
     const seated = !!o.rd && placeOtherRider(o, m, u);   // (on a ride: in their seat, moving with the ride)
     humanSync(m);   // (other players are real people too)
     if (!seated && o.tag) o.tag.position.set(o.sx*U, o.sw + (o.l ? 1.2 : .9), o.sy*U); }
+}
+/* ---------- Live AI Builder Agents: real AI coding agents building Earthskip in real time! ----------
+   Authorized agents publish live state to RTDB /agents/<id>:
+   { n, role, state: 'walk'|'build'|'sculpt'|'test'|'ship'|'idle', task, file, place, x, y, h, a, tx, ty, th, t }
+   Every player in the world sees them walk to the exact building/lot they're editing, project a cyan/gold
+   holographic build laser + rotating wireframe blueprint cube, and can watch changes materialize live! */
+const liveAgents = new Map();
+let agentSrc = null, agentRetryT = 0, agentHydrated = false;
+function agentTagTex(name, task, state){
+  const st = String(state || 'build').toUpperCase();
+  const stCol = state === 'ship' ? '#38e54d' : state === 'test' ? '#ffd23f' : '#2ef2ff';
+  return canvasTex(680, 176, (x, w, h) => {
+    x.clearRect(0, 0, w, h);
+    x.fillStyle = 'rgba(7,24,42,.94)'; x.beginPath(); x.roundRect(10, 10, w - 20, h - 20, 32); x.fill();
+    x.strokeStyle = stCol; x.lineWidth = 5; x.stroke();
+    // Pulsing AI badge pill on top row
+    x.fillStyle = stCol; x.beginPath(); x.roundRect(28, 28, 128, 42, 21); x.fill();
+    x.fillStyle = '#07182a'; x.font = '900 24px Nunito, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(`⚡ ${st.slice(0, 7)}`, 92, 50);
+    // Agent name
+    x.fillStyle = '#ffffff'; x.font = '900 40px Nunito, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle';
+    x.fillText(String(name || 'AI Builder').slice(0, 18), 172, 50);
+    // Real current task on bottom row
+    x.fillStyle = '#b9f4ff'; x.font = '700 28px Nunito, sans-serif';
+    const raw = String(task || 'Building Earthskip live…');
+    x.fillText(raw.length > 40 ? raw.slice(0, 39) + '…' : raw, 32, 122);
+  }, false);
+}
+function makeAgentGear(){
+  const g = new THREE.Group();
+  // Hard-hat (gold dome + brim + glowing cyan AI beacon lamp)
+  const hat = new THREE.Group();
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(.145, 16, 10, 0, TAU, 0, Math.PI*.55), std(0xffc933, .35, .25));
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(.175, .175, .022, 18), std(0xe6a800, .4, .2)); brim.position.set(.02, .01, 0);
+  const lamp = new THREE.Mesh(new THREE.BoxGeometry(.055, .042, .068), new THREE.MeshBasicMaterial({ color: 0x2ef2ff })); lamp.position.set(.14, .065, 0);
+  hat.add(dome, brim, lamp);
+  // Holographic blueprint tablet held in left hand
+  const tab = new THREE.Mesh(new THREE.BoxGeometry(.02, .24, .32), new THREE.MeshBasicMaterial({ color: 0x2ef2ff, transparent: true, opacity: .78 }));
+  // Glowing cyan work-zone ground ring
+  const ring = new THREE.Mesh(new THREE.RingGeometry(.52, .68, 28), new THREE.MeshBasicMaterial({ color: 0x2ef2ff, transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  ring.rotation.x = -Math.PI/2;
+  // Holographic build laser line (agent right hand -> build target)
+  const lGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]);
+  const lMat = new THREE.LineBasicMaterial({ color: 0x38f4ff, transparent: true, opacity: .9, blending: THREE.AdditiveBlending });
+  const laser = new THREE.Line(lGeo, lMat);
+  // Translucent laser glow cone / beam + wireframe construction blueprint cube at target
+  const bGeo = new THREE.CylinderGeometry(.022, .055, 1, 8, 1, true); bGeo.translate(0, .5, 0); bGeo.rotateX(Math.PI/2);
+  const bMat = new THREE.MeshBasicMaterial({ color: 0x2ef2ff, transparent: true, opacity: .45, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+  const beam = new THREE.Mesh(bGeo, bMat);
+  const cube = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.75, .75, .75)), new THREE.LineBasicMaterial({ color: 0xffd23f, transparent: true, opacity: .88, blending: THREE.AdditiveBlending }));
+  const coreCube = new THREE.Mesh(new THREE.BoxGeometry(.52, .52, .52), new THREE.MeshBasicMaterial({ color: 0x2ef2ff, transparent: true, opacity: .22, depthWrite: false, blending: THREE.AdditiveBlending }));
+  cube.add(coreCube);
+  const N = 12, pArr = new Float32Array(N*3);
+  const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pArr, 3));
+  const sparks = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: .18, map: dotTex, color: 0xfff0a0, transparent: true, opacity: .95, depthWrite: false, blending: THREE.AdditiveBlending }));
+  g.add(hat, tab, ring, laser, beam, cube, sparks);
+  g.traverse(c => { c.userData.noBatch = true; });
+  g.userData = { hat, tab, ring, laser, beam, cube, sparks, pGeo };
+  return g;
+}
+function dropAgent(a){
+  if (a.model?.parent) a.model.parent.remove(a.model);
+  if (a.tag?.parent){ a.tag.parent.remove(a.tag); a.tag.material?.map?.dispose?.(); a.tag.material?.dispose?.(); }
+  if (a.gear?.parent) a.gear.parent.remove(a.gear);
+  a.model = a.tag = a.gear = null;
+}
+function agentConnect(){
+  if (agentSrc) return;
+  agentHydrated = false;
+  const src = new EventSource(`${RTDB}/agents.json`); agentSrc = src;
+  const nearMe = (x, y, maxM = 110) => !!ocean && Math.hypot(x - ocean.x, y - ocean.y) < maxM*METERS;
+  const take = (id, v) => {
+    if (!v || (v.t && Date.now() - v.t > 120000)){
+      const prev = liveAgents.get(id);
+      if (prev){
+        if (agentHydrated && nearMe(prev.sx ?? prev.x, prev.sy ?? prev.y, 80)) spawnBeam((prev.sx ?? prev.x)*U, prev.sh ?? 0, (prev.sy ?? prev.y)*U, 'out');
+        dropAgent(prev); liveAgents.delete(id);
+      }
+      return;
+    }
+    const prev = liveAgents.get(id), fresh = !prev;
+    const oldX = prev ? (prev.sx ?? prev.x) : v.x, oldY = prev ? (prev.sy ?? prev.y) : v.y, oldH = prev ? (prev.sh ?? v.h ?? 0) : (v.h ?? 0);
+    const jumped = !fresh && Math.hypot(v.x - oldX, v.y - oldY) > 20*METERS;
+    const a = prev || { id, sx: v.x, sy: v.y, sh: v.h ?? 0, sa: v.a ?? 0 };
+    Object.assign(a, v, { id, seen: performance.now() });
+    if (jumped){
+      if (nearMe(oldX, oldY, 80)) spawnBeam(oldX*U, oldH, oldY*U, 'out');
+      a.sx = v.x; a.sy = v.y; a.sh = v.h ?? 0; a.sa = v.a ?? 0;
+    }
+    if ((fresh && agentHydrated || jumped) && nearMe(v.x, v.y, 110)){
+      a.beamIn = time;
+      spawnBeam(v.x*U, v.h ?? 0, v.y*U, 'in');
+    }
+    liveAgents.set(id, a);
+    if (fresh && agentHydrated && mode === 'ocean' && nearMe(v.x, v.y, 90)){
+      banner(`🤖 ${a.n || 'AI Builder'} beamed in!`, a.task || 'Building Earthskip live');
+    }
+  };
+  const onData = kind => e => {
+    let msg; try { msg = JSON.parse(e.data); } catch(_){ return; } if (!msg) return;
+    const parts = msg.path.split('/').filter(Boolean);
+    if (!parts.length){
+      if (kind === 'put') for (const [id, a] of liveAgents) if (!msg.data || !(id in msg.data)){ dropAgent(a); liveAgents.delete(id); }
+      for (const id in (msg.data || {})) take(id, msg.data[id]);
+      agentHydrated = true;
+    } else if (parts.length === 1) kind === 'put' ? take(parts[0], msg.data) : take(parts[0], { ...(liveAgents.get(parts[0]) || {}), ...msg.data });
+    else { const a = liveAgents.get(parts[0]); if (a) take(parts[0], { ...a, [parts[1]]: msg.data }); }
+  };
+  src.addEventListener('put', onData('put')); src.addEventListener('patch', onData('patch'));
+  const again = () => { src.close(); if (agentSrc === src) agentSrc = null; agentRetryT = 4; };
+  src.addEventListener('cancel', again); src.onerror = () => { if (src.readyState === 2) again(); };
+}
+function agentTick(dt){
+  if (!mpReady()){ if (agentSrc){ agentSrc.close(); agentSrc = null; } return; }
+  if (!agentSrc){ if ((agentRetryT -= dt) <= 0) agentConnect(); }
+}
+function agentNear(o){
+  if (!o?.onLand || !liveAgents.size) return null;
+  let best = null, bd = 4.8;
+  for (const a of liveAgents.values()){
+    if (a.t && Date.now() - a.t > 120000) continue;
+    const d = Math.hypot((a.sx ?? a.x) - o.x, (a.sy ?? a.y) - o.y)/METERS;
+    if (d < bd){ bd = d; best = a; }
+  }
+  return best;
+}
+function inspectAgent(a){
+  if (!a) return;
+  initAudio(); sfx(720, .08, 'triangle', .04, 0, 180);
+  const st = String(a.state || 'build').toUpperCase();
+  banner(`🤖 ${a.n || 'AI Builder'} · ${st}`, `${a.task || 'Building Earthskip live'}${a.file ? ' (' + a.file + ')' : ''}`);
+}
+function visitAgent(a){
+  if (!a || !ocean) return;
+  const o = ocean;
+  $('boothPanel').hidden = true;
+  let z = $('zap'); if (!z){ z = document.createElement('div'); z.id = 'zap'; document.body.appendChild(z); }
+  z.style.opacity = '1'; [523, 784, 1046, 1568].forEach((f, i) => sfx(f, .1, 'triangle', .05, i*.05));
+  const ax = a.sx ?? a.x, ay = a.sy ?? a.y;
+  const go = () => setTimeout(() => {
+    const face = a.sa ?? a.a ?? 0;
+    const px = ax + Math.cos(face + Math.PI)*3.6*METERS, py = ay + Math.sin(face + Math.PI)*3.6*METERS;
+    o.x = px; o.y = py; o.vx = o.vy = 0; o.tapGoal = null;
+    walkRef = (a.h ?? 0) + 1.5; o.gh = groundAt(px, py); walkRef = o.gh + .3; o.onLand = true;
+    o.ang = camHead = Math.atan2(ay - py, ax - px); camInit = false;
+    o.spawnedAt = performance.now(); clearSpawnSpot(o);
+    spawnBeam(o.x*U, landY(o), o.y*U, 'in', true, o);
+    petSnapToPlayer(); captureLastPos(true); paused = false; graceAfterPause();
+    setTimeout(() => { z.style.opacity = '0'; banner(`🤖 Watching ${a.n || 'AI Builder'}`, a.task || 'Building live right here!'); }, 120);
+  }, 320);
+  const pk = packAtWorld(ax*U, ay*U);
+  const needSF = !pk && inSFu(ax) && !SF.walk;
+  if (pk && !pk.data) loadPack(pk).then(go);
+  else if (needSF) loadSF().then(go);
+  else { finishDeferredNow(); go(); }
+}
+const _agHand = new THREE.Vector3(), _agTgt = new THREE.Vector3();
+function drawAgents(t){
+  for (const [id, a] of liveAgents){
+    if (a.t && Date.now() - a.t > 120000){ dropAgent(a); liveAgents.delete(id); continue; }
+    if (!a.model){
+      a.model = buildModel('swimmer'); a.model.rotation.order = 'YZX'; oceanWorld.add(a.model);
+      a.gear = makeAgentGear(); oceanWorld.add(a.gear);
+      a.tagKey = `${a.n}|${a.task}|${a.state}`;
+      a.tag = sprite(agentTagTex(a.n, a.task, a.state), 2.35, .61); oceanWorld.add(a.tag);
+    }
+    const tk = `${a.n}|${a.task}|${a.state}`;
+    if (a.tag && a.tagKey !== tk){
+      a.tagKey = tk; a.tag.material.map?.dispose?.(); a.tag.material.map = agentTagTex(a.n, a.task, a.state); a.tag.material.needsUpdate = true;
+    }
+    const distToGoal = Math.hypot(a.x - a.sx, a.y - a.sy);
+    const moving = distToGoal > 6;
+    const k = Math.min(1, .09);
+    a.sx += (a.x - a.sx)*k; a.sy += (a.y - a.sy)*k;
+    let gh = a.h;
+    if (gh == null){ const prevRef = walkRef; walkRef = (a.sh ?? 25) + 1.5; gh = groundAt(a.sx, a.sy); walkRef = prevRef; }
+    a.sh += (gh - a.sh)*.2;
+    const wantAng = moving ? Math.atan2(a.y - a.sy, a.x - a.sx) : (a.tx != null && a.ty != null ? Math.atan2(a.ty - a.sy, a.tx - a.sx) : (a.a ?? 0));
+    a.sa = lerpAngle(a.sa, wantAng, .14);
+    const m = a.model, u = m.userData, G = a.gear.userData;
+    m.visible = true; u.shirtTag = a.n || 'AI Builder';
+    u.otherWear = { shirt: '#0e3a5c', shoes: '#1b2430', shades: '#00d8ff' };
+    showGear(m, () => false, true, u.otherWear);
+    const wx = a.sx*U, wy = a.sh, wz = a.sy*U;
+    m.position.set(wx, wy + 1.2, wz); m.rotation.set(0, -a.sa, Math.PI/2);
+    if (a.beamIn != null){
+      const bu = (time - a.beamIn)/.65;
+      if (bu < 1){ const e = 1 - Math.pow(1 - Math.max(0, bu), 3); m.scale.set(lerp(.25, 1, e), lerp(1.38, 1, e), lerp(.25, 1, e)); }
+      else { m.scale.set(1, 1, 1); a.beamIn = null; }
+    }
+    const working = !moving && ['build', 'sculpt', 'test', 'ship'].includes(a.state || 'build');
+    poseWalk(m, moving ? t*7.5 : 0, moving);
+    if (working && u.arms){
+      // Left arm holds holographic tablet; right arm aims build tool & gestures smoothly at target
+      u.arms.la.sh.rotation.set(.12, .25, Math.PI + .85); u.arms.la.el.rotation.set(0, 0, .95);
+      u.arms.ra.sh.rotation.set(-.08 + Math.sin(t*2.6)*.12, -.18 + Math.cos(t*1.9)*.14, Math.PI + 1.22 + Math.sin(t*3.2)*.1);
+      u.arms.ra.el.rotation.set(0, 0, .28 + Math.sin(t*4.1)*.12);
+    }
+    humanSync(m);
+    // Position hard-hat, tablet, ground work ring, and live build laser/wireframe cube!
+    G.hat.position.set(wx, wy + 1.82, wz); G.hat.rotation.set(0, -a.sa, 0);
+    const fx = Math.cos(a.sa), fz = Math.sin(a.sa), rx = -fz, rz = fx;
+    G.tab.visible = working;
+    if (working){ G.tab.position.set(wx + fx*.42 - rx*.28, wy + 1.26, wz + fz*.42 - rz*.28); G.tab.rotation.set(.35, -a.sa + .5, 0); }
+    G.ring.position.set(wx, wy + .05, wz); G.ring.scale.setScalar(1 + .08*Math.sin(t*4));
+    G.ring.material.opacity = working ? .55 + .2*Math.sin(t*5) : .28;
+    const showVfx = working;
+    G.laser.visible = G.beam.visible = G.cube.visible = G.sparks.visible = showVfx;
+    if (showVfx){
+      _agHand.set(wx + fx*.52 + rx*.24, wy + 1.38, wz + fz*.52 + rz*.24);
+      const tx = (a.tx != null ? a.tx : a.sx + fx*3.4*METERS)*U;
+      const tz = (a.ty != null ? a.ty : a.sy + fz*3.4*METERS)*U;
+      const th = a.th != null ? a.th : (wy + 1.65 + Math.sin(t*1.8)*.35);
+      _agTgt.set(tx, th, tz);
+      const lp = G.laser.geometry.attributes.position;
+      lp.setXYZ(0, _agHand.x, _agHand.y, _agHand.z); lp.setXYZ(1, _agTgt.x, _agTgt.y, _agTgt.z); lp.needsUpdate = true;
+      G.beam.position.copy(_agHand); G.beam.lookAt(_agTgt);
+      const dist = Math.max(.2, _agHand.distanceTo(_agTgt));
+      G.beam.scale.set(1 + .25*Math.sin(t*12), 1 + .25*Math.sin(t*12), dist);
+      G.beam.material.opacity = .32 + .18*Math.sin(t*10);
+      G.cube.position.copy(_agTgt); G.cube.rotation.set(t*.9, t*1.3, 0);
+      G.cube.scale.setScalar(.85 + .15*Math.sin(t*4));
+      const sp = G.pGeo.attributes.position;
+      for (let i = 0; i < 12; i++){
+        const ph = t*2.4 + i*1.17, r = .38 + .42*((i*37 % 10)/10);
+        sp.setXYZ(i, tx + Math.cos(ph)*r, th + Math.sin(ph*1.3)*.45, tz + Math.sin(ph)*r);
+      }
+      sp.needsUpdate = true;
+    }
+    if (a.tag){ a.tag.visible = true; a.tag.position.set(wx, wy + 2.48, wz); }
+  }
 }
 /* ---------- Sitting together: sit down next to another player and a little chat opens, just for the two of you ----------
    With a friend (friend codes, on the phone) you can type. With anyone else you can only tap ready-made phrases, so nothing typed

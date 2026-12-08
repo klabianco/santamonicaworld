@@ -18,6 +18,7 @@
 */
 
 import { buildSpadraFlagship } from './mv_spadra.js';
+import { buildCosalaFlagship } from './mv_cosala.js';
 
 const STOPS = [
   {
@@ -80,7 +81,7 @@ const STOPS = [
     id: 'cosala_21921', num: 6, packId: 'cosala', short: '21921 Cosala',
     address: '21921 Cosala',
     title: '3× Showstopper Hall of Fame',
-    subtitle: 'Meteor-drip pine canopy · Giant snow globe · Rooftop elf & flying Santa',
+    subtitle: 'Meteor-drip pine canopy · Animated snowman globe · Swinging elves & rooftop elf',
     // OSM addr:housenumber=21921 on Cosala + USGS LiDAR (1-story 4.96 m, flat lot)
     street: [1724.80, 4904.97], into: [-0.4776, -0.8786], right: [-0.8786, 0.4776],
     viewPt: [1725.85, 4906.91], viewAng: 2.0687,
@@ -91,8 +92,8 @@ const STOPS = [
   {
     id: 'cosala_21906', num: 7, packId: 'cosala', short: '21906 Maze',
     address: '21906 Cosala',
-    title: 'Walk-Through Holiday Time Maze',
-    subtitle: 'Walkable front-yard maze · Glowing silver time-travel sleigh & retro car',
+    title: "Bear's Walk-Through Holiday Time Maze",
+    subtitle: '4-room walkable maze (Toyshop · 1950s Diner · Cyber Future · 1885) · Time Sleigh',
     // OSM addr:housenumber=21906 right across Cosala from 21921 + USGS LiDAR (2-story 6.97 m)
     street: [1733.30, 4900.35], into: [0.5535, 0.8328], right: [0.8328, -0.5535],
     viewPt: [1732.08, 4898.52], viewAng: -0.9842,
@@ -124,6 +125,7 @@ const STATE = {
   nightOn: true,
   animClouds: [],       // [{ pts, meta }] — one per loaded pack
   spadraCtrl: null,     // Flagship 25022 Spadra controller (places/mv_spadra.js)
+  cosalaCtrl: null,     // Flagship 21921 & 21906 Cosala controller (places/mv_cosala.js)
   faceCanvases: [],     // legacy hook (Spadra face trees run inside spadraCtrl)
   matrixSign: null,     // Preciados cycling LED matrix
   snowSystems: [],      // [{ id, pts, pos, meta, lot, ... }]
@@ -1043,286 +1045,7 @@ function buildBuscador(pk, g, W3, api, lights, mats, R) {
   g.add(api.bakeByMat(grp));
 }
 
-/* ============================================================================
-   STOP 6 — 21921 COSALA (PACK "cosala") — 3× Showstopper Hall of Fame!
-   Measured from OSM addr:housenumber=21921 + USGS LiDAR (1-story 4.96 m, flat lot)
-   + cosala-21921.jpg:
-   - Wide curved snowy yard w/ "21921" on curb
-   - Huge sprawling evergreen pine canopy hung w/ 36 glowing white meteor-drip tubes + lit palm behind left
-   - Giant cheerful green-clad Elf perched high on right waving both arms w/ striped red-white stockings
-   - Left yard: golden & purple/blue cone Christmas trees, large reindeer, "Hall of Fame · 3× Showstopper" sign
-   - Center: HUGE circular glowing Snow Globe projection disc (snowman & snowy pine!) flanked by peppermint lollipops & gifts
-   - Right curb: snowman in top hat + joyful generic winter elves & snowmen in Santa hats (ZERO copyrighted characters!)
-   - Animated falling snow + animated Santa sleigh flying in a glowing arc over the rooftop!
-============================================================================ */
-function buildCosala21921(pk, g, W3, api, lights, mats, R) {
-  const { THREE } = api;
-  const lot = makeLot(STOPS[5], pk, W3, api, 5.5);
-  const grp = new THREE.Group();
-  const multiPal = [0xff2e44, 0x22ee66, 0xffd233, 0x3399ff, 0xcc55ff];
-
-  addSolidBox(pk, lot, -12.0, 8.5, 14.0, 31.5, 5.4);
-  grp.add(lotBox(THREE, lot, -13.0, 11.0, 4.4, 5.6, -0.5, 0.05, mats.concrete));
-  addSignPlane(THREE, g, lot, 3.8, 4.38, 0.07, 0.85, 0.26, api.labelTex('21921', '#d8d2c6', '#222426', 256, 96, 58));
-  // Wide white artificial snow blanket covering the entire corner front yard (cosala-21921.jpg!)
-  grp.add(lotBox(THREE, lot, -12.5, 10.5, 5.4, 14.5, -1.0, 0.12, mats.snow));
-
-  // 1-story house behind the sprawling pine canopy (LiDAR roof_p98 = 4.96 m)
-  grp.add(lotBox(THREE, lot, -11.5, 8.5, 14.2, 30.5, -1.0, 3.45, mats.warmStucco));
-  grp.add(lotSlopedSlab(THREE, lot, -11.8, 8.8, 13.6, 3.35, 20.0, 5.0, 0.25, mats.darkRoof));
-  lights.addLine(lot, -11.5, 13.55, 3.4, 8.5, 13.55, 3.4, 0.42, 0xffe490);
-
-  // HUGE SPRAWLING EVERGREEN PINE CANOPY across center yard hung w/ 36 glowing white meteor-drip tubes!
-  for (const [rP, dP, sc] of [[-4.5, 11.4, 0.95], [-1.5, 11.2, 1.05], [1.6, 11.3, 1.05], [4.4, 11.6, 0.92]]) {
-    const trk = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.36, 3.6, 7), mats.bark);
-    const pt = lot.p3(rP, dP, 1.8); trk.position.set(pt[0], pt[1], pt[2]); grp.add(trk);
-    const can = new THREE.Mesh(new THREE.IcosahedronGeometry(2.45 * sc, 1), mats.palmFrond);
-    const pc = lot.p3(rP, dP, 4.65); can.position.set(pc[0], pc[1], pc[2]); can.scale.set(1.15, 0.68, 0.95); grp.add(can);
-  }
-  // Animated cascading white meteor-shower drip tubes hanging cleanly IN FRONT of the pine branches (signature look of cosala-21921.jpg!)
-  for (let i = 0; i < 36; i++) {
-    const rD = -6.4 + (i / 35) * 11.8;
-    const dD = 8.2 + ((i * 19) % 4) * 0.28;
-    const hTop = 4.6 + ((i * 7) % 3) * 0.55;
-    lights.addLine(lot, rD, dD, hTop, rD, dD, hTop - 1.25, 0.15, 0xf2fbff, 'meteorDrip');
-  }
-  // Tall fan palm rising behind the left side of the pine canopy lit with multicolor bursts
-  addLitPalm(THREE, grp, lot, -5.8, 13.4, 8.2, 0xfff0c0, 0x44ee88, lights, mats, R);
-
-  // GIANT GREEN-CLAD ELF PERCHED HIGH ON RIGHT SIDE WAVING BOTH ARMS (clearly visible in front of right canopy, cosala-21921.jpg!)
-  {
-    const rE = 6.4, dE = 8.8, hE = 4.35;
-    const put = (geo, dr, dd, dh, mat, rz = 0) => {
-      const m = new THREE.Mesh(geo, mat); const p = lot.p3(rE + dr, dE + dd, hE + dh);
-      m.position.set(p[0], p[1], p[2]); m.rotation.order = 'YXZ'; m.rotation.y = lot.rotY; m.rotation.z = rz; grp.add(m);
-    };
-    put(new THREE.CylinderGeometry(0.45, 0.58, 1.35, 10), 0, 0, 0.75, mats.elfGreen);
-    put(new THREE.SphereGeometry(0.42, 10, 8), 0, 0, 1.75, mats.peach);
-    put(new THREE.ConeGeometry(0.44, 1.05, 10), 0, 0, 2.55, mats.elfGreen); // pointy green elf hat
-    put(new THREE.CylinderGeometry(0.14, 0.14, 1.15, 7), -0.62, 0, 1.55, mats.elfGreen, 0.45); // raised waving arms
-    put(new THREE.CylinderGeometry(0.14, 0.14, 1.15, 7), 0.62, 0, 1.55, mats.elfGreen, -0.45);
-    // Dangling red-white striped legs
-    for (let k = 0; k < 5; k++) {
-      put(new THREE.CylinderGeometry(0.14, 0.14, 0.24, 7), 0.35 + k * 0.12, -0.35, 0.2 - k * 0.22, k % 2 === 0 ? mats.redGlow : mats.snow);
-    }
-  }
-
-  // LEFT YARD: golden & purple/blue cone trees + large friendly Reindeer + "Hall of Fame / Showstopper" sign!
-  lights.addMegaTree(lot, -9.8, 9.2, 0.12, 2.6, 0.75, 0.06, 10, 12, 0xffdf80, 'twinkle');
-  lights.addMegaTree(lot, -6.4, 9.0, 0.12, 2.8, 0.80, 0.06, 10, 12, (s, k) => (k % 2 === 0 ? 0x6688ff : 0xcc44ff), 'twinkle');
-  addReindeer(THREE, grp, lot, -8.2, 9.2, 0.12, 1.35, mats.cedarSiding, lights, 0xffe490);
-  const hofTex = api.canvasTex(256, 160, c => {
-    c.fillStyle = '#ffffff'; c.fillRect(0, 0, 256, 160); c.strokeStyle = '#1b5e20'; c.lineWidth = 8; c.strokeRect(6, 6, 244, 148);
-    c.fillStyle = '#b71c1c'; c.font = 'bold 28px Georgia, serif'; c.textAlign = 'center'; c.fillText('HALL OF FAME', 128, 56);
-    c.fillStyle = '#1b365d'; c.font = 'bold 24px sans-serif'; c.fillText('3x SHOWSTOPPER', 128, 98);
-    c.fillStyle = '#2e7d32'; c.font = 'bold 20px sans-serif'; c.fillText('2022 · 2023 · 2024', 128, 134);
-  });
-  addSignPlane(THREE, g, lot, -4.6, 7.2, 0.92, 1.45, 0.92, hofTex);
-
-  // CENTER FOCAL PIECE: HUGE CIRCULAR GLOWING SNOW GLOBE PROJECTION DISC + PEPPERMINT LOLLIPOPS & GIFTS!
-  const globeTex = api.canvasTex(256, 256, c => {
-    c.clearRect(0, 0, 256, 256);
-    const gr = c.createRadialGradient(128, 120, 14, 128, 128, 120);
-    gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.65, '#c8e8ff'); gr.addColorStop(1, '#5888cc');
-    c.fillStyle = gr; c.beginPath(); c.arc(128, 128, 118, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = '#182438'; c.lineWidth = 10; c.stroke();
-    // Cheerful snowman & snowy pine inside the globe!
-    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(106, 178, 28, 0, Math.PI * 2); c.arc(106, 134, 21, 0, Math.PI * 2); c.arc(106, 102, 15, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#222'; c.fillRect(92, 76, 28, 16); c.fillRect(86, 88, 40, 5);
-    c.fillStyle = '#d32f2f'; c.fillRect(92, 114, 28, 7);
-    c.fillStyle = '#2e7d32'; c.beginPath(); c.moveTo(168, 96); c.lineTo(198, 186); c.lineTo(138, 186); c.closePath(); c.fill();
-  });
-  addSignPlane(THREE, g, lot, 0.4, 7.2, 1.55, 2.45, 2.45, globeTex);
-  for (const rLolli of [-3.6, -2.5, 2.2]) {
-    grp.add(lotBox(THREE, lot, rLolli - 0.05, rLolli + 0.05, 6.5, 6.6, 0.1, 1.45, mats.whiteTrim));
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 12), mats.redGlow);
-    const pD = lot.p3(rLolli, 6.55, 1.55); disc.position.set(pD[0], pD[1], pD[2]);
-    disc.rotation.order = 'YXZ'; disc.rotation.y = lot.rotY; disc.rotation.z = Math.PI / 2; grp.add(disc);
-  }
-  addGiftBox(THREE, grp, lot, -2.0, 6.4, 0.12, 0.58, mats.warmGoldGlow, mats.redGlow);
-  addGiftBox(THREE, grp, lot, 1.6, 6.4, 0.12, 0.62, mats.redGlow, mats.gold);
-
-  // RIGHT SIDE: Cheerful snowman + glowing hedge + joyful GENERIC colorful winter elves & snowmen in Santa hats (IP-safe!)
-  addSnowman(THREE, grp, lot, 4.0, 8.6, 0.12, 1.05, mats);
-  grp.add(lotBox(THREE, lot, 3.6, 6.6, 6.2, 7.5, 0.12, 1.05, mats.darkPine));
-  for (let k = 0; k < 40; k++) lights.pushStatic(lot.p3(3.7 + R() * 2.8, 6.15 + R() * 1.3, 0.25 + R() * 0.8), multiPal[k % multiPal.length]);
-  for (const [rEl, colM] of [[6.8, mats.warmGoldGlow], [8.0, mats.iceBlueGlow], [9.2, mats.elfGreen], [10.2, mats.redGlow]]) {
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.85, 10), colM);
-    const pB = lot.p3(rEl, 7.2, 0.55); body.position.set(pB[0], pB[1], pB[2]); grp.add(body);
-    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.55, 8), mats.redGlow);
-    const pH = lot.p3(rEl, 7.2, 1.25); hat.position.set(pH[0], pH[1], pH[2]); grp.add(hat);
-  }
-
-  // Gentle falling snow + ANIMATED FLYING SANTA SLEIGH soaring over the rooftop!
-  STATE.snowSystems.push(createSnowSystem(THREE, g, lot, 'cosala', -9.0, 9.0, 5.5, 14.5, 8.0, api.LOWMEM ? 110 : 210, true, mats.snowSprite));
-  {
-    const flyGrp = new THREE.Group();
-    const sl = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.65, 0.9), mats.redGlow); flyGrp.add(sl);
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.14, 0.96), mats.gold); trim.position.y = 0.36; flyGrp.add(trim);
-    const santa = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), mats.snow); santa.position.set(-0.2, 0.62, 0); flyGrp.add(santa);
-    const deer = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.45, 0.38), mats.warmGoldGlow); deer.position.set(2.1, 0.15, 0); flyGrp.add(deer);
-    g.add(flyGrp);
-    STATE.flyingSanta = { grp: flyGrp, lot, baseH: 7.8 };
-  }
-
-  const ptLight = new THREE.PointLight(0xdff2ff, 2.4, 30, 1.45);
-  const lp = lot.p3(0, 8.0, 4.2); ptLight.position.set(lp[0], lp[1], lp[2]); g.add(ptLight);
-  STATE.houseLights.push({ light: ptLight, x: lot.pt(0, 8.0)[0], y: lot.pt(0, 8.0)[1], baseIntensity: 2.4 });
-  g.add(api.bakeByMat(grp));
-}
-
-/* ============================================================================
-   STOP 7 — 21906 COSALA (PACK "cosala") — WALK-THROUGH HOLIDAY TIME MAZE!
-   Measured from OSM addr:housenumber=21906 (right across Cosala from 21921!)
-   + USGS LiDAR (2-story 6.97 m, flat lot) + cosala-21906.jpg + Plantrip notes:
-   - Front showcase (cosala-21906.jpg): Snowy peppermint-swirl carpet, glowing
-     golden wire reindeer, flocked multicolor tree, glowing blue-lit penguin,
-     and the iconic SILVER METALLIC TIME-TRAVEL SLEIGH outlined in bright
-     electric-blue LEDs (IP-safe plate "SLEIGH 88"!), plus glowing red retro car
-   - Inflatable holiday arch welcoming players into a REAL WALKABLE FRONT-YARD MAZE!
-   - Walkable maze corridors (pk.decks floor + solid partition walls via pk.cells
-     leaving wide 2.2 m corridors!) with 3 themed alcoves:
-       1. Santa's Workshop   2. 1950s Checker-Floor "Snowflake Dance" Diner
-       3. Glowing Holiday Clock Tower Finale! (100% IP-safe!)
-============================================================================ */
-function buildCosala21906(pk, g, W3, api, lights, mats, R) {
-  const { THREE } = api;
-  const lot = makeLot(STOPS[6], pk, W3, api, 5.5);
-  const grp = new THREE.Group();
-  const multiPal = [0xff2e44, 0x22ee66, 0xffd233, 0x3399ff];
-
-  // Solid house collision behind the walkable maze (d = 17.5..35.0)
-  addSolidBox(pk, lot, -7.2, 6.8, 17.6, 35.0, 7.0);
-  // Walkable front-yard maze floor deck (d = 5.0..17.6, completely flat & smooth!)
-  addWalkDeck(pk, lot, -7.8, 7.8, 5.0, 17.6, 0.08);
-  grp.add(lotBox(THREE, lot, -8.5, 8.5, 4.4, 5.5, -0.5, 0.06, mats.concrete));
-  grp.add(lotBox(THREE, lot, -7.8, 7.8, 5.4, 17.6, -0.8, 0.08, mats.snow));
-
-  // Main 2-story house behind the maze (LiDAR roof_p98 = 6.97 m)
-  grp.add(lotBox(THREE, lot, -7.0, 6.6, 17.6, 34.5, -1.0, 5.4, mats.warmStucco));
-  grp.add(lotSlopedSlab(THREE, lot, -7.3, 6.9, 17.0, 5.3, 24.5, 7.1, 0.26, mats.darkRoof));
-  grp.add(lotBox(THREE, lot, -2.5, 2.5, 17.48, 17.66, 0.1, 2.35, mats.whiteGarage)); // garage door behind maze
-  lights.addLine(lot, -7.2, 16.95, 5.35, 6.8, 16.95, 5.35, 0.35, i => multiPal[i % multiPal.length], 'twinkle');
-
-  // FRONT SHOWCASE (EXACT MATCH TO cosala-21906.jpg!):
-  // 1. Glowing Golden Wire Reindeer Family on far left (r = -6.0, d = 7.4)
-  addReindeer(THREE, grp, lot, -6.2, 7.6, 0.08, 1.15, mats.warmGoldGlow, lights, 0xffdf77);
-  addReindeer(THREE, grp, lot, -5.0, 7.1, 0.08, 0.78, mats.warmGoldGlow, lights, 0xffdf77);
-  // 2. Lit Flocked Multicolor Christmas Tree behind reindeer (r = -4.2, d = 9.0)
-  const fCone = new THREE.Mesh(new THREE.ConeGeometry(0.85, 2.8, 9), mats.snow);
-  const pf = lot.p3(-4.2, 9.0, 1.48); fCone.position.set(pf[0], pf[1], pf[2]); grp.add(fCone);
-  lights.addMegaTree(lot, -4.2, 9.0, 0.2, 2.7, 0.90, 0.08, 10, 11, (s, k) => multiPal[(s + k) % multiPal.length], 'twinkle');
-  // 3. ICONIC SILVER METALLIC TIME-TRAVEL SLEIGH outlined in dazzling ELECTRIC-BLUE LEDs (cosala-21906.jpg center!)
-  {
-    const rS = -1.6, dS = 7.5;
-    grp.add(lotBox(THREE, lot, rS - 0.95, rS + 0.95, dS - 1.35, dS + 1.35, 0.24, 1.05, mats.silverMetal)); // brushed silver sleigh body
-    grp.add(lotBox(THREE, lot, rS - 0.85, rS + 0.85, dS + 0.95, dS + 1.40, 1.02, 1.75, mats.silverMetal)); // high curved sleigh back
-    grp.add(lotBox(THREE, lot, rS - 0.82, rS + 0.82, dS - 1.05, dS + 0.92, 0.36, 0.68, mats.redDark));     // cozy holiday blankets/seat
-    // Red-white peppermint runners underneath
-    grp.add(lotBox(THREE, lot, rS - 0.98, rS - 0.88, dS - 1.65, dS + 1.55, 0.10, 0.22, mats.redGlow));
-    grp.add(lotBox(THREE, lot, rS + 0.88, rS + 0.98, dS - 1.65, dS + 1.55, 0.10, 0.22, mats.redGlow));
-    // Electric-blue LED strips tracing the silver sleigh front & sides (signature glow of cosala-21906.jpg!)
-    lights.addLine(lot, rS - 0.98, dS - 1.38, 0.96, rS + 0.98, dS - 1.38, 0.96, 0.18, 0x2299ff, 'twinkle');
-    lights.addLine(lot, rS - 0.98, dS - 1.38, 0.26, rS - 0.98, dS + 1.38, 0.26, 0.22, 0x2299ff);
-    lights.addLine(lot, rS + 0.98, dS - 1.38, 0.26, rS + 0.98, dS + 1.38, 0.26, 0.22, 0x2299ff);
-    // Original IP-safe glowing blue California-style plate ("SLEIGH 88")!
-    const plateTex = api.canvasTex(192, 96, c => {
-      c.fillStyle = '#e8f4ff'; c.fillRect(0, 0, 192, 96); c.strokeStyle = '#1565c0'; c.lineWidth = 6; c.strokeRect(4, 4, 184, 88);
-      c.fillStyle = '#1976d2'; c.font = 'bold 16px sans-serif'; c.textAlign = 'center'; c.fillText('NORTH POLE', 96, 26);
-      c.fillStyle = '#0d47a1'; c.font = 'bold 34px monospace'; c.fillText('SLEIGH 88', 96, 70);
-    });
-    addSignPlane(THREE, g, lot, rS, dS - 1.38, 0.56, 0.64, 0.32, plateTex);
-  }
-  // 4. Glowing Blue-Lit Penguin in Striped Winter Hat (cosala-21906.jpg bottom-right!)
-  {
-    const p1 = new THREE.Mesh(new THREE.SphereGeometry(0.36, 9, 7), mats.iceBlueGlow);
-    const pp1 = lot.p3(0.4, 6.4, 0.42); p1.position.set(pp1[0], pp1[1], pp1[2]); grp.add(p1);
-    const p2 = new THREE.Mesh(new THREE.SphereGeometry(0.26, 9, 7), mats.iceBlueGlow);
-    const pp2 = lot.p3(0.4, 6.4, 0.92); p2.position.set(pp2[0], pp2[1], pp2[2]); grp.add(p2);
-    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.42, 8), mats.redGlow);
-    const ph = lot.p3(0.4, 6.4, 1.32); hat.position.set(ph[0], ph[1], ph[2]); grp.add(hat);
-  }
-  // 5. Glowing RED LIGHT-UP RETRO CAR parked on the right curb/driveway (Plantrip field notes!)
-  {
-    const rC = 5.8, dC = 7.6;
-    grp.add(lotBox(THREE, lot, rC - 0.95, rC + 0.95, dC - 1.9, dC + 1.9, 0.28, 0.95, mats.redGlow));
-    grp.add(lotBox(THREE, lot, rC - 0.82, rC + 0.82, dC - 0.7, dC + 0.9, 0.92, 1.52, mats.redGlow));
-    grp.add(lotBox(THREE, lot, rC - 0.74, rC + 0.74, dC - 0.74, dC - 0.65, 1.0, 1.44, mats.iceBlueGlow));
-    lights.addLine(lot, rC - 0.98, dC - 1.92, 0.62, rC + 0.98, dC - 1.92, 0.62, 0.24, 0xffee99);
-  }
-
-  // INFLATABLE HOLIDAY MAZE ENTRANCE ARCH (r = +2.5, d = 5.8 — walk straight through into the maze!)
-  const archM = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.34, 8, 20, Math.PI), mats.redGlow);
-  const pAm = lot.p3(2.5, 5.8, 1.65); archM.position.set(pAm[0], pAm[1], pAm[2]); archM.rotation.y = lot.rotY - Math.PI / 2; grp.add(archM);
-  grp.add(lotBox(THREE, lot, 0.9, 1.3, 5.6, 6.0, 0.08, 1.7, mats.redGlow));
-  grp.add(lotBox(THREE, lot, 3.7, 4.1, 5.6, 6.0, 0.08, 1.7, mats.redGlow));
-  const mazeSignTex = api.canvasTex(384, 112, c => {
-    c.fillStyle = '#0e2242'; c.fillRect(0, 0, 384, 112); c.strokeStyle = '#66ddff'; c.lineWidth = 6; c.strokeRect(4, 4, 376, 104);
-    c.fillStyle = '#ffe680'; c.font = 'bold 28px sans-serif'; c.textAlign = 'center'; c.fillText('HOLIDAY TIME MAZE', 192, 46);
-    c.fillStyle = '#88f5ff'; c.font = 'bold 24px sans-serif'; c.fillText('WALK IN! · 21906 COSALA', 192, 86);
-  });
-  addSignPlane(THREE, g, lot, 2.5, 5.42, 2.95, 2.6, 0.76, mazeSignTex);
-
-  // REAL WALK-THROUGH FRONT-YARD HOLIDAY MAZE (d = 10.2..17.2, r = -6.8..+6.8, wide 2.4 m corridors!)
-  // Perimeter & interior partition walls with solid collision via addSolidBox (leaving clear open doorway gaps!)
-  const addMazeWall = (r0, r1, d0, d1, mat = mats.mazeWall) => {
-    grp.add(lotBox(THREE, lot, r0, r1, d0, d1, 0.08, 2.35, mat));
-    addSolidBox(pk, lot, r0, r1, d0, d1, 2.35);
-    lights.addLine(lot, r0, d0, 2.38, r1, d1, 2.38, 0.55, 0xffe699);
-  };
-  // Outer maze enclosure (entrance gap at r = +1.0..+4.0, exit gap at r = -4.2..-1.6)
-  addMazeWall(-6.8, -6.5, 10.2, 17.2); // left outer wall
-  addMazeWall(6.5, 6.8, 10.2, 17.2);   // right outer wall
-  addMazeWall(-6.8, -4.2, 10.2, 10.5); // front-left wall (exit gap -4.2..-1.6)
-  addMazeWall(-1.6, 1.0, 10.2, 10.5);  // front-center divider (entrance gap +1.0..+4.0)
-  addMazeWall(4.0, 6.8, 10.2, 10.5);   // front-right wall
-  // Interior baffle walls creating a fun S-curve walk through all 3 themed alcoves!
-  addMazeWall(0.5, 6.5, 13.6, 13.9);   // right-to-center baffle (walk left through gap -1.8..+0.5)
-  addMazeWall(-6.5, -2.0, 13.6, 13.9); // left baffle (wide 2.5 m center passage!)
-
-  // ALCOVE 1 (Right front, r=+4.5, d=12.0): Santa's Workshop!
-  addSignPlane(THREE, g, lot, 4.2, 13.52, 1.85, 2.2, 0.65, api.labelTex("SANTA'S WORKSHOP", '#8b1628', '#fff2cc', 256, 80, 24));
-  addGiftBox(THREE, grp, lot, 5.4, 12.6, 0.08, 0.65, mats.redGlow, mats.gold);
-  addGiftBox(THREE, grp, lot, 5.4, 11.7, 0.08, 0.55, mats.elfGreen, mats.gold);
-
-  // ALCOVE 2 (Back center-right, r=+2.2, d=15.6): 1950s Checker-Floor "Snowflake Dance" Diner!
-  const checkerTex = api.canvasTex(256, 256, c => {
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
-      c.fillStyle = (x + y) % 2 === 0 ? '#f4f4f0' : '#1b1d24';
-      c.fillRect(x * 32, y * 32, 32, 32);
-    }
-  });
-  const chkPlane = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 3.0), new THREE.MeshBasicMaterial({ map: checkerTex }));
-  const pChk = lot.p3(2.5, 15.6, 0.11); chkPlane.position.set(pChk[0], pChk[1], pChk[2]);
-  chkPlane.rotation.order = 'YXZ'; chkPlane.rotation.y = lot.rotY - Math.PI / 2; chkPlane.rotation.x = -Math.PI / 2; g.add(chkPlane);
-  addSignPlane(THREE, g, lot, 2.5, 17.35, 2.0, 3.2, 0.72, api.labelTex('ENCHANTMENT UNDER THE SNOWFLAKES', '#1d2f5c', '#a8f0ff', 512, 96, 22));
-  const boardTex = api.canvasTex(256, 128, c => {
-    c.fillStyle = '#142a1e'; c.fillRect(0, 0, 256, 128); c.strokeStyle = '#9c6e44'; c.lineWidth = 8; c.strokeRect(4, 4, 248, 120);
-    c.fillStyle = '#ffffff'; c.font = 'bold 24px monospace'; c.textAlign = 'center';
-    c.fillText('JINGLE-WATTS!', 128, 46); c.fillStyle = '#88f5ff'; c.fillText('1955 · 1985 · 2026', 128, 92);
-  });
-  addSignPlane(THREE, g, lot, 5.8, 15.6, 1.55, 1.6, 0.8, boardTex, 0, Math.PI / 2);
-
-  // ALCOVE 3 (Back left, r=-4.2, d=15.6): Glowing Holiday Clock Tower Finale!
-  const clockTex = api.canvasTex(256, 256, c => {
-    c.clearRect(0, 0, 256, 256); c.fillStyle = '#fff5cc'; c.beginPath(); c.arc(128, 128, 112, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = '#7a4b12'; c.lineWidth = 14; c.stroke();
-    c.strokeStyle = '#1b1d24'; c.lineWidth = 10; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(128, 128); c.lineTo(74, 92); c.moveTo(128, 128); c.lineTo(156, 56); c.stroke();
-  });
-  grp.add(lotBox(THREE, lot, -5.8, -3.2, 16.5, 17.4, 0.08, 4.2, mats.creamStone));
-  addSignPlane(THREE, g, lot, -4.5, 16.45, 2.85, 1.85, 1.85, clockTex);
-
-  // Glowing candy-cane border stakes along front yard + warm interior maze illumination!
-  lights.addLine(lot, -7.2, 5.6, 0.55, 0.8, 5.6, 0.55, 0.65, 0xffe490);
-  const ptLight = new THREE.PointLight(0xaad8ff, 2.5, 32, 1.4);
-  const lp = lot.p3(-0.5, 9.0, 4.0); ptLight.position.set(lp[0], lp[1], lp[2]); g.add(ptLight);
-  STATE.houseLights.push({ light: ptLight, x: lot.pt(-0.5, 9.0)[0], y: lot.pt(-0.5, 9.0)[1], baseIntensity: 2.5 });
-  const mazeLight = new THREE.PointLight(0xffe0a0, 2.2, 22, 1.4);
-  const lpM = lot.p3(1.2, 14.5, 3.0); mazeLight.position.set(lpM[0], lpM[1], lpM[2]); g.add(mazeLight);
-  STATE.houseLights.push({ light: mazeLight, x: lot.pt(1.2, 14.5)[0], y: lot.pt(1.2, 14.5)[1], baseIntensity: 2.2 });
-  g.add(api.bakeByMat(grp));
-}
+/* STOPS 6 & 7 (21921 & 21906 Cosala) are built by places/mv_cosala.js (buildCosalaFlagship). */
 
 /* ============================================================================
    STOP 8 — 21951 CAMARGO (PACK "cosala") — GIANT GINGERBREAD HOUSE & FERRIS WHEEL!
@@ -1901,8 +1624,15 @@ export function build(pk, g, W3, api) {
     buildBuscador(pk, g, W3, api, lights, mats, R);
     buildNeighborhoodContext(pk, g, W3, api, lights, [4], R);
   } else if (pk.id === 'cosala') {
-    buildCosala21921(pk, g, W3, api, lights, mats, R);
-    buildCosala21906(pk, g, W3, api, lights, mats, R);
+    STATE.cosalaCtrl = buildCosalaFlagship(
+      pk, g, W3, api, STOPS[5], STOPS[6], lights, mats, R,
+      (light, x, y, baseIntensity) => { STATE.houseLights.push({ light, x, y, baseIntensity }); },
+      (lot, id, r0, r1, d0, d1, hMax, count, perm) => {
+        const sys = createSnowSystem(THREE, g, lot, id, r0, r1, d0, d1, hMax, count, perm, mats.snowSprite);
+        STATE.snowSystems.push(sys);
+        return sys;
+      }
+    );
     buildCamargo(pk, g, W3, api, lights, mats, R);
     buildNeighborhoodContext(pk, g, W3, api, lights, [5, 6, 7], R);
   }
@@ -1973,6 +1703,7 @@ export function step(dt, api) {
     } else {
       if (hud) hud.hidden = true;
       STATE.spadraCtrl?.hideActionBtn?.();
+      STATE.cosalaCtrl?.hideActionBtn?.();
       if (STATE.tour.audio) STATE.tour.audio.pause();
       api.setSkyHour(null);
     }
@@ -2027,8 +1758,9 @@ export function step(dt, api) {
     colAttr.needsUpdate = true;
   }
 
-  // 2. Flagship Spadra controller (mega-tree light show, duet singing face-trees, model train, snow) & Preciados LED matrix sign
+  // 2. Flagship Spadra & Cosala controllers (light shows, singing trees, train, swinging elves, maze) & Preciados LED matrix sign
   STATE.spadraCtrl?.step(dt, t, STATE.nightOn, pl);
+  STATE.cosalaCtrl?.step(dt, t, STATE.nightOn, pl);
   if (STATE.matrixSign) {
     const stepIdx = Math.floor(t / 3.2);
     if (stepIdx !== STATE.matrixSign.lastStep) { STATE.matrixSign.lastStep = stepIdx; STATE.matrixSign.drawMatrix(t); STATE.matrixSign.tex.needsUpdate = true; }

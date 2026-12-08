@@ -2952,6 +2952,8 @@ function startOcean(){
       for (const q of save.board || []) if (q.kind === 'calf' && q.state === 'lead'){ q.x = o.x; q.y = o.y + 4*METERS; }
       camHead = o.ang; camInit = false;
       petSnapToPlayer();
+      o.spawnedAt = performance.now(); o.spawnedMoved = false; if (o.onLand) clearSpawnSpot(o);
+      if (!resumingUpdate) spawnBeam(o.x*U, o.onLand ? landY(o) : 0, o.y*U, 'in', true);
       posReady = true;
       if (typeof trackOnce === 'function') trackOnce('act_resume_pos');
       const spot = o.onLand ? (landName(o.x, o.y) || 'Santa Monica') : (seaName(o) || 'Santa Monica Bay');
@@ -2968,6 +2970,8 @@ function startOcean(){
     }
   } else if (!VISIT && !resumingUpdate) {
     banner('3rd Street Promenade', 'At Santa Monica Boulevard, looking up the 1300 block to the ivy dinosaurs');
+    ocean.spawnedAt = performance.now(); ocean.spawnedMoved = false; clearSpawnSpot(ocean);
+    spawnBeam(ocean.x*U, landY(ocean), ocean.y*U, 'in', true);
     posReady = true;
   }
   { const today = new Date().toDateString(); let got = 0, why = ''; if (!save.giftNov26){ save.giftNov26 = true; got += 250; why = 'A gift to spend on the Promenade'; } if (save.allowDay !== today){ save.allowDay = today; got += 50; why = why || 'Your daily allowance'; }   // (coins to spend: a one-time gift, and 50 every day you play)
@@ -10634,7 +10638,9 @@ function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) retu
   const where = booth ? (() => { const [x, y] = landXY(booth.s, booth.t); return { city: boothCity(booth), pack: booth.pack || null, x, y, booth }; })() : (V.at ? geoToGame(V.at.lat, V.at.lon) : null);
   const places = V.stops.map(s => ({ ...s, g: geoToGame(s.lat, s.lon) }));
   const go = () => { if (where){ o.x = where.x; o.y = where.y; o.vx = o.vy = 0; walkRef = where.booth?.lvl && MQ.L ? MQ.L[where.booth.lvl] + .3 : 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; camInit = false; if (where.booth?.ang != null) o.ang = camHead = where.booth.ang;
-      if (V.at && V.heading != null){ const a = geoToGame(V.at.lat + Math.cos(V.heading*Math.PI/180)*1e-4, V.at.lon + Math.sin(V.heading*Math.PI/180)*1.2e-4); if (a) o.ang = camHead = Math.atan2(a.y - o.y, a.x - o.x); } }
+      if (V.at && V.heading != null){ const a = geoToGame(V.at.lat + Math.cos(V.heading*Math.PI/180)*1e-4, V.at.lon + Math.sin(V.heading*Math.PI/180)*1.2e-4); if (a) o.ang = camHead = Math.atan2(a.y - o.y, a.x - o.x); }
+      o.spawnedAt = performance.now(); o.spawnedMoved = false; clearSpawnSpot(o);
+      if (!resumingUpdate) spawnBeam(o.x*U, landY(o), o.y*U, 'in', true); }
     const mat = new THREE.MeshBasicMaterial({ color: 0xffc23a, transparent: true, opacity: .35, depthWrite: false });
     places.forEach((P, i) => { if (!P.g) return; const gh = (() => { walkRef = 1e9; const h = groundAt(P.g.x, P.g.y); walkRef = o.gh + .3; return h; })(), grp = new THREE.Group();
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, 30, 16, 1, true), mat); beam.position.y = 15; grp.add(beam);
@@ -14584,6 +14590,8 @@ $('boothClose').onclick = closeBooth;
 function zapTo(b){ const o = ocean; if (typeof trackEvt === 'function') trackEvt('act_teleport'); $('boothPanel').hidden = true; if (!b.pack && b.id !== 'sf' && !b.wharf) finishDeferredNow(); let z = $('zap'); if (!z){ z = document.createElement('div'); z.id = 'zap'; document.body.appendChild(z); }
   z.style.opacity = '1'; [523, 784, 1046, 1568].forEach((f, i) => sfx(f, .1, 'triangle', .05, i*.05)); sfx(200, .5, 'sawtooth', .03, 0, 1400);
   const go = () => setTimeout(() => { const [x, y] = landXY(b.s, b.t); o.x = x; o.y = y; o.vx = o.vy = 0; o.tapGoal = null; if (b.sea){ o.onLand = false; o.depth = .3; } else { walkRef = b.lvl && MQ.L ? MQ.L[b.lvl] + .3 : b.gz ?? 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3; o.onLand = true; } mapGuide = null; if (b.ang != null){ o.ang = camHead = b.ang; camInit = false; }
+    o.spawnedAt = performance.now(); o.spawnedMoved = false; if (o.onLand) clearSpawnSpot(o);
+    spawnBeam(o.x*U, o.onLand ? landY(o) : 0, o.y*U, 'in', true);
     petSnapToPlayer(); captureLastPos(true); persist(); flushCloud(); paused = false; graceAfterPause(); setTimeout(() => { z.style.opacity = '0'; banner(`🌀 ${b.name}`, b.more); }, 120); }, 380);
   if (b.pack) loadPack(b.pack).then(go); else if ((b.id === 'sf' || b.wharf) && !SF.walk) loadSF().then(go); else go(); }
 /* 3rd Street between Wilshire and California (the 1100 block), building by building from Google Street View (Jul 2025,
@@ -24437,7 +24445,7 @@ function render3D(dt){
     if (dep > .45 && Math.random() < dt*2.5) sprayAt(px + Math.cos(ocean.ang)*.6, -dep + .05, pz + Math.sin(ocean.ang)*.6, 0, .3, 0, 1);
     amesLook(m, ocean); drawVehicle(ocean, dt, wy); drawGadgets(ocean, px, m.position.y, pz); drawTreat(ocean, m); setMuscle(m, muscleNow()); humanSync(m); setTattoo(m, save.tattoo);
     if (myPlayerTag) myPlayerTag.visible = false;
-    if (!(ocean.hugT > time) && !((treat || ocean.workout || save.pet) && time - heartsAt < 2.6)) hideHearts(); if (bells && !ocean.workout) bells.visible = false; if (golfVis && ocean.workout?.k !== 'golf') golfVis.ball.visible = golfVis.line.visible = golfVis.club.visible = false; followSun(oceanSun, px, pz); updSpray(dt, wy);
+    if (!(ocean.hugT > time) && !((treat || ocean.workout || save.pet) && time - heartsAt < 2.6)) hideHearts(); if (bells && !ocean.workout) bells.visible = false; if (golfVis && ocean.workout?.k !== 'golf') golfVis.ball.visible = golfVis.line.visible = golfVis.club.visible = false; followSun(oceanSun, px, pz); updSpray(dt, wy); stepBeams(dt);
     fpPitch = ocean.workout?.key === 'swing' && PARK_ANIM.swing ? PARK_ANIM.swing.pivot.rotation.z*.9 - .05 : ocean.workout?.pitch ? ocean.workout.pitch*.85 - .05 : ocean.onLand ? -.05 : (ocean.pitch || 0);   /* (on the Seaside Swing you tip back and forth with the bench) */ fpEye = ocean.car ? .55 : ocean.workout?.k === 'wheel' || ocean.workout?.k === 'coaster' || KID_RIDES[ocean.workout?.key] ? .25 : ocean.onLand ? 1.05 : .1; m.visible = camMode !== 'first' && !VEH[ocean.vehicle]?.hide && !ocean.car; updateGearLook(m, (!!ocean.onLand || !!ocean.landJump) && !ocean.onShip && !ocean.onBoat);   /* (a jump on land keeps your clothes on) */ updDiveLight(ocean.wIn ? 1 : Math.max(OC.dark, 1 - Math.exp(-dep/7)));   // how dark it is around you, 0 to 1
     houseLook(ocean, dt); casinoLook(ocean, dt); houseItems(ocean, dt); camAir = ocean.onLand ? 0 : Math.min(12, Math.max(0, (ocean.jumpY || 0) - Math.max(0, groundAt(ocean.x, ocean.y)))); rideCamStep(dt);   // (camAir: height above the ground under you, not above the sea: flying from the Promenade, 25 m up, put the camera 18 m back)
     placeCamera(px, ocean.car ? ocean.car.h + .6 : ocean.onLand ? (ocean.workout?.py != null ? ocean.workout.py + .6 : ocean.workout?.sy != null ? ocean.workout.sy + .6 : landY(ocean) + .6 + (ocean.climb?.h || 0)) : ocean.landJump ? (ocean.jumpY || 0) + .6 : wy*.5*(1 - sub) - dep + (ocean.jumpY || 0)*(ocean.jetOn || ocean.glide || ocean.flew ? 1 : .85), pz,   /* the camera rises with monkey bars, swings, slides, land jumps and leaps (all the way when flying or jumping on hills) */ ocean.ang, dt, mode === 'title' || mode === 'choose' ? 'title' : ocean.car ? 'car' : ocean.onShip || ocean.onBoat ? 'ship' : ocean.vehicle ? 'vehicle' : ocean.onLand && (ocean.inHouse || ocean.inCasino) ? 'house' : 'ocean', ocean.onLand || ocean.landJump ? 0 : sub, floorY(ocean.x, ocean.y) + .4); if (ocean.onLand) camOutOfBlocks(px, landY(ocean), pz); if (building) buildCamera();
@@ -25078,15 +25086,122 @@ for (const ev of ['pointerup', 'pointercancel']) $('phoneScreen').addEventListen
    else's spot through one live stream. Only names and positions are shared, and there's no chat. */
 const RTDB = 'https://testing123-ac9c1.firebaseio.com';
 const others = new Map();                     // user id -> { n, c, x, y, w, a, p, l, g, seen, sx, sy, sw, sa, model, tag }
-let mpSrc = null, mpOn = false, mpSendT = 0, mpLast = '', mpRetryT = 0, mpActiveKey = '', mpActiveAuth = false;
+let mpSrc = null, mpOn = false, mpSendT = 0, mpLast = '', mpRetryT = 0, mpActiveKey = '', mpActiveAuth = false, mpHydrated = false;
 const guestMpKey = 'guest_' + (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).replace(/[^A-Za-z0-9]/g, '').slice(0, 14);
 const guestMpNum = 10 + (Math.random() * 89 | 0);
 const mpReady = () => STANDALONE && mode === 'ocean';
 // your spot in the shared world: signed-in users use <uid>_<sid>; guests use an ephemeral per-tab guest_<id>
 const mpKey = () => (fbAuth && account) ? `${fbAuth.uid}_${account?.sid || 'main'}` : guestMpKey;
 const mpDisplayName = () => { const base = whoName(); return (!fbAuth && base === 'Player') ? `Guest ${guestMpNum}` : base; };
+// ---- Spawn scatter (never land on top of someone standing at a spawn/teleport) + 3D beam-in / beam-out VFX ----
+const SPAWN_BEAMS = [];
+let BEAM_GEOS = null;
+function spawnBeam(wx, wy, wz, kind = 'in', quiet = false, follow = null){
+  if (typeof oceanWorld === 'undefined' || !oceanWorld) return;
+  if (!BEAM_GEOS){
+    BEAM_GEOS = {
+      outer: new THREE.CylinderGeometry(.62, .82, 7.2, 22, 1, true),
+      core:  new THREE.CylinderGeometry(.22, .28, 7.2, 16, 1, true),
+      base:  new THREE.RingGeometry(.48, 1.05, 28),
+      scan:  new THREE.TorusGeometry(.70, .058, 10, 28),
+    };
+    BEAM_GEOS.base.rotateX(-Math.PI/2);
+    BEAM_GEOS.scan.rotateX(Math.PI/2);
+  }
+  const isIn = kind === 'in';
+  const cMain = isIn ? 0x2ef2ff : 0xffb84d, cCore = isIn ? 0xffffff : 0xffe4ad;
+  const grp = new THREE.Group(); grp.position.set(wx, wy, wz);
+  const mOut  = new THREE.MeshBasicMaterial({ color: cMain, transparent: true, opacity: .44, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+  const mCore = new THREE.MeshBasicMaterial({ color: cCore, transparent: true, opacity: .54, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+  const mBase = new THREE.MeshBasicMaterial({ color: isIn ? 0xffd23f : 0xff944d, transparent: true, opacity: .95, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+  const mScan = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1.0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const outer = new THREE.Mesh(BEAM_GEOS.outer, mOut); outer.position.y = 3.6;
+  const core  = new THREE.Mesh(BEAM_GEOS.core, mCore); core.position.y = 3.6;
+  const base  = new THREE.Mesh(BEAM_GEOS.base, mBase); base.position.y = .07;
+  const scan  = new THREE.Mesh(BEAM_GEOS.scan, mScan); scan.position.y = isIn ? .08 : 2.4;
+  const N = 22, pos = new Float32Array(N*3), ph = [];
+  for (let i = 0; i < N; i++){
+    const a = (i/N)*TAU + Math.random()*.4, r = .3 + Math.random()*.6, y0 = Math.random()*2.3;
+    pos[i*3] = Math.cos(a)*r; pos[i*3 + 1] = y0; pos[i*3 + 2] = Math.sin(a)*r;
+    ph.push({ a, r, y0, spd: 1.5 + Math.random()*1.6, dir: (i & 1 ? 1 : -1)*(1.8 + Math.random()*1.2) });
+  }
+  const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pMat = new THREE.PointsMaterial({ size: .28, map: dotTex, color: isIn ? 0x9dfbff : 0xffd480, transparent: true, opacity: 1.0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const pts = new THREE.Points(pGeo, pMat);
+  grp.add(outer, core, base, scan, pts);
+  grp.traverse(c => { c.userData.noBatch = true; });
+  oceanWorld.add(grp);
+  SPAWN_BEAMS.push({ grp, outer, core, base, scan, pts, pGeo, mats: [mOut, mCore, mBase, mScan, pMat], ph, t: 0, dur: 1.45, isIn, follow });
+  if (!quiet && ocean){
+    const dM = Math.hypot(wx - ocean.x*U, wz - ocean.y*U);
+    if (dM < 40){
+      const vol = .045*Math.max(.15, 1 - dM/40);
+      if (isIn){ sfx(580, .14, 'sine', vol, 0, 380); sfx(880, .18, 'triangle', vol*.7, .06, 260); }
+      else { sfx(780, .16, 'sine', vol*.8, 0, -340); }
+    }
+  }
+}
+function stepBeams(dt){
+  for (let i = SPAWN_BEAMS.length - 1; i >= 0; i--){
+    const B = SPAWN_BEAMS[i]; B.t += dt;
+    if (B.follow){
+      const f = B.follow;
+      if (f === ocean && ocean) B.grp.position.set(ocean.x*U, ocean.onLand ? landY(ocean) : 0, ocean.y*U);
+      else if (f.sx != null) B.grp.position.set(f.sx*U, Math.max(0, (f.sw ?? 0) - (f.c === 'swimmer' ? 1.2 : .12)), f.sy*U);
+    }
+    const u = Math.min(1, B.t/B.dur), fade = u < .16 ? u/.16 : Math.pow(Math.max(0, 1 - (u - .16)/.84), 1.25);
+    const pinch = B.isIn ? lerp(1.25, .18, u*u) : lerp(.25, 1.35, u);
+    B.outer.scale.set(pinch, 1, pinch); B.core.scale.set(pinch*.85, 1, pinch*.85);
+    B.base.scale.setScalar(lerp(.65, 1.55, u));
+    B.scan.position.y = B.isIn ? lerp(.08, 2.55, Math.min(1, u*1.25)) : lerp(2.55, .08, Math.min(1, u*1.25));
+    B.scan.scale.setScalar(lerp(1.15, .78, u));
+    B.mats[0].opacity = .44*fade; B.mats[1].opacity = .54*fade; B.mats[2].opacity = .92*fade; B.mats[3].opacity = .98*fade; B.mats[4].opacity = .98*fade;
+    const pa = B.pGeo.attributes.position;
+    for (let k = 0; k < B.ph.length; k++){
+      const q = B.ph[k], a = q.a + B.t*q.dir, r = q.r*(B.isIn ? lerp(1.15, .55, u) : lerp(.5, 1.3, u));
+      const y = B.isIn ? (q.y0 + B.t*q.spd) % 3.2 : Math.max(.05, 2.6 - (q.y0*.5 + B.t*q.spd));
+      pa.setXYZ(k, Math.cos(a)*r, y, Math.sin(a)*r);
+    }
+    pa.needsUpdate = true;
+    if (B.t >= B.dur){
+      B.grp.removeFromParent(); B.pGeo.dispose(); for (const m of B.mats) m.dispose();
+      SPAWN_BEAMS.splice(i, 1);
+    }
+  }
+}
+function clearSpawnSpot(o){
+  if (!o || !o.onLand || !others.size) return false;
+  const near = (x, y) => {
+    for (const q of others.values()){
+      if (q.t && Date.now() - q.t > 90000) continue;
+      if (Math.hypot((q.x ?? q.sx) - x, (q.y ?? q.sy) - y) < 1.65*METERS) return true;
+    }
+    return false;
+  };
+  if (!near(o.x, o.y)) return false;
+  const baseH = o.gh ?? groundAt(o.x, o.y);
+  const key = mpKey() || 'g';
+  let seed = 0; for (let i = 0; i < key.length; i++) seed = (seed*31 + key.charCodeAt(i)) >>> 0;
+  const a0 = (o.ang || 0) + Math.PI/2 + ((seed % 12)/12)*TAU;
+  const prevRef = walkRef; walkRef = baseH + .3;
+  for (const rM of [1.85, 2.55, 3.3]){
+    for (let k = 0; k < 12; k++){
+      const a = a0 + (k/12)*TAU, cx = o.x + Math.cos(a)*rM*METERS, cy = o.y + Math.sin(a)*rM*METERS;
+      if (near(cx, cy)) continue;
+      const g = groundAt(cx, cy);
+      if (Math.abs(g - baseH) > .75) continue;
+      const [cs, ct] = landST(cx, cy);
+      if (typeof solidAt === 'function' && solidAt(cs, ct, 1.15)) continue;
+      o.x = cx; o.y = cy; o.gh = g; walkRef = g + .3;
+      if (typeof petSnapToPlayer === 'function') petSnapToPlayer();
+      return true;
+    }
+  }
+  walkRef = prevRef;
+  return false;
+}
 async function mpConnect(){
-  if (mpSrc) return; mpOn = true;
+  if (mpSrc) return; mpOn = true; mpHydrated = false;
   const useAuth = !!(fbAuth && account), key = mpKey();
   let q = '';
   if (useAuth){
@@ -25094,16 +25209,43 @@ async function mpConnect(){
   }
   mpActiveKey = key; mpActiveAuth = useAuth;
   const src = new EventSource(`${RTDB}/ocean.json${q}`); mpSrc = src;
+  const nearMe = (x, y, maxM = 90) => !!ocean && Math.hypot(x - ocean.x, y - ocean.y) < maxM*METERS;
   const take = (uid, v) => { if (uid === mpKey() || uid === mpActiveKey) return;
     // gone, or silent for over 90 s: a game that closed without saying goodbye leaves its spot behind, so don't announce it
-    if (!v || (v.t && Date.now() - v.t > 90000)){ const o = others.get(uid); if (o){ dropOther(o); others.delete(uid); } return; }
+    if (!v || (v.t && Date.now() - v.t > 90000)){
+      const o = others.get(uid);
+      if (o){
+        if (mpHydrated && nearMe(o.sx ?? o.x, o.sy ?? o.y, 70)) spawnBeam((o.sx ?? o.x)*U, Math.max(0, (o.sw ?? 0) - (o.c === 'swimmer' ? 1.2 : .12)), (o.sy ?? o.y)*U, 'out');
+        dropOther(o); others.delete(uid);
+      }
+      return;
+    }
     const o = others.get(uid), fresh = !o;
-    const n = o || { sx: v.x, sy: v.y, sw: v.w ?? 0, sa: v.a ?? 0 }; Object.assign(n, v, { seen: performance.now() }); others.set(uid, n);
+    const prevX = o ? (o.sx ?? o.x) : v.x, prevY = o ? (o.sy ?? o.y) : v.y, prevW = o ? (o.sw ?? v.w ?? 0) : (v.w ?? 0);
+    const jumped = !fresh && Math.hypot(v.x - prevX, v.y - prevY) > 20*METERS;
+    const n = o || { sx: v.x, sy: v.y, sw: v.w ?? 0, sa: v.a ?? 0 };
+    Object.assign(n, v, { seen: performance.now() });
+    if (jumped){
+      if (nearMe(prevX, prevY, 70)) spawnBeam(prevX*U, Math.max(0, prevW - (n.c === 'swimmer' ? 1.2 : .12)), prevY*U, 'out');
+      n.sx = v.x; n.sy = v.y; n.sw = v.w ?? 0; n.sa = v.a ?? 0;
+    }
+    if ((fresh && mpHydrated || jumped) && nearMe(v.x, v.y, 90)){
+      n.beamIn = time;
+      spawnBeam(v.x*U, Math.max(0, (v.w ?? 0) - (v.c === 'swimmer' ? 1.2 : .12)), v.y*U, 'in', false, n);
+    }
+    others.set(uid, n);
     if (fresh && v.n && mode === 'ocean') banner(`${v.n} is here too!`, v.l ? 'Look for their green name tag' : 'Look for their name in the water'); };
   const onData = (kind) => e => { let msg; try { msg = JSON.parse(e.data); } catch(_){ return; } if (!msg) return;
     const parts = msg.path.split('/').filter(Boolean);
     if (!parts.length){ if (kind === 'put'){ for (const [uid, o] of others) if (!msg.data || !(uid in msg.data)){ dropOther(o); others.delete(uid); } }
-      for (const uid in (msg.data || {})) take(uid, msg.data[uid]); }
+      for (const uid in (msg.data || {})) take(uid, msg.data[uid]);
+      if (!mpHydrated){
+        mpHydrated = true;
+        if (ocean && ocean.onLand && !ocean.tapGoal && Math.hypot(ocean.vx || 0, ocean.vy || 0) < .4*METERS && performance.now() - (ocean.spawnedAt || 0) < 6000){
+          if (clearSpawnSpot(ocean)) spawnBeam(ocean.x*U, landY(ocean), ocean.y*U, 'in', true, ocean);
+        }
+      }
+    }
     else if (parts.length === 1) kind === 'put' ? take(parts[0], msg.data) : take(parts[0], { ...(others.get(parts[0]) || {}), ...msg.data });
     else { const o = others.get(parts[0]); if (o) take(parts[0], { ...o, [parts[1]]: msg.data }); } };
   src.addEventListener('put', onData('put')); src.addEventListener('patch', onData('patch'));
@@ -25198,6 +25340,11 @@ function drawOthers(t){
     o.sx += (o.x - o.sx)*k; o.sy += (o.y - o.sy)*k; o.sw += ((o.w ?? 0) - o.sw)*k; o.sa = lerpAngle(o.sa, o.a ?? 0, k);
     const m = o.model, u = m.userData; m.visible = true; u.shirtTag = o.n || 'Player'; if (o.tag) o.tag.visible = true;
     m.position.set(o.sx*U, o.sw, o.sy*U); m.rotation.set(0, -o.sa, o.p ?? 0);
+    if (o.beamIn != null){
+      const bu = (time - o.beamIn)/.65;
+      if (bu < 1){ const e = 1 - Math.pow(1 - Math.max(0, bu), 3); m.scale.set(lerp(.25, 1, e), lerp(1.38, 1, e), lerp(.25, 1, e)); }
+      else { m.scale.set(1, 1, 1); o.beamIn = null; }
+    }
     { const gear = (o.g || '').split(','), [shirt, shoes, shades, petTok] = (o.wr || '').split('|'); u.otherWear = { shirt: shirt || null, shoes: shoes || null, shades: shades || null }; showGear(m, id => gear.includes(id), o.l === 1 || o.l === 4, u.otherWear);
       if (petTok && petTok.startsWith('dog:')){
         if (o.petKey !== petTok){ if (o.pet?.parent) o.pet.parent.remove(o.pet); const [, br, hx, nm] = petTok.split(':'); o.pet = buildDogMesh(br || 'golden', hx ? '#' + hx : '#e53935', nm || ''); o.petKey = petTok; oceanWorld.add(o.pet); }

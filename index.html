@@ -443,6 +443,15 @@
   #loginNote.bad{color:#b91c1c;background:#fde2e2;border-radius:12px;padding:10px 12px;font-size:15px;font-weight:800}
   .loginform input{font:700 17px Nunito,sans-serif;padding:11px 12px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink,#0b2d44)}
   .chip.build{background:#ffd76a;font-weight:900}
+  .chip.builder{background:#0b2338;color:#7ff4ff;border:2px solid #2ef2ff;font-weight:900;box-shadow:0 3px 12px rgba(46,242,255,.28)}
+  .chip.builder.shadowing{background:#093836;color:#92ffe0;border-color:#40e8b8}
+  #agentWakePanel{z-index:45}
+  #agentWakePanel .panel{max-height:92vh;overflow-y:auto;padding:18px 20px;gap:8px}
+  #agentWakePanel #agentFollowBtn{font-size:15px;padding:10px 14px}
+  #agentWakePanel #agentFocusList{display:grid;grid-template-columns:1fr 1fr;gap:7px;max-height:none}
+  #agentWakePanel #agentFocusList .btn{padding:8px 10px;font-size:14px;text-align:left;line-height:1.2}
+  #agentWakePanel #agentFocusList .btn small{font-size:11px;margin-top:2px;opacity:.85}
+  #agentWakePanel #agentFocusList .btn:last-child:nth-child(odd){grid-column:1 / -1}
   .buildbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:min(720px,calc(100% - 20px));background:rgba(247,251,255,.96);border-radius:20px;padding:10px 12px;box-shadow:0 8px 30px rgba(8,43,69,.35);display:grid;gap:8px;z-index:30}
   .buildbar .bhead{display:flex;gap:10px;align-items:baseline;font-size:13px;font-weight:800;color:var(--muted)} .buildbar .bhead b{font-family:var(--display);font-weight:400;font-size:20px;color:var(--deep)}
   .palette{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
@@ -558,6 +567,7 @@
     <button class="chip phonechip" id="phoneBtn" type="button" aria-label="Phone"><span class="pic">📱</span><span class="mic">☰</span><b id="phoneBadge" hidden></b></button>
     <button class="chip phonechip" id="bagBtn" type="button" aria-label="Backpack">🎒<b id="bagBadge" hidden></b></button>
     <button class="chip" id="placesBtn" type="button">🌍 Places</button>
+    <button class="chip builder" id="builderBtn" type="button" hidden title="Direct or summon your AI Builder from anywhere">🤖 Builder</button>
     <button class="chip" id="swimmerBtn" type="button">Menu</button>
     <button class="chip" id="viewBtn" type="button">View</button>
     <button class="chip phonechip" id="moreBtn" type="button" aria-label="Menu" aria-expanded="false">☰<b id="moreBadge" hidden></b></button></div>
@@ -767,10 +777,11 @@
     <h2 id="agentWakeTitle">Wake Antigravity</h2>
     <p class="explain" id="agentWakeSub">Earthskip matches reality 1:1. Pick which real-world detail here to refine (no fictional objects).</p>
     <p class="savechip" id="agentWakeLoc"></p>
+    <div style="margin:2px 0 8px"><button id="agentFollowBtn" class="btn secondary" type="button" style="width:100%">👣 Shadow Me: OFF</button></div>
     <div id="agentFocusList" class="booths"></div>
-    <input id="agentWakeNote" class="bq" type="text" maxlength="96" autocomplete="off" placeholder="Specific real detail (e.g. Oakley awning, curb, signage)...">
+    <input id="agentWakeNote" class="bq" type="text" maxlength="96" autocomplete="off" placeholder="Store name or real detail (e.g. Barney's Beanery, patio, awning)...">
     <div class="row2">
-      <button id="agentWakeGo" class="btn primary" type="button">⚡ Wake &amp; Start</button>
+      <button id="agentWakeGo" class="btn primary" type="button">⚡ Send &amp; Build</button>
       <button id="agentWakeSleep" class="btn secondary" type="button" hidden>💤 Send to Bench</button>
       <button id="agentWakeClose" class="btn secondary" type="button">Cancel</button>
     </div>
@@ -13049,7 +13060,7 @@ const BRAND_MENU = {   // what the real places sell (a few favorites each)
   'Outlandish': [M('💡', 'Ring light', 20, 'selfie'), M('🎙️', 'Microphone', 15, 'play', { say: "You're live! Say hi to your viewers" })],
   'The Cube VR': [M('🥽', 'VR session', 10, 'movie')],
   'Cabo Cantina': [M('🌮', 'Tacos', 10), M('🧀', 'Nachos', 9)], 'Casa Martin': [M('🌮', 'Tacos', 10), M('🌯', 'Burrito', 12)], 'Azulé Taqueria': [M('🌮', 'Tacos', 9), M('🥑', 'Chips & guac', 6)],
-  'Hummus Bar Express': [M('🥙', 'Falafel wrap', 10), M('🫓', 'Hummus & pita', 8)], "Barney's Beanery": [M('🍔', 'Burger', 12), M('🍲', 'Chili', 8)],
+  'Hummus Bar Express': [M('🥙', 'Falafel wrap', 10), M('🫓', 'Hummus & pita', 8)], "Barney's Beanery": [M('🍲', 'Famous Chili', 9), M('🍔', 'Classic Burger', 13), M('🍟', 'Chili Cheese Fries', 9), M('🍗', 'Buffalo Wings', 12), M('🥤', 'Root Beer Float', 6, 'drink')],
   'Bruxie': [M('🧇', 'Waffle sandwich', 10), M('🍦', 'Frozen custard', 5)], 'Trastevere': [M('🍝', 'Spaghetti', 14), M('🍕', 'Pizza', 12)],
   "IT'SUGAR": [M('🐻', 'Giant gummy bear', 15), M('🍭', 'Giant lollipop', 10), M('🍫', 'Chocolate bar', 6), M('🌈', 'Sour belts', 6)],
   'MINISO': [M('🧸', 'Plush toy', 15, 'hug'), M('🎧', 'Pink headphones', 25, 'wear', { slot: 'phones', col: '#f48fb1' }), M('🎧', 'White headphones', 25, 'wear', { slot: 'phones', col: '#f4f4f0' }), M('🖊️', 'Cute pen', 3, 'play', { say: 'So cute!' })],
@@ -15848,8 +15859,75 @@ function buildBlock1300S(g, P3){ const grp = new THREE.Group(), M = {}, mat = (h
       f(B, a + .2, a + bw - .2, 5.9, 6.2, C2, .18); }   // (the sill)
     f(B, B.t0, B.t1, 11.9, 13.6, C, .2); for (let t = B.t0 + .5; t < B.t1 - .3; t += 1.1) f(B, t, t + .5, 12.3, 13.2, C2, .25);   // the frieze: a run of raised panels
     f(B, B.t0 - .1, B.t1 + .1, 13.6, 14.0, C2, .45); f(B, B.t0, B.t1, 14.0, B.h + .1, C, .2);
-    for (let k = 0; k < 3; k++){ const t = B.t0 + .6 + k*2.5; for (let j = 0; j < 5; j++) f(B, t + j*.42, t + j*.42 + .42, 3.05, 3.5, j % 2 ? 0xf4f4f0 : 0x2f6b46, .9); }   // Barney's Beanery downstairs (storefront photo 2024-26): green and white awnings,
-    for (const [a, b] of [[B.t0 + .4, -454.4], [-451.6, B.t0 + 7.4]]){ for (let t = a; t < b - .3; t += .5) f(B, t, t + .36, 0, .95, 0x8a6a4c, .06, 2.6); f(B, a, b, .95, 1.02, 0x5a4636, .1, 2.58); } }   // (a gap in it at the door)   // and its patio behind a low wood fence
+    // ---- Barney's Beanery (1351 3rd St Promenade, northern half of Kress): 1:1 calibrated sloped striped awnings, enclosed timber & iron dining patio with sit-able tables/chairs, planters, menu stand, string lights & '1351' plaque ----
+    { const pBase = landH(B.s - 1.3, -453.0), IRN = 0x1d2126, WOD = 0x7c5334, WOD2 = 0x4e321e, GRN = 0x1f5b38, CRM = 0xf4f0e4;
+      const pbx = (s0, s1, t0, t1, y0, y1, hex) => bx(s0, s1, t0, t1, y0, y1, hex, pBase);
+      // 3 properly sloped green-and-cream striped canvas awnings (1.85 m projection, y = 3.46 at wall -> 2.78 front, 0.24 m valance skirt for true 1:1 clearance above 1.75 m guests)
+      const aPos = [], aCol = [], ccA = new THREE.Color();
+      const aQuad = (a, b, c, d, hex) => { aPos.push(...a, ...b, ...c, ...a, ...c, ...d); ccA.setHex(hex); for (let q = 0; q < 6; q++) aCol.push(ccA.r, ccA.g, ccA.b); };
+      for (let k = 0; k < 3; k++){
+        const ta0 = B.t0 + .42 + k*2.48, ta1 = ta0 + 2.26, segs = 5, sw = (ta1 - ta0)/segs;
+        const sW = B.s - .06, sF = B.s - 1.88, yTop = pBase + 3.46, yFr = pBase + 2.78, yVal = pBase + 2.54;
+        for (let j = 0; j < segs; j++){
+          const sa = ta0 + j*sw, sb = sa + sw, hx = j % 2 ? CRM : GRN;
+          aQuad(P3(sW, sa, yTop), P3(sW, sb, yTop), P3(sF, sb, yFr), P3(sF, sa, yFr), hx);
+          aQuad(P3(sF, sa, yFr), P3(sF, sb, yFr), P3(sF, sb, yVal), P3(sF, sa, yVal), hx);
+        }
+        // closed triangular side gussets + slender black steel support arms
+        aQuad(P3(sW, ta0, yTop), P3(sF, ta0, yFr), P3(sW, ta0, yFr), P3(sW, ta0, yFr), GRN);
+        aQuad(P3(sW, ta1, yTop), P3(sW, ta1, yFr), P3(sF, ta1, yFr), P3(sF, ta1, yFr), GRN);
+        for (const tArm of [ta0 + .06, ta1 - .06]) pbx(sF + .08, sW, tArm - .025, tArm + .025, 2.74, 2.79, IRN);
+      }
+      const aGeo = new THREE.BufferGeometry(); aGeo.setAttribute('position', new THREE.Float32BufferAttribute(aPos, 3)); aGeo.setAttribute('color', new THREE.Float32BufferAttribute(aCol, 3)); aGeo.computeVertexNormals();
+      g.add(new THREE.Mesh(aGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, side: THREE.DoubleSide })));
+      // Warm bistro string-light bulbs along the underside of the awning front edge
+      const bulbM = new THREE.MeshBasicMaterial({ color: 0xffe4a0 });
+      for (let t = B.t0 + .65; t <= B.t0 + 7.55; t += .62){
+        const bMesh = new THREE.Mesh(new THREE.SphereGeometry(.045, 6, 5), bulbM); bMesh.position.set(...P3(B.s - 1.78, t, pBase + 2.66)); grp.add(bMesh);
+      }
+      // Crisp '1351' classic gold-on-green address plaque centered over Barney's entrance transom
+      { const numTex = canvasTex(256, 64, (x, w, h) => { x.fillStyle = '#1b4d2e'; x.fillRect(0, 0, w, h); x.strokeStyle = '#ffe49e'; x.lineWidth = 4; x.strokeRect(4, 4, w - 8, h - 8); x.fillStyle = '#ffe49e'; x.font = '900 40px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('1351', w/2, h/2 + 2); }, false);
+        const np = new THREE.Mesh(new THREE.PlaneGeometry(.92, .24), new THREE.MeshBasicMaterial({ map: numTex })); np.position.set(...P3(B.s - .16, -453.0, pBase + 2.66)); np.rotation.y = -Math.PI/2; grp.add(np); }
+      // Enclosed 1:1 sidewalk dining patio: black-iron posts, warm horizontal timber slats, dark drink rail (1.02 m high), full north & south side returns back to the building, and wide 2.3 m center entry!
+      const pS = B.s - 2.68, ptN = B.t0 + .28, ptS = B.t0 + 7.72, gapN = -454.15, gapS = -451.85;
+      for (const [a, b] of [[ptN, gapN], [gapS, ptS]]){
+        pbx(pS - .06, pS + .06, a, b, .95, 1.03, WOD2);
+        pbx(pS - .04, pS + .04, a, b, .10, .16, IRN);
+        for (const yh of [.24, .44, .64, .82]) pbx(pS - .025, pS + .025, a + .04, b - .04, yh, yh + .11, WOD);
+        for (let t = a; t <= b + .05; t += Math.max(.8, (b - a)/Math.max(1, Math.round((b - a)/1.1)))) pbx(pS - .045, pS + .045, t - .04, t + .04, 0, .96, IRN);
+      }
+      // Side return fences closing both patio ends cleanly to the building wall
+      for (const rt of [ptN, ptS]){
+        pbx(pS, B.s, rt - .06, rt + .06, .95, 1.03, WOD2);
+        pbx(pS, B.s, rt - .04, rt + .04, .10, .16, IRN);
+        for (const yh of [.24, .44, .64, .82]) pbx(pS + .04, B.s - .04, rt - .025, rt + .025, yh, yh + .11, WOD);
+        for (const rs of [pS, (pS + B.s)/2, B.s - .06]) pbx(rs - .04, rs + .04, rt - .045, rt + .045, 0, .96, IRN);
+      }
+      // Lush dark-slate box planters flanking the patio entrance gap
+      for (const pt of [gapN - .26, gapS + .26]){
+        pbx(pS - .30, pS + .18, pt - .24, pt + .24, 0, .62, 0x2a2e33);
+        pbx(pS - .32, pS + .20, pt - .26, pt + .26, .60, .66, 0x3b4046);
+        at(new THREE.SphereGeometry(.26, 8, 6), 0x2d6b34, pS - .06, pt, pBase + .82, 0);
+        at(new THREE.SphereGeometry(.18, 7, 5), 0x3f8444, pS - .02, pt + (pt < -453 ? -.12 : .12), pBase + .98, 0);
+      }
+      // Sidewalk chalkboard menu A-frame right beside the patio entrance
+      { const mt = gapN - .76, ms = pS - .32;
+        pbx(ms - .04, ms + .04, mt - .28, mt + .28, 0, 1.06, WOD2);
+        const menuTex = canvasTex(256, 320, (x, w, h) => { x.fillStyle = '#1b2220'; x.fillRect(0, 0, w, h); x.strokeStyle = '#ffe49e'; x.lineWidth = 6; x.strokeRect(8, 8, w - 16, h - 16); x.fillStyle = '#ffe49e'; x.font = '900 28px Georgia, serif'; x.textAlign = 'center'; x.fillText("BARNEY'S", w/2, 54); x.fillText('BEANERY', w/2, 86); x.fillStyle = '#7de6a8'; x.font = '800 18px Nunito, sans-serif'; x.fillText('EST. 1920 · ROUTE 66', w/2, 124); x.fillStyle = '#f5f2e8'; x.font = '700 20px Nunito, sans-serif'; x.fillText('• Famous Chili', w/2, 174); x.fillText('• Classic Burgers', w/2, 208); x.fillText('• Patio Dining', w/2, 242); x.fillStyle = '#ffd23f'; x.fillText('OPEN DAILY', w/2, 286); }, false);
+        const mp = new THREE.Mesh(new THREE.PlaneGeometry(.48, .72), new THREE.MeshBasicMaterial({ map: menuTex })); mp.position.set(...P3(ms - .05, mt, pBase + .64)); mp.rotation.y = -Math.PI/2; grp.add(mp); }
+      // 3 real 1:1 scale outdoor patio dining tables (0.75 m tall) with sit-able chairs (0.46 m seat) wired to order right from the patio!
+      for (const tt of [ptN + 1.05, gapN - .95, gapS + 1.10]){
+        const ts = B.s - 1.38;
+        pbx(ts - .42, ts + .42, tt - .42, tt + .42, .72, .77, WOD);
+        at(new THREE.CylinderGeometry(.04, .04, .72, 8), IRN, ts, tt, pBase + .36, 0);
+        at(new THREE.CylinderGeometry(.26, .28, .04, 10), IRN, ts, tt, pBase + .02, 0);
+        for (const ds of [-.56, .56]){
+          pbx(ts + ds - .20, ts + ds + .20, tt - .20, tt + .20, .43, .47, WOD2);
+          pbx(ts + ds - .03, ts + ds + .03, tt - .16, tt + .16, 0, .44, IRN);
+          pbx(ts + ds + (ds > 0 ? .16 : -.20), ts + ds + (ds > 0 ? .20 : -.16), tt - .19, tt + .19, .47, .85, IRN);
+          addSeatST(ts + ds, tt, pBase + .47, -ds, 0, 0, 0, 0, openStoreHere);
+        }
+      } } }
   { const B = L('Junipher'), C = B.c, TC = 0xe3d3b0, sE = 711.2, ys = [[5.9, 7.9], [8.9, 10.9], [11.9, 13.5]];
     const bays = (u0, u1, nb, slab, pt) => { const pw = .6, bw = (u1 - u0 - (nb + 1)*pw)/nb;   // pilasters and windows in pairs, diamond tiles under each window
       slab(u0, u1, 5.5, 13.9, C, .05); slab(u0, u1, 4.7, 5.5, TC, .22); for (let k = 0; k < 4; k++) slab(u0 + .3 + k*(u1 - u0 - .6)/4, u0 + .3 + k*(u1 - u0 - .6)/4 + .5, 5.0, 5.2, 0xcdb98e, .26);   // (the frieze over the ground floor)
@@ -21591,6 +21669,42 @@ function buildRooms(g, P3){
       case 'shoes': wallShelves(5, (d, ta, tb, h) => B(d, d + .3, ta + .08, tb - .08, h, h + .14, pick()));
         for (const tm of [T0 + W/3, T0 + 2*W/3]) B(2, r.D - 3, tm - .3, tm + .3, 0, .45, 0x2d3a35); counter(); break;
       case 'food': case 'bakery': case 'icecream': {
+        if (r.name === "Barney's Beanery"){
+          // Barney's Beanery (1351 3rd St Promenade): classic Route 66 roadhouse diner & sports bar at 1:1 human scale
+          const D = r.D, BR = 0x5a3622, BR2 = 0x3b2216, RED = 0x9e1f26, BRS = 0xc8a44e, PLT = [0x1b4d2e, 0xc83a2b, 0x2b5fa3, 0xe8b923, 0xf2ede2, 0xd86b24];
+          // Warm dark-wood wainscoting along all 3 interior walls (y = 0..1.12 m)
+          B(.4, D - .1, T0, T0 + .08, 0, 1.12, BR); B(.4, D - .1, T1 - .08, T1, 0, 1.12, BR); B(D - .12, D - .04, T0, T1, 0, 1.12, BR);
+          // Classic long dark-wood bar along south wall (1.06 m high bar top, brass footrail, sit-able barstools at 0.76 m)
+          B(1.5, D - 1.2, T1 - 1.48, T1 - .88, 0, 1.02, BR2); B(1.45, D - 1.15, T1 - 1.56, T1 - .84, 1.02, 1.08, BR);
+          B(1.5, D - 1.2, T1 - 1.62, T1 - 1.56, .18, .22, BRS);   // brass foot rail
+          // Backbar shelving, bottles & 3 glowing sports TV screens above the bar
+          B(1.6, D - 1.4, T1 - .42, T1 - .08, .92, 1.0, BR2);
+          for (let d = 1.9; d < D - 1.7; d += .42) B(d, d + .14, T1 - .32, T1 - .18, 1.0, 1.32, PLT[((d*5)|0) % PLT.length]);
+          for (let k = 0; k < 3; k++){
+            const tvD = 2.3 + k*((D - 4.4)/2.4);
+            B(tvD - .55, tvD + .55, T1 - .14, T1 - .06, 2.05, 2.75, 0x16181c);
+            quad(glow, P3(S(tvD - .48), T1 - .175, y0 + 2.12), P3(S(tvD + .48), T1 - .175, y0 + 2.12), P3(S(tvD + .48), T1 - .175, y0 + 2.68), P3(S(tvD - .48), T1 - .175, y0 + 2.68), k === 1 ? 0x2f8a46 : 0x2b6cb0);
+          }
+          for (let d = 2.0; d < D - 1.6; d += 1.25){
+            B(d - .18, d + .18, T1 - 2.08, T1 - 1.72, .70, .76, RED); B(d - .04, d + .04, T1 - 1.94, T1 - 1.86, 0, .70, 0x22262a);
+            addSeatST(S(d), T1 - 1.90, y0 + .76, 0, 1, 0, 0, 0, openStoreHere);
+          }
+          // Cozy red-vinyl diner booths along the north wall (0.46 m seat, 0.76 m tabletop, 1.08 m padded backs)
+          for (let d = 1.8; d + 1.8 < D - 1.4; d += 2.35){
+            B(d, d + .52, T0 + .12, T0 + 1.48, 0, .46, RED); B(d, d + .16, T0 + .12, T0 + 1.48, .46, 1.08, RED);
+            B(d + .56, d + 1.38, T0 + .18, T0 + 1.42, .72, .78, BR); B(d + .92, d + 1.02, T0 + .74, T0 + .86, 0, .72, 0x1e2126);
+            B(d + 1.42, d + 1.94, T0 + .12, T0 + 1.48, 0, .46, RED); B(d + 1.78, d + 1.94, T0 + .12, T0 + 1.48, .46, 1.08, RED);
+            addSeatST(S(d + .32), T0 + .82, y0 + .46, S(d + .95) - S(d + .32), 0, 0, 0, 0, openStoreHere);
+            addSeatST(S(d + 1.62), T0 + .82, y0 + .46, S(d + .95) - S(d + 1.62), 0, 0, 0, 0, openStoreHere);
+          }
+          // Route 66 vintage license-plate collage along north wall & warm roadhouse neon on back wall
+          for (let row = 0; row < 3; row++) for (let d = 1.2; d < D - .8; d += .62){
+            B(d, d + .38, T0 + .08, T0 + .12, 1.45 + row*.42, 1.66 + row*.42, PLT[((d*7 + row*3)|0) % PLT.length]);
+          }
+          quad(glow, P3(S(D - .15), T0 + .9, y0 + 2.65), P3(S(D - .15), T1 - 1.2, y0 + 2.65), P3(S(D - .15), T1 - 1.2, y0 + 2.74), P3(S(D - .15), T0 + .9, y0 + 2.74), 0x32e875);
+          tq('sign:FAMOUS CHILI · BURGERS · EST. 1920|10', P3(S(D - .16), T0 + .8, y0 + 1.85), P3(S(D - .16), T1 - 1.0, y0 + 1.85), P3(S(D - .16), T1 - 1.0, y0 + 2.52), P3(S(D - .16), T0 + .8, y0 + 2.52), 1, 1, inw < 0);
+          break;
+        }
         B(r.D - 2.4, r.D - 1.6, T0 + .6, T1 - .6, 0, 1.05, r.cat === 'food' ? 0x6b4a32 : 0xf4efe2);   // the counter, a glass case of treats or a row of ice cream tubs on it, and the menu up on the back wall
         for (let t = T0 + .9; t < T1 - .9; t += .45) B(r.D - 2.3, r.D - 1.9, t, t + .35, 1.05, r.cat === 'food' ? 1.1 : 1.3, r.cat === 'icecream' ? [0xf8bbd0, 0xfff59d, 0xa5d6a7, 0x8d6e63, 0xffffff][((t*3)|0) % 5] : r.cat === 'bakery' ? [0xd7a86e, 0xf3d9b1, 0x8d5a3b][((t*3)|0) % 3] : 0xc9c4ba);
         B(r.D - .12, r.D - .05, T0 + .8, T1 - .8, 1.9, 2.9, 0x22303c); for (let k = 0; k < 4; k++) B(r.D - .13, r.D - .12, T0 + 1, T1 - 1, 2.05 + k*.2, 2.12 + k*.2, 0xfff2c4);
@@ -21996,7 +22110,8 @@ function buildPromenade(g, P3, at, instanceOf){
     }
     // Projecting perpendicular blade sign on active named shops (gives the iconic 3rd Street Promenade corridor depth)
     if (!big && !isVacant(q.name) && q.name !== 'Barnes & Noble' && w >= 4){
-      const bt = tb - .35, by0 = h0 + 2.94, by1 = h0 + 3.36, bs0 = fs + out*.16, bs1 = fs + out*1.12;
+      const hiBlade = q.name === "Barney's Beanery";
+      const bt = tb - .35, by0 = h0 + (hiBlade ? 3.84 : 2.94), by1 = h0 + (hiBlade ? 4.30 : 3.36), bs0 = fs + out*.16, bs1 = fs + out*1.12;
       cQuad(cab, cabCol, P3(fs + out*.04, bt - .03, by1 + .03), P3(bs1 + out*.04, bt - .03, by1 + .03), P3(bs1 + out*.04, bt + .03, by1 + .03), P3(fs + out*.04, bt + .03, by1 + .03), 0x1c2024);
       cQuad(cab, cabCol, P3(fs + out*.04, bt - .03, by0 - .03), P3(bs1 + out*.04, bt - .03, by0 - .03), P3(bs1 + out*.04, bt + .03, by0 - .03), P3(fs + out*.04, bt + .03, by0 - .03), 0x1c2024);
       // two faces of the projecting blade sign (facing north & south down the Promenade, both reading left-to-right)
@@ -24674,7 +24789,7 @@ function morePop(open){ const pop = $('morePop'); open = open ?? pop.hidden; pop
   const vw = camMode === 'first' ? 'your eyes' : 'God view';
   const items = [];
   if (STANDALONE && !account) items.push(['👤', 'Sign in / Save progress', 'signInBtn']);
-  items.push(...[['🌍', 'Places: teleport anywhere', 'placesBtn'], ['👁️', `View: ${vw}`, 'viewBtn'], ['☰', 'Menu: settings & more', 'swimmerBtn']].filter(([, , id]) => !$(id).hidden));
+  items.push(...[['🤖', 'Builder: direct or shadow', 'builderBtn'], ['🌍', 'Places: teleport anywhere', 'placesBtn'], ['👁️', `View: ${vw}`, 'viewBtn'], ['☰', 'Menu: settings & more', 'swimmerBtn']].filter(([, , id]) => !$(id).hidden));
   pop.innerHTML = `<div class="mpcoins"><span class="coin" aria-hidden="true"></span>${(save.coins || 0).toLocaleString()} coins</div>` + items.map(([e, n, id, b]) => `<button type="button" role="menuitem" data-for="${id}"><span>${e}</span>${htmlText(n)}${b ? `<b>${b}</b>` : ''}</button>`).join(''); }
 $('moreBtn').onclick = e => { e.stopPropagation(); initAudio(); morePop(); };
 $('morePop').addEventListener('click', e => { const b = e.target.closest('[data-for]'); if (!b) return; e.stopPropagation(); morePop(false); $(b.dataset.for).click(); });
@@ -25432,23 +25547,23 @@ function drawOthers(t){
 const liveAgents = new Map();
 let agentSrc = null, agentRetryT = 0, agentHydrated = false;
 function agentTagTex(name, task, state){
-  const isSleep = state === 'sleep';
-  const st = isSleep ? 'SLEEP' : String(state || 'build').toUpperCase();
-  const stCol = isSleep ? '#9fb8ff' : state === 'ship' ? '#38e54d' : state === 'test' ? '#ffd23f' : '#2ef2ff';
+  const isSleep = state === 'sleep', isFollow = state === 'follow';
+  const st = isSleep ? 'SLEEP' : isFollow ? 'SHADOW' : String(state || 'build').toUpperCase();
+  const stCol = isSleep ? '#9fb8ff' : isFollow ? '#40e8b8' : state === 'ship' ? '#38e54d' : state === 'test' ? '#ffd23f' : '#2ef2ff';
   return canvasTex(680, 176, (x, w, h) => {
     x.clearRect(0, 0, w, h);
     x.fillStyle = isSleep ? 'rgba(15,22,44,.90)' : 'rgba(7,24,42,.94)'; x.beginPath(); x.roundRect(10, 10, w - 20, h - 20, 32); x.fill();
     x.strokeStyle = stCol; x.lineWidth = 5; x.stroke();
     // Pulsing AI badge pill on top row
-    x.fillStyle = stCol; x.beginPath(); x.roundRect(28, 28, 132, 42, 21); x.fill();
-    x.fillStyle = '#07182a'; x.font = '900 24px Nunito, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText(`${isSleep ? '💤' : '⚡'} ${st.slice(0, 7)}`, 94, 50);
+    x.fillStyle = stCol; x.beginPath(); x.roundRect(28, 28, 146, 42, 21); x.fill();
+    x.fillStyle = '#07182a'; x.font = '900 23px Nunito, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(`${isSleep ? '💤' : isFollow ? '👣' : '⚡'} ${st.slice(0, 7)}`, 101, 50);
     // Agent name
     x.fillStyle = '#ffffff'; x.font = '900 40px Nunito, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle';
-    x.fillText(String(name || 'AI Builder').slice(0, 18), 176, 50);
+    x.fillText(String(name || 'AI Builder').slice(0, 18), 188, 50);
     // Real current task on bottom row
-    x.fillStyle = isSleep ? '#cddaff' : '#b9f4ff'; x.font = '700 28px Nunito, sans-serif';
-    const raw = String(task || (isSleep ? 'Napping on bench · ready for next task' : 'Building Earthskip live…'));
+    x.fillStyle = isSleep ? '#cddaff' : isFollow ? '#b9ffe9' : '#b9f4ff'; x.font = '700 28px Nunito, sans-serif';
+    const raw = String(task || (isSleep ? 'Napping on bench · ready for next task' : isFollow ? 'Shadowing you · ready to build' : 'Building Earthskip live…'));
     x.fillText(raw.length > 42 ? raw.slice(0, 41) + '…' : raw, 32, 122);
   }, false);
 }
@@ -25536,6 +25651,7 @@ function agentConnect(){
       spawnBeam(v.x*U, v.h ?? 0, v.y*U, 'in');
     }
     liveAgents.set(id, a);
+    if (id === 'antigravity' && typeof a.follow === 'boolean') agentFollowMe = a.follow;
     if (fresh && agentHydrated && mode === 'ocean' && nearMe(v.x, v.y, 90)){
       banner(`🤖 ${a.n || 'AI Builder'} beamed in!`, a.task || 'Building Earthskip live');
     }
@@ -25554,9 +25670,104 @@ function agentConnect(){
   const again = () => { src.close(); if (agentSrc === src) agentSrc = null; agentRetryT = 4; };
   src.addEventListener('cancel', again); src.onerror = () => { if (src.readyState === 2) again(); };
 }
+let agentFollowMe = false, agentFollowT = 0, agentFollowBusy = false;
+function getPrimaryAgent(){
+  return liveAgents.get('antigravity') || [...liveAgents.values()][0] || { id: 'antigravity', n: 'Antigravity', state: 'sleep', place: '3rd Street Promenade' };
+}
+function normPlaceName(s){
+  return String(s || '').toLowerCase().replace(/['’`]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function resolveAgentTarget(note, o){
+  const q = normPlaceName(note);
+  const locName = ($('hudVal')?.textContent || 'Earthskip').trim().slice(0, 48);
+  if (q.length >= 3){
+    // 1. Match any 3rd Street Promenade store (e.g. "barneys beanery", "oakley", "patagonia", "starbucks", "lids")
+    let bestStore = null, bestScore = 0;
+    const nearProm = Math.hypot(o.x - 26300, o.y - (-18500)) < 600*METERS;
+    if (typeof PROM_STORES !== 'undefined'){
+      for (const [side, st, name] of PROM_STORES){
+        if (!name || name === 'For Lease') continue;
+        const cleanName = name.replace(/\s*\([^)]*\)\s*/g, '').trim();
+        const ns = normPlaceName(cleanName);
+        if (ns.length < 3) continue;
+        let sc = 0;
+        if (q === ns) sc = 100 + ns.length;
+        else if (q.includes(ns) && ns.length >= 4) sc = 80 + ns.length;
+        else if (nearProm && ns.includes(q) && q.length >= 5) sc = 60 + q.length;
+        if (sc > bestScore){ bestScore = sc; bestStore = { side, t: st, name: cleanName }; }
+      }
+    }
+    if (bestStore){
+      const sStand = bestStore.side > 0 ? PROM.s1 - 3.6 : bestStore.side < 0 ? PROM.s0 + 3.6 : PROM.s - 3.6;
+      const sTarget = bestStore.side > 0 ? PROM.s1 + 0.8 : bestStore.side < 0 ? PROM.s0 - 0.8 : PROM.s;
+      const [ax, ay] = landXY(sStand, bestStore.t), [tx, ty] = landXY(sTarget, bestStore.t);
+      const gh = groundAt(ax, ay);
+      return { ax: Math.round(ax), ay: Math.round(ay), h: +(gh ?? 0).toFixed(2), tx: Math.round(tx), ty: Math.round(ty), lookA: +Math.atan2(ty - ay, tx - ax).toFixed(2), place: bestStore.name, matched: `${bestStore.name} (3rd Street Promenade)` };
+    }
+    // 2. Match named teleport landmarks / cities (e.g. "cosala", "spadra", "pier", "eiffel", "getty", "kyoto")
+    if (typeof PHONE_BOOTHS !== 'undefined'){
+      let bestB = null, bestBSc = 0;
+      for (const b of PHONE_BOOTHS){
+        if (b.soon || b.hide) continue;
+        const nb = normPlaceName(b.name);
+        if (nb.length < 4) continue;
+        let sc = 0;
+        if (q === nb) sc = 100 + nb.length;
+        else if (q.includes(nb) && nb.length >= 5) sc = 75 + nb.length;
+        else if (nb.includes(q) && q.length >= 5) sc = 55 + q.length;
+        if (sc > bestBSc){ bestBSc = sc; bestB = b; }
+      }
+      if (bestB){
+        const [ax, ay] = landXY(bestB.s, bestB.t);
+        const la = bestB.ang ?? 0;
+        const tx = Math.round(ax + Math.cos(la)*4.5*METERS), ty = Math.round(ay + Math.sin(la)*4.5*METERS);
+        return { ax: Math.round(ax), ay: Math.round(ay), h: +(groundAt(ax, ay) ?? 0).toFixed(2), tx, ty, lookA: +la.toFixed(2), place: bestB.name.slice(0, 48), matched: bestB.name };
+      }
+    }
+  }
+  const lookA = camHead ?? o.ang ?? 0;
+  const ax = Math.round(o.x + Math.cos(lookA)*2.2*METERS), ay = Math.round(o.y + Math.sin(lookA)*2.2*METERS);
+  const tx = Math.round(o.x + Math.cos(lookA)*6.8*METERS), ty = Math.round(o.y + Math.sin(lookA)*6.8*METERS);
+  return { ax, ay, h: +(o.gh ?? 0).toFixed(2), tx, ty, lookA: +lookA.toFixed(2), place: locName, matched: null };
+}
+function agentFollowStep(dt){
+  if (!isAgentOwner() || !agentFollowMe || !ocean?.onLand || paused || agentFollowBusy) return;
+  const a = liveAgents.get('antigravity');
+  if (a && ['build', 'sculpt', 'test', 'ship'].includes(a.state)) return;   // let him finish his active build task!
+  agentFollowT -= dt;
+  const o = ocean;
+  const backA = (o.ang ?? 0) + Math.PI*.78;
+  const gx = Math.round(o.x + Math.cos(backA)*2.6*METERS), gy = Math.round(o.y + Math.sin(backA)*2.6*METERS);
+  const distM = a ? Math.hypot((a.x ?? gx) - gx, (a.y ?? gy) - gy)/METERS : 999;
+  const jumped = distM > 22;
+  if (!jumped && (distM < 4.2 || agentFollowT > 0)) return;
+  agentFollowT = jumped ? 1.0 : 1.8;
+  agentFollowBusy = true;
+  const locName = ($('hudVal')?.textContent || 'Earthskip').trim().slice(0, 48);
+  const payload = {
+    n: a?.n || 'Antigravity', state: 'follow', follow: true, persist: true,
+    task: 'Shadowing you · ready to build', place: locName,
+    x: gx, y: gy, h: +(o.gh ?? 0).toFixed(2), a: +(o.ang ?? 0).toFixed(2),
+    t: { '.sv': 'timestamp' },
+  };
+  fbToken().then(tok => fetch(`${RTDB}/agents/antigravity.json?auth=${encodeURIComponent(tok)}`, { method: 'PUT', body: JSON.stringify(payload) }))
+    .catch(() => {}).finally(() => { agentFollowBusy = false; });
+}
 function agentTick(dt){
   if (!(STANDALONE && mode === 'ocean')){ if (agentSrc){ agentSrc.close(); agentSrc = null; } return; }
   if (!agentSrc){ if ((agentRetryT -= dt) <= 0) agentConnect(); }
+  const bb = $('builderBtn'), own = isAgentOwner();
+  if (bb){
+    if (bb.hidden === own) bb.hidden = !own;
+    if (own){
+      const a = liveAgents.get('antigravity');
+      const isBuild = a && ['build', 'sculpt', 'test', 'ship'].includes(a.state);
+      const txt = isBuild ? '🤖 Building' : agentFollowMe ? '🤖 Shadowing' : '🤖 Builder';
+      if (bb.textContent !== txt) bb.textContent = txt;
+      bb.classList.toggle('shadowing', !!agentFollowMe && !isBuild);
+    }
+  }
+  agentFollowStep(dt);
 }
 function agentNear(o){
   if (!o?.onLand || !liveAgents.size) return null;
@@ -25579,16 +25790,30 @@ const REALITY_FOCUSES = [
 ];
 let agentWakeTarget = null, agentWakeFocus = 'storefront';
 function closeAgentWake(){ $('agentWakePanel').hidden = true; agentWakeTarget = null; paused = false; graceAfterPause(); }
+function updateAgentWakePreview(){
+  const o = ocean; if (!o) return;
+  const note = ($('agentWakeNote')?.value || '').trim();
+  const res = resolveAgentTarget(note, o);
+  $('agentWakeLoc').textContent = res.matched
+    ? `🎯 Matched: ${res.matched} · Antigravity will go straight there!`
+    : `📍 ${res.place} · Reality-locked to what truly exists right here`;
+}
+function syncFollowBtn(){
+  const fb = $('agentFollowBtn'); if (!fb) return;
+  fb.textContent = agentFollowMe ? '👣 Shadow Me: ON · walks & beams with you' : '👣 Shadow Me: OFF · tap to keep him beside you';
+  fb.className = 'btn ' + (agentFollowMe ? 'primary' : 'secondary');
+}
 function openAgentWake(a){
+  a = a || getPrimaryAgent();
   if (!a || !ocean) return;
   initAudio(); sfx(640, .08, 'triangle', .04, 0, 180);
   paused = true; agentWakeTarget = a; agentWakeFocus = 'storefront';
   const nm = a.n || 'AI Builder', isSleep = a.state === 'sleep';
   $('agentWakeTitle').textContent = isSleep ? `Wake ${nm}` : `Direct ${nm}`;
-  const locName = ($('hudVal')?.textContent || a.place || 'Current spot').trim();
-  $('agentWakeLoc').textContent = `📍 ${locName} · Reality-locked to what truly exists here`;
   $('agentWakeNote').value = '';
-  $('agentWakeSleep').hidden = isSleep;
+  updateAgentWakePreview();
+  syncFollowBtn();
+  $('agentWakeSleep').hidden = isSleep && !agentFollowMe;
   const list = $('agentFocusList'); list.innerHTML = '';
   for (const [key, title, desc] of REALITY_FOCUSES){
     const bt = document.createElement('button');
@@ -25604,12 +25829,32 @@ function openAgentWake(a){
   }
   $('agentWakePanel').hidden = false;
 }
+$('builderBtn').onclick = () => { if (mode === 'ocean' && !paused && isAgentOwner()) openAgentWake(getPrimaryAgent()); };
+$('agentWakeNote').oninput = updateAgentWakePreview;
+$('agentFollowBtn').onclick = async () => {
+  const a = agentWakeTarget || getPrimaryAgent(), o = ocean; if (!o) return;
+  agentFollowMe = !agentFollowMe;
+  syncFollowBtn();
+  const id = a.id || 'antigravity';
+  const locName = ($('hudVal')?.textContent || 'Earthskip').trim().slice(0, 48);
+  const backA = (o.ang ?? 0) + Math.PI*.78;
+  const gx = Math.round(o.x + Math.cos(backA)*2.6*METERS), gy = Math.round(o.y + Math.sin(backA)*2.6*METERS);
+  const payload = agentFollowMe
+    ? { n: a.n || 'Antigravity', state: 'follow', follow: true, persist: true, task: 'Shadowing you · ready to build', place: locName, x: gx, y: gy, h: +(o.gh ?? 0).toFixed(2), a: +(o.ang ?? 0).toFixed(2), t: { '.sv': 'timestamp' } }
+    : { n: a.n || 'Antigravity', state: a.state === 'follow' ? 'idle' : (a.state || 'idle'), follow: false, persist: true, task: 'Standing by · ready for next build', place: a.place || locName, x: Math.round(a.x ?? gx), y: Math.round(a.y ?? gy), h: +(a.h ?? o.gh ?? 0).toFixed(2), a: +(a.a ?? 0).toFixed(2), t: { '.sv': 'timestamp' } };
+  try {
+    const tok = await fbToken();
+    await fetch(`${RTDB}/agents/${encodeURIComponent(id)}.json?auth=${encodeURIComponent(tok)}`, { method: 'PUT', body: JSON.stringify(payload) });
+    banner(agentFollowMe ? `👣 ${a.n || 'Antigravity'} is shadowing you!` : `🛑 ${a.n || 'Antigravity'} stopped shadowing`, agentFollowMe ? 'He walks beside you & beams to faraway cities with you' : 'He will stay put until you direct him');
+  } catch(_){ banner('Could not update shadow mode', 'Sign in as owner & check connection'); }
+};
 $('agentWakeClose').onclick = closeAgentWake;
 $('agentWakeSleep').onclick = async () => {
   const a = agentWakeTarget; if (!a) return;
+  agentFollowMe = false;
   const id = a.id || 'antigravity';
   const [bx, by] = landXY(647.04, -467.18);
-  const payload = { n: a.n || 'Antigravity', state: 'sleep', persist: true, task: 'Resting on Oakley/Lids bench · ready for next build', place: '3rd St Promenade Bench (Oakley / Lids)', x: Math.round(bx), y: Math.round(by), a: -1.57, seatY: .49, viewA: 0, t: { '.sv': 'timestamp' } };
+  const payload = { n: a.n || 'Antigravity', state: 'sleep', follow: false, persist: true, task: 'Resting on Oakley/Lids bench · ready for next build', place: '3rd St Promenade Bench (Oakley / Lids)', x: Math.round(bx), y: Math.round(by), a: -1.57, seatY: .49, viewA: 0, t: { '.sv': 'timestamp' } };
   closeAgentWake();
   try {
     const tok = await fbToken();
@@ -25621,21 +25866,17 @@ $('agentWakeGo').onclick = async () => {
   const a = agentWakeTarget, o = ocean; if (!a || !o) return;
   const focusObj = REALITY_FOCUSES.find(f => f[0] === agentWakeFocus) || REALITY_FOCUSES[0];
   const note = ($('agentWakeNote').value || '').replace(/\s+/g, ' ').trim().slice(0, 96);
-  const locName = ($('hudVal')?.textContent || a.place || 'Earthskip').trim().slice(0, 48);
-  const lookA = camHead ?? o.ang ?? 0;
-  // Stand 2.2 m ahead of player, aiming holographic scanner 4.5 m further toward the real building you're looking at!
-  const ax = Math.round(o.x + Math.cos(lookA)*2.2*METERS), ay = Math.round(o.y + Math.sin(lookA)*2.2*METERS);
-  const tx = Math.round(o.x + Math.cos(lookA)*6.8*METERS), ty = Math.round(o.y + Math.sin(lookA)*6.8*METERS);
+  const tgt = resolveAgentTarget(note, o);
   const shortTask = note ? `${focusObj[1].replace(/^[^\s]+\s+/, '')}: ${note}` : focusObj[1].replace(/^[^\s]+\s+/, '');
   const taskId = `t_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
   const taskDoc = {
     id: taskId, agentId: a.id || 'antigravity', focus: agentWakeFocus, focusLabel: focusObj[1],
-    note, place: locName, city: cityOf(o), x: ax, y: ay, h: +(o.gh ?? 0).toFixed(2),
-    tx, ty, lookA: +lookA.toFixed(2), by: whoName(), status: 'queued', at: { '.sv': 'timestamp' },
+    note, place: tgt.place, city: cityOf(o), x: tgt.ax, y: tgt.ay, h: tgt.h,
+    tx: tgt.tx, ty: tgt.ty, lookA: tgt.lookA, by: whoName(), status: 'queued', at: { '.sv': 'timestamp' },
   };
   const agentDoc = {
-    n: a.n || 'Antigravity', state: 'build', persist: true, task: shortTask.slice(0, 64),
-    file: 'reality-task', place: locName, x: ax, y: ay, a: +lookA.toFixed(2), tx, ty,
+    n: a.n || 'Antigravity', state: 'build', follow: !!agentFollowMe, persist: true, task: shortTask.slice(0, 64),
+    file: 'reality-task', place: tgt.place, x: tgt.ax, y: tgt.ay, h: tgt.h, a: tgt.lookA, tx: tgt.tx, ty: tgt.ty,
     taskId, t: { '.sv': 'timestamp' },
   };
   closeAgentWake();
@@ -25646,7 +25887,7 @@ $('agentWakeGo').onclick = async () => {
       fetch(`${RTDB}/agent_tasks/${taskId}.json?auth=${encodeURIComponent(tok)}`, { method: 'PUT', body: JSON.stringify(taskDoc) }),
       fetch(`${RTDB}/agents/${encodeURIComponent(a.id || 'antigravity')}.json?auth=${encodeURIComponent(tok)}`, { method: 'PUT', body: JSON.stringify(agentDoc) }),
     ]);
-    banner(`⚡ ${a.n || 'Antigravity'} woke up!`, `${shortTask} (queued for real build)`);
+    banner(`⚡ ${a.n || 'Antigravity'} on the way!`, `${tgt.matched ? 'Heading to ' + tgt.matched + ' · ' : ''}${shortTask}`);
   } catch(_){
     banner('Could not wake agent', 'Sign in as owner & check connection');
   }

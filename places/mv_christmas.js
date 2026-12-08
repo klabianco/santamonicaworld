@@ -85,9 +85,10 @@ const STOPS = [
     // OSM addr:housenumber=21921 on Cosala + USGS LiDAR (1-story 4.96 m, flat lot)
     street: [1724.80, 4904.97], into: [-0.4776, -0.8786], right: [-0.8786, 0.4776],
     viewPt: [1725.85, 4906.91], viewAng: 2.0687,
+    lotCenter: [1721.0, 4898.0],
     approachClip: 'assets/audio/mvxm26/cosala-21921-approach.mp3',
     arrivalClip: 'assets/audio/mvxm26/cosala-21921-arrival.mp3',
-    approachDist: 140, arrivalDist: 28,
+    approachDist: 140, arrivalDist: 20,
   },
   {
     id: 'cosala_21906', num: 7, packId: 'cosala', short: '21906 Maze',
@@ -97,9 +98,10 @@ const STOPS = [
     // OSM addr:housenumber=21906 right across Cosala from 21921 + USGS LiDAR (2-story 6.97 m)
     street: [1733.30, 4900.35], into: [0.5535, 0.8328], right: [0.8328, -0.5535],
     viewPt: [1732.08, 4898.52], viewAng: -0.9842,
+    lotCenter: [1736.5, 4907.8],
     approachClip: 'assets/audio/mvxm26/cosala-21906-approach.mp3',
     arrivalClip: 'assets/audio/mvxm26/cosala-21906-arrival.mp3',
-    approachDist: 80, arrivalDist: 18,
+    approachDist: 80, arrivalDist: 22,
   },
   {
     id: 'camargo', num: 8, packId: 'cosala', short: 'Camargo',
@@ -1828,7 +1830,8 @@ export function step(dt, api) {
     // Check closest stop first so across-the-street Cosala stops (6 & 7) pick whichever side you walk toward!
     let closestArrival = -1, closestD = 1e9;
     STOPS.forEach((s, idx) => {
-      const dist = Math.hypot(pl.x - s.viewPt[0], pl.y - s.viewPt[1]);
+      const ref = s.lotCenter || s.viewPt;
+      const dist = Math.hypot(pl.x - ref[0], pl.y - ref[1]);
       if (dist <= s.arrivalDist && dist < closestD) { closestD = dist; closestArrival = idx; }
     });
     if (closestArrival >= 0) {

@@ -51,6 +51,7 @@
   .hud-col{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
   .hud-col.right{align-items:flex-end}
   .hudrow{display:flex;gap:6px;justify-content:flex-end;align-items:center}   /* (coins beside the speed; phone, Menu and View side by side) */
+  .chip.place{cursor:pointer}
   .chip.place .sub{font-size:12px;font-weight:800;color:var(--muted);margin-top:2px}
   .chip.place .sub:empty{display:none}
   @media (max-width:600px),(orientation:landscape) and (max-height:500px){
@@ -124,7 +125,7 @@
   .limb.mbar.on{background:#f59e0b;color:#fff}
   .limb.mbardrop{background:#ffd2cc;font-size:20px}
   .chip.signin{background:#0b4f7c;color:#fff}
-  .chip.food{display:flex;align-items:center;gap:6px;font-size:15px;padding:6px 10px}
+  .chip.food{display:flex;align-items:center;gap:6px;font-size:15px;padding:6px 10px;cursor:pointer}
   .chip.food i{display:block;width:54px;height:8px;border-radius:5px;background:rgba(0,0,0,.12);overflow:hidden}
   .chip.food b{display:block;height:100%;width:70%;background:#43a047;border-radius:5px;transition:width .5s}
   .chip.food.low b{background:#e53935}
@@ -541,7 +542,7 @@
 
 <div id="hud" class="hud" hidden>
   <div class="hud-col">
-    <div class="chip place"><div class="lbl" id="hudLbl">Points</div><div class="big" id="hudVal">50</div>
+    <div class="chip place" id="placeChip" role="button" tabindex="0" title="Click to travel somewhere"><div class="lbl" id="hudLbl">Points</div><div class="big" id="hudVal">50</div>
       <div class="progress" id="hudProg"><i id="hudProgFill"></i></div><div class="sub" id="hudSub"></div></div>
     <button class="chip quest" id="questChip" type="button" hidden></button>
     <button class="chip league" id="leagueChip" type="button" hidden></button>
@@ -550,7 +551,7 @@
   <div class="hud-col right">
     <div class="chip lvl" id="airChip" hidden><span>Air</span><div class="xpbar"><i id="airFill"></i></div></div>
     <div class="chip rank" id="rankChip"><div class="rk"><b id="rankName">Visitor</b><span id="xpVal">0 XP</span></div><div class="xpbar"><i id="xpFill"></i></div><span id="xpFloat" aria-hidden="true"></span></div>
-    <div class="hudrow"><div class="chip food" id="foodChip" hidden title="How full you are">🍔<i><b id="foodFill"></b></i></div><div class="chip food water" id="waterChip" hidden title="How thirsty you are">💧<i><b id="waterFill"></b></i></div></div>
+    <div class="hudrow"><div class="chip food" id="foodChip" role="button" tabindex="0" hidden title="How full you are">🍔<i><b id="foodFill"></b></i></div><div class="chip food water" id="waterChip" role="button" tabindex="0" hidden title="How thirsty you are">💧<i><b id="waterFill"></b></i></div></div>
     <div class="hudrow"><div class="chip mph" id="mphChip" hidden><b id="mphVal">0</b><span>mph</span></div>
     <div class="chip coins" id="coinChip"><span class="coin" aria-hidden="true"></span><b id="coinVal">0</b></div></div>
     <div class="hudrow hudbtns"><button class="chip signin" id="signInBtn" type="button" hidden>Sign in</button>
@@ -570,7 +571,7 @@
 <div id="gadgetBar" class="gadgetbar" hidden></div>
 <div id="limbs" class="limbs" hidden>
   <div id="stickPad" class="stickpad" aria-label="Joystick: drag to swim"><div id="stickKnob" class="knob"></div></div>
-  <div class="rightbtns"><button class="limb mbar" id="mbarL" type="button" hidden>🖐️ L<small>A / Q</small></button><button class="limb mbar" id="mbarR" type="button" hidden>🤚 R<small>D / E</small></button><button class="limb mbardrop" id="mbarDrop" type="button" hidden>Drop<small>Space</small></button><button class="limb stroke" id="strokeBtn" type="button" hidden>Stroke<small>on the beat</small></button><button class="limb jump" id="sonarBtn" type="button" hidden>Sonar<small>P</small></button><button class="limb jump" id="surfBtn" type="button" hidden>Surf<small>B · board</small></button><button class="limb jump" id="jumpBtn" type="button" hidden>Fly<small>hold J</small></button><button class="limb jump gadgetuse" id="gadgetUse" type="button" hidden>Use<small>F</small></button><button class="limb jump" id="upBtn" type="button" hidden>Up<small>hold</small></button><button class="limb jump" id="hornBtn" type="button" hidden>Horn<small>H</small></button><button class="limb dive" id="diveBtn" type="button">Dive<small>hold</small></button></div>
+  <div class="rightbtns"><button class="limb mbar" id="mbarL" type="button" hidden>🖐️ L<small>A / Q</small></button><button class="limb mbar" id="mbarR" type="button" hidden>🤚 R<small>D / E</small></button><button class="limb mbardrop" id="mbarDrop" type="button" hidden>Drop<small>Space</small></button><button class="limb stroke" id="strokeBtn" type="button" hidden>Stroke<small>on the beat</small></button><button class="limb jump" id="sonarBtn" type="button" hidden>Sonar<small>P</small></button><button class="limb jump" id="surfBtn" type="button" hidden>Surf<small>B · board</small></button><button class="limb jump" id="jumpBtn" type="button" hidden>Jump<small>J</small></button><button class="limb jump gadgetuse" id="gadgetUse" type="button" hidden>Use<small>F</small></button><button class="limb jump" id="upBtn" type="button" hidden>Up<small>hold</small></button><button class="limb jump" id="hornBtn" type="button" hidden>Horn<small>H</small></button><button class="limb dive" id="diveBtn" type="button">Dive<small>hold</small></button></div>
 </div>
 <div id="actStack" class="actstack">
 <button id="rideBtn" class="ridebtn" type="button" hidden>Ride the dolphin<small>E</small></button>
@@ -1169,16 +1170,23 @@ addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT' 
   if (QUESTS_ENABLED && k === 'q' && !e.repeat && mode === 'ocean'){ if ($('questPanel').hidden) openQuests(); else closeQuests(); }
   if (QUESTS_ENABLED && k === 'l' && !e.repeat && mode === 'ocean'){ if ($('leaguePanel').hidden) openLeague(); else closeLeague(); }
   if (k === 'c' && playing() && !paused) nextView();
-  if (k === 'j' && !e.repeat && flyAlt()) jumpKey();   // (skating, the swings and bars: J still does those)
+  if (mode === 'ocean' && !paused && !e.repeat && /^[a-z]$/.test(k)){
+    const nowC = performance.now();
+    flyCheatBuf = (nowC - flyCheatAt < 2000 ? flyCheatBuf + k : k).slice(-6);
+    flyCheatAt = nowC;
+    if (flyCheatBuf.endsWith('fly')){ flyCheatBuf = ''; setFlyCheat(!flyCheat); }
+  }
+  if (k === 'j' && !e.repeat && (!flyCheat || flyAlt())) jumpKey();   // (Jump by default; when fly cheat is on, skating/swings/bars still jump)
   if (k === 'b' && !e.repeat && !paused) toggleSurf();
-  if ((k === 'f' || (k === 'j' && !flyAlt())) && mode === 'ocean' && !paused) flyHeld = true;   // (J or F: hold to fly)
+  if (flyCheat && (k === 'f' || (k === 'j' && !flyAlt())) && mode === 'ocean' && !paused) flyHeld = true;   // (cheat code active: hold J or F to fly)
   else if (k === 'f' && !e.repeat && mode === 'ocean') carKey();
   if (k === 'h' && !e.repeat && mode === 'ocean') horn();
   if (k === 'p' && !e.repeat) sonarPing();
   // Escape closes whatever window is open (shop, map, menu, where-to-swim); with nothing open it opens the Menu
   if (k === 'escape' && !e.repeat){ if (!closeTopWindow() && playing() && !paused) openPanel(); } });
 function closeTopWindow(){
-  if (!$('shopPanel').hidden) closeShop();
+  if (!$('boothPanel').hidden) closeBooth();
+  else if (!$('shopPanel').hidden) closeShop();
   else if (!$('bookPanel').hidden) closeBook();
   else if (!$('musicPanel').hidden) closeMusic();
   else if (!$('gamePanel').hidden) closeGame();
@@ -1202,7 +1210,7 @@ function closeTopWindow(){
   else return false;
   return true; }
 // tap anywhere outside a window (on the dark backdrop around it) to close it, like Escape
-for (const id of ['shopPanel', 'leaguePanel', 'questPanel', 'mapPanel', 'boatPanel', 'arcadePanel', 'phonePanel', 'clonePanel', 'codePanel', 'swimPanel', 'loginPanel', 'movePanel', 'panel', 'choose'])
+for (const id of ['boothPanel', 'shopPanel', 'leaguePanel', 'questPanel', 'mapPanel', 'boatPanel', 'arcadePanel', 'phonePanel', 'clonePanel', 'codePanel', 'swimPanel', 'loginPanel', 'movePanel', 'panel', 'choose'])
   $(id).addEventListener('click', e => { if (e.target === e.currentTarget) closeTopWindow(); });
 addEventListener('keyup', e => { const uk = e.key.toLowerCase(); keys[uk] = false; if (uk === 'f' || uk === 'j'){ gadgetHeld = false; flyHeld = false; }
   if (ocean?.workout?.k === 'mbar'){ if (uk === 'a' || uk === 'q') mbarKey('L', false); if (uk === 'd' || uk === 'e') mbarKey('R', false); } });
@@ -2170,6 +2178,22 @@ let heldGadget = null, gadgetHeld = false;   // gadgetHeld: the Use button (or F
    from land or water; let go in the air and the glider opens and you float down, steering with the stick. Not indoors (shops, homes,
    the Finisterra house), not on a ship or in anything you ride. On the ice, the swings and the bars the same button still does those. */
 let flyHeld = false;
+let flyCheat = (() => {
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.get('fly') === '1' || q.get('fly') === 'true'){ sessionStorage.setItem('smw.fly', '1'); return true; }
+    if (q.get('fly') === '0'){ sessionStorage.removeItem('smw.fly'); return false; }
+    return sessionStorage.getItem('smw.fly') === '1';
+  } catch(_){ return false; }
+})();
+let flyCheatBuf = '', flyCheatAt = 0;
+function setFlyCheat(on){
+  flyCheat = !!on; if (!flyCheat) flyHeld = false;
+  try { if (flyCheat) sessionStorage.setItem('smw.fly', '1'); else sessionStorage.removeItem('smw.fly'); } catch(_){}
+  sfx(flyCheat ? 660 : 380, .14, 'triangle', .05, 0, flyCheat ? 240 : -120);
+  banner(flyCheat ? '🚀 Fly mode ON' : '🦘 Fly mode OFF', flyCheat ? 'Hold Fly (or J / F) to fly · type "fly" again for Jump' : 'Back to Jump (J)');
+}
+const canLandJump = o => !!o && !!o.onLand && !(o.car || o.bike || o.workout || o.sleeping || o.sitting != null || o.bison || o.climb || o.inHouse || o.onShip || o.onBoat || o.vehicle || o.ride);
 const flyAlt = () => { const o = ocean; return !!o && (!!o.skating || !!(o.workout && ['swing', 'hbar', 'rings', 'mbar'].includes(o.workout.k))); };
 function canFlyHere(o){ return !(o.vehicle || o.ride || o.car || o.bike || o.workout || o.sleeping || o.sitting != null || o.bison || o.grapple || o.onShip || o.onBoat || o.climb || o.inHouse || o.inCasino || o.skating)
   && !(o.onLand && (anyRoomAt(o.x, o.y, true) || inHomeBuilding(o))); }
@@ -2193,7 +2217,7 @@ function gadgetStep(o, dt){
   const inAir = o.jumpY > 0, busy = o.vehicle || o.ride || o.onBoat || o.sleeping || o.sitting != null || o.bison || o.grapple;
   if (!inAir && !o.jetOn) o.fuel = Math.min(6, (o.fuel ?? 6) + dt*1.5);   // refuel on the ground or in the water
   o.jetOn = false;
-  if (flyHeld && (inAir || canFlyHere(o))){
+  if (flyCheat && flyHeld && (inAir || canFlyHere(o))){
     if (!inAir){ o.jumpY = o.onLand ? Math.max(.1, groundAt(o.x, o.y) + .1) : .05; o.jumpV = 3; o.onLand = false; o.depth = 0; o.vd = 0; sfx(160, .4, 'sawtooth', .05, 0, 300); }
     o.jetOn = true; o.glide = false; o.flew = true; o.fuel = 6; }   // (the jetpack never runs out)
   else if (o.flew && inAir && !o.glide){ o.glide = true; sfx(500, .2, 'sine', .05, 0, 200); }   // let go up there: the glider opens
@@ -2267,8 +2291,8 @@ function jumpKey(){ const o = ocean; if (mode !== 'ocean' || !o || paused) retur
   if (o.jumpY > 0){ if (hasGear('doublejump') && (o.jumps || 1) < 2 && !o.glide && !o.jetOn){ o.jumps = 2; o.jumpV = Math.max(o.jumpV, (o.landJump ? landJumpV() : 5.5)); sfx(520, .18, 'sine', .05, 0, 500); for (let i = 0; i < 8; i++) bubble(o.x + (Math.random() - .5)*20, o.y + (Math.random() - .5)*20, (Math.random() - .5)*40, (Math.random() - .5)*40); } return; }
   if (o.onLand) return landJump(o); dolphinJump(); if (o.jumpY > 0) o.jumps = 1; }
 const landJumpV = () => springShoes() ? 7.6 : 4.4;   // (about 1 m up, or about 3 m in spring shoes)
-function landJump(o){ if (o.car || o.bike || o.workout || o.sleeping || o.sitting != null || o.bison || o.climb || o.inHouse || o.onShip || o.onBoat || o.vehicle || o.ride) return;
-  walkRef = (o.gh ?? 0) + .3; const g = groundAt(o.x, o.y); o.jumpY = g + .01; o.jumpV = landJumpV(); o.onLand = false; o.landJump = true; o.jumps = 1; o.depth = 0; o.vd = 0;
+function landJump(o){ if (!canLandJump(o)) return;
+  walkRef = (o.gh ?? 0) + .3; const g = Math.max(0, groundAt(o.x, o.y)); o.jumpY = g + .01; o.jumpV = landJumpV(); o.onLand = false; o.landJump = true; o.tapGoal = null; o.jumps = 1; o.depth = 0; o.vd = 0;
   sfx(springShoes() ? 260 : 330, .15, springShoes() ? 'sine' : 'triangle', .05, 0, springShoes() ? 700 : 200); }
 function dolphinJump(){   // (the Rocket Fin makes the jump about twice as high)
   const o = ocean; if (mode !== 'ocean' || !o || paused || !canJump() || o.onLand || o.ride || o.vehicle || o.jumpY > 0 || (o.depth || 0) > .6) return;
@@ -2284,7 +2308,7 @@ function jumpStep(o, dt){
   if (!o.landJump && o.jumpY > (hasGear('springfins') ? 120 : 60) && o.jumpV > 0) o.jumpV = 0;   // the sky has a ceiling (Spring Fins double it, so they double even a maxed Rocket Fin jump)
   o.jumpY += o.jumpV*dt; o.idle = 0; o.depth = 0; o.vd = 0;
   const fx = Math.cos(o.ang), fy = Math.sin(o.ang);
-  if (o.landJump){ const w2 = wantHeading(), sp2 = w2 ? 165*w2.m : 0; if (w2){ o.ang += clamp(angDiff(w2.ang, o.ang), -6*dt, 6*dt); } o.vx += (Math.cos(o.ang)*sp2 - o.vx)*Math.min(1, dt*(w2 ? 4 : 1.5)); o.vy += (Math.sin(o.ang)*sp2 - o.vy)*Math.min(1, dt*(w2 ? 4 : 1.5));   // (you can steer a jump a bit)
+  if (o.landJump){ const w2 = wantHeading(), sp2 = w2 ? (diveHeld() ? 250 : 165)*w2.m : 0; if (w2){ o.ang += clamp(angDiff(w2.ang, o.ang), -6*dt, 6*dt); } o.vx += (Math.cos(o.ang)*sp2 - o.vx)*Math.min(1, dt*(w2 ? 4 : 1.5)); o.vy += (Math.sin(o.ang)*sp2 - o.vy)*Math.min(1, dt*(w2 ? 4 : 1.5));   // (you can steer a jump a bit)
     const nx = o.x + o.vx*dt, ny = o.y + o.vy*dt; walkRef = o.jumpY + .3; if (groundAt(nx, ny) <= o.jumpY + .35){ o.x = nx; o.y = ny; } else { o.vx = o.vy = 0; } }   // (a wall stops you; jump high enough and you can land on top)
   else { o.x += o.vx*dt; o.y += o.vy*dt; }   // sail through the air with no water to slow you
   const w = wantHeading(), steer = o.glide || o.jetOn; if (w && !o.landJump) o.ang += clamp(angDiff(w.ang, o.ang), -(steer ? 2.5 : 1.2)*dt, (steer ? 2.5 : 1.2)*dt);
@@ -2296,7 +2320,7 @@ function jumpStep(o, dt){
   return true;
 }
 { const jb = $('jumpBtn'), on = v => { flyHeld = v; jb.classList.toggle('on', v); };
-  jb.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); if (flyAlt()){ jumpKey(); return; } on(true); try { jb.setPointerCapture(e.pointerId); } catch(_){} });
+  jb.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); if (!flyCheat || flyAlt()){ jumpKey(); jb.classList.add('on'); setTimeout(() => jb.classList.remove('on'), 140); return; } on(true); try { jb.setPointerCapture(e.pointerId); } catch(_){} });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) jb.addEventListener(ev, () => on(false)); }
 $('hornBtn').addEventListener('pointerdown', e => { e.preventDefault(); horn(); });
 $('carBtn').onclick = () => { initAudio(); carKey(); };
@@ -4333,13 +4357,14 @@ function updOcean(dt){
   { const cb = $('carBtn'), showC = !!o.car || !!carNear(o); if (cb.hidden === showC) cb.hidden = !showC;   // hop into a car / get out
     const ct = o.car ? 'Get out' : 'Drive the car'; if (cb.firstChild.textContent !== ct) cb.firstChild.textContent = ct;
     const hb = $('hornBtn'); if (hb.hidden === !!o.car) hb.hidden = !o.car;
-    const db = $('diveBtn'), onR = onRideNow() || o.workout?.k === 'mbar' || o.workout?.k === 'swing' || o.workout?.k === 'hbar' || o.workout?.k === 'rings' || o.jumpY > 0; if (mode === 'ocean' && db.hidden !== onR) db.hidden = onR;   /* nothing to dive or run with on a ride or bars, or up in the air flying */ const dt2 = o.car ? 'Drift' : o.onLand && onMainland(o.x, o.y) ? 'Run' : 'Dive'; if (db.firstChild.textContent !== dt2) db.firstChild.textContent = dt2;
+    const db = $('diveBtn'), onR = onRideNow() || o.workout?.k === 'mbar' || o.workout?.k === 'swing' || o.workout?.k === 'hbar' || o.workout?.k === 'rings' || (o.jumpY > 0 && !o.landJump); if (mode === 'ocean' && db.hidden !== onR) db.hidden = onR;   /* nothing to dive or run with on a ride or bars, or up in the air flying */ const dt2 = o.car ? 'Drift' : (o.onLand || o.landJump) && onMainland(o.x, o.y) ? 'Run' : 'Dive'; if (db.firstChild.textContent !== dt2) db.firstChild.textContent = dt2;
     const onMb = o.workout?.k === 'mbar'; for (const id of ['mbarL', 'mbarR', 'mbarDrop']){ const el = $(id); if (el && el.hidden === onMb) el.hidden = !onMb; } }
   { const bb = $('boatBtn'), showBt = !!o.vehicle || (canBoard(o) && ownedBoats().length > 0); if (bb.hidden === showBt) bb.hidden = !showBt;
     const bt = o.vehicle ? 'Get out' : 'Boats'; if (bb.textContent !== bt) bb.textContent = bt;
     const ub = $('upBtn'), showU = !!VEH[o.vehicle]?.sub; if (ub.hidden === showU) ub.hidden = !showU; }
-  { const jb = $('jumpBtn'), alt = flyAlt(), showJ = alt || o.jumpY > 0 || canFlyHere(o); if (jb.hidden === showJ) jb.hidden = !showJ;
-    const lbl = !alt ? 'Fly' : o.skating ? 'Jump' : o.workout.k === 'swing' ? 'Jump off' : o.workout.k === 'mbar' ? 'Drop' : 'Pull up'; if (jb.firstChild.textContent !== lbl) jb.firstChild.textContent = lbl;
+  { const jb = $('jumpBtn'), alt = flyAlt(), flyOn = flyCheat && !alt, showJ = alt || (flyCheat ? (o.jumpY > 0 || canFlyHere(o)) : (canLandJump(o) || (!o.onLand && canJump() && !o.ride && !o.vehicle && !o.car) || (o.jumpY > 0 && (o.landJump || hasGear('doublejump'))))); if (jb.hidden === showJ) jb.hidden = !showJ;
+    const lbl = flyOn ? 'Fly' : !alt ? 'Jump' : o.skating ? 'Jump' : o.workout.k === 'swing' ? 'Jump off' : o.workout.k === 'mbar' ? 'Drop' : 'Pull up'; if (jb.firstChild.textContent !== lbl) jb.firstChild.textContent = lbl;
+    const jsm = jb.querySelector('small'), smTxt = flyOn ? 'hold J' : 'J'; if (jsm && jsm.textContent !== smTxt) jsm.textContent = smTxt;
     const sb = $('sonarBtn'), showS = !o.onLand && !o.ride && !o.vehicle && hasGear('sonar'); if (sb.hidden === showS) sb.hidden = !showS; }
   const rb = $('rideBtn'), ladder = !o.vehicle && shipLadderNear(o), boat = !ladder && !o.vehicle && boatNear(o), bis = !o.bison && bisonNear(o), showRide = !!(o.ride || o.rideTarget || ladder || boat || o.onShip || o.onBoat || o.bison || bis);
   if (rb.hidden === showRide) rb.hidden = !showRide;
@@ -4487,7 +4512,7 @@ const GFX = [   // lowest to highest
   { pr:1.25,bloom:true,  shadow:true,  view:6, near:3, fish:32 },
   { pr:1.5, bloom:true,  shadow:true,  view:6, near:3, fish:32 },
   { pr:1.5, bloom:true,  shadow:true,  view:6, near:3, fish:32, ao:true } ];   // (the top level adds soft contact shadows: ambient occlusion where things meet; slower devices step down and go without)
-const TOUCH_DEVICE = navigator.maxTouchPoints > 1 || matchMedia('(pointer: coarse)').matches;
+const TOUCH_DEVICE = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 1 && !matchMedia('(pointer: fine)').matches && Math.min(screen.width, screen.height) < 1100);
 /* iPads and phones: Safari closes the page ("can't open this page") when the graphics memory runs out, and every painted
    texture (signs, storefronts, facades, clothes) adds up: over 1,000 of them, most 1024 px wide. On a touch device (or ?lowmem=1)
    each painted canvas is shrunk to at most 512 px on its long side before it goes to the graphics chip (a quarter of the memory). */
@@ -4583,7 +4608,7 @@ THREE.Frustum.prototype.intersectsObject = function(o){
 // the fog are skipped. The original stays where it was, on the layer no camera draws, and is watched every frame: if the game moves,
 // adds, recolors, swaps or hides its copies, its tiles follow (rebuilt). Build-mode blocks are left alone (tapping them needs the original).
 const TILED = [], TILE_M = 200, _tv = new THREE.Vector3();
-function tileSet(o){ const n = o.count, A = o.instanceMatrix.array, C = o.instanceColor?.array, B = new Map();
+function tileSet(o){ if (!o?.instanceMatrix?.array) return []; const n = o.count, A = o.instanceMatrix.array, C = o.instanceColor?.array, B = new Map();
   for (let i = 0; i < n; i++){ const k = Math.floor(A[i*16 + 12]/TILE_M) + ',' + Math.floor(A[i*16 + 14]/TILE_M); let L = B.get(k); if (!L) B.set(k, L = []); L.push(i); }
   const tiles = []; if (B.size < 2) return tiles;
   for (const L of B.values()){ const t = new THREE.InstancedMesh(o.geometry, o.material, L.length);
@@ -4655,9 +4680,9 @@ function btPut(r){ const o = r.o, i = r.par.children.indexOf(o); if (i < 0) retu
 function btBack(r){ const o = r.o; if (!BATCH.recs.delete(r)) return; btUnlink(r); r.T.recs.delete(r); BATCH.dirty.add(r.T); BATCH.urgent.add(r.T); delete o.userData.bt; const p = o.position, v = r.v; if (!(o.material === r.mat && o.visible === r.vis && o.parent === r.par && o.geometry === r.geo && p.x === v[0] && p.y === v[1] && p.z === v[2])) o.userData.noBatch = true;   // (only repainted: it can join a tile again later)
   if (o.parent === r.par && !r.par.children.includes(o)) r.par.children.push(o); }
 function btBuild(T){ if (T.mesh){ T.mesh.removeFromParent(); T.mesh.geometry.dispose(); T.mesh = null; } if (!T.recs.size){ BATCH.tiles.delete(T.k); return; }
-  const vc = T.k.includes('|VC'), parts = []; for (const r of T.recs){ const q = r.o.geometry.clone().applyMatrix4(r.world);
+  const vc = T.k.includes('|VC'), parts = []; for (const r of T.recs){ const og = r.o?.geometry; if (!og || !og.attributes?.position?.array || Object.values(og.attributes).some(a => !a || !a.array) || (og.index && !og.index.array)) continue; const q = og.clone().applyMatrix4(r.world);
     if (vc && r.col){ const n = q.attributes.position.count, a = new Float32Array(n*3); for (let i = 0; i < n; i++){ a[i*3] = r.col[0]; a[i*3 + 1] = r.col[1]; a[i*3 + 2] = r.col[2]; } q.setAttribute('color', new THREE.BufferAttribute(a, 3)); }
-    parts.push(q); } const g = mergeGeometries(parts); for (const q of parts) q.dispose(); if (!g) return;
+    parts.push(q); } if (!parts.length){ BATCH.tiles.delete(T.k); return; } const g = mergeGeometries(parts); for (const q of parts) q.dispose(); if (!g) return;
   g.computeBoundingSphere(); if (LOWMEM) for (const a of [...Object.values(g.attributes), g.index]) if (a) a.onUpload(function(){ this.array = null; });   // (rebuilt from the pieces if it changes)
   for (const r of T.recs) r.o.geometry.dispose();   // (frees the piece's own copy on the graphics chip; its data stays here and goes back up if it's ever drawn alone again)
   const m = new THREE.Mesh(g, T.mat); m.castShadow = T.cs; m.receiveShadow = T.rs; m.matrixAutoUpdate = false; m.name = ''; m.userData.btTile = T; T.mesh = m; oceanScene.add(m); }
@@ -14211,7 +14236,7 @@ if (TRACE) {
     TRACE.keyLast[code] = now;
     traceLog('key', { code });
   }, true);
-  window.addEventListener('error', e => traceLog('err', { msg: String(e.message || 'js_error').slice(0, 120) }));
+  window.addEventListener('error', e => traceLog('err', { msg: String(e.message || 'js_error').slice(0, 120), at: `${(e.filename || '').split('/').pop()}:${e.lineno || 0}` }));
   window.addEventListener('unhandledrejection', e => traceLog('err', { msg: String(e.reason?.message || e.reason || 'rejection').slice(0, 120) }));
   document.addEventListener('visibilitychange', () => {
     traceLog('vis', { hidden: !!document.hidden });
@@ -24151,7 +24176,11 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
   const follow = camFollows() || kind === 'race' || kind === 'pool' || kind === 'title';
   camHead = camMode === 'first' ? heading : !camInit ? heading : follow && camFollowOK && time > camHoldT ? lerpAngle(camHead, heading, Math.min(1, dt*(kind === 'car' ? 3.2 : 2.2))) : (!follow && kind === 'ocean' && ocean?.tapGoal && !ptr.down && time > camHoldT && camMode !== 'top') ? lerpAngle(camHead, heading, Math.min(1, dt*1.15)) : camHead;
   if (!follow && !paused && !gameArrows()) camHead += ((keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0))*1.7*dt;   // (the arrow keys turn the camera, except in mini golf and pickleball: there they aim and move)
-  const zoomOK = kind === 'ocean' && ocean?.onLand && !ocean.car, cz = zoomOK ? camZoom : clamp(camZoom, .45, 2.4), cp = clamp(camPitch, -.55, .85), boom = (d, h) => { const L = Math.hypot(d, h)*cz, a = clamp(Math.atan2(h, d) + cp, -.22, 1.35); return [L*Math.cos(a), L*Math.sin(a)]; };   // (tilted and zoomed the way you set it; lets you look up at signs & Ferris wheel)
+  if (!ptr.down && time > camHoldT && kind === 'ocean' && (ocean?.onLand || ocean?.landJump) && Math.hypot(ocean.vx || 0, ocean.vy || 0) > .8*METERS){
+    if (camPitch < -.55) camPitch = lerp(camPitch, -.25, Math.min(1, dt*2.4));
+    else if (camPitch > .85) camPitch = lerp(camPitch, .45, Math.min(1, dt*2.4));
+  }
+  const zoomOK = kind === 'ocean' && (ocean?.onLand || ocean?.landJump) && !ocean.car, cz = zoomOK ? camZoom : clamp(camZoom, .45, 2.4), cp = clamp(camPitch, -.55, .85), boom = (d, h) => { const L = Math.hypot(d, h)*cz, a = clamp(Math.atan2(h, d) + cp, -.22, 1.35); return [L*Math.cos(a), L*Math.sin(a)]; };   // (tilted and zoomed the way you set it; lets you look up at signs & Ferris wheel)
   const fx = Math.cos(camHead), fz = Math.sin(camHead);
   const pRoom = kind === 'ocean' && ocean?.onLand && !ocean.car ? anyRoomAt(px/U, pz/U, true) : null;
   if (kind !== 'title' && camMode === 'first'){   // through your own eyes
@@ -24175,7 +24204,7 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
     let a = camHead, dd = .5, best = -9; for (const r of [2.2, 1.7, 1.2, .8]) for (const da of [0, .35, -.35, .7, -.7, 1.1, -1.1, 1.6, -1.6]){ const sc = r - 1.2*Math.abs(da); if (sc > best && open(camHead + da, r)){ best = sc; a = camHead + da; dd = r; } }
     const c = Math.max(0, Math.cos(a - camHead)), ahead = 2.4*Math.max(.2, c);   // (swung round to the side: look at you, not down the catwalk)
     _tp.set(px - Math.cos(a)*dd, py + 1.35 - (1 - c)*.25, pz - Math.sin(a)*dd); _tl.set(px + fx*ahead, py - .5 + (1 - c)*.8, pz + fz*ahead); }
-  else if (kind === 'ocean' && ocean?.onLand){   // on foot: smooth GTA-style third-person framing + natural closer conversational zoom (and airy indoor framing inside 27826 Finisterra!)
+  else if (kind === 'ocean' && (ocean?.onLand || ocean?.landJump)){   // on foot (and mid-jump): smooth GTA-style third-person framing + natural closer conversational zoom (and airy indoor framing inside 27826 Finisterra!)
     const chatK = NPC_CHAT.active ? 1 : 0, inMv = !!pRoom?.mv2Story;
     const [d, h] = boom(inMv ? lerp(2.25, 1.85, chatK) : lerp(4.1, 2.75, chatK), inMv ? lerp(1.42, 1.32, chatK) : lerp(1.55, 1.38, chatK));
     const ahead = inMv ? lerp(3.2, 2.2, chatK) : lerp(5.5, 2.8, chatK);
@@ -24402,7 +24431,7 @@ function render3D(dt){
       m.rotation.set(0, -ocean.ang, rideModel.rotation.z); poseModel(m, RIDE_POSE, t);
     } else {
       const air = ocean.jumpY || 0, airPitch = air > 0 ? clamp(Math.atan2(ocean.jumpV, Math.max(2.5, Math.hypot(ocean.vx, ocean.vy)/METERS))*.7, -.8, .8) : 0;   // nose up on the way up, down on the way down
-      if (ocean.landJump && air > 0 && m.userData.kind === 'swimmer'){ m.position.set(px, air + 1.2, pz); m.rotation.set(0, -ocean.ang, Math.PI/2); poseJump(m, ocean.jumpV); }   // (a jump on land: upright, arms swinging up, knees tucking)
+      if (ocean.landJump && air > 0){ const human = m.userData.kind === 'swimmer'; m.position.set(px, air + (human ? 1.2 : .12), pz); m.rotation.set(0, -ocean.ang, human ? Math.PI/2 : 0); if (human) poseJump(m, ocean.jumpV); else poseWalk(m, 0, false); }   // (a jump on land: upright, arms swinging up, knees tucking)
       else { m.position.set(px, (wy + m.userData.float)*(1 - sub) - dep + air, pz);
       m.rotation.set((waveH(px + .5, pz, OC.amp, 1) - waveH(px - .5, pz, OC.amp, 1))*.6*(1 - sub), -ocean.ang, air > 0 ? airPitch : (ocean.pitch || 0)); poseModel(m, swimPose(ocean), ocean.swimPh || 0); } }
     if (dep > .45 && Math.random() < dt*2.5) sprayAt(px + Math.cos(ocean.ang)*.6, -dep + .05, pz + Math.sin(ocean.ang)*.6, 0, .3, 0, 1);
@@ -24411,7 +24440,7 @@ function render3D(dt){
     if (!(ocean.hugT > time) && !((treat || ocean.workout || save.pet) && time - heartsAt < 2.6)) hideHearts(); if (bells && !ocean.workout) bells.visible = false; if (golfVis && ocean.workout?.k !== 'golf') golfVis.ball.visible = golfVis.line.visible = golfVis.club.visible = false; followSun(oceanSun, px, pz); updSpray(dt, wy);
     fpPitch = ocean.workout?.key === 'swing' && PARK_ANIM.swing ? PARK_ANIM.swing.pivot.rotation.z*.9 - .05 : ocean.workout?.pitch ? ocean.workout.pitch*.85 - .05 : ocean.onLand ? -.05 : (ocean.pitch || 0);   /* (on the Seaside Swing you tip back and forth with the bench) */ fpEye = ocean.car ? .55 : ocean.workout?.k === 'wheel' || ocean.workout?.k === 'coaster' || KID_RIDES[ocean.workout?.key] ? .25 : ocean.onLand ? 1.05 : .1; m.visible = camMode !== 'first' && !VEH[ocean.vehicle]?.hide && !ocean.car; updateGearLook(m, (!!ocean.onLand || !!ocean.landJump) && !ocean.onShip && !ocean.onBoat);   /* (a jump on land keeps your clothes on) */ updDiveLight(ocean.wIn ? 1 : Math.max(OC.dark, 1 - Math.exp(-dep/7)));   // how dark it is around you, 0 to 1
     houseLook(ocean, dt); casinoLook(ocean, dt); houseItems(ocean, dt); camAir = ocean.onLand ? 0 : Math.min(12, Math.max(0, (ocean.jumpY || 0) - Math.max(0, groundAt(ocean.x, ocean.y)))); rideCamStep(dt);   // (camAir: height above the ground under you, not above the sea: flying from the Promenade, 25 m up, put the camera 18 m back)
-    placeCamera(px, ocean.car ? ocean.car.h + .6 : ocean.onLand ? (ocean.workout?.py != null ? ocean.workout.py + .6 : ocean.workout?.sy != null ? ocean.workout.sy + .6 : landY(ocean) + .6 + (ocean.climb?.h || 0)) : wy*.5*(1 - sub) - dep + (ocean.jumpY || 0)*(ocean.jetOn || ocean.glide || ocean.flew ? 1 : .85), pz,   /* the camera rises with monkey bars, swings, slides and leaps (all the way when flying: at .85, 49 m up it sat 7 m under you, looking at the street) */ ocean.ang, dt, mode === 'title' || mode === 'choose' ? 'title' : ocean.car ? 'car' : ocean.onShip || ocean.onBoat ? 'ship' : ocean.vehicle ? 'vehicle' : ocean.onLand && (ocean.inHouse || ocean.inCasino) ? 'house' : 'ocean', ocean.onLand ? 0 : sub, floorY(ocean.x, ocean.y) + .4); if (ocean.onLand) camOutOfBlocks(px, landY(ocean), pz); if (building) buildCamera();
+    placeCamera(px, ocean.car ? ocean.car.h + .6 : ocean.onLand ? (ocean.workout?.py != null ? ocean.workout.py + .6 : ocean.workout?.sy != null ? ocean.workout.sy + .6 : landY(ocean) + .6 + (ocean.climb?.h || 0)) : ocean.landJump ? (ocean.jumpY || 0) + .6 : wy*.5*(1 - sub) - dep + (ocean.jumpY || 0)*(ocean.jetOn || ocean.glide || ocean.flew ? 1 : .85), pz,   /* the camera rises with monkey bars, swings, slides, land jumps and leaps (all the way when flying or jumping on hills) */ ocean.ang, dt, mode === 'title' || mode === 'choose' ? 'title' : ocean.car ? 'car' : ocean.onShip || ocean.onBoat ? 'ship' : ocean.vehicle ? 'vehicle' : ocean.onLand && (ocean.inHouse || ocean.inCasino) ? 'house' : 'ocean', ocean.onLand || ocean.landJump ? 0 : sub, floorY(ocean.x, ocean.y) + .4); if (ocean.onLand) camOutOfBlocks(px, landY(ocean), pz); if (building) buildCamera();
     const cUnder = camera.position.y < waveH(camera.position.x, camera.position.z, OC.amp, 1) - .02;
     WATERU.under.value = cUnder ? 1 : 0; WATERU.tint.value.copy(OC.deep).lerp(OC.sh, .45).multiplyScalar(.9); WATERU.k.value = [.11, .22, .16, .11, .26, .15, .5][ocean.zone] || .15;
     underwaterLook(oceanScene, [oceanWater], cUnder, tmpC2.copy(OC.deep).lerp(OC.sh, .35).multiplyScalar(Math.exp(-dep*.09)*(ocean.wIn ? .45 : 1)), (OC.dark > .5 ? .14 : .075)*(hasGear('snorkel') ? .65 : 1), OC.fog, lerp(.0105, .0034, landFogK = lerp(landFogK, smooth(-80, 25, -coastS(ocean.x, ocean.y)*U), Math.min(1, dt*1.5)))*(1 + superK()*1.5)/(1 + (Math.max(0, camera.position.y - Math.max(0, landH(...landST(camera.position.x/U, camera.position.z/U))) - 6)/16)**1.6));   /* (the haze thins the higher you are: from the top of the Pacific Wheel or a rooftop you see the whole skyline) */   // (thinner over the land, so you can see down the streets)
@@ -24587,6 +24616,9 @@ $('resumeBtn').onclick = closePanel;
 const openPlacesMenu = () => { coach(''); closePanel(); openBooth(null); $('boothPanel').querySelector('.kicker').textContent = '🧭 Go somewhere'; $('boothPanel').querySelector('.explain').textContent = 'Pick a place and zap, you\'re there. (Teleports do this too.)'; };
 $('goBtn').onclick = openPlacesMenu;
 $('placesBtn').onclick = () => { initAudio(); openPlacesMenu(); };
+$('placeChip').onclick = () => { if (mode === 'ocean' && !paused){ initAudio(); openPlacesMenu(); } };
+$('foodChip').onclick = () => { if (mode === 'ocean' && !paused){ initAudio(); coach(`🍔 Fullness: ${Math.round(fullNow())}% — Walk into any café or restaurant to eat, or snack from your backpack!`, 6); } };
+$('waterChip').onclick = () => { if (mode === 'ocean' && !paused){ initAudio(); coach(`💧 Hydration: ${Math.round(wetNow())}% — Every café and restaurant has free water, or grab a drink from any stand!`, 6); } };
 $('exitBtn').onclick = () => { persist(); flushCloud(); setMode('title'); titleNote(account ? 'Saved to your account.' : 'Saved on this device.'); };
 
 { const d = $('diveBtn'), on = v => { diveBtnHeld = v; d.classList.toggle('on', v); };
@@ -25128,7 +25160,7 @@ function placeOtherRider(o, m, u){ const S = otherSeat(o.rd, o); if (!S) return 
   const h = S.h ?? .35; if (S.raw){ o.sx += (o.x - o.sx)*.35; o.sy += (o.y - o.sy)*.35; o.sw += ((o.w ?? 0) - o.sw)*.35; S.pos.set(o.sx*U, o.sw, o.sy*U); }   // (no fixed seat: follow them closely)
   m.rotation.order = 'YZX'; m.rotation.set(0, -ang, human ? Math.PI/2 : 0); m.position.set(S.pos.x, S.pos.y + (human ? h : -.05), S.pos.z); poseWalk(m, 0, false); if (pitch) tiltRider(m, ang, pitch);
   if (human){ for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = 1.5; u.legs[l].kn.rotation.z = -1.5; } if (S.arms){ u.arms.la.sh.rotation.set(0, 0, .2); u.arms.ra.sh.rotation.set(0, 0, -.2); } }
-  if (!S.raw){ o.sx = o.x; o.sy = o.y; o.sw = o.w ?? 0; } o.sa = o.a ?? 0; o.tag.position.set(S.pos.x, S.pos.y + h + 1.1, S.pos.z); return true; }
+  if (!S.raw){ o.sx = o.x; o.sy = o.y; o.sw = o.w ?? 0; } o.sa = o.a ?? 0; if (o.tag) o.tag.position.set(S.pos.x, S.pos.y + h + 1.1, S.pos.z); return true; }
 const SEAT_N = { dragon: () => 40, scrambler: () => 24, swing: () => 16, frog: () => 7, bumper: () => 12, airlift: () => PARK_ANIM.airlift?.cars.length || 6, frenzy: () => PARK_ANIM.frenzy?.cars.length || 7,
   wavejump: () => PARK_ANIM.wavejump?.cars.length || 6, seaplanes: () => PARK_ANIM.seaplanes?.cars.length || 6 };   // (how many seats each timed ride has)
 const kidShared = key => (seat, cy) => { if (kidPhase(key).n !== cy) return null; if (key === 'bumper'){ const ph = kidPhase(key), p = RIDES.bumper.f(ph.running ? ph.T : 0, seat), sx = 390 - p.A, [x, y] = landXY(sx, -p.off); return { pos: new THREE.Vector3(x*U, pierDeckH(sx) + p.y, y*U), fwd: new THREE.Vector3(Math.cos(p.ang), 0, Math.sin(p.ang)), h: .78 }; }
@@ -25165,7 +25197,7 @@ function drawOthers(t){
     otherDoing(o, m, u, t, moving);
     const seated = !!o.rd && placeOtherRider(o, m, u);   // (on a ride: in their seat, moving with the ride)
     humanSync(m);   // (other players are real people too)
-    if (!seated) o.tag.position.set(o.sx*U, o.sw + (o.l ? 1.2 : .9), o.sy*U); }
+    if (!seated && o.tag) o.tag.position.set(o.sx*U, o.sw + (o.l ? 1.2 : .9), o.sy*U); }
 }
 /* ---------- Sitting together: sit down next to another player and a little chat opens, just for the two of you ----------
    With a friend (friend codes, on the phone) you can type. With anyone else you can only tap ready-made phrases, so nothing typed
@@ -25368,6 +25400,7 @@ function resumeAfterUpdate(){ let R = null; try { R = JSON.parse(sessionStorage.
       if (R.bike) o.bike = { ph: 0, wh: 0, color: R.bike.color };
       if (R.tapGoal) o.tapGoal = { x: R.tapGoal.x, y: R.tapGoal.y, t0: time, lastD: Math.hypot(R.tapGoal.x - o.x, R.tapGoal.y - o.y), stuckT: 0, run: !!R.tapGoal.run };
       posReady = true; resumingUpdate = false;
+      if (!$('boothPanel').hidden) closeBooth();
       if (!$('shopPanel').hidden) closeShop();
       requestAnimationFrame(() => requestAnimationFrame(unfreeze));
       try { if (Date.now() - (+sessionStorage.getItem('smw.glLost') || 0) < 30e3) coach("🔄 The picture dropped out, so the game reloaded. You're right where you were", 3); } catch(_){}

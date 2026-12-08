@@ -4364,9 +4364,9 @@ function updOcean(dt){
   o.rideTarget = o.ride || o.onLand || o.vehicle ? null : findDolphin(o);
   { const px = o.mphX ?? o.x, py = o.mphY ?? o.y, v = Math.hypot(o.x - px, o.y - py)/Math.max(dt, 1e-3)/METERS*2.23694;   // how fast you're really going, in miles per hour
     const jump = Math.hypot(o.x - px, o.y - py)/METERS; o.mphX = o.x; o.mphY = o.y; o.mph = v > 20000 || (o.onLand && jump > 15) ? o.mph || 0 : lerp(o.mph || 0, v, Math.min(1, dt*4));   // (ignore teleports, and on land any jump of more than 15 m in one frame: a door or a lift)
-    if ((o.mphT = (o.mphT || 0) - dt) <= 0){ o.mphT = .2; showSpeedBar(); const foot = o.onLand && !o.car && !o.skating, noBar = foot || !!o.car; $('mphChip').hidden = false; /* (how fast you're going, always: walking, running, biking, skating, driving or swimming) */ if (mode === 'ocean' && $('speedBar').hidden !== noBar) $('speedBar').hidden = noBar;   // (on foot the speed and the top-speed slider just get in the way; in a car the slider doesn't apply: it's your swimming speed)
+    if ((o.mphT = (o.mphT || 0) - dt) <= 0){ o.mphT = .2; showSpeedBar(); const foot = (o.onLand || o.landJump) && !o.car && !o.skating, noBar = foot || !!o.car; $('mphChip').hidden = false; /* (how fast you're going, always: walking, running, biking, skating, driving or swimming) */ if (mode === 'ocean' && $('speedBar').hidden !== noBar) $('speedBar').hidden = noBar;   // (on foot the speed and the top-speed slider just get in the way; in a car the slider doesn't apply: it's your swimming speed)
       if (o.car){ $('mphVal').textContent = Math.round(Math.hypot(o.car.vx, o.car.vy)*2.23694); }   // (driving: the car's real speedometer, in miles per hour)
-      else { const gm = o.onLand ? o.mph : gameMph(o.mph); $('mphVal').textContent = gm < 10 ? gm.toFixed(1) : Math.round(gm).toLocaleString(); }
+      else { const gm = (o.onLand || o.landJump) ? o.mph : gameMph(o.mph); $('mphVal').textContent = gm < 10 ? gm.toFixed(1) : Math.round(gm).toLocaleString(); }
       $('mphChip').classList.toggle('idle', (o.car ? Math.hypot(o.car.vx, o.car.vy) < .2 : (o.mph || 0) < .3) || (TOUCH_DEVICE && foot && !o.bike)); } }   /* phones: stay clean when idle or walking on foot */
   { const k = superK(), fx = $('speedFx'), op = k ? (.25 + .5*k).toFixed(2) : '0'; if (fx.style.opacity !== op){ fx.style.opacity = op; fx.style.transform = `rotate(${(time*40)%9}deg)`; } }
   { const cb = $('climbBtn'), showC = ropeNear(o) >= 0; if (cb.hidden === showC) cb.hidden = !showC; }
@@ -4385,7 +4385,7 @@ function updOcean(dt){
   { const jb = $('jumpBtn'), alt = flyAlt(), flyOn = flyCheat && !alt, showJ = alt || (flyCheat ? (o.jumpY > 0 || canFlyHere(o)) : (canLandJump(o) || (!o.onLand && canJump() && !o.ride && !o.vehicle && !o.car) || (o.jumpY > 0 && (o.landJump || hasGear('doublejump'))))); if (jb.hidden === showJ) jb.hidden = !showJ;
     const lbl = flyOn ? 'Fly' : !alt ? 'Jump' : o.skating ? 'Jump' : o.workout.k === 'swing' ? 'Jump off' : o.workout.k === 'mbar' ? 'Drop' : 'Pull up'; if (jb.firstChild.textContent !== lbl) jb.firstChild.textContent = lbl;
     const jsm = jb.querySelector('small'), smTxt = flyOn ? 'hold J' : 'J'; if (jsm && jsm.textContent !== smTxt) jsm.textContent = smTxt;
-    const sb = $('sonarBtn'), showS = !o.onLand && !o.ride && !o.vehicle && hasGear('sonar'); if (sb.hidden === showS) sb.hidden = !showS; }
+    const sb = $('sonarBtn'), showS = !o.onLand && !o.landJump && !o.ride && !o.vehicle && hasGear('sonar'); if (sb.hidden === showS) sb.hidden = !showS; }
   const rb = $('rideBtn'), ladder = !o.vehicle && shipLadderNear(o), boat = !ladder && !o.vehicle && boatNear(o), bis = !o.bison && bisonNear(o), showRide = !!(o.ride || o.rideTarget || ladder || boat || o.onShip || o.onBoat || o.bison || bis);
   if (rb.hidden === showRide) rb.hidden = !showRide;
   if (showRide){ const t = o.bison ? 'Get off the bison' : bis ? 'Ride the bison' : o.onShip || o.onBoat ? 'Jump into the sea' : ladder ? 'Climb aboard' : boat ? 'Climb into the boat' : o.ride ? 'Let go' : 'Ride the dolphin'; if (rb.firstChild.textContent !== t) rb.firstChild.textContent = t; }

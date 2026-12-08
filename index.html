@@ -1396,7 +1396,7 @@ function moveInput(){
 }
 // where the stick points, turned into a direction in the world (relative to the camera)
 function wantHeading(){ const s = moveInput(); camFollowOK = s.m < .15 || Math.abs(Math.atan2(s.x, s.y)) < .9;
-  if (s.m >= .15){ if (ocean?.tapGoal) ocean.tapGoal = null; return { ang: camHead + Math.atan2(s.x, s.y), m: s.m }; }
+  if (s.m >= .15){ if (ocean?.tapGoal) ocean.tapGoal = null; const back = !stick.active && s.y < -.5 && Math.abs(s.x) < .5 && mode === 'ocean' && !!ocean?.onLand && !ocean.bike && !ocean.skating && !ocean.car && !ocean.vehicle; return { ang: camHead + Math.atan2(s.x, s.y), m: s.m, back }; }
   if (mode === 'ocean' && ocean?.onLand && ocean.tapGoal && !ocean.car && !ocean.vehicle && !ocean.workout && !ocean.sitting && !ocean.sleeping && !ocean.bison){
     const g = ocean.tapGoal, dx = g.x - ocean.x, dy = g.y - ocean.y, d = Math.hypot(dx, dy);
     if (d < .85*METERS){ ocean.tapGoal = null; return null; }
@@ -4175,10 +4175,15 @@ function steepStop(o, x0, y0){
   o.x = x0; o.y = y0; o.vx = o.vy = 0; }
 function walkStep(o, dt){
   o.jumpY = 0; o.jumpV = 0;   // on your feet, never mid-leap
-  const w = wantHeading(), walking = !!w;
-  const turnArrow = !paused && !gameArrows() && !stick.active && !walking && !o.bike && !o.skating && !o.workout && !o.sleeping && o.sitting == null && !o.bison && !o.climb ? ((keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0)) : 0;
-  o.turning = turnArrow;
-  if (w) o.ang += clamp(angDiff(w.ang, o.ang), -(o.bike ? 2.6 : 6)*dt, (o.bike ? 2.6 : 6)*dt);
+  const w = wantHeading(), walking = !!w, backing = !!(w && w.back);
+  const turnArrow = !paused && !gameArrows() && !stick.active && !o.bike && !o.skating && !o.workout && !o.sleeping && o.sitting == null && !o.bison && !o.climb ? ((keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0)) : 0;
+  o.turning = !walking ? turnArrow : 0;
+  o.backing = backing;
+  if (w){
+    if (turnArrow && camMode === 'first'){ const dAng = turnArrow*1.85*dt; o.ang += dAng; camHead = o.ang; }
+    const faceAng = backing ? camHead : w.ang;
+    o.ang += clamp(angDiff(faceAng, o.ang), -(o.bike ? 2.6 : 6)*dt, (o.bike ? 2.6 : 6)*dt);
+  }
   else if (turnArrow){
     const dAng = turnArrow*2.05*dt;
     o.ang += dAng;
@@ -4187,20 +4192,21 @@ function walkStep(o, dt){
     if ((o.stepSfx = (o.stepSfx || 0) - dt) <= 0){ o.stepSfx = .34; sfx(145 + Math.random()*30, .045, 'triangle', .022); }
   }
   const sk = o.skating = !!o.skates && onIce(o);   // (on skates, on the ice: you glide, and it takes a while to stop or turn)
-  const main = o.x > coastX(o.y) || (o.gh ?? 0) > PIER_L.h1 - 1.5, run = main && (diveHeld() || !!w?.run), sp = walking ? (o.bike ? (run ? 400 : 270)*Math.max(.5, w.m) : sk ? ownTop(230)*speedPct()*(run ? 1.5 : 1) : main ? run ? 330 : 165 : 120)*w.m*foodSpeed() : 0;   // (out on the pier too)   // (skating: as fast as your swimming gear and XP make you, times the Top speed slider; hold Run for a burst)   // (hold Run on the mainland: about 6.75 m/s; the city is real size)                // about 1.5 m/s (2.75 on the mainland: it's a long way down to the water)
+  const main = o.x > coastX(o.y) || (o.gh ?? 0) > PIER_L.h1 - 1.5, run = main && (diveHeld() || !!w?.run), sp = walking ? (o.bike ? (run ? 400 : 270)*Math.max(.5, w.m) : sk ? ownTop(230)*speedPct()*(run ? 1.5 : 1) : main ? (run ? 330 : 165)*(backing ? .72 : 1) : 120*(backing ? .72 : 1))*w.m*foodSpeed() : 0;   // (out on the pier too)   // (skating: as fast as your swimming gear and XP make you, times the Top speed slider; hold Run for a burst)   // (hold Run on the mainland: about 6.75 m/s; the city is real size)                // about 1.5 m/s (2.75 on the mainland: it's a long way down to the water)
   if (o.bike){ const v = Math.hypot(o.vx, o.vy)/METERS; o.bike.ph += dt*v*2.4; o.bike.wh += dt*v/.33; if (walking && (o.stepSfx = (o.stepSfx || 0) - dt) <= 0){ o.stepSfx = .5; sfx(1800, .02, 'square', .006); } }
   else if (walking && (o.stepSfx = (o.stepSfx || 0) - dt) <= 0){ o.stepSfx = sk ? .55 : run ? .24 : .38; if (sk) sfx(2600, .3, 'sawtooth', .004, 0, -1800); else sfx(150 + Math.random()*40, .06, 'triangle', .03); }
   const air = sk && o.iceJ; if (air && iceAir(o) <= 0 && time - o.iceJ.t0 > .1){ const n = o.iceJ.spun; o.iceJ = null; sfx(140, .15, 'square', .03); if (n){ heartsAt = time; banner(n >= 3 ? 'Triple axel! 🌟🌟🌟' : n === 2 ? 'Double axel! 🌟🌟' : 'Axel jump! 🌟', n >= 3 ? 'Olympic gold!' : 'Tap Spin in the air to spin more'); } }   // landed
   if (!sk && o.iceJ) o.iceJ = null;
   if (o.bike && !main){ bikeOff(o, o.bike.scooter ? "Scooters don't swim! 🛴 You left it on the sand" : "Bikes don't swim! 🚲 You left it on the sand"); }
-  const acc = air && o.iceJ ? 0 : sk ? (walking ? 1.3 : .3) : o.bike ? (walking ? 1.6 : .9) : 8; o.vx += (Math.cos(o.ang)*sp - o.vx)*Math.min(1, dt*acc); o.vy += (Math.sin(o.ang)*sp - o.vy)*Math.min(1, dt*acc);   // (in the air you just keep going)
+  const moveAng = backing ? (o.ang + Math.PI) : o.ang;
+  const acc = air && o.iceJ ? 0 : sk ? (walking ? 1.3 : .3) : o.bike ? (walking ? 1.6 : .9) : 8; o.vx += (Math.cos(moveAng)*sp - o.vx)*Math.min(1, dt*acc); o.vy += (Math.sin(moveAng)*sp - o.vy)*Math.min(1, dt*acc);   // (in the air you just keep going)
   walkRef = o.gh ?? Infinity; const wx0 = o.x, wy0 = o.y, wasPier = onPierNow(o); o.x += o.vx*dt; o.y += o.vy*dt;
   if (o.bike && (anyRoomAt(o.x, o.y) || inHomeBuilding(o))){ o.x = wx0; o.y = wy0; o.vx = o.vy = 0; if (time > (o.bike.nagT || 0)){ o.bike.nagT = time + 3; coach('🚲 Get off your bike to go inside (tap Get off)', 2.5); } }
   if (o.x > coastX(o.y) - 200 || wasPier || onPierNow(o)) steepStop(o, wx0, wy0);   // (on the pier too: its buildings and walls are solid)
   if (o.x > coastX(o.y) - 12000){ iceCollide(o, wx0, wy0); shopGlass(o, wx0, wy0); pierRail(o, wx0, wy0); smpRail(o, wx0, wy0); cayRail(o, wx0, wy0); playerBump(o); }
   solidPush(o, o.bike ? .5 : .3);   // (tree trunks, fountains: solid)
   o.gh = groundAt(o.x, o.y);   // (the floor you're on now, for the stacked parts of home)
-  o.walkPh = (o.walkPh || 0) + dt*(walking ? run ? 13 : 8 : 0); o.walking = walking;
+  o.walkPh = (o.walkPh || 0) + dt*(walking ? (backing ? -(run ? 10 : 6.5) : (run ? 13 : 8)) : 0); o.walking = walking;
   o.depth = 0; o.vd = 0; o.pitch = 0; o.idle = 0; o.air = airMax(); o.gasp = false;
   blockCollide(o, dt); houseCollide(o); casinoCollide(o);
   for (const [cx, cy, r] of landObstacles()){ const dx = o.x - cx, dy = o.y - cy, d = Math.hypot(dx, dy), rr = r + 12;
@@ -5247,7 +5253,7 @@ function footFlex(u, on){ if (u.footOn === on) return; u.footOn = on;   // feet:
    bend (more when you run, elbows bent and leaning in), knees bending through the swing and the foot rolling heel to toe; standing still you
    breathe, shift your weight and your arms hang loose. */
 function poseLife(m, o, dt){ const u = m.userData, v = Math.hypot(o.vx || 0, o.vy || 0)/METERS, run = v > 5.5, ph = o.walkPh || 0, sw = Math.sin(ph), moving = o.walking && v > .3;
-  if (moving){ const amp = run ? 1 : .7; m.position.y += Math.abs(Math.cos(ph))*(run ? .07 : .035) - (run ? .03 : .015); m.rotation.z += run ? .14 : .03;   // (bob; lean forward into a run)
+  if (moving){ const amp = run ? 1 : .7, bk = !!o.backing; m.position.y += Math.abs(Math.cos(ph))*(run ? .07 : .035) - (run ? .03 : .015); m.rotation.z += bk ? -.03 : run ? .14 : .03;   // (bob; lean forward into a run, upright when backpedaling)
     u.body.rotation.x = sw*(run ? .16 : .09);   // (hips and shoulders counter-twist)
     u.arms.la.sh.rotation.set(0, 0, Math.PI - sw*.65*amp); u.arms.ra.sh.rotation.set(0, 0, Math.PI + sw*.65*amp); u.arms.la.sh.rotation.x = -.08; u.arms.ra.sh.rotation.x = .08;
     const eb = run ? 1.35 : .3; u.arms.la.el.rotation.set(0, 0, eb + Math.max(0, -sw)*(run ? .2 : .35)); u.arms.ra.el.rotation.set(0, 0, eb + Math.max(0, sw)*(run ? .2 : .35));   // (elbows bend forward, + is forward: more as each arm swings forward)

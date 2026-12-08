@@ -46,7 +46,7 @@
   button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 
   /* HUD */
-  .hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-right,0px) + 16px) 0 calc(env(safe-area-inset-left,0px) + 16px);
+  .hud{position:fixed;left:0;right:0;top:0;z-index:12;padding:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-right,0px) + 16px) 0 calc(env(safe-area-inset-left,0px) + 16px);
     display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
   .hud-col{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
   .hud-col.right{align-items:flex-end}
@@ -191,7 +191,7 @@
   .savenudge .sn-no{border:0;border-radius:10px;padding:6px 9px;background:#e6f0f7;color:var(--muted);font:800 13px var(--body);white-space:nowrap}
   body.touch .savenudge{top:calc(env(safe-area-inset-top,0px) + 60px);bottom:auto}
 
-  .limbs{position:fixed;left:0;right:0;bottom:0;padding:0 calc(env(safe-area-inset-right,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 14px) calc(env(safe-area-inset-left,0px) + 16px);
+  .limbs{position:fixed;left:0;right:0;bottom:0;z-index:12;padding:0 calc(env(safe-area-inset-right,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 14px) calc(env(safe-area-inset-left,0px) + 16px);
     display:flex;justify-content:space-between;gap:10px;pointer-events:none}
   .limbs .rightbtns{display:flex;gap:10px;align-items:flex-end;margin-left:auto}
   .stickpad{pointer-events:auto;touch-action:none;width:132px;height:132px;border-radius:50%;background:rgba(247,251,255,.28);border:3px solid rgba(247,251,255,.65);position:relative;box-shadow:0 4px 18px rgba(8,43,69,.25)}
@@ -534,7 +534,7 @@
   <div class="ld-bar"><i id="ldFill"></i></div><p class="ld-note" id="ldNote">Getting the beach ready…</p>
 </div></div>
 <script>try { if (sessionStorage.getItem('smw.resume')){ document.getElementById('loading').hidden = true; const f = sessionStorage.getItem('smw.freeze'); sessionStorage.removeItem('smw.freeze');
-  const d = document.createElement('div'); d.id = 'freeze'; d.style.cssText = 'position:fixed;inset:0;z-index:10000;background:#0b4f7c center/cover no-repeat;transition:opacity .5s' + (f ? ';background-image:url(' + f + ')' : ''); document.body.appendChild(d); } } catch(e){}</script>
+  const d = document.createElement('div'); d.id = 'freeze'; d.style.cssText = 'position:fixed;inset:0;z-index:2;pointer-events:none;background:#0b4f7c center/cover no-repeat;transition:opacity .25s ease' + (f ? ';background-image:url(' + f + ')' : ''); document.body.appendChild(d); } } catch(e){}</script>
 <canvas id="game" aria-label="Earthskip game"></canvas>
 <div id="vignette" aria-hidden="true"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
@@ -1045,7 +1045,7 @@ const SITE_URL = 'https://earthskip.com/';   /* was klabianco.github.io/santamon
 function saveCode(sv){ const { updatedAt, ...d } = sv; return btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function readSaveCode(c){ try { const d = JSON.parse(decodeURIComponent(escape(atob(c.replace(/-/g, '+').replace(/_/g, '/'))))); return d && typeof d === 'object' && Array.isArray(d.worlds) ? d : null; } catch(e){ return null; } }
 function readLocal(){ try { const s = localStorage.getItem(LOCAL_KEY) || localStorage.getItem('swimworlds.v1'); return s ? migrate(JSON.parse(s)) : null; } catch(e){ return null; } }
-let posReady = false, visitReadyPromise = null;   // posReady: boot won't clobber saved spot; visitReadyPromise: wait before hiding #loading on ?place= links
+let posReady = false, visitReadyPromise = null, resumingUpdate = false;   // posReady: boot won't clobber saved spot; visitReadyPromise: wait before hiding #loading on ?place= links; resumingUpdate: silent hot-reload
 function captureLastPos(force){
   if (!posReady || mode !== 'ocean' || !ocean || !worldDone) return;
   const o = ocean;
@@ -2942,15 +2942,15 @@ function startOcean(){
       if (Math.hypot(s - PROM_START[0], t - PROM_START[1]) > 120) finishDeferredNow();
       applySaved();
     }
-  } else if (!VISIT) {
+  } else if (!VISIT && !resumingUpdate) {
     banner('3rd Street Promenade', 'At Santa Monica Boulevard, looking up the 1300 block to the ivy dinosaurs');
     posReady = true;
   }
   { const today = new Date().toDateString(); let got = 0, why = ''; if (!save.giftNov26){ save.giftNov26 = true; got += 250; why = 'A gift to spend on the Promenade'; } if (save.allowDay !== today){ save.allowDay = today; got += 50; why = why || 'Your daily allowance'; }   // (coins to spend: a one-time gift, and 50 every day you play)
     if (got){ save.coins = (save.coins || 0) + got; persist(); flushCloud(); setTimeout(() => banner(`💰 +${got} coins!`, why), 2500); } }
   ocean.teach = !save.tutorialDone; ocean.landWalkT = 0;
-  if (ocean.teach) coach(TOUCH_DEVICE ? 'Tap anywhere to walk · drag to look · tap 🌍 Places to travel.' : 'Click anywhere to walk there · or use Arrow keys / W A S D · drag to look · click 🌍 Places to travel.', 6);
-  visitReadyPromise = visitArrive();   /* came from a trip link: load & land directly at that place */
+  if (ocean.teach && !resumingUpdate) coach(TOUCH_DEVICE ? 'Tap anywhere to walk · drag to look · tap 🌍 Places to travel.' : 'Click anywhere to walk there · or use Arrow keys / W A S D · drag to look · click 🌍 Places to travel.', 6);
+  visitReadyPromise = resumingUpdate ? null : visitArrive();   /* came from a trip link: load & land directly at that place (unless resuming an update in-place) */
 }
 const OCEAN_HELLO = 'Real-size Santa Monica. Go explore!';
 // Waves and currents: the pool is calm, the ocean pushes you around.
@@ -25296,26 +25296,23 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && ['+', '=', '-
 /* ---------- Main loop ---------- */
 let last = performance.now(), chipT = 0;
 const SWASH = { time: { value: 0 } };   // (the clock for the waves on the beach)
-// ---- live updates: when a new version of the game goes up, it loads itself (between books and shops) and puts you right back where you were ----
+// ---- live updates: silently and automatically reload in-place when a new build rolls out, keeping controls & exact spot/camera intact ----
 const UPD_KEY = 'smw.resume'; let updTag = null, updPending = false, updGoing = false, resumeSid = null;   // (resumeSid: the swimmer you were playing before an update, to go straight back to)
 async function checkUpdate(){ if (document.hidden || updPending) return;
   try { const r = await fetch(location.pathname + '?u=' + Date.now(), { method: 'HEAD', cache: 'no-store' }), tag = r.ok && (r.headers.get('etag') || r.headers.get('last-modified')); if (!tag) return;
-    if (updTag == null) updTag = tag; else if (tag !== updTag){ updPending = true; if (mode === 'ocean') updOffer(); } } catch(e){} }
-// in the game it never reloads on its own (that froze the world for everyone mid-play): it offers, and you tap when you're ready
-// (Kevin, Dec 6: one place for notices, the coach at the top, not a second chip at the bottom; if something else takes the coach
-// or you close it, it asks again a minute later while the update's still waiting)
-let updOfferAt = -1e9;
-function updOffer(){ if (updGoing || mode !== 'ocean') return; updOfferAt = time; coach('✨ New stuff is ready! Tap here to get it', 10, () => { if (!updGoing) updNow(); }); }
+    if (updTag == null) updTag = tag; else if (tag !== updTag){ updPending = true; } } catch(e){} }
 setTimeout(checkUpdate, 4000); setInterval(checkUpdate, 20000);
-// It never interrupts play: in the game it waits until you're away in another tab or app, or you tap the coach's "New stuff is ready". On the title screen it loads straight away.
-function updStep(){ if (!updPending || updGoing || !loadGone) return; if (mode === 'ocean' && $('coach').hidden && time - updOfferAt > 60) updOffer();
-  { let at = 0; try { at = +sessionStorage.getItem('smw.updAt') || 0; } catch(e){} if (Date.now() - at < 120e3) return; }   // (never more than one update reload in 2 minutes: a flickering server can't loop it)
-  if (mode === 'ocean') return; if (mode !== 'title' && (paused || menuEl())) return; updNow(); }
+// Auto-reload seamlessly with zero Coach nag once the player isn't actively typing, dragging, in a modal, or mid-workout (throttled to max 1 reload / 2 min).
+function updStep(){ if (!updPending || updGoing || !loadGone) return;
+  { let at = 0; try { at = +sessionStorage.getItem('smw.updAt') || 0; } catch(e){} if (Date.now() - at < 120e3) return; }
+  const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if (typing || ptr.down || building || (mode !== 'title' && (paused || menuEl())) || (mode === 'ocean' && ocean?.workout)) return;
+  updNow(); }
 addEventListener('visibilitychange', () => { if (document.hidden && updPending && !updGoing && loadGone && mode === 'ocean' && ocean && !ocean.workout) updNow(true); });
 function updNow(quiet){
   updGoing = true; try { sessionStorage.setItem('smw.updAt', String(Date.now())); } catch(e){} try { persist(); flushCloud(); } catch(e){}
-  if (mode === 'ocean' && ocean){ const o = ocean; try { sessionStorage.setItem(UPD_KEY, JSON.stringify({ at: Date.now(), sid: account?.sid || save.sid || null, x: o.x, y: o.y, ang: o.ang, onLand: !!o.onLand, gh: o.gh, depth: o.depth || 0, walkRef, camHead, skates: !!o.skates, treat: treat && !treat.scoops ? treat : treat ? { ...treat } : null, bike: o.bike ? { color: o.bike.color } : null })); } catch(e){} }
-  if (mode === 'ocean' && !quiet){ snapWant = url => { try { sessionStorage.setItem('smw.freeze', url); } catch(e){} location.reload(); }; setTimeout(() => location.reload(), 1500); }   // (a picture of right now, to show while the new version loads)
+  if (mode === 'ocean' && ocean){ const o = ocean; try { sessionStorage.setItem(UPD_KEY, JSON.stringify({ at: Date.now(), sid: account?.sid || save.sid || null, x: o.x, y: o.y, ang: o.ang, onLand: !!o.onLand, gh: o.gh, depth: o.depth || 0, walkRef, camHead, camPitch, camZoom, camMode, skates: !!o.skates, treat: treat && !treat.scoops ? treat : treat ? { ...treat } : null, bike: o.bike ? { color: o.bike.color } : null, tapGoal: o.tapGoal ? { x: o.tapGoal.x, y: o.tapGoal.y, run: !!o.tapGoal.run } : null })); } catch(e){} }
+  if (mode === 'ocean' && !quiet){ snapWant = url => { try { sessionStorage.setItem('smw.freeze', url); } catch(e){} location.reload(); }; setTimeout(() => location.reload(), 900); }   // (a seamless frame-hold of right now, under the HUD, while the new version loads)
   else location.reload(); }
 // The picture dropping out (Kevin, Dec 6, in Surrender Tattoo on his Pixel: the game kept running but the screen went plain blue). Phones
 // take the 3D drawing away from a page when memory runs short or after switching apps, and nothing brought it back. Now the game saves
@@ -25324,7 +25321,7 @@ cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (updGoing)
   if (Date.now() - at < 60e3){ coach('The phone ran short of memory for the picture. Close some other apps or tabs, then reload the page', 0); return; }
   try { sessionStorage.setItem('smw.glLost', String(Date.now())); } catch(_){}
   const go = () => updNow(true); if (!document.hidden) go(); else addEventListener('visibilitychange', function back(){ if (!document.hidden){ removeEventListener('visibilitychange', back); go(); } }); });
-function unfreeze(){ const f = $('freeze'); if (!f) return; f.style.opacity = '0'; setTimeout(() => f.remove(), 600); }
+function unfreeze(){ const f = $('freeze'); if (!f) return; f.style.opacity = '0'; setTimeout(() => f.remove(), 280); }
 let booted = false, authPrefetch = null, hashImported = false;
 function startAuthPrefetch(){
   if (!STANDALONE || !fbAuth) return;
@@ -25357,11 +25354,30 @@ async function bootIntoGame(fromResume){
   if (LOADSTAGE.died) setTimeout(() => coach('Light mode is on so everything runs smoothly on this device.', 5), 600);
 }
 function resumeAfterUpdate(){ let R = null; try { R = JSON.parse(sessionStorage.getItem(UPD_KEY) || 'null'); sessionStorage.removeItem(UPD_KEY); } catch(e){} if (!R || Date.now() - R.at > 5*60*1000){ bootIntoGame(); return unfreeze(); }
-  resumeSid = R.sid || null; setTimeout(unfreeze, 12000); bannerQuietUntil = performance.now() + 8000;
-  let tries = 0; const go = () => { if (mode !== 'ocean' || !ocean || !worldDone){ if (++tries < 100) setTimeout(go, 200); return; } const o = ocean;
-    Object.assign(o, { x: R.x, y: R.y, ang: R.ang, onLand: R.onLand, gh: R.gh, depth: R.depth, vx: 0, vy: 0, skates: R.skates }); walkRef = R.walkRef; camHead = R.camHead; camInit = false;
-    if (R.treat) treat = R.treat; if (R.bike) o.bike = { ph: 0, wh: 0, color: R.bike.color };
-    if (!$('shopPanel').hidden) closeShop(); requestAnimationFrame(() => requestAnimationFrame(unfreeze)); coach((() => { try { return Date.now() - (+sessionStorage.getItem('smw.glLost') || 0) < 30e3; } catch(_){ return false; } })() ? "🔄 The picture dropped out, so the game reloaded. You're right where you were" : '✨ New stuff just arrived!', 3); };
+  resumingUpdate = true; resumeSid = R.sid || null; setTimeout(unfreeze, 12000); bannerQuietUntil = performance.now() + 8000;
+  let tries = 0; const go = () => { if (mode !== 'ocean' || !ocean || !worldDone){ if (++tries < 100) setTimeout(go, 120); return; }
+    const apply = () => {
+      const o = ocean; if (!o){ resumingUpdate = false; return unfreeze(); }
+      Object.assign(o, { x: R.x, y: R.y, ang: R.ang, onLand: R.onLand, gh: R.gh, depth: R.depth, vx: 0, vy: 0, skates: R.skates });
+      walkRef = R.walkRef; camHead = R.camHead;
+      if (Number.isFinite(R.camPitch)) camPitch = R.camPitch;
+      if (Number.isFinite(R.camZoom)) camZoom = R.camZoom;
+      if (R.camMode) camMode = R.camMode;
+      camInit = false;
+      if (R.treat) treat = R.treat;
+      if (R.bike) o.bike = { ph: 0, wh: 0, color: R.bike.color };
+      if (R.tapGoal) o.tapGoal = { x: R.tapGoal.x, y: R.tapGoal.y, t0: time, lastD: Math.hypot(R.tapGoal.x - o.x, R.tapGoal.y - o.y), stuckT: 0, run: !!R.tapGoal.run };
+      posReady = true; resumingUpdate = false;
+      if (!$('shopPanel').hidden) closeShop();
+      requestAnimationFrame(() => requestAnimationFrame(unfreeze));
+      try { if (Date.now() - (+sessionStorage.getItem('smw.glLost') || 0) < 30e3) coach("🔄 The picture dropped out, so the game reloaded. You're right where you were", 3); } catch(_){}
+    };
+    const pk = packAtWorld(R.x*U, R.y*U);
+    const needSF = !pk && inSFu(R.x) && !SF.walk;
+    if (pk && !pk.data) loadPack(pk).then(apply);
+    else if (needSF) loadSF().then(apply);
+    else apply();
+  };
   bootIntoGame(true); go(); }
 function frame(now){
   SWASH.time.value = time; updStep();

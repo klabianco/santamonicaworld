@@ -264,12 +264,11 @@
   <div class="panel small">
     <p class="kicker">⚡ Reality-Only Builder</p>
     <h2 id="agentWakeTitle">Call Antigravity</h2>
-    <p class="explain" id="agentWakeSub">He beams in right where you're looking and matches reality 1:1 (no fictional objects).</p>
+    <p class="explain" id="agentWakeSub">He beams in right where you're looking and refines it to match real-world photos &amp; 1:1 layout (no fictional objects).</p>
     <p class="savechip" id="agentWakeLoc"></p>
-    <div id="agentFocusList" class="booths"></div>
-    <input id="agentWakeNote" class="bq" type="text" maxlength="96" autocomplete="off" placeholder="Optional note (e.g. bar stools, awning, room size)...">
+    <input id="agentWakeNote" class="bq" type="text" maxlength="96" autocomplete="off" placeholder="Optional note (e.g. pool tables are upstairs, bar on left)...">
     <div class="row2">
-      <button id="agentWakeGo" class="btn primary" type="button">⚡ Beam In &amp; Enhance</button>
+      <button id="agentWakeGo" class="btn primary" type="button">⚡ Make More Accurate</button>
       <button id="agentWakeSleep" class="btn secondary" type="button" hidden>💤 Send to Bench</button>
       <button id="agentWakeClose" class="btn secondary" type="button">Cancel</button>
     </div>
@@ -25204,12 +25203,7 @@ function agentNear(o){
 }
 const AGENT_OWNERS = new Set(['xpjr2qZTOJUrVAAsIApp5vUmVZl2', '7wDtrnOa6VSjjlWErUW7KKPTGfN2']);
 const isAgentOwner = () => (!!fbAuth?.uid && AGENT_OWNERS.has(fbAuth.uid)) || window.__agentOwnerTest === true;
-const REALITY_FOCUSES = [
-  ['design',    '🎨 Enhance Design',    'Match real photos: interior/exterior look, signage, lights & materials'],
-  ['structure', '📐 Enhance Structure', 'Match 1:1 scale, room size, layout, walkability & camera'],
-  ['interact',  '✨ Real Interactivity','Add real actions here: menus, seats, signs, buttons & tours'],
-];
-let agentWakeTarget = null, agentWakeFocus = 'design';
+let agentWakeTarget = null;
 function closeAgentWake(){ $('agentWakePanel').hidden = true; agentWakeTarget = null; paused = false; graceAfterPause(); }
 function updateAgentWakePreview(){
   const o = ocean; if (!o) return;
@@ -25221,25 +25215,12 @@ function openAgentWake(a){
   a = a || getPrimaryAgent();
   if (!a || !ocean) return;
   initAudio(); sfx(640, .08, 'triangle', .04, 0, 180);
-  paused = true; agentWakeTarget = a; agentWakeFocus = 'design';
+  paused = true; agentWakeTarget = a;
   const nm = a.n || 'AI Builder', isSleep = a.state === 'sleep';
   $('agentWakeTitle').textContent = isSleep ? `Call ${nm}` : `Direct ${nm}`;
   $('agentWakeNote').value = '';
   updateAgentWakePreview();
   $('agentWakeSleep').hidden = isSleep;
-  const list = $('agentFocusList'); list.innerHTML = '';
-  for (const [key, title, desc] of REALITY_FOCUSES){
-    const bt = document.createElement('button');
-    bt.type = 'button';
-    bt.className = 'btn ' + (key === agentWakeFocus ? 'primary' : 'secondary');
-    bt.dataset.focus = key;
-    bt.innerHTML = `${title}<small>${desc}</small>`;
-    bt.onclick = () => {
-      agentWakeFocus = key;
-      for (const b of list.querySelectorAll('button')) b.className = 'btn ' + (b.dataset.focus === key ? 'primary' : 'secondary');
-    };
-    list.appendChild(bt);
-  }
   $('agentWakePanel').hidden = false;
 }
 $('builderBtn').onclick = () => { if (mode === 'ocean' && !paused && isAgentOwner()) openAgentWake(getPrimaryAgent()); };
@@ -25259,15 +25240,13 @@ $('agentWakeSleep').onclick = async () => {
 };
 $('agentWakeGo').onclick = async () => {
   const a = agentWakeTarget, o = ocean; if (!a || !o) return;
-  const focusObj = REALITY_FOCUSES.find(f => f[0] === agentWakeFocus) || REALITY_FOCUSES[0];
   const note = ($('agentWakeNote').value || '').replace(/\s+/g, ' ').trim().slice(0, 96);
   const tgt = resolveAgentTarget(note, o);
   const scopeTag = tgt.scope === 'interior' ? 'interior' : 'exterior';
-  const baseLabel = focusObj[1].replace(/^[^\s]+\s+/, '');
-  const shortTask = note ? `${baseLabel} (${scopeTag}): ${note}` : `${baseLabel} · ${tgt.place} (${scopeTag})`;
+  const shortTask = note ? `Match reality (${scopeTag}): ${note}` : `Make ${tgt.place} (${scopeTag}) more accurate`;
   const taskId = `t_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
   const taskDoc = {
-    id: taskId, agentId: a.id || 'antigravity', focus: agentWakeFocus, focusLabel: focusObj[1],
+    id: taskId, agentId: a.id || 'antigravity', focus: 'accurate', focusLabel: '⚡ Make More Accurate',
     scope: scopeTag, note, place: tgt.place, city: cityOf(o), x: tgt.ax, y: tgt.ay, h: tgt.h,
     tx: tgt.tx, ty: tgt.ty, lookA: tgt.lookA, camPitch: +(camPitch ?? 0).toFixed(2),
     by: whoName(), status: 'queued', at: { '.sv': 'timestamp' },

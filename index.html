@@ -90,6 +90,8 @@
   body.touch .hud .hud-col .chip.food i{width:22px;height:6px}
   /* (Kevin, Dec 6, later: "at the top I just need the location and a phone icon. That's it." The backpack, menu, view, sign in, coins,
      hunger and thirst are apps in the phone; only things you need right now, like air under water or a quest you're on, still show) */
+  /* Keep the HUD strictly clickable on all devices: passive meters (rank/XP, food/water, mph, coins) live inside the Phone! */
+  .hud #rankChip,.hud .hud-passive,.hud #foodChip,.hud #waterChip,.hud #mphChip,.hud #coinChip{display:none!important}
   body.touch .hud #bagBtn,body.touch .hud #moreBtn,body.touch .hud .hud-col #coinChip,body.touch .hud .hud-col .chip.food,body.touch .hud #mphChip{display:none!important}
   #phoneBtn .mic{display:none} body.touch #phoneBtn .pic{display:none} body.touch #phoneBtn .mic{display:inline;font-size:22px;font-weight:900}   /* (on phones the one button is ☰, which everyone knows, and it opens the phone) */
   .apps .app.warn i{box-shadow:0 0 0 3px #e53935,0 4px 10px rgba(0,0,0,.25)}
@@ -243,6 +245,13 @@
   .app i{font-style:normal;width:62px;height:62px;border-radius:18px;display:grid;place-items:center;font-size:32px;box-shadow:0 4px 10px rgba(0,0,0,.25)}
   .app b{position:absolute;top:-4px;right:8px;min-width:20px;height:20px;border-radius:10px;background:var(--coral);font-size:12px;line-height:20px}
   .prow{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.14);border-radius:16px;padding:10px 12px}
+  .pstatus{background:rgba(8,28,46,.34);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+  .pstatus-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-weight:800;font-size:14px}
+  .pstatus-top small{font-size:12px;opacity:.85}
+  .pstatus-pills{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .pstat-pill{border:0;border-radius:12px;background:rgba(255,255,255,.15);color:#fff;font:800 12px/1.2 Nunito,sans-serif;padding:7px 6px;text-align:center;cursor:pointer}
+  .pstat-pill:hover{background:rgba(255,255,255,.24)}
+  .pstat-pill.warn{background:rgba(229,57,53,.78)}
   .prow .who{flex:1;font-weight:800;font-size:15px}
   .prow .who small{display:block;font-weight:700;font-size:12px;opacity:.8}
   .pbtn{border:0;border-radius:12px;padding:9px 12px;font:800 14px Nunito,sans-serif;background:#fff;color:#0b3a5c}
@@ -560,8 +569,8 @@
   <div class="hud-col right">
     <div class="chip lvl" id="airChip" hidden><span>Air</span><div class="xpbar"><i id="airFill"></i></div></div>
     <div class="chip rank" id="rankChip"><div class="rk"><b id="rankName">Visitor</b><span id="xpVal">0 XP</span></div><div class="xpbar"><i id="xpFill"></i></div><span id="xpFloat" aria-hidden="true"></span></div>
-    <div class="hudrow"><div class="chip food" id="foodChip" role="button" tabindex="0" hidden title="How full you are">🍔<i><b id="foodFill"></b></i></div><div class="chip food water" id="waterChip" role="button" tabindex="0" hidden title="How thirsty you are">💧<i><b id="waterFill"></b></i></div></div>
-    <div class="hudrow"><div class="chip mph" id="mphChip" hidden><b id="mphVal">0</b><span>mph</span></div>
+    <div class="hudrow hud-passive"><div class="chip food" id="foodChip" role="button" tabindex="0" hidden title="How full you are">🍔<i><b id="foodFill"></b></i></div><div class="chip food water" id="waterChip" role="button" tabindex="0" hidden title="How thirsty you are">💧<i><b id="waterFill"></b></i></div></div>
+    <div class="hudrow hud-passive"><div class="chip mph" id="mphChip" hidden><b id="mphVal">0</b><span>mph</span></div>
     <div class="chip coins" id="coinChip"><span class="coin" aria-hidden="true"></span><b id="coinVal">0</b></div></div>
     <div class="hudrow hudbtns"><button class="chip signin" id="signInBtn" type="button" hidden>Sign in</button>
     <button class="chip phonechip" id="phoneBtn" type="button" aria-label="Phone"><span class="pic">📱</span><span class="mic">☰</span><b id="phoneBadge" hidden></b></button>
@@ -25177,7 +25186,7 @@ function playVoice(m){ const a = new Audio(m.audio); a.play().catch(() => phoneN
   heardMsgs.add(m.id); inbox = inbox.filter(x => x.id !== m.id); fsDel(`/voicemsgs/${m.id}`).catch(() => {}); phoneBadge(); showPhone('messages'); }   // played once, then gone
 // (Kevin, Dec 6: "there's one notification on the menu, but in the phone I don't see it": the number counts these, and the phone lists them first)
 function phoneNotes(){ const L = [], n = inbox.length; if (n) L.push(['🎙️', `${n} new voice message${n > 1 ? 's' : ''}`, 'messages']);
-  if (document.body.classList.contains('touch')){ if (fullNow() < 25) L.push(['🍔', "You're very hungry: find something to eat", 'health']); if (wetNow() < 25) L.push(['💧', "You're very thirsty: find something to drink", 'health']); }
+  if (fullNow() < 25) L.push(['🍔', "You're very hungry: find something to eat", 'health']); if (wetNow() < 25) L.push(['💧', "You're very thirsty: find something to drink", 'health']);
   return L; }
 function phoneBadge(){ const n = phoneNotes().length, b = $('phoneBadge'); b.hidden = !n; b.textContent = n; }   // (the phone is on the bar on touch too, so ☰ needs no badge for it)
 // camera: the next frame of the game becomes a picture
@@ -25204,8 +25213,16 @@ const loginFirst = '<p>Sign in to your free account to use this. Only friends yo
 function showPhone(scr = 'home', arg = null){
   phoneScreen = scr; phoneArg = arg; const el = $('phoneScreen'), d = new Date(); $('phoneClock').textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   let h = '';
-  if (scr === 'home') h = `${phoneNotes().map(([ic, t, app]) => `<button class="pnotif" data-app="${app}" type="button"><span>${ic}</span>${htmlText(t)}<b>›</b></button>`).join('')}<h3>Hi, ${htmlText(fbAuth ? whoName() : save.label || 'there')}!</h3><div class="apps">${APPS.filter(([id]) => id !== 'signin' || (STANDALONE && !account)).map(([id, ic, name, col]) =>
+  if (scr === 'home'){
+    const ri = rankOf(), xp = xpNow(), a = RANKS[ri].xp, b = RANKS[ri + 1]?.xp, pct = b ? clamp((xp - a)/(b - a), 0, 1)*100 : 100;
+    const f = Math.round(fullNow()), w = Math.round(wetNow());
+    const spd = ocean?.car ? Math.round(Math.hypot(ocean.car.vx, ocean.car.vy)*2.23694) : (ocean?.onLand || ocean?.landJump) ? +(ocean.mph || 0).toFixed(1) : Math.round(gameMph(ocean?.mph || 0));
+    const statCard = `<div class="pstatus"><div class="pstatus-top"><span>🏅 ${htmlText(RANKS[ri].n)}</span><small>${xp.toLocaleString()} XP${b ? ' · ' + (b - xp).toLocaleString() + ' to ' + htmlText(RANKS[ri + 1].n) : ' · Top rank!'}</small></div>
+      <div class="hbar" style="margin-top:0;height:8px"><i style="width:${pct}%;background:#ffd23f"></i></div>
+      <div class="pstatus-pills"><button class="pstat-pill" data-app="wallet" type="button">🪙 ${(save.coins || 0).toLocaleString()}</button><button class="pstat-pill${hungry() ? ' warn' : ''}" data-app="health" type="button">🍔 ${f}% · 💧 ${w}%</button><button class="pstat-pill" data-app="health" type="button">⚡ ${spd} mph</button></div></div>`;
+    h = `${phoneNotes().map(([ic, t, app]) => `<button class="pnotif" data-app="${app}" type="button"><span>${ic}</span>${htmlText(t)}<b>›</b></button>`).join('')}<h3>Hi, ${htmlText(fbAuth ? whoName() : save.label || 'there')}!</h3>${statCard}<div class="apps">${APPS.filter(([id]) => id !== 'signin' || (STANDALONE && !account)).map(([id, ic, name, col]) =>
     `<button class="app${id === 'health' && hungry() ? ' warn' : ''}" data-app="${id}" type="button"><i style="background:${col}">${ic}</i>${name}${id === 'messages' && inbox.length ? `<b>${inbox.length}</b>` : ''}${id === 'music' && musicOn ? ' ♪' : ''}</button>`).join('')}</div>`;
+  }
   else if (scr === 'friends') h = !socialOn() ? `<h3>👫 Friends</h3>${loginFirst}` : `<h3>👫 Friends</h3>
     <div class="prow"><div class="who">Your friend code<small>Tell it to a friend so you can send each other messages. It works for 24 hours.</small></div></div>
     ${myFriendCode ? `<div class="bigcode2">${myFriendCode}</div>` : '<button class="pbtn wide" data-act="code" type="button">Get my friend code</button>'}
@@ -25222,7 +25239,11 @@ function showPhone(scr = 'home', arg = null){
   else if (scr === 'health'){ const f = Math.round(fullNow()), w = Math.round(wetNow()), bar = (v, c) => `<div class="hbar"><i style="width:${v}%;background:${v < 25 ? '#e53935' : c}"></i></div>`;
     h = `<h3>❤️ Health</h3><div class="prow"><div class="who">🍔 Food · ${f}%<small>${f < 25 ? 'Very hungry! Find something to eat.' : f < 45 ? 'Getting hungry.' : 'Full enough.'}</small>${bar(f, '#43a047')}</div></div>
     <div class="prow"><div class="who">💧 Water · ${w}%<small>${w < 25 ? 'Very thirsty! Find something to drink.' : w < 45 ? 'Getting thirsty.' : 'Not thirsty.'}</small>${bar(w, '#29a3e0')}</div></div>`; }
-  else if (scr === 'wallet') h = `<h3>🪙 Wallet</h3><div class="bigcoins">${(save.coins || 0).toLocaleString()}</div><p style="text-align:center">coins</p>`;
+  else if (scr === 'wallet'){
+    const ri = rankOf(), xp = xpNow(), a = RANKS[ri].xp, b = RANKS[ri + 1]?.xp, pct = b ? clamp((xp - a)/(b - a), 0, 1)*100 : 100;
+    h = `<h3>🪙 Wallet &amp; Rank</h3><div class="bigcoins">${(save.coins || 0).toLocaleString()}</div><p style="text-align:center">coins</p>
+    <div class="prow"><div class="who">🏅 ${htmlText(RANKS[ri].n)} · ${xp.toLocaleString()} XP<small>${b ? `${(b - xp).toLocaleString()} XP to ${htmlText(RANKS[ri + 1].n)}` : 'Top rank reached!'}</small><div class="hbar"><i style="width:${pct}%;background:#ffd23f"></i></div></div></div>`;
+  }
   else if (scr === 'camera') h = `<h3>📸 Camera</h3><button class="pbtn wide" data-act="snap" type="button">Take a picture</button>
     ${photos.length ? '<p>Your pictures:</p>' + photos.map((u, i) => `<img src="${u}" alt="Earthskip picture ${i + 1}" data-photo="${i}">`).join('') : '<p>Point the camera by moving around, then take a picture of the game.</p>'}`;
   else if (scr === 'photo') h = `<h3>📸 Nice shot!</h3><img src="${photos[arg] || ''}" alt="Your picture"><button class="pbtn wide" data-act="share" type="button">Share</button><button class="pbtn wide" data-act="snap" type="button">Take another</button>`;

@@ -25071,7 +25071,7 @@ const others = new Map();                     // user id -> { n, c, x, y, w, a, 
 let mpSrc = null, mpOn = false, mpSendT = 0, mpLast = '', mpRetryT = 0, mpActiveKey = '', mpActiveAuth = false, mpHydrated = false;
 const guestMpKey = 'guest_' + (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).replace(/[^A-Za-z0-9]/g, '').slice(0, 14);
 const guestMpNum = 10 + (Math.random() * 89 | 0);
-const mpReady = () => STANDALONE && mode === 'ocean';
+const mpReady = () => STANDALONE && mode === 'ocean' && (!navigator.webdriver || window.__mpTest === true);
 // your spot in the shared world: signed-in users use <uid>_<sid>; guests use an ephemeral per-tab guest_<id>
 const mpKey = () => (fbAuth && account) ? `${fbAuth.uid}_${account?.sid || 'main'}` : guestMpKey;
 const mpDisplayName = () => { const base = whoName(); return (!fbAuth && base === 'Player') ? `Guest ${guestMpNum}` : base; };
@@ -25308,7 +25308,7 @@ const kidShared = key => (seat, cy) => { if (kidPhase(key).n !== cy) return null
 const SHARED_SEATS = { scrambler: kidShared('scrambler'), swing: kidShared('swing'), frog: kidShared('frog'), bumper: kidShared('bumper'), airlift: kidShared('airlift'), frenzy: kidShared('frenzy'), wavejump: kidShared('wavejump'), seaplanes: kidShared('seaplanes'),
   carousel: seat => { if (!PARK_ANIM.carousel) return null; const p = carouselSeat(seat); return { pos: p, fwd: new THREE.Vector3(Math.cos(p.ang), 0, Math.sin(p.ang)), h: .78 }; },
   dragon: (seat, cy) => { const ph = kidPhase('dragon'); if (ph.n !== cy) return null; const S = dragonSeat(seat); return S && { ...S, arms: Math.abs(PARK_ANIM.dragon.rotation.z) > .8 }; } };   // (ride key -> (seat, go-round) -> where that seat is now; filled in below for each ride)
-function dropOther(o){ if (o.pet?.parent) o.pet.parent.remove(o.pet); o.pet = null; o.petKey = ''; if (o.board?.parent) o.board.parent.remove(o.board); o.board = null; if (o.prop?.parent) o.prop.parent.remove(o.prop); o.prop = null; o.propKey = ''; if (o.model?.parent) o.model.parent.remove(o.model); if (o.tag?.parent) o.tag.parent.remove(o.tag); o.model = o.tag = null; }
+function dropOther(o){ if (o.pet?.parent) o.pet.parent.remove(o.pet); o.pet = null; o.petKey = ''; if (o.board?.parent) o.board.parent.remove(o.board); o.board = null; if (o.prop?.parent) o.prop.parent.remove(o.prop); o.prop = null; o.propKey = ''; if (o.model?.userData?.real?.s?.parent) o.model.userData.real.s.parent.remove(o.model.userData.real.s); if (o.model?.parent) o.model.parent.remove(o.model); if (o.tag?.parent){ o.tag.parent.remove(o.tag); o.tag.material?.map?.dispose?.(); o.tag.material?.dispose?.(); } o.model = o.tag = null; }
 function drawOthers(t){
   let keep = null;
   if (others.size > 25 && ocean){ keep = new Set([...others.entries()].sort((a, b) => Math.hypot(a[1].x - ocean.x, a[1].y - ocean.y) - Math.hypot(b[1].x - ocean.x, b[1].y - ocean.y)).slice(0, 25).map(([k]) => k)); }
@@ -25405,6 +25405,7 @@ function makeAgentGear(){
   return g;
 }
 function dropAgent(a){
+  if (a.model?.userData?.real?.s?.parent) a.model.userData.real.s.parent.remove(a.model.userData.real.s);
   if (a.model?.parent) a.model.parent.remove(a.model);
   if (a.tag?.parent){ a.tag.parent.remove(a.tag); a.tag.material?.map?.dispose?.(); a.tag.material?.dispose?.(); }
   if (a.gear?.parent) a.gear.parent.remove(a.gear);
@@ -25457,7 +25458,7 @@ function agentConnect(){
   src.addEventListener('cancel', again); src.onerror = () => { if (src.readyState === 2) again(); };
 }
 function agentTick(dt){
-  if (!mpReady()){ if (agentSrc){ agentSrc.close(); agentSrc = null; } return; }
+  if (!(STANDALONE && mode === 'ocean')){ if (agentSrc){ agentSrc.close(); agentSrc = null; } return; }
   if (!agentSrc){ if ((agentRetryT -= dt) <= 0) agentConnect(); }
 }
 function agentNear(o){

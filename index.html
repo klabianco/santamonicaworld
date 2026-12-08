@@ -14553,11 +14553,13 @@ function boothRender(){ const o = ocean, box = $('boothList'); box.innerHTML = '
     for (const b of list.slice(0, 12)) one(b, true); if (list.length > 12) head(`${list.length - 12} more: search for them`);
     mk('← All places', () => { BOOTH.city = null; boothRender(); resetPick(); }, 'secondary'); return; }
   if (typeof liveAgents !== 'undefined' && liveAgents.size){
-    const active = [...liveAgents.values()].filter(a => !a.t || Date.now() - a.t <= 120000);
+    const active = [...liveAgents.values()].filter(a => a.persist || a.state === 'sleep' || !a.t || Date.now() - a.t <= 120000);
     if (active.length){
-      head(`⚡ AI Builders Live (${active.length})`);
+      const awake = active.filter(a => a.state !== 'sleep').length;
+      head(awake ? `⚡ AI Builders Live (${awake} active)` : `💤 AI Builders Resting (${active.length})`);
       for (const a of active.slice(0, 4)){
-        mk(`🤖 ${htmlText(a.n || 'AI Builder')}${a.place ? ' · ' + htmlText(a.place) : ''}<small>${htmlText(a.task || 'Building Earthskip live')}</small>`, () => visitAgent(a));
+        const ic = a.state === 'sleep' ? '💤' : '🤖';
+        mk(`${ic} ${htmlText(a.n || 'AI Builder')}${a.place ? ' · ' + htmlText(a.place) : ''}<small>${htmlText(a.task || (a.state === 'sleep' ? 'Sleeping on a bench · waiting for next task' : 'Building Earthskip live'))}</small>`, () => visitAgent(a));
       }
     }
   }
@@ -20457,7 +20459,7 @@ function npcNear(o){
 }
 function npcAct(o){
   const ag = typeof agentNear === 'function' ? agentNear(o) : null;
-  if (ag) return { label: `🤖 ${ag.n || 'AI Builder'} · Live Status`, go: () => inspectAgent(ag) };
+  if (ag) return { label: ag.state === 'sleep' ? `💤 Check on ${ag.n || 'AI Builder'}` : `🤖 ${ag.n || 'AI Builder'} · Live Status`, go: () => inspectAgent(ag) };
   const n = npcNear(o);
   return n ? { label: `💬 Talk to ${n.bio.name}`, go: () => openNpcChat(o, n) } : null;
 }
@@ -25353,23 +25355,34 @@ function drawOthers(t){
 const liveAgents = new Map();
 let agentSrc = null, agentRetryT = 0, agentHydrated = false;
 function agentTagTex(name, task, state){
-  const st = String(state || 'build').toUpperCase();
-  const stCol = state === 'ship' ? '#38e54d' : state === 'test' ? '#ffd23f' : '#2ef2ff';
+  const isSleep = state === 'sleep';
+  const st = isSleep ? 'SLEEP' : String(state || 'build').toUpperCase();
+  const stCol = isSleep ? '#9fb8ff' : state === 'ship' ? '#38e54d' : state === 'test' ? '#ffd23f' : '#2ef2ff';
   return canvasTex(680, 176, (x, w, h) => {
     x.clearRect(0, 0, w, h);
-    x.fillStyle = 'rgba(7,24,42,.94)'; x.beginPath(); x.roundRect(10, 10, w - 20, h - 20, 32); x.fill();
+    x.fillStyle = isSleep ? 'rgba(15,22,44,.90)' : 'rgba(7,24,42,.94)'; x.beginPath(); x.roundRect(10, 10, w - 20, h - 20, 32); x.fill();
     x.strokeStyle = stCol; x.lineWidth = 5; x.stroke();
     // Pulsing AI badge pill on top row
-    x.fillStyle = stCol; x.beginPath(); x.roundRect(28, 28, 128, 42, 21); x.fill();
+    x.fillStyle = stCol; x.beginPath(); x.roundRect(28, 28, 132, 42, 21); x.fill();
     x.fillStyle = '#07182a'; x.font = '900 24px Nunito, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText(`⚡ ${st.slice(0, 7)}`, 92, 50);
+    x.fillText(`${isSleep ? '💤' : '⚡'} ${st.slice(0, 7)}`, 94, 50);
     // Agent name
     x.fillStyle = '#ffffff'; x.font = '900 40px Nunito, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle';
-    x.fillText(String(name || 'AI Builder').slice(0, 18), 172, 50);
+    x.fillText(String(name || 'AI Builder').slice(0, 18), 176, 50);
     // Real current task on bottom row
-    x.fillStyle = '#b9f4ff'; x.font = '700 28px Nunito, sans-serif';
-    const raw = String(task || 'Building Earthskip live…');
-    x.fillText(raw.length > 40 ? raw.slice(0, 39) + '…' : raw, 32, 122);
+    x.fillStyle = isSleep ? '#cddaff' : '#b9f4ff'; x.font = '700 28px Nunito, sans-serif';
+    const raw = String(task || (isSleep ? 'Napping on bench · ready for next task' : 'Building Earthskip live…'));
+    x.fillText(raw.length > 42 ? raw.slice(0, 41) + '…' : raw, 32, 122);
+  }, false);
+}
+let ZZZ_TEX = null;
+function getZzzTex(){
+  if (ZZZ_TEX) return ZZZ_TEX;
+  return ZZZ_TEX = canvasTex(96, 96, (x, w, h) => {
+    x.clearRect(0, 0, w, h);
+    x.font = '900 68px Nunito, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.lineWidth = 8; x.strokeStyle = 'rgba(12,24,52,.85)'; x.strokeText('Z', w/2, h/2 + 2);
+    x.fillStyle = '#d7e6ff'; x.fillText('Z', w/2, h/2 + 2);
   }, false);
 }
 function makeAgentGear(){
@@ -25380,6 +25393,12 @@ function makeAgentGear(){
   const brim = new THREE.Mesh(new THREE.CylinderGeometry(.175, .175, .022, 18), std(0xe6a800, .4, .2)); brim.position.set(.02, .01, 0);
   const lamp = new THREE.Mesh(new THREE.BoxGeometry(.055, .042, .068), new THREE.MeshBasicMaterial({ color: 0x2ef2ff })); lamp.position.set(.14, .065, 0);
   hat.add(dome, brim, lamp);
+  // Floating z Z z sleep sprites (only shown when sleeping on a bench)
+  const zzz = [];
+  for (let i = 0; i < 3; i++){
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: getZzzTex(), transparent: true, opacity: .9, depthWrite: false }));
+    sp.visible = false; g.add(sp); zzz.push(sp);
+  }
   // Holographic blueprint tablet held in left hand
   const tab = new THREE.Mesh(new THREE.BoxGeometry(.02, .24, .32), new THREE.MeshBasicMaterial({ color: 0x2ef2ff, transparent: true, opacity: .78 }));
   // Glowing cyan work-zone ground ring
@@ -25401,7 +25420,7 @@ function makeAgentGear(){
   const sparks = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: .18, map: dotTex, color: 0xfff0a0, transparent: true, opacity: .95, depthWrite: false, blending: THREE.AdditiveBlending }));
   g.add(hat, tab, ring, laser, beam, cube, sparks);
   g.traverse(c => { c.userData.noBatch = true; });
-  g.userData = { hat, tab, ring, laser, beam, cube, sparks, pGeo };
+  g.userData = { hat, lamp, zzz, tab, ring, laser, beam, cube, sparks, pGeo };
   return g;
 }
 function dropAgent(a){
@@ -25417,7 +25436,8 @@ function agentConnect(){
   const src = new EventSource(`${RTDB}/agents.json`); agentSrc = src;
   const nearMe = (x, y, maxM = 110) => !!ocean && Math.hypot(x - ocean.x, y - ocean.y) < maxM*METERS;
   const take = (id, v) => {
-    if (!v || (v.t && Date.now() - v.t > 120000)){
+    const expired = v && !v.persist && v.state !== 'sleep' && v.t && Date.now() - v.t > 120000;
+    if (!v || expired){
       const prev = liveAgents.get(id);
       if (prev){
         if (agentHydrated && nearMe(prev.sx ?? prev.x, prev.sy ?? prev.y, 80)) spawnBeam((prev.sx ?? prev.x)*U, prev.sh ?? 0, (prev.sy ?? prev.y)*U, 'out');
@@ -25465,7 +25485,7 @@ function agentNear(o){
   if (!o?.onLand || !liveAgents.size) return null;
   let best = null, bd = 4.8;
   for (const a of liveAgents.values()){
-    if (a.t && Date.now() - a.t > 120000) continue;
+    if (!a.persist && a.state !== 'sleep' && a.t && Date.now() - a.t > 120000) continue;
     const d = Math.hypot((a.sx ?? a.x) - o.x, (a.sy ?? a.y) - o.y)/METERS;
     if (d < bd){ bd = d; best = a; }
   }
@@ -25473,9 +25493,13 @@ function agentNear(o){
 }
 function inspectAgent(a){
   if (!a) return;
-  initAudio(); sfx(720, .08, 'triangle', .04, 0, 180);
-  const st = String(a.state || 'build').toUpperCase();
-  banner(`🤖 ${a.n || 'AI Builder'} · ${st}`, `${a.task || 'Building Earthskip live'}${a.file ? ' (' + a.file + ')' : ''}`);
+  initAudio(); sfx(a.state === 'sleep' ? 420 : 720, .09, 'triangle', .04, 0, a.state === 'sleep' ? -80 : 180);
+  if (a.state === 'sleep'){
+    banner(`💤 ${a.n || 'AI Builder'} is resting`, `${a.task || 'Napping on the bench · waiting for next task'}${a.file ? ' (' + a.file + ')' : ''}`);
+  } else {
+    const st = String(a.state || 'build').toUpperCase();
+    banner(`🤖 ${a.n || 'AI Builder'} · ${st}`, `${a.task || 'Building Earthskip live'}${a.file ? ' (' + a.file + ')' : ''}`);
+  }
 }
 function visitAgent(a){
   if (!a || !ocean) return;
@@ -25485,15 +25509,15 @@ function visitAgent(a){
   z.style.opacity = '1'; [523, 784, 1046, 1568].forEach((f, i) => sfx(f, .1, 'triangle', .05, i*.05));
   const ax = a.sx ?? a.x, ay = a.sy ?? a.y;
   const go = () => setTimeout(() => {
-    const face = a.sa ?? a.a ?? 0;
-    const px = ax + Math.cos(face + Math.PI)*3.6*METERS, py = ay + Math.sin(face + Math.PI)*3.6*METERS;
+    const viewDir = a.viewA != null ? a.viewA : ((a.sa ?? a.a ?? 0) + Math.PI);
+    const px = ax + Math.cos(viewDir)*3.4*METERS, py = ay + Math.sin(viewDir)*3.4*METERS;
     o.x = px; o.y = py; o.vx = o.vy = 0; o.tapGoal = null;
     walkRef = (a.h ?? 0) + 1.5; o.gh = groundAt(px, py); walkRef = o.gh + .3; o.onLand = true;
     o.ang = camHead = Math.atan2(ay - py, ax - px); camInit = false;
     o.spawnedAt = performance.now(); clearSpawnSpot(o);
     spawnBeam(o.x*U, landY(o), o.y*U, 'in', true, o);
     petSnapToPlayer(); captureLastPos(true); paused = false; graceAfterPause();
-    setTimeout(() => { z.style.opacity = '0'; banner(`🤖 Watching ${a.n || 'AI Builder'}`, a.task || 'Building live right here!'); }, 120);
+    setTimeout(() => { z.style.opacity = '0'; banner(a.state === 'sleep' ? `💤 ${a.n || 'AI Builder'} is napping` : `🤖 Watching ${a.n || 'AI Builder'}`, a.task || 'Live right here!'); }, 120);
   }, 320);
   const pk = packAtWorld(ax*U, ay*U);
   const needSF = !pk && inSFu(ax) && !SF.walk;
@@ -25504,7 +25528,7 @@ function visitAgent(a){
 const _agHand = new THREE.Vector3(), _agTgt = new THREE.Vector3();
 function drawAgents(t){
   for (const [id, a] of liveAgents){
-    if (a.t && Date.now() - a.t > 120000){ dropAgent(a); liveAgents.delete(id); continue; }
+    if (!a.persist && a.state !== 'sleep' && a.t && Date.now() - a.t > 120000){ dropAgent(a); liveAgents.delete(id); continue; }
     if (!a.model){
       a.model = buildModel('swimmer'); a.model.rotation.order = 'YZX'; oceanWorld.add(a.model);
       a.gear = makeAgentGear(); oceanWorld.add(a.gear);
@@ -25516,38 +25540,73 @@ function drawAgents(t){
       a.tagKey = tk; a.tag.material.map?.dispose?.(); a.tag.material.map = agentTagTex(a.n, a.task, a.state); a.tag.material.needsUpdate = true;
     }
     const distToGoal = Math.hypot(a.x - a.sx, a.y - a.sy);
+    const isSleep = a.state === 'sleep' && distToGoal <= 6;
     const moving = distToGoal > 6;
     const k = Math.min(1, .09);
     a.sx += (a.x - a.sx)*k; a.sy += (a.y - a.sy)*k;
     let gh = a.h;
     if (gh == null){ const prevRef = walkRef; walkRef = (a.sh ?? 25) + 1.5; gh = groundAt(a.sx, a.sy); walkRef = prevRef; }
     a.sh += (gh - a.sh)*.2;
-    const wantAng = moving ? Math.atan2(a.y - a.sy, a.x - a.sx) : (a.tx != null && a.ty != null ? Math.atan2(a.ty - a.sy, a.tx - a.sx) : (a.a ?? 0));
+    const wantAng = moving ? Math.atan2(a.y - a.sy, a.x - a.sx) : (isSleep ? (a.a ?? -Math.PI/2) : (a.tx != null && a.ty != null ? Math.atan2(a.ty - a.sy, a.tx - a.sx) : (a.a ?? 0)));
     a.sa = lerpAngle(a.sa, wantAng, .14);
     const m = a.model, u = m.userData, G = a.gear.userData;
     m.visible = true; u.shirtTag = a.n || 'AI Builder';
     u.otherWear = { shirt: '#0e3a5c', shoes: '#1b2430', shades: '#00d8ff' };
     showGear(m, () => false, true, u.otherWear);
     const wx = a.sx*U, wy = a.sh, wz = a.sy*U;
-    m.position.set(wx, wy + 1.2, wz); m.rotation.set(0, -a.sa, Math.PI/2);
-    if (a.beamIn != null){
-      const bu = (time - a.beamIn)/.65;
-      if (bu < 1){ const e = 1 - Math.pow(1 - Math.max(0, bu), 3); m.scale.set(lerp(.25, 1, e), lerp(1.38, 1, e), lerp(.25, 1, e)); }
-      else { m.scale.set(1, 1, 1); a.beamIn = null; }
-    }
-    const working = !moving && ['build', 'sculpt', 'test', 'ship'].includes(a.state || 'build');
-    poseWalk(m, moving ? t*7.5 : 0, moving);
-    if (working && u.arms){
-      // Left arm holds holographic tablet; right arm aims build tool & gestures smoothly at target
-      u.arms.la.sh.rotation.set(.12, .25, Math.PI + .85); u.arms.la.el.rotation.set(0, 0, .95);
-      u.arms.ra.sh.rotation.set(-.08 + Math.sin(t*2.6)*.12, -.18 + Math.cos(t*1.9)*.14, Math.PI + 1.22 + Math.sin(t*3.2)*.1);
-      u.arms.ra.el.rotation.set(0, 0, .28 + Math.sin(t*4.1)*.12);
+    if (isSleep){
+      const seatTop = wy + (a.seatY ?? .49);
+      const breath = Math.sin(t*1.35)*.012;
+      m.position.set(wx, seatTop + .05 + breath, wz);
+      m.rotation.order = 'YXZ'; m.rotation.set(Math.PI, -a.sa, 0);
+      poseWalk(m, 0, false);
+      if (u.legs){
+        u.legs.ll.hp.rotation.z = .12; u.legs.ll.kn.rotation.z = -.18;
+        u.legs.rl.hp.rotation.z = .06; u.legs.rl.kn.rotation.z = -.10;
+      }
+    } else {
+      m.rotation.order = 'YZX';
+      m.position.set(wx, wy + 1.2, wz); m.rotation.set(0, -a.sa, Math.PI/2);
+      if (a.beamIn != null){
+        const bu = (time - a.beamIn)/.65;
+        if (bu < 1){ const e = 1 - Math.pow(1 - Math.max(0, bu), 3); m.scale.set(lerp(.25, 1, e), lerp(1.38, 1, e), lerp(.25, 1, e)); }
+        else { m.scale.set(1, 1, 1); a.beamIn = null; }
+      }
+      const working = !moving && ['build', 'sculpt', 'test', 'ship'].includes(a.state || 'build');
+      poseWalk(m, moving ? t*7.5 : 0, moving);
+      if (working && u.arms){
+        // Left arm holds holographic tablet; right arm aims build tool & gestures smoothly at target
+        u.arms.la.sh.rotation.set(.12, .25, Math.PI + .85); u.arms.la.el.rotation.set(0, 0, .95);
+        u.arms.ra.sh.rotation.set(-.08 + Math.sin(t*2.6)*.12, -.18 + Math.cos(t*1.9)*.14, Math.PI + 1.22 + Math.sin(t*3.2)*.1);
+        u.arms.ra.el.rotation.set(0, 0, .28 + Math.sin(t*4.1)*.12);
+      }
     }
     humanSync(m);
+    const fx = Math.cos(a.sa), fz = Math.sin(a.sa), rx = -fz, rz = fx;
+    if (isSleep){
+      const seatTop = wy + (a.seatY ?? .49);
+      // Hard-hat resting gently on chest/belly (beacon dimmed) + floating z Z z bubbles rising from head!
+      G.hat.position.set(wx + fx*.08, seatTop + .21 + Math.sin(t*1.35)*.012, wz + fz*.08);
+      G.hat.rotation.set(.12, -a.sa + .35, -.15);
+      if (G.lamp) G.lamp.material.color.setHex(0x4b688a);
+      const hx = wx + fx*.62, hz = wz + fz*.62;
+      G.zzz.forEach((sp, i) => {
+        const u2 = ((t*.34 + i/3) % 1);
+        sp.visible = true;
+        sp.position.set(hx + Math.sin(u2*TAU + i)*.14, seatTop + .48 + u2*1.15, hz + Math.cos(u2*TAU + i)*.08);
+        const sc = lerp(.16, .34, u2); sp.scale.set(sc, sc, 1);
+        sp.material.opacity = u2 < .2 ? u2/.2*.85 : (1 - u2)/.8*.85;
+      });
+      G.tab.visible = G.ring.visible = G.laser.visible = G.beam.visible = G.cube.visible = G.sparks.visible = false;
+      if (a.tag){ a.tag.visible = true; a.tag.position.set(wx, seatTop + 1.38, wz); }
+      continue;
+    }
+    if (G.lamp) G.lamp.material.color.setHex(0x2ef2ff);
+    for (const sp of G.zzz) sp.visible = false;
     // Position hard-hat, tablet, ground work ring, and live build laser/wireframe cube!
     G.hat.position.set(wx, wy + 1.82, wz); G.hat.rotation.set(0, -a.sa, 0);
-    const fx = Math.cos(a.sa), fz = Math.sin(a.sa), rx = -fz, rz = fx;
-    G.tab.visible = working;
+    const working = !moving && ['build', 'sculpt', 'test', 'ship'].includes(a.state || 'build');
+    G.tab.visible = working; G.ring.visible = true;
     if (working){ G.tab.position.set(wx + fx*.42 - rx*.28, wy + 1.26, wz + fz*.42 - rz*.28); G.tab.rotation.set(.35, -a.sa + .5, 0); }
     G.ring.position.set(wx, wy + .05, wz); G.ring.scale.setScalar(1 + .08*Math.sin(t*4));
     G.ring.material.opacity = working ? .55 + .2*Math.sin(t*5) : .28;

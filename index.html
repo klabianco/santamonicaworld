@@ -1045,7 +1045,7 @@ const SITE_URL = 'https://earthskip.com/';   /* was klabianco.github.io/santamon
 function saveCode(sv){ const { updatedAt, ...d } = sv; return btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function readSaveCode(c){ try { const d = JSON.parse(decodeURIComponent(escape(atob(c.replace(/-/g, '+').replace(/_/g, '/'))))); return d && typeof d === 'object' && Array.isArray(d.worlds) ? d : null; } catch(e){ return null; } }
 function readLocal(){ try { const s = localStorage.getItem(LOCAL_KEY) || localStorage.getItem('swimworlds.v1'); return s ? migrate(JSON.parse(s)) : null; } catch(e){ return null; } }
-let posReady = false;   // true once startOcean finishes placing/restoring the player so boot never clobbers a saved spot
+let posReady = false, visitReadyPromise = null;   // posReady: boot won't clobber saved spot; visitReadyPromise: wait before hiding #loading on ?place= links
 function captureLastPos(force){
   if (!posReady || mode !== 'ocean' || !ocean || !worldDone) return;
   const o = ocean;
@@ -2942,7 +2942,7 @@ function startOcean(){
       if (Math.hypot(s - PROM_START[0], t - PROM_START[1]) > 120) finishDeferredNow();
       applySaved();
     }
-  } else {
+  } else if (!VISIT) {
     banner('3rd Street Promenade', 'At Santa Monica Boulevard, looking up the 1300 block to the ivy dinosaurs');
     posReady = true;
   }
@@ -2950,7 +2950,7 @@ function startOcean(){
     if (got){ save.coins = (save.coins || 0) + got; persist(); flushCloud(); setTimeout(() => banner(`💰 +${got} coins!`, why), 2500); } }
   ocean.teach = !save.tutorialDone; ocean.landWalkT = 0;
   if (ocean.teach) coach(TOUCH_DEVICE ? 'Tap anywhere to walk · drag to look · tap 🌍 Places to travel.' : 'Click anywhere to walk there · or use Arrow keys / W A S D · drag to look · click 🌍 Places to travel.', 6);
-  visitArrive();   /* came from a trip link: go to that place */
+  visitReadyPromise = visitArrive();   /* came from a trip link: load & land directly at that place */
 }
 const OCEAN_HELLO = 'Real-size Santa Monica. Go explore!';
 // Waves and currents: the pool is calm, the ocean pushes you around.
@@ -7168,7 +7168,7 @@ const PLACES = [
     packs: [ { id: 'finisterra', file: 'places/mv.json', name: '27826 Finisterra', box: [-510, -411, 510, 422], booth: [59.9, -80.8], ang: .624, more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
   { id: 'paris', name: 'Paris', where: 'Eiffel Tower & Champ de Mars · Paris, France', X: SF.X + 105000, Z: 0, span: [-1500, 1500], frame: { lat0: 48.8575, lon0: 2.295, kx: 73241, ky: 110940 }, style: '',
     packs: [ { id: 'eiffel', file: 'places/paris.json', code: 'places/paris.js', name: 'Eiffel Tower', box: [-623, -555, 623, 555], booth: [129.0, -72.7], ang: -2.361, more: 'on the Champ de Mars facing the Eiffel Tower' } ] },
-  { id: 'mv_christmas', name: 'Mission Viejo Christmas Lights', where: 'Top 8 Contest Houses · Mission Viejo, CA', X: SF.X + 120000, Z: 0, span: [-1500, 3500], frame: { lat0: 33.6007, lon0: -117.663, kx: 92720, ky: 110940 }, style: '',
+  { id: 'mv_christmas', name: 'Mission Viejo Christmas Lights', where: 'Top 8 Contest Houses · Mission Viejo, CA', X: SF.X + 120000, Z: 0, span: [-1500, 3500], frame: { lat0: 33.6007, lon0: -117.663, kx: 92720, ky: 110940 }, style: 'mv',
     packs: [
       { id: 'tour', file: 'places/mv_christmas.json', code: 'places/mv_christmas.js', name: 'Stops 1–3 · Spadra', box: [-510, -688, 510, 677], booth: [-17.3, -124.8], ang: -0.3064, more: 'on Spadra Lane at Stop 1 · 25022 Spadra (Plantrip Audio Tour)' },
       { id: 'amato', file: 'places/mv_xmas_amato.json', code: 'places/mv_christmas.js', name: 'Stop 4 · 4 Amato', box: [1427.4, -543.9, 2087.4, 116.1], booth: [1746.3, -216.4], ang: 0.9975, more: 'on Amato under the overhead street canopy of lights & wreaths' },
@@ -7693,13 +7693,25 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
       for (const v of [a, b, c]) pos.push(...W3(v[0], v[1], packE(pk, v[0], v[1]) - (P.style === 'getty' ? .3 : P.style === 'mv' ? .35 : .9))); };   // (the Getty's pools & Lake Mission Viejo sit high near the banks)
     for (const w of D.water || []){ if (!w.p || w.p.length < 3) continue; const tri = THREE.ShapeUtils.triangulateShape(w.p.map(([x, y]) => new THREE.Vector2(x, y)), []); for (const [i, j, k] of tri) put(w.p[i], w.p[k], w.p[j], 0); }
     if (pos.length){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: P.style === 'mv' ? 0x1e6b8a : 0x4f7a78, roughness: P.style === 'mv' ? .10 : .12, metalness: .22, side: THREE.DoubleSide }))); } }
-  // streets and paths, draped on the ground: asphalt for roads, pale stone for the lanes and paths, and roofs over the covered arcades (Nishiki)
-  { const asph = [], stone = [], step = [], arc = [], arcC = [];
+  // streets and paths, draped on the ground: asphalt for roads, pale stone for the lanes/sidewalks/curbs, and roofs over the covered arcades (Nishiki)
+  { const asph = [], stone = [], step = [], arc = [], arcC = [], hasCurb = P.style === 'mv' || P.style === 'hb';
     for (const r of D.rd || []){ if (!r.p || r.p.length < 2) continue; const w = roadW(r), out = r.c === 'steps' ? step : /footway|path|pedestrian|living_street|cycleway/.test(r.c) ? stone : asph, lift = P.style === 'mv' ? (out === asph ? .16 : .20) : (out === asph ? .07 : .09);
       const P2 = []; for (let i = 0; i < r.p.length - 1; i++){ const [a, b] = r.p[i], [c, d] = r.p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(c - a, d - b)/4)); for (let k = 0; k < n; k++) P2.push([lerp(a, c, k/n), lerp(b, d, k/n)]); } P2.push(r.p[r.p.length - 1]);
-      let prev = null, prevC = null; for (let i = 0; i < P2.length; i++){ const [x, y] = P2[i], [x0, y0] = P2[Math.max(0, i - 1)], [x1, y1] = P2[Math.min(P2.length - 1, i + 1)], L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0)/L*w/2, ny = (x1 - x0)/L*w/2;
+      let prev = null, prevC = null, prevSW = null; for (let i = 0; i < P2.length; i++){ const [x, y] = P2[i], [x0, y0] = P2[Math.max(0, i - 1)], [x1, y1] = P2[Math.min(P2.length - 1, i + 1)], L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = -(y1 - y0)/L, uy = (x1 - x0)/L, nx = ux*w/2, ny = uy*w/2;
         const hA = (r.br ? packE(pk, x + nx, y + ny) : packGround(pk, x + nx, y + ny)) + lift, hB = (r.br ? packE(pk, x - nx, y - ny) : packGround(pk, x - nx, y - ny)) + lift, A = W3(x + nx, y + ny, hA), B = W3(x - nx, y - ny, hB);
         if (prev) out.push(...prev[0], ...A, ...prev[1], ...prev[1], ...A, ...B); prev = [A, B];
+        if (hasCurb && out === asph && !r.br){   // Standardized residential curbs + 1.5 m concrete sidewalks along both sides of every street!
+          const swW = 1.55, cH = .11, ox = ux*(w/2 + swW), oy = uy*(w/2 + swW);
+          const hAo = packGround(pk, x + ox, y + oy) + lift + cH, hBo = packGround(pk, x - ox, y - oy) + lift + cH;
+          const Ai = W3(x + nx, y + ny, hA + cH), Ao = W3(x + ox, y + oy, hAo), Bi = W3(x - nx, y - ny, hB + cH), Bo = W3(x - ox, y - oy, hBo);
+          if (prevSW){
+            stone.push(...prevSW[0], ...Ai, ...prevSW[1], ...prevSW[1], ...Ai, ...Ao);
+            stone.push(...prevSW[2], ...Bi, ...prevSW[3], ...prevSW[3], ...Bi, ...Bo);
+            step.push(...prevSW[4], ...A, ...prevSW[0], ...prevSW[0], ...A, ...Ai);
+            step.push(...prevSW[5], ...B, ...prevSW[2], ...prevSW[2], ...B, ...Bi);
+          }
+          prevSW = [Ai, Ao, Bi, Bo, A, B];
+        }
         if (r.cov && P.style !== 'sf'){ const hc = Math.max(hA, hB) + 4.2, A2 = W3(x + nx*1.05, y + ny*1.05, hc), B2 = W3(x - nx*1.05, y - ny*1.05, hc); if (prevC){ arc.push(...prevC[0], ...A2, ...prevC[1], ...prevC[1], ...A2, ...B2); const cc2 = new THREE.Color([0xd2453a, 0x3a9a5a, 0xe6b83a][Math.floor(arc.length/18) % 3]); for (let k = 0; k < 6; k++) arcC.push(cc2.r, cc2.g, cc2.b); } prevC = [A2, B2]; } } }   // (Nishiki's roof: red, green and yellow glass)
     const add = (arr, m) => { if (!arr.length) return; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); geo.computeVertexNormals(); m.side = THREE.DoubleSide; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; g.add(new THREE.Mesh(geo, m)); };
     add(asph, std(P.style === 'mv' ? 0x4b4e54 : 0x45474b, .9)); add(stone, std(P.style === 'mv' ? 0xd9d3c6 : 0xb3ab9b, .92)); add(step, std(0x9c968a, .9));
@@ -7825,7 +7837,7 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
   if (pk.id === 'marquis'){ buildMarquis(pk, g, W3); buildSomaHeroes(pk, g, W3); }
   if (pk.mod?.build) pk.mod.build(pk, g, W3, PLACE_API);   // (a place's own code file, if it has one)
   // a phone booth to get home again (in Mission Viejo & Christmas Lights, tuck it neatly on the curb so the house view stays clear!)
-  { const [bx0, by0] = pk.booth, mvOff = P.id === 'mv_christmas' ? (pk.id === 'tour' ? [-1.8, 5.7] : pk.id === 'amato' ? [5.2, 3.2] : pk.id === 'buscador' ? [5.8, -1.6] : [5.2, -3.0]) : P.style === 'mv' ? [1.9, 2.8] : [0, 0], bx = bx0 + mvOff[0], by = by0 + mvOff[1], h = packGround(pk, bx, by), bg = new THREE.Group(), red = std(0xc62828, .45); bg.position.set(...W3(bx, by, h)); for (const [w, hh, d, x, y, z] of [[1.1, .1, 1.1, 0, .05, 0], [1.1, .1, 1.1, 0, 2.45, 0], [.08, 2.4, .08, -.52, 1.2, -.52], [.08, 2.4, .08, .52, 1.2, -.52], [.08, 2.4, .08, -.52, 1.2, .52], [.08, 2.4, .08, .52, 1.2, .52]]){ const me = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), red); me.position.set(x, y, z); bg.add(me); } g.add(bg); }
+  { const [bx0, by0] = pk.booth, mvOff = P.id === 'mv_christmas' ? (pk.id === 'tour' ? [-1.8, 5.7] : pk.id === 'amato' ? [5.2, 3.2] : pk.id === 'buscador' ? [5.8, -1.6] : [-16.0, 2.0]) : P.style === 'mv' ? [1.9, 2.8] : [0, 0], bx = bx0 + mvOff[0], by = by0 + mvOff[1], h = packGround(pk, bx, by), bg = new THREE.Group(), red = std(0xc62828, .45); bg.position.set(...W3(bx, by, h)); for (const [w, hh, d, x, y, z] of [[1.1, .1, 1.1, 0, .05, 0], [1.1, .1, 1.1, 0, 2.45, 0], [.08, 2.4, .08, -.52, 1.2, -.52], [.08, 2.4, .08, .52, 1.2, -.52], [.08, 2.4, .08, -.52, 1.2, .52], [.08, 2.4, .08, .52, 1.2, .52]]){ const me = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), red); me.position.set(x, y, z); bg.add(me); } g.add(bg); }
   oceanWorld.add(g); pk.group = g; leanTree(g); }
 /* The San Francisco Marriott Marquis (55 4th St / 780 Mission St): 39 floors, 133 m, opened Oct 17 1989 (the day of the Loma Prieta
    earthquake); Herb Caen said its top looks like a jukebox. Built on the hotel's own axes: a runs along Mission Street toward 3rd,
@@ -10609,9 +10621,10 @@ function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) retu
     else if (booth) banner(`🌀 ${booth.name}`, booth.more);
     else banner('🧭 Try it before you go!', V.marks.length ? `${V.marks.length} stops on your trip. Follow the gold arrow` : 'Walk around and see what\'s here');
     if (out && where) setTimeout(() => banner(`${out} of your stops ${out === 1 ? 'isn\'t' : 'aren\'t'} built yet`, 'So far: Santa Monica, Venice, San Francisco\'s Fisherman\'s Wharf and Kyoto'), 4000);
+    posReady = true;
     visitNext(); };
   const needSF = (where?.city === 'sf' && !where.pack) || places.some(P => P.g?.city === 'sf' && !P.g.pack), packs = [...new Set([where?.pack, ...places.map(P => P.g?.pack)].filter(Boolean))];
-  Promise.all([needSF && !SF.walk ? loadSF() : null, ...packs.map(loadPack)]).then(go); }
+  return Promise.all([needSF && !SF.walk ? loadSF() : null, ...packs.map(loadPack)]).then(go); }
 // (the gold arrow only points to stops in the city you're in)
 const cityOf = o => placeAtX(o.x*U)?.id || (inSFu(o.x) ? 'sf' : 'sm');
 // the places you've been, for the Menu
@@ -23970,7 +23983,18 @@ function loadingStep(){ if (loadGone) return; const secs = (performance.now() - 
   if ((worldDone && framesDrawn > 1 && shaderWarm !== 1) || secs > 45) hideLoading(); }
 function hideLoading(){ if (loadGone) return; loadGone = true; loadStage('title'); $('ldFill').style.width = '100%';
   if (typeof trackOnce === 'function'){ const ms = Math.round(performance.now() - loadT0); TRACK_STATE.loadMs = ms; trackOnce('fn_loaded', { load_ms: ms }); trackOnce(ms < 3000 ? 'ld_0_3s' : ms < 6000 ? 'ld_3_6s' : ms < 10000 ? 'ld_6_10s' : ms < 20000 ? 'ld_10_20s' : 'ld_20s_plus'); }
-  const el = $('loading'); bootIntoGame(); setTimeout(() => el.classList.add('gone'), 150); setTimeout(() => { el.hidden = true; }, 600); }
+  const el = $('loading'); bootIntoGame();
+  const reveal = () => { setTimeout(() => el.classList.add('gone'), 120); setTimeout(() => { el.hidden = true; }, 560); };
+  if (visitReadyPromise){
+    if ($('ldNote')) $('ldNote').textContent = 'Arriving at your destination…';
+    Promise.race([visitReadyPromise, new Promise(r => setTimeout(r, 14000))]).finally(() => {
+      visitReadyPromise = null;
+      requestAnimationFrame(() => requestAnimationFrame(reveal));
+    });
+  } else {
+    reveal();
+  }
+}
 function loadAssets(){
   const hdr = new RGBELoader(), gl = new GLTFLoader(), tl = new THREE.TextureLoader();
   // (binary files carry a .wasm name only so the host serves them byte-for-byte; they're ordinary .glb / .hdr files)

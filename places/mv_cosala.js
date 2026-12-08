@@ -14,98 +14,12 @@
    - 100% IP-safe: zero copyrighted character names/logos; original festive tribute details.
 */
 
+import {
+  makeLot, addSolidBox, addWalkDeck, addSlopedDeck, addStandardSidewalk,
+  lotBox, lotSlopedSlab, lotGablePrism, addSignPlane, createInteractionController,
+} from './street_kit.js';
+
 const MULTI_PAL = [0xff2e44, 0x22ee66, 0xffd233, 0x3399ff, 0xcc55ff];
-
-function makeLot(stop, pk, W3, api, curbD = 5.5) {
-  const [sx, sy] = stop.street;
-  const [dx, dy] = stop.into;
-  const [rx, ry] = stop.right;
-  const pt = (r, d) => [sx + rx * r + dx * d, sy + ry * r + dy * d];
-  const curb = pt(0, curbD);
-  const baseY = api.packGround(pk, curb[0], curb[1]);
-  const rotY = Math.atan2(dy, dx);
-  const p3 = (r, d, h) => W3(sx + rx * r + dx * d, sy + ry * r + dy * d, baseY + h);
-  return { stop, sx, sy, dx, dy, rx, ry, baseY, rotY, pt, p3 };
-}
-
-function addSolidBox(pk, lot, r0, r1, d0, d1, hTop) {
-  const poly = [lot.pt(r0, d0), lot.pt(r1, d0), lot.pt(r1, d1), lot.pt(r0, d1)];
-  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-  for (const [x, y] of poly) {
-    if (x < x0) x0 = x; if (x > x1) x1 = x;
-    if (y < y0) y0 = y; if (y > y1) y1 = y;
-  }
-  const B = { p: poly, box: [x0, y0, x1, y1], base: lot.baseY - 0.5, h: hTop + 0.5, top: lot.baseY + hTop + 0.3, hero: true };
-  for (let i = Math.floor(x0 / 25); i <= Math.floor(x1 / 25); i++) {
-    for (let j = Math.floor(y0 / 25); j <= Math.floor(y1 / 25); j++) {
-      const k = i + ',' + j;
-      (pk.cells.get(k) || pk.cells.set(k, []).get(k)).push(B);
-    }
-  }
-}
-
-function addWalkDeck(pk, lot, r0, r1, d0, d1, hRel) {
-  const poly = [lot.pt(r0, d0), lot.pt(r1, d0), lot.pt(r1, d1), lot.pt(r0, d1)];
-  (pk.decks || (pk.decks = [])).push({ p: poly, h: lot.baseY + hRel });
-}
-
-function addSlopedDeck(pk, lot, r0, r1, d0, d1, hAtD) {
-  const poly = [lot.pt(r0, d0), lot.pt(r1, d0), lot.pt(r1, d1), lot.pt(r0, d1)];
-  (pk.decks || (pk.decks = [])).push({
-    p: poly,
-    h: (x, y) => {
-      const d = (x - lot.sx) * lot.dx + (y - lot.sy) * lot.dy;
-      return lot.baseY + hAtD(d);
-    },
-  });
-}
-
-function lotBox(THREE, lot, r0, r1, d0, d1, h0, h1, mat) {
-  const wR = Math.abs(r1 - r0), wD = Math.abs(d1 - d0), wH = Math.abs(h1 - h0);
-  const m = new THREE.Mesh(new THREE.BoxGeometry(wD, wH, wR), mat);
-  const pos = lot.p3((r0 + r1) * 0.5, (d0 + d1) * 0.5, (h0 + h1) * 0.5);
-  m.position.set(pos[0], pos[1], pos[2]);
-  m.rotation.y = lot.rotY;
-  return m;
-}
-
-function lotSlopedSlab(THREE, lot, r0, r1, dFront, hFront, dBack, hBack, thick, mat) {
-  const dd = dBack - dFront, dh = hBack - hFront;
-  const len = Math.hypot(dd, dh), pitch = Math.atan2(dh, dd);
-  const m = new THREE.Mesh(new THREE.BoxGeometry(len, thick, Math.abs(r1 - r0)), mat);
-  const pos = lot.p3((r0 + r1) * 0.5, (dFront + dBack) * 0.5, (hFront + hBack) * 0.5);
-  m.position.set(pos[0], pos[1], pos[2]);
-  m.rotation.order = 'YXZ'; m.rotation.y = lot.rotY; m.rotation.z = pitch;
-  return m;
-}
-
-function lotGablePrism(THREE, lot, r0, r1, rPeak, d0, d1, h0, hPeak, mat) {
-  const shape = new THREE.Shape();
-  shape.moveTo(r0, h0); shape.lineTo(r1, h0); shape.lineTo(rPeak, hPeak); shape.closePath();
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: d1 - d0, bevelEnabled: false });
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const r = pos.getX(i), h = pos.getY(i), d = d0 + pos.getZ(i);
-    const w = lot.p3(r, d, h);
-    pos.setXYZ(i, w[0], w[1], w[2]);
-  }
-  geo.computeVertexNormals();
-  return new THREE.Mesh(geo, mat);
-}
-
-function addSignPlane(THREE, parent, lot, r, d, h, w, ht, tex, tiltX = 0, yawExtra = 0, doubleSide = true) {
-  const m = new THREE.Mesh(
-    new THREE.PlaneGeometry(w, ht),
-    new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: doubleSide ? THREE.DoubleSide : THREE.FrontSide })
-  );
-  const p = lot.p3(r, d, h);
-  m.position.set(p[0], p[1], p[2]);
-  m.rotation.order = 'YXZ';
-  m.rotation.y = lot.rotY - Math.PI / 2 + yawExtra;
-  m.rotation.x = tiltX;
-  parent.add(m);
-  return m;
-}
 
 function addGift(THREE, grp, lot, r, d, h, sz, boxMat, ribMat) {
   grp.add(lotBox(THREE, lot, r - sz * 0.5, r + sz * 0.5, d - sz * 0.5, d + sz * 0.5, h, h + sz, boxMat));
@@ -198,7 +112,7 @@ export function buildCosalaFlagship(pk, g, W3, api, stop21921, stop21906, lights
   const grp21 = new THREE.Group();
   const grp06 = new THREE.Group();
 
-  // Interactive & animation state
+  // Standardized interactive hotspot + sparkle burst + chime controller (places/street_kit.js)
   const IX = {
     globeMode: 0,
     elfSwingBoost: 0,
@@ -208,72 +122,21 @@ export function buildCosalaFlagship(pk, g, W3, api, stop21921, stop21906, lights
     cyberBoost: 0,
     clockBoost: 0,
     heliBoost: 0,
-    done: new Set(),
-    activeHotspot: null,
-    btn: null,
-    keyBound: false,
   };
-  const HOTSPOTS = [];
-  const addHotspot = (lot, id, r, d, h, rad, label, onTrigger) => {
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.42, 0.58, 24),
-      new THREE.MeshBasicMaterial({ color: 0xffe47a, transparent: true, opacity: 0.74, side: THREE.DoubleSide, depthWrite: false })
-    );
-    const p = lot.p3(r, d, h + 0.05);
-    ring.position.set(p[0], p[1], p[2]);
-    ring.rotation.x = -Math.PI / 2;
-    g.add(ring);
-    HOTSPOTS.push({ id, lot, r, d, h, pt: lot.pt(r, d), rad, label, ring, onTrigger });
-  };
-
-  // Shared 3D sparkle burst pool for joyful feedback
-  const BURST_N = 48;
-  const burstPos = new Float32Array(BURST_N * 3);
-  const burstCol = new Float32Array(BURST_N * 3);
-  const burstVel = Array.from({ length: BURST_N }, () => ({ vx: 0, vy: 0, vz: 0, life: 0 }));
-  const burstGeo = new THREE.BufferGeometry();
-  burstGeo.setAttribute('position', new THREE.BufferAttribute(burstPos, 3));
-  burstGeo.setAttribute('color', new THREE.BufferAttribute(burstCol, 3));
-  const glowSparkTex = api.canvasTex(64, 64, c => {
-    const gr = c.createRadialGradient(32, 32, 2, 32, 32, 30);
-    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = gr; c.fillRect(0, 0, 64, 64);
+  const act = createInteractionController(THREE, g, api, {
+    btnId: 'cosala-act-btn',
+    placeId: 'mv_christmas',
+    trackPrefix: 'cosala_',
   });
-  const burstPts = new THREE.Points(burstGeo, new THREE.PointsMaterial({
-    map: glowSparkTex, size: 0.42, vertexColors: true, transparent: true, opacity: 0.96, depthWrite: false, blending: THREE.AdditiveBlending,
-  }));
-  burstPts.visible = false; burstPts.frustumCulled = false;
-  g.add(burstPts);
-  let burstActive = false;
-  const spawnBurst = (lot, r, d, h, palette = [0xffe466, 0x38e8ff, 0xff4066, 0xffffff]) => {
-    const p0 = lot.p3(r, d, h);
-    const tc = new THREE.Color();
-    for (let i = 0; i < BURST_N; i++) {
-      burstPos[i * 3] = p0[0]; burstPos[i * 3 + 1] = p0[1]; burstPos[i * 3 + 2] = p0[2];
-      const ang = Math.random() * Math.PI * 2, spd = 1.2 + Math.random() * 2.6;
-      burstVel[i] = { vx: Math.cos(ang) * spd, vy: 1.8 + Math.random() * 2.8, vz: Math.sin(ang) * spd, life: 0.65 + Math.random() * 0.55 };
-      tc.setHex(palette[i % palette.length]);
-      burstCol[i * 3] = tc.r; burstCol[i * 3 + 1] = tc.g; burstCol[i * 3 + 2] = tc.b;
-    }
-    burstGeo.attributes.position.needsUpdate = true;
-    burstGeo.attributes.color.needsUpdate = true;
-    burstPts.visible = true; burstActive = true;
-  };
-  const chime = (notes, type = 'triangle', vol = 0.07) => {
-    notes.forEach(([f, delay, dur]) => {
-      try { api.sfx(f, dur || 0.16, type, vol, delay || 0); } catch (_) {}
-    });
-  };
+  const { addHotspot, spawnBurst, chime } = act;
 
   /* ==========================================================================
      PART A — STOP 6: 21921 COSALA (BRIAN & TESSA — 3× SHOWSTOPPER HALL OF FAME!)
      Matched directly to PXL_20261207_032955481.mp4 + 033056243.jpg + clip1/2!
   ========================================================================== */
   addSolidBox(pk, lot21, -12.5, 10.0, 13.8, 31.5, 5.5);
-  // Smooth continuous walkable sidewalk apron + front viewing edge
-  addSlopedDeck(pk, lot21, -13.5, 13.5, 2.6, 4.5, d => 0.06 * Math.max(0, Math.min(1, (d - 2.6) / 1.9)));
-  addWalkDeck(pk, lot21, -13.5, 13.5, 4.4, 7.0, 0.06);
-  grp21.add(lotBox(THREE, lot21, -13.5, 13.5, 4.3, 5.5, -0.5, 0.06, mats.concrete));
+  // Smooth continuous walkable sidewalk apron + front viewing edge (places/street_kit.js)
+  addStandardSidewalk(THREE, pk, grp21, lot21, -13.5, 13.5, mats.concrete, { curbD: 4.3, backD: 5.5, walkBackD: 7.0, h: 0.06 });
   addSignPlane(THREE, g, lot21, 5.2, 4.36, 0.08, 0.92, 0.28, api.labelTex('21921', '#d8d2c6', '#1e2024', 256, 96, 62));
 
   // Wide curved white snow blanket covering the entire corner front yard
@@ -564,9 +427,7 @@ export function buildCosalaFlagship(pk, g, W3, api, stop21921, stop21906, lights
   addSolidBox(pk, lot06, 8.6, 12.0, 9.8, 24.0, 4.0);
 
   // Unified continuous smoothly walkable deck across street apron, sidewalk, entire 4-room maze, & sleigh yard!
-  addSlopedDeck(pk, lot06, -9.4, 9.4, 2.4, 4.4, d => 0.08 * Math.max(0, Math.min(1, (d - 2.4) / 2.0)));
-  addWalkDeck(pk, lot06, -9.4, 9.4, 4.3, 17.6, 0.08);
-  grp06.add(lotBox(THREE, lot06, -9.4, 9.4, 4.2, 5.5, -0.5, 0.08, mats.concrete));
+  addStandardSidewalk(THREE, pk, grp06, lot06, -9.4, 9.4, mats.concrete, { curbD: 4.2, backD: 5.5, walkBackD: 17.6, h: 0.08 });
   grp06.add(lotBox(THREE, lot06, -9.0, 8.8, 5.4, 17.6, -0.8, 0.08, mats.snow));
 
   // 1. 2-STORY TAN STUCCO HOUSE WITH CLOCK-TOWER GABLE + MULTICOLOR ROOF UPLIGHTS + SANTA HELICOPTER ON RIDGE!
@@ -1061,73 +922,27 @@ export function buildCosalaFlagship(pk, g, W3, api, stop21921, stop21906, lights
   g.add(api.bakeByMat(grp21));
   g.add(api.bakeByMat(grp06));
 
-  // Floating glowing action button (#cosala-act-btn, cleanly separated from #spadra-act-btn!)
-  const ensureActionBtn = () => {
-    if (IX.btn || typeof document === 'undefined') return IX.btn;
-    let el = document.getElementById('cosala-act-btn');
-    if (!el) {
-      el = document.createElement('button');
-      el.id = 'cosala-act-btn';
-      el.type = 'button';
-      el.style.cssText = [
-        'position:fixed;left:50%;bottom:164px;transform:translateX(-50%);z-index:26;',
-        'padding:11px 20px;border-radius:999px;border:2px solid rgba(136,245,255,0.88);',
-        'background:linear-gradient(135deg,rgba(18,52,98,0.95),rgba(130,22,48,0.94));',
-        'color:#fffdf6;font:700 15px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;',
-        'box-shadow:0 8px 26px rgba(0,0,0,0.45),0 0 18px rgba(56,232,255,0.45);',
-        'cursor:pointer;display:none;align-items:center;gap:10px;white-space:nowrap;',
-        'backdrop-filter:blur(6px);transition:transform 0.12s ease;',
-      ].join('');
-      document.body.appendChild(el);
-    }
-    el.onclick = ev => {
-      ev.stopPropagation();
-      if (IX.activeHotspot) triggerHotspot(IX.activeHotspot, api.player);
-    };
-    if (!IX.keyBound) {
-      IX.keyBound = true;
-      window.addEventListener('keydown', ev => {
-        if (ev.repeat) return;
-        if ((ev.key || '').toLowerCase() === 'e' && IX.activeHotspot && !api.player?.paused && api.player?.placeId === 'mv_christmas') {
-          triggerHotspot(IX.activeHotspot, api.player);
-        }
-      });
-    }
-    IX.btn = el;
-    return el;
-  };
-  const hideActionBtn = () => { if (IX.btn) IX.btn.style.display = 'none'; IX.activeHotspot = null; };
-  const triggerHotspot = (hs, pl) => {
-    IX.done.add(hs.id);
-    hs.onTrigger(pl);
-    if (typeof api.trackEvt === 'function') api.trackEvt('cosala_' + hs.id);
-  };
-
   let lastGlobeDraw = -1;
 
   return {
     pk,
     lot21,
     lot06,
-    hotspots: HOTSPOTS,
-    hideActionBtn,
-    trigger(id) {
-      const hs = HOTSPOTS.find(h => h.id === id);
-      if (hs) { triggerHotspot(hs, api.player); return true; }
-      return false;
-    },
+    hotspots: act.hotspots,
+    hideActionBtn: act.hide,
+    trigger: act.trigger,
     getState() {
       return {
         globeMode: IX.globeMode,
-        done: [...IX.done],
-        activeId: IX.activeHotspot?.id || null,
+        done: [...act.done],
+        activeId: act.getActiveId(),
       };
     },
     step(dt, t, nightOn, pl) {
       const d21 = pl?.x != null ? Math.hypot(pl.x - lot21.sx, pl.y - lot21.sy) : 999;
       const d06 = pl?.x != null ? Math.hypot(pl.x - lot06.sx, pl.y - lot06.sy) : 999;
       const distMin = Math.min(d21, d06);
-      if (distMin > 160) { hideActionBtn(); return; }
+      if (distMin > 160) { act.hide(); return; }
 
       if (IX.elfSwingBoost > 0) IX.elfSwingBoost = Math.max(0, IX.elfSwingBoost - dt);
       if (IX.snowBoost21 > 0) IX.snowBoost21 = Math.max(0, IX.snowBoost21 - dt);
@@ -1171,47 +986,8 @@ export function buildCosalaFlagship(pk, g, W3, api, stop21921, stop21906, lights
       const gearSpd = IX.clockBoost > 0 ? 4.8 : 0.85;
       for (const cg of clockGears) cg.mesh.rotation.z += dt * gearSpd * cg.dir;
 
-      // 3. Hotspot proximity & floating action button
-      let nearest = null, bestD = 1e9;
-      for (const hs of HOTSPOTS) {
-        const sc = 0.92 + 0.14 * Math.sin(t * 3.8 + hs.r);
-        hs.ring.scale.set(sc, sc, 1);
-        hs.ring.material.opacity = nightOn ? (IX.done.has(hs.id) ? 0.34 : 0.76) : 0.45;
-        if (pl?.x != null && !pl.paused) {
-          const dd = Math.hypot(pl.x - hs.pt[0], pl.y - hs.pt[1]);
-          if (dd < hs.rad && dd < bestD) { bestD = dd; nearest = hs; }
-        }
-      }
-      if (nearest && !pl?.paused && distMin < 50) {
-        const btn = ensureActionBtn();
-        IX.activeHotspot = nearest;
-        if (btn) {
-          const badge = `<span style="background:rgba(136,245,255,0.22);border:1px solid rgba(136,245,255,0.7);border-radius:6px;padding:2px 6px;font-size:12px;">E</span>`;
-          const prog = `<span style="opacity:0.84;font-size:12px;font-weight:600;">${IX.done.size}/${HOTSPOTS.length}</span>`;
-          const html = `${badge}<span>${nearest.label}</span>${prog}`;
-          if (btn.innerHTML !== html) btn.innerHTML = html;
-          btn.style.display = 'flex';
-        }
-      } else {
-        hideActionBtn();
-      }
-
-      // 4. Sparkle Burst particle update
-      if (burstActive) {
-        let alive = 0;
-        for (let i = 0; i < BURST_N; i++) {
-          const v = burstVel[i];
-          if (v.life <= 0) continue;
-          v.life -= dt;
-          v.vy -= 4.2 * dt;
-          burstPos[i * 3] += v.vx * dt;
-          burstPos[i * 3 + 1] += v.vy * dt;
-          burstPos[i * 3 + 2] += v.vz * dt;
-          if (v.life > 0) alive++;
-        }
-        burstGeo.attributes.position.needsUpdate = true;
-        if (!alive) { burstActive = false; burstPts.visible = false; }
-      }
+      // 3. Standardized Hotspot proximity, floating [E]/tap button & Sparkle Burst!
+      act.step(dt, t, nightOn, pl, distMin);
     },
   };
 }

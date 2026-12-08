@@ -1396,7 +1396,13 @@ function moveInput(){
 }
 // where the stick points, turned into a direction in the world (relative to the camera)
 function wantHeading(){ const s = moveInput(); camFollowOK = s.m < .15 || Math.abs(Math.atan2(s.x, s.y)) < .9;
-  if (s.m >= .15){ if (ocean?.tapGoal) ocean.tapGoal = null; const back = !stick.active && s.y < -.5 && Math.abs(s.x) < .5 && mode === 'ocean' && !!ocean?.onLand && !ocean.bike && !ocean.skating && !ocean.car && !ocean.vehicle; return { ang: camHead + Math.atan2(s.x, s.y), m: s.m, back }; }
+  if (s.m >= .15){
+    if (ocean?.tapGoal) ocean.tapGoal = null;
+    const bodyRel = !stick.active && mode === 'ocean' && !!ocean?.onLand && !ocean.bike && !ocean.skating && !ocean.car && !ocean.vehicle && !gameArrows();
+    const base = bodyRel ? ocean.ang : camHead;
+    const back = bodyRel && s.y < -.5 && Math.abs(s.x) < .5;
+    return { ang: base + Math.atan2(s.x, s.y), m: s.m, back, bodyRel };
+  }
   if (mode === 'ocean' && ocean?.onLand && ocean.tapGoal && !ocean.car && !ocean.vehicle && !ocean.workout && !ocean.sitting && !ocean.sleeping && !ocean.bison){
     const g = ocean.tapGoal, dx = g.x - ocean.x, dy = g.y - ocean.y, d = Math.hypot(dx, dy);
     if (d < .85*METERS){ ocean.tapGoal = null; return null; }
@@ -2324,7 +2330,7 @@ function jumpStep(o, dt){
   if (!o.landJump && o.jumpY > (hasGear('springfins') ? 120 : 60) && o.jumpV > 0) o.jumpV = 0;   // the sky has a ceiling (Spring Fins double it, so they double even a maxed Rocket Fin jump)
   o.jumpY += o.jumpV*dt; o.idle = 0; o.depth = 0; o.vd = 0;
   const fx = Math.cos(o.ang), fy = Math.sin(o.ang);
-  if (o.landJump){ const w2 = wantHeading(), sp2 = w2 ? (diveHeld() ? 250 : 165)*w2.m : 0; if (w2){ o.ang += clamp(angDiff(w2.ang, o.ang), -6*dt, 6*dt); } o.vx += (Math.cos(o.ang)*sp2 - o.vx)*Math.min(1, dt*(w2 ? 4 : 1.5)); o.vy += (Math.sin(o.ang)*sp2 - o.vy)*Math.min(1, dt*(w2 ? 4 : 1.5));   // (you can steer a jump a bit)
+  if (o.landJump){ const w2 = wantHeading(), sp2 = w2 ? (diveHeld() ? 250 : 165)*w2.m : 0; if (w2 && !w2.bodyRel){ o.ang += clamp(angDiff(w2.ang, o.ang), -6*dt, 6*dt); } const jAng = w2 ? w2.ang : o.ang; o.vx += (Math.cos(jAng)*sp2 - o.vx)*Math.min(1, dt*(w2 ? 4 : 1.5)); o.vy += (Math.sin(jAng)*sp2 - o.vy)*Math.min(1, dt*(w2 ? 4 : 1.5));   // (you can steer a jump a bit)
     const nx = o.x + o.vx*dt, ny = o.y + o.vy*dt; walkRef = o.jumpY + .3; if (groundAt(nx, ny) <= o.jumpY + .35){ o.x = nx; o.y = ny; } else { o.vx = o.vy = 0; } }   // (a wall stops you; jump high enough and you can land on top)
   else { o.x += o.vx*dt; o.y += o.vy*dt; }   // sail through the air with no water to slow you
   const w = wantHeading(), steer = o.glide || o.jetOn; if (w && !o.landJump) o.ang += clamp(angDiff(w.ang, o.ang), -(steer ? 2.5 : 1.2)*dt, (steer ? 2.5 : 1.2)*dt);
@@ -4179,17 +4185,17 @@ function walkStep(o, dt){
   const turnArrow = !paused && !gameArrows() && !stick.active && !o.bike && !o.skating && !o.workout && !o.sleeping && o.sitting == null && !o.bison && !o.climb ? ((keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0)) : 0;
   o.turning = !walking ? turnArrow : 0;
   o.backing = backing;
-  if (w){
-    if (turnArrow && camMode === 'first'){ const dAng = turnArrow*1.85*dt; o.ang += dAng; camHead = o.ang; }
-    const faceAng = backing ? camHead : w.ang;
-    o.ang += clamp(angDiff(faceAng, o.ang), -(o.bike ? 2.6 : 6)*dt, (o.bike ? 2.6 : 6)*dt);
-  }
-  else if (turnArrow){
-    const dAng = turnArrow*2.05*dt;
+  if (turnArrow){
+    const dAng = turnArrow*(walking ? 1.85 : 2.05)*dt;
     o.ang += dAng;
     camHead = camMode === 'first' ? o.ang : camHead + dAng;
-    o.turnPh = (o.turnPh || 0) + dt*7.5;
-    if ((o.stepSfx = (o.stepSfx || 0) - dt) <= 0){ o.stepSfx = .34; sfx(145 + Math.random()*30, .045, 'triangle', .022); }
+    if (!walking){
+      o.turnPh = (o.turnPh || 0) + dt*7.5;
+      if ((o.stepSfx = (o.stepSfx || 0) - dt) <= 0){ o.stepSfx = .34; sfx(145 + Math.random()*30, .045, 'triangle', .022); }
+    }
+  }
+  if (w && !w.bodyRel){
+    o.ang += clamp(angDiff(w.ang, o.ang), -(o.bike ? 2.6 : 6)*dt, (o.bike ? 2.6 : 6)*dt);
   }
   const sk = o.skating = !!o.skates && onIce(o);   // (on skates, on the ice: you glide, and it takes a while to stop or turn)
   const main = o.x > coastX(o.y) || (o.gh ?? 0) > PIER_L.h1 - 1.5, run = main && (diveHeld() || !!w?.run), sp = walking ? (o.bike ? (run ? 400 : 270)*Math.max(.5, w.m) : sk ? ownTop(230)*speedPct()*(run ? 1.5 : 1) : main ? (run ? 330 : 165)*(backing ? .72 : 1) : 120*(backing ? .72 : 1))*w.m*foodSpeed() : 0;   // (out on the pier too)   // (skating: as fast as your swimming gear and XP make you, times the Top speed slider; hold Run for a burst)   // (hold Run on the mainland: about 6.75 m/s; the city is real size)                // about 1.5 m/s (2.75 on the mainland: it's a long way down to the water)
@@ -4198,7 +4204,7 @@ function walkStep(o, dt){
   const air = sk && o.iceJ; if (air && iceAir(o) <= 0 && time - o.iceJ.t0 > .1){ const n = o.iceJ.spun; o.iceJ = null; sfx(140, .15, 'square', .03); if (n){ heartsAt = time; banner(n >= 3 ? 'Triple axel! 🌟🌟🌟' : n === 2 ? 'Double axel! 🌟🌟' : 'Axel jump! 🌟', n >= 3 ? 'Olympic gold!' : 'Tap Spin in the air to spin more'); } }   // landed
   if (!sk && o.iceJ) o.iceJ = null;
   if (o.bike && !main){ bikeOff(o, o.bike.scooter ? "Scooters don't swim! 🛴 You left it on the sand" : "Bikes don't swim! 🚲 You left it on the sand"); }
-  const moveAng = backing ? (o.ang + Math.PI) : o.ang;
+  const moveAng = (w && w.bodyRel) ? w.ang : o.ang;
   const acc = air && o.iceJ ? 0 : sk ? (walking ? 1.3 : .3) : o.bike ? (walking ? 1.6 : .9) : 8; o.vx += (Math.cos(moveAng)*sp - o.vx)*Math.min(1, dt*acc); o.vy += (Math.sin(moveAng)*sp - o.vy)*Math.min(1, dt*acc);   // (in the air you just keep going)
   walkRef = o.gh ?? Infinity; const wx0 = o.x, wy0 = o.y, wasPier = onPierNow(o); o.x += o.vx*dt; o.y += o.vy*dt;
   if (o.bike && (anyRoomAt(o.x, o.y) || inHomeBuilding(o))){ o.x = wx0; o.y = wy0; o.vx = o.vy = 0; if (time > (o.bike.nagT || 0)){ o.bike.nagT = time + 3; coach('🚲 Get off your bike to go inside (tap Get off)', 2.5); } }
@@ -24215,7 +24221,7 @@ let fpPitch = 0, fpEye = .1, camAir = 0, fx2 = 1, fz2 = 0;   // camAir: how high
 function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
   const follow = camFollows() || kind === 'race' || kind === 'pool' || kind === 'title';
   camHead = camMode === 'first' ? heading : !camInit ? heading : follow && camFollowOK && time > camHoldT ? lerpAngle(camHead, heading, Math.min(1, dt*(kind === 'car' ? 3.2 : 2.2))) : (!follow && kind === 'ocean' && ocean?.tapGoal && !ptr.down && time > camHoldT && camMode !== 'top') ? lerpAngle(camHead, heading, Math.min(1, dt*1.15)) : camHead;
-  if (!follow && !paused && !gameArrows() && !ocean?.turning) camHead += ((keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0))*1.7*dt;   // (the arrow keys turn the camera, except in mini golf and pickleball, or when already pivoting in place)
+  if (!follow && !paused && !gameArrows() && !(ocean?.onLand && !ocean.bike && !ocean.skating && !ocean.car && !ocean.vehicle && !ocean.workout)) camHead += ((keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0))*1.7*dt;   // (on foot, walkStep turns body & camera together; in water/bikes/skates arrows turn the camera)
   if (!ptr.down && time > camHoldT && kind === 'ocean' && (ocean?.onLand || ocean?.landJump) && Math.hypot(ocean.vx || 0, ocean.vy || 0) > .8*METERS){
     if (camPitch < -.55) camPitch = lerp(camPitch, -.25, Math.min(1, dt*2.4));
     else if (camPitch > .85) camPitch = lerp(camPitch, .45, Math.min(1, dt*2.4));

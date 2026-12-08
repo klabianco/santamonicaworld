@@ -185,7 +185,8 @@ export const BARNEYS_BEANERY = {
     duct.position.set(...P3((front + back) / 2, (T0 + T1) / 2, y1 - .42));
     ig.add(duct);
 
-    const mezStart = Math.max(18.5, D - 6.8);
+    const mezStart = r.mezStart || Math.max(18.5, D - 6.8);
+    const mezH = r.mezH || 3.15;
     for (let d = 2.0; d < D - .8; d += 2.6) {
       const bm = new THREE.Mesh(new THREE.BoxGeometry(.22, .28, W - .08), beamMat);
       bm.position.set(...P3(S(d), (T0 + T1) / 2, y1 - .16));
@@ -305,8 +306,8 @@ export const BARNEYS_BEANERY = {
       addSeatST(S(d), T1 - 1.93, y0 + .77, 0, 1, 0, 0, 0, openStoreHere);
     }
 
-    // 6. ZONE 1 & 2 (North Wall, d = 1.7..14.8 m): 5 Cozy High-Backed Red-Vinyl Diner Booths with Condiments
-    const boothLimit = Math.min(15.0, D - 2.0);
+    // 6. ZONE 1 & 2 (North Wall, d = 1.7..13.2 m): 4 Cozy High-Backed Red-Vinyl Diner Booths (leaves wide open access to the staircase!)
+    const boothLimit = Math.min(mezStart - 5.1, D - 2.0);
     for (let d = 1.7; d + 1.9 < boothLimit; d += 2.45) {
       B(d, d + .52, T0 + .12, T0 + 1.56, 0, .46, RED);
       B(d, d + .17, T0 + .12, T0 + 1.56, .46, 1.14, RED);
@@ -378,49 +379,119 @@ export const BARNEYS_BEANERY = {
       }
     }
 
-    // 8. Architectural 2nd-Floor Timber Mezzanine Overlook (d = mezStart..D, y = 3.15 m) framing the grand Kress height!
+    // 8. Walkable 2nd-Floor Timber Mezzanine Overlook + Grand Staircase (d = mezStart-4.8 .. D, y = 3.15 m)!
     if (D >= 20 && H >= 4.8) {
-      const mezY = y0 + 3.15, mezD = D - mezStart - .15;
-      // Mezzanine floor deck + heavy oak fascia beam + 2 support columns framing the pool hall
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(mezD, .22, W - .08), new THREE.MeshStandardMaterial({ color: BR2, roughness: .82 }));
-      deck.position.set(...P3(S(mezStart + mezD / 2), (T0 + T1) / 2, mezY));
-      ig.add(deck);
-      for (const ct of [T0 + .35, T1 - .35]) {
-        B(mezStart - .10, mezStart + .16, ct - .13, ct + .13, 0, 3.15, DARK_WOOD);
-      }
-      // Black-iron mezzanine balustrade railing + warm wood handrail overlooking the whole dining/bar floor!
+      const mezY = y0 + mezH, mezD = D - mezStart - .15;
+      const stX0 = mezStart - 4.8, stX1 = mezStart + .10, stT0 = T0 + .08, stT1 = T0 + 1.55, stW = stT1 - stT0;
       const railMat = new THREE.MeshStandardMaterial({ color: IRN, roughness: .45, metalness: .55 });
-      const topRail = new THREE.Mesh(new THREE.BoxGeometry(.10, .07, W - .12), new THREE.MeshStandardMaterial({ color: BR, roughness: .65 }));
-      topRail.position.set(...P3(S(mezStart + .06), (T0 + T1) / 2, mezY + 1.06));
+      const woodMat = new THREE.MeshStandardMaterial({ color: BR, roughness: .7 });
+      const darkWoodMat = new THREE.MeshStandardMaterial({ color: BR2, roughness: .82 });
+
+      // Grand walkable 15-step wooden staircase along the North wall leading right up to the 2nd floor!
+      const nSteps = 15;
+      for (let i = 0; i < nSteps; i++) {
+        const u0 = i / nSteps, u1 = (i + 1) / nSteps;
+        const sd0 = stX0 + u0 * (stX1 - stX0), sd1 = stX0 + u1 * (stX1 - stX0);
+        const sy = y0 + u1 * mezH;
+        const step = new THREE.Mesh(new THREE.BoxGeometry(sd1 - sd0 + .04, .18, stW), woodMat);
+        step.position.set(...P3(S((sd0 + sd1) / 2), (stT0 + stT1) / 2, sy - .08));
+        ig.add(step);
+      }
+      // Solid timber stair stringer + sloped black-iron handrail along the open inner edge of the stairs
+      const stLen = Math.hypot(stX1 - stX0, mezH), stPitch = Math.atan2(mezH, stX1 - stX0);
+      const stringer = new THREE.Mesh(new THREE.BoxGeometry(stLen, .26, .10), darkWoodMat);
+      stringer.position.set(...P3(S((stX0 + stX1) / 2), stT1, y0 + mezH / 2 - .10));
+      stringer.rotation.z = inw > 0 ? stPitch : -stPitch;
+      ig.add(stringer);
+      const stRail = new THREE.Mesh(new THREE.BoxGeometry(stLen, .06, .07), woodMat);
+      stRail.position.set(...P3(S((stX0 + stX1) / 2), stT1, y0 + mezH / 2 + .92));
+      stRail.rotation.z = inw > 0 ? stPitch : -stPitch;
+      ig.add(stRail);
+      for (let i = 0; i <= 7; i++) {
+        const u = i / 7, sd = stX0 + u * (stX1 - stX0), sy = y0 + u * mezH;
+        const p = new THREE.Mesh(new THREE.BoxGeometry(.04, .96, .04), railMat);
+        p.position.set(...P3(S(sd), stT1, sy + .45));
+        ig.add(p);
+      }
+      // Glowing '↗ 2ND FLOOR MEZZANINE' directional sign right at the foot of the stairs!
+      const upTex = canvasTex(384, 96, (x, w, h) => {
+        x.fillStyle = '#1b4d2e'; x.fillRect(0, 0, w, h);
+        x.strokeStyle = '#ffe49e'; x.lineWidth = 5; x.strokeRect(5, 5, w - 10, h - 10);
+        x.fillStyle = '#ffe49e'; x.font = '900 30px Nunito, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.fillText('↗ 2ND FLOOR MEZZANINE', w / 2, h / 2 + 2);
+      }, false);
+      const upSign = new THREE.Mesh(new THREE.PlaneGeometry(1.45, .36), new THREE.MeshBasicMaterial({ map: upTex }));
+      upSign.rotation.y = inw > 0 ? -Math.PI / 2 : Math.PI / 2;
+      upSign.position.set(...P3(S(stX0 - .06), (stT0 + stT1) / 2, y0 + 2.38));
+      ig.add(upSign);
+
+      // Walkable 2nd-floor mezzanine deck (top surface flush at y0 + mezH) + support columns
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(mezD, .20, W - .08), darkWoodMat);
+      deck.position.set(...P3(S(mezStart + mezD / 2), (T0 + T1) / 2, mezY - .10));
+      ig.add(deck);
+      const mezFloor = new THREE.Mesh(new THREE.PlaneGeometry(mezD - .06, W - .12), new THREE.MeshStandardMaterial({ map: floorTex, roughness: .72, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      mezFloor.rotation.x = -Math.PI / 2;
+      mezFloor.position.set(...P3(S(mezStart + mezD / 2), (T0 + T1) / 2, mezY + .012));
+      ig.add(mezFloor);
+      for (const ct of [stT1 + .15, T1 - .35]) {
+        B(mezStart - .10, mezStart + .16, ct - .12, ct + .12, 0, mezH - .15, DARK_WOOD);
+      }
+      // Black-iron balustrade railing overlooking the main hall (leaves clean open landing at the top of the stairs: T0..stT1!)
+      const rT0 = stT1 + .05, rT1 = T1 - .10;
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(.10, .07, rT1 - rT0), woodMat);
+      topRail.position.set(...P3(S(mezStart + .06), (rT0 + rT1) / 2, mezY + 1.02));
       ig.add(topRail);
-      for (let t = T0 + .25; t < T1 - .2; t += .28) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(.035, .96, .035), railMat);
-        post.position.set(...P3(S(mezStart + .06), t, mezY + .55));
+      for (let t = rT0; t <= rT1; t += .28) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(.035, .98, .035), railMat);
+        post.position.set(...P3(S(mezStart + .06), t, mezY + .51));
         ig.add(post);
       }
-      // Upstairs mezzanine tables & glowing warm bar sconces visible from below!
-      for (const mt of [T0 + 1.4, (T0 + T1) / 2, T1 - 1.4]) {
-        const tbl = new THREE.Mesh(new THREE.BoxGeometry(.82, .06, .82), new THREE.MeshStandardMaterial({ color: BR, roughness: .7 }));
-        tbl.position.set(...P3(S(mezStart + 1.4), mt, mezY + .86)); ig.add(tbl);
+      // Upstairs sit-able mezzanine balcony cocktail tables & chairs overlooking the entire bar & pool hall!
+      for (const mt of [stT1 + 1.35, (stT1 + T1) / 2 + .55, T1 - 1.15]) {
+        if (mt > T1 - .7) continue;
+        const md = mezStart + 2.3;
+        const tbl = new THREE.Mesh(new THREE.BoxGeometry(.84, .06, .84), woodMat);
+        tbl.position.set(...P3(S(md), mt, mezY + .76)); ig.add(tbl);
         const ped = new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, .74, 8), railMat);
-        ped.position.set(...P3(S(mezStart + 1.4), mt, mezY + .48)); ig.add(ped);
+        ped.position.set(...P3(S(md), mt, mezY + .38)); ig.add(ped);
+        for (const ds of [-.58, .58]) {
+          const seat = new THREE.Mesh(new THREE.BoxGeometry(.38, .06, .38), new THREE.MeshStandardMaterial({ color: RED, roughness: .5 }));
+          seat.position.set(...P3(S(md + ds), mt, mezY + .45)); ig.add(seat);
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .44, 6), railMat);
+          leg.position.set(...P3(S(md + ds), mt, mezY + .22)); ig.add(leg);
+          addSeatST(S(md + ds), mt, mezY + .48, -ds * inw, 0, 0, 0, 0, openStoreHere);
+        }
         const lamp = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), bulbMat);
-        lamp.position.set(...P3(S(mezStart + 1.4), mt, y1 - .42)); ig.add(lamp);
+        lamp.position.set(...P3(S(md), mt, y1 - .38)); ig.add(lamp);
       }
-      // Large oversized sports screen hanging from the mezzanine front fascia overlooking the entire main dining hall!
+      // Warm overhead mezzanine light strip + classic upstairs 'ROUTE 66 LOUNGE' neon sign on the back wall!
+      quad(glow, P3(S(mezStart + 1.1), T0 + 1.1, y1 - .06), P3(S(mezStart + 1.5), T0 + 1.1, y1 - .06), P3(S(mezStart + 1.5), T1 - 1.1, y1 - .06), P3(S(mezStart + 1.1), T1 - 1.1, y1 - .06), 0xffe4a8);
+      quad(glow, P3(S(D - 1.4), T0 + 1.1, y1 - .06), P3(S(D - 1.0), T0 + 1.1, y1 - .06), P3(S(D - 1.0), T1 - 1.1, y1 - .06), P3(S(D - 1.4), T1 - 1.1, y1 - .06), 0xffe4a8);
+      const mezNeonTex = canvasTex(640, 160, (x, w, h) => {
+        x.fillStyle = '#180d0b'; x.fillRect(0, 0, w, h);
+        x.strokeStyle = '#2ef2ff'; x.lineWidth = 6; x.beginPath(); x.roundRect(10, 10, w - 20, h - 20, 20); x.stroke();
+        x.shadowColor = '#ffd23f'; x.shadowBlur = 14;
+        x.fillStyle = '#ffe999'; x.font = '900 44px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.fillText('★ 2ND FLOOR LOUNGE · ROUTE 66 ★', w / 2, h / 2 + 2);
+      }, false);
+      const mezNeon = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(4.6, W - 1.2), 1.05), new THREE.MeshBasicMaterial({ map: mezNeonTex }));
+      mezNeon.rotation.y = inw > 0 ? -Math.PI / 2 : Math.PI / 2;
+      mezNeon.position.set(...P3(S(D - .14), (T0 + T1) / 2, mezY + 1.65));
+      ig.add(mezNeon);
+      // Large oversized sports screen hanging over the right half of the mezzanine fascia (doesn't block balcony view!)
       const bigTex = canvasTex(512, 256, (x, w, h) => {
         x.fillStyle = '#113a21'; x.fillRect(0, 0, w, h);
         x.strokeStyle = 'rgba(255,255,255,.45)'; x.lineWidth = 4; x.strokeRect(20, 20, w - 40, h - 70);
         for (let lx = 60; lx < w - 50; lx += 44) { x.beginPath(); x.moveTo(lx, 20); x.lineTo(lx, h - 50); x.stroke(); }
         x.fillStyle = 'rgba(0,0,0,.82)'; x.fillRect(0, h - 50, w, 50);
-        x.fillStyle = '#ffd23f'; x.font = '900 26px Nunito, sans-serif'; x.textAlign = 'left'; x.fillText('GAME DAY AT BARNEY\'S', 18, h - 17);
+        x.fillStyle = '#ffd23f'; x.font = '900 26px Nunito, sans-serif'; x.textAlign = 'left'; x.fillText("GAME DAY AT BARNEY'S", 18, h - 17);
         x.fillStyle = '#7dffb3'; x.font = '800 20px Nunito, sans-serif'; x.textAlign = 'right'; x.fillText('LIVE HD', w - 18, h - 18);
       }, false);
-      const bigFrame = new THREE.Mesh(new THREE.BoxGeometry(.10, 1.32, 2.48), railMat);
-      bigFrame.position.set(...P3(S(mezStart - .04), (T0 + T1) / 2, mezY + .45)); ig.add(bigFrame);
-      const bigSc = new THREE.Mesh(new THREE.PlaneGeometry(2.34, 1.18), new THREE.MeshBasicMaterial({ map: bigTex }));
+      const bigFrame = new THREE.Mesh(new THREE.BoxGeometry(.10, 1.15, 2.2), railMat);
+      bigFrame.position.set(...P3(S(mezStart - .06), (rT0 + rT1) / 2, mezY + 1.85)); ig.add(bigFrame);
+      const bigSc = new THREE.Mesh(new THREE.PlaneGeometry(2.06, 1.02), new THREE.MeshBasicMaterial({ map: bigTex }));
       bigSc.rotation.y = inw > 0 ? -Math.PI / 2 : Math.PI / 2;
-      bigSc.position.set(...P3(S(mezStart - .10), (T0 + T1) / 2, mezY + .45)); ig.add(bigSc);
+      bigSc.position.set(...P3(S(mezStart - .12), (rT0 + rT1) / 2, mezY + 1.85)); ig.add(bigSc);
     }
 
     // 9. Signature Glowing Multi-Color Roadhouse Neon Marquee on Back Wall

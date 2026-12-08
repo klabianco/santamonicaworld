@@ -1401,7 +1401,8 @@ function wantHeading(){ const s = moveInput(); camFollowOK = s.m < .15 || Math.a
     const bodyRel = !stick.active && mode === 'ocean' && !!ocean?.onLand && !ocean.bike && !ocean.skating && !ocean.car && !ocean.vehicle && !gameArrows();
     const base = bodyRel ? ocean.ang : camHead;
     const back = bodyRel && s.y < -.5 && Math.abs(s.x) < .5;
-    return { ang: base + Math.atan2(s.x, s.y), m: s.m, back, bodyRel };
+    const strafe = bodyRel && Math.abs(s.x) > .5 && Math.abs(s.y) < .5 ? Math.sign(s.x) : 0;
+    return { ang: base + Math.atan2(s.x, s.y), m: s.m, back, strafe, bodyRel };
   }
   if (mode === 'ocean' && ocean?.onLand && ocean.tapGoal && !ocean.car && !ocean.vehicle && !ocean.workout && !ocean.sitting && !ocean.sleeping && !ocean.bison){
     const g = ocean.tapGoal, dx = g.x - ocean.x, dy = g.y - ocean.y, d = Math.hypot(dx, dy);
@@ -4181,10 +4182,11 @@ function steepStop(o, x0, y0){
   o.x = x0; o.y = y0; o.vx = o.vy = 0; }
 function walkStep(o, dt){
   o.jumpY = 0; o.jumpV = 0;   // on your feet, never mid-leap
-  const w = wantHeading(), walking = !!w, backing = !!(w && w.back);
+  const w = wantHeading(), walking = !!w, backing = !!(w && w.back), strafing = w?.strafe || 0;
   const turnArrow = !paused && !gameArrows() && !stick.active && !o.bike && !o.skating && !o.workout && !o.sleeping && o.sitting == null && !o.bison && !o.climb ? ((keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0)) : 0;
   o.turning = !walking ? turnArrow : 0;
   o.backing = backing;
+  o.strafing = strafing;
   if (turnArrow){
     const dAng = turnArrow*(walking ? 1.85 : 2.05)*dt;
     o.ang += dAng;
@@ -4198,7 +4200,7 @@ function walkStep(o, dt){
     o.ang += clamp(angDiff(w.ang, o.ang), -(o.bike ? 2.6 : 6)*dt, (o.bike ? 2.6 : 6)*dt);
   }
   const sk = o.skating = !!o.skates && onIce(o);   // (on skates, on the ice: you glide, and it takes a while to stop or turn)
-  const main = o.x > coastX(o.y) || (o.gh ?? 0) > PIER_L.h1 - 1.5, run = main && (diveHeld() || !!w?.run), sp = walking ? (o.bike ? (run ? 400 : 270)*Math.max(.5, w.m) : sk ? ownTop(230)*speedPct()*(run ? 1.5 : 1) : main ? (run ? 330 : 165)*(backing ? .72 : 1) : 120*(backing ? .72 : 1))*w.m*foodSpeed() : 0;   // (out on the pier too)   // (skating: as fast as your swimming gear and XP make you, times the Top speed slider; hold Run for a burst)   // (hold Run on the mainland: about 6.75 m/s; the city is real size)                // about 1.5 m/s (2.75 on the mainland: it's a long way down to the water)
+  const main = o.x > coastX(o.y) || (o.gh ?? 0) > PIER_L.h1 - 1.5, run = main && (diveHeld() || !!w?.run), pace = backing ? .72 : strafing ? .78 : 1, sp = walking ? (o.bike ? (run ? 400 : 270)*Math.max(.5, w.m) : sk ? ownTop(230)*speedPct()*(run ? 1.5 : 1) : main ? (run ? 330 : 165)*pace : 120*pace)*w.m*foodSpeed() : 0;   // (out on the pier too)   // (skating: as fast as your swimming gear and XP make you, times the Top speed slider; hold Run for a burst)   // (hold Run on the mainland: about 6.75 m/s; the city is real size)                // about 1.5 m/s (2.75 on the mainland: it's a long way down to the water)
   if (o.bike){ const v = Math.hypot(o.vx, o.vy)/METERS; o.bike.ph += dt*v*2.4; o.bike.wh += dt*v/.33; if (walking && (o.stepSfx = (o.stepSfx || 0) - dt) <= 0){ o.stepSfx = .5; sfx(1800, .02, 'square', .006); } }
   else if (walking && (o.stepSfx = (o.stepSfx || 0) - dt) <= 0){ o.stepSfx = sk ? .55 : run ? .24 : .38; if (sk) sfx(2600, .3, 'sawtooth', .004, 0, -1800); else sfx(150 + Math.random()*40, .06, 'triangle', .03); }
   const air = sk && o.iceJ; if (air && iceAir(o) <= 0 && time - o.iceJ.t0 > .1){ const n = o.iceJ.spun; o.iceJ = null; sfx(140, .15, 'square', .03); if (n){ heartsAt = time; banner(n >= 3 ? 'Triple axel! 🌟🌟🌟' : n === 2 ? 'Double axel! 🌟🌟' : 'Axel jump! 🌟', n >= 3 ? 'Olympic gold!' : 'Tap Spin in the air to spin more'); } }   // landed
@@ -5259,7 +5261,27 @@ function footFlex(u, on){ if (u.footOn === on) return; u.footOn = on;   // feet:
    bend (more when you run, elbows bent and leaning in), knees bending through the swing and the foot rolling heel to toe; standing still you
    breathe, shift your weight and your arms hang loose. */
 function poseLife(m, o, dt){ const u = m.userData, v = Math.hypot(o.vx || 0, o.vy || 0)/METERS, run = v > 5.5, ph = o.walkPh || 0, sw = Math.sin(ph), moving = o.walking && v > .3;
-  if (moving){ const amp = run ? 1 : .7, bk = !!o.backing; m.position.y += Math.abs(Math.cos(ph))*(run ? .07 : .035) - (run ? .03 : .015); m.rotation.z += bk ? -.03 : run ? .14 : .03;   // (bob; lean forward into a run, upright when backpedaling)
+  u.legs.ll.hp.rotation.y = 0; u.legs.rl.hp.rotation.y = 0;
+  if (moving && o.strafing){
+    // True lateral sidestep: open wide -> plant -> pull trailing foot in (lateral Y hip abduction, zero forward-stride kick)
+    const dir = o.strafing, open = .5 - .5*Math.cos(ph), leadLift = Math.max(0, sw), trailLift = Math.max(0, -sw);
+    const amp = run ? 1.15 : .92;
+    m.position.y += Math.abs(sw)*.024 - .01;
+    m.rotation.x += dir*(-.045 - open*.03);
+    u.body.rotation.x = dir*sw*.06;
+    const leadId = dir > 0 ? 'rl' : 'll', trailId = dir > 0 ? 'll' : 'rl';
+    u.legs[leadId].hp.rotation.y = dir*(.04 + open*.34*amp);
+    u.legs[trailId].hp.rotation.y = -dir*(open*.14*amp);
+    u.legs[leadId].hp.rotation.z = .08 + leadLift*.12;
+    u.legs[trailId].hp.rotation.z = .06 + trailLift*.10;
+    u.legs[leadId].kn.rotation.z = -.12 - leadLift*.38;
+    u.legs[trailId].kn.rotation.z = -.10 - trailLift*.34;
+    u.arms.la.sh.rotation.set(-.18 - open*.12, 0, Math.PI - .06 - sw*.10);
+    u.arms.ra.sh.rotation.set(.18 + open*.12, 0, Math.PI + .06 + sw*.10);
+    u.arms.la.el.rotation.set(0, 0, .36 + open*.14);
+    u.arms.ra.el.rotation.set(0, 0, .36 + open*.14);
+    for (const id of ['ll', 'rl']){ const L = u.legs[id]; for (const ft of [L.ft, L.sh]) if (ft) ft.rotation.set(0, 0, Math.PI/2); }
+  } else if (moving){ const amp = run ? 1 : .7, bk = !!o.backing; m.position.y += Math.abs(Math.cos(ph))*(run ? .07 : .035) - (run ? .03 : .015); m.rotation.z += bk ? -.03 : run ? .14 : .03;   // (bob; lean forward into a run, upright when backpedaling)
     u.body.rotation.x = sw*(run ? .16 : .09);   // (hips and shoulders counter-twist)
     u.arms.la.sh.rotation.set(0, 0, Math.PI - sw*.65*amp); u.arms.ra.sh.rotation.set(0, 0, Math.PI + sw*.65*amp); u.arms.la.sh.rotation.x = -.08; u.arms.ra.sh.rotation.x = .08;
     const eb = run ? 1.35 : .3; u.arms.la.el.rotation.set(0, 0, eb + Math.max(0, -sw)*(run ? .2 : .35)); u.arms.ra.el.rotation.set(0, 0, eb + Math.max(0, sw)*(run ? .2 : .35));   // (elbows bend forward, + is forward: more as each arm swings forward)
@@ -5612,6 +5634,7 @@ function poseWalk(m, ph, moving){
   u.body.rotation.set(0, 0, 0);
   u.arms.la.sh.rotation.set(0, 0, Math.PI - sw*.55); u.arms.ra.sh.rotation.set(0, 0, Math.PI + sw*.55);
   u.arms.la.el.rotation.set(0, 0, .25); u.arms.ra.el.rotation.set(0, 0, .25);
+  u.legs.ll.hp.rotation.y = 0; u.legs.rl.hp.rotation.y = 0;
   u.legs.ll.hp.rotation.z = sw*.55; u.legs.rl.hp.rotation.z = -sw*.55;
   u.legs.ll.kn.rotation.z = -Math.max(0, -sw)*.6; u.legs.rl.kn.rotation.z = -Math.max(0, sw)*.6;
 }

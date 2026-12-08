@@ -25073,25 +25073,33 @@ $('phoneScreen').addEventListener('click', async e => {
   if (act === 'play'){ const m = inbox[+e.target.dataset.i]; if (m) playVoice(m); return; } });
 $('phoneScreen').addEventListener('pointerdown', e => { const b = e.target.closest('[data-talk]'); if (!b) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch(_){} startTalk(friends[+b.dataset.talk], b); });
 for (const ev of ['pointerup', 'pointercancel']) $('phoneScreen').addEventListener(ev, e => { if (e.target.closest('[data-talk]')) stopTalk(); });
-/* ---------- Swimming together: everyone logged in on the website shares one ocean ----------
-   Each swimmer writes where they are to the Realtime Database (ocean/<user id>) a few times a second and listens to everyone
+/* ---------- Playing together: everyone on the website (signed-in AND guests!) shares one live world ----------
+   Each player writes where they are to the Realtime Database (ocean/<key>) a few times a second and listens to everyone
    else's spot through one live stream. Only names and positions are shared, and there's no chat. */
 const RTDB = 'https://testing123-ac9c1.firebaseio.com';
 const others = new Map();                     // user id -> { n, c, x, y, w, a, p, l, g, seen, sx, sy, sw, sa, model, tag }
-let mpSrc = null, mpOn = false, mpSendT = 0, mpLast = '', mpRetryT = 0;
-const mpReady = () => STANDALONE && account && fbAuth && mode === 'ocean';
-// your spot in the shared ocean: one per swimmer (so two iPads on one account still see each other); old games used just the user id
-const mpKey = () => fbAuth ? `${fbAuth.uid}_${account?.sid || 'main'}` : '';
+let mpSrc = null, mpOn = false, mpSendT = 0, mpLast = '', mpRetryT = 0, mpActiveKey = '', mpActiveAuth = false;
+const guestMpKey = 'guest_' + (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).replace(/[^A-Za-z0-9]/g, '').slice(0, 14);
+const guestMpNum = 10 + (Math.random() * 89 | 0);
+const mpReady = () => STANDALONE && mode === 'ocean';
+// your spot in the shared world: signed-in users use <uid>_<sid>; guests use an ephemeral per-tab guest_<id>
+const mpKey = () => (fbAuth && account) ? `${fbAuth.uid}_${account?.sid || 'main'}` : guestMpKey;
+const mpDisplayName = () => { const base = whoName(); return (!fbAuth && base === 'Player') ? `Guest ${guestMpNum}` : base; };
 async function mpConnect(){
   if (mpSrc) return; mpOn = true;
-  let tok; try { tok = await fbToken(); } catch(e){ mpRetryT = 10; mpOn = false; return; }
-  const src = new EventSource(`${RTDB}/ocean.json?auth=${encodeURIComponent(tok)}`); mpSrc = src;
-  const take = (uid, v) => { if (uid === mpKey()) return;
-    // gone, or silent for over a minute: a game that closed without saying goodbye (common on iPad) leaves its spot behind, so don't announce it
-    if (!v || (v.t && Date.now() - v.t > 60000)){ const o = others.get(uid); if (o){ dropOther(o); others.delete(uid); } return; }
+  const useAuth = !!(fbAuth && account), key = mpKey();
+  let q = '';
+  if (useAuth){
+    try { const tok = await fbToken(); q = `?auth=${encodeURIComponent(tok)}`; } catch(e){ mpRetryT = 5; mpOn = false; return; }
+  }
+  mpActiveKey = key; mpActiveAuth = useAuth;
+  const src = new EventSource(`${RTDB}/ocean.json${q}`); mpSrc = src;
+  const take = (uid, v) => { if (uid === mpKey() || uid === mpActiveKey) return;
+    // gone, or silent for over 90 s: a game that closed without saying goodbye leaves its spot behind, so don't announce it
+    if (!v || (v.t && Date.now() - v.t > 90000)){ const o = others.get(uid); if (o){ dropOther(o); others.delete(uid); } return; }
     const o = others.get(uid), fresh = !o;
     const n = o || { sx: v.x, sy: v.y, sw: v.w ?? 0, sa: v.a ?? 0 }; Object.assign(n, v, { seen: performance.now() }); others.set(uid, n);
-    if (fresh && v.n && mode === 'ocean') banner(`${v.n} is here too!`, v.l ? 'Look for their name tag' : 'Look for their name in the water'); };
+    if (fresh && v.n && mode === 'ocean') banner(`${v.n} is here too!`, v.l ? 'Look for their green name tag' : 'Look for their name in the water'); };
   const onData = (kind) => e => { let msg; try { msg = JSON.parse(e.data); } catch(_){ return; } if (!msg) return;
     const parts = msg.path.split('/').filter(Boolean);
     if (!parts.length){ if (kind === 'put'){ for (const [uid, o] of others) if (!msg.data || !(uid in msg.data)){ dropOther(o); others.delete(uid); } }
@@ -25099,25 +25107,33 @@ async function mpConnect(){
     else if (parts.length === 1) kind === 'put' ? take(parts[0], msg.data) : take(parts[0], { ...(others.get(parts[0]) || {}), ...msg.data });
     else { const o = others.get(parts[0]); if (o) take(parts[0], { ...o, [parts[1]]: msg.data }); } };
   src.addEventListener('put', onData('put')); src.addEventListener('patch', onData('patch'));
-  const again = () => { src.close(); if (mpSrc === src) mpSrc = null; mpRetryT = 3; };   // the login token runs out every hour: reconnect with a new one
+  const again = () => { src.close(); if (mpSrc === src) mpSrc = null; mpRetryT = 3; };   // reconnect cleanly if stream drops or auth refreshes
   src.addEventListener('auth_revoked', again); src.addEventListener('cancel', again); src.onerror = () => { if (src.readyState === 2) again(); };
 }
-function mpSay(body){ return fbToken().then(tok => fetch(`${RTDB}/ocean/${mpKey()}.json?auth=${encodeURIComponent(tok)}`,
-  body ? { method: 'PUT', body: JSON.stringify(body), keepalive: true } : { method: 'DELETE', keepalive: true })).catch(() => {}); }
+function mpSay(body, keyOverride, authOverride){
+  const key = keyOverride || mpActiveKey || mpKey();
+  if (!key) return Promise.resolve();
+  const useAuth = authOverride !== undefined ? authOverride : (key === guestMpKey ? false : !!(fbAuth && account));
+  const opts = body ? { method: 'PUT', body: JSON.stringify(body), keepalive: true } : { method: 'DELETE', keepalive: true };
+  if (useAuth) return fbToken().then(tok => fetch(`${RTDB}/ocean/${key}.json?auth=${encodeURIComponent(tok)}`, opts)).catch(() => {});
+  return fetch(`${RTDB}/ocean/${key}.json`, opts).catch(() => {});
+}
 function mpLeave(){
-  if (mpSrc){ mpSrc.close(); mpSrc = null; } if (mpOn && fbAuth) mpSay(null); mpOn = false; mpLast = '';
+  const prevKey = mpActiveKey, prevAuth = mpActiveAuth;
+  if (mpSrc){ mpSrc.close(); mpSrc = null; } if (mpOn && prevKey) mpSay(null, prevKey, prevAuth); mpOn = false; mpLast = ''; mpActiveKey = ''; mpActiveAuth = false;
   for (const o of others.values()) dropOther(o); others.clear(); }
 addEventListener('pagehide', () => { if (mpOn) mpLeave(); });
 function mpTick(dt){
   if (!mpReady()){ if (mpOn || mpSrc) mpLeave(); return; }
+  if (mpActiveKey && mpActiveKey !== mpKey()){ mpLeave(); }   // signed in or switched player: drop old guest/swimmer key and reconnect cleanly
   if (!mpSrc){ if ((mpRetryT -= dt) <= 0) mpConnect(); return; }
   const step = others.size > 20 ? 1.2 : others.size > 8 ? .5 : .2;   // ease off in a crowd so RTDB stays fast
   if ((mpSendT -= dt) > 0) return; mpSendT = step;
   const o = ocean, m = player; if (!m) return;
-  const me = { n: (leagueBadge() + whoName()).slice(0, 20),   // your league badge shows on your name tag
+  const me = { n: (leagueBadge() + mpDisplayName()).slice(0, 20),   // your league badge shows on your name tag
     c: curChar().id, g: LOOK_GEAR.filter(id => hasGear(id)).join(',').slice(0, 60),
     x: Math.round(o.x), y: Math.round(o.y), w: +m.position.y.toFixed(2), a: +o.ang.toFixed(2), p: +m.rotation.z.toFixed(2),
-    l: o.workout?.k === 'sit' ? 4 : o.onShip ? 2 : o.onBoat ? 3 : o.onLand ? 1 : 0, d: +(o.depth || 0).toFixed(2),
+    l: o.workout?.k === 'sit' ? 4 : o.onShip ? 2 : o.onBoat ? 3 : (o.onLand || o.landJump) ? 1 : 0, d: +(o.depth || 0).toFixed(2),
     wr: ['shirt', 'shoes', 'shades'].map(k => save.wear?.[k] || '').concat(save.pet && !save.pet.atHome ? [`dog:${save.pet.breed}:${(save.pet.collar || '#e53935').replace('#','')}:${(save.pet.name || '').slice(0, 12)}`] : []).join('|').slice(0, 80), sf: o.surfing && !o.onLand && !o.vehicle && !o.ride ? 1 : 0,
     ac: (o.car ? `car:${o.car.color}:${(+o.car.h || 0).toFixed(2)}` : o.vehicle ? `veh:${o.vehicle}` : o.sleeping ? 'sleep' : o.skating ? 'skate' : o.bike?.scooter ? `scoot:${o.bike.scooter}` : o.bike ? `bike:${o.bike.color}` : o.workout?.k === 'slide' ? `slide:${(o.workout.pitch || 0).toFixed(2)}:${o.workout.armsUp ? 1 : 0}` : o.workout?.k === 'mbar' ? `mbar:${o.workout.gripL >= 0 ? 1 : 0}:${o.workout.gripR >= 0 ? 1 : 0}:${(o.workout.theta || 0).toFixed(2)}` : o.workout?.k === 'swing' ? `swing:${(o.workout.theta || 0).toFixed(2)}` : (o.workout?.k === 'hbar' || o.workout?.k === 'rings') ? `pull:${(o.workout.pull || 0).toFixed(2)}` : o.jetOn ? 'fly' : o.glide && o.jumpY > 0 ? 'glide' : o.dancing && !o.walking ? 'dance' : '').slice(0, 40) };
   { const rd = rideTagOf(o.workout); if (rd) me.rd = rd; }   // (on a ride: which ride, your seat and which go round, so everyone sees you in your seat)
@@ -25173,13 +25189,14 @@ function drawOthers(t){
   let keep = null;
   if (others.size > 25 && ocean){ keep = new Set([...others.entries()].sort((a, b) => Math.hypot(a[1].x - ocean.x, a[1].y - ocean.y) - Math.hypot(b[1].x - ocean.x, b[1].y - ocean.y)).slice(0, 25).map(([k]) => k)); }
   for (const [uid, o] of others){
-    if (performance.now() - o.seen > 15000 || (o.t && Date.now() - o.t > 60000)){ dropOther(o); others.delete(uid); continue; }   // gone quiet: they closed the game
+    if (performance.now() - o.seen > 20000 || (o.t && Date.now() - o.t > 90000)){ dropOther(o); others.delete(uid); continue; }   // gone quiet: they closed the game
     if (keep && !keep.has(uid)){ dropOther(o); continue; }
     if (!o.model || o.kind !== o.c){ dropOther(o); o.model = buildModel(o.c || 'swimmer'); o.model.rotation.order = 'YZX'; o.kind = o.c; oceanWorld.add(o.model);
-      o.tag = sprite(playerTagTex(o.n || 'Player'), 1.55, .36); o.tag.visible = o.c !== 'swimmer'; oceanWorld.add(o.tag); }
+      o.tagName = o.n || 'Player'; o.tag = sprite(playerTagTex(o.tagName), 1.55, .36); o.tag.visible = true; oceanWorld.add(o.tag); }
+    else if (o.tag && o.tagName !== (o.n || 'Player')){ o.tagName = o.n || 'Player'; o.tag.material.map?.dispose?.(); o.tag.material.map = playerTagTex(o.tagName); o.tag.material.needsUpdate = true; }
     const k = .18, moving = Math.hypot(o.x - o.sx, o.y - o.sy) > 1.5;   // glide toward the latest spot between updates
     o.sx += (o.x - o.sx)*k; o.sy += (o.y - o.sy)*k; o.sw += ((o.w ?? 0) - o.sw)*k; o.sa = lerpAngle(o.sa, o.a ?? 0, k);
-    const m = o.model, u = m.userData; m.visible = true; u.shirtTag = o.n || 'Player'; if (o.tag) o.tag.visible = u.kind !== 'swimmer';
+    const m = o.model, u = m.userData; m.visible = true; u.shirtTag = o.n || 'Player'; if (o.tag) o.tag.visible = true;
     m.position.set(o.sx*U, o.sw, o.sy*U); m.rotation.set(0, -o.sa, o.p ?? 0);
     { const gear = (o.g || '').split(','), [shirt, shoes, shades, petTok] = (o.wr || '').split('|'); u.otherWear = { shirt: shirt || null, shoes: shoes || null, shades: shades || null }; showGear(m, id => gear.includes(id), o.l === 1 || o.l === 4, u.otherWear);
       if (petTok && petTok.startsWith('dog:')){

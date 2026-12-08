@@ -20486,11 +20486,11 @@ function promRooms(){   // (worked out once: where each shop's sign, door and ro
     if (big?.jr){ r.jr = true; r.door = t1 - 15.6; r.dw = 1.8; }   // (JOHN REED: the steel doors into the lobby, from the plans)   // (the Apple Store: its doors are the two middle glass bays)   // (the door in the middle, looking straight at the stairs)
     if (big){ let hi = r.floor; for (let d = .3; d <= D; d += 1) for (let k = 0; k <= 8; k++) hi = Math.max(hi, landH(fs + inw*d, t0 + (t1 - t0)*k/8)); if (hi > r.floor){ r.door0 = r.floor; r.floor = hi + .02; } }   // (a wide shop on a sloping street: level with its highest corner, so the street doesn't poke through)
     if (r.jr) jrLevels(r);   // (three floors: see buildJohnReed)
-    if (big?.mez){   // Barney's Beanery: walkable 2nd-floor mezzanine balcony & north-wall staircase!
-      const y = r.floor, W = r.t1 - r.t0, mezStart = Math.max(18.5, r.D - 6.8);
+    if (big?.mez){   // Barney's Beanery: walkable 2nd-floor pool hall & lounge (stairs on south wall past booths!)
+      const y = r.floor, W = r.t1 - r.t0, mezStart = Math.max(17.6, r.D - 8.4);
       r.mez = true; r.mainLv = 0; r.mezStart = mezStart; r.mezH = 3.15;
-      r.lvs = [{ y, ceil: 3.02, holes: [] }, { y: y + 3.15, ceil: 2.72, holes: [[-1, mezStart, -1, W + 2]] }];
-      r.stairs = [{ x0: mezStart - 4.8, x1: mezStart + .15, y0: W - 1.85, y1: W - .25, ha: y, hb: y + 3.15 }];
+      r.lvs = [{ y, ceil: 3.02, holes: [] }, { y: y + 3.15, ceil: 2.75, holes: [[-1, mezStart, -1, W + 2]] }];
+      r.stairs = [{ x0: mezStart - 4.8, x1: mezStart + .15, y0: .25, y1: 1.85, ha: y, hb: y + 3.15 }];
     }
     if (big?.down && D > 12){ const yB = r.floor - 4.5; r.down = { yB, d0: D/2 - 3.3, d1: D/2 + 3.3, tm: (t0 + t1)/2, hw: 1.2, o0: D/2 - 3.3, o1: D/2 + 4.5, ow: 3 }; }   // the staircase down, in the middle of the store
     return r; };

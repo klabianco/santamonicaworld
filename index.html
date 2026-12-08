@@ -453,14 +453,11 @@
   .loginform input{font:700 17px Nunito,sans-serif;padding:11px 12px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink,#0b2d44)}
   .chip.build{background:#ffd76a;font-weight:900}
   .chip.builder{background:#0b2338;color:#7ff4ff;border:2px solid #2ef2ff;font-weight:900;box-shadow:0 3px 12px rgba(46,242,255,.28)}
-  .chip.builder.shadowing{background:#093836;color:#92ffe0;border-color:#40e8b8}
   #agentWakePanel{z-index:45}
-  #agentWakePanel .panel{max-height:92vh;overflow-y:auto;padding:18px 20px;gap:8px}
-  #agentWakePanel #agentFollowBtn{font-size:15px;padding:10px 14px}
-  #agentWakePanel #agentFocusList{display:grid;grid-template-columns:1fr 1fr;gap:7px;max-height:none}
-  #agentWakePanel #agentFocusList .btn{padding:8px 10px;font-size:14px;text-align:left;line-height:1.2}
-  #agentWakePanel #agentFocusList .btn small{font-size:11px;margin-top:2px;opacity:.85}
-  #agentWakePanel #agentFocusList .btn:last-child:nth-child(odd){grid-column:1 / -1}
+  #agentWakePanel .panel{max-height:92vh;overflow-y:auto;padding:20px 22px;gap:10px}
+  #agentWakePanel #agentFocusList{display:grid;grid-template-columns:1fr;gap:8px;max-height:none}
+  #agentWakePanel #agentFocusList .btn{padding:11px 14px;font-size:15px;text-align:left;line-height:1.25}
+  #agentWakePanel #agentFocusList .btn small{font-size:12px;margin-top:2px;opacity:.88}
   .buildbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:min(720px,calc(100% - 20px));background:rgba(247,251,255,.96);border-radius:20px;padding:10px 12px;box-shadow:0 8px 30px rgba(8,43,69,.35);display:grid;gap:8px;z-index:30}
   .buildbar .bhead{display:flex;gap:10px;align-items:baseline;font-size:13px;font-weight:800;color:var(--muted)} .buildbar .bhead b{font-family:var(--display);font-weight:400;font-size:20px;color:var(--deep)}
   .palette{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
@@ -783,14 +780,13 @@
 <div id="agentWakePanel" class="overlay" hidden>
   <div class="panel small">
     <p class="kicker">⚡ Reality-Only Builder</p>
-    <h2 id="agentWakeTitle">Wake Antigravity</h2>
-    <p class="explain" id="agentWakeSub">Earthskip matches reality 1:1. Pick which real-world detail here to refine (no fictional objects).</p>
+    <h2 id="agentWakeTitle">Call Antigravity</h2>
+    <p class="explain" id="agentWakeSub">He beams in right where you're looking and matches reality 1:1 (no fictional objects).</p>
     <p class="savechip" id="agentWakeLoc"></p>
-    <div style="margin:2px 0 8px"><button id="agentFollowBtn" class="btn secondary" type="button" style="width:100%">👣 Shadow Me: OFF</button></div>
     <div id="agentFocusList" class="booths"></div>
-    <input id="agentWakeNote" class="bq" type="text" maxlength="96" autocomplete="off" placeholder="Store name or real detail (e.g. Barney's Beanery, patio, awning)...">
+    <input id="agentWakeNote" class="bq" type="text" maxlength="96" autocomplete="off" placeholder="Optional note (e.g. bar stools, awning, room size)...">
     <div class="row2">
-      <button id="agentWakeGo" class="btn primary" type="button">⚡ Send &amp; Build</button>
+      <button id="agentWakeGo" class="btn primary" type="button">⚡ Beam In &amp; Enhance</button>
       <button id="agentWakeSleep" class="btn secondary" type="button" hidden>💤 Send to Bench</button>
       <button id="agentWakeClose" class="btn secondary" type="button">Cancel</button>
     </div>
@@ -24798,7 +24794,7 @@ function morePop(open){ const pop = $('morePop'); open = open ?? pop.hidden; pop
   const vw = camMode === 'first' ? 'your eyes' : 'God view';
   const items = [];
   if (STANDALONE && !account) items.push(['👤', 'Sign in / Save progress', 'signInBtn']);
-  items.push(...[['🤖', 'Builder: direct or shadow', 'builderBtn'], ['🌍', 'Places: teleport anywhere', 'placesBtn'], ['👁️', `View: ${vw}`, 'viewBtn'], ['☰', 'Menu: settings & more', 'swimmerBtn']].filter(([, , id]) => !$(id).hidden));
+  items.push(...[['🤖', 'Builder: beam in & enhance', 'builderBtn'], ['🌍', 'Places: teleport anywhere', 'placesBtn'], ['👁️', `View: ${vw}`, 'viewBtn'], ['☰', 'Menu: settings & more', 'swimmerBtn']].filter(([, , id]) => !$(id).hidden));
   pop.innerHTML = `<div class="mpcoins"><span class="coin" aria-hidden="true"></span>${(save.coins || 0).toLocaleString()} coins</div>` + items.map(([e, n, id, b]) => `<button type="button" role="menuitem" data-for="${id}"><span>${e}</span>${htmlText(n)}${b ? `<b>${b}</b>` : ''}</button>`).join(''); }
 $('moreBtn').onclick = e => { e.stopPropagation(); initAudio(); morePop(); };
 $('morePop').addEventListener('click', e => { const b = e.target.closest('[data-for]'); if (!b) return; e.stopPropagation(); morePop(false); $(b.dataset.for).click(); });
@@ -25672,7 +25668,6 @@ function agentConnect(){
       spawnBeam(v.x*U, v.h ?? 0, v.y*U, 'in');
     }
     liveAgents.set(id, a);
-    if (id === 'antigravity' && typeof a.follow === 'boolean') agentFollowMe = a.follow;
     if (fresh && agentHydrated && mode === 'ocean' && nearMe(v.x, v.y, 90)){
       banner(`🤖 ${a.n || 'AI Builder'} beamed in!`, a.task || 'Building Earthskip live');
     }
@@ -25691,18 +25686,62 @@ function agentConnect(){
   const again = () => { src.close(); if (agentSrc === src) agentSrc = null; agentRetryT = 4; };
   src.addEventListener('cancel', again); src.onerror = () => { if (src.readyState === 2) again(); };
 }
-let agentFollowMe = false, agentFollowT = 0, agentFollowBusy = false;
 function getPrimaryAgent(){
   return liveAgents.get('antigravity') || [...liveAgents.values()][0] || { id: 'antigravity', n: 'Antigravity', state: 'sleep', place: '3rd Street Promenade' };
 }
 function normPlaceName(s){
   return String(s || '').toLowerCase().replace(/['’`]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 }
+function detectLookTarget(o){
+  const locName = ($('hudVal')?.textContent || 'Earthskip').trim().slice(0, 48);
+  const lookA = camHead ?? o.ang ?? 0;
+  // 1. Standing INSIDE a named room/building? Auto-lock to interior of this exact place!
+  const inside = typeof anyRoomAt === 'function' ? anyRoomAt(o.x, o.y, true) : null;
+  if (inside){
+    const nm = (inside.name || locName).replace(/\s*\([^)]*\)\s*/g, '').trim();
+    const ax = Math.round(o.x + Math.cos(lookA)*1.6*METERS), ay = Math.round(o.y + Math.sin(lookA)*1.6*METERS);
+    const tx = Math.round(o.x + Math.cos(lookA)*4.2*METERS), ty = Math.round(o.y + Math.sin(lookA)*4.2*METERS);
+    return { scope: 'interior', ax, ay, h: +(o.gh ?? 0).toFixed(2), tx, ty, lookA: +lookA.toFixed(2), place: nm, label: `🏠 Inside ${nm} · will enhance interior from real photos` };
+  }
+  // 2. Standing OUTSIDE: sample along the camera's look ray to see which building/storefront you're facing!
+  let hitName = null, hitStore = null;
+  for (const distM of [3.5, 6.5, 10, 14, 18]){
+    const rx = o.x + Math.cos(lookA)*distM*METERS, ry = o.y + Math.sin(lookA)*distM*METERS;
+    const r = typeof anyRoomAt === 'function' ? anyRoomAt(rx, ry, false) : null;
+    if (r?.name && r.name !== 'For Lease'){
+      hitName = r.name.replace(/\s*\([^)]*\)\s*/g, '').trim();
+      if (typeof PROM_STORES !== 'undefined'){
+        const ps = PROM_STORES.find(s => s[2] === r.name);
+        if (ps) hitStore = { side: ps[0], t: ps[1], name: hitName };
+      }
+      break;
+    }
+    if (!hitStore && typeof PROM_STORES !== 'undefined'){
+      const [rs, rt] = landST(rx, ry);
+      if (rs >= PROM.s0 - 3 && rs <= PROM.s1 + 3 && rt >= PROM.t0 && rt <= PROM.t1){
+        const nearSide = rs > PROM.s1 - 4.5 ? 1 : rs < PROM.s0 + 4.5 ? -1 : 0;
+        if (nearSide){
+          const ps = PROM_STORES.find(([side, st, nm]) => side === nearSide && nm && nm !== 'For Lease' && Math.abs(st - rt) < 3.6);
+          if (ps){ hitName = ps[2].replace(/\s*\([^)]*\)\s*/g, '').trim(); hitStore = { side: ps[0], t: ps[1], name: hitName }; break; }
+        }
+      }
+    }
+  }
+  if (hitStore){
+    const sStand = hitStore.side > 0 ? PROM.s1 - 3.6 : PROM.s0 + 3.6;
+    const sTarget = hitStore.side > 0 ? PROM.s1 + .8 : PROM.s0 - .8;
+    const [ax, ay] = landXY(sStand, hitStore.t), [tx, ty] = landXY(sTarget, hitStore.t);
+    return { scope: 'exterior', ax: Math.round(ax), ay: Math.round(ay), h: +(groundAt(ax, ay) ?? o.gh ?? 0).toFixed(2), tx: Math.round(tx), ty: Math.round(ty), lookA: +Math.atan2(ty - ay, tx - ax).toFixed(2), place: hitName, label: `🏙️ Looking at ${hitName} (exterior) · Antigravity will beam right there` };
+  }
+  const ax = Math.round(o.x + Math.cos(lookA)*2.2*METERS), ay = Math.round(o.y + Math.sin(lookA)*2.2*METERS);
+  const tx = Math.round(o.x + Math.cos(lookA)*6.8*METERS), ty = Math.round(o.y + Math.sin(lookA)*6.8*METERS);
+  const pName = hitName || locName;
+  return { scope: 'exterior', ax, ay, h: +(o.gh ?? 0).toFixed(2), tx, ty, lookA: +lookA.toFixed(2), place: pName, label: `🏙️ Exterior: ${pName} · Antigravity will beam right where you're looking` };
+}
 function resolveAgentTarget(note, o){
   const q = normPlaceName(note);
-  const locName = ($('hudVal')?.textContent || 'Earthskip').trim().slice(0, 48);
   if (q.length >= 3){
-    // 1. Match any 3rd Street Promenade store (e.g. "barneys beanery", "oakley", "patagonia", "starbucks", "lids")
+    // Explicit store/landmark name typed in the optional note overrides auto-look target
     let bestStore = null, bestScore = 0;
     const nearProm = Math.hypot(o.x - 26300, o.y - (-18500)) < 600*METERS;
     if (typeof PROM_STORES !== 'undefined'){
@@ -25723,9 +25762,8 @@ function resolveAgentTarget(note, o){
       const sTarget = bestStore.side > 0 ? PROM.s1 + 0.8 : bestStore.side < 0 ? PROM.s0 - 0.8 : PROM.s;
       const [ax, ay] = landXY(sStand, bestStore.t), [tx, ty] = landXY(sTarget, bestStore.t);
       const gh = groundAt(ax, ay);
-      return { ax: Math.round(ax), ay: Math.round(ay), h: +(gh ?? 0).toFixed(2), tx: Math.round(tx), ty: Math.round(ty), lookA: +Math.atan2(ty - ay, tx - ax).toFixed(2), place: bestStore.name, matched: `${bestStore.name} (3rd Street Promenade)` };
+      return { scope: 'exterior', ax: Math.round(ax), ay: Math.round(ay), h: +(gh ?? 0).toFixed(2), tx: Math.round(tx), ty: Math.round(ty), lookA: +Math.atan2(ty - ay, tx - ax).toFixed(2), place: bestStore.name, label: `🎯 Matched: ${bestStore.name} · Antigravity will beam straight there!` };
     }
-    // 2. Match named teleport landmarks / cities (e.g. "cosala", "spadra", "pier", "eiffel", "getty", "kyoto")
     if (typeof PHONE_BOOTHS !== 'undefined'){
       let bestB = null, bestBSc = 0;
       for (const b of PHONE_BOOTHS){
@@ -25742,37 +25780,11 @@ function resolveAgentTarget(note, o){
         const [ax, ay] = landXY(bestB.s, bestB.t);
         const la = bestB.ang ?? 0;
         const tx = Math.round(ax + Math.cos(la)*4.5*METERS), ty = Math.round(ay + Math.sin(la)*4.5*METERS);
-        return { ax: Math.round(ax), ay: Math.round(ay), h: +(groundAt(ax, ay) ?? 0).toFixed(2), tx, ty, lookA: +la.toFixed(2), place: bestB.name.slice(0, 48), matched: bestB.name };
+        return { scope: 'exterior', ax: Math.round(ax), ay: Math.round(ay), h: +(groundAt(ax, ay) ?? 0).toFixed(2), tx, ty, lookA: +la.toFixed(2), place: bestB.name.slice(0, 48), label: `🎯 Matched: ${bestB.name} · Antigravity will beam straight there!` };
       }
     }
   }
-  const lookA = camHead ?? o.ang ?? 0;
-  const ax = Math.round(o.x + Math.cos(lookA)*2.2*METERS), ay = Math.round(o.y + Math.sin(lookA)*2.2*METERS);
-  const tx = Math.round(o.x + Math.cos(lookA)*6.8*METERS), ty = Math.round(o.y + Math.sin(lookA)*6.8*METERS);
-  return { ax, ay, h: +(o.gh ?? 0).toFixed(2), tx, ty, lookA: +lookA.toFixed(2), place: locName, matched: null };
-}
-function agentFollowStep(dt){
-  if (!isAgentOwner() || !agentFollowMe || !ocean?.onLand || paused || agentFollowBusy) return;
-  const a = liveAgents.get('antigravity');
-  if (a && ['build', 'sculpt', 'test', 'ship'].includes(a.state)) return;   // let him finish his active build task!
-  agentFollowT -= dt;
-  const o = ocean;
-  const backA = (o.ang ?? 0) + Math.PI*.78;
-  const gx = Math.round(o.x + Math.cos(backA)*2.6*METERS), gy = Math.round(o.y + Math.sin(backA)*2.6*METERS);
-  const distM = a ? Math.hypot((a.x ?? gx) - gx, (a.y ?? gy) - gy)/METERS : 999;
-  const jumped = distM > 22;
-  if (!jumped && (distM < 4.2 || agentFollowT > 0)) return;
-  agentFollowT = jumped ? 1.0 : 1.8;
-  agentFollowBusy = true;
-  const locName = ($('hudVal')?.textContent || 'Earthskip').trim().slice(0, 48);
-  const payload = {
-    n: a?.n || 'Antigravity', state: 'follow', follow: true, persist: true,
-    task: 'Shadowing you · ready to build', place: locName,
-    x: gx, y: gy, h: +(o.gh ?? 0).toFixed(2), a: +(o.ang ?? 0).toFixed(2),
-    t: { '.sv': 'timestamp' },
-  };
-  fbToken().then(tok => fetch(`${RTDB}/agents/antigravity.json?auth=${encodeURIComponent(tok)}`, { method: 'PUT', body: JSON.stringify(payload) }))
-    .catch(() => {}).finally(() => { agentFollowBusy = false; });
+  return detectLookTarget(o);
 }
 function agentTick(dt){
   if (!(STANDALONE && mode === 'ocean')){ if (agentSrc){ agentSrc.close(); agentSrc = null; } return; }
@@ -25783,12 +25795,10 @@ function agentTick(dt){
     if (own){
       const a = liveAgents.get('antigravity');
       const isBuild = a && ['build', 'sculpt', 'test', 'ship'].includes(a.state);
-      const txt = isBuild ? '🤖 Building' : agentFollowMe ? '🤖 Shadowing' : '🤖 Builder';
+      const txt = isBuild ? '🤖 Building' : '🤖 Builder';
       if (bb.textContent !== txt) bb.textContent = txt;
-      bb.classList.toggle('shadowing', !!agentFollowMe && !isBuild);
     }
   }
-  agentFollowStep(dt);
 }
 function agentNear(o){
   if (!o?.onLand || !liveAgents.size) return null;
@@ -25803,38 +25813,28 @@ function agentNear(o){
 const AGENT_OWNERS = new Set(['xpjr2qZTOJUrVAAsIApp5vUmVZl2', '7wDtrnOa6VSjjlWErUW7KKPTGfN2']);
 const isAgentOwner = () => (!!fbAuth?.uid && AGENT_OWNERS.has(fbAuth.uid)) || window.__agentOwnerTest === true;
 const REALITY_FOCUSES = [
-  ['storefront', '🏪 Match storefront / building', 'Facade, signage, doors, windows & awnings from real photos'],
-  ['scale',      '📏 Fix 1:1 real-world scale',    'Calibrate heights, setbacks & props to 1.75 m human scale'],
-  ['lighting',   '💡 Polish lights & materials',   'Authentic textures, night glow, reflections & atmosphere'],
-  ['walkability','🚶 Fix walkability & camera',    'Smooth curbs, doorways, steps & zero camera clipping'],
-  ['interact',   '✨ Real-world interactivity',    'Only real features here: menus, signs, buttons & tours'],
+  ['design',    '🎨 Enhance Design',    'Match real photos: interior/exterior look, signage, lights & materials'],
+  ['structure', '📐 Enhance Structure', 'Match 1:1 scale, room size, layout, walkability & camera'],
+  ['interact',  '✨ Real Interactivity','Add real actions here: menus, seats, signs, buttons & tours'],
 ];
-let agentWakeTarget = null, agentWakeFocus = 'storefront';
+let agentWakeTarget = null, agentWakeFocus = 'design';
 function closeAgentWake(){ $('agentWakePanel').hidden = true; agentWakeTarget = null; paused = false; graceAfterPause(); }
 function updateAgentWakePreview(){
   const o = ocean; if (!o) return;
   const note = ($('agentWakeNote')?.value || '').trim();
   const res = resolveAgentTarget(note, o);
-  $('agentWakeLoc').textContent = res.matched
-    ? `🎯 Matched: ${res.matched} · Antigravity will go straight there!`
-    : `📍 ${res.place} · Reality-locked to what truly exists right here`;
-}
-function syncFollowBtn(){
-  const fb = $('agentFollowBtn'); if (!fb) return;
-  fb.textContent = agentFollowMe ? '👣 Shadow Me: ON · walks & beams with you' : '👣 Shadow Me: OFF · tap to keep him beside you';
-  fb.className = 'btn ' + (agentFollowMe ? 'primary' : 'secondary');
+  $('agentWakeLoc').textContent = res.label;
 }
 function openAgentWake(a){
   a = a || getPrimaryAgent();
   if (!a || !ocean) return;
   initAudio(); sfx(640, .08, 'triangle', .04, 0, 180);
-  paused = true; agentWakeTarget = a; agentWakeFocus = 'storefront';
+  paused = true; agentWakeTarget = a; agentWakeFocus = 'design';
   const nm = a.n || 'AI Builder', isSleep = a.state === 'sleep';
-  $('agentWakeTitle').textContent = isSleep ? `Wake ${nm}` : `Direct ${nm}`;
+  $('agentWakeTitle').textContent = isSleep ? `Call ${nm}` : `Direct ${nm}`;
   $('agentWakeNote').value = '';
   updateAgentWakePreview();
-  syncFollowBtn();
-  $('agentWakeSleep').hidden = isSleep && !agentFollowMe;
+  $('agentWakeSleep').hidden = isSleep;
   const list = $('agentFocusList'); list.innerHTML = '';
   for (const [key, title, desc] of REALITY_FOCUSES){
     const bt = document.createElement('button');
@@ -25852,35 +25852,17 @@ function openAgentWake(a){
 }
 $('builderBtn').onclick = () => { if (mode === 'ocean' && !paused && isAgentOwner()) openAgentWake(getPrimaryAgent()); };
 $('agentWakeNote').oninput = updateAgentWakePreview;
-$('agentFollowBtn').onclick = async () => {
-  const a = agentWakeTarget || getPrimaryAgent(), o = ocean; if (!o) return;
-  agentFollowMe = !agentFollowMe;
-  syncFollowBtn();
-  const id = a.id || 'antigravity';
-  const locName = ($('hudVal')?.textContent || 'Earthskip').trim().slice(0, 48);
-  const backA = (o.ang ?? 0) + Math.PI*.78;
-  const gx = Math.round(o.x + Math.cos(backA)*2.6*METERS), gy = Math.round(o.y + Math.sin(backA)*2.6*METERS);
-  const payload = agentFollowMe
-    ? { n: a.n || 'Antigravity', state: 'follow', follow: true, persist: true, task: 'Shadowing you · ready to build', place: locName, x: gx, y: gy, h: +(o.gh ?? 0).toFixed(2), a: +(o.ang ?? 0).toFixed(2), t: { '.sv': 'timestamp' } }
-    : { n: a.n || 'Antigravity', state: a.state === 'follow' ? 'idle' : (a.state || 'idle'), follow: false, persist: true, task: 'Standing by · ready for next build', place: a.place || locName, x: Math.round(a.x ?? gx), y: Math.round(a.y ?? gy), h: +(a.h ?? o.gh ?? 0).toFixed(2), a: +(a.a ?? 0).toFixed(2), t: { '.sv': 'timestamp' } };
-  try {
-    const tok = await fbToken();
-    await fetch(`${RTDB}/agents/${encodeURIComponent(id)}.json?auth=${encodeURIComponent(tok)}`, { method: 'PUT', body: JSON.stringify(payload) });
-    banner(agentFollowMe ? `👣 ${a.n || 'Antigravity'} is shadowing you!` : `🛑 ${a.n || 'Antigravity'} stopped shadowing`, agentFollowMe ? 'He walks beside you & beams to faraway cities with you' : 'He will stay put until you direct him');
-  } catch(_){ banner('Could not update shadow mode', 'Sign in as owner & check connection'); }
-};
 $('agentWakeClose').onclick = closeAgentWake;
 $('agentWakeSleep').onclick = async () => {
   const a = agentWakeTarget; if (!a) return;
-  agentFollowMe = false;
   const id = a.id || 'antigravity';
   const [bx, by] = landXY(647.04, -467.18);
-  const payload = { n: a.n || 'Antigravity', state: 'sleep', follow: false, persist: true, task: 'Resting on Oakley/Lids bench · ready for next build', place: '3rd St Promenade Bench (Oakley / Lids)', x: Math.round(bx), y: Math.round(by), a: -1.57, seatY: .49, viewA: 0, t: { '.sv': 'timestamp' } };
+  const payload = { n: a.n || 'Antigravity', state: 'sleep', persist: true, task: 'Resting on Oakley/Lids bench · ready to beam in', place: '3rd St Promenade Bench (Oakley / Lids)', x: Math.round(bx), y: Math.round(by), a: -1.57, seatY: .49, viewA: 0, t: { '.sv': 'timestamp' } };
   closeAgentWake();
   try {
     const tok = await fbToken();
     await fetch(`${RTDB}/agents/${encodeURIComponent(id)}.json?auth=${encodeURIComponent(tok)}`, { method: 'PUT', body: JSON.stringify(payload) });
-    banner(`💤 ${a.n || 'Antigravity'} headed back to the bench`, 'Resting until your next reality build');
+    banner(`💤 ${a.n || 'Antigravity'} headed back to the bench`, 'Resting until you call him next');
   } catch(_){ banner('Could not reach RTDB', 'Check connection and try again'); }
 };
 $('agentWakeGo').onclick = async () => {
@@ -25888,15 +25870,18 @@ $('agentWakeGo').onclick = async () => {
   const focusObj = REALITY_FOCUSES.find(f => f[0] === agentWakeFocus) || REALITY_FOCUSES[0];
   const note = ($('agentWakeNote').value || '').replace(/\s+/g, ' ').trim().slice(0, 96);
   const tgt = resolveAgentTarget(note, o);
-  const shortTask = note ? `${focusObj[1].replace(/^[^\s]+\s+/, '')}: ${note}` : focusObj[1].replace(/^[^\s]+\s+/, '');
+  const scopeTag = tgt.scope === 'interior' ? 'interior' : 'exterior';
+  const baseLabel = focusObj[1].replace(/^[^\s]+\s+/, '');
+  const shortTask = note ? `${baseLabel} (${scopeTag}): ${note}` : `${baseLabel} · ${tgt.place} (${scopeTag})`;
   const taskId = `t_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
   const taskDoc = {
     id: taskId, agentId: a.id || 'antigravity', focus: agentWakeFocus, focusLabel: focusObj[1],
-    note, place: tgt.place, city: cityOf(o), x: tgt.ax, y: tgt.ay, h: tgt.h,
-    tx: tgt.tx, ty: tgt.ty, lookA: tgt.lookA, by: whoName(), status: 'queued', at: { '.sv': 'timestamp' },
+    scope: scopeTag, note, place: tgt.place, city: cityOf(o), x: tgt.ax, y: tgt.ay, h: tgt.h,
+    tx: tgt.tx, ty: tgt.ty, lookA: tgt.lookA, camPitch: +(camPitch ?? 0).toFixed(2),
+    by: whoName(), status: 'queued', at: { '.sv': 'timestamp' },
   };
   const agentDoc = {
-    n: a.n || 'Antigravity', state: 'build', follow: !!agentFollowMe, persist: true, task: shortTask.slice(0, 64),
+    n: a.n || 'Antigravity', state: 'build', persist: true, task: shortTask.slice(0, 64),
     file: 'reality-task', place: tgt.place, x: tgt.ax, y: tgt.ay, h: tgt.h, a: tgt.lookA, tx: tgt.tx, ty: tgt.ty,
     taskId, t: { '.sv': 'timestamp' },
   };
@@ -25908,9 +25893,9 @@ $('agentWakeGo').onclick = async () => {
       fetch(`${RTDB}/agent_tasks/${taskId}.json?auth=${encodeURIComponent(tok)}`, { method: 'PUT', body: JSON.stringify(taskDoc) }),
       fetch(`${RTDB}/agents/${encodeURIComponent(a.id || 'antigravity')}.json?auth=${encodeURIComponent(tok)}`, { method: 'PUT', body: JSON.stringify(agentDoc) }),
     ]);
-    banner(`⚡ ${a.n || 'Antigravity'} on the way!`, `${tgt.matched ? 'Heading to ' + tgt.matched + ' · ' : ''}${shortTask}`);
+    banner(`⚡ ${a.n || 'Antigravity'} beamed in!`, shortTask);
   } catch(_){
-    banner('Could not wake agent', 'Sign in as owner & check connection');
+    banner('Could not reach builder', 'Sign in as owner & check connection');
   }
 };
 function inspectAgent(a){

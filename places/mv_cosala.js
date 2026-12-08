@@ -595,6 +595,18 @@ export function buildCosalaFlagship(pk, g, W3, api, stop21921, stop21906, lights
     c.beginPath(); c.moveTo(128, 128); c.lineTo(74, 88); c.moveTo(128, 128); c.lineTo(166, 60); c.stroke();
   });
   addSignPlane(THREE, g, lot06, 1.3, 17.05, 5.55, 1.25, 1.25, gableClockTex);
+  // REAL "BACK TO THE CHRISTMAS FUTURE" porch banner mounted under the 2-story gable clock (sheet_3 row 2 col 3!)
+  const bttfBannerTex = api.canvasTex(512, 144, c => {
+    const gr = c.createLinearGradient(0, 0, 512, 144);
+    gr.addColorStop(0, '#0c234d'); gr.addColorStop(0.5, '#183c7a'); gr.addColorStop(1, '#0c234d');
+    c.fillStyle = gr; c.fillRect(0, 0, 512, 144);
+    c.strokeStyle = '#ff9818'; c.lineWidth = 8; c.strokeRect(4, 4, 504, 136);
+    c.fillStyle = '#ffdd33'; c.font = 'italic 900 34px sans-serif'; c.textAlign = 'center';
+    c.fillText('BACK TO THE', 256, 56);
+    c.fillStyle = '#ff4422'; c.font = 'italic 900 42px sans-serif';
+    c.fillText('CHRISTMAS FUTURE', 256, 110);
+  });
+  addSignPlane(THREE, g, lot06, 2.0, 17.04, 3.25, 2.55, 0.72, bttfBannerTex);
   // Glowing multicolor eaves wash lights along the 2-story gable (red/green/cyan signature look!)
   lights.addLine(lot06, -1.1, 17.05, 5.55, 2.0, 17.05, 7.48, 0.34, i => [0xff2438, 0x22ff66, 0x28c8ff][i % 3], 'twinkle');
   lights.addLine(lot06, 2.0, 17.05, 7.48, 5.1, 17.05, 5.55, 0.34, i => [0x28c8ff, 0x22ff66, 0xff2438][i % 3], 'twinkle');
@@ -680,6 +692,27 @@ export function buildCosalaFlagship(pk, g, W3, api, stop21921, stop21906, lights
     }
     lights.pushStatic(lot06.p3(rV + 0.72, dV, 1.18), 0xfff4aa);
   }
+  // REAL YELLOW/RED "BACK TO THE CHRISTMAS FUTURE" SIDEWALK POSTER BOARD right behind the red Vespa (034356639.jpg!)
+  const bttfBoardTex = api.canvasTex(256, 340, c => {
+    c.fillStyle = '#f8d24c'; c.fillRect(0, 0, 256, 340);
+    c.strokeStyle = '#c62828'; c.lineWidth = 10; c.strokeRect(6, 6, 244, 328);
+    c.fillStyle = '#c62828'; c.fillRect(14, 16, 228, 96);
+    c.fillStyle = '#ffeb55'; c.font = 'italic 900 22px sans-serif'; c.textAlign = 'center';
+    c.fillText('BACK TO THE', 128, 48);
+    c.fillStyle = '#ffffff'; c.font = 'italic 900 25px sans-serif';
+    c.fillText('CHRISTMAS', 128, 78);
+    c.fillStyle = '#ffaa22'; c.fillText('FUTURE', 128, 104);
+    c.fillStyle = '#1b2230'; c.font = 'bold 17px sans-serif';
+    c.fillText('WALK-THROUGH MAZE', 128, 144);
+    c.font = 'bold 15px sans-serif';
+    c.fillText("• SANTA'S TOYSHOP", 128, 182);
+    c.fillText('• 1955 SNOWFLAKE DINER', 128, 212);
+    c.fillText('• FUTURE ROBOT LAB', 128, 242);
+    c.fillText('• 1885 CLOCKWORK', 128, 272);
+    c.fillStyle = '#b71c2c'; c.font = 'bold 16px sans-serif';
+    c.fillText('21906 COSALA · ENTER LEFT', 128, 314);
+  });
+  addSignPlane(THREE, g, lot06, 1.45, 6.25, 0.82, 0.84, 1.12, bttfBoardTex);
 
   // Tall glowing Green & Red Cone Mega-Tree in front of the 2-story house (034356639.jpg center!)
   lights.addMegaTree(lot06, 2.0, 11.4, 0.10, 4.4, 1.18, 0.08, 12, 15, (s, k) => (k % 3 === 0 ? 0xff2838 : 0x22ff66), 'twinkle');
@@ -803,8 +836,11 @@ export function buildCosalaFlagship(pk, g, W3, api, stop21921, stop21906, lights
     c.beginPath(); c.arc(165, 148, 62, 0, Math.PI * 2); c.stroke();
     c.fillStyle = '#b71c2c'; c.fillRect(285, 96, 175, 128);
     c.strokeStyle = '#e5b842'; c.lineWidth = 6; c.strokeRect(285, 96, 175, 128);
-    c.fillStyle = '#fff2cc'; c.font = 'bold 28px Georgia, serif'; c.textAlign = 'center';
-    c.fillText("SANTA'S", 372, 148); c.fillText('TIME MAZE', 372, 186);
+    c.fillStyle = '#ffdd44'; c.font = 'italic 900 20px sans-serif'; c.textAlign = 'center';
+    c.fillText('BACK TO THE', 372, 134);
+    c.fillStyle = '#fff4e0'; c.font = 'italic 900 22px sans-serif';
+    c.fillText('CHRISTMAS', 372, 164);
+    c.fillStyle = '#ff9830'; c.fillText('FUTURE', 372, 194);
     c.fillStyle = '#ffe878';
     for (let i = 0; i < 24; i++) { c.beginPath(); c.arc(16 + i * 21, 24 + Math.sin(i * 0.9) * 18, 4.5, 0, Math.PI * 2); c.fill(); }
   });

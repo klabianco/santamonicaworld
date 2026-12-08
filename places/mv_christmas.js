@@ -92,8 +92,8 @@ const STOPS = [
   {
     id: 'cosala_21906', num: 7, packId: 'cosala', short: '21906 Maze',
     address: '21906 Cosala',
-    title: "Bear's Walk-Through Holiday Time Maze",
-    subtitle: '4-room walkable maze (Toyshop · 1950s Diner · Cyber Future · 1885) · Time Sleigh',
+    title: 'Back to the Christmas Future',
+    subtitle: "Bear's 4-room walkable maze (Toyshop · 1955 Diner · Future · 1885) · Time Sleigh",
     // OSM addr:housenumber=21906 right across Cosala from 21921 + USGS LiDAR (2-story 6.97 m)
     street: [1733.30, 4900.35], into: [0.5535, 0.8328], right: [0.8328, -0.5535],
     viewPt: [1732.08, 4898.52], viewAng: -0.9842,

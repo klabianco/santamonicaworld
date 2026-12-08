@@ -1389,7 +1389,7 @@ const camFollows = () => mode !== 'ocean' || !ocean || !!ocean.car || !!ocean.ve
 const gameArrows = () => mode === 'ocean' && (ocean?.workout?.k === 'golf' || ocean?.workout?.k === 'pickle');
 function moveInput(){
   let x = stick.x, y = stick.y;
-  if (!stick.active){ const arrows = camFollows() || gameArrows(); x = (keys.d || (arrows && keys.arrowright) ? 1 : 0) - (keys.a || (arrows && keys.arrowleft) ? 1 : 0); y = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0); }
+  if (!stick.active){ const arrows = (camFollows() && camMode !== 'first') || gameArrows(); x = (keys.d || (arrows && keys.arrowright) ? 1 : 0) - (keys.a || (arrows && keys.arrowleft) ? 1 : 0); y = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0); }
   if (!x && !y && diveBtnHeld && mode === 'ocean' && ocean?.onLand && !ocean.tapGoal && !ocean.car && !ocean.vehicle && !ocean.workout) y = 1;   // holding Run on land walks/runs straight ahead!
   const m = Math.hypot(x, y); if (m > 1){ x /= m; y /= m; }
   return { x, y, m: Math.min(1, m) };
@@ -4176,7 +4176,16 @@ function steepStop(o, x0, y0){
 function walkStep(o, dt){
   o.jumpY = 0; o.jumpV = 0;   // on your feet, never mid-leap
   const w = wantHeading(), walking = !!w;
+  const turnArrow = !paused && !gameArrows() && !stick.active && !walking && !o.bike && !o.skating && !o.workout && !o.sleeping && o.sitting == null && !o.bison && !o.climb ? ((keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0)) : 0;
+  o.turning = turnArrow;
   if (w) o.ang += clamp(angDiff(w.ang, o.ang), -(o.bike ? 2.6 : 6)*dt, (o.bike ? 2.6 : 6)*dt);
+  else if (turnArrow){
+    const dAng = turnArrow*2.05*dt;
+    o.ang += dAng;
+    camHead = camMode === 'first' ? o.ang : camHead + dAng;
+    o.turnPh = (o.turnPh || 0) + dt*7.5;
+    if ((o.stepSfx = (o.stepSfx || 0) - dt) <= 0){ o.stepSfx = .34; sfx(145 + Math.random()*30, .045, 'triangle', .022); }
+  }
   const sk = o.skating = !!o.skates && onIce(o);   // (on skates, on the ice: you glide, and it takes a while to stop or turn)
   const main = o.x > coastX(o.y) || (o.gh ?? 0) > PIER_L.h1 - 1.5, run = main && (diveHeld() || !!w?.run), sp = walking ? (o.bike ? (run ? 400 : 270)*Math.max(.5, w.m) : sk ? ownTop(230)*speedPct()*(run ? 1.5 : 1) : main ? run ? 330 : 165 : 120)*w.m*foodSpeed() : 0;   // (out on the pier too)   // (skating: as fast as your swimming gear and XP make you, times the Top speed slider; hold Run for a burst)   // (hold Run on the mainland: about 6.75 m/s; the city is real size)                // about 1.5 m/s (2.75 on the mainland: it's a long way down to the water)
   if (o.bike){ const v = Math.hypot(o.vx, o.vy)/METERS; o.bike.ph += dt*v*2.4; o.bike.wh += dt*v/.33; if (walking && (o.stepSfx = (o.stepSfx || 0) - dt) <= 0){ o.stepSfx = .5; sfx(1800, .02, 'square', .006); } }
@@ -5245,6 +5254,14 @@ function poseLife(m, o, dt){ const u = m.userData, v = Math.hypot(o.vx || 0, o.v
     u.legs.ll.hp.rotation.z = sw*.6*amp; u.legs.rl.hp.rotation.z = -sw*.6*amp;
     u.legs.ll.kn.rotation.z = -Math.max(0, -Math.sin(ph - .6))*(run ? 1.3 : .8); u.legs.rl.kn.rotation.z = -Math.max(0, Math.sin(ph - .6))*(run ? 1.3 : .8);
     for (const [id, f] of [['ll', 1], ['rl', -1]]){ const L = u.legs[id], roll = Math.sin(ph*f + .4)*.25; for (const ft of [L.ft, L.sh]) if (ft) ft.rotation.x = 0, ft.rotation.y = roll*.0, ft.rotation.z = Math.PI/2 + roll*.6; } }
+  else if (o.turning){ const tp = o.turnPh || 0, sw = Math.sin(tp), lLift = Math.max(0, sw), rLift = Math.max(0, -sw);   // pivoting in place: natural alternating foot-shuffle step
+    m.position.y += Math.abs(Math.cos(tp))*.016;
+    u.body.rotation.x = o.turning*.12 + sw*.06;
+    u.arms.la.sh.rotation.set(-.08, 0, Math.PI - sw*.18); u.arms.ra.sh.rotation.set(.08, 0, Math.PI + sw*.18);
+    u.arms.la.el.rotation.set(0, 0, .24 + rLift*.14); u.arms.ra.el.rotation.set(0, 0, .24 + lLift*.14);
+    u.legs.ll.hp.rotation.z = lLift*.22; u.legs.ll.kn.rotation.z = -lLift*.52;
+    u.legs.rl.hp.rotation.z = rLift*.22; u.legs.rl.kn.rotation.z = -rLift*.52;
+    for (const [id, lift] of [['ll', lLift], ['rl', rLift]]){ const L = u.legs[id]; for (const ft of [L.ft, L.sh]) if (ft) ft.rotation.set(0, 0, Math.PI/2 - lift*.22); } }
   else { const t = time, br = Math.sin(t*1.6)*.5 + .5, shift = Math.sin(t*.37);   // (breathing, a slow weight shift)
     if (u.torso && u.tee){ u.tee.scale.x *= 1; } m.position.y += br*.004; u.body.rotation.x = shift*.02; m.rotation.x += shift*.025;
     u.arms.la.sh.rotation.set(-.06, 0, Math.PI - .05 - br*.025); u.arms.ra.sh.rotation.set(.06, 0, Math.PI + .05 + br*.025); u.arms.la.el.rotation.set(0, 0, .18); u.arms.ra.el.rotation.set(0, 0, .18);
@@ -24192,7 +24209,7 @@ let fpPitch = 0, fpEye = .1, camAir = 0, fx2 = 1, fz2 = 0;   // camAir: how high
 function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
   const follow = camFollows() || kind === 'race' || kind === 'pool' || kind === 'title';
   camHead = camMode === 'first' ? heading : !camInit ? heading : follow && camFollowOK && time > camHoldT ? lerpAngle(camHead, heading, Math.min(1, dt*(kind === 'car' ? 3.2 : 2.2))) : (!follow && kind === 'ocean' && ocean?.tapGoal && !ptr.down && time > camHoldT && camMode !== 'top') ? lerpAngle(camHead, heading, Math.min(1, dt*1.15)) : camHead;
-  if (!follow && !paused && !gameArrows()) camHead += ((keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0))*1.7*dt;   // (the arrow keys turn the camera, except in mini golf and pickleball: there they aim and move)
+  if (!follow && !paused && !gameArrows() && !ocean?.turning) camHead += ((keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0))*1.7*dt;   // (the arrow keys turn the camera, except in mini golf and pickleball, or when already pivoting in place)
   if (!ptr.down && time > camHoldT && kind === 'ocean' && (ocean?.onLand || ocean?.landJump) && Math.hypot(ocean.vx || 0, ocean.vy || 0) > .8*METERS){
     if (camPitch < -.55) camPitch = lerp(camPitch, -.25, Math.min(1, dt*2.4));
     else if (camPitch > .85) camPitch = lerp(camPitch, .45, Math.min(1, dt*2.4));

@@ -277,11 +277,10 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   root.add(gateRoadG);
 
   // -------------------------------------------------------------------------
-  // 4. NSF / MEDIA LAUNCH-VIEWING TRIPODS & SPACEFLIGHT SPECTATOR STRIP
+  // 4. STARBASE LAUNCH CONTROL VIEWING PAVILION + NSF MEDIA TRIPOD STRIP
   // -------------------------------------------------------------------------
   const mediaG = new THREE.Group();
-  mediaG.position.set(...P(-88, -104, 0));
-  // 3 live-stream telephoto camera tripods aimed straight at Mechazilla Pad A!
+  mediaG.position.set(...P(-88, -106, 0));
   for (const [tx, tz] of [[-2.5, 0], [0, -.6], [2.4, .2]]) {
     for (let l = 0; l < 3; l++) {
       const a = (l / 3) * Math.PI * 2;
@@ -294,10 +293,54 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     cam.rotation.z = Math.PI / 2; cam.rotation.y = .75;
     cam.position.set(tx, 1.52, tz); mediaG.add(cam);
   }
-  // White portable solar battery box + folding spectator chairs
   const sol = new THREE.Mesh(new THREE.BoxGeometry(1.1, .6, .7), mats.darkGlass);
   sol.position.set(4.2, .3, .4); sol.rotation.x = -.4; mediaG.add(sol);
   root.add(mediaG);
+
+  // Walkable Open-Air SpaceX Starbase Viewing & Telemetry Deck right beside Highway 4 (-106, -124)!
+  const deckG = new THREE.Group();
+  deckG.position.set(...P(-104, -125, 0));
+  deckG.rotation.y = .68;
+  const dFloor = new THREE.Mesh(new THREE.BoxGeometry(12.5, .28, 7.2), mats.concreteMat);
+  dFloor.position.y = .14; deckG.add(dFloor);
+  // Matte-black architectural steel frame & open roof pergola + roof-mounted Starlink Dishy!
+  for (const [px, pz] of [[-5.8, -3.2], [5.8, -3.2], [-5.8, 3.2], [5.8, 3.2]]) {
+    const col = new THREE.Mesh(new THREE.BoxGeometry(.24, 3.6, .24), mats.blackMat);
+    col.position.set(px, 1.9, pz); deckG.add(col);
+  }
+  const dRoof = new THREE.Mesh(new THREE.BoxGeometry(12.8, .22, 7.6), mats.blackMat);
+  dRoof.position.y = 3.72; deckG.add(dRoof);
+  // Iconic white rectangular Starlink Dishy terminal mounted on the roof angled skyward!
+  const dishPost = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .7, 6), mats.whiteTankMat);
+  dishPost.position.set(4.6, 4.15, -2.4); deckG.add(dishPost);
+  const dishy = new THREE.Mesh(new THREE.BoxGeometry(.65, .05, .45), mats.whiteTankMat);
+  dishy.position.set(4.6, 4.52, -2.4); dishy.rotation.x = -.38; deckG.add(dishy);
+  // Back Mission Control Wall with 3 Glowing Live SpaceX Telemetry Monitors!
+  const dWall = new THREE.Mesh(new THREE.BoxGeometry(11.6, 3.4, .22), mats.blackMat);
+  dWall.position.set(0, 1.85, 3.2); deckG.add(dWall);
+  const monTex = canvasTex(512, 160, (x, w, h) => {
+    x.fillStyle = '#06111e'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#38bdf8'; x.lineWidth = 4; x.strokeRect(4, 4, w - 8, h - 8);
+    x.fillStyle = '#38bdf8'; x.font = '900 24px monospace'; x.fillText('STARBASE LAUNCH CONTROL · BOCA CHICA TX', 18, 36);
+    x.fillStyle = '#4ade80'; x.font = '800 20px monospace';
+    x.fillText('LOX 99.4%   CH4 99.2%   33 RAPTORS: GO', 18, 76);
+    x.fillStyle = '#facc15';
+    x.fillText('MECHAZILLA CHOPSTICKS: ARMED · WX: 100% GO', 18, 112);
+    x.fillStyle = '#94a3b8'; x.font = '700 16px monospace';
+    x.fillText('PRESS [L] TO LAUNCH · [C] LIVESTREAM CAMS · [E] CYBERTRUCK', 18, 144);
+  }, false, 2);
+  const mon = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 2.55), new THREE.MeshBasicMaterial({ map: monTex }));
+  mon.position.set(0, 2.05, 3.05); mon.rotation.y = Math.PI; deckG.add(mon);
+  // Physical Launch Console Pedestal with glowing red button + Viewing Bench!
+  const cons = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.05, .75), mats.darkSteel);
+  cons.position.set(0, .66, .4); deckG.add(cons);
+  const redBtn = new THREE.Mesh(new THREE.CylinderGeometry(.16, .18, .12, 12), new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
+  redBtn.position.set(0, 1.24, .4); deckG.add(redBtn);
+  for (const bx of [-3.6, 3.6]) {
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(2.6, .48, .58), mats.darkSteel);
+    bench.position.set(bx, .38, -1.6); deckG.add(bench);
+  }
+  root.add(deckG);
 
   // -------------------------------------------------------------------------
   // 5. BOCA CHICA VILLAGE ("STARBASE VILLAGE") — PALMS, AIRSTREAMS & BUNGALOWS
@@ -323,14 +366,14 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   }
   root.add(villageG);
 
-  // Row of young Texas Palm Trees + Lush Green Lawn Strip strictly along Starfactory West (April 2025 Street View — clear of Rocket Garden!)
-  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(118, 12), std(0x4d6b34, .95, 0));
+  // Row of young Texas Palm Trees + Lush Green Lawn Strip strictly between Highway 4 & Starfactory (exact April 2025 Street View!)
+  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(118, 16), std(0x4d6b34, .95, 0));
   lawn.rotation.x = -Math.PI / 2;
-  lawn.position.set(...P(-272, -124, .06));
+  lawn.position.set(...P(-264, -108, .06));
   lawn.rotation.z = .27;
   root.add(lawn);
   for (let i = 0; i < 7; i++) {
-    const px = -318 + i * 15, py = -134 + i * 4.0;
+    const px = -310 + i * 15, py = -120 + i * 4.0;
     const pt = buildPalmTree(THREE, trunkMat, frondMat, 4.8 + (i % 3) * .5);
     pt.position.set(...P(px, py, 0));
     root.add(pt);
@@ -362,26 +405,91 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     const bol = new THREE.Mesh(new THREE.CylinderGeometry(.11, .12, 1.15, 7), mats.woodMat);
     bol.position.set(i * 4.2, .55, -2.5); beachG.add(bol);
   }
+  // Wooden slat coastal dune-protection snow-fencing + weathered driftwood logs!
+  for (const [fx, fz] of [[18, -8], [-18, -8], [34, -14], [-34, -14]]) {
+    const df = new THREE.Mesh(new THREE.BoxGeometry(14, 1.05, .08), mats.woodMat);
+    df.position.set(fx, .52, fz); beachG.add(df);
+  }
   root.add(beachG);
 
+  // Two 4x4 Beach Vehicles (white pickup & crimson SUV) with rugged tires parked firmly on Boca Chica Beach sand!
+  const addBeachWheels = (grp) => {
+    const wg = new THREE.CylinderGeometry(.42, .42, .30, 10); wg.rotateX(Math.PI / 2);
+    for (const [wx, wz] of [[-1.55, -.95], [-1.55, .95], [1.55, -.95], [1.55, .95]]) {
+      const wh = new THREE.Mesh(wg, mats.tireMat); wh.position.set(wx, .42, wz); grp.add(wh);
+    }
+  };
+  const bTruck = new THREE.Group();
+  const btBody = new THREE.Mesh(new THREE.BoxGeometry(5.2, .95, 2.0), mats.whiteTankMat); btBody.position.y = .92; bTruck.add(btBody);
+  const btCab = new THREE.Mesh(new THREE.BoxGeometry(2.3, .82, 1.9), mats.whiteTankMat); btCab.position.set(.4, 1.72, 0); bTruck.add(btCab);
+  const btWin = new THREE.Mesh(new THREE.BoxGeometry(2.34, .56, 1.94), mats.darkGlass); btWin.position.set(.4, 1.72, 0); bTruck.add(btWin);
+  addBeachWheels(bTruck);
+  bTruck.position.set(...W3(191, 26, packGround(pk, 191, 26) - .05)); bTruck.rotation.y = .35; root.add(bTruck);
+  const bSuv = new THREE.Group();
+  const bsBody = new THREE.Mesh(new THREE.BoxGeometry(4.6, .95, 1.95), mats.redMat); bsBody.position.y = .88; bSuv.add(bsBody);
+  const bsCab = new THREE.Mesh(new THREE.BoxGeometry(2.6, .78, 1.85), mats.redMat); bsCab.position.set(-.2, 1.66, 0); bSuv.add(bsCab);
+  const bsWin = new THREE.Mesh(new THREE.BoxGeometry(2.64, .54, 1.89), mats.darkGlass); bsWin.position.set(-.2, 1.66, 0); bSuv.add(bsWin);
+  addBeachWheels(bSuv);
+  bSuv.position.set(...W3(192, 17, packGround(pk, 192, 17) - .05)); bSuv.rotation.y = -.22; root.add(bSuv);
+
+  // Gradient Turquoise-to-Cobalt Gulf of Mexico Water + Lacy Animated White Surf Waves + Distant Offshore Platforms!
+  const gulfTex = canvasTex(256, 64, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, '#4f9aa0');
+    g.addColorStop(.16, '#1c7c94');
+    g.addColorStop(.55, '#0c5c7e');
+    g.addColorStop(1, '#083f62');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    // Subtle sun-glint wave ripples across Gulf water
+    x.fillStyle = 'rgba(255,255,255,.10)';
+    for (let i = 0; i < 180; i++) x.fillRect((i * 47) % w, (i * 19) % h, 2, 7);
+  }, false);
   const gulfPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(240, 860),
-    new THREE.MeshStandardMaterial({ color: 0x0e7490, roughness: .18, metalness: .35, polygonOffset: true, polygonOffsetFactor: -2 })
+    new THREE.PlaneGeometry(260, 880),
+    new THREE.MeshStandardMaterial({ map: gulfTex, roughness: .16, metalness: .38, polygonOffset: true, polygonOffsetFactor: -2 })
   );
   gulfPlane.rotation.x = -Math.PI / 2;
-  gulfPlane.position.set(...W3(322, 0, 0.85));
+  gulfPlane.position.set(...W3(330, 0, 0.85));
   root.add(gulfPlane);
 
+  // Lacy sea-foam surf texture (matches real Boca Chica Beach photo 3121!)
+  const foamTex = canvasTex(64, 256, (x, w, h) => {
+    x.clearRect(0, 0, w, h);
+    const g = x.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(.35, 'rgba(244,252,255,.78)');
+    g.addColorStop(.7, 'rgba(230,248,255,.45)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+  }, true);
+  foamTex.repeat.set(1, 36);
   const surfStrips = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     const surf = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.5 - i * 1.1, 800),
-      new THREE.MeshBasicMaterial({ color: 0xe0f7ff, transparent: true, opacity: .45 - i * .1, depthWrite: false })
+      new THREE.PlaneGeometry(6.8 - i * 1.1, 820),
+      new THREE.MeshBasicMaterial({ map: foamTex, transparent: true, opacity: .62 - i * .12, depthWrite: false })
     );
     surf.rotation.x = -Math.PI / 2;
-    surf.position.set(...W3(204 + i * 7, 0, 0.96 + i * .02));
-    surf.userData = { baseX: 204 + i * 7, ph: i * 2.1 };
+    surf.position.set(...W3(203 + i * 7.5, 0, 0.96 + i * .02));
+    surf.userData = { baseX: 203 + i * 7.5, ph: i * 1.75 };
     root.add(surf); surfStrips.push(surf);
+  }
+
+  // Two distant offshore Gulf of Mexico platforms blinking on the eastern horizon!
+  for (const [rx, ry] of [[425, 110], [440, -145]]) {
+    const rig = new THREE.Group();
+    rig.position.set(...W3(rx, ry, 0.85));
+    for (const [lx, lz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(.35, .4, 14, 6), mats.darkSteel);
+      leg.position.set(lx, 7, lz); rig.add(leg);
+    }
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(12, 3.2, 12), mats.greyTankMat);
+    deck.position.y = 14.5; rig.add(deck);
+    const derrick = new THREE.Mesh(new THREE.ConeGeometry(2.2, 16, 4), mats.darkSteel);
+    derrick.position.y = 24; rig.add(derrick);
+    const lit = new THREE.Mesh(new THREE.SphereGeometry(.7, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
+    lit.position.y = 32.5; rig.add(lit);
+    root.add(rig);
   }
 
   // -------------------------------------------------------------------------

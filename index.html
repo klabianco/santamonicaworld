@@ -3969,7 +3969,8 @@ function updOcean(dt){
   const inSF = inSFu(o.x), farP = placeAtX(o.x*U), inland = !ashore && !inSF && !farP && landST(o.x, o.y)[0] > 30;   // (inland: swimming in the Venice Canals, not the sea, so it's named like the land round it)
   $('hudLbl').textContent = farP ? farP.name : inSF ? 'San Francisco' : ashore || inland ? 'Santa Monica' : 'World'; $('hudVal').textContent = ashore || inland ? landName(o.x, o.y) : inSF ? 'San Francisco Bay' : farP ? farP.name : seaName(o); $('hudVal').className = 'big name';   // (swimming off the Wharf is the bay, not the Santa Monica zone the ocean grid gives)
   $('hudProg').hidden = true;
-  $('hudSub').textContent = farP ? (farP.where || farP.name) : inSF ? (sfSomaAt(o.x*U, o.y*U) ? 'Downtown · the teleport zaps you home' : 'Fisherman\'s Wharf · the teleport zaps you home') : `Places ${save.worlds.length}/7 · Map ${(save.mapPieces || []).length}/${MAP_N} · ${ZONES[o.zone].where}`;
+  const cityTime = typeof localCityClock === 'function' ? localCityClock() : '';
+  $('hudSub').textContent = (farP ? (farP.where || farP.name) : inSF ? (sfSomaAt(o.x*U, o.y*U) ? 'Downtown · the teleport zaps you home' : 'Fisherman\'s Wharf · the teleport zaps you home') : `Places ${save.worlds.length}/7 · Map ${(save.mapPieces || []).length}/${MAP_N} · ${ZONES[o.zone].where}`) + (cityTime ? ` · ${cityTime}` : '');
 }
 
 /* minimap: zones you've found are colored in */
@@ -7259,9 +7260,16 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
   const col = new THREE.Color(), tiles = new Map(), tileOf = (x, y) => { const k = Math.floor(x/250) + ',' + Math.floor(y/250); return tiles.get(k) || tiles.set(k, {}).get(k); }, push = (T, key, ...v) => (T[key] || (T[key] = [])).push(...v);
   // the ground: every 6 m, colored by what's on it (woods, gardens, cemeteries, parking), dropping into the rivers
   { const cv = document.createElement('canvas'), S = 3, CW = Math.ceil((bx1 - bx0)/S), CH = Math.ceil((by1 - by0)/S); cv.width = CW; cv.height = CH; const c2 = cv.getContext('2d'), X = x => (x - bx0)/S, Y = y => (by1 - y)/S;
-    const BASE = P.style === 'sf' ? '#8f8b84' : P.style === 'disney' ? '#cdc5b6' : P.style === 'getty' ? '#a39c8c' : P.style === 'mv' ? '#7b9956' : P.style === 'starbase' ? '#cbb892' : '#86837c'; c2.fillStyle = BASE; c2.fillRect(0, 0, CW, CH);
-    { const E = D.E; c2.fillStyle = P.style === 'mv' ? '#58743c' : P.style === 'starbase' ? '#8f8358' : '#3b5a2f'; if (P.style !== 'sf') for (let j = 0; j < E.ny; j++) for (let i = 0; i < E.nx; i++){ const x = E.x0 + i*E.dx, y = E.y0 + j*E.dy, sl = Math.hypot(packE(pk, x + 12, y) - packE(pk, x - 12, y), packE(pk, x, y + 12) - packE(pk, x, y - 12))/24;   // (the hillsides are forest...
-        if (sl > .1) c2.fillRect(X(x - E.dx/2), Y(y + E.dy/2), E.dx/S + 1, E.dy/S + 1); }
+    const BASE = P.style === 'sf' ? '#8f8b84' : P.style === 'disney' ? '#cdc5b6' : P.style === 'getty' ? '#a39c8c' : P.style === 'mv' ? '#7b9956' : P.style === 'starbase' ? '#c8b48e' : '#86837c'; c2.fillStyle = BASE; c2.fillRect(0, 0, CW, CH);
+    { const E = D.E; c2.fillStyle = P.style === 'mv' ? '#58743c' : P.style === 'starbase' ? '#637544' : '#3b5a2f'; if (P.style !== 'sf') for (let j = 0; j < E.ny; j++) for (let i = 0; i < E.nx; i++){ const x = E.x0 + i*E.dx, y = E.y0 + j*E.dy, sl = Math.hypot(packE(pk, x + 12, y) - packE(pk, x - 12, y), packE(pk, x, y + 12) - packE(pk, x, y - 12))/24;   // (the hillsides are forest...
+        if (sl > (P.style === 'starbase' ? .045 : .1)) c2.fillRect(X(x - E.dx/2), Y(y + E.dy/2), E.dx/S + 1, E.dy/S + 1); }
+      if (P.style === 'starbase'){
+        // Boca Chica wet darker shoreline sand strip + South Bay brackish marsh margins + green Hwy 4 shoulder strips!
+        c2.fillStyle = '#9a845e'; c2.fillRect(X(182), 0, (bx1 - 182)/S, CH);
+        c2.fillStyle = '#7e795e'; c2.fillRect(0, 0, X(145), Y(138)); c2.fillRect(0, Y(-148), X(155), CH - Y(-148));
+        c2.strokeStyle = '#6c7c48'; c2.lineWidth = 24/S; c2.lineCap = 'round';
+        for (const r of D.rd || []) if (r.c === 'primary' && r.p?.length > 1){ c2.beginPath(); r.p.forEach(([x, y], i) => c2[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); c2.stroke(); }
+      }
       c2.strokeStyle = c2.fillStyle = BASE; c2.lineWidth = 8/S; c2.lineJoin = 'round'; for (const b of pk.blds){ c2.beginPath(); b.p.forEach(([x, y], i) => c2[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); c2.closePath(); c2.fill(); c2.stroke(); } }   // ...except where there are buildings)
     const PC = { wood: '#3f5e31', forest: '#3f5e31', garden: '#5f8a45', park: '#6b9550', grass: '#7aa35a', cemetery: '#9a968c', parking: '#6d6c68', plaza: '#d9d1c2' };
     for (const q of [...(D.parks || []), ...(D.plazas || []).map(q => ({ p: q.p || q, k: 'plaza' })), ...(D.woods || []).map(p => ({ p, k: 'wood' })), ...(D.bamboo || []).map(b => ({ p: b.p, k: 'wood' }))]){ let c = PC[q.k]; if (!c || !q.p || q.p.length < 3) continue; if (P.style === 'sf' && q.k === 'park' && Math.hypot(q.p.reduce((s, v) => s + v[0], 0)/q.p.length + 292, q.p.reduce((s, v) => s + v[1], 0)/q.p.length - 237) < 6) c = '#b3ada3'; /* (Union Square is a granite plaza, not a lawn) */ if (P.style === 'sf' && q.k === 'plaza') c = '#a8a196'; /* (downtown's plazas are gray granite and brick: the pale paving read as white in the sun) */ c2.fillStyle = c; c2.beginPath(); q.p.forEach(([x, y], i) => c2[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); c2.closePath(); c2.fill(); }
@@ -7270,7 +7278,18 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
       for (const r of D.rd || []){ if (!r.p || r.p.length < 2) continue; const w = roadW(r), isPath = /footway|path|pedestrian|cycleway|steps/.test(r.c || '');
         if (!isPath){ c2.strokeStyle = '#d6d0c4'; c2.lineWidth = (w + 2.4)/S; c2.beginPath(); r.p.forEach(([x, y], i) => c2[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); c2.stroke(); }
         c2.strokeStyle = isPath ? '#d4cec2' : '#4d5055'; c2.lineWidth = Math.max(2, w/S); c2.beginPath(); r.p.forEach(([x, y], i) => c2[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); c2.stroke(); } }
-    const img = c2.getImageData(0, 0, CW, CH).data, st = 6, NX = Math.ceil((bx1 - bx0)/st) + 1, NY = Math.ceil((by1 - by0)/st) + 1, mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 });
+    const img = c2.getImageData(0, 0, CW, CH).data, st = 6, NX = Math.ceil((bx1 - bx0)/st) + 1, NY = Math.ceil((by1 - by0)/st) + 1;
+    let sbSandTex = null;
+    if (P.style === 'starbase'){
+      sbSandTex = canvasTex(256, 256, (g3, w3, h3) => {
+        g3.fillStyle = '#e8e4da'; g3.fillRect(0, 0, w3, h3);
+        let sd = 918273; const rn = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+        // Wind-rippled South Texas dune sand waves + fine mineral grain
+        for (let y = 0; y < h3; y += 8){ g3.fillStyle = y % 16 ? 'rgba(120,105,82,.10)' : 'rgba(255,252,244,.14)'; g3.fillRect(0, y, w3, 4); }
+        for (let i = 0; i < 2400; i++){ const v = 188 + Math.floor(rn()*58); g3.fillStyle = `rgba(${v},${v-6},${v-16},.45)`; g3.fillRect(rn()*w3, rn()*h3, 2 + rn()*2, 1 + rn()*2); }
+      }, true);
+    }
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, ...(sbSandTex ? { map: sbSandTex } : {}) });
     const cut = new Set(); if (pk.pit){ const [hx0, hy0, hx1, hy1] = pk.pit.box;   // (the ground's squares over Hallidie Plaza's pit and stairs are left out: the plaza is built down in it)
       for (let i = Math.max(0, Math.floor((hx0 - bx0)/st) - 1); i <= Math.min(NX - 2, Math.ceil((hx1 - bx0)/st)); i++) for (let J = Math.max(0, Math.floor((hy0 - by0)/st) - 1); J <= Math.min(NY - 2, Math.ceil((hy1 - by0)/st)); J++){
         const x = bx0 + i*st, y = by0 + J*st; let hit = false; for (let u = 0; u <= st && !hit; u++) for (let v = 0; v <= st && !hit; v++) if (pitH(pk, x + u, y + v) != null) hit = true;
@@ -7283,11 +7302,12 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
           if (dd > .4 && dd < mr.D + .5 && ww > .1 && ww < mr.W - .1) hit = true;
         }
         if (hit) cut.add(J*NX + i); } }
-    for (let j0 = 0; j0 < NY - 1; j0 += 40){ const nj = Math.min(41, NY - j0), pos = new Float32Array(NX*nj*3), cl = new Float32Array(NX*nj*3), idx = [];
+    for (let j0 = 0; j0 < NY - 1; j0 += 40){ const nj = Math.min(41, NY - j0), pos = new Float32Array(NX*nj*3), cl = new Float32Array(NX*nj*3), uvs = sbSandTex ? new Float32Array(NX*nj*2) : null, idx = [];
       for (let j = 0; j < nj; j++) for (let i = 0; i < NX; i++){ const x = bx0 + i*st, y = by0 + (j0 + j)*st, k = (j*NX + i)*3, h = packGround(pk, x, y), [wx, , wz] = W3(x, y, 0); pos[k] = wx; pos[k + 1] = h; pos[k + 2] = wz;
+        if (uvs){ const uk = (j*NX + i)*2; uvs[uk] = x / 18; uvs[uk + 1] = y / 18; }
         const ci = (Math.min(CH - 1, Math.max(0, Math.floor(Y(y))))*CW + Math.min(CW - 1, Math.max(0, Math.floor(X(x)))))*4; col.setRGB(img[ci]/255, img[ci + 1]/255, img[ci + 2]/255, THREE.SRGBColorSpace); if (packMask(pk, x, y) === 1) col.setHex(0x7d776c); cl[k] = col.r; cl[k + 1] = col.g; cl[k + 2] = col.b; }
       for (let j = 0; j < nj - 1; j++) for (let i = 0; i < NX - 1; i++){ if (cut.has((j0 + j)*NX + i)) continue; const a = j*NX + i; idx.push(a, a + 1, a + NX, a + 1, a + NX + 1, a + NX); }
-      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(cl, 3)); geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere(); const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; g.add(m); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(cl, 3)); if (uvs) geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2)); geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere(); const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; g.add(m); }
     if (pk.pit && cut.size){ const pos = [], cl = [], n = 8, d = st/n, V = (x, y) => { const [wx, , wz] = W3(x, y, 0), ci = (Math.min(CH - 1, Math.max(0, Math.floor(Y(y))))*CW + Math.min(CW - 1, Math.max(0, Math.floor(X(x)))))*4; col.setRGB(img[ci]/255, img[ci + 1]/255, img[ci + 2]/255, THREE.SRGBColorSpace); pos.push(wx, packE(pk, x, y) + .02, wz); cl.push(col.r, col.g, col.b); };
       for (const key of cut){ const i = key % NX, J = (key - i)/NX, x = bx0 + i*st, y = by0 + J*st;   // (the ground round the pit's edge, in small squares, up to the edge)
         for (let u = 0; u < n; u++) for (let v = 0; v < n; v++){ const xa = x + u*d, ya = y + v*d, xb = xa + d, yb = ya + d; if (pitH(pk, (xa + xb)/2, (ya + yb)/2) != null) continue; V(xa, ya); V(xb, ya); V(xb, yb); V(xa, ya); V(xb, yb); V(xa, yb); } }
@@ -23630,6 +23650,14 @@ function loadAssets(){
    (still bright enough to play), the lamps and the pier lights glowing. Add ?hour=19.5 to the address to see another time of day. */
 const SKYCLOCK = { next: 0, mode: '', placeId: '', hourOverride: null, photo: null, photoEnv: null, photoHor: null, N: null, E: null, stars: null, envAt: -1e9, sunCol: new THREE.Color(), hemiCol: new THREE.Color() };
 const PLACE_TZ = { kyoto: 'Asia/Tokyo', paris: 'Europe/Paris', starbase: 'America/Chicago' };
+function localCityClock(){
+  const G = skyGeo(), q = SKYCLOCK.hourOverride != null ? SKYCLOCK.hourOverride : new URLSearchParams(location.search).get('hour');
+  const now = new Date();
+  let t = now.getTime();
+  if (q != null && !isNaN(+q)){ const loc = new Date(now.toLocaleString('en-US', { timeZone: G.tz })), off = now.getTime() - loc.getTime(); loc.setHours(0, 0, 0, 0); t = loc.getTime() + off + (+q)*3600e3; }
+  try { return new Date(t).toLocaleTimeString('en-US', { timeZone: G.tz, hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }); }
+  catch { return ''; }
+}
 function skyGeo(){
   const o = typeof ocean !== 'undefined' ? ocean : null;
   if (o){

@@ -12,7 +12,15 @@ const SPOTS = [
   { id: 'pad', label: '📍 Pad', x: -123, y: -112, ang: -0.78, pitch: -0.26 },
   { id: 'sign', label: '📍 Sign', x: -127, y: -101, ang: -1.86, pitch: -0.04 },
   { id: 'garden', label: '📍 Rockets', x: -178, y: -108, ang: -1.62, pitch: -0.22 },
+  { id: 'factory', label: '📍 Factory', x: -232, y: -136, ang: -2.05, pitch: -0.14 },
   { id: 'beach', label: '📍 Beach', x: 164, y: -18, ang: -0.18, pitch: -0.04 },
+];
+
+const CAM_MODES = [
+  { id: 'player', nextLabel: '📷 Tower' },
+  { id: 'tower', nextLabel: '📷 Pad Cam' },
+  { id: 'olm', nextLabel: '📷 Booster' },
+  { id: 'booster', nextLabel: '📷 Player' },
 ];
 
 const S = {
@@ -37,6 +45,7 @@ const S = {
   padLight: null,
   beacons: [],
   ventPuffs: [],
+  shipVents: [],
   flareFlame: null,
   surfStrips: [],
   gateBar: null,
@@ -59,13 +68,18 @@ const S = {
   },
   // HUD & camera
   hud: null,
+  webcast: null,
+  wcPhase: null,
+  wcLox: null,
+  wcCh4: null,
+  wcDots: [],
   statusEl: null,
   launchBtn: null,
   driveBtn: null,
   spotBtn: null,
   camBtn: null,
   spotIdx: 0,
-  towerCam: false,
+  camIdx: 0,
   wasInStarbase: false,
   // Launch sequence
   phase: 'idle',
@@ -78,17 +92,32 @@ const S = {
   api: null,
 };
 
-function setTowerCam(on) {
-  S.towerCam = !!on;
-  if (!S.towerCam && S.api) S.api.setCameraOverride?.(null, null);
-  if (S.camBtn) S.camBtn.textContent = S.towerCam ? '📷 Player' : '📷 Tower';
+function setCamMode(idx) {
+  S.camIdx = idx % CAM_MODES.length;
+  if (S.camIdx === 0 && S.api) S.api.setCameraOverride?.(null, null);
+  if (S.camBtn) S.camBtn.textContent = CAM_MODES[S.camIdx].nextLabel;
+}
+
+function updateWebcast(phase, loxPct, ch4Pct, litCount) {
+  if (!S.webcast) return;
+  const active = phase !== 'idle';
+  S.webcast.style.display = active ? 'flex' : 'none';
+  if (!active) return;
+  if (S.wcPhase) S.wcPhase.textContent = phase.toUpperCase();
+  if (S.wcLox) S.wcLox.style.width = `${Math.max(4, Math.min(100, loxPct))}%`;
+  if (S.wcCh4) S.wcCh4.style.width = `${Math.max(4, Math.min(100, ch4Pct))}%`;
+  // Light up 33-Raptor engine ring (0..2 = center 3, 3..12 = inner 10, 13..32 = outer 20)
+  for (let i = 0; i < S.wcDots.length; i++) {
+    const lit = i < litCount;
+    S.wcDots[i].setAttribute('fill', lit ? (litCount <= 3 ? '#ff9f43' : '#4ade80') : '#243447');
+  }
 }
 
 function setCybertruckDriving(on) {
   if (!S.built || !S.api || !S.ct.group) return;
   const ct = S.ct;
   if (on && !ct.active) {
-    if (S.towerCam) setTowerCam(false);
+    if (S.camIdx !== 0) setCamMode(0);
     ct.active = true;
     ct.speed = 0;
     ct.steer = 0;
@@ -116,7 +145,7 @@ function setCybertruckDriving(on) {
 
 function jumpToSpot(idx) {
   if (!S.placeRef || !S.api) return;
-  if (S.towerCam) setTowerCam(false);
+  if (S.camIdx !== 0) setCamMode(0);
   if (S.ct.active) setCybertruckDriving(false);
   S.spotIdx = idx % SPOTS.length;
   const sp = SPOTS[S.spotIdx];
@@ -151,7 +180,7 @@ function mountHud(api) {
   S.launchBtn.onclick = () => triggerLaunch();
   S.driveBtn.onclick = () => setCybertruckDriving(!S.ct.active);
   S.spotBtn.onclick = () => jumpToSpot(S.spotIdx + 1);
-  S.camBtn.onclick = () => setTowerCam(!S.towerCam);
+  S.camBtn.onclick = () => setCamMode(S.camIdx + 1);
   skyBtn.onclick = () => {
     // True Starbase, TX (25.997 N, -97.156 W, America/Chicago) seasonal golden sunset hour!
     const sunsetH = [17.7, 18.1, 19.25, 19.6, 19.95, 20.15, 20.1, 19.75, 19.2, 18.6, 17.55, 17.4][new Date().getMonth()];
@@ -167,8 +196,45 @@ function mountHud(api) {
     if (api.player?.placeId !== 'starbase' || api.player.paused || document.activeElement?.tagName === 'INPUT') return;
     if (e.code === 'KeyL') triggerLaunch();
     else if (e.code === 'KeyE') setCybertruckDriving(!S.ct.active);
-    else if (e.code === 'KeyC') setTowerCam(!S.towerCam);
+    else if (e.code === 'KeyC') setCamMode(S.camIdx + 1);
   });
+
+  // Live SpaceX Webcast-style 33-Raptor Engine Ring + LOX/CH4 Propellant Telemetry Overlay!
+  const wc = document.createElement('div');
+  wc.id = 'sbWebcast';
+  wc.style.cssText = 'position:fixed;right:14px;top:68px;z-index:25;display:none;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:rgba(6,14,24,.88);border:1px solid rgba(56,189,248,.45);box-shadow:0 6px 22px rgba(0,0,0,.4);color:#e2f4ff;font:800 11px Nunito,sans-serif;pointer-events:none';
+  let dotsSvg = '';
+  // 3 center + 10 inner + 20 outer Raptor engine ring!
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    dotsSvg += `<circle class="sb-rdot" cx="${32 + Math.cos(a) * 5.2}" cy="${32 + Math.sin(a) * 5.2}" r="2.6" fill="#243447"/>`;
+  }
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    dotsSvg += `<circle class="sb-rdot" cx="${32 + Math.cos(a) * 14.2}" cy="${32 + Math.sin(a) * 14.2}" r="2.5" fill="#243447"/>`;
+  }
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    dotsSvg += `<circle class="sb-rdot" cx="${32 + Math.cos(a) * 24.5}" cy="${32 + Math.sin(a) * 24.5}" r="2.4" fill="#243447"/>`;
+  }
+  wc.innerHTML = `
+    <svg width="64" height="64" viewBox="0 0 64 64" style="flex-shrink:0">
+      <circle cx="32" cy="32" r="29" fill="rgba(15,23,42,.8)" stroke="rgba(148,163,184,.35)" stroke-width="1.5"/>
+      ${dotsSvg}
+    </svg>
+    <div style="min-width:118px">
+      <div style="font-size:10px;letter-spacing:.08em;color:#7dd3fc">SUPER HEAVY · 33 RAPTORS</div>
+      <div id="sbWcPhase" style="font-size:12px;font-weight:900;color:#fff;margin:2px 0 5px">COUNTDOWN</div>
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px"><span style="width:24px;color:#93c5fd">LOX</span><div style="flex:1;height:6px;border-radius:3px;background:#1e293b;overflow:hidden"><div id="sbWcLox" style="height:100%;width:99%;background:#38bdf8"></div></div></div>
+      <div style="display:flex;align-items:center;gap:6px"><span style="width:24px;color:#fdba74">CH4</span><div style="flex:1;height:6px;border-radius:3px;background:#1e293b;overflow:hidden"><div id="sbWcCh4" style="height:100%;width:99%;background:#fb923c"></div></div></div>
+    </div>
+  `;
+  document.body.appendChild(wc);
+  S.webcast = wc;
+  S.wcPhase = wc.querySelector('#sbWcPhase');
+  S.wcLox = wc.querySelector('#sbWcLox');
+  S.wcCh4 = wc.querySelector('#sbWcCh4');
+  S.wcDots = [...wc.querySelectorAll('.sb-rdot')];
 }
 
 function triggerLaunch() {
@@ -196,7 +262,9 @@ function resetStack() {
   if (S.booster) {
     S.booster.visible = true; S.booster.position.set(0, OLM_H, 0); S.booster.rotation.set(0, 0, 0);
     if (S.booster.userData.frostMat) S.booster.userData.frostMat.opacity = .18;
+    if (S.booster.userData.heatMat) S.booster.userData.heatMat.opacity = 0;
   }
+  updateWebcast('idle', 99, 99, 0);
   if (S.ship) {
     S.ship.visible = true; S.ship.position.set(0, OLM_H + BOOSTER_H, 0); S.ship.rotation.set(0, 0, 0);
     if (S.ship.userData.frostMat) S.ship.userData.frostMat.opacity = .16;
@@ -335,7 +403,8 @@ export function step(dt, api) {
   const inStarbase = api.player?.placeId === 'starbase' && api.player?.mode === 'ocean';
   if (S.hud) S.hud.style.display = inStarbase ? 'flex' : 'none';
   if (!inStarbase) {
-    if (S.towerCam) setTowerCam(false);
+    if (S.camIdx !== 0) setCamMode(0);
+    if (S.webcast) S.webcast.style.display = 'none';
     if (S.ct.active) setCybertruckDriving(false);
     S.wasInStarbase = false;
     return;
@@ -364,13 +433,23 @@ export function step(dt, api) {
     S.flareFlame.scale.set(fl, fl * 1.15, fl);
   }
 
-  // Continuous white cryo-venting steam rising from the Orbital Tank Farm
+  // Continuous white cryo-venting steam rising from the Orbital Tank Farm + horizontal wind-blown Starship boil-off vents!
   for (const vp of S.ventPuffs) {
     const u = (tNow * .18 + vp.userData.ph) % 1;
     vp.position.set(vp.userData.baseX + u * 9.5, 19 + u * 16, vp.userData.baseZ + Math.sin(u * 5 + vp.userData.ph * 8) * 2.2);
     const sc = 0.7 + u * 2.6;
     vp.scale.set(sc, sc * .85, sc);
     vp.material.opacity = u < .2 ? (u / .2) * .45 : (1 - u) * .48;
+  }
+  const showShipVents = S.phase === 'idle' || S.phase === 'countdown';
+  for (const sv of S.shipVents) {
+    sv.visible = showShipVents;
+    if (!showShipVents) continue;
+    const u = (tNow * .42 + sv.userData.ph) % 1;
+    sv.position.set(4.6 + u * 19, sv.userData.y0 + u * 3.8, Math.sin(u * 6 + sv.userData.ph * 9) * 1.1);
+    const sc = .45 + u * 2.1;
+    sv.scale.set(sc * 1.4, sc * .75, sc);
+    sv.material.opacity = (u < .15 ? u / .15 : 1 - u) * .36;
   }
 
   // Gentle rolling Gulf of Mexico beach surf
@@ -391,13 +470,25 @@ export function step(dt, api) {
     S.ledWarn.visible = launchActive && Math.sin(tNow * 7) > -0.35;
   }
 
-  // Iteration 17/19: Iconic SpaceX Livestream 146 m Mechazilla Tower Crown Boom Camera (cleanly outside lattice steel!)
-  if (S.towerCam && S.W3 && S.booster) {
-    const camPos = S.W3(TOWER_A.x + 11, TOWER_A.y + 12, S.Z0 + TOWER_H + 5);
-    const bAlt = S.booster.position.y + 42;
-    const bDrift = S.booster.position.x;
-    const lookPos = S.W3(OLM_A.x + bDrift, OLM_A.y, S.Z0 + Math.min(260, Math.max(40, bAlt)));
-    api.setCameraOverride?.(camPos, lookPos);
+  // 4-Angle SpaceX Webcast Livestream Cameras: Player | 146 m Tower Crown | OLM Pad Close-Up | Onboard Booster Grid-Fin Cam!
+  if (S.camIdx > 0 && S.W3 && S.booster) {
+    const cm = CAM_MODES[S.camIdx].id;
+    const bAlt = S.booster.position.y, bDrift = S.booster.position.x;
+    if (cm === 'tower') {
+      const camPos = S.W3(TOWER_A.x + 11, TOWER_A.y + 12, S.Z0 + TOWER_H + 5);
+      const lookPos = S.W3(OLM_A.x + bDrift, OLM_A.y, S.Z0 + Math.min(260, Math.max(40, bAlt + 42)));
+      api.setCameraOverride?.(camPos, lookPos);
+    } else if (cm === 'olm') {
+      // Jaw-dropping low-angle pad camera right beside the 6 OLM legs looking straight up at the 33 Raptors!
+      const camPos = S.W3(OLM_A.x - 24, OLM_A.y - 26, S.Z0 + 3.2);
+      const lookPos = S.W3(OLM_A.x + bDrift, OLM_A.y, S.Z0 + Math.min(220, Math.max(42, bAlt + 32)));
+      api.setCameraOverride?.(camPos, lookPos);
+    } else if (cm === 'booster') {
+      // ONBOARD SUPER HEAVY GRID-FIN CAMERA looking straight down at Boca Chica & Mechazilla's chopsticks!!
+      const camPos = S.W3(OLM_A.x + bDrift - 8.5, OLM_A.y - 6.5, S.Z0 + bAlt + 64);
+      const lookPos = S.W3(OLM_A.x + bDrift * .35, OLM_A.y, S.Z0 + Math.max(6, bAlt - 28));
+      api.setCameraOverride?.(camPos, lookPos);
+    }
   }
 
   if (S.phase === 'idle') return;
@@ -430,6 +521,7 @@ export function step(dt, api) {
       S.padLight.intensity = S.t > 3.8 ? (S.t - 3.8) * 800 : 0;
     }
     if (S.t > 3.8) api.shake?.(.14);
+    updateWebcast(S.t > 3.9 ? 'IGNITION · 33 RAPTORS' : 'T-00:0' + Math.max(1, rem), 99, 99, S.t > 3.9 ? 33 : 0);
     if (S.t >= 5) {
       S.phase = 'ascent'; S.t = 0; S.lastAlt = OLM_H;
       if (S.bPlume) S.bPlume.visible = true;
@@ -475,6 +567,7 @@ export function step(dt, api) {
       api.sfx(55 + Math.random() * 28, .35, 'sawtooth', .045 * Math.max(.2, 1 - u));
     }
     if (S.statusEl) S.statusEl.textContent = `🔥 T+00:${String(Math.floor(S.t)).padStart(2, '0')} · ${Math.round(alt)} m · ${velKmh} km/h`;
+    updateWebcast('MAX-Q ASCENT', 98 - u * 72, 98 - u * 70, 33);
     if (S.t >= 14.0) {
       S.phase = 'sep'; S.t = 0;
       if (S.sPlume) S.sPlume.visible = true;
@@ -487,6 +580,7 @@ export function step(dt, api) {
     S.bPlume.visible = S.t < 1.2;
     S.booster.position.y += dt * (28 * (1 - u));
     if (S.statusEl) S.statusEl.textContent = `🛰️ STAGE SEP · BOOSTER RETURNING`;
+    updateWebcast('HOT-STAGING SEP', 26, 28, S.t < 1.2 ? 3 : 0);
     if (S.t >= 4.0) {
       S.phase = 'return'; S.t = 0; S.lastAlt = 460;
       S.ship.visible = false; S.sPlume.visible = false;
@@ -513,6 +607,11 @@ export function step(dt, api) {
     }
     const burning = u > 0.30;
     S.bPlume.visible = burning;
+    if (S.booster.userData.heatMat) {
+      S.booster.userData.heatMat.opacity = u < .42 ? Math.sin(Math.min(1, u / .42) * Math.PI) * .52 : 0;
+    }
+    const litEngines = !burning ? 0 : u < .56 ? 13 : 3;
+    updateWebcast(burning ? (litEngines === 13 ? '13-RAPTOR DECEL BURN' : '3-RAPTOR CATCH HOVER') : 'SUPERSONIC DESCENT', Math.max(8, 25 - u * 18), Math.max(8, 27 - u * 19), litEngines);
     if (burning) {
       const flick = .85 + Math.sin(tNow * 48) * .12;
       S.bPlume.scale.set(.48 * flick, .58 * flick, .48 * flick);
@@ -548,6 +647,7 @@ export function step(dt, api) {
     if (S.armL) S.armL.rotation.y = .26 - u * .12;
     if (S.armR) S.armR.rotation.y = -.26 + u * .12;
     if (S.statusEl) S.statusEl.textContent = `🥢 BOOSTER CAUGHT BY MECHAZILLA!`;
+    updateWebcast('🥢 BOOSTER CAUGHT!', 7, 8, 0);
     if (S.t >= 4.2) { S.phase = 'lower'; S.t = 0; }
   } else if (S.phase === 'lower') {
     const u = Math.min(1, S.t / 5.0);
@@ -555,6 +655,7 @@ export function step(dt, api) {
     S.booster.position.set(0, 49.0 + (OLM_H - 49.0) * ease, 0);
     if (S.carriage) S.carriage.position.y = 112 + (85 - 112) * ease;
     if (S.statusEl) S.statusEl.textContent = `🏗️ LOWERING ONTO OLM A…`;
+    updateWebcast('LOWERING TO OLM A', 6, 7, 0);
     if (S.t >= 5.0) {
       resetStack();
       api.banner('🚀 Ready for Next Flight!', 'Super Heavy back on OLM A & re-stacked at Starbase, TX.');

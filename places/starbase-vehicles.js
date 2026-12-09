@@ -25,6 +25,13 @@ export function makeSteelTex(canvasTex) {
     for (const vx of [42, 128, 214]) {
       x.fillStyle = 'rgba(30,38,48,.16)'; x.fillRect(vx, 0, 1, h);
     }
+    // Crisp stenciled Booster B14 & SpaceX fuselage markings
+    x.fillStyle = 'rgba(24,30,38,.78)';
+    x.font = '900 18px "Helvetica Neue", Arial, sans-serif';
+    x.textAlign = 'center';
+    x.fillText('B14', w * 0.45, h * 0.24);
+    x.font = '800 13px "Helvetica Neue", Arial, sans-serif';
+    x.fillText('S P A C E X', w * 0.45, h * 0.29);
   }, true);
 }
 
@@ -56,6 +63,8 @@ export function makeShipHullTex(canvasTex) {
     x.font = '900 17px Nunito, sans-serif';
     x.textAlign = 'center';
     x.fillText('S P A C E X', w * 0.25, h * 0.44);
+    x.font = '900 14px "Helvetica Neue", Arial, sans-serif';
+    x.fillText('S34', w * 0.25, h * 0.49);
 
     // Windward matte-black hexagonal thermal protection tiles (256..512)
     x.fillStyle = '#15171b';
@@ -151,16 +160,20 @@ export function buildSuperHeavy(THREE, steelMat, darkSteel, blackMat, withFrost 
     const b = new THREE.Mesh(bellGeo, blackMat); b.position.set(Math.cos(a) * .78, -0.75, Math.sin(a) * .78); g.add(b);
   }
 
-  // Optional animated Cryo-Frost condensation bands (LOX + CH4 tanks frost over during fueling/countdown!)
-  let frostMat = null;
+  // Optional animated Cryo-Frost condensation bands + re-entry aft glow ring!
+  let frostMat = null, heatMat = null;
   if (withFrost) {
     frostMat = new THREE.MeshBasicMaterial({ color: 0xf4fbff, transparent: true, opacity: .18, depthWrite: false });
     const loxBand = new THREE.Mesh(new THREE.CylinderGeometry(R + .04, R + .04, 29, 24, 1, true), frostMat);
     loxBand.position.y = 21; g.add(loxBand);
     const ch4Band = new THREE.Mesh(new THREE.CylinderGeometry(R + .04, R + .04, 21, 24, 1, true), frostMat);
     ch4Band.position.y = 49; g.add(ch4Band);
+    heatMat = new THREE.MeshBasicMaterial({ color: 0xff6b24, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+    const heatRing = new THREE.Mesh(new THREE.CylinderGeometry(R + .18, R + .26, 6.5, 20, 1, true), heatMat);
+    heatRing.position.y = 3.2; g.add(heatRing);
   }
   g.userData.frostMat = frostMat;
+  g.userData.heatMat = heatMat;
   return g;
 }
 

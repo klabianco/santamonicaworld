@@ -4254,6 +4254,7 @@ function batchStep(){ if (window.__NOBATCH) return; const now = performance.now(
   const t0 = performance.now(); for (const T of BATCH.urgent){ BATCH.urgent.delete(T); if (performance.now() - t0 < 4){ BATCH.dirty.delete(T); btBuild(T); } else if (T.mesh) T.mesh.visible = false; }
   const t2 = performance.now(); for (const T of BATCH.dirty){ BATCH.dirty.delete(T); btBuild(T); if (performance.now() - t2 > 3 && ![...BATCH.dirty].some(d => !d.mesh)) break; } }
 function draw(scene){
+  if (renderer.getContext()?.isContextLost?.()) return;   // (never call Three.js WebGLProgram while context is lost on mobile resume -> avoids null.length crash)
   // with shadows off, a scene's shadow map still has to exist: draw it once, then wipe it blank
   const fresh = !renderer.shadowMap.autoUpdate && SUNS.some(sn => !sn.shadow.map && sn.parent === scene);
   if (fresh) renderer.shadowMap.needsUpdate = true;
@@ -4266,7 +4267,7 @@ function draw(scene){
   { const f = scene.fog, d = f?.isFogExp2 ? 2.3/Math.max(1e-6, f.density) : f?.isFog ? f.far : 0; FOGCULL.on = !window.__NOFOGCULL; FOGCULL.scene = scene; FOGCULL.d = d > 0 ? d : 1e9; FOGCULL.k = renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360)); FOGCULL.x = camera.position.x; FOGCULL.y = camera.position.y; FOGCULL.z = camera.position.z; }
   let done = false;
   if (composer && GFX[gfx].bloom){ renderPass.scene = scene; if (aoPass){ aoPass.enabled = !!GFX[gfx].ao && !underNow; aoPass.scene = scene; } try { composer.render(); done = true; } catch(e){ composer = null; } }
-  if (!done) renderer.render(scene, camera);
+  if (!done) try { renderer.render(scene, camera); } catch(e){ if (!renderer.getContext()?.isContextLost?.()) console.warn('render', e); }
   FOGCULL.on = false;
   if (fresh || shadowWipe){ shadowWipe = false; wipeShadows(); } }
 applyGfx(true); window.__r3d = true; resize3D();
@@ -13608,8 +13609,13 @@ function attnStep(dt, o){ if (paused || document.hidden || (o.x < coastX(o.y) - 
    plus optional GA4 forwarding if TRACK_CFG.gaId is set. Zero PII: no user IDs, IPs, emails, or device fingerprints. */
 const TRACK_CFG = { gaId: 'G-YM11L0EKGK' };   // GA4 Measurement ID linked to Firebase project testing123-ac9c1 (Property 239873959)
 const URL_REF = (() => { try { return (new URLSearchParams(location.search).get('ref') || '').replace(/[^\w.-]/g, '').slice(0, 40); } catch(e){ return ''; } })();
-// (Dec 6: local test runs at [::1] and automated browsers were counted as visitors, 14 fake "users" in one half hour; never count them)
-const VISIT_ON = (STANDALONE && !/^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)?$/.test(location.hostname) && !navigator.webdriver) || window.__visitTest === true;
+// (Dec 6 & Dec 8: local test runs, automated browsers, and Etc/Unknown 800x600 headless crawlers were counted as visitors; never count them)
+const IS_BOT = (() => { try { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '', ua = navigator.userAgent || '';
+  if (/bot|crawl|spider|slurp|headless|lighthouse|pagespeed|facebookexternalhit|twitterbot|whatsapp|telegrambot|discordbot|preview|embedly/i.test(ua)) return true;
+  if (!tz || tz === 'Etc/Unknown') return true;
+  if (window.innerWidth === 800 && window.innerHeight === 600 && (window.devicePixelRatio || 1) === 1 && !('ontouchstart' in window)) return true;
+} catch(_){} return false; })();
+const VISIT_ON = (STANDALONE && !/^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)?$/.test(location.hostname) && !navigator.webdriver && !IS_BOT) || window.__visitTest === true;
 const visitSeen = new Set(), visitQ = new Map(), trackQ = new Map(), trackOnceSet = new Set();
 let visitCur = '', visitDwell = 0, visitFlushT = 0, visitRefSent = false;
 const TRACK_STATE = { started: performance.now(), loadMs: null, activeSec: 0, dwellSec: {}, events: {}, moved: false, startPos: null, errCount: 0, flushCount: 0 };
@@ -13722,7 +13728,7 @@ const TRACE = (() => {
     const qp = new URLSearchParams(location.search);
     if (qp.get('notrace') === '1' || qp.get('trace') === '0') { sessionStorage.setItem('smw.trace.off', '1'); return null; }
     if (sessionStorage.getItem('smw.trace.off') === '1' && !qp.get('trace')) return null;
-    const liveHost = STANDALONE && !/^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)?$/.test(location.hostname) && !navigator.webdriver;
+    const liveHost = STANDALONE && !/^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)?$/.test(location.hostname) && !navigator.webdriver && !IS_BOT;
     if (!liveHost && window.__traceTest !== true) return null;
     const named = (qp.get('trace') || sessionStorage.getItem('smw.trace.tag') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20);
     const isNamed = !!named && named !== 'pub';
@@ -25697,6 +25703,7 @@ function resumeAfterUpdate(){ let R = null; try { R = JSON.parse(sessionStorage.
   };
   bootIntoGame(true); go(); }
 function frame(now){
+  requestAnimationFrame(frame);   // schedule first so any transient error never freezes the render loop
   SWASH.time.value = time; updStep();
   if (!loadGone){ framesDrawn++; if (framesDrawn % 10 === 4) loadingStep(); }
   const dt = clamp((now - last)/1000, 0, .05); last = Math.max(last, now); time += dt;   // never let time run backwards
@@ -25732,7 +25739,6 @@ function frame(now){
     if (typeof trackOnce === 'function') trackOnce('fn_signup_tip');
     const c = save.coins || 0; coach(`Your game is saved on this ${document.body.classList.contains('touch') ? 'phone' : 'computer'}. Tap here to sign in and keep ${c ? `your ${c} coins` : 'it'} on any device.`, 12, () => openLogin(false)); }
   chipT -= dt; if (chipT <= 0){ chipT = .5; refreshLevelChip(); $('coinVal').textContent = save.coins || 0; }
-  requestAnimationFrame(frame);
 }
 function initTitleNotes(){
 if (STANDALONE) $('titleNote').textContent = fbAuth ? `Log in to keep playing as ${fbAuth.name}.` : 'Log in to save your game and play on any device.';

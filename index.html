@@ -14219,7 +14219,7 @@ $('musicClose').onclick = closeMusic; $('gameRoll').onclick = () => { if (game &
 $('gameNew').onclick = () => { if (!game || game.busy) return; Object.assign(game, { pos: [0, 0], turn: 0, die: 0, won: 0, msg: 'New game! You go first.' }); drawGame(); };
 $('bookPrev').onclick = () => turnBook(-1); $('bookNext').onclick = () => turnBook(1); $('bookClose').onclick = closeBook;
 $('buyBtn').onclick = () => doPlace(); $('treatBtn').onclick = () => useTreat(); $('storeClose').onclick = closeStore;
-const BIG_SHOP = { 'JOHN REED Fitness': { w: 3, half: 15.4, deep: 46, jr: true }, 'Apple Store': { w: 1, half: 11.7, deep: 37, apple: true }, 'Barnes & Noble': { w: 2, half: 7.6, deep: 18, down: true }, 'Holey Moley': { w: 2, half: 7, deep: 15 }, 'Museum of Illusions': { w: 2, half: 6.5, deep: 16 }, 'PicklePop': { w: 2, half: 7.5, deep: 18 }, 'Starbucks': { w: 1, half: 3.05, deep: 15, sbx: true }, "Barney's Beanery": { w: 1, half: 3.75, deep: 26, ceil: 5.9, mez: true } };   // (the real one is 21,000 square feet over two floors, in the old Athleta at 1318: a staircase in the middle goes down to the kids' books, toys, games and records)
+const BIG_SHOP = { 'JOHN REED Fitness': { w: 3, half: 15.4, deep: 46, jr: true }, 'Apple Store': { w: 1, half: 11.7, deep: 37, apple: true }, 'Barnes & Noble': { w: 2, half: 7.6, deep: 18, down: true }, 'Holey Moley': { w: 2, half: 7, deep: 15 }, 'Museum of Illusions': { w: 2, half: 6.5, deep: 16 }, 'PicklePop': { w: 2, half: 7.5, deep: 18 }, 'Starbucks': { w: 1, half: 3.05, deep: 15, sbx: true }, "Barney's Beanery": { w: 1.5, half: 4.8, deep: 27, ceil: 4.9, barneys: true } };   // (the real one is 21,000 square feet over two floors, in the old Athleta at 1318: a staircase in the middle goes down to the kids' books, toys, games and records)
 function promRooms(){   // (worked out once: where each shop's sign, door and room go)
   if (PROM_ROOMS) return PROM_ROOMS; bldIndex(); PROM_ROOMS = [];
   const L = PROM_STORES.map(([side, t, name, kind], i) => ({ i, side, t, name, kind, cat: STORE_KIND[name] || (/soon\)$/.test(name) ? 'soon' : kind === 1 ? 'food' : kind === 2 ? 'movies' : 'clothes') }));
@@ -14238,14 +14238,9 @@ function promRooms(){   // (worked out once: where each shop's sign, door and ro
     if (big?.ceil) r.ceil = big.ceil;
     if (big?.apple){ r.apple = true; r.door = (t0 + t1)/2; r.dw = 2.4; }
     if (big?.jr){ r.jr = true; r.door = t1 - 15.6; r.dw = 1.8; }   // (JOHN REED: the steel doors into the lobby, from the plans)   // (the Apple Store: its doors are the two middle glass bays)   // (the door in the middle, looking straight at the stairs)
+    if (big?.barneys){ r.barneys = true; r.door = (t0 + t1)/2; r.dw = 2.6; r.floor = landH(fs, r.door); }   // Barney's Beanery (1351 3rd St Promenade): wide open-front hubcap porch -> French doors -> long bar & motorcycle booths -> back billiards hall!
     if (big){ let hi = r.floor; for (let d = .3; d <= D; d += 1) for (let k = 0; k <= 8; k++) hi = Math.max(hi, landH(fs + inw*d, t0 + (t1 - t0)*k/8)); if (hi > r.floor){ r.door0 = r.floor; r.floor = hi + .02; } }   // (a wide shop on a sloping street: level with its highest corner, so the street doesn't poke through)
     if (r.jr) jrLevels(r);   // (three floors: see buildJohnReed)
-    if (big?.mez){   // Barney's Beanery: walkable 2nd-floor pool hall & lounge (stairs on south wall past booths!)
-      const y = r.floor, W = r.t1 - r.t0, mezStart = Math.max(17.6, r.D - 8.4);
-      r.mez = true; r.mainLv = 0; r.mezStart = mezStart; r.mezH = 3.15;
-      r.lvs = [{ y, ceil: 3.02, holes: [] }, { y: y + 3.15, ceil: 2.75, holes: [[-1, mezStart, -1, W + 2]] }];
-      r.stairs = [{ x0: mezStart - 4.8, x1: mezStart + .15, y0: .25, y1: 1.85, ha: y, hb: y + 3.15 }];
-    }
     if (big?.down && D > 12){ const yB = r.floor - 4.5; r.down = { yB, d0: D/2 - 3.3, d1: D/2 + 3.3, tm: (t0 + t1)/2, hw: 1.2, o0: D/2 - 3.3, o1: D/2 + 4.5, ow: 3 }; }   // the staircase down, in the middle of the store
     return r; };
   const ownAt = (side, t) => { const fs = side < 0 ? PROM.s0 : PROM.s1; for (const dt of [0, -1.5, 1.5, -3, 3]) for (const d of [1, 2, 3, .5]){ const b = bldAt(fs + side*d, t + dt); if (b) return b; } return null; };
@@ -14854,7 +14849,7 @@ function buildRooms(g, P3){
       case 'shoes': wallShelves(5, (d, ta, tb, h) => B(d, d + .3, ta + .08, tb - .08, h, h + .14, pick()));
         for (const tm of [T0 + W/3, T0 + 2*W/3]) B(2, r.D - 3, tm - .3, tm + .3, 0, .45, 0x2d3a35); counter(); break;
       case 'food': case 'bakery': case 'icecream': {
-        if (buildBuildingInterior(r.name, { r, g, y0, y1, inw, T0, T1, front, back, S, B, quad, glow, P3, tq, canvasTex, addSeatST, openStoreHere })) break;
+        if (buildBuildingInterior(r.name, { r, g, y0, y1, inw, T0, T1, front, back, S, B, quad, glow, P3, tq, canvasTex, addSeatST, openStoreHere, sfx, banner, openMusic })) break;
         B(r.D - 2.4, r.D - 1.6, T0 + .6, T1 - .6, 0, 1.05, r.cat === 'food' ? 0x6b4a32 : 0xf4efe2);   // the counter, a glass case of treats or a row of ice cream tubs on it, and the menu up on the back wall
         for (let t = T0 + .9; t < T1 - .9; t += .45) B(r.D - 2.3, r.D - 1.9, t, t + .35, 1.05, r.cat === 'food' ? 1.1 : 1.3, r.cat === 'icecream' ? [0xf8bbd0, 0xfff59d, 0xa5d6a7, 0x8d6e63, 0xffffff][((t*3)|0) % 5] : r.cat === 'bakery' ? [0xd7a86e, 0xf3d9b1, 0x8d5a3b][((t*3)|0) % 3] : 0xc9c4ba);
         B(r.D - .12, r.D - .05, T0 + .8, T1 - .8, 1.9, 2.9, 0x22303c); for (let k = 0; k < 4; k++) B(r.D - .13, r.D - .12, T0 + 1, T1 - 1, 2.05 + k*.2, 2.12 + k*.2, 0xfff2c4);

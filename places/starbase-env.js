@@ -566,6 +566,413 @@ function makeSnowFenceTex(canvasTex) {
   }, true);
 }
 
+function makeLouverFenceTex(canvasTex) {
+  return canvasTex(256, 256, (x, w, h) => {
+    // Sleek SpaceX Starbase matte-black horizontal architectural louvered steel privacy panels (hwy_04.jpg, hwy_08.jpg)
+    x.fillStyle = '#111419';
+    x.fillRect(0, 0, w, h);
+    const slatH = 16;
+    for (let sy = 0; sy < h; sy += slatH) {
+      const g = x.createLinearGradient(0, sy, 0, sy + slatH);
+      g.addColorStop(0, '#303742');
+      g.addColorStop(.18, '#1e232b');
+      g.addColorStop(.72, '#14181e');
+      g.addColorStop(.78, '#080a0d');
+      g.addColorStop(1, '#0b0d11');
+      x.fillStyle = g;
+      x.fillRect(0, sy, w, slatH);
+      // Crisp metallic top-edge bevel highlight on each angled louver blade
+      x.fillStyle = 'rgba(148,163,184,.16)';
+      x.fillRect(0, sy + 1, w, 1.5);
+    }
+    // Vertical architectural steel bay mullions & subtle fastener rivets
+    for (const mx of [0, 128]) {
+      x.fillStyle = '#1b2028';
+      x.fillRect(mx, 0, 10, h);
+      x.fillStyle = '#090b0f';
+      x.fillRect(mx + 10, 0, 3, h);
+      x.fillStyle = 'rgba(148,163,184,.22)';
+      x.fillRect(mx + 1, 0, 1.5, h);
+    }
+    // Top & bottom architectural steel channel rails
+    x.fillStyle = '#1f252e';
+    x.fillRect(0, 0, w, 10);
+    x.fillRect(0, h - 10, w, 10);
+  }, true);
+}
+
+function makeBeachApronTex(canvasTex) {
+  return canvasTex(512, 1024, (x, w, h) => {
+    x.clearRect(0, 0, w, h);
+    // Natural pale-tan Boca Chica coastal beach sand base transitioning inland to mottled olive-brown dune scrub (r2_sat_beach.png, w_04.jpg)
+    const g = x.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, '#9d936c');
+    g.addColorStop(.22, '#c5b792');
+    g.addColorStop(.48, '#d7c8a6');
+    g.addColorStop(.76, '#cdbda0');
+    g.addColorStop(.90, '#b5a383');
+    g.addColorStop(1, '#9c8c6e');
+    x.fillStyle = g;
+    x.fillRect(0, 0, w, h);
+
+    let s = 20261;
+    const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+
+    // Wind-blown coastal sand mottling & pale dry dune patches across full beach width
+    for (let i = 0; i < 650; i++) {
+      const bx = rnd() * w, by = rnd() * h;
+      const rx = 8 + rnd() * 28, ry = 10 + rnd() * 38;
+      const light = rnd() > .45;
+      x.fillStyle = light ? 'rgba(232,220,192,.24)' : 'rgba(164,146,112,.22)';
+      x.beginPath();
+      x.ellipse(bx, by, rx, ry, (rnd() - .5) * .6, 0, Math.PI * 2);
+      x.fill();
+    }
+
+    // Olive-brown coastal scrub & dry grass mottling on the inland west transition (x = 148..178), keeping Hwy 4 sand ramp open!
+    for (let i = 0; i < 420; i++) {
+      const u = rnd() * .48;
+      const bx = u * w, by = rnd() * h;
+      // Leave Highway 4 beach entrance corridor (y ~ -17 -> by ~ 0.56*h) pure open beach sand!
+      if (u > .24 && Math.abs(by - h * .56) < h * .075) continue;
+      const rx = 5 + rnd() * 19, ry = 6 + rnd() * 26;
+      const pick = i % 3;
+      x.fillStyle = pick === 0 ? 'rgba(104,106,64,.36)' : pick === 1 ? 'rgba(128,118,74,.32)' : 'rgba(84,92,54,.30)';
+      x.beginPath();
+      x.ellipse(bx, by, rx, ry, (rnd() - .5) * .9, 0, Math.PI * 2);
+      x.fill();
+    }
+
+    // Fine coastal sand grain & tiny crushed shell flecks
+    for (let i = 0; i < 9500; i++) {
+      const gx = rnd() * w, gy = rnd() * h;
+      const v = 178 + Math.floor(rnd() * 54);
+      x.fillStyle = `rgba(${v},${v - 11},${v - 30},.26)`;
+      x.fillRect(gx, gy, 1.8, 1.8);
+    }
+
+    // Smooth feathered alpha borders on all 4 sides (west grass blend, east Gulf swash blend, north & south fade)
+    x.globalCompositeOperation = 'destination-in';
+    const mx = x.createLinearGradient(0, 0, w, 0);
+    mx.addColorStop(0, 'rgba(0,0,0,0)');
+    mx.addColorStop(.13, 'rgba(0,0,0,0.92)');
+    mx.addColorStop(.24, 'rgba(0,0,0,1)');
+    mx.addColorStop(.78, 'rgba(0,0,0,1)');
+    mx.addColorStop(.90, 'rgba(0,0,0,0.55)');
+    mx.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = mx;
+    x.fillRect(0, 0, w, h);
+
+    const my = x.createLinearGradient(0, 0, 0, h);
+    my.addColorStop(0, 'rgba(0,0,0,0)');
+    my.addColorStop(.06, 'rgba(0,0,0,1)');
+    my.addColorStop(.94, 'rgba(0,0,0,1)');
+    my.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = my;
+    x.fillRect(0, 0, w, h);
+    x.globalCompositeOperation = 'source-over';
+  }, false);
+}
+
+function makeRvSideTex(canvasTex) {
+  return canvasTex(512, 256, (x, w, h) => {
+    // Crisp glossy white Class-C fiberglass coach wall
+    const bg = x.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#f8fafc');
+    bg.addColorStop(.75, '#eef1f4');
+    bg.addColorStop(1, '#dce1e7');
+    x.fillStyle = bg;
+    x.fillRect(0, 0, w, h);
+
+    // Lower grey utility skirt panel
+    x.fillStyle = '#cbd2da';
+    x.fillRect(0, h * .78, w, h * .22);
+    x.fillStyle = '#94a3b8';
+    x.fillRect(0, h * .77, w, 3);
+
+    // Iconic swooping modern charcoal & metallic-silver Class-C RV side graphic decals!
+    x.fillStyle = '#252b34';
+    x.beginPath();
+    x.moveTo(0, h * .58);
+    x.bezierCurveTo(w * .28, h * .44, w * .62, h * .34, w, h * .48);
+    x.lineTo(w, h * .60);
+    x.bezierCurveTo(w * .62, h * .49, w * .28, h * .58, 0, h * .69);
+    x.closePath();
+    x.fill();
+
+    x.fillStyle = '#8b95a5';
+    x.beginPath();
+    x.moveTo(0, h * .68);
+    x.bezierCurveTo(w * .32, h * .55, w * .66, h * .46, w, h * .59);
+    x.lineTo(w, h * .66);
+    x.bezierCurveTo(w * .66, h * .54, w * .32, h * .63, 0, h * .74);
+    x.closePath();
+    x.fill();
+
+    // Subtle upper charcoal accent sweep
+    x.fillStyle = '#334155';
+    x.beginPath();
+    x.moveTo(w * .10, h * .19);
+    x.quadraticCurveTo(w * .55, h * .10, w * .96, h * .24);
+    x.lineTo(w * .94, h * .27);
+    x.quadraticCurveTo(w * .55, h * .14, w * .12, h * .22);
+    x.closePath();
+    x.fill();
+
+    // Crisp lower basement storage compartment door seams & latches
+    x.strokeStyle = 'rgba(51,65,85,.55)';
+    x.lineWidth = 2;
+    for (const [cx, cw] of [[34, 88], [148, 96], [344, 108]]) {
+      x.strokeRect(cx, h * .80, cw, h * .16);
+      x.fillStyle = '#1e293b';
+      x.fillRect(cx + cw / 2 - 5, h * .83, 10, 4);
+    }
+  }, false);
+}
+
+function makeUmbrellaTex(canvasTex) {
+  return canvasTex(256, 64, (x, w, h) => {
+    // Classic alternating coastal royal-blue & crisp white beach shade umbrella stripes (w_05.jpg)
+    const panels = 16;
+    const pw = w / panels;
+    for (let i = 0; i < panels; i++) {
+      x.fillStyle = i % 2 === 0 ? '#1d4ed8' : '#f8fafc';
+      x.fillRect(i * pw, 0, pw + .5, h);
+    }
+    x.fillStyle = '#1e3a8a';
+    x.fillRect(0, h - 6, w, 6);
+  }, true);
+}
+
+function buildCamperRv(THREE, mats, std, canvasTex) {
+  // Authentic 1:1 White Ford E-Series Class-C Motorhome RV (7.6 m L x 2.4 m W x 3.2 m H — w_05.jpg, w_08.jpg!)
+  // Local +X = front hood/nose, +Y = up, +Z = passenger/awning side
+  const g = new THREE.Group();
+  const bodyWhite = std(0xf4f6f8, .32, .14);
+  const rvSideTex = makeRvSideTex(canvasTex);
+  const rvSideMat = new THREE.MeshStandardMaterial({ map: rvSideTex, roughness: .32, metalness: .16 });
+  const chromeMat = std(0xd8e0e8, .18, .88);
+  const trimGrey = std(0x3a414c, .62, .25);
+  const headMat = new THREE.MeshBasicMaterial({ color: 0xfff8e6 });
+  const amberMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+  const tailMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+
+  // Soft elliptical sand contact shadow grounding the Class-C RV cleanly on Boca Chica Beach
+  const shadTex = canvasTex(128, 64, (x, w, h) => {
+    const gd = x.createRadialGradient(w / 2, h / 2, 6, w / 2, h / 2, w * .48);
+    gd.addColorStop(0, 'rgba(15,18,22,.46)');
+    gd.addColorStop(.72, 'rgba(15,18,22,.22)');
+    gd.addColorStop(1, 'rgba(15,18,22,0)');
+    x.fillStyle = gd;
+    x.fillRect(0, 0, w, h);
+  }, false);
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(8.1, 3.1),
+    new THREE.MeshBasicMaterial({ map: shadTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.set(0, .035, 0);
+  shadow.renderOrder = 3;
+  g.add(shadow);
+
+  // Steel chassis rails & underbody frame
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(6.8, .22, 1.85), mats.darkSteel);
+  chassis.position.set(-.1, .56, 0);
+  g.add(chassis);
+
+  // Main RV Coach House Box (5.5 m long x 2.4 m wide x 2.52 m tall, y = 0.68..3.20)
+  // Apply swooping charcoal/silver side graphics to +/-Z faces and crisp white to front/rear/top/bottom
+  const coachMats = [bodyWhite, bodyWhite, bodyWhite, trimGrey, rvSideMat, rvSideMat];
+  const coach = new THREE.Mesh(new THREE.BoxGeometry(5.5, 2.52, 2.40), coachMats);
+  coach.position.set(-1.0, 1.94, 0);
+  g.add(coach);
+
+  // Iconic Sculpted Over-Cab Sleeping Bunk Overhang (overhanging Ford E-Series cab windshield!)
+  const bunkBox = new THREE.Mesh(new THREE.BoxGeometry(1.58, .88, 2.38), [bodyWhite, bodyWhite, bodyWhite, bodyWhite, rvSideMat, rvSideMat]);
+  bunkBox.position.set(2.34, 2.74, 0);
+  g.add(bunkBox);
+  // Aerodynamic rounded fiberglass nose cap on over-cab bunk
+  const bunkNose = new THREE.Mesh(new THREE.CylinderGeometry(.44, .44, 2.36, 14, 1, false, 0, Math.PI), bodyWhite);
+  bunkNose.rotation.x = Math.PI / 2;
+  bunkNose.position.set(3.12, 2.74, 0);
+  g.add(bunkNose);
+  // Subtle sloped soffit blending over-cab underside cleanly into cab roofline
+  const bunkUnderside = new THREE.Mesh(new THREE.BoxGeometry(1.75, .14, 2.32), bodyWhite);
+  bunkUnderside.position.set(2.42, 2.28, 0);
+  bunkUnderside.rotation.z = .08;
+  g.add(bunkUnderside);
+  // 5 amber DOT front clearance marker lights across top over-cab brow
+  for (const cz of [-.86, -.43, 0, .43, .86]) {
+    const mk = new THREE.Mesh(new THREE.BoxGeometry(.06, .055, .11), amberMat);
+    mk.position.set(3.48, 3.02, cz);
+    g.add(mk);
+  }
+  // Small tinted side bunk windows
+  for (const sgn of [-1, 1]) {
+    const bw = new THREE.Mesh(new THREE.BoxGeometry(.78, .36, .04), mats.darkGlass);
+    bw.position.set(2.42, 2.76, sgn * 1.20);
+    g.add(bw);
+  }
+
+  // Sculpted Ford E-Series Van Cab Nose (x = +1.70..+3.80, narrower than coach house at 2.06 m wide)
+  const cabBody = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.62, 2.04), bodyWhite);
+  cabBody.position.set(2.26, 1.48, 0);
+  g.add(cabBody);
+  // Sculpted sloped E-Series hood & engine bay nose
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(1.06, .88, 2.00), bodyWhite);
+  hood.position.set(3.26, 1.14, 0);
+  hood.rotation.z = -.06;
+  g.add(hood);
+  // Front chrome-framed radiator grille + blue oval badge + chrome bumper
+  const grilleFrame = new THREE.Mesh(new THREE.BoxGeometry(.08, .54, 1.28), chromeMat);
+  grilleFrame.position.set(3.78, 1.12, 0);
+  g.add(grilleFrame);
+  const grilleMesh = new THREE.Mesh(new THREE.BoxGeometry(.10, .44, 1.18), mats.blackMat);
+  grilleMesh.position.set(3.79, 1.12, 0);
+  g.add(grilleMesh);
+  const badge = new THREE.Mesh(new THREE.BoxGeometry(.12, .11, .24), mats.blueContainerMat);
+  badge.position.set(3.80, 1.16, 0);
+  g.add(badge);
+  const fBumper = new THREE.Mesh(new THREE.BoxGeometry(.22, .26, 2.12), chromeMat);
+  fBumper.position.set(3.78, .68, 0);
+  g.add(fBumper);
+  // Dual clear headlights & amber corner turn-signal housings
+  for (const sgn of [-1, 1]) {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(.09, .22, .28), headMat);
+    hl.position.set(3.79, 1.16, sgn * .80);
+    g.add(hl);
+    const sig = new THREE.Mesh(new THREE.BoxGeometry(.09, .11, .28), amberMat);
+    sig.position.set(3.79, .97, sgn * .80);
+    g.add(sig);
+  }
+  // Sloped tinted windshield & cab door windows + extended RV tow mirrors
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(.10, .80, 1.88), mats.darkGlass);
+  windshield.position.set(2.84, 1.90, 0);
+  windshield.rotation.z = .42;
+  g.add(windshield);
+  for (const sgn of [-1, 1]) {
+    const cabWin = new THREE.Mesh(new THREE.BoxGeometry(.84, .62, .05), mats.darkGlass);
+    cabWin.position.set(2.30, 1.82, sgn * 1.03);
+    g.add(cabWin);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(.06, .06, .34), mats.blackMat);
+    arm.position.set(2.68, 1.62, sgn * 1.18);
+    g.add(arm);
+    const mirror = new THREE.Mesh(new THREE.BoxGeometry(.08, .32, .16), mats.blackMat);
+    mirror.position.set(2.68, 1.72, sgn * 1.32);
+    g.add(mirror);
+  }
+
+  // Tinted Framed Coach Windows on both sides + Passenger Entry Door & Aluminum Step (+Z side)
+  const addCoachWin = (wx, wy, wz, ww, wh) => {
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(ww + .09, wh + .09, .04), mats.blackMat);
+    fr.position.set(wx, wy, wz);
+    g.add(fr);
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(ww, wh, .06), mats.darkGlass);
+    gl.position.set(wx, wy, wz);
+    g.add(gl);
+  };
+  // Passenger (+Z) side windows & entry door
+  addCoachWin(-.15, 2.02, 1.21, 1.52, .78);
+  addCoachWin(-2.55, 2.02, 1.21, 1.28, .72);
+  const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(.78, 1.92, .05), trimGrey);
+  doorFrame.position.set(1.16, 1.68, 1.205);
+  g.add(doorFrame);
+  const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(.72, 1.86, .06), bodyWhite);
+  doorPanel.position.set(1.16, 1.68, 1.21);
+  g.add(doorPanel);
+  const doorWin = new THREE.Mesh(new THREE.BoxGeometry(.38, .64, .07), mats.darkGlass);
+  doorWin.position.set(1.16, 2.12, 1.215);
+  g.add(doorWin);
+  const entryStep = new THREE.Mesh(new THREE.BoxGeometry(.72, .07, .32), chromeMat);
+  entryStep.position.set(1.16, .38, 1.32);
+  g.add(entryStep);
+  // Driver (-Z) side panoramic dinette + bedroom windows
+  addCoachWin(.45, 2.02, -1.21, 1.65, .78);
+  addCoachWin(-1.45, 2.02, -1.21, 1.05, .72);
+  addCoachWin(-2.85, 2.02, -1.21, 1.15, .72);
+
+  // Rolled Side Awning Cassette + Folded Anodized Aluminum Support Arms along passenger (+Z) roofline!
+  const awningRoll = new THREE.Mesh(new THREE.CylinderGeometry(.10, .10, 4.35, 10), bodyWhite);
+  awningRoll.rotation.z = Math.PI / 2;
+  awningRoll.position.set(-.85, 3.06, 1.27);
+  g.add(awningRoll);
+  const awningStripe = new THREE.Mesh(new THREE.BoxGeometry(4.32, .07, .06), trimGrey);
+  awningStripe.position.set(-.85, 3.02, 1.34);
+  g.add(awningStripe);
+  for (const ax of [-2.95, 1.25]) {
+    const aArm = new THREE.Mesh(new THREE.BoxGeometry(.07, 1.95, .07), chromeMat);
+    aArm.position.set(ax, 2.05, 1.24);
+    g.add(aArm);
+  }
+
+  // 2 White Rooftop Dometic AC Shroud Units + Plumbing Vent Cap
+  for (const acx of [.15, -2.15]) {
+    const ac = new THREE.Mesh(new THREE.BoxGeometry(1.06, .30, .82), bodyWhite);
+    ac.position.set(acx, 3.34, 0);
+    g.add(ac);
+    const acVent = new THREE.Mesh(new THREE.BoxGeometry(.42, .16, .84), trimGrey);
+    acVent.position.set(acx - .22, 3.32, 0);
+    g.add(acVent);
+  }
+  const roofVent = new THREE.Mesh(new THREE.BoxGeometry(.42, .14, .42), bodyWhite);
+  roofVent.position.set(-1.05, 3.26, 0);
+  g.add(roofVent);
+
+  // Rear Coach Details: Rear Bumper, Vertical Red Tail Lights, Top Clearance Markers & Stainless Roof Ladder
+  const rBumper = new THREE.Mesh(new THREE.BoxGeometry(.22, .22, 2.38), mats.darkSteel);
+  rBumper.position.set(-3.84, .66, 0);
+  g.add(rBumper);
+  for (const sgn of [-1, 1]) {
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(.06, .42, .16), tailMat);
+    tl.position.set(-3.77, 1.15, sgn * 1.02);
+    g.add(tl);
+  }
+  for (const rz of [-.42, 0, .42]) {
+    const rMk = new THREE.Mesh(new THREE.BoxGeometry(.06, .06, .10), tailMat);
+    rMk.position.set(-3.77, 3.08, rz);
+    g.add(rMk);
+  }
+  // Rear stainless aluminum roof access ladder
+  for (const lz of [-.78, -.42]) {
+    const rail = new THREE.Mesh(new THREE.CylinderGeometry(.024, .024, 2.45, 6), chromeMat);
+    rail.position.set(-3.86, 1.98, lz);
+    g.add(rail);
+  }
+  for (let ly = .95; ly <= 3.05; ly += .38) {
+    const rung = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, .38, 6), chromeMat);
+    rung.rotation.x = Math.PI / 2;
+    rung.position.set(-3.86, ly, -.60);
+    g.add(rung);
+  }
+
+  // 4 Detailed Wheels (Front single + Rear deeper dual-style RV wheels + Alloy Rims + Dark Wheel Arch Flairs)
+  const wheelSpecs = [
+    { x: 2.55, z: 1.02, w: .26 },
+    { x: 2.55, z: -1.02, w: .26 },
+    { x: -1.85, z: 1.08, w: .34 },
+    { x: -1.85, z: -1.08, w: .34 },
+  ];
+  for (const ws of wheelSpecs) {
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, ws.w, 16), mats.tireMat);
+    tire.rotation.x = Math.PI / 2;
+    tire.position.set(ws.x, .42, ws.z);
+    g.add(tire);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(.23, .23, ws.w + .02, 12), chromeMat);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.set(ws.x, .42, ws.z);
+    g.add(rim);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, ws.w + .04, 8), mats.darkSteel);
+    hub.rotation.x = Math.PI / 2;
+    hub.position.set(ws.x, .42, ws.z);
+    g.add(hub);
+    const arch = new THREE.Mesh(new THREE.BoxGeometry(1.06, .12, .12), mats.blackMat);
+    arch.position.set(ws.x, .92, Math.sign(ws.z) * (Math.abs(ws.z) + .11));
+    g.add(arch);
+  }
+
+  return g;
+}
+
 export function makeCloudSpriteTex(canvasTex) {
   return canvasTex(128, 128, (x, w, h) => {
     const cx = w / 2, cy = h / 2;
@@ -786,7 +1193,7 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   const roadSigns = [
     { x: -102, y: -96, ry: -1.1, t: makeRoadSign('STATE HWY 4', 'BOCA CHICA BLVD') },
     { x: 48, y: -56, ry: -1.25, t: makeRoadSign('BOCA CHICA BEACH', '0.5 MI  →') },
-    { x: -72, y: -70, ry: -.85, t: makeRoadSign('SPACEFLIGHT', 'ACTIVITIES AREA', '#facc15', '#111827') },
+    { x: -112, y: -81, ry: -.85, t: makeRoadSign('SPACEFLIGHT', 'ACTIVITIES AREA', '#facc15', '#111827') },
     { x: -148, y: -108, ry: -.42, t: makeRoadSign('← STARFACTORY · MEGABAYS', 'ORBITAL LAUNCH SITE →', '#0f172a', '#f8fafc') },
   ];
   for (const rs of roadSigns) {
@@ -803,10 +1210,81 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     root.add(sg);
   }
 
-  // SpaceX Orbital Launch Site Perimeter Chain-Link Security Fence + Concrete Jersey Barriers!
+  // Round 2 Authentic Highway 4 Roadside Signage (hwy_04.jpg, hwy_07.jpg, hwy_08.jpg):
+  // - Brown Texas Historical Commission "HISTORICAL MARKER <- 3917" near Starhopper
+  // - 2 White TxDOT R2-1 "SPEED LIMIT 45" regulatory signs on galvanized steel U-channel posts!
+  const histMarkerTex = canvasTex(320, 224, (x, w, h) => {
+    x.fillStyle = '#5c3317'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#ffffff'; x.lineWidth = 8;
+    x.strokeRect(10, 10, w - 20, h - 20);
+    x.fillStyle = '#ffffff'; x.textAlign = 'center';
+    x.font = '900 34px Arial, sans-serif';
+    x.fillText('HISTORICAL', w / 2, 68);
+    x.fillText('MARKER', w / 2, 114);
+    x.font = '900 48px Arial, sans-serif';
+    x.fillText('←  3917', w / 2, 178);
+  }, false);
+  const speedLimitTex = canvasTex(256, 320, (x, w, h) => {
+    x.fillStyle = '#f8fafc'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#0f172a'; x.lineWidth = 10;
+    x.strokeRect(10, 10, w - 20, h - 20);
+    x.fillStyle = '#0f172a'; x.textAlign = 'center';
+    x.font = '900 44px Arial, sans-serif';
+    x.fillText('SPEED', w / 2, 74);
+    x.fillText('LIMIT', w / 2, 128);
+    x.font = '900 116px Arial, sans-serif';
+    x.fillText('45', w / 2, 260);
+  }, false);
+
+  const uChannelSigns = [
+    { x: -26, y: -74, ry: -1.30, w: 1.24, h: .88, cy: 2.08, postH: 2.56, tex: histMarkerTex, backCol: 0x9ca3af },
+    { x: -165, y: -114, ry: -1.28, w: .82, h: 1.04, cy: 2.18, postH: 2.72, tex: speedLimitTex, backCol: 0xb8c0c8 },
+    { x: 85, y: -48, ry: -1.30, w: .82, h: 1.04, cy: 2.18, postH: 2.72, tex: speedLimitTex, backCol: 0xb8c0c8 },
+  ];
+  const uPostMat = std(0x8c96a0, .42, .72);
+  for (const us of uChannelSigns) {
+    const sh = packGround(pk, us.x, us.y);
+    const sg = new THREE.Group();
+    sg.position.set(...W3(us.x, us.y, sh));
+    sg.rotation.y = us.ry;
+    // Galvanized steel U-channel post (rear spine + two front flanges)
+    const spine = new THREE.Mesh(new THREE.BoxGeometry(.095, us.postH, .022), uPostMat);
+    spine.position.set(0, us.postH / 2, -.026); sg.add(spine);
+    for (const fx of [-.042, .042]) {
+      const flange = new THREE.Mesh(new THREE.BoxGeometry(.016, us.postH, .045), mats.darkSteel);
+      flange.position.set(fx, us.postH / 2, -.008); sg.add(flange);
+    }
+    // Thin aluminum sign plate + crisp high-contrast regulatory/historical graphic face
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(us.w, us.h, .022), std(us.backCol, .38, .65));
+    plate.position.set(0, us.cy, .022); sg.add(plate);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(us.w, us.h), new THREE.MeshBasicMaterial({ map: us.tex }));
+    face.position.set(0, us.cy, .035); sg.add(face);
+    // Mounting bolts through sign center into U-channel post
+    for (const by of [us.cy - us.h * .28, us.cy + us.h * .28]) {
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, .03, 6), mats.darkSteel);
+      bolt.rotation.x = Math.PI / 2; bolt.position.set(0, by, .032); sg.add(bolt);
+    }
+    root.add(sg);
+  }
+
+  // SpaceX Orbital Launch Site Perimeter Security Fence:
+  // - Chain-link inner/west return runs (fenceSegs[0,1,4])
+  // - Upgraded Matte-Black Horizontal Louvered Architectural Steel Privacy Panels atop Concrete Jersey Barriers along Launch Site Hwy 4 (fenceSegs[2,3] — hwy_04.jpg, hwy_08.jpg!)
   const fenceTex = makeChainLinkTex(canvasTex);
   fenceTex.repeat.set(36, 1);
   const fenceMat = new THREE.MeshBasicMaterial({ map: fenceTex, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+  const louverSteelMat = std(0x181d24, .54, .66);
+  const jerseyProfile = new THREE.Shape();
+  jerseyProfile.moveTo(-.32, 0);
+  jerseyProfile.lineTo(-.30, .20);
+  jerseyProfile.lineTo(-.16, .42);
+  jerseyProfile.lineTo(-.12, .88);
+  jerseyProfile.lineTo(.12, .88);
+  jerseyProfile.lineTo(.16, .42);
+  jerseyProfile.lineTo(.30, .20);
+  jerseyProfile.lineTo(.32, 0);
+  jerseyProfile.closePath();
+
   const fenceSegs = [
     [-74, -22, 62, .16],
     [22, -4, 96, .26],
@@ -814,16 +1292,42 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     [95, -22.5, 126, .237],  // East Highway 4 perimeter sealing Pad A / Pad B blast zone all the way to Boca Chica Beach approach!
     [-108.5, -46, 42, 1.40], // West return fence closing gap behind STARBASE Guard Booth up to Tank Farm perimeter!
   ];
-  for (const [fx, fy, flen, fry] of fenceSegs) {
+  for (let fi = 0; fi < fenceSegs.length; fi++) {
+    const [fx, fy, flen, fry] = fenceSegs[fi];
     const fg = new THREE.Group();
     fg.position.set(...P(fx, fy, 0)); fg.rotation.y = fry;
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(flen, 2.6), fenceMat);
-    mesh.position.y = 1.3; fg.add(mesh);
-    const topRail = new THREE.Mesh(new THREE.BoxGeometry(flen, .08, .08), mats.towerSteel);
-    topRail.position.y = 2.62; fg.add(topRail);
-    for (let px = -flen / 2; px <= flen / 2; px += 6) {
-      const fp = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 2.9, 6), mats.towerSteel);
-      fp.position.set(px, 1.45, 0); fg.add(fp);
+    if (fi === 2 || fi === 3) {
+      // Concrete jersey-barrier base running continuously beneath architectural louvered steel privacy panels
+      const jbGeo = new THREE.ExtrudeGeometry(jerseyProfile, { depth: flen, bevelEnabled: false });
+      jbGeo.rotateY(Math.PI / 2);
+      jbGeo.translate(-flen / 2, 0, 0);
+      fg.add(new THREE.Mesh(jbGeo, mats.concreteMat));
+      // Sleek matte-black horizontal louvered architectural steel privacy wall panels (y = 0.88..3.18 m)
+      const lTex = makeLouverFenceTex(canvasTex);
+      lTex.repeat.set(Math.max(6, Math.round(flen / 4.0)), 1);
+      const lMat = new THREE.MeshStandardMaterial({ map: lTex, roughness: .52, metalness: .66 });
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(flen, 2.28, .09), [louverSteelMat, louverSteelMat, louverSteelMat, louverSteelMat, lMat, lMat]);
+      panel.position.y = 2.02; fg.add(panel);
+      const capRail = new THREE.Mesh(new THREE.BoxGeometry(flen + .12, .11, .15), louverSteelMat);
+      capRail.position.y = 3.18; fg.add(capRail);
+      const midRail = new THREE.Mesh(new THREE.BoxGeometry(flen, .07, .12), louverSteelMat);
+      midRail.position.y = 2.02; fg.add(midRail);
+      // Square matte-black structural steel H-posts & steel baseplates anchored atop jersey barriers every 4 m
+      for (let px = -flen / 2; px <= flen / 2 + .01; px += 4.0) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(.12, 2.34, .15), louverSteelMat);
+        post.position.set(px, 2.04, 0); fg.add(post);
+        const basePlate = new THREE.Mesh(new THREE.BoxGeometry(.24, .05, .24), mats.darkSteel);
+        basePlate.position.set(px, .90, 0); fg.add(basePlate);
+      }
+    } else {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(flen, 2.6), fenceMat);
+      mesh.position.y = 1.3; fg.add(mesh);
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(flen, .08, .08), mats.towerSteel);
+      topRail.position.y = 2.62; fg.add(topRail);
+      for (let px = -flen / 2; px <= flen / 2; px += 6) {
+        const fp = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 2.9, 6), mats.towerSteel);
+        fp.position.set(px, 1.45, 0); fg.add(fp);
+      }
     }
     root.add(fg);
   }
@@ -1358,20 +1862,82 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     }
   }
 
-  // Authentic Boca Chica Beach 4x4 Sand Tire Tracks sweeping off Highway 4 onto the wet Gulf shoreline!
+  // Round 2 Seamless Mottled Pale-Tan Coastal Beach Sand & Olive-Brown Scrub Apron (x = 148..212, y = -140..140 — r2_sat_beach.png, w_04.jpg!)
+  // Conforms cleanly to packGround(pk, x, y) + 0.028 with polygonOffsetFactor: -1 so Highway 4 asphalt (mh + .088, factor -4) stays 100% crisp above it!
+  const beachApronGeo = new THREE.PlaneGeometry(64, 280, 32, 64);
+  beachApronGeo.rotateX(-Math.PI / 2);
+  const baPos = beachApronGeo.attributes.position;
+  for (let i = 0; i < baPos.count; i++) {
+    const wx = 180 + baPos.getX(i);
+    const wy = -baPos.getZ(i);
+    baPos.setY(i, packGround(pk, wx, wy) + .028);
+  }
+  beachApronGeo.computeVertexNormals();
+  const beachApronTex = makeBeachApronTex(canvasTex);
+  const beachApron = new THREE.Mesh(
+    beachApronGeo,
+    new THREE.MeshStandardMaterial({
+      map: beachApronTex,
+      roughness: .95,
+      metalness: 0,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    })
+  );
+  beachApron.position.set(...W3(180, 0, 0));
+  beachApron.renderOrder = 1;
+  root.add(beachApron);
+
+  // Richer Criss-Crossing Boca Chica Beach 4x4 Sand Tire Rut Tracks fanning out from the end of Highway 4 onto the beach! (w_08.jpg)
   const trackTex = canvasTex(128, 256, (x, w, h) => {
     x.clearRect(0, 0, w, h);
-    x.fillStyle = 'rgba(138,118,86,.36)';
-    x.fillRect(24, 0, 16, h); x.fillRect(88, 0, 16, h);
-    x.fillStyle = 'rgba(110,92,64,.24)';
-    for (let y = 0; y < h; y += 12) { x.fillRect(26, y, 12, 5); x.fillRect(90, y, 12, 5); }
+    // Light sunlit sand ridges pushed up beside each tire groove
+    x.fillStyle = 'rgba(230,218,188,.34)';
+    x.fillRect(14, 0, 8, h); x.fillRect(44, 0, 8, h);
+    x.fillRect(76, 0, 8, h); x.fillRect(106, 0, 8, h);
+    // Deep shadowed twin 4x4 tire ruts
+    x.fillStyle = 'rgba(116,96,66,.52)';
+    x.fillRect(22, 0, 22, h); x.fillRect(84, 0, 22, h);
+    x.fillStyle = 'rgba(84,68,44,.38)';
+    for (let y = 0; y < h; y += 10) {
+      x.fillRect(24, y, 18, 4.5);
+      x.fillRect(86, y + 3, 18, 4.5);
+    }
   }, true);
-  trackTex.repeat.set(1, 14);
-  const trackMat = new THREE.MeshBasicMaterial({ map: trackTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
-  for (const [tx, ty, rz, len] of [[189, 10, .06, 56], [193, -34, -.08, 64], [195, 42, .02, 48]]) {
-    const tr = new THREE.Mesh(new THREE.PlaneGeometry(3.4, len), trackMat);
-    tr.rotation.x = -Math.PI / 2; tr.rotation.z = rz;
-    tr.position.set(...W3(tx, ty, packGround(pk, tx, ty) + .05));
+  const trackMat = new THREE.MeshBasicMaterial({ map: trackTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  const sandTrackSpecs = [
+    // Fanning out directly from east end of Highway 4 (174, -17) onto open beach sand!
+    [183, -15, -1.36, 22, 3.6],
+    [182, -10, -.82, 26, 3.2],
+    [182, -22, 1.02, 24, 3.2],
+    [185, -18, 1.38, 26, 3.0],
+    // Criss-crossing coastal 4x4 driving ruts running north & south along firm beach sand!
+    [189, 10, -.06, 58, 3.4],
+    [193, -34, .08, 66, 3.4],
+    [195, 42, -.03, 52, 3.2],
+    [191, -6, .16, 46, 3.0],
+    [194, -16, -.22, 42, 3.0],
+  ];
+  for (const [tx, ty, ry, len, tw] of sandTrackSpecs) {
+    const trGeo = new THREE.PlaneGeometry(tw, len, 2, 16);
+    trGeo.rotateX(-Math.PI / 2);
+    const tPos = trGeo.attributes.position;
+    const tUv = trGeo.attributes.uv;
+    const co = Math.cos(ry), si = Math.sin(ry);
+    for (let i = 0; i < tPos.count; i++) {
+      const lx = tPos.getX(i), lz = tPos.getZ(i);
+      const dx = lx * co + lz * si;
+      const dz = -lx * si + lz * co;
+      const wx = tx + dx, wy = ty - dz;
+      tPos.setXYZ(i, dx, packGround(pk, wx, wy) + .048, dz);
+      tUv.setY(i, tUv.getY(i) * (len / 4.2));
+    }
+    const tr = new THREE.Mesh(trGeo, trackMat);
+    tr.position.set(...W3(tx, ty, 0));
+    tr.renderOrder = 3;
     root.add(tr);
   }
 
@@ -1414,9 +1980,149 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   const bSuv = buildBeachSuv(THREE, mats.redMat);
   bSuv.position.set(...W3(192, 17, packGround(pk, 192, 17) + .06)); bSuv.rotation.set(0, -.22, -.035); root.add(bSuv);
 
+  // Round 2 Authentic White Ford E-Series Class-C Beach Camper RV parked neatly on Boca Chica Beach sand facing slightly seaward! (w_05.jpg, w_08.jpg)
+  const rvX = 194.2, rvY = -27.5, rvRy = -.22;
+  const camperRv = buildCamperRv(THREE, mats, std, canvasTex);
+  camperRv.position.set(...W3(rvX, rvY, packGround(pk, rvX, rvY) + .04));
+  camperRv.rotation.set(0, rvRy, -.032);
+  root.add(camperRv);
+
+  // Round 2 Boca Chica Beach Life: Striped Blue-and-White Beach Shade Umbrella + Folding Beach Chair + Seated Spectator beside Class-C RV (w_05.jpg!)
+  const campX = 196.0, campY = -31.2, campRy = .48;
+  const beachCampG = new THREE.Group();
+  beachCampG.position.set(...W3(campX, campY, packGround(pk, campX, campY) + .02));
+  beachCampG.rotation.y = campRy;
+  // Soft circular shade beneath beach umbrella
+  const umbShad = new THREE.Mesh(
+    new THREE.CircleGeometry(1.38, 16),
+    new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: .24, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })
+  );
+  umbShad.rotation.x = -Math.PI / 2; umbShad.position.set(.12, .03, -.08); umbShad.renderOrder = 3;
+  beachCampG.add(umbShad);
+  // Striped coastal royal-blue & crisp white beach umbrella tilted slightly against the Gulf sea breeze
+  const umbG = new THREE.Group();
+  umbG.position.set(-.32, 0, -.28);
+  umbG.rotation.set(.11, 0, -.12);
+  const umbPole = new THREE.Mesh(new THREE.CylinderGeometry(.026, .028, 2.28, 8), mats.whiteTankMat);
+  umbPole.position.y = 1.14; umbG.add(umbPole);
+  const umbTex = makeUmbrellaTex(canvasTex);
+  const umbCanopy = new THREE.Mesh(
+    new THREE.ConeGeometry(1.34, .46, 16, 1, true),
+    new THREE.MeshStandardMaterial({ map: umbTex, roughness: .78, metalness: 0, side: THREE.DoubleSide })
+  );
+  umbCanopy.position.y = 2.08; umbG.add(umbCanopy);
+  const umbFinial = new THREE.Mesh(new THREE.SphereGeometry(.055, 8, 6), mats.whiteTankMat);
+  umbFinial.position.y = 2.34; umbG.add(umbFinial);
+  beachCampG.add(umbG);
+  // Folding beach chair facing seaward & angled toward Mechazilla + seated spectator!
+  const bChairG = new THREE.Group();
+  bChairG.position.set(.25, 0, .18);
+  bChairG.rotation.y = Math.PI / 2;
+  const chairBlueMat = std(0x1d4ed8, .85, 0);
+  for (const sx of [-.27, .27]) {
+    const l1 = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, .56, 5), mats.towerSteel);
+    l1.position.set(sx, .22, 0); l1.rotation.x = .46; bChairG.add(l1);
+    const l2 = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, .56, 5), mats.towerSteel);
+    l2.position.set(sx, .22, 0); l2.rotation.x = -.46; bChairG.add(l2);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(.07, .035, .52), mats.woodMat);
+    arm.position.set(sx, .58, .02); bChairG.add(arm);
+  }
+  const bcSeat = new THREE.Mesh(new THREE.BoxGeometry(.54, .045, .48), chairBlueMat);
+  bcSeat.position.set(0, .38, .02); bChairG.add(bcSeat);
+  const bcBack = new THREE.Mesh(new THREE.BoxGeometry(.54, .56, .045), chairBlueMat);
+  bcBack.position.set(0, .66, -.22); bcBack.rotation.x = -.22; bChairG.add(bcBack);
+  // Seated beach spectator relaxing in chair watching the Gulf surf & Mechazilla
+  const shortsMat = std(0x334155, .88, 0);
+  const shirtMat = std(0x0ea5e9, .84, 0);
+  const hips = new THREE.Mesh(new THREE.BoxGeometry(.36, .16, .34), shortsMat);
+  hips.position.set(0, .48, .02); bChairG.add(hips);
+  for (const lx of [-.10, .10]) {
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(.075, .068, .38, 7), skinMat);
+    thigh.rotation.x = Math.PI / 2 - .15; thigh.position.set(lx, .46, .24); bChairG.add(thigh);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(.062, .052, .42, 7), skinMat);
+    shin.position.set(lx, .22, .44); shin.rotation.x = .12; bChairG.add(shin);
+  }
+  const sTorso = new THREE.Mesh(new THREE.CylinderGeometry(.19, .17, .54, 8), shirtMat);
+  sTorso.position.set(0, .78, -.06); sTorso.rotation.x = -.18; bChairG.add(sTorso);
+  for (const ax of [-.23, .23]) {
+    const armM = new THREE.Mesh(new THREE.CylinderGeometry(.05, .045, .40, 6), skinMat);
+    armM.position.set(ax, .68, .06); armM.rotation.x = 1.05; bChairG.add(armM);
+  }
+  const sHead = new THREE.Mesh(new THREE.SphereGeometry(.135, 8, 6), skinMat);
+  sHead.position.set(0, 1.15, -.12); bChairG.add(sHead);
+  const sHat = new THREE.Mesh(new THREE.CylinderGeometry(.22, .25, .04, 10), std(0xd6c49e, .9, 0));
+  sHat.position.set(0, 1.24, -.12); bChairG.add(sHat);
+  const sCrown = new THREE.Mesh(new THREE.CylinderGeometry(.12, .14, .10, 10), std(0xd6c49e, .9, 0));
+  sCrown.position.set(0, 1.29, -.12); bChairG.add(sCrown);
+  beachCampG.add(bChairG);
+  // Small white beach cooler beside folding chair
+  const bCool = new THREE.Mesh(new THREE.BoxGeometry(.52, .36, .34), mats.blueContainerMat);
+  bCool.position.set(-.15, .18, .78); beachCampG.add(bCool);
+  const bCoolLid = new THREE.Mesh(new THREE.BoxGeometry(.55, .07, .37), mats.whiteTankMat);
+  bCoolLid.position.set(-.15, .38, .78); beachCampG.add(bCoolLid);
+  root.add(beachCampG);
+
+  // Round 2 Beachgoer Walking a Black Dog along the Reflective Wet-Sand Shoreline Swash Zone (x = 200, y = 4 — w_06.jpg!)
+  const dogWalkX = 200, dogWalkY = 4;
+  const dogWalkZ = Math.max(.92, packGround(pk, dogWalkX, dogWalkY));
+  const dogWalkG = new THREE.Group();
+  dogWalkG.position.set(...W3(dogWalkX, dogWalkY, dogWalkZ));
+  dogWalkG.rotation.y = .08; // strolling north along the wet Boca Chica shoreline toward Mechazilla!
+  // Walking beachgoer in natural coastal stride
+  const wJacketMat = std(0x284360, .86, 0);
+  const wLegL = new THREE.Mesh(new THREE.CylinderGeometry(.075, .062, .84, 7), mats.darkSteel);
+  wLegL.position.set(-.10, .42, -.10); wLegL.rotation.x = .24; dogWalkG.add(wLegL);
+  const wLegR = new THREE.Mesh(new THREE.CylinderGeometry(.075, .062, .84, 7), mats.darkSteel);
+  wLegR.position.set(.10, .42, .12); wLegR.rotation.x = -.24; dogWalkG.add(wLegR);
+  const wTorso = new THREE.Mesh(new THREE.CylinderGeometry(.20, .17, .60, 8), wJacketMat);
+  wTorso.position.set(0, 1.12, 0); dogWalkG.add(wTorso);
+  const wArmR = new THREE.Mesh(new THREE.CylinderGeometry(.052, .046, .52, 6), wJacketMat);
+  wArmR.position.set(.24, 1.06, -.12); wArmR.rotation.x = .55; wArmR.rotation.z = -.18; dogWalkG.add(wArmR);
+  const wArmL = new THREE.Mesh(new THREE.CylinderGeometry(.052, .046, .50, 6), wJacketMat);
+  wArmL.position.set(-.24, 1.06, .08); wArmL.rotation.x = -.25; dogWalkG.add(wArmL);
+  const wHead = new THREE.Mesh(new THREE.SphereGeometry(.135, 8, 6), skinMat);
+  wHead.position.set(0, 1.56, 0); dogWalkG.add(wHead);
+  const wCap = new THREE.Mesh(new THREE.CylinderGeometry(.14, .145, .07, 8), mats.blackMat);
+  wCap.position.set(0, 1.65, 0); dogWalkG.add(wCap);
+  // Black Retriever/Labrador Dog trotting eagerly along the wet shoreline ahead of owner!
+  const dogG = new THREE.Group();
+  dogG.position.set(.44, 0, -1.28);
+  dogG.rotation.y = -.10;
+  const dogBody = new THREE.Mesh(new THREE.BoxGeometry(.28, .28, .66), mats.blackMat);
+  dogBody.position.set(0, .46, 0); dogG.add(dogBody);
+  const dogChest = new THREE.Mesh(new THREE.SphereGeometry(.16, 8, 6), mats.blackMat);
+  dogChest.position.set(0, .48, -.28); dogG.add(dogChest);
+  const dogNeck = new THREE.Mesh(new THREE.CylinderGeometry(.09, .11, .22, 7), mats.blackMat);
+  dogNeck.position.set(0, .62, -.34); dogNeck.rotation.x = .42; dogG.add(dogNeck);
+  const dogCollar = new THREE.Mesh(new THREE.CylinderGeometry(.105, .11, .045, 8), mats.redMat);
+  dogCollar.position.set(0, .60, -.33); dogCollar.rotation.x = .42; dogG.add(dogCollar);
+  const dogHead = new THREE.Mesh(new THREE.BoxGeometry(.16, .15, .20), mats.blackMat);
+  dogHead.position.set(0, .71, -.42); dogG.add(dogHead);
+  const dogSnout = new THREE.Mesh(new THREE.BoxGeometry(.10, .09, .14), mats.blackMat);
+  dogSnout.position.set(0, .68, -.55); dogG.add(dogSnout);
+  for (const ex of [-.09, .09]) {
+    const ear = new THREE.Mesh(new THREE.BoxGeometry(.04, .11, .08), mats.blackMat);
+    ear.position.set(ex, .68, -.39); dogG.add(ear);
+  }
+  const dogTail = new THREE.Mesh(new THREE.CylinderGeometry(.024, .038, .36, 6), mats.blackMat);
+  dogTail.position.set(0, .58, .42); dogTail.rotation.x = -.78; dogG.add(dogTail);
+  for (const [dlx, dlz, tilt] of [[-.09, -.24, .25], [.09, -.24, -.22], [-.09, .24, -.25], [.09, .24, .22]]) {
+    const dLeg = new THREE.Mesh(new THREE.CylinderGeometry(.038, .03, .36, 6), mats.blackMat);
+    dLeg.position.set(dlx, .18, dlz); dLeg.rotation.x = tilt; dogG.add(dLeg);
+  }
+  dogWalkG.add(dogG);
+  // Taut curved leash from beachgoer's right hand to dog's red collar
+  const leashCurve = new THREE.QuadraticBezierCurve3(
+    new THREE.Vector3(.26, .92, -.28),
+    new THREE.Vector3(.38, .66, -.96),
+    new THREE.Vector3(.47, .60, -1.60)
+  );
+  dogWalkG.add(new THREE.Mesh(new THREE.TubeGeometry(leashCurve, 10, .011, 5, false), mats.redMat));
+  root.add(dogWalkG);
+
   // Sun-bleached Gulf driftwood logs & Kemp's Ridley sea-turtle conservation dune marker stakes (authentic Boca Chica Beach!)
   const driftMat = std(0xa89b87, .96, 0);
-  for (const [dx, dy, len, rz] of [[193, 6, 3.2, .4], [190, -24, 2.6, -.6], [196, 36, 3.8, .25], [188, -42, 2.4, .85]]) {
+  for (const [dx, dy, len, rz] of [[193, 6, 3.2, .4], [194, -21, 2.6, -.6], [196, 36, 3.8, .25], [188, -42, 2.4, .85]]) {
     const log = new THREE.Mesh(new THREE.CylinderGeometry(.14, .18, len, 7), driftMat);
     log.rotation.z = Math.PI / 2; log.rotation.y = rz;
     log.position.set(...W3(dx, dy, packGround(pk, dx, dy) + .12));
@@ -1430,7 +2136,7 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     root.add(stake);
   }
 
-  // Gradient Turquoise-to-Cobalt Gulf of Mexico Water + Wet-Sand Reflective Swash Zone + Rich Layered White Lacy Sea-Foam Surf Strips!
+  // Gradient Turquoise-to-Cobalt Gulf of Mexico Water + Wet-Sand Reflective Swash Zone + Rich Layered 4-Line Foamy White Gulf Surf Breakers!
   const gulfTex = canvasTex(256, 64, (x, w, h) => {
     const g = x.createLinearGradient(0, 0, w, 0);
     g.addColorStop(0, '#4f9aa0');
@@ -1480,6 +2186,7 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   );
   swashPlane.rotation.x = -Math.PI / 2;
   swashPlane.position.set(...W3(199.5, 0, 0.91));
+  swashPlane.renderOrder = 2;
   root.add(swashPlane);
 
   // Dynamic Sunrise / Sunset Golden Specular Shimmer Path glistening across the Gulf of Mexico!
@@ -1498,40 +2205,59 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   sunShimmer.position.set(...W3(315, -18, 0.94));
   root.add(sunShimmer);
 
-  // Richer Layered White Lacy Sea-Foam Surf Texture (cellular bubbly foam webs + scalloped wave crests!)
-  const foamTex = canvasTex(128, 512, (x, w, h) => {
+  // Round 2 Richer 4-Line Foamy White Gulf Surf Breakers (wider bright breaking crests + dense lacy foam webs — w_06.jpg, r2_sat_beach.png!)
+  const foamTex = canvasTex(256, 512, (x, w, h) => {
     x.clearRect(0, 0, w, h);
     const g = x.createLinearGradient(0, 0, w, 0);
     g.addColorStop(0, 'rgba(255,255,255,0)');
-    g.addColorStop(.18, 'rgba(250,254,255,.90)');
-    g.addColorStop(.36, 'rgba(240,250,255,.72)');
-    g.addColorStop(.72, 'rgba(220,244,255,.32)');
+    g.addColorStop(.12, 'rgba(255,255,255,.98)');
+    g.addColorStop(.28, 'rgba(250,254,255,.92)');
+    g.addColorStop(.55, 'rgba(240,250,255,.68)');
+    g.addColorStop(.82, 'rgba(224,244,255,.32)');
     g.addColorStop(1, 'rgba(255,255,255,0)');
     x.fillStyle = g; x.fillRect(0, 0, w, h);
-    // Scalloped frothy leading wave edge + organic lacy foam web cells
     let s = 5521;
     const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-    for (let i = 0; i < 160; i++) {
-      const fx = 14 + rnd() * (w * .68), fy = rnd() * h, fr = 3 + rnd() * 11;
-      x.strokeStyle = `rgba(255,255,255,${(.28 + rnd() * .55).toFixed(2)})`;
-      x.lineWidth = 1.6 + rnd() * 1.8;
+    // Dense trailing bubbly lacy sea-foam web cells
+    for (let i = 0; i < 240; i++) {
+      const fx = 24 + rnd() * (w * .72), fy = rnd() * h, fr = 4 + rnd() * 16;
+      x.strokeStyle = `rgba(255,255,255,${(.45 + rnd() * .52).toFixed(2)})`;
+      x.lineWidth = 2.0 + rnd() * 2.2;
       x.beginPath(); x.arc(fx, fy, fr, 0, Math.PI * 2); x.stroke();
     }
-    x.fillStyle = 'rgba(255,255,255,.88)';
-    for (let y = 0; y < h; y += 10) {
-      const waveX = 16 + Math.sin(y * .055) * 8 + Math.cos(y * .13) * 4;
-      x.beginPath(); x.arc(waveX, y, 5 + (y % 4), 0, Math.PI * 2); x.fill();
+    // Thick bright scalloped frothy leading wave surge
+    x.fillStyle = 'rgba(255,255,255,.96)';
+    for (let y = 0; y < h; y += 8) {
+      const waveX = 34 + Math.sin(y * .048) * 14 + Math.cos(y * .12) * 7;
+      x.beginPath(); x.arc(waveX, y, 9 + (y % 6), 0, Math.PI * 2); x.fill();
     }
   }, true);
-  foamTex.repeat.set(1, 24);
+  foamTex.repeat.set(1, 22);
+
+  // Crisp bright pure-white rolling whitecap crest ribbon riding atop each of the 4 Gulf breaker lines
+  const crestTex = canvasTex(128, 512, (x, w, h) => {
+    x.clearRect(0, 0, w, h);
+    const g = x.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(.26, 'rgba(255,255,255,.98)');
+    g.addColorStop(.52, 'rgba(255,255,255,.88)');
+    g.addColorStop(.82, 'rgba(244,251,255,.35)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.fillStyle = 'rgba(255,255,255,.98)';
+    for (let y = 0; y < h; y += 7) {
+      const cx = w * .38 + Math.sin(y * .062) * 14 + Math.cos(y * .15) * 6;
+      x.beginPath(); x.arc(cx, y, 8 + (y % 5), 0, Math.PI * 2); x.fill();
+    }
+  }, true);
+  crestTex.repeat.set(1, 22);
+
   const surfStrips = [];
   const surfConfigs = [
-    { x: 201.5, w: 6.2, op: .78, z: .95, ph: 0 },
-    { x: 206.5, w: 7.4, op: .68, z: .965, ph: 1.15 },
-    { x: 213.0, w: 6.4, op: .58, z: .98, ph: 2.35 },
-    { x: 220.0, w: 5.8, op: .48, z: .995, ph: 3.55 },
-    { x: 227.5, w: 5.0, op: .38, z: 1.01, ph: 4.7 },
-    { x: 235.5, w: 4.4, op: .28, z: 1.025, ph: 5.85 },
+    { x: 202.2, w: 9.6, op: .86, crestOp: .80, z: .95, ph: 0 },
+    { x: 211.2, w: 11.4, op: .78, crestOp: .72, z: .965, ph: 1.55 },
+    { x: 221.8, w: 10.6, op: .70, crestOp: .64, z: .98, ph: 3.10 },
+    { x: 233.5, w: 9.4, op: .62, crestOp: .54, z: .995, ph: 4.65 },
   ];
   for (const sc of surfConfigs) {
     const surf = new THREE.Mesh(
@@ -1541,6 +2267,15 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     surf.rotation.x = -Math.PI / 2;
     surf.position.set(...W3(sc.x, 0, sc.z));
     surf.userData = { baseX: sc.x, ph: sc.ph };
+    surf.renderOrder = 4;
+    // Bright whitecap roller crest child rides smoothly with each rolling wave breaker!
+    const crest = new THREE.Mesh(
+      new THREE.PlaneGeometry(sc.w * .44, 840),
+      new THREE.MeshBasicMaterial({ map: crestTex, transparent: true, opacity: sc.crestOp, depthWrite: false })
+    );
+    crest.position.set(-sc.w * .18, 0, .008);
+    crest.renderOrder = 5;
+    surf.add(crest);
     root.add(surf); surfStrips.push(surf);
   }
 
@@ -1730,8 +2465,11 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   const addCirc = (x, y, r, h = 6) => envColliders.push({ kind: 'circ', x, y, r, h });
   // Earthen blast berms
   for (const [bx, by, len, ry] of [[-12, -14, 72, .16], [78, 12, 86, .34]]) addOBB(bx, by, ry, -len / 2, len / 2, -4.4, 4.4, 3.2);
-  // Security perimeter chain-link fences (closes ENTIRE Orbital Launch Site perimeter north of Highway 4!)
-  for (const [fx, fy, flen, fry] of fenceSegs) addOBB(fx, fy, fry, -flen / 2, flen / 2, -.45, .45, 2.9);
+  // Security perimeter fences (closes ENTIRE Orbital Launch Site perimeter north of Highway 4!)
+  for (let fi = 0; fi < fenceSegs.length; fi++) {
+    const [fx, fy, flen, fry] = fenceSegs[fi];
+    addOBB(fx, fy, fry, -flen / 2, flen / 2, -.45, .45, (fi === 2 || fi === 3) ? 3.25 : 2.9);
+  }
   // Continuous north-side concrete jersey barriers & south-side Hwy 4 W-beam steel guardrails
   addOBB(-69.2, -57.8, .24, -44.2, 44.2, -.55, .55, 1.1);
   addOBB(42, -59, .24, -44.2, 44.2, -.45, .45, 1.1);
@@ -1740,10 +2478,11 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   addOBB(-46, -63, .28, -.82, .82, -.70, .70, 2.0);
   addOBB(-46, -63, .28, -4.3, -1.1, -3.5, -.8, 4.5);
   addOBB(-46, -63, .28, 0, 7.4, -.35, .35, 1.8, { gateClosedOnly: true });
-  // Utility power poles, Highway 4 LED streetlights & TxDOT highway signs
+  // Utility power poles, Highway 4 LED streetlights & TxDOT / Historical Commission highway signs
   for (const [px, py] of poleCoords) addCirc(px, py, .35, 7.8);
   for (const [lx, ly] of [[-158, -98], [-108, -82], [-84, -76], [-58, -68]]) addCirc(lx, ly, .35, 7.6);
   for (const rs of roadSigns) addOBB(rs.x, rs.y, rs.ry, -1.35, 1.35, -.35, .35, 2.8);
+  for (const us of uChannelSigns) addOBB(us.x, us.y, us.ry, -us.w * .55, us.w * .55, -.25, .25, us.postH);
   // NSF Media Row (canopy tent, 600mm telephoto tripods, Starlink Gen 3 dish, chairs, cooler & launch-day photographers!)
   addOBB(-88, -106, 0, -3.5, 6.2, -1.4, 4.4, 2.9);
   // Telemetry radar dishes + lightning masts + Starbase Village Airstreams, Bungalows (incl. porches & HVAC) & Sabal Palms
@@ -1757,7 +2496,7 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   // Starfactory lawn black pipe rail fence + 7 roadside Sabal palm trees
   addOBB(-264, -116, .27, -59.2, 59.2, -8.5, -7.8, 1.2);
   for (let i = 0; i < 7; i++) addCirc(-310 + i * 15, -120 + i * 4.0, .45, 5.5);
-  // Boca Chica Beach sign, wooden dune overlook boardwalk + park sign, dune snow-fences, bollards (keeping Hwy 4 center open to sand!) & parked beach 4x4s
+  // Boca Chica Beach sign, wooden dune overlook boardwalk + park sign, dune snow-fences, bollards (keeping Hwy 4 center open to sand!), parked beach 4x4s, Class-C RV camper & beach life
   const beachRy = -Math.PI / 2 + .22;
   addOBB(176, -12, beachRy, -1.7, 1.7, -.35, .35, 2.8);
   addOBB(176, -12, beachRy, -14.3, -6.7, -6.9, -1.2, 2.2);
@@ -1768,6 +2507,9 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   }
   addOBB(191, 26, .35, -2.7, 2.7, -1.1, 1.1, 2.2);
   addOBB(192, 17, -.22, -2.4, 2.4, -1.05, 1.05, 2.1);
+  addOBB(rvX, rvY, rvRy, -3.9, 3.9, -1.35, 1.35, 3.45);
+  addOBB(campX, campY, campRy, -1.1, 1.1, -1.1, 1.1, 2.35);
+  addOBB(dogWalkX, dogWalkY, .08, -.45, .85, -1.9, .45, 1.8);
 
   return { gateBar: barPiv, ledIdle, ledWarn, surfStrips, heliG, hRotor, gulls, tankerG, sunShimmer, masseyVents, envColliders };
 }

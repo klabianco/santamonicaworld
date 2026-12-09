@@ -72,7 +72,8 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   // Shared procedural helpers & materials for 1:1 Starbase campus architectural upgrades
   const agaveMats = [std(0x456e5f, .78, .05), std(0x5b8572, .76, .05), std(0x34574a, .82, .04)];
   const mulchMat = std(0x574e43, .95, .02);
-  const aluminumMat = std(0xbcc6d0, .28, .82);
+  const aluminumMat = std(0xbcc6d0, .35, .78);
+  const silverTrimMat = std(0xc8d1da, .36, .74);
   const meshChairMat = std(0x1b1f26, .84, .18);
   const warmBulbMat = new THREE.MeshBasicMaterial({ color: 0xffdfa0 });
   const redBeaconMat = new THREE.MeshBasicMaterial({ color: 0xff2626 });
@@ -718,6 +719,131 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
     addAviationBeacon(megaG, mx + 19.5, 81.3, mz - 19.5);
   }
 
+  // =========================================================================
+  // 7A. TOWERING 2026 STARBASE GIGABAY (~114 m / 380 ft tall! Verified 2026 Sat + Hwy 4!)
+  // =========================================================================
+  const gbX = -126, gbZ = -49, gbW = 54, gbD = 54, gbH = 114;
+  const gbWallTex = canvasTex(256, 256, (x, w, h) => {
+    x.fillStyle = '#151920'; x.fillRect(0, 0, w, h);
+    for (let sx = 0; sx < w; sx += 8) {
+      x.fillStyle = 'rgba(215,228,242,.055)'; x.fillRect(sx, 0, 2, h);
+      x.fillStyle = 'rgba(0,0,0,.32)'; x.fillRect(sx + 2, 0, 2, h);
+    }
+    for (let sy = 0; sy < h; sy += 64) {
+      x.fillStyle = 'rgba(186,200,216,.11)'; x.fillRect(0, sy, w, 3);
+    }
+  }, true);
+  gbWallTex.repeat.set(8, 7);
+  const gbWallMat = new THREE.MeshStandardMaterial({ map: gbWallTex, roughness: .54, metalness: .48 });
+  const gbBody = new THREE.Mesh(new THREE.BoxGeometry(gbW, gbH, gbD), gbWallMat);
+  gbBody.position.set(gbX, gbH / 2, gbZ); megaG.add(gbBody);
+  // Corner structural mega-columns + crisp silver horizontal structural banding every 18 m
+  for (const cx of [-gbW / 2 + .35, gbW / 2 - .35]) {
+    for (const cz of [-gbD / 2 + .35, gbD / 2 - .35]) {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(1.9, gbH + .4, 1.9), mats.darkSteel);
+      col.position.set(gbX + cx, gbH / 2 + .2, gbZ + cz); megaG.add(col);
+      const colFlange = new THREE.Mesh(new THREE.BoxGeometry(2.05, gbH + .2, .42), silverTrimMat);
+      colFlange.position.set(gbX + cx, gbH / 2 + .1, gbZ + cz); megaG.add(colFlange);
+    }
+  }
+  for (let y = 18; y <= 108; y += 18) {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(gbW + 1.1, 1.15, gbD + 1.1), silverTrimMat);
+    band.position.set(gbX, y, gbZ); megaG.add(band);
+  }
+  // Upper panoramic glazing band + warm interior observation glow + rooftop coping
+  const gbGlass = new THREE.Mesh(new THREE.BoxGeometry(gbW + .6, 6.4, gbD + .6), mats.darkGlass);
+  gbGlass.position.set(gbX, 101.5, gbZ); megaG.add(gbGlass);
+  const gbGlassGlow = new THREE.Mesh(
+    new THREE.BoxGeometry(gbW + .9, 4.8, gbD + .9),
+    new THREE.MeshBasicMaterial({ color: 0xffe4b0, transparent: true, opacity: .36, depthWrite: false })
+  );
+  gbGlassGlow.position.set(gbX, 101.5, gbZ); megaG.add(gbGlassGlow);
+  const gbCoping = new THREE.Mesh(new THREE.BoxGeometry(gbW + 1.4, .95, gbD + 1.4), silverTrimMat);
+  gbCoping.position.set(gbX, gbH + .4, gbZ); megaG.add(gbCoping);
+
+  // Rooftop 420-ton bridge-crane penthouse / mechanical headhouse + white HVAC chiller units
+  const gbPent = new THREE.Mesh(new THREE.BoxGeometry(34, 9.6, 28), gbWallMat);
+  gbPent.position.set(gbX, gbH + 4.8, gbZ - 2); megaG.add(gbPent);
+  const gbPentBand = new THREE.Mesh(new THREE.BoxGeometry(34.6, .85, 28.6), silverTrimMat);
+  gbPentBand.position.set(gbX, gbH + 5.2, gbZ - 2); megaG.add(gbPentBand);
+  const gbPentCap = new THREE.Mesh(new THREE.BoxGeometry(34.8, .65, 28.8), silverTrimMat);
+  gbPentCap.position.set(gbX, gbH + 9.8, gbZ - 2); megaG.add(gbPentCap);
+  for (const vx of [-11, 0, 11]) {
+    const gAhu = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.2, 3.4), mats.whiteTankMat);
+    gAhu.position.set(gbX + vx, gbH + 1.2, gbZ + 17.5); megaG.add(gAhu);
+  }
+
+  // Bold 'S P A C E X   G I G A B A Y' upper fascia branding on South (+Z) and East (+X) elevations!
+  const gbSignTex = canvasTex(1024, 160, (x, w, h) => {
+    x.fillStyle = '#0b0f16'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#94a3b8'; x.lineWidth = 5; x.strokeRect(5, 5, w - 10, h - 10);
+    x.fillStyle = '#38bdf8'; x.fillRect(32, h - 22, w - 64, 4);
+    x.fillStyle = '#f8fafc'; x.font = '900 58px "Helvetica Neue", Arial, sans-serif';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('S P A C E X    G I G A B A Y', w / 2, h / 2 - 4);
+  }, false, 2);
+  const gbSignMat = new THREE.MeshBasicMaterial({ map: gbSignTex, side: THREE.DoubleSide });
+  const gbSignS = new THREE.Mesh(new THREE.PlaneGeometry(46, 7.2), gbSignMat);
+  gbSignS.position.set(gbX, 94.6, gbZ + gbD / 2 + .65); megaG.add(gbSignS);
+  const gbSignE = new THREE.Mesh(new THREE.PlaneGeometry(46, 7.2), gbSignMat);
+  gbSignE.position.set(gbX + gbW / 2 + .65, 94.6, gbZ); gbSignE.rotation.y = Math.PI / 2; megaG.add(gbSignE);
+
+  // Dramatic Giant Vertical Sliding Bay Doors facing South (+Z) & East (+X) with recessed illuminated assembly cells!
+  const addGigabayDoorCell = (faceAxis) => {
+    const dg = new THREE.Group();
+    if (faceAxis === 'S') {
+      dg.position.set(gbX, 0, gbZ + gbD / 2 + .18);
+    } else {
+      dg.position.set(gbX + gbW / 2 + .18, 0, gbZ);
+      dg.rotation.y = Math.PI / 2;
+    }
+    // Heavy structural steel door jambs + deep door header box
+    for (const jx of [-14.2, 14.2]) {
+      const jamb = new THREE.Mesh(new THREE.BoxGeometry(1.5, 84, 1.8), mats.darkSteel);
+      jamb.position.set(jx, 42, .15); dg.add(jamb);
+    }
+    const hdr = new THREE.Mesh(new THREE.BoxGeometry(30.0, 8.2, 1.3), bayShutterMat);
+    hdr.position.set(0, 80.5, .25); dg.add(hdr);
+    const hdrTrim = new THREE.Mesh(new THREE.BoxGeometry(30.4, .7, 1.5), silverTrimMat);
+    hdrTrim.position.set(0, 84.8, .3); dg.add(hdrTrim);
+    // Retracted giant vertical sliding multi-panel steel door leaves flanking the open bay
+    for (const sgn of [-1, 1]) {
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(5.6, 76, .75), bayShutterMat);
+      leaf.position.set(sgn * 10.6, 38, .48); dg.add(leaf);
+      for (let ry = 10; ry <= 70; ry += 12) {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(5.8, .45, .92), silverTrimMat);
+        rib.position.set(sgn * 10.6, ry, .50); dg.add(rib);
+      }
+    }
+    // Recessed warmly illuminated Gigabay interior assembly cell
+    const cellGlow = new THREE.Mesh(new THREE.PlaneGeometry(16.2, 75.5), new THREE.MeshBasicMaterial({ color: 0xfff3dc }));
+    cellGlow.position.set(0, 38.0, -.02); dg.add(cellGlow);
+    for (const lx of [-5.2, 0, 5.2]) {
+      const fl = new THREE.Mesh(new THREE.BoxGeometry(3.4, .45, .9), warmBulbMat);
+      fl.position.set(lx, 74.5, .45); dg.add(fl);
+    }
+    // Massive safety-yellow 420-ton internal bridge crane girder + multi-tier assembly work platforms
+    const craneBeam = new THREE.Mesh(new THREE.BoxGeometry(16.0, 2.8, 2.4), mats.yellowMat);
+    craneBeam.position.set(0, 69.5, .65); dg.add(craneBeam);
+    for (const py of [18, 36, 54]) {
+      const plat = new THREE.Mesh(new THREE.BoxGeometry(15.2, .9, 1.8), mats.yellowMat);
+      plat.position.set(0, py, .48); dg.add(plat);
+    }
+    // Towering 9 m stainless-steel Super Heavy / Starship assembly stack visible inside the cell
+    const stackCyl = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.4, faceAxis === 'S' ? 62 : 48, 16), mats.steelMat);
+    stackCyl.position.set(0, faceAxis === 'S' ? 32 : 25, .35); dg.add(stackCyl);
+    megaG.add(dg);
+  };
+  addGigabayDoorCell('S');
+  addGigabayDoorCell('E');
+
+  // 4 Corner Blinking Red FAA Aviation Warning Beacons atop the 114 m Gigabay (registered into pads.beacons!)
+  for (const bx of [gbX - gbW / 2 + 1.5, gbX + gbW / 2 - 1.5]) {
+    for (const bz of [gbZ - gbD / 2 + 1.5, gbZ + gbD / 2 - 1.5]) {
+      addAviationBeacon(megaG, bx, gbH + .8, bz);
+    }
+  }
+
   // REAL STARFACTORY (architectural corrugated dark-grey/silver panel siding + precast white lower band + 2-story glass offices + HVAC + loading docks!)
   const sfWallTex = canvasTex(512, 256, (x, w, h) => {
     x.fillStyle = '#252b33'; x.fillRect(0, 0, w, h);
@@ -812,6 +938,131 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   sfSign.position.set(16, 33.8, 51.6); megaG.add(sfSign);
   const sfSignE = new THREE.Mesh(new THREE.PlaneGeometry(52, 7.2), sfSignMat);
   sfSignE.position.set(75.55, 33.0, 22); sfSignE.rotation.y = Math.PI / 2; megaG.add(sfSignE);
+
+  // REAL 2025-2026 STARFACTORY EAST CORNER: Dramatic 45-deg Diagonal Reflective Mirror-Glass & Brushed-Silver Geometric Accent!
+  const sfMirrorTex = canvasTex(256, 256, (x, w, h) => {
+    const gr = x.createLinearGradient(0, 0, w, h);
+    gr.addColorStop(0, '#8fb8db'); gr.addColorStop(.28, '#4e799e');
+    gr.addColorStop(.52, '#a7cde8'); gr.addColorStop(.78, '#284664'); gr.addColorStop(1, '#8fb8db');
+    x.fillStyle = gr; x.fillRect(0, 0, w, h);
+    x.strokeStyle = 'rgba(240,248,255,.32)'; x.lineWidth = 3;
+    for (let d = -h; d < w + h; d += 32) {
+      x.beginPath(); x.moveTo(d, 0); x.lineTo(d + h, h); x.stroke();
+    }
+  }, true, 2);
+  sfMirrorTex.repeat.set(.08, .08);
+  const sfMirrorMat = new THREE.MeshStandardMaterial({ map: sfMirrorTex, roughness: .12, metalness: .88 });
+  const sfMatteCornerMat = std(0x14171d, .78, .20);
+  // Matte-black recessed corner surround panels wrapping Starfactory's SE upper facade
+  const sfCornerS = new THREE.Mesh(new THREE.BoxGeometry(24.5, 11.8, .34), sfMatteCornerMat);
+  sfCornerS.position.set(62.85, 23.05, 51.14); megaG.add(sfCornerS);
+  const sfCornerE = new THREE.Mesh(new THREE.BoxGeometry(.34, 22.3, 25.2), sfMatteCornerMat);
+  sfCornerE.position.set(75.14, 17.75, 38.5); megaG.add(sfCornerE);
+  // South-face 45-degree diagonal reflective mirror-glass wedge + twin brushed-silver geometric framing bands
+  const diagShapeS = new THREE.Shape();
+  diagShapeS.moveTo(57.2, 17.2); diagShapeS.lineTo(68.8, 28.8);
+  diagShapeS.lineTo(74.9, 28.8); diagShapeS.lineTo(63.3, 17.2); diagShapeS.closePath();
+  const diagGlassS = new THREE.Mesh(new THREE.ExtrudeGeometry(diagShapeS, { depth: .26, bevelEnabled: false }), sfMirrorMat);
+  diagGlassS.position.set(0, 0, 51.22); megaG.add(diagGlassS);
+  const diagTriS = new THREE.Shape();
+  diagTriS.moveTo(67.2, 17.2); diagTriS.lineTo(74.9, 24.9); diagTriS.lineTo(74.9, 17.2); diagTriS.closePath();
+  const diagGlassS2 = new THREE.Mesh(new THREE.ExtrudeGeometry(diagTriS, { depth: .22, bevelEnabled: false }), sfMirrorMat);
+  diagGlassS2.position.set(0, 0, 51.20); megaG.add(diagGlassS2);
+  for (const [bx, by, bl] of [[63.0, 23.0, 16.5], [69.1, 23.0, 16.5], [71.1, 21.1, 10.9]]) {
+    const trimS = new THREE.Mesh(new THREE.BoxGeometry(bl, .42, .42), silverTrimMat);
+    trimS.position.set(bx, by, 51.40); trimS.rotation.z = Math.PI / 4; megaG.add(trimS);
+  }
+  // East-face continuous 45-degree diagonal mirror-glass geometric slash wrapping down from SE upper corner
+  const diagShapeE = new THREE.Shape();
+  diagShapeE.moveTo(-29.2, 6.8); diagShapeE.lineTo(-50.8, 28.4);
+  diagShapeE.lineTo(-44.6, 28.4); diagShapeE.lineTo(-26.8, 10.6); diagShapeE.lineTo(-26.8, 6.8); diagShapeE.closePath();
+  const diagGlassE = new THREE.Mesh(new THREE.ExtrudeGeometry(diagShapeE, { depth: .26, bevelEnabled: false }), sfMirrorMat);
+  diagGlassE.rotation.y = Math.PI / 2;
+  diagGlassE.position.set(75.22, 0, 0); megaG.add(diagGlassE);
+  const diagTriE = new THREE.Shape();
+  diagTriE.moveTo(-36.2, 6.8); diagTriE.lineTo(-50.8, 21.4); diagTriE.lineTo(-50.8, 6.8); diagTriE.closePath();
+  const diagGlassE2 = new THREE.Mesh(new THREE.ExtrudeGeometry(diagTriE, { depth: .24, bevelEnabled: false }), sfMirrorMat);
+  diagGlassE2.rotation.y = Math.PI / 2;
+  diagGlassE2.position.set(75.22, 0, 0); megaG.add(diagGlassE2);
+  for (const [bz, by, bl] of [[40.0, 17.6, 30.6], [35.7, 19.5, 25.2], [43.5, 14.1, 20.7]]) {
+    const trimE = new THREE.Mesh(new THREE.BoxGeometry(.42, .46, bl), silverTrimMat);
+    trimE.position.set(75.40, by, bz); trimE.rotation.x = -Math.PI / 4; megaG.add(trimE);
+  }
+  const seCornerTrim = new THREE.Mesh(new THREE.BoxGeometry(.56, 22.5, .56), silverTrimMat);
+  seCornerTrim.position.set(75.26, 17.75, 51.26); megaG.add(seCornerTrim);
+
+  // Crisp White Concrete Pedestrian Crosswalk Stripes & Plaza Apron along Starfactory / Starbase Blvd edge!
+  const sfApronWalk = new THREE.Mesh(new THREE.BoxGeometry(120, .10, 4.6), mats.concreteMat);
+  sfApronWalk.position.set(16, .05, 53.6); megaG.add(sfApronWalk);
+  const xwalkPaintMat = new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: .72, metalness: .02 });
+  const addCrosswalk = (cx, cz, count, stripeW, stripeL, spacing, horiz = false) => {
+    for (let i = 0; i < count; i++) {
+      const off = (i - (count - 1) / 2) * spacing;
+      const bar = new THREE.Mesh(
+        new THREE.BoxGeometry(horiz ? stripeL : stripeW, .025, horiz ? stripeW : stripeL),
+        xwalkPaintMat
+      );
+      bar.position.set(horiz ? cx : cx + off, .085, horiz ? cz + off : cz);
+      megaG.add(bar);
+    }
+    for (const sgn of [-1, 1]) {
+      const edge = new THREE.Mesh(
+        new THREE.BoxGeometry(horiz ? .22 : count * spacing + .4, .025, horiz ? count * spacing + .4 : .22),
+        xwalkPaintMat
+      );
+      edge.position.set(horiz ? cx + sgn * (stripeL / 2 + .55) : cx, .085, horiz ? cz : cz + sgn * (stripeL / 2 + .55));
+      megaG.add(edge);
+    }
+  };
+  // Main Starfactory Lobby Crosswalk, Western Plaza Crosswalk, and Starfactory-to-Cafe Crosswalk
+  addCrosswalk(46.0, 58.6, 7, .55, 3.8, 1.15, false);
+  addCrosswalk(14.0, 58.6, 6, .55, 3.8, 1.15, false);
+  addCrosswalk(77.8, 53.2, 6, .52, 3.4, 1.12, true);
+
+  // Sleek Matte-Black Horizontal Louvered Architectural Steel Privacy Fencing atop Concrete Barrier Bases (hwy_08.jpg!)
+  const louverTex = canvasTex(128, 128, (x, w, h) => {
+    x.fillStyle = '#0e1116'; x.fillRect(0, 0, w, h);
+    for (let ly = 0; ly < h; ly += 12) {
+      x.fillStyle = '#202630'; x.fillRect(0, ly, w, 7);
+      x.fillStyle = 'rgba(200,214,230,.12)'; x.fillRect(0, ly, w, 2);
+      x.fillStyle = '#05070a'; x.fillRect(0, ly + 7, w, 5);
+    }
+  }, true);
+  const addLouveredPerimeterFence = (x0, z0, x1, z1) => {
+    const dx = x1 - x0, dz = z1 - z0;
+    const len = Math.hypot(dx, dz);
+    const fg = new THREE.Group();
+    fg.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
+    fg.rotation.y = -Math.atan2(dz, dx);
+    // Precast concrete Jersey/barrier base wall + chamfered cap
+    const base = new THREE.Mesh(new THREE.BoxGeometry(len, .86, .58), mats.concreteMat);
+    base.position.y = .43; fg.add(base);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(len, .12, .44), mats.concreteMat);
+    cap.position.y = .92; fg.add(cap);
+    // Horizontal louvered matte-black steel privacy infill panel
+    const lTex = louverTex.clone();
+    lTex.needsUpdate = true;
+    lTex.repeat.set(Math.max(1, Math.round(len / 4)), 2);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(len, 2.28, .10), new THREE.MeshStandardMaterial({ map: lTex, roughness: .58, metalness: .42 }));
+    panel.position.y = 2.14; fg.add(panel);
+    // Horizontal top/mid/bottom matte-black architectural framing rails & steel posts every 4 m
+    for (const ry of [1.02, 2.14, 3.28]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(len + .08, .09, .18), mats.blackMat);
+      rail.position.y = ry; fg.add(rail);
+    }
+    const nPosts = Math.max(2, Math.floor(len / 4));
+    for (let i = 0; i <= nPosts; i++) {
+      const px = -len / 2 + (i / nPosts) * len;
+      const post = new THREE.Mesh(new THREE.BoxGeometry(.14, 2.48, .20), mats.darkSteel);
+      post.position.set(px, 2.16, 0); fg.add(post);
+    }
+    megaG.add(fg);
+  };
+  // Production yard perimeter fence runs (leaving wide vehicle gate to MegaBay 2 & full access to Starfactory/Cafe!)
+  addLouveredPerimeterFence(-154, 48, -88, 48);
+  addLouveredPerimeterFence(-72, 48, -45, 48);
+  addLouveredPerimeterFence(-156, -24, -156, 48);
+  addLouveredPerimeterFence(78.5, -36, 78.5, 26);
 
   // Starfactory Rooftop White HVAC Chiller Arrays & Galvanized Ducting (y = 29.3)
   for (let row = 0; row < 2; row++) {
@@ -1035,8 +1286,35 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   const lcBack = new THREE.Mesh(new THREE.BoxGeometry(14.0, 4.6, .32), mats.blackMat);
   lcBack.position.set(0, 2.3, -4.6); lcG.add(lcBack);
   for (const sgn of [-1, 1]) {
-    const sWall = new THREE.Mesh(new THREE.BoxGeometry(.32, 4.6, 9.5), mats.blackMat);
-    sWall.position.set(sgn * 6.9, 2.3, 0); lcG.add(sWall);
+    // Side walls split cleanly around panoramic Starbase observation windows (z = +0.2..+4.0, y = 1.25..3.55) with sleek brushed-aluminum trim!
+    const sWallRear = new THREE.Mesh(new THREE.BoxGeometry(.32, 4.6, 4.95), mats.blackMat);
+    sWallRear.position.set(sgn * 6.9, 2.3, -2.275); lcG.add(sWallRear);
+    const sWallFrontPier = new THREE.Mesh(new THREE.BoxGeometry(.32, 4.6, .75), mats.blackMat);
+    sWallFrontPier.position.set(sgn * 6.9, 2.3, 4.375); lcG.add(sWallFrontPier);
+    const sWallKnee = new THREE.Mesh(new THREE.BoxGeometry(.32, 1.25, 3.8), mats.blackMat);
+    sWallKnee.position.set(sgn * 6.9, .625, 2.1); lcG.add(sWallKnee);
+    const sWallLintel = new THREE.Mesh(new THREE.BoxGeometry(.32, 1.05, 3.8), mats.blackMat);
+    sWallLintel.position.set(sgn * 6.9, 4.075, 2.1); lcG.add(sWallLintel);
+    // Panoramic side window glass looking out over Starbase + sleek brushed-aluminum frame trim & mullions
+    const sWinGlass = new THREE.Mesh(
+      new THREE.BoxGeometry(.08, 2.24, 3.74),
+      new THREE.MeshStandardMaterial({ color: 0x1b3750, roughness: .12, metalness: .68, transparent: true, opacity: .34, depthWrite: false })
+    );
+    sWinGlass.position.set(sgn * 6.9, 2.40, 2.1); lcG.add(sWinGlass);
+    for (const wy of [1.25, 3.55]) {
+      const hTrim = new THREE.Mesh(new THREE.BoxGeometry(.40, .11, 3.94), silverTrimMat);
+      hTrim.position.set(sgn * 6.9, wy, 2.1); lcG.add(hTrim);
+    }
+    for (const wz of [.2, 4.0]) {
+      const vTrim = new THREE.Mesh(new THREE.BoxGeometry(.40, 2.40, .11), silverTrimMat);
+      vTrim.position.set(sgn * 6.9, 2.40, wz); lcG.add(vTrim);
+    }
+    for (const mz of [1.46, 2.74]) {
+      const wMul = new THREE.Mesh(new THREE.BoxGeometry(.22, 2.26, .08), silverTrimMat);
+      wMul.position.set(sgn * 6.9, 2.40, mz); lcG.add(wMul);
+    }
+    const wSill = new THREE.Mesh(new THREE.BoxGeometry(.38, .05, 3.92), silverTrimMat);
+    wSill.position.set(sgn * 6.84, 1.22, 2.1); lcG.add(wSill);
     // Vertical acoustic wall ribs framing the north telemetry screen
     for (let i = 0; i < 4; i++) {
       const slat = new THREE.Mesh(new THREE.BoxGeometry(.08, 4.2, .10), mats.darkSteel);
@@ -1202,6 +1480,150 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   lcMonFrame.position.set(0, 2.28, -4.43); lcG.add(lcMonFrame);
   const lcMon = new THREE.Mesh(new THREE.PlaneGeometry(10.6, 3.0), new THREE.MeshBasicMaterial({ map: monTex }));
   lcMon.position.set(0, 2.28, -4.36); lcG.add(lcMon);
+
+  // REAL FLIGHT 5 LAUNCH CONTROL (f5_01.jpg): 2 Realistic White Wall-Mounted Mini-Split AC Indoor Units above Telemetry Monitors!
+  const miniSplitMat = std(0xf1f5f9, .42, .08);
+  const miniLouverMat = std(0x1e2530, .65, .20);
+  const acLedMat = new THREE.MeshBasicMaterial({ color: 0x4ade80 });
+  for (const sgn of [-1, 1]) {
+    const msG = new THREE.Group();
+    msG.position.set(sgn * 4.55, 4.14, -4.29);
+    const msBody = new THREE.Mesh(new THREE.BoxGeometry(1.22, .34, .26), miniSplitMat);
+    msG.add(msBody);
+    const msTopVent = new THREE.Mesh(new THREE.BoxGeometry(1.08, .02, .12), miniLouverMat);
+    msTopVent.position.set(0, .175, -.02); msG.add(msTopVent);
+    const msSlot = new THREE.Mesh(new THREE.BoxGeometry(1.10, .06, .04), miniLouverMat);
+    msSlot.position.set(0, -.10, .12); msG.add(msSlot);
+    const msVane = new THREE.Mesh(new THREE.BoxGeometry(1.08, .04, .03), miniSplitMat);
+    msVane.position.set(0, -.12, .145); msVane.rotation.x = .38; msG.add(msVane);
+    const msDisp = new THREE.Mesh(new THREE.BoxGeometry(.14, .05, .01), miniLouverMat);
+    msDisp.position.set(.42, .02, .132); msG.add(msDisp);
+    const msLed = new THREE.Mesh(new THREE.BoxGeometry(.05, .02, .012), acLedMat);
+    msLed.position.set(.42, .02, .136); msG.add(msLed);
+    const msLine = new THREE.Mesh(new THREE.BoxGeometry(1.2, .08, .07), miniSplitMat);
+    msLine.position.set(sgn * 1.18, -.06, -.08); msG.add(msLine);
+    lcG.add(msG);
+  }
+
+  // REAL FLIGHT 5 LAUNCH CONTROL (f5_01.jpg): 2x2 LiveU Multi-Camera Pad/Engine Feed Wall Monitors on Left & Right Side Walls!
+  const liveUTex = canvasTex(1024, 600, (x, w, h) => {
+    x.fillStyle = '#050a12'; x.fillRect(0, 0, w, h);
+    const pad = 10, qw = (w - pad * 3) / 2, qh = (h - pad * 3) / 2;
+    const drawQuad = (col, row, title, sub, drawScene) => {
+      const qx = pad + col * (qw + pad), qy = pad + row * (qh + pad);
+      x.save();
+      x.beginPath(); x.rect(qx, qy, qw, qh); x.clip();
+      drawScene(qx, qy, qw, qh);
+      // Camera OSD header & footer bars
+      x.fillStyle = 'rgba(4,9,18,.78)'; x.fillRect(qx, qy, qw, 34);
+      x.fillStyle = 'rgba(4,9,18,.72)'; x.fillRect(qx, qy + qh - 28, qw, 28);
+      // LiveU red LIVE badge + signal bars
+      x.fillStyle = '#ef4444'; x.fillRect(qx + 10, qy + 8, 52, 18);
+      x.fillStyle = '#ffffff'; x.font = '900 11px monospace'; x.textAlign = 'center';
+      x.fillText('● LIVE', qx + 36, qy + 21);
+      x.fillStyle = '#f8fafc'; x.font = '800 14px monospace'; x.textAlign = 'left';
+      x.fillText(title, qx + 72, qy + 22);
+      x.fillStyle = '#4ade80';
+      for (let b = 0; b < 4; b++) x.fillRect(qx + qw - 34 + b * 6, qy + 20 - b * 3, 4, 6 + b * 3);
+      x.fillStyle = '#38bdf8'; x.font = '700 12px monospace'; x.textAlign = 'left';
+      x.fillText(`LiveU · ${sub}`, qx + 12, qy + qh - 10);
+      x.fillStyle = '#cbd5e1'; x.textAlign = 'right';
+      x.fillText('60FPS · 1080P', qx + qw - 12, qy + qh - 10);
+      x.restore();
+      x.strokeStyle = '#38bdf8'; x.lineWidth = 2; x.strokeRect(qx, qy, qw, qh);
+    };
+
+    // Top-Left: STARLINK DRONE 1 · PAD A WIDE
+    drawQuad(0, 0, 'STARLINK DRONE 1 · PAD A WIDE', 'ALT 118M · HDG 074° · LOCK', (qx, qy, qw, qh) => {
+      const sky = x.createLinearGradient(0, qy, 0, qy + qh);
+      sky.addColorStop(0, '#0f2947'); sky.addColorStop(.62, '#3a6a94'); sky.addColorStop(.66, '#b8a88a'); sky.addColorStop(1, '#3b4a56');
+      x.fillStyle = sky; x.fillRect(qx, qy, qw, qh);
+      // Mechazilla Tower 1 + Chopsticks + Starship stack + cryo tanks
+      x.fillStyle = '#18202a'; x.fillRect(qx + qw * .48, qy + 52, 26, 152);
+      x.strokeStyle = '#64748b'; x.lineWidth = 2;
+      for (let ty = 60; ty < 196; ty += 16) {
+        x.beginPath(); x.moveTo(qx + qw * .48, qy + ty); x.lineTo(qx + qw * .48 + 26, qy + ty + 14); x.stroke();
+      }
+      x.fillStyle = '#cbd5e1'; x.fillRect(qx + qw * .48 - 22, qy + 88, 22, 7);
+      x.fillStyle = '#e2e8f0'; x.fillRect(qx + qw * .42, qy + 72, 16, 130);
+      x.fillStyle = '#1e293b'; x.fillRect(qx + qw * .42, qy + 72, 16, 48);
+      for (let t = 0; t < 4; t++) { x.fillStyle = '#e5edf5'; x.fillRect(qx + qw * .64 + t * 20, qy + 158, 12, 42); }
+      x.strokeStyle = 'rgba(56,189,248,.45)'; x.lineWidth = 1.5;
+      x.strokeRect(qx + qw * .35, qy + 56, qw * .30, 150);
+    });
+
+    // Top-Right: OLM A · 33 RAPTOR ENGINE BAY (crisp circular 33-Raptor cluster graphic!)
+    drawQuad(1, 0, 'OLM A · 33 RAPTOR ENGINE BAY', '33/33 NOMINAL · CHILL OK', (qx, qy, qw, qh) => {
+      x.fillStyle = '#070e18'; x.fillRect(qx, qy, qw, qh);
+      const cx = qx + qw * .44, cy = qy + qh * .52, R = 84;
+      x.strokeStyle = '#475569'; x.lineWidth = 6; x.beginPath(); x.arc(cx, cy, R + 12, 0, Math.PI * 2); x.stroke();
+      x.fillStyle = '#111827'; x.beginPath(); x.arc(cx, cy, R + 8, 0, Math.PI * 2); x.fill();
+      const drawRing = (n, rad, er, col) => {
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+          const ex = cx + Math.cos(a) * rad, ey = cy + Math.sin(a) * rad;
+          x.fillStyle = '#1e293b'; x.beginPath(); x.arc(ex, ey, er + 2.2, 0, Math.PI * 2); x.fill();
+          x.fillStyle = col; x.beginPath(); x.arc(ex, ey, er, 0, Math.PI * 2); x.fill();
+        }
+      };
+      // Real Super Heavy 33-Raptor layout: 20 outer + 10 middle + 3 center = 33!
+      drawRing(20, 72, 7.2, '#38bdf8');
+      drawRing(10, 42, 7.8, '#4ade80');
+      drawRing(3, 14, 7.8, '#22d3ee');
+      x.fillStyle = '#e2e8f0'; x.font = '800 13px monospace'; x.textAlign = 'left';
+      x.fillText('OUTER 20 : GO', qx + qw * .68, qy + 106);
+      x.fillText('MID   10 : GO', qx + qw * .68, qy + 132);
+      x.fillText('CTR    3 : GO', qx + qw * .68, qy + 158);
+      x.fillStyle = '#4ade80'; x.fillText('330 BAR NOM', qx + qw * .68, qy + 188);
+    });
+
+    // Bottom-Left: SOUTH PAD DECK PTZ · DELUGE
+    drawQuad(0, 1, 'SOUTH PAD DECK PTZ · DELUGE', 'WATER PLATE · 125 PSI ARMED', (qx, qy, qw, qh) => {
+      const bg = x.createLinearGradient(0, qy, 0, qy + qh);
+      bg.addColorStop(0, '#162536'); bg.addColorStop(.55, '#3b4a58'); bg.addColorStop(1, '#262b30');
+      x.fillStyle = bg; x.fillRect(qx, qy, qw, qh);
+      // OLM legs & steel ring + deluge steam spray
+      x.fillStyle = '#334155'; x.fillRect(qx + 68, qy + 92, qw - 136, 26);
+      for (const lx of [105, 190, 290, 375]) { x.fillStyle = '#64748b'; x.fillRect(qx + lx, qy + 114, 24, 96); }
+      const mist = x.createRadialGradient(qx + qw * .5, qy + 205, 16, qx + qw * .5, qy + 195, 160);
+      mist.addColorStop(0, 'rgba(226,242,255,.78)'); mist.addColorStop(.55, 'rgba(186,220,248,.30)'); mist.addColorStop(1, 'rgba(186,220,248,0)');
+      x.fillStyle = mist; x.fillRect(qx, qy + 95, qw, 160);
+      x.strokeStyle = 'rgba(250,204,21,.65)'; x.lineWidth = 1.5;
+      x.beginPath(); x.moveTo(qx + qw / 2 - 22, qy + qh / 2); x.lineTo(qx + qw / 2 + 22, qy + qh / 2);
+      x.moveTo(qx + qw / 2, qy + qh / 2 - 22); x.lineTo(qx + qw / 2, qy + qh / 2 + 22); x.stroke();
+    });
+
+    // Bottom-Right: TOWER 1 CHOPSTICK CAM
+    drawQuad(1, 1, 'TOWER 1 CHOPSTICK CAM', 'CATCH ARMS · MECHAZILLA LOCK', (qx, qy, qw, qh) => {
+      const bg = x.createLinearGradient(0, qy, 0, qy + qh);
+      bg.addColorStop(0, '#10243a'); bg.addColorStop(1, '#25394f');
+      x.fillStyle = bg; x.fillRect(qx, qy, qw, qh);
+      // Perspective Mechazilla dual arms framing stainless Super Heavy top & grid fins
+      x.fillStyle = '#334155';
+      x.beginPath(); x.moveTo(qx + 18, qy + 250); x.lineTo(qx + 165, qy + 108); x.lineTo(qx + 190, qy + 118); x.lineTo(qx + 65, qy + 250); x.closePath(); x.fill();
+      x.beginPath(); x.moveTo(qx + qw - 18, qy + 250); x.lineTo(qx + qw - 165, qy + 108); x.lineTo(qx + qw - 190, qy + 118); x.lineTo(qx + qw - 65, qy + 250); x.closePath(); x.fill();
+      // Stainless booster body + grid fins between arms
+      const stg = x.createLinearGradient(qx + qw / 2 - 42, 0, qx + qw / 2 + 42, 0);
+      stg.addColorStop(0, '#7e8c9a'); stg.addColorStop(.5, '#e2e8f0'); stg.addColorStop(1, '#586675');
+      x.fillStyle = stg; x.fillRect(qx + qw / 2 - 40, qy + 72, 80, 175);
+      x.fillStyle = '#0f172a'; x.fillRect(qx + qw / 2 - 66, qy + 106, 26, 18); x.fillRect(qx + qw / 2 + 40, qy + 106, 26, 18);
+      x.strokeStyle = '#4ade80'; x.lineWidth = 2;
+      x.strokeRect(qx + qw / 2 - 74, qy + 92, 148, 52);
+    });
+  }, false, 2);
+  const liveUMat = new THREE.MeshBasicMaterial({ map: liveUTex });
+  for (const sgn of [-1, 1]) {
+    const luG = new THREE.Group();
+    luG.position.set(sgn * 6.68, 2.55, -2.15);
+    luG.rotation.y = sgn < 0 ? Math.PI / 2 : -Math.PI / 2;
+    const luBezel = new THREE.Mesh(new THREE.BoxGeometry(3.32, 1.98, .10), mats.darkSteel);
+    luG.add(luBezel);
+    const luScr = new THREE.Mesh(new THREE.PlaneGeometry(3.16, 1.84), liveUMat);
+    luScr.position.z = .056; luG.add(luScr);
+    const luLed = new THREE.Mesh(new THREE.BoxGeometry(.08, .025, .02), acLedMat);
+    luLed.position.set(1.48, -.94, .055); luG.add(luLed);
+    lcG.add(luG);
+  }
 
   // Miniature SpaceX Telemetry Console Screen Textures for Controller Rows & Flight Director Monitors
   const makeMiniScrMat = (hdr, barCol, mode) => {
@@ -1387,11 +1809,16 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   addOBB(-182, -44, 0, -2.2, 10.2, 10.1, 12.9, 2.8);
   addOBB(-182, -44, 0, -16.2, -3.8, 10.1, 12.9, 2.8);
   for (const sp of rgSpecs) addCirc(-182 + sp.x, -44 - sp.z, 6.2, 50);
-  // Starfactory + MegaBay 1 + MegaBay 2 + Original High Bay + Starbase Cafe & Courtyard Planters (in megaG frame at -282, -48, ry = 0.26)
+  // Starfactory + MegaBay 1 + MegaBay 2 + Original High Bay + 2026 Gigabay + Louvered Perimeter Fence + Starbase Cafe (in megaG frame at -282, -48, ry = 0.26)
   addOBB(-282, -48, .26, -43.2, 75.2, -7.2, 51.2, 30);
   addOBB(-282, -48, .26, -21.2, 21.2, -49.2, -6.8, 81);
   addOBB(-282, -48, .26, -77.2, -34.8, -37.2, 5.2, 81);
   addOBB(-282, -48, .26, -126, -86, -18, 22, 80);
+  addOBB(-282, -48, .26, gbX - gbW / 2 - .5, gbX + gbW / 2 + .5, gbZ - gbD / 2 - .5, gbZ + gbD / 2 + .5, gbH + 2);
+  addOBB(-282, -48, .26, -154.5, -87.5, 47.5, 48.5, 3.5);
+  addOBB(-282, -48, .26, -72.5, -44.5, 47.5, 48.5, 3.5);
+  addOBB(-282, -48, .26, -156.5, -155.5, -24.5, 48.5, 3.5);
+  addOBB(-282, -48, .26, 78.0, 79.0, -36.5, 26.5, 3.5);
   addOBB(-282, -48, .26, 81.8, 102.2, 37.8, 50.2, 5.5);
   for (const px of [-10.8, 10.8]) addOBB(-282, -48, .26, 92 + px - 1.3, 92 + px + 1.3, 44 + 12.6, 44 + 15.0, 1.2);
   // Walk-In SpaceX Launch Control Center walls (back, left, right, front glass wings — keeping 5.6 m front doorway & central aisle wide open!)

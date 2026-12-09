@@ -235,14 +235,21 @@ function buildMechazillaTower(THREE, mats, extMats, padDir, padDist, carriageY, 
     const bogie = new THREE.Mesh(new THREE.BoxGeometry(1.4, 9.2, 1.4), mats.towerSteel);
     bogie.position.set(cx, 0, cz); carriage.add(bogie);
   }
+  // Lower carriage knee-brace anchor outrigger brackets beneath each chopstick pivot (5.85 m half-spacing preserved!)
+  for (const sgn of [-1, 1]) {
+    const outrigger = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 1.5), extMats.chopstickSteel);
+    outrigger.position.set(5.8, -6.1, sgn * 5.85); carriage.add(outrigger);
+    const outDiag = new THREE.Mesh(new THREE.BoxGeometry(3.2, .55, 1.25), mats.darkSteel);
+    outDiag.position.set(4.5, -5.6, sgn * 5.85); outDiag.rotation.z = -.58; carriage.add(outDiag);
+  }
   const makeChopstick = sgn => {
     const piv = new THREE.Group();
     // 5.85 m half-spacing -> inner white catch rail face at ±4.74 m (24 cm clearance around 4.50 m Super Heavy hull; catch pins at ±4.98 m rest squarely on ±5.03 m rail center!)
     piv.position.set(6.4, 0, sgn * 5.85);
     const armLen = padDist + 6.8;
-    // Upper & lower main truss box chords + vertical webbing + diagonal X-bracing (open-truss look!)
+    // Upper & lower main truss box chords + vertical webbing + diagonal X-bracing in weathered charcoal-steel (matches real Tower 1 & 2 Flight 5–8 footage!)
     for (const cy of [-1.6, 1.6]) {
-      const ch = new THREE.Mesh(new THREE.BoxGeometry(armLen, .68, 1.35), mats.towerSteel);
+      const ch = new THREE.Mesh(new THREE.BoxGeometry(armLen, .68, 1.35), extMats.chopstickSteel);
       ch.position.set(armLen / 2, cy, 0); piv.add(ch);
     }
     const armStep = 3.8;
@@ -251,18 +258,47 @@ function buildMechazillaTower(THREE, mats, extMats, padDir, padDist, carriageY, 
     const armDiagGeo = new THREE.BoxGeometry(armDiagLen, .22, .22);
     const armWebGeo = new THREE.BoxGeometry(.36, 3.2, 1.1);
     for (let x = 2.5; x < armLen; x += armStep) {
-      const web = new THREE.Mesh(armWebGeo, mats.towerSteel);
+      const web = new THREE.Mesh(armWebGeo, extMats.chopstickSteel);
       web.position.set(x, 0, 0); piv.add(web);
       if (x + armStep < armLen) {
         const xm = x + armStep / 2;
         for (const zf of [-.42, .42]) {
-          const ad1 = new THREE.Mesh(armDiagGeo, mats.towerSteel);
+          const ad1 = new THREE.Mesh(armDiagGeo, extMats.chopstickSteel);
           ad1.position.set(xm, 0, zf); ad1.rotation.z = armDiagAng; piv.add(ad1);
-          const ad2 = new THREE.Mesh(armDiagGeo, mats.towerSteel);
+          const ad2 = new THREE.Mesh(armDiagGeo, extMats.chopstickSteel);
           ad2.position.set(xm, 0, zf); ad2.rotation.z = -armDiagAng; piv.add(ad2);
         }
       }
     }
+    // Prominent real-world angled lower diagonal truss knee-brace strut descending from underside of chopstick arm to lower carriage hinge!
+    const kneeHingePin = new THREE.Mesh(new THREE.CylinderGeometry(.56, .58, 6.8, 10), mats.darkSteel);
+    kneeHingePin.position.set(0, -3.75, 0); piv.add(kneeHingePin);
+    const kneeDx = 14.6, kneeDy = 5.05;
+    const kneeLen = Math.hypot(kneeDx, kneeDy);
+    const kneeAng = Math.atan2(kneeDy, kneeDx);
+    const kneeChordGeo = new THREE.BoxGeometry(kneeLen, .56, .34);
+    for (const kz of [-.46, .46]) {
+      const kChord = new THREE.Mesh(kneeChordGeo, extMats.chopstickSteel);
+      kChord.position.set(.2 + kneeDx / 2, -6.8 + kneeDy / 2, kz);
+      kChord.rotation.z = kneeAng; piv.add(kChord);
+    }
+    const kneeLaceGeo = new THREE.BoxGeometry(.28, .28, 1.18);
+    for (let t = .14; t <= .88; t += .18) {
+      const lace = new THREE.Mesh(kneeLaceGeo, mats.darkSteel);
+      lace.position.set(.2 + kneeDx * t, -6.8 + kneeDy * t, 0);
+      lace.rotation.z = kneeAng; piv.add(lace);
+    }
+    // Intermediate vertical truss tie & secondary diagonal bracing inside the lower knee-brace triangle
+    const kneeMidPost = new THREE.Mesh(new THREE.BoxGeometry(.34, 2.75, 1.05), extMats.chopstickSteel);
+    kneeMidPost.position.set(7.4, -3.02, 0); piv.add(kneeMidPost);
+    const kneeSubLen = Math.hypot(3.8, 2.65);
+    const kneeSubAng = Math.atan2(2.65, 3.8);
+    for (const kz of [-.42, .42]) {
+      const kSub = new THREE.Mesh(new THREE.BoxGeometry(kneeSubLen, .22, .20), extMats.chopstickSteel);
+      kSub.position.set(5.5, -3.1, kz); kSub.rotation.z = -kneeSubAng; piv.add(kSub);
+    }
+    const kneeGusset = new THREE.Mesh(new THREE.BoxGeometry(2.1, .95, 1.32), mats.darkSteel);
+    kneeGusset.position.set(14.5, -2.02, 0); piv.add(kneeGusset);
     // White-painted catch cushion rail (LOCKED: top surface strictly at y = +2.375, inner face strictly at ±4.74!)
     const rail = new THREE.Mesh(new THREE.BoxGeometry(armLen - 4, 1.05, .58), mats.whiteTankMat);
     rail.position.set(armLen / 2 + 1, 1.85, -sgn * .82); piv.add(rail);
@@ -452,6 +488,7 @@ export function buildPads(pk, root, W3, api, mats, Z0, cloudTex) {
   });
 
   const extMats = {
+    chopstickSteel: std(0x2b313a, .50, .58),
     cableSteel: std(0xaab4be, .36, .78),
     grateMat: new THREE.MeshStandardMaterial({ map: grateTex, roughness: .54, metalness: .56 }),
     corrugatedDoorMat: new THREE.MeshStandardMaterial({ map: corrugatedDoorTex, roughness: .52, metalness: .45 }),
@@ -1198,6 +1235,167 @@ export function buildPads(pk, root, W3, api, mats, Z0, cloudTex) {
     bDrop.rotation.x = Math.PI / 2; bDrop.position.set(bx, 1.85, 16.4); farmG.add(bDrop);
   }
 
+  // 2026 Orbital Tank Farm Expansion (verified from 2026 Satellite Zoom 19):
+  // A) 2 Giant-Diameter Horizontal White Cryo Tanks (r = 2.6, len = 16) on concrete saddle piers directly east of the main 10-pack!
+  const giantTankGeo = new THREE.CylinderGeometry(2.6, 2.6, 16, 16);
+  const giantCapGeo = new THREE.SphereGeometry(2.6, 12, 8);
+  const giantSaddleGeo = new THREE.BoxGeometry(4.8, 1.25, 1.15);
+  const giantCheekGeo = new THREE.BoxGeometry(.85, 1.35, 1.15);
+  const giantStrapGeo = new THREE.TorusGeometry(2.64, .075, 6, 20);
+  const giantTopSleeveGeo = new THREE.CylinderGeometry(2.65, 2.65, 1.4, 16, 1, true, Math.PI - .50, 1.0);
+  for (let i = 0; i < 2; i++) {
+    const gx = 31.6 + i * 6.0, gz = 37.6, gy = 3.35;
+    const gt = new THREE.Mesh(giantTankGeo, mats.whiteTankMat);
+    gt.rotation.x = Math.PI / 2; gt.position.set(gx, gy, gz); farmG.add(gt);
+    for (const sgn of [-1, 1]) {
+      const cap = new THREE.Mesh(giantCapGeo, mats.whiteTankMat);
+      cap.position.set(gx, gy, gz + sgn * 8.0); farmG.add(cap);
+    }
+    for (const sz of [gz - 5.6, gz, gz + 5.6]) {
+      const pier = new THREE.Mesh(giantSaddleGeo, mats.concreteMat);
+      pier.position.set(gx, .62, sz); farmG.add(pier);
+      for (const sx of [-1.95, 1.95]) {
+        const cheek = new THREE.Mesh(giantCheekGeo, mats.concreteMat);
+        cheek.position.set(gx + sx, 1.62, sz); farmG.add(cheek);
+      }
+      const strap = new THREE.Mesh(giantStrapGeo, mats.darkSteel);
+      strap.position.set(gx, gy, sz); farmG.add(strap);
+    }
+    const gMat = i === 0 ? extMats.loxWhiteMat : extMats.ch4WhiteMat;
+    const gPlacard = new THREE.Mesh(bulletPlacardGeo, gMat);
+    gPlacard.position.set(gx, gy + .05, gz + 10.68); farmG.add(gPlacard);
+    const gSleeve = new THREE.Mesh(giantTopSleeveGeo, gMat);
+    gSleeve.rotation.x = Math.PI / 2; gSleeve.position.set(gx, gy, gz + 2.5); farmG.add(gSleeve);
+    // Frosted riser drop tying north nose into the overhead cryo branch rack
+    const gRise = new THREE.Mesh(new THREE.CylinderGeometry(.28, .28, 5.2, 8), extMats.frostPipeMat);
+    gRise.position.set(gx, gy + 2.5, gz - 10.75); farmG.add(gRise);
+  }
+
+  // B) 4-Pack of Long White Horizontal Cryogenic Bullets (r = 1.9, len = 20) on concrete saddle piers along the east Pad A -> Pad B cryo yard!
+  const expBulletGeo = new THREE.CylinderGeometry(1.9, 1.9, 20, 14);
+  const expCapGeo = new THREE.SphereGeometry(1.9, 10, 8);
+  const expSaddleGeo = new THREE.BoxGeometry(3.4, 1.05, .90);
+  const expCheekGeo = new THREE.BoxGeometry(.64, 1.02, .90);
+  const expStrapGeo = new THREE.TorusGeometry(1.94, .06, 6, 18);
+  const expTopSleeveGeo = new THREE.CylinderGeometry(1.95, 1.95, 1.1, 16, 1, true, Math.PI - .52, 1.04);
+  for (let i = 0; i < 4; i++) {
+    const ex = 102.5 + i * 4.8, ez = 8.0, ey = 2.6;
+    const et = new THREE.Mesh(expBulletGeo, mats.whiteTankMat);
+    et.rotation.x = Math.PI / 2; et.position.set(ex, ey, ez); farmG.add(et);
+    for (const sgn of [-1, 1]) {
+      const cap = new THREE.Mesh(expCapGeo, mats.whiteTankMat);
+      cap.position.set(ex, ey, ez + sgn * 10.0); farmG.add(cap);
+    }
+    for (const sz of [ez - 7.0, ez, ez + 7.0]) {
+      const pier = new THREE.Mesh(expSaddleGeo, mats.concreteMat);
+      pier.position.set(ex, .52, sz); farmG.add(pier);
+      for (const sx of [-1.42, 1.42]) {
+        const cheek = new THREE.Mesh(expCheekGeo, mats.concreteMat);
+        cheek.position.set(ex + sx, 1.28, sz); farmG.add(cheek);
+      }
+      const strap = new THREE.Mesh(expStrapGeo, mats.darkSteel);
+      strap.position.set(ex, ey, sz); farmG.add(strap);
+    }
+    const eMat = i < 2 ? extMats.loxWhiteMat : extMats.ch4WhiteMat;
+    const ePlacard = new THREE.Mesh(bulletPlacardGeo, eMat);
+    ePlacard.position.set(ex, ey + .05, ez + 11.98); farmG.add(ePlacard);
+    const eSleeve = new THREE.Mesh(expTopSleeveGeo, eMat);
+    eSleeve.rotation.x = Math.PI / 2; eSleeve.position.set(ex, ey, ez + 3.0); farmG.add(eSleeve);
+    // Vertical frosted cryogenic riser climbing into the east overhead pipe header rack
+    const eRise = new THREE.Mesh(new THREE.CylinderGeometry(.24, .24, 5.1, 8), extMats.frostPipeMat);
+    eRise.position.set(ex, ey + 2.45, ez - 12.6); farmG.add(eRise);
+    const eStub = new THREE.Mesh(new THREE.CylinderGeometry(.24, .24, 1.6, 8), extMats.frostPipeMat);
+    eStub.rotation.x = Math.PI / 2; eStub.position.set(ex, ey - .2, ez - 11.9); farmG.add(eStub);
+  }
+
+  // C) Long Dark-Steel Multi-Level Overhead Cryogenic Pipe Header Rack running parallel to the north edge of the bullet tanks toward OLM A & OLM B!
+  const addOverheadPipeRack = (x0, x1, zPos, yLow, yHigh, bentXs) => {
+    const span = x1 - x0, xm = (x0 + x1) / 2;
+    const colGeo = new THREE.BoxGeometry(.34, yHigh + .65, .34);
+    const crossGeo = new THREE.BoxGeometry(.38, .32, 2.35);
+    const braceGeo = new THREE.BoxGeometry(.16, 2.25, .16);
+    for (const bx of bentXs) {
+      for (const dz of [-.95, .95]) {
+        const col = new THREE.Mesh(colGeo, mats.darkSteel);
+        col.position.set(bx, (yHigh + .65) / 2, zPos + dz); farmG.add(col);
+      }
+      for (const ty of [yLow - .28, yHigh - .28]) {
+        const beam = new THREE.Mesh(crossGeo, mats.darkSteel);
+        beam.position.set(bx, ty, zPos); farmG.add(beam);
+      }
+      for (const sgn of [-1, 1]) {
+        const sw = new THREE.Mesh(braceGeo, mats.darkSteel);
+        sw.position.set(bx, yLow - 1.25, zPos + sgn * .48);
+        sw.rotation.x = sgn * .58; farmG.add(sw);
+      }
+    }
+    // Longitudinal dark-steel stringer girders on both tiers
+    const stringerGeo = new THREE.BoxGeometry(span, .30, .24);
+    for (const ty of [yLow - .28, yHigh - .28]) {
+      for (const dz of [-.95, .95]) {
+        const str = new THREE.Mesh(stringerGeo, mats.darkSteel);
+        str.position.set(xm, ty, zPos + dz); farmG.add(str);
+      }
+    }
+    // Multi-level insulated cryogenic transfer header pipes (LOX, CH4, LN2 & high-pressure GN2)
+    for (const [py, dz, rad, pMat] of [
+      [yLow + .16, -.48, .36, mats.whiteTankMat],
+      [yLow + .14, .48, .32, extMats.frostPipeMat],
+      [yHigh + .14, -.52, .30, extMats.frostPipeMat],
+      [yHigh + .12, .05, .24, mats.towerSteel],
+      [yHigh + .14, .56, .28, mats.whiteTankMat],
+    ]) {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, span + .6, 10), pMat);
+      pipe.rotation.z = Math.PI / 2; pipe.position.set(xm, py, zPos + dz); farmG.add(pipe);
+    }
+  };
+  // West-to-OLM A multi-level rack running parallel to the north edge of the 10-pack (bridging cleanly above Pump House HVAC hoods!)
+  addOverheadPipeRack(-22.5, 52.5, 15.5, 8.3, 9.7, [-22.0, -13.0, -4.0, 5.0, 25.0, 33.0, 41.5, 51.5]);
+  // Vertical cryogenic header riser drops tying the 10-pack bullet header into the overhead rack
+  for (const rx of [-18.0, -8.0, 2.0]) {
+    const rPipe = new THREE.Mesh(new THREE.CylinderGeometry(.32, .32, 6.6, 8), extMats.frostPipeMat);
+    rPipe.position.set(rx, 5.1, 15.2); farmG.add(rPipe);
+  }
+  // Overhead branch rack routing north-south along x = 34.6 (clear of floodlight at (38, 24)!) to tie the 2 giant tanks into the main rack
+  for (const [py, dx, rad, pMat] of [[8.46, -.35, .32, mats.whiteTankMat], [8.46, .35, .30, extMats.frostPipeMat]]) {
+    const brRun = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, 11.4, 8), pMat);
+    brRun.rotation.x = Math.PI / 2; brRun.position.set(34.6 + dx, py, 21.1); farmG.add(brRun);
+  }
+  const giantTieBar = new THREE.Mesh(new THREE.CylinderGeometry(.28, .28, 6.4, 8), extMats.frostPipeMat);
+  giantTieBar.rotation.z = Math.PI / 2; giantTieBar.position.set(34.6, 8.46, 26.85); farmG.add(giantTieBar);
+  const brBent = new THREE.Mesh(new THREE.BoxGeometry(1.8, .30, .30), mats.darkSteel);
+  brBent.position.set(34.6, 8.05, 25.8); farmG.add(brBent);
+  for (const dx of [-.75, .75]) {
+    const bCol = new THREE.Mesh(new THREE.BoxGeometry(.28, 8.2, .28), mats.darkSteel);
+    bCol.position.set(34.6 + dx, 4.1, 25.8); farmG.add(bCol);
+  }
+  // East Pad A -> 4-Pack -> Pad B multi-level overhead cryogenic pipe header rack!
+  addOverheadPipeRack(77.0, 128.0, -5.4, 7.2, 8.6, [78.0, 88.0, 98.0, 108.0, 118.0, 127.0]);
+  // Angled high-level cryogenic transfer leg continuing from east rack end (128, -5.4) into Pad B tank yard (144, -36)
+  {
+    const ax0 = 128.0, az0 = -5.4, ax1 = 144.0, az1 = -36.0;
+    const alen = Math.hypot(ax1 - ax0, az1 - az0);
+    const aang = -Math.atan2(az1 - az0, ax1 - ax0);
+    const amx = (ax0 + ax1) / 2, amz = (az0 + az1) / 2;
+    const legG = new THREE.Group();
+    legG.position.set(amx, 0, amz); legG.rotation.y = aang;
+    for (const [py, dz, rad, pMat] of [[7.35, -.42, .34, mats.whiteTankMat], [7.35, .42, .30, extMats.frostPipeMat], [8.72, 0, .28, extMats.frostPipeMat]]) {
+      const lp = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, alen + .8, 8), pMat);
+      lp.rotation.z = Math.PI / 2; lp.position.set(0, py, dz); legG.add(lp);
+    }
+    for (const bx of [-alen * .28, alen * .28]) {
+      for (const dz of [-.85, .85]) {
+        const lc = new THREE.Mesh(new THREE.BoxGeometry(.32, 9.1, .32), mats.darkSteel);
+        lc.position.set(bx, 4.55, dz); legG.add(lc);
+      }
+      for (const ty of [6.95, 8.35]) {
+        const lb = new THREE.Mesh(new THREE.BoxGeometry(.34, .28, 2.1), mats.darkSteel);
+        lb.position.set(bx, ty, 0); legG.add(lb);
+      }
+    }
+    farmG.add(legG);
+  }
+
   // Frosted Cryogenic Manifold Header Pipes + Valve Handwheels linking the bullet tanks, vaporizer banks & vertical silos
   const bulletHeader = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, 48.5, 10), extMats.frostPipeMat);
   bulletHeader.rotation.z = Math.PI / 2; bulletHeader.position.set(3.0, 1.85, 15.2); farmG.add(bulletHeader);
@@ -1388,6 +1586,330 @@ export function buildPads(pk, root, W3, api, mats, Z0, cloudTex) {
   craneG.position.set(...P(-20, 74, 0));
   root.add(craneG);
 
+  // =========================================================================
+  // 5. ICONIC 'S P A C E X' ORBITAL LAUNCH SITE PORTAL ARCH GATE + CURVED
+  //    'GATEWAY TO MARS' MATTE-BLACK MONUMENT WALL (NORTH SIDE OF HIGHWAY 4!)
+  // =========================================================================
+  const portalCx = -86, portalCy = -68, portalRy = .24;
+  const olsPortalG = new THREE.Group();
+  olsPortalG.position.set(...P(portalCx, portalCy, 0));
+  olsPortalG.rotation.y = portalRy;
+
+  const portalBlackTex = canvasTex(512, 128, (x, w, h) => {
+    x.fillStyle = '#13161b'; x.fillRect(0, 0, w, h);
+    for (let px = 0; px < w; px += 32) {
+      x.fillStyle = 'rgba(0,0,0,.44)'; x.fillRect(px, 0, 2, h);
+      x.fillStyle = 'rgba(255,255,255,.045)'; x.fillRect(px + 2, 0, 1, h);
+    }
+    for (let py = 32; py < h; py += 44) {
+      x.fillStyle = 'rgba(0,0,0,.38)'; x.fillRect(0, py, w, 2);
+      x.fillStyle = 'rgba(255,255,255,.035)'; x.fillRect(0, py + 2, w, 1);
+    }
+  }, true);
+  portalBlackTex.repeat.set(3, 1);
+  const portalBlackMat = new THREE.MeshStandardMaterial({ map: portalBlackTex, roughness: .72, metalness: .26 });
+  const portalSilverMat = std(0xdbe3ec, .35, .82);
+  const portalDarkTrim = std(0x1f242c, .56, .48);
+  const orangeBarrierMat = std(0xf96312, .52, .06);
+  const whiteBarrierMat = std(0xedf1f5, .58, .06);
+
+  // Concrete entrance driveway apron beneath and behind the portal arch (clear of Highway 4 asphalt!)
+  const portalApron = new THREE.Mesh(new THREE.BoxGeometry(24.0, .12, 9.2), mats.concreteMat);
+  portalApron.position.set(0, .06, -.8); olsPortalG.add(portalApron);
+
+  // Massive sculptural matte-black cantilevered portal arch (18 m wide open drive-through, 5.4 m clear height)
+  for (const sgn of [-1, 1]) {
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(2.4, 7.2, 2.5), portalBlackMat);
+    pier.position.set(sgn * 10.2, 3.6, 0); olsPortalG.add(pier);
+    const pierPlinth = new THREE.Mesh(new THREE.BoxGeometry(2.7, .34, 2.8), mats.concreteMat);
+    pierPlinth.position.set(sgn * 10.2, .17, 0); olsPortalG.add(pierPlinth);
+    const fillet = new THREE.Mesh(new THREE.BoxGeometry(.95, .95, 2.46), portalBlackMat);
+    fillet.position.set(sgn * 8.95, 5.22, 0); fillet.rotation.z = Math.PI / 4; olsPortalG.add(fillet);
+  }
+  const archHeader = new THREE.Mesh(new THREE.BoxGeometry(24.4, 1.95, 2.65), portalBlackMat);
+  archHeader.position.set(0, 6.375, 0); olsPortalG.add(archHeader);
+  const archCoping = new THREE.Mesh(new THREE.BoxGeometry(24.6, .16, 2.80), portalDarkTrim);
+  archCoping.position.set(0, 7.40, 0); olsPortalG.add(archCoping);
+  // Subtle recessed architectural soffit downlights under the drive-through arch header
+  const soffitLightMat = new THREE.MeshBasicMaterial({ color: 0xfff0d4 });
+  for (const sx of [-6.0, -2.0, 2.0, 6.0]) {
+    const sl = new THREE.Mesh(new THREE.BoxGeometry(1.6, .04, .22), soffitLightMat);
+    sl.position.set(sx, 5.39, 0); olsPortalG.add(sl);
+  }
+
+  // Chamfered matte-black west flank wing extending west from the west pier (x = -16.8..-11.4)
+  const wWingShape = new THREE.Shape();
+  wWingShape.moveTo(-11.4, 0);
+  wWingShape.lineTo(-16.8, 0);
+  wWingShape.lineTo(-16.8, 3.2);
+  wWingShape.lineTo(-14.8, 4.9);
+  wWingShape.lineTo(-11.4, 6.2);
+  wWingShape.closePath();
+  const wWingGeo = new THREE.ExtrudeGeometry(wWingShape, { depth: 1.6, bevelEnabled: false });
+  wWingGeo.translate(0, 0, -.8);
+  olsPortalG.add(new THREE.Mesh(wWingGeo, portalBlackMat));
+  const wWingCurb = new THREE.Mesh(new THREE.BoxGeometry(5.6, .34, 1.85), mats.concreteMat);
+  wWingCurb.position.set(-14.1, .17, 0); olsPortalG.add(wWingCurb);
+
+  // Giant gleaming 3D silver-chrome 'S P A C E X' letters standing proudly atop the portal header (~2.8 m tall!)
+  // including SpaceX's iconic sweeping curved 'X' orbital trajectory arc soaring out past the right edge!
+  const spacexG = new THREE.Group();
+  spacexG.position.set(0, 7.46, .58);
+  const extrudeLetter = (shape, lx, depth = .36) => {
+    const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: .04, bevelSize: .035, bevelSegments: 2 });
+    geo.translate(0, 0, -depth / 2);
+    const m = new THREE.Mesh(geo, portalSilverMat);
+    m.position.set(lx, 0, 0);
+    spacexG.add(m);
+  };
+  const polyShape = pts => {
+    const s = new THREE.Shape();
+    s.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
+    s.closePath();
+    return s;
+  };
+  // 'S'
+  extrudeLetter(polyShape([
+    [-1.25, 0], [.95, 0], [1.25, .32], [1.25, 1.25], [.95, 1.56], [-.82, 1.56],
+    [-.82, 2.38], [1.22, 2.38], [1.22, 2.75], [-.92, 2.75], [-1.22, 2.43],
+    [-1.22, 1.50], [-.92, 1.19], [.85, 1.19], [.85, .37], [-1.25, .37],
+  ]), -9.0);
+  // 'P'
+  {
+    const pS = polyShape([[-1.15, 0], [-.75, 0], [-.75, 1.18], [.85, 1.18], [1.22, 1.52], [1.22, 2.42], [.85, 2.75], [-1.15, 2.75]]);
+    const pHole = new THREE.Path();
+    pHole.moveTo(-.75, 1.55); pHole.lineTo(-.75, 2.38); pHole.lineTo(.70, 2.38); pHole.lineTo(.82, 2.26); pHole.lineTo(.82, 1.67); pHole.lineTo(.70, 1.55); pHole.closePath();
+    pS.holes.push(pHole);
+    extrudeLetter(pS, -5.4);
+  }
+  // 'A' (iconic crossbar-free aerodynamic SpaceX A!)
+  extrudeLetter(polyShape([[-1.40, 0], [-.96, 0], [0, 2.22], [.96, 0], [1.40, 0], [.26, 2.75], [-.26, 2.75]]), -1.8);
+  // 'C'
+  extrudeLetter(polyShape([
+    [1.20, 0], [-.88, 0], [-1.24, .36], [-1.24, 2.39], [-.88, 2.75], [1.20, 2.75],
+    [1.20, 2.38], [-.72, 2.38], [-.84, 2.26], [-.84, .49], [-.72, .37], [1.20, .37],
+  ]), 1.8);
+  // 'E' (iconic SpaceX 3-bar futuristic E!)
+  extrudeLetter(polyShape([[-1.15, 0], [1.15, 0], [1.15, .38], [-1.15, .38]]), 5.4);
+  extrudeLetter(polyShape([[-1.15, 1.19], [.92, 1.19], [.92, 1.56], [-1.15, 1.56]]), 5.4);
+  extrudeLetter(polyShape([[-1.15, 2.37], [1.15, 2.37], [1.15, 2.75], [-1.15, 2.75]]), 5.4);
+  for (const sx of [4.55, 6.25]) {
+    const ePost = new THREE.Mesh(new THREE.BoxGeometry(.10, 2.55, .10), portalDarkTrim);
+    ePost.position.set(sx, 1.28, -.18); spacexG.add(ePost);
+  }
+  // 'X' — descending slash + iconic soaring curved orbital trajectory arc sweeping out past the right edge!
+  extrudeLetter(polyShape([[-1.25, 2.75], [-.74, 2.75], [1.30, 0], [.78, 0]]), 9.0);
+  {
+    const xArcPtsU = [], xArcPtsL = [];
+    const steps = 18;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, u = 1 - t;
+      // Quadratic bezier from (-1.35, 0) through (+0.65, 2.15) soaring to (+4.55, 3.65)
+      const px = u * u * (-1.35) + 2 * u * t * .65 + t * t * 4.55;
+      const py = u * u * 0.0 + 2 * u * t * 2.15 + t * t * 3.65;
+      const tx = 2 * u * (.65 - (-1.35)) + 2 * t * (4.55 - .65);
+      const ty = 2 * u * (2.15 - 0.0) + 2 * t * (3.65 - 2.15);
+      const tl = Math.hypot(tx, ty) || 1;
+      const nx = -ty / tl, ny = tx / tl;
+      const hw = .24 * (1 - t * .84);
+      xArcPtsU.push([px + nx * hw, py + ny * hw]);
+      xArcPtsL.push([px - nx * hw, py - ny * hw]);
+    }
+    const arcPoly = [...xArcPtsU, ...xArcPtsL.reverse()];
+    extrudeLetter(polyShape(arcPoly), 9.0, .38);
+  }
+  // Structural mounting pedestals anchoring every letter cleanly into the top of the portal header
+  for (const mx of [-9.7, -8.3, -6.2, -2.9, -.7, .9, 2.6, 4.55, 6.25, 7.8, 9.9]) {
+    const ped = new THREE.Mesh(new THREE.BoxGeometry(.16, .24, .22), portalDarkTrim);
+    ped.position.set(mx, -.06, -.04); spacexG.add(ped);
+  }
+  olsPortalG.add(spacexG);
+
+  // Sweeping curved matte-black eastern wing wall extending 22 m east from the arch (x = 11.2 -> 32.8, sweeping gently back to z = -3.8)
+  const wingCurveAt = t => {
+    const u = 1 - t;
+    const x = u * u * 11.2 + 2 * u * t * 22.5 + t * t * 32.8;
+    const z = u * u * 0.0 + 2 * u * t * (-.8) + t * t * (-3.8);
+    const tx = 2 * u * (22.5 - 11.2) + 2 * t * (32.8 - 22.5);
+    const tz = 2 * u * (-.8 - 0.0) + 2 * t * (-3.8 - (-.8));
+    const tl = Math.hypot(tx, tz) || 1;
+    // Outward normal facing Highway 4 (+z side)
+    const nx = -tz / tl, nz = tx / tl;
+    return { x, z, tx: tx / tl, tz: tz / tl, nx, nz };
+  };
+  const buildCurvedRibbon = (halfThick, height, yBase, mat) => {
+    const segs = 20;
+    const front = [], back = [];
+    for (let i = 0; i <= segs; i++) {
+      const c = wingCurveAt(i / segs);
+      // Shape uses (sx = x, sy = -z) because rotateX(-PI/2) maps sy -> -z!
+      front.push([c.x + c.nx * halfThick, -(c.z + c.nz * halfThick)]);
+      back.push([c.x - c.nx * halfThick, -(c.z - c.nz * halfThick)]);
+    }
+    const s = polyShape([...front, ...back.reverse()]);
+    const geo = new THREE.ExtrudeGeometry(s, { depth: height, bevelEnabled: false });
+    geo.rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.y = yBase;
+    olsPortalG.add(mesh);
+  };
+  buildCurvedRibbon(.68, 4.55, 0, portalBlackMat);
+  buildCurvedRibbon(.84, .38, 0, mats.concreteMat);
+  buildCurvedRibbon(.76, .16, 4.55, portalDarkTrim);
+  // Architectural vertical seam pilasters along the curved matte-black wing wall
+  for (let i = 1; i < 8; i++) {
+    const c = wingCurveAt(i / 8);
+    const pil = new THREE.Mesh(new THREE.BoxGeometry(.10, 4.45, .08), portalDarkTrim);
+    pil.position.set(c.x + c.nx * .70, 2.32, c.z + c.nz * .70);
+    pil.rotation.y = Math.atan2(c.nx, c.nz);
+    olsPortalG.add(pil);
+  }
+
+  // Crisp bold 3D silver 'GATEWAY TO MARS' channel lettering wrapping along the curved eastern wing wall facing Highway 4!
+  const gtmStr = 'GATEWAY TO MARS';
+  const gtmFrontCache = new Map();
+  const gtmSideCache = new Map();
+  const getGtmMat = (ch, isFront) => {
+    const cache = isFront ? gtmFrontCache : gtmSideCache;
+    if (cache.has(ch)) return cache.get(ch);
+    const tex = canvasTex(192, 256, (x, w, h) => {
+      x.clearRect(0, 0, w, h);
+      x.font = '900 205px "Helvetica Neue", Arial, sans-serif';
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      if (isFront) {
+        const gr = x.createLinearGradient(0, 24, 0, h - 24);
+        gr.addColorStop(0, '#f4f7fa');
+        gr.addColorStop(.52, '#d5dee8');
+        gr.addColorStop(1, '#eef3f8');
+        x.lineWidth = 8; x.strokeStyle = '#9aa6b4';
+        x.strokeText(ch, w / 2, h / 2 + 10);
+        x.fillStyle = gr;
+        x.fillText(ch, w / 2, h / 2 + 10);
+      } else {
+        x.fillStyle = '#7b8794';
+        x.fillText(ch, w / 2, h / 2 + 10);
+      }
+    }, false, 2);
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex,
+      roughness: isFront ? .36 : .48,
+      metalness: isFront ? .78 : .68,
+      alphaTest: .22,
+    });
+    cache.set(ch, mat);
+    return mat;
+  };
+  const gtmWashTex = canvasTex(64, 128, (x, w, h) => {
+    const gr = x.createLinearGradient(0, h, 0, 0);
+    gr.addColorStop(0, 'rgba(218,240,255,.65)');
+    gr.addColorStop(.45, 'rgba(170,218,255,.22)');
+    gr.addColorStop(1, 'rgba(130,195,255,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, w, h);
+  }, false);
+  const gtmWashMat = new THREE.MeshBasicMaterial({ map: gtmWashTex, transparent: true, opacity: .52, depthWrite: false, blending: THREE.AdditiveBlending });
+  const gtmPlaneGeo = new THREE.PlaneGeometry(1.18, 1.56);
+  const gtmWashGeo = new THREE.PlaneGeometry(1.42, 1.65);
+  for (let i = 0; i < gtmStr.length; i++) {
+    const ch = gtmStr[i];
+    if (ch === ' ') continue;
+    const t = .09 + (i / (gtmStr.length - 1)) * .80;
+    const c = wingCurveAt(t);
+    const rotY = Math.atan2(c.nx, c.nz);
+    const frontMat = getGtmMat(ch, true);
+    const sideMat = getGtmMat(ch, false);
+    // 4 stacked channel-letter depth layers + subtle uplight accent wash
+    for (let layer = 0; layer < 4; layer++) {
+      const off = .74 + layer * .055;
+      const lm = new THREE.Mesh(gtmPlaneGeo, layer === 3 ? frontMat : sideMat);
+      lm.position.set(c.x + c.nx * off, 2.38, c.z + c.nz * off);
+      lm.rotation.y = rotY;
+      olsPortalG.add(lm);
+    }
+    const wMesh = new THREE.Mesh(gtmWashGeo, gtmWashMat);
+    wMesh.position.set(c.x + c.nx * .72, 1.32, c.z + c.nz * .72);
+    wMesh.rotation.y = rotY;
+    olsPortalG.add(wMesh);
+  }
+
+  // Tapered Jersey Barrier profile builder (shared by west safety-orange water-filled crash barriers & white Private Property barriers!)
+  const makeJerseyBarrierGeo = (len, h = .98, baseW = .62, topW = .22) => {
+    const s = new THREE.Shape();
+    s.moveTo(-baseW / 2, 0);
+    s.lineTo(baseW / 2, 0);
+    s.lineTo(baseW / 2, .18);
+    s.lineTo(topW / 2 + .08, .38);
+    s.lineTo(topW / 2, h);
+    s.lineTo(-topW / 2, h);
+    s.lineTo(-topW / 2 - .08, .38);
+    s.lineTo(-baseW / 2, .18);
+    s.closePath();
+    const g = new THREE.ExtrudeGeometry(s, { depth: len, bevelEnabled: false });
+    g.rotateY(Math.PI / 2);
+    g.translate(-len / 2, 0, 0);
+    return g;
+  };
+  // Bright safety-orange water-filled jersey crash barriers flanking the west edge (clear of Hwy 4 & streetlights!)
+  const orangeBarGeo = makeJerseyBarrierGeo(2.05, .94, .60, .20);
+  const capPlugGeo = new THREE.CylinderGeometry(.07, .07, .06, 8);
+  for (let i = 0; i < 4; i++) {
+    const bx = -22.5 + i * 2.12, bz = 1.15 - i * .16;
+    const ob = new THREE.Mesh(orangeBarGeo, orangeBarrierMat);
+    ob.position.set(bx, 0, bz); ob.rotation.y = .08; olsPortalG.add(ob);
+    const plug = new THREE.Mesh(capPlugGeo, mats.blackMat);
+    plug.position.set(bx, .96, bz); olsPortalG.add(plug);
+  }
+
+  // Two white 'Private Property' portable jersey barriers + steel security bollards sealing the entrance apron inside the arch!
+  const privSignTex = canvasTex(512, 160, (x, w, h) => {
+    x.fillStyle = '#f4f7fa'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#dc2626'; x.lineWidth = 10; x.strokeRect(8, 8, w - 16, h - 16);
+    x.fillStyle = '#dc2626'; x.fillRect(14, 14, w - 28, 52);
+    x.fillStyle = '#ffffff'; x.font = '900 34px "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center';
+    x.fillText('PRIVATE PROPERTY', w / 2, 52);
+    x.fillStyle = '#0f172a'; x.font = '800 24px "Helvetica Neue", Arial, sans-serif';
+    x.fillText('NO TRESPASSING  ·  SPACEX OLS', w / 2, 108);
+    x.fillStyle = '#475569'; x.font = '700 17px monospace';
+    x.fillText('AUTHORIZED LAUNCH SITE PERSONNEL ONLY', w / 2, 138);
+  }, false, 2);
+  const privSignMat = new THREE.MeshStandardMaterial({ map: privSignTex, roughness: .48, metalness: .08 });
+  const whiteBarGeo = makeJerseyBarrierGeo(6.4, 1.04, .66, .24);
+  for (const bx of [-4.2, 4.2]) {
+    const wb = new THREE.Mesh(whiteBarGeo, whiteBarrierMat);
+    wb.position.set(bx, .12, -2.0); olsPortalG.add(wb);
+    const signBoard = new THREE.Mesh(new THREE.BoxGeometry(2.8, .82, .06), privSignMat);
+    signBoard.position.set(bx, .82, -1.79); signBoard.rotation.x = -.12; olsPortalG.add(signBoard);
+    for (const sx of [-2.8, 2.8]) {
+      const refl = new THREE.Mesh(new THREE.BoxGeometry(.36, .18, .05), mats.orangeMat);
+      refl.position.set(bx + sx, .92, -1.82); olsPortalG.add(refl);
+    }
+  }
+  // Center & flank black/yellow security bollards sealing gaps cleanly between the white barriers and arch piers
+  for (const bx of [-8.2, -.45, .45, 8.2]) {
+    const bol = new THREE.Mesh(new THREE.CylinderGeometry(.095, .095, 1.08, 10), mats.yellowMat);
+    bol.position.set(bx, .66, -2.0); olsPortalG.add(bol);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(.10, .10, .14, 10), mats.blackMat);
+    band.position.set(bx, .98, -2.0); olsPortalG.add(band);
+  }
+
+  // Matte-black horizontal louvered architectural steel security fencing visible behind the portal!
+  const louverFenceG = new THREE.Group();
+  louverFenceG.position.set(0, 0, -4.6);
+  const fPostGeo = new THREE.BoxGeometry(.13, 2.92, .13);
+  for (let fx = -20.0; fx <= 18.0; fx += 3.0) {
+    const post = new THREE.Mesh(fPostGeo, portalDarkTrim);
+    post.position.set(fx, 1.46, 0); louverFenceG.add(post);
+  }
+  const fSlatGeo = new THREE.BoxGeometry(38.0, .11, .055);
+  for (let fy = .34; fy <= 2.66; fy += .23) {
+    const slat = new THREE.Mesh(fSlatGeo, portalBlackMat);
+    slat.position.set(-1.0, fy, 0); slat.rotation.x = .26; louverFenceG.add(slat);
+  }
+  const fTopRail = new THREE.Mesh(new THREE.BoxGeometry(38.2, .10, .14), portalDarkTrim);
+  fTopRail.position.set(-1.0, 2.88, 0); louverFenceG.add(fTopRail);
+  olsPortalG.add(louverFenceG);
+  root.add(olsPortalG);
+
   // Pad A, Pad B, Crawler Cranes & Tank Farm solid colliders
   const padColliders = [];
   const addOBB = (cx, cy, ry, lx0, lx1, lz0, lz1, h = 6) => padColliders.push({ kind: 'obb', cx, cy, ry, lx0, lx1, lz0, lz1, h });
@@ -1407,6 +1929,9 @@ export function buildPads(pk, root, W3, api, mats, Z0, cloudTex) {
   addOBB(-40, 46, 0, -25.5, 33.5, 19.2, 20.8, 2.4);
   for (const [tx, ty, tr, th] of vTanks) addCirc(-40 + tx, 46 + ty, tr + .35, th);
   addOBB(-40, 46, 0, -22.5, 28.5, 16.5, 41.2, 5.2);
+  addOBB(-40, 46, 0, 28.8, 40.4, 26.8, 48.4, 6.2);
+  addOBB(-40, 46, 0, 100.3, 119.1, -4.2, 20.2, 5.0);
+  addOBB(-40, 46, 0, 77.0, 128.0, -6.5, -4.3, 9.2);
   addOBB(-40, 46, 0, 8.2, 23.8, 8.8, 19.2, 6.5);
   addOBB(-40, 46, 0, 27.0, 41.2, 16.0, 24.6, 6.5);
   addOBB(-40, 46, 0, -25.2, -18.2, 11.4, 15.2, 9.6);
@@ -1414,6 +1939,27 @@ export function buildPads(pk, root, W3, api, mats, Z0, cloudTex) {
   addCirc(-40 - 26, 46 + 14, 1.4, 28);
   addOBB(-40 - 22.8, 46 + 12.6, 0, -2.5, 2.5, -1.8, 1.8, 2.6);
   for (const sx of [26, 34]) addCirc(-40 + sx, 46 - 11, 3.3, 8.5);
+  // Solid OBB colliders for the 'S P A C E X' Portal Arch, West Barriers/Wing, Entrance 'Private Property' Seal, Louvered Fence & Curved 'GATEWAY TO MARS' Wall!
+  addOBB(portalCx, portalCy, portalRy, -23.6, -11.4, -.9, 1.7, 4.8);
+  addOBB(portalCx, portalCy, portalRy, -11.6, -8.8, -1.4, 1.4, 7.4);
+  addOBB(portalCx, portalCy, portalRy, 8.8, 11.6, -1.4, 1.4, 7.4);
+  addOBB(portalCx, portalCy, portalRy, -9.2, 9.2, -2.6, -1.4, 1.8);
+  addOBB(portalCx, portalCy, portalRy, -20.4, 18.4, -5.0, -4.2, 3.0);
+  {
+    const coP = Math.cos(portalRy), siP = Math.sin(portalRy);
+    for (let s = 0; s < 3; s++) {
+      const a = wingCurveAt(s / 3), b = wingCurveAt((s + 1) / 3);
+      const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+      const segLen = Math.hypot(b.x - a.x, b.z - a.z);
+      const dAng = Math.atan2(-(b.z - a.z), b.x - a.x);
+      addOBB(
+        portalCx + mx * coP + mz * siP,
+        portalCy + mx * siP - mz * coP,
+        portalRy + dAng,
+        -segLen / 2 - .25, segLen / 2 + .25, -.95, .95, 4.8
+      );
+    }
+  }
 
   return {
     beacons,

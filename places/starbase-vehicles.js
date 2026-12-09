@@ -280,8 +280,44 @@ export function makeShipHullTex(canvasTex) {
   }, true);
 }
 
+let _hotStageSootTex = null;
+function getHotStageSootTex(THREE) {
+  if (_hotStageSootTex) return _hotStageSootTex;
+  if (typeof document === 'undefined') return null;
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 64;
+  const x = cv.getContext('2d');
+  // Smooth hot-stage exhaust scorch & weld-heat patina fading seamlessly down from y = 68.6 -> 67.2
+  const gd = x.createLinearGradient(0, 0, 0, 64);
+  gd.addColorStop(0, 'rgba(18,16,15,.72)');
+  gd.addColorStop(0.22, 'rgba(38,30,24,.50)');
+  gd.addColorStop(0.55, 'rgba(54,44,34,.22)');
+  gd.addColorStop(1, 'rgba(24,22,20,0)');
+  x.fillStyle = gd;
+  x.fillRect(0, 0, 256, 64);
+  // Subtle straw-bronze weld-heat discoloration line directly beneath hot-staging collar
+  x.fillStyle = 'rgba(118,88,58,.28)';
+  x.fillRect(0, 2, 256, 6);
+  // 16 subtle vertical hot-stage vent blast streaks aligned with the 16 interstage vent bays
+  for (let i = 0; i < 16; i++) {
+    const sx = ((i + 0.5) / 16) * 256;
+    const sg = x.createLinearGradient(0, 0, 0, 56);
+    sg.addColorStop(0, 'rgba(12,11,12,.42)');
+    sg.addColorStop(0.65, 'rgba(28,24,22,.16)');
+    sg.addColorStop(1, 'rgba(18,18,18,0)');
+    x.fillStyle = sg;
+    x.fillRect(sx - 4.5, 0, 9, 56);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  _hotStageSootTex = tex;
+  return tex;
+}
+
 // Iteration 7 + Accuracy Blitz: Ultra-Accurate 71.0 m Super Heavy Booster B14
-// (conical hot-stage deflector dome, tapered chines, grid-fin hydraulic fairings, aft QD plate, 33 heat-tinted Raptors!)
+// (conical hot-stage deflector dome, hot-stage soot patina, cryo vent nozzles, tapered chines, 33 Raptors, cherry-red re-entry glow & 3-engine pink-violet methalox landing plume!)
 export function buildSuperHeavy(THREE, steelMat, darkSteel, blackMat, withFrost = false) {
   const g = new THREE.Group();
   const R = 4.5;
@@ -293,6 +329,44 @@ export function buildSuperHeavy(THREE, steelMat, darkSteel, blackMat, withFrost 
   const heatRimMat = new THREE.MeshStandardMaterial({ color: 0x8a7d6c, roughness: 0.38, metalness: 0.82 });
   const nozzleLipMat = new THREE.MeshStandardMaterial({ color: 0x9aa4b0, roughness: 0.36, metalness: 0.84 });
   const stainlessTrim = new THREE.MeshStandardMaterial({ color: 0xb4bec8, roughness: 0.38, metalness: 0.80 });
+  const frostNozzleMat = new THREE.MeshStandardMaterial({ color: 0xe2ecf5, roughness: 0.62, metalness: 0.14 });
+
+  // Subtle dark thermal soot & weld-heat patina ring right below the vented hot-staging interstage (y = 67.2..68.6!)
+  const sootTex = getHotStageSootTex(THREE);
+  const hotStagePatinaMat = new THREE.MeshStandardMaterial({
+    map: sootTex || null,
+    color: sootTex ? 0xffffff : 0x24201c,
+    transparent: true,
+    opacity: sootTex ? 0.92 : 0.38,
+    roughness: 0.78,
+    metalness: 0.24,
+    depthWrite: false,
+  });
+  const hotStagePatina = new THREE.Mesh(new THREE.CylinderGeometry(R + .018, R + .018, 1.4, 32, 1, true), hotStagePatinaMat);
+  hotStagePatina.position.y = 67.9; g.add(hotStagePatina);
+
+  // Refined white frost-vent exhaust nozzles on upper LOX (y = 34.8) & upper CH4 (y = 54.0, 57.2) tank walls
+  const ventFlangeGeo = new THREE.CylinderGeometry(.32, .36, .12, 12);
+  ventFlangeGeo.rotateX(Math.PI / 2);
+  const ventNozGeo = new THREE.CylinderGeometry(.17, .22, .30, 12);
+  ventNozGeo.rotateX(Math.PI / 2);
+  const ventBoreGeo = new THREE.CylinderGeometry(.11, .11, .32, 10);
+  ventBoreGeo.rotateX(Math.PI / 2);
+  const ventHoodGeo = new THREE.BoxGeometry(.42, .14, .28);
+  for (const [vy, zSgn, xOff] of [[34.8, 1, 0], [34.8, -1, 0], [54.0, 1, .38], [54.0, -1, -.38], [57.2, 1, -.42], [57.2, -1, .42]]) {
+    const ang = Math.atan2(xOff, R);
+    const vg = new THREE.Group();
+    vg.position.set(Math.sin(ang) * (R + .02), vy, zSgn * Math.cos(ang) * (R + .02));
+    vg.rotation.y = zSgn > 0 ? ang : Math.PI - ang;
+    vg.add(new THREE.Mesh(ventFlangeGeo, stainlessTrim));
+    const noz = new THREE.Mesh(ventNozGeo, frostNozzleMat);
+    noz.position.z = .12; vg.add(noz);
+    const bore = new THREE.Mesh(ventBoreGeo, blackMat);
+    bore.position.z = .14; vg.add(bore);
+    const hood = new THREE.Mesh(ventHoodGeo, frostNozzleMat);
+    hood.position.set(0, .18, .12); hood.rotation.x = .24; vg.add(hood);
+    g.add(vg);
+  }
 
   // Metallic aft Raptor engine shielding skirt + stepped protective lip collar + aft engine-bay bulkhead
   const skirt = new THREE.Mesh(new THREE.CylinderGeometry(R + .05, R + .16, 4.2, 28), darkSteel);
@@ -447,17 +521,37 @@ export function buildSuperHeavy(THREE, steelMat, darkSteel, blackMat, withFrost 
     addRaptorBell(Math.cos(a) * .78, Math.sin(a) * .78);
   }
 
-  // Optional animated Cryo-Frost condensation bands + re-entry aft glow ring + Upper Nitrogen RCS Thruster Puffs!
-  let frostMat = null, heatMat = null, rcsL = null, rcsR = null;
+  // Optional animated Cryo-Frost condensation bands + cherry-red re-entry glow (aft skirt, underside Raptor bay, hot chines)
+  // + Upper Nitrogen RCS Thruster Puffs + Flight 5-8 narrow pink-violet methalox 3-engine landing burn plume!
+  let frostMat = null, heatMat = null, rcsL = null, rcsR = null, landingPlume = null;
   if (withFrost) {
     frostMat = new THREE.MeshBasicMaterial({ color: 0xf4fbff, transparent: true, opacity: .18, depthWrite: false });
     const loxBand = new THREE.Mesh(new THREE.CylinderGeometry(R + .04, R + .04, 29, 24, 1, true), frostMat);
     loxBand.position.y = 21; g.add(loxBand);
     const ch4Band = new THREE.Mesh(new THREE.CylinderGeometry(R + .04, R + .04, 21, 24, 1, true), frostMat);
     ch4Band.position.y = 49; g.add(ch4Band);
-    heatMat = new THREE.MeshBasicMaterial({ color: 0xff6b24, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+    heatMat = new THREE.MeshBasicMaterial({
+      color: 0xff521b,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
     const heatRing = new THREE.Mesh(new THREE.CylinderGeometry(R + .18, R + .26, 6.5, 20, 1, true), heatMat);
     heatRing.position.y = 3.2; g.add(heatRing);
+    // Glowing cherry-red underside Raptor engine bay heat-shield glow disc (y = -0.35, radius 4.35, shares heatMat!)
+    const heatBayDisc = new THREE.Mesh(new THREE.CircleGeometry(4.35, 28), heatMat);
+    heatBayDisc.rotation.x = Math.PI / 2;
+    heatBayDisc.position.y = -0.35;
+    g.add(heatBayDisc);
+    // Twin subtle vertical glowing hot-orange aerodynamic chine leading-edge strips (y = 6..58, shares heatMat!)
+    const chineGlowGeo = new THREE.BoxGeometry(.06, 52.0, .24);
+    for (const sgn of [-1, 1]) {
+      const chGlow = new THREE.Mesh(chineGlowGeo, heatMat);
+      chGlow.position.set(sgn * (R + .41), 32.0, 0);
+      g.add(chGlow);
+    }
     // Cold-gas Nitrogen RCS attitude control thruster cones near top of Super Heavy (fire during flip & chopstick catch!)
     const rcsMat = new THREE.MeshBasicMaterial({ color: 0xf4fbff, transparent: true, opacity: .72, side: THREE.DoubleSide, depthWrite: false });
     const rcsGeo = new THREE.ConeGeometry(1.15, 7.5, 10, 1, true);
@@ -465,11 +559,17 @@ export function buildSuperHeavy(THREE, steelMat, darkSteel, blackMat, withFrost 
     rcsL.rotation.z = -Math.PI / 2; rcsL.position.set(R + 4.0, 61.5, 0); rcsL.visible = false; g.add(rcsL);
     rcsR = new THREE.Mesh(rcsGeo, rcsMat);
     rcsR.rotation.z = Math.PI / 2; rcsR.position.set(-(R + 4.0), 61.5, 0); rcsR.visible = false; g.add(rcsR);
+    // Dedicated razor-tight pink-violet methalox 3-engine hover-catch landing burn plume (Flight 5-8 realism!)
+    landingPlume = buildLandingPlume(THREE, 1.65, 46);
+    landingPlume.position.y = -1.2;
+    landingPlume.visible = false;
+    g.add(landingPlume);
   }
   g.userData.frostMat = frostMat;
   g.userData.heatMat = heatMat;
   g.userData.rcsL = rcsL;
   g.userData.rcsR = rcsR;
+  g.userData.landingPlume = landingPlume;
   return g;
 }
 
@@ -512,10 +612,22 @@ export function buildStarshipUpper(THREE, shipMat, steelMat, blackMat, darkSteel
   const stainlessTrim = new THREE.MeshStandardMaterial({ color: 0xb4bec8, roughness: 0.38, metalness: 0.80 });
   const rvacRimMat = new THREE.MeshStandardMaterial({ color: 0x8e98a4, roughness: 0.36, metalness: 0.84 });
   const heatBandMat = new THREE.MeshStandardMaterial({ color: 0x7a6f62, roughness: 0.40, metalness: 0.80 });
+  const tpsTrimMat = new THREE.MeshStandardMaterial({ color: 0x161a20, roughness: 0.80, metalness: 0.14 });
+  const noseVentMat = new THREE.MeshStandardMaterial({ color: 0xdce6f0, roughness: 0.56, metalness: 0.24 });
 
-  // Subtle leeward (+Z) avionics raceway & upper nosecone Ship lift/catch-point lug fairings
+  // Subtle leeward (+Z) avionics raceway + crisp metallic clamp bands + upper nosecone lift/catch lugs & vent/RCS ports
   const leeRace = new THREE.Mesh(new THREE.BoxGeometry(.34, 24.5, .18), darkSteel);
   leeRace.position.set(0, 19.8, R + .04); g.add(leeRace);
+  const clampGeo = new THREE.BoxGeometry(.48, .13, .23);
+  const clampLugGeo = new THREE.BoxGeometry(.09, .18, .10);
+  for (let cy = 8.4; cy <= 31.2; cy += 2.28) {
+    const clamp = new THREE.Mesh(clampGeo, stainlessTrim);
+    clamp.position.set(0, cy, R + .045); g.add(clamp);
+    for (const bs of [-1, 1]) {
+      const lug = new THREE.Mesh(clampLugGeo, darkSteel);
+      lug.position.set(bs * .24, cy, R + .02); g.add(lug);
+    }
+  }
   const leeCone = new THREE.Mesh(new THREE.ConeGeometry(.24, 2.2, 4), darkSteel);
   leeCone.rotation.y = Math.PI / 4;
   leeCone.position.set(0, 33.0, R - .08); leeCone.rotation.x = -.16; g.add(leeCone);
@@ -528,6 +640,48 @@ export function buildStarshipUpper(THREE, shipMat, steelMat, blackMat, darkSteel
     shroud.position.set(sgn * (lugR + .04), lugY + .72, .45);
     shroud.rotation.z = sgn * .32; g.add(shroud);
   }
+  // Refined top-of-nosecone ullage/vent & hot-gas RCS attitude thruster port pods (strictly below SHIP_H = 50.0 m!)
+  const rcsPodY = 47.45, rcsPodR = ogiveR(rcsPodY);
+  const rcsPodGeo = new THREE.CylinderGeometry(.14, .17, .14, 10);
+  rcsPodGeo.rotateX(Math.PI / 2);
+  const rcsBoreGeo = new THREE.CylinderGeometry(.085, .085, .16, 10);
+  rcsBoreGeo.rotateX(Math.PI / 2);
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2;
+    const pg = new THREE.Group();
+    pg.position.set(Math.sin(a) * (rcsPodR + .01), rcsPodY, Math.cos(a) * (rcsPodR + .01));
+    pg.rotation.y = a;
+    pg.rotation.x = -.32;
+    pg.add(new THREE.Mesh(rcsPodGeo, i === 2 ? tpsTrimMat : stainlessTrim));
+    const bore = new THREE.Mesh(rcsBoreGeo, blackMat);
+    bore.position.z = .02; pg.add(bore);
+    g.add(pg);
+  }
+  // Twin upper header-tank cryo vent ports on leeward nosecone (+Z, y = 45.2)
+  const nvY = 45.2, nvR = ogiveR(nvY);
+  const nvCollarGeo = new THREE.CylinderGeometry(.13, .16, .18, 10);
+  nvCollarGeo.rotateX(Math.PI / 2);
+  for (const sgn of [-1, 1]) {
+    const vx = sgn * .38;
+    const vz = Math.sqrt(Math.max(.04, nvR * nvR - vx * vx)) + .01;
+    const vg = new THREE.Group();
+    vg.position.set(vx, nvY, vz);
+    vg.rotation.y = Math.atan2(vx, vz);
+    vg.rotation.x = -.28;
+    vg.add(new THREE.Mesh(nvCollarGeo, noseVentMat));
+    const nb = new THREE.Mesh(rcsBoreGeo, blackMat);
+    nb.position.z = .03; vg.add(nb);
+    g.add(vg);
+  }
+
+  // Helper: matte-black ceramic TPS edge-tile trim bar wrapping flush around flap leading/outer edges
+  const addFlapEdgeTrim = (parent, x1, y1, x2, y2, thickness, depthZ, zCenter) => {
+    const len = Math.hypot(x2 - x1, y2 - y1);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(len + thickness * 0.65, thickness, depthZ), tpsTrimMat);
+    bar.position.set((x1 + x2) * 0.5, (y1 + y2) * 0.5, zCenter);
+    bar.rotation.z = Math.atan2(y2 - y1, x2 - x1);
+    parent.add(bar);
+  };
 
   // Aft aerodynamic flaps — gleaming stainless steel leeward skin + matte-black TPS windward/leading-edge wrap + tapered aero hinge fairings!
   const aftShape = new THREE.Shape();
@@ -551,6 +705,14 @@ export function buildStarshipUpper(THREE, shipMat, steelMat, blackMat, darkSteel
     fTps.position.set(sgn * (R - .12), 1.0, 0);
     if (sgn < 0) fTps.scale.x = -1;
     g.add(fTps);
+    // Matte-black ceramic TPS edge-tile trim wrapping the full Z-thickness along aft flap leading/tip edges!
+    const aftTrimG = new THREE.Group();
+    aftTrimG.position.set(sgn * (R - .12), 1.0, 0);
+    if (sgn < 0) aftTrimG.scale.x = -1;
+    addFlapEdgeTrim(aftTrimG, 0.0, 17.55, 3.54, 11.55, .24, .62, -.02);
+    addFlapEdgeTrim(aftTrimG, 3.54, 11.55, 3.94, 0.38, .22, .62, -.02);
+    addFlapEdgeTrim(aftTrimG, 3.94, 0.38, 0.0, -0.02, .18, .62, -.02);
+    g.add(aftTrimG);
     // Sleek tapered aerodynamic flap hinge fairing (core aero cover + upper/lower conical fairings)
     const hinge = new THREE.Mesh(new THREE.BoxGeometry(.64, 17.2, .84), blackMat);
     hinge.position.set(sgn * (R - .02), 9.65, -.08); g.add(hinge);
@@ -582,6 +744,14 @@ export function buildStarshipUpper(THREE, shipMat, steelMat, blackMat, darkSteel
     fTps.position.set(sgn * (R - .68), 37.0, 0);
     if (sgn < 0) fTps.scale.x = -1;
     g.add(fTps);
+    // Matte-black ceramic TPS edge-tile trim wrapping the full Z-thickness along forward flap leading/tip edges!
+    const fwdTrimG = new THREE.Group();
+    fwdTrimG.position.set(sgn * (R - .68), 37.0, 0);
+    if (sgn < 0) fwdTrimG.scale.x = -1;
+    addFlapEdgeTrim(fwdTrimG, -1.86, 8.98, 2.08, 5.88, .22, .52, -.01);
+    addFlapEdgeTrim(fwdTrimG, 2.08, 5.88, 2.68, 0.72, .20, .52, -.01);
+    addFlapEdgeTrim(fwdTrimG, 2.68, 0.72, -0.26, -0.02, .16, .52, -.01);
+    g.add(fwdTrimG);
     // Angled sleek aerodynamic hinge fairing hugging the ogive nosecone slope
     const hAng = sgn * 0.24;
     const hinge = new THREE.Mesh(new THREE.BoxGeometry(.52, 8.85, .66), blackMat);
@@ -2366,39 +2536,199 @@ export function buildRaptor3Display(THREE, steelMat, darkSteel, redMat, blackMat
   return g;
 }
 
+// Real SpaceX Flight 5-8 Narrow Pink-Violet Methalox 3-Engine Hover-Catch Landing Burn Plume
+// (razor-tight incandescent white core, pale lavender-pink mid sheath, translucent magenta-violet outer feather + 6 crisp miniature Mach shock diamonds!)
+export function buildLandingPlume(THREE, outerR = 1.65, len = 46) {
+  const g = new THREE.Group();
+
+  // Intense white nozzle-exit plasma flash collar tightly collimated beneath the 3 center gimbal Raptors
+  const flashH = Math.max(3.6, len * 0.14);
+  const flash = new THREE.Mesh(
+    new THREE.ConeGeometry(outerR * 0.58, flashH, 16, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: .94,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  flash.rotation.x = Math.PI;
+  flash.position.y = -flashH * 0.5;
+
+  // Razor-tight incandescent white methalox core jet
+  const c1 = new THREE.Mesh(
+    new THREE.ConeGeometry(outerR * 0.36, len * 0.78, 16, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: .96,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  c1.rotation.x = Math.PI;
+  c1.position.y = -len * 0.39;
+
+  // Pale lavender-pink mid sheath (signature clean CH4/LOX combustion hue from Flight 5-8 catches!)
+  const c2 = new THREE.Mesh(
+    new THREE.ConeGeometry(outerR * 0.72, len, 18, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: 0xf5b8ff,
+      transparent: true,
+      opacity: .78,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  c2.rotation.x = Math.PI;
+  c2.position.y = -len * 0.50;
+
+  // Translucent magenta-violet outer methalox feather
+  const c3 = new THREE.Mesh(
+    new THREE.ConeGeometry(outerR * 1.12, len * 1.24, 18, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: 0xc084fc,
+      transparent: true,
+      opacity: .44,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  c3.rotation.x = Math.PI;
+  c3.position.y = -len * 0.62;
+
+  // 6 Razor-Sharp Miniature Supersonic Mach Shock Diamonds tightly stacked along the 3-engine hover jet!
+  const nDiamonds = 6;
+  const startY = -Math.max(1.8, len * 0.052);
+  const stepY = len * 0.108;
+  for (let i = 0; i < nDiamonds; i++) {
+    const frac = i / (nDiamonds - 1);
+    const rad = outerR * (0.34 - frac * 0.19);
+    const halfH = Math.max(0.82, len * (0.042 - frac * 0.016));
+    const py = startY - i * stepY;
+
+    const dg = new THREE.Group();
+    dg.position.y = py;
+
+    const coreMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.98 - frac * 0.34,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const upCore = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.52, halfH * 0.80, 12), coreMat);
+    upCore.position.y = halfH * 0.40;
+    const dnCore = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.52, halfH * 1.14, 12), coreMat);
+    dnCore.rotation.x = Math.PI;
+    dnCore.position.y = -halfH * 0.57;
+
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: i % 2 === 0 ? 0xf5b8ff : 0xc084fc,
+      transparent: true,
+      opacity: 0.72 - frac * 0.30,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const upHalo = new THREE.Mesh(new THREE.ConeGeometry(rad, halfH * 0.94, 14, 1, true), haloMat);
+    upHalo.position.y = halfH * 0.47;
+    const dnHalo = new THREE.Mesh(new THREE.ConeGeometry(rad, halfH * 1.30, 14, 1, true), haloMat);
+    dnHalo.rotation.x = Math.PI;
+    dnHalo.position.y = -halfH * 0.65;
+
+    const disk = new THREE.Mesh(
+      new THREE.CircleGeometry(rad * 0.62, 12),
+      new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.86 - frac * 0.34,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    disk.rotation.x = Math.PI / 2;
+
+    const pinchRing = new THREE.Mesh(
+      new THREE.TorusGeometry(rad * 0.48, Math.max(0.03, rad * 0.10), 6, 14),
+      new THREE.MeshBasicMaterial({
+        color: 0xf5b8ff,
+        transparent: true,
+        opacity: 0.68 - frac * 0.28,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    pinchRing.rotation.x = Math.PI / 2;
+
+    dg.add(upCore, dnCore, upHalo, dnHalo, disk, pinchRing);
+    g.add(dg);
+  }
+
+  g.add(flash, c1, c2, c3);
+  g.visible = false;
+  return g;
+}
+
 export function buildExhaustPlume(THREE, outerR, len, coreCol, midCol, outerCol) {
   const g = new THREE.Group();
-  // Intense methalox nozzle-exit plasma flash collar right below the engine bells
+  const cCore = new THREE.Color(coreCol);
+  const cMid = new THREE.Color(midCol);
+  const cOut = new THREE.Color(outerCol);
+  const upperGoldCol = cCore.clone().lerp(cMid, 0.28);
+  const tailWarmCol = cOut.clone().lerp(cMid, 0.18);
+
+  // Intense incandescent white-gold nozzle-exit plasma flash collar right below the 33 Raptor engine bells!
+  const flashH = Math.max(5.2, len * 0.16);
   const flash = new THREE.Mesh(
-    new THREE.ConeGeometry(outerR * 0.72, Math.max(4.5, len * 0.14), 16, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .88, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+    new THREE.ConeGeometry(outerR * 0.80, flashH, 16, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .95, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
   );
-  flash.rotation.x = Math.PI; flash.position.y = -Math.max(2.2, len * 0.07);
+  flash.rotation.x = Math.PI; flash.position.y = -flashH * 0.5;
 
-  // 3 nested supersonic methalox exhaust cones (incandescent core, mid shock envelope, outer plume glow)
+  // Blinding incandescent white-gold upper bell core sheath transitioning cleanly into the mid shock envelope
+  const upperCore = new THREE.Mesh(
+    new THREE.ConeGeometry(outerR * 0.58, len * 0.44, 16, 1, true),
+    new THREE.MeshBasicMaterial({ color: upperGoldCol, transparent: true, opacity: .92, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  upperCore.rotation.x = Math.PI; upperCore.position.y = -len * 0.22;
+
+  // 3 nested supersonic methalox exhaust cones (incandescent core, mid shock envelope, outer plume glow) + warm tail glow!
   const c1 = new THREE.Mesh(
-    new THREE.ConeGeometry(outerR * 0.46, len * 0.74, 16, 1, true),
-    new THREE.MeshBasicMaterial({ color: coreCol, transparent: true, opacity: .92, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+    new THREE.ConeGeometry(outerR * 0.44, len * 0.76, 16, 1, true),
+    new THREE.MeshBasicMaterial({ color: coreCol, transparent: true, opacity: .94, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
   );
-  c1.rotation.x = Math.PI; c1.position.y = -len * 0.37;
+  c1.rotation.x = Math.PI; c1.position.y = -len * 0.38;
   const c2 = new THREE.Mesh(
-    new THREE.ConeGeometry(outerR * 0.84, len, 18, 1, true),
-    new THREE.MeshBasicMaterial({ color: midCol, transparent: true, opacity: .74, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+    new THREE.ConeGeometry(outerR * 0.84, len * 1.04, 18, 1, true),
+    new THREE.MeshBasicMaterial({ color: midCol, transparent: true, opacity: .76, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
   );
-  c2.rotation.x = Math.PI; c2.position.y = -len * 0.50;
+  c2.rotation.x = Math.PI; c2.position.y = -len * 0.52;
   const c3 = new THREE.Mesh(
-    new THREE.ConeGeometry(outerR * 1.24, len * 1.28, 18, 1, true),
-    new THREE.MeshBasicMaterial({ color: outerCol, transparent: true, opacity: .42, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+    new THREE.ConeGeometry(outerR * 1.22, len * 1.30, 18, 1, true),
+    new THREE.MeshBasicMaterial({ color: outerCol, transparent: true, opacity: .44, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
   );
-  c3.rotation.x = Math.PI; c3.position.y = -len * 0.64;
+  c3.rotation.x = Math.PI; c3.position.y = -len * 0.65;
+  // Soft warm amber-orange elongated tail glow feathering cleanly out the aft plume tip
+  const tailGlow = new THREE.Mesh(
+    new THREE.ConeGeometry(outerR * 1.06, len * 1.48, 18, 1, true),
+    new THREE.MeshBasicMaterial({ color: tailWarmCol, transparent: true, opacity: .34, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  tailGlow.rotation.x = Math.PI; tailGlow.position.y = -len * 0.74;
 
-  // 8 Stacked Glowing Supersonic MACH SHOCK DIAMONDS (crisp back-to-back bi-cones + Mach compression disks!)
+  // 8 Stacked Glowing Supersonic MACH SHOCK DIAMONDS (crisp back-to-back bi-cones + Mach compression disks + shock-node pinch rings!)
   const nDiamonds = 8;
-  const startY = -Math.max(2.4, len * 0.058);
+  const startY = -Math.max(2.4, len * 0.056);
   const stepY = len * 0.098;
   for (let i = 0; i < nDiamonds; i++) {
     const frac = i / (nDiamonds - 1);
-    const rad = outerR * (0.36 - frac * 0.24);
+    const rad = outerR * (0.37 - frac * 0.24);
     const halfH = Math.max(1.1, len * (0.052 - frac * 0.022));
     const py = startY - i * stepY;
 
@@ -2409,20 +2739,23 @@ export function buildExhaustPlume(THREE, outerR, len, coreCol, midCol, outerCol)
     const coreMat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       transparent: true,
-      opacity: 0.96 - frac * 0.38,
+      opacity: 0.98 - frac * 0.34,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    const upCore = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.58, halfH * 0.82, 12), coreMat);
+    const upCore = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.56, halfH * 0.82, 12), coreMat);
     upCore.position.y = halfH * 0.41;
-    const dnCore = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.58, halfH * 1.15, 12), coreMat);
+    const dnCore = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.56, halfH * 1.15, 12), coreMat);
     dnCore.rotation.x = Math.PI; dnCore.position.y = -halfH * 0.57;
 
-    // Glowing outer Mach shock wave diamond halo tinted with plume core/mid color
+    // Smooth color progression along the shock train: incandescent white-gold -> bright mid -> warm amber tail
+    const nodeCol = frac < 0.45
+      ? cCore.clone().lerp(cMid, frac / 0.45)
+      : cMid.clone().lerp(cOut, (frac - 0.45) / 0.55);
     const haloMat = new THREE.MeshBasicMaterial({
-      color: i % 2 === 0 ? coreCol : midCol,
+      color: nodeCol,
       transparent: true,
-      opacity: 0.66 - frac * 0.32,
+      opacity: 0.72 - frac * 0.30,
       side: THREE.DoubleSide,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
@@ -2438,7 +2771,7 @@ export function buildExhaustPlume(THREE, outerR, len, coreCol, midCol, outerCol)
       new THREE.MeshBasicMaterial({
         color: 0xffffff,
         transparent: true,
-        opacity: 0.78 - frac * 0.35,
+        opacity: 0.84 - frac * 0.34,
         side: THREE.DoubleSide,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
@@ -2446,11 +2779,24 @@ export function buildExhaustPlume(THREE, outerR, len, coreCol, midCol, outerCol)
     );
     disk.rotation.x = Math.PI / 2;
 
-    dg.add(upCore, dnCore, upHalo, dnHalo, disk);
+    // Crisp luminous Mach shock-node waist torus for clear visibility against the bright upper white-gold core
+    const waistRing = new THREE.Mesh(
+      new THREE.TorusGeometry(rad * 0.54, Math.max(0.055, rad * 0.085), 6, 14),
+      new THREE.MeshBasicMaterial({
+        color: frac < 0.35 ? upperGoldCol : nodeCol,
+        transparent: true,
+        opacity: 0.68 - frac * 0.28,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    waistRing.rotation.x = Math.PI / 2;
+
+    dg.add(upCore, dnCore, upHalo, dnHalo, disk, waistRing);
     g.add(dg);
   }
 
-  g.add(flash, c1, c2, c3);
+  g.add(flash, upperCore, c1, c2, c3, tailGlow);
   g.visible = false;
   return g;
 }

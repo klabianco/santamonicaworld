@@ -126,6 +126,9 @@ const S = {
   driveMphEl: null,
   proxEl: null,
   webcast: null,
+  wcBrand: null,
+  wcShSil: null,
+  wcSsSil: null,
   wcClock: null,
   wcPhase: null,
   wcShSpeed: null,
@@ -512,10 +515,11 @@ function resolveCircleVsCollider(px, py, rad, c) {
 function fmtMissionClock(sec) {
   const neg = sec < 0;
   const a = Math.max(0, Math.abs(sec));
-  const hh = Math.floor(a / 3600);
-  const mm = Math.floor((a % 3600) / 60);
-  const ss = Math.floor(a % 60);
-  return `${neg ? 'T-' : 'T+'} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+  const whole = neg ? Math.ceil(a) : Math.floor(a);
+  const hh = Math.floor(whole / 3600);
+  const mm = Math.floor((whole % 3600) / 60);
+  const ss = Math.floor(whole % 60);
+  return `${neg ? 'T-' : 'T+'}${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
 }
 
 function toggleTowerElevator() {
@@ -551,6 +555,7 @@ function updateWebcast(opts) {
   const active = opts && opts.phase && opts.phase !== 'idle';
   S.webcast.style.display = active ? 'flex' : 'none';
   if (S.wcCtrlRow) S.wcCtrlRow.style.display = active ? 'flex' : 'none';
+  if (S.wcBrand) S.wcBrand.style.display = active ? 'block' : 'none';
   document.body.classList.toggle('sb-webcast-on', !!active);
   if (!active) return;
 
@@ -563,19 +568,23 @@ function updateWebcast(opts) {
     shCh4 = 99,
     shLit = 0,
     shThrottle = 1.0,
+    shPitchDeg = 0,
     ssSpeed = 0,
     ssAltM = 0,
     ssLox = 100,
     ssCh4 = 100,
     ssLit = 0,
+    ssPitchDeg = 0,
     stepIdx = 0,
     arcProgress = 0,
   } = opts;
 
   if (S.wcClock) S.wcClock.textContent = fmtMissionClock(clockSec);
   if (S.wcPhase) S.wcPhase.textContent = String(phase).toUpperCase();
+  if (S.wcShSil) S.wcShSil.style.transform = `rotate(${Number(shPitchDeg).toFixed(1)}deg)`;
+  if (S.wcSsSil) S.wcSsSil.style.transform = `rotate(${Number(ssPitchDeg).toFixed(1)}deg)`;
 
-  // Authentic SpaceX Flight 5/6/7/8 uppercase tabular-nums monospace telemetry (SPEED KM/H & ALTITUDE KM)
+  // Authentic SpaceX Flight 5-8 uppercase tabular-nums monospace telemetry (SPEED KM/H & ALTITUDE KM)
   const fmtAlt = m => {
     const km = Math.max(0, m) / 1000;
     return km >= 10 ? km.toFixed(1) : km.toFixed(2);
@@ -588,7 +597,7 @@ function updateWebcast(opts) {
   if (S.wcCh4) S.wcCh4.style.width = `${shCh4Pct}%`;
   if (S.wcShLoxPct) S.wcShLoxPct.textContent = `${Math.round(shLoxPct)}%`;
   if (S.wcShCh4Pct) S.wcShCh4Pct.textContent = `${Math.round(shCh4Pct)}%`;
-  if (S.wcShEngTxt) S.wcShEngTxt.textContent = shLit > 0 ? `${shLit}/33 LIT` : 'B14';
+  if (S.wcShEngTxt) S.wcShEngTxt.textContent = shLit > 0 ? `${shLit}/33` : 'B14';
 
   if (S.wcSsSpeed) S.wcSsSpeed.textContent = String(Math.max(0, Math.round(ssSpeed))).padStart(5, ' ');
   if (S.wcSsAlt) S.wcSsAlt.textContent = fmtAlt(ssAltM);
@@ -598,48 +607,48 @@ function updateWebcast(opts) {
   if (S.wcSsCh4) S.wcSsCh4.style.width = `${ssCh4Pct}%`;
   if (S.wcSsLoxPct) S.wcSsLoxPct.textContent = `${Math.round(ssLoxPct)}%`;
   if (S.wcSsCh4Pct) S.wcSsCh4Pct.textContent = `${Math.round(ssCh4Pct)}%`;
-  if (S.wcSsEngTxt) S.wcSsEngTxt.textContent = ssLit > 0 ? `${ssLit}/6 LIT` : 'S34';
+  if (S.wcSsEngTxt) S.wcSsEngTxt.textContent = ssLit > 0 ? `${ssLit}/6` : 'S34';
 
-  // Glowing blue/white radial 33-engine Raptor cluster ring (3 center + 10 inner + 20 outer smoothly lighting/throttling!)
+  // Pixel-exact SpaceX Flight 5-8 Super Heavy 33-Raptor ring: hollow white outlines -> pure glowing white when burning!
   const thr = Math.max(0.45, Math.min(1.0, shThrottle));
   for (let i = 0; i < S.wcDots.length; i++) {
     const dot = S.wcDots[i];
     const lit = i < shLit;
     if (lit) {
-      const isHover3 = shLit <= 3;
-      dot.setAttribute('fill', isHover3 ? '#e0f7ff' : '#ffffff');
-      dot.setAttribute('stroke', isHover3 ? '#7dd3fc' : '#38bdf8');
-      dot.setAttribute('stroke-width', isHover3 ? '1.35' : '1.15');
-      dot.setAttribute('fill-opacity', (0.72 + thr * 0.28).toFixed(2));
+      dot.setAttribute('fill', '#ffffff');
+      dot.setAttribute('stroke', '#ffffff');
+      dot.setAttribute('stroke-width', '1.05');
+      dot.setAttribute('fill-opacity', (0.78 + thr * 0.22).toFixed(2));
       dot.setAttribute('filter', 'url(#sbEngGlow)');
     } else {
-      dot.setAttribute('fill', 'rgba(148,163,184,0.14)');
-      dot.setAttribute('stroke', 'rgba(148,163,184,0.34)');
-      dot.setAttribute('stroke-width', '0.85');
+      dot.setAttribute('fill', 'none');
+      dot.setAttribute('stroke', 'rgba(255,255,255,0.42)');
+      dot.setAttribute('stroke-width', '0.95');
       dot.setAttribute('fill-opacity', '1');
       dot.removeAttribute('filter');
     }
   }
+  // Pixel-exact Starship 6-Raptor cluster (3 small inner SL + 3 large outer RVac): hollow white outlines -> pure glowing white!
   for (let i = 0; i < S.wcShipDots.length; i++) {
     const dot = S.wcShipDots[i];
     const lit = i < ssLit;
     if (lit) {
       dot.setAttribute('fill', '#ffffff');
-      dot.setAttribute('stroke', '#38bdf8');
-      dot.setAttribute('stroke-width', '1.35');
+      dot.setAttribute('stroke', '#ffffff');
+      dot.setAttribute('stroke-width', '1.25');
       dot.setAttribute('filter', 'url(#sbEngGlow)');
     } else {
-      dot.setAttribute('fill', 'rgba(148,163,184,0.14)');
-      dot.setAttribute('stroke', 'rgba(148,163,184,0.34)');
-      dot.setAttribute('stroke-width', '0.95');
+      dot.setAttribute('fill', 'none');
+      dot.setAttribute('stroke', 'rgba(255,255,255,0.42)');
+      dot.setAttribute('stroke-width', '1.1');
       dot.removeAttribute('filter');
     }
   }
   for (let i = 0; i < S.wcSteps.length; i++) {
     const done = i < stepIdx;
     const cur = i === stepIdx;
-    S.wcSteps[i].style.color = cur ? '#ffffff' : done ? 'rgba(226,232,240,0.82)' : 'rgba(148,163,184,0.42)';
-    S.wcSteps[i].style.borderBottomColor = cur ? '#38bdf8' : done ? 'rgba(56,189,248,0.38)' : 'transparent';
+    S.wcSteps[i].style.color = cur ? '#ffffff' : done ? 'rgba(255,255,255,0.72)' : 'rgba(255,255,255,0.34)';
+    S.wcSteps[i].style.borderBottomColor = cur ? '#ffffff' : done ? 'rgba(255,255,255,0.36)' : 'transparent';
   }
   const p = Math.max(0, Math.min(1, arcProgress));
   if (S.wcArcFill) {
@@ -698,47 +707,63 @@ function mountHud(api) {
       #sbDriveHud{box-sizing:border-box;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:13;display:none;align-items:center;gap:10px;padding:7px 14px;border-radius:999px;background:rgba(6,10,16,.88);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.2);box-shadow:0 8px 24px rgba(0,0,0,.48);color:#f8fafc;font:700 13px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.06em;white-space:nowrap}
       #sbDriveHud button{cursor:pointer;border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:5px 12px;background:rgba(255,255,255,.1);color:#f8fafc;font:700 12px "Helvetica Neue",Inter,Arial,sans-serif}
       #sbProx{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:12;display:none;padding:5px 14px;border-radius:999px;background:rgba(6,10,16,.84);border:1px solid rgba(255,255,255,.2);color:#f8fafc;font:700 12px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.04em;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4)}
-      /* OFFICIAL SPACEX STARSHIP FLIGHT 5/6/7/8 WEBCAST BOTTOM TELEMETRY BAR */
-      #sbWebcast{box-sizing:border-box;position:fixed;left:0;right:0;bottom:0;z-index:14;display:none;align-items:stretch;justify-content:space-between;gap:0;padding:10px 24px 12px;background:linear-gradient(180deg,rgba(6,10,18,0) 0%,rgba(8,13,22,.76) 16%,rgba(6,10,17,.92) 100%);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border-top:1px solid rgba(255,255,255,.14);color:#f8fafc;font-family:"Helvetica Neue",Inter,Arial,sans-serif;pointer-events:none;box-shadow:0 -10px 34px rgba(0,0,0,.45)}
-      .sb-wing{display:flex;align-items:center;gap:14px;min-width:0;flex:1 1 0;padding:0 16px}
+      /* OFFICIAL SPACEX STARSHIP FLIGHT 5–8 BOTTOM WEBCAST TELEMETRY OVERLAY (Transparent Bottom Gradient Scrim!) */
+      #sbWcBrand{position:fixed;top:calc(env(safe-area-inset-top,0px) + 21px);right:calc(env(safe-area-inset-right,0px) + 76px);z-index:14;display:none;pointer-events:none;font:800 12.5px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.42em;color:rgba(255,255,255,.82);text-transform:uppercase;text-shadow:0 1px 12px rgba(0,0,0,.62);user-select:none}
+      #sbWebcast{box-sizing:border-box;position:fixed;left:0;right:0;bottom:0;z-index:14;display:none;align-items:flex-end;justify-content:space-between;gap:0;padding:30px 28px 14px;background:linear-gradient(to top,rgba(4,7,12,0.88) 0%,rgba(4,7,12,0.52) 68%,rgba(4,7,12,0) 100%);border-top:none;color:#ffffff;font-family:"Helvetica Neue",Inter,Arial,sans-serif;pointer-events:none}
+      .sb-wing{display:flex;align-items:center;gap:14px;min-width:0;flex:1 1 0;padding:0 10px}
       .sb-wing.left{padding-left:0}
       .sb-wing.right{justify-content:flex-end;padding-right:0}
-      .sb-vcol{display:flex;flex-direction:column;gap:5px;min-width:192px}
-      .sb-vtitle{font-size:10px;font-weight:800;letter-spacing:.22em;color:#f8fafc;text-transform:uppercase;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.14);padding-bottom:4px}
-      .sb-vtag{font-family:"JetBrains Mono","SF Mono","Roboto Mono",ui-monospace,Menlo,monospace;font-size:9px;font-weight:700;letter-spacing:.12em;color:#7dd3fc}
+      .sb-vcol{display:flex;flex-direction:column;gap:5px;min-width:186px}
+      .sb-vtitle{font-size:10px;font-weight:800;letter-spacing:.24em;color:rgba(255,255,255,.92);text-transform:uppercase;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.16);padding-bottom:3px;text-shadow:0 1px 6px rgba(0,0,0,.55)}
+      .sb-vtag{font-family:"JetBrains Mono","SF Mono","Roboto Mono",ui-monospace,Menlo,monospace;font-size:9px;font-weight:700;letter-spacing:.12em;color:rgba(255,255,255,.68)}
       .sb-metrics{display:flex;gap:18px;align-items:flex-end;margin-top:1px}
       .sb-metric{display:flex;flex-direction:column;gap:1px}
-      .sb-mlbl{font-size:8.5px;font-weight:700;letter-spacing:.16em;color:rgba(203,213,225,.66);text-transform:uppercase}
-      .sb-mval{font-family:"JetBrains Mono","SF Mono","Roboto Mono",ui-monospace,Menlo,monospace;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.03em;color:#ffffff;line-height:1.1;white-space:pre}
-      .sb-munit{font-family:"Helvetica Neue",Inter,Arial,sans-serif;font-size:9px;font-weight:700;letter-spacing:.1em;color:rgba(186,230,253,.72);margin-left:4px}
+      .sb-mlbl{font-size:8px;font-weight:700;letter-spacing:.16em;color:rgba(255,255,255,.58);text-transform:uppercase}
+      .sb-mval{font-family:"JetBrains Mono","SF Mono","Roboto Mono",ui-monospace,Menlo,monospace;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.03em;color:#ffffff;line-height:1.1;white-space:pre;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+      .sb-munit{font-family:"Helvetica Neue",Inter,Arial,sans-serif;font-size:9px;font-weight:700;letter-spacing:.1em;color:rgba(255,255,255,.68);margin-left:4px}
       .sb-bars{display:flex;flex-direction:column;gap:3px;margin-top:2px}
-      .sb-brow{display:flex;align-items:center;gap:7px;font-family:"JetBrains Mono","SF Mono","Roboto Mono",ui-monospace,Menlo,monospace;font-size:8.5px;font-weight:700;letter-spacing:.1em;color:rgba(226,232,240,.76)}
-      .sb-brow .sb-blbl{width:24px;color:rgba(203,213,225,.72)}
-      .sb-brow .sb-bpct{width:26px;text-align:right;font-variant-numeric:tabular-nums;color:rgba(226,232,240,.64)}
-      .sb-btrack{flex:1;height:4px;background:rgba(255,255,255,.12);border-radius:1px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+      .sb-brow{display:flex;align-items:center;gap:7px;font-family:"JetBrains Mono","SF Mono","Roboto Mono",ui-monospace,Menlo,monospace;font-size:8.5px;font-weight:700;letter-spacing:.1em;color:rgba(255,255,255,.78)}
+      .sb-brow .sb-blbl{width:24px;color:rgba(255,255,255,.62)}
+      .sb-brow .sb-bpct{width:26px;text-align:right;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.58)}
+      .sb-btrack{flex:1;height:3.5px;background:rgba(255,255,255,.16);border-radius:1px;overflow:hidden}
       .sb-bfill{height:100%;transition:width .16s linear;border-radius:1px}
-      .sb-bfill.lox{background:linear-gradient(90deg,#7dd3fc 0%,#f0f9ff 100%)}
-      .sb-bfill.ch4{background:linear-gradient(90deg,#38bdf8 0%,#bae6fd 100%)}
-      .sb-center{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:0 0 296px;text-align:center;padding:0 20px;border-left:1px solid rgba(255,255,255,.14);border-right:1px solid rgba(255,255,255,.14)}
-      #sbWcClock{font-family:"JetBrains Mono","SF Mono","Roboto Mono",ui-monospace,Menlo,monospace;font-size:26px;font-weight:700;letter-spacing:.1em;font-variant-numeric:tabular-nums;color:#ffffff;line-height:1.05;text-shadow:0 2px 14px rgba(0,0,0,.65)}
-      #sbWcPhase{font-size:9.5px;font-weight:800;letter-spacing:.22em;color:#7dd3fc;margin-top:3px;text-transform:uppercase}
-      .sb-steps{display:flex;gap:12px;margin-top:2px;font-size:8.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
-      .sb-wstep{padding-bottom:2px;border-bottom:1.5px solid transparent;color:rgba(148,163,184,.42);transition:color .2s,border-color .2s}
-      #sbWcCtrls{position:fixed;right:16px;bottom:112px;z-index:15;display:none;align-items:center;gap:6px;pointer-events:auto}
-      #sbWcCtrls button{cursor:pointer;border:1px solid rgba(255,255,255,.18);background:rgba(8,13,22,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#f1f5f9;border-radius:5px;padding:5px 10px;font:700 10.5px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:background .15s,border-color .15s}
-      #sbWcCtrls button:hover{background:rgba(18,28,44,.92);border-color:rgba(125,211,252,.48)}
+      .sb-bfill.lox{background:linear-gradient(90deg,rgba(255,255,255,.78) 0%,#ffffff 100%)}
+      .sb-bfill.ch4{background:linear-gradient(90deg,rgba(226,232,240,.72) 0%,#f8fafc 100%)}
+      .sb-center-wrap{display:flex;align-items:center;justify-content:center;gap:14px;flex:0 0 auto;padding:0 10px}
+      .sb-sil-wrap{width:50px;height:62px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+      #sbWcShSil,#sbWcSsSil{display:block;transform-origin:50% 50%;transition:transform .12s linear;filter:drop-shadow(0 1px 6px rgba(0,0,0,.65))}
+      .sb-center{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:0 0 248px;text-align:center;padding:0 8px}
+      #sbWcClock{font-family:"JetBrains Mono","SF Mono","Roboto Mono",ui-monospace,Menlo,monospace;font-size:27px;font-weight:700;letter-spacing:.08em;font-variant-numeric:tabular-nums;color:#ffffff;line-height:1.02;text-shadow:0 2px 14px rgba(0,0,0,.72)}
+      .sb-wtitle{font-size:9.5px;font-weight:800;letter-spacing:.26em;color:rgba(255,255,255,.86);margin-top:3px;text-transform:uppercase;text-shadow:0 1px 8px rgba(0,0,0,.65)}
+      #sbWcPhase{font-size:8.5px;font-weight:700;letter-spacing:.2em;color:rgba(255,255,255,.64);margin-top:2px;text-transform:uppercase}
+      .sb-steps{display:flex;gap:12px;margin-top:2px;font-size:8px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+      .sb-wstep{padding-bottom:2px;border-bottom:1.5px solid transparent;color:rgba(255,255,255,.34);transition:color .2s,border-color .2s}
+      #sbWcCtrls{position:fixed;right:18px;bottom:122px;z-index:15;display:none;align-items:center;gap:6px;pointer-events:auto}
+      #sbWcCtrls button{cursor:pointer;border:1px solid rgba(255,255,255,.22);background:rgba(4,7,12,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#ffffff;border-radius:4px;padding:5px 10px;font:700 10px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:background .15s,border-color .15s}
+      #sbWcCtrls button:hover{background:rgba(16,24,38,.88);border-color:rgba(255,255,255,.55)}
       body.sb-webcast-on #jumpBtn, body.sb-webcast-on #diveBtn, body.sb-webcast-on .stickpad{display:none !important}
+      @media (max-width: 1080px){
+        .sb-vcol{min-width:158px}
+        .sb-center{flex:0 0 212px}
+        .sb-center-wrap{gap:8px;padding:0 4px}
+        .sb-sil-wrap{width:42px;height:54px}
+      }
       @media (max-width: 820px){
         #sbActBtn{bottom:164px;padding:9px 16px;font-size:13px}
         #sbDriveHud{bottom:164px;font-size:12px}
         #sbProx{bottom:216px;font-size:11px;padding:4px 10px;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
-        #sbWebcast{flex-wrap:wrap;padding:6px 10px 10px;gap:4px 10px;background:rgba(6,10,17,.94)}
-        .sb-center{order:-1;flex:1 0 100%;flex-direction:row;gap:10px;justify-content:center;border-left:none;border-right:none;border-bottom:1px solid rgba(255,255,255,.14);padding:0 0 5px;margin-bottom:2px}
-        #sbWcClock{font-size:15px;letter-spacing:.08em}
-        #sbWcPhase{font-size:9px;letter-spacing:.12em;margin-top:0}
+        #sbWcBrand{top:calc(env(safe-area-inset-top,0px) + 17px);right:calc(env(safe-area-inset-right,0px) + 64px);font-size:10.5px;letter-spacing:.32em}
+        #sbWebcast{flex-wrap:wrap;padding:20px 10px 10px;gap:4px 10px;background:linear-gradient(to top,rgba(4,7,12,0.92) 0%,rgba(4,7,12,0.68) 76%,rgba(4,7,12,0) 100%)}
+        .sb-center-wrap{order:-1;flex:1 0 100%;gap:10px;justify-content:center;padding:0 0 4px;margin-bottom:2px}
+        .sb-center{flex:0 1 auto;padding:0 4px}
+        .sb-sil-wrap{width:28px;height:34px}
+        #sbWcShSil,#sbWcSsSil{width:24px;height:34px}
+        #sbWcClock{font-size:16px;letter-spacing:.08em}
+        .sb-wtitle{font-size:8px;letter-spacing:.18em;margin-top:1px}
+        #sbWcPhase{font-size:8px;letter-spacing:.12em;margin-top:1px}
         #sbWcArcSvg,.sb-steps{display:none !important}
         .sb-wing{flex:1 1 45%;gap:8px;padding:0}
-        .sb-wing svg{width:44px !important;height:44px !important}
+        .sb-wing svg{width:46px !important;height:46px !important}
         .sb-vcol{min-width:0;flex:1}
         .sb-vtitle{font-size:9px;letter-spacing:.1em}
         .sb-mval{font-size:12px}
@@ -746,7 +771,7 @@ function mountHud(api) {
         .sb-mlbl{font-size:7.5px}
         .sb-metrics{gap:8px}
         .sb-brow .sb-bpct{display:none}
-        #sbWcCtrls{right:8px;bottom:112px}
+        #sbWcCtrls{right:8px;bottom:118px}
         #sbWcCtrls button{padding:4px 7px;font-size:10px}
       }
     `;
@@ -789,44 +814,50 @@ function mountHud(api) {
     }
   });
 
-  // OFFICIAL SPACEX STARSHIP BOTTOM WEBCAST TELEMETRY BAR (Super Heavy 33-Raptor | T+ Clock & Arc | Starship 6-Raptor)
+  // Top-right subtle SPACEX webcast watermark (visible ONLY while phase !== 'idle', cleanly left of Phone button!)
+  const brand = document.createElement('div');
+  brand.id = 'sbWcBrand';
+  brand.textContent = 'SPACEX';
+  document.body.appendChild(brand);
+  S.wcBrand = brand;
+
+  // OFFICIAL SPACEX STARSHIP FLIGHT 5–8 BOTTOM WEBCAST TELEMETRY OVERLAY
   const wc = document.createElement('div');
   wc.id = 'sbWebcast';
+  // Far-left Super Heavy 33-Raptor Ring (3 center + 10 inner + 20 outer crisp hollow white circle outlines -> pure white when lit!)
   let dotsSvg = '';
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * Math.PI * 2 - Math.PI / 2;
-    dotsSvg += `<circle class="sb-rdot" cx="${36 + Math.cos(a) * 5.6}" cy="${36 + Math.sin(a) * 5.6}" r="2.7" fill="rgba(148,163,184,0.22)" stroke="rgba(148,163,184,0.35)" stroke-width="0.9"/>`;
+    dotsSvg += `<circle class="sb-rdot" cx="${(38 + Math.cos(a) * 5.4).toFixed(2)}" cy="${(38 + Math.sin(a) * 5.4).toFixed(2)}" r="2.65" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="0.95"/>`;
   }
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
-    dotsSvg += `<circle class="sb-rdot" cx="${36 + Math.cos(a) * 15.2}" cy="${36 + Math.sin(a) * 15.2}" r="2.6" fill="rgba(148,163,184,0.22)" stroke="rgba(148,163,184,0.35)" stroke-width="0.9"/>`;
+    dotsSvg += `<circle class="sb-rdot" cx="${(38 + Math.cos(a) * 15.0).toFixed(2)}" cy="${(38 + Math.sin(a) * 15.0).toFixed(2)}" r="2.6" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="0.95"/>`;
   }
   for (let i = 0; i < 20; i++) {
     const a = (i / 20) * Math.PI * 2 - Math.PI / 2;
-    dotsSvg += `<circle class="sb-rdot" cx="${36 + Math.cos(a) * 26.5}" cy="${36 + Math.sin(a) * 26.5}" r="2.5" fill="rgba(148,163,184,0.22)" stroke="rgba(148,163,184,0.35)" stroke-width="0.9"/>`;
+    dotsSvg += `<circle class="sb-rdot" cx="${(38 + Math.cos(a) * 26.8).toFixed(2)}" cy="${(38 + Math.sin(a) * 26.8).toFixed(2)}" r="2.55" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="0.95"/>`;
   }
-  // Starship 6-engine cluster (3 center sea-level Raptors + 3 large outer RVac nozzles)
+  // Far-right Starship 6-Raptor Cluster (3 SMALL inner sea-level circles r=4.6 + 3 LARGE outer RVac circles r=10.5 in asymmetric triangle!)
   let shipDotsSvg = '';
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * Math.PI * 2 - Math.PI / 2;
-    shipDotsSvg += `<circle class="sb-sdot" cx="${36 + Math.cos(a) * 7.2}" cy="${36 + Math.sin(a) * 7.2}" r="3.4" fill="rgba(148,163,184,0.22)" stroke="rgba(148,163,184,0.35)" stroke-width="1"/>`;
+    shipDotsSvg += `<circle class="sb-sdot" cx="${(38 + Math.cos(a) * 6.2).toFixed(2)}" cy="${(38 + Math.sin(a) * 6.2).toFixed(2)}" r="4.6" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="1.1"/>`;
   }
   for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI * 2 + Math.PI / 6;
-    shipDotsSvg += `<circle class="sb-sdot" cx="${36 + Math.cos(a) * 20.5}" cy="${36 + Math.sin(a) * 20.5}" r="6.2" fill="rgba(148,163,184,0.22)" stroke="rgba(148,163,184,0.35)" stroke-width="1.2"/>`;
+    const a = (i / 3) * Math.PI * 2 + Math.PI / 2;
+    shipDotsSvg += `<circle class="sb-sdot" cx="${(38 + Math.cos(a) * 19.8).toFixed(2)}" cy="${(38 + Math.sin(a) * 19.8).toFixed(2)}" r="10.5" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="1.15"/>`;
   }
   wc.innerHTML = `
     <div class="sb-wing left">
-      <svg width="74" height="74" viewBox="0 0 72 72" style="flex-shrink:0;overflow:visible">
+      <svg width="76" height="76" viewBox="0 0 76 76" style="flex-shrink:0;overflow:visible">
         <defs>
-          <filter id="sbEngGlow" x="-60%" y="-60%" width="220%" height="220%">
-            <feGaussianBlur stdDeviation="1.8" result="b"/>
+          <filter id="sbEngGlow" x="-70%" y="-70%" width="240%" height="240%">
+            <feGaussianBlur stdDeviation="2.1" result="b"/>
             <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
           </filter>
         </defs>
-        <circle cx="36" cy="36" r="33.5" fill="rgba(6,11,20,.78)" stroke="rgba(255,255,255,.18)" stroke-width="1.2"/>
-        <circle cx="36" cy="36" r="20.8" fill="none" stroke="rgba(148,163,184,.12)" stroke-width="0.6"/>
-        <circle cx="36" cy="36" r="10.4" fill="none" stroke="rgba(148,163,184,.12)" stroke-width="0.6"/>
+        <circle cx="38" cy="38" r="33.5" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="0.9"/>
         ${dotsSvg}
       </svg>
       <div class="sb-vcol">
@@ -841,22 +872,46 @@ function mountHud(api) {
         </div>
       </div>
     </div>
-    <div class="sb-center">
-      <div id="sbWcClock">T- 00:00:05</div>
-      <div id="sbWcPhase">STARSHIP FLIGHT TEST</div>
-      <svg id="sbWcArcSvg" width="200" height="33" viewBox="0 0 200 33" style="display:block;margin-top:2px;overflow:visible">
-        <path d="M 12 27 Q 100 -10 188 27" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.4" stroke-linecap="round"/>
-        <path id="sbWcArcFill" d="M 12 27 Q 100 -10 188 27" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="181.5" stroke-dashoffset="181.5"/>
-        <circle cx="12" cy="27" r="2.2" fill="#94a3b8"/>
-        <circle cx="100" cy="8.5" r="1.7" fill="rgba(255,255,255,.35)"/>
-        <circle cx="188" cy="27" r="2.2" fill="#38bdf8"/>
-        <circle id="sbWcArcDot" cx="12" cy="27" r="3.6" fill="#ffffff" stroke="#38bdf8" stroke-width="1.4" filter="url(#sbEngGlow)"/>
-      </svg>
-      <div class="sb-steps">
-        <span class="sb-wstep">LIFTOFF</span>
-        <span class="sb-wstep">HOT-STAGE</span>
-        <span class="sb-wstep">LANDING</span>
-        <span class="sb-wstep">CATCH</span>
+    <div class="sb-center-wrap">
+      <div class="sb-sil-wrap">
+        <svg id="sbWcShSil" width="40" height="58" viewBox="0 0 44 64" style="overflow:visible">
+          <rect x="17" y="10" width="10" height="44" rx="1" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.9)" stroke-width="1.25"/>
+          <line x1="17" y1="14" x2="27" y2="14" stroke="rgba(255,255,255,0.72)" stroke-width="1"/>
+          <rect x="12.2" y="15.4" width="4.8" height="2.4" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.9)" stroke-width="1.1"/>
+          <rect x="27" y="15.4" width="4.8" height="2.4" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.9)" stroke-width="1.1"/>
+          <line x1="18.6" y1="54" x2="18.6" y2="56.4" stroke="rgba(255,255,255,0.75)" stroke-width="1.1"/>
+          <line x1="22" y1="54" x2="22" y2="56.8" stroke="rgba(255,255,255,0.75)" stroke-width="1.1"/>
+          <line x1="25.4" y1="54" x2="25.4" y2="56.4" stroke="rgba(255,255,255,0.75)" stroke-width="1.1"/>
+        </svg>
+      </div>
+      <div class="sb-center">
+        <div id="sbWcClock">T-00:00:05</div>
+        <div class="sb-wtitle">STARSHIP FLIGHT TEST</div>
+        <div id="sbWcPhase">TERMINAL COUNT</div>
+        <svg id="sbWcArcSvg" width="194" height="28" viewBox="0 0 200 33" style="display:block;margin-top:2px;overflow:visible">
+          <path d="M 12 27 Q 100 -10 188 27" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="1.3" stroke-linecap="round"/>
+          <path id="sbWcArcFill" d="M 12 27 Q 100 -10 188 27" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="181.5" stroke-dashoffset="181.5"/>
+          <circle cx="12" cy="27" r="2" fill="rgba(255,255,255,.55)"/>
+          <circle cx="100" cy="8.5" r="1.6" fill="rgba(255,255,255,.38)"/>
+          <circle cx="188" cy="27" r="2" fill="rgba(255,255,255,.72)"/>
+          <circle id="sbWcArcDot" cx="12" cy="27" r="3.3" fill="#ffffff" stroke="#ffffff" stroke-width="1.2" filter="url(#sbEngGlow)"/>
+        </svg>
+        <div class="sb-steps">
+          <span class="sb-wstep">LIFTOFF</span>
+          <span class="sb-wstep">HOT-STAGE</span>
+          <span class="sb-wstep">LANDING</span>
+          <span class="sb-wstep">CATCH</span>
+        </div>
+      </div>
+      <div class="sb-sil-wrap">
+        <svg id="sbWcSsSil" width="40" height="58" viewBox="0 0 44 64" style="overflow:visible">
+          <path d="M 22 8 C 25.4 12.5 27 18.8 27 25.5 L 27 53 L 17 53 L 17 25.5 C 17 18.8 18.6 12.5 22 8 Z" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.9)" stroke-width="1.25" stroke-linejoin="round"/>
+          <path d="M 17.5 19 L 13.4 23 L 14.2 27.2 L 17.1 26.2 Z" fill="rgba(255,255,255,0.10)" stroke="rgba(255,255,255,0.88)" stroke-width="1.1" stroke-linejoin="round"/>
+          <path d="M 26.5 19 L 30.6 23 L 29.8 27.2 L 26.9 26.2 Z" fill="rgba(255,255,255,0.10)" stroke="rgba(255,255,255,0.88)" stroke-width="1.1" stroke-linejoin="round"/>
+          <path d="M 17 42 L 12.2 46.8 L 12.6 53 L 17 52.2 Z" fill="rgba(255,255,255,0.10)" stroke="rgba(255,255,255,0.88)" stroke-width="1.1" stroke-linejoin="round"/>
+          <path d="M 27 42 L 31.8 46.8 L 31.4 53 L 27 52.2 Z" fill="rgba(255,255,255,0.10)" stroke="rgba(255,255,255,0.88)" stroke-width="1.1" stroke-linejoin="round"/>
+          <line x1="17" y1="33" x2="27" y2="33" stroke="rgba(255,255,255,0.45)" stroke-width="0.9"/>
+        </svg>
       </div>
     </div>
     <div class="sb-wing right">
@@ -871,9 +926,8 @@ function mountHud(api) {
           <div class="sb-brow"><span class="sb-blbl">CH4</span><div class="sb-btrack"><div id="sbSsCh4" class="sb-bfill ch4" style="width:100%"></div></div><span id="sbSsCh4Pct" class="sb-bpct">100%</span></div>
         </div>
       </div>
-      <svg width="74" height="74" viewBox="0 0 72 72" style="flex-shrink:0;overflow:visible">
-        <circle cx="36" cy="36" r="33.5" fill="rgba(6,11,20,.78)" stroke="rgba(255,255,255,.18)" stroke-width="1.2"/>
-        <circle cx="36" cy="36" r="13.5" fill="none" stroke="rgba(148,163,184,.12)" stroke-width="0.6"/>
+      <svg width="76" height="76" viewBox="0 0 76 76" style="flex-shrink:0;overflow:visible">
+        <circle cx="38" cy="38" r="33.5" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="0.9"/>
         ${shipDotsSvg}
       </svg>
     </div>
@@ -891,6 +945,8 @@ function mountHud(api) {
   S.wcCamBtn.onclick = () => setCamMode(S.camIdx + 1);
 
   S.webcast = wc;
+  S.wcShSil = wc.querySelector('#sbWcShSil');
+  S.wcSsSil = wc.querySelector('#sbWcSsSil');
   S.wcClock = wc.querySelector('#sbWcClock');
   S.wcPhase = wc.querySelector('#sbWcPhase');
   S.wcShSpeed = wc.querySelector('#sbShSpeed');
@@ -972,6 +1028,7 @@ function resetStack() {
     }
     if (S.booster.userData.rcsL) { S.booster.userData.rcsL.visible = false; S.booster.userData.rcsL.scale.set(1, 1, 1); }
     if (S.booster.userData.rcsR) { S.booster.userData.rcsR.visible = false; S.booster.userData.rcsR.scale.set(1, 1, 1); }
+    if (S.booster.userData.landingPlume) { S.booster.userData.landingPlume.visible = false; S.booster.userData.landingPlume.scale.set(1, 1, 1); }
   }
   if (S.catchSparks) {
     S.catchSparks.visible = false;
@@ -1216,6 +1273,7 @@ export function step(dt, api) {
     if (S.liftRiding) { S.liftRiding = false; api.setCameraOverride?.(null, null); }
     if (S.webcast) S.webcast.style.display = 'none';
     if (S.wcCtrlRow) S.wcCtrlRow.style.display = 'none';
+    if (S.wcBrand) S.wcBrand.style.display = 'none';
     if (S.actBtn) S.actBtn.style.display = 'none';
     if (S.driveHud) S.driveHud.style.display = 'none';
     document.body.classList.remove('sb-webcast-on');
@@ -1302,14 +1360,61 @@ export function step(dt, api) {
     vp.material.opacity = (u < .2 ? (u / .2) * .52 : (1 - u) * .54) * ventDim;
   }
   const showShipVents = S.phase === 'idle' || S.phase === 'countdown';
-  for (const sv of S.shipVents) {
-    sv.visible = showShipVents;
-    if (!showShipVents) continue;
-    const u = (tNow * .42 + sv.userData.ph) % 1;
-    sv.position.set(4.6 + u * 19, sv.userData.y0 + u * 3.8, Math.sin(u * 6 + sv.userData.ph * 9) * 1.1);
-    const sc = 2.6 + u * 7.8;
-    sv.scale.set(sc * 1.45, sc * .78, 1);
-    sv.material.opacity = (u < .15 ? u / .15 : 1 - u) * .46 * ventDim;
+  const showCatchPurge = S.phase === 'catch' || S.phase === 'lower';
+  if (showCatchPurge && S.booster) {
+    // Post-catch continuous white aft cryo purge steam pouring from Super Heavy's engine skirt while suspended in Mechazilla's chopsticks (matches c_07.jpg!)
+    const skirtY = S.booster.position.y - 0.8;
+    const driftX = -Math.sin(PAD_DIR_A), driftZ = Math.cos(PAD_DIR_A);
+    for (let i = 0; i < S.shipVents.length; i++) {
+      const sv = S.shipVents[i];
+      sv.visible = true;
+      const u = (tNow * .46 + i * .1) % 1;
+      const ang = i * 2.39996;
+      const rad = 0.8 + (i % 3) * 1.15 + u * 5.2;
+      sv.position.set(
+        Math.cos(ang) * rad + driftX * u * 11.5,
+        Math.max(2.2, skirtY - 0.6 - u * 11.5),
+        Math.sin(ang) * rad + driftZ * u * 11.5
+      );
+      const sc = 3.8 + u * 10.5;
+      sv.scale.set(sc * 1.32, sc * .92, 1);
+      sv.material.color.setHex(0xf4fbff);
+      sv.material.opacity = (u < .16 ? u / .16 : Math.pow(1 - u, 0.85)) * .64 * ventDim;
+    }
+    if (S.deluge && S.delugePuffs.length) {
+      S.deluge.visible = true;
+      for (let i = 0; i < S.delugePuffs.length; i++) {
+        const sp = S.delugePuffs[i];
+        if (i < 24) {
+          sp.visible = true;
+          const cyc = (tNow * .32 + sp.userData.ph) % 1;
+          const ang = sp.userData.a + cyc * .45;
+          const rad = 1.6 + (i % 4) * 1.1 + cyc * 9.5;
+          sp.position.set(
+            Math.cos(ang) * rad + driftX * cyc * 17.5,
+            Math.max(1.8, skirtY - 1.4 - cyc * 21.0),
+            Math.sin(ang) * rad + driftZ * cyc * 17.5
+          );
+          const sz = 5.2 + cyc * 14.5;
+          sp.scale.set(sz * 1.42, sz * .88, 1);
+          sp.material.color.setHex(0xf2f9ff);
+          sp.material.opacity = (cyc < .18 ? cyc / .18 : Math.pow(1 - cyc, 0.9)) * .52 * ventDim;
+        } else {
+          sp.visible = false;
+        }
+      }
+    }
+  } else {
+    for (const sv of S.shipVents) {
+      sv.visible = showShipVents;
+      if (!showShipVents) continue;
+      const u = (tNow * .42 + sv.userData.ph) % 1;
+      sv.position.set(4.6 + u * 19, sv.userData.y0 + u * 3.8, Math.sin(u * 6 + sv.userData.ph * 9) * 1.1);
+      const sc = 2.6 + u * 7.8;
+      sv.scale.set(sc * 1.45, sc * .78, 1);
+      sv.material.color.setHex(0xeef8ff);
+      sv.material.opacity = (u < .15 ? u / .15 : 1 - u) * .46 * ventDim;
+    }
   }
   // Ambient cryo proof-test boil-off plumes + Periodic 5-Second Pad B Booster B15 Static Fire Test!
   for (const pv of S.padBVents) {
@@ -1533,6 +1638,7 @@ export function step(dt, api) {
         const windX = -Math.sin(PAD_DIR_A) * windDriftAge * 2.8 - Math.cos(PAD_DIR_A) * windDriftAge * 1.1;
         const windZ = Math.cos(PAD_DIR_A) * windDriftAge * 2.8 - Math.sin(PAD_DIR_A) * windDriftAge * 1.1;
         for (const sp of S.delugePuffs) {
+          sp.visible = true;
           const d = sp.userData;
           const cyc = (S.delugeAge * (d.isCore ? .44 : .25) + d.ph) % 1;
           const dist = d.r0 + cyc * d.rSpd * (0.52 + h * 1.25) + windDriftAge * (d.isCore ? .5 : 1.15);
@@ -1634,11 +1740,13 @@ export function step(dt, api) {
       shCh4: 99,
       shLit: igLit,
       shThrottle: igThrottle,
+      shPitchDeg: 0,
       ssSpeed: 0,
       ssAltM: 93,
       ssLox: 100,
       ssCh4: 100,
       ssLit: 0,
+      ssPitchDeg: 0,
       stepIdx: 0,
       arcProgress: 0,
     });
@@ -1727,11 +1835,13 @@ export function step(dt, api) {
       shCh4: 98 - u * 70,
       shLit: 33,
       shThrottle: u > 0.52 && u < 0.72 ? 0.78 : 1.0,
+      shPitchDeg: (tilt * 180 / Math.PI) * 2.1,
       ssSpeed: velKmh,
       ssAltM: Math.max(0, S.ship.position.y - OLM_H),
       ssLox: 100,
       ssCh4: 100,
       ssLit: 0,
+      ssPitchDeg: (tilt * 180 / Math.PI) * 2.1,
       stepIdx: 0,
       arcProgress: u * .42,
     });
@@ -1779,11 +1889,13 @@ export function step(dt, api) {
       shCh4: 28,
       shLit: S.t < 1.2 ? 3 : 0,
       shThrottle: 0.65,
+      shPitchDeg: 19 + u * 161,
       ssSpeed: S.shipVelKmh,
       ssAltM: Math.max(0, S.ship.position.y - OLM_H),
       ssLox: 98 - u * 8,
       ssCh4: 98 - u * 7,
       ssLit: 6,
+      ssPitchDeg: 19 + u * 43,
       stepIdx: 1,
       arcProgress: .42 + u * .14,
     });
@@ -1843,8 +1955,16 @@ export function step(dt, api) {
       }
     }
 
-    const burning = u > 0.30;
-    S.bPlume.visible = burning;
+    const burning = u > 0.35;
+    const inHover3 = u > 0.62;
+    const lp = S.booster?.userData?.landingPlume;
+    if (lp) {
+      // During 13-engine landing burn -> final 3-engine hover, hide fat orange liftoff bPlume at hover (u > 0.62) and light razor-tight pink-violet-white landingPlume!
+      S.bPlume.visible = burning && !inHover3;
+      lp.visible = burning;
+    } else {
+      S.bPlume.visible = burning;
+    }
     // Vivid pulsing cold-gas Nitrogen RCS attitude jets during descent stabilization & fine chopstick alignment!
     if (S.booster.userData.rcsL && S.booster.userData.rcsR) {
       const inHover = u > 0.66;
@@ -1884,7 +2004,7 @@ export function step(dt, api) {
         0.14 - coolK * 0.11
       );
     }
-    const litEngines = !burning ? 0 : u < .56 ? 13 : 3;
+    const litEngines = !burning ? 0 : !inHover3 ? 13 : 3;
     const retThrottle = !burning ? 0 : litEngines === 13 ? 0.92 : (0.78 - Math.max(0, u - 0.82) * 1.8);
     S.shipVelKmh = Math.min(26500, S.shipVelKmh + Math.round(dt * 420));
     S.lastShipAlt += dt * 420;
@@ -1897,11 +2017,13 @@ export function step(dt, api) {
       shCh4: Math.max(7, 27 - u * 19),
       shLit: litEngines,
       shThrottle: retThrottle,
+      shPitchDeg: -(tilt * 180 / Math.PI) * 1.55,
       ssSpeed: S.shipVelKmh,
       ssAltM: Math.max(0, S.lastShipAlt - OLM_H),
       ssLox: Math.max(48, 90 - u * 26),
       ssCh4: Math.max(50, 91 - u * 24),
       ssLit: 6,
+      ssPitchDeg: 62 + u * 24,
       stepIdx: 2,
       arcProgress: .56 + u * .44,
     });
@@ -1909,13 +2031,22 @@ export function step(dt, api) {
       const flick = .86 + Math.sin(tNow * 50) * .10 + Math.cos(tNow * 83) * .05;
       const is13 = litEngines === 13;
       const cutFade = u > 0.94 ? Math.max(.25, 1 - (u - 0.94) / 0.06) : 1.0;
-      const pRad = (is13 ? .58 : .36) * flick * cutFade;
-      const pLen = (is13 ? .70 : .44) * flick * cutFade;
-      S.bPlume.scale.set(pRad, pLen, pRad);
+      if (S.bPlume.visible) {
+        const pRad = (is13 ? .54 : .34) * flick * cutFade;
+        const pLen = (is13 ? .66 : .42) * flick * cutFade;
+        S.bPlume.scale.set(pRad, pLen, pRad);
+      }
+      if (lp && lp.visible) {
+        const lpFlick = .88 + Math.sin(tNow * 62) * .09 + Math.cos(tNow * 97) * .05;
+        const lpRad = (is13 ? 1.18 : 0.86) * lpFlick * cutFade;
+        const lpLen = (is13 ? 1.24 : 0.92) * lpFlick * cutFade;
+        lp.scale.set(lpRad, lpLen, lpRad);
+      }
       if (S.padLight) {
         S.padLight.position.set(bx, Math.max(20, alt - 12), bz);
         S.padLight.intensity = (is13 ? 1650 : 980) * flick * cutFade;
-        S.padLight.color.setHex(0xff9a38);
+        if (inHover3 && lp) S.padLight.color.setHex(0xffdcf4);
+        else S.padLight.color.setHex(0xff9a38);
       }
       if ((S.rumbleT -= dt) <= 0) {
         S.rumbleT = .23;
@@ -1944,6 +2075,7 @@ export function step(dt, api) {
       S.booster.position.set(0, 112.0 - CATCH_PIN_OFFSET, 0);
       S.booster.rotation.set(0, bYaw, 0);
       S.bPlume.visible = false;
+      if (lp) lp.visible = false;
       if (S.booster.userData.rcsL) S.booster.userData.rcsL.visible = false;
       if (S.booster.userData.rcsR) S.booster.userData.rcsR.visible = false;
       if (S.padLight) S.padLight.intensity = 0;
@@ -2003,11 +2135,13 @@ export function step(dt, api) {
       shLox: 7,
       shCh4: 8,
       shLit: 0,
+      shPitchDeg: 0,
       ssSpeed: S.shipVelKmh,
       ssAltM: Math.max(0, S.lastShipAlt - OLM_H),
       ssLox: 58,
       ssCh4: 60,
       ssLit: 6,
+      ssPitchDeg: 88,
       stepIdx: 3,
       arcProgress: 1.0,
     });
@@ -2034,11 +2168,13 @@ export function step(dt, api) {
       shLox: 6,
       shCh4: 7,
       shLit: 0,
+      shPitchDeg: 0,
       ssSpeed: 27400,
       ssAltM: Math.max(0, S.lastShipAlt - OLM_H),
       ssLox: 44,
       ssCh4: 46,
       ssLit: 6,
+      ssPitchDeg: 89,
       stepIdx: 3,
       arcProgress: 1.0,
     });

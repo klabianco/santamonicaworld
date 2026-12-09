@@ -43,6 +43,11 @@ const S = {
   deluge: null,
   padGlow: null,
   padLight: null,
+  shockRing: null,
+  nightBeams: [],
+  padNightLight: null,
+  signLight: null,
+  padBVents: [],
   beacons: [],
   ventPuffs: [],
   shipVents: [],
@@ -281,6 +286,7 @@ function resetStack() {
   if (S.delugeCurtain) S.delugeCurtain.visible = false;
   if (S.deluge) S.deluge.visible = false;
   if (S.padGlow) S.padGlow.visible = false;
+  if (S.shockRing) S.shockRing.visible = false;
   if (S.padLight) S.padLight.intensity = 0;
   if (S.carriage) S.carriage.position.y = 86;
   if (S.armL) S.armL.rotation.y = .36;
@@ -427,7 +433,13 @@ export function step(dt, api) {
   }
 
   if (S.ct.active) stepCybertruck(dt, api);
-  if (S.ct.headBeams) S.ct.headBeams.visible = (api.night || 0) > .25 || S.skyPreset !== 'day';
+  const nightK = api.night || 0;
+  if (S.ct.headBeams) S.ct.headBeams.visible = nightK > .25 || S.skyPreset !== 'day';
+  // Volumetric stadium floodlight beams & warm architectural uplighting automatically glow at dusk/night!
+  const showLights = nightK > .22 || S.skyPreset === 'night';
+  for (const nb of S.nightBeams) nb.visible = showLights;
+  if (S.padNightLight) S.padNightLight.intensity = showLights ? 420 : 0;
+  if (S.signLight) S.signLight.intensity = showLights ? 110 : 0;
 
   const tNow = api.time || 0;
   // Blinking red FAA aviation beacons atop BOTH 146 m Mechazilla towers
@@ -457,6 +469,14 @@ export function step(dt, api) {
     const sc = 2.6 + u * 7.8;
     sv.scale.set(sc * 1.45, sc * .78, 1);
     sv.material.opacity = (u < .15 ? u / .15 : 1 - u) * .46;
+  }
+  // Ambient cryo proof-test boil-off plumes wafting from Booster B15 on Pad B!
+  for (const pv of S.padBVents) {
+    const u = (tNow * .32 + pv.userData.ph) % 1;
+    pv.position.set(4.6 + u * 16, pv.userData.y0 + u * 3.5, Math.sin(u * 5 + pv.userData.ph * 8) * 1.0);
+    const sc = 2.4 + u * 7.2;
+    pv.scale.set(sc * 1.4, sc * .75, 1);
+    pv.material.opacity = (u < .15 ? u / .15 : 1 - u) * .42;
   }
 
   // Range Safety Patrol Helicopter orbiting smoothly along Boca Chica Beach & Pad B airspace!
@@ -610,6 +630,15 @@ export function step(dt, api) {
     if (S.padGlow) {
       S.padGlow.visible = S.t < 9;
       S.padGlow.material.opacity = Math.max(0, .72 * (1 - S.t / 9)) * flick;
+    }
+    if (S.shockRing) {
+      S.shockRing.visible = S.t < 2.6;
+      if (S.shockRing.visible) {
+        const su = S.t / 2.6;
+        const sc = 1 + su * 7.5;
+        S.shockRing.scale.set(sc, sc, 1);
+        S.shockRing.material.opacity = (1 - su) * .58;
+      }
     }
     if (S.padLight) {
       S.padLight.position.set(driftX, Math.max(12, alt - 16), 0);

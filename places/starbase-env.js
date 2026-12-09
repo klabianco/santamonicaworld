@@ -124,10 +124,10 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   // -------------------------------------------------------------------------
   const limeTex = makeLimestoneTex(canvasTex);
   limeTex.repeat.set(16, 12);
-  const limeMat = new THREE.MeshStandardMaterial({ map: limeTex, roughness: .92, metalness: .04 });
+  const limeMat = new THREE.MeshStandardMaterial({ map: limeTex, roughness: .92, metalness: .04, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const padApron = new THREE.Mesh(new THREE.PlaneGeometry(235, 148), limeMat);
   padApron.rotation.x = -Math.PI / 2;
-  padApron.position.set(...P(44, 48, .05));
+  padApron.position.set(...P(44, 48, .09));
   root.add(padApron);
 
   // Grassy/sandy earthen blast berm wall along south edge of Orbital Launch Site (visible in sb_real_pad1.jpg!)
@@ -408,12 +408,44 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     const palm = buildPalmTree(THREE, trunkMat, frondMat, 6.2 + (i % 2) * 1.4);
     palm.position.set(i * 12 + 4.5, 0, -3.5); villageG.add(palm);
   }
-  // Modern dark-trimmed Starbase employee bungalows
+  // SpaceX Telemetry & Starlink Tracking Radar Dish Farm (3 gleaming white parabolic dishes aimed skyward!)
+  const dishG = new THREE.Group();
+  dishG.position.set(...P(-76, -124, 0));
+  const dishBowlGeo = new THREE.SphereGeometry(2.1, 14, 10, 0, Math.PI * 2, 0, Math.PI * .38);
+  for (const [dx, dz, tilt] of [[-5.5, 0, .55], [0, -3.2, .45], [5.8, .6, .62]]) {
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(.35, .55, 2.4, 8), mats.concreteMat);
+    ped.position.set(dx, 1.2, dz); dishG.add(ped);
+    const bowl = new THREE.Mesh(dishBowlGeo, mats.whiteTankMat);
+    bowl.rotation.x = Math.PI - tilt; bowl.rotation.z = -.25;
+    bowl.position.set(dx, 3.1, dz); dishG.add(bowl);
+    const feed = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 1.8, 6), mats.darkSteel);
+    feed.position.set(dx + .3, 3.7, dz - .4); feed.rotation.x = -tilt; dishG.add(feed);
+  }
+  root.add(dishG);
+
+  // 4 Tall White-and-Red-Striped Orbital Launch Site Lightning Protection Masts (iconic Boca Chica perimeter skyline!)
+  for (const [lx, ly] of [[-58, -8], [76, -8], [-52, 104], [164, 118]]) {
+    const mG = new THREE.Group();
+    mG.position.set(...P(lx, ly, 0));
+    const base = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.4, 2.2), mats.concreteMat); base.position.y = .7; mG.add(base);
+    for (let s = 0; s < 6; s++) {
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(.22 - s * .025, .26 - s * .025, 9.5, 6), s % 2 ? mats.redMat : mats.whiteTankMat);
+      seg.position.y = 5.5 + s * 9.5; mG.add(seg);
+    }
+    const tipLight = new THREE.Mesh(new THREE.SphereGeometry(.38, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff2828 }));
+    tipLight.position.y = 59.5; mG.add(tipLight);
+    root.add(mG);
+  }
+
+  // Modern dark-trimmed Starbase employee bungalows with warm glowing evening windows!
+  const winGlowMat = new THREE.MeshBasicMaterial({ color: 0xffe4a8 });
   for (const [hx, hz] of [[-18, -14], [4, -18], [26, -15]]) {
     const house = new THREE.Mesh(new THREE.BoxGeometry(11, 4.2, 8.5), mats.whiteTankMat);
     house.position.set(hx, 2.1, hz); villageG.add(house);
     const roof = new THREE.Mesh(new THREE.BoxGeometry(11.8, .45, 9.2), mats.blackMat);
     roof.position.set(hx, 4.35, hz); villageG.add(roof);
+    const wGlow = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.6), winGlowMat);
+    wGlow.position.set(hx, 2.2, hz + 4.28); villageG.add(wGlow);
   }
   root.add(villageG);
 

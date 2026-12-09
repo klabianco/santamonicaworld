@@ -260,16 +260,37 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   padGlow.rotation.x = -Math.PI / 2; padGlow.position.y = .45; padGlow.visible = false;
   padG.add(padGlow);
 
+  // Expanding Mach Ignition Blast Shockwave Ring radiating across OLM A concrete apron at T-00:00!
+  const shockRing = new THREE.Mesh(
+    new THREE.RingGeometry(8.5, 13.5, 36),
+    new THREE.MeshBasicMaterial({ color: 0xffe4b8, transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  shockRing.rotation.x = -Math.PI / 2; shockRing.position.y = 1.2; shockRing.visible = false;
+  padG.add(shockRing);
+
+  // Stadium floodlight poles ringing Pad A + Volumetric Night Uplight Beams sweeping up onto Starship!
+  const nightBeams = [];
+  const beamConeMat = new THREE.MeshBasicMaterial({ color: 0xfff4d6, transparent: true, opacity: .10, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
   for (const [fx, fy] of [[-26, -12], [28, -14], [32, 24], [-22, 28]]) {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(.22, .35, 22, 8), mats.darkSteel);
     pole.position.set(fx, 11, -fy); padG.add(pole);
     const head = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.2, .6), new THREE.MeshBasicMaterial({ color: 0xfff8e2 }));
     head.position.set(fx, 22.2, -fy); head.lookAt(0, 65, 0); padG.add(head);
+    // Translucent volumetric stadium uplight beam cone aiming up at the 121 m Starship stack at night!
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(16, 78, 12, 1, true), beamConeMat);
+    beam.position.set(fx * .42, 54, -fy * .42);
+    beam.lookAt(0, 120, 0);
+    beam.rotateX(Math.PI / 2);
+    beam.visible = false;
+    padG.add(beam); nightBeams.push(beam);
   }
+  // Subtle warm ambient pad night spotlight illuminating Starship's gleaming stainless hull after dark!
+  const padNightLight = new THREE.PointLight(0xfff0d4, 0, 185, 1.2);
+  padNightLight.position.set(-18, 42, 22); padG.add(padNightLight);
   root.add(padG);
 
   // =========================================================================
-  // 2. PAD B — REAL 2025-2026 SECOND 146 m MECHAZILLA TOWER + FLAME TRENCH BERM
+  // 2. PAD B — REAL 2025-2026 SECOND 146 m MECHAZILLA TOWER + FLAME TRENCH + BOOSTER B15!
   // =========================================================================
   const tB = buildMechazillaTower(THREE, mats, padDirA, padDistA, 96, .44, beacons, false);
   tB.towerG.position.set(...P(TOWER_B.x, TOWER_B.y, 0));
@@ -278,16 +299,24 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   padBG.position.set(...P(OLM_B.x, OLM_B.y, 0));
   const apronB = new THREE.Mesh(new THREE.CylinderGeometry(36, 38, .38, 28), mats.concreteMat);
   apronB.position.y = .18; padBG.add(apronB);
-  // Elevated dual-sided Pad B concrete flame-trench launch mount + earthen blast ramp!
   for (const sgn of [-1, 1]) {
     const wall = new THREE.Mesh(new THREE.BoxGeometry(28, 16.2, 5.4), mats.concreteMat);
     wall.position.set(0, 8.1, sgn * 9.8); padBG.add(wall);
   }
   const deckB = new THREE.Mesh(ringGeo, mats.darkSteel);
   deckB.position.y = 16.2; padBG.add(deckB);
-  // Pad B dedicated horizontal & vertical cryo tanks + steel flame-trench roof & active construction crane!
   const padBDeck = new THREE.Mesh(new THREE.BoxGeometry(26, 1.4, 24), mats.towerSteel);
   padBDeck.position.set(0, 16.5, 0); padBG.add(padBDeck);
+  // Real Dual-Pad 2026 Starbase: Super Heavy Booster B15 standing on Pad B undergoing cryogenic proof testing!
+  const boosterB = buildSuperHeavy(THREE, mats.steelMat, mats.darkSteel, mats.blackMat, true);
+  boosterB.position.y = 17.2;
+  padBG.add(boosterB);
+  const padBVents = [];
+  for (let i = 0; i < 6; i++) {
+    const pv = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: 0xf4fbff, transparent: true, opacity: .45, depthWrite: false }));
+    pv.userData = { y0: 54 + (i % 2) * 18, ph: i * .166 };
+    padBG.add(pv); padBVents.push(pv);
+  }
   for (let i = 0; i < 4; i++) {
     const tk = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 21, 14), mats.whiteTankMat);
     tk.position.set(-28 - i * 8, 10.5, -14); padBG.add(tk);
@@ -485,6 +514,9 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
     const ct = buildCybertruck(THREE, mats.steelMat, mats.darkGlass, mats.tireMat);
     ct.position.set(cx, .06, cz); ct.rotation.y = ry; signG.add(ct);
   }
+  // Warm evening/night PointLight illuminating the STARBASE monument wall & parked Cybertrucks!
+  const signLight = new THREE.PointLight(0xeef6ff, 0, 52, 1.3);
+  signLight.position.set(0, 4.2, 6.5); signG.add(signLight);
   root.add(signG);
 
   // =========================================================================
@@ -637,6 +669,11 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
     deluge,
     padLight,
     padGlow,
+    shockRing,
+    nightBeams,
+    padNightLight,
+    signLight,
+    padBVents,
     ventPuffs,
     shipVents,
     flareFlame,

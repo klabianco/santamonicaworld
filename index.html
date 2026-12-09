@@ -32,7 +32,17 @@
   <h1 class="name">Earth<em>skip</em></h1>
   <div class="ld-bar"><i id="ldFill"></i></div><p class="ld-note" id="ldNote">Getting the beach ready…</p>
 </div></div>
-<script>try { if (sessionStorage.getItem('smw.resume')){ document.getElementById('loading').hidden = true; const f = sessionStorage.getItem('smw.freeze'); sessionStorage.removeItem('smw.freeze');
+<script>try {
+  const _pl = (new URLSearchParams(location.search).get('place') || '').toLowerCase().trim();
+  const _ld = document.getElementById('ldNote');
+  if (_ld && _pl){
+    if (/^(starbase|bocachica|boca-chica|spacex|starship|mechazilla)/.test(_pl)){ _ld.textContent = 'Fueling Starship on Pad A…'; document.title = 'Starbase, Texas · Earthskip'; }
+    else if (/^(paris|eiffel)/.test(_pl)){ _ld.textContent = 'Heading to the Eiffel Tower…'; document.title = 'Paris · Earthskip'; }
+    else if (/^(kyoto|gion|fushimi|arashiyama)/.test(_pl)){ _ld.textContent = 'Arriving in Kyoto…'; document.title = 'Kyoto · Earthskip'; }
+    else if (/christmas|cosala|finisterra|mv|spadra|amato|buscador/.test(_pl)){ _ld.textContent = 'Heading to Mission Viejo…'; }
+    else if (/^(sf|wharf|marquis|soma|san-francisco)/.test(_pl)){ _ld.textContent = 'Heading to San Francisco…'; }
+  }
+  if (sessionStorage.getItem('smw.resume')){ document.getElementById('loading').hidden = true; const f = sessionStorage.getItem('smw.freeze'); sessionStorage.removeItem('smw.freeze');
   const d = document.createElement('div'); d.id = 'freeze'; d.style.cssText = 'position:fixed;inset:0;z-index:2;pointer-events:none;background:#0b4f7c center/cover no-repeat;transition:opacity .25s ease' + (f ? ';background-image:url(' + f + ')' : ''); document.body.appendChild(d); } } catch(e){}</script>
 <canvas id="game" aria-label="Earthskip game"></canvas>
 <div id="vignette" aria-hidden="true"></div>
@@ -2498,10 +2508,15 @@ function startOcean(){
     spawnBeam(ocean.x*U, landY(ocean), ocean.y*U, 'in', true);
     posReady = true;
   }
-  { const today = new Date().toDateString(); let got = 0, why = ''; if (!save.giftNov26){ save.giftNov26 = true; got += 250; why = 'A gift to spend on the Promenade'; } if (save.allowDay !== today){ save.allowDay = today; got += 50; why = why || 'Your daily allowance'; }   // (coins to spend: a one-time gift, and 50 every day you play)
+  { const today = new Date().toDateString(); let got = 0, why = ''; if (!save.giftNov26){ save.giftNov26 = true; got += 250; why = VISIT ? 'A welcome gift for your travels' : 'A gift to spend on the Promenade'; } if (save.allowDay !== today){ save.allowDay = today; got += 50; why = why || 'Your daily allowance'; }   // (coins to spend: a one-time gift, and 50 every day you play)
     if (got){ save.coins = (save.coins || 0) + got; persist(); flushCloud(); setTimeout(() => banner(`💰 +${got} coins!`, why), 2500); } }
   ocean.teach = !save.tutorialDone; ocean.landWalkT = 0;
-  if (ocean.teach && !resumingUpdate) coach(TOUCH_DEVICE ? 'Tap anywhere to walk · drag to look · tap 🌍 Places to travel.' : 'Click anywhere to walk there · or use Arrow keys / W A S D · drag to look · click 🌍 Places to travel.', 6);
+  if (ocean.teach && !resumingUpdate){
+    const sb = /^starbase/.test(VISIT?.place || '');
+    coach(sb
+      ? (TOUCH_DEVICE ? 'Drag stick to walk · drag to look · tap 🚀 Launch & Catch or 🚗 Cybertruck!' : 'Click anywhere to walk · drag to look · press L to launch Starship · E to drive Cybertruck!')
+      : (TOUCH_DEVICE ? 'Tap anywhere to walk · drag to look · tap 🌍 Places to travel.' : 'Click anywhere to walk there · or use Arrow keys / W A S D · drag to look · click 🌍 Places to travel.'), 6);
+  }
   visitReadyPromise = resumingUpdate ? null : visitArrive();   /* came from a trip link: load & land directly at that place (unless resuming an update in-place) */
 }
 const OCEAN_HELLO = 'Real-size Santa Monica. Go explore!';
@@ -10245,6 +10260,8 @@ function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) retu
     else banner('🧭 Try it before you go!', V.marks.length ? `${V.marks.length} stops on your trip. Follow the gold arrow` : 'Walk around and see what\'s here');
     if (out && where) setTimeout(() => banner(`${out} of your stops ${out === 1 ? 'isn\'t' : 'aren\'t'} built yet`, 'So far: Santa Monica, Venice, San Francisco\'s Fisherman\'s Wharf and Kyoto'), 4000);
     posReady = true;
+    // Immediately sync location-accurate solar sky clock & custom place module BEFORE the loading curtain lifts (zero flash of Santa Monica sky/camera!)
+    try { SKYCLOCK.next = 0; skyClock(0); placeModStep(.016); } catch(_){}
     visitNext(); };
   const needSF = (where?.city === 'sf' && !where.pack) || places.some(P => P.g?.city === 'sf' && !P.g.pack), packs = [...new Set([where?.pack, ...places.map(P => P.g?.pack)].filter(Boolean))];
   return Promise.all([needSF && !SF.walk ? loadSF() : null, ...packs.map(loadPack)]).then(go); }
@@ -23633,7 +23650,15 @@ function assetNote(){ const n = $('loadNote'); if (n) n.textContent = assetsDone
 let framesDrawn = 0, loadGone = false, fontsOK = false; const loadT0 = performance.now();
 if (document.getElementById('freeze')){ loadGone = true; loadStage('title'); setTimeout(() => resumeAfterUpdate(), 0); }   // (back from an update: no loading screen, straight back where you were)
 document.fonts?.ready.then(() => { fontsOK = true; loadingStep(); }).catch(() => { fontsOK = true; });
-const LOAD_SAY = ['Getting the beach ready…', 'Filling up the ocean…', 'Building the Promenade…', 'Turning on the Ferris wheel…', 'Freezing the ice rink…', 'Waking up the dolphins…'];
+const LOAD_SAY = (() => {
+  const pl = (VISIT?.place || '').toLowerCase();
+  if (/^starbase/.test(pl)) return ['Fueling Starship on Pad A…', 'Pressurizing LOX & CH4 tanks…', 'Arming Mechazilla chopsticks…', 'Rolling out Cybertrucks on Hwy 4…', 'Powering up Starfactory & MegaBays…', 'Opening Highway 4 Launch Vista…'];
+  if (/^paris/.test(pl)) return ['Heading to Paris…', 'Raising the Eiffel Tower…', 'Opening Champ de Mars…', 'Setting Paris local time…'];
+  if (/^kyoto/.test(pl)) return ['Heading to Kyoto…', 'Opening Shijo Street…', 'Setting up Nishiki Market…', 'Setting Kyoto local time…'];
+  if (/christmas|mv/.test(pl)) return ['Heading to Mission Viejo…', 'Stringing up the holiday lights…', 'Tuning the audio tour…', 'Almost there…'];
+  if (/^sf/.test(pl)) return ['Heading to San Francisco…', 'Building Fisherman’s Wharf…', 'Opening the bay…', 'Almost there…'];
+  return ['Getting the beach ready…', 'Filling up the ocean…', 'Building the Promenade…', 'Turning on the Ferris wheel…', 'Freezing the ice rink…', 'Waking up the dolphins…'];
+})();
 // the bar: the sky coming down (a fifth), the world being built step by step (most of it), the shaders, then the first frames
 function loadingStep(){ if (loadGone) return; const secs = (performance.now() - loadT0)/1000, pb = worldDone ? 1 : Math.min(.97, BUILD.n/BUILD.steps);
   const p = Math.min(1, .82*pb + (shaderWarm === 2 ? .13 : 0) + (worldDone && framesDrawn > 1 ? .05 : 0));
@@ -23642,17 +23667,20 @@ function loadingStep(){ if (loadGone) return; const secs = (performance.now() - 
   if ((worldDone && framesDrawn > 1 && shaderWarm !== 1) || secs > 45) hideLoading(); }
 function hideLoading(){ if (loadGone) return; loadGone = true; loadStage('title'); $('ldFill').style.width = '100%';
   if (typeof trackOnce === 'function'){ const ms = Math.round(performance.now() - loadT0); TRACK_STATE.loadMs = ms; trackOnce('fn_loaded', { load_ms: ms }); trackOnce(ms < 3000 ? 'ld_0_3s' : ms < 6000 ? 'ld_3_6s' : ms < 10000 ? 'ld_6_10s' : ms < 20000 ? 'ld_10_20s' : 'ld_20s_plus'); }
-  const el = $('loading'); bootIntoGame();
+  const el = $('loading');
+  if (VISIT && $('ldNote')) $('ldNote').textContent = /^starbase/.test(VISIT.place || '') ? 'Arriving at Starbase, Texas…' : 'Arriving at your destination…';
   const reveal = () => { setTimeout(() => el.classList.add('gone'), 120); setTimeout(() => { el.hidden = true; }, 560); };
-  if (visitReadyPromise){
-    if ($('ldNote')) $('ldNote').textContent = 'Arriving at your destination…';
-    Promise.race([visitReadyPromise, new Promise(r => setTimeout(r, 14000))]).finally(() => {
-      visitReadyPromise = null;
-      requestAnimationFrame(() => requestAnimationFrame(reveal));
-    });
-  } else {
-    reveal();
-  }
+  // Await async bootIntoGame() BEFORE checking visitReadyPromise so signed-in users never flash Santa Monica Promenade before landing at ?place=starbase!
+  Promise.resolve(bootIntoGame()).then(() => {
+    if (visitReadyPromise){
+      Promise.race([visitReadyPromise, new Promise(r => setTimeout(r, 14000))]).finally(() => {
+        visitReadyPromise = null;
+        requestAnimationFrame(() => requestAnimationFrame(reveal));
+      });
+    } else {
+      reveal();
+    }
+  });
 }
 function loadAssets(){
   const hdr = new RGBELoader(), gl = new GLTFLoader(), tl = new THREE.TextureLoader();

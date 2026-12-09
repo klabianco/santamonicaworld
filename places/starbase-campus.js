@@ -21,6 +21,7 @@ export const TOWER_A = { x: 4, y: 42 };
 export const OLM_A = { x: 24, y: 34 };
 export const TOWER_B = { x: 112, y: 84 };
 export const OLM_B = { x: 132, y: 76 };
+export const LAUNCH_CTRL = { x: -196, y: -102, ry: .26 }; // Real walk-in SpaceX Launch Control Center at the Starfactory Production Complex!
 export const OLM_H = 22.0;
 export const BOOSTER_H = 71.0;
 export const SHIP_H = 50.0;
@@ -932,6 +933,104 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   megaG.add(cafeG);
   root.add(megaG);
 
+  // =========================================================================
+  // 7B. REAL WALK-IN SPACEX LAUNCH CONTROL CENTER (At Starfactory Production Complex, facing Highway 4!)
+  //     Players walk or drive west along Highway 4 to Launch Control and step up to the Flight Director Console to command Starship!
+  // =========================================================================
+  const lcG = new THREE.Group();
+  lcG.position.set(...P(LAUNCH_CTRL.x, LAUNCH_CTRL.y, 0));
+  lcG.rotation.y = LAUNCH_CTRL.ry;
+  // Exterior concrete entry plaza connecting cleanly south to Highway 4!
+  const lcApron = new THREE.Mesh(new THREE.BoxGeometry(15.6, .08, 16.5), mats.concreteMat);
+  lcApron.position.set(0, .04, 2.5); lcG.add(lcApron);
+  // Dark slate mission-control interior floor
+  const lcFloor = new THREE.Mesh(new THREE.BoxGeometry(13.8, .10, 9.4), mats.darkSteel);
+  lcFloor.position.set(0, .08, 0); lcG.add(lcFloor);
+  // Overhanging matte-black architectural roof canopy + interior warm ceiling strips
+  const lcRoof = new THREE.Mesh(new THREE.BoxGeometry(15.4, .42, 11.4), mats.blackMat);
+  lcRoof.position.set(0, 4.75, .4); lcG.add(lcRoof);
+  const lcTrim = new THREE.Mesh(new THREE.BoxGeometry(15.6, .16, 11.6), mats.towerSteel);
+  lcTrim.position.set(0, 4.98, .4); lcG.add(lcTrim);
+  const ceilGlowMat = new THREE.MeshBasicMaterial({ color: 0xe6f2ff });
+  for (const cz of [-2.4, .8]) {
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(10.8, .06, .35), ceilGlowMat);
+    strip.position.set(0, 4.50, cz); lcG.add(strip);
+  }
+  // Solid back wall (north, lz=-4.6) & left/right walls (lx=±6.9) + front glass facade with WIDE 5.6 m open double-door entry (+z facing Hwy 4)!
+  const lcBack = new THREE.Mesh(new THREE.BoxGeometry(14.0, 4.6, .32), mats.blackMat);
+  lcBack.position.set(0, 2.3, -4.6); lcG.add(lcBack);
+  for (const sgn of [-1, 1]) {
+    const sWall = new THREE.Mesh(new THREE.BoxGeometry(.32, 4.6, 9.5), mats.blackMat);
+    sWall.position.set(sgn * 6.9, 2.3, 0); lcG.add(sWall);
+    // Front glass flanking panels leaving wide 5.6 m walkable central doorway (-2.8..+2.8)
+    const fGlass = new THREE.Mesh(new THREE.BoxGeometry(4.1, 4.2, .14), mats.darkGlass);
+    fGlass.position.set(sgn * 4.85, 2.2, 4.6); lcG.add(fGlass);
+    const fCol = new THREE.Mesh(new THREE.BoxGeometry(.22, 4.6, .24), mats.towerSteel);
+    fCol.position.set(sgn * 2.8, 2.3, 4.6); lcG.add(fCol);
+  }
+  // Glowing exterior roofline marquee facing Highway 4 (+z): SPACEX · LAUNCH CONTROL
+  const lcSignTex = canvasTex(640, 112, (x, w, h) => {
+    x.fillStyle = '#070b12'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#38bdf8'; x.lineWidth = 4; x.strokeRect(4, 4, w - 8, h - 8);
+    x.fillStyle = '#f8fafc'; x.font = '900 42px "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center';
+    x.fillText('SPACEX  ·  LAUNCH CONTROL', w / 2, 54);
+    x.fillStyle = '#38bdf8'; x.font = '700 20px monospace';
+    x.fillText('STARSHIP FLIGHT DIRECTOR TERMINAL · WALK IN', w / 2, 92);
+  }, false);
+  const lcSign = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 2.0), new THREE.MeshBasicMaterial({ map: lcSignTex }));
+  lcSign.position.set(0, 5.95, 5.95); lcG.add(lcSign);
+  // Roof Starlink Dishy terminal
+  const lcDishPost = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .7, 6), mats.whiteTankMat);
+  lcDishPost.position.set(5.4, 5.35, -2.2); lcG.add(lcDishPost);
+  const lcDishy = new THREE.Mesh(new THREE.BoxGeometry(.65, .05, .45), mats.whiteTankMat);
+  lcDishy.position.set(5.4, 5.72, -2.2); lcDishy.rotation.x = -.38; lcG.add(lcDishy);
+  // Giant Live Dynamic Wall Telemetry Screen inside Launch Control (north interior wall, facing +z toward Flight Director!)
+  const monCv = document.createElement('canvas');
+  monCv.width = 640; monCv.height = 192;
+  const monCtx = monCv.getContext('2d');
+  const monTex = new THREE.CanvasTexture(monCv);
+  monTex.colorSpace = THREE.SRGBColorSpace;
+  const drawMonitor = (statusLine, subLine, accent = '#4ade80') => {
+    monCtx.fillStyle = '#040b14'; monCtx.fillRect(0, 0, 640, 192);
+    monCtx.strokeStyle = '#38bdf8'; monCtx.lineWidth = 4; monCtx.strokeRect(4, 4, 632, 184);
+    monCtx.fillStyle = '#38bdf8'; monCtx.font = '900 22px monospace';
+    monCtx.fillText('STARBASE LAUNCH CONTROL · PAD A TELEMETRY', 20, 36);
+    monCtx.fillStyle = accent; monCtx.font = '900 28px monospace';
+    monCtx.fillText(statusLine, 20, 90);
+    monCtx.fillStyle = '#facc15'; monCtx.font = '800 20px monospace';
+    monCtx.fillText(subLine, 20, 132);
+    monCtx.fillStyle = '#94a3b8'; monCtx.font = '700 15px monospace';
+    monCtx.fillText('STEP TO FLIGHT DIRECTOR CONSOLE · PRESS [L] TO INITIATE LAUNCH', 20, 170);
+    monTex.needsUpdate = true;
+  };
+  drawMonitor('LOX 99.4% · CH4 99.2% · 33 RAPTORS GO', 'MECHAZILLA CHOPSTICKS ARMED · PAD A CLEAR');
+  const lcMon = new THREE.Mesh(new THREE.PlaneGeometry(10.6, 3.0), new THREE.MeshBasicMaterial({ map: monTex }));
+  lcMon.position.set(0, 2.55, -4.38); lcG.add(lcMon);
+  // Flight Controller Desk Rows (left & right wings leaving wide 3.6 m center aisle to Flight Director console!)
+  const scrMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9 });
+  for (const sgn of [-1, 1]) {
+    for (const dz of [-1.8, 1.2]) {
+      const desk = new THREE.Mesh(new THREE.BoxGeometry(3.4, .82, .85), mats.darkSteel);
+      desk.position.set(sgn * 4.2, .50, dz); lcG.add(desk);
+      for (const ox of [-.9, .9]) {
+        const scr = new THREE.Mesh(new THREE.BoxGeometry(.78, .48, .06), scrMat);
+        scr.position.set(sgn * 4.2 + ox, 1.18, dz - .22); scr.rotation.x = -.15; lcG.add(scr);
+      }
+    }
+  }
+  // Central Flight Director Launch Console (lz = -1.6, walkable right up from +z!)
+  const fdDesk = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.02, .88), mats.darkSteel);
+  fdDesk.position.set(0, .60, -1.6); lcG.add(fdDesk);
+  const fdScrL = new THREE.Mesh(new THREE.BoxGeometry(.72, .44, .06), scrMat);
+  fdScrL.position.set(-.58, 1.32, -1.85); fdScrL.rotation.x = -.22; lcG.add(fdScrL);
+  const fdScrR = new THREE.Mesh(new THREE.BoxGeometry(.72, .44, .06), scrMat);
+  fdScrR.position.set(.58, 1.32, -1.85); fdScrR.rotation.x = -.22; lcG.add(fdScrR);
+  const launchKey = new THREE.Mesh(new THREE.CylinderGeometry(.16, .18, .11, 14), new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
+  launchKey.position.set(0, 1.17, -1.42); lcG.add(launchKey);
+  const lcLight = new THREE.PointLight(0xdbeafe, 60, 22, 1.6);
+  lcLight.position.set(0, 3.9, -.5); lcG.add(lcLight);
+  root.add(lcG);
+
   // Cybertruck Off-Road Sand Dust Plume Sprites (kicks up golden Boca Chica sand when driving on dunes/beach!)
   const ctDust = [];
   for (let i = 0; i < 8; i++) {
@@ -1003,6 +1102,14 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   addOBB(-282, -48, .26, -77.2, -34.8, -37.2, 5.2, 81);
   addOBB(-282, -48, .26, -126, -86, -18, 22, 80);
   addOBB(-282, -48, .26, 81.8, 102.2, 37.8, 50.2, 5.5);
+  // Walk-In SpaceX Launch Control Center walls (back, left, right, front glass wings — keeping 5.6 m front doorway & central aisle wide open!)
+  addOBB(LAUNCH_CTRL.x, LAUNCH_CTRL.y, LAUNCH_CTRL.ry, -7.1, 7.1, -4.85, -4.35, 4.8);
+  addOBB(LAUNCH_CTRL.x, LAUNCH_CTRL.y, LAUNCH_CTRL.ry, -7.15, -6.65, -4.8, 4.8, 4.8);
+  addOBB(LAUNCH_CTRL.x, LAUNCH_CTRL.y, LAUNCH_CTRL.ry, 6.65, 7.15, -4.8, 4.8, 4.8);
+  addOBB(LAUNCH_CTRL.x, LAUNCH_CTRL.y, LAUNCH_CTRL.ry, -7.1, -2.75, 4.4, 4.8, 4.8);
+  addOBB(LAUNCH_CTRL.x, LAUNCH_CTRL.y, LAUNCH_CTRL.ry, 2.75, 7.1, 4.4, 4.8, 4.8);
+  addOBB(LAUNCH_CTRL.x, LAUNCH_CTRL.y, LAUNCH_CTRL.ry, -1.15, 1.15, -2.08, -1.12, 1.4);
+  for (const sgn of [-1, 1]) for (const dz of [-1.8, 1.2]) addOBB(LAUNCH_CTRL.x, LAUNCH_CTRL.y, LAUNCH_CTRL.ry, sgn * 4.2 - 1.75, sgn * 4.2 + 1.75, dz - .48, dz + .48, 1.4);
 
   return {
     beacons,
@@ -1039,6 +1146,7 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
     hwyCars,
     ctDust,
     optimusBots,
+    drawMonitor,
     colliders,
   };
 }

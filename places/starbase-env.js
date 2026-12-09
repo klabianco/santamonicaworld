@@ -362,59 +362,7 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     mediaG.add(spG);
   }
   root.add(mediaG);
-
-  // Walkable Open-Air SpaceX Starbase Viewing & Telemetry Deck right beside Highway 4 (-104, -125)!
-  const deckG = new THREE.Group();
-  deckG.position.set(...P(-104, -125, 0));
-  deckG.rotation.y = .68;
-  const dFloor = new THREE.Mesh(new THREE.BoxGeometry(12.5, .06, 7.2), mats.concreteMat);
-  dFloor.position.y = .03; deckG.add(dFloor);
-  // Open-sky rear telemetry canopy (keeps entire sky above console 100% open to Starship & Mechazilla!) + Starlink Dishy!
-  for (const [px, pz] of [[-5.8, 3.2], [5.8, 3.2], [-5.8, 1.2], [5.8, 1.2]]) {
-    const col = new THREE.Mesh(new THREE.BoxGeometry(.22, 3.8, .22), mats.blackMat);
-    col.position.set(px, 1.9, pz); deckG.add(col);
-  }
-  const dRoof = new THREE.Mesh(new THREE.BoxGeometry(12.8, .20, 2.5), mats.blackMat);
-  dRoof.position.set(0, 3.85, 2.2); deckG.add(dRoof);
-  // Iconic white rectangular Starlink Dishy terminal mounted on the rear awning angled skyward!
-  const dishPost = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .7, 6), mats.whiteTankMat);
-  dishPost.position.set(4.6, 4.25, 2.2); deckG.add(dishPost);
-  const dishy = new THREE.Mesh(new THREE.BoxGeometry(.65, .05, .45), mats.whiteTankMat);
-  dishy.position.set(4.6, 4.62, 2.2); dishy.rotation.x = -.38; deckG.add(dishy);
-  // Back Mission Control Wall with LIVE DYNAMIC SpaceX Telemetry Monitor (updates live during launch & catch!)
-  const dWall = new THREE.Mesh(new THREE.BoxGeometry(11.6, 3.4, .22), mats.blackMat);
-  dWall.position.set(0, 1.85, 3.2); deckG.add(dWall);
-  const monCv = document.createElement('canvas');
-  monCv.width = 512; monCv.height = 160;
-  const monCtx = monCv.getContext('2d');
-  const monTex = new THREE.CanvasTexture(monCv);
-  monTex.colorSpace = THREE.SRGBColorSpace;
-  const drawMonitor = (statusLine, subLine, accent = '#4ade80') => {
-    monCtx.fillStyle = '#06111e'; monCtx.fillRect(0, 0, 512, 160);
-    monCtx.strokeStyle = '#38bdf8'; monCtx.lineWidth = 4; monCtx.strokeRect(4, 4, 504, 152);
-    monCtx.fillStyle = '#38bdf8'; monCtx.font = '900 22px monospace';
-    monCtx.fillText('STARBASE LAUNCH CONTROL · BOCA CHICA TX', 18, 34);
-    monCtx.fillStyle = accent; monCtx.font = '900 24px monospace';
-    monCtx.fillText(statusLine, 18, 78);
-    monCtx.fillStyle = '#facc15'; monCtx.font = '800 18px monospace';
-    monCtx.fillText(subLine, 18, 114);
-    monCtx.fillStyle = '#94a3b8'; monCtx.font = '700 14px monospace';
-    monCtx.fillText('[L] LAUNCH & CATCH · [C] AUTO CAM · [T] TOWER LIFT · [E] CYBERTRUCK', 18, 144);
-    monTex.needsUpdate = true;
-  };
-  drawMonitor('LOX 99.4% · CH4 99.2% · 33 RAPTORS GO', 'MECHAZILLA CHOPSTICKS ARMED · WX 100% GO');
-  const mon = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 2.55), new THREE.MeshBasicMaterial({ map: monTex }));
-  mon.position.set(0, 2.05, 3.05); mon.rotation.y = Math.PI; deckG.add(mon);
-  // Physical Launch Console Pedestal with glowing red button + Viewing Bench!
-  const cons = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.05, .75), mats.darkSteel);
-  cons.position.set(0, .66, .4); deckG.add(cons);
-  const redBtn = new THREE.Mesh(new THREE.CylinderGeometry(.16, .18, .12, 12), new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
-  redBtn.position.set(0, 1.24, .4); deckG.add(redBtn);
-  for (const bx of [-3.6, 3.6]) {
-    const bench = new THREE.Mesh(new THREE.BoxGeometry(2.6, .48, .58), mats.darkSteel);
-    bench.position.set(bx, .38, -1.6); deckG.add(bench);
-  }
-  root.add(deckG);
+  // (Real SpaceX Launch Control Center lives west at the Starfactory Production Complex — NOT inside the Pad A blast zone!)
 
   // -------------------------------------------------------------------------
   // 5. BOCA CHICA VILLAGE ("STARBASE VILLAGE") — PALMS, AIRSTREAMS & BUNGALOWS
@@ -800,10 +748,6 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   for (const rs of roadSigns) addOBB(rs.x, rs.y, rs.ry, -1.35, 1.35, -.35, .35, 2.8);
   // NSF Media Tripod Strip & Launch-Day Spectators (blocks driving over photographers!)
   addOBB(-88, -106, 0, -3.4, 6.2, -1.2, 1.7, 2.0);
-  // Launch Control rear telemetry wall + console pedestal + benches (keeps deck walkable in front while blocking structures!)
-  addOBB(-104, -125, .68, -6.0, 6.0, 2.85, 3.55, 3.8);
-  addOBB(-104, -125, .68, -.8, .8, -.05, .85, 1.3);
-  for (const bx of [-3.6, 3.6]) addOBB(-104, -125, .68, bx - 1.35, bx + 1.35, -1.95, -1.25, 1.0);
   // Telemetry radar dishes + lightning masts + Starbase Village Airstreams, Bungalows & Palms
   for (const [dx, dz] of [[-5.5, 0], [0, -3.2], [5.8, .6]]) addCirc(-76 + dx, -124 - dz, 1.9, 4.5);
   for (const [lx, ly] of [[-58, -8], [76, -8], [-52, 104], [164, 118]]) addCirc(lx, ly, 1.4, 30);
@@ -827,5 +771,5 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   addOBB(191, 26, .35, -2.7, 2.7, -1.1, 1.1, 2.2);
   addOBB(192, 17, -.22, -2.4, 2.4, -1.05, 1.05, 2.1);
 
-  return { gateBar: barPiv, ledIdle, ledWarn, surfStrips, drawMonitor, heliG, hRotor, gulls, tankerG, sunShimmer, masseyVents, envColliders };
+  return { gateBar: barPiv, ledIdle, ledWarn, surfStrips, heliG, hRotor, gulls, tankerG, sunShimmer, masseyVents, envColliders };
 }

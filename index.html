@@ -2518,7 +2518,7 @@ function startOcean(){
   if (ocean.teach && !resumingUpdate){
     const sb = /^starbase/.test(VISIT?.place || '');
     coach(sb
-      ? (TOUCH_DEVICE ? 'Drag stick to walk · drag to look · tap 🚀 Launch & Catch or 🚗 Cybertruck!' : 'Click anywhere to walk · drag to look · press L to launch Starship · E to drive Cybertruck!')
+      ? (TOUCH_DEVICE ? 'Drag stick to walk · walk up to the Cybertruck on Highway 4 to drive · head west to Starfactory Launch Control to launch Starship!' : 'Click anywhere to walk · walk up to the Cybertruck on Highway 4 to drive · head west to Starfactory Launch Control to launch Starship!')
       : (TOUCH_DEVICE ? 'Tap anywhere to walk · drag to look · tap ☰ Phone to travel.' : 'Click anywhere to walk there · or use Arrow keys / W A S D · drag to look · click 📱 Phone to travel.'), 6);
   }
   visitReadyPromise = resumingUpdate ? null : visitArrive();   /* came from a trip link: load & land directly at that place (unless resuming an update in-place) */

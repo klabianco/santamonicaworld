@@ -12,6 +12,7 @@ import {
   OLM_A,
   TOWER_B,
   OLM_B,
+  LAUNCH_CTRL,
   OLM_H,
   BOOSTER_H,
   TOWER_H,
@@ -21,14 +22,11 @@ import {
   CATCH_PIN_OFFSET,
 } from './starbase-campus.js';
 
-const SPOTS = [
-  { id: 'pad', label: '📍 Pad', x: -120, y: -101, ang: -0.64, pitch: -0.22 },
-  { id: 'control', label: '📍 Control', x: -105.0, y: -123.5, ang: -0.84, pitch: -0.22 },
-  { id: 'sign', label: '📍 Sign', x: -127, y: -101, ang: -1.86, pitch: -0.04 },
-  { id: 'garden', label: '📍 Rockets', x: -178, y: -108, ang: -1.62, pitch: -0.22 },
-  { id: 'factory', label: '📍 Factory', x: -222, y: -128, ang: -2.06, pitch: -0.14 },
-  { id: 'beach', label: '📍 Beach', x: 185, y: 12, ang: -0.06, pitch: -0.02 },
-];
+// Exact world coordinates of the Flight Director Launch Console inside SpaceX Launch Control (Starfactory Production Complex)
+const LC_CONSOLE_X = LAUNCH_CTRL.x + (-1.6) * Math.sin(LAUNCH_CTRL.ry);
+const LC_CONSOLE_Y = LAUNCH_CTRL.y - (-1.6) * Math.cos(LAUNCH_CTRL.ry);
+const nearCybertruck = (px, py) => px != null && py != null && Math.hypot(px - S.ct.x, py - S.ct.y) < 5.4;
+const atLaunchControl = (px, py) => px != null && py != null && Math.hypot(px - LC_CONSOLE_X, py - LC_CONSOLE_Y) < 5.6;
 
 const CAM_MODES = [
   { id: 'player', nextLabel: '🎬 Auto' },
@@ -120,8 +118,11 @@ const S = {
     wheelSpin: 0,
     humT: 0,
   },
-  // HUD & camera
-  hud: null,
+  // Diegetic HUD & webcast camera
+  actBtn: null,
+  actKind: '',
+  driveHud: null,
+  driveMphEl: null,
   proxEl: null,
   webcast: null,
   wcClock: null,
@@ -141,14 +142,6 @@ const S = {
   wcCtrlRow: null,
   wcResetBtn: null,
   wcCamBtn: null,
-  wcSkyBtn: null,
-  statusEl: null,
-  launchBtn: null,
-  driveBtn: null,
-  spotBtn: null,
-  camBtn: null,
-  skyBtn: null,
-  spotIdx: 0,
   camIdx: 0,
   wasInStarbase: false,
   // Launch sequence
@@ -161,7 +154,6 @@ const S = {
   lastBeep: 99,
   sonicBoomDone: false,
   rumbleT: 0,
-  skyPreset: 'day',
   api: null,
 };
 
@@ -323,14 +315,17 @@ function fmtMissionClock(sec) {
 
 function toggleTowerElevator() {
   if (!S.built || !S.api) return;
+  if (!S.liftRiding) {
+    const px = S.api.player?.x, py = S.api.player?.y;
+    if (px == null || py == null || Math.hypot(px - TOWER_A.x, py - TOWER_A.y) > 15) return;
+  }
   if (S.ct.active) setCybertruckDriving(false);
   if (S.liftRiding) {
     S.liftRiding = false;
     S.api.setCameraOverride?.(null, null);
-    S.api.banner('🛗 Exited Tower 1 Elevator', 'Back on Highway 4 Launch Vista');
+    S.api.banner('🛗 Exited Tower 1 Elevator', 'Back at Pad A');
   } else {
     S.camIdx = 0;
-    if (S.camBtn) S.camBtn.textContent = CAM_MODES[0].nextLabel;
     S.liftRiding = true;
     S.liftDir = S.liftY > 75 ? -1 : 1;
     S.api.sfx(340, .14, 'sine', .05, 0, 520);
@@ -343,7 +338,6 @@ function setCamMode(idx) {
   S.camIdx = idx % CAM_MODES.length;
   if (S.camIdx === 0 && S.api) S.api.setCameraOverride?.(null, null);
   const lbl = CAM_MODES[S.camIdx].nextLabel;
-  if (S.camBtn) S.camBtn.textContent = lbl;
   if (S.wcCamBtn) S.wcCamBtn.textContent = lbl;
 }
 
@@ -353,7 +347,6 @@ function updateWebcast(opts) {
   S.webcast.style.display = active ? 'flex' : 'none';
   if (S.wcCtrlRow) S.wcCtrlRow.style.display = active ? 'flex' : 'none';
   document.body.classList.toggle('sb-webcast-on', !!active);
-  if (S.hud) S.hud.style.display = (!active && S.wasInStarbase) ? 'flex' : 'none';
   if (!active) return;
 
   const {
@@ -413,6 +406,8 @@ function setCybertruckDriving(on) {
   if (!S.built || !S.api || !S.ct.group) return;
   const ct = S.ct;
   if (on && !ct.active) {
+    // Enforce real-world proximity: you must walk up to the Cybertruck to get in!
+    if (!nearCybertruck(S.api.player?.x, S.api.player?.y)) return;
     if (S.camIdx !== 0) setCamMode(0);
     ct.active = true;
     ct.speed = 0;
@@ -421,9 +416,8 @@ function setCybertruckDriving(on) {
     const h = S.api.packGround(S.pk, ct.x, ct.y);
     S.api.syncCustomDrive(S.placeRef, ct.x, ct.y, ct.ang, h, 0);
     S.api.setCamPitch?.(-0.08);
-    if (S.driveBtn) S.driveBtn.textContent = '🚶 Exit';
     S.api.sfx(220, .14, 'sine', .05, 0, 480);
-    S.api.banner('⚡ CYBERTRUCK ACTIVE', 'W A S D / Arrows to drive Highway 4 & Boca Chica Beach · Press E to exit!');
+    S.api.banner('⚡ CYBERTRUCK', 'W A S D / Arrows to drive Highway 4, Starfactory & Boca Chica Beach · E to exit');
   } else if (!on && ct.active) {
     ct.active = false;
     ct.speed = 0;
@@ -433,34 +427,22 @@ function setCybertruckDriving(on) {
     const ly = ct.y - Math.cos(ct.ang) * 2.4;
     S.api.teleportLocal(S.placeRef, lx, ly, ct.ang);
     S.api.setCamPitch?.(-0.18);
-    if (S.driveBtn) S.driveBtn.textContent = '🚗 Cybertruck';
-    if (S.phase === 'idle' && S.statusEl) S.statusEl.textContent = '🚀 PAD READY · L';
     S.api.sfx(160, .09, 'square', .04);
   }
 }
 
-function jumpToSpot(idx) {
-  if (!S.placeRef || !S.api) return;
-  if (S.camIdx !== 0) setCamMode(0);
-  if (S.ct.active) setCybertruckDriving(false);
-  S.spotIdx = idx % SPOTS.length;
-  const sp = SPOTS[S.spotIdx];
-  S.api.teleportLocal(S.placeRef, sp.x, sp.y, sp.ang);
-  S.api.setCamPitch?.(sp.pitch);
-  const next = SPOTS[(S.spotIdx + 1) % SPOTS.length];
-  if (S.spotBtn) S.spotBtn.textContent = next.label;
-}
-
 function mountHud(api) {
-  if (S.hud) return;
-  // Authentic SpaceX Starship Webcast Bottom Telemetry Bar + Sleek Idle Action Bar (Desktop + iPhone 390px!)
+  if (S.webcast) return;
+  // Diegetic Starbase UI: ONLY contextual proximity action pills (Cybertruck / Launch Control Console) + official SpaceX Webcast during real launch!
   if (!document.getElementById('starbaseHudStyle')) {
     const st = document.createElement('style');
     st.id = 'starbaseHudStyle';
     st.textContent = `
-      #starbaseHud{box-sizing:border-box;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:13;display:none;align-items:center;gap:6px;flex-wrap:nowrap;justify-content:center;padding:7px 12px;border-radius:10px;background:rgba(6,10,16,.88);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);box-shadow:0 10px 30px rgba(0,0,0,.55);color:#f8fafc;font:700 12px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.06em;max-width:calc(100vw - 20px)}
-      #starbaseHud button{cursor:pointer;white-space:nowrap;font-family:"Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.05em}
-      #sbProx{position:fixed;left:50%;bottom:66px;transform:translateX(-50%);z-index:12;display:none;padding:5px 14px;border-radius:999px;background:rgba(6,10,16,.86);border:1px solid rgba(255,255,255,.22);color:#f8fafc;font:700 12px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.04em;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+      #sbActBtn{box-sizing:border-box;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:13;display:none;align-items:center;gap:10px;padding:11px 22px;border:2px solid rgba(255,255,255,.32);border-radius:999px;background:rgba(8,14,24,.90);backdrop-filter:blur(10px);color:#f8fafc;font:800 15px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.04em;box-shadow:0 8px 26px rgba(0,0,0,.48);cursor:pointer;white-space:nowrap}
+      #sbActBtn small{font:800 11px "Helvetica Neue",Inter,Arial,sans-serif;background:#ffffff;color:#05080f;border-radius:6px;padding:2px 7px;letter-spacing:.06em}
+      #sbDriveHud{box-sizing:border-box;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:13;display:none;align-items:center;gap:10px;padding:7px 14px;border-radius:999px;background:rgba(6,10,16,.88);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.2);box-shadow:0 8px 24px rgba(0,0,0,.48);color:#f8fafc;font:700 13px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.06em;white-space:nowrap}
+      #sbDriveHud button{cursor:pointer;border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:5px 12px;background:rgba(255,255,255,.1);color:#f8fafc;font:700 12px "Helvetica Neue",Inter,Arial,sans-serif}
+      #sbProx{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:12;display:none;padding:5px 14px;border-radius:999px;background:rgba(6,10,16,.84);border:1px solid rgba(255,255,255,.2);color:#f8fafc;font:700 12px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.04em;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4)}
       /* OFFICIAL SPACEX STARSHIP WEBCAST BOTTOM TELEMETRY BAR */
       #sbWebcast{box-sizing:border-box;position:fixed;left:0;right:0;bottom:0;z-index:14;display:none;align-items:center;justify-content:space-between;gap:14px;padding:10px 26px 12px;background:linear-gradient(180deg,rgba(4,8,14,0) 0%,rgba(4,8,14,.78) 22%,rgba(4,8,14,.94) 100%);border-top:1px solid rgba(255,255,255,.12);color:#f8fafc;font-family:"Helvetica Neue",Inter,Arial,sans-serif;pointer-events:none}
       .sb-wing{display:flex;align-items:center;gap:14px;min-width:0;flex:1 1 0}
@@ -486,10 +468,9 @@ function mountHud(api) {
       #sbWcCtrls button{cursor:pointer;border:1px solid rgba(255,255,255,.24);background:rgba(6,10,16,.84);backdrop-filter:blur(8px);color:#f8fafc;border-radius:6px;padding:5px 10px;font:700 11px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase}
       body.sb-webcast-on #jumpBtn, body.sb-webcast-on #diveBtn, body.sb-webcast-on .stickpad{display:none !important}
       @media (max-width: 820px){
-        #starbaseHud{bottom:154px;flex-wrap:wrap;gap:4px;padding:6px 8px;border-radius:10px;font-size:11px;width:calc(100vw - 16px);max-width:374px}
-        #starbaseHud #sbMissionTxt{width:100%;text-align:center;font-size:10px;padding:2px 6px}
-        #starbaseHud button{padding:5px 8px !important;font-size:11px !important;border-radius:7px !important}
-        #sbProx{bottom:272px;font-size:11px;padding:4px 10px;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
+        #sbActBtn{bottom:164px;padding:9px 16px;font-size:13px}
+        #sbDriveHud{bottom:164px;font-size:12px}
+        #sbProx{bottom:216px;font-size:11px;padding:4px 10px;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
         #sbWebcast{flex-wrap:wrap;padding:6px 10px 10px;gap:4px 10px;background:rgba(4,8,14,.94)}
         .sb-center{order:-1;flex:1 0 100%;flex-direction:row;gap:10px;justify-content:center;border-bottom:1px solid rgba(255,255,255,.14);padding-bottom:5px;margin-bottom:2px}
         #sbWcClock{font-size:16px;letter-spacing:.08em}
@@ -509,48 +490,37 @@ function mountHud(api) {
     `;
     document.head.appendChild(st);
   }
-  const bar = document.createElement('div');
-  bar.id = 'starbaseHud';
-  bar.innerHTML = `
-    <span id="sbMissionTxt" style="padding:4px 8px;border-radius:4px;background:rgba(255,255,255,.08);color:#e2e8f0;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap">PAD READY · [L]</span>
-    <button id="sbLaunchBtn" type="button" style="border:0;border-radius:6px;padding:6px 12px;background:#ffffff;color:#05080f;font:800 12px 'Helvetica Neue',Inter,Arial,sans-serif;text-transform:uppercase">🚀 Launch &amp; Catch</button>
-    <button id="sbDriveBtn" type="button" style="border:1px solid rgba(255,255,255,.28);border-radius:6px;padding:6px 10px;background:rgba(255,255,255,.08);color:#f8fafc;font:700 12px 'Helvetica Neue',Inter,Arial,sans-serif">🚗 Cybertruck</button>
-    <button id="sbSpotBtn" type="button" style="border:1px solid rgba(255,255,255,.22);border-radius:6px;padding:6px 10px;background:rgba(255,255,255,.06);color:#f8fafc;font:700 12px 'Helvetica Neue',Inter,Arial,sans-serif">📍 Control</button>
-    <button id="sbCamBtn" type="button" style="border:1px solid rgba(255,255,255,.22);border-radius:6px;padding:6px 10px;background:rgba(255,255,255,.06);color:#f8fafc;font:700 12px 'Helvetica Neue',Inter,Arial,sans-serif">🎬 Auto</button>
-    <button id="sbSkyBtn" type="button" style="border:1px solid rgba(255,255,255,.22);border-radius:6px;padding:6px 10px;background:rgba(255,255,255,.06);color:#f8fafc;font:700 12px 'Helvetica Neue',Inter,Arial,sans-serif">🌅 Sunset</button>
-  `;
-  document.body.appendChild(bar);
+  const actBtn = document.createElement('button');
+  actBtn.id = 'sbActBtn';
+  actBtn.type = 'button';
+  actBtn.onclick = () => {
+    if (S.actKind === 'cybertruck') setCybertruckDriving(true);
+    else if (S.actKind === 'launch') triggerLaunch();
+  };
+  document.body.appendChild(actBtn);
+  S.actBtn = actBtn;
+
+  const driveHud = document.createElement('div');
+  driveHud.id = 'sbDriveHud';
+  driveHud.innerHTML = `<span id="sbDriveMph">⚡ 0 MPH</span><button id="sbExitDriveBtn" type="button">Exit [E]</button>`;
+  driveHud.querySelector('#sbExitDriveBtn').onclick = () => setCybertruckDriving(false);
+  document.body.appendChild(driveHud);
+  S.driveHud = driveHud;
+  S.driveMphEl = driveHud.querySelector('#sbDriveMph');
+
   const prox = document.createElement('div');
   prox.id = 'sbProx';
   document.body.appendChild(prox);
   S.proxEl = prox;
-  S.hud = bar;
-  S.statusEl = bar.querySelector('#sbMissionTxt');
-  S.launchBtn = bar.querySelector('#sbLaunchBtn');
-  S.driveBtn = bar.querySelector('#sbDriveBtn');
-  S.spotBtn = bar.querySelector('#sbSpotBtn');
-  S.camBtn = bar.querySelector('#sbCamBtn');
-  S.skyBtn = bar.querySelector('#sbSkyBtn');
 
-  const cycleSky = () => {
-    const sunsetH = [17.7, 18.1, 19.25, 19.6, 19.95, 20.15, 20.1, 19.75, 19.2, 18.6, 17.55, 17.4][new Date().getMonth()];
-    let lbl = '🌅 Sunset';
-    if (S.skyPreset === 'day') { S.skyPreset = 'sunset'; api.setSkyHour(sunsetH); lbl = '🌙 Night'; }
-    else if (S.skyPreset === 'sunset') { S.skyPreset = 'night'; api.setSkyHour(22.5); lbl = '☀️ Day'; }
-    else { S.skyPreset = 'day'; api.setSkyHour(13.0); lbl = '🌅 Sunset'; }
-    if (S.skyBtn) S.skyBtn.textContent = lbl;
-    if (S.wcSkyBtn) S.wcSkyBtn.textContent = lbl;
-  };
-  S.launchBtn.onclick = () => triggerLaunch();
-  S.driveBtn.onclick = () => setCybertruckDriving(!S.ct.active);
-  S.spotBtn.onclick = () => jumpToSpot(S.spotIdx + 1);
-  S.camBtn.onclick = () => setCamMode(S.camIdx + 1);
-  S.skyBtn.onclick = cycleSky;
   window.addEventListener('keydown', e => {
     if (api.player?.placeId !== 'starbase' || api.player.paused || document.activeElement?.tagName === 'INPUT') return;
     if (e.code === 'KeyL') triggerLaunch();
-    else if (e.code === 'KeyE') setCybertruckDriving(!S.ct.active);
-    else if (e.code === 'KeyC') setCamMode(S.camIdx + 1);
+    else if (e.code === 'KeyE') {
+      if (S.ct.active) setCybertruckDriving(false);
+      else if (nearCybertruck(api.player?.x, api.player?.y)) setCybertruckDriving(true);
+    }
+    else if (e.code === 'KeyC' && S.phase !== 'idle') setCamMode(S.camIdx + 1);
     else if (e.code === 'KeyT') toggleTowerElevator();
     else if (e.code === 'KeyH' && S.ct.active) {
       api.sfx(370, .28, 'sawtooth', .05); api.sfx(466, .28, 'sawtooth', .045);
@@ -636,18 +606,16 @@ function mountHud(api) {
     </div>
   `;
   document.body.appendChild(wc);
-  // Subtle webcast-mode quick controls docked right above the bottom bar
+  // Subtle SpaceX webcast broadcast-feed controls docked right above the telemetry bar (no artificial time-of-day toggle!)
   const ctrlRow = document.createElement('div');
   ctrlRow.id = 'sbWcCtrls';
-  ctrlRow.innerHTML = `<button id="sbWcReset" type="button">↺ Reset</button><button id="sbWcCam" type="button">🎬 Auto</button><button id="sbWcSky" type="button">🌅 Sunset</button>`;
+  ctrlRow.innerHTML = `<button id="sbWcCam" type="button">📷 Tower</button><button id="sbWcReset" type="button">✕ Exit Feed</button>`;
   document.body.appendChild(ctrlRow);
   S.wcCtrlRow = ctrlRow;
   S.wcResetBtn = ctrlRow.querySelector('#sbWcReset');
   S.wcCamBtn = ctrlRow.querySelector('#sbWcCam');
-  S.wcSkyBtn = ctrlRow.querySelector('#sbWcSky');
   S.wcResetBtn.onclick = () => triggerLaunch();
   S.wcCamBtn.onclick = () => setCamMode(S.camIdx + 1);
-  S.wcSkyBtn.onclick = cycleSky;
 
   S.webcast = wc;
   S.wcClock = wc.querySelector('#sbWcClock');
@@ -670,9 +638,16 @@ function triggerLaunch() {
   if (!S.built || !S.api) return;
   if (S.phase !== 'idle') {
     resetStack();
-    S.api.banner('🚀 Starship Reset on OLM A', 'Full stack ready for launch at Starbase, TX');
+    if (S.camIdx !== 0) setCamMode(0);
+    S.api.banner('🚀 Returned to Launch Control', 'Starship reset on OLM A');
     return;
   }
+  // Enforce reality: you must be physically inside SpaceX Launch Control at Starfactory to launch Starship!
+  if (!atLaunchControl(S.api.player?.x, S.api.player?.y)) {
+    S.api.banner('🎛️ Launch Control Required', 'Walk or drive west down Highway 4 to Starfactory Launch Control to command Starship');
+    return;
+  }
+  if (S.ct.active) setCybertruckDriving(false);
   S.phase = 'countdown';
   S.t = 0;
   S.missionT = -5.0;
@@ -684,9 +659,10 @@ function triggerLaunch() {
   S.lastBeep = 99;
   S.sonicBoomDone = false;
   S.rumbleT = 0;
+  // Switch straight to live SpaceX Auto Director webcast feeds from Launch Control!
+  setCamMode(1);
   const coachEl = document.getElementById('coach');
   if (coachEl) coachEl.style.display = 'none';
-  if (S.launchBtn) S.launchBtn.textContent = '↺ Reset Stack';
   S.api.banner('🚀 T-5 SECONDS TO LAUNCH!', 'Highway 4 roadblock closed · OLM A water deluge system primed!');
 }
 
@@ -732,8 +708,6 @@ function resetStack() {
   if (S.gateBar) S.gateBar.rotation.z = 1.32;
   if (S.ledIdle) S.ledIdle.visible = true;
   if (S.ledWarn) S.ledWarn.visible = false;
-  if (S.launchBtn) S.launchBtn.textContent = '🚀 Launch & Catch';
-  if (S.statusEl) S.statusEl.textContent = 'PAD READY · [L]';
 }
 
 export function build(pk, g, W3, api) {
@@ -770,7 +744,7 @@ export function build(pk, g, W3, api) {
   const env = buildEnvironment(pk, root, W3, api, mats, Z0);
   S.gateBar = env.gateBar; S.ledIdle = env.ledIdle; S.ledWarn = env.ledWarn; S.surfStrips = env.surfStrips;
   S.sunShimmer = env.sunShimmer; S.masseyVents = env.masseyVents || [];
-  S.drawMonitor = env.drawMonitor; S.heliG = env.heliG; S.hRotor = env.hRotor; S.gulls = env.gulls || []; S.tankerG = env.tankerG;
+  S.heliG = env.heliG; S.hRotor = env.hRotor; S.gulls = env.gulls || []; S.tankerG = env.tankerG;
 
   // Build Campus (Pad A/B Mechazillas, OLM A, 2026 Tank Farm, 3D STARBASE Wall, Rocket Garden, Starfactory & MegaBays)
   const camp = buildCampus(pk, root, W3, api, mats, Z0);
@@ -920,20 +894,21 @@ function stepCybertruck(dt, api) {
     ct.humT = .18;
     api.sfx(110 + spAbs * 7.5, .2, 'sine', .016);
   }
-  if (S.phase === 'idle' && S.statusEl) {
-    S.statusEl.textContent = `⚡ CYBERTRUCK · ${Math.round(spAbs * 2.237)} MPH`;
+  if (S.driveMphEl) {
+    S.driveMphEl.textContent = `⚡ ${Math.round(spAbs * 2.237)} MPH`;
   }
 }
 
 export function step(dt, api) {
   if (!S.built) return;
   const inStarbase = api.player?.placeId === 'starbase' && api.player?.mode === 'ocean';
-  if (S.hud) S.hud.style.display = (inStarbase && S.phase === 'idle') ? 'flex' : 'none';
   if (!inStarbase) {
     if (S.camIdx !== 0) setCamMode(0);
     if (S.liftRiding) { S.liftRiding = false; api.setCameraOverride?.(null, null); }
     if (S.webcast) S.webcast.style.display = 'none';
     if (S.wcCtrlRow) S.wcCtrlRow.style.display = 'none';
+    if (S.actBtn) S.actBtn.style.display = 'none';
+    if (S.driveHud) S.driveHud.style.display = 'none';
     document.body.classList.remove('sb-webcast-on');
     if (S.proxEl) S.proxEl.style.display = 'none';
     if (S.ct.active) setCybertruckDriving(false);
@@ -942,13 +917,12 @@ export function step(dt, api) {
   }
   if (!S.wasInStarbase) {
     S.wasInStarbase = true;
-    S.spotIdx = 0;
-    if (S.spotBtn) S.spotBtn.textContent = SPOTS[1].label;
     if (S.placeRef && Math.hypot((api.player.x ?? 0) + 128, (api.player.y ?? 0) + 118) < 4.5) {
-      api.teleportLocal(S.placeRef, -123, -112, -0.78);
+      api.teleportLocal(S.placeRef, -120, -101, -0.64);
     }
-    api.setCamPitch?.(-0.26);
+    api.setCamPitch?.(-0.22);
   }
+  if (S.driveHud) S.driveHud.style.display = (S.ct.active && S.phase === 'idle') ? 'flex' : 'none';
 
   if (S.ct.active) {
     stepCybertruck(dt, api);
@@ -960,10 +934,10 @@ export function step(dt, api) {
       api.teleportLocal(S.placeRef, api.player.x + hit.nx * hit.pen, api.player.y + hit.ny * hit.pen, null);
     }
   }
+  // Strictly real-time Boca Chica local solar lighting — headlights & stadium uplights automatically turn on at real dusk/night!
   const nightK = api.night || 0;
-  if (S.ct.headBeams) S.ct.headBeams.visible = nightK > .25 || S.skyPreset !== 'day';
-  // Volumetric stadium floodlight beams & warm architectural uplighting automatically glow at dusk/night!
-  const showLights = nightK > .22 || S.skyPreset === 'night';
+  if (S.ct.headBeams) S.ct.headBeams.visible = nightK > .25;
+  const showLights = nightK > .22;
   for (const nb of S.nightBeams) nb.visible = showLights;
   if (S.padNightLight) S.padNightLight.intensity = showLights ? 420 : 0;
   if (S.signLight) S.signLight.intensity = showLights ? 110 : 0;
@@ -1142,22 +1116,35 @@ export function step(dt, api) {
     if (ob.userData?.rFore) ob.userData.rFore.rotation.z = Math.sin(tNow * 4.2 + i * 1.5) * .38;
     if (ob.userData?.headG) ob.userData.headG.rotation.y = Math.sin(tNow * 1.1 + i) * .28;
   }
-  // Contextual Proximity Action & Landmark Info Pill!
-  if (S.proxEl && !S.ct.active && !S.liftRiding && S.camIdx === 0 && S.phase === 'idle') {
+  // Contextual In-World Action Button (ONLY shown when physically standing at Cybertruck or inside Launch Control!) + Subtle Landmark Caption
+  if (!S.ct.active && !S.liftRiding && S.camIdx === 0 && S.phase === 'idle') {
     const px = api.player.x ?? 0, py = api.player.y ?? 0;
-    let msg = '';
-    if (Math.hypot(px - S.ct.x, py - S.ct.y) < 11.5) msg = '⚡ Cybertruck Ready · Press [E] to Drive';
-    else if (Math.hypot(px + 104, py + 125) < 9.5) msg = '🔴 Launch Control Console · Press [L] to Fire Starship!';
-    else if (Math.hypot(px - TOWER_A.x, py - TOWER_A.y) < 18) msg = '🛗 Mechazilla Tower 1 · Press [T] to Ride 140m Elevator!';
-    else if (Math.hypot(px + 154, py + 84) < 16) msg = '🔥 SpaceX Raptor 3 (280 tf · 350 bar) & Tesla Optimus Gen 2';
-    else if (Math.hypot(px + 136, py + 74) < 30) msg = '📸 STARBASE Monument · Tesla Optimus Gen 2 & Cybertrucks';
-    else if (Math.hypot(px + 222, py + 128) < 28) msg = '🏭 Starfactory & MegaBays 1–2 · Starship Production Complex';
-    else if (Math.hypot(px + 6, py + 34) < 18) msg = '🚀 Starhopper (2019) · First 150 m Starship Hop!';
-    else if (px > 165) msg = '🏖️ Boca Chica Beach · Gulf of Mexico Surf & 4×4 Sand Drive';
-    S.proxEl.style.display = msg ? 'block' : 'none';
-    if (msg) S.proxEl.textContent = msg;
-  } else if (S.proxEl) {
-    S.proxEl.style.display = 'none';
+    if (S.actBtn) {
+      if (atLaunchControl(px, py)) {
+        if (S.actKind !== 'launch') { S.actKind = 'launch'; S.actBtn.innerHTML = '🚀 Initiate Starship Launch <small>L</small>'; }
+        S.actBtn.style.display = 'inline-flex';
+      } else if (nearCybertruck(px, py)) {
+        if (S.actKind !== 'cybertruck') { S.actKind = 'cybertruck'; S.actBtn.innerHTML = '⚡ Drive Cybertruck <small>E</small>'; }
+        S.actBtn.style.display = 'inline-flex';
+      } else {
+        S.actKind = '';
+        S.actBtn.style.display = 'none';
+      }
+    }
+    if (S.proxEl) {
+      let msg = '';
+      if (Math.hypot(px - LAUNCH_CTRL.x, py - LAUNCH_CTRL.y) < 14 && !atLaunchControl(px, py)) msg = '🎛️ SpaceX Launch Control · Walk inside to Flight Director Console';
+      else if (Math.hypot(px + 154, py + 84) < 14) msg = '🔥 SpaceX Raptor 3 (280 tf · 350 bar) & Tesla Optimus Gen 2';
+      else if (Math.hypot(px + 136, py + 74) < 24) msg = '📸 STARBASE Monument · Tesla Optimus Gen 2 & Cybertrucks';
+      else if (Math.hypot(px + 222, py + 128) < 26) msg = '🏭 Starfactory & MegaBays 1–2 · Starship Production Complex';
+      else if (Math.hypot(px + 6, py + 34) < 16) msg = '🚀 Starhopper (2019) · First 150 m Starship Hop!';
+      else if (px > 165) msg = '🏖️ Boca Chica Beach · Gulf of Mexico Surf & 4×4 Sand Drive';
+      S.proxEl.style.display = msg ? 'block' : 'none';
+      if (msg) S.proxEl.textContent = msg;
+    }
+  } else {
+    if (S.actBtn) { S.actKind = ''; S.actBtn.style.display = 'none'; }
+    if (S.proxEl) S.proxEl.style.display = 'none';
   }
 
   // 5-Angle SpaceX Webcast Livestream Cameras: Player | Auto Director | 146 m Tower Crown | OLM Pad Close-Up | Onboard Booster Grid-Fin Cam!
@@ -1384,7 +1371,7 @@ export function step(dt, api) {
     if (S.jellyfish) {
       S.jellyfish.visible = true;
       S.jellyfish.scale.set(60 + u * 135, 92 + u * 190, 1);
-      S.jellyfish.material.opacity = (1 - u * .42) * (nightK > .15 || S.skyPreset !== 'day' ? .82 : .42);
+      S.jellyfish.material.opacity = (1 - u * .42) * (nightK > .15 ? .82 : .42);
     }
     updateWebcast({
       phase: 'HOT-STAGING SEPARATION',

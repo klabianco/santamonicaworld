@@ -13,6 +13,8 @@ import {
   buildCrewPickup,
   buildSpmtTransporter,
   buildExhaustPlume,
+  buildOptimusBot,
+  buildRaptor3Display,
 } from './starbase-vehicles.js';
 
 export const TOWER_A = { x: 4, y: 42 };
@@ -184,6 +186,17 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   padG.position.set(...P(OLM_A.x, OLM_A.y, 0));
   const apron = new THREE.Mesh(new THREE.CylinderGeometry(36, 38, .38, 32), mats.concreteMat);
   apron.position.y = .18; padG.add(apron);
+  // Real SpaceX Yellow/Black Blast-Zone Hazard Chevron Safety Ring painted around the OLM A concrete apron!
+  const hazTex = canvasTex(256, 32, (x, w, h) => {
+    x.fillStyle = '#eab308'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#18181b';
+    for (let hx = -32; hx < w + 32; hx += 32) {
+      x.beginPath(); x.moveTo(hx, 0); x.lineTo(hx + 16, 0); x.lineTo(hx + 2, h); x.lineTo(hx - 14, h); x.closePath(); x.fill();
+    }
+  }, true);
+  hazTex.repeat.set(16, 1);
+  const hazRing = new THREE.Mesh(new THREE.RingGeometry(24.2, 25.4, 48), new THREE.MeshBasicMaterial({ map: hazTex, side: THREE.DoubleSide }));
+  hazRing.rotation.x = -Math.PI / 2; hazRing.position.y = .40; padG.add(hazRing);
   // 6 thick concrete/steel-clad OLM columns with scorched dark lower blast cladding
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 + .25;
@@ -244,6 +257,18 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   ship.position.y = OLM_H + BOOSTER_H;
   const sPlume = buildExhaustPlume(THREE, 3.8, 38, 0xe8fbff, 0x5ce1ff, 0x3b82f6);
   sPlume.position.y = -1.2; ship.add(sPlume);
+  // Iconic High-Altitude SpaceX Twilight "Jellyfish" Exhaust Plume Bloom (shines during upper-stage ascent!)
+  const jfTex = canvasTex(128, 128, (x, w, h) => {
+    const g = x.createRadialGradient(w / 2, h * .34, 4, w / 2, h * .52, w * .48);
+    g.addColorStop(0, 'rgba(255,255,255,.95)');
+    g.addColorStop(.28, 'rgba(125,211,252,.65)');
+    g.addColorStop(.62, 'rgba(167,139,250,.28)');
+    g.addColorStop(1, 'rgba(99,102,241,0)');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+  }, false);
+  const jellyfish = new THREE.Sprite(new THREE.SpriteMaterial({ map: jfTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  jellyfish.position.set(0, -18, 0); jellyfish.scale.set(42, 64, 1); jellyfish.visible = false;
+  ship.add(jellyfish);
   padG.add(ship);
 
   // Horizontal flame-trench plasma blowout jets + Water Deluge Curtain pouring off OLM!
@@ -598,10 +623,57 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
     const ct = buildCybertruck(THREE, mats.steelMat, mats.darkGlass, mats.tireMat);
     ct.position.set(cx, .06, cz); ct.rotation.y = ry; signG.add(ct);
   }
+  // 1:1 Animated Tesla Optimus Gen 2 Humanoid Robot greeting visitors beside the Cybertrucks at the STARBASE sign!
+  const optimusBots = [];
+  const opt1 = buildOptimusBot(THREE, mats.whiteTankMat, mats.blackMat, mats.darkGlass);
+  opt1.position.set(-2.2, .06, 5.4); opt1.rotation.y = .12;
+  signG.add(opt1); optimusBots.push(opt1);
   // Warm evening/night PointLight illuminating the STARBASE monument wall & parked Cybertrucks!
   const signLight = new THREE.PointLight(0xeef6ff, 0, 52, 1.3);
   signLight.position.set(0, 4.2, 6.5); signG.add(signLight);
   root.add(signG);
+
+  // 1:1 SpaceX Raptor 3 Engine Display & Second Optimus Bot along Highway 4 Plaza (between STARBASE Sign & Gate A3!)
+  const rapG = new THREE.Group();
+  rapG.position.set(...P(-154, -84, 0));
+  rapG.rotation.y = .26;
+  const rapPad = new THREE.Mesh(new THREE.BoxGeometry(7.2, .14, 5.4), mats.concreteMat);
+  rapPad.position.y = .07; rapG.add(rapPad);
+  const rap3 = buildRaptor3Display(THREE, mats.steelMat, mats.darkSteel, mats.redMat);
+  rap3.position.set(-1.3, .14, 0); rapG.add(rap3);
+  const opt2 = buildOptimusBot(THREE, mats.whiteTankMat, mats.blackMat, mats.darkGlass);
+  opt2.position.set(1.8, .14, .4); opt2.rotation.y = -.28;
+  rapG.add(opt2); optimusBots.push(opt2);
+  const rapPlaqueTex = canvasTex(256, 128, (x, w, h) => {
+    x.fillStyle = '#0f172a'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#38bdf8'; x.lineWidth = 4; x.strokeRect(4, 4, w - 8, h - 8);
+    x.fillStyle = '#38bdf8'; x.font = '800 18px Arial, sans-serif'; x.textAlign = 'center';
+    x.fillText('SPACEX · RAPTOR 3', w / 2, 34);
+    x.fillStyle = '#f8fafc'; x.font = '700 15px Arial, sans-serif';
+    x.fillText('280 tf THRUST · 350 BAR', w / 2, 64);
+    x.fillText('NO HEATSHIELD NEEDED', w / 2, 92);
+  }, false);
+  const rapPost = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1.15, 6), mats.darkSteel);
+  rapPost.position.set(0, .62, 1.9); rapG.add(rapPost);
+  const rapSign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .75), new THREE.MeshBasicMaterial({ map: rapPlaqueTex }));
+  rapSign.position.set(0, 1.24, 1.98); rapSign.rotation.x = -.32; rapG.add(rapSign);
+  root.add(rapG);
+
+  // Starship Nosecone & Stainless Barrel Ring Staging Yard (east of MegaBay 2 — iconic Boca Chica production yard sight!)
+  const yardG = new THREE.Group();
+  yardG.position.set(...P(-236, -12, 0));
+  for (let i = 0; i < 3; i++) {
+    const nx = -14 + i * 14;
+    const cradle = new THREE.Mesh(new THREE.CylinderGeometry(4.7, 5.0, 1.8, 14), mats.yellowMat);
+    cradle.position.set(nx, .9, 0); yardG.add(cradle);
+    const noseCone = new THREE.Mesh(new THREE.ConeGeometry(4.5, 18.0, 18), mats.shipMat);
+    noseCone.position.set(nx, 10.8, 0); yardG.add(noseCone);
+    // 9 m stacked stainless steel barrel ring beside each nosecone
+    const ringSt = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 6.2, 18, 1, true), mats.steelMat);
+    ringSt.material = mats.steelMat.clone(); ringSt.material.side = THREE.DoubleSide;
+    ringSt.position.set(nx, 3.1, 13.5); yardG.add(ringSt);
+  }
+  root.add(yardG);
 
   // =========================================================================
   // 6. REAL 4-VEHICLE GATE A3 ROCKET GARDEN + OPEN-LATTICE MOBILE CRANE!
@@ -795,6 +867,7 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
     ship,
     bPlume,
     sPlume,
+    jellyfish,
     trenchJet,
     delugeCurtain,
     deluge,
@@ -813,5 +886,6 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
     flareLight,
     hwyCars,
     ctDust,
+    optimusBots,
   };
 }

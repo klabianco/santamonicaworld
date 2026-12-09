@@ -12,12 +12,13 @@ const SPOTS = [
   { id: 'pad', label: '📍 Pad', x: -123, y: -112, ang: -0.78, pitch: -0.26 },
   { id: 'sign', label: '📍 Sign', x: -127, y: -101, ang: -1.86, pitch: -0.04 },
   { id: 'garden', label: '📍 Rockets', x: -178, y: -108, ang: -1.62, pitch: -0.22 },
-  { id: 'factory', label: '📍 Factory', x: -232, y: -136, ang: -2.05, pitch: -0.14 },
+  { id: 'factory', label: '📍 Factory', x: -222, y: -128, ang: -2.06, pitch: -0.14 },
   { id: 'beach', label: '📍 Beach', x: 164, y: -18, ang: -0.18, pitch: -0.04 },
 ];
 
 const CAM_MODES = [
-  { id: 'player', nextLabel: '📷 Tower' },
+  { id: 'player', nextLabel: '🎬 Auto' },
+  { id: 'auto', nextLabel: '📷 Tower' },
   { id: 'tower', nextLabel: '📷 Pad Cam' },
   { id: 'olm', nextLabel: '📷 Booster' },
   { id: 'booster', nextLabel: '📷 Player' },
@@ -43,6 +44,7 @@ const S = {
   liftDir: 1,
   bPlume: null,
   sPlume: null,
+  jellyfish: null,
   trenchJet: null,
   delugeCurtain: null,
   deluge: null,
@@ -69,6 +71,7 @@ const S = {
   gulls: [],
   hwyCars: [],
   ctDust: [],
+  optimusBots: [],
   dustIdx: 0,
   dustT: 0,
   lastMonTxt: '',
@@ -95,12 +98,14 @@ const S = {
   },
   // HUD & camera
   hud: null,
+  proxEl: null,
   webcast: null,
   wcPhase: null,
   wcLox: null,
   wcCh4: null,
   wcDots: [],
   wcSteps: [],
+  wcArcDot: null,
   statusEl: null,
   launchBtn: null,
   driveBtn: null,
@@ -192,7 +197,7 @@ function setCamMode(idx) {
   if (S.camBtn) S.camBtn.textContent = CAM_MODES[S.camIdx].nextLabel;
 }
 
-function updateWebcast(phase, loxPct, ch4Pct, litCount, stepIdx = 0) {
+function updateWebcast(phase, loxPct, ch4Pct, litCount, stepIdx = 0, arcProgress = 0) {
   if (!S.webcast) return;
   const active = phase !== 'idle';
   S.webcast.style.display = active ? 'flex' : 'none';
@@ -207,6 +212,14 @@ function updateWebcast(phase, loxPct, ch4Pct, litCount, stepIdx = 0) {
   for (let i = 0; i < S.wcSteps.length; i++) {
     S.wcSteps[i].style.color = i <= stepIdx ? '#38bdf8' : '#475569';
     S.wcSteps[i].style.fontWeight = i === stepIdx ? '900' : '700';
+  }
+  // Animate live Booster parabolic flight trajectory marker along the mini-arc!
+  if (S.wcArcDot) {
+    const p = Math.max(0, Math.min(1, arcProgress));
+    const ax = 8 + p * 104;
+    const ay = 22 - Math.sin(p * Math.PI) * 18;
+    S.wcArcDot.setAttribute('cx', ax.toFixed(1));
+    S.wcArcDot.setAttribute('cy', ay.toFixed(1));
   }
 }
 
@@ -262,11 +275,13 @@ function mountHud(api) {
       #starbaseHud{box-sizing:border-box;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:26;display:none;align-items:center;gap:6px;flex-wrap:nowrap;justify-content:center;padding:7px 10px;border-radius:18px;background:rgba(7,16,28,.92);border:1.5px solid rgba(46,242,255,.55);box-shadow:0 8px 28px rgba(0,0,0,.45);color:#eef8ff;font:800 13px Nunito,sans-serif;max-width:calc(100vw - 20px)}
       #starbaseHud button{cursor:pointer;white-space:nowrap;font-family:Nunito,sans-serif}
       #sbWebcast{position:fixed;right:14px;top:68px;z-index:25;display:none;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:rgba(6,14,24,.88);border:1px solid rgba(56,189,248,.45);box-shadow:0 6px 22px rgba(0,0,0,.4);color:#e2f4ff;font:800 11px Nunito,sans-serif;pointer-events:none}
+      #sbProx{position:fixed;left:50%;bottom:66px;transform:translateX(-50%);z-index:25;display:none;padding:5px 12px;border-radius:999px;background:rgba(15,23,42,.88);border:1px solid rgba(56,189,248,.55);color:#e0f7ff;font:800 12px Nunito,sans-serif;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35)}
       @media (max-width: 720px){
         #starbaseHud{bottom:154px;flex-wrap:wrap;gap:4px;padding:6px 8px;border-radius:14px;font-size:11px;width:calc(100vw - 16px);max-width:374px}
         #starbaseHud #sbMissionTxt{width:100%;text-align:center;font-size:11px;padding:2px 6px}
         #starbaseHud button{padding:5px 8px !important;font-size:11px !important;border-radius:9px !important}
         #sbWebcast{top:62px;bottom:auto;right:8px;padding:5px 8px;gap:6px;transform:scale(.82);transform-origin:top right}
+        #sbProx{bottom:272px;font-size:11px;padding:4px 10px;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
       }
     `;
     document.head.appendChild(st);
@@ -278,10 +293,15 @@ function mountHud(api) {
     <button id="sbLaunchBtn" type="button" style="border:0;border-radius:12px;padding:7px 12px;background:linear-gradient(135deg,#ff6f28,#ff3b30);color:#fff;font:900 13px Nunito,sans-serif;box-shadow:0 3px 12px rgba(255,65,45,.45)">🚀 Launch &amp; Catch</button>
     <button id="sbDriveBtn" type="button" style="border:1px solid rgba(46,242,255,.4);border-radius:12px;padding:7px 10px;background:rgba(46,242,255,.14);color:#d8fbff;font:800 13px Nunito,sans-serif">🚗 Cybertruck</button>
     <button id="sbSpotBtn" type="button" style="border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:7px 10px;background:rgba(255,255,255,.1);color:#fff;font:800 13px Nunito,sans-serif">📍 Sign</button>
-    <button id="sbCamBtn" type="button" style="border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:7px 10px;background:rgba(255,255,255,.1);color:#fff;font:800 13px Nunito,sans-serif">📷 Tower</button>
+    <button id="sbCamBtn" type="button" style="border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:7px 10px;background:rgba(255,255,255,.1);color:#fff;font:800 13px Nunito,sans-serif">🎬 Auto</button>
     <button id="sbSkyBtn" type="button" style="border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:7px 10px;background:rgba(255,255,255,.1);color:#fff;font:800 13px Nunito,sans-serif">🌅 Sunset</button>
   `;
   document.body.appendChild(bar);
+  // Contextual Proximity Landmark & Action Chip (appears cleanly above HUD when standing near Starbase highlights!)
+  const prox = document.createElement('div');
+  prox.id = 'sbProx';
+  document.body.appendChild(prox);
+  S.proxEl = prox;
   S.hud = bar;
   S.statusEl = bar.querySelector('#sbMissionTxt');
   S.launchBtn = bar.querySelector('#sbLaunchBtn');
@@ -344,6 +364,11 @@ function mountHud(api) {
       <div id="sbWcPhase" style="font-size:12px;font-weight:900;color:#fff;margin:2px 0 5px">COUNTDOWN</div>
       <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px"><span style="width:24px;color:#93c5fd">LOX</span><div style="flex:1;height:6px;border-radius:3px;background:#1e293b;overflow:hidden"><div id="sbWcLox" style="height:100%;width:99%;background:#38bdf8"></div></div></div>
       <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px"><span style="width:24px;color:#fdba74">CH4</span><div style="flex:1;height:6px;border-radius:3px;background:#1e293b;overflow:hidden"><div id="sbWcCh4" style="height:100%;width:99%;background:#fb923c"></div></div></div>
+      <svg width="120" height="26" viewBox="0 0 120 26" style="display:block;margin:2px 0 3px">
+        <path d="M 8 22 Q 60 -12 112 22" fill="none" stroke="rgba(56,189,248,.32)" stroke-width="1.6" stroke-dasharray="3 2"/>
+        <circle cx="8" cy="22" r="2.2" fill="#94a3b8"/><circle cx="112" cy="22" r="2.2" fill="#fb923c"/>
+        <circle id="sbWcArcDot" cx="8" cy="22" r="3.4" fill="#4ade80"/>
+      </svg>
       <div style="display:flex;gap:5px;font-size:9px;letter-spacing:.03em;border-top:1px solid rgba(148,163,184,.2);padding-top:4px">
         <span class="sb-wstep">LIFTOFF</span><span class="sb-wstep">SEP</span><span class="sb-wstep">BOOM</span><span class="sb-wstep">CATCH</span>
       </div>
@@ -354,6 +379,7 @@ function mountHud(api) {
   S.wcPhase = wc.querySelector('#sbWcPhase');
   S.wcLox = wc.querySelector('#sbWcLox');
   S.wcCh4 = wc.querySelector('#sbWcCh4');
+  S.wcArcDot = wc.querySelector('#sbWcArcDot');
   S.wcDots = [...wc.querySelectorAll('.sb-rdot')];
   S.wcSteps = [...wc.querySelectorAll('.sb-wstep')];
 }
@@ -371,6 +397,9 @@ function triggerLaunch() {
   S.lastBeep = 99;
   S.sonicBoomDone = false;
   S.rumbleT = 0;
+  // Auto-dismiss first-visit coach card on mobile/desktop so SpaceX Webcast telemetry HUD never collides with it!
+  const coachEl = document.getElementById('coach');
+  if (coachEl) coachEl.style.display = 'none';
   if (S.launchBtn) S.launchBtn.textContent = '↺ Reset Stack';
   S.api.banner('🚀 T-5 SECONDS TO LAUNCH!', 'Highway 4 roadblock closed · Cryo frost & water deluge active!');
 }
@@ -395,6 +424,7 @@ function resetStack() {
   }
   if (S.bPlume) S.bPlume.visible = false;
   if (S.sPlume) S.sPlume.visible = false;
+  if (S.jellyfish) S.jellyfish.visible = false;
   if (S.trenchJet) S.trenchJet.visible = false;
   if (S.delugeCurtain) S.delugeCurtain.visible = false;
   if (S.deluge) S.deluge.visible = false;
@@ -546,6 +576,7 @@ export function step(dt, api) {
     if (S.camIdx !== 0) setCamMode(0);
     if (S.liftRiding) { S.liftRiding = false; api.setCameraOverride?.(null, null); }
     if (S.webcast) S.webcast.style.display = 'none';
+    if (S.proxEl) S.proxEl.style.display = 'none';
     if (S.ct.active) setCybertruckDriving(false);
     S.wasInStarbase = false;
     return;
@@ -715,23 +746,57 @@ export function step(dt, api) {
     }
   }
 
-  // 4-Angle SpaceX Webcast Livestream Cameras: Player | 146 m Tower Crown | OLM Pad Close-Up | Onboard Booster Grid-Fin Cam!
-  if (S.camIdx > 0 && S.W3 && S.booster) {
-    const cm = CAM_MODES[S.camIdx].id;
+  // Animate waving Tesla Optimus Gen 2 humanoid robots!
+  for (let i = 0; i < S.optimusBots.length; i++) {
+    const ob = S.optimusBots[i];
+    if (ob.userData?.rFore) ob.userData.rFore.rotation.z = Math.sin(tNow * 4.2 + i * 1.5) * .38;
+    if (ob.userData?.headG) ob.userData.headG.rotation.y = Math.sin(tNow * 1.1 + i) * .28;
+  }
+  // Contextual Proximity Action & Landmark Info Pill!
+  if (S.proxEl && !S.ct.active && !S.liftRiding && S.camIdx === 0 && S.phase === 'idle') {
+    const px = api.player.x ?? 0, py = api.player.y ?? 0;
+    let msg = '';
+    if (Math.hypot(px - S.ct.x, py - S.ct.y) < 11.5) msg = '⚡ Cybertruck Ready · Press [E] to Drive';
+    else if (Math.hypot(px + 104, py + 125) < 9.5) msg = '🔴 Launch Control Console · Press [L] to Fire Starship!';
+    else if (Math.hypot(px - TOWER_A.x, py - TOWER_A.y) < 18) msg = '🛗 Mechazilla Tower 1 · Press [T] to Ride 140m Elevator!';
+    else if (Math.hypot(px + 154, py + 84) < 16) msg = '🔥 SpaceX Raptor 3 (280 tf · 350 bar) & Tesla Optimus Gen 2';
+    else if (Math.hypot(px + 136, py + 74) < 30) msg = '📸 STARBASE Monument · Tesla Optimus Gen 2 & Cybertrucks';
+    else if (Math.hypot(px + 222, py + 128) < 28) msg = '🏭 Starfactory & MegaBays 1–2 · Starship Production Complex';
+    else if (Math.hypot(px + 6, py + 34) < 18) msg = '🚀 Starhopper (2019) · First 150 m Starship Hop!';
+    S.proxEl.style.display = msg ? 'block' : 'none';
+    if (msg) S.proxEl.textContent = msg;
+  } else if (S.proxEl) {
+    S.proxEl.style.display = 'none';
+  }
+
+  // 5-Angle SpaceX Webcast Livestream Cameras: Player | Auto Director | 146 m Tower Crown | OLM Pad Close-Up | Onboard Booster Grid-Fin Cam!
+  if (S.camIdx > 0 && S.W3 && S.booster && !S.liftRiding) {
+    let cm = CAM_MODES[S.camIdx].id;
+    // Cinematic Auto Director automatically switches angles at peak dramatic mission milestones!
+    if (cm === 'auto') {
+      if (S.phase === 'countdown') cm = 'olm';
+      else if (S.phase === 'ascent') cm = S.t < 2.5 ? 'olm' : S.t < 7.5 ? 'tower' : 'booster';
+      else if (S.phase === 'sep') cm = 'sky';
+      else if (S.phase === 'return' || S.phase === 'catch' || S.phase === 'lower') cm = 'tower';
+      else cm = 'tower';
+    }
     const bAlt = S.booster.position.y, bDrift = S.booster.position.x;
     if (cm === 'tower') {
       const camPos = S.W3(TOWER_A.x + 11, TOWER_A.y + 12, S.Z0 + TOWER_H + 5);
       const lookPos = S.W3(OLM_A.x + bDrift, OLM_A.y, S.Z0 + Math.min(260, Math.max(40, bAlt + 42)));
       api.setCameraOverride?.(camPos, lookPos);
     } else if (cm === 'olm') {
-      // Jaw-dropping low-angle pad camera right beside the 6 OLM legs looking straight up at the 33 Raptors!
       const camPos = S.W3(OLM_A.x - 24, OLM_A.y - 26, S.Z0 + 3.2);
       const lookPos = S.W3(OLM_A.x + bDrift, OLM_A.y, S.Z0 + Math.min(220, Math.max(42, bAlt + 32)));
       api.setCameraOverride?.(camPos, lookPos);
     } else if (cm === 'booster') {
-      // ONBOARD SUPER HEAVY GRID-FIN CAMERA looking straight down at Boca Chica & Mechazilla's chopsticks!!
       const camPos = S.W3(OLM_A.x + bDrift - 8.5, OLM_A.y - 6.5, S.Z0 + bAlt + 64);
       const lookPos = S.W3(OLM_A.x + bDrift * .35, OLM_A.y, S.Z0 + Math.max(6, bAlt - 28));
+      api.setCameraOverride?.(camPos, lookPos);
+    } else if (cm === 'sky' && S.ship) {
+      // Dramatic upward sky tracking cam for Hot-Staging Separation & SpaceX Twilight Jellyfish Bloom!
+      const camPos = S.W3(-118, -108, S.Z0 + 4.5);
+      const lookPos = S.W3(OLM_A.x + S.ship.position.x, OLM_A.y, S.Z0 + S.ship.position.y);
       api.setCameraOverride?.(camPos, lookPos);
     }
   }
@@ -827,7 +892,7 @@ export function step(dt, api) {
       api.sfx(55 + Math.random() * 28, .35, 'sawtooth', .035 * Math.max(.2, 1 - u));
     }
     if (S.statusEl) S.statusEl.textContent = `🔥 T+00:${String(Math.floor(S.t)).padStart(2, '0')} · ${Math.round(alt)} m · ${velKmh} km/h`;
-    updateWebcast('MAX-Q ASCENT', 98 - u * 72, 98 - u * 70, 33, 0);
+    updateWebcast('MAX-Q ASCENT', 98 - u * 72, 98 - u * 70, 33, 0, u * .42);
     if (S.t >= 14.0) {
       S.phase = 'sep'; S.t = 0;
       if (S.sPlume) S.sPlume.visible = true;
@@ -839,11 +904,17 @@ export function step(dt, api) {
     S.ship.position.x += dt * 42;
     S.bPlume.visible = S.t < 1.2;
     S.booster.position.y += dt * (28 * (1 - u));
+    if (S.jellyfish) {
+      S.jellyfish.visible = true;
+      S.jellyfish.scale.set(60 + u * 135, 92 + u * 190, 1);
+      S.jellyfish.material.opacity = (1 - u * .42) * (nightK > .15 || S.skyPreset !== 'day' ? .82 : .42);
+    }
     if (S.statusEl) S.statusEl.textContent = `🛰️ STAGE SEP · BOOSTER RETURNING`;
-    updateWebcast('HOT-STAGING SEP', 26, 28, S.t < 1.2 ? 3 : 0, 1);
+    updateWebcast('HOT-STAGING SEP', 26, 28, S.t < 1.2 ? 3 : 0, 1, .42 + u * .14);
     if (S.t >= 4.0) {
       S.phase = 'return'; S.t = 0; S.lastAlt = 460;
       S.ship.visible = false; S.sPlume.visible = false;
+      if (S.jellyfish) S.jellyfish.visible = false;
       if (S.carriage) S.carriage.position.y = 112;
       if (S.armL) S.armL.rotation.y = .48;
       if (S.armR) S.armR.rotation.y = -.48;
@@ -877,7 +948,7 @@ export function step(dt, api) {
       S.booster.userData.heatMat.opacity = u < .42 ? Math.sin(Math.min(1, u / .42) * Math.PI) * .52 : 0;
     }
     const litEngines = !burning ? 0 : u < .56 ? 13 : 3;
-    updateWebcast(burning ? (litEngines === 13 ? '13-RAPTOR DECEL BURN' : '3-RAPTOR CATCH HOVER') : 'SUPERSONIC DESCENT', Math.max(8, 25 - u * 18), Math.max(8, 27 - u * 19), litEngines, 2);
+    updateWebcast(burning ? (litEngines === 13 ? '13-RAPTOR DECEL BURN' : '3-RAPTOR CATCH HOVER') : 'SUPERSONIC DESCENT', Math.max(8, 25 - u * 18), Math.max(8, 27 - u * 19), litEngines, 2, .56 + u * .44);
     if (burning) {
       const flick = .85 + Math.sin(tNow * 48) * .12;
       S.bPlume.scale.set(.48 * flick, .58 * flick, .48 * flick);
@@ -927,7 +998,7 @@ export function step(dt, api) {
       }
     }
     if (S.statusEl) S.statusEl.textContent = `🥢 BOOSTER CAUGHT BY MECHAZILLA!`;
-    updateWebcast('🥢 BOOSTER CAUGHT!', 7, 8, 0, 3);
+    updateWebcast('🥢 BOOSTER CAUGHT!', 7, 8, 0, 3, 1.0);
     if (S.t >= 4.2) { S.phase = 'lower'; S.t = 0; }
   } else if (S.phase === 'lower') {
     const u = Math.min(1, S.t / 5.0);
@@ -935,7 +1006,7 @@ export function step(dt, api) {
     S.booster.position.set(0, 49.0 + (OLM_H - 49.0) * ease, 0);
     if (S.carriage) S.carriage.position.y = 112 + (85 - 112) * ease;
     if (S.statusEl) S.statusEl.textContent = `🏗️ LOWERING ONTO OLM A…`;
-    updateWebcast('LOWERING TO OLM A', 6, 7, 0, 3);
+    updateWebcast('LOWERING TO OLM A', 6, 7, 0, 3, 1.0);
     if (S.t >= 5.0) {
       resetStack();
       api.banner('🚀 Ready for Next Flight!', 'Super Heavy back on OLM A & re-stacked at Starbase, TX.');

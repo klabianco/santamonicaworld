@@ -65,6 +65,10 @@ export function makeShipHullTex(canvasTex) {
     x.fillText('S P A C E X', w * 0.25, h * 0.44);
     x.font = '900 14px "Helvetica Neue", Arial, sans-serif';
     x.fillText('S34', w * 0.25, h * 0.49);
+    // Iconic Starlink V3 "Pez Dispenser" payload bay slot outline near upper hull!
+    x.strokeStyle = 'rgba(24,30,38,.72)'; x.lineWidth = 2.5;
+    x.strokeRect(w * 0.25 - 32, h * 0.11, 64, 14);
+    x.fillStyle = 'rgba(20,24,30,.55)'; x.fillRect(w * 0.25 - 30, h * 0.11 + 2, 60, 10);
 
     // Windward matte-black hexagonal thermal protection tiles (256..512)
     x.fillStyle = '#15171b';
@@ -483,6 +487,69 @@ export function buildParkedSedan(THREE, bodyMat, darkGlass, tireMat) {
   const wGeo = new THREE.CylinderGeometry(.34, .34, .24, 8); wGeo.rotateX(Math.PI / 2);
   for (const [wx, wz] of [[-1.45, -.90], [-1.45, .90], [1.45, -.90], [1.45, .90]]) {
     const wh = new THREE.Mesh(wGeo, tireMat); wh.position.set(wx, .34, wz); g.add(wh);
+  }
+  return g;
+}
+
+// 1:1 Tesla Optimus Gen 2 Humanoid Robot (1.73 m tall, matte-white armor, glossy black visor, waving right arm!)
+export function buildOptimusBot(THREE, whiteMat, blackMat, darkSteel, darkGlass) {
+  const g = new THREE.Group();
+  // Legs & matte-black mechanical knees/feet
+  for (const sx of [-.12, .12]) {
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(.11, .07, .24), blackMat); foot.position.set(sx, .035, .04); g.add(foot);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(.055, .045, .42, 8), whiteMat); shin.position.set(sx, .28, 0); g.add(shin);
+    const knee = new THREE.Mesh(new THREE.SphereGeometry(.058, 8, 6), blackMat); knee.position.set(sx, .50, 0); g.add(knee);
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(.068, .058, .42, 8), whiteMat); thigh.position.set(sx, .72, 0); g.add(thigh);
+  }
+  // Sculpted waist & iconic matte-white chest armor + glossy black chest seam
+  const waist = new THREE.Mesh(new THREE.CylinderGeometry(.13, .14, .22, 10), blackMat); waist.position.y = .98; g.add(waist);
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(.38, .36, .22), whiteMat); chest.position.y = 1.24; g.add(chest);
+  const chestV = new THREE.Mesh(new THREE.BoxGeometry(.22, .24, .235), blackMat); chestV.position.y = 1.24; g.add(chestV);
+  // Head: sleek white shell + glossy curved black Optimus Gen 2 visor!
+  const headG = new THREE.Group();
+  headG.position.set(0, 1.56, 0);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(.115, 12, 10), whiteMat); skull.scale.set(.92, 1.12, 1.0); headG.add(skull);
+  const visor = new THREE.Mesh(new THREE.SphereGeometry(.108, 12, 10), darkGlass); visor.scale.set(.94, .95, .65); visor.position.set(0, -.01, .055); headG.add(visor);
+  g.add(headG);
+  // Left arm (relaxed at side)
+  const lArm = new THREE.Group();
+  lArm.position.set(-.24, 1.36, 0);
+  const lUp = new THREE.Mesh(new THREE.CylinderGeometry(.045, .04, .28, 8), whiteMat); lUp.position.y = -.14; lArm.add(lUp);
+  const lLow = new THREE.Mesh(new THREE.CylinderGeometry(.038, .032, .28, 8), blackMat); lLow.position.y = -.40; lArm.add(lLow);
+  g.add(lArm);
+  // Animated Right Arm (waves warmly at visitors!)
+  const rArm = new THREE.Group();
+  rArm.position.set(.24, 1.36, 0);
+  const rUp = new THREE.Mesh(new THREE.CylinderGeometry(.045, .04, .28, 8), whiteMat); rUp.position.set(.08, .06, .04); rUp.rotation.z = 1.1; rArm.add(rUp);
+  const rFore = new THREE.Group();
+  rFore.position.set(.20, .14, .06);
+  const rLow = new THREE.Mesh(new THREE.CylinderGeometry(.038, .032, .28, 8), whiteMat); rLow.position.y = .14; rFore.add(rLow);
+  const rHand = new THREE.Mesh(new THREE.BoxGeometry(.07, .11, .03), darkSteel); rHand.position.y = .31; rFore.add(rHand);
+  rArm.add(rFore);
+  g.add(rArm);
+  g.userData = { headG, rFore };
+  return g;
+}
+
+// 1:1 SpaceX Raptor 3 Engine on Industrial Red Roll-Around Display Stand (3.1 m tall!)
+export function buildRaptor3Display(THREE, steelMat, darkSteel, redMat, blackMat) {
+  const g = new THREE.Group();
+  const cart = new THREE.Mesh(new THREE.BoxGeometry(2.2, .32, 2.2), redMat); cart.position.y = .36; g.add(cart);
+  for (const [cx, cz] of [[-.9, -.9], [.9, -.9], [-.9, .9], [.9, .9]]) {
+    const wh = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .12, 8), blackMat);
+    wh.rotation.z = Math.PI / 2; wh.position.set(cx, .16, cz); g.add(wh);
+  }
+  // Sleek integrated Raptor 3 regeneratively-cooled bell (zero external clutter — pure SpaceX Raptor 3 aesthetic!)
+  const bell = new THREE.Mesh(new THREE.CylinderGeometry(.32, .68, 1.75, 18), steelMat);
+  bell.position.y = 1.55; g.add(bell);
+  const throat = new THREE.Mesh(new THREE.CylinderGeometry(.26, .32, .45, 14), darkSteel);
+  throat.position.y = 2.60; g.add(throat);
+  const powerhead = new THREE.Mesh(new THREE.CylinderGeometry(.48, .38, .85, 14), steelMat);
+  powerhead.position.y = 3.22; g.add(powerhead);
+  // Dual turbopump housings tucked cleanly into the Raptor 3 powerhead
+  for (const sx of [-.42, .42]) {
+    const tp = new THREE.Mesh(new THREE.CylinderGeometry(.18, .18, .55, 10), darkSteel);
+    tp.position.set(sx, 3.15, .1); g.add(tp);
   }
   return g;
 }

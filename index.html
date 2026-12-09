@@ -4249,10 +4249,10 @@ function batchStep(){ if (window.__NOBATCH) return; const now = performance.now(
   if (BATCH.scan){ const S = BATCH.scan; let n = 0; while (S.st.length && (++n & 63 || more())){ const o = S.st.pop(); if (btOK(o)) S.c.push(btSnap(o)); else for (const ch of o.children) S.st.push(ch); }
     if (!S.st.length){ BATCH.pend = { at: performance.now() + 6000, c: S.c, i: 0 }; BATCH.scan = null; } }
   else if (BATCH.pend && now > BATCH.pend.at){ const P = BATCH.pend; let n = 0; while (P.i < P.c.length && (++n & 31 || more())){ const r = P.c[P.i++]; if (btSame(r) && btOK(r.o)) BATCH.queue.push(r); } if (P.i >= P.c.length) BATCH.pend = null; }
-  { let n = 0; while (BATCH.queue.length && (++n & 15 || more())){ const r = BATCH.queue.pop(); if (btSame(r)) btPut(r); } }
+  { let n = 0; while (BATCH.queue.length && BATCH.dirty.size < 2 && (++n & 15 || more())){ const r = BATCH.queue.pop(); if (btSame(r)) btPut(r); } }
   // a piece that came back is drawn on its own at once, so its old tile is rebuilt this frame (no ghost copy); past ~4 ms, it's hidden until its turn
   const t0 = performance.now(); for (const T of BATCH.urgent){ BATCH.urgent.delete(T); if (performance.now() - t0 < 4){ BATCH.dirty.delete(T); btBuild(T); } else if (T.mesh) T.mesh.visible = false; }
-  const t2 = performance.now(); for (const T of BATCH.dirty){ BATCH.dirty.delete(T); btBuild(T); if (performance.now() - t2 > 3) break; } }
+  const t2 = performance.now(); for (const T of BATCH.dirty){ BATCH.dirty.delete(T); btBuild(T); if (performance.now() - t2 > 3 && ![...BATCH.dirty].some(d => !d.mesh)) break; } }
 function draw(scene){
   // with shadows off, a scene's shadow map still has to exist: draw it once, then wipe it blank
   const fresh = !renderer.shadowMap.autoUpdate && SUNS.some(sn => !sn.shadow.map && sn.parent === scene);
@@ -7338,8 +7338,21 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
           prevSW = [Ai, Ao, Bi, Bo, A, B];
         }
         if (r.cov && P.style !== 'sf'){ const hc = Math.max(hA, hB) + 4.2, A2 = W3(x + nx*1.05, y + ny*1.05, hc), B2 = W3(x - nx*1.05, y - ny*1.05, hc); if (prevC){ arc.push(...prevC[0], ...A2, ...prevC[1], ...prevC[1], ...A2, ...B2); const cc2 = new THREE.Color([0xd2453a, 0x3a9a5a, 0xe6b83a][Math.floor(arc.length/18) % 3]); for (let k = 0; k < 6; k++) arcC.push(cc2.r, cc2.g, cc2.b); } prevC = [A2, B2]; } } }   // (Nishiki's roof: red, green and yellow glass)
-    const add = (arr, m) => { if (!arr.length) return; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); geo.computeVertexNormals(); m.side = THREE.DoubleSide; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; g.add(new THREE.Mesh(geo, m)); };
-    add(asph, std(P.style === 'mv' ? 0x4b4e54 : 0x45474b, .9)); add(stone, std(P.style === 'mv' ? 0xd9d3c6 : 0xb3ab9b, .92)); add(step, std(0x9c968a, .9));
+    const add = (arr, m, withUv = false) => { if (!arr.length) return; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+      if (withUv){ const uvs = new Float32Array((arr.length/3)*2); for (let i = 0, u = 0; i < arr.length; i += 3, u += 2){ uvs[u] = arr[i]/10; uvs[u + 1] = arr[i + 2]/10; } geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2)); }
+      geo.computeVertexNormals(); m.side = THREE.DoubleSide; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; g.add(new THREE.Mesh(geo, m)); };
+    let sbAsphMat = null;
+    if (P.style === 'starbase'){
+      const aTex = canvasTex(256, 256, (g3, w3, h3) => {
+        g3.fillStyle = '#474a4f'; g3.fillRect(0, 0, w3, h3);
+        let sd = 88421; const rn = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+        for (let i = 0; i < 3200; i++){ const v = 52 + Math.floor(rn()*44); g3.fillStyle = `rgba(${v},${v},${v+3},.65)`; g3.fillRect(rn()*w3, rn()*h3, 1 + rn()*2, 1 + rn()*2); }
+        g3.strokeStyle = 'rgba(26,28,32,.35)'; g3.lineWidth = 1.2;
+        for (let k = 0; k < 6; k++){ g3.beginPath(); let cx = rn()*w3, cy = rn()*h3; g3.moveTo(cx, cy); for (let s = 0; s < 5; s++){ cx += (rn() - .5)*38; cy += (rn() - .5)*38; g3.lineTo(cx, cy); } g3.stroke(); }
+      }, true);
+      sbAsphMat = new THREE.MeshStandardMaterial({ map: aTex, roughness: .92, metalness: .04 });
+    }
+    add(asph, sbAsphMat || std(P.style === 'mv' ? 0x4b4e54 : 0x45474b, .9), !!sbAsphMat); add(stone, std(P.style === 'mv' ? 0xd9d3c6 : 0xb3ab9b, .92)); add(step, std(0x9c968a, .9));
     if (arc.length){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arc, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(arcC, 3)); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .68, side: THREE.DoubleSide, depthWrite: false })));   // (daylight through the colored glass, just over the shopfronts)
       const R3 = mulberry(1993), stall = [], goods = [], noren = [];   // and the stalls down both sides, open to the lane: a counter of goods, a noren curtain over the front
       for (const r of D.rd || []){ if (!r.cov || !r.p || r.p.length < 2 || P.style === 'sf') continue; const w = roadW(r);   // (Kyoto's covered market lanes; in San Francisco a covered way is the underside of a building)

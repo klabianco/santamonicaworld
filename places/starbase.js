@@ -109,7 +109,13 @@ const S = {
     group: null,
     wheels: [],
     rearBarMat: null,
+    chmslMat: null,
+    revMat: null,
     headBeams: null,
+    steerWheel: null,
+    updateScreen: null,
+    cockpit: false,
+    lastScrKey: '',
     active: false,
     x: -114.5,
     y: -92.1,
@@ -676,16 +682,23 @@ function setCybertruckDriving(on) {
     ct.active = true;
     ct.speed = 0;
     ct.steer = 0;
+    ct.cockpit = false;
+    if (S.driveCamBtn) S.driveCamBtn.textContent = '📷 Cockpit [C]';
     S.api.setCustomDrive({ active: true, speed: 0, kind: 'cybertruck' });
     const h = S.api.packGround(S.pk, ct.x, ct.y);
     S.api.syncCustomDrive(S.placeRef, ct.x, ct.y, ct.ang, h, 0);
     S.api.setCamPitch?.(-0.08);
     S.api.sfx(220, .14, 'sine', .05, 0, 480);
-    S.api.banner('⚡ CYBERTRUCK', 'W A S D / Arrows to drive Highway 4, Starfactory & Boca Chica Beach · E to exit');
+    S.api.banner('⚡ CYBERTRUCK', 'W A S D / Arrows to drive · C for Cockpit View · E to exit');
   } else if (!on && ct.active) {
     ct.active = false;
     ct.speed = 0;
-    if (ct.rearBarMat) ct.rearBarMat.color.setHex(0xff2424);
+    ct.cockpit = false;
+    S.api.setCameraOverride?.(null, null);
+    if (ct.rearBarMat) ct.rearBarMat.color.setHex(0xff2222);
+    if (ct.chmslMat) ct.chmslMat.color.setHex(0x551212);
+    if (ct.revMat) ct.revMat.color.setHex(0x1e242c);
+    if (ct.updateScreen) { ct.updateScreen(0, 'P'); ct.lastScrKey = '0:P'; }
     S.api.setCustomDrive(null);
     const lx = ct.x - Math.sin(ct.ang) * 2.4;
     const ly = ct.y - Math.cos(ct.ang) * 2.4;
@@ -787,13 +800,21 @@ function mountHud(api) {
   document.body.appendChild(actBtn);
   S.actBtn = actBtn;
 
+  const toggleCockpit = () => {
+    if (!S.ct.active) return;
+    S.ct.cockpit = !S.ct.cockpit;
+    if (!S.ct.cockpit) S.api?.setCameraOverride?.(null, null);
+    if (S.driveCamBtn) S.driveCamBtn.textContent = S.ct.cockpit ? '📷 Chase [C]' : '📷 Cockpit [C]';
+  };
   const driveHud = document.createElement('div');
   driveHud.id = 'sbDriveHud';
-  driveHud.innerHTML = `<span id="sbDriveMph">⚡ 0 MPH</span><button id="sbExitDriveBtn" type="button">Exit [E]</button>`;
+  driveHud.innerHTML = `<span id="sbDriveMph">⚡ 0 MPH</span><button id="sbDriveCamBtn" type="button">📷 Cockpit [C]</button><button id="sbExitDriveBtn" type="button">Exit [E]</button>`;
+  driveHud.querySelector('#sbDriveCamBtn').onclick = toggleCockpit;
   driveHud.querySelector('#sbExitDriveBtn').onclick = () => setCybertruckDriving(false);
   document.body.appendChild(driveHud);
   S.driveHud = driveHud;
   S.driveMphEl = driveHud.querySelector('#sbDriveMph');
+  S.driveCamBtn = driveHud.querySelector('#sbDriveCamBtn');
 
   const prox = document.createElement('div');
   prox.id = 'sbProx';
@@ -807,12 +828,22 @@ function mountHud(api) {
       if (S.ct.active) setCybertruckDriving(false);
       else if (nearCybertruck(api.player?.x, api.player?.y)) setCybertruckDriving(true);
     }
-    else if (e.code === 'KeyC' && S.phase !== 'idle') setCamMode(S.camIdx + 1);
+    else if (e.code === 'KeyC') {
+      if (S.phase !== 'idle') {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        setCamMode(S.camIdx + 1);
+      } else if (S.ct.active) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        toggleCockpit();
+      }
+    }
     else if (e.code === 'KeyT') toggleTowerElevator();
     else if (e.code === 'KeyH' && S.ct.active) {
       api.sfx(370, .28, 'sawtooth', .05); api.sfx(466, .28, 'sawtooth', .045);
     }
-  });
+  }, true);
 
   // Top-right subtle SPACEX webcast watermark (visible ONLY while phase !== 'idle', cleanly left of Phone button!)
   const brand = document.createElement('div');
@@ -1122,7 +1153,12 @@ export function build(pk, g, W3, api) {
   S.ct.group = driveCt.group;
   S.ct.wheels = driveCt.wheels;
   S.ct.rearBarMat = driveCt.rearBarMat;
+  S.ct.chmslMat = driveCt.chmslMat;
+  S.ct.revMat = driveCt.revMat;
   S.ct.headBeams = driveCt.headBeams;
+  S.ct.steerWheel = driveCt.steerWheel;
+  S.ct.updateScreen = driveCt.updateScreen;
+  S.ct.cockpit = false;
   S.ct.x = -114.5; S.ct.y = -92.1; S.ct.ang = -0.285; S.ct.active = false; S.ct.speed = 0;
   const ctH = packGround(pk, S.ct.x, S.ct.y);
   const ctRoadLift = Math.abs(S.ct.y - (-68 + (S.ct.x + 40) * 0.25)) < 6.8 ? .09 : .015;
@@ -1239,12 +1275,35 @@ function stepCybertruck(dt, api) {
   ct.group.rotation.x = Math.max(-.06, Math.min(.06, ct.steer * spAbs * .0035));
   ct.group.rotation.z = Math.max(-.04, Math.min(.04, braking ? -.032 : thr > .1 ? .022 : 0));
   ct.wheelSpin -= (ct.speed * dt) / .45;
+  // Real Cybertruck Steer-by-Wire 4-Wheel Steering: rear wheels counter-steer at low speed for tight turns & track in-phase at highway speed!
+  const rearSteer = spAbs < 16 ? ct.steer * .19 * (1 - spAbs / 18) : -ct.steer * .05;
   for (const w of ct.wheels) {
     w.spin.rotation.z = ct.wheelSpin;
-    if (w.isFront) w.piv.rotation.y = -ct.steer * .42;
+    if (w.isFront) w.piv.rotation.y = -ct.steer * .44;
+    else w.piv.rotation.y = rearSteer;
   }
-  if (ct.rearBarMat) ct.rearBarMat.color.setHex(braking ? 0xff7878 : 0xff2424);
+  // Live-turning angular squircle steering wheel inside the Cybertruck cabin!
+  if (ct.steerWheel) ct.steerWheel.rotation.x = ct.steer * 1.45;
+  // Dynamic braking lightbar + CHMSL + white LED reverse lights!
+  const reversing = ct.speed < -.25;
+  if (ct.rearBarMat) ct.rearBarMat.color.setHex(braking ? 0xff7878 : 0xff2222);
+  if (ct.chmslMat) ct.chmslMat.color.setHex(braking ? 0xff4848 : 0x551212);
+  if (ct.revMat) ct.revMat.color.setHex(reversing ? 0xf2fcff : 0x1e242c);
   api.syncCustomDrive(S.placeRef, ct.x, ct.y, ct.ang, h, ct.speed);
+  // Optional First-Person Cybertruck Cockpit Camera [C]: driver's eye view over squircle steering wheel, 18.5" screen & Giga-Wiper!
+  if (ct.cockpit && S.api?.THREE) {
+    ct.group.updateMatrixWorld(true);
+    const eye = new S.api.THREE.Vector3(.02, 1.45, -.38).applyMatrix4(ct.group.matrixWorld);
+    const tgt = new S.api.THREE.Vector3(16.0, 1.18, -.10).applyMatrix4(ct.group.matrixWorld);
+    api.setCameraOverride?.([eye.x, eye.y, eye.z], [tgt.x, tgt.y, tgt.z]);
+  }
+  const mphInt = Math.round(spAbs * 2.237);
+  const gear = reversing ? 'R' : spAbs > .15 ? 'D' : 'P';
+  const scrKey = `${mphInt}:${gear}`;
+  if (ct.updateScreen && scrKey !== ct.lastScrKey) {
+    ct.lastScrKey = scrKey;
+    ct.updateScreen(mphInt, gear);
+  }
   // Kick up golden Boca Chica sand dust plumes behind rear tires when driving off Highway 4!
   const yHwy = -68 + (ct.x + 40) * 0.25;
   const offRoad = Math.abs(ct.y - yHwy) > 6.5 || ct.x > 184;

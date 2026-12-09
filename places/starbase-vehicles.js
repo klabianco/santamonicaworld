@@ -1337,29 +1337,48 @@ function getCyberAssets(THREE) {
   return _cyberCache;
 }
 
-// 10-Iteration 1:1 Production Tesla Cybertruck (+X = front nose, 5.683 m L x 2.032 m W x 1.791 m H, 3.635 m wheelbase!)
-// Features:
-//  - True faceted 3D origami exoskeleton with dramatic inward cabin tumblehome (2.04 m beltline -> 1.44 m roof apex) & subtle V-prow nose
-//  - Flush coplanar continuous windshield + panoramic glass roof + iconic 4-foot driver-side Giga-Wiper
-//  - Tapered side cabin windows + crisp B-pillar + laser-cut stainless door/frunk panel seams
-//  - Raised triangular stainless sail pillars framing recessed 18-slat motorized Vault tonneau cover
-//  - 3-segment mitered trapezoidal matte-black fender flares, dark wheel-well tubs & full lower skid cladding
-//  - 20" 7-spoke geometric Cybertruck aero wheels on 35" Goodyear Territory RT tires (turning & spinning!)
-//  - Thin V-prow front LED DRL bar + recessed lower-bumper projector headlights + amber/red side markers + 3-zone rear LED lightbar
-//  - Sharp triangular matte-black side mirrors, Autopilot repeater cameras, recovery tow hooks & Texas CYBRTRK plate
+// 1:1 Showroom-Grade Production Tesla Cybertruck (+X = front nose, 5.683 m L x 2.032 m W x 1.791 m H, 3.635 m wheelbase!)
+// Grounded frame-by-frame in official Tesla Off-Road & Walkaround 4K footage:
+//  - True 3-facet flat-center + 45-deg chamfered front nose & 3-segment trapezoidal LED DRL lightbar
+//  - Sculpted faceted origami exoskeleton with dramatic tumblehome, crisp laser-cut door/frunk seams & subtle Foundation fender badge
+//  - True hollow cabin interior visible through semi-transparent tinted panoramic glass: white angular dash shelf, glowing 18.5" live touchscreen,
+//    live-turning angular squircle steering wheel, center vault console, twin bucket seats & rear bench + 4-foot driver Giga-Wiper
+//  - Clean unbroken monolithic stainless tailgate + upper matte-black trim cap w/ 3-zone red LED bar & dynamic white reverse lights
+//  - Bumper-recessed TEXAS CYBRTRK plate flanked by lower red DOT reflectors & tow-hitch cover
+//  - Sculptural 3D 7-spoke Cybertruck aero wheel covers with raised 3D paddle blades, heptagonal hub ring & interlocking 35" sidewall lugs
 export function buildCybertruck(THREE, steelMat, darkGlass, tireMat, withRefs = false) {
   const g = new THREE.Group();
   const assets = getCyberAssets(THREE);
 
-  // Materials tuned specifically for real Cybertruck flat-faceted cold-rolled stainless & satin black trim (zero harsh bloom blowout!)
+  // Materials tuned for realistic flat-faceted 30X brushed stainless, satin black armor trim & realistic semi-transparent automotive glass
   const trimMat = new THREE.MeshStandardMaterial({ color: 0x191d22, roughness: .84, metalness: .12 });
   const rubberMat = new THREE.MeshStandardMaterial({ color: 0x141619, roughness: .94, metalness: .04 });
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0x0e1822, roughness: .16, metalness: .56 });
-  const seamMat = new THREE.MeshStandardMaterial({ color: 0x262d36, roughness: .75, metalness: .35 });
+  const cabinDarkMat = new THREE.MeshStandardMaterial({ color: 0x1c2026, roughness: .88, metalness: .06 });
+  const cabinWhiteMat = new THREE.MeshStandardMaterial({ color: 0xdce2e8, roughness: .62, metalness: .05 });
+  const seatMat = new THREE.MeshStandardMaterial({ color: 0x262b33, roughness: .86, metalness: .05 });
+  const frontGlassMat = new THREE.MeshStandardMaterial({
+    color: 0x0d1822,
+    roughness: .18,
+    metalness: .45,
+    transparent: true,
+    opacity: .52,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const rearGlassMat = new THREE.MeshStandardMaterial({
+    color: 0x09111a,
+    roughness: .16,
+    metalness: .52,
+    transparent: true,
+    opacity: .80,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const seamMat = new THREE.MeshStandardMaterial({ color: 0x242b34, roughness: .76, metalness: .35 });
   const tonneauMat = new THREE.MeshStandardMaterial({ map: assets.tonneauTex, roughness: .72, metalness: .22 });
+  const spoke3dMat = new THREE.MeshStandardMaterial({ color: 0x262b33, roughness: .64, metalness: .22 });
 
-  // Helper to build crisp non-indexed flat-faceted 3D geometry with exact outward normals!
-  const makeFacetGeo = (quads) => {
+  const makeFacetGeoLocal = (quads) => {
     const pos = [], uvs = [];
     const pushTri = (a, b, c, ua, ub, uc) => {
       pos.push(...a, ...b, ...c);
@@ -1381,127 +1400,269 @@ export function buildCybertruck(THREE, steelMat, darkGlass, tireMat, withRefs = 
     return geo;
   };
 
-  // --- ITERATION 1: TRUE 3D FACETED ORIGAMI EXOSKELETON WITH DRAMATIC TUMBLEHOME & V-PROW ---
+  // --- 1. TRUE 3-FACET FRONT NOSE & ORIGAMI EXOSKELETON WITH HOLLOW WINDOW OPENINGS ---
   // Longitudinal stations: [xSide, xMid, yBot, zBot, yBelt, zBelt, yTop, zTop]
   const ST = [
-    [2.75, 2.84, .52, .91, .98, .96, .98, .92],   // S0: Front nose V-prow (DRL crease at y=.98)
-    [1.72, 1.76, .42, .95, 1.15, 1.015, 1.16, .89], // S1: Base of windshield / cowl (sharp shoulder 2.03 m wide)
-    [0.04, 0.04, .42, .96, 1.20, 1.02, 1.79, .72],  // S2: Sharp iconic roof apex (1.44 m wide crown -> 30 cm tumblehome!)
-    [-0.78, -0.78, .42, .96, 1.22, 1.015, 1.63, .75], // S3: C-pillar / start of Vault bed
-    [-2.82, -2.84, .52, .93, 1.23, .985, 1.23, .85],  // S4: Vertical stainless tailgate
+    [2.71, 2.84, .54, .92, .985, .96, .985, .92],   // S0: 3-facet trapezoidal front nose (flat center 1.16 m + angled cheeks!)
+    [1.72, 1.76, .42, .95, 1.15, 1.015, 1.16, .89], // S1: Windshield cowl base (sharp 2.03 m shoulder)
+    [0.04, 0.04, .42, .96, 1.20, 1.02, 1.79, .72],  // S2: Iconic roof apex (1.44 m wide crown -> dramatic 30 cm tumblehome!)
+    [-0.78, -0.78, .42, .96, 1.22, 1.015, 1.63, .75], // S3: C-pillar / Vault start
+    [-2.82, -2.84, .56, .93, 1.21, .985, 1.21, .85],  // S4: Monolithic vertical stainless tailgate
   ];
   const pt = (i, k, sgn) => {
     const s = ST[i];
     if (k === 'bot') return [s[0], s[2], sgn * s[3]];
     if (k === 'belt') return [s[0], s[4], sgn * s[5]];
     if (k === 'top') return [s[0], s[6], sgn * s[7]];
-    if (k === 'botM') return [s[1], s[2], 0];
-    if (k === 'beltM') return [s[1], s[4], 0];
-    if (k === 'topM') return [s[1], s[6], 0];
   };
-
-  const steelQuads = [];
-  for (let i = 0; i < ST.length - 1; i++) {
-    // Right side (+Z, outward normal +Z): lower flank (yBot -> yBelt)
-    steelQuads.push([pt(i + 1, 'bot', 1), pt(i, 'bot', 1), pt(i, 'belt', 1), pt(i + 1, 'belt', 1)]);
-    // Left side (-Z, outward normal -Z): lower flank (yBot -> yBelt)
-    steelQuads.push([pt(i, 'bot', -1), pt(i + 1, 'bot', -1), pt(i + 1, 'belt', -1), pt(i, 'belt', -1)]);
-    // Upper tapered cabin/sail cheeks (yBelt -> yTop, S1..S4)
-    if (i >= 1) {
-      steelQuads.push([pt(i + 1, 'belt', 1), pt(i, 'belt', 1), pt(i, 'top', 1), pt(i + 1, 'top', 1)]);
-      steelQuads.push([pt(i, 'belt', -1), pt(i + 1, 'belt', -1), pt(i + 1, 'top', -1), pt(i, 'top', -1)]);
-    }
-  }
-  // Front V-prow stainless frunk hood (2 crisp faceted planes meeting along centerline!)
-  steelQuads.push([pt(1, 'topM', 0), pt(1, 'top', 1), pt(0, 'top', 1), pt(0, 'topM', 0)]);
-  steelQuads.push([pt(0, 'topM', 0), pt(0, 'top', -1), pt(1, 'top', -1), pt(1, 'topM', 0)]);
-  // Front triangular shoulder transitions connecting S0.belt -> S1.belt -> S1.top -> S0.top
-  steelQuads.push([pt(1, 'belt', 1), pt(0, 'belt', 1), pt(0, 'top', 1), pt(1, 'top', 1)]);
-  steelQuads.push([pt(0, 'belt', -1), pt(1, 'belt', -1), pt(1, 'top', -1), pt(0, 'top', -1)]);
-  // Front V-prow stainless nose fascia (between DRL lightbar and front matte-black bumper, +X outward normal & horizontal brush UV!)
-  steelQuads.push([pt(0, 'beltM', 0), pt(0, 'belt', 1), pt(0, 'bot', 1), pt(0, 'botM', 0)]);
-  steelQuads.push([pt(0, 'belt', -1), pt(0, 'beltM', 0), pt(0, 'botM', 0), pt(0, 'bot', -1)]);
-  // Rear vertical stainless tailgate (S4.belt -> S4.bot, -X outward normal & horizontal brush UV!)
-  steelQuads.push([pt(4, 'belt', 1), pt(4, 'belt', -1), pt(4, 'bot', -1), pt(4, 'bot', 1)]);
-  // Raised stainless sail-pillar top bevels framing the recessed Vault tonneau cover (S3 -> S4)!
-  const sailIn = (i, sgn) => [ST[i][0], ST[i][6] - .01, sgn * (ST[i][7] - .09)];
-  const sailDrop = (i, sgn) => [ST[i][0], ST[i][6] - .07, sgn * (ST[i][7] - .09)];
-  steelQuads.push([pt(3, 'top', 1), sailIn(3, 1), sailIn(4, 1), pt(4, 'top', 1)]);
-  steelQuads.push([sailIn(3, -1), pt(3, 'top', -1), pt(4, 'top', -1), sailIn(4, -1)]);
-  // Inner vertical 6 cm sail-rail drops down to the recessed tonneau bed!
-  steelQuads.push([sailIn(3, 1), sailDrop(3, 1), sailDrop(4, 1), sailIn(4, 1)]);
-  steelQuads.push([sailDrop(3, -1), sailIn(3, -1), sailIn(4, -1), sailDrop(4, -1)]);
-
-  const bodyMesh = new THREE.Mesh(makeFacetGeo(steelQuads), steelMat);
-  bodyMesh.castShadow = true;
-  bodyMesh.receiveShadow = true;
-  g.add(bodyMesh);
-
-  // Solid matte-black underbody belly pan (so low angles never see hollow underside!)
-  const belly = new THREE.Mesh(new THREE.BoxGeometry(5.36, .10, 1.76), rubberMat);
-  belly.position.set(0, .42, 0); g.add(belly);
-
-  // --- ITERATION 2: FLUSH CONTINUOUS WINDSHIELD, PANORAMIC GLASS ROOF, TAPERED SIDE WINDOWS & 4-FT GIGA-WIPER ---
-  const glassQuads = [];
-  // Continuous coplanar windshield (S1.top -> S2.top, lifted +0.008 m cleanly above cowl seam)
-  const wLift = .008;
-  glassQuads.push([
-    [ST[2][0], ST[2][6] + wLift, -ST[2][7] + .02],
-    [ST[2][0], ST[2][6] + wLift, ST[2][7] - .02],
-    [ST[1][0] + .02, ST[1][6] + wLift, ST[1][7] - .02],
-    [ST[1][0] + .02, ST[1][6] + wLift, -ST[1][7] + .02],
-  ]);
-  // Flush panoramic glass roof (S2.top -> S3.top)
-  glassQuads.push([
-    [ST[3][0], ST[3][6] + wLift, -ST[3][7] + .03],
-    [ST[3][0], ST[3][6] + wLift, ST[3][7] - .03],
-    [ST[2][0], ST[2][6] + wLift, ST[2][7] - .03],
-    [ST[2][0], ST[2][6] + wLift, -ST[2][7] + .03],
-  ]);
-  // Tapered coplanar side cabin windows on BOTH flanks (interpolated strictly on the upper cabin sloped plane + 0.014 m outward!)
-  const cabinPt = (x, fracY, sgn, off = .014) => {
+  // Interpolate cleanly on the sloped upper cabin side plane (S1 -> S2 -> S3)
+  const cabinPt = (x, fracY, sgn, off = 0) => {
     const seg = x >= ST[2][0] ? [ST[1], ST[2]] : [ST[2], ST[3]];
     const u = Math.max(0, Math.min(1, (x - seg[0][0]) / (seg[1][0] - seg[0][0])));
     const yB = seg[0][4] + (seg[1][4] - seg[0][4]) * u;
     const zB = seg[0][5] + (seg[1][5] - seg[0][5]) * u;
     const yT = seg[0][6] + (seg[1][6] - seg[0][6]) * u;
     const zT = seg[0][7] + (seg[1][7] - seg[0][7]) * u;
-    const y = yB + (yT - yB) * fracY;
-    const z = zB + (zT - zB) * fracY;
-    // Outward normal of sloped side cheek is approx (0, 0.42, sgn * 0.91)
-    return [x, y + off * .42, sgn * (z + off * .91)];
+    return [x, yB + (yT - yB) * fracY + off * .42, sgn * (zB + (zT - zB) * fracY + off * .91)];
+  };
+
+  const steelQuads = [];
+  for (let i = 0; i < ST.length - 1; i++) {
+    // Lower vertical/tapered stainless flanks (yBot -> yBelt) on both sides
+    steelQuads.push([pt(i + 1, 'bot', 1), pt(i, 'bot', 1), pt(i, 'belt', 1), pt(i + 1, 'belt', 1)]);
+    steelQuads.push([pt(i, 'bot', -1), pt(i + 1, 'bot', -1), pt(i + 1, 'belt', -1), pt(i, 'belt', -1)]);
+  }
+  // Solid rear stainless sail pillars (S3 -> S4) on both sides
+  steelQuads.push([pt(4, 'belt', 1), pt(3, 'belt', 1), pt(3, 'top', 1), pt(4, 'top', 1)]);
+  steelQuads.push([pt(3, 'belt', -1), pt(4, 'belt', -1), pt(4, 'top', -1), pt(3, 'top', -1)]);
+  // Hollow stainless window-frame pillars (S1 -> S2 -> S3) so the real 3D Cybertruck cabin is visible through the side glass!
+  const pushSideQuad = (pA, pB, pC, pD, sgn) => {
+    if (sgn > 0) steelQuads.push([pB, pA, pD, pC]);
+    else steelQuads.push([pA, pB, pC, pD]);
   };
   for (const sgn of [-1, 1]) {
-    // Front door trapezoidal window + tiny front quarter window
-    const f0 = cabinPt(1.52, .12, sgn), f1 = cabinPt(0.06, .12, sgn), f2 = cabinPt(0.06, .89, sgn), f3 = cabinPt(1.24, .84, sgn);
-    // Rear door trapezoidal window
-    const r0 = cabinPt(-0.04, .12, sgn), r1 = cabinPt(-0.76, .14, sgn), r2 = cabinPt(-0.76, .86, sgn), r3 = cabinPt(-0.04, .89, sgn);
-    if (sgn > 0) {
-      glassQuads.push([f1, f0, f3, f2], [r1, r0, r3, r2]);
-    } else {
-      glassQuads.push([f0, f1, f2, f3], [r0, r1, r2, r3]);
+    // Lower stainless window sill strip (fracY 0 -> 0.13) along front & rear doors
+    pushSideQuad(cabinPt(1.72, 0, sgn), cabinPt(0.04, 0, sgn), cabinPt(0.04, .13, sgn), cabinPt(1.72, .13, sgn), sgn);
+    pushSideQuad(cabinPt(0.04, 0, sgn), cabinPt(-0.78, 0, sgn), cabinPt(-0.78, .13, sgn), cabinPt(0.04, .13, sgn), sgn);
+    // Upper stainless A-pillar & roof cantrail frame strip (fracY 0.87 -> 1.0)
+    pushSideQuad(cabinPt(1.72, .87, sgn), cabinPt(0.04, .87, sgn), cabinPt(0.04, 1, sgn), cabinPt(1.72, 1, sgn), sgn);
+    pushSideQuad(cabinPt(0.04, .87, sgn), cabinPt(-0.78, .87, sgn), cabinPt(-0.78, 1, sgn), cabinPt(0.04, 1, sgn), sgn);
+    // Front A-pillar mirror gusset (x 1.72 -> 1.48) + Rear C-pillar edge (x -0.73 -> -0.78)
+    pushSideQuad(cabinPt(1.72, .13, sgn), cabinPt(1.48, .13, sgn), cabinPt(1.30, .87, sgn), cabinPt(1.72, .87, sgn), sgn);
+    pushSideQuad(cabinPt(-0.73, .13, sgn), cabinPt(-0.78, .13, sgn), cabinPt(-0.78, .87, sgn), cabinPt(-0.73, .87, sgn), sgn);
+  }
+
+  // True 3-Facet Production Front Nose (wide flat 1.16 m center + two angled 45-deg corner cheeks, matching wk_07.jpg & or_10.jpg!)
+  const nBotL = [2.71, .54, -.92], nBotCL = [2.84, .54, -.58], nBotCR = [2.84, .54, .58], nBotR = [2.71, .54, .92];
+  const nBltL = [2.71, .985, -.96], nBltCL = [2.84, .985, -.58], nBltCR = [2.84, .985, .58], nBltR = [2.71, .985, .96];
+  const hCowlL = [1.72, 1.16, -.89], hCowlCL = [1.75, 1.16, -.58], hCowlCR = [1.75, 1.16, .58], hCowlR = [1.72, 1.16, .89];
+  // Front vertical stainless nose (3 crisp facets, +X outward normal & horizontal brush UV!)
+  steelQuads.push([nBltCL, nBltCR, nBotCR, nBotCL]); // Wide flat center stainless nose
+  steelQuads.push([nBltCR, nBltR, nBotR, nBotCR]);   // Right angled nose cheek
+  steelQuads.push([nBltL, nBltCL, nBotCL, nBotL]);   // Left angled nose cheek
+  // Frunk stainless hood (3 crisp facets transitioning cleanly to the cowl!)
+  steelQuads.push([hCowlCL, hCowlCR, nBltCR, nBltCL]);
+  steelQuads.push([hCowlCR, hCowlR, nBltR, nBltCR]);
+  steelQuads.push([hCowlL, hCowlCL, nBltCL, nBltL]);
+  // Front fender top shoulders connecting S0.belt -> S1.belt -> S1.top cleanly (outward +Y/+X)
+  steelQuads.push([pt(1, 'belt', 1), nBltR, hCowlR]);
+  steelQuads.push([nBltL, pt(1, 'belt', -1), hCowlL]);
+
+  // Clean monolithic vertical stainless tailgate (S4.belt -> S4.bot, -X outward normal & horizontal brush UV!)
+  steelQuads.push([pt(4, 'belt', 1), pt(4, 'belt', -1), pt(4, 'bot', -1), pt(4, 'bot', 1)]);
+  // Raised stainless sail-pillar top bevels & inner 6 cm vertical drops framing the recessed Vault tonneau cover!
+  const sailIn = (i, sgn) => [ST[i][0], ST[i][6] - .01, sgn * (ST[i][7] - .09)];
+  const sailDrop = (i, sgn) => [ST[i][0], ST[i][6] - .07, sgn * (ST[i][7] - .09)];
+  steelQuads.push([pt(3, 'top', 1), sailIn(3, 1), sailIn(4, 1), pt(4, 'top', 1)]);
+  steelQuads.push([sailIn(3, -1), pt(3, 'top', -1), pt(4, 'top', -1), sailIn(4, -1)]);
+  steelQuads.push([sailIn(3, 1), sailDrop(3, 1), sailDrop(4, 1), sailIn(4, 1)]);
+  steelQuads.push([sailDrop(3, -1), sailIn(3, -1), sailIn(4, -1), sailDrop(4, -1)]);
+
+  const bodyMesh = new THREE.Mesh(makeFacetGeoLocal(steelQuads), steelMat);
+  bodyMesh.castShadow = true;
+  bodyMesh.receiveShadow = true;
+  g.add(bodyMesh);
+
+  // Solid matte-black underbody armor belly pan & rear cabin bulkhead wall
+  const belly = new THREE.Mesh(new THREE.BoxGeometry(5.36, .10, 1.76), rubberMat);
+  belly.position.set(0, .43, 0); g.add(belly);
+  const rearWall = new THREE.Mesh(new THREE.BoxGeometry(.08, .92, 1.56), cabinDarkMat);
+  rearWall.position.set(-.82, 1.06, 0); g.add(rearWall);
+
+  // --- 2. REAL 3D CYBERTRUCK CABIN INTERIOR (VISIBLE THROUGH TINTED GLASS & IN FIRST-PERSON COCKPIT VIEW!) ---
+  const cabinG = new THREE.Group();
+  // Dark interior floor carpet & lower door inner trim panels
+  const cFloor = new THREE.Mesh(new THREE.BoxGeometry(2.35, .06, 1.66), cabinDarkMat);
+  cFloor.position.set(.38, .54, 0); cabinG.add(cFloor);
+  for (const sgn of [-1, 1]) {
+    const dInner = new THREE.Mesh(new THREE.BoxGeometry(2.25, .64, .06), cabinDarkMat);
+    dInner.position.set(.36, .86, sgn * .88); cabinG.add(dInner);
+    const dWhite = new THREE.Mesh(new THREE.BoxGeometry(1.95, .07, .07), cabinWhiteMat);
+    dWhite.position.set(.34, 1.12, sgn * .85); cabinG.add(dWhite);
+  }
+  // Iconic massive angular Cybertruck dashboard: dark anti-glare upper deck + bright-white architectural front shelf (wk_09.jpg!)
+  const dashUpper = new THREE.Mesh(new THREE.BoxGeometry(.76, .06, 1.64), cabinDarkMat);
+  dashUpper.position.set(1.30, 1.11, 0); dashUpper.rotation.z = -.10; cabinG.add(dashUpper);
+  const dashWhite = new THREE.Mesh(new THREE.BoxGeometry(.32, .095, 1.62), cabinWhiteMat);
+  dashWhite.position.set(.98, 1.04, 0); cabinG.add(dashWhite);
+  const dashLower = new THREE.Mesh(new THREE.BoxGeometry(.36, .26, 1.58), cabinDarkMat);
+  dashLower.position.set(1.06, .86, 0); cabinG.add(dashLower);
+  // Subtle wrap-around interior ambient LED dash lightbar (glows softly at night!)
+  const ambLedMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd });
+  const ambStrip = new THREE.Mesh(new THREE.BoxGeometry(.022, .014, 1.56), ambLedMat);
+  ambStrip.position.set(.83, 1.08, 0); cabinG.add(ambStrip);
+
+  // Giant 18.5" Floating Center Landscape Tesla Touchscreen (live-updating MPH / Gear / Starbase nav when drivable!)
+  const scrCv = document.createElement('canvas');
+  scrCv.width = 256; scrCv.height = 144;
+  const scrCtx = scrCv.getContext('2d');
+  const scrTex = new THREE.CanvasTexture(scrCv);
+  scrTex.colorSpace = THREE.SRGBColorSpace;
+  const updateScreen = (mph = 0, gear = 'P') => {
+    scrCtx.fillStyle = '#090d14'; scrCtx.fillRect(0, 0, 256, 144);
+    // Left vehicle driving pane (Tesla UI style)
+    scrCtx.fillStyle = '#111824'; scrCtx.fillRect(4, 4, 96, 136);
+    scrCtx.fillStyle = '#f8fafc'; scrCtx.font = '800 34px "Helvetica Neue", Arial, sans-serif'; scrCtx.textAlign = 'center';
+    scrCtx.fillText(String(Math.round(mph)), 52, 46);
+    scrCtx.fillStyle = '#94a3b8'; scrCtx.font = '700 10px Arial, sans-serif';
+    scrCtx.fillText('MPH', 52, 60);
+    // Gear strip (P R N D)
+    scrCtx.font = '800 11px monospace';
+    for (const [gi, gl] of ['P', 'R', 'N', 'D'].entries()) {
+      scrCtx.fillStyle = gl === gear ? '#38bdf8' : '#475569';
+      scrCtx.fillText(gl, 22 + gi * 20, 78);
+    }
+    // Minimal Cybertruck top-down silhouette icon on screen
+    scrCtx.strokeStyle = '#cbd5e1'; scrCtx.lineWidth = 2;
+    scrCtx.strokeRect(38, 92, 28, 38);
+    scrCtx.fillStyle = '#38bdf8'; scrCtx.fillRect(42, 95, 20, 4);
+    // Right Starbase Highway 4 dark navigation map pane
+    scrCtx.fillStyle = '#0f1722'; scrCtx.fillRect(104, 4, 148, 136);
+    scrCtx.strokeStyle = '#334155'; scrCtx.lineWidth = 5;
+    scrCtx.beginPath(); scrCtx.moveTo(112, 118); scrCtx.lineTo(244, 62); scrCtx.stroke();
+    scrCtx.strokeStyle = '#38bdf8'; scrCtx.lineWidth = 2.5;
+    scrCtx.beginPath(); scrCtx.moveTo(136, 108); scrCtx.lineTo(228, 69); scrCtx.stroke();
+    scrCtx.fillStyle = '#f8fafc'; scrCtx.font = '700 10px Arial, sans-serif'; scrCtx.textAlign = 'left';
+    scrCtx.fillText('STARBASE · HWY 4', 112, 22);
+    scrCtx.fillStyle = '#4ade80'; scrCtx.font = '700 9px monospace';
+    scrCtx.fillText('94%  ·  318 MI', 112, 132);
+    scrTex.needsUpdate = true;
+  };
+  updateScreen(0, 'P');
+  // Giant 18.5" Floating Center Landscape Tesla Touchscreen (tilted cleanly toward driver, coplanar face!)
+  const scrPed = new THREE.Mesh(new THREE.BoxGeometry(.09, .14, .09), cabinDarkMat);
+  scrPed.position.set(.85, 1.09, 0); cabinG.add(scrPed);
+  const scrBezel = new THREE.Mesh(new THREE.BoxGeometry(.022, .225, .39), trimMat);
+  scrBezel.position.set(.78, 1.21, 0); scrBezel.rotation.z = -.18;
+  const scrFace = new THREE.Mesh(new THREE.PlaneGeometry(.36, .20), new THREE.MeshBasicMaterial({ map: scrTex }));
+  scrFace.position.set(-.013, 0, 0); scrFace.rotation.y = -Math.PI / 2;
+  scrBezel.add(scrFace);
+  cabinG.add(scrBezel);
+
+  // Sculpted matte-black center console vault + dual wireless phone chargers
+  const consoleBox = new THREE.Mesh(new THREE.BoxGeometry(.84, .34, .32), cabinDarkMat);
+  consoleBox.position.set(.32, .74, 0); cabinG.add(consoleBox);
+  const phonePad = new THREE.Mesh(new THREE.BoxGeometry(.22, .03, .26), trimMat);
+  phonePad.position.set(.68, .92, 0); phonePad.rotation.z = .32; cabinG.add(phonePad);
+
+  // Iconic Closed Octagonal Flat-Top / Flat-Bottom Cybertruck Squircle Steering Wheel (spins purely around tilted column axis!)
+  const steerCol = new THREE.Mesh(new THREE.CylinderGeometry(.042, .052, .30, 8), cabinDarkMat);
+  steerCol.rotation.z = Math.PI / 2 - .24;
+  steerCol.position.set(.83, 1.13, -.41); cabinG.add(steerCol);
+  const steerPivot = new THREE.Group();
+  steerPivot.position.set(.68, 1.17, -.41);
+  steerPivot.rotation.z = -.24;
+  const steerWheel = new THREE.Group();
+  const swHub = new THREE.Mesh(new THREE.BoxGeometry(.044, .088, .122), cabinDarkMat);
+  steerWheel.add(swHub);
+  const swLogo = new THREE.Mesh(new THREE.BoxGeometry(.008, .012, .052), cabinWhiteMat);
+  swLogo.position.set(-.024, .006, 0); steerWheel.add(swLogo);
+  // Closed seamless squircle rim (top, bottom, left, right + 4 beveled 45-deg corner bridges + 3 spokes!)
+  const rimT = new THREE.Mesh(new THREE.BoxGeometry(.026, .026, .20), trimMat); rimT.position.set(0, .112, 0); steerWheel.add(rimT);
+  const rimB = new THREE.Mesh(new THREE.BoxGeometry(.026, .026, .20), trimMat); rimB.position.set(0, -.112, 0); steerWheel.add(rimB);
+  const spkB = new THREE.Mesh(new THREE.BoxGeometry(.024, .072, .036), trimMat); spkB.position.set(.004, -.072, 0); steerWheel.add(spkB);
+  for (const sgn of [-1, 1]) {
+    const rimS = new THREE.Mesh(new THREE.BoxGeometry(.026, .145, .028), trimMat); rimS.position.set(0, 0, sgn * .145); steerWheel.add(rimS);
+    const spk = new THREE.Mesh(new THREE.BoxGeometry(.024, .028, .125), trimMat); spk.position.set(.004, -.016, sgn * .085); steerWheel.add(spk);
+    for (const sy of [-1, 1]) {
+      const bevel = new THREE.Mesh(new THREE.BoxGeometry(.026, .026, .078), trimMat);
+      bevel.position.set(0, sy * .092, sgn * .122);
+      bevel.rotation.x = sy * sgn * .74;
+      steerWheel.add(bevel);
     }
   }
-  const glassMesh = new THREE.Mesh(makeFacetGeo(glassQuads), glassMat);
-  g.add(glassMesh);
+  steerPivot.add(steerWheel);
+  cabinG.add(steerPivot);
 
-  // Crisp black A-pillar & B-pillar trim strips + iconic 4-foot single GIGA-WIPER resting clearly above driver-side (-Z) windshield glass!
+  // Twin Sculpted Front Bucket Seats + Rear Bench Seats (dark charcoal with crisp white Cybertruck shoulder accents!)
+  const addSeat = (sx, sz, isRear = false) => {
+    const base = new THREE.Mesh(new THREE.BoxGeometry(.46, .12, isRear ? 1.38 : .48), seatMat);
+    base.position.set(sx + .08, .66, sz); cabinG.add(base);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(.12, .56, isRear ? 1.38 : .46), seatMat);
+    back.position.set(sx - .14, .98, sz); back.rotation.z = .22; cabinG.add(back);
+    if (!isRear) {
+      const shld = new THREE.Mesh(new THREE.BoxGeometry(.13, .12, .44), cabinWhiteMat);
+      shld.position.set(sx - .19, 1.22, sz); shld.rotation.z = .22; cabinG.add(shld);
+      const hrest = new THREE.Mesh(new THREE.BoxGeometry(.09, .18, .22), seatMat);
+      hrest.position.set(sx - .22, 1.37, sz); hrest.rotation.z = .12; cabinG.add(hrest);
+    } else {
+      for (const hz of [-.44, 0, .44]) {
+        const hr = new THREE.Mesh(new THREE.BoxGeometry(.08, .15, .20), seatMat);
+        hr.position.set(sx - .20, 1.32, hz); cabinG.add(hr);
+      }
+    }
+  };
+  addSeat(.12, -.42, false);
+  addSeat(.12, .42, false);
+  addSeat(-.52, 0, true);
+  // Rear-view mirror suspended from top center of windshield
+  const rvMir = new THREE.Mesh(new THREE.BoxGeometry(.03, .065, .22), trimMat);
+  rvMir.position.set(.46, 1.56, 0); cabinG.add(rvMir);
+  g.add(cabinG);
+
+  // --- 3. SEMI-TRANSPARENT TINTED PANORAMIC WINDSHIELD, PRIVACY REAR GLASS, SIDE WINDOWS & 4-FT GIGA-WIPER ---
+  const frontGlassQuads = [];
+  const rearGlassQuads = [];
+  const wLift = .008;
+  // Continuous coplanar windshield (S1.top -> S2.top, light solar tint!)
+  frontGlassQuads.push([
+    [ST[2][0], ST[2][6] + wLift, -ST[2][7] + .02],
+    [ST[2][0], ST[2][6] + wLift, ST[2][7] - .02],
+    [ST[1][0] + .02, ST[1][6] + wLift, ST[1][7] - .02],
+    [ST[1][0] + .02, ST[1][6] + wLift, -ST[1][7] + .02],
+  ]);
+  // Flush panoramic glass roof (S2.top -> S3.top, deeper privacy tint!)
+  rearGlassQuads.push([
+    [ST[3][0], ST[3][6] + wLift, -ST[3][7] + .03],
+    [ST[3][0], ST[3][6] + wLift, ST[3][7] - .03],
+    [ST[2][0], ST[2][6] + wLift, ST[2][7] - .03],
+    [ST[2][0], ST[2][6] + wLift, -ST[2][7] + .03],
+  ]);
+  // Tapered coplanar side cabin windows seated cleanly inside our hollow stainless window frames!
+  for (const sgn of [-1, 1]) {
+    const f0 = cabinPt(1.49, .12, sgn, .006), f1 = cabinPt(0.05, .12, sgn, .006), f2 = cabinPt(0.05, .88, sgn, .006), f3 = cabinPt(1.30, .88, sgn, .006);
+    const r0 = cabinPt(-0.04, .12, sgn, .006), r1 = cabinPt(-0.74, .12, sgn, .006), r2 = cabinPt(-0.74, .88, sgn, .006), r3 = cabinPt(-0.04, .88, sgn, .006);
+    if (sgn > 0) { frontGlassQuads.push([f1, f0, f3, f2]); rearGlassQuads.push([r1, r0, r3, r2]); }
+    else { frontGlassQuads.push([f0, f1, f2, f3]); rearGlassQuads.push([r0, r1, r2, r3]); }
+  }
+  const fGlassMesh = new THREE.Mesh(makeFacetGeoLocal(frontGlassQuads), frontGlassMat);
+  fGlassMesh.renderOrder = 4; g.add(fGlassMesh);
+  const rGlassMesh = new THREE.Mesh(makeFacetGeoLocal(rearGlassQuads), rearGlassMat);
+  rGlassMesh.renderOrder = 4; g.add(rGlassMesh);
+
+  // Iconic 4-foot single GIGA-WIPER resting cleanly above driver-side (-Z) windshield glass!
   const wPitch = Math.atan2(ST[2][6] - ST[1][6], ST[1][0] - ST[2][0]);
   const wiperBase = new THREE.Mesh(new THREE.BoxGeometry(.16, .06, .09), trimMat);
-  wiperBase.position.set(1.62, 1.22, -.82);
-  g.add(wiperBase);
+  wiperBase.position.set(1.62, 1.22, -.82); g.add(wiperBase);
   const wiper = new THREE.Mesh(new THREE.BoxGeometry(1.48, .052, .048), trimMat);
-  wiper.position.set(.94, 1.495, -.74);
-  wiper.rotation.set(0, .10, -wPitch);
-  g.add(wiper);
-  // Subtle black cabin B-pillar divider & ultra-crisp laser-cut stainless door/panel seam hairlines on both flanks!
+  wiper.position.set(.94, 1.495, -.74); wiper.rotation.set(0, .10, -wPitch); g.add(wiper);
+
+  // Matte-black structural B-pillar divider, laser-cut door seams & Autopilot fender repeater cameras
   for (const sgn of [-1, 1]) {
-    // B-pillar matte-black structural divider between front & rear side windows
-    const bp0 = cabinPt(0.06, .10, sgn, .016), bp1 = cabinPt(-0.04, .10, sgn, .016), bp2 = cabinPt(-0.04, .91, sgn, .016), bp3 = cabinPt(0.06, .91, sgn, .016);
-    const bpGeo = makeFacetGeo([sgn > 0 ? [bp1, bp0, bp3, bp2] : [bp0, bp1, bp2, bp3]]);
-    g.add(new THREE.Mesh(bpGeo, trimMat));
-    // Hairline flush vertical door panel seams on lower stainless flanks (interpolated strictly on flank plane +0.004 m!)
-    for (const sx of [1.24, 0.02, -0.92]) {
+    const bp0 = cabinPt(0.06, .11, sgn, .012), bp1 = cabinPt(-0.05, .11, sgn, .012), bp2 = cabinPt(-0.05, .89, sgn, .012), bp3 = cabinPt(0.06, .89, sgn, .012);
+    g.add(new THREE.Mesh(makeFacetGeoLocal([sgn > 0 ? [bp1, bp0, bp3, bp2] : [bp0, bp1, bp2, bp3]]), trimMat));
+    // Crisp flush laser-cut vertical door panel seams (front fender/door, B-pillar, rear door/bedside)
+    for (const sx of [1.24, 0.01, -0.92]) {
       const seg = sx >= ST[2][0] ? [ST[1], ST[2]] : (sx >= ST[3][0] ? [ST[2], ST[3]] : [ST[3], ST[4]]);
       const u = Math.max(0, Math.min(1, (sx - seg[0][0]) / (seg[1][0] - seg[0][0])));
       const zMid = ((seg[0][3] + seg[0][5]) * .5) + (((seg[1][3] + seg[1][5]) * .5) - ((seg[0][3] + seg[0][5]) * .5)) * u;
@@ -1510,82 +1671,80 @@ export function buildCybertruck(THREE, steelMat, darkGlass, tireMat, withRefs = 
       seam.rotation.x = sgn * -.08;
       g.add(seam);
     }
-    // Tesla Autopilot / FSD front fender repeater camera pod!
+    // Tesla Autopilot / FSD front fender repeater camera pod
     const camPod = new THREE.Mesh(new THREE.BoxGeometry(.15, .05, .04), trimMat);
-    camPod.position.set(1.36, 1.02, sgn * 1.015);
-    g.add(camPod);
+    camPod.position.set(1.36, 1.02, sgn * 1.015); g.add(camPod);
   }
 
-  // --- ITERATION 3: RECESSED 18-SLAT MOTORIZED VAULT TONNEAU COVER & TAILGATE LICENSE PLATE ---
-  const tonneauQuads = [[
-    sailDrop(4, -1),
-    sailDrop(4, 1),
-    sailDrop(3, 1),
-    sailDrop(3, -1),
-  ]];
-  const tonneauMesh = new THREE.Mesh(makeFacetGeo(tonneauQuads), tonneauMat);
-  g.add(tonneauMesh);
-  // Black rear header trim bar between panoramic glass roof & Vault tonneau
+  // --- 4. RECESSED 18-SLAT TRANSVERSE VAULT TONNEAU COVER & UPPER TAILGATE TRIM CAP ---
+  const tonneauQuads = [[sailDrop(4, -1), sailDrop(4, 1), sailDrop(3, 1), sailDrop(3, -1)]];
+  g.add(new THREE.Mesh(makeFacetGeoLocal(tonneauQuads), tonneauMat));
   const hdr = new THREE.Mesh(new THREE.BoxGeometry(.08, .06, 1.44), trimMat);
   hdr.position.set(-.78, 1.61, 0); g.add(hdr);
+  // Sleek matte-black upper tailgate lip cap (matches or_04.jpg!)
+  const tgCap = new THREE.Mesh(new THREE.BoxGeometry(.12, .055, 1.96), trimMat);
+  tgCap.position.set(-2.80, 1.225, 0); g.add(tgCap);
 
-  // --- ITERATION 4: AUTHENTIC 3-SEGMENT MITERED TRAPEZOIDAL FENDER FLARES, WHEEL WELLS & LOWER CLADDING ---
-  // Sculpted flush V-prow matte-black front bumper + lower angled skid plate + dual recovery tow hooks!
-  const fBumpCtr = new THREE.Mesh(new THREE.BoxGeometry(.22, .25, 1.32), trimMat);
-  fBumpCtr.position.set(2.76, .495, 0); g.add(fBumpCtr);
+  // --- 5. SCULPTED 3-FACET TRAPEZOIDAL FRONT BUMPER, BUMPER-MOUNTED REAR PLATE & TRAPEZOIDAL FLARES ---
+  // Flush seamless 3-facet trapezoidal matte-black front bumper (wk_07.jpg!)
+  const fBumpCtr = new THREE.Mesh(new THREE.BoxGeometry(.22, .24, 1.24), trimMat);
+  fBumpCtr.position.set(2.76, .49, 0); g.add(fBumpCtr);
   for (const sgn of [-1, 1]) {
-    const fCheek = new THREE.Mesh(new THREE.BoxGeometry(.22, .25, .64), trimMat);
-    fCheek.position.set(2.71, .495, sgn * .71);
-    fCheek.rotation.y = -sgn * .13;
+    const fCheek = new THREE.Mesh(new THREE.BoxGeometry(.20, .24, .44), trimMat);
+    fCheek.position.set(2.69, .49, sgn * .74);
+    fCheek.rotation.y = -sgn * .34;
     g.add(fCheek);
   }
   const fIntake = new THREE.Mesh(new THREE.BoxGeometry(.05, .10, 1.12), rubberMat);
-  fIntake.position.set(2.85, .48, 0); g.add(fIntake);
-  const fSkid = new THREE.Mesh(new THREE.BoxGeometry(.34, .14, 1.56), trimMat);
-  fSkid.position.set(2.58, .36, 0); fSkid.rotation.z = -.45; g.add(fSkid);
+  fIntake.position.set(2.86, .47, 0); g.add(fIntake);
+  // Tiny front bumper parking camera lens
+  const fCam = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, .03, 8), rubberMat);
+  fCam.rotation.z = Math.PI / 2; fCam.position.set(2.885, .56, 0); g.add(fCam);
+  const fSkid = new THREE.Mesh(new THREE.BoxGeometry(.36, .14, 1.56), trimMat);
+  fSkid.position.set(2.58, .35, 0); fSkid.rotation.z = -.45; g.add(fSkid);
   for (const tz of [-.48, .48]) {
     const hook = new THREE.Mesh(new THREE.BoxGeometry(.14, .055, .085), trimMat);
-    hook.position.set(2.85, .44, tz); g.add(hook);
+    hook.position.set(2.86, .43, tz); g.add(hook);
   }
-  // Rear matte-black stepped bumper + lower diffuser + hitch cover + crisp recessed TX CYBRTRK plate on stainless tailgate!
-  const rBump = new THREE.Mesh(new THREE.BoxGeometry(.22, .26, 1.98), trimMat);
-  rBump.position.set(-2.79, .50, 0); g.add(rBump);
-  const rHitch = new THREE.Mesh(new THREE.BoxGeometry(.05, .14, .34), rubberMat);
-  rHitch.position.set(-2.89, .48, 0); g.add(rHitch);
-  const rSkid = new THREE.Mesh(new THREE.BoxGeometry(.26, .14, 1.70), trimMat);
-  rSkid.position.set(-2.66, .37, 0); rSkid.rotation.z = .38; g.add(rSkid);
-  const platePocket = new THREE.Mesh(new THREE.BoxGeometry(.04, .21, .42), trimMat);
-  platePocket.position.set(-2.835, .74, 0); g.add(platePocket);
-  const plateMesh = new THREE.Mesh(new THREE.PlaneGeometry(.34, .17), new THREE.MeshBasicMaterial({ map: assets.plateTex }));
-  plateMesh.position.set(-2.86, .74, 0); plateMesh.rotation.y = -Math.PI / 2; g.add(plateMesh);
-  // Subtle matte-black tailgate backup camera bezel tucked right under rear taillight bar
-  const rCam = new THREE.Mesh(new THREE.BoxGeometry(.04, .04, .12), trimMat);
-  rCam.position.set(-2.84, 1.11, 0); g.add(rCam);
 
-  // Full-length matte-black rocker cladding + 3-segment angular trapezoidal wheel-arch flares + dark recessed wheel wells!
+  // Rear matte-black stepped bumper with REAL PRODUCTION BUMPER-RECESSED TEXAS CYBRTRK PLATE + Lower Red Reflectors (or_04.jpg!)
+  const rBump = new THREE.Mesh(new THREE.BoxGeometry(.24, .30, 1.98), trimMat);
+  rBump.position.set(-2.79, .49, 0); g.add(rBump);
+  const rSkid = new THREE.Mesh(new THREE.BoxGeometry(.26, .14, 1.70), trimMat);
+  rSkid.position.set(-2.66, .35, 0); rSkid.rotation.z = .38; g.add(rSkid);
+  // License plate recessed cleanly DOWN IN THE REAR BUMPER (leaving the stainless tailgate 100% clean & monolithic!)
+  const platePocket = new THREE.Mesh(new THREE.BoxGeometry(.04, .21, .42), rubberMat);
+  platePocket.position.set(-2.90, .50, 0); g.add(platePocket);
+  const plateMesh = new THREE.Mesh(new THREE.PlaneGeometry(.34, .17), new THREE.MeshBasicMaterial({ map: assets.plateTex }));
+  plateMesh.position.set(-2.922, .50, 0); plateMesh.rotation.y = -Math.PI / 2; g.add(plateMesh);
+  // Crisp red lower-bumper DOT reflector strips flanking the rear plate (or_04.jpg!)
+  const reflMat = new THREE.MeshBasicMaterial({ color: 0xcc1c1c });
+  for (const sgn of [-1, 1]) {
+    const refl = new THREE.Mesh(new THREE.BoxGeometry(.02, .035, .28), reflMat);
+    refl.position.set(-2.915, .56, sgn * .72); g.add(refl);
+  }
+  // Tiny centered backup camera bezel tucked right under rear taillight bar
+  const rCam = new THREE.Mesh(new THREE.BoxGeometry(.04, .038, .11), trimMat);
+  rCam.position.set(-2.84, 1.15, 0); g.add(rCam);
+
+  // Full-length matte-black rocker cladding + 3-segment mitered trapezoidal wheel-arch flares + dark recessed wheel wells!
   for (const sgn of [-1, 1]) {
     const cz = sgn * 1.00;
-    // Center rocker sill between wheel arches
     const midSill = new THREE.Mesh(new THREE.BoxGeometry(2.44, .16, .12), trimMat);
     midSill.position.set(0.03, .44, cz); g.add(midSill);
-    // Front & rear lower bumper-to-arch rocker corners
     const fSill = new THREE.Mesh(new THREE.BoxGeometry(.44, .16, .12), trimMat);
     fSill.position.set(2.58, .46, cz); g.add(fSill);
     const rSill = new THREE.Mesh(new THREE.BoxGeometry(.52, .16, .12), trimMat);
     rSill.position.set(-2.54, .46, cz); g.add(rSill);
-
     for (const [wx, isFront] of [[1.84, true], [-1.78, false]]) {
-      // Dark recessed inner wheel-well housing so body steel never clips through spinning tires!
       const tub = new THREE.Mesh(new THREE.BoxGeometry(1.14, .56, .34), rubberMat);
       tub.position.set(wx, .64, sgn * .83); g.add(tub);
-      // True 3-segment mitered angular trapezoidal Cybertruck fender flare!
       const topBar = new THREE.Mesh(new THREE.BoxGeometry(.64, .12, .15), trimMat);
       topBar.position.set(wx, .97, cz + sgn * .02); g.add(topBar);
       const legF = new THREE.Mesh(new THREE.BoxGeometry(.56, .12, .15), trimMat);
       legF.position.set(wx + .44, .74, cz + sgn * .02); legF.rotation.z = -1.04; g.add(legF);
       const legR = new THREE.Mesh(new THREE.BoxGeometry(.56, .12, .15), trimMat);
       legR.position.set(wx - .44, .74, cz + sgn * .02); legR.rotation.z = 1.04; g.add(legR);
-      // Real DOT amber (front) & red (rear) fender-flare side marker LEDs!
       const mk = new THREE.Mesh(
         new THREE.BoxGeometry(.09, .028, .02),
         new THREE.MeshBasicMaterial({ color: isFront ? 0xffa012 : 0xff2828 })
@@ -1594,107 +1753,135 @@ export function buildCybertruck(THREE, steelMat, darkGlass, tireMat, withRefs = 
     }
   }
 
-  // --- ITERATION 6: TRUE PRODUCTION CYBERTRUCK LIGHTING SIGNATURE ---
-  // Razor-thin V-angled full-width crisp white LED DRL lightbar tucked cleanly under the frunk hood seam!
-  const drlMat = new THREE.MeshBasicMaterial({ color: 0xdceef5 });
+  // --- 6. TRUE 3-SEGMENT PRODUCTION DRL LIGHTBAR, RECESSED HEADLIGHTS & DYNAMIC BRAKE/REVERSE REAR BAR ---
+  // Razor-thin 3-segment trapezoidal crisp white LED DRL blade (flat center + swept-back outer corner wings, or_10.jpg!)
+  const drlMat = new THREE.MeshBasicMaterial({ color: 0xe2f3fa });
+  const drlCtr = new THREE.Mesh(new THREE.BoxGeometry(.038, .038, 1.18), drlMat);
+  drlCtr.position.set(2.845, .982, 0); g.add(drlCtr);
   for (const sgn of [-1, 1]) {
-    const drlHalf = new THREE.Mesh(new THREE.BoxGeometry(.042, .042, .96), drlMat);
-    drlHalf.position.set(2.805, .975, sgn * .475);
-    drlHalf.rotation.y = -sgn * .092;
-    g.add(drlHalf);
+    const drlWing = new THREE.Mesh(new THREE.BoxGeometry(.038, .038, .40), drlMat);
+    drlWing.position.set(2.775, .992, sgn * .77);
+    drlWing.rotation.set(sgn * .04, -sgn * .34, 0);
+    g.add(drlWing);
   }
-  // REAL lower-bumper recessed projector headlights tucked cleanly along V-prow bumper slot!
-  const hlMat = new THREE.MeshBasicMaterial({ color: 0xd4eaf4 });
+  // Recessed lower-bumper corner projector headlight pods tucked cleanly flush on the bumper/nose chamfer!
+  const hlMat = new THREE.MeshBasicMaterial({ color: 0xe0f5ff });
   for (const sgn of [-1, 1]) {
-    const hlSlot = new THREE.Mesh(new THREE.BoxGeometry(.05, .06, .38), rubberMat);
-    hlSlot.position.set(2.785, .645, sgn * .62);
-    hlSlot.rotation.y = -sgn * .095;
+    const hlSlot = new THREE.Mesh(new THREE.BoxGeometry(.05, .058, .36), rubberMat);
+    hlSlot.position.set(2.785, .625, sgn * .73);
+    hlSlot.rotation.y = -sgn * .34;
     g.add(hlSlot);
-    const hlPod = new THREE.Mesh(new THREE.BoxGeometry(.036, .034, .30), hlMat);
-    hlPod.position.set(2.798, .645, sgn * .62);
-    hlPod.rotation.y = -sgn * .095;
+    const hlPod = new THREE.Mesh(new THREE.BoxGeometry(.038, .034, .28), hlMat);
+    hlPod.position.set(2.802, .625, sgn * .73);
+    hlPod.rotation.y = -sgn * .34;
     g.add(hlPod);
   }
-  // Full-width recessed 3-zone red LED rear taillight bar (intensifies dynamically when braking!)
-  const rearBarMat = new THREE.MeshBasicMaterial({ color: 0xff2020 });
-  const rRecess = new THREE.Mesh(new THREE.BoxGeometry(.05, .09, 1.94), rubberMat);
-  rRecess.position.set(-2.835, 1.19, 0); g.add(rRecess);
-  const rBar = new THREE.Mesh(new THREE.BoxGeometry(.045, .052, 1.90), rearBarMat);
-  rBar.position.set(-2.855, 1.19, 0); g.add(rBar);
+  // Full-width recessed red LED rear taillight bar + dynamic CHMSL brake bar + dynamic white reverse lights!
+  const rearBarMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
+  const chmslMat = new THREE.MeshBasicMaterial({ color: 0x551212 });
+  const revMat = new THREE.MeshBasicMaterial({ color: 0x1e242c });
+  const rRecess = new THREE.Mesh(new THREE.BoxGeometry(.05, .078, 1.94), rubberMat);
+  rRecess.position.set(-2.835, 1.195, 0); g.add(rRecess);
+  const rBar = new THREE.Mesh(new THREE.BoxGeometry(.042, .042, 1.90), rearBarMat);
+  rBar.position.set(-2.856, 1.202, 0); g.add(rBar);
+  // Twin white LED reverse light segments tucked just below the red taillight bar (light up cleanly when reversing!)
+  for (const sgn of [-1, 1]) {
+    const rev = new THREE.Mesh(new THREE.BoxGeometry(.042, .026, .28), revMat);
+    rev.position.set(-2.858, 1.168, sgn * .64); g.add(rev);
+  }
+  // Hairline vertical stainless tailgate panel cut-seams
+  for (const sgn of [-1, 1]) {
+    const tgSeam = new THREE.Mesh(new THREE.BoxGeometry(.01, .64, .008), seamMat);
+    tgSeam.position.set(-2.825, .89, sgn * .91); g.add(tgSeam);
+  }
   // Center high-mount LED brake strip at top of rear roof header
-  const chmsl = new THREE.Mesh(new THREE.BoxGeometry(.04, .035, .52), rearBarMat);
+  const chmsl = new THREE.Mesh(new THREE.BoxGeometry(.04, .032, .52), chmslMat);
   chmsl.position.set(-.80, 1.635, 0); g.add(chmsl);
 
   // Subtle translucent headlight beams visible at dusk/night
   const beamMat = new THREE.MeshBasicMaterial({ color: 0xe0f7ff, transparent: true, opacity: .16, depthWrite: false, blending: THREE.AdditiveBlending });
   const headBeams = new THREE.Group();
-  for (const cz of [-.64, .64]) {
+  for (const cz of [-.66, .66]) {
     const cone = new THREE.Mesh(new THREE.ConeGeometry(1.4, 12, 10, 1, true), beamMat);
     cone.rotation.z = Math.PI / 2;
-    cone.position.set(8.8, .69, cz);
+    cone.position.set(8.8, .66, cz);
     headBeams.add(cone);
   }
   headBeams.visible = false;
   g.add(headBeams);
 
-  // --- ITERATION 7: AUTHENTIC SHARP TRIANGULAR MATTE-BLACK CYBERTRUCK SIDE MIRRORS ---
+  // --- 7. AUTHENTIC SHARP TRIANGULAR MATTE-BLACK CYBERTRUCK SIDE MIRRORS ---
   const mirShape = new THREE.Shape();
-  mirShape.moveTo(0, 0);
-  mirShape.lineTo(.24, -.04);
-  mirShape.lineTo(.06, .13);
-  mirShape.closePath();
+  mirShape.moveTo(0, 0); mirShape.lineTo(.24, -.04); mirShape.lineTo(.06, .13); mirShape.closePath();
   const mirGeo = new THREE.ExtrudeGeometry(mirShape, { depth: .08, bevelEnabled: false });
   for (const sgn of [-1, 1]) {
     const stalk = new THREE.Mesh(new THREE.BoxGeometry(.08, .04, .18), trimMat);
     stalk.position.set(1.26, 1.21, sgn * 1.03); g.add(stalk);
     const mir = new THREE.Mesh(mirGeo, trimMat);
     mir.position.set(1.18, 1.18, sgn > 0 ? 1.10 : -1.18);
-    mir.rotation.y = sgn * -.28;
-    g.add(mir);
+    mir.rotation.y = sgn * -.28; g.add(mir);
   }
 
-  // --- ITERATION 9: SOFT FEATHERED RADIAL GROUND CONTACT SHADOW (ZERO HARSH RECTANGLE!) ---
+  // --- 8. SOFT FEATHERED RADIAL GROUND CONTACT SHADOW ---
   const shd = new THREE.Mesh(
     new THREE.PlaneGeometry(6.3, 2.75),
     new THREE.MeshBasicMaterial({ map: assets.shadowTex, transparent: true, opacity: .88, depthWrite: false })
   );
   shd.rotation.x = -Math.PI / 2; shd.position.y = .025; g.add(shd);
 
-  // --- ITERATION 5: 20" 7-SPOKE GEOMETRIC AERO WHEELS & 35" GOODYEAR TERRITORY RT TIRES ---
+  // --- 9. SCULPTURAL 3D 20" 7-SPOKE CYBERTRUCK AERO WHEEL COVERS & 35" GOODYEAR TERRITORY RT TIRES (wk_03.jpg, wk_05.jpg!) ---
   const tireR = .445, tireW = .30;
-  const treadGeo = new THREE.CylinderGeometry(tireR, tireR, tireW, 20, 1, true);
+  const treadGeo = new THREE.CylinderGeometry(tireR, tireR, tireW, 24, 1, true);
   treadGeo.rotateX(Math.PI / 2);
-  const sideGeo = new THREE.CircleGeometry(tireR, 20);
+  const sideGeo = new THREE.CircleGeometry(tireR, 24);
   const wheelSideMat = new THREE.MeshStandardMaterial({ map: assets.wheelTex, roughness: .58, metalness: .28 });
   const rimInnerMat = new THREE.MeshStandardMaterial({ color: 0x16191e, roughness: .88, metalness: .15 });
+  const bladeGeo = new THREE.BoxGeometry(.25, .048, .018);
+  const lugGeo = new THREE.BoxGeometry(.075, .06, .022);
+  const hubRingGeo = new THREE.TorusGeometry(.088, .016, 6, 7);
+  const hubCapGeo = new THREE.CylinderGeometry(.072, .086, .026, 7);
+  hubCapGeo.rotateX(Math.PI / 2);
   const wheels = [];
   for (const [wx, wz, isFront] of [[1.84, -.91, true], [1.84, .91, true], [-1.78, -.91, false], [-1.78, .91, false]]) {
     const piv = new THREE.Group();
     piv.position.set(wx, tireR, wz);
     const spin = new THREE.Group();
-    // Rugged tread cylinder
     const tread = new THREE.Mesh(treadGeo, rubberMat);
-    tread.castShadow = true;
-    spin.add(tread);
-    // Outer & inner textured 7-spoke Cybertruck aero wheel faces!
+    tread.castShadow = true; spin.add(tread);
+    const outZ = wz > 0 ? tireW / 2 + .002 : -tireW / 2 - .002;
+    const zDir = wz > 0 ? 1 : -1;
     const outFace = new THREE.Mesh(sideGeo, wheelSideMat);
-    outFace.position.z = wz > 0 ? tireW / 2 + .002 : -tireW / 2 - .002;
+    outFace.position.z = outZ;
     if (wz < 0) outFace.rotation.y = Math.PI;
     spin.add(outFace);
     const inFace = new THREE.Mesh(sideGeo, rimInnerMat);
-    inFace.position.z = wz > 0 ? -tireW / 2 - .002 : tireW / 2 + .002;
+    inFace.position.z = -outZ;
     if (wz > 0) inFace.rotation.y = Math.PI;
     spin.add(inFace);
-    // 3D raised center heptagonal aero hub cap boss for crisp close-up depth!
-    const boss = new THREE.Mesh(new THREE.CylinderGeometry(.09, .11, .035, 7), trimMat);
-    boss.rotation.x = Math.PI / 2;
-    boss.position.z = wz > 0 ? tireW / 2 + .012 : -tireW / 2 - .012;
-    spin.add(boss);
+    // Physical 3D raised 7-spoke Cybertruck geometric aero cover blades + interlocking 35" sidewall shoulder lugs!
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 7) * Math.PI * 2;
+      const blade = new THREE.Mesh(bladeGeo, spoke3dMat);
+      blade.position.set(Math.cos(a) * .20, Math.sin(a) * .20, outZ + zDir * .009);
+      blade.rotation.z = a;
+      spin.add(blade);
+      const lug = new THREE.Mesh(lugGeo, rubberMat);
+      lug.position.set(Math.cos(a) * .375, Math.sin(a) * .375, outZ + zDir * .008);
+      lug.rotation.z = a;
+      spin.add(lug);
+    }
+    // 3D raised recessed heptagonal Cybertruck center aero hub ring + boss!
+    const hRing = new THREE.Mesh(hubRingGeo, spoke3dMat);
+    hRing.position.z = outZ + zDir * .014; spin.add(hRing);
+    const hCap = new THREE.Mesh(hubCapGeo, trimMat);
+    hCap.position.z = outZ + zDir * .012; spin.add(hCap);
     piv.add(spin);
     g.add(piv);
     wheels.push({ piv, spin, isFront });
   }
-  return withRefs ? { group: g, wheels, rearBarMat, headBeams } : g;
+  return withRefs
+    ? { group: g, wheels, rearBarMat, chmslMat, revMat, headBeams, steerWheel, updateScreen }
+    : g;
 }
 
 // 1:1 Cryogenic Liquid Oxygen (LOX) Semi Tanker Tractor-Trailer (Mack Anthem / Peterbilt Sleeper + Insulated Cryo Barrel!)

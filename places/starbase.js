@@ -5,7 +5,7 @@
 //   - ./starbase-campus.js   (Twin 146 m Mechazilla Pad A & Pad B, 22 m OLM A, 2026 Tank Farm, 3D STARBASE Wall, Rocket Garden, Starfactory)
 
 import { buildEnvironment } from './starbase-env.js';
-import { makeSteelTex, makeShipHullTex, buildCybertruck } from './starbase-vehicles.js';
+import { makeSteelTex, makeCyberSteelTex, makeShipHullTex, buildCybertruck } from './starbase-vehicles.js';
 import {
   buildCampus,
   TOWER_A,
@@ -721,7 +721,7 @@ export function build(pk, g, W3, api) {
   // Shared high-fidelity Starbase materials (towerSteel tuned to real silver-grey per sb_real_pad1.jpg!)
   const mats = {
     steelMat: new THREE.MeshStandardMaterial({ map: makeSteelTex(canvasTex), roughness: .24, metalness: .88 }),
-    cyberSteelMat: new THREE.MeshStandardMaterial({ color: 0xc8d1da, roughness: .26, metalness: .86 }),
+    cyberSteelMat: new THREE.MeshStandardMaterial({ color: 0xd4dce4, map: makeCyberSteelTex(canvasTex), roughness: .42, metalness: .72 }),
     shipMat: new THREE.MeshStandardMaterial({ map: makeShipHullTex(canvasTex), roughness: .30, metalness: .74 }),
     towerSteel: std(0x76828e, .42, .68),
     darkSteel: std(0x282d34, .48, .62),
@@ -762,7 +762,8 @@ export function build(pk, g, W3, api) {
   S.ct.headBeams = driveCt.headBeams;
   S.ct.x = -114.5; S.ct.y = -92.1; S.ct.ang = -0.285; S.ct.active = false; S.ct.speed = 0;
   const ctH = packGround(pk, S.ct.x, S.ct.y);
-  S.ct.group.position.set(...W3(S.ct.x, S.ct.y, ctH + .04));
+  const ctRoadLift = Math.abs(S.ct.y - (-68 + (S.ct.x + 40) * 0.25)) < 6.8 ? .072 : .015;
+  S.ct.group.position.set(...W3(S.ct.x, S.ct.y, ctH + ctRoadLift));
   S.ct.group.rotation.y = -S.ct.ang;
   root.add(S.ct.group);
 
@@ -867,7 +868,9 @@ function stepCybertruck(dt, api) {
   if (S.bumpT > 0) S.bumpT = Math.max(0, S.bumpT - dt);
   ct.x = nx; ct.y = ny;
   const h = api.packGround(S.pk, ct.x, ct.y);
-  ct.group.position.set(...S.W3(ct.x, ct.y, h + .04));
+  const yHwyNow = -68 + (ct.x + 40) * 0.25;
+  const roadLift = Math.abs(ct.y - yHwyNow) < 6.8 ? .072 : .015;
+  ct.group.position.set(...S.W3(ct.x, ct.y, h + roadLift));
   ct.group.rotation.y = -ct.ang;
   // Subtle Cybertruck suspension pitch & cornering roll lean for lifelike AWD handling!
   ct.group.rotation.x = Math.max(-.06, Math.min(.06, ct.steer * spAbs * .0035));

@@ -717,7 +717,7 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   // 3 Sculpted Stainless-Steel Cybertrucks parked in the CYBERTRUCK ONLY stalls!
   for (const [cx, cz, ry] of [[-6.6, 4.7, -Math.PI / 2], [2.2, 4.7, -Math.PI / 2], [11.0, 4.8, -Math.PI / 2 - .12]]) {
     const ct = buildCybertruck(THREE, mats.cyberSteelMat || mats.steelMat, mats.darkGlass, mats.tireMat);
-    ct.position.set(cx, .06, cz); ct.rotation.y = ry; signG.add(ct);
+    ct.position.set(cx, .08, cz); ct.rotation.y = ry; signG.add(ct);
   }
   // 1:1 Animated Tesla Optimus Gen 2 Humanoid Robot greeting visitors beside the Cybertrucks at the STARBASE sign!
   const optimusBots = [];

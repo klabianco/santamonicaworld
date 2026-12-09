@@ -458,11 +458,11 @@ function mountHud(api) {
     const st = document.createElement('style');
     st.id = 'starbaseHudStyle';
     st.textContent = `
-      #starbaseHud{box-sizing:border-box;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:26;display:none;align-items:center;gap:6px;flex-wrap:nowrap;justify-content:center;padding:7px 12px;border-radius:10px;background:rgba(6,10,16,.88);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);box-shadow:0 10px 30px rgba(0,0,0,.55);color:#f8fafc;font:700 12px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.06em;max-width:calc(100vw - 20px)}
+      #starbaseHud{box-sizing:border-box;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:13;display:none;align-items:center;gap:6px;flex-wrap:nowrap;justify-content:center;padding:7px 12px;border-radius:10px;background:rgba(6,10,16,.88);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);box-shadow:0 10px 30px rgba(0,0,0,.55);color:#f8fafc;font:700 12px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.06em;max-width:calc(100vw - 20px)}
       #starbaseHud button{cursor:pointer;white-space:nowrap;font-family:"Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.05em}
-      #sbProx{position:fixed;left:50%;bottom:66px;transform:translateX(-50%);z-index:25;display:none;padding:5px 14px;border-radius:999px;background:rgba(6,10,16,.86);border:1px solid rgba(255,255,255,.22);color:#f8fafc;font:700 12px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.04em;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+      #sbProx{position:fixed;left:50%;bottom:66px;transform:translateX(-50%);z-index:12;display:none;padding:5px 14px;border-radius:999px;background:rgba(6,10,16,.86);border:1px solid rgba(255,255,255,.22);color:#f8fafc;font:700 12px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.04em;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4)}
       /* OFFICIAL SPACEX STARSHIP WEBCAST BOTTOM TELEMETRY BAR */
-      #sbWebcast{box-sizing:border-box;position:fixed;left:0;right:0;bottom:0;z-index:27;display:none;align-items:center;justify-content:space-between;gap:14px;padding:10px 26px 12px;background:linear-gradient(180deg,rgba(4,8,14,0) 0%,rgba(4,8,14,.78) 22%,rgba(4,8,14,.94) 100%);border-top:1px solid rgba(255,255,255,.12);color:#f8fafc;font-family:"Helvetica Neue",Inter,Arial,sans-serif;pointer-events:none}
+      #sbWebcast{box-sizing:border-box;position:fixed;left:0;right:0;bottom:0;z-index:14;display:none;align-items:center;justify-content:space-between;gap:14px;padding:10px 26px 12px;background:linear-gradient(180deg,rgba(4,8,14,0) 0%,rgba(4,8,14,.78) 22%,rgba(4,8,14,.94) 100%);border-top:1px solid rgba(255,255,255,.12);color:#f8fafc;font-family:"Helvetica Neue",Inter,Arial,sans-serif;pointer-events:none}
       .sb-wing{display:flex;align-items:center;gap:14px;min-width:0;flex:1 1 0}
       .sb-wing.right{justify-content:flex-end}
       .sb-vcol{display:flex;flex-direction:column;gap:4px;min-width:175px}
@@ -482,7 +482,7 @@ function mountHud(api) {
       #sbWcPhase{font-size:10px;font-weight:800;letter-spacing:.22em;color:#38bdf8;margin-top:3px;text-transform:uppercase}
       .sb-steps{display:flex;gap:10px;margin-top:2px;font-size:9px;font-weight:700;letter-spacing:.14em}
       .sb-wstep{padding-bottom:2px;border-bottom:2px solid transparent;color:rgba(148,163,184,.45)}
-      #sbWcCtrls{position:fixed;right:16px;bottom:108px;z-index:28;display:none;align-items:center;gap:6px;pointer-events:auto}
+      #sbWcCtrls{position:fixed;right:16px;bottom:108px;z-index:15;display:none;align-items:center;gap:6px;pointer-events:auto}
       #sbWcCtrls button{cursor:pointer;border:1px solid rgba(255,255,255,.24);background:rgba(6,10,16,.84);backdrop-filter:blur(8px);color:#f8fafc;border-radius:6px;padding:5px 10px;font:700 11px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase}
       body.sb-webcast-on #jumpBtn, body.sb-webcast-on #diveBtn, body.sb-webcast-on .stickpad{display:none !important}
       @media (max-width: 820px){

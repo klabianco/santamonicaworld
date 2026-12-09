@@ -61,9 +61,10 @@
   body.touch .hud .hud-col .chip.food i{width:22px;height:6px}
   /* (Kevin, Dec 6, later: "at the top I just need the location and a phone icon. That's it." The backpack, menu, view, sign in, coins,
      hunger and thirst are apps in the phone; only things you need right now, like air under water or a quest you're on, still show) */
-  /* Keep the HUD strictly clickable on all devices: passive meters (rank/XP, food/water, mph, coins) live inside the Phone! */
+  /* (Kevin, Dec 6 & Dec 9: strictly ONE button on the top-right — the Phone! Sign in, Backpack, Places, Builder, Menu, View, Build, Boats & passive meters all live inside the Phone.) */
   .hud #rankChip,.hud .hud-passive,.hud #foodChip,.hud #waterChip,.hud #mphChip,.hud #coinChip{display:none!important}
-  body.touch .hud #bagBtn,body.touch .hud #moreBtn,body.touch .hud .hud-col #coinChip,body.touch .hud .hud-col .chip.food,body.touch .hud #mphChip{display:none!important}
+  .hud #signInBtn,.hud #bagBtn,.hud #placesBtn,.hud #builderBtn,.hud #swimmerBtn,.hud #viewBtn,.hud #moreBtn,.hud #buildBtn,.hud #boatBtn{display:none!important}
+  body.touch .hud .hud-col #coinChip,body.touch .hud .hud-col .chip.food,body.touch .hud #mphChip{display:none!important}
   #phoneBtn .mic{display:none} body.touch #phoneBtn .pic{display:none} body.touch #phoneBtn .mic{display:inline;font-size:22px;font-weight:900}   /* (on phones the one button is ☰, which everyone knows, and it opens the phone) */
   .apps .app.warn i{box-shadow:0 0 0 3px #e53935,0 4px 10px rgba(0,0,0,.25)}
   .hbar{height:12px;border-radius:7px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:6px}.hbar i{display:block;height:100%;border-radius:7px}
@@ -370,7 +371,7 @@
   @keyframes bannerIn{0%{opacity:0;transform:translate(-50%,14px) scale(.9)}12%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px)}}
 
   /* Overlays */
-  .overlay{position:fixed;inset:0;display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;
+  .overlay{position:fixed;inset:0;z-index:40;display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;
     padding-block:calc(env(safe-area-inset-top,0px) + 20px) calc(env(safe-area-inset-bottom,0px) + 20px);
     padding-inline:16px;background:linear-gradient(180deg,rgba(6,40,66,.3),rgba(6,40,66,.7));touch-action:pan-y}
   .panel{background:var(--foam);border-radius:26px;max-width:780px;width:100%;padding:24px;margin-block:auto;

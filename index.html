@@ -18296,9 +18296,9 @@ function friendsOnline(){ const out = []; if (!ocean) return out;
     const dirs = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];   // (-y is north and +x, the beach, is east, as on the maps)
     out.push({ ...f, m, dir: dirs[((Math.round(Math.atan2(dy, dx)/(Math.PI/4)) % 8) + 8) % 8] }); } return out; }
 // the screens
-const APPS = [['camera', '📸', 'Camera', '#ffd23f'], ['friends', '👫', 'Friends', '#3fb6a8'], ['messages', '🎙️', 'Messages', '#ff6f59'], ['find', '📍', 'Find Friends', '#b57bff'],
-  ['map', '🗺️', 'Map', '#e9d8a6'], ['music', '🎵', 'Music', '#ff7eb6'], ['go', '🧭', 'Go somewhere', '#5ec8f0'],
-  ['bag', '🎒', 'Backpack', '#f4a259'], ['health', '❤️', 'Health', '#ff8fa3'], ['wallet', '🪙', 'Wallet', '#ffd166'], ['view', '👁️', 'Change view', '#8ecae6'], ['settings', '⚙️', 'Settings', '#9aa5b1'], ['signin', '👤', 'Sign in', '#0b4f7c']];   // (Dec 6: the top bar's buttons live here now)
+const APPS = [['go', '🌍', 'Places', '#5ec8f0'], ['bag', '🎒', 'Backpack', '#f4a259'], ['builder', '🤖', 'Builder', '#6c5ce7'], ['view', '👁️', 'View', '#8ecae6'], ['settings', '⚙️', 'Menu', '#9aa5b1'], ['build', '🏗️', 'Build', '#2fbf71'], ['boat', '⛵', 'Boats', '#38bdf8'],
+  ['camera', '📸', 'Camera', '#ffd23f'], ['map', '🗺️', 'Map', '#e9d8a6'], ['music', '🎵', 'Music', '#ff7eb6'], ['friends', '👫', 'Friends', '#3fb6a8'], ['messages', '🎙️', 'Messages', '#ff6f59'], ['find', '📍', 'Find Friends', '#b57bff'],
+  ['health', '❤️', 'Health', '#ff8fa3'], ['wallet', '🪙', 'Wallet', '#ffd166'], ['signin', '👤', 'Sign in', '#0b4f7c']];   // (Dec 9: all top-right HUD buttons collapsed cleanly into the Phone on desktop & mobile!)
 const hungry = () => fullNow() < 25 || wetNow() < 25;   // (Nov 2026: no Boat app, Kevin's call)
 const loginFirst = '<p>Sign in to your free account to use this. Only friends you add with a friend code can reach you.</p><button class="pbtn wide" data-act="login" type="button">👤 Sign in / Make an account</button>';
 function showPhone(scr = 'home', arg = null){
@@ -18311,7 +18311,7 @@ function showPhone(scr = 'home', arg = null){
     const statCard = `<div class="pstatus"><div class="pstatus-top"><span>🏅 ${htmlText(RANKS[ri].n)}</span><small>${xp.toLocaleString()} XP${b ? ' · ' + (b - xp).toLocaleString() + ' to ' + htmlText(RANKS[ri + 1].n) : ' · Top rank!'}</small></div>
       <div class="hbar" style="margin-top:0;height:8px"><i style="width:${pct}%;background:#ffd23f"></i></div>
       <div class="pstatus-pills"><button class="pstat-pill" data-app="wallet" type="button">🪙 ${(save.coins || 0).toLocaleString()}</button><button class="pstat-pill${hungry() ? ' warn' : ''}" data-app="health" type="button">🍔 ${f}% · 💧 ${w}%</button><button class="pstat-pill" data-app="health" type="button">⚡ ${spd} mph</button></div></div>`;
-    h = `${phoneNotes().map(([ic, t, app]) => `<button class="pnotif" data-app="${app}" type="button"><span>${ic}</span>${htmlText(t)}<b>›</b></button>`).join('')}<h3>Hi, ${htmlText(fbAuth ? whoName() : save.label || 'there')}!</h3>${statCard}<div class="apps">${APPS.filter(([id]) => id !== 'signin' || (STANDALONE && !account)).map(([id, ic, name, col]) =>
+    h = `${phoneNotes().map(([ic, t, app]) => `<button class="pnotif" data-app="${app}" type="button"><span>${ic}</span>${htmlText(t)}<b>›</b></button>`).join('')}<h3>Hi, ${htmlText(fbAuth ? whoName() : save.label || 'there')}!</h3>${statCard}<div class="apps">${APPS.filter(([id]) => (id !== 'signin' || (STANDALONE && !account)) && (id !== 'builder' || !$('builderBtn')?.hidden) && (id !== 'build' || !$('buildBtn')?.hidden) && (id !== 'boat' || !$('boatBtn')?.hidden)).map(([id, ic, name, col]) =>
     `<button class="app${id === 'health' && hungry() ? ' warn' : ''}" data-app="${id}" type="button"><i style="background:${col}">${ic}</i>${name}${id === 'messages' && inbox.length ? `<b>${inbox.length}</b>` : ''}${id === 'music' && musicOn ? ' ♪' : ''}</button>`).join('')}</div>`;
   }
   else if (scr === 'friends') h = !socialOn() ? `<h3>👫 Friends</h3>${loginFirst}` : `<h3>👫 Friends</h3>
@@ -18352,6 +18352,8 @@ $('phoneScreen').addEventListener('click', async e => {
   const app = e.target.closest('[data-app]')?.dataset.app, act = e.target.closest('[data-act]')?.dataset.act, ph = e.target.closest('[data-photo]');
   if (app === 'map'){ closePhone(); openMap(); return; }
   if (app === 'go'){ closePhone(); $('goBtn').onclick(); return; }   // (teleport from anywhere: the same list as Menu → Go somewhere)
+  if (app === 'builder'){ closePhone(); $('builderBtn').onclick?.(); return; }
+  if (app === 'build'){ closePhone(); $('buildBtn').onclick?.(); return; }
   if (app === 'boat'){ closePhone(); boatsButton(); return; }
   if (app === 'bag'){ closePhone(); openBag(); return; }
   if (app === 'settings'){ closePhone(); $('swimmerBtn').onclick(); return; }

@@ -6839,6 +6839,8 @@ const PLACE_API = { THREE, std, canvasTex, labelTex, shrinkCanvas, bakeByMat, mu
   getHandbrake(){ return diveHeld(); },
   setCustomDrive(st){ const o = ocean; if (!o) return; o.customDrive = st || null; if (st){ o.tapGoal = null; o.vx = o.vy = 0; camFollowOK = true; camInit = false; } },
   syncCustomDrive(P, x, y, ang, h, speed){ const o = ocean; if (!o || !P) return; o.x = (P.X + x)/U; o.y = (P.Z - y)/U; o.ang = ang; o.gh = h; o.onLand = true; o.walking = false; o.mph = Math.abs(speed || 0)*2.23694; if (o.customDrive) o.customDrive.speed = Math.abs(speed || 0); },
+  _camOverride: null,
+  setCameraOverride(pos, look){ PLACE_API._camOverride = pos && look ? { pos, look } : null; },
   get skyHour(){ return SKYCLOCK.hourOverride; },
   get night(){ return SKYCLOCK.night || 0; },
   get time(){ return time; }, get LOWMEM(){ return LOWMEM; } };
@@ -14155,7 +14157,7 @@ function closeBooth(){ $('boothPanel').hidden = true; paused = false; graceAfter
 $('boothClose').onclick = closeBooth;
 function zapTo(b){ const o = ocean; if (typeof trackEvt === 'function') trackEvt('act_teleport'); $('boothPanel').hidden = true; if (!b.pack && b.id !== 'sf' && !b.wharf) finishDeferredNow(); let z = $('zap'); if (!z){ z = document.createElement('div'); z.id = 'zap'; document.body.appendChild(z); }
   z.style.opacity = '1'; [523, 784, 1046, 1568].forEach((f, i) => sfx(f, .1, 'triangle', .05, i*.05)); sfx(200, .5, 'sawtooth', .03, 0, 1400);
-  const go = () => setTimeout(() => { const [x, y] = landXY(b.s, b.t); o.customDrive = null; o.x = x; o.y = y; o.vx = o.vy = 0; o.tapGoal = null; if (b.sea){ o.onLand = false; o.depth = .3; } else { walkRef = b.lvl && MQ.L ? MQ.L[b.lvl] + .3 : b.gz ?? 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3; o.onLand = true; } mapGuide = null; if (b.ang != null){ o.ang = camHead = b.ang; camInit = false; }
+  const go = () => setTimeout(() => { const [x, y] = landXY(b.s, b.t); o.customDrive = null; PLACE_API._camOverride = null; SKYCLOCK.hourOverride = null; SKYCLOCK.next = 0; o.x = x; o.y = y; o.vx = o.vy = 0; o.tapGoal = null; if (b.sea){ o.onLand = false; o.depth = .3; } else { walkRef = b.lvl && MQ.L ? MQ.L[b.lvl] + .3 : b.gz ?? 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3; o.onLand = true; } mapGuide = null; if (b.ang != null){ o.ang = camHead = b.ang; camInit = false; }
     o.spawnedAt = performance.now(); o.spawnedMoved = false; if (o.onLand) clearSpawnSpot(o);
     spawnBeam(o.x*U, o.onLand ? landY(o) : 0, o.y*U, 'in', true);
     petSnapToPlayer(); captureLastPos(true); persist(); flushCloud(); paused = false; graceAfterPause(); setTimeout(() => { z.style.opacity = '0'; banner(`🌀 ${b.name}`, b.more); }, 120); }, 380);
@@ -23419,6 +23421,8 @@ function updOceanWorld(o){
   // Deep regions darken as you dive; sunlight still reaches the ocean surface.
   renderer.toneMappingExposure = EXPO*(1 - OC.dark*.72*clamp((o.depth || 0)/8, 0, 1))*(1 - .72*(o.workout?.key === 'matter' ? MATTER.dark || 0 : 0));   // (inside the Matterhorn it's dark)
   const gx = Math.round(px/4)*4, gz = Math.round(pz/4)*4;
+  const inFarPlace = !!placeAtX(px);
+  oceanWaterMesh.visible = oceanWaterDepth.visible = seaFloor.visible = !inFarPlace;
   oceanWaterMesh.position.set(gx, 0, gz); oceanWaterDepth.position.copy(oceanWaterMesh.position);
   const coastKey = `${gx},${gz},${HOUSE.x},${HOUSE.y},${neighborsSig}`;
   if (oceanWaterMesh.userData.coastKey !== coastKey){
@@ -23624,17 +23628,32 @@ function loadAssets(){
    sunsets over the bay and nights all happen when they really do. By day the photo sky with its clouds; around sunrise and sunset a
    physical sky that gives the real dawn and dusk colors, low warm light and an orange haze; at night a dark sky with stars and moonlight
    (still bright enough to play), the lamps and the pier lights glowing. Add ?hour=19.5 to the address to see another time of day. */
-const SKYCLOCK = { next: 0, mode: '', hourOverride: null, photo: null, photoEnv: null, photoHor: null, N: null, E: null, stars: null, envAt: -1e9, sunCol: new THREE.Color(), hemiCol: new THREE.Color() };
-function sunNow(){ const q = SKYCLOCK.hourOverride != null ? SKYCLOCK.hourOverride : new URLSearchParams(location.search).get('hour'), now = new Date(); let t = now.getTime();
-  if (q != null && !isNaN(+q)){ const la = new Date(now.toLocaleString('en-US', { timeZone: 'America/Los_Angeles' })), off = now.getTime() - la.getTime(); la.setHours(0, 0, 0, 0); t = la.getTime() + off + (+q)*3600e3; }   // (?hour= : that hour, Santa Monica time, today)
+const SKYCLOCK = { next: 0, mode: '', placeId: '', hourOverride: null, photo: null, photoEnv: null, photoHor: null, N: null, E: null, stars: null, envAt: -1e9, sunCol: new THREE.Color(), hemiCol: new THREE.Color() };
+const PLACE_TZ = { kyoto: 'Asia/Tokyo', paris: 'Europe/Paris', starbase: 'America/Chicago' };
+function skyGeo(){
+  const o = typeof ocean !== 'undefined' ? ocean : null;
+  if (o){
+    const P = typeof placeAtX === 'function' ? placeAtX(o.x*U) : null;
+    if (P?.frame) return { id: P.id, lat: P.frame.lat0, lon: P.frame.lon0, tz: PLACE_TZ[P.id] || 'America/Los_Angeles' };
+    if (typeof inSFu === 'function' && inSFu(o.x)) return { id: 'sf', lat: 37.784, lon: -122.402, tz: 'America/Los_Angeles' };
+  }
+  return { id: 'sm', lat: 34.0195, lon: -118.4912, tz: 'America/Los_Angeles' };
+}
+function sunNow(){ const G = skyGeo(), q = SKYCLOCK.hourOverride != null ? SKYCLOCK.hourOverride : new URLSearchParams(location.search).get('hour'), now = new Date(); let t = now.getTime();
+  if (q != null && !isNaN(+q)){ const loc = new Date(now.toLocaleString('en-US', { timeZone: G.tz })), off = now.getTime() - loc.getTime(); loc.setHours(0, 0, 0, 0); t = loc.getTime() + off + (+q)*3600e3; }   // (?hour= : that hour in the current place's local timezone, today)
   const rad = Math.PI/180, d = t/86400000 + 2440587.5 - 2451545.0, g = (357.529 + .98560028*d)*rad, q2 = 280.459 + .98564736*d, L = (q2 + 1.915*Math.sin(g) + .020*Math.sin(2*g))*rad, e = (23.439 - .00000036*d)*rad;
-  const RA = Math.atan2(Math.cos(e)*Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e)*Math.sin(L)), gmst = ((18.697374558 + 24.06570982441908*d) % 24 + 24) % 24, H = (gmst*15 - 118.4912)*rad - RA, lat = 34.0195*rad;
+  const RA = Math.atan2(Math.cos(e)*Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e)*Math.sin(L)), gmst = ((18.697374558 + 24.06570982441908*d) % 24 + 24) % 24, H = (gmst*15 + G.lon)*rad - RA, lat = G.lat*rad;
   const alt = Math.asin(Math.sin(lat)*Math.sin(dec) + Math.cos(lat)*Math.cos(dec)*Math.cos(H)), az = Math.atan2(-Math.sin(H), Math.tan(dec)*Math.cos(lat) - Math.sin(lat)*Math.cos(H));   // (azimuth from north, turning east)
-  return { alt, az }; }
+  return { alt, az, G }; }
 function skyAxes(){ if (SKYCLOCK.N) return; const a = geoToGame(34.0095, -118.4973), b = geoToGame(34.0105, -118.4973), c = geoToGame(34.0095, -118.4961); if (!a || !b || !c) return;
-  const n = new THREE.Vector3(b.x - a.x, 0, b.y - a.y).normalize(), ee = new THREE.Vector3(c.x - a.x, 0, c.y - a.y).normalize(); SKYCLOCK.N = n; SKYCLOCK.E = ee; }   // (which way is north and east in the game world)
-function skyClock(dt){ const K = SKYCLOCK; if ((K.next -= dt) > 0) return; K.next = 10; skyAxes(); if (!K.N) return;
-  const { alt, az } = sunNow(), deg = alt*180/Math.PI, dir = (al, a2) => K.N.clone().multiplyScalar(Math.cos(a2)*Math.cos(al)).addScaledVector(K.E, Math.sin(a2)*Math.cos(al)).add(new THREE.Vector3(0, Math.sin(al), 0)).normalize();
+  const n = new THREE.Vector3(b.x - a.x, 0, b.y - a.y).normalize(), ee = new THREE.Vector3(c.x - a.x, 0, c.y - a.y).normalize(); SKYCLOCK.N = n; SKYCLOCK.E = ee; }   // (which way is north and east in Santa Monica; faraway PLACES use world -Z/+X)
+const FAR_N = new THREE.Vector3(0, 0, -1), FAR_E = new THREE.Vector3(1, 0, 0);
+function skyClock(dt){ const K = SKYCLOCK, G = skyGeo(), moved = K.placeId !== G.id;
+  if (!moved && (K.next -= dt) > 0) return;
+  K.next = 10; if (moved){ K.placeId = G.id; K.envAt = -1e9; }
+  skyAxes(); if (!K.N) return;
+  const { alt, az } = sunNow(), deg = alt*180/Math.PI, Nv = G.id === 'sm' ? K.N : FAR_N, Ev = G.id === 'sm' ? K.E : FAR_E;
+  const dir = (al, a2) => Nv.clone().multiplyScalar(Math.cos(a2)*Math.cos(al)).addScaledVector(Ev, Math.sin(a2)*Math.cos(al)).add(new THREE.Vector3(0, Math.sin(al), 0)).normalize();
   const day = clamp((deg + 4)/16, 0, 1), night = clamp(-(deg + 2)/8, 0, 1), golden = clamp(1 - Math.abs(deg - 3)/10, 0, 1);   // (day: the sun well up; night: well below; golden: the low sun)
   const sunDir = dir(Math.max(alt, -.05), az), moonDir = dir(.75, az + Math.PI);   // (the moon: high on the other side of the sky; its real phase and place are left out)
   SUN.copy(night > .5 ? moonDir : sunDir.y < .06 ? sunDir.clone().setY(.06).normalize() : sunDir);
@@ -23898,6 +23917,7 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
     if (occluded) camPos.copy(_tp);
   }
   camera.position.copy(camPos); camera.lookAt(camLook);
+  if (PLACE_API._camOverride){ const C = PLACE_API._camOverride; camera.position.set(C.pos[0], C.pos[1], C.pos[2]); camera.lookAt(C.look[0], C.look[1], C.look[2]); }
   if (camShake > .001){ camera.position.x += (Math.random() - .5)*camShake; camera.position.y += (Math.random() - .5)*camShake; camShake = Math.max(0, camShake - dt*1.6); }   // (a crash shakes the camera)
 }
 function toScreen(x, y, z){ const v = _tp.set(x, y, z).project(camera); return [ (v.x + 1)/2*W, (1 - v.y)/2*H, v.z < 1 ]; }

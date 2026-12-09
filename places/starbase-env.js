@@ -387,76 +387,704 @@ function buildWBeamGuardrail(THREE, len, steelMat, darkSteelMat, yellowMat, blac
   return g;
 }
 
-function buildAirstream(THREE, airMat, darkGlass, darkSteel, blackMat, whiteMat, awningMat) {
+function makeOakFloorTex(canvasTex) {
+  return canvasTex(256, 256, (x, w, h) => {
+    x.fillStyle = '#b48a5a';
+    x.fillRect(0, 0, w, h);
+    let s = 2187;
+    const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    const plankH = 22;
+    for (let py = 0; py < h; py += plankH) {
+      const sh = Math.floor((rnd() - .5) * 24);
+      x.fillStyle = `rgb(${178 + sh},${136 + sh},${90 + sh})`;
+      x.fillRect(0, py + 1.5, w, plankH - 2);
+      x.fillStyle = 'rgba(78,52,28,.45)';
+      x.fillRect(0, py, w, 1.5);
+      // Staggered vertical plank butt-joint
+      const jx = Math.floor(rnd() * w);
+      x.fillRect(jx, py, 1.5, plankH);
+      // Subtle oak grain lines
+      x.fillStyle = 'rgba(92,62,32,.14)';
+      for (let k = 0; k < 5; k++) x.fillRect(0, py + 3 + rnd() * (plankH - 5), w, 1);
+    }
+  }, true);
+}
+
+function makeRugTex(canvasTex) {
+  return canvasTex(256, 256, (x, w, h) => {
+    x.fillStyle = '#ddd6c7';
+    x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#334155';
+    x.lineWidth = 6;
+    x.strokeRect(14, 14, w - 28, h - 28);
+    x.strokeStyle = 'rgba(51,65,85,.35)';
+    x.lineWidth = 3;
+    for (let d = 40; d < w - 30; d += 36) {
+      x.beginPath(); x.moveTo(24, d); x.lineTo(w - 24, d); x.stroke();
+    }
+    x.strokeStyle = '#64748b';
+    x.lineWidth = 4;
+    x.beginPath();
+    x.moveTo(w / 2, 34); x.lineTo(w - 34, h / 2); x.lineTo(w / 2, h - 34); x.lineTo(34, h / 2);
+    x.closePath(); x.stroke();
+  }, false);
+}
+
+function makeWebcastTvTex(canvasTex) {
+  return canvasTex(256, 144, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#07111f');
+    g.addColorStop(.55, '#122944');
+    g.addColorStop(1, '#09111a');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    // Warm sunlit horizon & Starship on Mechazilla silhouette
+    const glow = x.createRadialGradient(w * .52, h * .68, 4, w * .52, h * .68, 72);
+    glow.addColorStop(0, 'rgba(255,196,92,.85)');
+    glow.addColorStop(.45, 'rgba(255,112,38,.35)');
+    glow.addColorStop(1, 'rgba(255,90,20,0)');
+    x.fillStyle = glow; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#cbd5e1';
+    x.fillRect(w * .50 - 5, 22, 10, 68);
+    x.beginPath(); x.moveTo(w * .50 - 5, 22); x.lineTo(w * .50, 8); x.lineTo(w * .50 + 5, 22); x.fill();
+    x.fillStyle = '#475569';
+    x.fillRect(w * .42, 18, 9, 86);
+    // Bottom SpaceX telemetry overlay bar
+    x.fillStyle = 'rgba(4,8,14,.86)';
+    x.fillRect(0, h - 28, w, 28);
+    x.fillStyle = '#ffffff';
+    x.font = '800 11px monospace';
+    x.textAlign = 'center';
+    x.fillText('SPACEX  ·  T-00:00:12  ·  STARSHIP', w / 2, h - 10);
+    x.fillStyle = '#ef4444';
+    x.fillRect(10, 10, 34, 13);
+    x.fillStyle = '#ffffff';
+    x.font = '800 9px Arial, sans-serif';
+    x.fillText('LIVE', 27, 20);
+  }, false);
+}
+
+function makeStarshipPosterTex(canvasTex) {
+  return canvasTex(192, 256, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#0a1628');
+    g.addColorStop(.58, '#1e3a5f');
+    g.addColorStop(.82, '#e97438');
+    g.addColorStop(1, '#1b1d22');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    // Stylized Mars & Starship liftoff plume
+    x.fillStyle = '#f8fafc';
+    x.beginPath(); x.arc(w * .74, 52, 22, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#fb923c';
+    x.beginPath(); x.moveTo(w * .44, 152); x.lineTo(w * .56, 152); x.lineTo(w * .66, 228); x.lineTo(w * .34, 228); x.fill();
+    x.fillStyle = '#e2e8f0';
+    x.fillRect(w * .45, 58, w * .10, 96);
+    x.beginPath(); x.moveTo(w * .45, 58); x.lineTo(w * .50, 34); x.lineTo(w * .55, 58); x.fill();
+    x.fillStyle = '#ffffff';
+    x.font = '900 18px Arial, sans-serif';
+    x.textAlign = 'center';
+    x.fillText('STARBASE', w / 2, h - 14);
+  }, false);
+}
+
+function makeEngineerMonTex(canvasTex, isRight) {
+  return canvasTex(256, 144, (x, w, h) => {
+    x.fillStyle = '#07111d'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#0f2238'; x.fillRect(0, 0, w, 20);
+    x.fillStyle = isRight ? '#4ade80' : '#38bdf8';
+    x.font = '800 10px monospace';
+    x.fillText(isRight ? 'RAPTOR 3 · CHAMBER 350 BAR' : 'STARSHIP GNC · TELEMETRY', 10, 14);
+    x.strokeStyle = 'rgba(56,189,248,.22)'; x.lineWidth = 1;
+    for (let gy = 34; gy < h - 10; gy += 22) {
+      x.beginPath(); x.moveTo(10, gy); x.lineTo(w - 10, gy); x.stroke();
+    }
+    x.strokeStyle = isRight ? '#4ade80' : '#38bdf8'; x.lineWidth = 2.2;
+    x.beginPath();
+    for (let px = 12; px < w - 12; px += 6) {
+      const py = 82 + Math.sin(px * .06 + (isRight ? 1.4 : 0)) * 24 + Math.cos(px * .14) * 8;
+      if (px === 12) x.moveTo(px, py); else x.lineTo(px, py);
+    }
+    x.stroke();
+    x.fillStyle = '#e2e8f0';
+    x.font = '700 10px monospace';
+    x.fillText(isRight ? 'LOX 99.4%  CH4 99.1%  GO' : 'STARLINK: 248 Mbps · NOMINAL', 10, h - 10);
+  }, false);
+}
+
+function makeBolonFloorTex(canvasTex) {
+  return canvasTex(128, 128, (x, w, h) => {
+    // Authentic Airstream Flying Cloud woven charcoal-grey Bolon vinyl flooring
+    x.fillStyle = '#474c54';
+    x.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 4) {
+      x.fillStyle = (y % 8) ? 'rgba(92,99,110,.45)' : 'rgba(42,46,52,.45)';
+      x.fillRect(0, y, w, 2);
+    }
+    for (let px = 0; px < w; px += 4) {
+      x.fillStyle = (px % 8) ? 'rgba(110,118,128,.28)' : 'rgba(32,35,40,.30)';
+      x.fillRect(px, 0, 2, h);
+    }
+  }, true);
+}
+
+function makeMarbleTableTex(canvasTex) {
+  return canvasTex(256, 128, (x, w, h) => {
+    // Authentic Flying Cloud 25FB marbled charcoal-grey laminate table & galley surface
+    x.fillStyle = '#4f555e';
+    x.fillRect(0, 0, w, h);
+    let s = 4911;
+    const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    for (let i = 0; i < 48; i++) {
+      x.strokeStyle = i % 2 ? 'rgba(205,212,222,.22)' : 'rgba(30,34,40,.28)';
+      x.lineWidth = 1 + rnd() * 2.5;
+      x.beginPath();
+      let px = rnd() * w, py = rnd() * h;
+      x.moveTo(px, py);
+      for (let k = 0; k < 5; k++) {
+        px += (rnd() - .35) * 44;
+        py += (rnd() - .5) * 28;
+        x.lineTo(px, py);
+      }
+      x.stroke();
+    }
+  }, true);
+}
+
+function makeAirstreamLogoTex(canvasTex) {
+  return canvasTex(384, 64, (x, w, h) => {
+    x.clearRect(0, 0, w, h);
+    x.fillStyle = '#111827';
+    x.font = '900 34px "Helvetica Neue", Arial, sans-serif';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    const text = 'A I R S T R E A M';
+    x.fillText(text, w / 2, h / 2 + 2);
+  }, false);
+}
+
+function buildAirstream(THREE, airMat, darkGlass, darkSteel, blackMat, whiteMat, awningMat, airExtras) {
+  // 100% WALK-IN 1:1 Airstream Flying Cloud 25FB Trailer (7.90 m L x 2.58 m W x 2.95 m H)
+  // Grounded in 2026 Flying Cloud 25FB walkthrough frames (as_03.jpg, as_08.jpg, as_10.jpg)!
   const g = new THREE.Group();
-  // Steel undercarriage chassis frame
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(6.8, .18, 2.0), darkSteel);
-  frame.position.y = .46; g.add(frame);
-  // Twin tandem wheels + fenders
-  for (const wx of [-.95, .95]) {
-    for (const wz of [-1.05, 1.05]) {
-      const wh = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, .22, 12), blackMat);
+  const {
+    panGlassMat, bolonMat, marbleMat, cushionMat, lockerWhiteMat,
+    curtainMat, warmLedMat, skylightMat, beddingWhiteMat, throwCharcoalMat,
+    chromeMat, rockGuardMat, logoMat,
+  } = airExtras;
+
+  // 1. Steel undercarriage chassis frame, A-frame hitch tongue, tongue jack & dual-propane silver shroud
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(6.8, .16, 2.04), darkSteel);
+  frame.position.set(0, .38, 0); g.add(frame);
+  const hitchL = new THREE.Mesh(new THREE.BoxGeometry(1.38, .11, .10), blackMat);
+  hitchL.position.set(-4.12, .42, -.26); hitchL.rotation.y = -.22; g.add(hitchL);
+  const hitchR = new THREE.Mesh(new THREE.BoxGeometry(1.38, .11, .10), blackMat);
+  hitchR.position.set(-4.12, .42, .26); hitchR.rotation.y = .22; g.add(hitchR);
+  const coupler = new THREE.Mesh(new THREE.BoxGeometry(.28, .12, .16), blackMat);
+  coupler.position.set(-4.72, .42, 0); g.add(coupler);
+  const jack = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .68, 8), blackMat);
+  jack.position.set(-4.48, .36, 0); g.add(jack);
+  const propane = new THREE.Mesh(new THREE.BoxGeometry(.54, .64, .78), airMat);
+  propane.position.set(-4.12, .80, 0); g.add(propane);
+
+  // Twin tandem alloy wheels (positioned authentically aft of the entry doorway & fold-out steps!)
+  for (const wx of [1.05, 1.92]) {
+    for (const wz of [-1.18, 1.18]) {
+      const wh = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, .22, 14), blackMat);
       wh.rotation.x = Math.PI / 2; wh.position.set(wx, .36, wz); g.add(wh);
-      const hub = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .24, 10), airMat);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(.19, .19, .24, 12), chromeMat);
       hub.rotation.x = Math.PI / 2; hub.position.set(wx, .36, wz); g.add(hub);
     }
   }
-  // Sculpted riveted polished-aluminum capsule body + rounded bullet end-caps
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(1.26, 1.26, 5.4, 18), airMat);
-  body.rotation.z = Math.PI / 2;
-  body.scale.set(1.0, 1.0, .92);
-  body.position.y = 1.56; g.add(body);
-  for (const sgn of [-1, 1]) {
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(1.26, 16, 12), airMat);
-    cap.scale.set(.95, 1.0, .92);
-    cap.position.set(sgn * 2.7, 1.56, 0); g.add(cap);
-  }
-  // Panoramic wrap-around front windows (left/west bullet end)
-  const frontWin = new THREE.Mesh(new THREE.CylinderGeometry(1.28, 1.28, .72, 14, 1, true, Math.PI * .18, Math.PI * .64), darkGlass);
-  frontWin.rotation.y = -Math.PI / 2;
-  frontWin.scale.set(.92, 1, .95);
-  frontWin.position.set(-2.72, 1.66, 0); g.add(frontWin);
-  // Side tinted windows with dark aluminum frames + rounded silver entry door & fold-out step
-  for (const sgn of [-1, 1]) {
-    for (const wx of [-1.45, 1.25]) {
-      const wFrame = new THREE.Mesh(new THREE.BoxGeometry(1.45, .64, .06), darkSteel);
-      wFrame.position.set(wx, 1.72, sgn * 1.15); g.add(wFrame);
-      const wPane = new THREE.Mesh(new THREE.BoxGeometry(1.34, .54, .08), darkGlass);
-      wPane.position.set(wx, 1.72, sgn * 1.16); g.add(wPane);
+
+  // 2. Woven Charcoal-Grey Bolon Vinyl Interior Floor (stadium-shaped to fit flush inside rounded nose/tail!)
+  const flShape = new THREE.Shape();
+  flShape.moveTo(-3.10, -1.16);
+  flShape.lineTo(3.10, -1.16);
+  flShape.quadraticCurveTo(3.78, -1.10, 3.84, 0);
+  flShape.quadraticCurveTo(3.78, 1.10, 3.10, 1.16);
+  flShape.lineTo(-3.10, 1.16);
+  flShape.quadraticCurveTo(-3.78, 1.10, -3.84, 0);
+  flShape.quadraticCurveTo(-3.78, -1.10, -3.10, -1.16);
+  const flGeo = new THREE.ExtrudeGeometry(flShape, { depth: .06, bevelEnabled: false });
+  flGeo.rotateX(Math.PI / 2);
+  const floorMesh = new THREE.Mesh(flGeo, bolonMat);
+  floorMesh.position.y = .485; // top surface at y = 0.485 m!
+  g.add(floorMesh);
+
+  // 3. HOLLOW CURVED RIVETED-ALUMINUM FUSELAGE SHELL (walkable interior + real transparent windows!)
+  // Cross-section half-profile [z, y] from floor (0.48 m) to vaulted roof crest (2.74 m)
+  const halfProf = [
+    [1.16, .48],
+    [1.24, .82],
+    [1.29, 1.28],
+    [1.27, 1.76],
+    [1.20, 2.18],
+    [.96, 2.50],
+    [.52, 2.69],
+    [0.0, 2.74],
+  ];
+  const makeShellStrip = (x0, x1, pts, mat) => {
+    const pos = [], uvs = [], idx = [];
+    const n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const [pz, py] = pts[i];
+      const v = i / Math.max(1, n - 1);
+      pos.push(x0, py, pz, x1, py, pz);
+      uvs.push(x0 * .22, v, x1 * .22, v);
+      if (i < n - 1) {
+        const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+        idx.push(a, b, d, a, d, c);
+      }
     }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    return new THREE.Mesh(geo, mat);
+  };
+  const mirrorProf = arr => arr.map(([pz, py]) => [-pz, py]);
+
+  // Helper to build a side wall along [-3.10..+3.10] with real transparent window openings & optional doorway opening
+  const buildSideShell = (sgn, openings) => {
+    const sideProf = sgn > 0 ? halfProf : mirrorProf(halfProf);
+    // Split vertically into: lower body (idx 0..2: y = 0.48..1.28), window band (idx 2..4: y = 1.28..2.18), upper roof vault (idx 4..7: y = 2.18..2.74)
+    const lowerP = sideProf.slice(0, 3);
+    const midP = sideProf.slice(2, 5);
+    const upperP = sideProf.slice(4);
+    // Upper roof vault spans entire 6.2 m length continuously (y = 2.18..2.74)
+    g.add(makeShellStrip(-3.10, 3.10, upperP, airMat));
+    // Build X intervals from openings
+    const cuts = [-3.10];
+    for (const op of openings) { cuts.push(op.x0, op.x1); }
+    cuts.push(3.10);
+    cuts.sort((a, b) => a - b);
+    for (let k = 0; k < cuts.length - 1; k++) {
+      const xa = cuts[k], xb = cuts[k + 1];
+      if (xb - xa < .02) continue;
+      const xm = (xa + xb) * .5;
+      const hit = openings.find(op => xm > op.x0 && xm < op.x1);
+      if (!hit) {
+        g.add(makeShellStrip(xa, xb, lowerP, airMat));
+        g.add(makeShellStrip(xa, xb, midP, airMat));
+      } else if (hit.kind === 'door') {
+        // Leave BOTH lower and mid bands 100% OPEN for the walk-in entry doorway (y = 0.48..2.18)!
+      } else if (hit.kind === 'window') {
+        g.add(makeShellStrip(xa, xb, lowerP, airMat));
+        // Semi-transparent tinted window glass pane + crisp black frame strips
+        g.add(makeShellStrip(xa, xb, midP, panGlassMat));
+        const frTop = new THREE.Mesh(new THREE.BoxGeometry(xb - xa + .06, .045, .05), blackMat);
+        frTop.position.set(xm, 2.17, sgn * 1.20); g.add(frTop);
+        const frBot = new THREE.Mesh(new THREE.BoxGeometry(xb - xa + .06, .045, .05), blackMat);
+        frBot.position.set(xm, 1.29, sgn * 1.29); g.add(frBot);
+        for (const fx of [xa, xb]) {
+          const frSide = new THREE.Mesh(new THREE.BoxGeometry(.045, .90, .05), blackMat);
+          frSide.position.set(fx, 1.73, sgn * 1.245); frSide.rotation.x = -sgn * .095; g.add(frSide);
+        }
+      }
+    }
+  };
+  // -Z side: full aluminum wall with 2 wide transparent side windows (lounge & galley/bed)
+  buildSideShell(-1, [
+    { kind: 'window', x0: -2.65, x1: -1.15 },
+    { kind: 'window', x0: -.65, x1: .85 },
+    { kind: 'window', x0: 1.55, x1: 2.75 },
+  ]);
+  // +Z side: split into LEFT (-3.10..-0.55) + 1.15 m OPEN ENTRY DOORWAY (-0.55..+0.60) + RIGHT (+0.60..+3.10)!
+  buildSideShell(1, [
+    { kind: 'window', x0: -2.65, x1: -1.10 },
+    { kind: 'door', x0: -.55, x1: .60 },
+    { kind: 'window', x0: 1.85, x1: 2.80 },
+  ]);
+
+  // Rounded Curved Front (-X) & Rear (+X) Bullet End Domes (hollow DoubleSide, with panoramic 3-panel wrap-around front windows!)
+  const fullProf = [...mirrorProf(halfProf), ...halfProf.slice(0, -1).reverse()];
+  const buildEndDome = (dir) => {
+    const xBase = dir * 3.10;
+    const rings = 8;
+    const nP = fullProf.length;
+    const midY = 1.52;
+    const ringPts = [];
+    for (let r = 0; r <= rings; r++) {
+      const a = (r / rings) * (Math.PI / 2);
+      const rx = xBase + dir * .85 * Math.sin(a);
+      const c = Math.cos(a);
+      const pts = [];
+      for (let i = 0; i < nP; i++) {
+        const [oz, oy] = fullProf[i];
+        const pz = oz * c;
+        const py = Math.max(.48, midY + (oy - midY) * Math.pow(Math.max(0, c), .68));
+        pts.push([rx, py, pz, oy]);
+      }
+      ringPts.push(pts);
+    }
+    const alPos = [], alUvs = [], alIdx = [];
+    const glPos = [], glUvs = [], glIdx = [];
+    const addQuad = (posA, uvA, idxA, p00, p10, p11, p01, u0, u1, v0, v1) => {
+      const base = posA.length / 3;
+      posA.push(p00[0], p00[1], p00[2], p10[0], p10[1], p10[2], p11[0], p11[1], p11[2], p01[0], p01[1], p01[2]);
+      uvA.push(u0, v0, u1, v0, u1, v1, u0, v1);
+      idxA.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    };
+    for (let r = 0; r < rings; r++) {
+      for (let i = 0; i < nP - 1; i++) {
+        const p00 = ringPts[r][i], p10 = ringPts[r + 1][i];
+        const p11 = ringPts[r + 1][i + 1], p01 = ringPts[r][i + 1];
+        const oyMid = (p00[3] + p01[3]) * .5;
+        // Front (-X) nose panoramic 3-panel wrap-around window cutout band (seamless across center r = 1..7!)
+        const isFrontWin = dir < 0 && r >= 1 && r <= 7 && oyMid > 1.26 && oyMid < 2.16;
+        // Rear (+X) centered panoramic bedroom window
+        const isRearWin = dir > 0 && r >= 3 && r <= 7 && oyMid > 1.32 && oyMid < 2.02;
+        if (isFrontWin || isRearWin) {
+          addQuad(glPos, glUvs, glIdx, p00, p10, p11, p01, r / rings, (r + 1) / rings, i / nP, (i + 1) / nP);
+        } else {
+          addQuad(alPos, alUvs, alIdx, p00, p10, p11, p01, r / rings, (r + 1) / rings, i / nP, (i + 1) / nP);
+        }
+      }
+    }
+    const buildBuf = (p, u, ix, m) => {
+      if (!p.length) return;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
+      geo.setIndex(ix);
+      geo.computeVertexNormals();
+      g.add(new THREE.Mesh(geo, m));
+    };
+    buildBuf(alPos, alUvs, alIdx, airMat);
+    buildBuf(glPos, glUvs, glIdx, panGlassMat);
+  };
+  buildEndDome(-1);
+  buildEndDome(1);
+
+  // Front 3-panel wrap-around panoramic window mullions + stainless lower rock guards + curved crisp black AIRSTREAM script decal!
+  for (const mz of [-.68, .68]) {
+    const mull = new THREE.Mesh(new THREE.BoxGeometry(.05, .84, .05), blackMat);
+    mull.position.set(-3.81, 1.68, mz); mull.rotation.z = .16; g.add(mull);
   }
-  const door = new THREE.Mesh(new THREE.BoxGeometry(.82, 1.65, .07), darkSteel);
-  door.position.set(-.05, 1.38, 1.14); g.add(door);
-  const doorWin = new THREE.Mesh(new THREE.BoxGeometry(.44, .54, .09), darkGlass);
-  doorWin.position.set(-.05, 1.78, 1.15); g.add(doorWin);
-  const step = new THREE.Mesh(new THREE.BoxGeometry(.76, .08, .38), airMat);
-  step.position.set(-.05, .32, 1.34); g.add(step);
-  // Extended coastal striped patio awning + 2 slim support arms (+z side)
-  const awn = new THREE.Mesh(new THREE.BoxGeometry(4.8, .06, 1.65), awningMat);
-  awn.position.set(.15, 2.42, 1.72); awn.rotation.x = .18; g.add(awn);
-  for (const ax of [-2.1, 2.4]) {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 2.25, 6), airMat);
-    pole.position.set(ax, 1.12, 2.46); g.add(pole);
+  const rockG = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.22, .54, 16, 1, true, Math.PI * .16, Math.PI * .68), rockGuardMat);
+  rockG.scale.set(.68, 1.0, 1.0);
+  rockG.rotation.y = Math.PI;
+  rockG.position.set(-3.08, .90, 0); g.add(rockG);
+  const logoGeo = new THREE.PlaneGeometry(.96, .18, 10, 1);
+  const lPos = logoGeo.attributes.position;
+  for (let li = 0; li < lPos.count; li++) {
+    const u = lPos.getX(li) / .48;
+    lPos.setZ(li, -.11 * u * u); // hugs curved aluminum front nose brow cleanly!
   }
-  // Low-profile rooftop white Dometic AC shroud + front hitch tongue & propane cover
-  const ac = new THREE.Mesh(new THREE.BoxGeometry(1.05, .28, .85), whiteMat);
-  ac.position.set(.2, 2.92, 0); g.add(ac);
-  const hitch = new THREE.Mesh(new THREE.BoxGeometry(1.25, .12, .22), darkSteel);
-  hitch.position.set(-4.05, .45, 0); g.add(hitch);
-  const propane = new THREE.Mesh(new THREE.BoxGeometry(.52, .62, .72), airMat);
-  propane.position.set(-3.75, .82, 0); g.add(propane);
+  const logoDecal = new THREE.Mesh(logoGeo, logoMat);
+  logoDecal.position.set(-3.86, 2.25, 0);
+  logoDecal.rotation.y = -Math.PI / 2;
+  logoDecal.rotation.x = -.48;
+  g.add(logoDecal);
+
+  // 4. OPEN ENTRY DOORWAY FRAME, SWUNG-OPEN ROUNDED ALUMINUM DOOR (115° OUTWARD) & 2 FOLD-OUT ALUMINUM STEPS
+  const doorLintel = new THREE.Mesh(new THREE.BoxGeometry(1.22, .06, .07), chromeMat);
+  doorLintel.position.set(.025, 2.18, 1.21); g.add(doorLintel);
+  for (const jx of [-.55, .60]) {
+    const jamb = new THREE.Mesh(new THREE.BoxGeometry(.06, 1.72, .08), chromeMat);
+    jamb.position.set(jx, 1.34, 1.25); g.add(jamb);
+  }
+  const doorPiv = new THREE.Group();
+  doorPiv.position.set(-.55, .48, 1.27);
+  doorPiv.rotation.y = -115 * Math.PI / 180; // Swung 115° OUTWARD left so doorway is 100% open & inviting!
+  const dLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.08, 1.68, .06), airMat);
+  dLeaf.position.set(.54, .85, 0); doorPiv.add(dLeaf);
+  const dWinFr = new THREE.Mesh(new THREE.BoxGeometry(.54, .64, .07), blackMat);
+  dWinFr.position.set(.54, 1.22, 0); doorPiv.add(dWinFr);
+  const dWinGl = new THREE.Mesh(new THREE.BoxGeometry(.46, .56, .08), panGlassMat);
+  dWinGl.position.set(.54, 1.22, 0); doorPiv.add(dWinGl);
+  const dLatch = new THREE.Mesh(new THREE.BoxGeometry(.14, .06, .11), chromeMat);
+  dLatch.position.set(.94, .88, 0); doorPiv.add(dLatch);
+  g.add(doorPiv);
+
+  // 2 Fold-out aluminum entry steps with non-slip treads
+  for (const [sy, sz] of [[.24, 1.60], [.46, 1.34]]) {
+    const st = new THREE.Mesh(new THREE.BoxGeometry(1.04, .05, .28), chromeMat);
+    st.position.set(.025, sy, sz); g.add(st);
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(.96, .012, .10), blackMat);
+    grip.position.set(.025, sy + .03, sz + .04); g.add(grip);
+  }
+  for (const sx of [-.48, .53]) {
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(.04, .34, .44), darkSteel);
+    strut.position.set(sx, .30, 1.44); strut.rotation.x = -.55; g.add(strut);
+  }
+
+  // Extended coastal striped patio awning + 2 slim aluminum support arms (+Z side, clear of doorway!)
+  const awn = new THREE.Mesh(new THREE.BoxGeometry(5.1, .05, 1.65), awningMat);
+  awn.position.set(.05, 2.38, 1.94); awn.rotation.x = .16; g.add(awn);
+  for (const ax of [-2.35, 2.45]) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.024, .024, 2.24, 6), chromeMat);
+    pole.position.set(ax, 1.12, 2.72); g.add(pole);
+  }
+  // Low-profile rooftop white Dometic AC shroud + glowing oval roof skylight
+  const ac = new THREE.Mesh(new THREE.BoxGeometry(1.06, .24, .86), whiteMat);
+  ac.position.set(.15, 2.86, 0); g.add(ac);
+  const skylight = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .04, 14), skylightMat);
+  skylight.scale.set(1.55, 1, .88);
+  skylight.position.set(-.15, 2.71, 0); g.add(skylight);
+
+  // 5. COMPLETE 1:1 AIRSTREAM FLYING CLOUD 25FB INTERIOR (as_08.jpg, as_10.jpg!)
+  // Warm interior ceiling LED strip + subtle warm PointLight
+  const ceilLed = new THREE.Mesh(new THREE.BoxGeometry(5.6, .025, .07), warmLedMat);
+  ceilLed.position.set(0, 2.71, 0); g.add(ceilLed);
+  const airLight = new THREE.PointLight(0xfff4de, 9, 8.5, 1.8);
+  airLight.position.set(-.1, 2.36, 0); g.add(airLight);
+
+  // Front Panoramic Lounge (x = -3.55..-1.40): U-shaped cool-grey vinyl dinette wrapping marbled charcoal-grey table!
+  // Left (-Z), Right (+Z) & Front (-X) bench bases + plush cool-grey vinyl cushions + backrests
+  for (const sgn of [-1, 1]) {
+    const bBase = new THREE.Mesh(new THREE.BoxGeometry(1.95, .36, .48), darkSteel);
+    bBase.position.set(-2.45, .66, sgn * .88); g.add(bBase);
+    const bSeat = new THREE.Mesh(new THREE.BoxGeometry(1.96, .12, .52), cushionMat);
+    bSeat.position.set(-2.45, .90, sgn * .86); g.add(bSeat);
+    const bBack = new THREE.Mesh(new THREE.BoxGeometry(1.92, .38, .12), cushionMat);
+    bBack.position.set(-2.45, 1.12, sgn * 1.08); g.add(bBack);
+  }
+  const fBase = new THREE.Mesh(new THREE.BoxGeometry(.48, .36, 1.62), darkSteel);
+  fBase.position.set(-3.36, .66, 0); g.add(fBase);
+  const fSeat = new THREE.Mesh(new THREE.BoxGeometry(.52, .12, 1.66), cushionMat);
+  fSeat.position.set(-3.34, .90, 0); g.add(fSeat);
+  const fBack = new THREE.Mesh(new THREE.BoxGeometry(.12, .36, 1.48), cushionMat);
+  fBack.position.set(-3.55, 1.12, 0); g.add(fBack);
+  // Marbled charcoal-grey laminate dinette table on brushed-aluminum pedestal
+  const tblLeg = new THREE.Mesh(new THREE.CylinderGeometry(.045, .055, .72, 8), chromeMat);
+  tblLeg.position.set(-2.45, .84, 0); g.add(tblLeg);
+  const tblTop = new THREE.Mesh(new THREE.BoxGeometry(1.16, .045, .68), marbleMat);
+  tblTop.position.set(-2.45, 1.22, 0); g.add(tblTop);
+  // Crisp white pleated window curtains framing the panoramic windows!
+  for (const [cx, cz, ry] of [[-3.18, -.92, .45], [-3.18, .92, -.45], [-1.32, -1.16, 0], [-1.32, 1.16, 0]]) {
+    const curt = new THREE.Mesh(new THREE.BoxGeometry(.24, .86, .07), curtainMat);
+    curt.position.set(cx, 1.72, cz); curt.rotation.y = ry; g.add(curt);
+  }
+  // Curved matte-white overhead aircraft storage lockers + glowing warm under-cabinet LED strips!
+  for (const sgn of [-1, 1]) {
+    const lock = new THREE.Mesh(new THREE.BoxGeometry(1.85, .36, .34), lockerWhiteMat);
+    lock.position.set(-2.22, 2.24, sgn * .92); lock.rotation.x = sgn * .32; g.add(lock);
+    const led = new THREE.Mesh(new THREE.BoxGeometry(1.78, .025, .04), warmLedMat);
+    led.position.set(-2.22, 2.04, sgn * .82); g.add(led);
+  }
+
+  // Midship Stainless Galley (x = -1.20..+1.00, z = -0.92): counter, recessed sink + chrome faucet, 3-burner cooktop, mini-fridge, overhead locker!
+  const galCab = new THREE.Mesh(new THREE.BoxGeometry(2.15, .82, .56), darkSteel);
+  galCab.position.set(-.10, .89, -.92); g.add(galCab);
+  const galTop = new THREE.Mesh(new THREE.BoxGeometry(2.18, .05, .60), marbleMat);
+  galTop.position.set(-.10, 1.32, -.92); g.add(galTop);
+  // Recessed stainless sink + curved chrome gooseneck faucet
+  const sinkBasin = new THREE.Mesh(new THREE.BoxGeometry(.52, .03, .38), chromeMat);
+  sinkBasin.position.set(-.58, 1.34, -.90); g.add(sinkBasin);
+  const sinkDark = new THREE.Mesh(new THREE.BoxGeometry(.44, .035, .30), darkSteel);
+  sinkDark.position.set(-.58, 1.342, -.90); g.add(sinkDark);
+  const faucetStem = new THREE.Mesh(new THREE.CylinderGeometry(.014, .016, .28, 6), chromeMat);
+  faucetStem.position.set(-.58, 1.48, -1.10); g.add(faucetStem);
+  const faucetSpout = new THREE.Mesh(new THREE.BoxGeometry(.028, .028, .16), chromeMat);
+  faucetSpout.position.set(-.58, 1.61, -1.03); g.add(faucetSpout);
+  // 3-burner black-glass stainless cooktop
+  const cooktop = new THREE.Mesh(new THREE.BoxGeometry(.56, .03, .42), blackMat);
+  cooktop.position.set(.18, 1.35, -.90); g.add(cooktop);
+  for (const [bx, bz] of [[.04, -.82], [.32, -.82], [.18, -.99]]) {
+    const gr = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .02, 10), chromeMat);
+    gr.position.set(bx, 1.37, bz); g.add(gr);
+  }
+  // Brushed-stainless mini-fridge door under right end of galley
+  const fridge = new THREE.Mesh(new THREE.BoxGeometry(.58, .74, .04), chromeMat);
+  fridge.position.set(.66, .88, -.63); g.add(fridge);
+  const fridgeHdl = new THREE.Mesh(new THREE.BoxGeometry(.03, .28, .04), blackMat);
+  fridgeHdl.position.set(.43, .92, -.60); g.add(fridgeHdl);
+  // Galley overhead matte-white aircraft locker + warm LED under-cabinet strip
+  const galLock = new THREE.Mesh(new THREE.BoxGeometry(2.05, .36, .34), lockerWhiteMat);
+  galLock.position.set(-.08, 2.24, -.92); galLock.rotation.x = -.32; g.add(galLock);
+  const galLed = new THREE.Mesh(new THREE.BoxGeometry(1.98, .025, .04), warmLedMat);
+  galLed.position.set(-.08, 2.04, -.82); g.add(galLed);
+
+  // Rear Queen Sleeping Quarter & Compact Brushed-Aluminum Wet Bath (x = +1.05..+3.50)
+  const bedBase = new THREE.Mesh(new THREE.BoxGeometry(1.86, .34, 1.50), darkSteel);
+  bedBase.position.set(2.55, .65, -.24); g.add(bedBase);
+  const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.82, .22, 1.46), beddingWhiteMat);
+  mattress.position.set(2.55, .93, -.24); g.add(mattress);
+  const throwBlanket = new THREE.Mesh(new THREE.BoxGeometry(.68, .24, 1.49), throwCharcoalMat);
+  throwBlanket.position.set(2.00, .935, -.24); g.add(throwBlanket);
+  for (const pz of [-.56, .08]) {
+    const pil = new THREE.Mesh(new THREE.BoxGeometry(.38, .14, .54), beddingWhiteMat);
+    pil.position.set(3.22, 1.09, pz); g.add(pil);
+  }
+  const bedLock = new THREE.Mesh(new THREE.BoxGeometry(1.35, .34, .32), lockerWhiteMat);
+  bedLock.position.set(2.45, 2.24, -.92); bedLock.rotation.x = -.32; g.add(bedLock);
+  const bedLed = new THREE.Mesh(new THREE.BoxGeometry(1.28, .025, .04), warmLedMat);
+  bedLed.position.set(2.45, 2.05, -.82); g.add(bedLed);
+
+  // Compact curved brushed-aluminum wet-bath enclosure (x = +1.00..+1.78, z = +0.52..+1.18, keeping central aisle open!)
+  const bathBox = new THREE.Mesh(new THREE.BoxGeometry(.78, 1.88, .66), chromeMat);
+  bathBox.position.set(1.38, 1.42, .85); g.add(bathBox);
+  const bathDoor = new THREE.Mesh(new THREE.BoxGeometry(.54, 1.66, .04), airMat);
+  bathDoor.position.set(1.38, 1.38, .51); g.add(bathDoor);
+  const bathKnob = new THREE.Mesh(new THREE.CylinderGeometry(.024, .024, .06, 8), blackMat);
+  bathKnob.rotation.x = Math.PI / 2; bathKnob.position.set(1.18, 1.34, .48); g.add(bathKnob);
+
   return g;
 }
 
-function buildStarbaseBungalow(THREE, mats, wallMat, roofMat, trimMat, solarMat, winGlowMat, hasSolar) {
+function buildStarbaseBungalow(THREE, mats, wallMat, roofMat, trimMat, solarMat, winGlowMat, hasSolar, houseExtras) {
+  // 100% WALK-IN 1:1 SpaceX Starbase Village Renovated Employee Home (11.0 m W x 8.4 m D)
   const g = new THREE.Group();
-  // Elevated concrete stem foundation
-  const found = new THREE.Mesh(new THREE.BoxGeometry(11.3, .55, 8.7), mats.concreteMat);
-  found.position.y = .275; g.add(found);
-  // Main coastal bungalow walls
-  const body = new THREE.Mesh(new THREE.BoxGeometry(11.0, 3.65, 8.4), wallMat);
-  body.position.y = 2.38; g.add(body);
-  // Gabled coastal pitched roof with generous overhanging eaves
+  const {
+    oakMat, drywallMat, baseboardMat, clearWinMat, rugMat, sofaMat, oakWoodMat,
+    quartzMat, cabinetMat, chromeMat, tvMat, posterMat, monLMat, monRMat,
+    duvetMat, navyThrowMat, ledDiskMat, lampShadeMat,
+  } = houseExtras;
+
+  // 1. Concrete stem foundation + warm oak wood-plank interior floor slab (top at 0.57 m) + flat interior ceiling (3.72 m)
+  const found = new THREE.Mesh(new THREE.BoxGeometry(11.3, .54, 8.7), mats.concreteMat);
+  found.position.y = .27; g.add(found);
+  const oakFloor = new THREE.Mesh(new THREE.BoxGeometry(10.8, .04, 8.2), oakMat);
+  oakFloor.position.y = .55; g.add(oakFloor);
+  const ceiling = new THREE.Mesh(new THREE.BoxGeometry(10.8, .08, 8.2), drywallMat);
+  ceiling.position.y = 3.76; g.add(ceiling);
+
+  // 2. FOUR SEPARATE HOLLOW PERIMETER WALLS (thickness = 0.24 m, y = 0.55..4.17) WITH REAL OPEN WINDOWS & 1.50 m OPEN FRONT ENTRYWAY!
+  const yBot = .55, yTop = 4.17, wallT = .24;
+  // Exterior siding on outside face, warm-white interior drywall on inside face!
+  const makeWallSegX = (x0, x1, y0, y1, zCenter, outDir) => {
+    const w = x1 - x0, h = y1 - y0;
+    if (w < .02 || h < .02) return;
+    const facePosZ = outDir > 0 ? wallMat : drywallMat;
+    const faceNegZ = outDir > 0 ? drywallMat : wallMat;
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, wallT),
+      [wallMat, wallMat, wallMat, wallMat, facePosZ, faceNegZ]
+    );
+    m.position.set((x0 + x1) * .5, (y0 + y1) * .5, zCenter);
+    g.add(m);
+  };
+  const makeWallSegZ = (z0, z1, y0, y1, xCenter, outDir) => {
+    const d = z1 - z0, h = y1 - y0;
+    if (d < .02 || h < .02) return;
+    const facePosX = outDir > 0 ? wallMat : drywallMat;
+    const faceNegX = outDir > 0 ? drywallMat : wallMat;
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(wallT, h, d),
+      [facePosX, faceNegX, wallMat, wallMat, wallMat, wallMat]
+    );
+    m.position.set(xCenter, (y0 + y1) * .5, (z0 + z1) * .5);
+    g.add(m);
+  };
+  const addWindowFrame = (wx, wy, wz, ww, wh, ry = 0) => {
+    const wg = new THREE.Group();
+    wg.position.set(wx, wy, wz); wg.rotation.y = ry;
+    // Semi-transparent solar-tinted window glass letting daylight & Starbase views right into the home!
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(ww - .06, wh - .06), clearWinMat);
+    wg.add(glass);
+    // Crisp dark architectural trim casing + center mullion
+    const fTop = new THREE.Mesh(new THREE.BoxGeometry(ww + .16, .09, wallT + .05), trimMat);
+    fTop.position.y = wh * .5; wg.add(fTop);
+    const fBot = new THREE.Mesh(new THREE.BoxGeometry(ww + .18, .09, wallT + .07), trimMat);
+    fBot.position.y = -wh * .5; wg.add(fBot);
+    for (const sx of [-ww * .5, ww * .5]) {
+      const fSide = new THREE.Mesh(new THREE.BoxGeometry(.09, wh + .08, wallT + .05), trimMat);
+      fSide.position.x = sx; wg.add(fSide);
+    }
+    const mull = new THREE.Mesh(new THREE.BoxGeometry(.045, wh - .06, .07), trimMat);
+    wg.add(mull);
+    g.add(wg);
+  };
+  const buildWallX = (zCenter, outDir, openings) => {
+    const cuts = [-5.50];
+    for (const op of openings) cuts.push(op.a0, op.a1);
+    cuts.push(5.50);
+    cuts.sort((a, b) => a - b);
+    for (let i = 0; i < cuts.length - 1; i++) {
+      const a0 = cuts[i], a1 = cuts[i + 1];
+      if (a1 - a0 < .02) continue;
+      const am = (a0 + a1) * .5;
+      const hit = openings.find(op => am > op.a0 && am < op.a1);
+      if (!hit) {
+        makeWallSegX(a0, a1, yBot, yTop, zCenter, outDir);
+      } else {
+        if (hit.y0 > yBot + .02) makeWallSegX(a0, a1, yBot, hit.y0, zCenter, outDir);
+        if (hit.y1 < yTop - .02) makeWallSegX(a0, a1, hit.y1, yTop, zCenter, outDir);
+        if (hit.kind === 'window') addWindowFrame(am, (hit.y0 + hit.y1) * .5, zCenter, a1 - a0, hit.y1 - hit.y0, outDir > 0 ? 0 : Math.PI);
+      }
+    }
+  };
+  const buildWallZ = (xCenter, outDir, openings) => {
+    const cuts = [-3.96];
+    for (const op of openings) cuts.push(op.a0, op.a1);
+    cuts.push(3.96);
+    cuts.sort((a, b) => a - b);
+    for (let i = 0; i < cuts.length - 1; i++) {
+      const a0 = cuts[i], a1 = cuts[i + 1];
+      if (a1 - a0 < .02) continue;
+      const am = (a0 + a1) * .5;
+      const hit = openings.find(op => am > op.a0 && am < op.a1);
+      if (!hit) {
+        makeWallSegZ(a0, a1, yBot, yTop, xCenter, outDir);
+      } else {
+        if (hit.y0 > yBot + .02) makeWallSegZ(a0, a1, yBot, hit.y0, xCenter, outDir);
+        if (hit.y1 < yTop - .02) makeWallSegZ(a0, a1, hit.y1, yTop, xCenter, outDir);
+        if (hit.kind === 'window') addWindowFrame(xCenter, (hit.y0 + hit.y1) * .5, am, a1 - a0, hit.y1 - hit.y0, outDir > 0 ? Math.PI / 2 : -Math.PI / 2);
+      }
+    }
+  };
+
+  // Front wall (z = +4.08): LEFT wing (-5.5..-0.75) + OPEN 1.50 m x 2.30 m FRONT DOORWAY (-0.75..+0.75, y = 0.55..2.85) + transom header + RIGHT wing (+0.75..+5.5)!
+  buildWallX(4.08, 1, [
+    { kind: 'window', a0: -4.20, a1: -2.00, y0: 1.65, y1: 3.15 },
+    { kind: 'door', a0: -.75, a1: .75, y0: .55, y1: 2.85 },
+    { kind: 'window', a0: 2.00, a1: 4.20, y0: 1.65, y1: 3.15 },
+  ]);
+  // Back wall (z = -4.08): bedroom window + kitchen sink window
+  buildWallX(-4.08, -1, [
+    { kind: 'window', a0: -4.20, a1: -2.20, y0: 1.70, y1: 3.10 },
+    { kind: 'window', a0: 2.20, a1: 4.20, y0: 1.75, y1: 3.10 },
+  ]);
+  // Left wall (x = -5.38): center side window leaving solid front-left wall (z = 1.2..3.9) for wall-mounted TV!
+  buildWallZ(-5.38, -1, [
+    { kind: 'window', a0: -.55, a1: .95, y0: 1.70, y1: 3.10 },
+  ]);
+  // Right wall (x = +5.38): kitchen side window leaving solid front-right wall for engineer desk!
+  buildWallZ(5.38, 1, [
+    { kind: 'window', a0: -2.20, a1: -.40, y0: 1.70, y1: 3.10 },
+  ]);
+
+  // Interior dark architectural baseboards along perimeter walls (split cleanly around open front doorway!)
+  const addBaseX = (x0, x1, zPos) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, .14, .03), baseboardMat);
+    m.position.set((x0 + x1) * .5, .64, zPos); g.add(m);
+  };
+  const addBaseZ = (z0, z1, xPos) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(.03, .14, z1 - z0), baseboardMat);
+    m.position.set(xPos, .64, (z0 + z1) * .5); g.add(m);
+  };
+  addBaseX(-5.25, 5.25, -3.94);
+  addBaseX(-5.25, -.78, 3.94);
+  addBaseX(.78, 5.25, 3.94);
+  addBaseZ(-3.94, 3.94, -5.24);
+  addBaseZ(-3.94, 3.94, 5.24);
+
+  // Front doorway frame, metal threshold, porch sconce & wooden front door swung open 105° INWARD on left jamb!
+  const doorHeaderTrim = new THREE.Mesh(new THREE.BoxGeometry(1.68, .10, wallT + .06), trimMat);
+  doorHeaderTrim.position.set(0, 2.88, 4.08); g.add(doorHeaderTrim);
+  for (const jx of [-.78, .78]) {
+    const jamb = new THREE.Mesh(new THREE.BoxGeometry(.09, 2.34, wallT + .06), trimMat);
+    jamb.position.set(jx, 1.72, 4.08); g.add(jamb);
+  }
+  const thresh = new THREE.Mesh(new THREE.BoxGeometry(1.52, .03, .28), chromeMat);
+  thresh.position.set(0, .575, 4.08); g.add(thresh);
+  const frontDoorPiv = new THREE.Group();
+  frontDoorPiv.position.set(-.72, .57, 3.96);
+  frontDoorPiv.rotation.y = 105 * Math.PI / 180; // Swung 105° INWARD on left jamb — wide open inviting home!
+  const fDoorLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.18, 2.24, .06), mats.woodMat);
+  fDoorLeaf.position.set(.59, 1.12, 0); frontDoorPiv.add(fDoorLeaf);
+  const fDoorLite = new THREE.Mesh(new THREE.BoxGeometry(.44, .74, .07), clearWinMat);
+  fDoorLite.position.set(.59, 1.66, 0); frontDoorPiv.add(fDoorLite);
+  const fDoorKnob = new THREE.Mesh(new THREE.SphereGeometry(.045, 8, 6), chromeMat);
+  fDoorKnob.position.set(1.06, 1.05, .06); frontDoorPiv.add(fDoorKnob);
+  const fDoorKnobIn = new THREE.Mesh(new THREE.SphereGeometry(.045, 8, 6), chromeMat);
+  fDoorKnobIn.position.set(1.06, 1.05, -.06); frontDoorPiv.add(fDoorKnobIn);
+  g.add(frontDoorPiv);
+  const sconce = new THREE.Mesh(new THREE.BoxGeometry(.16, .24, .14), winGlowMat);
+  sconce.position.set(1.08, 2.55, 4.24); g.add(sconce);
+
+  // 3. Gabled Coastal Pitched Standing-Seam Metal Roof (y = 4.18..6.12) + Optional Solar Array
   const gableShape = new THREE.Shape();
   gableShape.moveTo(-5.85, 0);
   gableShape.lineTo(0, 1.85);
@@ -466,7 +1094,6 @@ function buildStarbaseBungalow(THREE, mats, wallMat, roofMat, trimMat, solarMat,
   gableGeo.translate(0, 0, -4.3);
   const gableWall = new THREE.Mesh(gableGeo, wallMat);
   gableWall.position.y = 4.18; g.add(gableWall);
-  // Overhanging dark metal standing-seam roof planes (left & right slopes + ridge cap)
   const slopeLen = Math.hypot(6.25, 1.98);
   const slopeAng = Math.atan2(1.98, 6.25);
   for (const sgn of [-1, 1]) {
@@ -477,70 +1104,40 @@ function buildStarbaseBungalow(THREE, mats, wallMat, roofMat, trimMat, solarMat,
   }
   const ridge = new THREE.Mesh(new THREE.BoxGeometry(.26, .16, 9.65), trimMat);
   ridge.position.y = 6.12; g.add(ridge);
-  // Optional rooftop photovoltaic solar panel array on sunward slope
   if (hasSolar) {
     const solArr = new THREE.Mesh(new THREE.BoxGeometry(4.4, .07, 5.8), solarMat);
     solArr.position.set(3.05, 5.24, -.4);
     solArr.rotation.z = -slopeAng;
     g.add(solArr);
   }
-  // Recessed tinted windows with crisp trim frames + warm evening glow backing
-  const addWindow = (wx, wy, wz, ww, wh, ry = 0) => {
-    const wg = new THREE.Group();
-    wg.position.set(wx, wy, wz); wg.rotation.y = ry;
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(ww + .22, wh + .22, .12), trimMat);
-    wg.add(frame);
-    const glass = new THREE.Mesh(new THREE.BoxGeometry(ww, wh, .15), mats.darkGlass);
-    wg.add(glass);
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(ww - .12, wh - .12), winGlowMat);
-    glow.position.z = .082; wg.add(glow);
-    const mull = new THREE.Mesh(new THREE.BoxGeometry(.05, wh, .17), trimMat);
-    wg.add(mull);
-    g.add(wg);
-  };
-  addWindow(-3.1, 2.55, 4.2, 2.2, 1.45, 0);
-  addWindow(3.1, 2.55, 4.2, 2.2, 1.45, 0);
-  addWindow(-3.2, 2.55, -4.2, 2.0, 1.35, Math.PI);
-  addWindow(3.2, 2.55, -4.2, 2.0, 1.35, Math.PI);
-  addWindow(-5.5, 2.55, 0, 1.8, 1.35, -Math.PI / 2);
-  addWindow(5.5, 2.55, -1.2, 1.8, 1.35, Math.PI / 2);
-  // Recessed front entry door + warm porch sconce light
-  const doorF = new THREE.Mesh(new THREE.BoxGeometry(1.18, 2.32, .14), trimMat);
-  doorF.position.set(0, 1.72, 4.2); g.add(doorF);
-  const doorP = new THREE.Mesh(new THREE.BoxGeometry(.98, 2.15, .17), mats.woodMat);
-  doorP.position.set(0, 1.7, 4.22); g.add(doorP);
-  const sconce = new THREE.Mesh(new THREE.BoxGeometry(.16, .24, .14), winGlowMat);
-  sconce.position.set(.82, 2.55, 4.28); g.add(sconce);
-  // Front timber porch deck with overhang roof, columns, railings & entry steps (+z side)
-  const pDeck = new THREE.Mesh(new THREE.BoxGeometry(10.8, .18, 2.3), mats.woodMat);
-  pDeck.position.set(0, .54, 5.35); g.add(pDeck);
+
+  // 4. Front Timber Porch (z = 4.2..6.5, deck top y = 0.56), Porch Roof, Columns, Railings, 3 Wide Entry Steps & Side HVAC
+  const pDeck = new THREE.Mesh(new THREE.BoxGeometry(10.8, .16, 2.34), mats.woodMat);
+  pDeck.position.set(0, .48, 5.37); g.add(pDeck);
   const pRoof = new THREE.Mesh(new THREE.BoxGeometry(11.4, .12, 2.55), roofMat);
   pRoof.position.set(0, 3.72, 5.35); pRoof.rotation.x = .14; g.add(pRoof);
   for (const px of [-5.1, -1.45, 1.45, 5.1]) {
     const col = new THREE.Mesh(new THREE.BoxGeometry(.16, 3.18, .16), trimMat);
-    col.position.set(px, 2.12, 6.32); g.add(col);
+    col.position.set(px, 2.12, 6.36); g.add(col);
   }
-  // Porch handrails (leaving center entry opening for steps!)
   for (const [rx, rw] of [[-3.28, 3.65], [3.28, 3.65]]) {
-    const topR = new THREE.Mesh(new THREE.BoxGeometry(rw, .08, .1), trimMat);
-    topR.position.set(rx, 1.42, 6.32); g.add(topR);
+    const topR = new THREE.Mesh(new THREE.BoxGeometry(rw, .08, .10), trimMat);
+    topR.position.set(rx, 1.42, 6.36); g.add(topR);
     const botR = new THREE.Mesh(new THREE.BoxGeometry(rw, .06, .08), trimMat);
-    botR.position.set(rx, .72, 6.32); g.add(botR);
+    botR.position.set(rx, .72, 6.36); g.add(botR);
     for (let bx = rx - rw / 2 + .35; bx < rx + rw / 2 - .2; bx += .45) {
       const bal = new THREE.Mesh(new THREE.BoxGeometry(.05, .68, .05), trimMat);
-      bal.position.set(bx, 1.07, 6.32); g.add(bal);
+      bal.position.set(bx, 1.07, 6.36); g.add(bal);
     }
   }
   for (const sgn of [-1, 1]) {
-    const sideR = new THREE.Mesh(new THREE.BoxGeometry(.09, .08, 2.1), trimMat);
-    sideR.position.set(sgn * 5.1, 1.42, 5.3); g.add(sideR);
+    const sideR = new THREE.Mesh(new THREE.BoxGeometry(.09, .08, 2.15), trimMat);
+    sideR.position.set(sgn * 5.1, 1.42, 5.30); g.add(sideR);
   }
-  // 3 wide wooden front porch steps
   for (let st = 0; st < 3; st++) {
-    const step = new THREE.Mesh(new THREE.BoxGeometry(2.7, .16, .34), mats.woodMat);
-    step.position.set(0, .42 - st * .16, 6.58 + st * .30); g.add(step);
+    const step = new THREE.Mesh(new THREE.BoxGeometry(2.74, .15, .36), mats.woodMat);
+    step.position.set(0, .44 - st * .15, 6.62 + st * .34); g.add(step);
   }
-  // Side HVAC condenser unit on concrete pad + refrigerant conduit
   const hPad = new THREE.Mesh(new THREE.BoxGeometry(1.15, .12, 1.15), mats.concreteMat);
   hPad.position.set(6.05, .06, 1.85); g.add(hPad);
   const hBox = new THREE.Mesh(new THREE.BoxGeometry(.88, .82, .88), mats.greyTankMat);
@@ -549,6 +1146,182 @@ function buildStarbaseBungalow(THREE, mats, wallMat, roofMat, trimMat, solarMat,
   hFan.position.set(6.05, .94, 1.85); g.add(hFan);
   const hPipe = new THREE.Mesh(new THREE.BoxGeometry(.6, .1, .1), mats.darkSteel);
   hPipe.position.set(5.65, .65, 1.85); g.add(hPipe);
+
+  // 5. RENOVATED BOCA CHICA SPACEX EMPLOYEE HOME INTERIOR!
+  // Ceiling fan + 4 warm recessed LED disks + 1 subtle warm interior PointLight
+  const fanG = new THREE.Group();
+  fanG.position.set(0, 3.72, .25);
+  const fanRod = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .28, 6), mats.darkSteel);
+  fanRod.position.y = -.14; fanG.add(fanRod);
+  const fanHub = new THREE.Mesh(new THREE.CylinderGeometry(.16, .14, .10, 10), mats.darkSteel);
+  fanHub.position.y = -.30; fanG.add(fanHub);
+  const fanLamp = new THREE.Mesh(new THREE.SphereGeometry(.11, 10, 6), ledDiskMat);
+  fanLamp.scale.set(1, .55, 1); fanLamp.position.y = -.36; fanG.add(fanLamp);
+  for (let b = 0; b < 4; b++) {
+    const ba = (b / 4) * Math.PI * 2 + .4;
+    const bl = new THREE.Mesh(new THREE.BoxGeometry(.66, .022, .13), oakWoodMat);
+    bl.position.set(Math.cos(ba) * .42, -.29, Math.sin(ba) * .42);
+    bl.rotation.y = -ba; fanG.add(bl);
+  }
+  g.add(fanG);
+  for (const [lx, lz] of [[-2.9, 1.9], [2.9, 1.9], [-2.9, -2.1], [2.9, -2.1]]) {
+    const disk = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .02, 10), ledDiskMat);
+    disk.position.set(lx, 3.715, lz); g.add(disk);
+  }
+  const homeLight = new THREE.PointLight(0xfff1d6, 16, 13, 1.8);
+  homeLight.position.set(0, 3.2, 0); g.add(homeLight);
+
+  // LIVING ROOM (front-left, x = -4.8..-1.4, z = 0.4..3.5): woven rug, charcoal L-sectional sofa, oak coffee table, wall-mounted smart TV w/ SpaceX webcast, framed Starship canvas!
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.55), rugMat);
+  rug.rotation.x = -Math.PI / 2; rug.position.set(-3.2, .576, 2.05); g.add(rug);
+  // Modern charcoal L-shaped sectional sofa facing left-wall TV
+  const sofaMainSeat = new THREE.Mesh(new THREE.BoxGeometry(.86, .42, 2.32), sofaMat);
+  sofaMainSeat.position.set(-1.95, .78, 2.05); g.add(sofaMainSeat);
+  const sofaMainBack = new THREE.Mesh(new THREE.BoxGeometry(.22, .44, 2.32), sofaMat);
+  sofaMainBack.position.set(-1.58, 1.15, 2.05); g.add(sofaMainBack);
+  const sofaArmS = new THREE.Mesh(new THREE.BoxGeometry(.86, .26, .18), sofaMat);
+  sofaArmS.position.set(-1.95, 1.06, 3.12); g.add(sofaArmS);
+  const sofaChaise = new THREE.Mesh(new THREE.BoxGeometry(1.42, .42, .80), sofaMat);
+  sofaChaise.position.set(-3.08, .78, 1.05); g.add(sofaChaise);
+  const sofaChaiseBack = new THREE.Mesh(new THREE.BoxGeometry(1.42, .44, .20), sofaMat);
+  sofaChaiseBack.position.set(-3.08, 1.15, .72); g.add(sofaChaiseBack);
+  // Warm oak coffee table + sleek book & mug
+  const cofTop = new THREE.Mesh(new THREE.BoxGeometry(.76, .06, 1.22), oakWoodMat);
+  cofTop.position.set(-3.25, 1.00, 2.25); g.add(cofTop);
+  for (const [cx, cz] of [[-3.56, 1.72], [-2.94, 1.72], [-3.56, 2.78], [-2.94, 2.78]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(.05, .42, .05), mats.darkSteel);
+    leg.position.set(cx, .78, cz); g.add(leg);
+  }
+  const book = new THREE.Mesh(new THREE.BoxGeometry(.24, .035, .32), navyThrowMat);
+  book.position.set(-3.22, 1.05, 2.15); book.rotation.y = .22; g.add(book);
+  // Floating oak media console + wall-mounted flat-screen Smart TV on left wall (x = -5.22, z = 2.25)
+  const tvCons = new THREE.Mesh(new THREE.BoxGeometry(.42, .42, 1.88), oakWoodMat);
+  tvCons.position.set(-5.02, .88, 2.25); g.add(tvCons);
+  const tvBezel = new THREE.Mesh(new THREE.BoxGeometry(.06, .92, 1.56), mats.blackMat);
+  tvBezel.position.set(-5.21, 1.92, 2.25); g.add(tvBezel);
+  const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.48, .84), tvMat);
+  tvScreen.rotation.y = Math.PI / 2; tvScreen.position.set(-5.176, 1.92, 2.25); g.add(tvScreen);
+
+  // MODERN KITCHEN (back-right, x = 1.2..5.0, z = -3.8..-0.6): white quartz counter cabinets, stainless fridge, stove/range, sink + faucet, kitchen island w/ 2 barstools!
+  const kBase = new THREE.Mesh(new THREE.BoxGeometry(3.22, .88, .66), cabinetMat);
+  kBase.position.set(3.55, 1.01, -3.58); g.add(kBase);
+  const kTop = new THREE.Mesh(new THREE.BoxGeometry(3.26, .06, .70), quartzMat);
+  kTop.position.set(3.55, 1.47, -3.58); g.add(kTop);
+  // Upper cabinets cleanly flanking back-right kitchen window (zero window overlap!)
+  for (const [ux, uw] of [[1.86, .48], [4.76, .88]]) {
+    const up = new THREE.Mesh(new THREE.BoxGeometry(uw, .78, .38), cabinetMat);
+    up.position.set(ux, 2.66, -3.74); g.add(up);
+  }
+  // Brushed-stainless double-door refrigerator
+  const fridge = new THREE.Mesh(new THREE.BoxGeometry(.90, 2.08, .76), chromeMat);
+  fridge.position.set(1.42, 1.61, -3.54); g.add(fridge);
+  const frSeam = new THREE.Mesh(new THREE.BoxGeometry(.02, 1.98, .02), mats.darkSteel);
+  frSeam.position.set(1.42, 1.61, -3.155); g.add(frSeam);
+  for (const hx of [1.34, 1.50]) {
+    const hdl = new THREE.Mesh(new THREE.BoxGeometry(.028, .58, .04), mats.darkSteel);
+    hdl.position.set(hx, 1.72, -3.14); g.add(hdl);
+  }
+  // Stainless stove/range + range hood
+  const range = new THREE.Mesh(new THREE.BoxGeometry(.78, .92, .70), chromeMat);
+  range.position.set(4.56, 1.03, -3.56); g.add(range);
+  const rGlass = new THREE.Mesh(new THREE.BoxGeometry(.72, .03, .60), mats.blackMat);
+  rGlass.position.set(4.56, 1.50, -3.56); g.add(rGlass);
+  const rOven = new THREE.Mesh(new THREE.BoxGeometry(.64, .54, .03), mats.blackMat);
+  rOven.position.set(4.56, .98, -3.20); g.add(rOven);
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(.80, .28, .52), chromeMat);
+  hood.position.set(4.56, 2.42, -3.66); g.add(hood);
+  // Stainless sink + gooseneck faucet centered under back-right kitchen window
+  const kSink = new THREE.Mesh(new THREE.BoxGeometry(.68, .03, .44), chromeMat);
+  kSink.position.set(3.20, 1.502, -3.56); g.add(kSink);
+  const kSinkIn = new THREE.Mesh(new THREE.BoxGeometry(.60, .035, .36), mats.darkSteel);
+  kSinkIn.position.set(3.20, 1.505, -3.56); g.add(kSinkIn);
+  const kFauc = new THREE.Mesh(new THREE.CylinderGeometry(.016, .018, .30, 6), chromeMat);
+  kFauc.position.set(3.20, 1.65, -3.82); g.add(kFauc);
+  const kSpout = new THREE.Mesh(new THREE.BoxGeometry(.03, .03, .18), chromeMat);
+  kSpout.position.set(3.20, 1.79, -3.74); g.add(kSpout);
+  // Kitchen Island (x = 2.85, z = -1.35) + White Quartz Top + 2 Modern Barstools!
+  const islBase = new THREE.Mesh(new THREE.BoxGeometry(2.16, .88, .76), cabinetMat);
+  islBase.position.set(2.85, 1.01, -1.40); g.add(islBase);
+  const islTop = new THREE.Mesh(new THREE.BoxGeometry(2.26, .06, .96), quartzMat);
+  islTop.position.set(2.85, 1.47, -1.34); g.add(islTop);
+  for (const sx of [2.35, 3.35]) {
+    const stLeg = new THREE.Mesh(new THREE.CylinderGeometry(.03, .04, .66, 8), mats.darkSteel);
+    stLeg.position.set(sx, .90, -.82); g.add(stLeg);
+    const stFoot = new THREE.Mesh(new THREE.CylinderGeometry(.18, .18, .03, 10), mats.darkSteel);
+    stFoot.position.set(sx, .585, -.82); g.add(stFoot);
+    const stSeat = new THREE.Mesh(new THREE.BoxGeometry(.38, .07, .36), sofaMat);
+    stSeat.position.set(sx, 1.24, -.82); g.add(stSeat);
+    const stBack = new THREE.Mesh(new THREE.BoxGeometry(.38, .22, .05), sofaMat);
+    stBack.position.set(sx, 1.38, -.66); g.add(stBack);
+  }
+
+  // SPACEX ENGINEER WORK DESK (front-right, x = 2.6..4.9, z = 1.6..3.5): sleek desk, ergonomic chair, dual telemetry monitors & white Starlink Wi-Fi router!
+  const deskTop = new THREE.Mesh(new THREE.BoxGeometry(.82, .05, 1.92), oakWoodMat);
+  deskTop.position.set(4.72, 1.32, 2.50); g.add(deskTop);
+  for (const dz of [1.62, 3.38]) {
+    const dLeg = new THREE.Mesh(new THREE.BoxGeometry(.68, .74, .06), mats.darkSteel);
+    dLeg.position.set(4.72, .94, dz); g.add(dLeg);
+  }
+  // Dual glowing engineering telemetry monitors
+  for (const [mz, ry, mMat] of [[2.10, -.18, monLMat], [2.88, .18, monRMat]]) {
+    const stnd = new THREE.Mesh(new THREE.BoxGeometry(.05, .26, .05), mats.darkSteel);
+    stnd.position.set(4.92, 1.48, mz); g.add(stnd);
+    const mG = new THREE.Group();
+    mG.position.set(4.88, 1.68, mz);
+    mG.rotation.y = -Math.PI / 2 + ry;
+    mG.add(new THREE.Mesh(new THREE.BoxGeometry(.70, .42, .04), mats.blackMat));
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(.64, .36), mMat);
+    scr.position.z = .024; mG.add(scr);
+    g.add(mG);
+  }
+  const kbd = new THREE.Mesh(new THREE.BoxGeometry(.18, .025, .48), mats.blackMat);
+  kbd.position.set(4.52, 1.36, 2.48); g.add(kbd);
+  // White Starlink Wi-Fi Router on desk corner
+  const slRouter = new THREE.Mesh(new THREE.BoxGeometry(.12, .26, .20), mats.whiteTankMat);
+  slRouter.position.set(4.84, 1.48, 3.28); slRouter.rotation.z = .12; g.add(slRouter);
+  const slBase = new THREE.Mesh(new THREE.BoxGeometry(.14, .025, .22), mats.greyTankMat);
+  slBase.position.set(4.84, 1.355, 3.28); g.add(slBase);
+  // Ergonomic black mesh office chair
+  const chStem = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .42, 8), mats.darkSteel);
+  chStem.position.set(3.88, .82, 2.50); g.add(chStem);
+  const chBase = new THREE.Mesh(new THREE.CylinderGeometry(.28, .28, .04, 5), mats.blackMat);
+  chBase.position.set(3.88, .60, 2.50); g.add(chBase);
+  const chSeat = new THREE.Mesh(new THREE.BoxGeometry(.48, .07, .48), mats.blackMat);
+  chSeat.position.set(3.88, 1.04, 2.50); g.add(chSeat);
+  const chBack = new THREE.Mesh(new THREE.BoxGeometry(.06, .58, .44), mats.blackMat);
+  chBack.position.set(3.64, 1.36, 2.50); g.add(chBack);
+
+  // BEDROOM NOOK (back-left, x = -5.0..-1.6, z = -3.8..-0.8): divider wall + framed Starship canvas poster, queen platform bed w/ crisp white duvet & navy SpaceX throw, nightstand + warm table lamp!
+  const divWall = new THREE.Mesh(new THREE.BoxGeometry(2.88, 3.16, .16), drywallMat);
+  divWall.position.set(-3.80, 2.15, -.75); g.add(divWall);
+  const divBase = new THREE.Mesh(new THREE.BoxGeometry(2.88, .14, .20), baseboardMat);
+  divBase.position.set(-3.80, .64, -.75); g.add(divBase);
+  // Framed Starship canvas art hanging on living-room (+Z) side of divider wall!
+  const pFrame = new THREE.Mesh(new THREE.BoxGeometry(.98, 1.28, .05), mats.blackMat);
+  pFrame.position.set(-3.55, 2.28, -.65); g.add(pFrame);
+  const pArt = new THREE.Mesh(new THREE.PlaneGeometry(.88, 1.18), posterMat);
+  pArt.position.set(-3.55, 2.28, -.62); g.add(pArt);
+  // Queen platform bed (headboard against back wall z = -3.88)
+  const bFrame = new THREE.Mesh(new THREE.BoxGeometry(1.76, .28, 2.14), oakWoodMat);
+  bFrame.position.set(-3.85, .71, -2.76); g.add(bFrame);
+  const bHead = new THREE.Mesh(new THREE.BoxGeometry(1.82, 1.08, .10), oakWoodMat);
+  bHead.position.set(-3.85, 1.18, -3.86); g.add(bHead);
+  const bMatt = new THREE.Mesh(new THREE.BoxGeometry(1.68, .26, 2.04), duvetMat);
+  bMatt.position.set(-3.85, .98, -2.76); g.add(bMatt);
+  const bThrow = new THREE.Mesh(new THREE.BoxGeometry(1.72, .28, .68), navyThrowMat);
+  bThrow.position.set(-3.85, .985, -2.02); g.add(bThrow);
+  for (const px of [-4.24, -3.46]) {
+    const pil = new THREE.Mesh(new THREE.BoxGeometry(.64, .16, .40), duvetMat);
+    pil.position.set(px, 1.18, -3.52); g.add(pil);
+  }
+  // Oak nightstand + warm bedside table lamp
+  const nStand = new THREE.Mesh(new THREE.BoxGeometry(.54, .54, .50), oakWoodMat);
+  nStand.position.set(-2.55, .84, -3.58); g.add(nStand);
+  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(.06, .09, .24, 10), chromeMat);
+  lampBase.position.set(-2.55, 1.23, -3.58); g.add(lampBase);
+  const lampShade = new THREE.Mesh(new THREE.CylinderGeometry(.12, .18, .24, 12), lampShadeMat);
+  lampShade.position.set(-2.55, 1.44, -3.58); g.add(lampShade);
+
   return g;
 }
 
@@ -1009,7 +1782,7 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   const bermMat = new THREE.MeshStandardMaterial({ map: bermTex, roughness: .95 });
   const bermShape = new THREE.Shape();
   bermShape.moveTo(-4.8, 0); bermShape.lineTo(-1.8, 3.1); bermShape.lineTo(1.8, 3.1); bermShape.lineTo(4.8, 0); bermShape.closePath();
-  for (const [bx, by, len, ry] of [[-12, -14, 72, .16], [78, 12, 86, .34]]) {
+  for (const [bx, by, len, ry] of [[-18, -15, 58, .16], [78, 12, 86, .34]]) {
     const bGeo = new THREE.ExtrudeGeometry(bermShape, { depth: len, bevelEnabled: false });
     bGeo.rotateY(Math.PI / 2);
     bGeo.translate(-len / 2, 0, 0);
@@ -1286,17 +2059,19 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   jerseyProfile.closePath();
 
   const fenceSegs = [
-    [-74, -22, 62, .16],
-    [22, -4, 96, .26],
-    [-87, -60.5, 52, .25],   // North Highway 4 perimeter sealing Orbital Launch Site from Guard Booth to Jersey Barriers!
-    [95, -22.5, 126, .237],  // East Highway 4 perimeter sealing Pad A / Pad B blast zone all the way to Boca Chica Beach approach!
-    [-108.5, -46, 42, 1.40], // West return fence closing gap behind STARBASE Guard Booth up to Tank Farm perimeter!
+    [-54, -19, 34, .16, false],     // Inner west chain-link (leaves Main Gate access road open!)
+    [-4, -10.5, 32, .26, false],    // Inner south chain-link west of Pad A entrance
+    [49, 3.0, 44, .26, false],      // Inner south chain-link east of Pad A entrance
+    [-104, -64.8, 16, .25, true],   // North Hwy 4 louvered fence west of Main Gate
+    [-69, -56.0, 16, .25, true],    // North Hwy 4 louvered fence east of Main Gate
+    [95, -22.5, 126, .237, true],   // East Hwy 4 louvered perimeter to Boca Chica Beach approach
+    [-108.5, -46, 42, 1.40, false], // West return fence behind STARBASE Guard Booth
   ];
   for (let fi = 0; fi < fenceSegs.length; fi++) {
-    const [fx, fy, flen, fry] = fenceSegs[fi];
+    const [fx, fy, flen, fry, isLouver] = fenceSegs[fi];
     const fg = new THREE.Group();
     fg.position.set(...P(fx, fy, 0)); fg.rotation.y = fry;
-    if (fi === 2 || fi === 3) {
+    if (isLouver) {
       // Concrete jersey-barrier base running continuously beneath architectural louvered steel privacy panels
       const jbGeo = new THREE.ExtrudeGeometry(jerseyProfile, { depth: flen, bevelEnabled: false });
       jbGeo.rotateY(Math.PI / 2);
@@ -1331,8 +2106,9 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     }
     root.add(fg);
   }
-  // Concrete jersey barriers lining the ENTIRE Orbital Launch Site north perimeter along Highway 4 (Guard Booth -> Pad A causeway)!
+  // Concrete jersey barriers lining the Orbital Launch Site north perimeter along Highway 4 (leaving Main Gate driveway open!)
   for (let i = 0; i < 23; i++) {
+    if (i >= 4 && i <= 8) continue; // Open Main Gate driveway under S P A C E X arch!
     const jb = new THREE.Mesh(new THREE.BoxGeometry(3.2, .95, .65), mats.concreteMat);
     jb.position.set(...P(-111 + i * 3.8, -68 + i * .93, .47));
     jb.rotation.y = .24;
@@ -1603,7 +2379,7 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   const frondMat = std(0x3a6a32, .82, .02);
   const dryFrondMat = std(0x9a825c, .94, 0);
   const airstreamTex = makeAirstreamTex(canvasTex);
-  const airstreamMat = new THREE.MeshStandardMaterial({ map: airstreamTex, roughness: .16, metalness: .92 });
+  const airstreamMat = new THREE.MeshStandardMaterial({ map: airstreamTex, roughness: .26, metalness: .85, side: THREE.DoubleSide });
   const awningTex = canvasTex(128, 64, (x, w, h) => {
     for (let sx = 0; sx < w; sx += 16) {
       x.fillStyle = (sx % 32) ? '#f8fafc' : '#1e3a5f';
@@ -1612,11 +2388,31 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   }, true);
   const awningMat = new THREE.MeshStandardMaterial({ map: awningTex, roughness: .82, side: THREE.DoubleSide });
 
+  // Shared 1:1 Airstream Flying Cloud 25FB interior & panoramic glass materials
+  const bolonTex = makeBolonFloorTex(canvasTex);
+  bolonTex.repeat.set(2, 2);
+  const marbleTex = makeMarbleTableTex(canvasTex);
+  const airExtras = {
+    panGlassMat: new THREE.MeshStandardMaterial({ color: 0x1a2836, roughness: .14, metalness: .45, transparent: true, opacity: .42, depthWrite: false, side: THREE.DoubleSide }),
+    bolonMat: new THREE.MeshStandardMaterial({ map: bolonTex, roughness: .84, metalness: .04 }),
+    marbleMat: new THREE.MeshStandardMaterial({ map: marbleTex, roughness: .32, metalness: .12 }),
+    cushionMat: std(0x88919c, .84, .02),
+    lockerWhiteMat: std(0xf2f4f6, .42, .06),
+    curtainMat: std(0xfafaf8, .92, 0),
+    warmLedMat: new THREE.MeshBasicMaterial({ color: 0xffecc2 }),
+    skylightMat: new THREE.MeshBasicMaterial({ color: 0xf4f9ff }),
+    beddingWhiteMat: std(0xf8fafc, .88, 0),
+    throwCharcoalMat: std(0x2d3540, .90, 0),
+    chromeMat: std(0xd8e0e8, .22, .82),
+    rockGuardMat: std(0xcbd5e1, .28, .86),
+    logoMat: new THREE.MeshBasicMaterial({ map: makeAirstreamLogoTex(canvasTex), transparent: true, depthWrite: false }),
+  };
+
   const villageG = new THREE.Group();
   villageG.position.set(...P(-215, -168, 0));
   for (let i = 0; i < 4; i++) {
-    // Authentic polished-aluminum curved SpaceX Airstream trailers with awnings & panoramic front windows!
-    const air = buildAirstream(THREE, airstreamMat, mats.darkGlass, mats.darkSteel, mats.blackMat, mats.whiteTankMat, awningMat);
+    // 100% Walk-In 1:1 Riveted-Aluminum SpaceX Airstream Flying Cloud 25FB Trailers!
+    const air = buildAirstream(THREE, airstreamMat, mats.darkGlass, mats.darkSteel, mats.blackMat, mats.whiteTankMat, awningMat, airExtras);
     air.position.set(i * 12, 0, (i % 2) * 5);
     villageG.add(air);
     const palm = buildPalmTree(THREE, trunkMat, frondMat, dryFrondMat, 6.4 + (i % 2) * 1.4, i * 1.35 + .4);
@@ -1652,7 +2448,29 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     root.add(mG);
   }
 
-  // Upgraded SpaceX Starbase Village coastal bungalows: pitched overhanging roofs, recessed tinted windows, timber porches, HVAC & solar panels!
+  // 100% Walk-In 1:1 Renovated SpaceX Starbase Village Homes: hollow perimeter walls, open front entryways, solar-tinted transparent windows & full SpaceX employee interiors!
+  const oakTex = makeOakFloorTex(canvasTex);
+  oakTex.repeat.set(5, 4);
+  const houseExtras = {
+    oakMat: new THREE.MeshStandardMaterial({ map: oakTex, roughness: .64, metalness: .04 }),
+    drywallMat: std(0xf4f1ea, .90, 0),
+    baseboardMat: std(0x2f353d, .72, .08),
+    clearWinMat: new THREE.MeshStandardMaterial({ color: 0x263f54, roughness: .12, metalness: .35, transparent: true, opacity: .35, depthWrite: false, side: THREE.DoubleSide }),
+    rugMat: new THREE.MeshStandardMaterial({ map: makeRugTex(canvasTex), roughness: .94, metalness: 0 }),
+    sofaMat: std(0x3a414c, .88, .02),
+    oakWoodMat: std(0x9c7248, .72, .04),
+    quartzMat: std(0xf5f6f8, .26, .08),
+    cabinetMat: std(0xebeae6, .58, .04),
+    chromeMat: airExtras.chromeMat,
+    tvMat: new THREE.MeshBasicMaterial({ map: makeWebcastTvTex(canvasTex) }),
+    posterMat: new THREE.MeshBasicMaterial({ map: makeStarshipPosterTex(canvasTex) }),
+    monLMat: new THREE.MeshBasicMaterial({ map: makeEngineerMonTex(canvasTex, false) }),
+    monRMat: new THREE.MeshBasicMaterial({ map: makeEngineerMonTex(canvasTex, true) }),
+    duvetMat: std(0xf8fafc, .88, 0),
+    navyThrowMat: std(0x1e3a5f, .88, 0),
+    ledDiskMat: new THREE.MeshBasicMaterial({ color: 0xfff4d8 }),
+    lampShadeMat: new THREE.MeshBasicMaterial({ color: 0xffe9bc }),
+  };
   const winGlowMat = new THREE.MeshBasicMaterial({ color: 0xffe4a8, transparent: true, opacity: .45 });
   const bungConfigs = [
     { x: -18, z: -14, wall: std(0xf2f0ea, .72, .04), roof: std(0x28313b, .48, .55), solar: true },
@@ -1660,7 +2478,7 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     { x: 26, z: -15, wall: std(0xdce6ee, .72, .05), roof: std(0x222933, .45, .58), solar: true },
   ];
   for (const bc of bungConfigs) {
-    const house = buildStarbaseBungalow(THREE, mats, bc.wall, bc.roof, mats.darkSteel, solarMat, winGlowMat, bc.solar);
+    const house = buildStarbaseBungalow(THREE, mats, bc.wall, bc.roof, mats.darkSteel, solarMat, winGlowMat, bc.solar, houseExtras);
     house.position.set(bc.x, 0, bc.z);
     villageG.add(house);
   }
@@ -2279,17 +3097,7 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     root.add(surf); surfStrips.push(surf);
   }
 
-  // Highway 4 Warm LED Streetlights along STARBASE Plaza & Viewing Corridor (clear of STARBASE monument view!)
-  const streetLampMat = new THREE.MeshBasicMaterial({ color: 0xfff0c8 });
-  for (const [lx, ly] of [[-158, -98], [-108, -82], [-84, -76], [-58, -68]]) {
-    const lh = packGround(pk, lx, ly);
-    const slG = new THREE.Group();
-    slG.position.set(...W3(lx, ly, lh));
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.07, .11, 7.6, 6), mats.darkSteel); pole.position.y = 3.8; slG.add(pole);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.8, .09, .09), mats.darkSteel); arm.position.set(.8, 7.55, 0); slG.add(arm);
-    const bulb = new THREE.Mesh(new THREE.BoxGeometry(.55, .14, .28), streetLampMat); bulb.position.set(1.55, 7.45, 0); slG.add(bulb);
-    root.add(slG);
-  }
+  // Highway 4 (Boca Chica Blvd) is an authentic unlit rural coastal sea-turtle dark-sky highway (wooden TxDOT utility poles only, no streetlights!).
 
   // Upgraded Offshore Gulf of Mexico Gas Platforms: Steel Lattice Jacket Legs, Helideck Pad, Derrick Tower, Red Beacon & Orange Gas Flare!
   const heliPadTex = makeHelideckTex(canvasTex);
@@ -2459,40 +3267,89 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     root.add(gg); gulls.push(gg);
   }
 
-  // Solid Environment Colliders (berms, security fences, jersey barriers, W-beam guardrails, poles, VMS checkpoint, NSF media row, dishes, masts, village Airstreams & bungalows, beach boardwalk & snow-fences)
+  // Solid Environment Colliders, Walkable Interior Decks & Indoor Camera Zones
   const envColliders = [];
+  const envDecks = [];
+  const envInteriors = [];
   const addOBB = (cx, cy, ry, lx0, lx1, lz0, lz1, h = 4, extra = {}) => envColliders.push({ kind: 'obb', cx, cy, ry, lx0, lx1, lz0, lz1, h, ...extra });
   const addCirc = (x, y, r, h = 6) => envColliders.push({ kind: 'circ', x, y, r, h });
-  // Earthen blast berms
-  for (const [bx, by, len, ry] of [[-12, -14, 72, .16], [78, 12, 86, .34]]) addOBB(bx, by, ry, -len / 2, len / 2, -4.4, 4.4, 3.2);
-  // Security perimeter fences (closes ENTIRE Orbital Launch Site perimeter north of Highway 4!)
+  const addRectDeck = (x0, y0, x1, y1, h) => envDecks.push({ p: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], h });
+  // Earthen blast berms (leaving Pad A concrete access road open at x = 11..28!)
+  for (const [bx, by, len, ry] of [[-18, -15, 58, .16], [78, 12, 86, .34]]) addOBB(bx, by, ry, -len / 2, len / 2, -4.4, 4.4, 3.2);
+  // Security perimeter fences (matching open Main Gate & Pad A access road!)
   for (let fi = 0; fi < fenceSegs.length; fi++) {
-    const [fx, fy, flen, fry] = fenceSegs[fi];
-    addOBB(fx, fy, fry, -flen / 2, flen / 2, -.45, .45, (fi === 2 || fi === 3) ? 3.25 : 2.9);
+    const [fx, fy, flen, fry, isLouver] = fenceSegs[fi];
+    addOBB(fx, fy, fry, -flen / 2, flen / 2, -.45, .45, isLouver ? 3.25 : 2.9);
   }
-  // Continuous north-side concrete jersey barriers & south-side Hwy 4 W-beam steel guardrails
-  addOBB(-69.2, -57.8, .24, -44.2, 44.2, -.55, .55, 1.1);
+  // North-side concrete jersey barriers (split cleanly around Main Gate driveway!) & south-side Hwy 4 W-beam steel guardrails
+  addOBB(-69.2, -57.8, .24, -44.2, -28.0, -.55, .55, 1.1);
+  addOBB(-69.2, -57.8, .24, -8.5, 44.2, -.55, .55, 1.1);
   addOBB(42, -59, .24, -44.2, 44.2, -.45, .45, 1.1);
   addOBB(-182, -117.4, .297, -23.4, 23.4, -.45, .45, 1.1);
   // Roadblock checkpoint gate pillar + safety bollards + solar VMS trailer + dynamic gate bar (solid ONLY when closed during launch!)
   addOBB(-46, -63, .28, -.82, .82, -.70, .70, 2.0);
   addOBB(-46, -63, .28, -4.3, -1.1, -3.5, -.8, 4.5);
   addOBB(-46, -63, .28, 0, 7.4, -.35, .35, 1.8, { gateClosedOnly: true });
-  // Utility power poles, Highway 4 LED streetlights & TxDOT / Historical Commission highway signs
+  // Utility power poles & TxDOT / Historical Commission highway signs (unlit coastal Hwy 4!)
   for (const [px, py] of poleCoords) addCirc(px, py, .35, 7.8);
-  for (const [lx, ly] of [[-158, -98], [-108, -82], [-84, -76], [-58, -68]]) addCirc(lx, ly, .35, 7.6);
   for (const rs of roadSigns) addOBB(rs.x, rs.y, rs.ry, -1.35, 1.35, -.35, .35, 2.8);
   for (const us of uChannelSigns) addOBB(us.x, us.y, us.ry, -us.w * .55, us.w * .55, -.25, .25, us.postH);
   // NSF Media Row (canopy tent, 600mm telephoto tripods, Starlink Gen 3 dish, chairs, cooler & launch-day photographers!)
   addOBB(-88, -106, 0, -3.5, 6.2, -1.4, 4.4, 2.9);
-  // Telemetry radar dishes + lightning masts + Starbase Village Airstreams, Bungalows (incl. porches & HVAC) & Sabal Palms
+  // Telemetry radar dishes + lightning masts + Walk-In Starbase Village Airstreams, Bungalows & Sabal Palms
   for (const [dx, dz] of [[-5.5, 0], [0, -3.2], [5.8, .6]]) addCirc(-76 + dx, -124 - dz, 1.9, 4.5);
   for (const [lx, ly] of [[-58, -8], [76, -8], [-52, 104], [164, 118]]) addCirc(lx, ly, 1.4, 30);
   for (let i = 0; i < 4; i++) {
-    addOBB(-215 + i * 12, -168 - (i % 2) * 5, 0, -4.5, 4.1, -1.5, 2.5, 3.0);
+    const ax = -215 + i * 12, ay = -168 - (i % 2) * 5;
+    // Hollow Airstream Flying Cloud 25FB perimeter walls (1.20 m +Z entry doorway & central aisle 100% open & walkable!)
+    addOBB(ax, ay, 0, -3.55, 3.55, -1.35, -1.05, 2.9); // back -Z wall
+    addOBB(ax, ay, 0, -4.30, -3.10, -1.28, 1.28, 2.9); // front nose endcap & propane shroud
+    addOBB(ax, ay, 0, 3.10, 4.00, -1.28, 1.28, 2.9);   // rear tail endcap
+    addOBB(ax, ay, 0, -3.20, -.64, 1.08, 1.36, 2.9);   // +Z entry wall left of doorway
+    addOBB(ax, ay, 0, .68, 3.20, 1.08, 1.36, 2.9);     // +Z entry wall right of doorway
+    // Compact interior furniture OBBs keeping central aisle clear
+    addOBB(ax, ay, 0, -1.15, .95, -1.16, -.64, 1.4);   // midship galley counter
+    addOBB(ax, ay, 0, .98, 1.78, .54, 1.16, 2.2);      // aft wet-bath enclosure
+    addOBB(ax, ay, 0, -2.92, -1.98, -.32, .32, 1.2);   // front lounge dinette table
+    addOBB(ax, ay, 0, 1.72, 3.35, -1.02, .44, 1.1);    // rear queen bed
+    // Walkable Airstream interior floor deck & smooth ground-matched fold-out step ramp!
+    const aGround = packGround(pk, ax, ay - 2.45);
+    addRectDeck(ax - 3.3, ay - 1.26, ax + 3.3, ay + 1.26, Z0 + 0.49);
+    addRectDeck(ax - 0.76, ay - 2.45, ax + 0.80, ay - 1.24, (x, y) => {
+      const t = Math.max(0, Math.min(1, (y - (ay - 2.45)) / 1.21));
+      return aGround + (Z0 + 0.49 - aGround) * t;
+    });
+    envInteriors.push({ x0: ax - 3.6, x1: ax + 3.6, y0: ay - 1.32, y1: ay + 1.32, name: 'Starbase Airstream 25FB', cam: { d: 1.40, h: 1.22, ahead: 2.4, lookY: 1.18 } });
+    // Sabal Palm beside each Airstream
     addCirc(-215 + i * 12 + 4.5, -168 + 3.5, .45, 6.5);
   }
-  for (const [hx, hz] of [[-18, -14], [4, -18], [26, -15]]) addOBB(-215 + hx, -168 - hz, 0, -6.0, 6.6, -4.6, 6.9, 5.6);
+  for (const bc of bungConfigs) {
+    const bx = -215 + bc.x, by = -168 - bc.z;
+    // Hollow Starbase Village House perimeter walls (1.56 m front doorway & wide interior paths 100% open!)
+    addOBB(bx, by, 0, -5.60, 5.60, -4.25, -3.92, 4.5); // back wall
+    addOBB(bx, by, 0, -5.60, -5.22, -4.25, 4.25, 4.5); // left wall
+    addOBB(bx, by, 0, 5.22, 5.60, -4.25, 4.25, 4.5);   // right wall
+    addOBB(bx, by, 0, -5.60, -.78, 3.92, 4.25, 4.5);   // front-left wall wing
+    addOBB(bx, by, 0, .78, 5.60, 3.92, 4.25, 4.5);     // front-right wall wing
+    // Front porch railings (leaving wide center step entry lx = -1.42..+1.42 open!) + side HVAC unit
+    addOBB(bx, by, 0, -5.25, -1.42, 6.24, 6.50, 1.5);
+    addOBB(bx, by, 0, 1.42, 5.25, 6.24, 6.50, 1.5);
+    addOBB(bx, by, 0, -5.25, -4.96, 4.20, 6.48, 1.5);
+    addOBB(bx, by, 0, 4.96, 5.25, 4.20, 6.48, 1.5);
+    addOBB(bx, by, 0, 5.55, 6.65, 1.25, 2.45, 1.4);    // side HVAC condenser
+    // Compact interior furniture & partition colliders (spacious walk paths throughout every room!)
+    addOBB(bx, by, 0, -5.24, -2.36, -.88, -.62, 3.5);  // bedroom divider wall
+    addOBB(bx, by, 0, -2.42, -1.48, .72, 3.22, 1.2);   // living room sectional main wing
+    addOBB(bx, by, 0, -3.82, -2.42, .65, 1.45, 1.2);   // living room sectional chaise
+    addOBB(bx, by, 0, .98, 5.20, -3.94, -3.18, 2.1);   // kitchen back counter & stainless fridge
+    addOBB(bx, by, 0, 1.72, 3.98, -1.82, -.88, 1.3);   // kitchen island
+    addOBB(bx, by, 0, 4.26, 5.20, 1.52, 3.48, 1.4);    // SpaceX engineer work desk
+    addOBB(bx, by, 0, -4.74, -2.96, -3.88, -1.70, 1.2);// bedroom queen platform bed
+    // Walkable interior + porch floor deck & smooth front porch entry step ramp
+    addRectDeck(bx - 5.4, by - 6.55, bx + 5.4, by + 4.15, Z0 + 0.56);
+    addRectDeck(bx - 1.4, by - 7.65, bx + 1.4, by - 6.50, (x, y) => Z0 + Math.max(0.05, Math.min(0.56, 0.56 * (1 - ((by - 6.50) - y) / 1.15))));
+    envInteriors.push({ x0: bx - 5.3, x1: bx + 5.3, y0: by - 4.1, y1: by + 4.1, name: 'Starbase Village House', cam: { d: 2.35, h: 1.42, ahead: 3.4, lookY: 1.24 } });
+  }
   // Starfactory lawn black pipe rail fence + 7 roadside Sabal palm trees
   addOBB(-264, -116, .27, -59.2, 59.2, -8.5, -7.8, 1.2);
   for (let i = 0; i < 7; i++) addCirc(-310 + i * 15, -120 + i * 4.0, .45, 5.5);
@@ -2511,5 +3368,5 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   addOBB(campX, campY, campRy, -1.1, 1.1, -1.1, 1.1, 2.35);
   addOBB(dogWalkX, dogWalkY, .08, -.45, .85, -1.9, .45, 1.8);
 
-  return { gateBar: barPiv, ledIdle, ledWarn, surfStrips, heliG, hRotor, gulls, tankerG, sunShimmer, masseyVents, envColliders };
+  return { gateBar: barPiv, ledIdle, ledWarn, surfStrips, heliG, hRotor, gulls, tankerG, sunShimmer, masseyVents, envColliders, envDecks, envInteriors };
 }

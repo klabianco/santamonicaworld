@@ -25,8 +25,35 @@ import {
 // Exact world coordinates of the Flight Director Launch Console inside SpaceX Launch Control (Starfactory Production Complex)
 const LC_CONSOLE_X = LAUNCH_CTRL.x + (-1.6) * Math.sin(LAUNCH_CTRL.ry);
 const LC_CONSOLE_Y = LAUNCH_CTRL.y - (-1.6) * Math.cos(LAUNCH_CTRL.ry);
-const nearCybertruck = (px, py) => px != null && py != null && Math.hypot(px - S.ct.x, py - S.ct.y) < 5.4;
+const HWY_UNIT_LEN = Math.hypot(1, 0.25);
+const HWY_FX = 1 / HWY_UNIT_LEN;
+const HWY_FY = 0.25 / HWY_UNIT_LEN;
+
+function nearestCybertruck(px, py, maxDist = 4.6) {
+  if (px == null || py == null) return null;
+  const list = S.cts.length ? S.cts : (S.ct?.group ? [S.ct] : []);
+  let best = null, bd = maxDist;
+  for (const ct of list) {
+    if (!ct?.group) continue;
+    const d = Math.hypot(px - ct.x, py - ct.y);
+    if (d < bd) { bd = d; best = ct; }
+  }
+  return best;
+}
+const nearCybertruck = (px, py) => !!nearestCybertruck(px, py);
 const atLaunchControl = (px, py) => px != null && py != null && Math.hypot(px - LC_CONSOLE_X, py - LC_CONSOLE_Y) < 5.6;
+const nearScope = (px, py) => px != null && py != null && Math.hypot(px + 87.5, py + 104.5) < 7.2;
+const nearTowerElevator = (px, py) => px != null && py != null && Math.hypot(px - (TOWER_A.x - 1.5), py - (TOWER_A.y - 7.6)) < 8.5;
+
+function ctSurfaceLift(x, y) {
+  const yHwy = -68 + (x + 40) * 0.25;
+  if (Math.abs(y - yHwy) < 6.8) return 0.09;
+  const dx = x + 136, dy = y + 74;
+  const co = Math.cos(0.26), si = Math.sin(0.26);
+  const lx = dx * co + dy * si, lz = dx * si - dy * co;
+  if (Math.abs(lx) < 21 && lz > 0.5 && lz < 16.5) return 0.08;
+  return 0.015;
+}
 
 const CAM_MODES = [
   { id: 'player', nextLabel: '🎬 Auto' },
@@ -49,11 +76,18 @@ const S = {
   armL: null,
   armR: null,
   qdArm: null,
+  crewArm: null,
+  starshipCabin: null,
   towerLift: null,
   catchSparks: null,
   liftRiding: false,
   liftY: 8.0,
   liftDir: 1,
+  boardState: '',
+  boardYaw: 0,
+  boardPitch: 0,
+  boardHud: null,
+  scope: { active: false, alt: 78, pan: 0, hud: null },
   bPlume: null,
   sPlume: null,
   jellyfish: null,
@@ -66,6 +100,7 @@ const S = {
   delugeAge: 0,
   delugeAudioT: 0,
   colliders: [],
+  envInteriors: [],
   bumpT: 0,
   padGlow: null,
   padLight: null,
@@ -104,7 +139,8 @@ const S = {
   gateBar: null,
   ledIdle: null,
   ledWarn: null,
-  // Drivable Cybertruck state
+  // Drivable Cybertruck fleet (Highway 4 spawn + all 3 at STARBASE monument plaza!)
+  cts: [],
   ct: {
     group: null,
     wheels: [],
@@ -124,6 +160,7 @@ const S = {
     steer: 0,
     wheelSpin: 0,
     humT: 0,
+    dynCol: null,
   },
   // Diegetic HUD & webcast camera
   actBtn: null,
@@ -448,7 +485,7 @@ function obbCorners(c) {
   return [pt(c.lx0, c.lz0), pt(c.lx1, c.lz0), pt(c.lx1, c.lz1), pt(c.lx0, c.lz1)];
 }
 
-function registerPackColliders(pk, colliders, Z0) {
+function registerPackColliders(pk, colliders, Z0, api) {
   if (!pk?.cells || !pk?.blds) return;
   const addPoly = (p, h) => {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -468,14 +505,26 @@ function registerPackColliders(pk, colliders, Z0) {
   for (const c of colliders) {
     if (c.gateClosedOnly) continue; // dynamic roadblock bar only blocks during active launch
     if (c.kind === 'obb') {
-      addPoly(obbCorners(c), c.h || 5);
+      const h = c.h || 5;
+      addPoly(obbCorners(c), h);
+      const base = api?.packGround ? api.packGround(pk, c.cx, c.cy) : Z0;
+      const z0 = c.z0 != null ? c.z0 : base - 1.0;
+      const z1 = c.z1 != null ? c.z1 : base + h;
+      const lx0 = Math.min(c.lx0, c.lx1), lx1 = Math.max(c.lx0, c.lx1);
+      const lz0 = Math.min(c.lz0, c.lz1), lz1 = Math.max(c.lz0, c.lz1);
+      api?.addPackOBB?.(pk, c.cx, c.cy, c.ry || 0, lx0, lx1, lz0, lz1, z0, z1);
     } else if (c.kind === 'circ') {
+      const h = c.h || 8;
       const p = [], segs = 10;
       for (let i = 0; i < segs; i++) {
         const a = (i / segs) * Math.PI * 2;
         p.push([c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r]);
       }
-      addPoly(p, c.h || 8);
+      addPoly(p, h);
+      const base = api?.packGround ? api.packGround(pk, c.x, c.y) : Z0;
+      const z0 = c.z0 != null ? c.z0 : base - 1.0;
+      const z1 = c.z1 != null ? c.z1 : base + h;
+      api?.addPackSolid?.(pk, c.x, c.y, c.r, z0, z1);
     }
   }
 }
@@ -673,16 +722,20 @@ function updateWebcast(opts) {
 }
 
 function setCybertruckDriving(on) {
-  if (!S.built || !S.api || !S.ct.group) return;
-  const ct = S.ct;
-  if (on && !ct.active) {
-    // Enforce real-world proximity: you must walk up to the Cybertruck to get in!
-    if (!nearCybertruck(S.api.player?.x, S.api.player?.y)) return;
+  if (!S.built || !S.api) return;
+  if (on && !S.ct.active) {
+    // Enforce real-world proximity: walk up to ANY of the 4 Cybertrucks to get in!
+    const chosen = nearestCybertruck(S.api.player?.x, S.api.player?.y);
+    if (!chosen || !chosen.group) return;
+    S.ct = chosen;
+    const ct = chosen;
     if (S.camIdx !== 0) setCamMode(0);
     ct.active = true;
+    if (ct.dynCol) ct.dynCol.active = false;
     ct.speed = 0;
     ct.steer = 0;
     ct.cockpit = false;
+    S.api.setIndoorCam?.(null);
     if (S.driveCamBtn) S.driveCamBtn.textContent = '📷 Cockpit [C]';
     S.api.setCustomDrive({ active: true, speed: 0, kind: 'cybertruck' });
     const h = S.api.packGround(S.pk, ct.x, ct.y);
@@ -690,18 +743,40 @@ function setCybertruckDriving(on) {
     S.api.setCamPitch?.(-0.08);
     S.api.sfx(220, .14, 'sine', .05, 0, 480);
     S.api.banner('⚡ CYBERTRUCK', 'W A S D / Arrows to drive · C for Cockpit View · E to exit');
-  } else if (!on && ct.active) {
+  } else if (!on && S.ct?.active) {
+    const ct = S.ct;
     ct.active = false;
     ct.speed = 0;
     ct.cockpit = false;
+    if (ct.group) {
+      ct.group.rotation.x = 0;
+      ct.group.rotation.z = 0;
+    }
+    if (ct.dynCol) {
+      ct.dynCol.cx = ct.x;
+      ct.dynCol.cy = ct.y;
+      ct.dynCol.ry = -ct.ang;
+      ct.dynCol.active = true;
+    }
     S.api.setCameraOverride?.(null, null);
     if (ct.rearBarMat) ct.rearBarMat.color.setHex(0xff2222);
     if (ct.chmslMat) ct.chmslMat.color.setHex(0x551212);
     if (ct.revMat) ct.revMat.color.setHex(0x1e242c);
     if (ct.updateScreen) { ct.updateScreen(0, 'P'); ct.lastScrKey = '0:P'; }
     S.api.setCustomDrive(null);
-    const lx = ct.x - Math.sin(ct.ang) * 2.4;
-    const ly = ct.y - Math.cos(ct.ang) * 2.4;
+    let lx = ct.x - Math.sin(ct.ang) * 2.4;
+    let ly = ct.y - Math.cos(ct.ang) * 2.4;
+    const exitBlocked = (ex, ey) => {
+      for (const other of S.cts) {
+        if (other === ct || !other.group) continue;
+        if (resolveCircleVsCollider(ex, ey, .45, { kind: 'obb', cx: other.x, cy: other.y, ry: -other.ang, lx0: -2.9, lx1: 2.9, lz0: -1.12, lz1: 1.12 })) return true;
+      }
+      return false;
+    };
+    if (exitBlocked(lx, ly)) {
+      const rx = ct.x + Math.sin(ct.ang) * 2.4, ry = ct.y + Math.cos(ct.ang) * 2.4;
+      if (!exitBlocked(rx, ry)) { lx = rx; ly = ry; }
+    }
     S.api.teleportLocal(S.placeRef, lx, ly, ct.ang);
     S.api.setCamPitch?.(-0.18);
     S.api.sfx(160, .09, 'square', .04);
@@ -720,6 +795,15 @@ function mountHud(api) {
       #sbDriveHud{box-sizing:border-box;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:13;display:none;align-items:center;gap:10px;padding:7px 14px;border-radius:999px;background:rgba(6,10,16,.88);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.2);box-shadow:0 8px 24px rgba(0,0,0,.48);color:#f8fafc;font:700 13px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.06em;white-space:nowrap}
       #sbDriveHud button{cursor:pointer;border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:5px 12px;background:rgba(255,255,255,.1);color:#f8fafc;font:700 12px "Helvetica Neue",Inter,Arial,sans-serif}
       #sbProx{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:12;display:none;padding:5px 14px;border-radius:999px;background:rgba(6,10,16,.84);border:1px solid rgba(255,255,255,.2);color:#f8fafc;font:700 12px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.04em;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+      #sbScopeHud{position:fixed;inset:0;z-index:13;display:none;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 31%,rgba(2,5,10,.82) 38%,rgba(2,5,10,.96) 52%)}
+      #sbScopeHud .sb-ret{position:absolute;left:50%;top:50%;width:min(62vh,62vw);height:min(62vh,62vw);transform:translate(-50%,-50%);border:2px solid rgba(255,255,255,.45);border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.6) inset}
+      #sbScopeHud .sb-ret::before{content:"";position:absolute;left:50%;top:8%;bottom:8%;width:1px;background:linear-gradient(to bottom,rgba(255,255,255,.35) 0%,transparent 42%,transparent 58%,rgba(255,255,255,.35) 100%)}
+      #sbScopeHud .sb-ret::after{content:"";position:absolute;top:50%;left:8%;right:8%;height:1px;background:linear-gradient(to right,rgba(255,255,255,.35) 0%,transparent 42%,transparent 58%,rgba(255,255,255,.35) 100%)}
+      #sbScopeHud .sb-sbar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:7px 16px;border-radius:999px;background:rgba(6,10,16,.88);border:1px solid rgba(255,255,255,.26);color:#f8fafc;font:700 12px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.08em;pointer-events:auto;white-space:nowrap}
+      #sbScopeHud .sb-sbar button{cursor:pointer;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:4px 12px;background:rgba(255,255,255,.12);color:#fff;font:700 11px "Helvetica Neue",Inter,Arial,sans-serif}
+      #sbBoardHud{box-sizing:border-box;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:15;display:none;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;background:rgba(6,10,16,.90);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.26);box-shadow:0 8px 26px rgba(0,0,0,.5);color:#f8fafc;font:800 13px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.06em;white-space:nowrap}
+      #sbBoardHud button{cursor:pointer;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:6px 14px;background:rgba(255,255,255,.12);color:#fff;font:800 12px "Helvetica Neue",Inter,Arial,sans-serif}
+      #sbBoardHud button.sb-go{background:#ffffff;color:#05080f;border-color:#ffffff}
       /* OFFICIAL SPACEX STARSHIP FLIGHT 5–8 BOTTOM WEBCAST TELEMETRY OVERLAY (Transparent Bottom Gradient Scrim!) */
       #sbWcBrand{position:fixed;top:calc(env(safe-area-inset-top,0px) + 21px);right:calc(env(safe-area-inset-right,0px) + 76px);z-index:14;display:none;pointer-events:none;font:800 12.5px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.42em;color:rgba(255,255,255,.82);text-transform:uppercase;text-shadow:0 1px 12px rgba(0,0,0,.62);user-select:none}
       #sbWebcast{box-sizing:border-box;position:fixed;left:0;right:0;bottom:0;z-index:14;display:none;align-items:flex-end;justify-content:space-between;gap:0;padding:30px 28px 14px;background:linear-gradient(to top,rgba(4,7,12,0.88) 0%,rgba(4,7,12,0.52) 68%,rgba(4,7,12,0) 100%);border-top:none;color:#ffffff;font-family:"Helvetica Neue",Inter,Arial,sans-serif;pointer-events:none}
@@ -796,9 +880,26 @@ function mountHud(api) {
   actBtn.onclick = () => {
     if (S.actKind === 'cybertruck') setCybertruckDriving(true);
     else if (S.actKind === 'launch') triggerLaunch();
+    else if (S.actKind === 'scope') setScopeMode(true);
+    else if (S.actKind === 'board') startStarshipBoarding();
   };
   document.body.appendChild(actBtn);
   S.actBtn = actBtn;
+
+  const scopeHud = document.createElement('div');
+  scopeHud.id = 'sbScopeHud';
+  scopeHud.innerHTML = `<div class="sb-ret"></div><div class="sb-sbar"><span>🔭 600MM F/4 · STARBASE LIVE CAM · PAD A</span><span style="opacity:.7">W/S Tilt · A/D Pan</span><button id="sbScopeExit" type="button">Exit [E]</button></div>`;
+  scopeHud.querySelector('#sbScopeExit').onclick = () => setScopeMode(false);
+  document.body.appendChild(scopeHud);
+  S.scope.hud = scopeHud;
+
+  const boardHud = document.createElement('div');
+  boardHud.id = 'sbBoardHud';
+  boardHud.innerHTML = `<span id="sbBoardLbl">🚀 STARSHIP S34 CREW DECK</span><button id="sbBoardLaunch" class="sb-go" type="button">🔥 Launch Onboard [L]</button><button id="sbBoardExit" type="button">Disembark [E]</button>`;
+  boardHud.querySelector('#sbBoardLaunch').onclick = () => triggerLaunch();
+  boardHud.querySelector('#sbBoardExit').onclick = () => exitStarshipBoarding();
+  document.body.appendChild(boardHud);
+  S.boardHud = boardHud;
 
   const toggleCockpit = () => {
     if (!S.ct.active) return;
@@ -825,8 +926,16 @@ function mountHud(api) {
     if (api.player?.placeId !== 'starbase' || api.player.paused || document.activeElement?.tagName === 'INPUT') return;
     if (e.code === 'KeyL') triggerLaunch();
     else if (e.code === 'KeyE') {
-      if (S.ct.active) setCybertruckDriving(false);
+      if (S.scope.active) setScopeMode(false);
+      else if (S.boardState) exitStarshipBoarding();
+      else if (S.ct.active) setCybertruckDriving(false);
       else if (nearCybertruck(api.player?.x, api.player?.y)) setCybertruckDriving(true);
+      else if (nearScope(api.player?.x, api.player?.y)) setScopeMode(true);
+      else if (nearTowerElevator(api.player?.x, api.player?.y)) startStarshipBoarding();
+    }
+    else if (e.code === 'Escape') {
+      if (S.scope.active) setScopeMode(false);
+      else if (S.boardState) exitStarshipBoarding();
     }
     else if (e.code === 'KeyC') {
       if (S.phase !== 'idle') {
@@ -1001,20 +1110,78 @@ function mountHud(api) {
   S.wcSteps = [...wc.querySelectorAll('.sb-wstep')];
 }
 
+function setScopeMode(on) {
+  if (!S.built || !S.api) return;
+  if (on && !S.scope.active) {
+    if (S.ct.active) setCybertruckDriving(false);
+    S.scope.active = true;
+    S.scope.alt = 78;
+    S.scope.pan = 0;
+    S.api.setIndoorCam?.(null);
+    if (S.scope.hud) S.scope.hud.style.display = 'block';
+    S.api.sfx(520, .08, 'sine', .03);
+  } else if (!on && S.scope.active) {
+    S.scope.active = false;
+    if (S.scope.hud) S.scope.hud.style.display = 'none';
+    if (S.camIdx === 0 && !S.boardState && !S.liftRiding) S.api.setCameraOverride?.(null, null);
+    S.api.sfx(340, .06, 'sine', .025);
+  }
+}
+
+function startStarshipBoarding() {
+  if (!S.built || !S.api || S.phase !== 'idle') return;
+  if (S.ct.active) setCybertruckDriving(false);
+  if (S.scope.active) setScopeMode(false);
+  S.liftRiding = false;
+  S.boardState = 'riding_up';
+  S.liftY = 7.5;
+  S.boardYaw = 0;
+  S.boardPitch = 0;
+  S.api.setIndoorCam?.(null);
+  if (S.boardHud) {
+    S.boardHud.style.display = 'flex';
+    const lbl = S.boardHud.querySelector('#sbBoardLbl');
+    const lbtn = S.boardHud.querySelector('#sbBoardLaunch');
+    if (lbl) lbl.textContent = '🛗 TOWER 1 CREW ELEVATOR · ASCENDING TO 105 M';
+    if (lbtn) lbtn.style.display = 'none';
+  }
+  S.api.sfx(180, .22, 'sine', .04, 0, 320);
+  S.api.banner('🛗 TOWER 1 CREW ELEVATOR', 'Ascending 105 m to Starship S34 Crew Access Arm...');
+}
+
+function exitStarshipBoarding() {
+  if (!S.built || !S.api || !S.boardState) return;
+  if (S.phase !== 'idle') resetStack();
+  S.boardState = '';
+  if (S.starshipCabin) S.starshipCabin.visible = false;
+  if (S.boardHud) S.boardHud.style.display = 'none';
+  if (S.camIdx !== 0) setCamMode(0);
+  S.api.setCameraOverride?.(null, null);
+  S.api.teleportLocal(S.placeRef, TOWER_A.x - 1.5, TOWER_A.y - 10.8, Math.PI / 2);
+  S.api.sfx(220, .1, 'sine', .035);
+}
+
 function triggerLaunch() {
   if (!S.built || !S.api) return;
   if (S.phase !== 'idle') {
     resetStack();
     if (S.camIdx !== 0) setCamMode(0);
-    S.api.banner('🚀 Returned to Launch Control', 'Starship reset on OLM A');
+    if (S.boardState === 'onboard') {
+      if (S.starshipCabin) S.starshipCabin.visible = true;
+      S.api.banner('🚀 Starship S34 Reset on OLM A', 'Still onboard Crew Deck · Press L to launch or E to disembark');
+    } else {
+      S.api.banner('🚀 Returned to Launch Control', 'Starship reset on OLM A');
+    }
     return;
   }
-  // Enforce reality: you must be physically inside SpaceX Launch Control at Starfactory to launch Starship!
-  if (!atLaunchControl(S.api.player?.x, S.api.player?.y)) {
-    S.api.banner('🎛️ Launch Control Required', 'Walk or drive west down Highway 4 to Starfactory Launch Control to command Starship');
+  const onboardLaunch = S.boardState === 'onboard';
+  // Enforce reality: you must be physically inside SpaceX Launch Control OR onboard Starship S34's Crew Deck!
+  if (!onboardLaunch && !atLaunchControl(S.api.player?.x, S.api.player?.y)) {
+    S.api.banner('🎛️ Launch Control or Starship Crew Deck Required', 'Walk into Starfactory Launch Control or ride Tower 1 Elevator to board Starship S34');
     return;
   }
   if (S.ct.active) setCybertruckDriving(false);
+  if (S.scope.active) setScopeMode(false);
   S.phase = 'countdown';
   S.t = 0;
   S.missionT = -5.0;
@@ -1029,11 +1196,22 @@ function triggerLaunch() {
   S.clampAudioDone = false;
   S.rcsAudioT = 0;
   S.rumbleT = 0;
-  // Switch straight to live SpaceX Auto Director webcast feeds from Launch Control!
-  setCamMode(1);
+  if (onboardLaunch) {
+    // Stay INSIDE Starship S34's panoramic Crew Cabin during liftoff (press C anytime to switch to Tower/Pad webcast feeds!)
+    S.camIdx = 0;
+    if (S.webcast) S.webcast.style.display = 'flex';
+    if (S.wcCtrlRow) S.wcCtrlRow.style.display = 'flex';
+    if (S.wcBrand) S.wcBrand.style.display = 'block';
+    document.body.classList.add('sb-webcast-on');
+    if (S.wcCamBtn) S.wcCamBtn.textContent = '📷 Tower';
+    if (S.boardHud) S.boardHud.style.display = 'none';
+  } else {
+    // Switch straight to live SpaceX Auto Director webcast feeds from Launch Control!
+    setCamMode(1);
+  }
   const coachEl = document.getElementById('coach');
   if (coachEl) coachEl.style.display = 'none';
-  S.api.banner('🚀 T-5 SECONDS TO LAUNCH!', 'Highway 4 roadblock closed · OLM A water deluge system primed!');
+  S.api.banner(onboardLaunch ? '🚀 ONBOARD STARSHIP S34 · T-5 SECONDS!' : '🚀 T-5 SECONDS TO LAUNCH!', 'Crew Access Arm retracting · OLM A water deluge system primed!');
 }
 
 function resetStack() {
@@ -1099,6 +1277,12 @@ function resetStack() {
   if (S.armL) S.armL.rotation.y = -ARM_OPEN;
   if (S.armR) S.armR.rotation.y = ARM_OPEN;
   if (S.qdArm) S.qdArm.rotation.y = 0;
+  if (S.crewArm) S.crewArm.rotation.y = S.crewArm.userData?.baseRotY ?? -PAD_DIR_A;
+  if (S.boardHud && S.boardState === 'onboard') {
+    S.boardHud.style.display = 'flex';
+    const lbtn = S.boardHud.querySelector('#sbBoardLaunch');
+    if (lbtn) lbtn.style.display = 'inline-block';
+  }
   if (S.gateBar) S.gateBar.rotation.z = 1.32;
   if (S.ledIdle) S.ledIdle.visible = true;
   if (S.ledWarn) S.ledWarn.visible = false;
@@ -1143,28 +1327,84 @@ export function build(pk, g, W3, api) {
   // Build Campus (Pad A/B Mechazillas, OLM A, 2026 Tank Farm, 3D STARBASE Wall, Rocket Garden, Starfactory & MegaBays)
   const camp = buildCampus(pk, root, W3, api, mats, Z0);
   Object.assign(S, camp);
-  // Register unified solid collision shapes for BOTH Cybertruck driving physics AND walking avatar (pk.blds/pk.cells)!
+  // Register unified solid collision shapes for BOTH Cybertruck driving physics AND walking avatar (pk.blds/pk.cells + pk.solids)!
   pk.skipAutoSolids = true;
+  pk.decks = pk.decks || [];
+  for (const dk of env.envDecks || []) pk.decks.push(dk);
+  S.envInteriors = env.envInteriors || [];
   S.colliders = [...(camp.colliders || []), ...(env.envColliders || [])];
-  registerPackColliders(pk, S.colliders, Z0);
+  registerPackColliders(pk, S.colliders, Z0, api);
 
-  // Build Drivable Sculpted Stainless-Steel Cybertruck parked on Highway 4 right beside spawn!
-  const driveCt = buildCybertruck(THREE, mats.cyberSteelMat, mats.darkGlass, mats.tireMat, true);
-  S.ct.group = driveCt.group;
-  S.ct.wheels = driveCt.wheels;
-  S.ct.rearBarMat = driveCt.rearBarMat;
-  S.ct.chmslMat = driveCt.chmslMat;
-  S.ct.revMat = driveCt.revMat;
-  S.ct.headBeams = driveCt.headBeams;
-  S.ct.steerWheel = driveCt.steerWheel;
-  S.ct.updateScreen = driveCt.updateScreen;
-  S.ct.cockpit = false;
-  S.ct.x = -114.5; S.ct.y = -92.1; S.ct.ang = -0.285; S.ct.active = false; S.ct.speed = 0;
-  const ctH = packGround(pk, S.ct.x, S.ct.y);
-  const ctRoadLift = Math.abs(S.ct.y - (-68 + (S.ct.x + 40) * 0.25)) < 6.8 ? .09 : .015;
-  S.ct.group.position.set(...W3(S.ct.x, S.ct.y, ctH + ctRoadLift));
-  S.ct.group.rotation.y = -S.ct.ang;
-  root.add(S.ct.group);
+  // Initialize live Highway 4 SpaceX crew traffic yielding state & dynamic solid OBBs
+  for (const hc of S.hwyCars) {
+    hc.curSp = hc.sp;
+    hc.honkCd = 0;
+    const x0 = -255 + hc.u * 425;
+    const y0 = -68 + (x0 + 40) * 0.25 + hc.lane;
+    const h0 = packGround(pk, x0, y0);
+    const ry0 = hc.dir > 0 ? .245 : .245 + Math.PI;
+    hc.m.position.set(...W3(x0, y0, h0 + .09));
+    hc.m.rotation.y = ry0;
+    hc.dynCol = api.addPackDynSolid?.(pk, {
+      kind: 'obb',
+      cx: x0,
+      cy: y0,
+      ry: ry0,
+      lx0: -2.98,
+      lx1: 2.98,
+      lz0: -1.16,
+      lz1: 1.16,
+      active: true,
+    }) || null;
+  }
+
+  // Spawn ALL 4 Drivable Sculpted Stainless-Steel Cybertrucks (Highway 4 spawn + all 3 in CYBERTRUCK ONLY stalls at STARBASE sign!)
+  const ctSpawns = [
+    { x: -114.5, y: -92.1, ang: -0.285 },
+    ...(camp.signCybertrucks || []),
+  ];
+  S.cts = [];
+  for (const sp of ctSpawns) {
+    const built = buildCybertruck(THREE, mats.cyberSteelMat, mats.darkGlass, mats.tireMat, true);
+    const ctH = packGround(pk, sp.x, sp.y);
+    const lift = ctSurfaceLift(sp.x, sp.y);
+    built.group.position.set(...W3(sp.x, sp.y, ctH + lift));
+    built.group.rotation.y = -sp.ang;
+    root.add(built.group);
+    const dynCol = api.addPackDynSolid?.(pk, {
+      kind: 'obb',
+      cx: sp.x,
+      cy: sp.y,
+      ry: -sp.ang,
+      lx0: -2.9,
+      lx1: 2.9,
+      lz0: -1.12,
+      lz1: 1.12,
+      active: true,
+    }) || null;
+    S.cts.push({
+      group: built.group,
+      wheels: built.wheels,
+      rearBarMat: built.rearBarMat,
+      chmslMat: built.chmslMat,
+      revMat: built.revMat,
+      headBeams: built.headBeams,
+      steerWheel: built.steerWheel,
+      updateScreen: built.updateScreen,
+      x: sp.x,
+      y: sp.y,
+      ang: sp.ang,
+      speed: 0,
+      steer: 0,
+      wheelSpin: 0,
+      humT: 0,
+      active: false,
+      cockpit: false,
+      lastScrKey: '',
+      dynCol,
+    });
+  }
+  S.ct = S.cts[0];
 
   // Move volumetric sprites & non-depth-writing FX (water deluge steam, plumes, beams) to layer 2 so GTAO skips them (zero black AO shadows!)
   root.traverse(o => {
@@ -1229,11 +1469,34 @@ function stepCybertruck(dt, api) {
         }
       }
     }
+    // Also collide dynamically against ALL OTHER Cybertrucks in S.cts!
+    for (const other of S.cts) {
+      if (other === ct || !other.group) continue;
+      const oCol = { kind: 'obb', cx: other.x, cy: other.y, ry: -other.ang, lx0: -2.9, lx1: 2.9, lz0: -1.12, lz1: 1.12 };
+      for (const off of [1.72, -1.72]) {
+        const sx = nx + fx * off, sy = ny + fy * off;
+        const res = resolveCircleVsCollider(sx, sy, 1.22, oCol);
+        if (res && res.pen > 1e-4) {
+          nx += res.nx * res.pen;
+          ny += res.ny * res.pen;
+          anyHit = true;
+          if (res.pen > hitMax) { hitMax = res.pen; hitNx = res.nx; hitNy = res.ny; }
+        }
+      }
+    }
     // Also collide dynamically against live moving Highway 4 SpaceX crew traffic!
     if (S.hwyCars.length && S.placeRef) {
       for (const hc of S.hwyCars) {
-        const hx = hc.m.position.x - S.placeRef.X, hy = S.placeRef.Z - hc.m.position.z;
-        const hCol = { kind: 'obb', cx: hx, cy: hy, ry: hc.m.rotation.y, lx0: -2.6, lx1: 2.6, lz0: -1.15, lz1: 1.15 };
+        const hCol = hc.dynCol || {
+          kind: 'obb',
+          cx: hc.m.position.x - S.placeRef.X,
+          cy: S.placeRef.Z - hc.m.position.z,
+          ry: hc.m.rotation.y,
+          lx0: -2.98,
+          lx1: 2.98,
+          lz0: -1.16,
+          lz1: 1.16,
+        };
         for (const off of [1.72, -1.72]) {
           const sx = nx + fx * off, sy = ny + fy * off;
           const res = resolveCircleVsCollider(sx, sy, 1.22, hCol);
@@ -1266,9 +1529,9 @@ function stepCybertruck(dt, api) {
   }
   if (S.bumpT > 0) S.bumpT = Math.max(0, S.bumpT - dt);
   ct.x = nx; ct.y = ny;
+  if (ct.dynCol) { ct.dynCol.cx = nx; ct.dynCol.cy = ny; ct.dynCol.ry = -ct.ang; }
   const h = api.packGround(S.pk, ct.x, ct.y);
-  const yHwyNow = -68 + (ct.x + 40) * 0.25;
-  const roadLift = Math.abs(ct.y - yHwyNow) < 6.8 ? .09 : .015;
+  const roadLift = ctSurfaceLift(ct.x, ct.y);
   ct.group.position.set(...S.W3(ct.x, ct.y, h + roadLift));
   ct.group.rotation.y = -ct.ang;
   // Subtle Cybertruck suspension pitch & cornering roll lean for lifelike AWD handling!
@@ -1328,8 +1591,11 @@ export function step(dt, api) {
   if (!S.built) return;
   const inStarbase = api.player?.placeId === 'starbase' && api.player?.mode === 'ocean';
   if (!inStarbase) {
+    if (S.wasInStarbase) api.setIndoorCam?.(null);
     if (S.camIdx !== 0) setCamMode(0);
     if (S.liftRiding) { S.liftRiding = false; api.setCameraOverride?.(null, null); }
+    if (S.scope.active) setScopeMode(false);
+    if (S.boardState) { S.boardState = ''; if (S.starshipCabin) S.starshipCabin.visible = false; if (S.boardHud) S.boardHud.style.display = 'none'; api.setCameraOverride?.(null, null); }
     if (S.webcast) S.webcast.style.display = 'none';
     if (S.wcCtrlRow) S.wcCtrlRow.style.display = 'none';
     if (S.wcBrand) S.wcBrand.style.display = 'none';
@@ -1352,17 +1618,28 @@ export function step(dt, api) {
 
   if (S.ct.active) {
     stepCybertruck(dt, api);
-  } else if (S.ct.group && api.player?.x != null && api.player?.y != null) {
-    // Keep the parked drivable Cybertruck physically solid when walking on foot (no ghosting through it!)
-    const ctCol = { kind: 'obb', cx: S.ct.x, cy: S.ct.y, ry: -S.ct.ang, lx0: -2.9, lx1: 2.9, lz0: -1.12, lz1: 1.12 };
-    const hit = resolveCircleVsCollider(api.player.x, api.player.y, .42, ctCol);
-    if (hit && hit.pen > 1e-3) {
-      api.teleportLocal(S.placeRef, api.player.x + hit.nx * hit.pen, api.player.y + hit.ny * hit.pen, null);
+    api.setIndoorCam?.(null);
+  } else if (api.player?.x != null && api.player?.y != null) {
+    // Walk-in interior camera framing for Starbase Village Bungalows, Airstreams & Launch Control
+    const px = api.player.x, py = api.player.y;
+    let indoorCfg = null;
+    for (const box of S.envInteriors) {
+      if (px >= box.x0 && px <= box.x1 && py >= box.y0 && py <= box.y1) {
+        indoorCfg = box.cam || { d: 2.35, h: 1.38, ahead: 3.0, lookY: 1.22 };
+        break;
+      }
     }
+    if (!indoorCfg && atLaunchControl(px, py)) {
+      indoorCfg = { d: 2.55, h: 1.44, ahead: 3.6, lookY: 1.25 };
+    }
+    api.setIndoorCam?.(indoorCfg);
+  } else {
+    api.setIndoorCam?.(null);
   }
   // Strictly real-time Boca Chica local solar lighting — headlights & stadium uplights automatically turn on at real dusk/night!
   const nightK = api.night || 0;
-  if (S.ct.headBeams) S.ct.headBeams.visible = nightK > .25;
+  const beamsOn = nightK > .25;
+  for (const ct of S.cts) if (ct.headBeams) ct.headBeams.visible = beamsOn;
   const showLights = nightK > .22;
   for (const nb of S.nightBeams) nb.visible = showLights;
   if (S.padNightLight) S.padNightLight.intensity = showLights ? 420 : 0;
@@ -1395,9 +1672,42 @@ export function step(dt, api) {
     const ty = ((tNow * 3.8 + 200) % 520) - 260;
     S.tankerG.position.set(...S.W3(385, ty, 0.85));
   }
-  // Animated Mechazilla Tower 1 Glass/Steel Personnel Elevator (interactive ride via T key, cleanly outside tower steel!)
+  // Animated Mechazilla Tower 1 Glass/Steel Personnel Elevator & Starship S34 Crew Cabin Boarding!
   if (S.towerLift) {
-    if (S.liftRiding) {
+    if (S.boardState === 'riding_up') {
+      S.liftY = Math.min(104.5, S.liftY + 26.0 * dt);
+      S.towerLift.position.y = S.liftY;
+      const camPos = S.W3(TOWER_A.x + 8.5, TOWER_A.y - 7.5, S.Z0 + S.liftY + 1.5);
+      const lookPos = S.W3(OLM_A.x, OLM_A.y, S.Z0 + Math.max(24, S.liftY + 2));
+      api.setCameraOverride?.(camPos, lookPos);
+      if (S.liftY >= 104.4) {
+        S.boardState = 'onboard';
+        if (S.starshipCabin) S.starshipCabin.visible = true;
+        if (S.boardHud) {
+          const lbl = S.boardHud.querySelector('#sbBoardLbl');
+          const lbtn = S.boardHud.querySelector('#sbBoardLaunch');
+          if (lbl) lbl.textContent = '🚀 STARSHIP S34 CREW DECK · 125 M';
+          if (lbtn) lbtn.style.display = 'inline-block';
+        }
+        api.sfx(440, .14, 'sine', .04, 0, 660);
+        api.banner('🚀 ONBOARD STARSHIP S34!', 'Press L to Launch into Space from the Crew Deck · A/D to look around · E to disembark');
+      }
+    } else if (S.boardState === 'onboard' && S.starshipCabin && S.camIdx === 0 && S.api?.THREE) {
+      S.towerLift.position.y = 104.5;
+      const inp = api.getMoveInput?.() || { x: 0, y: 0 };
+      S.boardYaw = Math.max(-.82, Math.min(.82, S.boardYaw - (inp.x || 0) * 1.15 * dt));
+      S.boardPitch = Math.max(-.38, Math.min(.48, S.boardPitch + (inp.y || 0) * .85 * dt));
+      S.starshipCabin.visible = true;
+      S.ship.updateMatrixWorld(true);
+      const eyeL = S.starshipCabin.userData?.eyeLocal || [0, 1.54, -0.35];
+      const eye = new S.api.THREE.Vector3(eyeL[0], eyeL[1], eyeL[2]).applyMatrix4(S.starshipCabin.matrixWorld);
+      const look = new S.api.THREE.Vector3(
+        Math.sin(S.boardYaw) * 18.0,
+        1.66 + S.boardPitch * 8.5,
+        Math.cos(S.boardYaw) * 18.0
+      ).applyMatrix4(S.starshipCabin.matrixWorld);
+      api.setCameraOverride?.([eye.x, eye.y, eye.z], [look.x, look.y, look.z]);
+    } else if (S.liftRiding) {
       S.liftY = Math.max(8, Math.min(140, S.liftY + S.liftDir * 22 * dt));
       S.towerLift.position.y = S.liftY;
       const camPos = S.W3(TOWER_A.x + 8.5, TOWER_A.y - 7.5, S.Z0 + S.liftY + 1.5);
@@ -1407,6 +1717,19 @@ export function step(dt, api) {
       S.liftY = 74 + Math.sin(tNow * .18) * 62;
       S.towerLift.position.y = S.liftY;
     }
+  }
+
+  // Interactive 600mm Telephoto Scope Viewfinder at the NSF / SpaceX Media Tripod Row!
+  if (S.scope.active && S.W3) {
+    const inp = api.getMoveInput?.() || { x: 0, y: 0 };
+    S.scope.alt = Math.max(12, Math.min(155, S.scope.alt + (inp.y || 0) * 42 * dt));
+    S.scope.pan = Math.max(-28, Math.min(28, S.scope.pan + (inp.x || 0) * 26 * dt));
+    const tx0 = -87.5, ty0 = -104.5;
+    const dx = OLM_A.x - tx0, dy = OLM_A.y - ty0;
+    // Step 56% forward along the exact tripod-to-Pad-A optical ray for crisp ~3x telephoto framing!
+    const camPos = S.W3(tx0 + dx * .56, ty0 + dy * .56, S.Z0 + 2.0 + S.scope.alt * .32);
+    const lookPos = S.W3(OLM_A.x + S.scope.pan, OLM_A.y - S.scope.pan * .3, S.Z0 + S.scope.alt);
+    api.setCameraOverride?.(camPos, lookPos);
   }
 
   // Continuous soft volumetric white cryo-venting steam rising from the Orbital Tank Farm + horizontal wind-blown Starship boil-off vents!
@@ -1516,21 +1839,90 @@ export function step(dt, api) {
     const flap = Math.sin(tNow * 5.2 + d.ph) * .35;
     d.wL.rotation.z = flap; d.wR.rotation.z = -flap;
   }
-  // Living SpaceX Crew Highway 4 traffic (automatically yields at Launch Roadblock Gate during launch!)
+  // Living SpaceX Crew Highway 4 traffic (smart yielding for launch gate, walking player, all Cybertrucks & lead cars + physically solid dynamic OBBs!)
   const launchActive = S.phase !== 'idle';
   if (S.hwyCars.length && S.W3) {
+    const pWalkX = (!S.ct.active && api.player?.x != null && api.player?.y != null) ? api.player.x : null;
+    const pWalkY = pWalkX != null ? api.player.y : null;
     for (const hc of S.hwyCars) {
-      const blocked = launchActive && Math.abs(hc.u - .48) < .055;
+      const x = -255 + hc.u * 425;
+      const y = -68 + (x + 40) * 0.25 + hc.lane;
+      const fx = hc.dir > 0 ? HWY_FX : -HWY_FX;
+      const fy = hc.dir > 0 ? HWY_FY : -HWY_FY;
+      let blocked = launchActive && Math.abs(hc.u - .48) < .055;
+      let blockedByPlayer = false;
+      let emergencyStop = false;
+      // Yield smoothly to walking player on Highway 4
+      if (pWalkX != null) {
+        const dx = pWalkX - x, dy = pWalkY - y;
+        const fwd = dx * fx + dy * fy;
+        const lat = -dx * fy + dy * fx;
+        if (fwd > 0.5 && fwd < 13.5 && Math.abs(lat) < 2.35) {
+          blocked = true;
+          blockedByPlayer = true;
+          if (fwd < 4.5) emergencyStop = true;
+        }
+      }
+      // Yield to ANY Cybertruck (parked or driven) in lane
       if (!blocked) {
-        hc.u += hc.dir * hc.sp * dt;
+        for (const ct of S.cts) {
+          if (!ct?.group) continue;
+          const dx = ct.x - x, dy = ct.y - y;
+          const fwd = dx * fx + dy * fy;
+          const lat = -dx * fy + dy * fx;
+          if (fwd > 0.5 && fwd < 15.5 && Math.abs(lat) < 2.85) {
+            blocked = true;
+            if (fwd < 6.4) emergencyStop = true;
+            break;
+          }
+        }
+      }
+      // Yield to any other Highway 4 vehicle ahead traveling in same direction
+      if (!blocked) {
+        for (const other of S.hwyCars) {
+          if (other === hc || other.dir !== hc.dir) continue;
+          const ox = -255 + other.u * 425;
+          const oy = -68 + (ox + 40) * 0.25 + other.lane;
+          const dx = ox - x, dy = oy - y;
+          const fwd = dx * fx + dy * fy;
+          const lat = -dx * fy + dy * fx;
+          if (fwd > 0.5 && fwd < 15.0 && Math.abs(lat) < 2.4) {
+            blocked = true;
+            if (fwd < 6.4) emergencyStop = true;
+            break;
+          }
+        }
+      }
+      if (hc.curSp == null) hc.curSp = hc.sp;
+      if (blocked) {
+        hc.curSp = emergencyStop ? 0 : Math.max(0, hc.curSp - dt * .14);
+      } else {
+        hc.curSp = Math.min(hc.sp, hc.curSp + dt * .035);
+      }
+      if (blockedByPlayer && hc.curSp < .004) {
+        if ((hc.honkCd -= dt) <= 0) {
+          api.sfx(440, .14, 'triangle', .03);
+          hc.honkCd = 4.5;
+        }
+      } else if (hc.honkCd > 0) {
+        hc.honkCd = Math.max(0, hc.honkCd - dt);
+      }
+      if (hc.curSp > 1e-5) {
+        hc.u += hc.dir * hc.curSp * dt;
         if (hc.u > .98) { hc.u = .98; hc.dir = -1; }
         else if (hc.u < .02) { hc.u = .02; hc.dir = 1; }
       }
-      const x = -255 + hc.u * 425;
-      const y = -68 + (x + 40) * 0.25 + hc.lane;
-      const h = api.packGround(S.pk, x, y);
-      hc.m.position.set(...S.W3(x, y, h + .09));
-      hc.m.rotation.y = hc.dir > 0 ? .245 : .245 + Math.PI;
+      const nx = -255 + hc.u * 425;
+      const ny = -68 + (nx + 40) * 0.25 + hc.lane;
+      const h = api.packGround(S.pk, nx, ny);
+      const ry = hc.dir > 0 ? .245 : .245 + Math.PI;
+      hc.m.position.set(...S.W3(nx, ny, h + .09));
+      hc.m.rotation.y = ry;
+      if (hc.dynCol) {
+        hc.dynCol.cx = nx;
+        hc.dynCol.cy = ny;
+        hc.dynCol.ry = ry;
+      }
     }
   }
 
@@ -1589,8 +1981,8 @@ export function step(dt, api) {
     if (ob.userData?.rFore) ob.userData.rFore.rotation.z = Math.sin(tNow * 4.2 + i * 1.5) * .38;
     if (ob.userData?.headG) ob.userData.headG.rotation.y = Math.sin(tNow * 1.1 + i) * .28;
   }
-  // Contextual In-World Action Button (ONLY shown when physically standing at Cybertruck or inside Launch Control!) + Subtle Landmark Caption
-  if (!S.ct.active && !S.liftRiding && S.camIdx === 0 && S.phase === 'idle') {
+  // Contextual In-World Action Button (Cybertruck, Launch Control, 600mm Scope, or Tower 1 Starship Boarding!) + Subtle Landmark Caption
+  if (!S.ct.active && !S.liftRiding && !S.scope.active && !S.boardState && S.camIdx === 0 && S.phase === 'idle') {
     const px = api.player.x ?? 0, py = api.player.y ?? 0;
     if (S.actBtn) {
       if (atLaunchControl(px, py)) {
@@ -1598,6 +1990,12 @@ export function step(dt, api) {
         S.actBtn.style.display = 'inline-flex';
       } else if (nearCybertruck(px, py)) {
         if (S.actKind !== 'cybertruck') { S.actKind = 'cybertruck'; S.actBtn.innerHTML = '⚡ Drive Cybertruck <small>E</small>'; }
+        S.actBtn.style.display = 'inline-flex';
+      } else if (nearTowerElevator(px, py)) {
+        if (S.actKind !== 'board') { S.actKind = 'board'; S.actBtn.innerHTML = '🚀 Board Starship S34 (Tower Elevator) <small>E</small>'; }
+        S.actBtn.style.display = 'inline-flex';
+      } else if (nearScope(px, py)) {
+        if (S.actKind !== 'scope') { S.actKind = 'scope'; S.actBtn.innerHTML = '🔭 Look Through 600mm Telephoto Scope <small>E</small>'; }
         S.actBtn.style.display = 'inline-flex';
       } else {
         S.actKind = '';
@@ -1607,9 +2005,12 @@ export function step(dt, api) {
     if (S.proxEl) {
       let msg = '';
       if (Math.hypot(px - LAUNCH_CTRL.x, py - LAUNCH_CTRL.y) < 14 && !atLaunchControl(px, py)) msg = '🎛️ SpaceX Launch Control · Walk inside to Flight Director Console';
+      else if (Math.hypot(px + 86, py + 68) < 13) msg = '🚪 Starbase Main Gate · Walk or drive north onto Orbital Launch Site';
+      else if (Math.hypot(px + 87.5, py + 104.5) < 12) msg = '📷 NSF / Starbase Media Row · 600mm Telephoto Rocket Cameras';
       else if (Math.hypot(px + 154, py + 84) < 14) msg = '🔥 SpaceX Raptor 3 (280 tf · 350 bar) & Tesla Optimus Gen 2';
       else if (Math.hypot(px + 136, py + 74) < 24) msg = '📸 STARBASE Monument · Tesla Optimus Gen 2 & Cybertrucks';
       else if (Math.hypot(px + 222, py + 128) < 26) msg = '🏭 Starfactory & MegaBays 1–2 · Starship Production Complex';
+      else if (Math.hypot(px + 215, py + 168) < 38) msg = '🏡 Starbase Village · Walk inside SpaceX Houses & Airstream 25FB Trailers!';
       else if (Math.hypot(px + 6, py + 34) < 16) msg = '🚀 Starhopper (2019) · First 150 m Starship Hop!';
       else if (px > 165) msg = '🏖️ Boca Chica Beach · Gulf of Mexico Surf & 4×4 Sand Drive';
       S.proxEl.style.display = msg ? 'block' : 'none';
@@ -1747,6 +2148,7 @@ export function step(dt, api) {
     }
     const u = Math.min(1, S.t / 5);
     if (S.qdArm) S.qdArm.rotation.y = u * 1.15;
+    if (S.crewArm) S.crewArm.rotation.y = (S.crewArm.userData?.baseRotY ?? -PAD_DIR_A) + u * 1.18;
     if (S.booster?.userData.frostMat) S.booster.userData.frostMat.opacity = .18 + u * .24;
     if (S.ship?.userData.frostMat) S.ship.userData.frostMat.opacity = .16 + u * .22;
     // REAL OLM A 350,000-GALLON STEEL-PLATE WATER DELUGE erupts dramatically at T-3.5s (S.t >= 1.5)!

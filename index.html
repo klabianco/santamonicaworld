@@ -5953,18 +5953,35 @@ function autoSolidPackProps(pk, root){
     addPackOBB(pk, cx, cy, 0, -sx/2, sx/2, -sz/2, sz/2, box.min.y - .2, box.max.y + .2);
   });
 }
+function addPackDynSolid(pk, c){
+  if (!pk || !c) return c;
+  if (!pk.dynSolids) pk.dynSolids = [];
+  pk.dynSolids.push(c);
+  return c;
+}
 function packSolidPush(o, rad = .35){
   if (!o?.onLand || o.car || o.customDrive) return;
-  const pk = packAtWorld(o.x*U, o.y*U); if (!pk?.solids?.size || !pk.place) return;
+  const pk = packAtWorld(o.x*U, o.y*U); if ((!pk?.solids?.size && !pk?.dynSolids?.length) || !pk.place) return;
   const P = pk.place; let [x, y] = placeLocal(P, o.x*U, o.y*U), moved = false;
   const z = o.gh ?? packGround(pk, x, y), cell = 12;
   for (let pass = 0; pass < 2; pass++){
     let hitAny = false;
-    const ci = Math.floor(x/cell), cj = Math.floor(y/cell);
-    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++){
-      const L = pk.solids.get((ci + di) + ',' + (cj + dj)); if (!L) continue;
-      for (const c of L){
-        if (z + 1.7 < c.z0 || z > c.z1) continue;
+    if (pk.solids?.size){
+      const ci = Math.floor(x/cell), cj = Math.floor(y/cell);
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++){
+        const L = pk.solids.get((ci + di) + ',' + (cj + dj)); if (!L) continue;
+        for (const c of L){
+          if (z + 1.7 < c.z0 || z > c.z1) continue;
+          const r = resolveCircleVsSolid(x, y, rad, c);
+          if (r && r.pen > 1e-4){ x += r.nx*r.pen; y += r.ny*r.pen; moved = hitAny = true; }
+        }
+      }
+    }
+    if (pk.dynSolids?.length){
+      for (const c of pk.dynSolids){
+        if (c.active === false) continue;
+        if (c.z0 != null && z + 1.7 < c.z0) continue;
+        if (c.z1 != null && z > c.z1) continue;
         const r = resolveCircleVsSolid(x, y, rad, c);
         if (r && r.pen > 1e-4){ x += r.nx*r.pen; y += r.ny*r.pen; moved = hitAny = true; }
       }
@@ -6009,7 +6026,7 @@ function placeName(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt
 /* A place can keep its own hand-built code in its own file (pk.code: 'places/<id>.js', an ES module), so two places can be built
    at the same time without touching the same lines of this file. The module exports build(pk, g, W3, api) and, if it moves,
    step(dt, api). api hands it three.js and the shared helpers; see PLACE_API. It loads only when someone travels there. */
-const PLACE_API = { THREE, std, canvasTex, labelTex, shrinkCanvas, bakeByMat, mergeGeometries, mulberry, clamp, lerp, TAU, segD: (...a) => segD(...a), roadW: r => roadW(r), packGround: (pk, x, y) => packGround(pk, x, y), placeTexture: k => placeTexture(k), packMask: (pk, x, y) => packMask(pk, x, y), packE: (pk, x, y) => packE(pk, x, y), packBld: (pk, x, y) => packBld(pk, x, y), addPackSolid: (...a) => addPackSolid(...a), addPackOBB: (...a) => addPackOBB(...a), resolveCircleVsSolid: (...a) => resolveCircleVsSolid(...a), syncNoAOLayers: r => syncNoAOLayers(r), inPoly: (p, x, y) => inPoly(p, x, y), addSeat: (...a) => addSeat(...a), makeCarModel: (...a) => makeCarModel(...a), get MAXANI(){ return MAXANI; }, get MQ(){ return MQ; }, get MQ_STAIR(){ return MQ_STAIR; }, get MQ_DESK(){ return MQ_DESK; }, mqXY: (...a) => mqXY(...a), mqAB: (...a) => mqAB(...a), mqIn: (...a) => mqIn(...a), mqTowerH: (...a) => mqTowerH(...a), mqDeskHole: (...a) => mqDeskHole(...a), mqTG: (...a) => mqTG(...a), mqTY: (...a) => mqTY(...a), mqTRect: (...a) => mqTRect(...a), mqTBlk: (...a) => mqTBlk(...a), mqTSign: (...a) => mqTSign(...a), mqLoungeT: (...a) => mqLoungeT(...a), mqLoungeB: (...a) => mqLoungeB(...a), get SOMA_PEOPLE(){ return SOMA_PEOPLE; }, get YBG_TERR(){ return YBG_TERR; }, ybgZT: (...a) => ybgZT(...a), pitStair: (...a) => pitStair(...a), get MV_HOME(){ return MV_HOME; }, get MV_STAIR(){ return MV_STAIR; }, get MV_DINE(){ return MV_DINE; }, get GTRAM(){ return GTRAM; }, get GETTY_KINETIC(){ return GETTY_KINETIC; }, gtramStep: dt => gtramStep(dt), get MATTER(){ return MATTER; }, mtAt: (...a) => mtAt(...a), mtDofT: (...a) => mtDofT(...a), mtClear: (...a) => mtClear(...a), placeSled: (...a) => placeSled(...a), matterStep: dt => matterStep(dt), banner, sfx,
+const PLACE_API = { THREE, std, canvasTex, labelTex, shrinkCanvas, bakeByMat, mergeGeometries, mulberry, clamp, lerp, TAU, segD: (...a) => segD(...a), roadW: r => roadW(r), packGround: (pk, x, y) => packGround(pk, x, y), placeTexture: k => placeTexture(k), packMask: (pk, x, y) => packMask(pk, x, y), packE: (pk, x, y) => packE(pk, x, y), packBld: (pk, x, y) => packBld(pk, x, y), addPackSolid: (...a) => addPackSolid(...a), addPackOBB: (...a) => addPackOBB(...a), addPackDynSolid: (...a) => addPackDynSolid(...a), resolveCircleVsSolid: (...a) => resolveCircleVsSolid(...a), syncNoAOLayers: r => syncNoAOLayers(r), inPoly: (p, x, y) => inPoly(p, x, y), addSeat: (...a) => addSeat(...a), makeCarModel: (...a) => makeCarModel(...a), get MAXANI(){ return MAXANI; }, get MQ(){ return MQ; }, get MQ_STAIR(){ return MQ_STAIR; }, get MQ_DESK(){ return MQ_DESK; }, mqXY: (...a) => mqXY(...a), mqAB: (...a) => mqAB(...a), mqIn: (...a) => mqIn(...a), mqTowerH: (...a) => mqTowerH(...a), mqDeskHole: (...a) => mqDeskHole(...a), mqTG: (...a) => mqTG(...a), mqTY: (...a) => mqTY(...a), mqTRect: (...a) => mqTRect(...a), mqTBlk: (...a) => mqTBlk(...a), mqTSign: (...a) => mqTSign(...a), mqLoungeT: (...a) => mqLoungeT(...a), mqLoungeB: (...a) => mqLoungeB(...a), get SOMA_PEOPLE(){ return SOMA_PEOPLE; }, get YBG_TERR(){ return YBG_TERR; }, ybgZT: (...a) => ybgZT(...a), pitStair: (...a) => pitStair(...a), get MV_HOME(){ return MV_HOME; }, get MV_STAIR(){ return MV_STAIR; }, get MV_DINE(){ return MV_DINE; }, get GTRAM(){ return GTRAM; }, get GETTY_KINETIC(){ return GETTY_KINETIC; }, gtramStep: dt => gtramStep(dt), get MATTER(){ return MATTER; }, mtAt: (...a) => mtAt(...a), mtDofT: (...a) => mtDofT(...a), mtClear: (...a) => mtClear(...a), placeSled: (...a) => placeSled(...a), matterStep: dt => matterStep(dt), banner, sfx,
   get player(){ const o = ocean; if (!o) return null; const wx = o.x*U, wz = o.y*U, P = placeAtX(wx), loc = P ? placeLocal(P, wx, wz) : null; return { placeId: P?.id || null, x: loc ? loc[0] : null, y: loc ? loc[1] : null, h: o.gh ?? 0, wx, wz, ang: o.ang ?? 0, paused, mode }; },
   setGuide(P, x, y, name){ mapGuide = P && x != null && y != null ? { x: (P.X + x)/U, y: (P.Z - y)/U, name: name || '' } : null; },
   teleportLocal(P, x, y, ang){ const o = ocean; if (!o || !P) return; o.x = (P.X + x)/U; o.y = (P.Z - y)/U; o.vx = o.vy = 0; walkRef = 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; if (ang != null){ o.ang = camHead = ang; camInit = false; } },
@@ -6023,6 +6040,8 @@ const PLACE_API = { THREE, std, canvasTex, labelTex, shrinkCanvas, bakeByMat, me
   syncCustomDrive(P, x, y, ang, h, speed){ const o = ocean; if (!o || !P) return; o.x = (P.X + x)/U; o.y = (P.Z - y)/U; o.ang = ang; o.gh = h; o.onLand = true; o.walking = false; o.mph = Math.abs(speed || 0)*2.23694; if (o.customDrive) o.customDrive.speed = Math.abs(speed || 0); },
   _camOverride: null,
   setCameraOverride(pos, look){ PLACE_API._camOverride = pos && look ? { pos, look } : null; },
+  _indoorCam: null,
+  setIndoorCam(cfg){ PLACE_API._indoorCam = cfg || null; },
   get skyHour(){ return SKYCLOCK.hourOverride; },
   get night(){ return SKYCLOCK.night || 0; },
   get time(){ return time; }, get LOWMEM(){ return LOWMEM; } };
@@ -17608,10 +17627,12 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
     const c = Math.max(0, Math.cos(a - camHead)), ahead = 2.4*Math.max(.2, c);   // (swung round to the side: look at you, not down the catwalk)
     _tp.set(px - Math.cos(a)*dd, py + 1.35 - (1 - c)*.25, pz - Math.sin(a)*dd); _tl.set(px + fx*ahead, py - .5 + (1 - c)*.8, pz + fz*ahead); }
   else if (kind === 'ocean' && (ocean?.onLand || ocean?.landJump)){   // on foot (and mid-jump): smooth GTA-style third-person framing + natural closer conversational zoom (and airy indoor framing inside 27826 Finisterra!)
-    const chatK = NPC_CHAT.active ? 1 : 0, inMv = !!pRoom?.mv2Story;
-    const [d, h] = boom(inMv ? lerp(2.25, 1.85, chatK) : lerp(4.1, 2.75, chatK), inMv ? lerp(1.42, 1.32, chatK) : lerp(1.55, 1.38, chatK));
-    const ahead = inMv ? lerp(3.2, 2.2, chatK) : lerp(5.5, 2.8, chatK);
-    _tp.set(px - fx*d, Math.max(floorY, py + h), pz - fz*d); _tl.set(px + fx*ahead, py + (inMv ? 1.22 : 1.15) - cp*1.6, pz + fz*ahead);
+    const chatK = NPC_CHAT.active ? 1 : 0, inMv = !!pRoom?.mv2Story, inC = PLACE_API._indoorCam;
+    const baseD = inC ? inC.d : inMv ? lerp(2.25, 1.85, chatK) : lerp(4.1, 2.75, chatK);
+    const baseH = inC ? inC.h : inMv ? lerp(1.42, 1.32, chatK) : lerp(1.55, 1.38, chatK);
+    const [d, h] = boom(baseD, baseH);
+    const ahead = inC ? (inC.ahead ?? 2.6) : inMv ? lerp(3.2, 2.2, chatK) : lerp(5.5, 2.8, chatK);
+    _tp.set(px - fx*d, Math.max(floorY, py + h), pz - fz*d); _tl.set(px + fx*ahead, py + (inC ? (inC.lookY ?? 1.24) : inMv ? 1.22 : 1.15) - cp*1.6, pz + fz*ahead);
     if (cp > 0 && !chatK) _tl.lerp(_tp2.set(px, py + 1, pz), cp/.85*.85);   // (tilting down, the look slides from ahead of you onto you, so you stay in the picture)
     { const c = clamp((.6 - cz)/.5, 0, 1); if (c > 0){ const R = player?.userData?.real, tw = R?.chestTag ? R.chestTag.getWorldPosition(_tp2) : _tp2.set(px, py + 1.1, pz), ty = tw.y;   // (pinched in close, the camera circles
       _tp.y = lerp(_tp.y + c*(ty - py - .1), ty + d*(.12 + cp*.9), c*c); _tl.lerp(tw, c); } }   //   your chest and looks at you: turn round and your name tag fills the screen)

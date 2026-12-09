@@ -471,11 +471,13 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   const manhole = new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, .04, 14), mats.darkSteel);
   manhole.position.set(.5, .08, 10.6); signG.add(manhole);
 
-  // 3 Sculpted Stainless-Steel Cybertrucks parked in the CYBERTRUCK ONLY stalls!
-  for (const [cx, cz, ry] of [[-6.6, 4.7, -Math.PI / 2], [2.2, 4.7, -Math.PI / 2], [11.0, 4.8, -Math.PI / 2 - .12]]) {
-    const ct = buildCybertruck(THREE, mats.cyberSteelMat || mats.steelMat, mats.darkGlass, mats.tireMat);
-    ct.position.set(cx, .08, cz); ct.rotation.y = ry; signG.add(ct);
-  }
+  // 3 Sculpted Stainless-Steel Cybertruck spawn poses in the CYBERTRUCK ONLY stalls (converted to drivable fleet in starbase.js!)
+  const co26 = Math.cos(.26), si26 = Math.sin(.26);
+  const signCybertrucks = [[-6.6, 4.7, -Math.PI / 2], [2.2, 4.7, -Math.PI / 2], [11.0, 4.8, -Math.PI / 2 - .12]].map(([cx, cz, ryL]) => ({
+    x: -136 + cx * co26 + cz * si26,
+    y: -74 + cx * si26 - cz * co26,
+    ang: -(0.26 + ryL),
+  }));
   // 1:1 Animated Tesla Optimus Gen 2 Humanoid Robot greeting visitors beside the Cybertrucks at the STARBASE sign!
   const optimusBots = [];
   const opt1 = buildOptimusBot(THREE, mats.whiteTankMat, mats.blackMat, mats.darkGlass);
@@ -1783,31 +1785,41 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   addCirc(-6, -34, 5.6, 20);
   addCirc(-11.4, -38.6, .65, 1.8);
   addOBB(-2, -46, .24, -37.2, 37.2, -.65, .65, 3.6);
-  addOBB(-53, -41, .22, -8.5, 8.5, -1.6, 1.6, 4.2);
-  addOBB(-28, -42, -.35, -3.0, 3.0, -1.2, 1.2, 2.2);
-  addOBB(-21, -40, .15, -3.0, 3.0, -1.2, 1.2, 2.2);
-  addOBB(-104, -22, .25, -7.2, 7.2, -3.6, 3.6, 8.0);
-  for (let i = 0; i < 10; i++) addOBB(-36 + i * 7.8, -77.5 + i * 1.9, .24 + Math.PI / 2, -2.5, 2.5, -1.1, 1.1, 2.0);
-  // STARBASE Monument Wall & Concrete Curb + Coastal Planters + Guard Booth & Barrier Pedestal + 3 Parked Cybertrucks!
+  addOBB(-53, -41, .22, -7.7, 9.0, -1.5, 1.5, 4.2);
+  addOBB(-28, -42, -.35, -3.1, 3.08, -1.15, 1.15, 2.2);
+  addOBB(-21, -40, .15, -3.1, 3.08, -1.15, 1.15, 2.2);
+  addOBB(-104, -22, .25, -5.9, 5.9, -4.85, 4.85, 14.5);
+  addOBB(-104, -22, .25, 5.8, 7.55, -1.85, 1.85, 2.7);
+  for (let i = 0; i < 10; i++) {
+    const isPk = i % 3 === 0;
+    addOBB(-36 + i * 7.8, -77.5 + i * 1.9, .24 + Math.PI / 2, isPk ? -3.1 : -2.4, isPk ? 3.08 : 2.4, isPk ? -1.12 : -1.0, isPk ? 1.12 : 1.0, isPk ? 2.2 : 1.6);
+  }
+  // STARBASE Monument Wall & Concrete Curb + Coastal Planters + Guard Booth & Barrier Pedestal + Optimus Gen 2 (opt1)!
   addOBB(-136, -74, .26, -18.3, 18.3, -.9, 1.5, 5.2);
   addOBB(-136, -74, .26, -19.2, -14.4, 1.9, 4.5, 1.2);
   addOBB(-136, -74, .26, 14.5, 19.1, 1.9, 4.5, 1.2);
   addOBB(-136, -74, .26, -22.3, -18.9, -.3, 1.5, 1.2);
   addOBB(-136, -74, .26, 20.6, 24.4, -.1, 3.1, 3.2);
   addOBB(-136, -74, .26, 24.6, 25.6, 2.2, 3.2, 1.6);
-  for (const [cx, cz] of [[-6.6, 4.7], [2.2, 4.7], [11.0, 4.8]]) addOBB(-136, -74, .26, cx - 1.18, cx + 1.18, cz - 2.95, cz + 2.95, 2.0);
-  // Raptor 3 Display & Staging Yard
-  addOBB(-154, -84, .26, -3.7, 3.7, -2.7, 2.7, 4.0);
+  const opt1X = -136 + (-2.2) * co26 + 5.4 * si26;
+  const opt1Y = -74 + (-2.2) * si26 - 5.4 * co26;
+  addCirc(opt1X, opt1Y, .48, 1.85);
+  // Raptor 3 Display Plaza (tight colliders for Raptor 3 pedestal, Optimus Gen 2 opt2, & Plaque Stand) + Staging Yard
+  addCirc(-154 + (-1.3) * co26, -84 + (-1.3) * si26, 1.25, 4.2);
+  addCirc(-154 + 1.8 * co26 + 0.4 * si26, -84 + 1.8 * si26 - 0.4 * co26, .48, 1.85);
+  addOBB(-154, -84, .26, -.75, .75, 1.75, 2.30, 1.6);
   for (let i = 0; i < 3; i++) {
     const nx = -14 + i * 14;
     addCirc(-236 + nx, -12, 5.1, 18);
     addCirc(-236 + nx, -12 - 13.5, 4.7, 6.5);
   }
-  // Gate A3 Rocket Garden Perimeter Fence + Gate Portal Column + Shipping Containers + 4 Rockets + Mobile Crane
+  // Gate A3 Rocket Garden Perimeter Fence + Gate Portal Column + Shipping Containers + LOX Tank + 4 Rockets + Mobile Crane
   addOBB(-182, -44, 0, -35.2, 31.8, 14.9, 16.1, 3.2);
   addOBB(-182, -44, 0, 36.0, 37.0, 14.9, 16.1, 4.4);
   addOBB(-182, -44, 0, -2.2, 10.2, 10.1, 12.9, 2.8);
   addOBB(-182, -44, 0, -16.2, -3.8, 10.1, 12.9, 2.8);
+  addOBB(-182, -44, 0, 18.4, 29.6, 8.6, 12.4, 4.0);
+  addOBB(-182, -44, 0, -8.5, 5.2, -1.7, 5.7, 10.0);
   for (const sp of rgSpecs) addCirc(-182 + sp.x, -44 - sp.z, 6.2, 50);
   // Starfactory + MegaBay 1 + MegaBay 2 + Original High Bay + 2026 Gigabay + Louvered Perimeter Fence + Starbase Cafe (in megaG frame at -282, -48, ry = 0.26)
   addOBB(-282, -48, .26, -43.2, 75.2, -7.2, 51.2, 30);
@@ -1833,6 +1845,7 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   return {
     ...pads,
     signLight,
+    signCybertrucks,
     hwyCars,
     ctDust,
     optimusBots,

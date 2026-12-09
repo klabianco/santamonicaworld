@@ -1266,6 +1266,262 @@ function makeLoxPlacardTex(THREE) {
   return tex;
 }
 
+// Procedural 1:1 Authentic Ford Blue Oval Emblem Texture (256x128 transparent canvas)
+function makeFordOvalTex(THREE) {
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 128;
+  const x = cv.getContext('2d');
+  x.clearRect(0, 0, 256, 128);
+  const cx = 128, cy = 64;
+
+  // Outer metallic silver-chrome bezel oval
+  const chromeG = x.createLinearGradient(0, 8, 0, 120);
+  chromeG.addColorStop(0, '#f8fafc');
+  chromeG.addColorStop(0.28, '#cbd5e1');
+  chromeG.addColorStop(0.55, '#8c99a8');
+  chromeG.addColorStop(0.82, '#e2e8f0');
+  chromeG.addColorStop(1, '#64748b');
+  x.beginPath();
+  x.ellipse(cx, cy, 120, 56, 0, 0, Math.PI * 2);
+  x.fillStyle = chromeG;
+  x.fill();
+  x.strokeStyle = '#334155';
+  x.lineWidth = 2;
+  x.stroke();
+
+  // Classic royal-blue (#003478) enamel oval core with subtle glossy dome sheen
+  const blueG = x.createLinearGradient(0, 16, 0, 112);
+  blueG.addColorStop(0, '#1053ab');
+  blueG.addColorStop(0.35, '#003478');
+  blueG.addColorStop(0.85, '#002960');
+  blueG.addColorStop(1, '#001d47');
+  x.beginPath();
+  x.ellipse(cx, cy, 111, 47, 0, 0, Math.PI * 2);
+  x.fillStyle = blueG;
+  x.fill();
+
+  // Crisp inner metallic silver-chrome ring
+  x.beginPath();
+  x.ellipse(cx, cy, 103, 39.5, 0, 0, Math.PI * 2);
+  x.strokeStyle = '#e6eef7';
+  x.lineWidth = 3.4;
+  x.stroke();
+
+  // Authentic white cursive italic "Ford" script centered inside oval
+  x.save();
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.font = 'italic 700 62px "Brush Script MT", "Snell Roundhand", "Apple Chancery", Georgia, serif';
+  x.fillStyle = 'rgba(0, 14, 38, 0.55)';
+  x.fillText('Ford', cx + 1.5, cy + 5.5);
+  x.fillStyle = '#ffffff';
+  x.fillText('Ford', cx, cy + 3.5);
+  // Subtle iconic upper script flourish stroke tying the cursive "F"
+  x.strokeStyle = '#ffffff';
+  x.lineWidth = 3.2;
+  x.lineCap = 'round';
+  x.beginPath();
+  x.moveTo(64, 46);
+  x.quadraticCurveTo(92, 34, 122, 41);
+  x.stroke();
+  x.restore();
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Procedural 2024-2025 F-150 Matte-Black Boomerang Front Fender Vent & Embossed F-150 Badge (128x96)
+function makeF150BadgeTex(THREE) {
+  const cv = document.createElement('canvas');
+  cv.width = 128; cv.height = 96;
+  const x = cv.getContext('2d');
+  x.clearRect(0, 0, 128, 96);
+
+  // Contoured matte-black boomerang/shield fender vent housing
+  const bodyG = x.createLinearGradient(0, 6, 0, 92);
+  bodyG.addColorStop(0, '#2a313b');
+  bodyG.addColorStop(0.45, '#171b22');
+  bodyG.addColorStop(1, '#101318');
+  x.beginPath();
+  x.moveTo(10, 8);
+  x.lineTo(118, 8);
+  x.quadraticCurveTo(124, 8, 122, 16);
+  x.lineTo(116, 42);
+  x.lineTo(104, 86);
+  x.quadraticCurveTo(102, 92, 94, 92);
+  x.lineTo(34, 92);
+  x.quadraticCurveTo(26, 92, 24, 86);
+  x.lineTo(12, 42);
+  x.lineTo(6, 16);
+  x.quadraticCurveTo(4, 8, 10, 8);
+  x.closePath();
+  x.fillStyle = bodyG;
+  x.fill();
+  x.strokeStyle = '#475569';
+  x.lineWidth = 2;
+  x.stroke();
+
+  // Recessed lower horizontal black louver slots
+  for (let i = 0; i < 4; i++) {
+    const ly = 50 + i * 9.5;
+    const inset = 22 + i * 3.5;
+    x.fillStyle = '#07090d';
+    x.fillRect(inset, ly, 128 - inset * 2, 5.2);
+    x.fillStyle = 'rgba(148,163,184,0.28)';
+    x.fillRect(inset, ly + 5.2, 128 - inset * 2, 1.2);
+  }
+
+  // Upper embossed silver/dark F-150 nameplate inset
+  x.strokeStyle = '#64748b';
+  x.lineWidth = 1.6;
+  x.strokeRect(14, 13, 100, 28);
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.font = '900 25px "Helvetica Neue", Arial, sans-serif';
+  x.fillStyle = '#090c10';
+  x.fillText('F-150', 64, 29.2);
+  x.fillStyle = '#dce5ef';
+  x.fillText('F-150', 64, 27.6);
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Procedural Bold Red/Charcoal 4x4 Rear Pickup Bedside Off-Road Decal (192x64 transparent canvas)
+function makeFx4Tex(THREE) {
+  const cv = document.createElement('canvas');
+  cv.width = 192; cv.height = 64;
+  const x = cv.getContext('2d');
+  x.clearRect(0, 0, 192, 64);
+
+  x.save();
+  x.transform(1, 0, -0.18, 1, 10, 0);
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+
+  // Bold outer charcoal outline + red "4"s & gunmetal-charcoal "x"
+  const redG = x.createLinearGradient(0, 10, 0, 50);
+  redG.addColorStop(0, '#ef4444');
+  redG.addColorStop(0.45, '#c81e1e');
+  redG.addColorStop(1, '#991b1b');
+  const darkG = x.createLinearGradient(0, 14, 0, 48);
+  darkG.addColorStop(0, '#475569');
+  darkG.addColorStop(0.5, '#1e293b');
+  darkG.addColorStop(1, '#0f172a');
+
+  x.lineJoin = 'round';
+  x.lineWidth = 5;
+  x.strokeStyle = '#141a24';
+
+  x.font = '900 46px "Helvetica Neue", Arial, sans-serif';
+  x.strokeText('4', 44, 31);
+  x.fillStyle = redG;
+  x.fillText('4', 44, 31);
+
+  x.strokeText('4', 142, 31);
+  x.fillStyle = redG;
+  x.fillText('4', 142, 31);
+
+  x.font = '900 36px "Helvetica Neue", Arial, sans-serif';
+  x.strokeText('x', 93, 33);
+  x.fillStyle = darkG;
+  x.fillText('x', 93, 33);
+
+  // Sporty twin accent underline bar
+  x.fillStyle = '#c81e1e';
+  x.fillRect(22, 53, 98, 4.5);
+  x.fillStyle = '#1e293b';
+  x.fillRect(124, 53, 44, 4.5);
+  x.restore();
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Procedural Wide-Spaced Stamped Rear Tailgate "F - 1 5 0" Embossed Nameplate (256x48 transparent canvas)
+function makeF150TailTex(THREE) {
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 48;
+  const x = cv.getContext('2d');
+  x.clearRect(0, 0, 256, 48);
+
+  const chars = ['F', '-', '1', '5', '0'];
+  const xs = [26, 77, 128, 179, 230];
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.font = '900 34px "Helvetica Neue", Arial, sans-serif';
+
+  for (let i = 0; i < chars.length; i++) {
+    // Embossed lower catchlight + upper shadow recess + dark stamped metallic insert
+    x.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    x.fillText(chars[i], xs[i], 27.5);
+    x.fillStyle = 'rgba(15, 23, 42, 0.58)';
+    x.fillText(chars[i], xs[i], 24.0);
+    x.fillStyle = '#252f3d';
+    x.fillText(chars[i], xs[i], 25.5);
+  }
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Procedural Crisp Dark-Slate "S P A C E X" Crew Fleet Door Logotype (256x64 transparent canvas)
+function makeSpaceXDoorTex(THREE) {
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 64;
+  const x = cv.getContext('2d');
+  x.clearRect(0, 0, 256, 64);
+
+  x.fillStyle = '#1b2533';
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.font = '800 28px "Helvetica Neue", Arial, sans-serif';
+  const letters = ['S', 'P', 'A', 'C', 'E'];
+  const lx = [22, 58, 95, 132, 168];
+  for (let i = 0; i < letters.length; i++) {
+    x.fillText(letters[i], lx[i], 35);
+  }
+
+  // Signature stylized SpaceX "X" with sweeping orbital arc tail
+  x.strokeStyle = '#1b2533';
+  x.lineCap = 'round';
+  x.lineWidth = 4.6;
+  x.beginPath();
+  x.moveTo(202, 23);
+  x.lineTo(234, 46);
+  x.stroke();
+
+  x.lineWidth = 4.2;
+  x.beginPath();
+  x.moveTo(197, 46);
+  x.quadraticCurveTo(217, 25, 249, 14);
+  x.stroke();
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Procedural Texas Fleet License Plate Texture for 2025 F-150 Rear Step Bumper (128x64)
+function makeF150PlateTex(THREE) {
+  const cv = document.createElement('canvas');
+  cv.width = 128; cv.height = 64;
+  const x = cv.getContext('2d');
+  x.fillStyle = '#f8fafc'; x.fillRect(0, 0, 128, 64);
+  x.strokeStyle = '#1e293b'; x.lineWidth = 4; x.strokeRect(3, 3, 122, 58);
+  x.fillStyle = '#0f172a'; x.font = '800 13px Arial, sans-serif'; x.textAlign = 'center';
+  x.fillText('TEXAS', 64, 19);
+  x.font = '900 22px monospace';
+  x.fillText('TXF-150', 64, 46);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 // Shared helper to build crisp non-indexed flat-faceted 3D vehicle body geometry with exact outward normals!
 function makeFacetGeo(THREE, quads) {
   const pos = [], uvs = [];
@@ -1317,6 +1573,12 @@ function addDetailedWheels(THREE, g, positions, r, w, wheelTex, rubberMat) {
 let _cyberCache = null;
 function getCyberAssets(THREE) {
   if (_cyberCache) return _cyberCache;
+  const fordOvalTex = makeFordOvalTex(THREE);
+  const f150BadgeTex = makeF150BadgeTex(THREE);
+  const fx4Tex = makeFx4Tex(THREE);
+  const f150TailTex = makeF150TailTex(THREE);
+  const spacexDoorTex = makeSpaceXDoorTex(THREE);
+  const f150PlateTex = makeF150PlateTex(THREE);
   _cyberCache = {
     wheelTex: makeCyberWheelTex(THREE),
     alloyTex: makeAlloyWheelTex(THREE, false),
@@ -1326,11 +1588,39 @@ function getCyberAssets(THREE) {
     tonneauTex: makeVaultTonneauTex(THREE),
     shadowTex: makeSoftShadowTex(THREE),
     plateTex: makeCyberPlateTex(THREE),
+    fordOvalTex,
+    f150BadgeTex,
+    fx4Tex,
+    f150TailTex,
+    spacexDoorTex,
+    f150PlateTex,
+    f150PlateMat: new THREE.MeshStandardMaterial({ map: f150PlateTex, roughness: .42, metalness: .18 }),
+    fordOvalMat: new THREE.MeshStandardMaterial({
+      map: fordOvalTex, roughness: .28, metalness: .34,
+      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    }),
+    f150BadgeMat: new THREE.MeshStandardMaterial({
+      map: f150BadgeTex, roughness: .52, metalness: .30,
+      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    }),
+    fx4Mat: new THREE.MeshStandardMaterial({
+      map: fx4Tex, roughness: .46, metalness: .16,
+      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    }),
+    f150TailMat: new THREE.MeshStandardMaterial({
+      map: f150TailTex, roughness: .56, metalness: .22,
+      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    }),
+    spacexDoorMat: new THREE.MeshStandardMaterial({
+      map: spacexDoorTex, roughness: .48, metalness: .16,
+      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    }),
     trimMat: new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: .82, metalness: .15 }),
     rubberMat: new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: .94, metalness: .04 }),
     chromeMat: new THREE.MeshStandardMaterial({ color: 0xd4dde6, roughness: .24, metalness: .86 }),
     autoGlass: new THREE.MeshStandardMaterial({ color: 0x0f1924, roughness: .16, metalness: .56 }),
     amberMat: new THREE.MeshBasicMaterial({ color: 0xffa61a }),
+    f150AmberMat: new THREE.MeshBasicMaterial({ color: 0xff9f1c }),
     redLedMat: new THREE.MeshBasicMaterial({ color: 0xff2424 }),
     whiteLedMat: new THREE.MeshBasicMaterial({ color: 0xdceef5 }),
   };
@@ -1998,94 +2288,375 @@ export function buildLoxSemiTruck(THREE, redMat, whiteMat, darkGlass, tireMat, s
   return g;
 }
 
-// 1:1 SpaceX White Ford F-250 Super Duty Crew Cab Work Pickup (5.92 m L x 2.04 m W x 2.00 m H, recessed bed + optional SpaceX rack/strobe!)
+// 1:1 2024-2025 Ford F-150 SuperCrew 5.5' Box (5.89 m L x 2.03 m W x 1.96 m H, 3.69 m wheelbase!)
+// Grounded in 2025 F-150 walkaround frames: 3-slat matte-black grille + Ford Blue Oval, amber-bisected stacked LED headlights,
+// iconic step-down front window beltline, twin-arm tow mirrors, F-150 fender vents, 4x4 bedside decals, stamped F-150 tailgate,
+// recessed spray-in bedliner w/ wheel humps, 18" dark multi-spoke alloys on 33" tires, + optional SpaceX work-truck package!
 export function buildCrewPickup(THREE, whiteMat, darkGlass, tireMat, isWorkTruck = true) {
   const g = new THREE.Group();
   const a = getCyberAssets(THREE);
 
-  // Sculpted lower pickup body (hood + 4-door crew flank + full pickup bed side walls framing recessed dark bed!)
-  const frontBody = new THREE.Mesh(new THREE.BoxGeometry(3.82, .84, 1.98), whiteMat);
-  frontBody.position.set(.98, .97, 0); frontBody.castShadow = true; g.add(frontBody);
-  // Sculpted tapered power-dome hood
-  const hoodCap = new THREE.Mesh(new THREE.BoxGeometry(1.56, .16, 1.84), whiteMat);
-  hoodCap.position.set(2.08, 1.42, 0); hoodCap.rotation.z = -.07; g.add(hoodCap);
-  // Recessed open pickup cargo bed (left wall, right wall, tailgate + dark spray-in bedliner floor!)
-  const bedFloor = new THREE.Mesh(new THREE.BoxGeometry(2.06, .18, 1.72), a.trimMat);
-  bedFloor.position.set(-1.90, .86, 0); g.add(bedFloor);
-  for (const sgn of [-1, 1]) {
-    const bWall = new THREE.Mesh(new THREE.BoxGeometry(2.08, .84, .16), whiteMat);
-    bWall.position.set(-1.90, .97, sgn * .91); bWall.castShadow = true; g.add(bWall);
-    const bCap = new THREE.Mesh(new THREE.BoxGeometry(2.08, .05, .17), a.trimMat);
-    bCap.position.set(-1.90, 1.41, sgn * .91); g.add(bCap);
-    // Matte-black tubular side running boards + dark wheel-arch moldings!
-    const step = new THREE.Mesh(new THREE.BoxGeometry(2.35, .09, .24), a.trimMat);
-    step.position.set(.18, .44, sgn * 1.02); g.add(step);
-    for (const wx of [1.82, -1.78]) {
-      const tub = new THREE.Mesh(new THREE.BoxGeometry(.98, .50, .30), a.rubberMat);
-      tub.position.set(wx, .62, sgn * .86); g.add(tub);
-      const arch = new THREE.Mesh(new THREE.BoxGeometry(1.02, .10, .12), a.trimMat);
-      arch.position.set(wx, 1.00, sgn * .99); g.add(arch);
-    }
-  }
-  const tailgate = new THREE.Mesh(new THREE.BoxGeometry(.14, .84, 1.96), whiteMat);
-  tailgate.position.set(-2.90, .97, 0); g.add(tailgate);
+  // --- 1. LOWER BODY, SCULPTED POWER-DOME HOOD & RECESSED 5.5' PICKUP BED ---
+  // Exact 1:1 envelope: front bumper +2.94 to rear bumper -2.95 (5.89 m L), width 2.03 m (z = ±1.015), roof crown y = 1.96 m
+  const frontBody = new THREE.Mesh(new THREE.BoxGeometry(3.89, .94, 2.02), whiteMat);
+  frontBody.position.set(.905, .91, 0); frontBody.castShadow = true; frontBody.receiveShadow = true; g.add(frontBody);
 
-  // Sculpted 4-Door Super Duty Crew Cab with raked windshield, dark tinted windows & B/C pillars!
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.02, .72, 1.84), whiteMat);
-  cab.position.set(.18, 1.72, 0); cab.castShadow = true; g.add(cab);
-  const fWind = new THREE.Mesh(new THREE.BoxGeometry(.10, .70, 1.74), a.autoGlass);
-  fWind.position.set(1.24, 1.70, 0); fWind.rotation.z = .36; g.add(fWind);
-  const rWind = new THREE.Mesh(new THREE.BoxGeometry(.08, .54, 1.66), a.autoGlass);
-  rWind.position.set(-.84, 1.72, 0); g.add(rWind);
-  for (const sgn of [-1, 1]) {
-    // Front & rear crew door side glass + matte-black B-pillar divider + door handles + large Super Duty tow mirrors!
-    const gF = new THREE.Mesh(new THREE.BoxGeometry(.84, .52, .04), a.autoGlass);
-    gF.position.set(.68, 1.72, sgn * .92); g.add(gF);
-    const gR = new THREE.Mesh(new THREE.BoxGeometry(.80, .52, .04), a.autoGlass);
-    gR.position.set(-.28, 1.72, sgn * .92); g.add(gR);
-    for (const hx of [.35, -.55]) {
-      const hdl = new THREE.Mesh(new THREE.BoxGeometry(.18, .05, .04), a.trimMat);
-      hdl.position.set(hx, 1.22, sgn * 1.00); g.add(hdl);
-    }
-    const mirArm = new THREE.Mesh(new THREE.BoxGeometry(.08, .05, .26), a.trimMat);
-    mirArm.position.set(1.06, 1.52, sgn * 1.06); g.add(mirArm);
-    const mirHead = new THREE.Mesh(new THREE.BoxGeometry(.10, .28, .18), a.trimMat);
-    mirHead.position.set(1.06, 1.56, sgn * 1.20); g.add(mirHead);
+  // Sculpted tapered power-dome F-150 hood + dark recessed wiper cowl deck
+  const hoodDeck = new THREE.Mesh(new THREE.BoxGeometry(1.49, .10, 1.90), whiteMat);
+  hoodDeck.position.set(2.085, 1.40, 0); hoodDeck.rotation.z = -.035; hoodDeck.castShadow = true; g.add(hoodDeck);
+  const hoodDome = new THREE.Mesh(new THREE.BoxGeometry(1.38, .055, 1.18), whiteMat);
+  hoodDome.position.set(2.07, 1.445, 0); hoodDome.rotation.z = -.035; g.add(hoodDome);
+  const cowlDeck = new THREE.Mesh(new THREE.BoxGeometry(.16, .04, 1.92), a.trimMat);
+  cowlDeck.position.set(1.31, 1.39, 0); g.add(cowlDeck);
+  // Twin matte-black parked windshield wiper blades on cowl
+  for (const wz of [-.42, .28]) {
+    const wiper = new THREE.Mesh(new THREE.BoxGeometry(.035, .025, .64), a.trimMat);
+    wiper.position.set(1.27, 1.418, wz); wiper.rotation.y = .08; g.add(wiper);
   }
+
+  // Dark ladder-frame underbody chassis rail (visible subtly through the 4 cm cab-to-bed body gap!)
+  const chassisRail = new THREE.Mesh(new THREE.BoxGeometry(5.20, .14, 1.42), a.rubberMat);
+  chassisRail.position.set(0, .46, 0); g.add(chassisRail);
+
+  // Recessed 5.5' Open Pickup Cargo Bed (x = -1.08..-2.85, dark spray-in bedliner floor, inner walls & wheel humps!)
+  const bedFloor = new THREE.Mesh(new THREE.BoxGeometry(1.72, .14, 1.72), a.rubberMat);
+  bedFloor.position.set(-1.965, .78, 0); g.add(bedFloor);
+  const bedFrontWall = new THREE.Mesh(new THREE.BoxGeometry(.08, .62, 1.72), a.rubberMat);
+  bedFrontWall.position.set(-1.12, 1.07, 0); g.add(bedFrontWall);
+  for (const sgn of [-1, 1]) {
+    // Outer body-colored bedside wall (outer face strictly at z = ±1.010)
+    const bWall = new THREE.Mesh(new THREE.BoxGeometry(1.77, .94, .15), whiteMat);
+    bWall.position.set(-1.965, .91, sgn * .935); bWall.castShadow = true; bWall.receiveShadow = true; g.add(bWall);
+    // Dark spray-in bedliner inner side wall + sculpted rear wheel-well bedliner hump (centered over rear axle x = -1.85!)
+    const bLiner = new THREE.Mesh(new THREE.BoxGeometry(1.66, .54, .016), a.rubberMat);
+    bLiner.position.set(-1.96, 1.08, sgn * .856); g.add(bLiner);
+    const bHump = new THREE.Mesh(new THREE.BoxGeometry(.86, .22, .26), a.rubberMat);
+    bHump.position.set(-1.85, .94, sgn * .72); g.add(bHump);
+    // Matte-black protective bed-rail top cap
+    const bCap = new THREE.Mesh(new THREE.BoxGeometry(1.78, .038, .165), a.trimMat);
+    bCap.position.set(-1.965, 1.396, sgn * .935); g.add(bCap);
+  }
+  // Sculpted Rear Tailgate (outer face at x = -2.85) + matte-black tailgate top lip cap
+  const tailgate = new THREE.Mesh(new THREE.BoxGeometry(.12, .78, 2.02), whiteMat);
+  tailgate.position.set(-2.79, .99, 0); tailgate.castShadow = true; g.add(tailgate);
+  const tgLiner = new THREE.Mesh(new THREE.BoxGeometry(.02, .56, 1.72), a.rubberMat);
+  tgLiner.position.set(-2.725, 1.08, 0); g.add(tgLiner);
+  const tgCap = new THREE.Mesh(new THREE.BoxGeometry(.135, .038, 2.02), a.trimMat);
+  tgCap.position.set(-2.79, 1.396, 0); g.add(tgCap);
+
+  // --- 2. SUPERCREW CAB GREENHOUSE & ICONIC F-150 STEP-DOWN FRONT WINDOW BELTLINE ---
+  // Coplanar tapered cab shell (y = 1.38..1.96 exact roof crown, tumblehome from z = ±1.010 to ±0.850)
+  const cabPt = (x, y, sgn, off = 0) => {
+    const t = Math.max(0, Math.min(1, (y - 1.38) / .58));
+    return [x, y, sgn * (1.010 - .160 * t + off)];
+  };
+  const pushSideQ = (arr, pA, pB, pC, pD, sgn) => {
+    if (sgn > 0) arr.push([pA, pB, pC, pD]);
+    else arr.push([pB, pA, pD, pC]);
+  };
+  const cabQuads = [
+    // Flat crowned cab roof (strictly y = 1.96 m!)
+    [[-1.04, 1.96, -.850], [-1.04, 1.96, .850], [.72, 1.96, .850], [.72, 1.96, -.850]],
+    // Raked A-pillar windshield frame (front cowl x = 1.28 -> roof header x = 0.72)
+    [[.72, 1.96, -.850], [.72, 1.96, .850], [1.28, 1.38, 1.010], [1.28, 1.38, -1.010]],
+    // Vertical rear cab bulkhead wall (x = -1.04)
+    [[-1.04, 1.96, .850], [-1.04, 1.96, -.850], [-1.04, 1.38, -1.010], [-1.04, 1.38, 1.010]],
+  ];
+  for (const sgn of [-1, 1]) {
+    pushSideQ(
+      cabQuads,
+      cabPt(-1.04, 1.38, sgn),
+      cabPt(1.28, 1.38, sgn),
+      cabPt(.72, 1.96, sgn),
+      cabPt(-1.04, 1.96, sgn),
+      sgn
+    );
+  }
+  const cabMesh = new THREE.Mesh(makeFacetGeo(THREE, cabQuads), whiteMat);
+  cabMesh.castShadow = true; cabMesh.receiveShadow = true; g.add(cabMesh);
+
+  // Tinted Automotive Glass Greenhouse: raked windshield, rear cab slider & iconic STEP-DOWN front door windows!
+  const glassQuads = [
+    // Raked front windshield (uniformly +12 mm proud along outward windshield normal, parallel to A-pillars!)
+    [[.762, 1.934, -.800], [.762, 1.934, .800], [1.255, 1.423, .935], [1.255, 1.423, -.935]],
+    // Rear cab window
+    [[-1.048, 1.88, .77], [-1.048, 1.88, -.77], [-1.048, 1.44, -.86], [-1.048, 1.44, .86]],
+  ];
+  const pillarQuads = [];
+  for (const sgn of [-1, 1]) {
+    // Upper front door window (x = +0.05..+1.19, y = 1.39..1.89)
+    pushSideQ(
+      glassQuads,
+      cabPt(.05, 1.39, sgn, .009),
+      cabPt(1.19, 1.39, sgn, .009),
+      cabPt(.71, 1.89, sgn, .009),
+      cabPt(.05, 1.89, sgn, .009),
+      sgn
+    );
+    // Iconic F-150 Step-Down Front Window Dip (dips cleanly from y = 1.39 down to y = 1.29 near the mirror!)
+    pushSideQ(
+      glassQuads,
+      cabPt(.80, 1.29, sgn, .009),
+      cabPt(1.16, 1.29, sgn, .009),
+      cabPt(1.19, 1.39, sgn, .009),
+      cabPt(.68, 1.39, sgn, .009),
+      sgn
+    );
+    // Rear SuperCrew door window (horizontal beltline at y = 1.39)
+    pushSideQ(
+      glassQuads,
+      cabPt(-.94, 1.39, sgn, .009),
+      cabPt(-.05, 1.39, sgn, .009),
+      cabPt(-.05, 1.89, sgn, .009),
+      cabPt(-.94, 1.89, sgn, .009),
+      sgn
+    );
+    // Matte-black structural B-pillar divider + stepped black window beltline weatherstrip molding!
+    pushSideQ(
+      pillarQuads,
+      cabPt(-.05, 1.38, sgn, .011),
+      cabPt(.05, 1.38, sgn, .011),
+      cabPt(.05, 1.90, sgn, .011),
+      cabPt(-.05, 1.90, sgn, .011),
+      sgn
+    );
+    // Stepped black rubber beltline trim: rear-to-mid horizontal + diagonal F-150 dip + low front mirror sill!
+    pushSideQ(
+      pillarQuads,
+      cabPt(-.95, 1.375, sgn, .012),
+      cabPt(.68, 1.375, sgn, .012),
+      cabPt(.68, 1.402, sgn, .012),
+      cabPt(-.95, 1.402, sgn, .012),
+      sgn
+    );
+    pushSideQ(
+      pillarQuads,
+      cabPt(.79, 1.275, sgn, .012),
+      cabPt(.82, 1.275, sgn, .012),
+      cabPt(.70, 1.395, sgn, .012),
+      cabPt(.67, 1.395, sgn, .012),
+      sgn
+    );
+    pushSideQ(
+      pillarQuads,
+      cabPt(.79, 1.275, sgn, .012),
+      cabPt(1.17, 1.275, sgn, .012),
+      cabPt(1.17, 1.300, sgn, .012),
+      cabPt(.79, 1.300, sgn, .012),
+      sgn
+    );
+  }
+  g.add(new THREE.Mesh(makeFacetGeo(THREE, glassQuads), a.autoGlass));
+  g.add(new THREE.Mesh(makeFacetGeo(THREE, pillarQuads), a.trimMat));
+
+  // Rear cab vertical sliding-window mullions + Center High-Mount Stop Lamp (CHMSL) + black roof shark-fin antenna
+  for (const mz of [-.24, .24]) {
+    const mull = new THREE.Mesh(new THREE.BoxGeometry(.016, .44, .022), a.trimMat);
+    mull.position.set(-1.052, 1.66, mz); g.add(mull);
+  }
+  const chmsl = new THREE.Mesh(new THREE.BoxGeometry(.03, .048, .28), a.redLedMat);
+  chmsl.position.set(-1.048, 1.925, 0); g.add(chmsl);
+  const sharkFin = new THREE.Mesh(new THREE.BoxGeometry(.16, .042, .055), a.trimMat);
+  sharkFin.position.set(-.82, 1.98, 0); sharkFin.rotation.z = .18; g.add(sharkFin);
+
+  // --- 3. SIDE DETAILS: TWIN-ARM TOW MIRRORS, BODY-MATCHED HANDLES, RUNNING BOARDS, WHEEL ARCHES & SIDE BADGES ---
+  for (const sgn of [-1, 1]) {
+    // Twin-Arm F-150 Tow Mirrors tucked cleanly into the step-down window corner + amber LED side marker strip!
+    const mirSail = new THREE.Mesh(new THREE.BoxGeometry(.16, .16, .03), a.trimMat);
+    mirSail.position.set(1.07, 1.35, sgn * 1.015); g.add(mirSail);
+    for (const ay of [1.43, 1.31]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(.045, .028, .24), a.trimMat);
+      arm.position.set(1.04, ay, sgn * 1.13); g.add(arm);
+    }
+    const mirHead = new THREE.Mesh(new THREE.BoxGeometry(.10, .27, .17), a.trimMat);
+    mirHead.position.set(1.03, 1.38, sgn * 1.27); g.add(mirHead);
+    const mirAmber = new THREE.Mesh(new THREE.BoxGeometry(.02, .042, .145), a.f150AmberMat);
+    mirAmber.position.set(1.084, 1.38, sgn * 1.27); g.add(mirAmber);
+
+    // Body-matched SuperCrew door handles with dark recessed finger-pull pockets
+    for (const hx of [.16, -.84]) {
+      const pocket = new THREE.Mesh(new THREE.BoxGeometry(.16, .062, .012), a.trimMat);
+      pocket.position.set(hx, 1.18, sgn * 1.011); g.add(pocket);
+      const hdl = new THREE.Mesh(new THREE.BoxGeometry(.185, .042, .034), whiteMat);
+      hdl.position.set(hx, 1.18, sgn * 1.022); g.add(hdl);
+    }
+
+    // Crisp hairline vertical door panel seams (front door edge + B-pillar door seam)
+    for (const sx of [1.15, .01]) {
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(.008, .88, .008), a.trimMat);
+      seam.position.set(sx, .90, sgn * 1.011); g.add(seam);
+    }
+
+    // Matte-black full-length step running boards beneath both crew doors + under-frame brackets
+    const board = new THREE.Mesh(new THREE.BoxGeometry(2.18, .062, .18), a.trimMat);
+    board.position.set(.09, .37, sgn * 1.05); g.add(board);
+    for (const bx of [.86, -.68]) {
+      const brk = new THREE.Mesh(new THREE.BoxGeometry(.08, .12, .26), a.rubberMat);
+      brk.position.set(bx, .41, sgn * .92); g.add(brk);
+    }
+
+    // Dark recessed wheel-well liners + sculpted 3-segment matte-black wheel-arch moldings (z = ±1.015 exact!)
+    for (const wx of [1.84, -1.85]) {
+      const tub = new THREE.Mesh(new THREE.BoxGeometry(.98, .50, .32), a.rubberMat);
+      tub.position.set(wx, .62, sgn * .85); g.add(tub);
+      const archTop = new THREE.Mesh(new THREE.BoxGeometry(.58, .075, .055), a.trimMat);
+      archTop.position.set(wx, .96, sgn * 1.005); g.add(archTop);
+      const archF = new THREE.Mesh(new THREE.BoxGeometry(.44, .075, .055), a.trimMat);
+      archF.position.set(wx + .39, .77, sgn * 1.005); archF.rotation.z = -1.04; g.add(archF);
+      const archR = new THREE.Mesh(new THREE.BoxGeometry(.44, .075, .055), a.trimMat);
+      archR.position.set(wx - .39, .77, sgn * 1.005); archR.rotation.z = 1.04; g.add(archR);
+    }
+
+    // Embossed matte-black F-150 front fender vent badge ahead of front door (z = ±1.013)
+    const fenderBadge = new THREE.Mesh(new THREE.PlaneGeometry(.24, .18), a.f150BadgeMat);
+    fenderBadge.position.set(1.30, 1.19, sgn * 1.014);
+    if (sgn < 0) fenderBadge.rotation.y = Math.PI;
+    g.add(fenderBadge);
+
+    // Bold red/charcoal 4x4 rear pickup bedside off-road decal ahead of taillights
+    const fx4Decal = new THREE.Mesh(new THREE.PlaneGeometry(.42, .14), a.fx4Mat);
+    fx4Decal.position.set(-2.40, 1.19, sgn * 1.014);
+    if (sgn < 0) fx4Decal.rotation.y = Math.PI;
+    g.add(fx4Decal);
+
+    // SpaceX Crew Fleet Front Door Logo (ONLY when isWorkTruck === true!)
+    if (isWorkTruck) {
+      const sxLogo = new THREE.Mesh(new THREE.PlaneGeometry(.62, .155), a.spacexDoorMat);
+      sxLogo.position.set(.58, 1.00, sgn * 1.014);
+      if (sgn < 0) sxLogo.rotation.y = Math.PI;
+      g.add(sxLogo);
+    }
+  }
+
+  // --- 4. WORK-TRUCK PACKAGE (MATTE-BLACK STEEL HEADACHE RACK + ROOF AMBER STROBE LIGHTBAR) ---
   if (isWorkTruck) {
-    // Matte-black steel headache rack behind cab + SpaceX amber safety strobe lightbar on roof!
     for (const rz of [-.86, .86]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(.08, .72, .08), a.trimMat);
-      post.position.set(-.92, 1.72, rz); g.add(post);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(.065, .66, .065), a.trimMat);
+      post.position.set(-1.08, 1.71, rz); g.add(post);
     }
-    const rackTop = new THREE.Mesh(new THREE.BoxGeometry(.08, .08, 1.80), a.trimMat);
-    rackTop.position.set(-.92, 2.06, 0); g.add(rackTop);
-    const strobe = new THREE.Mesh(new THREE.BoxGeometry(.18, .09, .96), a.amberMat);
-    strobe.position.set(.18, 2.13, 0); g.add(strobe);
+    const rackTop = new THREE.Mesh(new THREE.BoxGeometry(.065, .065, 1.78), a.trimMat);
+    rackTop.position.set(-1.08, 2.03, 0); g.add(rackTop);
+    // Horizontal steel window-guard louver bars protecting rear cab glass
+    for (const ry of [1.56, 1.72, 1.88]) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(.035, .028, 1.68), a.trimMat);
+      bar.position.set(-1.08, ry, 0); g.add(bar);
+    }
+    // Roof-mounted SpaceX low-profile amber safety strobe lightbar
+    for (const lz of [-.42, .42]) {
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(.14, .035, .08), a.trimMat);
+      foot.position.set(-.15, 1.975, lz); g.add(foot);
+    }
+    const strobe = new THREE.Mesh(new THREE.BoxGeometry(.17, .072, 1.04), a.f150AmberMat);
+    strobe.position.set(-.15, 2.025, 0); g.add(strobe);
   }
 
-  // Iconic Bold 2-Bar Ford Super Duty Grille + C-Clamp LED Headlights + Heavy Steel Bumpers + Vertical Taillights!
-  const fGrille = new THREE.Mesh(new THREE.BoxGeometry(.10, .58, 1.38), a.trimMat);
-  fGrille.position.set(2.90, 1.12, 0); g.add(fGrille);
-  for (const gy of [1.22, 1.02]) {
-    const gBar = new THREE.Mesh(new THREE.BoxGeometry(.12, .07, 1.42), a.chromeMat);
-    gBar.position.set(2.91, gy, 0); g.add(gBar);
+  // --- 5. 2025 FORD F-150 FRONT FASCIA (3-SLAT GRILLE, FORD BLUE OVAL, AMBER-BISECTED LED HEADLIGHTS & TOW HOOKS) ---
+  // Recessed black honeycomb grille mesh backing + matte-black perimeter surround
+  const grilleMesh = new THREE.Mesh(new THREE.BoxGeometry(.045, .46, 1.44), a.rubberMat);
+  grilleMesh.position.set(2.855, 1.105, 0); g.add(grilleMesh);
+  for (const gy of [1.33, .88]) {
+    const gTrimH = new THREE.Mesh(new THREE.BoxGeometry(.055, .035, 1.46), a.trimMat);
+    gTrimH.position.set(2.865, gy, 0); g.add(gTrimH);
   }
+  for (const gz of [-.715, .715]) {
+    const gTrimV = new THREE.Mesh(new THREE.BoxGeometry(.055, .46, .035), a.trimMat);
+    gTrimV.position.set(2.865, 1.105, gz); g.add(gTrimV);
+  }
+  // 3 crisp coast-to-coast horizontal matte-black F-150 grille slats
+  for (const sy of [.99, 1.105, 1.22]) {
+    const slat = new THREE.Mesh(new THREE.BoxGeometry(.042, .042, 1.42), a.trimMat);
+    slat.position.set(2.875, sy, 0); g.add(slat);
+  }
+  // Center Ford Blue Oval Emblem slightly proud of front grille (+X)
+  const frontOvalPlinth = new THREE.Mesh(new THREE.BoxGeometry(.024, .118, .265), a.trimMat);
+  frontOvalPlinth.position.set(2.890, 1.105, 0); g.add(frontOvalPlinth);
+  const frontOval = new THREE.Mesh(new THREE.PlaneGeometry(.26, .11), a.fordOvalMat);
+  frontOval.position.set(2.905, 1.105, 0);
+  frontOval.rotation.y = Math.PI / 2;
+  g.add(frontOval);
+
+  // Stacked vertical LED headlights bisected by horizontal amber LED turn-signal bar (0xff9f1c) + corner wrap!
   for (const sgn of [-1, 1]) {
-    const hl = new THREE.Mesh(new THREE.BoxGeometry(.10, .38, .26), a.whiteLedMat);
-    hl.position.set(2.89, 1.14, sgn * .82); g.add(hl);
-    const tl = new THREE.Mesh(new THREE.BoxGeometry(.08, .44, .18), a.redLedMat);
-    tl.position.set(-2.96, 1.14, sgn * .88); g.add(tl);
+    const hlBox = new THREE.Mesh(new THREE.BoxGeometry(.075, .46, .27), a.trimMat);
+    hlBox.position.set(2.845, 1.105, sgn * .865); g.add(hlBox);
+    const hlWrap = new THREE.Mesh(new THREE.BoxGeometry(.16, .42, .035), a.trimMat);
+    hlWrap.position.set(2.79, 1.105, sgn * .995); g.add(hlWrap);
+    // Upper & lower stacked white LED projector modules
+    for (const hy of [1.215, .99]) {
+      const led = new THREE.Mesh(new THREE.BoxGeometry(.032, .14, .195), a.whiteLedMat);
+      led.position.set(2.878, hy, sgn * .855); g.add(led);
+    }
+    // Outer vertical white LED DRL blade
+    const drlV = new THREE.Mesh(new THREE.BoxGeometry(.032, .41, .034), a.whiteLedMat);
+    drlV.position.set(2.880, 1.105, sgn * .98); g.add(drlV);
+    // Signature horizontal amber LED turn-signal bar bisecting stacked headlights + side corner amber wrap!
+    const ambBar = new THREE.Mesh(new THREE.BoxGeometry(.038, .038, .275), a.f150AmberMat);
+    ambBar.position.set(2.883, 1.105, sgn * .872); g.add(ambBar);
+    const ambWrap = new THREE.Mesh(new THREE.BoxGeometry(.135, .038, .028), a.f150AmberMat);
+    ambWrap.position.set(2.825, 1.105, sgn * 1.005); g.add(ambWrap);
   }
-  const fBump = new THREE.Mesh(new THREE.BoxGeometry(.22, .26, 2.06), a.chromeMat);
-  fBump.position.set(2.94, .66, 0); g.add(fBump);
-  const rBump = new THREE.Mesh(new THREE.BoxGeometry(.20, .24, 2.04), a.chromeMat);
-  rBump.position.set(-2.98, .64, 0); g.add(rBump);
 
-  // 18" Alloy Wheels on 33" All-Terrain Tires + Soft Radial Ground Shadow!
-  addDetailedWheels(THREE, g, [[1.82, -.92], [1.82, .92], [-1.78, -.92], [-1.78, .92]], .43, .29, a.alloyTex, a.rubberMat);
+  // Sculpted Front Bumper (front face strictly at x = +2.94), recessed fog-light pockets & twin black recovery tow hooks!
+  const fBumpUpper = new THREE.Mesh(new THREE.BoxGeometry(.20, .20, 2.02), whiteMat);
+  fBumpUpper.position.set(2.84, .72, 0); fBumpUpper.castShadow = true; g.add(fBumpUpper);
+  const fBumpLower = new THREE.Mesh(new THREE.BoxGeometry(.18, .16, 1.98), whiteMat);
+  fBumpLower.position.set(2.83, .54, 0); g.add(fBumpLower);
+  const fAirDam = new THREE.Mesh(new THREE.BoxGeometry(.14, .11, 1.84), a.trimMat);
+  fAirDam.position.set(2.79, .415, 0); g.add(fAirDam);
+  const fCenterIntake = new THREE.Mesh(new THREE.BoxGeometry(.035, .15, .82), a.rubberMat);
+  fCenterIntake.position.set(2.926, .62, 0); g.add(fCenterIntake);
+  for (const sgn of [-1, 1]) {
+    // Recessed lower corner fog-light pocket + rectangular white LED fog lamp (flush within x = +2.94)
+    const fogPocket = new THREE.Mesh(new THREE.BoxGeometry(.04, .145, .26), a.trimMat);
+    fogPocket.position.set(2.918, .61, sgn * .76); g.add(fogPocket);
+    const fogLed = new THREE.Mesh(new THREE.BoxGeometry(.016, .072, .135), a.whiteLedMat);
+    fogLed.position.set(2.932, .61, sgn * .76); g.add(fogLed);
+    // Twin black lower front recovery tow hooks (tips flush at x = +2.94)
+    const towRecess = new THREE.Mesh(new THREE.BoxGeometry(.04, .08, .12), a.rubberMat);
+    towRecess.position.set(2.91, .49, sgn * .43); g.add(towRecess);
+    const towHook = new THREE.Mesh(new THREE.BoxGeometry(.12, .048, .085), a.trimMat);
+    towHook.position.set(2.88, .49, sgn * .43); g.add(towHook);
+  }
+
+  // --- 6. REAR FASCIA: VERTICAL LED TAILLIGHTS, TAILGATE HANDLE, FORD BLUE OVAL, STAMPED F-150 & STEP BUMPER ---
+  for (const sgn of [-1, 1]) {
+    const tlBox = new THREE.Mesh(new THREE.BoxGeometry(.085, .44, .19), a.trimMat);
+    tlBox.position.set(-2.835, 1.12, sgn * .915); g.add(tlBox);
+    const tlRed = new THREE.Mesh(new THREE.BoxGeometry(.032, .40, .155), a.redLedMat);
+    tlRed.position.set(-2.868, 1.12, sgn * .915); g.add(tlRed);
+    const tlRev = new THREE.Mesh(new THREE.BoxGeometry(.035, .075, .105), a.whiteLedMat);
+    tlRev.position.set(-2.872, 1.03, sgn * .91); g.add(tlRev);
+  }
+  // Matte-black tailgate latch handle + backup camera bezel
+  const tgHandle = new THREE.Mesh(new THREE.BoxGeometry(.045, .082, .24), a.trimMat);
+  tgHandle.position.set(-2.86, 1.24, 0); g.add(tgHandle);
+  // Rear Ford Blue Oval Emblem right below tailgate latch handle (-X)
+  const rearOval = new THREE.Mesh(new THREE.PlaneGeometry(.24, .10), a.fordOvalMat);
+  rearOval.position.set(-2.858, 1.11, 0);
+  rearOval.rotation.y = -Math.PI / 2;
+  g.add(rearOval);
+  // Wide-spaced stamped rear tailgate "F - 1 5 0" embossed nameplate across lower center
+  const f150Tail = new THREE.Mesh(new THREE.PlaneGeometry(1.06, .20), a.f150TailMat);
+  f150Tail.position.set(-2.858, .80, 0);
+  f150Tail.rotation.y = -Math.PI / 2;
+  g.add(f150Tail);
+
+  // Sculpted Rear Step Bumper (rear face strictly at x = -2.95), center plate pocket & Class IV hitch receiver!
+  const rBump = new THREE.Mesh(new THREE.BoxGeometry(.20, .20, 2.03), whiteMat);
+  rBump.position.set(-2.85, .53, 0); rBump.castShadow = true; g.add(rBump);
+  const rStepPad = new THREE.Mesh(new THREE.BoxGeometry(.16, .035, 1.98), a.trimMat);
+  rStepPad.position.set(-2.86, .635, 0); g.add(rStepPad);
+  const rPlatePocket = new THREE.Mesh(new THREE.BoxGeometry(.036, .16, .46), a.trimMat);
+  rPlatePocket.position.set(-2.932, .53, 0); g.add(rPlatePocket);
+  const rPlate = new THREE.Mesh(new THREE.PlaneGeometry(.32, .15), a.f150PlateMat);
+  rPlate.position.set(-2.951, .53, 0); rPlate.rotation.y = -Math.PI / 2; g.add(rPlate);
+  const hitch = new THREE.Mesh(new THREE.BoxGeometry(.14, .085, .11), a.trimMat);
+  hitch.position.set(-2.88, .39, 0); g.add(hitch);
+
+  // --- 7. 18" DARK MULTI-SPOKE ALLOY WHEELS ON 33" TIRES (r = 0.42 m, WHEELBASE 3.69 m) & GROUND SHADOW ---
+  addDetailedWheels(THREE, g, [[1.84, -.865], [1.84, .865], [-1.85, -.865], [-1.85, .865]], .42, .29, a.darkAlloyTex, a.rubberMat);
   const shd = new THREE.Mesh(
-    new THREE.PlaneGeometry(6.4, 2.7),
+    new THREE.PlaneGeometry(6.35, 2.68),
     new THREE.MeshBasicMaterial({ map: a.shadowTex, transparent: true, opacity: .82, depthWrite: false })
   );
   shd.rotation.x = -Math.PI / 2; shd.position.y = .025; g.add(shd);

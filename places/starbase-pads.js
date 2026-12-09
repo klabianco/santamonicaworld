@@ -522,6 +522,200 @@ export function buildPads(pk, root, W3, api, mats, Z0, cloudTex) {
   towerLift.add(liftCab, liftFrame, liftTop, liftGlow);
   towerLift.position.set(-1.5, 8.0, 4.8);
   tA.towerG.add(towerLift);
+
+  // Crew Elevator Boarding Vestibule & Illuminated Sign at Mechazilla Tower 1 Base (facing south +Z at (-1.5, 0, 7.6))
+  {
+    const lobbyG = new THREE.Group();
+    lobbyG.position.set(-1.5, 0, 7.6);
+    const lobbySteel = std(0x1b212a, .48, .58);
+    const lobbyTrim = std(0xb8c4d0, .36, .78);
+    const lobbyGlowMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    const lobbyWarmLed = new THREE.MeshBasicMaterial({ color: 0xf0f9ff });
+
+    // Concrete entry threshold landing pad + yellow/black safety edge stripes proud of tower pedestal (pedestal south face = local +0.6)
+    const entryPad = new THREE.Mesh(new THREE.BoxGeometry(5.4, .18, 2.8), mats.concreteMat);
+    entryPad.position.set(0, .09, 1.55); lobbyG.add(entryPad);
+    const edgeStripe = new THREE.Mesh(new THREE.BoxGeometry(5.42, .05, .24), mats.yellowMat);
+    edgeStripe.position.set(0, .18, 2.84); lobbyG.add(edgeStripe);
+
+    // Sleek dark-steel architectural boarding portal housing & twin side columns projecting cleanly past pedestal blast skirt
+    const housingBack = new THREE.Mesh(new THREE.BoxGeometry(4.8, 4.4, .45), lobbySteel);
+    housingBack.position.set(0, 2.2, .72); lobbyG.add(housingBack);
+    for (const sx of [-2.22, 2.22]) {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(.36, 4.35, 1.45), lobbySteel);
+      col.position.set(sx, 2.18, 1.28); lobbyG.add(col);
+      const accent = new THREE.Mesh(new THREE.BoxGeometry(.06, 3.6, .08), lobbyGlowMat);
+      accent.position.set(sx * .92, 1.95, 1.98); lobbyG.add(accent);
+    }
+    // Cantilevered dark-steel weather canopy + soffit LED downlights
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(5.15, .34, 1.95), lobbySteel);
+    canopy.position.set(0, 4.18, 1.42); lobbyG.add(canopy);
+    const canopyTrim = new THREE.Mesh(new THREE.BoxGeometry(5.22, .08, 2.02), lobbyTrim);
+    canopyTrim.position.set(0, 4.36, 1.42); lobbyG.add(canopyTrim);
+    for (const lx of [-1.25, 0, 1.25]) {
+      const dl = new THREE.Mesh(new THREE.BoxGeometry(.78, .05, .22), lobbyWarmLed);
+      dl.position.set(lx, 4.0, 1.62); lobbyG.add(dl);
+    }
+
+    // Twin glazed brushed-stainless elevator lobby doors + cool-cyan backlit vestibule recess
+    const recessGlow = new THREE.Mesh(new THREE.BoxGeometry(2.55, 2.85, .08), new THREE.MeshBasicMaterial({ color: 0x0e3a52 }));
+    recessGlow.position.set(0, 1.62, .92); lobbyG.add(recessGlow);
+    for (const dx of [-.66, .66]) {
+      const doorGlass = new THREE.Mesh(new THREE.BoxGeometry(1.22, 2.78, .08), mats.darkGlass);
+      doorGlass.position.set(dx, 1.58, 1.0); lobbyG.add(doorGlass);
+      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.28, 2.84, .05), lobbyTrim);
+      doorFrame.position.set(dx, 1.58, .96); lobbyG.add(doorFrame);
+    }
+    const doorMullion = new THREE.Mesh(new THREE.BoxGeometry(.08, 2.82, .12), lobbySteel);
+    doorMullion.position.set(0, 1.58, 1.02); lobbyG.add(doorMullion);
+
+    // Side call-button / floor-indicator LED console (`LVL 105 · READY`)
+    const callTex = canvasTex(128, 256, (x, w, h) => {
+      x.fillStyle = '#09111a'; x.fillRect(0, 0, w, h);
+      x.strokeStyle = '#38bdf8'; x.lineWidth = 6; x.strokeRect(5, 5, w - 10, h - 10);
+      x.fillStyle = '#38bdf8'; x.font = '800 22px "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center';
+      x.fillText('TOWER 1', w / 2, 48);
+      x.fillStyle = '#f8fafc'; x.font = '900 44px monospace';
+      x.fillText('105M', w / 2, 118);
+      x.fillStyle = '#4ade80'; x.font = '800 20px monospace';
+      x.fillText('● READY', w / 2, 174);
+      x.fillStyle = '#94a3b8'; x.font = '700 16px "Helvetica Neue", Arial, sans-serif';
+      x.fillText('PRESS [T]', w / 2, 224);
+    }, false, 2);
+    const callPanel = new THREE.Mesh(new THREE.BoxGeometry(.44, .88, .12), lobbySteel);
+    callPanel.position.set(1.66, 1.55, 1.05); lobbyG.add(callPanel);
+    const callFace = new THREE.Mesh(new THREE.PlaneGeometry(.38, .78), new THREE.MeshBasicMaterial({ map: callTex }));
+    callFace.position.set(1.66, 1.55, 1.12); lobbyG.add(callFace);
+
+    // Illuminated Overhead Fascia Sign: 'STARSHIP CREW ACCESS · TOWER 1 ELEVATOR · 105 M'
+    const signTex = canvasTex(1024, 224, (x, w, h) => {
+      x.fillStyle = '#070c14'; x.fillRect(0, 0, w, h);
+      x.strokeStyle = '#38bdf8'; x.lineWidth = 8; x.strokeRect(8, 8, w - 16, h - 16);
+      x.fillStyle = 'rgba(56,189,248,.16)'; x.fillRect(14, 14, w - 28, 44);
+      x.fillStyle = '#7dd3fc'; x.font = '800 22px "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center';
+      x.fillText('S P A C E X   ·   O R B I T A L   L A U N C H   P A D   A', w / 2, 44);
+      x.fillStyle = '#ffffff'; x.font = '900 54px "Helvetica Neue", Arial, sans-serif';
+      x.fillText('STARSHIP CREW ACCESS', w / 2, 126);
+      x.fillStyle = '#4ade80'; x.font = '800 32px monospace';
+      x.fillText('TOWER 1 ELEVATOR  ·  105 M  ▲', w / 2, 184);
+    }, false, 2);
+    const signBox = new THREE.Mesh(new THREE.BoxGeometry(5.05, 1.14, .24), lobbySteel);
+    signBox.position.set(0, 4.92, 1.98); lobbyG.add(signBox);
+    const signFace = new THREE.Mesh(new THREE.PlaneGeometry(4.88, 1.02), new THREE.MeshBasicMaterial({ map: signTex }));
+    signFace.position.set(0, 4.92, 2.11); lobbyG.add(signFace);
+
+    tA.towerG.add(lobbyG);
+  }
+
+  // Crew Access Level (y = 103.2 m) Open-Grate Elevator Boarding Platform inside Tower 1 (clear cutout around towerLift at (-1.5, y, 4.8)!)
+  {
+    const caaDeckY = 103.2;
+    const caaDeck = new THREE.Mesh(new THREE.BoxGeometry(5.9, .24, 6.8), extMats.grateMat);
+    caaDeck.position.set(3.15, caaDeckY, 2.1); tA.towerG.add(caaDeck);
+    // Yellow safety handrails along north/south edges of the Crew Access Boarding Deck
+    for (const ry of [.58, 1.12]) {
+      const rN = new THREE.Mesh(new THREE.BoxGeometry(5.8, .08, .08), mats.yellowMat);
+      rN.position.set(3.15, caaDeckY + ry, -1.26); tA.towerG.add(rN);
+      const rS = new THREE.Mesh(new THREE.BoxGeometry(5.8, .08, .08), mats.yellowMat);
+      rS.position.set(3.15, caaDeckY + ry, 5.46); tA.towerG.add(rS);
+    }
+    const caaBoardTex = canvasTex(512, 128, (x, w, h) => {
+      x.fillStyle = '#071019'; x.fillRect(0, 0, w, h);
+      x.strokeStyle = '#38bdf8'; x.lineWidth = 6; x.strokeRect(5, 5, w - 10, h - 10);
+      x.fillStyle = '#f8fafc'; x.font = '900 32px "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center';
+      x.fillText('CREW ACCESS ARM  →', w / 2, 56);
+      x.fillStyle = '#4ade80'; x.font = '800 24px monospace';
+      x.fillText('STARSHIP S34 BOARDING · 105 M', w / 2, 98);
+    }, false, 2);
+    const caaSign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .66), new THREE.MeshBasicMaterial({ map: caaBoardTex }));
+    caaSign.position.set(2.2, caaDeckY + 2.55, 4.95); tA.towerG.add(caaSign);
+  }
+
+  // Articulated SpaceX Crew Access Arm (CAA) + Pressurized White Room Boarding Bridge at y = 104.5 m!
+  // Pivoted cleanly from Tower 1 face toward OLM A along PAD_DIR_A (retractable by starbase.js during countdown just like qdArm!)
+  const crewArm = new THREE.Group();
+  crewArm.position.set(Math.cos(padDirA) * 6.2, 104.5, Math.sin(padDirA) * 6.2);
+  crewArm.rotation.y = -padDirA;
+  crewArm.userData.baseRotY = -padDirA;
+  {
+    const caaWhiteMat = std(0xeef2f6, .42, .16);
+    const caaDarkMat = std(0x1f252e, .52, .54);
+    const caaTrimMat = std(0x9aa6b4, .38, .72);
+    const caaGlowMat = new THREE.MeshBasicMaterial({ color: 0xdcf4ff });
+    const caaStatusMat = new THREE.MeshBasicMaterial({ color: 0x4ade80 });
+
+    // Heavy cylindrical pivot hinge mast + upper/lower angled structural truss support struts
+    const pivotMast = new THREE.Mesh(new THREE.CylinderGeometry(.42, .46, 5.6, 12), caaDarkMat);
+    pivotMast.position.set(0, 0, 0); crewArm.add(pivotMast);
+    const pivotCollarT = new THREE.Mesh(new THREE.CylinderGeometry(.62, .62, .45, 12), caaTrimMat);
+    pivotCollarT.position.set(0, 1.55, 0); crewArm.add(pivotCollarT);
+    const pivotCollarB = new THREE.Mesh(new THREE.CylinderGeometry(.62, .62, .45, 12), caaTrimMat);
+    pivotCollarB.position.set(0, -1.55, 0); crewArm.add(pivotCollarB);
+    for (const sz of [-.88, .88]) {
+      const botStrut = new THREE.Mesh(new THREE.CylinderGeometry(.13, .15, 4.8, 8), mats.towerSteel);
+      botStrut.position.set(1.9, -2.25, sz); botStrut.rotation.z = -1.12; crewArm.add(botStrut);
+      const topTie = new THREE.Mesh(new THREE.CylinderGeometry(.10, .10, 4.8, 8), mats.towerSteel);
+      topTie.position.set(1.9, 2.25, sz); topTie.rotation.z = 1.12; crewArm.add(topTie);
+    }
+
+    // Sleek SpaceX matte-white & dark-charcoal enclosed aerodynamic Crew Access Bridge (x = 0.0 .. 8.6 m)
+    const bridgeLen = 8.6;
+    const bridgeFloor = new THREE.Mesh(new THREE.BoxGeometry(bridgeLen, .38, 2.24), caaDarkMat);
+    bridgeFloor.position.set(bridgeLen / 2, -1.26, 0); crewArm.add(bridgeFloor);
+    const bridgeRoof = new THREE.Mesh(new THREE.BoxGeometry(bridgeLen + .15, .36, 2.34), caaWhiteMat);
+    bridgeRoof.position.set(bridgeLen / 2, 1.32, 0); crewArm.add(bridgeRoof);
+    const roofStripe = new THREE.Mesh(new THREE.BoxGeometry(bridgeLen, .12, 1.45), caaDarkMat);
+    roofStripe.position.set(bridgeLen / 2, 1.54, 0); crewArm.add(roofStripe);
+
+    // Side sleek white aerodynamic fairing panels + panoramic tinted walkway window bands + crisp SPACEX lettering!
+    const caaSideTex = canvasTex(512, 128, (x, w, h) => {
+      x.fillStyle = '#eef2f6'; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#1e293b'; x.fillRect(0, 0, w, 12); x.fillRect(0, h - 12, w, 12);
+      x.fillStyle = '#0f172a'; x.font = '900 44px "Helvetica Neue", Arial, sans-serif';
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText('S P A C E X', w / 2, h / 2 + 2);
+    }, false, 2);
+    const caaSideMat = new THREE.MeshStandardMaterial({ map: caaSideTex, roughness: .42, metalness: .16 });
+    for (const sgn of [-1, 1]) {
+      const lowerPanel = new THREE.Mesh(new THREE.BoxGeometry(bridgeLen, .88, .14), caaSideMat);
+      lowerPanel.position.set(bridgeLen / 2, -.62, sgn * 1.06); crewArm.add(lowerPanel);
+      const upperPanel = new THREE.Mesh(new THREE.BoxGeometry(bridgeLen, .46, .14), caaWhiteMat);
+      upperPanel.position.set(bridgeLen / 2, .94, sgn * 1.06); crewArm.add(upperPanel);
+      // Continuous tinted panoramic glass corridor window band with subtle vertical mullions
+      const winBand = new THREE.Mesh(new THREE.BoxGeometry(bridgeLen - .3, .88, .08), mats.darkGlass);
+      winBand.position.set(bridgeLen / 2, .26, sgn * 1.04); crewArm.add(winBand);
+      for (let mx = 1.1; mx < bridgeLen - .4; mx += 1.5) {
+        const mull = new THREE.Mesh(new THREE.BoxGeometry(.09, .92, .15), caaDarkMat);
+        mull.position.set(mx, .26, sgn * 1.06); crewArm.add(mull);
+      }
+      // Subtle under-truss structural spine beam
+      const spine = new THREE.Mesh(new THREE.BoxGeometry(bridgeLen, .34, .22), mats.towerSteel);
+      spine.position.set(bridgeLen / 2, -1.56, sgn * .82); crewArm.add(spine);
+    }
+    // Crisp cool-white interior walkway ceiling LED strip visible through the glass corridor!
+    const innerLed = new THREE.Mesh(new THREE.BoxGeometry(bridgeLen - .5, .08, .48), caaGlowMat);
+    innerLed.position.set(bridgeLen / 2, 1.08, 0); crewArm.add(innerLed);
+
+    // Pressurized White Room Boarding Module at arm tip (x = 8.6 .. 10.75 m) + Contoured Black Elastomeric Docking Boot (to x = 11.05 m flush on Starship S34!)
+    const whiteRoom = new THREE.Mesh(new THREE.BoxGeometry(2.15, 2.98, 2.66), caaWhiteMat);
+    whiteRoom.position.set(9.68, .04, 0); crewArm.add(whiteRoom);
+    const wrCap = new THREE.Mesh(new THREE.BoxGeometry(2.26, .24, 2.76), caaDarkMat);
+    wrCap.position.set(9.68, 1.60, 0); crewArm.add(wrCap);
+    const wrBase = new THREE.Mesh(new THREE.BoxGeometry(2.22, .28, 2.72), caaDarkMat);
+    wrBase.position.set(9.68, -1.52, 0); crewArm.add(wrBase);
+    for (const sgn of [-1, 1]) {
+      const wrWin = new THREE.Mesh(new THREE.BoxGeometry(1.18, .72, .08), mats.darkGlass);
+      wrWin.position.set(9.68, .32, sgn * 1.32); crewArm.add(wrWin);
+      const statusLed = new THREE.Mesh(new THREE.BoxGeometry(1.42, .08, .08), caaStatusMat);
+      statusLed.position.set(9.68, 1.24, sgn * 1.34); crewArm.add(statusLed);
+    }
+    // Flexible curved matte-black elastomeric docking seal mating cleanly flush against Starship S34's 9 m stainless hull!
+    const dockCollar = new THREE.Mesh(new THREE.BoxGeometry(.42, 2.52, 2.28), mats.blackMat);
+    dockCollar.position.set(10.86, .02, 0); crewArm.add(dockCollar);
+    const dockFlange = new THREE.Mesh(new THREE.BoxGeometry(.18, 2.68, 2.44), caaTrimMat);
+    dockFlange.position.set(10.72, .02, 0); crewArm.add(dockFlange);
+  }
+  tA.towerG.add(crewArm);
   root.add(tA.towerG);
 
   // Mechazilla Catch Spark Shower (aligned along the exact two chopstick catch rails at y = carriageY + 2.38!)
@@ -802,6 +996,296 @@ export function buildPads(pk, root, W3, api, mats, Z0, cloudTex) {
   const jellyfish = new THREE.Sprite(new THREE.SpriteMaterial({ map: jfTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
   jellyfish.position.set(0, -18, 0); jellyfish.scale.set(42, 64, 1); jellyfish.visible = false;
   ship.add(jellyfish);
+
+  // Subtle exterior Starship S34 Crew Access Hatch Bezel on the -Z Tower-facing hull at y = 11.5 m (world y = 104.5 m, mating flush with White Room!)
+  {
+    const extHatchG = new THREE.Group();
+    extHatchG.position.set(0, 11.5, -4.51);
+    const hFrame = new THREE.Mesh(new THREE.BoxGeometry(1.42, 2.08, .12), mats.darkSteel);
+    extHatchG.add(hFrame);
+    const hDoor = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.84, .15), std(0x28313d, .46, .62));
+    extHatchG.add(hDoor);
+    const hPort = new THREE.Mesh(new THREE.CircleGeometry(.22, 16), mats.darkGlass);
+    hPort.rotation.y = Math.PI; hPort.position.set(0, .38, -.085); extHatchG.add(hPort);
+    ship.add(extHatchG);
+  }
+
+  // 1:1 Pressurized 9-Meter Starship S34 Crew Cabin Interior (attached inside ship at y = 31.0 m, radius 4.1 -> 3.9 m!)
+  // ONLY visible when starshipCabin.visible = true during onboard cockpit view so it NEVER z-fights with exterior stainless hull!
+  const starshipCabin = new THREE.Group();
+  starshipCabin.position.set(0, 32.35, 0);
+  starshipCabin.visible = false;
+  starshipCabin.userData = { cabinY: 32.35, eyeLocal: [0, 1.54, -0.35], lookLocal: [0, 1.66, 18.0] };
+  {
+    const cabinWallMat = new THREE.MeshStandardMaterial({
+      color: 0xe9eef4,
+      roughness: .64,
+      metalness: .08,
+      side: THREE.BackSide,
+    });
+    const cabinAcousticMat = std(0xd8e1ea, .72, .06);
+    const cabinDarkMat = std(0x1b2029, .62, .38);
+    const cabinSeatWhite = std(0xf1f5f9, .46, .12);
+    const cabinSeatPad = std(0x1e2430, .86, .08);
+    const cabinTrimMat = std(0x94a3b8, .38, .72);
+    const cabinLedMat = new THREE.MeshBasicMaterial({ color: 0xe6f6ff });
+    const cabinCyanLed = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+    const rBot = 4.10, rTop = 3.90, cabH = 3.40;
+    const winY0 = 0.92, winY1 = 2.78;
+    const rAtY = y => rBot + (rTop - rBot) * (y / cabH);
+    const winHalf = (55 * Math.PI) / 180; // Huge curved panoramic forward window opening spanning -55°..+55° around +Z!
+
+    // 1. Curved matte-white acoustic SpaceX cabin interior shell (BackSide, 3 bands leaving -55°..+55° panoramic viewport 100% open!)
+    const lowerWall = new THREE.Mesh(
+      new THREE.CylinderGeometry(rAtY(winY0), rBot, winY0, 28, 1, true),
+      cabinWallMat
+    );
+    lowerWall.position.y = winY0 / 2;
+    starshipCabin.add(lowerWall);
+
+    const midWall = new THREE.Mesh(
+      new THREE.CylinderGeometry(rAtY(winY1), rAtY(winY0), winY1 - winY0, 24, 1, true, winHalf, Math.PI * 2 - winHalf * 2),
+      cabinWallMat
+    );
+    midWall.position.y = (winY0 + winY1) / 2;
+    starshipCabin.add(midWall);
+
+    const upperWall = new THREE.Mesh(
+      new THREE.CylinderGeometry(rTop, rAtY(winY1), cabH - winY1, 28, 1, true),
+      cabinWallMat
+    );
+    upperWall.position.y = (winY1 + cabH) / 2;
+    starshipCabin.add(upperWall);
+
+    // 2. Dark charcoal SpaceX cabin deck floor (y = 0) with non-slip hex-panel deck grid & aisle LED guide strips
+    const deckTex = canvasTex(512, 512, (x, w, h) => {
+      x.fillStyle = '#181d26'; x.fillRect(0, 0, w, h);
+      x.strokeStyle = '#283242'; x.lineWidth = 2;
+      for (let i = 0; i < w; i += 32) {
+        x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke();
+        x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke();
+      }
+      x.strokeStyle = 'rgba(56,189,248,.22)'; x.lineWidth = 3;
+      x.beginPath(); x.arc(w / 2, h / 2, w * .42, 0, Math.PI * 2); x.stroke();
+      x.fillStyle = '#222936';
+      x.fillRect(w * .43, 0, w * .14, h);
+    }, false);
+    const deckFloor = new THREE.Mesh(
+      new THREE.CircleGeometry(rBot + .02, 32),
+      new THREE.MeshStandardMaterial({ map: deckTex, roughness: .76, metalness: .22 })
+    );
+    deckFloor.rotation.x = -Math.PI / 2;
+    deckFloor.position.y = 0;
+    starshipCabin.add(deckFloor);
+
+    for (const ax of [-.42, .42]) {
+      const aisleStrip = new THREE.Mesh(new THREE.BoxGeometry(.035, .015, 4.6), cabinCyanLed);
+      aisleStrip.position.set(ax, .01, -.35);
+      starshipCabin.add(aisleStrip);
+    }
+
+    // 3. Acoustic ceiling dome + crisp cool-white overhead cabin LED ring!
+    const ceiling = new THREE.Mesh(new THREE.CircleGeometry(rTop + .02, 32), cabinAcousticMat);
+    ceiling.rotation.x = Math.PI / 2;
+    ceiling.position.y = cabH;
+    starshipCabin.add(ceiling);
+
+    const overheadLedRing = new THREE.Mesh(new THREE.TorusGeometry(2.68, .065, 8, 36), cabinLedMat);
+    overheadLedRing.rotation.x = Math.PI / 2;
+    overheadLedRing.position.y = cabH - .05;
+    starshipCabin.add(overheadLedRing);
+
+    const innerLedRing = new THREE.Mesh(new THREE.TorusGeometry(1.18, .04, 8, 28), cabinCyanLed);
+    innerLedRing.rotation.x = Math.PI / 2;
+    innerLedRing.position.y = cabH - .04;
+    starshipCabin.add(innerLedRing);
+
+    // 4. Sleek SpaceX dark-titanium window mullions & curved sill/header rails framing the -55°..+55° panoramic viewport!
+    const mullionAngles = [-winHalf, -winHalf * 0.5, winHalf * 0.5, winHalf];
+    const mullH = winY1 - winY0 + .10;
+    const mullYMid = (winY0 + winY1) / 2;
+    const mullR = rAtY(mullYMid) - .04;
+    const slopeTilt = Math.atan2(rAtY(winY0) - rAtY(winY1), winY1 - winY0);
+    for (const ang of mullionAngles) {
+      const mG = new THREE.Group();
+      mG.position.set(Math.sin(ang) * mullR, mullYMid, Math.cos(ang) * mullR);
+      mG.rotation.y = ang;
+      const post = new THREE.Mesh(new THREE.BoxGeometry(.13, mullH, .14), cabinDarkMat);
+      post.rotation.x = -slopeTilt;
+      mG.add(post);
+      const innerStrip = new THREE.Mesh(new THREE.BoxGeometry(.04, mullH - .06, .04), cabinTrimMat);
+      innerStrip.rotation.x = -slopeTilt;
+      innerStrip.position.z = -.065;
+      mG.add(innerStrip);
+      starshipCabin.add(mG);
+    }
+    // Curved lower viewport sill & upper viewport header titanium frame arcs spanning -55°..+55°
+    const arcSegs = 12;
+    for (const [ry, radY] of [[winY0, rAtY(winY0) - .04], [winY1, rAtY(winY1) - .04]]) {
+      for (let i = 0; i < arcSegs; i++) {
+        const a0 = -winHalf + (i / arcSegs) * (winHalf * 2);
+        const a1 = -winHalf + ((i + 1) / arcSegs) * (winHalf * 2);
+        const am = (a0 + a1) / 2;
+        const segLen = 2 * radY * Math.sin((a1 - a0) / 2) + .04;
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(segLen, .13, .16), cabinDarkMat);
+        bar.position.set(Math.sin(am) * radY, ry, Math.cos(am) * radY);
+        bar.rotation.y = am;
+        starshipCabin.add(bar);
+      }
+    }
+
+    // 5. Rear Pressurized Crew Access Hatch on aft bulkhead (-Z) + acoustic side structural ribs
+    const aftHatchG = new THREE.Group();
+    aftHatchG.position.set(0, 1.35, -(rBot - .16));
+    const ahBezel = new THREE.Mesh(new THREE.BoxGeometry(1.36, 2.08, .14), cabinDarkMat);
+    aftHatchG.add(ahBezel);
+    const ahDoor = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.84, .18), cabinSeatWhite);
+    aftHatchG.add(ahDoor);
+    const ahSealBar = new THREE.Mesh(new THREE.BoxGeometry(.88, .12, .20), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
+    ahSealBar.position.set(0, .76, .01); aftHatchG.add(ahSealBar);
+    const ahWheel = new THREE.Mesh(new THREE.TorusGeometry(.18, .028, 8, 16), cabinTrimMat);
+    ahWheel.position.set(0, .05, .11); aftHatchG.add(ahWheel);
+    starshipCabin.add(aftHatchG);
+
+    // 6. Four contoured white-and-charcoal SpaceX astronaut seats facing forward/upward (+Z) toward the panoramic viewport!
+    const buildSpaceXSeat = () => {
+      const sg = new THREE.Group();
+      // Pedestal mount & structural foot base
+      const base = new THREE.Mesh(new THREE.BoxGeometry(.56, .10, .64), cabinDarkMat);
+      base.position.set(0, .05, 0); sg.add(base);
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(.14, .18, .38, 10), cabinDarkMat);
+      ped.position.set(0, .24, -.06); sg.add(ped);
+      // Reclined contoured bucket assembly (tilted slightly upward for launch G-loads!)
+      const bucket = new THREE.Group();
+      bucket.position.set(0, .48, 0);
+      bucket.rotation.x = -.30;
+      const panShell = new THREE.Mesh(new THREE.BoxGeometry(.64, .11, .58), cabinSeatWhite);
+      panShell.position.set(0, 0, .14); bucket.add(panShell);
+      const panCush = new THREE.Mesh(new THREE.BoxGeometry(.54, .09, .50), cabinSeatPad);
+      panCush.position.set(0, .06, .16); bucket.add(panCush);
+      const backShell = new THREE.Mesh(new THREE.BoxGeometry(.62, .92, .12), cabinSeatWhite);
+      backShell.position.set(0, .44, -.16); bucket.add(backShell);
+      const backPad = new THREE.Mesh(new THREE.BoxGeometry(.48, .76, .08), cabinSeatPad);
+      backPad.position.set(0, .44, -.09); bucket.add(backPad);
+      const headHalo = new THREE.Mesh(new THREE.BoxGeometry(.42, .28, .13), cabinSeatWhite);
+      headHalo.position.set(0, 1.02, -.15); bucket.add(headHalo);
+      const headPad = new THREE.Mesh(new THREE.BoxGeometry(.32, .20, .08), cabinSeatPad);
+      headPad.position.set(0, 1.02, -.08); bucket.add(headPad);
+      // Contoured side bolsters, armrests & twin white 5-point SpaceX shoulder harness straps
+      for (const sx of [-1, 1]) {
+        const bolster = new THREE.Mesh(new THREE.BoxGeometry(.10, .74, .22), cabinSeatWhite);
+        bolster.position.set(sx * .32, .42, -.06); bucket.add(bolster);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(.09, .08, .44), cabinDarkMat);
+        arm.position.set(sx * .34, .22, .16); bucket.add(arm);
+        const strap = new THREE.Mesh(new THREE.BoxGeometry(.055, .64, .04), cabinSeatWhite);
+        strap.position.set(sx * .13, .54, -.04); bucket.add(strap);
+      }
+      sg.add(bucket);
+      return sg;
+    };
+    for (const [sx, sz] of [[-.96, .58], [.96, .58], [-1.34, -1.24], [1.34, -1.24]]) {
+      const seat = buildSpaceXSeat();
+      seat.position.set(sx, 0, sz);
+      starshipCabin.add(seat);
+    }
+
+    // 7. Illuminated Curved Starship Flight Deck Touchscreen Console ('STARSHIP S34 · CREW DECK · 33 RAPTORS ARMED')
+    const consoleG = new THREE.Group();
+    consoleG.position.set(0, 0, 2.38);
+    // Sleek twin cantilevered dark-carbon console support stanchions
+    for (const cx of [-.88, .88]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(.16, .92, .28), cabinDarkMat);
+      leg.position.set(cx, .46, .18); leg.rotation.x = .26; consoleG.add(leg);
+    }
+    const dashBeam = new THREE.Mesh(new THREE.BoxGeometry(3.15, .14, .34), cabinDarkMat);
+    dashBeam.position.set(0, .86, .06); consoleG.add(dashBeam);
+    const dashGlow = new THREE.Mesh(new THREE.BoxGeometry(2.85, .035, .05), cabinCyanLed);
+    dashGlow.position.set(0, .80, -.12); consoleG.add(dashGlow);
+
+    // Center Main Flight Director Touchscreen Display
+    const mainScrTex = canvasTex(1024, 384, (x, w, h) => {
+      x.fillStyle = '#040912'; x.fillRect(0, 0, w, h);
+      x.strokeStyle = '#38bdf8'; x.lineWidth = 6; x.strokeRect(6, 6, w - 12, h - 12);
+      x.fillStyle = 'rgba(56,189,248,.16)'; x.fillRect(10, 10, w - 20, 56);
+      x.fillStyle = '#f8fafc'; x.font = '900 30px "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center';
+      x.fillText('STARSHIP S34  ·  CREW DECK  ·  33 RAPTORS ARMED', w / 2, 48);
+      // Left telemetry block
+      x.textAlign = 'left'; x.fillStyle = '#7dd3fc'; x.font = '800 22px monospace';
+      x.fillText('CABIN PRESS : 101.3 kPa', 34, 118);
+      x.fillText('O2 / N2 MIX : 21% / 79%', 34, 156);
+      x.fillStyle = '#4ade80';
+      x.fillText('HATCH SEAL  : LOCKED · GO', 34, 194);
+      x.fillText('TOWER 1 CAA : STANDING BY', 34, 232);
+      // Center orbital trajectory arc graphic
+      x.strokeStyle = 'rgba(148,163,184,.35)'; x.lineWidth = 3;
+      x.beginPath(); x.arc(w / 2, 320, 145, Math.PI * 1.12, Math.PI * 1.88); x.stroke();
+      x.strokeStyle = '#38bdf8'; x.lineWidth = 5;
+      x.beginPath(); x.arc(w / 2, 320, 145, Math.PI * 1.12, Math.PI * 1.48); x.stroke();
+      x.fillStyle = '#ffffff';
+      x.beginPath(); x.arc(w / 2 - 22, 178, 8, 0, Math.PI * 2); x.fill();
+      x.textAlign = 'center'; x.fillStyle = '#e2e8f0'; x.font = '800 20px monospace';
+      x.fillText('ORBITAL TRAJECTORY · PAD A', w / 2, 338);
+      // Right propulsion & vehicle block
+      x.textAlign = 'right'; x.fillStyle = '#7dd3fc'; x.font = '800 22px monospace';
+      x.fillText('LOX  99.4%  [■■■■■]', w - 34, 118);
+      x.fillText('CH4  99.2%  [■■■■■]', w - 34, 156);
+      x.fillStyle = '#4ade80';
+      x.fillText('B14 + S34 : ALL SYS GO', w - 34, 194);
+      x.fillText('FLIGHT DIR : AUTO READY', w - 34, 232);
+    }, false, 2);
+
+    // Side Wing Glass-Cockpit Touchscreen (33-Raptor Engine Matrix & Vehicle Attitude)
+    const sideScrTex = canvasTex(512, 320, (x, w, h) => {
+      x.fillStyle = '#050b15'; x.fillRect(0, 0, w, h);
+      x.strokeStyle = '#38bdf8'; x.lineWidth = 5; x.strokeRect(5, 5, w - 10, h - 10);
+      x.fillStyle = '#7dd3fc'; x.font = '800 24px monospace'; x.textAlign = 'center';
+      x.fillText('PROPULSION · 33 RAPTORS', w / 2, 42);
+      // Crisp 33-Raptor circular cluster schematic
+      const cx = w * .34, cy = h * .58;
+      x.strokeStyle = 'rgba(255,255,255,.25)'; x.lineWidth = 2;
+      x.beginPath(); x.arc(cx, cy, 86, 0, Math.PI * 2); x.stroke();
+      const drawRing = (cnt, rad, dotR) => {
+        for (let i = 0; i < cnt; i++) {
+          const a = (i / cnt) * Math.PI * 2;
+          x.fillStyle = '#4ade80';
+          x.beginPath(); x.arc(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, dotR, 0, Math.PI * 2); x.fill();
+        }
+      };
+      drawRing(3, 16, 6); drawRing(10, 42, 6); drawRing(20, 72, 6);
+      x.textAlign = 'left'; x.fillStyle = '#f8fafc'; x.font = '800 22px monospace';
+      x.fillText('RVAC : 3 GO', w * .62, 128);
+      x.fillText('SL   : 3 GO', w * .62, 168);
+      x.fillStyle = '#4ade80';
+      x.fillText('IGN  : ARMED', w * .62, 212);
+      x.fillStyle = '#7dd3fc';
+      x.fillText('G-LD : 1.0 G', w * .62, 254);
+    }, false, 2);
+
+    const addConsoleScreen = (px, pz, rotY, sw, sh, tex) => {
+      const sg = new THREE.Group();
+      sg.position.set(px, 1.12, pz);
+      sg.rotation.y = rotY;
+      sg.rotation.x = .38; // Angled ergonomically back toward crew facing +Z!
+      const bezel = new THREE.Mesh(new THREE.BoxGeometry(sw + .08, sh + .08, .05), cabinDarkMat);
+      sg.add(bezel);
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: tex }));
+      face.rotation.y = Math.PI; // Face -Z toward seated astronauts!
+      face.position.z = -.028;
+      sg.add(face);
+      consoleG.add(sg);
+    };
+    addConsoleScreen(0, .06, 0, 1.48, .54, mainScrTex);
+    addConsoleScreen(-1.24, -.16, -.38, .92, .50, sideScrTex);
+    addConsoleScreen(1.24, -.16, .38, .92, .50, sideScrTex);
+    starshipCabin.add(consoleG);
+
+    // Subtle interior cool-white cabin fill light (automatically off when starshipCabin.visible = false!)
+    const cabinLight = new THREE.PointLight(0xdcf4ff, 18, 12, 1.4);
+    cabinLight.position.set(0, 2.85, .25);
+    starshipCabin.add(cabinLight);
+  }
+  ship.add(starshipCabin);
   padG.add(ship);
 
   // Horizontal flame-trench plasma blowout jets + REAL 350,000-GALLON OLM A WATER-COOLED STEEL PLATE DELUGE & STEAM ERUPTION!
@@ -1860,7 +2344,7 @@ export function buildPads(pk, root, W3, api, mats, Z0, cloudTex) {
     plug.position.set(bx, .96, bz); olsPortalG.add(plug);
   }
 
-  // Two white 'Private Property' portable jersey barriers + steel security bollards sealing the entrance apron inside the arch!
+  // Split white 'Private Property' jersey barriers flanking an OPEN 7.2 m central Main Gate driveway (x = -3.6..+3.6) under the S P A C E X arch!
   const privSignTex = canvasTex(512, 160, (x, w, h) => {
     x.fillStyle = '#f4f7fa'; x.fillRect(0, 0, w, h);
     x.strokeStyle = '#dc2626'; x.lineWidth = 10; x.strokeRect(8, 8, w - 16, h - 16);
@@ -1873,41 +2357,167 @@ export function buildPads(pk, root, W3, api, mats, Z0, cloudTex) {
     x.fillText('AUTHORIZED LAUNCH SITE PERSONNEL ONLY', w / 2, 138);
   }, false, 2);
   const privSignMat = new THREE.MeshStandardMaterial({ map: privSignTex, roughness: .48, metalness: .08 });
-  const whiteBarGeo = makeJerseyBarrierGeo(6.4, 1.04, .66, .24);
-  for (const bx of [-4.2, 4.2]) {
+  const whiteBarGeo = makeJerseyBarrierGeo(4.6, 1.04, .66, .24);
+  for (const bx of [-5.9, 5.9]) {
     const wb = new THREE.Mesh(whiteBarGeo, whiteBarrierMat);
     wb.position.set(bx, .12, -2.0); olsPortalG.add(wb);
-    const signBoard = new THREE.Mesh(new THREE.BoxGeometry(2.8, .82, .06), privSignMat);
-    signBoard.position.set(bx, .82, -1.79); signBoard.rotation.x = -.12; olsPortalG.add(signBoard);
-    for (const sx of [-2.8, 2.8]) {
+    if (bx < 0) {
+      // 'PRIVATE PROPERTY' warning sign mounted cleanly on the left wing barrier!
+      const signBoard = new THREE.Mesh(new THREE.BoxGeometry(2.8, .82, .06), privSignMat);
+      signBoard.position.set(bx, .82, -1.79); signBoard.rotation.x = -.12; olsPortalG.add(signBoard);
+    }
+    for (const sx of [-1.85, 1.85]) {
       const refl = new THREE.Mesh(new THREE.BoxGeometry(.36, .18, .05), mats.orangeMat);
       refl.position.set(bx + sx, .92, -1.82); olsPortalG.add(refl);
     }
   }
-  // Center & flank black/yellow security bollards sealing gaps cleanly between the white barriers and arch piers
-  for (const bx of [-8.2, -.45, .45, 8.2]) {
+  // Yellow/black security bollards framing the left & right barrier wings while keeping x = -3.5..+3.5 100% open!
+  for (const bx of [-8.45, -3.55, 3.55, 8.45]) {
     const bol = new THREE.Mesh(new THREE.CylinderGeometry(.095, .095, 1.08, 10), mats.yellowMat);
     bol.position.set(bx, .66, -2.0); olsPortalG.add(bol);
     const band = new THREE.Mesh(new THREE.CylinderGeometry(.10, .10, .14, 10), mats.blackMat);
     band.position.set(bx, .98, -2.0); olsPortalG.add(band);
   }
 
-  // Matte-black horizontal louvered architectural steel security fencing visible behind the portal!
+  // Sleek dark-steel Main Gate Security Card Reader Pedestal + Raised Striped Motorized Entry Arm + Glowing Green LED Sign on right edge (x = +3.4, z = -1.6)!
+  {
+    const secGateG = new THREE.Group();
+    secGateG.position.set(3.4, 0, -1.6);
+
+    // Concrete curb plinth + sleek dark-steel card reader pedestal & intercom head
+    const pedPad = new THREE.Mesh(new THREE.BoxGeometry(.96, .16, 1.35), mats.concreteMat);
+    pedPad.position.set(.38, .08, 0); secGateG.add(pedPad);
+    const readerPost = new THREE.Mesh(new THREE.BoxGeometry(.22, 1.34, .22), portalDarkTrim);
+    readerPost.position.set(.26, .75, .28); secGateG.add(readerPost);
+    const readerHead = new THREE.Mesh(new THREE.BoxGeometry(.38, .48, .28), portalBlackMat);
+    readerHead.position.set(.18, 1.32, .28); readerHead.rotation.y = -.22; secGateG.add(readerHead);
+    const badgeLed = new THREE.Mesh(new THREE.BoxGeometry(.18, .24, .04), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+    badgeLed.position.set(.14, 1.34, .42); badgeLed.rotation.y = -.22; secGateG.add(badgeLed);
+
+    // Motorized Barrier Gate Operator Cabinet + Raised Red/White Striped Entry Arm (open at ~82° so lane is 100% clear!)
+    const gateCab = new THREE.Mesh(new THREE.BoxGeometry(.48, 1.18, .44), portalBlackMat);
+    gateCab.position.set(.48, .68, -.32); secGateG.add(gateCab);
+    const gateCap = new THREE.Mesh(new THREE.BoxGeometry(.52, .12, .48), mats.yellowMat);
+    gateCap.position.set(.48, 1.28, -.32); secGateG.add(gateCap);
+    const armStripeTex = canvasTex(256, 32, (x, w, h) => {
+      for (let i = 0; i < 8; i++) {
+        x.fillStyle = i % 2 === 0 ? '#ef4444' : '#f8fafc';
+        x.fillRect(i * 32, 0, 32, h);
+      }
+    }, false);
+    const armPiv = new THREE.Group();
+    armPiv.position.set(.44, 1.06, -.32);
+    armPiv.rotation.z = -1.42; // Raised nearly vertical (81.4° open, clear of 5.4 m arch soffit!) so Cybertruck & crew pass freely!
+    const armHub = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .22, 10), portalDarkTrim);
+    armHub.rotation.x = Math.PI / 2; armPiv.add(armHub);
+    const armBoom = new THREE.Mesh(
+      new THREE.BoxGeometry(4.0, .11, .07),
+      new THREE.MeshStandardMaterial({ map: armStripeTex, roughness: .42, metalness: .18 })
+    );
+    armBoom.position.set(-2.0, 0, 0); armPiv.add(armBoom);
+    const armTipLed = new THREE.Mesh(new THREE.BoxGeometry(.22, .13, .09), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
+    armTipLed.position.set(-3.98, 0, 0); armPiv.add(armTipLed);
+    secGateG.add(armPiv);
+
+    // Glowing Green 'AUTHORIZED ACCESS · MAIN GATE →' LED Sign mounted atop dark-steel post frame facing incoming Highway 4 visitors!
+    const gateLedTex = canvasTex(512, 160, (x, w, h) => {
+      x.fillStyle = '#04120a'; x.fillRect(0, 0, w, h);
+      x.strokeStyle = '#22c55e'; x.lineWidth = 8; x.strokeRect(6, 6, w - 12, h - 12);
+      x.fillStyle = 'rgba(34,197,94,.16)'; x.fillRect(12, 12, w - 24, 58);
+      x.fillStyle = '#4ade80'; x.font = '900 36px "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center';
+      x.fillText('AUTHORIZED ACCESS', w / 2, 54);
+      x.fillStyle = '#bbf7d0'; x.font = '800 32px monospace';
+      x.fillText('MAIN GATE  →', w / 2, 108);
+      x.fillStyle = '#22c55e'; x.font = '700 18px monospace';
+      x.fillText('● LANE OPEN  ·  ORBITAL LAUNCH SITE', w / 2, 140);
+    }, false, 2);
+    const signPost = new THREE.Mesh(new THREE.BoxGeometry(.12, 2.75, .12), portalDarkTrim);
+    signPost.position.set(.58, 1.38, .30); secGateG.add(signPost);
+    const signBox = new THREE.Mesh(new THREE.BoxGeometry(2.15, .72, .14), portalBlackMat);
+    signBox.position.set(.92, 2.72, .30); secGateG.add(signBox);
+    const signFace = new THREE.Mesh(new THREE.PlaneGeometry(2.04, .64), new THREE.MeshBasicMaterial({ map: gateLedTex }));
+    signFace.position.set(.92, 2.72, .38); secGateG.add(signFace);
+
+    olsPortalG.add(secGateG);
+  }
+
+  // Split matte-black horizontal louvered architectural steel security fencing behind the portal (LEFT x = -20..-4.2 & RIGHT x = +4.2..+18)
+  // leaving a wide 8.4 m central access road straight onto the Orbital Launch Site concrete apron 100% OPEN!
   const louverFenceG = new THREE.Group();
   louverFenceG.position.set(0, 0, -4.6);
   const fPostGeo = new THREE.BoxGeometry(.13, 2.92, .13);
-  for (let fx = -20.0; fx <= 18.0; fx += 3.0) {
-    const post = new THREE.Mesh(fPostGeo, portalDarkTrim);
-    post.position.set(fx, 1.46, 0); louverFenceG.add(post);
-  }
-  const fSlatGeo = new THREE.BoxGeometry(38.0, .11, .055);
-  for (let fy = .34; fy <= 2.66; fy += .23) {
-    const slat = new THREE.Mesh(fSlatGeo, portalBlackMat);
-    slat.position.set(-1.0, fy, 0); slat.rotation.x = .26; louverFenceG.add(slat);
-  }
-  const fTopRail = new THREE.Mesh(new THREE.BoxGeometry(38.2, .10, .14), portalDarkTrim);
-  fTopRail.position.set(-1.0, 2.88, 0); louverFenceG.add(fTopRail);
+  const fGatePostGeo = new THREE.BoxGeometry(.22, 3.02, .22);
+  const addFenceWing = (x0, x1) => {
+    const wLen = x1 - x0;
+    const wCx = (x0 + x1) / 2;
+    for (let fx = x0; fx <= x1 - 1.2; fx += 3.0) {
+      const post = new THREE.Mesh(fPostGeo, portalDarkTrim);
+      post.position.set(fx, 1.46, 0); louverFenceG.add(post);
+    }
+    // End posts including reinforced gate-opening column at ±4.2 m
+    for (const ex of [x0, x1]) {
+      const isGateEdge = Math.abs(Math.abs(ex) - 4.2) < .2;
+      const ePost = new THREE.Mesh(isGateEdge ? fGatePostGeo : fPostGeo, portalDarkTrim);
+      ePost.position.set(ex, isGateEdge ? 1.51 : 1.46, 0); louverFenceG.add(ePost);
+    }
+    const fSlatGeo = new THREE.BoxGeometry(wLen, .11, .055);
+    for (let fy = .34; fy <= 2.66; fy += .23) {
+      const slat = new THREE.Mesh(fSlatGeo, portalBlackMat);
+      slat.position.set(wCx, fy, 0); slat.rotation.x = .26; louverFenceG.add(slat);
+    }
+    const fTopRail = new THREE.Mesh(new THREE.BoxGeometry(wLen + .15, .10, .14), portalDarkTrim);
+    fTopRail.position.set(wCx, 2.88, 0); louverFenceG.add(fTopRail);
+  };
+  addFenceWing(-20.0, -4.2);
+  addFenceWing(4.2, 18.0);
   olsPortalG.add(louverFenceG);
+
+  // Clean 8.5 m wide Concrete Pad Access Roadway Slab leading north from behind the Main Gate toward Mechazilla Tower 1!
+  {
+    const gateStub = new THREE.Mesh(new THREE.BoxGeometry(8.5, .10, 23.4), mats.concreteMat);
+    gateStub.position.set(0, .05, -17.0);
+    olsPortalG.add(gateStub);
+    // Subtle crisp yellow roadway edge stripes through the Main Gate entry lane
+    for (const sx of [-3.95, 3.95]) {
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(.14, .02, 23.0), mats.yellowMat);
+      stripe.position.set(sx, .11, -16.9);
+      olsPortalG.add(stripe);
+    }
+
+    // Continuous concrete access roadway segments routing cleanly past the Tank Farm & blast-wall gap straight to Pad A / Mechazilla Tower 1!
+    const coP = Math.cos(portalRy), siP = Math.sin(portalRy);
+    const stubEndX = portalCx + (-28.4) * siP;
+    const stubEndY = portalCy - (-28.4) * coP;
+    const roadPts = [
+      [stubEndX, stubEndY],
+      [-72.0, -14.5],
+      [18.5, -5.0],
+      [19.5, 4.0],
+    ];
+    for (let i = 0; i < roadPts.length - 1; i++) {
+      const [x0, y0] = roadPts[i], [x1, y1] = roadPts[i + 1];
+      const len = Math.hypot(x1 - x0, y1 - y0);
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      const ang = Math.atan2(y1 - y0, x1 - x0);
+      const segG = new THREE.Group();
+      segG.position.set(...P(mx, my, 0));
+      segG.rotation.y = ang;
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(len, .10, 8.5), mats.concreteMat);
+      slab.position.y = .05; segG.add(slab);
+      for (const sz of [-3.95, 3.95]) {
+        const edge = new THREE.Mesh(new THREE.BoxGeometry(len, .02, .14), mats.yellowMat);
+        edge.position.set(0, .11, sz); segG.add(edge);
+      }
+      root.add(segG);
+    }
+    // Seamless circular concrete fillet pads at roadway bends (y = .098 to avoid any coplanar z-fighting!)
+    for (let i = 0; i < roadPts.length - 1; i++) {
+      const [jx, jy] = roadPts[i];
+      const joint = new THREE.Mesh(new THREE.CylinderGeometry(4.25, 4.25, .096, 20), mats.concreteMat);
+      joint.position.set(...P(jx, jy, .048));
+      root.add(joint);
+    }
+  }
   root.add(olsPortalG);
 
   // Pad A, Pad B, Crawler Cranes & Tank Farm solid colliders
@@ -1943,8 +2553,10 @@ export function buildPads(pk, root, W3, api, mats, Z0, cloudTex) {
   addOBB(portalCx, portalCy, portalRy, -23.6, -11.4, -.9, 1.7, 4.8);
   addOBB(portalCx, portalCy, portalRy, -11.6, -8.8, -1.4, 1.4, 7.4);
   addOBB(portalCx, portalCy, portalRy, 8.8, 11.6, -1.4, 1.4, 7.4);
-  addOBB(portalCx, portalCy, portalRy, -9.2, 9.2, -2.6, -1.4, 1.8);
-  addOBB(portalCx, portalCy, portalRy, -20.4, 18.4, -5.0, -4.2, 3.0);
+  addOBB(portalCx, portalCy, portalRy, -9.2, -3.5, -2.6, -1.4, 1.8);
+  addOBB(portalCx, portalCy, portalRy, 3.5, 9.2, -2.6, -1.4, 1.8);
+  addOBB(portalCx, portalCy, portalRy, -20.4, -4.1, -5.0, -4.2, 3.0);
+  addOBB(portalCx, portalCy, portalRy, 4.1, 18.4, -5.0, -4.2, 3.0);
   {
     const coP = Math.cos(portalRy), siP = Math.sin(portalRy);
     for (let s = 0; s < 3; s++) {
@@ -1967,6 +2579,8 @@ export function buildPads(pk, root, W3, api, mats, Z0, cloudTex) {
     armL: tA.armL,
     armR: tA.armR,
     qdArm: tA.qdArm,
+    crewArm,
+    starshipCabin,
     towerLift,
     catchSparks,
     booster,

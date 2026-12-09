@@ -791,6 +791,14 @@ export function build(pk, g, W3, api) {
   S.ct.group.rotation.y = -S.ct.ang;
   root.add(S.ct.group);
 
+  // Move volumetric sprites & non-depth-writing FX (water deluge steam, plumes, beams) to layer 2 so GTAO skips them (zero black AO shadows!)
+  root.traverse(o => {
+    if (o.isSprite) { o.layers.set(2); return; }
+    if (o.isMesh && o.material && !Array.isArray(o.material) && o.material.transparent && o.material.depthWrite === false) {
+      o.layers.set(2);
+    }
+  });
+
   g.add(root);
   S.built = true;
   mountHud(api);

@@ -4060,7 +4060,7 @@ const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPre
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .5;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const camera = new THREE.PerspectiveCamera(60, 1, .05, 4000);
+const camera = new THREE.PerspectiveCamera(60, 1, .05, 4000); camera.layers.enable(2);
 let composer = null, renderPass = null, aoPass = null, maxPR = 1.5, shadowWipe = false; const SUNS = [];
 function wipeShadows(){ const cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
   for (const sun of SUNS) if (sun.shadow.map){ renderer.setRenderTarget(sun.shadow.map); renderer.setClearColor(0xffffff, 1); renderer.clear(); }
@@ -4119,7 +4119,10 @@ function applyGfx(first){
 function resize3D(){ renderer.setPixelRatio(Math.min(DPR, maxPR)); renderer.setSize(W, H, false); camera.aspect = W/H; camera.updateProjectionMatrix();
   if (composer){ composer.setPixelRatio(Math.min(DPR, 1.25)); composer.setSize(W, H); } }
 try { composer = new EffectComposer(renderer); renderPass = new RenderPass(new THREE.Scene(), camera); composer.addPass(renderPass);
-  try { aoPass = new GTAOPass(new THREE.Scene(), camera, 512, 512); aoPass.output = GTAOPass.OUTPUT.Default; aoPass.blendIntensity = .9; aoPass.updateGtaoMaterial({ radius: .9, distanceExponent: 1.4, thickness: 1.2, scale: 1.1, samples: 12, distanceFallOff: 1 }); aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 }); aoPass.enabled = false; composer.addPass(aoPass); } catch(e){ aoPass = null; }
+  try { aoPass = new GTAOPass(new THREE.Scene(), camera, 512, 512); aoPass.output = GTAOPass.OUTPUT.Default; aoPass.blendIntensity = .9; aoPass.updateGtaoMaterial({ radius: .9, distanceExponent: 1.4, thickness: 1.2, scale: 1.1, samples: 12, distanceFallOff: 1 }); aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 }); aoPass.enabled = false;
+    // Skip layer 2 (volumetric sprites, steam, plumes, light beams) during GTAO depth/normal pre-pass so clouds & water deluge never cast black screen-space AO polygons!
+    const _aoRender = aoPass.render.bind(aoPass); aoPass.render = function(r, wb, rb, dt, m){ camera.layers.disable(2); try { return _aoRender(r, wb, rb, dt, m); } finally { camera.layers.enable(2); } };
+    composer.addPass(aoPass); } catch(e){ aoPass = null; }
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), .2, .45, .95)); composer.addPass(new OutputPass()); } catch(e){ composer = null; }
 function adaptQuality(dt){
   frameMs += (dt*1000 - frameMs)*.05; gfxT += dt;

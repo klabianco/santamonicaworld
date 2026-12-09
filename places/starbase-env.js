@@ -607,6 +607,22 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   addBeachWheels(bSuv);
   bSuv.position.set(...W3(192, 17, packGround(pk, 192, 17) - .05)); bSuv.rotation.y = -.22; root.add(bSuv);
 
+  // Sun-bleached Gulf driftwood logs & Kemp's Ridley sea-turtle conservation dune marker stakes (authentic Boca Chica Beach!)
+  const driftMat = std(0xa89b87, .96, 0);
+  for (const [dx, dy, len, rz] of [[193, 6, 3.2, .4], [190, -24, 2.6, -.6], [196, 36, 3.8, .25], [188, -42, 2.4, .85]]) {
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(.14, .18, len, 7), driftMat);
+    log.rotation.z = Math.PI / 2; log.rotation.y = rz;
+    log.position.set(...W3(dx, dy, packGround(pk, dx, dy) + .12));
+    root.add(log);
+  }
+  for (const [sx, sy] of [[182, 8], [181, 22], [182, -26]]) {
+    const stake = new THREE.Mesh(new THREE.BoxGeometry(.08, 1.1, .08), mats.whiteTankMat);
+    stake.position.set(...W3(sx, sy, packGround(pk, sx, sy) + .55));
+    const flag = new THREE.Mesh(new THREE.BoxGeometry(.22, .16, .04), mats.orangeMat);
+    flag.position.set(0, .42, .05); stake.add(flag);
+    root.add(stake);
+  }
+
   // Gradient Turquoise-to-Cobalt Gulf of Mexico Water + Lacy Animated White Surf Waves + Distant Offshore Platforms!
   const gulfTex = canvasTex(256, 64, (x, w, h) => {
     const g = x.createLinearGradient(0, 0, w, 0);

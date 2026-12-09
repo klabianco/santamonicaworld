@@ -14,7 +14,7 @@ const SPOTS = [
   { id: 'sign', label: '📍 Sign', x: -127, y: -101, ang: -1.86, pitch: -0.04 },
   { id: 'garden', label: '📍 Rockets', x: -178, y: -108, ang: -1.62, pitch: -0.22 },
   { id: 'factory', label: '📍 Factory', x: -222, y: -128, ang: -2.06, pitch: -0.14 },
-  { id: 'beach', label: '📍 Beach', x: 184, y: -12, ang: -0.10, pitch: -0.02 },
+  { id: 'beach', label: '📍 Beach', x: 185, y: 12, ang: -0.06, pitch: -0.02 },
 ];
 
 const CAM_MODES = [
@@ -790,6 +790,7 @@ export function step(dt, api) {
     else if (Math.hypot(px + 136, py + 74) < 30) msg = '📸 STARBASE Monument · Tesla Optimus Gen 2 & Cybertrucks';
     else if (Math.hypot(px + 222, py + 128) < 28) msg = '🏭 Starfactory & MegaBays 1–2 · Starship Production Complex';
     else if (Math.hypot(px + 6, py + 34) < 18) msg = '🚀 Starhopper (2019) · First 150 m Starship Hop!';
+    else if (px > 165) msg = '🏖️ Boca Chica Beach · Gulf of Mexico Surf & 4×4 Sand Drive';
     S.proxEl.style.display = msg ? 'block' : 'none';
     if (msg) S.proxEl.textContent = msg;
   } else if (S.proxEl) {

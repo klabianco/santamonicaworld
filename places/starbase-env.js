@@ -55,36 +55,500 @@ function makeChainLinkTex(canvasTex) {
   }, true);
 }
 
-function buildPalmTree(THREE, trunkMat, frondMat, height = 7.5) {
+function makeAsphaltTex(canvasTex) {
+  return canvasTex(512, 512, (x, w, h) => {
+    // Base weathered Texas coastal asphalt
+    x.fillStyle = '#34383e';
+    x.fillRect(0, 0, w, h);
+    let s = 9001;
+    const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    // Subtle sun-faded shoulder edges & slight center crown tone variation
+    const crown = x.createLinearGradient(0, 0, 0, h);
+    crown.addColorStop(0, 'rgba(148,140,124,.18)');
+    crown.addColorStop(.08, 'rgba(52,56,62,0)');
+    crown.addColorStop(.5, 'rgba(72,76,84,.08)');
+    crown.addColorStop(.92, 'rgba(52,56,62,0)');
+    crown.addColorStop(1, 'rgba(148,140,124,.18)');
+    x.fillStyle = crown;
+    x.fillRect(0, 0, w, h);
+    // Fine limestone/basalt aggregate mineral grain
+    for (let i = 0; i < 6500; i++) {
+      const gx = rnd() * w, gy = rnd() * h;
+      const sz = 1 + rnd() * 2.1;
+      const v = 34 + Math.floor(rnd() * 54);
+      x.fillStyle = `rgb(${v},${v + 1},${v + 3})`;
+      x.fillRect(gx, gy, sz, sz);
+    }
+    // Weathered dark dual-lane tire wear tracks (two wheel paths per lane)
+    for (const ty of [h * .18, h * .35, h * .65, h * .82]) {
+      const tg = x.createLinearGradient(0, ty - 24, 0, ty + 24);
+      tg.addColorStop(0, 'rgba(18,20,24,0)');
+      tg.addColorStop(.5, 'rgba(18,20,24,.34)');
+      tg.addColorStop(1, 'rgba(18,20,24,0)');
+      x.fillStyle = tg;
+      x.fillRect(0, ty - 24, w, 48);
+    }
+    // Occasional dark bituminous tar crack repairs
+    x.strokeStyle = 'rgba(16,17,20,.82)';
+    x.lineCap = 'round';
+    for (const [cx0, cy0, segs, dxSign] of [[68, 92, 7, 1], [292, 340, 8, -1], [410, 145, 5, 1]]) {
+      x.lineWidth = 2.4;
+      x.beginPath();
+      let px = cx0, py = cy0;
+      x.moveTo(px, py);
+      for (let k = 0; k < segs; k++) {
+        px += dxSign * (14 + rnd() * 22);
+        py += (rnd() - .48) * 34;
+        x.lineTo(px, py);
+      }
+      x.stroke();
+    }
+    // Crisp white edge fog lines (at z = +/-4.4 m across 9.4 m width)
+    const edgeOff = Math.round((.5 - 4.4 / 9.4) * h);
+    x.fillStyle = '#e8ecf0';
+    x.fillRect(0, edgeOff - 4, w, 9);
+    x.fillRect(0, h - edgeOff - 5, w, 9);
+    // Crisp double-yellow centerlines (at z = +/-0.18 m across 9.4 m width)
+    const cyMid = h / 2;
+    const yGap = Math.round((.18 / 9.4) * h);
+    x.fillStyle = '#facc15';
+    x.fillRect(0, cyMid - yGap - 4, w, 8);
+    x.fillRect(0, cyMid + yGap - 4, w, 8);
+    // Very subtle aggregate flecks over paint for weathered realism
+    for (let i = 0; i < 420; i++) {
+      x.fillStyle = 'rgba(42,46,52,.22)';
+      const band = i % 2 ? (cyMid + (rnd() - .5) * 30) : (i % 4 ? edgeOff : h - edgeOff) + (rnd() - .5) * 10;
+      x.fillRect(rnd() * w, band, 2, 2);
+    }
+  }, true);
+}
+
+function makePalmBarkTex(canvasTex) {
+  return canvasTex(64, 128, (x, w, h) => {
+    x.fillStyle = '#6b5640';
+    x.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 6) {
+      x.fillStyle = (y % 12) ? '#5a4633' : '#7b644b';
+      x.fillRect(0, y, w, 3);
+      x.fillStyle = 'rgba(35,26,18,.38)';
+      x.fillRect(0, y + 3, w, 1.5);
+    }
+    // Diagonal fibrous leaf-scar ridges
+    x.strokeStyle = 'rgba(48,36,24,.32)';
+    x.lineWidth = 1.5;
+    for (let i = -h; i < w + h; i += 12) {
+      x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 24, h); x.stroke();
+    }
+  }, true);
+}
+
+function makeSolarTex(canvasTex) {
+  return canvasTex(128, 128, (x, w, h) => {
+    x.fillStyle = '#0e1e36';
+    x.fillRect(0, 0, w, h);
+    x.strokeStyle = 'rgba(148,184,224,.32)';
+    x.lineWidth = 1.5;
+    for (let gx = 16; gx < w; gx += 16) {
+      x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, h); x.stroke();
+    }
+    for (let gy = 32; gy < h; gy += 32) {
+      x.beginPath(); x.moveTo(0, gy); x.lineTo(w, gy); x.stroke();
+    }
+    x.strokeStyle = '#94a3b8';
+    x.lineWidth = 5;
+    x.strokeRect(2.5, 2.5, w - 5, h - 5);
+  }, false);
+}
+
+function makeAirstreamTex(canvasTex) {
+  return canvasTex(256, 128, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#eef2f6');
+    g.addColorStop(.32, '#cfd8e2');
+    g.addColorStop(.52, '#f8fafc');
+    g.addColorStop(.78, '#aeb9c6');
+    g.addColorStop(1, '#dce3eb');
+    x.fillStyle = g;
+    x.fillRect(0, 0, w, h);
+    // Riveted aluminum panel seams
+    x.strokeStyle = 'rgba(71,85,105,.38)';
+    x.lineWidth = 1.5;
+    for (let px = 32; px < w; px += 32) {
+      x.beginPath(); x.moveTo(px, 0); x.lineTo(px, h); x.stroke();
+      x.fillStyle = 'rgba(51,65,85,.45)';
+      for (let py = 6; py < h; py += 12) {
+        x.fillRect(px - 3, py, 1.5, 1.5);
+        x.fillRect(px + 2, py, 1.5, 1.5);
+      }
+    }
+    // Classic Airstream lower chrome beltline rub-rail stripe
+    x.fillStyle = 'rgba(51,65,85,.45)';
+    x.fillRect(0, Math.round(h * .62), w, 4);
+  }, true);
+}
+
+function makeBoardwalkTex(canvasTex) {
+  return canvasTex(256, 256, (x, w, h) => {
+    x.fillStyle = '#8b7359';
+    x.fillRect(0, 0, w, h);
+    let s = 3141;
+    const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    const plankH = 24;
+    for (let py = 0; py < h; py += plankH) {
+      const shade = Math.floor((rnd() - .5) * 26);
+      x.fillStyle = `rgb(${138 + shade},${114 + shade},${88 + shade})`;
+      x.fillRect(0, py + 2, w, plankH - 3);
+      // Plank seam shadow
+      x.fillStyle = '#3f3225';
+      x.fillRect(0, py, w, 2);
+      // Wood grain streaks
+      x.fillStyle = 'rgba(65,50,36,.16)';
+      for (let k = 0; k < 5; k++) x.fillRect(0, py + 4 + rnd() * (plankH - 6), w, 1.2);
+      // Galvanized nail pairs
+      x.fillStyle = '#475569';
+      for (const nx of [26, 128, 230]) {
+        x.fillRect(nx, py + 6, 2, 2);
+        x.fillRect(nx, py + plankH - 7, 2, 2);
+      }
+    }
+  }, true);
+}
+
+function makeSandDuneTex(canvasTex) {
+  return canvasTex(256, 256, (x, w, h) => {
+    x.fillStyle = '#b9a679';
+    x.fillRect(0, 0, w, h);
+    let s = 7711;
+    const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    // Wind-blown coastal sand ripple bands matching warm Boca Chica shoreline sand
+    for (let ry = 0; ry < h; ry += 14) {
+      x.fillStyle = 'rgba(148,130,90,.24)';
+      x.fillRect(0, ry, w, 5);
+      x.fillStyle = 'rgba(202,184,142,.20)';
+      x.fillRect(0, ry + 5, w, 4);
+    }
+    for (let i = 0; i < 2000; i++) {
+      const v = 162 + Math.floor(rnd() * 38);
+      x.fillStyle = `rgba(${v},${v - 14},${v - 42},.34)`;
+      x.fillRect(rnd() * w, rnd() * h, 2, 2);
+    }
+  }, true);
+}
+
+function makeVmsTex(canvasTex, line1, line2, isWarn) {
+  return canvasTex(512, 208, (x, w, h) => {
+    x.fillStyle = '#090a0d';
+    x.fillRect(0, 0, w, h);
+    // Subtle dark LED matrix pixel grid
+    x.fillStyle = 'rgba(30,36,44,.55)';
+    for (let gx = 4; gx < w; gx += 8) {
+      for (let gy = 4; gy < h; gy += 8) x.fillRect(gx, gy, 3, 3);
+    }
+    x.strokeStyle = isWarn ? '#f97316' : '#334155';
+    x.lineWidth = 8;
+    x.strokeRect(6, 6, w - 12, h - 12);
+    x.textAlign = 'center';
+    if (isWarn) {
+      x.shadowColor = '#f97316';
+      x.shadowBlur = 14;
+      x.fillStyle = '#fb923c';
+      x.font = '900 42px monospace';
+      x.fillText(line1, w / 2, 82);
+      x.fillStyle = '#fde047';
+      x.font = '900 32px monospace';
+      x.fillText(line2, w / 2, 146);
+    } else {
+      x.shadowColor = '#f59e0b';
+      x.shadowBlur = 10;
+      x.fillStyle = '#fbbf24';
+      x.font = '900 40px monospace';
+      x.fillText(line1, w / 2, 82);
+      x.fillStyle = '#fde68a';
+      x.font = '800 30px monospace';
+      x.fillText(line2, w / 2, 146);
+    }
+    x.shadowBlur = 0;
+  }, false);
+}
+
+function makeHelideckTex(canvasTex) {
+  return canvasTex(128, 128, (x, w, h) => {
+    x.fillStyle = '#2d5a43';
+    x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#facc15';
+    x.lineWidth = 7;
+    x.beginPath(); x.arc(w / 2, h / 2, w * .38, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = '#f8fafc';
+    x.font = '900 62px Arial, sans-serif';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText('H', w / 2, h / 2 + 2);
+  }, false);
+}
+
+function buildPalmTree(THREE, trunkMat, frondMat, dryFrondMat, height = 7.5, leanDir = 0) {
   const g = new THREE.Group();
-  // Slightly curved fibrous ringed palm trunk (2 tapered segments)
-  const t1 = new THREE.Mesh(new THREE.CylinderGeometry(.19, .27, height * .55, 8), trunkMat);
-  t1.position.y = height * .275; g.add(t1);
-  const t2 = new THREE.Mesh(new THREE.CylinderGeometry(.14, .19, height * .48, 8), trunkMat);
-  t2.position.set(.08, height * .76, .04); t2.rotation.z = -.04; g.add(t2);
-  // Subtle dry palm thatch collar beneath the crown (real Texas Washingtonia / Sabal palm!)
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(.24, .36, .65, 8), trunkMat);
-  collar.position.set(.11, height - .42, .05); g.add(collar);
-  // 10 gracefully arching 2-segment drooping palm fronds!
-  const f1Geo = new THREE.BoxGeometry(.34, .06, 1.55);
-  const f2Geo = new THREE.ConeGeometry(.24, 1.65, 4);
-  f2Geo.rotateX(Math.PI / 2);
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2 + (i % 2) * .18;
-    const tier = i % 2 ? .22 : -.12;
-    const fg = new THREE.Group();
-    fg.position.set(.12, height - .15 + tier * .5, .06);
-    fg.rotation.y = a;
-    const inner = new THREE.Mesh(f1Geo, frondMat);
-    inner.position.set(0, .18 + tier * .3, .75);
-    inner.rotation.x = -.28 - tier * .35;
-    fg.add(inner);
-    const tip = new THREE.Mesh(f2Geo, frondMat);
-    tip.position.set(0, -.12 + tier * .15, 2.05);
-    tip.rotation.x = .42 - tier * .2;
-    fg.add(tip);
-    g.add(fg);
+  // Curved 5-segment textured coastal Sabal palm trunk
+  const segs = 5;
+  const segH = height / segs;
+  let cx = 0, cy = 0, cz = 0;
+  const dxLean = Math.cos(leanDir) * .055, dzLean = Math.sin(leanDir) * .055;
+  for (let s = 0; s < segs; s++) {
+    const t0 = s / segs, t1 = (s + 1) / segs;
+    const rBot = .27 - t0 * .12, rTop = .27 - t1 * .12;
+    const seg = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, segH * 1.06, 9), trunkMat);
+    const nx = cx + dxLean * (s + 1) * segH * .55;
+    const nz = cz + dzLean * (s + 1) * segH * .55;
+    seg.position.set((cx + nx) * .5, cy + segH * .5, (cz + nz) * .5);
+    seg.rotation.z = -(nx - cx) / segH;
+    seg.rotation.x = (nz - cz) / segH;
+    g.add(seg);
+    cx = nx; cy += segH; cz = nz;
   }
+  // Fibrous dry leaf-boot collar & golden-tan petticoat fronds tucked under crown
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(.25, .37, .72, 9), trunkMat);
+  collar.position.set(cx, cy - .45, cz);
+  g.add(collar);
+  const dryGeo = new THREE.ConeGeometry(.24, 1.05, 4);
+  for (let d = 0; d < 5; d++) {
+    const da = (d / 5) * Math.PI * 2 + .3;
+    const df = new THREE.Mesh(dryGeo, dryFrondMat);
+    df.position.set(cx + Math.cos(da) * .36, cy - .65, cz + Math.sin(da) * .36);
+    df.rotation.z = Math.cos(da) * .6 + Math.PI;
+    df.rotation.x = -Math.sin(da) * .6;
+    g.add(df);
+  }
+  // Lush 3-tier multi-frond coastal Sabal palm crown (16 gracefully arching fronds!)
+  const stemGeo = new THREE.BoxGeometry(.16, .06, 1.35);
+  const bladeGeo = new THREE.BoxGeometry(.48, .04, 1.15);
+  const tipGeo = new THREE.ConeGeometry(.28, 1.45, 4);
+  tipGeo.rotateX(Math.PI / 2);
+  const tiers = [
+    { count: 5, yOff: .22, pitch1: -.58, pitch2: -.05, scale: .82 },
+    { count: 6, yOff: .02, pitch1: -.26, pitch2: .36, scale: 1.05 },
+    { count: 5, yOff: -.22, pitch1: .08, pitch2: .68, scale: 1.0 },
+  ];
+  tiers.forEach((tr, ti) => {
+    for (let i = 0; i < tr.count; i++) {
+      const a = (i / tr.count) * Math.PI * 2 + ti * .42;
+      const fg = new THREE.Group();
+      fg.position.set(cx, cy - .12 + tr.yOff, cz);
+      fg.rotation.y = a;
+      fg.scale.setScalar(tr.scale);
+      const inner = new THREE.Mesh(stemGeo, frondMat);
+      inner.position.set(0, .14, .65);
+      inner.rotation.x = tr.pitch1;
+      fg.add(inner);
+      // Broad Sabal fan-leaf blade + angled side leaflets
+      const mid = new THREE.Mesh(bladeGeo, frondMat);
+      mid.position.set(0, .16 - tr.pitch1 * .45, 1.42);
+      mid.rotation.x = tr.pitch1 * .45 + tr.pitch2 * .45;
+      fg.add(mid);
+      const tip = new THREE.Mesh(tipGeo, frondMat);
+      tip.position.set(0, -.06 - tr.pitch1 * .55, 2.25);
+      tip.rotation.x = tr.pitch2;
+      fg.add(tip);
+      g.add(fg);
+    }
+  });
+  return g;
+}
+
+function buildWBeamGuardrail(THREE, len, steelMat, darkSteelMat, yellowMat, blackMat, tabMat) {
+  const g = new THREE.Group();
+  // Corrugated 3-ridge W-beam galvanized steel rail profile
+  const upperRib = new THREE.Mesh(new THREE.BoxGeometry(len, .11, .11), steelMat);
+  upperRib.position.set(0, .86, .04); g.add(upperRib);
+  const midVal = new THREE.Mesh(new THREE.BoxGeometry(len, .09, .06), darkSteelMat);
+  midVal.position.set(0, .77, 0); g.add(midVal);
+  const lowerRib = new THREE.Mesh(new THREE.BoxGeometry(len, .11, .11), steelMat);
+  lowerRib.position.set(0, .68, .04); g.add(lowerRib);
+  // Flared yellow-and-black crash end-terminals at both ends
+  for (const sgn of [-1, 1]) {
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(.55, .36, .18), yellowMat);
+    cap.position.set(sgn * (len / 2 + .22), .77, .04); g.add(cap);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(.18, .37, .19), blackMat);
+    stripe.position.set(sgn * (len / 2 + .22), .77, .04); g.add(stripe);
+  }
+  // Galvanized steel I-posts + spacer blockouts + reflective amber/white delineator tabs
+  const spacing = 4.0;
+  const count = Math.max(2, Math.floor(len / spacing));
+  for (let i = 0; i <= count; i++) {
+    const px = -len / 2 + (i / count) * len;
+    const post = new THREE.Mesh(new THREE.BoxGeometry(.11, .98, .12), darkSteelMat);
+    post.position.set(px, .49, -.10); g.add(post);
+    const blk = new THREE.Mesh(new THREE.BoxGeometry(.14, .30, .14), darkSteelMat);
+    blk.position.set(px, .77, -.03); g.add(blk);
+    if (i % 2 === 0) {
+      const tab = new THREE.Mesh(new THREE.BoxGeometry(.09, .14, .05), tabMat);
+      tab.position.set(px, 1.0, .02); g.add(tab);
+    }
+  }
+  return g;
+}
+
+function buildAirstream(THREE, airMat, darkGlass, darkSteel, blackMat, whiteMat, awningMat) {
+  const g = new THREE.Group();
+  // Steel undercarriage chassis frame
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(6.8, .18, 2.0), darkSteel);
+  frame.position.y = .46; g.add(frame);
+  // Twin tandem wheels + fenders
+  for (const wx of [-.95, .95]) {
+    for (const wz of [-1.05, 1.05]) {
+      const wh = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, .22, 12), blackMat);
+      wh.rotation.x = Math.PI / 2; wh.position.set(wx, .36, wz); g.add(wh);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .24, 10), airMat);
+      hub.rotation.x = Math.PI / 2; hub.position.set(wx, .36, wz); g.add(hub);
+    }
+  }
+  // Sculpted riveted polished-aluminum capsule body + rounded bullet end-caps
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(1.26, 1.26, 5.4, 18), airMat);
+  body.rotation.z = Math.PI / 2;
+  body.scale.set(1.0, 1.0, .92);
+  body.position.y = 1.56; g.add(body);
+  for (const sgn of [-1, 1]) {
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(1.26, 16, 12), airMat);
+    cap.scale.set(.95, 1.0, .92);
+    cap.position.set(sgn * 2.7, 1.56, 0); g.add(cap);
+  }
+  // Panoramic wrap-around front windows (left/west bullet end)
+  const frontWin = new THREE.Mesh(new THREE.CylinderGeometry(1.28, 1.28, .72, 14, 1, true, Math.PI * .18, Math.PI * .64), darkGlass);
+  frontWin.rotation.y = -Math.PI / 2;
+  frontWin.scale.set(.92, 1, .95);
+  frontWin.position.set(-2.72, 1.66, 0); g.add(frontWin);
+  // Side tinted windows with dark aluminum frames + rounded silver entry door & fold-out step
+  for (const sgn of [-1, 1]) {
+    for (const wx of [-1.45, 1.25]) {
+      const wFrame = new THREE.Mesh(new THREE.BoxGeometry(1.45, .64, .06), darkSteel);
+      wFrame.position.set(wx, 1.72, sgn * 1.15); g.add(wFrame);
+      const wPane = new THREE.Mesh(new THREE.BoxGeometry(1.34, .54, .08), darkGlass);
+      wPane.position.set(wx, 1.72, sgn * 1.16); g.add(wPane);
+    }
+  }
+  const door = new THREE.Mesh(new THREE.BoxGeometry(.82, 1.65, .07), darkSteel);
+  door.position.set(-.05, 1.38, 1.14); g.add(door);
+  const doorWin = new THREE.Mesh(new THREE.BoxGeometry(.44, .54, .09), darkGlass);
+  doorWin.position.set(-.05, 1.78, 1.15); g.add(doorWin);
+  const step = new THREE.Mesh(new THREE.BoxGeometry(.76, .08, .38), airMat);
+  step.position.set(-.05, .32, 1.34); g.add(step);
+  // Extended coastal striped patio awning + 2 slim support arms (+z side)
+  const awn = new THREE.Mesh(new THREE.BoxGeometry(4.8, .06, 1.65), awningMat);
+  awn.position.set(.15, 2.42, 1.72); awn.rotation.x = .18; g.add(awn);
+  for (const ax of [-2.1, 2.4]) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 2.25, 6), airMat);
+    pole.position.set(ax, 1.12, 2.46); g.add(pole);
+  }
+  // Low-profile rooftop white Dometic AC shroud + front hitch tongue & propane cover
+  const ac = new THREE.Mesh(new THREE.BoxGeometry(1.05, .28, .85), whiteMat);
+  ac.position.set(.2, 2.92, 0); g.add(ac);
+  const hitch = new THREE.Mesh(new THREE.BoxGeometry(1.25, .12, .22), darkSteel);
+  hitch.position.set(-4.05, .45, 0); g.add(hitch);
+  const propane = new THREE.Mesh(new THREE.BoxGeometry(.52, .62, .72), airMat);
+  propane.position.set(-3.75, .82, 0); g.add(propane);
+  return g;
+}
+
+function buildStarbaseBungalow(THREE, mats, wallMat, roofMat, trimMat, solarMat, winGlowMat, hasSolar) {
+  const g = new THREE.Group();
+  // Elevated concrete stem foundation
+  const found = new THREE.Mesh(new THREE.BoxGeometry(11.3, .55, 8.7), mats.concreteMat);
+  found.position.y = .275; g.add(found);
+  // Main coastal bungalow walls
+  const body = new THREE.Mesh(new THREE.BoxGeometry(11.0, 3.65, 8.4), wallMat);
+  body.position.y = 2.38; g.add(body);
+  // Gabled coastal pitched roof with generous overhanging eaves
+  const gableShape = new THREE.Shape();
+  gableShape.moveTo(-5.85, 0);
+  gableShape.lineTo(0, 1.85);
+  gableShape.lineTo(5.85, 0);
+  gableShape.closePath();
+  const gableGeo = new THREE.ExtrudeGeometry(gableShape, { depth: 8.6, bevelEnabled: false });
+  gableGeo.translate(0, 0, -4.3);
+  const gableWall = new THREE.Mesh(gableGeo, wallMat);
+  gableWall.position.y = 4.18; g.add(gableWall);
+  // Overhanging dark metal standing-seam roof planes (left & right slopes + ridge cap)
+  const slopeLen = Math.hypot(6.25, 1.98);
+  const slopeAng = Math.atan2(1.98, 6.25);
+  for (const sgn of [-1, 1]) {
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, .14, 9.6), roofMat);
+    panel.position.set(sgn * 3.12, 5.12, 0);
+    panel.rotation.z = -sgn * slopeAng;
+    g.add(panel);
+  }
+  const ridge = new THREE.Mesh(new THREE.BoxGeometry(.26, .16, 9.65), trimMat);
+  ridge.position.y = 6.12; g.add(ridge);
+  // Optional rooftop photovoltaic solar panel array on sunward slope
+  if (hasSolar) {
+    const solArr = new THREE.Mesh(new THREE.BoxGeometry(4.4, .07, 5.8), solarMat);
+    solArr.position.set(3.05, 5.24, -.4);
+    solArr.rotation.z = -slopeAng;
+    g.add(solArr);
+  }
+  // Recessed tinted windows with crisp trim frames + warm evening glow backing
+  const addWindow = (wx, wy, wz, ww, wh, ry = 0) => {
+    const wg = new THREE.Group();
+    wg.position.set(wx, wy, wz); wg.rotation.y = ry;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(ww + .22, wh + .22, .12), trimMat);
+    wg.add(frame);
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(ww, wh, .15), mats.darkGlass);
+    wg.add(glass);
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(ww - .12, wh - .12), winGlowMat);
+    glow.position.z = .082; wg.add(glow);
+    const mull = new THREE.Mesh(new THREE.BoxGeometry(.05, wh, .17), trimMat);
+    wg.add(mull);
+    g.add(wg);
+  };
+  addWindow(-3.1, 2.55, 4.2, 2.2, 1.45, 0);
+  addWindow(3.1, 2.55, 4.2, 2.2, 1.45, 0);
+  addWindow(-3.2, 2.55, -4.2, 2.0, 1.35, Math.PI);
+  addWindow(3.2, 2.55, -4.2, 2.0, 1.35, Math.PI);
+  addWindow(-5.5, 2.55, 0, 1.8, 1.35, -Math.PI / 2);
+  addWindow(5.5, 2.55, -1.2, 1.8, 1.35, Math.PI / 2);
+  // Recessed front entry door + warm porch sconce light
+  const doorF = new THREE.Mesh(new THREE.BoxGeometry(1.18, 2.32, .14), trimMat);
+  doorF.position.set(0, 1.72, 4.2); g.add(doorF);
+  const doorP = new THREE.Mesh(new THREE.BoxGeometry(.98, 2.15, .17), mats.woodMat);
+  doorP.position.set(0, 1.7, 4.22); g.add(doorP);
+  const sconce = new THREE.Mesh(new THREE.BoxGeometry(.16, .24, .14), winGlowMat);
+  sconce.position.set(.82, 2.55, 4.28); g.add(sconce);
+  // Front timber porch deck with overhang roof, columns, railings & entry steps (+z side)
+  const pDeck = new THREE.Mesh(new THREE.BoxGeometry(10.8, .18, 2.3), mats.woodMat);
+  pDeck.position.set(0, .54, 5.35); g.add(pDeck);
+  const pRoof = new THREE.Mesh(new THREE.BoxGeometry(11.4, .12, 2.55), roofMat);
+  pRoof.position.set(0, 3.72, 5.35); pRoof.rotation.x = .14; g.add(pRoof);
+  for (const px of [-5.1, -1.45, 1.45, 5.1]) {
+    const col = new THREE.Mesh(new THREE.BoxGeometry(.16, 3.18, .16), trimMat);
+    col.position.set(px, 2.12, 6.32); g.add(col);
+  }
+  // Porch handrails (leaving center entry opening for steps!)
+  for (const [rx, rw] of [[-3.28, 3.65], [3.28, 3.65]]) {
+    const topR = new THREE.Mesh(new THREE.BoxGeometry(rw, .08, .1), trimMat);
+    topR.position.set(rx, 1.42, 6.32); g.add(topR);
+    const botR = new THREE.Mesh(new THREE.BoxGeometry(rw, .06, .08), trimMat);
+    botR.position.set(rx, .72, 6.32); g.add(botR);
+    for (let bx = rx - rw / 2 + .35; bx < rx + rw / 2 - .2; bx += .45) {
+      const bal = new THREE.Mesh(new THREE.BoxGeometry(.05, .68, .05), trimMat);
+      bal.position.set(bx, 1.07, 6.32); g.add(bal);
+    }
+  }
+  for (const sgn of [-1, 1]) {
+    const sideR = new THREE.Mesh(new THREE.BoxGeometry(.09, .08, 2.1), trimMat);
+    sideR.position.set(sgn * 5.1, 1.42, 5.3); g.add(sideR);
+  }
+  // 3 wide wooden front porch steps
+  for (let st = 0; st < 3; st++) {
+    const step = new THREE.Mesh(new THREE.BoxGeometry(2.7, .16, .34), mats.woodMat);
+    step.position.set(0, .42 - st * .16, 6.58 + st * .30); g.add(step);
+  }
+  // Side HVAC condenser unit on concrete pad + refrigerant conduit
+  const hPad = new THREE.Mesh(new THREE.BoxGeometry(1.15, .12, 1.15), mats.concreteMat);
+  hPad.position.set(6.05, .06, 1.85); g.add(hPad);
+  const hBox = new THREE.Mesh(new THREE.BoxGeometry(.88, .82, .88), mats.greyTankMat);
+  hBox.position.set(6.05, .52, 1.85); g.add(hBox);
+  const hFan = new THREE.Mesh(new THREE.CylinderGeometry(.32, .32, .05, 10), mats.blackMat);
+  hFan.position.set(6.05, .94, 1.85); g.add(hFan);
+  const hPipe = new THREE.Mesh(new THREE.BoxGeometry(.6, .1, .1), mats.darkSteel);
+  hPipe.position.set(5.65, .65, 1.85); g.add(hPipe);
   return g;
 }
 
@@ -167,59 +631,145 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   }
 
   // -------------------------------------------------------------------------
-  // 3. HIGHWAY 4 CORRIDOR: DOUBLE-YELLOW LINES, UTILITY POLES + CABLES,
-  //    TxDOT SIGNS, GUARDRAILS, JERSEY BARRIERS & PERIMETER CHAIN-LINK FENCE
+  // 3. HIGHWAY 4 CORRIDOR: WEATHERED ASPHALT, DOUBLE-YELLOW & FOG LINES,
+  //    DELINEATORS, TxDOT UTILITY POLES + TRANSFORMERS + CATENARY CABLES,
+  //    W-BEAM GUARDRAILS, JERSEY BARRIERS, PERIMETER FENCE & VMS CHECKPOINT
   // -------------------------------------------------------------------------
-  const hwyPts = [[-280, -142], [-200, -116], [-115, -90], [-40, -68], [60, -45], [140, -25], [190, -14]];
-  const yLineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
-  const wLineMat = new THREE.MeshBasicMaterial({ color: 0xe5e7eb });
+  const hwyPts = [[-280, -142], [-200, -116], [-115, -90], [-40, -68], [60, -45], [140, -25], [174, -17]];
+  const asphaltTex = makeAsphaltTex(canvasTex);
+  const asphaltMat = new THREE.MeshStandardMaterial({
+    map: asphaltTex,
+    roughness: .88,
+    metalness: .04,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -4,
+  });
   const gravelMat = std(0x9a9486, .96, 0);
   const poleWoodMat = std(0x5c4632, .92, 0);
+  const ceramicMat = std(0xf1f5f9, .22, .08);
+  const xfmrMat = std(0x7c8794, .54, .45);
   const wireMat = new THREE.LineBasicMaterial({ color: 0x1e242b });
-  const poleTopsA = [], poleTopsB = [];
+  const delinPostMat = std(0xe2e8f0, .55, .1);
+  const delinAmberMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+  const delinWhiteMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+  const solarTex = makeSolarTex(canvasTex);
+  const solarMat = new THREE.MeshStandardMaterial({ map: solarTex, roughness: .22, metalness: .62 });
+  const poleLines = [[], [], [], [], []];
 
   for (let i = 0; i < hwyPts.length - 1; i++) {
     const [x0, y0] = hwyPts[i], [x1, y1] = hwyPts[i + 1];
     const len = Math.hypot(x1 - x0, y1 - y0), ang = Math.atan2(y1 - y0, x1 - x0);
     const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, mh = packGround(pk, mx, my);
     const segG = new THREE.Group();
-    segG.position.set(...W3(mx, my, mh + .07));
+    segG.position.set(...W3(mx, my, mh + .088));
     segG.rotation.y = ang;
+    // Weathered aggregate asphalt carriageway with baked dual-lane tire wear, tar cracks, double-yellow & white fog lines
+    const roadGeo = new THREE.PlaneGeometry(len + .12, 9.4);
+    const rUv = roadGeo.attributes.uv;
+    for (let k = 0; k < rUv.count; k++) rUv.setX(k, rUv.getX(k) * (len / 18));
+    const roadMesh = new THREE.Mesh(roadGeo, asphaltMat);
+    roadMesh.rotation.x = -Math.PI / 2;
+    roadMesh.position.y = (i % 2) * .004;
+    segG.add(roadMesh);
     // Gravel highway shoulders outside asphalt
     for (const sgn of [-1, 1]) {
       const sh = new THREE.Mesh(new THREE.PlaneGeometry(len, 2.2), gravelMat);
       sh.rotation.x = -Math.PI / 2; sh.position.set(0, -.03, sgn * 5.8); segG.add(sh);
     }
-    // Crisp double-yellow centerlines + white edge lines
-    for (const off of [-.18, .18]) {
-      const yl = new THREE.Mesh(new THREE.PlaneGeometry(len, .14), yLineMat);
-      yl.rotation.x = -Math.PI / 2; yl.position.z = off; segG.add(yl);
-    }
-    for (const off of [-4.4, 4.4]) {
-      const wl = new THREE.Mesh(new THREE.PlaneGeometry(len, .16), wLineMat);
-      wl.rotation.x = -Math.PI / 2; wl.position.z = off; segG.add(wl);
+    // Roadside TxDOT milepost reflector delineators along outer shoulders (stopping before open Boca Chica Beach entrance!)
+    const segSteps = Math.max(1, Math.floor(len / 34));
+    for (let d = 1; d <= segSteps; d++) {
+      const frac = d / (segSteps + 1);
+      const dx = (frac - .5) * len;
+      const wx = x0 + (x1 - x0) * frac;
+      if (wx > 158) continue; // Keep east beach entrance 100% open!
+      for (const sgn of [-1, 1]) {
+        if (sgn === -1 && wx > -115 && wx < -20) continue; // Clear of jersey barriers & launch checkpoint!
+        const dp = new THREE.Group();
+        dp.position.set(dx, -.07, sgn * 7.15);
+        const post = new THREE.Mesh(new THREE.BoxGeometry(.09, 1.12, .05), delinPostMat);
+        post.position.y = .56; dp.add(post);
+        const refl = new THREE.Mesh(new THREE.BoxGeometry(.10, .18, .065), sgn > 0 ? delinAmberMat : delinWhiteMat);
+        refl.position.y = .96; dp.add(refl);
+        const band = new THREE.Mesh(new THREE.BoxGeometry(.095, .07, .06), mats.blackMat);
+        band.position.y = .72; dp.add(band);
+        segG.add(dp);
+      }
     }
     root.add(segG);
   }
 
-  // Coastal Wooden Utility Power Poles + Crossarms + Sagging Overhead Cables along south shoulder of Hwy 4 (clear of Mechazilla sightline!)
+  // Coastal Wooden TxDOT Utility Power Poles + Double Crossarms + Ceramic Pin Insulators + Transformers + 5 Sagging Catenary Cables
   const poleCoords = [[-255, -158], [-200, -142], [-145, -128], [-90, -110], [-35, -92], [20, -78], [75, -64], [130, -50]];
-  for (const [px, py] of poleCoords) {
+  for (let idx = 0; idx < poleCoords.length; idx++) {
+    const [px, py] = poleCoords[idx];
     const ph = packGround(pk, px, py);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.11, .16, 7.4, 7), poleWoodMat);
-    pole.position.set(...W3(px, py, ph + 3.7)); root.add(pole);
-    const cross = new THREE.Mesh(new THREE.BoxGeometry(.15, .15, 2.2), poleWoodMat);
-    cross.position.set(...W3(px, py, ph + 6.9)); cross.rotation.y = .26; root.add(cross);
-    const [wx, wy, wz] = W3(px, py, ph + 6.95);
-    poleTopsA.push(new THREE.Vector3(wx - .22, wy, wz - .85));
-    poleTopsB.push(new THREE.Vector3(wx + .22, wy, wz + .85));
+    const pG = new THREE.Group();
+    pG.position.set(...W3(px, py, ph));
+    pG.rotation.y = .26;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.11, .17, 7.8, 8), poleWoodMat);
+    pole.position.y = 3.9; pG.add(pole);
+    // Upper primary wooden crossarm + diagonal steel V-braces + 3 white ceramic pin insulators
+    const upperArm = new THREE.Mesh(new THREE.BoxGeometry(.16, .16, 2.55), poleWoodMat);
+    upperArm.position.y = 7.15; pG.add(upperArm);
+    for (const sgn of [-1, 1]) {
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(.04, .04, .95), mats.towerSteel);
+      brace.position.set(.08, 6.82, sgn * .38);
+      brace.rotation.x = sgn * .72;
+      pG.add(brace);
+    }
+    for (const iz of [-1.05, 0, 1.05]) {
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(.045, .075, .18, 8), ceramicMat);
+      pin.position.set(0, 7.31, iz); pG.add(pin);
+      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(.095, .095, .04, 8), ceramicMat);
+      skirt.position.set(0, 7.28, iz); pG.add(skirt);
+    }
+    // Lower secondary wooden crossarm + steel V-braces + 2 white ceramic pin insulators
+    const lowerArm = new THREE.Mesh(new THREE.BoxGeometry(.14, .14, 1.85), poleWoodMat);
+    lowerArm.position.y = 6.12; pG.add(lowerArm);
+    for (const sgn of [-1, 1]) {
+      const lBrace = new THREE.Mesh(new THREE.BoxGeometry(.035, .035, .74), mats.towerSteel);
+      lBrace.position.set(.07, 5.86, sgn * .3);
+      lBrace.rotation.x = sgn * .7;
+      pG.add(lBrace);
+    }
+    for (const iz of [-.72, .72]) {
+      const lPin = new THREE.Mesh(new THREE.CylinderGeometry(.04, .065, .15, 8), ceramicMat);
+      lPin.position.set(0, 6.26, iz); pG.add(lPin);
+    }
+    // Cylindrical pole-mounted distribution transformer with porcelain high-voltage bushings on alternating poles!
+    if (idx % 2 === 1) {
+      const can = new THREE.Mesh(new THREE.CylinderGeometry(.30, .30, .96, 12), xfmrMat);
+      can.position.set(.40, 5.15, 0); pG.add(can);
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(.32, .32, .06, 12), mats.darkSteel);
+      lid.position.set(.40, 5.65, 0); pG.add(lid);
+      for (const bz of [-.12, .12]) {
+        const bush = new THREE.Mesh(new THREE.CylinderGeometry(.035, .055, .30, 8), ceramicMat);
+        bush.position.set(.40, 5.82, bz); pG.add(bush);
+      }
+      const brk = new THREE.Mesh(new THREE.BoxGeometry(.36, .62, .12), mats.darkSteel);
+      brk.position.set(.18, 5.15, 0); pG.add(brk);
+    }
+    root.add(pG);
+    // Record world-space attachment points for all 5 catenary conductors (3 upper primary + 2 lower secondary)
+    const [wx, wy, wz] = W3(px, py, ph);
+    const co = Math.cos(.26), si = Math.sin(.26);
+    const addPt = (arr, ly, lz) => arr.push(new THREE.Vector3(wx + lz * si, wy + ly, wz + lz * co));
+    addPt(poleLines[0], 7.38, -1.05);
+    addPt(poleLines[1], 7.38, 0);
+    addPt(poleLines[2], 7.38, 1.05);
+    addPt(poleLines[3], 6.32, -.72);
+    addPt(poleLines[4], 6.32, .72);
   }
-  for (const pts of [poleTopsA, poleTopsB]) {
+  for (let li = 0; li < poleLines.length; li++) {
+    const pts = poleLines[li];
+    const sag = li < 3 ? 1.05 : 1.28;
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i], b = pts[i + 1], mid = a.clone().lerp(b, .5);
-      mid.y -= 1.05; // realistic catenary cable sag!
+      mid.y -= sag; // realistic catenary cable sag!
       const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
-      root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(8)), wireMat));
+      root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(12)), wireMat));
     }
   }
 
@@ -284,77 +834,250 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     jb.rotation.y = .24;
     root.add(jb);
   }
-  // Corrugated galvanized steel Highway 4 roadside guardrails on south causeway shoulder
-  const grRail = new THREE.Mesh(new THREE.BoxGeometry(88, .32, .12), mats.steelMat);
-  grRail.position.set(...P(42, -59, .78)); grRail.rotation.y = .24; root.add(grRail);
-  for (let i = 0; i < 15; i++) {
-    const gp = new THREE.Mesh(new THREE.BoxGeometry(.1, .88, .12), mats.darkSteel);
-    gp.position.set(...P(0 + i * 6.0, -69 + i * 1.44, .44)); root.add(gp);
-  }
+  // Corrugated galvanized W-beam steel guardrails with reflective amber/white tabs along Highway 4 south drainage ditch sections!
+  const grEast = buildWBeamGuardrail(THREE, 88, mats.steelMat, mats.darkSteel, mats.yellowMat, mats.blackMat, delinAmberMat);
+  grEast.position.set(...P(42, -59, 0)); grEast.rotation.y = .24; root.add(grEast);
+  const grWest = buildWBeamGuardrail(THREE, 46, mats.steelMat, mats.darkSteel, mats.yellowMat, mats.blackMat, delinWhiteMat);
+  grWest.position.set(...W3(-182, -117.4, packGround(pk, -182, -117.4))); grWest.rotation.y = .297; root.add(grWest);
 
-  // Launch Hazard Roadblock Gate & Flashing Amber LED Board along Highway 4
+  // SpaceX Launch Hazard Roadblock Checkpoint: Striped Barricade Arm w/ Hanging Reflectors, Safety Bollards & Solar Amber VMS Trailer!
   const gateRoadG = new THREE.Group();
   gateRoadG.position.set(...P(-46, -63, 0));
   gateRoadG.rotation.y = .28;
-  const gPillar = new THREE.Mesh(new THREE.BoxGeometry(.7, 1.6, .7), mats.yellowMat);
-  gPillar.position.set(0, .8, 0); gateRoadG.add(gPillar);
+  // Gate operator concrete pad + yellow/black housing cabinet + warning beacon
+  const gPad = new THREE.Mesh(new THREE.BoxGeometry(1.5, .14, 1.4), mats.concreteMat);
+  gPad.position.set(0, .07, 0); gateRoadG.add(gPad);
+  const gPillar = new THREE.Mesh(new THREE.BoxGeometry(.72, 1.62, .72), mats.yellowMat);
+  gPillar.position.set(0, .88, 0); gateRoadG.add(gPillar);
+  const gCap = new THREE.Mesh(new THREE.BoxGeometry(.78, .12, .78), mats.blackMat);
+  gCap.position.set(0, 1.72, 0); gateRoadG.add(gCap);
+  const gBeacon = new THREE.Mesh(new THREE.CylinderGeometry(.11, .13, .22, 8), mats.orangeMat);
+  gBeacon.position.set(0, 1.88, 0); gateRoadG.add(gBeacon);
+  // Protective bright yellow safety bollards with reflective red collars around checkpoint pillar!
+  for (const [bx, bz] of [[-.68, -.52], [.68, -.52], [-.68, .52]]) {
+    const bol = new THREE.Mesh(new THREE.CylinderGeometry(.085, .085, 1.05, 8), mats.yellowMat);
+    bol.position.set(bx, .525, bz); gateRoadG.add(bol);
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(.092, .092, .14, 8), mats.redMat);
+    col.position.set(bx, .86, bz); gateRoadG.add(col);
+  }
+  // Striped red-and-white barricade arm with counterweight & hanging reflective skirt panels
   const barPiv = new THREE.Group();
-  barPiv.position.set(0, 1.35, 0);
+  barPiv.position.set(0, 1.38, 0);
+  const pivotHub = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .22, 10), mats.blackMat);
+  pivotHub.rotation.x = Math.PI / 2; barPiv.add(pivotHub);
+  const cWeight = new THREE.Mesh(new THREE.BoxGeometry(.72, .22, .16), mats.darkSteel);
+  cWeight.position.set(-.45, 0, 0); barPiv.add(cWeight);
   const barMesh = new THREE.Mesh(new THREE.BoxGeometry(7.2, .16, .12), mats.redMat);
   barMesh.position.set(3.6, 0, 0); barPiv.add(barMesh);
-  for (const sx of [1.2, 3.0, 4.8, 6.4]) {
+  for (const sx of [.9, 2.1, 3.3, 4.5, 5.7, 6.75]) {
     const st = new THREE.Mesh(new THREE.BoxGeometry(.55, .17, .14), mats.whiteTankMat);
     st.position.set(sx, 0, 0); barPiv.add(st);
   }
+  // Hanging reflective red/white chevron reflectors suspended beneath the barricade arm
+  for (const hx of [1.6, 3.2, 4.8, 6.3]) {
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, .24, 5), mats.towerSteel);
+    rod.position.set(hx, -.16, 0); barPiv.add(rod);
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(.42, .28, .05), mats.redMat);
+    skirt.position.set(hx, -.36, 0); barPiv.add(skirt);
+    const refl = new THREE.Mesh(new THREE.BoxGeometry(.18, .22, .065), mats.whiteTankMat);
+    refl.position.set(hx, -.36, 0); barPiv.add(refl);
+  }
   barPiv.rotation.z = 1.32;
   gateRoadG.add(barPiv);
-  const ledStand = new THREE.Mesh(new THREE.BoxGeometry(.35, 3.8, .35), mats.darkSteel);
-  ledStand.position.set(-2.4, 1.9, -1.6); gateRoadG.add(ledStand);
-  const ledIdleTex = canvasTex(384, 160, (x, w, h) => {
-    x.fillStyle = '#0c0e12'; x.fillRect(0, 0, w, h);
-    x.strokeStyle = '#334155'; x.lineWidth = 6; x.strokeRect(4, 4, w - 8, h - 8);
-    x.fillStyle = '#38bdf8'; x.font = '900 32px monospace'; x.textAlign = 'center';
-    x.fillText('STARBASE · TX', w / 2, 62);
-    x.fillStyle = '#facc15'; x.font = '800 24px monospace';
-    x.fillText('HWY 4 OPEN TO BEACH', w / 2, 114);
-  }, false);
-  const ledWarnTex = canvasTex(384, 160, (x, w, h) => {
-    x.fillStyle = '#140800'; x.fillRect(0, 0, w, h);
-    x.strokeStyle = '#f97316'; x.lineWidth = 8; x.strokeRect(4, 4, w - 8, h - 8);
-    x.fillStyle = '#fb923c'; x.font = '900 34px monospace'; x.textAlign = 'center';
-    x.fillText('ROAD CLOSED', w / 2, 62);
-    x.fillStyle = '#fef08a'; x.font = '900 24px monospace';
-    x.fillText('STARSHIP LAUNCH AREA', w / 2, 114);
-  }, false);
-  const ledIdle = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.85), new THREE.MeshBasicMaterial({ map: ledIdleTex, side: THREE.DoubleSide }));
-  ledIdle.position.set(-2.4, 3.9, -1.35); ledIdle.rotation.y = -.95; gateRoadG.add(ledIdle);
-  const ledWarn = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.85), new THREE.MeshBasicMaterial({ map: ledWarnTex, side: THREE.DoubleSide }));
-  ledWarn.position.set(-2.4, 3.9, -1.35); ledWarn.rotation.y = -.95; ledWarn.visible = false; gateRoadG.add(ledWarn);
+
+  // Solar-Powered Amber Portable Variable Message Sign (VMS) Trailer
+  const vmsG = new THREE.Group();
+  vmsG.position.set(-2.7, 0, -2.15);
+  vmsG.rotation.y = -.95;
+  // Trailer steel chassis, hitch drawbar tongue, battery cabinet, leveling jacks & dual rubber tires
+  const tFrame = new THREE.Mesh(new THREE.BoxGeometry(2.6, .16, 1.55), mats.orangeMat);
+  tFrame.position.y = .58; vmsG.add(tFrame);
+  const tTongue = new THREE.Mesh(new THREE.BoxGeometry(1.15, .12, .14), mats.darkSteel);
+  tTongue.position.set(-1.82, .56, 0); vmsG.add(tTongue);
+  const tJack = new THREE.Mesh(new THREE.CylinderGeometry(.045, .055, .62, 6), mats.towerSteel);
+  tJack.position.set(-2.25, .31, 0); vmsG.add(tJack);
+  for (const wz of [-.86, .86]) {
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, .22, 12), mats.tireMat);
+    tire.rotation.x = Math.PI / 2; tire.position.set(.15, .36, wz); vmsG.add(tire);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .24, 8), mats.whiteTankMat);
+    rim.rotation.x = Math.PI / 2; rim.position.set(.15, .36, wz); vmsG.add(rim);
+    const fender = new THREE.Mesh(new THREE.BoxGeometry(.82, .08, .26), mats.orangeMat);
+    fender.position.set(.15, .78, wz); vmsG.add(fender);
+  }
+  for (const [jx, jz] of [[-1.15, -.72], [-1.15, .72], [1.15, -.72], [1.15, .72]]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .58, 6), mats.darkSteel);
+    leg.position.set(jx, .29, jz); vmsG.add(leg);
+  }
+  const batBox = new THREE.Mesh(new THREE.BoxGeometry(1.15, .68, 1.12), mats.orangeMat);
+  batBox.position.set(-.42, 1.0, 0); vmsG.add(batBox);
+  const vmsMast = new THREE.Mesh(new THREE.BoxGeometry(.22, 2.75, .22), mats.darkSteel);
+  vmsMast.position.set(0, 2.0, 0); vmsG.add(vmsMast);
+  // Black hooded LED matrix display cabinet facing oncoming Hwy 4 traffic + corner amber beacons + angled rooftop solar array
+  const signCab = new THREE.Mesh(new THREE.BoxGeometry(4.58, 2.02, .32), mats.blackMat);
+  signCab.position.set(0, 3.88, 0); vmsG.add(signCab);
+  const signHood = new THREE.Mesh(new THREE.BoxGeometry(4.62, .08, .48), mats.darkSteel);
+  signHood.position.set(0, 4.91, .09); vmsG.add(signHood);
+  for (const sx of [-2.08, 2.08]) {
+    const strobe = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .14, 8), delinAmberMat);
+    strobe.position.set(sx, 4.98, 0); vmsG.add(strobe);
+  }
+  // Angled top photovoltaic solar panel array charging the VMS trailer
+  const vmsSolar = new THREE.Mesh(new THREE.BoxGeometry(2.65, .07, 1.35), solarMat);
+  vmsSolar.position.set(0, 5.26, -.05); vmsSolar.rotation.x = .24; vmsG.add(vmsSolar);
+  const solarStrut = new THREE.Mesh(new THREE.BoxGeometry(1.4, .38, .12), mats.darkSteel);
+  solarStrut.position.set(0, 5.05, 0); vmsG.add(solarStrut);
+  // VMS LED Dot-Matrix Face Planes (ledIdle & ledWarn animated by starbase.js!)
+  const ledIdleTex = makeVmsTex(canvasTex, 'STARBASE · TX', 'HWY 4 OPEN TO BEACH', false);
+  const ledWarnTex = makeVmsTex(canvasTex, 'HWY 4 CLOSURE', 'SPACEFLIGHT OPS', true);
+  const ledIdle = new THREE.Mesh(new THREE.PlaneGeometry(4.36, 1.82), new THREE.MeshBasicMaterial({ map: ledIdleTex, side: THREE.DoubleSide }));
+  ledIdle.position.set(0, 3.88, .175); vmsG.add(ledIdle);
+  const ledWarn = new THREE.Mesh(new THREE.PlaneGeometry(4.36, 1.82), new THREE.MeshBasicMaterial({ map: ledWarnTex, side: THREE.DoubleSide }));
+  ledWarn.position.set(0, 3.88, .175); ledWarn.visible = false; vmsG.add(ledWarn);
+  gateRoadG.add(vmsG);
   root.add(gateRoadG);
 
   // -------------------------------------------------------------------------
-  // 4. STARBASE LAUNCH CONTROL VIEWING PAVILION + NSF MEDIA TRIPOD STRIP
+  // 4. NSF / SPACEFLIGHT MEDIA ROW (SOUTH SIDE OF HIGHWAY 4)
+  //    Pop-up Canopy Tent, 600mm White Super-Telephoto Rigs, Starlink Gen 3
+  //    Live-Stream Dish, Folding Camp Chairs & Portable Power Station / Cooler!
   // -------------------------------------------------------------------------
   const mediaG = new THREE.Group();
   mediaG.position.set(...P(-88, -106, 0));
-  for (const [tx, tz] of [[-2.5, 0], [0, -.6], [2.4, .2]]) {
-    for (let l = 0; l < 3; l++) {
-      const a = (l / 3) * Math.PI * 2;
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, 1.55, 5), mats.blackMat);
-      leg.position.set(tx + Math.cos(a) * .28, .72, tz + Math.sin(a) * .28);
-      leg.rotation.z = Math.cos(a) * .28; leg.rotation.x = -Math.sin(a) * .28;
-      mediaG.add(leg);
-    }
-    const cam = new THREE.Mesh(new THREE.CylinderGeometry(.09, .08, .55, 8), mats.whiteTankMat);
-    cam.rotation.z = Math.PI / 2; cam.rotation.y = .75;
-    cam.position.set(tx, 1.52, tz); mediaG.add(cam);
+
+  // Pop-Up Dark-Blue & White EZ-Up Canopy Shade Tent (behind camera line so Pad A sightline stays 100% clear!)
+  const canopyNavyMat = std(0x16325b, .84, .05);
+  const canopyValanceTex = canvasTex(384, 64, (x, w, h) => {
+    x.fillStyle = '#16325b'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#f8fafc'; x.fillRect(0, h - 10, w, 10);
+    x.fillStyle = '#f8fafc'; x.font = '900 26px Arial, sans-serif'; x.textAlign = 'center';
+    x.fillText('NSF · STARBASE LIVE MEDIA', w / 2, 39);
+  }, false);
+  const canopyValanceMat = new THREE.MeshStandardMaterial({ map: canopyValanceTex, roughness: .82, side: THREE.DoubleSide });
+  const tentG = new THREE.Group();
+  tentG.position.set(-.6, 0, 2.45);
+  for (const [lx, lz] of [[-1.75, -1.75], [1.75, -1.75], [-1.75, 1.75], [1.75, 1.75]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(.055, 2.25, .055), mats.whiteTankMat);
+    leg.position.set(lx, 1.125, lz); tentG.add(leg);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(.16, .04, .16), mats.darkSteel);
+    foot.position.set(lx, .02, lz); tentG.add(foot);
   }
-  const sol = new THREE.Mesh(new THREE.BoxGeometry(1.1, .6, .7), mats.darkGlass);
-  sol.position.set(4.2, .3, .4); sol.rotation.x = -.4; mediaG.add(sol);
+  const tentRoof = new THREE.Mesh(new THREE.ConeGeometry(2.62, .92, 4), canopyNavyMat);
+  tentRoof.position.y = 2.71; tentRoof.rotation.y = Math.PI / 4; tentG.add(tentRoof);
+  // Crisp white corner ridge trims & navy/white valance skirt
+  const valFront = new THREE.Mesh(new THREE.PlaneGeometry(3.56, .42), canopyValanceMat);
+  valFront.position.set(0, 2.12, -1.78); valFront.rotation.y = Math.PI; tentG.add(valFront);
+  const valBack = new THREE.Mesh(new THREE.PlaneGeometry(3.56, .42), canopyValanceMat);
+  valBack.position.set(0, 2.12, 1.78); tentG.add(valBack);
+  for (const sgn of [-1, 1]) {
+    const valSide = new THREE.Mesh(new THREE.PlaneGeometry(3.56, .42), canopyNavyMat);
+    valSide.position.set(sgn * 1.78, 2.12, 0); valSide.rotation.y = sgn * Math.PI / 2; tentG.add(valSide);
+    const whiteTrim = new THREE.Mesh(new THREE.BoxGeometry(.04, .06, 3.58), mats.whiteTankMat);
+    whiteTrim.position.set(sgn * 1.78, 1.92, 0); tentG.add(whiteTrim);
+  }
+  mediaG.add(tentG);
+
+  // 4 Heavy Carbon-Fiber Tripods with 600mm White Super-Telephoto Cinema Lenses (Canon L red-ring / Sony G-Master style!)
+  const lcdGlowMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+  for (const [tx, tz, aimY] of [[-2.6, -.35, -.74], [-.75, -.75, -.78], [1.15, -.45, -.72], [2.75, -.15, -.68]]) {
+    const rigG = new THREE.Group();
+    rigG.position.set(tx, 0, tz);
+    // 3 angled carbon-fiber tripod legs + locking collars + center column + fluid gimbal head
+    for (let l = 0; l < 3; l++) {
+      const a = (l / 3) * Math.PI * 2 + .35;
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(.024, .016, 1.52, 6), mats.blackMat);
+      leg.position.set(Math.cos(a) * .28, .70, Math.sin(a) * .28);
+      leg.rotation.z = Math.cos(a) * .28; leg.rotation.x = -Math.sin(a) * .28;
+      rigG.add(leg);
+    }
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .14, 8), mats.darkSteel);
+    hub.position.y = 1.40; rigG.add(hub);
+    const camHead = new THREE.Group();
+    camHead.position.y = 1.54;
+    camHead.rotation.y = aimY;
+    camHead.rotation.x = .18; // tilted up slightly toward 146 m Mechazilla & Starship!
+    // Camera body + viewfinder hump + glowing flip-out live monitor + shotgun mic
+    const camBody = new THREE.Mesh(new THREE.BoxGeometry(.18, .16, .16), mats.blackMat);
+    camBody.position.z = .26; camHead.add(camBody);
+    const lcd = new THREE.Mesh(new THREE.PlaneGeometry(.12, .08), lcdGlowMat);
+    lcd.position.set(-.12, 0, .28); lcd.rotation.y = -.35; camHead.add(lcd);
+    const mic = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, .20, 6), mats.darkSteel);
+    mic.rotation.x = Math.PI / 2; mic.position.set(0, .12, .22); camHead.add(mic);
+    // Stepped 600mm white telephoto barrel + red L-series ring + black focus ring + flared white hood + dark glass front element
+    const barrelRear = new THREE.Mesh(new THREE.CylinderGeometry(.068, .055, .26, 10), mats.whiteTankMat);
+    barrelRear.rotation.x = Math.PI / 2; barrelRear.position.z = .06; camHead.add(barrelRear);
+    const focusRing = new THREE.Mesh(new THREE.CylinderGeometry(.084, .084, .09, 10), mats.blackMat);
+    focusRing.rotation.x = Math.PI / 2; focusRing.position.z = -.10; camHead.add(focusRing);
+    const barrelFront = new THREE.Mesh(new THREE.CylinderGeometry(.105, .082, .26, 10), mats.whiteTankMat);
+    barrelFront.rotation.x = Math.PI / 2; barrelFront.position.z = -.26; camHead.add(barrelFront);
+    const redRing = new THREE.Mesh(new THREE.CylinderGeometry(.108, .108, .022, 10), mats.redMat);
+    redRing.rotation.x = Math.PI / 2; redRing.position.z = -.34; camHead.add(redRing);
+    const hood = new THREE.Mesh(new THREE.CylinderGeometry(.112, .106, .18, 10), mats.whiteTankMat);
+    hood.rotation.x = Math.PI / 2; hood.position.z = -.47; camHead.add(hood);
+    const frontLens = new THREE.Mesh(new THREE.CylinderGeometry(.096, .096, .02, 10), mats.darkGlass);
+    frontLens.rotation.x = Math.PI / 2; frontLens.position.z = -.55; camHead.add(frontLens);
+    rigG.add(camHead);
+    mediaG.add(rigG);
+  }
+
+  // White Starlink Gen 3 Flat Rectangular Dish mounted on a Tripod for Live Streaming!
+  const slG = new THREE.Group();
+  slG.position.set(4.55, 0, -.55);
+  for (let l = 0; l < 3; l++) {
+    const a = (l / 3) * Math.PI * 2;
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(.02, .016, 1.32, 6), mats.darkSteel);
+    leg.position.set(Math.cos(a) * .26, .60, Math.sin(a) * .26);
+    leg.rotation.z = Math.cos(a) * .30; leg.rotation.x = -Math.sin(a) * .30;
+    slG.add(leg);
+  }
+  const slPole = new THREE.Mesh(new THREE.CylinderGeometry(.026, .026, .42, 6), mats.towerSteel);
+  slPole.position.y = 1.35; slG.add(slPole);
+  const slDish = new THREE.Mesh(new THREE.BoxGeometry(.62, .038, .40), mats.whiteTankMat);
+  slDish.position.y = 1.56; slDish.rotation.set(-.42, .22, 0); slG.add(slDish);
+  const slBack = new THREE.Mesh(new THREE.BoxGeometry(.56, .02, .34), mats.greyTankMat);
+  slBack.position.set(0, 1.54, .01); slBack.rotation.set(-.42, .22, 0); slG.add(slBack);
+  mediaG.add(slG);
+
+  // Folding Camp Chairs (3 chairs with aluminum X-frame legs, armrests & canvas seats)
+  const chairMatA = std(0x1e3a5f, .88, 0);
+  const chairMatB = std(0x3f4f3c, .88, 0);
+  for (const [cx, cz, ry, cMat] of [[-1.6, 1.65, 2.85, chairMatA], [.35, 1.85, 3.05, chairMatB], [2.25, 1.55, 3.35, chairMatA]]) {
+    const chG = new THREE.Group();
+    chG.position.set(cx, 0, cz); chG.rotation.y = ry;
+    for (const sx of [-.26, .26]) {
+      const l1 = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, .62, 5), mats.towerSteel);
+      l1.position.set(sx, .24, 0); l1.rotation.x = .42; chG.add(l1);
+      const l2 = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, .62, 5), mats.towerSteel);
+      l2.position.set(sx, .24, 0); l2.rotation.x = -.42; chG.add(l2);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(.08, .04, .54), cMat);
+      arm.position.set(sx, .64, -.02); chG.add(arm);
+    }
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(.54, .05, .48), cMat);
+    seat.position.set(0, .44, 0); chG.add(seat);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(.54, .52, .05), cMat);
+    back.position.set(0, .72, -.24); back.rotation.x = -.15; chG.add(back);
+    mediaG.add(chG);
+  }
+
+  // Portable Solar Panel + Rugged Portable Power Station (EcoFlow/Jackery style) + Rotomolded Beach Cooler!
+  const sol = new THREE.Mesh(new THREE.BoxGeometry(1.25, .05, .75), solarMat);
+  sol.position.set(4.15, .36, .65); sol.rotation.x = -.45; mediaG.add(sol);
+  const solStand = new THREE.Mesh(new THREE.BoxGeometry(.05, .52, .45), mats.darkSteel);
+  solStand.position.set(4.15, .24, .78); mediaG.add(solStand);
+  const pwrBox = new THREE.Mesh(new THREE.BoxGeometry(.48, .36, .34), mats.blackMat);
+  pwrBox.position.set(3.25, .18, .92); mediaG.add(pwrBox);
+  const pwrTrim = new THREE.Mesh(new THREE.BoxGeometry(.50, .06, .36), mats.orangeMat);
+  pwrTrim.position.set(3.25, .33, .92); mediaG.add(pwrTrim);
+  const pwrLcd = new THREE.Mesh(new THREE.PlaneGeometry(.14, .09), lcdGlowMat);
+  pwrLcd.position.set(3.25, .22, .745); pwrLcd.rotation.y = Math.PI; mediaG.add(pwrLcd);
+  const cooler = new THREE.Mesh(new THREE.BoxGeometry(.74, .44, .44), std(0xe8dfd0, .42, .05));
+  cooler.position.set(-1.75, .22, 2.95); mediaG.add(cooler);
+  const coolerLid = new THREE.Mesh(new THREE.BoxGeometry(.78, .08, .48), mats.whiteTankMat);
+  coolerLid.position.set(-1.75, .46, 2.95); mediaG.add(coolerLid);
+
   // Stylized Launch-Day SpaceX/NSF Photographers & Spectators watching Pad A (grounds 1:1 human scale!)
   const specCols = [0x1e3a5f, 0x991b1b, 0x374151, 0x0f766e];
   const skinMat = std(0xd4a373, .85, 0);
-  for (const [sx, sz, col] of [[-2.4, .85, specCols[0]], [-.1, .35, specCols[1]], [2.2, 1.05, specCols[2]], [5.4, .6, specCols[3]]]) {
+  for (const [sx, sz, col] of [[-2.4, .55, specCols[0]], [-.55, .15, specCols[1]], [1.35, .45, specCols[2]], [5.4, .55, specCols[3]]]) {
     const spG = new THREE.Group();
     spG.position.set(sx, 0, sz);
     const legs = new THREE.Mesh(new THREE.CylinderGeometry(.15, .17, .85, 8), mats.darkSteel); legs.position.y = .42; spG.add(legs);
@@ -367,19 +1090,34 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   // (Real SpaceX Launch Control Center lives west at the Starfactory Production Complex — NOT inside the Pad A blast zone!)
 
   // -------------------------------------------------------------------------
-  // 5. BOCA CHICA VILLAGE ("STARBASE VILLAGE") — PALMS, AIRSTREAMS & BUNGALOWS
+  // 5. BOCA CHICA VILLAGE ("STARBASE VILLAGE") — SABAL PALMS, POLISHED
+  //    AIRSTREAMS & COASTAL PITCHED-ROOF BUNGALOWS W/ PORCHES & SOLAR PANELS
   // -------------------------------------------------------------------------
-  const trunkMat = std(0x6e5842, .92, 0);
-  const frondMat = std(0x3a6432, .85, 0);
+  const palmBarkTex = makePalmBarkTex(canvasTex);
+  palmBarkTex.repeat.set(1, 3);
+  const trunkMat = new THREE.MeshStandardMaterial({ map: palmBarkTex, roughness: .92, metalness: 0 });
+  const frondMat = std(0x3a6a32, .82, .02);
+  const dryFrondMat = std(0x9a825c, .94, 0);
+  const airstreamTex = makeAirstreamTex(canvasTex);
+  const airstreamMat = new THREE.MeshStandardMaterial({ map: airstreamTex, roughness: .16, metalness: .92 });
+  const awningTex = canvasTex(128, 64, (x, w, h) => {
+    for (let sx = 0; sx < w; sx += 16) {
+      x.fillStyle = (sx % 32) ? '#f8fafc' : '#1e3a5f';
+      x.fillRect(sx, 0, 16, h);
+    }
+  }, true);
+  const awningMat = new THREE.MeshStandardMaterial({ map: awningTex, roughness: .82, side: THREE.DoubleSide });
+
   const villageG = new THREE.Group();
   villageG.position.set(...P(-215, -168, 0));
   for (let i = 0; i < 4; i++) {
-    // Sleek silver SpaceX employee Airstream trailers!
-    const air = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 7.6, 12), mats.steelMat);
-    air.rotation.z = Math.PI / 2; air.scale.set(1, 1, .92);
-    air.position.set(i * 12, 1.45, (i % 2) * 5); villageG.add(air);
-    const palm = buildPalmTree(THREE, trunkMat, frondMat, 6.2 + (i % 2) * 1.4);
-    palm.position.set(i * 12 + 4.5, 0, -3.5); villageG.add(palm);
+    // Authentic polished-aluminum curved SpaceX Airstream trailers with awnings & panoramic front windows!
+    const air = buildAirstream(THREE, airstreamMat, mats.darkGlass, mats.darkSteel, mats.blackMat, mats.whiteTankMat, awningMat);
+    air.position.set(i * 12, 0, (i % 2) * 5);
+    villageG.add(air);
+    const palm = buildPalmTree(THREE, trunkMat, frondMat, dryFrondMat, 6.4 + (i % 2) * 1.4, i * 1.35 + .4);
+    palm.position.set(i * 12 + 4.5, 0, -3.5);
+    villageG.add(palm);
   }
   // SpaceX Telemetry & Starlink Tracking Radar Dish Farm (3 gleaming white parabolic dishes aimed skyward!)
   const dishG = new THREE.Group();
@@ -410,19 +1148,21 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     root.add(mG);
   }
 
-  // Modern dark-trimmed Starbase employee bungalows with warm glowing evening windows!
-  const winGlowMat = new THREE.MeshBasicMaterial({ color: 0xffe4a8 });
-  for (const [hx, hz] of [[-18, -14], [4, -18], [26, -15]]) {
-    const house = new THREE.Mesh(new THREE.BoxGeometry(11, 4.2, 8.5), mats.whiteTankMat);
-    house.position.set(hx, 2.1, hz); villageG.add(house);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(11.8, .45, 9.2), mats.blackMat);
-    roof.position.set(hx, 4.35, hz); villageG.add(roof);
-    const wGlow = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.6), winGlowMat);
-    wGlow.position.set(hx, 2.2, hz + 4.28); villageG.add(wGlow);
+  // Upgraded SpaceX Starbase Village coastal bungalows: pitched overhanging roofs, recessed tinted windows, timber porches, HVAC & solar panels!
+  const winGlowMat = new THREE.MeshBasicMaterial({ color: 0xffe4a8, transparent: true, opacity: .45 });
+  const bungConfigs = [
+    { x: -18, z: -14, wall: std(0xf2f0ea, .72, .04), roof: std(0x28313b, .48, .55), solar: true },
+    { x: 4, z: -18, wall: std(0xdcd6c8, .76, .04), roof: std(0x36414c, .48, .55), solar: false },
+    { x: 26, z: -15, wall: std(0xdce6ee, .72, .05), roof: std(0x222933, .45, .58), solar: true },
+  ];
+  for (const bc of bungConfigs) {
+    const house = buildStarbaseBungalow(THREE, mats, bc.wall, bc.roof, mats.darkSteel, solarMat, winGlowMat, bc.solar);
+    house.position.set(bc.x, 0, bc.z);
+    villageG.add(house);
   }
   root.add(villageG);
 
-  // Row of young Texas Palm Trees + Lush Green Lawn Strip + Concrete Curb + Black Rail Fence strictly between Highway 4 & Starfactory (exact April 2025 Street View!)
+  // Row of young Texas Sabal Palm Trees + Lush Green Lawn Strip + Concrete Curb + Black Rail Fence strictly between Highway 4 & Starfactory!
   const lawn = new THREE.Mesh(new THREE.PlaneGeometry(118, 16), std(0x4d6b34, .95, 0));
   lawn.rotation.x = -Math.PI / 2;
   lawn.position.set(...P(-264, -108, .06));
@@ -440,7 +1180,7 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   root.add(sfCurbG);
   for (let i = 0; i < 7; i++) {
     const px = -310 + i * 15, py = -120 + i * 4.0;
-    const pt = buildPalmTree(THREE, trunkMat, frondMat, 5.0 + (i % 3) * .5);
+    const pt = buildPalmTree(THREE, trunkMat, frondMat, dryFrondMat, 5.2 + (i % 3) * .55, i * .9);
     pt.position.set(...P(px, py, 0));
     root.add(pt);
   }
@@ -471,24 +1211,152 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     const bol = new THREE.Mesh(new THREE.CylinderGeometry(.11, .12, 1.15, 7), mats.woodMat);
     bol.position.set(i * 4.2, .55, -2.5); beachG.add(bol);
   }
-  // Weathered slatted wooden coastal dune-protection snow-fencing (transparent alpha gaps between vertical slats!)
+  // Weathered slatted wooden coastal dune-protection snow-fencing with timber posts (leaving center beach ramp 100% open!)
   const sfTex = makeSnowFenceTex(canvasTex);
   sfTex.repeat.set(7, 1);
   const sfMat = new THREE.MeshBasicMaterial({ map: sfTex, transparent: true, alphaTest: .25, side: THREE.DoubleSide });
-  for (const [fx, fz] of [[18, -8], [-18, -8], [34, -14], [-34, -14]]) {
-    const df = new THREE.Mesh(new THREE.PlaneGeometry(14, 1.05), sfMat);
-    df.position.set(fx, .52, fz); beachG.add(df);
+  const snowFenceSegs = [[18, -8], [-18, -8], [34, -14], [-34, -14], [50, -16], [-50, -16]];
+  for (const [fx, fz] of snowFenceSegs) {
+    const df = new THREE.Mesh(new THREE.PlaneGeometry(14, 1.08), sfMat);
+    df.position.set(fx, .54, fz); beachG.add(df);
+    for (let sx = -7; sx <= 7; sx += 3.5) {
+      const sp = new THREE.Mesh(new THREE.CylinderGeometry(.045, .055, 1.26, 6), mats.woodMat);
+      sp.position.set(fx + sx, .62, fz); beachG.add(sp);
+    }
   }
-  // Wooden Coastal Dune Overlook Deck + Cameron County Beach Access Rules Sign!
+
+  // Upgraded Wooden Beach Dune Overlook Boardwalk: weathered timber deck planks, sturdy wood posts + taut nautical rope handrails + Cameron County Park sign!
+  const bwTex = makeBoardwalkTex(canvasTex);
+  bwTex.repeat.set(2.5, 1.5);
+  const bwDeckMat = new THREE.MeshStandardMaterial({ map: bwTex, roughness: .88, metalness: 0 });
+  const ropeMat = std(0xc5a87a, .94, 0);
   const bWalk = new THREE.Group();
   bWalk.position.set(-10.5, 0, -4.5);
-  const bwFloor = new THREE.Mesh(new THREE.BoxGeometry(7.2, .18, 4.4), mats.woodMat); bwFloor.position.y = .62; bWalk.add(bwFloor);
-  for (const [px, pz] of [[-3.3, -2.0], [3.3, -2.0], [-3.3, 2.0], [3.3, 2.0]]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(.14, 1.65, .14), mats.woodMat); post.position.set(px, .82, pz); bWalk.add(post);
+  // Support pilings & cross-joist stringers underneath boardwalk deck
+  for (const [px, pz] of [[-3.3, -2.0], [0, -2.0], [3.3, -2.0], [-3.3, 2.0], [0, 2.0], [3.3, 2.0]]) {
+    const piling = new THREE.Mesh(new THREE.CylinderGeometry(.09, .10, .75, 7), mats.woodMat);
+    piling.position.set(px, .35, pz); bWalk.add(piling);
   }
-  const bwRail = new THREE.Mesh(new THREE.BoxGeometry(6.8, .10, .10), mats.woodMat); bwRail.position.set(0, 1.55, 2.0); bWalk.add(bwRail);
+  for (const sz of [-1.85, 0, 1.85]) {
+    const joist = new THREE.Mesh(new THREE.BoxGeometry(7.0, .14, .14), mats.woodMat);
+    joist.position.set(0, .52, sz); bWalk.add(joist);
+  }
+  // Weathered timber plank overlook deck + inland entry timber steps (+z side)
+  const bwFloor = new THREE.Mesh(new THREE.BoxGeometry(7.2, .16, 4.4), bwDeckMat);
+  bwFloor.position.y = .66; bWalk.add(bwFloor);
+  for (let st = 0; st < 3; st++) {
+    const step = new THREE.Mesh(new THREE.BoxGeometry(2.2, .14, .34), bwDeckMat);
+    step.position.set(0, .50 - st * .18, 2.38 + st * .30); bWalk.add(step);
+  }
+  // Sturdy wood railing posts around perimeter + taut double nautical rope handrails!
+  const postPts = [
+    [-3.45, -2.05], [-1.15, -2.05], [1.15, -2.05], [3.45, -2.05],
+    [3.45, 0], [3.45, 2.05], [1.15, 2.05], [-1.15, 2.05], [-3.45, 2.05], [-3.45, 0],
+  ];
+  for (const [px, pz] of postPts) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(.15, 1.72, .15), mats.woodMat);
+    post.position.set(px, .90, pz); bWalk.add(post);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(.19, .05, .19), mats.darkSteel);
+    cap.position.set(px, 1.77, pz); bWalk.add(cap);
+  }
+  const addRopeSpan = (ax, az, bx, bz) => {
+    for (const ry of [1.15, 1.56]) {
+      const a = new THREE.Vector3(ax, ry, az);
+      const b = new THREE.Vector3(bx, ry, bz);
+      const mid = a.clone().lerp(b, .5);
+      mid.y -= .06; // natural taut nautical rope slight dip
+      const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+      const ropeGeo = new THREE.TubeGeometry(curve, 8, .026, 6, false);
+      bWalk.add(new THREE.Mesh(ropeGeo, ropeMat));
+    }
+  };
+  // Seaward (-z), East/West sides (±x), and inland (+z) leaving center entry open for steps
+  addRopeSpan(-3.45, -2.05, -1.15, -2.05);
+  addRopeSpan(-1.15, -2.05, 1.15, -2.05);
+  addRopeSpan(1.15, -2.05, 3.45, -2.05);
+  addRopeSpan(3.45, -2.05, 3.45, 0);
+  addRopeSpan(3.45, 0, 3.45, 2.05);
+  addRopeSpan(-3.45, -2.05, -3.45, 0);
+  addRopeSpan(-3.45, 0, -3.45, 2.05);
+  addRopeSpan(-3.45, 2.05, -1.15, 2.05);
+  addRopeSpan(1.15, 2.05, 3.45, 2.05);
+  // Crisp Cameron County / Boca Chica State Park Informational Sign!
+  const parkSignTex = canvasTex(384, 240, (x, w, h) => {
+    x.fillStyle = '#f8f5ec'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#14532d'; x.fillRect(0, 0, w, 58);
+    x.strokeStyle = '#78350f'; x.lineWidth = 8; x.strokeRect(4, 4, w - 8, h - 8);
+    x.fillStyle = '#fef3c7'; x.font = '900 22px Arial, sans-serif'; x.textAlign = 'center';
+    x.fillText('CAMERON COUNTY · TEXAS PARKS', w / 2, 36);
+    x.fillStyle = '#0f172a'; x.font = '900 26px Arial, sans-serif';
+    x.fillText('BOCA CHICA STATE PARK', w / 2, 98);
+    x.fillStyle = '#334155'; x.font = '700 17px Arial, sans-serif';
+    x.fillText('PROTECT COASTAL DUNES & SEA-OATS', w / 2, 134);
+    x.fillText('KEMP’S RIDLEY SEA TURTLE NESTING AREA', w / 2, 162);
+    x.fillStyle = '#b91c1c'; x.font = '800 17px Arial, sans-serif';
+    x.fillText('STAY OFF DUNES · WATCH FOR CLOSURES', w / 2, 202);
+  }, false);
+  const psG = new THREE.Group();
+  psG.position.set(2.35, 0, 2.38);
+  for (const sx of [-.68, .68]) {
+    const sp = new THREE.Mesh(new THREE.BoxGeometry(.09, 2.15, .09), mats.woodMat);
+    sp.position.set(sx, 1.07, 0); psG.add(sp);
+  }
+  const psFrame = new THREE.Mesh(new THREE.BoxGeometry(1.68, 1.08, .09), mats.woodMat);
+  psFrame.position.set(0, 1.78, 0); psG.add(psFrame);
+  const psFace = new THREE.Mesh(new THREE.PlaneGeometry(1.56, .98), new THREE.MeshBasicMaterial({ map: parkSignTex, side: THREE.DoubleSide }));
+  psFace.position.set(0, 1.78, .052); psG.add(psFace);
+  bWalk.add(psG);
   beachG.add(bWalk);
   root.add(beachG);
+
+  // Layered Coastal Sand Dune Ridge Mounds + Fuller Sea-Oats Coastal Grass Clumps (North & South of open Hwy 4 beach entrance!)
+  const duneSandTex = makeSandDuneTex(canvasTex);
+  duneSandTex.repeat.set(3, 2);
+  const duneSandMat = new THREE.MeshStandardMaterial({ map: duneSandTex, roughness: .94, metalness: 0 });
+  const duneRidgeGeo = new THREE.SphereGeometry(1, 14, 10, 0, Math.PI * 2, 0, Math.PI * .52);
+  const seaOatsBladeGeo = new THREE.ConeGeometry(.24, 1.35, 4);
+  const seaOatsMats = [std(0x6e7844, .92, 0), std(0x8c824e, .92, 0), std(0x556436, .92, 0), std(0xb5a16a, .94, 0)];
+  const makeSeaOatsClump = (sc) => {
+    const cg = new THREE.Group();
+    for (let b = 0; b < 5; b++) {
+      const ba = (b / 5) * Math.PI * 2 + (b % 2) * .35;
+      const blade = new THREE.Mesh(seaOatsBladeGeo, seaOatsMats[b % seaOatsMats.length]);
+      const hSc = sc * (.72 + (b % 3) * .22);
+      blade.scale.set(sc * .68, hSc, sc * .68);
+      blade.position.set(Math.cos(ba) * .22 * sc, hSc * .52, Math.sin(ba) * .22 * sc);
+      blade.rotation.z = Math.cos(ba) * .28;
+      blade.rotation.x = -Math.sin(ba) * .28;
+      cg.add(blade);
+    }
+    return cg;
+  };
+  const duneMounds = [
+    // North coastal dune ridge (well west of beach 4x4s and north of open beach entrance!)
+    [176, 10, 7.5, 11.5, 2.1], [174, 24, 8.2, 13.0, 2.45], [175, 42, 9.0, 15.0, 2.75],
+    [177, 62, 8.5, 16.5, 2.5], [174, 85, 9.5, 18.0, 2.9], [176, 110, 9.0, 17.0, 2.6],
+    // South coastal dune ridge (south of open Highway 4 beach entrance!)
+    [179, -34, 7.8, 11.0, 2.15], [177, -50, 8.8, 14.0, 2.55], [176, -70, 9.2, 16.0, 2.8],
+    [178, -94, 8.6, 17.0, 2.45], [175, -120, 9.8, 19.0, 2.9],
+  ];
+  for (let di = 0; di < duneMounds.length; di++) {
+    const [dx, dy, rx, ry, dh] = duneMounds[di];
+    const gh = packGround(pk, dx, dy);
+    const mound = new THREE.Mesh(duneRidgeGeo, duneSandMat);
+    mound.scale.set(rx, dh * .56, ry);
+    mound.position.set(...W3(dx, dy, gh - .32));
+    root.add(mound);
+    // Cluster 5 swaying sea-oats dune grass tufts crowning each low natural sand ridge!
+    for (let t = 0; t < 5; t++) {
+      const tx = dx + (R() - .5) * rx * 1.15;
+      const ty = dy + (R() - .5) * ry * 1.15;
+      const dFrac = Math.min(1, Math.hypot((tx - dx) / rx, (ty - dy) / ry));
+      const crestH = gh + dh * .56 * Math.sqrt(Math.max(0, 1 - dFrac * dFrac)) - .35;
+      const clump = makeSeaOatsClump(.85 + R() * .65);
+      clump.position.set(...W3(tx, ty, crestH));
+      clump.rotation.y = R() * Math.PI * 2;
+      root.add(clump);
+    }
+  }
 
   // Authentic Boca Chica Beach 4x4 Sand Tire Tracks sweeping off Highway 4 onto the wet Gulf shoreline!
   const trackTex = canvasTex(128, 256, (x, w, h) => {
@@ -562,7 +1430,7 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     root.add(stake);
   }
 
-  // Gradient Turquoise-to-Cobalt Gulf of Mexico Water + Lacy Animated White Surf Waves + Distant Offshore Platforms!
+  // Gradient Turquoise-to-Cobalt Gulf of Mexico Water + Wet-Sand Reflective Swash Zone + Rich Layered White Lacy Sea-Foam Surf Strips!
   const gulfTex = canvasTex(256, 64, (x, w, h) => {
     const g = x.createLinearGradient(0, 0, w, 0);
     g.addColorStop(0, '#4f9aa0');
@@ -582,6 +1450,38 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   gulfPlane.position.set(...W3(330, 0, 0.85));
   root.add(gulfPlane);
 
+  // Wet-Sand Reflective Shoreline Swash Zone glistening right along the Gulf water edge!
+  const swashTex = canvasTex(128, 128, (x, w, h) => {
+    x.clearRect(0, 0, w, h);
+    const g = x.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, 'rgba(138,116,84,0)');
+    g.addColorStop(.24, 'rgba(132,112,82,.72)');
+    g.addColorStop(.58, 'rgba(104,96,76,.88)');
+    g.addColorStop(.86, 'rgba(72,118,120,.58)');
+    g.addColorStop(1, 'rgba(79,154,160,0)');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    // Subtle glistening swash water streaks along wet beach slope
+    x.fillStyle = 'rgba(210,234,240,.14)';
+    for (let sy = 4; sy < h; sy += 16) x.fillRect(w * .32, sy, w * .42, 4);
+  }, true);
+  swashTex.repeat.set(1, 22);
+  const swashPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(15, 880),
+    new THREE.MeshStandardMaterial({
+      map: swashTex,
+      roughness: .18,
+      metalness: .35,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3,
+    })
+  );
+  swashPlane.rotation.x = -Math.PI / 2;
+  swashPlane.position.set(...W3(199.5, 0, 0.91));
+  root.add(swashPlane);
+
   // Dynamic Sunrise / Sunset Golden Specular Shimmer Path glistening across the Gulf of Mexico!
   const shimTex = canvasTex(128, 128, (x, w, h) => {
     const g = x.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2);
@@ -598,26 +1498,49 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   sunShimmer.position.set(...W3(315, -18, 0.94));
   root.add(sunShimmer);
 
-  // Lacy sea-foam surf texture (matches real Boca Chica Beach photo 3121!)
-  const foamTex = canvasTex(64, 256, (x, w, h) => {
+  // Richer Layered White Lacy Sea-Foam Surf Texture (cellular bubbly foam webs + scalloped wave crests!)
+  const foamTex = canvasTex(128, 512, (x, w, h) => {
     x.clearRect(0, 0, w, h);
     const g = x.createLinearGradient(0, 0, w, 0);
     g.addColorStop(0, 'rgba(255,255,255,0)');
-    g.addColorStop(.35, 'rgba(244,252,255,.78)');
-    g.addColorStop(.7, 'rgba(230,248,255,.45)');
+    g.addColorStop(.18, 'rgba(250,254,255,.90)');
+    g.addColorStop(.36, 'rgba(240,250,255,.72)');
+    g.addColorStop(.72, 'rgba(220,244,255,.32)');
     g.addColorStop(1, 'rgba(255,255,255,0)');
     x.fillStyle = g; x.fillRect(0, 0, w, h);
+    // Scalloped frothy leading wave edge + organic lacy foam web cells
+    let s = 5521;
+    const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    for (let i = 0; i < 160; i++) {
+      const fx = 14 + rnd() * (w * .68), fy = rnd() * h, fr = 3 + rnd() * 11;
+      x.strokeStyle = `rgba(255,255,255,${(.28 + rnd() * .55).toFixed(2)})`;
+      x.lineWidth = 1.6 + rnd() * 1.8;
+      x.beginPath(); x.arc(fx, fy, fr, 0, Math.PI * 2); x.stroke();
+    }
+    x.fillStyle = 'rgba(255,255,255,.88)';
+    for (let y = 0; y < h; y += 10) {
+      const waveX = 16 + Math.sin(y * .055) * 8 + Math.cos(y * .13) * 4;
+      x.beginPath(); x.arc(waveX, y, 5 + (y % 4), 0, Math.PI * 2); x.fill();
+    }
   }, true);
-  foamTex.repeat.set(1, 36);
+  foamTex.repeat.set(1, 24);
   const surfStrips = [];
-  for (let i = 0; i < 4; i++) {
+  const surfConfigs = [
+    { x: 201.5, w: 6.2, op: .78, z: .95, ph: 0 },
+    { x: 206.5, w: 7.4, op: .68, z: .965, ph: 1.15 },
+    { x: 213.0, w: 6.4, op: .58, z: .98, ph: 2.35 },
+    { x: 220.0, w: 5.8, op: .48, z: .995, ph: 3.55 },
+    { x: 227.5, w: 5.0, op: .38, z: 1.01, ph: 4.7 },
+    { x: 235.5, w: 4.4, op: .28, z: 1.025, ph: 5.85 },
+  ];
+  for (const sc of surfConfigs) {
     const surf = new THREE.Mesh(
-      new THREE.PlaneGeometry(6.8 - i * 1.1, 820),
-      new THREE.MeshBasicMaterial({ map: foamTex, transparent: true, opacity: .62 - i * .12, depthWrite: false })
+      new THREE.PlaneGeometry(sc.w, 840),
+      new THREE.MeshBasicMaterial({ map: foamTex, transparent: true, opacity: sc.op, depthWrite: false })
     );
     surf.rotation.x = -Math.PI / 2;
-    surf.position.set(...W3(203 + i * 7.5, 0, 0.96 + i * .02));
-    surf.userData = { baseX: 203 + i * 7.5, ph: i * 1.75 };
+    surf.position.set(...W3(sc.x, 0, sc.z));
+    surf.userData = { baseX: sc.x, ph: sc.ph };
     root.add(surf); surfStrips.push(surf);
   }
 
@@ -633,20 +1556,105 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     root.add(slG);
   }
 
-  // Two distant offshore Gulf of Mexico platforms + Slow-Moving Offshore Cargo Tanker Ship on the eastern horizon!
-  for (const [rx, ry] of [[425, 110], [440, -145]]) {
+  // Upgraded Offshore Gulf of Mexico Gas Platforms: Steel Lattice Jacket Legs, Helideck Pad, Derrick Tower, Red Beacon & Orange Gas Flare!
+  const heliPadTex = makeHelideckTex(canvasTex);
+  const heliPadMat = new THREE.MeshStandardMaterial({ map: heliPadTex, roughness: .65, metalness: .15 });
+  const flareCoreMat = new THREE.MeshBasicMaterial({ color: 0xffb703 });
+  const flareOuterMat = new THREE.MeshBasicMaterial({ color: 0xff5a00, transparent: true, opacity: .82 });
+  const redBeaconMat = new THREE.MeshBasicMaterial({ color: 0xff2d20 });
+  const flareGlowTex = canvasTex(64, 64, (x, w, h) => {
+    const g = x.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
+    g.addColorStop(0, 'rgba(255,190,64,.95)');
+    g.addColorStop(.45, 'rgba(255,96,16,.55)');
+    g.addColorStop(1, 'rgba(255,64,0,0)');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+  }, false);
+  const redGlowTex = canvasTex(64, 64, (x, w, h) => {
+    const g = x.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
+    g.addColorStop(0, 'rgba(255,64,48,.95)');
+    g.addColorStop(.5, 'rgba(255,32,24,.45)');
+    g.addColorStop(1, 'rgba(255,0,0,0)');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+  }, false);
+  for (const [rx, ry, yaw] of [[425, 110, .35], [440, -145, -.42]]) {
     const rig = new THREE.Group();
     rig.position.set(...W3(rx, ry, 0.85));
-    for (const [lx, lz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(.35, .4, 14, 6), mats.darkSteel);
-      leg.position.set(lx, 7, lz); rig.add(leg);
+    rig.rotation.y = yaw;
+    // Steel lattice jacket legs (4 battered corner legs + horizontal girts + X-bracing diagonals + yellow splash-zone bumpers)
+    const corners = [[-5.2, -5.2], [5.2, -5.2], [-5.2, 5.2], [5.2, 5.2]];
+    for (const [lx, lz] of corners) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(.42, .56, 15.2, 8), mats.darkSteel);
+      leg.position.set(lx * .92, 7.4, lz * .92);
+      leg.rotation.z = lx > 0 ? .08 : -.08;
+      leg.rotation.x = lz > 0 ? -.08 : .08;
+      rig.add(leg);
+      const bumper = new THREE.Mesh(new THREE.CylinderGeometry(.58, .58, 2.2, 8), mats.yellowMat);
+      bumper.position.set(lx * .98, 1.3, lz * .98); rig.add(bumper);
     }
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(12, 3.2, 12), mats.greyTankMat);
-    deck.position.y = 14.5; rig.add(deck);
-    const derrick = new THREE.Mesh(new THREE.ConeGeometry(2.2, 16, 4), mats.darkSteel);
-    derrick.position.y = 24; rig.add(derrick);
-    const lit = new THREE.Mesh(new THREE.SphereGeometry(.7, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
-    lit.position.y = 32.5; rig.add(lit);
+    for (const gy of [4.2, 9.6]) {
+      for (const sgn of [-1, 1]) {
+        const gX = new THREE.Mesh(new THREE.BoxGeometry(9.6, .28, .28), mats.darkSteel);
+        gX.position.set(0, gy, sgn * 4.7); rig.add(gX);
+        const gZ = new THREE.Mesh(new THREE.BoxGeometry(.28, .28, 9.6), mats.darkSteel);
+        gZ.position.set(sgn * 4.7, gy, 0); rig.add(gZ);
+      }
+    }
+    // Criss-cross diagonal lattice jacket X-braces on all 4 faces
+    const diagGeo = new THREE.BoxGeometry(10.8, .22, .22);
+    for (const sgn of [-1, 1]) {
+      for (const tilt of [.52, -.52]) {
+        const dFB = new THREE.Mesh(diagGeo, mats.towerSteel);
+        dFB.position.set(0, 6.9, sgn * 4.7); dFB.rotation.z = tilt; rig.add(dFB);
+        const dLR = new THREE.Mesh(diagGeo, mats.towerSteel);
+        dLR.position.set(sgn * 4.7, 6.9, 0); dLR.rotation.y = Math.PI / 2; dLR.rotation.z = tilt; rig.add(dLR);
+      }
+    }
+    // Multi-level production decks (cellar deck + main deck + crew quarters module + gas separator drums + yellow crane)
+    const cellarDeck = new THREE.Mesh(new THREE.BoxGeometry(13.8, 1.4, 13.8), mats.darkSteel);
+    cellarDeck.position.y = 14.2; rig.add(cellarDeck);
+    const mainDeck = new THREE.Mesh(new THREE.BoxGeometry(15.2, 2.2, 14.8), mats.greyTankMat);
+    mainDeck.position.y = 16.6; rig.add(mainDeck);
+    const quarters = new THREE.Mesh(new THREE.BoxGeometry(5.6, 4.4, 6.4), mats.whiteTankMat);
+    quarters.position.set(-4.0, 19.9, 3.2); rig.add(quarters);
+    const sepTank = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 6.2, 10), mats.whiteTankMat);
+    sepTank.rotation.z = Math.PI / 2; sepTank.position.set(3.2, 19.0, 3.8); rig.add(sepTank);
+    const cranePed = new THREE.Mesh(new THREE.CylinderGeometry(.55, .65, 3.4, 8), mats.yellowMat);
+    cranePed.position.set(5.4, 19.4, -4.6); rig.add(cranePed);
+    const craneBoom = new THREE.Mesh(new THREE.BoxGeometry(9.5, .45, .45), mats.yellowMat);
+    craneBoom.position.set(9.2, 22.8, -4.6); craneBoom.rotation.z = .42; rig.add(craneBoom);
+    // Cantilevered octagonal Helideck pad with painted yellow circle + white H!
+    const hSupport = new THREE.Mesh(new THREE.BoxGeometry(6.2, .45, 5.2), mats.darkSteel);
+    hSupport.position.set(-9.4, 21.4, 3.2); hSupport.rotation.z = -.24; rig.add(hSupport);
+    const helideck = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.4, .45, 8), heliPadMat);
+    helideck.position.set(-11.4, 22.4, 3.2); rig.add(helideck);
+    // Open steel lattice Derrick Tower + crown block + glowing red aviation warning beacon!
+    for (const [dx, dz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) {
+      const dLeg = new THREE.Mesh(new THREE.CylinderGeometry(.14, .24, 17.5, 6), mats.towerSteel);
+      dLeg.position.set(dx * .72, 26.2, dz * .72 - 1.2);
+      dLeg.rotation.z = dx > 0 ? .07 : -.07;
+      dLeg.rotation.x = dz > 0 ? -.07 : .07;
+      rig.add(dLeg);
+    }
+    for (const dy of [21.5, 25.5, 29.5, 33.5]) {
+      const w = 3.2 - (dy - 17.7) * .09;
+      const gBox = new THREE.Mesh(new THREE.BoxGeometry(w, .22, w), mats.darkSteel);
+      gBox.position.set(0, dy, -1.2); rig.add(gBox);
+    }
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(.68, 8, 8), redBeaconMat);
+    beacon.position.set(0, 35.6, -1.2); rig.add(beacon);
+    const beaconHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: redGlowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    beaconHalo.position.set(0, 35.6, -1.2); beaconHalo.scale.set(5.5, 5.5, 1); rig.add(beaconHalo);
+    // Cantilevered offshore Gas Flare Boom + Glowing Orange Gas Flare!
+    const flareBoom = new THREE.Mesh(new THREE.BoxGeometry(16.5, .42, .42), mats.darkSteel);
+    flareBoom.position.set(12.2, 21.8, 3.6); flareBoom.rotation.z = .44; rig.add(flareBoom);
+    const flareTip = new THREE.Mesh(new THREE.CylinderGeometry(.22, .28, 2.2, 8), mats.darkSteel);
+    flareTip.position.set(19.6, 26.2, 3.6); rig.add(flareTip);
+    const flareOuter = new THREE.Mesh(new THREE.ConeGeometry(1.45, 4.6, 8), flareOuterMat);
+    flareOuter.position.set(19.8, 29.4, 3.6); flareOuter.rotation.z = -.18; rig.add(flareOuter);
+    const flareCore = new THREE.Mesh(new THREE.ConeGeometry(.75, 2.8, 8), flareCoreMat);
+    flareCore.position.set(19.7, 28.6, 3.6); flareCore.rotation.z = -.16; rig.add(flareCore);
+    const flareHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: flareGlowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    flareHalo.position.set(19.8, 29.4, 3.6); flareHalo.scale.set(11.5, 11.5, 1); rig.add(flareHalo);
     root.add(rig);
   }
   const tankerG = new THREE.Group();
@@ -659,12 +1667,11 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   root.add(tankerG);
 
   // -------------------------------------------------------------------------
-  // 7. DENSE BOCA CHICA COASTAL SCRUB BRUSH & SEA-OATS DUNE GRASS TUFTS
+  // 7. DENSE BOCA CHICA COASTAL SCRUB BRUSH & FULLER SEA-OATS DUNE GRASS TUFTS
   // -------------------------------------------------------------------------
   const scrubCols = [0x4c5434, 0x5c5838, 0x3f4c2c, 0x6c6240, 0x7d7648];
   const scrubMats = scrubCols.map(c => std(c, .95, 0));
   const scrubGeo = new THREE.DodecahedronGeometry(1.0, 0);
-  const tuftGeo = new THREE.ConeGeometry(.55, 1.45, 5);
   const scrubCount = api.LOWMEM ? 115 : 210;
   for (let i = 0; i < scrubCount; i++) {
     const sx = -245 + R() * 435, sy = -225 + R() * 440;
@@ -674,16 +1681,18 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     const sh = packGround(pk, sx, sy);
     if (sh < 1.55) continue;
     const isTuft = i % 3 === 0;
-    const m = new THREE.Mesh(isTuft ? tuftGeo : scrubGeo, scrubMats[i % scrubMats.length]);
     const sc = .6 + R() * 1.45;
     if (isTuft) {
-      m.scale.set(sc * .9, sc * .85, sc * .9);
-      m.position.set(...W3(sx, sy, sh + sc * .55));
+      const clump = makeSeaOatsClump(sc * .85);
+      clump.position.set(...W3(sx, sy, sh));
+      clump.rotation.y = R() * Math.PI * 2;
+      root.add(clump);
     } else {
+      const m = new THREE.Mesh(scrubGeo, scrubMats[i % scrubMats.length]);
       m.scale.set(sc * 1.4, sc * .52, sc * 1.3);
       m.position.set(...W3(sx, sy, sh + sc * .22));
+      root.add(m);
     }
-    root.add(m);
   }
 
   // -------------------------------------------------------------------------
@@ -715,7 +1724,7 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     root.add(gg); gulls.push(gg);
   }
 
-  // Solid Environment Colliders (berms, security fences, jersey barriers, guardrail, poles, Launch Control wall/console, dishes, masts, village Airstreams)
+  // Solid Environment Colliders (berms, security fences, jersey barriers, W-beam guardrails, poles, VMS checkpoint, NSF media row, dishes, masts, village Airstreams & bungalows, beach boardwalk & snow-fences)
   const envColliders = [];
   const addOBB = (cx, cy, ry, lx0, lx1, lz0, lz1, h = 4, extra = {}) => envColliders.push({ kind: 'obb', cx, cy, ry, lx0, lx1, lz0, lz1, h, ...extra });
   const addCirc = (x, y, r, h = 6) => envColliders.push({ kind: 'circ', x, y, r, h });
@@ -723,35 +1732,36 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   for (const [bx, by, len, ry] of [[-12, -14, 72, .16], [78, 12, 86, .34]]) addOBB(bx, by, ry, -len / 2, len / 2, -4.4, 4.4, 3.2);
   // Security perimeter chain-link fences (closes ENTIRE Orbital Launch Site perimeter north of Highway 4!)
   for (const [fx, fy, flen, fry] of fenceSegs) addOBB(fx, fy, fry, -flen / 2, flen / 2, -.45, .45, 2.9);
-  // Continuous north-side concrete jersey barriers & south-side Hwy 4 steel guardrail
+  // Continuous north-side concrete jersey barriers & south-side Hwy 4 W-beam steel guardrails
   addOBB(-69.2, -57.8, .24, -44.2, 44.2, -.55, .55, 1.1);
   addOBB(42, -59, .24, -44.2, 44.2, -.45, .45, 1.1);
-  // Roadblock gate pillar + dynamic gate bar (solid ONLY when closed during launch!)
-  addOBB(-46, -63, .28, -.55, .55, -.55, .55, 2.0);
-  addOBB(-46, -63, .28, -2.9, -1.9, -2.1, -1.1, 4.0);
+  addOBB(-182, -117.4, .297, -23.4, 23.4, -.45, .45, 1.1);
+  // Roadblock checkpoint gate pillar + safety bollards + solar VMS trailer + dynamic gate bar (solid ONLY when closed during launch!)
+  addOBB(-46, -63, .28, -.82, .82, -.70, .70, 2.0);
+  addOBB(-46, -63, .28, -4.3, -1.1, -3.5, -.8, 4.5);
   addOBB(-46, -63, .28, 0, 7.4, -.35, .35, 1.8, { gateClosedOnly: true });
   // Utility power poles, Highway 4 LED streetlights & TxDOT highway signs
-  for (const [px, py] of poleCoords) addCirc(px, py, .35, 7.4);
+  for (const [px, py] of poleCoords) addCirc(px, py, .35, 7.8);
   for (const [lx, ly] of [[-158, -98], [-108, -82], [-84, -76], [-58, -68]]) addCirc(lx, ly, .35, 7.6);
   for (const rs of roadSigns) addOBB(rs.x, rs.y, rs.ry, -1.35, 1.35, -.35, .35, 2.8);
-  // NSF Media Tripod Strip & Launch-Day Spectators (blocks driving over photographers!)
-  addOBB(-88, -106, 0, -3.4, 6.2, -1.2, 1.7, 2.0);
-  // Telemetry radar dishes + lightning masts + Starbase Village Airstreams, Bungalows & Palms
+  // NSF Media Row (canopy tent, 600mm telephoto tripods, Starlink Gen 3 dish, chairs, cooler & launch-day photographers!)
+  addOBB(-88, -106, 0, -3.5, 6.2, -1.4, 4.4, 2.9);
+  // Telemetry radar dishes + lightning masts + Starbase Village Airstreams, Bungalows (incl. porches & HVAC) & Sabal Palms
   for (const [dx, dz] of [[-5.5, 0], [0, -3.2], [5.8, .6]]) addCirc(-76 + dx, -124 - dz, 1.9, 4.5);
   for (const [lx, ly] of [[-58, -8], [76, -8], [-52, 104], [164, 118]]) addCirc(lx, ly, 1.4, 30);
   for (let i = 0; i < 4; i++) {
-    addOBB(-215 + i * 12, -168 - (i % 2) * 5, 0, -3.9, 3.9, -1.45, 1.45, 2.8);
+    addOBB(-215 + i * 12, -168 - (i % 2) * 5, 0, -4.5, 4.1, -1.5, 2.5, 3.0);
     addCirc(-215 + i * 12 + 4.5, -168 + 3.5, .45, 6.5);
   }
-  for (const [hx, hz] of [[-18, -14], [4, -18], [26, -15]]) addOBB(-215 + hx, -168 - hz, 0, -5.8, 5.8, -4.5, 4.5, 4.6);
-  // Starfactory lawn black pipe rail fence + 7 roadside palm trees
+  for (const [hx, hz] of [[-18, -14], [4, -18], [26, -15]]) addOBB(-215 + hx, -168 - hz, 0, -6.0, 6.6, -4.6, 6.9, 5.6);
+  // Starfactory lawn black pipe rail fence + 7 roadside Sabal palm trees
   addOBB(-264, -116, .27, -59.2, 59.2, -8.5, -7.8, 1.2);
   for (let i = 0; i < 7; i++) addCirc(-310 + i * 15, -120 + i * 4.0, .45, 5.5);
-  // Boca Chica Beach sign, wooden dune overlook deck, dune snow-fences, bollards (keeping Hwy 4 center open to sand!) & parked beach 4x4s
+  // Boca Chica Beach sign, wooden dune overlook boardwalk + park sign, dune snow-fences, bollards (keeping Hwy 4 center open to sand!) & parked beach 4x4s
   const beachRy = -Math.PI / 2 + .22;
   addOBB(176, -12, beachRy, -1.7, 1.7, -.35, .35, 2.8);
-  addOBB(176, -12, beachRy, -14.2, -6.8, -6.8, -2.2, 1.8);
-  for (const [fx, fz] of [[18, -8], [-18, -8], [34, -14], [-34, -14]]) addOBB(176, -12, beachRy, fx - 7.1, fx + 7.1, fz - .35, fz + .35, 1.2);
+  addOBB(176, -12, beachRy, -14.3, -6.7, -6.9, -1.2, 2.2);
+  for (const [fx, fz] of snowFenceSegs) addOBB(176, -12, beachRy, fx - 7.1, fx + 7.1, fz - .35, fz + .35, 1.3);
   for (let i = -6; i <= 6; i++) {
     if (Math.abs(i) < 3) continue;
     addOBB(176, -12, beachRy, i * 4.2 - .25, i * 4.2 + .25, -2.75, -2.25, 1.2);

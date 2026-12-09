@@ -97,9 +97,10 @@ const S = {
   dustIdx: 0,
   dustT: 0,
   lastMonTxt: '',
-  // Synthesized WebAudio broadband rocket roar engine
+  // Synthesized WebAudio broadband rocket roar & methalox crackle engine
   audioCtx: null,
   noiseBuf: null,
+  crackleBuf: null,
   gateBar: null,
   ledIdle: null,
   ledWarn: null,
@@ -131,14 +132,21 @@ const S = {
   wcShAlt: null,
   wcLox: null,
   wcCh4: null,
+  wcShLoxPct: null,
+  wcShCh4Pct: null,
+  wcShEngTxt: null,
   wcSsSpeed: null,
   wcSsAlt: null,
   wcSsLox: null,
   wcSsCh4: null,
+  wcSsLoxPct: null,
+  wcSsCh4Pct: null,
+  wcSsEngTxt: null,
   wcDots: [],
   wcShipDots: [],
   wcSteps: [],
   wcArcDot: null,
+  wcArcFill: null,
   wcCtrlRow: null,
   wcResetBtn: null,
   wcCamBtn: null,
@@ -153,6 +161,9 @@ const S = {
   shipVelKmh: 0,
   lastBeep: 99,
   sonicBoomDone: false,
+  sonicBoom2T: -1,
+  clampAudioDone: false,
+  rcsAudioT: 0,
   rumbleT: 0,
   api: null,
 };
@@ -166,8 +177,9 @@ function getNoiseAudio() {
     }
     if (S.audioCtx.state === 'suspended') S.audioCtx.resume().catch(() => {});
     if (!S.noiseBuf) {
-      const len = S.audioCtx.sampleRate * 2;
-      const buf = S.audioCtx.createBuffer(1, len, S.audioCtx.sampleRate);
+      const sr = S.audioCtx.sampleRate;
+      const len = sr * 2;
+      const buf = S.audioCtx.createBuffer(1, len, sr);
       const data = buf.getChannelData(0);
       let b0 = 0, b1 = 0, b2 = 0;
       for (let i = 0; i < len; i++) {
@@ -178,47 +190,240 @@ function getNoiseAudio() {
         data[i] = (b0 + b1 + b2 + w * .1848) * .18; // authentic broadband pink/brown Raptor roar!
       }
       S.noiseBuf = buf;
+      // Supersonic methalox shock-cell crackle impulse buffer (asymmetric sharp N-wave spikes)
+      const cBuf = S.audioCtx.createBuffer(1, len, sr);
+      const cData = cBuf.getChannelData(0);
+      let env = 0;
+      for (let i = 0; i < len; i++) {
+        const r = Math.random();
+        if (r > 0.991) env = (Math.random() > 0.35 ? 1 : -0.75) * (0.45 + Math.random() * 0.55);
+        else env *= 0.86;
+        cData[i] = Math.max(-0.95, Math.min(0.95, env + (Math.random() * 2 - 1) * 0.08));
+      }
+      S.crackleBuf = cBuf;
     }
-    return { ctx: S.audioCtx, buf: S.noiseBuf };
+    return { ctx: S.audioCtx, buf: S.noiseBuf, crackle: S.crackleBuf };
   } catch { return null; }
 }
 
-function playRaptorRoar(dur = .45, vol = .12, freq = 240) {
+function playRaptorRoar(dur = .45, vol = .12, freq = 240, crackleK = .26, whineK = .065) {
   const a = getNoiseAudio();
   if (!a) return;
   try {
-    const src = a.ctx.createBufferSource(); src.buffer = a.buf;
-    const flt = a.ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = freq;
-    const gn = a.ctx.createGain();
-    const now = a.ctx.currentTime;
+    const ctx = a.ctx;
+    const now = ctx.currentTime;
+    const off = Math.random() * 1.1;
+    // 1. Broadband low-frequency methalox exhaust thunder
+    const src = ctx.createBufferSource(); src.buffer = a.buf;
+    const flt = ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = freq;
+    const gn = ctx.createGain();
     gn.gain.setValueAtTime(.001, now);
-    gn.gain.linearRampToValueAtTime(vol, now + .06);
+    gn.gain.linearRampToValueAtTime(vol, now + .055);
     gn.gain.exponentialRampToValueAtTime(.001, now + dur);
-    src.connect(flt).connect(gn).connect(a.ctx.destination);
-    src.start(now); src.stop(now + dur + .02);
+    src.connect(flt).connect(gn).connect(ctx.destination);
+    src.start(now, off); src.stop(now + dur + .02);
+
+    // 2. Authentic supersonic Raptor acoustic crackle (shock-cell N-wave snap texture)
+    if (crackleK > 0 && a.crackle) {
+      const cSrc = ctx.createBufferSource(); cSrc.buffer = a.crackle;
+      const cFlt = ctx.createBiquadFilter(); cFlt.type = 'bandpass';
+      cFlt.frequency.value = 1850 + Math.random() * 750; cFlt.Q.value = .85;
+      const cGn = ctx.createGain();
+      const cVol = Math.min(.065, vol * crackleK);
+      cGn.gain.setValueAtTime(.0005, now);
+      cGn.gain.linearRampToValueAtTime(cVol, now + .035);
+      cGn.gain.exponentialRampToValueAtTime(.0005, now + dur);
+      cSrc.connect(cFlt).connect(cGn).connect(ctx.destination);
+      cSrc.start(now, Math.random() * 1.1); cSrc.stop(now + dur + .02);
+    }
+
+    // 3. Subtle Raptor turbopump harmonic turbine whine (dual detuned high-pressure harmonics)
+    if (whineK > 0) {
+      const wVol = Math.min(.022, vol * whineK);
+      const baseHz = 490 + freq * .42 + (Math.random() - .5) * 24;
+      for (const [mult, type, scale] of [[1.0, 'triangle', 1.0], [2.015, 'sine', 0.45]]) {
+        const osc = ctx.createOscillator();
+        osc.type = type;
+        osc.frequency.setValueAtTime(baseHz * mult, now);
+        osc.frequency.exponentialRampToValueAtTime(baseHz * mult * 0.94, now + dur);
+        const wGn = ctx.createGain();
+        wGn.gain.setValueAtTime(.0003, now);
+        wGn.gain.linearRampToValueAtTime(wVol * scale, now + .05);
+        wGn.gain.exponentialRampToValueAtTime(.0003, now + dur);
+        osc.connect(wGn).connect(ctx.destination);
+        osc.start(now); osc.stop(now + dur + .02);
+      }
+    }
   } catch {}
 }
 
 function playSonicBoom() {
-  // Iconic Starship double N-wave sonic boom crack + rolling Gulf thunder echo!
-  playRaptorRoar(.55, .28, 160);
-  setTimeout(() => playRaptorRoar(.75, .24, 120), 135);
-}
-
-function playWaterDeluge(dur = .55, vol = .09) {
-  // High-pressure OLM A water-cooled steel plate deluge rush (bandpass foaming spray hiss!)
+  // Iconic Starship double N-wave sonic boom crack (aft + forward shockwaves 125 ms apart) + rolling Gulf thunder!
   const a = getNoiseAudio();
   if (!a) return;
   try {
-    const src = a.ctx.createBufferSource(); src.buffer = a.buf;
-    const flt = a.ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 1150; flt.Q.value = .65;
-    const gn = a.ctx.createGain();
-    const now = a.ctx.currentTime;
+    const ctx = a.ctx;
+    const now = ctx.currentTime;
+    const triggerWave = (t0, peakVol, crackHz, subHz, tailDur) => {
+      // Crisp N-wave supersonic crack transient
+      const cSrc = ctx.createBufferSource(); cSrc.buffer = a.crackle || a.buf;
+      const cFlt = ctx.createBiquadFilter(); cFlt.type = 'bandpass'; cFlt.frequency.value = crackHz; cFlt.Q.value = .65;
+      const cGn = ctx.createGain();
+      cGn.gain.setValueAtTime(.001, t0);
+      cGn.gain.linearRampToValueAtTime(peakVol * .62, t0 + .008);
+      cGn.gain.exponentialRampToValueAtTime(.001, t0 + .16);
+      cSrc.connect(cFlt).connect(cGn).connect(ctx.destination);
+      cSrc.start(t0, Math.random() * .8); cSrc.stop(t0 + .18);
+
+      // Deep sub-bass overpressure punch
+      const sub = ctx.createOscillator(); sub.type = 'sine';
+      sub.frequency.setValueAtTime(subHz, t0);
+      sub.frequency.exponentialRampToValueAtTime(28, t0 + .22);
+      const sGn = ctx.createGain();
+      sGn.gain.setValueAtTime(.001, t0);
+      sGn.gain.linearRampToValueAtTime(peakVol * .48, t0 + .012);
+      sGn.gain.exponentialRampToValueAtTime(.001, t0 + .26);
+      sub.connect(sGn).connect(ctx.destination);
+      sub.start(t0); sub.stop(t0 + .28);
+
+      // Rolling Gulf coastal thunder echo tail
+      const rSrc = ctx.createBufferSource(); rSrc.buffer = a.buf;
+      const rFlt = ctx.createBiquadFilter(); rFlt.type = 'lowpass';
+      rFlt.frequency.setValueAtTime(210, t0);
+      rFlt.frequency.exponentialRampToValueAtTime(85, t0 + tailDur);
+      const rGn = ctx.createGain();
+      rGn.gain.setValueAtTime(.001, t0);
+      rGn.gain.linearRampToValueAtTime(peakVol, t0 + .022);
+      rGn.gain.exponentialRampToValueAtTime(.001, t0 + tailDur);
+      rSrc.connect(rFlt).connect(rGn).connect(ctx.destination);
+      rSrc.start(t0, Math.random() * .8); rSrc.stop(t0 + tailDur + .03);
+    };
+    triggerWave(now, .24, 1150, 92, .62);
+    triggerWave(now + .128, .21, 920, 76, .88);
+  } catch {}
+}
+
+function playWaterDeluge(dur = .55, vol = .09, heat = 0) {
+  // High-pressure OLM A 350,000-gallon steel-plate water deluge rush (dual-band foaming spray + steam hiss!)
+  const a = getNoiseAudio();
+  if (!a) return;
+  try {
+    const ctx = a.ctx;
+    const now = ctx.currentTime;
+    const off = Math.random() * 1.1;
+    const src = ctx.createBufferSource(); src.buffer = a.buf;
+    const flt = ctx.createBiquadFilter(); flt.type = 'bandpass';
+    flt.frequency.value = 1080 + heat * 460; flt.Q.value = .58;
+    const gn = ctx.createGain();
     gn.gain.setValueAtTime(.001, now);
-    gn.gain.linearRampToValueAtTime(vol, now + .07);
+    gn.gain.linearRampToValueAtTime(vol, now + .065);
     gn.gain.exponentialRampToValueAtTime(.001, now + dur);
-    src.connect(flt).connect(gn).connect(a.ctx.destination);
-    src.start(now); src.stop(now + dur + .02);
+    src.connect(flt).connect(gn).connect(ctx.destination);
+    src.start(now, off); src.stop(now + dur + .02);
+
+    // High-pressure aerated water-curtain foam hiss layer
+    const hSrc = ctx.createBufferSource(); hSrc.buffer = a.buf;
+    const hFlt = ctx.createBiquadFilter(); hFlt.type = 'highpass'; hFlt.frequency.value = 2400;
+    const hGn = ctx.createGain();
+    hGn.gain.setValueAtTime(.0005, now);
+    hGn.gain.linearRampToValueAtTime(vol * (.34 + heat * .24), now + .05);
+    hGn.gain.exponentialRampToValueAtTime(.0005, now + dur);
+    hSrc.connect(hFlt).connect(hGn).connect(ctx.destination);
+    hSrc.start(now, (off + .4) % 1.4); hSrc.stop(now + dur + .02);
+  } catch {}
+}
+
+function playRcsPuff(dur = .14, vol = .034) {
+  // Crisp cold-gas Nitrogen RCS attitude-control thruster hiss
+  const a = getNoiseAudio();
+  if (!a) return;
+  try {
+    const ctx = a.ctx;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource(); src.buffer = a.buf;
+    const flt = ctx.createBiquadFilter(); flt.type = 'highpass'; flt.frequency.value = 2900;
+    const gn = ctx.createGain();
+    gn.gain.setValueAtTime(.0005, now);
+    gn.gain.linearRampToValueAtTime(vol, now + .012);
+    gn.gain.exponentialRampToValueAtTime(.0005, now + dur);
+    src.connect(flt).connect(gn).connect(ctx.destination);
+    src.start(now, Math.random() * 1.2); src.stop(now + dur + .02);
+  } catch {}
+}
+
+function playHydraulicClamp(onContact = false) {
+  // Subtle Mechazilla hydraulic chopstick actuator sweep + crisp steel-on-steel catch-pin contact tone!
+  const a = getNoiseAudio();
+  if (!a) return;
+  try {
+    const ctx = a.ctx;
+    const now = ctx.currentTime;
+    if (!onContact) {
+      // Smooth pressurized hydraulic closing hum as chopsticks swing parallel
+      const osc = ctx.createOscillator(); osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(165, now);
+      osc.frequency.exponentialRampToValueAtTime(118, now + .85);
+      const flt = ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 340;
+      const gn = ctx.createGain();
+      gn.gain.setValueAtTime(.0005, now);
+      gn.gain.linearRampToValueAtTime(.032, now + .14);
+      gn.gain.exponentialRampToValueAtTime(.0005, now + .88);
+      osc.connect(flt).connect(gn).connect(ctx.destination);
+      osc.start(now); osc.stop(now + .92);
+    } else {
+      // Synchronized metallic catch-pin impact thud + damped steel rail resonance + hydraulic cushion lock
+      const thud = ctx.createOscillator(); thud.type = 'triangle';
+      thud.frequency.setValueAtTime(142, now);
+      thud.frequency.exponentialRampToValueAtTime(42, now + .28);
+      const tGn = ctx.createGain();
+      tGn.gain.setValueAtTime(.001, now);
+      tGn.gain.linearRampToValueAtTime(.11, now + .008);
+      tGn.gain.exponentialRampToValueAtTime(.001, now + .32);
+      thud.connect(tGn).connect(ctx.destination);
+      thud.start(now); thud.stop(now + .34);
+
+      for (const [hz, dur, g] of [[412, .22, .034], [618, .18, .024], [886, .14, .016]]) {
+        const ring = ctx.createOscillator(); ring.type = 'sine';
+        ring.frequency.setValueAtTime(hz, now);
+        ring.frequency.exponentialRampToValueAtTime(hz * .97, now + dur);
+        const rGn = ctx.createGain();
+        rGn.gain.setValueAtTime(.0005, now);
+        rGn.gain.linearRampToValueAtTime(g, now + .006);
+        rGn.gain.exponentialRampToValueAtTime(.0005, now + dur);
+        ring.connect(rGn).connect(ctx.destination);
+        ring.start(now); ring.stop(now + dur + .02);
+      }
+      // Pressurized hydraulic snubber hiss on cushion dip
+      const hSrc = ctx.createBufferSource(); hSrc.buffer = a.buf;
+      const hFlt = ctx.createBiquadFilter(); hFlt.type = 'bandpass'; hFlt.frequency.value = 680; hFlt.Q.value = 1.1;
+      const hGn = ctx.createGain();
+      hGn.gain.setValueAtTime(.0005, now + .04);
+      hGn.gain.linearRampToValueAtTime(.048, now + .12);
+      hGn.gain.exponentialRampToValueAtTime(.0005, now + .95);
+      hSrc.connect(hFlt).connect(hGn).connect(ctx.destination);
+      hSrc.start(now + .04, Math.random() * .8); hSrc.stop(now + .98);
+    }
+  } catch {}
+}
+
+function playOceanSurf(dur = 2.6, vol = .028) {
+  // Smooth coastal Gulf of Mexico rolling surf wash (no crackle/whine!)
+  const a = getNoiseAudio();
+  if (!a) return;
+  try {
+    const ctx = a.ctx;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource(); src.buffer = a.buf;
+    const flt = ctx.createBiquadFilter(); flt.type = 'lowpass';
+    flt.frequency.setValueAtTime(210, now);
+    flt.frequency.linearRampToValueAtTime(420, now + dur * .38);
+    flt.frequency.exponentialRampToValueAtTime(175, now + dur);
+    const gn = ctx.createGain();
+    gn.gain.setValueAtTime(.0005, now);
+    gn.gain.linearRampToValueAtTime(vol, now + dur * .35);
+    gn.gain.exponentialRampToValueAtTime(.0005, now + dur);
+    src.connect(flt).connect(gn).connect(ctx.destination);
+    src.start(now, Math.random() * .6); src.stop(now + dur + .03);
   } catch {}
 }
 
@@ -357,6 +562,7 @@ function updateWebcast(opts) {
     shLox = 99,
     shCh4 = 99,
     shLit = 0,
+    shThrottle = 1.0,
     ssSpeed = 0,
     ssAltM = 0,
     ssLox = 100,
@@ -368,35 +574,84 @@ function updateWebcast(opts) {
 
   if (S.wcClock) S.wcClock.textContent = fmtMissionClock(clockSec);
   if (S.wcPhase) S.wcPhase.textContent = String(phase).toUpperCase();
-  if (S.wcShSpeed) S.wcShSpeed.textContent = String(Math.max(0, Math.round(shSpeed))).padStart(4, ' ');
-  if (S.wcShAlt) S.wcShAlt.textContent = shAltM >= 1000 ? `${(shAltM / 1000).toFixed(2)} KM` : `${Math.max(0, Math.round(shAltM))} M`;
-  if (S.wcLox) S.wcLox.style.width = `${Math.max(2, Math.min(100, shLox))}%`;
-  if (S.wcCh4) S.wcCh4.style.width = `${Math.max(2, Math.min(100, shCh4))}%`;
 
-  if (S.wcSsSpeed) S.wcSsSpeed.textContent = String(Math.max(0, Math.round(ssSpeed))).padStart(4, ' ');
-  if (S.wcSsAlt) S.wcSsAlt.textContent = ssAltM >= 1000 ? `${(ssAltM / 1000).toFixed(2)} KM` : `${Math.max(0, Math.round(ssAltM))} M`;
-  if (S.wcSsLox) S.wcSsLox.style.width = `${Math.max(2, Math.min(100, ssLox))}%`;
-  if (S.wcSsCh4) S.wcSsCh4.style.width = `${Math.max(2, Math.min(100, ssCh4))}%`;
+  // Authentic SpaceX Flight 5/6/7/8 uppercase tabular-nums monospace telemetry (SPEED KM/H & ALTITUDE KM)
+  const fmtAlt = m => {
+    const km = Math.max(0, m) / 1000;
+    return km >= 10 ? km.toFixed(1) : km.toFixed(2);
+  };
+  if (S.wcShSpeed) S.wcShSpeed.textContent = String(Math.max(0, Math.round(shSpeed))).padStart(5, ' ');
+  if (S.wcShAlt) S.wcShAlt.textContent = fmtAlt(shAltM);
+  const shLoxPct = Math.max(2, Math.min(100, shLox));
+  const shCh4Pct = Math.max(2, Math.min(100, shCh4));
+  if (S.wcLox) S.wcLox.style.width = `${shLoxPct}%`;
+  if (S.wcCh4) S.wcCh4.style.width = `${shCh4Pct}%`;
+  if (S.wcShLoxPct) S.wcShLoxPct.textContent = `${Math.round(shLoxPct)}%`;
+  if (S.wcShCh4Pct) S.wcShCh4Pct.textContent = `${Math.round(shCh4Pct)}%`;
+  if (S.wcShEngTxt) S.wcShEngTxt.textContent = shLit > 0 ? `${shLit}/33 LIT` : 'B14';
 
-  // Real SpaceX webcast engine styling: crisp bright white/cyan when burning, warm amber on 3-engine hover, dim slate when shut down!
+  if (S.wcSsSpeed) S.wcSsSpeed.textContent = String(Math.max(0, Math.round(ssSpeed))).padStart(5, ' ');
+  if (S.wcSsAlt) S.wcSsAlt.textContent = fmtAlt(ssAltM);
+  const ssLoxPct = Math.max(2, Math.min(100, ssLox));
+  const ssCh4Pct = Math.max(2, Math.min(100, ssCh4));
+  if (S.wcSsLox) S.wcSsLox.style.width = `${ssLoxPct}%`;
+  if (S.wcSsCh4) S.wcSsCh4.style.width = `${ssCh4Pct}%`;
+  if (S.wcSsLoxPct) S.wcSsLoxPct.textContent = `${Math.round(ssLoxPct)}%`;
+  if (S.wcSsCh4Pct) S.wcSsCh4Pct.textContent = `${Math.round(ssCh4Pct)}%`;
+  if (S.wcSsEngTxt) S.wcSsEngTxt.textContent = ssLit > 0 ? `${ssLit}/6 LIT` : 'S34';
+
+  // Glowing blue/white radial 33-engine Raptor cluster ring (3 center + 10 inner + 20 outer smoothly lighting/throttling!)
+  const thr = Math.max(0.45, Math.min(1.0, shThrottle));
   for (let i = 0; i < S.wcDots.length; i++) {
+    const dot = S.wcDots[i];
     const lit = i < shLit;
-    S.wcDots[i].setAttribute('fill', lit ? (shLit <= 3 ? '#ff9f43' : '#f8fafc') : 'rgba(148,163,184,0.22)');
-    S.wcDots[i].setAttribute('stroke', lit ? (shLit <= 3 ? '#ffb347' : '#38bdf8') : 'rgba(148,163,184,0.35)');
+    if (lit) {
+      const isHover3 = shLit <= 3;
+      dot.setAttribute('fill', isHover3 ? '#e0f7ff' : '#ffffff');
+      dot.setAttribute('stroke', isHover3 ? '#7dd3fc' : '#38bdf8');
+      dot.setAttribute('stroke-width', isHover3 ? '1.35' : '1.15');
+      dot.setAttribute('fill-opacity', (0.72 + thr * 0.28).toFixed(2));
+      dot.setAttribute('filter', 'url(#sbEngGlow)');
+    } else {
+      dot.setAttribute('fill', 'rgba(148,163,184,0.14)');
+      dot.setAttribute('stroke', 'rgba(148,163,184,0.34)');
+      dot.setAttribute('stroke-width', '0.85');
+      dot.setAttribute('fill-opacity', '1');
+      dot.removeAttribute('filter');
+    }
   }
   for (let i = 0; i < S.wcShipDots.length; i++) {
+    const dot = S.wcShipDots[i];
     const lit = i < ssLit;
-    S.wcShipDots[i].setAttribute('fill', lit ? '#f8fafc' : 'rgba(148,163,184,0.22)');
-    S.wcShipDots[i].setAttribute('stroke', lit ? '#38bdf8' : 'rgba(148,163,184,0.35)');
+    if (lit) {
+      dot.setAttribute('fill', '#ffffff');
+      dot.setAttribute('stroke', '#38bdf8');
+      dot.setAttribute('stroke-width', '1.35');
+      dot.setAttribute('filter', 'url(#sbEngGlow)');
+    } else {
+      dot.setAttribute('fill', 'rgba(148,163,184,0.14)');
+      dot.setAttribute('stroke', 'rgba(148,163,184,0.34)');
+      dot.setAttribute('stroke-width', '0.95');
+      dot.removeAttribute('filter');
+    }
   }
   for (let i = 0; i < S.wcSteps.length; i++) {
-    S.wcSteps[i].style.color = i <= stepIdx ? '#f8fafc' : 'rgba(148,163,184,0.45)';
-    S.wcSteps[i].style.borderBottomColor = i === stepIdx ? '#38bdf8' : 'transparent';
+    const done = i < stepIdx;
+    const cur = i === stepIdx;
+    S.wcSteps[i].style.color = cur ? '#ffffff' : done ? 'rgba(226,232,240,0.82)' : 'rgba(148,163,184,0.42)';
+    S.wcSteps[i].style.borderBottomColor = cur ? '#38bdf8' : done ? 'rgba(56,189,248,0.38)' : 'transparent';
+  }
+  const p = Math.max(0, Math.min(1, arcProgress));
+  if (S.wcArcFill) {
+    // Exact quadratic Bezier arc length (~181.5 px) for M 12 27 Q 100 -10 188 27
+    const totalLen = 181.5;
+    S.wcArcFill.setAttribute('stroke-dashoffset', (totalLen * (1 - p)).toFixed(1));
   }
   if (S.wcArcDot) {
-    const p = Math.max(0, Math.min(1, arcProgress));
-    const ax = 12 + p * 176;
-    const ay = 26 - Math.sin(p * Math.PI) * 20;
+    // Exact point on quadratic Bezier B(t) = (1-t)^2 P0 + 2(1-t)t P1 + t^2 P2
+    const omt = 1 - p;
+    const ax = omt * omt * 12 + 2 * omt * p * 100 + p * p * 188;
+    const ay = omt * omt * 27 + 2 * omt * p * (-10) + p * p * 27;
     S.wcArcDot.setAttribute('cx', ax.toFixed(1));
     S.wcArcDot.setAttribute('cy', ay.toFixed(1));
   }
@@ -443,47 +698,54 @@ function mountHud(api) {
       #sbDriveHud{box-sizing:border-box;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:13;display:none;align-items:center;gap:10px;padding:7px 14px;border-radius:999px;background:rgba(6,10,16,.88);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.2);box-shadow:0 8px 24px rgba(0,0,0,.48);color:#f8fafc;font:700 13px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.06em;white-space:nowrap}
       #sbDriveHud button{cursor:pointer;border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:5px 12px;background:rgba(255,255,255,.1);color:#f8fafc;font:700 12px "Helvetica Neue",Inter,Arial,sans-serif}
       #sbProx{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:12;display:none;padding:5px 14px;border-radius:999px;background:rgba(6,10,16,.84);border:1px solid rgba(255,255,255,.2);color:#f8fafc;font:700 12px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.04em;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4)}
-      /* OFFICIAL SPACEX STARSHIP WEBCAST BOTTOM TELEMETRY BAR */
-      #sbWebcast{box-sizing:border-box;position:fixed;left:0;right:0;bottom:0;z-index:14;display:none;align-items:center;justify-content:space-between;gap:14px;padding:10px 26px 12px;background:linear-gradient(180deg,rgba(4,8,14,0) 0%,rgba(4,8,14,.78) 22%,rgba(4,8,14,.94) 100%);border-top:1px solid rgba(255,255,255,.12);color:#f8fafc;font-family:"Helvetica Neue",Inter,Arial,sans-serif;pointer-events:none}
-      .sb-wing{display:flex;align-items:center;gap:14px;min-width:0;flex:1 1 0}
-      .sb-wing.right{justify-content:flex-end}
-      .sb-vcol{display:flex;flex-direction:column;gap:4px;min-width:175px}
-      .sb-vtitle{font-size:11px;font-weight:800;letter-spacing:.2em;color:#f8fafc;text-transform:uppercase;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.18);padding-bottom:3px}
-      .sb-metrics{display:flex;gap:16px;align-items:baseline;margin-top:1px}
-      .sb-metric{display:flex;flex-direction:column}
-      .sb-mlbl{font-size:9px;font-weight:700;letter-spacing:.14em;color:rgba(203,213,225,.68)}
-      .sb-mval{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.04em;color:#ffffff;line-height:1.15}
-      .sb-munit{font-size:10px;font-weight:600;color:rgba(203,213,225,.75);margin-left:3px}
+      /* OFFICIAL SPACEX STARSHIP FLIGHT 5/6/7/8 WEBCAST BOTTOM TELEMETRY BAR */
+      #sbWebcast{box-sizing:border-box;position:fixed;left:0;right:0;bottom:0;z-index:14;display:none;align-items:stretch;justify-content:space-between;gap:0;padding:10px 24px 12px;background:linear-gradient(180deg,rgba(6,10,18,0) 0%,rgba(8,13,22,.76) 16%,rgba(6,10,17,.92) 100%);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border-top:1px solid rgba(255,255,255,.14);color:#f8fafc;font-family:"Helvetica Neue",Inter,Arial,sans-serif;pointer-events:none;box-shadow:0 -10px 34px rgba(0,0,0,.45)}
+      .sb-wing{display:flex;align-items:center;gap:14px;min-width:0;flex:1 1 0;padding:0 16px}
+      .sb-wing.left{padding-left:0}
+      .sb-wing.right{justify-content:flex-end;padding-right:0}
+      .sb-vcol{display:flex;flex-direction:column;gap:5px;min-width:192px}
+      .sb-vtitle{font-size:10px;font-weight:800;letter-spacing:.22em;color:#f8fafc;text-transform:uppercase;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.14);padding-bottom:4px}
+      .sb-vtag{font-family:"JetBrains Mono","SF Mono","Roboto Mono",ui-monospace,Menlo,monospace;font-size:9px;font-weight:700;letter-spacing:.12em;color:#7dd3fc}
+      .sb-metrics{display:flex;gap:18px;align-items:flex-end;margin-top:1px}
+      .sb-metric{display:flex;flex-direction:column;gap:1px}
+      .sb-mlbl{font-size:8.5px;font-weight:700;letter-spacing:.16em;color:rgba(203,213,225,.66);text-transform:uppercase}
+      .sb-mval{font-family:"JetBrains Mono","SF Mono","Roboto Mono",ui-monospace,Menlo,monospace;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.03em;color:#ffffff;line-height:1.1;white-space:pre}
+      .sb-munit{font-family:"Helvetica Neue",Inter,Arial,sans-serif;font-size:9px;font-weight:700;letter-spacing:.1em;color:rgba(186,230,253,.72);margin-left:4px}
       .sb-bars{display:flex;flex-direction:column;gap:3px;margin-top:2px}
-      .sb-brow{display:flex;align-items:center;gap:7px;font-size:9px;font-weight:800;letter-spacing:.12em;color:rgba(226,232,240,.8)}
-      .sb-brow span{width:26px}
-      .sb-btrack{flex:1;height:4px;background:rgba(255,255,255,.14);border-radius:1px;overflow:hidden}
-      .sb-bfill{height:100%;transition:width .18s linear}
-      .sb-center{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:0 0 280px;text-align:center}
-      #sbWcClock{font-size:28px;font-weight:700;letter-spacing:.12em;font-variant-numeric:tabular-nums;color:#ffffff;line-height:1.05;text-shadow:0 2px 12px rgba(0,0,0,.6)}
-      #sbWcPhase{font-size:10px;font-weight:800;letter-spacing:.22em;color:#38bdf8;margin-top:3px;text-transform:uppercase}
-      .sb-steps{display:flex;gap:10px;margin-top:2px;font-size:9px;font-weight:700;letter-spacing:.14em}
-      .sb-wstep{padding-bottom:2px;border-bottom:2px solid transparent;color:rgba(148,163,184,.45)}
-      #sbWcCtrls{position:fixed;right:16px;bottom:108px;z-index:15;display:none;align-items:center;gap:6px;pointer-events:auto}
-      #sbWcCtrls button{cursor:pointer;border:1px solid rgba(255,255,255,.24);background:rgba(6,10,16,.84);backdrop-filter:blur(8px);color:#f8fafc;border-radius:6px;padding:5px 10px;font:700 11px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+      .sb-brow{display:flex;align-items:center;gap:7px;font-family:"JetBrains Mono","SF Mono","Roboto Mono",ui-monospace,Menlo,monospace;font-size:8.5px;font-weight:700;letter-spacing:.1em;color:rgba(226,232,240,.76)}
+      .sb-brow .sb-blbl{width:24px;color:rgba(203,213,225,.72)}
+      .sb-brow .sb-bpct{width:26px;text-align:right;font-variant-numeric:tabular-nums;color:rgba(226,232,240,.64)}
+      .sb-btrack{flex:1;height:4px;background:rgba(255,255,255,.12);border-radius:1px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+      .sb-bfill{height:100%;transition:width .16s linear;border-radius:1px}
+      .sb-bfill.lox{background:linear-gradient(90deg,#7dd3fc 0%,#f0f9ff 100%)}
+      .sb-bfill.ch4{background:linear-gradient(90deg,#38bdf8 0%,#bae6fd 100%)}
+      .sb-center{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:0 0 296px;text-align:center;padding:0 20px;border-left:1px solid rgba(255,255,255,.14);border-right:1px solid rgba(255,255,255,.14)}
+      #sbWcClock{font-family:"JetBrains Mono","SF Mono","Roboto Mono",ui-monospace,Menlo,monospace;font-size:26px;font-weight:700;letter-spacing:.1em;font-variant-numeric:tabular-nums;color:#ffffff;line-height:1.05;text-shadow:0 2px 14px rgba(0,0,0,.65)}
+      #sbWcPhase{font-size:9.5px;font-weight:800;letter-spacing:.22em;color:#7dd3fc;margin-top:3px;text-transform:uppercase}
+      .sb-steps{display:flex;gap:12px;margin-top:2px;font-size:8.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+      .sb-wstep{padding-bottom:2px;border-bottom:1.5px solid transparent;color:rgba(148,163,184,.42);transition:color .2s,border-color .2s}
+      #sbWcCtrls{position:fixed;right:16px;bottom:112px;z-index:15;display:none;align-items:center;gap:6px;pointer-events:auto}
+      #sbWcCtrls button{cursor:pointer;border:1px solid rgba(255,255,255,.18);background:rgba(8,13,22,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#f1f5f9;border-radius:5px;padding:5px 10px;font:700 10.5px "Helvetica Neue",Inter,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:background .15s,border-color .15s}
+      #sbWcCtrls button:hover{background:rgba(18,28,44,.92);border-color:rgba(125,211,252,.48)}
       body.sb-webcast-on #jumpBtn, body.sb-webcast-on #diveBtn, body.sb-webcast-on .stickpad{display:none !important}
       @media (max-width: 820px){
         #sbActBtn{bottom:164px;padding:9px 16px;font-size:13px}
         #sbDriveHud{bottom:164px;font-size:12px}
         #sbProx{bottom:216px;font-size:11px;padding:4px 10px;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
-        #sbWebcast{flex-wrap:wrap;padding:6px 10px 10px;gap:4px 10px;background:rgba(4,8,14,.94)}
-        .sb-center{order:-1;flex:1 0 100%;flex-direction:row;gap:10px;justify-content:center;border-bottom:1px solid rgba(255,255,255,.14);padding-bottom:5px;margin-bottom:2px}
-        #sbWcClock{font-size:16px;letter-spacing:.08em}
+        #sbWebcast{flex-wrap:wrap;padding:6px 10px 10px;gap:4px 10px;background:rgba(6,10,17,.94)}
+        .sb-center{order:-1;flex:1 0 100%;flex-direction:row;gap:10px;justify-content:center;border-left:none;border-right:none;border-bottom:1px solid rgba(255,255,255,.14);padding:0 0 5px;margin-bottom:2px}
+        #sbWcClock{font-size:15px;letter-spacing:.08em}
         #sbWcPhase{font-size:9px;letter-spacing:.12em;margin-top:0}
         #sbWcArcSvg,.sb-steps{display:none !important}
-        .sb-wing{flex:1 1 45%;gap:8px}
-        .sb-wing svg{width:42px !important;height:42px !important}
+        .sb-wing{flex:1 1 45%;gap:8px;padding:0}
+        .sb-wing svg{width:44px !important;height:44px !important}
         .sb-vcol{min-width:0;flex:1}
         .sb-vtitle{font-size:9px;letter-spacing:.1em}
         .sb-mval{font-size:12px}
         .sb-munit{font-size:8px}
-        .sb-mlbl{font-size:8px}
+        .sb-mlbl{font-size:7.5px}
         .sb-metrics{gap:8px}
+        .sb-brow .sb-bpct{display:none}
         #sbWcCtrls{right:8px;bottom:112px}
         #sbWcCtrls button{padding:4px 7px;font-size:10px}
       }
@@ -555,30 +817,40 @@ function mountHud(api) {
   }
   wc.innerHTML = `
     <div class="sb-wing left">
-      <svg width="72" height="72" viewBox="0 0 72 72" style="flex-shrink:0">
-        <circle cx="36" cy="36" r="33" fill="rgba(8,14,24,.72)" stroke="rgba(255,255,255,.26)" stroke-width="1.4"/>
+      <svg width="74" height="74" viewBox="0 0 72 72" style="flex-shrink:0;overflow:visible">
+        <defs>
+          <filter id="sbEngGlow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="1.8" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <circle cx="36" cy="36" r="33.5" fill="rgba(6,11,20,.78)" stroke="rgba(255,255,255,.18)" stroke-width="1.2"/>
+        <circle cx="36" cy="36" r="20.8" fill="none" stroke="rgba(148,163,184,.12)" stroke-width="0.6"/>
+        <circle cx="36" cy="36" r="10.4" fill="none" stroke="rgba(148,163,184,.12)" stroke-width="0.6"/>
         ${dotsSvg}
       </svg>
       <div class="sb-vcol">
-        <div class="sb-vtitle"><span>SUPER HEAVY</span><span style="font-size:9px;color:rgba(148,163,184,.75)">B14</span></div>
+        <div class="sb-vtitle"><span>SUPER HEAVY</span><span id="sbShEngTxt" class="sb-vtag">B14</span></div>
         <div class="sb-metrics">
-          <div class="sb-metric"><span class="sb-mlbl">SPEED</span><span class="sb-mval"><span id="sbShSpeed">0</span><span class="sb-munit">KM/H</span></span></div>
-          <div class="sb-metric"><span class="sb-mlbl">ALTITUDE</span><span class="sb-mval" id="sbShAlt">0 M</span></div>
+          <div class="sb-metric"><span class="sb-mlbl">SPEED KM/H</span><span class="sb-mval"><span id="sbShSpeed">    0</span></span></div>
+          <div class="sb-metric"><span class="sb-mlbl">ALTITUDE KM</span><span class="sb-mval"><span id="sbShAlt">0.00</span></span></div>
         </div>
         <div class="sb-bars">
-          <div class="sb-brow"><span>LOX</span><div class="sb-btrack"><div id="sbWcLox" class="sb-bfill" style="width:99%;background:#e0f2fe"></div></div></div>
-          <div class="sb-brow"><span>CH4</span><div class="sb-btrack"><div id="sbWcCh4" class="sb-bfill" style="width:99%;background:#bae6fd"></div></div></div>
+          <div class="sb-brow"><span class="sb-blbl">LOX</span><div class="sb-btrack"><div id="sbWcLox" class="sb-bfill lox" style="width:99%"></div></div><span id="sbShLoxPct" class="sb-bpct">99%</span></div>
+          <div class="sb-brow"><span class="sb-blbl">CH4</span><div class="sb-btrack"><div id="sbWcCh4" class="sb-bfill ch4" style="width:99%"></div></div><span id="sbShCh4Pct" class="sb-bpct">99%</span></div>
         </div>
       </div>
     </div>
     <div class="sb-center">
       <div id="sbWcClock">T- 00:00:05</div>
       <div id="sbWcPhase">STARSHIP FLIGHT TEST</div>
-      <svg id="sbWcArcSvg" width="200" height="32" viewBox="0 0 200 32" style="display:block;margin-top:2px">
-        <path d="M 12 26 Q 100 -12 188 26" fill="none" stroke="rgba(255,255,255,.26)" stroke-width="1.4"/>
-        <circle cx="12" cy="26" r="2.3" fill="#94a3b8"/>
-        <circle cx="188" cy="26" r="2.3" fill="#38bdf8"/>
-        <circle id="sbWcArcDot" cx="12" cy="26" r="3.6" fill="#ffffff" stroke="#38bdf8" stroke-width="1.4"/>
+      <svg id="sbWcArcSvg" width="200" height="33" viewBox="0 0 200 33" style="display:block;margin-top:2px;overflow:visible">
+        <path d="M 12 27 Q 100 -10 188 27" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.4" stroke-linecap="round"/>
+        <path id="sbWcArcFill" d="M 12 27 Q 100 -10 188 27" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="181.5" stroke-dashoffset="181.5"/>
+        <circle cx="12" cy="27" r="2.2" fill="#94a3b8"/>
+        <circle cx="100" cy="8.5" r="1.7" fill="rgba(255,255,255,.35)"/>
+        <circle cx="188" cy="27" r="2.2" fill="#38bdf8"/>
+        <circle id="sbWcArcDot" cx="12" cy="27" r="3.6" fill="#ffffff" stroke="#38bdf8" stroke-width="1.4" filter="url(#sbEngGlow)"/>
       </svg>
       <div class="sb-steps">
         <span class="sb-wstep">LIFTOFF</span>
@@ -589,18 +861,19 @@ function mountHud(api) {
     </div>
     <div class="sb-wing right">
       <div class="sb-vcol">
-        <div class="sb-vtitle"><span>STARSHIP</span><span style="font-size:9px;color:rgba(148,163,184,.75)">S34</span></div>
+        <div class="sb-vtitle"><span>STARSHIP</span><span id="sbSsEngTxt" class="sb-vtag">S34</span></div>
         <div class="sb-metrics">
-          <div class="sb-metric"><span class="sb-mlbl">SPEED</span><span class="sb-mval"><span id="sbSsSpeed">0</span><span class="sb-munit">KM/H</span></span></div>
-          <div class="sb-metric"><span class="sb-mlbl">ALTITUDE</span><span class="sb-mval" id="sbSsAlt">93 M</span></div>
+          <div class="sb-metric"><span class="sb-mlbl">SPEED KM/H</span><span class="sb-mval"><span id="sbSsSpeed">    0</span></span></div>
+          <div class="sb-metric"><span class="sb-mlbl">ALTITUDE KM</span><span class="sb-mval"><span id="sbSsAlt">0.09</span></span></div>
         </div>
         <div class="sb-bars">
-          <div class="sb-brow"><span>LOX</span><div class="sb-btrack"><div id="sbSsLox" class="sb-bfill" style="width:100%;background:#e0f2fe"></div></div></div>
-          <div class="sb-brow"><span>CH4</span><div class="sb-btrack"><div id="sbSsCh4" class="sb-bfill" style="width:100%;background:#bae6fd"></div></div></div>
+          <div class="sb-brow"><span class="sb-blbl">LOX</span><div class="sb-btrack"><div id="sbSsLox" class="sb-bfill lox" style="width:100%"></div></div><span id="sbSsLoxPct" class="sb-bpct">100%</span></div>
+          <div class="sb-brow"><span class="sb-blbl">CH4</span><div class="sb-btrack"><div id="sbSsCh4" class="sb-bfill ch4" style="width:100%"></div></div><span id="sbSsCh4Pct" class="sb-bpct">100%</span></div>
         </div>
       </div>
-      <svg width="72" height="72" viewBox="0 0 72 72" style="flex-shrink:0">
-        <circle cx="36" cy="36" r="33" fill="rgba(8,14,24,.72)" stroke="rgba(255,255,255,.26)" stroke-width="1.4"/>
+      <svg width="74" height="74" viewBox="0 0 72 72" style="flex-shrink:0;overflow:visible">
+        <circle cx="36" cy="36" r="33.5" fill="rgba(6,11,20,.78)" stroke="rgba(255,255,255,.18)" stroke-width="1.2"/>
+        <circle cx="36" cy="36" r="13.5" fill="none" stroke="rgba(148,163,184,.12)" stroke-width="0.6"/>
         ${shipDotsSvg}
       </svg>
     </div>
@@ -624,11 +897,18 @@ function mountHud(api) {
   S.wcShAlt = wc.querySelector('#sbShAlt');
   S.wcLox = wc.querySelector('#sbWcLox');
   S.wcCh4 = wc.querySelector('#sbWcCh4');
+  S.wcShLoxPct = wc.querySelector('#sbShLoxPct');
+  S.wcShCh4Pct = wc.querySelector('#sbShCh4Pct');
+  S.wcShEngTxt = wc.querySelector('#sbShEngTxt');
   S.wcSsSpeed = wc.querySelector('#sbSsSpeed');
   S.wcSsAlt = wc.querySelector('#sbSsAlt');
   S.wcSsLox = wc.querySelector('#sbSsLox');
   S.wcSsCh4 = wc.querySelector('#sbSsCh4');
+  S.wcSsLoxPct = wc.querySelector('#sbSsLoxPct');
+  S.wcSsCh4Pct = wc.querySelector('#sbSsCh4Pct');
+  S.wcSsEngTxt = wc.querySelector('#sbSsEngTxt');
   S.wcArcDot = wc.querySelector('#sbWcArcDot');
+  S.wcArcFill = wc.querySelector('#sbWcArcFill');
   S.wcDots = [...wc.querySelectorAll('.sb-rdot')];
   S.wcShipDots = [...wc.querySelectorAll('.sb-sdot')];
   S.wcSteps = [...wc.querySelectorAll('.sb-wstep')];
@@ -658,6 +938,9 @@ function triggerLaunch() {
   S.shipVelKmh = 0;
   S.lastBeep = 99;
   S.sonicBoomDone = false;
+  S.sonicBoom2T = -1;
+  S.clampAudioDone = false;
+  S.rcsAudioT = 0;
   S.rumbleT = 0;
   // Switch straight to live SpaceX Auto Director webcast feeds from Launch Control!
   setCamMode(1);
@@ -675,16 +958,25 @@ function resetStack() {
   S.lastShipAlt = OLM_H + BOOSTER_H;
   S.shipVelKmh = 0;
   S.sonicBoomDone = false;
+  S.sonicBoom2T = -1;
+  S.clampAudioDone = false;
+  S.rcsAudioT = 0;
   if (S.booster) {
     S.booster.visible = true;
     S.booster.position.set(0, OLM_H, 0);
     S.booster.rotation.set(0, -PAD_DIR_A + Math.PI / 2, 0);
     if (S.booster.userData.frostMat) S.booster.userData.frostMat.opacity = .18;
-    if (S.booster.userData.heatMat) S.booster.userData.heatMat.opacity = 0;
-    if (S.booster.userData.rcsL) S.booster.userData.rcsL.visible = false;
-    if (S.booster.userData.rcsR) S.booster.userData.rcsR.visible = false;
+    if (S.booster.userData.heatMat) {
+      S.booster.userData.heatMat.opacity = 0;
+      S.booster.userData.heatMat.color.setHex(0xff6b24);
+    }
+    if (S.booster.userData.rcsL) { S.booster.userData.rcsL.visible = false; S.booster.userData.rcsL.scale.set(1, 1, 1); }
+    if (S.booster.userData.rcsR) { S.booster.userData.rcsR.visible = false; S.booster.userData.rcsR.scale.set(1, 1, 1); }
   }
-  if (S.catchSparks) S.catchSparks.visible = false;
+  if (S.catchSparks) {
+    S.catchSparks.visible = false;
+    if (S.catchSparks.children[0]?.material) S.catchSparks.children[0].material.color.setHex(0xffd266);
+  }
   updateWebcast({ phase: 'idle' });
   if (S.ship) {
     S.ship.visible = true;
@@ -696,11 +988,25 @@ function resetStack() {
   if (S.sPlume) S.sPlume.visible = false;
   if (S.jellyfish) S.jellyfish.visible = false;
   if (S.trenchJet) S.trenchJet.visible = false;
-  if (S.delugeJets) S.delugeJets.visible = false;
+  if (S.delugeJets) {
+    S.delugeJets.visible = false;
+    S.delugeJets.scale.set(1, 1, 1);
+  }
+  if (S.delugeCurtain?.material) {
+    S.delugeCurtain.material.color.setHex(0xecfbff);
+    S.delugeCurtain.material.opacity = .72;
+  }
   if (S.deluge) S.deluge.visible = false;
   if (S.padGlow) S.padGlow.visible = false;
-  if (S.shockRing) S.shockRing.visible = false;
-  if (S.padLight) S.padLight.intensity = 0;
+  if (S.shockRing) {
+    S.shockRing.visible = false;
+    S.shockRing.position.y = 1.2;
+    S.shockRing.scale.set(1, 1, 1);
+  }
+  if (S.padLight) {
+    S.padLight.intensity = 0;
+    S.padLight.color.setHex(0xff9a38);
+  }
   if (S.carriage) S.carriage.position.y = OLM_H + CATCH_PIN_OFFSET;
   if (S.armL) S.armL.rotation.y = -ARM_OPEN;
   if (S.armR) S.armR.rotation.y = ARM_OPEN;
@@ -762,7 +1068,7 @@ export function build(pk, g, W3, api) {
   S.ct.headBeams = driveCt.headBeams;
   S.ct.x = -114.5; S.ct.y = -92.1; S.ct.ang = -0.285; S.ct.active = false; S.ct.speed = 0;
   const ctH = packGround(pk, S.ct.x, S.ct.y);
-  const ctRoadLift = Math.abs(S.ct.y - (-68 + (S.ct.x + 40) * 0.25)) < 6.8 ? .072 : .015;
+  const ctRoadLift = Math.abs(S.ct.y - (-68 + (S.ct.x + 40) * 0.25)) < 6.8 ? .09 : .015;
   S.ct.group.position.set(...W3(S.ct.x, S.ct.y, ctH + ctRoadLift));
   S.ct.group.rotation.y = -S.ct.ang;
   root.add(S.ct.group);
@@ -869,7 +1175,7 @@ function stepCybertruck(dt, api) {
   ct.x = nx; ct.y = ny;
   const h = api.packGround(S.pk, ct.x, ct.y);
   const yHwyNow = -68 + (ct.x + 40) * 0.25;
-  const roadLift = Math.abs(ct.y - yHwyNow) < 6.8 ? .072 : .015;
+  const roadLift = Math.abs(ct.y - yHwyNow) < 6.8 ? .09 : .015;
   ct.group.position.set(...S.W3(ct.x, ct.y, h + roadLift));
   ct.group.rotation.y = -ct.ang;
   // Subtle Cybertruck suspension pitch & cornering roll lean for lifelike AWD handling!
@@ -1059,7 +1365,7 @@ export function step(dt, api) {
       const x = -255 + hc.u * 425;
       const y = -68 + (x + 40) * 0.25 + hc.lane;
       const h = api.packGround(S.pk, x, y);
-      hc.m.position.set(...S.W3(x, y, h + .07));
+      hc.m.position.set(...S.W3(x, y, h + .09));
       hc.m.rotation.y = hc.dir > 0 ? .245 : .245 + Math.PI;
     }
   }
@@ -1086,9 +1392,9 @@ export function step(dt, api) {
   if (pxCur > 125 && S.phase === 'idle') {
     S.surfAudioT -= dt;
     if (S.surfAudioT <= 0) {
-      S.surfAudioT = 3.2 + Math.random() * .9;
+      S.surfAudioT = 3.1 + Math.random() * .9;
       const proxK = Math.min(1, (pxCur - 125) / 70);
-      playRaptorRoar(2.4, .028 * proxK, 340);
+      playOceanSurf(2.7, .028 * proxK);
     }
   }
 
@@ -1183,41 +1489,76 @@ export function step(dt, api) {
     }
   }
 
-  // Real OLM A Water Deluge & 360-Degree Volumetric Steam Eruption Stepper (runs smoothly from T-4s through T+18s!)
-  const updateDeluge = (activeWater, activeSteam, ignitionHeat) => {
+  // Real OLM A 350,000-Gallon Water Deluge & Volumetric Backlit Steam Eruption Stepper (T-3.5s -> T+16s!)
+  const updateDeluge = (activeWater, activeSteam, ignitionHeat, waterPressure = 1.0, windDriftAge = 0) => {
     if (S.delugeWaterTex && activeWater) {
-      S.delugeWaterTex.offset.y -= dt * 3.8; // high-velocity upward water jets!
+      // High-pressure upward scrolling water jets accelerating sharply under 33-Raptor blast!
+      S.delugeWaterTex.offset.y -= dt * (4.2 + waterPressure * 1.4 + ignitionHeat * 3.1);
     }
     if (S.delugeJets) {
       S.delugeJets.visible = activeWater;
       if (activeWater) {
-        const jPulse = .92 + Math.sin(tNow * 34) * .08;
-        S.delugeJets.scale.set(jPulse, .94 + Math.sin(tNow * 27) * .08, jPulse);
+        const pRamp = Math.max(.14, Math.min(1.0, waterPressure));
+        const jPulse = (.93 + Math.sin(tNow * 38) * .06 + Math.cos(tNow * 61) * .03) * (0.78 + pRamp * 0.24);
+        const hPulse = (.94 + Math.sin(tNow * 29) * .07) * pRamp;
+        S.delugeJets.scale.set(jPulse, hPulse, jPulse);
+        // Foaming water curtain catches incandescent warm golden-orange Raptor backlighting during ignition!
+        if (S.delugeCurtain?.material) {
+          const h = Math.max(0, Math.min(1, ignitionHeat));
+          S.delugeCurtain.material.color.setRGB(
+            0.93 + h * 0.07,
+            0.98 - h * 0.20,
+            1.00 - h * 0.56
+          );
+          S.delugeCurtain.material.opacity = (.52 + pRamp * .24 + h * .14);
+        }
+        // Expanding white foaming splash ring on OLM A concrete apron
+        const pool = S.delugeJets.children[25];
+        if (pool?.material) {
+          const ps = 0.72 + pRamp * 0.34 + ignitionHeat * 0.16;
+          pool.scale.set(ps, ps, 1);
+          pool.material.opacity = (.28 + pRamp * .28) * (1 - ignitionHeat * .18);
+        }
       }
     }
     if (S.deluge && S.delugePuffs.length) {
       S.deluge.visible = activeSteam;
       if (activeSteam) {
         S.delugeAge += dt;
-        const fadeOut = S.delugeAge > 13 ? Math.max(0, 1 - (S.delugeAge - 13) / 6.5) : 1.0;
-        const surge = Math.min(1, S.delugeAge / 1.8);
+        // Smooth dissipation after booster clears the tower (T+6s..T+16s)
+        const fadeOut = S.delugeAge > 10.5 ? Math.max(0, 1 - (S.delugeAge - 10.5) / 7.5) : 1.0;
+        const surge = Math.min(1, S.delugeAge / 1.15);
+        const h = Math.max(0, Math.min(1, ignitionHeat));
+        // Onshore Boca Chica coastal breeze drifting dispersing steam clouds downwind across the pad!
+        const windX = -Math.sin(PAD_DIR_A) * windDriftAge * 2.8 - Math.cos(PAD_DIR_A) * windDriftAge * 1.1;
+        const windZ = Math.cos(PAD_DIR_A) * windDriftAge * 2.8 - Math.sin(PAD_DIR_A) * windDriftAge * 1.1;
         for (const sp of S.delugePuffs) {
           const d = sp.userData;
-          // Continuous churning steam loop while deluge is active, then billows upward & disperses cleanly!
-          const cyc = (S.delugeAge * (d.isCore ? .42 : .24) + d.ph) % 1;
-          const dist = d.r0 + cyc * d.rSpd * (0.45 + ignitionHeat * 1.15);
-          const rise = d.y0 + cyc * d.yRise * (0.4 + ignitionHeat * 0.85) + Math.max(0, S.delugeAge - 9) * 1.6;
-          sp.position.set(Math.cos(d.a) * dist, rise, Math.sin(d.a) * dist);
-          const sz = (d.sz0 + cyc * d.szGrow) * (0.65 + surge * 0.55);
-          sp.scale.set(sz * 1.48, sz * .88, 1);
-          // Smooth color transition: pure bright white water-mist before ignition -> warm backlit orange-white core during 33-Raptor blast!
+          const cyc = (S.delugeAge * (d.isCore ? .44 : .25) + d.ph) % 1;
+          const dist = d.r0 + cyc * d.rSpd * (0.52 + h * 1.25) + windDriftAge * (d.isCore ? .5 : 1.15);
+          const buoyancy = windDriftAge * (d.isCore ? 1.85 : 2.65) * (0.65 + cyc * 0.55);
+          const rise = d.y0 + cyc * d.yRise * (0.42 + h * 0.95) + buoyancy;
+          const curl = Math.sin(S.delugeAge * 1.6 + d.ph * 12) * (1.2 + windDriftAge * .35);
+          sp.position.set(Math.cos(d.a) * dist + windX + curl * .4, rise, Math.sin(d.a) * dist + windZ + curl * .4);
+          const sz = (d.sz0 + cyc * d.szGrow + windDriftAge * 1.35) * (0.68 + surge * 0.52);
+          sp.scale.set(sz * (1.52 + windDriftAge * .03), sz * (.86 + windDriftAge * .025), 1);
+          // Dynamic color shift: pure foaming cool-white water mist at T-3.5s -> incandescent golden-orange backlit steam at T-0.5s..T+6s!
           if (d.isCore) {
-            sp.material.color.setHex(ignitionHeat > .25 ? 0xffd7a3 : 0xeef9ff);
+            sp.material.color.setRGB(
+              0.94 + h * 0.06,
+              0.98 - h * 0.27,
+              1.00 - h * 0.68
+            );
           } else {
-            sp.material.color.setHex(0xf6fbff);
+            const outerGlow = h * 0.72;
+            sp.material.color.setRGB(
+              0.96 + outerGlow * 0.04,
+              0.99 - outerGlow * 0.14,
+              1.00 - outerGlow * 0.36
+            );
           }
-          const envAlpha = cyc < .14 ? (cyc / .14) : (1 - cyc);
-          sp.material.opacity = Math.min(.88, envAlpha * (d.isCore ? (.52 + ignitionHeat * .36) : (.62 + ignitionHeat * .24)) * surge * fadeOut);
+          const envAlpha = cyc < .14 ? (cyc / .14) : Math.pow(1 - cyc, 0.85);
+          sp.material.opacity = Math.min(.90, envAlpha * (d.isCore ? (.54 + h * .38) : (.64 + h * .24)) * surge * fadeOut);
         }
       }
     }
@@ -1243,32 +1584,56 @@ export function step(dt, api) {
     if (S.qdArm) S.qdArm.rotation.y = u * 1.15;
     if (S.booster?.userData.frostMat) S.booster.userData.frostMat.opacity = .18 + u * .24;
     if (S.ship?.userData.frostMat) S.ship.userData.frostMat.opacity = .16 + u * .22;
-    // REAL OLM A WATER DELUGE starts at T-4.0s (S.t > 1.0) — pressurized upward water jets + rolling white mist BEFORE Raptor ignition!
-    const delugeOn = S.t > 1.0;
-    const igHeat = S.t > 3.85 ? Math.min(1, (S.t - 3.85) / 0.8) : 0;
-    updateDeluge(delugeOn, delugeOn, igHeat);
+    // REAL OLM A 350,000-GALLON STEEL-PLATE WATER DELUGE erupts dramatically at T-3.5s (S.t >= 1.5)!
+    const delugeOn = S.t >= 1.5;
+    const delugePressure = delugeOn ? Math.min(1, (S.t - 1.5) / 0.65) : 0;
+    // All 33 Raptors ignite in staggered rings from T-0.9s -> full golden-orange backlit steam eruption at T-0.5s!
+    const igHeat = S.t > 4.25 ? Math.min(1, (S.t - 4.25) / 0.52) : 0;
+    updateDeluge(delugeOn, delugeOn, igHeat, delugePressure, 0);
     if (delugeOn && (S.delugeAudioT -= dt) <= 0) {
-      S.delugeAudioT = .42;
-      playWaterDeluge(.58, .095);
+      S.delugeAudioT = .38;
+      playWaterDeluge(.56, .095 * (0.55 + delugePressure * 0.45), igHeat);
     }
-    if (S.trenchJet) S.trenchJet.visible = S.t > 3.9;
+    if (S.trenchJet) {
+      S.trenchJet.visible = S.t > 4.32;
+      if (S.trenchJet.visible) {
+        const tjU = Math.min(1, (S.t - 4.32) / 0.65);
+        const tjF = (0.88 + Math.sin(tNow * 67) * .12) * (0.35 + tjU * 0.85);
+        S.trenchJet.scale.set(tjF, tjF * 0.9, tjF);
+      }
+    }
+    // Realistic staggered Raptor ignition ramp & high-frequency combustion flicker on padLight!
     if (S.padLight) {
       S.padLight.position.set(0, 12, 0);
-      S.padLight.intensity = S.t > 3.8 ? (S.t - 3.8) * 900 : 0;
+      if (S.t > 4.05) {
+        const ramp = Math.min(1, (S.t - 4.05) / 0.92);
+        const stageStep = S.t < 4.35 ? 0.24 : S.t < 4.65 ? 0.56 : 1.0;
+        const staggerFlick = 0.86 + Math.sin(tNow * 53) * 0.11 + Math.cos(tNow * 89) * 0.08 + Math.sin(tNow * 141) * 0.05;
+        S.padLight.intensity = (240 + ramp * 1650 * stageStep) * staggerFlick;
+        S.padLight.color.setRGB(1.0, 0.56 + ramp * 0.18, 0.18 + ramp * 0.16);
+      } else {
+        S.padLight.intensity = 0;
+      }
     }
-    if (S.t > 3.8) {
-      api.shake?.(.14);
-      if ((S.rumbleT -= dt) <= 0) { S.rumbleT = .35; playRaptorRoar(.5, .14, 210); }
+    if (S.t > 4.05) {
+      const ramp = Math.min(1, (S.t - 4.05) / 0.92);
+      api.shake?.(.08 + ramp * .16);
+      if ((S.rumbleT -= dt) <= 0) {
+        S.rumbleT = .30;
+        playRaptorRoar(.48, .10 + ramp * .08, 190 + ramp * 90, .28, .08);
+      }
     }
-    const igLit = S.t < 3.9 ? 0 : S.t < 4.25 ? 3 : S.t < 4.6 ? 13 : 33;
+    const igLit = S.t < 4.05 ? 0 : S.t < 4.35 ? 3 : S.t < 4.62 ? 13 : S.t < 4.82 ? 23 : 33;
+    const igThrottle = S.t < 4.05 ? 0 : Math.min(1, 0.45 + (S.t - 4.05) * 0.65);
     updateWebcast({
-      phase: S.t > 3.9 ? 'RAPTOR IGNITION' : delugeOn ? 'WATER DELUGE ACTIVE' : 'TERMINAL COUNT',
+      phase: S.t > 4.05 ? 'RAPTOR IGNITION' : delugeOn ? 'WATER DELUGE ACTIVE' : 'TERMINAL COUNT',
       clockSec: -(5 - S.t),
       shSpeed: 0,
       shAltM: 0,
       shLox: 99,
       shCh4: 99,
       shLit: igLit,
+      shThrottle: igThrottle,
       ssSpeed: 0,
       ssAltM: 93,
       ssLox: 100,
@@ -1281,7 +1646,13 @@ export function step(dt, api) {
       S.phase = 'ascent'; S.t = 0; S.missionT = 0; S.lastAlt = OLM_H;
       if (S.bPlume) S.bPlume.visible = true;
       if (S.padGlow) S.padGlow.visible = true;
-      api.shake?.(.38);
+      if (S.shockRing) {
+        S.shockRing.visible = true;
+        S.shockRing.scale.set(1, 1, 1);
+        S.shockRing.position.y = 1.2;
+      }
+      playRaptorRoar(.65, .21, 310, .34, .09);
+      api.shake?.(.40);
       api.banner('🔥 LIFTOFF OF STARSHIP!', '33 Raptor engines at full thrust · OLM A water deluge at full pressure!');
     }
   } else if (S.phase === 'ascent') {
@@ -1301,44 +1672,51 @@ export function step(dt, api) {
     S.ship.quaternion.copy(S.booster.quaternion);
     S.lastShipAlt = S.ship.position.y;
     S.shipVelKmh = velKmh;
-    const flick = 0.92 + Math.sin(tNow * 42) * .12;
-    S.bPlume.scale.set(flick, 0.85 + Math.min(0.65, S.t * .12) * flick, flick);
-    // Keep water deluge & massive billowing white steam roaring across OLM A through liftoff, then gracefully dissipating!
-    const delugeWaterOn = S.t < 6.5;
-    const delugeSteamOn = S.t < 13.5;
-    const igHeat = Math.max(0, 1 - S.t / 5.5);
-    updateDeluge(delugeWaterOn, delugeSteamOn, igHeat);
+    const flick = 0.91 + Math.sin(tNow * 44) * .08 + Math.cos(tNow * 73) * .05;
+    S.bPlume.scale.set(flick, 0.85 + Math.min(0.68, S.t * .13) * flick, flick);
+    // Keep water deluge & incandescent golden-orange backlit steam roaring through T+6s, then wind-drifted volumetric dissipation!
+    const delugeWaterOn = S.t < 6.4;
+    const delugeSteamOn = S.t < 14.0;
+    const waterPress = S.t < 4.2 ? 1.0 : Math.max(0, 1 - (S.t - 4.2) / 2.2);
+    const igHeat = S.t < 6.0 ? Math.pow(Math.max(0, 1 - S.t / 6.0), 0.72) : 0;
+    const windDriftAge = Math.max(0, S.t - 3.6);
+    updateDeluge(delugeWaterOn, delugeSteamOn, igHeat, waterPress, windDriftAge);
     if (delugeWaterOn && (S.delugeAudioT -= dt) <= 0) {
-      S.delugeAudioT = .45;
-      playWaterDeluge(.52, .085 * Math.max(.2, 1 - S.t / 6.5));
+      S.delugeAudioT = .42;
+      playWaterDeluge(.52, .085 * Math.max(.2, waterPress), igHeat);
     }
     if (S.trenchJet) {
-      S.trenchJet.visible = S.t < 4.5;
-      const ts = Math.max(.1, 1.15 - S.t * .22) * flick;
+      S.trenchJet.visible = S.t < 4.6;
+      const ts = Math.max(.1, 1.18 - S.t * .23) * flick;
       S.trenchJet.scale.set(ts, ts, ts);
     }
     if (S.padGlow) {
       S.padGlow.visible = S.t < 9;
-      S.padGlow.material.opacity = Math.max(0, .72 * (1 - S.t / 9)) * flick;
+      S.padGlow.material.opacity = Math.max(0, .74 * (1 - S.t / 9)) * flick;
     }
+    // Dynamic T-00:00 Mach ignition blast shockwave pulse radiating & lifting across OLM A apron!
     if (S.shockRing) {
-      S.shockRing.visible = S.t < 2.6;
+      S.shockRing.visible = S.t < 2.8;
       if (S.shockRing.visible) {
-        const su = S.t / 2.6;
-        const sc = 1 + su * 7.5;
+        const su = S.t / 2.8;
+        const pulseEase = Math.pow(su, 0.64);
+        const sc = 1 + pulseEase * 9.2 + Math.sin(su * Math.PI * 3) * 0.18 * (1 - su);
         S.shockRing.scale.set(sc, sc, 1);
-        S.shockRing.material.opacity = (1 - su) * .58;
+        S.shockRing.position.y = 1.2 + pulseEase * 2.6;
+        S.shockRing.material.opacity = Math.max(0, Math.pow(1 - su, 1.35) * .72);
       }
     }
     if (S.padLight) {
+      const liftoffFlick = 0.88 + Math.sin(tNow * 51) * .09 + Math.cos(tNow * 97) * .05;
       S.padLight.position.set(bx, Math.max(12, alt - 16), bz);
-      S.padLight.intensity = Math.max(0, 2400 * (1 - u * .7)) * flick;
+      S.padLight.intensity = Math.max(0, 2650 * (1 - u * .68)) * liftoffFlick;
+      S.padLight.color.setRGB(1.0, 0.64 + (1 - u) * .12, 0.24 + (1 - u) * .14);
     }
-    if (S.t < 6.5) api.shake?.(.22 * (1 - S.t / 6.5));
-    if ((S.rumbleT -= dt) <= 0 && S.t < 11) {
-      S.rumbleT = .28;
-      playRaptorRoar(.42, .18 * Math.max(.2, 1 - u), 280 - u * 90);
-      api.sfx(55 + Math.random() * 28, .35, 'sawtooth', .035 * Math.max(.2, 1 - u));
+    if (S.t < 6.5) api.shake?.(.24 * (1 - S.t / 6.5));
+    if ((S.rumbleT -= dt) <= 0 && S.t < 11.5) {
+      S.rumbleT = .27;
+      playRaptorRoar(.44, .18 * Math.max(.2, 1 - u), 295 - u * 95, .30 * (1 - u * .45), .075 * (1 - u * .5));
+      api.sfx(55 + Math.random() * 28, .35, 'sawtooth', .032 * Math.max(.2, 1 - u));
     }
     updateWebcast({
       phase: u > 0.55 ? 'MAX-Q · ASCENT' : 'LIFTOFF · 33 RAPTORS',
@@ -1348,6 +1726,7 @@ export function step(dt, api) {
       shLox: 98 - u * 72,
       shCh4: 98 - u * 70,
       shLit: 33,
+      shThrottle: u > 0.52 && u < 0.72 ? 0.78 : 1.0,
       ssSpeed: velKmh,
       ssAltM: Math.max(0, S.ship.position.y - OLM_H),
       ssLox: 100,
@@ -1363,7 +1742,7 @@ export function step(dt, api) {
     }
   } else if (S.phase === 'sep') {
     const u = Math.min(1, S.t / 4.0);
-    updateDeluge(false, false, 0);
+    updateDeluge(false, false, 0, 0, 0);
     S.ship.position.y += dt * (110 + u * 240);
     S.ship.position.x += outX * dt * 45;
     S.ship.position.z += outZ * dt * 45;
@@ -1371,6 +1750,21 @@ export function step(dt, api) {
     S.lastShipAlt = S.ship.position.y;
     S.bPlume.visible = S.t < 1.2;
     S.booster.position.y += dt * (28 * (1 - u));
+    // Vivid cold-gas Nitrogen RCS attitude puffs firing during Super Heavy hot-stage flip maneuver!
+    if (S.booster.userData.rcsL && S.booster.userData.rcsR) {
+      const flipRcs = u > 0.22;
+      const pL = flipRcs && (Math.sin(tNow * 19) > -0.15);
+      const pR = flipRcs && (Math.cos(tNow * 15) > 0.35);
+      S.booster.userData.rcsL.visible = pL;
+      S.booster.userData.rcsR.visible = pR;
+      const scFlip = 0.85 + Math.sin(tNow * 42) * 0.28;
+      S.booster.userData.rcsL.scale.set(0.95, 1.15 * scFlip, 0.95);
+      S.booster.userData.rcsR.scale.set(0.9, 1.05 * scFlip, 0.9);
+      if (flipRcs && (S.rcsAudioT -= dt) <= 0) {
+        S.rcsAudioT = .34;
+        playRcsPuff(.16, .026);
+      }
+    }
     if (S.jellyfish) {
       S.jellyfish.visible = true;
       S.jellyfish.scale.set(60 + u * 135, 92 + u * 190, 1);
@@ -1384,6 +1778,7 @@ export function step(dt, api) {
       shLox: 26,
       shCh4: 28,
       shLit: S.t < 1.2 ? 3 : 0,
+      shThrottle: 0.65,
       ssSpeed: S.shipVelKmh,
       ssAltM: Math.max(0, S.ship.position.y - OLM_H),
       ssLox: 98 - u * 8,
@@ -1394,6 +1789,9 @@ export function step(dt, api) {
     });
     if (S.t >= 4.0) {
       S.phase = 'return'; S.t = 0; S.lastAlt = 460;
+      S.sonicBoomDone = false;
+      S.sonicBoom2T = -1;
+      S.clampAudioDone = false;
       S.ship.visible = false; S.sPlume.visible = false;
       if (S.jellyfish) S.jellyfish.visible = false;
       // Pre-position Mechazilla carriage at catch height 112 m with arms WIDE OPEN outward (-ARM_OPEN / +ARM_OPEN)!
@@ -1428,24 +1826,66 @@ export function step(dt, api) {
     S.booster.rotation.set(0, bYaw, 0);
     S.booster.rotateX(-tilt);
 
+    // Crisp double sonic-boom audio crack + synchronized double camera jolt as Super Heavy decelerates transonically!
     if (u > 0.24 && !S.sonicBoomDone) {
       S.sonicBoomDone = true;
+      S.sonicBoom2T = 0.128;
       playSonicBoom();
-      api.sfx(52, .45, 'sawtooth', .09, 0, -24);
-      api.shake?.(.42);
+      api.sfx(52, .38, 'sawtooth', .075, 0, -24);
+      api.shake?.(.44);
       api.banner('💥 SONIC BOOM!', 'Super Heavy breaking sound barrier on final approach to Mechazilla!');
     }
+    if (S.sonicBoom2T > 0) {
+      S.sonicBoom2T -= dt;
+      if (S.sonicBoom2T <= 0) {
+        S.sonicBoom2T = -1;
+        api.shake?.(.36);
+      }
+    }
+
     const burning = u > 0.30;
     S.bPlume.visible = burning;
+    // Vivid pulsing cold-gas Nitrogen RCS attitude jets during descent stabilization & fine chopstick alignment!
     if (S.booster.userData.rcsL && S.booster.userData.rcsR) {
-      const pulse = Math.sin(tNow * 14);
-      S.booster.userData.rcsL.visible = u > .18 && u < .96 && pulse > .25;
-      S.booster.userData.rcsR.visible = u > .18 && u < .96 && pulse < -.25;
+      const inHover = u > 0.66;
+      const activeRcs = u > 0.14 && u < 0.975;
+      const freq = inHover ? 24 : 14;
+      const pWave = Math.sin(tNow * freq) + 0.45 * Math.sin(tNow * freq * 1.73);
+      const onL = activeRcs && pWave > 0.22;
+      const onR = activeRcs && pWave < -0.22;
+      S.booster.userData.rcsL.visible = onL;
+      S.booster.userData.rcsR.visible = onR;
+      const burstSc = inHover ? (0.72 + Math.abs(pWave) * 0.42) : (0.95 + Math.abs(pWave) * 0.45);
+      if (onL) S.booster.userData.rcsL.scale.set(0.85 + burstSc * .2, burstSc * 1.18, 0.85 + burstSc * .2);
+      if (onR) S.booster.userData.rcsR.scale.set(0.85 + burstSc * .2, burstSc * 1.18, 0.85 + burstSc * .2);
+      if (S.booster.userData.rcsL.material) {
+        S.booster.userData.rcsL.material.opacity = inHover ? .78 : .66;
+      }
+      if ((onL || onR) && (S.rcsAudioT -= dt) <= 0) {
+        S.rcsAudioT = inHover ? .24 : .38;
+        playRcsPuff(inHover ? .11 : .15, inHover ? .032 : .022);
+      }
     }
+    // Glowing hot-metal aft skirt heating through supersonic re-entry/13-engine burn, then cooling smoothly during hover!
     if (S.booster.userData.heatMat) {
-      S.booster.userData.heatMat.opacity = u < .42 ? Math.sin(Math.min(1, u / .42) * Math.PI) * .52 : 0;
+      let heatOp = 0;
+      let coolK = 0;
+      if (u < 0.52) {
+        heatOp = Math.sin(Math.min(1, u / 0.52) * Math.PI * 0.5) * 0.64;
+      } else {
+        coolK = (u - 0.52) / 0.48;
+        heatOp = 0.64 * Math.pow(1 - coolK * 0.72, 1.35);
+      }
+      S.booster.userData.heatMat.opacity = heatOp;
+      // Shifts smoothly from bright cherry-orange -> deep glowing ember as aft skirt cools during 3-engine hover
+      S.booster.userData.heatMat.color.setRGB(
+        1.0 - coolK * 0.24,
+        0.44 - coolK * 0.30,
+        0.14 - coolK * 0.11
+      );
     }
     const litEngines = !burning ? 0 : u < .56 ? 13 : 3;
+    const retThrottle = !burning ? 0 : litEngines === 13 ? 0.92 : (0.78 - Math.max(0, u - 0.82) * 1.8);
     S.shipVelKmh = Math.min(26500, S.shipVelKmh + Math.round(dt * 420));
     S.lastShipAlt += dt * 420;
     updateWebcast({
@@ -1456,6 +1896,7 @@ export function step(dt, api) {
       shLox: Math.max(7, 25 - u * 18),
       shCh4: Math.max(7, 27 - u * 19),
       shLit: litEngines,
+      shThrottle: retThrottle,
       ssSpeed: S.shipVelKmh,
       ssAltM: Math.max(0, S.lastShipAlt - OLM_H),
       ssLox: Math.max(48, 90 - u * 26),
@@ -1465,21 +1906,30 @@ export function step(dt, api) {
       arcProgress: .56 + u * .44,
     });
     if (burning) {
-      const flick = .85 + Math.sin(tNow * 48) * .12;
-      S.bPlume.scale.set(.48 * flick, .58 * flick, .48 * flick);
+      const flick = .86 + Math.sin(tNow * 50) * .10 + Math.cos(tNow * 83) * .05;
+      const is13 = litEngines === 13;
+      const cutFade = u > 0.94 ? Math.max(.25, 1 - (u - 0.94) / 0.06) : 1.0;
+      const pRad = (is13 ? .58 : .36) * flick * cutFade;
+      const pLen = (is13 ? .70 : .44) * flick * cutFade;
+      S.bPlume.scale.set(pRad, pLen, pRad);
       if (S.padLight) {
         S.padLight.position.set(bx, Math.max(20, alt - 12), bz);
-        S.padLight.intensity = 1350 * flick;
+        S.padLight.intensity = (is13 ? 1650 : 980) * flick * cutFade;
+        S.padLight.color.setHex(0xff9a38);
       }
       if ((S.rumbleT -= dt) <= 0) {
-        S.rumbleT = .24;
-        playRaptorRoar(.34, .11, 220);
+        S.rumbleT = .23;
+        playRaptorRoar(.34, is13 ? .14 : .095, is13 ? 250 : 205, is13 ? .28 : .18, is13 ? .075 : .055);
       }
     } else if (S.padLight) {
       S.padLight.intensity = 0;
     }
     // Arms close smoothly from WIDE OPEN (-ARM_OPEN / +ARM_OPEN) -> PARALLEL (0.0) right as the centered booster settles onto the catch rails!
     if (u > 0.78) {
+      if (!S.clampAudioDone) {
+        S.clampAudioDone = true;
+        playHydraulicClamp(false);
+      }
       const cu = Math.min(1, (u - 0.78) / 0.19);
       const easeArm = cu * cu * (3 - 2 * cu);
       const spr = ARM_OPEN * (1 - easeArm) + ARM_CLOSED * easeArm;
@@ -1497,8 +1947,9 @@ export function step(dt, api) {
       if (S.booster.userData.rcsL) S.booster.userData.rcsL.visible = false;
       if (S.booster.userData.rcsR) S.booster.userData.rcsR.visible = false;
       if (S.padLight) S.padLight.intensity = 0;
-      api.shake?.(.18);
-      [523, 659, 784, 1046, 1318].forEach((f, i) => api.sfx(f, .16, 'triangle', .06, i * .07));
+      api.shake?.(.22);
+      playHydraulicClamp(true);
+      [523, 659, 784, 1046].forEach((f, i) => api.sfx(f, .15, 'triangle', .042, .08 + i * .07));
       api.banner('🥢 BOOSTER CAUGHT!', 'Super Heavy catch pins locked cleanly onto Mechazilla chopsticks!');
     }
   } else if (S.phase === 'catch') {
@@ -1511,16 +1962,35 @@ export function step(dt, api) {
     if (S.armR) S.armR.rotation.y = ARM_CLOSED;
     S.booster.position.set(0, carY - CATCH_PIN_OFFSET, 0);
     S.booster.rotation.set(0, bYaw, 0);
+    // Residual hot-metal aft skirt ember smoothly cooling to zero after engine cutoff!
+    if (S.booster.userData.heatMat) {
+      const coolOut = Math.max(0, 1 - S.t / 3.2);
+      S.booster.userData.heatMat.opacity = 0.16 * coolOut * coolOut;
+      S.booster.userData.heatMat.color.setRGB(0.76 * coolOut + 0.12, 0.16 * coolOut, 0.03 * coolOut);
+    }
     if (S.catchSparks) {
       S.catchSparks.position.y = S.Z0 + carY + 2.38;
-      S.catchSparks.visible = S.t < 1.35;
+      S.catchSparks.visible = S.t < 1.55;
       if (S.catchSparks.visible) {
         const st = S.t;
-        for (const sk of S.catchSparks.children) {
+        const fade = Math.max(0, 1 - st / 1.55);
+        for (let i = 0; i < S.catchSparks.children.length; i++) {
+          const sk = S.catchSparks.children[i];
           const d = sk.userData;
-          sk.position.set(d.sx + d.vx * st, d.vy * st - 9.8 * st * st, d.sz + d.vz * st);
+          const drag = 1 - Math.min(0.45, st * 0.28);
+          sk.position.set(
+            d.sx + d.vx * st * drag,
+            d.vy * st - 9.8 * st * st,
+            d.sz + d.vz * st * drag
+          );
+          const streak = (0.65 + fade * 0.75) * (0.85 + (i % 3) * 0.22);
+          sk.scale.set(0.85, 0.85, streak);
         }
-        S.catchSparks.children[0].material.opacity = Math.max(0, 1 - st / 1.35);
+        const spMat = S.catchSparks.children[0].material;
+        spMat.opacity = Math.min(1, fade * 1.15);
+        // Incandescent white-gold contact flash cooling to amber spark trails!
+        const hot = Math.max(0, 1 - st / 0.45);
+        spMat.color.setRGB(1.0, 0.72 + hot * 0.26, 0.24 + hot * 0.62);
       }
     }
     S.shipVelKmh = Math.min(27200, S.shipVelKmh + Math.round(dt * 320));

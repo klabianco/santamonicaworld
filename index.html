@@ -2498,6 +2498,7 @@ function startOcean(){
     if (pk && !pk.data) loadPack(pk).then(applySaved);
     else if (needSF) loadSF().then(applySaved);
     else {
+      ensureSantaMonica();
       const [s, t] = landST(lp.x, lp.y);
       if (Math.hypot(s - PROM_START[0], t - PROM_START[1]) > 120) finishDeferredNow();
       applySaved();
@@ -3859,6 +3860,8 @@ function updOcean(dt){
   else if (o.ride && coastS(o.x, o.y) < 7*METERS && groundAt(o.x, o.y) > -1.2){ o.x -= (7*METERS - coastS(o.x, o.y))*.5; }   // the beach: back out to sea
   else if (o.ride && groundAt(o.x, o.y) > -1.2){ const isl = [[0, 0, islR(Math.atan2(o.y, o.x))/U + 60], [HOUSE.x, HOUSE.y, HOUSE.r + 80], ...neighbors.map(n => [n.house.x, n.house.y, HOUSE.r + 80])];
     keepOutCircle(o, ...isl.sort((a, b) => Math.hypot(o.x - a[0], o.y - a[1]) - Math.hypot(o.x - b[0], o.y - b[1]))[0]); }
+  const inFar = !!placeAtX(o.x*U);
+  if (!inFar){
   for (const L of LANDMARKS){ const R = LANDMARK_R[L.kind]; if (R && Math.abs(o.x - L.x) < R + 200 && Math.abs(o.y - L.y) < R + 200) keepOutCircle(o, L.x, L.y, R); }
   if (Math.abs(o.x - BREAKWATER.x) < 700 && Math.abs(o.y - BREAKWATER.y) < 700 && air < 2.5){ const c = Math.cos(BREAKWATER.ang), sn = Math.sin(BREAKWATER.ang);   // the breakwater is a solid wall of boulders, top to bottom
     for (let t = -BREAKWATER.half; t <= BREAKWATER.half + .01; t += 1.5) keepOutCircle(o, BREAKWATER.x + c*t*METERS, BREAKWATER.y + sn*t*METERS, 1.5*METERS); }
@@ -3892,7 +3895,8 @@ function updOcean(dt){
   updCannons(o, dt); if (mode === 'dead') return;
   questStep(o, dt);
   leagueStep(o, dt);
-  mpTick(dt); agentTick(dt); seatChatTick(dt); giftTick(dt); if (mode === 'ocean' && AIR.list.length) airStep(dt); if (mode === 'ocean'){ tplayStep(dt); petStep(dt); grassStep(); } skyClock(dt); if (SKYCLOCK.stars) SKYCLOCK.stars.position.copy(camera.position);
+  }
+  mpTick(dt); agentTick(dt); seatChatTick(dt); giftTick(dt); if (mode === 'ocean' && AIR.list.length) airStep(dt); if (mode === 'ocean'){ tplayStep(dt); petStep(dt); if (!inFar) grassStep(); } skyClock(dt); if (SKYCLOCK.stars) SKYCLOCK.stars.position.copy(camera.position);
   o.tripT = (o.tripT || 0) + dt;
   if (!o.wentFar && Math.hypot(o.x - HOUSE.x, o.y - HOUSE.y) > 300*METERS){ o.wentFar = true; o.homeDone = false; }   // a real trip: coming back home counts
   { const hx = HOUSE.x - o.x, hy = HOUSE.y - o.y, hd = Math.hypot(hx, hy);
@@ -10240,9 +10244,9 @@ function geoToGame(lat, lon){
     if (x > SF.x0 && x < SF.x0 + SF.W && y > SF.y0 && y < SF.y0 + SF.H) return { city: 'sf', x: (SF.X + x)/U, y: (SF.Z - y)/U }; }
   return null; }
 function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) return; V.done = true; if (V.ref && !save.ref){ save.ref = V.ref; persist(); }
-  finishDeferredNow();
   const booth = !V.at && V.place ? PHONE_BOOTHS.find(b => b.id === V.place) : null;
   const where = booth ? (() => { const [x, y] = landXY(booth.s, booth.t); return { city: boothCity(booth), pack: booth.pack || null, x, y, booth }; })() : (V.at ? geoToGame(V.at.lat, V.at.lon) : null);
+  if (!where?.pack && where?.city !== 'sf') ensureSantaMonica();   // only build Santa Monica if landing in Santa Monica!
   const places = V.stops.map(s => ({ ...s, g: geoToGame(s.lat, s.lon) }));
   const go = () => { if (where){ o.x = where.x; o.y = where.y; o.vx = o.vy = 0; walkRef = where.booth?.lvl && MQ.L ? MQ.L[where.booth.lvl] + .3 : 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; camInit = false; if (where.booth?.ang != null) o.ang = camHead = where.booth.ang;
       if (V.at && V.heading != null){ const a = geoToGame(V.at.lat + Math.cos(V.heading*Math.PI/180)*1e-4, V.at.lon + Math.sin(V.heading*Math.PI/180)*1.2e-4); if (a) o.ang = camHead = Math.atan2(a.y - o.y, a.x - o.x); }
@@ -14214,7 +14218,7 @@ $('boothQ').addEventListener('input', () => { BOOTH.city = null; boothRender(); 
 $('boothQ').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); const b = $('boothList').querySelector('.btn'); if (b) b.click(); } });
 function closeBooth(){ $('boothPanel').hidden = true; paused = false; graceAfterPause(); }
 $('boothClose').onclick = closeBooth;
-function zapTo(b){ const o = ocean; if (typeof trackEvt === 'function') trackEvt('act_teleport'); $('boothPanel').hidden = true; if (!b.pack && b.id !== 'sf' && !b.wharf) finishDeferredNow(); let z = $('zap'); if (!z){ z = document.createElement('div'); z.id = 'zap'; document.body.appendChild(z); }
+function zapTo(b){ const o = ocean; if (typeof trackEvt === 'function') trackEvt('act_teleport'); $('boothPanel').hidden = true; if (!b.pack && b.id !== 'sf' && !b.wharf) ensureSantaMonica(); let z = $('zap'); if (!z){ z = document.createElement('div'); z.id = 'zap'; document.body.appendChild(z); }
   z.style.opacity = '1'; [523, 784, 1046, 1568].forEach((f, i) => sfx(f, .1, 'triangle', .05, i*.05)); sfx(200, .5, 'sawtooth', .03, 0, 1400);
   const go = () => setTimeout(() => { const [x, y] = landXY(b.s, b.t); o.customDrive = null; PLACE_API._camOverride = null; SKYCLOCK.hourOverride = null; SKYCLOCK.next = 0; o.x = x; o.y = y; o.vx = o.vy = 0; o.tapGoal = null; if (b.sea){ o.onLand = false; o.depth = .3; } else { walkRef = b.lvl && MQ.L ? MQ.L[b.lvl] + .3 : b.gz ?? 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3; o.onLand = true; } mapGuide = null; if (b.ang != null){ o.ang = camHead = b.ang; camInit = false; }
     o.spawnedAt = performance.now(); o.spawnedMoved = false; if (o.onLand) clearSpawnSpot(o);
@@ -22453,7 +22457,20 @@ function updRaceWorld(r){
    ================================================================= */
 const oceanWorld = new THREE.Group(); oceanScene.add(oceanWorld);
 // the world is built a step at a time behind the loading screen (BUILD.steps: about how many steps there are, for its bar)
-let worldDone = false; const BUILD = { it: null, n: 0, steps: 26 }, BG_TASKS = [];
+let worldDone = false, smBuilt = false; const BUILD = { it: null, n: 0, steps: 26 }, BG_TASKS = [];
+function isFastPlaceBoot(){
+  if (!VISIT?.place || VISIT.at || (VISIT.stops && VISIT.stops.length)) return null;
+  const b = PHONE_BOOTHS.find(x => x.id === VISIT.place);
+  return b?.pack ? b : null;
+}
+function ensureSantaMonica(){
+  if (smBuilt){ finishDeferredNow(); loadSmAssets(); return; }
+  smBuilt = true;
+  const it = buildOceanSteps();
+  while (!it.next().done){}
+  finishDeferredNow();
+  loadSmAssets();
+}
 function stepDeferred(budgetMs = 10){ const t0 = performance.now();
   while (BG_TASKS.length){ try { BG_TASKS.shift()(); } catch(e){ console.warn('bg build:', e); } if (!BG_TASKS.length){ applyAssetsToOcean(); break; } if (performance.now() - t0 >= budgetMs) break; } }
 function finishDeferredNow(){ while (BG_TASKS.length){ try { BG_TASKS.shift()(); } catch(e){} } applyAssetsToOcean(); }
@@ -22654,7 +22671,7 @@ function moveClouds(list, cx, cz){ for (const s of list){ s.visible = !realSky; 
   x = ((x + 350) % 700 + 700) % 700 - 350; s.position.set(cx + x, o.y, cz + z); } }
 
 function* buildOceanSteps(){   // (in steps, like buildCoastSteps)
-  oceanBuilt = true; mergeSouth(); applyLooks(); try { drawHomeDecor(); } catch(e){}
+  smBuilt = oceanBuilt = true; mergeSouth(); applyLooks(); try { drawHomeDecor(); } catch(e){}
   oceanWaterMesh = new THREE.Mesh(new THREE.PlaneGeometry(256, 256, 256, 256), oceanWater); oceanWaterMesh.rotation.x = -Math.PI/2;
   { const p = oceanWaterMesh.geometry.attributes.position;
     for (let i=0;i<p.count;i++){ const stretch = v => Math.sign(v)*(.5*Math.abs(v) + 1936*Math.pow(Math.max(0,Math.abs(v)-96)/32,3));
@@ -22708,7 +22725,7 @@ function* buildOceanSteps(){   // (in steps, like buildCoastSteps)
   // sunbeams
   for (let i=0;i<14;i++){ const r = new THREE.Mesh(new THREE.PlaneGeometry(1.4 + Math.random()*1.8, 26), new THREE.MeshBasicMaterial({ map: rayTex, transparent: true, opacity: .16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     r.userData.off = new THREE.Vector2((Math.random() - .5)*26, (Math.random() - .5)*26); r.userData.ph = Math.random()*TAU; r.visible = false; oceanWorld.add(r); rays.push(r); }
-  addClouds(oceanScene, clouds);
+  if (!clouds.length) addClouds(oceanScene, clouds);
   yield* buildCoastSteps(); leanTree(coastGroup); yield;
   BG_TASKS.push(() => buildLandmarks(), () => buildHouse(), () => buildWreck(), () => buildCatalina(), () => { for (const n of neighbors) if (!n.group) drawNeighbor(n); });
   applyAssetsToOcean();
@@ -23465,7 +23482,7 @@ const _fp = new THREE.Vector3();
 function updOceanWorld(o){
   const px = o.x*U, pz = o.y*U, z = o.zone, look = ZONE_LOOK[z];
   LIFE_T.value = time;
-  oceanCaustic.material.uniforms.uTime.value = time;
+  if (oceanCaustic) oceanCaustic.material.uniforms.uTime.value = time;
   const nt = SKYCLOCK.night || 0, nKey = Math.round(nt*10), snap = !OC._init || OC._nk !== nKey; OC._init = true; OC._nk = nKey;
   const k = snap ? 1 : Math.min(1, (1/60)*1.5);
   OC.deep.lerp(tmpC.set(look.deep).lerp(tmpC2.setHex(0x010205), nt*.98), k);
@@ -23475,13 +23492,27 @@ function updOceanWorld(o){
   OC.amp = lerp(OC.amp, look.amp, k); OC.a = lerp(OC.a, look.a, k); OC.dark = lerp(OC.dark, DARK[z], k);
   const u = oceanWater.uniforms; u.uDeep.value.copy(OC.deep); u.uShallow.value.copy(OC.sh); u.uFog.value.copy(OC.fog); u.uAmp.value = OC.amp; // Deep water absorbs the bottom instead of exposing rectangular terrain/chunk edges through waves.
   u.uAlpha.value = 1 - (1 - OC.a)*Math.exp(-depthAt(o.x,o.y)*.22);
-  oceanScene.fog.color.copy(OC.fog); seaFloor.material.color.copy(OC.floor);
-  oceanCaustic.material.uniforms.uI.value = .55*(1 - OC.dark);
+  oceanScene.fog.color.copy(OC.fog);
+  if (seaFloor) seaFloor.material.color.copy(OC.floor);
+  if (oceanCaustic) oceanCaustic.material.uniforms.uI.value = .55*(1 - OC.dark);
   // Deep regions darken as you dive; sunlight still reaches the ocean surface.
   renderer.toneMappingExposure = EXPO*(1 - OC.dark*.72*clamp((o.depth || 0)/8, 0, 1))*(1 - .72*(o.workout?.key === 'matter' ? MATTER.dark || 0 : 0));   // (inside the Matterhorn it's dark)
   const gx = Math.round(px/4)*4, gz = Math.round(pz/4)*4;
-  const inFarPlace = !!placeAtX(px);
-  oceanWaterMesh.visible = oceanWaterDepth.visible = seaFloor.visible = !inFarPlace;
+  const inFarPlace = !!placeAtX(px) || ((!loadGone || !!visitReadyPromise) && !!isFastPlaceBoot());
+  if (oceanWaterMesh) oceanWaterMesh.visible = !inFarPlace;
+  if (oceanWaterDepth) oceanWaterDepth.visible = !inFarPlace;
+  if (seaFloor) seaFloor.visible = !inFarPlace;
+  if (coastGroup) coastGroup.visible = !inFarPlace;
+  if (inFarPlace){
+    // Pause ALL Santa Monica water, seafloor, fish, shark, pier & pedestrian simulation while in Starbase/Paris/Kyoto/MV!
+    if (snow) snow.visible = false;
+    for (const r of rays) r.visible = false;
+    moveClouds(clouds, px, pz); if (camera.position.y <= 0) for (const c of clouds) c.visible = false;
+    if (others.size) drawOthers(time);
+    if (typeof drawAgents === 'function' && liveAgents.size) drawAgents(time);
+    return;
+  }
+  if (!smBuilt) ensureSantaMonica();
   oceanWaterMesh.position.set(gx, 0, gz); oceanWaterDepth.position.copy(oceanWaterMesh.position);
   const coastKey = `${gx},${gz},${HOUSE.x},${HOUSE.y},${neighborsSig}`;
   if (oceanWaterMesh.userData.coastKey !== coastKey){
@@ -23682,17 +23713,26 @@ function hideLoading(){ if (loadGone) return; loadGone = true; loadStage('title'
     }
   });
 }
-function loadAssets(){
-  const hdr = new RGBELoader(), gl = new GLTFLoader(), tl = new THREE.TextureLoader();
-  // (binary files carry a .wasm name only so the host serves them byte-for-byte; they're ordinary .glb / .hdr files)
+let smAssetsLoaded = false;
+function loadSmAssets(){
+  if (smAssetsLoaded || LOADSTAGE.light) return;
+  smAssetsLoaded = true;
+  loadFar();
+  const gl = new GLTFLoader(), tl = new THREE.TextureLoader();
   const later = { shell:'models/shell.glb.wasm', barrels:'models/barrels.glb.wasm', buoy:'models/buoy.glb.wasm', pier:'models/pier.glb.wasm' };
   const texs = { plankMap:'assets/planks_diff.webp', plankNor:'assets/planks_nor.webp', plankRough:'assets/planks_rough.webp', sandMap:'assets/sand_diff.webp', sandNor:'assets/sand_nor.webp', sandRough:'assets/sand_rough.webp', rockMap:'assets/rock_diff.webp', rockNor:'assets/rock_nor.webp', rockRough:'assets/rock_rough.webp' };
+  for (const [k, u] of Object.entries(texs)) tl.load(u, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAXANI; if (k.endsWith('Map')) t.colorSpace = THREE.SRGBColorSpace; TEX[k] = t; applyAssetsToOcean(); });
+  for (const [k, u] of Object.entries(later)) gl.load(u, g => { MODELS[k] = g.scene; g.scene.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } }); applyAssetsToOcean(); });
+}
+function loadAssets(){
+  const hdr = new RGBELoader();
+  // (binary files carry a .wasm name only so the host serves them byte-for-byte; they're ordinary .glb / .hdr files)
   assetsTotal = 0; assetsDone = 0; assetNote();   // procedural sky renders cleanly on frame 1; real HDR sky upgrades non-blocking as soon as it lands
   const phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
   hdr.load('assets/sky_s.hdr.wasm', t => { try { applySky(t); } catch(e){} }, undefined, () => {});
-  const wait = () => { if (!loadGone) return setTimeout(wait, 600); if (LOADSTAGE.light) return; loadFar();
+  const wait = () => { if (!loadGone) return setTimeout(wait, 600); if (LOADSTAGE.light) return;
     if (!phone) hdr.load('assets/sky.hdr.wasm', t => { const old = SKYCLOCK.photo, oldEnv = SKYCLOCK.photoEnv; try { applySky(t); SKYCLOCK.envAt = -1e9; if (old && old !== t) old.dispose(); if (oldEnv && oldEnv !== SKYCLOCK.photoEnv) oldEnv.dispose(); } catch(e){} });
-    for (const [k, u] of Object.entries(texs)) tl.load(u, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAXANI; if (k.endsWith('Map')) t.colorSpace = THREE.SRGBColorSpace; TEX[k] = t; applyAssetsToOcean(); }); for (const [k, u] of Object.entries(later)) gl.load(u, g => { MODELS[k] = g.scene; g.scene.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } }); applyAssetsToOcean(); }); }; setTimeout(wait, 800);
+    if (smBuilt) loadSmAssets(); }; setTimeout(wait, 800);
 }
 /* The sky on the real clock: the sun is where the real sun is over Santa Monica right now (from the date and time), so mornings, golden
    sunsets over the bay and nights all happen when they really do. By day the photo sky with its clouds; around sunrise and sunset a
@@ -24056,11 +24096,20 @@ function render3D(dt){
     underwaterLook(poolScene, [poolWater, channelWater, seaWater], camera.position.y < 0, POOL_UW, .085, POOL_FOG, .005);
     draw(poolScene);
   } else if ((mode === 'ocean' || mode === 'title' || mode === 'choose') && ocean){
-    if (!worldDone){ if (!BUILD.it){ if (!SOUTHP.done && performance.now() < SOUTHP.until) return; BUILD.it = buildOceanSteps(); }   // (wait a moment for Venice's map)
-      const t0 = performance.now(); let r; do { r = BUILD.it.next(); BUILD.n++; } while (!r.done && performance.now() - t0 < 80);   // (about 80 ms of building a frame, then the page can draw)
-      if (!r.done){ if (!loadGone) loadingStep(); return; } worldDone = true; playerModel(oceanScene); warmShaders(oceanScene); }
+    if (!worldDone){
+      const fp = !BUILD.it ? isFastPlaceBoot() : null;
+      if (fp){
+        if (!clouds.length) addClouds(oceanScene, clouds);
+        loadPack(fp.pack);   // Direct deep-link fast boot: skip Santa Monica & Venice completely; load target pack immediately!
+        worldDone = true; BUILD.n = BUILD.steps; shaderWarm = 2; playerModel(oceanScene);
+      } else {
+        if (!BUILD.it){ if (!SOUTHP.done && performance.now() < SOUTHP.until) return; BUILD.it = buildOceanSteps(); }   // (wait a moment for Venice's map)
+        const t0 = performance.now(); let r; do { r = BUILD.it.next(); BUILD.n++; } while (!r.done && performance.now() - t0 < 80);   // (about 80 ms of building a frame, then the page can draw)
+        if (!r.done){ if (!loadGone) loadingStep(); return; } worldDone = true; playerModel(oceanScene); warmShaders(oceanScene);
+      }
+    }
     if (shaderWarm === 1 && !loadGone) return;   // (still compiling the city's shaders behind the loading screen)
-    if ((loadGone || mode === 'ocean') && BG_TASKS.length){ const [ps, pt] = landST(ocean.x, ocean.y), away = ps < 540 || ps > 760 || pt > -160 || pt < -900; stepDeferred(away ? 26 : 10); }
+    if ((loadGone || mode === 'ocean') && BG_TASKS.length && !placeAtX(ocean.x*U)){ const [ps, pt] = landST(ocean.x, ocean.y), away = ps < 540 || ps > 760 || pt > -160 || pt < -900; stepDeferred(away ? 26 : 10); }
     updOceanWorld(ocean);
     const m = playerModel(oceanScene), px = ocean.x*U, pz = ocean.y*U, wy = waveH(px, pz, OC.amp, 1);
     const dep = ocean.depth || 0, sub = clamp(dep/.4, 0, 1); curDepth = dep;

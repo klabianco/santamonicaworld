@@ -17889,7 +17889,7 @@ function setMode(m){ if (m !== 'ocean') engineSound(false);
   mode = m; paused = false; renderGadgetBar(); if (ocean) ocean.workout = null; if (m !== 'ocean'){ $('foodChip').hidden = $('waterChip').hidden = true; $('mphChip').hidden = $('questChip').hidden = $('leagueChip').hidden = $('holdChip').hidden = $('krakenBtn').hidden = $('buyBtn').hidden = $('treatBtn').hidden = $('grabBtn').hidden = $('useBtn').hidden = $('casinoBtn').hidden = true; $('speedFx').style.opacity = '0'; }
   document.body.classList.toggle('in-ocean', m === 'ocean');
   if (m === 'title'){ startArmed = false; arrangeTitle(); hItems = null; heldItem = null; }
-  $('title').hidden = m !== 'title' || !loadGone; $('choose').hidden = m !== 'choose'; $('results').hidden = m !== 'results' && m !== 'dead'; $('panel').hidden = true;
+  $('title').hidden = true; $('choose').hidden = m !== 'choose'; $('results').hidden = m !== 'results' && m !== 'dead'; $('panel').hidden = true;
   $('hud').hidden = !playing(); $('limbs').hidden = !playing(); $('speedBar').hidden = !(m === 'ocean' || m === 'pool'); if (m === 'ocean' || m === 'pool') showSpeedBar(); $('strokeBtn').hidden = m !== 'race'; $('diveBtn').hidden = m === 'race'; if (m !== 'ocean') $('surfBtn').hidden = $('jumpBtn').hidden = $('sonarBtn').hidden = $('mbarL').hidden = $('mbarR').hidden = $('mbarDrop').hidden = true; diveBtnHeld = false; if (m !== 'ocean') $('talkBtn').hidden = true; if (m !== 'ocean') $('rideBtn').hidden = true; if (m !== 'ocean') $('carBtn').hidden = $('hornBtn').hidden = true;
   if (!playing()){ coach(''); hideSaveNudge(false); }
   if (m === 'title'){ syncHouse(); placeLighthouse(); ocean = newOcean(); }
@@ -18032,7 +18032,7 @@ $('placesBtn').onclick = () => { initAudio(); openPlacesMenu(); };
 $('placeChip').onclick = () => { if (mode === 'ocean' && !paused){ initAudio(); openPlacesMenu(); } };
 $('foodChip').onclick = () => { if (mode === 'ocean' && !paused){ initAudio(); coach(`🍔 Fullness: ${Math.round(fullNow())}% — Walk into any café or restaurant to eat, or snack from your backpack!`, 6); } };
 $('waterChip').onclick = () => { if (mode === 'ocean' && !paused){ initAudio(); coach(`💧 Hydration: ${Math.round(wetNow())}% — Every café and restaurant has free water, or grab a drink from any stand!`, 6); } };
-$('exitBtn').onclick = () => { persist(); flushCloud(); setMode('title'); titleNote(account ? 'Saved to your account.' : 'Saved on this device.'); };
+$('exitBtn').onclick = () => { persist(); flushCloud(); closePanel(); banner('Saved', account ? 'Saved to your account.' : 'Saved on this device.'); };
 
 { const d = $('diveBtn'), on = v => { diveBtnHeld = v; d.classList.toggle('on', v); };
   d.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); on(true); try { d.setPointerCapture(e.pointerId); } catch(_){} });
@@ -18045,7 +18045,7 @@ function limbsNow(){ return mode === 'race' ? race && race.limbs : mode === 'poo
 
 /* ---------- Keyboard menus: up/down to choose, Space or Enter to press ---------- */
 let pick = 0;
-function menuEl(){ for (const id of ['loginPanel','gatePanel','movePanel','shopPanel','bookPanel','musicPanel','gamePanel','puzzlePanel','illPanel','storePanel','leaguePanel','questPanel','mapPanel','panel','results','choose','title']) if (!$(id).hidden) return $(id); return null; }
+function menuEl(){ for (const id of ['loginPanel','gatePanel','movePanel','shopPanel','bookPanel','musicPanel','gamePanel','puzzlePanel','illPanel','storePanel','leaguePanel','questPanel','mapPanel','panel','results','choose']) if (!$(id).hidden) return $(id); return null; }
 function menuBtns(){ const el = menuEl(); return el ? [...el.querySelectorAll('.btn')].filter(b => !b.disabled) : []; }
 function showPick(){ const bs = menuBtns(); bs.forEach((b,i) => b.classList.toggle('picked', i === pick)); }
 function resetPick(){ pick = 0; showPick(); }
@@ -18088,7 +18088,7 @@ function goPool(){ if (!save.tutorialDone) startRace(true, true); else startPool
 function goOcean(){ taken.clear(); refreshPearls(); buildMinimap(); startOcean(); }
 $('goPool').onclick = () => { initAudio(); goPool(); };
 $('goOcean').onclick = () => { initAudio(); goOcean(); };
-$('chooseBack').onclick = () => { persist(); flushCloud(); setMode('title'); resetPick(); };
+$('chooseBack').onclick = () => { persist(); flushCloud(); enterGame(); resetPick(); };
 
 $('startBtn').onclick = () => {
   initAudio();
@@ -19423,7 +19423,7 @@ async function bootIntoGame(fromResume){
         playSwimmer(swimmers[0], `Welcome back, ${swimmers[0].label || fbAuth.name}!`);
         return;
       }
-      if (res?.err?.status === 403){ await legacyAccount(false); return; }
+      if (res?.err?.status === 403){ await legacyAccount(false); if (mode !== 'ocean') enterGame(); return; }
       if (fbAuth){ const local = readLocal(); if (local){ save = Object.assign(fresh(), local); enterGame(); banner('Offline mode', 'Loaded your last saved player'); return; } }
     } catch(e){}
   }

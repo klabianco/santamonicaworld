@@ -776,5 +776,31 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     root.add(gg); gulls.push(gg);
   }
 
-  return { gateBar: barPiv, ledIdle, ledWarn, surfStrips, drawMonitor, heliG, hRotor, gulls, tankerG, sunShimmer, masseyVents };
+  // Solid Environment Colliders (berms, security fences, jersey barriers, guardrail, poles, Launch Control wall/console, dishes, masts, village Airstreams)
+  const envColliders = [];
+  const addOBB = (cx, cy, ry, lx0, lx1, lz0, lz1, h = 4, extra = {}) => envColliders.push({ kind: 'obb', cx, cy, ry, lx0, lx1, lz0, lz1, h, ...extra });
+  const addCirc = (x, y, r, h = 6) => envColliders.push({ kind: 'circ', x, y, r, h });
+  // Earthen blast berms
+  for (const [bx, by, len, ry] of [[-12, -14, 72, .16], [78, 12, 86, .34]]) addOBB(bx, by, ry, -len / 2, len / 2, -4.4, 4.4, 3.2);
+  // Security perimeter chain-link fences
+  for (const [fx, fy, flen, fry] of fenceSegs) addOBB(fx, fy, fry, -flen / 2, flen / 2, -.45, .45, 2.9);
+  // Concrete jersey barriers & Hwy 4 steel guardrail
+  addOBB(-44.9, -51.8, .24, -19.2, 19.2, -.55, .55, 1.1);
+  addOBB(42, -59, .24, -44.2, 44.2, -.45, .45, 1.1);
+  // Roadblock gate pillar + dynamic gate bar (solid ONLY when closed during launch!)
+  addOBB(-46, -63, .28, -.55, .55, -.55, .55, 2.0);
+  addOBB(-46, -63, .28, -2.9, -1.9, -2.1, -1.1, 4.0);
+  addOBB(-46, -63, .28, 0, 7.4, -.35, .35, 1.8, { gateClosedOnly: true });
+  // Utility power poles & highway signs
+  for (const [px, py] of poleCoords) addCirc(px, py, .35, 7.4);
+  for (const rs of roadSigns) addOBB(rs.x, rs.y, rs.ry, -1.25, 1.25, -.3, .3, 2.8);
+  // Launch Control rear telemetry wall + console pedestal (keeps deck walkable in front while blocking rear wall & pedestal!)
+  addOBB(-104, -125, .68, -6.0, 6.0, 2.85, 3.55, 3.8);
+  addOBB(-104, -125, .68, -.8, .8, -.05, .85, 1.3);
+  // Telemetry radar dishes + lightning masts + Village Airstreams
+  for (const [dx, dz] of [[-5.5, 0], [0, -3.2], [5.8, .6]]) addCirc(-76 + dx, -124 - dz, 1.9, 4.5);
+  for (const [lx, ly] of [[-58, -8], [76, -8], [-52, 104], [164, 118]]) addCirc(lx, ly, 1.4, 30);
+  for (let i = 0; i < 4; i++) addOBB(-215 + i * 12, -168 - (i % 2) * 5, 0, -3.9, 3.9, -1.45, 1.45, 2.8);
+
+  return { gateBar: barPiv, ledIdle, ledWarn, surfStrips, drawMonitor, heliG, hRotor, gulls, tankerG, sunShimmer, masseyVents, envColliders };
 }

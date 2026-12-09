@@ -25,6 +25,10 @@ export const OLM_H = 22.0;
 export const BOOSTER_H = 71.0;
 export const SHIP_H = 50.0;
 export const TOWER_H = 146.0;
+export const PAD_DIR_A = Math.atan2(8, 20);
+export const ARM_OPEN = 0.34;        // Wide open outward (+19.6 m gap between rails)
+export const ARM_CLOSED = 0.0;       // Perfectly parallel (9.48 m inner gap = 24 cm clearance around 9.0 m hull)
+export const CATCH_PIN_OFFSET = 60.25; // Exact physical rest: railTop (carriageY + 2.375) === pinBottom (boosterY + 62.625)
 
 // Iteration 4: Ultra-Accurate 146 m Mechazilla Tower (silver-grey tubular steel columns, internal core, cryo pipes, open-truss chopsticks!)
 function buildMechazillaTower(THREE, mats, padDir, padDist, carriageY, armSpread, beacons, withQd = false) {
@@ -94,7 +98,8 @@ function buildMechazillaTower(THREE, mats, padDir, padDist, carriageY, armSpread
   carriage.add(new THREE.Mesh(new THREE.BoxGeometry(14.0, 10.0, 14.0), mats.darkSteel));
   const makeChopstick = sgn => {
     const piv = new THREE.Group();
-    piv.position.set(6.4, 0, sgn * 5.2);
+    // 5.85 m half-spacing -> inner white catch rail face at ±4.74 m (24 cm clearance around 4.50 m Super Heavy hull; catch pins at ±4.98 m rest squarely on ±5.03 m rail center!)
+    piv.position.set(6.4, 0, sgn * 5.85);
     const armLen = padDist + 6.8;
     // Upper & lower main truss box chords + vertical webbing (open-truss look!)
     for (const cy of [-1.6, 1.6]) {
@@ -105,13 +110,14 @@ function buildMechazillaTower(THREE, mats, padDir, padDist, carriageY, armSpread
       const web = new THREE.Mesh(new THREE.BoxGeometry(.36, 3.2, 1.1), mats.towerSteel);
       web.position.set(x, 0, 0); piv.add(web);
     }
-    // White-painted catch cushion rail + dark stabilizer pad along inner edge
+    // White-painted catch cushion rail + dark stabilizer pad along inner edge (top surface at y = +2.375!)
     const rail = new THREE.Mesh(new THREE.BoxGeometry(armLen - 4, 1.05, .58), mats.whiteTankMat);
     rail.position.set(armLen / 2 + 1, 1.85, -sgn * .82); piv.add(rail);
     const ram = new THREE.Mesh(new THREE.CylinderGeometry(.32, .38, 10, 8), mats.steelMat);
-    ram.rotation.z = Math.PI / 2; ram.rotation.y = sgn * .32;
+    ram.rotation.z = Math.PI / 2; ram.rotation.y = -sgn * .32;
     ram.position.set(4.8, -1.8, -sgn * 2.2); piv.add(ram);
-    piv.rotation.y = sgn * armSpread;
+    // CRITICAL THREE.JS ROTATION SIGN: +X rotated by rotY maps z' = -L*sin(rotY), so -sgn*armSpread swings OUTWARD cleanly!
+    piv.rotation.y = -sgn * armSpread;
     return piv;
   };
   const armL = makeChopstick(1), armR = makeChopstick(-1);
@@ -150,8 +156,8 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   // =========================================================================
   // 1. PAD A — 146 m MECHAZILLA TOWER 1 + ULTRA-ACCURATE 22 m OLM A + STARSHIP
   // =========================================================================
-  const padDirA = Math.atan2(8, 20), padDistA = Math.hypot(20, 8);
-  const tA = buildMechazillaTower(THREE, mats, padDirA, padDistA, 86, .36, beacons, true);
+  const padDirA = PAD_DIR_A, padDistA = Math.hypot(20, 8);
+  const tA = buildMechazillaTower(THREE, mats, padDirA, padDistA, 82.25, ARM_OPEN, beacons, true);
   tA.towerG.position.set(...P(TOWER_A.x, TOWER_A.y, 0));
   // Animated Mechazilla Tower 1 Glass-and-Steel Personnel Elevator Cab gliding along the core shaft (y = 6..140 m)!
   const towerLift = new THREE.Group();
@@ -167,17 +173,18 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   tA.towerG.add(towerLift);
   root.add(tA.towerG);
 
-  // Mechazilla Catch Spark Shower (incandescent orange-white metallic sparks when Super Heavy pins lock onto chopsticks!)
+  // Mechazilla Catch Spark Shower (aligned along the exact two chopstick catch rails at y = carriageY + 2.38!)
   const catchSparks = new THREE.Group();
   const spkMat = new THREE.MeshBasicMaterial({ color: 0xffd266, transparent: true, opacity: .95, blending: THREE.AdditiveBlending });
-  for (let i = 0; i < 18; i++) {
-    const sk = new THREE.Mesh(new THREE.BoxGeometry(.28, .28, 1.4), spkMat);
+  for (let i = 0; i < 20; i++) {
+    const sk = new THREE.Mesh(new THREE.BoxGeometry(.26, .26, 1.35), spkMat);
     const side = i % 2 ? 1 : -1;
-    const a = (i / 18) * Math.PI * 2;
-    sk.userData = { sx: side * 5.2, vx: Math.cos(a) * (4 + (i % 4) * 2.5), vy: 3 + (i % 5) * 2.2, vz: Math.sin(a) * (4 + (i % 3) * 2.5) };
+    const a = (i / 20) * Math.PI * 2;
+    sk.userData = { sx: 0, sz: side * 5.03, vx: Math.cos(a) * (4.5 + (i % 4) * 2.2), vy: 2.5 + (i % 5) * 2.0, vz: Math.sin(a) * (4.5 + (i % 3) * 2.2) };
     catchSparks.add(sk);
   }
-  catchSparks.position.set(...P(OLM_A.x, OLM_A.y, 112));
+  catchSparks.position.set(...P(OLM_A.x, OLM_A.y, 114.38));
+  catchSparks.rotation.y = -padDirA;
   catchSparks.visible = false;
   root.add(catchSparks);
 
@@ -246,15 +253,17 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
     padG.add(sv); shipVents.push(sv);
   }
 
-  // Full-Stack 121 m Starship + Super Heavy with pre-launch frost bands!
+  // Full-Stack 121 m Starship + Super Heavy oriented so the two catch pins align squarely over Mechazilla's two chopstick rails!
   const booster = buildSuperHeavy(THREE, mats.steelMat, mats.darkSteel, mats.blackMat, true);
   booster.position.y = OLM_H;
+  booster.rotation.y = -padDirA + Math.PI / 2;
   const bPlume = buildExhaustPlume(THREE, 6.4, 68, 0xffffff, 0xffd266, 0xff5a1f);
   bPlume.position.y = -1.2; booster.add(bPlume);
   padG.add(booster);
 
   const ship = buildStarshipUpper(THREE, mats.shipMat, mats.steelMat, mats.blackMat, mats.darkSteel, true);
   ship.position.y = OLM_H + BOOSTER_H;
+  ship.rotation.y = -padDirA + Math.PI / 2;
   const sPlume = buildExhaustPlume(THREE, 3.8, 38, 0xe8fbff, 0x5ce1ff, 0x3b82f6);
   sPlume.position.y = -1.2; ship.add(sPlume);
   // Iconic High-Altitude SpaceX Twilight "Jellyfish" Exhaust Plume Bloom (shines during upper-stage ascent!)
@@ -271,35 +280,93 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   ship.add(jellyfish);
   padG.add(ship);
 
-  // Horizontal flame-trench plasma blowout jets + Water Deluge Curtain pouring off OLM!
+  // Horizontal flame-trench plasma blowout jets + REAL 350,000-GALLON OLM A WATER-COOLED STEEL PLATE DELUGE & STEAM ERUPTION!
   const trenchJet = new THREE.Group();
-  const tjMat = new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: .76, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+  const tjMat = new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: .78, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(4.4, 38, 12, 1, true), tjMat);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(4.6, 40, 12, 1, true), tjMat);
     cone.rotation.z = -Math.PI / 2; cone.rotation.y = a;
     cone.position.set(Math.cos(a) * 19, 3.2, -Math.sin(a) * 19);
     trenchJet.add(cone);
   }
   trenchJet.visible = false; padG.add(trenchJet);
 
-  const delugeCurtain = new THREE.Mesh(
-    new THREE.CylinderGeometry(9.2, 12.4, OLM_H - 2, 24, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xe6f6ff, transparent: true, opacity: .34, side: THREE.DoubleSide, depthWrite: false })
-  );
-  delugeCurtain.position.y = OLM_H / 2 - .5;
-  delugeCurtain.visible = false; padG.add(delugeCurtain);
+  // High-pressure upward-scrolling frothy water-jet texture blasting UP out of the steel bidet plate!
+  const delugeWaterTex = canvasTex(128, 256, (x, w, h) => {
+    x.clearRect(0, 0, w, h);
+    let sd = 9182;
+    const rn = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+    for (let i = 0; i < 140; i++) {
+      const gx = rn() * w, gy = rn() * h, gw = 2 + rn() * 5, gh = 22 + rn() * 68;
+      const gd = x.createLinearGradient(0, gy, 0, gy + gh);
+      gd.addColorStop(0, 'rgba(255,255,255,0)');
+      gd.addColorStop(.35, `rgba(235,249,255,${.48 + rn() * .42})`);
+      gd.addColorStop(.75, `rgba(210,240,255,${.35 + rn() * .35})`);
+      gd.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = gd; x.fillRect(gx, gy, gw, gh);
+    }
+  }, true);
+  delugeWaterTex.repeat.set(4, 2);
 
-  // Soft volumetric radial-gradient rocket exhaust & water-deluge steam cloud cluster (ZERO polygon edges!)
-  const deluge = new THREE.Group();
-  const steamSpMat = new THREE.SpriteMaterial({ map: cloudTex, color: 0xffe8cc, transparent: true, opacity: .62, depthWrite: false, fog: false });
+  // Layer A: Pressurized Upward Steel-Plate Water Jets (36 frothy fountains shooting straight up under OLM A + foaming apron splash ring!)
+  const delugeJets = new THREE.Group();
+  const jetMat = new THREE.MeshBasicMaterial({ map: delugeWaterTex, color: 0xf4fbff, transparent: true, opacity: .88, side: THREE.DoubleSide, depthWrite: false, fog: false });
+  const jetGeo = new THREE.CylinderGeometry(1.15, .42, 16.5, 8, 1, true);
   for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2, rad = 9.5 + (i % 4) * 8.5;
-    const sp = new THREE.Sprite(steamSpMat);
-    const sz = 14 + (i % 4) * 5.5;
-    sp.scale.set(sz * 1.45, sz * .85, 1);
-    sp.position.set(Math.cos(a) * rad, 3.8 + (i % 3) * 2.8, Math.sin(a) * rad);
+    const ring = i < 8 ? 3.2 : i < 16 ? 6.4 : 9.4;
+    const a = ((i % 8) / 8) * Math.PI * 2 + (ring * .25);
+    const jm = new THREE.Mesh(jetGeo, jetMat);
+    jm.position.set(Math.cos(a) * ring, 8.8, Math.sin(a) * ring);
+    jm.rotation.z = -Math.cos(a) * .16;
+    jm.rotation.x = Math.sin(a) * .16;
+    delugeJets.add(jm);
+  }
+  // Outer foaming spray curtain cascading outward from beneath the 20-leg OLM ring
+  const delugeCurtain = new THREE.Mesh(
+    new THREE.CylinderGeometry(9.6, 15.8, OLM_H - 1.5, 28, 1, true),
+    new THREE.MeshBasicMaterial({ map: delugeWaterTex, color: 0xecfbff, transparent: true, opacity: .72, side: THREE.DoubleSide, depthWrite: false, fog: false })
+  );
+  delugeCurtain.position.y = OLM_H / 2 - .4;
+  delugeJets.add(delugeCurtain);
+  // Shimmering ground water runoff sheet flooding the OLM concrete apron
+  const delugePool = new THREE.Mesh(
+    new THREE.RingGeometry(4.0, 26.5, 36),
+    new THREE.MeshBasicMaterial({ color: 0xdff6ff, transparent: true, opacity: .52, side: THREE.DoubleSide, depthWrite: false })
+  );
+  delugePool.rotation.x = -Math.PI / 2; delugePool.position.y = .46;
+  delugeJets.add(delugePool);
+  delugeJets.visible = false;
+  padG.add(delugeJets);
+
+  // Layer B: 64 Animated Volumetric Radial Water-Deluge Steam & Blast Cloud Billows (low, dense rolling ground-hugging steam + incandescent orange core!)
+  const deluge = new THREE.Group();
+  const delugePuffs = [];
+  for (let i = 0; i < 64; i++) {
+    const isCore = i < 20;
+    const mat = new THREE.SpriteMaterial({
+      map: cloudTex,
+      color: isCore ? 0xffe4bc : 0xf6fbff,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      fog: false,
+    });
+    const sp = new THREE.Sprite(mat);
+    const a = (i / (isCore ? 20 : 44)) * Math.PI * 2 + (i % 7) * .19;
+    sp.userData = {
+      isCore,
+      a,
+      ph: (i * 0.6180339) % 1,
+      r0: isCore ? 4.5 + (i % 4) * 2.0 : 9.5 + (i % 5) * 3.8,
+      rSpd: isCore ? 12 + (i % 5) * 3.5 : 22 + (i % 7) * 5.2,
+      y0: isCore ? 2.2 + (i % 3) * 1.4 : 2.6 + (i % 4) * 1.8,
+      yRise: isCore ? 6.5 + (i % 4) * 2.2 : 11 + (i % 6) * 3.2,
+      sz0: isCore ? 10 + (i % 4) * 2.4 : 11 + (i % 5) * 3.0,
+      szGrow: isCore ? 12 : 22,
+    };
     deluge.add(sp);
+    delugePuffs.push(sp);
   }
   deluge.visible = false; padG.add(deluge);
 
@@ -648,7 +715,7 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
 
   // 3 Sculpted Stainless-Steel Cybertrucks parked in the CYBERTRUCK ONLY stalls!
   for (const [cx, cz, ry] of [[-6.6, 4.7, -Math.PI / 2], [2.2, 4.7, -Math.PI / 2], [11.0, 4.8, -Math.PI / 2 - .12]]) {
-    const ct = buildCybertruck(THREE, mats.steelMat, mats.darkGlass, mats.tireMat);
+    const ct = buildCybertruck(THREE, mats.cyberSteelMat || mats.steelMat, mats.darkGlass, mats.tireMat);
     ct.position.set(cx, .06, cz); ct.rotation.y = ry; signG.add(ct);
   }
   // 1:1 Animated Tesla Optimus Gen 2 Humanoid Robot greeting visitors beside the Cybertrucks at the STARBASE sign!
@@ -879,9 +946,63 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   const c1 = buildCrewPickup(THREE, mats.whiteTankMat, mats.darkGlass, mats.tireMat);
   root.add(c1);
   hwyCars.push({ m: c1, u: .18, dir: 1, sp: .028, lane: -2.0 });
-  const c2 = buildCybertruck(THREE, mats.steelMat, mats.darkGlass, mats.tireMat);
+  const c2 = buildCybertruck(THREE, mats.cyberSteelMat || mats.steelMat, mats.darkGlass, mats.tireMat);
   root.add(c2);
   hwyCars.push({ m: c2, u: .76, dir: -1, sp: .034, lane: 2.0 });
+
+  // =========================================================================
+  // 8. UNIFIED SOLID COLLISION SHAPES FOR ENTIRE STARBASE CAMPUS (OBBs + Circles)
+  //    Used by BOTH Cybertruck rigid-body physics AND walking avatar (pk.blds/pk.cells)!
+  // =========================================================================
+  const colliders = [];
+  const addOBB = (cx, cy, ry, lx0, lx1, lz0, lz1, h = 6) => colliders.push({ kind: 'obb', cx, cy, ry, lx0, lx1, lz0, lz1, h });
+  const addCirc = (x, y, r, h = 10) => colliders.push({ kind: 'circ', x, y, r, h });
+  // Pad A & Pad B Towers, OLMs, Cranes, Floodlight Poles
+  addOBB(TOWER_A.x, TOWER_A.y, 0, -8.4, 8.4, -8.4, 8.4, TOWER_H);
+  addCirc(OLM_A.x, OLM_A.y, 13.0, OLM_H);
+  addOBB(TOWER_B.x, TOWER_B.y, 0, -8.4, 8.4, -8.4, 8.4, TOWER_H);
+  addOBB(OLM_B.x, OLM_B.y, 0, -14.5, 14.5, -13.0, 13.0, 18);
+  addCirc(-20, 74, 6.5, 30);
+  addCirc(OLM_B.x + 22, OLM_B.y + 24, 6.5, 30);
+  for (const [fx, fy] of [[-26, -12], [28, -14], [32, 24], [-22, 28]]) addCirc(OLM_A.x + fx, OLM_A.y + fy, .8, 22);
+  // Orbital Tank Farm (containment berm, 7 vertical silos, 10 horizontal bullets, pump house, deluge accumulators, flare stack)
+  addOBB(-40, 46, 0, -25.5, 33.5, 19.2, 20.8, 2.4);
+  for (const [tx, ty, tr, th] of vTanks) addCirc(-40 + tx, 46 + ty, tr + .35, th);
+  addOBB(-40, 46, 0, -22.5, 28.5, 16.5, 41.2, 5.2);
+  addOBB(-40, 46, 0, 8.2, 23.8, 8.8, 19.2, 6.5);
+  addOBB(-40, 46, 0, 27.0, 41.2, 16.0, 24.6, 6.5);
+  addCirc(-40 - 26, 46 + 14, 1.4, 28);
+  for (const sx of [26, 34]) addCirc(-40 + sx, 46 - 11, 3.3, 8.5);
+  // Starhopper + Highway 4 Blast Wall + Parked Fleet (Semi, Pickups, SPMT, Employee Parking Strip)
+  addCirc(-6, -34, 5.2, 20);
+  addOBB(-2, -46, .24, -37.2, 37.2, -.65, .65, 3.6);
+  addOBB(-48, -46, .22, -8.5, 8.5, -1.6, 1.6, 4.2);
+  addOBB(-28, -42, -.35, -3.0, 3.0, -1.2, 1.2, 2.2);
+  addOBB(-21, -40, .15, -3.0, 3.0, -1.2, 1.2, 2.2);
+  addOBB(-104, -22, .25, -7.2, 7.2, -3.6, 3.6, 8.0);
+  for (let i = 0; i < 10; i++) addOBB(-36 + i * 7.8, -74 + i * 1.9, .24 + Math.PI / 2, -2.5, 2.5, -1.1, 1.1, 2.0);
+  // STARBASE Monument Wall & Concrete Curb + Guard Booth + 3 Parked Cybertrucks in CYBERTRUCK ONLY stalls!
+  addOBB(-136, -74, .26, -18.3, 18.3, -.9, 1.5, 5.2);
+  addOBB(-136, -74, .26, 20.6, 24.4, -.1, 3.1, 3.2);
+  for (const [cx, cz] of [[-6.6, 4.7], [2.2, 4.7], [11.0, 4.8]]) addOBB(-136, -74, .26, cx - 1.18, cx + 1.18, cz - 2.95, cz + 2.95, 2.0);
+  // Raptor 3 Display & Staging Yard
+  addOBB(-154, -84, .26, -3.6, 3.6, -2.6, 2.6, 4.0);
+  for (let i = 0; i < 3; i++) {
+    const nx = -14 + i * 14;
+    addCirc(-236 + nx, -12, 5.1, 18);
+    addCirc(-236 + nx, -12 - 13.5, 4.7, 6.5);
+  }
+  // Gate A3 Rocket Garden Perimeter Fence + Shipping Containers + 4 Rockets + Mobile Crane
+  addOBB(-182, -44, 0, -35.2, 31.2, 14.9, 16.1, 3.2);
+  addOBB(-182, -44, 0, -2.2, 10.2, 10.1, 12.9, 2.8);
+  addOBB(-182, -44, 0, -16.2, -3.8, 10.1, 12.9, 2.8);
+  for (const sp of rgSpecs) addCirc(-182 + sp.x, -44 - sp.z, 5.8, 50);
+  // Starfactory + MegaBay 1 + MegaBay 2 + Original High Bay + Starbase Cafe (in megaG frame at -282, -48, ry = 0.26)
+  addOBB(-282, -48, .26, -43.2, 75.2, -7.2, 51.2, 30);
+  addOBB(-282, -48, .26, -21.2, 21.2, -49.2, -6.8, 81);
+  addOBB(-282, -48, .26, -77.2, -34.8, -37.2, 5.2, 81);
+  addOBB(-282, -48, .26, -126, -86, -18, 22, 80);
+  addOBB(-282, -48, .26, 81.8, 102.2, 37.8, 50.2, 5.5);
 
   return {
     beacons,
@@ -897,8 +1018,11 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
     sPlume,
     jellyfish,
     trenchJet,
+    delugeJets,
+    delugeWaterTex,
     delugeCurtain,
     deluge,
+    delugePuffs,
     padLight,
     padGlow,
     shockRing,
@@ -915,5 +1039,6 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
     hwyCars,
     ctDust,
     optimusBots,
+    colliders,
   };
 }

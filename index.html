@@ -17046,9 +17046,13 @@ function updOceanWorld(o){
   if (seaFloor) seaFloor.visible = !inFarPlace;
   if (coastGroup) coastGroup.visible = !inFarPlace;
   if (inFarPlace){
-    // Pause ALL Santa Monica water, seafloor, fish, shark, pier & pedestrian simulation while in Starbase/Paris/Kyoto/MV!
+    // Pause ALL Santa Monica water, seafloor, fish, shark, pier & pedestrian simulation while in Starbase/Paris/Kyoto/MV/SF!
     if (snow) snow.visible = false;
     for (const r of rays) r.visible = false;
+    const dtFar = Math.min(.05, time - (updCoast.t ?? time)); updCoast.t = time;
+    visitStep(dtFar, o); tripVisitStep(o); trackCity(o);
+    if (SF.group) sfStep(dtFar);
+    somaPeopleStep(dtFar); gtramStep(dtFar); matterStep(dtFar); placeModStep(dtFar);
     moveClouds(clouds, px, pz); if (camera.position.y <= 0) for (const c of clouds) c.visible = false;
     if (others.size) drawOthers(time);
     if (typeof drawAgents === 'function' && liveAgents.size) drawAgents(time);

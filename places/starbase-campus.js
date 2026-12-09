@@ -567,7 +567,7 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
 
   // Red-and-white Mack LOX semi tanker + 2 white SpaceX crew pickups + orange cones + SPMT transporter!
   const semi = buildLoxSemiTruck(THREE, mats.redMat, mats.whiteTankMat, mats.darkGlass, mats.tireMat, mats.steelMat);
-  semi.position.set(...P(-48, -46, 0)); semi.rotation.y = .22; root.add(semi);
+  semi.position.set(...P(-53, -41, 0)); semi.rotation.y = .22; root.add(semi);
   const pk1 = buildCrewPickup(THREE, mats.whiteTankMat, mats.darkGlass, mats.tireMat);
   pk1.position.set(...P(-28, -42, 0)); pk1.rotation.y = -.35; root.add(pk1);
   const pk2 = buildCrewPickup(THREE, mats.whiteTankMat, mats.darkGlass, mats.tireMat);
@@ -586,16 +586,16 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   const hwyBlastWall = new THREE.Mesh(new THREE.BoxGeometry(74, 3.4, .9), mats.blackMat);
   hwyBlastWall.position.set(...P(-2, -46, 1.7)); hwyBlastWall.rotation.y = .24; root.add(hwyBlastWall);
 
-  // Real Highway 4 SpaceX Employee Parking Strip (10 parked Teslas & pickups along the Hwy 4 shoulder per 2026 satellite 3009!)
-  const carCols = [0xf1f5f9, 0x1e293b, 0x94a3b8, 0xb91c1c, 0xe2e8f0, 0x334155];
-  const carMats = carCols.map(c => std(c, .32, .45));
+  // Real Highway 4 SpaceX Employee Parking Strip (10 parked Tesla Model 3s & Ford F-250 SpaceX crew pickups along the Hwy 4 shoulder!)
+  const carCols = [0xf1f5f9, 0x1e293b, 0x94a3b8, 0xb91c1c, 0x1d4ed8, 0x334155];
+  const carMats = carCols.map(c => std(c, .32, .48));
   for (let i = 0; i < 10; i++) {
     const cx = -36 + i * 7.8, cy = -77.5 + i * 1.9;
     const ch = packGround(pk, cx, cy);
     const car = i % 3 === 0
       ? buildCrewPickup(THREE, mats.whiteTankMat, mats.darkGlass, mats.tireMat)
       : buildParkedSedan(THREE, carMats[i % carMats.length], mats.darkGlass, mats.tireMat);
-    car.position.set(...W3(cx, cy, ch + .04));
+    car.position.set(...W3(cx, cy, ch + .02));
     car.rotation.y = .24 + Math.PI / 2;
     root.add(car);
   }
@@ -1048,6 +1048,9 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   const c2 = buildCybertruck(THREE, mats.cyberSteelMat || mats.steelMat, mats.darkGlass, mats.tireMat);
   root.add(c2);
   hwyCars.push({ m: c2, u: .76, dir: -1, sp: .034, lane: 2.0 });
+  const c3 = buildParkedSedan(THREE, std(0xb91c1c, .30, .50), mats.darkGlass, mats.tireMat);
+  root.add(c3);
+  hwyCars.push({ m: c3, u: .52, dir: 1, sp: .036, lane: -2.0 });
 
   // =========================================================================
   // 8. UNIFIED SOLID COLLISION SHAPES FOR ENTIRE STARBASE CAMPUS (OBBs + Circles)
@@ -1075,7 +1078,7 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   // Starhopper + Highway 4 Blast Wall + Parked Fleet (Semi, Pickups, SPMT, Employee Parking Strip)
   addCirc(-6, -34, 5.2, 20);
   addOBB(-2, -46, .24, -37.2, 37.2, -.65, .65, 3.6);
-  addOBB(-48, -46, .22, -8.5, 8.5, -1.6, 1.6, 4.2);
+  addOBB(-53, -41, .22, -8.5, 8.5, -1.6, 1.6, 4.2);
   addOBB(-28, -42, -.35, -3.0, 3.0, -1.2, 1.2, 2.2);
   addOBB(-21, -40, .15, -3.0, 3.0, -1.2, 1.2, 2.2);
   addOBB(-104, -22, .25, -7.2, 7.2, -3.6, 3.6, 8.0);

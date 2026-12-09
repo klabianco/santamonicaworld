@@ -463,14 +463,179 @@ function makeCyberPlateTex(THREE) {
   return tex;
 }
 
+// Procedural 19" Tesla / Modern Multi-Spoke Alloy Wheel Texture
+function makeAlloyWheelTex(THREE, darkSpokes = false) {
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 256;
+  const x = cv.getContext('2d');
+  const cx = 128, cy = 128;
+  x.fillStyle = '#15171b'; x.fillRect(0, 0, 256, 256);
+  // Subtle rubber tire shoulder ring
+  x.strokeStyle = '#242830'; x.lineWidth = 7;
+  x.beginPath(); x.arc(cx, cy, 114, 0, Math.PI * 2); x.stroke();
+  // Dark brake rotor interior behind rim
+  x.fillStyle = '#111419';
+  x.beginPath(); x.arc(cx, cy, 88, 0, Math.PI * 2); x.fill();
+  // Subtle metallic brake disc ring + caliper hint
+  x.strokeStyle = '#47515e'; x.lineWidth = 10;
+  x.beginPath(); x.arc(cx, cy, 62, 0, Math.PI * 2); x.stroke();
+  x.fillStyle = '#991b1b';
+  x.fillRect(cx + 42, cy - 22, 18, 44);
+  // Outer machined rim lip
+  x.strokeStyle = darkSpokes ? '#4b5563' : '#cbd5e1'; x.lineWidth = 6;
+  x.beginPath(); x.arc(cx, cy, 86, 0, Math.PI * 2); x.stroke();
+  // 10 crisp split-spoke alloy blades
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    x.save(); x.translate(cx, cy); x.rotate(a);
+    x.fillStyle = darkSpokes ? '#333b47' : '#aeb8c6';
+    x.fillRect(16, -4.5, 69, 9);
+    x.fillStyle = darkSpokes ? 'rgba(200,214,230,0.22)' : 'rgba(255,255,255,0.45)';
+    x.fillRect(18, -4.5, 66, 2);
+    x.restore();
+  }
+  // Center cap + 5 lug nuts
+  x.fillStyle = darkSpokes ? '#1f242c' : '#64748b';
+  x.beginPath(); x.arc(cx, cy, 22, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#cbd5e1';
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    x.beginPath(); x.arc(cx + Math.cos(a) * 12, cy + Math.sin(a) * 12, 2.6, 0, Math.PI * 2); x.fill();
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Procedural Heavy-Duty Chrome Alcoa 10-Hole Commercial Semi Wheel Texture
+function makeSemiWheelTex(THREE) {
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 256;
+  const x = cv.getContext('2d');
+  const cx = 128, cy = 128;
+  x.fillStyle = '#14161a'; x.fillRect(0, 0, 256, 256);
+  x.strokeStyle = '#23272f'; x.lineWidth = 8;
+  x.beginPath(); x.arc(cx, cy, 114, 0, Math.PI * 2); x.stroke();
+  // Brushed forged aluminum/chrome Alcoa dish
+  const g = x.createRadialGradient(cx - 18, cy - 18, 12, cx, cy, 86);
+  g.addColorStop(0, '#eef3f8');
+  g.addColorStop(.55, '#b8c3d0');
+  g.addColorStop(.88, '#8793a1');
+  g.addColorStop(1, '#4b5563');
+  x.fillStyle = g;
+  x.beginPath(); x.arc(cx, cy, 86, 0, Math.PI * 2); x.fill();
+  // 10 circular Alcoa cooling vents around perimeter
+  x.fillStyle = '#161a20';
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    x.beginPath(); x.arc(cx + Math.cos(a) * 62, cy + Math.sin(a) * 62, 10.5, 0, Math.PI * 2); x.fill();
+  }
+  // Protruding hub cap + 10 chrome lug nuts
+  x.fillStyle = '#64748b';
+  x.beginPath(); x.arc(cx, cy, 26, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#e2e8f0';
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    x.beginPath(); x.arc(cx + Math.cos(a) * 34, cy + Math.sin(a) * 34, 3.2, 0, Math.PI * 2); x.fill();
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Procedural Cryogenic LIQUID OXYGEN 1073 Placard & Tanker Livery Texture
+function makeLoxPlacardTex(THREE) {
+  const cv = document.createElement('canvas');
+  cv.width = 512; cv.height = 128;
+  const x = cv.getContext('2d');
+  x.fillStyle = '#f4f6f9'; x.fillRect(0, 0, 512, 128);
+  // Crisp SpaceX / industrial cryo red-and-navy safety stripes
+  x.fillStyle = '#b91c1c'; x.fillRect(0, 0, 512, 18);
+  x.fillStyle = '#1e3a8a'; x.fillRect(0, 110, 512, 18);
+  // Bold cryogenic cargo text
+  x.fillStyle = '#0f172a'; x.font = '900 32px Arial, sans-serif'; x.textAlign = 'left';
+  x.fillText('LIQUID OXYGEN', 24, 62);
+  x.fillStyle = '#475569'; x.font = '800 18px Arial, sans-serif';
+  x.fillText('REFRIGERATED CRYOGENIC · STARBASE TX', 24, 92);
+  // Official DOT Class 2.2 Green/Yellow Oxidizer Diamond Placard (UN 1073)
+  x.save(); x.translate(444, 64); x.rotate(Math.PI / 4);
+  x.fillStyle = '#eab308'; x.fillRect(-26, -26, 52, 52);
+  x.strokeStyle = '#111827'; x.lineWidth = 3; x.strokeRect(-23, -23, 46, 46);
+  x.restore();
+  x.fillStyle = '#111827'; x.font = '900 18px monospace'; x.textAlign = 'center';
+  x.fillText('1073', 444, 70);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Shared helper to build crisp non-indexed flat-faceted 3D vehicle body geometry with exact outward normals!
+function makeFacetGeo(THREE, quads) {
+  const pos = [], uvs = [];
+  const pushTri = (a, b, c, ua, ub, uc) => {
+    pos.push(...a, ...b, ...c);
+    uvs.push(...ua, ...ub, ...uc);
+  };
+  for (const q of quads) {
+    if (q.length === 3) {
+      pushTri(q[0], q[1], q[2], [0, 0], [1, 0], [0.5, 1]);
+    } else {
+      const [a, b, c, d] = q;
+      pushTri(a, b, c, [0, 0], [1, 0], [1, 1]);
+      pushTri(a, c, d, [0, 0], [1, 1], [0, 1]);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// Shared helper to build realistic textured wheel+tire assemblies for non-Cybertruck Starbase vehicles
+function addDetailedWheels(THREE, g, positions, r, w, wheelTex, rubberMat) {
+  const treadGeo = new THREE.CylinderGeometry(r, r, w, 18, 1, true);
+  treadGeo.rotateX(Math.PI / 2);
+  const sideGeo = new THREE.CircleGeometry(r, 18);
+  const sideMat = new THREE.MeshStandardMaterial({ map: wheelTex, roughness: .52, metalness: .38 });
+  const inMat = new THREE.MeshStandardMaterial({ color: 0x14171c, roughness: .9, metalness: .1 });
+  for (const [wx, wz] of positions) {
+    const wg = new THREE.Group();
+    wg.position.set(wx, r, wz);
+    const tread = new THREE.Mesh(treadGeo, rubberMat);
+    tread.castShadow = true;
+    wg.add(tread);
+    const outF = new THREE.Mesh(sideGeo, sideMat);
+    outF.position.z = wz > 0 ? w / 2 + .002 : -w / 2 - .002;
+    if (wz < 0) outF.rotation.y = Math.PI;
+    wg.add(outF);
+    const inF = new THREE.Mesh(sideGeo, inMat);
+    inF.position.z = wz > 0 ? -w / 2 - .002 : w / 2 + .002;
+    if (wz > 0) inF.rotation.y = Math.PI;
+    wg.add(inF);
+    g.add(wg);
+  }
+}
+
 let _cyberCache = null;
 function getCyberAssets(THREE) {
   if (_cyberCache) return _cyberCache;
   _cyberCache = {
     wheelTex: makeCyberWheelTex(THREE),
+    alloyTex: makeAlloyWheelTex(THREE, false),
+    darkAlloyTex: makeAlloyWheelTex(THREE, true),
+    semiWheelTex: makeSemiWheelTex(THREE),
+    loxPlacardTex: makeLoxPlacardTex(THREE),
     tonneauTex: makeVaultTonneauTex(THREE),
     shadowTex: makeSoftShadowTex(THREE),
     plateTex: makeCyberPlateTex(THREE),
+    trimMat: new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: .82, metalness: .15 }),
+    rubberMat: new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: .94, metalness: .04 }),
+    chromeMat: new THREE.MeshStandardMaterial({ color: 0xd4dde6, roughness: .24, metalness: .86 }),
+    autoGlass: new THREE.MeshStandardMaterial({ color: 0x0f1924, roughness: .16, metalness: .56 }),
+    amberMat: new THREE.MeshBasicMaterial({ color: 0xffa61a }),
+    redLedMat: new THREE.MeshBasicMaterial({ color: 0xff2424 }),
+    whiteLedMat: new THREE.MeshBasicMaterial({ color: 0xdceef5 }),
   };
   return _cyberCache;
 }
@@ -835,48 +1000,308 @@ export function buildCybertruck(THREE, steelMat, darkGlass, tireMat, withRefs = 
   return withRefs ? { group: g, wheels, rearBarMat, headBeams } : g;
 }
 
+// 1:1 Cryogenic Liquid Oxygen (LOX) Semi Tanker Tractor-Trailer (Mack Anthem / Peterbilt Sleeper + Insulated Cryo Barrel!)
 export function buildLoxSemiTruck(THREE, redMat, whiteMat, darkGlass, tireMat, steelMat) {
   const g = new THREE.Group();
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.5, 2.4), redMat); cab.position.set(5.4, 1.85, 0); g.add(cab);
-  const hood = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.5, 2.1), redMat); hood.position.set(7.6, 1.35, 0); g.add(hood);
-  const wind = new THREE.Mesh(new THREE.BoxGeometry(.12, .85, 2.15), darkGlass); wind.position.set(6.72, 2.45, 0); g.add(wind);
-  const gr = new THREE.Mesh(new THREE.BoxGeometry(.1, 1.15, 1.5), steelMat); gr.position.set(8.66, 1.35, 0); g.add(gr);
-  const trailer = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, 11.4, 14), whiteMat);
-  trailer.rotation.z = Math.PI / 2; trailer.position.set(-1.5, 2.25, 0); g.add(trailer);
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(11.2, .65, 2.38), redMat); stripe.position.set(-1.5, 1.45, 0); g.add(stripe);
-  const wGeo = new THREE.CylinderGeometry(.52, .52, .36, 12); wGeo.rotateX(Math.PI / 2);
-  for (const wx of [-6.0, -4.7, 3.8, 5.1, 7.6]) for (const wz of [-1.15, 1.15]) {
-    const wh = new THREE.Mesh(wGeo, tireMat); wh.position.set(wx, .52, wz); g.add(wh);
+  const a = getCyberAssets(THREE);
+
+  // Heavy black steel ladder chassis frame rails + fifth-wheel hitch + mudflaps
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(15.2, .34, 1.15), a.trimMat);
+  frame.position.set(1.2, .78, 0); g.add(frame);
+
+  // Sculpted long-nose tractor hood with tapered fenders & vertical chrome grille (x = 6.3..8.75)
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.34, 1.62), redMat);
+  hood.position.set(7.52, 1.56, 0); hood.castShadow = true; g.add(hood);
+  const hoodSlope = new THREE.Mesh(new THREE.BoxGeometry(2.3, .22, 1.52), redMat);
+  hoodSlope.position.set(7.52, 2.26, 0); hoodSlope.rotation.z = -.06; g.add(hoodSlope);
+  // Sculpted front wheel fenders + recessed dual square LED headlights + amber turn markers
+  for (const sgn of [-1, 1]) {
+    const fend = new THREE.Mesh(new THREE.BoxGeometry(1.78, .66, .46), redMat);
+    fend.position.set(7.72, 1.24, sgn * .98); g.add(fend);
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(.08, .22, .34), a.whiteLedMat);
+    hl.position.set(8.62, 1.18, sgn * .96); g.add(hl);
+    const amb = new THREE.Mesh(new THREE.BoxGeometry(.06, .08, .28), a.amberMat);
+    amb.position.set(8.62, 1.34, sgn * .96); g.add(amb);
   }
+  // Iconic tall chrome semi grille with horizontal louvers + heavy chrome front bumper!
+  const grille = new THREE.Mesh(new THREE.BoxGeometry(.12, 1.22, 1.36), a.chromeMat);
+  grille.position.set(8.71, 1.56, 0); g.add(grille);
+  for (let i = 0; i < 6; i++) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(.15, .04, 1.24), a.trimMat);
+    bar.position.set(8.72, 1.12 + i * .17, 0); g.add(bar);
+  }
+  const fBump = new THREE.Mesh(new THREE.BoxGeometry(.26, .42, 2.48), a.chromeMat);
+  fBump.position.set(8.78, .68, 0); g.add(fBump);
+
+  // Day-cab + mid-roof sleeper cabin (x = 4.1..6.45) with split raked windshield, chrome sun visor & roof air fairing!
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.42, 2.18, 2.38), redMat);
+  cab.position.set(5.26, 2.08, 0); cab.castShadow = true; g.add(cab);
+  const roofCap = new THREE.Mesh(new THREE.BoxGeometry(2.26, .58, 2.28), redMat);
+  roofCap.position.set(5.16, 3.38, 0); g.add(roofCap);
+  // Sloped windshield + side cab windows + chrome sun visor + 5 amber DOT cab clearance roof lights
+  const wind = new THREE.Mesh(new THREE.BoxGeometry(.10, .78, 2.16), a.autoGlass);
+  wind.position.set(6.48, 2.66, 0); wind.rotation.z = .16; g.add(wind);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(.34, .18, 2.36), a.chromeMat);
+  visor.position.set(6.58, 3.12, 0); visor.rotation.z = -.24; g.add(visor);
+  for (const lz of [-.75, -.38, 0, .38, .75]) {
+    const cl = new THREE.Mesh(new THREE.BoxGeometry(.08, .07, .12), a.amberMat);
+    cl.position.set(6.32, 3.66, lz); g.add(cl);
+  }
+  for (const sgn of [-1, 1]) {
+    const sWin = new THREE.Mesh(new THREE.BoxGeometry(1.06, .66, .06), a.autoGlass);
+    sWin.position.set(5.78, 2.66, sgn * 1.18); g.add(sWin);
+    // Twin vertical chrome exhaust smokestacks behind cab!
+    const stack = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 2.85, 10), a.chromeMat);
+    stack.position.set(4.12, 2.55, sgn * 1.24); g.add(stack);
+    // Cylindrical chrome saddle diesel fuel tanks + diamond-plate cab entry steps!
+    const fuel = new THREE.Mesh(new THREE.CylinderGeometry(.32, .32, 1.85, 12), a.chromeMat);
+    fuel.rotation.z = Math.PI / 2; fuel.position.set(5.38, .76, sgn * 1.06); g.add(fuel);
+    // Tall chrome West Coast truck side mirrors on brackets!
+    const mArm = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, .36), a.chromeMat);
+    mArm.position.set(6.22, 2.58, sgn * 1.36); g.add(mArm);
+    const mPan = new THREE.Mesh(new THREE.BoxGeometry(.08, .48, .22), a.chromeMat);
+    mPan.position.set(6.22, 2.52, sgn * 1.54); g.add(mPan);
+  }
+
+  // Vacuum-insulated 11.8 m Cryogenic LOX Tanker Barrel with hemispherical end domes, rib rings & rear valve cabinet!
+  const tankGeo = new THREE.CylinderGeometry(1.16, 1.16, 10.6, 20);
+  tankGeo.rotateZ(Math.PI / 2);
+  const trailer = new THREE.Mesh(tankGeo, whiteMat);
+  trailer.position.set(-1.3, 2.38, 0); trailer.castShadow = true; g.add(trailer);
+  for (const dx of [-6.6, 4.0]) {
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(1.16, 18, 12), whiteMat);
+    dome.scale.set(.52, 1, 1); dome.position.set(dx, 2.38, 0); g.add(dome);
+  }
+  // Structural brushed stainless steel circumferential stiffening rings along cryo barrel
+  for (const rx of [-5.6, -3.4, -1.2, 1.0, 3.1]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.175, .04, 8, 22), a.chromeMat);
+    ring.rotation.y = Math.PI / 2; ring.position.set(rx, 2.38, 0); g.add(ring);
+  }
+  // Official LIQUID OXYGEN / UN 1073 Placard side panels on both sides of the cryo trailer!
+  const placMat = new THREE.MeshStandardMaterial({ map: a.loxPlacardTex, roughness: .45, metalness: .15 });
+  for (const sgn of [-1, 1]) {
+    const plac = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.15), placMat);
+    plac.position.set(-1.2, 2.32, sgn * 1.185);
+    if (sgn < 0) plac.rotation.y = Math.PI;
+    g.add(plac);
+  }
+  // Cryogenic piping cabinet + DOT rear underride bumper + red LED taillights at back of trailer
+  const valveBox = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.15, 2.12), a.chromeMat);
+  valveBox.position.set(-6.95, 1.55, 0); g.add(valveBox);
+  const rBump = new THREE.Mesh(new THREE.BoxGeometry(.18, .28, 2.34), a.trimMat);
+  rBump.position.set(-7.52, .68, 0); g.add(rBump);
+  for (const tz of [-.86, .86]) {
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(.06, .16, .34), a.redLedMat);
+    tl.position.set(-7.58, 1.15, tz); g.add(tl);
+  }
+  // Heavy-duty tandem rear landing gear legs under front of trailer
+  for (const lz of [-.78, .78]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(.16, 1.2, .16), a.trimMat);
+    leg.position.set(2.4, .95, lz); g.add(leg);
+  }
+
+  // 10 Chrome Alcoa Heavy-Duty Semi Wheels (steer axle + tandem tractor drive + tandem trailer axles!)
+  const wPos = [];
+  for (const wx of [-6.0, -4.65, 3.65, 4.95, 7.65]) for (const wz of [-1.14, 1.14]) wPos.push([wx, wz]);
+  addDetailedWheels(THREE, g, wPos, .52, .36, a.semiWheelTex, a.rubberMat);
+
+  // Soft ground contact shadow under full 16.5 m rig
+  const shd = new THREE.Mesh(
+    new THREE.PlaneGeometry(17.6, 3.4),
+    new THREE.MeshBasicMaterial({ map: a.shadowTex, transparent: true, opacity: .82, depthWrite: false })
+  );
+  shd.rotation.x = -Math.PI / 2; shd.position.set(.6, .025, 0); g.add(shd);
   return g;
 }
 
-export function buildCrewPickup(THREE, whiteMat, darkGlass, tireMat) {
+// 1:1 SpaceX White Ford F-250 Super Duty Crew Cab Work Pickup (5.92 m L x 2.04 m W x 2.00 m H, recessed bed + optional SpaceX rack/strobe!)
+export function buildCrewPickup(THREE, whiteMat, darkGlass, tireMat, isWorkTruck = true) {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(5.3, .95, 2.0), whiteMat); body.position.set(0, .92, 0); g.add(body);
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.3, .82, 1.92), whiteMat); cab.position.set(.35, 1.72, 0); g.add(cab);
-  const win = new THREE.Mesh(new THREE.BoxGeometry(2.34, .56, 1.95), darkGlass); win.position.set(.35, 1.72, 0); g.add(win);
-  const wGeo = new THREE.CylinderGeometry(.42, .42, .28, 10); wGeo.rotateX(Math.PI / 2);
-  for (const [wx, wz] of [[-1.65, -.95], [-1.65, .95], [1.65, -.95], [1.65, .95]]) {
-    const wh = new THREE.Mesh(wGeo, tireMat); wh.position.set(wx, .42, wz); g.add(wh);
+  const a = getCyberAssets(THREE);
+
+  // Sculpted lower pickup body (hood + 4-door crew flank + full pickup bed side walls framing recessed dark bed!)
+  const frontBody = new THREE.Mesh(new THREE.BoxGeometry(3.82, .84, 1.98), whiteMat);
+  frontBody.position.set(.98, .97, 0); frontBody.castShadow = true; g.add(frontBody);
+  // Sculpted tapered power-dome hood
+  const hoodCap = new THREE.Mesh(new THREE.BoxGeometry(1.56, .16, 1.84), whiteMat);
+  hoodCap.position.set(2.08, 1.42, 0); hoodCap.rotation.z = -.07; g.add(hoodCap);
+  // Recessed open pickup cargo bed (left wall, right wall, tailgate + dark spray-in bedliner floor!)
+  const bedFloor = new THREE.Mesh(new THREE.BoxGeometry(2.06, .18, 1.72), a.trimMat);
+  bedFloor.position.set(-1.90, .86, 0); g.add(bedFloor);
+  for (const sgn of [-1, 1]) {
+    const bWall = new THREE.Mesh(new THREE.BoxGeometry(2.08, .84, .16), whiteMat);
+    bWall.position.set(-1.90, .97, sgn * .91); bWall.castShadow = true; g.add(bWall);
+    const bCap = new THREE.Mesh(new THREE.BoxGeometry(2.08, .05, .17), a.trimMat);
+    bCap.position.set(-1.90, 1.41, sgn * .91); g.add(bCap);
+    // Matte-black tubular side running boards + dark wheel-arch moldings!
+    const step = new THREE.Mesh(new THREE.BoxGeometry(2.35, .09, .24), a.trimMat);
+    step.position.set(.18, .44, sgn * 1.02); g.add(step);
+    for (const wx of [1.82, -1.78]) {
+      const tub = new THREE.Mesh(new THREE.BoxGeometry(.98, .50, .30), a.rubberMat);
+      tub.position.set(wx, .62, sgn * .86); g.add(tub);
+      const arch = new THREE.Mesh(new THREE.BoxGeometry(1.02, .10, .12), a.trimMat);
+      arch.position.set(wx, 1.00, sgn * .99); g.add(arch);
+    }
   }
+  const tailgate = new THREE.Mesh(new THREE.BoxGeometry(.14, .84, 1.96), whiteMat);
+  tailgate.position.set(-2.90, .97, 0); g.add(tailgate);
+
+  // Sculpted 4-Door Super Duty Crew Cab with raked windshield, dark tinted windows & B/C pillars!
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.02, .72, 1.84), whiteMat);
+  cab.position.set(.18, 1.72, 0); cab.castShadow = true; g.add(cab);
+  const fWind = new THREE.Mesh(new THREE.BoxGeometry(.10, .70, 1.74), a.autoGlass);
+  fWind.position.set(1.24, 1.70, 0); fWind.rotation.z = .36; g.add(fWind);
+  const rWind = new THREE.Mesh(new THREE.BoxGeometry(.08, .54, 1.66), a.autoGlass);
+  rWind.position.set(-.84, 1.72, 0); g.add(rWind);
+  for (const sgn of [-1, 1]) {
+    // Front & rear crew door side glass + matte-black B-pillar divider + door handles + large Super Duty tow mirrors!
+    const gF = new THREE.Mesh(new THREE.BoxGeometry(.84, .52, .04), a.autoGlass);
+    gF.position.set(.68, 1.72, sgn * .92); g.add(gF);
+    const gR = new THREE.Mesh(new THREE.BoxGeometry(.80, .52, .04), a.autoGlass);
+    gR.position.set(-.28, 1.72, sgn * .92); g.add(gR);
+    for (const hx of [.35, -.55]) {
+      const hdl = new THREE.Mesh(new THREE.BoxGeometry(.18, .05, .04), a.trimMat);
+      hdl.position.set(hx, 1.22, sgn * 1.00); g.add(hdl);
+    }
+    const mirArm = new THREE.Mesh(new THREE.BoxGeometry(.08, .05, .26), a.trimMat);
+    mirArm.position.set(1.06, 1.52, sgn * 1.06); g.add(mirArm);
+    const mirHead = new THREE.Mesh(new THREE.BoxGeometry(.10, .28, .18), a.trimMat);
+    mirHead.position.set(1.06, 1.56, sgn * 1.20); g.add(mirHead);
+  }
+  if (isWorkTruck) {
+    // Matte-black steel headache rack behind cab + SpaceX amber safety strobe lightbar on roof!
+    for (const rz of [-.86, .86]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(.08, .72, .08), a.trimMat);
+      post.position.set(-.92, 1.72, rz); g.add(post);
+    }
+    const rackTop = new THREE.Mesh(new THREE.BoxGeometry(.08, .08, 1.80), a.trimMat);
+    rackTop.position.set(-.92, 2.06, 0); g.add(rackTop);
+    const strobe = new THREE.Mesh(new THREE.BoxGeometry(.18, .09, .96), a.amberMat);
+    strobe.position.set(.18, 2.13, 0); g.add(strobe);
+  }
+
+  // Iconic Bold 2-Bar Ford Super Duty Grille + C-Clamp LED Headlights + Heavy Steel Bumpers + Vertical Taillights!
+  const fGrille = new THREE.Mesh(new THREE.BoxGeometry(.10, .58, 1.38), a.trimMat);
+  fGrille.position.set(2.90, 1.12, 0); g.add(fGrille);
+  for (const gy of [1.22, 1.02]) {
+    const gBar = new THREE.Mesh(new THREE.BoxGeometry(.12, .07, 1.42), a.chromeMat);
+    gBar.position.set(2.91, gy, 0); g.add(gBar);
+  }
+  for (const sgn of [-1, 1]) {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(.10, .38, .26), a.whiteLedMat);
+    hl.position.set(2.89, 1.14, sgn * .82); g.add(hl);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(.08, .44, .18), a.redLedMat);
+    tl.position.set(-2.96, 1.14, sgn * .88); g.add(tl);
+  }
+  const fBump = new THREE.Mesh(new THREE.BoxGeometry(.22, .26, 2.06), a.chromeMat);
+  fBump.position.set(2.94, .66, 0); g.add(fBump);
+  const rBump = new THREE.Mesh(new THREE.BoxGeometry(.20, .24, 2.04), a.chromeMat);
+  rBump.position.set(-2.98, .64, 0); g.add(rBump);
+
+  // 18" Alloy Wheels on 33" All-Terrain Tires + Soft Radial Ground Shadow!
+  addDetailedWheels(THREE, g, [[1.82, -.92], [1.82, .92], [-1.78, -.92], [-1.78, .92]], .43, .29, a.alloyTex, a.rubberMat);
+  const shd = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.4, 2.7),
+    new THREE.MeshBasicMaterial({ map: a.shadowTex, transparent: true, opacity: .82, depthWrite: false })
+  );
+  shd.rotation.x = -Math.PI / 2; shd.position.y = .025; g.add(shd);
   return g;
 }
 
-// Multi-axle Yellow/Red SpaceX SPMT carrying a gleaming 9 m Stainless Starship Barrel Ring along Highway 4!
+// 1:1 Multi-Axle Yellow Scheuerle SPMT carrying a gleaming 9 m Stainless Starship Barrel Ring along Highway 4!
 export function buildSpmtTransporter(THREE, yellowMat, darkSteel, steelMat, tireMat) {
   const g = new THREE.Group();
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(11.5, 1.0, 9.6), yellowMat);
-  deck.position.y = 1.35; g.add(deck);
-  const wGeo = new THREE.CylinderGeometry(.46, .46, .34, 10); wGeo.rotateX(Math.PI / 2);
-  for (const wx of [-4.5, -2.7, -.9, .9, 2.7, 4.5]) for (const wz of [-4.4, -2.0, 2.0, 4.4]) {
-    const wh = new THREE.Mesh(wGeo, tireMat); wh.position.set(wx, .46, wz); g.add(wh);
+  const a = getCyberAssets(THREE);
+  // Heavy modular Scheuerle flatbed chassis deck + dark steel hydraulic wheel bogie subframes
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(11.6, .88, 9.4), yellowMat);
+  deck.position.y = 1.38; deck.castShadow = true; g.add(deck);
+  const sub = new THREE.Mesh(new THREE.BoxGeometry(10.8, .38, 8.6), darkSteel);
+  sub.position.y = .82; g.add(sub);
+  // Front Diesel Hydraulic Powerpack Unit (PPU) + radiator grille + flashing amber corner strobes
+  const ppu = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.65, 3.6), yellowMat);
+  ppu.position.set(6.55, 1.75, 0); g.add(ppu);
+  const ppuGrille = new THREE.Mesh(new THREE.BoxGeometry(.10, 1.15, 2.8), a.trimMat);
+  ppuGrille.position.set(7.44, 1.82, 0); g.add(ppuGrille);
+  for (const [bx, bz] of [[5.8, -4.6], [5.8, 4.6], [-5.8, -4.6], [-5.8, 4.6]]) {
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, .22, 8), a.amberMat);
+    st.position.set(bx, 1.92, bz); g.add(st);
   }
-  // Steel transport ring stand + gleaming 9 m diameter stainless Starship barrel section!
-  const cradle = new THREE.Mesh(new THREE.CylinderGeometry(4.65, 4.8, 1.2, 20), darkSteel);
-  cradle.position.y = 2.45; g.add(cradle);
-  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 11.5, 24), steelMat);
-  barrel.position.y = 8.8; g.add(barrel);
+  // 24 articulated heavy industrial bogie tires with hydraulic suspension columns!
+  const wPos = [];
+  for (const wx of [-4.5, -2.7, -.9, .9, 2.7, 4.5]) for (const wz of [-4.3, -2.0, 2.0, 4.3]) {
+    wPos.push([wx, wz]);
+    const strut = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .58, 8), darkSteel);
+    strut.position.set(wx, .74, wz); g.add(strut);
+  }
+  addDetailedWheels(THREE, g, wPos, .44, .34, a.semiWheelTex, a.rubberMat);
+  // Bolted steel transport ring stand + gussets + gleaming 9 m diameter stainless Starship barrel section!
+  const cradle = new THREE.Mesh(new THREE.CylinderGeometry(4.65, 4.85, 1.15, 22), darkSteel);
+  cradle.position.y = 2.40; g.add(cradle);
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 11.5, 26), steelMat);
+  barrel.position.y = 8.72; barrel.castShadow = true; g.add(barrel);
+  return g;
+}
+
+// 1:1 Rugged Boca Chica Beach 4x4 Off-Road SUV (Ford Bronco / Toyota 4Runner style: 4.78 m L x 1.96 m W x 1.88 m H)
+export function buildBeachSuv(THREE, bodyMat) {
+  const g = new THREE.Group();
+  const a = getCyberAssets(THREE);
+  // Sculpted boxy 4x4 lower hull + high-clearance wheel wells + matte-black off-road bumpers
+  const body = new THREE.Mesh(new THREE.BoxGeometry(4.62, .84, 1.88), bodyMat);
+  body.position.set(0, .94, 0); body.castShadow = true; g.add(body);
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(1.38, .12, 1.78), bodyMat);
+  hood.position.set(1.56, 1.38, 0); g.add(hood);
+  // Hardtop cabin + panoramic dark windows + roof expedition rack with sand recovery traction boards!
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.86, .74, 1.78), a.trimMat);
+  cab.position.set(-.64, 1.70, 0); cab.castShadow = true; g.add(cab);
+  const wind = new THREE.Mesh(new THREE.BoxGeometry(.08, .66, 1.66), a.autoGlass);
+  wind.position.set(.82, 1.68, 0); wind.rotation.z = .26; g.add(wind);
+  for (const sgn of [-1, 1]) {
+    const win = new THREE.Mesh(new THREE.BoxGeometry(2.58, .50, .05), a.autoGlass);
+    win.position.set(-.64, 1.70, sgn * .89); g.add(win);
+    // Matte-black off-road fender flares + rock sliders + side mirrors
+    const slider = new THREE.Mesh(new THREE.BoxGeometry(1.98, .10, .18), a.trimMat);
+    slider.position.set(0, .48, sgn * .98); g.add(slider);
+    for (const wx of [1.48, -1.42]) {
+      const flare = new THREE.Mesh(new THREE.BoxGeometry(.96, .12, .16), a.trimMat);
+      flare.position.set(wx, 1.00, sgn * .98); g.add(flare);
+      const tub = new THREE.Mesh(new THREE.BoxGeometry(.94, .48, .28), a.rubberMat);
+      tub.position.set(wx, .62, sgn * .82); g.add(tub);
+    }
+    const mir = new THREE.Mesh(new THREE.BoxGeometry(.14, .18, .22), a.trimMat);
+    mir.position.set(.68, 1.44, sgn * 1.04); g.add(mir);
+    // Roof rack side rails
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(2.35, .07, .07), a.trimMat);
+    rail.position.set(-.66, 2.13, sgn * .74); g.add(rail);
+  }
+  // Orange Maxtrax off-road beach sand recovery boards strapped onto the roof rack!
+  const maxtrax = new THREE.Mesh(new THREE.BoxGeometry(1.05, .05, .56), new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: .7, metalness: .05 }));
+  maxtrax.position.set(-.72, 2.15, 0); g.add(maxtrax);
+  // Front off-road steel grille + round LED headlights + bull bar + rear tailgate full-size spare tire!
+  const fGrille = new THREE.Mesh(new THREE.BoxGeometry(.08, .42, 1.56), a.trimMat);
+  fGrille.position.set(2.33, 1.08, 0); g.add(fGrille);
+  for (const sgn of [-1, 1]) {
+    const hl = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, .06, 12), a.whiteLedMat);
+    hl.rotation.z = Math.PI / 2; hl.position.set(2.36, 1.08, sgn * .64); g.add(hl);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(.06, .34, .16), a.redLedMat);
+    tl.position.set(-2.33, 1.08, sgn * .80); g.add(tl);
+  }
+  const fBump = new THREE.Mesh(new THREE.BoxGeometry(.22, .22, 1.94), a.trimMat);
+  fBump.position.set(2.36, .62, 0); g.add(fBump);
+  const rBump = new THREE.Mesh(new THREE.BoxGeometry(.20, .22, 1.94), a.trimMat);
+  rBump.position.set(-2.35, .62, 0); g.add(rBump);
+  // Tailgate-mounted full-size 33" off-road spare tire!
+  const spTire = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .28, 16), a.rubberMat);
+  spTire.rotation.z = Math.PI / 2; spTire.position.set(-2.46, 1.18, 0); g.add(spTire);
+  const spFace = new THREE.Mesh(new THREE.CircleGeometry(.42, 16), new THREE.MeshStandardMaterial({ map: a.darkAlloyTex, roughness: .52, metalness: .35 }));
+  spFace.rotation.y = -Math.PI / 2; spFace.position.set(-2.605, 1.18, 0); g.add(spFace);
+
+  addDetailedWheels(THREE, g, [[1.48, -.88], [1.48, .88], [-1.42, -.88], [-1.42, .88]], .43, .29, a.darkAlloyTex, a.rubberMat);
+  const shd = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.4, 2.6),
+    new THREE.MeshBasicMaterial({ map: a.shadowTex, transparent: true, opacity: .82, depthWrite: false })
+  );
+  shd.rotation.x = -Math.PI / 2; shd.position.y = .025; g.add(shd);
   return g;
 }
 
@@ -916,15 +1341,99 @@ export function buildStarhopper(THREE, steelMat, darkSteel, blackMat) {
   return g;
 }
 
-// Compact SpaceX Employee Tesla Sedan for Highway 4 parking strip (from 2026 satellite & aerial photo!)
+// 1:1 Sculpted Tesla Model 3 Highland Fastback Sedan (4.72 m L x 1.85 m W x 1.44 m H, sleek aero profile + panoramic glass roof!)
 export function buildParkedSedan(THREE, bodyMat, darkGlass, tireMat) {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(4.65, .74, 1.88), bodyMat); body.position.y = .70; g.add(body);
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.45, .62, 1.66), darkGlass); cab.position.set(-.15, 1.32, 0); g.add(cab);
-  const wGeo = new THREE.CylinderGeometry(.34, .34, .24, 8); wGeo.rotateX(Math.PI / 2);
-  for (const [wx, wz] of [[-1.45, -.90], [-1.45, .90], [1.45, -.90], [1.45, .90]]) {
-    const wh = new THREE.Mesh(wGeo, tireMat); wh.position.set(wx, .34, wz); g.add(wh);
+  const a = getCyberAssets(THREE);
+
+  // Sculpted faceted fastback body with low aerodynamic nose, subtle beltline shoulder & raised ducktail trunk!
+  // [x, yBot, zBot, yBelt, zBelt, yTop, zTop]
+  const ST = [
+    [2.34, .26, .84, .66, .86, .66, .76],   // S0: Sleek aero nose
+    [1.12, .22, .91, .90, .93, .92, .77],   // S1: Base of windshield / cowl
+    [-0.12, .22, .92, .93, .93, 1.44, .64], // S2: Sleek curved roof crown
+    [-1.18, .22, .91, .94, .92, 1.36, .65], // S3: Rear fastback header
+    [-2.24, .28, .86, .98, .88, 1.00, .74], // S4: Raised ducktail trunk deck
+    [-2.34, .34, .82, .96, .84, .96, .74],  // S5: Rear fascia lip
+  ];
+  const pt = (i, k, sgn) => {
+    const s = ST[i];
+    if (k === 'bot') return [s[0], s[1], sgn * s[2]];
+    if (k === 'belt') return [s[0], s[3], sgn * s[4]];
+    return [s[0], s[5], sgn * s[6]];
+  };
+  const bQuads = [];
+  for (let i = 0; i < ST.length - 1; i++) {
+    // Lower flanks (+Z and -Z)
+    bQuads.push([pt(i + 1, 'bot', 1), pt(i, 'bot', 1), pt(i, 'belt', 1), pt(i + 1, 'belt', 1)]);
+    bQuads.push([pt(i, 'bot', -1), pt(i + 1, 'bot', -1), pt(i + 1, 'belt', -1), pt(i, 'belt', -1)]);
+    // Upper tapered shoulders / C-pillars
+    bQuads.push([pt(i + 1, 'belt', 1), pt(i, 'belt', 1), pt(i, 'top', 1), pt(i + 1, 'top', 1)]);
+    bQuads.push([pt(i, 'belt', -1), pt(i + 1, 'belt', -1), pt(i + 1, 'top', -1), pt(i, 'top', -1)]);
   }
+  // Hood (S0.top -> S1.top), Trunk deck (S4.top -> S5.top), Front nose (+X) & Rear fascia (-X)
+  bQuads.push([pt(1, 'top', -1), pt(1, 'top', 1), pt(0, 'top', 1), pt(0, 'top', -1)]);
+  bQuads.push([pt(5, 'top', -1), pt(5, 'top', 1), pt(4, 'top', 1), pt(4, 'top', -1)]);
+  bQuads.push([pt(0, 'belt', -1), pt(0, 'belt', 1), pt(0, 'bot', 1), pt(0, 'bot', -1)]);
+  bQuads.push([pt(5, 'belt', 1), pt(5, 'belt', -1), pt(5, 'bot', -1), pt(5, 'bot', 1)]);
+  const bodyMesh = new THREE.Mesh(makeFacetGeo(THREE, bQuads), bodyMat);
+  bodyMesh.castShadow = true; g.add(bodyMesh);
+
+  // Continuous Tesla Panoramic Glass Greenhouse (windshield + glass roof + fastback rear glass + tapered side windows!)
+  const gQuads = [];
+  const gl = .008;
+  for (let i = 1; i <= 3; i++) {
+    gQuads.push([
+      [ST[i + 1][0], ST[i + 1][5] + gl, -ST[i + 1][6] + .02],
+      [ST[i + 1][0], ST[i + 1][5] + gl, ST[i + 1][6] - .02],
+      [ST[i][0], ST[i][5] + gl, ST[i][6] - .02],
+      [ST[i][0], ST[i][5] + gl, -ST[i][6] + .02],
+    ]);
+  }
+  const sPt = (x, frac, sgn) => {
+    const seg = x >= ST[2][0] ? [ST[1], ST[2]] : (x >= ST[3][0] ? [ST[2], ST[3]] : [ST[3], ST[4]]);
+    const u = Math.max(0, Math.min(1, (x - seg[0][0]) / (seg[1][0] - seg[0][0])));
+    const yB = seg[0][3] + (seg[1][3] - seg[0][3]) * u, zB = seg[0][4] + (seg[1][4] - seg[0][4]) * u;
+    const yT = seg[0][5] + (seg[1][5] - seg[0][5]) * u, zT = seg[0][6] + (seg[1][6] - seg[0][6]) * u;
+    return [x, yB + (yT - yB) * frac + .006, sgn * (zB + (zT - zB) * frac + .012)];
+  };
+  for (const sgn of [-1, 1]) {
+    const f0 = sPt(.88, .12, sgn), f1 = sPt(-.14, .12, sgn), f2 = sPt(-.14, .88, sgn), f3 = sPt(.42, .84, sgn);
+    const r0 = sPt(-.22, .12, sgn), r1 = sPt(-1.42, .16, sgn), r2 = sPt(-1.14, .86, sgn), r3 = sPt(-.22, .88, sgn);
+    gQuads.push(sgn > 0 ? [f1, f0, f3, f2] : [f0, f1, f2, f3]);
+    gQuads.push(sgn > 0 ? [r1, r0, r3, r2] : [r0, r1, r2, r3]);
+  }
+  g.add(new THREE.Mesh(makeFacetGeo(THREE, gQuads), a.autoGlass));
+
+  // Sleek Highland LED Headlights, C-Shaped Red LED Taillights, Lower Diffuser, Side Mirrors & Flush Black Door Handles!
+  const fIntake = new THREE.Mesh(new THREE.BoxGeometry(.06, .12, 1.08), a.trimMat);
+  fIntake.position.set(2.34, .36, 0); g.add(fIntake);
+  const rDiff = new THREE.Mesh(new THREE.BoxGeometry(.08, .18, 1.54), a.trimMat);
+  rDiff.position.set(-2.33, .40, 0); g.add(rDiff);
+  for (const sgn of [-1, 1]) {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(.08, .06, .42), a.whiteLedMat);
+    hl.position.set(2.33, .64, sgn * .58); hl.rotation.y = -sgn * .18; g.add(hl);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(.06, .09, .46), a.redLedMat);
+    tl.position.set(-2.34, .88, sgn * .58); g.add(tl);
+    const mir = new THREE.Mesh(new THREE.BoxGeometry(.16, .10, .20), bodyMat);
+    mir.position.set(.82, .96, sgn * .98); g.add(mir);
+    // Flush matte-black Tesla door handles + dark wheel-well tubs
+    for (const hx of [.10, -.82]) {
+      const hdl = new THREE.Mesh(new THREE.BoxGeometry(.16, .035, .02), a.trimMat);
+      hdl.position.set(hx, .84, sgn * .93); g.add(hdl);
+    }
+    for (const wx of [1.42, -1.44]) {
+      const tub = new THREE.Mesh(new THREE.BoxGeometry(.78, .38, .24), a.rubberMat);
+      tub.position.set(wx, .46, sgn * .80); g.add(tub);
+    }
+  }
+  // 19" Dark Multi-Spoke Tesla Performance Alloy Wheels + Soft Radial Shadow!
+  addDetailedWheels(THREE, g, [[1.42, -.85], [1.42, .85], [-1.44, -.85], [-1.44, .85]], .35, .24, a.darkAlloyTex, a.rubberMat);
+  const shd = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.2, 2.45),
+    new THREE.MeshBasicMaterial({ map: a.shadowTex, transparent: true, opacity: .82, depthWrite: false })
+  );
+  shd.rotation.x = -Math.PI / 2; shd.position.y = .022; g.add(shd);
   return g;
 }
 

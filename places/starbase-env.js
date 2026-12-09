@@ -5,6 +5,8 @@
 // - SpaceX perimeter chain-link fence, Launch Roadblock Gate + flashing amber LED sign
 // - NSF / Media tripod viewing spot, parked SpaceX crew vehicles, Boca Chica Village bungalows/Airstreams, & Boca Chica Beach surf!
 
+import { buildCrewPickup, buildBeachSuv } from './starbase-vehicles.js';
+
 function makeLimestoneTex(canvasTex) {
   return canvasTex(256, 256, (x, w, h) => {
     x.fillStyle = '#bfb9ac'; x.fillRect(0, 0, w, h);
@@ -538,25 +540,11 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   }
   root.add(masseyG);
 
-  // Two 4x4 Beach Vehicles (white pickup & crimson SUV) with rugged tires parked firmly on Boca Chica Beach sand!
-  const addBeachWheels = (grp) => {
-    const wg = new THREE.CylinderGeometry(.42, .42, .30, 10); wg.rotateX(Math.PI / 2);
-    for (const [wx, wz] of [[-1.55, -.95], [-1.55, .95], [1.55, -.95], [1.55, .95]]) {
-      const wh = new THREE.Mesh(wg, mats.tireMat); wh.position.set(wx, .42, wz); grp.add(wh);
-    }
-  };
-  const bTruck = new THREE.Group();
-  const btBody = new THREE.Mesh(new THREE.BoxGeometry(5.2, .95, 2.0), mats.whiteTankMat); btBody.position.y = .92; bTruck.add(btBody);
-  const btCab = new THREE.Mesh(new THREE.BoxGeometry(2.3, .82, 1.9), mats.whiteTankMat); btCab.position.set(.4, 1.72, 0); bTruck.add(btCab);
-  const btWin = new THREE.Mesh(new THREE.BoxGeometry(2.34, .56, 1.94), mats.darkGlass); btWin.position.set(.4, 1.72, 0); bTruck.add(btWin);
-  addBeachWheels(bTruck);
-  bTruck.position.set(...W3(191, 26, packGround(pk, 191, 26) - .05)); bTruck.rotation.y = .35; root.add(bTruck);
-  const bSuv = new THREE.Group();
-  const bsBody = new THREE.Mesh(new THREE.BoxGeometry(4.6, .95, 1.95), mats.redMat); bsBody.position.y = .88; bSuv.add(bsBody);
-  const bsCab = new THREE.Mesh(new THREE.BoxGeometry(2.6, .78, 1.85), mats.redMat); bsCab.position.set(-.2, 1.66, 0); bSuv.add(bsCab);
-  const bsWin = new THREE.Mesh(new THREE.BoxGeometry(2.64, .54, 1.89), mats.darkGlass); bsWin.position.set(-.2, 1.66, 0); bSuv.add(bsWin);
-  addBeachWheels(bSuv);
-  bSuv.position.set(...W3(192, 17, packGround(pk, 192, 17) - .05)); bSuv.rotation.y = -.22; root.add(bSuv);
+  // Two 1:1 Sculpted 4x4 Beach Vehicles (Civilian White Ford F-250 & Crimson Off-Road 4x4 SUV w/ roof Maxtrax & rear spare) pitched cleanly to Boca Chica Beach sand!
+  const bTruck = buildCrewPickup(THREE, mats.whiteTankMat, mats.darkGlass, mats.tireMat, false);
+  bTruck.position.set(...W3(191, 26, packGround(pk, 191, 26) + .06)); bTruck.rotation.set(0, .35, -.035); root.add(bTruck);
+  const bSuv = buildBeachSuv(THREE, mats.redMat);
+  bSuv.position.set(...W3(192, 17, packGround(pk, 192, 17) + .06)); bSuv.rotation.set(0, -.22, -.035); root.add(bSuv);
 
   // Sun-bleached Gulf driftwood logs & Kemp's Ridley sea-turtle conservation dune marker stakes (authentic Boca Chica Beach!)
   const driftMat = std(0xa89b87, .96, 0);

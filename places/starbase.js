@@ -1303,9 +1303,11 @@ export function step(dt, api) {
     const bx = outX * driftOut, bz = outZ * driftOut;
     S.booster.position.set(bx, alt, bz);
     S.booster.rotation.set(0, bYaw, 0);
-    S.booster.rotateX(-tilt);
-    S.ship.position.set(bx + outX * Math.sin(tilt) * BOOSTER_H, alt + Math.cos(tilt) * BOOSTER_H, bz + outZ * Math.sin(tilt) * BOOSTER_H);
-    S.ship.rotation.copy(S.booster.rotation);
+    S.booster.rotateX(tilt); // Gravity turn leaning cleanly seaward (+outX, +outZ) over the Gulf of Mexico!
+    // Lock Starship base mathematically flush to Super Heavy's hot-stage ring at every tilt angle!
+    const topOff = new api.THREE.Vector3(0, BOOSTER_H, 0).applyQuaternion(S.booster.quaternion);
+    S.ship.position.set(bx + topOff.x, alt + topOff.y, bz + topOff.z);
+    S.ship.quaternion.copy(S.booster.quaternion);
     S.lastShipAlt = S.ship.position.y;
     S.shipVelKmh = velKmh;
     const flick = 0.92 + Math.sin(tNow * 42) * .12;

@@ -589,7 +589,7 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   const carCols = [0xf1f5f9, 0x1e293b, 0x94a3b8, 0xb91c1c, 0xe2e8f0, 0x334155];
   const carMats = carCols.map(c => std(c, .32, .45));
   for (let i = 0; i < 10; i++) {
-    const cx = -36 + i * 7.8, cy = -74 + i * 1.9;
+    const cx = -36 + i * 7.8, cy = -77.5 + i * 1.9;
     const ch = packGround(pk, cx, cy);
     const car = i % 3 === 0
       ? buildCrewPickup(THREE, mats.whiteTankMat, mats.darkGlass, mats.tireMat)
@@ -980,7 +980,7 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   addOBB(-28, -42, -.35, -3.0, 3.0, -1.2, 1.2, 2.2);
   addOBB(-21, -40, .15, -3.0, 3.0, -1.2, 1.2, 2.2);
   addOBB(-104, -22, .25, -7.2, 7.2, -3.6, 3.6, 8.0);
-  for (let i = 0; i < 10; i++) addOBB(-36 + i * 7.8, -74 + i * 1.9, .24 + Math.PI / 2, -2.5, 2.5, -1.1, 1.1, 2.0);
+  for (let i = 0; i < 10; i++) addOBB(-36 + i * 7.8, -77.5 + i * 1.9, .24 + Math.PI / 2, -2.5, 2.5, -1.1, 1.1, 2.0);
   // STARBASE Monument Wall & Concrete Curb + Guard Booth + 3 Parked Cybertrucks in CYBERTRUCK ONLY stalls!
   addOBB(-136, -74, .26, -18.3, 18.3, -.9, 1.5, 5.2);
   addOBB(-136, -74, .26, 20.6, 24.4, -.1, 3.1, 3.2);

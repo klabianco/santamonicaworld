@@ -39,8 +39,12 @@
     if (/^(starbase|bocachica|boca-chica|spacex|starship|mechazilla)/.test(_pl)){ _ld.textContent = 'Fueling Starship on Pad A…'; document.title = 'Starbase, Texas · Earthskip'; }
     else if (/^(paris|eiffel)/.test(_pl)){ _ld.textContent = 'Heading to the Eiffel Tower…'; document.title = 'Paris · Earthskip'; }
     else if (/^(kyoto|gion|fushimi|arashiyama)/.test(_pl)){ _ld.textContent = 'Arriving in Kyoto…'; document.title = 'Kyoto · Earthskip'; }
-    else if (/christmas|cosala|finisterra|mv|spadra|amato|buscador/.test(_pl)){ _ld.textContent = 'Heading to Mission Viejo…'; }
-    else if (/^(sf|wharf|marquis|soma|san-francisco)/.test(_pl)){ _ld.textContent = 'Heading to San Francisco…'; }
+    else if (/^(disney|disneyland|matterhorn)/.test(_pl)){ _ld.textContent = 'Heading to Disneyland Resort…'; document.title = 'Disneyland · Earthskip'; }
+    else if (/^(getty)/.test(_pl)){ _ld.textContent = 'Boarding the Getty Center tram…'; document.title = 'The Getty Center · Earthskip'; }
+    else if (/^(hb|huntington)/.test(_pl)){ _ld.textContent = 'Heading to Huntington Beach Pier…'; document.title = 'Huntington Beach · Earthskip'; }
+    else if (/christmas|cosala|finisterra|mv|spadra|amato|buscador/.test(_pl)){ _ld.textContent = 'Heading to Mission Viejo…'; document.title = 'Mission Viejo · Earthskip'; }
+    else if (/^(sf|wharf|marquis|soma|san-francisco)/.test(_pl)){ _ld.textContent = 'Heading to San Francisco…'; document.title = 'San Francisco · Earthskip'; }
+    else if (/^(venice|bergamot)/.test(_pl)){ _ld.textContent = _pl.startsWith('bergamot') ? 'Heading to Bergamot Station…' : 'Heading to Venice Beach…'; }
   }
   if (sessionStorage.getItem('smw.resume')){ document.getElementById('loading').hidden = true; const f = sessionStorage.getItem('smw.freeze'); sessionStorage.removeItem('smw.freeze');
   const d = document.createElement('div'); d.id = 'freeze'; d.style.cssText = 'position:fixed;inset:0;z-index:2;pointer-events:none;background:#0b4f7c center/cover no-repeat;transition:opacity .25s ease' + (f ? ';background-image:url(' + f + ')' : ''); document.body.appendChild(d); } } catch(e){}</script>
@@ -2515,7 +2519,7 @@ function startOcean(){
     const sb = /^starbase/.test(VISIT?.place || '');
     coach(sb
       ? (TOUCH_DEVICE ? 'Drag stick to walk · drag to look · tap 🚀 Launch & Catch or 🚗 Cybertruck!' : 'Click anywhere to walk · drag to look · press L to launch Starship · E to drive Cybertruck!')
-      : (TOUCH_DEVICE ? 'Tap anywhere to walk · drag to look · tap 🌍 Places to travel.' : 'Click anywhere to walk there · or use Arrow keys / W A S D · drag to look · click 🌍 Places to travel.'), 6);
+      : (TOUCH_DEVICE ? 'Tap anywhere to walk · drag to look · tap ☰ Phone to travel.' : 'Click anywhere to walk there · or use Arrow keys / W A S D · drag to look · click 📱 Phone to travel.'), 6);
   }
   visitReadyPromise = resumingUpdate ? null : visitArrive();   /* came from a trip link: load & land directly at that place (unless resuming an update in-place) */
 }
@@ -3731,6 +3735,8 @@ function walkStep(o, dt){
   if (o.x > coastX(o.y) - 200 || wasPier || onPierNow(o)) steepStop(o, wx0, wy0);   // (on the pier too: its buildings and walls are solid)
   if (o.x > coastX(o.y) - 12000){ iceCollide(o, wx0, wy0); shopGlass(o, wx0, wy0); pierRail(o, wx0, wy0); smpRail(o, wx0, wy0); cayRail(o, wx0, wy0); playerBump(o); }
   solidPush(o, o.bike ? .5 : .3);   // (tree trunks, fountains: solid)
+  packSolidPush(o, o.bike ? .5 : .35);   // (faraway places: trees, torii pillars, track columns, bamboo, outdoor props)
+  walkerCarPush(o, o.bike ? .5 : .34);   // (Santa Monica: parked cars & moving street traffic are physically solid on foot)
   o.gh = groundAt(o.x, o.y);   // (the floor you're on now, for the stacked parts of home)
   o.walkPh = (o.walkPh || 0) + dt*(walking ? (backing ? -(run ? 10 : 6.5) : (run ? 13 : 8)) : 0); o.walking = walking;
   o.depth = 0; o.vd = 0; o.pitch = 0; o.idle = 0; o.air = airMax(); o.gasp = false;
@@ -4124,6 +4130,18 @@ try { composer = new EffectComposer(renderer); renderPass = new RenderPass(new T
     const _aoRender = aoPass.render.bind(aoPass); aoPass.render = function(r, wb, rb, dt, m){ camera.layers.disable(2); try { return _aoRender(r, wb, rb, dt, m); } finally { camera.layers.enable(2); } };
     composer.addPass(aoPass); } catch(e){ aoPass = null; }
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), .2, .45, .95)); composer.addPass(new OutputPass()); } catch(e){ composer = null; }
+// Engine-wide GTAO volumetric exclusion: route all Sprites & transparent non-depth-writing meshes onto layer 2 so GTAOPass never casts black AO polygons from clouds, mist, steam, water, or glows!
+function syncNoAOLayers(root){
+  if (!root) return;
+  root.traverse(o => {
+    if (o.layers.mask === (1 << 31)) return;
+    if (o.isSprite){ o.layers.set(2); return; }
+    if (o.isMesh && o.material){
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      if (ms.length && ms.every(m => m && m.transparent && m.depthWrite === false)) o.layers.set(2);
+    }
+  });
+}
 function adaptQuality(dt){
   frameMs += (dt*1000 - frameMs)*.05; gfxT += dt;
   if (frameMs > 24 && gfxT > 1.5 && gfx > 0){                  // slower than about 40 frames a second: step down
@@ -5667,7 +5685,7 @@ function sfWalkH(wx, wz){ if (sfSomaAt(wx, wz)) return somaWalkH(wx, wz); const 
   return SF.walk[k] ? SF.LAND : -6; }
 function sfPlaceName(wx, wz){ if (sfSomaAt(wx, wz)) return somaName(wx, wz); const [x, y] = sfLocal(wx, wz); let best = null, bd = 70; for (const [n, px, py] of SF.data?.poi || []){ const d = Math.hypot(px - x, py - y); if (d < bd){ bd = d; best = n; } }
   return best ? best.replace(/ \(.*\)| - ESTIMATED|, .*$/g, '') : "Fisherman's Wharf"; }
-function loadSF(){ if (SF.loading) return SF.loading; loadStage('zap'); return SF.loading = Promise.all([fetch('sf.json').then(r => r.json()), import('./places/sf_wharf.js')]).then(([D, M]) => { SF.data = D; M.buildWharf(D, { ...PLACE_API, oceanWorld, leanTree, SIGNAL, SF, SFW, SF_CRUISE, SF_BUSKERS, SF_HYDE_FENCE, sfInPoly, sfWheelStep, buildSeaLion, sfGrid }); if (SF.group) buildBooths(SF.group, (s, t, h) => { const [x, y] = landXY(s, t); return [x*U, h, y*U]; }, true); loadStage('arrived'); }).catch(e => { SF.loading = null; console.warn('SF loadSF failed', e?.stack || e); }); }
+function loadSF(){ if (SF.loading) return SF.loading; loadStage('zap'); return SF.loading = Promise.all([fetch('sf.json').then(r => r.json()), import('./places/sf_wharf.js')]).then(([D, M]) => { SF.data = D; M.buildWharf(D, { ...PLACE_API, oceanWorld, leanTree, SIGNAL, SF, SFW, SF_CRUISE, SF_BUSKERS, SF_HYDE_FENCE, sfInPoly, sfWheelStep, buildSeaLion, sfGrid }); if (SF.group){ buildBooths(SF.group, (s, t, h) => { const [x, y] = landXY(s, t); return [x*U, h, y*U]; }, true); syncNoAOLayers(SF.group); } loadStage('arrived'); }).catch(e => { SF.loading = null; console.warn('SF loadSF failed', e?.stack || e); }); }
 function sfGrid(D){ const { W, H, x0, y0 } = SF, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c.getContext('2d'); }, X = x => x - x0, Y = y => y0 + H - y;
   const path = (g, f) => { g.beginPath(); for (let i = 0; i < f.length; i += 2) g[i ? 'lineTo' : 'moveTo'](X(f[i]), Y(f[i + 1])); g.closePath(); };
   const w = mk(); w.fillStyle = '#fff'; path(w, D.land); w.fill(); for (const P of D.piers) if (P.k !== 'float'){ path(w, P.p); w.fill(); }
@@ -5871,6 +5889,113 @@ function packGround(pk, x, y){ const h = packE(pk, x, y), m = packMask(pk, x, y)
     if (dd > .10 && dd < MV_HOME.room.D + 6 && ww > -24 && ww < 44) return Math.min(r, MV_HOME.room.floor - .35); }   // (smooth street-to-threshold driveway/walkway ramp + interior hillside cutout!)
   return r; }   // (the water lies about a meter and a half below the banks)
 function packBld(pk, x, y){ const L = pk.cells.get(Math.floor(x/25) + ',' + Math.floor(y/25)); if (!L) return null; for (const b of L){ const B = b.box; if (x > B[0] && x < B[2] && y > B[1] && y < B[3] && inPoly(b.p, x, y)) return b; } return null; }
+// Engine-wide 2D solid collision primitives (Circles + Oriented Bounding Boxes) for ALL faraway place packs & Santa Monica vehicles!
+function resolveCircleVsSolid(px, py, rad, c){
+  if (c.kind === 'circ'){
+    const dx = px - c.x, dy = py - c.y, d = Math.hypot(dx, dy), minD = c.r + rad;
+    if (d < minD){ const nx = d > 1e-4 ? dx/d : 1, ny = d > 1e-4 ? dy/d : 0; return { nx, ny, pen: minD - d }; }
+    return null;
+  }
+  const co = Math.cos(c.ry || 0), si = Math.sin(c.ry || 0), dx = px - c.cx, dy = py - c.cy;
+  const lx = dx*co + dy*si, lz = dx*si - dy*co;
+  const clx = Math.max(c.lx0, Math.min(c.lx1, lx)), clz = Math.max(c.lz0, Math.min(c.lz1, lz));
+  const dlx = lx - clx, dlz = lz - clz, d2 = dlx*dlx + dlz*dlz;
+  if (d2 >= rad*rad) return null;
+  let nlx, nlz, pen;
+  if (d2 > 1e-8){ const d = Math.sqrt(d2); nlx = dlx/d; nlz = dlz/d; pen = rad - d; }
+  else {
+    const pL = lx - c.lx0, pR = c.lx1 - lx, pB = lz - c.lz0, pT = c.lz1 - lz, m = Math.min(pL, pR, pB, pT);
+    if (m === pL){ nlx = -1; nlz = 0; pen = pL + rad; } else if (m === pR){ nlx = 1; nlz = 0; pen = pR + rad; }
+    else if (m === pB){ nlx = 0; nlz = -1; pen = pB + rad; } else { nlx = 0; nlz = 1; pen = pT + rad; }
+  }
+  return { nx: nlx*co + nlz*si, ny: nlx*si - nlz*co, pen };
+}
+function addPackSolid(pk, x, y, r, z0 = -1e6, z1 = 1e6){
+  if (!pk) return; if (!pk.solids) pk.solids = new Map();
+  const c = { kind: 'circ', x, y, r, z0, z1 }, cell = 12;
+  for (let i = Math.floor((x - r)/cell); i <= Math.floor((x + r)/cell); i++)
+    for (let j = Math.floor((y - r)/cell); j <= Math.floor((y + r)/cell); j++){
+      const k = i + ',' + j; (pk.solids.get(k) || pk.solids.set(k, []).get(k)).push(c);
+    }
+}
+function addPackOBB(pk, cx, cy, ry, lx0, lx1, lz0, lz1, z0 = -1e6, z1 = 1e6){
+  if (!pk) return; if (!pk.solids) pk.solids = new Map();
+  const co = Math.cos(ry || 0), si = Math.sin(ry || 0);
+  const pts = [[lx0, lz0], [lx1, lz0], [lx1, lz1], [lx0, lz1]].map(([lx, lz]) => [cx + lx*co + lz*si, cy + lx*si - lz*co]);
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [px, py] of pts){ if (px < x0) x0 = px; if (py < y0) y0 = py; if (px > x1) x1 = px; if (py > y1) y1 = py; }
+  const c = { kind: 'obb', cx, cy, ry: ry || 0, lx0, lx1, lz0, lz1, z0, z1 }, cell = 12;
+  for (let i = Math.floor(x0/cell); i <= Math.floor(x1/cell); i++)
+    for (let j = Math.floor(y0/cell); j <= Math.floor(y1/cell); j++){
+      const k = i + ',' + j; (pk.solids.get(k) || pk.solids.set(k, []).get(k)).push(c);
+    }
+}
+// Conservative elevation-aware auto-collider for standalone outdoor props (lamp posts, bollards, statues, benches, kiosks, parked vehicles) in custom place modules!
+function autoSolidPackProps(pk, root){
+  if (!pk || !root || pk.skipAutoSolids || !pk.place) return;
+  const P = pk.place, box = new THREE.Box3();
+  root.updateMatrixWorld(true);
+  root.traverse(o => {
+    if (!o.isMesh || !o.visible || o.isInstancedMesh || o.isSkinnedMesh || o.userData?.noCollide) return;
+    const mat = Array.isArray(o.material) ? o.material[0] : o.material;
+    if (!mat || mat.transparent) return;
+    const g = o.geometry; if (!g?.attributes?.position || g.attributes.position.count > 1200) return;
+    box.setFromObject(o); if (box.isEmpty()) return;
+    const sx = box.max.x - box.min.x, sy = box.max.y - box.min.y, sz = box.max.z - box.min.z;
+    if (sy < .65 || Math.max(sx, sz) > 6.5 || Math.min(sx, sz) < .14 || sx*sz > 36) return;
+    const cx = (box.min.x + box.max.x)/2 - P.X, cy = P.Z - (box.min.z + box.max.z)/2;
+    const gh = packGround(pk, cx, cy);
+    if (box.min.y > gh + 1.45 || box.max.y < gh + .65) return;
+    if (pk.booth && Math.hypot(cx - pk.booth[0], cy - pk.booth[1]) < 3.0) return;
+    if (packRoomAt(pk, cx, cy, false) || packBld(pk, cx, cy)) return;
+    if (pk.pit && inPoly(pk.pit.pit, cx, cy)) return;
+    if (pk.decks?.some(d => inPoly(d.p, cx, cy))) return;
+    addPackOBB(pk, cx, cy, 0, -sx/2, sx/2, -sz/2, sz/2, box.min.y - .2, box.max.y + .2);
+  });
+}
+function packSolidPush(o, rad = .35){
+  if (!o?.onLand || o.car || o.customDrive) return;
+  const pk = packAtWorld(o.x*U, o.y*U); if (!pk?.solids?.size || !pk.place) return;
+  const P = pk.place; let [x, y] = placeLocal(P, o.x*U, o.y*U), moved = false;
+  const z = o.gh ?? packGround(pk, x, y), cell = 12;
+  for (let pass = 0; pass < 2; pass++){
+    let hitAny = false;
+    const ci = Math.floor(x/cell), cj = Math.floor(y/cell);
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++){
+      const L = pk.solids.get((ci + di) + ',' + (cj + dj)); if (!L) continue;
+      for (const c of L){
+        if (z + 1.7 < c.z0 || z > c.z1) continue;
+        const r = resolveCircleVsSolid(x, y, rad, c);
+        if (r && r.pen > 1e-4){ x += r.nx*r.pen; y += r.ny*r.pen; moved = hitAny = true; }
+      }
+    }
+    if (!hitAny) break;
+  }
+  if (moved){ o.x = (P.X + x)/U; o.y = (P.Z - y)/U; }
+}
+function walkerCarPush(o, rad = .34){
+  if (!o?.onLand || o.car || o.customDrive || placeAtX(o.x*U) || inSFu(o.x)) return;
+  const cars = [...parked, ...trafficCars()]; if (!cars.length) return;
+  let wx = o.x*U, wz = o.y*U, moved = false;
+  for (const t of cars){
+    if (Math.abs((t.h ?? 0) - (o.gh ?? 0)) > 1.5) continue;
+    const cx = t.x*U, cz = t.y*U;
+    if (Math.hypot(wx - cx, wz - cz) > 4.2) continue;
+    const co = Math.cos(t.ang), si = Math.sin(t.ang), dx = wx - cx, dz = wz - cz;
+    const lx = dx*co + dz*si, lz = -dx*si + dz*co;
+    const hx = CAR.len/2 + .08, hz = CAR.wid/2 + .06;
+    const clx = Math.max(-hx, Math.min(hx, lx)), clz = Math.max(-hz, Math.min(hz, lz));
+    const dlx = lx - clx, dlz = lz - clz, d2 = dlx*dlx + dlz*dlz;
+    if (d2 >= rad*rad) continue;
+    let nlx, nlz, pen;
+    if (d2 > 1e-8){ const d = Math.sqrt(d2); nlx = dlx/d; nlz = dlz/d; pen = rad - d; }
+    else { const pL = lx + hx, pR = hx - lx, pB = lz + hz, pT = hz - lz, m = Math.min(pL, pR, pB, pT);
+      if (m === pL){ nlx = -1; nlz = 0; pen = pL + rad; } else if (m === pR){ nlx = 1; nlz = 0; pen = pR + rad; }
+      else if (m === pB){ nlx = 0; nlz = -1; pen = pB + rad; } else { nlx = 0; nlz = 1; pen = pT + rad; } }
+    wx += (nlx*co - nlz*si)*pen; wz += (nlx*si + nlz*co)*pen; moved = true;
+  }
+  if (moved){ o.x = wx/U; o.y = wz/U; }
+}
 function placeWalkH(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt(P, x, y); if (!pk) return -6; if (!pk.data){ loadPack(pk); return 60; }
   const pr = packRoomAt(pk, x, y, false); if (pr){ const [d] = roomDW(pr, x, y); return (d > 0 || (pr.mv2Story && walkRef > pr.floor + 1.9)) ? packRoomH(pr, x, y) : packGround(pk, x, y); }
   let h = packGround(pk, x, y); const b = packBld(pk, x, y); if (b && b.top > h) h = b.top;
@@ -5884,7 +6009,7 @@ function placeName(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt
 /* A place can keep its own hand-built code in its own file (pk.code: 'places/<id>.js', an ES module), so two places can be built
    at the same time without touching the same lines of this file. The module exports build(pk, g, W3, api) and, if it moves,
    step(dt, api). api hands it three.js and the shared helpers; see PLACE_API. It loads only when someone travels there. */
-const PLACE_API = { THREE, std, canvasTex, labelTex, shrinkCanvas, bakeByMat, mergeGeometries, mulberry, clamp, lerp, TAU, segD: (...a) => segD(...a), roadW: r => roadW(r), packGround: (pk, x, y) => packGround(pk, x, y), placeTexture: k => placeTexture(k), packMask: (pk, x, y) => packMask(pk, x, y), packE: (pk, x, y) => packE(pk, x, y), packBld: (pk, x, y) => packBld(pk, x, y), inPoly: (p, x, y) => inPoly(p, x, y), addSeat: (...a) => addSeat(...a), makeCarModel: (...a) => makeCarModel(...a), get MAXANI(){ return MAXANI; }, get MQ(){ return MQ; }, get MQ_STAIR(){ return MQ_STAIR; }, get MQ_DESK(){ return MQ_DESK; }, mqXY: (...a) => mqXY(...a), mqAB: (...a) => mqAB(...a), mqIn: (...a) => mqIn(...a), mqTowerH: (...a) => mqTowerH(...a), mqDeskHole: (...a) => mqDeskHole(...a), mqTG: (...a) => mqTG(...a), mqTY: (...a) => mqTY(...a), mqTRect: (...a) => mqTRect(...a), mqTBlk: (...a) => mqTBlk(...a), mqTSign: (...a) => mqTSign(...a), mqLoungeT: (...a) => mqLoungeT(...a), mqLoungeB: (...a) => mqLoungeB(...a), get SOMA_PEOPLE(){ return SOMA_PEOPLE; }, get YBG_TERR(){ return YBG_TERR; }, ybgZT: (...a) => ybgZT(...a), pitStair: (...a) => pitStair(...a), get MV_HOME(){ return MV_HOME; }, get MV_STAIR(){ return MV_STAIR; }, get MV_DINE(){ return MV_DINE; }, get GTRAM(){ return GTRAM; }, get GETTY_KINETIC(){ return GETTY_KINETIC; }, gtramStep: dt => gtramStep(dt), get MATTER(){ return MATTER; }, mtAt: (...a) => mtAt(...a), mtDofT: (...a) => mtDofT(...a), mtClear: (...a) => mtClear(...a), placeSled: (...a) => placeSled(...a), matterStep: dt => matterStep(dt), banner, sfx,
+const PLACE_API = { THREE, std, canvasTex, labelTex, shrinkCanvas, bakeByMat, mergeGeometries, mulberry, clamp, lerp, TAU, segD: (...a) => segD(...a), roadW: r => roadW(r), packGround: (pk, x, y) => packGround(pk, x, y), placeTexture: k => placeTexture(k), packMask: (pk, x, y) => packMask(pk, x, y), packE: (pk, x, y) => packE(pk, x, y), packBld: (pk, x, y) => packBld(pk, x, y), addPackSolid: (...a) => addPackSolid(...a), addPackOBB: (...a) => addPackOBB(...a), resolveCircleVsSolid: (...a) => resolveCircleVsSolid(...a), syncNoAOLayers: r => syncNoAOLayers(r), inPoly: (p, x, y) => inPoly(p, x, y), addSeat: (...a) => addSeat(...a), makeCarModel: (...a) => makeCarModel(...a), get MAXANI(){ return MAXANI; }, get MQ(){ return MQ; }, get MQ_STAIR(){ return MQ_STAIR; }, get MQ_DESK(){ return MQ_DESK; }, mqXY: (...a) => mqXY(...a), mqAB: (...a) => mqAB(...a), mqIn: (...a) => mqIn(...a), mqTowerH: (...a) => mqTowerH(...a), mqDeskHole: (...a) => mqDeskHole(...a), mqTG: (...a) => mqTG(...a), mqTY: (...a) => mqTY(...a), mqTRect: (...a) => mqTRect(...a), mqTBlk: (...a) => mqTBlk(...a), mqTSign: (...a) => mqTSign(...a), mqLoungeT: (...a) => mqLoungeT(...a), mqLoungeB: (...a) => mqLoungeB(...a), get SOMA_PEOPLE(){ return SOMA_PEOPLE; }, get YBG_TERR(){ return YBG_TERR; }, ybgZT: (...a) => ybgZT(...a), pitStair: (...a) => pitStair(...a), get MV_HOME(){ return MV_HOME; }, get MV_STAIR(){ return MV_STAIR; }, get MV_DINE(){ return MV_DINE; }, get GTRAM(){ return GTRAM; }, get GETTY_KINETIC(){ return GETTY_KINETIC; }, gtramStep: dt => gtramStep(dt), get MATTER(){ return MATTER; }, mtAt: (...a) => mtAt(...a), mtDofT: (...a) => mtDofT(...a), mtClear: (...a) => mtClear(...a), placeSled: (...a) => placeSled(...a), matterStep: dt => matterStep(dt), banner, sfx,
   get player(){ const o = ocean; if (!o) return null; const wx = o.x*U, wz = o.y*U, P = placeAtX(wx), loc = P ? placeLocal(P, wx, wz) : null; return { placeId: P?.id || null, x: loc ? loc[0] : null, y: loc ? loc[1] : null, h: o.gh ?? 0, wx, wz, ang: o.ang ?? 0, paused, mode }; },
   setGuide(P, x, y, name){ mapGuide = P && x != null && y != null ? { x: (P.X + x)/U, y: (P.Z - y)/U, name: name || '' } : null; },
   teleportLocal(P, x, y, ang){ const o = ocean; if (!o || !P) return; o.x = (P.X + x)/U; o.y = (P.Z - y)/U; o.vx = o.vy = 0; walkRef = 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; if (ang != null){ o.ang = camHead = ang; camInit = false; } },
@@ -6479,22 +6604,23 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
     for (const tp of TR.torii_paths || []){ const p = tp.p, gap = 1/Math.max(.15, Math.min(tp.density || .5, 2.2)); let acc = 0; for (let i = 0; i < p.length - 1; i++){ const a = p[i], c = p[i + 1], L = Math.hypot(c[0] - a[0], c[1] - a[1]), ang = Math.atan2(c[1] - a[1], c[0] - a[0]);
         for (let d = acc; d < L; d += gap){ const f = d/L; addT(lerp(a[0], c[0], f), lerp(a[1], c[1], f), ang + Math.PI/2, tp.density > 2 ? 1.9 : 2.6, tp.density > 2 ? 2.6 : 3.2); } acc = ((acc - L) % gap + gap) % gap; } }
     if (spots.length){ const red = std(0xd4442a, .6), blk = std(0x1d1d1d, .6), parts = [[.18, 1, .18, -.5, .5, 0, red], [.18, 1, .18, .5, .5, 0, red], [1.25, .09, .26, 0, 1.02, 0, blk], [1.15, .07, .2, 0, .94, 0, red], [1.05, .06, .14, 0, .8, 0, red]];   // (2 posts, the black top beam, the beams under it)
+      for (const [x, y, ang, w, h] of spots){ const gh = packGround(pk, x, y), r = .16*Math.max(1, w/4), co = Math.cos(ang), si = Math.sin(ang); addPackSolid(pk, x - co*w*.5, y - si*w*.5, r, gh - .3, gh + h); addPackSolid(pk, x + co*w*.5, y + si*w*.5, r, gh - .3, gh + h); }
       for (const [sx, sy, sz, ox, oy, oz, m] of parts){ const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), m, spots.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
         spots.forEach(([x, y, ang, w, h], i) => { const gh = packGround(pk, x, y), [wx, , wz] = W3(x, y, 0); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -ang); v.set(ox*w, oy*h, oz).applyQuaternion(q).add(new THREE.Vector3(wx, gh, wz)); sc.set(sx === .18 ? .18*Math.max(1, w/4) : sx*w, sy*h, sz*Math.max(1, w/4)); m4.compose(v, q, sc); im.setMatrixAt(i, m4); });
         im.castShadow = true; im.computeBoundingSphere(); g.add(im); } } }
   // ride tracks and trains: the monorail's beam up on posts, the railroad's rails, the coasters' track (heights where the map has them, otherwise a guess)
   { const beams = [], posts = [], rails = []; for (const t of D.tracks || []){ if (!t.p || t.p.length < 2 || /disused|abandoned|river|boat/.test(t.k) || t.n === 'Matterhorn Bobsleds') continue;   /* (the Matterhorn's own track is built whole in buildMatter) */ const z = +t.z || (t.k === 'monorail' ? 6.5 : t.k === 'roller_coaster' ? 7 : 0), out = z > .5 ? beams : rails;
       for (let i = 0; i < t.p.length - 1; i++){ const a = t.p[i], c = t.p[i + 1], L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L < .1) continue; const ms = (a[0] + c[0])/2, mt = (a[1] + c[1])/2, h = packGround(pk, ms, mt) + z, q = new THREE.BoxGeometry(L + .05, z > .5 ? .7 : .15, t.k === 'monorail' ? .9 : z > .5 ? 1.2 : 1.5); q.rotateY(-Math.atan2(c[1] - a[1], c[0] - a[0])); q.translate(...W3(ms, mt, h)); out.push(q);
-        if (z > .5 && i % 3 === 0){ const gh = packGround(pk, a[0], a[1]), pq = new THREE.CylinderGeometry(.25, .3, z, 6); pq.translate(...W3(a[0], a[1], gh + z/2)); posts.push(pq); } } }
+        if (z > .5 && i % 3 === 0){ const gh = packGround(pk, a[0], a[1]), pq = new THREE.CylinderGeometry(.25, .3, z, 6); pq.translate(...W3(a[0], a[1], gh + z/2)); posts.push(pq); addPackSolid(pk, a[0], a[1], .34, gh - .3, gh + z); } } }
     if (beams.length) g.add(new THREE.Mesh(mergeGeometries(beams), std(0xd8d6d0, .5, .3))); if (posts.length) g.add(new THREE.Mesh(mergeGeometries(posts), std(0xc9c6bf, .6, .2))); if (rails.length) g.add(new THREE.Mesh(mergeGeometries(rails), std(0x6a6058, .9))); }
   // trees, and Arashiyama's bamboo
   { const pts = (D.trees || []).map(([x, y]) => [x, y]), tree = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(.14, .22, 3, 6), std(0x5a4636, .9)); tr.position.y = 1.5; tree.add(tr); const top = new THREE.Mesh(new THREE.IcosahedronGeometry(2, 0), std(0x40683a, .85)); top.position.y = 4; top.scale.y = .75; tree.add(top);
     const inst = (proto, spots, sc) => { proto.updateMatrixWorld(true); proto.traverse(o => { if (!o.isMesh) return; const geo = o.geometry.clone().applyMatrix4(o.matrixWorld), im = new THREE.InstancedMesh(geo, o.material, spots.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s3 = new THREE.Vector3();
       spots.forEach(([x, y, k], i) => { const [wx, , wz] = W3(x, y, 0); m4.compose(v.set(wx, packGround(pk, x, y), wz), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (x*7 + y*3) % 6.28), s3.setScalar(k || sc)); im.setMatrixAt(i, m4); }); im.computeBoundingSphere(); g.add(im); }); };
-    if (pts.length) inst(tree, pts.map(([x, y]) => [x, y, .85 + ((x*13 + y*7) % 1 + 1) % 1*.4]), 1);
+    if (pts.length){ for (const [x, y] of pts){ const gh = packGround(pk, x, y); addPackSolid(pk, x, y, .26, gh - .3, gh + 4.5); } inst(tree, pts.map(([x, y]) => [x, y, .85 + ((x*13 + y*7) % 1 + 1) % 1*.4]), 1); }
     const bam = []; for (const b of D.bamboo || []){ const p = b.p; if (!p || p.length < 3) continue; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of p){ x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }   // (moso bamboo, about 15 m tall, a couple of meters apart)
       for (let x = x0; x < x1; x += 2.1) for (let y = y0; y < y1; y += 2.1){ const jx = x + (R() - .5)*1.6, jy = y + (R() - .5)*1.6; if (inPoly(p, jx, jy) && !packBld(pk, jx, jy) && !(D.bamboo_path?.p || []).some((q, i, A) => i && segD(jx, jy, A[i - 1], q) < 2.6)) bam.push([jx, jy, .8 + R()*.45]); } }
-    if (bam.length){ const st = new THREE.Group(), culm = new THREE.Mesh(new THREE.CylinderGeometry(.07, .09, 15, 5), std(0x7fa24a, .55)); culm.position.y = 7.5; st.add(culm); const lv = new THREE.Mesh(new THREE.IcosahedronGeometry(1.4, 0), std(0x5d8c3a, .8)); lv.position.y = 14.2; lv.scale.set(1, 1.6, 1); st.add(lv); inst(st, bam, 1); } }
+    if (bam.length){ for (const [x, y] of bam){ const gh = packGround(pk, x, y); addPackSolid(pk, x, y, .14, gh - .3, gh + 15); } const st = new THREE.Group(), culm = new THREE.Mesh(new THREE.CylinderGeometry(.07, .09, 15, 5), std(0x7fa24a, .55)); culm.position.y = 7.5; st.add(culm); const lv = new THREE.Mesh(new THREE.IcosahedronGeometry(1.4, 0), std(0x5d8c3a, .8)); lv.position.y = 14.2; lv.scale.set(1, 1.6, 1); st.add(lv); inst(st, bam, 1); } }
   // shop and restaurant signs (names in Japanese where the map has them), on a few atlases so they cost little
   { const list = (D.poi || []).filter(q => (q.nj || q.n) && /restaurant|cafe|fast_food|bar|pub|ice_cream|confectionery|bakery|clothes|gift|souvenir|deli|tea|seafood|pastry|craft|art|kimono|shoes|books|antiques|variety|jewelry|beverages|convenience|supermarket|greengrocer|butcher|spices/.test(q.k || '')).slice(0, 768);
     for (let a = 0; a < list.length; a += 256){ const part = list.slice(a, a + 256), cv = document.createElement('canvas'); cv.width = 2048; cv.height = 2048; const c2 = cv.getContext('2d'), pos = [], uv = [];
@@ -6525,10 +6651,10 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
       for (let lv = floor - 3; lv > floor - 14; lv -= 3.2) for (const j of [-1, 0, 1]){ const [px, py] = C(0, j*(D2 - .6)), q = new THREE.BoxGeometry(W2*2, .3, .2); q.rotateY(-ang); q.translate(...W3(px, py, lv)); parts.push([q, dark]); }   // (the nuki beams through the pillars)
       { const [px, py] = C(0, D2), q = new THREE.BoxGeometry(W2*2, .9, .12); q.rotateY(-ang); q.translate(...W3(px, py, floor + .45)); parts.push([q, wood]); }   // (the railing along its open edge)
       for (const [q, m] of parts){ const me = new THREE.Mesh(q, m); me.castShadow = true; g.add(me); } } }
-  if (pk.mod?.build) pk.mod.build(pk, g, W3, PLACE_API);   // (a place's own code file, if it has one)
+  if (pk.mod?.build){ const modG = new THREE.Group(); pk.mod.build(pk, modG, W3, PLACE_API); g.add(modG); autoSolidPackProps(pk, modG); }   // (a place's own code file, if it has one + auto solid outdoor prop colliders!)
   // a phone booth to get home again (in Mission Viejo & Christmas Lights, tuck it neatly on the curb so the house view stays clear!)
   { const [bx0, by0] = pk.booth, mvOff = P.id === 'mv_christmas' ? (pk.id === 'tour' ? [-1.8, 5.7] : pk.id === 'amato' ? [5.2, 3.2] : pk.id === 'buscador' ? [5.8, -1.6] : [-16.0, 2.0]) : P.style === 'mv' ? [1.9, 2.8] : P.style === 'starbase' ? [-6.5, -5.5] : (P.id === 'paris' || P.id === 'kyoto') ? [-3.4, -2.6] : [0, 0], bx = bx0 + mvOff[0], by = by0 + mvOff[1], h = packGround(pk, bx, by), bg = new THREE.Group(), red = std(0xc62828, .45); bg.position.set(...W3(bx, by, h)); for (const [w, hh, d, x, y, z] of [[1.1, .1, 1.1, 0, .05, 0], [1.1, .1, 1.1, 0, 2.45, 0], [.08, 2.4, .08, -.52, 1.2, -.52], [.08, 2.4, .08, .52, 1.2, -.52], [.08, 2.4, .08, -.52, 1.2, .52], [.08, 2.4, .08, .52, 1.2, .52]]){ const me = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), red); me.position.set(x, y, z); bg.add(me); } g.add(bg); }
-  oceanWorld.add(g); pk.group = g; leanTree(g); }
+  syncNoAOLayers(g); oceanWorld.add(g); pk.group = g; leanTree(g); }
 /* The San Francisco Marriott Marquis (55 4th St / 780 Mission St): 39 floors, 133 m, opened Oct 17 1989 (the day of the Loma Prieta
    earthquake); Herb Caen said its top looks like a jukebox. Built on the hotel's own axes: a runs along Mission Street toward 3rd,
    b along 4th Street toward Market (pack x = (a - b)/√2, y = (a + b)/√2). Under it, the meeting levels: the Golden Gate level (B2) and
@@ -6994,7 +7120,7 @@ function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) retu
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, 30, 16, 1, true), mat); beam.position.y = 15; grp.add(beam);
       const ring = new THREE.Mesh(new THREE.RingGeometry(2.2, 3, 32), new THREE.MeshBasicMaterial({ color: 0xffc23a, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI/2; ring.position.y = .08; grp.add(ring);
       const sg = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(`${i + 1}. ${P.title}`, '#1d2026', '#ffc23a', 1024, 128, P.title.length > 30 ? 46 : 62), depthTest: false })); sg.scale.set(12, 1.5, 1); sg.position.y = 6; grp.add(sg);
-      grp.position.set(P.g.x*U, gh, P.g.y*U); oceanScene.add(grp); V.marks.push({ ...P, i, grp, seen: false }); });
+      grp.position.set(P.g.x*U, gh, P.g.y*U); syncNoAOLayers(grp); oceanScene.add(grp); V.marks.push({ ...P, i, grp, seen: false }); });
     const out = places.filter(P => !P.g).length;
     if (!where) banner('🧭 That place isn\'t built yet', 'So far you can visit Santa Monica, Venice, San Francisco\'s Fisherman\'s Wharf, Kyoto and the Getty. Here\'s Santa Monica!');
     else if (booth) banner(`🌀 ${booth.name}`, booth.more);
@@ -16017,8 +16143,8 @@ function ensureSantaMonica(){
   loadSmAssets();
 }
 function stepDeferred(budgetMs = 10){ const t0 = performance.now();
-  while (BG_TASKS.length){ try { BG_TASKS.shift()(); } catch(e){ console.warn('bg build:', e); } if (!BG_TASKS.length){ applyAssetsToOcean(); break; } if (performance.now() - t0 >= budgetMs) break; } }
-function finishDeferredNow(){ while (BG_TASKS.length){ try { BG_TASKS.shift()(); } catch(e){} } applyAssetsToOcean(); }
+  while (BG_TASKS.length){ try { BG_TASKS.shift()(); } catch(e){ console.warn('bg build:', e); } if (!BG_TASKS.length){ syncNoAOLayers(oceanScene); applyAssetsToOcean(); break; } if (performance.now() - t0 >= budgetMs) break; } }
+function finishDeferredNow(){ while (BG_TASKS.length){ try { BG_TASKS.shift()(); } catch(e){} } syncNoAOLayers(oceanScene); applyAssetsToOcean(); }
 let oceanBuilt = false, oceanWaterMesh, oceanWaterDepth, seaFloor, oceanCaustic, lastChunkKey = '';
 const ZONE_LOOK = [   // water deep/shallow, floor tint, fog, wave amp, water alpha
   { deep:0x05688a, sh:0x1fb0bf, floor:0xe3cf9e, fog:0xa9d2e0, amp:.2,  a:.62 },   // the pier: pale sand, blue-green water
@@ -16271,7 +16397,7 @@ function* buildOceanSteps(){   // (in steps, like buildCoastSteps)
   for (let i=0;i<14;i++){ const r = new THREE.Mesh(new THREE.PlaneGeometry(1.4 + Math.random()*1.8, 26), new THREE.MeshBasicMaterial({ map: rayTex, transparent: true, opacity: .16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     r.userData.off = new THREE.Vector2((Math.random() - .5)*26, (Math.random() - .5)*26); r.userData.ph = Math.random()*TAU; r.visible = false; oceanWorld.add(r); rays.push(r); }
   if (!clouds.length) addClouds(oceanScene, clouds);
-  yield* buildCoastSteps(); leanTree(coastGroup); yield;
+  yield* buildCoastSteps(); leanTree(coastGroup); syncNoAOLayers(oceanScene); yield;
   BG_TASKS.push(() => buildLandmarks(), () => buildHouse(), () => buildWreck(), () => buildCatalina(), () => { for (const n of neighbors) if (!n.group) drawNeighbor(n); });
   applyAssetsToOcean();
 }
@@ -17235,8 +17361,11 @@ const LOAD_SAY = (() => {
   if (/^starbase/.test(pl)) return ['Fueling Starship on Pad A…', 'Pressurizing LOX & CH4 tanks…', 'Arming Mechazilla chopsticks…', 'Rolling out Cybertrucks on Hwy 4…', 'Powering up Starfactory & MegaBays…', 'Opening Highway 4 Launch Vista…'];
   if (/^paris/.test(pl)) return ['Heading to Paris…', 'Raising the Eiffel Tower…', 'Opening Champ de Mars…', 'Setting Paris local time…'];
   if (/^kyoto/.test(pl)) return ['Heading to Kyoto…', 'Opening Shijo Street…', 'Setting up Nishiki Market…', 'Setting Kyoto local time…'];
+  if (/^disney/.test(pl)) return ['Heading to Disneyland Resort…', 'Building the Matterhorn…', 'Opening the bobsled tracks…', 'Setting Anaheim local time…'];
+  if (/^getty/.test(pl)) return ['Boarding the Getty Center tram…', 'Polishing travertine plazas…', 'Opening the Central Garden…', 'Almost there…'];
+  if (/^hb/.test(pl)) return ['Heading to Huntington Beach…', 'Rolling in the Pacific surf…', 'Opening Huntington Beach Pier…', 'Almost there…'];
   if (/christmas|mv/.test(pl)) return ['Heading to Mission Viejo…', 'Stringing up the holiday lights…', 'Tuning the audio tour…', 'Almost there…'];
-  if (/^sf/.test(pl)) return ['Heading to San Francisco…', 'Building Fisherman’s Wharf…', 'Opening the bay…', 'Almost there…'];
+  if (/^sf/.test(pl)) return ['Heading to San Francisco…', 'Building Fisherman’s Wharf & SoMa…', 'Opening the bay…', 'Almost there…'];
   return ['Getting the beach ready…', 'Filling up the ocean…', 'Building the Promenade…', 'Turning on the Ferris wheel…', 'Freezing the ice rink…', 'Waking up the dolphins…'];
 })();
 // the bar: the sky coming down (a fifth), the world being built step by step (most of it), the shaders, then the first frames

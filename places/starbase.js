@@ -776,6 +776,7 @@ export function build(pk, g, W3, api) {
   const camp = buildCampus(pk, root, W3, api, mats, Z0);
   Object.assign(S, camp);
   // Register unified solid collision shapes for BOTH Cybertruck driving physics AND walking avatar (pk.blds/pk.cells)!
+  pk.skipAutoSolids = true;
   S.colliders = [...(camp.colliders || []), ...(env.envColliders || [])];
   registerPackColliders(pk, S.colliders, Z0);
 

@@ -235,6 +235,7 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     { x: -102, y: -96, ry: -1.1, t: makeRoadSign('STATE HWY 4', 'BOCA CHICA BLVD') },
     { x: 48, y: -56, ry: -1.25, t: makeRoadSign('BOCA CHICA BEACH', '0.5 MI  →') },
     { x: -72, y: -70, ry: -.85, t: makeRoadSign('SPACEFLIGHT', 'ACTIVITIES AREA', '#facc15', '#111827') },
+    { x: -148, y: -108, ry: -.42, t: makeRoadSign('← STARFACTORY · MEGABAYS', 'ORBITAL LAUNCH SITE →', '#0f172a', '#f8fafc') },
   ];
   for (const rs of roadSigns) {
     const sh = packGround(pk, rs.x, rs.y);
@@ -590,7 +591,19 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     root.add(surf); surfStrips.push(surf);
   }
 
-  // Two distant offshore Gulf of Mexico platforms blinking on the eastern horizon!
+  // Highway 4 Warm LED Streetlights along STARBASE Plaza & Viewing Corridor (clear of STARBASE monument view!)
+  const streetLampMat = new THREE.MeshBasicMaterial({ color: 0xfff0c8 });
+  for (const [lx, ly] of [[-158, -98], [-108, -82], [-84, -76], [-58, -68]]) {
+    const lh = packGround(pk, lx, ly);
+    const slG = new THREE.Group();
+    slG.position.set(...W3(lx, ly, lh));
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.07, .11, 7.6, 6), mats.darkSteel); pole.position.y = 3.8; slG.add(pole);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.8, .09, .09), mats.darkSteel); arm.position.set(.8, 7.55, 0); slG.add(arm);
+    const bulb = new THREE.Mesh(new THREE.BoxGeometry(.55, .14, .28), streetLampMat); bulb.position.set(1.55, 7.45, 0); slG.add(bulb);
+    root.add(slG);
+  }
+
+  // Two distant offshore Gulf of Mexico platforms + Slow-Moving Offshore Cargo Tanker Ship on the eastern horizon!
   for (const [rx, ry] of [[425, 110], [440, -145]]) {
     const rig = new THREE.Group();
     rig.position.set(...W3(rx, ry, 0.85));
@@ -606,6 +619,14 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     lit.position.y = 32.5; rig.add(lit);
     root.add(rig);
   }
+  const tankerG = new THREE.Group();
+  const tkHull = new THREE.Mesh(new THREE.BoxGeometry(8, 4.5, 42), mats.redMat); tkHull.position.y = 2.25; tankerG.add(tkHull);
+  const tkDeck = new THREE.Mesh(new THREE.BoxGeometry(8.2, 1.4, 42.2), mats.darkSteel); tkDeck.position.y = 4.9; tankerG.add(tkDeck);
+  const tkBridge = new THREE.Mesh(new THREE.BoxGeometry(7.2, 7.5, 6.5), mats.whiteTankMat); tkBridge.position.set(0, 9.2, -14); tankerG.add(tkBridge);
+  const tkLight = new THREE.Mesh(new THREE.SphereGeometry(.55, 6, 6), new THREE.MeshBasicMaterial({ color: 0xfff4d2 }));
+  tkLight.position.set(0, 14.2, -14); tankerG.add(tkLight);
+  tankerG.position.set(...W3(385, -40, 0.85));
+  root.add(tankerG);
 
   // -------------------------------------------------------------------------
   // 7. DENSE BOCA CHICA COASTAL SCRUB BRUSH & SEA-OATS DUNE GRASS TUFTS
@@ -663,5 +684,5 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     root.add(gg); gulls.push(gg);
   }
 
-  return { gateBar: barPiv, ledIdle, ledWarn, surfStrips, drawMonitor, heliG, hRotor, gulls };
+  return { gateBar: barPiv, ledIdle, ledWarn, surfStrips, drawMonitor, heliG, hRotor, gulls, tankerG };
 }

@@ -5,6 +5,8 @@ import { makeCloudSpriteTex } from './starbase-env.js';
 import {
   buildSuperHeavy,
   buildStarshipUpper,
+  buildStarhopper,
+  buildParkedSedan,
   buildLatticeCrane,
   buildCybertruck,
   buildLoxSemiTruck,
@@ -149,7 +151,33 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   const padDirA = Math.atan2(8, 20), padDistA = Math.hypot(20, 8);
   const tA = buildMechazillaTower(THREE, mats, padDirA, padDistA, 86, .36, beacons, true);
   tA.towerG.position.set(...P(TOWER_A.x, TOWER_A.y, 0));
+  // Animated Mechazilla Tower 1 Glass-and-Steel Personnel Elevator Cab gliding along the core shaft (y = 6..140 m)!
+  const towerLift = new THREE.Group();
+  const liftCab = new THREE.Mesh(new THREE.BoxGeometry(2.8, 3.2, 2.8), mats.darkGlass);
+  const liftFrame = new THREE.Mesh(new THREE.BoxGeometry(3.0, .28, 3.0), mats.yellowMat);
+  liftFrame.position.y = -1.6;
+  const liftTop = new THREE.Mesh(new THREE.BoxGeometry(3.0, .28, 3.0), mats.yellowMat);
+  liftTop.position.y = 1.6;
+  const liftGlow = new THREE.Mesh(new THREE.BoxGeometry(2.4, .18, 2.4), new THREE.MeshBasicMaterial({ color: 0xe0f7ff }));
+  liftGlow.position.y = 1.35;
+  towerLift.add(liftCab, liftFrame, liftTop, liftGlow);
+  towerLift.position.set(-1.5, 8.0, 4.8);
+  tA.towerG.add(towerLift);
   root.add(tA.towerG);
+
+  // Mechazilla Catch Spark Shower (incandescent orange-white metallic sparks when Super Heavy pins lock onto chopsticks!)
+  const catchSparks = new THREE.Group();
+  const spkMat = new THREE.MeshBasicMaterial({ color: 0xffd266, transparent: true, opacity: .95, blending: THREE.AdditiveBlending });
+  for (let i = 0; i < 18; i++) {
+    const sk = new THREE.Mesh(new THREE.BoxGeometry(.28, .28, 1.4), spkMat);
+    const side = i % 2 ? 1 : -1;
+    const a = (i / 18) * Math.PI * 2;
+    sk.userData = { sx: side * 5.2, vx: Math.cos(a) * (4 + (i % 4) * 2.5), vy: 3 + (i % 5) * 2.2, vz: Math.sin(a) * (4 + (i % 3) * 2.5) };
+    catchSparks.add(sk);
+  }
+  catchSparks.position.set(...P(OLM_A.x, OLM_A.y, 112));
+  catchSparks.visible = false;
+  root.add(catchSparks);
 
   // Iteration 5: Ultra-Accurate 22 m Orbital Launch Mount (OLM A)
   const padG = new THREE.Group();
@@ -404,6 +432,9 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
     new THREE.MeshBasicMaterial({ color: 0xff8c24, transparent: true, opacity: .88, blending: THREE.AdditiveBlending })
   );
   flareFlame.position.set(-26, 29.8, -14); farmG.add(flareFlame);
+  // Warm flickering firelight on nearby Tank Farm silos at night!
+  const flareLight = new THREE.PointLight(0xff7818, 0, 95, 1.5);
+  flareLight.position.set(-26, 30.5, -14); farmG.add(flareLight);
 
   const ventPuffs = [];
   for (let i = 0; i < 12; i++) {
@@ -427,6 +458,27 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   const spmt = buildSpmtTransporter(THREE, mats.yellowMat, mats.darkSteel, mats.steelMat, mats.tireMat);
   spmt.position.set(...P(-104, -22, 0)); spmt.rotation.y = .25; root.add(spmt);
 
+  // LEGENDARY 2019 STARHOPPER ("Water towers can fly!") + Matte-Black Highway 4 Launch Site Blast Wall (exact match to aerial photo 3271!)
+  const hopper = buildStarhopper(THREE, mats.steelMat, mats.darkSteel, mats.blackMat);
+  hopper.position.set(...P(-6, -34, 0));
+  root.add(hopper);
+  const hwyBlastWall = new THREE.Mesh(new THREE.BoxGeometry(74, 3.4, .9), mats.blackMat);
+  hwyBlastWall.position.set(...P(-2, -46, 1.7)); hwyBlastWall.rotation.y = .24; root.add(hwyBlastWall);
+
+  // Real Highway 4 SpaceX Employee Parking Strip (10 parked Teslas & pickups along the Hwy 4 shoulder per 2026 satellite 3009!)
+  const carCols = [0xf1f5f9, 0x1e293b, 0x94a3b8, 0xb91c1c, 0xe2e8f0, 0x334155];
+  const carMats = carCols.map(c => std(c, .32, .45));
+  for (let i = 0; i < 10; i++) {
+    const cx = -36 + i * 7.8, cy = -74 + i * 1.9;
+    const ch = packGround(pk, cx, cy);
+    const car = i % 3 === 0
+      ? buildCrewPickup(THREE, mats.whiteTankMat, mats.darkGlass, mats.tireMat)
+      : buildParkedSedan(THREE, carMats[i % carMats.length], mats.darkGlass, mats.tireMat);
+    car.position.set(...W3(cx, cy, ch + .04));
+    car.rotation.y = .24 + Math.PI / 2;
+    root.add(car);
+  }
+
   // =========================================================================
   // 4. TRUE OPEN-LATTICE LR 11000 CRAWLER CRANE (sb_real_pad1.jpg!)
   // =========================================================================
@@ -442,6 +494,16 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   signG.rotation.y = .26;
   const mWall = new THREE.Mesh(new THREE.BoxGeometry(36, 4.7, 1.3), mats.blackMat);
   mWall.position.y = 2.35; signG.add(mWall);
+  // Real Sloped Dark-Blue Photovoltaic Solar Panel Array crowning the entire 36 m STARBASE monument wall (exact match to photo 3272!)
+  const solarTex = canvasTex(256, 64, (x, w, h) => {
+    x.fillStyle = '#0f1f3d'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = 'rgba(148,184,230,.38)'; x.lineWidth = 2;
+    for (let sx = 0; sx < w; sx += 16) { x.beginPath(); x.moveTo(sx, 0); x.lineTo(sx, h); x.stroke(); }
+    for (let sy = 0; sy < h; sy += 16) { x.beginPath(); x.moveTo(0, sy); x.lineTo(w, sy); x.stroke(); }
+  }, true);
+  solarTex.repeat.set(8, 1);
+  const solarRoof = new THREE.Mesh(new THREE.BoxGeometry(36.4, .18, 2.3), new THREE.MeshStandardMaterial({ map: solarTex, roughness: .22, metalness: .65 }));
+  solarRoof.position.set(0, 4.92, .15); solarRoof.rotation.x = .24; signG.add(solarRoof);
   // Sloped concrete base curb running along bottom of wall (visible in sb_real_sign.jpg!)
   const curb = new THREE.Mesh(new THREE.BoxGeometry(36.2, .42, 1.45), mats.concreteMat);
   curb.position.set(0, .21, .65); signG.add(curb);
@@ -665,7 +727,52 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
     const bg = new THREE.Mesh(new THREE.BoxGeometry(42.8, 5.4, 42.8), barGlow);
     bg.position.set(mx, 74, mz); megaG.add(bg);
   }
+  // Iconic Original Chamfered SpaceX High Bay (81 m tall with illuminated 'X' emblem & lit top High Bay Bar!)
+  const hbG = new THREE.Group();
+  hbG.position.set(-106, 0, 2);
+  const hbBody = new THREE.Mesh(new THREE.CylinderGeometry(20, 20, 79, 8), mats.blackMat);
+  hbBody.position.y = 39.5; hbBody.rotation.y = Math.PI / 8; hbG.add(hbBody);
+  const hbTop = new THREE.Mesh(new THREE.CylinderGeometry(20.4, 20.4, 6.2, 8), barGlow);
+  hbTop.position.y = 73; hbTop.rotation.y = Math.PI / 8; hbG.add(hbTop);
+  const xTex = canvasTex(128, 128, (x, w, h) => {
+    x.clearRect(0, 0, w, h);
+    x.strokeStyle = '#f8fafc'; x.lineWidth = 14;
+    x.beginPath(); x.moveTo(22, 22); x.lineTo(106, 106); x.moveTo(106, 22); x.lineTo(22, 106); x.stroke();
+  }, false);
+  const hbX = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshBasicMaterial({ map: xTex, transparent: true }));
+  hbX.position.set(0, 56, 19.2); hbG.add(hbX);
+  megaG.add(hbG);
+
+  // Starbase Cafe / Astropub Employee Pavilion beside Starfactory (warm glowing glass pavilion + outdoor dining tables!)
+  const cafeG = new THREE.Group();
+  cafeG.position.set(92, 0, 44);
+  const cBody = new THREE.Mesh(new THREE.BoxGeometry(20, 5.2, 12), mats.blackMat); cBody.position.y = 2.6; cafeG.add(cBody);
+  const cGlass = new THREE.Mesh(new THREE.PlaneGeometry(17.5, 3.6), new THREE.MeshBasicMaterial({ color: 0xffebc2 }));
+  cGlass.position.set(0, 2.3, 6.08); cafeG.add(cGlass);
+  const cafeTex = canvasTex(320, 64, (x, w, h) => {
+    x.fillStyle = '#0f172a'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#f8fafc'; x.font = '900 30px "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center';
+    x.fillText('STARBASE CAFE', w / 2, 43);
+  }, false);
+  const cSign = new THREE.Mesh(new THREE.PlaneGeometry(9.5, 1.9), new THREE.MeshBasicMaterial({ map: cafeTex }));
+  cSign.position.set(0, 5.8, 6.1); cafeG.add(cSign);
+  for (const tx of [-5.5, 0, 5.5]) {
+    const tbl = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, .08, 10), mats.whiteTankMat);
+    tbl.position.set(tx, .82, 9.2); cafeG.add(tbl);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .8, 6), mats.darkSteel);
+    leg.position.set(tx, .4, 9.2); cafeG.add(leg);
+  }
+  megaG.add(cafeG);
   root.add(megaG);
+
+  // Cybertruck Off-Road Sand Dust Plume Sprites (kicks up golden Boca Chica sand when driving on dunes/beach!)
+  const ctDust = [];
+  for (let i = 0; i < 8; i++) {
+    const dp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: 0xdcc79e, transparent: true, opacity: 0, depthWrite: false }));
+    dp.visible = false;
+    dp.userData = { age: 9, x: 0, y: 0, z: 0 };
+    root.add(dp); ctDust.push(dp);
+  }
 
   // Living Highway 4 SpaceX Crew Traffic (cruising Highway 4 & pausing at Launch Roadblock Gate during launch!)
   const hwyCars = [];
@@ -682,6 +789,8 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
     armL: tA.armL,
     armR: tA.armR,
     qdArm: tA.qdArm,
+    towerLift,
+    catchSparks,
     booster,
     ship,
     bPlume,
@@ -701,6 +810,8 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
     ventPuffs,
     shipVents,
     flareFlame,
+    flareLight,
     hwyCars,
+    ctDust,
   };
 }

@@ -36,6 +36,11 @@ const S = {
   armL: null,
   armR: null,
   qdArm: null,
+  towerLift: null,
+  catchSparks: null,
+  liftRiding: false,
+  liftY: 8.0,
+  liftDir: 1,
   bPlume: null,
   sPlume: null,
   trenchJet: null,
@@ -55,13 +60,21 @@ const S = {
   ventPuffs: [],
   shipVents: [],
   flareFlame: null,
+  flareLight: null,
   surfStrips: [],
+  tankerG: null,
   drawMonitor: null,
   heliG: null,
   hRotor: null,
   gulls: [],
   hwyCars: [],
+  ctDust: [],
+  dustIdx: 0,
+  dustT: 0,
   lastMonTxt: '',
+  // Synthesized WebAudio broadband rocket roar engine
+  audioCtx: null,
+  noiseBuf: null,
   gateBar: null,
   ledIdle: null,
   ledWarn: null,
@@ -87,6 +100,7 @@ const S = {
   wcLox: null,
   wcCh4: null,
   wcDots: [],
+  wcSteps: [],
   statusEl: null,
   launchBtn: null,
   driveBtn: null,
@@ -106,13 +120,79 @@ const S = {
   api: null,
 };
 
+function getNoiseAudio() {
+  try {
+    if (!S.audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      S.audioCtx = new AC();
+    }
+    if (S.audioCtx.state === 'suspended') S.audioCtx.resume().catch(() => {});
+    if (!S.noiseBuf) {
+      const len = S.audioCtx.sampleRate * 2;
+      const buf = S.audioCtx.createBuffer(1, len, S.audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = .99765 * b0 + w * .099046;
+        b1 = .96300 * b1 + w * .2965164;
+        b2 = .57000 * b2 + w * 1.0526913;
+        data[i] = (b0 + b1 + b2 + w * .1848) * .18; // authentic broadband pink/brown Raptor roar!
+      }
+      S.noiseBuf = buf;
+    }
+    return { ctx: S.audioCtx, buf: S.noiseBuf };
+  } catch { return null; }
+}
+
+function playRaptorRoar(dur = .45, vol = .12, freq = 240) {
+  const a = getNoiseAudio();
+  if (!a) return;
+  try {
+    const src = a.ctx.createBufferSource(); src.buffer = a.buf;
+    const flt = a.ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = freq;
+    const gn = a.ctx.createGain();
+    const now = a.ctx.currentTime;
+    gn.gain.setValueAtTime(.001, now);
+    gn.gain.linearRampToValueAtTime(vol, now + .06);
+    gn.gain.exponentialRampToValueAtTime(.001, now + dur);
+    src.connect(flt).connect(gn).connect(a.ctx.destination);
+    src.start(now); src.stop(now + dur + .02);
+  } catch {}
+}
+
+function playSonicBoom() {
+  // Iconic Starship double N-wave sonic boom crack + rolling Gulf thunder echo!
+  playRaptorRoar(.55, .28, 160);
+  setTimeout(() => playRaptorRoar(.75, .24, 120), 135);
+}
+
+function toggleTowerElevator() {
+  if (!S.built || !S.api) return;
+  if (S.ct.active) setCybertruckDriving(false);
+  if (S.liftRiding) {
+    S.liftRiding = false;
+    S.api.setCameraOverride?.(null, null);
+    S.api.banner('🛗 Exited Tower 1 Elevator', 'Back on Highway 4 Launch Vista');
+  } else {
+    S.camIdx = 0;
+    if (S.camBtn) S.camBtn.textContent = CAM_MODES[0].nextLabel;
+    S.liftRiding = true;
+    S.liftDir = S.liftY > 75 ? -1 : 1;
+    S.api.sfx(340, .14, 'sine', .05, 0, 520);
+    S.api.banner('🛗 Mechazilla Tower 1 Elevator', S.liftDir > 0 ? 'Ascending to 140 m Crown Observation Deck · Press T to exit' : 'Descending to Pad A Base · Press T to exit');
+  }
+}
+
 function setCamMode(idx) {
+  if (S.liftRiding) S.liftRiding = false;
   S.camIdx = idx % CAM_MODES.length;
   if (S.camIdx === 0 && S.api) S.api.setCameraOverride?.(null, null);
   if (S.camBtn) S.camBtn.textContent = CAM_MODES[S.camIdx].nextLabel;
 }
 
-function updateWebcast(phase, loxPct, ch4Pct, litCount) {
+function updateWebcast(phase, loxPct, ch4Pct, litCount, stepIdx = 0) {
   if (!S.webcast) return;
   const active = phase !== 'idle';
   S.webcast.style.display = active ? 'flex' : 'none';
@@ -120,10 +200,13 @@ function updateWebcast(phase, loxPct, ch4Pct, litCount) {
   if (S.wcPhase) S.wcPhase.textContent = phase.toUpperCase();
   if (S.wcLox) S.wcLox.style.width = `${Math.max(4, Math.min(100, loxPct))}%`;
   if (S.wcCh4) S.wcCh4.style.width = `${Math.max(4, Math.min(100, ch4Pct))}%`;
-  // Light up 33-Raptor engine ring (0..2 = center 3, 3..12 = inner 10, 13..32 = outer 20)
   for (let i = 0; i < S.wcDots.length; i++) {
     const lit = i < litCount;
     S.wcDots[i].setAttribute('fill', lit ? (litCount <= 3 ? '#ff9f43' : '#4ade80') : '#243447');
+  }
+  for (let i = 0; i < S.wcSteps.length; i++) {
+    S.wcSteps[i].style.color = i <= stepIdx ? '#38bdf8' : '#475569';
+    S.wcSteps[i].style.fontWeight = i === stepIdx ? '900' : '700';
   }
 }
 
@@ -227,6 +310,11 @@ function mountHud(api) {
     if (e.code === 'KeyL') triggerLaunch();
     else if (e.code === 'KeyE') setCybertruckDriving(!S.ct.active);
     else if (e.code === 'KeyC') setCamMode(S.camIdx + 1);
+    else if (e.code === 'KeyT') toggleTowerElevator();
+    else if (e.code === 'KeyH' && S.ct.active) {
+      // Cybertruck dual-tone horn!
+      api.sfx(370, .28, 'sawtooth', .05); api.sfx(466, .28, 'sawtooth', .045);
+    }
   });
 
   // Live SpaceX Webcast-style 33-Raptor Engine Ring + LOX/CH4 Propellant Telemetry Overlay!
@@ -255,7 +343,10 @@ function mountHud(api) {
       <div style="font-size:10px;letter-spacing:.08em;color:#7dd3fc">SUPER HEAVY · 33 RAPTORS</div>
       <div id="sbWcPhase" style="font-size:12px;font-weight:900;color:#fff;margin:2px 0 5px">COUNTDOWN</div>
       <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px"><span style="width:24px;color:#93c5fd">LOX</span><div style="flex:1;height:6px;border-radius:3px;background:#1e293b;overflow:hidden"><div id="sbWcLox" style="height:100%;width:99%;background:#38bdf8"></div></div></div>
-      <div style="display:flex;align-items:center;gap:6px"><span style="width:24px;color:#fdba74">CH4</span><div style="flex:1;height:6px;border-radius:3px;background:#1e293b;overflow:hidden"><div id="sbWcCh4" style="height:100%;width:99%;background:#fb923c"></div></div></div>
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px"><span style="width:24px;color:#fdba74">CH4</span><div style="flex:1;height:6px;border-radius:3px;background:#1e293b;overflow:hidden"><div id="sbWcCh4" style="height:100%;width:99%;background:#fb923c"></div></div></div>
+      <div style="display:flex;gap:5px;font-size:9px;letter-spacing:.03em;border-top:1px solid rgba(148,163,184,.2);padding-top:4px">
+        <span class="sb-wstep">LIFTOFF</span><span class="sb-wstep">SEP</span><span class="sb-wstep">BOOM</span><span class="sb-wstep">CATCH</span>
+      </div>
     </div>
   `;
   document.body.appendChild(wc);
@@ -264,6 +355,7 @@ function mountHud(api) {
   S.wcLox = wc.querySelector('#sbWcLox');
   S.wcCh4 = wc.querySelector('#sbWcCh4');
   S.wcDots = [...wc.querySelectorAll('.sb-rdot')];
+  S.wcSteps = [...wc.querySelectorAll('.sb-wstep')];
 }
 
 function triggerLaunch() {
@@ -292,8 +384,11 @@ function resetStack() {
     S.booster.visible = true; S.booster.position.set(0, OLM_H, 0); S.booster.rotation.set(0, 0, 0);
     if (S.booster.userData.frostMat) S.booster.userData.frostMat.opacity = .18;
     if (S.booster.userData.heatMat) S.booster.userData.heatMat.opacity = 0;
+    if (S.booster.userData.rcsL) S.booster.userData.rcsL.visible = false;
+    if (S.booster.userData.rcsR) S.booster.userData.rcsR.visible = false;
   }
-  updateWebcast('idle', 99, 99, 0);
+  if (S.catchSparks) S.catchSparks.visible = false;
+  updateWebcast('idle', 99, 99, 0, 0);
   if (S.ship) {
     S.ship.visible = true; S.ship.position.set(0, OLM_H + BOOSTER_H, 0); S.ship.rotation.set(0, 0, 0);
     if (S.ship.userData.frostMat) S.ship.userData.frostMat.opacity = .16;
@@ -349,7 +444,7 @@ export function build(pk, g, W3, api) {
   // Build Environment (Terrain apron, berms, tidal flats, Hwy 4 poles/signs/fences, Launch Control deck, Village, Beach, Patrol Heli & Gulls)
   const env = buildEnvironment(pk, root, W3, api, mats, Z0);
   S.gateBar = env.gateBar; S.ledIdle = env.ledIdle; S.ledWarn = env.ledWarn; S.surfStrips = env.surfStrips;
-  S.drawMonitor = env.drawMonitor; S.heliG = env.heliG; S.hRotor = env.hRotor; S.gulls = env.gulls || [];
+  S.drawMonitor = env.drawMonitor; S.heliG = env.heliG; S.hRotor = env.hRotor; S.gulls = env.gulls || []; S.tankerG = env.tankerG;
 
   // Build Campus (Pad A/B Mechazillas, OLM A, 2026 Tank Farm, 3D STARBASE Wall, Rocket Garden, Starfactory & MegaBays)
   const camp = buildCampus(pk, root, W3, api, mats, Z0);
@@ -413,6 +508,9 @@ function stepCybertruck(dt, api) {
   const h = api.packGround(S.pk, ct.x, ct.y);
   ct.group.position.set(...S.W3(ct.x, ct.y, h + .04));
   ct.group.rotation.y = -ct.ang;
+  // Subtle Cybertruck suspension pitch & cornering roll lean for lifelike AWD handling!
+  ct.group.rotation.x = Math.max(-.06, Math.min(.06, ct.steer * spAbs * .0035));
+  ct.group.rotation.z = Math.max(-.04, Math.min(.04, braking ? -.032 : thr > .1 ? .022 : 0));
   ct.wheelSpin -= (ct.speed * dt) / .45;
   for (const w of ct.wheels) {
     w.spin.rotation.z = ct.wheelSpin;
@@ -420,6 +518,17 @@ function stepCybertruck(dt, api) {
   }
   if (ct.rearBarMat) ct.rearBarMat.color.setHex(braking ? 0xff7878 : 0xff2424);
   api.syncCustomDrive(S.placeRef, ct.x, ct.y, ct.ang, h, ct.speed);
+  // Kick up golden Boca Chica sand dust plumes behind rear tires when driving off Highway 4!
+  const yHwy = -68 + (ct.x + 40) * 0.25;
+  const offRoad = Math.abs(ct.y - yHwy) > 6.5 || ct.x > 184;
+  if (offRoad && spAbs > 4.5 && S.ctDust.length && (S.dustT -= dt) <= 0) {
+    S.dustT = .09;
+    const dp = S.ctDust[S.dustIdx++ % S.ctDust.length];
+    dp.userData.age = 0;
+    const bx = ct.x - Math.cos(ct.ang) * 2.7, by = ct.y + Math.sin(ct.ang) * 2.7;
+    dp.userData.x = bx; dp.userData.y = by; dp.userData.z = h + .65;
+    dp.visible = true;
+  }
   if (spAbs > 2.5 && (ct.humT -= dt) <= 0) {
     ct.humT = .18;
     api.sfx(110 + spAbs * 7.5, .2, 'sine', .016);
@@ -435,6 +544,7 @@ export function step(dt, api) {
   if (S.hud) S.hud.style.display = inStarbase ? 'flex' : 'none';
   if (!inStarbase) {
     if (S.camIdx !== 0) setCamMode(0);
+    if (S.liftRiding) { S.liftRiding = false; api.setCameraOverride?.(null, null); }
     if (S.webcast) S.webcast.style.display = 'none';
     if (S.ct.active) setCybertruckDriving(false);
     S.wasInStarbase = false;
@@ -464,10 +574,40 @@ export function step(dt, api) {
   const blinkOn = Math.sin(tNow * 3.8) > 0;
   for (const b of S.beacons) b.visible = blinkOn;
 
-  // Flickering orange methane pilot flame on Tank Farm flare stack
+  // Flickering orange methane pilot flame + warm firelight on Tank Farm flare stack!
   if (S.flareFlame) {
     const fl = .85 + Math.sin(tNow * 19) * .18 + Math.cos(tNow * 31) * .12;
     S.flareFlame.scale.set(fl, fl * 1.15, fl);
+    if (S.flareLight) S.flareLight.intensity = (showLights ? 180 : 25) * fl;
+  }
+  // Animate Cybertruck off-road sand dust sprites
+  for (const dp of S.ctDust) {
+    if (!dp.visible) continue;
+    dp.userData.age += dt;
+    if (dp.userData.age > .95) { dp.visible = false; continue; }
+    const u = dp.userData.age / .95;
+    dp.position.set(...S.W3(dp.userData.x, dp.userData.y, dp.userData.z + u * 2.2));
+    const sc = 1.6 + u * 4.2;
+    dp.scale.set(sc, sc * .75, 1);
+    dp.material.opacity = (1 - u) * .45;
+  }
+  // Slow-moving Offshore Gulf of Mexico Cargo Tanker cruising along the eastern horizon!
+  if (S.tankerG && S.W3) {
+    const ty = ((tNow * 3.8 + 200) % 520) - 260;
+    S.tankerG.position.set(...S.W3(385, ty, 0.85));
+  }
+  // Animated Mechazilla Tower 1 Glass/Steel Personnel Elevator (interactive ride via T key, cleanly outside tower steel!)
+  if (S.towerLift) {
+    if (S.liftRiding) {
+      S.liftY = Math.max(8, Math.min(140, S.liftY + S.liftDir * 22 * dt));
+      S.towerLift.position.y = S.liftY;
+      const camPos = S.W3(TOWER_A.x + 8.5, TOWER_A.y - 7.5, S.Z0 + S.liftY + 1.5);
+      const lookPos = S.W3(OLM_A.x, OLM_A.y, S.Z0 + Math.max(24, S.liftY - 4));
+      api.setCameraOverride?.(camPos, lookPos);
+    } else {
+      S.liftY = 74 + Math.sin(tNow * .18) * 62;
+      S.towerLift.position.y = S.liftY;
+    }
   }
 
   // Continuous soft volumetric white cryo-venting steam rising from the Orbital Tank Farm + horizontal wind-blown Starship boil-off vents!
@@ -625,8 +765,13 @@ export function step(dt, api) {
       S.padLight.position.set(0, 12, 0);
       S.padLight.intensity = S.t > 3.8 ? (S.t - 3.8) * 800 : 0;
     }
-    if (S.t > 3.8) api.shake?.(.14);
-    updateWebcast(S.t > 3.9 ? 'IGNITION · 33 RAPTORS' : 'T-00:0' + Math.max(1, rem), 99, 99, S.t > 3.9 ? 33 : 0);
+    if (S.t > 3.8) {
+      api.shake?.(.14);
+      if ((S.rumbleT -= dt) <= 0) { S.rumbleT = .35; playRaptorRoar(.5, .14, 210); }
+    }
+    // Authentic staggered 33-Raptor ignition (3 center -> 13 inner -> all 33 full thrust!)
+    const igLit = S.t < 3.9 ? 0 : S.t < 4.25 ? 3 : S.t < 4.6 ? 13 : 33;
+    updateWebcast(S.t > 3.9 ? 'IGNITION · 33 RAPTORS' : 'T-00:0' + Math.max(1, rem), 99, 99, igLit, 0);
     if (S.t >= 5) {
       S.phase = 'ascent'; S.t = 0; S.lastAlt = OLM_H;
       if (S.bPlume) S.bPlume.visible = true;
@@ -678,10 +823,11 @@ export function step(dt, api) {
     if (S.t < 6.5) api.shake?.(.22 * (1 - S.t / 6.5));
     if ((S.rumbleT -= dt) <= 0 && S.t < 11) {
       S.rumbleT = .28;
-      api.sfx(55 + Math.random() * 28, .35, 'sawtooth', .045 * Math.max(.2, 1 - u));
+      playRaptorRoar(.42, .18 * Math.max(.2, 1 - u), 280 - u * 90);
+      api.sfx(55 + Math.random() * 28, .35, 'sawtooth', .035 * Math.max(.2, 1 - u));
     }
     if (S.statusEl) S.statusEl.textContent = `🔥 T+00:${String(Math.floor(S.t)).padStart(2, '0')} · ${Math.round(alt)} m · ${velKmh} km/h`;
-    updateWebcast('MAX-Q ASCENT', 98 - u * 72, 98 - u * 70, 33);
+    updateWebcast('MAX-Q ASCENT', 98 - u * 72, 98 - u * 70, 33, 0);
     if (S.t >= 14.0) {
       S.phase = 'sep'; S.t = 0;
       if (S.sPlume) S.sPlume.visible = true;
@@ -694,7 +840,7 @@ export function step(dt, api) {
     S.bPlume.visible = S.t < 1.2;
     S.booster.position.y += dt * (28 * (1 - u));
     if (S.statusEl) S.statusEl.textContent = `🛰️ STAGE SEP · BOOSTER RETURNING`;
-    updateWebcast('HOT-STAGING SEP', 26, 28, S.t < 1.2 ? 3 : 0);
+    updateWebcast('HOT-STAGING SEP', 26, 28, S.t < 1.2 ? 3 : 0, 1);
     if (S.t >= 4.0) {
       S.phase = 'return'; S.t = 0; S.lastAlt = 460;
       S.ship.visible = false; S.sPlume.visible = false;
@@ -714,18 +860,24 @@ export function step(dt, api) {
     S.booster.rotation.z = -tilt;
     if (u > 0.24 && !S.sonicBoomDone) {
       S.sonicBoomDone = true;
-      api.sfx(52, .45, 'sawtooth', .11, 0, -24);
-      api.sfx(46, .48, 'sawtooth', .10, .14, -20);
+      playSonicBoom();
+      api.sfx(52, .45, 'sawtooth', .09, 0, -24);
       api.shake?.(.42);
       api.banner('💥 SONIC BOOM!', 'Super Heavy breaking sound barrier on final approach to Mechazilla!');
     }
     const burning = u > 0.30;
     S.bPlume.visible = burning;
+    // Cold-gas Nitrogen RCS attitude control jets firing white puffs to align between Mechazilla's chopsticks!
+    if (S.booster.userData.rcsL && S.booster.userData.rcsR) {
+      const pulse = Math.sin(tNow * 14);
+      S.booster.userData.rcsL.visible = u > .18 && u < .96 && pulse > .25;
+      S.booster.userData.rcsR.visible = u > .18 && u < .96 && pulse < -.25;
+    }
     if (S.booster.userData.heatMat) {
       S.booster.userData.heatMat.opacity = u < .42 ? Math.sin(Math.min(1, u / .42) * Math.PI) * .52 : 0;
     }
     const litEngines = !burning ? 0 : u < .56 ? 13 : 3;
-    updateWebcast(burning ? (litEngines === 13 ? '13-RAPTOR DECEL BURN' : '3-RAPTOR CATCH HOVER') : 'SUPERSONIC DESCENT', Math.max(8, 25 - u * 18), Math.max(8, 27 - u * 19), litEngines);
+    updateWebcast(burning ? (litEngines === 13 ? '13-RAPTOR DECEL BURN' : '3-RAPTOR CATCH HOVER') : 'SUPERSONIC DESCENT', Math.max(8, 25 - u * 18), Math.max(8, 27 - u * 19), litEngines, 2);
     if (burning) {
       const flick = .85 + Math.sin(tNow * 48) * .12;
       S.bPlume.scale.set(.48 * flick, .58 * flick, .48 * flick);
@@ -735,7 +887,7 @@ export function step(dt, api) {
       }
       if ((S.rumbleT -= dt) <= 0) {
         S.rumbleT = .24;
-        api.sfx(68 + Math.random() * 25, .28, 'sawtooth', .035);
+        playRaptorRoar(.34, .11, 220);
       }
     } else if (S.padLight) {
       S.padLight.intensity = 0;
@@ -751,6 +903,8 @@ export function step(dt, api) {
       S.booster.position.set(0, 49.0, 0);
       S.booster.rotation.set(0, 0, 0);
       S.bPlume.visible = false;
+      if (S.booster.userData.rcsL) S.booster.userData.rcsL.visible = false;
+      if (S.booster.userData.rcsR) S.booster.userData.rcsR.visible = false;
       if (S.padLight) S.padLight.intensity = 0;
       api.shake?.(.18);
       [523, 659, 784, 1046, 1318].forEach((f, i) => api.sfx(f, .16, 'triangle', .06, i * .07));
@@ -760,8 +914,20 @@ export function step(dt, api) {
     const u = Math.min(1, S.t / 1.2);
     if (S.armL) S.armL.rotation.y = .26 - u * .12;
     if (S.armR) S.armR.rotation.y = -.26 + u * .12;
+    // Incandescent metallic spark burst as Super Heavy catch pins lock onto the white chopstick rails!
+    if (S.catchSparks) {
+      S.catchSparks.visible = S.t < 1.35;
+      if (S.catchSparks.visible) {
+        const st = S.t;
+        for (const sk of S.catchSparks.children) {
+          const d = sk.userData;
+          sk.position.set(d.sx + d.vx * st, d.vy * st - 9.8 * st * st, d.vz * st);
+        }
+        S.catchSparks.children[0].material.opacity = Math.max(0, 1 - st / 1.35);
+      }
+    }
     if (S.statusEl) S.statusEl.textContent = `🥢 BOOSTER CAUGHT BY MECHAZILLA!`;
-    updateWebcast('🥢 BOOSTER CAUGHT!', 7, 8, 0);
+    updateWebcast('🥢 BOOSTER CAUGHT!', 7, 8, 0, 3);
     if (S.t >= 4.2) { S.phase = 'lower'; S.t = 0; }
   } else if (S.phase === 'lower') {
     const u = Math.min(1, S.t / 5.0);
@@ -769,7 +935,7 @@ export function step(dt, api) {
     S.booster.position.set(0, 49.0 + (OLM_H - 49.0) * ease, 0);
     if (S.carriage) S.carriage.position.y = 112 + (85 - 112) * ease;
     if (S.statusEl) S.statusEl.textContent = `🏗️ LOWERING ONTO OLM A…`;
-    updateWebcast('LOWERING TO OLM A', 6, 7, 0);
+    updateWebcast('LOWERING TO OLM A', 6, 7, 0, 3);
     if (S.t >= 5.0) {
       resetStack();
       api.banner('🚀 Ready for Next Flight!', 'Super Heavy back on OLM A & re-stacked at Starbase, TX.');

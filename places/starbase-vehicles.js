@@ -160,8 +160,8 @@ export function buildSuperHeavy(THREE, steelMat, darkSteel, blackMat, withFrost 
     const b = new THREE.Mesh(bellGeo, blackMat); b.position.set(Math.cos(a) * .78, -0.75, Math.sin(a) * .78); g.add(b);
   }
 
-  // Optional animated Cryo-Frost condensation bands + re-entry aft glow ring!
-  let frostMat = null, heatMat = null;
+  // Optional animated Cryo-Frost condensation bands + re-entry aft glow ring + Upper Nitrogen RCS Thruster Puffs!
+  let frostMat = null, heatMat = null, rcsL = null, rcsR = null;
   if (withFrost) {
     frostMat = new THREE.MeshBasicMaterial({ color: 0xf4fbff, transparent: true, opacity: .18, depthWrite: false });
     const loxBand = new THREE.Mesh(new THREE.CylinderGeometry(R + .04, R + .04, 29, 24, 1, true), frostMat);
@@ -171,9 +171,18 @@ export function buildSuperHeavy(THREE, steelMat, darkSteel, blackMat, withFrost 
     heatMat = new THREE.MeshBasicMaterial({ color: 0xff6b24, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
     const heatRing = new THREE.Mesh(new THREE.CylinderGeometry(R + .18, R + .26, 6.5, 20, 1, true), heatMat);
     heatRing.position.y = 3.2; g.add(heatRing);
+    // Cold-gas Nitrogen RCS attitude control thruster cones near top of Super Heavy (fire during flip & chopstick catch!)
+    const rcsMat = new THREE.MeshBasicMaterial({ color: 0xf4fbff, transparent: true, opacity: .72, side: THREE.DoubleSide, depthWrite: false });
+    const rcsGeo = new THREE.ConeGeometry(1.15, 7.5, 10, 1, true);
+    rcsL = new THREE.Mesh(rcsGeo, rcsMat);
+    rcsL.rotation.z = -Math.PI / 2; rcsL.position.set(R + 4.0, 61.5, 0); rcsL.visible = false; g.add(rcsL);
+    rcsR = new THREE.Mesh(rcsGeo, rcsMat);
+    rcsR.rotation.z = Math.PI / 2; rcsR.position.set(-(R + 4.0), 61.5, 0); rcsR.visible = false; g.add(rcsR);
   }
   g.userData.frostMat = frostMat;
   g.userData.heatMat = heatMat;
+  g.userData.rcsL = rcsL;
+  g.userData.rcsR = rcsR;
   return g;
 }
 
@@ -360,6 +369,13 @@ export function buildCybertruck(THREE, steelMat, darkGlass, tireMat, withRefs = 
   headBeams.visible = false;
   g.add(headBeams);
 
+  // Soft dark ground contact shadow plane so Cybertruck feels 100% physically planted on asphalt & sand!
+  const shd = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.2, 2.55),
+    new THREE.MeshBasicMaterial({ color: 0x05080c, transparent: true, opacity: .42, depthWrite: false })
+  );
+  shd.rotation.x = -Math.PI / 2; shd.position.y = .04; g.add(shd);
+
   const wGeo = new THREE.CylinderGeometry(.45, .45, .34, 14);
   wGeo.rotateX(Math.PI / 2);
   const hubGeo = new THREE.CylinderGeometry(.24, .24, .36, 7);
@@ -420,6 +436,54 @@ export function buildSpmtTransporter(THREE, yellowMat, darkSteel, steelMat, tire
   cradle.position.y = 2.45; g.add(cradle);
   const barrel = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 11.5, 24), steelMat);
   barrel.position.y = 8.8; g.add(barrel);
+  return g;
+}
+
+// Legendary 2019 SpaceX STARHOPPER ("Water towers can fly!" — exact match to aerial photo 3271!)
+export function buildStarhopper(THREE, steelMat, darkSteel, blackMat) {
+  const g = new THREE.Group();
+  const R = 4.5;
+  // Stubby gleaming stainless-steel 11.5 m tank hull raised 4.5 m on 3 splayed landing legs
+  const hull = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 11.2, 24), steelMat);
+  hull.position.y = 10.2; g.add(hull);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(R, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), steelMat);
+  dome.position.y = 15.8; g.add(dome);
+  // Roof telemetry/radar mast & SpaceX camera sensor dome on Starhopper's crown!
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(.12, .18, 3.8, 8), darkSteel);
+  mast.position.y = 21.2; g.add(mast);
+  const radome = new THREE.Mesh(new THREE.SphereGeometry(.65, 10, 8), darkSteel);
+  radome.position.set(1.4, 20.1, 0); g.add(radome);
+  // 3 iconic wide splayed triangular stainless-steel tripod legs!
+  const legShape = new THREE.Shape();
+  legShape.moveTo(0, 0); legShape.lineTo(3.8, 0); legShape.lineTo(1.4, 10.8); legShape.lineTo(0, 10.8); legShape.closePath();
+  const legGeo = new THREE.ExtrudeGeometry(legShape, { depth: .85, bevelEnabled: false });
+  legGeo.translate(0, 0, -.425);
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + .4;
+    const lg = new THREE.Group();
+    lg.rotation.y = a;
+    const leg = new THREE.Mesh(legGeo, steelMat);
+    leg.position.set(R - .5, 0, 0);
+    lg.add(leg);
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(.95, 1.1, .35, 10), darkSteel);
+    pad.position.set(R + 2.8, .18, 0); lg.add(pad);
+    g.add(lg);
+  }
+  // Aft Raptor engine heat-shield bell cavity
+  const bell = new THREE.Mesh(new THREE.CylinderGeometry(.55, 1.15, 2.2, 10), blackMat);
+  bell.position.y = 3.8; g.add(bell);
+  return g;
+}
+
+// Compact SpaceX Employee Tesla Sedan for Highway 4 parking strip (from 2026 satellite & aerial photo!)
+export function buildParkedSedan(THREE, bodyMat, darkGlass, tireMat) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(4.65, .74, 1.88), bodyMat); body.position.y = .70; g.add(body);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.45, .62, 1.66), darkGlass); cab.position.set(-.15, 1.32, 0); g.add(cab);
+  const wGeo = new THREE.CylinderGeometry(.34, .34, .24, 8); wGeo.rotateX(Math.PI / 2);
+  for (const [wx, wz] of [[-1.45, -.90], [-1.45, .90], [1.45, -.90], [1.45, .90]]) {
+    const wh = new THREE.Mesh(wGeo, tireMat); wh.position.set(wx, .34, wz); g.add(wh);
+  }
   return g;
 }
 

@@ -22,7 +22,7 @@ import {
 } from './starbase-campus.js';
 
 const SPOTS = [
-  { id: 'pad', label: '📍 Pad', x: -123, y: -112, ang: -0.78, pitch: -0.26 },
+  { id: 'pad', label: '📍 Pad', x: -120, y: -101, ang: -0.64, pitch: -0.22 },
   { id: 'control', label: '📍 Control', x: -105.0, y: -123.5, ang: -0.84, pitch: -0.22 },
   { id: 'sign', label: '📍 Sign', x: -127, y: -101, ang: -1.86, pitch: -0.04 },
   { id: 'garden', label: '📍 Rockets', x: -178, y: -108, ang: -1.62, pitch: -0.22 },
@@ -112,9 +112,9 @@ const S = {
     rearBarMat: null,
     headBeams: null,
     active: false,
-    x: -116,
-    y: -106,
-    ang: -0.62,
+    x: -114.5,
+    y: -92.1,
+    ang: -0.285,
     speed: 0,
     steer: 0,
     wheelSpin: 0,
@@ -423,7 +423,7 @@ function setCybertruckDriving(on) {
     S.api.setCamPitch?.(-0.08);
     if (S.driveBtn) S.driveBtn.textContent = '🚶 Exit';
     S.api.sfx(220, .14, 'sine', .05, 0, 480);
-    S.api.banner('⚡ CYBERTRUCK ACTIVE', 'W A S D / Arrows to drive Highway 4, Pad A/B & Boca Chica Beach · Press E to exit!');
+    S.api.banner('⚡ CYBERTRUCK ACTIVE', 'W A S D / Arrows to drive Highway 4 & Boca Chica Beach · Press E to exit!');
   } else if (!on && ct.active) {
     ct.active = false;
     ct.speed = 0;
@@ -785,7 +785,7 @@ export function build(pk, g, W3, api) {
   S.ct.wheels = driveCt.wheels;
   S.ct.rearBarMat = driveCt.rearBarMat;
   S.ct.headBeams = driveCt.headBeams;
-  S.ct.x = -116; S.ct.y = -106; S.ct.ang = -0.58; S.ct.active = false; S.ct.speed = 0;
+  S.ct.x = -114.5; S.ct.y = -92.1; S.ct.ang = -0.285; S.ct.active = false; S.ct.speed = 0;
   const ctH = packGround(pk, S.ct.x, S.ct.y);
   S.ct.group.position.set(...W3(S.ct.x, S.ct.y, ctH + .04));
   S.ct.group.rotation.y = -S.ct.ang;
@@ -851,6 +851,23 @@ function stepCybertruck(dt, api) {
           ny += res.ny * res.pen;
           anyHit = true;
           if (res.pen > hitMax) { hitMax = res.pen; hitNx = res.nx; hitNy = res.ny; }
+        }
+      }
+    }
+    // Also collide dynamically against live moving Highway 4 SpaceX crew traffic!
+    if (S.hwyCars.length && S.placeRef) {
+      for (const hc of S.hwyCars) {
+        const hx = hc.m.position.x - S.placeRef.X, hy = S.placeRef.Z - hc.m.position.z;
+        const hCol = { kind: 'obb', cx: hx, cy: hy, ry: hc.m.rotation.y, lx0: -2.6, lx1: 2.6, lz0: -1.15, lz1: 1.15 };
+        for (const off of [1.72, -1.72]) {
+          const sx = nx + fx * off, sy = ny + fy * off;
+          const res = resolveCircleVsCollider(sx, sy, 1.22, hCol);
+          if (res && res.pen > 1e-4) {
+            nx += res.nx * res.pen;
+            ny += res.ny * res.pen;
+            anyHit = true;
+            if (res.pen > hitMax) { hitMax = res.pen; hitNx = res.nx; hitNy = res.ny; }
+          }
         }
       }
     }

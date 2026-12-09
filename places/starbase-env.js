@@ -258,6 +258,9 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   const fenceSegs = [
     [-74, -22, 62, .16],
     [22, -4, 96, .26],
+    [-87, -60.5, 52, .25],   // North Highway 4 perimeter sealing Orbital Launch Site from Guard Booth to Jersey Barriers!
+    [95, -22.5, 126, .237],  // East Highway 4 perimeter sealing Pad A / Pad B blast zone all the way to Boca Chica Beach approach!
+    [-108.5, -46, 42, 1.40], // West return fence closing gap behind STARBASE Guard Booth up to Tank Farm perimeter!
   ];
   for (const [fx, fy, flen, fry] of fenceSegs) {
     const fg = new THREE.Group();
@@ -272,10 +275,10 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     }
     root.add(fg);
   }
-  // Concrete jersey barriers + steel highway guardrails lining the Orbital Launch Site causeway!
-  for (let i = 0; i < 10; i++) {
+  // Concrete jersey barriers lining the ENTIRE Orbital Launch Site north perimeter along Highway 4 (Guard Booth -> Pad A causeway)!
+  for (let i = 0; i < 23; i++) {
     const jb = new THREE.Mesh(new THREE.BoxGeometry(3.2, .95, .65), mats.concreteMat);
-    jb.position.set(...P(-62 + i * 3.8, -56 + i * .92, .47));
+    jb.position.set(...P(-111 + i * 3.8, -68 + i * .93, .47));
     jb.rotation.y = .24;
     root.add(jb);
   }
@@ -782,25 +785,47 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   const addCirc = (x, y, r, h = 6) => envColliders.push({ kind: 'circ', x, y, r, h });
   // Earthen blast berms
   for (const [bx, by, len, ry] of [[-12, -14, 72, .16], [78, 12, 86, .34]]) addOBB(bx, by, ry, -len / 2, len / 2, -4.4, 4.4, 3.2);
-  // Security perimeter chain-link fences
+  // Security perimeter chain-link fences (closes ENTIRE Orbital Launch Site perimeter north of Highway 4!)
   for (const [fx, fy, flen, fry] of fenceSegs) addOBB(fx, fy, fry, -flen / 2, flen / 2, -.45, .45, 2.9);
-  // Concrete jersey barriers & Hwy 4 steel guardrail
-  addOBB(-44.9, -51.8, .24, -19.2, 19.2, -.55, .55, 1.1);
+  // Continuous north-side concrete jersey barriers & south-side Hwy 4 steel guardrail
+  addOBB(-69.2, -57.8, .24, -44.2, 44.2, -.55, .55, 1.1);
   addOBB(42, -59, .24, -44.2, 44.2, -.45, .45, 1.1);
   // Roadblock gate pillar + dynamic gate bar (solid ONLY when closed during launch!)
   addOBB(-46, -63, .28, -.55, .55, -.55, .55, 2.0);
   addOBB(-46, -63, .28, -2.9, -1.9, -2.1, -1.1, 4.0);
   addOBB(-46, -63, .28, 0, 7.4, -.35, .35, 1.8, { gateClosedOnly: true });
-  // Utility power poles & highway signs
+  // Utility power poles, Highway 4 LED streetlights & TxDOT highway signs
   for (const [px, py] of poleCoords) addCirc(px, py, .35, 7.4);
-  for (const rs of roadSigns) addOBB(rs.x, rs.y, rs.ry, -1.25, 1.25, -.3, .3, 2.8);
-  // Launch Control rear telemetry wall + console pedestal (keeps deck walkable in front while blocking rear wall & pedestal!)
+  for (const [lx, ly] of [[-158, -98], [-108, -82], [-84, -76], [-58, -68]]) addCirc(lx, ly, .35, 7.6);
+  for (const rs of roadSigns) addOBB(rs.x, rs.y, rs.ry, -1.35, 1.35, -.35, .35, 2.8);
+  // NSF Media Tripod Strip & Launch-Day Spectators (blocks driving over photographers!)
+  addOBB(-88, -106, 0, -3.4, 6.2, -1.2, 1.7, 2.0);
+  // Launch Control rear telemetry wall + console pedestal + benches (keeps deck walkable in front while blocking structures!)
   addOBB(-104, -125, .68, -6.0, 6.0, 2.85, 3.55, 3.8);
   addOBB(-104, -125, .68, -.8, .8, -.05, .85, 1.3);
-  // Telemetry radar dishes + lightning masts + Village Airstreams
+  for (const bx of [-3.6, 3.6]) addOBB(-104, -125, .68, bx - 1.35, bx + 1.35, -1.95, -1.25, 1.0);
+  // Telemetry radar dishes + lightning masts + Starbase Village Airstreams, Bungalows & Palms
   for (const [dx, dz] of [[-5.5, 0], [0, -3.2], [5.8, .6]]) addCirc(-76 + dx, -124 - dz, 1.9, 4.5);
   for (const [lx, ly] of [[-58, -8], [76, -8], [-52, 104], [164, 118]]) addCirc(lx, ly, 1.4, 30);
-  for (let i = 0; i < 4; i++) addOBB(-215 + i * 12, -168 - (i % 2) * 5, 0, -3.9, 3.9, -1.45, 1.45, 2.8);
+  for (let i = 0; i < 4; i++) {
+    addOBB(-215 + i * 12, -168 - (i % 2) * 5, 0, -3.9, 3.9, -1.45, 1.45, 2.8);
+    addCirc(-215 + i * 12 + 4.5, -168 + 3.5, .45, 6.5);
+  }
+  for (const [hx, hz] of [[-18, -14], [4, -18], [26, -15]]) addOBB(-215 + hx, -168 - hz, 0, -5.8, 5.8, -4.5, 4.5, 4.6);
+  // Starfactory lawn black pipe rail fence + 7 roadside palm trees
+  addOBB(-264, -116, .27, -59.2, 59.2, -8.5, -7.8, 1.2);
+  for (let i = 0; i < 7; i++) addCirc(-310 + i * 15, -120 + i * 4.0, .45, 5.5);
+  // Boca Chica Beach sign, wooden dune overlook deck, dune snow-fences, bollards (keeping Hwy 4 center open to sand!) & parked beach 4x4s
+  const beachRy = -Math.PI / 2 + .22;
+  addOBB(176, -12, beachRy, -1.7, 1.7, -.35, .35, 2.8);
+  addOBB(176, -12, beachRy, -14.2, -6.8, -6.8, -2.2, 1.8);
+  for (const [fx, fz] of [[18, -8], [-18, -8], [34, -14], [-34, -14]]) addOBB(176, -12, beachRy, fx - 7.1, fx + 7.1, fz - .35, fz + .35, 1.2);
+  for (let i = -6; i <= 6; i++) {
+    if (Math.abs(i) < 3) continue;
+    addOBB(176, -12, beachRy, i * 4.2 - .25, i * 4.2 + .25, -2.75, -2.25, 1.2);
+  }
+  addOBB(191, 26, .35, -2.7, 2.7, -1.1, 1.1, 2.2);
+  addOBB(192, 17, -.22, -2.4, 2.4, -1.05, 1.05, 2.1);
 
   return { gateBar: barPiv, ledIdle, ledWarn, surfStrips, drawMonitor, heliG, hRotor, gulls, tankerG, sunShimmer, masseyVents, envColliders };
 }

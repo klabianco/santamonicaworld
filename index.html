@@ -4057,7 +4057,10 @@ const GFX = [   // lowest to highest
   { pr:1.25,bloom:true,  shadow:true,  view:6, near:3, fish:32 },
   { pr:1.5, bloom:true,  shadow:true,  view:6, near:3, fish:32 },
   { pr:1.5, bloom:true,  shadow:true,  view:6, near:3, fish:32, ao:true } ];   // (the top level adds soft contact shadows: ambient occlusion where things meet; slower devices step down and go without)
-const TOUCH_DEVICE = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 1 && !matchMedia('(pointer: fine)').matches && Math.min(screen.width, screen.height) < 1100);
+let TOUCH_DEVICE = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 1 && !matchMedia('(pointer: fine)').matches && Math.min(screen.width, screen.height) < 1100);
+function enableTouchMode(){ if (TOUCH_DEVICE && document.body.classList.contains('touch')) return; TOUCH_DEVICE = true; document.body.classList.add('touch'); }
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch') enableTouchMode(); }, { passive: true, capture: true });
+addEventListener('touchstart', () => enableTouchMode(), { passive: true, once: true, capture: true });
 /* iPads and phones: Safari closes the page ("can't open this page") when the graphics memory runs out, and every painted
    texture (signs, storefronts, facades, clothes) adds up: over 1,000 of them, most 1024 px wide. On a touch device (or ?lowmem=1)
    each painted canvas is shrunk to at most 512 px on its long side before it goes to the graphics chip (a quarter of the memory). */

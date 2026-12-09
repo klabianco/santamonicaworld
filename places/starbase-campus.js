@@ -1,6 +1,7 @@
 // Starbase Campus & Launch Pads Module (Iterations 4, 5, 6, 9, 11, 13, 14):
 // Grounded directly in 2026 Airbus/Maxar satellite, April 2025 Street View, sb_real_pad1.jpg, & sb_real_sign.jpg!
 
+import { makeCloudSpriteTex } from './starbase-env.js';
 import {
   buildSuperHeavy,
   buildStarshipUpper,
@@ -193,11 +194,13 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   const railRing = new THREE.Mesh(new THREE.TorusGeometry(12.2, .08, 6, 32), mats.yellowMat);
   railRing.rotation.x = Math.PI / 2; railRing.position.y = OLM_H + 1.15; padG.add(railRing);
 
+  // Soft volumetric radial-gradient cloud sprite texture (ZERO polygonal edges from any camera angle!)
+  const cloudTex = makeCloudSpriteTex(canvasTex);
+
   // Continuous horizontal wind-blown white cryo boil-off plumes streaming off Super Heavy & Starship on the pad!
   const shipVents = [];
-  const svMat = new THREE.MeshBasicMaterial({ color: 0xf4fbff, transparent: true, opacity: .34, depthWrite: false });
   for (let i = 0; i < 10; i++) {
-    const sv = new THREE.Mesh(new THREE.SphereGeometry(1.4, 8, 6), svMat.clone());
+    const sv = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: 0xf4fbff, transparent: true, opacity: .45, depthWrite: false }));
     sv.userData = { y0: i < 5 ? OLM_H + 54 : OLM_H + BOOSTER_H + 22, ph: (i % 5) * .2 };
     padG.add(sv); shipVents.push(sv);
   }
@@ -234,13 +237,15 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   delugeCurtain.position.y = OLM_H / 2 - .5;
   delugeCurtain.visible = false; padG.add(delugeCurtain);
 
+  // Soft volumetric radial-gradient rocket exhaust & water-deluge steam cloud cluster (ZERO polygon edges!)
   const deluge = new THREE.Group();
-  const steamMat = new THREE.MeshBasicMaterial({ color: 0xffeed8, transparent: true, opacity: .34, depthWrite: false });
-  for (let i = 0; i < 18; i++) {
-    const a = (i / 18) * Math.PI * 2, rad = 9.5 + (i % 3) * 9.0;
-    const sp = new THREE.Mesh(new THREE.SphereGeometry(4.4 + (i % 4) * 1.4, 12, 10), steamMat);
-    sp.scale.set(1.55, .56, 1.55);
-    sp.position.set(Math.cos(a) * rad, 2.2 + (i % 3) * 1.5, Math.sin(a) * rad);
+  const steamSpMat = new THREE.SpriteMaterial({ map: cloudTex, color: 0xffe8cc, transparent: true, opacity: .62, depthWrite: false });
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2, rad = 9.5 + (i % 4) * 8.5;
+    const sp = new THREE.Sprite(steamSpMat);
+    const sz = 14 + (i % 4) * 5.5;
+    sp.scale.set(sz * 1.45, sz * .85, 1);
+    sp.position.set(Math.cos(a) * rad, 3.8 + (i % 3) * 2.8, Math.sin(a) * rad);
     deluge.add(sp);
   }
   deluge.visible = false; padG.add(deluge);
@@ -350,9 +355,8 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   flareFlame.position.set(-26, 29.8, -14); farmG.add(flareFlame);
 
   const ventPuffs = [];
-  const ventMat = new THREE.MeshBasicMaterial({ color: 0xf0f7ff, transparent: true, opacity: .45, depthWrite: false });
   for (let i = 0; i < 12; i++) {
-    const vp = new THREE.Mesh(new THREE.SphereGeometry(2.2, 8, 6), ventMat.clone());
+    const vp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: 0xf2f8ff, transparent: true, opacity: .55, depthWrite: false }));
     vp.userData = { baseX: (i % 3 === 0 ? 10 : i % 3 === 1 ? -7 : 18), baseZ: (i % 3 === 2 ? 28 : 6), ph: i * .083 };
     farmG.add(vp); ventPuffs.push(vp);
   }
@@ -560,13 +564,25 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
     const gl = new THREE.Mesh(new THREE.BoxGeometry(42.5, 6.8, 42.5), mats.darkGlass);
     gl.position.set(mx, 74, mz); megaG.add(gl);
   }
-  // REAL STARFACTORY (exact April 2025 Street View: crisp BRIGHT-WHITE lower band + towering MATTE-BLACK upper wall on NORTH side of Hwy 4!)
+  // REAL STARFACTORY (exact April 2025 Street View: crisp BRIGHT-WHITE lower band + ribbed MATTE-BLACK upper wall + silver coping!)
+  const sfWallTex = canvasTex(256, 256, (x, w, h) => {
+    x.fillStyle = '#14171c'; x.fillRect(0, 0, w, h);
+    for (let sx = 0; sx < w; sx += 16) {
+      x.fillStyle = 'rgba(255,255,255,.045)'; x.fillRect(sx, 0, 2, h);
+      x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(sx + 2, 0, 2, h);
+    }
+    x.fillStyle = 'rgba(255,255,255,.06)'; x.fillRect(0, h - 8, w, 4);
+  }, true);
+  sfWallTex.repeat.set(14, 2);
+  const sfUpperMat = new THREE.MeshStandardMaterial({ map: sfWallTex, roughness: .72, metalness: .28 });
   const sfLower = new THREE.Mesh(new THREE.BoxGeometry(118, 6.5, 58), mats.whiteTankMat);
   sfLower.position.set(16, 3.25, 22); megaG.add(sfLower);
-  const sfUpper = new THREE.Mesh(new THREE.BoxGeometry(118, 22.5, 58), mats.blackMat);
+  const sfUpper = new THREE.Mesh(new THREE.BoxGeometry(118, 22.5, 58), sfUpperMat);
   sfUpper.position.set(16, 17.75, 22); megaG.add(sfUpper);
+  const sfCoping = new THREE.Mesh(new THREE.BoxGeometry(118.4, .55, 58.4), mats.towerSteel);
+  sfCoping.position.set(16, 29.0, 22); megaG.add(sfCoping);
   const sfRoof = new THREE.Mesh(new THREE.PlaneGeometry(116, 56), mats.whiteTankMat);
-  sfRoof.rotation.x = -Math.PI / 2; sfRoof.position.set(16, 29.1, 22); megaG.add(sfRoof);
+  sfRoof.rotation.x = -Math.PI / 2; sfRoof.position.set(16, 29.3, 22); megaG.add(sfRoof);
   // Glass curtain-wall office corner + glowing SPACEX roofline banner facing Highway 4!
   const sfGlass = new THREE.Mesh(new THREE.BoxGeometry(28, 16, 2), mats.darkGlass);
   sfGlass.position.set(58, 16, 51.4); megaG.add(sfGlass);
@@ -597,6 +613,15 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   }
   root.add(megaG);
 
+  // Living Highway 4 SpaceX Crew Traffic (cruising Highway 4 & pausing at Launch Roadblock Gate during launch!)
+  const hwyCars = [];
+  const c1 = buildCrewPickup(THREE, mats.whiteTankMat, mats.darkGlass, mats.tireMat);
+  root.add(c1);
+  hwyCars.push({ m: c1, u: .18, dir: 1, sp: .028, lane: -2.0 });
+  const c2 = buildCybertruck(THREE, mats.steelMat, mats.darkGlass, mats.tireMat);
+  root.add(c2);
+  hwyCars.push({ m: c2, u: .76, dir: -1, sp: .034, lane: 2.0 });
+
   return {
     beacons,
     carriage: tA.carriage,
@@ -615,5 +640,6 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
     ventPuffs,
     shipVents,
     flareFlame,
+    hwyCars,
   };
 }

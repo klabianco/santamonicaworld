@@ -48,6 +48,12 @@ const S = {
   shipVents: [],
   flareFlame: null,
   surfStrips: [],
+  drawMonitor: null,
+  heliG: null,
+  hRotor: null,
+  gulls: [],
+  hwyCars: [],
+  lastMonTxt: '',
   gateBar: null,
   ledIdle: null,
   ledWarn: null,
@@ -316,9 +322,10 @@ export function build(pk, g, W3, api) {
 
   const root = new THREE.Group();
 
-  // Build Environment (Terrain apron, berms, tidal flats, Hwy 4 poles/signs/fences, Media strip, Village, Beach)
+  // Build Environment (Terrain apron, berms, tidal flats, Hwy 4 poles/signs/fences, Launch Control deck, Village, Beach, Patrol Heli & Gulls)
   const env = buildEnvironment(pk, root, W3, api, mats, Z0);
   S.gateBar = env.gateBar; S.ledIdle = env.ledIdle; S.ledWarn = env.ledWarn; S.surfStrips = env.surfStrips;
+  S.drawMonitor = env.drawMonitor; S.heliG = env.heliG; S.hRotor = env.hRotor; S.gulls = env.gulls || [];
 
   // Build Campus (Pad A/B Mechazillas, OLM A, 2026 Tank Farm, 3D STARBASE Wall, Rocket Garden, Starfactory & MegaBays)
   const camp = buildCampus(pk, root, W3, api, mats, Z0);
@@ -433,13 +440,13 @@ export function step(dt, api) {
     S.flareFlame.scale.set(fl, fl * 1.15, fl);
   }
 
-  // Continuous white cryo-venting steam rising from the Orbital Tank Farm + horizontal wind-blown Starship boil-off vents!
+  // Continuous soft volumetric white cryo-venting steam rising from the Orbital Tank Farm + horizontal wind-blown Starship boil-off vents!
   for (const vp of S.ventPuffs) {
     const u = (tNow * .18 + vp.userData.ph) % 1;
     vp.position.set(vp.userData.baseX + u * 9.5, 19 + u * 16, vp.userData.baseZ + Math.sin(u * 5 + vp.userData.ph * 8) * 2.2);
-    const sc = 0.7 + u * 2.6;
-    vp.scale.set(sc, sc * .85, sc);
-    vp.material.opacity = u < .2 ? (u / .2) * .45 : (1 - u) * .48;
+    const sc = 4.2 + u * 11.5;
+    vp.scale.set(sc * 1.15, sc * .9, 1);
+    vp.material.opacity = u < .2 ? (u / .2) * .52 : (1 - u) * .54;
   }
   const showShipVents = S.phase === 'idle' || S.phase === 'countdown';
   for (const sv of S.shipVents) {
@@ -447,9 +454,46 @@ export function step(dt, api) {
     if (!showShipVents) continue;
     const u = (tNow * .42 + sv.userData.ph) % 1;
     sv.position.set(4.6 + u * 19, sv.userData.y0 + u * 3.8, Math.sin(u * 6 + sv.userData.ph * 9) * 1.1);
-    const sc = .45 + u * 2.1;
-    sv.scale.set(sc * 1.4, sc * .75, sc);
-    sv.material.opacity = (u < .15 ? u / .15 : 1 - u) * .36;
+    const sc = 2.6 + u * 7.8;
+    sv.scale.set(sc * 1.45, sc * .78, 1);
+    sv.material.opacity = (u < .15 ? u / .15 : 1 - u) * .46;
+  }
+
+  // Range Safety Patrol Helicopter orbiting smoothly along Boca Chica Beach & Pad B airspace!
+  if (S.heliG && S.W3) {
+    const ha = tNow * .14;
+    const hx = 175 + Math.cos(ha) * 78, hy = 20 + Math.sin(ha) * 95;
+    S.heliG.position.set(...S.W3(hx, hy, S.Z0 + 54 + Math.sin(tNow * .8) * 3.2));
+    // Heading tangent along orbit
+    const dx = -Math.sin(ha) * 78, dy = Math.cos(ha) * 95;
+    S.heliG.rotation.y = Math.atan2(dy, dx);
+    if (S.hRotor) S.hRotor.rotation.y = tNow * 24;
+  }
+  // Coastal Gulf Seagulls gliding & banking gently over Boca Chica Beach
+  for (const gg of S.gulls) {
+    const d = gg.userData, a = tNow * d.sp + d.ph;
+    const gx = d.cx + Math.cos(a) * d.r, gy = d.cy + Math.sin(a) * d.r;
+    gg.position.set(...S.W3(gx, gy, S.Z0 + d.h + Math.sin(tNow * 1.4 + d.ph) * 1.6));
+    gg.rotation.y = Math.atan2(Math.cos(a), -Math.sin(a));
+    const flap = Math.sin(tNow * 5.2 + d.ph) * .35;
+    d.wL.rotation.z = flap; d.wR.rotation.z = -flap;
+  }
+  // Living SpaceX Crew Highway 4 traffic (automatically yields at Launch Roadblock Gate during launch!)
+  const launchActive = S.phase !== 'idle';
+  if (S.hwyCars.length && S.W3) {
+    for (const hc of S.hwyCars) {
+      const blocked = launchActive && Math.abs(hc.u - .48) < .055;
+      if (!blocked) {
+        hc.u += hc.dir * hc.sp * dt;
+        if (hc.u > .98) { hc.u = .98; hc.dir = -1; }
+        else if (hc.u < .02) { hc.u = .02; hc.dir = 1; }
+      }
+      const x = -255 + hc.u * 425;
+      const y = -68 + (x + 40) * 0.25 + hc.lane;
+      const h = api.packGround(S.pk, x, y);
+      hc.m.position.set(...S.W3(x, y, h + .07));
+      hc.m.rotation.y = hc.dir > 0 ? .245 : .245 + Math.PI;
+    }
   }
 
   // Gentle rolling Gulf of Mexico beach surf
@@ -459,8 +503,7 @@ export function step(dt, api) {
     sf.material.opacity = .22 + (wave * .5 + .5) * .32;
   }
 
-  // Launch Roadblock Gate & Flashing Amber LED Board
-  const launchActive = S.phase !== 'idle';
+  // Launch Roadblock Gate & Flashing Amber LED Board + Live Launch Control Deck Monitor sync!
   if (S.gateBar) {
     const tgt = launchActive ? 0 : 1.32;
     S.gateBar.rotation.z += (tgt - S.gateBar.rotation.z) * Math.min(1, dt * 4);
@@ -468,6 +511,17 @@ export function step(dt, api) {
   if (S.ledIdle && S.ledWarn) {
     S.ledIdle.visible = !launchActive;
     S.ledWarn.visible = launchActive && Math.sin(tNow * 7) > -0.35;
+  }
+  if (S.drawMonitor) {
+    const mKey = S.phase + ':' + Math.floor(S.t);
+    if (mKey !== S.lastMonTxt) {
+      S.lastMonTxt = mKey;
+      if (S.phase === 'idle') S.drawMonitor('LOX 99.4% · CH4 99.2% · 33 RAPTORS GO', 'MECHAZILLA CHOPSTICKS ARMED · WX 100% GO', '#4ade80');
+      else if (S.phase === 'countdown') S.drawMonitor(`COUNTDOWN T-00:0${Math.max(1, Math.ceil(5 - S.t))} · WATER DELUGE`, 'HIGHWAY 4 ROADBLOCK CLOSED · STAND CLEAR', '#facc15');
+      else if (S.phase === 'ascent') S.drawMonitor(`LIFTOFF · ALT ${Math.round(S.lastAlt)} m · 33 RAPTORS`, 'STAGE 1 MAX-Q ASCENT · ALL TELEMETRY NOMINAL', '#fb923c');
+      else if (S.phase === 'return') S.drawMonitor(`BOOSTER RETURN · ALT ${Math.round(S.lastAlt)} m`, 'SONIC BOOM · APPROACHING MECHAZILLA CHOPSTICKS', '#38bdf8');
+      else if (S.phase === 'catch') S.drawMonitor('MECHAZILLA BOOSTER CATCH CONFIRMED!', 'SUPER HEAVY SECURED ON TOWER 1 CHOPSTICKS', '#4ade80');
+    }
   }
 
   // 4-Angle SpaceX Webcast Livestream Cameras: Player | 146 m Tower Crown | OLM Pad Close-Up | Onboard Booster Grid-Fin Cam!

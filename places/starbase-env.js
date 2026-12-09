@@ -55,19 +55,62 @@ function makeChainLinkTex(canvasTex) {
 
 function buildPalmTree(THREE, trunkMat, frondMat, height = 7.5) {
   const g = new THREE.Group();
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.16, .28, height, 7), trunkMat);
-  trunk.position.y = height / 2; g.add(trunk);
-  const fGeo = new THREE.ConeGeometry(.48, 3.2, 5);
-  fGeo.scale(1, 1, .22);
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2;
-    const fr = new THREE.Mesh(fGeo, frondMat);
-    fr.position.set(Math.cos(a) * 1.15, height - .2, Math.sin(a) * 1.15);
-    fr.rotation.z = -1.15;
-    fr.rotation.y = -a;
-    g.add(fr);
+  // Slightly curved fibrous ringed palm trunk (2 tapered segments)
+  const t1 = new THREE.Mesh(new THREE.CylinderGeometry(.19, .27, height * .55, 8), trunkMat);
+  t1.position.y = height * .275; g.add(t1);
+  const t2 = new THREE.Mesh(new THREE.CylinderGeometry(.14, .19, height * .48, 8), trunkMat);
+  t2.position.set(.08, height * .76, .04); t2.rotation.z = -.04; g.add(t2);
+  // Subtle dry palm thatch collar beneath the crown (real Texas Washingtonia / Sabal palm!)
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(.24, .36, .65, 8), trunkMat);
+  collar.position.set(.11, height - .42, .05); g.add(collar);
+  // 10 gracefully arching 2-segment drooping palm fronds!
+  const f1Geo = new THREE.BoxGeometry(.34, .06, 1.55);
+  const f2Geo = new THREE.ConeGeometry(.24, 1.65, 4);
+  f2Geo.rotateX(Math.PI / 2);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + (i % 2) * .18;
+    const tier = i % 2 ? .22 : -.12;
+    const fg = new THREE.Group();
+    fg.position.set(.12, height - .15 + tier * .5, .06);
+    fg.rotation.y = a;
+    const inner = new THREE.Mesh(f1Geo, frondMat);
+    inner.position.set(0, .18 + tier * .3, .75);
+    inner.rotation.x = -.28 - tier * .35;
+    fg.add(inner);
+    const tip = new THREE.Mesh(f2Geo, frondMat);
+    tip.position.set(0, -.12 + tier * .15, 2.05);
+    tip.rotation.x = .42 - tier * .2;
+    fg.add(tip);
+    g.add(fg);
   }
   return g;
+}
+
+function makeSnowFenceTex(canvasTex) {
+  return canvasTex(128, 64, (x, w, h) => {
+    x.clearRect(0, 0, w, h);
+    // Horizontal twisted wire strands
+    x.fillStyle = '#475569';
+    x.fillRect(0, 14, w, 3); x.fillRect(0, 48, w, 3);
+    // Weathered vertical wooden snow-fence slats with open beach sand gaps between them!
+    for (let sx = 2; sx < w; sx += 11) {
+      x.fillStyle = (sx % 22) ? '#8d6c4c' : '#785a3e';
+      x.fillRect(sx, 2, 6, h - 4);
+    }
+  }, true);
+}
+
+export function makeCloudSpriteTex(canvasTex) {
+  return canvasTex(128, 128, (x, w, h) => {
+    const cx = w / 2, cy = h / 2;
+    const gd = x.createRadialGradient(cx, cy, 4, cx, cy, w * .48);
+    gd.addColorStop(0, 'rgba(255,255,255,0.92)');
+    gd.addColorStop(.38, 'rgba(248,250,255,0.58)');
+    gd.addColorStop(.72, 'rgba(235,244,252,0.18)');
+    gd.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = gd;
+    x.fillRect(0, 0, w, h);
+  }, false);
 }
 
 export function buildEnvironment(pk, root, W3, api, mats, Z0) {
@@ -315,20 +358,28 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   dishPost.position.set(4.6, 4.15, -2.4); deckG.add(dishPost);
   const dishy = new THREE.Mesh(new THREE.BoxGeometry(.65, .05, .45), mats.whiteTankMat);
   dishy.position.set(4.6, 4.52, -2.4); dishy.rotation.x = -.38; deckG.add(dishy);
-  // Back Mission Control Wall with 3 Glowing Live SpaceX Telemetry Monitors!
+  // Back Mission Control Wall with LIVE DYNAMIC SpaceX Telemetry Monitor (updates live during launch & catch!)
   const dWall = new THREE.Mesh(new THREE.BoxGeometry(11.6, 3.4, .22), mats.blackMat);
   dWall.position.set(0, 1.85, 3.2); deckG.add(dWall);
-  const monTex = canvasTex(512, 160, (x, w, h) => {
-    x.fillStyle = '#06111e'; x.fillRect(0, 0, w, h);
-    x.strokeStyle = '#38bdf8'; x.lineWidth = 4; x.strokeRect(4, 4, w - 8, h - 8);
-    x.fillStyle = '#38bdf8'; x.font = '900 24px monospace'; x.fillText('STARBASE LAUNCH CONTROL · BOCA CHICA TX', 18, 36);
-    x.fillStyle = '#4ade80'; x.font = '800 20px monospace';
-    x.fillText('LOX 99.4%   CH4 99.2%   33 RAPTORS: GO', 18, 76);
-    x.fillStyle = '#facc15';
-    x.fillText('MECHAZILLA CHOPSTICKS: ARMED · WX: 100% GO', 18, 112);
-    x.fillStyle = '#94a3b8'; x.font = '700 16px monospace';
-    x.fillText('PRESS [L] TO LAUNCH · [C] LIVESTREAM CAMS · [E] CYBERTRUCK', 18, 144);
-  }, false, 2);
+  const monCv = document.createElement('canvas');
+  monCv.width = 512; monCv.height = 160;
+  const monCtx = monCv.getContext('2d');
+  const monTex = new THREE.CanvasTexture(monCv);
+  monTex.colorSpace = THREE.SRGBColorSpace;
+  const drawMonitor = (statusLine, subLine, accent = '#4ade80') => {
+    monCtx.fillStyle = '#06111e'; monCtx.fillRect(0, 0, 512, 160);
+    monCtx.strokeStyle = '#38bdf8'; monCtx.lineWidth = 4; monCtx.strokeRect(4, 4, 504, 152);
+    monCtx.fillStyle = '#38bdf8'; monCtx.font = '900 22px monospace';
+    monCtx.fillText('STARBASE LAUNCH CONTROL · BOCA CHICA TX', 18, 34);
+    monCtx.fillStyle = accent; monCtx.font = '900 24px monospace';
+    monCtx.fillText(statusLine, 18, 78);
+    monCtx.fillStyle = '#facc15'; monCtx.font = '800 18px monospace';
+    monCtx.fillText(subLine, 18, 114);
+    monCtx.fillStyle = '#94a3b8'; monCtx.font = '700 14px monospace';
+    monCtx.fillText('[L] LAUNCH & CATCH · [C] 4 WEBCAST CAMS · [E] CYBERTRUCK', 18, 144);
+    monTex.needsUpdate = true;
+  };
+  drawMonitor('LOX 99.4% · CH4 99.2% · 33 RAPTORS GO', 'MECHAZILLA CHOPSTICKS ARMED · WX 100% GO');
   const mon = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 2.55), new THREE.MeshBasicMaterial({ map: monTex }));
   mon.position.set(0, 2.05, 3.05); mon.rotation.y = Math.PI; deckG.add(mon);
   // Physical Launch Console Pedestal with glowing red button + Viewing Bench!
@@ -366,15 +417,25 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   }
   root.add(villageG);
 
-  // Row of young Texas Palm Trees + Lush Green Lawn Strip strictly between Highway 4 & Starfactory (exact April 2025 Street View!)
+  // Row of young Texas Palm Trees + Lush Green Lawn Strip + Concrete Curb + Black Rail Fence strictly between Highway 4 & Starfactory (exact April 2025 Street View!)
   const lawn = new THREE.Mesh(new THREE.PlaneGeometry(118, 16), std(0x4d6b34, .95, 0));
   lawn.rotation.x = -Math.PI / 2;
   lawn.position.set(...P(-264, -108, .06));
   lawn.rotation.z = .27;
   root.add(lawn);
+  // Crisp white concrete roadside curb & black horizontal pipe rail fence along Starfactory lawn!
+  const sfCurbG = new THREE.Group();
+  sfCurbG.position.set(...P(-264, -116, 0)); sfCurbG.rotation.y = .27;
+  const sfCurb = new THREE.Mesh(new THREE.BoxGeometry(118, .22, .38), mats.concreteMat);
+  sfCurb.position.y = .11; sfCurbG.add(sfCurb);
+  for (const ry of [.45, .92]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(118, .07, .07), mats.blackMat);
+    rail.position.set(0, ry, -8.2); sfCurbG.add(rail);
+  }
+  root.add(sfCurbG);
   for (let i = 0; i < 7; i++) {
     const px = -310 + i * 15, py = -120 + i * 4.0;
-    const pt = buildPalmTree(THREE, trunkMat, frondMat, 4.8 + (i % 3) * .5);
+    const pt = buildPalmTree(THREE, trunkMat, frondMat, 5.0 + (i % 3) * .5);
     pt.position.set(...P(px, py, 0));
     root.add(pt);
   }
@@ -405,9 +466,12 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     const bol = new THREE.Mesh(new THREE.CylinderGeometry(.11, .12, 1.15, 7), mats.woodMat);
     bol.position.set(i * 4.2, .55, -2.5); beachG.add(bol);
   }
-  // Wooden slat coastal dune-protection snow-fencing + weathered driftwood logs!
+  // Weathered slatted wooden coastal dune-protection snow-fencing (transparent alpha gaps between vertical slats!)
+  const sfTex = makeSnowFenceTex(canvasTex);
+  sfTex.repeat.set(7, 1);
+  const sfMat = new THREE.MeshBasicMaterial({ map: sfTex, transparent: true, alphaTest: .25, side: THREE.DoubleSide });
   for (const [fx, fz] of [[18, -8], [-18, -8], [34, -14], [-34, -14]]) {
-    const df = new THREE.Mesh(new THREE.BoxGeometry(14, 1.05, .08), mats.woodMat);
+    const df = new THREE.Mesh(new THREE.PlaneGeometry(14, 1.05), sfMat);
     df.position.set(fx, .52, fz); beachG.add(df);
   }
   root.add(beachG);
@@ -519,5 +583,34 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     root.add(m);
   }
 
-  return { gateBar: barPiv, ledIdle, ledWarn, surfStrips };
+  // -------------------------------------------------------------------------
+  // 8. LIVING STARBASE AIRSPACE: RANGE SAFETY PATROL HELICOPTER & GULF SEAGULLS!
+  // -------------------------------------------------------------------------
+  const heliG = new THREE.Group();
+  const hFus = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.5, 1.65), mats.whiteTankMat); hFus.position.y = 1.2; heliG.add(hFus);
+  const hStripe = new THREE.Mesh(new THREE.BoxGeometry(4.64, .34, 1.69), mats.orangeMat); hStripe.position.y = 1.15; heliG.add(hStripe);
+  const hCab = new THREE.Mesh(new THREE.BoxGeometry(1.7, .95, 1.55), mats.darkGlass); hCab.position.set(1.75, 1.4, 0); heliG.add(hCab);
+  const hTail = new THREE.Mesh(new THREE.BoxGeometry(5.2, .38, .34), mats.whiteTankMat); hTail.position.set(-4.2, 1.55, 0); heliG.add(hTail);
+  const hFin = new THREE.Mesh(new THREE.BoxGeometry(.9, 1.5, .14), mats.orangeMat); hFin.position.set(-6.6, 2.0, 0); heliG.add(hFin);
+  const hRotor = new THREE.Group();
+  hRotor.position.set(.2, 2.35, 0);
+  hRotor.add(new THREE.Mesh(new THREE.BoxGeometry(10.2, .06, .28), mats.blackMat));
+  hRotor.add(new THREE.Mesh(new THREE.BoxGeometry(.28, .06, 10.2), mats.blackMat));
+  heliG.add(hRotor);
+  const hBeacon = new THREE.Mesh(new THREE.SphereGeometry(.22, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff2828 }));
+  hBeacon.position.set(-6.6, 2.85, 0); heliG.add(hBeacon);
+  root.add(heliG);
+
+  // Coastal Gulf Seagulls gliding over Boca Chica Beach & tidal flats
+  const gulls = [];
+  const gWingGeo = new THREE.BoxGeometry(.95, .05, .22);
+  for (let i = 0; i < 8; i++) {
+    const gg = new THREE.Group();
+    const wL = new THREE.Mesh(gWingGeo, mats.whiteTankMat); wL.position.x = -.45; gg.add(wL);
+    const wR = new THREE.Mesh(gWingGeo, mats.whiteTankMat); wR.position.x = .45; gg.add(wR);
+    gg.userData = { cx: 140 + (i % 3) * 35, cy: -80 + i * 28, r: 24 + (i % 4) * 11, h: 18 + (i % 5) * 6, sp: .28 + (i % 3) * .08, ph: i * 1.1, wL, wR };
+    root.add(gg); gulls.push(gg);
+  }
+
+  return { gateBar: barPiv, ledIdle, ledWarn, surfStrips, drawMonitor, heliG, hRotor, gulls };
 }

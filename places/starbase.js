@@ -10,10 +10,11 @@ import { buildCampus, TOWER_A, OLM_A, TOWER_B, OLM_B, OLM_H, BOOSTER_H, TOWER_H 
 
 const SPOTS = [
   { id: 'pad', label: '📍 Pad', x: -123, y: -112, ang: -0.78, pitch: -0.26 },
+  { id: 'control', label: '📍 Control', x: -105.0, y: -123.5, ang: -0.84, pitch: -0.22 },
   { id: 'sign', label: '📍 Sign', x: -127, y: -101, ang: -1.86, pitch: -0.04 },
   { id: 'garden', label: '📍 Rockets', x: -178, y: -108, ang: -1.62, pitch: -0.22 },
   { id: 'factory', label: '📍 Factory', x: -222, y: -128, ang: -2.06, pitch: -0.14 },
-  { id: 'beach', label: '📍 Beach', x: 164, y: -18, ang: -0.18, pitch: -0.04 },
+  { id: 'beach', label: '📍 Beach', x: 184, y: -12, ang: -0.10, pitch: -0.02 },
 ];
 
 const CAM_MODES = [
@@ -64,6 +65,9 @@ const S = {
   flareFlame: null,
   flareLight: null,
   surfStrips: [],
+  sunShimmer: null,
+  masseyVents: [],
+  surfAudioT: 0,
   tankerG: null,
   drawMonitor: null,
   heliG: null,
@@ -292,7 +296,7 @@ function mountHud(api) {
     <span id="sbMissionTxt" style="padding:4px 8px;border-radius:10px;background:rgba(46,242,255,.12);color:#8ff6ff;letter-spacing:.02em;white-space:nowrap">🚀 PAD READY · L</span>
     <button id="sbLaunchBtn" type="button" style="border:0;border-radius:12px;padding:7px 12px;background:linear-gradient(135deg,#ff6f28,#ff3b30);color:#fff;font:900 13px Nunito,sans-serif;box-shadow:0 3px 12px rgba(255,65,45,.45)">🚀 Launch &amp; Catch</button>
     <button id="sbDriveBtn" type="button" style="border:1px solid rgba(46,242,255,.4);border-radius:12px;padding:7px 10px;background:rgba(46,242,255,.14);color:#d8fbff;font:800 13px Nunito,sans-serif">🚗 Cybertruck</button>
-    <button id="sbSpotBtn" type="button" style="border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:7px 10px;background:rgba(255,255,255,.1);color:#fff;font:800 13px Nunito,sans-serif">📍 Sign</button>
+    <button id="sbSpotBtn" type="button" style="border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:7px 10px;background:rgba(255,255,255,.1);color:#fff;font:800 13px Nunito,sans-serif">📍 Control</button>
     <button id="sbCamBtn" type="button" style="border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:7px 10px;background:rgba(255,255,255,.1);color:#fff;font:800 13px Nunito,sans-serif">🎬 Auto</button>
     <button id="sbSkyBtn" type="button" style="border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:7px 10px;background:rgba(255,255,255,.1);color:#fff;font:800 13px Nunito,sans-serif">🌅 Sunset</button>
   `;
@@ -474,6 +478,7 @@ export function build(pk, g, W3, api) {
   // Build Environment (Terrain apron, berms, tidal flats, Hwy 4 poles/signs/fences, Launch Control deck, Village, Beach, Patrol Heli & Gulls)
   const env = buildEnvironment(pk, root, W3, api, mats, Z0);
   S.gateBar = env.gateBar; S.ledIdle = env.ledIdle; S.ledWarn = env.ledWarn; S.surfStrips = env.surfStrips;
+  S.sunShimmer = env.sunShimmer; S.masseyVents = env.masseyVents || [];
   S.drawMonitor = env.drawMonitor; S.heliG = env.heliG; S.hRotor = env.hRotor; S.gulls = env.gulls || []; S.tankerG = env.tankerG;
 
   // Build Campus (Pad A/B Mechazillas, OLM A, 2026 Tank Farm, 3D STARBASE Wall, Rocket Garden, Starfactory & MegaBays)
@@ -642,12 +647,13 @@ export function step(dt, api) {
   }
 
   // Continuous soft volumetric white cryo-venting steam rising from the Orbital Tank Farm + horizontal wind-blown Starship boil-off vents!
+  const ventDim = showLights ? .55 : 1.0;
   for (const vp of S.ventPuffs) {
     const u = (tNow * .18 + vp.userData.ph) % 1;
     vp.position.set(vp.userData.baseX + u * 9.5, 19 + u * 16, vp.userData.baseZ + Math.sin(u * 5 + vp.userData.ph * 8) * 2.2);
     const sc = 4.2 + u * 11.5;
     vp.scale.set(sc * 1.15, sc * .9, 1);
-    vp.material.opacity = u < .2 ? (u / .2) * .52 : (1 - u) * .54;
+    vp.material.opacity = (u < .2 ? (u / .2) * .52 : (1 - u) * .54) * ventDim;
   }
   const showShipVents = S.phase === 'idle' || S.phase === 'countdown';
   for (const sv of S.shipVents) {
@@ -657,7 +663,7 @@ export function step(dt, api) {
     sv.position.set(4.6 + u * 19, sv.userData.y0 + u * 3.8, Math.sin(u * 6 + sv.userData.ph * 9) * 1.1);
     const sc = 2.6 + u * 7.8;
     sv.scale.set(sc * 1.45, sc * .78, 1);
-    sv.material.opacity = (u < .15 ? u / .15 : 1 - u) * .46;
+    sv.material.opacity = (u < .15 ? u / .15 : 1 - u) * .46 * ventDim;
   }
   // Ambient cryo proof-test boil-off plumes + Periodic 5-Second Pad B Booster B15 Static Fire Test!
   for (const pv of S.padBVents) {
@@ -665,7 +671,7 @@ export function step(dt, api) {
     pv.position.set(4.6 + u * 16, pv.userData.y0 + u * 3.5, Math.sin(u * 5 + pv.userData.ph * 8) * 1.0);
     const sc = 2.4 + u * 7.2;
     pv.scale.set(sc * 1.4, sc * .75, 1);
-    pv.material.opacity = (u < .15 ? u / .15 : 1 - u) * .42;
+    pv.material.opacity = (u < .15 ? u / .15 : 1 - u) * .42 * ventDim;
   }
   if (S.padBFire && S.padBLight) {
     // Periodic 5-second Pad B Static Fire every 48 s while Pad A is idle!
@@ -718,11 +724,32 @@ export function step(dt, api) {
     }
   }
 
-  // Gentle rolling Gulf of Mexico beach surf
+  // Gentle rolling Gulf of Mexico beach surf + Sunset/Sunrise Golden Specular Shimmer + Ambient Coastal Ocean Surf Audio!
   for (const sf of S.surfStrips) {
     const wave = Math.sin(tNow * 1.1 + sf.userData.ph);
     sf.position.x = S.placeRef.X + sf.userData.baseX + wave * 2.8;
     sf.material.opacity = .22 + (wave * .5 + .5) * .32;
+  }
+  if (S.sunShimmer) {
+    const golden = S.skyPreset === 'sunset' ? .68 : (nightK > .05 && nightK < .65 ? .55 : .14);
+    S.sunShimmer.material.opacity = golden * (.82 + Math.sin(tNow * 2.1) * .18);
+  }
+  for (const mv of S.masseyVents) {
+    const u = (tNow * .22 + mv.userData.ph) % 1;
+    mv.position.set(4.5 + u * 14, 24 + u * 11, Math.sin(u * 5 + mv.userData.ph * 8) * 1.8);
+    const sc = 3.8 + u * 9.5;
+    mv.scale.set(sc * 1.3, sc * .85, 1);
+    mv.material.opacity = (u < .18 ? u / .18 : 1 - u) * .42;
+  }
+  // Subtle filtered pink-noise Gulf of Mexico ocean surf when standing or driving near Boca Chica Beach!
+  const pxCur = api.player.x ?? 0;
+  if (pxCur > 125 && S.phase === 'idle') {
+    S.surfAudioT -= dt;
+    if (S.surfAudioT <= 0) {
+      S.surfAudioT = 3.2 + Math.random() * .9;
+      const proxK = Math.min(1, (pxCur - 125) / 70);
+      playRaptorRoar(2.4, .028 * proxK, 340);
+    }
   }
 
   // Launch Roadblock Gate & Flashing Amber LED Board + Live Launch Control Deck Monitor sync!

@@ -241,7 +241,7 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   // Continuous horizontal wind-blown white cryo boil-off plumes streaming off Super Heavy & Starship on the pad!
   const shipVents = [];
   for (let i = 0; i < 10; i++) {
-    const sv = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: 0xf4fbff, transparent: true, opacity: .45, depthWrite: false }));
+    const sv = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: 0xeef8ff, transparent: true, opacity: .45, depthWrite: false, fog: false }));
     sv.userData = { y0: i < 5 ? OLM_H + 54 : OLM_H + BOOSTER_H + 22, ph: (i % 5) * .2 };
     padG.add(sv); shipVents.push(sv);
   }
@@ -292,7 +292,7 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
 
   // Soft volumetric radial-gradient rocket exhaust & water-deluge steam cloud cluster (ZERO polygon edges!)
   const deluge = new THREE.Group();
-  const steamSpMat = new THREE.SpriteMaterial({ map: cloudTex, color: 0xffe8cc, transparent: true, opacity: .62, depthWrite: false });
+  const steamSpMat = new THREE.SpriteMaterial({ map: cloudTex, color: 0xffe8cc, transparent: true, opacity: .62, depthWrite: false, fog: false });
   for (let i = 0; i < 24; i++) {
     const a = (i / 24) * Math.PI * 2, rad = 9.5 + (i % 4) * 8.5;
     const sp = new THREE.Sprite(steamSpMat);
@@ -321,9 +321,17 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   shockRing.rotation.x = -Math.PI / 2; shockRing.position.y = 1.2; shockRing.visible = false;
   padG.add(shockRing);
 
-  // Stadium floodlight poles ringing Pad A + Volumetric Night Uplight Beams sweeping up onto Starship!
+  // Stadium floodlight poles ringing Pad A + Soft Faded Volumetric Night Uplight Beams sweeping up onto Starship!
   const nightBeams = [];
-  const beamConeMat = new THREE.MeshBasicMaterial({ color: 0xfff4d6, transparent: true, opacity: .10, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+  const beamFadeTex = canvasTex(32, 128, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(255,244,214,0)');
+    g.addColorStop(.35, 'rgba(255,244,214,.32)');
+    g.addColorStop(.82, 'rgba(255,244,214,.62)');
+    g.addColorStop(1, 'rgba(255,244,214,0)');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+  }, false);
+  const beamConeMat = new THREE.MeshBasicMaterial({ map: beamFadeTex, color: 0xfff4d6, transparent: true, opacity: .14, side: THREE.DoubleSide, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
   for (const [fx, fy] of [[-26, -12], [28, -14], [32, 24], [-22, 28]]) {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(.22, .35, 22, 8), mats.darkSteel);
     pole.position.set(fx, 11, -fy); padG.add(pole);
@@ -373,7 +381,7 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
     jc.position.set(sgn * 20, 6.2, 0);
     padBFire.add(jc);
   }
-  const pbSteamMat = new THREE.SpriteMaterial({ map: cloudTex, color: 0xffe4c4, transparent: true, opacity: .6, depthWrite: false });
+  const pbSteamMat = new THREE.SpriteMaterial({ map: cloudTex, color: 0xffe4c4, transparent: true, opacity: .6, depthWrite: false, fog: false });
   for (let i = 0; i < 12; i++) {
     const sp = new THREE.Sprite(pbSteamMat);
     const sgn = i % 2 ? 1 : -1;
@@ -388,7 +396,7 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
 
   const padBVents = [];
   for (let i = 0; i < 6; i++) {
-    const pv = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: 0xf4fbff, transparent: true, opacity: .45, depthWrite: false }));
+    const pv = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: 0xeef8ff, transparent: true, opacity: .45, depthWrite: false, fog: false }));
     pv.userData = { y0: 54 + (i % 2) * 18, ph: i * .166 };
     padBG.add(pv); padBVents.push(pv);
   }
@@ -441,13 +449,33 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   }
   const pumpHouse = new THREE.Mesh(new THREE.BoxGeometry(15, 6.2, 10), mats.concreteMat);
   pumpHouse.position.set(16, 3.1, 14); farmG.add(pumpHouse);
-  // Overhead stainless cryogenic pipe bridge to OLM A
-  const pipeBridge = new THREE.Mesh(new THREE.CylinderGeometry(.58, .58, 44, 10), mats.whiteTankMat);
-  pipeBridge.rotation.z = Math.PI / 2; pipeBridge.rotation.y = -.24;
-  pipeBridge.position.set(34, 6.4, 6); farmG.add(pipeBridge);
+  // High-Pressure Stainless Water Deluge Accumulator Bank (6 stacked steel pressure vessels powering OLM A deluge!)
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 3; col++) {
+      const acc = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 13.5, 12), mats.steelMat);
+      acc.rotation.z = Math.PI / 2;
+      acc.position.set(34, 2.2 + row * 2.6, 17.5 + col * 2.8);
+      farmG.add(acc);
+    }
+  }
+  for (const ax of [28.5, 39.5]) {
+    const rack = new THREE.Mesh(new THREE.BoxGeometry(.45, 6.2, 8.6), mats.yellowMat);
+    rack.position.set(ax, 3.1, 20.3); farmG.add(rack);
+  }
+  // Dual Overhead Cryogenic & Water-Deluge Pipe Rack Bridge on H-frame Steel Trestles to OLM A!
+  for (const [py, pz, rad, mat] of [[6.4, 6, .58, mats.whiteTankMat], [5.1, 6.8, .44, mats.steelMat]]) {
+    const pipeBridge = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, 44, 10), mat);
+    pipeBridge.rotation.z = Math.PI / 2; pipeBridge.rotation.y = -.24;
+    pipeBridge.position.set(34, py, pz); farmG.add(pipeBridge);
+  }
   for (const px of [20, 34, 48]) {
-    const sup = new THREE.Mesh(new THREE.BoxGeometry(.65, 6.6, .65), mats.darkSteel);
-    sup.position.set(px, 3.3, 3 + (px - 20) * .22); farmG.add(sup);
+    const zt = 3.4 + (px - 20) * .22;
+    for (const dz of [-.9, .9]) {
+      const sup = new THREE.Mesh(new THREE.BoxGeometry(.52, 6.8, .52), mats.darkSteel);
+      sup.position.set(px, 3.4, zt + dz); farmG.add(sup);
+    }
+    const cross = new THREE.Mesh(new THREE.BoxGeometry(.56, .42, 2.4), mats.darkSteel);
+    cross.position.set(px, 6.2, zt); farmG.add(cross);
   }
   // Live Methane Vent Flare Stack with flickering orange pilot flame!
   const flareStack = new THREE.Mesh(new THREE.CylinderGeometry(.25, .42, 28, 8), mats.darkSteel);
@@ -463,7 +491,7 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
 
   const ventPuffs = [];
   for (let i = 0; i < 12; i++) {
-    const vp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: 0xf2f8ff, transparent: true, opacity: .55, depthWrite: false }));
+    const vp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: 0xf2f8ff, transparent: true, opacity: .55, depthWrite: false, fog: false }));
     vp.userData = { baseX: (i % 3 === 0 ? 10 : i % 3 === 1 ? -7 : 18), baseZ: (i % 3 === 2 ? 28 : 6), ph: i * .083 };
     farmG.add(vp); ventPuffs.push(vp);
   }
@@ -840,7 +868,7 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   // Cybertruck Off-Road Sand Dust Plume Sprites (kicks up golden Boca Chica sand when driving on dunes/beach!)
   const ctDust = [];
   for (let i = 0; i < 8; i++) {
-    const dp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: 0xdcc79e, transparent: true, opacity: 0, depthWrite: false }));
+    const dp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: 0xdcc79e, transparent: true, opacity: 0, depthWrite: false, fog: false }));
     dp.visible = false;
     dp.userData = { age: 9, x: 0, y: 0, z: 0 };
     root.add(dp); ctDust.push(dp);

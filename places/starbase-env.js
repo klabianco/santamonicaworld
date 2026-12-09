@@ -360,24 +360,24 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   }
   root.add(mediaG);
 
-  // Walkable Open-Air SpaceX Starbase Viewing & Telemetry Deck right beside Highway 4 (-106, -124)!
+  // Walkable Open-Air SpaceX Starbase Viewing & Telemetry Deck right beside Highway 4 (-104, -125)!
   const deckG = new THREE.Group();
   deckG.position.set(...P(-104, -125, 0));
   deckG.rotation.y = .68;
-  const dFloor = new THREE.Mesh(new THREE.BoxGeometry(12.5, .28, 7.2), mats.concreteMat);
-  dFloor.position.y = .14; deckG.add(dFloor);
-  // Matte-black architectural steel frame & open roof pergola + roof-mounted Starlink Dishy!
-  for (const [px, pz] of [[-5.8, -3.2], [5.8, -3.2], [-5.8, 3.2], [5.8, 3.2]]) {
-    const col = new THREE.Mesh(new THREE.BoxGeometry(.24, 3.6, .24), mats.blackMat);
+  const dFloor = new THREE.Mesh(new THREE.BoxGeometry(12.5, .06, 7.2), mats.concreteMat);
+  dFloor.position.y = .03; deckG.add(dFloor);
+  // Open-sky rear telemetry canopy (keeps entire sky above console 100% open to Starship & Mechazilla!) + Starlink Dishy!
+  for (const [px, pz] of [[-5.8, 3.2], [5.8, 3.2], [-5.8, 1.2], [5.8, 1.2]]) {
+    const col = new THREE.Mesh(new THREE.BoxGeometry(.22, 3.8, .22), mats.blackMat);
     col.position.set(px, 1.9, pz); deckG.add(col);
   }
-  const dRoof = new THREE.Mesh(new THREE.BoxGeometry(12.8, .22, 7.6), mats.blackMat);
-  dRoof.position.y = 3.72; deckG.add(dRoof);
-  // Iconic white rectangular Starlink Dishy terminal mounted on the roof angled skyward!
+  const dRoof = new THREE.Mesh(new THREE.BoxGeometry(12.8, .20, 2.5), mats.blackMat);
+  dRoof.position.set(0, 3.85, 2.2); deckG.add(dRoof);
+  // Iconic white rectangular Starlink Dishy terminal mounted on the rear awning angled skyward!
   const dishPost = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .7, 6), mats.whiteTankMat);
-  dishPost.position.set(4.6, 4.15, -2.4); deckG.add(dishPost);
+  dishPost.position.set(4.6, 4.25, 2.2); deckG.add(dishPost);
   const dishy = new THREE.Mesh(new THREE.BoxGeometry(.65, .05, .45), mats.whiteTankMat);
-  dishy.position.set(4.6, 4.52, -2.4); dishy.rotation.x = -.38; deckG.add(dishy);
+  dishy.position.set(4.6, 4.62, 2.2); dishy.rotation.x = -.38; deckG.add(dishy);
   // Back Mission Control Wall with LIVE DYNAMIC SpaceX Telemetry Monitor (updates live during launch & catch!)
   const dWall = new THREE.Mesh(new THREE.BoxGeometry(11.6, 3.4, .22), mats.blackMat);
   dWall.position.set(0, 1.85, 3.2); deckG.add(dWall);
@@ -396,7 +396,7 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     monCtx.fillStyle = '#facc15'; monCtx.font = '800 18px monospace';
     monCtx.fillText(subLine, 18, 114);
     monCtx.fillStyle = '#94a3b8'; monCtx.font = '700 14px monospace';
-    monCtx.fillText('[L] LAUNCH & CATCH · [C] 4 WEBCAST CAMS · [E] CYBERTRUCK', 18, 144);
+    monCtx.fillText('[L] LAUNCH & CATCH · [C] AUTO CAM · [T] TOWER LIFT · [E] CYBERTRUCK', 18, 144);
     monTex.needsUpdate = true;
   };
   drawMonitor('LOX 99.4% · CH4 99.2% · 33 RAPTORS GO', 'MECHAZILLA CHOPSTICKS ARMED · WX 100% GO');
@@ -526,7 +526,66 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     const df = new THREE.Mesh(new THREE.PlaneGeometry(14, 1.05), sfMat);
     df.position.set(fx, .52, fz); beachG.add(df);
   }
+  // Wooden Coastal Dune Overlook Deck + Cameron County Beach Access Rules Sign!
+  const bWalk = new THREE.Group();
+  bWalk.position.set(-10.5, 0, -4.5);
+  const bwFloor = new THREE.Mesh(new THREE.BoxGeometry(7.2, .18, 4.4), mats.woodMat); bwFloor.position.y = .62; bWalk.add(bwFloor);
+  for (const [px, pz] of [[-3.3, -2.0], [3.3, -2.0], [-3.3, 2.0], [3.3, 2.0]]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(.14, 1.65, .14), mats.woodMat); post.position.set(px, .82, pz); bWalk.add(post);
+  }
+  const bwRail = new THREE.Mesh(new THREE.BoxGeometry(6.8, .10, .10), mats.woodMat); bwRail.position.set(0, 1.55, 2.0); bWalk.add(bwRail);
+  beachG.add(bWalk);
   root.add(beachG);
+
+  // Authentic Boca Chica Beach 4x4 Sand Tire Tracks sweeping off Highway 4 onto the wet Gulf shoreline!
+  const trackTex = canvasTex(128, 256, (x, w, h) => {
+    x.clearRect(0, 0, w, h);
+    x.fillStyle = 'rgba(138,118,86,.36)';
+    x.fillRect(24, 0, 16, h); x.fillRect(88, 0, 16, h);
+    x.fillStyle = 'rgba(110,92,64,.24)';
+    for (let y = 0; y < h; y += 12) { x.fillRect(26, y, 12, 5); x.fillRect(90, y, 12, 5); }
+  }, true);
+  trackTex.repeat.set(1, 14);
+  const trackMat = new THREE.MeshBasicMaterial({ map: trackTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
+  for (const [tx, ty, rz, len] of [[189, 10, .06, 56], [193, -34, -.08, 64], [195, 42, .02, 48]]) {
+    const tr = new THREE.Mesh(new THREE.PlaneGeometry(3.4, len), trackMat);
+    tr.rotation.x = -Math.PI / 2; tr.rotation.z = rz;
+    tr.position.set(...W3(tx, ty, packGround(pk, tx, ty) + .05));
+    root.add(tr);
+  }
+
+  // Massey's Cryo Proof-Test Site Skyline (West-Southwest across South Bay — real Boca Chica test facility!)
+  const masseyG = new THREE.Group();
+  masseyG.position.set(...P(-365, -185, 0));
+  // Steel Cryo Proof Test Stand holding gleaming stainless Starship test barrel
+  for (const [cx, cz] of [[-5.5, -5.5], [5.5, -5.5], [-5.5, 5.5], [5.5, 5.5]]) {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(.32, .38, 28, 8), mats.towerSteel);
+    col.position.set(cx, 14, cz); masseyG.add(col);
+  }
+  const mCrown = new THREE.Mesh(new THREE.BoxGeometry(12.2, 1.4, 12.2), mats.darkSteel); mCrown.position.y = 28; masseyG.add(mCrown);
+  const mTank = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 22, 16), mats.steelMat); mTank.position.y = 13.5; masseyG.add(mTank);
+  const mDome = new THREE.Mesh(new THREE.SphereGeometry(4.5, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), mats.steelMat); mDome.position.y = 24.5; masseyG.add(mDome);
+  // Twin white LN2/LOX horizontal cryo tanks + elevated water tower + red FAA warning beacon
+  for (const tz of [-16, -24]) {
+    const ht = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 20, 12), mats.whiteTankMat);
+    ht.rotation.z = Math.PI / 2; ht.position.set(18, 3.0, tz); masseyG.add(ht);
+  }
+  for (const [lx, lz] of [[-24, -14], [-18, -14], [-24, -20], [-18, -20]]) {
+    const wtLeg = new THREE.Mesh(new THREE.CylinderGeometry(.22, .28, 22, 6), mats.towerSteel);
+    wtLeg.position.set(lx, 11, lz); masseyG.add(wtLeg);
+  }
+  const wtBowl = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.2, 7.5, 14), mats.whiteTankMat);
+  wtBowl.position.set(-21, 25.5, -17); masseyG.add(wtBowl);
+  const mBeacon = new THREE.Mesh(new THREE.SphereGeometry(.55, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff2828 }));
+  mBeacon.position.set(0, 29.8, 0); masseyG.add(mBeacon);
+  const mCloudTex = makeCloudSpriteTex(canvasTex);
+  const masseyVents = [];
+  for (let i = 0; i < 4; i++) {
+    const mv = new THREE.Sprite(new THREE.SpriteMaterial({ map: mCloudTex, color: 0xeef8ff, transparent: true, opacity: .42, depthWrite: false, fog: false }));
+    mv.userData = { ph: i * .25 };
+    masseyG.add(mv); masseyVents.push(mv);
+  }
+  root.add(masseyG);
 
   // Two 4x4 Beach Vehicles (white pickup & crimson SUV) with rugged tires parked firmly on Boca Chica Beach sand!
   const addBeachWheels = (grp) => {
@@ -567,6 +626,22 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   gulfPlane.rotation.x = -Math.PI / 2;
   gulfPlane.position.set(...W3(330, 0, 0.85));
   root.add(gulfPlane);
+
+  // Dynamic Sunrise / Sunset Golden Specular Shimmer Path glistening across the Gulf of Mexico!
+  const shimTex = canvasTex(128, 128, (x, w, h) => {
+    const g = x.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2);
+    g.addColorStop(0, 'rgba(255,214,128,.75)');
+    g.addColorStop(.45, 'rgba(255,168,76,.35)');
+    g.addColorStop(1, 'rgba(255,140,48,0)');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+  }, false);
+  const sunShimmer = new THREE.Mesh(
+    new THREE.PlaneGeometry(210, 96),
+    new THREE.MeshBasicMaterial({ map: shimTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  sunShimmer.rotation.x = -Math.PI / 2;
+  sunShimmer.position.set(...W3(315, -18, 0.94));
+  root.add(sunShimmer);
 
   // Lacy sea-foam surf texture (matches real Boca Chica Beach photo 3121!)
   const foamTex = canvasTex(64, 256, (x, w, h) => {
@@ -635,7 +710,8 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   const scrubMats = scrubCols.map(c => std(c, .95, 0));
   const scrubGeo = new THREE.DodecahedronGeometry(1.0, 0);
   const tuftGeo = new THREE.ConeGeometry(.55, 1.45, 5);
-  for (let i = 0; i < 210; i++) {
+  const scrubCount = api.LOWMEM ? 115 : 210;
+  for (let i = 0; i < scrubCount; i++) {
     const sx = -245 + R() * 435, sy = -225 + R() * 440;
     if (sx > -78 && sx < 168 && sy > -24 && sy < 126) continue;
     if (sx > -295 && sx < -58 && sy > -140 && sy < -18) continue;
@@ -684,5 +760,5 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     root.add(gg); gulls.push(gg);
   }
 
-  return { gateBar: barPiv, ledIdle, ledWarn, surfStrips, drawMonitor, heliG, hRotor, gulls, tankerG };
+  return { gateBar: barPiv, ledIdle, ledWarn, surfStrips, drawMonitor, heliG, hRotor, gulls, tankerG, sunShimmer, masseyVents };
 }

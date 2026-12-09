@@ -886,7 +886,7 @@ const zoomRange = () => camSweeps() ? [.13, 4] : [.45, 2.4];   // (Kevin, Dec 6:
 const camSweeps = () => mode === 'ocean' && !!ocean?.onLand && !ocean.car && !ocean.vehicle && camMode !== 'first' && camMode !== 'top';   // (on foot the tilt goes all the way round: see placeCamera)
 // Like Roblox: on foot and swimming the camera stays where you put it (drag the screen to turn and tilt it, the mouse wheel zooms,
 // the ← → arrow keys turn it) and the stick or W A S D move you relative to it. In a car, a boat or on a dolphin it follows behind you.
-const camFollows = () => mode !== 'ocean' || !ocean || !!ocean.car || !!ocean.vehicle || !!ocean.ride || camMode === 'first';
+const camFollows = () => mode !== 'ocean' || !ocean || !!ocean.car || !!ocean.customDrive || !!ocean.vehicle || !!ocean.ride || camMode === 'first';
 const gameArrows = () => mode === 'ocean' && (ocean?.workout?.k === 'golf' || ocean?.workout?.k === 'pickle');
 function moveInput(){
   let x = stick.x, y = stick.y;
@@ -3808,7 +3808,7 @@ function updOcean(dt){
   else if (o.onShip){ shipWalk(o, dt); $('airChip').hidden = true; }
   else if (o.onBoat){ boatWalk(o, dt); $('airChip').hidden = true; }
   else if (o.onLand){ if (o.car || o.sleeping || o.sitting != null || o.workout || o.bison) o.tapGoal = null;
-    if (o.car) carStep(o, dt); else if (o.sleeping) sleepStep(o); else if (o.sitting != null) sitStep(o); else if (o.workout) workStep(o, dt); else if (o.bison) bisonStep(o, dt); else { const x0 = o.x, y0 = o.y; walkStep(o, dt); fenceBack(o, x0, y0); } $('airChip').hidden = true;
+    if (o.car) carStep(o, dt); else if (o.customDrive){} else if (o.sleeping) sleepStep(o); else if (o.sitting != null) sitStep(o); else if (o.workout) workStep(o, dt); else if (o.bison) bisonStep(o, dt); else { const x0 = o.x, y0 = o.y; walkStep(o, dt); fenceBack(o, x0, y0); } $('airChip').hidden = true;
     if (groundAt(o.x, o.y) < -.45){ o.onLand = false; o.tapGoal = null; o.idle = 0; o.vx *= .5; o.vy *= .5; o.blockH = o.blockShow = 0;         // walked back into the sea
       if (Math.hypot(o.x - EAGLE.x, o.y - EAGLE.y) < (EAGLE.r + 1.5)*METERS){ o.jumpY = EAGLE.top; o.jumpV = 1.5; } }         // (off the edge of Eagle Rock: fall, then splash)
     if (Math.hypot(o.x - HOUSE.x, o.y - HOUSE.y) < 118 + 40 && o.wentFar){ madeItHome(o); return; }
@@ -6834,6 +6834,11 @@ const PLACE_API = { THREE, std, canvasTex, labelTex, shrinkCanvas, bakeByMat, mu
   loadAndTeleport(P, packId, x, y, ang){ const pk = P?.packs?.find(p => p.id === packId); if (!pk) return Promise.resolve(false); return (pk.data ? Promise.resolve(pk) : loadPack(pk)).then(() => { PLACE_API.teleportLocal(P, x, y, ang); return true; }); },
   setSkyHour(h){ SKYCLOCK.hourOverride = h == null ? null : +h; SKYCLOCK.next = 0; skyClock(0); },
   setCamPitch(p){ if (p != null) camPitch = clamp(+p, -.55, .85); },
+  shake(a){ camShake = Math.max(camShake || 0, +a || 0); },
+  getMoveInput(){ return moveInput(); },
+  getHandbrake(){ return diveHeld(); },
+  setCustomDrive(st){ const o = ocean; if (!o) return; o.customDrive = st || null; if (st){ o.tapGoal = null; o.vx = o.vy = 0; camFollowOK = true; camInit = false; } },
+  syncCustomDrive(P, x, y, ang, h, speed){ const o = ocean; if (!o || !P) return; o.x = (P.X + x)/U; o.y = (P.Z - y)/U; o.ang = ang; o.gh = h; o.onLand = true; o.walking = false; o.mph = Math.abs(speed || 0)*2.23694; if (o.customDrive) o.customDrive.speed = Math.abs(speed || 0); },
   get skyHour(){ return SKYCLOCK.hourOverride; },
   get night(){ return SKYCLOCK.night || 0; },
   get time(){ return time; }, get LOWMEM(){ return LOWMEM; } };
@@ -14150,7 +14155,7 @@ function closeBooth(){ $('boothPanel').hidden = true; paused = false; graceAfter
 $('boothClose').onclick = closeBooth;
 function zapTo(b){ const o = ocean; if (typeof trackEvt === 'function') trackEvt('act_teleport'); $('boothPanel').hidden = true; if (!b.pack && b.id !== 'sf' && !b.wharf) finishDeferredNow(); let z = $('zap'); if (!z){ z = document.createElement('div'); z.id = 'zap'; document.body.appendChild(z); }
   z.style.opacity = '1'; [523, 784, 1046, 1568].forEach((f, i) => sfx(f, .1, 'triangle', .05, i*.05)); sfx(200, .5, 'sawtooth', .03, 0, 1400);
-  const go = () => setTimeout(() => { const [x, y] = landXY(b.s, b.t); o.x = x; o.y = y; o.vx = o.vy = 0; o.tapGoal = null; if (b.sea){ o.onLand = false; o.depth = .3; } else { walkRef = b.lvl && MQ.L ? MQ.L[b.lvl] + .3 : b.gz ?? 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3; o.onLand = true; } mapGuide = null; if (b.ang != null){ o.ang = camHead = b.ang; camInit = false; }
+  const go = () => setTimeout(() => { const [x, y] = landXY(b.s, b.t); o.customDrive = null; o.x = x; o.y = y; o.vx = o.vy = 0; o.tapGoal = null; if (b.sea){ o.onLand = false; o.depth = .3; } else { walkRef = b.lvl && MQ.L ? MQ.L[b.lvl] + .3 : b.gz ?? 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3; o.onLand = true; } mapGuide = null; if (b.ang != null){ o.ang = camHead = b.ang; camInit = false; }
     o.spawnedAt = performance.now(); o.spawnedMoved = false; if (o.onLand) clearSpawnSpot(o);
     spawnBeam(o.x*U, o.onLand ? landY(o) : 0, o.y*U, 'in', true);
     petSnapToPlayer(); captureLastPos(true); persist(); flushCloud(); paused = false; graceAfterPause(); setTimeout(() => { z.style.opacity = '0'; banner(`🌀 ${b.name}`, b.more); }, 120); }, 380);
@@ -23776,7 +23781,7 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
   else if (camMode === 'top' && sub > 0){ _tp.set(px, py + 6, pz + 2); _tl.set(px, py, pz - .5); }
   else if (camMode === 'top'){ _tp.set(px, 15, pz + 4.5); _tl.set(px, 0, pz - 1); }
   else if (kind === 'house'){ _tp.set(px - fx*2.6, py + 3.6, pz - fz*2.6); _tl.set(px + fx*1.2, py - .5, pz + fz*1.2); }   // inside your house: look down over the lowered walls
-  else if (kind === 'car'){ const sp = clamp(Math.hypot(ocean.car.vx, ocean.car.vy)/CAR.top, 0, 1), [d, h] = boom(6.3 + sp*1.8, 2.3 + sp*.4);   // driving: a chase camera that swings round behind the car
+  else if (kind === 'car'){ const sp = clamp((ocean.car ? Math.hypot(ocean.car.vx, ocean.car.vy) : (ocean.customDrive?.speed || 0))/CAR.top, 0, 1), [d, h] = boom(6.3 + sp*1.8, 2.3 + sp*.4);   // driving: a chase camera that swings round behind the car
     _tp.set(px - fx*d, py + h, pz - fz*d); _tl.set(px + fx*4, py + .5, pz + fz*4); }
   else if (kind === 'vehicle'){ const [d, h] = VEH[ocean.vehicle].cam; _tp.set(px - fx*d, Math.max(floorY, py + h), pz - fz*d); _tl.set(px + fx*3.2, py + .3, pz + fz*3.2); }
   else if (kind === 'ocean' && camAir > 1){ const d = 4.8 + camAir*.35, h = 2.4 + camAir*.2;   // leaping high: pull back so the whole jump stays on screen
@@ -24021,9 +24026,9 @@ function render3D(dt){
     amesLook(m, ocean); drawVehicle(ocean, dt, wy); drawGadgets(ocean, px, m.position.y, pz); drawTreat(ocean, m); setMuscle(m, muscleNow()); humanSync(m); setTattoo(m, save.tattoo);
     if (myPlayerTag) myPlayerTag.visible = false;
     if (!(ocean.hugT > time) && !((treat || ocean.workout || save.pet) && time - heartsAt < 2.6)) hideHearts(); if (bells && !ocean.workout) bells.visible = false; if (golfVis && ocean.workout?.k !== 'golf') golfVis.ball.visible = golfVis.line.visible = golfVis.club.visible = false; followSun(oceanSun, px, pz); updSpray(dt, wy); stepBeams(dt);
-    fpPitch = ocean.workout?.key === 'swing' && PARK_ANIM.swing ? PARK_ANIM.swing.pivot.rotation.z*.9 - .05 : ocean.workout?.pitch ? ocean.workout.pitch*.85 - .05 : ocean.onLand ? -.05 : (ocean.pitch || 0);   /* (on the Seaside Swing you tip back and forth with the bench) */ fpEye = ocean.car ? .55 : ocean.workout?.k === 'wheel' || ocean.workout?.k === 'coaster' || KID_RIDES[ocean.workout?.key] ? .25 : ocean.onLand ? 1.05 : .1; m.visible = camMode !== 'first' && !VEH[ocean.vehicle]?.hide && !ocean.car; updateGearLook(m, (!!ocean.onLand || !!ocean.landJump) && !ocean.onShip && !ocean.onBoat);   /* (a jump on land keeps your clothes on) */ updDiveLight(ocean.wIn ? 1 : Math.max(OC.dark, 1 - Math.exp(-dep/7)));   // how dark it is around you, 0 to 1
+    fpPitch = ocean.workout?.key === 'swing' && PARK_ANIM.swing ? PARK_ANIM.swing.pivot.rotation.z*.9 - .05 : ocean.workout?.pitch ? ocean.workout.pitch*.85 - .05 : ocean.onLand ? -.05 : (ocean.pitch || 0);   /* (on the Seaside Swing you tip back and forth with the bench) */ fpEye = ocean.car || ocean.customDrive ? .55 : ocean.workout?.k === 'wheel' || ocean.workout?.k === 'coaster' || KID_RIDES[ocean.workout?.key] ? .25 : ocean.onLand ? 1.05 : .1; m.visible = camMode !== 'first' && !VEH[ocean.vehicle]?.hide && !ocean.car && !ocean.customDrive; updateGearLook(m, (!!ocean.onLand || !!ocean.landJump) && !ocean.onShip && !ocean.onBoat);   /* (a jump on land keeps your clothes on) */ updDiveLight(ocean.wIn ? 1 : Math.max(OC.dark, 1 - Math.exp(-dep/7)));   // how dark it is around you, 0 to 1
     houseLook(ocean, dt); casinoLook(ocean, dt); houseItems(ocean, dt); camAir = ocean.onLand ? 0 : Math.min(12, Math.max(0, (ocean.jumpY || 0) - Math.max(0, groundAt(ocean.x, ocean.y)))); rideCamStep(dt);   // (camAir: height above the ground under you, not above the sea: flying from the Promenade, 25 m up, put the camera 18 m back)
-    placeCamera(px, ocean.car ? ocean.car.h + .6 : ocean.onLand ? (ocean.workout?.py != null ? ocean.workout.py + .6 : ocean.workout?.sy != null ? ocean.workout.sy + .6 : landY(ocean) + .6 + (ocean.climb?.h || 0)) : ocean.landJump ? (ocean.jumpY || 0) + .6 : wy*.5*(1 - sub) - dep + (ocean.jumpY || 0)*(ocean.jetOn || ocean.glide || ocean.flew ? 1 : .85), pz,   /* the camera rises with monkey bars, swings, slides, land jumps and leaps (all the way when flying or jumping on hills) */ ocean.ang, dt, mode === 'title' || mode === 'choose' ? 'title' : ocean.car ? 'car' : ocean.onShip || ocean.onBoat ? 'ship' : ocean.vehicle ? 'vehicle' : ocean.onLand && (ocean.inHouse || ocean.inCasino) ? 'house' : 'ocean', ocean.onLand || ocean.landJump ? 0 : sub, floorY(ocean.x, ocean.y) + .4); if (ocean.onLand) camOutOfBlocks(px, landY(ocean), pz); if (building) buildCamera();
+    placeCamera(px, ocean.car ? ocean.car.h + .6 : ocean.onLand ? (ocean.workout?.py != null ? ocean.workout.py + .6 : ocean.workout?.sy != null ? ocean.workout.sy + .6 : landY(ocean) + .6 + (ocean.climb?.h || 0)) : ocean.landJump ? (ocean.jumpY || 0) + .6 : wy*.5*(1 - sub) - dep + (ocean.jumpY || 0)*(ocean.jetOn || ocean.glide || ocean.flew ? 1 : .85), pz,   /* the camera rises with monkey bars, swings, slides, land jumps and leaps (all the way when flying or jumping on hills) */ ocean.ang, dt, mode === 'title' || mode === 'choose' ? 'title' : (ocean.car || ocean.customDrive) ? 'car' : ocean.onShip || ocean.onBoat ? 'ship' : ocean.vehicle ? 'vehicle' : ocean.onLand && (ocean.inHouse || ocean.inCasino) ? 'house' : 'ocean', ocean.onLand || ocean.landJump ? 0 : sub, floorY(ocean.x, ocean.y) + .4); if (ocean.onLand) camOutOfBlocks(px, landY(ocean), pz); if (building) buildCamera();
     const cUnder = camera.position.y < waveH(camera.position.x, camera.position.z, OC.amp, 1) - .02;
     WATERU.under.value = cUnder ? 1 : 0; WATERU.tint.value.copy(OC.deep).lerp(OC.sh, .45).multiplyScalar(.9); WATERU.k.value = [.11, .22, .16, .11, .26, .15, .5][ocean.zone] || .15;
     underwaterLook(oceanScene, [oceanWater], cUnder, tmpC2.copy(OC.deep).lerp(OC.sh, .35).multiplyScalar(Math.exp(-dep*.09)*(ocean.wIn ? .45 : 1)), (OC.dark > .5 ? .14 : .075)*(hasGear('snorkel') ? .65 : 1), OC.fog, lerp(.0105, .0034, landFogK = lerp(landFogK, smooth(-80, 25, -coastS(ocean.x, ocean.y)*U), Math.min(1, dt*1.5)))*(1 + superK()*1.5)/(1 + (Math.max(0, camera.position.y - Math.max(0, landH(...landST(camera.position.x/U, camera.position.z/U))) - 6)/16)**1.6));   /* (the haze thins the higher you are: from the top of the Pacific Wheel or a rooftop you see the whole skyline) */   // (thinner over the land, so you can see down the streets)

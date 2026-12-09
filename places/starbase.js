@@ -47,7 +47,10 @@ const S = {
   nightBeams: [],
   padNightLight: null,
   signLight: null,
+  padBFire: null,
+  padBLight: null,
   padBVents: [],
+  padBTestT: 0,
   beacons: [],
   ventPuffs: [],
   shipVents: [],
@@ -168,16 +171,32 @@ function jumpToSpot(idx) {
 
 function mountHud(api) {
   if (S.hud) return;
+  // Responsive mobile-first CSS so Starbase HUD + Webcast telemetry look crisp on iPhone (390 px X links!) & Desktop!
+  if (!document.getElementById('starbaseHudStyle')) {
+    const st = document.createElement('style');
+    st.id = 'starbaseHudStyle';
+    st.textContent = `
+      #starbaseHud{box-sizing:border-box;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:26;display:none;align-items:center;gap:6px;flex-wrap:nowrap;justify-content:center;padding:7px 10px;border-radius:18px;background:rgba(7,16,28,.92);border:1.5px solid rgba(46,242,255,.55);box-shadow:0 8px 28px rgba(0,0,0,.45);color:#eef8ff;font:800 13px Nunito,sans-serif;max-width:calc(100vw - 20px)}
+      #starbaseHud button{cursor:pointer;white-space:nowrap;font-family:Nunito,sans-serif}
+      #sbWebcast{position:fixed;right:14px;top:68px;z-index:25;display:none;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:rgba(6,14,24,.88);border:1px solid rgba(56,189,248,.45);box-shadow:0 6px 22px rgba(0,0,0,.4);color:#e2f4ff;font:800 11px Nunito,sans-serif;pointer-events:none}
+      @media (max-width: 720px){
+        #starbaseHud{bottom:154px;flex-wrap:wrap;gap:4px;padding:6px 8px;border-radius:14px;font-size:11px;width:calc(100vw - 16px);max-width:374px}
+        #starbaseHud #sbMissionTxt{width:100%;text-align:center;font-size:11px;padding:2px 6px}
+        #starbaseHud button{padding:5px 8px !important;font-size:11px !important;border-radius:9px !important}
+        #sbWebcast{top:62px;bottom:auto;right:8px;padding:5px 8px;gap:6px;transform:scale(.82);transform-origin:top right}
+      }
+    `;
+    document.head.appendChild(st);
+  }
   const bar = document.createElement('div');
   bar.id = 'starbaseHud';
-  bar.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:26;display:none;align-items:center;gap:6px;flex-wrap:nowrap;justify-content:center;padding:7px 10px;border-radius:18px;background:rgba(7,16,28,.92);border:1.5px solid rgba(46,242,255,.55);box-shadow:0 8px 28px rgba(0,0,0,.45);color:#eef8ff;font:800 13px Nunito,sans-serif;max-width:calc(100vw - 20px)';
   bar.innerHTML = `
     <span id="sbMissionTxt" style="padding:4px 8px;border-radius:10px;background:rgba(46,242,255,.12);color:#8ff6ff;letter-spacing:.02em;white-space:nowrap">🚀 PAD READY · L</span>
-    <button id="sbLaunchBtn" type="button" style="border:0;border-radius:12px;padding:7px 12px;background:linear-gradient(135deg,#ff6f28,#ff3b30);color:#fff;font:900 13px Nunito,sans-serif;cursor:pointer;white-space:nowrap;box-shadow:0 3px 12px rgba(255,65,45,.45)">🚀 Launch &amp; Catch</button>
-    <button id="sbDriveBtn" type="button" style="border:1px solid rgba(46,242,255,.4);border-radius:12px;padding:7px 10px;background:rgba(46,242,255,.14);color:#d8fbff;font:800 13px Nunito,sans-serif;cursor:pointer;white-space:nowrap">🚗 Cybertruck</button>
-    <button id="sbSpotBtn" type="button" style="border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:7px 10px;background:rgba(255,255,255,.1);color:#fff;font:800 13px Nunito,sans-serif;cursor:pointer;white-space:nowrap">📍 Sign</button>
-    <button id="sbCamBtn" type="button" style="border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:7px 10px;background:rgba(255,255,255,.1);color:#fff;font:800 13px Nunito,sans-serif;cursor:pointer;white-space:nowrap">📷 Tower</button>
-    <button id="sbSkyBtn" type="button" style="border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:7px 10px;background:rgba(255,255,255,.1);color:#fff;font:800 13px Nunito,sans-serif;cursor:pointer;white-space:nowrap">🌅 Sunset</button>
+    <button id="sbLaunchBtn" type="button" style="border:0;border-radius:12px;padding:7px 12px;background:linear-gradient(135deg,#ff6f28,#ff3b30);color:#fff;font:900 13px Nunito,sans-serif;box-shadow:0 3px 12px rgba(255,65,45,.45)">🚀 Launch &amp; Catch</button>
+    <button id="sbDriveBtn" type="button" style="border:1px solid rgba(46,242,255,.4);border-radius:12px;padding:7px 10px;background:rgba(46,242,255,.14);color:#d8fbff;font:800 13px Nunito,sans-serif">🚗 Cybertruck</button>
+    <button id="sbSpotBtn" type="button" style="border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:7px 10px;background:rgba(255,255,255,.1);color:#fff;font:800 13px Nunito,sans-serif">📍 Sign</button>
+    <button id="sbCamBtn" type="button" style="border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:7px 10px;background:rgba(255,255,255,.1);color:#fff;font:800 13px Nunito,sans-serif">📷 Tower</button>
+    <button id="sbSkyBtn" type="button" style="border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:7px 10px;background:rgba(255,255,255,.1);color:#fff;font:800 13px Nunito,sans-serif">🌅 Sunset</button>
   `;
   document.body.appendChild(bar);
   S.hud = bar;
@@ -213,7 +232,6 @@ function mountHud(api) {
   // Live SpaceX Webcast-style 33-Raptor Engine Ring + LOX/CH4 Propellant Telemetry Overlay!
   const wc = document.createElement('div');
   wc.id = 'sbWebcast';
-  wc.style.cssText = 'position:fixed;right:14px;top:68px;z-index:25;display:none;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:rgba(6,14,24,.88);border:1px solid rgba(56,189,248,.45);box-shadow:0 6px 22px rgba(0,0,0,.4);color:#e2f4ff;font:800 11px Nunito,sans-serif;pointer-events:none';
   let dotsSvg = '';
   // 3 center + 10 inner + 20 outer Raptor engine ring!
   for (let i = 0; i < 3; i++) {
@@ -470,13 +488,26 @@ export function step(dt, api) {
     sv.scale.set(sc * 1.45, sc * .78, 1);
     sv.material.opacity = (u < .15 ? u / .15 : 1 - u) * .46;
   }
-  // Ambient cryo proof-test boil-off plumes wafting from Booster B15 on Pad B!
+  // Ambient cryo proof-test boil-off plumes + Periodic 5-Second Pad B Booster B15 Static Fire Test!
   for (const pv of S.padBVents) {
     const u = (tNow * .32 + pv.userData.ph) % 1;
     pv.position.set(4.6 + u * 16, pv.userData.y0 + u * 3.5, Math.sin(u * 5 + pv.userData.ph * 8) * 1.0);
     const sc = 2.4 + u * 7.2;
     pv.scale.set(sc * 1.4, sc * .75, 1);
     pv.material.opacity = (u < .15 ? u / .15 : 1 - u) * .42;
+  }
+  if (S.padBFire && S.padBLight) {
+    // Periodic 5-second Pad B Static Fire every 48 s while Pad A is idle!
+    const cyc = tNow % 48;
+    const sfOn = S.phase === 'idle' && cyc > 18 && cyc < 23;
+    S.padBFire.visible = sfOn;
+    if (sfOn) {
+      const fl = .88 + Math.sin(tNow * 38) * .15;
+      S.padBFire.scale.set(fl, .9 + fl * .12, fl);
+      S.padBLight.intensity = 1400 * fl;
+    } else {
+      S.padBLight.intensity = 0;
+    }
   }
 
   // Range Safety Patrol Helicopter orbiting smoothly along Boca Chica Beach & Pad B airspace!

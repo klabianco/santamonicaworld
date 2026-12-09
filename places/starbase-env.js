@@ -271,12 +271,19 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     }
     root.add(fg);
   }
-  // Concrete jersey barriers lining the Orbital Launch Site entrance shoulder
+  // Concrete jersey barriers + steel highway guardrails lining the Orbital Launch Site causeway!
   for (let i = 0; i < 10; i++) {
     const jb = new THREE.Mesh(new THREE.BoxGeometry(3.2, .95, .65), mats.concreteMat);
     jb.position.set(...P(-62 + i * 3.8, -56 + i * .92, .47));
     jb.rotation.y = .24;
     root.add(jb);
+  }
+  // Corrugated galvanized steel Highway 4 roadside guardrails on south causeway shoulder
+  const grRail = new THREE.Mesh(new THREE.BoxGeometry(88, .32, .12), mats.steelMat);
+  grRail.position.set(...P(42, -59, .78)); grRail.rotation.y = .24; root.add(grRail);
+  for (let i = 0; i < 15; i++) {
+    const gp = new THREE.Mesh(new THREE.BoxGeometry(.1, .88, .12), mats.darkSteel);
+    gp.position.set(...P(0 + i * 6.0, -69 + i * 1.44, .44)); root.add(gp);
   }
 
   // Launch Hazard Roadblock Gate & Flashing Amber LED Board along Highway 4
@@ -338,6 +345,18 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
   }
   const sol = new THREE.Mesh(new THREE.BoxGeometry(1.1, .6, .7), mats.darkGlass);
   sol.position.set(4.2, .3, .4); sol.rotation.x = -.4; mediaG.add(sol);
+  // Stylized Launch-Day SpaceX/NSF Photographers & Spectators watching Pad A (grounds 1:1 human scale!)
+  const specCols = [0x1e3a5f, 0x991b1b, 0x374151, 0x0f766e];
+  const skinMat = std(0xd4a373, .85, 0);
+  for (const [sx, sz, col] of [[-2.4, .85, specCols[0]], [-.1, .35, specCols[1]], [2.2, 1.05, specCols[2]], [5.4, .6, specCols[3]]]) {
+    const spG = new THREE.Group();
+    spG.position.set(sx, 0, sz);
+    const legs = new THREE.Mesh(new THREE.CylinderGeometry(.15, .17, .85, 8), mats.darkSteel); legs.position.y = .42; spG.add(legs);
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(.21, .17, .62, 8), std(col, .85, 0)); torso.position.y = 1.15; spG.add(torso);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(.14, 8, 6), skinMat); head.position.y = 1.60; spG.add(head);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(.15, .15, .07, 8), mats.blackMat); cap.position.y = 1.69; spG.add(cap);
+    mediaG.add(spG);
+  }
   root.add(mediaG);
 
   // Walkable Open-Air SpaceX Starbase Viewing & Telemetry Deck right beside Highway 4 (-106, -124)!

@@ -307,10 +307,32 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
   deckB.position.y = 16.2; padBG.add(deckB);
   const padBDeck = new THREE.Mesh(new THREE.BoxGeometry(26, 1.4, 24), mats.towerSteel);
   padBDeck.position.set(0, 16.5, 0); padBG.add(padBDeck);
-  // Real Dual-Pad 2026 Starbase: Super Heavy Booster B15 standing on Pad B undergoing cryogenic proof testing!
+  // Real Dual-Pad 2026 Starbase: Super Heavy Booster B15 standing on Pad B undergoing live cryo & static-fire testing!
   const boosterB = buildSuperHeavy(THREE, mats.steelMat, mats.darkSteel, mats.blackMat, true);
   boosterB.position.y = 17.2;
   padBG.add(boosterB);
+  // Pad B horizontal flame-trench static-fire blast jet + volumetric steam + dynamic orange light!
+  const padBFire = new THREE.Group();
+  const pbJetMat = new THREE.MeshBasicMaterial({ color: 0xffa63a, transparent: true, opacity: .82, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+  for (const sgn of [-1, 1]) {
+    const jc = new THREE.Mesh(new THREE.ConeGeometry(4.8, 36, 12, 1, true), pbJetMat);
+    jc.rotation.z = sgn * Math.PI / 2;
+    jc.position.set(sgn * 20, 6.2, 0);
+    padBFire.add(jc);
+  }
+  const pbSteamMat = new THREE.SpriteMaterial({ map: cloudTex, color: 0xffe4c4, transparent: true, opacity: .6, depthWrite: false });
+  for (let i = 0; i < 12; i++) {
+    const sp = new THREE.Sprite(pbSteamMat);
+    const sgn = i % 2 ? 1 : -1;
+    sp.position.set(sgn * (14 + (i % 6) * 5.5), 6.5 + (i % 3) * 3.5, ((i % 3) - 1) * 5.5);
+    sp.scale.set(22, 15, 1);
+    padBFire.add(sp);
+  }
+  padBFire.visible = false;
+  padBG.add(padBFire);
+  const padBLight = new THREE.PointLight(0xff8c28, 0, 220, 1.4);
+  padBLight.position.set(0, 12, 0); padBG.add(padBLight);
+
   const padBVents = [];
   for (let i = 0; i < 6; i++) {
     const pv = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: 0xf4fbff, transparent: true, opacity: .45, depthWrite: false }));
@@ -673,6 +695,8 @@ export function buildCampus(pk, root, W3, api, mats, Z0) {
     nightBeams,
     padNightLight,
     signLight,
+    padBFire,
+    padBLight,
     padBVents,
     ventPuffs,
     shipVents,

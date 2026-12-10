@@ -4477,6 +4477,33 @@ export function buildVeniceLib(g, P3){ const grp = new THREE.Group(), M = {}, ma
     const lb = labelTex('LOS ANGELES PUBLIC LIBRARY', '#c89a8a', '#4a2a24', 1024, 110, 64); for (const k of [1, -1]){ const pl = new THREE.Mesh(new THREE.PlaneGeometry(3.4, .36), new THREE.MeshBasicMaterial({ map: lb })); pl.position.set(...P3(s + k*.41, t, G + 1.0)); pl.lookAt(new THREE.Vector3(...P3(s + k*10, t, G + 1.0))); grp.add(pl); } }
   g.add(grp); mergeStatic(grp); }
 
+/* The old Venice Branch Library (610 California Ave, Venice; 1930, National Register; now the Vera Davis McClendon Youth and Family
+   Center), from the Commons photo "Venice Branch Library (Vera Davis McClendon Youth and Family Center).JPG" (May 2008): white-painted
+   brick, a low red tile roof with its edge showing, a tall tan cast-stone door surround with a scrolled top and a crest, a wood door with
+   leaded side panes, "VERA DAVIS McCLENDON" on the lintel, tall windows, a ramp with pipe rails up to the door. OSM's box is skipped
+   (CAMOB). (Guesses: the door is mid-way along California Ave, the window count, the sides and back) */
+export function buildVeraDavis(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const S0 = 1101.6, S1 = 1134.0, T0 = 3492.8, T1 = 3519.8, G = landH(1118, 3490) - .05, H = 5.6, TAN = 0xcdb48a, sc = (S0 + S1)/2;
+  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const brick = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#f1ede4'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(150,140,125,.18)'; for (let y = 0; y < h; y += 8){ x.fillRect(0, y, w, 1); for (let k = 0; k < 3; k++) x.fillRect(((y/8) % 2)*11 + k*22, y, 1, 8); } });
+  { const t = brick.clone(); t.needsUpdate = true; t.repeat.set(16, 3); const m = new THREE.MeshStandardMaterial({ map: t, roughness: .95 }); bx(S0, S1, T0, T1, -.5, H, 0, m); }
+  bx(S0 - .1, S1 + .1, T0 - .1, T1 + .1, -.5, .6, 0xd9d3c6);
+  { const ge = new THREE.ConeGeometry(Math.SQRT1_2, 2.2, 4, 1); ge.rotateY(Math.PI/4); ge.scale(S1 - S0 + 1.2, 1, T1 - T0 + 1.2); const me = new THREE.Mesh(ge, mat(0x9e4e38, .8)); me.position.set(...P3(sc, (T0 + T1)/2, G + H + 1.1)); grp.add(me); }
+  bx(S0 - .6, S1 + .6, T0 - .6, T1 + .6, H - .15, H + .05, 0xb4553a);
+  // tall windows on the California Ave front and the sides
+  const gl = mat(0x34414a, .3, .2);
+  for (const s of [S0 + 3, S0 + 7, S0 + 11, S1 - 11, S1 - 7, S1 - 3]){ bx(s - .9, s + .9, T0 - .08, T0, 1.4, 4.5, 0, gl); bx(s - 1, s + 1, T0 - .14, T0, 1.25, 1.4, 0xe4ddcf); bx(s - .03, s + .03, T0 - .12, T0, 1.4, 4.5, 0xf4f1ea); bx(s - .9, s + .9, T0 - .12, T0, 3.4, 3.48, 0xf4f1ea); }
+  for (const s of [S0, S1]) for (let t = T0 + 4; t < T1 - 2; t += 4.6) bx(s - .05, s + .05, t - .8, t + .8, 1.4, 4.4, 0, gl);
+  // the cast-stone door surround, the door, the name, the crest
+  bx(sc - 2.3, sc + 2.3, T0 - .5, T0, .6, 5.2, TAN); bx(sc - 1.6, sc + 1.6, T0 - .55, T0 - .45, 5.2, 6.1, TAN); bx(sc - 2.6, sc + 2.6, T0 - .7, T0 - .3, 3.55, 3.85, 0xbfa57a);
+  bx(sc - 1.1, sc + 1.1, T0 - .56, T0 - .5, .6, 3.3, 0x7a5a3a); for (const k of [-1, 1]) bx(sc + k*.55 - .3, sc + k*.55 + .3, T0 - .6, T0 - .56, 1.4, 2.9, 0x3b4248);
+  { const pl = new THREE.Mesh(new THREE.PlaneGeometry(4.2, .3), new THREE.MeshBasicMaterial({ map: labelTex('VERA DAVIS McCLENDON', '#cdb48a', '#4a3a24', 1024, 74, 52) })); pl.position.set(...P3(sc, T0 - .72, G + 3.7)); pl.lookAt(new THREE.Vector3(...P3(sc, T0 - 10, G + 3.7))); grp.add(pl); }
+  bx(sc - .7, sc + .7, T0 - .58, T0 - .52, 4.2, 5.4, 0x8f7652);
+  // the ramp and steps with pipe rails
+  bx(sc - 2.2, sc + 2.2, T0 - 2.5, T0 - .5, 0, .6, 0xc9c4b8); const rl = mat(0x9a8a6a, .5, .4);
+  for (const k of [-1, 1]){ bx(sc + k*2.2 - .04, sc + k*2.2 + .04, T0 - 6, T0 - .5, 1.3, 1.38, 0, rl); for (const t of [T0 - 6, T0 - 3.5, T0 - 1]) bx(sc + k*2.2 - .04, sc + k*2.2 + .04, t - .04, t + .04, 0, 1.35, 0, rl); }
+  g.add(grp); mergeStatic(grp); }
+
 /* The middle of Windward Circle, Venice (OSM's "Abbott Kinney Circle", the old lagoon), from the Commons photo "Kinney Plaza in Venice, Los
    Angeles, California, US": a ring of short black bollards with yellow cone tops round the lawn, and in the middle a dark bronze figure on a
    plain concrete plinth. (Guesses: the figure's shape (LAist has described a torso on a plinth here; I couldn't confirm what stands there

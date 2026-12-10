@@ -3683,6 +3683,45 @@ export function buildColoradoCourt(g, P3){ const grp = new THREE.Group(), M = {}
   for (const [s, t, h] of [[S0 - 3, T0 + 6, 13], [S0 - 3, T0 + 27, 15], [S0 - 3, T1 - 4, 12], [S0 + 10, T0 - 3.2, 14]]){ const p = palm(h); p.position.set(...P3(s, t, landH(s, t))); grp.add(p); }
   g.add(grp); mergeStatic(grp); }
 
+/* The Huntley (1111 2nd St, between Wilshire and California; 1965, 18 storeys, the Penthouse restaurant on top), from the Commons photos
+   "Santa Monica, Ocean Avenue 02/03 - Wilshire intersection" and "Santa Monica Beach 24 - Cliffs": a cream slab, its long sides cut into
+   bays by cream pilasters with grey window panels between, a darker glass top floor under a cornice, a tall cream shaft on the west end
+   rising above the roof with a cap and a crest, narrow solid strips with small windows beside it. OSM's 55 m box is skipped (CAMOB).
+   (Guesses: the shaft sits mid-way along the west end, the bay count, the lobby, the back; the outside glass lift isn't built) */
+export function buildHuntley(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const S0 = 544.8, S1 = 589.4, T0 = -993.6, T1 = -970.6, G = landH(560, -968) - .05, H = 51, CR = 0xe6dcc6, FL = 2.75, Tm = (T0 + T1)/2;
+  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const plane = (m, w, h, s, t, y, ns, nt) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(...P3(s, t, G + y)); me.lookAt(new THREE.Vector3(...P3(s + ns*10, t + nt*10, G + y))); grp.add(me); return me; };
+  const panel = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#a7aaa8'; x.fillRect(0, 0, w, h); x.fillStyle = '#2c363c'; x.fillRect(10, 26, 108, 62); x.fillStyle = '#4a5860'; x.fillRect(12, 28, 50, 58); x.fillStyle = '#bfc1bd'; x.fillRect(62, 26, 4, 62); x.fillRect(8, 88, 112, 5); });
+  const small = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#e6dcc6'; x.fillRect(0, 0, w, h); x.fillStyle = '#39434a'; x.fillRect(22, 18, 20, 26); x.fillStyle = '#f2ead8'; x.fillRect(20, 44, 24, 4); });
+  const tex = (src, w, h, mw, mh, rough = .85) => { const t = src.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, Math.round(w/mw)), Math.max(1, Math.round(h/mh))); return new THREE.MeshStandardMaterial({ map: t, roughness: rough }); };
+  const glass = mat(0x27323a, .2, .4), dark = mat(0x3a4248, .4, .3);
+  // the slab
+  bx(S0 + 2, S1, T0, T1, -1, H, CR);
+  const y0 = 2 * FL + .9, yT = H - FL - 1;
+  // the long sides (Wilshire-ward south, California-ward north) and the east end: grey panels between cream pilasters
+  for (const [t, n] of [[T1, 1], [T0, -1]]){ const a = S0 + 7, b = S1 - 1.5, L = b - a; plane(tex(panel, L, yT - y0, 3.3, FL), L, yT - y0, (a + b)/2, t + n*.03, (y0 + yT)/2, 0, n);
+    plane(tex(small, 5, yT - y0, 2.5, FL), 5, yT - y0, S0 + 4.5, t + n*.03, (y0 + yT)/2, 0, n);
+    for (let k = 0; k <= 4; k++){ const s = a + k*L/4; bx(s - .45, s + .45, t - (n < 0 ? .45 : 0), t + (n > 0 ? .45 : 0), y0 - .5, yT + .2, CR); } }
+  { const L = T1 - T0 - 3; plane(tex(panel, L, yT - y0, 3.3, FL), L, yT - y0, S1 + .04, Tm, (y0 + yT)/2, 1, 0); for (const t of [T0 + 1.5, Tm, T1 - 1.5]) bx(S1, S1 + .45, t - .45, t + .45, y0 - .5, yT + .2, CR); }
+  // the dark glass top floor (the Penthouse) under a cornice, and the rooftop plant
+  bx(S0 + 2.1, S1 + .1, T0 - .1, T1 + .1, yT + .3, H - .9, 0, glass);
+  bx(S0 + 1.6, S1 + .6, T0 - .6, T1 + .6, H - .9, H + .2, 0xf0e8d6); bx(S0 + 2, S1, T0, T1, H + .2, H + .9, 0xd8cfba);
+  bx(S0 + 16, S0 + 30, Tm - 5, Tm + 4, H + .9, H + 3.4, 0xcfc8b6);
+  // the west end: narrow strips with small windows either side of the tall shaft
+  for (const [c, d] of [[T0, Tm - 3.2], [Tm + 3.2, T1]]) plane(tex(small, d - c, yT - y0, 2.6, FL), d - c, yT - y0, S0 + 1.97, (c + d)/2, (y0 + yT)/2, -1, 0);
+  bx(S0 - .6, S0 + 2.2, Tm - 3.2, Tm + 3.2, -1, H + 4.6, CR); bx(S0 - .72, S0 - .58, Tm - .6, Tm + .6, y0, H - 1, 0, dark);
+  bx(S0 - 1.1, S0 + 2.6, Tm - 3.7, Tm + 3.7, H + 4.6, H + 5.5, 0xf0e8d6); bx(S0 - .4, S0 + 2, Tm - 3, Tm + 3, H + 5.5, H + 6.2, CR);
+  { const crest = canvasTex(128, 128, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#c8b48a'; x.beginPath(); x.moveTo(24, 14); x.lineTo(104, 14); x.lineTo(104, 70); x.quadraticCurveTo(104, 110, 64, 120); x.quadraticCurveTo(24, 110, 24, 70); x.closePath(); x.fill();
+      x.strokeStyle = '#8c774e'; x.lineWidth = 5; x.stroke(); x.fillStyle = '#8c774e'; x.font = 'bold 54px serif'; x.textAlign = 'center'; x.fillText('H', 64, 84); }, true, true);
+    const cm = new THREE.MeshStandardMaterial({ map: crest, transparent: true, alphaTest: .5, roughness: .7 }); plane(cm, 3.6, 3.6, S0 - .64, Tm, H + 2.4, -1, 0); plane(cm, 3.6, 3.6, (S0 + 1.1), Tm - 3.24, H + 2.4, 0, -1); plane(cm, 3.6, 3.6, (S0 + 1.1), Tm + 3.24, H + 2.4, 0, 1); }
+  // the two-storey base: lobby glass behind cream piers either side of the shaft, a canopy out over the 2nd St sidewalk
+  for (const [c, d] of [[T0 + 1, Tm - 3.4], [Tm + 3.4, T1 - 1]]){ bx(S0 + 1.94, S0 + 1.98, c, d, .2, 2 * FL + .4, 0, glass); for (const t of [c, (c + d)/2, d]) bx(S0 + 1.5, S0 + 2, t - .3, t + .3, 0, 2 * FL + .9, CR); }
+  bx(S0 - 5, S0 - .6, Tm - 6, Tm + 6, 3.1, 3.4, 0xf2ecdf); for (const t of [Tm - 5.6, Tm + 5.6]) bx(S0 - 4.8, S0 - 4.6, t - .1, t + .1, 0, 3.1, 0, dark);
+  plane(tex(small, T1 - T0, 2 * FL, 3, FL), T1 - T0, 2 * FL, S1 + .03, Tm, FL + .3, 1, 0);
+  for (const [t, n] of [[T1, 1], [T0, -1]]) plane(tex(small, S1 - S0 - 4, 2 * FL, 3, FL), S1 - S0 - 4, 2 * FL, (S0 + S1)/2 + 1, t + n*.03, FL + .3, 0, n);
+  g.add(grp); mergeStatic(grp); }
+
 /* The Sovereign (205 Washington Ave at 2nd St; Kurt Meyer-Radon, 1928; National Register), from the Commons photo "Sovereign Hotel, Santa Monica
    edit1.jpg" and Wikipedia: five storeys of white Spanish Colonial Revival stucco round a court, the tall corner tower with a red tile hip roof
    and the red "The Sovereign" sign on top, gabled wings with tile edges, a stack of arched loggias on the Washington side, iron balconies,

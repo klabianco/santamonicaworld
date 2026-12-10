@@ -3636,6 +3636,41 @@ export function buildEdgemar(g, P3){ const grp = new THREE.Group(), M = {}, mat 
     for (const k of [-1, 1]){ const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.6, .62), new THREE.MeshBasicMaterial({ map: labelTex('EDGEMAR', '#7d8285', '#1d1f22', 1024, 138, 110) })); sg.position.copy(p.position); sg.quaternion.copy(p.quaternion); sg.rotateZ(Math.PI/2); sg.rotateY(k > 0 ? 0 : Math.PI); sg.translateZ(k > 0 ? .36 : .36); grp.add(sg); } addSolid(s, t, .7); }
   g.add(grp); mergeStatic(grp); }
 
+/* The Art Deco commercial building at 301-309 Wilshire Blvd (NE corner of 3rd St, 1930; Santa Monica Landmark), from the Commons photos
+   "301-309 Wilshire Boulevard, Santa Monica 01" and details 01-03 (March 2025): a long band of cast cream relief panels (lattice and sunburst
+   patterns) between sage-green pilasters, a green zigzag coping along the top, a clerestory of small windows under the panels, a sign band and
+   storefronts below, a taller green pylon at the corner and another where the two parts meet, a blank wall up 3rd St. The two OSM boxes
+   (1936/1937) are skipped (CAMOB). (Guesses: the heights, the bay count, the back; the corner's door) */
+export function buildWil301(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const SA = 664.2, SB = 711.4, TN = -877.6, TW = -845.8, G = landH(SA + 2, TW - 2) - .05, CR = 0xeadfc8, GN = 0x7f988c, H = 7.3;
+  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const plane = (m, w, h, s, t, y, ns, nt) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(...P3(s, t, G + y)); me.lookAt(new THREE.Vector3(...P3(s + ns*10, t + nt*10, G + y))); grp.add(me); return me; };
+  const relief = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#ece2cc'; x.fillRect(0, 0, w, h); x.strokeStyle = '#bfb196'; x.lineWidth = 3;
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++){ const cx = 16 + i*32, cy = 14 + j*24; x.beginPath(); x.moveTo(cx, cy - 8); x.lineTo(cx + 7, cy); x.lineTo(cx, cy + 8); x.lineTo(cx - 7, cy); x.closePath(); x.stroke(); }
+    for (let r = 10; r < 40; r += 8){ x.beginPath(); x.arc(w/2, h, r + 20, Math.PI, 0); x.stroke(); } x.fillStyle = 'rgba(120,105,80,.18)'; x.fillRect(0, 0, 4, h); x.fillRect(w - 4, 0, 4, h); });
+  const zig = canvasTex(64, 32, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#7f988c'; x.beginPath(); x.moveTo(0, h); x.lineTo(0, 12); x.lineTo(w*.25, 2); x.lineTo(w*.5, 12); x.lineTo(w*.75, 2); x.lineTo(w, 12); x.lineTo(w, h); x.closePath(); x.fill(); }, true, true);
+  const glass = mat(0x2c3a42, .25, .3);
+  // the body
+  bx(SA, 680.6, TN, TW, -1, H, CR); bx(680.2, SB, -874.4, TW, -1, H, CR);
+  // a facade run: storefronts (or blank), sign band, clerestory, relief panels between pilasters, zigzag coping
+  const run = (a, b, fixed, along, n, shopFrom, shopTo) => { const L = Math.abs(b - a), k = Math.max(1, Math.round(L/2.6)), bw = L/k, sg = Math.sign(b - a);
+    const at = (u, off) => along === 's' ? [a + sg*u, fixed + n*off] : [fixed + n*off, a + sg*u], ns = along === 's' ? 0 : n, nt = along === 's' ? n : 0;
+    const rm = new THREE.MeshStandardMaterial({ map: relief.clone(), roughness: .9 }); rm.map.needsUpdate = true; rm.map.repeat.set(k, 1);
+    const zm = new THREE.MeshStandardMaterial({ map: zig.clone(), transparent: true, alphaTest: .5, roughness: .7, side: THREE.DoubleSide }); zm.map.needsUpdate = true; zm.map.repeat.set(k*2, 1);
+    { const [s, t] = at(L/2, .06); plane(rm, L, 2.6, s, t, 5.95, ns, nt); const [s2, t2] = at(L/2, .12); plane(zm, L, .45, s2, t2, H + .2, ns, nt); }
+    { const [s, t] = at(L/2, .04); plane(glass, L - .2, .85, s, t, 4.15, ns, nt); }
+    for (let i = 0; i <= k; i++){ const [s, t] = at(i*bw, .18); const w = .42; along === 's' ? bx(s - w/2, s + w/2, t - .18, t + .18, 3.4, H + .3, GN) : bx(s - .18, s + .18, t - w/2, t + w/2, 3.4, H + .3, GN); }
+    const uA = shopFrom ?? 0, uB = shopTo ?? L; if (uB > uA){ const [s, t] = at((uA + uB)/2, .05); plane(glass, uB - uA - .3, 2.4, s, t, 1.55, ns, nt);
+      for (let u = uA; u <= uB + .01; u += 3){ const [s1, t1] = at(Math.min(u, uB), .1); along === 's' ? bx(s1 - .06, s1 + .06, t1 - .08, t1 + .08, .3, 2.8, 0x3a3a38) : bx(s1 - .08, s1 + .08, t1 - .06, t1 + .06, .3, 2.8, 0x3a3a38); } } };
+  run(SA, SB, TW, 's', 1, 1.5, SB - SA - .5);
+  run(TW, TN, SA, 't', -1, 0, 11);
+  // the tall green pylons: at the corner and where the two parts meet
+  bx(SA - .5, SA + .8, TW - .8, TW + .5, 0, 9.6, GN); bx(SA - .65, SA + .95, TW - .95, TW + .65, 9.6, 9.9, GN); bx(SA - .35, SA + .65, TW - .65, TW + .35, 9.9, 10.5, GN);
+  bx(680.0, 681.0, TW - .2, TW + .45, 0, 9.0, GN); bx(679.85, 681.15, TW - .3, TW + .55, 9.0, 9.25, GN);
+  // the signs
+  const sign = (txt, w, s, t, y, ns, nt) => plane(new THREE.MeshBasicMaterial({ map: labelTex(txt, null, '#2b2b2b', 640, 80, 52), transparent: true, depthWrite: false }), w, .45, s, t, y, ns, nt);
+  sign('INTERIOR DEFINE', 4.2, 670.5, TW + .08, 3.15, 0, 1); sign('INTERIOR DEFINE', 4.2, SA - .08, -862, 3.15, -1, 0); sign('PAPER SOURCE', 3.6, 692, TW + .08, 3.15, 0, 1);
+  g.add(grp); mergeStatic(grp); }
 /* The Charmont Apartments (330 California Ave at 4th St; Max Maltzman, 1928-29; National Register), from the Commons photo "Charmont Apartments,
    Santa Monica.JPG" and Wikipedia: "Med-Deco", cream stucco, red clay tile hip roofs, chevron panels under the windows, a U round a front court
    open to California Ave behind a low crenellated wall with an iron gate, a round turret with a tile cap at the court's inner corner, fire escapes

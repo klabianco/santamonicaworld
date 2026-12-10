@@ -3636,6 +3636,59 @@ export function buildEdgemar(g, P3){ const grp = new THREE.Group(), M = {}, mat 
     for (const k of [-1, 1]){ const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.6, .62), new THREE.MeshBasicMaterial({ map: labelTex('EDGEMAR', '#7d8285', '#1d1f22', 1024, 138, 110) })); sg.position.copy(p.position); sg.quaternion.copy(p.quaternion); sg.rotateZ(Math.PI/2); sg.rotateY(k > 0 ? 0 : Math.PI); sg.translateZ(k > 0 ? .36 : .36); grp.add(sg); } addSolid(s, t, .7); }
   g.add(grp); mergeStatic(grp); }
 
+/* The Merle Norman Building (2525 Main St at Norman Place, Ocean Park; H.G. Thursby, 1936; Santa Monica Landmark #44), from the two HABS
+   photos (CAL,19-LOSAN,50-1 and -2: the Main St front and the view from the south-west): two storeys under a flat parapet, thin bands, little
+   wave hoods over the upstairs windows, two deco pylons with relief panels rising over the roof, the raised block at the north end with
+   a cross emblem, the round stair tower with its curved cap and a tiled box, the long rounded roof block at the south end with ribbon
+   louvers round the corner and the round glass drum (the "ocean liner" cupola) with its flagpole, storefronts with blinds below, and
+   "2525 MAIN ST" over the corner. Heights scaled from the elevation photo with the 100 ft front. (Guesses: the colors, as the HABS photos
+   are black and white; the back and north sides; the 1992 third-floor apartment isn't shown) */
+export function buildMerle(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const S0 = 497.4, S1 = 530.0, T0 = 1360.6, T1 = 1395.0, G = Math.min(landH(S0, T0), landH(S0, T1)) - .05, WL = 0xebe3d2, TR = 0x5e7d7c, DK = 0x2e3a3e;
+  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const cyl = (s, t, r, y0, y1, hex, m, seg = 24) => { const me = new THREE.Mesh(new THREE.CylinderGeometry(r, r, y1 - y0, seg), m || mat(hex)); me.position.set(...P3(s, t, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const W = f => T0 + f*(T1 - T0);
+  const blindM = new THREE.MeshStandardMaterial({ roughness: .5, map: canvasTex(64, 128, (x, w, h) => { x.fillStyle = '#2f4250'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(225,221,208,.75)'; for (let y = 0; y < h*.3; y += 9) x.fillRect(0, y, w, 3); x.fillStyle = 'rgba(160,190,205,.25)'; x.fillRect(6, h*.35, w*.3, h*.6); x.fillStyle = '#1f2a30'; x.fillRect(w/2 - 1, 0, 2, h); }, false) });
+  const louvM = new THREE.MeshStandardMaterial({ roughness: .4, map: canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#2f3b41'; x.fillRect(0, 0, w, h); x.fillStyle = '#e6e0d2'; for (let y = 2; y < h; y += 10) x.fillRect(0, y, w, 4); }) });
+  // the body: two storeys, the bands, the parapet coping
+  bx(S0, S1, T0, T1, -1, 9.1, WL); bx(S0 - .08, S1 + .08, T0 - .08, T1 + .08, 9.1, 9.25, 0xd8d0be);
+  for (const [y0, y1] of [[3.65, 3.8], [4.85, 5.05], [7.05, 7.2]]){ bx(S0 - .1, S0, T0, T1, y0, y1, TR); bx(S0, S1, T1, T1 + .1, y0, y1, TR); }
+  // the storefronts on Main St between piers, blinds behind the glass, louvers on top
+  const piers = [0, .15, .3, .46, .64, .82, .97, 1];
+  for (let i = 0; i < piers.length - 1; i++){ const a = W(piers[i] + (i ? .02 : .03)), b = W(piers[i + 1] - .015); if (b - a < 1) continue;
+    bx(S0 - .06, S0 + .02, a, b, .5, 3.2, 0, blindM); bx(S0 - .1, S0, a, b, 3.2, 3.65, 0, louvM); bx(S0 - .12, S0, a, b, .35, .5, DK); }
+  bx(S0 - 1.4, S0, W(.66), W(.8), 3.6, 3.75, DK);   // (the entrance canopy)
+  bx(S0 - .07, S0 + .02, W(.72), W(.76), 0, 2.7, 0x3a2e26);
+  // the south side on Norman Place: a corner shop window, then plain wall with a door and small windows
+  bx(S0 + .6, S0 + 6.5, T1 - .02, T1 + .06, .5, 3.2, 0, blindM); bx(S0 + .6, S0 + 6.5, T1, T1 + .1, 3.2, 3.65, 0, louvM);
+  for (const s of [S0 + 12, S0 + 15, S0 + 18, S0 + 21, S0 + 24]) bx(s, s + 1.1, T1 - .02, T1 + .06, 5.5, 6.7, DK);
+  for (const s of [S0 + 22, S0 + 25.5]) bx(s, s + 1.4, T1 - .02, T1 + .06, 0, 2.6, 0x4a4036);
+  // upstairs windows with the little wave hoods
+  const win = (a, b, y0 = 5.25, y1 = 6.75) => { bx(S0 - .06, S0 + .02, a, b, y0, y1, 0, blindM); bx(S0 - .25, S0, a - .15, b + .15, y1 + .2, y1 + .35, TR); bx(S0 - .15, S0, a - .1, b + .1, y0 - .12, y0, 0xd8d0be); };
+  for (const [f0, f1] of [[.2, .28], [.37, .43], [.55, .61], [.68, .7], [.89, .95]]) win(W(f0), W(f1));
+  for (const s of [S0 + 1.2, S0 + 4.2]) { bx(s, s + 2.2, T1 - .02, T1 + .06, 5.25, 6.75, 0, blindM); bx(s - .15, s + 2.35, T1, T1 + .25, 6.95, 7.1, TR); }
+  // the two deco pylons: twin fins with relief panels between, rising over the parapet
+  const relM = new THREE.MeshStandardMaterial({ roughness: .7, map: canvasTex(64, 256, (x, w, h) => { x.fillStyle = '#ded6c3'; x.fillRect(0, 0, w, h); x.strokeStyle = '#7b8c88'; x.lineWidth = 4;
+    for (let k = 0; k < 4; k++){ const y = 20 + k*52; x.beginPath(); x.moveTo(8, y + 30); x.lineTo(w/2, y); x.lineTo(w - 8, y + 30); x.stroke(); } x.beginPath(); x.arc(w/2, 230, 16, 0, Math.PI*2); x.stroke(); }, false) });
+  for (const [f0, f1] of [[.665, .71], [.76, .805]]){ const a = W(f0), b = W(f1); bx(S0 - .45, S0 + .2, a, a + .3, 5.0, 11.3, WL); bx(S0 - .45, S0 + .2, b - .3, b, 5.0, 11.3, WL);
+    bx(S0 - .2, S0 + .2, a + .3, b - .3, 5.0, 11.0, 0, relM); bx(S0 - .5, S0 + .2, a - .05, b + .05, 11.3, 11.45, TR); }
+  // the north end: the raised block with the cross emblem (rounded at its end), the round stair tower with its curved cap, the tiled box
+  { const a = W(.05), b = W(.33); bx(S0 - .6, S0 + 5, a + 1.2, b, 7.9, 10.1, WL); cyl(S0 + 1.2, a + 1.2, 1.8, 7.9, 10.1, WL); bx(S0 - .65, S0 + 5, a, b, 10.1, 10.22, 0xd8d0be);
+    const cr = W(.2); bx(S0 - .66, S0 - .6, cr - .06, cr + .06, 8.4, 9.6, TR); bx(S0 - .66, S0 - .6, cr - .6, cr + .6, 8.94, 9.06, TR); bx(S0 - .66, S0 - .6, cr - .26, cr - .2, 8.6, 9.4, TR); bx(S0 - .66, S0 - .6, cr + .2, cr + .26, 8.6, 9.4, TR);
+    bx(S0 - .66, S0 - .6, cr - .45, cr + .45, 8.7, 8.76, TR); bx(S0 - .66, S0 - .6, cr - .45, cr + .45, 9.24, 9.3, TR);
+    const ct = W(.27); cyl(S0 + 3, ct, 1.15, 9, 12.9, WL); const cap = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, .35, 28, 1, false, 0, Math.PI*1.2), mat(WL)); cap.position.set(...P3(S0 + 2.6, ct, G + 13.05)); cap.rotation.y = Math.PI*.6; grp.add(cap);
+    const tileM = new THREE.MeshStandardMaterial({ roughness: .5, map: canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#c9c4b8'; x.fillRect(0, 0, w, h); x.strokeStyle = '#8f8a80'; x.lineWidth = 3; for (let i = 0; i <= w; i += 32){ x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); } }) });
+    tileM.map.repeat.set(2, 1.5); bx(S0 + 3.4, S0 + 7.5, W(.31), W(.49), 9.1, 12.0, 0, tileM); bx(S0 + 4, S0 + 6, W(.48), W(.51), 9.1, 11.0, WL); }
+  // the south end: the long rounded roof block with ribbon louvers round the corner, and the round glass drum with its flagpole
+  { const a = W(.46), r = 1.4, b = T1 - .2; bx(S0 + .2, S0 + 9, a + r, b, 9.1, 10.8, WL); cyl(S0 + .2 + r, a + r, r, 9.1, 10.8, WL); bx(S0 + .2 + r, S0 + 9, a, a + r, 9.1, 10.8, WL);
+    bx(S0 + .1, S0 + 9.1, a + r, b + .1, 10.8, 10.92, 0xd8d0be);
+    bx(S0 - .02, S0 + .06, W(.86), W(.97), 7.6, 8.7, 0, louvM); bx(S0 + .2, S0 + 4, T1 - .05, T1 + .03, 7.6, 8.7, 0, louvM);
+    const dS = S0 + 4, dT = T1 - 4.2, glass = new THREE.MeshStandardMaterial({ roughness: .4, map: canvasTex(256, 64, (x, w, h) => { x.fillStyle = '#ebe3d2'; x.fillRect(0, 0, w, h); x.fillStyle = '#34444c'; for (let i = 0; i < w; i += 32) x.fillRect(i + 3, 8, 26, h - 16); x.fillStyle = '#ebe3d2'; x.fillRect(0, 30, w, 4); }) });
+    cyl(dS, dT, 2.0, 10.8, 12.5, 0, glass, 32); cyl(dS, dT, 2.2, 12.5, 12.75, TR); cyl(dS, dT, 1.7, 12.75, 13.0, WL); cyl(dS, dT, .05, 13, 18.5, 0x9a9a9a, null, 6); }
+  // "2525 MAIN ST" over the corner
+  { const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .45), new THREE.MeshBasicMaterial({ map: labelTex('‹ 2525 MAIN ST', null, '#2e3a3e', 640, 80, 54), transparent: true }));
+    sg.position.set(...P3(S0 - .12, W(.9), G + 4.45)); sg.lookAt(new THREE.Vector3(...P3(S0 - 10, W(.9), G + 4.45))); grp.add(sg); }
+  g.add(grp); mergeStatic(grp); }
 export function buildOPLib(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
   const S0 = 524.5, S1 = 543.2, T0 = 1407.3, T1 = 1420.6, G = landH(533, 1414) - .1, BL = 0xc3cfd9, WH = 0xf1f1ec;
   const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };

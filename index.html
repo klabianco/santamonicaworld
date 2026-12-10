@@ -5539,11 +5539,12 @@ const shoreOf = b => SHORES.find(q => Math.abs(q.s - b.box[0]) < 1.2 && Math.abs
 /* Windward Avenue at Pacific, Venice, from Commons photos (May 2014, July 2022, July 2023, Feb 2024) on OpenStreetMap's footprints: the VENICE
    sign, six grey metal letters set with light bulbs, hung between two wires across Windward (read looking toward the beach); along its south
    side the white corner building with big round arches and bougainvillea on the roof, the coral one, the white one with small windows and the
-   TATTOO blade sign, the low white arcade and the dark grey one; the deep red building across the street on white columns; the Samesun hostel
+   TATTOO blade sign, the low white arcade and the dark grey one; across the street the coral Venice Beach Hostel building (white round-arch
+   arcade, tan-framed windows, arched triples up top, a fence on the roof; from "Venice Beach Hostel, Los Angeles", Commons); the Samesun hostel
    (25 Windward) with its arched doorway and red doors; and the Hotel Erwin's pale blue gabled front on Pacific. The painted walls are made-up
-   stripes and shapes, not copies of the real murals. (Guesses: heights of floors, the red building's columns and windows, the sides not in the
+   stripes and shapes, not copies of the real murals. (Guesses: heights of floors, the hostel building's window count, the sides not in the
    photos; shop names are as in 2022 and may have changed.) */
-const WINDWARD = [{ s: 361.2, t: 3348.4, c: 0xf4f2ec }, { s: 354.8, t: 3347.4, c: 0xdd5f5b }, { s: 346.6, t: 3346.4, c: 0xf1efe8 }, { s: 339.4, t: 3345.2, c: 0xf1efe8 }, { s: 324.6, t: 3346.8, c: 0x4b4d50 }, { s: 376.8, t: 3295.6, c: 0x7a3a36 }, { s: 294.8, t: 3287.4, c: 0xeee5cd }, { s: 273.4, t: 3372, c: 0xeef0ee, ht: 17.5 }];
+const WINDWARD = [{ s: 361.2, t: 3348.4, c: 0xf4f2ec }, { s: 354.8, t: 3347.4, c: 0xdd5f5b }, { s: 346.6, t: 3346.4, c: 0xf1efe8 }, { s: 339.4, t: 3345.2, c: 0xf1efe8 }, { s: 324.6, t: 3346.8, c: 0x4b4d50 }, { s: 376.8, t: 3295.6, c: 0xd27b6c }, { s: 294.8, t: 3287.4, c: 0xeee5cd }, { s: 273.4, t: 3372, c: 0xeef0ee, ht: 17.5 }];
 const windOf = b => b.box && b.box[1] > 3280 && b.box[1] < 3380 ? WINDWARD.find(q => Math.abs(q.s - b.box[0]) < 1 && Math.abs(q.t - b.box[1]) < 1) : null;
 // buildWindward moved to lazy ES module: ./places/sm_stage2.js
 /* The Venice Skatepark (2009; officially the Dennis "Polar Bear" Agnew Memorial Skatepark), on OpenStreetMap's outlines: its outer edge and

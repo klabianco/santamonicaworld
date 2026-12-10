@@ -4450,6 +4450,33 @@ export function buildAbbotHabit(g, P3){ const grp = new THREE.Group(), M = {}, m
     const fr = F1.L*.62; F1.box(fr, fr + 3.6, .1, 3.3, 0xe7b3b8, .1); F1.box(fr + .2, fr + 3.4, .3, 3.0, glass, .14); }
   g.add(grp); mergeStatic(grp); }
 
+/* The Venice-Abbot Kinney Memorial Branch Library (501 S. Venice Blvd, Los Angeles Public Library), from the Commons photo "Venice
+   Branch.jpg": pale pink stucco under a low flat roof with a deep eave, a colonnade of fat round columns with teal bands along the
+   parking-lot side, teal doors, an open lattice tower of white struts with a little roof at one corner, and the pink stone sign
+   "LOS ANGELES PUBLIC LIBRARY / VENICE-ABBOT KINNEY MEMORIAL BRANCH" by the lot. OSM's box is skipped (CAMOB). (Guesses: that the
+   colonnade faces the lot on the east side, the tower's corner, the heights, the other sides) */
+export function buildVeniceLib(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const S0 = 826.8, S1 = 877.4, T0 = 3785.4, T1 = 3820.6, G = landH(880, 3803) - .05, PK = 0xecd9d0, TL = 0x2f7f7c, H = 7.2, F = S1 - 4;
+  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  // the body set back behind the colonnade, the roof slab over both with its eave
+  bx(S0, F, T0, T1, -1, H, PK); bx(S0 - .6, S1 + .6, T0 - .6, T1 + .6, H, H + .6, 0xf3e6de); bx(S0 - .3, S1 + .3, T0 - .3, T1 + .3, H + .6, H + 1.4, PK);
+  for (let t = T0 + 3; t < T1 - 2; t += 3.4) bx(S0 - .05, S0 + .02, t - .7, t + .7, 2.2, 5.4, 0x3a4650);
+  // the colonnade: fat round columns with teal bands, the windows and teal doors behind
+  for (let t = T0 + 1.2; t <= T1 - 1.2 + .01; t += (T1 - T0 - 2.4)/7){ const c = new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, H, 16), mat(0xf1e2da)); c.position.set(...P3(S1 - .8, t, G + H/2)); grp.add(c);
+    for (const y of [1.2, 4.6]){ const b = new THREE.Mesh(new THREE.CylinderGeometry(.57, .57, .35, 16), mat(TL)); b.position.set(...P3(S1 - .8, t, G + y)); grp.add(b); } }
+  for (let t = T0 + 2.5; t < T1 - 2; t += 3.4){ bx(F, F + .06, t - 1.1, t + 1.1, .6, 3.6, 0x3a4650); bx(F, F + .1, t - 1.25, t + 1.25, 3.6, 3.85, TL); }
+  bx(F, F + .1, T0 + 15, T0 + 18, 0, 2.8, TL);
+  for (const y of [1.2, 4.6]) bx(F, F + .05, T0, T1, y - .15, y + .15, TL);
+  // the open lattice tower at the north-east corner
+  { const a = S1 - 6, b = S1 - .5, c = T0 - .5, d = T0 + 5, y0 = H + 1.4, y1 = H + 7; for (const s of [a, b]) for (const t of [c, d]) bx(s - .2, s + .2, t - .2, t + .2, 0, y1, 0xf4ece6);
+    for (let y = y0 + 1; y < y1; y += 1.4){ bx(a, b, c - .1, c + .1, y, y + .18, 0xf4ece6); bx(a, b, d - .1, d + .1, y, y + .18, 0xf4ece6); bx(a - .1, a + .1, c, d, y, y + .18, 0xf4ece6); bx(b - .1, b + .1, c, d, y, y + .18, 0xf4ece6); }
+    for (const [p, q] of [[[a, c], [b, c]], [[a, d], [b, d]]]){ const L = Math.hypot(b - a, 5.6); for (const k of [1, -1]){ const m = new THREE.Mesh(new THREE.BoxGeometry(.15, L, .15), mat(0xf4ece6)); m.position.set(...P3((a + b)/2, p[1], G + y0 + 2.8)); m.rotation.y = 0; grp.add(m); m.rotateOnWorldAxis(new THREE.Vector3(...P3(1, 0, 0)).sub(new THREE.Vector3(...P3(0, 0, 0))).normalize().cross(new THREE.Vector3(0, 1, 0)).normalize(), k*Math.atan2(b - a, 5.6)); } }
+    bx(a - .9, b + .9, c - .9, d + .9, y1, y1 + .35, 0xf3e6de); bx(a - .3, b + .3, c - .3, d + .3, y1 + .35, y1 + .9, PK); }
+  // the stone sign by the lot
+  { const s = S1 + 5, t = T1 - 2; bx(s - .4, s + .4, t - 1.8, t + 1.8, 0, 1.3, 0xc89a8a);
+    const lb = labelTex('LOS ANGELES PUBLIC LIBRARY', '#c89a8a', '#4a2a24', 1024, 110, 64); for (const k of [1, -1]){ const pl = new THREE.Mesh(new THREE.PlaneGeometry(3.4, .36), new THREE.MeshBasicMaterial({ map: lb })); pl.position.set(...P3(s + k*.41, t, G + 1.0)); pl.lookAt(new THREE.Vector3(...P3(s + k*10, t, G + 1.0))); grp.add(pl); } }
+  g.add(grp); mergeStatic(grp); }
+
 /* The middle of Windward Circle, Venice (OSM's "Abbott Kinney Circle", the old lagoon), from the Commons photo "Kinney Plaza in Venice, Los
    Angeles, California, US": a ring of short black bollards with yellow cone tops round the lawn, and in the middle a dark bronze figure on a
    plain concrete plinth. (Guesses: the figure's shape (LAist has described a torso on a plinth here; I couldn't confirm what stands there

@@ -3636,6 +3636,46 @@ export function buildEdgemar(g, P3){ const grp = new THREE.Group(), M = {}, mat 
     for (const k of [-1, 1]){ const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.6, .62), new THREE.MeshBasicMaterial({ map: labelTex('EDGEMAR', '#7d8285', '#1d1f22', 1024, 138, 110) })); sg.position.copy(p.position); sg.quaternion.copy(p.quaternion); sg.rotateZ(Math.PI/2); sg.rotateY(k > 0 ? 0 : Math.PI); sg.translateZ(k > 0 ? .36 : .36); grp.add(sg); } addSolid(s, t, .7); }
   g.add(grp); mergeStatic(grp); }
 
+/* The Charmont Apartments (330 California Ave at 4th St; Max Maltzman, 1928-29; National Register), from the Commons photo "Charmont Apartments,
+   Santa Monica.JPG" and Wikipedia: "Med-Deco", cream stucco, red clay tile hip roofs, chevron panels under the windows, a U round a front court
+   open to California Ave behind a low crenellated wall with an iron gate, a round turret with a tile cap at the court's inner corner, fire escapes
+   on the side wings, the garage door by the corner. The OSM box (1929) is skipped (CAMOB). (Guesses: the U's proportions, the back, the
+   turret's exact shape, the tile fountain in the court isn't built) */
+export function buildCharmont(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const S0 = 736.0, S1 = 764.6, T0 = -1030.2, T1 = -984.4, WA = 744.5, WB = 756.1, CT = T0 + 13, G = landH(750, -1010) - .05, EH = 18.4, CR = 0xefe6cf, TILE = 0xb8553a;
+  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const facadeImg = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#efe6cf'; x.fillRect(0, 0, w, h); x.fillStyle = '#f7f2e4'; x.fillRect(30, 18, 38, 70); x.fillRect(74, 18, 24, 70);
+    x.fillStyle = '#39434a'; x.fillRect(34, 22, 30, 62); x.fillRect(78, 22, 16, 62); x.fillStyle = '#efe6cf'; x.fillRect(34, 52, 30, 3);
+    x.strokeStyle = '#b9ad94'; x.lineWidth = 3; for (let k = 0; k < 2; k++){ x.beginPath(); x.moveTo(36, 104 + k*8); x.lineTo(64, 96 + k*8); x.lineTo(92, 104 + k*8); x.stroke(); } });
+  const face = (sA, sB, tA, tB, y0, y1, ns, nt) => { const w = Math.hypot(sB - sA, tB - tA), t = facadeImg.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, Math.round(w/3.2)), Math.round((y1 - y0)/3));
+    const me = new THREE.Mesh(new THREE.PlaneGeometry(w, y1 - y0), new THREE.MeshStandardMaterial({ map: t, roughness: .85 })), sc = (sA + sB)/2 + ns*.03, tc = (tA + tB)/2 + nt*.03;
+    me.position.set(...P3(sc, tc, G + (y0 + y1)/2)); me.lookAt(new THREE.Vector3(...P3(sc + ns*10, tc + nt*10, G + (y0 + y1)/2))); grp.add(me); };
+  const hip = (a, b, c, d, y, h) => { const ge = new THREE.ConeGeometry(Math.SQRT1_2, h, 4, 1); ge.rotateY(Math.PI/4); ge.scale(Math.abs(b - a) + .9, 1, Math.abs(d - c) + .9);
+    const me = new THREE.Mesh(ge, mat(TILE, .7)); me.position.set(...P3((a + b)/2, (c + d)/2, G + y + h/2)); grp.add(me); };
+  // the U: two wings to the street, the middle set back behind the court
+  bx(S0, WA, T0, T1, -1, EH, CR); bx(WB, S1, T0, T1, -1, EH, CR); bx(WA, WB, CT, T1, -1, EH, CR);
+  face(S0, WA, T0, T0, 1.2, EH - .6, 0, -1); face(WB, S1, T0, T0, 1.2, EH - .6, 0, -1); face(WA, WB, CT, CT, 1.2, EH - .6, 0, -1);
+  face(WA, WA, T0, CT, 1.2, EH - .6, 1, 0); face(WB, WB, T0, CT, 1.2, EH - .6, -1, 0);
+  face(S1, S1, T0, T1, 1.2, EH - .6, 1, 0); face(S0, S0, T0, T1, 1.2, EH - .6, -1, 0);
+  for (const [a, b] of [[S0, WA], [WB, S1]]) bx(a - .25, b + .25, T0 - .25, T1 + .25, EH - .6, EH - .3, 0xe2d6b8);
+  bx(WA, WB, CT - .25, T1, EH - .6, EH - .3, 0xe2d6b8);
+  hip(S0, WA, T0, T1, EH - .3, 3.6); hip(WB, S1, T0, T1, EH - .3, 3.6); hip(WA, WB, CT, T1, EH - .3, 3.0);
+  bx(S0 - .1, S1 + .1, T0 - .1, T1 + .1, -1, 1.0, 0xd9ccb0);   // (the base course)
+  // the round turret at the court's inner corner, with its tile cap
+  { const ts = WA + 1.2, tt = T0 + 1.6; const tw = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, EH + 1.5, 8), mat(CR)); tw.position.set(...P3(ts, tt, G + (EH + 1.5)/2 - .5)); grp.add(tw);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(2.6, 2.2, 8), mat(TILE, .7)); cap.position.set(...P3(ts, tt, G + EH + 1.0 + 1.1)); grp.add(cap);
+    for (let y = 4; y < EH; y += 3) for (const a of [-.6, .6]){ const wv = new THREE.Mesh(new THREE.BoxGeometry(.7, 1.6, .7), mat(0x39434a)); wv.position.set(...P3(ts + Math.sin(a)*1.85, tt - Math.cos(a)*1.85, G + y + .9)); grp.add(wv); } }
+  // fire escapes on the side faces
+  const fe = mat(0x2a2a2a, .6, .4);
+  for (const [sf, dir] of [[S1, 1], [S0, -1]]) for (const tc of [T0 + 12, T1 - 12]) for (let y = 4; y < EH - 1; y += 3){
+    bx(sf + dir*.05, sf + dir*1.05, tc - 1.6, tc + 1.6, y, y + .08, 0, fe); bx(sf + dir*1.0, sf + dir*1.06, tc - 1.6, tc + 1.6, y + .9, y + 1.0, 0, fe);
+    for (const k of [-1.6, 0, 1.6]) bx(sf + dir*1.0, sf + dir*1.06, tc + k - .03, tc + k + .03, y, y + 1.0, 0, fe); }
+  // the garage door near the corner, the crenellated court wall with its iron gate, shrubs
+  bx(S1 + .02, S1 + .08, T0 + 2, T0 + 5.5, 0, 2.6, 0x2b2b2b);
+  { const wt = T0 - .2; bx(WA, WB, wt - .2, wt + .2, -1, 2.0, CR); for (let s = WA + .4; s < WB - .3; s += 1.1) bx(s, s + .6, wt - .2, wt + .2, 2.0, 2.45, CR);
+    bx(WB - 3.6, WB - 2.0, wt - .23, wt + .23, 0, 2.4, 0x222222); bx(WB - 3.7, WB - 1.9, wt - .25, wt + .25, 2.4, 2.9, 0x222222);
+    for (let s = WA + .8; s < WB - 4; s += 1.3){ const sh = new THREE.Mesh(new THREE.SphereGeometry(.75, 8, 6), mat(0x3f6b34)); sh.position.set(...P3(s, wt - .9, G + .6)); grp.add(sh); } }
+  g.add(grp); mergeStatic(grp); }
 /* The Rapp Saloon (1438 2nd St; 1875, Spencer & Pugh, bricklayers; Santa Monica Landmark #1, the city's oldest brick building), from the
    Commons photo "Rapp Saloon.jpg" (July 2023): one storey of red brick, worn and whitewashed in patches, a flat parapet with a gray coping and a
    round-topped hump over the middle, faded painted letters under it, a dark wood band, three round-arched openings with brick hoods and

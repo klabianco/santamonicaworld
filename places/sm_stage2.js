@@ -3636,6 +3636,53 @@ export function buildEdgemar(g, P3){ const grp = new THREE.Group(), M = {}, mat 
     for (const k of [-1, 1]){ const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.6, .62), new THREE.MeshBasicMaterial({ map: labelTex('EDGEMAR', '#7d8285', '#1d1f22', 1024, 138, 110) })); sg.position.copy(p.position); sg.quaternion.copy(p.quaternion); sg.rotateZ(Math.PI/2); sg.rotateY(k > 0 ? 0 : Math.PI); sg.translateZ(k > 0 ? .36 : .36); grp.add(sg); } addSolid(s, t, .7); }
   g.add(grp); mergeStatic(grp); }
 
+/* Colorado Court (502 Colorado Ave at 5th St; Pugh + Scarpa, 2002; 44 affordable flats that make their own power), from the Commons category
+   "Colorado Court Housing" (six photos): five storeys of grey stucco, tall stacks of dark-blue solar panels hung off the 5th St side like
+   shutters, a tan split-face block tower and base, scattered punched windows on the Colorado side, open walkways with white rails and steel
+   screens, palms along the street. OSM's 2002 box is skipped (CAMOB). (Guesses: which face carries which panels, the exact heights, the back,
+   the roof panels; the real plan is an L round a parking court, built here as one block) */
+export function buildColoradoCourt(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const S0 = 908.4, S1 = 936.2, T0 = 19.0, T1 = 56.6, G = landH(910, 21) - .05, H = 18.4, GY = 0xc4c3bc, TAN = 0xc9a66b, WT = 0xeeeeea;
+  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const plane = (m, w, h, s, t, y, ns, nt) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(...P3(s, t, G + y)); me.lookAt(new THREE.Vector3(...P3(s + ns*10, t + nt*10, G + y))); grp.add(me); return me; };
+  const pv = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#c9ccd0'; x.fillRect(0, 0, w, h); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++){ const gr = x.createLinearGradient(0, j*64, 64, j*64 + 64); gr.addColorStop(0, '#2d3f86'); gr.addColorStop(1, '#1e2a5e');
+    x.fillStyle = gr; x.fillRect(i*64 + 3, j*64 + 3, 58, 58); x.strokeStyle = 'rgba(160,175,220,.35)'; x.lineWidth = 1; for (let k = 1; k < 4; k++){ x.beginPath(); x.moveTo(i*64 + 3 + k*14.5, j*64 + 3); x.lineTo(i*64 + 3 + k*14.5, j*64 + 61); x.stroke(); } } });
+  const pvm = (w, h) => { const t = pv.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, Math.round(w/1.6)), Math.max(1, Math.round(h/1.6))); return new THREE.MeshStandardMaterial({ map: t, roughness: .35, metalness: .3, side: THREE.DoubleSide }); };
+  const block = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#c9a66b'; x.fillRect(0, 0, w, h); const r = mulberry(7); for (let i = 0; i < 260; i++){ x.fillStyle = r() < .5 ? 'rgba(120,90,45,.25)' : 'rgba(240,220,170,.3)'; x.fillRect(r()*w, r()*h, 2, 2); }
+    x.fillStyle = 'rgba(110,85,50,.45)'; for (let y = 0; y < h; y += 16){ x.fillRect(0, y, w, 1.5); x.fillRect(((y/16) % 2)*32, y, 1.5, 16); x.fillRect(((y/16) % 2)*32 + 31, y, 1.5, 16); } });
+  const blk = (w, h) => { const t = block.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, Math.round(w/1.6)), Math.max(1, Math.round(h/1.6))); return new THREE.MeshStandardMaterial({ map: t, roughness: .95 }); };
+  const punch = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#c4c3bc'; x.fillRect(0, 0, w, h); const r = mulberry(31);
+    for (let row = 0; row < 5; row++) for (let i = 0; i < 4; i++){ if (r() < .25) continue; const ww = 18 + r()*16, hh = 16 + r()*14, px = 10 + i*60 + r()*20, py = 8 + row*50 + r()*14; x.fillStyle = '#2b3338'; x.fillRect(px, py, ww, hh);
+      x.fillStyle = '#d8d8d2'; x.fillRect(px - 2, py - 3, ww + 4, 3); if (r() < .5){ x.fillStyle = '#8c8f90'; x.fillRect(px + ww, py - 2, 5, hh + 4); } } });
+  const glass = mat(0x34434b, .25, .3), rail = mat(WT, .6), steel = mat(0x9da3a6, .5, .5);
+  // the body; a slot of open walkways cut in on the 5th St side between the two panel stacks
+  bx(S0 + 3, S1, T0, T1, -1, H, GY); bx(S0, S0 + 3, T0, T0 + 12, -1, H, GY); bx(S0, S0 + 3, T0 + 21, T1, -1, H, GY);
+  bx(S0, S0 + 3, T0 + 12, T0 + 21, -1, .3, 0xb9b8b2);
+  for (let y = 3.7; y < H - 1; y += 3.6){ bx(S0, S0 + 3, T0 + 12, T0 + 21, y - .3, y, 0xd6d5cf); bx(S0 - .06, S0 + .06, T0 + 12, T0 + 21, y + .95, y + 1.08, 0, rail); for (let t = T0 + 12.2; t < T0 + 21; t += .9) bx(S0 - .03, S0 + .03, t - .03, t + .03, y, y + 1, 0, rail); }
+  bx(S0 - .1, S0 + 3, T0 + 12, T0 + 21, H - .3, H, 0xd6d5cf);
+  // the solar panels hung off the 5th St side, standing a little proud of the wall like shutters
+  for (const [c, d] of [[T0 + 1.5, T0 + 11], [T0 + 22, T0 + 34]]){ const h = H - 3.6; plane(pvm(d - c, h), d - c, h, S0 - .55, (c + d)/2, 3.6 + h/2, -1, 0);
+    for (const t of [c, d]) bx(S0 - .6, S0, t - .05, t + .05, 3.6, H, 0, steel); }
+  // the tan block base along 5th St with the glass lobby, and the tan block tower at the Colorado corner
+  { bx(S0 - .2, S0, T0, T0 + 12.5, -.5, 3.6, 0, blk(12.5, 3.6)); bx(S0 - .2, S0, T0 + 20.5, T1, -.5, 3.6, 0, blk(T1 - T0 - 20.5, 3.6)); plane(glass, 8, 2.6, S0 - .05, T0 + 16.5, 1.4, -1, 0); bx(S0 - 3.5, S0 - .05, T0 + 12.5, T0 + 20.5, 2.8, 3.0, 0xdad9d3); }
+  { const a = S1 - 8, b = S1 + .2, c = T0 - .2, d = T0 + 7; bx(a, b, c, d, -1, H + .8, 0, blk(8, H)); plane(blk(8.2, H + 1), b - a, H + 1, (a + b)/2, c - .02, (H + .8)/2 - .1, 0, -1);
+    for (let y = 2.4; y < H - 1; y += 3.6) plane(glass, 1.1, 1.3, a + 2.6, c - .04, y, 0, -1); }
+  // the Colorado side: grey stucco with scattered windows, the open stack of balconies at the 5th St end
+  { const a = S0 + 4, b = S1 - 8, tx = punch.clone(); tx.needsUpdate = true; tx.repeat.set(1, 1); plane(new THREE.MeshStandardMaterial({ map: tx, roughness: .9 }), b - a, H - 3.6, (a + b)/2, T0 - .03, 3.6 + (H - 3.6)/2, 0, -1);
+    plane(glass, b - a - 2, 2.4, (a + b)/2, T0 - .04, 1.4, 0, -1); }
+  for (let y = 3.6; y < H - 1; y += 3.6){ bx(S0 - .3, S0 + 4, T0 - 1.6, T0, y - .25, y, 0xd6d5cf); bx(S0 - .3, S0 + 4, T0 - 1.65, T0 - 1.55, y, y + 1.05, 0, rail); }
+  for (const s of [S0 - .2, S0 + 3.9]) bx(s - .08, s + .08, T0 - 1.6, T0 - 1.45, 0, H, 0, steel);
+  // the back: open walkways with white rails and steel sun screens over a parking court
+  for (let y = 3.6; y < H - 1; y += 3.6){ bx(S0 + 3, S1 - 3, T1, T1 + 1.8, y - .25, y, 0xd6d5cf); bx(S0 + 3, S1 - 3, T1 + 1.75, T1 + 1.85, y, y + 1.05, 0, rail); }
+  for (let s = S0 + 3; s <= S1 - 3 + .01; s += 5.4) bx(s - .1, s + .1, T1 + 1.7, T1 + 1.9, 0, H - .4, 0, steel);
+  for (const s of [S0 + 8, S0 + 19]) plane(new THREE.MeshStandardMaterial({ color: 0xb7bdc0, roughness: .4, metalness: .5, transparent: true, opacity: .55, side: THREE.DoubleSide }), 4.2, H - 4.5, s, T1 + 2.4, 3.6 + (H - 4.5)/2, 0, 1);
+  // the roof: parapet, tilted panels
+  bx(S0, S1, T0, T0 + .3, H, H + 1, GY); bx(S0, S1, T1 - .3, T1, H, H + 1, GY); bx(S0, S0 + .3, T0, T1, H, H + 1, GY); bx(S1 - .3, S1, T0, T1, H, H + 1, GY);
+  for (let t = T0 + 3; t < T1 - 3; t += 3.4){ const me = new THREE.Mesh(new THREE.PlaneGeometry(14, 1.8), pvm(14, 1.8)); me.position.set(...P3(S0 + 14, t, G + H + .7)); me.lookAt(new THREE.Vector3(...P3(S0 + 14, t + 10, G + H + .7 + 12))); grp.add(me); }
+  // palms along 5th St and Colorado
+  for (const [s, t, h] of [[S0 - 3, T0 + 6, 13], [S0 - 3, T0 + 27, 15], [S0 - 3, T1 - 4, 12], [S0 + 10, T0 - 3.2, 14]]){ const p = palm(h); p.position.set(...P3(s, t, landH(s, t))); grp.add(p); }
+  g.add(grp); mergeStatic(grp); }
+
 /* The Sovereign (205 Washington Ave at 2nd St; Kurt Meyer-Radon, 1928; National Register), from the Commons photo "Sovereign Hotel, Santa Monica
    edit1.jpg" and Wikipedia: five storeys of white Spanish Colonial Revival stucco round a court, the tall corner tower with a red tile hip roof
    and the red "The Sovereign" sign on top, gabled wings with tile edges, a stack of arched loggias on the Washington side, iron balconies,

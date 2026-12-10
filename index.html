@@ -6036,7 +6036,7 @@ const PLACE_API = { THREE, std, canvasTex, labelTex, shrinkCanvas, bakeByMat, me
   shake(a){ camShake = Math.max(camShake || 0, +a || 0); },
   getMoveInput(){ return moveInput(); },
   getHandbrake(){ return diveHeld(); },
-  setCustomDrive(st){ const o = ocean; if (!o) return; o.customDrive = st || null; if (st){ o.tapGoal = null; o.vx = o.vy = 0; camFollowOK = true; camInit = false; } },
+  setCustomDrive(st){ const o = ocean; if (!o) return; o.customDrive = st || null; if (st){ o.tapGoal = null; o.vx = o.vy = 0; camFollowOK = true; camInit = false; camZoom = 1; camPitch = .08; camHoldT = 0; } },
   syncCustomDrive(P, x, y, ang, h, speed){ const o = ocean; if (!o || !P) return; o.x = (P.X + x)/U; o.y = (P.Z - y)/U; o.ang = ang; o.gh = h; o.onLand = true; o.walking = false; o.mph = Math.abs(speed || 0)*2.23694; if (o.customDrive) o.customDrive.speed = Math.abs(speed || 0); },
   _camOverride: null,
   setCameraOverride(pos, look){ PLACE_API._camOverride = pos && look ? { pos, look } : null; },
@@ -17610,8 +17610,8 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
   else if (camMode === 'top' && sub > 0){ _tp.set(px, py + 6, pz + 2); _tl.set(px, py, pz - .5); }
   else if (camMode === 'top'){ _tp.set(px, 15, pz + 4.5); _tl.set(px, 0, pz - 1); }
   else if (kind === 'house'){ _tp.set(px - fx*2.6, py + 3.6, pz - fz*2.6); _tl.set(px + fx*1.2, py - .5, pz + fz*1.2); }   // inside your house: look down over the lowered walls
-  else if (kind === 'car'){ const sp = clamp((ocean.car ? Math.hypot(ocean.car.vx, ocean.car.vy) : (ocean.customDrive?.speed || 0))/CAR.top, 0, 1), [d, h] = boom(6.3 + sp*1.8, 2.3 + sp*.4);   // driving: a chase camera that swings round behind the car
-    _tp.set(px - fx*d, py + h, pz - fz*d); _tl.set(px + fx*4, py + .5, pz + fz*4); }
+  else if (kind === 'car'){ const sp = clamp((ocean.car ? Math.hypot(ocean.car.vx, ocean.car.vy) : (ocean.customDrive?.speed || 0))/CAR.top, 0, 1), isTruck = ocean.customDrive?.kind === 'cybertruck', [d, h] = boom((isTruck ? 7.8 : 6.3) + sp*1.8, (isTruck ? 3.2 : 2.5) + sp*.45);   // driving: elevated chase camera cleanly over the roofline!
+    _tp.set(px - fx*d, Math.max(py + (isTruck ? 2.15 : 1.55), py + h), pz - fz*d); _tl.set(px + fx*(isTruck ? 9.0 : 5.5), py + (isTruck ? 1.45 : .85), pz + fz*(isTruck ? 9.0 : 5.5)); }
   else if (kind === 'vehicle'){ const [d, h] = VEH[ocean.vehicle].cam; _tp.set(px - fx*d, Math.max(floorY, py + h), pz - fz*d); _tl.set(px + fx*3.2, py + .3, pz + fz*3.2); }
   else if (kind === 'ocean' && camAir > 1){ const d = 4.8 + camAir*.35, h = 2.4 + camAir*.2;   // leaping high: pull back so the whole jump stays on screen
     _tp.set(px - fx*d, Math.max(floorY, py + h), pz - fz*d); _tl.set(px + fx*2, py + camAir*.12, pz + fz*2); }

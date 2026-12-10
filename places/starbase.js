@@ -740,7 +740,9 @@ function setCybertruckDriving(on) {
     S.api.setCustomDrive({ active: true, speed: 0, kind: 'cybertruck' });
     const h = S.api.packGround(S.pk, ct.x, ct.y);
     S.api.syncCustomDrive(S.placeRef, ct.x, ct.y, ct.ang, h, 0);
-    S.api.setCamPitch?.(-0.08);
+    S.api.setCamPitch?.(0.08);
+    const coachEl = document.getElementById('coach');
+    if (coachEl) coachEl.style.display = 'none';
     S.api.sfx(220, .14, 'sine', .05, 0, 480);
     S.api.banner('⚡ CYBERTRUCK', 'W A S D / Arrows to drive · C for Cockpit View · E to exit');
   } else if (!on && S.ct?.active) {

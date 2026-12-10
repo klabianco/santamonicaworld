@@ -3687,6 +3687,38 @@ export function buildColoradoCourt(g, P3){ const grp = new THREE.Group(), M = {}
   for (const [s, t, h] of [[S0 - 3, T0 + 6, 13], [S0 - 3, T0 + 27, 15], [S0 - 3, T1 - 4, 12], [S0 + 10, T0 - 3.2, 14]]){ const p = palm(h); p.position.set(...P3(s, t, landH(s, t))); grp.add(p); }
   g.add(grp); mergeStatic(grp); }
 
+/* Barnum Hall (Santa Monica High School's theatre, 1938, a WPA Streamline Moderne building on the Pico Blvd side of the campus), from the
+   Commons photo "Barnum Hall.jpg" and OSM's footprint: cream walls, the front block with a wide window wall of small panes in blue frames,
+   BARNUM HALL in red letters under a gold relief medallion, a flat canopy on thin posts over four pairs of wood doors with round windows
+   and a little ticket booth, cream pylons either side, a rounded drum with louvers on top, the tall stage house behind. OSM's box is
+   skipped (CAMOB). (Guesses: that the front faces north into the campus (the notch in OSM's outline), the heights, the sides and back;
+   the medallion's design is a stand-in) */
+export function buildBarnum(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const G = landH(963, 466) - .05, CR = 0xf0e4c2, F = 469.8, A = 946, B = 980, sc = (A + B)/2;
+  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const plane = (m, w, h, s, t, y, ns, nt) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(...P3(s, t, G + y)); me.lookAt(new THREE.Vector3(...P3(s + ns*10, t + nt*10, G + y))); grp.add(me); return me; };
+  // the hall, the stage house, the front block and its pylons
+  bx(912.2, 1003, F + 4, 508, -1, 12.5, CR); bx(972, 999, 478, 505, 12, 22, CR); bx(A, B, F, F + 6, -1, 14.5, 0xf3e9cb);
+  for (const [a, b] of [[A - 4, A], [B, B + 4]]) bx(a, b, F + .6, F + 6, -1, 11.5, 0xecdfba);
+  // the window wall
+  { const grid = canvasTex(128, 64, (x, w, h) => { x.fillStyle = '#3a4a5a'; x.fillRect(0, 0, w, h); x.fillStyle = '#6f8796'; for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) x.fillRect(i*16 + 2, j*16 + 2, 12, 12); x.fillStyle = '#3d5a8a'; x.fillRect(0, 0, 3, h); x.fillRect(0, 0, w, 2); }); grid.repeat.set(6, 2);
+    plane(new THREE.MeshStandardMaterial({ map: grid, roughness: .3, metalness: .2 }), B - A - 4, 5.4, sc, F - .03, 6.9, 0, -1); bx(A + 1.8, B - 1.8, F - .3, F, 4.05, 4.25, 0xe8dcbb); }
+  // the name and the medallion
+  plane(new THREE.MeshBasicMaterial({ map: labelTex('B A R N U M   H A L L', null, '#9a3b2a', 1024, 96, 64), transparent: true }), 9, .85, sc, F - .04, 10.2, 0, -1);
+  { const med = canvasTex(128, 128, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#c9a24a'; x.beginPath(); for (let k = 0; k < 8; k++){ const a = k*Math.PI/4 + Math.PI/8; x.lineTo(64 + 58*Math.cos(a), 64 + 58*Math.sin(a)); } x.closePath(); x.fill();
+      x.strokeStyle = '#8c6a24'; x.lineWidth = 4; x.strokeRect(36, 30, 22, 60); x.beginPath(); x.arc(80, 70, 20, 0, Math.PI*2); x.stroke(); x.beginPath(); x.moveTo(30, 100); x.quadraticCurveTo(64, 80, 100, 100); x.stroke(); }, true, true);
+    plane(new THREE.MeshStandardMaterial({ map: med, transparent: true, alphaTest: .5, roughness: .5, metalness: .4 }), 2.4, 2.4, sc, F - .05, 12.2, 0, -1); }
+  // the canopy on thin posts, the doors with round windows, the ticket booth
+  bx(A - 1.5, B + 1.5, F - 4.6, F, 3.5, 3.8, 0xf3e9cb); for (let s = A - 1; s <= B + 1.01; s += (B - A + 2)/5) bx(s - .07, s + .07, F - 4.4, F - 4.26, 0, 3.5, 0x9a5a3a);
+  bx(A + 1, B - 1, F - .04, F, 0, 3.4, 0x22303c);
+  const wood = mat(0xc9a273, .7), port = mat(0x24303a, .3);
+  for (const s of [A + 4, A + 9.5, B - 9.5, B - 4]){ bx(s - 2.1, s + 2.1, F - .12, F - .04, 0, 2.6, 0, wood); for (const d of [-1, 1]){ const c = new THREE.Mesh(new THREE.CircleGeometry(.36, 16), port); c.position.set(...P3(s + d*1, F - .13, G + 1.75)); c.lookAt(new THREE.Vector3(...P3(s + d*1, F - 10, G + 1.75))); grp.add(c); } }
+  { const tb = new THREE.Mesh(new THREE.CylinderGeometry(.95, .95, 2.3, 8), mat(0xe9dcb8)); tb.position.set(...P3(sc, F - 1.2, G + 1.15)); grp.add(tb); const band = new THREE.Mesh(new THREE.CylinderGeometry(.98, .98, .35, 8), mat(0x6f8fb0)); band.position.set(...P3(sc, F - 1.2, G + .5)); grp.add(band); }
+  // the rounded drum with louvers on top of the front block
+  { const dr = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6.5, 3.2, 28, 1, false, Math.PI/2, Math.PI), mat(0xf3e9cb)); dr.position.set(...P3(sc, F + 6, G + 16.1)); grp.add(dr);
+    for (const k of [-1, 1]) for (let j = 0; j < 4; j++) bx(sc + k*4.2 - .9, sc + k*4.2 + .9, F + 1.2, F + 1.3, 15 + j*.5, 15.2 + j*.5, 0x4a4a48); }
+  g.add(grp); mergeStatic(grp); }
+
 /* The Huntley (1111 2nd St, between Wilshire and California; 1965, 18 storeys, the Penthouse restaurant on top), from the Commons photos
    "Santa Monica, Ocean Avenue 02/03 - Wilshire intersection" and "Santa Monica Beach 24 - Cliffs": a cream slab, its long sides cut into
    bays by cream pilasters with grey window panels between, a darker glass top floor under a cornice, a tall cream shaft on the west end

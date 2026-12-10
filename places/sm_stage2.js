@@ -3678,6 +3678,44 @@ export function buildRapp(g, P3){ const grp = new THREE.Group(), M = {}, mat = (
   for (let y = 4.4; y < 13.5; y += 3.1) for (const t of [-347, -343.5, -340, -337.4]) if (y > 5) rwin(F - .25, t, y);
   bx(F - .3, F - .12, -348.6, -336.6, .15, 3.3, 0, glass); for (let t = -348.6; t < -336; t += 3) bx(F - .3, F - .06, t - .06, t + .06, 0, 3.4, 0x2a2a2a); bx(F - .3, F - .02, -348.7, -336.5, 3.3, 3.5, 0x2a2a2a);
   g.add(grp); mergeStatic(grp); }
+/* Horatio West Court (140 Hollister Ave, Ocean Park; Irving Gill, 1919-21; National Register), from the Commons photos "Horatio West Court,
+   Santa Monica" 1-4 and HABS CAL,19-SANMO,1-1 and -3: four flat-roofed two-storey white stucco cubes, two each side of a driveway down the middle,
+   sage-green window frames (ribbon windows wrapping the upstairs corners, a bay window below), round-arched entry porches, low white garden
+   walls with agaves along the sloping street and a green metal gate across the drive. OSM's four 1921 boxes are skipped (OPLIB list).
+   (Guesses: which corners the windows wrap, the porch spots, the rear units' details; the two garage apartments at the back aren't built) */
+export function buildHoratio(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const WH = 0xf4f2ec, GR = 0x6f9a86, OC = 0xc98a3a, glass = mat(0x6c7f84, .3, .1), DRIVE = 347.6;
+  const unit = (S0, S1, T0, T1, front) => { const G = landH((S0 + S1)/2, (T0 + T1)/2) - .05, dir = (S0 + S1)/2 < DRIVE ? 1 : -1, SD = dir > 0 ? S1 : S0, SO = dir > 0 ? S0 : S1;
+    const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+    bx(S0, S1, T0, T1, -1.5, 6.6, WH); bx(S0 - .08, S1 + .08, T0 - .08, T1 + .08, 6.6, 6.78, 0xe6e2d8);
+    // upstairs ribbon windows: across the street side (or the back) and round the corner onto the driveway side
+    const ft = front ? T0 : T1, fo = front ? -1 : 1, wA = dir > 0 ? S0 + 2 : SD, wB = dir > 0 ? SD : S1 - 2;
+    bx(wA, wB, ft + fo*.04 - .04, ft + fo*.04 + .04, 4.1, 5.6, 0, glass); bx(wA - .1, wB + .1, ft + fo*.08 - .06, ft + fo*.08 + .06, 5.6, 5.75, GR); bx(wA - .1, wB + .1, ft + fo*.08 - .06, ft + fo*.08 + .06, 3.95, 4.1, GR);
+    for (let s = wA; s <= wB + .01; s += (wB - wA)/4) bx(s - .06, s + .06, ft + fo*.08 - .06, ft + fo*.08 + .06, 4.1, 5.6, GR);
+    const sa = front ? T0 : T1 - 4.5, sb = front ? T0 + 4.5 : T1;
+    bx(SD + dir*.04 - .04, SD + dir*.04 + .04, sa, sb, 4.1, 5.6, 0, glass); bx(SD + dir*.08 - .06, SD + dir*.08 + .06, sa, sb, 5.6, 5.75, GR); bx(SD + dir*.08 - .06, SD + dir*.08 + .06, sa, sb, 3.95, 4.1, GR);
+    for (let t = sa; t <= sb + .01; t += 1.5) bx(SD + dir*.08 - .06, SD + dir*.08 + .06, t - .06, t + .06, 4.1, 5.6, GR);
+    // downstairs: a bay window on the street side, a smaller window on the far side
+    if (front){ const bc = (S0 + S1)/2 - dir*1.2; bx(bc - 1.6, bc + 1.6, T0 - .7, T0, .8, 3.0, WH); bx(bc - 1.45, bc + 1.45, T0 - .74, T0 - .66, 1.0, 2.8, 0, glass);
+      for (const k of [-1.45, -.5, .5, 1.45]) bx(bc + k - .06, bc + k + .06, T0 - .78, T0 - .7, 1.0, 2.8, GR); bx(bc - 1.75, bc + 1.75, T0 - .85, T0, 3.0, 3.18, GR); }
+    else { const bc = (S0 + S1)/2; bx(bc - 1, bc + 1, T1, T1 + .06, 1.2, 2.7, 0, glass); bx(bc - 1.1, bc + 1.1, T1, T1 + .1, 2.7, 2.82, GR); }
+    bx(SO - dir*.06 - .04, SO - dir*.06 + .04, (T0 + T1)/2 - .8, (T0 + T1)/2 + .8, 4.2, 5.4, 0, glass);
+    // the round-arched entry porch on the driveway side: a white porch wall, the ochre arch, a door inside
+    { const pt = front ? T0 + 6.2 : T0 + 3.5, ps = SD + dir*1.3; bx(SD, ps, pt - 1.4, pt + 1.4, 0, 3.6, WH); bx(SD - .02*dir, ps + .02*dir, pt - 1.5, pt + 1.5, 3.6, 3.75, 0xe6e2d8);
+      const pl = (ps + dir*.03), ar = new THREE.Mesh(new THREE.CircleGeometry(.62, 16, 0, Math.PI), mat(OC)); ar.position.set(...P3(pl, pt, G + 2.3)); ar.rotation.y = dir > 0 ? Math.PI/2 : -Math.PI/2; grp.add(ar);
+      bx(pl - .015, pl + .015, pt - .62, pt + .62, 0, 2.3, OC); }
+    if (front) bx(S0 + .8, S0 + 1.7, T1 - 2.5, T1 - 1.5, 6.6, 7.9, WH); };
+  unit(336.4, 346.0, 1133.0, 1146.2, true); unit(349.2, 359.6, 1134.6, 1148.2, true); unit(335.8, 345.6, 1148.2, 1164.8, false); unit(349.8, 359.0, 1150.0, 1166.4, false);
+  // the low garden walls along Hollister with agaves, and the green gate across the drive
+  const G0 = landH(DRIVE, 1131);
+  const wall = (a, b, t, h = 1.0) => { const gA = landH(a, t), gB = landH(b, t), me = new THREE.Mesh(new THREE.BoxGeometry(b - a, h + Math.abs(gA - gB) + .5, .3), mat(WH)); me.position.set(...P3((a + b)/2, t, Math.max(gA, gB) + h/2 - .25 - Math.abs(gA - gB)/2)); grp.add(me); };
+  wall(335.6, 346.2, 1131.2); wall(349.0, 360.0, 1131.2);
+  for (let s = 346.3; s < 349; s += .22){ const me = new THREE.Mesh(new THREE.BoxGeometry(.04, 1.5, .04), mat(GR)); me.position.set(...P3(s, 1131.2, landH(s, 1131.2) + .75)); grp.add(me); }
+  { const me = new THREE.Mesh(new THREE.BoxGeometry(2.8, .06, .06), mat(GR)); me.position.set(...P3(DRIVE, 1131.2, G0 + 1.45)); grp.add(me); }
+  const ag = mat(0x7fa38f), r = mulberry(1919);
+  for (const [a, b] of [[336.2, 345.8], [349.6, 359.4]]) for (let s = a + .6; s < b; s += 1.3){ const t = 1132.2 + r()*.5, h = landH(s, t);
+    for (let k = 0; k < 5; k++){ const lf = new THREE.Mesh(new THREE.ConeGeometry(.09, .9, 4), ag); lf.position.set(...P3(s + Math.cos(k*1.3)*.15, t + Math.sin(k*1.3)*.15, h + .4)); lf.rotation.set(Math.sin(k*1.3)*.5, 0, Math.cos(k*1.3)*.5); grp.add(lf); } }
+  g.add(grp); mergeStatic(grp); }
 /* The Merle Norman Building (2525 Main St at Norman Place, Ocean Park; H.G. Thursby, 1936; Santa Monica Landmark #44), from the two HABS
    photos (CAL,19-LOSAN,50-1 and -2: the Main St front and the view from the south-west): two storeys under a flat parapet, thin bands, little
    wave hoods over the upstairs windows, two deco pylons with relief panels rising over the roof, the raised block at the north end with

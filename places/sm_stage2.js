@@ -3636,6 +3636,45 @@ export function buildEdgemar(g, P3){ const grp = new THREE.Group(), M = {}, mat 
     for (const k of [-1, 1]){ const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.6, .62), new THREE.MeshBasicMaterial({ map: labelTex('EDGEMAR', '#7d8285', '#1d1f22', 1024, 138, 110) })); sg.position.copy(p.position); sg.quaternion.copy(p.quaternion); sg.rotateZ(Math.PI/2); sg.rotateY(k > 0 ? 0 : Math.PI); sg.translateZ(k > 0 ? .36 : .36); grp.add(sg); } addSolid(s, t, .7); }
   g.add(grp); mergeStatic(grp); }
 
+/* The Sovereign (205 Washington Ave at 2nd St; Kurt Meyer-Radon, 1928; National Register), from the Commons photo "Sovereign Hotel, Santa Monica
+   edit1.jpg" and Wikipedia: five storeys of white Spanish Colonial Revival stucco round a court, the tall corner tower with a red tile hip roof
+   and the red "The Sovereign" sign on top, gabled wings with tile edges, a stack of arched loggias on the Washington side, iron balconies,
+   green awnings up top, a low white wall with a cypress hedge along the street. OSM's 1928 box is skipped (CAMOB). (Guesses: which face is which,
+   the court, the back; the 1930s dining-room wing and the street-level sign aren't built) */
+export function buildSovereign(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const S0 = 546.6, S1 = 591.4, T0 = -1313.2, T1 = -1267.0, G = landH(560, -1275) - .05, WH = 0xf6f4ee, TILE = 0xb8553a, EH = 17.4;
+  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const winImg = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#f6f4ee'; x.fillRect(0, 0, w, h); x.fillStyle = '#3a444b'; x.fillRect(34, 30, 26, 52); x.fillRect(74, 30, 26, 52); x.fillStyle = '#e4e0d6'; x.fillRect(30, 84, 34, 5); x.fillRect(70, 84, 34, 5); });
+  const face = (sA, sB, tA, tB, y0, y1, ns, nt) => { const w = Math.hypot(sB - sA, tB - tA), t = winImg.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, Math.round(w/3.4)), Math.round((y1 - y0)/3.3));
+    const me = new THREE.Mesh(new THREE.PlaneGeometry(w, y1 - y0), new THREE.MeshStandardMaterial({ map: t, roughness: .9 })), sc = (sA + sB)/2 + ns*.03, tc = (tA + tB)/2 + nt*.03;
+    me.position.set(...P3(sc, tc, G + (y0 + y1)/2)); me.lookAt(new THREE.Vector3(...P3(sc + ns*10, tc + nt*10, G + (y0 + y1)/2))); grp.add(me); };
+  const hip = (a, b, c, d, y, h) => { const ge = new THREE.ConeGeometry(Math.SQRT1_2, h, 4, 1); ge.rotateY(Math.PI/4); ge.scale(Math.abs(b - a) + .9, 1, Math.abs(d - c) + .9); const me = new THREE.Mesh(ge, mat(TILE, .7)); me.position.set(...P3((a + b)/2, (c + d)/2, G + y + h/2)); grp.add(me); };
+  const gable = (a, b, c, d, y, h) => { const w = Math.abs(b - a) + .8, L = Math.abs(d - c) + .8, sh = new THREE.Shape(); sh.moveTo(-w/2, 0); sh.lineTo(w/2, 0); sh.lineTo(0, h); sh.closePath();
+    const ge = new THREE.ExtrudeGeometry(sh, { depth: L, bevelEnabled: false }); ge.translate(0, 0, -L/2); const me = new THREE.Mesh(ge, mat(TILE, .7)); me.position.set(...P3((a + b)/2, (c + d)/2, G + y)); grp.add(me);
+    const sh2 = new THREE.Shape(); sh2.moveTo(-w/2 + .5, 0); sh2.lineTo(w/2 - .5, 0); sh2.lineTo(0, h - .35); sh2.closePath(); const ge2 = new THREE.ExtrudeGeometry(sh2, { depth: L - .7, bevelEnabled: false }); ge2.translate(0, 0, -(L - .7)/2);
+    const m2 = new THREE.Mesh(ge2, mat(WH)); m2.position.set(...P3((a + b)/2, (c + d)/2, G + y - .02)); grp.add(m2); };
+  // the U: the Washington block, the 2nd St wing, the east wing; the court opens to the back
+  const WB = T1 - 14, A = S0 + 13, B = S1 - 13.4;
+  bx(S0, S1, WB, T1, -1, EH, WH); bx(S0, A, T0, WB, -1, EH, WH); bx(B, S1, T0, WB, -1, EH, WH);
+  face(S0, S1, T1, T1, 1, EH - .4, 0, 1); face(S0, S0, T0, T1, 1, EH - .4, -1, 0); face(S1, S1, T0, T1, 1, EH - .4, 1, 0); face(S0, A, T0, T0, 1, EH - .4, 0, -1); face(B, S1, T0, T0, 1, EH - .4, 0, -1);
+  gable(S0, A, T0, WB + 2, EH, 3.4); gable(B, S1, T0, T1, EH, 3.4); hip(A, B, WB, T1, EH, 2.4);
+  // the corner tower with its hip roof and the roof sign
+  { const a = S0 - .3, b = S0 + 11, c = T1 - 11, d = T1 + .3; bx(a, b, c, d, -1, EH + 4.2, WH); face(a, b, d, d, EH, EH + 4, 0, 1); face(a, a, c, d, EH, EH + 4, -1, 0); hip(a, b, c, d, EH + 4.2, 3.2);
+    const sm = (a + b)/2, tm = (c + d)/2; for (const k of [-1.2, 1.2]) bx(sm + k - .06, sm + k + .06, tm - .06, tm + .06, EH + 6.2, EH + 8.6, 0x333333);
+    const sg = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.5, .15), mat(0x9e1f24)); sg.position.set(...P3(sm, tm, G + EH + 8.5)); grp.add(sg);
+    for (const k of [1, -1]){ const pl = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.1), new THREE.MeshBasicMaterial({ map: labelTex('The Sovereign', null, '#f6efd8', 512, 160, 74), transparent: true }));
+      const [x, , z] = P3(sm, tm, 0); pl.position.set(x, G + EH + 8.5, z); pl.rotation.y = k > 0 ? 0 : Math.PI; pl.translateZ(.09); grp.add(pl); } }
+  // the stacked arched loggias on the Washington side, iron balconies, green awnings
+  const dark = mat(0x4a4f52);
+  for (let y = 4.6; y < EH - 3; y += 3.3) for (const s of [A + 8.5, A + 11.5]){ bx(s - 1.1, s + 1.1, T1 + .01, T1 + .06, y, y + 1.9, 0, dark); const ar = new THREE.Mesh(new THREE.CircleGeometry(1.1, 14, 0, Math.PI), dark); ar.position.set(...P3(s, T1 + .065, G + y + 1.9)); ar.lookAt(new THREE.Vector3(...P3(s, T1 + 10, G + y + 1.9))); grp.add(ar); }
+  const iron = mat(0x2a2a2a, .6, .4);
+  for (const [s0, s1, y] of [[S0 + 1, S0 + 9, 10.3], [A + 2, A + 5, 7.0], [A + 14, A + 17, 7.0], [B + 3, B + 6, 10.3]]){ bx(s0, s1, T1, T1 + 1.1, y, y + .12, WH); bx(s0, s1, T1 + 1.05, T1 + 1.12, y + .12, y + 1.05, 0, iron); }
+  for (const [s0, s1] of [[S0 + 2, S0 + 8], [B + 1, B + 5]]){ const aw = new THREE.Mesh(new THREE.BoxGeometry(s1 - s0, .1, 1.4), mat(0x2f6b4f)); aw.position.set(...P3((s0 + s1)/2, T1 + .6, G + EH - .6)); aw.rotation.x = .35; grp.add(aw); }
+  // the low wall and the cypress hedge along Washington and 2nd
+  const cy = mat(0x2f4f2c);
+  bx(S0 - 3, S1, T1 + 2.6, T1 + 2.9, 0, 1.1, WH); bx(S0 - 3.3, S0 - 3, T0, T1 + 2.9, 0, 1.1, WH);
+  for (let s = S0; s < S1; s += 2.4){ const c = new THREE.Mesh(new THREE.ConeGeometry(.55, 3.6, 8), cy); c.position.set(...P3(s, T1 + 1.8, G + 1.8)); grp.add(c); }
+  g.add(grp); mergeStatic(grp); }
 /* The Art Deco commercial building at 301-309 Wilshire Blvd (NE corner of 3rd St, 1930; Santa Monica Landmark), from the Commons photos
    "301-309 Wilshire Boulevard, Santa Monica 01" and details 01-03 (March 2025): a long band of cast cream relief panels (lattice and sunburst
    patterns) between sage-green pilasters, a green zigzag coping along the top, a clerestory of small windows under the panels, a sign band and

@@ -3636,6 +3636,48 @@ export function buildEdgemar(g, P3){ const grp = new THREE.Group(), M = {}, mat 
     for (const k of [-1, 1]){ const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.6, .62), new THREE.MeshBasicMaterial({ map: labelTex('EDGEMAR', '#7d8285', '#1d1f22', 1024, 138, 110) })); sg.position.copy(p.position); sg.quaternion.copy(p.quaternion); sg.rotateZ(Math.PI/2); sg.rotateY(k > 0 ? 0 : Math.PI); sg.translateZ(k > 0 ? .36 : .36); grp.add(sg); } addSolid(s, t, .7); }
   g.add(grp); mergeStatic(grp); }
 
+/* The Rapp Saloon (1438 2nd St; 1875, Spencer & Pugh, bricklayers; Santa Monica Landmark #1, the city's oldest brick building), from the
+   Commons photo "Rapp Saloon.jpg" (July 2023): one storey of red brick, worn and whitewashed in patches, a flat parapet with a gray coping and a
+   round-topped hump over the middle, faded painted letters under it, a dark wood band, three round-arched openings with brick hoods and
+   white frames (two tall windows and French doors with a fanlight up two steps), a bronze plaque; the tan apartment block behind it and to
+   the north with red window frames (Nékter Juice Bar's front on 2nd St comes from OpenStreetMap). Sizes scaled from the photo with a 9.5 m front.
+   (Guesses: the depth, the sides and back, the tan block's shape and height, the old letters: they can't be read) */
+export function buildRapp(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const F = 519.6, T0 = -336, T1 = -326.5, G = landH(F + 2, -331) - .05, WH = 0xf2efe6;
+  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const brick = (w, h, word) => { const t = canvasTex(256, 128, (x, cw, ch) => { const r = mulberry(1875); x.fillStyle = '#d8c6b4'; x.fillRect(0, 0, cw, ch);
+      for (let y = 0, row = 0; y < ch; y += 8, row++) for (let xx = (row % 2)*8 - 8; xx < cw; xx += 16){ const k = r(); x.fillStyle = k < .15 ? '#c9a28c' : k < .5 ? '#a4563e' : k < .8 ? '#b56a4c' : '#8f4733'; x.fillRect(xx + 1, y + 1, 14, 6); }
+      x.fillStyle = 'rgba(236,226,214,.35)'; for (let i = 0; i < 9; i++){ x.beginPath(); x.ellipse(r()*cw, r()*ch, 10 + r()*30, 6 + r()*16, 0, 0, Math.PI*2); x.fill(); } });
+    t.repeat.set(w/2, h/1); return new THREE.MeshStandardMaterial({ map: t, roughness: .92 }); };
+  // the brick box, the parapet with its coping and the round hump in the middle
+  bx(F - 13, F, T0, T1, -1, 6.9, 0, brick(9.5, 7.9)); bx(F - 13.1, F + .12, T0 - .1, T1 + .1, 6.9, 7.05, 0x7d7a74);
+  { const tc = -331.8, sh = new THREE.Shape(); sh.absarc(0, 0, 1.5, 0, Math.PI, false); sh.lineTo(1.5, 0);
+    const hm = brick(3, 1.5); hm.map.repeat.set(.5, .5); const hump = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .4, bevelEnabled: false, curveSegments: 20 }), hm); hump.position.set(...P3(F - .4, tc, G + 6.9)); hump.rotation.y = Math.PI/2; grp.add(hump);
+    const cap = new THREE.Mesh(new THREE.TorusGeometry(1.5, .08, 6, 24, Math.PI), mat(0x7d7a74)); cap.position.set(...P3(F - .2, tc, G + 6.9)); cap.rotation.y = Math.PI/2; grp.add(cap); }
+  // faded old letters (unreadable) and the dark wood band
+  { const lt = canvasTex(512, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = 'rgba(240,232,220,.38)'; const r = mulberry(7); for (let i = 0; i < 13; i++){ const x0 = 14 + i*37; x.fillRect(x0, 10, 26, 6); x.fillRect(x0, 10, 6, 44); if (r() < .6) x.fillRect(x0, 30, 20, 5); if (r() < .5) x.fillRect(x0 + 20, 10, 6, 44); x.fillRect(x0, 48, 26, 6); } }, false, true);
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(8.2, .85), new THREE.MeshBasicMaterial({ map: lt, transparent: true, depthWrite: false })); pl.position.set(...P3(F + .02, (T0 + T1)/2, G + 6.15)); pl.rotation.y = Math.PI/2; grp.add(pl); }
+  bx(F, F + .1, T0 + .1, T1 - .1, 5.4, 5.62, 0x4b3427);
+  // the three arched openings: white frames, glass, brick hoods
+  const glass = mat(0x27313a, .2, .3);
+  const arch = (tc, w, y0, y1) => { const r = w/2; bx(F - .02, F + .05, tc - r - .1, tc + r + .1, y0 - .1, y1, WH); bx(F + .03, F + .07, tc - r + .08, tc + r - .08, y0, y1, 0, glass);
+    const top = new THREE.Mesh(new THREE.CircleGeometry(r + .1, 18, 0, Math.PI), mat(WH)); top.position.set(...P3(F + .04, tc, G + y1)); top.rotation.y = Math.PI/2; grp.add(top);
+    const tg = new THREE.Mesh(new THREE.CircleGeometry(r - .08, 18, 0, Math.PI), glass); tg.position.set(...P3(F + .075, tc, G + y1)); tg.rotation.y = Math.PI/2; grp.add(tg);
+    const hood = new THREE.Mesh(new THREE.TorusGeometry(r + .28, .13, 6, 20, Math.PI), mat(0xb98f78)); hood.position.set(...P3(F + .06, tc, G + y1)); hood.rotation.y = Math.PI/2; grp.add(hood);
+    for (const k of [-1, 1]) bx(F, F + .14, tc + k*(r + .28) - .13, tc + k*(r + .28) + .13, y1 - .15, y1 + .05, 0xb98f78);
+    for (let k = 1; k < 3; k++) bx(F + .07, F + .09, tc - r, tc + r, y0 + (y1 - y0)*k/3 - .03, y0 + (y1 - y0)*k/3 + .03, WH); bx(F + .07, F + .09, tc - .03, tc + .03, y0, y1, WH); };
+  arch(-329.1, 1.2, 1.7, 4.0); arch(-334.4, 1.0, 1.85, 4.05);
+  arch(-331.8, 1.7, .65, 3.8); bx(F + .05, F + .12, -332.65, -330.95, .65, 3.75, WH); for (const k of [-.45, .45]) bx(F + .12, F + .14, -331.8 + k - .3, -331.8 + k + .3, 1.0, 3.5, 0, glass);
+  bx(F + .12, F + .14, -331.82, -331.78, .65, 3.75, 0x9e9a90); bx(F, F + .7, -333, -330.6, 0, .18, 0xbdb7ad); bx(F, F + .35, -333, -330.6, .18, .36, 0xbdb7ad);
+  bx(F + .02, F + .05, -335.25, -334.85, 1.6, 1.9, 0x6e5a2e);   // (the landmark plaque)
+  // the tan apartment block behind and to the north, red window frames, the glass canopy and the wood planter
+  const tan = 0xd9c4a0, red = 0xa63a2c;
+  bx(476, F - 13, -349, -326.4, -1, 14.3, tan); bx(F - 13, F - .25, -349, T0 - .05, -1, 14.3, tan); bx(475.8, F - 12.8, -349.2, -326.2, 14.3, 14.6, 0xc8b490); bx(F - 13, F - .05, -349.2, T0 - .05, 14.3, 14.6, 0xc8b490);
+  const rwin = (s, t, y, alongS) => { bx(s - .06, s + .06, t - .65, t + .65, y, y + 1.6, red); bx(s, s + .1, t - .5, t + .5, y + .12, y + 1.48, 0, glass); bx(s + .1, s + .12, t - .04, t + .04, y + .12, y + 1.48, red); };
+  for (let y = 7.6; y < 13.5; y += 3.1) for (const t of [-333.6, -330.2, -327.6]) rwin(F - 13, t, y);
+  for (let y = 4.4; y < 13.5; y += 3.1) for (const t of [-347, -343.5, -340, -337.4]) if (y > 5) rwin(F - .25, t, y);
+  bx(F - .3, F - .12, -348.6, -336.6, .15, 3.3, 0, glass); for (let t = -348.6; t < -336; t += 3) bx(F - .3, F - .06, t - .06, t + .06, 0, 3.4, 0x2a2a2a); bx(F - .3, F - .02, -348.7, -336.5, 3.3, 3.5, 0x2a2a2a);
+  g.add(grp); mergeStatic(grp); }
 /* The Merle Norman Building (2525 Main St at Norman Place, Ocean Park; H.G. Thursby, 1936; Santa Monica Landmark #44), from the two HABS
    photos (CAL,19-LOSAN,50-1 and -2: the Main St front and the view from the south-west): two storeys under a flat parapet, thin bands, little
    wave hoods over the upstairs windows, two deco pylons with relief panels rising over the roof, the raised block at the north end with

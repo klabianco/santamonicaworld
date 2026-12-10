@@ -18669,8 +18669,18 @@ async function mpConnect(){
       spawnBeam(v.x*U, Math.max(0, (v.w ?? 0) - (v.c === 'swimmer' ? 1.2 : .12)), v.y*U, 'in', false, n);
     }
     others.set(uid, n);
-    if (fresh && v.n && mode === 'ocean') banner(`${v.n} is here too!`, v.l ? 'Look for their green name tag' : 'Look for their name in the water'); };
+    // Viral crowd safeguard: suppress join-banner spam in spikes & only announce players nearby!
+    if (fresh && v.n && mode === 'ocean' && others.size <= 12 && nearMe(v.x, v.y, 140) && time > (window.__mpJoinBannerT || 0)){
+      window.__mpJoinBannerT = time + 15;
+      banner(`${v.n} is here too!`, v.l ? 'Look for their green name tag' : 'Look for their name in the water');
+    }
+    // Viral traffic cap: if 45+ players are online simultaneously, gracefully drop anonymous guest SSE stream to prevent N^2 RTDB fanout!
+    if (!useAuth && others.size >= 45){
+      window.__mpCrowdPauseUntil = performance.now() + 90000;
+      mpLeave();
+    } };
   const onData = (kind) => e => { let msg; try { msg = JSON.parse(e.data); } catch(_){ return; } if (!msg) return;
+    window.__mpBackoff = 3;
     const parts = msg.path.split('/').filter(Boolean);
     if (!parts.length){ if (kind === 'put'){ for (const [uid, o] of others) if (!msg.data || !(uid in msg.data)){ dropOther(o); others.delete(uid); } }
       for (const uid in (msg.data || {})) take(uid, msg.data[uid]);
@@ -18684,7 +18694,7 @@ async function mpConnect(){
     else if (parts.length === 1) kind === 'put' ? take(parts[0], msg.data) : take(parts[0], { ...(others.get(parts[0]) || {}), ...msg.data });
     else { const o = others.get(parts[0]); if (o) take(parts[0], { ...o, [parts[1]]: msg.data }); } };
   src.addEventListener('put', onData('put')); src.addEventListener('patch', onData('patch'));
-  const again = () => { src.close(); if (mpSrc === src) mpSrc = null; mpRetryT = 3; };   // reconnect cleanly if stream drops or auth refreshes
+  const again = () => { src.close(); if (mpSrc === src) mpSrc = null; const b = Math.min(60, (window.__mpBackoff || 3) * 2); window.__mpBackoff = b; mpRetryT = b; };   // exponential backoff if RTDB is busy/throttled
   src.addEventListener('auth_revoked', again); src.addEventListener('cancel', again); src.onerror = () => { if (src.readyState === 2) again(); };
 }
 function mpSay(body, keyOverride, authOverride){
@@ -18702,9 +18712,10 @@ function mpLeave(){
 addEventListener('pagehide', () => { if (mpOn) mpLeave(); });
 function mpTick(dt){
   if (!mpReady()){ if (mpOn || mpSrc) mpLeave(); return; }
+  if (!(fbAuth && account) && (window.__mpCrowdPauseUntil || 0) > performance.now()) return;
   if (mpActiveKey && mpActiveKey !== mpKey()){ mpLeave(); }   // signed in or switched player: drop old guest/swimmer key and reconnect cleanly
   if (!mpSrc){ if ((mpRetryT -= dt) <= 0) mpConnect(); return; }
-  const step = others.size > 20 ? 1.2 : others.size > 8 ? .5 : .2;   // ease off in a crowd so RTDB stays fast
+  const step = others.size > 35 ? 3.5 : others.size > 20 ? 1.8 : others.size > 8 ? .6 : .25;   // ease off sharply in a viral crowd so RTDB stays fast & cheap
   if ((mpSendT -= dt) > 0) return; mpSendT = step;
   const o = ocean, m = player; if (!m) return;
   const me = { n: (leagueBadge() + mpDisplayName()).slice(0, 20),   // your league badge shows on your name tag
@@ -18764,7 +18775,7 @@ const SHARED_SEATS = { scrambler: kidShared('scrambler'), swing: kidShared('swin
 function dropOther(o){ if (o.pet?.parent) o.pet.parent.remove(o.pet); o.pet = null; o.petKey = ''; if (o.board?.parent) o.board.parent.remove(o.board); o.board = null; if (o.prop?.parent) o.prop.parent.remove(o.prop); o.prop = null; o.propKey = ''; if (o.model?.userData?.real?.s?.parent) o.model.userData.real.s.parent.remove(o.model.userData.real.s); if (o.model?.parent) o.model.parent.remove(o.model); if (o.tag?.parent){ o.tag.parent.remove(o.tag); o.tag.material?.map?.dispose?.(); o.tag.material?.dispose?.(); } o.model = o.tag = null; }
 function drawOthers(t){
   let keep = null;
-  if (others.size > 25 && ocean){ keep = new Set([...others.entries()].sort((a, b) => Math.hypot(a[1].x - ocean.x, a[1].y - ocean.y) - Math.hypot(b[1].x - ocean.x, b[1].y - ocean.y)).slice(0, 25).map(([k]) => k)); }
+  if (ocean){ keep = new Set([...others.entries()].filter(([, o]) => Math.hypot(o.x - ocean.x, o.y - ocean.y) < 160*METERS).sort((a, b) => Math.hypot(a[1].x - ocean.x, a[1].y - ocean.y) - Math.hypot(b[1].x - ocean.x, b[1].y - ocean.y)).slice(0, 20).map(([k]) => k)); }
   for (const [uid, o] of others){
     if (performance.now() - o.seen > 20000 || (o.t && Date.now() - o.t > 90000)){ dropOther(o); others.delete(uid); continue; }   // gone quiet: they closed the game
     if (keep && !keep.has(uid)){ dropOther(o); continue; }

@@ -5609,7 +5609,7 @@ const EDGEMAR = [{ s: 497.4, t0: 1231.6, c: 0x8e9396, roof: 0x7f8487, name: 'Edg
    tall white multi-pane windows, a white cornice and paneled parapet, the entrance on Main St up steps between white pilasters
    under a round-arched hood, its name in a panel over the door, and a low addition behind with a white picket fence along
    Ocean Park Blvd and a palm in front. (Guesses: the north and back sides, the addition, the garden, the step count) */
-const OPLIB = [{ s: 524.2, t0: 1406.8, skip: true, name: 'Ocean Park Library' }, { s: 497.4, t0: 1360.6, skip: true, name: 'Merle Norman Building' }, ...[[336.4, 1133.0], [349.2, 1134.6], [335.8, 1148.2], [349.8, 1150.0]].map(([s, t0]) => ({ s, t0, skip: true, name: 'Horatio West Court' }))];   // (the Merle Norman Building: buildMerle)
+const OPLIB = [{ s: 524.2, t0: 1406.8, skip: true, name: 'Ocean Park Library' }, { s: 497.4, t0: 1360.6, skip: true, name: 'Merle Norman Building' }, { s: 460.4, t0: 1448.2, skip: true, name: 'California Heritage Museum' }, ...[[336.4, 1133.0], [349.2, 1134.6], [335.8, 1148.2], [349.8, 1150.0]].map(([s, t0]) => ({ s, t0, skip: true, name: 'Horatio West Court' }))];   // (the Merle Norman Building: buildMerle)
 // buildOPLib moved to lazy ES module: ./places/sm_stage2.js
 /* The old Santa Monica transfer station (174 Kinney St at Neilson Way, 1909), where the Pacific Electric's standard-gauge and narrow-gauge
    streetcars met; Enterprise Fish Co. from 1979 to 2020. From the Commons photo "Santa Monica transfer station, July 2017": one story of red
@@ -8958,7 +8958,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   deferSM2((M, cg, atC, instC) => { M.buildReedPark(cg, P3, instC); buildStMonica(cg, P3); M.buildProper(cg, P3); M.build631(cg, P3); });
   deferSM2((M, cg) => { M.buildFire1(cg, P3); M.buildHistMuseum(cg, P3); M.buildPostOffice(cg, P3); M.buildRapp(cg, P3); M.buildCharmont(cg, P3); M.buildWil301(cg, P3); M.buildSovereign(cg, P3); M.buildColoradoCourt(cg, P3); M.buildHuntley(cg, P3); M.buildWilGlass(cg, P3); M.buildAnimalShelter(cg, P3); });
   deferSM2((M, cg) => { M.buildGold(cg, P3); M.buildNBeach(cg, P3); M.buildShores(cg, P3); M.buildWindward(cg, P3); });
-  deferSM2((M, cg) => { buildSkatepark(cg, P3); M.buildMBV(cg, P3); M.buildVPlay(cg, P3); M.buildBino(cg, P3); M.buildClown(cg, P3); M.buildVHM(cg, P3); M.buildChagall(cg, P3); M.buildEdgemar(cg, P3); M.buildOPLib(cg, P3); M.buildMerle(cg, P3); M.buildHoratio(cg, P3); M.buildXfer(cg, P3); M.buildParkhurst(cg, P3); M.buildMendota(cg, P3); M.buildBigDeans(cg, P3); M.buildOFWRow(cg, P3); M.buildLots(cg, P3); });
+  deferSM2((M, cg) => { buildSkatepark(cg, P3); M.buildMBV(cg, P3); M.buildVPlay(cg, P3); M.buildBino(cg, P3); M.buildClown(cg, P3); M.buildVHM(cg, P3); M.buildChagall(cg, P3); M.buildEdgemar(cg, P3); M.buildOPLib(cg, P3); M.buildMerle(cg, P3); M.buildHeritage(cg, P3); M.buildHoratio(cg, P3); M.buildXfer(cg, P3); M.buildParkhurst(cg, P3); M.buildMendota(cg, P3); M.buildBigDeans(cg, P3); M.buildOFWRow(cg, P3); M.buildLots(cg, P3); });
   deferSM2((M, cg) => { M.buildBeachHotels(cg, P3); M.buildOceanHotels(cg, P3); M.buildClockTower(cg, P3); M.buildSMBlvd(cg, P3); M.buildO1299(cg, P3); M.buildShore(cg, P3); });
   deferSM2((M, cg) => { buildGulls(cg); M.buildAir(cg); M.buildBBB(cg); buildVball(cg, P3); buildBeachBits(cg, P3); buildBikeways(cg, P3); });
   // ---- street signs at every corner downtown: Ocean Ave, 2nd, 3rd (the Promenade), 4th, 5th, 6th and 7th, at each cross street from Colorado to Montana ----

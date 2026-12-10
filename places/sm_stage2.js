@@ -3916,6 +3916,49 @@ export function buildHoratio(g, P3){ const grp = new THREE.Group(), M = {}, mat 
   for (const [a, b] of [[336.2, 345.8], [349.6, 359.4]]) for (let s = a + .6; s < b; s += 1.3){ const t = 1132.2 + r()*.5, h = landH(s, t);
     for (let k = 0; k < 5; k++){ const lf = new THREE.Mesh(new THREE.ConeGeometry(.09, .9, 4), ag); lf.position.set(...P3(s + Math.cos(k*1.3)*.15, t + Math.sin(k*1.3)*.15, h + .4)); lf.rotation.set(Math.sin(k*1.3)*.5, 0, Math.cos(k*1.3)*.5); grp.add(lf); } }
   g.add(grp); mergeStatic(grp); }
+/* The California Heritage Museum (2612 Main St at Ocean Park Blvd; the Roy Jones House, 1894, moved here in 1977), from the two photos on
+   Wikipedia's "California Heritage Museum" page: a two-storey clapboard house (grey-blue now; green in the older photo), a dark hip roof
+   with a gabled dormer, a brick chimney, a round window upstairs, a deep porch with white posts and a balcony over it, a box bay, white
+   trim, "CALIFORNIA HERITAGE MUSEUM" on the porch, the oval sign on a post by the lawn. OSM's box is skipped (OPLIB). (Guesses: the
+   colour today, the back and the sides, the bay's side; the brick-pier wall along Main St isn't built) */
+export function buildHeritage(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const S0 = 461, S1 = 475.4, T0 = 1449.6, T1 = 1467, G = landH(468, 1458) - .05, WT = 0xf4f2ec, RF = 0x4b4340, H1 = 3.9, H = 7.6, Tm = (T0 + T1)/2;
+  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const plane = (m, w, h, s, t, y, ns, nt) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(...P3(s, t, G + y)); me.lookAt(new THREE.Vector3(...P3(s + ns*10, t + nt*10, G + y))); grp.add(me); return me; };
+  const clap = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#9fadb6'; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8){ x.fillStyle = 'rgba(60,75,85,.35)'; x.fillRect(0, y + 6, w, 2); x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(0, y, w, 2); }
+    x.fillStyle = '#f4f2ec'; x.fillRect(38, 18, 52, 92); x.fillStyle = '#2f383d'; x.fillRect(44, 24, 40, 38); x.fillRect(44, 66, 40, 38); x.fillStyle = '#f4f2ec'; x.fillRect(44, 62, 40, 4); x.fillRect(34, 108, 60, 6); });
+  const wall = (w, h) => { const t = clap.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, Math.round(w/2.8)), Math.max(1, Math.round(h/3.6))); return new THREE.MeshStandardMaterial({ map: t, roughness: .9 }); };
+  // the body, clapboard all round, a white frieze and corner boards, the stone-and-brick footing
+  bx(S0, S1, T0, T1, -.5, H, 0x9fadb6);
+  for (const [s, t, w, ns, nt] of [[S1, Tm, T1 - T0, 1, 0], [S0, Tm, T1 - T0, -1, 0], [(S0 + S1)/2, T0, S1 - S0, 0, -1], [(S0 + S1)/2, T1, S1 - S0, 0, 1]]) plane(wall(w, H - 1), w, H - 1, s + ns*.03, t + nt*.03, .8 + (H - 1)/2, ns, nt);
+  bx(S0 - .1, S1 + .1, T0 - .1, T1 + .1, -.5, .8, 0x7a6f66); bx(S0 - .15, S1 + .15, T0 - .15, T1 + .15, H - .7, H, WT); bx(S0 - .12, S1 + .12, T0 - .12, T1 + .12, H1 - .1, H1 + .1, WT);
+  for (const s of [S0, S1]) for (const t of [T0, T1]) bx(s - .16, s + .16, t - .16, t + .16, .8, H, WT);
+  // the hip roof with deep eaves, the dormer on the Main St side, the chimney
+  { const ge = new THREE.ConeGeometry(Math.SQRT1_2, 5.2, 4, 1); ge.rotateY(Math.PI/4); ge.scale(S1 - S0 + 1.6, 1, T1 - T0 + 1.6); const me = new THREE.Mesh(ge, mat(RF, .9)); me.position.set(...P3((S0 + S1)/2, Tm, G + H + 2.6)); grp.add(me); }
+  { const sd = S1 - 2.6, w = 3, sh = new THREE.Shape(); sh.moveTo(-w/2 - .3, 0); sh.lineTo(w/2 + .3, 0); sh.lineTo(0, 1.6); sh.closePath(); bx(sd - 1.6, sd + 1.6, Tm - w/2, Tm + w/2, H + .4, H + 2.4, WT);
+    plane(new THREE.MeshStandardMaterial({ color: 0x2f383d, roughness: .3 }), 2, 1.1, sd + 1.62, Tm, H + 1.4, 1, 0); bx(sd + 1.6, sd + 1.66, Tm - .05, Tm + .05, H + .8, H + 2, WT);
+    const ge = new THREE.ExtrudeGeometry(sh, { depth: 3.6, bevelEnabled: false }); ge.translate(0, 0, -1.8); const me = new THREE.Mesh(ge, mat(RF, .9)); me.position.set(...P3(sd, Tm, G + H + 2.4)); me.rotation.y = Math.PI/2; grp.add(me); }
+  bx(S0 + 3, S0 + 4.2, T0 + 1.2, T0 + 2.2, H - 1, H + 5.4, 0xa0533e); bx(S0 + 2.85, S0 + 4.35, T0 + 1.05, T0 + 2.35, H + 5.1, H + 5.5, 0x8c4634);
+  // the round window upstairs and a box bay at the north end of the front
+  { const ow = new THREE.Mesh(new THREE.RingGeometry(.42, .62, 20), mat(WT)); ow.position.set(...P3(S1 + .06, Tm + 2.4, G + H1 + 2)); ow.lookAt(new THREE.Vector3(...P3(S1 + 10, Tm + 2.4, G + H1 + 2))); grp.add(ow);
+    const og = new THREE.Mesh(new THREE.CircleGeometry(.43, 20), mat(0x2f383d, .3)); og.position.set(...P3(S1 + .05, Tm + 2.4, G + H1 + 2)); og.lookAt(new THREE.Vector3(...P3(S1 + 10, Tm + 2.4, G + H1 + 2))); grp.add(og); }
+  { const a = S1, b = S1 + 1.3, c = T0 + .6, d = T0 + 4.2; bx(a, b, c, d, .8, H - .7, 0x9fadb6); plane(wall(d - c, H - 1.5), d - c, H - 1.5, b + .03, (c + d)/2, .8 + (H - 1.5)/2, 1, 0); bx(a, b + .2, c - .2, d + .2, H - .7, H - .4, WT); bx(a, b + .1, c - .1, d + .1, H1 - .1, H1 + .1, WT); }
+  // the porch: deck, steps, white posts, a roof with a railed balcony on top, the name on the porch beam
+  { const a = S1, b = S1 + 2.8, c = T0 + 4.6, d = T1 - .2; bx(a, b, c, d, -.3, .8, 0x7a6f66); bx(a, b + .05, c, d, .75, .85, 0x8d8a86);
+    for (let i = 0; i < 3; i++) bx(b, b + .4*(i + 1), Tm + 1.5, Tm + 4, 0, .8 - i*.26, 0x8f8a84);
+    for (const t of [c + .2, (c + d)/2 - 1.6, (c + d)/2 + 2.4, d - .2]) bx(b - .35, b - .1, t - .12, t + .12, .8, H1, WT);
+    bx(a, b + .1, c - .1, d + .1, H1 - .1, H1 + .25, WT); bx(b - .05, b + .12, c, d, H1 - .7, H1 - .1, WT);
+    plane(new THREE.MeshBasicMaterial({ map: labelTex('CALIFORNIA HERITAGE MUSEUM', '#f4f2ec', '#2e2a26', 1024, 80, 54) }), 6.4, .5, b + .13, Tm + 2.75, H1 - .4, 1, 0);
+    for (let t = c + .3; t < d; t += .35) bx(b - .07, b - .03, t - .03, t + .03, H1 + .25, H1 + 1.2, WT);
+    bx(b - .12, b + .02, c, d, H1 + 1.15, H1 + 1.3, WT); }
+  // the oval sign on a post by the lawn
+  { const s = S1 + 7, t = T0 - 1.5, p = bx(s - .1, s + .1, t - .1, t + .1, 0, 4.2, 0xd8d4c8); p.material = mat(0xd8d4c8, .6);
+    bx(s - .05, s + .05, t, t + 1.2, 3.85, 3.95, 0x2a2a2a);
+    const sg = canvasTex(256, 140, (x, w, h) => { x.fillStyle = '#2f4a3a'; x.beginPath(); x.ellipse(w/2, h/2, w/2 - 3, h/2 - 3, 0, 0, Math.PI*2); x.fill(); x.strokeStyle = '#e8dcc0'; x.lineWidth = 5; x.stroke();
+      x.fillStyle = '#f2ead4'; x.textAlign = 'center'; x.font = 'bold 30px serif'; x.fillText('California Heritage', w/2, 68); x.font = 'bold 26px serif'; x.fillText('Museum', w/2, 104); }, true, true);
+    const sm = new THREE.MeshBasicMaterial({ map: sg, transparent: true, alphaTest: .5, side: THREE.DoubleSide }); plane(sm, 1.9, 1.04, s, t + .7, 3.2, 1, 0); }
+  g.add(grp); mergeStatic(grp); }
+
 /* The Merle Norman Building (2525 Main St at Norman Place, Ocean Park; H.G. Thursby, 1936; Santa Monica Landmark #44), from the two HABS
    photos (CAL,19-LOSAN,50-1 and -2: the Main St front and the view from the south-west): two storeys under a flat parapet, thin bands, little
    wave hoods over the upstairs windows, two deco pylons with relief panels rising over the roof, the raised block at the north end with

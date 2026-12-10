@@ -3687,6 +3687,37 @@ export function buildColoradoCourt(g, P3){ const grp = new THREE.Group(), M = {}
   for (const [s, t, h] of [[S0 - 3, T0 + 6, 13], [S0 - 3, T0 + 27, 15], [S0 - 3, T1 - 4, 12], [S0 + 10, T0 - 3.2, 14]]){ const p = palm(h); p.position.set(...P3(s, t, landH(s, t))); grp.add(p); }
   g.add(grp); mergeStatic(grp); }
 
+/* The Viceroy Santa Monica (1819 Ocean Ave, south of Pico; a 1960s hotel), from the Commons photo "Santa Monica and Venice, CA (September
+   2022) - 080": eight storeys of white, the long Ocean Ave front cut into bays by white piers, two framed windows with white balcony rails per
+   bay on every floor, a tall stripe of bright mosaic shapes up one bay, a ground floor of white triangle-pattern breeze block, and a deep
+   white porte-cochere on tapered posts at the north end. OSM's box is skipped (CAMOB). (Guesses: the back and sides, the floor count on
+   them, the stripe's colours (made-up shapes, not a copy); the hotel's name sign isn't put up since the name may have changed) */
+export function buildViceroy(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const S0 = 426.6, S1 = 458.8, T0 = 520.0, T1 = 578.8, G = landH(S0 - 2, (T0 + T1)/2) - .05, H = 28.1, FH = 3.3, Y0 = 4.2, WH = 0xf3f3f0;
+  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const plane = (m, w, h, s, t, y, ns, nt) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(...P3(s, t, G + y)); me.lookAt(new THREE.Vector3(...P3(s + ns*10, t + nt*10, G + y))); grp.add(me); return me; };
+  const bay = canvasTex(256, 128, (x, w, h) => { x.fillStyle = '#f3f3f0'; x.fillRect(0, 0, w, h); x.fillStyle = '#2e3a42'; x.fillRect(10, 10, 114, 92); x.fillRect(132, 10, 114, 92); x.fillStyle = '#56707c'; x.fillRect(14, 14, 50, 40); x.fillRect(136, 14, 50, 40);
+    x.fillStyle = '#e8e8e4'; x.fillRect(64, 10, 4, 92); x.fillRect(186, 10, 4, 92); x.fillStyle = '#f7f7f4'; x.fillRect(6, 66, 122, 4); x.fillRect(128, 66, 122, 4); for (let k = 8; k < w; k += 7) x.fillRect(k, 68, 2, 36); x.fillRect(4, 102, 248, 10); x.fillStyle = '#d6d6d1'; x.fillRect(4, 112, 248, 2); });
+  const screen = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#f5f5f2'; x.fillRect(0, 0, w, h); x.fillStyle = '#4a5258'; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++){ const cx = i*32, cy = j*32, f = (i + j) % 2;
+      x.beginPath(); if (f){ x.moveTo(cx + 4, cy + 4); x.lineTo(cx + 28, cy + 4); x.lineTo(cx + 4, cy + 28); } else { x.moveTo(cx + 28, cy + 28); x.lineTo(cx + 28, cy + 4); x.lineTo(cx + 4, cy + 28); } x.closePath(); x.fill(); } });
+  const tx = (src, w, h, mw, mh) => { const t = src.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, Math.round(w/mw)), Math.max(1, Math.round(h/mh))); return new THREE.MeshStandardMaterial({ map: t, roughness: .85 }); };
+  bx(S0, S1, T0, T1, -1, H, WH);
+  const up = H - Y0 - .8;
+  for (const [s, t, w, ns, nt] of [[S0, (T0 + T1)/2, T1 - T0, -1, 0], [S1, (T0 + T1)/2, T1 - T0, 1, 0], [(S0 + S1)/2, T0, S1 - S0, 0, -1], [(S0 + S1)/2, T1, S1 - S0, 0, 1]]) plane(tx(bay, w, up, 6.2, FH), w, up, s + ns*.03, t + nt*.03, Y0 + up/2, ns, nt);
+  // the white piers on the Ocean Ave front, the mosaic stripe, the parapet
+  const nb = Math.round((T1 - T0)/6.2); for (let k = 0; k <= nb; k++){ const t = T0 + (T1 - T0)*k/nb; bx(S0 - .5, S0, t - .35, t + .35, Y0 - .3, H + .3, 0xf7f7f4); }
+  { const mos = canvasTex(64, 512, (x, w, h) => { const cols = ['#e2563f', '#f2b134', '#3f6fb5', '#e98cb0', '#7fc2c9', '#1f2a44', '#f4e7c6']; const r = mulberry(5); x.fillStyle = '#f4e7c6'; x.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 26){ x.fillStyle = cols[Math.floor(r()*cols.length)]; if (r() < .5){ x.beginPath(); x.arc(r() < .5 ? 0 : w, y + 13, 28, 0, Math.PI*2); x.fill(); } else x.fillRect(r()*20, y, 24 + r()*30, 22); } });
+    const tS = T0 + (T1 - T0)*2/nb + .6; plane(new THREE.MeshStandardMaterial({ map: mos, roughness: .6 }), 2.4, up + .4, S0 - .55, tS, Y0 + up/2, -1, 0); }
+  bx(S0 - .2, S1 + .2, T0 - .2, T1 + .2, H - .2, H + .4, 0xe9e9e5);
+  // the ground floor: breeze block along Ocean Ave, glass lobby behind the porte-cochere, the canopy on tapered posts
+  const Tc = T0 + 13; plane(tx(screen, T1 - Tc, Y0 - .4, 1.6, 1.6), T1 - Tc, Y0 - .4, S0 - .25, (Tc + T1)/2, (Y0 - .4)/2, -1, 0); bx(S0 - .3, S0, T0, T1, Y0 - .4, Y0, 0x8e9397);
+  plane(mat(0x2b3640, .25, .3), Tc - T0 - 1, 3, S0 - .05, (T0 + Tc)/2, 1.6, -1, 0);
+  bx(S0 - 9, S0, T0 - 1, Tc + 1, 3.9, 4.5, WH); bx(S0 - 9.1, S0, T0 - 1.1, Tc + 1.1, 4.5, 4.75, 0xe2e2de);
+  for (const t of [T0, T0 + 6, Tc]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(.42, .18, 3.9, 4), mat(WH)); p.position.set(...P3(S0 - 8, t, G + 1.95)); grp.add(p); }
+  for (let t = T0 + 1; t < Tc; t += 1.2){ const ag = new THREE.Mesh(new THREE.ConeGeometry(.5, .6, 6), mat(0x6f8f6a)); ag.position.set(...P3(S0 - 10, t, G + .3)); grp.add(ag); }
+  g.add(grp); mergeStatic(grp); }
+
 /* The Huntley (1111 2nd St, between Wilshire and California; 1965, 18 storeys, the Penthouse restaurant on top), from the Commons photos
    "Santa Monica, Ocean Avenue 02/03 - Wilshire intersection" and "Santa Monica Beach 24 - Cliffs": a cream slab, its long sides cut into
    bays by cream pilasters with grey window panels between, a darker glass top floor under a cornice, a tall cream shaft on the west end

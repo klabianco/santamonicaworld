@@ -4354,6 +4354,39 @@ export function buildBBB(g){ const r = BBB.route = laneRoute([[AVES.fourth, XST.
     BBB.stops.push(d); (BBB.stopPos || (BBB.stopPos = [])).push({ s: qs, t: qt, d }); const p = new THREE.Group(), pole = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 3, 6), std(0x666666, .5)); pole.position.y = 1.5; p.add(pole);
     const sg = new THREE.Mesh(new THREE.PlaneGeometry(.8, .8), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: canvasTex(128, 128, x => { x.fillStyle = '#1f5fbf'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#fff'; x.font = "bold 22px sans-serif"; x.textAlign = 'center'; x.fillText('BIG BLUE', 64, 46); x.fillText('BUS', 64, 72); x.font = "40px sans-serif"; x.fillText('🚌', 64, 114); }, false) })); sg.position.y = 2.75; p.add(sg);
     const [x, y] = landXY(qs, qt); p.position.set(x*U, landH(qs, qt), y*U); g.add(p); } }
+/* 1401-1407 Abbot Kinney Blvd at California Ave, Venice (1925; long home of Abbot's Habit cafe, Abbot's Pizza at the east end), from the
+   Commons photo "Abbot's Habit - Flickr - peterme.jpg" (about 2005) and OSM's footprint and shop nodes: two storeys of tan brick with little
+   red tile squares set round the upstairs windows and along the top, teal window frames, a dark green awning along the cafe, shopfronts,
+   a pipe railing round the roof. The generic box is skipped (CAMOB). (Guesses: today's shops (the cafe has changed hands, so no names are
+   put up), the window count, the California Ave side and the back) */
+export function buildAbbotHabit(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const V = [[1033.3, 3514.7], [1046.4, 3538.6], [1059.6, 3531.4], [1045.9, 3507.9]], G = landH(1040, 3520) - .05, H = 7.6;
+  const brick = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#c9a26c'; x.fillRect(0, 0, w, h); const r = mulberry(11); for (let y = 0; y < h; y += 8) for (let k = -1; k < 5; k++){ const bx0 = k*32 + ((y/8) % 2)*16; x.fillStyle = r() < .5 ? '#c19861' : '#d2ad78'; x.fillRect(bx0 + 1, y + 1, 30, 6); }
+    x.fillStyle = 'rgba(120,95,60,.5)'; for (let y = 0; y < h; y += 8) x.fillRect(0, y, w, 1); });
+  const bm = (w, h) => { const t = brick.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, Math.round(w/2.4)), Math.max(1, Math.round(h/2.4))); return new THREE.MeshStandardMaterial({ map: t, roughness: .95 }); };
+  const wall = (a, c) => { const A = new THREE.Vector3(...P3(a[0], a[1], G)), C = new THREE.Vector3(...P3(c[0], c[1], G)), al = C.clone().sub(A), L = al.length(); al.normalize(); const out = new THREE.Vector3(-al.z, 0, al.x), ry = Math.atan2(out.x, out.z);
+    const add = (ge, m, u, y, o) => { const me = new THREE.Mesh(ge, typeof m === 'number' ? mat(m) : m); me.position.copy(A).addScaledVector(al, u).addScaledVector(out, o); me.position.y += y; me.rotation.y = ry; grp.add(me); return me; };
+    return { L, add, box: (u0, u1, y0, y1, m, d = .1, o = 0) => add(new THREE.BoxGeometry(u1 - u0, y1 - y0, d), m, (u0 + u1)/2, (y0 + y1)/2, o + d/2) }; };
+  // the body: a box turned to the street
+  { const c = V.reduce((q, v) => [q[0] + v[0]/4, q[1] + v[1]/4], [0, 0]), A = new THREE.Vector3(...P3(V[0][0], V[0][1], 0)), B = new THREE.Vector3(...P3(V[1][0], V[1][1], 0)), D = new THREE.Vector3(...P3(V[3][0], V[3][1], 0));
+    const L = A.distanceTo(B), W = A.distanceTo(D), me = new THREE.Mesh(new THREE.BoxGeometry(L, H + 1, W), bm(L, H)), al = B.clone().sub(A).normalize(); me.position.set(...P3(c[0], c[1], G + (H - 1)/2)); me.rotation.y = Math.atan2(-al.z, al.x); grp.add(me);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(L + .2, .25, W + .2), mat(0xb99460)); cap.position.set(...P3(c[0], c[1], G + H + .1)); cap.rotation.y = me.rotation.y; grp.add(cap); }
+  // try both windings so the street walls face out
+  const outward = (a, c, inside) => { const A = new THREE.Vector3(...P3(a[0], a[1], 0)), C = new THREE.Vector3(...P3(c[0], c[1], 0)), I = new THREE.Vector3(...P3(inside[0], inside[1], 0)), al = C.clone().sub(A).normalize(); return (I.clone().sub(A)).dot(new THREE.Vector3(-al.z, 0, al.x)) < 0; };
+  const face = (a, c, inside) => outward(a, c, inside) ? wall(a, c) : wall(c, a);
+  const red = mat(0xa8452f, .7), teal = 0x3c8a84, glass = mat(0x2a3640, .25, .3), F1 = face(V[0], V[1], V[3]), F2 = face(V[3], V[0], V[2]);
+  for (const F of [F1, F2]){ const n = Math.max(2, Math.round(F.L/4.4));
+    for (let k = 0; k < n; k++){ const u = F.L*(k + .5)/n; F.box(u - .75, u + .75, 4.6, 6.3, teal, .08); F.box(u - .62, u + .62, 4.72, 6.18, glass, .12); F.box(u - .66, u + .66, 5.42, 5.5, 0xf2efe6, .14);
+      for (const [du, dy] of [[-1.1, 6.6], [1.1, 6.6], [-1.1, 4.3], [1.1, 4.3], [0, 6.75]]) F.box(u + du - .13, u + du + .13, dy - .13, dy + .13, red, .06); }
+    for (let u = .6; u < F.L - .3; u += 1.5) F.box(u - .12, u + .12, H - .5, H - .26, red, .06);
+    F.box(0, F.L, 3.55, 3.75, 0xb08c58, .12);
+    F.box(.4, F.L - .4, .15, 3.1, glass, .06); for (let u = .4; u <= F.L - .3; u += F.L/Math.max(3, Math.round(F.L/3.3))) F.box(u - .1, u + .1, 0, 3.2, 0x3a3532, .14);
+    for (let u = .3; u < F.L; u += 2.2) F.box(u - .03, u + .03, H + .2, H + 1.2, 0x5a5f62, .05, .2); F.box(0, F.L, H + 1.15, H + 1.25, 0x5a5f62, .05, .2); }
+  // the cafe's dark green awning along most of Abbot Kinney (west end), a pink-framed shop beside it
+  { const L = Math.min(F1.L*.55, 15), aw = F1.add(new THREE.BoxGeometry(L, .08, 1.6), 0x1f5a3c, L/2 + .5, 3.2, .8); aw.rotation.order = 'YXZ'; aw.rotation.x = .3;
+    const fr = F1.L*.62; F1.box(fr, fr + 3.6, .1, 3.3, 0xe7b3b8, .1); F1.box(fr + .2, fr + 3.4, .3, 3.0, glass, .14); }
+  g.add(grp); mergeStatic(grp); }
+
 /* The middle of Windward Circle, Venice (OSM's "Abbott Kinney Circle", the old lagoon), from the Commons photo "Kinney Plaza in Venice, Los
    Angeles, California, US": a ring of short black bollards with yellow cone tops round the lawn, and in the middle a dark bronze figure on a
    plain concrete plinth. (Guesses: the figure's shape (LAist has described a torso on a plinth here; I couldn't confirm what stands there

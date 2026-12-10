@@ -4504,6 +4504,39 @@ export function buildVeraDavis(g, P3){ const grp = new THREE.Group(), M = {}, ma
   for (const k of [-1, 1]){ bx(sc + k*2.2 - .04, sc + k*2.2 + .04, T0 - 6, T0 - .5, 1.3, 1.38, 0, rl); for (const t of [T0 - 6, T0 - 3.5, T0 - 1]) bx(sc + k*2.2 - .04, sc + k*2.2 + .04, t - .04, t + .04, 0, 1.35, 0, rl); }
   g.add(grp); mergeStatic(grp); }
 
+/* Mishkon Tephilo (206 Main St, Venice; the synagogue, 1940s), from the Commons photo "Facade of Mishkon Tephilo Synagogue - Santa
+   Monica - Los Angeles - California - USA" (Feb 2019): blue stucco, a deep portico on four big white fluted columns along Main St, a blue
+   entablature with round medallions, pointed arched windows with a Star of David in the glass, "MISHKON TEPHILO" in white with a star
+   between and "206" under it, white double doors; the back door is on Hampton Drive. OSM's outline is used for the body (skipped from
+   the generic pass via CAMOB). (Guesses: the heights, the sides and back, the column count beyond the four in the photo) */
+export function buildMishkon(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const PL = [[570.4, 2126.6], [569.4, 2112.6], [595.8, 2118], [596.8, 2132.2], [590.4, 2130.8], [589.4, 2145.4], [540.8, 2135.4], [541.4, 2124.6], [539.6, 2124.4], [539.6, 2121.2], [567, 2126.6], [567, 2126]];
+  const G = landH(536, 2128) - .05, H = 8.6, BL = 0x56698c, WT = 0xf3f2ee;
+  { const sh = new THREE.Shape(PL.map(([s, t]) => { const [x, , z] = P3(s, t, 0); return new THREE.Vector2(x, -z); })), ge = new THREE.ExtrudeGeometry(sh, { depth: H + 1, bevelEnabled: false }); ge.rotateX(-Math.PI/2);
+    const me = new THREE.Mesh(ge, mat(BL, .9)); me.position.y = G - 1; grp.add(me); }
+  const wall = (a, c) => { const A = new THREE.Vector3(...P3(a[0], a[1], G)), C = new THREE.Vector3(...P3(c[0], c[1], G)), al = C.clone().sub(A), L = al.length(); al.normalize(); const out = new THREE.Vector3(-al.z, 0, al.x), ry = Math.atan2(out.x, out.z);
+    const add = (ge, m, u, y, o) => { const me = new THREE.Mesh(ge, typeof m === 'number' ? mat(m) : m); me.position.copy(A).addScaledVector(al, u).addScaledVector(out, o); me.position.y += y; me.rotation.y = ry; grp.add(me); return me; };
+    return { L, add, out, box: (u0, u1, y0, y1, m, d = .1, o = 0) => add(new THREE.BoxGeometry(u1 - u0, y1 - y0, d), m, (u0 + u1)/2, (y0 + y1)/2, o + d/2) }; };
+  let F = wall([540.8, 2135.4], [539.6, 2121.2]); { const I = new THREE.Vector3(...P3(565, 2130, G)), A = new THREE.Vector3(...P3(540.8, 2135.4, G)); if (I.sub(A).dot(F.out) > 0) F = wall([539.6, 2121.2], [540.8, 2135.4]); }
+  const L = F.L, D = 3.2;
+  // the portico: entablature, round medallions, four fluted columns
+  F.box(-.4, L + .4, H - 1.8, H, BL, D + .4); F.box(-.5, L + .5, H, H + .25, WT, D + .5);
+  for (let k = 0; k < 5; k++){ const c = F.add(new THREE.CylinderGeometry(.42, .42, .1, 18), WT, .9 + k*(L - 1.8)/4, H - .9, D + .45); c.rotation.x = Math.PI/2; c.rotation.order = 'YXZ'; }
+  const colG = new THREE.CylinderGeometry(.42, .48, H - 1.8, 16);
+  for (let k = 0; k < 4; k++){ const u = 1.3 + k*(L - 2.6)/3; F.add(colG, WT, u, (H - 1.8)/2, D - .2); F.add(new THREE.CylinderGeometry(.68, .5, .45, 16), WT, u, H - 2.0, D - .2); F.add(new THREE.CylinderGeometry(.55, .55, .25, 16), WT, u, .12, D - .2); }
+  // pointed arched windows with stars, the name, the doors
+  const star = canvasTex(64, 96, (x, w, h) => { x.fillStyle = '#f2f2ee'; x.fillRect(0, 0, w, h); x.fillStyle = '#5e6f78'; x.beginPath(); x.moveTo(4, h); x.lineTo(4, 34); x.quadraticCurveTo(6, 8, 32, 3); x.quadraticCurveTo(58, 8, 60, 34); x.lineTo(60, h); x.closePath(); x.fill();
+    x.strokeStyle = '#d8d6c8'; x.lineWidth = 2; for (const k of [1, -1]){ x.beginPath(); x.moveTo(32, 26 - k*10); x.lineTo(42, 26 + k*7); x.lineTo(22, 26 + k*7); x.closePath(); x.stroke(); } x.fillStyle = '#f2f2ee'; x.fillRect(30, 40, 4, h - 40); x.fillRect(4, 64, 56, 3); }, true, true);
+  const wm = new THREE.MeshStandardMaterial({ map: star, roughness: .4 });
+  for (const [u, y] of [[2.4, 4.6], [L/2, 4.9], [L - 2.4, 4.6]]) F.add(new THREE.PlaneGeometry(1.4, 2.1), wm, u, y, .06);
+  { const nm = canvasTex(512, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#f4f4f0'; x.font = 'bold 40px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('MISHKON', 130, 34); x.fillText('TEPHILO', 382, 34);
+      x.strokeStyle = '#f4f4f0'; x.lineWidth = 5; for (const k of [1, -1]){ x.beginPath(); x.moveTo(256, 32 - k*26); x.lineTo(278, 32 + k*14); x.lineTo(234, 32 + k*14); x.closePath(); x.stroke(); } }, true, true);
+    F.add(new THREE.PlaneGeometry(5.4, .68), new THREE.MeshBasicMaterial({ map: nm, transparent: true }), L/2, 3.25, .06);
+    F.add(new THREE.PlaneGeometry(.6, .3), new THREE.MeshBasicMaterial({ map: labelTex('206', null, '#f4f4f0', 128, 64, 44), transparent: true }), L/2, 2.75, .06); }
+  for (const u of [L/2 - 1.6, L/2 + 1.6]){ F.box(u - 1.2, u + 1.2, 0, 2.5, WT, .08); F.box(u - .02, u + .02, .1, 2.4, 0xc9c8c2, .1); }
+  F.box(-.2, L + .2, -.2, .15, 0xb9b7b0, D + .2);
+  g.add(grp); }
+
 /* The middle of Windward Circle, Venice (OSM's "Abbott Kinney Circle", the old lagoon), from the Commons photo "Kinney Plaza in Venice, Los
    Angeles, California, US": a ring of short black bollards with yellow cone tops round the lawn, and in the middle a dark bronze figure on a
    plain concrete plinth. (Guesses: the figure's shape (LAist has described a torso on a plinth here; I couldn't confirm what stands there

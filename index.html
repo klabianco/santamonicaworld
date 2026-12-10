@@ -127,6 +127,7 @@
 <div id="speedFx" aria-hidden="true"></div>
 <div id="sleepFade" aria-hidden="true"><div class="moon"></div><div class="zzz">Z<span>z</span><span>z</span></div></div>
 <div id="coach" class="coach" hidden role="button" tabindex="0" aria-label="Dismiss tip"><div class="face" aria-hidden="true">C</div><p><span class="who" id="coachWho">Coach</span><span id="coachTxt"></span></p><span class="cx" aria-hidden="true">✕</span></div>
+<div id="worldProx" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:22;display:none;pointer-events:none;background:rgba(12,18,28,.84);color:#f8fafc;border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:7px 16px;font:700 13px/1.25 'Nunito',system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);backdrop-filter:blur(8px);max-width:min(92vw,540px);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
 <div id="saveNudge" class="savenudge" hidden><p id="saveNudgeTxt">Save your progress for free?</p><button class="sn-go" id="saveNudgeGo" type="button">Save free</button><button class="sn-no" id="saveNudgeNo" type="button">Later</button></div>
 <div id="banner" class="banner" hidden><b id="banTitle"></b><span id="banSub"></span></div>
 
@@ -2522,7 +2523,6 @@ function startOcean(){
       camHead = o.ang; camInit = false;
       petSnapToPlayer();
       o.spawnedAt = performance.now(); o.spawnedMoved = false; if (o.onLand) clearSpawnSpot(o);
-      if (!resumingUpdate) spawnBeam(o.x*U, o.onLand ? landY(o) : 0, o.y*U, 'in', true);
       posReady = true;
       try { SKYCLOCK.next = 0; skyClock(0); placeModStep(.016); } catch(_){}
       if (typeof trackOnce === 'function') trackOnce('act_resume_pos');
@@ -2548,9 +2548,8 @@ function startOcean(){
       applySaved();
     }
   } else if (!VISIT && !resumingUpdate) {
-    banner('3rd Street Promenade', 'At Santa Monica Boulevard, looking up the 1300 block to the ivy dinosaurs');
+    banner('3rd Street Promenade', 'Walk inside Barney\'s Beanery, Starbucks & shops · or head west to Santa Monica Pier!');
     ocean.spawnedAt = performance.now(); ocean.spawnedMoved = false; clearSpawnSpot(ocean);
-    spawnBeam(ocean.x*U, landY(ocean), ocean.y*U, 'in', true);
     posReady = true;
   }
   { const today = new Date().toDateString(); let got = 0, why = ''; if (!save.giftNov26){ save.giftNov26 = true; got += 250; why = VISIT ? 'A welcome gift for your travels' : 'A gift to spend on the Promenade'; } if (save.allowDay !== today){ save.allowDay = today; got += 50; why = why || 'Your daily allowance'; }   // (coins to spend: a one-time gift, and 50 every day you play)
@@ -2997,8 +2996,8 @@ const inPromenade = (s, t) => s > PROM.s0 && s < PROM.s1 && t > PROM.t0 && t < P
    downtown. The real coast swings out to sea south of the pier (330 m by Venice) but the game's beach runs straight, so the
    data is moved toward land by the coast's offset at each t (C, every 50 m): the water's edge stays at s 0 and everything
    keeps its real distance from it. Without the file, the stand-in blocks are used instead. */
-const SOUTHP = { on: false, data: null, done: false, started: false, until: performance.now() + 2000, C: null, E: null, h: null, segs: [], br: [], cells: new Map() };
-function loadSouth(){ if (SOUTHP.started) return; SOUTHP.started = true; SOUTHP.until = performance.now() + 2000;
+const SOUTHP = { on: false, data: null, done: false, started: false, until: performance.now() + 650, C: null, E: null, h: null, segs: [], br: [], cells: new Map() };
+function loadSouth(){ if (SOUTHP.started) return; SOUTHP.started = true; SOUTHP.until = performance.now() + 650;
   try { fetch('south.json').then(r => r.ok ? r.json() : null).then(d => { SOUTHP.data = d; SOUTHP.done = true; }).catch(() => { SOUTHP.done = true; }); } catch(e){ SOUTHP.done = true; } }
 if (!/[?&]place=(starbase|bocachica|boca-chica|spacex|starship|mechazilla|paris|eiffel|kyoto|gion|fushimi|arashiyama|mv|finisterra|christmas|lights|spadra|amato|buscador|cosala|getty|disney|hb|sf|wharf|marquis|soma|pier39)\b/i.test(location.search)) loadSouth();
 function southShift(t){ const C = SOUTHP.C; if (!C || t < 0) return 0; const f = Math.min(t/50, C.length - 1.001), j = f|0; return C[j] + (C[j + 1] - C[j])*(f - j); }
@@ -3969,15 +3968,33 @@ function updOcean(dt){
   { const cb = $('carBtn'), showC = !!o.car || !!carNear(o); if (cb.hidden === showC) cb.hidden = !showC;   // hop into a car / get out
     const ct = o.car ? 'Get out' : 'Drive the car'; if (cb.firstChild.textContent !== ct) cb.firstChild.textContent = ct;
     const hb = $('hornBtn'); if (hb.hidden === !!o.car) hb.hidden = !o.car;
-    const db = $('diveBtn'), onR = onRideNow() || !!o.customDrive || o.workout?.k === 'mbar' || o.workout?.k === 'swing' || o.workout?.k === 'hbar' || o.workout?.k === 'rings' || (o.jumpY > 0 && !o.landJump); if (mode === 'ocean' && db.hidden !== onR) db.hidden = onR;   /* nothing to dive or run with on a ride, custom vehicle, or bars, or up in the air flying */ const dt2 = o.car ? 'Drift' : (o.onLand || o.landJump) && onMainland(o.x, o.y) ? 'Run' : 'Dive'; if (db.firstChild.textContent !== dt2) db.firstChild.textContent = dt2;
-    const onMb = o.workout?.k === 'mbar'; for (const id of ['mbarL', 'mbarR', 'mbarDrop']){ const el = $(id); if (el && el.hidden === onMb) el.hidden = !onMb; } }
+    const db = $('diveBtn'), busyHud = onRideNow() || !!o.customDrive || o.sitting != null || o.sleeping || o.inCasino || o.workout?.k === 'mbar' || o.workout?.k === 'swing' || o.workout?.k === 'hbar' || o.workout?.k === 'rings' || o.workout?.k === 'wheel' || o.workout?.k === 'coaster' || o.workout?.k === 'ride2' || o.workout?.k === 'midway';
+    const onR = busyHud || (o.jumpY > 0 && !o.landJump); if (mode === 'ocean' && db.hidden !== onR) db.hidden = onR;   /* nothing to dive or run with on a ride, custom vehicle, seated, or bars, or up in the air flying */ const dt2 = o.car ? 'Drift' : (o.onLand || o.landJump) && onMainland(o.x, o.y) ? 'Run' : 'Dive'; if (db.firstChild.textContent !== dt2) db.firstChild.textContent = dt2;
+    const onMb = o.workout?.k === 'mbar'; for (const id of ['mbarL', 'mbarR', 'mbarDrop']){ const el = $(id); if (el && el.hidden === onMb) el.hidden = !onMb; }
+    // Auto-dismiss coach card once the player actively hops into a vehicle, bike, ride, or walks into a shop!
+    if (!$('coach').hidden && (o.car || o.customDrive || o.bike || o.vehicle || onRideNow() || (o.onLand && anyRoomAt(o.x, o.y, true)))) hideCoach(); }
   { const bb = $('boatBtn'), showBt = !!o.vehicle || (canBoard(o) && ownedBoats().length > 0); if (bb.hidden === showBt) bb.hidden = !showBt;
     const bt = o.vehicle ? 'Get out' : 'Boats'; if (bb.textContent !== bt) bb.textContent = bt;
     const ub = $('upBtn'), showU = !!VEH[o.vehicle]?.sub; if (ub.hidden === showU) ub.hidden = !showU; }
-  { const jb = $('jumpBtn'), alt = flyAlt(), flyOn = flyCheat && !alt, showJ = !o.customDrive && (alt || (flyCheat ? (o.jumpY > 0 || canFlyHere(o)) : (canLandJump(o) || (!o.onLand && canJump() && !o.ride && !o.vehicle && !o.car) || (o.jumpY > 0 && (o.landJump || hasGear('doublejump')))))); if (jb.hidden === showJ) jb.hidden = !showJ;
+  { const jb = $('jumpBtn'), alt = flyAlt(), flyOn = flyCheat && !alt, hideJ = !!o.customDrive || o.sitting != null || o.sleeping || o.inCasino || onRideNow() || o.workout?.k === 'wheel' || o.workout?.k === 'coaster' || o.workout?.k === 'ride2' || o.workout?.k === 'midway', showJ = !hideJ && (alt || (flyCheat ? (o.jumpY > 0 || canFlyHere(o)) : (canLandJump(o) || (!o.onLand && canJump() && !o.ride && !o.vehicle && !o.car) || (o.jumpY > 0 && (o.landJump || hasGear('doublejump')))))); if (jb.hidden === showJ) jb.hidden = !showJ;
     const lbl = flyOn ? 'Fly' : !alt ? 'Jump' : o.skating ? 'Jump' : o.workout.k === 'swing' ? 'Jump off' : o.workout.k === 'mbar' ? 'Drop' : 'Pull up'; if (jb.firstChild.textContent !== lbl) jb.firstChild.textContent = lbl;
     const jsm = jb.querySelector('small'), smTxt = flyOn ? 'hold J' : 'J'; if (jsm && jsm.textContent !== smTxt) jsm.textContent = smTxt;
     const sb = $('sonarBtn'), showS = !o.onLand && !o.landJump && !o.ride && !o.vehicle && hasGear('sonar'); if (sb.hidden === showS) sb.hidden = !showS; }
+  { const wp = $('worldProx'); if (wp){
+      const busy = paused || mode !== 'ocean' || !o.onLand || !!o.car || !!o.customDrive || !!o.bike || !!o.vehicle || !!o.workout || o.sitting != null || o.sleeping || onRideNow() || anyRoomAt(o.x, o.y, true) || !!placeAtX(o.x*U) || inSFu(o.x) || !$('coach').hidden;
+      let msg = '';
+      if (!busy){
+        const [ps, pt] = landST(o.x, o.y);
+        if (Math.hypot(ps - 660, pt + 453) < 15) msg = '🍔 Barney\'s Beanery · Walk through the doors to explore inside!';
+        else if (Math.hypot(ps - 645, pt + 448) < 13) msg = '☕ Starbucks Coffee · Walk inside for coffee & pastries';
+        else if (Math.hypot(ps - 645.4, pt + 458) < 11) msg = '🌀 Teleport Booth · Step in or tap 📱 top-right to visit Starbase, Paris, Kyoto or SF';
+        else if (Math.hypot(ps - 653, pt + 508) < 22) msg = '🦕 Ivy Dinosaur Fountains · Head 3 blocks west to Santa Monica Pier & Ferris Wheel!';
+        else if (Math.hypot(ps - 655, pt + 346) < 16) msg = '🍏 Apple Store Santa Monica · Walk inside to try phones & laptops';
+        else if (ps > 90 && ps < 260 && pt > -35 && pt < 45) msg = '🎡 Santa Monica Pier · Ride the Pacific Park Ferris wheel, coaster & midway games!';
+        else if (carNear(o)) msg = '🚗 Parked car right here · Press F to hop in and drive!';
+      }
+      if (wp.dataset.m !== msg){ wp.dataset.m = msg; wp.textContent = msg; wp.style.display = msg ? 'block' : 'none'; }
+    } }
   const rb = $('rideBtn'), ladder = !o.vehicle && shipLadderNear(o), boat = !ladder && !o.vehicle && boatNear(o), bis = !o.bison && bisonNear(o), showRide = !!(o.ride || o.rideTarget || ladder || boat || o.onShip || o.onBoat || o.bison || bis);
   if (rb.hidden === showRide) rb.hidden = !showRide;
   if (showRide){ const t = o.bison ? 'Get off the bison' : bis ? 'Ride the bison' : o.onShip || o.onBoat ? 'Jump into the sea' : ladder ? 'Climb aboard' : boat ? 'Climb into the boat' : o.ride ? 'Let go' : 'Ride the dolphin'; if (rb.firstChild.textContent !== t) rb.firstChild.textContent = t; }
@@ -7174,8 +7191,7 @@ function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) retu
   const places = V.stops.map(s => ({ ...s, g: geoToGame(s.lat, s.lon) }));
   const go = () => { if (where){ o.x = where.x; o.y = where.y; o.vx = o.vy = 0; walkRef = where.booth?.lvl && MQ.L ? MQ.L[where.booth.lvl] + .3 : 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; camInit = false; if (where.booth?.ang != null) o.ang = camHead = where.booth.ang;
       if (V.at && V.heading != null){ const a = geoToGame(V.at.lat + Math.cos(V.heading*Math.PI/180)*1e-4, V.at.lon + Math.sin(V.heading*Math.PI/180)*1.2e-4); if (a) o.ang = camHead = Math.atan2(a.y - o.y, a.x - o.x); }
-      o.spawnedAt = performance.now(); o.spawnedMoved = false; clearSpawnSpot(o);
-      if (!resumingUpdate) spawnBeam(o.x*U, landY(o), o.y*U, 'in', true); }
+      o.spawnedAt = performance.now(); o.spawnedMoved = false; clearSpawnSpot(o); }
     const mat = new THREE.MeshBasicMaterial({ color: 0xffc23a, transparent: true, opacity: .35, depthWrite: false });
     places.forEach((P, i) => { if (!P.g) return; const gh = (() => { walkRef = 1e9; const h = groundAt(P.g.x, P.g.y); walkRef = o.gh + .3; return h; })(), grp = new THREE.Group();
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, 30, 16, 1, true), mat); beam.position.y = 15; grp.add(beam);
@@ -8989,7 +9005,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
 }
 // ---- the 3rd Street Promenade: shopfronts with awnings and signs, the dinosaur topiary fountains, benches, lamps, bollards and people ----
 const PROM_STORES = [[-1,-801.0,"JOHN REED Fitness",0],[-1,-777.3,"1212 Santa Monica",1],[-1,-763.1,"Chipotle",1],[-1,-756.4,"For Lease",0],[-1,-749.6,"For Lease",0],[-1,-729.5,"Outlandish",0],[-1,-716.0,"Museum of Illusions",0],[-1,-687.4,"Cabo Cantina",1],[-1,-672.7,"Sephora",0],[-1,-664.6,"The Cube VR",0],[-1,-652.4,"For Lease",0],[-1,-604.8,"Stefano's Pizzeria",1],[-1,-593.0,"AMC Santa Monica 7",2],[-1,-572.0,"The Coffee Bean & Tea Leaf",1],[-1,-557.0,"Barnes & Noble",0],[-1,-524.3,"Dragon Alley Kitchen & Burgers (coming soon)",0],[-1,-521.1,"For Lease",0],[-1,-517.9,"Skechers",0],[-1,-508.8,"Sunglass Hut",0],[-1,-505.6,"Gallini",0],[-1,-494.5,"Zara",0],[-1,-484.5,"Surrender Tattoo",0],[-1,-478.6,"Wonders of the World",0],[-1,-472.7,"Lids",0],[-1,-466.3,"BROT (coming soon)",0],[-1,-460.3,"Oakley",0],[-1,-454.5,"Seasons By",0],[-1,-448.3,"Starbucks",1],[-1,-435.5,"For Lease",0],[-1,-388.0,"For Lease",0],[-1,-382.4,"TurboTax (coming soon)",0],[-1,-365.4,"El Husuba",1],[-1,-352.8,"Bruxie",1],[-1,-345.9,"Vans",0],[-1,-342.4,"MINISO",0],[-1,-332.6,"Alo",0],[-1,-322.3,"Sephora (moving here soon)",0],[-1,-306.8,"JD Sports",0],[-1,-286.1,"Urban Outfitters",0],[-1,-260.3,"TMNT Pizzeria",1],[-1,-247.0,"PacSun",0],[-1,-240.5,"Santa Monica Souvenirs",0],[-1,-237.2,"For Lease",0],[-1,-230.7,"McConnell's",1],[-1,-224.8,"Google Store",0],[0,-653.0,"Odd One Out",1],[0,-395.7,"Ugo",1],[1,-810.2,"For Lease",0],[1,-769.1,"For Lease",0],[1,-757.3,"Santa Monica Art Museum",0],[1,-739.6,"For Lease",0],[1,-733.8,"For Lease",0],[1,-722.0,"PicklePop",0],[1,-701.9,"Ugo Trattoria",1],[1,-695.2,"Temen (coming soon)",0],[1,-688.5,"For Lease",0],[1,-675.1,"For Lease",0],[1,-668.4,"For Lease",0],[1,-655.0,"Casa Martin",1],[1,-638.3,"Foot Locker",0],[1,-602.2,"Victoria's Secret",0],[1,-593.9,"For Lease",0],[1,-554.4,"Holey Moley",0],[1,-539.1,"Silverlake Ramen",1],[1,-533.0,"Yogurtland",1],[1,-526.8,"Cherokee of California",0],[1,-520.5,"Abercrombie & Fitch",0],[1,-515.4,"Sole & Laces",0],[1,-513.7,"For Lease",0],[1,-512.0,"2bella",0],[1,-510.3,"Adidas",0],[1,-484.9,"Dodgers Clubhouse",0],[1,-476.4,"Patagonia",0],[1,-462.0,"Wilson",0],[1,-453.0,"Barney's Beanery",1],[1,-446.0,"Cotti Coffee (coming soon)",0],[1,-439.0,"For Lease",0],[1,-397.5,"Raising Cane's",1],[1,-392.7,"For Lease",0],[1,-387.8,"For Lease",0],[1,-383.0,"Sunsations",0],[1,-375.9,"Beyond Yoga",0],[1,-368.0,"Puzzle Zoo",0],[1,-365.0,"Aldo",0],[1,-346.0,"Apple Store",0],[1,-322.5,"For Lease",0],[1,-314.9,"The New York Sewing Center (coming soon)",0],[1,-303.5,"Uniqlo",0],[1,-290.3,"Culto",0],[1,-281.3,"For Lease",0],[1,-258.9,"Gacha & Catch",0],[1,-255.7,"For Lease",0],[1,-234.2,"For Lease",0],[1,-221.9,"Lululemon",0]];   // every shop on the Promenade, from thirdstreetoccupancy.com (Nov 2026): [side (-1 ocean side, the even numbers; 1 inland, the odd; 0 the pavilions down the middle), t, name, 1 food / 2 movies]. Where each one is: in address order between the ones we know from OpenStreetMap
-const PROM_START = [653, -428];   // where every trip starts: the Promenade at Santa Monica Boulevard, facing up the block toward the two big ivy sauropods (Kevin's pick)
+const PROM_START = [653, -449];   // where every trip starts: 1300 block of 3rd Street Promenade right by Barney's Beanery & Starbucks, facing the ivy dinosaurs!
 const PROM_DINOS = [[653, -240, 'tri'], [653, -523, 'sauro', 1], [653, -494, 'sauro', -1], [653, -797, 'tri'], [653, -290, 'stego']];   // (down the middle. The Lalannes' 1989 dinosaurs: the two big ivy sauropods, Apatosaurus and Diplodocus, stand nose to nose on raised lawns in the 1300 block (photos, Sept 2022); the triceratops and stegosaurus fountains are toward Broadway (Waymarking). The exact spots and the Wilshire-end triceratops are guesses)
 // Walk into the shops: each one on the Promenade has a room behind its storefront (as deep as the building lets it, up to 9 m), with a door in
 // the glass front and the inside of that kind of shop. Inside, walkH is the shop floor; the walls between shops are the building itself.
@@ -10579,8 +10595,22 @@ function boothRender(){ const o = ocean, box = $('boothList'); box.innerHTML = '
   const near = all.filter(b => boothCity(b) === here).sort((a, b) => d2(a) - d2(b)).slice(0, 3);
   if (near.length){ head('Near you'); for (const b of near) one(b); }
   head(near.length ? 'Other places' : 'Places'); const grid = document.createElement('div'); grid.className = 'bcities'; box.appendChild(grid);
-  for (const [c, [em, nm]] of Object.entries(BOOTH_CITIES)){ const list = all.filter(b => boothCity(b) === c); if (!list.length || (c === here && list.length <= near.length)) continue;
-    const label = c === here ? `More in ${nm}` : nm, sub = list.length === 1 ? boothShort(list[0]) : `${list.length} teleports`;
+  // Count live players per city from multiplayer presence so players can spot where other people are hanging out!
+  const liveByCity = {};
+  try {
+    if (typeof others !== 'undefined' && others && others.size){
+      const nowMs = Date.now();
+      for (const peer of others.values()){
+        if (!peer || !Number.isFinite(peer.x) || (peer.t && nowMs - peer.t > 90000)) continue;
+        const pc = cityOf({ x: peer.x, y: peer.y });
+        liveByCity[pc] = (liveByCity[pc] || 0) + 1;
+      }
+    }
+  } catch(_){}
+  const cityEntries = Object.entries(BOOTH_CITIES).sort((a, b) => (liveByCity[b[0]] || 0) - (liveByCity[a[0]] || 0));
+  for (const [c, [em, nm]] of cityEntries){ const list = all.filter(b => boothCity(b) === c); if (!list.length || (c === here && list.length <= near.length)) continue;
+    const label = c === here ? `More in ${nm}` : nm, nLive = liveByCity[c] || 0;
+    const sub = (nLive ? `🟢 ${nLive} online · ` : '') + (list.length === 1 ? boothShort(list[0]) : `${list.length} teleports`);
     mk(`${em} ${htmlText(label)}<small>${htmlText(sub)}</small>`, () => { if (list.length === 1) zapTo(list[0]); else { BOOTH.city = c; boothRender(); resetPick(); } }, 'secondary', grid); } }
 $('boothQ').addEventListener('input', () => { BOOTH.city = null; boothRender(); });
 $('boothQ').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); const b = $('boothList').querySelector('.btn'); if (b) b.click(); } });
@@ -17465,7 +17495,10 @@ function loadSmAssets(){
   const later = { shell:'models/shell.glb.wasm', barrels:'models/barrels.glb.wasm', buoy:'models/buoy.glb.wasm', pier:'models/pier.glb.wasm' };
   const texs = { plankMap:'assets/planks_diff.webp', plankNor:'assets/planks_nor.webp', plankRough:'assets/planks_rough.webp', sandMap:'assets/sand_diff.webp', sandNor:'assets/sand_nor.webp', sandRough:'assets/sand_rough.webp', rockMap:'assets/rock_diff.webp', rockNor:'assets/rock_nor.webp', rockRough:'assets/rock_rough.webp' };
   for (const [k, u] of Object.entries(texs)) tl.load(u, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAXANI; if (k.endsWith('Map')) t.colorSpace = THREE.SRGBColorSpace; TEX[k] = t; applyAssetsToOcean(); });
-  for (const [k, u] of Object.entries(later)) gl.load(u, g => { MODELS[k] = g.scene; g.scene.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } }); applyAssetsToOcean(); });
+  // Stagger distant pier/buoy/barrel GLBs 1.5s behind surface textures so Promenade boot stays silky fast!
+  setTimeout(() => {
+    for (const [k, u] of Object.entries(later)) gl.load(u, g => { MODELS[k] = g.scene; g.scene.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } }); applyAssetsToOcean(); });
+  }, 1500);
 }
 function loadAssets(){
   const hdr = new RGBELoader();
@@ -17473,10 +17506,13 @@ function loadAssets(){
   assetsTotal = 0; assetsDone = 0; assetNote();   // procedural sky renders cleanly on frame 1; real HDR sky upgrades non-blocking as soon as it lands
   const phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
   const loadLowHdr = () => hdr.load('assets/sky_s.hdr.wasm', t => { try { applySky(t); } catch(e){} }, undefined, () => {});
-  if (isFastPlaceBoot()) setTimeout(loadLowHdr, 750); else loadLowHdr();   // let direct deep-link place assets win first-load bandwidth!
+  setTimeout(loadLowHdr, isFastPlaceBoot() ? 750 : 450);   // let core scene assets win first-load bandwidth!
   const wait = () => { if (!loadGone) return setTimeout(wait, 600); if (LOADSTAGE.light) return;
-    if (!phone) hdr.load('assets/sky.hdr.wasm', t => { const old = SKYCLOCK.photo, oldEnv = SKYCLOCK.photoEnv; try { applySky(t); SKYCLOCK.envAt = -1e9; if (old && old !== t) old.dispose(); if (oldEnv && oldEnv !== SKYCLOCK.photoEnv) oldEnv.dispose(); } catch(e){} });
-    if (smBuilt) loadSmAssets(); }; setTimeout(wait, 800);
+    // Upgrade to 5.3 MB full HDR sky & distant pier/ocean assets gently after first frames are already playable!
+    setTimeout(() => {
+      if (!phone) hdr.load('assets/sky.hdr.wasm', t => { const old = SKYCLOCK.photo, oldEnv = SKYCLOCK.photoEnv; try { applySky(t); SKYCLOCK.envAt = -1e9; if (old && old !== t) old.dispose(); if (oldEnv && oldEnv !== SKYCLOCK.photoEnv) oldEnv.dispose(); } catch(e){} });
+      if (smBuilt) loadSmAssets();
+    }, 3200); }; setTimeout(wait, 600);
 }
 /* The sky on the real clock: the sun is where the real sun is over Santa Monica right now (from the date and time), so mornings, golden
    sunsets over the bay and nights all happen when they really do. By day the photo sky with its clouds; around sunrise and sunset a

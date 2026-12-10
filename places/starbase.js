@@ -29,7 +29,7 @@ const HWY_UNIT_LEN = Math.hypot(1, 0.25);
 const HWY_FX = 1 / HWY_UNIT_LEN;
 const HWY_FY = 0.25 / HWY_UNIT_LEN;
 
-function nearestCybertruck(px, py, maxDist = 4.6) {
+function nearestCybertruck(px, py, maxDist = 7.5) {
   if (px == null || py == null) return null;
   const list = S.cts.length ? S.cts : (S.ct?.group ? [S.ct] : []);
   let best = null, bd = maxDist;
@@ -41,9 +41,12 @@ function nearestCybertruck(px, py, maxDist = 4.6) {
   return best;
 }
 const nearCybertruck = (px, py) => !!nearestCybertruck(px, py);
-const atLaunchControl = (px, py) => px != null && py != null && Math.hypot(px - LC_CONSOLE_X, py - LC_CONSOLE_Y) < 5.6;
-const nearScope = (px, py) => px != null && py != null && Math.hypot(px + 87.5, py + 104.5) < 7.2;
-const nearTowerElevator = (px, py) => px != null && py != null && Math.hypot(px - (TOWER_A.x - 1.5), py - (TOWER_A.y - 7.6)) < 8.5;
+const atLaunchControl = (px, py) => px != null && py != null && Math.hypot(px - LC_CONSOLE_X, py - LC_CONSOLE_Y) < 6.4;
+const nearScope = (px, py) => px != null && py != null && Math.hypot(px + 87.5, py + 104.5) < 8.0;
+const nearTowerElevator = (px, py) => px != null && py != null && (
+  Math.hypot(px - (TOWER_A.x - 1.5), py - (TOWER_A.y - 7.6)) < 14.5 ||
+  Math.hypot(px - TOWER_A.x, py - TOWER_A.y) < 18.5
+);
 
 function ctSurfaceLift(x, y) {
   const yHwy = -68 + (x + 40) * 0.25;
@@ -581,7 +584,7 @@ function toggleTowerElevator() {
   if (!S.built || !S.api) return;
   if (!S.liftRiding) {
     const px = S.api.player?.x, py = S.api.player?.y;
-    if (px == null || py == null || Math.hypot(px - TOWER_A.x, py - TOWER_A.y) > 15) return;
+    if (px == null || py == null || Math.hypot(px - TOWER_A.x, py - TOWER_A.y) > 20) return;
   }
   if (S.ct.active) setCybertruckDriving(false);
   if (S.liftRiding) {
@@ -2006,9 +2009,11 @@ export function step(dt, api) {
     }
     if (S.proxEl) {
       let msg = '';
-      if (Math.hypot(px - LAUNCH_CTRL.x, py - LAUNCH_CTRL.y) < 14 && !atLaunchControl(px, py)) msg = '🎛️ SpaceX Launch Control · Walk inside to Flight Director Console';
+      if (Math.hypot(px - LAUNCH_CTRL.x, py - LAUNCH_CTRL.y) < 15 && !atLaunchControl(px, py)) msg = '🎛️ SpaceX Launch Control · Walk inside to Flight Director Console';
+      else if (Math.hypot(px - TOWER_A.x, py - TOWER_A.y) < 34 && !nearTowerElevator(px, py)) msg = '🛗 Mechazilla Tower 1 · Walk to tower base to ride Crew Elevator to Starship S34';
+      else if (nearestCybertruck(px, py, 20) && !nearCybertruck(px, py)) msg = '⚡ Cybertruck parked ahead · Walk closer to drive to Boca Chica Beach or Pad A [E]';
       else if (Math.hypot(px + 86, py + 68) < 13) msg = '🚪 Starbase Main Gate · Walk or drive north onto Orbital Launch Site';
-      else if (Math.hypot(px + 87.5, py + 104.5) < 12) msg = '📷 NSF / Starbase Media Row · 600mm Telephoto Rocket Cameras';
+      else if (Math.hypot(px + 87.5, py + 104.5) < 13) msg = '📷 NSF / Starbase Media Row · Walk closer to look through 600mm Telephoto Scope [E]';
       else if (Math.hypot(px + 154, py + 84) < 14) msg = '🔥 SpaceX Raptor 3 (280 tf · 350 bar) & Tesla Optimus Gen 2';
       else if (Math.hypot(px + 136, py + 74) < 24) msg = '📸 STARBASE Monument · Tesla Optimus Gen 2 & Cybertrucks';
       else if (Math.hypot(px + 222, py + 128) < 26) msg = '🏭 Starfactory & MegaBays 1–2 · Starship Production Complex';

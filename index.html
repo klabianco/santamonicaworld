@@ -10,6 +10,7 @@
    sends the save back in the #fragment (never sent to a server). Runs before the game reads storage. */
 (function(){ try {
   if (!/(^|\.)earthskip\.com$/.test(location.hostname) || window.top !== window) return;
+  if (/[?&](place|trace|ref|at|stops)=/i.test(location.search)) return;   // direct share/deep links never bounce through legacy github.io migration!
   var L = localStorage, F = 'earthskip.moved', m = location.hash.match(/^#moved=([\w-]*)(?:&was=(.*))?$/);
   if (m){ L.setItem(F, '1');
     if (m[1]){ var b = m[1].replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '=';
@@ -25,7 +26,8 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap"></noscript>
 <link rel="stylesheet" href="css/main.css">
 
 <div id="loading" class="loading" role="status" aria-live="polite"><div class="ld-in">
@@ -35,9 +37,14 @@
 <script>try {
   const _pl = (new URLSearchParams(location.search).get('place') || '').toLowerCase().trim();
   const _ld = document.getElementById('ldNote');
+  const _pre = (rel, href, as) => { const l = document.createElement('link'); l.rel = rel; l.href = href; if (as){ l.as = as; l.crossOrigin = 'anonymous'; } document.head.appendChild(l); };
   if (_ld && _pl){
-    if (/^(starbase|bocachica|boca-chica|spacex|starship|mechazilla)/.test(_pl)){ _ld.textContent = 'Fueling Starship on Pad A…'; document.title = 'Starbase, Texas · Earthskip'; }
-    else if (/^(paris|eiffel)/.test(_pl)){ _ld.textContent = 'Heading to the Eiffel Tower…'; document.title = 'Paris · Earthskip'; }
+    if (/^(starbase|bocachica|boca-chica|spacex|starship|mechazilla)/.test(_pl)){
+      _ld.textContent = 'Fueling Starship on Pad A…'; document.title = 'Starbase, Texas · Earthskip';
+      _pre('preload', 'places/starbase.json', 'fetch');
+      ['places/starbase.js', 'places/starbase-env.js', 'places/starbase-campus.js', 'places/starbase-pads.js', 'places/starbase-vehicles.js'].forEach(u => _pre('modulepreload', u));
+    }
+    else if (/^(paris|eiffel)/.test(_pl)){ _ld.textContent = 'Heading to the Eiffel Tower…'; document.title = 'Paris · Earthskip'; _pre('preload', 'places/paris.json', 'fetch'); _pre('modulepreload', 'places/paris.js'); }
     else if (/^(kyoto|gion|fushimi|arashiyama)/.test(_pl)){ _ld.textContent = 'Arriving in Kyoto…'; document.title = 'Kyoto · Earthskip'; }
     else if (/^(disney|disneyland|matterhorn)/.test(_pl)){ _ld.textContent = 'Heading to Disneyland Resort…'; document.title = 'Disneyland · Earthskip'; }
     else if (/^(getty)/.test(_pl)){ _ld.textContent = 'Boarding the Getty Center tram…'; document.title = 'The Getty Center · Earthskip'; }
@@ -910,13 +917,16 @@ function moveInput(){
 }
 // where the stick points, turned into a direction in the world (relative to the camera)
 function wantHeading(){ const s = moveInput(); camFollowOK = s.m < .15 || Math.abs(Math.atan2(s.x, s.y)) < .9;
-  if (s.m >= .15){
+  const bodyRel = !stick.active && mode === 'ocean' && !!ocean?.onLand && !ocean.bike && !ocean.skating && !ocean.car && !ocean.customDrive && !ocean.vehicle && !ocean.workout && !gameArrows();
+  if (bodyRel){
+    if (Math.abs(s.y) >= .15){
+      if (ocean?.tapGoal) ocean.tapGoal = null;
+      const back = s.y < -.5;
+      return { ang: ocean.ang + (back ? Math.PI : 0), m: Math.min(1, Math.abs(s.y)), back, strafe: 0, bodyRel: true };
+    }
+  } else if (s.m >= .15){
     if (ocean?.tapGoal) ocean.tapGoal = null;
-    const bodyRel = !stick.active && mode === 'ocean' && !!ocean?.onLand && !ocean.bike && !ocean.skating && !ocean.car && !ocean.vehicle && !gameArrows();
-    const base = bodyRel ? ocean.ang : camHead;
-    const back = bodyRel && s.y < -.5 && Math.abs(s.x) < .5;
-    const strafe = bodyRel && Math.abs(s.x) > .5 && Math.abs(s.y) < .5 ? Math.sign(s.x) : 0;
-    return { ang: base + Math.atan2(s.x, s.y), m: s.m, back, strafe, bodyRel };
+    return { ang: camHead + Math.atan2(s.x, s.y), m: s.m, back: false, strafe: 0, bodyRel: false };
   }
   if (mode === 'ocean' && ocean?.onLand && ocean.tapGoal && !ocean.car && !ocean.vehicle && !ocean.workout && !ocean.sitting && !ocean.sleeping && !ocean.bison){
     const g = ocean.tapGoal, dx = g.x - ocean.x, dy = g.y - ocean.y, d = Math.hypot(dx, dy);
@@ -1730,7 +1740,7 @@ function setFlyCheat(on){
   sfx(flyCheat ? 660 : 380, .14, 'triangle', .05, 0, flyCheat ? 240 : -120);
   banner(flyCheat ? '🚀 Fly mode ON' : '🦘 Fly mode OFF', flyCheat ? 'Hold Fly (or J / F) to fly · type "fly" again for Jump' : 'Back to Jump (J)');
 }
-const canLandJump = o => !!o && !!o.onLand && !(o.car || o.bike || o.workout || o.sleeping || o.sitting != null || o.bison || o.climb || o.inHouse || o.onShip || o.onBoat || o.vehicle || o.ride);
+const canLandJump = o => !!o && !!o.onLand && !(o.car || o.customDrive || o.bike || o.workout || o.sleeping || o.sitting != null || o.bison || o.climb || o.inHouse || o.onShip || o.onBoat || o.vehicle || o.ride);
 const flyAlt = () => { const o = ocean; return !!o && (!!o.skating || !!(o.workout && ['swing', 'hbar', 'rings', 'mbar'].includes(o.workout.k))); };
 function canFlyHere(o){ return !(o.vehicle || o.ride || o.car || o.bike || o.workout || o.sleeping || o.sitting != null || o.bison || o.grapple || o.onShip || o.onBoat || o.climb || o.inHouse || o.inCasino || o.skating)
   && !(o.onLand && (anyRoomAt(o.x, o.y, true) || inHomeBuilding(o))); }
@@ -2461,7 +2471,9 @@ function startOcean(){
   updShipChest();
   if (save.char !== 'swimmer'){ save.char = 'swimmer'; persist(); }   // you always start at home as yourself, a person (change into an animal in the Menu)
   homeSetup(); syncHouse(); placeLighthouse(); ocean = newOcean(); save.houseFound = true; if (!treat && save.hand?.e) treat = save.hand; bagBadge();   // (still holding what you had last time)
-  { const [s, t] = PROM_START, [x, y] = landXY(s, t), [dx, dy] = landXY(PROM_DINOS[1][0], PROM_DINOS[1][1]); Object.assign(ocean, { x, y, gh: landH(s, t), ang: Math.atan2(dy - y, dx - x) }); }   // default start for brand-new visits
+  { const b0 = VISIT?.place ? PHONE_BOOTHS.find(b => b.id === VISIT.place) : null;
+    if (b0){ const [x, y] = landXY(b0.s, b0.t); Object.assign(ocean, { x, y, gh: 2.4, ang: b0.ang ?? 0 }); }
+    else { const [s, t] = PROM_START, [x, y] = landXY(s, t), [dx, dy] = landXY(PROM_DINOS[1][0], PROM_DINOS[1][1]); Object.assign(ocean, { x, y, gh: landH(s, t), ang: Math.atan2(dy - y, dx - x) }); } }   // default start for brand-new visits (or target booth for direct deep links)
   if (QUESTS_ENABLED){
     awardWhalePrize(ocean);
     if (save.whaleQuest?.reward && !krakenBeaten()) ocean.held = 'sunstone';
@@ -2518,7 +2530,7 @@ function startOcean(){
   if (ocean.teach && !resumingUpdate){
     const sb = /^starbase/.test(VISIT?.place || '');
     coach(sb
-      ? (TOUCH_DEVICE ? 'Drag stick to walk · walk up to the Cybertruck on Highway 4 to drive · head west to Starfactory Launch Control to launch Starship!' : 'Click anywhere to walk · walk up to the Cybertruck on Highway 4 to drive · head west to Starfactory Launch Control to launch Starship!')
+      ? (TOUCH_DEVICE ? 'Drag stick to walk · walk up to the Cybertruck ahead to drive · or head to Mechazilla Tower 1 to board & launch Starship!' : 'W A S D / Arrows (or click) to walk · walk up to the Cybertruck ahead to drive · or head to Mechazilla Tower 1 to board & launch Starship!')
       : (TOUCH_DEVICE ? 'Tap anywhere to walk · drag to look · tap ☰ Phone to travel.' : 'Click anywhere to walk there · or use Arrow keys / W A S D · drag to look · click 📱 Phone to travel.'), 6);
   }
   visitReadyPromise = resumingUpdate ? null : visitArrive();   /* came from a trip link: load & land directly at that place (unless resuming an update in-place) */
@@ -3705,7 +3717,8 @@ function steepStop(o, x0, y0){
 function walkStep(o, dt){
   o.jumpY = 0; o.jumpV = 0;   // on your feet, never mid-leap
   const w = wantHeading(), walking = !!w, backing = !!(w && w.back), strafing = w?.strafe || 0;
-  const turnArrow = !paused && !gameArrows() && !stick.active && !o.bike && !o.skating && !o.workout && !o.sleeping && o.sitting == null && !o.bison && !o.climb ? ((keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0)) : 0;
+  const turnArrow = !paused && !gameArrows() && !stick.active && !o.bike && !o.skating && !o.workout && !o.sleeping && o.sitting == null && !o.bison && !o.climb ? (((keys.arrowright || keys.d) ? 1 : 0) - ((keys.arrowleft || keys.a) ? 1 : 0)) : 0;
+  if (turnArrow && o.tapGoal) o.tapGoal = null;
   o.turning = !walking ? turnArrow : 0;
   o.backing = backing;
   o.strafing = strafing;
@@ -3918,7 +3931,7 @@ function updOcean(dt){
       if (o.car){ $('mphVal').textContent = Math.round(Math.hypot(o.car.vx, o.car.vy)*2.23694); }   // (driving: the car's real speedometer, in miles per hour)
       else { const gm = (o.onLand || o.landJump) ? o.mph : gameMph(o.mph); $('mphVal').textContent = gm < 10 ? gm.toFixed(1) : Math.round(gm).toLocaleString(); }
       $('mphChip').classList.toggle('idle', (o.car ? Math.hypot(o.car.vx, o.car.vy) < .2 : (o.mph || 0) < .3) || (TOUCH_DEVICE && foot && !o.bike)); } }   /* phones: stay clean when idle or walking on foot */
-  { const k = superK(), fx = $('speedFx'), op = k ? (.25 + .5*k).toFixed(2) : '0'; if (fx.style.opacity !== op){ fx.style.opacity = op; fx.style.transform = `rotate(${(time*40)%9}deg)`; } }
+  { const k = superK(), fx = $('speedFx'), op = k ? (.25 + .5*k).toFixed(2) : '0'; if (fx && fx.style.opacity !== op){ fx.style.opacity = op; fx.style.transform = `rotate(${(time*40)%9}deg)`; } }
   { const cb = $('climbBtn'), showC = ropeNear(o) >= 0; if (cb.hidden === showC) cb.hidden = !showC; }
   { const zb = $('sleepBtn'), showZ = nearBed(o); if (zb.hidden === showZ) zb.hidden = !showZ; }
   { const f = !onRideNow() && friendNear(o), tb = $('talkBtn'); if (tb.hidden === !!f) tb.hidden = !f;
@@ -3927,12 +3940,12 @@ function updOcean(dt){
   { const cb = $('carBtn'), showC = !!o.car || !!carNear(o); if (cb.hidden === showC) cb.hidden = !showC;   // hop into a car / get out
     const ct = o.car ? 'Get out' : 'Drive the car'; if (cb.firstChild.textContent !== ct) cb.firstChild.textContent = ct;
     const hb = $('hornBtn'); if (hb.hidden === !!o.car) hb.hidden = !o.car;
-    const db = $('diveBtn'), onR = onRideNow() || o.workout?.k === 'mbar' || o.workout?.k === 'swing' || o.workout?.k === 'hbar' || o.workout?.k === 'rings' || (o.jumpY > 0 && !o.landJump); if (mode === 'ocean' && db.hidden !== onR) db.hidden = onR;   /* nothing to dive or run with on a ride or bars, or up in the air flying */ const dt2 = o.car ? 'Drift' : (o.onLand || o.landJump) && onMainland(o.x, o.y) ? 'Run' : 'Dive'; if (db.firstChild.textContent !== dt2) db.firstChild.textContent = dt2;
+    const db = $('diveBtn'), onR = onRideNow() || !!o.customDrive || o.workout?.k === 'mbar' || o.workout?.k === 'swing' || o.workout?.k === 'hbar' || o.workout?.k === 'rings' || (o.jumpY > 0 && !o.landJump); if (mode === 'ocean' && db.hidden !== onR) db.hidden = onR;   /* nothing to dive or run with on a ride, custom vehicle, or bars, or up in the air flying */ const dt2 = o.car ? 'Drift' : (o.onLand || o.landJump) && onMainland(o.x, o.y) ? 'Run' : 'Dive'; if (db.firstChild.textContent !== dt2) db.firstChild.textContent = dt2;
     const onMb = o.workout?.k === 'mbar'; for (const id of ['mbarL', 'mbarR', 'mbarDrop']){ const el = $(id); if (el && el.hidden === onMb) el.hidden = !onMb; } }
   { const bb = $('boatBtn'), showBt = !!o.vehicle || (canBoard(o) && ownedBoats().length > 0); if (bb.hidden === showBt) bb.hidden = !showBt;
     const bt = o.vehicle ? 'Get out' : 'Boats'; if (bb.textContent !== bt) bb.textContent = bt;
     const ub = $('upBtn'), showU = !!VEH[o.vehicle]?.sub; if (ub.hidden === showU) ub.hidden = !showU; }
-  { const jb = $('jumpBtn'), alt = flyAlt(), flyOn = flyCheat && !alt, showJ = alt || (flyCheat ? (o.jumpY > 0 || canFlyHere(o)) : (canLandJump(o) || (!o.onLand && canJump() && !o.ride && !o.vehicle && !o.car) || (o.jumpY > 0 && (o.landJump || hasGear('doublejump'))))); if (jb.hidden === showJ) jb.hidden = !showJ;
+  { const jb = $('jumpBtn'), alt = flyAlt(), flyOn = flyCheat && !alt, showJ = !o.customDrive && (alt || (flyCheat ? (o.jumpY > 0 || canFlyHere(o)) : (canLandJump(o) || (!o.onLand && canJump() && !o.ride && !o.vehicle && !o.car) || (o.jumpY > 0 && (o.landJump || hasGear('doublejump')))))); if (jb.hidden === showJ) jb.hidden = !showJ;
     const lbl = flyOn ? 'Fly' : !alt ? 'Jump' : o.skating ? 'Jump' : o.workout.k === 'swing' ? 'Jump off' : o.workout.k === 'mbar' ? 'Drop' : 'Pull up'; if (jb.firstChild.textContent !== lbl) jb.firstChild.textContent = lbl;
     const jsm = jb.querySelector('small'), smTxt = flyOn ? 'hold J' : 'J'; if (jsm && jsm.textContent !== smTxt) jsm.textContent = smTxt;
     const sb = $('sonarBtn'), showS = !o.onLand && !o.landJump && !o.ride && !o.vehicle && hasGear('sonar'); if (sb.hidden === showS) sb.hidden = !showS; }
@@ -10201,7 +10214,7 @@ if (TRACE) {
       const o = typeof ocean !== 'undefined' ? ocean : null;
       const loadingEl = $('loading');
       const m = (loadingEl && !loadingEl.hidden) ? 'loading' : paused ? 'paused' : (mode || 'init');
-      if (!o || mode !== 'ocean') {
+      if (!o || mode !== 'ocean' || !posReady) {
         traceLog('p', { m });
         return;
       }
@@ -17392,7 +17405,7 @@ function hideLoading(){ if (loadGone) return; loadGone = true; loadStage('title'
   if (typeof trackOnce === 'function'){ const ms = Math.round(performance.now() - loadT0); TRACK_STATE.loadMs = ms; trackOnce('fn_loaded', { load_ms: ms }); trackOnce(ms < 3000 ? 'ld_0_3s' : ms < 6000 ? 'ld_3_6s' : ms < 10000 ? 'ld_6_10s' : ms < 20000 ? 'ld_10_20s' : 'ld_20s_plus'); }
   const el = $('loading');
   if (VISIT && $('ldNote')) $('ldNote').textContent = /^starbase/.test(VISIT.place || '') ? 'Arriving at Starbase, Texas…' : 'Arriving at your destination…';
-  const reveal = () => { setTimeout(() => el.classList.add('gone'), 120); setTimeout(() => { el.hidden = true; }, 560); };
+  const reveal = () => { el.classList.add('gone'); setTimeout(() => { el.hidden = true; }, 340); };
   // Await async bootIntoGame() BEFORE checking visitReadyPromise so signed-in users never flash Santa Monica Promenade before landing at ?place=starbase!
   Promise.resolve(bootIntoGame()).then(() => {
     if (visitReadyPromise){
@@ -17421,7 +17434,8 @@ function loadAssets(){
   // (binary files carry a .wasm name only so the host serves them byte-for-byte; they're ordinary .glb / .hdr files)
   assetsTotal = 0; assetsDone = 0; assetNote();   // procedural sky renders cleanly on frame 1; real HDR sky upgrades non-blocking as soon as it lands
   const phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
-  hdr.load('assets/sky_s.hdr.wasm', t => { try { applySky(t); } catch(e){} }, undefined, () => {});
+  const loadLowHdr = () => hdr.load('assets/sky_s.hdr.wasm', t => { try { applySky(t); } catch(e){} }, undefined, () => {});
+  if (isFastPlaceBoot()) setTimeout(loadLowHdr, 750); else loadLowHdr();   // let direct deep-link place assets win first-load bandwidth!
   const wait = () => { if (!loadGone) return setTimeout(wait, 600); if (LOADSTAGE.light) return;
     if (!phone) hdr.load('assets/sky.hdr.wasm', t => { const old = SKYCLOCK.photo, oldEnv = SKYCLOCK.photoEnv; try { applySky(t); SKYCLOCK.envAt = -1e9; if (old && old !== t) old.dispose(); if (oldEnv && oldEnv !== SKYCLOCK.photoEnv) oldEnv.dispose(); } catch(e){} });
     if (smBuilt) loadSmAssets(); }; setTimeout(wait, 800);
@@ -17902,7 +17916,7 @@ const MODE = () => mode;
 function syncSignInBtn(){ const show = STANDALONE && !account && mode === 'ocean'; const b = $('signInBtn'); if (b) b.hidden = !show; }
 function setMode(m){ if (m !== 'ocean') engineSound(false);
   if (m !== 'ocean' && m !== 'dead' && typeof mpLeave === 'function') mpLeave();
-  mode = m; paused = false; renderGadgetBar(); if (ocean) ocean.workout = null; if (m !== 'ocean'){ $('foodChip').hidden = $('waterChip').hidden = true; $('mphChip').hidden = $('questChip').hidden = $('leagueChip').hidden = $('holdChip').hidden = $('krakenBtn').hidden = $('buyBtn').hidden = $('treatBtn').hidden = $('grabBtn').hidden = $('useBtn').hidden = $('casinoBtn').hidden = true; $('speedFx').style.opacity = '0'; }
+  mode = m; paused = false; renderGadgetBar(); if (ocean) ocean.workout = null; if (m !== 'ocean'){ $('foodChip').hidden = $('waterChip').hidden = true; $('mphChip').hidden = $('questChip').hidden = $('leagueChip').hidden = $('holdChip').hidden = $('krakenBtn').hidden = $('buyBtn').hidden = $('treatBtn').hidden = $('grabBtn').hidden = $('useBtn').hidden = $('casinoBtn').hidden = true; if ($('speedFx')) $('speedFx').style.opacity = '0'; }
   document.body.classList.toggle('in-ocean', m === 'ocean');
   if (m === 'title'){ startArmed = false; arrangeTitle(); hItems = null; heldItem = null; }
   $('title').hidden = true; $('choose').hidden = m !== 'choose'; $('results').hidden = m !== 'results' && m !== 'dead'; $('panel').hidden = true;
@@ -19492,7 +19506,7 @@ function resumeAfterUpdate(){ let R = null; try { R = JSON.parse(sessionStorage.
 function frame(now){
   requestAnimationFrame(frame);   // schedule first so any transient error never freezes the render loop
   SWASH.time.value = time; updStep();
-  if (!loadGone){ framesDrawn++; if (framesDrawn % 10 === 4) loadingStep(); }
+  if (!loadGone){ framesDrawn++; if (worldDone || framesDrawn % 10 === 4) loadingStep(); }
   const dt = clamp((now - last)/1000, 0, .05); last = Math.max(last, now); time += dt;   // never let time run backwards
   if (!paused){
     if (mode === 'race') updRace(dt);

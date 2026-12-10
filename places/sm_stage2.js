@@ -4354,3 +4354,16 @@ export function buildBBB(g){ const r = BBB.route = laneRoute([[AVES.fourth, XST.
     BBB.stops.push(d); (BBB.stopPos || (BBB.stopPos = [])).push({ s: qs, t: qt, d }); const p = new THREE.Group(), pole = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 3, 6), std(0x666666, .5)); pole.position.y = 1.5; p.add(pole);
     const sg = new THREE.Mesh(new THREE.PlaneGeometry(.8, .8), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: canvasTex(128, 128, x => { x.fillStyle = '#1f5fbf'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#fff'; x.font = "bold 22px sans-serif"; x.textAlign = 'center'; x.fillText('BIG BLUE', 64, 46); x.fillText('BUS', 64, 72); x.font = "40px sans-serif"; x.fillText('🚌', 64, 114); }, false) })); sg.position.y = 2.75; p.add(sg);
     const [x, y] = landXY(qs, qt); p.position.set(x*U, landH(qs, qt), y*U); g.add(p); } }
+/* The middle of Windward Circle, Venice (OSM's "Abbott Kinney Circle", the old lagoon), from the Commons photo "Kinney Plaza in Venice, Los
+   Angeles, California, US": a ring of short black bollards with yellow cone tops round the lawn, and in the middle a dark bronze figure on a
+   plain concrete plinth. (Guesses: the figure's shape (LAist has described a torso on a plinth here; I couldn't confirm what stands there
+   today), the bollard count, the ring's size) */
+export function buildKinneyCircle(g, P3){ const grp = new THREE.Group(), C = [509.7, 3383.8], G = landH(C[0], C[1]) - .05, R = 13.8, blk = std(0x1f1f1f, .6), yel = std(0xe0b52a, .6), con = std(0xa9a69e, .9), brz = std(0x2b2a28, .45, .5);
+  const put = (ge, m, s, t, y) => { const me = new THREE.Mesh(ge, m); me.position.set(...P3(s, t, G + y)); grp.add(me); return me; };
+  for (let k = 0; k < 26; k++){ const a = k*Math.PI*2/26, s = C[0] + R*Math.cos(a), t = C[1] + R*Math.sin(a); put(new THREE.CylinderGeometry(.3, .3, .75, 12), blk, s, t, .375); put(new THREE.ConeGeometry(.31, .28, 12), yel, s, t, .89); }
+  put(new THREE.BoxGeometry(1.3, 1.7, 1.3), con, C[0], C[1], .85); put(new THREE.BoxGeometry(1.5, .12, 1.5), con, C[0], C[1], 1.76);
+  { const tor = put(new THREE.SphereGeometry(.5, 14, 10), brz, C[0], C[1], 2.55); tor.scale.set(.85, 1.7, .6); tor.rotation.z = .12; }
+  { const hp = put(new THREE.SphereGeometry(.42, 12, 8), brz, C[0], C[1], 2.05); hp.scale.set(1.15, .8, .8); }
+  { const ar = put(new THREE.CylinderGeometry(.12, .15, 1.1, 8), brz, C[0] + .3, C[1], 3.35); ar.rotation.z = -.5; }
+  g.add(grp); }
+

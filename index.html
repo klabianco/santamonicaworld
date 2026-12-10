@@ -35,7 +35,25 @@
   <div class="ld-bar"><i id="ldFill"></i></div><p class="ld-note" id="ldNote">Getting the beach ready…</p>
 </div></div>
 <script>try {
-  const _pl = (new URLSearchParams(location.search).get('place') || '').toLowerCase().trim();
+  let _pl = (new URLSearchParams(location.search).get('place') || '').toLowerCase().trim();
+  if (!_pl && !location.search.includes('at=') && !location.search.includes('stops=')){
+    try {
+      const _sv = JSON.parse(localStorage.getItem('swimworlds.v2') || 'null'), _lp = _sv && _sv.lastPos;
+      if (_lp && _lp.place && _lp.place !== 'sm') _pl = String(_lp.place).toLowerCase();
+      else if (_lp && Number.isFinite(_lp.x)){
+        const _wx = _lp.x * 0.025;
+        if (_wx > 158000) _pl = 'starbase';
+        else if (_wx > 142000) _pl = 'mv_christmas';
+        else if (_wx > 128000) _pl = 'paris';
+        else if (_wx > 113000) _pl = 'mv';
+        else if (_wx > 98000) _pl = 'hb';
+        else if (_wx > 83000) _pl = 'disney';
+        else if (_wx > 68000) _pl = 'getty';
+        else if (_wx > 42000) _pl = 'kyoto';
+        else if (_wx > 22000) _pl = 'sf';
+      }
+    } catch(_){}
+  }
   const _ld = document.getElementById('ldNote');
   const _pre = (rel, href, as) => { const l = document.createElement('link'); l.rel = rel; l.href = href; if (as){ l.as = as; l.crossOrigin = 'anonymous'; } document.head.appendChild(l); };
   if (_ld && _pl){
@@ -601,6 +619,7 @@ function captureLastPos(force){
     gh: Number.isFinite(o.gh) ? Math.round(o.gh*100)/100 : 0,
     depth: Number.isFinite(o.depth) ? Math.round(o.depth*100)/100 : 0,
     walkRef: Number.isFinite(walkRef) ? Math.round(walkRef*100)/100 : 0,
+    place: typeof cityOf === 'function' ? cityOf(o) : '',
     at: Date.now()
   };
   if (!account) guestDirty = true;
@@ -2468,6 +2487,7 @@ const newOcean = () => ({ ...((([x, y]) => ({ x, y }))(landXY(...homeST(doorSpot
     hurtT:0, sharks:[], sharkSpawnT:2, beatT:0, ride:null, rideFrom:null, rideAway:null, rideTarget:null });
 function startOcean(){
   posReady = false;
+  visitReadyPromise = null;
   updShipChest();
   if (save.char !== 'swimmer'){ save.char = 'swimmer'; persist(); }   // you always start at home as yourself, a person (change into an animal in the Menu)
   homeSetup(); syncHouse(); placeLighthouse(); ocean = newOcean(); save.houseFound = true; if (!treat && save.hand?.e) treat = save.hand; bagBadge();   // (still holding what you had last time)
@@ -2504,18 +2524,27 @@ function startOcean(){
       o.spawnedAt = performance.now(); o.spawnedMoved = false; if (o.onLand) clearSpawnSpot(o);
       if (!resumingUpdate) spawnBeam(o.x*U, o.onLand ? landY(o) : 0, o.y*U, 'in', true);
       posReady = true;
+      try { SKYCLOCK.next = 0; skyClock(0); placeModStep(.016); } catch(_){}
       if (typeof trackOnce === 'function') trackOnce('act_resume_pos');
       const spot = o.onLand ? (landName(o.x, o.y) || 'Santa Monica') : (seaName(o) || 'Santa Monica Bay');
       banner('Welcome back!', `Right where you left off · ${spot}`);
     };
     const pk = packAtWorld(lp.x*U, lp.y*U);
     const needSF = !pk && inSFu(lp.x) && !SF.walk;
-    if (pk && !pk.data) loadPack(pk).then(applySaved);
-    else if (needSF) loadSF().then(applySaved);
-    else {
-      ensureSantaMonica();
-      const [s, t] = landST(lp.x, lp.y);
-      if (Math.hypot(s - PROM_START[0], t - PROM_START[1]) > 120) finishDeferredNow();
+    if (pk && !pk.data){
+      o.x = lp.x; o.y = lp.y; if (Number.isFinite(lp.ang)) o.ang = camHead = lp.ang;
+      if (!$('loading').hidden && $('ldNote')) $('ldNote').textContent = `Returning to ${pk.place?.name || pk.name}…`;
+      visitReadyPromise = loadPack(pk).then(applySaved);
+    } else if (needSF){
+      o.x = lp.x; o.y = lp.y; if (Number.isFinite(lp.ang)) o.ang = camHead = lp.ang;
+      if (!$('loading').hidden && $('ldNote')) $('ldNote').textContent = 'Returning to San Francisco…';
+      visitReadyPromise = loadSF().then(applySaved);
+    } else {
+      if (!pk && !inSFu(lp.x)) ensureSantaMonica();
+      if (!pk && !inSFu(lp.x)){
+        const [s, t] = landST(lp.x, lp.y);
+        if (Math.hypot(s - PROM_START[0], t - PROM_START[1]) > 120) finishDeferredNow();
+      }
       applySaved();
     }
   } else if (!VISIT && !resumingUpdate) {
@@ -2533,7 +2562,7 @@ function startOcean(){
       ? (TOUCH_DEVICE ? 'Drag stick to walk · walk up to the Cybertruck ahead to drive · or head to Mechazilla Tower 1 to board & launch Starship!' : 'W A S D / Arrows (or click) to walk · walk up to the Cybertruck ahead to drive · or head to Mechazilla Tower 1 to board & launch Starship!')
       : (TOUCH_DEVICE ? 'Tap anywhere to walk · drag to look · tap ☰ Phone to travel.' : 'Click anywhere to walk there · or use Arrow keys / W A S D · drag to look · click 📱 Phone to travel.'), 6);
   }
-  visitReadyPromise = resumingUpdate ? null : visitArrive();   /* came from a trip link: load & land directly at that place (unless resuming an update in-place) */
+  if (VISIT && !resumingUpdate) visitReadyPromise = visitArrive();   /* came from a trip link: load & land directly at that place (unless resuming an update in-place) */
 }
 const OCEAN_HELLO = 'Real-size Santa Monica. Go explore!';
 // Waves and currents: the pool is calm, the ocean pushes you around.
@@ -16148,9 +16177,18 @@ const oceanWorld = new THREE.Group(); oceanScene.add(oceanWorld);
 // the world is built a step at a time behind the loading screen (BUILD.steps: about how many steps there are, for its bar)
 let worldDone = false, smBuilt = false; const BUILD = { it: null, n: 0, steps: 26 }, BG_TASKS = [];
 function isFastPlaceBoot(){
-  if (!VISIT?.place || VISIT.at || (VISIT.stops && VISIT.stops.length)) return null;
-  const b = PHONE_BOOTHS.find(x => x.id === VISIT.place);
-  return (b?.pack || b?.id === 'sf' || b?.wharf) ? b : null;
+  if (VISIT){
+    if (!VISIT.place || VISIT.at || (VISIT.stops && VISIT.stops.length)) return null;
+    const b = PHONE_BOOTHS.find(x => x.id === VISIT.place);
+    return (b?.pack || b?.id === 'sf' || b?.wharf) ? b : null;
+  }
+  const lp = readLocal()?.lastPos;
+  if (lp && Number.isFinite(lp.x) && Number.isFinite(lp.y)){
+    const pk = packAtWorld(lp.x*U, lp.y*U);
+    if (pk) return { pack: pk, id: pk.place?.id || pk.id };
+    if (inSFu(lp.x)) return { id: 'sf', wharf: true };
+  }
+  return null;
 }
 let SM2_MOD = null, sm2LoadP = null;
 function loadSM2(){
@@ -17384,7 +17422,7 @@ let framesDrawn = 0, loadGone = false, fontsOK = false; const loadT0 = performan
 if (document.getElementById('freeze')){ loadGone = true; loadStage('title'); setTimeout(() => resumeAfterUpdate(), 0); }   // (back from an update: no loading screen, straight back where you were)
 document.fonts?.ready.then(() => { fontsOK = true; loadingStep(); }).catch(() => { fontsOK = true; });
 const LOAD_SAY = (() => {
-  const pl = (VISIT?.place || '').toLowerCase();
+  const pl = (VISIT?.place || isFastPlaceBoot()?.id || '').toLowerCase();
   if (/^starbase/.test(pl)) return ['Fueling Starship on Pad A…', 'Pressurizing LOX & CH4 tanks…', 'Arming Mechazilla chopsticks…', 'Rolling out Cybertrucks on Hwy 4…', 'Powering up Starfactory & MegaBays…', 'Opening Highway 4 Launch Vista…'];
   if (/^paris/.test(pl)) return ['Heading to Paris…', 'Raising the Eiffel Tower…', 'Opening Champ de Mars…', 'Setting Paris local time…'];
   if (/^kyoto/.test(pl)) return ['Heading to Kyoto…', 'Opening Shijo Street…', 'Setting up Nishiki Market…', 'Setting Kyoto local time…'];

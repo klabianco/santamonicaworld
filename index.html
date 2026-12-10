@@ -19394,7 +19394,7 @@ async function giveItem(b, it, take, putBack){ const c = bagSafe(it); if (!c) re
 function giftKnown(){ if (GIFT.known) return GIFT.known; const K = new Set(); const add = L => { if (Array.isArray(L)) for (const it of L) if (it?.n) K.add(it.n); };
   for (const L of Object.values(BRAND_MENU)) add(L); for (const L of Object.values(STORE_MENU)) add(L); add(DOWN_MENU); return GIFT.known = K; }
 function takeGift(g){ const who = String(g.fromName || 'A friend').slice(0, 30), friend = friends.some(f => f.uid === g.from);
-  if (Number.isInteger(g.coins) && g.coins > 0){ const n = Math.min(1000, g.coins); save.coins = (save.coins || 0) + n; $('coinVal').textContent = save.coins; persist(); flushCloud(); [784, 988, 1319].forEach((f, i) => sfx(f, .12, 'triangle', .05, i*.07)); banner(`🎁 ${who} gave you ${n} coins!`, 'Say thank you!'); return; }
+  if (Number.isInteger(g.coins) && g.coins > 0){ const n = Math.min(1000, g.coins); save.coins = (save.coins || 0) + n; $('coinVal').textContent = save.coins; persist(); flushCloud(); [784, 988, 1319].forEach((f, i) => sfx(f, .12, 'triangle', .05, i*.07)); const sub = g.note ? String(g.note).slice(0, 140) : 'Say thank you!'; banner(`🎁 ${who} gave you ${n} coins!`, sub); if (g.note) setTimeout(() => coach(`🎁 From ${who}: ${sub}`, 12), 2600); return; }
   let it = null; try { it = bagSafe(JSON.parse(g.item || 'null')); } catch(e){} if (!it) return;
   if (!friend && !giftKnown().has(it.n)) it.n = { lick: 'Ice cream', froyo: 'Frozen yogurt', drink: 'Drink', eat: 'Snack', read: 'Book', play: 'Toy' }[it.act] || 'Present';   // (a stranger's present keeps only a plain name)
   if (typeof it.e !== 'string' || !/^\p{Extended_Pictographic}/u.test(it.e) || it.e.length > 8) it.e = '🎁';

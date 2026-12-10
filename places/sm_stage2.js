@@ -1246,8 +1246,51 @@ export function buildPalisades(g, P3){ const grp = new THREE.Group(), M = {}, ma
   // the old lamp posts down the inner walk: sand-colored fluted columns with white globes
   { const col = new THREE.CylinderGeometry(.11, .15, 3.6, 8), glob = new THREE.SphereGeometry(.24, 12, 10), cM = mat(0xd9ccb0), gM = new THREE.MeshBasicMaterial({ color: 0xfffbea });
     for (let t = -40; t > -2380; t -= 34){ const s = parkCurb(t) - 13.5; if (inclineAt(s, t) || Math.abs(t - XST.california) < 10) continue; const p = new THREE.Mesh(col, cM); p.position.set(...P3(s, t, landH(s, t) + 1.8)); grp.add(p); const gl = new THREE.Mesh(glob, gM); gl.position.set(...P3(s, t, landH(s, t) + 3.8)); grp.add(gl); } }
-  // the Camera Obscura building by Broadway (closed to the public since 2020)
-  { const t = XST.broadway - 40, s = parkCurb(t) - 23, sg = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .5), new THREE.MeshBasicMaterial({ map: labelTex('CAMERA OBSCURA', '#efe6d2', '#4e342e', 512, 72, 50) })); sg.position.set(...P3(s + 11, t, landH(s + 11, t) + 2.6)); sg.rotation.y = Math.PI/2; grp.add(sg); }
+  /* the Camera Obscura building, 1450 Ocean Ave (Weldon J. Fulton, 1955, the old Senior Recreation Center; the camera itself is from 1898), from Commons photos
+     (2017-18): a low wing of fieldstone walls under a thin flat roof with deep white eaves, and the tall windowless brown camera room (vertical board seams)
+     with the white script sign and its tripod camera; the lens turret on top turns a mirror down onto a white round table inside. The generic OSM box is
+     skipped (CAMOB). Guesses: the tower at the north end on the Ocean Ave side, the glass on the ocean side, the doors, all heights. */
+  { const S0 = 358.4, S1 = 378.6, T0 = -269.6, T1 = -221.8, y0 = landH((S0 + S1)/2, (T0 + T1)/2), TS = S1 - 8, TT = T0 + 8, WH = 3.7, TH = 6.6;
+    const bx = (s0, s1, t0, t1, ya, yb, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(s1 - s0, yb - ya, t1 - t0), typeof m === 'number' ? mat(m) : m); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, y0 + (ya + yb)/2)); grp.add(me); return me; };
+    const stoneImg = canvasTex(512, 256, (c, w, h) => { const r = mulberry(1955); c.fillStyle = '#b8ad9a'; c.fillRect(0, 0, w, h);
+      const C = ['#c9b79a', '#a89a86', '#d6c7ab', '#9c8f7f', '#bfa585', '#8e8478', '#d9cfbd', '#b49a7a'];
+      for (let y = 4; y < h; y += 26 + r()*10) for (let x = -20 + r()*20; x < w; x += 30 + r()*26){ const sw = 26 + r()*24, sh = 18 + r()*12; c.fillStyle = C[(r()*C.length) | 0]; c.beginPath();
+        c.moveTo(x + r()*6, y + r()*5); c.lineTo(x + sw - r()*6, y + r()*5); c.lineTo(x + sw, y + sh*.5 + r()*4); c.lineTo(x + sw - r()*7, y + sh); c.lineTo(x + r()*7, y + sh - r()*3); c.lineTo(x - r()*3, y + sh*.5); c.closePath(); c.fill();
+        c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(x + 4, y + 3, sw*.5, 3); } });
+    const stone = len => { const t = stoneImg.clone(); t.needsUpdate = true; t.repeat.set(len/4, WH/2); const m = new THREE.MeshStandardMaterial({ map: t, roughness: .95 }); return m; };
+    // the low wing: fieldstone all round (the tower stands in its north-east corner)
+    bx(S1 - .4, S1, TT, T1, -1, WH, stone(T1 - TT)); bx(S0, S0 + .4, T0, T1, -1, WH, stone(T1 - T0));
+    bx(S0, TS, T0, T0 + .4, -1, WH, stone(TS - S0)); bx(S0, S1, T1 - .4, T1, -1, WH, stone(S1 - S0)); bx(S0 + .4, S1 - .4, T0 + .4, T1 - .4, -1, WH - .1, 0x6d665c);
+    // the thin flat roof with deep white eaves, gravel on top
+    bx(S0 - 1.1, S1 + 1.1, TT, T1 + 1.1, WH, WH + .32, 0xf4f2ec); bx(S0 - 1.1, TS, T0 - 1.1, TT, WH, WH + .32, 0xf4f2ec); bx(S0 - .6, S1 + .6, TT, T1 + .6, WH + .32, WH + .36, 0xb4b0a6); bx(S0 - .6, TS, T0 - .6, TT, WH + .32, WH + .36, 0xb4b0a6);
+    // glass on the ocean side (the old rec room looked out over the bay) and glass doors, dark frames
+    const gl = new THREE.MeshStandardMaterial({ color: 0x2c3c48, roughness: .15, metalness: .4 });
+    for (let t = T0 + 10; t < T1 - 4; t += 2.6){ bx(S0 - .06, S0 + .02, t, t + 2.4, .5, 3.25, gl); bx(S0 - .1, S0, t - .1, t + .02, .45, 3.3, 0x2b2b2b); }
+    bx(S0 - .1, S0, T0 + 9.9, T1 - 3.8, 3.25, 3.35, 0x2b2b2b); bx(S0 - .1, S0, T0 + 9.9, T1 - 3.8, .4, .5, 0x2b2b2b);
+    for (const t of [T1 - 14, T1 - 9]){ bx(S1 - .02, S1 + .06, t, t + 3.2, 0, 2.6, gl); bx(S1, S1 + .1, t - .1, t + 3.3, 2.6, 2.75, 0x2b2b2b); bx(S1, S1 + .1, t + 1.55, t + 1.65, 0, 2.6, 0x2b2b2b); }
+    for (const s of [S0 + 6, S1 - 9]){ bx(s, s + 3.2, T1 - .06, T1 + .02, 0, 2.6, gl); bx(s - .1, s + 3.3, T1, T1 + .1, 2.6, 2.75, 0x2b2b2b); }
+    // the camera room: a tall windowless brown box with vertical seams and a metal coping
+    const brown = 0x5c4237; bx(TS, S1 + .2, T0 - .2, TT, -1, TH, brown); bx(TS - .05, S1 + .25, T0 - .25, TT + .05, TH, TH + .12, 0xa3a39e);
+    for (let t = T0 + .95; t < TT - .3; t += 1.15) bx(S1 + .2, S1 + .24, t, t + .05, .1, TH - .05, 0x46322a);
+    for (let s = TS + .95; s < S1; s += 1.15) bx(s, s + .05, T0 - .24, T0 - .2, .1, TH - .05, 0x46322a);
+    // the lens turret on top: a metal drum and the angled mirror hood
+    { const [x, , z] = P3(TS + 4, T0 + 4, 0), dm = mat(0x3e4246), y = y0 + TH + .12;
+      const d = new THREE.Mesh(new THREE.CylinderGeometry(.55, .6, 1, 16), dm); d.position.set(x, y + .5, z); grp.add(d);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(.35, .55, .35, 16), dm); cap.position.set(x, y + 1.17, z); grp.add(cap);
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(.55, .5, .55), dm); hood.position.set(x, y + 1.55, z); hood.rotation.z = .5; grp.add(hood); }
+    // the sign on the Ocean Ave face: "Camera Obscura" in white script with a little tripod camera between the words
+    { const tex = canvasTex(1024, 768, (c, w, h) => { const draw = (dx, dy, col) => { c.strokeStyle = c.fillStyle = col; c.lineWidth = 22; c.lineCap = 'square';
+        c.beginPath(); c.moveTo(500 + dx, 300 + dy); c.lineTo(400 + dx, 740 + dy); c.moveTo(520 + dx, 300 + dy); c.lineTo(640 + dx, 730 + dy); c.stroke();
+        c.save(); c.translate(510 + dx, 200 + dy); c.rotate(-.35); c.lineWidth = 18; c.strokeRect(-38, -70, 76, 120); c.fillRect(38, -34, 46, 18); c.restore();
+        c.font = "italic bold 112px 'Snell Roundhand', 'Brush Script MT', 'Segoe Script', cursive"; c.textBaseline = 'middle';
+        c.textAlign = 'right'; c.fillText('Camera', 470 + dx, 410 + dy); c.textAlign = 'left'; c.fillText('Obscura', 560 + dx, 440 + dy); };
+        draw(10, 14, 'rgba(20,10,5,.35)'); draw(0, 0, '#f6f3ec'); }, false, true);
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(7, 5.25), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+      sg.position.set(...P3(S1 + .3, T0 + 3.8, y0 + 3.3)); sg.rotation.y = Math.PI/2; grp.add(sg); }
+    // the bed of white roses under the sign
+    bx(S1 + .25, S1 + 2.2, T0, TT, -.3, .08, 0x4a3022);
+    for (let t = T0 + .8; t < TT; t += 1.3){ const b = new THREE.Mesh(new THREE.SphereGeometry(.38, 8, 6), mat(0x3f6b34)); b.position.set(...P3(S1 + 1.1, t, y0 + .35)); grp.add(b);
+      const f = new THREE.Mesh(new THREE.SphereGeometry(.09, 6, 5), mat(0xffffff)); f.position.set(...P3(S1 + 1.3, t + .2, y0 + .62)); grp.add(f); } }
   // ---- more of the park, from research (Nov 2026: the city's Cultural Affairs page, Wikipedia, HMdb, Clio, OpenStreetMap), south to north ----
   const sign = (txt, s, t, y, w = 2.4, bg = '#2e4a2c', fg = '#ffffff') => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, w*.2), new THREE.MeshBasicMaterial({ map: labelTex(txt, bg, fg, 512, 102, 44), side: THREE.DoubleSide })); sg.position.set(...P3(s, t, landH(s, t) + y)); sg.rotation.y = Math.PI/2; grp.add(sg); return sg; };
   const spot = (s, t, r, label, title, say) => PALI_SPOTS.push({ s, t, r, label, go: () => { initAudio(); sfx(660, .1, 'triangle', .04); banner(title, say); } });

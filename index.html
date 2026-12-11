@@ -12260,7 +12260,7 @@ function buildNeilsonMedian(g, P3, instanceOf){ const R = mulberry(765), V = { t
 function buildCurbParking(g){ const R = mulberry(1211), cars = [], gap = [AVES.second, AVES.fourth, AVES.fifth, 1017];
   let mkt = !!MARKET.force; try { mkt ||= /Wed|Sat/.test(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short' }).format(new Date())); } catch(e){}   // (no cars on Arizona on market days: the stalls fill it)
   for (const [C, s0, s1, need] of [...(mkt ? [] : [[() => XST.arizona, 556, 762, 4.2]]), [() => XST.smblvd, 556, 1100, 7.4]]) for (const k of [-1, 1]){
-    for (let s = s0 + R()*3; s < s1; s += 6.2 + R()*.6){ if (Math.abs(s - PROM.s) < 16 || gap.some(a => Math.abs(s - a) < 13) || R() < .22) continue;
+    for (let s = s0 + R()*3; s < s1; s += 6.2 + R()*.6){ if (Math.abs(s - PROM.s) < 19 || gap.some(a => Math.abs(s - a) < 14.5) || R() < .22) continue;
       let e = null; for (let d = 2; d < 16; d += .25) if (!onRoadway(s, C(s) + k*d)){ e = C(s) + k*d; break; } if (e == null || Math.abs(e - C(s)) < need + 1.2) continue;
       const t = e - k*(need < 5 ? 1.35 : 1.2); if ([-2.3, 0, 2.3].some(o => !onRoadway(s + o, t) || bldAt(s + o, t))) continue; cars.push([s, t, R() < .5 ? 1 : -1, 0, R()]); } }
   const grp = new THREE.Group(); parkRow(grp, cars); g.add(grp); }

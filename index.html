@@ -8935,7 +8935,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
       for (const [pos, hex] of [[top, 0x4a7332], [side, 0xc9c2b2]]){ const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.computeVertexNormals(); const me = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: hex, roughness: .95, side: THREE.DoubleSide })); me.receiveShadow = true; cg.add(me); } }
     tun.position.set(...P3(ps, pt, base)); tun.rotation.y = Math.PI; cg.add(tun); coastGroup.userData.tunnel = [ps, pt]; });
   defer(cg => { buildStorefronts(cg); });
-  defer((cg, atC, instC) => { buildStreetPaint(cg, P3); buildGreenLane(cg, P3); buildCurbTrees(instC); buildStreetLights(cg, instC); buildArizonaSt(cg, instC); buildSMBTrees(instC); buildCurbParking(cg); });
+  defer((cg, atC, instC) => { buildStreetPaint(cg, P3); buildGreenLane(cg, P3); buildCurbTrees(instC); buildStreetLights(cg, instC); buildArizonaSt(cg, instC); buildSMBTrees(instC); buildCurbParking(cg); buildOceanSouth(cg, P3, instC); });
   deferSM2((M, cg) => { M.buildBlock1100(cg, P3); M.buildOcean1300(cg, P3); buildFreewayFence(cg, P3); buildBus(cg); });
   deferSM2((M, cg) => { M.buildTongva(cg, P3); M.buildFairmont(cg, P3); });
   deferSM2((M, cg) => { (SOUTHP.on ? (M.buildVenice(cg, P3), M.buildVPier(cg, P3)) : M.buildSouth(cg)); });
@@ -12197,6 +12197,28 @@ function buildGreenLane(g, P3){ const S = 530.8, a = XST.arizona + ROAD_W[3]/2 +
   for (let t = a; t < b - .01; t += 4){ const e = Math.min(b, t + 4); if (e <= dz[0] || t >= dz[1]) quad(t, e); else for (let u = Math.max(t, dz[0]); u < Math.min(e, dz[1]); u += 2) if (Math.round((u - dz[0])/2) % 2 === 0) quad(u, Math.min(u + 1.2, dz[1])); }
   const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); ge.computeVertexNormals();
   g.add(new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: 0x3fae5a, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 }))); }
+/* Ocean Ave south of Colorado to Pico, from a KartaView drive north up Neilson and Ocean (2019, frames 860-915): where OpenStreetMap splits it
+   in two (t 267-522) a raised median planted with agave, bird of paradise and low shrubs, broken by a crosswalk; a green northbound bike lane
+   along the inland curb the whole way; tall fan palms along the ocean-side curb. (The crosswalk spot, the plant mix and spacing are guesses.) */
+function buildOceanSouth(g, P3, instanceOf){ const R = mulberry(860), M = 405, A = [[288, 359], [371, 486]], V = { top: [], side: [], gr: [] };
+  const put = (k, q) => V[k].push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]), P = (s, t, up) => P3(s, t, landH(s, t) + up);
+  for (const [a, b] of A) for (let t = a; t < b - .01; t += 4){ const e = Math.min(b, t + 4);
+    put('top', [P(M - 3.4, t, .2), P(M + 3.4, t, .2), P(M + 3.4, e, .2), P(M - 3.4, e, .2)]);
+    for (const o of [-3.6, 3.6]) put('side', [P(M + o, t, .08), P(M + o*.95, t, .22), P(M + o*.95, e, .22), P(M + o, e, .08)]);
+    for (const tt of [t, e]) if (tt === a || tt === b) put('side', [P(M - 3.6, tt, .08), P(M + 3.6, tt, .08), P(M + 3.42, tt, .22), P(M - 3.42, tt, .22)]); }
+  const ed = t => { for (let d = 3; d < 20; d += .25) if (!onRoadway(M + d, t)) return M + d; return null; };
+  for (let t = 120; t < 600; t += 4){ const e0 = ed(t), e1 = ed(t + 4); if (e0 == null || e1 == null || Math.abs(e0 - e1) > 1.5) continue; put('gr', [P(e0 - 2.2, t, .09), P(e0 - .45, t, .09), P(e1 - .45, t + 4, .09), P(e1 - 2.2, t + 4, .09)]); }
+  for (const [k, hex, f] of [['top', 0x5b4a3a, 2], ['side', 0xc9c5bb, 3], ['gr', 0x3fae5a, 5]]){ const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(V[k], 3)); ge.computeVertexNormals();
+    const me = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: hex, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -f, polygonOffsetUnits: -f*2 })); me.receiveShadow = true; g.add(me); }
+  const agave = () => { const f = new THREE.Group(), m = std(0x7f9a86, .7); for (let i = 0; i < 11; i++){ const c = new THREE.Mesh(new THREE.ConeGeometry(.11, 1.1, 4), m), a = i*2.4, up = i < 4 ? .25 : .9;
+      c.position.set(Math.cos(a)*.3, .5, Math.sin(a)*.3); c.rotation.set(Math.sin(a)*up, 0, -Math.cos(a)*up); f.add(c); } return f; };
+  const bop = () => { const f = new THREE.Group(), m = std(0x3f6b3a, .8), o = std(0xe8731c, .6); for (let i = 0; i < 9; i++){ const b = new THREE.Mesh(new THREE.BoxGeometry(.15, 1.2, .03), m), a = i*.7;
+      b.position.set(Math.cos(a)*.2, .7, Math.sin(a)*.2); b.rotation.set(Math.sin(a)*.45, a, -Math.cos(a)*.45); f.add(b); if (i % 3 === 0){ const c = new THREE.Mesh(new THREE.ConeGeometry(.06, .35, 4), o); c.position.set(Math.cos(a)*.3, 1.35, Math.sin(a)*.3); c.rotation.z = Math.PI/2; f.add(c); } } return f; };
+  const shrub = () => { const f = new THREE.Group(), c = new THREE.Mesh(new THREE.IcosahedronGeometry(.75, 0), std(0x4a6a3a, .9)); c.position.y = .45; c.scale.y = .7; f.add(c); return f; };
+  const kinds = [[], [], []]; for (const [a, b] of A) for (let t = a + 1.2; t < b - 1; t += .8 + R()*.7) kinds[R() < .4 ? 0 : R() < .55 ? 1 : 2].push([M + (R() - .5)*5.4, t, .75 + R()*.5, R()*TAU]);
+  kinds.forEach((L, i) => { if (!L.length) return; const f = [agave, bop, shrub][i](); f.children.forEach(c => c.position.y += .2); instanceOf(f, L); });   // (up on the median's soil)
+  const palms = []; for (let t = 130 + R()*6; t < 590; t += 16 + R()*8){ let e = null; for (let d = 3; d < 20; d += .25) if (!onRoadway(M - d, t)){ e = M - d - 1.2; break; } if (e != null && !bldAt(e, t) && !onRoadway(e, t)){ palms.push([e, t, .9 + R()*.25, R()*TAU]); addSolid(e, t, .3); } }
+  if (palms.length) instanceOf(palm(20), palms); }
 /* Cars parked along both curbs of Arizona (2nd to 4th) and Santa Monica Blvd (2nd to past 6th), as in every frame of the Nov 2017 KartaView
    drives; you can hop into any of them. Arizona's are left off on Wednesdays and Saturdays, for the farmers market. (Which spaces are taken, the red
    zones by the corners and where bus stops break the row are guesses.) */

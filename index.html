@@ -12179,14 +12179,14 @@ function buildArizonaSt(g, instanceOf){ const R = mulberry(622), C = s => -619 -
   for (const z of [-.62, .62]){ add(new THREE.CylinderGeometry(.06, .09, .22, 8), grn, 0, 4.58, z); add(new THREE.SphereGeometry(.27, 14, 10), STL.globe, 0, 4.92, z); }
   add(new THREE.ConeGeometry(.09, .4, 8), grn, 0, 4.85);
   if (posts.length) instanceOf(p, posts); }
-/* Santa Monica Blvd from 2nd to 5th, from a KartaView drive (Nov 2017, frames 768-800): medium leafy street trees close together along both
-   curbs, some green and some turning russet. (The species isn't confirmed, so the shape is generic; spots and sizes are guesses) */
+/* Santa Monica Blvd from 2nd to past 6th, from a KartaView drive (Nov 2017, frames 760-800): medium leafy street trees close together along both
+   curbs, some green and some turning russet (silk trees, by the note at SMB400; not confirmed, so the shape is generic; spots and sizes are guesses) */
 function buildSMBTrees(instanceOf){ const R = mulberry(415), edge = (s, k) => { for (let d = 2; d < 16; d += .25) if (!onRoadway(s, -419 + k*d)) return -419 + k*d; return null; };
   const blob = (grp, m, r, x, y, z, sy) => { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), m); c.position.set(x, y, z); c.scale.y = sy; grp.add(c); };
   const tree = hex => { const f = new THREE.Group(), bark = std(0x6f6457, .9), leaf = std(hex, .85), tr = new THREE.Mesh(new THREE.CylinderGeometry(.13, .19, 3.4, 7), bark); tr.position.y = 1.7; f.add(tr);
     for (const [r, x, y, z] of [[2.2, 0, 4.7, 0], [1.7, 1.5, 4.2, .6], [1.7, -1.4, 4.3, -.7], [1.6, .2, 5.8, .3], [1.5, -.5, 4.1, 1.4]]) blob(f, leaf, r, x, y, z, .8); return f; };
   const spots = [[], []], lights = ST_LIGHTS.filter(([, t]) => Math.abs(t + 414) < 14);
-  for (const k of [-1, 1]) for (let s = 549 + R()*3; s < 905; s += 8 + R()*2.5){ if (Math.abs(s - PROM.s) < 14 || Math.abs(s - AVES.fourth) < 11 || Math.abs(s - AVES.fifth) < 11) continue;
+  for (const k of [-1, 1]) for (let s = 549 + R()*3; s < 1100; s += 8 + R()*2.5){ if (Math.abs(s - PROM.s) < 14 || Math.abs(s - AVES.fourth) < 11 || Math.abs(s - AVES.fifth) < 11 || Math.abs(s - 1017) < 11) continue;
     const e = edge(s, k); if (e == null) continue; const t = [.9, .6].map(o => e + k*o).find(t => !bldAt(s, t) && !onRoadway(s, t)); if (t == null || lights.some(([ls, lt]) => Math.hypot(ls - s, lt - t) < 2.4)) continue;
     spots[R() < .3 ? 1 : 0].push([s, t, .85 + R()*.3, R()*TAU]); addSolid(s, t, .25); }
   spots.forEach((L, i) => { if (L.length) instanceOf(tree(i ? 0x7d6a40 : 0x5f7a3c), L); }); }

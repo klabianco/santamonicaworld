@@ -8935,7 +8935,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
       for (const [pos, hex] of [[top, 0x4a7332], [side, 0xc9c2b2]]){ const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.computeVertexNormals(); const me = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: hex, roughness: .95, side: THREE.DoubleSide })); me.receiveShadow = true; cg.add(me); } }
     tun.position.set(...P3(ps, pt, base)); tun.rotation.y = Math.PI; cg.add(tun); coastGroup.userData.tunnel = [ps, pt]; });
   defer(cg => { buildStorefronts(cg); });
-  defer((cg, atC, instC) => { buildStreetPaint(cg, P3); buildCurbTrees(instC); buildStreetLights(cg, instC); buildArizonaSt(cg, instC); buildSMBTrees(instC); });
+  defer((cg, atC, instC) => { buildStreetPaint(cg, P3); buildCurbTrees(instC); buildStreetLights(cg, instC); buildArizonaSt(cg, instC); buildSMBTrees(instC); buildCurbParking(cg); });
   deferSM2((M, cg) => { M.buildBlock1100(cg, P3); M.buildOcean1300(cg, P3); buildFreewayFence(cg, P3); buildBus(cg); });
   deferSM2((M, cg) => { M.buildTongva(cg, P3); M.buildFairmont(cg, P3); });
   deferSM2((M, cg) => { (SOUTHP.on ? (M.buildVenice(cg, P3), M.buildVPier(cg, P3)) : M.buildSouth(cg)); });
@@ -12190,6 +12190,15 @@ function buildSMBTrees(instanceOf){ const R = mulberry(415), edge = (s, k) => { 
     const e = edge(s, k); if (e == null) continue; const t = [.9, .6].map(o => e + k*o).find(t => !bldAt(s, t) && !onRoadway(s, t)); if (t == null || lights.some(([ls, lt]) => Math.hypot(ls - s, lt - t) < 2.4)) continue;
     spots[R() < .3 ? 1 : 0].push([s, t, .85 + R()*.3, R()*TAU]); addSolid(s, t, .25); }
   spots.forEach((L, i) => { if (L.length) instanceOf(tree(i ? 0x7d6a40 : 0x5f7a3c), L); }); }
+/* Cars parked along both curbs of Santa Monica Blvd from 2nd to past 6th, as in every frame of the Nov 2017 KartaView drive; you can hop into any
+   of them. (Which spaces are taken, the red zones by the corners and where bus stops break the row are guesses. Arizona has them too, but its
+   drawn street is too narrow for a parking lane yet.) */
+function buildCurbParking(g){ const R = mulberry(1211), cars = [], gap = [AVES.second, AVES.fourth, AVES.fifth, 1017];
+  for (const [C, s0, s1, need] of [[() => XST.smblvd, 556, 1100, 7.4]]) for (const k of [-1, 1]){
+    for (let s = s0 + R()*3; s < s1; s += 6.2 + R()*.6){ if (Math.abs(s - PROM.s) < 16 || gap.some(a => Math.abs(s - a) < 13) || R() < .22) continue;
+      let e = null; for (let d = 2; d < 16; d += .25) if (!onRoadway(s, C(s) + k*d)){ e = C(s) + k*d; break; } if (e == null || Math.abs(e - C(s)) < need + 1.2) continue;
+      const t = e - k*1.2; if ([-2.3, 0, 2.3].some(o => !onRoadway(s + o, t) || bldAt(s + o, t))) continue; cars.push([s, t, R() < .5 ? 1 : -1, 0, R()]); } }
+  const grp = new THREE.Group(); parkRow(grp, cars); g.add(grp); }
 function streetLightStep(){ if (!STL.pool) return; const n = SKYCLOCK.night ?? 0; if (n === STL.n) return; STL.n = n; STL.lamp.color.setHex(0xd8dadb).lerp(new THREE.Color(0xfff0c4), n); STL.globe?.color.setHex(0xe9ebe6).lerp(new THREE.Color(0xfff3cf), n); STL.pool.visible = n > .03; STL.pool.material.opacity = n*.42; }
 /* The bikeways, on OpenStreetMap's lines. Ocean Avenue (2020; the curb 2023): two-way, on the park side from the pier to California, behind
    a concrete curb poured in place (2 ft wide, 6 in high, Streetsblog) and a row of parked cars you can drive away; on the other side the

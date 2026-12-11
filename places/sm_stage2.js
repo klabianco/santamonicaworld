@@ -4519,3 +4519,52 @@ export function buildKinneyCircle(g, P3){ const grp = new THREE.Group(), C = [50
   { const ar = put(new THREE.CylinderGeometry(.12, .15, 1.1, 8), brz, C[0] + .3, C[1], 3.35); ar.rotation.z = -.5; }
   g.add(grp); }
 
+
+/* Parking Structure 6, 1431 2nd St (Behnisch Architekten with Studio Jantzen, 2010-2013), from the architect's photos (D. Matthiessen) and
+   west elevation: eight levels of open decks behind a screen of folded triangular metal fins, rows of point-down triangles, half white and
+   perforated, half folded out and colored from white and pale yellow at the north end to orange and red at the south end; a bright red stair
+   zigzags across the 2nd St face in a recess, with a red flight down to the sidewalk at the south end; glass shops and the lobby on the
+   ground floor, the car entrance at the north end. (Guesses: the exact heights, the fin count and colors one by one, the stair's exact
+   path, and the alley side, which is drawn as plain open decks) */
+export function buildPS6(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const S0 = 543, S1 = 589, TN = -343, TS = -265, L = TS - TN, D = S1 - S0, G = landH(S0 - 3, TS) - .1, R = mulberry(1431), RED = 0xd42a22;
+  const A = new THREE.Vector3(...P3(S0, TN, G)), C = new THREE.Vector3(...P3(S0, TS, G)), al = C.clone().sub(A).normalize(), out = new THREE.Vector3(-al.z, 0, al.x);
+  const I = new THREE.Vector3(...P3(S0 - 10, (TN + TS)/2, G)).sub(A), flip = I.dot(out) < 0;
+  const fr = new THREE.Group(); if (!flip){ fr.position.copy(A); fr.rotation.y = Math.atan2(out.x, out.z); } else { fr.position.copy(C); fr.rotation.y = Math.atan2(-out.x, -out.z); }
+  const U = u => flip ? L - u : u;   // (u: meters from the north end along 2nd St; local x runs the way the frame does)
+  const box = (u0, u1, y0, y1, z0, z1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(U(u1) - U(u0)), y1 - y0, z1 - z0), typeof m === 'number' ? mat(m) : m); me.position.set((U(u0) + U(u1))/2, (y0 + y1)/2, (z0 + z1)/2); fr.add(me); return me; };
+  const LV = [0, 5.6, 8.5, 11.4, 14.3, 17.2, 20.1, 23.0], TOP = 25.6;
+  // the decks: a dark open core, concrete slabs, columns along the faces
+  box(0, L, -.6, 23, -D + .6, -.6, 0x34373c);
+  for (const y of LV.slice(1)) box(0, L, y - .35, y, -D, 0, 0xcfcfca);
+  box(0, L, 23, 24.1, -D, -D + .3, 0xcfcfca); box(0, .3, 23, 24.1, -D, 0, 0xcfcfca); box(L - .3, L, 23, 24.1, -D, 0, 0xcfcfca);
+  for (let u = 0; u <= L + .01; u += L/9) for (const z of [-.45, -D + .45]) box(Math.max(0, u - .3), Math.min(L, u + .3), -.6, 23, z - .3, z + .3, 0xc4c4bf);
+  for (let z = -D + 7; z < -3; z += 9) for (const u of [0, L]) box(u - .3, u + .3, -.6, 23, z - .3, z + .3, 0xc4c4bf);
+  // the ground floor: car entrance at the north end, glass shops and lobby, a lime panel, the PUBLIC PARKING band
+  box(0, L, 5.25, 5.6, -1.2, .4, 0xb9bab6);
+  box(0, 21, -.6, 5.25, -1.0, -.9, 0x9a9b97); for (const [a, b] of [[3, 9.5], [11, 17.5]]) box(a, b, -.6, 3.4, -.95, -.85, 0x141518);
+  box(20.4, 22.2, -.6, 5.25, -.9, -.7, 0x9fc63c);
+  { const gl = new THREE.MeshStandardMaterial({ color: 0x6f8794, roughness: .15, metalness: .4 }); box(22.2, 66, -.6, 5.2, -1.0, -.94, gl);
+    for (let u = 22.2; u <= 66.01; u += 3.4) box(u - .05, u + .05, -.6, 5.2, -.95, -.85, 0x3d4247); box(22.2, 66, 2.8, 2.9, -.95, -.85, 0x3d4247); }
+  box(66, L, -.6, 5.25, -1.0, -.9, 0x9a9b97);
+  { const sg = new THREE.Mesh(new THREE.PlaneGeometry(9, .8), new THREE.MeshBasicMaterial({ map: labelTex('PUBLIC PARKING', '#3a3d40', '#ffffff', 1024, 92, 64) })); sg.position.set(U(10.5), 4.2, -.84); if (flip) sg.rotation.y = 0; fr.add(sg); }
+  // the stair: red parapets zigzagging up the front (lines in u, y), and the recess behind them
+  const RUNS = [[[9.7, 17.9], [16.8, 17.9], [40.5, 11.9], [45.6, 11.2]], [[25, 17.5], [32, 17.5], [43.8, 22.4], [54.5, 23.1]], [[66.5, .1], [74, 2.8], [L - .4, 2.8]]];
+  const redM = mat(RED, .55);
+  for (const run of RUNS) for (let k = 0; k + 1 < run.length; k++){ const [u0, y0] = run[k], [u1, y1] = run[k + 1], du = U(u1) - U(u0), dy = y1 - y0, len = Math.hypot(du, dy);
+    const me = new THREE.Mesh(new THREE.BoxGeometry(len + .25, 1.25, .3), redM); me.position.set((U(u0) + U(u1))/2, (y0 + y1)/2 + .55, .85); me.rotation.z = Math.atan2(dy, du); fr.add(me);
+    const fl = new THREE.Mesh(new THREE.BoxGeometry(len + .25, .2, 1.6), redM); fl.position.set((U(u0) + U(u1))/2, (y0 + y1)/2 - .1, .05); fl.rotation.z = Math.atan2(dy, du); fr.add(fl); }
+  box(72.5, L, 2.8, 4.2, -.9, .9, RED); box(L - 1, L, 0, 2.8, -.9, .9, RED); box(66, 72.5, 23, 25.8, -5, -.5, RED);
+  const lineY = (run, u) => { for (let k = 0; k + 1 < run.length; k++){ const [u0, y0] = run[k], [u1, y1] = run[k + 1]; if (u >= u0 && u <= u1) return y0 + (y1 - y0)*(u - u0)/(u1 - u0); } return null; };
+  const inRecess = (u, y) => { for (const run of RUNS.slice(0, 2)){ const ly = lineY(run, u); if (ly != null && y > ly - 1.6 && y < ly + 4.2) return true; } return false; };
+  // the fins: rows of point-down triangles; one half flat and white, the other folded out and colored
+  const W = 1.42, H = 2.62, a = .62, n = Math.floor(L/W), ROWS = 7, y0 = 8.15;
+  const tri = pts => { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3)); ge.computeVertexNormals(); return ge; };
+  const flatG = tri([[-W/2, 0, 0], [0, -H, 0], [0, 0, 0], [0, 0, -.02], [0, -H, -.02], [W/2, 0, -.02], [0, -H, -.05], [W, -H, -.05], [W/2, 0, -.05]]), foldG = tri([[0, 0, 0], [0, -H, 0], [W/2*Math.cos(a), 0, W/2*Math.sin(a)]]);
+  const spots = []; for (let r = 0; r < ROWS; r++){ const yt = y0 + r*(TOP - y0)/(ROWS - 1) - (r === ROWS - 1 ? 0 : 0); for (let k = 0; k < n; k++){ const u = (k + .5)*L/n; if (!inRecess(u, yt - H/2)) spots.push([u, yt]); } }
+  const fm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .55, metalness: .25, side: THREE.DoubleSide }), wm = new THREE.MeshStandardMaterial({ color: 0xe6e7e4, roughness: .6, metalness: .3, side: THREE.DoubleSide });
+  const fi = new THREE.InstancedMesh(foldG, fm, spots.length), wi = new THREE.InstancedMesh(flatG, wm, spots.length), m4 = new THREE.Matrix4(), col = new THREE.Color();
+  const PAL = [0xf3f1ea, 0xf5e6a8, 0xf4cf4a, 0xf0a73a, 0xe8762c, 0xd7472a, 0xc33a2c];
+  spots.forEach(([u, y], i) => { m4.makeTranslation(U(u), y, .35); fi.setMatrixAt(i, m4); wi.setMatrixAt(i, m4);
+    const p = u/L, w = R(); let c; if (w < .62 - .45*p) c = PAL[R() < .5 ? 0 : 1]; else c = PAL[Math.min(6, 1 + Math.floor((p*.75 + R()*.6)*5))]; fi.setColorAt(i, col.setHex(c)); });
+  fr.add(fi, wi); grp.add(fr); g.add(grp); }

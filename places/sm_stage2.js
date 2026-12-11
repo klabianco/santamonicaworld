@@ -4558,7 +4558,7 @@ export function buildPS6(g, P3){ const grp = new THREE.Group(), M = {}, mat = (h
   const lineY = (run, u) => { for (let k = 0; k + 1 < run.length; k++){ const [u0, y0] = run[k], [u1, y1] = run[k + 1]; if (u >= u0 && u <= u1) return y0 + (y1 - y0)*(u - u0)/(u1 - u0); } return null; };
   const inRecess = (u, y) => { for (const run of RUNS.slice(0, 2)){ const ly = lineY(run, u); if (ly != null && y > ly - 1.6 && y < ly + 4.2) return true; } return false; };
   // the fins: rows of point-down triangles; one half flat and white, the other folded out and colored
-  const W = 1.42, H = 2.62, a = .62, n = Math.floor(L/W), ROWS = 7, y0 = 8.15;
+  const W = 1.15, H = 2.62, a = .62, n = Math.floor(L/W), ROWS = 7, y0 = 8.15;
   const tri = pts => { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3)); ge.computeVertexNormals(); return ge; };
   const flatG = tri([[-W/2, 0, 0], [0, -H, 0], [0, 0, 0], [0, 0, -.02], [0, -H, -.02], [W/2, 0, -.02], [0, -H, -.05], [W, -H, -.05], [W/2, 0, -.05]]), foldG = tri([[0, 0, 0], [0, -H, 0], [W/2*Math.cos(a), 0, W/2*Math.sin(a)]]);
   const spots = []; for (let r = 0; r < ROWS; r++){ const yt = y0 + r*(TOP - y0)/(ROWS - 1) - (r === ROWS - 1 ? 0 : 0); for (let k = 0; k < n; k++){ const u = (k + .5)*L/n; if (!inRecess(u, yt - H/2)) spots.push([u, yt]); } }
@@ -4566,5 +4566,32 @@ export function buildPS6(g, P3){ const grp = new THREE.Group(), M = {}, mat = (h
   const fi = new THREE.InstancedMesh(foldG, fm, spots.length), wi = new THREE.InstancedMesh(flatG, wm, spots.length), m4 = new THREE.Matrix4(), col = new THREE.Color();
   const PAL = [0xf3f1ea, 0xf5e6a8, 0xf4cf4a, 0xf0a73a, 0xe8762c, 0xd7472a, 0xc33a2c];
   spots.forEach(([u, y], i) => { m4.makeTranslation(U(u), y, .35); fi.setMatrixAt(i, m4); wi.setMatrixAt(i, m4);
-    const p = u/L, w = R(); let c; if (w < .62 - .45*p) c = PAL[R() < .5 ? 0 : 1]; else c = PAL[Math.min(6, 1 + Math.floor((p*.75 + R()*.6)*5))]; fi.setColorAt(i, col.setHex(c)); });
+    const p = u/L, w = R(); let c; if (w < .62 - .45*p) c = R() < .08 ? 0xc8d84a : PAL[R() < .5 ? 0 : 1]; else c = PAL[Math.min(6, 1 + Math.floor((p*.75 + R()*.6)*5))]; fi.setColorAt(i, col.setHex(c)); });
   fr.add(fi, wi); grp.add(fr); g.add(grp); }
+
+/* The city's older downtown garages (OpenStreetMap: multi-storey parking, City of Santa Monica): Parking Structure 1 (1234 4th St),
+   Parking Structure 2 (1235 2nd St) and Parking Structure 4 (1321 2nd St). They were drawn as office blocks with windows; now they're open
+   decks: concrete slabs and parapet bands with dark gaps between, columns, a car entrance and a stair tower on the street side, and a PUBLIC
+   PARKING sign with the structure's number. (Guesses: no photos found, so the colors, the parapet heights, where the entrances and stair
+   towers are, and the signs are all generic) */
+export function buildGarages(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const LIST = [{ n: '1', s0: 717.2, s1: 763.0, t0: -755.6, t1: -695.2, h: 17.3, face: 1, ent: .3 }, { n: '2', s0: 544.2, s1: 589.4, t0: -725.4, t1: -664.6, h: 24, face: -1, ent: .6 },
+    { n: '4', s0: 543.6, s1: 589.2, t0: -579.4, t1: -518.4, h: 22, face: -1, ent: .4 }];
+  for (const P of LIST){ const sF = P.face < 0 ? P.s0 : P.s1, L = P.t1 - P.t0, D = P.s1 - P.s0, G = landH(sF + P.face*3, (P.t0 + P.t1)/2) - .1;
+    const A = new THREE.Vector3(...P3(sF, P.t0, G)), C = new THREE.Vector3(...P3(sF, P.t1, G)), al = C.clone().sub(A).normalize(), out = new THREE.Vector3(-al.z, 0, al.x);
+    const I = new THREE.Vector3(...P3(sF + P.face*10, (P.t0 + P.t1)/2, G)).sub(A), flip = I.dot(out) < 0;
+    const fr = new THREE.Group(); if (!flip){ fr.position.copy(A); fr.rotation.y = Math.atan2(out.x, out.z); } else { fr.position.copy(C); fr.rotation.y = Math.atan2(-out.x, -out.z); }
+    const U = u => flip ? L - u : u;
+    const box = (u0, u1, y0, y1, z0, z1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(U(u1) - U(u0)), y1 - y0, z1 - z0), typeof m === 'number' ? mat(m) : m); me.position.set((U(u0) + U(u1))/2, (y0 + y1)/2, (z0 + z1)/2); fr.add(me); return me; };
+    const CON = 0xd8d4c8, top = P.h - 1.2, lv = [0]; for (let y = 3.6; y <= top + .01; y += 2.95) lv.push(y);
+    box(0, L, -.8, lv[lv.length - 1], -D + .5, -.5, 0x2e3034);
+    for (const y of lv.slice(1)){ box(0, L, y - .3, y, -D, 0, 0xbdbab2); box(0, L, y, y + 1.05, -.22, 0, CON); box(0, L, y, y + 1.05, -D, -D + .22, CON); box(0, .22, y, y + 1.05, -D, 0, CON); box(L - .22, L, y, y + 1.05, -D, 0, CON); }
+    for (let k = 0, n = Math.max(2, Math.round(L/8.5)); k <= n; k++){ const u = Math.min(L - .3, Math.max(.3, k*L/n)); for (const z of [-.3, -D + .3]) box(u - .3, u + .3, -.8, lv[lv.length - 1], z - .3, z + .3, 0xcfcbc0); }
+    // street side: the car entrance, a solid ground-floor wall, the stair tower, the sign
+    const e0 = P.ent*L - 4, e1 = P.ent*L + 4, st0 = P.ent < .5 ? L - 7 : 1, st1 = st0 + 6;
+    box(0, e0, -.8, 3.3, -.5, -.3, CON); box(e1, L, -.8, 3.3, -.5, -.3, CON); box(e0, e1, 3.0, 3.6, -.5, -.2, CON);
+    box(st0, st1, -.8, P.h + .8, -5, .3, 0xc9c3b4); box(st0 + 1.2, st1 - 1.2, 0, 2.6, .3, .36, 0x3b4248); for (let y = 4.4; y < P.h; y += 2.95) box(st0 + 2.2, st1 - 2.2, y, y + 1.5, .3, .36, 0x6f8794);
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.1), new THREE.MeshBasicMaterial({ map: labelTex('PUBLIC PARKING  ' + P.n, '#1f4f8f', '#ffffff', 1024, 176, 96) })); sg.position.set(U(P.ent*L), 4.4, .02); fr.add(sg);
+    const nb = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: labelTex(P.n, '#1f4f8f', '#ffffff', 256, 256, 200) })); nb.position.set(U((st0 + st1)/2), P.h - 2.2, .32); fr.add(nb);
+    grp.add(fr); }
+  g.add(grp); }

@@ -8935,7 +8935,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
       for (const [pos, hex] of [[top, 0x4a7332], [side, 0xc9c2b2]]){ const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.computeVertexNormals(); const me = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: hex, roughness: .95, side: THREE.DoubleSide })); me.receiveShadow = true; cg.add(me); } }
     tun.position.set(...P3(ps, pt, base)); tun.rotation.y = Math.PI; cg.add(tun); coastGroup.userData.tunnel = [ps, pt]; });
   defer(cg => { buildStorefronts(cg); });
-  defer((cg, atC, instC) => { buildStreetPaint(cg, P3); buildCurbTrees(instC); buildStreetLights(cg, instC); buildArizonaSt(cg, instC); buildSMBTrees(instC); buildCurbParking(cg); });
+  defer((cg, atC, instC) => { buildStreetPaint(cg, P3); buildGreenLane(cg, P3); buildCurbTrees(instC); buildStreetLights(cg, instC); buildArizonaSt(cg, instC); buildSMBTrees(instC); buildCurbParking(cg); });
   deferSM2((M, cg) => { M.buildBlock1100(cg, P3); M.buildOcean1300(cg, P3); buildFreewayFence(cg, P3); buildBus(cg); });
   deferSM2((M, cg) => { M.buildTongva(cg, P3); M.buildFairmont(cg, P3); });
   deferSM2((M, cg) => { (SOUTHP.on ? (M.buildVenice(cg, P3), M.buildVPier(cg, P3)) : M.buildSouth(cg)); });
@@ -12190,6 +12190,13 @@ function buildSMBTrees(instanceOf){ const R = mulberry(415), edge = (s, k) => { 
     const e = edge(s, k); if (e == null) continue; const t = [.9, .6].map(o => e + k*o).find(t => !bldAt(s, t) && !onRoadway(s, t)); if (t == null || lights.some(([ls, lt]) => Math.hypot(ls - s, lt - t) < 2.4)) continue;
     spots[R() < .3 ? 1 : 0].push([s, t, .85 + R()*.3, R()*TAU]); addSolid(s, t, .25); }
   spots.forEach((L, i) => { if (L.length) instanceOf(tree(i ? 0x7d6a40 : 0x5f7a3c), L); }); }
+/* The green northbound bike lane along 2nd St's inland curb from Santa Monica Blvd to Arizona (KartaView, Nov 2017: solid green, broken
+   into dashed boxes across Parking Structure 4's driveway). (Whether the green runs on past these two blocks is a guess left out.) */
+function buildGreenLane(g, P3){ const S = 530.8, a = XST.arizona + ROAD_W[3]/2 + 4.7, b = XST.smblvd - ROAD_W[1]/2 - 4.7, dz = [-561, -549], V = [];
+  const quad = (t0, t1) => { const q = [[S + 4.05, t0], [S + 6.35, t0], [S + 6.35, t1], [S + 4.05, t1]].map(([s, t]) => P3(s, t, landH(s, t) + .088)); V.push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]); };
+  for (let t = a; t < b - .01; t += 4){ const e = Math.min(b, t + 4); if (e <= dz[0] || t >= dz[1]) quad(t, e); else for (let u = Math.max(t, dz[0]); u < Math.min(e, dz[1]); u += 2) if (Math.round((u - dz[0])/2) % 2 === 0) quad(u, Math.min(u + 1.2, dz[1])); }
+  const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); ge.computeVertexNormals();
+  g.add(new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: 0x3fae5a, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 }))); }
 /* Cars parked along both curbs of Arizona (2nd to 4th) and Santa Monica Blvd (2nd to past 6th), as in every frame of the Nov 2017 KartaView
    drives; you can hop into any of them. Arizona's are left off on Wednesdays and Saturdays, for the farmers market. (Which spaces are taken, the red
    zones by the corners and where bus stops break the row are guesses.) */

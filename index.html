@@ -12199,7 +12199,7 @@ function buildGreenLane(g, P3){ const S = 530.8, a = XST.arizona + ROAD_W[3]/2 +
   g.add(new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: 0x3fae5a, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 }))); }
 /* Ocean Ave south of Colorado to Pico, from a KartaView drive north up Neilson and Ocean (2019, frames 860-915): where OpenStreetMap splits it
    in two (t 267-522) a raised median planted with agave, bird of paradise and low shrubs, broken by a crosswalk; a green northbound bike lane
-   along the inland curb the whole way; tall fan palms along the ocean-side curb. (The crosswalk spot, the plant mix and spacing are guesses.) */
+   the whole way, with cars parked between it and the inland curb north of Vicente Terrace (also in a 2020 drive); tall fan palms along the ocean-side curb. (The crosswalk spot, the plant mix and spacing are guesses.) */
 function buildOceanSouth(g, P3, instanceOf){ const R = mulberry(860), M = 405, A = [[288, 359], [371, 486]], V = { top: [], side: [], gr: [] };
   const put = (k, q) => V[k].push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]), P = (s, t, up) => P3(s, t, landH(s, t) + up);
   for (const [a, b] of A) for (let t = a; t < b - .01; t += 4){ const e = Math.min(b, t + 4);
@@ -12207,7 +12207,7 @@ function buildOceanSouth(g, P3, instanceOf){ const R = mulberry(860), M = 405, A
     for (const o of [-3.6, 3.6]) put('side', [P(M + o, t, .08), P(M + o*.95, t, .22), P(M + o*.95, e, .22), P(M + o, e, .08)]);
     for (const tt of [t, e]) if (tt === a || tt === b) put('side', [P(M - 3.6, tt, .08), P(M + 3.6, tt, .08), P(M + 3.42, tt, .22), P(M - 3.42, tt, .22)]); }
   const ed = t => { for (let d = 3; d < 20; d += .25) if (!onRoadway(M + d, t)) return M + d; return null; };
-  for (let t = 120; t < 600; t += 4){ const e0 = ed(t), e1 = ed(t + 4); if (e0 == null || e1 == null || Math.abs(e0 - e1) > 1.5) continue; put('gr', [P(e0 - 2.2, t, .09), P(e0 - .45, t, .09), P(e1 - .45, t + 4, .09), P(e1 - 2.2, t + 4, .09)]); }
+  for (let t = 120; t < 600; t += 4){ const e0 = ed(t), e1 = ed(t + 4); if (e0 == null || e1 == null || Math.abs(e0 - e1) > 1.5) continue; const [o0, o1] = t > 528 ? [2.2, .45] : [4.3, 2.6]; put('gr', [P(e0 - o0, t, .09), P(e0 - o1, t, .09), P(e1 - o1, t + 4, .09), P(e1 - o0, t + 4, .09)]); }
   for (const [k, hex, f] of [['top', 0x5b4a3a, 2], ['side', 0xc9c5bb, 3], ['gr', 0x3fae5a, 5]]){ const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(V[k], 3)); ge.computeVertexNormals();
     const me = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: hex, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -f, polygonOffsetUnits: -f*2 })); me.receiveShadow = true; g.add(me); }
   const agave = () => { const f = new THREE.Group(), m = std(0x7f9a86, .7); for (let i = 0; i < 11; i++){ const c = new THREE.Mesh(new THREE.ConeGeometry(.11, 1.1, 4), m), a = i*2.4, up = i < 4 ? .25 : .9;
@@ -12218,7 +12218,11 @@ function buildOceanSouth(g, P3, instanceOf){ const R = mulberry(860), M = 405, A
   const kinds = [[], [], []]; for (const [a, b] of A) for (let t = a + 1.2; t < b - 1; t += .8 + R()*.7) kinds[R() < .4 ? 0 : R() < .55 ? 1 : 2].push([M + (R() - .5)*5.4, t, .75 + R()*.5, R()*TAU]);
   kinds.forEach((L, i) => { if (!L.length) return; const f = [agave, bop, shrub][i](); f.children.forEach(c => c.position.y += .2); instanceOf(f, L); });   // (up on the median's soil)
   const palms = []; for (let t = 130 + R()*6; t < 590; t += 16 + R()*8){ let e = null; for (let d = 3; d < 20; d += .25) if (!onRoadway(M - d, t)){ e = M - d - 1.2; break; } if (e != null && !bldAt(e, t) && !onRoadway(e, t)){ palms.push([e, t, .9 + R()*.25, R()*TAU]); addSolid(e, t, .3); } }
-  if (palms.length) instanceOf(palm(20), palms); }
+  if (palms.length) instanceOf(palm(20), palms);
+  const X = CITY.roads.filter(r => r.name && r.name !== 'Ocean Avenue' && r.c >= 1 && r.c <= 5), near = (s, t) => X.some(r => r.p.some((q, i) => { const n = r.p[i + 1]; if (!n) return false; const dx = n[0] - q[0], dy = n[1] - q[1], l2 = dx*dx + dy*dy || 1, f = clamp(((s - q[0])*dx + (t - q[1])*dy)/l2, 0, 1); return Math.hypot(s - q[0] - dx*f, t - q[1] - dy*f) < ROAD_W[r.c]/2 + 4; }));
+  const cars = []; for (let t = 140 + R()*3; t < 525; t += 6.2 + R()*.6){ const e = ed(t); if (e == null || R() < .25 || Math.abs((ed(t - 2.3) ?? 0) - e) > .5 || Math.abs((ed(t + 2.3) ?? 0) - e) > .5) continue; const sc = e - 1.2;   // (parked along the inland curb, outside the bike lane; not on the red curb toward Pico)
+    if (near(sc, t - 3) || near(sc, t + 3) || bldAt(sc, t)) continue; cars.push([sc, t, 0, -1, R()]); }
+  const grp = new THREE.Group(); parkRow(grp, cars); g.add(grp); }
 /* Neilson Way's median, Pico south through Ocean Park (KartaView 2019, frames 735-850): OpenStreetMap draws it as two roadways about 8 m apart;
    between them a curbed strip of soil with leafy trees, purple-flowering shrubs and low green ones, broken at the cross streets.
    (The species aren't known: the trees are generic and the purple shrubs could be lantana; the spacing is a guess.) */

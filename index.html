@@ -12240,7 +12240,10 @@ function buildNeilsonMedian(g, P3, instanceOf){ const R = mulberry(765), V = { t
   const green = () => { const f = new THREE.Group(); blob(f, std(0x3f5f34, .9), .7, 0, .5, 0, .65); blob(f, std(0x3f5f34, .9), .55, .6, .45, .2, .65); return f; };
   const K = [[], [], []]; for (const [t, A] of seg){ if (R() < .3){ const sp = [A[0] + (R() - .5)*Math.max(0, A[1] - 1.5), t + 1.5, .85 + R()*.3, R()*TAU]; K[0].push(sp); addSolid(sp[0], sp[1], .25); }
     for (let i = 0; i < 2; i++) if (R() < .7) K[R() < .4 ? 1 : 2].push([A[0] + (R() - .5)*2*(A[1] - .6), t + R()*3, .8 + R()*.5, R()*TAU]); }
-  K.forEach((L, i) => { if (!L.length) return; const f = [tree, purple, green][i](); f.children.forEach(c => c.position.y += .2); instanceOf(f, L); }); }
+  K.forEach((L, i) => { if (!L.length) return; const f = [tree, purple, green][i](); f.children.forEach(c => c.position.y += .2); instanceOf(f, L); });
+  const cars = []; for (let t = 668 + R()*3; t < 1440; t += 6.2 + R()*.6){ const v = cross(t); if (v.length !== 2 || R() < .25) continue; let e = null; for (let d = 3; d < 14; d += .25) if (!onRoadway(v[1] + d, t)){ e = v[1] + d; break; }   // (cars parked along the inland curb)
+    if (e == null) continue; const sc = e - 1.2; if (near(sc, t - 4) || near(sc, t + 4) || [-2.3, 0, 2.3].some(o => !onRoadway(sc, t + o) || bldAt(sc, t + o))) continue; cars.push([sc, t, 0, -1, R()]); }
+  const grp = new THREE.Group(); parkRow(grp, cars); g.add(grp); }
 /* Cars parked along both curbs of Arizona (2nd to 4th) and Santa Monica Blvd (2nd to past 6th), as in every frame of the Nov 2017 KartaView
    drives; you can hop into any of them. Arizona's are left off on Wednesdays and Saturdays, for the farmers market. (Which spaces are taken, the red
    zones by the corners and where bus stops break the row are guesses.) */

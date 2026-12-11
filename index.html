@@ -12200,7 +12200,7 @@ function buildGreenLane(g, P3){ const S = 530.8, a = XST.arizona + ROAD_W[3]/2 +
 /* Ocean Ave south of Colorado to Pico, from a KartaView drive north up Neilson and Ocean (2019, frames 860-915): where OpenStreetMap splits it
    in two (t 267-522) a raised median planted with agave, bird of paradise and low shrubs, broken by a crosswalk; a green northbound bike lane
    the whole way, with cars parked between it and the inland curb north of Vicente Terrace (also in a 2020 drive); tall fan palms along the ocean-side curb. (The crosswalk spot, the plant mix and spacing are guesses.) */
-function buildOceanSouth(g, P3, instanceOf){ const R = mulberry(860), M = 405, A = [[288, 359], [371, 486]], V = { top: [], side: [], gr: [] };
+function buildOceanSouth(g, P3, instanceOf){ const R = mulberry(860), M = 405, A = [[300, 359], [371, 458]], V = { top: [], side: [], gr: [] };
   const put = (k, q) => V[k].push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]), P = (s, t, up) => P3(s, t, landH(s, t) + up);
   for (const [a, b] of A) for (let t = a; t < b - .01; t += 4){ const e = Math.min(b, t + 4);
     put('top', [P(M - 3.4, t, .2), P(M + 3.4, t, .2), P(M + 3.4, e, .2), P(M - 3.4, e, .2)]);

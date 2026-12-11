@@ -12219,7 +12219,7 @@ function buildOceanSouth(g, P3, instanceOf){ const R = mulberry(860), M = 405, A
   kinds.forEach((L, i) => { if (!L.length) return; const f = [agave, bop, shrub][i](); f.children.forEach(c => c.position.y += .2); instanceOf(f, L); });   // (up on the median's soil)
   const palms = []; for (let t = 130 + R()*6; t < 590; t += 16 + R()*8){ let e = null; for (let d = 3; d < 20; d += .25) if (!onRoadway(M - d, t)){ e = M - d - 1.2; break; } if (e != null && !bldAt(e, t) && !onRoadway(e, t)){ palms.push([e, t, .9 + R()*.25, R()*TAU]); addSolid(e, t, .3); } }
   if (palms.length) instanceOf(palm(20), palms); }
-/* Neilson Way's median, Pico south into Ocean Park (KartaView 2019, frames 765-850): OpenStreetMap draws it as two roadways about 8 m apart;
+/* Neilson Way's median, Pico south through Ocean Park (KartaView 2019, frames 735-850): OpenStreetMap draws it as two roadways about 8 m apart;
    between them a curbed strip of soil with leafy trees, purple-flowering shrubs and low green ones, broken at the cross streets.
    (The species aren't known: the trees are generic and the purple shrubs could be lantana; the spacing is a guess.) */
 function buildNeilsonMedian(g, P3, instanceOf){ const R = mulberry(765), V = { top: [], side: [] }, N = CITY.roads.filter(r => r.name === 'Neilson Way'), X = CITY.roads.filter(r => r.name && r.name !== 'Neilson Way' && r.c >= 1 && r.c <= 5);
@@ -12227,7 +12227,7 @@ function buildNeilsonMedian(g, P3, instanceOf){ const R = mulberry(765), V = { t
   const near = (s, t) => X.some(r => r.p.some((q, i) => { const n = r.p[i + 1]; if (!n) return false; const dx = n[0] - q[0], dy = n[1] - q[1], l2 = dx*dx + dy*dy || 1, f = clamp(((s - q[0])*dx + (t - q[1])*dy)/l2, 0, 1); return Math.hypot(s - q[0] - dx*f, t - q[1] - dy*f) < ROAD_W[r.c]/2 + 3; }));
   const mid = t => { const v = cross(t); if (v.length !== 2 || v[1] - v[0] < 5 || v[1] - v[0] > 13) return null; return [(v[0] + v[1])/2, (v[1] - v[0])/2 - 1.1]; };
   const put = (k, q) => V[k].push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]), P = (s, t, up) => P3(s, t, landH(s, t) + up), seg = [];
-  for (let t = 662; t < 1470; t += 3){ const A = mid(t), B = mid(t + 3); if (!A || !B || near(A[0], t) || near(B[0], t + 3)) continue; const cap = (tt, Q) => put('side', [P(Q[0] - Q[1], tt, .08), P(Q[0] + Q[1], tt, .08), P(Q[0] + Q[1] - .2, tt, .22), P(Q[0] - Q[1] + .2, tt, .22)]); if (!seg.length || seg[seg.length - 1][0] !== t - 3) cap(t, A); if (seg.length && seg[seg.length - 1][0] !== t - 3) cap(seg[seg.length - 1][0] + 3, seg[seg.length - 1][2]); seg.push([t, A, B]);
+  for (let t = 662; t < 2040; t += 3){ const A = mid(t), B = mid(t + 3); if (!A || !B || near(A[0], t) || near(B[0], t + 3)) continue; const cap = (tt, Q) => put('side', [P(Q[0] - Q[1], tt, .08), P(Q[0] + Q[1], tt, .08), P(Q[0] + Q[1] - .2, tt, .22), P(Q[0] - Q[1] + .2, tt, .22)]); if (!seg.length || seg[seg.length - 1][0] !== t - 3) cap(t, A); if (seg.length && seg[seg.length - 1][0] !== t - 3) cap(seg[seg.length - 1][0] + 3, seg[seg.length - 1][2]); seg.push([t, A, B]);
     put('top', [P(A[0] - A[1] + .2, t, .2), P(A[0] + A[1] - .2, t, .2), P(B[0] + B[1] - .2, t + 3, .2), P(B[0] - B[1] + .2, t + 3, .2)]);
     for (const k of [-1, 1]) put('side', [P(A[0] + k*A[1], t, .08), P(A[0] + k*(A[1] - .2), t, .22), P(B[0] + k*(B[1] - .2), t + 3, .22), P(B[0] + k*B[1], t + 3, .08)]); }
   if (seg.length) put('side', (([t, , Q]) => [P(Q[0] - Q[1], t + 3, .08), P(Q[0] + Q[1], t + 3, .08), P(Q[0] + Q[1] - .2, t + 3, .22), P(Q[0] - Q[1] + .2, t + 3, .22)])(seg[seg.length - 1]));

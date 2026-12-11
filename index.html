@@ -12145,9 +12145,14 @@ function buildCurbTrees(instanceOf){ const R = mulberry(1965), blob = (grp, m, r
   const ficus = () => { const f = new THREE.Group(), bark = std(0xa39d92, .9), leaf = std(0x2f5a2a, .85); stick(f, bark, .48, .36, [0, 0, 0], [0, 2.8, 0]); for (const [x, z] of [[2.4, .6], [-1.9, 1.7], [-.6, -2.4], [1.2, -1.6]]) stick(f, bark, .27, .14, [0, 2.6, 0], [x, 5.4, z]);   // a thick pale trunk that forks low into spreading limbs, under a broad, dense, dark dome (KartaView, 4th St, Nov 2017: the domes nearly close over the street)
     blob(f, leaf, 5.6, 0, 7.0, 0, .5); for (const [x, z] of [[3.4, .8], [-3, 1.9], [-.8, -3.5], [2.3, -2.7]]) blob(f, leaf, 3.3, x, 6.1, z, .58); blob(f, leaf, 3.5, .3, 8.4, -.2, .5); return f; };
   const gold = new Date().getMonth() === 11, ginkgo = () => { const f = new THREE.Group(), bark = std(0x8a8072, .9), leaf = std(gold ? 0xd9b23c : 0x7fa845, .85); stick(f, bark, .13, .07, [0, 0, 0], [0, 5, 0]); for (const [r, x, y, z] of [[1.15, .35, 3.9, .2], [1.15, -.35, 4.3, -.25], [1.1, .25, 4.9, -.3], [1, -.25, 5.5, .25], [.85, .15, 6.2, 0], [.55, 0, 7, 0]]) blob(f, leaf, r, x, y, z, 1.15); return f; };   // slim and upright
+  const now = new Date(), holiday = now.getMonth() === 11 ? now.getDate() > 0 : now.getMonth() === 0 ? now.getDate() <= 6 : now.getMonth() === 10 && now.getDate() >= 20;   // (downtown's holiday star lanterns, late November to Epiphany)
+  const stars = () => { const f = new THREE.Group(), wh = new THREE.MeshBasicMaterial({ color: 0xf6f3ff }), vi = new THREE.MeshBasicMaterial({ color: 0xb48cf0 }), Q = mulberry(25);   // (white and violet stars hanging under the ficus crown, as on 2nd and 4th in Nov 2017)
+    for (let i = 0; i < 9; i++){ const a = i/9*TAU + Q()*.5, r = 1.6 + Q()*3, y = 3.7 + Q()*1.1, m = Q() < .55 ? wh : vi;
+      for (const rot of [0, Math.PI/4]){ const o = new THREE.Mesh(new THREE.OctahedronGeometry(.3, 0), m); o.scale.set(1, 1.25, .45); o.rotation.z = rot; o.position.set(Math.cos(a)*r, y, Math.sin(a)*r); f.add(o); } }
+    return f; };
   for (const [L, mk, r, k] of [[CURB_FICUS, ficus, .42, .88], [CURB_GINKGO, ginkgo, .16, .85]]) for (const st of [AVES.second, AVES.fourth]){ const pts = [];
     for (const [sv, T] of Object.entries(L)) if (Math.abs(+sv - st) < 12) for (const t of (st === AVES.fourth && L === CURB_GINKGO ? [] : st === AVES.fourth && L === CURB_FICUS ? [...T, ...(CURB_GINKGO[sv] || [])] : T)) if (!onRoadway(+sv, t) && !bldAt(+sv, t)){ pts.push([+sv, t, k + R()*.25, R()*TAU]); addSolid(+sv, t, r); }
-    if (pts.length) instanceOf(mk(), pts); } }
+    if (pts.length){ instanceOf(mk(), pts); if (L === CURB_FICUS && holiday) instanceOf(stars(), pts); } } }
 /* Downtown's streetlights, from photos at Santa Monica Blvd and 4th (Oct 2019) and 4th and Broadway (Aug 2011): a gray steel pole, darker and
    thicker at the bottom, and a wide bell-shaped lamp on a short arm over the curb. They come on at dusk and light the street below.
    Along 2nd, 4th, Broadway and Santa Monica Blvd, Ocean to 5th. (Where each one stands, how far apart, that every street has the same

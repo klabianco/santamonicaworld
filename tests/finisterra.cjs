@@ -15,6 +15,7 @@ const graphic = new Proxy(function(){return graphic}, {
 const room = { W:10, D:17.1, floor:0, y2:2.63, mv2Story:true, nx:1, ny:0, ux:0, uy:1, ox:0, oy:0 };
 const ctx = { window:{}, room, graphic, noop, walkRef:room.y2, clamp:(v,a,b)=>Math.max(a,Math.min(b,v)) };
 vm.runInNewContext(section('const roomDW =','\n')+'\n'+
+  section('function packRoomAt(', 'function packRoomAtWorld(')+
   section('const MV_STAIR =','function anyRoomAt(')+
   read('places/mv.js').replace('export function build','function build')+
   `\nbuild({},graphic,(x,y,z)=>[x,z,-y],{
@@ -61,48 +62,65 @@ route('bedside',1.1,3.15);
 route('foot of bay bed',.2,1.4);
 assert(height(6.5,7.3) > .13);
 assert(height(3.8,9.2)>2);
-function checkPath(points){
-  for(let i=1;i<points.length;i++){
-    const [a,b]=points[i-1], [c,d]=points[i];
-    const steps=Math.ceil(Math.hypot(c-a,d-b)/(.5*cell));
-    for(let j=0;j<=steps;j++){
-      const x=a+(c-a)*j/steps, y=b+(d-b)*j/steps;
-      assert(Math.abs(height(x,y))<.02,'blocked at '+x+', '+y);
+// Room coordinates are in metres. Exercise the game's floor switching and
+// movement guard without resetting the floor reference at each waypoint.
+const U=1/40;
+const pack={roomCells:new Map([['-1,0',[room]],['0,0',[room]]])};
+Object.assign(ctx,{U, SOUTHP:{}, MATTER:{}, onFreeway:()=>false, placeAtX:()=>true,
+  anyRoomAt:(x,y)=>ctx.packRoomAt(pack,x*U,y*U,true),
+  groundAt:(x,y)=>ctx.packRoomH(room,x*U,y*U)});
+vm.runInNewContext(section('function steepStop(', 'function walkStep('),ctx);
+
+function roundTrip(name, points, fps, startFloor=room.y2, destination=room.y2) {
+  const stride=1.35/fps;
+  const [x0,y0]=points[0], o={x:x0/U, y:y0/U, vx:0, vy:0};
+  ctx.walkRef=startFloor;
+  const startHeight=ctx.groundAt(o.x,o.y);
+  ctx.walkRef=startHeight;
+  const path=points.concat(points.slice(0,-1).reverse());
+  for(let i=1; i<path.length; i++){
+    const [a,b]=path[i-1], [c,d]=path[i];
+    const frames=Math.ceil(Math.hypot(c-a,d-b)/stride);
+    for(let k=1; k<=frames; k++){
+      const {x,y}=o;
+      const tx=(a+(c-a)*k/frames)/U, ty=(b+(d-b)*k/frames)/U;
+      o.x=tx; o.y=ty;
+      ctx.steepStop(o,x,y);
+      if(Math.hypot(o.x-tx,o.y-ty)>1e-6 || !ctx.anyRoomAt(o.x,o.y))
+        assert.fail(name+' blocked at '+[tx*U,ty*U]+' at '+fps+' fps');
+      const next=ctx.groundAt(o.x,o.y);
+      assert(Math.abs(next-ctx.walkRef)<=.161, name+' sudden height change');
+      ctx.walkRef=next;
     }
+    if(i===points.length-1)
+      assert(Math.abs(ctx.walkRef-destination)<.01,name+' missed its destination floor');
+  }
+  assert(Math.abs(ctx.walkRef-startHeight)<.01, name+' ended on the wrong floor');
+}
+
+for(const fps of [30,60,120]){
+  roundTrip('porch to landing', [[-1.3,2.1],[2.55,2.1],[2.62,.8],[6.73,.8]],fps,0);
+  roundTrip('foyer to garage', [[2.55,2.1],[2.92,2.28],[2.92,2.95],[2.45,3.48],[2.45,4.9]],fps,0,0);
+  roundTrip('direct turn to garage', [[2.64,2.1],[2.64,3.52],[2.48,3.82],[2.48,4.9]],fps,0,0);
+  roundTrip('dining loop', [[6.7,.8],[6.8,1.03],[7.5,1.03],[7.8,.8],[9.7,.8],
+    [9.7,3.1],[6.85,3.1],[6.85,1.03],[6.7,.8]],fps);
+  roundTrip('kitchen doorway', [[6.85,3.1],[10.73,3.1],[11.55,2.9],[12.1,1.9]],fps);
+  roundTrip('nook to patio', [[11.55,2.95],[11.85,3.43],[12.28,3.48],[12.34,3.84],[12.5,4.7],[12.5,5.7]],fps);
+  roundTrip('deck sliders', [[2.65,4.9],[.8,4.9],[.8,7.7],[2.65,7.7]],fps);
+  roundTrip('bay bedroom', [[6.1,1.95],[3.4,1.95],[2.45,2.22],[1.25,2.22],[1.1,3.15]],fps);
+  roundTrip('hall to bathroom', [[6.1,4.3],[6.1,5.55],[10.3,5.55],[10.3,4.5]],fps);
+  roundTrip('bunk room to patio', [[10.3,5.55],[10.3,7.5],[10.65,8.1],[11.75,8.1]],fps);
+  roundTrip('primary suite and bath', [[6.5,5.48],[6.5,7.3],[5.35,7.3],[7.9,7.3]],fps,room.y2,room.y2+.14);
+
+  // Straddle a range of walking lines. At the edges the wall and rail must
+  // stay above step height, even when the active floor changes mid-flight.
+  for(const w of [.47,.6,.75,.9,1.07,1.14])
+    roundTrip('stair flight', [[2.88,w],[6.73,w]],fps,0);
+  for(let d=2.94;d<6.55;d+=1.35/fps){
+    const stair=ctx.packRoomH(room,d,.8);
+    ctx.walkRef=stair;
+    for(const w of [.41,1.16,1.32])
+      assert(ctx.packRoomH(room,d,w)-stair>.3, 'missing stair guard at '+[d,w]);
   }
 }
-// A trip around all four sides of the table, through the doorway and across the deck.
-checkPath([[6.7,.8],[6.8,1.03],[7.5,1.03],[7.8,.8],[9.7,.8],[9.7,3.1],[6.85,3.1],[6.85,1.03],[6.7,.8]]);
-checkPath([[6.85,3.1],[10.73,3.1]]);
-checkPath([[2.65,4.9],[.8,4.9],[.8,7.7],[2.65,7.7]]);
-ctx.walkRef=0;
-for(let d=.1;d<2.6;d+=cell) assert(ctx.packRoomH(room,d,2.1)<.16,'entry blocked at '+d);
-
-// Exercise the movement guard itself, including the discrete suite step at slow speeds.
-const U=1/40;
-Object.assign(ctx,{U, SOUTHP:{}, MATTER:{}, anyRoomAt:()=>room, onFreeway:()=>false,
-  placeAtX:()=>true, groundAt:(x,y)=>ctx.packRoomH(room,x*U,y*U)});
-vm.runInNewContext(section('function steepStop(', 'function walkStep('),ctx);
-for(const fps of [30,60,120]){
-  const stride=1.35/fps;
-  const walk=(a,b,c,d,upper)=>{
-    const count=Math.ceil(Math.hypot(c-a,d-b)/stride);
-    const o={x:a/U,y:b/U,vx:0,vy:0};
-    ctx.walkRef=upper?room.y2:0;
-    for(let k=1;k<=count;k++){
-      const {x,y}=o;
-      o.x=(a+(c-a)*k/count)/U;
-      o.y=(b+(d-b)*k/count)/U;
-      ctx.steepStop(o,x,y);
-      assert(Math.hypot(o.x-(a+(c-a)*k/count)/U,o.y-(b+(d-b)*k/count)/U)<1e-6,
-        'blocked at '+[x*U,y*U]+' at '+fps+' fps');
-      ctx.walkRef=ctx.groundAt(o.x,o.y);
-    }
-  };
-  walk(2.62,.8,6.73,.8,false);
-  walk(6.73,.8,2.62,.8,true);
-  walk(6.5,5.48,6.5,7.3,true);
-  walk(6.5,7.3,7.9,7.3,true);
-  walk(6.85,3.1,10.73,3.1,true);
-}
-console.log('Verified room access, dining loop, deck sliders, stairs and suite step at 30, 60 and 120 fps');
+console.log('Verified room access, doorway turns, stairs, guards and suite step at 30, 60 and 120 fps');

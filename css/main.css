@@ -377,6 +377,10 @@
     color:var(--foam);text-shadow:0 3px 0 rgba(8,43,69,.55);width:min(92vw,560px)}
   .banner b{display:block;font-family:var(--display);font-size:clamp(30px,7vw,52px);line-height:1.05;text-wrap:balance}
   .banner span{display:block;font-weight:900;font-size:17px;margin-top:6px}
+  /* Keep the pickup confirmation clear of the Drink and Brew buttons. */
+  @media (min-height:601px){
+    body:not(.touch) .actstack.homeAction ~ .banner{top:auto;bottom:15%}
+  }
   .banner.show{animation:bannerIn 2.6s ease forwards}
   @keyframes bannerIn{0%{opacity:0;transform:translate(-50%,14px) scale(.9)}12%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px)}}
 

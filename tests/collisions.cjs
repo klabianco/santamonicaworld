@@ -76,3 +76,19 @@ const wharf=actor(498,248,8,0);
 ctx.moveOnLand(wharf,.8);
 close(wharf.x/40,499.67);
 console.log('Verified building footprints at the edge of city and wharf grid cells');
+
+// Finisterra roads and sidewalks sit above the raw terrain. Both triangles
+// of a sloped slab should support the player, including the shared diagonal.
+const paved=ctx.indexPavement(new Float32Array([
+  5,1,4, 9,2,4, 5,1,8, 5,1,8, 9,2,4, 9,2,8,
+  5,1.11,4, 5,1.11,5, 9,2.11,4,
+  5,4,4, 5,4,4, 5,4,4
+]));
+close(paved(7,6,0),1.5);
+close(paved(5.5,6,0),1.125);
+close(paved(8,7,0),1.75);
+close(paved(6,4.1,0),1.36);
+close(paved(6,4.1,2),2);
+close(paved(5,4,0),1.11);
+close(paved(4.9,4,0),0);
+console.log('Verified sloped pavement, curbs, shared edges and unpaved terrain');

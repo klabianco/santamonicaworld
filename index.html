@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap"></noscript>
-<link rel="stylesheet" href="css/main.css?v=hud7">
+<link rel="stylesheet" href="css/main.css?v=hud8">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js">
 <link rel="modulepreload" href="./data/smd.js">
 <link rel="modulepreload" href="./js/buildings/registry.js">
@@ -589,7 +589,24 @@ let account = null;          // { db, uid } once logged in
 let startArmed = false;      // Start Game asks once before replacing a saved swimmer
 let cloudDirty = false, guestDirty = false, guestEarned = 0;
 function markGuestDirty(){ if (!account) guestDirty = true; }
-function migrate(d){ if (d && d.swimSec == null && d.xp) d.swimSec = d.xp;
+// An earlier Finisterra kitchen saved coffee as "sip". Use the normal drink
+// path for old items, including partial cups brought back by a live update.
+function restoreItem(it){
+  if (it?.act === 'sip' || (it?.e === '☕' && (!it.act || it.act === 'drink'))){
+    it.act = 'drink';
+    if (!Number.isFinite(it.bites) || it.bites <= 0) it.bites = 4;
+    if (!it.n) it.n = 'Coffee';
+    if (!it.e) it.e = '☕';
+  }
+  return it;
+}
+function restoreInventory(sv){
+  restoreItem(sv?.hand);
+  if (Array.isArray(sv?.bag)) sv.bag.forEach(restoreItem);
+  return sv;
+}
+function migrate(d){ restoreInventory(d);
+  if (d && d.swimSec == null && d.xp) d.swimSec = d.xp;
   if (d && !d.noHeadwear){ const hw = c => c.slot === 'hat' || c.slot === 'shades', C = Array.isArray(d.closet) ? d.closet : [], w = d.wear || {};   /* caps and sunglasses left the game 2026-11-28 */
     const n = C.filter(hw).length + ['hat', 'shades'].filter(k => w[k] && !C.some(c => c.key === w[k])).length;
     if (d.closet) d.closet = C.filter(c => !hw(c)); if (d.wear){ d.wear = { ...w }; delete d.wear.hat; delete d.wear.shades; } if (n) d.coins = (d.coins || 0) + 30*n; d.noHeadwear = true; }
@@ -2545,11 +2562,12 @@ const newOcean = () => ({ ...((([x, y]) => ({ x, y }))(landXY(...homeST(doorSpot
    zone:0, bg:[...ZONES[0].water], dark:0, limbs:newLimbs(), edgeMsg:0, saveT:0,
     hurtT:0, sharks:[], sharkSpawnT:2, beatT:0, ride:null, rideFrom:null, rideAway:null, rideTarget:null });
 function startOcean(){
+  if (!treat && save.hand?.e) treat = save.hand;
   posReady = false;
   visitReadyPromise = null;
   updShipChest();
   if (save.char !== 'swimmer'){ save.char = 'swimmer'; persist(); }   // you always start at home as yourself, a person (change into an animal in the Menu)
-  homeSetup(); syncHouse(); placeLighthouse(); ocean = newOcean(); save.houseFound = true; if (!treat && save.hand?.e) treat = save.hand; bagBadge();   // (still holding what you had last time)
+  homeSetup(); syncHouse(); placeLighthouse(); ocean = newOcean(); save.houseFound = true; bagBadge();
   { const b0 = VISIT?.place ? PHONE_BOOTHS.find(b => b.id === VISIT.place) : null;
     if (b0){ const [x, y] = landXY(b0.s, b0.t); Object.assign(ocean, { x, y, gh: 2.4, ang: b0.ang ?? 0 }); }
     else { const [s, t] = PROM_START, [x, y] = landXY(s, t), [dx, dy] = landXY(PROM_DINOS[1][0], PROM_DINOS[1][1]); Object.assign(ocean, { x, y, gh: landH(s, t), ang: Math.atan2(dy - y, dx - x) }); } }   // default start for brand-new visits (or target booth for direct deep links)
@@ -6203,6 +6221,34 @@ function moveOnLand(o,dt,airborne=false){
     }else if(o.x>coastX(o.y)-200 || onPierNow(o) || onPierNow({x,y,gh:o.gh,onLand:true}))steepStop(o,x,y);
   }
 }
+// Roads and sidewalks have a visible lift above the terrain. Keep a small
+// spatial index over the same triangles the renderer uses, including slopes.
+function indexPavement(positions){
+  const cells=new Map(), tile=v=>Math.floor(v/6), key=(i,j)=>i*65536+j;
+  for (let n=0;n<positions.length;n+=9){
+    const ax=positions[n], az=positions[n+2], bx=positions[n+3], bz=positions[n+5], cx=positions[n+6], cz=positions[n+8];
+    const i1=tile(Math.max(ax,bx,cx)), j1=tile(Math.max(az,bz,cz));
+    for (let i=tile(Math.min(ax,bx,cx));i<=i1;i++) for (let j=tile(Math.min(az,bz,cz));j<=j1;j++){
+      const k=key(i,j);
+      if (!cells.has(k)) cells.set(k,[]);
+      cells.get(k).push(n);
+    }
+  }
+  return (x,z,h)=>{
+    const ids=cells.get(key(tile(x),tile(z)));
+    if (!ids) return h;
+    for (const n of ids){
+      const ax=positions[n], az=positions[n+2], ay=positions[n+1];
+      const bx=positions[n+3]-ax, bz=positions[n+5]-az, cx=positions[n+6]-ax, cz=positions[n+8]-az;
+      const det=bx*cz-bz*cx;
+      if (Math.abs(det)<1e-8) continue;
+      const u=((x-ax)*cz-(z-az)*cx)/det, v=(bx*(z-az)-bz*(x-ax))/det;
+      if (u>=-1e-6 && v>=-1e-6 && u+v<=1.000001)
+        h=Math.max(h,ay+u*(positions[n+4]-ay)+v*(positions[n+7]-ay));
+    }
+    return h;
+  };
+}
 function placeWalkH(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt(P, x, y); if (!pk) return -6; if (!pk.data){ loadPack(pk); return 60; }
   // The surveyed porches project beyond the mapped building outline.
   if(pk===MV_HOME.pk && MV_HOME.room && walkRef<MV_HOME.room.floor+1.9){
@@ -6216,6 +6262,7 @@ function placeWalkH(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packA
   const pr = packRoomAt(pk, x, y, false); if (pr){ const [d] = roomDW(pr, x, y); return (d > 0 || (pr.mv2Story && walkRef > pr.floor + 1.9)) ? packRoomH(pr, x, y) : packGround(pk, x, y); }
   let h = packGround(pk, x, y); const b = packBld(pk, x, y); if (b && b.top > h) h = b.top;
   for (const d of pk.decks || []) if (inPoly(d.p, x, y)){ const dh = typeof d.h === 'function' ? d.h(x, y) : d.h; if (!(dh - h > 2.2 && walkRef < dh - 1.2)) h = Math.max(h, dh); }
+  if (pk.pavement) for (const surface of pk.pavement) h=surface(wx,wz,h);
   return h; }
 function placeName(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt(P, x, y); if (!pk?.data) return P.name;
   const pr = packRoomAt(pk, x, y, true); if (pr) return pr.nj && pr.name !== pr.nj ? `${pr.name} · ${pr.nj}` : pr.name;
@@ -6748,6 +6795,8 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
         }
         if (r.cov && P.style !== 'sf'){ const hc = Math.max(hA, hB) + 4.2, A2 = W3(x + nx*1.05, y + ny*1.05, hc), B2 = W3(x - nx*1.05, y - ny*1.05, hc); if (prevC){ arc.push(...prevC[0], ...A2, ...prevC[1], ...prevC[1], ...A2, ...B2); const cc2 = new THREE.Color([0xd2453a, 0x3a9a5a, 0xe6b83a][Math.floor(arc.length/18) % 3]); for (let k = 0; k < 6; k++) arcC.push(cc2.r, cc2.g, cc2.b); } prevC = [A2, B2]; } } }   // (Nishiki's roof: red, green and yellow glass)
     const add = (arr, m, withUv = false) => { if (!arr.length) return; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+      if (pk.id==='finisterra' && (arr===asph || arr===stone))
+        (pk.pavement ??= []).push(indexPavement(geo.attributes.position.array));
       if (withUv){ const uvs = new Float32Array((arr.length/3)*2); for (let i = 0, u = 0; i < arr.length; i += 3, u += 2){ uvs[u] = arr[i]/10; uvs[u + 1] = arr[i + 2]/10; } geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2)); }
       geo.computeVertexNormals(); m.side = THREE.DoubleSide; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; g.add(new THREE.Mesh(geo, m)); };
     let sbAsphMat = null;
@@ -14759,9 +14808,9 @@ async function moveHome(num){ if (HOMES.busy || num === myHome()) return; const 
    take it out to hold it again, or throw it away (two taps). Clothes you've bought stay in it to wear again. Your swim gear is in
    there too, with an on/off switch for each piece. What you're holding is still in your hand next time. */
 const BAG_MAX = 40, BAG_KEYS = ['e', 'n', 'p', 'act', 'say', 'bites', 'book', 'page', 'scoops', 'licks', 'cup', 'ball', 'left', 'water', 'protein', 'col', 'slot', 'g', 'kind', 'open', 'roast', 'burnt'];
-const bagSafe = it => { if (!it) return null; try { const o = {}; for (const k of BAG_KEYS) if (it[k] != null && typeof it[k] !== 'function') o[k] = typeof it[k] === 'string' ? it[k].slice(0, 90) : it[k]; return JSON.parse(JSON.stringify(o)); } catch(e){ return null; } };   // (just what's needed to hold it again: online saves have to stay small)
+const bagSafe = it => { if (!it) return null; try { const o = {}; for (const k of BAG_KEYS) if (it[k] != null && typeof it[k] !== 'function') o[k] = typeof it[k] === 'string' ? it[k].slice(0, 90) : it[k]; return restoreItem(JSON.parse(JSON.stringify(o))); } catch(e){ return null; } };   // (just what's needed to hold it again: online saves have to stay small)
 function bagPut(it, quiet){ const c = bagSafe(it); if (!c) return; save.bag = [c, ...(save.bag || [])].slice(0, BAG_MAX); persist(); flushCloud(); bagBadge(); if (!quiet) banner(`🎒 ${it.e} In your backpack`, `Your ${(it.n || 'thing').toLowerCase()} is safe in your backpack. ${document.body.classList.contains('touch') ? 'Tap ☰, then Backpack,' : 'Tap 🎒'} to take it out`); }
-function give(it){ if (treat && treat !== it) bagPut(treat, true); treat = it; return it; }   // (hold something new: what you had goes in the backpack)
+function give(it){ if (treat && treat !== it) bagPut(treat, true); treat = restoreItem(it); return treat; }   // (hold something new: what you had goes in the backpack)
 function closetAdd(it){ const key = wearKey(it), C = save.closet || []; if (C.some(c => c.key === key)) return; save.closet = [...C, { key, slot: it.slot, e: it.e, n: it.n, col: it.col || null, g: it.g || null, sg: it.sg || null, p: it.p || 0, shop: storeAt?.name || null }]; }
 function bagBadge(){ const b = $('bagBadge'); if (!b) return; const n = (save.bag || []).length; b.hidden = !n; b.textContent = n; }
 let bagArm = -1;
@@ -14807,7 +14856,8 @@ function useTreat(){ const o = ocean; if (o?.bike && !paused) return bikeOff(o);
   if (it.act === 'lick'){ it.licks++; sfx(900 + Math.random()*200, .08, 'sine', .04); if (Math.random() < .08) banner('Brain freeze!', 'Brrrr! Lick slower');
     if (it.licks % 3 === 0){ if (it.scoops.length) it.scoops.pop(); else return done('Crunch! All gone', 'That was delicious'); if (!it.scoops.length) banner('Now the cone!', 'Crunchy'); } }
   else if (it.act === 'eat' || it.act === 'drink'){ it.bites--; if (it.act === 'eat') sfx(180 + Math.random()*60, .07, 'square', .03); else sfx(500, .15, 'sine', .04, 0, -200);
-    if (it.bites <= 0) done(it.act === 'eat' ? 'Yum! All gone' : 'Ahh! All gone', `That ${it.n.toLowerCase()} was so good`); }
+    if (it.bites <= 0) done(it.act === 'eat' ? 'Yum! All gone' : 'Ahh! All gone', `That ${it.n.toLowerCase()} was so good`);
+    if (it.act === 'drink'){ markGuestDirty(); persist(); } }
   else if (it.act === 'hug'){ o.hugT = time + 2.6; heartsAt = time; banner('Big hug!', 'Your teddy bear loves you'); [784, 988, 1175].forEach((f, i) => sfx(f, .15, 'sine', .04, i*.1)); }
   else if (it.act === 'read') openBook(it.book || 'ocean', 'hand');
   else if (it.act === 'game') openGame('hand');
@@ -14826,10 +14876,56 @@ function useTreat(){ const o = ocean; if (o?.bike && !paused) return bikeOff(o);
   else if (it.act === 'tune'){ if (song?.from === 'hand'){ stopSong(); banner('Music off', ''); } else { const i = (Math.random()*SONGS.length)|0; playSong(i, 'hand'); banner(`🎶 ${SONGS[i].title}`, SONGS[i].by); } }
   else if (it.act === 'time'){ banner(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), 'is the time right now'); sfx(1200, .05, 'square', .03); }
   else if (it.act === 'spritz'){ heartsAt = time; banner('Spritz!', 'Mmm, smells lovely'); sfx(3000, .2, 'sawtooth', .01, 0, -1500); } }
+function treatLabel(it,o,fetching){
+  let verb = ACT_DO[it.act];
+  switch(it.act){
+    case 'fetch': verb = fetching ? `${save.pet?.name || 'Dog'} is fetching...` : save.pet ? `Throw for ${save.pet.name}` : 'Throw ball'; break;
+    case 'roast': verb = nearPit(o) && !it.done ? 'Roast' : 'Eat'; break;
+    case 'kite': verb = it.fly ? 'Reel in' : 'Fly it'; break;
+    case 'rc': verb = 'Drive'; break;
+    case 'ball':
+      verb = ({ tennis:'Hit it up', bball:'Dribble', football:'Toss it' }[it.ball] || verb) + (it.n2 ? ' · '+it.n2 : '');
+      break;
+    case 'play': verb = playVerb(it.n); break;
+    case 'fish': verb = it.bite ? 'Reel in! 🐟' : it.cast ? 'Reel in' : 'Cast'; break;
+  }
+  return typeof verb === 'string' && verb ? (it.e ? it.e+' ' : '') + verb : '';
+}
+// A reusable ceramic cup for coffee and cocoa. The origin sits in the
+// handle so the cup can tip without slipping out of the character's grip.
+function makeHeldMug(){
+  const mug=new THREE.Group(), ceramic=std(0xf4f2e9,.32);
+  const profile=[[0,-.049],[.033,-.049],[.041,-.042],[.048,.045],[.047,.049],
+    [.044,.049],[.043,.046],[.037,-.039],[0,-.039]].map(([r,h])=>new THREE.Vector2(r,h));
+  const body=new THREE.Mesh(new THREE.LatheGeometry(profile,28),ceramic);
+  body.position.z=-.067;
+  const handle=new THREE.Mesh(new THREE.TorusGeometry(.031,.006,8,20,Math.PI),ceramic);
+  handle.rotation.set(0,-Math.PI/2,-Math.PI/2,'YXZ');
+  handle.position.z=-.026;
+  const liquid=new THREE.Mesh(new THREE.CircleGeometry(.042,28),std(0x46240f,.28));
+  liquid.rotation.x=-Math.PI/2;
+  liquid.position.z=body.position.z;
+  mug.add(body,handle,liquid);
+  mug.userData.liquid=liquid;
+  mug.traverse(obj=>{ obj.userData.noBatch=true; });
+  return mug;
+}
+const mugFinger=new THREE.Vector3();
+function positionHeldMug(m,o){
+  const mug=treatObj?.userData.mug;
+  if (!treatObj?.visible || !mug?.visible) return;
+  const rig=m.userData.real;
+  if (rig?.s.visible && rig.B.rh && rig.B.rf2){
+    // The detailed mesh and the fallback arm have different proportions.
+    rig.B.rh.getWorldPosition(treatObj.position);
+    treatObj.position.lerp(rig.B.rf2.getWorldPosition(mugFinger),.76);
+  }
+  mug.rotation.set(0,-o.ang,mug.userData.tilt,'YXZ');
+}
 const treatTex = {};
 function drawTreat(o, m){   // hold what you bought in your hand (and show the buttons)
   if (treat && mode === 'ocean' && !o.onLand && !o.car && !(o.jumpY > 0) && !o.onShip && !o.onBoat && !o.vehicle){ if (['lick', 'froyo', 'drink', 'eat', 'roast'].includes(treat.act)) banner(`Oh no! Your ${treat.act === 'lick' ? 'ice cream' : treat.n.toLowerCase()} fell in the water`, ''); else { bagPut(treat, true); banner(`🎒 Into your backpack`, `You tucked your ${treat.n.toLowerCase()} away before you swam`); } treat = null; }
-  const w = o.workout, tb = $('treatBtn'), fetching = PET.st === 'fetch_go' || PET.st === 'fetch_back', tt = paused || !o.onLand || o.car ? '' : w?.k === 'sit' && !treat ? (w.seat?.order ? '🍴 Order food' : '') : w && w.k !== 'sit' ? (w.k === 'golf' ? (w.phase === 'aim' ? '⛳ Putt! ' + '▮'.repeat(1 + Math.round(w.pow*5)) + '▯'.repeat(5 - Math.round(w.pow*5)) : '⛳ ...') : w.k === 'ride2' && ['bus', 'eline', 'bbb', 'gtram', 'matter', 'sfcruise'].includes(w.key) ? '' : SPOT[w.k][1] + (w.k === 'weights' && w.n ? ` · ${w.n}` : '')) : o.bike ? (o.bike.scooter ? '🛴 Get off' : '🚲 Get off') : o.skating ? '🌀 Spin' : treat ? `${treat.e} ${treat.act === 'fetch' ? (fetching ? `${save.pet?.name || 'Dog'} is fetching...` : save.pet ? `Throw for ${save.pet.name}` : 'Throw ball') : treat.act === 'roast' ? (nearPit(o) && !treat.done ? 'Roast' : 'Eat') : treat.act === 'kite' ? (treat.fly ? 'Reel in' : 'Fly it') : treat.act === 'rc' ? 'Drive' : treat.act === 'ball' ? ({ tennis: 'Hit it up', bball: 'Dribble', football: 'Toss it' }[treat.ball] + (treat.n2 ? ` · ${treat.n2}` : '')) : treat.act === 'play' ? playVerb(treat.n) : treat.act === 'fish' ? (treat.bite ? 'Reel in! 🐟' : treat.cast ? 'Reel in' : 'Cast') : ACT_DO[treat.act]}` : inGym(o) ? '💪 Flex' : '';
+  const w = o.workout, tb = $('treatBtn'), fetching = PET.st === 'fetch_go' || PET.st === 'fetch_back', tt = paused || !o.onLand || o.car ? '' : w?.k === 'sit' && !treat ? (w.seat?.order ? '🍴 Order food' : '') : w && w.k !== 'sit' ? (w.k === 'golf' ? (w.phase === 'aim' ? '⛳ Putt! ' + '▮'.repeat(1 + Math.round(w.pow*5)) + '▯'.repeat(5 - Math.round(w.pow*5)) : '⛳ ...') : w.k === 'ride2' && ['bus', 'eline', 'bbb', 'gtram', 'matter', 'sfcruise'].includes(w.key) ? '' : SPOT[w.k][1] + (w.k === 'weights' && w.n ? ` · ${w.n}` : '')) : o.bike ? (o.bike.scooter ? '🛴 Get off' : '🚲 Get off') : o.skating ? '🌀 Spin' : treat ? treatLabel(treat,o,fetching) : inGym(o) ? '💪 Flex' : '';
   if (tb.hidden === !!tt) tb.hidden = !tt; if (tt && tb.firstChild.textContent !== tt) tb.firstChild.textContent = tt;
   placeNow = paused ? null : placeAction(o); if (song && ac && ac.currentTime > song.end){ song = null; if (!$('musicPanel').hidden) renderMusic(); } const bb = $('buyBtn'), bt = placeNow ? placeNow.label : '';
   bb.parentElement.classList.toggle('homeAction',!!placeNow?.home);
@@ -14851,13 +14947,33 @@ function drawTreat(o, m){   // hold what you bought in your hand (and show the b
   if (!show) return;
   const { cn, sc, sp, cup, tBall } = treatObj.userData, u = m.userData, human = u.kind === 'swimmer', cone3 = treat.act === 'lick' || treat.act === 'froyo', isFetch = treat.act === 'fetch';
   cn.visible = cone3 && !treat.cup; cup.visible = cone3 && !!treat.cup; sc.forEach((s, i) => { s.visible = cone3 && i < treat.scoops.length; if (s.visible) s.material.color.set(treat.scoops[i]); });
-  tBall.visible = isFetch; sp.visible = !cone3 && !isFetch;
-  if (!cone3 && !isFetch){ if (!treatTex[treat.e]) treatTex[treat.e] = canvasTex(96, 96, (c, w, h) => emo(c, treat.e, w/2, h/2 + 4, 76), false); if (sp.material.map !== treatTex[treat.e]){ sp.material.map = treatTex[treat.e]; sp.material.needsUpdate = true; } }
+  const hot = treat.act === 'drink' && treat.e === '☕';
+  if (hot && !treatObj.userData.mug) treatObj.add(treatObj.userData.mug = makeHeldMug());
+  const mug=treatObj.userData.mug;
+  if (mug) mug.visible=hot;
+  tBall.visible = isFetch; sp.visible = !cone3 && !isFetch && !hot;
+  if (sp.visible){ if (!treatTex[treat.e]) treatTex[treat.e] = canvasTex(96, 96, (c, w, h) => emo(c, treat.e, w/2, h/2 + 4, 76), false); if (sp.material.map !== treatTex[treat.e]){ sp.material.map = treatTex[treat.e]; sp.material.needsUpdate = true; } }
   const bite = clamp(1 - Math.abs(time - biteT - .25)/.25, 0, 1);   // (a lick, a bite or a sip: hand up to your mouth and back, half a second)
-  if (human && !(o.hugT > time) && !(o.petT > time && !o.walking) && o.sitting == null && thr >= 1){ const a = u.arms.ra; a.sh.rotation.set(0, 0, Math.PI + (isFetch ? .32 : .6) + bite*.75); a.el.rotation.set(0, 0, (isFetch ? .65 : 1.2) + bite*.9); }   // hold it up in front of you
+  const sip = hot ? Math.sin(Math.PI*clamp((time-biteT)/.95,0,1))**2 : 0;
+  if (hot){
+    mug.userData.tilt=.43*sip;
+    mug.userData.liquid.position.y=-.033+.016*clamp(treat.bites,1,4);
+  }
+  if (human && !(o.hugT > time) && !(o.petT > time && !o.walking) && o.sitting == null && thr >= 1){
+    const a = u.arms.ra;
+    if (hot){
+      a.sh.rotation.set(0,.22*(1-sip),Math.PI+.12+.25*sip);
+      a.el.rotation.set(0,-.48*sip,1.45+1.15*sip);
+    } else {
+      a.sh.rotation.set(0,0,Math.PI+(isFetch ? .32 : .6)+bite*.75);
+      a.el.rotation.set(0,0,(isFetch ? .65 : 1.2)+bite*.9);
+    }
+  }
   m.updateMatrixWorld(true);
   if (human) _cv.set(.33, 0, 0).applyMatrix4(u.arms.ra.el.matrixWorld); else _cv.set(m.position.x + Math.cos(o.ang)*.45, m.position.y + .35, m.position.z + Math.sin(o.ang)*.45);
-  treatObj.position.copy(_cv); treatObj.position.y += isFetch ? 0 : cone3 ? .1 : .14;
+  treatObj.position.copy(_cv);
+  if (hot) return;  // Refine the grip once humanSync has posed the visible skeleton.
+  treatObj.position.y += isFetch ? 0 : cone3 ? .1 : .14;
   if (bite > 0 && human && u.body){ const mouth = u.body.localToWorld(new THREE.Vector3(.64, .01, 0)); mouth.x += Math.cos(o.ang)*.13; mouth.z += Math.sin(o.ang)*.13; mouth.y -= cone3 ? .16 : .06; treatObj.position.lerp(mouth, bite); }   // (the top of the cone right at your mouth)
   if (treat.act === 'kite'){ sp.visible = false; drawKite(o, m, _cv); }
   if (treat.act === 'ball'){ sp.visible = false; drawBall(o, m, _cv); }
@@ -18615,7 +18731,7 @@ function render3D(dt){
     // The rig is a sibling of the placeholder. Synchronize only once the
     // camera has decided visibility for this frame, including on recovery.
     if (!m.visible && treatObj) treatObj.visible = false;
-    humanSync(m); setTattoo(m, save.tattoo);
+    humanSync(m); positionHeldMug(m,ocean); setTattoo(m, save.tattoo);
     clearCameraBooths(px,m.position.y,pz);
     if (building) buildCamera();
     const cUnder = camera.position.y < waveH(camera.position.x, camera.position.z, OC.amp, 1) - .02;
@@ -18960,7 +19076,7 @@ const whoName = (sv = save) => { const l = sv?.label || ''; return (!l || /'s cl
 const htmlText = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 async function listSwimmers(){
   const j = await fsReq(`/saves/${fbAuth.uid}/swimmers?pageSize=60`);
-  const out = (j?.documents || []).map(d => { const sv = fsData(d); if (sv) sv.sid = d.name.split('/').pop(); return sv; }).filter(Boolean);
+  const out = (j?.documents || []).map(d => { const sv = restoreInventory(fsData(d)); if (sv) sv.sid = d.name.split('/').pop(); return sv; }).filter(Boolean);
   if (!out.length){ const old = await fsReq(`/saves/${fbAuth.uid}`).catch(() => null), d = old && fsData(old);   // an account from before swimmers: it becomes swimmer #1
     if (d && hasSwimmer(d)){ const sv = migrate(d); sv.sid = newSid(); sv.label = sv.label || fbAuth.name; await putSwimmer(sv); out.push(sv); } }
   return out.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); }
@@ -18990,6 +19106,8 @@ function playSwimmer(sv, hello){
   const loc = readLocal();
   if (loc && loc.sid === sv.sid && (loc.lastPos?.at || 0) > (sv.lastPos?.at || 0)) sv = { ...sv, lastPos: loc.lastPos };
   save = Object.assign(fresh(), sv); account = { db: swimDb, uid: fbAuth.uid, sid: sv.sid }; hItems = null; heldItem = null; homeBlocks = null; titleNote('');
+  // persist() snapshots the current hand, so restore this swimmer's item first.
+  treat = save.hand?.e ? save.hand : null;
   persist(); guestT = 0; islandSent = ''; publishIsland(save);
   for (const id of ['swimPanel', 'clonePanel', 'loginPanel']) $(id).hidden = true; resetPick();
   enterGame(); loadNeighbors();
@@ -19016,8 +19134,8 @@ async function startAccount(){
   if (inGame){   /* logged in while playing as a guest: keep guest stuff only if guest actually earned/bought something */
     try { if (typeof treat !== 'undefined') save.hand = treat ? bagSafe(treat) : null; } catch(e){}
     const sv = list.length ? (guestDirty ? { ...mergeSaves(list[0], { ...save }), sid: list[0].sid, label: list[0].label } : { ...list[0] }) : { ...save, sid: newSid(), label: fbAuth.name };
-    account = { db: swimDb, uid: fbAuth.uid, sid: sv.sid }; save = Object.assign(fresh(), sv); guestDirty = false; persist(); cloudDirty = true; flushCloud(); guestT = 0;
-    hideSaveNudge(true); syncSignInBtn(); homeSetup(); syncHouse(); if (typeof drawHomeDecor === 'function') drawHomeDecor(); if (!treat && save.hand?.e) treat = save.hand; bagBadge();
+    account = { db: swimDb, uid: fbAuth.uid, sid: sv.sid }; save = Object.assign(fresh(), sv); if (!treat && save.hand?.e) treat = save.hand; guestDirty = false; persist(); cloudDirty = true; flushCloud(); guestT = 0;
+    hideSaveNudge(true); syncSignInBtn(); homeSetup(); syncHouse(); if (typeof drawHomeDecor === 'function') drawHomeDecor(); bagBadge();
     resetPick(); paused = false; graceAfterPause(); if (ocean) buildMinimap(); loadNeighbors(); banner(`Logged in as ${fbAuth.name}!`, 'Your player now saves to your account.'); return; }
   if (!list.length){ const local = readLocal(), sv = hasSwimmer(local) && !local.sid ? { ...local, sid: newSid(), label: fbAuth.name } : newSwimmer(fbAuth.name);
     try { await putSwimmer(sv); } catch(e){} swimmers = [sv]; playSwimmer(sv, `Hi, ${fbAuth.name}!`); return; }
@@ -20251,7 +20369,7 @@ function resumeAfterUpdate(){ let R = null; try { R = JSON.parse(sessionStorage.
       if (Number.isFinite(R.camZoom)) camZoom = R.camZoom;
       if (R.camMode) camMode = R.camMode;
       camInit = false;
-      if (R.treat) treat = R.treat;
+      if (R.treat) treat = restoreItem(R.treat);
       if (R.bike) o.bike = { ph: 0, wh: 0, color: R.bike.color };
       if (R.tapGoal) o.tapGoal = { x: R.tapGoal.x, y: R.tapGoal.y, t0: time, lastD: Math.hypot(R.tapGoal.x - o.x, R.tapGoal.y - o.y), stuckT: 0, run: !!R.tapGoal.run };
       posReady = true; resumingUpdate = false;

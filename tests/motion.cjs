@@ -17,3 +17,17 @@ assert.equal(step(p,.1,surface,.14,.02),0);
 assert.equal(step(p,.1,surface,.05,.5),0);
 assert.deepEqual(p,start);
 console.log('Verified terrain sampling, diagonal speed, bridge steps and blocked movement');
+for (const units of [1,40]) for (const fps of [30,60,120]) for (const running of [false,true]){
+  const actor={vx:0,vy:0}, dt=1/fps, target=running?3.35:1.4;
+  let distance=0;
+  for (let i=0;i<11*fps;i++){
+    EarthMotion.onFoot(actor,1,1,EarthMotion.footSpeed(running),dt,units);
+    const v=Math.hypot(actor.vx,actor.vy)/units;
+    if(!i) assert.ok(v<target);
+    if(i>=fps) distance+=v*dt;
+  }
+  assert.ok(Math.abs(distance-10*target)<.001);
+  for(let i=0;i<fps/2;i++) EarthMotion.onFoot(actor,0,0,0,dt,units);
+  assert.equal(Math.hypot(actor.vx,actor.vy),0);
+}
+console.log('Verified steady walking and running, acceleration and stopping at 30, 60 and 120 fps in both coordinate systems');

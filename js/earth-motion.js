@@ -1,6 +1,22 @@
 // Shared by streamed city packs, the coast and the zoo. Coordinates are
 // linear grid units. Height samples can be metres or scaled integers.
 globalThis.EarthMotion = Object.freeze({
+  // Normal travel in metres per second. One stride is two footfalls.
+  footSpeed(run) { return run ? 3.35 : 1.4; },
+  cadence(mps) {
+    return Math.min(3.1, mps / .72, 1.3 + .46*mps);
+  },
+  // Limit changes in velocity in physical units, even in the 40-unit city grid.
+  onFoot(body, dx, dz, mps, dt, units = 1) {
+    const speed = mps*units / Math.max(1, Math.hypot(dx,dz));
+    const x = dx*speed - body.vx, y = dz*speed - body.vy;
+    const change = Math.hypot(x,y);
+    if (!change) return;
+    const braking = x*body.vx + y*body.vy < 0;
+    const gain = Math.min(1, (braking ? 8 : 4.5)*units*dt/change);
+    body.vx += x*gain;
+    body.vy += y*gain;
+  },
   height(samples, cols, rows, x, y, scale = 1) {
     const u = Math.min(cols - 1, Math.max(0, x)), v = Math.min(rows - 1, Math.max(0, y));
     const i = Math.min(cols - 2, Math.floor(u)), j = Math.min(rows - 2, Math.floor(v));

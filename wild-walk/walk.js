@@ -290,7 +290,7 @@ atlas.onclick=e=>{let b=atlas.getBoundingClientRect(),x=(e.clientX-b.left)*1000/
  if(i>=0)return jump(i)
  let {s,X,Z}=nearest(x,z);aim(X,Z,X+s.a,Z+s.b)}
 next.onclick=()=>jump((id+1)%data.stops.length)
-speed.onclick=()=>{mult=mult===1?3:mult===3?8:1;speed.textContent=mult+'×'}
+speed.onclick=()=>{walker.vx=walker.vy=0;mult=mult===1?3:mult===3?8:1;speed.textContent=mult+'×'}
 // Keep path collisions and the map at the walker's feet in either camera mode.
 let chase=false, facing=0, stride=0, disposed=false
 const eye=new V()
@@ -338,16 +338,17 @@ if(gameHost){
    sun.shadow.dispose()
  }
 }
-function renderVisit(p,forward,side,travel){
+function renderVisit(p,forward,side,travel,dt){
  const model=gameHost.model, human=model.userData.kind==='swimmer'
  if(model.visible!==chase || travel>0 || walker.jumps)r.shadowMap.needsUpdate=true
  model.visible=chase
  if(forward||side)facing=Math.atan2(side,forward)
- stride+=travel*5.4
+ const mps=travel/Math.max(dt,.001)
+ stride+=Math.PI*EarthMotion.cadence(mps)*dt
  model.rotation.set(0,yaw+pi/2-facing,human?pi/2:0,'YZX')
  model.position.set(p.x,p.y-1.65+(human?1.2:.12),p.z)
  if(!chase){r.render(scene,cam);return}
- gameHost.pose(stride,travel>.0001,walker.jumps?walker.jumpV:null)
+ gameHost.pose(stride,travel>.0001,walker.jumps?walker.jumpV:null,mps,dt)
  eye.copy(p)
  const tilt=Math.max(-1.1,Math.min(.12,pitch-.17))
  cam.rotation.set(tilt,yaw,0,'YXZ')
@@ -368,10 +369,12 @@ function frame(ms){
  let dt=Math.min(.12,(ms-last)/1000||0);last=ms
  if(!guide.open&&!gameHost?.menuOpen){
  let k=c=>keys[c]||0,F=(gameHost?.stick.y??dy)+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown'),D=(gameHost?.stick.x??dx)+k('KeyD')-k('KeyA')
+ if(!F&&!D&&!goal&&gameHost?.runForward)F=1
  if(F||D)goal=null
  if(F||D||goal)spawnCheck=false
  else separateSpawn()
- let speedMps=1.4*mult*(gameHost&&(gameHost.running||k("Space"))?2:1)
+ const running=gameHost?.running||k('Space')
+ let speedMps=EarthMotion.footSpeed(running)*mult
  if(goal){
    const x=goal.x-cam.position.x,z=goal.z-cam.position.z,d=Math.hypot(x,z)
    if(d<.25)goal=null
@@ -385,7 +388,8 @@ function frame(ms){
  }
  yaw+=dt*1.8*(k('ArrowLeft')-k('ArrowRight'));pitch=Math.max(-1.25,Math.min(1.25,pitch))
  let p=cam.position
- EarthMotion.steer(walker,C(yaw)*D-S(yaw)*F,-S(yaw)*D-C(yaw)*F,speedMps,dt)
+ // Integrate the optional exploration multiplier in scaled distance units.
+ EarthMotion.onFoot(walker,C(yaw)*D-S(yaw)*F,-S(yaw)*D-C(yaw)*F,speedMps/mult,dt,mult)
  const travel=Math.hypot(walker.vx,walker.vy)*dt
  if(travel>.0001){
    tips.style.opacity=0
@@ -415,7 +419,7 @@ function frame(ms){
    nearby=gameHost.sync(dt,ms/1000,p.x,p.z,p.y-1.65,facing-yaw-pi/2)
  }
  if(ms-mapTime>120){mapTime=ms;updateUI()}
- if(gameHost)renderVisit(p,F,D,walked-startDistance)
+ if(gameHost)renderVisit(p,F,D,walked-startDistance,dt)
  else r.render(scene,cam)}
  else if(gameHost)gameHost.sync(dt,ms/1000,cam.position.x,cam.position.z,cam.position.y-1.65,facing-yaw-pi/2)
  requestAnimationFrame(frame)}

@@ -1,6 +1,6 @@
 // Carry the release through the entire dependency graph, including fixtures.
-const revision=new URL(import.meta.url).searchParams.get('world') || 'fin17';
-const [scene,...fixtures]=await Promise.all(['mv','mv-music','mv-cooking','mv-water','mv-lighting','mv-office']
+const revision=new URL(import.meta.url).searchParams.get('world') || 'fin18';
+const [scene,...fixtures]=await Promise.all(['mv','mv-music','mv-cooking','mv-water','mv-lighting','mv-office','mv-interior']
   .map(name=>import('./'+name+'.js?world='+encodeURIComponent(revision))));
 const installers=fixtures.map(m=>m.install);
 export const fingerprint=[scene.build.source,scene.build,build,installActions,step,installFooting,...installers].join('\n');
@@ -28,7 +28,9 @@ export function installActions(r,api){
     const point = new THREE.Vector3(a.d, above + (a.h ?? 1), a.w).applyMatrix4(rg.matrixWorld);
     actions.push({...a,point});
   };
-  const env={THREE,rg,r,y2:r.y2,add,box,std,tone,banner,canvasTex,give:api.homeFood};
+  const frames=[];
+  const env={THREE,rg,r,y2:r.y2,add,box,std,tone,banner,canvasTex,give:api.homeFood,
+    stair:api.MV_STAIR,frame:fn=>frames.push(fn),withAvatar:api.withAvatar};
   const first=rg.children.length;
   for(const install of installers) install(env);
   // These objects change independently of the static architecture.
@@ -75,6 +77,7 @@ export function installActions(r,api){
   function tick(dt,d,w,level){
     if (!level && !visiting) return;
     visiting=!!level;
+    for(const frame of frames) frame(dt,d,w,level);
     for (const a of actions) if(a.tick) a.tick(dt,accessible(a,d,w,level));
   }
   // Read at commit time. The player can keep interacting while the replacement builds.

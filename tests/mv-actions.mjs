@@ -28,6 +28,66 @@ const api={
 const world=(x,y,h)=>[90000+x,h,-y];
 build({},new THREE.Group(),world,api);
 const {select}=room.actions;
+// Both leaves must clear the player, even on a fast approach or after
+// an interior update puts the player in the middle of the opening.
+{
+  const gate=room.homeGroup.getObjectByName('stair-gate');
+  const door=room.homeGroup.getObjectByName('foyer-garage-door');
+  const {tick}=room.actions;
+  for(const fps of [30,60,120]){
+    const dt=1/fps;
+    const reset=()=>{
+      for(let i=0;i<2*fps;i++) tick(dt,3,.75,1);
+      assert.equal(gate.rotation.y,0);
+      assert.equal(door.rotation.y,Math.PI/2);
+    };
+    for(const speed of [1.35,5]) for(const sign of [1,-1]){
+      reset();
+      for(let i=0;i<=Math.ceil(4*fps/speed);i++){
+        const offset=sign*(i*dt*speed-2);
+        tick(dt,gate.parent.position.x+offset,.75,offset<-.9?1:2);
+        if(Math.abs(offset)<.45) assert.equal(gate.rotation.y,-Math.PI/2);
+      }
+      reset();
+      for(let i=0;i<=Math.ceil(4*fps/speed);i++){
+        const offset=sign*(i*dt*speed-2);
+        tick(dt,2.45,room.homeGroup.userData.garageEntry.w+offset,1);
+        if(Math.abs(offset)<.45) assert.equal(door.rotation.y,0);
+      }
+    }
+    reset();
+    tick(dt,gate.parent.position.x,.75,2);
+    tick(dt,7.8,2.8,2);
+    assert.equal(gate.rotation.y,-Math.PI/2);
+    reset();
+  }
+  // An off-centre eye should see the opposite corner at the exact edge
+  // of the mirror. Check both orientations and the main pass afterwards.
+  const scene=new THREE.Scene(),eye=new THREE.PerspectiveCamera(),main={};
+  room.homeGroup.updateWorldMatrix(true,true);
+  for(const [name,d,w,level] of [['entry-mirror',2.53,1.65,1],['dining-mirror',8.72,1.75,2]]){
+    const pane=room.homeGroup.getObjectByName(name);
+    eye.position.copy(pane.localToWorld(new THREE.Vector3(.18,.29,1.4)));
+    eye.updateMatrixWorld();
+    let target=main,view;
+    const renderer={shadowMap:{autoUpdate:true},getRenderTarget:()=>target,
+      setRenderTarget:t=>target=t,clear(){},render(s,camera){view=camera;}};
+    tick(.016,d,w,3-level);
+    pane.onBeforeRender(renderer,scene,eye);
+    assert.equal(view,undefined);
+    tick(.016,d,w,level);
+    pane.onBeforeRender(renderer,scene,eye);
+    assert.equal(target,main);
+    assert.ok(pane.visible && renderer.shadowMap.autoUpdate && scene.matrixWorldAutoUpdate);
+    assert.equal(pane.material.map.repeat.x,-1);
+    view.updateMatrixWorld();
+    assert.ok(pane.worldToLocal(view.position.clone()).distanceTo(new THREE.Vector3(.18,.29,-1.4))<1e-6);
+    const {width,height}=pane.geometry.parameters;
+    const corner=pane.localToWorld(new THREE.Vector3(width/2,height/2,0)).project(view);
+    assert.ok(Math.abs(corner.x+1)<1e-6 && Math.abs(corner.y-1)<1e-6);
+  }
+  console.log('Verified gate and garage clearance in both directions, mirror projection and renderer restoration');
+}
 const spots={
   coffee:[11.52,1.85,-1.57],pancakes:[12.64,1.88,-1.57],'kitchen-tap':[12.70,2.16,.14],
   guitar:[3.04,5.1,2.24],piano:[4.37,5.14,1.13],story:[6.11,4.12,.17],

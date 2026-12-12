@@ -792,7 +792,9 @@ function* buildScene(pk, g, W3, api) {
     const inTile = new THREE.MeshStandardMaterial({ color: 0xd8cebe, roughness: .42, emissive: 0x8c8171, emissiveIntensity: .48 });
     // Shared house finishes. Keep the existing bounced light and leave furniture untextured.
     const oakFloor = inOak.clone(), tileFloor = inTile.clone();
-    oakFloor.color.set(0xffffff); tileFloor.color.set(0xffffff);
+    // The roof screens direct sun. Retain the wood grain in the indirect
+    // component as well, so vertical risers and horizontal boards match.
+    oakFloor.color.set(0x896f5c); tileFloor.color.set(0xd5c6b5);
     oakFloor.map = canvasTex(512, 256, (x, w, h) => {
       const len = w/2, pitch = h/8;
       const shades = ['#c18a53','#b47e4a','#bc844e','#b17a47','#bf8956','#b8814e'];
@@ -818,6 +820,13 @@ function* buildScene(pk, g, W3, api) {
         x.fillStyle = '#ffdfa637'; x.fillRect(0, y+1, w, 1);
       }
     });
+    oakFloor.emissiveMap=oakFloor.map;
+    oakFloor.emissive.setHex(0xe3d2bc); oakFloor.emissiveIntensity=.58;
+    oakFloor.roughness=.81;
+    const stairOak=oakFloor.clone();
+    stairOak.emissiveIntensity=.9;
+    const nosing=std(0x906235,.78);
+    nosing.emissive.setHex(0x906337); nosing.emissiveIntensity=.57;
     tileFloor.map = canvasTex(256, 256, (x, w, h) => {
       const rand = mulberry(221), size = w/2;
       x.fillStyle = '#ab9e8b'; x.fillRect(0, 0, w, h);
@@ -849,10 +858,16 @@ function* buildScene(pk, g, W3, api) {
     const bedBlue = new THREE.MeshStandardMaterial({ color: 0x1d4e78, roughness: .85, emissive: 0x0d2438, emissiveIntensity: .32 });
     const bedTeal = new THREE.MeshStandardMaterial({ color: 0x2e7a6d, roughness: .85, emissive: 0x12302b, emissiveIntensity: .32 });
     const espresso = std(0x3a2a20, .65), plaidMat = new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (x, w, h) => {
-      x.fillStyle = '#8b1e24'; x.fillRect(0, 0, w, h);
-      x.fillStyle = '#1e5232'; for (let i = 0; i < w; i += 32){ x.fillRect(i, 0, 12, h); x.fillRect(0, i, w, 12); }
-      x.fillStyle = '#e8c468'; for (let i = 18; i < w; i += 32){ x.fillRect(i, 0, 2, h); x.fillRect(0, i, w, 2); }
-    }, true), roughness: .85 });
+      x.fillStyle='#b42c46'; x.fillRect(0,0,w,h);
+      x.fillStyle='#235343'; x.fillRect(0,0,w/2,h); x.fillRect(0,0,w,h/2);
+      x.fillStyle='#132c2d'; x.fillRect(0,0,w/2,h/2);
+      for(const o of [0,64]){
+        x.fillStyle='#eeddb8'; x.fillRect(o,0,3,h); x.fillRect(0,o,w,3);
+        x.fillStyle='#ece4db88'; x.fillRect(o+6,0,1,h); x.fillRect(0,o+6,w,1);
+      }
+      x.fillStyle='#fff1cf23';
+      for(let i=0;i<128;i+=4) for(let j=-128;j<128;j+=4) x.fillRect(i,(i+j+128)%128,1,3);
+    }, true), roughness: .85, emissive:0x321417 });
     const graniteTex = canvasTex(256, 256, (x, w, h) => {
       x.fillStyle = '#c8baa4'; x.fillRect(0, 0, w, h);
       const R9 = mulberry(96);
@@ -910,14 +925,67 @@ function* buildScene(pk, g, W3, api) {
     rBox(FOY, ST.d1, ST.w1, SW, 0, 3.00, inWall, true);                 // the wall along the stair's right side above the far wall (behind it: storage, never shown, GUESS)
     rBox(1.6, 1.90, .18, PW, 2.94, 3.04, inCeil);                       // entry foyer ceiling (stops at the stairwell)
     rBox(1.90, FOY, ST.w1 + .14, PW, 2.94, 3.04, inCeil);               // foyer ceiling right of the stair (the stairwell above the stair is open)
+    // Shared small fittings. All heights here are absolute above the foyer.
+    const setPiece=(geo,mat,d,h,w)=>{
+      const mesh=new THREE.Mesh(geo,mat);
+      mesh.position.set(d,h,w); rg.add(mesh); return mesh;
+    };
+    const surfaceArt=(d,h,w,width,height,rotation,paint)=>{
+      const map=canvasTex(320,400,paint,false);
+      const panel=setPiece(new THREE.PlaneGeometry(width,height),new THREE.MeshStandardMaterial({
+        map,roughness:.72,emissiveMap:map,emissive:0x787878
+      }),d,h,w);
+      panel.rotation.y=rotation;
+      return panel;
+    };
+    const bronze=std(0xb5925c,.35,.46);
+    const pine=std(0x405c30,.88); pine.emissive.setHex(0x122108);
+    const shadow=canvasTex(96,96,(x,w,h)=>{
+      const shade=x.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
+      shade.addColorStop(0,'rgba(36,18,7,.68)'); shade.addColorStop(1,'rgba(36,18,7,0)');
+      x.fillStyle=shade; x.fillRect(0,0,w,h);
+    },false);
+    const contact=(d,h,w,width,depth)=>{
+      const plane=setPiece(new THREE.PlaneGeometry(width,depth),
+        new THREE.MeshBasicMaterial({map:shadow,transparent:true,depthWrite:false}),d,h+.006,w);
+      plane.rotation.x=-Math.PI/2;
+    };
     // Entry sidelight and full-length mirror on adjoining walls (1:11, 2:04).
     {
       rBox(1.80,1.835,.62,1.46,.19,2.13,inWhite);
-      const frost = new THREE.MeshStandardMaterial({color:0xc6d3dc, emissive:0x8fa7b2, roughness:.74});
+      const ripple=canvasTex(128,128,(x,w,h)=>{
+        x.fillStyle='#b9ced8'; x.fillRect(0,0,w,h);
+        for(let i=0;i<32;i++) for(let j=0;j<32;j++){
+          const u=4*i+2*(j%2);
+          x.fillStyle='#f0faff'; x.fillRect(u,4*j,2,2);
+          x.fillStyle='#92abb2'; x.fillRect(u+1,4*j+2,2,1);
+        }
+      });
+      ripple.repeat.set(2,3);
+      const frost=new THREE.MeshStandardMaterial({map:ripple,bumpMap:ripple,bumpScale:.006,
+        emissiveMap:ripple,emissive:0xc2dbeb,roughness:.54});
       for (const [a,b] of [[.25,.83],[.88,2.07]]) rBox(1.835,1.843,.68,1.40,a,b,frost);
+      // Dark fluted moulding around the full-length glass, with a thin warm inner lip.
       rBox(2.17,2.96,.22,.258,.025,2.09,espresso);
-      rBox(2.215,2.915,.258,.266,.07,2.045,new THREE.MeshStandardMaterial({color:0xc7c3b6,metalness:.45,roughness:.17}));
-      rBox(3.05,3.14,.22,.235,1.18,1.32,inWhite);
+      for(const d of [2.191,2.939]){
+        rBox(d-.02,d+.02,.256,.286,.025,2.09,espresso);
+        rBox(d-.004,d+.004,.286,.29,.032,2.083,bronze);
+      }
+      for(const h of [.048,2.065]) rBox(2.18,2.95,.256,.286,h-.02,h+.02,espresso);
+      rBox(3.05,3.14,.22,.237,1.18,1.32,inWhite);
+      rBox(3.075,3.115,.237,.25,1.215,1.285,inWhite);
+      // Three ribbed white globes strung in front of the textured sidelight.
+      const rice=canvasTex(64,256,(x,w,h)=>{
+        x.fillStyle='#f7f5ef'; x.fillRect(0,0,w,h);
+        for(let i=0;i<h;i+=8){x.fillStyle='#dbd9d2'; x.fillRect(0,i,w,1);}
+      },false);
+      const paper=new THREE.MeshStandardMaterial({map:rice,emissive:0x98958a,roughness:.94});
+      for(const [d,w,h,radius] of [[1.99,.74,1.88,.133],[1.97,1.08,2.09,.14],[2.04,1.36,1.96,.126]]){
+        const globe=setPiece(new THREE.SphereGeometry(radius,18,14),paper,d,h,w);
+        globe.scale.y=.96;
+        setPiece(new THREE.CylinderGeometry(.004,.004,2.53-h,5),inWhite,d,(2.53+h)/2,w);
+        setPiece(new THREE.CylinderGeometry(.04,.032,.016,10),steel,d,h-.92*radius,w);
+      }
       // The fern stands on a slender wooden stool. Keep its original footprint clear of the stair.
       rBox(2.38,2.70,.27,.59,0,.69,null,true);
       rBox(2.38,2.70,.27,.59,.43,.46,inOak);
@@ -954,29 +1022,85 @@ function* buildScene(pk, g, W3, api) {
       fern.setIndex(indices); fern.computeVertexNormals();
       rg.add(new THREE.Mesh(fern,new THREE.MeshStandardMaterial({map:leaf,alphaTest:.45,side:THREE.DoubleSide,roughness:.9})));
     }
-    // the black metal shoe bench against the far wall, facing the front door, shoes on its lower rack (t069); a painting above it (t069/t075)
-    rBox(FOY - .38, FOY - .02, 1.95, 2.87, .40, .46, iron, true); rBox(FOY - .38, FOY - .02, 1.95, 2.87, .10, .13, iron);   // (t069 solve: u 1.98..2.81)
-    for (const [a, b] of [[1.95, 1.99], [2.83, 2.87]]) for (const dd of [FOY - .38, FOY - .06]) rBox(dd, dd + .04, a, b, 0, .46, iron);
-    { const shoe = new THREE.SphereGeometry(1,10,6);
-      for(const [ws,mat] of [[2.05,inWhite],[2.33,sofaGray],[2.60,iron]]) for(const offset of [.05,.16]){
-        const m = new THREE.Mesh(shoe,mat);
-        m.scale.set(.13,.046,.049); m.position.set(FOY-.19,.176,ws+offset); rg.add(m);
+    // At 1:09 the end of the bench sits against the newel. Keep the metal
+    // rack open below the seat and leave room to turn toward the garage.
+    const benchL=SW+.048, benchR=2.69, center=(benchL+benchR)/2;
+    const shoeIron=std(0x282628,.76,.29);
+    rBox(FOY-.35,FOY-.018,benchL,benchR,.425,.46,shoeIron,true);
+    rBox(FOY-.047,FOY-.022,benchL,benchR,.46,.511,shoeIron);
+    for(const w of [benchL+.024,benchR-.024]){
+      for(const d of [FOY-.33,FOY-.05]) rBox(d-.013,d+.013,w-.013,w+.013,0,.46,shoeIron);
+      rBox(FOY-.34,FOY-.04,w-.009,w+.009,.103,.128,shoeIron);
+      const scroll=setPiece(new THREE.TorusGeometry(.077,.008,5,14),shoeIron,FOY-.19,.27,w);
+      scroll.scale.y=1.55;
+    }
+    for(const d of [FOY-.324,FOY-.19,FOY-.055])rBox(d-.009,d+.009,benchL,benchR,.10,.123,shoeIron);
+    for(const w of [benchL+.39,benchR-.39])rBox(FOY-.34,FOY-.321,w-.008,w+.008,.123,.425,shoeIron);
+    contact(FOY-.245,0,center,.87,1.61);
+    // Low-tops, contrasting soles, ankle openings and laces.
+    const sole=std(0xc4beb3,.83), lining=std(0x312e32,.92), shoeForm=new THREE.SphereGeometry(1,10,6);
+    for(const [d,w,base,angle,finish] of [[3.29,1.88,.124,.21,sofaGray],[3.31,2.15,.124,-.15,inWhite],
+      [3.31,2.43,.124,.08,shoeIron],[3.01,2.29,0,-.13,inWhite]]){
+      for(const side of [-1,1]){
+        const one=new THREE.Group(); one.position.set(d,base,w+side*.059); one.rotation.y=angle+side*.07; rg.add(one);
+        for(const [x,h,rx,ry,rz,material] of [[0,.014,.134,.017,.052,sole],[0,.041,.132,.033,.051,finish],
+          [-.052,.073,.077,.047,.05,finish],[-.065,.111,.043,.011,.034,lining]]){
+          const part=new THREE.Mesh(shoeForm,material); part.position.set(x,h,0); part.scale.set(rx,ry,rz); one.add(part);
+        }
+        if(!base) contact(d,0,w+side*.059,.36,.18);
       }
     }
-    rBox(FOY-.024,FOY,2.247,2.573,1.42,1.82,espresso);
-    { const art = canvasTex(256, 320, (x, w, h) => { x.fillStyle = '#d8d0c4'; x.fillRect(0, 0, w, h); for (let i = 0; i < 9; i++){ x.fillStyle = i % 2 ? '#3d3428' : '#5a4a38'; x.fillRect(14 + i*27, 0, 7, h); }
-        x.fillStyle = '#c8902e'; for (let i = 0; i < 70; i++){ x.globalAlpha = .7; x.fillRect((i*53) % w, (i*97) % (h*.55), 10, 8); } x.globalAlpha = 1; x.fillStyle = '#8a5a22'; x.fillRect(0, h*.82, w, h*.18); });
-      const pm = new THREE.Mesh(new THREE.PlaneGeometry(.30, .374), new THREE.MeshStandardMaterial({ map: art, roughness: .7 })); pm.rotation.y = -Math.PI/2; pm.position.set(FOY - .026, 1.62, 2.41); rg.add(pm); }   // (a print of gold-leafed trees)
+    // Upright parcel, bottle, and small blocks from 1:09. No personal labels.
+    rBox(3.20,3.455,benchL+.04,benchL+.127,.46,.934,std(0xb09176,.93));
+    rBox(3.229,3.283,benchL+.039,benchL+.128,.46,.936,std(0xcb774d,.76));
+    rBox(3.36,3.42,2.165,2.23,.46,.512,holRed);
+    rBox(3.36,3.42,2.165,2.23,.512,.528,bronze);
+    setPiece(new THREE.CylinderGeometry(.043,.047,.19,12),iron,3.29,.555,2.61);
+    setPiece(new THREE.CylinderGeometry(.046,.046,.084,12),bronze,3.29,.547,2.61);
+    for(const [lo,hi] of [[0,.084],[.084,.098]]) rBox(FOY-.025,FOY,SW,PW,lo,hi,inWhite);
+    rBox(FOY-.015,FOY,2.867,2.952,.19,.317,inWhite);
+    // Birch trunks and metallic autumn leaves in the small portrait above the bench.
+    rBox(FOY-.024,FOY,center-.165,center+.165,1.42,1.824,espresso);
+    surfaceArt(FOY-.026,1.622,center,.317,.394,-Math.PI/2,(x,w,h)=>{
+      const rnd=mulberry(711);
+      const sky=x.createLinearGradient(0,0,0,h);
+      sky.addColorStop(0,'#ccc3b3');sky.addColorStop(.56,'#adb8bc');sky.addColorStop(1,'#905737');
+      x.fillStyle=sky;x.fillRect(0,0,w,h);
+      for(let i=0;i<17;i++){
+        const u=rnd()*w,base=h*(.62+rnd()*.45);
+        x.fillStyle=i%3?'#45352c':'#846957';
+        x.beginPath();x.moveTo(u,base);x.lineTo(u+10,base);x.lineTo(u+4,0);x.lineTo(u-3,0);x.fill();
+        x.fillStyle='#b99e7e';x.fillRect(u,0,2,base);
+      }
+      for(let i=0;i<1250;i++){
+        const u=rnd()*w,v=rnd()*h;
+        if(Math.abs(v-(h*.48+Math.sin(u/45)*29))<72 && rnd()<.97)continue;
+        x.fillStyle=['#f7db8d','#aa6334','#fff2c1','#714429','#d69038'][i%5];
+        x.beginPath();x.ellipse(u,v,2+rnd()*6,1+rnd()*3,rnd()*3,0,TAU);x.fill();
+      }
+    });
     // the foyer/garage wall at the porch's right wall line (u 3.85..4.0; the garage starts at u 4.0, lidar), with the white door to the garage
-    // near the front: opening local 2.0..2.81 (0.81 x 2.03 interior door), hinges street-side, lever on the far side (t106), shown propped open
+    // near the front: opening local 2.0..2.81 (0.81 x 2.03 interior door), hinges street-side, lever on the far side (t106), opening away from the foyer
     // into the garage. The wall ends at the foyer's far wall (local 3.62): past that the garage opens into the office alcove (t099/t102/t106).
     const GD0 = 2.0, GD1 = 2.81;
+    rg.userData.garageEntry={d:GD0,w:PW+.15,width:GD1-GD0};
     rBox(.14, GD0, PW, PW + .15, 0, 3.00, inWall, true);
     rBox(GD1, FOY + .12, PW, PW + .15, 0, 3.00, inWall, true);
     rBox(GD0, GD1, PW, PW + .15, 2.03, 3.00, inWall);
     for (const [a, b] of [[GD0 - .06, GD0], [GD1, GD1 + .06]]) rBox(a, b, PW - .02, PW + .17, 0, 2.09, inWhite); rBox(GD0 - .06, GD1 + .06, PW - .02, PW + .17, 2.03, 2.09, inWhite);
-    rBox(GD0, GD0 + .04, PW + .15, PW + .96, 0, 2.03, inWhite);         // the door, open into the garage
-    rBox(GD1 + .10, GD1 + .30, PW - .02, PW, 1.30, 1.66, cedar);        // wood key rack (t079), then the light switch below it
+    // The swinging garage door and handle are installed with the stair gate.
+    // The key board sits just left of the garage switch, seen from the stairs.
+    rBox(3.01,3.206,PW-.025,PW,1.337,1.594,cedar);
+    rBox(3.087,3.129,PW-.023,PW,1.59,1.653,cedar);
+    for(const d of [3.048,3.107,3.165]) for(const h of [1.386,1.457,1.526])
+      rBox(d-.006,d+.006,PW-.054,PW-.025,h,h+.012,bronze);
+    const yellowBand=setPiece(new THREE.TorusGeometry(.034,.007,6,16),std(0xe5b531,.66),3.048,1.355,PW-.049);
+    yellowBand.scale.set(.7,1.16,1);
+    rBox(3.044,3.051,PW-.054,PW-.049,1.26,1.322,steel);
+    rBox(3.101,3.113,PW-.051,PW-.046,.895,1.39,std(0x176d43,.84));
+    setPiece(new THREE.TorusGeometry(.019,.004,5,12),steel,3.107,.88,PW-.05);
+    setPiece(new THREE.TorusGeometry(.018,.004,5,12),steel,3.165,1.514,PW-.05);
+    rBox(3.147,3.183,PW-.058,PW-.043,1.44,1.50,iron);
     rBox(GD1 + .16, GD1 + .24, PW - .015, PW, 1.12, 1.24, inWhite);
     // garage side: the tall black wire shoe rack stands LEFT of this door as you face it from the garage (Kevin; t105/t107): toward the
     // big garage door, right against the door casing, on the wall the porch shares with the garage (t106: ~0.75 m wide, 10 shelves, ~1.75 m)
@@ -995,10 +1119,21 @@ function* buildScene(pk, g, W3, api) {
     // white newel + square balusters + a wide white cap up to the far wall (4 balusters, t069), then the wall (t127-t131).
     { const rr = y2/ST.n;
       for (let k = 1; k < ST.n; k++){ const a = ST.d0 + (k - 1)*ST.run, h = k*rr;
-        floorBox(rBox, a, a + ST.run + .02, ST.w0, ST.w1, Math.max(0, h - .3), h, oakFloor, true);
-        rBox(a - .025, a + .01, ST.w0, ST.w1, h - .035, h, std(0xb07a3e, .6)); }   // bullnose
+        floorBox(rBox, a, a + ST.run + .02, ST.w0, ST.w1, Math.max(0, h - .3), h, stairOak, true);
+        rBox(a - .025, a + .01, ST.w0, ST.w1, h - .025, h, nosing); }   // bullnose
+      // Close the last riser below the upstairs slab.
+      floorBox(rBox2,ST.d1-.009,ST.d1+.03,ST.w0,ST.w1,-rr-.015,0,stairOak,true);
       const pitch = Math.atan2(rr, ST.run), sLen = (ST.d1 - ST.d0 + ST.run)/Math.cos(pitch), midD = (ST.d0 - ST.run + ST.d1)/2;
-      const hrL = new THREE.Mesh(new THREE.BoxGeometry(sLen, .14, .035), inWhite); hrL.position.set(midD, y2/2 + .86, ST.w0 + .02); hrL.rotation.z = pitch; rg.add(hrL);
+      // Squared wall rail with a vertical sawn end and recessed fixing caps.
+      const railA=ST.d0-.09, railB=ST.d1+.015;
+      const railHeight=d=>.86+(d-ST.d0+ST.run)*rr/ST.run;
+      const outline=new THREE.Shape();
+      outline.moveTo(railA,railHeight(railA)-.10); outline.lineTo(railB,railHeight(railB)-.10);
+      outline.lineTo(railB,railHeight(railB)+.066); outline.lineTo(railA,railHeight(railA)+.066); outline.closePath();
+      setPiece(new THREE.ExtrudeGeometry(outline,{depth:.052,bevelEnabled:false}),inWhite,0,0,ST.w0+.016);
+      for(let d=railA+.29;d<railB;d+=.78){
+        setPiece(new THREE.CylinderGeometry(.011,.011,.004,8),std(0xc4bcae),d,railHeight(d)-.012,ST.w0+.069).rotation.x=Math.PI/2;
+      }
       // Painted stringer trim on either side of the oak treads (2:08).
       for (const w of [ST.w0+.025, ST.w1-.015]){
         const skirt = new THREE.Mesh(new THREE.BoxGeometry(sLen,.16,.03),inWhite);
@@ -1007,19 +1142,28 @@ function* buildScene(pk, g, W3, api) {
       // The cap and spindles form one barrier from the newel to the return wall.
       markSolid(r.grid,ST.d0,FOY,ST.w1,ST.w1+.14,1.35);
       markSolid(r.grid,ST.d0-ST.run,ST.d1,ST.w0,ST.w0+.04,y2);
+      // The same handrail continues above the change of collision floors.
+      markSolid(r.grid2,ST.d0-ST.run,ST.d1,ST.w0,ST.w0+.04,1.05);
       rBox(ST.d0 - .06, ST.d0 + .06, ST.w1, ST.w1 + .12, 0, 1.05, inWhite, true); rBox(ST.d0 - .08, ST.d0 + .08, ST.w1 - .02, ST.w1 + .14, 1.0, 1.08, inWhite);   // newel
       const capL = (FOY - ST.d0)/Math.cos(pitch), cap = new THREE.Mesh(new THREE.BoxGeometry(capL, .05, .14), inWhite);
       cap.position.set((ST.d0 + FOY)/2, 1.02 + (FOY - ST.d0)/2*Math.tan(pitch), ST.w1 + .06); cap.rotation.z = pitch; rg.add(cap);
       for (let k = 1; k <= 4; k++){ const bd = ST.d0 + k*(FOY - ST.d0)/5, base = Math.max(0, Math.floor((bd - ST.d0)/ST.run + 1))*rr;
         rBox(bd - .022, bd + .022, ST.w1 + .04, ST.w1 + .085, base, 1.0 + (bd - ST.d0)*Math.tan(pitch), inWhite); } }
     {
-    // Black wire orb pendant chandelier hanging high in the open stairwell (sheet_05 row 2 frame 1!)
-      const orbR1 = new THREE.Mesh(new THREE.TorusGeometry(.28, .016, 8, 20), iron);
-      orbR1.position.set(4.6, y2 + 2.55, (ST.w0 + ST.w1)/2); rg.add(orbR1);
-      const orbR2 = new THREE.Mesh(new THREE.TorusGeometry(.28, .016, 8, 20), iron);
-      orbR2.position.set(4.6, y2 + 2.55, (ST.w0 + ST.w1)/2); orbR2.rotation.y = Math.PI/2; rg.add(orbR2);
-      const orbCord = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1.15, 6), iron);
-      orbCord.position.set(4.6, y2 + 3.30, (ST.w0 + ST.w1)/2); rg.add(orbCord);
+      // Four intersecting metal hoops and a candelabra, above the stair (2:12).
+      const w=(ST.w0+ST.w1)/2;
+      for(const [yaw,tilt] of [[0,0],[1.57,0],[.78,.76],[-.78,.76]]){
+        setPiece(new THREE.TorusGeometry(.244,.009,6,32),iron,4.6,5.19,w).rotation.set(tilt,yaw,0,'YXZ');
+      }
+      setPiece(new THREE.CylinderGeometry(.008,.008,.92,6),iron,4.6,5.57,w);
+      for(let i=0;i<3;i++){
+        const angle=TAU*i/3;
+        const d=4.6+.131*Math.cos(angle),u=w+.131*Math.sin(angle);
+        setPiece(new THREE.CylinderGeometry(.023,.021,.085,8),iron,d,5.135,u);
+        setPiece(new THREE.SphereGeometry(.026,7,5),warmLit,d,5.214,u).scale.y=1.63;
+        const arm=setPiece(new THREE.BoxGeometry(.14,.012,.012),iron,(d+4.6)/2,5.10,(u+w)/2);
+        arm.rotation.y=-angle;
+      }
     }
     yield;
     // 1B. THE GARAGE, measured in item 7 (2026-12-05; FINDINGS "The garage"). Inside u 4.0..9.86 (lidar), from the big door (local .14) to
@@ -1184,21 +1328,18 @@ yield;
     }
     floorBox(rBox2, 1.85, ST.d1, ST.w1, 9.25, -.10, 0, oakFloor);                    // living room & master floor (to the stairwell's edge)
     floorBox(rBox2, ST.d1, 11.40, .16, 9.25, -.10, 0, oakFloor);                     // dining room, hallway, hall bath & bunk room floor (from the stair top)
-    // Stairwell guard, mesh and pressure gate (2:11–2:19). Fold the gate beside the
-    // railing so the opening users walk through is also clear in the rendered scene.
+    // Fixed stairwell guard and mesh (2:11–2:19). The gate swings independently.
     { const top = .92, mesh = new THREE.MeshStandardMaterial({ color: 0xf4f4f2, transparent: true, opacity: .3, roughness: .9, depthWrite: false });
       rBox2(1.85, ST.d1, ST.w1, ST.w1 + .07, top - .05, top, inWhite, true); rBox2(1.85, ST.d1, ST.w1, ST.w1 + .07, 0, .06, inWhite);
       for (let bd = 1.95; bd < ST.d1; bd += .11) rBox2(bd - .015, bd + .015, ST.w1 + .02, ST.w1 + .05, .06, top - .05, inWhite);
       rBox2(1.85, ST.d1, ST.w1 + .075, ST.w1 + .08, .02, top - .02, mesh);
-      const gD = ST.d1 + .02, gate = [[gD-.33, ST.w0+.04, gD, ST.w0+.06],
-        [gD-.86, ST.w1-.05, gD-.34, ST.w1-.04], [gD-.34, ST.w1-.04, gD, ST.w1-.02]];
-      for (const [a0, b0, a1, b1] of gate){ const L = Math.hypot(a1 - a0, b1 - b0), ang = Math.atan2(b1 - b0, a1 - a0), n = Math.max(2, Math.round(L/.075));
-        for (let k = 0; k <= n; k++){ const f = k/n, bar = new THREE.Mesh(new THREE.BoxGeometry(.018, .74, .018), inWhite); bar.position.set(lerp(a0, a1, f), y2 + .39, lerp(b0, b1, f)); rg.add(bar); }
-        for (const hy of [.05, .76]){ const rl = new THREE.Mesh(new THREE.BoxGeometry(L, .025, .025), inWhite); rl.position.set((a0 + a1)/2, y2 + hy, (b0 + b1)/2); rl.rotation.y = -ang; rg.add(rl); } } }
+    }
     floorBox(rBox2, 11.40, 17.02, .16, 5.20, -.10, .01, tileFloor);                  // Large-format warm beige ceramic tile in Kitchen & Laundry!
     rBox2(11.40, 17.02, 5.20, 9.25, -.10, .01, concrete);               // Raw gray poured-concrete Enclosed Atrium Patio (OPEN SKY!)
     // Level 2 outer interior walls (warm greige-beige; sand-stucco around open-sky Atrium Patio!)
-    rBox2(1.25, MV_DINE.d0, .16, .26, 0, 4.65, inWall, true); rBox2(MV_DINE.d0, 17.02, .16, .26, 0, 4.65, inWall, true);
+    // One flush wall beside the flight. Overlap the lower panel below the floor line.
+    rBox2(1.25, MV_DINE.d0, .16, .22, -.045, 4.65, inWall, true);
+    rBox2(MV_DINE.d0, 17.02, .16, .26, 0, 4.65, inWall, true);
     rBox2(2.40, 11.40, 9.12, 9.24, 0, 3.65, inWall, true);   // (starts at the real front wall, local 2.4; it stood on the deck)
     rBox2(11.40, 15.95, 8.86, 9.24, 0, 2.68, stuccoSand, true);         // courtyard wall opposite the nook
     rBox2(16.90, 17.04, .16, 5.20, 0, 3.40, inWall);                    // rear Kitchen wall
@@ -1226,7 +1367,7 @@ yield;
     // 2A. FORMAL DINING ROOM (top of the stair; item 9 measures it)
     // (the stairwell's guard and gate are built with the L2 floor, item 8)
     // Measured from t214 (camera solve on the back wall, kitchen doorway 2.03 tall as the ruler, phone wide lens), t147 and t211; see FINDINGS.
-    { const D = MV_DINE, wood = std(0x2a1a12, .55), seatM = std(0x1c1714, .45);
+    { const D = MV_DINE, wood = std(0x2a1a12, .55), seatM = std(0x291f19, .79);
       rBox2(D.d1, D.d1 + .14, .16, 2.67, 0, D.ceil + .12, inWall, true);          // back wall, left of the kitchen doorway
       rBox2(D.d1, D.d1 + .14, 3.43, D.u1 + .14, 0, D.ceil + .12, inWall, true);   // ... and right of it (the doorway is 0.75 wide, u 2.67..3.43)
       rBox2(D.d1, D.d1 + .14, 2.67, 3.43, 2.03, D.ceil + .12, inWall);
@@ -1247,7 +1388,7 @@ yield;
         const d = Math.min(T1, Math.max(T0, a)), w = Math.min(W1, Math.max(W0, b)), drop = Math.hypot(a-d,b-w);
         const fold = .14 + .06*Math.sin(12*Math.PI*(u + v));
         xyz.push(d + (a-d)*fold, y2 + .777 - drop, w + (b-w)*fold);
-        uv.push(u*4.25, v*2.84);
+        uv.push(u*10.15, v*6.76);
         if (i && j){
           const k = i*(rows+1)+j;
           tris.push(k-rows-2,k-rows-1,k, k-rows-2,k,k-1);
@@ -1265,8 +1406,16 @@ yield;
         rBox2(cd - .22, cd + .22, cu - .22, cu + .22, .44, .50, seatM, true);
         for (const sd of [-.19, .16]) for (const su of [-.19, .16]) rBox2(cd + sd, cd + sd + .03, cu + su, cu + su + .03, 0, .44, wood);
         const ld = fd ? .02 : .22, lu = fu ? .02 : .22;
-        rBox2(bd - ld, bd + ld, bu - lu, bu + lu, .50, 1.0, wood);
-        rBox2(bd - ld + fd*.01, bd + ld + fd*.01, bu - lu + fu*.01, bu + lu + fu*.01, .55, .86, seatM); };
+        for(const side of [-1,1]){
+          const d=bd+side*fu*.195,w=bu+side*fd*.195;
+          rBox2(d-.019,d+.019,w-.019,w+.019,.48,1.005,wood);
+        }
+        rBox2(bd-ld,bd+ld,bu-lu,bu+lu,.952,1,wood);
+        rBox2(bd-ld,bd+ld,bu-lu,bu+lu,.505,.907,wood);
+        for(const s of [-1,1])rBox2(bd-ld*.91+fd*s*.012,bd+ld*.91+fd*s*.012,
+          bu-lu*.91+fu*s*.012,bu+lu*.91+fu*s*.012,.528,.889,seatM);
+        contact(cd,y2,cu,.8,.78);
+      };
       // The spare chair faces across the room by the gate (3:31–3:34). Slide the others
       // 10 cm under the edge so both long sides have ~0.87 m of clear floor.
       for (const cd of [T0 + .73, T1 - .36]) chair(cd, W0 - .12, [0, 1]);
@@ -1284,19 +1433,158 @@ yield;
         arm.position.set(lampD+.11*dx,y2+2.07,mid+.11*dz); rg.add(arm);
         bulb.position.set(lampD+.22*dx,y2+2.07,mid+.22*dz); rg.add(bulb);
       }
-      // mirror (bronze frame, garland on top) on the back wall: u 1.26..2.09, 1.0..1.73 up (t214/t215); plain glass, nothing reflected
-      rBox2(D.d1 - .05, D.d1, 1.26, 2.09, 1.0, 1.73, std(0x6b5a44, .5)); rBox2(D.d1 - .06, D.d1 - .04, 1.32, 2.03, 1.06, 1.67, steel);
-      rBox2(D.d1 - .12, D.d1, 1.18, 2.17, 1.66, 1.80, std(0x3d6b35, .9));
+      // Bronze-edged glass and trailing foliage, 2:23 and 3:34.
+      rBox2(D.d1-.05,D.d1,1.26,2.09,1,1.73,espresso);
+      for(const w of [1.306,2.044])rBox2(D.d1-.067,D.d1-.05,w-.009,w+.009,1.035,1.695,bronze);
+      for(const h of [1.044,1.686])rBox2(D.d1-.067,D.d1-.05,1.298,2.052,h-.009,h+.009,bronze);
+      const foliage=new THREE.IcosahedronGeometry(1,1);
+      for(let i=0;i<57;i++){
+        const t=i/56, w=1.17+t*1.015;
+        const h=1.733+.029*Math.sin(i*.55)-.133*Math.pow(Math.abs(t*2-1),11);
+        const leaf=setPiece(foliage,[pine,hedgeMid,hedgeDark][i%3],10.103+.023*Math.sin(i),y2+h,w);
+        leaf.scale.set(.047,.075,.031); leaf.rotation.set(i*1.9,.17*i,i*.77);
+      }
+      // Two red ornaments and the miniature fir on a woven runner.
+      rBox2(7.87,8.65,mid-.14,mid+.14,.778,.783,std(0xac9168,.93));
+      const tree=(d,h,w,size)=>{
+        setPiece(new THREE.CylinderGeometry(.058*size,.043*size,.089*size,9),deckRust,d,y2+h+.044*size,w);
+        // Split, uneven boughs retain the silhouette at room scale.
+        const xyz=[],colors=[],rng=mulberry(144);
+        for(let i=0;i<175;i++){
+          const t=i/175,a=i*2.4,rad=(.127-.105*t)*(.77+.32*rng()),at=.082+t*.313;
+          const green=.044+.070*rng()+.025*t;
+          for(const [radius,angle,height] of [[.012,a,at+.039],[rad*.87,a-.22,at],
+            [rad,a,at-.019],[.012,a,at+.039],[rad,a,at-.019],[rad*.87,a+.22,at]]){
+            xyz.push(radius*Math.cos(angle),height,radius*Math.sin(angle));
+            colors.push(green*.31,green,green*.26);
+          }
+        }
+        const boughs=new THREE.BufferGeometry();
+        boughs.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+        boughs.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+        boughs.computeVertexNormals();
+        setPiece(boughs,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,
+          emissive:0x09220b,roughness:.86}),d,y2+h,w).scale.setScalar(size);
+      };
+      tree(8.31,.783,mid,1);
+      for(const w of [mid-.052,mid+.048]) setPiece(new THREE.SphereGeometry(.049,12,8),holRed,8.064,y2+.833,w);
+      // A few balloons are tucked behind the chairs in the walkthrough.
+      const balloons=[0x6644af,0x8052bb,0xeac941,0x362c67].map(c=>std(c,.42));
+      for(const [d,w,index,radius] of [[9.74,.48,2,.126],[9.47,.572,3,.141],
+        [9.66,.775,0,.135],[9.29,.78,1,.137],[8.95,.47,0,.125],[7.669,2.171,2,.128]]){
+        setPiece(new THREE.SphereGeometry(radius,14,9),balloons[index],d,y2+radius,w).scale.x=1.055;
+        contact(d,y2,w,.41,.4);
+      }
+      // The landing mat ends just short of the near chair legs.
+      const weave=canvasTex(128,128,(x,w,h)=>{
+        const rnd=mulberry(231);
+        x.fillStyle='#b7a491'; x.fillRect(0,0,w,h);
+        for(let i=0;i<3900;i++){
+          x.fillStyle=i%2?'#ede0c862':'#644a3560';x.fillRect(rnd()*w,rnd()*h,1,3);
+        }
+      });
+      weave.repeat.set(4,2);
+      rBox2(6.66,7.06,.74,2.73,0,.016,new THREE.MeshStandardMaterial({map:weave,roughness:1}));
+      // Wall stockings, cut-paper stars and snowflakes along the stair (2:12–2:24).
+      const flakes=canvasTex(128,128,x=>{
+        x.translate(64,64);x.lineCap='round';x.strokeStyle='#fffef7';x.lineWidth=6;
+        for(let i=0;i<6;i++){
+          x.rotate(Math.PI/3);x.beginPath();x.moveTo(0,0);x.lineTo(0,58);
+          for(const y of [16,36]){x.moveTo(-13,y+12);x.lineTo(0,y);x.lineTo(13,y+12);}
+          x.stroke();
+        }
+      },false);
+      const cutout=color=>new THREE.MeshStandardMaterial({map:flakes,side:THREE.DoubleSide,
+        alphaTest:.23,color,emissive:color,emissiveIntensity:.23});
+      const white=cutout(0xfffdf6);
+      for(let i=0;i<6;i++){
+        const mesh=setPiece(new THREE.PlaneGeometry(.118,.118),white,3.38+i*.547,2.07+i*.351,.23);
+        mesh.rotation.z=i*.4;
+      }
+      for(const [d,w,dy,size,color] of [[6.95,1.18,.34,.117],[7.52,1.59,.49,.134,0xeb8d35],[7.16,2.47,.54,.13],
+        [7.72,2.22,.28,.135,0xcc4135],[8.46,2.52,.67,.121],[8.82,1.52,.57,.09],[7.04,1.95,.27,.09]]){
+        const h=y2+D.ceil-dy;
+        setPiece(new THREE.CylinderGeometry(.001,.001,dy,4),inWhite,d,h+dy/2,w);
+        const flake=setPiece(new THREE.PlaneGeometry(size,size),color?cutout(color):white,d,h,w);
+        flake.rotation.y=-1.4+Math.sin(d*4)*.55;
+      }
+      for(const d of [7.22,9.48]){
+        const stocking=new THREE.Shape();
+        stocking.moveTo(-.061,0); stocking.lineTo(.061,0); stocking.lineTo(.061,-.194);
+        stocking.bezierCurveTo(.174,-.218,.172,-.324,.018,-.312);
+        stocking.lineTo(-.054,-.31);stocking.closePath();
+        setPiece(new THREE.ExtrudeGeometry(stocking,{depth:.026,bevelEnabled:false}),holRed,d,y2+1.99,.265);
+        rBox2(d-.071,d+.071,.264,.313,1.95,2.023,inWhite);
+      }
+      // Low baseboards on all three walls.
+      rBox2(D.d0,D.d1,.26,.276,0,.105,inWhite);
+      rBox2(D.d0,D.d1,D.u1-.017,D.u1,0,.105,inWhite);
+      rBox2(D.d1-.018,D.d1,.26,2.61,0,.105,inWhite);
       rBox2(D.d1 - .02, D.d1, 2.40, 2.47, 1.12, 1.24, inWhite);                  // switch
       // the mountain painting is on the RIGHT wall (t147/t214: d 8.35..8.84, 1.32..1.96 up), not the left
-      rBox2(8.35, 8.84, D.u1 - .04, D.u1, 1.32, 1.96, std(0x5a4022, .6)); rBox2(8.39, 8.80, D.u1 - .05, D.u1 - .03, 1.37, 1.91, std(0x6f8aa6, .8));
+      const mountains=(x,w,h)=>{
+        const sky=x.createLinearGradient(0,0,0,h);
+        sky.addColorStop(0,'#7996be');sky.addColorStop(.5,'#f0cfb4');sky.addColorStop(1,'#658691');
+        x.fillStyle=sky;x.fillRect(0,0,w,h);
+        const random=mulberry(121);
+        for(const [base,shade] of [[.35,'#76849d'],[.49,'#566986'],[.63,'#3c5355'],[.80,'#244038']]){
+          x.beginPath();x.moveTo(0,h);
+          for(let u=0;u<=w;u+=4){
+            const v=base+.117*Math.sin(u/57+base*13)+.063*Math.cos(u/19+base*21)+.058*random();
+            x.lineTo(u,v*h);
+          }
+          x.lineTo(w,h);x.closePath();x.fillStyle=shade;x.fill();
+        }
+        x.strokeStyle='#edecda';x.lineWidth=13;x.beginPath();x.moveTo(.55*w,h*.67);
+        x.bezierCurveTo(.86*w,h*.81,.08*w,h*.87,.65*w,h);x.stroke();
+      };
+      rBox2(8.35,8.84,D.u1-.039,D.u1,1.32,1.96,espresso);
+      rBox2(8.38,8.81,D.u1-.046,D.u1-.039,1.35,1.93,bronze);
+      surfaceArt(8.595,y2+1.64,D.u1-.048,.411,.547,Math.PI,mountains);
+      rBox2(8.44,8.75,D.u1-.01,D.u1,2.23,2.39,inWhite);
+      for(let i=0;i<6;i++)rBox2(8.49,8.70,D.u1-.016,D.u1-.01,2.26+.017*i,2.269+.017*i,iron);
       // the built-in white bookcase faces the living room at the end of the right wall (t211), open shelves; its width and the pier behind it GUESS
       const B0 = D.d0, B1 = D.d0 + .36, U0 = D.u1, U1 = 4.82;
       rBox2(B1 - .03, B1, U0, U1, 0, D.ceil, inWhite, true); rBox2(B0, B1, U0, U0 + .05, 0, D.ceil, inWhite, true); rBox2(B0, B1, U1 - .05, U1, 0, D.ceil, inWhite, true);
       rBox2(B0, B1, U0, U1, 0, .45, inWhite, true);
       for (const y of [.45, .85, 1.25, 1.65, 2.05]) rBox2(B0, B1 - .03, U0 + .05, U1 - .05, y, y + .03, inWhite);
       rBox2(B0, B1, U0, U1, 2.40, D.ceil, inWhite);
-      for (const [y, a, b, c] of [[.48, 3.75, 4.15, 0x3b4a6b], [.88, 4.25, 4.65, 0x7a4a8c], [1.28, 3.8, 4.1, 0x2f6b4f], [1.68, 4.3, 4.6, 0xb0563a], [2.08, 3.9, 4.3, 0x5a6f7f]]) rBox2(B1 - .25, B1 - .04, a, b, y, y + .26, std(c, .8));
+      // 3:31. Fill the five shelves with framed landscapes, books, a clock,
+      // a tiny lit tree, pottery and plants. All pictures are painted in code.
+      const sunset=(x,w,h)=>{
+        const sky=x.createLinearGradient(0,0,0,h);
+        for(const [i,c] of [[0,'#6e73b3'],[.53,'#ffbdb6'],[.65,'#685998'],[1,'#485579']])sky.addColorStop(i,c);
+        x.fillStyle=sky;x.fillRect(0,0,w,h);
+        x.fillStyle='#ffe5cf';x.beginPath();x.arc(184,193,23,0,TAU);x.fill();
+        for(let i=0;i<80;i++){
+          x.fillStyle='#e1e1ff56';x.fillRect((i*79)%316,251+i*1.8,18,1.6);
+        }
+      };
+      for(const [w,base,width,height,art] of [[4.21,1.28,.72,.306,sunset],[3.84,.88,.266,.302,mountains],
+        [4.55,.88,.19,.265,sunset],[4.53,1.68,.31,.219,mountains]]){
+        rBox2(B0+.11,B0+.145,w-width/2,w+width/2,base,base+height,espresso);
+        surfaceArt(B0+.108,y2+base+height/2,w,width-.029,height-.026,-Math.PI/2,art);
+      }
+      for(let i=0;i<5;i++)rBox2(B0+.041,B0+.23,4.17+i*.069,4.23+i*.069,.88,1.18-i*.017,[bedBlue,inWhite,deckRust][i%3]);
+      for(let i=0;i<3;i++)rBox2(B0+.022,B0+.26,4.13,4.48,.48+.037*i,.513+.037*i,[cedar,inWhite,bedBlue][i]);
+      rBox2(B0+.05,B0+.26,3.78,3.984,.48,.66,iron);
+      surfaceArt(B0+.048,y2+.572,3.882,.15,.116,-Math.PI/2,(x,w,h)=>{
+        x.fillStyle='#f7efd8';x.fillRect(0,0,w,h);x.strokeStyle='#393c43';x.lineWidth=16;
+        x.beginPath();x.moveTo(214,84);x.lineTo(160,210);x.lineTo(56,136);x.stroke();
+      });
+      tree(6.737,1.68,4.17,.77);
+      for(let i=0;i<12;i++){
+        const t=i*2.37,rad=.095-i*.0062;
+        setPiece(new THREE.SphereGeometry(.012,6,4),warmLit,6.737+Math.cos(t)*rad,y2+1.755+.017*i,4.17+Math.sin(t)*rad);
+      }
+      for(const [w,h] of [[4.02,.88],[3.898,2.08],[4.471,2.08],[3.837,1.68]]){
+        setPiece(new THREE.CylinderGeometry(.057,.047,.103,9),h===.88?steel:bronze,6.72,y2+h+.053,w);
+        for(let i=0;i<6;i++){
+          const angle=TAU*i/6;
+          const leaf=setPiece(foliage,i%2?hedgeMid:pine,6.72+.05*Math.sin(angle),y2+h+.142,w+.05*Math.cos(angle));
+          leaf.scale.set(.028,.086,.015);leaf.rotation.set(.86,angle,0,'YXZ');
+        }
+      }
       rBox2(B1, 8.34, D.u1 + .14, U1 - .04, 0, D.ceil + .12, inWall, true); }
 
     yield;

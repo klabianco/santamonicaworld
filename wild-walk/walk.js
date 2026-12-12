@@ -265,12 +265,23 @@ function updateUI(){
  data.stops.forEach(([name,[x,z]],i)=>{let d=Math.hypot(x-p.x,z-p.z);if(d<near){near=d;k=i}})
  if(near<6)id=k
  place.textContent=(near<5?data.stops[k][0]:k===0&&near<25?'Main Entrance':current.name)||(near<20?data.stops[k][0]:'Zoo trails')
- stats.innerHTML='1∶1 scale　·　'+walked.toFixed(1)+' m walked<br>Approx. elevation '+Math.round(roadHeight)+' m'+(nearby?'<br>'+nearby+' nearby':'')
+ if(gameHost)gameHost.location(place.textContent,walked,roadHeight,nearby,Math.hypot(walker.vx,walker.vy))
+ else stats.innerHTML='1∶1 scale　·　'+walked.toFixed(1)+' m walked<br>Approx. elevation '+Math.round(roadHeight)+' m'+(nearby?'<br>'+nearby+' nearby':'')
  let [n,_,[x,z]]=data.stops[k],angle=yaw-Math.atan2(p.x-x,p.z-z)
  label.hidden=near>26||C(angle)<.83||n===place.textContent||k===0||k===2
  label.textContent=n+'  ·  '+Math.round(Math.hypot(x-p.x,z-p.z))+' m'
- paint(mini,true)}
-mapBtn.onclick=mini.onclick=()=>{keys={};reset();paint(atlas,false);guide.showModal()}
+ if(!gameHost)paint(mini,true)}
+mapBtn.onclick=mini.onclick=()=>{
+ keys={};reset()
+ if(gameHost){
+   const summary=document.getElementById('trailSummary')
+   summary.textContent=walked.toFixed(1)+' m walked · Approx. elevation '+Math.round(roadHeight)+' m'+(nearby?' · '+nearby+' nearby':'')
+   summary.hidden=false
+   gameHost.guide(true)
+ }
+ paint(atlas,false);guide.showModal()
+}
+guide.onclose=()=>gameHost?.guide(false)
 atlas.onclick=e=>{let b=atlas.getBoundingClientRect(),x=(e.clientX-b.left)*1000/b.width-480,z=(e.clientY-b.top)*900/b.height-300
  let i=-1,best=18;data.stops.forEach(([n,[u,v]],j)=>{let d=Math.hypot(u-x,v-z);if(d<best){best=d;i=j}})
  if(i>=0)return jump(i)
@@ -292,9 +303,15 @@ if(gameHost){
    button.onclick=action
    return button
  }
- control('backGame',()=>gameHost.leave())
- control('places',()=>gameHost.leave(true))
- const view=control('viewMode',()=>{chase=!chase;view.setAttribute('aria-pressed',String(chase))})
+ gameHost.action=action=>{
+   if(gameHost.leaving)return
+   if(action==='pace'){speed.click();gameHost.speed=mult;return}
+   gameHost.resume()
+   if(action==='next')next.click()
+   if(action==='map')mapBtn.click()
+   if(action==='view')viewMode.click()
+ }
+ const view=control('viewMode',()=>{chase=!chase;gameHost.setView(chase);view.setAttribute('aria-pressed',String(chase))})
  view.title='Switch first and third person (V)'
  view.setAttribute('aria-pressed',String(chase))
  gameHost.dispose=()=>{
@@ -343,7 +360,7 @@ function frame(ms){
  const startDistance=walked
  let dt=Math.min(.12,(ms-last)/1000||0);last=ms
  if(!guide.open&&!gameHost?.menuOpen){
- let k=c=>keys[c]||0,F=dy+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown'),D=dx+k('KeyD')-k('KeyA')
+ let k=c=>keys[c]||0,F=(gameHost?.stick.y??dy)+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown'),D=(gameHost?.stick.x??dx)+k('KeyD')-k('KeyA')
  if(F||D)goal=null
  if(F||D||goal)spawnCheck=false
  else separateSpawn()

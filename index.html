@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap"></noscript>
-<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/main.css?v=hud5">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js">
 <link rel="modulepreload" href="./data/smd.js">
 <link rel="modulepreload" href="./js/buildings/registry.js">
@@ -126,7 +126,11 @@
 <div id="gadgetBar" class="gadgetbar" hidden></div>
 <div id="limbs" class="limbs" hidden>
   <div id="stickPad" class="stickpad" aria-label="Joystick: drag to swim"><div id="stickKnob" class="knob"></div></div>
-  <div class="rightbtns"><button class="limb mbar" id="mbarL" type="button" hidden>🖐️ L<small>A / Q</small></button><button class="limb mbar" id="mbarR" type="button" hidden>🤚 R<small>D / E</small></button><button class="limb mbardrop" id="mbarDrop" type="button" hidden>Drop<small>Space</small></button><button class="limb stroke" id="strokeBtn" type="button" hidden>Stroke<small>on the beat</small></button><button class="limb jump" id="sonarBtn" type="button" hidden>Sonar<small>P</small></button><button class="limb jump" id="surfBtn" type="button" hidden>Surf<small>B · board</small></button><button class="limb jump" id="jumpBtn" type="button" hidden>Jump<small>J</small></button><button class="limb jump gadgetuse" id="gadgetUse" type="button" hidden>Use<small>F</small></button><button class="limb jump" id="upBtn" type="button" hidden>Up<small>hold</small></button><button class="limb jump" id="hornBtn" type="button" hidden>Horn<small>H</small></button><button class="limb dive" id="diveBtn" type="button">Dive<small>hold</small></button></div>
+  <div class="rightbtns" id="trailActions" hidden>
+    <button class="limb dive" type="button" id="trailMap">Map<small>M</small></button>
+    <button class="limb jump" type="button" id="trailNext" aria-label="Next stop">Next<small>Stop</small></button>
+  </div>
+  <div class="rightbtns" id="worldActions"><button class="limb mbar" id="mbarL" type="button" hidden>🖐️ L<small>A / Q</small></button><button class="limb mbar" id="mbarR" type="button" hidden>🤚 R<small>D / E</small></button><button class="limb mbardrop" id="mbarDrop" type="button" hidden>Drop<small>Space</small></button><button class="limb stroke" id="strokeBtn" type="button" hidden>Stroke<small>on the beat</small></button><button class="limb jump" id="sonarBtn" type="button" hidden>Sonar<small>P</small></button><button class="limb jump" id="surfBtn" type="button" hidden>Surf<small>B · board</small></button><button class="limb jump" id="jumpBtn" type="button" hidden>Jump<small>J</small></button><button class="limb jump gadgetuse" id="gadgetUse" type="button" hidden>Use<small>F</small></button><button class="limb jump" id="upBtn" type="button" hidden>Up<small>hold</small></button><button class="limb jump" id="hornBtn" type="button" hidden>Horn<small>H</small></button><button class="limb dive" id="diveBtn" type="button">Dive<small>hold</small></button></div>
 </div>
 <div id="actStack" class="actstack">
 <button id="rideBtn" class="ridebtn" type="button" hidden>Ride the dolphin<small>E</small></button>
@@ -1021,7 +1025,7 @@ const swimPose = o => Math.hypot(o.vx, o.vy) > 20 ? null : RIDE_POSE;
   pad.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); pid = e.pointerId; try { pad.setPointerCapture(pid); } catch(_){} set(e); });
   pad.addEventListener('pointermove', e => { if (e.pointerId === pid) set(e); });
   const end = e => { if (e.pointerId !== pid) return; pid = null; stick.x = stick.y = 0; stick.active = false; knob.style.transform = ''; };
-  pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end); }
+  pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end); pad.addEventListener('lostpointercapture', end); }
 const POOL_W = 400;
 
 /* ---------- Money and gear ----------
@@ -4075,10 +4079,18 @@ function updOcean(dt){
   o.saveT += dt; if (o.saveT > 4){ o.saveT = 0; persist(); }
   const ashore = ashoreNow(o);
   const inSF = inSFu(o.x), farP = placeAtX(o.x*U), inland = !ashore && !inSF && !farP && landST(o.x, o.y)[0] > 30;   // (inland: swimming in the Venice Canals, not the sea, so it's named like the land round it)
-  $('hudLbl').textContent = farP ? farP.name : inSF ? 'San Francisco' : ashore || inland ? 'Santa Monica' : 'World'; $('hudVal').textContent = ashore || inland ? landName(o.x, o.y) : inSF ? 'San Francisco Bay' : farP ? farP.name : seaName(o); $('hudVal').className = 'big name';   // (swimming off the Wharf is the bay, not the Santa Monica zone the ocean grid gives)
+  const cityTime = localCityClock();
+  setLocationHUD(farP ? farP.name : inSF ? 'San Francisco' : ashore || inland ? 'Santa Monica' : 'World',
+    ashore || inland ? landName(o.x, o.y) : inSF ? 'San Francisco Bay' : farP ? farP.name : seaName(o),
+    (farP ? (farP.where || farP.name) : inSF ? (sfSomaAt(o.x*U, o.y*U) ? 'Downtown · the teleport zaps you home' : 'Fisherman\'s Wharf · the teleport zaps you home') : `Places ${save.worlds.length}/7 · Map ${(save.mapPieces || []).length}/${MAP_N} · ${ZONES[o.zone].where}`) + (cityTime ? ` · ${cityTime}` : ''));
+}
+function setLocationHUD(city, name, detail){
+  const update = (id, value) => { const el = $(id); if (el.textContent !== value) el.textContent = value; };
+  update('hudLbl',city);
+  update('hudVal',name);
+  update('hudSub',detail);
+  if ($('hudVal').className !== 'big name') $('hudVal').className = 'big name';
   $('hudProg').hidden = true;
-  const cityTime = typeof localCityClock === 'function' ? localCityClock() : '';
-  $('hudSub').textContent = (farP ? (farP.where || farP.name) : inSF ? (sfSomaAt(o.x*U, o.y*U) ? 'Downtown · the teleport zaps you home' : 'Fisherman\'s Wharf · the teleport zaps you home') : `Places ${save.worlds.length}/7 · Map ${(save.mapPieces || []).length}/${MAP_N} · ${ZONES[o.zone].where}`) + (cityTime ? ` · ${cityTime}` : '');
 }
 
 /* minimap: zones you've found are colored in */
@@ -10686,7 +10698,7 @@ function enterZoo(stop = 0){
   const loading = document.createElement('button');
   loading.className = 'btn secondary';
   loading.textContent = 'Cancel';
-  loading.style.cssText = 'position:absolute;top:5%;right:4%';
+  loading.style.cssText = 'position:absolute;z-index:45;top:50%;left:50%;transform:translate(-50%,60%)';
   const m = playerModel(oceanScene), origin = m.parent;
   const tone = renderer.toneMapping, shadows = renderer.shadowMap.autoUpdate, type = renderer.shadowMap.type;
   const oldLayer = cv.style.zIndex;
@@ -10697,10 +10709,43 @@ function enterZoo(stop = 0){
     url.searchParams.set('place','zoo');
     history.replaceState(history.state, '', url);
   }
+  // A modal isolates pointer/keyboard input. Move the real game controls into
+  // its top layer and preserve their original DOM order and event handlers.
+  const mounted = [];
+  function mountControls(){
+    for (const id of ['hud','limbs','phonePanel','boothPanel']){
+      const node = $(id), anchor = document.createComment(id);
+      node.before(anchor);
+      mounted.push([node,anchor]);
+      modal.append(node);
+    }
+    $('trailActions').hidden = false;
+    $('stickPad').setAttribute('aria-label','Joystick: drag to walk');
+  }
+  function restoreControls(){
+    $('trailActions').hidden = true;
+    $('stickPad').setAttribute('aria-label','Joystick: drag to swim');
+    for (const [node,anchor] of mounted) anchor.replaceWith(node);
+    stick.x = stick.y = 0; stick.active = false; $('stickKnob').style.transform = '';
+  }
   const state = zooVisit = {
     THREE, renderer, stop, first, model:m,
     peers: new THREE.Group(),
-    get menuOpen(){ return !$('boothPanel').hidden || teleporting || state.leaving; },
+    stick, speed:1, mph:0,
+    setView(chase){
+      camMode = chase ? 'chase' : 'first';
+      camInit = false;
+      viewLabel();
+    },
+    location(name,walked,height,nearby,mps){
+      state.mph = +(mps*2.23694).toFixed(1);
+      setLocationHUD('San Diego Zoo',name,walked.toFixed(1)+' m walked · Elevation ~'+Math.round(height)+' m'+(nearby?' · '+nearby+' nearby':''));
+    },
+    guide(open){
+      modal.classList.toggle('trailGuide',open);
+      hud.focus();
+    },
+    get menuOpen(){ return !$('phonePanel').hidden || !$('boothPanel').hidden || teleporting || state.leaving; },
     get hydrated(){ return mpHydrated; },
     occupied(x,z){ return spawnOccupied((ZOO_X+x)*METERS,z*METERS); },
     sync(dt, seconds, x, z, height, angle){
@@ -10716,30 +10761,26 @@ function enterZoo(stop = 0){
     ready(){
       clearTimeout(timer);
       loading.remove();
+      mountControls();
       hud.focus();
     },
     resume(){
-      const panel = $('boothPanel');
-      panel.hidden = true;
-      if (panel.parentNode === modal) document.body.append(panel);
+      $('boothPanel').hidden = true;
       hud.focus();
     },
-    async leave(places = false, selected = false){
+    async leave(selected = false){
       if (zooVisit !== state || state.leaving || (teleporting && !selected)) return;
-      if (places){
-        modal.append($('boothPanel'));
-        openBooth(null);
-        return;
-      }
       state.resume();
       if (!worldDone){
         state.leaving = true;
+        modal.classList.add('returning');
         loading.textContent = 'Loading your destination…';
         loading.disabled = true;
         modal.append(loading);
         try { await buildReturnWorld(selected); }
         catch (e){
           console.error('Unable to load destination',e);
+          modal.classList.remove('returning');
           state.leaving = false; loading.disabled = false; loading.textContent = 'Retry return'; return;
         }
       }
@@ -10748,7 +10789,7 @@ function enterZoo(stop = 0){
       state.peers.removeFromParent();
       mpLast = ''; mpSendT = 0;
       origin.add(m);
-      m.visible = !first;
+      m.visible = camMode !== 'first';
       try { state.dispose?.(); } catch (e){ console.warn('Zoo cleanup', e); }
       if (url.searchParams.get('place') === 'zoo'){
         if (previousPlace && PLACE_ALIASES[previousPlace.toLowerCase()] !== 'zoo') url.searchParams.set('place',previousPlace);
@@ -10758,6 +10799,7 @@ function enterZoo(stop = 0){
       renderer.toneMapping = tone;
       Object.assign(renderer.shadowMap, { autoUpdate:shadows, type, needsUpdate:true });
       cv.style.zIndex = oldLayer;
+      restoreControls();
       modal.close(); modal.remove();
       zooVisit = null;
       last = performance.now();
@@ -10768,9 +10810,9 @@ function enterZoo(stop = 0){
   mpSendT = 0;
   const timer = setTimeout(() => { loading.textContent = 'Return to game'; }, 15000);
   loading.onclick = () => state.leave();
-  modal.oncancel = e => { e.preventDefault(); if ($('boothPanel').hidden) state.leave(); else state.resume(); };
+  modal.oncancel = e => { e.preventDefault(); if (!$('phonePanel').hidden) closePhone(); else if (!$('boothPanel').hidden) state.resume(); else state.leave(); };
   hud.earthskip = state;
-  hud.src = './wild-walk/index.html?game=4';
+  hud.src = './wild-walk/index.html?game=5';
   modal.append(hud, loading);
   document.body.appendChild(modal);
   cv.style.zIndex = '2147483646';
@@ -10793,6 +10835,7 @@ function boothRender(){ const o = ocean, box = $('boothList'); box.innerHTML = '
   const one = (b, short) => previewTrip(mk(`🌀 ${htmlText(short ? boothShort(b) : b.name)}<small>${htmlText(b.more)}</small>`, () => zapTo(b)), b);
   const zooStops = ['Main Entrance','Flamingo Lagoon','Bashor Bridge','Giant Panda','Giraffe','Elephant','Polar Bear Plunge','African Penguin','Tiger','Koala','Eagle Trail','Reptile House','Scripps Aviary','Gorilla Building','Hippopotamus','Rex’s Roar','Skyfari East','Skyfari West'];
   const zooGuide = into => previewTrip(mk('🦁 San Diego Zoo<small>Main entrance · 18 stops</small>', () => enterZoo(), 'secondary', into), {id:'zoo'});
+  if (zooVisit && !q && !BOOTH.city) mk('↩ Return to previous location', () => zooVisit.leave(), 'secondary');
   if (q){ const words = q.split(/\s+/), hits = all.filter(b => { const h = bnorm(`${b.name} ${b.more} ${BOOTH_CITIES[boothCity(b)][1]}`); return words.every(w => h.includes(w)); });
     hits.sort((a, b) => (bnorm(a.name).startsWith(q) ? 0 : 1) - (bnorm(b.name).startsWith(q) ? 0 : 1) || d2(a) - d2(b));
     const zooMatch = words.every(w => 'san diego zoo wild walk walkthrough 3d main gate entrance'.split(' ').some(term => term.startsWith(w)));
@@ -10869,7 +10912,7 @@ async function zapTo(b){
       }
       loadSmAssets();
     }
-    if (zooVisit){ document.body.append(z); await zooVisit.leave(false,true); }
+    if (zooVisit){ document.body.append(z); await zooVisit.leave(true); }
     const [x, y] = landXY(b.s, b.t); o.customDrive = null; PLACE_API._camOverride = null; SKYCLOCK.hourOverride = null; SKYCLOCK.next = 0; o.x = x; o.y = y; o.vx = o.vy = 0; o.tapGoal = null; if (b.sea){ o.onLand = false; o.depth = .3; } else { walkRef = b.lvl && MQ.L ? MQ.L[b.lvl] + .3 : b.gz ?? 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3; o.onLand = true; } mapGuide = null; if (b.ang != null){ o.ang = camHead = b.ang; camInit = false; }
     o.spawnedAt = performance.now(); o.spawnedMoved = false; if (o.onLand) clearSpawnSpot(o);
     spawnBeam(o.x*U, o.onLand ? landY(o) : 0, o.y*U, 'in', true);
@@ -18528,10 +18571,15 @@ document.addEventListener('pointerdown', e => { if (!$('morePop').hidden && !e.t
 document.querySelectorAll('[data-shark]').forEach(b => b.onclick = () => { save.sharkMode = b.dataset.shark; persist(); flushCloud(); renderPanel(); sfx(700, .08, 'triangle');
   if (ocean && save.sharkMode === 'friendly') for (const s of ocean.sharks) if (s.state !== 'patrol'){ s.state = 'retreat'; s.t = 0; } });
 $('resumeBtn').onclick = closePanel;
-const openPlacesMenu = () => { coach(''); closePanel(); openBooth(null); $('boothPanel').querySelector('.kicker').textContent = '🧭 Go somewhere'; $('boothPanel').querySelector('.explain').textContent = 'Pick a place and zap, you\'re there. (Teleports do this too.)'; };
+const openPlacesMenu = () => { coach(''); if (!zooVisit) closePanel(); openBooth(null); $('boothPanel').querySelector('.kicker').textContent = '🧭 Go somewhere'; $('boothPanel').querySelector('.explain').textContent = 'Pick a place and zap, you\'re there. (Teleports do this too.)'; };
 $('goBtn').onclick = openPlacesMenu;
 $('placesBtn').onclick = () => { initAudio(); openPlacesMenu(); };
-$('placeChip').onclick = () => { if (mode === 'ocean' && !paused){ initAudio(); openPlacesMenu(); } };
+$('placeChip').onclick = () => { if (mode === 'ocean' && (!paused || zooVisit) && !teleporting && !zooVisit?.leaving){ initAudio(); openPlacesMenu(); } };
+$('placeChip').onkeydown = e => {
+  if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); e.stopPropagation(); $('placeChip').click(); }
+};
+$('trailMap').onclick = () => zooVisit?.action('map');
+$('trailNext').onclick = () => zooVisit?.action('next');
 $('foodChip').onclick = () => { if (mode === 'ocean' && !paused){ initAudio(); coach(`🍔 Fullness: ${Math.round(fullNow())}% — Walk into any café or restaurant to eat, or snack from your backpack!`, 6); } };
 $('waterChip').onclick = () => { if (mode === 'ocean' && !paused){ initAudio(); coach(`💧 Hydration: ${Math.round(wetNow())}% — Every café and restaurant has free water, or grab a drink from any stand!`, 6); } };
 $('exitBtn').onclick = () => { persist(); flushCloud(); closePanel(); banner('Saved', account ? 'Saved to your account.' : 'Saved on this device.'); };
@@ -18938,11 +18986,17 @@ function showPhone(scr = 'home', arg = null){
   if (scr === 'home'){
     const ri = rankOf(), xp = xpNow(), a = RANKS[ri].xp, b = RANKS[ri + 1]?.xp, pct = b ? clamp((xp - a)/(b - a), 0, 1)*100 : 100;
     const f = Math.round(fullNow()), w = Math.round(wetNow());
-    const spd = ocean?.car ? Math.round(Math.hypot(ocean.car.vx, ocean.car.vy)*2.23694) : (ocean?.onLand || ocean?.landJump) ? +(ocean.mph || 0).toFixed(1) : Math.round(gameMph(ocean?.mph || 0));
+    const spd = zooVisit ? zooVisit.mph : ocean?.car ? Math.round(Math.hypot(ocean.car.vx, ocean.car.vy)*2.23694) : (ocean?.onLand || ocean?.landJump) ? +(ocean.mph || 0).toFixed(1) : Math.round(gameMph(ocean?.mph || 0));
     const statCard = `<div class="pstatus"><div class="pstatus-top"><span>🏅 ${htmlText(RANKS[ri].n)}</span><small>${xp.toLocaleString()} XP${b ? ' · ' + (b - xp).toLocaleString() + ' to ' + htmlText(RANKS[ri + 1].n) : ' · Top rank!'}</small></div>
       <div class="hbar" style="margin-top:0;height:8px"><i style="width:${pct}%;background:#ffd23f"></i></div>
       <div class="pstatus-pills"><button class="pstat-pill" data-app="wallet" type="button">🪙 ${(save.coins || 0).toLocaleString()}</button><button class="pstat-pill${hungry() ? ' warn' : ''}" data-app="health" type="button">🍔 ${f}% · 💧 ${w}%</button><button class="pstat-pill" data-app="health" type="button">⚡ ${spd} mph</button></div></div>`;
-    h = `${phoneNotes().map(([ic, t, app]) => `<button class="pnotif" data-app="${app}" type="button"><span>${ic}</span>${htmlText(t)}<b>›</b></button>`).join('')}<h3>Hi, ${htmlText(fbAuth ? whoName() : save.label || 'there')}!</h3>${statCard}<div class="apps">${APPS.filter(([id]) => (id !== 'signin' || (STANDALONE && !account)) && (id !== 'builder' || !$('builderBtn')?.hidden) && (id !== 'build' || !$('buildBtn')?.hidden) && (id !== 'boat' || !$('boatBtn')?.hidden)).map(([id, ic, name, col]) =>
+    const apps = zooVisit ? [
+      ...APPS.filter(([id]) => ['go','view','map'].includes(id)),
+      ['pace','👟','Speed '+zooVisit.speed+'×','#8ddfc6'],
+      ['return','↩','Return','#f4a259'],
+      ...APPS.filter(([id]) => ['health','wallet','friends','messages'].includes(id) && (account || !['friends','messages'].includes(id)))
+    ] : APPS;
+    h = `${phoneNotes().map(([ic, t, app]) => `<button class="pnotif" data-app="${app}" type="button"><span>${ic}</span>${htmlText(t)}<b>›</b></button>`).join('')}<h3>Hi, ${htmlText(fbAuth ? whoName() : save.label || 'there')}!</h3>${statCard}<div class="apps">${apps.filter(([id]) => (id !== 'signin' || (STANDALONE && !account)) && (id !== 'builder' || !$('builderBtn')?.hidden) && (id !== 'build' || !$('buildBtn')?.hidden) && (id !== 'boat' || !$('boatBtn')?.hidden)).map(([id, ic, name, col]) =>
     `<button class="app${id === 'health' && hungry() ? ' warn' : ''}" data-app="${id}" type="button"><i style="background:${col}">${ic}</i>${name}${id === 'messages' && inbox.length ? `<b>${inbox.length}</b>` : ''}${id === 'music' && musicOn ? ' ♪' : ''}</button>`).join('')}</div>`;
   }
   else if (scr === 'friends') h = !socialOn() ? `<h3>👫 Friends</h3>${loginFirst}` : `<h3>👫 Friends</h3>
@@ -18974,13 +19028,20 @@ function phoneNote(t){ const n = document.getElementById('phoneNote'); if (n) n.
 function openPhone(scr = 'home', arg = null){ if (!playing()) return; paused = true; coach('');   // (the phone lists what the coach would say; it mustn't cover it)
   ptr.down = false; $('phonePanel').hidden = false; showPhone(scr, arg); resetPick();
   if (socialOn()){ loadFriends().then(() => { if (!$('phonePanel').hidden) showPhone(phoneScreen, phoneArg); }); checkInbox(); } }
-function closePhone(){ stopTalk(); $('phonePanel').hidden = true; paused = false; graceAfterPause(); resetPick(); }
+function closePhone(){ stopTalk(); $('phonePanel').hidden = true; if (zooVisit) return zooVisit.resume(); paused = false; graceAfterPause(); resetPick(); }
 $('phoneBtn').onclick = () => { initAudio(); openPhone(); };
 $('phoneHome').onclick = () => showPhone('home');
 $('phoneBack').onclick = () => phoneScreen === 'home' ? closePhone() : showPhone(phoneScreen === 'photo' ? 'camera' : 'home');   // back one screen (from the home screen, back to swimming)
 $('phoneClose').onclick = () => closePhone();
 $('phoneScreen').addEventListener('click', async e => {
   const app = e.target.closest('[data-app]')?.dataset.app, act = e.target.closest('[data-act]')?.dataset.act, ph = e.target.closest('[data-photo]');
+  if (zooVisit && app === 'pace'){ zooVisit.action('pace'); showPhone(); return; }
+  if (zooVisit && ['map','view','return'].includes(app)){
+    closePhone();
+    if (app === 'return') zooVisit.leave();
+    else zooVisit.action(app);
+    return;
+  }
   if (app === 'map'){ closePhone(); openMap(); return; }
   if (app === 'go'){ closePhone(); $('goBtn').onclick(); return; }   // (teleport from anywhere: the same list as Menu → Go somewhere)
   if (app === 'builder'){ closePhone(); $('builderBtn').onclick?.(); return; }

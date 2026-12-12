@@ -515,3 +515,21 @@
 @keyframes ldShine{to{transform:translateX(100%)}}
 @media (prefers-reduced-motion:reduce){.ld-bar i::after{animation:none}}
   .ld-note{font-weight:800;font-size:15px;opacity:.85;margin:0}
+
+/* One location card and one phone in every world. */
+.hud .hud-col:first-child{min-width:0;max-width:min(75vw,540px)}
+.hud .chip.place{box-sizing:border-box;max-width:100%}
+.chip.place .big.name,.chip.place .sub{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.chip.place:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#zooVisit{color:var(--ink);font-family:var(--body)}
+#zooVisit::backdrop{background:transparent}
+#zooVisit #worldActions,#zooVisit :is(#questChip,#leagueChip,#holdChip,#airChip),
+#zooVisit:is(.trailGuide,.returning) :is(#hud,#limbs){display:none}
+#zooVisit #limbs{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
+body.touch #trailMap small{display:none}
+.hud #phoneBtn,body.touch .hud .hudbtns #phoneBtn{min-width:44px;min-height:44px}
+@media(max-width:360px){#zooVisit .limbs{padding-inline:10px}#trailActions{gap:6px}}
+@media(max-width:330px){
+  #trailActions .limb{width:55px;height:56px}
+  #zooVisit .stickpad{width:106px;height:106px}
+}

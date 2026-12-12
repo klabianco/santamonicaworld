@@ -1,47 +1,16 @@
 [hidden]{display:none!important}
-/* Earthskip draws the world on its existing canvas. Only the controls live here. */
-html.game body{background:transparent;color:#f7fbff;font:800 15px Nunito,system-ui,sans-serif}
+/* The parent supplies the live Earthskip HUD and touch controls. */
+html.game body{background:transparent;color:#082b45;font:800 15px Nunito,system-ui,sans-serif}
+.game :is(header,footer,#mini,#stats){display:none}
 .game #look{position:fixed;inset:0;cursor:grab;touch-action:none}
 .game #look:active{cursor:grabbing}
-.game header,.game footer{z-index:2}
-.game header{gap:8px;top:max(12px,env(safe-area-inset-top))}
-.game footer{bottom:max(24px,env(safe-area-inset-bottom))}
-.game #title,.game button,.game #stats,.game #tips,.game #label,.game #loading{background:#082b45ed;color:#fff;border-radius:18px;font-family:inherit}
-.game #loading{background:#0b4f7c;border-radius:0;z-index:5}
-.game #title{margin-right:auto;min-width:0;padding:7px 14px 7px 8px}
-.game #title>div{min-width:0}
-.game #place{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:900 clamp(14px,2vw,19px) system-ui}
-.game small{color:#87efff}
-.game button{font-weight:850;padding:11px 15px;min-height:44px;border:1px solid #fff7;box-shadow:0 3px 0 #082b4566}
-.game #next,.game #places,.game #list button.on{background:#3fd0e6;color:#082b45}
-.game #backGame,.game #viewMode,.game #mapBtn{background:#f7fbff;color:#082b45}
-.game #mini{top:82px;border-color:#f7fbff}
-.game #stats{top:82px}
-.game #pad{background:#082b4577}
-.game #stick{background:#f7fbff}
+.game #loading{background:#0b4f7c;color:white;z-index:5}
+.game #loading small{color:#87efff}
+.game #credit{background:#082b45dd;color:white}
+.game #label{top:36%;background:#f7fbfff0;color:#082b45;box-shadow:0 3px 0 #082b4547;pointer-events:none}
 .game dialog{background:#f7fbff;color:#082b45;overscroll-behavior:contain}
-.game #list button{background:#dff2fa;color:#082b45;box-shadow:none;padding:9px}
-.game #label{top:36%;color:#ffdf85}
-.game #viewMode{margin-right:8px}
-.game #tips{left:0;transform:none;bottom:128px;font-size:12px}
-.game #credit{background:#082b45dd}
-@media(max-width:680px){
- .game #logo,.game #mapBtn svg,.game #next svg,.game #tips{display:none}
- .game header{gap:4px}
- .game #title{padding:6px 10px;flex:1}
- .game button{padding:9px;font-size:12px;gap:3px}
- .game #viewMode,.game #speed{margin-right:4px}
- .game #list{grid-template-columns:1fr}
- .game #stats{font-size:10px;padding:7px 10px}
- .game #mini{width:80px;height:80px}
-}
-@media(max-height:490px){.game #stats,.game #mini{top:72px}.game #label{top:24%}.game #tips{display:none}}
-
-@media(max-width:430px){
- .game header{flex-wrap:wrap}
- .game #title{max-width:100%;flex:1 0 100%;padding:6px 12px;display:flex;justify-content:center}
- .game #title>div{display:flex;align-items:center;gap:10px}
- .game #stats,.game #mini{top:calc(max(12px,env(safe-area-inset-top)) + 96px)}
- .game #viewMode,.game #next,.game #speed{padding:8px;font-size:12px}
-}
-@media(max-width:355px){.game #pad{transform:scale(.8);transform-origin:left bottom}}
+.game dialog::backdrop{background:#082b4577}
+.game dialog button{font:inherit;border-radius:14px;min-height:44px;background:#dff2fa;color:#082b45}
+.game #list button{background:#dff2fa;color:#082b45;padding:9px}
+.game #list button.on,.game #close{background:#3fd0e6;color:#082b45}
+@media(max-width:680px){.game #list{grid-template-columns:1fr}}

@@ -125,10 +125,19 @@ pad.onlostpointercapture=()=>{joy=null;dx=dy=0;stick.style.transform=""}
 const mapImage=new Image(),surface=new Image(),cpu=!r.isWebGLRenderer
 mapImage.src='aerial.jpg';surface.src='surface.jpg'
 let data,heights,colors,tex,segments=[],tiles=new Map(),last,walked=0,mult=1,current,roadHeight,mapTime=0
-function H(x,z){
- x=Math.max(0,Math.min(x+480,999.99));z=Math.max(0,Math.min(z+300,899.99))
- let i=Math.floor(x)+1001*Math.floor(z),u=x%1,v=z%1
- return ((1-v)*(heights[i]*(1-u)+heights[i+1]*u)+v*(heights[i+1001]*(1-u)+heights[i+1002]*u))*.01}
+function H(x,z){return EarthMotion.height(heights,1001,901,x+480,z+300,.01)}
+const walker={vx:0,vy:0}
+let nearby=0
+function trailSurface(x,z,h){
+ const n=nearest(x,z,h)
+ const plaza=x>164&&x<224&&z>169&&z<284&&(inside(x,z,data.forecourt)||inside(x,z,data.plaza[1]))
+ if((x>165&&x<187&&z>210&&z<270&&data.booths.some(p=>inside(x,z,p)))||Math.hypot(x-214.7,z-246.6)<1.15||inside(x,z,data.garden))return null
+ if(!plaza){
+   const f=Math.min(1,Math.max(0,n.s.width/2-.22)/(n.d||1))
+   x=n.X+(x-n.X)*f;z=n.Z+(z-n.Z)*f
+ }
+ return {x,z,h:!plaza&&n.s.bridge?n.Y:H(x,z),surface:n.s}
+}
 function tile(x,z){
  let a=Math.floor((x+480)/40),b=Math.floor((z+300)/40),key=a+100*b
  if(!tiles.has(key))tiles.set(key,{x:a*40-480,z:b*40-300,objects:[]})
@@ -149,7 +158,16 @@ function block([p,roof,c,open]){
  add(scene,geom,col.lerp(new T.Color('#dcc6a2'),.34),0,0,0,1,1,1)
  if(open)for(let j=0;j<p.length-1;j+=3){let [x,z]=p[j];if(nearest(x,z).d>.65)L(scene,wood,[x,H(x,z)-.5,z],[x,roof,z],.19)}
 }
+const pendingTiles = new Set()
+function buildTile(t){
+ seed=17001+(t.x+480)*1000+t.z
+ terrain(t)
+ for(let obj of t.objects)obj()
+ if(parts.length){bake(scene);t.mesh=scene.children.at(-1)}
+ r.shadowMap.needsUpdate=true
+}
 function refresh(){
+ pendingTiles.clear()
  let p=cam.position
  if(!cpu&&p.distanceTo(sun.target.position)>14){
  visibleTrees(p);sun.target.position.copy(p);sun.position.copy(p).add(new V(38,59,-24));r.shadowMap.needsUpdate=true}
@@ -157,10 +175,9 @@ function refresh(){
  let d=Math.hypot(p.x-t.x-20,p.z-t.z-20)
  if(d>235&&t.ground){for(let m of [t.ground,t.mesh])if(m){scene.remove(m);m.geometry.dispose();m.material.dispose()}t.ground=t.mesh=null}
  if(d<(cpu?94:182)&&!t.ground){
- seed=17001+(t.x+480)*1000+t.z
- terrain(t)
- for(let obj of t.objects)obj()
- if(parts.length){bake(scene);t.mesh=scene.children.at(-1)}}
+   if(d<76)buildTile(t)
+   else pendingTiles.add(t)
+ }
  if(t.ground){let visible=d<(cpu?94:182);t.ground.visible=visible;if(t.mesh)t.mesh.visible=visible}
  }}
 function grove([x,z,h]){
@@ -208,13 +225,28 @@ function nearest(x,z,y,preferred){
  let best=Infinity,hit
  for(let s of segments){
  let f=Math.min(1,Math.max(0,((x-s.x)*s.a+(z-s.z)*s.b)/(s.l*s.l))),X=s.x+f*s.a,Z=s.z+f*s.b,d=Math.hypot(X-x,Z-z)
- if(d>best+3)continue
+ if(d>=best)continue
  let Y=s.bridge?Math.max(H(X,Z),s.y0+(s.y1-s.y0)*f+.1):H(X,Z)
  let score=d+(y==null?0:Math.max(0,Math.abs(Y-y)-.28)*1.8)+(preferred&&s.name!==preferred?8:0)
  if(score<best){best=score;hit={s,X,Y,Z,d}}}
  return hit}
+let spawnCheck=false
+function separateSpawn(){
+ if(!spawnCheck||!gameHost?.hydrated)return
+ spawnCheck=false
+ const p=cam.position
+ if(!gameHost.occupied(p.x,p.z))return
+ for(let i=0;i<12;i++){
+   const a=yaw+i*pi/6
+   const n=trailSurface(p.x+1.9*C(a),p.z-1.9*S(a),roadHeight)
+   if(!n||Math.abs(n.h-roadHeight)>.5||gameHost.occupied(n.x,n.z))continue
+   p.set(n.x,n.h+1.65,n.z);roadHeight=n.h;current=n.surface
+   return
+ }
+}
 function aim(x,z,X,Z,pref){
- goal=null
+ spawnCheck=!!gameHost
+ goal=null;walker.vx=walker.vy=0
  let n=nearest(x,z,null,pref);current=n.s;roadHeight=n.Y;cam.position.set(n.X,n.Y+1.65,n.Z)
  yaw=Math.atan2(n.X-X,n.Z-Z);pitch=x===185.4?.165:x===232?.14:x===192.1||x===-303.4?.28:-.09;guide.close();refresh();updateUI()}
 function jump(i){facing=0;let [name,[x,z],[X,Z]]=data.stops[i];id=i;aim(x,z,X,Z,name.includes('Bridge')||name==='Eagle Trail'?name:null)}
@@ -233,7 +265,7 @@ function updateUI(){
  data.stops.forEach(([name,[x,z]],i)=>{let d=Math.hypot(x-p.x,z-p.z);if(d<near){near=d;k=i}})
  if(near<6)id=k
  place.textContent=(near<5?data.stops[k][0]:k===0&&near<25?'Main Entrance':current.name)||(near<20?data.stops[k][0]:'Zoo trails')
- stats.innerHTML='1∶1 scale　·　'+walked.toFixed(1)+' m walked<br>Approx. elevation '+Math.round(roadHeight)+' m'
+ stats.innerHTML='1∶1 scale　·　'+walked.toFixed(1)+' m walked<br>Approx. elevation '+Math.round(roadHeight)+' m'+(nearby?'<br>'+nearby+' nearby':'')
  let [n,_,[x,z]]=data.stops[k],angle=yaw-Math.atan2(p.x-x,p.z-z)
  label.hidden=near>26||C(angle)<.83||n===place.textContent||k===0||k===2
  label.textContent=n+'  ·  '+Math.round(Math.hypot(x-p.x,z-p.z))+' m'
@@ -250,7 +282,7 @@ let chase=false, facing=0, stride=0, disposed=false
 const eye=new V()
 if(gameHost){
  const model=gameHost.model
- scene.add(model)
+ scene.add(model,gameHost.peers)
  chase=!gameHost.first
  document.getElementById('desk').textContent='Click or use WASD to walk · Drag to look'
  document.getElementById('mobile').textContent='Tap to walk · Swipe to look'
@@ -286,11 +318,11 @@ function renderVisit(p,forward,side,travel){
  const model=gameHost.model, human=model.userData.kind==='swimmer'
  if(model.visible!==chase || travel>0)r.shadowMap.needsUpdate=true
  model.visible=chase
- if(!chase){r.render(scene,cam);return}
  if(forward||side)facing=Math.atan2(side,forward)
  stride+=travel*5.4
  model.rotation.set(0,yaw+pi/2-facing,human?pi/2:0,'YZX')
  model.position.set(p.x,roadHeight+(human?1.2:.12),p.z)
+ if(!chase){r.render(scene,cam);return}
  gameHost.pose(stride,travel>.0001)
  eye.copy(p)
  const tilt=Math.max(-1.1,Math.min(.12,pitch-.17))
@@ -301,18 +333,27 @@ function renderVisit(p,forward,side,travel){
 }
 function frame(ms){
  if(disposed)return
+ if(pendingTiles.size){
+   const end=performance.now()+4
+   for(const t of pendingTiles){
+     pendingTiles.delete(t);buildTile(t)
+     if(performance.now()>=end)break
+   }
+ }
  const startDistance=walked
- let dt=Math.min(.55,(ms-last)/1000||0);last=ms
- if(!guide.open){
+ let dt=Math.min(.12,(ms-last)/1000||0);last=ms
+ if(!guide.open&&!gameHost?.menuOpen){
  let k=c=>keys[c]||0,F=dy+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown'),D=dx+k('KeyD')-k('KeyA')
  if(F||D)goal=null
- let v=dt*1.4*mult/Math.max(1,Math.hypot(F,D))
+ if(F||D||goal)spawnCheck=false
+ else separateSpawn()
+ let speedMps=1.4*mult
  if(goal){
    const x=goal.x-cam.position.x,z=goal.z-cam.position.z,d=Math.hypot(x,z)
    if(d<.25)goal=null
    else{
      D=(C(yaw)*x-S(yaw)*z)/d;F=(-S(yaw)*x-C(yaw)*z)/d
-     v=Math.min(v,d)
+     speedMps=Math.min(speedMps,d/Math.max(dt,.001))
      goal.stuck=d>=(goal.last??Infinity)-.0001?goal.stuck+dt:0
      goal.last=d
      if(goal.stuck>.42)goal=null
@@ -320,21 +361,29 @@ function frame(ms){
  }
  yaw+=dt*1.8*(k('ArrowLeft')-k('ArrowRight'));pitch=Math.max(-1.25,Math.min(1.25,pitch))
  let p=cam.position
- if(F||D){
- let steps=Math.ceil(dt*mult*1.4/.18)||1;v/=steps;for(let step=0;step<steps;step++){
- tips.style.opacity=0
- let x=p.x+v*(C(yaw)*D-S(yaw)*F),z=p.z-v*(S(yaw)*D+C(yaw)*F),n=nearest(x,z,roadHeight)
- if(x>164&&x<224&&z>169&&z<284&&(inside(x,z,data.forecourt)||inside(x,z,data.plaza[1]))&&!inside(x,z,data.garden))n={s:n.s,X:x,Z:z,d:0}
- if(x>165&&x<187&&z>210&&z<270&&data.booths.some(p=>inside(x,z,p))||Math.hypot(x-214.7,z-246.6)<1.15||inside(x,z,data.garden)){n={...n,X:p.x,Z:p.z,d:0};x=p.x;z=p.z}
- let f=Math.min(1,(n.s.width/2-.22)/(n.d||1))
- x=n.X+(x-n.X)*f;z=n.Z+(z-n.Z)*f
- let dist=Math.hypot(x-p.x,z-p.z)
- if(dist<dt*1.4*mult/steps+.01){walked+=dist;roadHeight=n.s.bridge?n.Y:H(x,z);p.set(x,roadHeight+1.65,z);current=n.s}
- }refresh()}
+ EarthMotion.steer(walker,C(yaw)*D-S(yaw)*F,-S(yaw)*D-C(yaw)*F,speedMps,dt)
+ const travel=Math.hypot(walker.vx,walker.vy)*dt
+ if(travel>.0001){
+   tips.style.opacity=0
+   walker.x=p.x;walker.y=p.z;walker.gh=roadHeight;walker.surface=current
+   const steps=Math.ceil(travel/.18)
+   for(let i=0;i<steps;i++){
+     const d=EarthMotion.step(walker,dt/steps,trailSurface,travel/steps,.5)
+     walked+=d
+     if(!d)break
+   }
+   current=walker.surface;roadHeight=walker.gh
+   p.set(walker.x,roadHeight+1.65,walker.y);refresh()
+ }
  cam.rotation.set(pitch,yaw,0,'YXZ');sky.position.copy(p);shadeClock.value=ms*.001;moving.forEach(fn=>fn(ms*.001))
+ if(gameHost){
+   if(F||D)facing=Math.atan2(D,F)
+   nearby=gameHost.sync(dt,ms/1000,p.x,p.z,roadHeight,facing-yaw-pi/2)
+ }
  if(ms-mapTime>120){mapTime=ms;updateUI()}
  if(gameHost)renderVisit(p,F,D,walked-startDistance)
  else r.render(scene,cam)}
+ else if(gameHost)gameHost.sync(dt,ms/1000,cam.position.x,cam.position.z,roadHeight,facing-yaw-pi/2)
  requestAnimationFrame(frame)}
 async function init(){
  let [d,b]=await Promise.all([fetch('map.json').then(v=>v.json()),fetch('ground.bin').then(v=>v.arrayBuffer()),mapImage.decode(),surface.decode(),materials()])
@@ -355,7 +404,7 @@ async function init(){
  })
  if(disposed)return
  jump(gameHost?.stop||0);loading.hidden=true;requestAnimationFrame(frame)
- gameHost?.ready()}
+ if(gameHost){gameHost.jump=jump;gameHost.ready()}}
 init().catch(e=>{loading.textContent='Unable to load the terrain. Refresh to retry.';console.error(e)})
 function makeRenderer(){
 let canvas=document.createElement('canvas')

@@ -99,6 +99,7 @@ async function materials(){
  await Promise.all(['sky','concrete_floor_02','bark_willow_02'].map(async key=>{
  let im=new Image();im.src=key+'.jpg';await im.decode()
  let tex=new T.Texture(im);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.needsUpdate=true
+ if(!cpu){surfaces[key]={tex};return}
  let c=document.createElement('canvas');c.width=im.width;c.height=im.height
  let a=c.getContext('2d');a.drawImage(im,0,0)
  surfaces[key]={tex,pix:new Uint32Array(a.getImageData(0,0,c.width,c.height).data.buffer)}

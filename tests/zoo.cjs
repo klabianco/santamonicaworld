@@ -13,7 +13,7 @@ function destinations(value) {
     if (tag === 'button') buttons.push(node);
     return node;
   }};
-  run.runInNewContext({ document, ocean: {}, BOOTH: {}, PHONE_BOOTHS: [], BOOTH_CITIES: {},
+  run.runInNewContext({ document, zooVisit:null, previewTrip() {}, ocean: {}, BOOTH: {}, PHONE_BOOTHS: [], BOOTH_CITIES: {},
     $: () => ({ value, appendChild() {} }), cityOf: () => '', landST: () => [0,0],
     enterZoo: (stop = 0) => trips.push(stop) });
   buttons.forEach(button => button.onclick());

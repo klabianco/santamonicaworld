@@ -56,6 +56,78 @@ export async function prepare(steps, frame = nextFrame, now = performance.now.bi
   }
 }
 
+// A replacement house can contain several thousand fresh mesh buffers.
+// Compile its materials first, then upload small batches into one offscreen
+// pixel. The live scene and the player's camera keep rendering in between.
+export async function warmHome(THREE, renderer, root, world, camera) {
+  if (!renderer.compileAsync || renderer.xr?.isPresenting) return;
+  const scene = new THREE.Scene(), view = new THREE.PerspectiveCamera(60,1,.1,1);
+  scene.matrixWorldAutoUpdate = false;
+  scene.fog = world.fog;
+  scene.environment = world.environment;
+  view.layers.mask = camera.layers.mask;
+  view.position.z = -30;
+
+  // Borrow the active light configuration without reparenting the lights.
+  world.traverseVisible(o => { if (o.isLight) scene.children.push(o); });
+  const lights = scene.children.length;
+  const materials = new Map(), meshes = [];
+  root.traverse(o => {
+    if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !Array.isArray(o.material)) {
+      meshes.push(o);
+      materials.set(o.material,o);
+    }
+  });
+  const target = new THREE.WebGLRenderTarget(1,1,{depthBuffer:false});
+  // Restore shared renderer state before the next frame, including when
+  // compilation returns a promise or drawing fails mid-update.
+  function offscreen(draw) {
+    const previous = renderer.getRenderTarget(), shadows = renderer.shadowMap;
+    const auto = shadows.autoUpdate, update = shadows.needsUpdate;
+    try {
+      shadows.autoUpdate = shadows.needsUpdate = false;
+      renderer.setRenderTarget(target);
+      return draw();
+    } finally {
+      shadows.autoUpdate = auto;
+      shadows.needsUpdate = update;
+      renderer.setRenderTarget(previous);
+    }
+  }
+  function* upload() {
+    // Plain mesh stand-ins avoid triggering mirrors or interactive callbacks.
+    const batch = 40, pool = [];
+    for (let i=0; i<meshes.length; i+=batch) {
+      for (let j=0; j<batch && i+j<meshes.length; j++) {
+        const {geometry, material} = meshes[i+j];
+        if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+        const proxy = pool[j] ??= new THREE.Mesh(geometry,material);
+        proxy.frustumCulled = false;
+        proxy.geometry = geometry;
+        proxy.material = material;
+        scene.children.push(proxy);
+      }
+      offscreen(() => renderer.render(scene,view));
+      scene.children.length = lights;
+      yield;
+    }
+  }
+  let timeout;
+  try {
+    scene.children.push(...materials.values());
+    const compiled = offscreen(() => renderer.compileAsync(scene,view));
+    const ready = await Promise.race([
+      compiled.then(() => true),
+      new Promise(resolve => { timeout = setTimeout(() => resolve(false),1500); })
+    ]);
+    scene.children.length = lights;
+    if (ready) await prepare(upload());
+  } finally {
+    clearTimeout(timeout);
+    target.dispose();
+  }
+}
+
 export function stageStyles(tag) {
   const old = document.querySelector('link[rel="stylesheet"][href*="css/main.css"]');
   const link = old.cloneNode(false);

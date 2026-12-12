@@ -36,7 +36,7 @@ run(part('function inPoly(')+part('const smooth =')+part('const placeLocal =')+
     part('const wallCache =','function placeName(')+
     part('const roomXY =')+part('const roomDW =')+
     part('function packRoomAt(','function packRoomAtWorld(')+
-    part('const MV_STAIR =','function anyRoomAt(')+
+    part('function packRoomH(','function anyRoomAt(')+
     part('const MV_HOME =','// Mission Viejo builder moved')+
     part('const ROADW_P =')+part('const roadW =')+
     part('function steepStop(','function walkStep(')+
@@ -46,7 +46,7 @@ run(part('function inPoly(')+part('const smooth =')+part('const placeLocal =')+
     'function setup(){'+part('  pk.cells = new Map(); pk.blds = [];','/* ---------- Portable Walk-In')+
     'setup();\n'+part('  { const asph = [], stone = []','    const add = (arr, m, withUv = false)')+
     'pk.pavement=[asph,stone].map(list=>indexPavement(new Float32Array(list)));}\n'+
-    'Object.assign(this,{roomXY,roomDW,MV_HOME,MV_STAIR,MV_DINE});');
+    'Object.assign(this,{roomXY,roomDW,MV_HOME});');
 const room=ctx.MV_HOME.room,root=new THREE.Group();
 const api={...ctx,MVCamera,TAU:2*Math.PI,mulberry:()=>()=>.5,addSeat(){},
   std:color=>new THREE.MeshStandardMaterial({color}),
@@ -101,7 +101,8 @@ for(const fps of [30,60,120]) for(const run of [false,true]){
   // Direct arrival, teleport offset and resuming on the apron.
   for(const start of [-1.2,0,.58,-2.4-d0]){
     const [d,w]=walk(point(start),ang,fps,run,3-d0-start);
-    assert.ok(d>2.35 && w>1.7 && w<2.61,label+' into the foyer, stopped at '+[d,w]);
+    assert.ok(d>1.28 && d<1.56 && w>1.7 && w<2.61,label+' should stop at the locked door, stopped at '+[d,w]);
+    assert.equal(room.actions.select(d,w,1,ang)?.id,'front-door');
   }
   const [back]=walk(fromRoom(1,2.15),ang+Math.PI,fps,run,12);
   assert.ok(back< -8 && back> -10.1,label+' return to the opposite hedge, stopped at '+back);

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {releaseWatcher,prepare,versioned,detailLayers,overlayCells,disposeLayer} from '../js/live-world.js';
+import {releaseWatcher,prepare,versioned,detailLayers,overlayCells,disposeLayer,warmHome} from '../js/live-world.js';
 import {details} from '../js/world-details.js';
 import {createRequire} from 'node:module';
 const THREE=createRequire(import.meta.url)('../wild-walk/three.js');
@@ -63,4 +63,49 @@ scene.stage(details)();
 assert.equal(street.children.length,0);
 assert.equal(destroyed,1);
 assert.equal(updated.children[0],lamp);
+// Staged graphics must not take ownership of the current view, even if a
+// device loses its graphics context while staging.
+{
+  const world=new THREE.Scene(), light=new THREE.PointLight(), draft=new THREE.Group();
+  world.add(light);
+  const material=new THREE.MeshBasicMaterial(), camera=new THREE.PerspectiveCamera();
+  for(let i=0;i<83;i++) draft.add(new THREE.Mesh(new THREE.BoxGeometry(),material));
+  const current={}, uploads=[], seen=new Set();
+  let target=current, disposed=0;
+  const renderer={
+    shadowMap:{autoUpdate:true,needsUpdate:true},
+    getRenderTarget:()=>target, setRenderTarget:t=>{target=t;},
+    async compileAsync(scene){
+      assert.deepEqual(scene.children,[light,draft.children.at(-1)]);
+      target.addEventListener('dispose',()=>disposed++);
+      await Promise.resolve();
+      assert.equal(target,current);
+    },
+    render(scene){
+      assert.notEqual(target,current);
+      assert.equal(this.shadowMap.autoUpdate,false);
+      assert.equal(this.shadowMap.needsUpdate,false);
+      uploads.push(scene.children.length-1);
+      for (const o of scene.children.slice(1)){
+        assert.notEqual(o.parent,draft);
+        seen.add(o.geometry);
+      }
+    }
+  };
+  const warm=()=>warmHome(THREE,renderer,draft,world,camera);
+  const frame=globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame=fn=>setImmediate(fn);
+  try {
+    await warm();
+    assert.deepEqual(uploads,[40,40,3]);
+    assert.equal(seen.size,83);
+    renderer.render=()=>{throw Error('lost context');};
+    await assert.rejects(warm(),/lost context/);
+    assert.equal(disposed,2);
+    assert.deepEqual(renderer.shadowMap,{autoUpdate:true,needsUpdate:true});
+    assert.equal(target,current);
+    assert.equal(light.parent,world);
+    assert.ok(draft.children.every(child=>child.parent===draft));
+  } finally { globalThis.requestAnimationFrame=frame; }
+}
 console.log('Verified release retries, backgrounding, frame slicing, prop replacement and independent detail updates');

@@ -33,7 +33,7 @@
 <link rel="modulepreload" href="./data/smd.js">
 <link rel="modulepreload" href="./js/buildings/registry.js">
 <script defer src="./js/earth-motion.js?v=4"></script>
-<script defer src="./js/mv-camera.js?v=3"></script>
+<script defer src="./js/mv-camera.js?v=4"></script>
 
 <div id="loading" class="loading" role="status" aria-live="polite"><div class="ld-in">
   <h1 class="name">Earth<em>skip</em></h1>
@@ -514,7 +514,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 <script type="module">
 import { details } from './js/world-details.js?v=2';
-import { detailLayers, watchWorld, versioned, prepare, nextFrame, stageStyles, overlayCells, disposeLayer } from './js/live-world.js?v=1';
+import { detailLayers, watchWorld, versioned, prepare, nextFrame, stageStyles, overlayCells, disposeLayer, warmHome } from './js/live-world.js?v=2';
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -756,7 +756,10 @@ addEventListener('keydown', e => { if (zooVisit) return; if (e.target && e.targe
   if (k === 't' && !e.repeat) talkToFriend();
   if (k === 'z' && !e.repeat) goToSleep();
   if (k === 'r' && !e.repeat) startClimb();
-  if (k === 'g' && !e.repeat){ if (!$('buyBtn').hidden) doPlace(); else grabItem(); }
+  if (k === 'g' && !e.repeat){
+    if (!$('buyBtn').hidden){ e.preventDefault(); doPlace(); }
+    else grabItem();
+  }
   if (k === 'u' && !e.repeat){ if (!$('krakenBtn').hidden) useOnKraken(); else if (!$('casinoBtn').hidden) casinoAct(); else if (!$('treatBtn').hidden) useTreat(); else useItem(); }
   if (k === 'v' && !e.repeat && mode === 'ocean' && !paused) boatsButton();
   if (k === 'm' && !e.repeat && mode === 'ocean'){ if ($('mapPanel').hidden) openMap(); else closeMap(); }
@@ -3777,7 +3780,10 @@ const SEATS = new Map();
 function addSeat(x, z, q){ const st = { x, z, y: q.y, rel: q.rel ?? .47, f: q.f || null, a: q.a || null, len: q.len || 0, order: q.order || null }, k = Math.floor(x/10) + ',' + Math.floor(z/10); (SEATS.get(k) || SEATS.set(k, []).get(k)).push(st); return st; }
 function addSeatST(s, t, y, fs, ft, len = 0, as = 0, at = 0, order = null){ const [x, z] = landXY(s, t), dir = (ds, dt) => { if (!ds && !dt) return null; const [x2, z2] = landXY(s + ds, t + dt), L = Math.hypot(x2 - x, z2 - z) || 1; return [(x2 - x)/L, (z2 - z)/L]; };   // (a seat given in land terms: s across, t along)
   return addSeat(x*U, z*U, { y, f: dir(fs, ft), a: dir(as, at), len, order }); }   // (order: at a restaurant table you can order from your seat)
-function seatNear(o){ if (!o || !o.onLand || o.car || o.bike || o.sleeping || o.sitting != null || o.workout || heldItem || !Number.isFinite(o.gh)) return null; const x = o.x*U, z = o.y*U; let best = null, bd = 1.05;
+function seatNear(o){
+  if (o && MV_HOME.room?.homeGroup?.entry?.locked && MV_HOME.pk.place===placeAtX(o.x*U) &&
+      packRoomAtWorld(o.x*U,o.y*U,true)===MV_HOME.room) return null;
+  if (!o || !o.onLand || o.car || o.bike || o.sleeping || o.sitting != null || o.workout || heldItem || !Number.isFinite(o.gh)) return null; const x = o.x*U, z = o.y*U; let best = null, bd = 1.05;
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const st of SEATS.get((Math.floor(x/10) + i) + ',' + (Math.floor(z/10) + j)) || []){ let px = st.x, pz = st.z;
     if (st.len && st.a){ const k = clamp((x - st.x)*st.a[0] + (z - st.z)*st.a[1], -st.len/2 + .3, st.len/2 - .3); px += st.a[0]*k; pz += st.a[1]*k; }
     const d = Math.hypot(x - px, z - pz), sy = st.y ?? (o.gh + st.rel); if (d < bd && Math.abs(sy - .45 - o.gh) < .5){ bd = d; best = { st, px, pz, sy }; } }
@@ -6047,7 +6053,7 @@ const PLACES = [
   { id: 'hb', name: 'Huntington Beach', where: 'Huntington Beach, California · Surf City USA', X: SF.X + 75000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6575, lon0: -118.0, kx: 92659, ky: 110940 }, style: '',   // (first version: the raw map pack from tools/place/build_pack.py, buildings at their real heights)
     packs: [ { id: 'pier', file: 'places/hb.json', name: 'the pier', box: [-464, -555, 464, 555], booth: [-111, -100], more: 'on Pacific Coast Highway at the foot of the pier, by Main Street' } ] },
   { id: 'mv', name: 'Mission Viejo', where: 'Finisterra on the Lake · Mission Viejo, CA', X: SF.X + 90000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6262, lon0: -117.6455, kx: 92693, ky: 110940 }, style: 'mv',
-    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv-home.js?v=8', name: '27826 Finisterra', box: [-510, -411, 510, 422], ...finisterraPlacement(), more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
+    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv-home.js?v=10', name: '27826 Finisterra', box: [-510, -411, 510, 422], ...finisterraPlacement(), more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
   { id: 'paris', name: 'Paris', where: 'Eiffel Tower & Champ de Mars · Paris, France', X: SF.X + 105000, Z: 0, span: [-1500, 1500], frame: { lat0: 48.8575, lon0: 2.295, kx: 73241, ky: 110940 }, style: '',
     packs: [ { id: 'eiffel', file: 'places/paris.json', code: 'places/paris.js', name: 'Eiffel Tower', box: [-623, -555, 623, 555], booth: [129.0, -72.7], ang: -2.361, more: 'on the Champ de Mars facing the Eiffel Tower' } ] },
   { id: 'mv_christmas', name: 'Mission Viejo Christmas Lights', where: 'Top 8 Contest Houses · Mission Viejo, CA', X: SF.X + 120000, Z: 0, span: [-1500, 3500], frame: { lat0: 33.6007, lon0: -117.663, kx: 92720, ky: 110940 }, style: 'mv',
@@ -6300,7 +6306,28 @@ function placeName(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt
 /* A place can keep its own hand-built code in its own file (pk.code: 'places/<id>.js', an ES module), so two places can be built
    at the same time without touching the same lines of this file. The module exports build(pk, g, W3, api) and, if it moves,
    step(dt, api). api hands it three.js and the shared helpers; see PLACE_API. It loads only when someone travels there. */
-const PLACE_API = { THREE, MVCamera:globalThis.MVCamera, std, canvasTex, labelTex, shrinkCanvas, bakeByMat, mergeGeometries, mulberry, clamp, lerp, TAU, segD: (...a) => segD(...a), roadW: r => roadW(r), packGround: (pk, x, y) => packGround(pk, x, y), placeTexture: k => placeTexture(k), packMask: (pk, x, y) => packMask(pk, x, y), packE: (pk, x, y) => packE(pk, x, y), packBld: (pk, x, y) => packBld(pk, x, y), addPackSolid: (...a) => addPackSolid(...a), addPackOBB: (...a) => addPackOBB(...a), addPackDynSolid: (...a) => addPackDynSolid(...a), resolveCircleVsSolid: (...a) => resolveCircleVsSolid(...a), syncNoAOLayers: r => syncNoAOLayers(r), inPoly: (p, x, y) => inPoly(p, x, y), addSeat: (...a) => addSeat(...a), makeCarModel: (...a) => makeCarModel(...a), get MAXANI(){ return MAXANI; }, get MQ(){ return MQ; }, get MQ_STAIR(){ return MQ_STAIR; }, get MQ_DESK(){ return MQ_DESK; }, mqXY: (...a) => mqXY(...a), mqAB: (...a) => mqAB(...a), mqIn: (...a) => mqIn(...a), mqTowerH: (...a) => mqTowerH(...a), mqDeskHole: (...a) => mqDeskHole(...a), mqTG: (...a) => mqTG(...a), mqTY: (...a) => mqTY(...a), mqTRect: (...a) => mqTRect(...a), mqTBlk: (...a) => mqTBlk(...a), mqTSign: (...a) => mqTSign(...a), mqLoungeT: (...a) => mqLoungeT(...a), mqLoungeB: (...a) => mqLoungeB(...a), get SOMA_PEOPLE(){ return SOMA_PEOPLE; }, get YBG_TERR(){ return YBG_TERR; }, ybgZT: (...a) => ybgZT(...a), pitStair: (...a) => pitStair(...a), get MV_HOME(){ return MV_HOME; }, get MV_STAIR(){ return MV_STAIR; }, get MV_DINE(){ return MV_DINE; }, get GTRAM(){ return GTRAM; }, get GETTY_KINETIC(){ return GETTY_KINETIC; }, gtramStep: dt => gtramStep(dt), get MATTER(){ return MATTER; }, mtAt: (...a) => mtAt(...a), mtDofT: (...a) => mtDofT(...a), mtClear: (...a) => mtClear(...a), placeSled: (...a) => placeSled(...a), matterStep: dt => matterStep(dt), banner, sfx,
+const PLACE_API = { THREE, MVCamera:globalThis.MVCamera, std, canvasTex, labelTex, shrinkCanvas, bakeByMat, mergeGeometries, mulberry, clamp, lerp, TAU, segD: (...a) => segD(...a), roadW: r => roadW(r), packGround: (pk, x, y) => packGround(pk, x, y), placeTexture: k => placeTexture(k), packMask: (pk, x, y) => packMask(pk, x, y), packE: (pk, x, y) => packE(pk, x, y), packBld: (pk, x, y) => packBld(pk, x, y), addPackSolid: (...a) => addPackSolid(...a), addPackOBB: (...a) => addPackOBB(...a), addPackDynSolid: (...a) => addPackDynSolid(...a), resolveCircleVsSolid: (...a) => resolveCircleVsSolid(...a), syncNoAOLayers: r => syncNoAOLayers(r), inPoly: (p, x, y) => inPoly(p, x, y), addSeat: (...a) => addSeat(...a), makeCarModel: (...a) => makeCarModel(...a), get MAXANI(){ return MAXANI; }, get MQ(){ return MQ; }, get MQ_STAIR(){ return MQ_STAIR; }, get MQ_DESK(){ return MQ_DESK; }, mqXY: (...a) => mqXY(...a), mqAB: (...a) => mqAB(...a), mqIn: (...a) => mqIn(...a), mqTowerH: (...a) => mqTowerH(...a), mqDeskHole: (...a) => mqDeskHole(...a), mqTG: (...a) => mqTG(...a), mqTY: (...a) => mqTY(...a), mqTRect: (...a) => mqTRect(...a), mqTBlk: (...a) => mqTBlk(...a), mqTSign: (...a) => mqTSign(...a), mqLoungeT: (...a) => mqLoungeT(...a), mqLoungeB: (...a) => mqLoungeB(...a), get SOMA_PEOPLE(){ return SOMA_PEOPLE; }, get YBG_TERR(){ return YBG_TERR; }, ybgZT: (...a) => ybgZT(...a), pitStair: (...a) => pitStair(...a), get MV_HOME(){ return MV_HOME; }, get GTRAM(){ return GTRAM; }, get GETTY_KINETIC(){ return GETTY_KINETIC; }, gtramStep: dt => gtramStep(dt), get MATTER(){ return MATTER; }, mtAt: (...a) => mtAt(...a), mtDofT: (...a) => mtDofT(...a), mtClear: (...a) => mtClear(...a), placeSled: (...a) => placeSled(...a), matterStep: dt => matterStep(dt), banner, sfx,
+  // A front-door visit is specific to this swimmer in this tab.
+  homePlayer:()=>save,
+  pauseForDoor(){
+    const before=paused;
+    paused=true;
+    for (const key in keys) keys[key]=false;
+    diveBtnHeld=ptr.down=stick.active=false;
+    stick.x=stick.y=0;
+    if(ocean){ocean.vx=ocean.vy=0;ocean.tapGoal=null;}
+    return ()=>{paused=before;graceAfterPause();};
+  },
+  registerHomeSeat(pk,...args){
+    if(pk.live) pk.live.seats.push(addSeat(...args));
+  },
+  async warmInterior(root){
+    if(!LOWMEM) try { await warmHome(THREE,renderer,root,oceanScene,camera); }
+    catch(e){ console.warn('Home will render on entry',e); }
+  },
+  retireHome(group){
+    nextFrame().then(nextFrame).then(()=>prepare(disposeLayer(group,new Set(Object.values(placeTex)))));
+  },
   // A first-person camera hides the body in the main view only. Synchronize
   // the articulated figure at its actual position for a mirror pass.
   withAvatar(draw){
@@ -6451,20 +6478,13 @@ function packRoomAtWorld(wx, wz, inside){
   const pk = packAtWorld(wx, wz); if (!pk?.roomCells) return null;
   const [x, y] = placeLocal(pk.place, wx, wz); return packRoomAt(pk, x, y, inside);
 }
-// Finisterra #96's stair (item 8, 2026-12-05; FINDINGS "The stair"): 15 risers of y2/15 (counted: t069 puts the sock on tread 4, t128 shows 11 more
-// risers to the top), first riser at local d 3.0 (t069 camera solve +-0.15), 14 treads of 0.254 (1978 code minimum, GUESS +-0.02), 36.5 inches wide
-// between the left wall and stair guard.
-const MV_STAIR = { d0: 3.0, run: .254, n: 15, w0: .22, w1: .22+36.5*.0254 };
-// Finisterra #96's dining room (item 9, 2026-12-05; FINDINGS "The dining room"): local d 6.56 (the vault's end, = the stair top) to the back
-// wall at 10.21, u 0.26 (party wall) to the right wall at 3.62, flat ceiling 2.49 above the main floor.
-const MV_DINE = { d0: 6.56, d1: 10.21, u0: .26, u1: 3.62, ceil: 2.49 }; MV_STAIR.d1 = MV_STAIR.d0 + (MV_STAIR.n - 1)*MV_STAIR.run;
 function packRoomH(r, x, y){
   const [d, w] = roomDW(r, x, y);
   if (r.mv2Story){
     // Interpolate tread heights only inside the flight. Keep the rail, wall and landing
     // in the collision maps even when the active floor changes partway up the stairs.
-    const S = MV_STAIR;
-    if (d >= S.d0 - S.run && d <= S.d1 && w >= S.w0 + .2 && w <= S.w1 - .17)
+    const S = r.homeGroup?.entry?.plan?.stair;
+    if (S && d >= S.d0 - S.run && d <= S.d1 && w >= S.w0 + .2 && w <= S.w1 - .17)
       return r.floor + (d - S.d0 + S.run)/(S.d1 - S.d0 + S.run)*r.y2;
     const upper = walkRef > r.floor + 1.9, grid = upper ? r.grid2 : r.grid;
     const floor = upper ? r.floor + r.y2 : r.floor - .12*clamp((-1.4 - d)/.6, 0, 1);
@@ -18486,14 +18506,18 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
   }
   if (bounds?.length && camMode === 'chase' && footCamera() && !PLACE_API._camOverride){
     const room = pRoom || jumpRoom;
-    const [d,w] = roomDW(room,...placeLocal(room.pk.place,px,pz)), S = MV_STAIR;
+    const [d,w] = roomDW(room,...placeLocal(room.pk.place,px,pz));
+    const entry = room.homeGroup?.entry, S = entry?.plan?.stair;
     // Look toward the next treads, especially on descent. Blend at each landing
     // and taper off when turning sideways or deliberately aiming up/down.
     const along = fx*room.nx - fz*room.ny;
-    const flight = w < S.w1 && w > S.w0 && d < S.d1+.55 && d > S.d0-.55
+    const flight = S && w < S.w1 && w > S.w0 && d < S.d1+.55 && d > S.d0-.55
       ? smooth(S.d0-.55,S.d0+.35,d)*(1-smooth(S.d1-.35,S.d1+.55,d)) : 0;
     const slope = -along*(along<0 ? .57 : .32)*flight*(1-smooth(.1,.72,Math.abs(camPitch-.14)));
-    MVCamera.solve(mvCam,bounds,px,eyeY,pz,camHead,camPitch,cz,dt,resetArm,slope);
+    // Looking at a closed door, keep the handle in view even at the threshold.
+    const porch = entry?.locked && Math.abs(w-room.door)<1.05
+      ? smooth(.35,1.3,d)*smooth(.45,.95,along)*Math.min(1,cz) : 0;
+    MVCamera.solve(mvCam,bounds,px,eyeY,pz,camHead,camPitch,cz,dt,resetArm,slope,porch);
     mvCam.active = true;
     camPos.set(mvCam.x,mvCam.y,mvCam.z);
     camLook.set(mvCam.tx,mvCam.ty,mvCam.tz);
@@ -18618,7 +18642,7 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
     } else camPull = 1;
     const gh = walkH(_tp.x/U, _tp.z/U) + .55; if (_tp.y < gh) _tp.y = gh;
     const rr = pRoom;
-    if (rr){ const lv = rr.lvs && rr.lvs[jrCeilLv(rr, ocean.gh ?? rr.floor, ...landST(_tp.x/U, _tp.z/U))], cy = rr.mv2Story ? (walkRef > rr.floor + 1.9 ? rr.floor + rr.y2 + MV_DINE.ceil - .17 : Math.max(py + 1.45, rr.floor + rr.y2 - .18)) : lv ? lv.y + lv.ceil - .25 : downIn(ocean) ? rr.down.yB + 3.9 : rr.floor + (rr.ceil || 3.5) - .25; if (_tp.y > cy) _tp.y = cy; }
+    if (rr){ const lv = rr.lvs && rr.lvs[jrCeilLv(rr, ocean.gh ?? rr.floor, ...landST(_tp.x/U, _tp.z/U))], cy = rr.mv2Story ? (walkRef > rr.floor + 1.9 ? rr.floor + rr.y2 + (rr.homeGroup?.entry?.plan?.dining.ceil ?? rr.y2) - .17 : Math.max(py + 1.45, rr.floor + rr.y2 - .18)) : lv ? lv.y + lv.ceil - .25 : downIn(ocean) ? rr.down.yB + 3.9 : rr.floor + (rr.ceil || 3.5) - .25; if (_tp.y > cy) _tp.y = cy; }
     if (kind === 'ocean' && ocean?.onLand && CAYTON.floor && (ocean.gh ?? 0) > CAYTON.floor - 1.5 && (() => { const [s2, t2] = landST(ocean.x, ocean.y), B = CAYTON.box; return s2 > B[0] && s2 < B[1] && t2 > B[2] && t2 < B[3]; })()){ const cy = CAYTON.floor + CAYTON.H - .6; if (_tp.y > cy) _tp.y = cy; }   // (in the Cayton: under its skylights)
     if (kind === 'ocean' && ocean?.onLand && SMP.lv && (ocean.gh ?? 0) > SMP.lv[2] - 1.5){ const [s2, t2] = landST(ocean.x, ocean.y), n = smpPlaceName(s2, t2), cy = n === 'The Cheesecake Factory' ? SMP.lv[2] + 6.6 : n === 'Din Tai Fung' ? SMP.lv[2] + 4.2 : 0; if (cy && _tp.y > cy) _tp.y = cy; }   // (in the restaurants up on level 3: under the ceiling)
     if (kind === 'ocean' && ocean?.onLand && FAIR.hall.y && (ocean.gh ?? 0) > FAIR.hall.y - 1){ const [ps, pt] = landST(ocean.x, ocean.y), inRoom = pt < FAIR.hall.box[2], B = inRoom ? [FAIR.hall.room[0], FAIR.hall.room[1], FAIR.hall.balc[2] - 1.5, FAIR.hall.room[3]] : FAIR.hall.box; if (inFairHall(ps, pt)){ const [cs, ct] = landST(_tp.x/U, _tp.z/U), [nx, nz] = landXY(clamp(cs, B[0] + .3, B[1] - .3), clamp(ct, B[2] + .25, B[3] - .25)); _tp.x = nx*U; _tp.z = nz*U; _tp.y = Math.min(_tp.y, FAIR.hall.y + 2.4); } }   // (in the Ocean Tower's corridor: the camera stays in the hall)
@@ -19156,6 +19180,7 @@ setInterval(() => { if (mode === 'ocean' && account?.sid && !document.hidden) lo
 let swimmers = [], pendingClone = null, pendingNew = false;
 const newSwimmer = label => Object.assign(fresh(), { sid: newSid(), label });
 function playSwimmer(sv, hello){
+  MV_HOME.room?.actions?.lock?.();
   if (mpOn) mpLeave();   // your spot in the ocean is per swimmer
   const loc = readLocal();
   if (loc && loc.sid === sv.sid && (loc.lastPos?.at || 0) > (sv.lastPos?.at || 0)) sv = { ...sv, lastPos: loc.lastPos };
@@ -20412,6 +20437,7 @@ async function stageHome(pk,mod){
   api.liveStage = true;
   Object.defineProperty(api,'MV_HOME',{value:{...MV_HOME,room}});
   api.addSeat = (...args) => pending.push(args);
+  await mod.prepareVisit?.(api);
   await prepare(mod.build(pk,root,W3,api));
   if (!room.homeGroup || !room.grid || !room.grid2 || !room.cameraBounds?.length)
     throw new Error('Incomplete Finisterra scene');
@@ -20421,6 +20447,11 @@ async function stageHome(pk,mod){
   const solids = overlayCells(base,props);
   syncNoAOLayers(root);
   leanTree(root);
+  // Avoid keeping both versions on the GPU on memory-constrained devices.
+  if (!LOWMEM && PLACE_API.player?.placeId === pk.place.id) {
+    try { await warmHome(THREE,renderer,root,oceanScene,camera); }
+    catch (e) { console.warn('House graphics will load on first draw',e); }
+  }
   return {
     anchor: room.homeGroup,
     blocked: () => homeBlocked(pk,room,props),
@@ -20458,7 +20489,7 @@ async function applyWorld(tag,revision){
     let home;
     if (pk.loading) await pk.loading;
     if (mod && pk.live && pk.mod.fingerprint !== mod.fingerprint) home = await stageHome(pk,mod);
-    do { await nextFrame(); } while (document.hidden || home?.blocked());
+    do { await nextFrame(); } while (document.hidden || document.getElementById('homeDoor') || home?.blocked());
     const motion = globalThis.EarthMotion, cameraAPI = globalThis.MVCamera;
     try {
       const loaded = await Promise.allSettled([

@@ -1,93 +1,208 @@
-// Carry the release through the entire dependency graph, including fixtures.
-const revision=new URL(import.meta.url).searchParams.get('world') || 'fin21';
-const [scene,...fixtures]=await Promise.all(['mv','mv-music','mv-cooking','mv-water','mv-lighting','mv-office','mv-interior']
-  .map(name=>import('./'+name+'.js?world='+encodeURIComponent(revision))));
-const installers=fixtures.map(m=>m.install);
-export const fingerprint=[scene.build.source,scene.build,build,installActions,step,installFooting,...installers].join('\n');
+// The street and the porch are public. No indoor mesh or fixture module is
+// imported until this player opens the door.
+import {askAtDoor,currentVisit,enterHome,leaveHome,openRoom} from '../js/home-lock.js?v=1';
+import {prepare} from '../js/live-world.js?v=2';
+const revision='54ccfeedfaa78789663b18b10c1e0d2d2a1cc87beea51faea9eea118b4f38564';
+const tag=new URL(import.meta.url).searchParams.get('world') || revision;
+const scene=await import('./mv.js?world='+encodeURIComponent(tag));
+export const fingerprint=[revision,scene.build.source,prepareVisit,stage,makeDraft,finishDraft,installActions,step,installFooting].join('\n');
 
 export function build(pk,g,W3,api){
   const steps=scene.build(pk,g,W3,api);
-  if (api.liveStage) return steps;
-  const r=api.MV_HOME.room;
-  if (!r?.homeGroup) return;
+  if(api.liveStage) return stage(steps,api);
+  const room=api.MV_HOME.room;
+  if(!room?.homeGroup) return;
   installFooting(pk,api);
-  r.actions = installActions(r,api);
+  room.actions=installActions(room,api);
 }
 
-export function installActions(r,api){
-  const {THREE,std,canvasTex,banner,sfx:tone}=api, actions=[], rg=r.homeGroup;
-  const box=(parent,dx,dy,dz,x,y,z,material)=>{
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(dx,dy,dz),material);
-    mesh.position.set(x,y,z);
-    parent.add(mesh);
-    return mesh;
-  };
-  rg.updateWorldMatrix(true,false);
-  const add=a=>{
-    const above = a.level===2 ? r.y2 : 0;
-    const point = new THREE.Vector3(a.d, above + (a.h ?? 1), a.w).applyMatrix4(rg.matrixWorld);
-    actions.push({...a,point});
-  };
-  const frames=[];
-  const env={THREE,rg,r,y2:r.y2,add,box,std,tone,banner,canvasTex,give:api.homeFood,
-    stair:rg.userData.plan.stair,frame:fn=>frames.push(fn),withAvatar:api.withAvatar};
-  const first=rg.children.length;
-  for(const install of installers) install(env);
-  // These objects change independently of the static architecture.
-  for(const node of rg.children.slice(first)) node.traverse(obj=>{ obj.userData.noBatch=true; });
-
-  add({id:'story',level:2,d:rg.userData.plan.shelfFace-.01,w:4.21,h:1.32,reach:1.18,
-    label:()=> '📚 Read Goodnight, Pier', go:()=>api.homeRead('goodnight')});
-
-  // Player collision expands surfaces by shoulder width and treats the open
-  // shelving as solid. Use the actual partition and door bounds for reach.
-  const walls=r.cameraBounds.filter(b=>b.h>.9);
-  const eye=new THREE.Vector3();
-  function accessible(a,d,w,level){
-    if (level!==a.level || (a.available && !a.available())) return false;
-    const dx=a.d-d,dz=a.w-w;
-    if (dx*dx+dz*dz>a.reach*a.reach) return false;
-    eye.set(d,(level===2?r.y2:0)+1.45,w).applyMatrix4(rg.matrixWorld);
-    const p=a.point;
-    return api.MVCamera.trace(walls,eye.x,eye.y,eye.z,p.x-eye.x,p.y-eye.y,p.z-eye.z,0)===1;
+// A live revision can prepare a new interior if the same visit still holds
+// the key. Never transfer a grant through a player save or a room snapshot.
+export async function prepareVisit(api){
+  const key=currentVisit();
+  if (!key) return;
+  const upgrade=await openRoom(revision,null,key);
+  if (upgrade && currentVisit()===key) api.upgrade=upgrade;
+}
+function* stage(steps,api){
+  yield* steps;
+  const room=api.MV_HOME.room;
+  const upgrade=api.upgrade;
+  delete api.upgrade;
+  if(upgrade && upgrade.key===currentVisit() && room?.homeGroup){
+    const draft=makeDraft(room,api,upgrade.room);
+    yield* draft.steps;
+    if(upgrade.key===currentVisit()) room.homeGroup.entry.ready=draft;
   }
-  function select(d,w,level,heading,ray){
-    const fx=Math.cos(heading),fz=Math.sin(heading);
-    const fd=fx*r.nx-fz*r.ny,fw=fx*r.ux-fz*r.uy;
-    let best=null,score=Infinity;
-    for (const a of actions){
-      if(!accessible(a,d,w,level)) continue;
-      const dd=a.d-d,dw=a.w-w,len=Math.hypot(dd,dw);
-      const dot=(dd*fd+dw*fw)/Math.max(.001,len);
-      let cost;
-      if (ray){
-        const radius=a.radius??.21;
-        const offset=ray.distanceSqToPoint(a.point);
-        if(offset>radius*radius) continue;
-        cost=offset/(radius*radius);
-      } else {
-        if(dot<(a.minFacing ?? -.12) && len>.4) continue;
-        cost=len/a.reach-.68*dot;
+}
+
+function makeDraft(room,api,model){
+  const {THREE}=api, root=room.homeGroup, door=root.entry;
+  const group=new THREE.Group();
+  group.position.copy(root.position);
+  group.quaternion.copy(root.quaternion);
+  const [grid,grid2]=door.floors();
+  const data={...room,homeGroup:group,grid,grid2,actions:null};
+  const seats=door.balconySeats.slice();
+  const steps=model.furnish(data,group,api,(...args)=>seats.push(args),door.materials);
+  return {data,group,steps,seats,model};
+}
+
+function finishDraft(draft,root,api){
+  const {data,group,model}=draft;
+  data.cameraBounds=root.entry.openBounds.concat(api.MVCamera.build(api.THREE,group));
+  data.actions=model.installActions(data,api);
+  api.syncNoAOLayers?.(group);
+  group.position.set(0,0,0);
+  group.quaternion.identity();
+}
+
+export function installActions(original,api){
+  const {THREE}=api, root=original.homeGroup, door=root.entry, leaf=door.leaf;
+  const center=1.7+.9144/2, reach=1.97;
+  const point=new THREE.Vector3(1.59,.97,1.81);
+  root.localToWorld(point);
+  const inverse=root.matrixWorld.clone().invert();
+  const closed={angle:Math.PI/2,x:leaf.position.x,z:leaf.position.z};
+  const active=()=>original.pk?.rooms?.find(r=>r.homeGroup===root) || original;
+  let carried=door.ready ? currentVisit() : null;
+  let inside=null,owner=null,opening=0,busy=false;
+  function pose(){
+    const f=opening*opening*(3-2*opening), open=door.openPose;
+    leaf.rotation.y=closed.angle+(open.angle-closed.angle)*f;
+    leaf.position.x=closed.x+(open.x-closed.x)*f;
+    leaf.position.z=closed.z+(open.z-closed.z)*f;
+  }
+  function mount(draft,initial){
+    const room=active();
+    inside=draft;
+    owner=api.homePlayer?.();
+    root.add(draft.group);
+    door.plan=draft.group.userData.plan;
+    door.lid.visible=door.shade.visible=door.locked=false;
+    room.grid=draft.data.grid;
+    room.grid2=draft.data.grid2;
+    room.cameraBounds=draft.data.cameraBounds;
+    if(!door.seated){
+      for(const args of draft.seats){
+        if(initial || !api.registerHomeSeat) api.addSeat(...args);
+        else api.registerHomeSeat(room.pk,...args);
       }
-      if(cost<score){ score=cost; best=a; }
+      door.seated=true;
     }
-    return best;
+    opening=initial?1:0;
+    pose();
   }
-  let visiting=false;
-  function tick(dt,d,w,level){
-    if (!level && !visiting) return;
-    visiting=!!level;
-    for(const frame of frames) frame(dt,d,w,level);
-    for (const a of actions) if(a.tick) a.tick(dt,accessible(a,d,w,level));
+  function lock(){
+    if(!inside) return;
+    const room=active();
+    inside.data.actions.tick(0,0,0,0);
+    inside.group.visible=false;
+    root.remove(inside.group);
+    api.retireHome?.(inside.group);
+    inside=null;
+    owner=null;
+    leaveHome();
+    delete door.plan;
+    Object.assign(room,door.closed);
+    door.lid.visible=door.shade.visible=door.locked=true;
+    opening=0;
+    pose();
   }
-  // Read at commit time. The player can keep interacting while the replacement builds.
-  function snapshot(){
-    return new Map(actions.filter(a=>a.save).map(a=>[a.id,a.save()]));
+  if(door.ready && carried){
+    const ready=door.ready;
+    delete door.ready;
+    finishDraft(ready,root,api);
+    mount(ready,true);
   }
-  function restore(state){
-    for(const a of actions) if(state?.has(a.id)) a.restore?.(state.get(a.id));
+  function outside(d,w,level){
+    return level===1 && d<1.61 && Math.abs(w-center)<1.08 && Math.hypot(d-1.6,w-center)<reach;
   }
-  return {select,tick,snapshot,restore};
+  const button={
+    id:'front-door',point,
+    label:()=>inside?'🔒 Lock front door':'🔑 Unlock front door',
+    go(){
+      if (busy) return;
+      if (inside){
+        lock();
+        api.sfx?.(305,.065,'triangle',.045);
+        api.banner?.('Front door locked','');
+        return;
+      }
+      const prompt=()=>askAtDoor(api,async (password,valid)=>{
+        if (busy) return false;
+        busy=true;
+        try {
+          const result=await openRoom(revision,password);
+          if (!result || !valid()) return false;
+          const draft=makeDraft(active(),api,result.room);
+          await prepare(draft.steps);
+          if (!valid()) return false;
+          finishDraft(draft,root,api);
+          await api.warmInterior?.(draft.group);
+          if (!valid()) return false;
+          if (original.pk?.live && !original.pk.live.root.getObjectById(root.id))
+            throw Error('House changed during entry');
+          mount(draft,false);
+          enterHome(result.key);
+          api.sfx?.(605,.09,'triangle',.05);
+          return true;
+        } finally {busy=false;}
+      });
+      // Previous shells don't suppress the keypress that opened the dialog.
+      if(api.pauseForDoor) prompt(); else setTimeout(prompt,0);
+    }
+  };
+  const actions={
+    lock,
+    select(d,w,level,heading,ray){
+      if(outside(d,w,level)){
+        if(ray){
+          const local=ray.clone().applyMatrix4(inverse);
+          const t=(1.65-local.origin.x)/local.direction.x;
+          if(t>=0 && Number.isFinite(t)){
+            const hit=local.at(t,new THREE.Vector3());
+            if(Math.abs(hit.z-center)<.5 && hit.y>=0 && hit.y<=2.1) return button;
+          }
+        } else {
+          const forward=Math.cos(heading)*original.nx-Math.sin(heading)*original.ny;
+          if(forward>.3 || !inside && d>1.12) return button;
+        }
+      }
+      return inside?.data.actions.select(d,w,level,heading,ray) || null;
+    },
+    tick(dt,d,w,level){
+      if (!inside) return;
+      if (!currentVisit() || owner!==api.homePlayer?.() || !level) { lock(); return; }
+      opening=Math.min(1,opening+dt*2.2);
+      if (level===1 && d>1.54 && Math.abs(w-center)<.6) opening=1;
+      pose();
+      inside.data.actions.tick(dt,d,w,level);
+    },
+    snapshot:()=>inside?.data.actions.snapshot() || new Map(),
+    restore(state){
+      if(currentVisit()!==carried) throw Error('Door state changed during staging');
+      carried=null;
+      inside?.data.actions.restore(state);
+    }
+  };
+  return actions;
+}
+
+export function step(dt,api){
+  const {room:r,pk}=api.MV_HOME,p=api.player;
+  installFooting(pk,api);
+  if(!r?.actions || p?.paused) return;
+  if(p?.placeId!=='mv' || p.mode!=='ocean') return r.actions.tick(0,0,0,0);
+  const dx=p.x-r.ox,dy=p.y-r.oy,d=dx*r.nx+dy*r.ny,w=dx*r.ux+dy*r.uy;
+  r.actions.tick(dt,d,w,p.h>r.floor+1.9?2:1);
+  // Resume a saved indoor location on the porch when there is no key.
+  if(r.homeGroup.entry.locked && w>.15 && w<r.W-.15 && d<r.D && d>-.88 &&
+     (d>1.50 || (w>4 && d>.12) || p.h>r.floor+1.9)){
+    // Teleport samples the highest floor. Stay just beyond the upper bay
+    // so an old indoor save lands on pavement even in an older tab.
+    api.teleportLocal?.(pk.place,r.ox-r.nx*1.15+r.ux*2.15,r.oy-r.ny*1.15+r.uy*2.15,pk.ang);
+  }
 }
 
 // The rendered sidewalk has a vertical 11 cm face. A walking body bridges an
@@ -135,18 +250,4 @@ function installFooting(pk,api){
   }
   pk.pavement=[support];
   installedPack=pk;
-}
-
-export function step(dt,api){
-  // Running sessions keep their existing road meshes during live updates.
-  installFooting(api.MV_HOME.pk,api);
-  const r=api.MV_HOME.room,p=api.player;
-  if(!r?.actions || p?.paused) return;
-  // Older open tabs sample tread heights through the original shared object.
-  // Publish the narrower flight only after the staged scene becomes active.
-  const stair=r.homeGroup.userData.plan.stair;
-  if(api.MV_STAIR.w1!==stair.w1)api.MV_STAIR.w1=stair.w1;
-  if(p?.placeId!=='mv' || p.mode!=='ocean') return r.actions.tick(0,0,0,0);
-  const dx=p.x-r.ox,dy=p.y-r.oy;
-  r.actions.tick(dt,dx*r.nx+dy*r.ny,dx*r.ux+dy*r.uy,p.h>r.floor+1.9?2:1);
 }

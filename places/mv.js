@@ -1,6 +1,7 @@
 // Mission Viejo — Finisterra on the Lake (Lazy ES Module extracted from index.html)
 export function build(pk, g, W3, api) {
   const { THREE, std, canvasTex, placeTexture, packMask, packGround, packE, inPoly, lerp, mulberry, TAU, addSeat, MV_HOME, MV_STAIR, MV_DINE } = api;
+  const MV_KIT = { d0: MV_DINE.d1 + .14, d1: 14.12, front: 13.51, end: 12.70, pu0: 2.75, pu1: 3.30, tray: [10.75, 13.26, .95, 2.65] };
   const grp = new THREE.Group();
   const stucco = std(0xf2ede3, .88), stuccoShade = std(0xe4ddd0, .9), cedar = std(0x7a5638, .78), trimBr = std(0x5c4635, .78),
         tileMat = new THREE.MeshStandardMaterial({ map: placeTexture('mv_tile'), roughness: .78, side: THREE.DoubleSide }),
@@ -523,7 +524,7 @@ export function build(pk, g, W3, api) {
       for (const [a, b] of [[4.4, 6.2], [7.3, 9.1]]){
         B2(3.6, 3.8, a, b, y2 + 2.1, roofZ(3.6), stuccoSand);
         B(3.58, 3.66, a, a + .05, y2, y2 + 2.1, bronzeFrame); B(3.58, 3.66, b - .05, b, y2, y2 + 2.1, bronzeFrame); B(3.58, 3.66, a, b, y2 + 2.05, y2 + 2.1, bronzeFrame);
-        const m = (a + b)/2; B(3.62, 3.66, isHome ? m : a, b, y2, y2 + 2.05, isHome ? winGlassClear : winGlassExt);   // #96's sliders stand half open
+        const m = (a + b)/2; B2(3.62, 3.66, isHome ? m : a, b, y2, y2 + 2.05, isHome ? winGlassClear : winGlassExt, true);   // #96's sliders stand half open
       }
       // the roof: one tile plane from the eave (d 3.0; d 4.0 behind the bay box) to the ridge at d 8, the back slope to d 9.5, a short
       // stucco step down to the flat roof, which runs back to the uphill row
@@ -570,6 +571,27 @@ export function build(pk, g, W3, api) {
       }
     }, true);
     const inGranite = new THREE.MeshStandardMaterial({ map: graniteTex, roughness: .22, emissive: 0x443e35, emissiveIntensity: .35 });
+    // Paint fine joinery onto the door faces instead of drawing each strip as a mesh.
+    const joinery = (style) => new THREE.MeshStandardMaterial({roughness:.62, map:canvasTex(256,512,(x,w,h)=>{
+      x.fillStyle='#faf7ed'; x.fillRect(0,0,w,h);
+      x.strokeStyle='#a8a194'; x.lineWidth=4; x.strokeRect(1,1,w-2,h-2);
+      if(style==='louver'){
+        for(let y=18;y<500;y+=9){
+          x.fillStyle='#ccc5b6'; x.fillRect(14,y,228,3);
+          x.fillStyle='#fffef7'; x.fillRect(14,y+3,228,2);
+        }
+        return;
+      }
+      const count=style==='drawers'?4:1;
+      for(let i=0;i<count;i++){
+        const y=i*h/count;
+        x.strokeStyle='#c1bbaf'; x.strokeRect(20,y+21,216,h/count-42);
+        x.strokeStyle='#fff'; x.strokeRect(24,y+25,208,h/count-50);
+        x.fillStyle='#78746c';
+        if(count===1) x.fillRect(215,style==='upper'?395:45,8,72);
+        else x.fillRect(83,y+54,90,9);
+      }
+    },false)});
     // Signature semicircular arched white-painted brick fireplace + holiday stockings (sheet_04.jpg!)
     const archFpTex = canvasTex(512, 512, (x, w, h) => {
       x.fillStyle = '#f3f1ec'; x.fillRect(0, 0, w, h);
@@ -600,7 +622,7 @@ export function build(pk, g, W3, api) {
     const l1Light = new THREE.PointLight(0xfff5e4, 1.6, 13); l1Light.position.set(2.2, 2.5, 2.2); rg.add(l1Light);
     const gLight = new THREE.PointLight(0xf6f8ff, 1.5, 14); gLight.position.set(3.8, 2.6, 6.4); rg.add(gLight);
     const l2LightA = new THREE.PointLight(0xfff5e4, 1.9, 18); l2LightA.position.set(4.5, y2 + 3.2, 4.0); rg.add(l2LightA);
-    const l2LightB = new THREE.PointLight(0xfff5e4, 1.7, 16); l2LightB.position.set(13.8, y2 + 2.6, 2.8); rg.add(l2LightB);
+    const l2LightB = new THREE.PointLight(0xfff5e4, 3.8, 6); l2LightB.position.set(12.1, y2 + 2.32, 2.1); rg.add(l2LightB);
     const l2LightC = new THREE.PointLight(0xfff5e4, 1.4, 14); l2LightC.position.set(5.5, y2 + 2.7, 7.6); rg.add(l2LightC);
 
     // ==================== LEVEL 1: GROUND FLOOR (y = 0.0 .. 3.00 m, d = 0.14 .. 7.80 m) ====================
@@ -785,13 +807,9 @@ export function build(pk, g, W3, api) {
       cMaster.position.set(5.7 - 1.4, vY, 7.68); cMaster.rotation.z = vA; rg.add(cMaster);
     }
     rBox2(-.30, 1.28, .66, 3.84, 3.22, 3.34, inCeil); rBox2(-.85, -.30, 1.21, 3.29, 3.22, 3.34, inCeil);   // Bay Bedroom ceiling
-    rBox2(6.40, 11.40, .16, 9.25, MV_DINE.ceil, MV_DINE.ceil + .12, inCeil);   // flat ceiling: dining (measured 2.49, t214), hallway, hall bath, bunk room (GUESS same)
-    rBox2(11.40, 17.02, .16, 5.20, 3.22, 3.34, inCeil);                 // Kitchen ceiling (Atrium Patio at w = 5.20..9.25 stays 100% OPEN SKY!)
-    // Stepped recessed rectangular white Kitchen tray ceiling + 4 glowing LED cans + sleek black dome pendant over peninsula (sheet_05!)
-    rBox2(12.2, 16.2, .75, 3.85, 3.04, 3.22, inCeil);
-    for (const [ld, lw] of [[12.9, 1.35], [12.9, 3.25], [15.4, 1.35], [15.4, 3.25]]) rBox2(ld - .12, ld + .12, lw - .12, lw + .12, 3.18, 3.22, warmLit);
-    const kPend = new THREE.Mesh(new THREE.SphereGeometry(.085, 10, 8), iron); kPend.scale.set(1, .65, 1); kPend.position.set(13.0, y2 + 2.52, 2.95); rg.add(kPend);
-    const kCord = new THREE.Mesh(new THREE.CylinderGeometry(.009, .009, .72, 6), iron); kCord.position.set(13.0, y2 + 2.88, 2.95); rg.add(kCord);
+    rBox2(6.40, MV_KIT.d0, .16, 9.25, MV_DINE.ceil, MV_DINE.ceil + .12, inCeil);   // flat ceiling: dining (measured 2.49, t214), hallway, hall bath, bunk room (GUESS same)
+    rBox2(MV_KIT.d0, 11.40, MV_DINE.u1, 9.25, MV_DINE.ceil, MV_DINE.ceil + .12, inCeil);
+    rBox2(11.40, 17.02, MV_DINE.u1, 5.20, MV_DINE.ceil, MV_DINE.ceil + .12, inCeil);   // nook ceiling (the kitchen's, with its tray, is built with the kitchen)
 
     // 2A. FORMAL DINING ROOM (top of the stair; item 9 measures it)
     // (the stairwell's guard and gate are built with the L2 floor, item 8)
@@ -824,8 +842,8 @@ export function build(pk, g, W3, api) {
       rBox2(D.d1 - .05, D.d1, 1.26, 2.09, 1.0, 1.73, std(0x6b5a44, .5)); rBox2(D.d1 - .06, D.d1 - .04, 1.32, 2.03, 1.06, 1.67, steel);
       rBox2(D.d1 - .12, D.d1, 1.18, 2.17, 1.66, 1.80, std(0x3d6b35, .9));
       rBox2(D.d1 - .02, D.d1, 2.40, 2.47, 1.12, 1.24, inWhite);                  // switch
-      // the mountain painting is on the RIGHT wall (t147/t214: d 8.29..8.75, 1.32..1.96 up), not the left
-      rBox2(8.29, 8.75, D.u1 - .04, D.u1, 1.32, 1.96, std(0x5a4022, .6)); rBox2(8.33, 8.71, D.u1 - .05, D.u1 - .03, 1.37, 1.91, std(0x6f8aa6, .8));
+      // the mountain painting is on the RIGHT wall (t147/t214: d 8.35..8.84, 1.32..1.96 up), not the left
+      rBox2(8.35, 8.84, D.u1 - .04, D.u1, 1.32, 1.96, std(0x5a4022, .6)); rBox2(8.39, 8.80, D.u1 - .05, D.u1 - .03, 1.37, 1.91, std(0x6f8aa6, .8));
       // the built-in white bookcase faces the living room at the end of the right wall (t211), open shelves; its width and the pier behind it GUESS
       const B0 = D.d0, B1 = D.d0 + .36, U0 = D.u1, U1 = 4.82;
       rBox2(B1 - .03, B1, U0, U1, 0, D.ceil, inWhite, true); rBox2(B0, B1, U0, U0 + .05, 0, D.ceil, inWhite, true); rBox2(B0, B1, U1 - .05, U1, 0, D.ceil, inWhite, true);
@@ -836,31 +854,51 @@ export function build(pk, g, W3, api) {
       rBox2(B1, 8.34, D.u1 + .14, U1 - .04, 0, D.ceil + .12, inWall, true); }
 
     // 2B. GRAND VAULTED LIVING ROOM (d = 1.25..6.50, w = 1.72..6.15 — sheet_04 rows 1–2 & sheet_05!)
-    // Front wall (d = 1.25): SIGNATURE ARCHED WHITE-PAINTED BRICK FIREPLACE + round black-framed mirror + 5 stockings!
-    // (2026-12-05: moved 1.2 m in, inside the measured chimney, lidar d 3.5..5.25 / u 2..4; it stood out on the deck. Item 11 places it exactly)
-    rBox2(2.45, 3.22, 3.05, 4.65, 0, 4.10, inWhite, true);              // full-height projecting white chimney breast
-    rBox2(2.45, 3.42, 2.98, 4.72, 0, .14, inWhite, true);               // low white hearth ledge
-    const fpFace = new THREE.Mesh(new THREE.PlaneGeometry(1.58, 2.32), new THREE.MeshBasicMaterial({ map: archFpTex }));
-    fpFace.rotation.y = Math.PI/2; fpFace.position.set(3.24, y2 + 1.18, 3.85); rg.add(fpFace);
-    const mirRing = new THREE.Mesh(new THREE.TorusGeometry(.44, .04, 8, 24), iron);
-    mirRing.rotation.y = Math.PI/2; mirRing.position.set(3.26, y2 + 2.78, 3.85); rg.add(mirRing);
-    const mirDisc = new THREE.Mesh(new THREE.CircleGeometry(.42, 24), steel);
-    mirDisc.rotation.y = Math.PI/2; mirDisc.position.set(3.25, y2 + 2.78, 3.85); rg.add(mirDisc);
+    // The hearth sits between the bay doorway and the deck slider. Keep the chair clear of its lip.
+    rBox2(2.16, 2.68, 3.00, 4.40, 0, 4.10, inWall, true);
+    rBox2(2.40, 2.83, 2.98, 4.42, 0, .12, inWhite, true);
+    const fpFace = new THREE.Mesh(new THREE.PlaneGeometry(1.39, 1.92), new THREE.MeshBasicMaterial({ map: archFpTex }));
+    fpFace.rotation.y = Math.PI/2; fpFace.position.set(2.69, y2 + 1.03, 3.70); rg.add(fpFace);
+    const mirRing = new THREE.Mesh(new THREE.TorusGeometry(.29, .035, 8, 32), espresso);
+    mirRing.rotation.y = Math.PI/2; mirRing.position.set(2.75, y2 + 2.19, 3.70); rg.add(mirRing);
+    const mirDisc = new THREE.Mesh(new THREE.CircleGeometry(.28, 32), steel);
+    mirDisc.rotation.y = Math.PI/2; mirDisc.position.set(2.74, y2 + 2.19, 3.70); rg.add(mirDisc);
     // Tall bright vertical stairwell window on the left notch wall (w = 0.22, right above the front of the stairwell — sheet_04 row 2 frame 1!)
     rBox2(1.42, 2.38, .22, .30, .75, 2.75, new THREE.MeshBasicMaterial({ color: 0xeaf4ff }));
     rBox2(1.38, 2.42, .21, .31, .70, .78, inWhite); rBox2(1.38, 2.42, .21, .31, 2.72, 2.80, inWhite);
     // Soft slate-blue curtains framing the Living Room balcony slider (w = 4.65..6.05)
     rBox2(2.42, 2.58, 5.92, 6.18, .05, 2.05, std(0x6e8596, .88));   // (at the real slider, u 4.4..6.2)
-    // Living Room furniture (sheet_04!): spacious light gray rug, sit-able charcoal sofa, round glass coffee table, black leather recliner, wood credenza & acoustic guitar!
-    rBox2(2.40, 5.50, 2.15, 5.45, .01, .03, std(0xc9ced2, .94));        // generous light gray woven area rug
-    rBox2(4.85, 5.75, 2.65, 4.95, 0, .46, sofaGray, true);              // charcoal-gray sofa facing fireplace
-    rBox2(5.48, 5.78, 2.65, 4.95, .46, .92, sofaGray, true);
-    { const [sxW, , szW] = P3r(5.15, 3.80, y0 + y2); addSeat(sxW, szW, { y: y0 + y2 + .47, f: [-r.nx, r.ny] }); }
-    const cTab = new THREE.Mesh(new THREE.CylinderGeometry(.50, .50, .06, 18), winGlassClear);
-    cTab.position.set(4.00, y2 + .44, 3.80); rg.add(cTab);              // round glass coffee table
-    rBox2(2.55, 3.35, 3.45, 4.30, 0, .48, iron, true);                  // black leather recliner facing sofa/room
-    rBox2(2.55, 2.78, 3.45, 4.30, .48, 1.05, iron, true);
-    rBox2(2.50, 4.65, 5.58, 6.08, 0, .86, espresso, true);              // wood credenza against Master wall
+    // Walkthrough 2:29–2:46. Leave an aisle behind the sofa and a second one along the stair guard.
+    rBox2(2.94, 5.36, 2.02, 5.29, .01, .025, std(0xc9c6bd, .94));
+    const cushion = std(0x737982, .92);
+    rBox2(4.75, 5.61, 2.46, 4.92, .07, .32, sofaGray, true);
+    rBox2(5.39, 5.61, 2.46, 4.92, .32, .84, sofaGray, true);
+    for (const w of [2.46, 4.74]) rBox2(4.74, 5.58, w, w + .18, .30, .67, sofaGray);
+    for (const w of [2.64, 3.34, 4.04]){
+      rBox2(4.73, 5.38, w, w + .69, .32, .46, cushion, true);
+      rBox2(5.23, 5.43, w, w + .69, .46, .89, cushion).rotation.z = -.13;
+    }
+    { const [sxW, , szW] = P3r(5.02, 3.69, y0 + y2); addSeat(sxW, szW, { y: y0 + y2 + .47, f: [-r.nx, r.ny] }); }
+    const disc = (d,w,h,radius,depth,mat) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,depth,32),mat);
+      m.position.set(d,y2+h,w); rg.add(m); return m;
+    };
+    disc(4.02,4,.44,.49,.025,winGlassClear);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(.49,.028,8,32),espresso);
+    rim.rotation.x = Math.PI/2; rim.position.set(4.02,y2+.44,4); rg.add(rim);
+    for (const d of [3.74,4.30]) for (const w of [3.72,4.28]) rBox2(d-.035,d+.035,w-.035,w+.035,.03,.43,espresso,true);
+    rBox2(3.65,4.39,3.63,4.37,.08,.14,espresso,true);
+    const leather = std(0x252326,.46);
+    rBox2(2.98,3.80,2.59,3.39,.08,.45,leather,true);
+    rBox2(2.94,3.15,2.59,3.39,.45,1.02,leather,true).rotation.z = .12;
+    for (const w of [2.59,3.26]) rBox2(3.10,3.76,w,w+.13,.45,.65,leather);
+    rBox2(2.67,4.06,5.63,6.08,0,.86,espresso,true);
+    for (const d of [2.71,3.15,3.59]) rBox2(d,d+.40,5.61,5.63,.12,.77,std(0x49342a,.5));
+    // Digital piano beside the credenza
+    rBox2(4.10,5.37,5.67,6.06,.67,.78,iron,true);
+    for (const d of [4.13,5.30]) rBox2(d,d+.04,5.72,6.04,0,.67,iron);
+    rBox2(4.15,5.32,5.66,5.81,.78,.80,inWhite);
+    for(let i=0;i<49;i++) if (![2,6].includes(i%7)) rBox2(4.17+i*.023,4.182+i*.023,5.72,5.81,.80,.82,iron);
     // Sculpted potted houseplant on credenza + curved wooden acoustic guitar leaning beside it (sheet_04 row 1–2!)
     {
       const pot = new THREE.Mesh(new THREE.CylinderGeometry(.15, .11, .24, 10), std(0x8e5232, .82));
@@ -871,17 +909,17 @@ export function build(pk, g, W3, api) {
         frond.rotation.set(Math.sin(a)*.45, -a, Math.cos(a)*.35); rg.add(frond);
       }
       const gWood = std(0xc78942, .58);
-      const gLow = new THREE.Mesh(new THREE.CylinderGeometry(.20, .20, .09, 14), gWood); gLow.rotation.x = Math.PI/2; gLow.position.set(2.14, y2 + .24, 5.92); rg.add(gLow);
-      const gUp = new THREE.Mesh(new THREE.CylinderGeometry(.15, .15, .09, 14), gWood); gUp.rotation.x = Math.PI/2; gUp.position.set(2.14, y2 + .48, 5.92); rg.add(gUp);
-      const gHole = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .10, 12), iron); gHole.rotation.x = Math.PI/2; gHole.position.set(2.14, y2 + .42, 5.91); rg.add(gHole);
-      const gNeck = new THREE.Mesh(new THREE.BoxGeometry(.05, .48, .035), espresso); gNeck.position.set(2.14, y2 + .84, 5.94); rg.add(gNeck);
+      const gLow = new THREE.Mesh(new THREE.CylinderGeometry(.20, .20, .09, 14), gWood); gLow.rotation.x = Math.PI/2; gLow.position.set(2.52, y2 + .24, 5.92); rg.add(gLow);
+      const gUp = new THREE.Mesh(new THREE.CylinderGeometry(.15, .15, .09, 14), gWood); gUp.rotation.x = Math.PI/2; gUp.position.set(2.52, y2 + .48, 5.92); rg.add(gUp);
+      const gHole = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .10, 12), iron); gHole.rotation.x = Math.PI/2; gHole.position.set(2.52, y2 + .42, 5.91); rg.add(gHole);
+      const gNeck = new THREE.Mesh(new THREE.BoxGeometry(.05, .48, .035), espresso); gNeck.position.set(2.52, y2 + .84, 5.94); rg.add(gNeck);
     }
 
     // 2C. CANTILEVERED 3-WINDOW CHAMFERED BAY BEDROOM (d = -1.72..+1.25, w = 0.2..3.40 — sheet_04 bottom row!)
     // Partition wall at d = 1.25 with WIDE 1.02 m OPEN WHITE DOORWAY (w = 1.98..3.00) right next to the fireplace!
     rBox2(1.18, 1.32, .18, 1.98, 0, 3.22, inWall, true);
     rBox2(1.18, 1.32, 1.98, 3.00, 2.22, 3.22, inWall);
-    rBox2(1.26, 2.12, 1.98, 2.04, 0, 2.18, inWhite);                    // propped-open white bedroom door with paper snowflake holiday wreath!
+    rBox2(1.26, 2.12, 1.98, 2.04, 0, 2.18, inWhite, true);                    // propped-open white bedroom door with paper snowflake holiday wreath!
     {
       const bWr = new THREE.Mesh(new THREE.TorusGeometry(.16, .038, 8, 16), hedgeMid);
       bWr.position.set(1.68, y2 + 1.56, 2.06); rg.add(bWr);
@@ -892,31 +930,102 @@ export function build(pk, g, W3, api) {
     rBox2(-.60, 1.13, 1.16, 2.68, 0, .54, std(0x9fb09e, .88), true);    // bed + sage quilt (moved in with the real bay front, clear of the chamfers; item 12)
     rBox2(-.72, -.60, 1.16, 2.68, .54, 1.22, sofaGray, true);           // tufted gray headboard
 
-    // 2D. U-SHAPED WHITE & SPECKLED BEIGE GRANITE KITCHEN + BREAKFAST NOOK + INSIDE LAUNDRY (d = 11.4..17.0, w = 0.2..5.20 — sheet_05–06!)
-    rBox2(16.18, 16.90, .26, 4.10, 0, .92, inWhite, true);              // rear white base cabinets
-    rBox2(16.14, 16.92, .24, 4.14, .92, .98, inGranite, true);          // speckled beige granite counter
-    rBox2(16.45, 16.90, .35, 4.00, 1.54, 2.48, inWhite);                // rear white upper cabinets
-    rBox2(16.14, 16.90, 1.72, 2.54, 0, .96, inWhite, true);             // white freestanding gas range (sheet_05!)
-    rBox2(16.20, 16.84, 1.80, 2.46, .96, 1.00, iron);                   // dark range grates
-    rBox2(16.30, 16.90, 1.72, 2.54, 1.56, 2.04, inWhite);               // over-range white microwave
-    rBox2(14.55, 15.85, .26, 1.10, 0, 1.98, std(0x3a4046, .35, .65), true);   // dark stainless kitchen fridge
-    rBox2(14.55, 16.15, 3.35, 4.10, 0, .92, steel, true);               // stainless dishwasher
-    rBox2(12.60, 13.48, 1.80, 4.12, 0, .92, inWhite, true);             // angled kitchen peninsula
-    rBox2(12.56, 13.52, 1.76, 4.16, .92, .98, inGranite, true);         // granite peninsula countertop
-    rBox2(12.82, 13.28, 2.95, 3.74, .96, .99, steel);                   // double stainless sink
-    rBox2(12.86, 12.92, 3.32, 3.38, .98, 1.36, steel);                  // chrome gooseneck faucet
-    rBox2(12.05, 12.42, 2.10, 2.46, 0, .66, espresso, true);            // peninsula bar stool 1
-    rBox2(12.05, 12.42, 2.75, 3.11, 0, .66, espresso, true);            // peninsula bar stool 2
-    // Inside Laundry Closet behind white louvered bifold doors (d = 11.50..12.60, w = 4.20..5.10 — sheet_06 top-left!)
-    rBox2(11.50, 12.55, 4.20, 5.10, 0, 2.28, inWhite, true);
-    // Wide open dark-bronze sliding glass door with white curtains from Breakfast Nook into ENCLOSED CONCRETE ATRIUM PATIO (w = 5.20, d = 13.45..15.75!)
-    rBox2(11.40, 13.45, 5.13, 5.27, 0, 3.22, inWall, true);
-    rBox2(15.75, 17.02, 5.13, 5.27, 0, 3.22, inWall, true);
-    rBox2(13.45, 15.75, 5.13, 5.27, 2.30, 3.22, inWall);
-    rBox2(13.45, 14.55, 5.17, 5.23, .04, 2.28, winGlassClear);
-    rBox2(13.42, 13.48, 5.13, 5.27, 0, 2.30, bronzeFrame); rBox2(15.72, 15.78, 5.13, 5.27, 0, 2.30, bronzeFrame);
-    rBox2(13.38, 13.68, 4.96, 5.14, .05, 2.42, inWhite);                // white breakfast-nook curtain left (sheet_06!)
-    rBox2(15.55, 15.85, 4.96, 5.14, .05, 2.42, inWhite);                // white breakfast-nook curtain right
+    // Kitchen proportions from the doorway, 30-inch range and dishwasher (3:40–3:56).
+    { const K = MV_KIT, C = MV_DINE.ceil, [t0, t1, tu0, tu1] = K.tray, base = (a, b, c, d2) => { rBox2(a, b, c, d2, .10, .87, inWhite, true); rBox2(a, b, c, d2, 0, .10, std(0xd9d4c8, .8)); };
+      const top = (a, b, c, d2) => rBox2(a, b, c, d2, .87, .91, inGranite, true), upper = (a, b, c, d2, y0 = 1.40) => rBox2(a, b, c, d2, y0, 2.30, inWhite);
+      rBox2(K.d1, K.d1 + .14, .16, 5.20, 0, C + .2, inWall, true);              // continuous wall behind sink and pantry
+      // ceiling: flat 2.49 round a tray recess 0.18 up with six cans (3:51-3:54)
+      for (const [a, b, c, d2] of [[K.d0, t0, .16, MV_DINE.u1], [t1, 17.02, .16, MV_DINE.u1], [t0, t1, .16, tu0], [t0, t1, tu1, MV_DINE.u1]]) rBox2(a, b, c, d2, C, C + .12, inCeil);
+      rBox2(t0, t1, tu0, tu1, C + .17, C + .19, inCeil);
+      for (const [a, b, c, d2] of [[t0, t0 + .03, tu0, tu1], [t1 - .03, t1, tu0, tu1], [t0, t1, tu0, tu0 + .03], [t0, t1, tu1 - .03, tu1]]) rBox2(a, b, c, d2, C, C + .18, inWhite);
+      for (const dd of [t0 + .45, (t0 + t1)/2, t1 - .45]) for (const uu of [1.35, 2.25]) rBox2(dd - .07, dd + .07, uu - .07, uu + .07, C + .155, C + .17, warmLit);
+      // the stainless side-by-side heads the run along the party wall, its doors facing the peninsula (+u), front ~u 1.0 (t226 solve: with it
+      // there the fridge's corner, both range edges and the counter corner all land within 6 px; t224 shows its edge from the doorway).
+      // Its width .91 is a standard 36-inch side-by-side (GUESS). The doorway is a short passage: its left side runs ~0.4 m into the kitchen
+      // (the surface the calendar hangs on in t220/t221; depth GUESS, and it must end by ~10.8 for t220 to see the dishwasher past it).
+      const ss = std(0xb9bec2, .35), ssD = std(0x9aa0a5, .35), F0 = K.d0 + .02, F1 = F0 + .91;
+      rBox2(F0, F1, .30, .98, 0, 1.78, ss, true); rBox2(F0 + .03, (F0 + F1)/2 - .01, .98, 1.01, .05, 1.74, ssD); rBox2((F0 + F1)/2 + .01, F1 - .03, .98, 1.01, .05, 1.74, ssD);
+      for (const dd of [(F0 + F1)/2 - .06, (F0 + F1)/2 + .04]) rBox2(dd, dd + .02, 1.01, 1.05, .7, 1.4, ssD);   // handles
+      upper(F0, F1, .26, .86, 1.85);
+      rBox2(K.d0, K.d0 + .40, 2.53, 2.67, 0, C, inWall, true);
+      // along the party wall (lengths from t226, the 30-inch range as the ruler): a door cabinet 0.62, a drawer stack 0.52, the range under the
+      // microwave, a filler, the corner
+      const R0 = F1 + 1.14, R1 = R0 + .76;
+      base(F1, R0, .26, .87); top(F1, R0, .26, .91);
+      for (const y of [.30, .50, .70]) rBox2(F1 + .64, R0 - .02, .87, .88, y - .005, y, std(0xcfcabd, .8));   // drawer lines
+      rBox2(R0, R1, .26, .92, 0, .91, inWhite, true); rBox2(R0, R1, .30, .40, .91, 1.12, inWhite);   // range + backguard
+      rBox2(R0 + .05, R1 - .05, .45, .88, .91, .94, iron); rBox2(R0 + .06, R1 - .06, .91, .93, .55, .80, std(0x222222, .4));   // grates, oven window
+      rBox2(R0, R1, .26, .64, 1.62, 2.02, inWhite); rBox2(R0 + .06, R1 - .2, .64, .65, 1.68, 1.96, std(0x9aa3a8, .3));   // microwave
+      base(R1, K.d1, .26, .87); top(R1, K.d1, .26, .91);
+      upper(F1, R0, .26, .59); upper(R1, K.d1, .26, .59);
+      const doors = {upper:joinery('upper'),lower:joinery('lower'),drawers:joinery('drawers')};
+      const panels = (a,b,n,face,kind,side=false) => {
+        const lo=kind==='upper'?1.40:.105, hi=kind==='upper'?2.30:.865;
+        for(let j=0;j<n;j++){
+          const part=new THREE.Mesh(new THREE.PlaneGeometry((b-a)/n-.006,hi-lo),doors[kind]);
+          const center=a+(j+.5)*(b-a)/n;
+          if(side) part.rotation.y=-Math.PI/2;
+          part.position.set(side?face:center,y2+(hi+lo)/2,side?center:face); rg.add(part);
+        }
+      };
+      panels(F1,R0,3,.594,'upper'); panels(R1,K.front+.28,2,.594,'upper');
+      panels(F1,F1+.62,2,.886,'lower'); panels(F1+.62,R0,1,.886,'drawers');
+      panels(R1,K.front,1,.877,'lower');
+      panels(.60,1.85,3,K.d1-.335,'upper',true);
+      panels(1.85,K.pu0,2,K.front-.005,'lower',true);
+      upper(R0,R1,.26,.59,2.02);
+      for(const d of [R0+.17,R1-.17]) for(const w of [.55,.78]) disc(d,w,.95,.095,.02,steel);
+      for(const d of [R0+.08,R0+.19,R1-.19,R1-.08]) rBox2(d-.035,d+.035,.926,.965,.825,.89,ssD);
+      rBox2(R0+.05,R1-.05,.93,.98,.76,.79,ss);
+      rBox2(R1-.19,R1-.165,.65,.69,1.66,1.98,steel);
+      rBox2(K.front-.025,K.front,1.27,1.83,.76,.81,iron);
+      for (const [d,w,h,m] of [[11.50,.51,.24,steel],[11.81,.53,.16,espresso],[13.39,.55,.25,iron],[13.77,.98,.29,steel],[13.87,1.33,.31,iron]]){
+        disc(d,w,.91+h/2,.105,h,m); disc(d,w,.92+h,.11,.02,iron);
+      }
+      rBox2(11.75,12.29,.58,.86,.91,.94,inOak);
+      rBox2(12.89,13.36,2.77,3.08,.91,.96,inOak);
+      // along the back wall (t222): the corner, a white compactor, the stainless dishwasher, a cabinet, the sink under the round mirror
+      base(K.front, K.d1, .87, 1.25); top(K.front, K.d1, .87, K.pu0);
+      rBox2(K.front - .01, K.front, .89, 1.23, .12, .86, std(0xf2f0ea, .6));   // compactor face
+      rBox2(K.front, K.d1, 1.25, 1.85, .10, .87, ss, true); rBox2(K.front - .01, K.front, 1.27, 1.83, .12, .86, ssD);
+      base(K.front, K.d1, 1.85, K.pu0);
+      rBox2(K.front + .1, K.d1 - .15, 2.05, 2.62, .80, .92, steel);           // sink
+      rBox2(K.d1 - .13, K.d1 - .09, 2.31, 2.35, .91, 1.25, steel); rBox2(K.d1 - .3, K.d1 - .09, 2.31, 2.35, 1.21, 1.25, steel);   // faucet
+      upper(K.d1 - .33, K.d1, .26, 1.85);
+      const mir = new THREE.Mesh(new THREE.TorusGeometry(.22, .035, 8, 24), ss); mir.rotation.y = Math.PI/2; mir.position.set(K.d1 - .02, y2 + 1.35, 2.95); rg.add(mir);
+      const mirG = new THREE.Mesh(new THREE.CircleGeometry(.2, 24), std(0xb9c4c8, .15, .5)); mirG.rotation.y = -Math.PI/2; mirG.position.set(K.d1 - .025, y2 + 1.35, 2.95); rg.add(mirG);
+      // the peninsula, straight ahead of the doorway (end face 3.1 m from the t220 camera), granite overhanging on the stool side
+      base(K.end, K.d1, K.pu0, K.pu1); top(K.end - .03, K.d1, K.pu0, K.pu1 + .30);
+      rBox2(K.end - .02, K.end, 3.00, 3.08, .35, .45, inWhite);                // outlet
+      // stools: the round black one at the end, two tall bar chairs on the nook side (t220-t222)
+      const stool = (dd, uu, h) => { rBox2(dd - .18, dd + .18, uu - .18, uu + .18, h - .05, h, std(0x1a1a1a, .5), true); for (const [a, b] of [[-.15, -.15], [.12, -.15], [-.15, .12], [.12, .12]]) rBox2(dd + a, dd + a + .03, uu + b, uu + b + .03, 0, h - .05, iron); };
+      disc(K.end-.36,3.02,.64,.19,.05,iron);
+      for(const d of [12.23,12.45]) for(const w of [2.91,3.13]) rBox2(d-.014,d+.014,w-.014,w+.014,.01,.62,iron,true);
+      stool(K.end + .35, 3.92, .72); stool(K.end + 1.0, 3.92, .72);
+      for (const dd of [K.end + .35, K.end + 1.0]) rBox2(dd - .17, dd + .17, 4.06, 4.10, .72, 1.05, std(0xf4f4f2, .6));
+      // the black faceted pendant over the peninsula's end (t220/t238)
+      const kPend = new THREE.Mesh(new THREE.IcosahedronGeometry(.13, 0), iron); kPend.position.set(K.end + .2, y2 + 1.95, 3.02); rg.add(kPend);
+      const kCord = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, C - 2.08, 6), iron); kCord.position.set(K.end + .2, y2 + (C + 2.08)/2, 3.02); rg.add(kCord); }
+    // Laundry bifolds opposite the open pantry, white patio doors between them (4:00–4:08).
+    rBox2(11.42,11.98,3.76,5.13,0,2.32,inWhite,true);
+    const louvers=joinery("louver");
+    for (const w of [3.79,4.12,4.45,4.78]){
+      const door = new THREE.Mesh(new THREE.PlaneGeometry(.31,2.14),louvers);
+      door.rotation.y=Math.PI/2; door.position.set(11.99,y2+1.16,w+.155); rg.add(door);
+    }
+    for(const w of [4.07,4.82]) rBox2(12.01,12.07,w,w+.04,.95,1,steel);
+    for(const w of [4.14,5.06]) rBox2(13.74,14.12,w,w+.035,0,1.98,inOak,true);
+    for(const y of [.12,.52,.92,1.32,1.72,1.96]){
+      rBox2(13.73,14.12,4.14,5.09,y,y+.035,inOak,true);
+      if(y<1.9) for(let j=0;j<4;j++) disc(13.88,4.27+j*.2,y+.145,.08,.22,[steel,inWhite,espresso,hedgeMid][j]);
+    }
+    rBox2(11.40,12.08,5.13,5.27,0,2.60,inWall,true);
+    rBox2(13.99,17.02,5.13,5.27,0,2.60,inWall,true);
+    rBox2(12.08,13.99,5.13,5.27,2.14,2.60,inWall);
+    rBox2(13.04,13.99,5.17,5.21,.04,2.14,winGlassClear,true);
+    for (const d of [12.08,13.04,13.94]) rBox2(d,d+.05,5.13,5.23,0,2.16,inWhite);
+    for (const d of [12.00,13.90]) rBox2(d,d+.14,5.02,5.13,.04,2.40,inWhite);
+    rBox2(12.08,13.99,5.13,5.23,2.10,2.17,inWhite);
 
     // 2E. ENCLOSED CONCRETE ATRIUM PATIO (d = 11.40..17.00, w = 5.20..9.22, 100% OPEN TO THE SKY! — sheet_06!)
     rBox2(13.60, 15.40, 5.95, 7.00, .74, .80, inOak, true);             // warm wood patio dining table (sheet_06!)

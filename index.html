@@ -6007,7 +6007,7 @@ const PLACES = [
   { id: 'hb', name: 'Huntington Beach', where: 'Huntington Beach, California · Surf City USA', X: SF.X + 75000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6575, lon0: -118.0, kx: 92659, ky: 110940 }, style: '',   // (first version: the raw map pack from tools/place/build_pack.py, buildings at their real heights)
     packs: [ { id: 'pier', file: 'places/hb.json', name: 'the pier', box: [-464, -555, 464, 555], booth: [-111, -100], more: 'on Pacific Coast Highway at the foot of the pier, by Main Street' } ] },
   { id: 'mv', name: 'Mission Viejo', where: 'Finisterra on the Lake · Mission Viejo, CA', X: SF.X + 90000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6262, lon0: -117.6455, kx: 92693, ky: 110940 }, style: 'mv',
-    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv.js', name: '27826 Finisterra', box: [-510, -411, 510, 422], booth: [59.9, -80.8], ang: .624, more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
+    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv.js?v=fin12', name: '27826 Finisterra', box: [-510, -411, 510, 422], booth: [59.9, -80.8], ang: .624, more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
   { id: 'paris', name: 'Paris', where: 'Eiffel Tower & Champ de Mars · Paris, France', X: SF.X + 105000, Z: 0, span: [-1500, 1500], frame: { lat0: 48.8575, lon0: 2.295, kx: 73241, ky: 110940 }, style: '',
     packs: [ { id: 'eiffel', file: 'places/paris.json', code: 'places/paris.js', name: 'Eiffel Tower', box: [-623, -555, 623, 555], booth: [129.0, -72.7], ang: -2.361, more: 'on the Champ de Mars facing the Eiffel Tower' } ] },
   { id: 'mv_christmas', name: 'Mission Viejo Christmas Lights', where: 'Top 8 Contest Houses · Mission Viejo, CA', X: SF.X + 120000, Z: 0, span: [-1500, 3500], frame: { lat0: 33.6007, lon0: -117.663, kx: 92720, ky: 110940 }, style: 'mv',
@@ -6345,8 +6345,8 @@ function packRoomAtWorld(wx, wz, inside){
 // (+-0.2, t128 riser bands) along the left wall.
 const MV_STAIR = { d0: 3.0, run: .254, n: 15, w0: .22, w1: 1.32 };
 // Finisterra #96's dining room (item 9, 2026-12-05; FINDINGS "The dining room"): local d 6.56 (the vault's end, = the stair top) to the back
-// wall at 10.05, u 0.26 (party wall) to the right wall at 3.62, flat ceiling 2.49 above the main floor.
-const MV_DINE = { d0: 6.56, d1: 10.05, u0: .26, u1: 3.62, ceil: 2.49 }; MV_STAIR.d1 = MV_STAIR.d0 + (MV_STAIR.n - 1)*MV_STAIR.run;
+// wall at 10.21, u 0.26 (party wall) to the right wall at 3.62, flat ceiling 2.49 above the main floor.
+const MV_DINE = { d0: 6.56, d1: 10.21, u0: .26, u1: 3.62, ceil: 2.49 }; MV_STAIR.d1 = MV_STAIR.d0 + (MV_STAIR.n - 1)*MV_STAIR.run;
 function packRoomH(r, x, y){
   const [d, w] = roomDW(r, x, y);
   if (r.mv2Story){
@@ -18256,7 +18256,7 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
   const fx = Math.cos(camHead), fz = Math.sin(camHead);
   const pRoom = kind === 'ocean' && ocean?.onLand && !ocean.car ? anyRoomAt(px/U, pz/U, true) : null;
   if (kind !== 'title' && camMode === 'first'){   // through your own eyes
-    const onMt = ocean?.workout?.key === 'matter', p = fpPitch + (footCamera() ? footPitch : 0) + (onMt ? MATTER.pitch || 0 : 0) + (rideCam != null ? fpLookP : 0), eyeFwd = pRoom?.mv2Story ? .28 : .62, eye = _tp.set(px + fx*eyeFwd, py + fpEye, pz + fz*eyeFwd);
+    const onMt = ocean?.workout?.key === 'matter', p = fpPitch + (footCamera() ? footPitch : 0) + (onMt ? MATTER.pitch || 0 : 0) + (rideCam != null ? fpLookP : 0), eyeFwd = pRoom?.mv2Story ? 0 : .62, eye = _tp.set(px + fx*eyeFwd, py + fpEye, pz + fz*eyeFwd);
     if (rideCam != null && fpYaw){ const h2 = camHead + fpYaw; fx2 = Math.cos(h2); fz2 = Math.sin(h2); } else { fx2 = fx; fz2 = fz; }   // (turning your head on a ride: your eyes stay put, the look turns)
     camera.position.copy(eye); camera.lookAt(eye.x + fx2*Math.cos(p)*4, eye.y + Math.sin(p)*4 - (fpEye < .5 ? .5 : 0), eye.z + fz2*Math.cos(p)*4); if (onMt) camera.rotateZ(MATTER.roll || 0);   // (on the bobsleds you lean and tip with the sled)
     if (window.__FP){ const F = window.__FP, h3 = camHead + (F.yaw || 0), lx = Math.cos(h3), lz = Math.sin(h3); eye.y = py - .6 + F.eye; camera.position.copy(eye); camera.lookAt(eye.x + lx*Math.cos(F.pitch)*4, eye.y + Math.sin(F.pitch)*4, eye.z + lz*Math.cos(F.pitch)*4); if (F.report && window.__MVrg){ window.__MVrg.updateMatrixWorld(); const L = window.__MVrg.worldToLocal(eye.clone()); F.at = [+L.x.toFixed(2), +L.z.toFixed(2), +(L.y - F.eye).toFixed(2)]; } if (F.local && window.__MVrg){ const R = window.__MVrg, a = F.local[2]; R.updateMatrixWorld(); const P = R.localToWorld(new THREE.Vector3(F.local[0], F.eye, F.local[1])), Q = new THREE.Quaternion(); R.getWorldQuaternion(Q); camera.position.copy(P); camera.lookAt(P.clone().add(new THREE.Vector3(Math.cos(a)*Math.cos(F.pitch), Math.sin(F.pitch), Math.sin(a)*Math.cos(F.pitch)).applyQuaternion(Q))); } if (camera.fov !== F.fov){ camera.fov = F.fov; camera.updateProjectionMatrix(); } }   // (testing only: match a reference video frame's eye height, tilt and lens)

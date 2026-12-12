@@ -33,6 +33,8 @@ const {select}=room.actions;
 {
   const gate=room.homeGroup.getObjectByName('stair-gate');
   const door=room.homeGroup.getObjectByName('foyer-garage-door');
+  const slider=room.homeGroup.getObjectByName('nook-slider');
+  const {start,end}=room.homeGroup.userData.nookSlider;
   const {tick}=room.actions;
   for(const fps of [30,60,120]){
     const dt=1/fps;
@@ -40,6 +42,7 @@ const {select}=room.actions;
       for(let i=0;i<2*fps;i++) tick(dt,3,.75,1);
       assert.equal(gate.rotation.y,0);
       assert.equal(door.rotation.y,Math.PI/2);
+      assert.equal(slider.position.x,start);
     };
     for(const speed of [1.35,5]) for(const sign of [1,-1]){
       reset();
@@ -54,6 +57,12 @@ const {select}=room.actions;
         tick(dt,2.45,room.homeGroup.userData.garageEntry.w+offset,1);
         if(Math.abs(offset)<.45) assert.equal(door.rotation.y,0);
       }
+      reset();
+      for(let i=0;i<=Math.ceil(4*fps/speed);i++){
+        const offset=sign*(i*dt*speed-2);
+        tick(dt,12.52,slider.position.z+offset,2);
+        if(Math.abs(offset)<.45) assert.equal(slider.position.x,end);
+      }
     }
     reset();
     tick(dt,gate.parent.position.x,.75,2);
@@ -65,7 +74,8 @@ const {select}=room.actions;
   // of the mirror. Check both orientations and the main pass afterwards.
   const scene=new THREE.Scene(),eye=new THREE.PerspectiveCamera(),main={};
   room.homeGroup.updateWorldMatrix(true,true);
-  for(const [name,d,w,level] of [['entry-mirror',2.53,1.65,1],['dining-mirror',8.72,1.75,2]]){
+  for(const [name,d,w,level] of [['entry-mirror',2.53,1.65,1],['dining-mirror',8.72,1.75,2],
+    ['sink-mirror',12.68,2.75,2],['mantel-mirror',5.76,2.08,2]]){
     const pane=room.homeGroup.getObjectByName(name);
     eye.position.copy(pane.localToWorld(new THREE.Vector3(.18,.29,1.4)));
     eye.updateMatrixWorld();
@@ -82,14 +92,19 @@ const {select}=room.actions;
     assert.equal(pane.material.map.repeat.x,-1);
     view.updateMatrixWorld();
     assert.ok(pane.worldToLocal(view.position.clone()).distanceTo(new THREE.Vector3(.18,.29,-1.4))<1e-6);
-    const {width,height}=pane.geometry.parameters;
+    const {radius,width=2*radius,height=2*radius}=pane.geometry.parameters;
     const corner=pane.localToWorld(new THREE.Vector3(width/2,height/2,0)).project(view);
     assert.ok(Math.abs(corner.x+1)<1e-6 && Math.abs(corner.y-1)<1e-6);
   }
-  console.log('Verified gate and garage clearance in both directions, mirror projection and renderer restoration');
+  console.log('Verified stair gate, garage door and slider clearance in both directions and all four mirror projections');
 }
+// A live upgrade must accept the original idle timestamp. Keep the string
+// positions finite even if the guitar has never been played.
+const stringsOf=r=>r.homeGroup.getObjectByName('mv-guitar').children.find(m=>m.isLineSegments).geometry;
+room.actions.restore(new Map([['guitar',[0,Infinity,0,false]]]));
+assert.ok(stringsOf(room).attributes.position.array.every(Number.isFinite));
 const spots={
-  coffee:[11.52,1.85,-1.57],pancakes:[12.64,1.88,-1.57],'kitchen-tap':[12.70,2.16,.14],
+  coffee:[12.92,1.67,-.48],pancakes:[12.64,1.88,-1.57],'kitchen-tap':[12.70,2.16,.14],pizza:[12.01,2.88,.08],
   guitar:[3.04,5.1,2.24],piano:[4.37,5.14,1.13],story:[6.11,4.12,.17],
   'light-kitchen':[9.74,3.03,-.87],'light-foyer':[2.75,3.09,1.24,1],
   office:[5.18,4.3,0,1],'suite-tap':[7.83,7.39,-1.56],'hall-tap':[10.26,4.47,-.12],
@@ -125,8 +140,10 @@ for(const [target,d,w,level] of [
   const ray=new THREE.Ray(eye,a.point.clone().sub(eye).normalize());
   assert.notEqual(select(d,w,level,theta+Math.atan2(a.w-w,a.d-d),ray)?.id,target,'blocked tap on '+target);
 }
-assert.equal(select(12,1.64,2,theta-2.1).id,'coffee');
-assert.equal(select(12,1.64,2,theta-1.01).id,'pancakes');
+assert.equal(select(12.79,1.74,2,theta-.51).id,'coffee');
+assert.equal(select(12.79,1.74,2,theta-1.73).id,'pancakes');
+assert.equal(select(12.79,1.74,2,theta+.56).id,'kitchen-tap');
+assert.notEqual(select(11.52,1.85,2,theta-1.57)?.id,'coffee','old counter has no stale coffee prompt');
 const switches=Object.keys(spots).filter(id=>id.startsWith('light-')).map(approach);
 const lamps=room.homeGroup.children.filter(o=>o.isPointLight);
 const powers=lamps.map(l=>l.intensity);
@@ -185,7 +202,13 @@ office.go(); office.go(); assert.match(office.label(),/early/);
 office.go(); wait(3.6); assert.match(office.label(),/Tap now/);
 office.go(); assert.match(office.label(),/ms · Replay/);
 approach('coffee'); wait(.1); assert.match(office.label(),/Play Reflex/);
-console.log('Verified all 14 house actions, direct taps, reach, floor and wall occlusion, timing and inventory');
+const pizza=approach('pizza');
+full=true; pizza.go(); full=false;
+assert.equal(room.actions.snapshot().get('pizza')[0],4);
+pizza.go();
+assert.equal(items.at(-1).n,'Pizza slice');
+assert.equal(room.actions.snapshot().get('pizza')[0],3);
+console.log('Verified all 15 house actions, direct taps, reach, floor and wall occlusion, timing and inventory');
 
 // Stage a second copy while the first is still playable. Make another input
 // partway through staging and transfer the state only on the actual swap.
@@ -205,7 +228,14 @@ assert.ok(slices>=24);
 assert.notEqual(draft.homeGroup,room.homeGroup);
 assert.equal(window.__MVrg,room.homeGroup);
 draft.actions=update.installActions(draft,staged);
+approach('guitar').go();
+approach('piano').go();
+wait(.09);
 draft.actions.restore(room.actions.snapshot());
+assert.deepEqual(stringsOf(draft).attributes.position.array,stringsOf(room).attributes.position.array);
+const litKeys=r=>r.homeGroup.children.filter(m=>m.visible && m.material?.color?.getHex()===0xffb13d).map(m=>m.position.x);
+assert.ok(litKeys(room).length>0);
+assert.deepEqual(litKeys(draft),litKeys(room));
 const after=id=>{
   const [d,w,yaw,level=2]=spots[id];
   return draft.actions.select(d,w,level,theta+yaw);
@@ -213,7 +243,13 @@ const after=id=>{
 assert.equal(after('light-kitchen').label(),lamp.label());
 assert.match(after('coffee').label(),/Brewing/);
 assert.match(after('pancakes').label(),/Cooking/);
+assert.equal(draft.actions.snapshot().get('pizza')[0],3);
+const carton=after('pizza'),before=items.length;
+for(let i=0;i<4;i++) carton.go();
+assert.equal(items.length,before+3);
+assert.notEqual(after('pizza')?.id,'pizza');
 for(let i=0;i<90;i++)update.step(1/60,staged);
+assert.deepEqual(draft.actions.snapshot().get('pizza'),[0,0]);
 assert.match(after('coffee').label(),/Take coffee/);
 assert.match(after('pancakes').label(),/Flip pancake/);
 console.log('Verified in-progress coffee, pancake and light state across a staged house update');

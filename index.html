@@ -6047,7 +6047,7 @@ const PLACES = [
   { id: 'hb', name: 'Huntington Beach', where: 'Huntington Beach, California · Surf City USA', X: SF.X + 75000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6575, lon0: -118.0, kx: 92659, ky: 110940 }, style: '',   // (first version: the raw map pack from tools/place/build_pack.py, buildings at their real heights)
     packs: [ { id: 'pier', file: 'places/hb.json', name: 'the pier', box: [-464, -555, 464, 555], booth: [-111, -100], more: 'on Pacific Coast Highway at the foot of the pier, by Main Street' } ] },
   { id: 'mv', name: 'Mission Viejo', where: 'Finisterra on the Lake · Mission Viejo, CA', X: SF.X + 90000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6262, lon0: -117.6455, kx: 92693, ky: 110940 }, style: 'mv',
-    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv-home.js?v=5', name: '27826 Finisterra', box: [-510, -411, 510, 422], ...finisterraPlacement(), more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
+    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv-home.js?v=6', name: '27826 Finisterra', box: [-510, -411, 510, 422], ...finisterraPlacement(), more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
   { id: 'paris', name: 'Paris', where: 'Eiffel Tower & Champ de Mars · Paris, France', X: SF.X + 105000, Z: 0, span: [-1500, 1500], frame: { lat0: 48.8575, lon0: 2.295, kx: 73241, ky: 110940 }, style: '',
     packs: [ { id: 'eiffel', file: 'places/paris.json', code: 'places/paris.js', name: 'Eiffel Tower', box: [-623, -555, 623, 555], booth: [129.0, -72.7], ang: -2.361, more: 'on the Champ de Mars facing the Eiffel Tower' } ] },
   { id: 'mv_christmas', name: 'Mission Viejo Christmas Lights', where: 'Top 8 Contest Houses · Mission Viejo, CA', X: SF.X + 120000, Z: 0, span: [-1500, 3500], frame: { lat0: 33.6007, lon0: -117.663, kx: 92720, ky: 110940 }, style: 'mv',
@@ -13927,9 +13927,10 @@ function placeHere(o){   // what you can do right where you're standing (or null
   { const K = kioskNear(o); if (K) return { label: '🕹️ Play on the touchscreen', go: openKiosk }; }
   { const P2 = shelterAct(o) || tplayAct(o) || playlandAct(o) || hippoAct(o) || fairAct(o) || caytonAct(o) || cparkAct(o); if (P2) return P2; }
   { const pd = petAct(o); if (pd) return pd; }
+  // Keep reachable fixtures usable even when a live builder is nearby.
+  { const home=homeAction(o); if(home) return home; }
   { const nt = npcAct(o); if (nt) return nt; }
   { const V = vendorNear(o); if (V) return { label: `${V.e} ${V.name}`, go: () => openPlaceMenu(V.name, 'food') }; }
-  { const home=homeAction(o); if(home) return home; }
   { const st = seatNear(o); if (st) return { label: '🪑 Sit down', go: () => sitOn(o, st) }; }
   if (inSFu(o.x)){ const d = !o.workout && sfDo(o); if (d) return d; }
   { const d = gettyAct(o) || matterAct(o); if (d) return d; }
@@ -20006,6 +20007,9 @@ function agentNear(o){
   let best = null, bd = 4.8;
   for (const a of liveAgents.values()){
     if (!a.persist && a.state !== 'sleep' && a.t && Date.now() - a.t > 120000) continue;
+    // A worker on a different storey cannot be addressed through the floor.
+    const level=a.sh ?? a.h;
+    if (level!=null && Number.isFinite(o.gh) && Math.abs(level-o.gh)>1.8) continue;
     const d = Math.hypot((a.sx ?? a.x) - o.x, (a.sy ?? a.y) - o.y)/METERS;
     if (d < bd){ bd = d; best = a; }
   }
@@ -20197,7 +20201,16 @@ function drawAgents(t){
     if (G.lamp) G.lamp.material.color.setHex(0x2ef2ff);
     for (const sp of G.zzz) sp.visible = false;
     // Position hard-hat, tablet, ground work ring, and live build laser/wireframe cube!
-    G.hat.position.set(wx, wy + (u.real?.s?.visible ? 1.62 : 1.77), wz); G.hat.rotation.set(0, -a.sa, 0);
+    // Keep the brim above the eyes as the builder turns and shifts weight.
+    if (u.real?.s.visible){
+      const head=u.real.headAcc;
+      head.localToWorld(G.hat.position.set(0,.055,-.008));
+      head.getWorldQuaternion(G.hat.quaternion);
+      G.hat.rotateY(-Math.PI/2);
+    } else {
+      G.hat.position.set(wx,wy+1.77,wz);
+      G.hat.rotation.set(0,-a.sa,0);
+    }
     const working = !moving && ['build', 'sculpt', 'test', 'ship'].includes(a.state || 'build');
     G.tab.visible = working; G.ring.visible = true;
     if (working){ G.tab.position.set(wx + fx*.42 - rx*.28, wy + 1.26, wz + fz*.42 - rz*.28); G.tab.rotation.set(.35, -a.sa + .5, 0); }
@@ -20228,7 +20241,12 @@ function drawAgents(t){
       }
       sp.needsUpdate = true;
     }
-    if (a.tag){ a.tag.visible = true; a.tag.position.set(wx, wy + 2.18, wz); }
+    if (a.tag){
+      const range=Math.hypot(a.sx-ocean.x,a.sy-ocean.y)/METERS;
+      a.tag.visible=range>1.6;
+      a.tag.scale.set(2.35,.61,1).multiplyScalar(Math.min(1,range/4.8));
+      a.tag.position.set(wx,wy+2.18,wz);
+    }
   }
 }
 /* ---------- Sitting together: sit down next to another player and a little chat opens, just for the two of you ----------

@@ -58,13 +58,38 @@ export function install({THREE,rg,y2,stair,box,frame,withAvatar}){
     return Math.hypot(w-entry.w,Math.max(entry.d-d,0,d-entry.d-entry.width));
   });
 
+  // Slide the right panel behind the left, in its own track. Allow for
+  // shoulder clearance when approaching at speed or during a scene swap.
+  const {start,end}=rg.userData.nookSlider;
+  const slider=new THREE.Group(), width=end-start;
+  slider.name='nook-slider';
+  slider.position.set(start,y2+.036,5.138);
+  rg.add(slider);
+  const glass=new THREE.MeshStandardMaterial({color:0xc6e0eb,transparent:true,
+    opacity:.16,depthWrite:false,roughness:.19,side:THREE.DoubleSide});
+  box(slider,width-.044,2.015,.008,width/2,1.035,0,glass);
+  for(const d of [.022,width-.022]) box(slider,.044,2.079,.037,d,1.0395,0,enamel);
+  for(const y of [.031,2.048]) box(slider,width,.062,.041,width/2,y,0,enamel);
+  for(const sign of [-1,1]){
+    for(const h of [.89,1.04]) box(slider,.021,.016,.048,.046,h,sign*.034,dark);
+    box(slider,.019,.166,.019,.046,.965,sign*.052,dark);
+  }
+  let travel=0, stay=0;
+  frame((dt,d,w,level)=>{
+    const dist=level===2 ? Math.hypot(w-5.14,Math.max(start-d,0,d-end)) : Infinity;
+    stay=dist<1.56 ? .9 : Math.max(0,stay-dt);
+    const clearance=Math.max(0,(1.56-dist)/1.08);
+    travel=Math.min(1,Math.max(clearance,travel+(stay?1.7:-1.16)*dt));
+    slider.position.x=start+width*travel*travel*(3-2*travel);
+  });
+
   // Look through the exact bounds of each mirror from the reflected eye.
   // Limit work to the matching room, and reuse the last view while still.
   let reflecting=false;
   const halfTurn=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
-  function mirror(name,d,w,height,width,tall,yaw,inRoom){
+  function mirror(name,d,w,height,width,tall,yaw,inRoom,round=false){
     const surface=new THREE.MeshBasicMaterial({color:0xc4bfb1});
-    const pane=new THREE.Mesh(new THREE.PlaneGeometry(width,tall),surface);
+    const pane=new THREE.Mesh(round ? new THREE.CircleGeometry(width/2,48) : new THREE.PlaneGeometry(width,tall),surface);
     pane.name=name;
     pane.position.set(d,height,w);
     pane.rotation.y=yaw;
@@ -83,7 +108,7 @@ export function install({THREE,rg,y2,stair,box,frame,withAvatar}){
       const prev=renderer.getRenderTarget(), shadows=renderer.shadowMap.autoUpdate, auto=scene.matrixWorldAutoUpdate;
       try {
         if(!target){
-          const size=tall>1?512:320;
+          const size=round?192:tall>1?512:320;
           target=new THREE.WebGLRenderTarget(Math.round(size*width/tall),size);
           target.texture.repeat.x=-1; target.texture.offset.x=1;
           surface.map=target.texture; surface.color.setHex(0xf7f5f2); surface.needsUpdate=true;
@@ -112,5 +137,7 @@ export function install({THREE,rg,y2,stair,box,frame,withAvatar}){
     };
   }
   mirror('entry-mirror',2.565,.273,1.057,.69,1.96,0,(d,w,l)=>l===1 && d>1.35 && d<3.63 && w<3.88);
+  mirror('mantel-mirror',2.72,3.70,y2+2.11,.555,.555,Math.PI/2,(d,w,l)=>l===2 && d>2.68 && d<6.65 && w<6.1,true);
   mirror('dining-mirror',10.145,1.675,y2+1.365,.714,.606,-Math.PI/2,(d,w,l)=>l===2 && d>4.8 && d<10.21 && w<3.65);
+  mirror('sink-mirror',14.069,2.85,y2+1.35,.32,.32,-Math.PI/2,(d,w,l)=>l===2 && d>10.19 && d<14.12 && w<4.2,true);
 }

@@ -35,7 +35,9 @@ export function install({THREE,rg,y2,add,box,tone,banner}){
     for(let i=0; i<6; i++){
       const age = t-(i-first)*.027;
       const glow = i<first || age<0 ? 0 : Math.exp(-age*5);
-      const bend = glow*.003*Math.sin(age*(59+i*7));
+      // An older running session can restore an unplayed chord with age
+      // Infinity. Its strings are straight, and sin(Infinity) is NaN.
+      const bend = glow>0 ? glow*.003*Math.sin(age*(59+i*7)) : 0;
       for(let j=0; j<segments*2; j++){
         const k=i*segments*2+j, u=Math.ceil(j/2)/segments;
         xyz.setXYZ(k,(i-2.5)*(.01-.0024*u)+bend*Math.sin(u*Math.PI),.81*u,-.004);
@@ -48,7 +50,7 @@ export function install({THREE,rg,y2,add,box,tone,banner}){
 
   function instrument(id,d,w){
     const piano = id==='piano';
-    let index=0, age=Infinity, first=0, coached=false;
+    let index=0, age=1.5, first=0, coached=false;
     function animate(){
       if(!piano) return vibrate(age,first);
       keys.forEach((key,i)=>{
@@ -59,7 +61,16 @@ export function install({THREE,rg,y2,add,box,tone,banner}){
     }
     add({
       save:()=>[index,age,first,coached],
-      restore(state){[index,age,first,coached]=state; index%=chords.length; animate();},
+      restore(state){
+        [index,age,first,coached]=state;
+        age=Math.min(age,1.5);
+        index%=chords.length;
+        if(piano){
+          const chord=chords[(index+chords.length-1)%chords.length];
+          chord.piano.forEach((midi,i)=>keys[i].position.x=keyD(midi));
+        }
+        animate();
+      },
       id,d,w,h:piano ? .80 : .51,radius:piano ? .27 : .21,level:2,reach:1.22,
       label:()=> (piano?'🎹 Play piano · ':'🎸 Strum guitar · ')+chords[index].name,
       go(){

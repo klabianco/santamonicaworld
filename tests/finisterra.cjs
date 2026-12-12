@@ -109,6 +109,9 @@ for(const fps of [30,60,120]){
   roundTrip('deck sliders', [[2.65,4.9],[.8,4.9],[.8,7.7],[2.65,7.7]],fps);
   roundTrip('bay bedroom', [[6.1,1.95],[3.4,1.95],[2.45,2.22],[1.25,2.22],[1.1,3.15]],fps);
   roundTrip('hall to bathroom', [[6.1,4.3],[6.1,5.55],[10.3,5.55],[10.3,4.5]],fps);
+  roundTrip('behind sofa to hall', [[6.1,1.95],[6.1,4.3],[6.1,5.55],[6.5,5.55]],fps);
+  roundTrip('slider to guitar and piano', [[2.65,4.9],[3.04,5.1],[4.37,5.14]],fps);
+  roundTrip('range to coffee and sink', [[12.1,1.9],[12.64,1.88],[12.92,1.67],[12.7,2.16]],fps);
   roundTrip('bunk room to patio', [[10.3,5.55],[10.3,7.5],[10.65,8.1],[11.75,8.1]],fps);
   roundTrip('primary suite and bath', [[6.5,5.48],[6.5,7.3],[5.35,7.3],[7.9,7.3]],fps,room.y2,room.y2+.14);
 

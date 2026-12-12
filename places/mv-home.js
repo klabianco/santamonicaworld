@@ -1,5 +1,5 @@
 // Carry the release through the entire dependency graph, including fixtures.
-const revision=new URL(import.meta.url).searchParams.get('world') || 'fin18';
+const revision=new URL(import.meta.url).searchParams.get('world') || 'fin19';
 const [scene,...fixtures]=await Promise.all(['mv','mv-music','mv-cooking','mv-water','mv-lighting','mv-office','mv-interior']
   .map(name=>import('./'+name+'.js?world='+encodeURIComponent(revision))));
 const installers=fixtures.map(m=>m.install);
@@ -44,7 +44,7 @@ export function installActions(r,api){
   const walls=r.cameraBounds.filter(b=>b.h>.9);
   const eye=new THREE.Vector3();
   function accessible(a,d,w,level){
-    if (level!==a.level) return false;
+    if (level!==a.level || (a.available && !a.available())) return false;
     const dx=a.d-d,dz=a.w-w;
     if (dx*dx+dz*dz>a.reach*a.reach) return false;
     eye.set(d,(level===2?r.y2:0)+1.45,w).applyMatrix4(rg.matrixWorld);

@@ -52,6 +52,8 @@ export function install({THREE,rg,add,tone,canvasTex}){
   paint('idle');
 
   add({
+    save:()=>[phase,wait,started,score,best],
+    restore(state){[phase,wait,started,score,best]=state; paint(phase);},
     id:'office',d,w,h,level:1,reach:1.95,
     label(){
       if(phase==='wait') return '🟠 Wait for green';

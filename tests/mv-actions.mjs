@@ -126,3 +126,34 @@ office.go(); wait(3.6); assert.match(office.label(),/Tap now/);
 office.go(); assert.match(office.label(),/ms · Replay/);
 approach('coffee'); wait(.1); assert.match(office.label(),/Play Reflex/);
 console.log('Verified all 14 house actions, direct taps, reach, floor and wall occlusion, timing and inventory');
+
+// Stage a second copy while the first is still playable. Make another input
+// partway through staging and transfer the state only on the actual swap.
+const update=await import('../places/mv-home.js?world=test-2');
+const draft={...room,homeGroup:null,grid:null,grid2:null,actions:null};
+const staged={...api,liveStage:true,MV_HOME:{room:draft}};
+const lamp=approach('light-kitchen');
+lamp.go();
+approach('coffee').go(); wait(.45);
+let slices=0;
+for (const _ of update.build({},new THREE.Group(),world,staged)){
+  slices++;
+  if (slices===7){approach('pancakes').go();approach('coffee');}
+  wait(.01);
+}
+assert.ok(slices>=24);
+assert.notEqual(draft.homeGroup,room.homeGroup);
+assert.equal(window.__MVrg,room.homeGroup);
+draft.actions=update.installActions(draft,staged);
+draft.actions.restore(room.actions.snapshot());
+const after=id=>{
+  const [d,w,yaw,level=2]=spots[id];
+  return draft.actions.select(d,w,level,theta+yaw);
+};
+assert.equal(after('light-kitchen').label(),lamp.label());
+assert.match(after('coffee').label(),/Brewing/);
+assert.match(after('pancakes').label(),/Cooking/);
+for(let i=0;i<90;i++)update.step(1/60,staged);
+assert.match(after('coffee').label(),/Take coffee/);
+assert.match(after('pancakes').label(),/Flip pancake/);
+console.log('Verified in-progress coffee, pancake and light state across a staged house update');

@@ -1,5 +1,12 @@
 // Mission Viejo — Finisterra on the Lake (Lazy ES Module extracted from index.html)
 export function build(pk, g, W3, api) {
+  const steps = buildScene(pk, g, W3, api);
+  if (api.liveStage) return steps;
+  for (const _ of steps) {} // The first visit still uses the normal synchronous loader.
+}
+build.source = buildScene.toString();
+
+function* buildScene(pk, g, W3, api) {
   const { THREE, std, canvasTex, placeTexture, packMask, packGround, packE, inPoly, lerp, mulberry, TAU, addSeat, MV_HOME, MV_STAIR, MV_DINE } = api;
   const MV_KIT = { d0: MV_DINE.d1 + .14, d1: 14.12, front: 13.51, end: 12.70, pu0: 2.75, pu1: 3.30, tray: [10.75, 13.26, .95, 2.65] };
   const grp = new THREE.Group();
@@ -47,6 +54,7 @@ export function build(pk, g, W3, api) {
     m.scale.set(rx, ry, rz); m.position.set(wx, h0 - .12, wz); m.castShadow = m.receiveShadow = true; grp.add(m);
   };
 
+  yield;
   // 1. FINISTERRA ON THE LAKE — ALICIA PKWY ENTRANCE, MONUMENT SIGN, GUARDHOUSE, SIGNAL & HILLSIDE (photo-matched to mv_sv_gate.jpg & mv_sv_tight_bldg.jpg)
   {
     // Monument sign on west corner of Finisterra entry ([-1.9, -156.4], scalloped white Spanish arch crest + sailboat + boulder)
@@ -173,12 +181,14 @@ export function build(pk, g, W3, api) {
     ]) addMound(mx, my, rx, ry, rz, c);
   }
 
+  yield;
   // 2. REAL OPEN COVERED MEDITERRANEAN CARPORTS (every Finisterra carport built open with cedar posts, terracotta hip roof, stall lines & parked cars!)
   {
     const carCols = [0xd8dde2, 0x2c3e50, 0x7c2d2d, 0x4b5563, 0xe8e4dc, 0x1e4d6b];
     let carI = 0;
     for (const b of pk.blds || []){
       if (b.mvKind !== 'carport') continue;
+      yield;
       // Find longest edge to orient the open carport cleanly along the street
       let bestL = 0, ang = 0, cx = 0, cy = 0;
       for (let i = 0; i < b.p.length; i++){
@@ -226,6 +236,7 @@ export function build(pk, g, W3, api) {
   // 3. BOLD SQUARE STUCCO CHIMNEYS ON NEIGHBOR FINISTERRA CONDO BUILDINGS (matches mv_sv_tight_bldg.jpg!)
   for (const b of pk.blds || []){
     if (b.mvKind !== 'condo' || b.hero) continue;
+    yield;
     const [x0, y0, x1, y1] = b.box;
     for (const [qx, qy] of [[lerp(x0, x1, .28), lerp(y0, y1, .28)], [lerp(x0, x1, .72), lerp(y0, y1, .72)]]){
       if (!inPoly(b.p, qx, qy)) continue;
@@ -235,6 +246,7 @@ export function build(pk, g, W3, api) {
     }
   }
 
+  yield;
   // 4. HERO BUILDING #275 (27826 FINISTERRA COMPLEX) — TRUE 1:1 SCALE 1978 FINISTERRA ARCHITECTURE + ACROSS-STREET CARPORTS!
   // Grounded in exact OSM Building #275 footprint (17.1 m NW depth, 17.8 m duplex width, Finisterra St + carports) & Kevin's 4K walkthrough video!
   const r = MV_HOME.room;
@@ -271,7 +283,7 @@ export function build(pk, g, W3, api) {
     const [oxW, , ozW] = P3r(0, 0, y0);
     // Exact right-handed orthonormal frame: +X = SE inward into Bldg #275, +Y = up, +Z = SW along Finisterra Street
     const basis = new THREE.Matrix4().makeBasis(new THREE.Vector3(r.nx, 0, -r.ny), new THREE.Vector3(0, 1, 0), new THREE.Vector3(r.ux, 0, -r.uy));
-    rg.position.set(oxW, y0, ozW); rg.quaternion.setFromRotationMatrix(basis);   window.__MVrg = rg;   // (testing only: __FP.local puts the test camera at a spot in the house)
+    rg.position.set(oxW, y0, ozW); rg.quaternion.setFromRotationMatrix(basis);   if (!api.liveStage) window.__MVrg = rg;   // (testing only: __FP.local puts the test camera at a spot in the house)
 
     const rBox = (da, db, wa, wb, ha, hb, mat, solid = false) => {
       if (homeFit){ [ha, hb] = fitL1(ha, hb); if (hb <= ha + .005) return null; }
@@ -380,6 +392,7 @@ export function build(pk, g, W3, api) {
     // Local d here = lidar d - 1.4 and w = 35.5 - s (see prepMvHome). Tree and truck spots across the street are approximate
     // (lidar crowns; the video at 0:21-0:30 shows a tree, a silver pickup, hedges and a split-face block carport pillar).
     {
+      yield;
       const Ld = d => d - 1.4, Ws = s => 35.5 - s, atLL = (s, d) => [r.ox + r.nx*Ld(d) + r.ux*Ws(s), r.oy + r.ny*Ld(d) + r.uy*Ws(s)];
       const stAsph = new THREE.MeshStandardMaterial({ color: 0x3a3e44, roughness: .92, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -4 });
       const dSteps = 7, wSteps = 48, dA = Ld(-7.5), dB = Ld(-.5), wA = Ws(62), wB = Ws(-12);
@@ -457,6 +470,7 @@ export function build(pk, g, W3, api) {
 
     // === 4B. THE ROW, measured: six 10.0 m units as mirrored pairs along Finisterra St (s -4.5..55.5); #96 is w 0..10 (s 35.5..25.5) ===
     // Sources (FINDINGS.md massing + facade, and the lidar depth profile of 2026-12-05): garage door 16'x7' with its face at lidar d 1.5;
+    yield;
     // the deck over the garage (knee wall front d 1.15, top 3.5 m above the street, floor = the main floor); the bay box over the porch
     // (d 0.5..4.0, top 5.85 m); front door 3'0"x6'8" at d 3.0; living/master front wall d 3.6; one tile roof plane z = 5.7 + 0.475(d - 4)
     // up to the ridge (d 8.0, 7.62 m), the back slope to 6.87 m at d 9.5, flat roof 5.8 m behind; chimney 8.4 m at u 2..4, d 3.5..5.25.
@@ -534,7 +548,7 @@ export function build(pk, g, W3, api) {
         rBox(Ld(.02), Ld(1.11), 2.78, 3.83, .04, .93, null, true);
       }
       else { const fd = new THREE.Mesh(new THREE.PlaneGeometry(.91, 2.03), doorMat); fd.rotation.y = -Math.PI/2; fd.position.set(Ld(2.99), 1.015, Wu(2.155)); rg.add(fd); }
-      B(2.9, 3.0, 3.0, 3.2, 1.95, 2.3, iron); B(2.86, 2.9, 3.04, 3.16, 2.0, 2.24, warmLit);   // the coach lantern right of the door
+      if (!isHome){ B(2.9, 3.0, 3.0, 3.2, 1.95, 2.3, iron); B(2.86, 2.9, 3.04, 3.16, 2.0, 2.24, warmLit); } // Home lantern is a live detail.
       if (isHome){   // "27826" under the lantern (t043)
         const nt = canvasTex(256, 64, (x, w, h) => { x.fillStyle = '#e9dcc0'; x.fillRect(0, 0, w, h); x.fillStyle = '#3b2b1e'; x.font = 'bold 46px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('27826', w/2, h/2 + 2); }, false, true);
         const nm = new THREE.Mesh(new THREE.PlaneGeometry(.44, .11), new THREE.MeshStandardMaterial({ map: nt, roughness: .6 })); nm.rotation.y = -Math.PI/2; nm.position.set(Ld(2.97), 1.72, Wu(3.12)); rg.add(nm);
@@ -715,7 +729,7 @@ export function build(pk, g, W3, api) {
       B(dEnd - .2, dEnd, 0, 10, isHome ? y2 : 0, FLATH, stuccoSand);
       if (!isHome){ B(3.8, dEnd - .2, .1, 9.9, 0, FLATH - .25, stuccoSand); B(1.72, 3.6, 4.0, 9.9, 0, SOF, stuccoSand); }   // (the neighbours' insides: plain mass)
     };
-    finShell(-20, false); finShell(-10, true); finShell(0, false, true); finShell(10, true); finShell(20, false); finShell(30, true);
+    finShell(-20, false); yield; finShell(-10, true); yield; finShell(0, false, true); yield; finShell(10, true); yield; finShell(20, false); yield; finShell(30, true);
 
     // === 4C. THE UPHILL ROW behind (lidar: d 17.5..29, roofs 12..15.5 m above the street on ground 3..6.5 m higher; its walls facing
     // our courtyards are blank stucco, video 4:21-4:31). Plain massing; behind #96 it starts 1 m further back until item 10 moves the kitchen.
@@ -724,6 +738,7 @@ export function build(pk, g, W3, api) {
     addShedBlock(17.5 - 1.4, 28.5 - 1.4, 10, 44, -.6, 14.8, 12.8, { chimney: .3, chimneyW: .55 });
 
     homeFit = true;   // (see the note at the top of this block)
+    yield;
     // 4D. Finisterra interior. Approximate reflected light with the shared materials.
     // The white door trim must stay lighter than the beige walls in the shaded hall (5:06).
     const inWall = new THREE.MeshStandardMaterial({ color: 0xdad0be, roughness: .86, emissive: 0x998a76, emissiveIntensity: .55 });
@@ -835,6 +850,7 @@ export function build(pk, g, W3, api) {
     const l2LightC = new THREE.PointLight(0xffefd9, 2.6, 7); l2LightC.position.set(7.84, y2 + 2.40, 7.44); rg.add(l2LightC);
 
     // ==================== LEVEL 1: GROUND FLOOR (y = 0.0 .. 3.00 m, d = 0.14 .. 7.80 m) ====================
+    yield;
     // 1A. FRONT ENTRY FOYER (d = 0.14..6.50, w = 0.12..3.45 — sheet_02 & sheet_03!)
     // (2026-12-05: the front door is at lidar d 3.0 = local 1.6, so the foyer starts there and its front pieces moved 1.5 m in; item 8 redoes it)
     // Foyer, left/right from the video (item 6, 2026-12-05): from the front door the stair rises along the LEFT wall (t069); the far wall
@@ -930,6 +946,7 @@ export function build(pk, g, W3, api) {
     rBox(.45, 1.0, PW + .18, PW + .24, .48, 1.08, std(0x2f7fd6, .6)); rBox(.5, .95, PW + .24, PW + .25, .53, 1.03, std(0xf2efe6, .8));
     // the cable from the outlet beside the door hangs to a small black box at the wall's end (t099/t106)
     rBox(FOY - .02, FOY + .1, PW + .15, PW + .22, .95, 1.25, iron); rBox(GD1 + .30, GD1 + .40, PW + .15, PW + .16, .95, 1.10, inWhite);
+    yield;
     // THE STAIR (item 8; MV_STAIR): 15 risers of y2/15 = 0.175 m, 14 honey-laminate treads with a bullnose, from local d 3.0 to the main floor
     // at d 6.56, 1.1 m wide along the left wall. White board wall rail on the left the whole way (t124-t134); on the right at the bottom a
     // white newel + square balusters + a wide white cap up to the far wall (4 balusters, t069), then the wall (t127-t131).
@@ -961,6 +978,7 @@ export function build(pk, g, W3, api) {
       const orbCord = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1.15, 6), iron);
       orbCord.position.set(4.6, y2 + 3.30, (ST.w0 + ST.w1)/2); rg.add(orbCord);
     }
+    yield;
     // 1B. THE GARAGE, measured in item 7 (2026-12-05; FINDINGS "The garage"). Inside u 4.0..9.86 (lidar), from the big door (local .14) to
     // the back wall at local 5.7 (+-0.5: camera solves of t093 against the door/wall-end/heater/fridge rulers land at 5.0..6.4; Gemini had 7.8).
     // The OFFICE ALCOVE is a cutout at the back-left corner (t099/t102/t104/t106): the garage's left wall ends at the foyer's far wall (3.62),
@@ -1044,6 +1062,7 @@ export function build(pk, g, W3, api) {
       const duct = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, .19, 10, false), std(0xb88a4a, .9)); rg.add(duct);
       for (let k = 1; k < 12; k++){ const P = duct.geometry.parameters.path.getPoint(k/12), T = duct.geometry.parameters.path.getTangent(k/12);   // the wire rings that make it look ribbed
         const rr = new THREE.Mesh(new THREE.TorusGeometry(.195, .012, 4, 14), std(0x9a7038, .9)); rr.position.copy(P); rr.lookAt(P.clone().add(T)); rg.add(rr); } }
+    yield;
     // THE BIG DOOR FROM INSIDE (item 7c; t087/t088/t095): cream steel sections (4 rows, the top row windows, as outside in t043), galvanized
     // struts; tracks up each side curving into horizontal tracks under the ceiling; a brown wood header over the opening; the opener on its rail
     // down the middle. Track length and the opener's spot are the standard ones for a 7 ft door (a 10 ft rail puts the motor ~3.3 m back);
@@ -1104,6 +1123,7 @@ export function build(pk, g, W3, api) {
       list.forEach(([matrix,tint],i)=>{batch.setMatrixAt(i,matrix);batch.setColorAt(i,new THREE.Color(tint));});
       batch.receiveShadow=true; rg.add(batch);
     }
+yield;
 
     // ==================== LEVEL 2: MAIN LIVING FLOOR (y2 = 2.63 m over the garage; Gemini's layout, being rebuilt from plan/rooms.py) ====================
     // Level 2 floor slabs, with the stairwell open over the stair (d 1.85..6.56, u up to 1.32; item 8)
@@ -1159,6 +1179,7 @@ export function build(pk, g, W3, api) {
     rBox2(MV_KIT.d0, 11.40, MV_DINE.u1, 9.25, MV_DINE.ceil, MV_DINE.ceil + .12, inCeil);
     rBox2(11.40, 17.02, MV_DINE.u1, 5.20, MV_DINE.ceil, MV_DINE.ceil + .12, inCeil);   // nook ceiling (the kitchen's, with its tray, is built with the kitchen)
 
+    yield;
     // 2A. FORMAL DINING ROOM (top of the stair; item 9 measures it)
     // (the stairwell's guard and gate are built with the L2 floor, item 8)
     // Measured from t214 (camera solve on the back wall, kitchen doorway 2.03 tall as the ruler, phone wide lens), t147 and t211; see FINDINGS.
@@ -1235,6 +1256,7 @@ export function build(pk, g, W3, api) {
       for (const [y, a, b, c] of [[.48, 3.75, 4.15, 0x3b4a6b], [.88, 4.25, 4.65, 0x7a4a8c], [1.28, 3.8, 4.1, 0x2f6b4f], [1.68, 4.3, 4.6, 0xb0563a], [2.08, 3.9, 4.3, 0x5a6f7f]]) rBox2(B1 - .25, B1 - .04, a, b, y, y + .26, std(c, .8));
       rBox2(B1, 8.34, D.u1 + .14, U1 - .04, 0, D.ceil + .12, inWall, true); }
 
+    yield;
     // 2B. GRAND VAULTED LIVING ROOM (d = 1.25..6.50, w = 1.72..6.15 — sheet_04 rows 1–2 & sheet_05!)
     // The hearth sits between the bay doorway and the deck slider. Keep the chair clear of its lip.
     rBox2(2.16, 2.68, 3.00, 4.40, 0, 4.10, inWall, true);
@@ -1353,6 +1375,7 @@ export function build(pk, g, W3, api) {
     disc(4.02,4,.44,.49,.025,winGlassClear).scale.set(.84,1,1.13);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(.49,.044,10,40),espresso);
     rim.scale.set(.84,1.13,.68);
+    yield;
     rim.rotation.x = Math.PI/2; rim.position.set(4.02,y2+.44,4); rg.add(rim);
     for (const d of [3.74,4.30]) for (const w of [3.72,4.28]) rBox2(d-.035,d+.035,w-.035,w+.035,.03,.43,espresso,true);
     markSolid(r.grid2,3.65,4.39,3.63,4.37,.14);
@@ -1457,6 +1480,7 @@ export function build(pk, g, W3, api) {
       for(const h of [.833,.876,.919]) detail(.107,.014,.012,h,.021,brass);
     }
 
+    yield;
     // 2C. Front bay bedroom. At 2:55–3:15 the door opens into the bedroom, with the bed
     // running across the bay below the double window and the padded headboard stored separately.
     // Both rooms use a soft shell over the existing solid mattresses. Keep the seams
@@ -1586,6 +1610,7 @@ export function build(pk, g, W3, api) {
     }
 
     // Kitchen proportions from the doorway, 30-inch range and dishwasher (3:40–3:56).
+    yield;
     { const K = MV_KIT, C = MV_DINE.ceil, [t0, t1, tu0, tu1] = K.tray, base = (a, b, c, d2) => { rBox2(a, b, c, d2, .10, .87, inWhite, true); rBox2(a, b, c, d2, 0, .10, std(0xd9d4c8, .8)); };
       const top = (a, b, c, d2) => rBox2(a, b, c, d2, .87, .91, inGranite, true), upper = (a, b, c, d2, y0 = 1.40) => rBox2(a, b, c, d2, y0, 2.30, inWhite);
       rBox2(K.d1, K.d1 + .14, .16, 5.20, 0, C + .2, inWall, true);              // continuous wall behind sink and pantry
@@ -1721,6 +1746,7 @@ export function build(pk, g, W3, api) {
     for (const d of [12.00,13.90]) rBox2(d,d+.14,5.02,5.13,.04,2.40,inWhite);
     rBox2(12.08,13.99,5.13,5.23,2.10,2.17,inWhite);
 
+    yield;
     // 2E. Courtyard, walkthrough 4:09–4:35. The nook and bedroom sliders meet at right angles.
     // Lidar suggests a roughly 4.5 m by 3 m well. Keep the bedroom opening and its right jamb clear.
     {
@@ -1791,6 +1817,7 @@ export function build(pk, g, W3, api) {
       plant(13.46,6.64,.01,.10,steel,.11,.14);
     }
 
+    yield;
     // 2F. Hall, shared bathroom and bunk room. Dimensions estimated within the measured dining and patio boundaries.
     {
       // t306–319: five small frames facing the artwork on the opposite wall, runner and a linen cabinet at the end.
@@ -1883,6 +1910,7 @@ export function build(pk, g, W3, api) {
         rBox2(8.73,10.10,8.79,9.12,y,y+.038,iron);
         for(let j=0;j<4;j++) rBox2(8.79+j*.31,9.05+j*.31,8.85,9.08,y+.04,y+.19,[bedBlue,inWhite,inOak,hedgeMid][j]);
       }
+      yield;
       rBox2(10.78,11.30,6.22,6.65,0,.12,inWhite,true);
       for(const y of [.44,.84,1.24,1.64,2.04]){
         rBox2(10.78,11.30,6.22,6.65,y,y+.025,inWhite,true);
@@ -2006,6 +2034,7 @@ export function build(pk, g, W3, api) {
     // Indoor ceilings (item 7b, 2026-12-05): the sky light's teal ground colour lit every down-facing surface, so ceilings rendered blue-slate
     // (game 83,92,112 vs the video's neutral 141 in the garage, t093; 64 in the shaded alcove, t102). Ceilings get a warm-cancelling base +
     // neutral glow standing in for light bouncing off the floors (no extra real-time lights: iPad). Only thin slabs >= 2.2 m above their floor.
+    yield;
     { const ceilLit = new THREE.MeshStandardMaterial({ color: CEIL_BASE, roughness: .95, emissive: CEIL_GLOW, emissiveIntensity: 1 }), inside = new Set([inCeil, inWhite, inWall]);
       rg.traverse(m => { if (!m.isMesh || !inside.has(m.material) || m.geometry.type !== 'BoxGeometry') return; const g = m.geometry.parameters;
         const fl = m.position.y > y2 - .05 ? y2 : 0; if (g.height <= .16 && g.width >= .3 && g.depth >= .3 && m.position.y >= fl + 2.2) m.material = ceilLit; }); }
@@ -2014,6 +2043,7 @@ export function build(pk, g, W3, api) {
     grp.add(rg);
   }
 
+  yield;
   // 5. BOTANICAL TREES & PALMS (matched to mv_sv_tight_bldg.jpg & mv_sat_z20.png: solitary tall fan palm in front of SW gable, golden sycamore at gate, pink Crape Myrtles at SW corner of 27826!)
   addPalm(58, -135, 17.5, .02);   // THE iconic solitary tall Mexican fan palm right against the SW cedar window slot!
   for (const [px, py, H] of [
@@ -2028,6 +2058,7 @@ export function build(pk, g, W3, api) {
     [20, -64, 1.1], [-14, -76, 1.2], [-34, -52, 1.15], [14, 18, 1.2], [218, 8, 1.1], [250, 26, 1.15], [90, -16, 1.1]
   ]) addTree(tx, ty, sc);
 
+  yield;
   // 6. FINISTERRA COMMUNITY POOL & SPA (Mazagon, [239.1, 16.6])
   {
     const [px, py] = [239.1, 16.6], ph = packGround(pk, px, py), [wx, , wz] = W3(px, py, 0);
@@ -2042,6 +2073,7 @@ export function build(pk, g, W3, api) {
     grp.add(pg);
   }
 
+  yield;
   // 7. LAKE MISSION VIEJO FLOATING BOAT DOCKS & DUFFY-STYLE LAKE BOATS
   for (const [dx, dy, yaw] of [[-33.4, -22.2, 2.55], [-2.8, 55.5, 2.65], [-88.1, -75.4, 2.35]]){
     const dh = packE(pk, dx, dy) - .15, [wx, , wz] = W3(dx, dy, 0);
@@ -2059,5 +2091,6 @@ export function build(pk, g, W3, api) {
     }
     grp.add(dg);
   }
+  yield;
   g.add(grp);
 }

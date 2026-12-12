@@ -59,6 +59,8 @@ export function install({THREE,rg,y2,add,tone,banner,give}){
       }
     }
     add({
+      save:()=>[elapsed,running,full],
+      restore(state){[elapsed,running,full]=state; group.visible=running||full; draw();},
       id,d,w,h,level:2,reach:1.4,
       label:()=>full ? '💧 Take water' : running ? '🚰 Turn off tap' : kitchen ? '💧 Fill a glass' : '🚰 Turn on tap',
       go(){

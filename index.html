@@ -513,6 +513,8 @@
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 <script type="module">
+import { details } from './js/world-details.js?v=1';
+import { detailLayers, watchWorld, versioned, prepare, nextFrame, stageStyles, overlayCells, disposeLayer } from './js/live-world.js?v=1';
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -5842,14 +5844,15 @@ function sfWalkH(wx, wz){ if (sfSomaAt(wx, wz)) return somaWalkH(wx, wz); const 
 function sfPlaceName(wx, wz){ if (sfSomaAt(wx, wz)) return somaName(wx, wz); const [x, y] = sfLocal(wx, wz); let best = null, bd = 70; for (const [n, px, py] of SF.data?.poi || []){ const d = Math.hypot(px - x, py - y); if (d < bd){ bd = d; best = n; } }
   return best ? best.replace(/ \(.*\)| - ESTIMATED|, .*$/g, '') : "Fisherman's Wharf"; }
 // Pre-read at most two destinations. Only a confirmed trip may build a scene.
+let liveRevision = '';
 const tripReads = new Map();
 function tripData(file, code, preview = false){
   let read = tripReads.get(file);
   if (!read){
-    read = Promise.all([fetch(file).then(r => {
+    read = Promise.all([fetch(versioned(file,liveRevision)).then(r => {
       if (!r.ok) throw new Error(file + ' ' + r.status);
       return r.json();
-    }), code ? import('./' + code) : null]);
+    }), code ? import(versioned('./' + code, liveRevision)) : null]);
     if (preview){
       if (tripReads.size >= 2) tripReads.delete(tripReads.keys().next().value);
       tripReads.set(file,read);
@@ -6028,7 +6031,7 @@ const PLACES = [
   { id: 'hb', name: 'Huntington Beach', where: 'Huntington Beach, California · Surf City USA', X: SF.X + 75000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6575, lon0: -118.0, kx: 92659, ky: 110940 }, style: '',   // (first version: the raw map pack from tools/place/build_pack.py, buildings at their real heights)
     packs: [ { id: 'pier', file: 'places/hb.json', name: 'the pier', box: [-464, -555, 464, 555], booth: [-111, -100], more: 'on Pacific Coast Highway at the foot of the pier, by Main Street' } ] },
   { id: 'mv', name: 'Mission Viejo', where: 'Finisterra on the Lake · Mission Viejo, CA', X: SF.X + 90000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6262, lon0: -117.6455, kx: 92693, ky: 110940 }, style: 'mv',
-    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv-home.js?v=1', name: '27826 Finisterra', box: [-510, -411, 510, 422], booth: [59.9, -80.8], ang: .624, more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
+    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv-home.js?v=2', name: '27826 Finisterra', box: [-510, -411, 510, 422], booth: [59.9, -80.8], ang: .624, more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
   { id: 'paris', name: 'Paris', where: 'Eiffel Tower & Champ de Mars · Paris, France', X: SF.X + 105000, Z: 0, span: [-1500, 1500], frame: { lat0: 48.8575, lon0: 2.295, kx: 73241, ky: 110940 }, style: '',
     packs: [ { id: 'eiffel', file: 'places/paris.json', code: 'places/paris.js', name: 'Eiffel Tower', box: [-623, -555, 623, 555], booth: [129.0, -72.7], ang: -2.361, more: 'on the Champ de Mars facing the Eiffel Tower' } ] },
   { id: 'mv_christmas', name: 'Mission Viejo Christmas Lights', where: 'Top 8 Contest Houses · Mission Viejo, CA', X: SF.X + 120000, Z: 0, span: [-1500, 3500], frame: { lat0: 33.6007, lon0: -117.663, kx: 92720, ky: 110940 }, style: 'mv',
@@ -6082,12 +6085,13 @@ function packGround(pk, x, y){ const h = packE(pk, x, y), m = packMask(pk, x, y)
   return r; }   // (the water lies about a meter and a half below the banks)
 function packBld(pk, x, y){ const L = pk.cells.get(Math.floor(x/25) + ',' + Math.floor(y/25)); if (!L) return null; for (const b of L){ const B = b.box; if (x > B[0] && x < B[2] && y > B[1] && y < B[3] && inPoly(b.p, x, y)) return b; } return null; }
 // Engine-wide 2D solid collision primitives (Circles + Oriented Bounding Boxes) for ALL faraway place packs & Santa Monica vehicles!
-const { resolveCircleVsSolid, addPackSolid, addPackOBB } = EarthMotion;
-function autoSolidPackProps(pk, root){
+let { resolveCircleVsSolid, addPackSolid, addPackOBB } = EarthMotion;
+function autoSolidPackProps(pk, root){ for (const _ of scanPackProps(pk,root)) {} }
+function* scanPackProps(pk, root){
   if (!pk || !root || pk.skipAutoSolids || !pk.place) return;
   const P = pk.place, box = new THREE.Box3();
   root.updateMatrixWorld(true);
-  root.traverse(o => {
+  function scan(o){
     if (!o.isMesh || !o.visible || o.isInstancedMesh || o.isSkinnedMesh || o.userData?.noCollide) return;
     const mat = Array.isArray(o.material) ? o.material[0] : o.material;
     if (!mat || (mat.transparent && mat.opacity < .18)) return;
@@ -6116,7 +6120,15 @@ function autoSolidPackProps(pk, root){
     if (pk.pit && inPoly(pk.pit.pit, cx, cy)) return;
     if (pk.decks?.some(d => inPoly(d.p, cx, cy))) return;
     addPackOBB(pk, cx, cy, 0, -sx/2, sx/2, -sz/2, sz/2, box.min.y - .2, box.max.y + .2);
-  });
+  }
+  const pending = [root];
+  let count = 0;
+  while (pending.length){
+    const node = pending.pop();
+    scan(node);
+    pending.push(...node.children);
+    if (++count%80 === 0) yield;
+  }
 }
 function addPackDynSolid(pk, c){
   if (!pk || !c) return c;
@@ -6301,6 +6313,13 @@ const PLACE_API = { THREE, MVCamera:globalThis.MVCamera, std, canvasTex, labelTe
   get skyHour(){ return SKYCLOCK.hourOverride; },
   get night(){ return SKYCLOCK.night || 0; },
   get time(){ return time; }, get LOWMEM(){ return LOWMEM; } };
+const scenery = detailLayers(details, build=>{
+  const root = new THREE.Group();
+  build({THREE,root,std,canvasTex,landXY});
+  root.traverse(o=>{o.userData.noBatch=true;});
+  syncNoAOLayers(root);
+  return root;
+},root=>prepare(disposeLayer(root,new Set(Object.values(placeTex)))));
 const PLACE_MODS = [];
 function placeModStep(dt){ for (const m of PLACE_MODS) try { m.step(dt, PLACE_API); } catch (e){ console.warn('place step', e); } }
 function loadPack(pk){ if (pk.loading) return pk.loading; loadStage('zap'); return pk.loading = tripData(pk.file,pk.code).then(([D, M]) => { pk.mod = M; prepPack(pk, D); buildPack(pk); if (M?.step && !PLACE_MODS.includes(M)) PLACE_MODS.push(M); loadStage('arrived'); return pk; }).catch(e => { pk.loading = null; console.warn('place', pk.id, e?.stack || e); }); }
@@ -6928,11 +6947,13 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
       for (let lv = floor - 3; lv > floor - 14; lv -= 3.2) for (const j of [-1, 0, 1]){ const [px, py] = C(0, j*(D2 - .6)), q = new THREE.BoxGeometry(W2*2, .3, .2); q.rotateY(-ang); q.translate(...W3(px, py, lv)); parts.push([q, dark]); }   // (the nuki beams through the pillars)
       { const [px, py] = C(0, D2), q = new THREE.BoxGeometry(W2*2, .9, .12); q.rotateY(-ang); q.translate(...W3(px, py, floor + .45)); parts.push([q, wood]); }   // (the railing along its open edge)
       for (const [q, m] of parts){ const me = new THREE.Mesh(q, m); me.castShadow = true; g.add(me); } } }
-  if (pk.mod?.build){ const modG = new THREE.Group(); pk.mod.build(pk, modG, W3, PLACE_API); g.add(modG); autoSolidPackProps(pk, modG); }   // (a place's own code file, if it has one + auto solid outdoor prop colliders!)
+  if (pk.mod?.build && pk.id !== 'finisterra'){ const modG = new THREE.Group(); pk.mod.build(pk, modG, W3, PLACE_API); g.add(modG); autoSolidPackProps(pk, modG); }   // (a place's own code file, if it has one + auto solid outdoor prop colliders!)
   // a phone booth to get home again (in Mission Viejo & Christmas Lights, tuck it neatly on the curb so the house view stays clear!)
   { const [bx0, by0] = pk.booth, mvOff = P.id === 'mv_christmas' ? (pk.id === 'tour' ? [-1.8, 5.7] : pk.id === 'amato' ? [5.2, 3.2] : pk.id === 'buscador' ? [5.8, -1.6] : [-16.0, 2.0]) : P.style === 'mv' ? [1.9, 2.8] : P.style === 'starbase' ? [-6.5, -5.5] : (P.id === 'paris' || P.id === 'kyoto') ? [-3.4, -2.6] : [0, 0], bx = bx0 + mvOff[0], by = by0 + mvOff[1], h = packGround(pk, bx, by), bg = new THREE.Group(), red = std(0xc62828, .45); bg.position.set(...W3(bx, by, h)); cameraBooths.push(bg);
     for(const dx of [-.52,.52])for(const dy of [-.52,.52])addPackSolid(pk,bx+dx,by+dy,.05,h,h+2.4);
     for (const [w, hh, d, x, y, z] of [[1.1, .1, 1.1, 0, .05, 0], [1.1, .1, 1.1, 0, 2.45, 0], [.08, 2.4, .08, -.52, 1.2, -.52], [.08, 2.4, .08, .52, 1.2, -.52], [.08, 2.4, .08, -.52, 1.2, .52], [.08, 2.4, .08, .52, 1.2, .52]]){ const me = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), red); me.position.set(x, y, z); bg.add(me); } g.add(bg); }
+  if (pk.id === 'finisterra' && pk.mod?.build) installHome(pk,g,W3);
+  scenery.attach(P.id+'/'+pk.id,g);
   syncNoAOLayers(g); oceanWorld.add(g); pk.group = g; leanTree(g); }
 /* The San Francisco Marriott Marquis (55 4th St / 780 Mission St): 39 floors, 133 m, opened Oct 17 1989 (the day of the Loma Prieta
    earthquake); Herb Caen said its top looks like a jukebox. Built on the hotel's own axes: a runs along Mission Street toward 3rd,
@@ -11033,7 +11054,8 @@ function boothRender(){ const o = ocean, box = $('boothList'); box.innerHTML = '
     for (const b of list.slice(0, 12)) one(b, true); if (list.length > 12) head(`${list.length - 12} more: search for them`);
     mk('← All places', () => { BOOTH.city = null; boothRender(); resetPick(); }, 'secondary'); return; }
   if (!zooVisit && typeof liveAgents !== 'undefined' && liveAgents.size){
-    const active = [...liveAgents.values()].filter(a => a.persist || a.state === 'sleep' || !a.t || Date.now() - a.t <= 120000);
+    const active = [...liveAgents.values()].filter(a => a.persist || a.state === 'sleep' || !a.t || Date.now() - a.t <= 120000)
+      .sort((a,b)=>Number(a.state==='sleep')-Number(b.state==='sleep'));
     if (active.length){
       const awake = active.filter(a => a.state !== 'sleep').length;
       head(awake ? `⚡ AI Builders Live (${awake} active)` : `💤 AI Builders Resting (${active.length})`);
@@ -14483,7 +14505,7 @@ function npcNear(o){
 function npcAct(o){
   const ag = typeof agentNear === 'function' ? agentNear(o) : null;
   if (ag){
-    const own = typeof isAgentOwner === 'function' && isAgentOwner();
+    const own = ag.id==='antigravity' && typeof isAgentOwner === 'function' && isAgentOwner();
     const lbl = ag.state === 'sleep'
       ? (own ? `👋 Wake ${ag.n || 'AI Builder'}` : `💤 Check on ${ag.n || 'AI Builder'}`)
       : (own ? `⚡ Direct ${ag.n || 'AI Builder'}` : `🤖 ${ag.n || 'AI Builder'} · Live Status`);
@@ -19810,7 +19832,7 @@ function agentConnect(){
     Object.assign(a, v, { id, seen: performance.now() });
     if (jumped){
       if (nearMe(oldX, oldY, 80)) spawnBeam(oldX*U, oldH, oldY*U, 'out');
-      a.sx = v.x; a.sy = v.y; a.sh = v.h ?? 0; a.sa = v.a ?? 0;
+      a.grounded = false; a.sx = v.x; a.sy = v.y; a.sh = v.h ?? 0; a.sa = v.a ?? 0;
     }
     if ((fresh && agentHydrated || jumped) && nearMe(v.x, v.y, 110)){
       a.beamIn = time;
@@ -19836,7 +19858,7 @@ function agentConnect(){
   src.addEventListener('cancel', again); src.onerror = () => { if (src.readyState === 2) again(); };
 }
 function getPrimaryAgent(){
-  return liveAgents.get('antigravity') || [...liveAgents.values()][0] || { id: 'antigravity', n: 'Antigravity', state: 'sleep', place: '3rd Street Promenade' };
+  return liveAgents.get('antigravity') || { id: 'antigravity', n: 'Antigravity', state: 'sleep', place: '3rd Street Promenade' };
 }
 function normPlaceName(s){
   return String(s || '').toLowerCase().replace(/['’`]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -19942,8 +19964,7 @@ function agentTick(dt){
   if (bb){
     if (bb.hidden === own) bb.hidden = !own;
     if (own){
-      const a = liveAgents.get('antigravity');
-      const isBuild = a && ['build', 'sculpt', 'test', 'ship'].includes(a.state);
+      const isBuild = [...liveAgents.values()].some(a => ['build', 'sculpt', 'test', 'ship'].includes(a.state));
       const txt = isBuild ? '🤖 Building' : '🤖 Builder';
       if (bb.textContent !== txt) bb.textContent = txt;
     }
@@ -19992,7 +20013,8 @@ $('agentWakeSleep').onclick = async () => {
   closeAgentWake();
   try {
     const tok = await fbToken();
-    await fetch(`${RTDB}/agents/${encodeURIComponent(id)}.json?auth=${encodeURIComponent(tok)}`, { method: 'PUT', body: JSON.stringify(payload) });
+    const response = await fetch(`${RTDB}/agents/${encodeURIComponent(id)}.json?auth=${encodeURIComponent(tok)}`, { method: 'PUT', body: JSON.stringify(payload) });
+    if (!response.ok) throw new Error('Sleep request rejected');
     banner(`💤 ${a.n || 'Antigravity'} headed back to the bench`, 'Resting until you call him next');
   } catch(_){ banner('Could not reach RTDB', 'Check connection and try again'); }
 };
@@ -20009,20 +20031,14 @@ $('agentWakeGo').onclick = async () => {
     tx: tgt.tx, ty: tgt.ty, lookA: tgt.lookA, camPitch: +(camPitch ?? 0).toFixed(2),
     by: whoName(), status: 'queued', at: { '.sv': 'timestamp' },
   };
-  const agentDoc = {
-    n: a.n || 'Antigravity', state: 'build', persist: true, task: shortTask.slice(0, 64),
-    file: 'reality-task', place: tgt.place, x: tgt.ax, y: tgt.ay, h: tgt.h, a: tgt.lookA, tx: tgt.tx, ty: tgt.ty,
-    taskId, t: { '.sv': 'timestamp' },
-  };
   closeAgentWake();
   [523, 659, 784, 1046].forEach((f, i) => sfx(f, .09, 'triangle', .045, i*.05));
   try {
     const tok = await fbToken();
-    await Promise.all([
-      fetch(`${RTDB}/agent_tasks/${taskId}.json?auth=${encodeURIComponent(tok)}`, { method: 'PUT', body: JSON.stringify(taskDoc) }),
-      fetch(`${RTDB}/agents/${encodeURIComponent(a.id || 'antigravity')}.json?auth=${encodeURIComponent(tok)}`, { method: 'PUT', body: JSON.stringify(agentDoc) }),
-    ]);
-    banner(`⚡ ${a.n || 'Antigravity'} beamed in!`, shortTask);
+    // Only the working agent can announce that it has actually started.
+    const response = await fetch(`${RTDB}/agent_tasks/${taskId}.json?auth=${encodeURIComponent(tok)}`, { method: 'PUT', body: JSON.stringify(taskDoc) });
+    if (!response.ok) throw new Error('Task rejected');
+    banner('Builder request queued', shortTask);
   } catch(_){
     banner('Could not reach builder', 'Sign in as owner & check connection');
   }
@@ -20065,6 +20081,14 @@ const _agHand = new THREE.Vector3(), _agTgt = new THREE.Vector3();
 function drawAgents(t){
   for (const [id, a] of liveAgents){
     if (!a.persist && a.state !== 'sleep' && a.t && Date.now() - a.t > 120000){ dropAgent(a); liveAgents.delete(id); continue; }
+    // Don't sample fallback ocean heights while another city is loaded.
+    const site = packAtWorld(a.x*U,a.y*U);
+    if (!ocean || Math.hypot(a.x-ocean.x,a.y-ocean.y)>220*METERS || (site && !site.data)){
+      if (a.model) a.model.visible = a.gear.visible = a.tag.visible = false;
+      a.grounded=false;
+      continue;
+    }
+    if (!a.grounded){ a.sx=a.x; a.sy=a.y; a.sa=a.a??0; }
     if (!a.model){
       a.model = buildModel('swimmer'); a.model.rotation.order = 'YZX'; oceanWorld.add(a.model);
       a.gear = makeAgentGear(); oceanWorld.add(a.gear);
@@ -20082,7 +20106,9 @@ function drawAgents(t){
     a.sx += (a.x - a.sx)*k; a.sy += (a.y - a.sy)*k;
     let gh = a.h;
     if (gh == null){ const prevRef = walkRef; walkRef = (a.sh ?? 25) + 1.5; gh = groundAt(a.sx, a.sy); walkRef = prevRef; }
-    a.sh += (gh - a.sh)*.2;
+    a.sh = a.grounded && Math.abs(a.sh-gh)<1 ? lerp(a.sh,gh,.2) : gh;
+    a.grounded=true;
+    a.gear.visible=true;
     const wantAng = moving ? Math.atan2(a.y - a.sy, a.x - a.sx) : (isSleep ? (a.a ?? -Math.PI/2) : (a.tx != null && a.ty != null ? Math.atan2(a.ty - a.sy, a.tx - a.sx) : (a.a ?? 0)));
     a.sa = lerpAngle(a.sa, wantAng, .14);
     const m = a.model, u = m.userData, G = a.gear.userData;
@@ -20140,7 +20166,7 @@ function drawAgents(t){
     if (G.lamp) G.lamp.material.color.setHex(0x2ef2ff);
     for (const sp of G.zzz) sp.visible = false;
     // Position hard-hat, tablet, ground work ring, and live build laser/wireframe cube!
-    G.hat.position.set(wx, wy + 1.82, wz); G.hat.rotation.set(0, -a.sa, 0);
+    G.hat.position.set(wx, wy + (u.real?.s?.visible ? 1.62 : 1.77), wz); G.hat.rotation.set(0, -a.sa, 0);
     const working = !moving && ['build', 'sculpt', 'test', 'ship'].includes(a.state || 'build');
     G.tab.visible = working; G.ring.visible = true;
     if (working){ G.tab.position.set(wx + fx*.42 - rx*.28, wy + 1.26, wz + fz*.42 - rz*.28); G.tab.rotation.set(.35, -a.sa + .5, 0); }
@@ -20152,7 +20178,8 @@ function drawAgents(t){
       _agHand.set(wx + fx*.52 + rx*.24, wy + 1.38, wz + fz*.52 + rz*.24);
       const tx = (a.tx != null ? a.tx : a.sx + fx*3.4*METERS)*U;
       const tz = (a.ty != null ? a.ty : a.sy + fz*3.4*METERS)*U;
-      const th = a.th != null ? a.th : (wy + 1.65 + Math.sin(t*1.8)*.35);
+      const porch = site?.id==='finisterra' && MV_HOME.room && Math.hypot(tx-site.place.X-70.05,site.place.Z-tz+89.475)<.25;
+      const th = a.th ?? (porch ? MV_HOME.room.floor+2.12 : wy+1.65+Math.sin(t*1.8)*.35);
       _agTgt.set(tx, th, tz);
       const lp = G.laser.geometry.attributes.position;
       lp.setXYZ(0, _agHand.x, _agHand.y, _agHand.z); lp.setXYZ(1, _agTgt.x, _agTgt.y, _agTgt.z); lp.needsUpdate = true;
@@ -20161,7 +20188,7 @@ function drawAgents(t){
       G.beam.scale.set(1 + .25*Math.sin(t*12), 1 + .25*Math.sin(t*12), dist);
       G.beam.material.opacity = .32 + .18*Math.sin(t*10);
       G.cube.position.copy(_agTgt); G.cube.rotation.set(t*.9, t*1.3, 0);
-      G.cube.scale.setScalar(.85 + .15*Math.sin(t*4));
+      G.cube.scale.setScalar((porch ? .42 : .85) + .08*Math.sin(t*4));
       const sp = G.pGeo.attributes.position;
       for (let i = 0; i < 12; i++){
         const ph = t*2.4 + i*1.17, r = .38 + .42*((i*37 % 10)/10);
@@ -20169,7 +20196,7 @@ function drawAgents(t){
       }
       sp.needsUpdate = true;
     }
-    if (a.tag){ a.tag.visible = true; a.tag.position.set(wx, wy + 2.48, wz); }
+    if (a.tag){ a.tag.visible = true; a.tag.position.set(wx, wy + 2.18, wz); }
   }
 }
 /* ---------- Sitting together: sit down next to another player and a little chat opens, just for the two of you ----------
@@ -20301,31 +20328,140 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && ['+', '=', '-
 /* ---------- Main loop ---------- */
 let last = performance.now(), chipT = 0;
 const SWASH = { time: { value: 0 } };   // (the clock for the waves on the beach)
-// ---- live updates: silently and automatically reload in-place when a new build rolls out, keeping controls & exact spot/camera intact ----
-const UPD_KEY = 'smw.resume'; let updTag = null, updPending = false, updGoing = false, resumeSid = null;   // (resumeSid: the swimmer you were playing before an update, to go straight back to)
-async function checkUpdate(){ if (document.hidden || updPending) return;
-  try { const r = await fetch(location.pathname + '?u=' + Date.now(), { method: 'HEAD', cache: 'no-store' }), tag = r.ok && (r.headers.get('etag') || r.headers.get('last-modified')); if (!tag) return;
-    if (updTag == null) updTag = tag; else if (tag !== updTag){ updPending = true; } } catch(e){} }
-setTimeout(checkUpdate, 4000); setInterval(checkUpdate, 20000);
-// Auto-reload seamlessly with zero Coach nag once the player isn't actively typing, dragging, in a modal, or mid-workout (throttled to max 1 reload / 2 min).
-function updStep(){ if (!updPending || updGoing || !loadGone) return;
-  { let at = 0; try { at = +sessionStorage.getItem('smw.updAt') || 0; } catch(e){} if (Date.now() - at < 120e3) return; }
-  const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
-  if (typing || ptr.down || building || (mode !== 'title' && (paused || menuEl())) || (mode === 'ocean' && ocean?.workout)) return;
-  updNow(); }
-addEventListener('visibilitychange', () => { if (!zooVisit && document.hidden && updPending && !updGoing && loadGone && mode === 'ocean' && ocean && !ocean.workout) updNow(true); });
-function updNow(quiet){
-  updGoing = true; try { sessionStorage.setItem('smw.updAt', String(Date.now())); } catch(e){} try { persist(); flushCloud(); } catch(e){}
+// Live releases leave the renderer, inputs, trip, player and multiplayer session intact.
+function installHome(pk,g,W3){
+  const root = new THREE.Group(), seats = [];
+  const api = Object.create(PLACE_API);
+  api.addSeat = (...args) => { const seat = addSeat(...args); seats.push(seat); return seat; };
+  pk.mod.build(pk,root,W3,api);
+  const props = new Map(), base = pk.solids || new Map();
+  autoSolidPackProps({...pk,solids:props},root);
+  pk.solids = overlayCells(base,props);
+  scenery.attach('mv/finisterra/house',MV_HOME.room.homeGroup);
+  pk.live = {root,base,W3,seats};
+  g.add(root);
+}
+
+function homeBlocked(pk,room,props){
+  const p = PLACE_API.player;
+  if (p?.placeId !== pk.place.id) return false;
+  if (ocean.workout?.k === 'sit' || ocean.sitting != null) return true;
+  const current = MV_HOME.room;
+  if (packRoomAt(pk,p.x,p.y,false) === current){
+    return Math.abs(packRoomH(room,p.x,p.y)-packRoomH(current,p.x,p.y)) > .22;
+  }
+  const cell = Math.floor(p.x/12)+','+Math.floor(p.y/12);
+  return props.get(cell)?.some(c => p.h+.2<c.z1 && p.h+1.65>c.z0 && resolveCircleVsSolid(p.x,p.y,.25,c));
+}
+
+async function stageHome(pk,mod){
+  const {base,W3,root:old,seats} = pk.live, current = MV_HOME.room;
+  const room = {...current,grid:null,grid2:null,homeGroup:null,cameraBounds:null,actions:null};
+  const root = new THREE.Group(), props = new Map(), pending = [];
+  const api = Object.create(PLACE_API);
+  api.liveStage = true;
+  Object.defineProperty(api,'MV_HOME',{value:{...MV_HOME,room}});
+  api.addSeat = (...args) => pending.push(args);
+  await prepare(mod.build(pk,root,W3,api));
+  if (!room.homeGroup || !room.grid || !room.grid2 || !room.cameraBounds?.length)
+    throw new Error('Incomplete Finisterra scene');
+  await nextFrame();
+  room.actions = mod.installActions(room,api);
+  await prepare(scanPackProps({...pk,solids:props},root));
+  const solids = overlayCells(base,props);
+  syncNoAOLayers(root);
+  leanTree(root);
+  return {
+    anchor: room.homeGroup,
+    blocked: () => homeBlocked(pk,room,props),
+    commit(){
+      if (!old.parent || pk.live.root !== old || current !== MV_HOME.room) throw new Error('House changed while staging');
+      room.actions.restore(current.actions.snapshot());
+      const parent = old.parent;
+      parent.add(root);
+      parent.remove(old);
+      for (const s of seats){
+        const key = Math.floor(s.x/10)+','+Math.floor(s.z/10), list = SEATS.get(key);
+        const i = list?.indexOf(s);
+        if (i>=0) list.splice(i,1);
+        if (!list?.length) SEATS.delete(key);
+      }
+      pk.live = {root,base,W3,seats:pending.map(args=>addSeat(...args))};
+      pk.solids = solids;
+      const index = PLACE_MODS.indexOf(pk.mod);
+      if (index>=0) PLACE_MODS[index]=mod;
+      pk.mod = mod;
+      for (const key of ['homeGroup','actions','grid','grid2','cameraBounds']) current[key]=room[key];
+      window.__MVrg = current.homeGroup;
+      // Give the static batcher time to release detached pieces before GPU cleanup.
+      nextFrame().then(nextFrame).then(()=>prepare(disposeLayer(old,new Set(Object.values(placeTex)))));
+    }
+  };
+}
+
+async function applyWorld(tag,revision){
+  const styles = await stageStyles(revision);
+  try {
+    const pk = PLACES.find(p=>p.id==='mv').packs[0];
+    const edits = await import(versioned('./js/world-details.js',revision));
+    const mod = pk.loading ? await import(versioned('./'+pk.code,revision)) : null;
+    let home;
+    if (pk.loading) await pk.loading;
+    if (mod && pk.live && pk.mod.fingerprint !== mod.fingerprint) home = await stageHome(pk,mod);
+    do { await nextFrame(); } while (document.hidden || home?.blocked());
+    const motion = globalThis.EarthMotion, cameraAPI = globalThis.MVCamera;
+    try {
+      const loaded = await Promise.allSettled([
+        import(versioned('./js/earth-motion.js',revision)),
+        import(versioned('./js/mv-camera.js',revision))
+      ]);
+      for (const result of loaded) if (result.status==='rejected') throw result.reason;
+      for (const [previous,next] of [[motion,EarthMotion],[cameraAPI,MVCamera]]){
+        for (const key of Object.keys(previous)){
+          if (typeof previous[key] === 'function' && typeof next[key] !== 'function')
+            throw new Error('Missing control: '+key);
+        }
+      }
+      if (!mod && pk.loading) throw new Error('Finisterra started loading during the update');
+      const commitDetails = scenery.stage(edits.details,home ? new Map([['mv/finisterra/house',home.anchor]]) : undefined);
+      if (home?.blocked()) throw new Error('Waiting for clear floor');
+      home?.commit();
+      commitDetails();
+      ({resolveCircleVsSolid,addPackSolid,addPackOBB}=EarthMotion);
+      PLACE_API.MVCamera = globalThis.MVCamera;
+      styles.commit();
+      liveRevision = revision;
+      tripReads.clear();
+    } catch (e) {
+      globalThis.EarthMotion = motion;
+      globalThis.MVCamera = cameraAPI;
+      throw e;
+    }
+    window.dispatchEvent(new CustomEvent('earthskip:updated',{detail:{tag,home:!!home}}));
+  } catch (e) {
+    styles.cancel();
+    throw e;
+  }
+}
+scenery.attach('world',oceanWorld);
+watchWorld(applyWorld);
+
+// A lost GPU context is separate from publishing. Keep legacy resume support
+// for players arriving from a build which still reloaded itself.
+const UPD_KEY = 'smw.resume'; let updGoing = false, resumeSid = null;
+function recoverGraphics(){
+  updGoing = true;
+  try { persist(); flushCloud(); } catch(e){}
   if (mode === 'ocean' && ocean){ const o = ocean; try { sessionStorage.setItem(UPD_KEY, JSON.stringify({ at: Date.now(), sid: account?.sid || save.sid || null, x: o.x, y: o.y, ang: o.ang, onLand: !!o.onLand, gh: o.gh, depth: o.depth || 0, walkRef, camHead, camPitch, camZoom, camMode, skates: !!o.skates, treat: treat && !treat.scoops ? treat : treat ? { ...treat } : null, bike: o.bike ? { color: o.bike.color } : null, tapGoal: o.tapGoal ? { x: o.tapGoal.x, y: o.tapGoal.y, run: !!o.tapGoal.run } : null })); } catch(e){} }
-  if (mode === 'ocean' && !quiet){ snapWant = url => { try { sessionStorage.setItem('smw.freeze', url); } catch(e){} location.reload(); }; setTimeout(() => location.reload(), 900); }   // (a seamless frame-hold of right now, under the HUD, while the new version loads)
-  else location.reload(); }
+  location.reload();
+}
 // The picture dropping out (Kevin, Dec 6, in Surrender Tattoo on his Pixel: the game kept running but the screen went plain blue). Phones
 // take the 3D drawing away from a page when memory runs short or after switching apps, and nothing brought it back. Now the game saves
 // where you are and reloads you right there (once you're back on the page); never twice in a minute, so it can't loop.
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (updGoing) return; let at = 0; try { at = +sessionStorage.getItem('smw.glLost') || 0; } catch(_){}
   if (Date.now() - at < 60e3){ coach('The phone ran short of memory for the picture. Close some other apps or tabs, then reload the page', 0); return; }
   try { sessionStorage.setItem('smw.glLost', String(Date.now())); } catch(_){}
-  const go = () => updNow(true); if (!document.hidden) go(); else addEventListener('visibilitychange', function back(){ if (!document.hidden){ removeEventListener('visibilitychange', back); go(); } }); });
+  const go = () => recoverGraphics(); if (!document.hidden) go(); else addEventListener('visibilitychange', function back(){ if (!document.hidden){ removeEventListener('visibilitychange', back); go(); } }); });
 function unfreeze(){ const f = $('freeze'); if (!f) return; f.style.opacity = '0'; setTimeout(() => f.remove(), 280); }
 let booted = false, authPrefetch = null, hashImported = false;
 function startAuthPrefetch(){
@@ -20392,7 +20528,7 @@ function frame(now){
     if (!loadGone) hideLoading();
     return;
   }
-  SWASH.time.value = time; updStep();
+  SWASH.time.value = time;
   if (!loadGone){ framesDrawn++; if (worldDone || framesDrawn % 10 === 4) loadingStep(); }
   const dt = clamp((now - last)/1000, 0, .05); last = Math.max(last, now); time += dt;   // never let time run backwards
   if (!paused){

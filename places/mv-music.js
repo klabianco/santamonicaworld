@@ -58,6 +58,8 @@ export function install({THREE,rg,y2,add,box,tone,banner}){
       });
     }
     add({
+      save:()=>[index,age,first,coached],
+      restore(state){[index,age,first,coached]=state; index%=chords.length; animate();},
       id,d,w,h:piano ? .80 : .51,radius:piano ? .27 : .21,level:2,reach:1.22,
       label:()=> (piano?'🎹 Play piano · ':'🎸 Strum guitar · ')+chords[index].name,
       go(){

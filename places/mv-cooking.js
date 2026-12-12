@@ -36,6 +36,14 @@ export function install({THREE,rg,y2,add,box,std,tone,give}){
   liquid.visible=pour.visible=false;
   let brew='idle', brewTime=0;
   add({
+    save:()=>[brew,brewTime,cup.visible],
+    restore(state){
+      [brew,brewTime,cup.visible]=state;
+      liquid.visible=brew!=='idle';
+      pour.visible=brew==='pour';
+      led.color.setHex(brew==='idle'?0x586167:brew==='pour'?0xffb646:0x70edaf);
+      liquid.position.y=.042+.072*Math.min(1,brewTime/2);
+    },
     id:'coffee',d:11.50,w:.72,h:1.09,level:2,reach:1.45,
     label:()=>brew==='idle'?'☕ Brew coffee':brew==='ready'?'☕ Take coffee':'☕ Brewing…',
     go(){
@@ -84,6 +92,13 @@ export function install({THREE,rg,y2,add,box,std,tone,give}){
     finish:'🥞 Browning…',ready:'🥞 Take pancake'};
   function change(next){phase=next; elapsed=0;}
   add({
+    save:()=>[phase,elapsed,cake.scale.x,cake.position.y,cake.rotation.x,batter.color.clone()],
+    restore(state){
+      [phase,elapsed,cake.scale.x,cake.position.y,cake.rotation.x]=state;
+      cake.scale.z=cake.scale.x;
+      cake.visible=phase!=='idle';
+      batter.color.copy(state[5]);
+    },
     id:'pancakes',d:12.61,w:.78,h:1,level:2,reach:1.42,
     label:()=>prompts[phase],
     go(){

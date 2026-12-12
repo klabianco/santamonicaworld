@@ -1,13 +1,13 @@
-// This entry point is loaded only with the Mission Viejo pack.
-import { build as buildScene } from './mv.js?v=fin15';
-import { install as music } from './mv-music.js?v=1';
-import { install as cooking } from './mv-cooking.js?v=1';
-import { install as water } from './mv-water.js?v=1';
-import { install as lighting } from './mv-lighting.js?v=1';
-import { install as office } from './mv-office.js?v=1';
+// Carry the release through the entire dependency graph, including fixtures.
+const revision=new URL(import.meta.url).searchParams.get('world') || 'fin16';
+const [scene,...fixtures]=await Promise.all(['mv','mv-music','mv-cooking','mv-water','mv-lighting','mv-office']
+  .map(name=>import('./'+name+'.js?world='+encodeURIComponent(revision))));
+const installers=fixtures.map(m=>m.install);
+export const fingerprint=[scene.build.source,scene.build,build,installActions,step,...installers].join('\n');
 
 export function build(pk,g,W3,api){
-  buildScene(pk,g,W3,api);
+  const steps=scene.build(pk,g,W3,api);
+  if (api.liveStage) return steps;
   const r=api.MV_HOME.room;
   if (!r?.homeGroup) return;
   r.actions = installActions(r,api);
@@ -29,7 +29,7 @@ export function installActions(r,api){
   };
   const env={THREE,rg,r,y2:r.y2,add,box,std,tone,banner,canvasTex,give:api.homeFood};
   const first=rg.children.length;
-  for(const install of [music,cooking,water,lighting,office]) install(env);
+  for(const install of installers) install(env);
   // These objects change independently of the static architecture.
   for(const node of rg.children.slice(first)) node.traverse(obj=>{ obj.userData.noBatch=true; });
 
@@ -76,7 +76,14 @@ export function installActions(r,api){
     visiting=!!level;
     for (const a of actions) if(a.tick) a.tick(dt,accessible(a,d,w,level));
   }
-  return {select,tick};
+  // Read at commit time. The player can keep interacting while the replacement builds.
+  function snapshot(){
+    return new Map(actions.filter(a=>a.save).map(a=>[a.id,a.save()]));
+  }
+  function restore(state){
+    for(const a of actions) if(state?.has(a.id)) a.restore?.(state.get(a.id));
+  }
+  return {select,tick,snapshot,restore};
 }
 
 export function step(dt,api){

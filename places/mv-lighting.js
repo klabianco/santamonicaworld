@@ -45,6 +45,7 @@ export function install({THREE,rg,y2,add,box,std,tone}){
     }
     update();
     add({
+      save:()=>on, restore(value){on=value; update();},
       id:'light-'+id,level,d,w,h,reach:1.22,
       label:()=> '💡 '+name+' lights '+(on?'off':'on'),
       go(){

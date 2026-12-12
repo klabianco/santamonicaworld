@@ -3972,7 +3972,7 @@ function updOcean(dt){
     const onR = busyHud || (o.jumpY > 0 && !o.landJump); if (mode === 'ocean' && db.hidden !== onR) db.hidden = onR;   /* nothing to dive or run with on a ride, custom vehicle, seated, or bars, or up in the air flying */ const dt2 = o.car ? 'Drift' : (o.onLand || o.landJump) && onMainland(o.x, o.y) ? 'Run' : 'Dive'; if (db.firstChild.textContent !== dt2) db.firstChild.textContent = dt2;
     const onMb = o.workout?.k === 'mbar'; for (const id of ['mbarL', 'mbarR', 'mbarDrop']){ const el = $(id); if (el && el.hidden === onMb) el.hidden = !onMb; }
     // Auto-dismiss coach card once the player actively hops into a vehicle, bike, ride, or walks into a shop!
-    if (!$('coach').hidden && (o.car || o.customDrive || o.bike || o.vehicle || onRideNow() || (o.onLand && anyRoomAt(o.x, o.y, true)))) hideCoach(); }
+    if (!$('coach').hidden && (o.car || o.customDrive || o.bike || o.vehicle || onRideNow() || (o.onLand && anyRoomAt(o.x, o.y, true)))) $('coach').hidden = true; }
   { const bb = $('boatBtn'), showBt = !!o.vehicle || (canBoard(o) && ownedBoats().length > 0); if (bb.hidden === showBt) bb.hidden = !showBt;
     const bt = o.vehicle ? 'Get out' : 'Boats'; if (bb.textContent !== bt) bb.textContent = bt;
     const ub = $('upBtn'), showU = !!VEH[o.vehicle]?.sub; if (ub.hidden === showU) ub.hidden = !showU; }

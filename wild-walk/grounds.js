@@ -69,7 +69,10 @@ function barrier([x,z],[u,v],kind){
  for(let j=0;j<n;j++){
  let X=x+dx*j/n,Z=z+dz*j/n,U=X+dx/n,V=Z+dz/n,Y=H(X,Z),W=H(U,V)
  if(nearest((X+U)/2,(Z+V)/2).d<.71)continue
- if(kind==='fence'||kind==='board'){
+ const thin=kind==='fence'||kind==='board'
+ const height=({fence:1.32,board:1.07,wall:1.74})[kind]??.84
+ EarthMotion.wall(trailSolids,X,Z,U,V,Math.min(Y,W)-.1,Math.max(Y,W)+height,thin?.065:.18)
+ if(thin){
  let y=kind==='board'?1.07:1.32
  L(scene,'#554535',[X,Y-.1,Z],[X,Y+y,Z],.069)
  for(let h of [.39,.71,y])L(scene,h===y?'#996a41':'#57594b',[X,Y+h,Z],[U,W+h,V],h===y?.063:.025)

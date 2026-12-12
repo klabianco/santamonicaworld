@@ -10,6 +10,16 @@ function lettering3(p,text,w,y,z,color,depth=.045){
 function entrance(){
  let ivory='#f7f3de',pine='#164835',lime='#98c721',metal='#344441',cedar='#66442c',glass='#183c43'
  let facade=group(scene,170.4,89.32,248.86,Math.atan2(7.93,-2.23))
+ facade.userData.entrance=true
+ // Continuous fence runs and queue rails have gaps between visible bars.
+ const rail=(x,z,u,v,h)=>{
+   const a=facade.localToWorld(new V(x,0,z)),b=facade.localToWorld(new V(u,0,v))
+   EarthMotion.wall(trailSolids,a.x,a.z,b.x,b.z,a.y,a.y+h,.04)
+ }
+ for(const side of [-1,1]){
+   rail(side*6,-7.7,side*19,-7.7,2.15)
+   for(const x of [2.25,4.6])rail(side*x,3,side*x,11,1)
+ }
  for(let [left,right,y] of [[-27,-8,3.51],[-8,8,4.67],[8,31,3.51]]){
  for(let z of [0,-4.8,-9.6]){
  Q(facade,ivory,(left+right)/2,y,z,right-left+.48,.4,.35)

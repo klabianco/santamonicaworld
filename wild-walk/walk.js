@@ -17,7 +17,13 @@ function Q(p,c,x,y,z,w,h,d){return add(p,box,c,x,y,z,w,h,d)}
 function L(p,c,a,b,w,g=rod){let v=new V(...a),t=new V(...b).sub(v);v.addScaledVector(t,.5);let m=add(p,g,c,...v.toArray(),w,t.length(),w);m.quaternion.setFromUnitVectors(new V(0,1,0),t.normalize());return m}
 function bake(parent){
 let ps=[],ns=[],cs=[],col=new T.Color(),v=new V();parent.updateWorldMatrix(true,true);let inv=parent.matrixWorld.clone().invert()
-for(let [m,g,c] of parts){let mat=new T.Matrix4().multiplyMatrices(inv,m.matrixWorld);col.set(c);let nm=new T.Matrix3().getNormalMatrix(mat),normal=new V(),a=g.attributes.position;for(let i=0;i<(g.index?.count||a.count);i++){v.fromBufferAttribute(a,g.index?g.index.getX(i):i).applyMatrix4(mat);ps.push(v.x,v.y,v.z);normal.fromBufferAttribute(g.attributes.normal,g.index?g.index.getX(i):i).applyNormalMatrix(nm);ns.push(normal.x,normal.y,normal.z);cs.push(col.r,col.g,col.b)}m.removeFromParent()}
+for(let [m,g,c] of parts){
+ // Capture the entrance columns, glazing and turnstiles before batching.
+ if(g===box && m.parent?.userData.entrance && m.scale.y>=.6){
+   const e=m.matrixWorld.elements, w=m.scale.x/2, d=m.scale.z/2
+   EarthMotion.addPackOBB(trailSolids,e[12],e[14],Math.atan2(e[2],e[0]),-w,w,-d,d,e[13]-m.scale.y/2,e[13]+m.scale.y/2)
+ }
+ let mat=new T.Matrix4().multiplyMatrices(inv,m.matrixWorld);col.set(c);let nm=new T.Matrix3().getNormalMatrix(mat),normal=new V(),a=g.attributes.position;for(let i=0;i<(g.index?.count||a.count);i++){v.fromBufferAttribute(a,g.index?g.index.getX(i):i).applyMatrix4(mat);ps.push(v.x,v.y,v.z);normal.fromBufferAttribute(g.attributes.normal,g.index?g.index.getX(i):i).applyNormalMatrix(nm);ns.push(normal.x,normal.y,normal.z);cs.push(col.r,col.g,col.b)}m.removeFromParent()}
 parts=[];let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(ps,3));geo.setAttribute('color',new T.Float32BufferAttribute(cs,3));geo.setAttribute('normal',new T.Float32BufferAttribute(ns,3));let m=new T.Mesh(geo,detail(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})));m.receiveShadow=m.castShadow=true;parent.add(m)}
 function animal(p,i,x,z,s,a){
 let g=group(p,x,0,z,a);g.scale.setScalar(s)
@@ -147,13 +153,27 @@ let data,heights,colors,tex,segments=[],tiles=new Map(),last,walked=0,mult=1,cur
 function H(x,z){return EarthMotion.height(heights,1001,901,x+480,z+300,.01)}
 const walker={vx:0,vy:0,jumps:0,jumpY:0,jumpV:0}
 let nearby=0
+const trailSolids={}, indexedBlocks=new WeakSet()
+function perimeter(p,bottom,top){
+ for(let i=0;i<p.length;i++){
+   const [x,z]=p[i],[u,v]=p[(i+1)%p.length]
+   EarthMotion.wall(trailSolids,x,z,u,v,bottom,top)
+ }
+}
 function trailSurface(x,z,h){
  const n=nearest(x,z,h)
  const plaza=x>164&&x<224&&z>169&&z<284&&(inside(x,z,data.forecourt)||inside(x,z,data.plaza[1]))
  if((x>165&&x<187&&z>210&&z<270&&data.booths.some(p=>inside(x,z,p)))||Math.hypot(x-214.7,z-246.6)<1.15||inside(x,z,data.garden))return null
  if(!plaza){
-   const f=Math.min(1,Math.max(0,n.s.width/2-.22)/(n.d||1))
+   const f=Math.min(1,Math.max(0,n.s.width/2-.32)/(n.d||1))
    x=n.X+(x-n.X)*f;z=n.Z+(z-n.Z)*f
+ }
+ const ground=!plaza&&n.s.bridge?n.Y:H(x,z)
+ const p={x,y:z,h:walker.jumps?Math.max(ground,walker.jumpY):ground,rad:.32,vx:walker.vx,vy:walker.vy,hits:0}
+ EarthMotion.contacts(p,trailSolids)
+ if(p.hits){
+   walker.vx=p.vx;walker.vy=p.vy
+   x=p.x;z=p.y
  }
  return {x,z,h:!plaza&&n.s.bridge?n.Y:H(x,z),surface:n.s}
 }
@@ -172,10 +192,12 @@ function terrain(t){
 function block([p,roof,c,open]){
  if(!open)trims(p,roof,c)
  let base=Math.min(...p.map(a=>H(...a)))-.8,shape=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z)))
+ const first=!indexedBlocks.has(p);indexedBlocks.add(p)
+ if(first&&!open)perimeter(p,base,roof)
  let geom=new T.ExtrudeGeometry(shape,{depth:open?.42:roof-base,bevelEnabled:false});geom.rotateX(-pi/2);geom.translate(0,open?roof-.42:base,0)
  let col=new T.Color(...c.map(v=>v/255)).convertSRGBToLinear()
  add(scene,geom,col.lerp(new T.Color('#dcc6a2'),.34),0,0,0,1,1,1)
- if(open)for(let j=0;j<p.length-1;j+=3){let [x,z]=p[j];if(nearest(x,z).d>.65)L(scene,wood,[x,H(x,z)-.5,z],[x,roof,z],.19)}
+ if(open)for(let j=0;j<p.length-1;j+=3){let [x,z]=p[j];if(nearest(x,z).d>.65){if(first)EarthMotion.addPackSolid(trailSolids,x,z,.19,H(x,z)-.5,roof);L(scene,wood,[x,H(x,z)-.5,z],[x,roof,z],.19)}}
 }
 const pendingTiles = new Set()
 function buildTile(t){
@@ -434,7 +456,7 @@ function frame(ms){
  if(travel>.0001){
    tips.style.opacity=0
    walker.x=p.x;walker.y=p.z;walker.gh=roadHeight;walker.surface=current
-   const steps=Math.ceil(travel/.18)
+   const steps=EarthMotion.substeps(travel,0)
    for(let i=0;i<steps;i++){
      const d=EarthMotion.step(walker,dt/steps,trailSurface,travel/steps,.5)
      walked+=d
@@ -470,6 +492,13 @@ async function init(){
  source.textContent='Vegetation and roof heights are estimates from 2014 San Diego County lidar and aerial imagery. Changes since acquisition, including new construction, may be missing.'
  for(let x=-480;x<520;x+=40)for(let z=-300;z<600;z+=40)tile(x,z)
  for(let a of data.trees)if(!(a[0]>=169&&a[0]<=179&&a[1]>=230&&a[1]<=260))tile(a[0],a[1]).objects.push(()=>grove(a))
+ for(const [x,z,h] of data.trees){
+   if(x>=169&&x<=179&&z>=230&&z<=260)continue
+   const y=H(x,z)
+   EarthMotion.addPackSolid(trailSolids,x,z,Math.min(.39,h*.018),y,y+h*.78)
+ }
+ for(const poly of [...data.booths,data.garden])perimeter(poly,-Infinity,Infinity)
+ EarthMotion.addPackSolid(trailSolids,214.7,246.6,1.15,-Infinity,Infinity)
  entrance()
  for(let [i,a] of data.blocks.entries())if(!data.booths.some(p=>p[0][0]===a[0][0][0]&&p[0][1]===a[0][0][1]))tile(...a[0][0]).objects.push(()=>structure(i,a))
  waterAndFences()

@@ -32,7 +32,7 @@
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js">
 <link rel="modulepreload" href="./data/smd.js">
 <link rel="modulepreload" href="./js/buildings/registry.js">
-<script defer src="./js/earth-motion.js?v=3"></script>
+<script defer src="./js/earth-motion.js?v=4"></script>
 
 <div id="loading" class="loading" role="status" aria-live="polite"><div class="ld-in">
   <h1 class="name">Earth<em>skip</em></h1>
@@ -1931,7 +1931,7 @@ function jumpStep(o, dt){
   o.jumpY += o.jumpV*dt; o.idle = 0; o.depth = 0; o.vd = 0;
   const fx = Math.cos(o.ang), fy = Math.sin(o.ang);
   if (o.landJump){ const w2 = wantHeading(), sp2 = w2 ? EarthMotion.footSpeed(diveHeld() || w2.run)*METERS*w2.m*foodSpeed() : 0; if (w2){ o.ang += clamp(angDiff(w2.face ?? w2.ang, o.ang), -6*dt, 6*dt); } const jAng = w2 ? w2.ang : o.ang; o.vx += (Math.cos(jAng)*sp2 - o.vx)*Math.min(1, dt*(w2 ? 4 : 1.5)); o.vy += (Math.sin(jAng)*sp2 - o.vy)*Math.min(1, dt*(w2 ? 4 : 1.5));   // (you can steer a jump a bit)
-    const nx = o.x + o.vx*dt, ny = o.y + o.vy*dt; walkRef = o.jumpY + .3; if (groundAt(nx, ny) <= o.jumpY + .35){ o.x = nx; o.y = ny; } else { o.vx = o.vy = 0; } }   // (a wall stops you; jump high enough and you can land on top)
+    walkRef = o.jumpY + .3; moveOnLand(o,dt,true); }
   else { o.x += o.vx*dt; o.y += o.vy*dt; }   // sail through the air with no water to slow you
   const w = wantHeading(), steer = o.glide || o.jetOn; if (w && !o.landJump) o.ang += clamp(angDiff(w.ang, o.ang), -(steer ? 2.5 : 1.2)*dt, (steer ? 2.5 : 1.2)*dt);
   if (steer){ const sp = w ? (o.glide ? 320 : 360)*w.m : o.glide ? 200 : 0; o.vx += (Math.cos(o.ang)*sp - o.vx)*Math.min(1, dt*2); o.vy += (Math.sin(o.ang)*sp - o.vy)*Math.min(1, dt*2); }
@@ -3838,13 +3838,9 @@ function walkStep(o, dt){
     const acc = air && o.iceJ ? 0 : sk ? (walking ? 1.3 : .3) : (walking ? 1.6 : .9);
     EarthMotion.steer(o,dx,dz,sp,dt,acc);
   } else EarthMotion.onFoot(o,dx,dz,footMps,dt,METERS);
-  walkRef = o.gh ?? Infinity; const wx0 = o.x, wy0 = o.y, wasPier = onPierNow(o); o.x += o.vx*dt; o.y += o.vy*dt;
+  walkRef = o.gh ?? Infinity; const wx0 = o.x, wy0 = o.y; moveOnLand(o,dt);
   if (o.bike && (anyRoomAt(o.x, o.y) || inHomeBuilding(o))){ o.x = wx0; o.y = wy0; o.vx = o.vy = 0; if (time > (o.bike.nagT || 0)){ o.bike.nagT = time + 3; coach('🚲 Get off your bike to go inside (tap Get off)', 2.5); } }
-  if (o.x > coastX(o.y) - 200 || wasPier || onPierNow(o)) steepStop(o, wx0, wy0);   // (on the pier too: its buildings and walls are solid)
   if (o.x > coastX(o.y) - 12000){ iceCollide(o, wx0, wy0); shopGlass(o, wx0, wy0); pierRail(o, wx0, wy0); smpRail(o, wx0, wy0); cayRail(o, wx0, wy0); playerBump(o); }
-  solidPush(o, o.bike ? .5 : .3);   // (tree trunks, fountains: solid)
-  packSolidPush(o, o.bike ? .5 : .35);   // (faraway places: trees, torii pillars, track columns, bamboo, outdoor props)
-  walkerCarPush(o, o.bike ? .5 : .34);   // (Santa Monica: parked cars & moving street traffic are physically solid on foot)
   o.gh = groundAt(o.x, o.y);   // (the floor you're on now, for the stacked parts of home)
   const mps = Math.hypot(o.x-wx0,o.y-wy0)/METERS/Math.max(dt,.001);
   const phaseRate = o.bike || sk ? (run ? 13 : 8) : Math.PI*EarthMotion.cadence(mps);
@@ -6065,47 +6061,7 @@ function packGround(pk, x, y){ const h = packE(pk, x, y), m = packMask(pk, x, y)
   return r; }   // (the water lies about a meter and a half below the banks)
 function packBld(pk, x, y){ const L = pk.cells.get(Math.floor(x/25) + ',' + Math.floor(y/25)); if (!L) return null; for (const b of L){ const B = b.box; if (x > B[0] && x < B[2] && y > B[1] && y < B[3] && inPoly(b.p, x, y)) return b; } return null; }
 // Engine-wide 2D solid collision primitives (Circles + Oriented Bounding Boxes) for ALL faraway place packs & Santa Monica vehicles!
-function resolveCircleVsSolid(px, py, rad, c){
-  if (c.kind === 'circ'){
-    const dx = px - c.x, dy = py - c.y, d = Math.hypot(dx, dy), minD = c.r + rad;
-    if (d < minD){ const nx = d > 1e-4 ? dx/d : 1, ny = d > 1e-4 ? dy/d : 0; return { nx, ny, pen: minD - d }; }
-    return null;
-  }
-  const co = Math.cos(c.ry || 0), si = Math.sin(c.ry || 0), dx = px - c.cx, dy = py - c.cy;
-  const lx = dx*co + dy*si, lz = dx*si - dy*co;
-  const clx = Math.max(c.lx0, Math.min(c.lx1, lx)), clz = Math.max(c.lz0, Math.min(c.lz1, lz));
-  const dlx = lx - clx, dlz = lz - clz, d2 = dlx*dlx + dlz*dlz;
-  if (d2 >= rad*rad) return null;
-  let nlx, nlz, pen;
-  if (d2 > 1e-8){ const d = Math.sqrt(d2); nlx = dlx/d; nlz = dlz/d; pen = rad - d; }
-  else {
-    const pL = lx - c.lx0, pR = c.lx1 - lx, pB = lz - c.lz0, pT = c.lz1 - lz, m = Math.min(pL, pR, pB, pT);
-    if (m === pL){ nlx = -1; nlz = 0; pen = pL + rad; } else if (m === pR){ nlx = 1; nlz = 0; pen = pR + rad; }
-    else if (m === pB){ nlx = 0; nlz = -1; pen = pB + rad; } else { nlx = 0; nlz = 1; pen = pT + rad; }
-  }
-  return { nx: nlx*co + nlz*si, ny: nlx*si - nlz*co, pen };
-}
-function addPackSolid(pk, x, y, r, z0 = -1e6, z1 = 1e6){
-  if (!pk) return; if (!pk.solids) pk.solids = new Map();
-  const c = { kind: 'circ', x, y, r, z0, z1 }, cell = 12;
-  for (let i = Math.floor((x - r)/cell); i <= Math.floor((x + r)/cell); i++)
-    for (let j = Math.floor((y - r)/cell); j <= Math.floor((y + r)/cell); j++){
-      const k = i + ',' + j; (pk.solids.get(k) || pk.solids.set(k, []).get(k)).push(c);
-    }
-}
-function addPackOBB(pk, cx, cy, ry, lx0, lx1, lz0, lz1, z0 = -1e6, z1 = 1e6){
-  if (!pk) return; if (!pk.solids) pk.solids = new Map();
-  const co = Math.cos(ry || 0), si = Math.sin(ry || 0);
-  const pts = [[lx0, lz0], [lx1, lz0], [lx1, lz1], [lx0, lz1]].map(([lx, lz]) => [cx + lx*co + lz*si, cy + lx*si - lz*co]);
-  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-  for (const [px, py] of pts){ if (px < x0) x0 = px; if (py < y0) y0 = py; if (px > x1) x1 = px; if (py > y1) y1 = py; }
-  const c = { kind: 'obb', cx, cy, ry: ry || 0, lx0, lx1, lz0, lz1, z0, z1 }, cell = 12;
-  for (let i = Math.floor(x0/cell); i <= Math.floor(x1/cell); i++)
-    for (let j = Math.floor(y0/cell); j <= Math.floor(y1/cell); j++){
-      const k = i + ',' + j; (pk.solids.get(k) || pk.solids.set(k, []).get(k)).push(c);
-    }
-}
-// Conservative elevation-aware auto-collider for standalone outdoor props (lamp posts, bollards, statues, benches, kiosks, parked vehicles) in custom place modules!
+const { resolveCircleVsSolid, addPackSolid, addPackOBB } = EarthMotion;
 function autoSolidPackProps(pk, root){
   if (!pk || !root || pk.skipAutoSolids || !pk.place) return;
   const P = pk.place, box = new THREE.Box3();
@@ -6113,7 +6069,20 @@ function autoSolidPackProps(pk, root){
   root.traverse(o => {
     if (!o.isMesh || !o.visible || o.isInstancedMesh || o.isSkinnedMesh || o.userData?.noCollide) return;
     const mat = Array.isArray(o.material) ? o.material[0] : o.material;
-    if (!mat || mat.transparent) return;
+    if (!mat || (mat.transparent && mat.opacity < .18)) return;
+    // Keep thin glass, long walls and rotated parking bays aligned to the
+    // actual mesh. A world-axis bounding box can close an entire aisle.
+    if (o.geometry?.type==='BoxGeometry'){
+      const e=o.matrixWorld.elements, q=o.geometry.parameters;
+      const w=q.width*Math.hypot(e[0],e[2]), d=q.depth*Math.hypot(e[8],e[10]), h=q.height*Math.abs(e[5]);
+      if(Math.abs(e[1])+Math.abs(e[9])<.001 && h>=.36 && Math.max(w,d)<=100 && Math.min(w,d)<=3.2){
+        const x=e[12]-P.X, y=P.Z-e[14], lo=e[13]-h/2, hi=e[13]+h/2;
+        const gh=packGround(pk,x,y);
+        if(lo<gh+1.72 && hi>gh+.27 && !packRoomAt(pk,x,y,false) && !packBld(pk,x,y) && !(pk.pit && inPoly(pk.pit.pit,x,y)))
+          addPackOBB(pk,x,y,Math.atan2(-e[2],e[0]),-w/2,w/2,-d/2,d/2,lo,hi);
+        return;
+      }
+    }
     const g = o.geometry; if (!g?.attributes?.position || g.attributes.position.count > 1200) return;
     box.setFromObject(o); if (box.isEmpty()) return;
     const sx = box.max.x - box.min.x, sy = box.max.y - box.min.y, sz = box.max.z - box.min.z;
@@ -6134,61 +6103,113 @@ function addPackDynSolid(pk, c){
   pk.dynSolids.push(c);
   return c;
 }
-function packSolidPush(o, rad = .35){
-  if (!o?.onLand || o.car || o.customDrive) return;
-  const pk = packAtWorld(o.x*U, o.y*U); if ((!pk?.solids?.size && !pk?.dynSolids?.length) || !pk.place) return;
-  const P = pk.place; let [x, y] = placeLocal(P, o.x*U, o.y*U), moved = false;
-  const z = o.gh ?? packGround(pk, x, y), cell = 12;
-  for (let pass = 0; pass < 2; pass++){
-    let hitAny = false;
-    if (pk.solids?.size){
-      const ci = Math.floor(x/cell), cj = Math.floor(y/cell);
-      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++){
-        const L = pk.solids.get((ci + di) + ',' + (cj + dj)); if (!L) continue;
-        for (const c of L){
-          if (z + 1.7 < c.z0 || z > c.z1) continue;
-          const r = resolveCircleVsSolid(x, y, rad, c);
-          if (r && r.pen > 1e-4){ x += r.nx*r.pen; y += r.ny*r.pen; moved = hitAny = true; }
-        }
-      }
+// Reuse the map's building index. Only cache edges beside the walker.
+// Walk-in interiors have their own wall sections, doors and floor grids.
+const wallCache = new WeakMap(), boothSolids = {};
+function footprintContacts(p,b,bottom,top){
+  let walls=wallCache.get(b);
+  if(!walls){
+    walls={};wallCache.set(b,walls);
+    for(let k=0;k<b.p.length;k++){
+      const a=b.p[k],end=b.p[(k+1)%b.p.length];
+      EarthMotion.wall(walls,a[0],a[1],end[0],end[1],bottom,top);
     }
-    if (pk.dynSolids?.length){
-      for (const c of pk.dynSolids){
-        if (c.active === false) continue;
-        if (c.z0 != null && z + 1.7 < c.z0) continue;
-        if (c.z1 != null && z > c.z1) continue;
-        const r = resolveCircleVsSolid(x, y, rad, c);
-        if (r && r.pen > 1e-4){ x += r.nx*r.pen; y += r.ny*r.pen; moved = hitAny = true; }
-      }
-    }
-    if (!hitAny) break;
   }
-  if (moved){ o.x = (P.X + x)/U; o.y = (P.Z - y)/U; }
+  EarthMotion.contacts(p,walls);
 }
-function walkerCarPush(o, rad = .34){
-  if (!o?.onLand || o.car || o.customDrive || placeAtX(o.x*U) || inSFu(o.x)) return;
-  const cars = [...parked, ...trafficCars()]; if (!cars.length) return;
-  let wx = o.x*U, wz = o.y*U, moved = false;
-  for (const t of cars){
-    if (Math.abs((t.h ?? 0) - (o.gh ?? 0)) > 1.5) continue;
-    const cx = t.x*U, cz = t.y*U;
-    if (Math.hypot(wx - cx, wz - cz) > 4.2) continue;
-    const co = Math.cos(t.ang), si = Math.sin(t.ang), dx = wx - cx, dz = wz - cz;
-    const lx = dx*co + dz*si, lz = -dx*si + dz*co;
-    const hx = CAR.len/2 + .08, hz = CAR.wid/2 + .06;
-    const clx = Math.max(-hx, Math.min(hx, lx)), clz = Math.max(-hz, Math.min(hz, lz));
-    const dlx = lx - clx, dlz = lz - clz, d2 = dlx*dlx + dlz*dlz;
-    if (d2 >= rad*rad) continue;
-    let nlx, nlz, pen;
-    if (d2 > 1e-8){ const d = Math.sqrt(d2); nlx = dlx/d; nlz = dlz/d; pen = rad - d; }
-    else { const pL = lx + hx, pR = hx - lx, pB = lz + hz, pT = hz - lz, m = Math.min(pL, pR, pB, pT);
-      if (m === pL){ nlx = -1; nlz = 0; pen = pL + rad; } else if (m === pR){ nlx = 1; nlz = 0; pen = pR + rad; }
-      else if (m === pB){ nlx = 0; nlz = -1; pen = pB + rad; } else { nlx = 0; nlz = 1; pen = pT + rad; } }
-    wx += (nlx*co - nlz*si)*pen; wz += (nlx*si + nlz*co)*pen; moved = true;
+function wharfContacts(p){
+  if(!SF.bid)return;
+  const [x,y]=sfLocal(p.x,p.y);
+  if(sfDeckH(x,y)!=null)return;
+  const i=Math.floor(x-SF.x0),j=Math.floor(SF.y0+SF.H-y);
+  p.x=x;p.y=y;p.vy=-p.vy;
+  for(let a=Math.max(0,i-1);a<=Math.min(i+1,SF.W-1);a++)
+    for(let b=Math.max(0,j-1);b<=Math.min(j+1,SF.H-1);b++){
+      const id=SF.bid[b*SF.W+a];
+      if(!id)continue;
+      const building=SF.data.b[id-1], bottom=building.w && building.t==='ship'?0:SF.LAND;
+      footprintContacts(p,building,bottom-1,bottom+building.hh);
+    }
+  p.x+=SF.X;p.y=SF.Z-p.y;p.vy=-p.vy;
+}
+function buildingContacts(p,pk){
+  if(!pk)bldIndex();
+  for(let i=Math.floor((p.x-p.rad)/25);i<=Math.floor((p.x+p.rad)/25);i++)
+    for(let j=Math.floor((p.y-p.rad)/25);j<=Math.floor((p.y+p.rad)/25);j++){
+      const list=pk ? pk.cells?.get(i+','+j) : bldCells.get(bldKey(i,j));
+      if(!list)continue;
+      for(const item of list){
+        const b=pk?item:CITY.bldgs[item], r=b.box;
+        if(!r||b.open||b.rooms||b.hero||b.mq||b.canopy||b.noRoof||p.h>=b.top||p.x<r[0]-p.rad||p.x>r[2]+p.rad||p.y<r[1]-p.rad||p.y>r[3]+p.rad)continue;
+        footprintContacts(p,b,b.base-1,b.top);
+      }
+    }
+}
+const vehicleBounds=new Map();
+function vehicleSize(t){
+  let dims=vehicleBounds.get(t.type);
+  if(!dims){
+    const spec=VEH_T[t.type]||VEH_T.tesla3;
+    dims={L:spec.L,W:spec.W,height:Math.max(...spec.top.map(v=>v[1]),...(spec.gh||[]).map(v=>v[1]))};
+    vehicleBounds.set(t.type,dims);
   }
-  if (moved){ o.x = wx/U; o.y = wz/U; }
+  return dims;
+}
+function streetVehicle(p,t,x,y,angle,h){
+  if(!Number.isFinite(x+y+angle+h)||Math.abs(x-p.x)>8||Math.abs(y-p.y)>8)return;
+  EarthMotion.vehicle(p,x,y,angle,h,vehicleSize(t));
+}
+function bodyContacts(o,h){
+  const wx=o.x*U,wz=o.y*U,pk=packAtWorld(wx,wz);
+  const p={x:wx,y:wz,vx:o.vx*U,vy:o.vy*U,h,rad:o.bike ? .50 : .32,hits:0};
+  EarthMotion.contacts(p,boothSolids);
+  if(pk?.data){
+    const P=pk.place;
+    p.x-=P.X;p.y=P.Z-p.y;p.vy=-p.vy;
+    buildingContacts(p,pk);
+    EarthMotion.contacts(p,pk);
+    p.x+=P.X;p.y=P.Z-p.y;p.vy=-p.vy;
+  }else if(inSFu(o.x)){
+    wharfContacts(p);
+  }else if(!placeAtX(wx)&&o.x>coastX(o.y)-12000){
+    p.x-=coastX(o.y)*U;
+    if(p.x>20 && !inFairLobby(p.x,p.y) && !roomAt(p.x,p.y))buildingContacts(p,null);
+    for(const r of LAND_BOXES){
+      if(r[4]<=h+.22 || h<(r[5]??-Infinity) || p.x<r[0]-p.rad||p.x>r[2]+p.rad||p.y<r[1]-p.rad||p.y>r[3]+p.rad)continue;
+      if(Math.min(r[2]-r[0],r[3]-r[1])<.65)
+        EarthMotion.contact(p,{kind:'obb',cx:0,cy:0,lx0:r[0],lx1:r[2],lz0:-r[3],lz1:-r[1]});
+    }
+    p.x+=coastX(p.y*METERS)*U;
+  }
+  // Includes buses. Boardable cars are a separate, narrower list.
+  for(const t of parked)streetVehicle(p,t,t.x*U,t.y*U,t.ang,t.h);
+  if(coastCars)for(const t of coastCars.cars)if(t.vis&&!t.gone)
+    streetVehicle(p,t,t.wx*U,t.wy*U,t.wa,t.wh);
+  if(p.hits){o.x=p.x*METERS;o.y=p.y*METERS;o.vx=p.vx*METERS;o.vy=p.vy*METERS;}
+}
+function moveOnLand(o,dt,airborne=false){
+  const count=EarthMotion.substeps(o.vx*dt*U,o.vy*dt*U);
+  for(let i=0;i<count;i++){
+    const x=o.x,y=o.y;
+    o.x+=o.vx*dt/count;o.y+=o.vy*dt/count;
+    if(!airborne || o.jumpY<(o.gh??0)+2)solidPush(o,o.bike ? .5 : .32);
+    bodyContacts(o,airborne?o.jumpY:o.gh??groundAt(x,y));
+    if(airborne){
+      if(o.x>coastX(o.y)-12000)shopGlass(o,x,y);
+      if(groundAt(o.x,o.y)>o.jumpY+.035){o.x=x;o.y=y;o.vx=o.vy=0;break;}
+    }else if(o.x>coastX(o.y)-200 || onPierNow(o) || onPierNow({x,y,gh:o.gh,onLand:true}))steepStop(o,x,y);
+  }
 }
 function placeWalkH(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt(P, x, y); if (!pk) return -6; if (!pk.data){ loadPack(pk); return 60; }
+  // The surveyed porches project beyond the mapped building outline.
+  if(pk===MV_HOME.pk && MV_HOME.room && walkRef<MV_HOME.room.floor+1.9){
+    const r=MV_HOME.room,[d,w]=roomDW(r,x,y);
+    if(w>=-20 && w<40 && d>=-2.4 && d<1.6){
+      const u=10-Math.abs(((w+20)%20)-10),front=u>=4 ? .1 : 1.6;
+      if(d<front && (w<0||w>=10||d<0))
+        return lerp(packE(pk,x,y),r.floor,smooth(-2.4,-.9,d));
+    }
+  }
   const pr = packRoomAt(pk, x, y, false); if (pr){ const [d] = roomDW(pr, x, y); return (d > 0 || (pr.mv2Story && walkRef > pr.floor + 1.9)) ? packRoomH(pr, x, y) : packGround(pk, x, y); }
   let h = packGround(pk, x, y); const b = packBld(pk, x, y); if (b && b.top > h) h = b.top;
   for (const d of pk.decks || []) if (inPoly(d.p, x, y)){ const dh = typeof d.h === 'function' ? d.h(x, y) : d.h; if (!(dh - h > 2.2 && walkRef < dh - 1.2)) h = Math.max(h, dh); }
@@ -6258,7 +6279,7 @@ function prepPack(pk, D){ pk.data = D; D.E.h = Float32Array.from(D.E.h); const [
     if (pk.place?.style === 'mv'){
       const cx = (x0 + x1)/2, cy = (y0 + y1)/2;
       if (!b.h){
-        if (b.p.length <= 8 && area < 650 && Math.hypot(cx - 80, cy + 40) < 280){ B.h = 3.2; B.roofk = 'clay'; B.mvKind = 'carport'; B.hero = true; }
+        if (b.p.length <= 8 && area < 650 && Math.hypot(cx - 80, cy + 40) < 280){ B.h = 3.2; B.roofk = 'clay'; B.mvKind = 'carport'; B.hero = B.canopy = true; }
         else if (b.p.length >= 12){ B.h = 10.6; B.roofk = 'clay'; B.mvKind = 'condo'; }
         else { B.h = area < 150 ? 4.4 : 7.8; B.roofk = 'clay'; }
       } else { B.roofk = 'clay'; }
@@ -6847,7 +6868,9 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
       for (const [q, m] of parts){ const me = new THREE.Mesh(q, m); me.castShadow = true; g.add(me); } } }
   if (pk.mod?.build){ const modG = new THREE.Group(); pk.mod.build(pk, modG, W3, PLACE_API); g.add(modG); autoSolidPackProps(pk, modG); }   // (a place's own code file, if it has one + auto solid outdoor prop colliders!)
   // a phone booth to get home again (in Mission Viejo & Christmas Lights, tuck it neatly on the curb so the house view stays clear!)
-  { const [bx0, by0] = pk.booth, mvOff = P.id === 'mv_christmas' ? (pk.id === 'tour' ? [-1.8, 5.7] : pk.id === 'amato' ? [5.2, 3.2] : pk.id === 'buscador' ? [5.8, -1.6] : [-16.0, 2.0]) : P.style === 'mv' ? [1.9, 2.8] : P.style === 'starbase' ? [-6.5, -5.5] : (P.id === 'paris' || P.id === 'kyoto') ? [-3.4, -2.6] : [0, 0], bx = bx0 + mvOff[0], by = by0 + mvOff[1], h = packGround(pk, bx, by), bg = new THREE.Group(), red = std(0xc62828, .45); bg.position.set(...W3(bx, by, h)); cameraBooths.push(bg); for (const [w, hh, d, x, y, z] of [[1.1, .1, 1.1, 0, .05, 0], [1.1, .1, 1.1, 0, 2.45, 0], [.08, 2.4, .08, -.52, 1.2, -.52], [.08, 2.4, .08, .52, 1.2, -.52], [.08, 2.4, .08, -.52, 1.2, .52], [.08, 2.4, .08, .52, 1.2, .52]]){ const me = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), red); me.position.set(x, y, z); bg.add(me); } g.add(bg); }
+  { const [bx0, by0] = pk.booth, mvOff = P.id === 'mv_christmas' ? (pk.id === 'tour' ? [-1.8, 5.7] : pk.id === 'amato' ? [5.2, 3.2] : pk.id === 'buscador' ? [5.8, -1.6] : [-16.0, 2.0]) : P.style === 'mv' ? [1.9, 2.8] : P.style === 'starbase' ? [-6.5, -5.5] : (P.id === 'paris' || P.id === 'kyoto') ? [-3.4, -2.6] : [0, 0], bx = bx0 + mvOff[0], by = by0 + mvOff[1], h = packGround(pk, bx, by), bg = new THREE.Group(), red = std(0xc62828, .45); bg.position.set(...W3(bx, by, h)); cameraBooths.push(bg);
+    for(const dx of [-.52,.52])for(const dy of [-.52,.52])addPackSolid(pk,bx+dx,by+dy,.05,h,h+2.4);
+    for (const [w, hh, d, x, y, z] of [[1.1, .1, 1.1, 0, .05, 0], [1.1, .1, 1.1, 0, 2.45, 0], [.08, 2.4, .08, -.52, 1.2, -.52], [.08, 2.4, .08, .52, 1.2, -.52], [.08, 2.4, .08, -.52, 1.2, .52], [.08, 2.4, .08, .52, 1.2, .52]]){ const me = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), red); me.position.set(x, y, z); bg.add(me); } g.add(bg); }
   syncNoAOLayers(g); oceanWorld.add(g); pk.group = g; leanTree(g); }
 /* The San Francisco Marriott Marquis (55 4th St / 780 Mission St): 39 floors, 133 m, opened Oct 17 1989 (the day of the Loma Prieta
    earthquake); Herb Caen said its top looks like a jukebox. Built on the hotel's own axes: a runs along Mission Street toward 3rd,
@@ -7116,6 +7139,14 @@ function prepMvHome(pk){
     for (let gy = Math.floor((r.box[1] - 2)/25); gy <= Math.floor((r.box[3] + 2)/25); gy++){
       const k = gx + ',' + gy; (pk.roomCells.get(k) || pk.roomCells.set(k, []).get(k)).push(r); }
   MV_HOME.room = r; MV_HOME.pk = pk;
+  // Match the six mirrored garages and recessed entries in finShell.
+  for(let i=-2;i<4;i++){
+    const w=u=>10*i+(i%2 ? 10-u : u);
+    const edge=(d,u,e,v)=>EarthMotion.wall(pk,...roomXY(r,d,w(u)),...roomXY(r,e,w(v)),floor-.25,floor+2.45);
+    edge(.1,4,.1,10);edge(.1,4,1.6,4);
+    edge(1.6,0,1.6,i===0?1.7:4);
+    if(i===0)edge(1.6,2.61,1.6,4);
+  }
 }
 // Mission Viejo builder moved to lazy ES module: ./places/mv.js
 function mvAct(o){
@@ -8650,7 +8681,7 @@ function buildTongvaReal(g, P3){ const TG = SOUTHP.TG, grp = new THREE.Group(), 
 const SOLID = { cell: 8, m: new Map() };
 const addSolid = (s, t, r) => { const k = Math.floor(s/SOLID.cell) + ',' + Math.floor(t/SOLID.cell); (SOLID.m.get(k) || SOLID.m.set(k, []).get(k)).push([s, t, r]); };
 function solidAt(s, t, pad = 0){ const i = Math.floor(s/SOLID.cell), j = Math.floor(t/SOLID.cell); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++){ const L = SOLID.m.get((i + a) + ',' + (j + b)); if (L) for (const q of L) if (Math.hypot(s - q[0], t - q[1]) < q[2] + pad) return q; } return null; }
-function solidPush(o, rad = .3){ if (!SOLID.m.size || !o.onLand) return; let [s, t] = landST(o.x, o.y), moved = false;
+function solidPush(o, rad = .3){ if (!SOLID.m.size || (!o.onLand && !o.landJump)) return; let [s, t] = landST(o.x, o.y), moved = false;
   for (let n = 0; n < 2; n++){ const q = solidAt(s, t, rad); if (!q) break; const d = Math.hypot(s - q[0], t - q[1]) || 1e-3, R = q[2] + rad + .01; s = q[0] + (s - q[0])/d*R; t = q[1] + (t - q[1])/d*R; moved = true; }
   if (moved){ const [x, y] = landXY(s, t); o.x = x; o.y = y; } }
 /* Drinking fountains: the real public ones in Santa Monica (OpenStreetMap, amenity=drinking_water, read Nov 28 2026; the one inside a gym left out).
@@ -10879,7 +10910,7 @@ function enterZoo(stop = 0){
   loading.onclick = () => state.leave();
   modal.oncancel = e => { e.preventDefault(); if (!$('phonePanel').hidden) closePhone(); else if (!$('boothPanel').hidden) state.resume(); else state.leave(); };
   hud.earthskip = state;
-  hud.src = './wild-walk/index.html?game=8';
+  hud.src = './wild-walk/index.html?game=9';
   modal.append(hud, loading);
   document.body.appendChild(modal);
   cv.style.zIndex = '2147483646';
@@ -13663,6 +13694,8 @@ function buildBooths(g, P3, onlySF = false){ const red = std(0xc62828, .45), gla
   // (San Francisco's booth is built inside SF.group when loadSF() runs so direct ?place=sf boots show it without loading Santa Monica)
   for (const b of PHONE_BOOTHS){ if (b.soon || b.pack || b.virt || (onlySF ? b.s <= 20000 : b.s > 20000)) continue; const gh = b.deck ? pierDeckH(b.s) : b.s > 20000 ? SF.LAND : landH(b.s, b.t), bg = new THREE.Group(); bg.position.set(...P3(b.s, b.t, gh)); cameraBooths.push(bg);
     { const [x1, y1] = landXY(b.s + 1, b.t), [x0, y0] = landXY(b.s, b.t); bg.rotation.y = -Math.atan2(y1 - y0, x1 - x0) + b.face*Math.PI/2; }
+    for(const bounds of [[-.55,.55,-.55,-.47],[-.55,-.47,-.5,.55],[.47,.55,-.5,.55]])
+      addPackOBB(boothSolids,bg.position.x,bg.position.z,-bg.rotation.y,bounds[0],bounds[1],-bounds[3],-bounds[2],gh,gh+2.3);
     const bx = (w, h, d, x, y, z, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); me.position.set(x, y, z); me.castShadow = m !== glass; bg.add(me); return me; };
     bx(1.1, .1, 1.1, 0, .05, 0, red); for (const [x, z] of [[-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]]) bx(.1, 2.3, .1, x, 1.2, z, red);
     bx(1.16, .22, 1.16, 0, 2.42, 0, red); bx(.9, .14, .9, 0, 2.6, 0, red);
@@ -16228,7 +16261,7 @@ function trafficStep(o, dt, ps, pt){ const T = TRAF, cars = T.cars, lvl = traffi
   // where everyone is now, in 30 m cells, for finding the car in front
   const cell = new Map(), key = (s, t) => Math.floor(s/30) + ',' + Math.floor(t/30);
   for (const c of cars){ if (c.idle || c.off || c.gone) continue; const k = key(c.s, c.t); (cell.get(k) || cell.set(k, []).get(k)).push(c); }
-  const onFoot = o?.onLand && !o.car, inCar = o?.car, [cs0, ct0] = inCar ? landST(o.car.x, o.car.y) : [ps, pt];
+  const onFoot = (o?.onLand || o?.landJump) && !o.car, inCar = o?.car, [cs0, ct0] = inCar ? landST(o.car.x, o.car.y) : [ps, pt];
   const nRoute = T.routes.map(r => Math.max(r.bus ? r.n : 1, Math.round(r.n*Math.min(1, lvl + .1))));
   for (const c of cars){
     if (c.grid ? c.idle : false){ c.vis = false; continue; }
@@ -16288,8 +16321,8 @@ function poseCar(m, x, y, h, ang, roll, pitch){   // sit the car on the ground, 
 function carGround(x, y, h){ walkRef = h + .6; return walkH(x, y); }   // (the ground under a car that's at height h: the road, the pier bridge, a roof)
 let myCar = null, camShake = 0, carTold = false, driftT = 0;
 const skids = { mesh: null, i: 0 };
-function trafficCars(){   // the cars driving around right now, where they are (units) and which way they face
-  if (!coastCars) return []; return coastCars.cars.filter(c => c.vis && !c.gone && c.type !== 'bus').map(c => ({ kind: 'traffic', c, x: c.wx, y: c.wy, ang: c.wa, h: c.wh, color: c.color, type: c.type })); }
+function trafficCars(includeBus=false){   // the cars driving around right now, where they are (units) and which way they face
+  if (!coastCars) return []; return coastCars.cars.filter(c => c.vis && !c.gone && (includeBus || c.type !== 'bus')).map(c => ({ kind: 'traffic', c, x: c.wx, y: c.wy, ang: c.wa, h: c.wh, color: c.color, type: c.type })); }
 function carNear(o){   // a car close enough to hop into
   if (!o || mode !== 'ocean' || !o.onLand || o.car || o.onShip || o.onBoat || o.sleeping || o.sitting != null || o.bison || o.climb || o.inHouse || inHomeBuilding(o) || !onMainland(o.x, o.y)) return null;
   let best = null, bd = 3.3; for (const p of [...parked.map(p => ({ kind: 'parked', p, ...p })), ...trafficCars()]){ const d = Math.hypot(p.x - o.x, p.y - o.y)/METERS; if (d < bd && Math.abs(p.h - (o.gh ?? p.h)) < 1.5){ bd = d; best = p; } }
@@ -16320,11 +16353,12 @@ function getOutOfCar(){
   sfx(160, .08, 'square', .05); engineSound(false); }
 function carHits(c, x, y, ang = c.ang){   // how many spots around the car's edge are in something (a building, a wall, the bluff, the sea)
   const fx = Math.cos(ang), fy = Math.sin(ang); let n = 0;
-  for (const [a, b] of [[2.1, 0], [2, .78], [2, -.78], [-2.05, .78], [-2.05, -.78], [0, .85], [0, -.85]]){
+  const size=vehicleSize(c), l=size.L/2, w=size.W/2;
+  for (const [a, b] of [[l,0],[-l,0],[l,w],[l,-w],[-l,w],[-l,-w],[0,w],[0,-w]]){
     const px = x + (fx*a - fy*b)*METERS, py = y + (fy*a + fx*b)*METERS;
     const [ss, st] = landST(px, py); if (ss < .5 || !onMainland(px, py) || inPromenade(ss, st) || !onRoadway(ss, st) || solidAt(ss, st) || (ss > 257 && onPierDeck(ss, st)) || carGround(px, py, c.h) > c.h + .85) n++; }   /* (the temporary bridge is for people on foot: cars use the ramp from the beach lot) */   // (off the road: the curb stops you)
   return n; }
-function carBlocked(c, x, y){ const fx = Math.cos(c.ang)*2.1*METERS, fy = Math.sin(c.ang)*2.1*METERS; if (fenceCross(c.x, c.y, x + fx, y + fy) || fenceCross(c.x, c.y, x - fx, y - fy) || incBarrier(c.x, c.y, x + fx, y + fy) || incBarrier(c.x, c.y, x - fx, y - fy) || pchMedian(c.x, c.y, x + fx, y + fy) || pchMedian(c.x, c.y, x - fx, y - fy)) return true;   // (the fence along the top of the bluff stops cars too: down only by the Incline)
+function carBlocked(c, x, y){ const reach=vehicleSize(c).L*.5*METERS, fx = Math.cos(c.ang)*reach, fy = Math.sin(c.ang)*reach; if (fenceCross(c.x, c.y, x + fx, y + fy) || fenceCross(c.x, c.y, x - fx, y - fy) || incBarrier(c.x, c.y, x + fx, y + fy) || incBarrier(c.x, c.y, x - fx, y - fy) || pchMedian(c.x, c.y, x + fx, y + fy) || pchMedian(c.x, c.y, x - fx, y - fy)) return true;   // (the fence along the top of the bluff stops cars too: down only by the Incline)
   const n = carHits(c, x, y); return n > 0 && n > carHits(c, c.x, c.y); }   // (already scraping a wall? you can slide along it, or back away)
 function crash(impact){ if (impact < 2.5) return; camShake = Math.min(.5, impact*.025); sfx(70 + Math.random()*30, .35, 'sawtooth', Math.min(.14, .03 + impact*.006), 0, -40); sfx(260, .12, 'square', .04); if (impact > 9) sfx(900, .18, 'triangle', .03, .05, -500); }
 function horn(){ if (!ocean?.car) return; initAudio(); sfx(392, .38, 'square', .045); sfx(494, .38, 'square', .045); for (const t of trafficCars()) if (Math.hypot(t.x - ocean.x, t.y - ocean.y) < 25*METERS) t.c.stopT = 0; }   // (honk and the cars in your way get going)
@@ -16346,21 +16380,34 @@ function carStep(o, dt){
   const wx = vf*f0x - vl*f0y, wy = vf*f0y + vl*f0x, f1x = Math.cos(c.ang), f1y = Math.sin(c.ang);
   let nf = wx*f1x + wy*f1y, nl = -wx*f1y + wy*f1x; if (!c.air) nl *= Math.exp(-(hb ? CAR.drift : CAR.grip)*dt);
   c.vx = nf*f1x - nl*f1y; c.vy = nf*f1y + nl*f1x; c.slip = nl;
-  // move, sliding along walls
-  const nx = c.x + c.vx*METERS*dt, ny = c.y + c.vy*METERS*dt;
-  if (!carBlocked(c, nx, ny)){ c.x = nx; c.y = ny; }
-  else if (!carBlocked(c, nx, c.y)){ c.x = nx; crash(Math.abs(c.vy)); c.vy *= -.25; }
-  else if (!carBlocked(c, c.x, ny)){ c.y = ny; crash(Math.abs(c.vx)); c.vx *= -.25; }
-  else { crash(Math.hypot(c.vx, c.vy)); c.vx *= -.3; c.vy *= -.3; }
-  // bump into other cars (two circles a car, front and back)
-  for (const t of [...trafficCars(), ...parked]){ if (Math.hypot(t.x - c.x, t.y - c.y) > 6*METERS) continue;
-    for (const a of [1.15, -1.15]) for (const b of [1.15, -1.15]){
-      const ax = c.x + Math.cos(c.ang)*a*METERS, ay = c.y + Math.sin(c.ang)*a*METERS, bx = t.x + Math.cos(t.ang)*b*METERS, by = t.y + Math.sin(t.ang)*b*METERS, d = Math.hypot(ax - bx, ay - by)/METERS;
-      if (d < 1.85 && d > 1e-4){ const nx = (ax - bx)/(d*METERS), ny = (ay - by)/(d*METERS), push = (1.85 - d)*METERS; c.x += nx*push; c.y += ny*push;
-        const vn = c.vx*nx + c.vy*ny; if (vn < 0){ crash(-vn); c.vx -= 1.4*vn*nx; c.vy -= 1.4*vn*ny; } if (t.c){ t.c.stopT = time + 2.5; } } } }
+  // Resolve the full footprint against nearby vehicles, including buses.
+  const near=[], size=vehicleSize(c), reach=12+Math.hypot(c.vx,c.vy)*dt;
+  for(const t of [...trafficCars(true),...parked]){
+    if(!Number.isFinite(t.x+t.y+t.h+t.ang)||Math.abs(t.x-c.x)>reach*METERS||Math.abs(t.y-c.y)>reach*METERS)continue;
+    const other=vehicleSize(t);
+    if(t.h+other.height<=c.h||c.h+size.height<=t.h)continue;
+    near.push({t,other});
+  }
+  const slices=Math.max(1,Math.ceil(Math.hypot(c.vx,c.vy)*dt/.32));
+  for(let i=0;i<slices;i++){
+    const nx=c.x+c.vx*METERS*dt/slices,ny=c.y+c.vy*METERS*dt/slices;
+    if(!carBlocked(c,nx,ny)){c.x=nx;c.y=ny;}
+    else if(!carBlocked(c,nx,c.y)){c.x=nx;crash(Math.abs(c.vy));c.vy=0;}
+    else if(!carBlocked(c,c.x,ny)){c.y=ny;crash(Math.abs(c.vx));c.vx=0;}
+    else {crash(Math.hypot(c.vx,c.vy));c.vx=c.vy=0;}
+    for(const {t,other} of near){
+      const hit=EarthMotion.carContact((c.x-t.x)*U,(c.y-t.y)*U,c.ang,size,t.ang,other);
+      if(!hit)continue;
+      const {nx,ny,pen}=hit, x=c.x+nx*pen*METERS,y=c.y+ny*pen*METERS;
+      if(!carBlocked(c,x,y)){c.x=x;c.y=y;}
+      const vn=Math.min(0,c.vx*nx+c.vy*ny);
+      crash(-vn);c.vx-=vn*nx;c.vy-=vn*ny;
+      if(t.c){t.c.stopT=time+2.5;t.c.v=0;}
+    }
+  }
   // up and down hills, and flying off edges
   const g = carGround(c.x, c.y, c.h);
-  if (c.air){ c.vz -= 22*dt; c.h += c.vz*dt; if (c.h <= g){ if (c.vz < -5){ crash(-c.vz*.8); } c.h = g; c.vz = 0; c.air = false; } }
+  if (c.air){ c.vz -= 9.81*dt; c.h += c.vz*dt; if (c.h <= g){ if (c.vz < -5){ crash(-c.vz*.8); } c.h = g; c.vz = 0; c.air = false; } }
   else if (g < c.h - Math.max(.3, Math.hypot(c.vx, c.vy)*dt*.7)){ c.air = true; c.vz = Math.max(0, c.gv); }   // drove off an edge: you fly!
   else { c.gv = lerp(c.gv, (g - c.h)/Math.max(dt, .001), .5); c.h = g; }
   // skid marks and squealing tires

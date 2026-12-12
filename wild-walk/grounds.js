@@ -1,0 +1,126 @@
+function structure(i,a){
+ if(a[0][0][0]===139.12)return
+ let [p,y,c]=a
+ let cut=data.openings.find(o=>o[0]===i)
+ if(cut){
+ if(!cut[1].length)return
+ let level=Math.max(y,...p.map(([x,z])=>H(x,z)+3.7))
+ for(let q of cut[1])block([q,level,c,false])
+ roof(p,level,c)
+ }else if(data.cages.includes(i)){
+ let level=Math.max(y,...p.map(([x,z])=>H(x,z)+7)),center=p.reduce((r,v)=>r.map((a,j)=>a+v[j]/p.length),[0,0])
+ for(let j=1;j<p.length;j++){
+ let [x,z]=p[j-1],[u,v]=p[j]
+ L(scene,'#485e54',[x,level,z],[u,level,v],.085)
+ if(nearest(x,z).d>1.65)L(scene,'#485e54',[x,H(x,z),z],[x,level,z],.09)
+ L(scene,'#636960',[x,level,z],[center[0],level+3,center[1]],.045)
+ }
+ }else if(i===data.tower){
+ roof(p,84.7,[140,149,133])
+ for(let [x,z] of p.slice(0,-1))L(scene,'#6e7b74',[x,H(x,z),z],[x,84.6,z],.35)
+ for(let [x,z] of [[-89.23,256.79],[-87.88,254.09],[-86.79,251.93]]){
+ let m=Q(scene,'#536965',x,71,z,2.28,22,2.08);m.rotation.y=-.51}
+ }else block(a)
+}
+function roof(p,y,c){
+ let s=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z))),g=new T.ExtrudeGeometry(s,{depth:.29,bevelEnabled:false})
+ g.rotateX(-pi/2);g.translate(0,y-.29,0)
+ add(scene,g,new T.Color(...c.map(v=>v/255)).convertSRGBToLinear(),0,0,0,1,1,1)
+}
+function waterAndFences(){
+ for(let [p,y] of data.water){
+ let shape=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z))),geo=new T.ShapeGeometry(shape)
+ geo.rotateX(-pi/2)
+ add(scene,geo,'#409897',0,y,0,1,1,1)
+ let x=p.reduce((s,v)=>s+v[0]/p.length,0),z=p.reduce((s,v)=>s+v[1]/p.length,0)
+ for(let j=0;j<95;j++){
+ let X=x+R()*30-15,Z=z+R()*24-12
+ if(inside(X,Z,p))Q(scene,pick(['#6cb4a9','#75bdba','#337f83']),X,y+.015,Z,.16+R()*.54,.008,.035)}
+ if(x>90&&x<118&&z>260&&z<277){
+ B(scene,'#caaa80',102,y-.19,266.7,5.25,.49,2.54,round)
+ for(let i=0;i<26;i++){
+ let X=96+R()*15,Z=268+R()*4.8
+ if(!inside(X,Z,p))continue
+ let g=group(scene,X,y+.17*Math.max(0,1-(Z-268)/1.35),Z,R()*6.28)
+ let pink=pick(['#f58273','#ff9f89','#ffa996','#e97968']),leg='#c65f58'
+ for(let side of [-1,1]){
+ let knee=[side*.064,.29,-.05]
+ L(g,leg,[side*.06,.64,0],knee,.015)
+ L(g,leg,knee,side===1&&i%3===0?[.08,.52,.12]:[side*.08,-.06,.05],.014)}
+ B(g,pink,0,.69,0,.155,.17,.33)
+ B(g,'#ef665f',0,.72,-.13,.16,.11,.24)
+ let neck=group(g,0,.73,.22);neck.rotation.x=i%5===0?1.98:0
+ let ps=[[0,0,0],[0,.14,.12],[0,.24,.1],[0,.38,.015],[0,.49,.04],[0,.54,.13]]
+ for(let j=1;j<ps.length;j++)L(neck,pink,ps[j-1],ps[j],.038)
+ B(neck,pink,0,.54,.16,.072,.077,.1)
+ L(neck,'#ffded1',[0,.53,.21],[0,.51,.31],.046)
+ L(neck,dark,[0,.51,.31],[0,.426,.34],.04,cone)
+ for(let e of [-1,1])B(neck,dark,e*.064,.56,.192,.012)
+ }
+ for(let i=3;i<=6;i++)barrier(p[i],p[i+1],'board')}
+ bake(scene)
+ }
+ for(let [kind,p] of data.rails){
+ for(let j=1;j<p.length;j++)barrier(p[j-1],p[j],kind)
+ if(parts.length)bake(scene)}
+}
+function barrier([x,z],[u,v],kind){
+ let dx=u-x,dz=v-z,len=Math.hypot(dx,dz),n=Math.ceil(len/2.55)
+ for(let j=0;j<n;j++){
+ let X=x+dx*j/n,Z=z+dz*j/n,U=X+dx/n,V=Z+dz/n,Y=H(X,Z),W=H(U,V)
+ if(nearest((X+U)/2,(Z+V)/2).d<.71)continue
+ if(kind==='fence'||kind==='board'){
+ let y=kind==='board'?1.07:1.32
+ L(scene,'#554535',[X,Y-.1,Z],[X,Y+y,Z],.069)
+ for(let h of [.39,.71,y])L(scene,h===y?'#996a41':'#57594b',[X,Y+h,Z],[U,W+h,V],h===y?.063:.025)
+ }else{
+ let h=kind==='wall'?1.74:.84
+ Q(scene,'#af9474',(X+U)/2,(Y+W)/2+h*.38,(Z+V)/2,.36,h*1.24+Math.abs(Y-W),len/n+.05).rotation.y=Math.atan2(dx,dz)
+ }}}
+function skyfari(){
+ let route=data.tram,spans=[],total=0,steel='#52625d'
+ for(let j=1;j<route.length;j++){
+ let [x,z,y]=route[j-1],[u,v,w]=route[j],dx=u-x,dz=v-z,l=Math.hypot(dx,dz)
+ function point(t,side){return [x+t*dx+side*dz/l*1.9,y+(w-y)*t-4*t*(1-t)*l*.021,z+t*dz-side*dx/l*1.9]}
+ spans.push({l,start:total,point});total+=l
+ for(let s of [-1,1])for(let k=0;k<12;k++)L(scene,'#424c48',point(k/12,s),point((k+1)/12,s),.043)
+ if(j<route.length-1){
+ L(scene,steel,[u,H(u,v)-.55,v],[u,w-.2,v],.46)
+ L(scene,steel,point(1,-1),point(1,1),.24)
+ for(let s of [-1,1]){
+ L(scene,steel,[u,w-2.2,v],point(1,s),.14)
+ for(let k=-1;k<=1;k++){
+ let [X,Y,Z]=point(1,s);B(scene,'#334641',X+dx/l*k*.52,Y,Z+dz/l*k*.52,.28,.28,.17)
+ }}}
+ bake(scene)}
+ for(let end of [0,1]){
+ let idx=end?route.length-1:0,[x,z,y]=route[idx],next=route[end?idx-1:1],a=x-next[0],b=z-next[1],l=Math.hypot(a,b)
+ a/=l;b/=l
+ let X=x+5*a,Z=z+5*b
+ for(let side of [-1,1]){
+ L(scene,'#424c48',[x+side*b*1.9,y,z-side*a*1.9],[X+side*b*1.9,y,Z-side*a*1.9],.05)
+ for(let k of [1,5,9]){
+ let u=x+a*k+side*b*3.7,v=z+b*k-side*a*3.7
+ L(scene,steel,[u,H(u,v)-.3,v],[u,y+1.8,v],.16)
+ }}
+ B(scene,steel,X,y,Z,1.91,.19,1.91,new T.CylinderGeometry(1,1,1,24))
+ L(scene,steel,[X,y-.12,Z],[X,y+2,Z],.24)
+ L(scene,steel,[X+b*3.7,y+.72,Z-a*3.7],[X-b*3.7,y+.72,Z+a*3.7],.22)
+ bake(scene)
+ }
+ for(let i=0;i<24;i++){
+ let g=group(scene),s=i%2?1:-1
+ L(g,steel,[0,0,0],[0,-1,0],.065)
+ Q(g,'#228dc3',0,-1,0,1.81,.14,1.39)
+ Q(g,'#1676a4',0,-2.42,0,1.7,.76,1.27)
+ Q(g,'#eff0e7',0,-2,0,1.74,.09,1.31)
+ for(let x of [-.79,.79])for(let z of [-.57,.57])L(g,steel,[x,-2,z],[x,-1,z],.039)
+ Q(g,'#434946',0,-1.98,0,1.49,.17,.15)
+ bake(g)
+ moving.push(t=>{
+ let d=(i*total/24+t*2.25)%total;if(s<0)d=total-d
+ let span=spans.find(a=>a.start+a.l>=d)||spans.at(-1)
+ g.position.set(...span.point((d-span.start)/span.l,s));g.rotation.y=-.24
+ g.visible=d>1&&d<total-1
+ })
+ }}

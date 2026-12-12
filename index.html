@@ -10575,9 +10575,17 @@ function boothRender(){ const o = ocean, box = $('boothList'); box.innerHTML = '
   const head = t => { const h = document.createElement('p'); h.className = 'bhead'; h.textContent = t; box.appendChild(h); };
   const mk = (html, fn, cls = 'primary', into = box) => { const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'btn ' + cls; bt.innerHTML = html; bt.onclick = fn; into.appendChild(bt); return bt; };
   const one = (b, short) => mk(`🌀 ${htmlText(short ? boothShort(b) : b.name)}<small>${htmlText(b.more)}</small>`, () => zapTo(b));
+  const zooGuide = into => {
+    mk('🦁 San Diego Zoo 3D<small>Start outside the main gate ↗</small>',
+      () => window.open('./wild-walk/index.html', '_blank', 'noopener'), 'primary', into);
+    mk('🦍 Zoo walk planner<small>Compare routes and walking times ↗</small>',
+      () => window.open('./zoo.html', '_blank', 'noopener'), 'secondary', into);
+  };
   if (q){ const words = q.split(/\s+/), hits = all.filter(b => { const h = bnorm(`${b.name} ${b.more} ${BOOTH_CITIES[boothCity(b)][1]}`); return words.every(w => h.includes(w)); });
     hits.sort((a, b) => (bnorm(a.name).startsWith(q) ? 0 : 1) - (bnorm(b.name).startsWith(q) ? 0 : 1) || d2(a) - d2(b));
-    if (!hits.length){ head('No teleport there yet'); return; }
+    const zooMatch = words.every(w => 'san diego zoo gorillas tigers monkey trail africa rocks wild walk walkthrough 3d entrance panda ridge skyfari'.includes(w));
+    if (zooMatch) zooGuide(box);
+    if (!hits.length){ if (!zooMatch) head('No teleport there yet'); return; }
     for (const b of hits.slice(0, 8)) one(b); if (hits.length > 8) head(`${hits.length - 8} more: type a bit more`); return; }
   if (BOOTH.city){ const c = BOOTH.city, list = all.filter(b => boothCity(b) === c); head(`${BOOTH_CITIES[c][0]} ${BOOTH_CITIES[c][1]}`);
     for (const b of list.slice(0, 12)) one(b, true); if (list.length > 12) head(`${list.length - 12} more: search for them`);
@@ -10597,6 +10605,7 @@ function boothRender(){ const o = ocean, box = $('boothList'); box.innerHTML = '
   const near = all.filter(b => boothCity(b) === here).sort((a, b) => d2(a) - d2(b)).slice(0, 3);
   if (near.length){ head('Near you'); for (const b of near) one(b); }
   head(near.length ? 'Other places' : 'Places'); const grid = document.createElement('div'); grid.className = 'bcities'; box.appendChild(grid);
+  zooGuide(grid);
   // Count live players per city from multiplayer presence so players can spot where other people are hanging out!
   const liveByCity = {};
   try {

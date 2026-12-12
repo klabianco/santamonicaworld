@@ -1,6 +1,29 @@
 // Shared by streamed city packs, the coast and the zoo. Coordinates are
 // linear grid units. Height samples can be metres or scaled integers.
 globalThis.EarthMotion = Object.freeze({
+  // Both worlds express body heading clockwise from east. Orbiting does
+  // not change that heading. A turn is limited to a human-sized step.
+  face(body, target, dt, rate = 5.2) {
+    const diff = Math.atan2(Math.sin(target-body.ang),Math.cos(target-body.ang));
+    const step = Math.max(-rate*dt,Math.min(rate*dt,diff));
+    body.ang += step;
+    body.turning = Math.abs(step) > .0001 ? Math.sign(step) : 0;
+    body.turnPh = (body.turnPh || 0) + Math.abs(step)*3.4;
+    return Math.max(0,Math.cos(diff-step));
+  },
+  onAvatar(cam, point, x, y, w, h) {
+    // Project feet and head through the last rendered camera, including zoom.
+    const top = point.clone(), feet = point.clone();
+    top.y += .67; feet.y -= .98;
+    top.project(cam); feet.project(cam);
+    if (top.z > 1 || feet.z < -1) return false;
+    const a = (1-top.y)*h/2, b = (1-feet.y)*h/2;
+    const radius = Math.max(18,Math.min(70,Math.abs(b-a)*.18));
+    return Math.abs(x-(1+top.x)*w/2) < radius && y>=a && y<=b;
+  },
+  lookDelta(pixels, width) {
+    return pixels*Math.min(.009,Math.max(.0045,4.8/width));
+  },
   // Normal travel in metres per second. One stride is two footfalls.
   footSpeed(run) { return run ? 3.35 : 1.4; },
   cadence(mps) {

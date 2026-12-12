@@ -31,3 +31,16 @@ for (const units of [1,40]) for (const fps of [30,60,120]) for (const running of
   assert.equal(Math.hypot(actor.vx,actor.vy),0);
 }
 console.log('Verified steady walking and running, acceleration and stopping at 30, 60 and 120 fps in both coordinate systems');
+for(const fps of [30,60,120]){
+  const person={x:2,y:4,ang:Math.PI-.05};
+  const target=-Math.PI+.05;
+  EarthMotion.face(person,target,1/fps);
+  assert.ok(person.ang>Math.PI-.05);
+  for(let i=0;i<fps;i++) EarthMotion.face(person,target,1/fps);
+  assert.ok(Math.abs(person.ang-(Math.PI+.05))<1e-6);
+  assert.equal(person.turning,0);
+  assert.ok(person.turnPh>0);
+  assert.equal(EarthMotion.face(person,person.ang+Math.PI,1/fps),0);
+  assert.deepEqual([person.x,person.y],[2,4]);
+}
+console.log('Verified stationary turns, shortest rotation and no forward motion while facing away');

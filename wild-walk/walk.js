@@ -69,13 +69,19 @@ onkeydown=e=>{
  if(guide.open)return
  if(e.code==='KeyJ' && gameHost){gameHost.jumpKey();return}
  if(e.code==='Space')e.preventDefault()
- if(e.code==='KeyV' && gameHost)viewMode.click()
+ if(e.code==='Home'&&gameHost){e.preventDefault();centerView();return}
+ if((e.code==='KeyC'||e.code==='KeyV') && gameHost)viewMode.click()
  keys[e.code]=1
 }
 onkeyup=e=>delete keys[e.code];onblur=()=>{keys={};reset()}
 let cv=lookSurface, goal=null, chaseDistance=4
 const pointers=new Map()
-let tap=null
+let tap=null,turnDrag=false,manualUntil=0
+function centerView(){
+ walker.turnTarget=null
+ yaw=-walker.ang-pi/2
+ pitch=-.09;chaseDistance=4;manualUntil=0
+}
 // A short tap picks a point on the terrain. Movement below still obeys
 // the same trail, gate and obstacle constraints as keyboard movement.
 function tapWalk(e){
@@ -98,6 +104,7 @@ cv.onwheel=e=>{if(gameHost){e.preventDefault();zoomBy(Math.exp(e.deltaY*.001))}}
 cv.onpointerdown=e=>{
  drag=e.pointerId;px=e.clientX;py=e.clientY;cv.setPointerCapture(drag)
  pointers.set(drag,[px,py])
+ turnDrag=gameHost && chase && pointers.size===1 && EarthMotion.onAvatar(cam,gameHost.model.position,px,py,innerWidth,innerHeight)
  tap=gameHost && pointers.size===1?{x:px,y:py}:null
 }
 cv.onpointermove=e=>{
@@ -111,10 +118,20 @@ cv.onpointermove=e=>{
  }
  if(e.pointerId!==drag)return
  pointers.set(drag,[e.clientX,e.clientY])
- if(tap && Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>7)tap=null
- yaw-=(e.clientX-px)*.005;pitch-=(e.clientY-py)*.004;px=e.clientX;py=e.clientY
+ if(tap && Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<8)return
+ if(tap && Math.abs(e.clientY-tap.y)>Math.abs(e.clientX-tap.x))turnDrag=false
+ tap=null
+ const angle=EarthMotion.lookDelta(e.clientX-px,innerWidth)
+ if(turnDrag){
+   goal=null
+   walker.turnTarget=(walker.turnTarget??walker.ang)+angle*1.6
+ }else{
+   yaw-=angle;pitch-=(e.clientY-py)*.003;manualUntil=performance.now()+750
+   pitch=Math.max(-1.25,Math.min(chase?.29:1.25,pitch))
+ }
+ px=e.clientX;py=e.clientY
 }
-cv.onpointerup=e=>{tapWalk(e);tap=null}
+cv.onpointerup=e=>{if(turnDrag&&tap)centerView();else tapWalk(e);tap=null}
 cv.onlostpointercapture=e=>{
  pointers.delete(e.pointerId);tap=null
  drag=pointers.keys().next().value
@@ -251,8 +268,8 @@ function aim(x,z,X,Z,pref){
  spawnCheck=!!gameHost
  goal=null;walker.vx=walker.vy=0
  let n=nearest(x,z,null,pref);current=n.s;roadHeight=n.Y;cam.position.set(n.X,n.Y+1.65,n.Z)
- yaw=Math.atan2(n.X-X,n.Z-Z);pitch=x===185.4?.165:x===232?.14:x===192.1||x===-303.4?.28:-.09;guide.close();refresh();updateUI()}
-function jump(i){facing=0;let [name,[x,z],[X,Z]]=data.stops[i];id=i;aim(x,z,X,Z,name.includes('Bridge')||name==='Eagle Trail'?name:null)}
+ yaw=Math.atan2(n.X-X,n.Z-Z);walker.ang=-yaw-pi/2;walker.turnTarget=null;chaseDistance=4;pitch=x===185.4?.165:x===232?.14:x===192.1||x===-303.4?.28:-.09;guide.close();refresh();updateUI()}
+function jump(i){let [name,[x,z],[X,Z]]=data.stops[i];id=i;aim(x,z,X,Z,name.includes('Bridge')||name==='Eagle Trail'?name:null)}
 function line(ctx,p){ctx.beginPath();p.forEach(([x,z],i)=>ctx[i?'lineTo':'moveTo'](x,z));ctx.stroke()}
 function paint(el,zoom){
  let c=el.getContext('2d'),{x,z}=cam.position;c.save()
@@ -292,7 +309,7 @@ atlas.onclick=e=>{let b=atlas.getBoundingClientRect(),x=(e.clientX-b.left)*1000/
 next.onclick=()=>jump((id+1)%data.stops.length)
 speed.onclick=()=>{walker.vx=walker.vy=0;mult=mult===1?3:mult===3?8:1;speed.textContent=mult+'×'}
 // Keep path collisions and the map at the walker's feet in either camera mode.
-let chase=false, facing=0, stride=0, disposed=false
+let chase=false, stride=0, disposed=false
 const eye=new V()
 if(gameHost){
  const model=gameHost.model
@@ -314,11 +331,12 @@ if(gameHost){
    if(gameHost.leaving)return
    if(action==='pace'){speed.click();gameHost.speed=mult;return}
    gameHost.resume()
+   if(action==='center')centerView()
    if(action==='next')next.click()
    if(action==='map')mapBtn.click()
    if(action==='view')viewMode.click()
  }
- const view=control('viewMode',()=>{chase=!chase;gameHost.setView(chase);view.setAttribute('aria-pressed',String(chase))})
+ const view=control('viewMode',()=>{chase=!chase;centerView();gameHost.setView(chase);view.setAttribute('aria-pressed',String(chase))})
  view.title='Switch first and third person (V)'
  view.setAttribute('aria-pressed',String(chase))
  gameHost.dispose=()=>{
@@ -338,17 +356,16 @@ if(gameHost){
    sun.shadow.dispose()
  }
 }
-function renderVisit(p,forward,side,travel,dt){
+function renderVisit(p,travel,dt){
  const model=gameHost.model, human=model.userData.kind==='swimmer'
- if(model.visible!==chase || travel>0 || walker.jumps)r.shadowMap.needsUpdate=true
+ if(model.visible!==chase || travel>0 || walker.jumps || walker.turning)r.shadowMap.needsUpdate=true
  model.visible=chase
- if(forward||side)facing=Math.atan2(side,forward)
  const mps=travel/Math.max(dt,.001)
- stride+=Math.PI*EarthMotion.cadence(mps)*dt
- model.rotation.set(0,yaw+pi/2-facing,human?pi/2:0,'YZX')
+ stride+=(walker.backing?-1:1)*Math.PI*EarthMotion.cadence(mps)*dt
+ model.rotation.set(0,-walker.ang,human?pi/2:0,'YZX')
  model.position.set(p.x,p.y-1.65+(human?1.2:.12),p.z)
  if(!chase){r.render(scene,cam);return}
- gameHost.pose(stride,travel>.0001,walker.jumps?walker.jumpV:null,mps,dt)
+ gameHost.pose(stride,travel>.0001,walker.jumps?walker.jumpV:null,mps,dt,walker)
  eye.copy(p)
  const tilt=Math.max(-1.1,Math.min(.12,pitch-.17))
  cam.rotation.set(tilt,yaw,0,'YXZ')
@@ -368,7 +385,11 @@ function frame(ms){
  const startDistance=walked
  let dt=Math.min(.12,(ms-last)/1000||0);last=ms
  if(!guide.open&&!gameHost?.menuOpen){
- let k=c=>keys[c]||0,F=(gameHost?.stick.y??dy)+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown'),D=(gameHost?.stick.x??dx)+k('KeyD')-k('KeyA')
+ const k=c=>keys[c]||0
+ const turn=(k('ArrowRight')||gameHost&&k('KeyD')?1:0)-(k('ArrowLeft')||gameHost&&k('KeyA')?1:0)
+ if(turn){yaw-=turn*2.25*dt;goal=null}
+ let F=(gameHost?.stick.y??dy)+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown'),D=gameHost?gameHost.stick.x:dx+k('KeyD')-k('KeyA')
+ if(Math.hypot(F,D)<.15)F=D=0
  if(!F&&!D&&!goal&&gameHost?.runForward)F=1
  if(F||D)goal=null
  if(F||D||goal)spawnCheck=false
@@ -386,8 +407,27 @@ function frame(ms){
      if(goal.stuck>.42)goal=null
    }
  }
- yaw+=dt*1.8*(k('ArrowLeft')-k('ArrowRight'));pitch=Math.max(-1.25,Math.min(1.25,pitch))
  let p=cam.position
+ const view=-yaw-pi/2, heading=view+Math.atan2(D,F)
+ walker.backing=!goal&&F<-.4*Math.hypot(D,F)
+ walker.turning=0
+ if(turn||F||D)walker.turnTarget=null
+ if(gameHost){
+   const target=!chase&&!goal?view:(F||D)?heading+(walker.backing?pi:0):turn?walker.ang+turn*2.25*dt:walker.turnTarget
+   if(target!=null){
+     const alignment=EarthMotion.face(walker,target,dt)
+     if(!walker.turning)walker.turnTarget=null
+     if(chase) speedMps*=alignment*(walker.backing?.72:1)
+   }
+   if(goal&&!pointers.size&&ms>manualUntil){
+     const delta=Math.atan2(S(walker.ang-view),C(walker.ang-view))
+     const change=delta*(chase?1-Math.exp(-dt*2.4):1)
+     yaw-=change
+     // Keep walking toward the tapped point while the camera catches up.
+     const mag=Math.hypot(F,D)
+     D=mag*S(heading-view-change);F=mag*C(heading-view-change)
+   }
+ }
  // Integrate the optional exploration multiplier in scaled distance units.
  EarthMotion.onFoot(walker,C(yaw)*D-S(yaw)*F,-S(yaw)*D-C(yaw)*F,speedMps/mult,dt,mult)
  const travel=Math.hypot(walker.vx,walker.vy)*dt
@@ -415,13 +455,12 @@ function frame(ms){
  }
  cam.rotation.set(pitch,yaw,0,'YXZ');sky.position.copy(p);shadeClock.value=ms*.001;moving.forEach(fn=>fn(ms*.001))
  if(gameHost){
-   if(F||D)facing=Math.atan2(D,F)
-   nearby=gameHost.sync(dt,ms/1000,p.x,p.z,p.y-1.65,facing-yaw-pi/2)
+   nearby=gameHost.sync(dt,ms/1000,p.x,p.z,p.y-1.65,walker.ang)
  }
  if(ms-mapTime>120){mapTime=ms;updateUI()}
- if(gameHost)renderVisit(p,F,D,walked-startDistance,dt)
+ if(gameHost)renderVisit(p,walked-startDistance,dt)
  else r.render(scene,cam)}
- else if(gameHost)gameHost.sync(dt,ms/1000,cam.position.x,cam.position.z,cam.position.y-1.65,facing-yaw-pi/2)
+ else if(gameHost)gameHost.sync(dt,ms/1000,cam.position.x,cam.position.z,cam.position.y-1.65,walker.ang)
  requestAnimationFrame(frame)}
 async function init(){
  let [d,b]=await Promise.all([fetch('map.json').then(v=>v.json()),fetch('ground.bin').then(v=>v.arrayBuffer()),mapImage.decode(),surface.decode(),materials()])

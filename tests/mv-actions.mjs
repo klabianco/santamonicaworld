@@ -28,6 +28,25 @@ const api={
 const world=(x,y,h)=>[90000+x,h,-y];
 build({},new THREE.Group(),world,api);
 const {select}=room.actions;
+// Read visible faces from the meshes. This catches a drift in the wall or
+// object itself even if the corresponding collision map still passes.
+{
+  const get=name=>room.homeGroup.getObjectByName(name);
+  const face=(name,axis,side)=>{
+    const mesh=get(name);
+    mesh.geometry.computeBoundingBox();
+    return mesh.position[axis]+mesh.geometry.boundingBox[side][axis];
+  };
+  const inches=(span,want,label)=>assert.ok(Math.abs(span/.0254-want)<.001,label+' measured '+span/.0254);
+  inches(get('front-door').children[0].geometry.parameters.width,36,'door slab');
+  inches(get('tread-nosing').geometry.parameters.depth,36.5,'stair');
+  inches(face('primary-header','z','min')-face('gallery-wall','z','max'),37.5,'hall');
+  inches(face('primary-header','z','min')-face('landing-post','z','max'),192,'door to gate');
+  inches(face('sofa-back','x','max')-face('bay-door-header','x','max'),192,'sofa to bay door');
+  inches(face('lamp-wall','z','min')-face('poncho-wall','z','max'),144,'primary width');
+  inches(face('suite-step','x','min')-face('primary-slider-header','x','max'),192,'primary depth');
+  console.log('Verified the seven measured distances on the house geometry');
+}
 // Both leaves must clear the player, even on a fast approach or after
 // an interior update puts the player in the middle of the opening.
 {
@@ -50,7 +69,7 @@ const {select}=room.actions;
       assert.equal(bunk.position.z,8.516);
       assert.equal(bath.rotation.y,0);
       assert.equal(suite.rotation.y,Math.PI/2);
-      assert.equal(shower.position.x,7.775);
+      assert.ok(Math.abs(shower.position.x-9.025)<1e-6);
     };
     for(const speed of [1.35,5]) for(const sign of [1,-1]){
       reset();
@@ -76,9 +95,9 @@ const {select}=room.actions;
     reset();
     tick(dt,10.28,5.092,2);assert.ok(bath.rotation.y>3);
     tick(dt,9.486,4.7,2);assert.ok(bath.rotation.y>3);
-    tick(dt,7.055,7.48,2);assert.equal(suite.rotation.y,0);
-    tick(dt,8.16,8.4,2);assert.ok(shower.position.x<7.1);
-    tick(dt,11.42,8.1,2);assert.ok(bunk.position.z<7.65);
+    tick(dt,8.305,7.48,2);assert.equal(suite.rotation.y,0);
+    tick(dt,9.41,8.4,2);assert.ok(shower.position.x<8.35);
+    tick(dt,12.67,8.1,2);assert.ok(bunk.position.z<7.65);
     tick(dt,2.317,7.71,2);assert.ok(room.homeGroup.getObjectByName('bedroom-slider').position.z>=8.2);
     tick(dt,2.317,4.9,2);assert.ok(room.homeGroup.getObjectByName('living-slider').position.z>=5.3);
     reset();
@@ -93,8 +112,8 @@ const {select}=room.actions;
   room.homeGroup.updateWorldMatrix(true,true);
   for(const [name,d,w,level] of [['entry-mirror',2.53,1.65,1],['dining-mirror',8.72,1.75,2],
     ['sink-mirror',12.68,2.75,2],['mantel-mirror',5.76,2.08,2],
-    ['hall-mirror',10.26,4.47,2],['vanity-mirror',7.83,7.39,2],
-    ['closet-mirror',6.415,6.61,2],['bedroom-mirror',5.217,8.04,2]]){
+    ['hall-mirror',10.26,4.47,2],['vanity-mirror',9.08,7.39,2],
+    ['closet-mirror',7.665,6.61,2],['bedroom-mirror',6.00,8.04,2]]){
     const pane=room.homeGroup.getObjectByName(name);
     eye.position.copy(pane.localToWorld(new THREE.Vector3(.18,.29,1.4)));
     eye.updateMatrixWorld();
@@ -124,10 +143,10 @@ room.actions.restore(new Map([['guitar',[0,Infinity,0,false]]]));
 assert.ok(stringsOf(room).attributes.position.array.every(Number.isFinite));
 const spots={
   coffee:[12.92,1.67,-.48],pancakes:[12.64,1.88,-1.57],'kitchen-tap':[12.70,2.16,.14],pizza:[12.01,2.88,.08],
-  guitar:[3.04,5.1,2.24],piano:[4.37,5.14,1.13],story:[6.11,4.12,.17],
+  guitar:[3.04,5.1,2.24],piano:[4.37,5.14,1.13],story:[6.91,4.12,.17],
   'light-kitchen':[9.74,3.03,-.87],'light-foyer':[2.75,3.09,1.24,1],
-  'marble-run':[10.15,7.39,-.14],office:[5.18,4.3,0,1],'suite-tap':[7.83,7.39,-1.56],'hall-tap':[10.26,4.47,-.12],
-  'light-garage':[3.03,5.05,-1.57,1],'light-living':[5.91,5.4,1.93],'light-suite':[6.45,6.66,Math.PI]
+  'marble-run':[11.40,7.39,-.14],office:[5.18,4.3,0,1],'suite-tap':[9.08,7.39,-1.56],'hall-tap':[10.26,4.47,-.12],
+  'light-garage':[3.03,5.05,-1.57,1],'light-living':[5.91,5.4,1.93],'light-suite':[7.87,6.66,Math.PI]
 };
 function approach(id){
   const [d,w,yaw,level=2]=spots[id];
@@ -151,8 +170,8 @@ const wait=seconds=>{for(let i=0;i<Math.ceil(seconds*60);i++) step(1/60,api);};
 // the garage doorway are less than 20 cm apart, on opposite sides.
 for(const [target,d,w,level] of [
   ['light-garage',3.08,3.41,1],['light-foyer',3.01,4.43,1],
-  ['light-kitchen',10.80,2.42,2],['piano',4.74,6.65,2],['story',7.51,4.20,2],
-  ['marble-run',11.67,7.27,2],['light-suite',5.11,6.62,2],['coffee',11.5,2.88,2]
+  ['light-kitchen',10.80,2.42,2],['piano',4.74,6.65,2],['story',8.31,4.20,2],
+  ['marble-run',12.92,7.27,2],['light-suite',6.53,6.62,2],['coffee',11.5,2.88,2]
 ]){
   const a=approach(target);
   const eye=new THREE.Vector3(...world(room.ox+d*c-w*s,room.oy-d*s-w*c,player.h+1.65));
@@ -229,7 +248,7 @@ assert.equal(items.at(-1).n,'Pizza slice');
 assert.equal(room.actions.snapshot().get('pizza')[0],3);
 // Looking across the room at the bed should not bring up a prompt for
 // the glass track beside the player's shoulder.
-assert.notEqual(select(11.167,7.99,2,theta+3.28)?.id,'marble-run');
+assert.notEqual(select(12.417,7.99,2,theta+3.28)?.id,'marble-run');
 const run=approach('marble-run');
 const ball=r=>r.homeGroup.getObjectByName('bunk-marble').position;
 const startBall=ball(room).clone();

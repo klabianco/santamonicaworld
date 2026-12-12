@@ -1,6 +1,7 @@
 // Moving parts are installed after the static camera and footing survey.
 export function install({THREE,rg,y2,stair,box,frame,withAvatar,add,tone}){
   const {d1,w0,w1}=stair;
+  const {suiteShift,stepD,lampWall}=rg.userData.plan;
   const enamel=new THREE.MeshStandardMaterial({color:0xf6f6f4,emissive:0x787771,roughness:.54});
   const post=(g,w,width=.025)=>box(g,.027,.78,width,0,.4,w,enamel);
   // The latch is on the right seen from below (2:19). Fold back toward
@@ -75,8 +76,8 @@ export function install({THREE,rg,y2,stair,box,frame,withAvatar,add,tone}){
   }
   bathDoor('hall-bath-door',9.91,5.028,.027,.739,0,Math.PI-.104,(d,w,l)=>
     l===2 && w>3.76 && d>8.46 && d<11.28 ? Math.hypot(Math.max(0,w-5.04),Math.max(0,9.91-d,d-10.65)) : Infinity);
-  bathDoor('suite-bath-door',7.101,7.826,.183,.861,Math.PI/2,0,(d,w,l)=>
-    l===2 && w>6.2 && w<9.12 && d<8.54 ? Math.hypot(Math.max(0,7.1-d),Math.max(0,6.96-w,w-7.83)) : Infinity);
+  bathDoor('suite-bath-door',7.101+suiteShift,7.826,.183,.861,Math.PI/2,0,(d,w,l)=>
+    l===2 && w>6.2 && w<9.12 && d<8.54+suiteShift ? Math.hypot(Math.max(0,7.1+suiteShift-d),Math.max(0,6.96-w,w-7.83)) : Infinity);
 
   // Slide the right panel behind the left, in its own track. Allow for
   // shoulder clearance when approaching at speed or during a scene swap.
@@ -107,7 +108,7 @@ export function install({THREE,rg,y2,stair,box,frame,withAvatar,add,tone}){
     });
   }
   patioDoor('nook-slider',start,5.138,end-start,0,enamel);
-  patioDoor('bunk-slider',11.451,8.516,.872,Math.PI/2,dark);
+  patioDoor('bunk-slider',11.451+suiteShift,8.516,.872,Math.PI/2,dark);
 
   // Rolling without slip on three inclined lanes. Use the height drop to
   // compute speed, losing a little energy at each turn and the catch tray.
@@ -127,14 +128,14 @@ export function install({THREE,rg,y2,stair,box,frame,withAvatar,add,tone}){
   let elapsed=0,running=false;
   function placeBall(){
     const i=times.findIndex(t=>t>=elapsed);
-    if(i<1){marble.position.set(11.269,y2+track[0][1]+.031,track[0][0]);return;}
+    if(i<1){marble.position.set(11.269+suiteShift,y2+track[0][1]+.031,track[0][0]);return;}
     const [a,b]=track[i-1],[w,h]=track[i];
     let t=(elapsed-times[i-1])/(times[i]-times[i-1]);
     if(i===1)t*=t;
-    marble.position.set(11.269,y2+b+(h-b)*t+.031,a+(w-a)*t);
+    marble.position.set(11.269+suiteShift,y2+b+(h-b)*t+.031,a+(w-a)*t);
   }
   placeBall();
-  add({id:'marble-run',d:11.239,w:7.231,h:1.201,level:2,reach:1.47,radius:.37,minFacing:.48,
+  add({id:'marble-run',d:11.239+suiteShift,w:7.231,h:1.201,level:2,reach:1.47,radius:.37,minFacing:.48,
     label:()=>running?'🔴 Reset marble':'🔴 Roll marble',
     go(){running=!running;elapsed=0;placeBall();tone(690,.064,'sine',.029);},
     save:()=>[elapsed,running],
@@ -157,17 +158,17 @@ export function install({THREE,rg,y2,stair,box,frame,withAvatar,add,tone}){
   // The ensuite door runs behind the fixed right pane, on the inside track.
   const shower=new THREE.Group();
   shower.name='ensuite-slider'; rg.add(shower);
-  shower.position.set(7.775,y2+.245,8.448);
+  shower.position.set(7.775+suiteShift,y2+.245,8.448);
   box(shower,.725,1.995,.01,.3625,.998,0,glass);
   for(const x of [.009,.716])box(shower,.018,1.995,.017,x,.998,0,enamel);
   box(shower,.023,.204,.046,.651,.985,-.019,dark);
   let opening=0;
   frame((dt,d,w,l)=>{
-    const dist=l===2 && d>7.7 && d<8.54 ? Math.abs(w-8.4) : Infinity;
+    const dist=l===2 && d>7.7+suiteShift && d<8.54+suiteShift ? Math.abs(w-8.4) : Infinity;
     const target=Math.min(1,Math.max(0,(1.14-dist)/.71));
     // Snap only if needed for body clearance on fast approaches and live swaps.
     opening=Math.max(target,opening-1.65*dt);
-    shower.position.x=7.775-.685*opening*opening*(3-2*opening);
+    shower.position.x=7.775+suiteShift-.685*opening*opening*(3-2*opening);
   });
 
   // Look through the exact bounds of each mirror from the reflected eye.
@@ -224,9 +225,9 @@ export function install({THREE,rg,y2,stair,box,frame,withAvatar,add,tone}){
     };
   }
   mirror('hall-mirror',11.205,4.39,y2+1.57,.725,.86,-Math.PI/2,(d,w,l)=>l===2 && d>8.46 && d<11.28 && w>3.76 && w<5.24);
-  mirror('vanity-mirror',7.85,6.251,y2+1.696,.739,.863,0,(d,w,l)=>l===2 && d>6.97 && d<8.54 && w>6.2 && w<9.12);
-  mirror('closet-mirror',6.626,7.937,y2+1.239,.619,2.105,Math.PI,(d,w,l)=>l===2 && d>5.8 && d<7.08 && w>4.86 && w<7.99);
-  mirror('bedroom-mirror',5.564,8.235,y2+1.12,.292,1.388,-Math.PI/2,(d,w,l)=>l===2 && d>2.3 && d<5.62 && w>6.2 && w<9.12);
+  mirror('vanity-mirror',7.85+suiteShift,6.251,y2+1.696,.739,.863,0,(d,w,l)=>l===2 && d>6.97+suiteShift && d<8.54+suiteShift && w>6.2 && w<9.12);
+  mirror('closet-mirror',6.626+suiteShift,7.937,y2+1.239,.619,2.105,Math.PI,(d,w,l)=>l===2 && d>stepD && d<7.08+suiteShift && w>4.86 && w<7.99);
+  mirror('bedroom-mirror',6.564,8.235,y2+1.12,.292,1.388,-Math.PI/2,(d,w,l)=>l===2 && d>2.3 && d<6.62 && w>6.2 && w<lampWall);
   mirror('entry-mirror',2.565,.273,1.057,.69,1.96,0,(d,w,l)=>l===1 && d>1.35 && d<3.63 && w<3.88);
   mirror('mantel-mirror',2.72,3.70,y2+2.11,.555,.555,Math.PI/2,(d,w,l)=>l===2 && d>2.68 && d<6.65 && w<6.1,true);
   mirror('dining-mirror',10.145,1.675,y2+1.365,.714,.606,-Math.PI/2,(d,w,l)=>l===2 && d>4.8 && d<10.21 && w<3.65);

@@ -1,5 +1,5 @@
 // Carry the release through the entire dependency graph, including fixtures.
-const revision=new URL(import.meta.url).searchParams.get('world') || 'fin20';
+const revision=new URL(import.meta.url).searchParams.get('world') || 'fin21';
 const [scene,...fixtures]=await Promise.all(['mv','mv-music','mv-cooking','mv-water','mv-lighting','mv-office','mv-interior']
   .map(name=>import('./'+name+'.js?world='+encodeURIComponent(revision))));
 const installers=fixtures.map(m=>m.install);
@@ -30,13 +30,13 @@ export function installActions(r,api){
   };
   const frames=[];
   const env={THREE,rg,r,y2:r.y2,add,box,std,tone,banner,canvasTex,give:api.homeFood,
-    stair:api.MV_STAIR,frame:fn=>frames.push(fn),withAvatar:api.withAvatar};
+    stair:rg.userData.plan.stair,frame:fn=>frames.push(fn),withAvatar:api.withAvatar};
   const first=rg.children.length;
   for(const install of installers) install(env);
   // These objects change independently of the static architecture.
   for(const node of rg.children.slice(first)) node.traverse(obj=>{ obj.userData.noBatch=true; });
 
-  add({id:'story',level:2,d:6.55,w:4.21,h:1.32,reach:1.18,
+  add({id:'story',level:2,d:rg.userData.plan.shelfFace-.01,w:4.21,h:1.32,reach:1.18,
     label:()=> '📚 Read Goodnight, Pier', go:()=>api.homeRead('goodnight')});
 
   // Player collision expands surfaces by shoulder width and treats the open
@@ -142,6 +142,10 @@ export function step(dt,api){
   installFooting(api.MV_HOME.pk,api);
   const r=api.MV_HOME.room,p=api.player;
   if(!r?.actions || p?.paused) return;
+  // Older open tabs sample tread heights through the original shared object.
+  // Publish the narrower flight only after the staged scene becomes active.
+  const stair=r.homeGroup.userData.plan.stair;
+  if(api.MV_STAIR.w1!==stair.w1)api.MV_STAIR.w1=stair.w1;
   if(p?.placeId!=='mv' || p.mode!=='ocean') return r.actions.tick(0,0,0,0);
   const dx=p.x-r.ox,dy=p.y-r.oy;
   r.actions.tick(dt,dx*r.nx+dy*r.ny,dx*r.ux+dy*r.uy,p.h>r.floor+1.9?2:1);

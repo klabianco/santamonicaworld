@@ -1,6 +1,7 @@
 // The foyer and kitchen plates are part of the floor plan. Keep each circuit
 // independent of the shared warm material used by exterior and patio bulbs.
 export function install({THREE,rg,y2,add,box,std,tone}){
+  const {suiteStart,suiteShift}=rg.userData.plan;
   const lights = rg.children.filter(mesh=>mesh.isPointLight);
   const ivory = std(0xf4f0e6,.58);
   const fittings = rg.children.filter(mesh=>mesh.isMesh && mesh.material?.isMeshBasicMaterial &&
@@ -63,6 +64,6 @@ export function install({THREE,rg,y2,add,box,std,tone}){
     (d,h,w)=>d>7.8 && d<8.5 && w<2.4 && Math.abs(h-2.07)<.02);
   circuit('kitchen','Kitchen',2,10.189,2.435,1.18,-Math.PI/2,true,12.1,2.1,
     (d,h,w)=>d>11 && d<13 && w<2.5 && Math.abs(h-2.65)<.02);
-  circuit('suite','Suite',2,5.912,6.71,1.32,Math.PI/2,false,7.84,7.44,
-    (d,h,w)=>d>7.4 && d<8.3 && Math.abs(w-7.44)<.05 && Math.abs(h-2.474)<.02);
+  circuit('suite','Suite',2,suiteStart+.012,6.71,1.32,Math.PI/2,false,7.84+suiteShift,7.44,
+    (d,h,w)=>d>7.4+suiteShift && d<8.3+suiteShift && Math.abs(w-7.44)<.05 && Math.abs(h-2.474)<.02);
 }

@@ -41,32 +41,32 @@ function route(name,d,w){
   assert(seen.has(key(d,w)), name+" is unreachable from the landing");
 }
 route('living room',4,1.9);
-route('hall entrance',6.1,4.3);
+route('hall entrance',6.89,4.3);
 route('deck slider',2.5,4.9);
 route('dining',9.9,3.1);
 route('kitchen',12.1,1.9);
 route('breakfast nook',12.5,4.7);
 route('patio',12.5,5.7);
 route('bathroom',10.3,4.5);
-route('bunk room',10.3,7.5);
-route('suite',6.5,7.3);
-route('ensuite',7.9,7.3);
+route('bunk room',11.55,7.5);
+route('suite',7.75,7.3);
+route('ensuite',9.15,7.3);
 route('hall tub',9.47,4.705);
-route('shower threshold',8.16,8.25);
-assert(height(7.67,8.41)>2,'walked through the fixed side of the shower');
+route('shower threshold',9.41,8.25);
+assert(height(8.92,8.41)>2,'walked through the fixed side of the shower');
 assert(height(9.46,4.21)>.4,'walked through the toilet');
-assert(height(11.37,7.15)>2,'walked through the marble run');
-route('primary bed aisle',4.1,6.9);
+assert(height(12.62,7.15)>2,'walked through the marble run');
+route('primary bed aisle',4.59,7.20);
 route('primary slider',2.7,7.7);
 route('deck',.8,6);
 route('bay',1.4,2.3);
 assert(height(10.3,2.5)>2);
 assert(height(10.3,3.05)<.01);
-assert(height(5.1,3.5)>.3);
+assert(height(5.94,3.5)>.3);
 route('bedside',1.1,3.15);
 route('foot of bay bed',.2,1.4);
-assert(height(6.5,7.3) > .13);
-assert(height(3.8,9.2)>2);
+assert(height(7.75,7.3) > .13);
+assert(height(4.3,9.9)>2);
 // Room coordinates are in metres. Exercise the game's floor switching and
 // movement guard without resetting the floor reference at each waypoint.
 const U=1/40;
@@ -113,26 +113,26 @@ for(const fps of [30,60,120]){
   roundTrip('nook to patio', [[11.55,2.95],[11.85,3.43],[12.28,3.48],[12.34,3.84],[12.5,4.7],[12.5,5.7]],fps);
   roundTrip('deck sliders', [[2.65,4.9],[.8,4.9],[.8,7.7],[2.65,7.7]],fps);
   roundTrip('bay bedroom', [[6.1,1.95],[3.4,1.95],[2.45,2.22],[1.25,2.22],[1.1,3.15]],fps);
-  roundTrip('hall to bathroom', [[6.1,4.3],[6.1,5.55],[10.3,5.55],[10.3,4.5]],fps);
+  roundTrip('hall to bathroom', [[6.89,4.3],[6.89,5.55],[10.3,5.55],[10.3,4.5]],fps);
   roundTrip('past the bathroom door to the tub',[[10.29,5.55],[10.29,4.704],[9.48,4.704]],fps);
-  roundTrip('marble run',[[10.29,5.55],[10.29,7.25],[10.787,7.25]],fps);
-  roundTrip('behind sofa to hall', [[6.1,1.95],[6.1,4.3],[6.1,5.55],[6.5,5.55]],fps);
+  roundTrip('marble run',[[10.29,5.55],[11.54,5.55],[11.54,7.25],[12.037,7.25]],fps);
+  roundTrip('behind sofa to hall', [[6.72,.75],[6.89,1.95],[6.89,4.3],[6.89,5.55],[7.75,5.55]],fps);
   roundTrip('slider to guitar and piano', [[2.65,4.9],[3.04,5.1],[4.37,5.14]],fps);
   roundTrip('range to coffee and sink', [[12.1,1.9],[12.64,1.88],[12.92,1.67],[12.7,2.16]],fps);
-  roundTrip('bunk room to patio', [[10.3,5.55],[10.3,7.5],[10.65,8.1],[11.75,8.1]],fps);
-  roundTrip('primary suite and bath', [[6.5,5.48],[6.5,7.3],[5.35,7.3],[7.9,7.3]],fps,room.y2,room.y2+.14);
+  roundTrip('bunk room to patio', [[11.55,5.55],[11.55,7.5],[11.9,8.1],[13.08,8.1],[13.08,5.68],[12.5,5.68],[12.5,4.7]],fps);
+  roundTrip('primary suite and bath', [[7.75,5.48],[7.75,7.3],[6.04,7.3],[9.15,7.3]],fps,room.y2,room.y2+.14);
 
-  roundTrip('bedroom footboard to deck',[[6.43,7.385],[5.342,7.385],[5.342,6.86],[2.754,6.86],[2.754,7.7],[1.25,7.7]],fps,room.y2+.14);
-  roundTrip('ensuite shower',[[6.51,7.29],[8.164,7.29],[8.164,8.759]],fps,room.y2+.14,room.y2+.21);
+  roundTrip('bedroom footboard to deck',[[7.68,7.385],[5.95,7.385],[5.95,7.15],[2.93,7.15],[2.93,7.7],[1.25,7.7]],fps,room.y2+.14);
+  roundTrip('ensuite shower',[[7.76,7.29],[9.414,7.29],[9.414,8.759]],fps,room.y2+.14,room.y2+.21);
 
   // Straddle a range of walking lines. At the edges the wall and rail must
   // stay above step height, even when the active floor changes mid-flight.
-  for(const w of [.47,.6,.75,.9,1.07,1.14])
+  for(const w of [.45,.55,.65,.75,.85,.96])
     roundTrip('stair flight', [[2.88,w],[6.73,w]],fps,0);
   for(let d=2.94;d<6.55;d+=1.35/fps){
     const stair=ctx.packRoomH(room,d,.8);
     ctx.walkRef=stair;
-    for(const w of [.41,1.16,1.32])
+    for(const w of [.41,1.0,1.16,1.32])
       assert(ctx.packRoomH(room,d,w)-stair>.3, 'missing stair guard at '+[d,w]);
   }
 }

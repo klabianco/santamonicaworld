@@ -107,9 +107,9 @@ solve(doorway,boxes,10.29,4.28,3.04,Math.PI/2,.14,1,1/60,true);
 assert.ok(doorway.eyeView,'door jamb did not trigger near view');
 solve(doorway,boxes,10.29,4.28,3.04,0,.14,1,1/60,true);
 assert.ok(doorway.eyeView && doorway.range===0,'avatar obscures the kitchen doorway');
-for (const [x,z,yaw] of [[8.8,5.55,0],[1.18,2.43,Math.PI],[10.3,6.65,Math.PI/2],[6.5,7.3,0],[6.47,7.39,0],[6.48,6.65,Math.PI/2]]){
+for (const [x,z,yaw] of [[8.8,5.55,0],[1.18,2.43,Math.PI],[11.55,6.65,Math.PI/2],[7.75,7.3,0],[7.72,7.39,0],[7.73,6.65,Math.PI/2]]){
   const state={};
-  solve(state,boxes,x,z>6.2 && x<8.54 ? 4.42 : 4.28,z,yaw,.14,1,1/60,true);
+  solve(state,boxes,x,z>6.2 && x<9.79 ? 4.42 : 4.28,z,yaw,.14,1,1/60,true);
   assert.ok(state.eyeView, 'narrow passage blocked at '+[x,z]);
 }
 assert.equal(MVCamera.fov(16/9,false),72);
@@ -118,7 +118,7 @@ assert(MVCamera.fov(390/844,false)>84 && MVCamera.fov(390/844,false)<=88);
 // Return to the chase view in open space, and frame the flight in both directions.
 for(const fps of [30,60,120]){
   const s={};
-  solve(s,boxes,6.5,4.28,7.3,0,.14,1,1/fps,true);
+  solve(s,boxes,7.75,4.42,7.3,0,.14,1,1/fps,true);
   assert(s.eyeView);
   for(let i=0;i<fps;i++) solve(s,boxes,4.1,4.28,2.1,Math.PI,.14,1,1/fps,false);
   assert(!s.eyeView && s.range>1.5,'open living area did not recover');
@@ -127,7 +127,7 @@ for(const fps of [30,60,120]){
   solve(s,boxes,4.8,3.06,.8,0,.14,1,1/fps,true,-.32);
   assert(s.eyeView && s.ty>s.y,'ascending view misses landing');
 }
-for(const [x,z,h=2.63] of [[10.29,3.04],[1.4,2.3],[10.3,4.5],[6.5,7.3,2.77],[2.4,2.1,0],[6.7,.8]]){
+for(const [x,z,h=2.63] of [[10.29,3.04],[1.4,2.3],[10.3,4.5],[7.75,7.3,2.77],[6.89,4.3],[9.41,8.25,2.77],[2.4,2.1,0],[6.7,.8]]){
   const y=h+eye, s={};
   for(let i=0;i<120;i++){
     const yaw=i*Math.PI/60;

@@ -6047,7 +6047,7 @@ const PLACES = [
   { id: 'hb', name: 'Huntington Beach', where: 'Huntington Beach, California · Surf City USA', X: SF.X + 75000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6575, lon0: -118.0, kx: 92659, ky: 110940 }, style: '',   // (first version: the raw map pack from tools/place/build_pack.py, buildings at their real heights)
     packs: [ { id: 'pier', file: 'places/hb.json', name: 'the pier', box: [-464, -555, 464, 555], booth: [-111, -100], more: 'on Pacific Coast Highway at the foot of the pier, by Main Street' } ] },
   { id: 'mv', name: 'Mission Viejo', where: 'Finisterra on the Lake · Mission Viejo, CA', X: SF.X + 90000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6262, lon0: -117.6455, kx: 92693, ky: 110940 }, style: 'mv',
-    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv-home.js?v=7', name: '27826 Finisterra', box: [-510, -411, 510, 422], ...finisterraPlacement(), more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
+    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv-home.js?v=8', name: '27826 Finisterra', box: [-510, -411, 510, 422], ...finisterraPlacement(), more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
   { id: 'paris', name: 'Paris', where: 'Eiffel Tower & Champ de Mars · Paris, France', X: SF.X + 105000, Z: 0, span: [-1500, 1500], frame: { lat0: 48.8575, lon0: 2.295, kx: 73241, ky: 110940 }, style: '',
     packs: [ { id: 'eiffel', file: 'places/paris.json', code: 'places/paris.js', name: 'Eiffel Tower', box: [-623, -555, 623, 555], booth: [129.0, -72.7], ang: -2.361, more: 'on the Champ de Mars facing the Eiffel Tower' } ] },
   { id: 'mv_christmas', name: 'Mission Viejo Christmas Lights', where: 'Top 8 Contest Houses · Mission Viejo, CA', X: SF.X + 120000, Z: 0, span: [-1500, 3500], frame: { lat0: 33.6007, lon0: -117.663, kx: 92720, ky: 110940 }, style: 'mv',
@@ -6452,9 +6452,9 @@ function packRoomAtWorld(wx, wz, inside){
   const [x, y] = placeLocal(pk.place, wx, wz); return packRoomAt(pk, x, y, inside);
 }
 // Finisterra #96's stair (item 8, 2026-12-05; FINDINGS "The stair"): 15 risers of y2/15 (counted: t069 puts the sock on tread 4, t128 shows 11 more
-// risers to the top), first riser at local d 3.0 (t069 camera solve +-0.15), 14 treads of 0.254 (1978 code minimum, GUESS +-0.02), 1.1 m wide
-// (+-0.2, t128 riser bands) along the left wall.
-const MV_STAIR = { d0: 3.0, run: .254, n: 15, w0: .22, w1: 1.32 };
+// risers to the top), first riser at local d 3.0 (t069 camera solve +-0.15), 14 treads of 0.254 (1978 code minimum, GUESS +-0.02), 36.5 inches wide
+// between the left wall and stair guard.
+const MV_STAIR = { d0: 3.0, run: .254, n: 15, w0: .22, w1: .22+36.5*.0254 };
 // Finisterra #96's dining room (item 9, 2026-12-05; FINDINGS "The dining room"): local d 6.56 (the vault's end, = the stair top) to the back
 // wall at 10.21, u 0.26 (party wall) to the right wall at 3.62, flat ceiling 2.49 above the main floor.
 const MV_DINE = { d0: 6.56, d1: 10.21, u0: .26, u1: 3.62, ceil: 2.49 }; MV_STAIR.d1 = MV_STAIR.d0 + (MV_STAIR.n - 1)*MV_STAIR.run;
@@ -7247,7 +7247,7 @@ function prepMvHome(pk){
     const edge=(d,u,e,v)=>EarthMotion.wall(pk,...roomXY(r,d,w(u)),...roomXY(r,e,w(v)),floor-.25,floor+2.45);
     edge(.1,4,.1,10);edge(.1,4,1.6,4);
     edge(1.6,0,1.6,i===0?1.7:4);
-    if(i===0)edge(1.6,2.61,1.6,4);
+    if(i===0)edge(1.6,1.7+36*.0254,1.6,4);
   }
 }
 // Mission Viejo builder moved to lazy ES module: ./places/mv.js

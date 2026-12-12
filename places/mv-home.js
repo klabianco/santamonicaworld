@@ -1,9 +1,10 @@
+import {frontDoor} from '../js/front-door.js?v=1';
 // Carry the release through the entire dependency graph, including fixtures.
-const revision=new URL(import.meta.url).searchParams.get('world') || 'fin21';
+const revision=new URL(import.meta.url).searchParams.get('world') || 'porch1';
 const [scene,...fixtures]=await Promise.all(['mv','mv-music','mv-cooking','mv-water','mv-lighting','mv-office','mv-interior']
   .map(name=>import('./'+name+'.js?world='+encodeURIComponent(revision))));
 const installers=fixtures.map(m=>m.install);
-export const fingerprint=[scene.build.source,scene.build,build,installActions,step,installFooting,...installers].join('\n');
+export const fingerprint=[scene.build.source,scene.build,build,installActions,frontDoor,installFixtures,step,installFooting,...installers].join('\n');
 
 export function build(pk,g,W3,api){
   const steps=scene.build(pk,g,W3,api);
@@ -15,6 +16,10 @@ export function build(pk,g,W3,api){
 }
 
 export function installActions(r,api){
+  return frontDoor(r,api,installFixtures(r,api));
+}
+
+export function installFixtures(r,api){
   const {THREE,std,canvasTex,banner,sfx:tone}=api, actions=[], rg=r.homeGroup;
   const box=(parent,dx,dy,dz,x,y,z,material)=>{
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(dx,dy,dz),material);
@@ -140,13 +145,20 @@ function installFooting(pk,api){
 export function step(dt,api){
   // Running sessions keep their existing road meshes during live updates.
   installFooting(api.MV_HOME.pk,api);
-  const r=api.MV_HOME.room,p=api.player;
+  const {room:r,pk}=api.MV_HOME,p=api.player;
   if(!r?.actions || p?.paused) return;
   // Older open tabs sample tread heights through the original shared object.
   // Publish the narrower flight only after the staged scene becomes active.
   const stair=r.homeGroup.userData.plan.stair;
   if(api.MV_STAIR.w1!==stair.w1)api.MV_STAIR.w1=stair.w1;
   if(p?.placeId!=='mv' || p.mode!=='ocean') return r.actions.tick(0,0,0,0);
-  const dx=p.x-r.ox,dy=p.y-r.oy;
-  r.actions.tick(dt,dx*r.nx+dy*r.ny,dx*r.ux+dy*r.uy,p.h>r.floor+1.9?2:1);
+  const dx=p.x-r.ox,dy=p.y-r.oy,d=dx*r.nx+dy*r.ny,w=dx*r.ux+dy*r.uy;
+  r.actions.tick(dt,d,w,p.h>r.floor+1.9?2:1);
+  // Resume a saved indoor location on the porch when there is no key.
+  if(r.homeGroup.entry.locked && w>.15 && w<r.W-.15 && d<r.D && d>-.88 &&
+     (d>1.50 || (w>4 && d>.12) || p.h>r.floor+1.9)){
+    // Teleport samples the highest floor. Stay just beyond the upper bay
+    // so an old indoor save lands on pavement even in an older tab.
+    api.teleportLocal?.(pk.place,r.ox-r.nx*1.15+r.ux*2.15,r.oy-r.ny*1.15+r.uy*2.15,pk.ang);
+  }
 }

@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {runInNewContext} from 'node:vm';
-import {build,step} from '../places/mv-home.js';
+import {installFixtures,step} from '../places/mv-home.js';
+import {build} from '../places/mv.js';
 
 const require=createRequire(import.meta.url);
 const THREE=require('../wild-walk/three.js');
@@ -27,6 +28,7 @@ const api={
 };
 const world=(x,y,h)=>[90000+x,h,-y];
 build({},new THREE.Group(),world,api);
+room.actions=installFixtures(room,api);
 const {select}=room.actions;
 // Read visible faces from the meshes. This catches a drift in the wall or
 // object itself even if the corresponding collision map still passes.
@@ -278,7 +280,7 @@ for (const _ of update.build({},new THREE.Group(),world,staged)){
 assert.ok(slices>=24);
 assert.notEqual(draft.homeGroup,room.homeGroup);
 assert.equal(window.__MVrg,room.homeGroup);
-draft.actions=update.installActions(draft,staged);
+draft.actions=update.installFixtures(draft,staged);
 approach('guitar').go();
 approach('piano').go();
 wait(.09);

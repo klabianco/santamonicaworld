@@ -53,6 +53,18 @@ const api={...ctx,MVCamera,TAU:2*Math.PI,mulberry:()=>()=>.5,addSeat(){},
   canvasTex:()=>new THREE.Texture({getContext:()=>new Proxy({},{get:()=>()=>{}})}),
   placeTexture:()=>new THREE.Texture()};
 build(pk,root,W3,api);
+const front=room.actions.select(.85,room.door,1,ang);
+assert.ok(room.homeGroup.entry.locked);
+assert.match(front.label(),/Unlock/);
+assert.equal(room.actions.select(.85,room.door,2,ang),null);
+assert.equal(room.actions.select(1.9,room.door,1,ang),null);
+assert.equal(room.actions.snapshot().size,0);
+assert.ok(room.grid2.top.every(h=>h>3),'the locked upper floor cannot be entered');
+const eye=room.homeGroup.localToWorld(new THREE.Vector3(.85,1.5,room.door));
+const aim=new THREE.Ray(eye,front.point.clone().sub(eye).normalize());
+assert.equal(room.actions.select(.85,room.door,1,ang,aim),front,'the door can be tapped');
+const {verifyDoor}=await import('../js/front-door.js?v=1');
+assert.equal(await verifyDoor('deliberately-invalid'),false);
 ctx.autoSolidPackProps(pk,root);
 for (const dx of [-.52,.52]) for (const dy of [-.52,.52])
   EarthMotion.addPackSolid(pk,pk.booth[0]+pk.boothOffset[0]+dx,pk.booth[1]+pk.boothOffset[1]+dy,.05,room.floor-1,room.floor+3);
@@ -101,7 +113,8 @@ for(const fps of [30,60,120]) for(const run of [false,true]){
   // Direct arrival, teleport offset and resuming on the apron.
   for(const start of [-1.2,0,.58,-2.4-d0]){
     const [d,w]=walk(point(start),ang,fps,run,3-d0-start);
-    assert.ok(d>2.35 && w>1.7 && w<2.61,label+' into the foyer, stopped at '+[d,w]);
+    assert.ok(d>1.28 && d<1.56 && w>1.7 && w<2.61,label+' should stop at the locked door, stopped at '+[d,w]);
+    assert.equal(room.actions.select(d,w,1,ang)?.id,'front-door');
   }
   const [back]=walk(fromRoom(1,2.15),ang+Math.PI,fps,run,12);
   assert.ok(back< -8 && back> -10.1,label+' return to the opposite hedge, stopped at '+back);

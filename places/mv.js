@@ -817,6 +817,8 @@ function* buildScene(pk, g, W3, api) {
     addShedBlock(18.5 - 1.4, 28.5 - 1.4, 0, 10, -.6, 14.8, 12.8);
     addShedBlock(17.5 - 1.4, 28.5 - 1.4, W, rowMax+4, -.6, 14.8, 12.8, { chimney: .3, chimneyW: .55 });
 
+    // Keep the existing indoor meshes and their collision maps together.
+    rg.entry={first:rg.children.length,doorWidth,markSolid};
     homeFit = true;   // (see the note at the top of this block)
     yield;
     // 4D. Finisterra interior. Approximate reflected light with the shared materials.

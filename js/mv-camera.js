@@ -49,7 +49,7 @@
   // Orbit the current eye, never an interpolated point on the other side of
   // the wall. Only the arm length eases. A narrow doorway pulls the view
   // into the player's eyes without changing the player's chosen mode.
-  function solve(state,boxes,x,y,z,yaw,pitch,zoom,dt,reset,stairs=0){
+  function solve(state,boxes,x,y,z,yaw,pitch,zoom,dt,reset,stairs=0,porch=0){
     const fx = Math.cos(yaw), fz = Math.sin(yaw);
     const fresh = reset || !Number.isFinite(state.range);
     // Ease into the slope while keeping the user's drag relative to the horizon.
@@ -76,7 +76,7 @@
       state.clearTime = free>1.47 ? (state.clearTime || 0)+dt : 0;
       if (state.clearTime>.23) state.tight = false;
     }
-    const goal = state.tight ? 0 : free;
+    const goal = state.tight ? Math.min(free,porch) : free;
     const speed = state.tight ? 10 : 5.8;
     state.range = fresh ? goal : Math.min(free, goal+(state.range-goal)*Math.exp(-speed*dt));
     if (state.range<.001) state.range = 0;

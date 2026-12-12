@@ -3,13 +3,14 @@ const revision=new URL(import.meta.url).searchParams.get('world') || 'fin16';
 const [scene,...fixtures]=await Promise.all(['mv','mv-music','mv-cooking','mv-water','mv-lighting','mv-office']
   .map(name=>import('./'+name+'.js?world='+encodeURIComponent(revision))));
 const installers=fixtures.map(m=>m.install);
-export const fingerprint=[scene.build.source,scene.build,build,installActions,step,...installers].join('\n');
+export const fingerprint=[scene.build.source,scene.build,build,installActions,step,installFooting,...installers].join('\n');
 
 export function build(pk,g,W3,api){
   const steps=scene.build(pk,g,W3,api);
   if (api.liveStage) return steps;
   const r=api.MV_HOME.room;
   if (!r?.homeGroup) return;
+  installFooting(pk,api);
   r.actions = installActions(r,api);
 }
 
@@ -86,7 +87,56 @@ export function installActions(r,api){
   return {select,tick,snapshot,restore};
 }
 
+// The rendered sidewalk has a vertical 11 cm face. A walking body bridges an
+// edge over a step, while a point sample would treat it as an infinite slope.
+// Filter only the pavement lift, never the walls, room grids or terrain itself.
+let installedPack;
+function installFooting(pk,api){
+  if (pk===installedPack || !pk?.pavement?.length || !api.MV_HOME.room) return;
+  const raw = pk.pavementMeshes ??= pk.pavement;
+  const {X,Z}=pk.place, room=api.MV_HOME.room;
+  const pitch=.16, cache=new Map();
+  function sample(i,j){
+    const key=i*65536+j;
+    if (cache.has(key)) return cache.get(key);
+    const x=i*pitch,y=j*pitch;
+    const ground=api.packGround(pk,x,y);
+    let top=ground;
+    for (const mesh of raw) top=mesh(X+x,Z-y,top);
+    const lift=top-ground;
+    if(cache.size>=4096) cache.clear();
+    cache.set(key,lift);
+    return lift;
+  }
+  function support(wx,wz,base){
+    const x=wx-X,y=Z-wz, ground=api.packGround(pk,x,y);
+    // Decks and buildings already have a separate standing surface.
+    if(base>ground+.001) return base;
+    const u=x/pitch,v=y/pitch,i=Math.floor(u),j=Math.floor(v);
+    let lift=0;
+    // A three-sample box filter with fractional ends makes the average
+    // continuous as the foot crosses from one grid cell to the next.
+    for(let a=-1;a<=2;a++){
+      const weight=a===-1 ? 1-(u-i) : a===2 ? u-i : 1;
+      for(let b=-1;b<=2;b++){
+        const w=b===-1 ? 1-(v-j) : b===2 ? v-j : 1;
+        lift+=sample(i+a,j+b)*weight*w;
+      }
+    }
+    // The surveyed garage aprons take over at d=-2.4 in placeWalkH.
+    // Ease the map overlay down to their grade before that boundary.
+    const dx=x-room.ox,dy=y-room.oy,d=dx*room.nx+dy*room.ny,w=dx*room.ux+dy*room.uy;
+    lift/=9;
+    if (d<=-2.4 && w>=-20 && w<40) lift=Math.min(lift,.69*(-2.4-d));
+    return ground+lift;
+  }
+  pk.pavement=[support];
+  installedPack=pk;
+}
+
 export function step(dt,api){
+  // Running sessions keep their existing road meshes during live updates.
+  installFooting(api.MV_HOME.pk,api);
   const r=api.MV_HOME.room,p=api.player;
   if(!r?.actions || p?.paused) return;
   if(p?.placeId!=='mv' || p.mode!=='ocean') return r.actions.tick(0,0,0,0);

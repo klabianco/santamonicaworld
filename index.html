@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap"></noscript>
-<link rel="stylesheet" href="css/main.css?v=hud6">
+<link rel="stylesheet" href="css/main.css?v=hud7">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js">
 <link rel="modulepreload" href="./data/smd.js">
 <link rel="modulepreload" href="./js/buildings/registry.js">
@@ -849,6 +849,8 @@ function tapWalkTo(cx, cy){
   if (!ocean || !ocean.onLand || !camera) return;
   _ndc.set(cx/W*2 - 1, -(cy/H)*2 + 1); _ray.setFromCamera(_ndc, camera);
   const ro = _ray.ray.origin, rd = _ray.ray.direction;
+  const home=homeAction(ocean,_ray.ray);
+  if(home){ initAudio(); ocean.tapGoal=null; home.go(); return; }
   if (rd.y > .28) return;   // ignore clicks aimed high up into the sky
   const prevRef = walkRef; walkRef = (ocean.gh ?? 0) + 1.5;
   let hitT = null;
@@ -6008,7 +6010,7 @@ const PLACES = [
   { id: 'hb', name: 'Huntington Beach', where: 'Huntington Beach, California · Surf City USA', X: SF.X + 75000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6575, lon0: -118.0, kx: 92659, ky: 110940 }, style: '',   // (first version: the raw map pack from tools/place/build_pack.py, buildings at their real heights)
     packs: [ { id: 'pier', file: 'places/hb.json', name: 'the pier', box: [-464, -555, 464, 555], booth: [-111, -100], more: 'on Pacific Coast Highway at the foot of the pier, by Main Street' } ] },
   { id: 'mv', name: 'Mission Viejo', where: 'Finisterra on the Lake · Mission Viejo, CA', X: SF.X + 90000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6262, lon0: -117.6455, kx: 92693, ky: 110940 }, style: 'mv',
-    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv.js?v=fin14', name: '27826 Finisterra', box: [-510, -411, 510, 422], booth: [59.9, -80.8], ang: .624, more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
+    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv-home.js?v=1', name: '27826 Finisterra', box: [-510, -411, 510, 422], booth: [59.9, -80.8], ang: .624, more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
   { id: 'paris', name: 'Paris', where: 'Eiffel Tower & Champ de Mars · Paris, France', X: SF.X + 105000, Z: 0, span: [-1500, 1500], frame: { lat0: 48.8575, lon0: 2.295, kx: 73241, ky: 110940 }, style: '',
     packs: [ { id: 'eiffel', file: 'places/paris.json', code: 'places/paris.js', name: 'Eiffel Tower', box: [-623, -555, 623, 555], booth: [129.0, -72.7], ang: -2.361, more: 'on the Champ de Mars facing the Eiffel Tower' } ] },
   { id: 'mv_christmas', name: 'Mission Viejo Christmas Lights', where: 'Top 8 Contest Houses · Mission Viejo, CA', X: SF.X + 120000, Z: 0, span: [-1500, 3500], frame: { lat0: 33.6007, lon0: -117.663, kx: 92720, ky: 110940 }, style: 'mv',
@@ -6224,6 +6226,16 @@ function placeName(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt
    at the same time without touching the same lines of this file. The module exports build(pk, g, W3, api) and, if it moves,
    step(dt, api). api hands it three.js and the shared helpers; see PLACE_API. It loads only when someone travels there. */
 const PLACE_API = { THREE, MVCamera:globalThis.MVCamera, std, canvasTex, labelTex, shrinkCanvas, bakeByMat, mergeGeometries, mulberry, clamp, lerp, TAU, segD: (...a) => segD(...a), roadW: r => roadW(r), packGround: (pk, x, y) => packGround(pk, x, y), placeTexture: k => placeTexture(k), packMask: (pk, x, y) => packMask(pk, x, y), packE: (pk, x, y) => packE(pk, x, y), packBld: (pk, x, y) => packBld(pk, x, y), addPackSolid: (...a) => addPackSolid(...a), addPackOBB: (...a) => addPackOBB(...a), addPackDynSolid: (...a) => addPackDynSolid(...a), resolveCircleVsSolid: (...a) => resolveCircleVsSolid(...a), syncNoAOLayers: r => syncNoAOLayers(r), inPoly: (p, x, y) => inPoly(p, x, y), addSeat: (...a) => addSeat(...a), makeCarModel: (...a) => makeCarModel(...a), get MAXANI(){ return MAXANI; }, get MQ(){ return MQ; }, get MQ_STAIR(){ return MQ_STAIR; }, get MQ_DESK(){ return MQ_DESK; }, mqXY: (...a) => mqXY(...a), mqAB: (...a) => mqAB(...a), mqIn: (...a) => mqIn(...a), mqTowerH: (...a) => mqTowerH(...a), mqDeskHole: (...a) => mqDeskHole(...a), mqTG: (...a) => mqTG(...a), mqTY: (...a) => mqTY(...a), mqTRect: (...a) => mqTRect(...a), mqTBlk: (...a) => mqTBlk(...a), mqTSign: (...a) => mqTSign(...a), mqLoungeT: (...a) => mqLoungeT(...a), mqLoungeB: (...a) => mqLoungeB(...a), get SOMA_PEOPLE(){ return SOMA_PEOPLE; }, get YBG_TERR(){ return YBG_TERR; }, ybgZT: (...a) => ybgZT(...a), pitStair: (...a) => pitStair(...a), get MV_HOME(){ return MV_HOME; }, get MV_STAIR(){ return MV_STAIR; }, get MV_DINE(){ return MV_DINE; }, get GTRAM(){ return GTRAM; }, get GETTY_KINETIC(){ return GETTY_KINETIC; }, gtramStep: dt => gtramStep(dt), get MATTER(){ return MATTER; }, mtAt: (...a) => mtAt(...a), mtDofT: (...a) => mtDofT(...a), mtClear: (...a) => mtClear(...a), placeSled: (...a) => placeSled(...a), matterStep: dt => matterStep(dt), banner, sfx,
+  homeRead(id){ openBook(id,'shelf'); },
+  homeFood(item){
+    if (treat && (save.bag || []).length >= BAG_MAX){
+      banner('Your backpack is full','Finish what you’re holding first.');
+      return false;
+    }
+    give({...item,free:true});
+    banner(item.e+' '+item.n, item.act==='drink' ? 'Tap Drink to take a sip.' : 'Tap Eat to take a bite.');
+    return true;
+  },
   get player(){ const o = ocean; if (!o) return null; const wx = o.x*U, wz = o.y*U, P = placeAtX(wx), loc = P ? placeLocal(P, wx, wz) : null; return { placeId: P?.id || null, x: loc ? loc[0] : null, y: loc ? loc[1] : null, h: o.gh ?? 0, wx, wz, ang: o.ang ?? 0, paused, mode }; },
   setGuide(P, x, y, name){ mapGuide = P && x != null && y != null ? { x: (P.X + x)/U, y: (P.Z - y)/U, name: name || '' } : null; },
   teleportLocal(P, x, y, ang){ const o = ocean; if (!o || !P) return; o.x = (P.X + x)/U; o.y = (P.Z - y)/U; o.vx = o.vy = 0; walkRef = 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; if (ang != null){ o.ang = camHead = ang; camInit = false; } },
@@ -7150,17 +7162,40 @@ function prepMvHome(pk){
   }
 }
 // Mission Viejo builder moved to lazy ES module: ./places/mv.js
+// The HUD, G key and a direct tap resolve against the same reachable objects.
+function homeAction(o,ray){
+  const room=MV_HOME.room;
+  if (!room?.actions || !o?.onLand || o.car || o.workout || o.vehicle || o.bike || o.skating ||
+      o.sleeping || o.sitting!=null || placeAtX(o.x*U)!==room.pk.place) return null;
+  const [d,w]=roomDW(room,...placeLocal(room.pk.place,o.x*U,o.y*U));
+  const level=o.gh>room.floor+1.9 ? 2 : 1;
+  const active=room.actions.select(d,w,level,camHead,ray);
+  return active ? {label:active.label(),go:active.go,home:active} : null;
+}
+// Keep the view steady when a nearby object is directly behind the local
+// avatar. Check the segment from the camera to the object against the torso.
+function coversHomeTarget(p,x,y,z){
+  const eye=camera.position, dx=p.x-eye.x, dz=p.z-eye.z;
+  const t=((x-eye.x)*dx+(z-eye.z)*dz)/(dx*dx+dz*dz || 1);
+  return t>0 && t<1 && eye.y+(p.y-eye.y)*t<y+1.88 &&
+    (eye.x+t*dx-x)**2+(eye.z+t*dz-z)**2<.28**2;
+}
+function drawHomeTarget(action){
+  const p=action.point;
+  const [x,y,inside]=toScreen(p.x,p.y,p.z);
+  if(!inside || x<0 || y<0 || x>W || y>H || action.id==='office') return;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(x,y,8+Math.sin(time*3)*.9,0,Math.PI*2);
+  ctx.lineWidth=4; ctx.strokeStyle='rgba(20,33,54,.52)'; ctx.stroke();
+  ctx.lineWidth=2; ctx.strokeStyle='#fff8eb'; ctx.stroke();
+  ctx.restore();
+}
 function mvAct(o){
   const P = placeAtX(o.x*U); if (!P || P.id !== 'mv') return null;
   const [x, y] = placeLocal(P, o.x*U, o.y*U);
   const r = MV_HOME.room;
   if (r){
     const [d, w] = roomDW(r, x, y), up = walkRef > r.floor + 1.9;
-    if (up && d > MV_DINE.d1 + .14 && d < 14.12 && w > .2 && w < 5.2) return { label: '☕ Make coffee / grab a snack', go: () => {
-      initAudio(); [660, 880].forEach((f, i) => sfx(f, .09, 'triangle', .04, i*.08));
-      give({ e: '☕', n: 'Fresh Home Coffee', act: 'sip', bites: 4, free: true });
-      banner('☕ Fresh coffee at 27826 Finisterra!', 'Brewed right in your upstairs kitchen · tap Sip anytime');
-    } };
     if (up && d < 2.2 && d > -.3 && w > 4.0 && w < 9.9) return { label: '🌅 Enjoy the Finisterra Balcony', go: () => {
       initAudio(); sfx(620, .09, 'triangle', .04);
       banner('🌅 27826 Finisterra Front Balcony', 'Overlooking Finisterra St, the Lake Mission Viejo sunset & summer fireworks');
@@ -13792,6 +13827,7 @@ function placeHere(o){   // what you can do right where you're standing (or null
   { const pd = petAct(o); if (pd) return pd; }
   { const nt = npcAct(o); if (nt) return nt; }
   { const V = vendorNear(o); if (V) return { label: `${V.e} ${V.name}`, go: () => openPlaceMenu(V.name, 'food') }; }
+  { const home=homeAction(o); if(home) return home; }
   { const st = seatNear(o); if (st) return { label: '🪑 Sit down', go: () => sitOn(o, st) }; }
   if (inSFu(o.x)){ const d = !o.workout && sfDo(o); if (d) return d; }
   { const d = gettyAct(o) || matterAct(o); if (d) return d; }
@@ -14796,6 +14832,7 @@ function drawTreat(o, m){   // hold what you bought in your hand (and show the b
   const w = o.workout, tb = $('treatBtn'), fetching = PET.st === 'fetch_go' || PET.st === 'fetch_back', tt = paused || !o.onLand || o.car ? '' : w?.k === 'sit' && !treat ? (w.seat?.order ? '🍴 Order food' : '') : w && w.k !== 'sit' ? (w.k === 'golf' ? (w.phase === 'aim' ? '⛳ Putt! ' + '▮'.repeat(1 + Math.round(w.pow*5)) + '▯'.repeat(5 - Math.round(w.pow*5)) : '⛳ ...') : w.k === 'ride2' && ['bus', 'eline', 'bbb', 'gtram', 'matter', 'sfcruise'].includes(w.key) ? '' : SPOT[w.k][1] + (w.k === 'weights' && w.n ? ` · ${w.n}` : '')) : o.bike ? (o.bike.scooter ? '🛴 Get off' : '🚲 Get off') : o.skating ? '🌀 Spin' : treat ? `${treat.e} ${treat.act === 'fetch' ? (fetching ? `${save.pet?.name || 'Dog'} is fetching...` : save.pet ? `Throw for ${save.pet.name}` : 'Throw ball') : treat.act === 'roast' ? (nearPit(o) && !treat.done ? 'Roast' : 'Eat') : treat.act === 'kite' ? (treat.fly ? 'Reel in' : 'Fly it') : treat.act === 'rc' ? 'Drive' : treat.act === 'ball' ? ({ tennis: 'Hit it up', bball: 'Dribble', football: 'Toss it' }[treat.ball] + (treat.n2 ? ` · ${treat.n2}` : '')) : treat.act === 'play' ? playVerb(treat.n) : treat.act === 'fish' ? (treat.bite ? 'Reel in! 🐟' : treat.cast ? 'Reel in' : 'Cast') : ACT_DO[treat.act]}` : inGym(o) ? '💪 Flex' : '';
   if (tb.hidden === !!tt) tb.hidden = !tt; if (tt && tb.firstChild.textContent !== tt) tb.firstChild.textContent = tt;
   placeNow = paused ? null : placeAction(o); if (song && ac && ac.currentTime > song.end){ song = null; if (!$('musicPanel').hidden) renderMusic(); } const bb = $('buyBtn'), bt = placeNow ? placeNow.label : '';
+  bb.parentElement.classList.toggle('homeAction',!!placeNow?.home);
   if (bb.hidden === !!bt) bb.hidden = !bt; if (bt && bb.firstChild.textContent !== bt) bb.firstChild.textContent = bt;
   if (!treatObj){ treatObj = new THREE.Group(); const cn = new THREE.Mesh(new THREE.ConeGeometry(.05, .17, 14), std(0xd9a35b, .8)); cn.rotation.x = Math.PI; cn.position.y = -.07; treatObj.add(cn);
     const sc = [0, 1, 2].map(i => { const s = new THREE.Mesh(new THREE.SphereGeometry(.055, 16, 12), std(0xffffff, .6)); s.position.y = .03 + i*.075; treatObj.add(s); return s; });
@@ -18573,7 +18610,8 @@ function render3D(dt){
     fpPitch = ocean.workout?.key === 'swing' && PARK_ANIM.swing ? PARK_ANIM.swing.pivot.rotation.z*.9 - .05 : ocean.workout?.pitch ? ocean.workout.pitch*.85 - .05 : ocean.onLand ? -.05 : (ocean.pitch || 0);   /* (on the Seaside Swing you tip back and forth with the bench) */ fpEye = ocean.car || ocean.customDrive ? .55 : ocean.workout?.k === 'wheel' || ocean.workout?.k === 'coaster' || KID_RIDES[ocean.workout?.key] ? .25 : ocean.onLand ? 1.05 : .1; m.visible = camMode !== 'first' && !VEH[ocean.vehicle]?.hide && !ocean.car && !ocean.customDrive; updateGearLook(m, (!!ocean.onLand || !!ocean.landJump) && !ocean.onShip && !ocean.onBoat);   /* (a jump on land keeps your clothes on) */ updDiveLight(ocean.wIn ? 1 : Math.max(OC.dark, 1 - Math.exp(-dep/7)));   // how dark it is around you, 0 to 1
     houseLook(ocean, dt); casinoLook(ocean, dt); houseItems(ocean, dt); camAir = ocean.onLand ? 0 : Math.min(12, Math.max(0, (ocean.jumpY || 0) - Math.max(0, groundAt(ocean.x, ocean.y)))); rideCamStep(dt);   // (camAir: height above the ground under you, not above the sea: flying from the Promenade, 25 m up, put the camera 18 m back)
     placeCamera(px, ocean.car ? ocean.car.h + .6 : ocean.onLand ? (ocean.workout?.py != null ? ocean.workout.py + .6 : ocean.workout?.sy != null ? ocean.workout.sy + .6 : landY(ocean) + .6 + (ocean.climb?.h || 0)) : ocean.landJump ? (ocean.jumpY || 0) + .6 : wy*.5*(1 - sub) - dep + (ocean.jumpY || 0)*(ocean.jetOn || ocean.glide || ocean.flew ? 1 : .85), pz,   /* the camera rises with monkey bars, swings, slides, land jumps and leaps (all the way when flying or jumping on hills) */ ocean.ang, dt, mode === 'title' || mode === 'choose' ? 'title' : (ocean.car || ocean.customDrive) ? 'car' : ocean.onShip || ocean.onBoat ? 'ship' : ocean.vehicle ? 'vehicle' : ocean.onLand && (ocean.inHouse || ocean.inCasino) ? 'house' : 'ocean', ocean.onLand || ocean.landJump ? 0 : sub, floorY(ocean.x, ocean.y) + .4); if (ocean.onLand) camOutOfBlocks(px, landY(ocean), pz);
-    if (mvCam.eyeView) m.visible = false;
+    if (mvCam.eyeView || (mvCam.active && placeNow?.home &&
+        coversHomeTarget(placeNow.home.point,px,ocean.gh,pz))) m.visible = false;
     // The rig is a sibling of the placeholder. Synchronize only once the
     // camera has decided visibility for this frame, including on recovery.
     if (!m.visible && treatObj) treatObj.visible = false;
@@ -20247,6 +20285,7 @@ function frame(now){
   render3D(dt); if (snapWant){ const f = snapWant; snapWant = null; try { f(renderer.domElement.toDataURL('image/jpeg', .85)); } catch(e){} }   // the camera app
   if (playing() && !paused && document.visibilityState === 'visible') adaptQuality(dt);
   ctx.setTransform(DPR,0,0,DPR,0,0); ctx.clearRect(0, 0, W, H);
+  if(mode==='ocean' && !paused && placeNow?.home) drawHomeTarget(placeNow.home);
   if (underNow && (mode === 'pool' || mode === 'ocean')){   // under water: soft blue edges and light shafts
     const g = ctx.createRadialGradient(W/2, H*.45, Math.min(W,H)*.2, W/2, H/2, Math.max(W,H)*.75);
     g.addColorStop(0, 'rgba(10,60,90,0)'); g.addColorStop(1, 'rgba(4,30,52,.55)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);

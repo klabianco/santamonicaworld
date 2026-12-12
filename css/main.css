@@ -245,6 +245,16 @@
   #buyBtn{background:#ffd6e7;top:calc(env(safe-area-inset-top,0px) + 152px)}
   #treatBtn{background:#ffe7b0;top:calc(env(safe-area-inset-top,0px) + 212px)}
   #buyBtn,#treatBtn{white-space:nowrap}
+  /* Keep the centre clear for the object and the office monitor on short screens. */
+  .actstack.homeAction #buyBtn{animation:none}
+  @media (max-height:600px){
+    body:not(.touch) .homeAction :is(#buyBtn,#treatBtn){top:auto;bottom:22px;padding:9px 15px;font-size:18px;animation:none}
+    body:not(.touch) .homeAction #treatBtn{bottom:75px}
+  }
+  @media (max-width:620px) and (max-height:600px){
+    body:not(.touch) .homeAction #buyBtn{bottom:94px}
+    body:not(.touch) .homeAction #treatBtn{bottom:144px}
+  }
   .item .em{font-size:40px;line-height:1}
   .item .sw{width:44px;height:36px;border-radius:50%;box-shadow:inset -5px -5px 0 rgba(0,0,0,.1)}
   .cone{display:flex;flex-direction:column;align-items:center;min-height:96px;justify-content:flex-end;gap:2px}

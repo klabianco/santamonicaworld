@@ -3796,7 +3796,7 @@ function steepStop(o, x0, y0){
   const shop = anyRoomAt(x0, y0, true);   /* in a shop (Santa Monica or any faraway place) you can hop down off a table or counter */
   const fw0 = !o.car && onFreeway(x0, y0);
   const farAway = !!placeAtX(x0*U) || inSFu(x0);   // (Bergamot's island edge only applies at home, not in Kyoto, the Getty or Disneyland)
-  const ok = (x, y) => { if (SOUTHP.box && !farAway && bergOut(...landST(x, y))) return false; if (farAway && MATTER.railHit && MATTER.railHit(x0, y0, x, y)) return false; if (!farAway && (incBarrier(x0, y0, x, y) || pchMedian(x0, y0, x, y) || skateRail(x0, y0, x, y) || mbvBlock(x0, y0, x, y) || vplayBlock(x0, y0, x, y))) return false; if (!o.car && !fw0 && onFreeway(x, y)) return false;   /* (the fence along the trench stops you, like the real one; the green 10 signs say what it is) */ const d = Math.hypot(x - x0, y - y0)*U, dh = groundAt(x, y) - h0; return (shop && dh < 0 && dh > -2) || Math.abs(dh) <= d*.9 + .004 && (shop?.mv2Story || shop?.mez || Math.abs(dh) < .003 || !steep(x, y)); };   // (and no zigzagging up a cliff; mv2Story & mez stairs use exact per-step dh)
+  const ok = (x, y) => { if (SOUTHP.box && !farAway && bergOut(...landST(x, y))) return false; if (farAway && MATTER.railHit && MATTER.railHit(x0, y0, x, y)) return false; if (!farAway && (incBarrier(x0, y0, x, y) || pchMedian(x0, y0, x, y) || skateRail(x0, y0, x, y) || mbvBlock(x0, y0, x, y) || vplayBlock(x0, y0, x, y))) return false; if (!o.car && !fw0 && onFreeway(x, y)) return false;   /* (the fence along the trench stops you, like the real one; the green 10 signs say what it is) */ const d = Math.hypot(x - x0, y - y0)*U, dh = groundAt(x, y) - h0; return (shop?.mv2Story && dh >= 0 && dh <= .16) || (shop && dh < 0 && dh > -2) || Math.abs(dh) <= d*.9 + .004 && (shop?.mv2Story || shop?.mez || Math.abs(dh) < .003 || !steep(x, y)); };   // (and no zigzagging up a cliff; mv2Story & mez stairs use exact per-step dh)
   if (ok(o.x, o.y)) return;
   const dx = o.x - x0, dy = o.y - y0, len = Math.hypot(dx, dy);
   for (const a of [.3, -.3, .7, -.7, 1.1, -1.1]){ const c = Math.cos(a), sn = Math.sin(a), nx = x0 + (dx*c - dy*sn)*c, ny = y0 + (dx*sn + dy*c)*c;   // slide along the edge, as straight on as it lets you
@@ -6007,7 +6007,7 @@ const PLACES = [
   { id: 'hb', name: 'Huntington Beach', where: 'Huntington Beach, California · Surf City USA', X: SF.X + 75000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6575, lon0: -118.0, kx: 92659, ky: 110940 }, style: '',   // (first version: the raw map pack from tools/place/build_pack.py, buildings at their real heights)
     packs: [ { id: 'pier', file: 'places/hb.json', name: 'the pier', box: [-464, -555, 464, 555], booth: [-111, -100], more: 'on Pacific Coast Highway at the foot of the pier, by Main Street' } ] },
   { id: 'mv', name: 'Mission Viejo', where: 'Finisterra on the Lake · Mission Viejo, CA', X: SF.X + 90000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6262, lon0: -117.6455, kx: 92693, ky: 110940 }, style: 'mv',
-    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv.js?v=fin12', name: '27826 Finisterra', box: [-510, -411, 510, 422], booth: [59.9, -80.8], ang: .624, more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
+    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv.js?v=fin13', name: '27826 Finisterra', box: [-510, -411, 510, 422], booth: [59.9, -80.8], ang: .624, more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
   { id: 'paris', name: 'Paris', where: 'Eiffel Tower & Champ de Mars · Paris, France', X: SF.X + 105000, Z: 0, span: [-1500, 1500], frame: { lat0: 48.8575, lon0: 2.295, kx: 73241, ky: 110940 }, style: '',
     packs: [ { id: 'eiffel', file: 'places/paris.json', code: 'places/paris.js', name: 'Eiffel Tower', box: [-623, -555, 623, 555], booth: [129.0, -72.7], ang: -2.361, more: 'on the Champ de Mars facing the Eiffel Tower' } ] },
   { id: 'mv_christmas', name: 'Mission Viejo Christmas Lights', where: 'Top 8 Contest Houses · Mission Viejo, CA', X: SF.X + 120000, Z: 0, span: [-1500, 3500], frame: { lat0: 33.6007, lon0: -117.663, kx: 92720, ky: 110940 }, style: 'mv',
@@ -6352,14 +6352,11 @@ function packRoomH(r, x, y){
   if (r.mv2Story){
     // the stair (MV_STAIR): walk it as a smooth ramp from the first riser to the top nosing
     const S = MV_STAIR; if (w >= S.w0 - .05 && w <= S.w1 + .05 && d >= S.d0 - .3 && d <= S.d1 + .15) return r.floor + clamp((d - S.d0 + S.run)/(S.d1 - S.d0 + S.run), 0, 1)*r.y2;
-    if (walkRef > r.floor + 1.9){
-      const G2 = r.grid2; let top2 = 0;
-      if (G2){ const i = Math.floor((d + 2)/.2), j = Math.floor(w/.2); if (i >= 0 && j >= 0 && i < G2.n && j < G2.m) top2 = G2.top[i*G2.m + j]; }
-      return r.floor + r.y2 + top2;
-    }
-    const G = r.grid; let top = 0;
-    if (G){ const i = Math.floor((d + (G.off || 0))/.2), j = Math.floor(w/.2); if (i >= 0 && j >= 0 && i < G.n && j < G.m) top = G.top[i*G.m + j]; }
-    return r.floor - .12*clamp((-1.4 - d)/.6, 0, 1) + top;   // (the porch/apron edge eases down to the street, .12 m lower)
+    const upper = walkRef > r.floor + 1.9, grid = upper ? r.grid2 : r.grid;
+    const floor = upper ? r.floor + r.y2 : r.floor - .12*clamp((-1.4 - d)/.6, 0, 1);
+    if (!grid) return floor;
+    const i = Math.floor((d + grid.off)/grid.cell), j = Math.floor(w/grid.cell);
+    return floor + (i >= 0 && j >= 0 && i < grid.n && j < grid.m ? grid.top[i*grid.m + j] : 0);
   }
   const G = r.grid;
   let top = 0; if (G){ const i = Math.floor(d/.2), j = Math.floor(w/.2); if (i >= 0 && j >= 0 && i < G.n && j < G.m) top = G.top[i*G.m + j]; }
@@ -7155,7 +7152,7 @@ function mvAct(o){
   const r = MV_HOME.room;
   if (r){
     const [d, w] = roomDW(r, x, y), up = walkRef > r.floor + 1.9;
-    if (up && d > 11.2 && d < 17.0 && w > .2 && w < 5.2) return { label: '☕ Make coffee / grab a snack', go: () => {
+    if (up && d > MV_DINE.d1 + .14 && d < 14.12 && w > .2 && w < 5.2) return { label: '☕ Make coffee / grab a snack', go: () => {
       initAudio(); [660, 880].forEach((f, i) => sfx(f, .09, 'triangle', .04, i*.08));
       give({ e: '☕', n: 'Fresh Home Coffee', act: 'sip', bites: 4, free: true });
       banner('☕ Fresh coffee at 27826 Finisterra!', 'Brewed right in your upstairs kitchen · tap Sip anytime');
@@ -18372,7 +18369,7 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
     } else camPull = 1;
     const gh = walkH(_tp.x/U, _tp.z/U) + .55; if (_tp.y < gh) _tp.y = gh;
     const rr = pRoom;
-    if (rr){ const lv = rr.lvs && rr.lvs[jrCeilLv(rr, ocean.gh ?? rr.floor, ...landST(_tp.x/U, _tp.z/U))], cy = rr.mv2Story ? (walkRef > rr.floor + 1.9 ? rr.floor + 3.05 + 3.12 : rr.floor + 2.86) : lv ? lv.y + lv.ceil - .25 : downIn(ocean) ? rr.down.yB + 3.9 : rr.floor + (rr.ceil || 3.5) - .25; if (_tp.y > cy) _tp.y = cy; }
+    if (rr){ const lv = rr.lvs && rr.lvs[jrCeilLv(rr, ocean.gh ?? rr.floor, ...landST(_tp.x/U, _tp.z/U))], cy = rr.mv2Story ? (walkRef > rr.floor + 1.9 ? rr.floor + rr.y2 + MV_DINE.ceil - .17 : Math.max(py + 1.45, rr.floor + rr.y2 - .18)) : lv ? lv.y + lv.ceil - .25 : downIn(ocean) ? rr.down.yB + 3.9 : rr.floor + (rr.ceil || 3.5) - .25; if (_tp.y > cy) _tp.y = cy; }
     if (kind === 'ocean' && ocean?.onLand && CAYTON.floor && (ocean.gh ?? 0) > CAYTON.floor - 1.5 && (() => { const [s2, t2] = landST(ocean.x, ocean.y), B = CAYTON.box; return s2 > B[0] && s2 < B[1] && t2 > B[2] && t2 < B[3]; })()){ const cy = CAYTON.floor + CAYTON.H - .6; if (_tp.y > cy) _tp.y = cy; }   // (in the Cayton: under its skylights)
     if (kind === 'ocean' && ocean?.onLand && SMP.lv && (ocean.gh ?? 0) > SMP.lv[2] - 1.5){ const [s2, t2] = landST(ocean.x, ocean.y), n = smpPlaceName(s2, t2), cy = n === 'The Cheesecake Factory' ? SMP.lv[2] + 6.6 : n === 'Din Tai Fung' ? SMP.lv[2] + 4.2 : 0; if (cy && _tp.y > cy) _tp.y = cy; }   // (in the restaurants up on level 3: under the ceiling)
     if (kind === 'ocean' && ocean?.onLand && FAIR.hall.y && (ocean.gh ?? 0) > FAIR.hall.y - 1){ const [ps, pt] = landST(ocean.x, ocean.y), inRoom = pt < FAIR.hall.box[2], B = inRoom ? [FAIR.hall.room[0], FAIR.hall.room[1], FAIR.hall.balc[2] - 1.5, FAIR.hall.room[3]] : FAIR.hall.box; if (inFairHall(ps, pt)){ const [cs, ct] = landST(_tp.x/U, _tp.z/U), [nx, nz] = landXY(clamp(cs, B[0] + .3, B[1] - .3), clamp(ct, B[2] + .25, B[3] - .25)); _tp.x = nx*U; _tp.z = nz*U; _tp.y = Math.min(_tp.y, FAIR.hall.y + 2.4); } }   // (in the Ocean Tower's corridor: the camera stays in the hall)

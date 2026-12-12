@@ -296,7 +296,7 @@
 <div id="boothPanel" class="overlay" hidden>
   <div class="panel small"><p class="kicker">🌀 Teleport</p><h2>Where do you want to go?</h2>
     <p class="explain">Pick a place. Zap! You come out of the teleport there.</p>
-    <input id="boothQ" class="bq" type="search" placeholder="🔎 Search: Kyoto, pier, Disneyland..." autocomplete="off" enterkeyhint="go">
+    <input id="boothQ" class="bq" type="search" placeholder="🔎 Search: zoo, Kyoto, pier, Disneyland..." autocomplete="off" enterkeyhint="go">
     <div id="boothList" class="booths"></div>
     <div class="row2"><button id="boothClose" class="btn secondary" type="button">Close</button></div></div>
 </div>
@@ -700,7 +700,7 @@ function initAudio(){ try { if (!ac) ac = new (window.AudioContext||window.webki
 /* ---------- Input ---------- */
 const keys = {};
 const playing = () => mode === 'pool' || mode === 'race' || mode === 'ocean';
-addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT' && e.key !== 'Escape') return;
+addEventListener('keydown', e => { if (zooVisit) return; if (e.target && e.target.tagName === 'INPUT' && e.key !== 'Escape') return;
   if (building){ const bk = e.key.toLowerCase(); if (bk === 'escape' || bk === 'b') exitBuild(); else if (bk === 'r'){ buildRemove = !buildRemove; renderPalette(); } else if (/^[0-9]$/.test(bk)){ buildType = (+bk + 9) % 10; buildRemove = false; renderPalette(); } return; } const k = e.key.toLowerCase(); keys[k] = true;
   if (!$('gatePanel').hidden) return;   // the login ask can't be skipped with hotkeys
   if (k === ' ' && !e.repeat && mode === 'race' && race && race.state === 'go'){ raceStroke(race); e.preventDefault(); }
@@ -2502,7 +2502,7 @@ function startOcean(){
   }
   parts = []; setMode('ocean'); $('airChip').hidden = true;
   ocean.tripT = 0; camHead = ocean.ang; camInit = false;
-  const lp = !VISIT && save.lastPos && Number.isFinite(save.lastPos.x) && Number.isFinite(save.lastPos.y) ? save.lastPos : null;
+  const lp = (!VISIT || (VISIT.place === 'zoo' && !VISIT.at)) && save.lastPos && Number.isFinite(save.lastPos.x) && Number.isFinite(save.lastPos.y) ? save.lastPos : null;
   if (lp){
     const o = ocean;
     const applySaved = () => {
@@ -7161,7 +7161,7 @@ function hopOff(o){ const S = BUS.stopAt; if (!S) return; o.workout = null; cons
      ?stops=[{"title":"The pier","lat":34.0094,"lon":-118.4973},...]   (JSON, or the same JSON in base64url): numbered markers, and a gold arrow from stop to stop
      ?ref=plantrip   where the visitor came from (kept with their swimmer)
    Visitors play without logging in. Only the places built so far work: Santa Monica, and San Francisco's Fisherman's Wharf. */
-const PLACE_ALIASES = { sm: 'prom', promenade: 'prom', prom: 'prom', pier: 'pier', park: 'park', palisades: 'park', fairmont: 'park', shelter: 'shelter', 'animal-shelter': 'shelter', dogs: 'shelter', pets: 'shelter', mv: 'mv-finisterra', missionviejo: 'mv-finisterra', 'mission-viejo': 'mv-finisterra', finisterra: 'mv-finisterra', '27826': 'mv-finisterra',
+const PLACE_ALIASES = { zoo:'zoo', 'san-diego-zoo':'zoo', sm: 'prom', promenade: 'prom', prom: 'prom', pier: 'pier', park: 'park', palisades: 'park', fairmont: 'park', shelter: 'shelter', 'animal-shelter': 'shelter', dogs: 'shelter', pets: 'shelter', mv: 'mv-finisterra', missionviejo: 'mv-finisterra', 'mission-viejo': 'mv-finisterra', finisterra: 'mv-finisterra', '27826': 'mv-finisterra',
   sf: 'sf', 'san-francisco': 'sf', wharf: 'sf', kyoto: 'kyoto-core', gion: 'kyoto-core', 'kyoto-core': 'kyoto-core',
   fushimi: 'kyoto-fushimi', 'kyoto-fushimi': 'kyoto-fushimi', arashiyama: 'kyoto-arashiyama', 'kyoto-arashiyama': 'kyoto-arashiyama',
   getty: 'getty-center', 'getty-center': 'getty-center', disney: 'disney-resort', disneyland: 'disney-resort', 'disney-resort': 'disney-resort', hb: 'hb-pier', 'huntington-beach': 'hb-pier', 'hb-pier': 'hb-pier',
@@ -7187,6 +7187,14 @@ function geoToGame(lat, lon){
     if (x > SF.x0 && x < SF.x0 + SF.W && y > SF.y0 && y < SF.y0 + SF.H) return { city: 'sf', x: (SF.X + x)/U, y: (SF.Z - y)/U }; }
   return null; }
 function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) return; V.done = true; if (V.ref && !save.ref){ save.ref = V.ref; persist(); }
+  if (!V.at && V.place === 'zoo'){
+    // Let any saved destination finish loading before borrowing the player.
+    return Promise.resolve(visitReadyPromise).then(() => {
+      if (ocean !== o) return;
+      if (!posReady){ clearSpawnSpot(o); posReady = true; }
+      enterZoo();
+    });
+  }
   const booth = !V.at && V.place ? PHONE_BOOTHS.find(b => b.id === V.place) : null;
   const where = booth ? (() => { const [x, y] = landXY(booth.s, booth.t); return { city: boothCity(booth), pack: booth.pack || null, x, y, booth }; })() : (V.at ? geoToGame(V.at.lat, V.at.lon) : null);
   if (!where?.pack && where?.city !== 'sf') ensureSantaMonica();   // only build Santa Monica if landing in Santa Monica!
@@ -10565,6 +10573,83 @@ const BOOTH_CITIES = { sm: ['🏖️', 'Santa Monica'], starbase: ['🚀', 'Star
 const boothCity = b => b.pack ? b.id.split('-')[0] : b.id === 'sf' || b.wharf ? 'sf' : 'sm';
 const boothShort = b => b.name.replace(/^[^:]+:\s*/, '');
 const bnorm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+// The zoo owns the camera and movement while visiting. Keep the Earthskip
+// canvas, WebGL context, dressed player and original ocean state in memory.
+let zooVisit = null;
+function enterZoo(stop = 0){
+  if (zooVisit || !ocean) return;
+  $('boothPanel').hidden = true;
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  paused = true;
+  for (const k of Object.keys(keys)) delete keys[k];
+  stick.active = false; stick.x = stick.y = 0;
+  ocean.tapGoal = null;
+  const modal = document.createElement('dialog'), hud = document.createElement('iframe');
+  modal.id = 'zooVisit';
+  modal.setAttribute('aria-label','San Diego Zoo');
+  modal.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;margin:0;background:transparent;overflow:hidden';
+  hud.title = 'San Diego Zoo';
+  hud.style.cssText = 'display:block;width:100%;height:100%;border:0';
+  const loading = document.createElement('button');
+  loading.className = 'btn secondary';
+  loading.textContent = 'Cancel';
+  loading.style.cssText = 'position:absolute;top:5%;right:4%';
+  const m = playerModel(oceanScene), origin = m.parent;
+  const tone = renderer.toneMapping, shadows = renderer.shadowMap.autoUpdate, type = renderer.shadowMap.type;
+  const oldLayer = cv.style.zIndex;
+  const first = camMode === 'first';
+  const url = new URL(location.href);
+  const previousPlace = url.searchParams.get('place');
+  if (!url.searchParams.has('at') && !url.searchParams.has('stops')){
+    url.searchParams.set('place','zoo');
+    history.replaceState(history.state, '', url);
+  }
+  const state = zooVisit = {
+    THREE, renderer, stop, first, model:m,
+    pose(phase, moving){
+      poseWalk(m, phase, moving);
+      humanSync(m);
+    },
+    ready(){
+      clearTimeout(timer);
+      loading.remove();
+      hud.focus();
+    },
+    leave(places = false){
+      if (zooVisit !== state) return;
+      clearTimeout(timer);
+      origin.add(m);
+      m.visible = !first;
+      try { state.dispose?.(); } catch (e){ console.warn('Zoo cleanup', e); }
+      if (url.searchParams.get('place') === 'zoo'){
+        if (previousPlace && PLACE_ALIASES[previousPlace.toLowerCase()] !== 'zoo') url.searchParams.set('place',previousPlace);
+        else url.searchParams.delete('place');
+        history.replaceState(history.state, '', url);
+      }
+      renderer.toneMapping = tone;
+      Object.assign(renderer.shadowMap, { autoUpdate:shadows, type, needsUpdate:true });
+      cv.style.zIndex = oldLayer;
+      modal.close(); modal.remove();
+      zooVisit = null;
+      last = performance.now();
+      if (places) openBooth(null);
+      else closeBooth();
+    }
+  };
+  const timer = setTimeout(() => { loading.textContent = 'Return to game'; }, 15000);
+  loading.onclick = () => state.leave();
+  modal.oncancel = e => { e.preventDefault(); state.leave(); };
+  hud.earthskip = state;
+  hud.src = './wild-walk/index.html?game=3';
+  modal.append(hud, loading);
+  document.body.appendChild(modal);
+  cv.style.zIndex = '2147483646';
+  renderer.toneMapping = THREE.NoToneMapping;
+  updateGearLook(m, true);
+  modal.showModal();
+  if (typeof trackEvt === 'function') trackEvt('act_teleport');
+  [523,784,1046,1568].forEach((f,i) => sfx(f,.1,'triangle',.05,i*.05));
+}
 const BOOTH = { from: null, city: null };
 function openBooth(from){ const o = ocean; if (!o) return; paused = true; $('boothPanel').querySelector('.kicker').textContent = '🌀 Teleport'; $('boothPanel').querySelector('h2').textContent = 'Where do you want to go?'; $('boothPanel').querySelector('.explain').textContent = 'Pick a place. Zap! You come out of the teleport there.'; $('boothClose').textContent = 'Close'; initAudio(); [1209, 1336, 1477].forEach((f, i) => sfx(f, .09, 'sine', .04, i*.12));
   BOOTH.from = from; BOOTH.city = null; const q = $('boothQ'); q.hidden = false; q.value = ''; boothRender();
@@ -10575,17 +10660,17 @@ function boothRender(){ const o = ocean, box = $('boothList'); box.innerHTML = '
   const head = t => { const h = document.createElement('p'); h.className = 'bhead'; h.textContent = t; box.appendChild(h); };
   const mk = (html, fn, cls = 'primary', into = box) => { const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'btn ' + cls; bt.innerHTML = html; bt.onclick = fn; into.appendChild(bt); return bt; };
   const one = (b, short) => mk(`🌀 ${htmlText(short ? boothShort(b) : b.name)}<small>${htmlText(b.more)}</small>`, () => zapTo(b));
-  const zooGuide = into => {
-    mk('🦁 San Diego Zoo 3D<small>Start outside the main gate ↗</small>',
-      () => window.open('./wild-walk/index.html', '_blank', 'noopener'), 'primary', into);
-    mk('🦍 Zoo walk planner<small>Compare routes and walking times ↗</small>',
-      () => window.open('./zoo.html', '_blank', 'noopener'), 'secondary', into);
-  };
+  const zooStops = ['Main Entrance','Flamingo Lagoon','Bashor Bridge','Giant Panda','Giraffe','Elephant','Polar Bear Plunge','African Penguin','Tiger','Koala','Eagle Trail','Reptile House','Scripps Aviary','Gorilla Building','Hippopotamus','Rex’s Roar','Skyfari East','Skyfari West'];
+  const zooGuide = into => mk('🦁 San Diego Zoo<small>Main entrance · 18 stops</small>', () => enterZoo(), 'secondary', into);
   if (q){ const words = q.split(/\s+/), hits = all.filter(b => { const h = bnorm(`${b.name} ${b.more} ${BOOTH_CITIES[boothCity(b)][1]}`); return words.every(w => h.includes(w)); });
     hits.sort((a, b) => (bnorm(a.name).startsWith(q) ? 0 : 1) - (bnorm(b.name).startsWith(q) ? 0 : 1) || d2(a) - d2(b));
-    const zooMatch = words.every(w => 'san diego zoo gorillas tigers monkey trail africa rocks wild walk walkthrough 3d entrance panda ridge skyfari'.includes(w));
+    const zooMatch = words.every(w => 'san diego zoo wild walk walkthrough 3d main gate entrance'.split(' ').some(term => term.startsWith(w)));
     if (zooMatch) zooGuide(box);
-    if (!hits.length){ if (!zooMatch) head('No teleport there yet'); return; }
+    const stops = zooStops.map((name,i) => ({name,i})).filter(({name,i}) => i && words.every(w =>
+      ('san diego zoo ' + bnorm(name) + (i === 3 ? ' ridge' : '')).replace(/[’']/g,'').split(' ').some(term =>
+        term.startsWith(w.replace(/[’']/g,'').replace(/(.{3,})s$/, '$1')))));
+    if (!zooMatch && (q.length >= 3 || !hits.length)) for (const {name,i} of stops.slice(0,5)) mk('🦁 ' + name + '<small>San Diego Zoo</small>', () => enterZoo(i));
+    if (!hits.length){ if (!zooMatch && !stops.length) head('No teleport there yet'); return; }
     for (const b of hits.slice(0, 8)) one(b); if (hits.length > 8) head(`${hits.length - 8} more: type a bit more`); return; }
   if (BOOTH.city){ const c = BOOTH.city, list = all.filter(b => boothCity(b) === c); head(`${BOOTH_CITIES[c][0]} ${BOOTH_CITIES[c][1]}`);
     for (const b of list.slice(0, 12)) one(b, true); if (list.length > 12) head(`${list.length - 12} more: search for them`);
@@ -18285,7 +18370,7 @@ function showPick(){ const bs = menuBtns(); bs.forEach((b,i) => b.classList.togg
 function resetPick(){ pick = 0; showPick(); }
 document.querySelectorAll('.btn').forEach(b => b.addEventListener('pointerenter', () => { const i = menuBtns().indexOf(b); if (i >= 0){ pick = i; showPick(); } }));
 addEventListener('keydown', e => {
-  if (!loadGone) return;   // (nothing to press while it's loading)
+  if (zooVisit || !loadGone) return;   // (nothing to press while it's loading)
   if (e.target && e.target.tagName === 'INPUT'){ if (e.key === 'Enter' && e.target.closest('#loginPanel')){ e.preventDefault(); $('loginGo').click(); } return; }
   if (midKey(e)){ e.preventDefault(); return; }   // (playing a midway game: the keys are the game's)
   if (cayKey(e)){ e.preventDefault(); return; }   // (playing at the Cayton: the same)
@@ -19635,7 +19720,7 @@ function updStep(){ if (!updPending || updGoing || !loadGone) return;
   const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   if (typing || ptr.down || building || (mode !== 'title' && (paused || menuEl())) || (mode === 'ocean' && ocean?.workout)) return;
   updNow(); }
-addEventListener('visibilitychange', () => { if (document.hidden && updPending && !updGoing && loadGone && mode === 'ocean' && ocean && !ocean.workout) updNow(true); });
+addEventListener('visibilitychange', () => { if (!zooVisit && document.hidden && updPending && !updGoing && loadGone && mode === 'ocean' && ocean && !ocean.workout) updNow(true); });
 function updNow(quiet){
   updGoing = true; try { sessionStorage.setItem('smw.updAt', String(Date.now())); } catch(e){} try { persist(); flushCloud(); } catch(e){}
   if (mode === 'ocean' && ocean){ const o = ocean; try { sessionStorage.setItem(UPD_KEY, JSON.stringify({ at: Date.now(), sid: account?.sid || save.sid || null, x: o.x, y: o.y, ang: o.ang, onLand: !!o.onLand, gh: o.gh, depth: o.depth || 0, walkRef, camHead, camPitch, camZoom, camMode, skates: !!o.skates, treat: treat && !treat.scoops ? treat : treat ? { ...treat } : null, bike: o.bike ? { color: o.bike.color } : null, tapGoal: o.tapGoal ? { x: o.tapGoal.x, y: o.tapGoal.y, run: !!o.tapGoal.run } : null })); } catch(e){} }
@@ -19709,6 +19794,7 @@ function resumeAfterUpdate(){ let R = null; try { R = JSON.parse(sessionStorage.
   bootIntoGame(true); go(); }
 function frame(now){
   requestAnimationFrame(frame);   // schedule first so any transient error never freezes the render loop
+  if (zooVisit) return;
   SWASH.time.value = time; updStep();
   if (!loadGone){ framesDrawn++; if (worldDone || framesDrawn % 10 === 4) loadingStep(); }
   const dt = clamp((now - last)/1000, 0, .05); last = Math.max(last, now); time += dt;   // never let time run backwards

@@ -1,6 +1,8 @@
-const T=THREE,scene=new T.Scene(),cam=new T.PerspectiveCamera(65,1,.04,190),r=makeRenderer(),V=T.Vector3,pi=Math.PI,tau=2*pi,S=Math.sin,C=Math.cos
-document.body.prepend(r.domElement)
-function resize(){cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?78:62;cam.updateProjectionMatrix();r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.setSize(innerWidth,innerHeight)}
+const T=THREE,scene=new T.Scene(),cam=new T.PerspectiveCamera(65,1,.04,190),r=gameHost?.renderer || makeRenderer(),V=T.Vector3,pi=Math.PI,tau=2*pi,S=Math.sin,C=Math.cos
+const lookSurface=gameHost?document.createElement('div'):r.domElement
+lookSurface.id='look'
+document.body.prepend(lookSurface)
+function resize(){cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?78:62;cam.updateProjectionMatrix();if(gameHost)return;r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.setSize(innerWidth,innerHeight)}
 onresize=resize;resize()
 scene.background=new T.Color(0xfff5d6);scene.fog=new T.FogExp2(0xfff3db,.010)
 let sky=new T.Mesh(new T.SphereGeometry(140,32,24),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying float y;void main(){y=position.y/140.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float y;void main(){gl_FragColor=vec4(mix(vec3(1.,.95,.8),vec3(.24,.71,.96),pow(clamp(y*1.65,0.,1.),.58)),1.);}' }))
@@ -60,15 +62,65 @@ else{B(head,milk,0,-.17,.66,.39,.32,i===4?.27:.55);B(head,dark,0,-.08,i===4?.91:
 bake(g);bake(head);let phase=R()*6;moving.push(t=>{head.rotation.y=.24*S(t*.85+phase);head.rotation.x=.12+.1*S(t+phase)});return g}
 let yaw=0,pitch=0,id=0,keys={},dx=0,dy=0,drag,joy,px,py
 document.querySelector('#close').onclick=()=>guide.close()
-onkeydown=e=>{keys[e.code]=1;if(e.code==='KeyM')guide.open?guide.close():mapBtn.click()}
+onkeydown=e=>{
+ if(e.repeat)return
+ if(e.code==='Escape' && gameHost && !guide.open){e.preventDefault();gameHost.leave();return}
+ if(e.code==='KeyM'){guide.open?guide.close():mapBtn.click();return}
+ if(guide.open)return
+ if(e.code==='KeyV' && gameHost)viewMode.click()
+ keys[e.code]=1
+}
 onkeyup=e=>delete keys[e.code];onblur=()=>{keys={};reset()}
-let cv=r.domElement
-cv.onpointerdown=e=>{drag=e.pointerId;px=e.clientX;py=e.clientY;cv.setPointerCapture(drag)}
-cv.onpointermove=e=>{if(e.pointerId===drag){yaw-=(e.clientX-px)*.005;pitch-=(e.clientY-py)*.004;px=e.clientX;py=e.clientY}}
-cv.onlostpointercapture=()=>drag=null
+let cv=lookSurface, goal=null, chaseDistance=4
+const pointers=new Map()
+let tap=null
+// A short tap picks a point on the terrain. Movement below still obeys
+// the same trail, gate and obstacle constraints as keyboard movement.
+function tapWalk(e){
+ if(!data || !tap || Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>7)return
+ const ray=new T.Raycaster()
+ ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
+ const point=new V()
+ for(let d=.2;d<55;d+=.2){
+   ray.ray.at(d,point)
+   if(point.y<=(current.bridge?roadHeight:H(point.x,point.z))){
+     goal={x:point.x,z:point.z,stuck:0}
+     return
+   }
+ }
+}
+function zoomBy(scale){
+ if(chase)chaseDistance=Math.min(7,Math.max(2.8,chaseDistance*scale))
+}
+cv.onwheel=e=>{if(gameHost){e.preventDefault();zoomBy(Math.exp(e.deltaY*.001))}}
+cv.onpointerdown=e=>{
+ drag=e.pointerId;px=e.clientX;py=e.clientY;cv.setPointerCapture(drag)
+ pointers.set(drag,[px,py])
+ tap=gameHost && pointers.size===1?{x:px,y:py}:null
+}
+cv.onpointermove=e=>{
+ if(!pointers.has(e.pointerId))return
+ if(pointers.size===2){
+   const [a,b]=pointers.values(),before=Math.hypot(a[0]-b[0],a[1]-b[1])
+   pointers.set(e.pointerId,[e.clientX,e.clientY])
+   const [c,d]=pointers.values()
+   if(before>0)zoomBy(before/Math.max(1,Math.hypot(c[0]-d[0],c[1]-d[1])))
+   tap=null;return
+ }
+ if(e.pointerId!==drag)return
+ pointers.set(drag,[e.clientX,e.clientY])
+ if(tap && Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>7)tap=null
+ yaw-=(e.clientX-px)*.005;pitch-=(e.clientY-py)*.004;px=e.clientX;py=e.clientY
+}
+cv.onpointerup=e=>{tapWalk(e);tap=null}
+cv.onlostpointercapture=e=>{
+ pointers.delete(e.pointerId);tap=null
+ drag=pointers.keys().next().value
+ if(drag!=null)[px,py]=pointers.get(drag)
+}
 pad.onpointerdown=e=>{joy=e.pointerId;pad.setPointerCapture(joy);pad.onpointermove(e)}
 pad.onpointermove=e=>{if(e.pointerId!==joy)return;let b=pad.getBoundingClientRect(),x=e.clientX-b.left-56,y=e.clientY-b.top-56,l=Math.max(34,Math.hypot(x,y));dx=x/l;dy=-y/l;stick.style.transform='translate('+dx*34+'px,'+(-dy*34)+'px)'}
-function reset(){joy=drag=null;dx=dy=0;stick.style.transform=''}
+function reset(){pointers.clear();goal=tap=null;joy=drag=null;dx=dy=0;stick.style.transform=''}
 pad.onlostpointercapture=()=>{joy=null;dx=dy=0;stick.style.transform=""}
 const mapImage=new Image(),surface=new Image(),cpu=!r.isWebGLRenderer
 mapImage.src='aerial.jpg';surface.src='surface.jpg'
@@ -162,9 +214,10 @@ function nearest(x,z,y,preferred){
  if(score<best){best=score;hit={s,X,Y,Z,d}}}
  return hit}
 function aim(x,z,X,Z,pref){
+ goal=null
  let n=nearest(x,z,null,pref);current=n.s;roadHeight=n.Y;cam.position.set(n.X,n.Y+1.65,n.Z)
  yaw=Math.atan2(n.X-X,n.Z-Z);pitch=x===185.4?.165:x===232?.14:x===192.1||x===-303.4?.28:-.09;guide.close();refresh();updateUI()}
-function jump(i){let [name,[x,z],[X,Z]]=data.stops[i];id=i;aim(x,z,X,Z,name.includes('Bridge')||name==='Eagle Trail'?name:null)}
+function jump(i){facing=0;let [name,[x,z],[X,Z]]=data.stops[i];id=i;aim(x,z,X,Z,name.includes('Bridge')||name==='Eagle Trail'?name:null)}
 function line(ctx,p){ctx.beginPath();p.forEach(([x,z],i)=>ctx[i?'lineTo':'moveTo'](x,z));ctx.stroke()}
 function paint(el,zoom){
  let c=el.getContext('2d'),{x,z}=cam.position;c.save()
@@ -185,17 +238,86 @@ function updateUI(){
  label.hidden=near>26||C(angle)<.83||n===place.textContent||k===0||k===2
  label.textContent=n+'  ·  '+Math.round(Math.hypot(x-p.x,z-p.z))+' m'
  paint(mini,true)}
-mapBtn.onclick=mini.onclick=()=>{paint(atlas,false);guide.showModal()}
+mapBtn.onclick=mini.onclick=()=>{keys={};reset();paint(atlas,false);guide.showModal()}
 atlas.onclick=e=>{let b=atlas.getBoundingClientRect(),x=(e.clientX-b.left)*1000/b.width-480,z=(e.clientY-b.top)*900/b.height-300
  let i=-1,best=18;data.stops.forEach(([n,[u,v]],j)=>{let d=Math.hypot(u-x,v-z);if(d<best){best=d;i=j}})
  if(i>=0)return jump(i)
  let {s,X,Z}=nearest(x,z);aim(X,Z,X+s.a,Z+s.b)}
 next.onclick=()=>jump((id+1)%data.stops.length)
 speed.onclick=()=>{mult=mult===1?3:mult===3?8:1;speed.textContent=mult+'×'}
+// Keep path collisions and the map at the walker's feet in either camera mode.
+let chase=false, facing=0, stride=0, disposed=false
+const eye=new V()
+if(gameHost){
+ const model=gameHost.model
+ scene.add(model)
+ chase=!gameHost.first
+ document.getElementById('desk').textContent='Click or use WASD to walk · Drag to look'
+ document.getElementById('mobile').textContent='Tap to walk · Swipe to look'
+ const control=(id,action)=>{
+   const button=document.getElementById(id)
+   button.hidden=false
+   button.onclick=action
+   return button
+ }
+ control('backGame',()=>gameHost.leave())
+ control('places',()=>gameHost.leave(true))
+ const view=control('viewMode',()=>{chase=!chase;view.setAttribute('aria-pressed',String(chase))})
+ view.title='Switch first and third person (V)'
+ view.setAttribute('aria-pressed',String(chase))
+ gameHost.dispose=()=>{
+   disposed=true
+   // The host removes the shared character before releasing zoo resources.
+   const resources=new Set()
+   scene.traverse(o=>{
+     if(o.isInstancedMesh)resources.add(o)
+     if(o.geometry)resources.add(o.geometry)
+     for(const mat of [].concat(o.material||[])){
+       resources.add(mat)
+       for(const v of Object.values(mat))if(v?.isTexture)resources.add(v)
+     }
+   })
+   for(const item of Object.values(surfaces))resources.add(item.tex)
+   for(const item of resources)item?.dispose()
+   sun.shadow.dispose()
+ }
+}
+function renderVisit(p,forward,side,travel){
+ const model=gameHost.model, human=model.userData.kind==='swimmer'
+ if(model.visible!==chase || travel>0)r.shadowMap.needsUpdate=true
+ model.visible=chase
+ if(!chase){r.render(scene,cam);return}
+ if(forward||side)facing=Math.atan2(side,forward)
+ stride+=travel*5.4
+ model.rotation.set(0,yaw+pi/2-facing,human?pi/2:0,'YZX')
+ model.position.set(p.x,roadHeight+(human?1.2:.12),p.z)
+ gameHost.pose(stride,travel>.0001)
+ eye.copy(p)
+ const tilt=Math.max(-1.1,Math.min(.12,pitch-.17))
+ cam.rotation.set(tilt,yaw,0,'YXZ')
+ cam.translateZ(chaseDistance)
+ cam.position.y=Math.max(cam.position.y,H(p.x,p.z)+.55)
+ try{r.render(scene,cam)}finally{p.copy(eye)}
+}
 function frame(ms){
+ if(disposed)return
+ const startDistance=walked
  let dt=Math.min(.55,(ms-last)/1000||0);last=ms
  if(!guide.open){
- let k=c=>keys[c]||0,F=dy+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown'),D=dx+k('KeyD')-k('KeyA'),v=dt*1.4*mult/Math.max(1,Math.hypot(F,D))
+ let k=c=>keys[c]||0,F=dy+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown'),D=dx+k('KeyD')-k('KeyA')
+ if(F||D)goal=null
+ let v=dt*1.4*mult/Math.max(1,Math.hypot(F,D))
+ if(goal){
+   const x=goal.x-cam.position.x,z=goal.z-cam.position.z,d=Math.hypot(x,z)
+   if(d<.25)goal=null
+   else{
+     D=(C(yaw)*x-S(yaw)*z)/d;F=(-S(yaw)*x-C(yaw)*z)/d
+     v=Math.min(v,d)
+     goal.stuck=d>=(goal.last??Infinity)-.0001?goal.stuck+dt:0
+     goal.last=d
+     if(goal.stuck>.42)goal=null
+   }
+ }
  yaw+=dt*1.8*(k('ArrowLeft')-k('ArrowRight'));pitch=Math.max(-1.25,Math.min(1.25,pitch))
  let p=cam.position
  if(F||D){
@@ -211,7 +333,8 @@ function frame(ms){
  }refresh()}
  cam.rotation.set(pitch,yaw,0,'YXZ');sky.position.copy(p);shadeClock.value=ms*.001;moving.forEach(fn=>fn(ms*.001))
  if(ms-mapTime>120){mapTime=ms;updateUI()}
- r.render(scene,cam)}
+ if(gameHost)renderVisit(p,F,D,walked-startDistance)
+ else r.render(scene,cam)}
  requestAnimationFrame(frame)}
 async function init(){
  let [d,b]=await Promise.all([fetch('map.json').then(v=>v.json()),fetch('ground.bin').then(v=>v.arrayBuffer()),mapImage.decode(),surface.decode(),materials()])
@@ -230,7 +353,9 @@ async function init(){
  let kind=({3:4,4:0,5:2,6:3,7:1,14:5})[i]
  if(kind!=null){let g=group(scene,0,H(x,z)-(i===14?.65:0),0);animal(g,kind,x,z,kind===4?.87:1,Math.atan2(u-x,v-z)+(i===5?.97:i===4?.86:.48))}
  })
- jump(0);loading.hidden=true;requestAnimationFrame(frame)}
+ if(disposed)return
+ jump(gameHost?.stop||0);loading.hidden=true;requestAnimationFrame(frame)
+ gameHost?.ready()}
 init().catch(e=>{loading.textContent='Unable to load the terrain. Refresh to retry.';console.error(e)})
 function makeRenderer(){
 let canvas=document.createElement('canvas')

@@ -386,14 +386,17 @@ function* buildScene(pk, g, W3, api) {
     const drop = Math.max(.14, y0 - r.door0);
 
     const soilMat = std(0x5a4632, .95), stuccoWall = stuccoSand.clone(); stuccoWall.side = THREE.DoubleSide;
+    // A tab opened before the relocation still has the old room and wall
+    // index. Keep its street in that frame when staging a live scene update.
+    const {sNE=35.5,rowMin=sNE-55.5,rowMax=sNE+4.5}=r;
     // === 4A. FINISTERRA ST, measured (tools/place/finisterra/FINDINGS.md "street and site"; USGS lidar 2018) ===
     // Asphalt 7.0 m curb to curb at lidar d -7.5..-0.5; concrete aprons from there to the garages; across the street a planter strip
     // (d -8..-12) with low hedges and trees, then an open carport 2.8 m tall at d -12.5..-16.5 along s 12..33.
-    // Local d here = lidar d - 1.4 and w = 35.5 - s (see prepMvHome). Tree and truck spots across the street are approximate
+    // Local d here = lidar d - 1.4 and w = sNE - s (see prepMvHome). Tree and truck spots across the street are approximate
     // (lidar crowns; the video at 0:21-0:30 shows a tree, a silver pickup, hedges and a split-face block carport pillar).
     {
       yield;
-      const Ld = d => d - 1.4, Ws = s => 35.5 - s, atLL = (s, d) => [r.ox + r.nx*Ld(d) + r.ux*Ws(s), r.oy + r.ny*Ld(d) + r.uy*Ws(s)];
+      const Ld = d => d - 1.4, Ws = s => sNE - s, atLL = (s, d) => [r.ox + r.nx*Ld(d) + r.ux*Ws(s), r.oy + r.ny*Ld(d) + r.uy*Ws(s)];
       const stAsph = new THREE.MeshStandardMaterial({ color: 0x3a3e44, roughness: .92, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -4 });
       const dSteps = 7, wSteps = 48, dA = Ld(-7.5), dB = Ld(-.5), wA = Ws(62), wB = Ws(-12);
       const aPos = new Float32Array((dSteps + 1)*(wSteps + 1)*3), aIdx = [];
@@ -468,7 +471,7 @@ function* buildScene(pk, g, W3, api) {
       addTruck(Ld(-13.6), Ws(29), 0x1e2226, 0);   // (a car parked in a stall; the video shows cars in most stalls)
     }
 
-    // === 4B. THE ROW, measured: six 10.0 m units as mirrored pairs along Finisterra St (s -4.5..55.5); #96 is w 0..10 (s 35.5..25.5) ===
+    // === 4B. THE ROW, measured: six 10.0 m units as mirrored pairs along Finisterra St (s -4.5..55.5); #96 is w 0..10 ===
     // Sources (FINDINGS.md massing + facade, and the lidar depth profile of 2026-12-05): garage door 16'x7' with its face at lidar d 1.5;
     yield;
     // the deck over the garage (knee wall front d 1.15, top 3.5 m above the street, floor = the main floor); the bay box over the porch
@@ -555,7 +558,7 @@ function* buildScene(pk, g, W3, api) {
       }
       // the slot between neighbouring bays (u 0..0.5, open to the sky from d 0.5 to 2.5) and its tall windows (GUESS sizes)
       B(2.5, 2.7, 0, .5, 0, BAYH, stuccoSand); B(2.46, 2.52, .08, .42, .5, 2.2, winGlassExt); B(2.46, 2.52, .08, .42, 2.9, 5.2, winGlassExt);
-      // the bay box over the porch (lidar: front face s 32..34.5 at d 0.5, full width u 0.5..4 behind, top 5.85 m above the street)
+      // the bay box over the porch (lidar: front face at d 0.5, full width u 0.5..4 behind, top 5.85 m above the street)
       { const pts = [[.5, 1.1], [.5, 3.4], [1.1, 4.0], [4.0, 4.0], [4.0, .5], [1.1, .5]], sh = new THREE.Shape();
         sh.moveTo(Ld(pts[0][0]), -Wu(pts[0][1])); for (const [d, u] of pts.slice(1)) sh.lineTo(Ld(d), -Wu(u)); sh.closePath();
         const ex = (bot, top, mat) => { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: top - bot, bevelEnabled: false }), mat); m.rotation.x = -Math.PI/2; m.position.y = bot; m.castShadow = m.receiveShadow = true; rg.add(m); };
@@ -619,6 +622,34 @@ function* buildScene(pk, g, W3, api) {
       for (let u = 4.15; u < 9.9; u += .3) B(1.25, 1.29, u, u + .025, KNEE + .06, RAIL, iron);
       B(1.22, 1.32, 4.0, 9.88, RAIL - .04, RAIL, isHome ? taupeWood : iron);
       B2(1.15, 3.6, 9.88, 10, SOF, 4.85, stuccoSand, true);   // the tall divider at the party wall (t046)
+      // The pair visible from the gate (0:19, 0:45). The end unit has
+      // three swags of greenery. The next balcony has fine lights and a bow.
+      if (isHome || w0===rowMax-W){
+        const strand=(a,b,sag,radius,mat)=>{
+          const points=[];
+          for(let i=0;i<=12;i++){
+            const t=i/12;
+            points.push(new THREE.Vector3(Ld(1.05),KNEE+.04-4*sag*t*(1-t),Wu(lerp(a,b,t))));
+          }
+          rg.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),16,radius,6),mat));
+        };
+        if(isHome){
+          for(const side of [-1,1]){
+            for(const sag of [.21,.34]) strand(7,7+side*2.18,sag,.012,iron);
+            const loop=new THREE.Mesh(new THREE.SphereGeometry(1,10,6),holRed);
+            loop.position.set(Ld(.99),KNEE-.10,7+side*.14);
+            loop.scale.set(.067,.114,.16); loop.rotation.x=-side*.22; rg.add(loop);
+            const tail=B(.97,1.02,6.94+side*.09,7.06+side*.09,KNEE-.42,KNEE-.13,holRed);
+            tail.rotation.x=-side*.46;
+          }
+          const knot=new THREE.Mesh(new THREE.IcosahedronGeometry(.083,1),holRed);
+          knot.position.set(Ld(.94),KNEE-.10,7); rg.add(knot);
+        } else {
+          for(const u of [4.3,6.1,7.9]) strand(u,u+1.8,.78,.065,hedgeDark);
+          const ring=new THREE.Mesh(new THREE.TorusGeometry(.17,.042,6,20),hedgeMid);
+          ring.rotation.y=Math.PI/2; ring.position.set(Ld(1.04),KNEE-.22,Wu(7)); rg.add(ring);
+        }
+      }
       if (isHome){
         // 7:46–8:17. The furniture hugs the ends and the pier between the sliding doors.
         const floor = y2 + .04;
@@ -702,6 +733,15 @@ function* buildScene(pk, g, W3, api) {
           if(base===floor) deckBox(d-radius,d+radius,u-radius,u+radius,0,h,soilMat,true).visible=false;
           else rBox(Ld(d-radius),Ld(d+radius),u-radius,u+radius,base,base+h,null,true);
         }
+        // The tall narrow plant between the two garage doors.
+        const stem=detail(new THREE.CylinderGeometry(.018,.038,1.17,7),cedar,1.12,9.69,.96);
+        stem.rotation.x=-.11;
+        for(let i=0;i<10;i++){
+          const angle=TAU*i/10;
+          const leaf=detail(new THREE.IcosahedronGeometry(1,1),i%2?hedgeMid:hedgeLight,
+            1.12+.16*Math.sin(angle),9.62+.16*Math.cos(angle),1.5+.06*(i%3));
+          leaf.scale.set(.054,.235,.026); leaf.rotation.set(1.16,angle,0,'YXZ');
+        }
         deckBox(2.10,3.19,4.03,4.39,0,.35,cedar,true);
         for(const d of [2.28,2.62,2.98]) detail(new THREE.IcosahedronGeometry(.17,1),hedgeMid,d,4.20,floor+.38);
         deckBox(3.37,3.60,6.59,6.71,1.88,1.94,iron);
@@ -729,13 +769,16 @@ function* buildScene(pk, g, W3, api) {
       B(dEnd - .2, dEnd, 0, 10, isHome ? y2 : 0, FLATH, stuccoSand);
       if (!isHome){ B(3.8, dEnd - .2, .1, 9.9, 0, FLATH - .25, stuccoSand); B(1.72, 3.6, 4.0, 9.9, 0, SOF, stuccoSand); }   // (the neighbours' insides: plain mass)
     };
-    finShell(-20, false); yield; finShell(-10, true); yield; finShell(0, false, true); yield; finShell(10, true); yield; finShell(20, false); yield; finShell(30, true);
+    for(let w=rowMin;w<rowMax;w+=W){
+      finShell(w,(w/W)%2!==0,w===0);
+      yield;
+    }
 
     // === 4C. THE UPHILL ROW behind (lidar: d 17.5..29, roofs 12..15.5 m above the street on ground 3..6.5 m higher; its walls facing
     // our courtyards are blank stucco, video 4:21-4:31). Plain massing; behind #96 it starts 1 m further back until item 10 moves the kitchen.
-    addShedBlock(17.5 - 1.4, 28.5 - 1.4, -24, 0, -.6, 14.8, 12.8, { chimney: .3, chimneyW: .3 });
+    addShedBlock(17.5 - 1.4, 28.5 - 1.4, rowMin-4, 0, -.6, 14.8, 12.8, { chimney: .3, chimneyW: .3 });
     addShedBlock(18.5 - 1.4, 28.5 - 1.4, 0, 10, -.6, 14.8, 12.8);
-    addShedBlock(17.5 - 1.4, 28.5 - 1.4, 10, 44, -.6, 14.8, 12.8, { chimney: .3, chimneyW: .55 });
+    addShedBlock(17.5 - 1.4, 28.5 - 1.4, W, rowMax+4, -.6, 14.8, 12.8, { chimney: .3, chimneyW: .55 });
 
     homeFit = true;   // (see the note at the top of this block)
     yield;

@@ -1,5 +1,5 @@
 // Carry the release through the entire dependency graph, including fixtures.
-const revision=new URL(import.meta.url).searchParams.get('world') || 'fin16';
+const revision=new URL(import.meta.url).searchParams.get('world') || 'fin17';
 const [scene,...fixtures]=await Promise.all(['mv','mv-music','mv-cooking','mv-water','mv-lighting','mv-office']
   .map(name=>import('./'+name+'.js?world='+encodeURIComponent(revision))));
 const installers=fixtures.map(m=>m.install);
@@ -127,7 +127,7 @@ function installFooting(pk,api){
     // Ease the map overlay down to their grade before that boundary.
     const dx=x-room.ox,dy=y-room.oy,d=dx*room.nx+dy*room.ny,w=dx*room.ux+dy*room.uy;
     lift/=9;
-    if (d<=-2.4 && w>=-20 && w<40) lift=Math.min(lift,.69*(-2.4-d));
+    if (d<=-2.4 && w>=(room.rowMin??-20) && w<(room.rowMax??40)) lift=Math.min(lift,.69*(-2.4-d));
     return ground+lift;
   }
   pk.pavement=[support];

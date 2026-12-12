@@ -6019,6 +6019,22 @@ function sfStep(dt){ for (const p of SF.steam || []){ const u = (time*.5 + p.use
    ground from the SRTM survey, each in its own frame (x meters east, y meters north of lat0/lon0), placed far out in the world like
    San Francisco and loaded only when you go there (a phone booth, or a trip link). One builder for all of them; each place has its
    own look (Kyoto: dark wooden machiya with tile roofs, vermilion shrines and torii). */
+const roomXY = (r, d, w) => [r.ox + r.nx*d + r.ux*w, r.oy + r.ny*d + r.uy*w];
+// Building 275's street edge runs NE. The six mirrored homes begin 4.5 m
+// SW of its first vertex. At 0:10 and 0:45 the end garage with the green
+// garland shares a divider with the red bow at 27826, second from the gate.
+function finisterraPlacement(){
+  const A=[48.8,-114.1], B=[55.5,-104.8], W=10, count=6, unitFromGate=2;
+  const ang=Math.atan2(B[0]-A[0],B[1]-A[1]);
+  const nx=Math.cos(ang), ny=-Math.sin(ang), ux=ny, uy=-nx;
+  const rowMax=unitFromGate*W, rowMin=rowMax-count*W, sNE=rowMax-4.5;
+  const ox=A[0]-ux*sNE+nx*1.4, oy=A[1]-uy*sNE+ny*1.4, door=2.155;
+  const frontage={ox,oy,nx,ny,ux,uy,W,door,rowMin,rowMax,sNE};
+  // Arrive facing the door, clear of the parked pickup and hedge. The red
+  // phone booth stands off to the side at the opposite curb.
+  const booth=roomXY(frontage,-6,door), curb=roomXY(frontage,-8.55,-.75);
+  return {frontage,ang,booth,boothOffset:[curb[0]-booth[0],curb[1]-booth[1]]};
+}
 const PLACES = [
   { id: 'kyoto', name: 'Kyoto', where: 'Kyoto, Japan', X: SF.X + 25000, Z: 0, span: [-11500, 3500], frame: { lat0: 35, lon0: 135.775, kx: 91188, ky: 110940 }, style: 'kyoto',
     packs: [ { id: 'core', file: 'places/kyoto_core.json', name: 'Gion & Higashiyama', box: [-1300, -1125, 1375, 1000], booth: [176, 409], more: 'on Shijo-dori, at Yasaka Shrine\'s west gate' },
@@ -6031,7 +6047,7 @@ const PLACES = [
   { id: 'hb', name: 'Huntington Beach', where: 'Huntington Beach, California · Surf City USA', X: SF.X + 75000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6575, lon0: -118.0, kx: 92659, ky: 110940 }, style: '',   // (first version: the raw map pack from tools/place/build_pack.py, buildings at their real heights)
     packs: [ { id: 'pier', file: 'places/hb.json', name: 'the pier', box: [-464, -555, 464, 555], booth: [-111, -100], more: 'on Pacific Coast Highway at the foot of the pier, by Main Street' } ] },
   { id: 'mv', name: 'Mission Viejo', where: 'Finisterra on the Lake · Mission Viejo, CA', X: SF.X + 90000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6262, lon0: -117.6455, kx: 92693, ky: 110940 }, style: 'mv',
-    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv-home.js?v=3', name: '27826 Finisterra', box: [-510, -411, 510, 422], booth: [59.9, -80.8], ang: .624, more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
+    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv-home.js?v=4', name: '27826 Finisterra', box: [-510, -411, 510, 422], ...finisterraPlacement(), more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
   { id: 'paris', name: 'Paris', where: 'Eiffel Tower & Champ de Mars · Paris, France', X: SF.X + 105000, Z: 0, span: [-1500, 1500], frame: { lat0: 48.8575, lon0: 2.295, kx: 73241, ky: 110940 }, style: '',
     packs: [ { id: 'eiffel', file: 'places/paris.json', code: 'places/paris.js', name: 'Eiffel Tower', box: [-623, -555, 623, 555], booth: [129.0, -72.7], ang: -2.361, more: 'on the Champ de Mars facing the Eiffel Tower' } ] },
   { id: 'mv_christmas', name: 'Mission Viejo Christmas Lights', where: 'Top 8 Contest Houses · Mission Viejo, CA', X: SF.X + 120000, Z: 0, span: [-1500, 3500], frame: { lat0: 33.6007, lon0: -117.663, kx: 92720, ky: 110940 }, style: 'mv',
@@ -6079,9 +6095,9 @@ function pitH(pk, x, y){ const H = pk.pit, B = H.box; if (x < B[0] || x > B[2] |
 function packGround(pk, x, y){ const h = packE(pk, x, y), m = packMask(pk, x, y), r = m === 1 ? h - 1.6 : h;
   if (pk.pit){ const z = pitH(pk, x, y); if (z != null) return z; }
   if (pk.id === 'marquis' && MQ.flat != null){ const [a, b] = mqAB(x, y); if (a > -92.3 && a < -40 && b > -85 && b < 19.5) return Math.min(r, MQ.flat); }   // (inside the Marquis the hill is dug out under its street floor, so it never shows through B55's or the Pantry's floors)
-  if (pk.id === 'finisterra' && MV_HOME.room){ const [dd, ww] = roomDW(MV_HOME.room, x, y);
-    if (dd > -2.4 && dd <= .12 && ww >= -24 && ww <= 44) return lerp(r, MV_HOME.room.floor - .02, smooth(-2.4, .10, dd));   // (street edge -> garage aprons along the row)
-    if (dd > .10 && dd < MV_HOME.room.D + 6 && ww > -24 && ww < 44) return Math.min(r, MV_HOME.room.floor - .35); }   // (smooth street-to-threshold driveway/walkway ramp + interior hillside cutout!)
+  if (pk.id === 'finisterra' && MV_HOME.room){ const {rowMin,rowMax}=MV_HOME.room, [dd, ww] = roomDW(MV_HOME.room, x, y);
+    if (dd > -2.4 && dd <= .12 && ww >= rowMin-4 && ww <= rowMax+4) return lerp(r, MV_HOME.room.floor - .02, smooth(-2.4, .10, dd));   // (street edge -> garage aprons along the row)
+    if (dd > .10 && dd < MV_HOME.room.D + 6 && ww > rowMin-4 && ww < rowMax+4) return Math.min(r, MV_HOME.room.floor - .35); }   // (smooth street-to-threshold driveway/walkway ramp + interior hillside cutout!)
   return r; }   // (the water lies about a meter and a half below the banks)
 function packBld(pk, x, y){ const L = pk.cells.get(Math.floor(x/25) + ',' + Math.floor(y/25)); if (!L) return null; for (const b of L){ const B = b.box; if (x > B[0] && x < B[2] && y > B[1] && y < B[3] && inPoly(b.p, x, y)) return b; } return null; }
 // Engine-wide 2D solid collision primitives (Circles + Oriented Bounding Boxes) for ALL faraway place packs & Santa Monica vehicles!
@@ -6265,9 +6281,9 @@ function placeWalkH(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packA
   // The surveyed porches project beyond the mapped building outline.
   if(pk===MV_HOME.pk && MV_HOME.room && walkRef<MV_HOME.room.floor+1.9){
     const r=MV_HOME.room,[d,w]=roomDW(r,x,y);
-    if(w>=-20 && w<40 && d>=-2.4 && d<1.6){
-      const u=10-Math.abs(((w+20)%20)-10),front=u>=4 ? .1 : 1.6;
-      if(d<front && (w<0||w>=10||d<0))
+    if(w>=r.rowMin && w<r.rowMax && d>=-2.4 && d<1.6){
+      const u=r.W-Math.abs(((w-r.rowMin)%(2*r.W))-r.W),front=u>=4 ? .1 : 1.6;
+      if(d<front && (w<0||w>=r.W||d<0))
         return lerp(packE(pk,x,y),r.floor,smooth(-2.4,-.9,d));
     }
   }
@@ -6387,7 +6403,6 @@ const PACK_SHOP_CAT = { restaurant: 'food', fast_food: 'food', bar: 'food', pub:
   gift: 'gift', souvenir: 'gift', craft: 'gift', handicraft: 'gift', antiques: 'gift', jewelry: 'gift', florist: 'gift', variety_store: 'gift', variety: 'gift', art: 'gift',
   gallery: 'gallery', museum: 'gallery', cinema: 'movies', theatre: 'theatre' };
 const packCatOf = k => PACK_SHOP_CAT[String(k || '').toLowerCase().replace(/^shop_/, '')] || null;
-const roomXY = (r, d, w) => [r.ox + r.nx*d + r.ux*w, r.oy + r.ny*d + r.uy*w];
 const roomDW = (r, x, y) => { const dx = x - r.ox, dy = y - r.oy; return [dx*r.nx + dy*r.ny, dx*r.ux + dy*r.uy]; };
 function packAtWorld(wx, wz){
   if (typeof sfSomaAt === 'function' && sfSomaAt(wx, wz)) return SF_SOMA.packs[0];
@@ -6949,7 +6964,7 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
       for (const [q, m] of parts){ const me = new THREE.Mesh(q, m); me.castShadow = true; g.add(me); } } }
   if (pk.mod?.build && pk.id !== 'finisterra'){ const modG = new THREE.Group(); pk.mod.build(pk, modG, W3, PLACE_API); g.add(modG); autoSolidPackProps(pk, modG); }   // (a place's own code file, if it has one + auto solid outdoor prop colliders!)
   // a phone booth to get home again (in Mission Viejo & Christmas Lights, tuck it neatly on the curb so the house view stays clear!)
-  { const [bx0, by0] = pk.booth, mvOff = P.id === 'mv_christmas' ? (pk.id === 'tour' ? [-1.8, 5.7] : pk.id === 'amato' ? [5.2, 3.2] : pk.id === 'buscador' ? [5.8, -1.6] : [-16.0, 2.0]) : P.style === 'mv' ? [1.9, 2.8] : P.style === 'starbase' ? [-6.5, -5.5] : (P.id === 'paris' || P.id === 'kyoto') ? [-3.4, -2.6] : [0, 0], bx = bx0 + mvOff[0], by = by0 + mvOff[1], h = packGround(pk, bx, by), bg = new THREE.Group(), red = std(0xc62828, .45); bg.position.set(...W3(bx, by, h)); cameraBooths.push(bg);
+  { const [bx0, by0] = pk.booth, mvOff = P.id === 'mv_christmas' ? (pk.id === 'tour' ? [-1.8, 5.7] : pk.id === 'amato' ? [5.2, 3.2] : pk.id === 'buscador' ? [5.8, -1.6] : [-16.0, 2.0]) : pk.boothOffset ? pk.boothOffset : P.style === 'starbase' ? [-6.5, -5.5] : (P.id === 'paris' || P.id === 'kyoto') ? [-3.4, -2.6] : [0, 0], bx = bx0 + mvOff[0], by = by0 + mvOff[1], h = packGround(pk, bx, by), bg = new THREE.Group(), red = std(0xc62828, .45); bg.position.set(...W3(bx, by, h)); cameraBooths.push(bg);
     for(const dx of [-.52,.52])for(const dy of [-.52,.52])addPackSolid(pk,bx+dx,by+dy,.05,h,h+2.4);
     for (const [w, hh, d, x, y, z] of [[1.1, .1, 1.1, 0, .05, 0], [1.1, .1, 1.1, 0, 2.45, 0], [.08, 2.4, .08, -.52, 1.2, -.52], [.08, 2.4, .08, .52, 1.2, -.52], [.08, 2.4, .08, -.52, 1.2, .52], [.08, 2.4, .08, .52, 1.2, .52]]){ const me = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), red); me.position.set(x, y, z); bg.add(me); } g.add(bg); }
   if (pk.id === 'finisterra' && pk.mod?.build) installHome(pk,g,W3);
@@ -7184,21 +7199,8 @@ const MV_HOME = { room: null, pk: null };
 function prepMvHome(pk){
   const b = (pk.blds || []).find(q => q.mvHomeBld);
   if (!b) return;
-  // Edge 2 of building #275 faces NW straight onto Finisterra Street: [48.8, -114.1] -> [55.5, -104.8] (length 11.46 m)
-  let edgeIdx = b.p.findIndex(q => Math.hypot(q[0] - 48.8, q[1] + 114.1) < .3);
-  if (edgeIdx < 0) edgeIdx = 2;
-  const A = b.p[edgeIdx], B2 = b.p[(edgeIdx + 1) % b.p.length], dx = B2[0] - A[0], dy = B2[1] - A[1], L = Math.hypot(dx, dy);
-  let nx = -dy/L, ny = dx/L;
-  const mx = (A[0] + B2[0])/2, my = (A[1] + B2[1])/2;
-  if (!inPoly(b.p, mx + nx*.3, my + ny*.3)){ nx = -nx; ny = -ny; }
-  const ux = ny, uy = -nx, dot = dx*ux + dy*uy, P0 = dot >= 0 ? A : B2, rev = dot < 0;
-  // Re-anchored 2026-12-05 (tools/place/finisterra/FINDINGS.md): #96 is the 4th 10 m unit from the row's SW end, s 25.5..35.5 along the
-  // facade from OSM vertex A (lidar bays, garages and chimneys + the video's t046: 27832 is next door on the left). This frame's w runs
-  // from #96's NE party wall (s 35.5) toward the SW (u points that way here), and local d = lidar d - 1.4, so the garage face (local
-  // d .08) sits at the measured d 1.5. Unit width 10.0 m (the 20 m mirrored-pair rhythm in the lidar); main floor 2.63 m over the garage.
-  if (!rev) console.warn('mv: facade edge runs the other way; #96 anchor assumes it runs NE->SW');
-  const S_NE = 35.5, D_OFF = 1.4, W = 10.0, D2 = 17.1, door = 2.155, y2 = 2.63;
-  const ox = A[0] - ux*S_NE*(rev ? 1 : -1) + nx*D_OFF, oy = A[1] - uy*S_NE*(rev ? 1 : -1) + ny*D_OFF;
+  const edgeIdx=2, D2=17.1, y2=2.63;
+  const {ox,oy,nx,ny,ux,uy,W,door,rowMin,rowMax}=pk.frontage;
   const doorH = packGround(pk, ox - nx*.8 + ux*door, oy - ny*.8 + uy*door);
   // The garage floor is the street + .12 m (lidar 2018: asphalt 217.3 m, apron rising to the garage at d 1.5). It used to take the raw
   // hillside 4.5 m in, which the building actually cuts into, and sat 1.1 m above the street.
@@ -7208,13 +7210,13 @@ function prepMvHome(pk){
     for (let j = 0; j < E.ny; j++) for (let i = 0; i < E.nx; i++){
       const gx = E.x0 + i*E.dx, gy = E.y0 + j*E.dy, dx2 = gx - ox, dy2 = gy - oy;
       const dd = dx2*nx + dy2*ny, ww = dx2*ux + dy2*uy;
-      if (dd > -2.0 && dd < D2 + 12 && ww > -24 && ww < W + 34) E.h[j*E.nx + i] = Math.min(E.h[j*E.nx + i], floor - (dd < .1 ? .2 : .55));   // (the whole row of six, not just #96)
+      if (dd > -2.0 && dd < D2 + 12 && ww > rowMin-4 && ww < rowMax+4) E.h[j*E.nx + i] = Math.min(E.h[j*E.nx + i], floor - (dd < .1 ? .2 : .55));   // (the whole row of six, not just #96)
     } }
   const ceil = 6.8;
   const f0 = 0, f1 = 0;   // (only the generic wall pass reads these, and it skips hero buildings like #275)
   const cs = [[0, 0], [D2, 0], [D2, W], [0, W]].map(([dd, ww]) => [ox + nx*dd + ux*ww, oy + ny*dd + uy*ww]);
   const r = { id: 'mv_27826', i: pk.rooms.length, pk, placeStyle: 'mv', name: '27826 Finisterra', nj: '', cat: 'home', kind: 0, menu: null, customHome: true, mv2Story: true,
-    ox, oy, nx, ny, ux, uy, W, D: D2, door, dw: 1.02, openW: [.62, 9.98], floor, door0: doorH, ceil, f0, f1, edgeIdx, y2,
+    ...pk.frontage, D: D2, dw: 1.02, openW: [.62, 9.98], floor, door0: doorH, ceil, f0, f1, edgeIdx, y2,
     box: [Math.min(...cs.map(q => q[0])), Math.min(...cs.map(q => q[1])), Math.max(...cs.map(q => q[0])), Math.max(...cs.map(q => q[1]))], grid: null };
   pk.rooms.push(r);
   (b.rooms || (b.rooms = {}))[edgeIdx] = [...(b.rooms?.[edgeIdx] || []), r];
@@ -7223,8 +7225,8 @@ function prepMvHome(pk){
       const k = gx + ',' + gy; (pk.roomCells.get(k) || pk.roomCells.set(k, []).get(k)).push(r); }
   MV_HOME.room = r; MV_HOME.pk = pk;
   // Match the six mirrored garages and recessed entries in finShell.
-  for(let i=-2;i<4;i++){
-    const w=u=>10*i+(i%2 ? 10-u : u);
+  for(let i=rowMin/W;i<rowMax/W;i++){
+    const w=u=>W*i+(i%2 ? W-u : u);
     const edge=(d,u,e,v)=>EarthMotion.wall(pk,...roomXY(r,d,w(u)),...roomXY(r,e,w(v)),floor-.25,floor+2.45);
     edge(.1,4,.1,10);edge(.1,4,1.6,4);
     edge(1.6,0,1.6,i===0?1.7:4);
@@ -10818,7 +10820,19 @@ for (const P of PLACES) for (const pk of P.packs){ const [s, t] = landST((P.X + 
   at('sf-atrium', 'San Francisco: the Marriott Marquis Atrium', mqXY(-62.2, -54.8), 'The second level of the Marriott Marquis, at the top of the grand staircase', { virt: true, lvl: 'zA', ang: Math.atan2(MQ.r, MQ.r) });
   at('sf-b55', 'San Francisco: B55 Craft House & Kitchen', mqXY(-83.5, -9.2), 'In the Marriott Marquis, off the lobby', { virt: true, lvl: 'zL', ang: faceA });
   at('sf-pantry', 'San Francisco: Mission Street Pantry', mqXY(-71, -55.6), 'In the Marriott Marquis, by the Mission Street doors', { virt: true, lvl: 'zL', ang: Math.atan2(MQ.r, MQ.r) }); }
-const boothAt = o => { const [s, t] = landST(o.x, o.y); return PHONE_BOOTHS.find(b => !b.soon && !b.virt && Math.abs(s - b.s) < 1.1 && Math.abs(t - b.t) < 1.1 && Math.abs((o.gh ?? 0) - groundAt(...landXY(b.s, b.t))) < 1.5); };
+const boothAt = o => {
+  const [s,t]=landST(o.x,o.y);
+  return PHONE_BOOTHS.find(b=>{
+    if (b.soon || b.virt) return false;
+    if (Math.abs(s-b.s)<1.1 && Math.abs(t-b.t)<1.1)
+      return Math.abs((o.gh??0)-groundAt(...landXY(b.s,b.t)))<1.5;
+    // An offset booth is usable both on arrival and at its physical frame.
+    const pk=b.pack;
+    if (!pk?.boothOffset) return false;
+    const bx=pk.place.X+pk.booth[0]+pk.boothOffset[0], bz=pk.place.Z-pk.booth[1]-pk.boothOffset[1];
+    return Math.hypot(o.x*U-bx,o.y*U-bz)<1.4 && Math.abs((o.gh??0)-groundAt(bx/U,bz/U))<1.5;
+  });
+};
 /* The booth menu: a search box, the 3 booths nearest you, then one button per city (tap one to see its booths). It stays short when there are thousands of booths. */
 const BOOTH_CITIES = { sm: ['🏖️', 'Santa Monica'], starbase: ['🚀', 'Starbase, TX'], mv: ['🏡', 'Mission Viejo'], mv_christmas: ['🎄', 'Christmas Lights'], sf: ['🌉', 'San Francisco'], kyoto: ['⛩️', 'Kyoto'], getty: ['🏛️', 'The Getty'], disney: ['🎢', 'Disneyland'], hb: ['🏄', 'Huntington Beach'], paris: ['🗼', 'Paris'] };
 const boothCity = b => b.pack ? b.id.split('-')[0] : b.id === 'sf' || b.wharf ? 'sf' : 'sm';
@@ -20178,7 +20192,8 @@ function drawAgents(t){
       _agHand.set(wx + fx*.52 + rx*.24, wy + 1.38, wz + fz*.52 + rz*.24);
       const tx = (a.tx != null ? a.tx : a.sx + fx*3.4*METERS)*U;
       const tz = (a.ty != null ? a.ty : a.sy + fz*3.4*METERS)*U;
-      const porch = site?.id==='finisterra' && MV_HOME.room && Math.hypot(tx-site.place.X-70.05,site.place.Z-tz+89.475)<.25;
+      const target = site?.id==='finisterra' && MV_HOME.room && roomDW(MV_HOME.room,tx-site.place.X,site.place.Z-tz);
+      const porch = target && Math.hypot(target[0]-1.45,target[1]-3.1)<.25;
       const th = a.th ?? (porch ? MV_HOME.room.floor+2.12 : wy+1.65+Math.sin(t*1.8)*.35);
       _agTgt.set(tx, th, tz);
       const lp = G.laser.geometry.attributes.position;

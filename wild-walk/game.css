@@ -6,7 +6,7 @@ html.game body{background:transparent;color:#082b45;font:800 15px Nunito,system-
 .game #look:active{cursor:grabbing}
 .game #loading{background:#0b4f7c;color:white;z-index:5}
 .game #loading small{color:#87efff}
-.game #credit{background:#082b45dd;color:white}
+.game #credit{font-size:9px;padding:1px 5px;line-height:11px;background:#082b45dd;color:white}
 .game #label{top:36%;background:#f7fbfff0;color:#082b45;box-shadow:0 3px 0 #082b4547;pointer-events:none}
 .game dialog{background:#f7fbff;color:#082b45;overscroll-behavior:contain}
 .game dialog::backdrop{background:#082b4577}

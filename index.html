@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap"></noscript>
-<link rel="stylesheet" href="css/main.css?v=hud5">
+<link rel="stylesheet" href="css/main.css?v=hud6">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js">
 <link rel="modulepreload" href="./data/smd.js">
 <link rel="modulepreload" href="./js/buildings/registry.js">
@@ -126,10 +126,6 @@
 <div id="gadgetBar" class="gadgetbar" hidden></div>
 <div id="limbs" class="limbs" hidden>
   <div id="stickPad" class="stickpad" aria-label="Joystick: drag to swim"><div id="stickKnob" class="knob"></div></div>
-  <div class="rightbtns" id="trailActions" hidden>
-    <button class="limb dive" type="button" id="trailMap">Map<small>M</small></button>
-    <button class="limb jump" type="button" id="trailNext" aria-label="Next stop">Next<small>Stop</small></button>
-  </div>
   <div class="rightbtns" id="worldActions"><button class="limb mbar" id="mbarL" type="button" hidden>🖐️ L<small>A / Q</small></button><button class="limb mbar" id="mbarR" type="button" hidden>🤚 R<small>D / E</small></button><button class="limb mbardrop" id="mbarDrop" type="button" hidden>Drop<small>Space</small></button><button class="limb stroke" id="strokeBtn" type="button" hidden>Stroke<small>on the beat</small></button><button class="limb jump" id="sonarBtn" type="button" hidden>Sonar<small>P</small></button><button class="limb jump" id="surfBtn" type="button" hidden>Surf<small>B · board</small></button><button class="limb jump" id="jumpBtn" type="button" hidden>Jump<small>J</small></button><button class="limb jump gadgetuse" id="gadgetUse" type="button" hidden>Use<small>F</small></button><button class="limb jump" id="upBtn" type="button" hidden>Up<small>hold</small></button><button class="limb jump" id="hornBtn" type="button" hidden>Horn<small>H</small></button><button class="limb dive" id="diveBtn" type="button">Dive<small>hold</small></button></div>
 </div>
 <div id="actStack" class="actstack">
@@ -1873,15 +1869,18 @@ function drawGadgets(o, px, py, pz){
 const canJump = () => curChar().id === 'dolphin' || hasGear('springfins');
 // Jumping: on land anyone can jump (J, or Jump); spring shoes from the shoe stores make it about three times as high, and Double Jump from
 // the dive shop gives you a second jump in mid-air
-function jumpKey(){ const o = ocean; if (mode !== 'ocean' || !o || paused) return; if (o.skating) return iceJump(o);
+function jumpKey(){ if (zooVisit) return zooVisit.jumpKey(); const o = ocean; if (mode !== 'ocean' || !o || paused) return; if (o.skating) return iceJump(o);
   if (o.workout && (o.workout.k === 'swing' || o.workout.k === 'hbar' || o.workout.k === 'rings')) return physLaunch();
   if (o.workout?.k === 'mbar') return mbarDrop();
   if (o.jumpY > 0){ if (hasGear('doublejump') && (o.jumps || 1) < 2 && !o.glide && !o.jetOn){ o.jumps = 2; o.jumpV = Math.max(o.jumpV, (o.landJump ? landJumpV() : 5.5)); sfx(520, .18, 'sine', .05, 0, 500); for (let i = 0; i < 8; i++) bubble(o.x + (Math.random() - .5)*20, o.y + (Math.random() - .5)*20, (Math.random() - .5)*40, (Math.random() - .5)*40); } return; }
   if (o.onLand) return landJump(o); dolphinJump(); if (o.jumpY > 0) o.jumps = 1; }
 const landJumpV = () => springShoes() ? 7.6 : 4.4;   // (about 1 m up, or about 3 m in spring shoes)
+function launchLandJump(o, ground){
+  o.jumpY = ground + .01; o.jumpV = landJumpV(); o.jumps = 1;
+  sfx(springShoes() ? 260 : 330, .15, springShoes() ? 'sine' : 'triangle', .05, 0, springShoes() ? 700 : 200);
+}
 function landJump(o){ if (!canLandJump(o)) return;
-  walkRef = (o.gh ?? 0) + .3; const g = Math.max(0, groundAt(o.x, o.y)); o.jumpY = g + .01; o.jumpV = landJumpV(); o.onLand = false; o.landJump = true; o.tapGoal = null; o.jumps = 1; o.depth = 0; o.vd = 0;
-  sfx(springShoes() ? 260 : 330, .15, springShoes() ? 'sine' : 'triangle', .05, 0, springShoes() ? 700 : 200); }
+  walkRef = (o.gh ?? 0) + .3; const g = Math.max(0, groundAt(o.x, o.y)); launchLandJump(o,g); o.onLand = false; o.landJump = true; o.tapGoal = null; o.depth = 0; o.vd = 0; }
 function dolphinJump(){   // (the Rocket Fin makes the jump about twice as high)
   const o = ocean; if (mode !== 'ocean' || !o || paused || !canJump() || o.onLand || o.ride || o.vehicle || o.jumpY > 0 || (o.depth || 0) > .6) return;
   const sp = Math.hypot(o.vx, o.vy)/METERS; o.jumpV = (4.2 + Math.min(3, sp*.9))*(gearLv('rocketfin') ? jumpAt(gearLv('rocketfin')) : 1)*(hasGear('springfins') ? Math.SQRT2 : 1); o.jumpY = .01; o.depth = 0; o.vd = 0;
@@ -1908,7 +1907,7 @@ function jumpStep(o, dt){
   return true;
 }
 { const jb = $('jumpBtn'), on = v => { flyHeld = v; jb.classList.toggle('on', v); };
-  jb.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); if (!flyCheat || flyAlt()){ jumpKey(); jb.classList.add('on'); setTimeout(() => jb.classList.remove('on'), 140); return; } on(true); try { jb.setPointerCapture(e.pointerId); } catch(_){} });
+  jb.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); if (zooVisit || !flyCheat || flyAlt()){ jumpKey(); jb.classList.add('on'); setTimeout(() => jb.classList.remove('on'), 140); return; } on(true); try { jb.setPointerCapture(e.pointerId); } catch(_){} });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) jb.addEventListener(ev, () => on(false)); }
 $('hornBtn').addEventListener('pointerdown', e => { e.preventDefault(); horn(); });
 $('carBtn').onclick = () => { initAudio(); carKey(); };
@@ -10719,11 +10718,17 @@ function enterZoo(stop = 0){
       mounted.push([node,anchor]);
       modal.append(node);
     }
-    $('trailActions').hidden = false;
+    for (const button of $('worldActions').children){
+      button.hidden = button.id !== 'jumpBtn' && button.id !== 'diveBtn';
+    }
+    $('jumpBtn').firstChild.textContent = 'Jump';
+    $('jumpBtn').querySelector('small').textContent = 'J';
+    $('diveBtn').firstChild.textContent = 'Run';
     $('stickPad').setAttribute('aria-label','Joystick: drag to walk');
   }
   function restoreControls(){
-    $('trailActions').hidden = true;
+    diveBtnHeld = false;
+    $('diveBtn').classList.remove('on');
     $('stickPad').setAttribute('aria-label','Joystick: drag to swim');
     for (const [node,anchor] of mounted) anchor.replaceWith(node);
     stick.x = stick.y = 0; stick.active = false; $('stickKnob').style.transform = '';
@@ -10732,6 +10737,19 @@ function enterZoo(stop = 0){
     THREE, renderer, stop, first, model:m,
     peers: new THREE.Group(),
     stick, speed:1, mph:0,
+    get running(){ return diveHeld(); },
+    jumpKey(){
+      if (state.menuOpen || modal.classList.contains('trailGuide')) return;
+      state.launch?.();
+    },
+    launchFrom(body,ground){
+      if (!body.jumps) launchLandJump(body,ground);
+      else if (body.jumps === 1 && hasGear('doublejump')){
+        body.jumps++;
+        body.jumpV = Math.max(body.jumpV,landJumpV());
+        sfx(520,.18,'sine',.05,0,500);
+      }
+    },
     setView(chase){
       camMode = chase ? 'chase' : 'first';
       camInit = false;
@@ -10754,8 +10772,9 @@ function enterZoo(stop = 0){
       if (others.size) drawOthers(seconds,pose,state.peers);
       return state.peers.children.filter(child => child.isSprite).length;
     },
-    pose(phase, moving){
-      poseWalk(m, phase, moving);
+    pose(phase, moving, jumpV){
+      if (jumpV != null) poseJump(m,jumpV);
+      else poseWalk(m, phase, moving);
       humanSync(m);
     },
     ready(){
@@ -10812,7 +10831,7 @@ function enterZoo(stop = 0){
   loading.onclick = () => state.leave();
   modal.oncancel = e => { e.preventDefault(); if (!$('phonePanel').hidden) closePhone(); else if (!$('boothPanel').hidden) state.resume(); else state.leave(); };
   hud.earthskip = state;
-  hud.src = './wild-walk/index.html?game=5';
+  hud.src = './wild-walk/index.html?game=6';
   modal.append(hud, loading);
   document.body.appendChild(modal);
   cv.style.zIndex = '2147483646';
@@ -18578,8 +18597,6 @@ $('placeChip').onclick = () => { if (mode === 'ocean' && (!paused || zooVisit) &
 $('placeChip').onkeydown = e => {
   if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); e.stopPropagation(); $('placeChip').click(); }
 };
-$('trailMap').onclick = () => zooVisit?.action('map');
-$('trailNext').onclick = () => zooVisit?.action('next');
 $('foodChip').onclick = () => { if (mode === 'ocean' && !paused){ initAudio(); coach(`🍔 Fullness: ${Math.round(fullNow())}% — Walk into any café or restaurant to eat, or snack from your backpack!`, 6); } };
 $('waterChip').onclick = () => { if (mode === 'ocean' && !paused){ initAudio(); coach(`💧 Hydration: ${Math.round(wetNow())}% — Every café and restaurant has free water, or grab a drink from any stand!`, 6); } };
 $('exitBtn').onclick = () => { persist(); flushCloud(); closePanel(); banner('Saved', account ? 'Saved to your account.' : 'Saved on this device.'); };
@@ -18992,6 +19009,7 @@ function showPhone(scr = 'home', arg = null){
       <div class="pstatus-pills"><button class="pstat-pill" data-app="wallet" type="button">🪙 ${(save.coins || 0).toLocaleString()}</button><button class="pstat-pill${hungry() ? ' warn' : ''}" data-app="health" type="button">🍔 ${f}% · 💧 ${w}%</button><button class="pstat-pill" data-app="health" type="button">⚡ ${spd} mph</button></div></div>`;
     const apps = zooVisit ? [
       ...APPS.filter(([id]) => ['go','view','map'].includes(id)),
+      ['next','⏭️','Next stop','#a4eacb'],
       ['pace','👟','Speed '+zooVisit.speed+'×','#8ddfc6'],
       ['return','↩','Return','#f4a259'],
       ...APPS.filter(([id]) => ['health','wallet','friends','messages'].includes(id) && (account || !['friends','messages'].includes(id)))
@@ -19036,7 +19054,7 @@ $('phoneClose').onclick = () => closePhone();
 $('phoneScreen').addEventListener('click', async e => {
   const app = e.target.closest('[data-app]')?.dataset.app, act = e.target.closest('[data-act]')?.dataset.act, ph = e.target.closest('[data-photo]');
   if (zooVisit && app === 'pace'){ zooVisit.action('pace'); showPhone(); return; }
-  if (zooVisit && ['map','view','return'].includes(app)){
+  if (zooVisit && ['map','view','next','return'].includes(app)){
     closePhone();
     if (app === 'return') zooVisit.leave();
     else zooVisit.action(app);

@@ -67,6 +67,8 @@ onkeydown=e=>{
  if(e.code==='Escape' && gameHost && !guide.open){e.preventDefault();gameHost.leave();return}
  if(e.code==='KeyM'){guide.open?guide.close():mapBtn.click();return}
  if(guide.open)return
+ if(e.code==='KeyJ' && gameHost){gameHost.jumpKey();return}
+ if(e.code==='Space')e.preventDefault()
  if(e.code==='KeyV' && gameHost)viewMode.click()
  keys[e.code]=1
 }
@@ -126,7 +128,7 @@ const mapImage=new Image(),surface=new Image(),cpu=!r.isWebGLRenderer
 mapImage.src='aerial.jpg';surface.src='surface.jpg'
 let data,heights,colors,tex,segments=[],tiles=new Map(),last,walked=0,mult=1,current,roadHeight,mapTime=0
 function H(x,z){return EarthMotion.height(heights,1001,901,x+480,z+300,.01)}
-const walker={vx:0,vy:0}
+const walker={vx:0,vy:0,jumps:0,jumpY:0,jumpV:0}
 let nearby=0
 function trailSurface(x,z,h){
  const n=nearest(x,z,h)
@@ -245,6 +247,7 @@ function separateSpawn(){
  }
 }
 function aim(x,z,X,Z,pref){
+ walker.jumps=walker.jumpV=walker.jumpY=0
  spawnCheck=!!gameHost
  goal=null;walker.vx=walker.vy=0
  let n=nearest(x,z,null,pref);current=n.s;roadHeight=n.Y;cam.position.set(n.X,n.Y+1.65,n.Z)
@@ -303,6 +306,10 @@ if(gameHost){
    button.onclick=action
    return button
  }
+ gameHost.launch=()=>{
+   goal=null;spawnCheck=false
+   gameHost.launchFrom(walker,roadHeight)
+ }
  gameHost.action=action=>{
    if(gameHost.leaving)return
    if(action==='pace'){speed.click();gameHost.speed=mult;return}
@@ -333,14 +340,14 @@ if(gameHost){
 }
 function renderVisit(p,forward,side,travel){
  const model=gameHost.model, human=model.userData.kind==='swimmer'
- if(model.visible!==chase || travel>0)r.shadowMap.needsUpdate=true
+ if(model.visible!==chase || travel>0 || walker.jumps)r.shadowMap.needsUpdate=true
  model.visible=chase
  if(forward||side)facing=Math.atan2(side,forward)
  stride+=travel*5.4
  model.rotation.set(0,yaw+pi/2-facing,human?pi/2:0,'YZX')
- model.position.set(p.x,roadHeight+(human?1.2:.12),p.z)
+ model.position.set(p.x,p.y-1.65+(human?1.2:.12),p.z)
  if(!chase){r.render(scene,cam);return}
- gameHost.pose(stride,travel>.0001)
+ gameHost.pose(stride,travel>.0001,walker.jumps?walker.jumpV:null)
  eye.copy(p)
  const tilt=Math.max(-1.1,Math.min(.12,pitch-.17))
  cam.rotation.set(tilt,yaw,0,'YXZ')
@@ -364,7 +371,7 @@ function frame(ms){
  if(F||D)goal=null
  if(F||D||goal)spawnCheck=false
  else separateSpawn()
- let speedMps=1.4*mult
+ let speedMps=1.4*mult*(gameHost&&(gameHost.running||k("Space"))?2:1)
  if(goal){
    const x=goal.x-cam.position.x,z=goal.z-cam.position.z,d=Math.hypot(x,z)
    if(d<.25)goal=null
@@ -392,15 +399,25 @@ function frame(ms){
    current=walker.surface;roadHeight=walker.gh
    p.set(walker.x,roadHeight+1.65,walker.y);refresh()
  }
+ if(walker.jumps){
+   // Keep horizontal collision on the trail, and land on the current deck or slope.
+   walker.jumpV-=9.8*dt
+   walker.jumpY+=walker.jumpV*dt
+   if(walker.jumpY<=roadHeight){
+     walker.jumps=walker.jumpV=walker.jumpY=0
+     r.shadowMap.needsUpdate=true
+   }
+   p.y=(walker.jumps?walker.jumpY:roadHeight)+1.65
+ }
  cam.rotation.set(pitch,yaw,0,'YXZ');sky.position.copy(p);shadeClock.value=ms*.001;moving.forEach(fn=>fn(ms*.001))
  if(gameHost){
    if(F||D)facing=Math.atan2(D,F)
-   nearby=gameHost.sync(dt,ms/1000,p.x,p.z,roadHeight,facing-yaw-pi/2)
+   nearby=gameHost.sync(dt,ms/1000,p.x,p.z,p.y-1.65,facing-yaw-pi/2)
  }
  if(ms-mapTime>120){mapTime=ms;updateUI()}
  if(gameHost)renderVisit(p,F,D,walked-startDistance)
  else r.render(scene,cam)}
- else if(gameHost)gameHost.sync(dt,ms/1000,cam.position.x,cam.position.z,roadHeight,facing-yaw-pi/2)
+ else if(gameHost)gameHost.sync(dt,ms/1000,cam.position.x,cam.position.z,cam.position.y-1.65,facing-yaw-pi/2)
  requestAnimationFrame(frame)}
 async function init(){
  let [d,b]=await Promise.all([fetch('map.json').then(v=>v.json()),fetch('ground.bin').then(v=>v.arrayBuffer()),mapImage.decode(),surface.decode(),materials()])

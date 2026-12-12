@@ -523,13 +523,12 @@
 .chip.place:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #zooVisit{color:var(--ink);font-family:var(--body)}
 #zooVisit::backdrop{background:transparent}
-#zooVisit #worldActions,#zooVisit :is(#questChip,#leagueChip,#holdChip,#airChip),
+#zooVisit :is(#questChip,#leagueChip,#holdChip,#airChip),
 #zooVisit:is(.trailGuide,.returning) :is(#hud,#limbs){display:none}
-#zooVisit #limbs{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
-body.touch #trailMap small{display:none}
 .hud #phoneBtn,body.touch .hud .hudbtns #phoneBtn{min-width:44px;min-height:44px}
-@media(max-width:360px){#zooVisit .limbs{padding-inline:10px}#trailActions{gap:6px}}
-@media(max-width:330px){
-  #trailActions .limb{width:55px;height:56px}
-  #zooVisit .stickpad{width:106px;height:106px}
+/* Keep both land actions beside the joystick on small phones. */
+@media(max-width:340px){
+  .limbs{padding-inline:10px}
+  .limbs .stickpad{width:106px;height:106px}
+  .limbs .rightbtns{max-width:calc(100vw - 145px)}
 }

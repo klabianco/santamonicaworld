@@ -27,3 +27,20 @@ assert.deepEqual(destinations('Panda Ridge'), [3]);
 assert.deepEqual(destinations('unrelated'), []);
 stops.forEach(([name], i) => assert.deepEqual(destinations(name), [i], name));
 console.log('Verified the zoo menu and all ' + stops.length + ' destination searches');
+
+// Exercise the same jump impulse and landing used on a raised zoo trail.
+const walk = readFileSync(__dirname + '/../wild-walk/walk.js','utf8');
+const launch = html.slice(html.indexOf('const landJumpV ='),html.indexOf('function landJump(o)'));
+const physics = walk.slice(walk.indexOf(' if(walker.jumps){'),walk.indexOf(' cam.rotation.set(pitch,yaw,0',walk.indexOf(' if(walker.jumps){')));
+assert.ok(launch && physics);
+for (const springs of [false,true]){
+  const walker={}, roadHeight=89, p={};
+  const step = vm.runInNewContext(launch + '\nlaunchLandJump(walker,roadHeight); (dt)=>{' + physics + '}',
+    {walker,roadHeight,p,springShoes:()=>springs,sfx(){},r:{shadowMap:{}}});
+  let peak=0;
+  for(let i=0;i<120;i++){step(1/60);peak=Math.max(peak,p.y-roadHeight-1.65);}
+  assert.ok(springs ? peak>2.8 && peak<3 : peak>.9 && peak<1);
+  assert.equal(walker.jumps,0);
+  assert.equal(p.y,roadHeight+1.65);
+}
+console.log('Verified jump height and landing with and without spring shoes');

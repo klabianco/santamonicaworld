@@ -94,6 +94,6 @@ export function install({THREE,rg,y2,add,tone,banner,give}){
   }
 
   tap('kitchen-tap',13.768,2.335,1.08,.731,true);
-  tap('hall-tap',11.05,4.39,1.05,.889);
-  tap('suite-tap',7.85,6.41,1.18,1.054);
+  for(const [id,{d,w,h,base}] of [['hall-tap',rg.userData.hallTap],['suite-tap',rg.userData.suiteTap]])
+    tap(id,d,w,h,base);
 }

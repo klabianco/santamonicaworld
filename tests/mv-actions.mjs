@@ -35,6 +35,10 @@ const {select}=room.actions;
   const door=room.homeGroup.getObjectByName('foyer-garage-door');
   const slider=room.homeGroup.getObjectByName('nook-slider');
   const {start,end}=room.homeGroup.userData.nookSlider;
+  const bunk=room.homeGroup.getObjectByName('bunk-slider');
+  const bath=room.homeGroup.getObjectByName('hall-bath-door');
+  const suite=room.homeGroup.getObjectByName('suite-bath-door');
+  const shower=room.homeGroup.getObjectByName('ensuite-slider');
   const {tick}=room.actions;
   for(const fps of [30,60,120]){
     const dt=1/fps;
@@ -43,6 +47,10 @@ const {select}=room.actions;
       assert.equal(gate.rotation.y,0);
       assert.equal(door.rotation.y,Math.PI/2);
       assert.equal(slider.position.x,start);
+      assert.equal(bunk.position.z,8.516);
+      assert.equal(bath.rotation.y,0);
+      assert.equal(suite.rotation.y,Math.PI/2);
+      assert.equal(shower.position.x,7.775);
     };
     for(const speed of [1.35,5]) for(const sign of [1,-1]){
       reset();
@@ -64,6 +72,15 @@ const {select}=room.actions;
         if(Math.abs(offset)<.45) assert.equal(slider.position.x,end);
       }
     }
+    // The first frame after a live swap must already clear an occupant.
+    reset();
+    tick(dt,10.28,5.092,2);assert.ok(bath.rotation.y>3);
+    tick(dt,9.486,4.7,2);assert.ok(bath.rotation.y>3);
+    tick(dt,7.055,7.48,2);assert.equal(suite.rotation.y,0);
+    tick(dt,8.16,8.4,2);assert.ok(shower.position.x<7.1);
+    tick(dt,11.42,8.1,2);assert.ok(bunk.position.z<7.65);
+    tick(dt,2.317,7.71,2);assert.ok(room.homeGroup.getObjectByName('bedroom-slider').position.z>=8.2);
+    tick(dt,2.317,4.9,2);assert.ok(room.homeGroup.getObjectByName('living-slider').position.z>=5.3);
     reset();
     tick(dt,gate.parent.position.x,.75,2);
     tick(dt,7.8,2.8,2);
@@ -75,7 +92,9 @@ const {select}=room.actions;
   const scene=new THREE.Scene(),eye=new THREE.PerspectiveCamera(),main={};
   room.homeGroup.updateWorldMatrix(true,true);
   for(const [name,d,w,level] of [['entry-mirror',2.53,1.65,1],['dining-mirror',8.72,1.75,2],
-    ['sink-mirror',12.68,2.75,2],['mantel-mirror',5.76,2.08,2]]){
+    ['sink-mirror',12.68,2.75,2],['mantel-mirror',5.76,2.08,2],
+    ['hall-mirror',10.26,4.47,2],['vanity-mirror',7.83,7.39,2],
+    ['closet-mirror',6.415,6.61,2],['bedroom-mirror',5.217,8.04,2]]){
     const pane=room.homeGroup.getObjectByName(name);
     eye.position.copy(pane.localToWorld(new THREE.Vector3(.18,.29,1.4)));
     eye.updateMatrixWorld();
@@ -96,7 +115,7 @@ const {select}=room.actions;
     const corner=pane.localToWorld(new THREE.Vector3(width/2,height/2,0)).project(view);
     assert.ok(Math.abs(corner.x+1)<1e-6 && Math.abs(corner.y-1)<1e-6);
   }
-  console.log('Verified stair gate, garage door and slider clearance in both directions and all four mirror projections');
+  console.log('Verified door, gate and slider clearance and all eight mirror projections');
 }
 // A live upgrade must accept the original idle timestamp. Keep the string
 // positions finite even if the guitar has never been played.
@@ -107,7 +126,7 @@ const spots={
   coffee:[12.92,1.67,-.48],pancakes:[12.64,1.88,-1.57],'kitchen-tap':[12.70,2.16,.14],pizza:[12.01,2.88,.08],
   guitar:[3.04,5.1,2.24],piano:[4.37,5.14,1.13],story:[6.11,4.12,.17],
   'light-kitchen':[9.74,3.03,-.87],'light-foyer':[2.75,3.09,1.24,1],
-  office:[5.18,4.3,0,1],'suite-tap':[7.83,7.39,-1.56],'hall-tap':[10.26,4.47,-.12],
+  'marble-run':[10.15,7.39,-.14],office:[5.18,4.3,0,1],'suite-tap':[7.83,7.39,-1.56],'hall-tap':[10.26,4.47,-.12],
   'light-garage':[3.03,5.05,-1.57,1],'light-living':[5.91,5.4,1.93],'light-suite':[6.45,6.66,Math.PI]
 };
 function approach(id){
@@ -133,7 +152,7 @@ const wait=seconds=>{for(let i=0;i<Math.ceil(seconds*60);i++) step(1/60,api);};
 for(const [target,d,w,level] of [
   ['light-garage',3.08,3.41,1],['light-foyer',3.01,4.43,1],
   ['light-kitchen',10.80,2.42,2],['piano',4.74,6.65,2],['story',7.51,4.20,2],
-  ['light-suite',5.11,6.62,2],['coffee',11.5,2.88,2]
+  ['marble-run',11.67,7.27,2],['light-suite',5.11,6.62,2],['coffee',11.5,2.88,2]
 ]){
   const a=approach(target);
   const eye=new THREE.Vector3(...world(room.ox+d*c-w*s,room.oy-d*s-w*c,player.h+1.65));
@@ -208,7 +227,20 @@ assert.equal(room.actions.snapshot().get('pizza')[0],4);
 pizza.go();
 assert.equal(items.at(-1).n,'Pizza slice');
 assert.equal(room.actions.snapshot().get('pizza')[0],3);
-console.log('Verified all 15 house actions, direct taps, reach, floor and wall occlusion, timing and inventory');
+// Looking across the room at the bed should not bring up a prompt for
+// the glass track beside the player's shoulder.
+assert.notEqual(select(11.167,7.99,2,theta+3.28)?.id,'marble-run');
+const run=approach('marble-run');
+const ball=r=>r.homeGroup.getObjectByName('bunk-marble').position;
+const startBall=ball(room).clone();
+run.go();wait(.55);
+assert.match(run.label(),/Reset/);
+assert.ok(ball(room).z>startBall.z && ball(room).y<startBall.y);
+run.go();assert.ok(ball(room).equals(startBall));
+run.go();wait(4);
+assert.match(run.label(),/Roll/);
+assert.ok(ball(room).y<startBall.y-.4 && ball(room).z>7.5);
+console.log('Verified all 16 house actions, direct taps, reach, floor and wall occlusion, timing and inventory');
 
 // Stage a second copy while the first is still playable. Make another input
 // partway through staging and transfer the state only on the actual swap.
@@ -231,7 +263,9 @@ draft.actions=update.installActions(draft,staged);
 approach('guitar').go();
 approach('piano').go();
 wait(.09);
+run.go();wait(.18);
 draft.actions.restore(room.actions.snapshot());
+assert.ok(ball(room).equals(ball(draft)));
 assert.deepEqual(stringsOf(draft).attributes.position.array,stringsOf(room).attributes.position.array);
 const litKeys=r=>r.homeGroup.children.filter(m=>m.visible && m.material?.color?.getHex()===0xffb13d).map(m=>m.position.x);
 assert.ok(litKeys(room).length>0);

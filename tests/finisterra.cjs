@@ -51,6 +51,11 @@ route('bathroom',10.3,4.5);
 route('bunk room',10.3,7.5);
 route('suite',6.5,7.3);
 route('ensuite',7.9,7.3);
+route('hall tub',9.47,4.705);
+route('shower threshold',8.16,8.25);
+assert(height(7.67,8.41)>2,'walked through the fixed side of the shower');
+assert(height(9.46,4.21)>.4,'walked through the toilet');
+assert(height(11.37,7.15)>2,'walked through the marble run');
 route('primary bed aisle',4.1,6.9);
 route('primary slider',2.7,7.7);
 route('deck',.8,6);
@@ -109,11 +114,16 @@ for(const fps of [30,60,120]){
   roundTrip('deck sliders', [[2.65,4.9],[.8,4.9],[.8,7.7],[2.65,7.7]],fps);
   roundTrip('bay bedroom', [[6.1,1.95],[3.4,1.95],[2.45,2.22],[1.25,2.22],[1.1,3.15]],fps);
   roundTrip('hall to bathroom', [[6.1,4.3],[6.1,5.55],[10.3,5.55],[10.3,4.5]],fps);
+  roundTrip('past the bathroom door to the tub',[[10.29,5.55],[10.29,4.704],[9.48,4.704]],fps);
+  roundTrip('marble run',[[10.29,5.55],[10.29,7.25],[10.787,7.25]],fps);
   roundTrip('behind sofa to hall', [[6.1,1.95],[6.1,4.3],[6.1,5.55],[6.5,5.55]],fps);
   roundTrip('slider to guitar and piano', [[2.65,4.9],[3.04,5.1],[4.37,5.14]],fps);
   roundTrip('range to coffee and sink', [[12.1,1.9],[12.64,1.88],[12.92,1.67],[12.7,2.16]],fps);
   roundTrip('bunk room to patio', [[10.3,5.55],[10.3,7.5],[10.65,8.1],[11.75,8.1]],fps);
   roundTrip('primary suite and bath', [[6.5,5.48],[6.5,7.3],[5.35,7.3],[7.9,7.3]],fps,room.y2,room.y2+.14);
+
+  roundTrip('bedroom footboard to deck',[[6.43,7.385],[5.342,7.385],[5.342,6.86],[2.754,6.86],[2.754,7.7],[1.25,7.7]],fps,room.y2+.14);
+  roundTrip('ensuite shower',[[6.51,7.29],[8.164,7.29],[8.164,8.759]],fps,room.y2+.14,room.y2+.21);
 
   // Straddle a range of walking lines. At the edges the wall and rail must
   // stay above step height, even when the active floor changes mid-flight.

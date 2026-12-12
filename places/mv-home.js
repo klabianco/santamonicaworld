@@ -1,5 +1,5 @@
 // Carry the release through the entire dependency graph, including fixtures.
-const revision=new URL(import.meta.url).searchParams.get('world') || 'fin19';
+const revision=new URL(import.meta.url).searchParams.get('world') || 'fin20';
 const [scene,...fixtures]=await Promise.all(['mv','mv-music','mv-cooking','mv-water','mv-lighting','mv-office','mv-interior']
   .map(name=>import('./'+name+'.js?world='+encodeURIComponent(revision))));
 const installers=fixtures.map(m=>m.install);
@@ -66,7 +66,7 @@ export function installActions(r,api){
         if(offset>radius*radius) continue;
         cost=offset/(radius*radius);
       } else {
-        if(dot<-.12 && len>.4) continue;
+        if(dot<(a.minFacing ?? -.12) && len>.4) continue;
         cost=len/a.reach-.68*dot;
       }
       if(cost<score){ score=cost; best=a; }

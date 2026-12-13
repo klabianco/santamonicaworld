@@ -121,14 +121,20 @@ function detail(mat,ground=false){
  if(distance(col,vec3(.051,.314,.309))<.013){
   float wave=texture2D(stucco,worldP.xz*vec2(.105,.32)+seconds*.012).g;
   float r=sin(worldP.z*9.+wave*16.+seconds)*.33+sin(worldP.x*6.+worldP.z*34.+bark*13.-seconds*1.8)*.31;
-  float fres=pow(1.-abs(normalize(cameraPosition-worldP).y),3.);
+  float grazing=1.-abs(normalize(cameraPosition-worldP).y);
+  float fres=.03+.97*grazing*grazing*grazing;
   diffuseColor.rgb=mix(vec3(.021,.184,.156),vec3(.31,.6,.69),fres)*(.95+.28*r)+pow(max(0.,r*1.53),14.)*.26;
  }else if(distance(col,vec3(.009,.045,.056))<.005){
-  diffuseColor.rgb=vec3(.022,.064,.069)+vec3(.059,.12,.146)*smoothstep(.16,.78,fract(worldP.y*.65))+.02*bark;
+  // A soft sky gradient reflected in the exhibit glazing.
+  vec3 eyeRay=normalize(worldP-cameraPosition);
+  float horizon=smoothstep(-.14,.32,eyeRay.y+.09*(noiseV-.5));
+  diffuseColor.rgb=mix(vec3(.026,.072,.068),vec3(.14,.235,.3),horizon)+.012*bark;
  }else if(distance(col,vec3(.138,.089,.056))<.014){
   diffuseColor.rgb*=.35+1.85*bark;
  }else{
-  diffuseColor.rgb*=clamp(.76+.55*noiseV,.75,1.24);
+  float foliage=smoothstep(.02,.13,col.g-max(col.r,col.b));
+  vec3 variation=(noiseV-.5)*vec3(.70,.52,.34)+(bark-.42)*vec3(.33,.38,.22);
+  diffuseColor.rgb*=clamp(.76+.55*noiseV,.75,1.24)*mix(vec3(1.),1.+variation,foliage);
  }`)
  }
  return mat}

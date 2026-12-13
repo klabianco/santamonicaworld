@@ -18,6 +18,15 @@ function* buildScene(pk, g, W3, api) {
         palmTrunk = std(0x7c6751, .94), palmFrond = std(0x477336, .82), concrete = std(0xdcd6ca, .9),
         brick = std(0xa86c52, .88), asphMat = std(0x45484e, .92), whitePaint = std(0xf4f2ec, .85),
         crapePink = std(0xd87b92, .85), goldSycamore = std(0x8a8e36, .88);
+  // Also supported by sessions that load the live facade before the renderer.
+  const finish = (kind, ...materials) => {
+    if (api.addDetail) for (const mat of materials) api.addDetail(mat, kind);
+  };
+  finish('render', stucco, stuccoShade, brick);
+  finish('timber', cedar, darkWood, oak, palmTrunk);
+  finish('limestone', concrete);
+  finish('leaves', hedgeDark, hedgeMid, hedgeLight, palmFrond, crapePink, goldSycamore);
+  finish('aggregate', asphMat);
   const addBox = (parent, sx, sy, sz, x, y, z, mat, ry = 0) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
     m.position.set(x, y, z); if (ry) m.rotation.y = ry; m.castShadow = m.receiveShadow = true; parent.add(m); return m;
@@ -131,7 +140,7 @@ function* buildScene(pk, g, W3, api) {
       -1.80, 2.72, -1.35,  -1.80, 2.72, 1.35,  -1.80, 3.88, 0,
        1.80, 2.72,  1.35,   1.80, 2.72,-1.35,   1.80, 3.88, 0
     ], 3)); gTri.computeVertexNormals();
-    const gGableM = stucco.clone(); gGableM.side = THREE.DoubleSide;
+    const gGableM = stucco.clone(); delete gGableM.userData.detail; finish('render', gGableM); gGableM.side = THREE.DoubleSide;
     gg.add(new THREE.Mesh(gTri, gGableM));
     // Prominent sloped chocolate-brown fabric awnings wrapping the front & sides (exact signature detail in mv_sv_gate.jpg!)
     const awFront = new THREE.Mesh(new THREE.BoxGeometry(4.0, .14, 1.05), trimBr);
@@ -353,8 +362,11 @@ function* buildScene(pk, g, W3, api) {
           taupeWood = std(0x635547, .80), bronzeFrame = std(0x2c2622, .42, .55),
           deckRust = std(0xb4795a, .85), lavBloom = std(0x8b6bb1, .88), holRed = std(0xc82333, .65),
           stonePier = std(0xc7bda9, .92), fireRed = std(0xc42828, .82),
-          winGlassExt = new THREE.MeshStandardMaterial({ color: 0x2a3b47, roughness: .10, metalness: .45 }),
-          winGlassClear = new THREE.MeshStandardMaterial({ color: 0x7ea4bd, roughness: .08, metalness: .18, transparent: true, opacity: .30 });
+          winGlassExt = new THREE.MeshStandardMaterial({ color: 0x35434a, roughness: .075, metalness: .32 }),
+          winGlassClear = new THREE.MeshStandardMaterial({ color: 0x90abb6, roughness: .07, metalness: .08, transparent: true, opacity: .25 });
+    finish('render', stuccoSand, stuccoSandCap);
+    finish('timber', taupeWood, deckRust);
+    finish('limestone', stonePier);
     // The raised panels catch light on their upper bevels and cast a narrow
     // shadow beneath. Paint this once for the row, including the two tall
     // columns of panels on each front door (0:43, 0:59).
@@ -409,6 +421,7 @@ function* buildScene(pk, g, W3, api) {
       yield;
       const Ld = d => d - 1.4, Ws = s => sNE - s, atLL = (s, d) => [r.ox + r.nx*Ld(d) + r.ux*Ws(s), r.oy + r.ny*Ld(d) + r.uy*Ws(s)];
       const stAsph = new THREE.MeshStandardMaterial({ color: 0x3a3e44, roughness: .92, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -4 });
+      finish('aggregate', stAsph);
       const dSteps = 7, wSteps = 48, dA = Ld(-7.5), dB = Ld(-.5), wA = Ws(62), wB = Ws(-12);
       const aPos = new Float32Array((dSteps + 1)*(wSteps + 1)*3), aIdx = [];
       for (let j = 0; j <= wSteps; j++) for (let i = 0; i <= dSteps; i++){

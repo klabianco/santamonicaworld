@@ -4,7 +4,7 @@ import {askAtDoor,currentVisit,enterHome,leaveHome,openRoom} from '../js/home-lo
 import {prepare} from '../js/live-world.js?v=2';
 const revision='7d516b4991590eedfc51f49e4d5fe7c93b01ac7ed0af92007e40f83bcf342227';
 const tag=new URL(import.meta.url).searchParams.get('world') || revision;
-const scene=await import('./mv.js?world='+encodeURIComponent(tag));
+const scene=await import('./mv.js?surface=1&world='+encodeURIComponent(tag));
 export const fingerprint=[revision,scene.build.source,prepareVisit,stage,makeDraft,finishDraft,installActions,step,installFooting].join('\n');
 
 export function build(pk,g,W3,api){

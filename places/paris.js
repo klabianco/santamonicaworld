@@ -422,6 +422,16 @@ export function build(pk, g, W3, api) {
       ePos.setXYZ(i, wx, gndUV(lu, lv) + 0.04, wz);
     }
     espGeo.computeVertexNormals();
+    // Register the rendered paving triangles together, including the crosswalks.
+    // Their interpolated heights can differ from the terrain under the paths.
+    const paved = [];
+    function walkway(geo) {
+      const p=geo.attributes.position.array;
+      for (const i of geo.index.array) paved.push(p[i*3],p[i*3+1],p[i*3+2]);
+    }
+    walkway(espGeo);
+    api.addDetail?.(esplanadeMat,'limestone');
+    api.addDetail?.(gravelMat,'limestone');
     const espMesh = new THREE.Mesh(espGeo, esplanadeMat);
     espMesh.receiveShadow = true;
     g.add(espMesh);
@@ -449,6 +459,7 @@ export function build(pk, g, W3, api) {
         pos.setXYZ(i, wx, gndUV(uu, vv) + 0.05, wz);
       }
       q.computeVertexNormals();
+      walkway(q);
       const me = new THREE.Mesh(q, gravelMat);
       me.receiveShadow = true;
       g.add(me);
@@ -459,6 +470,7 @@ export function build(pk, g, W3, api) {
     addGravelStrip(159, -24, 159, 27, 8.0);  // Cross-walk at u=159 m (OSM)
     addGravelStrip(228, -24, 228, 27, 9.5);  // Cross-walk at u=228 m (booth hero arrival spot!)
     addGravelStrip(65, 0, 232, 0, 5.2);      // Central gravel path linking booth -> Champ de Mars -> Esplanade (GUESS: simplifies direct walk-in)
+    if (api.indexPavement) (pk.visiblePaving ??= []).push(api.indexPavement(new Float32Array(paved)));
 
     // Classic Parisian green cast-iron lamp posts & slatted benches along the Champ de Mars walk-in
     const R = mulberry(1889);

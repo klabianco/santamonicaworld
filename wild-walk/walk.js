@@ -6,8 +6,9 @@ function resize(){cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?78:62;c
 onresize=resize;resize()
 scene.background=new T.Color(0xfff5d6);scene.fog=new T.FogExp2(0xfff3db,.010)
 let sky=new T.Mesh(new T.SphereGeometry(140,32,24),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying float y;void main(){y=position.y/140.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float y;void main(){gl_FragColor=vec4(mix(vec3(1.,.95,.8),vec3(.24,.71,.96),pow(clamp(y*1.65,0.,1.),.58)),1.);}' }))
-scene.add(sky,new T.HemisphereLight(0xfffaff,0xffdfc1,1.77))
-let sun=new T.DirectionalLight(0xfff4e4,2.05);sun.position.set(-32,55,25);scene.add(sun);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-54,right:54,top:54,bottom:-54,far:130});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.042;sun.shadow.bias=-.00018;r.shadowMap.enabled=!!r.isWebGLRenderer;scene.add(sun.target);r.shadowMap.type=T.PCFShadowMap;r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true
+const skylight=new T.HemisphereLight(0xe4f1ff,0xcdbb9e,1.77)
+scene.add(sky,skylight)
+let sun=new T.DirectionalLight(0xfff4e4,2.05);sun.position.set(-32,55,25);scene.add(sun);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-54,right:54,top:54,bottom:-54,far:130});sun.shadow.mapSize.setScalar(gameHost?.shadowSize||2048);sun.shadow.normalBias=.042;sun.shadow.bias=-.00018;r.shadowMap.enabled=!!r.isWebGLRenderer;scene.add(sun.target);r.shadowMap.type=T.PCFShadowMap;r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true
 let seed=38,R=()=>((seed=seed*16807%2147483647)/2147483647),pick=a=>a[Math.floor(R()*a.length)],leaf=['#55852e','#88ae39','#246549','#438238','#99bd46'],rock=['#a58666','#bd9874','#937056'],wood='#824a29',dark='#271e21',milk='#fff5df'
 let box=new T.BoxGeometry(),ball=new T.SphereGeometry(1,9,6),round=new T.SphereGeometry(1,18,13),rod=new T.CylinderGeometry(1,1,1,8),cone=new T.CylinderGeometry(.05,1,1,7),parts=[],moving=[]
 function group(p,x=0,y=0,z=0,a=0){let g=new T.Group();p.add(g);g.position.set(x,y,z);g.rotation.y=a;return g}
@@ -207,11 +208,38 @@ function buildTile(t){
  if(parts.length){bake(scene);t.mesh=scene.children.at(-1)}
  r.shadowMap.needsUpdate=true
 }
+// The trail is surveyed in metres, east along X and south along Z.
+// Project the shared astronomical clock into that frame, even if the last
+// teleport came from another time zone. Keep the standalone preview at noon.
+const lightVector=new V(38,59,-24), skyTint=new T.Color(), canopyTint=new T.Color()
+let nextLight=0
+function updateZooLight(ms){
+ if(!gameHost?.sunPosition || ms<nextLight)return
+ nextLight=ms+10000
+ const {alt,az}=gameHost.sunPosition()
+ const day=Math.max(0,Math.min(1,(alt+.11)/.34))
+ const warm=Math.max(0,1-Math.abs(alt-.075)*5.1)
+ const el=alt<-.11?.75:Math.max(.12,alt),dir=alt<-.11?az+pi:az
+ lightVector.set(S(dir)*C(el),S(el),-C(dir)*C(el)).multiplyScalar(72)
+ sun.position.copy(sun.target.position).add(lightVector)
+ sun.intensity=.55+day*1.52
+ sun.color.setRGB(.64+day*.36,.73+day*.22-.25*warm,1.-day*.13-.41*warm)
+ skylight.intensity=.80+.97*day
+ skylight.color.setRGB(.48+.31*day,.61+.3*day,1.)
+ scene.fog.color.setRGB(.049+.78*day+.26*warm,.075+.80*day,.14+.79*day-.11*warm)
+ scene.fog.density=.0085
+ skyTint.setRGB(.023+.977*day+warm*.3,.042+.958*day,.10+.90*day-.12*warm)
+ sky.material.color?.copy(skyTint)
+ // Leaf cards use unlit materials. Tint them too so the trees don't glow at night.
+ canopyTint.setRGB(.15+.85*day,.21+.79*day,.33+.67*day)
+ for(const [batch] of batches)batch.material.color.copy(canopyTint)
+ r.shadowMap.needsUpdate=true
+}
 function refresh(){
  pendingTiles.clear()
  let p=cam.position
  if(!cpu&&p.distanceTo(sun.target.position)>14){
- visibleTrees(p);sun.target.position.copy(p);sun.position.copy(p).add(new V(38,59,-24));r.shadowMap.needsUpdate=true}
+ visibleTrees(p);sun.target.position.copy(p);sun.position.copy(p).add(lightVector);r.shadowMap.needsUpdate=true}
  for(let t of tiles.values()){
  let d=Math.hypot(p.x-t.x-20,p.z-t.z-20)
  if(d>235&&t.ground){for(let m of [t.ground,t.mesh])if(m){scene.remove(m);m.geometry.dispose();m.material.dispose()}t.ground=t.mesh=null}
@@ -333,6 +361,7 @@ speed.onclick=()=>{walker.vx=walker.vy=0;mult=mult===1?3:mult===3?8:1;speed.text
 // Keep path collisions and the map at the walker's feet in either camera mode.
 let chase=false, stride=0, disposed=false
 const eye=new V()
+const shade=gameHost?.contactShade?.(T,scene)
 if(gameHost){
  const model=gameHost.model
  scene.add(model,gameHost.peers)
@@ -382,6 +411,7 @@ function renderVisit(p,travel,dt){
  const model=gameHost.model, human=model.userData.kind==='swimmer'
  if(model.visible!==chase || travel>0 || walker.jumps || walker.turning)r.shadowMap.needsUpdate=true
  model.visible=chase
+ shade?.(p.x,chase?roadHeight:undefined,p.z,walker.ang,walker.jumps?walker.jumpY-roadHeight:0)
  const mps=travel/Math.max(dt,.001)
  stride+=(walker.backing?-1:1)*Math.PI*EarthMotion.cadence(mps)*dt
  model.rotation.set(0,-walker.ang,human?pi/2:0,'YZX')
@@ -397,6 +427,7 @@ function renderVisit(p,travel,dt){
 }
 function frame(ms){
  if(disposed)return
+ updateZooLight(ms)
  if(pendingTiles.size){
    const end=performance.now()+4
    for(const t of pendingTiles){

@@ -41,16 +41,23 @@ assert.deepEqual(base.get('a'),[1]);
 
 const house=new THREE.Group(),updated=new THREE.Group(),street=new THREE.Group();
 const name='mv/finisterra/house';
-let destroyed=0;
+let destroyed=0, night=0;
 const scene=detailLayers(details,build=>{
   const root=new THREE.Group();
-  build({THREE,root,std:color=>new THREE.MeshStandardMaterial({color})});
+  build({THREE,root,std:color=>new THREE.MeshStandardMaterial({color}),night:()=>night});
   return root;
 },root=>{for(const _ of disposeLayer(root,new Set())){}destroyed++;});
 scene.attach(name,house);
 scene.attach('world',street);
 const lamp=house.children[0];
 assert.ok(lamp.children.length);
+const pane=lamp.getObjectByName('porch-glass');
+assert.deepEqual(lamp.position.toArray(),[1.45,1.77,3.06]);
+for (night of [0,.5,1,0]){
+  pane.onBeforeRender();
+  assert.equal(pane.material.emissiveIntensity,night);
+  assert.equal(lamp.children.find(m=>m.material.transparent).material.opacity,night);
+}
 const release=scene.stage({...details,world:{test({root}){root.name='test';}}},new Map([[name,updated]]));
 assert.equal(street.children.length,0);
 assert.equal(lamp.parent,house);

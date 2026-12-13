@@ -2,7 +2,7 @@
 // imported until this player opens the door.
 import {askAtDoor,currentVisit,enterHome,leaveHome,openRoom} from '../js/home-lock.js?v=1';
 import {prepare} from '../js/live-world.js?v=2';
-const revision='54ccfeedfaa78789663b18b10c1e0d2d2a1cc87beea51faea9eea118b4f38564';
+const revision='9f09a800b0eec8f7c3f6e75faae96fe7ddb9fa36b3014035a49182d6bf250129';
 const tag=new URL(import.meta.url).searchParams.get('world') || revision;
 const scene=await import('./mv.js?world='+encodeURIComponent(tag));
 export const fingerprint=[revision,scene.build.source,prepareVisit,stage,makeDraft,finishDraft,installActions,step,installFooting].join('\n');

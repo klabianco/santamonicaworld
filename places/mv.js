@@ -355,37 +355,43 @@ function* buildScene(pk, g, W3, api) {
           stonePier = std(0xc7bda9, .92), fireRed = std(0xc42828, .82),
           winGlassExt = new THREE.MeshStandardMaterial({ color: 0x2a3b47, roughness: .10, metalness: .45 }),
           winGlassClear = new THREE.MeshStandardMaterial({ color: 0x7ea4bd, roughness: .08, metalness: .18, transparent: true, opacity: .30 });
-    // Dark chocolate-brown 4x4 raised-panel sectional 2-car garage door with 4 rectangular top glass windows (sheet_01.jpg!)
+    // The raised panels catch light on their upper bevels and cast a narrow
+    // shadow beneath. Paint this once for the row, including the two tall
+    // columns of panels on each front door (0:43, 0:59).
+    const doorTrim = std(0x403738,.66);
+    function panel(x,a,b,w,h,e){
+      x.fillStyle='#30292b'; x.fillRect(a,b,w,h);
+      x.fillStyle='#716265'; x.fillRect(a+1,b+1,w-2,h-2);
+      x.fillStyle='#3b3336';
+      x.beginPath(); x.moveTo(a+w,b); x.lineTo(a+w,b+h); x.lineTo(a,b+h);
+      x.lineTo(a+e,b+h-e); x.lineTo(a+w-e,b+h-e); x.closePath(); x.fill();
+      x.fillStyle='#54494a'; x.fillRect(a+e,b+e,w-2*e,h-2*e);
+    }
     const garageTex = canvasTex(512, 256, (x, w, h) => {
-      x.fillStyle = '#4c3e35'; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#4f4547'; x.fillRect(0, 0, w, h);
       const cols = 4, rows = 4, pw = w/cols, ph = h/rows;
       for (let r2 = 0; r2 < rows; r2++){
         x.strokeStyle = '#312721'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, r2*ph); x.lineTo(w, r2*ph); x.stroke();
         for (let c2 = 0; c2 < cols; c2++){
-          const px = c2*pw + 12, py = r2*ph + 10, rw = pw - 24, rh = ph - 20;
+          const px = c2*pw + 7, py = r2*ph + 11, rw = pw - 14, rh = ph - 22;
           if (r2 === 0){
-            x.fillStyle = '#20262b'; x.fillRect(px, py + 4, rw, rh - 8);
-            x.strokeStyle = '#625247'; x.lineWidth = 3; x.strokeRect(px, py + 4, rw, rh - 8);
-          } else {
-            x.strokeStyle = '#382d26'; x.lineWidth = 3; x.strokeRect(px, py, rw, rh);
-            x.strokeStyle = '#635348'; x.lineWidth = 2; x.strokeRect(px + 4, py + 4, rw - 8, rh - 8);
-          }
+            x.fillStyle = '#2b2426'; x.fillRect(px, py, rw, rh);
+            const glass=x.createLinearGradient(0,py,0,py+rh);
+            glass.addColorStop(0,'#15202b'); glass.addColorStop(.7,'#293644'); glass.addColorStop(1,'#607889');
+            x.fillStyle=glass; x.fillRect(px+4,py+4,rw-8,rh-8);
+            x.fillStyle='#736465'; x.fillRect(px,py+rh,rw,2);
+          } else panel(x,px,py,rw,rh,5);
         }
       }
     }, false);
     const garageMat = new THREE.MeshStandardMaterial({ map: garageTex, roughness: .58, side: THREE.DoubleSide });
     // Dark walnut 8-panel square-grid front door (sheet_02.jpg!)
     const doorTex = canvasTex(256, 512, (x, w, h) => {
-      x.fillStyle = '#5a4332'; x.fillRect(0, 0, w, h);
-      x.strokeStyle = '#3b2b1f'; x.lineWidth = 6; x.strokeRect(4, 4, w - 8, h - 8);
+      x.fillStyle = '#504345'; x.fillRect(0, 0, w, h);
+      x.strokeStyle = '#3b3234'; x.lineWidth = 4; x.strokeRect(2, 2, w - 4, h - 4);
       for (let r2 = 0; r2 < 4; r2++) for (let c2 = 0; c2 < 2; c2++){
-        const px = 22 + c2*112, py = 26 + r2*112, sw = 94, sh = 92;
-        x.fillStyle = '#4c3829'; x.fillRect(px, py, sw, sh);
-        x.strokeStyle = '#735741'; x.lineWidth = 4; x.strokeRect(px + 5, py + 5, sw - 10, sh - 10);
-        x.fillStyle = '#5d4635'; x.fillRect(px + 12, py + 12, sw - 24, sh - 24);
+        panel(x,37+c2*101,35+r2*111,81,85,6);
       }
-      x.fillStyle = '#2d241c'; x.fillRect(w - 28, h*.50, 12, 34);
-      x.fillStyle = '#8b7355'; x.fillRect(8, h - 22, w - 16, 16);
     }, false);
     const doorMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: .62 });
     const drop = Math.max(.14, y0 - r.door0);
@@ -486,6 +492,33 @@ function* buildScene(pk, g, W3, api) {
     // GUESS: window sizes in the bay and the slot, slider widths (t043 pixels, about +-0.2 m), the porch pier spots, everything behind
     // d 9.5 on the neighbors (drawn as plain flat-roofed mass).
     const SOF = 2.45, BAYH = 5.63, CHIMH = 8.28, FLATH = 5.68, KNEE = 3.38, RAIL = 3.95;   // (BAYH + its .1 cap = 5.73 over the garage floor = the lidar's 5.85 over the street)
+    // 0:46, 0:52–0:57. Clipped hedges with softly rounded corners, a
+    // slightly wider crown and small, overlapping leaves. Reuse the same
+    // silhouette and leaf texture on both sides of the approach.
+    const clipped = new THREE.IcosahedronGeometry(1,2);
+    const verts=clipped.getAttribute('position');
+    for(let i=0;i<verts.count;i++){
+      const round=v=>Math.sign(v)*Math.pow(Math.abs(v),.48);
+      const h=round(verts.getY(i)), span=.96+.055*h;
+      verts.setXYZ(i,round(verts.getX(i))*span,h,round(verts.getZ(i))*span);
+    }
+    clipped.computeVertexNormals();
+    const hedgeLeaves = new THREE.MeshStandardMaterial({roughness:.93,map:canvasTex(256,128,(x,w,h)=>{
+      const rand=mulberry(52), greens=['#25402a','#345438','#466338','#4d713e','#5a794a','#67804a'];
+      x.fillStyle='#213625'; x.fillRect(0,0,w,h);
+      for(let i=0;i<2300;i++){
+        x.fillStyle=greens[Math.floor(rand()*greens.length)];
+        x.beginPath(); x.ellipse(rand()*w,rand()*h,2+rand()*3,1+rand()*2,rand()*Math.PI,0,TAU); x.fill();
+      }
+    },false)});
+    const shutter = new THREE.MeshStandardMaterial({roughness:.8,map:canvasTex(64,512,(x,w,h)=>{
+      x.fillStyle='#483f41'; x.fillRect(0,0,w,h);
+      for(let y=4;y<h;y+=6){
+        x.fillStyle='#2a2527'; x.fillRect(6,y,w-12,2);
+        x.fillStyle='#6d6163'; x.fillRect(6,y+2,w-12,1);
+      }
+      x.fillStyle='#574b4b'; x.fillRect(0,h/2-9,w,18);
+    },false)});
     const roofZ = d => d <= 8 ? 5.58 + .475*(d - 4) : d <= 9.5 ? 7.50 - .5*(d - 8) : FLATH;   // the outside top of the roof (lidar)
     const finShell = (w0, mirror, isHome) => {
       const Wu = u => mirror ? w0 + 10 - u : w0 + u, Ld = d => d - 1.4, dEnd = isHome ? 18.45 : 17.5;   // (#96's back stays at Gemini's kitchen wall until item 10)
@@ -494,8 +527,8 @@ function* buildScene(pk, g, W3, api) {
       const slab = (d0, d1, u0, u1, mat) => {   // a roof slab whose top runs along roofZ from d0 to d1
         const z0 = roofZ(d0), z1 = roofZ(d1), L = Math.hypot(d1 - d0, z1 - z0), m = new THREE.Mesh(new THREE.BoxGeometry(L + .02, .2, Math.abs(Wu(u1) - Wu(u0))), mat);
         m.position.set(Ld((d0 + d1)/2), (z0 + z1)/2 - .1, (Wu(u0) + Wu(u1))/2); m.rotation.z = Math.atan2(z1 - z0, d1 - d0); m.castShadow = m.receiveShadow = true; rg.add(m); };
-      const ramp = (d0, d1, u0, u1) => {   // concrete from the street edge (d0) up to the garage floor (d1)
-        const wm = (Wu(u0) + Wu(u1))/2, ySt = relY(Ld(d0), wm) + .04, L = d1 - d0, m = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(L, ySt), .12, Math.abs(u1 - u0)), concrete);
+      const ramp = (d0, d1, u0, u1, finish=concrete) => {   // concrete from the street edge (d0) up to the garage floor (d1)
+        const wm = (Wu(u0) + Wu(u1))/2, ySt = relY(Ld(d0), wm) + .04, L = d1 - d0, m = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(L, ySt), .12, Math.abs(u1 - u0)), finish);
         m.position.set(Ld((d0 + d1)/2), ySt/2 - .04, wm); m.rotation.z = Math.atan2(-ySt, L); m.receiveShadow = true; rg.add(m); };
       const side = u => {   // the party/side wall up to the roof line (one per unit side, set .03 in so pairs don't fight)
         const dS = u < 5 ? 2.5 : 1.5, z = Wu(u < 5 ? u + .03 : u - .03), sh = new THREE.Shape(), P = [[dS, 0], [dS, u < 5 ? BAYH : SOF], [3.6, u < 5 ? BAYH : roofZ(3.6)], [8, roofZ(8)], [9.5, roofZ(9.5)], [9.5, FLATH], [dEnd, FLATH], [dEnd, 0]];
@@ -503,24 +536,58 @@ function* buildScene(pk, g, W3, api) {
         const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), stuccoWall); m.position.z = z; m.castShadow = m.receiveShadow = true; rg.add(m); };
       // the garage (door 4.88 x 2.13 centred at u 7.0, face d 1.5) and its apron
       B(1.5, 1.72, 4.0, 4.56, 0, SOF, stuccoSand, true); B(1.5, 1.72, 9.44, 10, 0, SOF, stuccoSand, true); B(1.5, 1.72, 4.56, 9.44, 2.13, SOF, stuccoSand);
-      B(1.44, 1.56, 4.48, 4.56, 0, 2.21, trimBr); B(1.44, 1.56, 9.44, 9.52, 0, 2.21, trimBr); B(1.44, 1.56, 4.48, 9.52, 2.13, 2.21, trimBr);
+      B(1.44, 1.56, 4.48, 4.56, 0, 2.21, doorTrim); B(1.44, 1.56, 9.44, 9.52, 0, 2.21, doorTrim); B(1.44, 1.56, 4.48, 9.52, 2.13, 2.21, doorTrim);
       { const gd = new THREE.Mesh(new THREE.PlaneGeometry(4.88, 2.13), garageMat); gd.rotation.y = -Math.PI/2; gd.position.set(Ld(1.6), 1.065, Wu(7)); rg.add(gd); }
       if (isHome) rBox(Ld(1.52), Ld(1.68), 4.56, 9.44, 0, 2.13, null, true);   // (it's closed: you go in by the front door, like Kevin's video)
       ramp(-.5, 1.5, 4.0, 10);
       // the porch under the bay: walk, planter, corner column, side walls, the entry wall with the front door (u 1.7..2.6144) at d 3.0
-      ramp(-.5, .5, .6, 2.6); B(.5, 3.0, .6, 3.85, -.06, .04, concrete);
-      B(-.3, 1.4, 2.75, 3.85, relY(Ld(.5), Wu(3.3)) - .1, .1, soilMat);
-      for (const [d, u, rr, hh] of [[.45, 3.05, .5, .62], [.75, 3.55, .48, .55], [.2, 3.5, .38, .42], [.9, 2.95, .4, .45]]){   // the shrub (t043/t046)
-        const sb = new THREE.Mesh(new THREE.IcosahedronGeometry(rr, 1), hedgeMid); sb.scale.set(1, hh/rr, 1); sb.position.set(Ld(d), .1 + hh*.85, Wu(u)); sb.castShadow = true; rg.add(sb); }
-      B(.42, .62, .4, 3.85, SOF - .26, SOF, darkWood);   // the dark wood header across the porch opening (t043/t046)
+      const aggregate=isHome ? new THREE.MeshStandardMaterial({roughness:.98,map:canvasTex(256,256,(x,w,h)=>{
+        const rand=mulberry(550);
+        x.fillStyle='#b6b1aa'; x.fillRect(0,0,w,h);
+        for(let i=0;i<5000;i++){
+          x.fillStyle=i%2 ? '#fff9e765' : '#453b3865';
+          x.fillRect(rand()*w,rand()*h,1.5,1.5);
+        }
+        x.fillStyle='#655b54'; x.fillRect(w*.4,0,2,h);
+      },false)}) : concrete;
+      ramp(-.5, .5, .6, 2.75,aggregate); B(.5, 3.0, .6, 3.85, -.06, .04, aggregate);
+      B(-.3, 1.5, 2.75, 4, relY(Ld(.5), Wu(3.3)) - .1, .052, soilMat);
+      B(-.3, .5, 0, .6, relY(Ld(.5), Wu(.3)) - .1, .052, soilMat);
+      B(1.5, 3, 2.75, 3.85, .04, .052, soilMat);
+      const bush=(d,u,depth,width,height)=>{
+        const shrub=new THREE.Mesh(clipped,hedgeLeaves);
+        shrub.position.set(Ld(d),.06+height/2,Wu(u)); shrub.scale.set(depth/2,height/2,width/2);
+        shrub.castShadow=shrub.receiveShadow=true; shrub.userData.noCollide=true; rg.add(shrub);
+      };
+      bush(.33,3.4,1.15,1.22,.95);
+      bush(1.55,3.26,1.18,.97,.83);
+      bush(.08,.28,.86,.58,.91);
+      if(isHome){
+        bush(.25,10.37,.94,.95,.77);
+        // The mulched border continues under the canopy. Leave the walk
+        // broad at the street and narrow it to just past the runner.
+        B(.5,2.94,.6,1.45,.04,.052,soilMat);
+        bush(.83,1.0,1.23,.88,.91);
+        // Small metal stake lamps along the exposed aggregate walk.
+        for(const [d,u] of [[-.19,.66],[1.26,1.37],[-.19,2.78],[.49,2.78],[1.19,2.78]]){
+          for(const [top,base,y,h,mat] of [[.009,.012,.15,.20,iron],[.042,.029,.274,.06,cream],[.032,.056,.316,.025,steel]]){
+            const lamp=new THREE.Mesh(new THREE.CylinderGeometry(top,base,h,8),mat);
+            lamp.position.set(Ld(d),y,u); rg.add(lamp);
+          }
+        }
+      }
+      B(.42, .62, .4, 3.85, SOF - .26, SOF, doorTrim);
+      // Tall brown louvers on the return between porch and garage, distinct
+      // from the low painted vent on the inner wall (0:52, 0:55).
+      B(1.435,1.5,3.854,4.16,.03,SOF,shutter).userData.noCollide=true;
       B(.5, .8, .4, .7, 0, SOF, stuccoSand, true); B(.8, 3.0, .4, .6, 0, SOF, stuccoSand, true); B(1.5, 3.0, 3.85, 4.0, 0, SOF, stuccoSand, true);
       const entryRight=1.7+doorWidth;
       B(3.0,3.2,.6,1.7,0,SOF,stuccoSand,true);
       B(3.0,3.2,entryRight,3.85,0,SOF,stuccoSand,true);
       B(3.0,3.2,1.7,entryRight,2.03,SOF,stuccoSand);
-      B(2.96,3.0,1.63,1.7,0,2.1,trimBr);
-      B(2.96,3.0,entryRight,entryRight+.07,0,2.1,trimBr);
-      B(2.96,3.0,1.63,entryRight+.07,2.03,2.1,trimBr);
+      B(2.96,3.0,1.63,1.7,0,2.1,doorTrim);
+      B(2.96,3.0,entryRight,entryRight+.07,0,2.1,doorTrim);
+      B(2.96,3.0,1.63,entryRight+.07,2.03,2.1,doorTrim);
       if (isHome){
         // Inward swing, hinges on the right as seen from the porch (0:59).
         // Swing past 90 degrees so the path between the door and shoe bench
@@ -532,13 +599,29 @@ function* buildScene(pk, g, W3, api) {
           const along=(i+.5)*doorWidth/18, d=Ld(3.2)+Math.cos(swing)*along, w=entryRight-.03+Math.sin(swing)*along;
           markSolid(r.grid,d-.034,d+.034,w-.034,w+.034,2.03);
         }
-        const wreath = new THREE.Mesh(new THREE.TorusGeometry(.155, .045, 7, 24), hedgeMid);
-        wreath.position.set(doorWidth/2, 1.54, -.07); hinge.add(wreath);
-        for (let i = 0; i < 8; i++){
-          const berry = new THREE.Mesh(new THREE.IcosahedronGeometry(.024), i ? holRed : cedar);
-          berry.position.set(doorWidth/2 + .16*Math.sin(i*TAU/8), 1.54 + .16*Math.cos(i*TAU/8), -.11); hinge.add(berry);
+        // Wreath, gold ribbon and dark round hardware move with the leaf.
+        // In the close-up (0:59) the wreath straddles the first panel seam.
+        const wreath = new THREE.Mesh(new THREE.TorusGeometry(.142, .043, 7, 28), hedgeLeaves);
+        wreath.position.set(doorWidth/2, 1.48, -.07); hinge.add(wreath);
+        const ribbon=std(0xc69952,.74);
+        for(const side of [-1,1]){
+          for(const angle of [.9,1.42,1.93,2.52]){
+            const berry = new THREE.Mesh(new THREE.IcosahedronGeometry(.019), angle===1.42 ? cedar : holRed);
+            berry.position.set(side*.143*Math.sin(angle),.143*Math.cos(angle),-.041); wreath.add(berry);
+          }
+          const loop=new THREE.Mesh(new THREE.SphereGeometry(1,8,5),ribbon);
+          loop.position.set(side*.037,.133,-.058); loop.scale.set(.04,.033,.018);
+          loop.rotation.z=side*.38; wreath.add(loop);
+          addBox(wreath,.024,.104,.009,side*.022,.076,-.051,ribbon).rotation.z=side*.26;
         }
-        addBox(hinge,.06,.07,.07,doorWidth-.09,.965,-.065,bronzeFrame);
+        for(const h of [.965,1.04]){
+          const plate=new THREE.Mesh(new THREE.CylinderGeometry(.032,.032,.02,12),iron);
+          plate.rotation.x=Math.PI/2; plate.position.set(doorWidth-.09,h,-.04); hinge.add(plate);
+        }
+        const knob=new THREE.Mesh(new THREE.SphereGeometry(.032,10,7),iron);
+        knob.position.set(doorWidth-.09,.965,-.072); hinge.add(knob);
+        const bell=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.022,12),steel);
+        bell.rotation.z=Math.PI/2; bell.position.set(Ld(2.99),.97,1.56); rg.add(bell);
         // 0:55. A dark ribbed runner under a smaller, edged coir mat.
         const runner = canvasTex(128,128,(x,w,h) => {
           x.fillStyle='#343435'; x.fillRect(0,0,w,h);
@@ -552,10 +635,18 @@ function* buildScene(pk, g, W3, api) {
             x.fillStyle=i%2?'#73553b88':'#e1c09488';
             x.fillRect(rand()*w,rand()*h,1,3);
           }
-          x.strokeStyle='#45362c'; x.lineWidth=6; x.strokeRect(4,4,w-8,h-8);
+          // Dark curved rays flare out from the centre of the mat (0:57).
+          x.save(); x.translate(w/2,h/2); x.scale(w/2,h/2);
+          x.fillStyle='#382f2b';
+          for(let i=0;i<16;i++){
+            x.rotate(TAU/16); x.beginPath(); x.moveTo(0,0);
+            x.quadraticCurveTo(.42,-.45,1.5,0); x.lineTo(1.5,.27);
+            x.quadraticCurveTo(.42,-.36,0,0); x.fill();
+          }
+          x.restore(); x.strokeStyle='#302a28'; x.lineWidth=9; x.strokeRect(4,4,w-8,h-8);
         },false);
         B(1.83, 2.91, 1.65, 2.66, .04, .049, new THREE.MeshStandardMaterial({map:runner,roughness:.96}));
-        B(2.42, 2.91, 1.70, entryRight, .049, .064, new THREE.MeshStandardMaterial({map:coir,roughness:.98}));
+        B(2.46, 2.91, 1.75, entryRight-.05, .049, .064, new THREE.MeshStandardMaterial({map:coir,roughness:.98}));
         B(1.92, 2.78, 3.825, 3.85, .13, .82, stuccoSandCap);
         for (let h = .20; h < .78; h += .045) B(2, 2.70, 3.81, 3.83, h, h+.027, stuccoSand);
         rBox(Ld(.02), Ld(1.11), 2.78, 3.83, .04, .93, null, true);
@@ -563,8 +654,37 @@ function* buildScene(pk, g, W3, api) {
       else { const fd = new THREE.Mesh(new THREE.PlaneGeometry(doorWidth, 2.03), doorMat); fd.rotation.y = -Math.PI/2; fd.position.set(Ld(2.99), 1.015, Wu(1.7+doorWidth/2)); rg.add(fd); }
       if (!isHome){ B(2.9, 3.0, 3.0, 3.2, 1.95, 2.3, iron); B(2.86, 2.9, 3.04, 3.16, 2.0, 2.24, warmLit); } // Home lantern is a live detail.
       if (isHome){   // "27826" under the lantern (t043)
-        const nt = canvasTex(256, 64, (x, w, h) => { x.fillStyle = '#e9dcc0'; x.fillRect(0, 0, w, h); x.fillStyle = '#3b2b1e'; x.font = 'bold 46px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('27826', w/2, h/2 + 2); }, false, true);
-        const nm = new THREE.Mesh(new THREE.PlaneGeometry(.44, .11), new THREE.MeshStandardMaterial({ map: nt, roughness: .6 })); nm.rotation.y = -Math.PI/2; nm.position.set(Ld(2.97), 1.72, Wu(3.12)); rg.add(nm);
+        // Door height in t043 gives ~1.40 m for the number and ~1.77 m
+        // for the centre of the lantern in world-details.js.
+        const plaqueY=1.40, plaqueU=3.06;
+        const nt = canvasTex(256, 96, (x, w, h) => { x.fillStyle = '#e9e1d2'; x.fillRect(0, 0, w, h); x.fillStyle = '#544538'; x.font = '84px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('27826', w/2, h/2 + 4); }, false, true);
+        const nm = new THREE.Mesh(new THREE.PlaneGeometry(.385, .145), new THREE.MeshStandardMaterial({ map: nt, roughness: .6 })); nm.rotation.y = -Math.PI/2; nm.position.set(Ld(2.987), plaqueY, Wu(plaqueU)); rg.add(nm);
+        // 0:52–0:59. The strand follows the left pier and drapes across the
+        // beam. Use shared, small faceted bulbs without additional lights.
+        const gold=std(0xe4b54f,.28,.52), colors=[holRed,gold,std(0x1e996a,.36),cream,std(0x3977c2,.36)];
+        const globe=new THREE.SphereGeometry(1,7,5);
+        const ornament=(d,u,y,mat,r=.024)=>{
+          const bulb=new THREE.Mesh(globe,mat);
+          bulb.position.set(Ld(d),y,u); bulb.scale.setScalar(r); rg.add(bulb);
+          return bulb;
+        };
+        ornament(2.96,plaqueU-.18,plaqueY+.035,holRed,.03);
+        ornament(2.96,plaqueU+.21,plaqueY-.01,holRed,.03);
+        ornament(2.96,plaqueU+.16,plaqueY+.075,gold);
+        // Red, green and gold baubles sit just below the clipped tops.
+        for(let i=0;i<5;i++){
+          ornament(-.19,3.06+i*.17,.83+.035*(i%2),colors[i%3],.03);
+          ornament(1.16+i*.17,2.8,.74-.04*(i%2),colors[(i+1)%3],.03);
+          ornament(-.32,.1+i*.1,.82-.03*(i%2),colors[(i+2)%3],.03);
+        }
+        const points=[new THREE.Vector3(Ld(.48),.2,.68),new THREE.Vector3(Ld(.48),2.21,.68)];
+        for(let i=0;i<7;i++) ornament(.455,.68,.39+i*.26,colors[i%5],.021).scale.x=.044;
+        for(let i=0;i<=26;i++){
+          const u=lerp(.68,3.84,i/26), y=2.24-.073*Math.abs(Math.sin(i*Math.PI/13));
+          points.push(new THREE.Vector3(Ld(.405),y,u));
+          ornament(.405,u,y-.023,colors[(i*3)%5],.019).scale.y=i%3 ? .026 : .04;
+        }
+        rg.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),50,.006,4),iron));
       }
       // the slot between neighbouring bays (u 0..0.5, open to the sky from d 0.5 to 2.5) and its tall windows (GUESS sizes)
       B(2.5, 2.7, 0, .5, 0, BAYH, stuccoSand); B(2.46, 2.52, .08, .42, .5, 2.2, winGlassExt); B(2.46, 2.52, .08, .42, 2.9, 5.2, winGlassExt);
@@ -629,7 +749,7 @@ function* buildScene(pk, g, W3, api) {
       const slabFinish = isHome ? [concrete,concrete,std(0x987968,.88),concrete,concrete,concrete] : concrete;
       B(1.4, 3.6, 4.0, 10, SOF, y2 + .04, slabFinish);
       B2(1.15, 1.4, 4.0, 10, SOF, KNEE, stuccoSand, true); B(1.12, 1.43, 4.0, 10, KNEE, KNEE + .06, isHome ? stuccoSandCap : cedar);
-      for (let u = 4.15; u < 9.9; u += .3) B(1.25, 1.29, u, u + .025, KNEE + .06, RAIL, iron);
+      for (let u = 4.15; u < 9.9; u += .226) B(1.25, 1.29, u, u + .025, KNEE + .06, RAIL, iron);
       B(1.22, 1.32, 4.0, 9.88, RAIL - .04, RAIL, isHome ? taupeWood : iron);
       B2(1.15, 3.6, 9.88, 10, SOF, 4.85, stuccoSand, true);   // the tall divider at the party wall (t046)
       // The pair visible from the gate (0:19, 0:45). The end unit has
@@ -772,6 +892,8 @@ function* buildScene(pk, g, W3, api) {
       // the roof: one tile plane from the eave (d 3.0; d 4.0 behind the bay box) to the ridge at d 8, the back slope to d 9.5, a short
       // stucco step down to the flat roof, which runs back to the uphill row
       slab(3.0, 8.0, 0, .5, tileMat); slab(4.0, 8.0, .5, 4.0, tileMat); slab(3.0, 8.0, 4.0, 10, tileMat); slab(8.0, 9.5, 0, 10, tileMat);
+      // Dark fascia under the red tile, running the length of the deck (0:46).
+      B(2.97,3.10,4,9.88,roofZ(3)-.26,roofZ(3)-.045,doorTrim);
       B(9.4, 9.6, 0, 10, FLATH, roofZ(9.5), stuccoSand);
       const lid=B(9.5,dEnd,0,10,FLATH-.25,FLATH,stuccoSand);
       if(isHome){lid.name='roof-lid';lid.userData.noBatch=true;}

@@ -3,14 +3,13 @@
 // Keep materials and parameters local so edits can be detected independently.
 export const details = {
   'mv/finisterra/house': {
-    porchLight({THREE,root,std}) {
-      // Wall at d=1.60, over the existing 27826 plaque. Keep the light
-      // off the collision grid and use a local wash instead of an extra
-      // scene light, so fitting it never recompiles the world's shaders.
-      root.position.set(1.45,2.125,3.10);
+    porchLight({THREE,root,std,night=()=>0}) {
+      // 0:43 and 0:59. The lantern is just above the plaque, below the
+      // door head. Frosted glass in sunlight, a warm glow after dusk.
+      root.position.set(1.45,1.77,3.06);
       const bronze=std(0x412d22,.40,.48);
       const rim=std(0x211c1b,.46,.37);
-      const glass=new THREE.MeshBasicMaterial({color:0xffe3a4});
+      const glass=std(0xddd8ca,.52);
       function part(geometry,material,x,y,z){
         const mesh=new THREE.Mesh(geometry,material);
         mesh.position.set(x,y,z);
@@ -20,7 +19,8 @@ export const details = {
       part(new THREE.BoxGeometry(.024,.235,.104),bronze,.137,0,0);
       part(new THREE.BoxGeometry(.093,.033,.038),rim,.095,.104,0);
       const ring=(top,bottom,h,y,mat)=>part(new THREE.CylinderGeometry(top,bottom,h,6),mat,0,y,0);
-      ring(.093,.071,.216,0,glass);
+      const pane=ring(.093,.071,.216,0,glass);
+      pane.name='porch-glass';
       ring(.105,.105,.019,.116,rim);
       ring(.030,.116,.066,.158,bronze);
       ring(.073,.080,.017,-.115,rim);
@@ -31,6 +31,13 @@ export const details = {
         bar.rotation.set(.102,a,0,'YXZ');
       }
       for(const y of [.20,-.178]) part(new THREE.SphereGeometry(.018,10,7),bronze,0,y,0);
+      // Two pairs of red and brass ornaments hung on the finials.
+      const red=std(0xad1421,.24,.38), brass=std(0xd8a94e,.29,.55);
+      const ball=new THREE.SphereGeometry(.026,10,7);
+      for(const sign of [-1,1]){
+        part(ball,brass,-.02,sign*.197,-.024).scale.setScalar(.8);
+        part(ball,red,-.038,sign*.21,.015);
+      }
       const side=64,pixels=new Uint8Array(side*side*4);
       for(let i=0;i<side*side;i++){
         const x=(i%side+.5)/side*2-1,y=(Math.floor(i/side)+.5)/side*2-1;
@@ -41,7 +48,13 @@ export const details = {
       map.magFilter=THREE.LinearFilter;
       map.needsUpdate=true;
       const wash=new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
-      part(new THREE.PlaneGeometry(.88,1.01),wash,.146,-.01,0).rotation.y=-Math.PI/2;
+      const glow=part(new THREE.PlaneGeometry(.88,1.01),wash,.146,-.01,0);
+      glow.rotation.y=-Math.PI/2;
+      // No extra scene light or render pass. Use the same twilight as the street.
+      glass.emissive.setHex(0xffda89);
+      const sync=()=>{ glass.emissiveIntensity=wash.opacity=night(); };
+      pane.onBeforeRender=sync;
+      sync();
     }
   }
 };

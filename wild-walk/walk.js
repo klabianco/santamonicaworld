@@ -221,6 +221,8 @@ function updateZooLight(ms){
  const warm=Math.max(0,1-Math.abs(alt-.075)*5.1)
  const el=alt<-.11?.75:Math.max(.12,alt),dir=alt<-.11?az+pi:az
  lightVector.set(S(dir)*C(el),S(el),-C(dir)*C(el)).multiplyScalar(72)
+ exhibitDay.value=day
+ exhibitSun.value.copy(lightVector).normalize()
  sun.position.copy(sun.target.position).add(lightVector)
  sun.intensity=.55+day*1.52
  sun.color.setRGB(.64+day*.36,.73+day*.22-.25*warm,1.-day*.13-.41*warm)

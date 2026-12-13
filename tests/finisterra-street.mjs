@@ -53,6 +53,12 @@ const api={...ctx,MVCamera,TAU:2*Math.PI,mulberry:()=>()=>.5,addSeat(){},
   canvasTex:()=>new THREE.Texture({getContext:()=>new Proxy({},{get:()=>()=>{}})}),
   placeTexture:()=>new THREE.Texture()};
 build(pk,root,W3,api);
+// A material shared with a tinted landing used to paint the sloping
+// approach black when that mesh had no per-vertex colours.
+root.traverse(o=>{
+  if(o.isMesh && o.material.vertexColors && !o.isInstancedMesh)
+    assert.equal(o.geometry.attributes.color?.count,o.geometry.attributes.position.count);
+});
 ctx.autoSolidPackProps(pk,root);
 for (const dx of [-.52,.52]) for (const dy of [-.52,.52])
   EarthMotion.addPackSolid(pk,pk.booth[0]+pk.boothOffset[0]+dx,pk.booth[1]+pk.boothOffset[1]+dy,.05,room.floor-1,room.floor+3);

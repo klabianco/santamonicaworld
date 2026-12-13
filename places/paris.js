@@ -472,6 +472,30 @@ export function build(pk, g, W3, api) {
     addGravelStrip(65, 0, 232, 0, 5.2);      // Central gravel path linking booth -> Champ de Mars -> Esplanade (GUESS: simplifies direct walk-in)
     if (api.indexPavement) (pk.visiblePaving ??= []).push(api.indexPavement(new Float32Array(paved)));
 
+    // Short tufts on the central verge. Interpolate the actual two triangles
+    // in each 6 m terrain square to avoid floating above the mown lawn.
+    if (api.grassBorder && !LOWMEM) {
+      const R=mulberry(851), points=[], sampled=new Map();
+      const height=(x,y)=>{
+        const key=x+','+y;
+        if(!sampled.has(key)) sampled.set(key,packGround(pk,x,y));
+        return sampled.get(key);
+      };
+      const [x0,y0]=pk.box;
+      for (let u=79;u<222;u+=.058) {
+        if (Math.abs(u-159)<4.3) continue;
+        for(const sign of [-1,1]){
+          const [x,y]=uv2xy(u,sign*(2.68+R()**3*.66));
+          const a=x0+6*Math.floor((x-x0)/6), b=y0+6*Math.floor((y-y0)/6);
+          const f=(x-a)/6,k=(y-b)/6;
+          const h=f+k<=1 ? (1-f-k)*height(a,b)+f*height(a+6,b)+k*height(a,b+6)
+            : (f+k-1)*height(a+6,b+6)+(1-k)*height(a+6,b)+(1-f)*height(a,b+6);
+          points.push(W3(x,y,h));
+        }
+      }
+      g.add(api.grassBorder(THREE,R,points));
+    }
+
     // Classic Parisian green cast-iron lamp posts & slatted benches along the Champ de Mars walk-in
     const R = mulberry(1889);
     const postGeo = new THREE.CylinderGeometry(0.07, 0.14, 4.2, 8);

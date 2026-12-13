@@ -1,11 +1,12 @@
 // The street and the porch are public. No indoor mesh or fixture module is
 // imported until this player opens the door.
 import {askAtDoor,currentVisit,enterHome,leaveHome,openRoom} from '../js/home-lock.js?v=1';
+import {shadeRoom} from '../js/shelter.js?v=1';
 import {prepare} from '../js/live-world.js?v=2';
 const revision='7d516b4991590eedfc51f49e4d5fe7c93b01ac7ed0af92007e40f83bcf342227';
 const tag=new URL(import.meta.url).searchParams.get('world') || revision;
-const scene=await import('./mv.js?surface=1&world='+encodeURIComponent(tag));
-export const fingerprint=[revision,scene.build.source,prepareVisit,stage,makeDraft,finishDraft,installActions,step,installFooting].join('\n');
+const scene=await import('./mv.js?surface=2&world='+encodeURIComponent(tag));
+export const fingerprint=[revision,scene.build.source,shadeRoom,prepareVisit,stage,makeDraft,finishDraft,installActions,step,installFooting].join('\n');
 
 export function build(pk,g,W3,api){
   const steps=scene.build(pk,g,W3,api);
@@ -44,7 +45,10 @@ function makeDraft(room,api,model){
   const [grid,grid2]=door.floors();
   const data={...room,homeGroup:group,grid,grid2,actions:null};
   const seats=door.balconySeats.slice();
-  const steps=model.furnish(data,group,api,(...args)=>seats.push(args),door.materials);
+  const steps=(function*(){
+    yield* model.furnish(data,group,api,(...args)=>seats.push(args),door.materials);
+    yield* shadeRoom(THREE,group,api.LOWMEM);
+  })();
   return {data,group,steps,seats,model};
 }
 

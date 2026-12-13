@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Earthskip</title>
-<link rel="modulepreload" href="./js/graphics.js?v=1">
+<link rel="modulepreload" href="./js/graphics.js?v=2">
 <script>
 /* Santa Monica World is now Earthskip. Players' saves and logins are stored in the browser for
    klabianco.github.io, which earthskip.com can't read. The first time this browser opens
@@ -40,7 +40,32 @@
   <h1 class="name">Earth<em>skip</em></h1>
   <div class="ld-bar"><i id="ldFill"></i></div><p class="ld-note" id="ldNote">Getting the beach ready…</p>
 </div></div>
-<script>try {
+<script>
+// Probe during startup without waiting for it. Ignore stalls from compiling
+// shaders. A consistent 30 Hz cadence earns a little headroom unless the
+// browser has shown that it can present frames faster.
+const displayCadence = {
+  limited:false, fast:false, regular:0, count:0, elapsed:0,
+  measure(ms){
+    if(this.fast || ms<=0) return;
+    // A short window tolerates a late callback followed by an early one.
+    this.elapsed+=ms;
+    if(++this.count<6) return;
+    const average=this.elapsed/this.count;
+    this.elapsed=this.count=0;
+    if(average<23){ this.fast=true; this.limited=false; }
+    if(average>31 && average<35.6 && ++this.regular>=3) this.limited=true;
+  }
+};
+(function sampleBootCadence(){
+  let last, samples=0;
+  requestAnimationFrame(function tick(now){
+    if(last!=null) displayCadence.measure(now-last);
+    last=now;
+    if(!displayCadence.fast && !displayCadence.limited && ++samples<49) requestAnimationFrame(tick);
+  });
+})();
+try {
   let _pl = (new URLSearchParams(location.search).get('place') || '').toLowerCase().trim();
   if (!_pl && !location.search.includes('at=') && !location.search.includes('stops=')){
     try {
@@ -81,7 +106,7 @@
       _pre('preload', 'places/starbase.json', 'fetch');
       ['places/starbase.js', 'places/starbase-env.js', 'places/starbase-campus.js', 'places/starbase-pads.js', 'places/starbase-vehicles.js'].forEach(u => _pre('modulepreload', u));
     }
-    else if (/^(paris|eiffel)/.test(_pl)){ _ld.textContent = 'Heading to the Eiffel Tower…'; document.title = 'Paris · Earthskip'; _pre('preload', 'places/paris.json', 'fetch'); _pre('modulepreload', 'places/paris.js?v=2'); }
+    else if (/^(paris|eiffel)/.test(_pl)){ _ld.textContent = 'Heading to the Eiffel Tower…'; document.title = 'Paris · Earthskip'; _pre('preload', 'places/paris.json', 'fetch'); _pre('modulepreload', 'places/paris.js?v=3'); }
     else if (/^(kyoto|gion|fushimi|arashiyama)/.test(_pl)){ _ld.textContent = 'Arriving in Kyoto…'; document.title = 'Kyoto · Earthskip'; }
     else if (/^(disney|disneyland|matterhorn)/.test(_pl)){ _ld.textContent = 'Heading to Disneyland Resort…'; document.title = 'Disneyland · Earthskip'; }
     else if (/^(getty)/.test(_pl)){ _ld.textContent = 'Boarding the Getty Center tram…'; document.title = 'The Getty Center · Earthskip'; }
@@ -514,8 +539,8 @@
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 <script type="module">
-import { tileBlur, trackLight, contactShade, coat, treeCrown } from './js/graphics.js?v=1';
-import { details } from './js/world-details.js?v=3';
+import { tileBlur, trackLight, contactShade, coat, treeCrown, windTime, stillWater, grassBorder, contactOutput } from './js/graphics.js?v=2';
+import { details } from './js/world-details.js?v=4';
 import { detailLayers, watchWorld, versioned, prepare, nextFrame, stageStyles, overlayCells, disposeLayer, warmHome } from './js/live-world.js?v=2';
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -4210,10 +4235,13 @@ function drawMinimap(){
 const U = 1/40;
 /* Color grade, baked into the ACES tone mapping that every material already runs, so it costs nothing extra (even on iPad,
    where the glow pass is off): a bit more color, and a gentle S-curve so shade reads darker and sunlit things pop. */
-const GRADE = { sat: 1.055, contrast: .12 }, TONEMAP_CHUNK = THREE.ShaderChunk.tonemapping_pars_fragment;
+const GRADE = { sat: 1.015, contrast: .035 }, TONEMAP_CHUNK = THREE.ShaderChunk.tonemapping_pars_fragment;
 function applyGrade(){
   const f = v => v.toFixed(3);
   THREE.ShaderChunk.tonemapping_pars_fragment = TONEMAP_CHUNK
+    // Blend toward scene-linear in the toe only. ACES clips subtle differences
+    // in dark paint, skin and foliage to solid black in open shade.
+    .replace('color = ACESInputMat * color;', 'vec3 low = max(color,vec3(0.)); color = ACESInputMat * color;')
     .replace('vec3 RRTAndODTFit', `vec3 swGrade( vec3 c ) {
 	float l = dot( c, vec3( .2126, .7152, .0722 ) );
 	c = clamp( mix( vec3( l ), c, ${f(GRADE.sat)} ), 0.0, 1.0 );
@@ -4222,15 +4250,25 @@ function applyGrade(){
 	return g * g;
 }
 vec3 RRTAndODTFit`)
-    .replace('color = ACESOutputMat * color;\n\treturn saturate( color );', 'color = ACESOutputMat * color;\n\treturn swGrade( saturate( color ) );');
+    .replace('color = ACESOutputMat * color;\n\treturn saturate( color );', `color = ACESOutputMat * color;
+    color = mix(color, low * .87, .68 * (1. - smoothstep(.0,.32,max(low.r,max(low.g,low.b)))));
+    return swGrade( saturate( color ) );`);
 }
 applyGrade();
+// Extend clear-air haze into the middle distance. Preserve the short
+// extinction distances used for diving, tunnels and indoor activities.
+THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace(
+  'gl_FragColor.rgb = mix(', `#ifdef FOG_EXP2
+    float air = 1. - smoothstep(.004, .009, fogDensity);
+    fogFactor += air * .15 * (1. - fogFactor) * smoothstep(12.,195.,vFogDepth);
+  #endif
+  gl_FragColor.rgb = mix(`);
 const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .5;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const camera = new THREE.PerspectiveCamera(60, 1, .05, 4000); camera.layers.enable(2);
-let composer = null, renderPass = null, aoPass = null, maxPR = 1.5, shadowWipe = false; const SUNS = [];
+let composer = null, renderPass = null, aoPass = null, outputPass = null, maxPR = 1.5, shadowWipe = false; const SUNS = [];
 function wipeShadows(){ const cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
   for (const sun of SUNS) if (sun.shadow.map){ renderer.setRenderTarget(sun.shadow.map); renderer.setClearColor(0xffffff, 1); renderer.clear(); }
   renderer.setRenderTarget(null); renderer.setClearColor(cc, ca); }
@@ -4310,7 +4348,9 @@ try { composer = new EffectComposer(renderer); renderPass = new RenderPass(new T
     // Skip layer 2 (volumetric sprites, steam, plumes, light beams) during GTAO depth/normal pre-pass so clouds & water deluge never cast black screen-space AO polygons!
     const _aoRender = aoPass.render.bind(aoPass); aoPass.render = function(r, wb, rb, dt, m){ camera.layers.disable(2); try { return _aoRender(r, wb, rb, dt, m); } finally { camera.layers.enable(2); } };
     composer.addPass(aoPass); } catch(e){ aoPass = null; }
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), .135, .48, .98)); composer.addPass(new OutputPass()); } catch(e){ composer = null; }
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), .135, .48, .98)); outputPass = new OutputPass();
+  if (!LOWMEM) contactOutput(THREE,composer,outputPass,camera);
+  composer.addPass(outputPass); } catch(e){ composer = null; }
 // Engine-wide GTAO volumetric exclusion: route all Sprites & transparent non-depth-writing meshes onto layer 2 so GTAOPass never casts black AO polygons from clouds, mist, steam, water, or glows!
 function syncNoAOLayers(root){
   if (!root) return;
@@ -4325,7 +4365,9 @@ function syncNoAOLayers(root){
 }
 function adaptQuality(dt){
   frameMs += (dt*1000 - frameMs)*.05; gfxT += dt;
-  if (frameMs > 24 && gfxT > 1.5 && gfx > 0){                  // slower than about 40 frames a second: step down
+  if (displayCadence.limited) displayCadence.measure(dt*1000);
+  const slow=displayCadence.limited ? 36.7 : 24;
+  if (frameMs > slow && gfxT > 1.5 && gfx > 0){
     if (time - gfxUpAt < 12) gfxCap = gfx - 1;                   // we just stepped up and it didn't hold: stay below that level
     gfx--; gfxT = 0; frameMs = 16; applyGfx(); }
   else if (frameMs < 17.5 && gfxT > 8 && gfx < gfxCap){   // smooth for a while: try a notch higher
@@ -4503,7 +4545,9 @@ function draw(scene){
   if (scene === oceanScene && !window.__NOTILES){ if (performance.now() > tileScanT){ tileScanT = performance.now() + 8000; tileScan(scene); } tileWatch(); }   // (new places load in later, so it looks again every few seconds)
   { const f = scene.fog, d = f?.isFogExp2 ? 2.3/Math.max(1e-6, f.density) : f?.isFog ? f.far : 0; FOGCULL.on = !window.__NOFOGCULL; FOGCULL.scene = scene; FOGCULL.d = d > 0 ? d : 1e9; FOGCULL.k = (composer && GFX[gfx].bloom ? composer.readBuffer.height : renderer.domElement.height)/(2*Math.tan(camera.fov*Math.PI/360)); FOGCULL.x = camera.position.x; FOGCULL.y = camera.position.y; FOGCULL.z = camera.position.z; }
   let done = false;
-  if (composer && GFX[gfx].bloom){ renderPass.scene = scene; if (aoPass){ aoPass.enabled = !!GFX[gfx].ao && !underNow; aoPass.scene = scene; } try { composer.render(); done = true; } catch(e){ composer = null; } }
+  if (composer && GFX[gfx].bloom){
+    outputPass.contact=!underNow && !(aoPass && GFX[gfx].ao);
+    renderPass.scene = scene; if (aoPass){ aoPass.enabled = !!GFX[gfx].ao && !underNow; aoPass.scene = scene; } try { composer.render(); done = true; } catch(e){ composer = null; } }
   if (!done) try { renderer.render(scene, camera); } catch(e){ if (!renderer.getContext()?.isContextLost?.()) console.warn('render', e); }
   FOGCULL.on = false;
   if (fresh || shadowWipe){ shadowWipe = false; wipeShadows(); } }
@@ -4713,7 +4757,11 @@ void main(){
   vec3 R = reflect(-V, n);
   vec3 sky = skyCol(R);
   float sd = max(dot(R, uSun), 0.);
-  float spec = (pow(sd, 1100.)*7. + pow(sd, 110.)*.23)*(1. - .7*uHasSky);
+  // The solar reflection widens on a choppy sea, especially at low sun.
+  float swell = smoothstep(.025,.25,uAmp);
+  float glow = pow(sd,mix(185.,62.,swell))*(.24+.40*swell);
+  float fleck = pow(sd,mix(1450.,750.,swell))*(5.4+2.1*m1.x);
+  float spec = (fleck+glow)*(1. - .48*uHasSky);
   vec3 body = mix(uDeep, uShallow, clamp(V.y*1.1, 0., 1.));
   // sunlight glowing through the thin tops of waves
   float crest = clamp(vH/max(uAmp, .001)*.5 + .5, 0., 1.);
@@ -4722,6 +4770,7 @@ void main(){
   vec3 sunTint=mix(vec3(1.,.96,.91),vec3(1.,.61,.33),sunWarmth);
   body += uShallow*sss*.94*sunTint;
   float nightK = clamp(length(uSkyTop)*2.2 + uHasSky, .06, 1.);
+  body *= .83 + .17*crest + .09*m2.x;
   vec3 col = mix(body, sky, fres*mix(.42, 1., nightK)) + spec*mix(vec3(.58, .72, .92), sunTint, nightK)*mix(.22, 1., nightK);
   float a = clamp(mix(uAlpha, 1., fres) + spec*.5*nightK, 0., 1.);
   // foam where waves pinch together at the crest
@@ -6119,9 +6168,9 @@ const PLACES = [
   { id: 'hb', name: 'Huntington Beach', where: 'Huntington Beach, California · Surf City USA', X: SF.X + 75000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6575, lon0: -118.0, kx: 92659, ky: 110940 }, style: '',   // (first version: the raw map pack from tools/place/build_pack.py, buildings at their real heights)
     packs: [ { id: 'pier', file: 'places/hb.json', name: 'the pier', box: [-464, -555, 464, 555], booth: [-111, -100], more: 'on Pacific Coast Highway at the foot of the pier, by Main Street' } ] },
   { id: 'mv', name: 'Mission Viejo', where: 'Finisterra on the Lake · Mission Viejo, CA', X: SF.X + 90000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6262, lon0: -117.6455, kx: 92693, ky: 110940 }, style: 'mv',
-    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv-home.js?v=16', name: '27826 Finisterra', box: [-510, -411, 510, 422], ...finisterraPlacement(), more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
+    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv-home.js?v=17', name: '27826 Finisterra', box: [-510, -411, 510, 422], ...finisterraPlacement(), more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
   { id: 'paris', name: 'Paris', where: 'Eiffel Tower & Champ de Mars · Paris, France', X: SF.X + 105000, Z: 0, span: [-1500, 1500], frame: { lat0: 48.8575, lon0: 2.295, kx: 73241, ky: 110940 }, style: '',
-    packs: [ { id: 'eiffel', file: 'places/paris.json', code: 'places/paris.js?v=2', name: 'Eiffel Tower', box: [-623, -555, 623, 555], booth: [129.0, -72.7], ang: -2.361, more: 'on the Champ de Mars facing the Eiffel Tower' } ] },
+    packs: [ { id: 'eiffel', file: 'places/paris.json', code: 'places/paris.js?v=3', name: 'Eiffel Tower', box: [-623, -555, 623, 555], booth: [129.0, -72.7], ang: -2.361, more: 'on the Champ de Mars facing the Eiffel Tower' } ] },
   { id: 'mv_christmas', name: 'Mission Viejo Christmas Lights', where: 'Top 8 Contest Houses · Mission Viejo, CA', X: SF.X + 120000, Z: 0, span: [-1500, 3500], frame: { lat0: 33.6007, lon0: -117.663, kx: 92720, ky: 110940 }, style: 'mv',
     packs: [
       { id: 'tour', file: 'places/mv_christmas.json', code: 'places/mv_christmas.js', name: 'Stops 1–3 · Spadra', box: [-510, -688, 510, 677], booth: [-17.3, -124.8], ang: -0.3064, more: 'on Spadra Lane at Stop 1 · 25022 Spadra (Plantrip Audio Tour)' },
@@ -6372,7 +6421,8 @@ function placeName(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt
 /* A place can keep its own hand-built code in its own file (pk.code: 'places/<id>.js', an ES module), so two places can be built
    at the same time without touching the same lines of this file. The module exports build(pk, g, W3, api) and, if it moves,
    step(dt, api). api hands it three.js and the shared helpers; see PLACE_API. It loads only when someone travels there. */
-const PLACE_API = { THREE, addDetail, indexPavement, MVCamera:globalThis.MVCamera, std, canvasTex, labelTex, shrinkCanvas, bakeByMat, mergeGeometries, mulberry, clamp, lerp, TAU, segD: (...a) => segD(...a), roadW: r => roadW(r), packGround: (pk, x, y) => packGround(pk, x, y), placeTexture: k => placeTexture(k), packMask: (pk, x, y) => packMask(pk, x, y), packE: (pk, x, y) => packE(pk, x, y), packBld: (pk, x, y) => packBld(pk, x, y), addPackSolid: (...a) => addPackSolid(...a), addPackOBB: (...a) => addPackOBB(...a), addPackDynSolid: (...a) => addPackDynSolid(...a), resolveCircleVsSolid: (...a) => resolveCircleVsSolid(...a), syncNoAOLayers: r => syncNoAOLayers(r), inPoly: (p, x, y) => inPoly(p, x, y), addSeat: (...a) => addSeat(...a), makeCarModel: (...a) => makeCarModel(...a), get MAXANI(){ return MAXANI; }, get MQ(){ return MQ; }, get MQ_STAIR(){ return MQ_STAIR; }, get MQ_DESK(){ return MQ_DESK; }, mqXY: (...a) => mqXY(...a), mqAB: (...a) => mqAB(...a), mqIn: (...a) => mqIn(...a), mqTowerH: (...a) => mqTowerH(...a), mqDeskHole: (...a) => mqDeskHole(...a), mqTG: (...a) => mqTG(...a), mqTY: (...a) => mqTY(...a), mqTRect: (...a) => mqTRect(...a), mqTBlk: (...a) => mqTBlk(...a), mqTSign: (...a) => mqTSign(...a), mqLoungeT: (...a) => mqLoungeT(...a), mqLoungeB: (...a) => mqLoungeB(...a), get SOMA_PEOPLE(){ return SOMA_PEOPLE; }, get YBG_TERR(){ return YBG_TERR; }, ybgZT: (...a) => ybgZT(...a), pitStair: (...a) => pitStair(...a), get MV_HOME(){ return MV_HOME; }, get GTRAM(){ return GTRAM; }, get GETTY_KINETIC(){ return GETTY_KINETIC; }, gtramStep: dt => gtramStep(dt), get MATTER(){ return MATTER; }, mtAt: (...a) => mtAt(...a), mtDofT: (...a) => mtDofT(...a), mtClear: (...a) => mtClear(...a), placeSled: (...a) => placeSled(...a), matterStep: dt => matterStep(dt), banner, sfx,
+const PLACE_API = { THREE, addDetail, indexPavement, grassBorder,
+  canopy: (r,seed)=>treeCrown(THREE,r,mulberry(seed),SUN), MVCamera:globalThis.MVCamera, std, canvasTex, labelTex, shrinkCanvas, bakeByMat, mergeGeometries, mulberry, clamp, lerp, TAU, segD: (...a) => segD(...a), roadW: r => roadW(r), packGround: (pk, x, y) => packGround(pk, x, y), placeTexture: k => placeTexture(k), packMask: (pk, x, y) => packMask(pk, x, y), packE: (pk, x, y) => packE(pk, x, y), packBld: (pk, x, y) => packBld(pk, x, y), addPackSolid: (...a) => addPackSolid(...a), addPackOBB: (...a) => addPackOBB(...a), addPackDynSolid: (...a) => addPackDynSolid(...a), resolveCircleVsSolid: (...a) => resolveCircleVsSolid(...a), syncNoAOLayers: r => syncNoAOLayers(r), inPoly: (p, x, y) => inPoly(p, x, y), addSeat: (...a) => addSeat(...a), makeCarModel: (...a) => makeCarModel(...a), get MAXANI(){ return MAXANI; }, get MQ(){ return MQ; }, get MQ_STAIR(){ return MQ_STAIR; }, get MQ_DESK(){ return MQ_DESK; }, mqXY: (...a) => mqXY(...a), mqAB: (...a) => mqAB(...a), mqIn: (...a) => mqIn(...a), mqTowerH: (...a) => mqTowerH(...a), mqDeskHole: (...a) => mqDeskHole(...a), mqTG: (...a) => mqTG(...a), mqTY: (...a) => mqTY(...a), mqTRect: (...a) => mqTRect(...a), mqTBlk: (...a) => mqTBlk(...a), mqTSign: (...a) => mqTSign(...a), mqLoungeT: (...a) => mqLoungeT(...a), mqLoungeB: (...a) => mqLoungeB(...a), get SOMA_PEOPLE(){ return SOMA_PEOPLE; }, get YBG_TERR(){ return YBG_TERR; }, ybgZT: (...a) => ybgZT(...a), pitStair: (...a) => pitStair(...a), get MV_HOME(){ return MV_HOME; }, get GTRAM(){ return GTRAM; }, get GETTY_KINETIC(){ return GETTY_KINETIC; }, gtramStep: dt => gtramStep(dt), get MATTER(){ return MATTER; }, mtAt: (...a) => mtAt(...a), mtDofT: (...a) => mtDofT(...a), mtClear: (...a) => mtClear(...a), placeSled: (...a) => placeSled(...a), matterStep: dt => matterStep(dt), banner, sfx,
   // A front-door visit is specific to this swimmer in this tab.
   homePlayer:()=>save,
   pauseForDoor(){
@@ -6873,11 +6923,11 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
         c2.strokeStyle = isPath ? '#d4cec2' : '#4d5055'; c2.lineWidth = Math.max(2, w/S); c2.beginPath(); r.p.forEach(([x, y], i) => c2[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); c2.stroke(); } }
     // Paint soft canopy shade into the existing terrain vertex colours.
     // This also grounds the trees outside the moving sun-shadow rectangle.
-    if (D.trees?.length){
-      c2.fillStyle = 'rgba(18, 35, 25, .22)';
+    if (D.trees?.length) for(const [radius,opacity] of [[5.6,.14],[3.7,.18],[1.8,.28]]){
+      c2.fillStyle = 'rgba(18, 35, 25, '+opacity+')';
       c2.beginPath();
       for (const [x,y] of D.trees){
-        const tx=X(x), ty=Y(y), r=3.8/S;
+        const tx=X(x), ty=Y(y), r=radius/S;
         c2.moveTo(tx+r,ty);
         c2.arc(tx,ty,r,0,TAU);
       }
@@ -6910,6 +6960,12 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
         if (hit) cut.add(J*NX + i); } }
     for (let j0 = 0; j0 < NY - 1; j0 += 40){ const nj = Math.min(41, NY - j0), pos = new Float32Array(NX*nj*3), cl = new Float32Array(NX*nj*3), uvs = sbSandTex ? new Float32Array(NX*nj*2) : null, idx = [];
       for (let j = 0; j < nj; j++) for (let i = 0; i < NX; i++){ const x = bx0 + i*st, y = by0 + (j0 + j)*st, k = (j*NX + i)*3, h = packGround(pk, x, y), [wx, , wz] = W3(x, y, 0); pos[k] = wx; pos[k + 1] = h; pos[k + 2] = wz;
+        // Keep the coarse 6 m terrain beneath the finer surveyed asphalt and
+        // driveways, especially where a triangle spans the change in grade.
+        if(pk.id==='finisterra' && MV_HOME.room){
+          const r=MV_HOME.room, [d,w]=roomDW(r,x,y);
+          if(d>-9 && d<3 && w>=r.rowMin-1 && w<=r.rowMax+1) pos[k+1]-=.34;
+        }
         if (uvs){ const uk = (j*NX + i)*2; uvs[uk] = x / 18; uvs[uk + 1] = y / 18; }
         const ci = (Math.min(CH - 1, Math.max(0, Math.floor(Y(y))))*CW + Math.min(CW - 1, Math.max(0, Math.floor(X(x)))))*4; col.setRGB(img[ci]/255, img[ci + 1]/255, img[ci + 2]/255, THREE.SRGBColorSpace); if (packMask(pk, x, y) === 1) col.setHex(0x7d776c); cl[k] = col.r; cl[k + 1] = col.g; cl[k + 2] = col.b; }
       for (let j = 0; j < nj - 1; j++) for (let i = 0; i < NX - 1; i++){ if (cut.has((j0 + j)*NX + i)) continue; const a = j*NX + i; idx.push(a, a + 1, a + NX, a + 1, a + NX + 1, a + NX); }
@@ -6923,7 +6979,8 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
       if (L > 14 && d < 7){ const m = (u, v) => [(u[0] + v[0])/2, (u[1] + v[1])/2], ab = m(a, b), bc = m(b, c), ca = m(c, a); put(a, ab, ca, d + 1); put(ab, b, bc, d + 1); put(ca, bc, c, d + 1); put(ab, bc, ca, d + 1); return; }
       for (const v of [a, b, c]) pos.push(...W3(v[0], v[1], packE(pk, v[0], v[1]) - (P.style === 'getty' ? .3 : P.style === 'mv' ? .35 : .9))); };   // (the Getty's pools & Lake Mission Viejo sit high near the banks)
     for (const w of D.water || []){ if (!w.p || w.p.length < 3) continue; const tri = THREE.ShapeUtils.triangulateShape(w.p.map(([x, y]) => new THREE.Vector2(x, y)), []); for (const [i, j, k] of tri) put(w.p[i], w.p[k], w.p[j], 0); }
-    if (pos.length){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: P.style === 'mv' ? 0x1e6b8a : 0x4f7a78, roughness: P.style === 'mv' ? .10 : .12, metalness: .22, side: THREE.DoubleSide }))); } }
+    if (pos.length){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals(); const surface = new THREE.Mesh(geo, stillWater(THREE, P.style === 'mv' ? 0x1c6280 : 0x3c6866, WATER_NORM, SUN, SKY_HOR, SKY_TOP));
+      surface.receiveShadow = true; g.add(surface); } }
   // streets and paths, draped on the ground: asphalt for roads, pale stone for the lanes/sidewalks/curbs, and roofs over the covered arcades (Nishiki)
   { const asph = [], stone = [], step = [], arc = [], arcC = [], hasCurb = P.style === 'mv' || P.style === 'hb';
     for (const r of D.rd || []){ if (!r.p || r.p.length < 2) continue; const w = roadW(r), out = r.c === 'steps' ? step : /footway|path|pedestrian|living_street|cycleway/.test(r.c) ? stone : asph, lift = P.style === 'mv' ? (out === asph ? .16 : .20) : (out === asph ? .07 : .09);
@@ -6931,6 +6988,15 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
       let prev = null, prevC = null, prevSW = null; for (let i = 0; i < P2.length; i++){ const [x, y] = P2[i], [x0, y0] = P2[Math.max(0, i - 1)], [x1, y1] = P2[Math.min(P2.length - 1, i + 1)], L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = -(y1 - y0)/L, uy = (x1 - x0)/L, nx = ux*w/2, ny = uy*w/2;
         const hA = (r.br ? packE(pk, x + nx, y + ny) : packGround(pk, x + nx, y + ny)) + lift, hB = (r.br ? packE(pk, x - nx, y - ny) : packGround(pk, x - nx, y - ny)) + lift, A = W3(x + nx, y + ny, hA), B = W3(x - nx, y - ny, hB);
         if (prev) out.push(...prev[0], ...A, ...prev[1], ...prev[1], ...A, ...B); prev = [A, B];
+        // The surveyed Finisterra apron meets asphalt directly. The generic
+        // offset sidewalk otherwise draws a raised white bar across the lane.
+        if (pk.id==='finisterra' && r.n==='Finisterra' && MV_HOME.room) {
+          const [,along]=roomDW(MV_HOME.room,x,y);
+          if (along>MV_HOME.room.rowMin-3 && along<MV_HOME.room.rowMax+4){
+            prevSW=null;
+            continue;
+          }
+        }
         if (hasCurb && out === asph && !r.br){   // Standardized residential curbs + 1.5 m concrete sidewalks along both sides of every street!
           const swW = 1.55, cH = .11, ox = ux*(w/2 + swW), oy = uy*(w/2 + swW);
           const hAo = packGround(pk, x + ox, y + oy) + lift + cH, hBo = packGround(pk, x - ox, y - oy) + lift + cH;
@@ -7048,7 +7114,7 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
         if (z > .5 && i % 3 === 0){ const gh = packGround(pk, a[0], a[1]), pq = new THREE.CylinderGeometry(.25, .3, z, 6); pq.translate(...W3(a[0], a[1], gh + z/2)); posts.push(pq); addPackSolid(pk, a[0], a[1], .34, gh - .3, gh + z); } } }
     if (beams.length) g.add(new THREE.Mesh(mergeGeometries(beams), std(0xd8d6d0, .5, .3))); if (posts.length) g.add(new THREE.Mesh(mergeGeometries(posts), std(0xc9c6bf, .6, .2))); if (rails.length) g.add(new THREE.Mesh(mergeGeometries(rails), std(0x6a6058, .9))); }
   // trees, and Arashiyama's bamboo
-  { const pts = (D.trees || []).map(([x, y]) => [x, y]), tree = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(.14, .22, 3, 6), std(0x5a4636, .9)); tr.position.y = 1.5; tree.add(tr); const top = treeCrown(THREE, 2, mulberry(193)); top.position.y = 4; top.scale.y = .75; tree.add(top);
+  { const pts = (D.trees || []).map(([x, y]) => [x, y]), tree = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(.14, .22, 3, 6), std(0x5a4636, .9)); tr.position.y = 1.5; tree.add(tr); const top = treeCrown(THREE, 2, mulberry(193), SUN); top.position.y = 4; top.scale.y = .75; tree.add(top);
     const inst = (proto, spots, sc) => { proto.updateMatrixWorld(true); proto.traverse(o => { if (!o.isMesh) return; const geo = o.geometry.clone().applyMatrix4(o.matrixWorld), im = new THREE.InstancedMesh(geo, o.material, spots.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s3 = new THREE.Vector3();
       spots.forEach(([x, y, k], i) => { const [wx, , wz] = W3(x, y, 0); m4.compose(v.set(wx, packGround(pk, x, y), wz), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (x*7 + y*3) % 6.28), s3.setScalar(k || sc)); im.setMatrixAt(i, m4); });
       im.castShadow = im.receiveShadow = true;
@@ -9273,7 +9339,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     for (const q of fan) addSolid(q[0], q[1], .3); for (const q of can) addSolid(q[0], q[1], .45);
     instC(palm(10.5), fan); instC(canary(6.5), can);
     const tree = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(.14, .2, 3, 6), std(0x6b5440, .9)); tr.position.y = 1.5; tree.add(tr);
-    const top = treeCrown(THREE, 1.9, mulberry(193)); top.position.y = 3.9; top.scale.y = .8; tree.add(top);
+    const top = treeCrown(THREE, 1.9, mulberry(193), SUN); top.position.y = 3.9; top.scale.y = .8; tree.add(top);
     const PR2 = mulberry(3), st = CITY.trees.filter(([s, t]) => !bldAt(s, t) && !(t > 300 && s < 300) && !onRoadway(s, t)); for (const [s, t] of st) addSolid(s, t, .22); instC(tree, st.map(([s, t]) => [s, t, .85 + PR2()*.4, PR2()*TAU])); });
   defer((cg, atC, instC) => {
     const mk = (ph0) => { const pa = [], pb = [], ed = [], ph = [], idx = []; let n = 0;
@@ -11161,7 +11227,7 @@ function enterZoo(stop = 0){
   loading.onclick = () => state.leave();
   modal.oncancel = e => { e.preventDefault(); if (!$('phonePanel').hidden) closePhone(); else if (!$('boothPanel').hidden) state.resume(); else state.leave(); };
   hud.earthskip = state;
-  hud.src = './wild-walk/index.html?game=10';
+  hud.src = './wild-walk/index.html?game=11';
   modal.append(hud, loading);
   document.body.appendChild(modal);
   cv.style.zIndex = '2147483646';
@@ -16320,11 +16386,20 @@ function buildPromenade(g, P3, at, instanceOf){
   //   flat-topped crown of fine leaves with sky showing through, about 7 to 8 m up; the tall palms between them are skinny Mexican fan palms)
   { const jac = new THREE.Group(), barkM = std(0x7a6a58, .9), lim = (a, b, r0, r1) => { const d = b.clone().sub(a), m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, d.length(), 6), barkM); m.position.copy(a).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(UPV, d.normalize()); jac.add(m); };
     const V = (x, y, z) => new THREE.Vector3(x, y, z), fork = V(0, 2.6, 0); lim(V(0, 0, 0), fork, .2, .15);
-    { const mo = new Date().getMonth(), bloom = mo >= 3 && mo <= 5 ? 1 : mo === 6 ? .4 : 0, P = 0x9b7fd1, G = 0x557f3f, G2 = 0x66904a, JR = mulberry(7), tips = [], mP = std(P, .9), mG = std(G, .9), mG2 = std(G2, .9);
+    addDetail(barkM,'timber');
+    { const mo = new Date().getMonth(), bloom = mo >= 3 && mo <= 5 ? 1 : mo === 6 ? .4 : 0, JR = mulberry(7), tips = [];
+      const spray=treeCrown(THREE,1,mulberry(193),SUN,bloom);
       for (let k = 0; k < 4; k++){ const a = k/4*TAU + .4, mid = V(Math.cos(a)*1.1, 4.6, Math.sin(a)*1.1), tip = V(Math.cos(a)*2.3, 6.2, Math.sin(a)*2.3); lim(fork, mid, .12, .09); lim(mid, tip, .09, .05); tips.push(tip);
         const a2 = a + .9, side = V(Math.cos(a2)*1.9, 5.6, Math.sin(a2)*1.9); lim(mid, side, .06, .04); tips.push(side); }
-      for (let k = 0; k < 16; k++){ const tp = tips[k % tips.length], purple = bloom && (k % 2 === 0 || bloom === 1), r = .65 + JR()*.35, c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), purple ? mP : k % 2 ? mG : mG2);
-        c.position.set(tp.x + (JR() - .5)*1.6, tp.y + .3 + JR()*.7, tp.z + (JR() - .5)*1.6); c.scale.y = .45; c.rotation.y = JR()*3; jac.add(c); } }
+      // Keep the surveyed low forks. Flatten each crown along the existing
+      // branch tips and instance the sprays as one draw for the whole street.
+      for (let k=0;k<(LOWMEM?8:15);k++){
+        const tp=tips[k%tips.length], r=.79+JR()*.32, c=spray.clone();
+        c.position.set(tp.x+(JR()-.5)*1.3,tp.y+.25+JR()*.55,tp.z+(JR()-.5)*1.3);
+        c.scale.set(1.21*r,.63*r,1.19*r);
+        c.rotation.y=JR()*3;
+        jac.add(c);
+      } }
     const js = [], ps = [], PR = mulberry(33);
     for (const [t0, t1] of [[PROM.t0, XST.arizona - 9], [XST.arizona + 9, XST.smblvd - 9], [XST.smblvd + 9, PROM.t1]]) for (let t = t0 + 13, k = 0; t < t1 - 4; t += 18, k++) for (const sv of [646.2, 659.8]) ((k + (sv > 653 ? 1 : 0)) % 2 ? ps : js).push([sv, t, .9 + PR()*.25, PR()*TAU]);
     instanceOf(jac, js); instanceOf(palm(17), ps);
@@ -18402,28 +18477,29 @@ async function fetchSky(url){
   const encoded = await response.arrayBuffer();
   let worker;
   try {
-    worker = new Worker('./js/sky-worker.js?v=1', { type:'module' });
-    const {data,width,height} = await new Promise((resolve,reject)=>{
+    worker = new Worker('./js/sky-worker.js?v=2', { type:'module' });
+    return await new Promise((resolve,reject)=>{
       worker.onmessage = e=>resolve(e.data);
       worker.onerror = worker.onmessageerror = reject;
       worker.postMessage(encoded,[encoded]);
     });
-    const t = new THREE.DataTexture(data,width,height,THREE.RGBAFormat,THREE.HalfFloatType);
-    t.colorSpace = THREE.LinearSRGBColorSpace;
-    t.magFilter = t.minFilter = THREE.LinearFilter;
-    t.flipY = true; t.needsUpdate = true;
-    return t;
   } catch {
     // Some embedded browsers block module workers. Only load the synchronous
     // decoder there, and let the procedural sky stand if it too fails.
-    const {RGBELoader} = await import('three/addons/loaders/RGBELoader.js');
-    return new RGBELoader().loadAsync(url);
+    const {decodeSky} = await import('./js/sky-worker.js?v=2');
+    // Transfer to a worker detaches the original buffer even if its script fails.
+    const bytes=encoded.byteLength ? encoded : await (await fetch(url)).arrayBuffer();
+    return decodeSky(bytes,true);
   } finally { worker?.terminate(); }
 }
 async function loadSky(url){
   try {
-    const tex = await fetchSky(url), old = SKYCLOCK.photo;
-    if (old && tex.image.width <= old.image.width){ tex.dispose(); return; }
+    const {data,width,height}=await fetchSky(url), old=SKYCLOCK.photo;
+    if (old && width<=old.image.width) return;
+    const tex=new THREE.DataTexture(data,width,height,THREE.RGBAFormat,THREE.HalfFloatType);
+    tex.colorSpace=THREE.LinearSRGBColorSpace;
+    tex.magFilter=tex.minFilter=THREE.LinearFilter;
+    tex.flipY=true; tex.needsUpdate=true;
     applySky(tex);
     old?.dispose();
   } catch (err){ console.warn('Using current sky',err); }
@@ -18497,16 +18573,16 @@ function skyClock(dt){ const K = SKYCLOCK, G = skyGeo(), moved = K.placeId !== G
   SKY_TOP.setRGB(lerp(.18, .42, golden)*day + .001*night, lerp(.45, .28, golden)*day + .0018*night, lerp(.80, .34, golden)*day + .0045*night);
   SKY_HOR.copy(HORIZON);
   K.mode = mode;
-  K.sunCol.setRGB(1, lerp(.94, .62, golden), lerp(.86, .38, golden)); const sunI = 2.4*day*lerp(1, .85, golden), moonI = .62*night;
+  K.sunCol.setRGB(1, lerp(.94, .62, golden), lerp(.86, .38, golden)); const sunI = 2.24*day*lerp(1, .94, golden), moonI = .62*night;
   for (const sun of SUNS){ if (night > .5){ sun.color.setRGB(.68, .76, 1); sun.intensity = moonI; } else { sun.color.copy(K.sunCol); sun.intensity = Math.max(sunI, .25); } }
   for (const sc of [poolScene, oceanScene]){
     const fill = sc.userData.skyFill;
-    fill.intensity = mode === 'photo' ? .58 : lerp(.72,.46,night);
-    fill.color.setRGB(lerp(.77,.48,night),lerp(.90,.60,night),1);
-    fill.groundColor.setRGB(lerp(.46,.18,night),lerp(.38,.20,night),lerp(.31,.26,night));
-    sc.environmentIntensity = mode === 'photo' ? .9 : .96;
+    fill.intensity = mode === 'photo' ? 1.24 : lerp(.96,.46,night);
+    fill.color.setRGB(lerp(.71,.48,night),lerp(.87,.60,night),1);
+    fill.groundColor.setRGB(lerp(.59,.18,night),lerp(.51,.20,night),lerp(.42,.26,night));
+    sc.environmentIntensity = mode === 'photo' ? .83 : .92;
   }
-  EXPO = .52*(1 + .19*golden + .35*night);
+  EXPO = .53*(1 + .19*golden + .28*night);
   K.night = night; PIERSIGN.light?.(night);   // (the pier sign's neon comes on at dusk)
   if (!K.stars){ const P = [], R = mulberry(5); for (let k = 0; k < 900; k++){ const u = R()*TAU, v = Math.acos(1 - R()*.95); P.push(Math.cos(u)*Math.sin(v)*3000, Math.cos(v)*3000, Math.sin(u)*Math.sin(v)*3000); } const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     K.stars = new THREE.Points(g2, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false })); K.stars.frustumCulled = false; oceanScene.add(K.stars); }
@@ -18524,7 +18600,7 @@ function applySky(tex){
   SKYCLOCK.photo = tex; SKYCLOCK.photoEnv = env;
   let r = 0, g = 0, b = 0, n = 0; const hy = Math.floor(height*.47);
   for (let x = 0; x < width; x += 4){ const i = (hy*width + x)*4; r += rd(i); g += rd(i+1); b += rd(i+2); n++; }
-  HORIZON.setRGB(r/n*.85, g/n*.85, b/n*.85); SKYCLOCK.photoHor = HORIZON.clone();
+  HORIZON.setRGB(r/n*.68, g/n*.68, b/n*.68); SKYCLOCK.photoHor = HORIZON.clone();
   poolScene.fog.color.copy(HORIZON); POOL_FOG.copy(HORIZON);
   for (const m of [poolWater, channelWater, seaWater]) m.uniforms.uFog.value.copy(HORIZON);
   SKYCLOCK.next = 0; skyClock(0);   // (immediately re-apply real clock so loading the day HDR at night never flashes blue!)
@@ -20775,6 +20851,7 @@ function frame(now){
   SWASH.time.value = time;
   if (!loadGone){ framesDrawn++; if (worldDone || framesDrawn % 10 === 4) loadingStep(); }
   const dt = clamp((now - last)/1000, 0, .05); last = Math.max(last, now); time += dt;   // never let time run backwards
+  windTime.value = time;
   if (!paused){
     if (mode === 'race') updRace(dt);
     else if (mode === 'pool') updPool(dt);

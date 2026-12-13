@@ -52,7 +52,18 @@ export const details = {
       glow.rotation.y=-Math.PI/2;
       // No extra scene light or render pass. Use the same twilight as the street.
       glass.emissive.setHex(0xffda89);
-      const sync=()=>{ glass.emissiveIntensity=wash.opacity=night(); };
+      // The lamp also lights the stucco around the plaque and the runner.
+      const pool=wash.clone();
+      const wall=part(new THREE.PlaneGeometry(1.46,2.52),pool,.144,-.27,0);
+      wall.rotation.y=-Math.PI/2;
+      const foot=part(new THREE.PlaneGeometry(1.98,1.6),pool,-.85,-1.72,-.45);
+      foot.rotation.x=-Math.PI/2;
+      const sync=()=>{
+        const darkness=night();
+        glass.emissiveIntensity=darkness;
+        wash.opacity=darkness;
+        pool.opacity=.62*darkness;
+      };
       pane.onBeforeRender=sync;
       sync();
     }

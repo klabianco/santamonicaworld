@@ -37,6 +37,23 @@ function canopy(kind,variant){
  a.putImageData(pixels,0,0)
  let texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace
  leaves.push({texture,pixels:new Uint32Array(p.buffer)})}
+// Use the same astronomical sun and moving air as the water. The CPU
+// fallback paints the original sprites and never needs these uniforms.
+const exhibitSun={value:new THREE.Vector3(38,59,-24).normalize()}, exhibitDay={value:1}
+function lightLeaves(shader){
+ Object.assign(shader.uniforms,{seconds:shadeClock,leafSun:exhibitSun,leafDay:exhibitDay})
+ shader.vertexShader='uniform float seconds,leafDay;uniform vec3 leafSun;varying vec3 canopyLight;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+   vec3 base=instanceMatrix[3].xyz;
+   float phase=dot(base.xz,vec2(.28,.17));
+   float gust=sin(phase+seconds*1.18)+.32*sin(2.4*seconds+phase+base.y);
+   transformed.x+=.009*gust*uv.y;
+   float warm=pow(max(0.,dot(normalize(base-cameraPosition),leafSun)),3.)*leafDay;
+   canopyLight=mix(vec3(.67,.74,.79),vec3(1.08,1.09,.94),uv.y)
+     +vec3(.71,.53,.16)*warm*uv.y;
+   #include <project_vertex>`)
+ shader.fragmentShader='varying vec3 canopyLight;\n'+shader.fragmentShader.replace('#include <color_fragment>',
+   '#include <color_fragment>\ndiffuseColor.rgb*=canopyLight;')
+}
 function makeFoliage(){
  for(let i=0;i<4;i++)canopy(0,i)
  canopy(1,0);canopy(1,1);canopy(2,0);canopy(2,1)
@@ -59,6 +76,7 @@ function makeFoliage(){
  let plane=new T.PlaneGeometry(1,1),dummy=new T.Object3D()
  for(let idx=0;idx<8;idx++){
  let entries=patches.filter(v=>v[5]===idx),mat=new T.MeshBasicMaterial({map:leaves[idx].texture,alphaTest:.43,side:T.DoubleSide})
+ mat.onBeforeCompile=lightLeaves
  let batch=new T.InstancedMesh(plane,mat,entries.length*2)
  batch.frustumCulled=false;batch.castShadow=true;batch.count=0;scene.add(batch)
  batches.push([batch,entries])
@@ -110,9 +128,9 @@ async function materials(){
 }
 function detail(mat,ground=false){
  mat.onBeforeCompile=shader=>{
- Object.assign(shader.uniforms,{stucco:{value:surfaces.concrete_floor_02.tex},grain:{value:surfaces.bark_willow_02.tex},seconds:shadeClock})
+ Object.assign(shader.uniforms,{stucco:{value:surfaces.concrete_floor_02.tex},grain:{value:surfaces.bark_willow_02.tex},seconds:shadeClock,poolSun:exhibitSun,poolDay:exhibitDay})
  shader.vertexShader='varying vec3 worldP;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nworldP=(modelMatrix*vec4(transformed,1.)).xyz;')
- shader.fragmentShader='uniform sampler2D stucco,grain;uniform float seconds;varying vec3 worldP;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ shader.fragmentShader='uniform sampler2D stucco,grain;uniform vec3 poolSun;uniform float seconds,poolDay;varying vec3 worldP;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  vec3 col=diffuseColor.rgb;
  vec2 proj=worldP.xz*.34+worldP.y*vec2(.31,-.21);
  float noiseV=texture2D(stucco,proj).r;
@@ -121,9 +139,12 @@ function detail(mat,ground=false){
  if(distance(col,vec3(.051,.314,.309))<.013){
   float wave=texture2D(stucco,worldP.xz*vec2(.105,.32)+seconds*.012).g;
   float r=sin(worldP.z*9.+wave*16.+seconds)*.33+sin(worldP.x*6.+worldP.z*34.+bark*13.-seconds*1.8)*.31;
-  float grazing=1.-abs(normalize(cameraPosition-worldP).y);
+  vec3 viewDir=normalize(cameraPosition-worldP);
+  float grazing=1.-abs(viewDir.y);
+  vec3 ripple=normalize(vec3(r*.18,1.,(wave-.5)*.39));
+  float glint=pow(max(0.,dot(reflect(-viewDir,ripple),poolSun)),360.)*poolDay;
   float fres=.03+.97*grazing*grazing*grazing;
-  diffuseColor.rgb=mix(vec3(.021,.184,.156),vec3(.31,.6,.69),fres)*(.95+.28*r)+pow(max(0.,r*1.53),14.)*.26;
+  diffuseColor.rgb=mix(vec3(.021,.184,.156),vec3(.31,.6,.69),fres)*(.95+.28*r)+vec3(1.,.84,.6)*glint*2.4;
  }else if(distance(col,vec3(.009,.045,.056))<.005){
   // A soft sky gradient reflected in the exhibit glazing.
   vec3 eyeRay=normalize(worldP-cameraPosition);

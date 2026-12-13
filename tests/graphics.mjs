@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { tileBlur, trackLight, contactShade, coat } from '../js/graphics.js';
+import { tileBlur, trackLight, contactShade, coat, grassBorder, stillWater, treeCrown, windTime, contactOutput } from '../js/graphics.js';
+import { shadeRoom } from '../js/shelter.js';
 import { decodeSky } from '../js/sky-worker.js';
 const T=createRequire(import.meta.url)('../wild-walk/three.js');
 
@@ -76,6 +77,14 @@ for (const [file,w] of [['sky_s',1024],['sky',2048]]) {
   assert.equal(data.length,w*w*2);
   assert.ok(data.some((v,i)=>i%4!==3 && v>15360));
   assert.ok(!data.some(v=>v>31743));
+  const hazy=decodeSky(readFileSync(new URL('../assets/'+file+'.hdr.wasm',import.meta.url)),true);
+  const mid=height*width*2;
+  assert.equal(hazy.data[0],data[0]);
+  assert.equal(hazy.data[data.length-2],data[data.length-2]);
+  assert.ok(hazy.data[mid+2]>hazy.data[mid]);
+  assert.ok(hazy.data[mid+1]>data[mid+1]);
+  assert.ok(!hazy.data.some(v=>v>31743));
+  assert.ok(hazy.data.every((v,i)=>i%4!==3 || v===15360));
 }
 console.log('Checked material batching, noise, shadows and both HDR skies');
 
@@ -95,3 +104,107 @@ assert.equal(floorAt.visibleFloor(.8,.8,base),base);
 assert.equal(pack.pavement,undefined);
 assert.ok(!section('function placeWalkH(', 'function placeName(').includes('visiblePaving'));
 console.log('Checked overlapping paving and independent walking height');
+
+// Run the real hooks against Three's built-in shaders.
+function shaderFor(material,name){
+  const shader={...T.ShaderLib[name],uniforms:{}};
+  material.onBeforeCompile(shader);
+  return shader;
+}
+const sunRay=new T.Vector3(.3,.7,-.2).normalize(), ripple=new T.Texture();
+const water=shaderFor(stillWater(T,0x335881,ripple,sunRay,new T.Color(),new T.Color()),'standard');
+assert.equal(water.uniforms.uRippleMap.value,ripple);
+assert.equal(water.uniforms.uSunDir.value,sunRay);
+assert.equal(water.uniforms.uFlowTime,windTime);
+assert.ok(water.vertexShader.includes('vFlow='));
+assert.ok(water.fragmentShader.includes('vec2 ripple='));
+const tuft=grassBorder(T,()=>.5,[[10,0,12],[35,1,-4]]);
+assert.equal(tuft.count,2);
+assert.equal(tuft.userData.noCollide,true);
+const matrix=new T.Matrix4();
+tuft.getMatrixAt(1,matrix);
+assert.deepEqual(new T.Vector3().setFromMatrixPosition(matrix).toArray(),[35,1,-4]);
+assert.equal(shaderFor(tuft.material,'lambert').uniforms.uWind,windTime);
+const mock=new Proxy({},{get:()=>()=>{}});
+globalThis.document={createElement:()=>({getContext:()=>mock})};
+const tree=treeCrown(T,2,()=>.5,sunRay), flower=treeCrown(T,1,()=>.5,sunRay,1);
+delete globalThis.document;
+assert.equal(tree.material.map,flower.material.map);
+assert.equal(tree.geometry.attributes.position.count,tree.geometry.attributes.uv.count);
+assert.equal(shaderFor(tree.material,'lambert').uniforms.uBreeze,windTime);
+assert.equal(shaderFor(flower.material,'lambert').uniforms.uBloom.value,1);
+assert.ok(shaderFor(tree.material,'lambert').fragmentShader.includes('float cluster'));
+
+// Resizing and switching between full GTAO and the contact filter should
+// use the right depth attachment with no extra draw or history buffer.
+const buffers={readBuffer:{width:1280,height:720},writeBuffer:{width:1280,height:720}};
+const view=new T.PerspectiveCamera(60,16/9,.05,4000);
+let draws=0;
+const out={material:{uniforms:{},fragmentShader:'void main() { gl_FragColor = texture2D( tDiffuse, vUv ); }'},render(){draws++;}};
+contactOutput(T,buffers,out,view);
+out.contact=true;
+out.render(null,buffers.writeBuffer,buffers.readBuffer);
+const uniforms=out.material.uniforms;
+assert.equal(uniforms.uSceneDepth.value,buffers.readBuffer.depthTexture);
+assert.equal(uniforms.uCamera.value.w,1);
+out.contact=false;
+buffers.writeBuffer.width=960;
+out.render(null,buffers.readBuffer,buffers.writeBuffer);
+assert.equal(uniforms.uTexel.value.x,1/960);
+assert.equal(uniforms.uSceneDepth.value,buffers.writeBuffer.depthTexture);
+assert.equal(uniforms.uCamera.value.w,0);
+assert.equal(draws,2);
+assert.ok(out.material.fragmentShader.includes('*contact()'));
+console.log('Checked shared breeze, vegetation, water, depth and resize');
+
+// An architectural bake must never tint shared paint, overwrite custom UVs,
+// shift the footprint of a wall or bake the closed position of a drawer.
+function interior(lightweight){
+  const room=new T.Group();
+  room.position.set(120064,217,90);
+  room.rotation.y=1.17;
+  const paint=new T.MeshStandardMaterial({emissive:0x404040});
+  const wall=new T.Mesh(new T.BoxGeometry(4,2.8,.15),paint);
+  const cabinet=new T.Mesh(new T.BoxGeometry(2,.65,.51),paint);
+  cabinet.position.set(0,.7,.32);
+  const moving=new T.Group(), drawer=cabinet.clone(), trim=cabinet.clone();
+  moving.name='drawer';
+  moving.add(drawer);
+  trim.geometry=trim.geometry.clone();
+  trim.geometry.attributes.uv.setX(18,.93);
+  const light=new T.PointLight(0xffffff,3.3,8);
+  light.position.set(0,1.5,1.5);
+  room.add(wall,cabinet,moving,trim,light);
+  room.updateMatrixWorld(true);
+  const before=new T.Box3().setFromObject(wall);
+  const original=drawer.geometry, custom=trim.geometry;
+  for(const _ of shadeRoom(T,room,lightweight)){}
+  assert.ok(new T.Box3().setFromObject(wall).equals(before));
+  assert.equal(trim.geometry,custom);
+  assert.equal(drawer.geometry,original);
+  assert.equal(drawer.material,paint);
+  assert.equal(paint.emissiveIntensity,1);
+  assert.ok(wall.material.vertexColors && wall.material!==paint);
+  const c=wall.geometry.attributes.color;
+  assert.ok(c.array.every(Number.isFinite));
+  assert.ok(Math.min(...c.array)<.55 && Math.max(...c.array)>.83);
+  assert.equal(light.distance,6);
+  return c.count;
+}
+assert.ok(interior(false)>interior(true));
+console.log('Checked architectural shading and moving object isolation');
+
+// A stable 30 Hz browser should retain detail, but a 60 Hz display
+// running a slow scene must still be allowed to lower quality.
+const probe=section('const displayCadence =','(function sampleBootCadence');
+const meter=new Function(probe+'return displayCadence');
+for(const [ms,limited] of [[1000/30,true],[1000/60,false],[1000/24,false]]){
+  const clock=meter();
+  for(let i=0;i<30;i++)clock.measure(ms+(i%2?3:-3));
+  assert.equal(clock.limited,limited);
+  for(let i=0;i<30;i++)clock.measure(1000/60);
+  assert.equal(clock.limited,false);
+  for(let i=0;i<30;i++)clock.measure(1000/30);
+  assert.equal(clock.limited,false);
+}
+console.log('Checked adaptive quality on slow, capped and fast displays');

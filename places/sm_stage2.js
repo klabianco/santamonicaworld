@@ -4240,7 +4240,7 @@ export function buildOFWRow(g, P3){ const grp = new THREE.Group(), M = {}, mat =
   front(36.4, 38.2, 6.8, 0, 0xf2f2ee); bx(F(37) - .36, F(37) - .3, 36.4, 38.2, 5.4, 6.2, 0x4f86c6);
   g.add(grp); mergeStatic(grp); }
 
-export function buildLots(g, P3){ lotInit(); const grp = new THREE.Group(), R = mulberry(311), lines = [], cars = [], lights = [], drive = [], quad = (out, a, b, w, y) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [-(b[1] - a[1])/L*w/2, (b[0] - a[0])/L*w/2], V = (q, k) => P3(q[0] + n[0]*k, q[1] + n[1]*k, landH(q[0] + n[0]*k, q[1] + n[1]*k) + y), A = V(a, 1), B = V(a, -1), C = V(b, 1), D = V(b, -1); out.push(...A, ...C, ...B, ...B, ...C, ...D); };
+export function buildLots(g, P3, parkBatchedCar){ lotInit(); const grp = new THREE.Group(), R = mulberry(311), lines = [], cars = [], lights = [], drive = [], quad = (out, a, b, w, y) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [-(b[1] - a[1])/L*w/2, (b[0] - a[0])/L*w/2], V = (q, k) => P3(q[0] + n[0]*k, q[1] + n[1]*k, landH(q[0] + n[0]*k, q[1] + n[1]*k) + y), A = V(a, 1), B = V(a, -1), C = V(b, 1), D = V(b, -1); out.push(...A, ...C, ...B, ...B, ...C, ...D); };
   for (const L of LOTS){ if (!L.q) continue; const [s0, t0, s1, t1] = L.box, alongT = t1 - t0 > s1 - s0, W = alongT ? s1 - s0 : t1 - t0, U1 = alongT ? t1 - t0 : s1 - s0, at = (u, v) => alongT ? [s1 - v, t0 + u] : [s0 + u, t0 + v], rows = [];   // (u: along the lot, v: across it, from PCH's side)
     const free = p => inPoly(L.q, p[0], p[1]) && !overNear(p[0], p[1], 3) && !bldAt(p[0], p[1]) && !L.drv.some(d => Math.abs(p[1] - d[1]) < 6 && p[0] > d[0] - 9);
     rows.push([.7, 5.7, 1]); let v = 5.7; while (v < W){ if (W - v >= 6.2 + 10 + 5.4){ rows.push([v + 6.2, v + 11.2, -1], [v + 11.2, v + 16.2, 1]); lights.push([L, v + 11.2, at, U1]); v += 16.2; } else { if (W - v >= 11.2) rows.push([W - 5.6, W - .6, -1]); break; } }
@@ -4249,8 +4249,17 @@ export function buildLots(g, P3){ lotInit(); const grp = new THREE.Group(), R = 
     for (const [a, t, b] of L.drv) for (let s = a - 1; s < b; s += 1.5) quad(drive, [s, t], [Math.min(b + .3, s + 1.5), t], 8, .16); }
   const add = (pos, m, po) => { if (!pos.length) return; const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.computeVertexNormals(); m.side = THREE.DoubleSide; m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -po; const me = new THREE.Mesh(ge, m); me.receiveShadow = true; grp.add(me); };
   add(lines, new THREE.MeshBasicMaterial({ color: 0xdededa }), 6); add(drive, std(0x55585d, .95), 5);
-  // parked cars in Lot 1 North: realistic Santa Monica makes & models (hop into any of them)
-  { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), c = new THREE.Color(), byType = new Map();
+  // Use the coast-wide vehicle renderer. Older open tabs can still load
+  // this module with the original two-argument API.
+  if (parkBatchedCar){
+    cars.forEach(([[s, t], a, b, r], i) => {
+      const [x, y] = landXY(s, t), [x1, y1] = landXY(...a), [x2, y2] = landXY(...b);
+      const ang = Math.atan2(y2 - y1, x2 - x1) + (r < .3 ? Math.PI : 0), h = landH(s, t) + .06;
+      const hs = Math.abs(Math.cos(ang))*1.7 + .5, ht = Math.abs(Math.sin(ang))*1.7 + .5;
+      parkBatchedCar(x, y, ang, h, pickW(VEH_MIX, (r*11.3 + i*.19) % 1), pickW(VEH_COLORS, r),
+        [s - hs, t - ht, s + hs, t + ht, h + 1.5]);
+    });
+  } else { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), c = new THREE.Color(), byType = new Map();
     cars.forEach((item, idx) => { const tp = pickW(VEH_MIX, (item[3]*11.3 + idx*.19) % 1); (byType.get(tp) || byType.set(tp, []).get(tp)).push(item); });
     for (const [tp, list] of byType){
       const G = carGeo(tp), paintM = CAR_MAT.paint.clone(); paintM.color.set(0xffffff);

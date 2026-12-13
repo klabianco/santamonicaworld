@@ -336,11 +336,11 @@ export const BARNEYS_BEANERY = {
     g.add(eg);
   },
 
-  buildInterior({ r, g, y0, y1, inw, T0, T1, front, back, S, B, quad, glow, P3, canvasTex, addSeatST, openStoreHere, sfx, banner, openMusic }) {
+  buildInterior({ r, g, mergeStatic, y0, y1, inw, T0, T1, front, back, S, B, quad, glow, P3, canvasTex, addSeatST, openStoreHere, sfx, banner, openMusic }) {
     const D = r.D, W = T1 - T0, H = y1 - y0;
     const BR = 0x7e4d2b, HONEY = 0xa86c36, BR2 = 0x3b2214, DARK_WOOD = 0x26150c, RED = 0xb81d24, GRN_VINYL = 0x1e6b3a, IRN = 0x1a1d22, BRS = 0xd4aa4a, FELT = 0x166e3a;
     const PLT = [0x1b4d2e, 0xc83a2b, 0x2b5fa3, 0xe8b923, 0xf2ede2, 0xd86b24];
-    const ig = new THREE.Group();
+    const ig = new THREE.Group(), interactive = [];
     r.spots = [];
 
     const rainbowMat = new THREE.MeshStandardMaterial({ map: makeRainbowTex(canvasTex), roughness: .42 });
@@ -881,7 +881,7 @@ export const BARNEYS_BEANERY = {
       const hLamp = new THREE.Mesh(new THREE.CylinderGeometry(.095, .075, .14, 12), chromeMat);
       hLamp.rotation.z = Math.PI / 2; hLamp.position.set(.62, 1.06, 0); motoGroup.add(hLamp);
       const hGlass = new THREE.Mesh(new THREE.CircleGeometry(.09, 12), motoHeadlightMat);
-      hGlass.rotation.y = Math.PI / 2; hGlass.position.set(.695, 1.06, 0); motoGroup.add(hGlass);
+      hGlass.rotation.y = Math.PI / 2; hGlass.position.set(.695, 1.06, 0); motoGroup.add(hGlass); interactive.push(hGlass);
       motoGroup.position.set(...P3(S(12.45), divT, y0 + 1.32));
       ig.add(motoGroup);
     }
@@ -963,7 +963,7 @@ export const BARNEYS_BEANERY = {
       const ballMeshes = rackSpec.map(([bx2, bt2, col]) => {
         const bl = new THREE.Mesh(new THREE.SphereGeometry(.031, 8, 6), new THREE.MeshStandardMaterial({ color: col, roughness: .22 }));
         bl.position.set(...P3(S(poolD + bx2), pt + bt2, y0 + .862));
-        ig.add(bl);
+        ig.add(bl); interactive.push(bl);
         return { m: bl, rx: bx2, rt: bt2 };
       });
       // Wooden cue stick resting neatly along the table rail
@@ -1096,6 +1096,8 @@ export const BARNEYS_BEANERY = {
     quad(glow, P3(S(19.6), T0 + 1.2, y1 - .06), P3(S(20.1), T0 + 1.2, y1 - .06), P3(S(20.1), T1 - 1.2, y1 - .06), P3(S(19.6), T1 - 1.2, y1 - .06), 0xffe4a8);
     quad(glow, P3(S(D - 1.8), T0 + 1.2, y1 - .06), P3(S(D - 1.3), T0 + 1.2, y1 - .06), P3(S(D - 1.3), T1 - 1.2, y1 - .06), P3(S(D - 1.8), T1 - 1.2, y1 - .06), 0xffe4a8);
 
+    // Keep the cue balls and the switchable motorcycle light independent.
+    mergeStatic?.(ig, interactive);
     g.add(ig);
     return true;
   },

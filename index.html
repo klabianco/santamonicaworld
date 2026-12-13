@@ -32,7 +32,7 @@
 <link rel="stylesheet" href="css/main.css?v=hud8">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js">
 <link rel="modulepreload" href="./data/smd.js">
-<link rel="modulepreload" href="./js/buildings/registry.js">
+<link rel="modulepreload" href="./js/buildings/registry.js?v=2">
 <script defer src="./js/earth-motion.js?v=4"></script>
 <script defer src="./js/mv-camera.js?v=4"></script>
 
@@ -543,6 +543,7 @@ import { tileBlur, trackLight, contactShade, coat, treeCrown, windTime, stillWat
 import { details } from './js/world-details.js?v=4';
 import { detailLayers, watchWorld, versioned, prepare, nextFrame, stageStyles, overlayCells, disposeLayer, warmHome } from './js/live-world.js?v=2';
 import * as THREE from 'three';
+import { coastView, vehicleView } from './js/coast-view.js?v=1';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -553,7 +554,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { SMD } from './data/smd.js';
-import { buildBuildingExterior, buildBuildingInterior } from './js/buildings/registry.js';
+import { buildBuildingExterior, buildBuildingInterior } from './js/buildings/registry.js?v=2';
 /* Steady skinned characters far from the map's center (Kevin, Dec 5: "the avatar shakes" in Paris). Positions are meters from Santa Monica,
    and the faraway places sit 55-135 km out. three.js hands each bone's WORLD matrix to the GPU in 32-bit floats, which out there only
    resolve 1-1.5 cm (worse past 131 km, where Paris is), so every vertex of you and the other people snaps around frame to frame. Here the
@@ -4363,23 +4364,46 @@ function syncNoAOLayers(root){
     }
   });
 }
+let coastSlowTime = 0;
 function adaptQuality(dt){
+  const coast = mode === 'ocean' && coastGroup?.visible && coastGroup.parent;
+  // A one-off scenery build is poor evidence that the GPU needs fewer
+  // pixels. Switching bloom mid-build also recompiles the new materials.
+  if (coast && BG_TASKS.length){ coastSlowTime = 0; gfxT = 0; frameMs = 16; return; }
   frameMs += (dt*1000 - frameMs)*.05; gfxT += dt;
   if (displayCadence.limited) displayCadence.measure(dt*1000);
   const slow=displayCadence.limited ? 36.7 : 24;
-  if (frameMs > slow && gfxT > 1.5 && gfx > 0){
+  coastSlowTime = coast && frameMs > slow ? coastSlowTime + dt : 0;
+  if (frameMs > slow && gfxT > 1.5 && gfx > 0 && (!coast || coastSlowTime > .55)){
+    if (coast && composer && GFX[gfx].bloom && !GFX[gfx-1].bloom && !passReady(false)) return;
     if (time - gfxUpAt < 12) gfxCap = gfx - 1;                   // we just stepped up and it didn't hold: stay below that level
     gfx--; gfxT = 0; frameMs = 16; applyGfx(); }
   else if (frameMs < 17.5 && gfxT > 8 && gfx < gfxCap){   // smooth for a while: try a notch higher
-    if (composer && GFX[gfx + 1].bloom && !GFX[gfx].bloom && bloomWarm !== 2){ warmBloom(); return; }   // (the glow levels need every shader again: built in the background first)
+    if (composer && GFX[gfx + 1].bloom && !GFX[gfx].bloom && !passReady(true)) return;
     gfx++; gfxT = 0; gfxUpAt = time; applyGfx(); }
 }
-// With the glow on, the world is drawn into an offscreen picture, and every one of the ~180 shaders needs a version for that. Stepping up to it
-// used to build them all on the spot: a half-second freeze or more on a phone, just because the game was running well. Now they're built in the
-// background first, and the step up waits for them.
-let bloomWarm = 0;
-function warmBloom(){ if (bloomWarm) return; bloomWarm = 1; const M = new Map(); oceanScene.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material) for (const m of [].concat(o.material)) if (!M.has(m)) M.set(m, o); });
-  const L = [...new Set(M.values())]; let left = L.length; if (!left){ bloomWarm = 2; return; } for (const o of L) warmLater(o, composer.readBuffer, () => { if (--left === 0) bloomWarm = 2; }); }
+// Three needs a different shader for a linear render target and for the
+// screen. Prepare either direction of the switch in the existing work queue.
+const passWarm = [0, 0];
+function passReady(bloom){
+  const key = Number(bloom);
+  if (passWarm[key]) return passWarm[key] === 2;
+  const seen = new Set(), work = [];
+  function visit(o){
+    if (!o.material || !(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
+    let fresh = false;
+    for (const m of [].concat(o.material)) if (!seen.has(m)){ seen.add(m); fresh = true; }
+    if (fresh) work.push(o);
+  }
+  if (bloom) oceanScene.traverse(visit);
+  else oceanScene.traverseVisible(visit);
+  let remaining = work.length;
+  if (!remaining) return true;
+  passWarm[key] = 1;
+  const done = () => { if (!--remaining) passWarm[key] = 2; };
+  for (const o of work) warmLater(o, bloom ? composer.readBuffer : null, done);
+  return false;
+}
 // Shaders built in the background, a few objects a frame (three.js prepares each one on the spot before the graphics chip takes over, which for
 // ~180 at once was itself a freeze): as many a frame as fit in a few ms.
 const WARMQ = { q: [], i: 0, n: 4 };
@@ -4404,6 +4428,7 @@ function warmShaders(scene){
 // Skip what the fog has already hidden (Kevin, Dec 6: choppy on his Pixel). The game drew everything out to 4 km, about 1,400 draw calls
 // and 3.7 million triangles a frame, though past ~650 m the fog paints a thing in its own color (here: 99.5% fog). Same test as three.js's
 // own view check, plus that distance; only for things the fog covers (the sky, the sea and anything with fog off are always drawn).
+const coastVisibility = coastView(THREE);
 const FOGCULL = { on: false, x: 0, y: 0, z: 0, d: 1e9, k: 0, scene: null }, _fcS = new THREE.Sphere();
 // Only while the game's own camera draws the game's world: the glow effect paints the finished picture with its own little camera at the
 // world's center, which from Paris (135 km out) looked tiny and far, so the whole screen went black (fixed Dec 6).
@@ -4525,7 +4550,7 @@ function batchStep(){ if (window.__NOBATCH) return; const now = performance.now(
   // find: every 10 s look for still pieces; merge the ones still exactly the same 6 s later. All of it in ~2 ms slices a frame, so it never stutters.
   const t1 = performance.now(), budget = frameMs > 20 ? .75 : 2, more = () => performance.now() - t1 < budget;
   if (!BATCH.pend && !BATCH.scan && now > BATCH.scanAt){ BATCH.scanAt = now + 10000; BATCH.scan = { st: [oceanScene], c: [] }; }
-  if (BATCH.scan){ const S = BATCH.scan; let n = 0; while (S.st.length && (++n & 63 || more())){ const o = S.st.pop(); if (btOK(o)) S.c.push(btSnap(o)); else for (const ch of o.children) S.st.push(ch); }
+  if (BATCH.scan){ const S = BATCH.scan; let n = 0; while (S.st.length && (++n & 63 || more())){ const o = S.st.pop(); if (o.userData.coastBlock) continue; if (btOK(o)) S.c.push(btSnap(o)); else for (const ch of o.children) S.st.push(ch); }
     if (!S.st.length){ BATCH.pend = { at: performance.now() + 6000, c: S.c, i: 0 }; BATCH.scan = null; } }
   else if (BATCH.pend && now > BATCH.pend.at){ const P = BATCH.pend; let n = 0; while (P.i < P.c.length && (++n & 31 || more())){ const r = P.c[P.i++]; if (btSame(r) && btOK(r.o)) BATCH.queue.push(r); } if (P.i >= P.c.length) BATCH.pend = null; }
   { let n = 0; while (BATCH.queue.length && BATCH.dirty.size < 2 && (++n & 15 || more())){ const r = BATCH.queue.pop(); if (btSame(r)) btPut(r); } }
@@ -4544,6 +4569,10 @@ function draw(scene){
   if (scene === oceanScene){ batchStep(); warmStep(); }
   if (scene === oceanScene && !window.__NOTILES){ if (performance.now() > tileScanT){ tileScanT = performance.now() + 8000; tileScan(scene); } tileWatch(); }   // (new places load in later, so it looks again every few seconds)
   { const f = scene.fog, d = f?.isFogExp2 ? 2.3/Math.max(1e-6, f.density) : f?.isFog ? f.far : 0; FOGCULL.on = !window.__NOFOGCULL; FOGCULL.scene = scene; FOGCULL.d = d > 0 ? d : 1e9; FOGCULL.k = (composer && GFX[gfx].bloom ? composer.readBuffer.height : renderer.domElement.height)/(2*Math.tan(camera.fov*Math.PI/360)); FOGCULL.x = camera.position.x; FOGCULL.y = camera.position.y; FOGCULL.z = camera.position.z; }
+  if (scene === oceanScene && coastGroup?.visible && coastGroup.parent){
+    coastVisibility.update(camera, FOGCULL.d, FOGCULL.k);
+    coastCars?.draw(coastCars.cars, parked, coastCars.scenery);
+  }
   let done = false;
   if (composer && GFX[gfx].bloom){
     outputPass.contact=!underNow && !(aoPass && GFX[gfx].ao);
@@ -7645,6 +7674,7 @@ function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) retu
   }
   const booth = !V.at && V.place ? PHONE_BOOTHS.find(b => b.id === V.place) : null;
   const where = booth ? (() => { const [x, y] = landXY(booth.s, booth.t); return { city: boothCity(booth), pack: booth.pack || null, x, y, booth }; })() : (V.at ? geoToGame(V.at.lat, V.at.lon) : null);
+  if (where && !where.pack && where.city !== 'sf') queueVenice(landST(where.x, where.y)[1]);
   if (!where?.pack && where?.city !== 'sf' && (!smBuilt || (BG_TASKS.length && booth?.id !== 'prom'))) ensureSantaMonica();   // only build Santa Monica if landing in Santa Monica!
   const places = V.stops.map(s => ({ ...s, g: geoToGame(s.lat, s.lon) }));
   const go = () => { if (where){ o.x = where.x; o.y = where.y; o.vx = o.vy = 0; walkRef = where.booth?.lvl && MQ.L ? MQ.L[where.booth.lvl] + .3 : 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; camInit = false; if (where.booth?.ang != null) o.ang = camHead = where.booth.ang;
@@ -8289,7 +8319,11 @@ function buildStorefronts(g){ bldIndex(); const glass = new THREE.MeshStandardMa
       if (![4, 7, 10].some(q => onRoadway(mx + nx*q, my + ny*q))) continue; const ang = -Math.atan2(dy, dx), base = b.base + .4, top = Math.min(b.top - .3, base + 3.3);
       for (let u = 1.2; u < len - 1.2; u += 3.2){ const w = Math.min(3, len - 1.2 - u), cx = A[0] + dx/len*(u + w/2) + nx*.07, cy = A[1] + dy/len*(u + w/2) + ny*.07; if (w < 1.2) continue;
         box(G('glass'), cx, cy, base + (top - base)/2 + .1, w - .14, top - base - .5, .05, ang); box(G('frame'), cx, cy, base + .1, w, .2, .1, ang); box(G('frame'), cx - dx/len*w/2, cy - dy/len*w/2, base + (top - base)/2, .12, top - base, .1, ang); } } }
-  for (const [k, geos] of groups) g.add(new THREE.Mesh(mergeGeometries(geos), k === 'glass' ? glass : k === 'frame' ? frame : k === 'cab' ? cab : std(new THREE.Color(k.slice(3)).getHex(), .8)));
+  for (const [k, geos] of groups){
+    const geo = mergeGeometries(geos);
+    coastVisibility.surface(geo, 325);
+    g.add(new THREE.Mesh(geo, k === 'glass' ? glass : k === 'frame' ? frame : k === 'cab' ? cab : std(new THREE.Color(k.slice(3)).getHex(), .8)));
+  }
   // batch all downtown signs into shared 2048x2048 atlases (64 signs per atlas, deduplicated) instead of hundreds of individual CanvasTextures
   const uniq = new Map(), uList = [];
   for (const s of signs){ const key = s[0] + '|' + s[1] + '|' + s[2] + '|' + s[3]; if (!uniq.has(key)){ uniq.set(key, uList.length); uList.push(s); } }
@@ -8413,7 +8447,12 @@ function buildLot1N(g, P3, instanceOf){ const R = mulberry(1701), pos = [], lp =
       if (inLot(s + 2.6, t1) && R() < .55){ const sc = s + 1.3, tc = tm + side*2.75, [x0, y0] = landXY(sc, tc), [x1, y1] = landXY(sc, tc + 1); cars[R()*6|0].push([sc, tc, 1, Math.atan2(x1 - x0, y1 - y0) + (side > 0 ? 0 : Math.PI) + Math.PI/2]); } } }   /* (the car model's length runs along its x) */
   { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); ge.computeVertexNormals(); g.add(new THREE.Mesh(ge, new THREE.MeshBasicMaterial({ color: 0xdedbd2, polygonOffset: true, polygonOffsetFactor: -3 }))); }
   const lotTypes = ['teslay', 'tesla3', 'gwagon', 'wrangler', 'tacoma', 'porsche911'];
-  [0xf2f2f0, 0x1c1d20, 0x9ea3a8, 0x5b6068, 0x8a1f24, 0x2c4a7a].forEach((c, i) => { if (cars[i].length) instanceOf(makeCarModel(c, lotTypes[i]), cars[i]); });
+  [0xf2f2f0, 0x1c1d20, 0x9ea3a8, 0x5b6068, 0x8a1f24, 0x2c4a7a].forEach((color, i) => {
+    for (const [s, t, , yaw] of cars[i]){
+      const [wx, wy] = landXY(s, t);
+      TRAF.scenery.push({wx, wy, wa:-yaw, wh:landH(s, t), type:lotTypes[i], color});
+    }
+  });
   for (let t = -40; t > -180; t -= 17) palms.push([264, t, 1, R()*TAU]); instanceOf(palm(14), palms);   // the tall palms along its inland edge
   // the beach yard's white metal building: blue roll-up doors on its PCH side
   { const S = 283.2, G0 = landH(S, -55), dm = std(0x2f5f9e, .6, .2); for (let k = 0; k < 4; k++){ const tc = -66 + k*8.2, d = new THREE.Mesh(new THREE.BoxGeometry(.12, 3.6, 4.2), dm); d.position.set(...P3(S + .06, tc, G0 + 1.8)); g.add(d);
@@ -8441,18 +8480,13 @@ function buildPierLot(g, P3){ const grp = new THREE.Group(), S = A => 390 - A, d
   for (const [o0, o1, face] of rows){ for (let A = A0 + 2; A <= A1 - 2; A += 2.7){ lines.push([A, o0, A, o1]); if (A + 2.7 <= A1 - 2 && R() < .45) cars.push([A + 1.35, (o0 + o1)/2, face, R()]); } }   // (a bit under half the stalls taken, like an ordinary afternoon)
   { const geos = []; for (const [a0, o0, a1, o1] of lines){ const q = new THREE.BoxGeometry(.12, .02, Math.abs(o1 - o0)); const [x, y, z] = at((a0 + a1)/2, (o0 + o1)/2, .04); q.translate(x, y, z); geos.push(q); } grp.add(new THREE.Mesh(mergeGeometries(geos), new THREE.MeshBasicMaterial({ color: 0xf4f4f0 }))); }
   // parked cars on the pier deck: realistic Santa Monica makes & models (Tesla Model 3/Y, Porsche 911, G-Wagon, Wrangler, Range Rover, Rivian, Tacoma, VW Surf Van)
-  { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), c = new THREE.Color(), COL = [0xf4f4f4, 0x15171a, 0x9aa0a6, 0xc62828, 0x1e3a8a, 0x5d6d7e, 0xe8e1d0, 0x2e7d32, 0x7b8a99, 0x8b1e1e];
-    const byType = new Map(), aisles = [-77.5, -59.5, -47.75];
-    cars.forEach(([A, o, , r], idx) => { const tp = pickW(VEH_MIX, (r*13.7 + idx*.17) % 1); (byType.get(tp) || byType.set(tp, []).get(tp)).push([A, o, r]); });
-    for (const [tp, list] of byType){
-      const G = carGeo(tp), paintM = CAR_MAT.paint.clone(); paintM.color.set(0xffffff);
-      const sets = [[G.paint, paintM], [G.dark, CAR_MAT.dark], [G.lights, CAR_MAT.lights], [G.wheels, CAR_MAT.wheel]].map(([geo, mat]) => { const im = new THREE.InstancedMesh(geo, mat, list.length); im.castShadow = true; grp.add(im); return im; });
-      list.forEach(([A, o, r], i) => { const near = aisles.reduce((a, b) => Math.abs(b - o) < Math.abs(a - o) ? b : a), nose = -Math.sign(o - near) || 1;
-        const s0 = S(A), [x, y] = landXY(s0, -o), [x2, y2] = landXY(s0, -o + nose), ang = Math.atan2(y2 - y, x2 - x), h = dh(s0), col = COL[(r*COL.length)|0];
-        e3.set(0, -ang, 0); q.setFromEuler(e3); m4.compose(v.set(x*U, h, y*U), q, one); for (const im of sets) im.setMatrixAt(i, m4); sets[0].setColorAt(i, c.setHex(col));
-        const box = [s0 - .9, -o - 2.15, s0 + .9, -o + 2.15, h + 1.5]; LAND_BOXES.push(box);
-        parked.push({ x, y, ang, h, color: col, type: tp, model: { removeFromParent(){ m4.makeScale(0, 0, 0); for (const im of sets){ im.setMatrixAt(i, m4); im.instanceMatrix.needsUpdate = true; } const k = LAND_BOXES.indexOf(box); if (k >= 0) LAND_BOXES.splice(k, 1); } } }); });
-      for (const im of sets){ im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); } if (sets[0].instanceColor) sets[0].instanceColor.needsUpdate = true; } }
+  { const colors = [0xf4f4f4, 0x15171a, 0x9aa0a6, 0xc62828, 0x1e3a8a, 0x5d6d7e, 0xe8e1d0, 0x2e7d32, 0x7b8a99, 0x8b1e1e];
+    const aisles = [-77.5, -59.5, -47.75];
+    cars.forEach(([A, o, , r], idx) => {
+      const type = pickW(VEH_MIX, (r*13.7 + idx*.17) % 1);
+      const near = aisles.reduce((a, b) => Math.abs(b - o) < Math.abs(a - o) ? b : a);
+      parkInRow(S(A), -o, 0, -Math.sign(o - near) || 1, dh(S(A)), type, colors[(r*colors.length)|0]);
+    }); }
   { const ps = new THREE.Mesh(new THREE.BoxGeometry(.5, 1.6, .4), std(0x37474f, .5)); ps.position.set(...at(165, -46.5, .8)); grp.add(ps);
     const sg = new THREE.Mesh(new THREE.PlaneGeometry(4, .9), new THREE.MeshBasicMaterial({ map: labelTex('🅿️ PIER DECK PARKING', '#0d47a1', '#ffffff', 1024, 230, 120), side: THREE.DoubleSide })); sg.position.set(...at(170, -45.5, 3.2)); grp.add(sg);
     const post = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 3.2, 6), std(0x9e9e9e, .5)); post.position.set(...at(170, -45.5, 1.6)); grp.add(post); }
@@ -9015,6 +9049,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
         pos[k] = x*U; pos[k + 1] = h; pos[k + 2] = y*U; landColor(s, t, h, c); col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b; sa[k] = s; sa[k + 1] = t; sa[k + 2] = landColor.sand; }
       const idx = []; for (let j = 0; j < NT - 1; j++) for (let i = 0; i < NS - 1; i++){ const a = j*NS + i, b = a + 1, d = a + NS, e = d + 1; if (SOUTHP.on && S[i] >= SKPK.box[0] && S[i + 1] <= SKPK.box[2] && Tl[j0 + j] >= SKPK.box[1] && Tl[j0 + j + 1] <= SKPK.box[3]) continue;   /* (the skatepark's finer ground: buildSkatepark) */ if (S[i] > 300 && S[i + 1] < 412 && Tl[j0 + j] > -1420 && Tl[j0 + j] < -1020 && [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]].some(([u, v]) => { const q = incNear(S[u], Tl[j0 + v]); return q.ex < 4.5 && q.a > 22 && q.a < 328; })) continue; if (SOUTHP.TG && S[i] >= 416 && S[i + 1] <= 590 && Tl[j0 + j] >= 26 && Tl[j0 + j + 1] <= 248) continue; if (SOUTHP.segs.length && Tl[j0 + j + 1] > 3400 && (canalD(S[i], Tl[j0 + j]) < 3 || canalD(S[i + 1], Tl[j0 + j]) < 3 || canalD(S[i], Tl[j0 + j + 1]) < 3 || canalD(S[i + 1], Tl[j0 + j + 1]) < 3)) continue; idx.push(a, d, b, b, d, e); }   // (round the canals the fine patch below takes over)
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('aSand', new THREE.BufferAttribute(sa, 3)); geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
+      coastVisibility.surface(geo);
       const ground = new THREE.Mesh(geo, mat); ground.receiveShadow = true; g.add(ground); j0 = j1; }
     if (SOUTHP.TG){ const s0 = 414, s1 = 592, t0 = 24, t1 = 250, st = 2, NS2 = Math.round((s1 - s0)/st) + 1, NT2 = Math.round((t1 - t0)/st) + 1, pos = new Float32Array(NS2*NT2*3), col = new Float32Array(NS2*NT2*3), sa = new Float32Array(NS2*NT2*3), idx = [];   // Tongva Park's hills, every 2 m
       for (let j = 0; j < NT2; j++) for (let i = 0; i < NS2; i++){ const s = s0 + i*st, t = t0 + j*st, k = (j*NS2 + i)*3, [x, y] = landXY(s, t), h = landH(s, t); pos[k] = x*U; pos[k + 1] = h; pos[k + 2] = y*U; landColor(s, t, h, c); col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b; sa[k] = s; sa[k + 1] = t; sa[k + 2] = landColor.sand; }
@@ -9072,7 +9107,8 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     for (let t = -14; t > -205; t -= 5){ const f = fenceS(t, 1); if (!isNaN(f)) bl.push([f + 1.8, t]); } if (bl.length > 1) strip(bl, 2.4, 'conc', .06); }
   for (const [key, arr] of strips){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
     if (key === 'paver' || key === 'conc' || key === 'hex'){ const k = key === 'hex' ? 1.4 : key === 'conc' ? 1.5 : 1.6, uv = []; for (let i = 0; i < arr.length; i += 3) uv.push(arr[i]/k, arr[i + 2]/k); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); }
-    geo.computeVertexNormals(); const m = STRIPMAT[key]; addDetail(m, { asph: 'asph', walk: 'walk', conc: 'conc', curb: 'curb', bike: 'asph', dg: 'dirt', hex: 'paver', paver: 'paver' }[key]); m.polygonOffset = true; { const lay = key === 'conc' ? 1 : key === 'curb' ? 2 : key === 'yellow' ? 5 : 3.5; m.polygonOffsetFactor = -lay; m.polygonOffsetUnits = -lay*2; } const mesh = new THREE.Mesh(geo, m); mesh.receiveShadow = true; g.add(mesh); }   // (layered: sidewalk under the curb under the road under the paint, so far-off sidewalk never shows through the road)
+    geo.computeVertexNormals(); coastVisibility.surface(geo);
+    const m = STRIPMAT[key]; addDetail(m, { asph: 'asph', walk: 'walk', conc: 'conc', curb: 'curb', bike: 'asph', dg: 'dirt', hex: 'paver', paver: 'paver' }[key]); m.polygonOffset = true; { const lay = key === 'conc' ? 1 : key === 'curb' ? 2 : key === 'yellow' ? 5 : 3.5; m.polygonOffsetFactor = -lay; m.polygonOffsetUnits = -lay*2; } const mesh = new THREE.Mesh(geo, m); mesh.receiveShadow = true; g.add(mesh); }   // (layered: sidewalk under the curb under the road under the paint, so far-off sidewalk never shows through the road)
   strips.clear();   // (the plain number lists are copied into the meshes: let them go, or they sit in memory, ~50 MB, for good)
   yield;
   // ---- parks, playgrounds, ball fields and parking lots ----
@@ -9085,6 +9121,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
         for (const v of [a, b, c]){ pos.push(...P3(v[0], v[1], landH(v[0], v[1]) + .04)); col.push(cc.r, cc.g, cc.b); } };
       for (const [i, j, k] of tri) put(q.p[i], q.p[k], q.p[j], 0); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
+    coastVisibility.surface(geo);
     const m = addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, polygonOffset: true, polygonOffsetFactor: -1, side: THREE.DoubleSide }), 'ground'); const mesh = new THREE.Mesh(geo, m); mesh.receiveShadow = true; g.add(mesh); }
   yield;
   // ---- buildings: every footprint from OpenStreetMap at its real height, with windows; merged in tiles ----
@@ -9247,11 +9284,13 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     const atC = (obj, s, t, lift = 0, h) => { const [x, y] = landXY(s, t); obj.position.set(x*U, (h ?? landH(s, t)) + lift, y*U); cg.add(obj); return obj; };
     const instC = (proto, spots) => instanceOf(proto, spots, cg);
     fn(cg, atC, instC); waterizeTree(cg); leanTree(cg); g.add(cg); });
-  const deferSM2 = fn => BG_TASKS.push(() => {
+  const deferSM2 = (fn, sitePadding, queue = BG_TASKS) => queue.push(() => {
     const run = M => { if (!M) return; const cg = new THREE.Group();
       const atC = (obj, s, t, lift = 0, h) => { const [x, y] = landXY(s, t); obj.position.set(x*U, (h ?? landH(s, t)) + lift, y*U); cg.add(obj); return obj; };
       const instC = (proto, spots) => instanceOf(proto, spots, cg);
-      try { fn(M, cg, atC, instC); waterizeTree(cg); leanTree(cg); g.add(cg); } catch(e){ console.warn('SM2 build failed', e?.stack || e); } };
+      try { fn(M, cg, atC, instC); waterizeTree(cg);
+        const site = sitePadding ? coastVisibility.block(cg, Infinity, sitePadding) : cg;
+        leanTree(cg); g.add(site); } catch(e){ console.warn('SM2 build failed', e?.stack || e); } };
     if (SM2_MOD) run(SM2_MOD); else loadSM2().then(run);
   });
   if (parts.length){ const m = new THREE.Mesh(mergeGeometries(parts), bldMat); m.receiveShadow = true; g.add(m); }
@@ -9317,10 +9356,10 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     for (const k of [-1.6, -.5, .6, 1.7]) bx(2.6, 3, k - .3, k + .3, .9, 1.9, std([0xfdd835, 0xe53935, 0x1e88e5, 0x43a047][(k*10|0) % 4 & 3], .5));
     const sgn = new THREE.Mesh(new THREE.PlaneGeometry(4, .7), new THREE.MeshBasicMaterial({ map: labelTex('DIVE SHOP', '#1f6b8a', '#ffffff', 512, 90, 64) })); sgn.position.set(...P3(ds - .45, dt, gh + 3.25)); sgn.rotation.y = -Math.PI/2; hut.add(sgn);
     cg.add(hut); });
-  deferSM2((M, cg) => M.buildPierTown(cg, P3));
-  deferSM2((M, cg) => { M.buildPacificPark(cg, P3); M.buildParkRides(cg, P3); buildRideGates(cg, P3); });
-  deferSM2((M, cg, atC) => { M.buildCarousel(cg, P3); buildPierRailings(cg, P3); buildPierLot(cg, P3); M.buildPierSign(cg, atC); });
-  deferSM2((M, cg) => { M.buildAqua(cg, P3); M.buildOMB(cg, P3); });
+  deferSM2((M, cg) => M.buildPierTown(cg, P3), 6);
+  deferSM2((M, cg) => { M.buildPacificPark(cg, P3); M.buildParkRides(cg, P3); buildRideGates(cg, P3); }, 45);
+  deferSM2((M, cg, atC) => { M.buildCarousel(cg, P3); buildPierRailings(cg, P3); buildPierLot(cg, P3); M.buildPierSign(cg, atC); }, 10);
+  deferSM2((M, cg) => { M.buildAqua(cg, P3); M.buildOMB(cg, P3); }, 6);
   defer((cg, atC, instC) => {
     const R = mulberry(77), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3(), C3 = new THREE.Color(), list = [];
     for (const b of CITY.bldgs){ if (!b.box || b.noRoof || b.noVents || !((b.roofY ?? b.top) - b.base > 5)) continue; const [s0, t0, s1, t1] = b.box, area = (s1 - s0)*(t1 - t0); if (area < 120) continue; const n = area > 900 ? 4 : area > 400 ? 3 : area > 200 ? 2 : 1;
@@ -9393,7 +9432,10 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   defer((cg, atC, instC) => { buildStreetPaint(cg, P3); buildGreenLane(cg, P3); buildCurbTrees(instC); buildStreetLights(cg, instC); buildArizonaSt(cg, instC); buildSMBTrees(instC); buildCurbParking(cg); buildOceanSouth(cg, P3, instC); buildNeilsonMedian(cg, P3, instC); });
   deferSM2((M, cg) => { M.buildBlock1100(cg, P3); M.buildOcean1300(cg, P3); buildFreewayFence(cg, P3); buildBus(cg); });
   deferSM2((M, cg) => { M.buildTongva(cg, P3); M.buildFairmont(cg, P3); });
-  deferSM2((M, cg) => { (SOUTHP.on ? (M.buildVenice(cg, P3), M.buildVPier(cg, P3)) : M.buildSouth(cg)); });
+  // Venice is kilometres beyond the Promenade. Keep its terrain and road
+  // network, then prepare the canal details and attractions on approach.
+  if (SOUTHP.on) deferSM2((M, cg) => { M.buildVenice(cg, P3); M.buildVPier(cg, P3); }, 8, VENICE_TASKS);
+  else deferSM2((M, cg) => M.buildSouth(cg));
   deferSM2((M, cg) => { M.buildAnnenberg(cg, P3); buildLooks(cg, P3); M.buildBergamot(cg, P3); if (SOUTHP.box) M.buildEline(cg, P3); });
   deferSM2((M, cg) => {
     const posts = [], rails = [], E = CITY.E; let prev = null;
@@ -9413,8 +9455,11 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   deferSM2((M, cg, atC, instC) => { M.buildPierside(cg, P3, pts => instC(palm(10.5), pts)); M.buildStationHotels(cg, P3); M.buildDSMArt(cg, P3); M.buildLibrary(cg, P3, pts => instC(palm(10), pts)); });
   deferSM2((M, cg, atC, instC) => { M.buildReedPark(cg, P3, instC); buildStMonica(cg, P3); M.buildProper(cg, P3); M.build631(cg, P3); });
   deferSM2((M, cg) => { M.buildFire1(cg, P3); M.buildHistMuseum(cg, P3); M.buildPostOffice(cg, P3); M.buildRapp(cg, P3); M.buildCharmont(cg, P3); M.buildWil301(cg, P3); M.buildSovereign(cg, P3); M.buildColoradoCourt(cg, P3); M.buildHuntley(cg, P3); M.buildBarnum(cg, P3); M.buildWilGlass(cg, P3); M.buildAnimalShelter(cg, P3); });
-  deferSM2((M, cg) => { M.buildGold(cg, P3); M.buildNBeach(cg, P3); M.buildShores(cg, P3); M.buildWindward(cg, P3); M.buildKinneyCircle(cg, P3); M.buildAbbotHabit(cg, P3); M.buildVeniceLib(cg, P3); M.buildVeraDavis(cg, P3); M.buildMishkon(cg, P3); });
-  deferSM2((M, cg) => { buildSkatepark(cg, P3); M.buildMBV(cg, P3); M.buildVPlay(cg, P3); M.buildBino(cg, P3); M.buildClown(cg, P3); M.buildVHM(cg, P3); M.buildChagall(cg, P3); M.buildEdgemar(cg, P3); M.buildOPLib(cg, P3); M.buildMerle(cg, P3); M.buildHeritage(cg, P3); M.buildHoratio(cg, P3); M.buildXfer(cg, P3); M.buildParkhurst(cg, P3); M.buildMendota(cg, P3); M.buildBigDeans(cg, P3); M.buildOFWRow(cg, P3); M.buildLots(cg, P3); });
+  deferSM2((M, cg) => { M.buildGold(cg, P3); M.buildNBeach(cg, P3); M.buildShores(cg, P3); });
+  deferSM2((M, cg) => { M.buildWindward(cg, P3); M.buildKinneyCircle(cg, P3); M.buildAbbotHabit(cg, P3); M.buildVeniceLib(cg, P3); M.buildVeraDavis(cg, P3); M.buildMishkon(cg, P3); }, 8, VENICE_TASKS);
+  deferSM2((M, cg) => { buildSkatepark(cg, P3); M.buildMBV(cg, P3); M.buildVPlay(cg, P3); M.buildBino(cg, P3); M.buildClown(cg, P3); M.buildVHM(cg, P3); M.buildChagall(cg, P3); }, 8, VENICE_TASKS);
+  deferSM2((M, cg) => { M.buildEdgemar(cg, P3); M.buildOPLib(cg, P3); M.buildMerle(cg, P3); M.buildHeritage(cg, P3); M.buildHoratio(cg, P3); M.buildXfer(cg, P3); M.buildParkhurst(cg, P3); M.buildMendota(cg, P3); M.buildBigDeans(cg, P3); M.buildOFWRow(cg, P3); });
+  deferSM2((M, cg) => M.buildLots(cg, P3, parkBatchedCar));
   deferSM2((M, cg) => { M.buildBeachHotels(cg, P3); M.buildOceanHotels(cg, P3); M.buildClockTower(cg, P3); M.buildPS6(cg, P3); M.buildGarages(cg, P3); M.buildSMBlvd(cg, P3); M.buildO1299(cg, P3); M.buildShore(cg, P3); });
   deferSM2((M, cg) => { buildGulls(cg); M.buildAir(cg); M.buildBBB(cg); buildVball(cg, P3); buildBeachBits(cg, P3); buildBikeways(cg, P3); });
   // ---- street signs at every corner downtown: Ocean Ave, 2nd, 3rd (the Promenade), 4th, 5th, 6th and 7th, at each cross street from Colorado to Montana ----
@@ -9427,10 +9472,37 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     const NSN = { 'Ocean Avenue': ['Ocean', 'Ave', 100], '2nd Street': ['2nd', 'St', 200], '3rd Street': ['3rd', 'St', 300], '4th Street': ['4th', 'St', 400], '5th Street': ['5th', 'St', 500], '6th Street': ['6th', 'St', 600], '7th Street': ['7th', 'St', 700] };
     const sAt = (name, t) => { for (const r of CITY.roads) if (r.name === name) for (let i = 0; i + 1 < r.p.length; i++){ const [s0, t0] = r.p[i], [s1, t1] = r.p[i + 1]; if ((t - t0)*(t - t1) <= 0 && t0 !== t1) return [lerp(s0, s1, (t - t0)/(t1 - t0)), r.c]; } return null; };   // where a street crosses this line
     const xRange = name => { let lo = 1e9, hi = -1e9, c = 3; for (const r of CITY.roads) if (r.name === name){ c = r.c; for (const [s2] of r.p){ lo = Math.min(lo, s2); hi = Math.max(hi, s2); } } return [lo, hi, c]; };
-    const TX = {}, blade = (nm, kind, num) => { const key = nm + '|' + kind + '|' + num; return TX[key] || (TX[key] = new THREE.MeshBasicMaterial({ map: canvasTex(1024, 184, (x, w, h) => {
+    // Two-sided street signs share pages. Give each cell a small gutter
+    // and keep the artwork in the original 1024 by 184 coordinate space.
+    const blades = new Map(), cols = 2, rows = 10, cellW = LOADSTAGE.light ? 384 : 512, cellH = cellW*3/16;
+    let page, x;
+    function blade(nm, kind, num){
+      const key = nm + '|' + kind + '|' + num;
+      if (blades.has(key)) return blades.get(key);
+      const i = blades.size % (cols*rows);
+      if (!i){
+        const sheet = document.createElement('canvas');
+        sheet.width = cellW*cols; sheet.height = cellH*rows;
+        x = sheet.getContext('2d');
+        const tex = new THREE.CanvasTexture(sheet);
+        tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAXANI;
+        page = new THREE.MeshBasicMaterial({map:tex});
+      }
+      const w = 1024, h = 184, sx = i%cols, sy = Math.floor(i/cols);
+      x.save(); x.translate(sx*cellW, sy*cellH); x.scale(cellW/w, cellW/w);
+      x.fillStyle = '#1d4f9e'; x.fillRect(0, 0, w, 192);
+      x.translate(0,4);
       x.fillStyle = '#1d4f9e'; x.fillRect(0, 0, w, h); x.fillStyle = '#f3a32b'; x.fillRect(0, h - 16, w, 16); x.strokeStyle = '#fff'; x.lineWidth = 5; x.strokeRect(9, 9, w - 18, h - 34);
       x.fillStyle = '#fff'; x.textBaseline = 'middle'; const right = kind || num ? 150 : 0; let f = 124; x.font = `600 ${f}px 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif`; while (x.measureText(nm).width > w - 60 - right && f > 60){ f -= 4; x.font = `600 ${f}px 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif`; }
-      x.textAlign = 'center'; x.fillText(nm, (w - right)/2 + 6, (h - 16)/2 + 4); x.textAlign = 'right'; x.font = "600 50px 'Arial Narrow', Arial, sans-serif"; if (kind) x.fillText(kind, w - 34, 56); x.font = "600 42px 'Arial Narrow', Arial, sans-serif"; if (num) x.fillText(String(num), w - 34, 118); }, false) })); };
+      x.textAlign = 'center'; x.fillText(nm, (w - right)/2 + 6, (h - 16)/2 + 4); x.textAlign = 'right'; x.font = "600 50px 'Arial Narrow', Arial, sans-serif"; if (kind) x.fillText(kind, w - 34, 56); x.font = "600 42px 'Arial Narrow', Arial, sans-serif"; if (num) x.fillText(String(num), w - 34, 118);
+      x.restore();
+      const geo = plateG.clone(), uv = geo.attributes.uv;
+      for (let j = 0; j < uv.count; j++) uv.setXY(j,
+        (sx + (2 + uv.getX(j)*(w-4))/w)/cols, 1 - (sy + (4 + (1-uv.getY(j))*h)/192)/rows);
+      const art = {geo, mat:page};
+      blades.set(key, art);
+      return art;
+    }
     const poleM = std(0x6f7a73, .5), poleG = mergeGeometries([new THREE.CylinderGeometry(.06, .06, 3.0, 6).translate(0, -.45, 0), new THREE.CylinderGeometry(.02, .02, 1.25, 6).translate(0, 1.6, 0)]), plateG = new THREE.PlaneGeometry(2.5, .45), edgeG = new THREE.BoxGeometry(2.52, .47, .02), edgeM = std(0x1d4f9e, .5), SG = new THREE.Group();   // (bigger than real ones, so you can read them on a phone)
     for (const [k, xt] of Object.entries(XST)){ const [xlo, xhi, xc] = xRange(XR[k]);
       for (const ns of Object.keys(NSN)){ const hit = sAt(ns, xt) || (ns === '2nd Street' && k === 'colorado' ? sAt(ns, xt - .5) : null); if (!hit) continue;   // (2nd stops a few cm short of Colorado)
@@ -9442,7 +9514,8 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
         const sg = new THREE.Group(), pole = new THREE.Mesh(poleG, poleM); pole.position.y = 1.95; sg.add(pole);
         const along = [ns === '3rd Street' && promBlock ? ['3rd St', 'Promenade', ''] : [nn, nk, XBLK[k]], Math.PI/2, .4], across = [[XN[k][0], XN[k][1], xnum], 0, .95];
         for (const [[t1, t2, t3], ry, dz] of [along, across]){ const e = new THREE.Mesh(edgeG, edgeM); e.position.set(0, 2.85 + dz, 0); e.rotation.y = ry; sg.add(e);
-          for (const flip of [0, Math.PI]){ const plate = new THREE.Mesh(plateG, blade(t1, t2, t3)); plate.position.set(0, 2.85 + dz, 0); plate.rotation.y = ry + flip; plate.translateZ(.012); sg.add(plate); } }   // (each blade runs along the street it names)
+          const art = blade(t1, t2, t3);
+          for (const flip of [0, Math.PI]){ const plate = new THREE.Mesh(art.geo, art.mat); plate.position.set(0, 2.85 + dz, 0); plate.rotation.y = ry + flip; plate.translateZ(.012); sg.add(plate); } }   // (each blade runs along the street it names)
         const [x, y] = landXY(spot[0], spot[1]); sg.position.set(x*U, landH(spot[0], spot[1]), y*U); SG.add(sg); } }
     mergeStatic(SG); g.add(SG); buildXings(g); }
   yield;
@@ -10432,7 +10505,8 @@ function iceBuild(){ if (iceVis) return iceVis; const I = ICE, [S0, S1, T0, T1] 
     inst(new THREE.SphereGeometry(.045, 4, 3), new THREE.MeshBasicMaterial({ color: 0xfff6d5 }), fl); }
   // 13. 10 REALISTIC DIVERSE ARTICULATED SKATERS (7 winter-dressed adults + 2 kids on kids' rink + 1 red-jacket STAFF monitor!)
   const sk = [];
-  for (let k = 0; k < 10; k++){
+  function addSkater(){
+    const k = sk.length;
     const kid = k >= 7 && k <= 8, staff = k === 9;
     const m = buildModel('swimmer'); m.rotation.order = 'YZX';
     const look = buildNpcLook(k + 40, true);
@@ -10444,7 +10518,16 @@ function iceBuild(){ if (iceVis) return iceVis; const I = ICE, [S0, S1, T0, T1] 
     oceanWorld.add(m);
     sk.push({ m, kid, staff, R: I.rinks[kid ? 1 : 0], ph: k/8*TAU + (k*.37 % .5), v: kid ? .34 + (k % 2)*.08 : staff ? .11 : .16 + (k % 4)*.03, lane: kid ? (k % 2)*.55 : (k % 4)*.85, dir: k % 3 ? 1 : -1, edge: kid ? 1.15 : 2.3 });
   }
-  oceanScene.add(g); return iceVis = { g, L, sk, sg, flames, h0 }; }
+  // Keep the big rink, tents and trees visible beyond the little props.
+  const detail = new THREE.Group();
+  detail.userData.coastBlock = true;
+  for (const child of [...g.children]) if (child.isMesh && !child.isInstancedMesh && !child.children.length){
+    const geo = child.geometry;
+    if (!geo.boundingSphere) geo.computeBoundingSphere();
+    if (geo.boundingSphere.radius * Math.max(...child.scale.toArray()) < 1.5) detail.add(child);
+  }
+  g.add(detail);
+  coastGroup.add(g); return iceVis = { g, L, sk, sg, flames, h0, addSkater, detail }; }
 /* Attention: where you spend your time and what you look at, kept small inside your own save (so it syncs with the
    swimmer). Time per 25 m square of land (c), per square you're looking at (l), per named place (p), and the last
    things that happened (e). It's how the world gets built out where people actually play. */
@@ -10775,8 +10858,14 @@ if (TRACE) {
   setTimeout(() => traceFlush(false), 2200);
 }
 function iceStep(dt, o){ const [s, t] = landST(o.x, o.y), [S0, S1, T0, T1] = ICE.site, sc = (S0 + S1)/2, tc = (T0 + T1)/2, near = Math.abs(s - sc) < 220 && Math.abs(t - tc) < 260; if (!near && !iceVis) return; const V = iceBuild(); V.g.visible = near;
-  if (!near){ for (const k of V.sk) if (k.m.visible){ k.m.visible = false; humanSync(k.m); } return; }
-  for (const k of V.sk){ const R = k.R, a = (R.s1 - R.s0)/2 - k.edge - k.lane, b = (R.t1 - R.t0)/2 - k.edge - k.lane, cs = (R.s0 + R.s1)/2, ct = (R.t0 + R.t1)/2; k.ph += k.dir*k.v*dt;
+  // The rink is visible from further away than its animated occupants.
+  // Stagger the rig and outfit work on approach, including after a teleport.
+  const animate = near && (s-sc)**2 + (t-tc)**2 < 115**2;
+  V.detail.visible = animate;
+  if (!animate) for (const k of V.sk) if (k.m.visible){ k.m.visible = false; humanSync(k.m); }
+  if (!near) return;
+  if (animate && V.sk.length < 10) V.addSkater();
+  if (animate) for (const k of V.sk){ const R = k.R, a = (R.s1 - R.s0)/2 - k.edge - k.lane, b = (R.t1 - R.t0)/2 - k.edge - k.lane, cs = (R.s0 + R.s1)/2, ct = (R.t0 + R.t1)/2; k.ph += k.dir*k.v*dt;
     const ss = cs + Math.cos(k.ph)*a, tt = ct + Math.sin(k.ph)*b, ds = -Math.sin(k.ph)*a*k.dir, dtt = Math.cos(k.ph)*b*k.dir;
     const [wx, wy] = landXY(ss, tt), [wx2, wy2] = landXY(ss + ds*.1, tt + dtt*.1), ang = Math.atan2(wy2 - wy, wx2 - wx);
     k.m.visible = true;
@@ -11322,6 +11411,7 @@ async function zapTo(b){
       if (!SF.walk) throw new Error('Wharf unavailable');
     } else {
       await prepareCoast();
+      queueVenice(b.t);
       if (BG_TASKS.length && Math.hypot(b.s-PROM_START[0], b.t-PROM_START[1]) > 120){
         await loadSM2();
         while (BG_TASKS.length){ stepDeferred(14); if (BG_TASKS.length) await new Promise(requestAnimationFrame); }
@@ -11669,7 +11759,7 @@ function buildCayton(g, P3w){ const C = CAYTON, F = C.floor = smpLv()[2], H = C.
     for (const [x, y] of [[16, 12], [22, 18], [29, 12], [37, 9], [44, 13], [46, 21.5], [39, 20.5], [26, 18.5]]) cyl(x, y, N, H, .015, .015, M(0x888888), 3);
     const T = CAY_TUNNEL, L = T.y1 - T.y0, tub = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, Math.hypot(L, N), 16, 1, true), new THREE.MeshStandardMaterial({ map: netT, transparent: true, alphaTest: .4, side: THREE.DoubleSide })); tub.rotation.x = Math.atan2(L, N); tub.rotation.order = 'YXZ'; tub.rotation.y = yawXY(T.x, T.y0, T.x, T.y1) + Math.PI/2; tub.position.set(...P(T.x, (T.y0 + T.y1)/2, N/2 + .8)); grp.add(tub);
     for (let k = 0; k < 14; k++){ const y = T.y0 + (k + .5)*L/14; bx(T.x - .7, T.x + .7, y - .1, y + .1, N*(k + .5)/14 - .06, N*(k + .5)/14, M(0xd81b60, .6)); } sign(T.x, T.y0 - .6, 2.3, 3, .45, 'COURAGE CLIMBER ↑', '#d81b60', '#ffffff', 70, '-y'); }
-  g.add(grp); }
+  g.add(coastVisibility.block(grp, 130)); }
 /* ---- what happens in the museum each moment: the doors and the hours, the ticket check, shoes off for the babies, no food, walking feet,
    the floor projections to stomp, the jump booth, the rotor and the mobiles ---- */
 function cayAdmit(){ const [open, why] = caytonOpen(); if (cayTicket()) return banner('🎟️ You already have your wristband', 'Your ticket is good all day: come and go with the re-entry sticker');
@@ -11964,7 +12054,7 @@ function buildSMP(g, P3){ buildCayton(g, P3); SMP.boxes = []; const grp = new TH
     const nm = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.1), new THREE.MeshBasicMaterial({ map: labelTex('SANTA MONICA place', 'rgba(0,0,0,0)', '#f4f6f7', 512, 200, 54), transparent: true })); nm.position.set(...P3(ls, lt + 1.66, gh + 12.5)); grp.add(nm);
     for (const ps of [646.5, 656.5]){ bx(ps - 1.6, ps + 1.6, -12.9, -11.6, 0, .95, 0xc9c4b8); for (let k = 0; k < 3; k++){ const ag = new THREE.Mesh(new THREE.ConeGeometry(.45, .9, 6), mat(0x6f8f6a, .8)); ag.position.set(...P3(ps - 1 + k, -12.25, gh + 1.35)); grp.add(ag); } LAND_BOXES.push([ps - 1.6, -12.9, ps + 1.6, -11.6, gh + .95]); } }
   buildSMPUpper(grp, P3, mat, glassM);
-  g.add(grp); mergeStatic(grp, []); }
+  mergeStatic(grp, []); g.add(coastVisibility.block(grp)); }
 const MICHAELS = { s: 665.4, t0: -908.2, t1: -893.2, porch: 669.5, back: 700.8, h: 7.2 };
 // buildBlock1100 moved to lazy ES module: ./places/sm_stage2.js
 /* The middle of the Promenade's 1300 block (Arizona to Santa Monica Blvd), from photos (Wikimedia Commons, Sept 2022 and 2023):
@@ -12946,7 +13036,7 @@ function buildOceanSouth(g, P3, instanceOf){ const R = mulberry(860), M = 405, A
   const X = CITY.roads.filter(r => r.name && r.name !== 'Ocean Avenue' && r.c >= 1 && r.c <= 5), near = (s, t) => X.some(r => r.p.some((q, i) => { const n = r.p[i + 1]; if (!n) return false; const dx = n[0] - q[0], dy = n[1] - q[1], l2 = dx*dx + dy*dy || 1, f = clamp(((s - q[0])*dx + (t - q[1])*dy)/l2, 0, 1); return Math.hypot(s - q[0] - dx*f, t - q[1] - dy*f) < ROAD_W[r.c]/2 + 4; }));
   const cars = []; for (let t = 140 + R()*3; t < 525; t += 6.2 + R()*.6){ const e = ed(t); if (e == null || R() < .25 || Math.abs((ed(t - 2.3) ?? 0) - e) > .5 || Math.abs((ed(t + 2.3) ?? 0) - e) > .5) continue; const sc = e - 1.2;   // (parked along the inland curb, outside the bike lane; not on the red curb toward Pico)
     if (near(sc, t - 3) || near(sc, t + 3) || bldAt(sc, t)) continue; cars.push([sc, t, 0, -1, R()]); }
-  const grp = new THREE.Group(); parkRow(grp, cars); g.add(grp); }
+  parkRow(cars); }
 /* Neilson Way's median, Pico south through Ocean Park (KartaView 2019, frames 735-850): OpenStreetMap draws it as two roadways about 8 m apart;
    between them a curbed strip of soil with leafy trees, purple-flowering shrubs and low green ones, broken at the cross streets.
    Between t 1668 and 1795 the 2019 frames show only a painted turn lane, so it's left off there.
@@ -12977,7 +13067,7 @@ function buildNeilsonMedian(g, P3, instanceOf){ const R = mulberry(765), V = { t
   if (rows.length) instanceOf(big, rows);
   const cars = []; for (let t = 668 + R()*3; t < 1440; t += 6.2 + R()*.6){ const v = cross(t); if (v.length !== 2 || R() < .25) continue; let e = null; for (let d = 3; d < 14; d += .25) if (!onRoadway(v[1] + d, t)){ e = v[1] + d; break; }   // (cars parked along the inland curb)
     if (e == null) continue; const sc = e - 1.2; if (near(sc, t - 4) || near(sc, t + 4) || [-2.3, 0, 2.3].some(o => !onRoadway(sc, t + o) || bldAt(sc, t + o))) continue; cars.push([sc, t, 0, -1, R()]); }
-  const grp = new THREE.Group(); parkRow(grp, cars); g.add(grp); }
+  parkRow(cars); }
 /* Cars parked along both curbs of Arizona (2nd to 4th) and Santa Monica Blvd (2nd to past 6th), as in every frame of the Nov 2017 KartaView
    drives; you can hop into any of them. Arizona's are left off on Wednesdays and Saturdays, for the farmers market. (Which spaces are taken, the red
    zones by the corners and where bus stops break the row are guesses.) */
@@ -12987,7 +13077,7 @@ function buildCurbParking(g){ const R = mulberry(1211), cars = [], gap = [AVES.s
     for (let s = s0 + R()*3; s < s1; s += 6.2 + R()*.6){ if (Math.abs(s - PROM.s) < 19 || gap.some(a => Math.abs(s - a) < 14.5) || R() < .22) continue;
       let e = null; for (let d = 2; d < 16; d += .25) if (!onRoadway(s, C(s) + k*d)){ e = C(s) + k*d; break; } if (e == null || Math.abs(e - C(s)) < need + 1.2) continue;
       const t = e - k*(need < 5 ? 1.35 : 1.2); if ([-2.3, 0, 2.3].some(o => !onRoadway(s + o, t) || bldAt(s + o, t))) continue; cars.push([s, t, R() < .5 ? 1 : -1, 0, R()]); } }
-  const grp = new THREE.Group(); parkRow(grp, cars); g.add(grp); }
+  parkRow(cars); }
 function streetLightStep(){ if (!STL.pool) return; const n = SKYCLOCK.night ?? 0; if (n === STL.n) return; STL.n = n; STL.lamp.color.setHex(0xd8dadb).lerp(new THREE.Color(0xfff0c4), n); STL.globe?.color.setHex(0xe9ebe6).lerp(new THREE.Color(0xfff3cf), n); STL.pool.visible = n > .03; STL.pool.material.opacity = n*.42; }
 /* The bikeways, on OpenStreetMap's lines. Ocean Avenue (2020; the curb 2023): two-way, on the park side from the pier to California, behind
    a concrete curb poured in place (2 ft wide, 6 in high, Streetsblog) and a row of parked cars you can drive away; on the other side the
@@ -12995,17 +13085,22 @@ function streetLightStep(){ if (!STL.pool) return; const n = SKYCLOCK.night ?? 0
    where the parking starts and stops, and what separates Colorado's are guesses.) */
 const BIKEWAY = { ocean: [[394.3, -1022], [394.3, -1012], [393.6, -999.6], [392.6, -846], [392.6, -403.6], [391.4, -197.4], [392, -28.6]], colo: [[417, -.6], [550, -.6], [655.2, -1], [763.6, -.8], [782.6, -.6], [835.8, -.8]] };
 const onBikeway = r => r.c === 7 && (r.p.every(([s, t]) => s > 390 && s < 396.5 && t > -1032 && t < -1) || r.p.every(([s, t]) => s > 415 && s < 837 && t > -3 && t < 0));
-function parkRow(g, cars){ if (!cars.length) return;   // cars parked along a curb, realistic makes & models (hop into any of them): [s, t, ds, dt, 0-1]
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), c = new THREE.Color(), byType = new Map();
-  cars.forEach((item, idx) => { const tp = pickW(VEH_MIX, (item[4]*9.7 + idx*.23) % 1); (byType.get(tp) || byType.set(tp, []).get(tp)).push(item); });
-  for (const [tp, list] of byType){
-    const G = carGeo(tp), paintM = CAR_MAT.paint.clone(); paintM.color.set(0xffffff);
-    const sets = [[G.paint, paintM], [G.dark, CAR_MAT.dark], [G.lights, CAR_MAT.lights], [G.wheels, CAR_MAT.wheel]].map(([geo, mat]) => { const im = new THREE.InstancedMesh(geo, mat, list.length); im.castShadow = true; g.add(im); return im; });
-    list.forEach(([s, t, ds, dt, r], i) => { const [x, y] = landXY(s, t), [x2, y2] = landXY(s + ds, t + dt), ang = Math.atan2(y2 - y, x2 - x), h = landH(s, t) + .06, col = pickW(VEH_COLORS, r);
-      e3.set(0, -ang, 0); q.setFromEuler(e3); m4.compose(v.set(x*U, h, y*U), q, one); for (const im of sets) im.setMatrixAt(i, m4); sets[0].setColorAt(i, c.setHex(col));
-      const a = ds ? 2.15 : .9, b = ds ? .9 : 2.15, box = [s - a, t - b, s + a, t + b, h + 1.5]; LAND_BOXES.push(box);
-      parked.push({ x, y, ang, h, color: col, type: tp, model: { removeFromParent(){ m4.makeScale(0, 0, 0); for (const im of sets){ im.setMatrixAt(i, m4); im.instanceMatrix.needsUpdate = true; } const k = LAND_BOXES.indexOf(box); if (k >= 0) LAND_BOXES.splice(k, 1); } } }); });
-    for (const im of sets){ im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); } if (sets[0].instanceColor) sets[0].instanceColor.needsUpdate = true; } }
+// Keep a single source of truth for the collision box and drivable car.
+// Removing a car from parked also removes it from the next render batch.
+function parkInRow(s, t, ds, dt, h, type, color){
+  const [x, y] = landXY(s, t), [x2, y2] = landXY(s + ds, t + dt), ang = Math.atan2(y2 - y, x2 - x);
+  const a = ds ? 2.15 : .9, b = ds ? .9 : 2.15, box = [s - a, t - b, s + a, t + b, h + 1.5];
+  parkBatchedCar(x, y, ang, h, type, color, box);
+}
+function parkBatchedCar(x, y, ang, h, type, color, box){
+  LAND_BOXES.push(box);
+  parked.push({x, y, ang, h, color, type, row:{wx:x, wy:y, wa:ang, wh:h, color, type},
+    model:{removeFromParent(){ const k = LAND_BOXES.indexOf(box); if (k >= 0) LAND_BOXES.splice(k, 1); }}});
+}
+function parkRow(cars){
+  cars.forEach(([s,t,ds,dt,r], i) => parkInRow(s, t, ds, dt, landH(s, t) + .06,
+    pickW(VEH_MIX, (r*9.7 + i*.23) % 1), pickW(VEH_COLORS, r)));
+}
 function buildBikeways(g, P3){ const oc = t => { const E = CITY.E, f = clamp((t - E.t0)/E.dt, 0, E.nt - 1.001), j = Math.floor(f); return lerp(OCEAN_C[j], OCEAN_C[j + 1], f - j); };
   const arr = { asph: [], w: [], y: [], gr: [], cb: [] }, put = (k, q, lift) => { const V = q.map(([s, t, up = 0]) => P3(s, t, landH(s, t) + lift + up)); arr[k].push(...V[0], ...V[1], ...V[2], ...V[0], ...V[2], ...V[3]); };
   const B = BIKEWAY.ocean, mid = t => { for (let i = 0; i + 1 < B.length; i++) if (t >= B[i][1] && t <= B[i + 1][1]) return lerp(B[i][0], B[i + 1][0], (t - B[i][1])/(B[i + 1][1] - B[i][1])); return null; };
@@ -13017,7 +13112,7 @@ function buildBikeways(g, P3){ const oc = t => { const E = CITY.E, f = clamp((t 
   const t0 = B[0][1], t1 = B[B.length - 1][1], XT = [XST.california, XST.wilshire, XST.arizona, XST.smblvd, XST.broadway, XST.colorado], R = mulberry(1210);
   band('asph', t0, t1, t => mid(t) - 1.6, t => oc(t) - 6, .085); band('w', t0, t1, t => mid(t) - 1.55, t => mid(t) - 1.43, .1);
   for (let i = 0; i + 1 < XT.length; i++){ const a = Math.max(t0, XT[i] + 14), b = Math.min(t1, XT[i + 1] - 14); curb(a, b, t => mid(t) + 1.85, false); for (let t = a; t + 1 < b; t += 3.6) band('y', t, t + 1, v => mid(v) - .06, v => mid(v) + .06, .1);
-    const cars = []; for (let t = a + 9; t < b - 12; t += 6.4) if (R() < .5 && !(Math.abs(t + 400) < 8)) cars.push([mid(t) + 3.25, t, 0, 1, R()]); const grp = new THREE.Group(); parkRow(grp, cars); g.add(grp);   // (southbound, on the park side)
+    const cars = []; for (let t = a + 9; t < b - 12; t += 6.4) if (R() < .5 && !(Math.abs(t + 400) < 8)) cars.push([mid(t) + 3.25, t, 0, 1, R()]); parkRow(cars);   // (southbound, on the park side)
     const z0 = XT[i] + 10, z1 = XT[i + 1] - 10; band('gr', z0, z1, t => oc(t) + 7.4, t => oc(t) + 9.2, .085); band('w', z0, z1, t => oc(t) + 7.25, t => oc(t) + 7.4, .085); }
   // Colorado
   { const s0 = C[0][0], s1 = C[C.length - 1][0]; band('asph', s0, s1, s => midC(s) - 1.65, s => midC(s) + 1.65, .085, true);
@@ -15804,7 +15899,7 @@ function buildStarbucksInterior(r, g, y0, P3, solid){
   bx(split + .48, c0 - 1.18, T1 - .84, T1 - .80, .74, .79, 0xb89668, false);
   r.ceil = H1;
   r.spots = [{ k: 'froyo', d: c0 - .75, t: tm, rad: 2.0, label: '☕ Order at Starbucks', menu: 'Starbucks' }];
-  mergeStatic(grp); g.add(grp);
+  mergeStatic(grp); g.add(coastVisibility.block(grp, 120));
 }
 function buildRooms(g, P3){
   const rooms = promRooms(), shell = { pos: [], col: [] }, props = { pos: [], col: [] }, glow = { pos: [], col: [] }, lit = [], cc = new THREE.Color();
@@ -15848,7 +15943,10 @@ function buildRooms(g, P3){
       case 'shoes': wallShelves(5, (d, ta, tb, h) => B(d, d + .3, ta + .08, tb - .08, h, h + .14, pick()));
         for (const tm of [T0 + W/3, T0 + 2*W/3]) B(2, r.D - 3, tm - .3, tm + .3, 0, .45, 0x2d3a35); counter(); break;
       case 'food': case 'bakery': case 'icecream': {
-        if (buildBuildingInterior(r.name, { r, g, y0, y1, inw, T0, T1, front, back, S, B, quad, glow, P3, tq, canvasTex, addSeatST, openStoreHere, sfx, banner, openMusic })) break;
+        const interior = new THREE.Group();
+        if (buildBuildingInterior(r.name, { r, g:interior, mergeStatic, y0, y1, inw, T0, T1, front, back, S, B, quad, glow, P3, tq, canvasTex, addSeatST, openStoreHere, sfx, banner, openMusic })){
+          g.add(coastVisibility.block(interior, 120)); break;
+        }
         B(r.D - 2.4, r.D - 1.6, T0 + .6, T1 - .6, 0, 1.05, r.cat === 'food' ? 0x6b4a32 : 0xf4efe2);   // the counter, a glass case of treats or a row of ice cream tubs on it, and the menu up on the back wall
         for (let t = T0 + .9; t < T1 - .9; t += .45) B(r.D - 2.3, r.D - 1.9, t, t + .35, 1.05, r.cat === 'food' ? 1.1 : 1.3, r.cat === 'icecream' ? [0xf8bbd0, 0xfff59d, 0xa5d6a7, 0x8d6e63, 0xffffff][((t*3)|0) % 5] : r.cat === 'bakery' ? [0xd7a86e, 0xf3d9b1, 0x8d5a3b][((t*3)|0) % 3] : 0xc9c4ba);
         B(r.D - .12, r.D - .05, T0 + .8, T1 - .8, 1.9, 2.9, 0x22303c); for (let k = 0; k < 4; k++) B(r.D - .13, r.D - .12, T0 + 1, T1 - 1, 2.05 + k*.2, 2.12 + k*.2, 0xfff2c4);
@@ -16116,7 +16214,9 @@ function buildRooms(g, P3){
         break; }
       case 'theatre': r.spots = [{ k: 'stage', d: r.D - 1.3, t: (T0 + T1)/2, face: -1, ed: r.D - 2.8, et: (T0 + T1)/2, rad: 2 }]; B(r.D - 2.5, r.D - .1, T0 + .3, T1 - .3, 0, .6, 0x6b4a32); B(r.D - .1, r.D - .05, T0 + .3, T1 - .3, .6, 3.3, 0xa0101e);   // the stage and its red curtain
         for (let d = 1.2; d < r.D - 3.2; d += 1) for (let t = T0 + .5; t < T1 - .8; t += .7) if (Math.abs(t + .25 - (T0 + T1)/2) > .75) B(d, d + .5, t, t + .5, 0, .45, 0xa0101e); break; } }   // rows of seats, with an aisle down the middle
-  const mk = (o, mat) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(o.pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(o.col, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; g.add(m); };
+  const mk = (o, mat) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(o.pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(o.col, 3)); geo.computeVertexNormals();
+    if (o === props) coastVisibility.surface(geo, 120, 32);
+    const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; g.add(m); };
   mk(shell, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: THREE.DoubleSide })); mk(props, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, side: THREE.DoubleSide }));
   { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(lit, 3)); g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xfff6dc, side: THREE.DoubleSide }))); }
   for (const [key, o] of Object.entries(TQ)){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(o.pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(o.uv, 2)); geo.computeVertexNormals();
@@ -16584,13 +16684,17 @@ function vehGeo(type){ const C = vehGeo.c || (vehGeo.c = {}); if (!VEH_T[type]) 
     for (let k = 0; k < 5; k++){ const sp = new THREE.BoxGeometry(r*1.12, r*.11, .255); sp.rotateZ(k*Math.PI/5); spokes.push(col(sp, V.ev ? 0x626870 : 0xdbe0e5)); }
     return mergeGeometries(spokes); })();
   const WH = []; for (const x of V.ax) for (const z of [-1, 1]) WH.push([x, z*(W/2 - .16)]);
-  return C[type] = { paint: mergeGeometries(paint), dark: mergeGeometries(dark), lights: mergeGeometries(lights), brake: mergeGeometries(brake), wheel, WH, len: L, r }; }
+  // Bake the original profile and roofline into a cheap single-draw silhouette.
+  const outline = [col(ext(V.top, W, 0), 0xffffff),
+    col(V.bus ? box(L - 1.2, 1.15, W + .02, -.2, 2.05, 0) : ext(V.gh, V.Wg, 0), 0x545c66)];
+  for (const [x, z] of WH) outline.push(col(new THREE.CylinderGeometry(r, r, .27, 6).rotateX(Math.PI/2).translate(x, r, z), 0x292a2c));
+  return C[type] = { distant: mergeGeometries(outline), paint: mergeGeometries(paint), dark: mergeGeometries(dark), lights: mergeGeometries(lights), brake: mergeGeometries(brake), wheel, WH, len: L, r }; }
 function carGeo(type = 'tesla3'){   // cached per make/model for drivable & parked cars
   if (!VEH_T[type]) type = 'tesla3';
   const cache = carGeo.c || (carGeo.c = {}); if (cache[type]) return cache[type];
   const G = vehGeo(type), r = G.r || CAR.wheelR;
   return cache[type] = { paint: G.paint, dark: G.dark, lights: mergeGeometries([G.lights, (() => { const g = G.brake.clone(), a = []; for (let i = 0; i < g.attributes.position.count; i++) a.push(.78, .12, .12); g.setAttribute('color', new THREE.Float32BufferAttribute(a, 3)); return g; })()]), wheels: mergeGeometries(G.WH.map(([x, z]) => G.wheel.clone().translate(x, r, z))), wheel: G.wheel, WH: G.WH, r, L: G.len }; }
-const TRAF = { cars: [], kinds: {}, nodes: [], routes: [] };
+const TRAF = { cars: [], scenery: [], draw: null, nodes: [], routes: [] };
 function buildTraffic(g){
   const O = AVES.ocean, [tps, tpt] = coastGroup.userData.tunnel || [336, -96], TE = [428, 26];   // (the tunnel's far end comes out by Ocean and Colorado)
   // ---- the downtown grid: a corner wherever two real streets meet (see XINGS), joined along each street
@@ -16622,18 +16726,18 @@ function buildTraffic(g){
     for (const sg of r.segs){ const cut = (t, dir, ax, ok) => { const dt = sg.b[1] - sg.a[1], k = (t - sg.a[1])/dt; if (dt*dir > 0 && k >= 0 && k < 1 && ok(lerp(sg.a[0], sg.b[0], k) - pchMid(t))) r.stops.push({ d: sg.at + k*sg.l, ax, look: ax === 'pch' ? 110 : 60 }); };   // the light at PCH and the Incline
       cut(-1439, -1, 'pch', o => Math.abs(o) < 12); cut(-1482, 1, 'pch', o => Math.abs(o) < 12); cut(-1424, -1, 'inc', o => o > 14); }
     r.stops.sort((a, b) => a.d - b.d); if (r.bus){ r.busStops = []; for (let d = 120; d < r.L - 60; d += 380) r.busStops.push(d); } return r; });
-  // ---- the vehicles: a fixed pool (each kind drawn as instances), parked off-screen when not on the road
-  const cars = [], kinds = {}, kind = k => kinds[k] || (kinds[k] = { n: 0, list: [] });
-  const mk = (type, x) => { const c = { type, color: type === 'bus' ? 0x3b82e2 : pickW(VEH_COLORS), v: 0, d: 0, len: VEH_T[type].L, spin: 0, brk: false, vis: false, idle: true, s: 0, t: 0, ...x }; c.ti = kind(type).n++; kind(type).list.push(c); cars.push(c); return c; };
+  // The whole fleet runs even when only a handful of cars are in view.
+  const cars = [];
+  const mk = (type, x) => { const c = { type, color: type === 'bus' ? 0x3b82e2 : pickW(VEH_COLORS), v: 0, d: 0, len: VEH_T[type].L, spin: 0, brk: false, vis: false, idle: true, s: 0, t: 0, ...x }; cars.push(c); return c; };
   for (let k = 0; k < TRAF.gridMax; k++) mk(pickW(VEH_MIX), { grid: true });
   TRAF.routes.forEach((r, ri) => { for (let k = 0; k < r.n; k++) mk(r.bus ? 'bus' : pickW(VEH_MIX), { r: ri, ri: k, bus: r.bus, d: r.L*k/r.n + Math.random()*8, idle: false, v: r.v*.8 }); });
-  const paintM = CAR_MAT.paint.clone(), wheelM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .3 }), brakeM = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const logo = new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(512, 128, x => { x.clearRect(0, 0, 512, 128); x.fillStyle = '#ffffff'; let X = 30; for (const [w, f] of [['big', 74], ['blue', 104], ['bus', 62]]){ x.font = `bold ${f}px 'Helvetica Neue', Arial, sans-serif`; x.fillText(w, X, 100); X += x.measureText(w).width + 2; } }, false) });
-  for (const [k, K] of Object.entries(kinds)){ const G = vehGeo(k), n = K.n, im = (geo, m, c = n) => { const me = new THREE.InstancedMesh(geo, m, c); me.frustumCulled = false; me.count = c; g.add(me); return me; };
-    K.paint = im(G.paint, paintM); K.paint.castShadow = true; K.dark = im(G.dark, CAR_MAT.dark); K.lights = im(G.lights, CAR_MAT.lights); K.brake = im(G.brake, brakeM); K.wheels = im(G.wheel, wheelM, n*4); K.G = G;
-    if (k === 'bus') K.logo = im(mergeGeometries([new THREE.PlaneGeometry(2.5, .62).translate(-2.8, 2.86, 1.287), new THREE.PlaneGeometry(2.5, .62).rotateY(Math.PI).translate(-2.8, 2.86, -1.287)]), logo);
-    for (const c of K.list){ K.paint.setColorAt(c.ti, new THREE.Color(c.color)); K.brake.setColorAt(c.ti, new THREE.Color(.5, .04, .04)); } }
-  TRAF.cars = cars; TRAF.kinds = kinds; coastCars = TRAF; }
+  const logoShape = mergeGeometries([new THREE.PlaneGeometry(2.5, .62).translate(-2.8, 2.86, 1.287), new THREE.PlaneGeometry(2.5, .62).rotateY(Math.PI).translate(-2.8, 2.86, -1.287)]);
+  TRAF.draw = vehicleView(THREE, g, coastVisibility, vehGeo, {
+    ...CAR_MAT, logo, logoShape, brake:new THREE.MeshBasicMaterial(),
+    distant:new THREE.MeshLambertMaterial({vertexColors:true})
+  }, U);
+  TRAF.cars = cars; coastCars = TRAF; }
 // where along a leg (a list of land points) a car is: [s, t, heading]
 function legAt(L, d){ const P = L.pts, C = L.cum; let i = 1; while (i < P.length - 1 && C[i] < d) i++; const a = P[i - 1], b = P[i], f = clamp((d - C[i - 1])/((C[i] - C[i - 1]) || 1), 0, 1); return [lerp(a[0], b[0], f), lerp(a[1], b[1], f), Math.atan2(b[1] - a[1], b[0] - a[0])]; }
 function mkLeg(pts){ const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return { pts, cum, L: cum[cum.length - 1] }; }
@@ -16686,17 +16790,15 @@ function trafficStep(o, dt, ps, pt){ const T = TRAF, cars = T.cars, lvl = traffi
     else { const L = rt.L; if (c.d > L) c.d -= L; let q = null; for (const sg of rt.segs) if (c.d <= sg.at + sg.l){ q = sg; break; } q = q || rt.segs[rt.segs.length - 1]; const f = clamp((c.d - q.at)/q.l, 0, 1); s = lerp(q.a[0], q.b[0], f); t = lerp(q.a[1], q.b[1], f); a = Math.atan2(q.b[1] - q.a[1], q.b[0] - q.a[0]); hid = q.hide || (rt.open && (c.d < 2 || c.d > L - 2));
       if (c.bus && c.d < 5) c.lastStop = null; }
     c.s = s; c.t = t; c.h = a; c.vis = !hid; }
-  // draw them
-  for (const K of Object.values(T.kinds)){ const WH = K.G.WH; let bc = false;
-    for (const c of K.list){ const i = c.ti; if (!c.vis){ _cs.setScalar(0); _cm.compose(_cv.set(0, -999, 0), _cq.identity(), _cs); for (const m of [K.paint, K.dark, K.lights, K.brake, K.logo]) m?.setMatrixAt(i, _cm); for (let w = 0; w < 4; w++) K.wheels.setMatrixAt(i*4 + w, _cm); continue; }
-      const [x, y] = landXY(c.s, c.t), [x2, y2] = landXY(c.s + Math.cos(c.h)*.6, c.t + Math.sin(c.h)*.6), h = landH(c.s, c.t), h2 = landH(c.s + Math.cos(c.h)*1.4, c.t + Math.sin(c.h)*1.4);
-      const yaw = Math.atan2((y2 - y)*U, (x2 - x)*U), pitch = Math.atan2(h2 - h, 1.4); c.wx = x; c.wy = y; c.wa = yaw; c.wh = h;
-      _cq.setFromEuler(_ce.set(0, -yaw, pitch, 'YZX')); _cv.set(x*U, h, y*U); _cs.setScalar(1); _cm.compose(_cv, _cq, _cs); for (const m of [K.paint, K.dark, K.lights, K.brake, K.logo]) m?.setMatrixAt(i, _cm);
-      c.spin = (c.spin + c.v*dt/VEH_T[c.type].r) % TAU; for (let w = 0; w < 4; w++){ _cm2.makeRotationZ(-c.spin); _cm2.setPosition(WH[w][0], VEH_T[c.type].r, WH[w][1]); _cm3.multiplyMatrices(_cm, _cm2); K.wheels.setMatrixAt(i*4 + w, _cm3); }
-      if (c.brk !== c.brkShown){ c.brkShown = c.brk; K.brake.setColorAt(i, _cc.setRGB(c.brk ? 1.6 : .5, c.brk ? .12 : .04, c.brk ? .1 : .04)); bc = true; } }
-    for (const m of [K.paint, K.dark, K.lights, K.brake, K.logo, K.wheels]) if (m) m.instanceMatrix.needsUpdate = true; if (bc) K.brake.instanceColor.needsUpdate = true; }
+  // Publish all physical poses for collisions and boarding before culling.
+  for (const c of cars) if (c.vis){
+    const [x, y] = landXY(c.s, c.t), ds = Math.cos(c.h), dtRoad = Math.sin(c.h);
+    const [x2, y2] = landXY(c.s + ds*.6, c.t + dtRoad*.6);
+    c.wx = x; c.wy = y; c.wa = Math.atan2(y2 - y, x2 - x); c.wh = landH(c.s, c.t);
+    c.pitch = Math.atan2(landH(c.s + ds*1.4, c.t + dtRoad*1.4) - c.wh, 1.4);
+    c.spin = (c.spin + c.v*dt/VEH_T[c.type].r) % TAU;
+  }
 }
-const _ce = new THREE.Euler(), _cm2 = new THREE.Matrix4(), _cm3 = new THREE.Matrix4(), _cc = new THREE.Color();
 // ---------- Cars you can drive (hop into any car in Santa Monica: a parked one, or one driving by) ----------
 // A car is about 4.3 m long and 1.8 m wide; its own frame has +x forward, y up, the ground at y = 0.
 const CAR_COLORS = [0xd33a2c, 0xf4f4f0, 0x2b5fa8, 0x1d1d1f, 0xb8bcc2, 0xf2c230, 0x3f8a5a, 0x8a8f96];
@@ -16722,8 +16824,22 @@ function trafficCars(includeBus=false){   // the cars driving around right now, 
   if (!coastCars) return []; return coastCars.cars.filter(c => c.vis && !c.gone && (includeBus || c.type !== 'bus')).map(c => ({ kind: 'traffic', c, x: c.wx, y: c.wy, ang: c.wa, h: c.wh, color: c.color, type: c.type })); }
 function carNear(o){   // a car close enough to hop into
   if (!o || mode !== 'ocean' || !o.onLand || o.car || o.onShip || o.onBoat || o.sleeping || o.sitting != null || o.bison || o.climb || o.inHouse || inHomeBuilding(o) || !onMainland(o.x, o.y)) return null;
-  let best = null, bd = 3.3; for (const p of [...parked.map(p => ({ kind: 'parked', p, ...p })), ...trafficCars()]){ const d = Math.hypot(p.x - o.x, p.y - o.y)/METERS; if (d < bd && Math.abs(p.h - (o.gh ?? p.h)) < 1.5){ bd = d; best = p; } }
-  return best; }
+  // The HUD asks every frame. Only allocate a record for the closest
+  // boardable vehicle, whether or not the camera is pointed at it.
+  let best = null, moving = false, limit = (3.3*METERS)**2;
+  for (const p of parked){
+    const d = (p.x-o.x)**2 + (p.y-o.y)**2;
+    if (d < limit && Math.abs(p.h - (o.gh ?? p.h)) < 1.5){ limit = d; best = p; }
+  }
+  if (coastCars) for (const c of coastCars.cars){
+    if (!c.vis || c.gone || c.type === 'bus') continue;
+    const d = (c.wx-o.x)**2 + (c.wy-o.y)**2;
+    if (d < limit && Math.abs(c.wh - (o.gh ?? c.wh)) < 1.5){ limit = d; best = c; moving = true; }
+  }
+  if (!best) return null;
+  return moving ? {kind:'traffic', c:best, x:best.wx, y:best.wy, ang:best.wa, h:best.wh, color:best.color, type:best.type}
+                : {kind:'parked', p:best, ...best};
+}
 function carKey(){ const o = ocean; if (!o || paused) return; if (o.car) getOutOfCar(); else getInCar(); }
 function getInCar(){
   const o = ocean, p = carNear(o); if (!p) return; initAudio();
@@ -17156,7 +17272,12 @@ function updRaceWorld(r){
    ================================================================= */
 const oceanWorld = new THREE.Group(); oceanScene.add(oceanWorld);
 // the world is built a step at a time behind the loading screen (BUILD.steps: about how many steps there are, for its bar)
-let worldDone = false, smBuilt = false; const BUILD = { it: null, n: 0, steps: 26 }, BG_TASKS = [];
+let worldDone = false, smBuilt = false; const BUILD = { it: null, n: 0, steps: 26 }, BG_TASKS = [], VENICE_TASKS = [];
+function queueVenice(t){
+  if (t <= 300 || !VENICE_TASKS.length) return;
+  BG_TASKS.push(...VENICE_TASKS);
+  VENICE_TASKS.length = 0;
+}
 function isFastPlaceBoot(){
   if (VISIT){
     if (!VISIT.place || VISIT.at || (VISIT.stops && VISIT.stops.length)) return null;
@@ -17176,7 +17297,7 @@ function loadSM2(){
   if (SM2_MOD) return Promise.resolve(SM2_MOD);
   if (sm2LoadP) return sm2LoadP;
   const api = { THREE, U, TAU, std, canvasTex, labelTex, mergeGeometries, mergeStatic, mulberry, clamp, lerp, inPoly, landH, landST, landXY, pierDeckH, pierSides, addSeatST, addSolid, roadAt, inclineAt, parkCurb, palm, MAXANI, CITY, XST, LAND_BOXES, SKYCLOCK, BLOCK1100, OCEAN1300, REED, PALI_SPOTS, PIERSIGN, PIER_DO, PIER_SPOTS, PP, PARK_ANIM, MIDWAY, CAROUSEL, carouselBoardTex, carouselPanelTex, carouselStep, buildPlayland, buildHippoInside, buildPelican, DSM, dsmE, dsmP, ELINE, elineAt, elineStep, WINDWARD, NBEACH, SOUTH, SHELTER, DOG_BREEDS, DOG_COLLARS, buildDogMesh, SIGN_GLYPH, MICHAELS, MARI, oceanWorld, openPlaceMenu, banner, sfx, initAudio, windOf, fenceS, AIR, AQUA, AQUA_TANKS, AVES, BAY_TOWERS, BBB, BEACHLOT, BEACON, BERG, BRIDGEWORK, CAR_MAT, CHESS, FIRE1, FISH, GOLD, INCLINE, LIBRARY, LOTS, MBV, OCEAN_HOTELS, OMB, OVERX, PCHL, POSTOFFICE, SOUTHP, SWINGS, TONGVA, VEH_COLORS, VEH_MIX, VPIER, VPLAY, W100, addDetail, addMonkeyBars, aquaOpenNow, bergFree, bldAt, buildCanalHouses, buildFairFront, buildFairLobby, buildFairPool, buildFairTower, buildLinnie, buildTongvaReal, canalD, carGeo, geoToGame, goldOf, incH, incSea, landColor, laneRoute, lotInit, mbvFence, onRoadway, overInit, overNear, paintOn, parked, pchHalf, pchIn, pchJoin, pchMid, pickW, rampH, roundRect, segD, shoreOf, smooth, vpierDeck, vpierInit, vpierSpan, setPacPark: v => { pacPark = v; }, pulseHearts: () => { heartsAt = time; } };
-  return sm2LoadP = import('./places/sm_stage2.js').then(m => { m.init(api); SM2_MOD = m; return m; }).catch(e => { sm2LoadP = null; console.warn('SM2 load failed', e?.stack || e); return null; });
+  return sm2LoadP = import('./places/sm_stage2.js?v=2').then(m => { m.init(api); SM2_MOD = m; return m; }).catch(e => { sm2LoadP = null; console.warn('SM2 load failed', e?.stack || e); return null; });
 }
 function ensureSantaMonica(){
   loadSouth();
@@ -17190,7 +17311,7 @@ function ensureSantaMonica(){
 }
 function stepDeferred(budgetMs = 10){ const t0 = performance.now();
   while (BG_TASKS.length){ try { BG_TASKS.shift()(); } catch(e){ console.warn('bg build:', e); } if (!BG_TASKS.length){ syncNoAOLayers(oceanScene); applyAssetsToOcean(); break; } if (performance.now() - t0 >= budgetMs) break; } }
-function finishDeferredNow(){ while (BG_TASKS.length){ try { BG_TASKS.shift()(); } catch(e){} } syncNoAOLayers(oceanScene); applyAssetsToOcean(); }
+function finishDeferredNow(){ queueVenice(Infinity); while (BG_TASKS.length){ try { BG_TASKS.shift()(); } catch(e){} } syncNoAOLayers(oceanScene); applyAssetsToOcean(); }
 let oceanBuilt = false, oceanWaterMesh, oceanWaterDepth, seaFloor, oceanCaustic, lastChunkKey = '';
 const ZONE_LOOK = [   // water deep/shallow, floor tint, fog, wave amp, water alpha
   { deep:0x05688a, sh:0x1fb0bf, floor:0xe3cf9e, fog:0xa9d2e0, amp:.2,  a:.62 },   // the pier: pale sand, blue-green water
@@ -17388,6 +17509,9 @@ function moveClouds(list, cx, cz){ for (const s of list){ s.visible = !realSky; 
   x = ((x + 350) % 700 + 700) % 700 - 350; s.position.set(cx + x, o.y, cz + z); } }
 
 function* buildOceanSteps(){   // (in steps, like buildCoastSteps)
+  // Start dense city views at one sample per CSS pixel, keeping shadows
+  // and bloom. The normal adaptive controller can still raise it on fast GPUs.
+  if (!worldDone && gfx > 4){ gfx = 4; applyGfx(true); }
   smBuilt = oceanBuilt = true; mergeSouth(); applyLooks(); try { drawHomeDecor(); } catch(e){}
   oceanWaterMesh = new THREE.Mesh(new THREE.PlaneGeometry(256, 256, 256, 256), oceanWater); oceanWaterMesh.rotation.x = -Math.PI/2;
   { const p = oceanWaterMesh.geometry.attributes.position;
@@ -17396,6 +17520,11 @@ function* buildOceanSteps(){   // (in steps, like buildCoastSteps)
     p.needsUpdate = true; }
   oceanWaterMesh.geometry.setAttribute('aShore', new THREE.BufferAttribute(new Float32Array(oceanWaterMesh.geometry.attributes.position.count),1));
   oceanWaterMesh.geometry.computeBoundingSphere();
+  // Both passes use the same grid. Inland the nearest beach is hundreds
+  // of metres away, so the sub-metre wave grid would sit under the city.
+  const distant = new THREE.PlaneGeometry(4000, 4000, 48, 48);
+  distant.setAttribute('aShore', new THREE.BufferAttribute(new Float32Array(distant.attributes.position.count), 1));
+  oceanWaterMesh.userData.grids = {near:oceanWaterMesh.geometry, distant};
   // Write the nearest surface to depth before blending water. Otherwise the back
   // and front of a swell blend in triangle order, exposing straight polygon edges.
   const waterDepth = new THREE.ShaderMaterial({vertexShader:WATER_VS,
@@ -18231,7 +18360,10 @@ function updOceanWorld(o){
   const inFarPlace = !!placeAtX(px) || inSFu(o.x) || ((!loadGone || !!visitReadyPromise) && !!isFastPlaceBoot());
   if (oceanWaterMesh) oceanWaterMesh.visible = !inFarPlace;
   if (oceanWaterDepth) oceanWaterDepth.visible = !inFarPlace;
-  if (seaFloor) seaFloor.visible = !inFarPlace;
+  // coastX is at most 365 world units (9.125 m). Even the far edge
+  // of the 260 m seabed is buried here. Keep the water horizon.
+  const inland = px > 200;
+  if (seaFloor) seaFloor.visible = !inFarPlace && !inland;
   // Invisible children still update their world matrices. Detach the whole
   // coast, just like cached city packs, until the player returns to the bay.
   if (coastGroup){
@@ -18254,7 +18386,9 @@ function updOceanWorld(o){
   }
   if (!smBuilt) ensureSantaMonica();
   oceanWaterMesh.position.set(gx, 0, gz); oceanWaterDepth.position.copy(oceanWaterMesh.position);
-  const coastKey = `${gx},${gz},${HOUSE.x},${HOUSE.y},${neighborsSig}`;
+  const grids = oceanWaterMesh.userData.grids;
+  oceanWaterMesh.geometry = oceanWaterDepth.geometry = inland ? grids.distant : grids.near;
+  const coastKey = `${inland},${gx},${gz},${HOUSE.x},${HOUSE.y},${neighborsSig}`;
   if (oceanWaterMesh.userData.coastKey !== coastKey){
     oceanWaterMesh.userData.coastKey = coastKey;
     const positions=oceanWaterMesh.geometry.attributes.position, shore=oceanWaterMesh.geometry.attributes.aShore;
@@ -18263,7 +18397,8 @@ function updOceanWorld(o){
     shore.needsUpdate=true;
   }
   const fast = superK() > 0, due = time > (seaFloor.userData.t || 0);
-  if ((seaFloor.userData.gx !== gx || seaFloor.userData.gz !== gz) && (!fast || due)){   // reshape the bottom around you (less often at super speed)
+  if (inland) seaFloor.userData.gx = NaN;
+  if (!inland && (seaFloor.userData.gx !== gx || seaFloor.userData.gz !== gz) && (!fast || due || !Number.isFinite(seaFloor.userData.gx))){   // reshape the bottom around you (less often at super speed)
     seaFloor.userData.t = time + (fast ? .25 : 0);
     seaFloor.userData.gx = gx; seaFloor.userData.gz = gz; seaFloor.position.set(gx, 0, gz);
     const p = seaFloor.geometry.attributes.position;
@@ -18967,7 +19102,11 @@ function render3D(dt){
       }
     }
     if (shaderWarm === 1 && !loadGone) return;   // (still compiling the city's shaders behind the loading screen)
-    if (loadGone && mode === 'ocean' && BG_TASKS.length && performance.now() >= deferSceneryUntil && !placeAtX(ocean.x*U) && !inSFu(ocean.x)){ const [ps, pt] = landST(ocean.x, ocean.y), away = ps < 540 || ps > 760 || pt > -160 || pt < -900; stepDeferred(away ? 26 : 10); }
+    if (loadGone && mode === 'ocean' && (BG_TASKS.length || VENICE_TASKS.length) && performance.now() >= deferSceneryUntil && !placeAtX(ocean.x*U) && !inSFu(ocean.x)){
+      const [ps, pt] = landST(ocean.x, ocean.y), away = ps < 540 || ps > 760 || pt > -160 || pt < -900;
+      queueVenice(pt);
+      if (BG_TASKS.length) stepDeferred(away ? 26 : 10);
+    }
     updOceanWorld(ocean);
     const m = playerModel(oceanScene), px = ocean.x*U, pz = ocean.y*U, wy = waveH(px, pz, OC.amp, 1);
     const dep = ocean.depth || 0, sub = clamp(dep/.4, 0, 1); curDepth = dep;

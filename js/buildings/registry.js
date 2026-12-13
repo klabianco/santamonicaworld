@@ -1,6 +1,6 @@
 // Earthskip — Modular Real-World Building Registry
 // Each custom 1:1 exterior/interior lives in its own small ES module under js/buildings/.
-import { BARNEYS_BEANERY } from './barneys-beanery.js';
+import { BARNEYS_BEANERY } from './barneys-beanery.js?v=2';
 
 export const BUILDINGS = new Map([
   [BARNEYS_BEANERY.name, BARNEYS_BEANERY],

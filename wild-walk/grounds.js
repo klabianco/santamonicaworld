@@ -4,6 +4,7 @@ function structure(i,a){
  if(i===35)return koalaCenter(a)
  if(i===19)elephantOdyssey()
  if(i===116)return capeFynbos(a)
+ if(i===39)return gorillaTropics(a)
  let [p,y,c]=a
  let cut=data.openings.find(o=>o[0]===i)
  if(cut){

@@ -142,3 +142,36 @@ function capeFynbos([p,top]){
    EarthMotion.wall(trailSolids,x,z,u,v,Math.min(y,w)-.5,Math.max(y,w)+1.05)
  }
 }
+
+// Gorilla Tropics in the Lost Forest: OpenStreetMap's "Gorillas" habitat west of the "Gorilla Building".
+// A grassy rainforest yard with a stream and a waterfall over rockwork, tall grass, fallen logs and a rock
+// edge on the visitor sides; the building gets a big viewing window on its yard side. Guesses: the stream's
+// course, the waterfall's spot and height, the rock edge, the window, the grass and logs.
+const GORILLA_YARD=[[-38,325.7],[-32.3,313.4],[-26.5,312.2],[-23.3,303.8],[-37.6,297.7],[-50.4,308.1],[-67.2,308.1],[-71.2,321.1],[-65.3,327.3],[-49.1,330.4],[-38,325.7]]
+function gorillaTropics([p,top,c]){
+ block([p,top,c,false])
+ const yard=GORILLA_YARD,rock=['#857a6b','#9a8f7e','#746b5f']
+ // the viewing window on the building's west (yard) face, between its corners (-19.95,301.9) and (-25.05,314.56)
+ { const [x,z]=[-19.95,301.9],[u,v]=[-25.05,314.56],len=Math.hypot(u-x,v-z),ang=Math.atan2(u-x,v-z),mx=(x+u)/2-.35,mz=(z+v)/2+.1,y=H(mx,mz)
+   const f=Q(scene,'#3b2e24',mx,y+1.9,mz,.3,2.7,len*.8);f.rotation.y=ang
+   const g=Q(scene,'#5d7f7b',mx-.06,y+1.9,mz,.12,2.4,len*.76);g.rotation.y=ang }
+ // the rock edge along the visitor sides (east and south)
+ for(let j=0;j<5;j++){const [x,z]=yard[(j+10-1)%10],[u,v]=yard[j%10];const n=Math.ceil(Math.hypot(u-x,v-z)/1.6)
+   for(let k=0;k<n;k++){const t=(k+.5)/n,X=x+(u-x)*t,Z=z+(v-z)*t,y=H(X,Z);B(scene,rock[k%3],X,y+.35,Z,1.1+R()*.4,.75+R()*.3,1+R()*.4,round)}
+   EarthMotion.wall(trailSolids,x,z,u,v,Math.min(H(x,z),H(u,v))-.5,Math.max(H(x,z),H(u,v))+1.2)}
+ // the waterfall over a rock pile at the west end, and the stream running down to a pool near the south viewing side
+ const wf=[-66.5,313.5],wy=H(...wf)
+ for(const [dx,dy,dz,s] of [[0,1.2,0,2.6],[1.4,2.6,-.8,2],[-1.1,2.4,1,1.8],[.4,3.8,0,1.6],[2.2,.8,1.8,1.7],[-1.6,.9,-1.7,1.9]])B(scene,rock[(dx>0)+0],wf[0]+dx,wy+dy,wf[1]+dz,s,s*.75,s,round)
+ const fall=Q(scene,'#e8f4f6',wf[0]+2.15,wy+2.4,wf[1]+.2,.12,3.6,1.3);fall.rotation.y=.2
+ const course=[[-64.3,313.8],[-60,316.5],[-55.5,316],[-51,318.8],[-47,322.5],[-44,325.2]],sh=new T.Shape(),w=1.1
+ const left=course.map(([x,z],i)=>{const [u,v]=course[Math.min(i+1,course.length-1)],[a,b]=course[Math.max(i-1,0)],dx=u-a,dz=v-b,l=Math.hypot(dx,dz);return [x-dz/l*w,z+dx/l*w]})
+ const right=course.map(([x,z],i)=>{const [u,v]=course[Math.min(i+1,course.length-1)],[a,b]=course[Math.max(i-1,0)],dx=u-a,dz=v-b,l=Math.hypot(dx,dz);return [x+dz/l*w,z-dx/l*w]})
+ const pts=[...left,...right.reverse()];sh.moveTo(pts[0][0],-pts[0][1]);for(const [x,z] of pts.slice(1))sh.lineTo(x,-z)
+ const sg=new T.ShapeGeometry(sh);sg.rotateX(-Math.PI/2);const pos=sg.attributes.position
+ for(let i=0;i<pos.count;i++)pos.setY(i,H(pos.getX(i),pos.getZ(i))+.07)
+ add(scene,sg,'#4e8f93',0,0,0,1,1,1)
+ B(scene,'#4e8f93',-43.6,H(-43.6,325.6)+.06,325.6,2.4,.04,1.6,round)
+ // tall grass clumps and fallen logs
+ for(let i=0;i<46;i++){const x=-70+R()*47,z=298+R()*32;if(!inside(x,z,yard))continue;const y=H(x,z);for(let k=0;k<3;k++)L(scene,pick(['#6f8f3a','#86a446','#5c7d33']),[x,y,z],[x+(R()-.5)*.7,y+.9+R()*.6,z+(R()-.5)*.7],.06,cone)}
+ for(const [x,z,u,v] of [[-58,322,-53.5,325],[-47,309.5,-42.5,306],[-36,304,-33,308.5]]){const y=H(x,z),w2=H(u,v);L(scene,'#6b513a',[x,y+.3,z],[u,w2+.3,v],.3);EarthMotion.addPackSolid(trailSolids,(x+u)/2,(z+v)/2,.6,Math.min(y,w2)-.5,Math.max(y,w2)+.6)}
+}

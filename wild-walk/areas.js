@@ -1209,7 +1209,7 @@ AREA_HOOKS.push([3,456,()=>{catYard(densePoly(GHARIAL_YARD))
  pool.forEach(([x,z],i)=>i?sh.lineTo(x,-z):sh.moveTo(x,-z))
  const m=new T.Mesh(new T.ShapeGeometry(sh),new T.MeshBasicMaterial({color:'#4f7f78'}));m.rotation.x=-Math.PI/2;m.position.y=w;scene.add(m)
  sandCover(GHARIAL_YARD,10,['#c9b48c','#bba67c'])
- gharial(10.5,H(10.5,446.5),446.5,-.4);gharial(2,w-.08,455,2.2)}])
+ gharial(10.6,H(10.6,448.5),448.5,-.2);gharial(6.5,w-.08,457,2.6)}])
 AREA_HOOKS.push([62,452,()=>{catYard(densePoly(TORTOISE_YARD));sandCover(TORTOISE_YARD,30,['#b9a27a','#a8946c','#c1ab82'])
  for(const [x,z,a] of [[55,455,.5],[66,451,-1],[74,447,2.4],[48,461,1.3]])if(inside(x,z,TORTOISE_YARD))tortoise(x,z,a)}])
 
@@ -1229,7 +1229,7 @@ function pig(x,z,a,c,band,crest){
  for(const [lx,lz] of [[-.15,.3],[.15,.3],[-.15,-.3],[.15,-.3]])L(g,c,[lx,.3,lz],[lx,0,lz],.05)
 }
 AREA_HOOKS.push([-268,241,()=>{for(const p of COUGAR_YARDS)catYard(densePoly(p))
- bigCat(-268,H(-268,243),243,-2.6,'female',true);bigCat(-276,H(-276,240),240,1.4,'female',false)}])
+ bigCat(-269,H(-269,242.8),242.8,-2.6,'female',true);bigCat(-276,H(-276,244.5),244.5,1.4,'female',false)}])
 AREA_HOOKS.push([-294,296,()=>{catYard(densePoly(PECCARY_YARD));catYard(densePoly(WARTY_YARD))
  sandCover(PECCARY_YARD,12,['#9c8462','#8f7a5a']);sandCover(WARTY_YARD,10,['#8f7a5a','#7f6c50'])
  for(const [x,z,a] of [[-299,288,1.4],[-297,293,-2],[-301,283,.4]])if(inside(x,z,PECCARY_YARD))pig(x,z,a,'#6f675c','#d8cdb8',false)
@@ -1250,5 +1250,6 @@ function ibex(x,y,z,a,male){
 AREA_HOOKS.push([20,-30,()=>{catYard(densePoly(GELADA_IBEX_YARD))
  const rock=['#9a958b','#8a857a','#aaa498'],tops=[]
  for(const [x,z,s] of [[20,-35,3.2],[12,-30,2.6],[30,-25,2.8],[24,-20,2],[8,-40,2.4],[34,-34,2.2]]){const y=H(x,z);B(scene,rock[tops.length%3],x,y+s*.3,z,s,s*.6,s*.85,round);tops.push([x,y+s*.6,z])}
- tops.slice(0,4).forEach(([x,y,z],i)=>ibex(x,y,z,i*1.7,i%2===0))
+ tops.slice(0,2).forEach(([x,y,z],i)=>ibex(x,y,z,i*1.7,i%2===0))
+ for(const [x,z,a,m] of [[5,-25,-.8,true],[9,-23.8,2.4,false]])if(inside(x,z,GELADA_IBEX_YARD))ibex(x,H(x,z),z,a,m)
  for(const [x,z,a] of [[15,-24,.4],[26,-30,2],[18,-41,-1],[9,-34,1.2]])if(inside(x,z,GELADA_IBEX_YARD))baboon(x,H(x,z),z,a,'gelada')}])

@@ -314,3 +314,42 @@ function eagleTrail(){
    if(kind==='sea')raptor(x-2.6,H(x-2.6,z-1.5)+.95,z-1.5,1.2,kind)
  }
 }
+
+// The two hoofed-animal habitats beside Eagle Trail that OpenStreetMap maps as "Zebra;Eland" and "Gazelle": dry grassland
+// with a few flat-topped trees, rocks, a water trough and a post-and-wire fence where a path runs alongside, and the animals,
+// zebras and elands in one, gazelles in the other. Guesses: the fence type, the trees and trough, how many animals.
+const PLAINS=[
+ [[[-344.2,400.5],[-337.4,397.3],[-328.3,398.3],[-307.7,392.5],[-302.8,389.3],[-297.4,389.5],[-290.1,393],[-290.5,398.4],[-296.8,407.4],[-303.2,409.1],[-312.1,418.4],[-312,427.5],[-327.4,425.6],[-341.1,417.6],[-345.8,405.7],[-344.2,400.5]],[['zebra',4],['eland',2]]],
+ [[[-344.2,400.5],[-343,396.5],[-341.9,385.6],[-338.2,376.5],[-320.4,361.6],[-309.1,359],[-296.8,358.4],[-284,360.3],[-283.2,366.5],[-280.7,372.5],[-287.4,387.8],[-290.1,393],[-297.4,389.5],[-302.8,389.3],[-307.7,392.5],[-328.3,398.3],[-337.4,397.3],[-344.2,400.5]],[['gazelle',5]]]]
+function hoofed(x,z,kind,a){
+ const s={zebra:1,eland:1.25,gazelle:.62}[kind],c={zebra:'#f1efe8',eland:'#b98b5c',gazelle:'#c79a62'}[kind],g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s)
+ B(g,c,0,1.15,0,.36,.38,.75,round);B(g,kind==='gazelle'?'#f4efe6':c,0,1.02,0,.3,.22,.6,round)
+ L(g,c,[0,1.3,.55],[0,1.75,.8],.17);const h=group(g,0,1.8,.86);B(h,c,0,0,0,.13,.15,.3,round);B(h,'#2b2622',0,-.04,.26,.08,.08,.08)
+ for(const sx of [-1,1]){Q(h,c,sx*.1,.12,-.08,.04,.14,.06)
+   if(kind==='eland')L(h,'#3a332c',[sx*.05,.12,-.06],[sx*.12,.6,-.2],.04,cone)
+   if(kind==='gazelle')L(h,'#2a2420',[sx*.05,.12,-.06],[sx*.08,.5,-.26],.035,cone)}
+ for(const [lx,lz] of [[-.2,.48],[.2,.48],[-.2,-.48],[.2,-.48]])L(g,c,[lx,1,lz],[lx,0,lz],.075)
+ L(g,c,[0,1.2,-.72],[0,.8,-.85],.03)
+ if(kind==='zebra'){for(let k=-3;k<=3;k++){const st=Q(g,'#1f1d1c',0,1.15,k*.2,.74,.06,.06);st.rotation.x=.3}
+   for(let k=0;k<3;k++)Q(g,'#1f1d1c',0,1.45+k*.12,.62+k*.07,.36,.04,.04);L(g,'#1f1d1c',[0,1.62,.62],[0,1.98,.85],.06)}
+ if(kind==='gazelle')Q(g,'#3b2a20',0,1.02,0,.62,.05,1.1)
+ if(kind==='eland')B(g,c,0,1.3,.62,.1,.2,.14,round)
+}
+function africanPlains(){
+ for(const [p,herd] of PLAINS){
+   const free=(x,z)=>inside(x,z,p)&&nearest(x,z).d>3,xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
+   for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],mx=(x+u)/2,mz=(z+v)/2;if(nearest(mx,mz).d>4)continue
+     const len=Math.hypot(u-x,v-z),n=Math.ceil(len/3)
+     for(let k=0;k<=n;k++){const X=x+(u-x)*k/n,Z=z+(v-z)*k/n;L(scene,'#6b5a45',[X,H(X,Z)-.1,Z],[X,H(X,Z)+1.5,Z],.08)}
+     for(const h of [.5,1,1.45])L(scene,'#5a5c58',[x,H(x,z)+h,z],[u,H(u,v)+h,v],.02)
+     EarthMotion.wall(trailSolids,x,z,u,v,Math.min(H(x,z),H(u,v))-.5,Math.max(H(x,z),H(u,v))+1.5)}
+   for(let i=0;i<120;i++){const x=x0+R()*(x1-x0),z=z0+R()*(z1-z0);if(!free(x,z))continue;const y=H(x,z)
+     for(let k=0;k<3;k++)L(scene,pick(['#b9a764','#c8b878','#a89a5c']),[x,y,z],[x+(R()-.5)*.6,y+.5+R()*.4,z+(R()-.5)*.6],.05,cone)}
+   let t=0,a=0
+   for(let i=0;i<60&&t<3;i++){const x=x0+R()*(x1-x0),z=z0+R()*(z1-z0);if(!free(x,z))continue;const y=H(x,z);t++
+     L(scene,'#5b4636',[x,y,z],[x+.5,y+3.4,z+.2],.22);B(scene,'#5e7a3a',x+.5,y+3.8,z+.2,3,.55,2.6,round);B(scene,'#6b8742',x+1.2,y+3.5,z-.6,1.8,.45,1.6,round)}
+   for(let i=0;i<40&&a<2;i++){const x=x0+R()*(x1-x0),z=z0+R()*(z1-z0);if(!free(x,z))continue;a++;B(scene,'#8b8174',x,H(x,z)+.3,z,1.8,.7,1.4,round)}
+   for(let i=0;i<40;i++){const x=x0+R()*(x1-x0),z=z0+R()*(z1-z0);if(!free(x,z))continue;const y=H(x,z);Q(scene,'#7f7a72',x,y+.3,z,2.2,.6,.8);Q(scene,'#4f8c92',x,y+.58,z,2,.04,.6);break}
+   for(const [kind,n] of herd)for(let k=0,tries=0;k<n&&tries<80;tries++){const x=x0+R()*(x1-x0),z=z0+R()*(z1-z0);if(!free(x,z))continue;k++;hoofed(x,z,kind,R()*6.3)}
+ }
+}

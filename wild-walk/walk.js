@@ -616,7 +616,13 @@ signHint.onclick=()=>showSign(focusSign)
 
 
 const ZOO_ZONES=[['Entrance Plaza',150,260,45],['Reptile Walk',150,335,35],['Lost Forest',-40,385,85],['Panda Canyon',-130,280,45],['Asian Leopards',-196,334,22],['Northern Frontier',-340,345,55],['Elephant Odyssey',-200,120,85],['Africa Rocks',50,-110,100],['Outback',90,-20,35],['Urban Jungle',40,60,60],['Asian Passage',-40,170,40],['Wildlife Explorers Basecamp',215,450,55],['Lost Forest',-100,325,32]]
-function zoneName(x,z){let best='Zoo trails',f=1;for(const [n,cx,cz,r] of ZOO_ZONES){const q=Math.hypot(x-cx,z-cz)/r;if(q<f){f=q;best=n}}return best}
+const STOP_AREA={0:'Entrance Plaza',15:'Entrance Plaza',1:'Entrance Plaza',3:'Panda Canyon',4:'Urban Jungle',5:'Elephant Odyssey',6:'Northern Frontier',7:'Africa Rocks',8:'Lost Forest',9:'Outback',11:'Reptile Walk',12:'Lost Forest',13:'Lost Forest',14:'Lost Forest',18:'Africa Rocks',21:'Lost Forest',23:'Urban Jungle',24:'Wildlife Explorers Basecamp'}
+function zoneName(x,z){let best='Zoo trails',f=1;for(const [n,cx,cz,r] of ZOO_ZONES){const q=Math.hypot(x-cx,z-cz)/r;if(q<f){f=q;best=n}}
+ if(f<1)return best
+ let near=60,k=-1,area=null;data.stops.forEach(([,[sx,sz]],i)=>{const d=Math.hypot(x-sx,z-sz);if(d<near&&STOP_AREA[i]){near=d;k=i;area=STOP_AREA[i]}})
+ for(const [n,ax,az] of AREA_ANCHORS){const d=Math.hypot(x-ax,z-az);if(d<near){near=d;area=n}}
+ return area||best}
+const AREA_ANCHORS=[['Elephant Odyssey',-97.7,-64.1],['Panda Canyon',-96.8,186.4],['Lost Forest',-93.7,311.1],['Northern Frontier',-292,264.4]]
 function updateUI(){
  lookForSign()
  let p=cam.position,near=Infinity,k=0

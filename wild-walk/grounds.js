@@ -6,7 +6,7 @@ function structure(i,a){
  if(i===52){eagleTrail();africanPlains()}
  if(i===6){tigerTrail();scrippsAviary(a)}
  if(i===116)return capeFynbos(a)
- if(i===39)return gorillaTropics(a)
+ if(i===39){bonoboHabitat();return gorillaTropics(a)}
  if(i===112)return polarBearPlunge(a)
  let [p,y,c]=a
  let cut=data.openings.find(o=>o[0]===i)

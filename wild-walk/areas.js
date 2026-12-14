@@ -353,3 +353,24 @@ function africanPlains(){
    for(const [kind,n] of herd)for(let k=0,tries=0;k<n&&tries<80;tries++){const x=x0+R()*(x1-x0),z=z0+R()*(z1-z0);if(!free(x,z))continue;k++;hoofed(x,z,kind,R()*6.3)}
  }
 }
+
+// The bonobo habitat west of the Scripps Aviary (OpenStreetMap "Bonobo"): a grassy yard with a tall climbing frame of
+// poles, platforms and hanging ropes, logs, rocks, a rock edge with collision, and a troop of five bonobos (the dark ape
+// model, smaller). Guesses: the climbing frame, the edge, the troop size and spots.
+const BONOBO_YARD=[[-77.3,343.7],[-80.6,350.1],[-79.4,355.5],[-77.9,356.7],[-75.8,358.3],[-74.9,357.2],[-64.3,363.5],[-60.8,364.5],[-55.5,364.5],[-48.2,362.6],[-40.9,344.4],[-46.2,347.6],[-52.6,350.3],[-54.5,353.7],[-61.4,352.6],[-65.1,348.9],[-66.3,346.3],[-77.3,343.7]]
+function bonoboHabitat(){
+ const p=BONOBO_YARD,rock=['#857a6b','#9a8f7e'],wood='#7b6249',rope='#b9a27a'
+ for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j];if(nearest((x+u)/2,(z+v)/2).d>5)continue
+   const n=Math.ceil(Math.hypot(u-x,v-z)/1.5)
+   for(let k=0;k<n;k++){const t=(k+.5)/n,X=x+(u-x)*t,Z=z+(v-z)*t;B(scene,rock[k%2],X,H(X,Z)+.3,Z,1+R()*.4,.7+R()*.3,1,round)}
+   EarthMotion.wall(trailSolids,x,z,u,v,Math.min(H(x,z),H(u,v))-.5,Math.max(H(x,z),H(u,v))+1.2)}
+ const cx=-66,cz=356.5,y=H(cx,cz),poles=[[-2.5,-2],[2.5,-2],[2.5,2],[-2.5,2],[0,4.5]]
+ for(const [dx,dz] of poles)L(scene,wood,[cx+dx,y-.2,cz+dz],[cx+dx,y+6.5,cz+dz],.2)
+ Q(scene,wood,cx,y+3,cz,5.4,.15,4.4);Q(scene,wood,cx+1.2,y+5.5,cz+2.6,2.6,.12,2.2)
+ for(let k=0;k<poles.length;k++){const [a,b]=poles[k],[c,d]=poles[(k+1)%poles.length];L(scene,rope,[cx+a,y+6.3,cz+b],[cx+c,y+6.3,cz+d],.05)}
+ for(const [dx,dz,l] of [[-1.5,-2,2.2],[1,-2,1.6],[2.5,0,2.6],[-2.5,1,1.9]])L(scene,rope,[cx+dx,y+6.3,cz+dz],[cx+dx,y+6.3-l,cz+dz],.04)
+ for(const [x,z,u,v] of [[-58,357,-53,359.5],[-72,350,-68.5,347.8]]){const a=H(x,z),b=H(u,v);L(scene,'#6b513a',[x,a+.3,z],[u,b+.3,v],.3)}
+ for(const [x,z,s] of [[-50,355,1.4],[-60,360,1.1]])B(scene,rock[0],x,H(x,z)+s*.3,z,s*1.3,s*.6,s,round)
+ for(let i=0;i<50;i++){const x=-80+R()*40,z=343+R()*22;if(!inside(x,z,p))continue;const g=H(x,z);for(let k=0;k<3;k++)L(scene,pick(['#6f8f3a','#86a446']),[x,g,z],[x+(R()-.5)*.6,g+.6+R()*.4,z+(R()-.5)*.6],.05,cone)}
+ for(const [x,z,yy,a] of [[-64.5,355,3.1,.5],[-67.5,357.5,3.1,2.4],[-56,358,0,1.2],[-52.5,356,0,-.8],[-71,352,0,3]]){const g=group(scene,0,(yy?y+yy:H(x,z)),0);animal(g,7,x,z,.72,a)}
+}

@@ -622,7 +622,7 @@ function zoneName(x,z){let best='Zoo trails',f=1;for(const [n,cx,cz,r] of ZOO_ZO
  let near=60,k=-1,area=null;data.stops.forEach(([,[sx,sz]],i)=>{const d=Math.hypot(x-sx,z-sz);if(d<near&&STOP_AREA[i]){near=d;k=i;area=STOP_AREA[i]}})
  for(const [n,ax,az] of AREA_ANCHORS){const d=Math.hypot(x-ax,z-az);if(d<near){near=d;area=n}}
  return area||best}
-const AREA_ANCHORS=[['Elephant Odyssey',-97.7,-64.1],['Asian Passage',-96.8,186.4],['Asian Passage',-89.8,213],['Elephant Odyssey',-166,204],['Lost Forest',-93.7,311.1],['Northern Frontier',-292,264.4]]
+const AREA_ANCHORS=[['Elephant Odyssey',-97.7,-64.1],['Asian Passage',-96.8,186.4],['Asian Passage',-89.8,213],['Elephant Odyssey',-166,204],['Africa Rocks',-107,65.2],['Northern Frontier',-365.5,329.7],['Lost Forest',-163,401],['Lost Forest',-93.7,311.1],['Northern Frontier',-292,264.4]]
 function updateUI(){
  lookForSign()
  let p=cam.position,near=Infinity,k=0

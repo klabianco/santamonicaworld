@@ -1108,9 +1108,10 @@ function patio(cx,cz,n,top){
 for(const [x,z,n,c] of ZOO_PATIOS)AREA_HOOKS.push([x,z,()=>patio(x,z,n,c)])
 
 // Name signs on the eateries OpenStreetMap maps as buildings (Hua Mei Cafe, Treetops Cafe and Canteen, Arctic Snacks,
-// Sabertooth Mexican Grill) and the Panda Shop, placed on the wall that faces the nearest path, with umbrella tables in front where there's
+// Sabertooth Mexican Grill, Safari Kitchen, Tundra Treats, Rocks Box) and shops (Panda Shop, Kids Store,
+// Ituri Forest Outpost), all named on the zoo's current map, placed on the wall that faces the nearest path, with umbrella tables in front where there's
 // room. Guesses: which wall carries the sign, its look, and the tables.
-const ZOO_EATERIES=[['Hua Mei Cafe',-96.8,186.4],['Treetops Cafe',-93.7,311.1],['Treetops Canteen',-82.2,314.1],['Arctic Snacks',-292,264.4],['Sabertooth Grill',-97.7,-64.1],['Panda Shop',-89.8,213,1]]
+const ZOO_EATERIES=[['Hua Mei Cafe',-96.8,186.4],['Treetops Cafe',-93.7,311.1],['Treetops Canteen',-82.2,314.1],['Arctic Snacks',-292,264.4],['Sabertooth Grill',-97.7,-64.1],['Panda Shop',-89.8,213,1],['Safari Kitchen',112.2,306.5],['Kids Store',181,318.7,1],['Tundra Treats',-365.5,329.7],['Ituri Forest Outpost',-163,401,1],['Rocks Box',-107,65.2]]
 function eaterySign(name,x,z,shop){
  const b=data.blocks.find(b=>inside(x,z,b[0]));if(!b)return
  const p=b[0];let best=null

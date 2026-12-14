@@ -1,6 +1,8 @@
 # San Diego Zoo • entrance to the giraffes
 
-Reviewed 13 December 2026. Scope is the public walk through Front Street and the Outback to the Urban Jungle viewing fence. All estimates remain open accuracy issues. Use the [live walk](https://earthskip.com/?place=zoo&hour=12) to rehearse. Rely on posted signs and staff for current access and closures. [Compare six views](https://earthskip.com/docs/zoo/).
+Reviewed 14 December 2026. Scope is the public walk through Front Street and the Outback to the Urban Jungle viewing fence. All estimates remain open accuracy issues. Use the [live walk](https://earthskip.com/?place=zoo&hour=12) to rehearse. Rely on posted signs and staff for current access and closures. [Compare six views](https://earthskip.com/docs/zoo/).
+
+[Wayfinding update and sign photographs used for reference](signs.md) · [Current sign tests](https://earthskip.com/tests/zoo-benchmark.html?game&signs). The five original comparisons and timings below are a 13 December baseline.
 
 ## Evidence ledger
 
@@ -16,6 +18,7 @@ Reviewed 13 December 2026. Scope is the public walk through Front Street and the
 | Buildings | Mapped footprints for bus loading, unloading, Sydney’s Grill, gift shop and Rondavel. | Heights from mixed-era lidar, roofing, doors, interior depth, and awning locations need photographs with scale. |
 | Habitat | Giraffes in Urban Jungle confirmed by SDZ. Mapped visitor fence and habitat polygon 1481448819 match side of path. | No live tracks. Animal count, poses, feeding bay, enclosure height and back-of-house features illustrative. |
 | Landscape | NAIP canopy cover and older San Diego County lidar from v6. Photos show tall palms and dense tropical understory. | Plant species, individual crowns, new trees and pruning are unmeasured. |
+| Wayfinding | The November map shows 18 numbered locations. Footage shows 5, 6, 8, Treetops Way, the gate directory and a timber arrow. Historical photographs cover 10, 11 and 17. | [Check every pole](signs.md) against a current approach from each direction, especially 4 and the final turns after 8. |
 | Furniture | Observed gate belts, pale umbrellas, tour counter, bus sign and mesh. | Confirm individual benches, posts, signs, lamps, banners and rail gaps. Do not infer accessibility from missing obstacles. |
 | Surfaces | Gate plaza is warm-toned, street gray, enclosure sandy. v6 includes Poly Haven sky, bark and concrete. | Tints, roughness and daylight exposure need calibrated photographs. |
 | Prices | USD. Official nonmember 1-day adult any day $78, adult online value day $73, general standard parking $16/day. The wallet is an informational snapshot. | Recheck when the zoo changes its calendar. Offers, local discounts, processing fees and parking for larger vehicles differ. No simulated gate fee or unseen menu prices. |
@@ -48,8 +51,11 @@ Distances and turn angles below are computed from the projected line. They are m
 | 0 m | Outside the central gate | Face approximately 254° clockwise from north. |
 | 16 m | Gate | Continue straight. The automated test also holds forward for 20 seconds without steering through the scanners. |
 | 47 m | Inside plaza | Turn right about 89° toward the two-level bus station. |
+| ~80 m | Number 5 | Pass the bus tour kiosk. Continue toward Urban Jungle. |
 | 102–189 m | Bus stations and pond | Keep the bus platforms on the left. Follow the bend. |
+| ~190 m | Number 6 | Follow Outback on Front Street. |
 | 330 m | Around the Outback | Turn left about 90° toward Sydney’s. |
+| ~365 m | Number 8 | Follow Urban Jungle past Center Street. |
 | 398 m | Beyond Center Street | Bear left about 78° toward the koalas. |
 | 457 m | Urban Jungle branch | Take the left branch, about 74°. |
 | 494 m | Bend at the enclosure | Turn right about 46° and keep the enclosure to the left. |

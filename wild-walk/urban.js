@@ -33,19 +33,29 @@ const UrbanJungle=(()=>{
      const d=Math.hypot(x-u-t*a,z-v-t*b)
      if(d<offset){offset=d;along=meters[i-1]+t*(meters[i]-meters[i-1])}
    }
-   if(offset>9)return 'The yellow line connects the main entrance (1) to the giraffes (5).'
+   if(offset>9)return 'The yellow line leads from the entrance to the giraffes. Follow Front St. for Outback, then Urban Jungle.'
    if(length-along<6)return 'You’ve reached the giraffe viewing area. Look across the mesh fence.'
    const turns=[
-     [50,'Face the zoo sign, walk through the gates, then turn right onto Front Street.'],
-     [110,'Pass the red tour kiosk and head toward the bus station.'],
-     [206,'Keep the bus platforms on your left. Follow the pedestrian path past the pond.'],
-     [365,'Follow the curve around the Outback toward Sydney’s Shoppe.'],
-     [398,'Stay on Front Street past Center Street. Turn left by Sydney’s Grill.'],
+     [49,'Walk through the gates. Turn right on Front St. toward red 5 and Outback.'],
+     [106,'Pass the red bus kiosk on your left. Follow Urban Jungle at 5.'],
+     [182,'Keep the bus platforms on your left. Look for red 6 past the pond.'],
+     [292,'At 6, follow Outback on Front St. toward Sydney’s.'],
+     [350,'Bend left around Outback toward Sydney’s Shoppe and red 8.'],
+     [398,'At 8, follow Urban Jungle. Pass Center St. and turn left by Sydney’s Grill.'],
      [458,'Walk toward the koalas and take the left branch into Urban Jungle.'],
      [495,'Round the bend to the right. The giraffe fence will be on your left.'],
      [Infinity,'Follow the fence on your left to the viewing area.']
    ]
    return '~'+Math.round(length-along)+' m left · '+turns.find(([end])=>along<end)[1]
+ }
+ // Reading tips live outside the reproduced sign text.
+ function signTip(id){
+   return ({
+     4:'Take Front St. toward the bus loading area and red 5.',
+     5:'Follow Urban Jungle past the tour buses to red 6.',
+     6:'Follow Outback toward Sydney’s and red 8.',
+     8:'Follow Urban Jungle. Turn left by Sydney’s Grill, then left again at the koalas.'
+   })[id]
  }
  function map(c,route){
    c.save();c.lineJoin=c.lineCap='round'
@@ -54,5 +64,5 @@ const UrbanJungle=(()=>{
    }
    c.restore()
  }
- return {connect,map,cue}
+ return {connect,map,cue,signTip}
 })()

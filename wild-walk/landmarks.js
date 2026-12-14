@@ -429,4 +429,31 @@ function visitorGardens(){
  bank(25,97,32,84,4,3.6,1.33)
  bench(80,52,.06)
  bake(scene)
+ // Planting by Front St. signs, the lamp and yellow hydrant beside 8.
+ // Keep these additions last so the existing garden seed stays stable.
+ bank(128,238,122,223,3.3,5,.75);bank(137,233,132,222,2.5,5,1.06)
+ bank(159,132,158,123,2.4,6,.88);bank(164,129,161,121,4.2,4,1.44)
+ bank(144.9,-3,145.6,1,1.55,7,.55);bank(144,1,144,9,3,4.5,1.07)
+ bank(127,-74,132,-46,5,4.1,1.5);bank(115,-60,115,-72,3.2,4,1.2)
+ bank(116,-80,133,-82,4.5,5.4,1.54)
+ for(const p of [[121.6,226,11.8,4],[137,229,10.9,4],[159,123,9.1,4.1],
+   [145.4,-1.9,11.8,4.3],[146.9,-1.3,10.1,4.1],[125,-80,9.1,3.8]])palm(...p)
+ const gold='#e3ac1b'
+ for(const [x,z,lamp] of [[146.1,-1.32,true],[146.52,-3.44,false]]){
+   const y=H(x,z),g=group(scene,x,y,z)
+   EarthMotion.addPackSolid(trailSolids,x,z,.16,y-.3,y+(lamp?4.1:.76))
+   if(lamp){
+     B(g,steel,0,1.74,0,.061,3.65,.061,rod)
+     B(g,steel,0,.31,0,.135,.74,.135,rod)
+     B(g,steel,0,3.51,0,.172,.19,.172,rod)
+     B(g,'#f2efda',0,3.79,0,.215,.26,.215,round)
+   }else{
+     B(g,gold,0,.32,0,.138,.81,.138,rod)
+     for(const a of [.09,.61,.7])B(g,gold,0,a,0,.166,.049,.166,rod)
+     B(g,gold,0,.727,0,.151,.12,.151)
+     L(g,gold,[-.21,.45,0],[.21,.45,0],.1)
+     L(g,gold,[0,.41,0],[0,.41,.227],.12)
+   }
+ }
+ bake(scene)
 }

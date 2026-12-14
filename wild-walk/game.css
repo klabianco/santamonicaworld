@@ -16,3 +16,28 @@ html.game body{background:transparent;color:#082b45;font:800 15px Nunito,system-
 .game #rideBtn{bottom:108px;z-index:30}
 @media(max-width:680px){.game #list{grid-template-columns:1fr}}
 #giraffeWalk{line-height:1.45;text-wrap:pretty;border-left:5px solid #f5c947;margin:10px 0;padding:6px 11px;background:#ebcb5419}
+#readSign{position:fixed;z-index:3;bottom:max(6%,24px);left:50%;transform:translateX(-50%);background:#123f36f5;color:white;gap:10px;padding:11px 17px;min-height:43px;white-space:nowrap;font-size:15px}
+#readSign kbd{background:white;color:#153d37;border-radius:6px;padding:3px 6px;font:bold 12px Arial}
+@media(pointer:coarse),(max-width:600px){#readSign kbd{display:none}#readSign{bottom:114px}}
+#guide .locatorKey::before{display:inline-block;content:'';background:#b82240;border:1px solid white;box-shadow:0 0 0 1px #b82240;border-radius:50%;width:10px;height:10px;margin:0 6px -1px 1px}
+#guide:not(.reading) #signCard,#guide.reading>:not(#close):not(#signCard){display:none}
+#guide.reading{width:min(93vw,455px)}
+#guide #close{position:sticky;top:0;z-index:2}
+#guide .signHeading{display:flex;align-items:center;gap:10px;margin:2px 0 4px;font-size:21px}
+.signDisc{background:#b62344;color:white;min-width:37px;line-height:37px;text-align:center;border-radius:50%;border:2px solid #fff5f0;box-shadow:0 0 0 2px #9f1837;font:800 20px/37px Arial}
+.signNote{font-weight:500;font-size:14px;line-height:1.4;margin:10px 0 14px}
+.routeTip{text-wrap:pretty;background:#fcf1c7;color:#243924;line-height:1.45;padding:10px 14px;border-radius:9px;margin:8px 0;font-size:14px}
+.signGroup{display:grid;align-items:center;grid-template-columns:48px 1fr;gap:12px;padding:10px 0;border-top:1px solid #2b5a5229}
+#guide:not(.reading){width:min(94vw,748px)}
+#guide .signFace{border-radius:50%;width:48px;height:48px;background:#13564a;color:white;padding:0;box-shadow:none}
+#guide .signFace:hover{background:#0e483d}
+#guide #nearestSign{background:#f8e1e6;color:#8b1d36;font-weight:bold;padding:10px 14px;box-shadow:none}
+#signNumbers{font-size:15px;padding:10px 0;border-block:1px solid #6485774d;margin:12px 0}
+#signNumbers summary{cursor:pointer;line-height:30px}
+#signIndex{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:8px;margin-top:12px}
+#signIndex button{margin:auto;width:44px;height:44px;box-shadow:none;font:700 17px Arial;color:white;border-radius:50%;padding:0;background:#b62344}
+.signArrow{font:bold 41px/48px Arial;text-align:center}
+.signRows{display:flex;gap:4px;flex-wrap:wrap}
+.signHeadingLabel{width:100%;font-size:16px}
+.signStrip{font:700 14px/1.25 Arial;padding:6px 9px;border-radius:4px;box-shadow:inset 0 0 0 1px #00262422}
+#guide button.signMap{font-weight:bold;width:100%;background:#13564a;color:white;margin:6px 0 0;min-height:44px}

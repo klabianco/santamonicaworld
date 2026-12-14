@@ -1,6 +1,6 @@
 // Loaded only by zoo-benchmark.html in its own same-origin game frame.
 // Observe completed renders. Capture stills after sampling to avoid readback stalls.
-;(async function({elapsed,report,traverse}){
+;(async function({elapsed,report,traverse,signs}){
  const next=()=>new Promise(resolve=>requestAnimationFrame(resolve))
  const round=n=>Math.round(n*10)/10
  const pct=(arr,q)=>[...arr].sort((a,b)=>a-b)[Math.max(0,Math.ceil(arr.length*q)-1)]
@@ -28,8 +28,26 @@
   ['outback',148.73,-4.18,121.88,-22.97,.01],
   ['habitat',40.94,72.31,48.24,86.14,.064]
  ]
+ if(signs){
+   // Approach numbered junctions along the visitor paths. Named captures
+   // stay separate from the four performance windows above.
+   views.push(['directory',157.63,252.37,147.77,254.9,.01],
+     ['plaza',140.85,258.02,124.7,258.1,.049],
+     ['treetops',127.71,254.96,121.6,252,.14],
+     ['five',134.17,239.74,124.6,227.45,.077],
+     ['six',150.84,127.09,154.35,127.5,.288],
+     ['six-approach',146.8,133.7,154.35,127.5,.087],
+     ['eight',148.73,-4.18,144.75,-3.85,.257],
+     ['eight-approach',155.99,-9.02,144.75,-3.85,.089],
+     ['five-close',129.81,228.32,124.6,227.45,.19],
+     ['timber',122.04,-68,123.35,-76.65,.0],
+     ['center',59.06,162.27,46.2,171.1,.091],
+     ['polar',-341,366,-350.6,370.6,.14])
+ }
  const placeAt=async ([name,x,z,u,v,tilt])=>{
    aim(x,z,u,v);pitch=tilt
+   // Keep camera comparisons at the assigned point even with a nearby peer.
+   spawnCheck=false
    for(let n=0;n<90;n++){await next();if(!pendingTiles.size&&n>2)break}
  }
  // Attribute animation stalls when the browser supports the Long Animation Frames API.
@@ -86,6 +104,61 @@
    // The WebGL back buffer need not be preserved outside a render callback.
    r.render(scene,cam)
    report(pose[0],cv.toDataURL('image/jpeg',.94))
+ }
+ if(signs){
+   // Exercise production input handlers after the timed sample. A numbered
+   // sign is for reading only, even where it is close to a travel pin.
+   const check=(ok,msg)=>{if(!ok)throw Error(msg)}
+   await placeAt(view('six'))
+   lookForSign()
+   check(focusSign?.id===6&&!signHint.hidden,'Missing Front St. prompt')
+   const here=cam.position.clone(),before=yaw
+   document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyF',bubbles:true}))
+   check(guide.open&&signCard.querySelector('.signDisc')?.textContent==='6','F did not read 6')
+   check(signCard.textContent.includes('Outback')&&signCard.textContent.includes('Restrooms'),'Incomplete Front St. sign')
+   signCard.querySelector('.signMap').click()
+   await next()
+   report('numbered-map',atlas.toDataURL('image/jpeg',.94))
+   const pins=mapPins.filter(pin=>pin.post)
+   check(pins.length===18,'Wrong number of map locations')
+   for(const pin of pins){
+     const rect=atlas.getBoundingClientRect()
+     atlas.dispatchEvent(new MouseEvent('click',{clientX:rect.left+(pin.x+480)*rect.width/1000,clientY:rect.top+(pin.z+300)*rect.height/900}))
+     check(signCard.querySelector('.signDisc')?.textContent===String(pin.post.id)&&guide.classList.contains('reading'),'Wrong card at '+pin.post.id)
+     check(guide.scrollWidth<=guide.clientWidth+1,'Card overflow at '+pin.post.id)
+     signCard.querySelector('.signMap').click()
+   }
+   check(here.distanceTo(cam.position)<.001&&before===yaw,'Reading a sign moved the visitor')
+   guide.close()
+   await next()
+   const probes=[['plaza',4],['five-close',5],['six-approach',6],['eight',8],['timber','Africa Rocks'],['treetops','treetops']]
+   for(const [name,id] of probes){
+     await placeAt(view(name))
+     lookForSign()
+     check((focusSign?.id||focusSign?.title||focusSign?.source)===id,'Wrong approach prompt at '+name)
+     const angle=focusSign.arms[0].deg,at=cam.position.clone()
+     signHint.click()
+     const turnButton=signCard.querySelector('.signFace')
+     check(turnButton,'Missing turn control at '+name)
+     turnButton.click()
+     for(let n=0;signTurn!=null&&n<140;n++)await next()
+     check(Math.abs(ZooSigns.relative(angle,yaw))<.02&&cam.position.distanceTo(at)<.01,'Turn displaced visitor or faced wrong way at '+name)
+   }
+   await placeAt(view('six'))
+   const marker=ZooSigns.nearestPost(cam.position.x,cam.position.z)
+   const point=new V(marker.x,H(marker.x,marker.z)+3.95,marker.z).project(cam)
+   tap={x:(point.x+1)*innerWidth/2,y:(1-point.y)*innerHeight/2}
+   tapWalk({clientX:tap.x,clientY:tap.y})
+   check(guide.open&&signCard.querySelector('.signDisc')?.textContent==='6','Tap on disc failed')
+   guide.close()
+   await next()
+   jump(0)
+   await next()
+   tap={x:innerWidth/2,y:innerHeight/2}
+   tapWalk({clientX:tap.x,clientY:tap.y})
+   check(goal&&goal.x<cam.position.x-2,'Tap toward the gate failed')
+   reset()
+   report('verified-signs',{pins:pins.length,turns:probes.length,viewport:[innerWidth,innerHeight]})
  }
  if(traverse){
    report('traversing')

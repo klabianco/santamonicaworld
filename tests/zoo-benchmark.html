@@ -11,7 +11,7 @@ p{margin:0 0 10px}iframe{border:none;display:block;background:#16392d;transform-
 a{color:#aef1d8}pre{white-space:pre-wrap}#view{overflow:hidden}img{width:32%;margin:.3%}
 </style>
 <main>
-<p><b>San Diego Zoo</b> · <span id="progress">Starting</span> · <a href="?">Standalone</a> · <a href="?game&traverse=0">Quick game test</a> · <a href="?game&amp;native">Native viewport</a> · <a href="?game&traverse=1">Full walk at 1×</a> · <a href="?game&traverse=3">Full walk at 3×</a></p>
+<p><b>San Diego Zoo</b> · <span id="progress">Starting</span> · <a href="?">Standalone</a> · <a href="?game&traverse=0">Quick game test</a> · <a href="?game&amp;native">Native viewport</a> · <a href="?game&amp;signs">Signs</a> · <a href="?game&amp;signs&amp;portrait">Portrait</a> · <a href="?game&traverse=1">Full walk at 1×</a> · <a href="?game&traverse=3">Full walk at 3×</a></p>
 <p id="guide">Keep this tab in front. The test walks and turns automatically. Results and images appear below.</p>
 <div id="view"></div><p id="score" aria-live="polite"></p><pre id="report"></pre><div id="photos"></div>
 </main>
@@ -27,7 +27,8 @@ if(pace)document.getElementById('guide').textContent+=' Allow about '+(pace===1?
 const output = document.getElementById('report')
 const view = document.getElementById('view')
 const fit = () => {
-  const w = options.has('native') ? innerWidth : 851, h = options.has('native') ? innerHeight : 393
+  const portrait=options.has('portrait')
+  const w = options.has('native') ? innerWidth : portrait?393:851, h = options.has('native') ? innerHeight : portrait?851:393
   frame.width=w;frame.height=h
   const scale=Math.min(1,view.clientWidth/w)
   frame.style.transform='scale('+scale+')'
@@ -42,6 +43,7 @@ window.zooReport=(name,result)=>{
     score.textContent=(result.traverse?'Gate to giraffes':'Short test')+' · Playable in '+(result.playableMs/1000).toFixed(2)+' s · '+v.fps+' FPS average · '+v.timeAt30Pct+'% of time at 30 FPS or better · '+v.maxMs+' ms longest frame'
     output.textContent=JSON.stringify(result,null,2)
   }
+  if(name==='verified-signs')score.textContent+=' · '+result.pins+' map locations and '+result.turns+' turns checked'
   if(name==='failed')output.textContent=String(result)
   if(typeof result==='string'&&result.startsWith('data:image/jpeg')){
     let a=document.createElement('a'),img=new Image()
@@ -61,8 +63,8 @@ const tick=setInterval(()=>{
   }
   clearInterval(tick)
   const script=doc.createElement('script')
-  script.src='../tests/zoo-probe.js?v=6'
-  doc.defaultView.bench={elapsed:()=>performance.now()-started,report:zooReport,traverse:pace}
+  script.src='../tests/zoo-probe.js?v=13'
+  doc.defaultView.bench={elapsed:()=>performance.now()-started,report:zooReport,traverse:pace,signs:options.has('signs')}
   doc.head.append(script)
 },20)
 </script>

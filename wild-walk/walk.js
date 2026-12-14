@@ -136,6 +136,7 @@ onkeydown=e=>{
  if(e.code==='Escape' && gameHost && !guide.open){e.preventDefault();gameHost.leave();return}
  if(e.code==='KeyM'){guide.open?guide.close():mapBtn.click();return}
  if(guide.open)return
+ if(e.code==='KeyF'&&focusSign){e.preventDefault();showSign(focusSign);return}
  if(e.code==='KeyE' && (skyRide || nearSkyfari())){e.preventDefault();toggleSkyfari();return}
  if(e.code==='KeyJ' && gameHost && !skyRide){gameHost.jumpKey();return}
  if(e.code==='Space')e.preventDefault()
@@ -146,8 +147,9 @@ onkeydown=e=>{
 onkeyup=e=>delete keys[e.code];onblur=()=>{keys={};reset()}
 let cv=lookSurface, goal=null, chaseDistance=4
 const pointers=new Map()
-let tap=null,turnDrag=false,manualUntil=0
+let tap=null,turnDrag=false,manualUntil=0,signTurn=null
 function centerView(){
+ signTurn=null
  walker.turnTarget=null
  yaw=-walker.ang-pi/2
  pitch=-.09;chaseDistance=4;manualUntil=0
@@ -158,6 +160,10 @@ function tapWalk(e){
  if(!data || !tap || Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>7)return
  const ray=new T.Raycaster()
  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
+ ray.far=19
+ const sign=ray.intersectObjects(ZooSigns.meshes,false)[0]?.object.userData.sign
+ if(sign&&!skyRide&&canReadSign(sign,cam.position)){showSign(sign);return}
+ if(skyRide)return
  const point=new V()
  for(let d=.2;d<55;d+=.2){
    ray.ray.at(d,point)
@@ -166,16 +172,24 @@ function tapWalk(e){
      return
    }
  }
+ // At the gate the camera looks a little above horizontal. A tap on the
+ // distant path can miss the ground entirely. In that narrow band, take
+ // a short walk in the tapped direction. Normal collisions still apply.
+ const v=ray.ray.direction
+ if(v.y>=-.05&&v.y<.205&&e.clientY>=innerHeight*.42){
+   goal={x:cam.position.x+v.x*10,z:cam.position.z+v.z*10,stuck:0}
+ }
 }
 function zoomBy(scale){
  if(chase)chaseDistance=Math.min(7,Math.max(2.8,chaseDistance*scale))
 }
 cv.onwheel=e=>{if(gameHost){e.preventDefault();zoomBy(Math.exp(e.deltaY*.001))}}
 cv.onpointerdown=e=>{
+ signTurn=null
  drag=e.pointerId;px=e.clientX;py=e.clientY;cv.setPointerCapture(drag)
  pointers.set(drag,[px,py])
  turnDrag=gameHost && chase && pointers.size===1 && EarthMotion.onAvatar(cam,gameHost.model.position,px,py,innerWidth,innerHeight)
- tap=gameHost && pointers.size===1?{x:px,y:py}:null
+ tap=pointers.size===1?{x:px,y:py}:null
 }
 cv.onpointermove=e=>{
  if(!pointers.has(e.pointerId))return
@@ -209,7 +223,7 @@ cv.onlostpointercapture=e=>{
 }
 pad.onpointerdown=e=>{joy=e.pointerId;pad.setPointerCapture(joy);pad.onpointermove(e)}
 pad.onpointermove=e=>{if(e.pointerId!==joy)return;let b=pad.getBoundingClientRect(),x=e.clientX-b.left-56,y=e.clientY-b.top-56,l=Math.max(34,Math.hypot(x,y));dx=x/l;dy=-y/l;stick.style.transform='translate('+dx*34+'px,'+(-dy*34)+'px)'}
-function reset(){pointers.clear();goal=tap=null;joy=drag=null;dx=dy=0;stick.style.transform=''}
+function reset(){signTurn=null;pointers.clear();goal=tap=null;joy=drag=null;dx=dy=0;stick.style.transform=''}
 pad.onlostpointercapture=()=>{joy=null;dx=dy=0;stick.style.transform=""}
 const mapImage=new Image(),surface=new Image(),cpu=!r.isWebGLRenderer
 mapImage.fetchPriority='low'
@@ -258,9 +272,9 @@ function perimeter(p,bottom,top){
  }
 }
 function trailSurface(x,z,h){
- const n=nearest(x,z,h)
+ const n=nearest(x,z,h,null,true)
  const plaza=(x>164&&x<224&&z>169&&z<284&&(inside(x,z,data.forecourt)||inside(x,z,data.plaza[1])))||
-   (x>110&&x<155&&z>235&&z<295&&inside(x,z,data.plaza[2])&&!inside(x,z,data.water[4][0]))
+   (x>110&&x<180&&z>235&&z<329&&inside(x,z,data.plaza[2])&&!inside(x,z,data.water[4][0]))
  if((x>165&&x<187&&z>210&&z<270&&outerBooths.some(p=>inside(x,z,p)))||Math.hypot(x-214.7,z-246.6)<1.15||inside(x,z,data.garden))return null
  if(!plaza){
    const f=Math.min(1,Math.max(0,n.s.width/2-.32)/(n.d||1))
@@ -415,15 +429,18 @@ function inside(x,z,p){
  return v}
 // Reject distant segments before projection and interpolation. A segment's
 // endpoint bounding box provides a conservative lower bound for every score.
-function nearest(x,z,y,preferred){
+function nearest(x,z,y,preferred,walking=false){
  let best=Infinity,hit
  for(let s of segments){
- if(x<s.minX-best||x>s.maxX+best||z<s.minZ-best||z>s.maxZ+best)continue
+ // At a fork, compare distance to the usable edge of each path. A narrower
+ // spur may have a closer centreline yet push the walker off a wide trail.
+ const radius=walking?Math.max(0,s.width/2-.32):0,reach=best+radius
+ if(x<s.minX-reach||x>s.maxX+reach||z<s.minZ-reach||z>s.maxZ+reach)continue
  let f=Math.min(1,Math.max(0,((x-s.x)*s.a+(z-s.z)*s.b)/(s.l*s.l))),X=s.x+f*s.a,Z=s.z+f*s.b,d=Math.hypot(X-x,Z-z)
- if(d>=best)continue
+ if(d>reach)continue
  let Y=s.bridge?Math.max(H(X,Z),s.y0+(s.y1-s.y0)*f+.1):H(X,Z)
- let score=d+(y==null?0:Math.max(0,Math.abs(Y-y)-.28)*1.8)+(preferred&&s.name!==preferred?8:0)
- if(score<best){best=score;hit={s,X,Y,Z,d}}}
+ let score=Math.max(0,d-radius)+(y==null?0:Math.max(0,Math.abs(Y-y)-.28)*1.8)+(preferred&&s.name!==preferred?8:0)
+ if(score<best||score===best&&d<hit.d){best=score;hit={s,X,Y,Z,d}}}
  return hit}
 let spawnCheck=false
 function separateSpawn(){
@@ -441,6 +458,7 @@ function separateSpawn(){
 }
 function aim(x,z,X,Z,pref){
  if(skyRide){skyRide=null;if(window.SKYFARI)SKYFARI.cabin.visible=false;if(gameHost)gameHost.model.visible=chase}
+ signTurn=null
  walker.jumps=walker.jumpV=walker.jumpY=0
  spawnCheck=!!gameHost
  goal=null;walker.vx=walker.vy=0
@@ -461,10 +479,144 @@ function paint(el,zoom){
  for(let [n,w,b,p] of data.paths){c.lineWidth=zoom?1.65:2.6;c.strokeStyle=b?'#ffb447':'#fff6d8';line(c,p)}
  if(data.tram?.length>1){c.save();c.strokeStyle='#38bdf8';c.lineWidth=zoom?2.2:3.6;c.setLineDash([10,7]);line(c,data.tram.map(([tx,tz])=>[tx,tz]));c.restore()}
  if(!zoom)UrbanJungle.map(c,giraffeWalkRoute)
- if(!zoom){data.stops.forEach(([name,[u,v]],i)=>{c.fillStyle='#10392f';c.beginPath();c.arc(u,v,16,0,tau);c.fill();c.strokeStyle='white';c.lineWidth=2;c.stroke();c.fillStyle='white';c.textAlign='center';c.font='bold 20px Arial';c.fillText(i+1,u,v+7)})}
+ paintSigns(c,zoom)
  c.save();c.translate(x,z);c.rotate(-yaw);if(zoom)c.scale(.55,.55);c.fillStyle='#ff713f';c.strokeStyle='white';c.lineWidth=3;c.beginPath();c.moveTo(0,-22);c.lineTo(-12,13);c.lineTo(0,8);c.lineTo(12,13);c.closePath();c.fill();c.stroke();c.restore();c.restore()
  if(!zoom){c.fillStyle='white';c.font='bold 22px Arial';c.fillText('↑ N',28,42);c.fillText('100 m',30,851);c.fillRect(30,860,100,5)}}
+// The numbered red locations on the zoo's map are junctions. The game's
+// quick-travel stops remain separate and can still be selected by name.
+const mapPins=[]
+function paintSigns(c,zoom){
+ if(zoom)return
+ mapPins.length=0
+ const offsets={1:[26,4],2:[30,-1],3:[-13,13],4:[-19,2],5:[39,-16],6:[38,-4],
+   8:[45,23],9:[29,5],10:[25,-3],11:[13,25],13:[26,17],14:[31,10],15:[10,22],
+   16:[-6,26],17:[-35,0],18:[-2,-42],19:[-34,-11],20:[-16,-38]}
+ const pins=ZooSigns.posts.filter(s=>s.id).map(post=>{
+   const [dx,dz]=offsets[post.id]
+   return {x:post.x+dx,z:post.z+dz,post}
+ })
+ c.save()
+ for(const {x,z,post} of pins){
+   c.strokeStyle='#fff9ec';c.lineWidth=3
+   line(c,[[x,z],[post.x,post.z]])
+ }
+ // Name a few widely separated landmarks, keeping the trails visible.
+ c.textAlign='center';c.textBaseline='middle'
+ const names={0:'Entrance',3:'Panda Ridge',4:'Giraffes',5:'Elephants',6:'Polar bears',8:'Tigers',9:'Koalas'}
+ const shifts={0:[125,0],3:[90,0],4:[-6,26],5:[-77,0],6:[-47,-40],8:[51,10],9:[-59,-10]}
+ data.stops.forEach(([title,[x,z]],i)=>{
+   c.fillStyle='#174d40';c.strokeStyle='#fffdf0';c.lineWidth=3
+   c.beginPath();c.arc(x,z,9,0,tau);c.fill();c.stroke()
+   mapPins.push({x,z,i,r:15})
+   if(!names[i])return
+   const [dx,dz]=shifts[i],u=x+dx,v=z+dz
+   c.font='bold 21px Arial'
+   const w=c.measureText(names[i]).width+19
+   c.fillStyle='#123b32';c.beginPath();c.roundRect(u-w/2,v-16,w,32,8);c.fill()
+   c.fillStyle='#fffefa';c.fillText(names[i],u,v+1)
+   mapPins.push({x:u,z:v,i,w})
+ })
+ for(const pin of pins){
+   const {x,z,post}=pin
+   c.fillStyle='#be2245';c.strokeStyle='#fffdf3';c.lineWidth=3
+   c.beginPath();c.arc(x,z,19,0,tau);c.fill();c.stroke()
+   c.fillStyle='white';c.font='bold 23px Arial';c.fillText(post.id,x,z+1)
+   mapPins.push({...pin,r:22})
+ }
+ c.restore()
+}
+let focusSign=null
+const signHint=document.getElementById('readSign')
+const signCard=document.getElementById('signCard')
+// Check both the tap and the keyboard prompt against the same barriers.
+function canReadSign(p,pos){
+ const x=p.x-pos.x,z=p.z-pos.z,d=Math.hypot(x,z)
+ if(d>18||Math.abs(H(p.x,p.z)-roadHeight)>3)return false
+ const at=H(p.x,p.z)+(p===ZooSigns.directory||p.title?1.27:2.67)
+ for(let l=.6;l<d-.4;l+=.52){
+   const t=l/d,u=pos.x+x*t,v=pos.z+z*t,h=pos.y+(at-pos.y)*t
+   if(H(u,v)>h)return false
+   const pt={x:u,y:v,h,rad:.04,vx:0,vy:0,hits:0}
+   EarthMotion.contacts(pt,trailSolids)
+   if(pt.hits)return false
+ }
+ return true
+}
+function lookForSign(){
+ focusSign=null
+ if(!guide.open&&!gameHost?.menuOpen&&!skyRide){
+   let best=Infinity
+   const pos=cam.position
+   for(const p of ZooSigns.readable){
+     const x=p.x-pos.x,z=p.z-pos.z,d=Math.hypot(x,z)
+     if(d>18)continue
+     const dot=(-x*S(yaw)-z*C(yaw))/(d||1)
+     if(dot<(d<3?.28:.76))continue
+     const score=d*(1.78-dot)
+     if(score<best&&canReadSign(p,pos)){best=score;focusSign=p}
+   }
+ }
+ signHint.hidden=!focusSign
+ if(focusSign){
+   const name=focusSign===ZooSigns.directory?'Zoo map':focusSign.id?'Read sign '+focusSign.id:focusSign.title||'Treetops Way'
+   if(signHint.firstChild.nodeValue!==name)signHint.firstChild.nodeValue=name
+ }
+}
+function showSign(p,fromMap=false){
+ if(!p||p===ZooSigns.directory){mapBtn.click();return}
+ keys={};reset()
+ signCard.replaceChildren()
+ const element=(tag,text,className,root=signCard)=>{
+   const n=document.createElement(tag);n.textContent=text;n.className=className;root.append(n);return n
+ }
+ const top=element('h2','','signHeading')
+ if(p.id)element('span',p.id,'signDisc',top)
+ element('span',p.id?'Map location '+p.id:p.title||'Treetops Way','',top)
+ element('p',fromMap?'Bearings on the north-up map':'Tap an arrow to turn in place.','signNote')
+ const dirs=['North','Northeast','East','Southeast','South','Southwest','West','Northwest']
+ for(const {deg,street,labels} of p.arms){
+   const relative=ZooSigns.relative(deg,fromMap?0:yaw)
+   const section=element('div','','signGroup')
+   const control=fromMap?section:element('button','','signFace',section)
+   if(!fromMap){
+     control.setAttribute('aria-label','Face '+labels.join(', '))
+     control.onclick=()=>{
+       walker.vx=walker.vy=0
+       walker.turnTarget=null
+       signTurn=-deg*pi/180
+       guide.close()
+     }
+   }
+   const arrow=element('span','↑','signArrow',control)
+   arrow.style.transform='rotate('+relative+'deg)'
+   const rows=element('div','','signRows',section)
+   const label=fromMap?dirs[Math.round(deg/45)%8]:['Ahead','Bear right','Right','Back right','Behind','Back left','Left','Bear left'][(Math.round(relative/45)+8)%8]
+   element('b',label,'signHeadingLabel',rows)
+   for(const s of street?[street,...labels]:labels){
+     const chip=element('span',s,'signStrip',rows)
+     const bg=ZooSigns.ink(s,s===street,p.id)
+     chip.style.background=bg;chip.style.color=ZooSigns.light(bg)?'#162433':'white'
+   }
+ }
+ const tip=UrbanJungle.signTip(p.id)
+ if(tip)element('p','Giraffe walk · '+tip,'routeTip')
+ let note='Based on 2026 walking footage.'
+ if(p.source==='map')note='Directions reconstructed from the zoo map.'
+ if(p.source==='sandwich')note='2026 footage. The partially hidden Outback label is inferred.'
+ if(['archive','center','polar'].includes(p.source))note='Based on an older photograph. Signs may have changed.'
+ element('p',note+' Placement estimated.','signNote')
+ element('button',fromMap?'Back to map':'Open zoo map','signMap').onclick=()=>mapBtn.click()
+ guide.classList.add('reading')
+ if(!guide.open){gameHost?.guide(true);guide.showModal()}
+ guide.scrollTop=0
+ signHint.hidden=true
+ document.getElementById('close').focus({preventScroll:true})
+}
+signHint.onclick=()=>showSign(focusSign)
+
+
 function updateUI(){
+ lookForSign()
  let p=cam.position,near=Infinity,k=0
  data.stops.forEach(([name,[x,z]],i)=>{let d=Math.hypot(x-p.x,z-p.z);if(d<near){near=d;k=i}})
  if(near<6 && !skyRide)id=k
@@ -493,19 +645,54 @@ function updateUI(){
  if(!gameHost)paint(mini,true)}
 mapBtn.onclick=mini.onclick=()=>{
  keys={};reset()
+ guide.classList.remove('reading')
+ signHint.hidden=true
  if(gameHost){
    const summary=document.getElementById('trailSummary')
    summary.textContent=walked.toFixed(1)+' m walked · Approx. elevation '+Math.round(roadHeight)+' m'+(nearby?' · '+nearby+' nearby':'')
    summary.hidden=false
    gameHost.guide(true)
  }
+ const listPosts=document.getElementById('signIndex')
+ if(!listPosts.childElementCount){
+   for(const p of ZooSigns.posts){
+     if(!p.id)continue
+     const btn=document.createElement('button')
+     btn.textContent=String(p.id)
+     btn.setAttribute('aria-label','Map location '+p.id)
+     btn.onclick=()=>showSign(p,true)
+     listPosts.append(btn)
+   }
+ }
+ const closest=skyRide?null:ZooSigns.nearestPost(cam.position.x,cam.position.z,40)
+ const nearestBtn=document.getElementById('nearestSign')
+ nearestBtn.hidden=!closest
+ if(closest){
+   nearestBtn.textContent='Read nearby sign '+closest.id+' · ~'+Math.round(Math.hypot(closest.x-cam.position.x,closest.z-cam.position.z))+' m away'
+   nearestBtn.onclick=()=>showSign(closest,true)
+ }
  document.getElementById('walkCue').textContent=skyRide?'':UrbanJungle.cue(giraffeWalkRoute,cam.position.x,cam.position.z)
- paint(atlas,false);guide.showModal()
+ paint(atlas,false)
+ if(!guide.open)guide.showModal()
+ guide.scrollTop=0
 }
-guide.onclose=()=>gameHost?.guide(false)
+guide.onclose=()=>{
+ guide.classList.remove('reading')
+ gameHost?.guide(false)
+}
 atlas.onclick=e=>{let b=atlas.getBoundingClientRect(),x=(e.clientX-b.left)*1000/b.width-480,z=(e.clientY-b.top)*900/b.height-300
- let i=-1,best=18;data.stops.forEach(([n,[u,v]],j)=>{let d=Math.hypot(u-x,v-z);if(d<best){best=d;i=j}})
- if(i>=0)return jump(i)
+ // Preserve direct taps on green stops. On small displays, give red
+ // numbers extra room before treating a near miss as a trail teleport.
+ let closePost=null,tolerance=Math.min(36,15000/b.width)
+ for(let k=mapPins.length-1;k>=0;k--){
+   const pin=mapPins[k]
+   const gap=Math.hypot(pin.x-x,pin.z-z)
+   if(pin.w?Math.abs(pin.x-x)<=pin.w/2&&Math.abs(pin.z-z)<=16:gap<=pin.r){
+     return pin.post?showSign(pin.post,true):jump(pin.i)
+   }
+   if(pin.post&&gap<tolerance){closePost=pin.post;tolerance=gap}
+ }
+ if(closePost)return showSign(closePost,true)
  let {s,X,Z}=nearest(x,z);aim(X,Z,X+s.a,Z+s.b)}
 next.onclick=()=>jump((id+1)%data.stops.length)
 speed.onclick=()=>{walker.vx=walker.vy=0;mult=mult===1?3:mult===3?8:1;speed.textContent=mult+'×'}
@@ -615,10 +802,21 @@ function frame(ms){
  const k=c=>keys[c]||0
  const turn=(k('ArrowRight')||gameHost&&k('KeyD')?1:0)-(k('ArrowLeft')||gameHost&&k('KeyA')?1:0)
  if(turn){yaw-=turn*2.25*dt;goal=null}
+ // A sign turns the view once without taking a step. Manual steering
+ // wins immediately, including a drag or new tap during the turn.
+ if(turn||goal||gameHost?.stick.x||gameHost?.stick.y||dx||dy)signTurn=null
  let F=(gameHost?.stick.y??dy)+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown'),D=gameHost?gameHost.stick.x:dx+k('KeyD')-k('KeyA')
  if(Math.hypot(F,D)<.15)F=D=0
  if(!F&&!D&&!goal&&gameHost?.runForward)F=1
- if(F||D)goal=null
+ if(F||D){goal=null;signTurn=null}
+ if(signTurn!=null){
+   const delta=Math.atan2(S(signTurn-yaw),C(signTurn-yaw))
+   const limit=dt*3.3
+   yaw+=Math.max(-limit,Math.min(limit,delta))
+   pitch+=(-.045-pitch)*(1-Math.exp(-dt*10))
+   if(chase)walker.turnTarget=-signTurn-pi/2
+   if(Math.abs(delta)<=limit){signTurn=null;pitch=-.045}
+ }
  if(F||D||goal)spawnCheck=false
  else separateSpawn()
  const running=gameHost?.running||k('Space')
@@ -697,7 +895,7 @@ async function init(){
  walkNote.textContent='Giraffes · Yellow route · ~'+Math.round(length)+' m · '+Math.ceil(length/84)+' min at 1×'
  let shaded=groundShade();tex=new T.Texture(shaded);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;tex.anisotropy=4
  if(cpu){let c=document.createElement('canvas');c.width=3000;c.height=2700;let ctx=c.getContext('2d');ctx.drawImage(shaded,0,0);colors=new Uint32Array(ctx.getImageData(0,0,3000,2700).data.buffer)}
- pathways();exhibitDetails();makeFoliage()
+ pathways();exhibitDetails();makeFoliage();ZooSigns.build()
  source.textContent='Vegetation and roof heights are estimates from 2014 San Diego County lidar and aerial imagery. Changes since acquisition, including new construction, may be missing.'
  for(let x=-480;x<520;x+=40)for(let z=-300;z<600;z+=40)tile(x,z)
  for(let a of data.trees)if(!(a[0]>=169&&a[0]<=179&&a[1]>=230&&a[1]<=260)&&Math.hypot(a[0]-192.1,a[1]-371.1)>=4.5)tile(a[0],a[1]).objects.push(()=>grove(a))
@@ -719,7 +917,7 @@ async function init(){
  data.stops.forEach(([name,[u,v],[x,z]],i)=>{
  let eM=Math.round(H(u,v)),diff=eM-entryElev
  let badge=i>=16?`${eM} m · 🚡 Tram`:diff===0?`${eM} m`:`${eM} m (${diff>0?'+':''}${diff} m)`
- let btn=document.createElement('button');btn.innerHTML=`${i+1}&nbsp;&nbsp;${name}<span>${badge}</span>`;btn.onclick=()=>jump(i);list.append(btn)
+ let btn=document.createElement('button');btn.innerHTML=`${name}<span>${badge}</span>`;btn.onclick=()=>jump(i);list.append(btn)
  let kind=({3:4,4:0,5:2,6:3,7:1,8:6,13:7,14:5})[i]
  if(kind!=null){
   let ax=i===4?45.6:i===8?8.75:i===13?-5.4:x,az=i===4?81.3:i===8?388.4:i===13?304.8:z

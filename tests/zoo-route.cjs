@@ -9,12 +9,12 @@ function part(a,b) {
  return walk.slice(from,to)
 }
 const context={data:JSON.parse(read('wild-walk/map.json')),heights:new Uint16Array(read('wild-walk/ground.bin').buffer.slice(0)),console:{warn(){},log:console.log},assert}
-const program=['js/earth-motion.js',...['three','letters','urban','landmarks','entry','grounds','visuals'].map(s=>'wild-walk/'+s+'.js')].map(f=>read(f).toString())
+const program=['js/earth-motion.js',...['three','letters','urban','wayfinding','landmarks','entry','grounds','visuals'].map(s=>'wild-walk/'+s+'.js')].map(f=>read(f).toString())
 program.push(`const T=THREE,V=T.Vector3,scene=new T.Scene(),pi=Math.PI,tau=2*pi,C=Math.cos,S=Math.sin,cpu=true
 const segments=[],tiles=new Map(),r={shadowMap:{}},gameHost=null
 const giraffeWalkRoute=UrbanJungle.connect(data)
 `,part('let seed=','function animal('),part('function H(','function terrain('),part('function block(','const pendingTiles'),part('function pathways(','let spawnCheck='),
-`pathways();exhibitDetails();visitorGardens()`,part(' for(const [x,z,h] of data.trees){',' for(let [i,a] of data.blocks.entries())'),
+`pathways();exhibitDetails();visitorGardens();ZooSigns.build();indexBooths()`,part(' for(const [x,z,h] of data.trees){',' for(let [i,a] of data.blocks.entries())'),
 `for(const [i,building] of data.blocks.entries()){
  if(!data.booths.some(p=>p[0][0]===building[0][0][0]&&p[0][1]===building[0][0][1]))structure(i,building)
 }
@@ -23,6 +23,30 @@ const {line:route,length}=giraffeWalkRoute
 assert.equal(data.stops.length,18)
 assert.ok(Math.abs(length-541.51)<.02)
 assert.equal(data.paths.length,206)
+// Official map numbering is sparse and separate from the quick-travel menu.
+const markers=ZooSigns.posts.filter(p=>p.id)
+assert.equal(markers.map(p=>p.id).join(','),'1,2,3,4,5,6,8,9,10,11,13,14,15,16,17,18,19,20')
+for(const p of markers){
+ assert.equal(ZooSigns.nearestPost(p.x,p.z),p)
+ assert.ok(nearest(p.x,p.z).d<10,'Map location far from any visitor path '+p.id)
+ for(const a of p.arms){
+   assert.ok(a.labels.length&&a.deg>=0&&a.deg<360)
+   assert.ok(Math.abs(ZooSigns.relative(a.deg,-a.deg*pi/180))<.001,'Forward arrow')
+ }
+}
+assert.equal(ZooSigns.relative(90,0),90)
+assert.equal(ZooSigns.relative(90,pi),-90)
+assert.equal(ZooSigns.relative(5,-355*pi/180),10)
+assert.equal(ZooSigns.nearestPost(150.84,127.09).arms[0].labels.join('/'),'Outback/Sydney’s Grille/Africa Rocks')
+assert.equal(ZooSigns.nearestPost(148.73,-4.18).id,8)
+assert.equal(ZooSigns.nearestPost(129.81,228.32).id,5)
+assert.ok(ZooSigns.nearestPost(129.81,228.32).arms[0].labels.includes('Rondavel Room'))
+// At these junctions the closest centerline belongs to a narrower spur.
+// A point inside the wide branch should not slide sideways into the spur.
+for(const [x,z] of [[87,39.5],[91,4.5],[96,6.5],[127.5,218],[130,174],[131.5,202.5],[142,-8],[149.5,123],[153.5,250]]){
+ const h=H(x,z),foot=trailSurface(x,z,h)
+ assert.ok(foot&&Math.hypot(foot.x-x,foot.z-z)<.001,'Unwanted deflection at '+[x,z])
+}
 // Verify that a new visitor holding forward clears the scanner without
 // needing the waypoint steering used for the rest of the route.
 const [sx,sz]=route[0], [gx,gz]=data.stops[0][2]
@@ -79,7 +103,9 @@ function walkRoute(points){
 }
 const cue=(x,z)=>UrbanJungle.cue(giraffeWalkRoute,x,z)
 assert.match(cue(...route[0]),/542 m left/)
-assert.match(cue(...route[45]),/Sydney/)
+assert.match(cue(...route[5]),/Urban Jungle at 5/)
+assert.match(cue(...route[25]),/At 6/)
+assert.match(cue(...route[45]),/At 8.*Sydney/)
 assert.match(cue(...route.at(-1)),/reached/)
 assert.match(cue(...data.stops[3][1]),/yellow line/)
 walkRoute(route)

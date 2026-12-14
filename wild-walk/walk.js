@@ -337,7 +337,7 @@ const pendingTiles = new Set()
 function buildTile(t){
  seed=17001+(t.x+480)*1000+t.z
  terrain(t)
- for(let obj of t.objects)obj()
+ tileActors=t.actors=[];for(let obj of t.objects)obj();tileActors=null
  if(parts.length){bake(scene);t.mesh=scene.children.at(-1)}
  r.shadowMap.needsUpdate=true
 }
@@ -377,7 +377,7 @@ function refresh(){
  visibleTrees(p);sun.target.position.copy(p);sun.position.copy(p).add(lightVector);r.shadowMap.needsUpdate=true}
  for(let t of tiles.values()){
  let d=Math.hypot(p.x-t.x-20,p.z-t.z-20)
- if(d>211&&t.ground){for(let m of [t.ground,t.mesh])if(m){scene.remove(m);m.geometry.dispose();m.material.dispose()}t.ground=t.mesh=null}
+ if(d>211&&t.ground){if(t.actors){dropActors(t.actors);t.actors=null}for(let m of [t.ground,t.mesh])if(m){scene.remove(m);m.geometry.dispose();m.material.dispose()}t.ground=t.mesh=null}
  if(d<(cpu?94:166)&&!t.ground){
    if(d<65)buildTile(t)
    else pendingTiles.add(t)
@@ -927,6 +927,7 @@ async function init(){
  streetArchitecture()
  for(let [i,a] of data.blocks.entries())if(!data.booths.some(p=>p[0][0]===a[0][0][0]&&p[0][1]===a[0][0][1]))tile(...a[0][0]).objects.push(()=>structure(i,a))
  for(const [x,z,f] of AREA_HOOKS)tile(x,z).objects.push(f)
+ moving.push(t=>lifeTick(t,cam))
  waterAndFences()
  skyfari()
  entryElev=Math.round(H(...data.stops[0][1]))

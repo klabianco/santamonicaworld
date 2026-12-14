@@ -63,3 +63,45 @@ function koala(p,x,y,z,i){
  B(h,nose,0,-.03,.17,.055,.075,.05)
  for(const s of [-1,1]){L(k,fur,[s*.18,.3,.08],[s*.08,.18,.3],.07);L(k,fur,[s*.15,.02,.05],[s*.08,-.08,.27],.08)}
 }
+
+// Elephant Odyssey's elephant yard (opened 2009), from the Zoo's opening photo: "utilitrees" (a tall column under a
+// round spoked steel shade canopy with a planter on top, for shade, heat and enrichment), big tan boulders, log piles,
+// a pale fallen trunk and a sand beach into the pool. Guesses: how many of each and where, sizes, the third elephant.
+// Open yards with no trees in them (the elephant yard is bare dirt and sand in the photos).
+function clearOfTrees(x,z){return z>-25&&z<150&&x<-150&&inside(x,z,data.rails[0][1])}
+function elephantOdyssey(){
+ const yard=data.rails[0][1],pool=data.water[6]
+ const ok=(x,z)=>inside(x,z,yard)&&!inside(x,z,pool[0])
+ const stone='#a99d8c',steel='#c9c7bf',steelDark='#8f8e88',rock=['#cdb08a','#c3a57f','#d6bb96']
+ for(const [x,z] of [[-190,62],[-178,101]]){
+   if(!ok(x,z))continue
+   const y=H(x,z),g=group(scene,x,y,z)
+   add(g,new T.CylinderGeometry(.75,.9,6.6,14),stone,0,3.3,0,1,1,1)
+   add(g,new T.CylinderGeometry(1.35,.8,.7,14),steelDark,0,6.75,0,1,1,1)
+   add(g,new T.CylinderGeometry(2.9,2.9,.12,28),steel,0,5.6,0,1,1,1)
+   add(g,new T.CylinderGeometry(4.7,4.7,.1,32),steel,0,7.35,0,1,1,1)
+   add(g,new T.CylinderGeometry(4.75,4.75,.32,32,1,true),steelDark,0,7.3,0,1,1,1)
+   for(let k=0;k<14;k++){const a=k*Math.PI*2/14;L(g,steelDark,[Math.sin(a)*1.2,7.05,Math.cos(a)*1.2],[Math.sin(a)*4.6,7.25,Math.cos(a)*4.6],.07)}
+   add(g,new T.CylinderGeometry(.9,.75,.6,12),stone,0,7.7,0,1,1,1);B(g,'#5f7f45',0,8.15,0,.85,.5,.85)
+   EarthMotion.addPackSolid(trailSolids,x,z,.9,y-.5,y+6.6)
+ }
+ // boulders
+ for(const [x,z,s,a] of [[-200,70,1.6,.3],[-206,52,1.3,1.2],[-182,117,1.8,2],[-171,111,1.2,.7],[-195,104,1.1,2.6],[-188,40,1.5,1.9],[-175,72,1.25,.4]]){
+   if(!ok(x,z))continue
+   const y=H(x,z),g=group(scene,x,y,z,a)
+   B(g,rock[0],0,.55*s,0,1.5*s,.95*s,1.1*s,round);B(g,rock[1],.9*s,.4*s,.3*s,.9*s,.7*s,.8*s,round);B(g,rock[2],-.7*s,.3*s,-.4*s,.7*s,.5*s,.65*s,round)
+   EarthMotion.addPackSolid(trailSolids,x,z,1.4*s,y-.5,y+1.4*s)
+ }
+ // log piles and a pale fallen trunk with two stub branches
+ for(const [x,z,a] of [[-196,92,.4],[-181,50,1.9]]){
+   if(!ok(x,z))continue
+   const y=H(x,z),g=group(scene,x,y,z,a)
+   for(let k=0;k<7;k++){const row=k<4?0:k<6?1:2,off=(k-(row===0?1.5:row===1?4.5:6))*.42;L(g,k%2?'#6e5236':'#7d5d3d',[off,.22+row*.36,-1.3],[off+.1,.22+row*.36,1.3],.2)}
+ }
+ { const [x,z,u,v]=[-172,58,-181,47];if(ok(x,z)&&ok(u,v)){const y=H(x,z),w=H(u,v);L(scene,'#d9d2c2',[x,y+.35,z],[u,w+.3,v],.32);L(scene,'#d0c8b7',[x-2.6,y+.4,z-3.1],[x-3.6,y+2.2,z-2.4],.13);L(scene,'#d0c8b7',[x-5.5,y+.4,z-6.6],[x-6.8,y+.9,z-8.4],.11)} }
+ // a sand beach where the yard meets the pool
+ const beach=new T.Shape([[-201,119],[-183,118],[-170,124],[-174,130],[-186,128],[-200,126]].map(([x,z])=>new T.Vector2(x,-z))),bg=new T.ShapeGeometry(beach)
+ bg.rotateX(-Math.PI/2);add(scene,bg,'#d8c49d',0,pool[1]+.06,0,1,1,1)
+ // a third elephant wading in the pool
+ { const x=-191,z=131.5;if(inside(x,z,pool[0])){const g=group(scene,0,pool[1]-1.05,0);animal(g,2,x,z,.95,2.2)} }
+}

@@ -898,9 +898,9 @@ async function init(){
  pathways();exhibitDetails();makeFoliage();ZooSigns.build()
  source.textContent='Vegetation and roof heights are estimates from 2014 San Diego County lidar and aerial imagery. Changes since acquisition, including new construction, may be missing.'
  for(let x=-480;x<520;x+=40)for(let z=-300;z<600;z+=40)tile(x,z)
- for(let a of data.trees)if(!(a[0]>=169&&a[0]<=179&&a[1]>=230&&a[1]<=260)&&Math.hypot(a[0]-192.1,a[1]-371.1)>=4.5)tile(a[0],a[1]).objects.push(()=>grove(a))
+ for(let a of data.trees)if(!clearOfTrees(a[0],a[1])&&!(a[0]>=169&&a[0]<=179&&a[1]>=230&&a[1]<=260)&&Math.hypot(a[0]-192.1,a[1]-371.1)>=4.5)tile(a[0],a[1]).objects.push(()=>grove(a))
  for(const [x,z,h] of data.trees){
-   if((x>=169&&x<=179&&z>=230&&z<=260)||Math.hypot(x-192.1,z-371.1)<4.5)continue
+   if(clearOfTrees(x,z)||(x>=169&&x<=179&&z>=230&&z<=260)||Math.hypot(x-192.1,z-371.1)<4.5)continue
    const y=H(x,z)
    EarthMotion.addPackSolid(trailSolids,x,z,Math.min(.39,h*.018),y,y+h*.78)
  }

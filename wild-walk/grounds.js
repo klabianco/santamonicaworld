@@ -2,6 +2,7 @@ function structure(i,a){
  if([4,9,10,36,44,50].includes(i))return
  if(i===0)return reptileHouse(a)
  if(i===35)return koalaCenter(a)
+ if(i===19)elephantOdyssey()
  let [p,y,c]=a
  let cut=data.openings.find(o=>o[0]===i)
  if(cut){

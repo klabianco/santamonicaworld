@@ -476,3 +476,46 @@ function parkerAviary([p]){
  for(const [x,z] of [[-6,262],[-12,256],[-4,270]]){if(!inside(x,z,p))continue;const y=H(x,z)+3.2,gg=group(scene,x,y,z,R()*6.3)
    L(scene,'#6b513a',[x-.8,y-.1,z],[x+.8,y-.1,z],.06);B(gg,'#e8a53a',0,.12,0,.1,.12,.16,round);B(gg,'#f0b84a',0,.25,.12,.09,.09,.09,round);L(gg,'#d08a2a',[0,.1,-.14],[0,-.4,-.2],.02)}
 }
+
+// Elephant Odyssey's lion and jaguar habitats either side of its building (block 18), from OpenStreetMap's "Lion" and
+// "Jaguar" outlines. Lions: a grassy rise with a rock outcrop to lie on, a shade tree and three lions (a maned male, two
+// females). Jaguar: rocks, a pool, a leaning tree and one spotted jaguar. Both get see-through glass with a low wall where a
+// path runs alongside and a high rock-and-wire back edge elsewhere. Guesses: everything inside the outlines.
+const LION_YARD=[[-208.5,167.4],[-207.6,172.2],[-202.1,184.2],[-195.6,187.2],[-190.5,174.2],[-196.4,162.2],[-200.2,163.2],[-208.5,167.4]]
+const JAGUAR_YARD=[[-220.3,133.4],[-221.9,144.3],[-217.8,151.7],[-215,153.7],[-204.2,147.9],[-206.3,145.2],[-211.1,135.4],[-218,133.8],[-220.3,133.4]]
+function bigCat(x,y,z,a,kind,lying){
+ const c=kind==='jaguar'?'#d9a64a':'#c99a5a',g=group(scene,x,y,z,a),h=lying?.35:.62
+ B(g,c,0,h,0,.3,.3,.75,round);B(g,'#efe0c4',0,h-.08,0,.22,.18,.55,round)
+ const hd=group(g,0,h+.22,.72);B(hd,c,0,0,0,.2,.19,.22,round);B(hd,'#efe0c4',0,-.05,.16,.11,.09,.1,round);B(hd,'#2b2420',0,0,.25,.04)
+ for(const s of [-1,1])B(hd,c,s*.13,.15,-.02,.06,.06,.03,round)
+ if(kind==='male')B(g,'#7a4f2a',0,h+.2,.58,.36,.4,.3,round)
+ if(kind==='jaguar')for(let k=0;k<18;k++){const t=k/18;B(g,'#3b2a20',(R()-.5)*.5,h+(R()-.2)*.25,-.6+t*1.2,.06,.06,.06,round)}
+ if(!lying)for(const [lx,lz] of [[-.17,.48],[.17,.48],[-.17,-.48],[.17,-.48]])L(g,c,[lx,h,lz],[lx,0,lz],.08)
+ else for(const s of [-1,1])L(g,c,[s*.15,.1,.55],[s*.15,.06,.95],.07)
+ L(g,c,[0,h,-.72],[0,lying?.05:.25,-1.4],.04)
+}
+function catYard(p,glassOut){
+ const pane=[],rock=['#a8977c','#b9a88c']
+ for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],a=H(x,z),b=H(u,v),near=nearest((x+u)/2,(z+v)/2).d<5
+   if(near){const len=Math.hypot(u-x,v-z),w=Q(scene,'#9c8b72',(x+u)/2,(a+b)/2+.3,(z+v)/2,.35,.6+Math.abs(b-a),len);w.rotation.y=Math.atan2(u-x,v-z)
+     pane.push(x,a+.6,z,u,b+.6,v,u,b+2.8,v,x,a+.6,z,u,b+2.8,v,x,a+2.8,z);L(scene,'#3a3530',[x,a+.6,z],[x,a+2.9,z],.07);L(scene,'#3a3530',[x,a+2.85,z],[u,b+2.85,v],.05)}
+   else{const n=Math.ceil(Math.hypot(u-x,v-z)/1.6);for(let k=0;k<n;k++){const t=(k+.5)/n,X=x+(u-x)*t,Z=z+(v-z)*t;B(scene,rock[k%2],X,H(X,Z)+.35,Z,1.2,.75,1.1,round)}
+     L(scene,'#3d443f',[x,a,z],[x,a+4.2,z],.07);L(scene,'#4b524d',[x,a+4,z],[u,b+4,v],.025)}
+   EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b)-.5,Math.max(a,b)+(near?2.9:4.2))}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pane,3))
+ scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#cfe6e4',transparent:true,opacity:.2,depthWrite:false,side:T.DoubleSide})))
+ const xs=p.map(q=>q[0]),zs=p.map(q=>q[1])
+ for(let i=0;i<70;i++){const x=Math.min(...xs)+R()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+R()*(Math.max(...zs)-Math.min(...zs));if(!inside(x,z,p))continue;const y=H(x,z)
+   for(let k=0;k<3;k++)L(scene,pick(['#b9a764','#a8a25a','#86a446']),[x,y,z],[x+(R()-.5)*.6,y+.6+R()*.5,z+(R()-.5)*.6],.05,cone)}
+}
+function elephantOdysseyCats(){
+ catYard(LION_YARD);catYard(JAGUAR_YARD)
+ const rock=['#a8977c','#b9a88c','#978870']
+ { const [x,z]=[-198,175],y=H(x,z);for(const [dx,dy,dz,s] of [[0,.6,0,3],[1.8,.4,1.4,2.2],[-1.6,.3,-1.2,2]])B(scene,rock[(dx>0)+0],x+dx,y+dy,z+dz,s,s*.45,s*.8,round)
+   bigCat(x+.2,y+1.95,z,2.2,'male',true);bigCat(-202.5,H(-202.5,170),170,.9,'female',true);bigCat(-197,H(-197,181.5),181.5,-2.4,'female',false)
+   const tx=-204,tz=178,ty=H(tx,tz);L(scene,'#5b4636',[tx,ty,tz],[tx+.3,ty+4,tz],.25);B(scene,'#5e7a3a',tx+.3,ty+4.6,tz,4,.7,3.4,round) }
+ { const [x,z]=[-214,140],y=H(x,z);for(const [dx,dy,dz,s] of [[0,.7,0,2.6],[1.4,1.4,.8,1.8],[-1.5,.4,1.6,1.9]])B(scene,rock[2],x+dx,y+dy,z+dz,s,s*.6,s,round)
+   B(scene,'#4f8c92',-210.5,H(-210.5,146)+.06,146,2.6,.04,2,round)
+   L(scene,'#6b5240',[-217,H(-217,147),147],[-213.5,H(-217,147)+4.2,145],.22)
+   bigCat(x+.3,y+1.85,z,1.8,'jaguar',true) }
+}

@@ -694,7 +694,8 @@ atlas.onclick=e=>{let b=atlas.getBoundingClientRect(),x=(e.clientX-b.left)*1000/
  }
  if(closePost)return showSign(closePost,true)
  let {s,X,Z}=nearest(x,z);aim(X,Z,X+s.a,Z+s.b)}
-next.onclick=()=>jump((id+1)%data.stops.length)
+const STOP_ORDER=[0,15,1,11,16,8,12,13,21,14,2,3,19,6,10,17,5,7,20,4,23,18,9,22]
+next.onclick=()=>{const o=STOP_ORDER.filter(i=>i<data.stops.length),k=o.indexOf(id);jump(o[(k+1)%o.length])}
 speed.onclick=()=>{walker.vx=walker.vy=0;mult=mult===1?3:mult===3?8:1;speed.textContent=mult+'×'}
 // Keep path collisions and the map at the walker's feet in either camera mode.
 let chase=false, stride=0, disposed=false

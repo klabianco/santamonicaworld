@@ -277,3 +277,40 @@ function scrippsAviary([p]){
    if(i%3)for(const s of [-1,1]){const w=Q(g,wing,s*.24,.03,0,.34,.02,.14);w.rotation.z=s*.25}
    else L(scene,'#6b513a',[x-.6,y-.17,z],[x+.6,y-.17,z],.05)}
 }
+
+// Eagle Trail, the wooden boardwalk below Polar Bear Plunge: OpenStreetMap maps three bird habitats along it, "Condor",
+// "Crowned Eagle" and "Sea Eagle". Each is a tall mesh aviary (dark posts, faint netting, a ridge) with a dead-tree perch,
+// rocks, and its bird: an Andean condor (black, white collar, bare head), an African crowned eagle (brown, crest, barred
+// chest) and a Steller's sea eagle (dark, white shoulders and tail, huge orange-yellow bill). Guesses: the aviary heights
+// and frames, the perches and rocks, one bird per aviary.
+const EAGLE_AVIARIES=[
+ [[[-268.3,416.4],[-258.7,406.1],[-257.1,402],[-274,391.3],[-285.9,402.7],[-283,405],[-268.3,416.4]],'condor'],
+ [[[-283,405],[-291.3,414.1],[-276.8,426.9],[-268.3,416.4],[-283,405]],'crowned'],
+ [[[-291.3,414.1],[-303.2,417.5],[-309.2,423.5],[-303.4,432.4],[-288.3,432.4],[-282.1,430],[-276.8,426.9],[-291.3,414.1]],'sea']]
+function raptor(x,y,z,a,kind){
+ const g=group(scene,x,y,z,a);g.scale.setScalar(1.4);const c={condor:['#1f1f22','#1f1f22','#b9877a','#f2f0ea','#d9cdb0'],crowned:['#5a4130','#3b2a20','#5a4130','#c9b08f','#2f2a25'],sea:['#2e2a26','#2e2a26','#2e2a26','#f4f2ec','#f0a630']}[kind]
+ B(g,c[0],0,.55,0,.34,.5,.3,round);B(g,c[3],0,.5,.16,.2,.32,.12,round)
+ if(kind==='condor')B(g,c[3],0,.86,.02,.2,.08,.2,round)
+ if(kind==='sea')for(const s of [-1,1])B(g,c[3],s*.26,.72,.02,.07,.12,.14,round)
+ B(g,c[2],0,1,.07,.13,.14,.15,round);B(g,c[4],0,.97,.22,.05,.07,.12,round)
+ if(kind==='crowned')for(const s of [-1,1])Q(g,c[1],s*.04,1.14,.02,.03,.14,.05)
+ for(const s of [-1,1]){const w=B(g,c[1],s*.3,.58,-.05,.09,.42,.26,round);w.rotation.z=s*.12}
+ Q(g,kind==='condor'?c[1]:c[3],0,.32,-.3,.18,.05,.3);for(const s of [-1,1])L(g,'#d9b45a',[s*.09,.32,.02],[s*.09,0,.05],.035)
+}
+function eagleTrail(){
+ const post='#3a3f3b',rock=['#857c70','#968c7e']
+ for(const [p,kind] of EAGLE_AVIARIES){
+   const top=Math.max(...p.map(([x,z])=>H(x,z)))+9,c=p.slice(0,-1).reduce((r,v,_,a)=>r.map((s,j)=>s+v[j]/a.length),[0,0]),net=[]
+   for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],a=H(x,z)-.2,b=H(u,v)-.2
+     L(scene,post,[x,a,z],[x,top,z],.16);L(scene,post,[x,top,z],[u,top,v],.1);L(scene,post,[x,top,z],[c[0],top+2,c[1]],.07)
+     net.push(x,a,z,u,b,v,u,top,v,x,a,z,u,top,v,x,top,z,x,top,z,u,top,v,c[0],top+2,c[1])
+     EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),top)}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(net,3))
+   scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#2e3532',transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide})))
+   const [x,z]=c,y=H(x,z)
+   L(scene,'#8a7a66',[x,y,z],[x+.4,y+5,z+.3],.32);L(scene,'#8a7a66',[x+.3,y+3.2,z+.2],[x+2.4,y+4.4,z-.6],.16);L(scene,'#8a7a66',[x+.2,y+4.2,z+.2],[x-1.8,y+5.4,z+.9],.14)
+   for(const [dx,dz,s] of [[2.5,2,1.3],[-2.6,-1.5,1.6],[-1,3,1]])B(scene,rock[s>1.2?0:1],x+dx,H(x+dx,z+dz)+s*.3,z+dz,s*1.2,s*.6,s,round)
+   raptor(x+2.3,y+4.33,z-.55,Math.atan2(-299-x,434-z),kind)
+   if(kind==='sea')raptor(x-2.6,H(x-2.6,z-1.5)+.95,z-1.5,1.2,kind)
+ }
+}

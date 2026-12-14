@@ -983,3 +983,24 @@ function desertDunes(){
  {const x=179,z=477.5,y=H(x,z);L(scene,'#7a6248',[x,y,z],[x,y+1.1,z],.06);B(scene,'#8a6a46',x,y+1.3,z,.1,.16,.1,round);B(scene,'#8a6a46',x,y+1.5,z,.08,.08,.08,round);B(scene,'#e8d070',x+.06,y+1.52,z-.03,.025,.025,.02,round)}
 }
 AREA_HOOKS.push([170,477,desertDunes])
+
+// Basecamp's play spots, at OpenStreetMap's three leisure=playground points (198,442), (216,426), (255,455). 2022 coverage shows rope
+// climbing paths between log posts; built as a log-post deck with a rope bridge, rope nets and a slide at each, on a soft rubber pad.
+// Guesses: every shape, size and colour (no plans or photos of the exact pieces), and each spot's ~3 m footprint.
+function playSpot(x,z,a){const log='#8a6a48',rope='#d9c9a3',c=Math.cos(a),s=Math.sin(a),g=H(x,z)
+ const P=(u,v)=>[x+c*u+s*v,z-s*u+c*v]
+ {const sh=new T.Shape();for(let k=0;k<14;k++){const t=k/14*6.283;sh.lineTo(Math.cos(t)*3.6,Math.sin(t)*2.8)}const gg=new T.ShapeGeometry(sh);gg.rotateX(-Math.PI/2);gg.rotateY(a)
+  const ps=gg.attributes.position;for(let i=0;i<ps.count;i++){const X=ps.getX(i)+x,Z=ps.getZ(i)+z;ps.setXYZ(i,X,H(X,Z)+.12,Z)}gg.computeVertexNormals();add(scene,gg,'#5d7a5a',0,0,0,1,1,1)}
+ const deck=[[-2.2,-.9],[-.4,-.9],[-.4,.9],[-2.2,.9]],dh=1.4
+ for(const [u,v] of deck){const [px,pz]=P(u,v);L(scene,log,[px,H(px,pz),pz],[px,g+dh+1.1,pz],.11)}
+ {const [px,pz]=P(-1.3,0),m=Q(scene,'#9a7a52',px,g+dh,pz,1.9,.12,1.9);m.rotation.y=a}
+ for(const [u,v] of [[1.8,-.7],[1.8,.7]]){const [px,pz]=P(u,v);L(scene,log,[px,H(px,pz),pz],[px,g+dh+.9,pz],.1)}
+ for(const v of [-.7,.7]){const [ax,az]=P(-.4,v),[bx,bz]=P(1.8,v);L(scene,rope,[ax,g+dh+.8,az],[bx,g+dh+.7,bz],.025);L(scene,rope,[ax,g+dh,az],[bx,g+dh-.15,bz],.025)}
+ for(let k=0;k<6;k++){const u=-.2+k*.38,[px,pz]=P(u,0),m=Q(scene,'#a8875c',px,g+dh-.08-Math.sin(k/5*3.14)*.15,pz,.3,.06,1.4);m.rotation.y=a}
+ for(let k=0;k<5;k++){const v=-.9+k*.45,[ax,az]=P(-2.2,v),[bx,bz]=P(-3.1,v);L(scene,rope,[ax,g+dh,az],[bx,H(bx,bz)+.1,bz],.02)}
+ for(let k=0;k<4;k++){const h=.35*k,[ax,az]=P(-2.2,-.9),[bx,bz]=P(-3.1,-.9),[cx,cz]=P(-3.1,.9),[dx,dz]=P(-2.2,.9);const f=k/3.5,y1=g+dh*(1-f)
+  L(scene,rope,[ax+(bx-ax)*f,y1,az+(bz-az)*f],[dx+(cx-dx)*f,y1,dz+(cz-dz)*f],.02)}
+ {const [ax,az]=P(-1.3,.9),[bx,bz]=P(-1.3,3),m=L(scene,'#d7a33a',[ax,g+dh,az],[bx,H(bx,bz)+.3,bz],.28)}
+}
+function basecampPlay(){playSpot(198,442,.4);playSpot(216.5,425.5,1.9);playSpot(255,455,-.6)}
+AREA_HOOKS.push([216,440,basecampPlay])

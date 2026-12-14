@@ -621,3 +621,28 @@ function cheetahRun(){
  let n=0;for(let j=5;j<f.length-1&&n<2;j++){const [x,z]=f[j],[u,v]=run[j],X=x+(u-x)*.4,Z=z+(v-z)*.4;if(nearest(X,Z).d<2)continue;n++;bigCat(X,H(X,Z),Z,Math.atan2(f[j+1][0]-x,f[j+1][1]-z),'cheetah',n===2)}
 }
 AREA_HOOKS.push([5,-3,leopardKopje],[25,20,cheetahRun])
+
+// Africa Rocks' Ethiopian highlands, inside OpenStreetMap's retaining wall around the hamadryas baboon points (54,-107) and
+// (81,-110). Tan rock outcrops, dry grass, a troop of hamadryas baboons (silver-maned males, brown females, pink faces)
+// and geladas (brown, red chest patch), which share this habitat at the zoo. Guesses: the habitat's open (west) side, rock
+// sizes, sharing with geladas (OSM puts a gelada point at (7,-37)), and where each animal sits.
+function baboon(x,y,z,a,kind){
+ const g=group(scene,x,y,z,a),gel=kind==='gelada',male=kind==='male',c=gel?'#7a5a3c':male?'#b8b4aa':'#8f7f64',face=gel?'#3a2a22':'#d99a8a'
+ B(g,c,0,.4,0,.2,.25,.34,round);B(g,c,0,.55,.3,male||gel?.26:.18,male||gel?.24:.17,.2,round)
+ if(gel)B(g,'#c23b2e',0,.48,.4,.09,.1,.03,round)
+ B(g,face,0,.66,.42,.1,.1,.12,round);B(g,face,0,.6,.54,.07,.06,.08,round)
+ for(const [lx,lz] of [[-.1,.2],[.1,.2],[-.1,-.2],[.1,-.2]])L(g,c,[lx,.4,lz],[lx,0,lz+.04],.045)
+ L(g,c,[0,.44,-.32],[0,.25,-.75],.03)
+}
+function ethiopianHighlands(){
+ const w=data.rails[2][1],cut=w.findIndex(([x,z])=>Math.abs(x-47)<1&&Math.abs(z+79)<1),poly=[...w.slice(0,cut+1),w[0]]
+ const free=(x,z)=>inside(x,z,poly)&&nearest(x,z).d>2.5,rock=['#9c806a','#ad9078','#8c7260']
+ const sit=[]
+ for(let i=0,n=0;i<200&&n<9;i++){const x=46+R()*31,z=-117+R()*62;const s=2.5+R()*2.2;if(!free(x,z)||nearest(x,z).d<s+2.5)continue;n++;const y=H(x,z)
+   B(scene,rock[n%3],x,y+s*.3,z,s,s*.6,s*.8,round);B(scene,rock[(n+1)%3],x+s*.3,y+s*.65,z-s*.2,s*.6,s*.45,s*.55,round);sit.push([x+s*.3,y+s*.65+s*.42,z-s*.2])}
+ for(let i=0;i<160;i++){const x=46+R()*31,z=-117+R()*62;if(!free(x,z))continue;const g=H(x,z);for(let k=0;k<3;k++)L(scene,pick(['#b9a764','#c8b878','#a39858']),[x,g,z],[x+(R()-.5)*.6,g+.45+R()*.4,z+(R()-.5)*.6],.05,cone)}
+ const kinds=['male','female','female','gelada','female','male','gelada','female','gelada']
+ for(let k=0;k<sit.length;k++)baboon(...sit[k],R()*6.3,kinds[k])
+ for(let i=0,n=0;i<120&&n<7;i++){const x=46+R()*31,z=-117+R()*62;if(!free(x,z))continue;baboon(x,H(x,z),z,R()*6.3,['female','gelada','male','female','gelada','female','female'][n++])}
+}
+AREA_HOOKS.push([62,-90,ethiopianHighlands])

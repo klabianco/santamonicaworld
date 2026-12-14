@@ -396,6 +396,19 @@ function gorillaClimb(){
 // the height (14 m), the frame, the waterfall spot, the plants and birds. Wikipedia: frame painted dark green, a waterfall
 // cascading down the canyon slope into a large pond.
 const OWENS=[[-30,218.4],[-19,247.4],[-16,250.9],[-11,250.6],[-6.2,249.4],[-2.5,246.4],[0,243.4],[-10.5,205.6],[-12.3,202.1],[-15.8,200.1],[-19.3,198.6],[-23.8,198.6],[-27.1,199.3],[-30.1,202.6],[-31.3,205.6],[-32.5,209.3],[-31.9,213.5],[-30,218.4]]
+// The zoo's current map (Nov 2026) labels it "Owens Aviary (under construction)", so each path into it is closed by a
+// construction fence with green screening and a sign, and no birds are shown. Guesses: the fence look and where it stands.
+const OWENS_CLOSED=true,owensGates=[]
+function owensClosed(x,z,dx,dz){
+ if(!OWENS_CLOSED)return
+ const q=nearest(x,z);if(owensGates.some(([a,b])=>Math.hypot(a-q.X,b-q.Z)<4))return;owensGates.push([q.X,q.Z])
+ const l=Math.hypot(dx,dz),ux=dx/l,uz=dz/l,half=q.s.width/2+1,cx=q.X,cz=q.Z,y=H(cx,cz)
+ const x1=cx-ux*half,z1=cz-uz*half,x2=cx+ux*half,z2=cz+uz*half,ang=Math.atan2(-uz,ux)
+ const m=Q(scene,'#2f5a3c',cx,y+1,cz,half*2,1.8,.05);m.rotation.y=ang
+ for(let k=0;k<=Math.ceil(half);k++){const f=k/Math.ceil(half),px=x1+(x2-x1)*f,pz=z1+(z2-z1)*f;L(scene,'#8a8f8c',[px,H(px,pz),pz],[px,H(px,pz)+2,pz],.03)}
+ for(const s of [1,-1])placard(scene,cx-uz*.06*s,y+1.3,cz+ux*.06*s,2.2,.5,'#f2c230',[['Aviary closed for renovation',.55,.36,'#222']],ang+(s<0?Math.PI:0))
+ EarthMotion.wall(trailSolids,x1,z1,x2,z2,y-1,y+2.2)
+}
 function owensAviary(){
  const p=OWENS,post='#2f4a3a',c=p.slice(0,-1).reduce((r,v,_,a)=>r.map((s,j)=>s+v[j]/a.length),[0,0]),base=Math.max(...p.map(([x,z])=>H(x,z))),top=base+14,net=[]
  L(scene,post,[c[0],H(...c)-.2,c[1]],[c[0],top+4,c[1]],.3)
@@ -403,7 +416,8 @@ function owensAviary(){
    L(scene,post,[x,a,z],[x,top,z],.18);L(scene,post,[x,top,z],[u,top,v],.1);L(scene,'#4d5650',[x,top,z],[c[0],top+4,c[1]],.06)
    net.push(x,a,z,u,b,v,u,top,v,x,a,z,u,top,v,x,top,z,x,top,z,u,top,v,c[0],top+4,c[1])
    const n=Math.ceil(Math.hypot(u-x,v-z)/1.5);let open=false;for(let k=0;k<=n;k++)if(nearest(x+(u-x)*k/n,z+(v-z)*k/n).d<2)open=true
-   if(!open)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),top)}
+   if(!open)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),top)
+   else{let bk=0,bd=1e9;for(let k=0;k<=n;k++){const d=nearest(x+(u-x)*k/n,z+(v-z)*k/n).d;if(d<bd){bd=d;bk=k}}owensClosed(x+(u-x)*bk/n,z+(v-z)*bk/n,u-x,v-z)}}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(net,3))
  scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#2e3532',transparent:true,opacity:.14,depthWrite:false,side:T.DoubleSide})))
  const free=(x,z)=>inside(x,z,p)&&nearest(x,z).d>2.2,rock=['#7d776c','#8f877a']
@@ -415,6 +429,7 @@ function owensAviary(){
    if(r<.2){const h=4+R()*5;L(scene,'#7a6a52',[x,y,z],[x,y+h,z],.18);for(let k=0;k<7;k++){const a=k*.9+R(),l=1.8+R()*.8;L(scene,pick(['#3f7d3a','#4b8a3f']),[x,y+h,z],[x+Math.cos(a)*l,y+h-.6,z+Math.sin(a)*l],.12,cone)}}
    else if(r<.6){for(let k=0;k<4;k++){const a=R()*6.3;B(scene,pick(['#2f6b34','#3f7f3a','#357a45']),x+Math.cos(a)*.6,y+.6+R()*.7,z+Math.sin(a)*.6,1.1,.08,.45,round).rotation.set(0,-a,.55)}}
    else for(let k=0;k<5;k++){const a=R()*6.3;L(scene,pick(['#4d8a3a','#5f9a43']),[x,y,z],[x+Math.cos(a)*.9,y+.5+R()*.4,z+Math.sin(a)*.9],.08,cone)}}
+ if(OWENS_CLOSED)return
  const birds=[['#c8262a','#2b5fa8'],['#1f7a4b','#e8c535'],['#e8c535','#2b2b2b'],['#2b5fa8','#f0f0f0'],['#f08a2a','#2c2c2c']]
  for(let i=0;i<26;i++){const x=-32+R()*32,z=200+R()*50;if(!inside(x,z,p))continue
    const [body,wing]=pick(birds),y=i%3?H(x,z)+2+R()*10:H(x,z)+1.4,gg=group(scene,x,y,z,R()*6.3)

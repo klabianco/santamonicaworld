@@ -746,3 +746,38 @@ function sunBearForest(){
  for(let i=0,n=0;i<60&&n<2;i++){const x=-55+R()*32,z=150+R()*18;if(!inH(x,z))continue;n++;liontailMacaque(x,H(x,z),z,R()*6.3)}
 }
 AREA_HOOKS.push([-40,165,sunBearForest])
+
+// The Andean bear and grizzly bear habitats on OpenStreetMap's outlines (ways 1481448806 and 1481448808) beside the walkway
+// that runs north-east from (47,172). Glass and a low wall where the walkway runs alongside, rock and wire elsewhere (catYard).
+// Grizzlies: a pool fed by a stream, logs, boulders and conifers, two big brown bears. Andean bears: a steep planted slope
+// with climbing trees and logs, two black bears with cream face markings. Guesses: everything inside the outlines.
+const ANDEAN_YARD=[[55.4,161.4],[80.2,133.9],[65.2,120.8],[42.6,137.6],[49.9,151.6],[55.4,161.4]]
+const GRIZZLY_YARD=[[83.9,104.9],[97,117.5],[109.4,106.1],[122.6,95.2],[110.5,80.7],[83.9,104.9]]
+function bear(x,y,z,a,andean,sitting){
+ const c=andean?'#1d1b19':'#6b4a2e',g=group(scene,x,y,z,a),s=andean?.75:1.15;g.scale.setScalar(s)
+ if(sitting){B(g,c,0,.55,-.1,.38,.48,.38,round);B(g,c,0,1.05,.05,.26,.24,.24,round)}
+ else{B(g,c,0,.6,0,.38,.38,.68,round);B(g,c,0,.78,-.1,.34,.3,.3,round);B(g,c,0,.72,.62,.24,.22,.24,round)}
+ const hz=sitting?.2:.82,hy=sitting?1.05:.72
+ if(!sitting)B(g,c,0,hy,hz,.24,.22,.24,round)
+ B(g,andean?'#d8c9a0':'#8a6a48',0,hy-.06,hz+.2,.12,.1,.12,round);B(g,'#141210',0,hy-.04,hz+.31,.05,.04,.03,round)
+ if(andean)for(const sx of [-1,1])B(g,'#d8c9a0',sx*.12,hy+.06,hz+.12,.07,.05,.04,round)
+ for(const sx of [-1,1])B(g,c,sx*.16,hy+.2,hz-.05,.07,.07,.05,round)
+ if(!sitting)for(const [lx,lz] of [[-.22,.42],[.22,.42],[-.22,-.42],[.22,-.42]])L(g,c,[lx,.5,lz],[lx,0,lz],.12)
+}
+function northBears(){
+ for(const [p,andean] of [[GRIZZLY_YARD,false],[ANDEAN_YARD,true]]){
+   const dense=[p[0]];for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],n=Math.ceil(Math.hypot(u-x,v-z)/4);for(let k=1;k<=n;k++)dense.push([x+(u-x)*k/n,z+(v-z)*k/n])}
+   catYard(dense);const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
+   const free=(x,z,d)=>inside(x,z,p)&&nearest(x,z).d>d,rp=()=>[x0+R()*(x1-x0),z0+R()*(z1-z0)],rock=['#8a8478','#9a9386','#7c766b']
+   for(let i=0,n=0;i<90&&n<6;i++){const [x,z]=rp();if(!free(x,z,5))continue;n++;const s=1+R()*1.4;B(scene,rock[n%3],x,H(x,z)+s*.3,z,s,s*.65,s*.85,round)}
+   for(let i=0,n=0;i<90&&n<3;i++){const [x,z]=rp();if(!free(x,z,5))continue;n++;const y=H(x,z),a=R()*6.3;L(scene,'#6b5a46',[x-Math.cos(a)*2,y+.3,z-Math.sin(a)*2],[x+Math.cos(a)*2,y+.4,z+Math.sin(a)*2],.3)}
+   if(!andean){const cx=100,cz=103,cy=H(cx,cz)+.08,sh=new T.Shape();for(let k=0;k<12;k++){const a=k/12*6.283,r=4.2+(k%3)*.5,X=cx+Math.cos(a)*r,Z=cz+Math.sin(a)*r*.7;k?sh.lineTo(X,-Z):sh.moveTo(X,-Z)}
+     const pg=new T.ShapeGeometry(sh);pg.rotateX(-Math.PI/2);pg.translate(0,cy,0);add(scene,pg,'#4f7f86',0,0,0,1,1,1)
+     const st=[[110,88],[106,95],[103,99]];for(let j=1;j<st.length;j++){const [x,z]=st[j-1],[u,v]=st[j];Q(scene,'#5a8f96',(x+u)/2,(H(x,z)+H(u,v))/2+.06,(z+v)/2,1.3,.05,Math.hypot(u-x,v-z)+.5).rotation.y=Math.atan2(u-x,v-z)}
+     for(let i=0,n=0;i<80&&n<5;i++){const [x,z]=rp();if(!free(x,z,6)||Math.hypot(x-cx,z-cz)<6)continue;n++;const y=H(x,z);L(scene,'#5a4636',[x,y,z],[x,y+1.2,z],.12);L(scene,'#2f5a3c',[x,y+.8,z],[x,y+6,z],1.4,cone)}}
+   else for(let i=0,n=0;i<80&&n<4;i++){const [x,z]=rp();if(!free(x,z,6))continue;n++;const y=H(x,z),h=4+R()*2;L(scene,'#7a6a52',[x,y,z],[x,y+h,z],.2)
+     for(let k=0;k<3;k++){const a=k*2.1+R();L(scene,'#7a6a52',[x,y+h*.5+k*.5,z],[x+Math.cos(a)*1.8,y+h*.7+k*.5,z+Math.sin(a)*1.8],.09)}B(scene,'#4b7f3f',x,y+h+.4,z,2,1,2,round)}
+   for(let i=0,n=0;i<300&&n<2;i++){const [x,z]=rp();if(!free(x,z,4.5)||nearest(x,z).d>9)continue;n++;bear(x,H(x,z),z,Math.atan2(70-x,150-z)+R()-.5,andean,n===2)}
+ }
+}
+AREA_HOOKS.push([62,140,northBears])

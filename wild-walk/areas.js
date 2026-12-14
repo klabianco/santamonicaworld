@@ -484,12 +484,14 @@ function parkerAviary([p]){
 const LION_YARD=[[-208.5,167.4],[-207.6,172.2],[-202.1,184.2],[-195.6,187.2],[-190.5,174.2],[-196.4,162.2],[-200.2,163.2],[-208.5,167.4]]
 const JAGUAR_YARD=[[-220.3,133.4],[-221.9,144.3],[-217.8,151.7],[-215,153.7],[-204.2,147.9],[-206.3,145.2],[-211.1,135.4],[-218,133.8],[-220.3,133.4]]
 function bigCat(x,y,z,a,kind,lying){
- const c=kind==='jaguar'?'#d9a64a':'#c99a5a',g=group(scene,x,y,z,a),h=lying?.35:.62
+ const c=kind==='jaguar'||kind==='leopard'?'#d9a64a':kind==='cheetah'?'#e0b867':'#c99a5a',g=group(scene,x,y,z,a),h=lying?.35:kind==='cheetah'?.72:.62
+ if(kind==='leopard'||kind==='cheetah')g.scale.setScalar(.85)
  B(g,c,0,h,0,.3,.3,.75,round);B(g,'#efe0c4',0,h-.08,0,.22,.18,.55,round)
  const hd=group(g,0,h+.22,.72);B(hd,c,0,0,0,.2,.19,.22,round);B(hd,'#efe0c4',0,-.05,.16,.11,.09,.1,round);B(hd,'#2b2420',0,0,.25,.04)
  for(const s of [-1,1])B(hd,c,s*.13,.15,-.02,.06,.06,.03,round)
  if(kind==='male')B(g,'#7a4f2a',0,h+.2,.58,.36,.4,.3,round)
- if(kind==='jaguar')for(let k=0;k<18;k++){const t=k/18;B(g,'#3b2a20',(R()-.5)*.5,h+(R()-.2)*.25,-.6+t*1.2,.06,.06,.06,round)}
+ if(kind==='cheetah')for(const sx of [-1,1])L(hd,'#2b2420',[sx*.05,.02,.17],[sx*.06,-.1,.22],.012)
+ if(kind!=='male'&&kind!=='female')for(let k=0;k<18;k++){const t=k/18;B(g,'#3b2a20',(R()-.5)*.5,h+(R()-.2)*.25,-.6+t*1.2,.06,.06,.06,round)}
  if(!lying)for(const [lx,lz] of [[-.17,.48],[.17,.48],[-.17,-.48],[.17,-.48]])L(g,c,[lx,h,lz],[lx,0,lz],.08)
  else for(const s of [-1,1])L(g,c,[s*.15,.1,.55],[s*.15,.06,.95],.07)
  L(g,c,[0,h,-.72],[0,lying?.05:.25,-1.4],.04)
@@ -592,3 +594,30 @@ function madagascarForest(){
  for(let i=0;i<60;i++){const x=-58+R()*10,z=-14+R()*10;if(!free(x,z))continue;const y=H(x,z);L(scene,'#6b513a',[x-1.6,y+.25,z],[x+1.6,y+.4,z+.4],.25);fossa(x,y+.62,z+.15,1.5);break}
 }
 AREA_HOOKS.push([-60,-8,madagascarForest])
+
+// Africa Rocks' leopard kopje and the cheetah run, at OpenStreetMap's points for leopards (-6,-5)/(11,-2) and the South
+// African cheetah (25,26). Leopards: a tall granite kopje (stacked rounded boulders) with a dead tree, one leopard on top and
+// one in the shade. Cheetahs: a 10 m strip north of the mapped road-side fence (OSM fence 19), dry grass with a termite mound and two cheetahs. Guesses: habitat edges (points only),
+// the kopje's size, the mound, where the cats are.
+function leopardKopje(){
+ const rock=['#b8ab98','#a89b88','#c8bca8'],free=(x,z)=>nearest(x,z).d>3
+ let [kx,kz]=[8,-3];for(let i=0;i<40&&!free(kx,kz);i++){kx=-2+R()*20;kz=-8+R()*12}
+ const y=H(kx,kz)
+ for(const [dx,dy,dz,s] of [[0,1,0,3.4],[2.4,.8,1.2,2.6],[-2.2,.9,-1,2.8],[.4,2.8,.2,2.6],[1.6,3.6,-.6,1.8],[-1,4.2,.5,1.6]])B(scene,rock[(dy>2)+0],kx+dx,y+dy,kz+dz,s,s*.7,s*.9,round)
+ L(scene,'#8a7a66',[kx-2.6,y,kz+1.8],[kx-2.2,y+6,kz+1.6],.2);L(scene,'#8a7a66',[kx-2.3,y+4.4,kz+1.7],[kx-.4,y+5.6,kz+2.4],.1)
+ bigCat(kx+.4,y+4.95,kz+.2,2.6,'leopard',true)
+ for(let i=0;i<30;i++){const x=-6+R()*24,z=-10+R()*14;if(!free(x,z))continue;bigCat(x,H(x,z),z,R()*6.3,'leopard',true);break}
+ for(let i=0;i<50;i++){const x=-8+R()*30,z=-12+R()*16;if(!free(x,z))continue;const g=H(x,z);for(let k=0;k<3;k++)L(scene,pick(['#b9a764','#a8a25a']),[x,g,z],[x+(R()-.5)*.6,g+.6+R()*.4,z+(R()-.5)*.6],.05,cone)}
+}
+function cheetahRun(){
+ const f=data.rails[19][1],run=[],off=10
+ for(let j=0;j<f.length;j++){const [a,b]=f[Math.max(j-1,0)],[c,d]=f[Math.min(j+1,f.length-1)],l=Math.hypot(c-a,d-b);run.push([f[j][0]+(d-b)/l*off,f[j][1]-(c-a)/l*off])}
+ const poly=[...f,...run.slice().reverse(),f[0]],free=(x,z)=>inside(x,z,poly)&&nearest(x,z).d>3
+ for(let j=1;j<run.length;j++){const [x,z]=run[j-1],[u,v]=run[j],mx=(x+u)/2,mz=(z+v)/2;if(nearest(mx,mz).d<2.5||nearest(x,z).d<2||nearest(u,v).d<2)continue
+   const a=H(x,z),b=H(u,v);L(scene,'#5a4a3a',[x,a-.1,z],[x,a+2.2,z],.07);for(const h of [.4,1.1,1.8])L(scene,'#5a5c58',[x,a+h,z],[u,b+h,v],.02)
+   EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b)-.5,Math.max(a,b)+2.2)}
+ for(let i=0;i<120;i++){const x=-20+R()*95,z=0+R()*50;if(!free(x,z))continue;const g=H(x,z);for(let k=0;k<3;k++)L(scene,pick(['#c8b878','#b9a764','#d2c48a']),[x,g,z],[x+(R()-.5)*.6,g+.5+R()*.4,z+(R()-.5)*.6],.05,cone)}
+ for(let i=0;i<60;i++){const x=10+R()*40,z=10+R()*30;if(!free(x,z))continue;const g=H(x,z);L(scene,'#a8744a',[x,g,z],[x,g+2.2,z],.6,cone);B(scene,'#a8744a',x,g+.4,z,1.2,.6,1.2,round);break}
+ let n=0;for(let j=5;j<f.length-1&&n<2;j++){const [x,z]=f[j],[u,v]=run[j],X=x+(u-x)*.4,Z=z+(v-z)*.4;if(nearest(X,Z).d<2)continue;n++;bigCat(X,H(X,Z),Z,Math.atan2(f[j+1][0]-x,f[j+1][1]-z),'cheetah',n===2)}
+}
+AREA_HOOKS.push([5,-3,leopardKopje],[25,20,cheetahRun])

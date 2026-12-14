@@ -705,7 +705,8 @@ function leopardCage([p],snow,who){
    else for(let k=0;k<3;k++)L(scene,pick(snow?['#8a9468','#9aa070']:['#6f8f4a','#7e9a4a','#8aa055']),[x,y,z],[x+(R()-.5)*.6,y+.5+R()*.5,z+(R()-.5)*.6],.05,cone)}
  const put=who||((x,y,z,a,up)=>bigCat(x,y,z,a,snow?'snow':'leopard',up))
  if(shelf)put(shelf[0],shelf[1],shelf[2],shelf[3],true)
- for(let i=0;i<60;i++){const [x,z]=rp2();if(!free(x,z))continue;put(x,H(x,z),z,R()*6.3,false);break}
+ {let best=null,bd=1e9;for(let i=0;i<80;i++){const [x,z]=rp2();if(!free(x,z))continue;const d=nearest(x,z).d;if(d>3.2&&d<bd){bd=d;best=[x,z]}}
+  if(best){const [x,z]=best,n=nearest(x,z);put(x,H(x,z),z,Math.atan2(n.X-x,n.Z-z),false)}}
 }
 
 // Sun Bear Forest (Asian Passage), above the lower stretch of OpenStreetMap's "Sun Bear Trail". The zoo describes a forest

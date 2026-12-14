@@ -5,6 +5,7 @@ function structure(i,a){
  if(i===19)elephantOdyssey()
  if(i===52){eagleTrail();africanPlains()}
  if(i===108)owensAviary()
+ if(i===111)swampMonkeys()
  if(i===6){tigerTrail();scrippsAviary(a)}
  if(i===116)return capeFynbos(a)
  if(i===39){bonoboHabitat();return gorillaTropics(a)}

@@ -420,3 +420,28 @@ function owensAviary(){
    if(i%3)for(const s of [-1,1]){const w=Q(gg,wing,s*.24,.03,0,.34,.02,.14);w.rotation.z=s*.25}
    else L(scene,'#6b513a',[x-.6,y-.17,z],[x+.6,y-.17,z],.05)}
 }
+
+// The Allen's swamp monkey habitat (OpenStreetMap "Swamp Monkey") on Lower Park Way: a mesh-fenced yard with a shallow
+// pool and reeds, trees with climbing ropes, and a troop of small olive-grey monkeys with long tails. Guesses: the fence
+// height, the pool, ropes and troop size.
+const SWAMP_YARD=[[-185.5,367.3],[-192.9,362.2],[-202.5,369.4],[-206.2,374.3],[-209.4,379.4],[-209.3,386.9],[-206.9,392.7],[-201.7,397.5],[-196.7,397.9],[-192.9,399],[-188.7,398.1],[-185.1,391.6],[-182.4,387.4],[-188.7,382.8],[-189.3,373.5],[-185.5,367.3]]
+function swampMonkey(x,y,z,a){
+ const g=group(scene,x,y,z,a)
+ B(g,'#7d7a5a',0,.32,0,.16,.2,.26,round);B(g,'#8a8664',0,.52,.18,.12,.12,.12,round);B(g,'#3d3a30',0,.5,.29,.06,.05,.04)
+ for(const [lx,lz] of [[-.08,.12],[.08,.12],[-.08,-.12],[.08,-.12]])L(g,'#6c6a4e',[lx,.3,lz],[lx,0,lz],.035)
+ L(g,'#6c6a4e',[0,.34,-.24],[0,.75,-.6],.025)
+}
+function swampMonkeys(){
+ const p=SWAMP_YARD,c=[-196,382]
+ for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],a=H(x,z),b=H(u,v)
+   L(scene,'#3d443f',[x,a-.1,z],[x,a+3.2,z],.07);for(const h of [.05,1.1,2.2,3.15])L(scene,'#4b524d',[x,a+h,z],[u,b+h,v],.02)
+   EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b)-.5,Math.max(a,b)+3.2)}
+ const sh=new T.Shape(),pool=[[-199,385],[-195,383.5],[-191.5,386],[-192.5,390],[-197,391],[-200,388.5]];sh.moveTo(pool[0][0],-pool[0][1]);for(const [x,z] of pool.slice(1))sh.lineTo(x,-z)
+ const pg=new T.ShapeGeometry(sh);pg.rotateX(-Math.PI/2);const pos=pg.attributes.position;for(let i=0;i<pos.count;i++)pos.setY(i,H(pos.getX(i),pos.getZ(i))+.06)
+ add(scene,pg,'#5a8f86',0,0,0,1,1,1)
+ for(let i=0;i<14;i++){const a=i/14*6.3,x=-195.6+Math.cos(a)*4.6,z=387.2+Math.sin(a)*3.9,y=H(x,z);for(let k=0;k<4;k++)L(scene,'#7e9a4a',[x,y,z],[x+(R()-.5)*.5,y+1+R()*.6,z+(R()-.5)*.5],.04,cone)}
+ const trees=[[-203,377],[-190,377],[-201,393.5]]
+ for(const [x,z] of trees){const y=H(x,z);L(scene,'#6d5a45',[x,y,z],[x,y+5,z],.2);L(scene,'#6d5a45',[x,y+3,z],[x+1.6,y+4.2,z+.6],.1);B(scene,'#4f7a3a',x,y+5.6,z,2.6,1.4,2.6,round)}
+ for(let k=0;k<3;k++){const [x,z]=trees[k],[u,v]=trees[(k+1)%3];L(scene,'#b9a27a',[x,H(x,z)+3.6,z],[u,H(u,v)+3.6,v],.04)}
+ for(const [x,z,dy,a] of [[-203,377,3,.6],[-189.6,377,3,2],[-198,380,0,1],[-193.5,393,0,-.6],[-187.5,386,0,2.8],[-204,384,0,.2]])swampMonkey(x,H(x,z)+dy,z,a)
+}

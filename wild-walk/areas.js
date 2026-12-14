@@ -1091,3 +1091,22 @@ function patio(cx,cz,n,top){
    EarthMotion.addPackSolid(trailSolids,x,z,.6,y-.2,y+.8)}
 }
 for(const [x,z,n,c] of ZOO_PATIOS)AREA_HOOKS.push([x,z,()=>patio(x,z,n,c)])
+
+// Name signs on the eateries OpenStreetMap maps as buildings (Hua Mei Cafe, Treetops Cafe and Canteen, Arctic Snacks,
+// Sabertooth Mexican Grill), placed on the wall that faces the nearest path, with umbrella tables in front where there's
+// room. Guesses: which wall carries the sign, its look, and the tables.
+const ZOO_EATERIES=[['Hua Mei Cafe',-96.8,186.4],['Treetops Cafe',-93.7,311.1],['Treetops Canteen',-82.2,314.1],['Arctic Snacks',-292,264.4],['Sabertooth Grill',-97.7,-64.1]]
+function eaterySign(name,x,z){
+ const b=data.blocks.find(b=>inside(x,z,b[0]));if(!b)return
+ const p=b[0];let best=null
+ for(let i=0;i<p.length;i++){
+   const a=p[i],c=p[(i+1)%p.length],len=Math.hypot(c[0]-a[0],c[1]-a[1]);if(len<3)continue
+   const mx=(a[0]+c[0])/2,mz=(a[1]+c[1])/2,q=nearest(mx,mz);if(!q)continue
+   if(!best||q.d<best.d)best={d:q.d,mx,mz,len,ux:(c[0]-a[0])/len,uz:(c[1]-a[1])/len,qx:q.X,qz:q.Z}}
+ if(!best||best.d>25)return
+ let nx=-best.uz,nz=best.ux;if(nx*(best.qx-best.mx)+nz*(best.qz-best.mz)<0){nx=-nx;nz=-nz}
+ const w=Math.min(best.len*.85,name.length*.34+.6),y=H(best.mx,best.mz)
+ placard(scene,best.mx+nx*.12,y+2.7,best.mz+nz*.12,w,.6,'#3b2a1c',[[name,.55,.56,'#f1dfb4']],Math.atan2(nx,nz))
+ patio(best.mx+nx*4,best.mz+nz*4,3,'#2f6b4a')
+}
+for(const [n,x,z] of ZOO_EATERIES)AREA_HOOKS.push([x,z,()=>eaterySign(n,x,z)])

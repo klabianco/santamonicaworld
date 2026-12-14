@@ -1069,3 +1069,25 @@ function drinkingFountain(x,z){
 }
 for(const [x,z] of ZOO_RESTROOMS)AREA_HOOKS.push([x,z,()=>restroomSign(x,z)])
 for(const [x,z] of ZOO_FOUNTAINS)AREA_HOOKS.push([x,z,()=>drinkingFountain(x,z)])
+
+// Shade at the food stands: outdoor tables under umbrellas next to the eateries OpenStreetMap maps inside the zoo (Lagoon
+// Terrace, Sandwich Company, and The Bridge snack stand at Elephant Odyssey). Tables go on open, fairly flat ground near each
+// one, off the paths and out of buildings and water. Guesses: the number of tables, their places and the umbrella colours.
+const ZOO_PATIOS=[[142,222,6,'#2f6b4a'],[146,237,4,'#b8452e'],[-166,204,4,'#2f6b4a']]
+function patio(cx,cz,n,top){
+ const spots=[],y0=H(cx,cz)
+ for(let r=4;r<=16&&spots.length<n;r+=2)for(let k=0;k<Math.round(r*1.6)&&spots.length<n;k++){
+   const t=k/Math.round(r*1.6)*Math.PI*2,x=cx+Math.cos(t)*r,z=cz+Math.sin(t)*r,q=nearest(x,z)
+   if(!q||q.d<q.s.width/2+1.4)continue
+   if(data.blocks.some(b=>inside(x,z,b[0]))||data.water.some(w=>inside(x,z,w[0])))continue
+   if(Math.abs(H(x,z)-y0)>1.5||Math.abs(H(x+1,z)-H(x-1,z))>.5||Math.abs(H(x,z+1)-H(x,z-1))>.5)continue
+   if(spots.some(([a,b])=>Math.hypot(a-x,b-z)<3.6))continue
+   spots.push([x,z])}
+ for(const [x,z] of spots){
+   const y=H(x,z)
+   L(scene,'#3a3a36',[x,y,z],[x,y+.75,z],.04);B(scene,'#e8e0d0',x,y+.76,z,.55,.04,.55)
+   L(scene,'#3a3a36',[x,y+.75,z],[x,y+2.3,z],.025);L(scene,top,[x,y+2.35,z],[x,y+1.85,z],1.3,cone)
+   for(const s of [-1,1])Q(scene,'#5a4430',x+s*.75,y+.25,z,.4,.5,.4)
+   EarthMotion.addPackSolid(trailSolids,x,z,.6,y-.2,y+.8)}
+}
+for(const [x,z,n,c] of ZOO_PATIOS)AREA_HOOKS.push([x,z,()=>patio(x,z,n,c)])

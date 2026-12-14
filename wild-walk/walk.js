@@ -622,6 +622,7 @@ function updateUI(){
  let p=cam.position,near=Infinity,k=0
  data.stops.forEach(([name,[x,z]],i)=>{let d=Math.hypot(x-p.x,z-p.z);if(d<near){near=d;k=i}})
  if(near<6 && !skyRide)id=k
+ if(typeof showNext==='function')showNext()
  let elevM=Math.round(roadHeight),elevFt=Math.round(roadHeight*3.28084)
  const rise=current?.bridge?current.y1-current.y0:current?H(current.x+current.a,current.z+current.b)-H(current.x,current.z):0
  let slopePct=current&&current.l>.5?Math.round(Math.abs(rise)/current.l*100):0
@@ -697,7 +698,11 @@ atlas.onclick=e=>{let b=atlas.getBoundingClientRect(),x=(e.clientX-b.left)*1000/
  if(closePost)return showSign(closePost,true)
  let {s,X,Z}=nearest(x,z);aim(X,Z,X+s.a,Z+s.b)}
 const STOP_ORDER=[0,15,1,11,16,8,12,13,21,14,2,3,19,6,10,17,5,7,20,4,23,18,9,22]
-next.onclick=()=>{const o=STOP_ORDER.filter(i=>i<data.stops.length),k=o.indexOf(id);jump(o[(k+1)%o.length])}
+const LEG_METRES=[53,166,95,75,387,156,65,189,72,253,43,91,289,135,252,341,200,137,185,158,208,79,210,271]
+function nextStop(){const o=STOP_ORDER.filter(i=>i<data.stops.length),k=o.indexOf(id);return [o[(k+1)%o.length],k]}
+var nextShown=-2
+function showNext(){if(nextShown===id)return;nextShown=id;const [n,k]=nextStop(),m=STOP_ORDER.length===data.stops.length&&k>=0?LEG_METRES[k]:0,t=next.firstChild;if(t&&t.nodeType===3)t.textContent='Next: '+data.stops[n][0]+(m?' · '+Math.max(1,Math.round(m/72))+' min ':' ')}
+next.onclick=()=>jump(nextStop()[0])
 speed.onclick=()=>{walker.vx=walker.vy=0;mult=mult===1?3:mult===3?8:1;speed.textContent=mult+'×'}
 // Keep path collisions and the map at the walker's feet in either camera mode.
 let chase=false, stride=0, disposed=false

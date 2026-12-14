@@ -681,7 +681,7 @@ AREA_HOOKS.push([90,-187,africaKopje])
 // (-202,332)) and snow leopard (block 55, (-188,343)) habitats. Both are now tall dark mesh enclosures instead of solid walls:
 // mesh sides and roof, climbing logs and high shelves, rock ledges, plants (grass and shrubs for the Amur, rocks and conifers
 // for the snow leopard), and one leopard each. Guesses: the 7 m height, everything inside, and the leopard spots.
-function leopardCage([p],snow){
+function leopardCage([p],snow,who){
  const post='#2b302c',base=Math.min(...p.map(([x,z])=>H(x,z))),top=Math.max(...p.map(([x,z])=>H(x,z)))+7,net=[]
  for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],n=Math.max(1,Math.ceil(Math.hypot(u-x,v-z)/4))
    for(let k=0;k<n;k++){const X=x+(u-x)*k/n,Z=z+(v-z)*k/n;L(scene,post,[X,H(X,Z)-.3,Z],[X,top,Z],.12)}
@@ -703,8 +703,9 @@ function leopardCage([p],snow){
  for(let i=0;i<60;i++){const [x,z]=rp2();if(!free(x,z))continue;const y=H(x,z)
    if(snow&&i%5===0){L(scene,'#5a4636',[x,y,z],[x,y+1,z],.08);L(scene,'#2f5a3c',[x,y+.6,z],[x,y+3.6,z],.9,cone)}
    else for(let k=0;k<3;k++)L(scene,pick(snow?['#8a9468','#9aa070']:['#6f8f4a','#7e9a4a','#8aa055']),[x,y,z],[x+(R()-.5)*.6,y+.5+R()*.5,z+(R()-.5)*.6],.05,cone)}
- if(shelf)bigCat(shelf[0],shelf[1],shelf[2],shelf[3],snow?'snow':'leopard',true)
- for(let i=0;i<60;i++){const [x,z]=rp2();if(!free(x,z))continue;bigCat(x,H(x,z),z,R()*6.3,snow?'snow':'leopard',false);break}
+ const put=who||((x,y,z,a,up)=>bigCat(x,y,z,a,snow?'snow':'leopard',up))
+ if(shelf)put(shelf[0],shelf[1],shelf[2],shelf[3],true)
+ for(let i=0;i<60;i++){const [x,z]=rp2();if(!free(x,z))continue;put(x,H(x,z),z,R()*6.3,false);break}
 }
 
 // Sun Bear Forest (Asian Passage), above the lower stretch of OpenStreetMap's "Sun Bear Trail". The zoo describes a forest
@@ -884,3 +885,16 @@ function busRoads(){
  const q=BUS_ROADS[1],[x2,z2]=q[20],[u2,v2]=q[21];tourBus(x2,z2,Math.atan2(u2-x2,v2-z2))
 }
 for(const r of BUS_ROADS)AREA_HOOKS.push([r[0][0],r[0][1],busRoads])
+
+// Bornean binturongs at OpenStreetMap's point (-34,49), just west of the cheetah run and north of the curving path. A small
+// tall mesh climbing enclosure (the Asian leopards' build) with logs, shelves and plants, and two binturongs: shaggy black,
+// pale whiskered faces and long thick tails. Guesses: the enclosure's outline and height (OSM has a point only).
+const BINTURONG_YARD=[[-48,36],[-33,35],[-31,46],[-37,50],[-48,46],[-48,36]]
+function binturong(x,y,z,a){
+ const g=group(scene,x,y,z,a),k='#1f1d1b'
+ B(g,k,0,.32,0,.18,.2,.36,round);B(g,k,0,.4,.36,.13,.13,.14,round);B(g,'#9a948a',0,.38,.48,.07,.06,.07,round)
+ for(const s of [-1,1])B(g,'#d8d4c8',s*.1,.52,.34,.04,.04,.03,round)
+ for(const [lx,lz] of [[-.1,.22],[.1,.22],[-.1,-.22],[.1,-.22]])L(g,k,[lx,.3,lz],[lx,0,lz],.05)
+ L(g,k,[0,.32,-.34],[0,.1,-1],.08)
+}
+AREA_HOOKS.push([-40,42,()=>leopardCage([BINTURONG_YARD],false,(x,y,z,a)=>binturong(x,y,z,a))])

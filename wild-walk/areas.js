@@ -921,3 +921,30 @@ function basecamp(){
    if(nearest(x,z).d<2.4)continue;const g=H(x,z);for(let k=0;k<3;k++)L(scene,pick(['#6f8a3c','#8a9a4c']),[x,g,z],[x+(R()-.5)*.3,g+1+R()*.7,z+(R()-.5)*.3],.03,cone)}
 }
 AREA_HOOKS.push([200,440,basecamp])
+
+// Basecamp, second pass: Wild Woods and the meerkats, at OpenStreetMap's mapped shapes. The two splash-pad ways (1300984774/5) are a
+// winding stream channel fed by OSM's waterfall at (272,447); the meerkat yard is way 1268823845. Guesses: the channel's look (shallow
+// blue water on pale concrete), the jets, the waterfall rocks, meerkat count and poses.
+const MEERKAT_YARD=[[214.4,442.6],[212.1,441.9],[209.5,443],[207.7,444.6],[207.2,446.7],[207.8,448.6],[208.7,450],[210.6,450.8],[212.9,451.2],[214.5,450.8],[216.2,451.5],[217.6,452.4],[218.6,453.1],[220.7,452.8],[222.1,452.1],[223.3,450.8],[223.6,449.8],[223.5,448.3],[222.8,447],[222.2,446],[221.2,445.7],[219.7,449.5],[216.8,448.4],[216.5,449.2],[212.5,447.6],[214.4,442.6]]
+const SPLASH_STREAMS=[[[270.3,447.6],[271.5,447.1],[272.9,447.8],[272.2,450.3],[271.2,452.5],[270.8,455.7],[269.8,455.5],[269.9,452.7],[270.4,451.1],[269.5,449.9],[269.6,448.5]],
+ [[269.7,458.7],[271.6,459.2],[271.3,461.5],[270.7,462.7],[269.3,463.8],[266.1,464.9],[264.3,466.4],[262.4,468.6],[260.3,469.6],[258.1,468.6],[257,466.4],[257.4,464.6],[261.1,464],[263.5,462.1],[264.8,460.5],[265.7,462.1],[267.3,462.2],[268.9,461.4],[269.2,460.4]]]
+function meerkat(x,y,z,a,up){const c='#b89a6e',d='#6e5a40',s=Math.sin(a),k=Math.cos(a)
+ if(up){B(scene,c,x,y+.17,z,.07,.17,.07,round);B(scene,c,x,y+.37,z,.05,.05,.06,round);B(scene,d,x+s*.05,y+.37,z+k*.05,.02,.02,.03,round);L(scene,d,[x-s*.05,y+.03,z-k*.05],[x-s*.2,y+.01,z-k*.2],.02,cone)}
+ else{B(scene,c,x,y+.09,z,.06,.07,.17,round);B(scene,c,x+s*.17,y+.14,z+k*.17,.045,.045,.06,round);L(scene,d,[x-s*.15,y+.08,z-k*.15],[x-s*.35,y+.03,z-k*.35],.02,cone)}}
+function wildWoods(){
+ const water=new T.MeshLambertMaterial({color:'#5fb3c8',emissive:'#1d4a55'}),geos=[]
+ for(const p of SPLASH_STREAMS){
+   for(let j=0;j<p.length;j++){const [x,z]=p[j],[u,v]=p[(j+1)%p.length],y=H(x,z);L(scene,'#cfc6b4',[x,y+.08,z],[u,H(u,v)+.08,v],.18)}
+   const sh=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z))),g=new T.ShapeGeometry(sh);g.rotateX(-Math.PI/2)
+   const ps=g.attributes.position;for(let i=0;i<ps.count;i++)ps.setY(i,H(ps.getX(i),ps.getZ(i))+.1);g.computeVertexNormals();geos.push(g)}
+ for(const g of geos)scene.add(new T.Mesh(g,water))
+ const fx=272.2,fz=446.4,fy=H(fx,fz)
+ for(const [dx,dy,dz,s] of [[0,.6,0,1.4],[1.2,.5,.4,1.1],[-1.1,.5,.3,1],[.3,1.5,-.3,1],[0,2.2,-.2,.7]])B(scene,pick(['#8f8676','#a39a88']),fx+dx,fy+dy,fz+dz-.6,s,s*.7,s*.8,round)
+ B(scene,'#8fd0e0',fx,fy+1.1,fz+.15,.5,1.1,.06,round)
+ for(const [x,z] of [[270.6,452],[270.3,454.6],[266.5,463.8],[261.5,466.8],[258.5,467]]){const y=H(x,z)+.1;L(scene,'#bfe6f0',[x,y,z],[x,y+1+R()*.6,z],.04,cone)}
+ const dense=[MEERKAT_YARD[0]];for(let j=1;j<MEERKAT_YARD.length;j++){const [x,z]=MEERKAT_YARD[j-1],[u,v]=MEERKAT_YARD[j],n=Math.ceil(Math.hypot(u-x,v-z)/4);for(let k=1;k<=n;k++)dense.push([x+(u-x)*k/n,z+(v-z)*k/n])}
+ catYard(dense)
+ const my=H(211.5,446.5);B(scene,'#c9ad7a',211.5,my,446.5,2.2,.55,1.8,round);B(scene,'#a39a88',213.3,my+.2,445.2,.6,.45,.5,round)
+ meerkat(211.4,my+.5,446.4,2.6,true);meerkat(212.1,my+.42,447.1,.4,true);meerkat(210.3,my+.3,447.4,1.4,false);meerkat(220.5,H(220.5,449.8),449.8,3.6,true);meerkat(218.4,H(218.4,450.8),450.8,1,false)
+}
+AREA_HOOKS.push([262,456,wildWoods])

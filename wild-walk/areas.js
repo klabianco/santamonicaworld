@@ -175,3 +175,38 @@ function gorillaTropics([p,top,c]){
  for(let i=0;i<46;i++){const x=-70+R()*47,z=298+R()*32;if(!inside(x,z,yard))continue;const y=H(x,z);for(let k=0;k<3;k++)L(scene,pick(['#6f8f3a','#86a446','#5c7d33']),[x,y,z],[x+(R()-.5)*.7,y+.9+R()*.6,z+(R()-.5)*.7],.06,cone)}
  for(const [x,z,u,v] of [[-58,322,-53.5,325],[-47,309.5,-42.5,306],[-36,304,-33,308.5]]){const y=H(x,z),w2=H(u,v);L(scene,'#6b513a',[x,y+.3,z],[u,w2+.3,v],.3);EarthMotion.addPackSolid(trailSolids,(x+u)/2,(z+v)/2,.6,Math.min(y,w2)-.5,Math.max(y,w2)+.6)}
 }
+
+// Polar Bear Plunge: the bears' land east of the pool (water 5) and the viewing shelter (block 113). From Commons photos
+// (2009–2013): layered, stratified gray-tan rockwork in flat slabs and ledges stepping up from the pool, a back cliff,
+// a rock arch over a den mouth and a thin waterfall. Guesses: where each ledge, the arch and the waterfall are; heights.
+function polarBearPlunge(a){
+ block(a)
+ const pool=data.water[5],lvl=pool[1],rock=['#b9ad97','#a89d89','#c7bca6','#9c9483']
+ const slab=(x,z,y,w,h,d,ang,k)=>{const m=Q(scene,rock[k%4],x,y,z,w,h,d);m.rotation.y=ang;return m}
+ // ledges stepping up from the pool's east shore
+ const edge=[[-344.46,325.15],[-340.6,331.4],[-336.79,337.6],[-334.9,342.5],[-333.01,347.51],[-336.2,349.6],[-339.49,351.64]]
+ let k=0
+ for(let j=1;j<edge.length;j++){
+   const [x,z]=edge[j-1],[u,v]=edge[j],len=Math.hypot(u-x,v-z),dx=(u-x)/len,dz=(v-z)/len,nx=dz,nz=-dx,ang=Math.atan2(dx,dz)
+   for(let s=0;s<len;s+=2.4)for(let row=0;row<3;row++){
+     const off=1.6+row*2.6,X=x+dx*(s+1.2)+nx*off,Z=z+dz*(s+1.2)+nz*off,top=Math.max(H(X,Z),lvl+.35+row*.95)
+     slab(X,Z,top-.35,2.6+R()*.6,.75+row*.1,2.4+R()*.5,ang+(R()-.5)*.25,k++)
+   }
+ }
+ // the back cliff in stratified layers
+ const cliff=[[-334,316],[-329,323],[-326.5,331],[-326,339],[-328.5,347],[-332,353]]
+ for(let j=1;j<cliff.length;j++){
+   const [x,z]=cliff[j-1],[u,v]=cliff[j],len=Math.hypot(u-x,v-z),ang=Math.atan2(u-x,v-z),mx=(x+u)/2,mz=(z+v)/2,y0=H(mx,mz)
+   for(let L2=0;L2<6;L2++)slab(mx+(R()-.5)*.6,mz+(R()-.5)*.6,y0+.35+L2*.7,1.6+R()*.6-L2*.08,.66,len+1.2-L2*.3,ang,k++)
+   EarthMotion.wall(trailSolids,x,z,u,v,y0-1,y0+4.5)
+ }
+ // a rock arch over a den mouth, with its dark opening
+ { const [x,z]=[-330.6,335],y=Math.max(H(x,z),lvl+2.2)
+   for(const s of [-1,1])for(let L2=0;L2<3;L2++)slab(x,z+s*1.7,y+.4+L2*.75,1.5,.72,1.1,(R()-.5)*.2,k++)
+   slab(x,z,y+2.65,2.2,.55,4.8,.05,k++);slab(x+.4,z,y+3.1,1.7,.4,3.6,-.08,k++)
+   Q(scene,'#2f2b27',x+.9,y+1.2,z,.2,2.2,2.3) }
+ // a thin waterfall down the cliff into a plunge pool
+ { const [x,z]=[-327.6,343.5],y=H(x,z);const f=Q(scene,'#eef6f8',x-.7,y+2.3,z,.1,3.6,1.1);f.rotation.y=-.35;B(scene,'#5aa3ad',x-1.6,Math.max(y,lvl)+.1,z,1.6,.05,1.3,round) }
+ // a second bear stretched out on a ledge
+ { const x=-333.6,z=330.5,g=group(scene,0,Math.max(H(x,z),lvl+1.3)+.05,0);animal(g,3,x,z,.92,2.4) }
+}

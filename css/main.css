@@ -68,7 +68,16 @@
   #phoneBtn .mic{display:none} body.touch #phoneBtn .pic{display:none} body.touch #phoneBtn .mic{display:inline;font-size:22px;font-weight:900}   /* (on phones the one button is ☰, which everyone knows, and it opens the phone) */
   .apps .app.warn i{box-shadow:0 0 0 3px #e53935,0 4px 10px rgba(0,0,0,.25)}
   .hbar{height:12px;border-radius:7px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:6px}.hbar i{display:block;height:100%;border-radius:7px}
-  .bigcoins{font-family:var(--display);font-size:40px;text-align:center;margin:14px 0 4px}
+  .localWallet{color:#0b3851;background:linear-gradient(120deg,#effff8,#bbf1e0);border-radius:18px;padding:16px;font-variant-numeric:tabular-nums}
+  .walletCurrency,.walletPrices h4{margin:0;font:900 12px/1.3 Nunito,sans-serif;text-transform:uppercase;letter-spacing:1.2px}
+  .bigcoins{font:400 clamp(27px,9vw,38px)/1.2 var(--display);margin:5px 0 12px;overflow-wrap:anywhere}
+  .walletEquals,.walletPrices>div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;font:700 13px/1.4 Nunito,sans-serif}
+  .walletEquals{border-top:1px solid #14646038;padding-top:10px}
+  .walletEquals b,.walletPrices b{font-weight:900;white-space:nowrap}
+  .walletPrices{background:rgba(7,30,48,.32);border-radius:16px;padding:13px 15px}
+  .walletPrices h4{color:#b9f7ec;margin-bottom:9px}
+  .walletPrices>div+div{margin-top:7px}
+  .walletInfo{font:700 13px/1.35 Nunito,sans-serif;color:#f2fcff}
   .morepop .mpcoins{display:flex;align-items:center;gap:8px;padding:8px 12px 4px;font-weight:900;font-size:14px;color:var(--deep)}
   body.touch .hud .hudbtns .chip{height:38px;box-sizing:border-box;padding:0 11px;display:inline-flex;align-items:center;justify-content:center}
   body.touch .hud .hudbtns .chip.phonechip{width:42px;padding:0;font-size:20px}

@@ -2,9 +2,11 @@
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 const html = fs.readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
 const section = (a,b) => { const start=html.indexOf(a), end=html.indexOf(b,start); assert(start>=0 && end>start); return html.slice(start,end); };
-function game(){
+const {mergeWallet,mergeReceipts,displayUSD}=require('../js/money.js');
+function game(enableQuests=true){
  const elements = new Map(), events=[], messages=[];
  const c = vm.createContext({Math, setTimeout:fn=>fn(), METERS:40, TAU:Math.PI*2, time:10, mode:'ocean', paused:false,
+  mergeWallet,mergeReceipts,cash:amount=>displayUSD(amount,'USD'),
   save:{board:[{kind:'pearls',need:10,start:0},{kind:'bottle',x:10000,y:0},{kind:'treasure',x:20000,y:0}]},
   ocean:{x:0,y:0,depth:0,ang:0}, leagueGuide:true, homeGuide:true, ptr:{}, KRAKEN:{x:-900,y:3500}, JUNK:{x:9000,y:9000,floor:20},
   $:id=>{ if(!elements.has(id)) elements.set(id,{hidden:true,textContent:'',innerHTML:'',classList:{add(){},remove(){}},addEventListener(event,fn){this[event]=fn;}}); return elements.get(id); },
@@ -15,7 +17,9 @@ function game(){
   leagueDone:id=>(c.save.bosses||[]).includes(id),leagueWin:id=>{c.save.bosses=[...(c.save.bosses||[]),id];},
  });
  vm.runInContext(section('function mergeSaves(', '/* Moving a swimmer'),c);
- vm.runInContext(section('const QUEST_KIND =','// the quest things you can see:'),c);
+ // Exercise the reward flow in the test world even while quests are disabled in production.
+ const quest=section('const QUEST_KIND =','// the quest things you can see:');
+ vm.runInContext(enableQuests?quest.replace('const QUESTS_ENABLED = false;', 'const QUESTS_ENABLED = true;'):quest,c);
  vm.runInContext(section('const JUNK_ITEMS =','function leagueStep('),c);
  const run=s=>vm.runInContext(s,c);
  return {c,run,elements,events,messages};
@@ -31,9 +35,18 @@ function finish(g,kind){
  }
  assert(c.save.whaleQuest[kind]);
 }
+{
+ const {c,run}=game(false);
+ if(!run('QUESTS_ENABLED')){
+  run('whaleTalk(ocean, {})');
+  assert.equal(c.paused,false);
+  assert.equal(c.save.whaleQuest,undefined);
+ }
+}
 for(const order of [['calf','shells'],['shells','calf']]){
  const g=game(),{c,run,elements,events}=g;
  run('whaleTalk(ocean, {})'); assert.equal(c.paused,true); assert.equal(elements.get('questPanel').hidden,false);
+ assert.match(elements.get('qpList').innerHTML,/Reward: \$[0-9]/);
  assert.equal(c.save.board.length,3); assert.equal(c.save.board.filter(q=>['calf','shells'].includes(q.kind)).length,2);
  assert.match(elements.get('qpWhale').innerHTML,/Find my baby/);assert.match(elements.get('qpWhale').innerHTML,/Sun Stone/);
  assert.match(elements.get('qpList').innerHTML,/data-quest="0"|data-quest="1"|data-quest="2"/);

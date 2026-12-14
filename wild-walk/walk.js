@@ -622,7 +622,7 @@ function zoneName(x,z){let best='Zoo trails',f=1;for(const [n,cx,cz,r] of ZOO_ZO
  let near=60,k=-1,area=null;data.stops.forEach(([,[sx,sz]],i)=>{const d=Math.hypot(x-sx,z-sz);if(d<near&&STOP_AREA[i]){near=d;k=i;area=STOP_AREA[i]}})
  for(const [n,ax,az] of AREA_ANCHORS){const d=Math.hypot(x-ax,z-az);if(d<near){near=d;area=n}}
  return area||best}
-const AREA_ANCHORS=[['Elephant Odyssey',-97.7,-64.1],['Asian Passage',-96.8,186.4],['Asian Passage',-89.8,213],['Elephant Odyssey',-166,204],['Africa Rocks',-107,65.2],['Northern Frontier',-365.5,329.7],['Lost Forest',-163,401],['Lost Forest',-93.7,311.1],['Northern Frontier',-292,264.4]]
+const AREA_ANCHORS=[['Elephant Odyssey',-97.7,-64.1],['Asian Passage',-96.8,186.4],['Asian Passage',-89.8,213],['Elephant Odyssey',-166,204],['Africa Rocks',-107,65.2],['Northern Frontier',-365.5,329.7],['Lost Forest',-163,401],['Elephant Odyssey',-142.9,-88.5],['Elephant Odyssey',-201.2,172.2],['Elephant Odyssey',-215,142.1],['Elephant Odyssey',-211.4,-35.5],['Elephant Odyssey',-61.6,-188.3],['Elephant Odyssey',-98.1,-140.7],['Africa Rocks',22.6,-28],['Africa Rocks',53.7,-82.9],['Outback',178.5,-7.9],['Outback',185,5],['Outback',94.9,-32.8],['Urban Jungle',19.8,96.5],['Urban Jungle',-29.7,104.3],['Lost Forest',-64.4,353.6],['Lost Forest',-12.4,262.4],['Asian Passage',-136.3,279.8],['Northern Frontier',-373.4,309.7],['Lost Forest',-93.7,311.1],['Northern Frontier',-292,264.4]]
 function updateUI(){
  lookForSign()
  let p=cam.position,near=Infinity,k=0

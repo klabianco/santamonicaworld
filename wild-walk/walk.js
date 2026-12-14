@@ -920,7 +920,7 @@ async function init(){
  let btn=document.createElement('button');btn.innerHTML=`${name}<span>${badge}</span>`;btn.onclick=()=>jump(i);list.append(btn)
  let kind=({3:4,4:0,5:2,6:3,7:1,8:6,13:7,14:5})[i]
  if(kind!=null){
-  let ax=i===4?45.6:i===8?8.75:i===13?-44:x,az=i===4?81.3:i===8?388.4:i===13?316:z
+  let ax=i===4?45.6:i===8?8.75:i===13?-44:x,az=i===4?81.3:i===8?386.2:i===13?316:z
   let ang=Math.atan2(u-ax,v-az)+(i===5?.97:i===4?.95:i===8?.55:i===13?.25:.48)
   let drop=i===14?.65:0
   let g=group(scene,0,H(ax,az)-drop,0);animal(g,kind,ax,az,kind===4?.87:kind===7?1.12:1,ang)

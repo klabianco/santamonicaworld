@@ -210,3 +210,41 @@ function polarBearPlunge(a){
  // a second bear stretched out on a ledge
  { const x=-333.6,z=330.5,g=group(scene,0,Math.max(H(x,z),lvl+1.3)+.05,0);animal(g,3,x,z,.92,2.4) }
 }
+
+// Tiger Trail in the Lost Forest (opened 2014): OpenStreetMap's "Tiger" habitat, a strip of hillside between the Hippo Trail
+// above and the trail below. Glass viewing panels on the trail side, a mesh fence on the uphill side, a stream with a pool,
+// rock outcrops, tall grass and bamboo, a log, and a second tiger resting on a rock. Guesses: where the glass and the stream
+// are, the rock spots, how much bamboo; OSM gives only the outline.
+const TIGER_YARD=[[-47.7,391.8],[-41.8,393.3],[-37.1,391.8],[-32.8,395.2],[-24.2,397],[-19.5,397.9],[-9.7,396.8],[-.5,398.3],[5.8,393.6],[9.7,391.6],[17.7,392],[20.7,394.3],[23.5,397.4],[33.2,393.8],[32.2,390],[32.3,384.3],[26,380.9],[15.7,375.9],[9.6,374.2],[-.8,380.4],[-9.8,381.6],[-17.1,386.4],[-25.5,387.8],[-34.9,387.9],[-42.3,389.2],[-47.7,391.8]]
+function tigerTrail(){
+ const pane=[],yard=TIGER_YARD,rock=['#8c8173','#9d917f','#7a7064'],n=yard.length-1
+ const edge=(a,b,f)=>{for(let j=a;j<b;j++){const [x,z]=yard[j],[u,v]=yard[j+1];f(x,z,u,v)}}
+ // glass panels in dark posts along the trail-side edge near the viewing spot, low wall elsewhere on that side
+ edge(0,13,(x,z,u,v)=>{const len=Math.hypot(u-x,v-z),ang=Math.atan2(u-x,v-z),y0=H(x,z),y1=H(u,v),mx=(x+u)/2,mz=(z+v)/2,my=(y0+y1)/2,glass=mx>-12&&mx<24
+   const w=Q(scene,'#8a7f70',mx,my+.3,mz,.35,.6+Math.abs(y1-y0),len);w.rotation.y=ang
+   if(glass){pane.push(x,y0+.6,z,u,y1+.6,v,u,y1+2.6,v,x,y0+.6,z,u,y1+2.6,v,x,y0+2.6,z);L(scene,'#2f3a33',[x,y0+.6,z],[x,y0+2.7,z],.07);L(scene,'#2f3a33',[x,y0+2.65,z],[u,y1+2.65,v],.05)}
+   else{L(scene,'#3d4a3f',[x,y0+.6,z],[x,y0+1.9,z],.05);L(scene,'#3d4a3f',[x,y0+1.85,z],[u,y1+1.85,v],.04)}
+   EarthMotion.wall(trailSolids,x,z,u,v,Math.min(y0,y1)-.5,Math.max(y0,y1)+(glass?2.8:1.9))})
+ { const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pane,3));const m=new T.Mesh(g,new T.MeshBasicMaterial({color:'#cfe6e4',transparent:true,opacity:.2,depthWrite:false,side:T.DoubleSide}));scene.add(m) }
+ // the mesh fence on the uphill side
+ edge(13,n,(x,z,u,v)=>{const len=Math.hypot(u-x,v-z),ang=Math.atan2(u-x,v-z),y0=H(x,z),y1=H(u,v)
+   for(const h of [1,2.2,3.4])L(scene,'#4b564c',[x,y0+h,z],[u,y1+h,v],.025)
+   L(scene,'#2f3a33',[x,y0,z],[x,y0+3.7,z],.07)
+   EarthMotion.wall(trailSolids,x,z,u,v,Math.min(y0,y1)-.5,Math.max(y0,y1)+3.7)})
+ // a stream down the slope into a pool behind the glass
+ const course=[[22,381.5],[17,384],[12.5,386.5],[9,390.5]],w=.75,L2=[],R2=[]
+ course.forEach(([x,z],i)=>{const [u,v]=course[Math.min(i+1,3)],[a,b]=course[Math.max(i-1,0)],dx=u-a,dz=v-b,l=Math.hypot(dx,dz);L2.push([x-dz/l*w,z+dx/l*w]);R2.push([x+dz/l*w,z-dx/l*w])})
+ const pts=[...L2,...R2.reverse()],sh=new T.Shape();sh.moveTo(pts[0][0],-pts[0][1]);for(const [x,z] of pts.slice(1))sh.lineTo(x,-z)
+ const sg=new T.ShapeGeometry(sh);sg.rotateX(-Math.PI/2);const pos=sg.attributes.position
+ for(let i=0;i<pos.count;i++)pos.setY(i,H(pos.getX(i),pos.getZ(i))+.07)
+ add(scene,sg,'#4f8c92',0,0,0,1,1,1)
+ B(scene,'#4f8c92',4.2,H(4.2,391.3)+.06,391.3,2.6,.04,1.5,round)
+ // rock outcrops, one with a resting tiger
+ for(const [x,z,s] of [[-30,391.5,1.6],[-14,390.5,2],[2,388,1.7],[14.5,383,2.2],[24,386,1.5],[28,389.5,1.3]]){const y=H(x,z);B(scene,rock[(x>0)+0],x,y+s*.3,z,s*1.3,s*.65,s,round);B(scene,rock[2],x+s*.6,y+s*.2,z+.4,s*.7,s*.45,s*.7,round)}
+ { const x=14.5,z=383,y=H(x,z)+1.3,g=group(scene,0,y,0);animal(g,6,x,z,.92,-1.9) }
+ // tall grass and bamboo clumps, a fallen log
+ for(let i=0;i<70;i++){const x=-48+R()*82,z=374+R()*25;if(!inside(x,z,yard))continue;const y=H(x,z)
+   if(R()<.3){for(let k=0;k<5;k++){const a=R()*6.3,r=R()*.5;L(scene,pick(['#7a9a3c','#8aa846','#6c8a35']),[x+Math.cos(a)*r,y,z+Math.sin(a)*r],[x+Math.cos(a)*r*1.6,y+3+R()*2.5,z+Math.sin(a)*r*1.6],.05)}}
+   else for(let k=0;k<3;k++)L(scene,pick(['#9a9a4a','#86a446','#a8a25a']),[x,y,z],[x+(R()-.5)*.7,y+.8+R()*.6,z+(R()-.5)*.7],.06,cone)}
+ { const [x,z,u,v]=[-22,392,-17.5,389.5],y=H(x,z),w2=H(u,v);L(scene,'#6b513a',[x,y+.3,z],[u,w2+.3,v],.3) }
+}

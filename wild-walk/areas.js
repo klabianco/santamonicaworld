@@ -1126,3 +1126,33 @@ function eaterySign(name,x,z,shop){
  if(!shop)patio(best.mx+nx*4,best.mz+nz*4,3,'#2f6b4a')
 }
 for(const [n,x,z,shop] of ZOO_EATERIES)AREA_HOOKS.push([x,z,()=>eaterySign(n,x,z,shop)])
+
+// Outback neighbours of the Koala Center: the wombat and Tasmanian devil habitats, outlined from OpenStreetMap (ways
+// 1481448803 "Wombat" and 1481448802 "Tasmanian Devil"). Each gets the glass-and-low-wall yard used for the cats, a
+// hollow log and a dirt burrow mound, two wombats (stocky, grey-brown) and two devils (black with a white chest band
+// and pink ears). Guesses: the yard edges' build, the logs and mounds, and how many animals.
+const WOMBAT_YARD=[[183.9,-1.9],[191.4,-.6],[189.9,12.8],[180.9,14.3],[180.1,7.4],[183.9,-1.9]]
+const DEVIL_YARD=[[167.3,-9.4],[175.1,-6.4],[182.9,-5],[183.9,-1.9],[191.4,-.6],[192.7,-13.1],[174.6,-13.1],[171.2,-12.6],[167.3,-9.4]]
+function densePoly(p){const d=[p[0]];for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],n=Math.ceil(Math.hypot(u-x,v-z)/4);for(let k=1;k<=n;k++)d.push([x+(u-x)*k/n,z+(v-z)*k/n])}return d}
+function wombat(x,z,a){
+ const g=group(scene,x,H(x,z),z,a),c='#7d6c5a'
+ B(g,c,0,.32,0,.36,.3,.5,round);B(g,c,0,.33,.48,.24,.22,.22,round);B(g,'#3a302a',0,.3,.68,.1,.08,.06,round)
+ for(const s of [-1,1]){B(g,c,s*.12,.53,.46,.06,.07,.04,round);B(g,'#1e1a18',s*.1,.38,.62,.025)}
+ for(const [lx,lz] of [[-.2,.3],[.2,.3],[-.2,-.3],[.2,-.3]])L(g,c,[lx,.2,lz],[lx,0,lz],.08)
+}
+function tasDevil(x,z,a){
+ const g=group(scene,x,H(x,z),z,a),c='#1d1b1a'
+ B(g,c,0,.25,0,.18,.17,.34,round);Q(g,'#ece6dc',0,.3,.2,.3,.06,.05).rotation.x=.3
+ B(g,c,0,.3,.36,.15,.14,.16,round);B(g,'#3a2a2a',0,.25,.5,.07,.06,.06,round)
+ for(const s of [-1,1]){B(g,'#d98a8a',s*.09,.43,.33,.05,.06,.02,round)}
+ for(const [lx,lz] of [[-.1,.2],[.1,.2],[-.1,-.2],[.1,-.2]])L(g,c,[lx,.15,lz],[lx,0,lz],.05)
+ L(g,c,[0,.25,-.3],[0,.15,-.55],.05)
+}
+function outbackYards(){
+ catYard(densePoly(WOMBAT_YARD));catYard(densePoly(DEVIL_YARD))
+ for(const [lx,lz,la] of [[186,6,.4],[180,-10,1.2]]){const y=H(lx,lz);const m=L(scene,'#6b5240',[lx-Math.sin(la)*1.2,y+.3,lz-Math.cos(la)*1.2],[lx+Math.sin(la)*1.2,y+.3,lz+Math.cos(la)*1.2],.32)}
+ for(const [mx,mz] of [[184.5,10],[188,-9]])B(scene,'#8a6a48',mx,H(mx,mz)+.1,mz,1.4,.55,1.1,round)
+ for(const [x,z,a] of [[189.3,4.5,1.3],[188.6,9,2]])if(inside(x,z,WOMBAT_YARD))wombat(x,z,a)
+ for(const [x,z,a] of [[178,-8.2,.2],[185,-8.6,-.4]])if(inside(x,z,DEVIL_YARD))tasDevil(x,z,a)
+}
+AREA_HOOKS.push([182,0,outbackYards])

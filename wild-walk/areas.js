@@ -484,8 +484,9 @@ function parkerAviary([p]){
 const LION_YARD=[[-208.5,167.4],[-207.6,172.2],[-202.1,184.2],[-195.6,187.2],[-190.5,174.2],[-196.4,162.2],[-200.2,163.2],[-208.5,167.4]]
 const JAGUAR_YARD=[[-220.3,133.4],[-221.9,144.3],[-217.8,151.7],[-215,153.7],[-204.2,147.9],[-206.3,145.2],[-211.1,135.4],[-218,133.8],[-220.3,133.4]]
 function bigCat(x,y,z,a,kind,lying){
- const c=kind==='snow'?'#d8d6cf':kind==='jaguar'||kind==='leopard'?'#d9a64a':kind==='cheetah'?'#e0b867':'#c99a5a',g=group(scene,x,y,z,a),h=lying?.35:kind==='cheetah'?.72:.62
+ const c=kind==='fishing'?'#8f8a78':kind==='snow'?'#d8d6cf':kind==='jaguar'||kind==='leopard'?'#d9a64a':kind==='cheetah'?'#e0b867':'#c99a5a',g=group(scene,x,y,z,a),h=lying?.35:kind==='cheetah'?.72:.62
  if(kind==='leopard'||kind==='cheetah'||kind==='snow')g.scale.setScalar(.85)
+ if(kind==='fishing')g.scale.setScalar(.5)
  B(g,c,0,h,0,.3,.3,.75,round);B(g,'#efe0c4',0,h-.08,0,.22,.18,.55,round)
  const hd=group(g,0,h+.22,.72);B(hd,c,0,0,0,.2,.19,.22,round);B(hd,'#efe0c4',0,-.05,.16,.11,.09,.1,round);B(hd,'#2b2420',0,0,.25,.04)
  for(const s of [-1,1])B(hd,c,s*.13,.15,-.02,.06,.06,.03,round)
@@ -781,3 +782,33 @@ function northBears(){
  }
 }
 AREA_HOOKS.push([62,140,northBears])
+
+// Two Tiger Trail neighbours from OpenStreetMap's animal points: Malayan tapirs (48,378) on the trail's west side and the
+// fishing cat (75,346) on the east side of its bend. Edges are offsets of the trail (4 m in, 16-18 m out) with glass and a low
+// wall by the trail and rock and wire behind (catYard). Tapirs: a muddy pool, palms and ferns, two black tapirs with white
+// saddles. Fishing cat: a stream-fed pool with reeds, a log over the water, one small grey spotted cat. Guesses: both edges
+// (OSM has points only) and all contents.
+const TAPIR_YARD=[[38.1,390.5],[43.7,386.4],[50,378.3],[53.2,371.1],[62,361.1],[51.5,351.8],[41.7,363.1],[38.1,370.8],[33.7,376.6],[29.8,379.1],[38.1,390.5]]
+const FISHING_CAT_YARD=[[77,354.6],[75.9,345.7],[67.6,337.6],[75.8,328.9],[86.3,339.8],[88.9,353.6],[77,354.6]]
+function tapir(x,y,z,a){
+ const g=group(scene,x,y,z,a),k='#1c1b1a'
+ B(g,k,0,.62,.3,.4,.42,.4,round);B(g,'#ecebe6',0,.66,-.1,.42,.44,.38,round);B(g,k,0,.6,-.45,.36,.38,.3,round)
+ B(g,k,0,.6,.72,.2,.22,.26,round);L(g,k,[0,.55,.92],[0,.38,1.08],.07);for(const s of [-1,1])B(g,'#ecebe6',s*.12,.82,.68,.05,.06,.02,round)
+ for(const [lx,lz] of [[-.2,.4],[.2,.4],[-.2,-.45],[.2,-.45]])L(g,k,[lx,.4,lz],[lx,0,lz],.08)
+}
+function pond(cx,cz,r,col){let y=H(cx,cz);for(let k=0;k<8;k++)y=Math.max(y,H(cx+Math.cos(k*.785)*r*.8,cz+Math.sin(k*.785)*r*.6));y+=.05;const sh=new T.Shape();for(let k=0;k<12;k++){const a=k/12*6.283,q=r*(1+((k*7)%3-1)*.12),X=cx+Math.cos(a)*q,Z=cz+Math.sin(a)*q*.75;k?sh.lineTo(X,-Z):sh.moveTo(X,-Z)}
+ const pg=new T.ShapeGeometry(sh);pg.rotateX(-Math.PI/2);pg.translate(0,y,0);add(scene,pg,col,0,0,0,1,1,1);pond.y=y;return y}
+function tigerTrailNeighbours(){
+ for(const [p,cat] of [[TAPIR_YARD,false],[FISHING_CAT_YARD,true]]){
+   const dense=[p[0]];for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],n=Math.ceil(Math.hypot(u-x,v-z)/4);for(let k=1;k<=n;k++)dense.push([x+(u-x)*k/n,z+(v-z)*k/n])}
+   catYard(dense);const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
+   const free=(x,z,d)=>inside(x,z,p)&&nearest(x,z).d>d,rp=()=>[x0+R()*(x1-x0),z0+R()*(z1-z0)]
+   const [px,pz]=cat?[80,341]:[44,370];pond(px,pz,cat?3:4,cat?'#4f7f86':'#6b6a4e')
+   for(let i=0;i<70;i++){const [x,z]=rp();if(!free(x,z,4)||Math.hypot(x-px,z-pz)<4.5)continue;const y=H(x,z)
+     if(!cat&&i%4===0){const h=4+R()*3;L(scene,'#7a6a52',[x,y,z],[x,y+h,z],.14);for(let k=0;k<7;k++){const an=k*.9+R(),l=1.8+R()*.6;L(scene,pick(['#3f7d3a','#4b8a3f']),[x,y+h,z],[x+Math.cos(an)*l,y+h-.6,z+Math.sin(an)*l],.1,cone)}}
+     else for(let k=0;k<4;k++){const an=R()*6.3;L(scene,pick(cat?['#7e9a4a','#8aa055']:['#2f6b34','#3f7f3a']),[x,y,z],[x+Math.cos(an)*.4,y+.8+R()*.6,z+Math.sin(an)*.4],.05,cone)}}
+   if(cat){L(scene,'#6b513a',[px-3.5,pond.y+.2,pz-.5],[px+3.5,pond.y+.4,pz+.5],.22);{const py=pond.y||H(px,pz);bigCat(px+.8,py+.7,pz+.1,1.6,'fishing',false)}}
+   else for(let i=0,n=0;i<300&&n<2;i++){const [x,z]=rp();if(!free(x,z,4)||nearest(x,z).d>9)continue;n++;tapir(x,H(x,z),z,R()*6.3)}
+ }
+}
+AREA_HOOKS.push([60,360,tigerTrailNeighbours])

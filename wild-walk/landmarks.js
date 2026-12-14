@@ -457,3 +457,71 @@ function visitorGardens(){
  }
  bake(scene)
 }
+
+// The Reptile House (WPA, finished 1937): a long, low Spanish Colonial Revival
+// building with an open arcade of round arches under a red clay-tile roof and a
+// taller entrance pavilion with one big arch and a curved parapet in the middle,
+// from the Zoo's 1936 construction photo. Terrariums set into the arcade's back
+// wall, the arcade depth, the heights and the planter's length are estimates.
+function reptileHouse([p,roofY,c]){
+ const stucco='#ecdfc2',trim='#cdb994',tile='#b5543a',tileDark='#8f3f2c',shade='#6b5a48',glass='#3f6d52'
+ const A=p[4],Bp=p[0],ux=(Bp[0]-A[0]),uz=(Bp[1]-A[1]),len=Math.hypot(ux,uz),u=[ux/len,uz/len],n=[u[1],-u[0]]
+ const deep=3.4,half=len/2,mid=[(A[0]+Bp[0])/2,(A[1]+Bp[1])/2]
+ // The building's own body steps back behind the arcade; the old notch at the door is filled by the pavilion.
+ const body=[[Bp[0]-n[0]*deep,Bp[1]-n[1]*deep],[A[0]-n[0]*deep,A[1]-n[1]*deep],...p.slice(5,-1),[Bp[0]-n[0]*deep,Bp[1]-n[1]*deep]]
+ block([body,roofY,c,false])
+ const W=(x,z)=>[mid[0]-u[0]*x+n[0]*z,mid[1]-u[1]*x+n[1]*z]
+ const g=group(scene,mid[0],0,mid[1],Math.atan2(n[0],n[1]))
+ const ground=x=>H(...W(x,1.2))
+ const eave=Math.max(ground(-half),ground(half))+3.55
+ // a wall face with round-arched openings cut through it, extruded toward the path
+ const arched=(x0,x1,top,holes,z0,d,col=stucco)=>{
+   const lo=Math.min(ground(x0),ground(x1),...holes.map(h=>ground(h[0])))-.7,sh=new T.Shape()
+   if(typeof top==='function'){const n=24;sh.moveTo(x0,lo);for(let j=0;j<=n;j++){const x=x0+(x1-x0)*j/n;sh.lineTo(x,top(x))};sh.lineTo(x1,lo)}
+   else{sh.moveTo(x0,lo);sh.lineTo(x0,top);sh.lineTo(x1,top);sh.lineTo(x1,lo)}
+   sh.lineTo(x0,lo)
+   for(const [cx,w,spring] of holes){const y=ground(cx)+.02,r=w/2,h=new T.Path();h.moveTo(cx-r,y);h.lineTo(cx+r,y);h.lineTo(cx+r,spring);h.absarc(cx,spring,r,0,Math.PI,false);h.lineTo(cx-r,y);sh.holes.push(h)}
+   add(g,new T.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false,curveSegments:14}),col,0,0,z0,1,1,1)
+ }
+ const solid=(x,w,top)=>{const [wx,wz]=W(x,0);EarthMotion.addPackSolid(trailSolids,wx,wz,w*.55,ground(x)-.5,top)}
+ const pav=3.7,bays=5,pitch=(half-pav)/bays,open=pitch-.82
+ for(const side of [-1,1]){
+   const holes=[]
+   for(let k=0;k<bays;k++){const x=side*(pav+(k+.5)*pitch);holes.push([x,open,eave-.7-open/2])}
+   arched(Math.min(side*pav,side*(half+.5)),Math.max(side*pav,side*(half+.5)),eave,holes,-.3,.6)
+   for(let k=0;k<=bays;k++){const x=side*(pav+k*pitch);solid(x,.82,eave);Q(g,trim,x,ground(x)+.2,0,.92,.4,.72)}
+   for(let k=0;k<bays;k++){
+     const x=side*(pav+(k+.5)*pitch),y=ground(x)
+     // terrarium window in the back wall, a branch and a rock inside
+     Q(g,'#4d3b2c',x,y+1.45,-deep+.05,2.1,1.45,.12)
+     Q(g,glass,x,y+1.45,-deep+.12,1.86,1.22,.04)
+     L(g,'#6b4b2e',[x-.7,y+1,-deep+.15],[x+.6,y+1.7,-deep+.15],.05)
+     B(g,'#8d8574',x+.45,y+.95,-deep+.15,.28,.16,.06)
+     placard(g,x,y+2.35,-deep+.13,1.2,.22,'#3a2c20',[[['Lizards','Snakes','Turtles','Frogs','Geckos'][k],.52,.62,'#f3e6c4']])
+     // the arcade floor and ceiling
+     Q(g,'#cdbfa3',x,y+.02,-deep/2,pitch,.06,deep)
+     Q(g,shade,x,eave-.12,-deep/2,pitch,.12,deep)
+   }
+   // the clay-tile roof sloping up from the arcade eave to the ridge over the front rooms
+   const x0=side*pav,x1=side*(half+.5),cx=(x0+x1)/2,w=Math.abs(x1-x0)+.6,run=deep+4.5,rise=1.7,sl=Math.hypot(run,rise),ang=Math.atan2(rise,run)
+   const roof=Q(g,tile,cx,eave+rise/2+.1,.5-run/2,w,.14,sl);roof.rotation.x=ang
+   for(let x=Math.min(x0,x1)+.15;x<Math.max(x0,x1)+.3;x+=.36)L(g,tileDark,[x,eave+.24,.55],[x,eave+rise+.24,.55-run],.09)
+   Q(g,tileDark,cx,eave+.1,.62,w,.16,.24)
+ }
+ // the entrance pavilion: taller, one big round arch and a curved (shaped) parapet with a tile cap
+ const y0=ground(0),ph=eave+2.1,crest=x=>ph+.15+.9*Math.cos(Math.min(1,Math.abs(x)/2.7)*Math.PI/2)-(Math.abs(x)>2.7?.35:0)
+ arched(-pav,pav,crest,[[0,4.4,y0+2.5]],-.3,1.1)
+ for(const s of [-1,1])solid(s*(pav-.55),1.4,ph)
+ for(let j=0;j<=14;j++){const x=-pav+j*pav*2/14;Q(g,tileDark,x,crest(x)+.06,.25,.56,.12,1.22)}
+ Q(g,'#2f2a24',0,y0+2.9,-1.4,4.6,5.8,.1);Q(g,'#3b342c',0,y0+4.75,-.85,4.6,.1,1.2)
+ for(const s of [-1,1]){Q(g,'#5a4330',s*.66,y0+1.2,-1.3,1.25,2.4,.1);Q(g,'#9fb8b0',s*.66,y0+1.55,-1.24,.8,1.3,.03)}
+ Q(g,'#cdbfa3',0,y0+.02,-.4,4.4,.06,3)
+ EarthMotion.wall(trailSolids,...W(-2.2,-1.35),...W(2.2,-1.35),y0-.5,ph)
+ placard(g,0,ph-.55,.83,4.2,.5,null,[['REPTILE HOUSE',.5,.72,'#5b3a24']])
+ // the low stone planter wall in front of the north wing, with succulents
+ const pl=[pav+1,half-2]
+ for(let x=pl[0];x<pl[1];x+=.5){const y=ground(x);Q(g,'#a49380',x,y+.3,2.6,.52,.62,.3);Q(g,'#a49380',x,y+.3,4.1,.52,.62,.3);Q(g,'#6d5c40',x,y+.5,3.35,.52,.1,1.2)
+   if(Math.round(x*2)%3===0)B(g,leaf[Math.round(x*2)%5],x,y+.85,3.35,.5,.42,.5)}
+ const [pa,pb]=[W(pl[0],2.6),W(pl[1],2.6)],[pc,pd]=[W(pl[0],4.1),W(pl[1],4.1)]
+ EarthMotion.wall(trailSolids,...pa,...pb,ground(pl[0])-.5,ground(pl[0])+.7);EarthMotion.wall(trailSolids,...pc,...pd,ground(pl[0])-.5,ground(pl[0])+.7)
+}

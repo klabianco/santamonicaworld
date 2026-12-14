@@ -1093,10 +1093,10 @@ function patio(cx,cz,n,top){
 for(const [x,z,n,c] of ZOO_PATIOS)AREA_HOOKS.push([x,z,()=>patio(x,z,n,c)])
 
 // Name signs on the eateries OpenStreetMap maps as buildings (Hua Mei Cafe, Treetops Cafe and Canteen, Arctic Snacks,
-// Sabertooth Mexican Grill), placed on the wall that faces the nearest path, with umbrella tables in front where there's
+// Sabertooth Mexican Grill) and the Panda Shop, placed on the wall that faces the nearest path, with umbrella tables in front where there's
 // room. Guesses: which wall carries the sign, its look, and the tables.
-const ZOO_EATERIES=[['Hua Mei Cafe',-96.8,186.4],['Treetops Cafe',-93.7,311.1],['Treetops Canteen',-82.2,314.1],['Arctic Snacks',-292,264.4],['Sabertooth Grill',-97.7,-64.1]]
-function eaterySign(name,x,z){
+const ZOO_EATERIES=[['Hua Mei Cafe',-96.8,186.4],['Treetops Cafe',-93.7,311.1],['Treetops Canteen',-82.2,314.1],['Arctic Snacks',-292,264.4],['Sabertooth Grill',-97.7,-64.1],['Panda Shop',-89.8,213,1]]
+function eaterySign(name,x,z,shop){
  const b=data.blocks.find(b=>inside(x,z,b[0]));if(!b)return
  const p=b[0];let best=null
  for(let i=0;i<p.length;i++){
@@ -1107,6 +1107,6 @@ function eaterySign(name,x,z){
  let nx=-best.uz,nz=best.ux;if(nx*(best.qx-best.mx)+nz*(best.qz-best.mz)<0){nx=-nx;nz=-nz}
  const w=Math.min(best.len*.85,name.length*.34+.6),y=H(best.mx,best.mz)
  placard(scene,best.mx+nx*.12,y+2.7,best.mz+nz*.12,w,.6,'#3b2a1c',[[name,.55,.56,'#f1dfb4']],Math.atan2(nx,nz))
- patio(best.mx+nx*4,best.mz+nz*4,3,'#2f6b4a')
+ if(!shop)patio(best.mx+nx*4,best.mz+nz*4,3,'#2f6b4a')
 }
-for(const [n,x,z] of ZOO_EATERIES)AREA_HOOKS.push([x,z,()=>eaterySign(n,x,z)])
+for(const [n,x,z,shop] of ZOO_EATERIES)AREA_HOOKS.push([x,z,()=>eaterySign(n,x,z,shop)])

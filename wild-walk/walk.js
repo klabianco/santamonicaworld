@@ -615,7 +615,7 @@ function showSign(p,fromMap=false){
 signHint.onclick=()=>showSign(focusSign)
 
 
-const ZOO_ZONES=[['Entrance Plaza',150,260,45],['Reptile Walk',150,335,35],['Lost Forest',-40,385,85],['Asian Passage',-130,280,45],['Asian Passage',-196,334,22],['Northern Frontier',-340,345,55],['Elephant Odyssey',-200,120,85],['Africa Rocks',50,-110,100],['Outback',90,-20,35],['Urban Jungle',40,60,60],['Asian Passage',-40,170,40],['Wildlife Explorers Basecamp',215,450,55],['Lost Forest',-100,325,32]]
+const ZOO_ZONES=[['Entrance Plaza',150,260,45],['Reptile Walk',150,335,35],['Lost Forest',-40,385,85],['Asian Passage',-130,280,45],['Asian Passage',-196,334,22],['Northern Frontier',-340,345,55],['Elephant Odyssey',-200,120,85],['Africa Rocks',50,-110,100],['Outback',90,-20,35],['Urban Jungle',40,60,60],['Asian Passage',-40,170,40],['Wildlife Explorers Basecamp',215,450,55],['Lost Forest',-100,325,32],['Lost Forest',-15,225,30]]
 const STOP_AREA={0:'Entrance Plaza',15:'Entrance Plaza',1:'Entrance Plaza',3:'Asian Passage',19:'Asian Passage',20:'Asian Passage',2:'Asian Passage',4:'Urban Jungle',5:'Elephant Odyssey',6:'Northern Frontier',7:'Africa Rocks',8:'Lost Forest',9:'Outback',11:'Reptile Walk',12:'Lost Forest',13:'Lost Forest',14:'Lost Forest',18:'Africa Rocks',21:'Lost Forest',23:'Urban Jungle',24:'Wildlife Explorers Basecamp'}
 function zoneName(x,z){let best='Zoo trails',f=1;for(const [n,cx,cz,r] of ZOO_ZONES){const q=Math.hypot(x-cx,z-cz)/r;if(q<f){f=q;best=n}}
  if(f<1)return best

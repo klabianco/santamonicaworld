@@ -1005,3 +1005,20 @@ function playSpot(x,z,a){const log='#8a6a48',rope='#d9c9a3',c=Math.cos(a),s=Math
 }
 function basecampPlay(){playSpot(198,442,.4);playSpot(216.5,425.5,1.9);playSpot(255,455,-.6)}
 AREA_HOOKS.push([216,440,basecampPlay])
+
+// Albert's deck: the zoo's dining page says Albert's has "open-air deck seating overlooking a private waterfall". The ground falls
+// ~10 m to the southwest of OSM's Albert's building (block 25), so the deck hangs off that side at the upper floor, with railings,
+// tables and umbrellas. Guesses: which side, the deck's size and height. The waterfall isn't built (no source for where it is).
+function albertsDeck(){
+ const A=[-112.06,327.43],Bp=[-106.15,336.58],n=[-.84,.543],w=4.2,y=79.3,wood='#7a5a3a',dx=Bp[0]-A[0],dz=Bp[1]-A[1],len=Math.hypot(dx,dz)
+ const P=(t,o)=>[A[0]+dx*t+n[0]*o,A[1]+dz*t+n[1]*o],ang=Math.atan2(dx,dz)
+ {const [cx,cz]=P(.5,w/2),m=Q(scene,'#8b6a48',cx,y,cz,w,.18,len);m.rotation.y=ang}
+ for(const t of [0,.33,.66,1])for(const o of [w*.5,w]){const [x,z]=P(t,o);if(nearest(x,z).d>1.6)L(scene,wood,[x,H(x,z),z],[x,y,z],.14)}
+ for(const [a,b] of [[[0,w],[1,w]],[[0,0],[0,w]],[[1,0],[1,w]]]){const [x1,z1]=P(...a),[x2,z2]=P(...b)
+   for(const h of [.5,1])L(scene,wood,[x1,y+h,z1],[x2,y+h,z2],.04)
+   for(let k=0;k<=6;k++){const f=k/6;L(scene,wood,[x1+(x2-x1)*f,y,z1+(z2-z1)*f],[x1+(x2-x1)*f,y+1.05,z1+(z2-z1)*f],.035)}}
+ for(const t of [.2,.5,.8]){const [x,z]=P(t,w*.55);L(scene,'#3a3a36',[x,y,z],[x,y+.75,z],.04);B(scene,'#e8e0d0',x,y+.76,z,.55,.03,.55,rod)
+   L(scene,'#3a3a36',[x,y+.75,z],[x,y+2.3,z],.025);L(scene,'#2f6b4a',[x,y+2.35,z],[x,y+1.85,z],1.3,cone)
+   for(const s of [-1,1])Q(scene,'#5a4430',x+Math.cos(ang)*s*.7,y+.25,z-Math.sin(ang)*s*.7,.4,.5,.4)}
+}
+AREA_HOOKS.push([-108,333,albertsDeck])

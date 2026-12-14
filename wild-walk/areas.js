@@ -898,3 +898,26 @@ function binturong(x,y,z,a){
  L(g,k,[0,.32,-.34],[0,.1,-1],.08)
 }
 AREA_HOOKS.push([-40,42,()=>leopardCage([BINTURONG_YARD],false,(x,y,z,a)=>binturong(x,y,z,a))])
+
+// Wildlife Explorers Basecamp, on the old Children's Zoo site south of Skyfari East (opened March 2022; zoo fact sheet: Rainforest,
+// Wild Woods, Marsh Meadows and Desert Dunes zones; Spineless Marvels is the invertebrate building; Marsh Meadows has turtles, fish and
+// dwarf crocodiles). Built: an entry arch over the path from Skyfari East, a Spineless Marvels sign on OSM building 82, and turtles,
+// a dwarf crocodile and reeds at OSM's pond (water 3). Guesses: the arch's place and look, which building is Spineless Marvels, the pond as Marsh Meadows.
+function basecamp(){
+ const wood='#6b4a2e',orange='#ad4d27'
+ const mx=191.4,mz=423.6,px=.786,pz=.618,y0=H(mx,mz)
+ for(const s of [-1,1]){const x=mx+px*2.9*s,z=mz+pz*2.9*s,y=H(x,z);L(scene,wood,[x,y,z],[x,y0+4.6,z],.2)}
+ L(scene,wood,[mx-px*3.3,y0+4.3,mz-pz*3.3],[mx+px*3.3,y0+4.3,mz+pz*3.3],.16)
+ const th=Math.atan2(.618,-.786)
+ for(const k of [0,1])placard(scene,mx+.618*(k?-.08:.08),y0+3.75,mz-.786*(k?-.08:.08),5.4,.95,orange,[['WILDLIFE EXPLORERS BASECAMP',.52,.5,'#fff7e8']],th+k*Math.PI)
+ placard(scene,189.75,H(189.5,441)+3.2,441,7,1.2,'#2f5d3a',[['SPINELESS MARVELS',.52,.55,'#f4ecd2']],Math.PI/2)
+ const wy=84.9
+ L(scene,'#5a4430',[211,wy+.05,466],[215.5,wy+.15,468.5],.28);L(scene,'#5a4430',[216,wy+.05,471],[219.5,wy+.12,469.5],.24)
+ for(const [x,z,a] of [[212.2,466.8,.5],[214.2,467.9,.6],[217.2,470.4,2.6]]){const y=wy+.42
+   B(scene,'#4a5232',x,y,z,.36,.14,.44,round);B(scene,'#6f7a4a',x+Math.sin(a)*.27,y+.02,z+Math.cos(a)*.27,.1,.08,.12,round)}
+ {const x=209.5,z=469.5,a=1.2,y=wy+.06,dx=Math.sin(a),dz=Math.cos(a)
+  B(scene,'#3f4430',x,y,z,.26,.13,.75,round);B(scene,'#3f4430',x+dx*.75,y,z+dz*.75,.12,.09,.3,round);L(scene,'#3f4430',[x-dx*.6,y,z-dz*.6],[x-dx*1.4,y,z-dz*1.4],.1,cone)}
+ for(let i=0;i<70;i++){const a=i*.09*6.3+R()*.3,r=1+R()*.6,x=215+Math.cos(a)*8.6*r,z=469+Math.sin(a)*7.4*r
+   if(nearest(x,z).d<2.4)continue;const g=H(x,z);for(let k=0;k<3;k++)L(scene,pick(['#6f8a3c','#8a9a4c']),[x,g,z],[x+(R()-.5)*.3,g+1+R()*.7,z+(R()-.5)*.3],.03,cone)}
+}
+AREA_HOOKS.push([200,440,basecamp])

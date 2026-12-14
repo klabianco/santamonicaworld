@@ -699,9 +699,10 @@ atlas.onclick=e=>{let b=atlas.getBoundingClientRect(),x=(e.clientX-b.left)*1000/
  let {s,X,Z}=nearest(x,z);aim(X,Z,X+s.a,Z+s.b)}
 const STOP_ORDER=[0,15,1,11,16,24,8,12,13,21,14,2,3,19,6,10,17,5,7,20,4,23,18,9,22]
 const LEG_METRES=[53,166,95,75,155,489,156,65,189,72,253,43,91,289,135,252,341,200,137,185,158,208,79,210,271]
+const LEG_CLIMB=[1,0,0,0,0,0,14,4,0,0,3,0,0,15,0,25,5,0,2,23,0,0,0,0,15]
 function nextStop(){const o=STOP_ORDER.filter(i=>i<data.stops.length),k=o.indexOf(id);return [o[(k+1)%o.length],k]}
 var nextShown=-2
-function showNext(){if(nextShown===id)return;nextShown=id;const [n,k]=nextStop(),m=STOP_ORDER.length===data.stops.length&&k>=0?LEG_METRES[k]:0,t=next.firstChild;const lab=data.stops[n][0]+(m?' · '+Math.max(1,Math.round(m/72))+' min':'');if(t&&t.nodeType===3)t.textContent='Next: '+lab+' ';if(gameHost&&gameHost.nextStop)gameHost.nextStop(lab)}
+function showNext(){if(nextShown===id)return;nextShown=id;const [n,k]=nextStop(),m=STOP_ORDER.length===data.stops.length&&k>=0?LEG_METRES[k]:0,t=next.firstChild;const lab=data.stops[n][0]+(m?' · '+Math.max(1,Math.round(m/72+LEG_CLIMB[k]/10))+' min':'');if(t&&t.nodeType===3)t.textContent='Next: '+lab+' ';if(gameHost&&gameHost.nextStop)gameHost.nextStop(lab)}
 next.onclick=()=>jump(nextStop()[0])
 speed.onclick=()=>{walker.vx=walker.vy=0;mult=mult===1?3:mult===3?8:1;speed.textContent=mult+'×'}
 // Keep path collisions and the map at the walker's feet in either camera mode.

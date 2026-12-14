@@ -1184,3 +1184,31 @@ function sandCover(p,n,cols){const xs=p.map(q=>q[0]),zs=p.map(q=>q[1])
    B(scene,pick(cols),x,H(x,z)+.03,z,1+R()*1.6,.05,.8+R()*1.2,round)}}
 AREA_HOOKS.push([-212,-36,()=>{catYard(densePoly(SECRETARY_YARD));sandCover(SECRETARY_YARD,12,['#cbb48a','#bfa678']);for(const [x,z,a] of [[-211,-37,.3],[-212.5,-31,2.6]])if(inside(x,z,SECRETARY_YARD))secretarybird(x,z,a)}])
 AREA_HOOKS.push([-100,-141,()=>{catYard(densePoly(CAMEL_YARD));sandCover(CAMEL_YARD,40,['#d1b88b','#c4a979','#cdb27f']);for(const [x,z,a] of [[-100,-140,1.2],[-110,-142,-.6]])if(inside(x,z,CAMEL_YARD))dromedary(x,z,a)}])
+
+// Reptile Walk: the gharial and Galapagos tortoise habitats, outlined from OpenStreetMap (ways 1300720661 "Gharial"
+// and 1300721923 "Tortoise"). The gharial yard gets a pool filling its middle and a sandy bank, with two long-snouted
+// gharials (one basking, one in the water); the tortoise yard gets dry ground and four giant domed tortoises.
+// Guesses: the pool's size and depth, the edge build, the number of animals and where they lie.
+const GHARIAL_YARD=[[12.5,443.5],[12.7,450.7],[8.6,453.2],[7.6,455.5],[9.2,458.2],[7.5,459.4],[7.8,464.7],[9.7,468],[11.4,470.2],[8.8,471.6],[1.6,465.5],[-4.3,460.9],[-7.4,456.6],[-8.1,455.9],[-7.9,452.2],[-.2,445.8],[-.6,443.5],[9.7,438.3],[12.5,443.5]]
+const TORTOISE_YARD=[[38.3,455.9],[55.5,447.7],[73.7,439.2],[82.5,433.8],[86.3,437.5],[80.3,444.3],[84.6,448.9],[86.2,454.2],[81,459.5],[76.3,463.4],[74.6,464.3],[72.7,460.4],[58,467.5],[51.1,466.4],[47.3,468.1],[45.1,463.9],[39.5,463.4],[38.3,455.9]]
+function gharial(x,y,z,a){
+ const g=group(scene,x,y,z,a),c='#5d6b4a'
+ B(g,c,0,.14,0,.32,.16,1.5,round);L(g,c,[0,.13,-.7],[0,.08,-2.1],.12)
+ B(g,c,0,.17,.85,.2,.14,.28,round);L(g,'#4f5b3e',[0,.15,.95],[0,.1,1.9],.05);B(g,'#6b5a3e',0,.13,1.93,.09,.07,.08,round)
+ for(const [lx,lz] of [[-.3,.5],[.3,.5],[-.3,-.5],[.3,-.5]])L(g,c,[lx,.1,lz],[lx*1.7,0,lz+.15],.05)
+}
+function tortoise(x,z,a){
+ const g=group(scene,x,H(x,z),z,a)
+ B(g,'#3f3a31',0,.55,0,.62,.45,.78,round);B(g,'#58503f',0,.3,0,.66,.12,.8,round)
+ L(g,'#7a6f5c',[0,.35,.65],[0,.45,1.05],.11);B(g,'#7a6f5c',0,.47,1.1,.12,.1,.15,round)
+ for(const [lx,lz] of [[-.45,.45],[.45,.45],[-.45,-.45],[.45,-.45]])L(g,'#6e6453',[lx,.3,lz],[lx*1.1,0,lz],.13)
+}
+AREA_HOOKS.push([3,456,()=>{catYard(densePoly(GHARIAL_YARD))
+ const ys=GHARIAL_YARD.map(([x,z])=>H(x,z)),w=Math.min(...ys)+.15,sh=new T.Shape()
+ const pool=[[9,443],[9.5,452],[5.5,456],[6,466],[1,462],[-5,456],[-4.5,452],[1,446],[9,443]]
+ pool.forEach(([x,z],i)=>i?sh.lineTo(x,-z):sh.moveTo(x,-z))
+ const m=new T.Mesh(new T.ShapeGeometry(sh),new T.MeshBasicMaterial({color:'#4f7f78'}));m.rotation.x=-Math.PI/2;m.position.y=w;scene.add(m)
+ sandCover(GHARIAL_YARD,10,['#c9b48c','#bba67c'])
+ gharial(10.5,H(10.5,446.5),446.5,-.4);gharial(2,w-.08,455,2.2)}])
+AREA_HOOKS.push([62,452,()=>{catYard(densePoly(TORTOISE_YARD));sandCover(TORTOISE_YARD,30,['#b9a27a','#a8946c','#c1ab82'])
+ for(const [x,z,a] of [[55,455,.5],[66,451,-1],[74,447,2.4],[48,461,1.3]])if(inside(x,z,TORTOISE_YARD))tortoise(x,z,a)}])

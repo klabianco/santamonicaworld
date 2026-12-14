@@ -911,6 +911,7 @@ async function init(){
  busWelcome()
  streetArchitecture()
  for(let [i,a] of data.blocks.entries())if(!data.booths.some(p=>p[0][0]===a[0][0][0]&&p[0][1]===a[0][0][1]))tile(...a[0][0]).objects.push(()=>structure(i,a))
+ for(const [x,z,f] of AREA_HOOKS)tile(x,z).objects.push(f)
  waterAndFences()
  skyfari()
  entryElev=Math.round(H(...data.stops[0][1]))

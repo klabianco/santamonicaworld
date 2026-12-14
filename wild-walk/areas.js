@@ -519,3 +519,40 @@ function elephantOdysseyCats(){
    L(scene,'#6b5240',[-217,H(-217,147),147],[-213.5,H(-217,147)+4.2,145],.22)
    bigCat(x+.3,y+1.85,z,1.8,'jaguar',true) }
 }
+
+// Areas that aren't tied to a mapped block: [x,z,build] - built with the 40 m tile that holds (x,z).
+const AREA_HOOKS=[]
+
+// Africa Rocks' West African forest aviary (OpenStreetMap 1126820248, an aviary over the cliff OSM maps on its south side;
+// OSM points inside: cichlids, golden-breasted starlings, white-bellied go-away-birds, yellow-crowned bishops). A dark mesh
+// frame over the outline, a waterfall off the cliff into a pool with cichlids, forest plants and birds. Guesses: the
+// height (12 m), the frame, the waterfall and pool spots, the plants and where the birds sit.
+const WEST_AFRICA_AVIARY=[[-14.5,-45.8],[-15.5,-42.9],[-18.4,-34.9],[-20.3,-29.6],[-27.5,-32.4],[-31.2,-33.4],[-33.1,-33.4],[-34.6,-33.4],[-38.1,-31],[-39.2,-29.4],[-40.5,-27.3],[-41.7,-22],[-45.4,-16.3],[-51.3,-20.8],[-54.5,-22.5],[-56.7,-26.3],[-55.9,-31.2],[-53.1,-37.8],[-49.1,-43.8],[-44.2,-47],[-36.8,-49],[-32.1,-48],[-28.4,-46.2],[-23.6,-49.6],[-20.3,-50],[-17.7,-49.6],[-15.4,-47.9],[-14.5,-45.8]]
+function westAfricaAviary(){
+ const p=WEST_AFRICA_AVIARY,post='#2f3a34',c=[-38,-36],base=Math.max(...p.map(([x,z])=>H(x,z))),top=base+12,net=[]
+ for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],a=H(x,z)-.2,b=H(u,v)-.2
+   L(scene,post,[x,a,z],[x,top,z],.16);L(scene,post,[x,top,z],[u,top,v],.09);if(j%3===0)L(scene,'#4d5650',[x,top,z],[c[0],top+3,c[1]],.06)
+   net.push(x,a,z,u,b,v,u,top,v,x,a,z,u,top,v,x,top,z,x,top,z,u,top,v,c[0],top+3,c[1])
+   const n=Math.ceil(Math.hypot(u-x,v-z)/1.5);let open=false;for(let k=0;k<=n;k++)if(nearest(x+(u-x)*k/n,z+(v-z)*k/n).d<2)open=true
+   if(!open)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),top)}
+ L(scene,post,[c[0],H(...c),c[1]],[c[0],top+3,c[1]],.25)
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(net,3))
+ scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#2e3532',transparent:true,opacity:.14,depthWrite:false,side:T.DoubleSide})))
+ const free=(x,z)=>inside(x,z,p)&&nearest(x,z).d>2.2,rock=['#9a8f80','#ab9f8e','#867c6f']
+ { const [x,z]=[-34,-45.5],y=H(x,z)
+   for(const [dx,dy,dz,s] of [[0,1.5,0,3],[2.2,2.4,.5,2.4],[-2.1,2.1,-.4,2.3],[.4,4,.2,2],[1.3,5.2,-.3,1.5]])B(scene,rock[(dx>0)+0],x+dx,y+dy,z+dz,s,s*.75,s,round)
+   Q(scene,'#eaf4f5',x,y+3,z+1.45,1.4,5,.1);const px=-33,pz=-40,py=H(px,pz)
+   B(scene,'#4b8a8e',px,py+.06,pz,4.6,.04,3.4,round)
+   for(let k=0;k<7;k++){const a=R()*6.3,r=R()*2.5;const f=Q(scene,pick(['#d9a23a','#c85a2a','#5a8fc8']),px+Math.cos(a)*r,py+.1,pz+Math.sin(a)*r*.7,.08,.04,.22);f.rotation.y=a} }
+ for(let i=0;i<110;i++){const x=-57+R()*43,z=-50+R()*34;if(!free(x,z))continue;const y=H(x,z),r=R()
+   if(r<.2){const h=4+R()*4;L(scene,'#7a6a52',[x,y,z],[x,y+h,z],.18);for(let k=0;k<7;k++){const a=k*.9+R(),l=1.8+R()*.8;L(scene,pick(['#3f7d3a','#4b8a3f']),[x,y+h,z],[x+Math.cos(a)*l,y+h-.6,z+Math.sin(a)*l],.12,cone)}}
+   else if(r<.6){for(let k=0;k<4;k++){const a=R()*6.3;B(scene,pick(['#2f6b34','#3f7f3a','#357a45']),x+Math.cos(a)*.6,y+.6+R()*.7,z+Math.sin(a)*.6,1.1,.08,.45,round).rotation.set(0,-a,.55)}}
+   else for(let k=0;k<5;k++){const a=R()*6.3;L(scene,pick(['#4d8a3a','#5f9a43']),[x,y,z],[x+Math.cos(a)*.9,y+.5+R()*.4,z+Math.sin(a)*.9],.08,cone)}}
+ const birds=[['#1f6a8a','#e3a33a'],['#d8d6cc','#3a3a3a'],['#e8c535','#2b2b2b'],['#2b5fa8','#d23a2a']]
+ for(let i=0;i<24;i++){const x=-56+R()*41,z=-49+R()*32;if(!inside(x,z,p))continue
+   const [body,wing]=birds[i%4],y=i%3?H(x,z)+2+R()*8:H(x,z)+1.3,gg=group(scene,x,y,z,R()*6.3)
+   B(gg,body,0,0,0,.15,.14,.27,round);B(gg,body,0,.1,.14,.1);Q(gg,'#2a2a2a',0,.09,.25,.03,.03,.07);B(gg,wing,0,-.02,-.2,.07,.05,.15,round)
+   if(i%3)for(const s of [-1,1]){const w=Q(gg,wing,s*.23,.03,0,.32,.02,.13);w.rotation.z=s*.25}
+   else L(scene,'#6b513a',[x-.6,y-.17,z],[x+.6,y-.17,z],.05)}
+}
+AREA_HOOKS.push([-38,-36,westAfricaAviary])

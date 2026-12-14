@@ -646,3 +646,32 @@ function ethiopianHighlands(){
  for(let i=0,n=0;i<120&&n<7;i++){const x=46+R()*31,z=-117+R()*62;if(!free(x,z))continue;baboon(x,H(x,z),z,R()*6.3,['female','gelada','male','female','gelada','female','female'][n++])}
 }
 AREA_HOOKS.push([62,-90,ethiopianHighlands])
+
+// Africa Rocks' kopje, at OpenStreetMap's points for klipspringers (80,-189) and rock hyraxes (93,-186) inside the small path
+// loop, and southern ground hornbills (95,-153). A granite kopje of stacked rounded boulders with aloes, klipspringers standing
+// on the tops, hyraxes sunning on ledges, and black ground hornbills with red faces on the open ground. Guesses: the habitats'
+// edges (OSM has points only), the boulders, and where each animal sits.
+function klipspringer(x,y,z,a){
+ const g=group(scene,x,y,z,a),c='#9a8058'
+ B(g,c,0,.48,0,.12,.13,.22,round);B(g,c,0,.68,.2,.07,.08,.08,round);L(g,c,[0,.55,.14],[0,.7,.2],.04)
+ for(const s of [-1,1])L(g,'#2b2622',[s*.03,.76,.2],[s*.04,.86,.17],.012)
+ for(const [lx,lz] of [[-.05,.14],[.05,.14],[-.05,-.14],[.05,-.14]])L(g,c,[lx,.45,lz],[lx,0,lz],.022)
+}
+function hyrax(x,y,z,a){const g=group(scene,x,y,z,a);B(g,'#7a6a56',0,.12,0,.12,.11,.18,round);B(g,'#6c5d4b',0,.16,.17,.07,.07,.07,round)}
+function groundHornbill(x,y,z,a){
+ const g=group(scene,x,y,z,a),k='#1d1c1c'
+ B(g,k,0,.6,0,.18,.2,.3,round);L(g,k,[0,.7,.18],[0,.92,.28],.06);B(g,k,0,.95,.3,.08,.08,.09,round)
+ B(g,'#c42a22',0,.86,.36,.05,.06,.05,round);L(g,'#2b2826',[0,.95,.36],[0,.86,.56],.03,cone)
+ for(const s of [-1,1])L(g,k,[s*.07,.45,0],[s*.07,0,.02],.025)
+}
+function africaKopje(){
+ const rock=['#b8ab98','#a89b88','#c8bca8'],free=(x,z,d)=>nearest(x,z).d>d
+ const tops=[]
+ for(let i=0,n=0;i<200&&n<7;i++){const x=74+R()*32,z=-196+R()*18,s=1.6+R()*1.6;if(!free(x,z,s+3.8))continue;n++;const y=H(x,z)
+   B(scene,rock[n%3],x,y+s*.35,z,s,s*.7,s*.85,round);B(scene,rock[(n+1)%3],x+s*.2,y+s*.85,z+s*.1,s*.65,s*.5,s*.6,round);tops.push([x+s*.2,y+s*1.33,z+s*.1])
+   for(let k=0;k<2;k++){const a=R()*6.3,X=x+Math.cos(a)*(s+.4),Z=z+Math.sin(a)*(s+.4),Y=H(X,Z);for(let m=0;m<7;m++){const b=m*.9;L(scene,'#6f8a5a',[X,Y,Z],[X+Math.cos(b)*.45,Y+.45,Z+Math.sin(b)*.45],.05,cone)}}}
+ tops.forEach(([x,y,z],k)=>k%2?hyrax(x,y-.05,z,R()*6.3):klipspringer(x,y-.05,z,R()*6.3))
+ for(let i=0,n=0;i<80&&n<3;i++){const x=74+R()*32,z=-196+R()*18;if(!free(x,z,4.5))continue;n++;hyrax(x,H(x,z),z,R()*6.3)}
+ for(let i=0,n=0;i<120&&n<3;i++){const x=80+R()*30,z=-165+R()*25;if(!free(x,z,4.5))continue;n++;groundHornbill(x,H(x,z),z,R()*6.3)}
+}
+AREA_HOOKS.push([90,-187,africaKopje])

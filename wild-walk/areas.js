@@ -150,7 +150,8 @@ function capeFynbos([p,top]){
 const GORILLA_YARD=[[-38,325.7],[-32.3,313.4],[-26.5,312.2],[-23.3,303.8],[-37.6,297.7],[-50.4,308.1],[-67.2,308.1],[-71.2,321.1],[-65.3,327.3],[-49.1,330.4],[-38,325.7]]
 function gorillaTropics([p,top,c]){
  block([p,top,c,false])
- const yard=GORILLA_YARD,rock=['#857a6b','#9a8f7e','#746b5f']
+ const yard=GORILLA_YARD,rock=['#cfccc4','#bdb9b0','#dedbd3']
+ gorillaClimb()
  // the viewing window on the building's west (yard) face, between its corners (-19.95,301.9) and (-25.05,314.56)
  { const [x,z]=[-19.95,301.9],[u,v]=[-25.05,314.56],len=Math.hypot(u-x,v-z),ang=Math.atan2(u-x,v-z),mx=(x+u)/2-.35,mz=(z+v)/2+.1,y=H(mx,mz)
    const f=Q(scene,'#3b2e24',mx,y+1.9,mz,.3,2.7,len*.8);f.rotation.y=ang
@@ -373,4 +374,18 @@ function bonoboHabitat(){
  for(const [x,z,s] of [[-50,355,1.4],[-60,360,1.1]])B(scene,rock[0],x,H(x,z)+s*.3,z,s*1.3,s*.6,s,round)
  for(let i=0;i<50;i++){const x=-80+R()*40,z=343+R()*22;if(!inside(x,z,p))continue;const g=H(x,z);for(let k=0;k<3;k++)L(scene,pick(['#6f8f3a','#86a446']),[x,g,z],[x+(R()-.5)*.6,g+.6+R()*.4,z+(R()-.5)*.6],.05,cone)}
  for(const [x,z,yy,a] of [[-64.5,355,3.1,.5],[-67.5,357.5,3.1,2.4],[-56,358,0,1.2],[-52.5,356,0,-.8],[-71,352,0,3]]){const g=group(scene,0,(yy?y+yy:H(x,z)),0);animal(g,7,x,z,.72,a)}
+}
+
+// From the Skyfari photo "San Diego Zoo Avril 2013 04" (Commons), looking down into the gorilla yard: pale gray-white
+// rockwork, a big bare dead-tree climbing structure of leaning trunks, and a strip of red dirt along the viewing side.
+// Guesses: the exact spot and number of trunks.
+function gorillaClimb(){
+ const wood='#cbc2b2',x=-55,z=316,y=H(x,z)
+ for(const [dx,dz,h,lx,lz] of [[0,0,6,.8,.3],[1.6,-1,5,2.6,-.4],[-1.4,1.2,4.6,-2.4,.8],[.6,1.8,4,1.4,3],[-.8,-1.6,3.6,-1.8,-2.8]])
+   L(scene,wood,[x+dx,y-.2,z+dz],[x+lx,y+h,z+lz],.22)
+ for(const [a,b,c,d,e,f] of [[.8,4.5,.3,3,3.6,-1.4],[.4,3.2,.2,-2.6,4,1.6],[1.4,2.4,-.6,-1.2,2.8,2.6],[-.6,5.2,0,2.2,6.2,1.4]])L(scene,wood,[x+a,y+b,z+c],[x+d,y+e,z+f],.12)
+ const sh=new T.Shape(),pts=[[-38,325.7],[-32.3,313.4],[-30,313],[-35.5,324.8]];sh.moveTo(pts[0][0],-pts[0][1]);for(const [u,v] of pts.slice(1))sh.lineTo(u,-v)
+ const g=new T.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const pos=g.attributes.position
+ for(let i=0;i<pos.count;i++)pos.setY(i,H(pos.getX(i),pos.getZ(i))+.05)
+ add(scene,g,'#a86a4a',0,0,0,1,1,1)
 }

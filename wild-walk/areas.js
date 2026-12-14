@@ -289,7 +289,7 @@ const EAGLE_AVIARIES=[
  [[[-283,405],[-291.3,414.1],[-276.8,426.9],[-268.3,416.4],[-283,405]],'crowned'],
  [[[-291.3,414.1],[-303.2,417.5],[-309.2,423.5],[-303.4,432.4],[-288.3,432.4],[-282.1,430],[-276.8,426.9],[-291.3,414.1]],'sea']]
 function raptor(x,y,z,a,kind){
- const g=group(scene,x,y,z,a);g.scale.setScalar(1.4);const c={condor:['#1f1f22','#1f1f22','#b9877a','#f2f0ea','#d9cdb0'],crowned:['#5a4130','#3b2a20','#5a4130','#c9b08f','#2f2a25'],sea:['#2e2a26','#2e2a26','#2e2a26','#f4f2ec','#f0a630']}[kind]
+ const g=group(scene,x,y,z,a);g.scale.setScalar(1.4);const c={condor:['#1f1f22','#1f1f22','#b9877a','#f2f0ea','#d9cdb0'],crowned:['#5a4130','#3b2a20','#5a4130','#c9b08f','#2f2a25'],sea:['#2e2a26','#2e2a26','#2e2a26','#f4f2ec','#f0a630'],cal:['#1f1f22','#1f1f22','#d9824a','#1f1f22','#e3d3b0']}[kind]
  B(g,c[0],0,.55,0,.34,.5,.3,round);B(g,c[3],0,.5,.16,.2,.32,.12,round)
  if(kind==='condor')B(g,c[3],0,.86,.02,.2,.08,.2,round)
  if(kind==='sea')for(const s of [-1,1])B(g,c[3],s*.26,.72,.02,.07,.12,.14,round)
@@ -298,9 +298,9 @@ function raptor(x,y,z,a,kind){
  for(const s of [-1,1]){const w=B(g,c[1],s*.3,.58,-.05,.09,.42,.26,round);w.rotation.z=s*.12}
  Q(g,kind==='condor'?c[1]:c[3],0,.32,-.3,.18,.05,.3);for(const s of [-1,1])L(g,'#d9b45a',[s*.09,.32,.02],[s*.09,0,.05],.035)
 }
-function eagleTrail(){
+function eagleTrail(list=EAGLE_AVIARIES,face=[-299,434]){
  const post='#3a3f3b',rock=['#857c70','#968c7e']
- for(const [p,kind] of EAGLE_AVIARIES){
+ for(const [p,kind] of list){
    const top=Math.max(...p.map(([x,z])=>H(x,z)))+9,c=p.slice(0,-1).reduce((r,v,_,a)=>r.map((s,j)=>s+v[j]/a.length),[0,0]),net=[]
    for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],a=H(x,z)-.2,b=H(u,v)-.2
      L(scene,post,[x,a,z],[x,top,z],.16);L(scene,post,[x,top,z],[u,top,v],.1);L(scene,post,[x,top,z],[c[0],top+2,c[1]],.07)
@@ -311,8 +311,8 @@ function eagleTrail(){
    const [x,z]=c,y=H(x,z)
    L(scene,'#8a7a66',[x,y,z],[x+.4,y+5,z+.3],.32);L(scene,'#8a7a66',[x+.3,y+3.2,z+.2],[x+2.4,y+4.4,z-.6],.16);L(scene,'#8a7a66',[x+.2,y+4.2,z+.2],[x-1.8,y+5.4,z+.9],.14)
    for(const [dx,dz,s] of [[2.5,2,1.3],[-2.6,-1.5,1.6],[-1,3,1]])B(scene,rock[s>1.2?0:1],x+dx,H(x+dx,z+dz)+s*.3,z+dz,s*1.2,s*.6,s,round)
-   raptor(x+2.3,y+4.33,z-.55,Math.atan2(-299-x,434-z),kind)
-   if(kind==='sea')raptor(x-2.6,H(x-2.6,z-1.5)+.95,z-1.5,1.2,kind)
+   raptor(x+2.3,y+4.33,z-.55,Math.atan2(face[0]-x,face[1]-z),kind)
+   if(kind==='sea'||kind==='cal')raptor(x-2.6,H(x-2.6,z-1.5)+.95,z-1.5,1.2,kind)
  }
 }
 
@@ -1253,3 +1253,9 @@ AREA_HOOKS.push([20,-30,()=>{catYard(densePoly(GELADA_IBEX_YARD))
  tops.slice(0,2).forEach(([x,y,z],i)=>ibex(x,y,z,i*1.7,i%2===0))
  for(const [x,z,a,m] of [[5,-25,-.8,true],[9,-23.8,2.4,false]])if(inside(x,z,GELADA_IBEX_YARD))ibex(x,H(x,z),z,a,m)
  for(const [x,z,a] of [[15,-24,.4],[26,-30,2],[18,-41,-1],[9,-34,1.2]])if(inside(x,z,GELADA_IBEX_YARD))baboon(x,H(x,z),z,a,'gelada')}])
+
+// Elephant Odyssey's California condor aviary, outlined from OpenStreetMap (way 1481685602 "California Condor"), built
+// like the Eagle Trail aviaries: tall mesh on dark posts, a dead-tree perch, rocks and two condors (black, bare orange
+// head). Guesses: the aviary height and the number of birds.
+const CAL_CONDOR=[[-64.8,-175.2],[-62.3,-178.9],[-60.4,-181.8],[-58.8,-184.1],[-55.5,-186.3],[-48,-187.4],[-43.5,-185.3],[-40.8,-189.1],[-40.2,-197.1],[-47.5,-199.3],[-65.4,-203.8],[-72.8,-203],[-79.4,-202],[-89.3,-188.4],[-78.6,-181.3],[-74.5,-182.1],[-64.8,-175.2]]
+AREA_HOOKS.push([-62,-190,()=>eagleTrail([[CAL_CONDOR,'cal']],[-60,-172])])

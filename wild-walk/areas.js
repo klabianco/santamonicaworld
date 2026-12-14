@@ -835,3 +835,28 @@ function okapiForest(){
  for(let i=0,n=0;i<300&&n<2;i++){const [x,z]=rp();if(!free(x,z,4.5)||nearest(x,z).d>9||Math.hypot(x+76,z-388)<3.5)continue;n++;okapi(x,H(x,z),z,R()*6.3)}
 }
 AREA_HOOKS.push([-72,392,okapiForest])
+
+// Skyfari station details at both ends of the cable (data.tram). The east end is the drive terminal by the entrance and the
+// west end the return terminal where cabins are parked (liftblog.com's Skyfari photo essay); the zoo mentions stroller parking
+// at both. A low concrete loading platform along the cable, switchback queue rails beside it, a stroller-parking pad, and at
+// the west end a row of parked aqua cabins on a rail. Guesses: all sizes and positions (no plan or photo of the layout used).
+function skyfariStation(end){
+ const route=data.tram
+ {
+   const idx=end?route.length-1:0,[x,z]=route[idx],nx=route[end?idx-1:1],l=Math.hypot(x-nx[0],z-nx[1]),a=(x-nx[0])/l,b=(z-nx[1])/l
+   const at=(f,s)=>[x+a*f+b*s,z+b*f-a*s],g0=H(x,z)
+   for(const s of [-1,1]){const [cx,cz]=at(3,s*2.4);Q(scene,'#c9c3b5',cx,H(cx,cz)+.08,cz,1.8,.16,9).rotation.y=Math.atan2(a,b);Q(scene,'#e3c23a',...(()=>{const [px,pz]=at(3,s*1.55);return [px,H(px,pz)+.17,pz]})(),.12,.02,9).rotation.y=Math.atan2(a,b)}
+   for(let r=0;r<4;r++){const s=6.2+r*1.1,[x1,z1]=at(-3,s),[x2,z2]=at(7,s)
+     for(const [u,v] of [[x1,z1],[x2,z2]])L(scene,'#3d443f',[u,H(u,v),v],[u,H(u,v)+.95,v],.04)
+     L(scene,'#8a9a96',[x1,H(x1,z1)+.95,z1],[x2,H(x2,z2)+.95,z2],.035);L(scene,'#8a9a96',[x1,H(x1,z1)+.5,z1],[x2,H(x2,z2)+.5,z2],.025)}
+   const [sx,sz]=at(-7,6.5);Q(scene,'#bdb6a6',sx,H(sx,sz)+.04,sz,4,.08,3).rotation.y=Math.atan2(a,b)
+   const st=data.stops.find(q=>q[0]==='Skyfari West')[1],ps=Math.hypot(...at(4,6.5).map((q,i)=>q-st[i]))>Math.hypot(...at(4,-6.5).map((q,i)=>q-st[i]))?9:-9
+   if(end){const t0=at(-2,ps),t1=at(10,ps)
+     for(const [u,v] of [t0,t1])L(scene,'#52625d',[u,H(u,v)-.3,v],[u,H(u,v)+3.2,v],.12)
+     L(scene,'#52625d',[t0[0],H(...t0)+3.1,t0[1]],[t1[0],H(...t1)+3.1,t1[1]],.07)
+     for(let k=0;k<5;k++){const [px,pz]=at(-1+k*2.3,ps),y=H(px,pz)+3.1,gg=group(scene,px,y,pz,Math.atan2(a,b))
+       L(gg,'#52625d',[0,0,0],[0,-.6,0],.05);Q(gg,'#228dc3',0,-.6,0,1.39,.14,1.81);Q(gg,'#1676a4',0,-2.02,0,1.27,.76,1.7);Q(gg,'#eff0e7',0,-1.6,0,1.31,.09,1.74)
+       for(const [ux,uz] of [[-.57,-.79],[.57,-.79],[-.57,.79],[.57,.79]])L(gg,'#52625d',[ux,-1.6,uz],[ux,-.6,uz],.035)}}
+ }
+}
+AREA_HOOKS.push([202.7,382,()=>skyfariStation(0)],[-314,254.3,()=>skyfariStation(1)])

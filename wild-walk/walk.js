@@ -615,6 +615,8 @@ function showSign(p,fromMap=false){
 signHint.onclick=()=>showSign(focusSign)
 
 
+const ZOO_ZONES=[['Entrance Plaza',150,260,45],['Reptile Walk',150,335,35],['Lost Forest',-40,385,85],['Panda Canyon',-130,280,45],['Asian Leopards',-196,334,22],['Northern Frontier',-340,345,55],['Elephant Odyssey',-200,120,85],['Africa Rocks',50,-110,100],['Outback',90,-20,35],['Urban Jungle',40,60,60],['Asian Passage',-40,170,40]]
+function zoneName(x,z){let best='Zoo trails',f=1;for(const [n,cx,cz,r] of ZOO_ZONES){const q=Math.hypot(x-cx,z-cz)/r;if(q<f){f=q;best=n}}return best}
 function updateUI(){
  lookForSign()
  let p=cam.position,near=Infinity,k=0
@@ -632,7 +634,7 @@ function updateUI(){
   label.hidden=true
   rideBtn.hidden=false;rideBtn.textContent=`🚡 Riding Skyfari (${pct}%) · ~${clrM} m high · Exit [E]`
  }else{
-  place.textContent=(near<5?data.stops[k][0]:k===0&&near<25?'Main Entrance':current.name)||(near<20?data.stops[k][0]:'Zoo trails')
+  place.textContent=(near<5?data.stops[k][0]:k===0&&near<25?'Main Entrance':current.name)||(near<20?data.stops[k][0]:zoneName(p.x,p.z))
   if(gameHost)gameHost.location(place.textContent,walked,roadHeight,nearby,Math.hypot(walker.vx,walker.vy))
   else stats.innerHTML=`1∶1 scale · ${walked.toFixed(0)} m walked<br>Elev ${elevFt} ft (${elevM} m) · ${gradeTxt}`+(nearby?'<br>'+nearby+' nearby':'')
   let [n,_,[x,z]]=data.stops[k],angle=yaw-Math.atan2(p.x-x,p.z-z)

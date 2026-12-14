@@ -1212,3 +1212,25 @@ AREA_HOOKS.push([3,456,()=>{catYard(densePoly(GHARIAL_YARD))
  gharial(10.5,H(10.5,446.5),446.5,-.4);gharial(2,w-.08,455,2.2)}])
 AREA_HOOKS.push([62,452,()=>{catYard(densePoly(TORTOISE_YARD));sandCover(TORTOISE_YARD,30,['#b9a27a','#a8946c','#c1ab82'])
  for(const [x,z,a] of [[55,455,.5],[66,451,-1],[74,447,2.4],[48,461,1.3]])if(inside(x,z,TORTOISE_YARD))tortoise(x,z,a)}])
+
+// Mountain lions, peccaries and Visayan warty pigs, outlined from OpenStreetMap (ways 529837548 and 1074916538
+// "Mountain Lion(s)", 1481677964 "Peccary", 1481677965 "Visayan Warty Pig"). The cougars reuse the plain tawny big cat;
+// the pigs are one simple model: grizzled grey-brown collared peccaries with a pale collar, and dark warty pigs with a
+// pale snout band and a spiky crest along the back. Guesses: edge build, the number of animals and where they stand.
+const COUGAR_YARDS=[[[-247.2,237.5],[-246.3,241.7],[-258.4,244.3],[-258.6,243.6],[-260.2,236],[-253.9,234.7],[-253,238.8],[-247.2,237.5]],[[-285.4,236.7],[-275.1,235.3],[-268.8,235.6],[-260.6,234],[-260.2,236],[-258.6,243.6],[-262,244.4],[-268.5,243.9],[-277.4,246.1],[-282.1,248.2],[-286.4,246.9],[-285.4,236.7]]]
+const PECCARY_YARD=[[-300.9,297.7],[-287.9,296.5],[-287.6,287.7],[-291,284.1],[-295.1,280.1],[-300,275.5],[-303.2,279.6],[-300.9,297.7]]
+const WARTY_YARD=[[-300.9,297.7],[-299.5,313.1],[-283.6,311.8],[-285.4,307],[-288,300.9],[-287.9,296.5],[-300.9,297.7]]
+function pig(x,z,a,c,band,crest){
+ const g=group(scene,x,H(x,z),z,a)
+ B(g,c,0,.42,0,.26,.26,.5,round);B(g,c,0,.42,.5,.17,.18,.24,round);B(g,'#3a302a',0,.38,.72,.08,.07,.05,round)
+ B(g,band,0,.4,.62,.15,.05,.06,round)
+ for(const s of [-1,1])B(g,c,s*.1,.6,.45,.04,.07,.03,round)
+ if(crest)for(let k=0;k<6;k++)L(g,'#2a2420',[0,.66,.4-k*.14],[0,.82,.35-k*.14],.025)
+ for(const [lx,lz] of [[-.15,.3],[.15,.3],[-.15,-.3],[.15,-.3]])L(g,c,[lx,.3,lz],[lx,0,lz],.05)
+}
+AREA_HOOKS.push([-268,241,()=>{for(const p of COUGAR_YARDS)catYard(densePoly(p))
+ bigCat(-268,H(-268,243),243,-2.6,'female',true);bigCat(-276,H(-276,240),240,1.4,'female',false)}])
+AREA_HOOKS.push([-294,296,()=>{catYard(densePoly(PECCARY_YARD));catYard(densePoly(WARTY_YARD))
+ sandCover(PECCARY_YARD,12,['#9c8462','#8f7a5a']);sandCover(WARTY_YARD,10,['#8f7a5a','#7f6c50'])
+ for(const [x,z,a] of [[-299,288,1.4],[-297,293,-2],[-301,283,.4]])if(inside(x,z,PECCARY_YARD))pig(x,z,a,'#6f675c','#d8cdb8',false)
+ for(const [x,z,a] of [[-297,306,1.6],[-295,301,-.8]])if(inside(x,z,WARTY_YARD))pig(x,z,a,'#2e2a27','#d8cdb8',true)}])

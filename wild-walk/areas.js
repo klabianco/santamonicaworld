@@ -948,3 +948,14 @@ function wildWoods(){
  meerkat(211.4,my+.5,446.4,2.6,true);meerkat(212.1,my+.42,447.1,.4,true);meerkat(210.3,my+.3,447.4,1.4,false);meerkat(220.5,H(220.5,449.8),449.8,3.6,true);meerkat(218.4,H(218.4,450.8),450.8,1,false)
 }
 AREA_HOOKS.push([262,456,wildWoods])
+
+// The Treehouse at the west end of Treetops Way (opened 1992; OSM: Albert's Restaurant way 381213770 = block 25, Treetops Cafe
+// 381213765 = block 22, Treetops Canteen 529837562 = block 40). The plain boxes become dark-stained wood with deep overhanging green
+// roofs, and Albert's and the cafe get name boards facing the path. Guesses: colours, roof overhang, board places (no exterior photos checked).
+function treehouse([p,y,c,open],i){
+ block([p,y,[112,84,58],open])
+ const cx=p.reduce((s,q)=>s+q[0],0)/p.length,cz=p.reduce((s,q)=>s+q[1],0)/p.length,f=i===40?1.35:1.12
+ roof(p.map(([x,z])=>[cx+(x-cx)*f,cz+(z-cz)*f]),y+.35,[74,92,66])
+ const board={25:[-92.9,325.5,.84,-.54,"ALBERT'S"],22:[-89.75,303.26,.857,-.516,'TREETOPS CAFE']}[i]
+ if(board){const [x,z,nx,nz,t]=board,g=H(x+nx*2,z+nz*2);placard(scene,x+nx*.12,Math.min(g+3,y-1.2),z+nz*.12,t.length*.55+1,.9,'#3b2a1c',[[t,.52,.55,'#f1dfb8']],Math.atan2(nx,nz))}
+}

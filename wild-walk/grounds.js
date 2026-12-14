@@ -14,6 +14,7 @@ function structure(i,a){
  if(i===116)return capeFynbos(a)
  if(i===39){bonoboHabitat();return gorillaTropics(a)}
  if(i===112)return polarBearPlunge(a)
+ if(i===22||i===25||i===40)return treehouse(a,i)
  let [p,y,c]=a
  let cut=data.openings.find(o=>o[0]===i)
  if(cut){

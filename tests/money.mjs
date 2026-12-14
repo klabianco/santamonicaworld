@@ -64,7 +64,7 @@ const { stores, menus, activities, act, choose } = runInNewContext([
   '({stores: STORE_MENU, menus: BRAND_MENU, activities: KYOTO_ACTS, act: kyotoAct, choose: storeMenu})'
 ].join('\n'), ctx);
 const shop = (name,city,cat) => choose({name,cat,pk:{place:{id:city}}});
-let checked = 0;
+let checked = 0, published = 0, estimates = 0;
 for (const items of [...Object.values(stores),...Object.values(menus)]) {
   if (!Array.isArray(items)) continue;
   for (const item of items) {
@@ -73,6 +73,7 @@ for (const items of [...Object.values(stores),...Object.values(menus)]) {
     assert.ok(Number.isFinite(quote.usd) && quote.usd >= 0, item.n);
     assert.equal(quote.label.replace('≈',''),displayUSD(quote.usd, currencyFor(city)), item.n);
     if (quote.usd > 0) {
+      if (item.listed) published++; else estimates++;
       const account = {coins:2000};
       assert.ok(changeBalance(account, -quote.usd),item.n);
       assert.ok(changeBalance(account,quote.usd),item.n);
@@ -84,6 +85,11 @@ for (const items of [...Object.values(stores),...Object.values(menus)]) {
 assert.ok(checked>400);
 const hiho = shop('HiHo Cheeseburger','sm','food')[0];
 assert.deepEqual(menuPrice(hiho,'sm'), {usd:12.92,label:'$12.92',detail:'$10.95 + $0.66 fee + $1.31 tax'});
+const pier = shop('PierBurger','sm','food');
+assert.equal(menuPrice(pier[0],'sm').label, '$9.46');
+assert.equal(menuPrice(pier[3],'sm').label, '$5.28');
+assert.equal(menuPrice(shop('The Albright','sm','food')[0],'sm').label, '$31.84');
+assert.equal(menuPrice(shop('Elephante','sm','food')[0],'sm').label, '$17.89');
 const sushi = shop('SUGARFISH by sushi nozawa','sm','food')[0];
 assert.equal(menuPrice(sushi,'sm',15.49).label, '$41.30');
 assert.equal(menuPrice(sushi,'sm',15.50).label, '$46.46');
@@ -173,4 +179,4 @@ firstCard()[0].onclick();
 assert.equal(available(ctx.save,'JPY'),'¥9,799');
 assert.match(get('storeNote').textContent,/¥1 more/);
 assert.equal(ctx.save.closet, undefined);
-console.log(`Money checks passed: ${checked} menu entries and ${paid.length} Kyoto charges`);
+console.log(`Money checks passed: ${checked} menu entries (${published} listed, ${estimates} estimated, ${checked-published-estimates} free) and ${paid.length} Kyoto charges`);

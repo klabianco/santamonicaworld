@@ -9705,7 +9705,12 @@ const BRAND_MENU = {   // what the real places sell (a few favorites each)
   'HiHo Cheeseburger': [listedItem('🍔', 'HiHo double cheeseburger', 10.95), listedItem('🍟', 'Twice-fried fries', 5.25), listedItem('🥤', 'Vanilla shake', 6.25, 'drink'), listedItem('🥧', 'Banana cream pie', 8.75)].map(it => ({ ...it, fee: 6 })),
   // https://uovo.la/dine-in-menu/
   'Uovo': [listedItem('🍝', 'Cacio e pepe', 19), listedItem('🥣', 'Tortellini in brodo', 19), listedItem('🍝', 'Tagliatelle al ragù', 19), listedItem('🍰', 'Tiramisu', 11)].map(it => ({ ...it, fee: 16 })),
-  'Elephante': [M('🍆', 'Whipped eggplant dip with flatbread', 16), M('🍕', 'Wood-fired pizza', 22), M('🍝', 'Rooftop pasta', 26)],
+  // https://www.elephanterestaurants.com/menu/dinner-menu/ (standard check including the carbon fee)
+  'Elephante': [
+    listedItem('🍆', 'Whipped eggplant with puccia', 16), listedItem('🍕', 'Margherita pizza', 21),
+    listedItem('🍝', 'Squash agnolotti', 26), listedItem('🍄', 'Wild mushroom pizza', 24),
+    listedItem('🧀', 'Burrata with tomatoes', 24), listedItem('🍝', 'Canestri in vodka sauce', 27)
+  ].map(it => ({ ...it, fee: 0.5 })),
   // https://sugarfishsushi.com/daily-menu-los-angeles/ and https://sugarfishsushi.com/sm-dailymenu-dinner/
   'SUGARFISH by sushi nozawa': [listedItem('🍣', 'Trust Me', 36, 'eat', { lunch: 32 }), listedItem('🍣', 'Trust Me Lite', 28, 'eat', { lunch: 24 }), listedItem('🦀', 'Blue and Dungeness crab hand roll', 6.50)].map(it => ({ ...it, fee: 16 })),
   'Farmers Market': [M('🍓', 'Basket of strawberries', 6), M('🍊', 'Bag of oranges', 5), M('🥑', 'Avocado', 3), M('🥕', 'Bunch of carrots', 3), M('🍑', 'Peach', 2), M('🍯', 'Jar of honey', 8, 'play', { say: 'Honey from bees just up the coast!' }), M('🌻', 'Sunflowers', 10, 'play', { say: 'Big and bright, fresh from the farm this morning!' })],   // (the Downtown Farmers Market on Arizona Ave: see MARKET)
@@ -9723,13 +9728,39 @@ const BRAND_MENU = {   // what the real places sell (a few favorites each)
   'HOLEY MOLLY': [M('🍩', 'Donut', 5), M('🍩', 'Sprinkle donut', 6)],
   'Silverlake Ramen': [M('🍜', 'Ramen', 14), M('🥟', 'Dumplings', 8)],
   "Michael's": [M('🍔', "Michael's burger", 22), M('🍝', 'Pasta', 20), M('🐟', 'Grilled fish', 26), M('🥗', 'Garden salad', 14), M('🍟', 'Fries', 8), M('🍋', 'Lemonade', 6, 'drink'), M('🍰', 'Chocolate cake', 12)],   // (dishes are a guess: it's a fancy California restaurant)
-  'PierBurger': [M('🍔', 'Pier burger', 10), M('🧀', 'Cheeseburger', 11), M('🌭', 'Hot dog', 7), M('🍟', 'Fries', 5), M('🥤', 'Chocolate shake', 7, 'drink')],
+  // https://pierburger.com/menu
+  'PierBurger': [
+    listedItem('🍔', 'Pier Burger · single', 8.5), listedItem('🧀', 'Pier Burger · double', 10.5),
+    listedItem('🌭', 'Hot dog', 6.75), listedItem('🍟', 'Regular fries', 4.75),
+    listedItem('🥤', 'Chocolate shake', 7.95, 'drink'), listedItem('🍔', 'Hamburger · single', 7.5),
+    listedItem('🥬', 'Veggie burger', 9.75), listedItem('🍟', 'Large fries', 7.5),
+    listedItem('🍨', 'Single hot fudge sundae', 5.5), listedItem('🥤', 'Root beer float', 8.75, 'drink')
+  ],
   "Marlene's Beachcomber": [M('🧢', 'Bucket hat', 15, 'wear', { slot: 'hat', col: '#f4e1b0' }), M('🕶️', 'Beach sunglasses', 12, 'wear', { slot: 'shades', col: '#111111' }), M('🧴', 'Sunscreen', 6, 'play', { say: 'No sunburn today!' }), M('🏖️', 'Beach towel', 12, 'play', { say: 'Perfect for the sand' })],
   'Soda Jerks': [M('🥤', 'Ice cream soda', 7, 'drink'), M('🍺', 'Root beer float', 7, 'drink'), M('🍨', 'Hot fudge sundae', 9), M('🍪', 'Cookie', 3)],
   'Pier Shop': [M('🔮', 'Pier snow globe', 15, 'play', { say: "Shake, shake... it's snowing on the pier!" }), M('💌', 'Postcard', 3, 'play', { say: 'Greetings from Santa Monica!' }), M('🔑', 'Pier keychain', 6, 'play', { say: 'Jingle jingle!' }), M('👕', 'Santa Monica Pier T-shirt', 25, 'wear', { slot: 'shirt', col: '#1565c0', g: 'pier_tee_blue' })],
-  'Seaside on the Pier': [M('🌮', 'Fish tacos', 12), M('🥣', 'Clam chowder', 9), M('🍋', 'Lemonade', 5, 'drink')],
-  'The Albright': [M('🦞', 'Lobster roll', 18), M('🐟', 'Fish and chips', 14), M('🥣', 'Clam chowder', 9)],
-  'Bubba Gump': [M('🍤', 'Popcorn shrimp', 12), M('🐟', 'Fish and chips', 14), M('🦐', 'Shrimp basket', 15), M('🍋', 'Strawberry lemonade', 6, 'drink')],
+  // https://seasideonthepier.com/menu/ and /menu/beverages/
+  'Seaside on the Pier': [
+    listedItem('🌮', 'Fish tacos', 16.95), listedItem('🍋', 'Lemonade', 3.99, 'drink'),
+    listedItem('🐟', 'Fish and chips', 19.95), listedItem('🥗', 'Chicken Caesar', 17.95),
+    listedItem('🍕', 'Margherita pizza', 16.95), listedItem('🍟', 'French fries', 4.95),
+    listedItem('🦑', 'Fried calamari', 15.95), listedItem('🌮', 'Blackened mahi tacos', 18.95),
+    listedItem('🍝', 'Seafood pasta', 26.95)
+  ],
+  // https://www.thealbright.com/menu
+  'The Albright': [
+    listedItem('🦞', 'New England lobster roll', 27), listedItem('🐟', 'Fish and chips', 19),
+    listedItem('🥣', 'Clam chowder · cup', 8), listedItem('🍞', 'Chowder in sourdough', 18),
+    listedItem('🍤', 'Shrimp roll', 18), listedItem('🌮', 'Three grilled chicken tacos', 16),
+    listedItem('🥑', 'Three vegan tacos', 14), listedItem('🍔', 'Veggie burger', 18)
+  ].map(it => ({ ...it, fee: 6 })),
+  // https://www.bubbagump.com/location/bubba-gump-santa-monica-ca/
+  'Bubba Gump': [
+    listedItem('🍤', 'Kids’ popcorn shrimp meal', 10.99), listedItem('🍔', 'All-American cheeseburger', 19.99),
+    listedItem('🥪', 'Traditional shrimp po’ boy', 21.99), M('🍋', 'Speckled lemonade', 6, 'drink'),
+    listedItem('🥪', 'Texas chicken sandwich', 19.49), listedItem('🍗', 'Chicken tenders and fries', 22.49),
+    listedItem('🦐', 'Grilled shrimp side', 10.99), listedItem('🍤', 'Seafood hush pups', 9.99)
+  ],
   'Oatman Rock Shop': [M('💎', 'Geode', 12, 'play', { say: 'Crack it open: crystals inside!' }), M('🔮', 'Crystal', 10, 'play', { say: 'It sparkles in the sun!' }), M('🦈', 'Shark tooth', 8, 'play', { say: 'A real fossil shark tooth!' }), M('🪨', 'Polished stones', 5, 'play', { say: 'So smooth!' })],
   'Pier Gear': [M('🧢', 'Pier cap', 15, 'wear', { slot: 'hat', col: '#1565c0' }), M('👕', 'Pier T-shirt', 25, 'wear', { slot: 'shirt', col: '#26a69a', g: 'pier_tee_teal' })],
   'Cosmic Funnel Cakes': [M('🎂', 'Funnel cake', 9), M('🍓', 'Strawberry funnel cake', 11)],
@@ -9756,19 +9787,37 @@ const BRAND_MENU = {   // what the real places sell (a few favorites each)
   'Paper Source': [M('✉️', 'Fancy cards', 6, 'play', { say: 'A card for someone special!' }), M('📓', 'Notebook', 12, 'play', { say: 'Fresh pages for your ideas' }), M('🖊️', 'Colorful pens', 8, 'play', { say: 'Click click!' })],
   'Tender Greens': [M('🥗', 'Big salad', 15), M('🍗', 'Grilled chicken plate', 17), M('🥦', 'Seasonal vegetables', 9)],
   'Lobby Lounge': [M('🍹', 'Sparkling lemonade mocktail', 9, 'drink'), M('🍓', 'Strawberry basil spritzer', 9, 'drink'), M('🍟', 'Truffle fries', 12), M('🫒', 'Olives and flatbread', 10)],   // (the hotel bar: mocktails for the family)
-  'Dogtown Coffee': [M('☕', 'Latte', 6, 'drink'), M('🍫', 'Hot chocolate', 5, 'drink'), M('🥐', 'Croissant', 5), M('🍪', 'Cookie', 4)],
+  // https://www.dogtowncoffee.com/menu/
+  'Dogtown Coffee': [
+    listedItem('☕', 'Latte · 12 oz', 6.5, 'drink'), listedItem('🍫', 'Hot chocolate · 12 oz', 5, 'drink'),
+    listedItem('🥐', 'Egg and cheese croissant', 12.95), listedItem('☕', 'Cappuccino · 12 oz', 6.5, 'drink'),
+    listedItem('🧋', 'Salty Dog iced coffee · 12 oz', 6.5, 'drink'), listedItem('☕', 'Americano · 12 oz', 5.5, 'drink'),
+    listedItem('🥤', 'Cold brew · 12 oz', 5.5, 'drink'), listedItem('🍵', 'Matcha latte · 12 oz', 7, 'drink'),
+    M('🍪', 'Cookie', 4)
+  ],
   'FIG': [M('🥗', 'Market salad', 18), M('🐟', 'Grilled local fish', 34), M('🍕', 'Flatbread', 20), M('🍰', 'Fig tart', 12)],
   'Bacon-wrapped hot dogs': [M('🌭', 'Bacon-wrapped hot dog with grilled onions and peppers', 8), M('🥤', 'Agua fresca', 4, 'drink')], 'Elote': [M('🌽', 'Elote with mayo, cheese and chili', 6), M('🌽', 'Esquites in a cup', 6)],
   'Mango and fruit cups': [M('🥭', 'Mango on a stick with chili and lime', 7), M('🍉', 'Fruit cup: watermelon, pineapple, cucumber', 7)], 'Churros': [M('🥖', 'Churro', 4), M('🥖', 'Churro filled with caramel', 5)],
   'Hats, sunglasses and bracelets': [...CAPS.slice(0, 4), M('🕶️', 'Beach sunglasses', 15, 'wear', { slot: 'shades', col: '#111111' }), M('📿', 'Friendship bracelet', 5, 'play', { say: 'Woven right there on the beach!' })], 'Bubbles': [M('🫧', 'Giant bubble wand', 5, 'play', { say: 'Whoosh! A bubble as big as you!' })],
   'John Reed Juice Bar': [M('🥤', 'Green smoothie', 9, 'drink'), M('🍓', 'Berry protein shake', 10, 'drink', { protein: true }), M('🥥', 'Coconut water', 6, 'drink'), M('🥣', 'Açaí bowl', 12)],   // (the pink juice bar at the front: mocktails, no cocktails)
-  'Mariasol': [M('🌮', 'Tacos', 12), M('🧀', 'Quesadilla', 10), M('🥑', 'Chips and guacamole', 8), M('🥛', 'Horchata', 5, 'drink')],
+  // https://www.mariasol.com/menu
+  'Mariasol': [
+    listedItem('🌮', 'Tacos al carbón', 16.95), M('🧀', 'Cheese quesadilla', 10),
+    listedItem('🥑', 'Tableside guacamole', 11.95), M('🥛', 'Horchata', 5, 'drink'),
+    listedItem('🌮', 'Shrimp tacos', 19.95), listedItem('🍮', 'Flan de miel', 6.95)
+  ],
   'The Cheesecake Factory': [M('🍰', 'Original cheesecake', 10), M('🍓', 'Fresh strawberry cheesecake', 11), M('🍫', 'Chocolate Tuxedo Cream cheesecake', 11), M('🥟', 'Avocado egg rolls', 17), M('🍝', 'Fettuccini Alfredo', 22), M('🍗', 'Chicken Madeira', 27), M('🍞', 'Warm brown bread', 0), M('🍹', 'Strawberry lemonade', 6, 'drink')],   // (prices: national 2026 estimates, no Santa Monica menu found)
   'LouLou': [M('🧅', 'French onion soup', 13), M('🐌', 'Escargots', 18), M('🍔', 'LouLou wagyu burger', 22), M('🍕', 'LouLou pizza', 26), M('🥩', 'Steak frites', 41), M('🦞', 'Lobster linguine', 43), M('🍄', 'Truffle risotto', 45), M('🍋', 'Sparkling lemonade', 7, 'drink')],   // (from LouLou's own menu)
   'Din Tai Fung': [M('🥟', 'Kurobuta pork xiao long bao (10)', 16), M('🥟', 'Chicken dumplings', 15), M('🥒', 'Cucumber salad', 9), M('🍚', 'Pork chop fried rice', 17), M('🍫', 'Chocolate and mochi xiao long bao', 10), M('🍵', 'Hot jasmine tea', 4, 'drink')],   // (prices: estimates)
   'Sbarro': [M('🍕', 'Cheese slice', 5), M('🍕', 'Pepperoni slice', 6), M('🍝', 'Baked ziti', 10), M('🥤', 'Fountain drink', 3, 'drink')],
   'MUSE Museum Store': [M('🚒', 'Toy fire truck', 18, 'play', { say: 'Wee-oo wee-oo! The ladder goes up!' }), M('🚁', 'Toy Help-a-Copter', 16, 'play', { say: 'Shiny chrome, just like the real one' }), M('🦺', 'Firefighter costume', 28, 'play', { say: 'Suited up and ready to help!' }), M('🐶', 'Plush puppy patient', 15, 'hug'), M('📚', 'Picture book', 12, 'play', { say: 'Once upon a time...' }), M('🎨', 'Art kit', 10, 'play', { say: 'Crayons, paints and stickers!' })],   // (the museum's shop: costumes, books, toy fire trucks and helicopters)
-  'The Curious Palate': [M('🍔', 'Curious Palate burger', 25), M('🥖', 'Bánh mì', 25), M('🐟', "Fish 'n' chips", 32), M('🌮', 'Tacos', 20), M('🦐', 'Hot popcorn shrimp', 18), M('🧀', "Mac n' cheese", 20), M('🍟', 'House fries', 9), M('🧒', "Kids' meal", 10)],   // (its live menu, Nov 2026)
+  // https://thecuriouspalate.com/menu/ (both pages of the current lunch and dinner menu)
+  'The Curious Palate': [
+    listedItem('🍔', 'Curious Palate burger', 25), listedItem('🥖', 'Chicken bánh mì', 25),
+    listedItem('🐟', 'Fish and chips', 32), listedItem('🌮', 'Three Baja fish tacos', 20),
+    listedItem('🦐', 'Hot popcorn shrimp', 18), listedItem('🧀', 'Mac and cheese', 20),
+    listedItem('🍟', 'House fries', 9), M('🧒', 'Kids’ meal', 10)
+  ],
   'Dining Deck': [M('🥟', 'Din Tai Fung soup dumplings', 14), M('🍜', 'Din Tai Fung noodles', 12), M('🍕', 'Sbarro pizza slice', 6), M('🍰', 'Cheesecake Factory cheesecake', 10), M('🍝', 'Cheesecake Factory pasta', 18), M('🥤', 'Lemonade', 5, 'drink')],
   'Demitasse': [M('☕', 'Latte', 6, 'drink'), M('🍫', 'Hot chocolate', 5, 'drink'), M('🥐', 'Croissant', 5)],
   'Puzzle Zoo': [M('🧩', 'Jigsaw puzzle', 20, 'puzzle'), M('🎲', 'Snakes & Ladders', 25, 'game'), M('🧱', 'Lego set', 40, 'play', { say: 'Click, click... you built a spaceship!' }), M('🤖', 'Star Wars action figure', 25, 'play', { say: 'Pew pew!' }), M('🐼', 'Panda plush', 30, 'hug'), M('🪀', 'Yo-yo', 10, 'play', { say: 'Walk the dog!' })],

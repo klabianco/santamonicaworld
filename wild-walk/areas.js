@@ -812,3 +812,26 @@ function tigerTrailNeighbours(){
  }
 }
 AREA_HOOKS.push([60,360,tigerTrailNeighbours])
+
+// Lost Forest's okapi habitat, at OpenStreetMap's okapi point (-72,400) between the Hippo Trail and the path above it, east of
+// the hippo pool. Glass and a low wall where a path runs alongside, rock and wire elsewhere (catYard). Shady forest yard with
+// broadleaf trees, ferns, a small pool, and two okapis (dark red-brown with striped white legs and rump). Guesses: the edges
+// (OSM has a point only) and everything inside.
+const OKAPI_YARD=[[-82,406],[-77,404],[-69.5,400.5],[-62,399.5],[-61.8,393],[-62,384],[-72,378],[-83,381],[-85,395],[-82,406]]
+function okapi(x,y,z,a){
+ const g=group(scene,x,y,z,a),c='#3b2219',w='#ecebe4'
+ B(g,c,0,1.15,.1,.3,.32,.62,round);B(g,c,0,1.25,.4,.28,.3,.3,round);L(g,c,[0,1.3,.55],[0,1.75,.8],.12)
+ B(g,'#4a2c20',0,1.85,.9,.13,.15,.26,round);B(g,w,0,1.8,1.08,.09,.1,.1,round);for(const s of [-1,1])B(g,c,s*.15,2.0,.82,.09,.05,.04,round)
+ for(let k=0;k<5;k++)Q(g,k%2?c:w,0,1.05+k*.06,-.42,.56,.08,.12)
+ for(const [lx,lz] of [[-.17,.4],[.17,.4],[-.17,-.38],[.17,-.38]]){for(let k=0;k<4;k++)L(g,k%2?c:w,[lx,.95-k*.2,lz],[lx,.75-k*.2,lz],.06);L(g,w,[lx,.15,lz],[lx,0,lz],.06)}
+}
+function okapiForest(){
+ const p=OKAPI_YARD,dense=[p[0]];for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],n=Math.ceil(Math.hypot(u-x,v-z)/4);for(let k=1;k<=n;k++)dense.push([x+(u-x)*k/n,z+(v-z)*k/n])}
+ catYard(dense);const free=(x,z,d)=>inside(x,z,p)&&nearest(x,z).d>d,rp=()=>[-85+R()*24,378+R()*28]
+ pond(-76,388,2.6,'#4f7f86')
+ for(let i=0,n=0;i<120&&n<6;i++){const [x,z]=rp();if(!free(x,z,5)||Math.hypot(x+76,z-388)<4)continue;n++;const y=H(x,z),h=5+R()*3
+   L(scene,'#6b5a46',[x,y,z],[x,y+h,z],.2);B(scene,pick(['#3f7d3a','#356f34','#4b8a3f']),x,y+h,z,2.6,1.4,2.6,round)}
+ for(let i=0;i<60;i++){const [x,z]=rp();if(!free(x,z,4))continue;const y=H(x,z);for(let k=0;k<5;k++){const an=R()*6.3;B(scene,pick(['#2f6b34','#3f7f3a']),x+Math.cos(an)*.5,y+.4+R()*.4,z+Math.sin(an)*.5,.8,.06,.32,round).rotation.set(0,-an,.6)}}
+ for(let i=0,n=0;i<300&&n<2;i++){const [x,z]=rp();if(!free(x,z,4.5)||nearest(x,z).d>9||Math.hypot(x+76,z-388)<3.5)continue;n++;okapi(x,H(x,z),z,R()*6.3)}
+}
+AREA_HOOKS.push([-72,392,okapiForest])

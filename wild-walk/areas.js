@@ -705,3 +705,44 @@ function leopardCage([p],snow){
  if(shelf)bigCat(shelf[0],shelf[1],shelf[2],shelf[3],snow?'snow':'leopard',true)
  for(let i=0;i<60;i++){const [x,z]=rp2();if(!free(x,z))continue;bigCat(x,H(x,z),z,R()*6.3,snow?'snow':'leopard',false);break}
 }
+
+// Sun Bear Forest (Asian Passage), above the lower stretch of OpenStreetMap's "Sun Bear Trail". The zoo describes a forest
+// built for climbers, with waterfalls, streams and three layers of planting, for Malayan sun bears and lion-tailed macaques.
+// A low rock wall along the trail, a waterfall and stream, dead-tree climbing frames with platforms, dense palms and ferns,
+// two small black sun bears with golden chest crescents, and a few lion-tailed macaques. Guesses: which side of the trail
+// the habitat is on, its size, the wall, and where everything sits.
+function sunBear(x,y,z,a){
+ const g=group(scene,x,y,z,a),k='#1a1816'
+ B(g,k,0,.42,0,.28,.28,.45,round);B(g,k,0,.55,.45,.2,.19,.18,round);B(g,'#c9a25a',0,.46,.5,.13,.06,.05,round)
+ B(g,'#b8976a',0,.5,.62,.08,.07,.07,round);for(const s of [-1,1])B(g,k,s*.13,.7,.44,.05,.05,.03,round)
+ for(const [lx,lz] of [[-.15,.28],[.15,.28],[-.15,-.28],[.15,-.28]])L(g,k,[lx,.4,lz],[lx,0,lz],.08)
+}
+function liontailMacaque(x,y,z,a){
+ const g=group(scene,x,y,z,a),k='#1d1b1a'
+ B(g,k,0,.3,0,.13,.17,.22,round);B(g,'#b9b4aa',0,.46,.16,.15,.15,.12,round);B(g,k,0,.46,.24,.07,.07,.06,round)
+ for(const [lx,lz] of [[-.07,.12],[.07,.12],[-.07,-.12],[.07,-.12]])L(g,k,[lx,.28,lz],[lx,0,lz],.03);L(g,k,[0,.3,-.2],[0,.1,-.6],.02)
+}
+function sunBearForest(){
+ const wall=[[-56,179],[-46,173.5],[-38,171.5],[-27,171.5],[-20,172.5]],rock=['#7d7366','#8a8072','#6f675b']
+ for(let j=1;j<wall.length;j++){const [x,z]=wall[j-1],[u,v]=wall[j],n=Math.ceil(Math.hypot(u-x,v-z)/1.6)
+   for(let k=0;k<=n;k++){const X=x+(u-x)*k/n,Z=z+(v-z)*k/n;B(scene,rock[k%3],X,H(X,Z)+.15,Z,.95,.5,.7,round)}
+   EarthMotion.wall(trailSolids,x,z,u,v,Math.min(H(x,z),H(u,v))-.5,Math.max(H(x,z),H(u,v))+1.6)}
+ const inH=(x,z)=>x>-58&&x<-20&&z>143&&z<170&&nearest(x,z).d>4.5
+ const fx=-40,fz=150,fy=H(fx,fz)
+ for(const [dx,dy,s] of [[-1.6,1.2,2.4],[1.8,1,2.2],[0,2.6,2],[-.8,4,1.6],[1,4.4,1.4]])B(scene,pick(rock),fx+dx,fy+dy,fz,s,s*.8,s*.9,round)
+ Q(scene,'#cfe6ea',fx,fy+2.6,fz+1.3,1.1,4.6,.12)
+ const st=[[fx,fz+2],[-41,156],[-38,161],[-41,166]]
+ for(let j=1;j<st.length;j++){const [x,z]=st[j-1],[u,v]=st[j],l=Math.hypot(u-x,v-z);Q(scene,'#4f8c92',(x+u)/2,(H(x,z)+H(u,v))/2+.05,(z+v)/2,1.6,.05,l+.6).rotation.y=Math.atan2(u-x,v-z)}
+ const plats=[]
+ for(let i=0,n=0;i<80&&n<3;i++){const x=-58+R()*38,z=143+R()*27;if(!inH(x,z)||Math.hypot(x-fx,z-fz)<5)continue;n++;const y=H(x,z),h=3+R()*1.5
+   L(scene,'#8b7d6b',[x,y,z],[x,y+h+1.5,z],.2);for(let k=0;k<3;k++){const a=k*2.1+R();L(scene,'#8b7d6b',[x,y+h*.6,z],[x+Math.cos(a)*2,y+h+.6,z+Math.sin(a)*2],.09)}
+   Q(scene,'#7a6450',x+.9,y+h,z,1.8,.14,1.5);plats.push([x+.9,y+h+.07,z])}
+ for(let i=0;i<110;i++){const x=-58+R()*38,z=143+R()*27;if(!inH(x,z))continue;const y=H(x,z),r=R()
+   if(r<.2){const h=4+R()*4;L(scene,'#7a6a52',[x,y,z],[x,y+h,z],.15);for(let k=0;k<7;k++){const an=k*.9+R(),l=1.8+R()*.6;L(scene,pick(['#3f7d3a','#4b8a3f','#2f6b34']),[x,y+h,z],[x+Math.cos(an)*l,y+h-.6,z+Math.sin(an)*l],.1,cone)}}
+   else for(let k=0;k<5;k++){const an=R()*6.3;B(scene,pick(['#2f6b34','#3f7f3a','#4a8a44']),x+Math.cos(an)*.6,y+.5+R()*.5,z+Math.sin(an)*.6,.9,.07,.38,round).rotation.set(0,-an,.6)}}
+ if(plats[0])sunBear(...plats[0],R()*6.3)
+ for(let i=0;i<80;i++){const x=-50+R()*26,z=162+R()*7;if(!inH(x,z))continue;sunBear(x,H(x,z),z,R()*6.3);break}
+ for(let k=1;k<plats.length;k++)liontailMacaque(...plats[k],R()*6.3)
+ for(let i=0,n=0;i<60&&n<2;i++){const x=-55+R()*32,z=150+R()*18;if(!inH(x,z))continue;n++;liontailMacaque(x,H(x,z),z,R()*6.3)}
+}
+AREA_HOOKS.push([-40,165,sunBearForest])

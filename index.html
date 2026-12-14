@@ -7733,7 +7733,7 @@ function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) retu
       if (ocean !== o) return;
       if (worldDone && !posReady){ clearSpawnSpot(o); posReady = true; }
       const zStop = +(new URLSearchParams(location.search).get('stop') || 0);
-      enterZoo(Number.isFinite(zStop) && zStop > 0 ? Math.min(17, Math.floor(zStop)) : 0);
+      enterZoo(Number.isFinite(zStop) && zStop > 0 ? Math.min(24, Math.floor(zStop)) : 0);
     });
   }
   const booth = !V.at && V.place ? PHONE_BOOTHS.find(b => b.id === V.place) : null;
@@ -11394,6 +11394,7 @@ function enterZoo(stop = 0){
       camInit = false;
       viewLabel();
     },
+    nextStop(label){ state.nextLabel = label; },
     location(name,walked,height,nearby,mps){
       state.mph = +(mps*2.23694).toFixed(1);
       setLocationHUD('San Diego Zoo',name,walked.toFixed(1)+' m walked · Elevation ~'+Math.round(height)+' m'+(nearby?' · '+nearby+' nearby':''));
@@ -11495,7 +11496,7 @@ function boothRender(){ const o = ocean, box = $('boothList'); box.innerHTML = '
   const mk = (html, fn, cls = 'primary', into = box) => { const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'btn ' + cls; bt.innerHTML = html; bt.onclick = fn; into.appendChild(bt); return bt; };
   const one = (b, short) => previewTrip(mk(`🌀 ${htmlText(short ? boothShort(b) : b.name)}<small>${htmlText(b.more)}</small>`, () => zapTo(b)), b);
   const zooStops = ['Main Entrance','Flamingo Lagoon','Bashor Bridge','Giant Panda','Giraffe','Elephant','Polar Bear Plunge','African Penguin','Tiger','Koala','Eagle Trail','Reptile House','Scripps Aviary','Gorilla Building','Hippopotamus','Rex’s Roar','Skyfari East','Skyfari West'];
-  const zooGuide = into => previewTrip(mk('🦁 San Diego Zoo<small>Main entrance · 18 stops</small>', () => enterZoo(), 'secondary', into), {id:'zoo'});
+  const zooGuide = into => previewTrip(mk('🦁 San Diego Zoo<small>Main entrance · 25 stops</small>', () => enterZoo(), 'secondary', into), {id:'zoo'});
   if (zooVisit && !q && !BOOTH.city) mk('↩ Return to previous location', () => zooVisit.leave(), 'secondary');
   if (q){ const words = q.split(/\s+/), hits = all.filter(b => { const h = bnorm(`${b.name} ${b.more} ${BOOTH_CITIES[boothCity(b)][1]}`); return words.every(w => h.includes(w)); });
     hits.sort((a, b) => (bnorm(a.name).startsWith(q) ? 0 : 1) - (bnorm(b.name).startsWith(q) ? 0 : 1) || d2(a) - d2(b));
@@ -20005,7 +20006,7 @@ function showPhone(scr = 'home', arg = null){
       <div class="pstatus-pills"><button class="pstat-pill" data-app="wallet" type="button">${funds()}</button><button class="pstat-pill${hungry() ? ' warn' : ''}" data-app="health" type="button">🍔 ${f}% · 💧 ${w}%</button><button class="pstat-pill" data-app="health" type="button">⚡ ${spd} mph</button></div></div>`;
     const apps = zooVisit ? [
       ...APPS.filter(([id]) => ['go','view','center','map'].includes(id)),
-      ['next','⏭️','Next stop','#a4eacb'],
+      ['next','⏭️',zooVisit.nextLabel ? htmlText(zooVisit.nextLabel) : 'Next stop','#a4eacb'],
       ['pace','👟','Speed '+zooVisit.speed+'×','#8ddfc6'],
       ['return','↩','Return','#f4a259'],
       ...APPS.filter(([id]) => ['health','wallet','friends','messages'].includes(id) && (account || !['friends','messages'].includes(id)))

@@ -105,3 +105,40 @@ function elephantOdyssey(){
  // a third elephant wading in the pool
  { const x=-191,z=131.5;if(inside(x,z,pool[0])){const g=group(scene,0,pool[1]-1.05,0);animal(g,2,x,z,.95,2.2)} }
 }
+
+// Cape Fynbos, the African penguin beach in Conrad Prebys Africa Rocks (opened 2017): rockwork modeled on the granite
+// boulders of Boulders Beach, South Africa, a cobblestone beach and a 200,000-gallon saltwater pool with underwater
+// viewing glass (Zoo stories, KPBS 2017). The tall OSM block west of the pool becomes a wall of stacked granite boulders.
+// Guesses: boulder sizes and stacking, the beach outline, the rail along the path, how many penguins.
+function capeFynbos([p,top]){
+ const granite=['#b8b1a5','#a69e92','#c9c2b5','#9b958b'],pool=data.water[7],lvl=pool[1]
+ const base=Math.min(...p.map(a=>H(...a)))-.6
+ perimeter(p,base,top)
+ const xs=p.map(a=>a[0]),zs=p.map(a=>a[1])
+ let n=0
+ for(let x=Math.min(...xs);x<=Math.max(...xs);x+=2.6)for(let z=Math.min(...zs);z<=Math.max(...zs);z+=2.6){
+   if(!inside(x,z,p))continue
+   const g=H(x,z),hgt=top-g,layers=Math.max(1,Math.round(hgt/3.4))
+   for(let k=0;k<layers;k++){
+     const f=k/layers,r=(2.4-f*.9)*(.85+R()*.35),y=g+hgt*(k+.5)/layers
+     B(scene,granite[(n++)%4],x+(R()-.5)*1.4,y,z+(R()-.5)*1.4,r*(1+R()*.3),r*.8,r*(1+R()*.3),ball)
+   }
+ }
+ // granite boulders round the pool and the beach of rounded cobbles on its west shore
+ const shore=[[-108.6,108.2],[-108.9,113.5],[-107.6,118],[-107.4,122.4],[-106.6,126.6],[-104.2,130.4],[-100.4,131.2],[-97.6,130.6],[-108.2,104.4],[-104.8,105.8]]
+ shore.forEach(([x,z],i)=>{const y=Math.max(H(x,z),lvl),s=1.1+(i%3)*.45;B(scene,granite[i%4],x,y+.25*s,z,1.5*s,.95*s,1.3*s,round);if(i%2)B(scene,granite[(i+1)%4],x+.9,y+.9*s,z-.6,.8*s,.6*s,.75*s,round);EarthMotion.addPackSolid(trailSolids,x,z,1.2*s,y-.5,y+1.2*s)})
+ const beach=new T.Shape([[-111.5,108],[-107.6,109.4],[-106.8,113],[-105.6,118.6],[-106.4,122.8],[-105.6,126.4],[-109,127.5],[-112.4,118]].map(([x,z])=>new T.Vector2(x,-z))),bg=new T.ShapeGeometry(beach)
+ bg.rotateX(-Math.PI/2);add(scene,bg,'#cbbfa9',0,lvl+.12,0,1,1,1)
+ for(let i=0;i<70;i++){const x=-111+R()*5,z=109+R()*18;if(inside(x,z,beach.getPoints().map(v=>[v.x,-v.y]))&&!inside(x,z,pool[0]))B(scene,pick(['#d8d0c0','#bdb3a2','#a99f8f']),x,lvl+.15,z,.18+R()*.16,.07,.15+R()*.14,round)}
+ // penguins standing on the beach
+ for(const [x,z,a] of [[-109.2,112,1.2],[-110.1,115.6,.4],[-108.4,118.8,2.1],[-109.6,121.2,-.6],[-108.8,124.6,.9],[-110.6,110.4,2.7]]){const g=group(scene,0,lvl+.12,0);animal(g,1,x,z,.95,a)}
+ // the low wall and glass along the path side of the pool
+ const rail=[[-103.0,107.6],[-102.6,110.6],[-98.6,111.6],[-97.9,114],[-99.1,118.1],[-99.2,120.4],[-100.3,121.4],[-100,123.6],[-97.4,129.8]]
+ for(let j=1;j<rail.length;j++){
+   const [x,z]=rail[j-1],[u,v]=rail[j],y=H(x,z),w=H(u,v),len=Math.hypot(u-x,v-z),ang=Math.atan2(u-x,v-z),mx=(x+u)/2,mz=(z+v)/2,my=(y+w)/2
+   const wall=Q(scene,'#8e8679',mx,my+.22,mz,.32,.44,len+.3);wall.rotation.y=ang
+   const gl=Q(scene,'#c4e0dc',mx,my+.72,mz,.04,.56,len);gl.rotation.y=ang
+   L(scene,'#5c5f5c',[x,y+1.02,z],[u,w+1.02,v],.05)
+   EarthMotion.wall(trailSolids,x,z,u,v,Math.min(y,w)-.5,Math.max(y,w)+1.05)
+ }
+}

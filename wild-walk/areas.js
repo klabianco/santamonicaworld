@@ -1156,3 +1156,31 @@ function outbackYards(){
  for(const [x,z,a] of [[178,-8.2,.2],[185,-8.6,-.4]])if(inside(x,z,DEVIL_YARD))tasDevil(x,z,a)
 }
 AREA_HOOKS.push([182,0,outbackYards])
+
+// Elephant Odyssey: the secretarybird and dromedary camel habitats, outlined from OpenStreetMap (ways 1074916560
+// "Secretarybird" and 1481685601 "Dromedary"). Both use the zoo's yard edge (glass and a low wall where a path runs
+// beside it, rocks and a tall mesh fence elsewhere), sandy ground cover, and the animals: two secretarybirds (grey body,
+// black legs and wingtips, a crest of long black head feathers, orange face) and two one-humped camels.
+// Guesses: the edge build, the number of animals and where they stand.
+const SECRETARY_YARD=[[-211.3,-47.1],[-217.2,-25.2],[-215.4,-25.3],[-214.7,-28],[-209.6,-28.4],[-207.2,-39.3],[-204.8,-43.4],[-211.3,-47.1]]
+const CAMEL_YARD=[[-108.5,-125.7],[-103.9,-130.4],[-102.1,-131.5],[-93.6,-131.5],[-87.2,-133.1],[-82.6,-135.3],[-80.5,-137.8],[-79.7,-139.9],[-80.1,-143.8],[-82.8,-147.2],[-92.4,-144.6],[-92.6,-148.7],[-94.2,-150.5],[-96.3,-148.8],[-104,-157.9],[-107.5,-157.4],[-110.3,-149.6],[-114.4,-149.8],[-123.4,-134.9],[-115.1,-130.1],[-108.5,-125.7]]
+function secretarybird(x,z,a){
+ const g=group(scene,x,H(x,z),z,a),c='#b9bcbc'
+ for(const s of [-1,1])L(g,'#1d1d1d',[s*.07,0,0],[s*.07,.62,0],.025)
+ B(g,c,0,.78,0,.18,.2,.34,round);B(g,'#222',0,.74,-.3,.12,.1,.3,round)
+ L(g,c,[0,.9,.18],[0,1.12,.24],.05);B(g,c,0,1.16,.26,.08,.08,.1,round);B(g,'#e2732a',0,1.15,.33,.05,.05,.06,round)
+ for(let k=0;k<5;k++)L(g,'#1d1d1d',[0,1.18,.22],[(k-2)*.04,1.32,.05-k*.02],.012)
+}
+function dromedary(x,z,a){
+ const g=group(scene,x,H(x,z),z,a),c='#b88f5f'
+ for(const [lx,lz] of [[-.25,.6],[.25,.6],[-.25,-.6],[.25,-.6]])L(g,c,[lx,1.25,lz],[lx,0,lz],.08)
+ B(g,c,0,1.45,0,.42,.42,.95,round);B(g,c,0,1.95,0,.3,.35,.42,round)
+ L(g,c,[0,1.6,.8],[0,2.1,1.15],.13);B(g,c,0,2.15,1.35,.13,.15,.32,round);B(g,'#6e5033',0,2.12,1.62,.1,.1,.07,round)
+ for(const s of [-1,1])B(g,c,s*.09,2.27,1.2,.035,.06,.035,round)
+ L(g,c,[0,1.5,-.92],[0,.9,-1.05],.04)
+}
+function sandCover(p,n,cols){const xs=p.map(q=>q[0]),zs=p.map(q=>q[1])
+ for(let i=0;i<n;i++){const x=Math.min(...xs)+R()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+R()*(Math.max(...zs)-Math.min(...zs));if(!inside(x,z,p))continue
+   B(scene,pick(cols),x,H(x,z)+.03,z,1+R()*1.6,.05,.8+R()*1.2,round)}}
+AREA_HOOKS.push([-212,-36,()=>{catYard(densePoly(SECRETARY_YARD));sandCover(SECRETARY_YARD,12,['#cbb48a','#bfa678']);for(const [x,z,a] of [[-211,-37,.3],[-212.5,-31,2.6]])if(inside(x,z,SECRETARY_YARD))secretarybird(x,z,a)}])
+AREA_HOOKS.push([-100,-141,()=>{catYard(densePoly(CAMEL_YARD));sandCover(CAMEL_YARD,40,['#d1b88b','#c4a979','#cdb27f']);for(const [x,z,a] of [[-100,-140,1.2],[-110,-142,-.6]])if(inside(x,z,CAMEL_YARD))dromedary(x,z,a)}])

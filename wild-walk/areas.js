@@ -393,10 +393,11 @@ function gorillaClimb(){
 // Owens Aviary (OpenStreetMap relation 20248808), the walk-through rainforest aviary south of the Parker Aviary. Paths run
 // through it, so it is a tall mesh frame: dark posts round the outline, a ring and ridges up to a centre mast, one faint
 // netting mesh, mesh walls with collision only where no path crosses, a waterfall, rainforest plants and birds. Guesses:
-// the height (14 m), the frame, the waterfall spot, the plants and birds.
+// the height (14 m), the frame, the waterfall spot, the plants and birds. Wikipedia: frame painted dark green, a waterfall
+// cascading down the canyon slope into a large pond.
 const OWENS=[[-30,218.4],[-19,247.4],[-16,250.9],[-11,250.6],[-6.2,249.4],[-2.5,246.4],[0,243.4],[-10.5,205.6],[-12.3,202.1],[-15.8,200.1],[-19.3,198.6],[-23.8,198.6],[-27.1,199.3],[-30.1,202.6],[-31.3,205.6],[-32.5,209.3],[-31.9,213.5],[-30,218.4]]
 function owensAviary(){
- const p=OWENS,post='#3a433e',c=p.slice(0,-1).reduce((r,v,_,a)=>r.map((s,j)=>s+v[j]/a.length),[0,0]),base=Math.max(...p.map(([x,z])=>H(x,z))),top=base+14,net=[]
+ const p=OWENS,post='#2f4a3a',c=p.slice(0,-1).reduce((r,v,_,a)=>r.map((s,j)=>s+v[j]/a.length),[0,0]),base=Math.max(...p.map(([x,z])=>H(x,z))),top=base+14,net=[]
  L(scene,post,[c[0],H(...c)-.2,c[1]],[c[0],top+4,c[1]],.3)
  for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],a=H(x,z)-.2,b=H(u,v)-.2
    L(scene,post,[x,a,z],[x,top,z],.18);L(scene,post,[x,top,z],[u,top,v],.1);L(scene,'#4d5650',[x,top,z],[c[0],top+4,c[1]],.06)
@@ -408,7 +409,8 @@ function owensAviary(){
  const free=(x,z)=>inside(x,z,p)&&nearest(x,z).d>2.2,rock=['#7d776c','#8f877a']
  { let [x,z]=[-24,208];for(let i=0;i<30&&!free(x,z);i++){x=-30+R()*25;z=200+R()*45}
    const y=H(x,z);for(const [dx,dy,dz,s] of [[0,1,0,2.4],[1.3,2.3,.4,1.9],[-1.2,2.1,-.3,1.8],[.2,3.4,.2,1.5]])B(scene,rock[(dx>0)+0],x+dx,y+dy,z+dz,s,s*.8,s,round)
-   Q(scene,'#eaf4f5',x,y+2.1,z+1.15,1.2,3.4,.1);B(scene,'#4f8c92',x,y+.07,z+2.8,2.3,.04,1.6,round) }
+   Q(scene,'#eaf4f5',x,y+2.1,z+1.15,1.2,3.4,.1);B(scene,'#4f8c92',x,y+.07,z+2.8,2.3,.04,1.6,round)
+   for(let k=0;k<20;k++){const px=-30+R()*26,pz=200+R()*40;if(!free(px,pz)||!free(px+3,pz)||!free(px,pz+2.5))continue;B(scene,'#4f8c92',px+1.5,H(px+1.5,pz+1.2)+.06,pz+1.2,4.5,.04,3.2,round);break} }
  for(let i=0;i<110;i++){const x=-33+R()*34,z=198+R()*53;if(!free(x,z))continue;const y=H(x,z),r=R()
    if(r<.2){const h=4+R()*5;L(scene,'#7a6a52',[x,y,z],[x,y+h,z],.18);for(let k=0;k<7;k++){const a=k*.9+R(),l=1.8+R()*.8;L(scene,pick(['#3f7d3a','#4b8a3f']),[x,y+h,z],[x+Math.cos(a)*l,y+h-.6,z+Math.sin(a)*l],.12,cone)}}
    else if(r<.6){for(let k=0;k<4;k++){const a=R()*6.3;B(scene,pick(['#2f6b34','#3f7f3a','#357a45']),x+Math.cos(a)*.6,y+.6+R()*.7,z+Math.sin(a)*.6,1.1,.08,.45,round).rotation.set(0,-a,.55)}}
@@ -444,4 +446,33 @@ function swampMonkeys(){
  for(const [x,z] of trees){const y=H(x,z);L(scene,'#6d5a45',[x,y,z],[x,y+5,z],.2);L(scene,'#6d5a45',[x,y+3,z],[x+1.6,y+4.2,z+.6],.1);B(scene,'#4f7a3a',x,y+5.6,z,2.6,1.4,2.6,round)}
  for(let k=0;k<3;k++){const [x,z]=trees[k],[u,v]=trees[(k+1)%3];L(scene,'#b9a27a',[x,H(x,z)+3.6,z],[u,H(u,v)+3.6,v],.04)}
  for(const [x,z,dy,a] of [[-203,377,3,.6],[-189.6,377,3,2],[-198,380,0,1],[-193.5,393,0,-.6],[-187.5,386,0,2.8],[-204,384,0,.2]])swampMonkey(x,H(x,z)+dy,z,a)
+}
+
+// Parker Aviary (OpenStreetMap 1430020594; Wikipedia: a walk-through aviary of South American birds - Andean
+// cock-of-the-rocks, motmots, macaws, oropendolas, Inca terns, toucans, teals, sunbitterns - and golden lion tamarins).
+// The mapped box becomes a dark-green mesh aviary with a flat top, plants, a small pond, birds and tamarins. Guesses: the
+// height (10 m), the frame, the pond, which birds sit where.
+function parkerAviary([p]){
+ const post='#2f4a3a',base=Math.max(...p.map(([x,z])=>H(x,z))),top=base+10,net=[]
+ for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],a=H(x,z)-.2,b=H(u,v)-.2,n=Math.ceil(Math.hypot(u-x,v-z)/4)
+   for(let k=0;k<n;k++){const X=x+(u-x)*k/n,Z=z+(v-z)*k/n;L(scene,post,[X,H(X,Z)-.2,Z],[X,top,Z],.14)}
+   L(scene,post,[x,top,z],[u,top,v],.12);net.push(x,a,z,u,b,v,u,top,v,x,a,z,u,top,v,x,top,z)
+   let open=false;for(let k=0;k<=n*2;k++)if(nearest(x+(u-x)*k/n/2,z+(v-z)*k/n/2).d<2)open=true
+   if(!open)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),top)}
+ const [a,b,c]=[p[0],p[1],p[2]];net.push(a[0],top,a[1],b[0],top,b[1],c[0],top,c[1],a[0],top,a[1],c[0],top,c[1],p[3][0],top,p[3][1])
+ for(let t=.25;t<1;t+=.25){L(scene,post,[a[0]+(b[0]-a[0])*t,top,a[1]+(b[1]-a[1])*t],[p[3][0]+(c[0]-p[3][0])*t,top,p[3][1]+(c[1]-p[3][1])*t],.08)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(net,3))
+ scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#24382c',transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide})))
+ const free=(x,z)=>inside(x,z,p)&&nearest(x,z).d>2
+ B(scene,'#4f8c92',-15,H(-15,272)+.06,272,3.2,.04,2.2,round)
+ for(let i=0;i<70;i++){const x=-21+R()*22,z=252+R()*26;if(!free(x,z))continue;const y=H(x,z),r=R()
+   if(r<.25){const h=3+R()*4;L(scene,'#7a6a52',[x,y,z],[x,y+h,z],.16);for(let k=0;k<6;k++){const an=k*1.05+R(),l=1.6+R()*.6;L(scene,pick(['#3f7d3a','#4b8a3f']),[x,y+h,z],[x+Math.cos(an)*l,y+h-.5,z+Math.sin(an)*l],.11,cone)}}
+   else for(let k=0;k<4;k++){const an=R()*6.3;B(scene,pick(['#2f6b34','#3f7f3a']),x+Math.cos(an)*.6,y+.6+R()*.6,z+Math.sin(an)*.6,1,.08,.42,round).rotation.set(0,-an,.55)}}
+ const kinds=[['#1c1c1c','#f08a2a',.5],['#2b5fa8','#e3c23a',.2],['#f06a1a','#f06a1a',.08],['#3d7a3f','#2b5fa8',.1],['#6b3a1e','#e8c535',.12]]
+ for(let i=0;i<20;i++){const x=-20+R()*20,z=253+R()*24;if(!inside(x,z,p))continue
+   const [body,bill,bl]=kinds[i%5],y=H(x,z)+(i%2?2+R()*6:1.4),gg=group(scene,x,y,z,R()*6.3)
+   B(gg,body,0,0,0,.17,.17,.3,round);B(gg,body,0,.11,.16,.11);Q(gg,bill,0,.1,.27+bl/2,.06,.07,bl)
+   if(i%2)for(const s of [-1,1]){const w=Q(gg,body,s*.26,.03,0,.36,.02,.15);w.rotation.z=s*.25}else L(scene,'#6b513a',[x-.6,y-.18,z],[x+.6,y-.18,z],.05)}
+ for(const [x,z] of [[-6,262],[-12,256],[-4,270]]){if(!inside(x,z,p))continue;const y=H(x,z)+3.2,gg=group(scene,x,y,z,R()*6.3)
+   L(scene,'#6b513a',[x-.8,y-.1,z],[x+.8,y-.1,z],.06);B(gg,'#e8a53a',0,.12,0,.1,.12,.16,round);B(gg,'#f0b84a',0,.25,.12,.09,.09,.09,round);L(gg,'#d08a2a',[0,.1,-.14],[0,-.4,-.2],.02)}
 }

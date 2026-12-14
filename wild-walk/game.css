@@ -13,4 +13,5 @@ html.game body{background:transparent;color:#082b45;font:800 15px Nunito,system-
 .game dialog button{font:inherit;border-radius:14px;min-height:44px;background:#dff2fa;color:#082b45}
 .game #list button{background:#dff2fa;color:#082b45;padding:9px}
 .game #list button.on,.game #close{background:#3fd0e6;color:#082b45}
+.game #rideBtn{bottom:108px;z-index:30}
 @media(max-width:680px){.game #list{grid-template-columns:1fr}}

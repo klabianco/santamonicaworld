@@ -126,4 +126,20 @@ function skyfari(){
  g.position.set(...span.point((d-span.start)/span.l,s));g.rotation.y=-.24
  g.visible=d>1&&d<total-1
  })
- }}
+ }
+ let rideCabin=group(scene);rideCabin.visible=false
+ Q(rideCabin,'#228dc3',0,-1,0,1.95,.14,1.5)
+ Q(rideCabin,'#1676a4',0,-2.48,0,1.82,.72,1.38)
+ Q(rideCabin,'#eff0e7',0,-2.05,0,1.86,.09,1.42)
+ L(rideCabin,steel,[0,0,0],[0,-1,0],.065)
+ for(let x of [-.86,.86])for(let z of [-.63,.63])L(rideCabin,steel,[x,-2.05,z],[x,-1,z],.038)
+ bake(rideCabin)
+ window.SKYFARI={
+  spans,total,ends:[route[0],route.at(-1)],cabin:rideCabin,
+  sample(d,side){
+   let clamped=Math.max(.5,Math.min(total-.5,d))
+   let span=spans.find(a=>a.start+a.l>=clamped)||spans.at(-1)
+   return span.point((clamped-span.start)/span.l,side)
+  }
+ }
+}

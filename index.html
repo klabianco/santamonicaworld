@@ -7728,7 +7728,8 @@ function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) retu
     return Promise.resolve(visitReadyPromise).then(() => {
       if (ocean !== o) return;
       if (worldDone && !posReady){ clearSpawnSpot(o); posReady = true; }
-      enterZoo();
+      const zStop = +(new URLSearchParams(location.search).get('stop') || 0);
+      enterZoo(Number.isFinite(zStop) && zStop > 0 ? Math.min(17, Math.floor(zStop)) : 0);
     });
   }
   const booth = !V.at && V.place ? PHONE_BOOTHS.find(b => b.id === V.place) : null;
@@ -11467,7 +11468,7 @@ function enterZoo(stop = 0){
   loading.onclick = () => state.leave();
   modal.oncancel = e => { e.preventDefault(); if (!$('phonePanel').hidden) closePhone(); else if (!$('boothPanel').hidden) state.resume(); else state.leave(); };
   hud.earthskip = state;
-  hud.src = './wild-walk/index.html?game=11';
+  hud.src = './wild-walk/index.html?game=12';
   modal.append(hud, loading);
   document.body.appendChild(modal);
   cv.style.zIndex = '2147483646';

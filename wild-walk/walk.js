@@ -28,8 +28,8 @@ for(let [m,g,c] of parts){
 parts=[];let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(ps,3));geo.setAttribute('color',new T.Float32BufferAttribute(cs,3));geo.setAttribute('normal',new T.Float32BufferAttribute(ns,3));let m=new T.Mesh(geo,detail(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})));m.receiveShadow=m.castShadow=true;parent.add(m)}
 function animal(p,i,x,z,s,a){
 let g=group(p,x,0,z,a);g.scale.setScalar(s)
-let c=['#d7a257',dark,'#908b88',milk,milk,'#997878'][i],b=i===4?dark:c
-let head
+let c=['#d7a257',dark,'#908b88',milk,milk,'#997878','#df7b2a','#25262a'][i],b=i===4?dark:c
+let head,tail=null
 if(i===0){
 giraffeCoat(g)
 head=group(g,0,4.69,1.31);B(head,c,0,0,0,.37,.39,.54);B(head,'#f7ce88',0,-.12,.45,.31,.25,.4)
@@ -37,6 +37,28 @@ for(let e of [-1,1]){L(head,wood,[e*.16,.16,0],[e*.18,.58,0],.05);B(head,dark,e*
 }else if(i===1){
 B(g,c,0,.56,0,.29,.5,.29);B(g,milk,0,.55,.092,.265,.46,.245);head=group(g,0,.99,.06);B(head,c,0,0,0,.24);L(head,dark,[0,-.04,.12],[0,-.07,.45],.093,cone)
 for(let e of [-1,1]){B(g,dark,e*.29,.58,0,.07,.3,.115).rotation.z=e*.4;B(g,'#e49545',e*.13,.076,.13,.1,.066,.19);B(head,milk,e*.178,.02,.13,.045);B(head,dark,e*.19,.025,.156,.033)}
+}else if(i===6){
+// Sumatran Tiger: golden-orange body, cream underside, black vertical stripes & sweeping striped tail
+B(g,'#df7b2a',0,.78,0,.4,.38,1.02,round)
+B(g,'#fff1dc',0,.57,.04,.32,.22,.82,round)
+for(let k=-3;k<=3;k++)B(g,dark,0,.84,k*.22,.415,.27,.055,round)
+for(let e of [-1,1])for(let f of [-1,1]){B(g,'#df7b2a',e*.26,.41,f*.62,.14,.42,.15);B(g,'#fff1dc',e*.26,.1,f*.65,.13,.11,.17);B(g,dark,e*.27,.48,f*.62,.145,.06,.16)}
+tail=group(g,0,.78,-.96);L(tail,'#df7b2a',[0,0,0],[0,-.18,-.82],.065);for(let k=1;k<=4;k++)B(tail,dark,0,-.04*k,-.18*k,.07,.07,.05)
+head=group(g,0,.96,1.04);B(head,'#df7b2a',0,0,0,.35,.32,.36,round);B(head,'#fff1dc',0,-.09,.24,.24,.17,.19,round);B(head,'#d96c6c',0,-.04,.41,.075,.055,.05)
+for(let e of [-1,1]){B(head,'#df7b2a',e*.24,.25,-.04,.1,.11,.08);B(head,'#fff1dc',e*.24,.25,-.09,.06,.06,.05);B(head,dark,e*.22,.08,.26,.042);B(head,dark,e*.26,-.03,.15,.12,.035,.04)}
+}else if(i===7){
+// Western Lowland Silverback Gorilla: muscular knuckle-walker with broad silver saddle back
+B(g,'#25262a',0,.96,0,.56,.52,.66,round)
+B(g,'#a2a8ae',0,1.06,-.12,.49,.34,.52,round)
+B(g,'#25262a',0,1.16,.38,.52,.42,.38,round)
+for(let e of [-1,1]){
+  L(g,'#25262a',[e*.48,1.16,.42],[e*.54,.14,.58],.18)
+  B(g,'#1b1c20',e*.54,.1,.62,.17,.11,.2)
+  L(g,'#25262a',[e*.34,.68,-.44],[e*.36,.12,-.48],.16)
+  B(g,'#1b1c20',e*.36,.09,-.44,.15,.1,.22)
+}
+head=group(g,0,1.44,.62);B(head,'#25262a',0,0,0,.31,.33,.32,round);B(head,'#1b1c20',0,-.05,.2,.24,.22,.22,round);B(head,'#25262a',0,.14,.18,.26,.09,.15)
+for(let e of [-1,1]){B(head,'#1b1c20',e*.28,.02,.02,.08,.1,.06);B(head,'#111',e*.1,.04,.36,.032);B(head,'#4b4e54',e*.06,-.07,.39,.03)}
 }else{
 let h=[0,0,1.68,1,.77,.94][i],w=i===2?.98:i===5?.86:.59
 B(g,c,0,h,0,w,h*.72,w*1.52,round)
@@ -66,7 +88,13 @@ if(i===2){
 else if(i===5){B(head,'#b88a81',0,-.29,.69,.85,.51,.67);for(let e of [-1,1])B(head,dark,e*.33,-.03,1.19,.083)}
 else{B(head,milk,0,-.17,.66,.39,.32,i===4?.27:.55);B(head,dark,0,-.08,i===4?.91:1.18,.16,.105,.094);L(head,dark,[0,-.1,i===4?.93:1.2],[0,-.285,i===4?.91:1.16],.01)}
 }
-bake(g);bake(head);let phase=R()*6;moving.push(t=>{head.rotation.y=.24*S(t*.85+phase);head.rotation.x=.12+.1*S(t+phase)});return g}
+bake(g);bake(head);if(tail)bake(tail);let phase=R()*6,baseY=g.position.y;moving.push(t=>{
+ head.rotation.y=.26*S(t*.85+phase);head.rotation.x=.12+.11*S(t*1.1+phase)
+ if(tail)tail.rotation.y=.42*S(t*1.6+phase)
+ if(i===1)g.rotation.z=.09*S(t*2.4+phase)
+ else if(i===5)g.position.y=baseY+.07*S(t*1.15+phase)
+ else g.scale.y=s*(1+.016*S(t*1.4+phase))
+});return g}
 let yaw=0,pitch=0,id=0,keys={},dx=0,dy=0,drag,joy,px,py
 document.querySelector('#close').onclick=()=>guide.close()
 onkeydown=e=>{
@@ -74,7 +102,8 @@ onkeydown=e=>{
  if(e.code==='Escape' && gameHost && !guide.open){e.preventDefault();gameHost.leave();return}
  if(e.code==='KeyM'){guide.open?guide.close():mapBtn.click();return}
  if(guide.open)return
- if(e.code==='KeyJ' && gameHost){gameHost.jumpKey();return}
+ if(e.code==='KeyE' && (skyRide || nearSkyfari())){e.preventDefault();toggleSkyfari();return}
+ if(e.code==='KeyJ' && gameHost && !skyRide){gameHost.jumpKey();return}
  if(e.code==='Space')e.preventDefault()
  if(e.code==='Home'&&gameHost){e.preventDefault();centerView();return}
  if((e.code==='KeyC'||e.code==='KeyV') && gameHost)viewMode.click()
@@ -150,7 +179,32 @@ function reset(){pointers.clear();goal=tap=null;joy=drag=null;dx=dy=0;stick.styl
 pad.onlostpointercapture=()=>{joy=null;dx=dy=0;stick.style.transform=""}
 const mapImage=new Image(),surface=new Image(),cpu=!r.isWebGLRenderer
 mapImage.src='aerial.jpg';surface.src='surface.jpg'
-let data,heights,colors,tex,segments=[],tiles=new Map(),last,walked=0,mult=1,current,roadHeight,mapTime=0
+let data,heights,colors,tex,segments=[],tiles=new Map(),last,walked=0,mult=1,current,roadHeight,mapTime=0,skyRide=null,entryElev=89
+function nearSkyfari(){
+ if(!data||!window.SKYFARI)return null
+ let p=cam.position,e1=data.stops[16]?.[1],e2=data.stops[17]?.[1]
+ if(e1 && Math.hypot(p.x-e1[0],p.z-e1[1])<28)return {from:16,to:17,dir:1,side:1,label:'🚡 Ride Skyfari East → West [E]'}
+ if(e2 && Math.hypot(p.x-e2[0],p.z-e2[1])<28)return {from:17,to:16,dir:-1,side:-1,label:'🚡 Ride Skyfari West → East [E]'}
+ return null
+}
+function toggleSkyfari(){
+ if(!window.SKYFARI)return
+ if(skyRide){
+  let dest=skyRide.dir>0?(skyRide.d>SKYFARI.total*.5?17:16):(skyRide.d<SKYFARI.total*.5?16:17)
+  skyRide=null;SKYFARI.cabin.visible=false
+  if(gameHost)gameHost.model.visible=chase
+  jump(dest);return
+ }
+ let st=nearSkyfari();if(!st)return
+ skyRide={from:st.from,to:st.to,dir:st.dir,side:st.side,d:st.dir>0?2:SKYFARI.total-2}
+ goal=null;walker.vx=walker.vy=0;tips.style.opacity=0
+ SKYFARI.cabin.visible=true
+ let a=SKYFARI.sample(skyRide.d,skyRide.side),b=SKYFARI.sample(skyRide.d+skyRide.dir*15,skyRide.side)
+ yaw=Math.atan2(a[0]-b[0],a[2]-b[2]);pitch=-.16
+ if(gameHost)gameHost.model.visible=false
+ updateUI()
+}
+rideBtn.onclick=toggleSkyfari
 function H(x,z){return EarthMotion.height(heights,1001,901,x+480,z+300,.01)}
 const walker={vx:0,vy:0,jumps:0,jumpY:0,jumpV:0}
 let nearby=0
@@ -316,11 +370,12 @@ function separateSpawn(){
  }
 }
 function aim(x,z,X,Z,pref){
+ if(skyRide){skyRide=null;if(window.SKYFARI)SKYFARI.cabin.visible=false;if(gameHost)gameHost.model.visible=chase}
  walker.jumps=walker.jumpV=walker.jumpY=0
  spawnCheck=!!gameHost
  goal=null;walker.vx=walker.vy=0
  let n=nearest(x,z,null,pref);current=n.s;roadHeight=n.Y;cam.position.set(n.X,n.Y+1.65,n.Z)
- yaw=Math.atan2(n.X-X,n.Z-Z);walker.ang=-yaw-pi/2;walker.turnTarget=null;chaseDistance=4;pitch=x===185.4?.165:x===232?.14:x===192.1||x===-303.4?.28:-.09;guide.close();refresh();updateUI()}
+ yaw=Math.atan2(n.X-X,n.Z-Z);walker.ang=-yaw-pi/2;walker.turnTarget=null;chaseDistance=4;pitch=x===185.4?.165:x===232?.14:x===9.09?.16:x===192.1||x===-303.4?.28:-.09;guide.close();refresh();updateUI()}
 function jump(i){let [name,[x,z],[X,Z]]=data.stops[i];id=i;aim(x,z,X,Z,name.includes('Bridge')||name==='Eagle Trail'?name:null)}
 function line(ctx,p){ctx.beginPath();p.forEach(([x,z],i)=>ctx[i?'lineTo':'moveTo'](x,z));ctx.stroke()}
 function paint(el,zoom){
@@ -329,19 +384,35 @@ function paint(el,zoom){
  c.drawImage(mapImage,-480,-300,1000,900);c.fillStyle='#002d2833';c.fillRect(-480,-300,1000,900)
  c.strokeStyle='#d9f6ac';c.lineWidth=2;line(c,data.boundary)
  for(let [n,w,b,p] of data.paths){c.lineWidth=zoom?1.65:2.6;c.strokeStyle=b?'#ffb447':'#fff6d8';line(c,p)}
+ if(data.tram?.length>1){c.save();c.strokeStyle='#38bdf8';c.lineWidth=zoom?2.2:3.6;c.setLineDash([10,7]);line(c,data.tram.map(([tx,tz])=>[tx,tz]));c.restore()}
  if(!zoom){data.stops.forEach(([name,[u,v]],i)=>{c.fillStyle='#10392f';c.beginPath();c.arc(u,v,16,0,tau);c.fill();c.strokeStyle='white';c.lineWidth=2;c.stroke();c.fillStyle='white';c.textAlign='center';c.font='bold 20px Arial';c.fillText(i+1,u,v+7)})}
  c.save();c.translate(x,z);c.rotate(-yaw);if(zoom)c.scale(.55,.55);c.fillStyle='#ff713f';c.strokeStyle='white';c.lineWidth=3;c.beginPath();c.moveTo(0,-22);c.lineTo(-12,13);c.lineTo(0,8);c.lineTo(12,13);c.closePath();c.fill();c.stroke();c.restore();c.restore()
  if(!zoom){c.fillStyle='white';c.font='bold 22px Arial';c.fillText('↑ N',28,42);c.fillText('100 m',30,851);c.fillRect(30,860,100,5)}}
 function updateUI(){
  let p=cam.position,near=Infinity,k=0
  data.stops.forEach(([name,[x,z]],i)=>{let d=Math.hypot(x-p.x,z-p.z);if(d<near){near=d;k=i}})
- if(near<6)id=k
- place.textContent=(near<5?data.stops[k][0]:k===0&&near<25?'Main Entrance':current.name)||(near<20?data.stops[k][0]:'Zoo trails')
- if(gameHost)gameHost.location(place.textContent,walked,roadHeight,nearby,Math.hypot(walker.vx,walker.vy))
- else stats.innerHTML='1∶1 scale　·　'+walked.toFixed(1)+' m walked<br>Approx. elevation '+Math.round(roadHeight)+' m'+(nearby?'<br>'+nearby+' nearby':'')
- let [n,_,[x,z]]=data.stops[k],angle=yaw-Math.atan2(p.x-x,p.z-z)
- label.hidden=near>26||C(angle)<.83||n===place.textContent||k===0||k===2
- label.textContent=n+'  ·  '+Math.round(Math.hypot(x-p.x,z-p.z))+' m'
+ if(near<6 && !skyRide)id=k
+ let elevM=Math.round(roadHeight),elevFt=Math.round(roadHeight*3.28084)
+ let slopePct=current&&current.l>.5?Math.round(Math.abs((current.y1??H(current.x+current.a,current.z+current.b))-(current.y0??H(current.x,current.z)))/current.l*100):0
+ let gradeTxt=skyRide?'Aerial Tram':slopePct>=9?`Steep · ~${slopePct}% grade`:slopePct>=5?`Gentle · ~${slopePct}%`:'Flat · Stroller-friendly'
+ if(skyRide){
+  let clrM=Math.max(4,Math.round(p.y-H(p.x,p.z))),pct=Math.round((skyRide.dir>0?skyRide.d:(SKYFARI.total-skyRide.d))/SKYFARI.total*100)
+  place.textContent='Skyfari Aerial Tram'
+  if(gameHost)gameHost.location('Skyfari Aerial Tram',walked,p.y,nearby,9.5*mult)
+  else stats.innerHTML=`🚡 ${pct}% across canyon<br>~${clrM} m (${Math.round(clrM*3.28)} ft) above trees · Elev ${elevFt} ft`
+  label.hidden=true
+  rideBtn.hidden=false;rideBtn.textContent=`🚡 Riding Skyfari (${pct}%) · ~${clrM} m high · Exit [E]`
+ }else{
+  place.textContent=(near<5?data.stops[k][0]:k===0&&near<25?'Main Entrance':current.name)||(near<20?data.stops[k][0]:'Zoo trails')
+  if(gameHost)gameHost.location(place.textContent,walked,roadHeight,nearby,Math.hypot(walker.vx,walker.vy))
+  else stats.innerHTML=`1∶1 scale · ${walked.toFixed(0)} m walked<br>Elev ${elevFt} ft (${elevM} m) · ${gradeTxt}`+(nearby?'<br>'+nearby+' nearby':'')
+  let [n,_,[x,z]]=data.stops[k],angle=yaw-Math.atan2(p.x-x,p.z-z)
+  label.hidden=near>26||C(angle)<.83||n===place.textContent||k===0||k===2
+  label.textContent=n+'  ·  '+Math.round(Math.hypot(x-p.x,z-p.z))+' m'
+  let st=nearSkyfari()
+  rideBtn.hidden=!st
+  if(st)rideBtn.textContent=st.label
+ }
  if(!gameHost)paint(mini,true)}
 mapBtn.onclick=mini.onclick=()=>{
  keys={};reset()
@@ -440,6 +511,28 @@ function frame(ms){
  const startDistance=walked
  let dt=Math.min(.12,(ms-last)/1000||0);last=ms
  if(!guide.open&&!gameHost?.menuOpen){
+ if(skyRide&&window.SKYFARI){
+  const k=c=>keys[c]||0
+  const turn=(k('ArrowRight')||k('KeyD')?1:0)-(k('ArrowLeft')||k('KeyA')?1:0)
+  if(turn)yaw-=turn*1.8*dt
+  skyRide.d+=skyRide.dir*9.5*mult*dt
+  if((skyRide.dir>0&&skyRide.d>=SKYFARI.total-1.5)||(skyRide.dir<0&&skyRide.d<=1.5)){
+   let dest=skyRide.to;skyRide=null;SKYFARI.cabin.visible=false
+   if(gameHost)gameHost.model.visible=chase
+   jump(dest)
+  }else{
+   let pos=SKYFARI.sample(skyRide.d,skyRide.side),nxt=SKYFARI.sample(skyRide.d+skyRide.dir*2,skyRide.side)
+   let dl=Math.hypot(nxt[0]-pos[0],nxt[2]-pos[2])||1,fx=(nxt[0]-pos[0])/dl,fz=(nxt[2]-pos[2])/dl
+   SKYFARI.cabin.position.set(...pos);SKYFARI.cabin.rotation.y=-.24
+   cam.position.set(pos[0]+fx*.28,pos[1]-1.36,pos[2]+fz*.28);roadHeight=pos[1]-2.4
+   cam.rotation.set(pitch,yaw,0,'YXZ');sky.position.copy(cam.position);refresh()
+   shadeClock.value=ms*.001;moving.forEach(fn=>fn(ms*.001))
+   if(gameHost)nearby=gameHost.sync(dt,ms/1000,pos[0],pos[2],pos[1]-2.4,walker.ang)
+   if(ms-mapTime>120){mapTime=ms;updateUI()}
+   r.render(scene,cam)
+  }
+  requestAnimationFrame(frame);return
+ }
  const k=c=>keys[c]||0
  const turn=(k('ArrowRight')||gameHost&&k('KeyD')?1:0)-(k('ArrowLeft')||gameHost&&k('KeyA')?1:0)
  if(turn){yaw-=turn*2.25*dt;goal=null}
@@ -524,9 +617,9 @@ async function init(){
  pathways();exhibitDetails();makeFoliage()
  source.textContent='Vegetation and roof heights are estimates from 2014 San Diego County lidar and aerial imagery. Changes since acquisition, including new construction, may be missing.'
  for(let x=-480;x<520;x+=40)for(let z=-300;z<600;z+=40)tile(x,z)
- for(let a of data.trees)if(!(a[0]>=169&&a[0]<=179&&a[1]>=230&&a[1]<=260))tile(a[0],a[1]).objects.push(()=>grove(a))
+ for(let a of data.trees)if(!(a[0]>=169&&a[0]<=179&&a[1]>=230&&a[1]<=260)&&Math.hypot(a[0]-192.1,a[1]-371.1)>=4.5)tile(a[0],a[1]).objects.push(()=>grove(a))
  for(const [x,z,h] of data.trees){
-   if(x>=169&&x<=179&&z>=230&&z<=260)continue
+   if((x>=169&&x<=179&&z>=230&&z<=260)||Math.hypot(x-192.1,z-371.1)<4.5)continue
    const y=H(x,z)
    EarthMotion.addPackSolid(trailSolids,x,z,Math.min(.39,h*.018),y,y+h*.78)
  }
@@ -536,13 +629,30 @@ async function init(){
  for(let [i,a] of data.blocks.entries())if(!data.booths.some(p=>p[0][0]===a[0][0][0]&&p[0][1]===a[0][0][1]))tile(...a[0][0]).objects.push(()=>structure(i,a))
  waterAndFences()
  skyfari()
+ entryElev=Math.round(H(...data.stops[0][1]))
  data.stops.forEach(([name,[u,v],[x,z]],i)=>{
- let btn=document.createElement('button');btn.textContent=(i+1)+'  '+name;btn.onclick=()=>jump(i);list.append(btn)
- let kind=({3:4,4:0,5:2,6:3,7:1,14:5})[i]
- if(kind!=null){let g=group(scene,0,H(x,z)-(i===14?.65:0),0);animal(g,kind,x,z,kind===4?.87:1,Math.atan2(u-x,v-z)+(i===5?.97:i===4?.86:.48))}
+ let eM=Math.round(H(u,v)),diff=eM-entryElev
+ let badge=i>=16?`${eM} m · 🚡 Tram`:diff===0?`${eM} m`:`${eM} m (${diff>0?'+':''}${diff} m)`
+ let btn=document.createElement('button');btn.innerHTML=`${i+1}&nbsp;&nbsp;${name}<span>${badge}</span>`;btn.onclick=()=>jump(i);list.append(btn)
+ let kind=({3:4,4:0,5:2,6:3,7:1,8:6,13:7,14:5})[i]
+ if(kind!=null){
+  let ax=i===8?8.75:i===13?-5.4:x,az=i===8?388.4:i===13?304.8:z
+  let ang=Math.atan2(u-ax,v-az)+(i===5?.97:i===4?.86:i===8?.55:i===13?.25:.48)
+  let drop=i===14?.65:0
+  let g=group(scene,0,H(ax,az)-drop,0);animal(g,kind,ax,az,kind===4?.87:kind===7?1.12:1,ang)
+  // Populate hero habitats with lively pairs/colonies!
+  if(i===3){let x2=ax+2.1,z2=az-1.5;let g2=group(scene,0,H(x2,z2),0);animal(g2,4,x2,z2,.78,ang-1.6)}
+  else if(i===4){let x2=ax+3.1,z2=az+1.9;let g2=group(scene,0,H(x2,z2),0);animal(g2,0,x2,z2,.86,ang-.9)}
+  else if(i===5){let x2=ax+3.8,z2=az-2.3;let g2=group(scene,0,H(x2,z2),0);animal(g2,2,x2,z2,.72,ang-.7)}
+  else if(i===7){for(let [ox,oz,sc,da] of [[1.2,-.7,.92,.5],[-1.1,.8,.88,-.6],[.5,1.5,.85,1.1],[-1.6,-.9,.95,2.0],[2.1,.4,.82,-1.2],[.9,-1.8,.9,.3]]){let gx=ax+ox,gz=az+oz;let g2=group(scene,0,H(gx,gz),0);animal(g2,1,gx,gz,sc,ang+da)}}
+  else if(i===13){let x2=-3.8,z2=307.2;let g2=group(scene,0,H(x2,z2),0);animal(g2,7,x2,z2,.86,ang-.6)}
+  else if(i===14){let x2=ax+2.5,z2=az+1.3;let g2=group(scene,0,H(x2,z2)-.65,0);animal(g2,5,x2,z2,.86,ang-.8)}
+ }
  })
  if(disposed)return
- jump(gameHost?.stop||0);loading.hidden=true;requestAnimationFrame(frame)
+ const qStop=new URLSearchParams(location.search).get('stop')
+ const startStop=gameHost?.stop||(qStop!=null&&!isNaN(+qStop)?Math.max(0,Math.min(data.stops.length-1,+qStop)):0)
+ jump(startStop);loading.hidden=true;requestAnimationFrame(frame)
  if(gameHost){gameHost.jump=jump;gameHost.ready()}}
 init().catch(e=>{loading.textContent='Unable to load the terrain. Refresh to retry.';console.error(e)})
 function makeRenderer(){

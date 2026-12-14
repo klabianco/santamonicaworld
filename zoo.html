@@ -2,6 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
 <title>San Diego Zoo walk planner · Earthskip</title>
 <style>
 *{box-sizing:border-box}
@@ -55,8 +56,8 @@ footer{border-top:1px solid #cdd5c5;padding-top:16px}
 <h1>San Diego Zoo</h1>
 <p>Pick your first walk from the entrance. See how much time you’ll have for animals and breaks.</p>
 <div class="tour">
-  <a href="./?place=zoo" target="_blank" rel="noopener">Explore the zoo in 3D ↗</a>
-  <small>Start outside the main gate. Use the map to jump to any of 18 stops.</small>
+  <a id="explore3d" href="./?place=zoo" target="_blank" rel="noopener">Explore the zoo in 3D ↗</a>
+  <small>Preview real canyon hills, 18 stops, and ride the Skyfari tram before you go.</small>
 </div>
 <div class="layout">
 <section>
@@ -70,24 +71,27 @@ footer{border-top:1px solid #cdd5c5;padding-top:16px}
 </div>
 </section>
 <aside>
-<svg viewBox="0 0 490 284" role="img" aria-label="Schematic of three walks from the entrance. The selected trail is highlighted.">
+<svg viewBox="0 0 490 284" role="img" aria-label="Schematic of five routes from the entrance. The selected trail is highlighted.">
 <defs>
 <pattern id="trees" width="82" height="68" patternUnits="userSpaceOnUse">
 <path fill="#c0d8ab" d="M8 24Q4 9 19 8Q36 5 36 23Q31 37 17 35Q9 35 8 24M49 57Q41 37 58 34Q77 30 78 49Q80 63 66 65Q53 68 49 57"/>
 <path fill="#99c292" d="M17 28Q27 22 26 14Q34 20 29 26Q26 30 17 28M56 53Q69 51 69 42Q77 55 66 58Z"/>
 </pattern>
-<path id="fork" d="M244 239L244 196Q236 166 172 165T76 114 M244 196C301 131 185 125 219 54 M244 196Q263 165 337 146T406 58"/>
+<path id="fork" d="M244 239L244 196Q236 166 172 165T76 114 M244 196Q210 158 156 122T145 58 M244 196C301 131 232 118 262 54 M244 196Q263 165 337 146T406 58"/>
 </defs>
 <rect width="490" height="284" fill="url(#trees)"/>
 <path d="M-10 198Q59 180 111 205T234 213T367 200T500 172" fill="none" stroke="#faf5dd" stroke-width="16"/>
 <use href="#fork" stroke="#faf5dd" stroke-width="17" fill="none"/>
+<path d="M312 198L94 166" fill="none" stroke="#38bdf8" stroke-width="4" stroke-dasharray="9 6" opacity=".7"/>
 <path id="line" fill="none" stroke="#13614b" stroke-width="7" stroke-linecap="round"/>
-<g fill="#173f34" font-family="system-ui" font-weight="700" font-size="15" text-anchor="middle">
-<rect x="18" y="66" width="117" height="33" rx="16" fill="#fffcef"/><text x="76" y="88">Gorillas</text>
-<rect x="171" y="9" width="96" height="33" rx="16" fill="#fffcef"/><text x="219" y="31">Tigers</text>
-<rect x="339" y="12" width="134" height="33" rx="16" fill="#fffcef"/><text x="406" y="34">Africa Rocks</text>
-<circle cx="76" cy="114" r="7"/><circle cx="219" cy="54" r="7"/><circle cx="406" cy="58" r="7"/>
-<rect x="183" y="241" width="122" height="34" rx="17" fill="#173f34"/><text x="244" y="263" fill="white">Entrance</text>
+<g fill="#173f34" font-family="system-ui" font-weight="700" font-size="14" text-anchor="middle">
+<rect x="14" y="66" width="104" height="31" rx="15" fill="#fffcef"/><text x="66" y="87">Gorillas</text>
+<rect x="88" y="12" width="114" height="31" rx="15" fill="#fffcef"/><text x="145" y="33">Giant Pandas</text>
+<rect x="218" y="12" width="88" height="31" rx="15" fill="#fffcef"/><text x="262" y="33">Tigers</text>
+<rect x="339" y="12" width="134" height="31" rx="15" fill="#fffcef"/><text x="406" y="33">Africa Rocks</text>
+<rect x="18" y="128" width="102" height="28" rx="14" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/><text x="69" y="147" fill="#0369a1" font-size="13">🚡 Skyfari</text>
+<circle cx="76" cy="114" r="6"/><circle cx="145" cy="58" r="6"/><circle cx="262" cy="54" r="6"/><circle cx="406" cy="58" r="6"/><circle cx="94" cy="166" r="6" fill="#0284c7"/>
+<rect x="183" y="241" width="122" height="34" rx="17" fill="#173f34"/><text x="244" y="263" fill="white" font-size="15">Entrance</text>
 <text x="414" y="268" font-size="13">Not to scale</text>
 </g>
 <circle id="pin" r="10" fill="#f6b548" stroke="#123e33" stroke-width="4"/>
@@ -104,15 +108,23 @@ footer{border-top:1px solid #cdd5c5;padding-top:16px}
 </main>
 <script>
 const routes = [
-  {id:'gorillas', name:'Gorillas', trail:'Monkey Trail', terrain:'Mild', minutes:15,
+  {id:'pandas', name:'Giant Pandas', trail:'Panda Ridge · -31 m canyon drop', terrain:'Steep return (or Skyfari!)', minutes:15, stop:3,
+   path:'Q210 158 156 122T145 58', end:[145,58],
+   cue:'Walk down into the canyon to Panda Ridge (31 m below the entrance — about 10 stories!). Save your legs on the way back by riding Skyfari West up the hill.',
+   activity:'Watch Yun Chuan & Xin Bao among the bamboo. Check the 3D terrain preview to see the canyon climb before deciding whether to bring a stroller.'},
+  {id:'skyfari', name:'Skyfari Aerial Tram', trail:'East ↔ West Canyon Crossing', terrain:'Zero climb · Stroller-friendly', minutes:10, stop:16,
+   path:'L312 198L94 166', end:[94,166], tram:true,
+   cue:'Skip the steep canyon climbs! Board Skyfari East near Reptile House and glide 535 m over the treetops straight to Polar Bear Plunge & Elephant Odyssey.',
+   activity:'Try riding Skyfari right now in 3D to preview the aerial canyon views and see exactly where Skyfari West drops you off.'},
+  {id:'gorillas', name:'Gorillas', trail:'Monkey Trail', terrain:'Mild', minutes:15, stop:13,
    path:'Q236 166 172 165T76 114', end:[76,114],
    cue:'Look for Monkey Trail in Lost Forest. The elevated walkway takes you into the tree canopy. Look above and below you for monkeys.',
    activity:'At the gorilla habitat, watch one member of the group. What does it do when another gorilla moves closer?'},
-  {id:'tigers', name:'Tigers', trail:'Tiger Trail', terrain:'Mild to steep', minutes:20,
-   path:'C301 131 185 125 219 54', end:[219,54],
+  {id:'tigers', name:'Tigers', trail:'Tiger Trail', terrain:'Mild to steep', minutes:20, stop:8,
+   path:'C301 131 232 118 262 54', end:[262,54],
    cue:'Follow signs for Tiger Trail in Lost Forest. Save energy for the climb back. If steep grades are a concern, compare Monkey Trail before you set off.',
    activity:'Look for stripes among the shadows and leaves. Can you spot a tiger before anyone else in your group?'},
-  {id:'africa', name:'Africa Rocks', trail:'Africa Rocks', terrain:'Mild', minutes:20,
+  {id:'africa', name:'Africa Rocks', trail:'Africa Rocks', terrain:'Mild', minutes:20, stop:7,
    path:'Q263 165 337 146T406 58', end:[406,58],
    cue:'Use Front Street and follow the signs for Africa Rocks. The walking estimate gets you to the area. Budget extra time to explore the habitats.',
    activity:'Pick one habitat to explore first. If you visit the penguins, compare how they move on land and in the water.'}
@@ -136,6 +148,8 @@ function render(){
   $('feedback').textContent = left <= 0 ? 'Walking alone '+(left ? 'exceeds' : 'fills')+' your time. Try '+(walking === 30 ? '45 minutes' : 'an hour')+' to leave room for stops.' :
     'Allow about '+route.minutes+' minutes each way. Start back by minute '+(total-route.minutes)+' at the latest, earlier if your group walks slowly.';
   $('line').setAttribute('d','M244 239L244 196'+route.path);
+  $('line').setAttribute('stroke',route.tram?'#0284c7':'#13614b');
+  $('line').setAttribute('stroke-dasharray',route.tram?'10 7':'none');
   const [x,y] = [[244,239],[244,196],route.end,[244,239]][step];
   $('pin').setAttribute('cx',x);
   $('pin').setAttribute('cy',y);
@@ -148,6 +162,7 @@ function render(){
   ][step];
   $('back').disabled = !step;
   $('next').textContent = ['Preview the trail →','At the habitat →','Plan the return →','Replay ↺'][step];
+  const ex = $('explore3d'); if (ex){ ex.href = './?place=zoo&stop=' + (route.stop ?? 0); ex.textContent = 'Walk ' + route.name + ' in 3D ↗'; }
 }
 function changePlan(){
   step = 0;

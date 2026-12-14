@@ -71,13 +71,13 @@ footer{border-top:1px solid #cdd5c5;padding-top:16px}
 </div>
 </section>
 <aside>
-<svg viewBox="0 0 490 284" role="img" aria-label="Schematic of five routes from the entrance. The selected trail is highlighted.">
+<svg viewBox="0 0 490 284" role="img" aria-label="Schematic of six routes from the entrance. The selected trail is highlighted.">
 <defs>
 <pattern id="trees" width="82" height="68" patternUnits="userSpaceOnUse">
 <path fill="#c0d8ab" d="M8 24Q4 9 19 8Q36 5 36 23Q31 37 17 35Q9 35 8 24M49 57Q41 37 58 34Q77 30 78 49Q80 63 66 65Q53 68 49 57"/>
 <path fill="#99c292" d="M17 28Q27 22 26 14Q34 20 29 26Q26 30 17 28M56 53Q69 51 69 42Q77 55 66 58Z"/>
 </pattern>
-<path id="fork" d="M244 239L244 196Q236 166 172 165T76 114 M244 196Q210 158 156 122T145 58 M244 196C301 131 232 118 262 54 M244 196Q263 165 337 146T406 58"/>
+<path id="fork" d="M244 239L244 196Q236 166 172 165T76 114 M244 196Q210 158 156 122T145 58 M244 196C301 131 232 118 262 54 M244 196Q263 165 337 146T406 58 M244 196Q315 184 373 194T411 173L351 130"/>
 </defs>
 <rect width="490" height="284" fill="url(#trees)"/>
 <path d="M-10 198Q59 180 111 205T234 213T367 200T500 172" fill="none" stroke="#faf5dd" stroke-width="16"/>
@@ -88,6 +88,7 @@ footer{border-top:1px solid #cdd5c5;padding-top:16px}
 <rect x="14" y="66" width="104" height="31" rx="15" fill="#fffcef"/><text x="66" y="87">Gorillas</text>
 <rect x="88" y="12" width="114" height="31" rx="15" fill="#fffcef"/><text x="145" y="33">Giant Pandas</text>
 <rect x="218" y="12" width="88" height="31" rx="15" fill="#fffcef"/><text x="262" y="33">Tigers</text>
+<rect x="300" y="90" width="100" height="30" rx="15" fill="#fffcef"/><text x="350" y="110">Giraffes</text><circle cx="351" cy="130" r="6"/>
 <rect x="339" y="12" width="134" height="31" rx="15" fill="#fffcef"/><text x="406" y="33">Africa Rocks</text>
 <rect x="18" y="128" width="102" height="28" rx="14" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/><text x="69" y="147" fill="#0369a1" font-size="13">🚡 Skyfari</text>
 <circle cx="76" cy="114" r="6"/><circle cx="145" cy="58" r="6"/><circle cx="262" cy="54" r="6"/><circle cx="406" cy="58" r="6"/><circle cx="94" cy="166" r="6" fill="#0284c7"/>
@@ -104,10 +105,14 @@ footer{border-top:1px solid #cdd5c5;padding-top:16px}
 </div>
 </aside>
 </div>
-<footer>Independent planning guide. One-way times and terrain come from the zoo’s <a href="https://zoo.sandiegozoo.org/sites/default/files/2026-01/Zoo_ADA_Map_01-05-26_web.pdf" target="_blank" rel="noopener">January 2026 visitor map</a>. We double the walking time for a return on the same trail. Allow extra time for entry, crowds and your group’s pace. Check <a href="https://zoo.sandiegozoo.org/visit">today’s zoo information</a> before you go.</footer>
+<footer>Independent planning guide. The giraffe walk is a simulation estimate at 1.4 m/s. Other trail estimates use the zoo’s <a href="https://zoo.sandiegozoo.org/sites/default/files/2026-01/Zoo_ADA_Map_01-05-26_web.pdf" target="_blank" rel="noopener">January 2026 visitor map</a>. We double the walking time for a return on the same trail. Allow extra time for entry, crowds and your group’s pace. Check <a href="https://zoo.sandiegozoo.org/visit">today’s zoo information</a> before you go.</footer>
 </main>
 <script>
 const routes = [
+  {id:'giraffes', name:'Giraffes', trail:'Front Street to Urban Jungle', terrain:'~542 m modeled', minutes:7, stop:0,
+   path:'Q315 184 373 194T411 173L351 130', end:[351,130],
+   cue:'Turn right inside the entrance. Walk past the tour buses and around the Outback. Turn left by Sydney’s Grill, then left at the koalas into Urban Jungle.',
+   activity:'Round the bend and look to the left for the giraffe fence. Open the map along the way to see the next turn and remaining distance.'},
   {id:'pandas', name:'Giant Pandas', trail:'Panda Ridge · -31 m canyon drop', terrain:'Steep return (or Skyfari!)', minutes:15, stop:3,
    path:'Q210 158 156 122T145 58', end:[145,58],
    cue:'Walk down into the canyon to Panda Ridge (31 m below the entrance — about 10 stories!). Save your legs on the way back by riding Skyfari West up the hill.',
@@ -162,7 +167,7 @@ function render(){
   ][step];
   $('back').disabled = !step;
   $('next').textContent = ['Preview the trail →','At the habitat →','Plan the return →','Replay ↺'][step];
-  const ex = $('explore3d'); if (ex){ ex.href = './?place=zoo&stop=' + (route.stop ?? 0); ex.textContent = 'Walk ' + route.name + ' in 3D ↗'; }
+  const ex = $('explore3d'); if (ex){ ex.href = './?place=zoo&stop=' + (route.stop ?? 0); ex.textContent = route.id === 'giraffes' ? 'Walk to the giraffes in 3D ↗' : 'Walk ' + route.name + ' in 3D ↗'; }
 }
 function changePlan(){
   step = 0;

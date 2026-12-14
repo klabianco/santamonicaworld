@@ -36,7 +36,7 @@ function canopy(kind,variant){
  for(let i=0;i<p.length;i+=4){let f=.88+.22*R();p[i]*=f+variant*.035;p[i+1]*=f;p[i+2]*=f+variant*.15}
  a.putImageData(pixels,0,0)
  let texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace
- leaves.push({texture,pixels:new Uint32Array(p.buffer)})}
+ leaves.push({texture,pixels:cpu?new Uint32Array(p.buffer):null})}
 // Use the same astronomical sun and moving air as the water. The CPU
 // fallback paints the original sprites and never needs these uniforms.
 const exhibitSun={value:new THREE.Vector3(38,59,-24).normalize()}, exhibitDay={value:1}
@@ -55,6 +55,7 @@ function lightLeaves(shader){
    '#include <color_fragment>\ndiffuseColor.rgb*=canopyLight;')
 }
 function makeFoliage(){
+ visitorGardens()
  for(let i=0;i<4;i++)canopy(0,i)
  canopy(1,0);canopy(1,1);canopy(2,0);canopy(2,1)
  for(let [x,z,h] of data.trees){
@@ -89,7 +90,7 @@ function visibleTrees(pos){
  for(let [x,y,z,w,h] of entries){
  let d2=(pos.x-x)**2+(pos.z-z)**2
  if(d2>16641)continue
- for(let a of [0,pi/2]){
+ for(let a of (d2>9409?[0]:[0,pi/2])){
  dummy.position.set(x,y,z);dummy.rotation.set(0,a+x*2.17+z*.9,0);dummy.scale.set(w,h,1);dummy.updateMatrix()
  batch.setMatrixAt(i++,dummy.matrix)}
  }
@@ -241,47 +242,116 @@ function exhibitDetails(){
  }
  bake(scene)
 }
-function giraffeCoat(g){
- let honey='#c58a42',cream='#efd197',brown='#864625'
- // Surface patches on tapered sections follow the neck and legs.
- function section(a,b,r0,r1,rows,cols){
- let v=new V(...b).sub(new V(...a)),l=v.length(),q=group(g,...a)
- q.quaternion.setFromUnitVectors(new V(0,1,0),v.normalize())
- B(q,cream,0,l/2,0,1,l,1,new T.CylinderGeometry(r1,r0,1,28))
- for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){
- let s=group(q,0,0,0,(k+(j%2)*.5)*tau/cols)
- let h=l/rows*(j+.5),radius=r0+(r1-r0)*h/l
- let m=B(s,pick([honey,brown,'#a95c29']),0,h,radius*.95,radius*pi/cols*.97,l/rows*(.42+R()*.11),radius*.091,new T.SphereGeometry(1,7,5))
- m.rotation.x=Math.atan2(r1-r0,l);m.rotation.z=(R()-.5)*.47
- }}
- B(g,cream,0,2.09,0,.58,.7,1.18,round)
- for(let e of [-1,1])for(let f of [-1,1]){
- let x=e*.31,z=f*.7
- section([x,.15,z],[x,.95,z+.04],.086,.096,4,4)
- section([x,.95,z+.04],[x,1.97,z],.1,.20,5,4)
- B(g,brown,x,.97,z+.04,.112,.135,.115)
- B(g,'#463127',x,.093,z+.035,.12,.106,.163)}
- section([0,2.35,.59],[0,4.68,1.32],.39,.21,9,6)
- L(g,'#603924',[0,2.62,.27],[0,4.69,1.08],.074)
- for(let j=0;j<7;j++)for(let k=0;k<12;k++){
- let a=tau*(k+.5*(j%2))/12,b=(j-3)*.38
- function point(u,v){return [.594*C(u)*C(v),2.09+.717*S(v),1.209*S(u)*C(v)]}
- let vs=[]
- for(let n=0;n<8;n++){
- let t=tau*n/8,U=a+.235*C(t),V=b+.174*S(t)
- let E=a+.235*C(t+tau/8),F=b+.174*S(t+tau/8)
- vs.push(...point(a,b),...point(E,F),...point(U,V))}
- let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vs,3));geo.computeVertexNormals()
- add(g,geo,pick([brown,'#a95c29','#9d572e']),0,0,0,1,1,1)}
- L(g,honey,[0,2.17,-1.12],[.11,1.23,-1.24],.031)
- B(g,dark,.11,1.18,-1.24,.055,.16,.075)}
+// Section rings for the chest, neck, muzzle and articulated leg profiles.
+// The coat is shaded in bind space, so changing pose never slides the patches.
+function giraffeSkin(g,rows,axis,color){
+ const n=16,positions=[],idx=[]
+ for(const [u,y,r,h,offset=0] of rows){
+   for(let j=0;j<n;j++){
+     const a=j*tau/n
+     if(axis==='z')positions.push(offset+r*C(a),y+h*S(a),u)
+     else positions.push(offset+r*C(a),u,y+h*S(a))
+   }
+ }
+ for(let i=1;i<rows.length;i++)for(let j=0;j<n;j++){
+   const a=(i-1)*n+j,b=(i-1)*n+(j+1)%n
+   idx.push(a,b,b+n,a,b+n,a+n)
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ geo.setIndex(idx);geo.computeVertexNormals()
+ add(g,geo,color,0,0,0,1,1,1)
+}
+function giraffeBody(g,offset){
+ const gold='#d7a46a',darkBrown='#493022',ivory='#ddc59b'
+ giraffeSkin(g,[[-1.22,2.13,.04,.08],[-1.15,2.09,.26,.36],[-.95,2.05,.44,.57],[-.72,2.07,.51,.62],
+   [-.4,2.1,.525,.634],[0,2.13,.56,.69],[.35,2.23,.56,.75],[.65,2.33,.515,.78],[.9,2.36,.386,.64],
+   [1.08,2.39,.24,.42],[1.14,2.42,.04,.06]],'z',gold)
+ giraffeSkin(g,[[2.17,.62,.38,.4],[2.54,.65,.424,.5],[2.88,.73,.38,.44],[3.25,.84,.306,.36],
+  [3.64,1.02,.252,.313],[4.06,1.22,.207,.285],[4.42,1.35,.176,.248],[4.7,1.39,.177,.233],[4.83,1.39,.118,.14]],'y',gold)
+ for(const s of [-1,1])for(const front of [false,true]){
+   const dz=front?.72:-.77,ankle=dz+(s>0?.09:-.105),x=s*.298
+   const knee=dz+(front?.045:-.153)
+   const point=(y,z,w,d)=>[y,z,w,d,x]
+   giraffeSkin(g,[point(.084,ankle,.072,.082),point(.227,ankle-.036,.086,.087),point(.351,ankle-.02,.057,.068),
+    point(.76,knee,.074,.078),point(.98,knee,.096,.106),point(1.07,knee,.109,.109),
+    point(1.25,dz,.096,.118),point(1.51,dz+.052,.122,.161),point(1.76,dz+.038,.155,.234),
+    point(1.99,dz,.184,.31),point(2.23,dz,.168,.246),point(2.45,dz,.116,.139)],'y',gold)
+   for(const side of [-1,1])B(g,darkBrown,x+.041*side,.078,ankle+.044,.054,.145,.127,new T.CylinderGeometry(.72,1,1,8))
+ }
+ bake(g)
+ if(!cpu){
+   const mat=g.children.at(-1).material
+   mat.customProgramCacheKey=()=> 'giraffe'
+   mat.onBeforeCompile=s=>{
+     s.uniforms.coatSeed={value:offset}
+     s.vertexShader='varying vec3 hideP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhideP=position;')
+     s.fragmentShader='varying vec3 hideP; uniform float coatSeed;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+       vec3 p=hideP*vec3(3.27,3.07,3.39)+coatSeed;
+       p+=.055*sin(p.zxy*3.)+.013*sin(p.yzx*11.);
+       vec3 a=floor(p),b=fract(p);
+       float near1=9.,near2=9.,tone=0.;
+       for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){
+         vec3 cell=vec3(float(i),float(j),float(k)),key=a+cell;
+         vec3 rnd=fract(sin(vec3(dot(key,vec3(17.,7.,63.)),dot(key,vec3(13.,41.,29.)),dot(key,vec3(53.,83.,31.))))*1726.37);
+         vec3 delta=cell+.16+.68*rnd-b;
+         float q=dot(delta,delta);
+         if(q<near1){near2=near1;near1=q;tone=rnd.y;}
+         else near2=min(near2,q);
+       }
+       float edge=sqrt(near2)-sqrt(near1);
+       float v=smoothstep(.024,.10,edge)*smoothstep(.57,1.34,hideP.y);
+       vec3 chestnut=mix(vec3(.132,.045,.015),vec3(.405,.145,.033),tone);
+       diffuseColor.rgb=mix(vec3(.85,.631,.345),chestnut,v);
+     `)
+   }
+ }
+ for(let j=0;j<35;j++){
+   const k=j/34,y=2.88+k*1.79,z=.287+k*.864-.058*S(k*pi*2)
+   L(g,darkBrown,[0,y,z+.058],[0,y+.053,z-.083-.019*S(j)],.052,cone)
+ }
+ bake(g)
+ const tuft=group(g,0,2.24,-1.14)
+ L(tuft,'#936344',[0,0,0],[0,-.87,-.15],.027)
+ B(tuft,darkBrown,0,-.95,-.18,.062,.237,.06)
+ bake(tuft)
+ const h=group(g,0,4.64,1.415)
+ giraffeSkin(h,[[-.204,.02,.071,.1],[-.097,.048,.213,.238],[.033,.074,.245,.264],
+    [.188,.055,.223,.229],[.31,-.015,.165,.177],[.47,-.074,.14,.145],[.61,-.105,.16,.142],[.7,-.138,.099,.105]],'z','#c79256')
+ B(h,ivory,0,-.18,.427,.154,.106,.28,round)
+ B(h,'#805440',0,-.12,.61,.168,.111,.122,round)
+ B(h,'#543629',0,-.2,.604,.155,.028,.131)
+ for(const s of [-1,1]){
+   B(h,'#d1a169',s*.329,.183,-.094,.218,.093,.069,round).rotation.z=s*.41
+   B(h,'#604034',s*.35,.189,-.05,.16,.059,.048,round).rotation.z=s*.41
+   L(h,'#a27045',[s*.113,.225,-.024],[s*.143,.511,-.084],1,new T.CylinderGeometry(.044,.067,1,9))
+   B(h,darkBrown,s*.146,.517,-.084,.06,.068,.063)
+   B(h,ivory,s*.197,.106,.184,.066,.092,.108)
+   B(h,'#261b15',s*.222,.122,.208,.052,.049,.068,round)
+   B(h,'#f7edd7',s*.252,.14,.241,.012)
+   B(h,'#492f22',s*.112,-.084,.692,.034,.023,.031)
+ }
+ bake(h)
+ moving.push(t=>{
+   const q=t+offset
+   h.rotation.x=.175+.127*S(q*.84)+.036*S(q*2.16)
+   h.rotation.y=.24*S(q*.59)+.17*C(q*.29)
+   tuft.rotation.z=.13*S(q*1.4)+.46*Math.pow(Math.max(0,C(q*.92)),6)*S(7*q)
+ })
+ return g
+}
+
 function groundShade(){
  let canvas=document.createElement('canvas');canvas.width=3000;canvas.height=2700
  let a=canvas.getContext('2d')
  a.drawImage(surface,0,0);a.setTransform(3,0,0,3,1440,900)
+ paintRoute(a)
  function shadow(x,z,w,h,opacity){
  a.save();a.translate(x,z);a.scale(w,h)
  let g=a.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'rgba(18,27,40,'+opacity+')');g.addColorStop(.63,'rgba(16,33,46,'+opacity*.66+')');g.addColorStop(1,'rgba(16,33,46,0)');a.fillStyle=g;a.fillRect(-1,-1,2,2);a.restore()}
+ for(const [x,z] of [[157,228],[156,239],[157,267],[120,239],[112,245],[143,174],[149,181],[163,118],[132,7],[136,5],[108,4],[147,-24],[46,98]]){
+   shadow(x,z,6,5,.46)
+ }
  for(let [x,z,h] of data.trees){
  shadow(x,z,1.5,1.4,.48)
  if(cpu)shadow(x-h*.45,z+h*.29,Math.min(6,h*.39),Math.min(6,h*.39),.32)}
@@ -291,9 +361,18 @@ function groundShade(){
  }
  for(let [i,sz] of [[3,1.18],[4,1.66],[5,2.52],[6,1.4],[7,.7]]){
  let [x,z]=data.stops[i][2];shadow(x,z,sz,sz*.76,.59)}
- for(let p of data.booths){
+ for(let [i,p] of data.booths.entries()){
+ if(i===2||i===3)continue
  let x=(p[0][0]+p[2][0])/2,z=(p[0][1]+p[2][1])/2;shadow(x-.42,z+.2,3.7,3.4,.54)}
  shadow(214.7,246.6,5.2,3.3,.53)
+ shadow(162,251,12,12,.34)
+ shadow(45.6,81.3,2,1.43,.68)
+ shadow(49.95,83.64,2,1.3,.58)
+ shadow(116,249,5,6,.38)
+ for(const s of [-1,1]){
+   shadow(166.68-1.5*s,249.9-5.34*s,3.8,3.6,.75)
+   shadow(175-1.54*s,247.6-5.46*s,2.4,2.4,.47)
+ }
  return canvas}
 function trims(p,y,c){
  for(let j=1;j<p.length;j++){
@@ -304,3 +383,83 @@ function trims(p,y,c){
  Q(g,'#958977',0,.012,0,l+.21,.11,.37)
  if(h>2.4)Q(g,'#887963',0,-h+.3,0,l,.61,.145)
  }}
+// Shared route paint and geometry mask. Decoupling the path edges from the
+// 3 px/m source image lets the paving shader work at foot level without
+// adding an overlapping mesh or separating a path from its collision grade.
+let routeMask=null
+function paintRoute(a){
+ const canvas=document.createElement('canvas')
+ canvas.width=1024;canvas.height=1536
+ const m=canvas.getContext('2d')
+ m.fillStyle='#000';m.fillRect(0,0,1024,1536)
+ m.setTransform(4,0,0,4,64,192)
+ function draw(path,ink,key,width=0){
+   for(const [ctx,color] of [[a,ink],[m,key]]){
+     ctx.beginPath()
+     for(const [x,z] of path)ctx.lineTo(x,z)
+     if(width){
+       ctx.lineWidth=width;ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=color;ctx.stroke()
+     }else{ctx.closePath();ctx.fillStyle=color;ctx.fill()}
+   }
+ }
+ // Red = warm entrance concrete, green = asphalt, blue = loop paving.
+ const plaza='#be8868',street='#898884',walk='#b8a893'
+ const path=(i,w,ink=street,c='#0f0')=>draw(data.paths[i][3],ink,c,w??data.paths[i][1])
+ // OSM attraction 1481448819. The sandy substrate is inferred from photos.
+ draw([[-24.1,116.3],[-14.8,120.5],[-3.7,120.5],[5.8,115.9],[14.8,103],[26,97.7],[40.8,106.7],
+   [92.2,74.1],[84.5,56.3],...data.rails[18][1].slice(0,7)],'#be9f76','#000')
+ draw(data.plaza[2],street,'#0f0')
+ // Bus lanes are visual strips only. The visitor moves on the separate footway.
+ draw([[156,.4],[159.6,14.7],[163.9,36.4],[164.9,56.4],[164.8,64],[161,69.8],[146.8,93.6],
+   [143.6,105.6],[138.8,122.7],[133.5,134.4],[123.2,154.9],[122,177.1],[121.8,198.4],
+   [120.4,210.9],[118.7,215.7],[123,238.2]],'#696b6a','#0a0',6.25)
+ for(const i of [0,51,159,160])path(i,undefined,walk,'#00f')
+ for(const i of [21,47,154,153,152,3,205])path(i)
+ draw([[140.85,258.02],[132,235.8],[123,238.2],[129,262]],street,'#0f0')
+ draw([[156,0],[148,-9],[141,-12],[128,0]],walk,'#00f',6)
+ draw([[119.6,-22.5],[100,1],[96.3,4]],walk,'#00f',7.1)
+ draw([[139,220],[136,234],[123,238],[125,223],[130,216]],street,'#0f0')
+ draw([[166,213],[186,207],[198,238],[208,242],[221,256],[204,282],[182,285],[160,278],[151.3,244]],plaza,'#f00')
+ draw([[154,249],[166,246],[170,252],[156,257]],plaza,'#f00')
+ for(const [p] of data.water)if(p[0][0]>100)draw(p,'#545744','#000')
+ if(!cpu){
+   routeMask=new T.CanvasTexture(canvas)
+   routeMask.anisotropy=4
+ }
+}
+function paving(mat){
+ mat.customProgramCacheKey=()=> 'front-street-v1'
+ mat.onBeforeCompile=s=>{
+   Object.assign(s.uniforms,{finishMask:{value:routeMask},aggregate:{value:surfaces.concrete_floor_02.tex}})
+   s.vertexShader='varying vec3 pathPos;\n'+s.vertexShader.replace('#include <project_vertex>',
+    '#include <project_vertex>\npathPos=(modelMatrix*vec4(transformed,1.)).xyz;')
+   s.fragmentShader='uniform sampler2D finishMask, aggregate; varying vec3 pathPos;\n'+s.fragmentShader
+    .replace('#include <color_fragment>',`#include <color_fragment>
+     vec2 pos=pathPos.xz;
+     vec2 uvGround=(pos+vec2(16.,48.))/vec2(256.,384.);
+     vec3 finish=texture2D(finishMask,vec2(uvGround.x,1.-uvGround.y)).rgb;
+     vec2 rotated=mat2(.9627,.2707,-.2707,.9627)*pos;
+     float macro=texture2D(aggregate,pos*.087).g;
+     float fine=texture2D(aggregate,rotated*.63).r;
+     float speck=texture2D(aggregate,vec2(pos.y,-pos.x)*3.2).r;
+     float noiseV=(fine-.5)*.73+(speck-.5)*.67+(macro-.5)*.48;
+     vec2 grid=rotated/vec2(2.48,1.84);
+     vec2 seam=abs(fract(grid)-.5)/max(fwidth(grid),vec2(.0012));
+     float joint=(1.-smoothstep(.0,1.,min(seam.x,seam.y)))*max(finish.r,finish.b*.61)
+       *(1.-smoothstep(.012,.048,length(fwidth(grid))));
+     diffuseColor.rgb*=clamp(.98+noiseV*.79-.40*joint,.46,1.34);
+     diffuseColor.rgb*=mix(vec3(1.),vec3(.86,.92,1.),finish.g*.55);
+    `)
+    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+     roughnessFactor=clamp(.92-.2*finish.r+.17*noiseV,.57,1.);
+    `)
+    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+     float relief=.0035*noiseV-.002*joint;
+     vec3 dx=dFdx(vViewPosition),dy=dFdy(vViewPosition);
+     vec3 g1=cross(dy,normal),g2=cross(normal,dx);
+     float area=dot(dx,g1);
+     normal=normalize(normal+clamp((g1*dFdx(relief)+g2*dFdy(relief))*sign(area)/max(abs(area),.000001),vec3(-.14),vec3(.14)));
+    `)
+ }
+ return mat
+}

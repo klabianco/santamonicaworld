@@ -8,7 +8,7 @@ function lettering3(p,text,w,y,z,color,depth=.045){
  offset+=advance
  }}
 function entrance(){
- let ivory='#f7f3de',pine='#164835',lime='#98c721',metal='#344441',cedar='#66442c',glass='#183c43'
+ let ivory='#f7f3de',pine='#164835',lime='#79bd26',metal='#344441',cedar='#593524',glass='#183c43'
  let facade=group(scene,170.4,89.32,248.86,Math.atan2(7.93,-2.23))
  facade.userData.entrance=true
  // Continuous fence runs and queue rails have gaps between visible bars.
@@ -24,7 +24,7 @@ function entrance(){
  for(let z of [0,-4.8,-9.6]){
  Q(facade,ivory,(left+right)/2,y,z,right-left+.48,.4,.35)
  for(let x=left;x<=right;x+=(right-left)/(y>4?1:3))Q(facade,ivory,x,y/2-.2,z,.31,y+.4,.34)}
- for(let x=left;x<right;x+=.48)Q(facade,cedar,x,y+.32,-5.1,.14,.3,11.2)}
+ for(let x=left;x<right;x+=.48)Q(facade,cedar,x,y+.32,-4.86,.116,.33,12.06)}
  for(let i=-3;i<=3;i++){
  let x=i*1.68+.84
  Q(facade,metal,x,.5,-8.24,.26,1,.91)
@@ -37,25 +37,31 @@ function entrance(){
  for(let y of [.28,1.96])Q(facade,pine,side*12.4,y,-7.7,13,.09,.09)
  for(let x of [2.25,4.6])for(let z=3;z<=11;z+=2){
  let X=side*x
- L(facade,metal,[X,0,z],[X,1,z],.038);B(facade,metal,X,.06,z,.2,.04,.2,rod)
- if(z<11)Q(facade,metal,X,.93,z+1,.025,.08,2)}
+ const pt=facade.localToWorld(new V(X,0,z)),foot=H(pt.x,pt.z)-pt.y
+ L(facade,metal,[X,foot,z],[X,1+foot,z],.033);B(facade,metal,X,foot+.032,z,.192,.045,.192,rod)
+ B(facade,metal,X,1+foot,z,.058,.057,.058)
+ if(z<11){
+   const end=facade.localToWorld(new V(X,0,z+2)),rise=H(end.x,end.z)-end.y-foot
+   Q(facade,'#252e32',X,.93+foot+rise*.5,z+1,.025,.073,2).rotation.x=-Math.atan(rise/2)
+ }}
  }
  Q(facade,pine,0,2.92,-7.6,10,.63,.16)
  for(let x of [-3.35,0,3.35])lettering3(group(facade,x,0,0),'ENTER',1.55,2.78,-7.51,ivory)
- let logo=group(facade,0,5.05,.59)
+ let logo=group(facade,0,5.0,.59);logo.scale.set(1.17,1.03,1)
  function shape(points,c,z){let s=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)));add(logo,new T.ExtrudeGeometry(s,{depth:.065,bevelEnabled:false}),c,0,0,z,1,1,1)}
  for(let side of [-1,1]){
  let sideShape=(pts,c,z)=>shape(pts.map(([x,y])=>[side*x,y]),c,z)
- sideShape([[0,0],[1.64,0],[1.49,.48],[2.04,.4],[1.82,.93],[2.38,1.2],[1.79,1.32],[2.04,1.96],[1.21,1.73],[.81,1.94],[0,1.83]],'#f34c29',0)
- sideShape([[0,0],[1.32,.12],[1.09,.61],[1.55,.52],[1.06,1.25],[1.53,1.35],[.96,1.54],[1.22,1.93],[.51,1.77],[0,1.93]],'#ffb313',.09)
+ sideShape([[0,0],[1.64,0],[1.49,.48],[2.04,.4],[1.82,.93],[2.38,1.2],[1.79,1.32],[2.04,1.96],[1.21,1.73],[.81,1.94],[0,1.83]],'#d72934',0)
+ sideShape([[0,0],[1.32,.12],[1.09,.61],[1.55,.52],[1.06,1.25],[1.53,1.35],[.96,1.54],[1.22,1.93],[.51,1.77],[0,1.93]],'#ed7627',.09)
  sideShape([[0,0],[.47,.15],[.69,.77],[.57,1.33],[0,1.21]],ivory,.18)
  sideShape([[.16,.95],[.5,1.11],[.42,.8],[.28,.75]],metal,.28)}
  shape([[-.21,1.32],[-.83,2.01],[-1.69,2.3],[-1.07,2.38],[-.4,2.15],[-.78,2.91],[-.13,2.53],[.16,2.04],[.71,2.54],[1.39,2.7],[.82,2.19],[1.54,2.27],[.6,1.87],[.17,1.33]],'#ffdc00',.23)
  shape([[-.22,.36],[0,1.2],[.22,.36]],'#ffca02',.25)
  shape([[-.27,.42],[.27,.42],[0,.1]],metal,.34)
- lettering3(facade,'San Diego Zoo',9.1,4.42,.85,pine,.19)
- lettering3(facade,'San Diego Zoo',9.1,4.47,1.05,lime,.06)
- for(let p of data.booths){
+ lettering3(facade,'San Diego Zoo',10.55,4.25,.85,ivory,.19)
+ lettering3(facade,'San Diego Zoo',10.55,4.29,1.05,lime,.07)
+ gateDetails(facade)
+ for(let p of outerBooths){
  let [a,b,,d]=p,x=(a[0]+p[2][0])/2,z=(a[1]+p[2][1])/2,w=Math.hypot(a[0]-b[0],a[1]-b[1]),depth=Math.hypot(a[0]-d[0],a[1]-d[1])
  let g=group(scene,x,H(x,z),z,Math.atan2(d[0]-a[0],d[1]-a[1]))
  Q(g,'#67973c',0,1.28,0,w,2.7,depth)
@@ -74,11 +80,10 @@ function entrance(){
  }
  if(j===0)lettering3(f,'Tickets',1.44,2.57,t+.09,ivory)}
  }
- for(let [x,z] of [[-6.8,5.3],[6.8,5.3],[-10.8,8.5],[11.1,6.5]]){
- let u=group(facade,x,0,z)
- L(u,cedar,[0,-.24,0],[0,3.18,0],.042)
- B(u,'#dbc09a',0,2.83,0,1.94,.64,1.94,cone)
- for(let i=0;i<7;i++)L(u,cedar,[0,3.1,0],[1.91*S(i*tau/7),2.49,1.91*C(i*tau/7)],.022)
+ for(const [x,z,radius] of [[-5.68,4.8,1.74],[5.68,4.8,1.74],[-10.3,7.4,2],[10.3,7.4,2]]){
+   const pt=facade.localToWorld(new V(x,0,z))
+   parasol(facade,x,2.67,z,radius,'#fff4d6')
+   EarthMotion.addPackSolid(trailSolids,pt.x,pt.z,.1,pt.y-.4,pt.y+2.67)
  }
  bake(scene)
  lion()

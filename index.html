@@ -11332,7 +11332,7 @@ function enterZoo(stop = 0){
   const m = playerModel(oceanScene), origin = m.parent;
   const tone = renderer.toneMapping, shadows = renderer.shadowMap.autoUpdate, type = renderer.shadowMap.type;
   const oldLayer = cv.style.zIndex;
-  const first = camMode === 'first';
+  const first = stop === 0 || camMode === 'first';
   const url = new URL(location.href);
   const previousPlace = url.searchParams.get('place');
   if (!url.searchParams.has('at') && !url.searchParams.has('stops')){
@@ -11468,7 +11468,7 @@ function enterZoo(stop = 0){
   loading.onclick = () => state.leave();
   modal.oncancel = e => { e.preventDefault(); if (!$('phonePanel').hidden) closePhone(); else if (!$('boothPanel').hidden) state.resume(); else state.leave(); };
   hud.earthskip = state;
-  hud.src = './wild-walk/index.html?game=12';
+  hud.src = './wild-walk/index.html?game=14';
   modal.append(hud, loading);
   document.body.appendChild(modal);
   cv.style.zIndex = '2147483646';

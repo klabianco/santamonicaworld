@@ -16,24 +16,58 @@ function add(p,g,c,x,y,z,w,h,d){let m=new T.Object3D();p.add(m);m.position.set(x
 function B(p,c,x,y,z,w,h=w,d=w,g=ball){return add(p,g,c,x,y,z,w,h,d)}
 function Q(p,c,x,y,z,w,h,d){return add(p,box,c,x,y,z,w,h,d)}
 function L(p,c,a,b,w,g=rod){let v=new V(...a),t=new V(...b).sub(v);v.addScaledVector(t,.5);let m=add(p,g,c,...v.toArray(),w,t.length(),w);m.quaternion.setFromUnitVectors(new V(0,1,0),t.normalize());return m}
+// Preserve source indices. Expanding each triangle to three JS arrays and
+// copying them again caused avoidable allocation bursts at tile boundaries.
 function bake(parent){
-let ps=[],ns=[],cs=[],col=new T.Color(),v=new V();parent.updateWorldMatrix(true,true);let inv=parent.matrixWorld.clone().invert()
-for(let [m,g,c] of parts){
- // Capture the entrance columns, glazing and turnstiles before batching.
- if(g===box && m.parent?.userData.entrance && m.scale.y>=.6){
-   const e=m.matrixWorld.elements, w=m.scale.x/2, d=m.scale.z/2
-   EarthMotion.addPackOBB(trailSolids,e[12],e[14],Math.atan2(e[2],e[0]),-w,w,-d,d,e[13]-m.scale.y/2,e[13]+m.scale.y/2)
+ if(!parts.length)return
+ let nv=0,ni=0
+ for(const [,g] of parts){nv+=g.attributes.position.count;ni+=g.index?.count??g.attributes.position.count}
+ // THREE checks array types in the renderer's realm. An embedded visit
+ // shares the parent renderer, whereas the standalone page uses its own.
+ const {Float32Array,Int16Array,Uint8Array,Uint16Array,Uint32Array}=gameHost?window.parent:globalThis
+ const ps=new Float32Array(nv*3),ns=cpu?new Float32Array(nv*3):new Int16Array(nv*3)
+ const cs=cpu?new Float32Array(nv*3):new Uint8Array(nv*3),indices=nv>=65535?new Uint32Array(ni):new Uint16Array(ni)
+ const col=new T.Color(),v=new V(),mat=new T.Matrix4(),nm=new T.Matrix3()
+ parent.updateWorldMatrix(true,false)
+ const inv=parent.matrixWorld.clone().invert()
+ let base=0,index=0
+ for(const [m,g,c] of parts){
+   m.updateWorldMatrix(true,false)
+   if(g===box&&m.parent?.userData.entrance&&m.scale.y>=.6){
+     const e=m.matrixWorld.elements,w=m.scale.x/2,d=m.scale.z/2
+     EarthMotion.addPackOBB(trailSolids,e[12],e[14],Math.atan2(e[2],e[0]),-w,w,-d,d,e[13]-m.scale.y/2,e[13]+m.scale.y/2)
+   }
+   mat.multiplyMatrices(inv,m.matrixWorld);nm.getNormalMatrix(mat);col.set(c)
+   const attrs=g.attributes,n=attrs.position.count
+   const red=cpu?col.r:Math.round(col.r*255),green=cpu?col.g:Math.round(col.g*255),blue=cpu?col.b:Math.round(col.b*255)
+   for(let i=0;i<n;i++){
+     const at=3*(base+i)
+     v.fromBufferAttribute(attrs.position,i).applyMatrix4(mat).toArray(ps,at)
+     v.fromBufferAttribute(attrs.normal,i).applyNormalMatrix(nm).multiplyScalar(cpu?1:32767).toArray(ns,at)
+     cs[at]=red;cs[at+1]=green;cs[at+2]=blue
+   }
+   const count=g.index?.count??n
+   for(let i=0;i<count;i++)indices[index++]=base+(g.index?g.index.getX(i):i)
+   base+=n
+   m.removeFromParent()
  }
- let mat=new T.Matrix4().multiplyMatrices(inv,m.matrixWorld);col.set(c);let nm=new T.Matrix3().getNormalMatrix(mat),normal=new V(),a=g.attributes.position;for(let i=0;i<(g.index?.count||a.count);i++){v.fromBufferAttribute(a,g.index?g.index.getX(i):i).applyMatrix4(mat);ps.push(v.x,v.y,v.z);normal.fromBufferAttribute(g.attributes.normal,g.index?g.index.getX(i):i).applyNormalMatrix(nm);ns.push(normal.x,normal.y,normal.z);cs.push(col.r,col.g,col.b)}m.removeFromParent()}
-parts=[];let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(ps,3));geo.setAttribute('color',new T.Float32BufferAttribute(cs,3));geo.setAttribute('normal',new T.Float32BufferAttribute(ns,3));let m=new T.Mesh(geo,detail(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})));m.receiveShadow=m.castShadow=true;parent.add(m)}
+ parts=[]
+ const geo=new T.BufferGeometry()
+ geo.setIndex(new T.BufferAttribute(indices,1))
+ geo.setAttribute('position',new T.BufferAttribute(ps,3))
+ geo.setAttribute('color',new T.BufferAttribute(cs,3,!cpu))
+ geo.setAttribute('normal',new T.BufferAttribute(ns,3,!cpu))
+ const mesh=new T.Mesh(geo,detail(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})))
+ mesh.receiveShadow=mesh.castShadow=true
+ parent.add(mesh)
+}
+
 function animal(p,i,x,z,s,a){
 let g=group(p,x,0,z,a);g.scale.setScalar(s)
 let c=['#d7a257',dark,'#908b88',milk,milk,'#997878','#df7b2a','#25262a'][i],b=i===4?dark:c
 let head,tail=null
 if(i===0){
-giraffeCoat(g)
-head=group(g,0,4.69,1.31);B(head,c,0,0,0,.37,.39,.54);B(head,'#f7ce88',0,-.12,.45,.31,.25,.4)
-for(let e of [-1,1]){L(head,wood,[e*.16,.16,0],[e*.18,.58,0],.05);B(head,dark,e*.18,.59,0,.078);B(head,c,e*.4,.21,-.1,.23,.12,.1).rotation.z=e*.45;B(head,dark,e*.31,.08,.2,.07);B(head,dark,e*.13,-.08,.78,.041)}
+return giraffeBody(g,x)
 }else if(i===1){
 B(g,c,0,.56,0,.29,.5,.29);B(g,milk,0,.55,.092,.265,.46,.245);head=group(g,0,.99,.06);B(head,c,0,0,0,.24);L(head,dark,[0,-.04,.12],[0,-.07,.45],.093,cone)
 for(let e of [-1,1]){B(g,dark,e*.29,.58,0,.07,.3,.115).rotation.z=e*.4;B(g,'#e49545',e*.13,.076,.13,.1,.066,.19);B(head,milk,e*.178,.02,.13,.045);B(head,dark,e*.19,.025,.156,.033)}
@@ -178,8 +212,10 @@ pad.onpointermove=e=>{if(e.pointerId!==joy)return;let b=pad.getBoundingClientRec
 function reset(){pointers.clear();goal=tap=null;joy=drag=null;dx=dy=0;stick.style.transform=''}
 pad.onlostpointercapture=()=>{joy=null;dx=dy=0;stick.style.transform=""}
 const mapImage=new Image(),surface=new Image(),cpu=!r.isWebGLRenderer
+mapImage.fetchPriority='low'
+mapImage.onload=()=>{if(guide.open&&data)paint(atlas,false)}
 mapImage.src='aerial.jpg';surface.src='surface.jpg'
-let data,heights,colors,tex,segments=[],tiles=new Map(),last,walked=0,mult=1,current,roadHeight,mapTime=0,skyRide=null,entryElev=89
+let giraffeWalkRoute,data,heights,colors,tex,segments=[],tiles=new Map(),last,walked=0,mult=1,current,roadHeight,mapTime=0,skyRide=null,entryElev=89
 function nearSkyfari(){
  if(!data||!window.SKYFARI)return null
  let p=cam.position,e1=data.stops[16]?.[1],e2=data.stops[17]?.[1]
@@ -209,6 +245,12 @@ function H(x,z){return EarthMotion.height(heights,1001,901,x+480,z+300,.01)}
 const walker={vx:0,vy:0,jumps:0,jumpY:0,jumpV:0}
 let nearby=0
 const trailSolids={}, indexedBlocks=new WeakSet()
+const outerBooths=[]
+function indexBooths(){
+ // The two inner footprints fall in the open queuing area in the latest photos.
+ // Their replacement windows and parasols register their own solids.
+ outerBooths.push(...data.booths.filter((p,i)=>i!==2&&i!==3))
+}
 function perimeter(p,bottom,top){
  for(let i=0;i<p.length;i++){
    const [x,z]=p[i],[u,v]=p[(i+1)%p.length]
@@ -217,8 +259,9 @@ function perimeter(p,bottom,top){
 }
 function trailSurface(x,z,h){
  const n=nearest(x,z,h)
- const plaza=x>164&&x<224&&z>169&&z<284&&(inside(x,z,data.forecourt)||inside(x,z,data.plaza[1]))
- if((x>165&&x<187&&z>210&&z<270&&data.booths.some(p=>inside(x,z,p)))||Math.hypot(x-214.7,z-246.6)<1.15||inside(x,z,data.garden))return null
+ const plaza=(x>164&&x<224&&z>169&&z<284&&(inside(x,z,data.forecourt)||inside(x,z,data.plaza[1])))||
+   (x>110&&x<155&&z>235&&z<295&&inside(x,z,data.plaza[2])&&!inside(x,z,data.water[4][0]))
+ if((x>165&&x<187&&z>210&&z<270&&outerBooths.some(p=>inside(x,z,p)))||Math.hypot(x-214.7,z-246.6)<1.15||inside(x,z,data.garden))return null
  if(!plaza){
    const f=Math.min(1,Math.max(0,n.s.width/2-.32)/(n.d||1))
    x=n.X+(x-n.X)*f;z=n.Z+(z-n.Z)*f
@@ -236,6 +279,26 @@ function tile(x,z){
  let a=Math.floor((x+480)/40),b=Math.floor((z+300)/40),key=a+100*b
  if(!tiles.has(key))tiles.set(key,{x:a*40-480,z:b*40-300,objects:[]})
  return tiles.get(key)}
+// Fine terrain at the feet, two-metre spacing on distant tiles. Each outer
+// edge retains all of its original samples so neighbouring LODs always join.
+const farGround=(()=>{
+ const a=[]
+ for(let y=0;y<40;y+=2)for(let x=0;x<40;x+=2){
+   const i=x+y*41
+   if(x&&y&&x<38&&y<38){a.push(i,i+82,i+2,i+82,i+84,i+2);continue}
+   const ring=[i,...(x===0?[i+41]:[]),i+82,...(y===38?[i+83]:[]),i+84,
+     ...(x===38?[i+43]:[]),i+2,...(y===0?[i+1]:[])]
+   ring.forEach((v,j)=>a.push(i+42,v,ring[(j+1)%ring.length]))
+ }
+ return a
+})()
+function groundLod(t,d){
+ if(cpu)return
+ const g=t.ground.geometry
+ if(d>74)g.setDrawRange(9600,farGround.length)
+ else g.setDrawRange(0,9600)
+}
+
 function terrain(t){
  let g=new T.PlaneGeometry(40,40,40,40),pos=g.attributes.position,uv=g.attributes.uv,cs=[],col=new T.Color()
  for(let i=0;i<pos.count;i++){
@@ -243,7 +306,9 @@ function terrain(t){
  pos.setXYZ(i,x,H(x,z),z);uv.setXY(i,u,1-v)
  }
 
- g.computeVertexNormals();let m=new T.Mesh(g,cpu?new T.MeshLambertMaterial():detail(new T.MeshLambertMaterial({map:tex}),true));m.receiveShadow=true;m.userData.terrain=true;scene.add(m);t.ground=m}
+ g.computeVertexNormals()
+ if(!cpu)g.setIndex([...g.index.array,...farGround])
+ let m=new T.Mesh(g,cpu?new T.MeshLambertMaterial():paving(new T.MeshStandardMaterial({map:tex,roughness:.9})));m.receiveShadow=true;m.userData.terrain=true;scene.add(m);t.ground=m;groundLod(t,Math.hypot(cam.position.x-t.x-20,cam.position.z-t.z-20))}
 function block([p,roof,c,open]){
  if(!open)trims(p,roof,c)
  let base=Math.min(...p.map(a=>H(...a)))-.8,shape=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z)))
@@ -283,7 +348,7 @@ function updateZooLight(ms){
  skylight.intensity=.80+.97*day
  skylight.color.setRGB(.48+.31*day,.61+.3*day,1.)
  scene.fog.color.setRGB(.049+.78*day+.26*warm,.075+.80*day,.14+.79*day-.11*warm)
- scene.fog.density=.0085
+ scene.fog.density=.0105
  skyTint.setRGB(.023+.977*day+warm*.3,.042+.958*day,.10+.90*day-.12*warm)
  sky.material.color?.copy(skyTint)
  // Leaf cards use unlit materials. Tint them too so the trees don't glow at night.
@@ -298,20 +363,22 @@ function refresh(){
  visibleTrees(p);sun.target.position.copy(p);sun.position.copy(p).add(lightVector);r.shadowMap.needsUpdate=true}
  for(let t of tiles.values()){
  let d=Math.hypot(p.x-t.x-20,p.z-t.z-20)
- if(d>235&&t.ground){for(let m of [t.ground,t.mesh])if(m){scene.remove(m);m.geometry.dispose();m.material.dispose()}t.ground=t.mesh=null}
- if(d<(cpu?94:182)&&!t.ground){
-   if(d<76)buildTile(t)
+ if(d>211&&t.ground){for(let m of [t.ground,t.mesh])if(m){scene.remove(m);m.geometry.dispose();m.material.dispose()}t.ground=t.mesh=null}
+ if(d<(cpu?94:166)&&!t.ground){
+   if(d<65)buildTile(t)
    else pendingTiles.add(t)
  }
- if(t.ground){let visible=d<(cpu?94:182);t.ground.visible=visible;if(t.mesh)t.mesh.visible=visible}
+ if(t.ground){groundLod(t,d);let visible=d<(cpu?94:166);t.ground.visible=visible;if(t.mesh)t.mesh.visible=visible}
  }}
+// Open-ended branches terminate within the crown and trunk.
+const branch=new T.CylinderGeometry(.49,1,1,5,1,true)
 function grove([x,z,h]){
  let y=H(x,z),w=Math.min(.39,h*.018),top=h*.78
- let g=new T.CylinderGeometry(w*.45,w,top+.42,7)
+ let g=new T.CylinderGeometry(w*.45,w,top+.42,7,1,true)
  add(scene,g,'#685443',x,y+top*.5-.21,z,1,1,1)
  if(h>5)for(let i=0;i<3;i++){
  let t=x+z+i*2.094
- L(scene,'#685443',[x,y+h*.41,z],[x+C(t)*h*.135,y+h*.72,z+S(t)*h*.135],w*.38)
+ L(scene,'#685443',[x,y+h*.41,z],[x+C(t)*h*.135,y+h*.72,z+S(t)*h*.135],w*.38,branch)
  }}
 function pathways(){
 for(let [name,width,bridge,p] of data.paths){
@@ -324,7 +391,7 @@ for(let [name,width,bridge,p] of data.paths){
  let [x,z]=p[i-1],[u,v]=p[i],a=u-x,b=v-z,l=Math.hypot(a,b);if(l<.001)continue
  let y0=ys+(ye-ys)*lens[i-1]/len,y1=ys+(ye-ys)*lens[i]/len
  if(bridge){y0=Math.max(y0,H(x,z));y1=Math.max(y1,H(u,v))}
- segments.push({name,width,bridge,x,z,a,b,l,y0,y1})
+ segments.push({name,width,bridge,x,z,a,b,l,y0,y1,minX:Math.min(x,u),maxX:Math.max(x,u),minZ:Math.min(z,v),maxZ:Math.max(z,v)})
  if(bridge){
  let dy=y1-y0,mid=(y0+y1)/2
  if(name==='Bashor Bridge'){
@@ -346,9 +413,12 @@ function inside(x,z,p){
  let [a,b]=p[i],[c,d]=p[j]
  if((b>z)!=(d>z)&&x<(c-a)*(z-b)/(d-b)+a)v=!v}
  return v}
+// Reject distant segments before projection and interpolation. A segment's
+// endpoint bounding box provides a conservative lower bound for every score.
 function nearest(x,z,y,preferred){
  let best=Infinity,hit
  for(let s of segments){
+ if(x<s.minX-best||x>s.maxX+best||z<s.minZ-best||z>s.maxZ+best)continue
  let f=Math.min(1,Math.max(0,((x-s.x)*s.a+(z-s.z)*s.b)/(s.l*s.l))),X=s.x+f*s.a,Z=s.z+f*s.b,d=Math.hypot(X-x,Z-z)
  if(d>=best)continue
  let Y=s.bridge?Math.max(H(X,Z),s.y0+(s.y1-s.y0)*f+.1):H(X,Z)
@@ -376,15 +446,21 @@ function aim(x,z,X,Z,pref){
  goal=null;walker.vx=walker.vy=0
  let n=nearest(x,z,null,pref);current=n.s;roadHeight=n.Y;cam.position.set(n.X,n.Y+1.65,n.Z)
  yaw=Math.atan2(n.X-X,n.Z-Z);walker.ang=-yaw-pi/2;walker.turnTarget=null;chaseDistance=4;pitch=x===185.4?.165:x===232?.14:x===9.09?.16:x===192.1||x===-303.4?.28:-.09;guide.close();refresh();updateUI()}
-function jump(i){let [name,[x,z],[X,Z]]=data.stops[i];id=i;aim(x,z,X,Z,name.includes('Bridge')||name==='Eagle Trail'?name:null)}
+function jump(i){
+ if(i===0&&gameHost){
+   chase=false
+   document.getElementById('viewMode').setAttribute('aria-pressed','false')
+ }
+ let [name,[x,z],[X,Z]]=data.stops[i];id=i;aim(x,z,X,Z,name.includes('Bridge')||name==='Eagle Trail'?name:null)}
 function line(ctx,p){ctx.beginPath();p.forEach(([x,z],i)=>ctx[i?'lineTo':'moveTo'](x,z));ctx.stroke()}
 function paint(el,zoom){
  let c=el.getContext('2d'),{x,z}=cam.position;c.save()
  if(zoom){c.translate(140,140);c.scale(2.15,2.15);c.translate(-x,-z)}else c.translate(480,300)
- c.drawImage(mapImage,-480,-300,1000,900);c.fillStyle='#002d2833';c.fillRect(-480,-300,1000,900)
+ if(mapImage.naturalWidth)c.drawImage(mapImage,-480,-300,1000,900);else c.drawImage(surface,-480,-300,1000,900);c.fillStyle='#002d2833';c.fillRect(-480,-300,1000,900)
  c.strokeStyle='#d9f6ac';c.lineWidth=2;line(c,data.boundary)
  for(let [n,w,b,p] of data.paths){c.lineWidth=zoom?1.65:2.6;c.strokeStyle=b?'#ffb447':'#fff6d8';line(c,p)}
  if(data.tram?.length>1){c.save();c.strokeStyle='#38bdf8';c.lineWidth=zoom?2.2:3.6;c.setLineDash([10,7]);line(c,data.tram.map(([tx,tz])=>[tx,tz]));c.restore()}
+ if(!zoom)UrbanJungle.map(c,giraffeWalkRoute)
  if(!zoom){data.stops.forEach(([name,[u,v]],i)=>{c.fillStyle='#10392f';c.beginPath();c.arc(u,v,16,0,tau);c.fill();c.strokeStyle='white';c.lineWidth=2;c.stroke();c.fillStyle='white';c.textAlign='center';c.font='bold 20px Arial';c.fillText(i+1,u,v+7)})}
  c.save();c.translate(x,z);c.rotate(-yaw);if(zoom)c.scale(.55,.55);c.fillStyle='#ff713f';c.strokeStyle='white';c.lineWidth=3;c.beginPath();c.moveTo(0,-22);c.lineTo(-12,13);c.lineTo(0,8);c.lineTo(12,13);c.closePath();c.fill();c.stroke();c.restore();c.restore()
  if(!zoom){c.fillStyle='white';c.font='bold 22px Arial';c.fillText('↑ N',28,42);c.fillText('100 m',30,851);c.fillRect(30,860,100,5)}}
@@ -393,8 +469,9 @@ function updateUI(){
  data.stops.forEach(([name,[x,z]],i)=>{let d=Math.hypot(x-p.x,z-p.z);if(d<near){near=d;k=i}})
  if(near<6 && !skyRide)id=k
  let elevM=Math.round(roadHeight),elevFt=Math.round(roadHeight*3.28084)
- let slopePct=current&&current.l>.5?Math.round(Math.abs((current.y1??H(current.x+current.a,current.z+current.b))-(current.y0??H(current.x,current.z)))/current.l*100):0
- let gradeTxt=skyRide?'Aerial Tram':slopePct>=9?`Steep · ~${slopePct}% grade`:slopePct>=5?`Gentle · ~${slopePct}%`:'Flat · Stroller-friendly'
+ const rise=current?.bridge?current.y1-current.y0:current?H(current.x+current.a,current.z+current.b)-H(current.x,current.z):0
+ let slopePct=current&&current.l>.5?Math.round(Math.abs(rise)/current.l*100):0
+ let gradeTxt=skyRide?'Aerial Tram':slopePct>=9?`Steep · ~${slopePct}% grade`:slopePct>=5?`Gentle · ~${slopePct}%`:'Low grade (est.)'
  if(skyRide){
   let clrM=Math.max(4,Math.round(p.y-H(p.x,p.z))),pct=Math.round((skyRide.dir>0?skyRide.d:(SKYFARI.total-skyRide.d))/SKYFARI.total*100)
   place.textContent='Skyfari Aerial Tram'
@@ -422,6 +499,7 @@ mapBtn.onclick=mini.onclick=()=>{
    summary.hidden=false
    gameHost.guide(true)
  }
+ document.getElementById('walkCue').textContent=skyRide?'':UrbanJungle.cue(giraffeWalkRoute,cam.position.x,cam.position.z)
  paint(atlas,false);guide.showModal()
 }
 guide.onclose=()=>gameHost?.guide(false)
@@ -477,12 +555,13 @@ if(gameHost){
    })
    for(const item of Object.values(surfaces))resources.add(item.tex)
    for(const item of resources)item?.dispose()
+   routeMask?.dispose()
    sun.shadow.dispose()
  }
 }
 function renderVisit(p,travel,dt){
  const model=gameHost.model, human=model.userData.kind==='swimmer'
- if(model.visible!==chase || travel>0 || walker.jumps || walker.turning)r.shadowMap.needsUpdate=true
+ if(model.visible!==chase || (chase && (travel>0 || walker.jumps || walker.turning)))r.shadowMap.needsUpdate=true
  model.visible=chase
  shade?.(p.x,chase?roadHeight:undefined,p.z,walker.ang,walker.jumps?walker.jumpY-roadHeight:0)
  const mps=travel/Math.max(dt,.001)
@@ -502,7 +581,7 @@ function frame(ms){
  if(disposed)return
  updateZooLight(ms)
  if(pendingTiles.size){
-   const end=performance.now()+4
+   const end=performance.now()+2.8
    for(const t of pendingTiles){
      pendingTiles.delete(t);buildTile(t)
      if(performance.now()>=end)break
@@ -611,8 +690,12 @@ function frame(ms){
  else if(gameHost)gameHost.sync(dt,ms/1000,cam.position.x,cam.position.z,cam.position.y-1.65,walker.ang)
  requestAnimationFrame(frame)}
 async function init(){
- let [d,b]=await Promise.all([fetch('map.json').then(v=>v.json()),fetch('ground.bin').then(v=>v.arrayBuffer()),mapImage.decode(),surface.decode(),materials()])
- data=d;heights=new Uint16Array(b);let shaded=groundShade();tex=new T.Texture(shaded);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;tex.anisotropy=4
+ let [d,b]=await Promise.all([fetch('map.json').then(v=>v.json()),fetch('ground.bin').then(v=>v.arrayBuffer()),surface.decode(),materials()])
+ data=d;giraffeWalkRoute=UrbanJungle.connect(d);heights=new Uint16Array(b)
+ const length=giraffeWalkRoute.length
+ const walkNote=document.getElementById('walkTitle')
+ walkNote.textContent='Giraffes · Yellow route · ~'+Math.round(length)+' m · '+Math.ceil(length/84)+' min at 1×'
+ let shaded=groundShade();tex=new T.Texture(shaded);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;tex.anisotropy=4
  if(cpu){let c=document.createElement('canvas');c.width=3000;c.height=2700;let ctx=c.getContext('2d');ctx.drawImage(shaded,0,0);colors=new Uint32Array(ctx.getImageData(0,0,3000,2700).data.buffer)}
  pathways();exhibitDetails();makeFoliage()
  source.textContent='Vegetation and roof heights are estimates from 2014 San Diego County lidar and aerial imagery. Changes since acquisition, including new construction, may be missing.'
@@ -623,9 +706,12 @@ async function init(){
    const y=H(x,z)
    EarthMotion.addPackSolid(trailSolids,x,z,Math.min(.39,h*.018),y,y+h*.78)
  }
- for(const poly of [...data.booths,data.garden])perimeter(poly,-Infinity,Infinity)
+ indexBooths()
+ for(const poly of [...outerBooths,data.garden])perimeter(poly,-Infinity,Infinity)
  EarthMotion.addPackSolid(trailSolids,214.7,246.6,1.15,-Infinity,Infinity)
  entrance()
+ busWelcome()
+ streetArchitecture()
  for(let [i,a] of data.blocks.entries())if(!data.booths.some(p=>p[0][0]===a[0][0][0]&&p[0][1]===a[0][0][1]))tile(...a[0][0]).objects.push(()=>structure(i,a))
  waterAndFences()
  skyfari()
@@ -636,13 +722,13 @@ async function init(){
  let btn=document.createElement('button');btn.innerHTML=`${i+1}&nbsp;&nbsp;${name}<span>${badge}</span>`;btn.onclick=()=>jump(i);list.append(btn)
  let kind=({3:4,4:0,5:2,6:3,7:1,8:6,13:7,14:5})[i]
  if(kind!=null){
-  let ax=i===8?8.75:i===13?-5.4:x,az=i===8?388.4:i===13?304.8:z
-  let ang=Math.atan2(u-ax,v-az)+(i===5?.97:i===4?.86:i===8?.55:i===13?.25:.48)
+  let ax=i===4?45.6:i===8?8.75:i===13?-5.4:x,az=i===4?81.3:i===8?388.4:i===13?304.8:z
+  let ang=Math.atan2(u-ax,v-az)+(i===5?.97:i===4?.95:i===8?.55:i===13?.25:.48)
   let drop=i===14?.65:0
   let g=group(scene,0,H(ax,az)-drop,0);animal(g,kind,ax,az,kind===4?.87:kind===7?1.12:1,ang)
   // Populate hero habitats with lively pairs/colonies!
   if(i===3){let x2=ax+2.1,z2=az-1.5;let g2=group(scene,0,H(x2,z2),0);animal(g2,4,x2,z2,.78,ang-1.6)}
-  else if(i===4){let x2=ax+3.1,z2=az+1.9;let g2=group(scene,0,H(x2,z2),0);animal(g2,0,x2,z2,.86,ang-.9)}
+  else if(i===4){let x2=ax+4.35,z2=az+2.34;let g2=group(scene,0,H(x2,z2),0);animal(g2,0,x2,z2,.86,ang-.9)}
   else if(i===5){let x2=ax+3.8,z2=az-2.3;let g2=group(scene,0,H(x2,z2),0);animal(g2,2,x2,z2,.72,ang-.7)}
   else if(i===7){for(let [ox,oz,sc,da] of [[1.2,-.7,.92,.5],[-1.1,.8,.88,-.6],[.5,1.5,.85,1.1],[-1.6,-.9,.95,2.0],[2.1,.4,.82,-1.2],[.9,-1.8,.9,.3]]){let gx=ax+ox,gz=az+oz;let g2=group(scene,0,H(gx,gz),0);animal(g2,1,gx,gz,sc,ang+da)}}
   else if(i===13){let x2=-3.8,z2=307.2;let g2=group(scene,0,H(x2,z2),0);animal(g2,7,x2,z2,.86,ang-.6)}

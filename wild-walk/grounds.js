@@ -1,5 +1,5 @@
 function structure(i,a){
- if(a[0][0][0]===139.12)return
+ if([4,9,10,36,44,50].includes(i))return
  let [p,y,c]=a
  let cut=data.openings.find(o=>o[0]===i)
  if(cut){
@@ -61,6 +61,7 @@ function waterAndFences(){
  bake(scene)
  }
  for(let [kind,p] of data.rails){
+ if(p===data.rails[18][1]){giraffeRail(p);p=p.slice(4)}
  for(let j=1;j<p.length;j++)barrier(p[j-1],p[j],kind)
  if(parts.length)bake(scene)}
 }

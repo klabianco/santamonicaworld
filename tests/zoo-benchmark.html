@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earthskip · San Diego Zoo benchmark</title>
+<style>
+body{font:15px/1.45 system-ui,sans-serif;margin:0;background:#092c26;color:#ffeecd}
+main{max-width:1110px;margin:auto;padding:12px}
+p{margin:0 0 10px}iframe{border:none;display:block;background:#16392d;transform-origin:top left}
+a{color:#aef1d8}pre{white-space:pre-wrap}#view{overflow:hidden}img{width:32%;margin:.3%}
+</style>
+<main>
+<p><b>San Diego Zoo</b> · <span id="progress">Starting</span> · <a href="?">Standalone</a> · <a href="?game&traverse=0">Quick game test</a> · <a href="?game&amp;native">Native viewport</a> · <a href="?game&traverse=1">Full walk at 1×</a> · <a href="?game&traverse=3">Full walk at 3×</a></p>
+<p id="guide">Keep this tab in front. The test walks and turns automatically. Results and images appear below.</p>
+<div id="view"></div><p id="score" aria-live="polite"></p><pre id="report"></pre><div id="photos"></div>
+</main>
+<script>
+'use strict'
+const options = new URLSearchParams(location.search)
+const embedded = options.has('game')
+const frame = document.createElement('iframe')
+const display = document.getElementById('progress')
+const score = document.getElementById('score')
+const pace = [1,3].includes(+options.get('traverse')) ? +options.get('traverse') : 0
+if(pace)document.getElementById('guide').textContent+=' Allow about '+(pace===1?'7':'3')+' minutes.'
+const output = document.getElementById('report')
+const view = document.getElementById('view')
+const fit = () => {
+  const w = options.has('native') ? innerWidth : 851, h = options.has('native') ? innerHeight : 393
+  frame.width=w;frame.height=h
+  const scale=Math.min(1,view.clientWidth/w)
+  frame.style.transform='scale('+scale+')'
+  view.style.height=scale*h+'px'
+}
+fit()
+window.addEventListener('resize',fit)
+window.zooReport=(name,result)=>{
+  display.textContent=name==='done'?'Finished':name==='traversing'?'Walking the route at '+pace+'×':name
+  if(name==='result'){
+    const v=result.traverse||result.all
+    score.textContent=(result.traverse?'Gate to giraffes':'Short test')+' · Playable in '+(result.playableMs/1000).toFixed(2)+' s · '+v.fps+' FPS average · '+v.timeAt30Pct+'% of time at 30 FPS or better · '+v.maxMs+' ms longest frame'
+    output.textContent=JSON.stringify(result,null,2)
+  }
+  if(name==='failed')output.textContent=String(result)
+  if(typeof result==='string'&&result.startsWith('data:image/jpeg')){
+    let a=document.createElement('a'),img=new Image()
+    a.href=img.src=result;a.download='zoo-'+name+'.jpg';img.alt=name
+    a.append(img);document.getElementById('photos').append(a)
+  }
+  if(window.onZooSample)window.onZooSample(name,result)
+}
+frame.src=embedded?'../?place=zoo':'../wild-walk/index.html?standalone'
+const started=performance.now()
+view.append(frame)
+const tick=setInterval(()=>{
+  const doc=embedded?frame.contentDocument?.querySelector('#zooVisit iframe')?.contentDocument:frame.contentDocument
+  if(!doc?.querySelector('script[src*="walk.js"]')){
+    if(performance.now()-started>45000){clearInterval(tick);display.textContent='Zoo failed to load'}
+    return
+  }
+  clearInterval(tick)
+  const script=doc.createElement('script')
+  script.src='../tests/zoo-probe.js?v=6'
+  doc.defaultView.bench={elapsed:()=>performance.now()-started,report:zooReport,traverse:pace}
+  doc.head.append(script)
+},20)
+</script>
+</html>

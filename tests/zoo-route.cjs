@@ -1,0 +1,117 @@
+// Test actual route geometry, terrain, walls, tree contacts and acceleration.
+// No fake straight line, navmesh shortcuts, graphics driver or network needed.
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
+const read=f=>fs.readFileSync(__dirname+'/../'+f)
+const walk=read('wild-walk/walk.js').toString()
+function part(a,b) {
+ const from=walk.indexOf(a),to=walk.indexOf(b,from)
+ assert.ok(from>=0&&to>from,a)
+ return walk.slice(from,to)
+}
+const context={data:JSON.parse(read('wild-walk/map.json')),heights:new Uint16Array(read('wild-walk/ground.bin').buffer.slice(0)),console:{warn(){},log:console.log},assert}
+const program=['js/earth-motion.js',...['three','letters','urban','landmarks','entry','grounds','visuals'].map(s=>'wild-walk/'+s+'.js')].map(f=>read(f).toString())
+program.push(`const T=THREE,V=T.Vector3,scene=new T.Scene(),pi=Math.PI,tau=2*pi,C=Math.cos,S=Math.sin,cpu=true
+const segments=[],tiles=new Map(),r={shadowMap:{}},gameHost=null
+const giraffeWalkRoute=UrbanJungle.connect(data)
+`,part('let seed=','function animal('),part('function H(','function terrain('),part('function block(','const pendingTiles'),part('function pathways(','let spawnCheck='),
+`pathways();exhibitDetails();visitorGardens()`,part(' for(const [x,z,h] of data.trees){',' for(let [i,a] of data.blocks.entries())'),
+`for(const [i,building] of data.blocks.entries()){
+ if(!data.booths.some(p=>p[0][0]===building[0][0][0]&&p[0][1]===building[0][0][1]))structure(i,building)
+}
+waterAndFences()
+const {line:route,length}=giraffeWalkRoute
+assert.equal(data.stops.length,18)
+assert.ok(Math.abs(length-541.51)<.02)
+assert.equal(data.paths.length,206)
+// Verify that a new visitor holding forward clears the scanner without
+// needing the waypoint steering used for the rest of the route.
+const [sx,sz]=route[0], [gx,gz]=data.stops[0][2]
+const dx=gx-sx,dz=gz-sz,len=Math.hypot(dx,dz)
+assert.ok(Math.abs(Math.atan2(dx,-dz)*180/Math.PI+105.7)<.2)
+Object.assign(walker,{x:sx,y:sz,gh:H(sx,sz)})
+for(let i=0;i<600;i++){
+ const dt=1/30
+ EarthMotion.onFoot(walker,dx/len,dz/len,EarthMotion.footSpeed(false),dt)
+ EarthMotion.step(walker,dt,trailSurface,Math.hypot(walker.vx,walker.vy)*dt,.5)
+}
+assert.ok((walker.x-sx)*dx/len+(walker.y-sz)*dz/len>27,'Blocked on the initial walk through the gate')
+assert.ok(Math.abs((walker.x-sx)*dz/len-(walker.y-sz)*dx/len)<.7,'Gate pushes player sideways')
+
+// Use measured chainage in the model to catch stale turn cues, reversed
+// corners or path order changes when a later map export moves a junction.
+const bearing=(a,b)=>Math.atan2(b[0]-a[0],a[1]-b[1])*180/Math.PI
+for(const [i,meters,change] of [[4,47,89],[40,330,-90],[47,398,-78],[50,457,-74],[54,494,46]]){
+ const a=bearing(route[i-1],route[i]),b=bearing(route[i],route[i+1])
+ assert.ok(Math.abs(giraffeWalkRoute.meters[i]-meters)<1)
+ assert.ok(Math.abs(((b-a+540)%360-180)-change)<2)
+}
+// Report grade over a running 10 m window. Neither a slope survey nor a
+// stroller recommendation can be derived from a smoothed raster alone.
+function gradeSample(m){
+ const i=giraffeWalkRoute.meters.findIndex(d=>d>=m)
+ if(!i)return H(sx,sz)
+ const a=route[i-1],b=route[i],t=(m-giraffeWalkRoute.meters[i-1])/(giraffeWalkRoute.meters[i]-giraffeWalkRoute.meters[i-1])
+ return H(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t)
+}
+const grades=Array.from({length:Math.floor(length)-9},(_,m)=>10*(gradeSample(m+10)-gradeSample(m)))
+const peak=Math.max(...grades.map(Math.abs))
+assert.ok(Number.isFinite(peak))
+console.log('Largest modeled 10 m grade',peak.toFixed(1)+'%, starting at',grades.findIndex(g=>Math.abs(g)===peak),'m')
+function walkRoute(points){
+ const [x,y]=points[0]
+ Object.assign(walker,{x,y,gh:H(x,y),vx:0,vy:0})
+ let steps=0,m=0,high=walker.gh,low=high
+ for(const [u,v] of points.slice(1)){
+   let n=0
+   for(;;){
+     const dx=u-walker.x,dz=v-walker.y,d=Math.hypot(dx,dz)
+     if(d<.09)break
+     const dt=1/30
+     EarthMotion.onFoot(walker,dx/d,dz/d,EarthMotion.footSpeed(false),dt)
+     const stride=Math.hypot(walker.vx,walker.vy)*dt
+     m+=EarthMotion.step(walker,dt,trailSurface,stride,.5)
+     steps++;high=Math.max(high,walker.gh);low=Math.min(low,walker.gh)
+     assert.ok(++n<1700,'blocked walking to '+[u,v]+' near '+[walker.x.toFixed(2),walker.y.toFixed(2)])
+   }
+ }
+ assert.ok(Math.abs(length-m)<4)
+ console.log('Route',length.toFixed(1),'m, walked',m.toFixed(1),'m in',(steps/30).toFixed(1),'s, range',low.toFixed(1),high.toFixed(1))
+}
+const cue=(x,z)=>UrbanJungle.cue(giraffeWalkRoute,x,z)
+assert.match(cue(...route[0]),/542 m left/)
+assert.match(cue(...route[45]),/Sydney/)
+assert.match(cue(...route.at(-1)),/reached/)
+assert.match(cue(...data.stops[3][1]),/yellow line/)
+walkRoute(route)
+walkRoute(route.slice().reverse())
+assert.equal(nearest(sx,sz).d,0)
+`)
+vm.runInNewContext(program.join('\n;\n'),context,{timeout:30000})
+
+
+// Keep the planning link, six comparisons, and source captures in step with the game.
+const script=file=>read(file).toString().match(/<script>([\s\S]*?)<\/script>/)[1]
+const nodes={}
+function node(){
+ return {options:[],children:[],style:{setProperty(){}},append(child){this.children.push(child)},
+   setAttribute(key,val){this[key]=String(val)}}
+}
+const element=id=>nodes[id]??=node()
+const dom={document:{getElementById:element,createElement:node},location:{hash:'',search:'?walk=giraffes'},history:{replaceState(){}},URLSearchParams}
+element('minutes').value='60'
+vm.runInNewContext(script('zoo.html'),dom)
+assert.equal(element('choices').children.length,6)
+assert.equal(element('explore3d').href,'./?place=zoo&stop=0')
+assert.match(element('walking').textContent,/14 min/)
+vm.runInNewContext(script('docs/zoo/index.html'),{...dom})
+const choices=element('places').children
+assert.equal(choices.length,6)
+for(const b of choices){
+ b.onclick()
+ assert.equal(b['aria-pressed'],'true')
+ assert.equal(choices.filter(x=>x['aria-pressed']==='true').length,1)
+ for(const [id,directory] of [['old','before'],['new','after']]){
+   assert.ok(element(id).src.startsWith(directory+'/'))
+   assert.equal(read('docs/zoo/'+element(id).src).readUInt16BE(),0xffd8)
+ }
+}

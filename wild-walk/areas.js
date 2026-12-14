@@ -389,3 +389,34 @@ function gorillaClimb(){
  for(let i=0;i<pos.count;i++)pos.setY(i,H(pos.getX(i),pos.getZ(i))+.05)
  add(scene,g,'#a86a4a',0,0,0,1,1,1)
 }
+
+// Owens Aviary (OpenStreetMap relation 20248808), the walk-through rainforest aviary south of the Parker Aviary. Paths run
+// through it, so it is a tall mesh frame: dark posts round the outline, a ring and ridges up to a centre mast, one faint
+// netting mesh, mesh walls with collision only where no path crosses, a waterfall, rainforest plants and birds. Guesses:
+// the height (14 m), the frame, the waterfall spot, the plants and birds.
+const OWENS=[[-30,218.4],[-19,247.4],[-16,250.9],[-11,250.6],[-6.2,249.4],[-2.5,246.4],[0,243.4],[-10.5,205.6],[-12.3,202.1],[-15.8,200.1],[-19.3,198.6],[-23.8,198.6],[-27.1,199.3],[-30.1,202.6],[-31.3,205.6],[-32.5,209.3],[-31.9,213.5],[-30,218.4]]
+function owensAviary(){
+ const p=OWENS,post='#3a433e',c=p.slice(0,-1).reduce((r,v,_,a)=>r.map((s,j)=>s+v[j]/a.length),[0,0]),base=Math.max(...p.map(([x,z])=>H(x,z))),top=base+14,net=[]
+ L(scene,post,[c[0],H(...c)-.2,c[1]],[c[0],top+4,c[1]],.3)
+ for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],a=H(x,z)-.2,b=H(u,v)-.2
+   L(scene,post,[x,a,z],[x,top,z],.18);L(scene,post,[x,top,z],[u,top,v],.1);L(scene,'#4d5650',[x,top,z],[c[0],top+4,c[1]],.06)
+   net.push(x,a,z,u,b,v,u,top,v,x,a,z,u,top,v,x,top,z,x,top,z,u,top,v,c[0],top+4,c[1])
+   const n=Math.ceil(Math.hypot(u-x,v-z)/1.5);let open=false;for(let k=0;k<=n;k++)if(nearest(x+(u-x)*k/n,z+(v-z)*k/n).d<2)open=true
+   if(!open)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),top)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(net,3))
+ scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#2e3532',transparent:true,opacity:.14,depthWrite:false,side:T.DoubleSide})))
+ const free=(x,z)=>inside(x,z,p)&&nearest(x,z).d>2.2,rock=['#7d776c','#8f877a']
+ { let [x,z]=[-24,208];for(let i=0;i<30&&!free(x,z);i++){x=-30+R()*25;z=200+R()*45}
+   const y=H(x,z);for(const [dx,dy,dz,s] of [[0,1,0,2.4],[1.3,2.3,.4,1.9],[-1.2,2.1,-.3,1.8],[.2,3.4,.2,1.5]])B(scene,rock[(dx>0)+0],x+dx,y+dy,z+dz,s,s*.8,s,round)
+   Q(scene,'#eaf4f5',x,y+2.1,z+1.15,1.2,3.4,.1);B(scene,'#4f8c92',x,y+.07,z+2.8,2.3,.04,1.6,round) }
+ for(let i=0;i<110;i++){const x=-33+R()*34,z=198+R()*53;if(!free(x,z))continue;const y=H(x,z),r=R()
+   if(r<.2){const h=4+R()*5;L(scene,'#7a6a52',[x,y,z],[x,y+h,z],.18);for(let k=0;k<7;k++){const a=k*.9+R(),l=1.8+R()*.8;L(scene,pick(['#3f7d3a','#4b8a3f']),[x,y+h,z],[x+Math.cos(a)*l,y+h-.6,z+Math.sin(a)*l],.12,cone)}}
+   else if(r<.6){for(let k=0;k<4;k++){const a=R()*6.3;B(scene,pick(['#2f6b34','#3f7f3a','#357a45']),x+Math.cos(a)*.6,y+.6+R()*.7,z+Math.sin(a)*.6,1.1,.08,.45,round).rotation.set(0,-a,.55)}}
+   else for(let k=0;k<5;k++){const a=R()*6.3;L(scene,pick(['#4d8a3a','#5f9a43']),[x,y,z],[x+Math.cos(a)*.9,y+.5+R()*.4,z+Math.sin(a)*.9],.08,cone)}}
+ const birds=[['#c8262a','#2b5fa8'],['#1f7a4b','#e8c535'],['#e8c535','#2b2b2b'],['#2b5fa8','#f0f0f0'],['#f08a2a','#2c2c2c']]
+ for(let i=0;i<26;i++){const x=-32+R()*32,z=200+R()*50;if(!inside(x,z,p))continue
+   const [body,wing]=pick(birds),y=i%3?H(x,z)+2+R()*10:H(x,z)+1.4,gg=group(scene,x,y,z,R()*6.3)
+   B(gg,body,0,0,0,.16,.15,.28,round);B(gg,body,0,.1,.15,.1);Q(gg,'#e9b24a',0,.09,.27,.03,.03,.08);B(gg,wing,0,-.02,-.22,.07,.05,.16,round)
+   if(i%3)for(const s of [-1,1]){const w=Q(gg,wing,s*.24,.03,0,.34,.02,.14);w.rotation.z=s*.25}
+   else L(scene,'#6b513a',[x-.6,y-.17,z],[x+.6,y-.17,z],.05)}
+}

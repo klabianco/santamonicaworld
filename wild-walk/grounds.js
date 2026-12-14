@@ -3,7 +3,7 @@ function structure(i,a){
  if(i===0)return reptileHouse(a)
  if(i===35)return koalaCenter(a)
  if(i===19)elephantOdyssey()
- if(i===6)tigerTrail()
+ if(i===6){tigerTrail();scrippsAviary(a)}
  if(i===116)return capeFynbos(a)
  if(i===39)return gorillaTropics(a)
  if(i===112)return polarBearPlunge(a)

@@ -248,3 +248,32 @@ function tigerTrail(){
    else for(let k=0;k<3;k++)L(scene,pick(['#9a9a4a','#86a446','#a8a25a']),[x,y,z],[x+(R()-.5)*.7,y+.8+R()*.6,z+(R()-.5)*.7],.06,cone)}
  { const [x,z,u,v]=[-22,392,-17.5,389.5],y=H(x,z),w2=H(u,v);L(scene,'#6b513a',[x,y+.3,z],[u,w2+.3,v],.3) }
 }
+
+// Scripps Aviary, the walk-through African rainforest aviary on the Hippo Trail (OSM building "Scripps Aviary"). The mapped
+// cage frame gets faint netting on its walls and roof, and inside: a waterfall over rocks into a stream and pool, tall
+// rainforest plants (palms, broad leaves, ferns) and birds perched and in flight. Guesses: the waterfall's spot, the plant
+// spots, which birds (colours stand in for starlings, turacos, weavers, hornbills).
+function scrippsAviary([p]){
+ const level=Math.max(86.31,...p.map(([x,z])=>H(x,z)+7)),c=p.reduce((r,v)=>r.map((a,j)=>a+v[j]/p.length),[0,0]),net=[]
+ for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],a=H(x,z)-.2,b=H(u,v)-.2
+   net.push(x,a,z,u,b,v,u,level,v,x,a,z,u,level,v,x,level,z,x,level,z,u,level,v,c[0],level+3,c[1])}
+ { const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(net,3));scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#3c4a44',transparent:true,opacity:.13,depthWrite:false,side:T.DoubleSide}))) }
+ const free=(x,z)=>inside(x,z,p)&&nearest(x,z).d>2.2,rock=['#7d776c','#8f877a','#6d675e']
+ // the waterfall at the aviary's narrow south end
+ { const [x,z]=[-6.5,362.5],y=H(x,z)
+   for(const [dx,dy,dz,s] of [[0,1,0,2.4],[1.3,2.3,.4,1.9],[-1.2,2.1,-.3,1.8],[.2,3.4,.2,1.5],[1.9,.7,-1.4,1.5]])B(scene,rock[(dx>0)+0],x+dx,y+dy,z+dz,s,s*.8,s,round)
+   const f=Q(scene,'#eaf4f5',x,y+2.1,z-1.15,1.2,3.4,.1);f.rotation.y=.1
+   B(scene,'#4f8c92',x-.4,y+.07,z-2.8,2.3,.04,1.6,round) }
+ // rainforest plants
+ for(let i=0;i<90;i++){const x=-15+R()*28,z=324+R()*44;if(!free(x,z))continue;const y=H(x,z),r=R()
+   if(r<.22){const h=4+R()*4;L(scene,'#7a6a52',[x,y,z],[x,y+h,z],.18);for(let k=0;k<7;k++){const a=k*.9+R(),l=1.8+R()*.8;L(scene,pick(['#3f7d3a','#4b8a3f']),[x,y+h,z],[x+Math.cos(a)*l,y+h-.6,z+Math.sin(a)*l],.12,cone)}}
+   else if(r<.6){for(let k=0;k<4;k++){const a=R()*6.3;B(scene,pick(['#2f6b34','#3f7f3a','#357a45']),x+Math.cos(a)*.6,y+.6+R()*.7,z+Math.sin(a)*.6,1.1,.08,.45,round).rotation.set(0,-a,.55)}}
+   else for(let k=0;k<5;k++){const a=R()*6.3;L(scene,pick(['#4d8a3a','#5f9a43']),[x,y,z],[x+Math.cos(a)*.9,y+.5+R()*.4,z+Math.sin(a)*.9],.08,cone)}}
+ // birds: perched on branches and gliding under the netting
+ const birds=[['#2b5fa8','#e3a33a'],['#1f7a4b','#c8262a'],['#e8c535','#2b2b2b'],['#2c2c2c','#e5d9b5'],['#7a3fa0','#f0f0f0']]
+ for(let i=0;i<22;i++){const x=-13+R()*25,z=326+R()*40;if(!inside(x,z,p))continue
+   const [body,wing]=pick(birds),y=i%3?H(x,z)+2+R()*(level-H(x,z)-3):H(x,z)+1.2,a=R()*6.3,g=group(scene,x,y,z,a)
+   B(g,body,0,0,0,.16,.15,.28,round);B(g,body,0,.1,.15,.1);Q(g,'#e9b24a',0,.09,.27,.03,.03,.08);B(g,wing,0,-.02,-.22,.07,.05,.16,round)
+   if(i%3)for(const s of [-1,1]){const w=Q(g,wing,s*.24,.03,0,.34,.02,.14);w.rotation.z=s*.25}
+   else L(scene,'#6b513a',[x-.6,y-.17,z],[x+.6,y-.17,z],.05)}
+}

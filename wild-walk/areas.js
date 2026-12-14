@@ -556,3 +556,39 @@ function westAfricaAviary(){
    else L(scene,'#6b513a',[x-.6,y-.17,z],[x+.6,y-.17,z],.05)}
 }
 AREA_HOOKS.push([-38,-36,westAfricaAviary])
+
+// Africa Rocks' Madagascar forest, around OpenStreetMap's points for ring-tailed lemurs (-69,-2), Coquerel's sifakas (-63,2)
+// and the fossa (-53,-9), under the raised walkways. Dry-forest trees with bare climbing branches and poles, rocks, spiny
+// shrubs, a troop of ring-tailed lemurs (grey, black-and-white ringed tails), two white-and-chestnut sifakas and a slender
+// brown fossa on a log. Guesses: the habitat edges (OSM has points only), the trees, poles and where each animal sits.
+function lemur(x,y,z,a,kind){
+ const g=group(scene,x,y,z,a),body=kind==='sifaka'?'#efece4':'#a5a19a',face=kind==='sifaka'?'#2b2622':'#f2efe8'
+ B(g,body,0,.28,0,.14,.2,.22,round);if(kind==='sifaka')B(g,'#8a4a2a',0,.3,.02,.15,.14,.12,round)
+ B(g,face,0,.48,.12,.1,.1,.1,round);B(g,'#2b2622',0,.47,.21,.05,.04,.04,round)
+ for(const [lx,lz] of [[-.07,.1],[.07,.1],[-.07,-.1],[.07,-.1]])L(g,body,[lx,.25,lz],[lx,0,lz],.03)
+ if(kind==='sifaka')L(g,body,[0,.25,-.18],[0,-.35,-.3],.04)
+ else for(let k=0;k<9;k++){const t=k/9;Q(g,k%2?'#1f1d1c':'#f2efe8',0,.3+t*.55,-.2-Math.sin(t*2)*.18,.06,.07,.05)}
+}
+function fossa(x,y,z,a){
+ const g=group(scene,x,y,z,a),c='#8a5a36'
+ B(g,c,0,.3,0,.13,.14,.42,round);B(g,c,0,.36,.42,.09,.09,.12,round);for(const s of [-1,1])B(g,c,s*.06,.44,.4,.03,.04,.02)
+ for(const [lx,lz] of [[-.08,.25],[.08,.25],[-.08,-.25],[.08,-.25]])L(g,c,[lx,.28,lz],[lx,0,lz],.035)
+ L(g,c,[0,.3,-.4],[0,.12,-1],.04)
+}
+function madagascarForest(){
+ const free=(x,z)=>nearest(x,z).d>2.6,trunk='#8b7d6b',rock=['#9a8f80','#ab9f8e']
+ const spots=[]
+ for(let i=0;i<60&&spots.length<7;i++){const x=-74+R()*30,z=-20+R()*26;if(free(x,z))spots.push([x,z])}
+ for(const [x,z] of spots){const y=H(x,z),h=4+R()*2.5
+   L(scene,trunk,[x,y,z],[x,y+h,z],.17);for(let k=0;k<4;k++){const a=k*1.6+R(),l=1.3+R();L(scene,trunk,[x,y+h*(.55+k*.1),z],[x+Math.cos(a)*l,y+h*(.68+k*.1),z+Math.sin(a)*l],.07)}
+   B(scene,'#6b8a44',x,y+h+.4,z,2.2,.8,2.2,round)}
+ for(let i=0;i<40;i++){const x=-74+R()*30,z=-20+R()*26;if(!free(x,z))continue;const y=H(x,z)
+   if(i%4===0)B(scene,rock[i%2],x,y+.4,z,1.4+R(),.8,1.2,round)
+   else for(let k=0;k<6;k++){const a=R()*6.3;L(scene,'#7d8a52',[x,y,z],[x+Math.cos(a)*.6,y+.7+R()*.5,z+Math.sin(a)*.6],.03,cone)}}
+ for(let k=0;k<spots.length;k++){const [x,z]=spots[k],y=H(x,z)
+   if(k<4)lemur(x+.6,y+3+k*.2,z+.2,R()*6.3,'ring')
+   else if(k<6)lemur(x-.5,y+3.4,z+.3,R()*6.3,'sifaka')}
+ for(let i=0,n=0;i<60&&n<4;i++){const x=-72+R()*14,z=-12+R()*14;if(!free(x,z))continue;n++;lemur(x,H(x,z),z,R()*6.3,'ring')}
+ for(let i=0;i<60;i++){const x=-58+R()*10,z=-14+R()*10;if(!free(x,z))continue;const y=H(x,z);L(scene,'#6b513a',[x-1.6,y+.25,z],[x+1.6,y+.4,z+.4],.25);fossa(x,y+.62,z+.15,1.5);break}
+}
+AREA_HOOKS.push([-60,-8,madagascarForest])

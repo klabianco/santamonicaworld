@@ -1234,3 +1234,21 @@ AREA_HOOKS.push([-294,296,()=>{catYard(densePoly(PECCARY_YARD));catYard(densePol
  sandCover(PECCARY_YARD,12,['#9c8462','#8f7a5a']);sandCover(WARTY_YARD,10,['#8f7a5a','#7f6c50'])
  for(const [x,z,a] of [[-299,288,1.4],[-297,293,-2],[-301,283,.4]])if(inside(x,z,PECCARY_YARD))pig(x,z,a,'#6f675c','#d8cdb8',false)
  for(const [x,z,a] of [[-297,306,1.6],[-295,301,-.8]])if(inside(x,z,WARTY_YARD))pig(x,z,a,'#2e2a27','#d8cdb8',true)}])
+
+// Africa Rocks: the gelada and Nubian ibex hillside, outlined from OpenStreetMap (way 1127396131 "Gelada and Ibex").
+// It gets the zoo's yard edge, grey rock outcrops on the slope, four Nubian ibex (sandy brown, long backswept ridged
+// horns on the males) and four geladas reusing the baboon model. Guesses: outcrop places, the number of animals.
+const GELADA_IBEX_YARD=[[28,-45.5],[42.4,-36.4],[39.9,-33.4],[42.3,-31.7],[41.2,-30.3],[42.7,-29.1],[42.2,-28.4],[45.2,-26],[42.7,-21.7],[41.4,-22.4],[39.7,-21.9],[34,-18.6],[33,-16.4],[31.6,-16.2],[30.7,-14],[28.6,-12.5],[28,-12],[23.5,-14.8],[21.7,-15.2],[19.8,-16.1],[18.3,-15.5],[17.9,-15.8],[11,-21],[10,-21.2],[10,-22.2],[9.1,-23.3],[7.9,-23],[5.1,-23.1],[2.7,-21.5],[.9,-20.7],[-4.2,-27.5],[2.5,-31.1],[5.4,-35.9],[5.8,-39.4],[3.9,-44.7],[14.6,-48.3],[15.9,-47.6],[16.9,-43.7],[19.4,-42.6],[22.4,-42],[24.4,-42.4],[26.7,-43.6],[28,-45.5]]
+function ibex(x,y,z,a,male){
+ const g=group(scene,x,y,z,a),c='#a88a62'
+ for(const [lx,lz] of [[-.13,.32],[.13,.32],[-.13,-.32],[.13,-.32]])L(g,c,[lx,.55,lz],[lx,0,lz],.04)
+ B(g,c,0,.7,0,.2,.22,.48,round);B(g,'#e8dcc6',0,.56,0,.15,.06,.38,round)
+ L(g,c,[0,.8,.38],[0,1.02,.5],.07);B(g,c,0,1.04,.6,.08,.09,.16,round)
+ if(male){B(g,'#4a3a2a',0,.9,.68,.05,.12,.05,round);for(const s of [-1,1])for(let k=0;k<6;k++){const t=k/5;B(g,'#6a5a46',s*.05,1.14+Math.sin(t*2.2)*.3,.5-t*.5,.035,.04,.04)}}
+ else for(const s of [-1,1])L(g,'#6a5a46',[s*.04,1.12,.55],[s*.05,1.32,.45],.02)
+}
+AREA_HOOKS.push([20,-30,()=>{catYard(densePoly(GELADA_IBEX_YARD))
+ const rock=['#9a958b','#8a857a','#aaa498'],tops=[]
+ for(const [x,z,s] of [[20,-35,3.2],[12,-30,2.6],[30,-25,2.8],[24,-20,2],[8,-40,2.4],[34,-34,2.2]]){const y=H(x,z);B(scene,rock[tops.length%3],x,y+s*.3,z,s,s*.6,s*.85,round);tops.push([x,y+s*.6,z])}
+ tops.slice(0,4).forEach(([x,y,z],i)=>ibex(x,y,z,i*1.7,i%2===0))
+ for(const [x,z,a] of [[15,-24,.4],[26,-30,2],[18,-41,-1],[9,-34,1.2]])if(inside(x,z,GELADA_IBEX_YARD))baboon(x,H(x,z),z,a,'gelada')}])

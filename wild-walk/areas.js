@@ -484,8 +484,8 @@ function parkerAviary([p]){
 const LION_YARD=[[-208.5,167.4],[-207.6,172.2],[-202.1,184.2],[-195.6,187.2],[-190.5,174.2],[-196.4,162.2],[-200.2,163.2],[-208.5,167.4]]
 const JAGUAR_YARD=[[-220.3,133.4],[-221.9,144.3],[-217.8,151.7],[-215,153.7],[-204.2,147.9],[-206.3,145.2],[-211.1,135.4],[-218,133.8],[-220.3,133.4]]
 function bigCat(x,y,z,a,kind,lying){
- const c=kind==='jaguar'||kind==='leopard'?'#d9a64a':kind==='cheetah'?'#e0b867':'#c99a5a',g=group(scene,x,y,z,a),h=lying?.35:kind==='cheetah'?.72:.62
- if(kind==='leopard'||kind==='cheetah')g.scale.setScalar(.85)
+ const c=kind==='snow'?'#d8d6cf':kind==='jaguar'||kind==='leopard'?'#d9a64a':kind==='cheetah'?'#e0b867':'#c99a5a',g=group(scene,x,y,z,a),h=lying?.35:kind==='cheetah'?.72:.62
+ if(kind==='leopard'||kind==='cheetah'||kind==='snow')g.scale.setScalar(.85)
  B(g,c,0,h,0,.3,.3,.75,round);B(g,'#efe0c4',0,h-.08,0,.22,.18,.55,round)
  const hd=group(g,0,h+.22,.72);B(hd,c,0,0,0,.2,.19,.22,round);B(hd,'#efe0c4',0,-.05,.16,.11,.09,.1,round);B(hd,'#2b2420',0,0,.25,.04)
  for(const s of [-1,1])B(hd,c,s*.13,.15,-.02,.06,.06,.03,round)
@@ -675,3 +675,33 @@ function africaKopje(){
  for(let i=0,n=0;i<120&&n<3;i++){const x=80+R()*30,z=-165+R()*25;if(!free(x,z,4.5))continue;n++;groundHornbill(x,H(x,z),z,R()*6.3)}
 }
 AREA_HOOKS.push([90,-187,africaKopje])
+
+// Asian Leopards: OpenStreetMap's two long buildings beside the path at (-200,340) are the Amur leopard (block 54, OSM point
+// (-202,332)) and snow leopard (block 55, (-188,343)) habitats. Both are now tall dark mesh enclosures instead of solid walls:
+// mesh sides and roof, climbing logs and high shelves, rock ledges, plants (grass and shrubs for the Amur, rocks and conifers
+// for the snow leopard), and one leopard each. Guesses: the 7 m height, everything inside, and the leopard spots.
+function leopardCage([p],snow){
+ const post='#2b302c',base=Math.min(...p.map(([x,z])=>H(x,z))),top=Math.max(...p.map(([x,z])=>H(x,z)))+7,net=[]
+ for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],n=Math.max(1,Math.ceil(Math.hypot(u-x,v-z)/4))
+   for(let k=0;k<n;k++){const X=x+(u-x)*k/n,Z=z+(v-z)*k/n;L(scene,post,[X,H(X,Z)-.3,Z],[X,top,Z],.12)}
+   L(scene,post,[x,top,z],[u,top,v],.1);const a=H(x,z)-.3,b=H(u,v)-.3;net.push(x,a,z,u,b,v,u,top,v,x,a,z,u,top,v,x,top,z)
+   EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),top)}
+ const sh=new T.Shape();sh.moveTo(p[0][0],-p[0][1]);for(const [x,z] of p.slice(1))sh.lineTo(x,-z)
+ const rg=new T.ShapeGeometry(sh);rg.rotateX(-Math.PI/2);const rp=rg.attributes.position,idx=rg.index.array
+ for(const i of idx)net.push(rp.getX(i),top,rp.getZ(i))
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(net,3))
+ scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#1e2620',transparent:true,opacity:.2,depthWrite:false,side:T.DoubleSide})))
+ const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
+ const free=(x,z)=>inside(x,z,p)&&nearest(x,z).d>2.2,rp2=()=>[x0+R()*(x1-x0),z0+R()*(z1-z0)]
+ const rock=snow?['#9a9a94','#86867f','#a9a8a0']:['#8f7f68','#a08e74','#7d6f5c']
+ for(let i=0,n=0;i<80&&n<5;i++){const [x,z]=rp2();if(!free(x,z))continue;n++;const s=1+R()*1.3;B(scene,rock[n%3],x,H(x,z)+s*.35,z,s,s*.65,s*.85,round)}
+ let shelf=null
+ for(let i=0,n=0;i<80&&n<3;i++){const [x,z]=rp2();if(!free(x,z))continue;n++;const y=H(x,z),a=R()*6.3,l=4,h=2.5+n*.8
+   L(scene,'#7a6650',[x,y,z],[x+Math.cos(a)*l,y+h,z+Math.sin(a)*l],.18);L(scene,'#5a4a3a',[x+Math.cos(a)*l,y,z+Math.sin(a)*l],[x+Math.cos(a)*l,y+h,z+Math.sin(a)*l],.14)
+   const X=x+Math.cos(a)*l,Z=z+Math.sin(a)*l;Q(scene,'#8a7258',X,y+h+.05,Z,1.6,.12,1.2);if(!shelf)shelf=[X,y+h+.11,Z,a]}
+ for(let i=0;i<60;i++){const [x,z]=rp2();if(!free(x,z))continue;const y=H(x,z)
+   if(snow&&i%5===0){L(scene,'#5a4636',[x,y,z],[x,y+1,z],.08);L(scene,'#2f5a3c',[x,y+.6,z],[x,y+3.6,z],.9,cone)}
+   else for(let k=0;k<3;k++)L(scene,pick(snow?['#8a9468','#9aa070']:['#6f8f4a','#7e9a4a','#8aa055']),[x,y,z],[x+(R()-.5)*.6,y+.5+R()*.5,z+(R()-.5)*.6],.05,cone)}
+ if(shelf)bigCat(shelf[0],shelf[1],shelf[2],shelf[3],snow?'snow':'leopard',true)
+ for(let i=0;i<60;i++){const [x,z]=rp2();if(!free(x,z))continue;bigCat(x,H(x,z),z,R()*6.3,snow?'snow':'leopard',false);break}
+}

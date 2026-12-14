@@ -1040,3 +1040,32 @@ function zooBench(x,z,a){
  EarthMotion.addPackOBB(trailSolids,x,z,-a,-1,1,-.29,.34,g.position.y-.18,g.position.y+1.04)
 }
 for(const [x,z,a] of ZOO_BENCHES)AREA_HOOKS.push([x,z,()=>zooBench(x,z,a)])
+
+// Restrooms and drinking fountains where OpenStreetMap maps them (amenity=toilets / drinking_water). Restrooms inside a
+// building get a green sign post at the edge of the nearest path; fountains are a small steel pedestal beside the path.
+// Guesses: the sign and fountain look, and which side of the path they stand on when the mapped point is on the path.
+const ZOO_RESTROOMS=[[248.6,482.9],[197.4,402],[133.9,216.8],[3.6,-186.9],[-96.1,323.5]]
+const ZOO_FOUNTAINS=[[-23.3,161.4],[-37.6,243.5],[-101.7,332.4],[-110.7,59.9]]
+function besidePath(x,z,gap){
+ const q=nearest(x,z);if(!q||q.d>18)return null
+ let ux=x-q.X,uz=z-q.Z,l=Math.hypot(ux,uz)
+ if(l<.5){const sl=Math.hypot(q.s.a,q.s.b);ux=-q.s.b/sl;uz=q.s.a/sl;l=1}
+ ux/=l;uz/=l;const o=q.s.width/2+gap
+ return [q.X+ux*o,q.Z+uz*o,Math.atan2(-ux,-uz)]
+}
+function restroomSign(x,z){
+ const p=besidePath(x,z,.45);if(!p)return
+ const [sx,sz,a]=p,y=H(sx,sz)
+ L(scene,'#2f3a33',[sx,y,sz],[sx,y+2.3,sz],.05)
+ for(const f of [0,Math.PI])placard(scene,sx+Math.sin(a+f)*.06,y+2,sz+Math.cos(a+f)*.06,1.15,.42,'#1f5a3c',[['Restrooms',.54,.5,'#fff']],a+f)
+}
+function drinkingFountain(x,z){
+ const p=besidePath(x,z,.4);if(!p)return
+ const [fx,fz,a]=p,y=H(fx,fz)
+ L(scene,'#6f7775',[fx,y,fz],[fx,y+.85,fz],.13)
+ B(scene,'#aab2b0',fx,y+.9,fz,.24,.07,.24)
+ L(scene,'#cfd6d4',[fx+Math.sin(a)*.08,y+.95,fz+Math.cos(a)*.08],[fx+Math.sin(a)*.16,y+1,fz+Math.cos(a)*.16],.02)
+ EarthMotion.addPackSolid(trailSolids,fx,fz,.22,y-.2,y+1)
+}
+for(const [x,z] of ZOO_RESTROOMS)AREA_HOOKS.push([x,z,()=>restroomSign(x,z)])
+for(const [x,z] of ZOO_FOUNTAINS)AREA_HOOKS.push([x,z,()=>drinkingFountain(x,z)])

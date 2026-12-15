@@ -329,7 +329,7 @@ function elephantLife(g,t,dt,mode,a){
  else if(Math.sin(q*.23)>.6)lift=1
  const D=dustBath(g,t,dt,mode,a),u=g.userData
  if(u.tpN==null)u.tpN=120+Math.random()*300
- if(u.tp==null){if(mode==='look'&&!D){u.tpN-=dt;if(u.tpN<=0){u.tp=0;u.tpN=240+Math.random()*360}}}else{u.tp+=dt;if(u.tp>3.2||mode==='walk'||D)u.tp=null}
+ if(u.tp==null){if(mode==='look'&&!D){u.tpN-=dt;if(u.tpN<=0){u.tp=0;u.tpN=240+Math.random()*360;stir(g.position.x,g.position.z,4)}}}else{u.tp+=dt;if(u.tp>3.2||mode==='walk'||D)u.tp=null}
  const T=u.tp==null?0:Math.min(1,u.tp/.5,(3.2-u.tp)/.6)
  tr.forEach((s,i)=>{const wx=D?D[i]:T>0?[-1.15,-.55,-.45,-.35,-.6][i]*T:lift?[-1.1,-.3,-.2,-.1,0][i]:curl*[.1,.25,.45,.6,.7][i]+(mode==='walk'?.05*Math.sin(q*3-i):0),wz=D?0:sway*(1+i*.4)*Math.sin(1+i*.5)
    s.rotation.x+=(wx-s.rotation.x)*(D?Math.min(1,dt*6):e);s.rotation.z+=(wz-s.rotation.z)*e})
@@ -645,7 +645,7 @@ function apeLife(male){
    if(g.userData.baby)babyPlay(g,t,dt,mode,a)
    if(g.userData.babyHead){const bh=g.userData.babyHead;bh.rotation.y=.7*Math.sin(t*.45+a.seed)+.3*Math.sin(t*1.3);bh.rotation.x=.2*Math.sin(t*.3)}
    nextDrum-=dt
-   if(male&&mode!=='walk'&&nextDrum<=0&&drum<=0){drum=3.2;nextDrum=180+Math.random()*240}
+   if(male&&mode!=='walk'&&nextDrum<=0&&drum<=0){drum=3.2;nextDrum=180+Math.random()*240;stir(g.position.x,g.position.z,5)}
    const want=mode==='walk'?0:1;sit+=(want-sit)*Math.min(1,dt*1.5)
    if(drum>0){drum-=dt;const k=Math.min(1,Math.min(3.2-drum,drum)*3)
      body.rotation.x=-1.25*k;body.position.y=.15*k;ll.rotation.x=lr.rotation.x=1.2*k
@@ -755,7 +755,7 @@ function edgeSpots(poly,m){
 // neighbourhood the pride is here. (No sound in the zoo, just the look.) Guesses: how often (real lions roar mostly at
 // dusk and night) and the bout timing.
 function roarLife(){const life=catLife();let roar=0,next=60+Math.random()*120
- return (g,t,dt,mode,a)=>{life(g,t,dt,mode,a);next-=dt;if(mode!=='walk'&&next<=0&&roar<=0){roar=14;next=200+Math.random()*200}
+ return (g,t,dt,mode,a)=>{life(g,t,dt,mode,a);next-=dt;if(mode!=='walk'&&next<=0&&roar<=0){roar=14;next=200+Math.random()*200;stir(g.position.x,g.position.z,12)}
    if(roar>0){roar-=dt;if(mode==='walk'){roar=0;return}const k=14-roar,head=g.userData.head,jaw=head.userData.jaw,body=g.userData.body
      const call=k<8?Math.max(0,Math.sin(k/2*Math.PI)):Math.max(0,Math.sin((k-8)*2.4*Math.PI))*.6,up=Math.min(1,k,roar)
      head.rotation.x=(-.35-.15*call)*up;jaw.rotation.x=1*call*up;body.scale.y=1+.04*call*up}else g.userData.body.scale.y=1}}
@@ -1774,6 +1774,10 @@ function visitorGroup(){const g=group(scene),n=1+Math.floor(Math.random()*3),P=[
  for(let i=0;i<n;i++){const kid=n>1&&i===n-1&&Math.random()<.6
    P.push(personPart(g,(i-(n-1)/2)*.62,kid?.6+Math.random()*.15:.95+Math.random()*.1,pick(shirts),pick(pants),pick(['#f1c9a5','#c68e63','#8d5a3b','#e8b48f']),pick(['#2a211b','#5a3b22','#c9a86a','#111'])))}
  g.userData.people=P;return g}
+// Big moments draw the crowd: when an elephant trumpets, a herd bolts, a gorilla drums or a lion roars, visitors within
+// about 30 m stop, turn to look and some point, for a few seconds. Guesses: the reach and how long they watch.
+const STIRS=[]
+function stir(x,z,d){const now=performance.now()/1000;for(let i=STIRS.length-1;i>=0;i--)if(STIRS[i].until<now)STIRS.splice(i,1);STIRS.push({x,z,until:now+d})}
 function makeVisitors(){for(let k=0;k<7;k++){const a=actor(visitorGroup,g=>{let seg=null,t=0,dir=1,off=0,stop=0,turn=0,ph=0,v=1.2
    const spawn=c=>{const c2=segments.filter(s=>s.width>=2.5&&!s.bridge&&s.l>4),kv=[...KEEPERS].find(k=>k.parent&&k.visible&&Math.hypot(k.position.x-c.x,k.position.z-c.z)<60)
      if(kv&&Math.random()<.5){const near=c2.filter(s=>Math.hypot(s.x+s.a/2-kv.position.x,s.z+s.b/2-kv.position.z)<18&&Math.hypot(s.x+s.a/2-c.x,s.z+s.b/2-c.z)>8);if(near.length){seg=pick(near);t=Math.random();dir=1;off=(Math.random()-.5)*Math.max(0,seg.width-1.6);v=1.1+Math.random()*.3;stop=0;return}}
@@ -1786,8 +1790,11 @@ function makeVisitors(){for(let k=0;k<7;k++){const a=actor(visitorGroup,g=>{let 
      const P=g.userData.people
      if(stop<=0&&Math.random()<dt){for(const kg of KEEPERS){if(!kg.parent){KEEPERS.delete(kg);continue}if(!kg.visible)continue
        const kx=kg.position.x-g.position.x,kz=kg.position.z-g.position.z,kd=Math.hypot(kx,kz);if(kd<22){stop=25+Math.random()*25;turn=g.rotation.y+wrapA(Math.atan2(kx,kz)-g.rotation.y);g.userData.watch=kg;break}}}
+     if(STIRS.length&&!g.userData.watch){const now=performance.now()/1000;for(const S of STIRS){if(S.until<now||S===g.userData.stirred)continue;const sx=S.x-g.position.x,sz=S.z-g.position.z
+       if(Math.hypot(sx,sz)<30){g.userData.stirred=S;stop=Math.max(stop,S.until-now+2+Math.random()*3);turn=g.rotation.y+wrapA(Math.atan2(sx,sz)-g.rotation.y);g.userData.pt=S.until-now+1;break}}}
+     if(g.userData.pt>0)g.userData.pt-=dt
      if(g.userData.watch&&stop>0&&!g.userData.watch.visible)stop=Math.min(stop,2+Math.random()*3),g.userData.watch=null
-     if(stop>0){stop-=dt;for(const p of P){for(const l of p.userData.legs)l.rotation.x*=.9;const [la,ra]=p.userData.arms;la.rotation.x*=.9;ra.rotation.x+=((g.userData.watch&&p.scale.x<.8&&Math.sin(T*.3+p.position.x*9)>0?-2.4:0)-ra.rotation.x)*Math.min(1,dt*3)}g.rotation.y+=(turn-g.rotation.y)*Math.min(1,dt*2);return}
+     if(stop>0){stop-=dt;for(const p of P){for(const l of p.userData.legs)l.rotation.x*=.9;const [la,ra]=p.userData.arms;la.rotation.x*=.9;ra.rotation.x+=((g.userData.watch&&p.scale.x<.8&&Math.sin(T*.3+p.position.x*9)>0?-2.4:g.userData.pt>0&&Math.sin(p.position.x*9+p.position.z*5)>-.2?-1.55:0)-ra.rotation.x)*Math.min(1,dt*3)}g.rotation.y+=(turn-g.rotation.y)*Math.min(1,dt*2);return}
      if(Math.random()<dt/40){stop=6+Math.random()*14;turn=g.rotation.y+(Math.random()<.5?1:-1)*Math.PI/2;return}
      t+=dir*v*dt/seg.l;if(t>1||t<0){t=Math.max(0,Math.min(1,t));next()}
      const ux=seg.a/seg.l*dir,uz=seg.b/seg.l*dir,x=seg.x+seg.a*t-uz*off,z=seg.z+seg.b*t+ux*off
@@ -2007,7 +2014,7 @@ function plainsHerd(p,herd,free){
        sw-=dt;if(sw<=0)sw=2+Math.random()*5;u.tail.rotation.z=sw<.8?.5*Math.sin(t*9):0;u.tail.rotation.x=-.1
        if(kind==='zebra')dust(g,t,dt,mode,a);if(kind==='gazelle')stot(g,dt,free)}})
      return (a,t,dt)=>{
-       if(mates[0]===g){spook.next-=dt;if(spook.next<=0){spook.next=240+Math.random()*300;spook.id++;spook.dir=Math.random()*6.3}}
+       if(mates[0]===g){spook.next-=dt;if(spook.next<=0){spook.next=240+Math.random()*300;spook.id++;spook.dir=Math.random()*6.3;stir(g.position.x,g.position.z,6)}}
        if(spook.id!==seen){seen=spook.id;if(u.roll==null&&u.st==null){run=3.5+Math.random()*1.5;del=Math.random()*.5;hd=spook.dir+(Math.random()-.5)*.6}}
        if(run<=0)return R(a,t,dt)
        if(del>0){del-=dt;u.head.rotation.x=-.3;u.head.rotation.y=0;return}

@@ -792,3 +792,48 @@ function sunBears(plat,inH){
    })
  }
 }
+
+// Sun Bear Forest's lion-tailed macaques: a little troop of black monkeys with grey manes and tufted tails. They forage
+// on all fours across the forest floor, heads turning, tails curving behind; now and then one bounds to a climbing frame,
+// goes up the trunk hand over hand much faster than the bears, sits on its platform to look about and groom, then climbs
+// down. One monkey per platform. Guesses: troop size (3), how often they climb, climb speed (about 1 m/s).
+function macaqueActor(x,z,a){
+ const g=group(scene,x,H(x,z),z,a),k='#1d1b1a'
+ const body=g.userData.body=limb(g,0,.3,-.12,b=>B(b,k,0,.03,.15,.13,.15,.32,round))
+ g.userData.head=limb(body,0,.1,.33,h=>{B(h,'#b9b4aa',0,0,0,.17,.17,.12,round);B(h,k,0,0,.07,.08,.08,.06,round)})
+ const front=[-1,1].map(s=>limb(body,s*.07,0,.26,p=>L(p,k,[0,0,0],[0,-.3,0],.03)))
+ const back=[-1,1].map(s=>limb(g,s*.07,.3,-.12,p=>L(p,k,[0,0,0],[0,-.3,0],.032)))
+ g.userData.legs=[front[0],front[1],back[0],back[1]]
+ g.userData.tail=limb(body,0,.03,-.02,p=>{L(p,k,[0,0,0],[0,-.12,-.42],.018);B(p,'#3a3532',0,-.13,-.45,.05,.05,.07,round)})
+ return g
+}
+function macaqueTroop(plats,inH){
+ const poly=[[-57,144],[-21,144],[-21,166],[-57,166],[-57,144]],busy=new Set()
+ const look=(g,t,dt,mode,a)=>{g.userData.tail.rotation.x=.25*Math.sin(t*1.3+a.seed);if(mode!=='walk')g.userData.head.rotation.y=.7*Math.sin(t*.6+a.seed)}
+ const starts=[];for(let i=0;i<200&&starts.length<3;i++){const x=-56+Math.random()*34,z=145+Math.random()*20;if(inH(x,z))starts.push([x,z])}
+ for(const [x,z] of starts)actor(()=>macaqueActor(x,z,Math.random()*6.3),g=>{
+   const ground=roamer(g,poly,{speed:.7,leg:.3,swing:.5,bob:.02,turn:2.5,pause:[3,9],space:.8,extra:look})
+   const body=g.userData.body,head=g.userData.head,[fl,fr,bl,br]=g.userData.legs
+   let mode='ground',left=10+Math.random()*30,h=0,pl=null,base=0
+   return (a,t,dt)=>{
+     const p=g.position;left-=dt
+     if(mode==='ground'){ground(a,t,dt);if(left<=0){pl=plats.find(q=>!busy.has(q))||null;if(pl){busy.add(pl);mode='go'}else left=15}return}
+     const pole=[pl[3]-.18,pl[2]]
+     if(mode==='go'){const dx=pole[0]-p.x,dz=pole[1]-p.z,d=Math.hypot(dx,dz),off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-4*dt,Math.min(4*dt,off))
+       if(d<.1){mode='up';h=0;base=H(...pole);g.rotation.y=Math.PI/2;return}
+       const v=Math.min(d,1.6*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=H(p.x,p.z)
+       const ph=t*11;fl.rotation.x=fr.rotation.x=.6*Math.sin(ph);bl.rotation.x=br.rotation.x=-.6*Math.sin(ph);body.position.y=.3+.03*Math.abs(Math.sin(ph));look(g,t,dt,'walk',a);return}
+     if(mode==='up'||mode==='down'){const top=pl[1]-base-.05;h+=(mode==='up'?1.1:-.9)*dt
+       body.rotation.x+=(-1.45-body.rotation.x)*Math.min(1,dt*6);const ph=h/.18*Math.PI
+       fl.rotation.x=2.6+.5*Math.sin(ph);fr.rotation.x=2.6-.5*Math.sin(ph);bl.rotation.x=.9+.4*Math.sin(ph+1);br.rotation.x=.9-.4*Math.sin(ph+1)
+       p.set(pole[0],base+Math.max(0,h)-.15,pole[1])
+       if(mode==='up'&&h>=top){mode='top';left=15+Math.random()*30;p.set(pl[0],pl[1],pl[2]);g.rotation.y=Math.random()*6.3}
+       if(mode==='down'&&h<=0){mode='ground';left=20+Math.random()*40;busy.delete(pl);body.rotation.x=0;[fl,fr,bl,br].forEach(l=>l.rotation.x=0);p.y=base}
+       return}
+     if(mode==='top'){body.rotation.x+=(-.9-body.rotation.x)*Math.min(1,dt*3);bl.rotation.x=br.rotation.x=-1.3
+       const groom=Math.sin(t*.4+a.seed)>.3;fl.rotation.x=groom?1.6+.3*Math.sin(t*6):.9;fr.rotation.x=.9
+       head.rotation.y=groom?.2:.8*Math.sin(t*.5+a.seed);head.rotation.x=groom?.6:0;g.userData.tail.rotation.x=-.6
+       if(left<=0){head.rotation.x=0;mode='down';h=pl[1]-base-.05;g.rotation.y=Math.PI/2;p.set(pole[0],pl[1]-.2,pole[1])}}
+   }
+ })
+}

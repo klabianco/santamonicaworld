@@ -763,8 +763,7 @@ function sunBearForest(){
    if(r<.2){const h=4+R()*4;L(scene,'#7a6a52',[x,y,z],[x,y+h,z],.15);for(let k=0;k<7;k++){const an=k*.9+R(),l=1.8+R()*.6;L(scene,pick(['#3f7d3a','#4b8a3f','#2f6b34']),[x,y+h,z],[x+Math.cos(an)*l,y+h-.6,z+Math.sin(an)*l],.1,cone)}}
    else for(let k=0;k<5;k++){const an=R()*6.3;B(scene,pick(['#2f6b34','#3f7f3a','#4a8a44']),x+Math.cos(an)*.6,y+.5+R()*.5,z+Math.sin(an)*.6,.9,.07,.38,round).rotation.set(0,-an,.6)}}
  if(plats[0])sunBears(plats[0],inH)
- for(let k=1;k<plats.length;k++)liontailMacaque(...plats[k],R()*6.3)
- for(let i=0,n=0;i<60&&n<2;i++){const x=-55+R()*32,z=150+R()*18;if(!inH(x,z))continue;n++;liontailMacaque(x,H(x,z),z,R()*6.3)}
+ macaqueTroop(plats.slice(1),inH)
 }
 AREA_HOOKS.push([-40,165,sunBearForest])
 

@@ -1566,6 +1566,34 @@ function makeHummers(){for(let k=0;k<4;k++){const a=actor(()=>hummerModel(k%2===
        if(hover<=0){from=[p.x,p.y,p.z];const sideHop=Math.random()<.5;to=(sideHop?pickSpot(c,p.x,p.z):pickSpot(c))||to;spd=sideHop?2:6+Math.random()*4;f=0}}
      const fl=Math.sin(t*260)>0?1.1:-.6;u.wings[0].rotation.z=fl;u.wings[1].rotation.z=-fl}})
    a.always=true;a.far=40}}
+// Wild mallards: a few ducks paddle about the zoo's ponds and Flamingo Lagoon as wild mallards do in San Diego. They
+// paddle slowly (about 0.4 m/s), turn their heads, dabble tail-up with the head under to feed, preen, and now and then
+// one rises up in the water to flap its wings and settles again. Drakes have the green head. Guesses: which ponds, how
+// many, the timing.
+function mallardModel(x,y,z,drake){const g=group(scene,x,y,z,Math.random()*6.3),body=limb(g,0,0,0,b=>{
+   B(b,drake?'#a9a39a':'#8a6a48',0,.06,0,.11,.08,.2,round);B(b,drake?'#3b2a22':'#7a5a3c',0,.08,.15,.08,.07,.07,round)
+   Q(b,drake?'#222':'#6b5238',0,.1,-.2,.07,.03,.08)
+   const h=group(b,0,.17,.17);B(h,drake?'#1f5a32':'#8a6a48',0,0,0,.055,.06,.065,round);B(h,'#d9a82e',0,-.01,.08,.025,.012,.04,round)
+   if(drake)Q(b,'#f4f1ea',0,.12,.16,.08,.012,.03)})
+ g.userData.body=body;g.userData.wings=[-1,1].map(sx=>limb(body,sx*.09,.09,0,l=>B(l,drake?'#8b8478':'#7a5a3c',sx*.02,0,-.02,.03,.05,.16,round)))
+ return g}
+function ducks(poly,lvl,n){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
+ const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,1))return [x,z]}return null}
+ for(let k=0;k<n;k++){const st=spot();if(!st)continue
+   actor(()=>mallardModel(st[0],lvl-.03,st[1],k%2===0),g=>{let goal=null,wait=Math.random()*5,act=null,at=0
+     return (a,t,dt)=>{const u=g.userData,b=u.body;at+=dt
+       if(act){const k=at,D=act==='dabble'?4:act==='flap'?2.2:5
+         if(act==='dabble'){const e=Math.min(1,k*3,(D-k)*3);b.rotation.x=1.25*e;b.position.y=-.03*e}
+         else if(act==='flap'){const e=Math.min(1,k*4,(D-k)*4);b.rotation.x=-.9*e;b.position.y=.06*e;for(const [i,w] of u.wings.entries())w.rotation.z=(i?-1:1)*e*(.6+.9*Math.sin(k*20))}
+         else b.rotation.z=.15*Math.sin(k*2)
+         if(k>D){act=null;b.rotation.set(0,0,0);b.position.y=0;for(const w of u.wings)w.rotation.z=0;wait=1+Math.random()*4}return}
+       if(wait>0){wait-=dt;if(wait<=0){const r=Math.random();if(r<.35){act='dabble';at=0}else if(r<.42){act='flap';at=0}else if(r<.55){act='preen';at=0}else goal=spot()}return}
+       if(!goal){wait=2;return}
+       const dx=goal[0]-g.position.x,dz=goal[1]-g.position.z,d=Math.hypot(dx,dz);if(d<.2){goal=null;wait=2+Math.random()*6;return}
+       const want=Math.atan2(dx,dz);g.rotation.y+=wrapA(want-g.rotation.y)*Math.min(1,dt*2)
+       const v=.4*Math.max(0,Math.cos(wrapA(want-g.rotation.y)));g.position.x+=Math.sin(g.rotation.y)*v*dt;g.position.z+=Math.cos(g.rotation.y)*v*dt
+       b.rotation.z=.03*Math.sin(t*4+a.seed)}})}}
+for(const [i,n,x,z] of [[0,3,143,186],[3,3,215,469],[4,2,104,268]])AREA_HOOKS.push([x,z,()=>{const [poly,lvl]=data.water[i];ducks(poly,lvl,n)}])
 let skyMade=false
 function makeSky(){
  const bird=(g,gull)=>{const c=gull?'#e8e8e4':'#1a1a1c',w=gull?'#bfc3c6':'#1a1a1c',s=gull?1:.8,b=limb(g,0,0,0,b=>{B(b,c,0,0,0,.12*s,.12*s,.45*s,round);B(b,gull?'#e2b83a':'#1a1a1c',0,0,.28*s,.03,.03,.09)})

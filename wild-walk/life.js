@@ -1401,11 +1401,15 @@ function tapirActor(x,z,a){
  g.userData.legs=[[-.2,.4],[.2,.4],[-.2,-.45],[.2,-.45]].map(([lx,lz])=>limb(g,lx,.4,lz,p=>L(p,k,[0,0,0],[0,-.4,0],.08)))
  return g
 }
-function tapirs(poly,starts,[px,pz,pr]){
+// Tapirs love water: one that walks into the pond wades in until only its back and head show, and lingers there a while,
+// snout twitching above the surface. Guesses: the pond depth (about half a metre), how long they stay.
+function tapirs(poly,starts,[px,pz,pr,py]){
  for(const [x,z] of starts)roam(()=>tapirActor(x,z,Math.random()*6.3),poly,{speed:.7,leg:.4,swing:.4,bob:.02,graze:.6,pause:[5,15],space:2,turn:1.2,
    spot:()=>{if(Math.random()<.35){const an=Math.random()*6.3,r=Math.random()*pr*.6;return [px+Math.cos(an)*r,pz+Math.sin(an)*r*.7]}
      for(let i=0;i<40;i++){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,1.5))return [x,z]}return null},
-   extra:(g,t,dt,mode,a)=>{const u=g.userData;u.snout.rotation.x=.25*Math.sin(t*2.3+a.seed)+.15*Math.sin(t*5.1);u.snout.rotation.y=.2*Math.sin(t*1.7+a.seed)}})
+   atGoal:(at,g)=>py!=null&&Math.hypot(g.position.x-px,g.position.z-pz)<pr*.75?-(20+Math.random()*25):0,
+   extra:(g,t,dt,mode,a)=>{const u=g.userData;u.snout.rotation.x=.25*Math.sin(t*2.3+a.seed)+.15*Math.sin(t*5.1);u.snout.rotation.y=.2*Math.sin(t*1.7+a.seed)
+     if(py!=null){const p=g.position,d=Math.hypot(p.x-px,p.z-pz);u.wet=(u.wet||0)+((d<pr*.8?1:0)-(u.wet||0))*Math.min(1,dt*1.2);if(u.wet>.01){const h=H(p.x,p.z);p.y=h+(py-.55-h)*u.wet}}}})
 }
 
 // Gharials: one basks on the sandy bank, lying flat with its long thin jaws slowly gaping open, as crocodilians do to shed

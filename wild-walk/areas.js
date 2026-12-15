@@ -833,18 +833,25 @@ function tapir(x,y,z,a){
  for(const [lx,lz] of [[-.2,.4],[.2,.4],[-.2,-.45],[.2,-.45]])L(g,k,[lx,.4,lz],[lx,0,lz],.08)
 }
 function pond(cx,cz,r,col){let y=H(cx,cz);for(let k=0;k<8;k++)y=Math.max(y,H(cx+Math.cos(k*.785)*r*.8,cz+Math.sin(k*.785)*r*.6));y+=.05;const sh=new T.Shape();for(let k=0;k<12;k++){const a=k/12*6.283,q=r*(1+((k*7)%3-1)*.12),X=cx+Math.cos(a)*q,Z=cz+Math.sin(a)*q*.75;k?sh.lineTo(X,-Z):sh.moveTo(X,-Z)}
- const pg=new T.ShapeGeometry(sh);pg.rotateX(-Math.PI/2);pg.translate(0,y,0);add(scene,pg,col,0,0,0,1,1,1);pond.y=y;return y}
+ const pg=new T.ShapeGeometry(sh);pg.rotateX(-Math.PI/2);pg.translate(0,y,0);add(scene,pg,col,0,0,0,1,1,1);pond.y=y
+ // a muddy bank from the rim down to the ground, so on a slope the pool doesn't float
+ const v=[];for(let k=0;k<12;k++){const e=[k,(k+1)%12].map(j=>{const a=j/12*6.283,q=r*(1+((j*7)%3-1)*.12)*1.02,X=cx+Math.cos(a)*q,Z=cz+Math.sin(a)*q*.75;return [X,Z,H(X,Z)-.15]})
+   if(Math.max(y-e[0][2],y-e[1][2])<.25)continue;const [[x0,z0,h0],[x1,z1,h1]]=e;v.push(x0,y,z0,x1,y,z1,x1,h1,z1,x0,y,z0,x1,h1,z1,x0,h0,z0,x0,y,z0,x1,h1,z1,x1,y,z1,x0,y,z0,x0,h0,z0,x1,h1,z1)}
+ if(v.length){const bg=new T.BufferGeometry();bg.setAttribute('position',new T.Float32BufferAttribute(v,3));bg.computeVertexNormals();add(scene,bg,'#6b5a42',0,0,0,1,1,1)}
+ return y}
 function tigerTrailNeighbours(){
  for(const [p,cat] of [[TAPIR_YARD,false],[FISHING_CAT_YARD,true]]){
    const dense=[p[0]];for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],n=Math.ceil(Math.hypot(u-x,v-z)/4);for(let k=1;k<=n;k++)dense.push([x+(u-x)*k/n,z+(v-z)*k/n])}
    catYard(dense);const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
    const free=(x,z,d)=>inside(x,z,p)&&nearest(x,z).d>d,rp=()=>[x0+R()*(x1-x0),z0+R()*(z1-z0)]
-   const [px,pz]=cat?[80,341]:[44,370];pond(px,pz,cat?3:4,cat?'#4f7f86':'#6b6a4e')
+   const pr=cat?3:4,flat=([cx,cz])=>{let lo=1e9,hi=-1e9;for(let k=0;k<12;k++){const x=cx+Math.cos(k*.52)*pr,z=cz+Math.sin(k*.52)*pr*.75;if(!free(x,z,1.5))return 1e9;const h=H(x,z);lo=Math.min(lo,h);hi=Math.max(hi,h)}return hi-lo}
+   const o0=cat?[80,341]:[44,370];let best=o0,bs=flat(o0);for(let dx=-10;dx<=10;dx++)for(let dz=-10;dz<=10;dz++){const q=[o0[0]+dx,o0[1]+dz],f=flat(q);if(f<bs-.05){bs=f;best=q}}
+   const [px,pz]=best;pond(px,pz,pr,cat?'#4f7f86':'#6b6a4e')
    for(let i=0;i<70;i++){const [x,z]=rp();if(!free(x,z,4)||Math.hypot(x-px,z-pz)<4.5)continue;const y=H(x,z)
      if(!cat&&i%4===0){const h=4+R()*3;L(scene,'#7a6a52',[x,y,z],[x,y+h,z],.14);for(let k=0;k<7;k++){const an=k*.9+R(),l=1.8+R()*.6;L(scene,pick(['#3f7d3a','#4b8a3f']),[x,y+h,z],[x+Math.cos(an)*l,y+h-.6,z+Math.sin(an)*l],.1,cone)}}
      else for(let k=0;k<4;k++){const an=R()*6.3;L(scene,pick(cat?['#7e9a4a','#8aa055']:['#2f6b34','#3f7f3a']),[x,y,z],[x+Math.cos(an)*.4,y+.8+R()*.6,z+Math.sin(an)*.4],.05,cone)}}
    if(cat){L(scene,'#6b513a',[px-3.5,pond.y+.2,pz-.5],[px+3.5,pond.y+.4,pz+.5],.22);fishingCat(p,px,pz,3,pond.y||H(px,pz))}
-   else{const st=[];for(let i=0,n=0;i<300&&n<2;i++){const [x,z]=rp();if(!free(x,z,4)||nearest(x,z).d>9)continue;n++;st.push([x,z])}tapirs(p,st,[px,pz,4])}
+   else{const st=[];for(let i=0,n=0;i<300&&n<2;i++){const [x,z]=rp();if(!free(x,z,4)||nearest(x,z).d>9)continue;n++;st.push([x,z])}tapirs(p,st,[px,pz,4,pond.y])}
  }
 }
 AREA_HOOKS.push([60,360,tigerTrailNeighbours])

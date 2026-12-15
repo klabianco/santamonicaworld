@@ -5974,6 +5974,8 @@ const CHARLY = [{ s: 276.2, t0: 3144.4, ht: 6.3, c: 0xe4ddcc, roof: 0xa9a49a, na
 /* North of Windward on Ocean Front Walk, from Commons photos (June 2025): Big Daddy's Food Corner, a teal arcade of tall round arches on white
    columns with curly capitals, its name on the corner with a white dove, menus out front; and The Sidewalk Cafe & Bar's glassed-in patio out
    on the walk under a long pink-red sign, the cream building above. (Left out: the beer and soda ads painted up high.) See buildBigDaddy. */
+/* (buildOFWVendors: the vendors' pop-up canopies and umbrellas along the beach side of Ocean Front Walk, thickest near Windward, with
+   tables of goods and boards for henna, tarot, caricatures; from Commons photos 2012-2025. Which spots they take is made up: it changes daily.) */
 const BIGDADDY = [{ s: 268.0, t0: 3202.6, ht: 7.0, c: 0x5fc3cf, roof: 0xa9a49a, name: "Big Daddy's" }, { s: 272.4, t0: 3177.2, ht: 9.4, c: 0xebe5d6, roof: 0xa9a49a, name: 'The Sidewalk Cafe' }];
 // buildBino moved to lazy ES module: ./places/sm_stage2.js
 /* The Ballerina Clown (Jonathan Borofsky, 1989) on the Renaissance Building at Main St and Rose Ave, Venice, from Commons photos (Carol
@@ -9560,7 +9562,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   deferSM2((M, cg) => { M.buildFire1(cg, P3); M.buildHistMuseum(cg, P3); M.buildPostOffice(cg, P3); M.buildRapp(cg, P3); M.buildCharmont(cg, P3); M.buildWil301(cg, P3); M.buildSovereign(cg, P3); M.buildColoradoCourt(cg, P3); M.buildHuntley(cg, P3); M.buildBarnum(cg, P3); M.buildWilGlass(cg, P3); M.buildAnimalShelter(cg, P3); });
   deferSM2((M, cg) => { M.buildGold(cg, P3); M.buildNBeach(cg, P3); M.buildShores(cg, P3); });
   deferSM2((M, cg) => { M.buildWindward(cg, P3); M.buildKinneyCircle(cg, P3); M.buildAbbotHabit(cg, P3); M.buildVeniceLib(cg, P3); M.buildVeraDavis(cg, P3); M.buildMishkon(cg, P3); }, 8, VENICE_TASKS);
-  deferSM2((M, cg) => { buildSkatepark(cg, P3); M.buildMBV(cg, P3); M.buildVPlay(cg, P3); M.buildBino(cg, P3); M.buildOFW505(cg, P3); M.buildVSuites(cg, P3); M.buildCadillac(cg, P3); M.buildOFWBeach(cg, P3); M.buildVBSuites(cg, P3); M.buildGoodSee(cg, P3); M.buildCharly(cg, P3); M.buildBigDaddy(cg, P3); M.buildClown(cg, P3); M.buildVHM(cg, P3); M.buildChagall(cg, P3); }, 8, VENICE_TASKS);
+  deferSM2((M, cg) => { buildSkatepark(cg, P3); M.buildMBV(cg, P3); M.buildVPlay(cg, P3); M.buildBino(cg, P3); M.buildOFW505(cg, P3); M.buildVSuites(cg, P3); M.buildCadillac(cg, P3); M.buildOFWBeach(cg, P3); M.buildVBSuites(cg, P3); M.buildGoodSee(cg, P3); M.buildCharly(cg, P3); M.buildBigDaddy(cg, P3); M.buildOFWVendors(cg, P3); M.buildClown(cg, P3); M.buildVHM(cg, P3); M.buildChagall(cg, P3); }, 8, VENICE_TASKS);
   deferSM2((M, cg) => { M.buildEdgemar(cg, P3); M.buildOPLib(cg, P3); M.buildMerle(cg, P3); M.buildHeritage(cg, P3); M.buildHoratio(cg, P3); M.buildXfer(cg, P3); M.buildParkhurst(cg, P3); M.buildMendota(cg, P3); M.buildOceanView(cg, P3); M.buildBigDeans(cg, P3); M.buildOFWRow(cg, P3); });
   deferSM2((M, cg) => M.buildLots(cg, P3, parkBatchedCar));
   deferSM2((M, cg) => { M.buildBeachHotels(cg, P3); M.buildOceanHotels(cg, P3); M.buildClockTower(cg, P3); M.buildPS6(cg, P3); M.buildGarages(cg, P3); M.buildSMBlvd(cg, P3); M.buildO1299(cg, P3); M.buildShore(cg, P3); });

@@ -597,7 +597,7 @@ function hippoLife(g,poly,lvl,lure){
      if(under<=0){splash=1;flick=1.2;up=45+Math.random()*60}}
    else{up-=dt;nextYawn-=dt
      if(up<=0&&yawn<=0){under=15+Math.random()*20;goal=spot()}
-     if(nextYawn<=0&&yawn<=0&&depth>top-.1){yawn=4;nextYawn=150+Math.random()*150}
+     if(nextYawn<=0&&yawn<=0&&depth>top-.1){yawn=4;nextYawn=150+Math.random()*150;stir(g.position.x,g.position.z,4)}
      if(Math.random()<dt/6)flick=.5}
    const spd=under>0||want?.6:.12
    if(goal){const dx=goal[0]-p.x,dz=goal[1]-p.z
@@ -915,7 +915,7 @@ function bearLife(pool){
 // rippling twist from head to rump for a second or two with spray flying off its coat. Guesses: the timing (about 4
 // twists a second), that it waits until it stops.
 function bearShake(g,t,dt,mode,sink){const u=g.userData,b=u.body,h=u.head
- if(sink>.4)u.soak=1;else if(u.soak&&sink<.05&&mode!=='walk'&&!u.shk){u.soak=0;u.shk=1.8
+ if(sink>.4)u.soak=1;else if(u.soak&&sink<.05&&mode!=='walk'&&!u.shk){u.soak=0;stir(g.position.x,g.position.z,3);u.shk=1.8
    if(!u.spray){const sp=u.spray=new T.Group();for(let i=0;i<10;i++){const m=new T.Mesh(new T.SphereGeometry(.07,5,3),splashMat);const an=i/10*6.3;m.userData.v=[Math.cos(an)*1.8,.6+Math.random()*.8,Math.sin(an)*1.4];sp.add(m)}g.add(sp)}u.spray.visible=true}
  if(!u.shk)return
  u.shk=Math.max(0,u.shk-dt);const k=u.shk,env=Math.min(1,(1.8-k)/.25,k/.3),w=Math.sin(t*25)
@@ -1035,7 +1035,7 @@ function cheetahs(f,run,poly){
    const hold={},c=actor(()=>catActor(X,Z,a0,'cheetah',.85),g=>{
      const ground=roamer(g,poly,{speed:.9,leg:.62,swing:.38,bob:.02,turn:1.4,space:2,pause:[20,60],extra:catLife()}),body=g.userData.body,legs=g.userData.legs,head=g.userData.head,tail=g.userData.tail
      let mode='ground',d=0,v=0,ph=0,pant=0
-     hold.run=d0=>{mode='run';d=d0;v=0}
+     hold.run=d0=>{mode='run';d=d0;v=0;stir(g.position.x,g.position.z,8)}
      return (a,t,dt)=>{
        if(mode==='ground'){ground(a,t,dt);return}
        const p=g.position
@@ -1774,7 +1774,8 @@ function visitorGroup(){const g=group(scene),n=1+Math.floor(Math.random()*3),P=[
  for(let i=0;i<n;i++){const kid=n>1&&i===n-1&&Math.random()<.6
    P.push(personPart(g,(i-(n-1)/2)*.62,kid?.6+Math.random()*.15:.95+Math.random()*.1,pick(shirts),pick(pants),pick(['#f1c9a5','#c68e63','#8d5a3b','#e8b48f']),pick(['#2a211b','#5a3b22','#c9a86a','#111'])))}
  g.userData.people=P;return g}
-// Big moments draw the crowd: when an elephant trumpets, a herd bolts, a gorilla drums or a lion roars, visitors within
+// Big moments draw the crowd: when an elephant trumpets, a herd bolts, a gorilla drums, a lion roars, a cheetah sprints,
+// a hippo yawns or a soaked bear shakes off, visitors within
 // about 30 m stop, turn to look and some point, for a few seconds. Guesses: the reach and how long they watch.
 const STIRS=[]
 function stir(x,z,d){const now=performance.now()/1000;for(let i=STIRS.length-1;i>=0;i--)if(STIRS[i].until<now)STIRS.splice(i,1);STIRS.push({x,z,until:now+d})}

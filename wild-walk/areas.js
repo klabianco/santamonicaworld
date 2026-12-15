@@ -961,7 +961,7 @@ function wildWoods(){
  const dense=[MEERKAT_YARD[0]];for(let j=1;j<MEERKAT_YARD.length;j++){const [x,z]=MEERKAT_YARD[j-1],[u,v]=MEERKAT_YARD[j],n=Math.ceil(Math.hypot(u-x,v-z)/4);for(let k=1;k<=n;k++)dense.push([x+(u-x)*k/n,z+(v-z)*k/n])}
  catYard(dense)
  const my=H(211.5,446.5);B(scene,'#c9ad7a',211.5,my,446.5,2.2,.55,1.8,round);B(scene,'#a39a88',213.3,my+.2,445.2,.6,.45,.5,round)
- meerkat(211.4,my+.5,446.4,2.6,true);meerkat(212.1,my+.42,447.1,.4,true);meerkat(210.3,my+.3,447.4,1.4,false);meerkat(220.5,H(220.5,449.8),449.8,3.6,true);meerkat(218.4,H(218.4,450.8),450.8,1,false)
+ meerkatMob([[211.4,446.4],[212.1,447.1],[210.3,447.4],[220.5,449.8],[218.4,450.8]],[211.5,my+.55,446.5])
 }
 AREA_HOOKS.push([262,456,wildWoods])
 

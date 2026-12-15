@@ -874,3 +874,54 @@ function macaqueTroop(plats,inH){
    }
  })
 }
+
+// The meerkat mob (Wild Woods): one sentry stands bolt upright on the rock mound, propped on its tail, head turning in quick
+// little jerks to scan, while the rest forage in short scurrying dashes, stop to dig with fast front paws, and now and then
+// pop up on their hind legs for a look. Sentries take turns. Every few minutes something overhead startles them and the
+// whole mob stands up together staring at the sky before going back to digging. Guesses: dash speed, turn lengths, and how
+// often the mob stands up.
+function meerkatActor(x,z,a){
+ const g=group(scene,x,H(x,z),z,a),c='#b89a6e',d='#6e5a40'
+ const body=g.userData.body=limb(g,0,.06,-.08,b=>B(b,c,0,0,.1,.06,.07,.18,round))
+ g.userData.head=limb(body,0,.02,.26,h=>{B(h,c,0,.02,.03,.045,.045,.06,round);B(h,d,0,.015,.09,.018,.018,.025,round);for(const k of [-1,1])B(h,d,k*.03,.035,.05,.012,.016,.012,round)})
+ const front=[-1,1].map(k=>limb(body,k*.035,-.02,.2,p=>L(p,d,[0,0,0],[0,-.06,0],.014)))
+ const back=[-1,1].map(k=>limb(g,k*.04,.06,-.06,p=>L(p,d,[0,0,0],[0,-.06,0],.016)))
+ g.userData.legs=[front[0],front[1],back[0],back[1]]
+ g.userData.tail=limb(g,0,.05,-.12,p=>L(p,d,[0,0,0],[0,-.02,-.22],.02,cone))
+ return g
+}
+function meerkatMob(starts,mound){
+ const mob={sentry:null,alarm:150+Math.random()*150,up:0},[mx,my,mz]=mound
+ const ground=(x,z)=>Math.hypot(x-mx,z-mz)<1.1?my:H(x,z)
+ starts.forEach(([x0,z0],i)=>{
+   const hold={}
+   const a=actor(()=>meerkatActor(x0,z0,Math.random()*6.3),g=>{
+     const body=g.userData.body,head=g.userData.head,[fl,fr,bl,br]=g.userData.legs,tail=g.userData.tail
+     let mode='pause',left=Math.random()*3,goal=null,look=0,lookT=0,upright=false,dig=false,duty=0
+     if(i===0){mob.sentry=hold;g.position.set(mx,my,mz);mode='sentry';duty=30+Math.random()*30}
+     const stand=(on,dt)=>{body.rotation.x+=((on?-1.45:0)-body.rotation.x)*Math.min(1,dt*10);tail.rotation.x+=((on?.5:0)-tail.rotation.x)*Math.min(1,dt*8)
+       if(on){fl.rotation.x=fr.rotation.x=1.2;bl.rotation.x=br.rotation.x=-.2}}
+     const jerkLook=(t,dt)=>{lookT-=dt;if(lookT<=0){look=(Math.random()-.5)*2.6;lookT=.4+Math.random()*1.1}head.rotation.y+=(look-head.rotation.y)*Math.min(1,dt*18);head.rotation.x=0}
+     return (aa,t,dt)=>{
+       const p=g.position;left-=dt
+       if(mob.up>0){stand(true,dt);head.rotation.x=-.5;head.rotation.y*=.9;return}
+       if(mode==='sentry'){duty-=dt;stand(true,dt);jerkLook(t,dt);if(duty<=0){mob.sentry=null;mode='pause';left=1}return}
+       if(mode==='toMound'){const dx=mx-p.x,dz=mz-p.z,d=Math.hypot(dx,dz);g.rotation.y=Math.atan2(dx,dz)
+         if(d<.1){mode='sentry';duty=30+Math.random()*40;return}
+         const v=Math.min(d,1*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=ground(p.x,p.z);stand(false,dt);const ph=t*22;fl.rotation.x=fr.rotation.x=.7*Math.sin(ph);bl.rotation.x=br.rotation.x=-.7*Math.sin(ph);return}
+       if(mode==='dash'){const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz)
+         g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*12)
+         if(d<.08){mode='pause';left=1+Math.random()*4;dig=Math.random()<.6;upright=!dig&&Math.random()<.5;return}
+         const v=Math.min(d,1.3*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=ground(p.x,p.z);stand(false,dt);head.rotation.x=.2
+         const ph=t*24;fl.rotation.x=fr.rotation.x=.8*Math.sin(ph);bl.rotation.x=br.rotation.x=-.8*Math.sin(ph);tail.rotation.x=.15;return}
+       if(upright){stand(true,dt);jerkLook(t,dt)}
+       else{stand(false,dt);if(dig){head.rotation.x=.5;fl.rotation.x=.6+.6*Math.sin(t*30);fr.rotation.x=.6-.6*Math.sin(t*30)}else{head.rotation.x=.1;jerkLook(t,dt);fl.rotation.x=fr.rotation.x=bl.rotation.x=br.rotation.x=0}}
+       if(left<=0){upright=false;dig=false
+         if(!mob.sentry&&Math.random()<.5){mob.sentry=hold;mode='toMound';return}
+         for(let k=0;k<12;k++){const an=Math.random()*6.3,r=.5+Math.random()*2.5,x=p.x+Math.cos(an)*r,z=p.z+Math.sin(an)*r;if(insideBy(x,z,MEERKAT_YARD,.5)){goal=[x,z];mode='dash';break}}
+         left=1}
+     }
+   })
+   if(i===0)a.brainLead=true,a.brain=(f=>(aa,t,dt)=>{mob.alarm-=dt;if(mob.alarm<=0){mob.up=3+Math.random()*3;mob.alarm=180+Math.random()*240}if(mob.up>0)mob.up-=dt;f(aa,t,dt)})(a.brain)
+ })
+}

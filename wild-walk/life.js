@@ -682,6 +682,40 @@ function bearActor(x,z,a,andean,sun){
  g.userData.legs=[front[0],front[1],back[0],back[1]]
  return g
 }
+// Panda Ridge: the two giant pandas that were statues. Like real pandas they spend most of the day eating: one sits back
+// on its haunches with hind legs stuck out in front, holds a bamboo stalk in a forepaw and brings it to its mouth again
+// and again, chewing. Between meals it ambles slowly, pigeon-toed and head low, to a new spot, or lies down on its belly
+// to rest. Guesses: the habitat (the OpenStreetMap outline round the stop), how long they eat and rest, two in one yard
+// (the real pair may be kept apart).
+function pandaActor(x,z,a){
+ const w='#efece4',k='#1c1b1d',g=group(scene,x,H(x,z),z,a);g.scale.setScalar(.85)
+ const body=g.userData.body=limb(g,0,.45,-.45,b=>{B(b,w,0,.15,.45,.4,.38,.66,round);B(b,k,0,.2,.78,.42,.4,.2,round);B(b,w,0,.3,1.02,.25,.23,.22,round)})
+ g.userData.head=limb(body,0,.3,1.22,h=>{B(h,w,0,.02,.05,.27,.25,.25,round);B(h,w,0,-.06,.24,.13,.1,.12,round);B(h,k,0,-.03,.35,.05,.04,.03,round)
+   for(const sx of [-1,1]){B(h,k,sx*.17,.23,-.02,.08,.08,.05,round);B(h,k,sx*.1,.07,.2,.06,.07,.04,round);B(h,'#f4f2ec',sx*.1,.08,.235,.018)}})
+ const bam=limb(g,0,0,0,q=>{L(q,'#7fa84a',[0,0,0],[0,.9,.1],.025);for(let i=0;i<3;i++)L(q,'#5f8f3a',[0,.5+i*.15,.06],[(i%2?.18:-.18),.62+i*.15,.12],.012)})
+ const front=[-1,1].map(sx=>limb(body,sx*.22,.05,.87,l=>{L(l,k,[0,0,0],[0,-.5,0],.12);B(l,k,0,-.49,.05,.13,.06,.17,round)}))
+ const back=[-1,1].map(sx=>limb(g,sx*.22,.5,-.42,l=>{L(l,k,[0,0,0],[0,-.5,0],.13);B(l,k,0,-.49,.05,.13,.06,.19,round)}))
+ g.remove(bam);front[0].add(bam);bam.position.set(0,-.5,.05);bam.rotation.x=-1.2;bam.visible=false;g.userData.bam=bam
+ g.userData.legs=[front[0],front[1],back[0],back[1]]
+ return g
+}
+function pandaLife(){
+ let sit=0,lie=0
+ return (g,t,dt,mode,a)=>{const u=g.userData,body=u.body,head=u.head,[fl,fr,bl,br]=u.legs,e=Math.min(1,dt*1.5)
+   sit+=((mode==='graze'?1:0)-sit)*e;lie+=((mode==='look'&&a.rest?1:0)-lie)*e
+   if(mode==='walk'){a.rest=Math.random()<.4;head.rotation.y=.12*Math.sin(t*2+a.seed)}
+   u.bam.visible=sit>.5
+   if(sit>.02){const bite=Math.max(0,Math.sin(t*.9+a.seed)),chew=.05*Math.sin(t*9)
+     body.rotation.x=-1.05*sit;body.position.y=-.12*sit;bl.rotation.x=br.rotation.x=-1.3*sit
+     fl.rotation.x=(-.3-1.1*bite)*sit;fr.rotation.x=(.4-.5*bite)*sit;head.rotation.x=(.75-.35*bite+chew)*sit}
+   else if(lie>.02){body.position.y=-.32*lie;body.rotation.x=0;[fl,fr].forEach(l=>l.rotation.x=-1.4*lie);[bl,br].forEach(l=>l.rotation.x=1.4*lie);head.rotation.x=.35*lie}
+   else{body.rotation.x*=.9;body.position.y*=.9}
+ }
+}
+AREA_HOOKS.push([-135,284,()=>{const yard=data.edge[29],free=(x,z)=>insideBy(x,z,yard,2)&&nearest(x,z).d>3.5,xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1])
+ const spot=()=>{for(let i=0;i<50;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(free(x,z))return [x,z]}return null}
+ for(const [x,z,a] of [[-138,284,1.4],[-140,290,-.4]]){let st=[x,z];if(!free(x,z))st=spot()||st
+   roam(()=>pandaActor(st[0],st[1],a),yard,{speed:.45,leg:.45,swing:.35,bob:.03,gait:'pace',pause:[25,70],graze:.001,turn:.9,space:2.5,spot,extra:pandaLife()})}}])
 function bearRoam(andean){
  const pool=andean?null:[100,103]
  const yard=andean?ANDEAN_YARD:GRIZZLY_YARD

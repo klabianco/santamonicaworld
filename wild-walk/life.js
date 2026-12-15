@@ -634,7 +634,13 @@ function edgeSpots(poly,m){
 function bigCats(list,poly,o){for(const [x,z,a,kind,s] of list)if(inside(x,z,poly))roam(()=>catActor(x,z,a,kind,s),poly,{leg:.62,swing:.38,bob:.02,turn:1.4,space:2,spot:edgeSpots(poly,1.6),extra:catLife(),...o})}
 AREA_HOOKS.push([-200,172,()=>bigCats([[-198,175,2.2,'male',1.3],[-202.5,170,.9,'female',1.1],[-197,181.5,-2.4,'female',1.1]],LION_YARD,{speed:.9,pause:[40,120]})])
 AREA_HOOKS.push([-214,142,()=>bigCats([[-214,140,1.8,'jaguar',1]],JAGUAR_YARD,{speed:1,pause:[15,45]})])
-AREA_HOOKS.push([8,388,()=>bigCats([[14.5,383,-1.9,'tiger',1.35]],TIGER_YARD,{speed:1.1,pause:[15,45]})])
+// Tigers, unlike most cats, love water: now and then the Sumatran tiger pads down to the little pool by the glass, wades
+// in and lies down soaking with just its back and head above the water for a long spell, then climbs out. Guesses: how
+// often and how long it soaks.
+AREA_HOOKS.push([8,388,()=>{const pool=[4.6,392.6],edge=edgeSpots(TIGER_YARD,1.6),life=catLife()
+ bigCats([[14.5,383,-1.9,'tiger',1.35]],TIGER_YARD,{speed:1.1,pause:[15,45],spot:()=>Math.random()<.18?[pool[0]+(Math.random()-.5)*1.2,pool[1]+(Math.random()-.5)*.5]:edge(),
+   atGoal:at=>at&&Math.hypot(at[0]-pool[0],at[1]-pool[1])<1.2?40+Math.random()*50:0,
+   extra:(g,t,dt,mode,a)=>{life(g,t,dt,mode,a);const near=Math.hypot(g.position.x-pool[0],(g.position.z-pool[1])*1.6)<1.6?1:0;a.soak=(a.soak||0)+(near-(a.soak||0))*Math.min(1,dt*1.2);g.userData.body.position.y-=.05*a.soak}})}])
 
 // The Guided Bus Tour: the two double-decker tour buses now drive the zoo's service roads (OpenStreetMap) instead of
 // standing parked. Each rolls along at tour pace, about 9 km/h, slowing to pull up for a stop at an exhibit every so often

@@ -671,8 +671,8 @@ function busDriver(g,at,len,d0){
 // (bears walk with both legs on one side moving close together), long stops to dig and sniff at the ground or sit and look
 // about, and now and then one rears up on its hind legs to sniff the air, then drops back down. The grizzlies often wander
 // into their pool and wade in up to the shoulders. Guesses: speeds, how often they stand, how much time they spend in water.
-function bearActor(x,z,a,andean,sun){
- const c=andean||sun?'#1d1b19':'#6b4a2e',muz=sun?'#b8976a':andean?'#d8c9a0':'#8a6a48',s=sun?.55:andean?.75:1.15,g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s)
+function bearActor(x,z,a,andean,sun,polar){
+ const c=polar?'#ebe5d3':andean||sun?'#1d1b19':'#6b4a2e',muz=polar?'#e2dbc6':sun?'#b8976a':andean?'#d8c9a0':'#8a6a48',s=polar?1.25:sun?.55:andean?.75:1.15,g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s)
  const body=g.userData.body=limb(g,0,.45,-.45,b=>{B(b,c,0,.15,.45,.38,.38,.68,round);B(b,c,0,.33,.35,.34,.3,.3,round);if(!andean&&!sun)B(b,c,0,.42,.85,.3,.22,.28,round);if(sun)B(b,'#d9a84a',0,.2,1.06,.2,.1,.05,round);B(b,c,0,.27,1.07,.24,.22,.24,round)})
  g.userData.head=limb(body,0,.27,1.25,h=>{B(h,c,0,.02,.05,.24,.22,.24,round);B(h,muz,0,-.04,.25,.12,.1,.12,round);B(h,'#141210',0,-.02,.36,.05,.04,.03,round)
    if(andean)for(const sx of [-1,1])B(h,muz,sx*.12,.08,.17,.07,.05,.04,round)
@@ -716,6 +716,17 @@ AREA_HOOKS.push([-135,284,()=>{const yard=data.edge[29],free=(x,z)=>insideBy(x,z
  const spot=()=>{for(let i=0;i<50;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(free(x,z))return [x,z]}return null}
  for(const [x,z,a] of [[-138,284,1.4],[-140,290,-.4]]){let st=[x,z];if(!free(x,z))st=spot()||st
    roam(()=>pandaActor(st[0],st[1],a),yard,{speed:.45,leg:.45,swing:.35,bob:.03,gait:'pace',pause:[25,70],graze:.001,turn:.9,space:2.5,spot,extra:pandaLife()})}}])
+// Polar Bear Plunge: the polar bear that stood frozen on the rocks now walks the tundra shore beside the pool (one more
+// bear stays in the water): the long pigeon-toed shuffle with the head swinging low, sniffing about, now and then rising
+// on its hind legs to look around, and lying down to rest. Guesses: the land area (OSM habitat outline minus the pool),
+// its routes, rest times.
+AREA_HOOKS.push([-337,339,()=>{const yard=data.edge[0],[pool]=data.water[5],xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1])
+ const land=(x,z)=>insideBy(x,z,yard,1.5)&&![[0,0],[1.5,0],[-1.5,0],[0,1.5],[0,-1.5]].some(([u,v])=>inside(x+u,z+v,pool))&&nearest(x,z).d>3
+ let at=[-337.1,339.4]
+ const spot=()=>{for(let i=0;i<60;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(!land(x,z))continue
+   let ok=true;for(let k=1;k<10&&ok;k++){const f=k/10;ok=!inside(at[0]+(x-at[0])*f,at[1]+(z-at[1])*f,pool)};if(ok){at=[x,z];return at}}return null}
+ if(!land(...at)){const p=spot();if(p)at=p}
+ roam(()=>bearActor(at[0],at[1],1.2,false,false,true),yard,{speed:.8,leg:.6,swing:.4,bob:.03,gait:'pace',pause:[10,30],graze:.45,turn:1,space:2.5,spot,extra:bearLife(null)})}])
 function bearRoam(andean){
  const pool=andean?null:[100,103]
  const yard=andean?ANDEAN_YARD:GRIZZLY_YARD

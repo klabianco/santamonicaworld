@@ -945,8 +945,19 @@ function basecamp(){
  placard(scene,189.75,H(189.5,441)+3.2,441,7,1.2,'#2f5d3a',[['SPINELESS MARVELS',.52,.55,'#f4ecd2']],Math.PI/2)
  const wy=84.9
  L(scene,'#5a4430',[211,wy+.05,466],[215.5,wy+.15,468.5],.28);L(scene,'#5a4430',[216,wy+.05,471],[219.5,wy+.12,469.5],.24)
+ const pond=data.water[3][0]
  for(const [x,z,a] of [[212.2,466.8,.5],[214.2,467.9,.6],[217.2,470.4,2.6]]){const y=wy+.42
-   B(scene,'#4a5232',x,y,z,.36,.14,.44,round);B(scene,'#6f7a4a',x+Math.sin(a)*.27,y+.02,z+Math.cos(a)*.27,.1,.08,.12,round)}
+   actor(()=>{const g=group(scene,x,y,z,a);B(g,'#4a5232',0,0,0,.36,.14,.44,round);g.userData.head=limb(g,0,.02,.27,h=>B(h,'#6f7a4a',0,0,0,.1,.08,.12,round));return g},g=>{
+     let mode='bask',left=40+Math.random()*80,goal=null,stretch=0;const head=g.userData.head,p=g.position
+     return (A,t,dt)=>{left-=dt
+       if(mode==='bask'){head.position.z=.27+.06*Math.max(0,Math.sin(t*.3+A.seed));if(left<=0){mode='slide';left=1.6}return}
+       if(mode==='slide'){const f=dt/1.6;p.x+=Math.sin(g.rotation.y)*.5*f;p.z+=Math.cos(g.rotation.y)*.5*f;p.y+=(wy-.01-y)*f;g.rotation.x=.35*Math.sin(Math.PI*Math.max(0,left)/1.6);if(left<=0){mode='swim';left=15+Math.random()*20;g.rotation.x=0}return}
+       if(mode==='swim'||mode==='back'){if(!goal){for(let i=0;i<20;i++){const q=mode==='back'?[x+Math.sin(a+Math.PI)*.4,z+Math.cos(a+Math.PI)*.4]:[x+(Math.random()-.5)*5,z+(Math.random()-.5)*5];if(mode==='back'||inside(...q,pond)){goal=q;break}}if(!goal)goal=[p.x,p.z]}
+         const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz);g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*1.5);const v=Math.min(d,.18*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v
+         p.y=wy-.01+.01*Math.sin(t*2);if(d<.1){goal=null;if(mode==='back'){mode='climb';left=2.4}}if(mode==='swim'&&left<=0){mode='back';goal=null}return}
+       if(mode==='climb'){const f=Math.min(1,1-left/2.4);g.rotation.y+=wrapA(a-g.rotation.y)*Math.min(1,dt*3);p.x+=(x-p.x)*Math.min(1,dt*1.5);p.z+=(z-p.z)*Math.min(1,dt*1.5);p.y=wy-.01+(y-wy+.06)*f;g.rotation.x=-.4*Math.sin(Math.PI*f)
+         if(left<=0){p.set(x,y,z);g.rotation.set(0,a,0);mode='bask';left=60+Math.random()*120}}
+     }})}
  {const x=209.5,z=469.5,a=1.2,y=wy+.06,dx=Math.sin(a),dz=Math.cos(a)
   B(scene,'#3f4430',x,y,z,.26,.13,.75,round);B(scene,'#3f4430',x+dx*.75,y,z+dz*.75,.12,.09,.3,round);L(scene,'#3f4430',[x-dx*.6,y,z-dz*.6],[x-dx*1.4,y,z-dz*1.4],.1,cone)}
  for(let i=0;i<70;i++){const a=i*.09*6.3+R()*.3,r=1+R()*.6,x=215+Math.cos(a)*8.6*r,z=469+Math.sin(a)*7.4*r

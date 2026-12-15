@@ -143,3 +143,44 @@ function swimmer(g,poly,lvl,o={}){
  }
 }
 AREA_HOOKS.push([-341,338,()=>{const [poly,lvl]=data.water[5];actor(()=>polarSwimmer(-342,334,.4),g=>swimmer(g,poly,lvl))}])
+
+// Cape Fynbos, Africa Rocks: African penguins swimming in the pool (OpenStreetMap water outline). They "fly" fast with
+// beating flippers, glide underwater past the viewing glass, and porpoise: short leaps clean out of the water with a
+// splash ring at each end, as African penguins do at speed. Speeds, leap height and timing are guesses.
+function penguinSwimmer(x,z,a){
+ const g=group(scene,x,0,z,a)
+ B(g,'#1d1f22',0,.04,0,.16,.13,.34,round);B(g,'#f2f0ea',0,-.04,.02,.13,.08,.3,round)
+ B(g,'#1d1f22',0,.06,.32,.09,.09,.11,round);B(g,'#f2f0ea',0,.03,.36,.07,.05,.06,round);B(g,'#2a2a2a',0,.06,.43,.025,.025,.06,round)
+ B(g,'#d98a8a',0,.1,.38,.05,.02,.03,round);Q(g,'#1d1f22',0,.04,-.34,.08,.03,.1)
+ g.userData.legs=[-1,1].map(s=>limb(g,s*.15,.04,.08,p=>Q(p,'#1d1f22',s*.1,0,-.04,.2,.025,.09)))
+ const ring=new T.Mesh(new T.RingGeometry(.35,.5,20),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}))
+ ring.rotation.x=-Math.PI/2;g.add(ring);g.userData.ring=ring
+ return g
+}
+function porpoiser(g,poly,lvl){
+ const flips=g.userData.legs,ring=g.userData.ring
+ const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
+ const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,.8))return [x,z]}return null}
+ let goal=null,mode='surface',left=2+Math.random()*3,leap=0,splash=0,depth=-.06,splashAt=[0,0]
+ return (a,t,dt)=>{
+   const speed=mode==='leap'?2.6:mode==='under'?2:1.1
+   if(!goal)goal=spot()
+   if(goal){const dx=goal[0]-g.position.x,dz=goal[1]-g.position.z
+     if(Math.hypot(dx,dz)<.6)goal=null
+     else{const want=Math.atan2(dx,dz),off=Math.atan2(Math.sin(want-g.rotation.y),Math.cos(want-g.rotation.y))
+       g.rotation.y+=Math.max(-3*dt,Math.min(3*dt,off))
+       const v=speed*dt,nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
+       if(inside(nx,nz,poly)){g.position.x=nx;g.position.z=nz}else goal=null}}
+   left-=dt
+   if(mode!=='leap'&&left<=0){const r=Math.random();if(r<.35){mode='leap';leap=0;splash=1;splashAt=[g.position.x,g.position.z]}else{mode=r<.7?'under':'surface';left=2+Math.random()*4}}
+   if(mode==='leap'){leap+=dt/.55;const s=Math.min(1,leap);depth=.55*Math.sin(Math.PI*s)-.06;g.rotation.x=-1.1*Math.cos(Math.PI*s)
+     if(leap>=1){splash=1;leap=0;mode=Math.random()<.5?'leap':'under';left=1+Math.random()*3;if(mode==='leap')left=0}}
+   else{depth+=((mode==='under'?-.7:-.06)-depth)*Math.min(1,dt*3);g.rotation.x*=1-Math.min(1,dt*4)}
+   g.position.y=lvl+depth
+   const beat=mode==='surface'?4:9;flips.forEach((f,i)=>f.rotation.z=(i?1:-1)*.6*Math.sin(t*beat+a.seed))
+   splash=Math.max(0,splash-dt*1.4);ring.visible=splash>0&&mode!=='under';ring.position.y=lvl-g.position.y+.03
+   const s=1+(1-splash)*2.2;ring.scale.set(s,s,1);ring.material.opacity=splash*.6
+ }
+}
+AREA_HOOKS.push([-103,117,()=>{const [poly,lvl]=data.water[7]
+ for(const [x,z,a] of [[-104,112,.3],[-102,118,2],[-104,124,-1],[-101,115,1.2]])if(inside(x,z,poly))actor(()=>penguinSwimmer(x,z,a),g=>porpoiser(g,poly,lvl))}])

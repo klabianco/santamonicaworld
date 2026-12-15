@@ -22,7 +22,7 @@ function roamer(g,poly,o={}){
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
  const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,1))return [x,z]}return null}
  let goal=null,wait=Math.random()*5,mode='look',phase=0,hx=0,hy=0
- const lift=g.position.y-H(g.position.x,g.position.z)
+ const gy=o.ground||H,lift=o.ground?0:g.position.y-H(g.position.x,g.position.z)
  return (a,t,dt)=>{
    const e=Math.min(1,dt*3)
    if(wait>0){
@@ -38,7 +38,7 @@ function roamer(g,poly,o={}){
      g.rotation.y+=Math.max(-turn*dt,Math.min(turn*dt,off))
      const v=speed*dt*Math.max(.15,Math.cos(off)),nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
      if(!inside(nx,nz,poly)){goal=null;return}
-     phase+=v/stride*Math.PI*2;g.position.x=nx;g.position.z=nz;g.position.y=H(nx,nz)+lift+bob*Math.abs(Math.sin(phase))
+     phase+=v/stride*Math.PI*2;g.position.x=nx;g.position.z=nz;g.position.y=gy(nx,nz)+lift+bob*Math.abs(Math.sin(phase))
      legs.forEach((l,i)=>l.rotation.x=swing*Math.sin(phase+(legs.length===2||o.gait==='pace'?(i%2)*Math.PI:(i===0||i===3)?0:Math.PI)))
      hx=.07*Math.sin(phase*2);hy=0
    }
@@ -240,3 +240,30 @@ const GIRAFFE_YARD=[[-24.1,116.4],[-14.8,120.5],[-3.7,120.5],[5.8,116],[14.8,103
 function giraffeActor(x,z,a,s){const g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s);giraffeBody(g,x,true);return g}
 AREA_HOOKS.push([46,82,()=>{const o={speed:.9,stride:3.6,swing:.32,bob:.04,gait:'pace',pause:[4,12],turn:.8,extra:g=>g.userData.idle(lifeClock)}
  for(const [x,z,a,s] of [[45.6,81.3,2.4,1],[50,83.6,1.5,.86],[62,72,-1,.7]])if(inside(x,z,GIRAFFE_YARD))roam(()=>giraffeActor(x,z,a,s),GIRAFFE_YARD,o)}])
+
+// Flamingos: Caribbean flamingos wading in Flamingo Lagoon by the entrance (OpenStreetMap water "Flamingo Lagoon") and
+// in Urban Jungle's flamingo habitat (way 1481448818). They step slowly through the shallows, feed with the head down
+// and the bill in the water, rest on one leg, and now and then the whole flock does the group display flamingos are
+// known for: necks stretched straight up, heads flagging side to side. Guesses: flock sizes, depths, timing.
+const FLAMINGO_LAGOON=[[117.7,265.8],[113.8,260.4],[104.6,261],[96.1,261.5],[89.7,266],[92,273.9],[104.7,276.2],[113.5,272.9],[117.7,265.8]]
+const FLAMINGO_YARD=[[-19.9,106.6],[-24.1,116.4],[-26.3,115.4],[-36.5,111.7],[-41.4,106],[-38.4,98.1],[-36.2,93.4],[-35.2,92.3],[-30.7,96.2],[-26.1,102.5],[-21.2,106.4],[-19.9,106.6]]
+function flamingoActor(x,y,z,a){
+ const pink=pick(['#f2876f','#ef7d6a','#f59a7e']),g=group(scene,x,y,z,a)
+ B(g,pink,0,1,0,.17,.15,.3,round);B(g,'#e2675e',0,1.02,-.26,.1,.06,.12,round);B(g,'#1e1c1c',0,1.0,-.33,.08,.04,.07,round)
+ g.userData.legs=[-1,1].map(s=>limb(g,s*.05,.96,0,p=>{L(p,'#ec8f86',[0,0,0],[0,-.5,.03],.017);L(p,'#ec8f86',[0,-.5,.03],[0,-.96,0],.015);B(p,'#e07a72',0,-.95,.05,.04,.01,.06,round)}))
+ g.userData.head=limb(g,0,1.08,.22,p=>{L(p,pink,[0,0,0],[0,.25,.06],.034);L(p,pink,[0,.25,.06],[0,.42,-.03],.031);L(p,pink,[0,.42,-.03],[0,.55,.06],.029)
+   B(p,pink,0,.58,.1,.05,.05,.07,round);L(p,'#f2e6d8',[0,.58,.14],[0,.52,.24],.021);B(p,'#151313',0,.505,.255,.02,.02,.03,round)})
+ return g
+}
+function flamingoLife(g,t,dt,mode,a){
+ const legs=g.userData.legs,neck=g.userData.head,e=Math.min(1,dt*3)
+ if(mode==='look'){legs[1].rotation.x+=(2.1-legs[1].rotation.x)*e;neck.rotation.x+=(-.15-neck.rotation.x)*e}
+ if(Math.sin(t*.09)>.93){neck.rotation.x+=(-.35-neck.rotation.x)*e;neck.rotation.y=.9*Math.sin(t*5+a.seed*.3)}
+}
+function flock(poly,n,ground,cx,cz){
+ const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1])
+ for(let i=0,k=0;i<60&&k<n;i++){const x=Math.min(...xs)+R()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+R()*(Math.max(...zs)-Math.min(...zs));if(!insideBy(x,z,poly,1.2))continue;k++
+   roam(()=>flamingoActor(x,ground(x,z),z,R()*6.3),poly,{speed:.35,stride:.7,swing:.5,bob:.01,graze:2.5,pause:[3,12],turn:1.2,ground,extra:flamingoLife})}
+}
+AREA_HOOKS.push([104,268,()=>{const lvl=data.water[4][1];flock(FLAMINGO_LAGOON,10,(x,z)=>Math.max(H(x,z),lvl-.38))}])
+AREA_HOOKS.push([-30,104,()=>flock(FLAMINGO_YARD,8,H)])

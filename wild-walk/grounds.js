@@ -56,6 +56,7 @@ function waterAndFences(){
  for(let i=0;i<26;i++){
  let X=96+R()*15,Z=268+R()*4.8
  if(!inside(X,Z,p))continue
+ if(i>=12){R();R();continue}
  let g=group(scene,X,y+.17*Math.max(0,1-(Z-268)/1.35),Z,R()*6.28)
  let pink=pick(['#f58273','#ff9f89','#ffa996','#e97968']),leg='#c65f58'
  for(let side of [-1,1]){

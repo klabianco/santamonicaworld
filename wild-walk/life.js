@@ -557,6 +557,7 @@ function apeLife(male){
  let sit=0,eat=0,drum=0,nextDrum=90+Math.random()*180
  return (g,t,dt,mode,a)=>{
    const body=g.userData.body,[al,ar,ll,lr]=g.userData.legs,head=g.userData.head
+   if(g.userData.baby)babyPlay(g,t,dt,mode,a)
    if(g.userData.babyHead){const bh=g.userData.babyHead;bh.rotation.y=.7*Math.sin(t*.45+a.seed)+.3*Math.sin(t*1.3);bh.rotation.x=.2*Math.sin(t*.3)}
    nextDrum-=dt
    if(male&&mode!=='walk'&&nextDrum<=0&&drum<=0){drum=3.2;nextDrum=180+Math.random()*240}
@@ -574,9 +575,19 @@ function apeLife(male){
 // riding along as she knuckle-walks and staying on when she sits, its head turning to look about. Guess: which female
 // has the infant (the zoo's troop has had several babies).
 function babyOnBack(g){const c='#4a4446',face='#2c2829'
- limb(g.userData.body,0,1.72,-.12,q=>{q.rotation.x=.25;B(q,c,0,0,0,.2,.16,.28,round);B(q,'#e8e4da',0,.04,-.27,.05,.05,.05,round)
+ const root=g.userData.baby=limb(g.userData.body,0,1.72,-.12,q=>{B(q,c,0,0,0,.2,.16,.28,round);B(q,'#e8e4da',0,.04,-.27,.05,.05,.05,round)
    for(const sx of [-1,1]){L(q,c,[sx*.14,.02,.15],[sx*.36,-.12,.2],.06);L(q,c,[sx*.12,0,-.16],[sx*.3,-.14,-.12],.06)}})
- g.userData.babyHead=limb(g.userData.body,0,1.86,.18,h=>{B(h,c,0,0,0,.14,.14,.13,round);B(h,face,0,-.02,.1,.1,.09,.05,round)})}
+ root.rotation.x=.25;g.userData.babyHead=limb(root,0,.12,.3,h=>{B(h,c,0,0,0,.14,.14,.13,round);B(h,face,0,-.02,.1,.1,.09,.05,round)})}
+// Now and then, while its mother sits, the baby climbs down and plays on the ground beside her: tottering about on all
+// fours, rolling over, bouncing, never more than an arm's reach away, then climbs back onto her back before she moves on.
+// Guesses: how often and how long it plays.
+function babyPlay(g,t,dt,mode,a){const u=g.userData,r=u.baby;if(!r)return
+ u.bt=(u.bt??60+Math.random()*60)-dt;u.bf=u.bf||0
+ const want=mode==='walk'||u.bt>0?0:1;if(u.bt<-45)u.bt=90+Math.random()*120
+ u.bf+=(want-u.bf)*Math.min(1,dt*(want?.6:2.5));const f=u.bf,k=f*f*(3-2*f)
+ const px=.85+.25*Math.sin(t*.7),pz=.35+.3*Math.sin(t*.43),py=-.05+.08*Math.abs(Math.sin(t*3.1))*(Math.sin(t*.9)>.3?1:0)
+ r.position.set(px*k,1.72+(py-1.72)*k,-.12+(pz+.12)*k);r.rotation.x=.25+.5*k;r.rotation.z=k*(Math.sin(t*.5)>.85?Math.sin(t*4)*1.2:.15*Math.sin(t*2))
+ r.rotation.y=k*(.8*Math.sin(t*.3))}
 AREA_HOOKS.push([-50,315,()=>{const gorillaFood=scatterFeed(GORILLA_YARD);for(const [x,z,a,s,m] of [[-44,316,2.4,1.05,true],[-40.5,319,1.8,.82,false],[-58,312,1,.8,false],[-62,320,-.5,.84,false],[-48,322,2.8,.55,false]])
  if(inside(x,z,GORILLA_YARD))actor(()=>{const g=apeActor(x,z,a,s,m);if(x===-40.5)babyOnBack(g);return g},g=>{const def=()=>{for(let i=0;i<40;i++){const p=GORILLA_YARD,xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,p,1))return [x,z]}return null}
    return roamer(g,GORILLA_YARD,{speed:.6,leg:1,swing:.38,bob:.04,pause:[8,25],graze:.2,turn:.9,space:2,extra:apeLife(m),spot:gorillaFood.spot(g,def),atGoal:gorillaFood.atGoal,interrupt:gorillaFood.interrupt})})}])

@@ -652,7 +652,7 @@ function apeLife(male){
      body.rotation.x=-1.25*k;body.position.y=.15*k;ll.rotation.x=lr.rotation.x=1.2*k
      const beat=Math.sin(t*22);al.rotation.x=(-1.9+.35*beat)*k;ar.rotation.x=(-1.9-.35*beat)*k;head.rotation.x=.9*k;return}
    body.rotation.x=-.75*sit;body.position.y=-.1*sit
-   if(sit>.05){ll.rotation.x=lr.rotation.x=1.35*sit;ar.rotation.x=.5*sit
+   if(sit>.05){ll.rotation.x=lr.rotation.x=-1.2*sit;ar.rotation.x=.5*sit
      if(mode==='graze'){eat+=dt;const r=Math.max(0,Math.sin(eat*1.3));al.rotation.x=(.3-2.1*r)*sit}else al.rotation.x=.55*sit
      head.rotation.x=(mode==='graze'?.25:.6)*sit+head.rotation.x*(1-sit)}
  }
@@ -740,12 +740,12 @@ function catLife(){
    const body=g.userData.body,legs=g.userData.legs,head=g.userData.head,jaw=head.userData.jaw,tail=g.userData.tail
    if(mode==='rise'){a.rs=(a.rs||0)+dt;const k=a.rs,up=Math.min(1,k/.6),st=Math.max(0,Math.min(1,(k-.6)/.5,(2.8-k)/.5)),y=Math.max(0,Math.sin(Math.PI*Math.min(1,Math.max(0,(k-.9)/1.4))))
      lie=1-up;body.position.y=-.3*lie-.2*st;body.rotation.x=.32*st;legs.forEach((l,i)=>l.rotation.x=i<2?-1.45*lie-1*st:-1.35*lie+.15*st)
-     head.rotation.x=.25*st-.5*y;jaw.rotation.x=.8*y;tail.rotation.x=-.6*st;tail.rotation.y=0;return}
+     head.rotation.x=.25*st-.5*y;jaw.rotation.x=.8*y;tail.rotation.x=.15*st;tail.rotation.y=0;return}
    if(a.rs){a.rs=0;body.rotation.x=0}
    lie+=((mode==='walk'?0:1)-lie)*Math.min(1,dt*(mode==='walk'?3:.8))
    body.position.y=-.3*lie
    if(lie>.02){legs.forEach((l,i)=>l.rotation.x=l.rotation.x*(1-lie)+(i<2?-1.45:-1.35)*lie)
-     tail.rotation.y=(.4+.25*Math.sin(t*2.3+a.seed))*lie;tail.rotation.x=-.9*lie}
+     tail.rotation.y=(.4+.25*Math.sin(t*2.3+a.seed))*lie;tail.rotation.x=.1*lie}
    else{tail.rotation.y=.15*Math.sin(t*1.1+a.seed);tail.rotation.x=0}
    a.chx=(a.chx||0)+((mode==='walk'?.25:-.1)-(a.chx||0))*Math.min(1,dt*2);head.rotation.x=a.chx
    nextYawn-=dt
@@ -2037,7 +2037,7 @@ function plainsHerd(p,herd,free){
        if(free(nx,nz)){q.x=nx;q.z=nz}else hd+=dt*2.5
        ph+=dt*1.8*Math.min(1,cur/2+.3);const f=ph*Math.PI*2,k=Math.min(1,cur/3)
        ;[.3,.55,0,.3].forEach((o,i)=>u.legs[i].rotation.x=.6*k*Math.sin(f-o*Math.PI*2))
-       q.y=H(q.x,q.z)+.08*k*Math.abs(Math.sin(f));u.body.rotation.x=.06*k*Math.sin(f);u.head.rotation.x=-.2;u.tail.rotation.x=-.5
+       q.y=H(q.x,q.z)+.08*k*Math.abs(Math.sin(f));u.body.rotation.x=.06*k*Math.sin(f);u.head.rotation.x=-.2;u.tail.rotation.x=.5
        if(run<=0){u.body.rotation.x=0;cur=0;q.y=H(q.x,q.z)}}})
    if(kind==='zebra'&&k===0&&!foal){foal=true;actor(()=>{const g=hoofedActor(st[0]+1.5,st[1]+1,kind,Math.random()*6.3);g.scale.setScalar(.62);return g},g=>{const u=g.userData;let sw=0
      return follower(g,ac.g,{stride:1.05,speed:1.3,swing:.36,off:[1.4,-.3],extra:(g,t,dt,mode)=>{sw-=dt;if(sw<=0)sw=1.5+Math.random()*4;u.tail.rotation.z=sw<.8?.6*Math.sin(t*10):0

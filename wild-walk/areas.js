@@ -690,7 +690,7 @@ function africaKopje(){
    for(let k=0;k<2;k++){const a=R()*6.3,X=x+Math.cos(a)*(s+.4),Z=z+Math.sin(a)*(s+.4),Y=H(X,Z);for(let m=0;m<7;m++){const b=m*.9;L(scene,'#6f8a5a',[X,Y,Z],[X+Math.cos(b)*.45,Y+.45,Z+Math.sin(b)*.45],.05,cone)}}}
  tops.forEach(([x,y,z],k)=>k%2?hyrax(x,y-.05,z,R()*6.3):klipspringer(x,y-.05,z,R()*6.3))
  for(let i=0,n=0;i<80&&n<3;i++){const x=74+R()*32,z=-196+R()*18;if(!free(x,z,4.5))continue;n++;hyrax(x,H(x,z),z,R()*6.3)}
- for(let i=0,n=0;i<120&&n<3;i++){const x=80+R()*30,z=-165+R()*25;if(!free(x,z,4.5))continue;n++;groundHornbill(x,H(x,z),z,R()*6.3)}
+ groundHornbills((x,z)=>free(x,z,4.5))
 }
 AREA_HOOKS.push([90,-187,africaKopje])
 

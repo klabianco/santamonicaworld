@@ -1177,3 +1177,30 @@ function fossaLife(x,y,z,free){
    }
  })
 }
+
+// Southern ground hornbills: big black birds that stride slowly over the open ground on long legs, stopping to stab and
+// probe the soil with their heavy bills for insects. Now and then one stands tall, puffs out its red throat pouch and
+// booms (they call in deep booms that carry for kilometres). Guesses: group of 3, pace (about 0.5 m/s), how often they boom.
+function hornbillActor(x,z,a){
+ const g=group(scene,x,H(x,z),z,a),k='#1d1c1c'
+ const body=g.userData.body=limb(g,0,0,0,b=>B(b,k,0,.6,0,.18,.2,.3,round))
+ const head=g.userData.head=limb(body,0,.7,.18,h=>{L(h,k,[0,0,0],[0,.22,.1],.06);B(h,k,0,.25,.12,.08,.08,.09,round);L(h,'#2b2826',[0,.25,.18],[0,.16,.38],.03,cone)})
+ g.userData.pouch=limb(head,0,.16,.18,p=>B(p,'#c42a22',0,0,0,.05,.06,.05,round))
+ g.userData.legs=[-1,1].map(s=>limb(g,s*.07,.45,0,l=>L(l,k,[0,0,0],[0,-.45,.02],.025)))
+ return g
+}
+function groundHornbills(free){
+ const poly=[[80,-165],[110,-165],[110,-140],[80,-140],[80,-165]]
+ const spot=()=>{for(let i=0;i<40;i++){const x=80+Math.random()*30,z=-165+Math.random()*25;if(free(x,z))return [x,z]}return null}
+ for(let i=0;i<3;i++){const st=spot();if(!st)return
+   actor(()=>hornbillActor(st[0],st[1],Math.random()*6.3),g=>{
+     const u=g.userData;let boom=0,next=60+Math.random()*120
+     return roamer(g,poly,{speed:.5,leg:.45,swing:.45,bob:.02,turn:1.5,graze:.6,pause:[4,12],space:2,spot,extra:(g,t,dt,mode,a)=>{
+       next-=dt;if(mode!=='walk'&&next<=0){boom=4;next=90+Math.random()*180}
+       if(boom>0){boom-=dt;u.head.rotation.x=-.3;const s=1+1.4*Math.max(0,Math.sin((4-boom)*Math.PI*.75));u.pouch.scale.set(s,s,s);return}
+       u.pouch.scale.setScalar(1)
+       u.body.rotation.x+=((mode==='graze'?.4:0)-u.body.rotation.x)*Math.min(1,dt*3)
+       if(mode==='graze'){const s=Math.sin(t*2.3+a.seed);u.head.rotation.x=1.2+(s>.6?.35:0)}
+       else u.head.rotation.x=mode==='walk'?.15*Math.sin(t*4.5):0}})
+   })}
+}

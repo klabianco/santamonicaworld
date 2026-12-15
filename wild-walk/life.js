@@ -860,23 +860,25 @@ function pandaActor(x,z,a){
  g.userData.legs=[front[0],front[1],back[0],back[1]]
  return g
 }
+// Animals that sit or lie between walks get up before moving off (the roamer waits while the pose blends out).
+const downRise=g=>g.userData.down>.2?1.8:0
 function pandaLife(){
  let sit=0,lie=0
  return (g,t,dt,mode,a)=>{const u=g.userData,body=u.body,head=u.head,[fl,fr,bl,br]=u.legs,e=Math.min(1,dt*1.5)
    sit+=((mode==='graze'?1:0)-sit)*e;lie+=((mode==='look'&&a.rest?1:0)-lie)*e
    if(mode==='walk'){a.rest=Math.random()<.4;a.recl=Math.random()<.35;head.rotation.y=.12*Math.sin(t*2+a.seed)}
-   u.bam.visible=sit>.5
+   u.bam.visible=sit>.5;u.down=Math.max(sit,lie)
    if(sit>.02){const bite=Math.max(0,Math.sin(t*.9+a.seed)),chew=.05*Math.sin(t*9)
-     const r=a.recl?1:0;body.rotation.x=(-1.05-.95*r)*sit;body.position.y=(-.12-.2*r)*sit;bl.rotation.x=br.rotation.x=(-1.3-.2*r)*sit
+     const r=a.recl?1:0;body.rotation.x=(-1.05-.95*r)*sit;body.position.y=.45+(-.12-.2*r)*sit;bl.rotation.x=br.rotation.x=(-1.3-.2*r)*sit
      fl.rotation.x=(-.3-1.1*bite-.4*r)*sit;fr.rotation.x=(.4-.5*bite-.9*r)*sit;head.rotation.x=(.75-.35*bite+chew+.55*r)*sit}
-   else if(lie>.02){body.position.y=-.32*lie;body.rotation.x=0;[fl,fr].forEach(l=>l.rotation.x=-1.4*lie);[bl,br].forEach(l=>l.rotation.x=1.4*lie);head.rotation.x=.35*lie}
-   else{body.rotation.x*=.9;body.position.y*=.9}
+   else if(lie>.02){body.position.y=.45-.32*lie;body.rotation.x=0;[fl,fr].forEach(l=>l.rotation.x=-1.4*lie);[bl,br].forEach(l=>l.rotation.x=1.4*lie);head.rotation.x=.35*lie}
+   else{body.rotation.x*=.9;body.position.y=.45+(body.position.y-.45)*.9}
  }
 }
 AREA_HOOKS.push([-135,284,()=>{const yard=data.edge[29],free=(x,z)=>insideBy(x,z,yard,2)&&nearest(x,z).d>3.5,xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1])
  const spot=()=>{for(let i=0;i<50;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(free(x,z))return [x,z]}return null}
  for(const [x,z,a] of [[-138,284,1.4],[-140,290,-.4]]){let st=[x,z];if(!free(x,z))st=spot()||st
-   roam(()=>pandaActor(st[0],st[1],a),yard,{speed:.45,leg:.45,swing:.35,bob:.03,gait:'pace',pause:[25,70],graze:.001,turn:.9,space:2.5,spot,extra:pandaLife()})}}])
+   roam(()=>pandaActor(st[0],st[1],a),yard,{speed:.45,leg:.45,swing:.35,bob:.03,gait:'pace',pause:[25,70],graze:.001,turn:.9,space:2.5,spot,rise:downRise,extra:pandaLife()})}}])
 // Polar Bear Plunge: the polar bear that stood frozen on the rocks now walks the tundra shore beside the pool (one more
 // bear stays in the water): the long pigeon-toed shuffle with the head swinging low, sniffing about, now and then rising
 // on its hind legs to look around, and lying down to rest. Guesses: the land area (OSM habitat outline minus the pool),
@@ -917,8 +919,8 @@ function bearLife(pool){
    else if(mode==='graze'){head.rotation.x=.55+.1*Math.sin(t*5);fl.rotation.x=-.5*Math.max(0,Math.sin(t*3.2))}
    const inPool=pool&&Math.hypot(p.x-pool[0],(p.z-pool[1])/.7)<3.8?1:0
    sink+=(inPool*.55-sink)*Math.min(1,dt*1.5);const f=sink/.55;p.y=pool?(1-f)*H(p.x,p.z)+f*(H(pool[0],pool[1])+.08-.55*g.scale.x):H(p.x,p.z)
-   if(a.bl>0){const l=a.bl*a.bl*(3-2*a.bl),[,,bl,br]=g.userData.legs;body.position.y=-.32*l;fl.rotation.x=-1.4*l;fr.rotation.x=-1.4*l;bl.rotation.x=br.rotation.x=1.4*l;bl.position.y=br.position.y=.5-.34*l;head.rotation.x=.35*l+.03*Math.sin(t*.4)*l;head.rotation.y*=1-.05*l}
-   else if(body.position.y){body.position.y=0;g.userData.legs[2].position.y=g.userData.legs[3].position.y=.5}
+   if(a.bl>0){const l=a.bl*a.bl*(3-2*a.bl),[,,bl,br]=g.userData.legs;body.position.y=.45-.32*l;fl.rotation.x=-1.4*l;fr.rotation.x=-1.4*l;bl.rotation.x=br.rotation.x=1.4*l;bl.position.y=br.position.y=.5-.34*l;head.rotation.x=.35*l+.03*Math.sin(t*.4)*l;head.rotation.y*=1-.05*l}
+   else if(body.position.y!==.45){body.position.y=.45;g.userData.legs[2].position.y=g.userData.legs[3].position.y=.5}
    if(pool){bearFish(g,t,dt,mode,sink>.35&&k<.05);bearShake(g,t,dt,mode,sink)}
  }
 }
@@ -1206,9 +1208,9 @@ function sunBears(plat,inH){
          if(mode==='up'&&h>=top){mode='top';left=30+Math.random()*60;p.set(px,py,pz);body.rotation.x=0;g.rotation.y=Math.random()*6.3}
          if(mode==='down'&&h<=0){mode='ground';left=40+Math.random()*60;shared.on=false;body.rotation.x=0;p.y=base}
          return}
-       if(mode==='top'){body.position.y+=(-.18-body.position.y)*Math.min(1,dt*2);fl.rotation.x=-1.3;fr.rotation.x=-1.3;bl.rotation.x=-1.2;br.rotation.x=.4+.1*Math.sin(t*.8)
+       if(mode==='top'){body.position.y+=(.27-body.position.y)*Math.min(1,dt*2);fl.rotation.x=-1.3;fr.rotation.x=-1.3;bl.rotation.x=-1.2;br.rotation.x=.4+.1*Math.sin(t*.8)
          head.rotation.y=.8*Math.sin(t*.3+a.seed);head.rotation.x=.1
-         if(left<=0){body.position.y=0;mode='down';h=py-base-.1;g.rotation.y=Math.PI/2;p.set(pole[0],py-.2,pole[1])}}
+         if(left<=0){body.position.y=.45;mode='down';h=py-base-.1;g.rotation.y=Math.PI/2;p.set(pole[0],py-.2,pole[1])}}
      }
    })
  }

@@ -541,3 +541,43 @@ function busDriver(g,at,len,d0){
    p.set(x,H(x,z),z);g.rotation.x=-Math.atan2(H(fx,fz)-H(bx,bz),6)
  }
 }
+
+// The grizzly and Andean bear habitats: bears that move like bears. A heavy, rolling amble with the head low and swinging
+// (bears walk with both legs on one side moving close together), long stops to dig and sniff at the ground or sit and look
+// about, and now and then one rears up on its hind legs to sniff the air, then drops back down. The grizzlies often wander
+// into their pool and wade in up to the shoulders. Guesses: speeds, how often they stand, how much time they spend in water.
+function bearActor(x,z,a,andean){
+ const c=andean?'#1d1b19':'#6b4a2e',muz=andean?'#d8c9a0':'#8a6a48',s=andean?.75:1.15,g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s)
+ const body=g.userData.body=limb(g,0,.45,-.45,b=>{B(b,c,0,.15,.45,.38,.38,.68,round);B(b,c,0,.33,.35,.34,.3,.3,round);if(!andean)B(b,c,0,.42,.85,.3,.22,.28,round);B(b,c,0,.27,1.07,.24,.22,.24,round)})
+ g.userData.head=limb(body,0,.27,1.25,h=>{B(h,c,0,.02,.05,.24,.22,.24,round);B(h,muz,0,-.04,.25,.12,.1,.12,round);B(h,'#141210',0,-.02,.36,.05,.04,.03,round)
+   if(andean)for(const sx of [-1,1])B(h,muz,sx*.12,.08,.17,.07,.05,.04,round)
+   for(const sx of [-1,1]){B(h,c,sx*.16,.22,0,.07,.07,.05,round);B(h,'#141210',sx*.08,.08,.2,.025)}})
+ const front=[-1,1].map(sx=>limb(body,sx*.22,.05,.87,l=>{L(l,c,[0,0,0],[0,-.5,0],.12);B(l,c,0,-.49,.05,.13,.06,.18,round)}))
+ const back=[-1,1].map(sx=>limb(g,sx*.22,.5,-.42,l=>{L(l,c,[0,0,0],[0,-.5,0],.13);B(l,c,0,-.49,.05,.13,.06,.2,round)}))
+ g.userData.legs=[front[0],front[1],back[0],back[1]]
+ return g
+}
+function bearRoam(andean){
+ const pool=andean?null:[100,103]
+ const yard=andean?ANDEAN_YARD:GRIZZLY_YARD
+ const xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1])
+ const spot=()=>{if(pool&&Math.random()<.3)return [pool[0]+(Math.random()-.5)*4,pool[1]+(Math.random()-.5)*3]
+   for(let i=0;i<40;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,yard,1.5))return [x,z]}return null}
+ return {speed:andean?.7:.9,leg:.5,swing:.4,bob:.03,gait:'pace',pause:[6,20],graze:.45,turn:1,space:2.5,spot,extra:bearLife(pool)}
+}
+function bearLife(pool){
+ let rear=0,up=0,sink=0
+ return (g,t,dt,mode,a)=>{
+   const body=g.userData.body,[fl,fr]=g.userData.legs,head=g.userData.head,p=g.position
+   if(mode==='walk'){rear=0;head.rotation.y=.18*Math.sin(t*2.6+a.seed)}
+   else if(mode==='look'&&rear===0&&up<=0&&Math.random()<dt/12&&sink<.1)rear=3+Math.random()*3
+   if(rear>0){rear-=dt;if(rear<=0){rear=0;up=-1}}
+   up+=((rear>0?1:0)-Math.max(0,up))*Math.min(1,dt*2.5);if(up<0)up=Math.min(0,up+dt)
+   const k=Math.max(0,up);body.rotation.x=-1.2*k
+   fl.rotation.x=fl.rotation.x*(1-k)+1.1*k;fr.rotation.x=fr.rotation.x*(1-k)+.9*k
+   if(k>.05){head.rotation.x=.8*k-.25*Math.max(0,Math.sin(t*1.7));head.rotation.y=.5*Math.sin(t*.8+a.seed)}
+   else if(mode==='graze'){head.rotation.x=.55+.1*Math.sin(t*5);fl.rotation.x=-.5*Math.max(0,Math.sin(t*3.2))}
+   const inPool=pool&&Math.hypot(p.x-pool[0],(p.z-pool[1])/.7)<3.8?1:0
+   sink+=(inPool*.55-sink)*Math.min(1,dt*1.5);p.y=H(p.x,p.z)-sink*g.scale.x
+ }
+}

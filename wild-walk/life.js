@@ -451,9 +451,13 @@ function flamingoActor(x,y,z,a){
    B(p,pink,0,.58,.1,.05,.05,.07,round);L(p,'#f2e6d8',[0,.58,.14],[0,.52,.24],.021);B(p,'#151313',0,.505,.255,.02,.02,.03,round)})
  return g
 }
+// Resting on one leg, a flamingo often sleeps: neck laid back along its body and head tucked into its back feathers.
+// Guess: how often (about 2 rests in 5).
 function flamingoLife(g,t,dt,mode,a){
  const legs=g.userData.legs,neck=g.userData.head,e=Math.min(1,dt*3)
+ if(mode!==a.fm){a.fm=mode;a.slp=mode==='look'&&Math.random()<.4}
  if(mode==='look'){legs[1].rotation.x+=(2.1-legs[1].rotation.x)*e;neck.rotation.x+=(-.15-neck.rotation.x)*e}
+ a.sl=Math.max(0,Math.min(1,(a.sl||0)+(mode==='look'&&a.slp?dt/1.5:-dt/.8)));if(a.sl>0){const k=a.sl*a.sl*(3-2*a.sl);neck.rotation.x=-1.75*k;neck.rotation.y*=1-k*.1;if(mode==='look')return}
  if(Math.sin(t*.05)>.96){neck.rotation.x+=(-.35-neck.rotation.x)*e;neck.rotation.y=.9*Math.sin(t*5+a.seed*.3)}
 }
 // Flamingo group display: every few minutes the flock bunches up and "marches", the whole group walking together in a

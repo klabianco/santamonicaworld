@@ -838,28 +838,29 @@ function sunBears(plat,inH){
 // on all fours across the forest floor, heads turning, tails curving behind; now and then one bounds to a climbing frame,
 // goes up the trunk hand over hand much faster than the bears, sits on its platform to look about and groom, then climbs
 // down. One monkey per platform. Guesses: troop size (3), how often they climb, climb speed (about 1 m/s).
-function macaqueActor(x,z,a){
- const g=group(scene,x,H(x,z),z,a),k='#1d1b1a'
+function macaqueActor(x,z,a,k='#1d1b1a',face='#b9b4aa',tl=.42){
+ const g=group(scene,x,H(x,z),z,a)
  const body=g.userData.body=limb(g,0,.3,-.12,b=>B(b,k,0,.03,.15,.13,.15,.32,round))
- g.userData.head=limb(body,0,.1,.33,h=>{B(h,'#b9b4aa',0,0,0,.17,.17,.12,round);B(h,k,0,0,.07,.08,.08,.06,round)})
+ g.userData.head=limb(body,0,.1,.33,h=>{B(h,face,0,0,0,.17,.17,.12,round);B(h,k,0,0,.07,.08,.08,.06,round)})
  const front=[-1,1].map(s=>limb(body,s*.07,0,.26,p=>L(p,k,[0,0,0],[0,-.3,0],.03)))
  const back=[-1,1].map(s=>limb(g,s*.07,.3,-.12,p=>L(p,k,[0,0,0],[0,-.3,0],.032)))
  g.userData.legs=[front[0],front[1],back[0],back[1]]
- g.userData.tail=limb(body,0,.03,-.02,p=>{L(p,k,[0,0,0],[0,-.12,-.42],.018);B(p,'#3a3532',0,-.13,-.45,.05,.05,.07,round)})
+ g.userData.tail=limb(body,0,.03,-.02,p=>{L(p,k,[0,0,0],[0,-.12*tl/.42,-tl],.018);B(p,'#3a3532',0,-.13*tl/.42,-tl-.03,.05,.05,.07,round)})
  return g
 }
-function macaqueTroop(plats,inH){
- const poly=[[-57,144],[-21,144],[-21,166],[-57,166],[-57,144]],busy=new Set()
+function macaqueTroop(plats,inH,o={}){
+ const poly=o.poly||[[-57,144],[-21,144],[-21,166],[-57,166],[-57,144]],busy=new Set()
  const look=(g,t,dt,mode,a)=>{g.userData.tail.rotation.x=.25*Math.sin(t*1.3+a.seed);if(mode!=='walk')g.userData.head.rotation.y=.7*Math.sin(t*.6+a.seed)}
- const starts=[];for(let i=0;i<200&&starts.length<3;i++){const x=-56+Math.random()*34,z=145+Math.random()*20;if(inH(x,z))starts.push([x,z])}
- for(const [x,z] of starts)actor(()=>macaqueActor(x,z,Math.random()*6.3),g=>{
-   const ground=roamer(g,poly,{speed:.7,leg:.3,swing:.5,bob:.02,turn:2.5,pause:[3,9],space:.8,extra:look})
+ const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),z0=Math.min(...zs),dx0=Math.max(...xs)-x0,dz0=Math.max(...zs)-z0
+ const starts=[];for(let i=0;i<300&&starts.length<(o.n||3);i++){const x=x0+Math.random()*dx0,z=z0+Math.random()*dz0;if(inH(x,z))starts.push([x,z])}
+ for(const [x,z] of starts)actor(()=>(o.build||macaqueActor)(x,z,Math.random()*6.3),g=>{
+   const ground=roamer(g,poly,{speed:.7,leg:.3,swing:.5,bob:.02,turn:2.5,pause:[3,9],space:.8,extra:look,spot:o.spot})
    const body=g.userData.body,head=g.userData.head,[fl,fr,bl,br]=g.userData.legs
    let mode='ground',left=10+Math.random()*30,h=0,pl=null,base=0
    return (a,t,dt)=>{
      const p=g.position;left-=dt
      if(mode==='ground'){ground(a,t,dt);if(left<=0){pl=plats.find(q=>!busy.has(q))||null;if(pl){busy.add(pl);mode='go'}else left=15}return}
-     const pole=[pl[3]-.18,pl[2]]
+     const pole=[pl[3]-.18,pl[4]??pl[2]]
      if(mode==='go'){const dx=pole[0]-p.x,dz=pole[1]-p.z,d=Math.hypot(dx,dz),off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-4*dt,Math.min(4*dt,off))
        if(d<.1){mode='up';h=0;base=H(...pole);g.rotation.y=Math.PI/2;return}
        const v=Math.min(d,1.6*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=H(p.x,p.z)
@@ -1125,4 +1126,14 @@ function fishingCat(poly,px,pz,r,py){
      if(mode==='rise'){body.position.y*=.9;body.rotation.x*=.9;head.rotation.x*=.9;u.legs.forEach(l=>l.rotation.x*=.9);if(left<=0){body.position.y=0;body.rotation.x=0;mode='roam';left=40+Math.random()*60}}
    }
  })
+}
+
+// Allen's swamp monkeys: a small olive-grey troop with long tails that walks the yard on all fours, climbs the tree trunks
+// to sit and groom on the branches, and often forages along the edge of the shallow pool, as these monkeys live in
+// swamp forest and wade and swim readily. Guesses: troop size, how often they climb or go to the water.
+function swampTroop(trees,pool,inH){
+ const plats=trees.map(([x,y,z])=>[x+.8,y+3.55,z+.3,x-.14,z])
+ const cx=pool.reduce((s,q)=>s+q[0],0)/pool.length,cz=pool.reduce((s,q)=>s+q[1],0)/pool.length
+ macaqueTroop(plats,inH,{poly:SWAMP_YARD,n:5,build:(x,z,a)=>macaqueActor(x,z,a,'#76735a','#a9a688',.62),
+   spot:()=>{if(Math.random()<.35){const an=Math.random()*6.3,r=1+Math.random()*2;return [cx+Math.cos(an)*r,cz+Math.sin(an)*r]}for(let i=0;i<40;i++){const x=-209+Math.random()*27,z=362+Math.random()*37;if(inH(x,z))return [x,z]}return null}})
 }

@@ -463,7 +463,7 @@ function swampMonkeys(){
  const trees=[[-203,377],[-190,377],[-201,393.5]]
  for(const [x,z] of trees){const y=H(x,z);L(scene,'#6d5a45',[x,y,z],[x,y+5,z],.2);L(scene,'#6d5a45',[x,y+3,z],[x+1.6,y+4.2,z+.6],.1);B(scene,'#4f7a3a',x,y+5.6,z,2.6,1.4,2.6,round)}
  for(let k=0;k<3;k++){const [x,z]=trees[k],[u,v]=trees[(k+1)%3];L(scene,'#b9a27a',[x,H(x,z)+3.6,z],[u,H(u,v)+3.6,v],.04)}
- for(const [x,z,dy,a] of [[-203,377,3,.6],[-189.6,377,3,2],[-198,380,0,1],[-193.5,393,0,-.6],[-187.5,386,0,2.8],[-204,384,0,.2]])swampMonkey(x,H(x,z)+dy,z,a)
+ swampTroop(trees.map(([x,z])=>[x,H(x,z),z]),pool,(x,z)=>insideBy(x,z,p,1)&&trees.every(([u,v])=>Math.hypot(x-u,z-v)>1))
 }
 
 // Parker Aviary (OpenStreetMap 1430020594; Wikipedia: a walk-through aviary of South American birds - Andean

@@ -694,8 +694,18 @@ function roarLife(){const life=catLife();let roar=0,next=60+Math.random()*120
    if(roar>0){roar-=dt;if(mode==='walk'){roar=0;return}const k=14-roar,head=g.userData.head,jaw=head.userData.jaw,body=g.userData.body
      const call=k<8?Math.max(0,Math.sin(k/2*Math.PI)):Math.max(0,Math.sin((k-8)*2.4*Math.PI))*.6,up=Math.min(1,k,roar)
      head.rotation.x=(-.35-.15*call)*up;jaw.rotation.x=1*call*up;body.scale.y=1+.04*call*up}else g.userData.body.scale.y=1}}
-function bigCats(list,poly,o){for(const [x,z,a,kind,s] of list)if(inside(x,z,poly))roam(()=>catActor(x,z,a,kind,s),poly,{leg:.62,swing:.38,bob:.02,turn:1.4,space:2,spot:edgeSpots(poly,1.6),...o,extra:o.roar&&kind==='male'?roarLife():o.extra||catLife()})}
-AREA_HOOKS.push([-200,172,()=>bigCats([[-198,175,2.2,'male',1.3],[-202.5,170,.9,'female',1.1],[-197,181.5,-2.4,'female',1.1]],LION_YARD,{speed:.9,pause:[40,120],roar:true})])
+function bigCats(list,poly,o){const out=[];for(const [x,z,a,kind,s] of list)if(inside(x,z,poly))out.push(roam(()=>catActor(x,z,a,kind,s),poly,{leg:.62,swing:.38,bob:.02,turn:1.4,space:2,spot:edgeSpots(poly,1.6),...o,extra:o.roar&&kind==='male'?roarLife():o.extra||catLife()}));return out}
+// Two lion cubs, a few months old, trail one lioness. When she settles, they play the way cubs do: chasing each other
+// round her in short scampering bursts, then standing beside her for a breather. Guesses: their age and size (about
+// a third of her length), how long they play.
+function lionCubs(mom){let mx=0,mz=0,still=0
+ for(const k of [0,1]){const st={},seed=k*Math.PI
+   actor(()=>catActor(mom.g.position.x+1+k,mom.g.position.z+1,0,'female',.42),g=>{const base=follower(g,mom.g,{stride:.45,speed:1.6,swing:.5,off:[k?1:-1,-1.2],state:st})
+     return (a,t,dt)=>{if(!k){const p=mom.g.position,d=Math.hypot(p.x-mx,p.z-mz);mx=p.x;mz=p.z;still=d<.01?still+dt:0}
+       const play=still>6&&Math.sin(t*.05+seed*.1)>-.3,ang=t*.9+seed,r=1.8+.5*Math.sin(t*.37)
+       st.off=play&&Math.sin(t*.6)>-.4?[Math.cos(ang)*r,Math.sin(ang)*r]:null
+       base(a,t,dt)}})}}
+AREA_HOOKS.push([-200,172,()=>{const pride=bigCats([[-198,175,2.2,'male',1.3],[-202.5,170,.9,'female',1.1],[-197,181.5,-2.4,'female',1.1]],LION_YARD,{speed:.9,pause:[40,120],roar:true});if(pride[1])lionCubs(pride[1])}])
 AREA_HOOKS.push([-214,142,()=>bigCats([[-214,140,1.8,'jaguar',1]],JAGUAR_YARD,{speed:1,pause:[15,45]})])
 // Tigers, unlike most cats, love water: now and then the Sumatran tiger pads down to the little pool by the glass, wades
 // in and lies down soaking with just its back and head above the water for a long spell, then climbs out. Guesses: how

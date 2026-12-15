@@ -17,6 +17,7 @@ function lifeTick(t,cam){
  const dt=Math.min(.1,t-(lifeClock||t));lifeClock=t
  lifeCam=cam
  if(!busesMade&&typeof BUS_ROADS!=='undefined'){busesMade=true;makeBuses()}
+ if(!visitorsMade&&segments.length){visitorsMade=true;const keep=tileActors;tileActors=null;makeVisitors();tileActors=keep}
  if(!skyMade){skyMade=true;const keep=tileActors;tileActors=null;makeSky();tileActors=keep}
  for(const a of ACTORS){const g=a.g,d=Math.hypot(g.position.x-cam.position.x,g.position.z-cam.position.z);g.visible=d<(a.far||120)&&!a.hidden;if(d<120||a.always)a.brain(a,t,dt)}
 }
@@ -1514,6 +1515,34 @@ for(const [x,z] of [[-36,58],[86,334],[-180,385],[16,456],[92,-170]])AREA_HOOKS.
 // Wild birds over the zoo: every so often a few American crows row across the sky in steady flapping flight, or a pair of
 // western gulls (the zoo is a few miles from the sea) glides over on stiff wings with an occasional flap, passing high
 // above wherever you are. Guesses: heights (18-35 m), speeds (crows ~10 m/s, gulls ~9 m/s), and how often they pass.
+// Zoo visitors: a few families and friends strolling the paths near you, one to three people walking side by side at
+// an easy 1.1-1.4 m/s with a normal walking stride, following the path round junctions, now and then stopping to turn and
+// look at a habitat for a while. Only a handful, kept near the player, so the frame rate holds. Guesses: how busy the zoo
+// is, group sizes, how long people stop.
+let visitorsMade=false
+function personPart(g,ox,s,shirt,pants,skin,hair){const p=limb(g,ox,0,0,q=>{q.scale.setScalar(s)
+   B(q,shirt,0,1.12,0,.2,.3,.13,round);B(q,skin,0,1.55,0,.11,.13,.11,round);B(q,hair,0,1.62,-.02,.115,.07,.115,round)
+   for(const sx of [-1,1])L(q,shirt,[sx*.2,1.32,0],[sx*.23,.92,.02],.05)})
+ p.userData.legs=[-1,1].map(sx=>limb(p,sx*.08,.85,0,l=>L(l,pants,[0,0,0],[0,-.85,0],.075)));return p}
+function visitorGroup(){const g=group(scene),n=1+Math.floor(Math.random()*3),P=[],shirts=['#d9534f','#f0c05a','#5b8bd0','#f4f1ea','#6aa36f','#2f3640','#e58bb5','#8e6bbf'],pants=['#2e3b55','#55504a','#c8b79a','#1e1e1e']
+ for(let i=0;i<n;i++){const kid=n>1&&i===n-1&&Math.random()<.6
+   P.push(personPart(g,(i-(n-1)/2)*.62,kid?.6+Math.random()*.15:.95+Math.random()*.1,pick(shirts),pick(pants),pick(['#f1c9a5','#c68e63','#8d5a3b','#e8b48f']),pick(['#2a211b','#5a3b22','#c9a86a','#111'])))}
+ g.userData.people=P;return g}
+function makeVisitors(){for(let k=0;k<7;k++){const a=actor(visitorGroup,g=>{let seg=null,t=0,dir=1,off=0,stop=0,turn=0,ph=0,v=1.2
+   const spawn=c=>{const c2=segments.filter(s=>s.width>=2.5&&!s.bridge&&s.l>4);for(let i=0;i<40;i++){const s=pick(c2),d=Math.hypot(s.x+s.a/2-c.x,s.z+s.b/2-c.z);if(d>12&&d<60){seg=s;t=Math.random();dir=Math.random()<.5?1:-1;off=(Math.random()-.5)*Math.max(0,s.width-1.6);v=1.1+Math.random()*.3;stop=0;return}}}
+   const next=()=>{const ex=seg.x+(dir>0?seg.a:0),ez=seg.z+(dir>0?seg.b:0),c=[]
+     for(const s of segments){if(s===seg||s.width<2||s.bridge)continue;if(Math.hypot(s.x-ex,s.z-ez)<.6)c.push([s,0,1]);else if(Math.hypot(s.x+s.a-ex,s.z+s.b-ez)<.6)c.push([s,1,-1])}
+     if(c.length){const [s,tt,d]=pick(c);seg=s;t=tt;dir=d;off=Math.max(-s.width/2+.8,Math.min(s.width/2-.8,off))}else dir=-dir}
+   return (a,T,dt)=>{const c=lifeCam.position
+     if(!seg||Math.hypot(g.position.x-c.x,g.position.z-c.z)>75){spawn(c);if(!seg)return}
+     const P=g.userData.people
+     if(stop>0){stop-=dt;for(const p of P)for(const l of p.userData.legs)l.rotation.x*=.9;g.rotation.y+=(turn-g.rotation.y)*Math.min(1,dt*2);return}
+     if(Math.random()<dt/40){stop=6+Math.random()*14;turn=g.rotation.y+(Math.random()<.5?1:-1)*Math.PI/2;return}
+     t+=dir*v*dt/seg.l;if(t>1||t<0){t=Math.max(0,Math.min(1,t));next()}
+     const ux=seg.a/seg.l*dir,uz=seg.b/seg.l*dir,x=seg.x+seg.a*t-uz*off,z=seg.z+seg.b*t+ux*off
+     g.position.set(x,seg.y0+(seg.y1-seg.y0)*t,z);g.rotation.y=Math.atan2(ux,uz)
+     ph+=v*dt/.75;P.forEach((p,i)=>{const sw=.42*Math.sin(ph*Math.PI*(p.scale.x<.8?1.25:1)+i);p.userData.legs[0].rotation.x=sw;p.userData.legs[1].rotation.x=-sw;p.position.y=.03*Math.abs(Math.cos(ph*Math.PI+i))})}})
+   a.always=true}}
 let skyMade=false
 function makeSky(){
  const bird=(g,gull)=>{const c=gull?'#e8e8e4':'#1a1a1c',w=gull?'#bfc3c6':'#1a1a1c',s=gull?1:.8,b=limb(g,0,0,0,b=>{B(b,c,0,0,0,.12*s,.12*s,.45*s,round);B(b,gull?'#e2b83a':'#1a1a1c',0,0,.28*s,.03,.03,.09)})

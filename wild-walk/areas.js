@@ -805,7 +805,7 @@ function northBears(){
      for(let k=0;k<3;k++){const a=k*2.1+R();L(scene,'#7a6a52',[x,y+h*.5+k*.5,z],[x+Math.cos(a)*1.8,y+h*.7+k*.5,z+Math.sin(a)*1.8],.09)}B(scene,'#4b7f3f',x,y+h+.4,z,2,1,2,round)}
    const food=andean?null:scatterFeed(p,{n:[4,6],colors:['#b9c3c6','#c0703a','#9a4a5a','#b9c3c6']})
    for(let i=0,n=0;i<300&&n<2;i++){const [x,z]=rp();if(!free(x,z,4.5)||nearest(x,z).d>9)continue;n++;const a=Math.atan2(70-x,150-z)+R()-.5
-     actor(()=>bearActor(x,z,a,andean),g=>{const o=bearRoam(andean);if(food){o.spot=food.spot(g,o.spot);o.atGoal=food.atGoal}return roamer(g,p,o)})}
+     actor(()=>bearActor(x,z,a,andean),g=>{const o=bearRoam(andean);if(food){o.spot=food.spot(g,o.spot);o.atGoal=food.atGoal;o.interrupt=food.interrupt}return roamer(g,p,o)})}
  }
 }
 AREA_HOOKS.push([62,140,northBears])

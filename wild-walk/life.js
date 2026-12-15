@@ -39,6 +39,7 @@ function roamer(g,poly,o={}){
      if(stomp&&mode==='stomp'&&legs[0])legs[0].rotation.x=-.9*Math.max(0,Math.sin(t*5))
      hx=mode==='graze'?graze:0;hy=mode==='look'?.7*Math.sin(t*.45+a.seed):0
    }else{
+     if(goal&&o.interrupt&&o.interrupt(g))goal=null
      if(!goal)goal=spot()
      if(!goal){wait=4;return}
      const dx=goal[0]-g.position.x,dz=goal[1]-g.position.z,dist=Math.hypot(dx,dz)
@@ -266,8 +267,11 @@ function follower(g,mom,o={}){
  }
 }
 AREA_HOOKS.push([-186,70,()=>{const yard=data.rails[0][1],eo={speed:1.1,leg:1.7,swing:.3,bob:.05,graze:.15,space:5,pause:[5,14],turn:.7,extra:elephantLife}
- const mom=roam(()=>elephantActor(-186,70,2.2,1),yard,eo)
- roam(()=>elephantActor(-178,82,-.8,1.05),yard,eo)
+ const hay=scatterFeed(yard,{n:[3,4],size:3,colors:['#c9b06a','#b89c58'],face:2.6})
+ const ele=(x,z,a,s)=>actor(()=>elephantActor(x,z,a,s),g=>{const def=()=>{for(let i=0;i<40;i++){const xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,yard,1))return [x,z]}return null}
+   return roamer(g,yard,{...eo,spot:hay.spot(g,def),atGoal:hay.atGoal,interrupt:hay.interrupt})})
+ const mom=ele(-186,70,2.2,1)
+ ele(-178,82,-.8,1.05)
  actor(()=>elephantActor(-184,69,2.2,.5),g=>follower(g,mom.g,{stride:1.3,speed:1.3,extra:elephantLife}))}])
 
 // Urban Jungle: giraffes walking their yard (OpenStreetMap way 1481448819 "Giraffe"), using the zoo's spotted giraffe
@@ -504,7 +508,7 @@ function apeLife(male){
 }
 AREA_HOOKS.push([-50,315,()=>{const gorillaFood=scatterFeed(GORILLA_YARD);for(const [x,z,a,s,m] of [[-44,316,2.4,1.05,true],[-40.5,319,1.8,.82,false],[-58,312,1,.8,false],[-62,320,-.5,.84,false],[-48,322,2.8,.55,false]])
  if(inside(x,z,GORILLA_YARD))actor(()=>apeActor(x,z,a,s,m),g=>{const def=()=>{for(let i=0;i<40;i++){const p=GORILLA_YARD,xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,p,1))return [x,z]}return null}
-   return roamer(g,GORILLA_YARD,{speed:.6,leg:1,swing:.38,bob:.04,pause:[8,25],graze:.2,turn:.9,space:2,extra:apeLife(m),spot:gorillaFood.spot(g,def),atGoal:gorillaFood.atGoal})})}])
+   return roamer(g,GORILLA_YARD,{speed:.6,leg:1,swing:.38,bob:.04,pause:[8,25],graze:.2,turn:.9,space:2,extra:apeLife(m),spot:gorillaFood.spot(g,def),atGoal:gorillaFood.atGoal,interrupt:gorillaFood.interrupt})})}])
 
 // The bonobo habitat: a troop of five bonobos (slimmer, smaller apes, here the ape model at bonobo size) that roam the
 // grass knuckle-walking and sitting to forage, and climb. Now and then one walks to a corner pole of the climbing frame,
@@ -794,22 +798,24 @@ function scatterFeed(poly,o={}){
  let best=null,bd=-1;for(const [x,z] of poly){const d=nearest(x,z).d;if(d>bd){bd=d;best=[x,z]}}
  const c=poly.slice(0,-1).reduce((r,q,_,A)=>[r[0]+q[0]/A.length,r[1]+q[1]/A.length],[0,0]),ox=best[0]-c[0],oz=best[1]-c[1],ol=Math.hypot(ox,oz)||1
  const stand=[best[0]+ox/ol*1.2,best[1]+oz/ol*1.2],door=[best[0]+ox/ol*9,best[1]+oz/ol*9]
- const geo=new T.SphereGeometry(.13,7,5),mats=(o.colors||['#6fa040','#c0703a','#e0c050','#8bbf5a']).map(c=>new T.MeshLambertMaterial({color:c}))
+ const geo=new T.SphereGeometry(.13*(o.size||1),7,5),mats=(o.colors||['#6fa040','#c0703a','#e0c050','#8bbf5a']).map(c=>new T.MeshLambertMaterial({color:c}))
  food.take=(at)=>{let b=null,bd=1e9;for(const f of food.pieces)if(f.landed&&!f.by){const d=Math.hypot(f.x-at[0],f.z-at[1]);if(d<bd){bd=d;b=f}}return b}
- food.spot=(g,fallback)=>()=>{for(const q of food.pieces)if(q.by===g&&!(q.eat>0))q.by=null;const f=food.take([g.position.x,g.position.z]);if(f){f.by=g;const k=.45*g.scale.x/Math.max(.1,Math.hypot(g.position.x-f.x,g.position.z-f.z));return [f.x+(g.position.x-f.x)*k,f.z+(g.position.z-f.z)*k]}return fallback()}
- food.atGoal=(at,g)=>{const f=at&&food.pieces.find(f=>f.by===g&&!(f.eat>0)&&Math.hypot(f.x-at[0],f.z-at[1])<1.2*g.scale.x);if(!f)return 0;f.eat=12+Math.random()*10;return f.eat}
+ food.spot=(g,fallback)=>()=>{for(const q of food.pieces)if(q.by===g&&!(q.eat>0))q.by=null;const f=food.take([g.position.x,g.position.z]);if(f){f.by=g;const k=(o.face||.45)*g.scale.x/Math.max(.1,Math.hypot(g.position.x-f.x,g.position.z-f.z));return [f.x+(g.position.x-f.x)*k,f.z+(g.position.z-f.z)*k]}return fallback()}
+ food.interrupt=g=>!food.pieces.some(f=>f.by===g)&&food.pieces.some(f=>f.landed&&!f.by)
+ food.atGoal=(at,g)=>{const f=at&&food.pieces.find(f=>f.by===g&&!(f.eat>0)&&Math.hypot(f.x-at[0],f.z-at[1])<((o.face||.45)+.8)*g.scale.x);if(!f)return 0;f.eat=12+Math.random()*10;f.t0=f.eat;return f.eat}
  actor(()=>keeperModel(door),g=>{
-   const arm=g.userData.arm,legs=g.userData.legs;let wait=40+Math.random()*40,mode='off',left=0,cnt=0,ph=0,fly=null
+   const arm=g.userData.arm,legs=g.userData.legs;let wait=40+Math.random()*40,mode='off',left=0,cnt=0,ph=0,fly=null,aimAt=null
    const walk=(tx,tz,dt)=>{const p=g.position,dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);g.rotation.y=Math.atan2(dx,dz);if(d<.1)return true
      const v=Math.min(d,1.2*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=H(p.x,p.z);ph+=v/.7*Math.PI;legs.forEach((l,i)=>l.rotation.x=.4*Math.sin(ph+i*Math.PI));arm.rotation.x=-.3*Math.sin(ph);return false}
    return (a,t,dt)=>{
      for(let i=food.pieces.length-1;i>=0;i--){const f=food.pieces[i]
-       if(f.eat>0&&f.by&&Math.hypot(f.by.position.x-f.x,f.by.position.z-f.z)<1.6*f.by.scale.x){f.eat-=dt;const k=Math.max(.05,f.eat/12);f.m.scale.setScalar(Math.min(1,k*1.5));if(f.eat<=0){f.m.removeFromParent();food.pieces.splice(i,1)}}
+       if(f.eat>0&&f.by&&Math.hypot(f.by.position.x-f.x,f.by.position.z-f.z)<((o.face||.45)+1.2)*f.by.scale.x){f.eat-=dt;const k=Math.max(.05,f.eat/f.t0);f.m.scale.setScalar(Math.min(1,k*1.5));if(f.eat<=0){f.m.removeFromParent();food.pieces.splice(i,1)}}
        else if(f.by&&!(f.eat>0)&&Math.random()<dt/40)f.by=null}
      if(mode==='off'){a.hidden=true;wait-=dt;if(wait<=0&&!food.pieces.length){mode='in';a.hidden=false;cnt=n[0]+Math.floor(Math.random()*(n[1]-n[0]+1))}return}
      if(mode==='in'){if(walk(...stand,dt)){mode='aim';left=1.2;legs.forEach(l=>l.rotation.x=0)}return}
-     if(mode==='aim'){left-=dt;g.rotation.y+=wrapA(Math.atan2(c[0]-g.position.x,c[1]-g.position.z)-g.rotation.y)*Math.min(1,dt*3);arm.rotation.x=-.5*Math.min(1,1.2-left)
-       if(left<=0){let tx=c[0],tz=c[1];for(let k=0;k<30;k++){const x=c[0]+(Math.random()-.5)*16,z=c[1]+(Math.random()-.5)*16;if(insideBy(x,z,poly,1.2)){tx=x;tz=z;break}}
+     if(mode==='aim'){if(!aimAt){aimAt=[c[0],c[1]];for(let k=0;k<60;k++){const r=3+Math.random()*(o.reach||11),q=Math.random()*6.3,x=stand[0]+Math.sin(q)*r,z=stand[1]+Math.cos(q)*r;if(insideBy(x,z,poly,1.2)){aimAt=[x,z];break}}}
+       left-=dt;g.rotation.y+=wrapA(Math.atan2(aimAt[0]-g.position.x,aimAt[1]-g.position.z)-g.rotation.y)*Math.min(1,dt*4);arm.rotation.x=-.5*Math.min(1,1.2-left)
+       if(left<=0){const [tx,tz]=aimAt;aimAt=null
          const m=new T.Mesh(geo,mats[cnt%mats.length]);scene.add(m);fly={m,u:0,from:[g.position.x,g.position.y+1.7,g.position.z],to:[tx,H(tx,tz)+.1,tz]};mode='throw'}return}
      if(mode==='throw'){const f=fly;f.u=Math.min(1,f.u+dt/1.2);arm.rotation.x=-.5-2.3*Math.min(1,f.u*4)+2.6*Math.max(0,f.u-.25)
        f.m.position.set(f.from[0]+(f.to[0]-f.from[0])*f.u,f.from[1]+(f.to[1]-f.from[1])*f.u+Math.sin(Math.PI*f.u)*3,f.from[2]+(f.to[2]-f.from[2])*f.u);f.m.rotation.x+=dt*8

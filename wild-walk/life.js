@@ -874,7 +874,7 @@ function koalaActor(x,y,z,a){
  g.userData.arms=[-1,1].map(s=>limb(body,s*.18,.3,.08,l=>L(l,fur,[0,0,0],[-s*.1,-.12,.22],.07)))
  g.userData.feet=[-1,1].map(s=>limb(body,s*.15,.02,.05,l=>L(l,fur,[0,0,0],[-s*.07,-.1,.22],.08)))
  if(!koalaJoeyMade){koalaJoeyMade=true
-   const jb=limb(body,.1,.34,-.2,j=>{B(j,fur,0,0,0,.14,.15,.12);for(const s of [-1,1])L(j,fur,[s*.1,.06,.05],[s*.16,-.02,.14],.04)})
+   const jb=limb(body,.22,.3,-.1,j=>{B(j,fur,0,0,0,.14,.15,.12);for(const s of [-1,1])L(j,fur,[s*.1,.06,.05],[s*.16,-.02,.14],.04)})
    g.userData.joey=limb(jb,.05,.2,.04,h=>{B(h,fur,0,0,0,.11,.1,.1);for(const s of [-1,1]){B(h,fur,s*.1,.07,-.01,.06,.06,.03);B(h,pale,s*.1,.07,.005,.04,.04,.02)}B(h,nose,0,-.02,.1,.03,.04,.03)})}
  return g
 }

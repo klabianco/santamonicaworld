@@ -21,7 +21,7 @@ function roamer(g,poly,o={}){
  const {speed=.6,pause=[2,7],swing=.45,bob=.03,graze=0,stomp=false,turn=1.6}=o,legs=g.userData.legs||[],head=g.userData.head
  const stride=o.leg?4*o.leg*g.scale.x*Math.sin(swing):o.stride||1.4,space=o.space||2*g.scale.x
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
- const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,1))return [x,z]}return null}
+ const spot=o.spot||(()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,1))return [x,z]}return null})
  let goal=null,wait=Math.random()*5,mode='look',phase=0,hx=0,hy=0,cur=0
  const gy=o.ground||H,lift=o.ground?0:g.position.y-H(g.position.x,g.position.z)
  const blocked=a=>{const p=g.position,fx=Math.sin(g.rotation.y),fz=Math.cos(g.rotation.y)
@@ -465,3 +465,47 @@ function climberApe(g,poly,frame){
 }
 AREA_HOOKS.push([-60,354,()=>{const fx=-66,fz=356.5,frame={x:fx,z:fz,y:H(fx,fz),poles:[[-2.5,-2],[2.5,-2],[2.5,2],[-2.5,2]]}
  for(const [x,z,a] of [[-56,358,1.2],[-52.5,356,-.8],[-71,352,3],[-60,360,2],[-73,350,.4]])if(inside(x,z,BONOBO_YARD))actor(()=>apeActor(x,z,a,.62,false),g=>climberApe(g,BONOBO_YARD,frame))}])
+
+// The big cats: Elephant Odyssey's lions and jaguar and the Sumatran tiger on Tiger Trail. They move as real cats do: an
+// unhurried walk with head low, patrolling along the edge of the habitat, then lying down for long spells, head up and
+// watching, the tail tip twitching. Lions rest most of the day, so they lie longest. Once in a while one gives a huge
+// yawn, head back and jaws wide. Guesses: walk speeds, rest lengths, how often they yawn, the patrol routes.
+function catActor(x,z,a,kind,s){
+ const tig=kind==='tiger',c=tig?'#df7b2a':kind==='jaguar'?'#d9a64a':'#c99a5a',cream='#efe0c4',dk='#2b2420',h=.62
+ const g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s)
+ const body=g.userData.body=limb(g,0,0,0,b=>{B(b,c,0,h,0,.3,.3,.75,round);B(b,cream,0,h-.08,0,.22,.18,.55,round)
+   if(kind==='male')B(b,'#7a4f2a',0,h+.2,.58,.36,.4,.3,round)
+   if(tig)for(let k=-3;k<=3;k++)B(b,dk,0,h+.06,k*.2,.31,.25,.04,round)
+   if(kind==='jaguar')for(let k=0;k<18;k++){const t=k/18;B(b,'#3b2a20',(Math.random()-.5)*.5,h+(Math.random()-.2)*.25,-.6+t*1.2,.06,.06,.06,round)}})
+ const head=g.userData.head=limb(body,0,h+.22,.72,hd=>{B(hd,c,0,0,0,.2,.19,.22,round);B(hd,cream,0,-.03,.16,.11,.07,.1,round);B(hd,dk,0,.02,.25,.04)
+   for(const e of [-1,1]){B(hd,c,e*.13,.15,-.02,.06,.06,.03,round);B(hd,dk,e*.08,.06,.19,.025)}
+   if(kind==='male')B(hd,'#7a4f2a',0,.02,-.1,.34,.36,.2,round)})
+ head.userData.jaw=limb(head,0,-.07,.08,j=>{B(j,cream,0,-.03,.1,.1,.05,.12,round);B(j,'#b05a5a',0,.01,.08,.07,.02,.09)})
+ g.userData.legs=[[-.17,.48],[.17,.48],[-.17,-.48],[.17,-.48]].map(([lx,lz])=>limb(body,lx,h,lz,l=>{L(l,c,[0,0,0],[0,-h,0],.08);B(l,cream,0,-h+.03,.04,.07,.05,.1,round)}))
+ g.userData.tail=limb(body,0,h,-.72,t=>{L(t,c,[0,0,0],[0,-.35,-.35],.04);L(t,tig?dk:c,[0,-.35,-.35],[0,-.4,-.75],.035);if(!tig)B(t,dk,0,-.4,-.76,.05,.05,.07,round)})
+ return g
+}
+function catLife(){
+ let lie=0,yawn=0,nextYawn=40+Math.random()*120
+ return (g,t,dt,mode,a)=>{
+   const body=g.userData.body,legs=g.userData.legs,head=g.userData.head,jaw=head.userData.jaw,tail=g.userData.tail
+   lie+=((mode==='walk'?0:1)-lie)*Math.min(1,dt*(mode==='walk'?3:.8))
+   body.position.y=-.3*lie
+   if(lie>.02){legs.forEach((l,i)=>l.rotation.x=l.rotation.x*(1-lie)+(i<2?-1.45:-1.35)*lie)
+     tail.rotation.y=(.4+.25*Math.sin(t*2.3+a.seed))*lie;tail.rotation.x=-.9*lie}
+   else{tail.rotation.y=.15*Math.sin(t*1.1+a.seed);tail.rotation.x=0}
+   head.rotation.x+=((mode==='walk'?.25:-.1)-head.rotation.x)*Math.min(1,dt*2)
+   nextYawn-=dt
+   if(lie>.9&&nextYawn<=0&&yawn<=0){yawn=3;nextYawn=90+Math.random()*180}
+   if(yawn>0){yawn-=dt;const k=Math.sin(Math.PI*(3-yawn)/3);head.rotation.x=-.6*k;jaw.rotation.x=.9*k}else jaw.rotation.x*=.9
+ }
+}
+function edgeSpots(poly,m){
+ return ()=>{for(let i=0;i<30;i++){const j=Math.floor(Math.random()*(poly.length-1)),[x,z]=poly[j],[u,v]=poly[j+1],f=Math.random(),X=x+(u-x)*f,Z=z+(v-z)*f
+   const c=poly.slice(0,-1).reduce((r,q,_,A)=>[r[0]+q[0]/A.length,r[1]+q[1]/A.length],[0,0]),d=Math.hypot(c[0]-X,c[1]-Z),px=X+(c[0]-X)/d*m,pz=Z+(c[1]-Z)/d*m
+   if(insideBy(px,pz,poly,.8))return [px,pz]}return null}
+}
+function bigCats(list,poly,o){for(const [x,z,a,kind,s] of list)if(inside(x,z,poly))roam(()=>catActor(x,z,a,kind,s),poly,{leg:.62,swing:.38,bob:.02,turn:1.4,space:2,spot:edgeSpots(poly,1.6),extra:catLife(),...o})}
+AREA_HOOKS.push([-200,172,()=>bigCats([[-198,175,2.2,'male',1.3],[-202.5,170,.9,'female',1.1],[-197,181.5,-2.4,'female',1.1]],LION_YARD,{speed:.9,pause:[40,120]})])
+AREA_HOOKS.push([-214,142,()=>bigCats([[-214,140,1.8,'jaguar',1]],JAGUAR_YARD,{speed:1,pause:[15,45]})])
+AREA_HOOKS.push([8,388,()=>bigCats([[14.5,383,-1.9,'tiger',1.35]],TIGER_YARD,{speed:1.1,pause:[15,45]})])

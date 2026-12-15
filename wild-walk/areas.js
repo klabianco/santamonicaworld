@@ -242,7 +242,6 @@ function tigerTrail(){
  B(scene,'#4f8c92',4.2,H(4.2,391.3)+.06,391.3,2.6,.04,1.5,round)
  // rock outcrops, one with a resting tiger
  for(const [x,z,s] of [[-30,391.5,1.6],[-14,390.5,2],[2,388,1.7],[14.5,383,2.2],[24,386,1.5],[28,389.5,1.3]]){const y=H(x,z);B(scene,rock[(x>0)+0],x,y+s*.3,z,s*1.3,s*.65,s,round);B(scene,rock[2],x+s*.6,y+s*.2,z+.4,s*.7,s*.45,s*.7,round)}
- { const x=14.5,z=383,y=H(x,z)+1.3,g=group(scene,0,y,0);animal(g,6,x,z,.92,-1.9) }
  // tall grass and bamboo clumps, a fallen log
  for(let i=0;i<70;i++){const x=-48+R()*82,z=374+R()*25;if(!inside(x,z,yard))continue;const y=H(x,z)
    if(R()<.3){for(let k=0;k<5;k++){const a=R()*6.3,r=R()*.5;L(scene,pick(['#7a9a3c','#8aa846','#6c8a35']),[x+Math.cos(a)*r,y,z+Math.sin(a)*r],[x+Math.cos(a)*r*1.6,y+3+R()*2.5,z+Math.sin(a)*r*1.6],.05)}}
@@ -534,12 +533,11 @@ function elephantOdysseyCats(){
  catYard(LION_YARD);catYard(JAGUAR_YARD)
  const rock=['#a8977c','#b9a88c','#978870']
  { const [x,z]=[-198,175],y=H(x,z);for(const [dx,dy,dz,s] of [[0,.6,0,3],[1.8,.4,1.4,2.2],[-1.6,.3,-1.2,2]])B(scene,rock[(dx>0)+0],x+dx,y+dy,z+dz,s,s*.45,s*.8,round)
-   bigCat(x+.2,y+1.95,z,2.2,'male',true);bigCat(-202.5,H(-202.5,170),170,.9,'female',true);bigCat(-197,H(-197,181.5),181.5,-2.4,'female',false)
    const tx=-204,tz=178,ty=H(tx,tz);L(scene,'#5b4636',[tx,ty,tz],[tx+.3,ty+4,tz],.25);B(scene,'#5e7a3a',tx+.3,ty+4.6,tz,4,.7,3.4,round) }
  { const [x,z]=[-214,140],y=H(x,z);for(const [dx,dy,dz,s] of [[0,.7,0,2.6],[1.4,1.4,.8,1.8],[-1.5,.4,1.6,1.9]])B(scene,rock[2],x+dx,y+dy,z+dz,s,s*.6,s,round)
    B(scene,'#4f8c92',-210.5,H(-210.5,146)+.06,146,2.6,.04,2,round)
    L(scene,'#6b5240',[-217,H(-217,147),147],[-213.5,H(-217,147)+4.2,145],.22)
-   bigCat(x+.3,y+1.85,z,1.8,'jaguar',true) }
+  }
 }
 
 // Areas that aren't tied to a mapped block: [x,z,build] - built with the 40 m tile that holds (x,z).

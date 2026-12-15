@@ -2061,6 +2061,8 @@ function stot(g,dt,free){const u=g.userData,p=g.position;if(u.st==null)return
 // together the same way (a three-beat canter, about 5 m/s) for a few seconds, slows and settles to graze again.
 // Guesses: how often, canter speed, how far they run.
 const dustStart=(at,g)=>{const u=g.userData;if(u.due!=null&&u.due<=0&&u.roll==null){u.roll=0;return 13.2}return 0}
+// The zebra foal nurses: every few minutes, when its mother stands still, it tucks in at her flank angled backwards,
+// head under her belly, butting at the udder with its tail swishing, for half a minute or so. Guesses: how often, how long.
 // Zebras groom each other: now and then a resting zebra walks up to a herd-mate and stands alongside it head to tail,
 // and the two nibble at each other's neck and withers for half a minute or so, as zebras do to keep their bond.
 // Guesses: how often, how long, how close they stand.
@@ -2107,7 +2109,16 @@ function plainsHerd(p,herd,free){
        ;[.3,.55,0,.3].forEach((o,i)=>u.legs[i].rotation.x=.6*k*Math.sin(f-o*Math.PI*2))
        q.y=H(q.x,q.z)+.08*k*Math.abs(Math.sin(f));u.body.rotation.x=.06*k*Math.sin(f);u.head.rotation.x=-.2;u.tail.rotation.x=.5
        if(run<=0){u.body.rotation.x=0;cur=0;q.y=H(q.x,q.z)}}})
-   if(kind==='zebra'&&k===0&&!foal){foal=true;actor(()=>{const g=hoofedActor(st[0]+1.5,st[1]+1,kind,Math.random()*6.3);g.scale.setScalar(.62);return g},g=>{const u=g.userData;let sw=0
-     return follower(g,ac.g,{stride:1.05,speed:1.3,swing:.36,off:[1.4,-.3],extra:(g,t,dt,mode)=>{sw-=dt;if(sw<=0)sw=1.5+Math.random()*4;u.tail.rotation.z=sw<.8?.6*Math.sin(t*10):0
-       u.head.rotation.x=mode==='walk'?0:.25+.15*Math.sin(t*.3);u.head.rotation.y=mode==='walk'?0:.5*Math.sin(t*.4)}})})}}
+   if(kind==='zebra'&&k===0&&!foal){foal=true;actor(()=>{const g=hoofedActor(st[0]+1.5,st[1]+1,kind,Math.random()*6.3);g.scale.setScalar(.62);return g},g=>{const u=g.userData,mom=ac.g,fs={},side=Math.random()<.5?1:-1;let sw=0,nn=60+Math.random()*120,ns=0,still=0,mx=0,mz=0
+     const base=follower(g,mom,{stride:1.05,speed:1.3,swing:.36,off:[1.4,-.3],state:fs,extra:(g,t,dt,mode)=>{sw-=dt;if(sw<=0)sw=1.5+Math.random()*4;u.tail.rotation.z=sw<.8||ns>0?.6*Math.sin(t*10):0
+       u.head.rotation.x=mode==='walk'?0:.25+.15*Math.sin(t*.3);u.head.rotation.y=mode==='walk'?0:.5*Math.sin(t*.4)}})
+     return (a,t,dt)=>{const m=mom.position,d=Math.hypot(m.x-mx,m.z-mz);mx=m.x;mz=m.z;still=d<.005?still+dt:0;nn-=dt
+       if(ns<=0&&nn<=0&&still>3&&!mom.userData.gr&&mom.userData.roll==null){ns=25+Math.random()*20;nn=180+Math.random()*240}
+       if(ns>0&&(still<.5||mom.userData.roll!=null)){ns=0;nn=Math.max(nn,60)}
+       if(ns>0)ns-=dt;fs.off=ns>0?[.44*side,-.12]:null;fs.face=ns>0?Math.atan2(-.8*side,-.6):0
+       base(a,t,dt)
+       if(ns>0){const ra=mom.rotation.y,tx=m.x+Math.cos(ra)*.44*side-Math.sin(ra)*.12,tz=m.z-Math.sin(ra)*.44*side-Math.cos(ra)*.12,q=g.position,dx=tx-q.x,dz=tz-q.z,dd=Math.hypot(dx,dz)
+         if(dd<.8){const k=Math.min(1,dt*1.5);q.x+=dx*k;q.z+=dz*k;q.y=H(q.x,q.z)
+           if(Math.abs(wrapA(ra+fs.face-g.rotation.y))<.4){const ux=m.x-Math.sin(ra)*.45,uz=m.z-Math.cos(ra)*.45,rel=Math.max(-.8,Math.min(.8,wrapA(Math.atan2(ux-q.x,uz-q.z)-g.rotation.y)))
+             u.head.rotation.y=rel;u.head.rotation.x=-.15+.06*Math.max(0,Math.sin(t*5))}}}}})}}
 }

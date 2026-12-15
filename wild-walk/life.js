@@ -358,7 +358,9 @@ function elephantLife(g,t,dt,mode,a){
    if(o.position.distanceTo(g.position)<4.5*g.scale.x&&Math.abs(relTo(o))<1){u.gt=0;u.gw=o;const w=o.userData;if(w.gt==null&&w.tp==null&&!w.dOn){w.gt=-.6;w.gw=g}break}}}
  if(u.gt!=null){u.gt+=dt;if(u.gt>4.5||mode==='walk'||D||u.tp!=null||!u.gw)u.gt=null}
  const G=u.gt==null||u.gt<0?0:Math.min(1,u.gt/.8,(4.5-u.gt)/.8),gr=G?Math.max(-1,Math.min(1,relTo(u.gw))):0
- tr.forEach((s,i)=>{const wx=D?D[i]:T>0?[-1.15,-.55,-.45,-.35,-.6][i]*T:G>0?[-.85,-.3,-.15,-.05,.15][i]*G:lift?[-1.1,-.3,-.2,-.1,0][i]:curl*[.1,.25,.45,.6,.7][i]+(mode==='walk'?.05*Math.sin(q*3-i):0),wz=D?0:G>0?gr*.22*G:sway*(1+i*.4)*Math.sin(1+i*.5)
+ const dc=!D&&!T&&!G&&mode!=='walk'&&inside(g.position.x,g.position.z,data.water[6][0])?(t+a.seed*3)%5.5:-1,W=dc<0?null:dc<2.6?[-.3,-.08,.05,.08,.12+.06*Math.sin(t*7)]:dc<3?null:[.15,.35,.6,.8,.9]
+ if(W&&u.head&&dc>=3)u.head.rotation.x+=(-.2-u.head.rotation.x)*e
+ tr.forEach((s,i)=>{const wx=D?D[i]:T>0?[-1.15,-.55,-.45,-.35,-.6][i]*T:G>0?[-.85,-.3,-.15,-.05,.15][i]*G:W?W[i]:dc>=0?s.rotation.x:lift?[-1.1,-.3,-.2,-.1,0][i]:curl*[.1,.25,.45,.6,.7][i]+(mode==='walk'?.05*Math.sin(q*3-i):0),wz=D||dc>=0?0:G>0?gr*.22*G:sway*(1+i*.4)*Math.sin(1+i*.5)
    s.rotation.x+=(wx-s.rotation.x)*(D?Math.min(1,dt*6):e);s.rotation.z+=(wz-s.rotation.z)*e})
  g.userData.ears.forEach((ear,i)=>ear.rotation.y=(i?-1:1)*((.15+.3*Math.max(0,Math.sin(q*1.4)))*(1-T)+1*T))
  if(T>0&&u.head){u.head.rotation.x=-.3*T;u.head.rotation.y*=1-T}
@@ -370,6 +372,8 @@ function elephantLife(g,t,dt,mode,a){
 // to keep off sun and insects. Guesses: how often (every couple of minutes while standing) and the toss timing.
 // Standing in the pool, the same move becomes a shower: the trunk sucks up water and sprays it back over the head and
 // back, which they do far more often in water. Elephants now wade in now and then. Guesses: how often they go in and shower.
+// Between showers an elephant in the pool drinks: trunk tip down in the water sucking up a trunkful, then the trunk curls
+// back under to pour it into the mouth with the head tipped up, sip after sip. Guesses: sip timing (about 5 s a sip).
 let dustMat=null
 function dustBath(g,t,dt,mode,a){
  const u=g.userData;if(u.dNext===undefined)u.dNext=40+Math.random()*120

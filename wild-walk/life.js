@@ -71,11 +71,11 @@ function camelActor(x,z,a){
 }
 function ibexActor(x,z,a,male){
  const c='#a88a62',g=group(scene,x,H(x,z),z,a)
- B(g,c,0,.7,0,.2,.22,.48,round);B(g,'#e8dcc6',0,.56,0,.15,.06,.38,round)
- g.userData.head=limb(g,0,.8,.38,p=>{L(p,c,[0,0,0],[0,.22,.12],.07);B(p,c,0,.24,.22,.08,.09,.16,round)
+ const body=g.userData.body=limb(g,0,0,0,b=>{B(b,c,0,.7,0,.2,.22,.48,round);B(b,'#e8dcc6',0,.56,0,.15,.06,.38,round)})
+ g.userData.head=limb(body,0,.8,.38,p=>{L(p,c,[0,0,0],[0,.22,.12],.07);B(p,c,0,.24,.22,.08,.09,.16,round)
    if(male){B(p,'#4a3a2a',0,.1,.3,.05,.12,.05,round);for(const s of [-1,1])for(let k=0;k<6;k++){const t=k/5;B(p,'#6a5a46',s*.05,.34+Math.sin(t*2.2)*.3,.12-t*.5,.035,.04,.04)}}
    else for(const s of [-1,1])L(p,'#6a5a46',[s*.04,.32,.17],[s*.05,.52,.07],.02)})
- g.userData.legs=legsOf(g,c,.6,.6,.04,[[-.13,.32],[.13,.32],[-.13,-.32],[.13,-.32]],'#3a3028')
+ g.userData.legs=legsOf(body,c,.6,.6,.04,[[-.13,.32],[.13,.32],[-.13,-.32],[.13,-.32]],'#3a3028')
  return g
 }
 function pigActor(x,z,a,c,band,crest){
@@ -1220,25 +1220,37 @@ function klipActor(x,y,z,a){
  g.userData.legs=[[-.05,.14],[.05,.14],[-.05,-.14],[.05,-.14]].map(([lx,lz])=>limb(body,lx,.45,lz,l=>L(l,c,[0,0,0],[0,-.45,0],.022)))
  return g
 }
-function klipspringers(tops){
+function klipspringers(tops,o={}){
  if(tops.length<2)return
- const taken=new Set()
- for(let i=0;i<Math.min(2,tops.length-1);i++){let at=tops[i];taken.add(at)
-   actor(()=>klipActor(at[0],at[1],at[2],Math.random()*6.3),g=>{
-     const u=g.userData,body=u.body;let left=20+Math.random()*40,jump=null,k=0,look=0
+ const taken=new Set(),build=o.build||klipActor,reach=o.reach||7
+ for(let i=0;i<Math.min(o.n||2,tops.length-1);i++){let at=tops[i];taken.add(at)
+   actor(()=>build(at[0],at[1],at[2],Math.random()*6.3,i),g=>{
+     const u=g.userData,body=u.body;let left=20+Math.random()*40,jump=null,k=0,look=0,plan=[],start=null,end=null
+     const J=(from,to)=>({walk:false,from,to,d:Math.hypot(to[0]-from[0],to[2]-from[2])})
+     const next=()=>{jump=plan.shift();k=jump.walk?0:-.5;g.rotation.y=Math.atan2(jump.to[0]-jump.from[0],jump.to[2]-jump.from[2])}
      return (a,t,dt)=>{
        const p=g.position
        if(!jump){left-=dt;look-=dt;if(look<=0){look=2+Math.random()*4;u.head.userData.aim=(Math.random()-.5)*2.4}
          u.head.rotation.y+=((u.head.userData.aim||0)-u.head.rotation.y)*Math.min(1,dt*3);u.head.rotation.x=.05*Math.sin(t*.7+a.seed)
-         if(left<=0){const opts=tops.filter(q=>!taken.has(q)&&Math.hypot(q[0]-at[0],q[2]-at[2])<7)
-           if(opts.length){const to=opts[Math.floor(Math.random()*opts.length)];taken.add(to);jump={from:at,to,d:Math.hypot(to[0]-at[0],to[2]-at[2])};k=-.5;g.rotation.y=Math.atan2(to[0]-at[0],to[2]-at[2]);u.head.rotation.y=0}
-           else left=20}return}
+         if(left<=0){const free=tops.filter(q=>!taken.has(q)),opts=free.filter(q=>Math.hypot(q[0]-at[0],q[2]-at[2])<reach)
+           const to=opts.length?opts[Math.floor(Math.random()*opts.length)]:o.walk&&free.length?free[Math.floor(Math.random()*free.length)]:null
+           if(!to){left=20;return}
+           taken.add(to);start=at;end=to;u.head.rotation.y=0
+           if(opts.length)plan=[J(at,to)]
+           else{const dx=to[0]-at[0],dz=to[2]-at[2],d=Math.hypot(dx,dz),ux=dx/d,uz=dz/d,r=o.walk
+             const g1=[at[0]+ux*r,0,at[2]+uz*r],g2=[to[0]-ux*r,0,to[2]-uz*r];g1[1]=H(g1[0],g1[2]);g2[1]=H(g2[0],g2[2])
+             plan=[J(at,g1),{walk:true,from:g1,to:g2,d:Math.hypot(g2[0]-g1[0],g2[2]-g1[2])},J(g2,to)]}
+           next()}return}
+       if(jump.walk){k+=dt*(o.walkSpeed||.8)/Math.max(.1,jump.d);const kk=Math.min(1,k),{from,to}=jump
+         p.set(from[0]+(to[0]-from[0])*kk,0,from[2]+(to[2]-from[2])*kk);p.y=H(p.x,p.z)
+         const ph=t*7;u.legs.forEach((l,j)=>l.rotation.x=.4*Math.sin(ph+((j===0||j===3)?0:Math.PI)))
+         if(k>=1){u.legs.forEach(l=>l.rotation.x=0);next()}return}
        k+=dt/(.35+jump.d*.08)
        if(k<0){body.position.y=-.06*Math.sin((k+.5)*2*Math.PI);u.legs.forEach(l=>l.rotation.x=0);return}
        const kk=Math.min(1,k),{from,to}=jump
        p.set(from[0]+(to[0]-from[0])*kk,from[1]+(to[1]-from[1])*kk+Math.sin(kk*Math.PI)*(.4+jump.d*.18),from[2]+(to[2]-from[2])*kk)
        body.rotation.x=-.3*Math.cos(kk*Math.PI);u.legs.forEach((l,i)=>l.rotation.x=Math.sin(kk*Math.PI)*(i<2?-.9:.9))
-       if(k>=1){body.rotation.x=0;u.legs.forEach(l=>l.rotation.x=0);taken.delete(from);at=to;jump=null;left=25+Math.random()*50}
+       if(k>=1){body.rotation.x=0;u.legs.forEach(l=>l.rotation.x=0);if(plan.length){next();return}taken.delete(start);at=end;jump=null;left=25+Math.random()*50}
      }
    })}
 }

@@ -826,7 +826,7 @@ function tigerTrailNeighbours(){
      if(!cat&&i%4===0){const h=4+R()*3;L(scene,'#7a6a52',[x,y,z],[x,y+h,z],.14);for(let k=0;k<7;k++){const an=k*.9+R(),l=1.8+R()*.6;L(scene,pick(['#3f7d3a','#4b8a3f']),[x,y+h,z],[x+Math.cos(an)*l,y+h-.6,z+Math.sin(an)*l],.1,cone)}}
      else for(let k=0;k<4;k++){const an=R()*6.3;L(scene,pick(cat?['#7e9a4a','#8aa055']:['#2f6b34','#3f7f3a']),[x,y,z],[x+Math.cos(an)*.4,y+.8+R()*.6,z+Math.sin(an)*.4],.05,cone)}}
    if(cat){L(scene,'#6b513a',[px-3.5,pond.y+.2,pz-.5],[px+3.5,pond.y+.4,pz+.5],.22);{const py=pond.y||H(px,pz);bigCat(px+.8,py+.7,pz+.1,1.6,'fishing',false)}}
-   else for(let i=0,n=0;i<300&&n<2;i++){const [x,z]=rp();if(!free(x,z,4)||nearest(x,z).d>9)continue;n++;tapir(x,H(x,z),z,R()*6.3)}
+   else{const st=[];for(let i=0,n=0;i<300&&n<2;i++){const [x,z]=rp();if(!free(x,z,4)||nearest(x,z).d>9)continue;n++;st.push([x,z])}tapirs(p,st,[px,pz,4])}
  }
 }
 AREA_HOOKS.push([60,360,tigerTrailNeighbours])
@@ -850,7 +850,7 @@ function okapiForest(){
  for(let i=0,n=0;i<120&&n<6;i++){const [x,z]=rp();if(!free(x,z,5)||Math.hypot(x+76,z-388)<4)continue;n++;const y=H(x,z),h=5+R()*3
    L(scene,'#6b5a46',[x,y,z],[x,y+h,z],.2);B(scene,pick(['#3f7d3a','#356f34','#4b8a3f']),x,y+h,z,2.6,1.4,2.6,round)}
  for(let i=0;i<60;i++){const [x,z]=rp();if(!free(x,z,4))continue;const y=H(x,z);for(let k=0;k<5;k++){const an=R()*6.3;B(scene,pick(['#2f6b34','#3f7f3a']),x+Math.cos(an)*.5,y+.4+R()*.4,z+Math.sin(an)*.5,.8,.06,.32,round).rotation.set(0,-an,.6)}}
- for(let i=0,n=0;i<300&&n<2;i++){const [x,z]=rp();if(!free(x,z,4.5)||nearest(x,z).d>9||Math.hypot(x+76,z-388)<3.5)continue;n++;okapi(x,H(x,z),z,R()*6.3)}
+ {const st=[];for(let i=0,n=0;i<300&&n<2;i++){const [x,z]=rp();if(!free(x,z,4.5)||nearest(x,z).d>9||Math.hypot(x+76,z-388)<3.5)continue;n++;st.push([x,z])}okapis(p,st)}
 }
 AREA_HOOKS.push([-72,392,okapiForest])
 

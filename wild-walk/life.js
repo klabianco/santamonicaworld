@@ -1021,3 +1021,33 @@ function baboonTroop(poly,free,seats,kinds,grd){
  seats.forEach((s,k)=>one(s[0],s[1],s[2],kinds[k],s))
  grd.forEach(([x,z,kind])=>one(x,H(x,z),z,kind,null))
 }
+
+// Okapi Forest and the Malayan tapirs (Tiger Trail). Okapis walk their forest yard with a long, careful stride, stop to
+// browse with neck stretched and ears turning, and look about. Tapirs amble head low, the short flexible snout wiggling as
+// they sniff, and spend a good share of their time wading in the pond, as tapirs love water. Guesses: speeds, how often
+// the tapirs go to the water.
+function okapiActor(x,z,a){
+ const g=group(scene,x,H(x,z),z,a),c='#3b2219',w='#ecebe4'
+ B(g,c,0,1.15,.1,.3,.32,.62,round);B(g,c,0,1.25,.4,.28,.3,.3,round)
+ for(let k=0;k<5;k++)Q(g,k%2?c:w,0,1.05+k*.06,-.42,.56,.08,.12)
+ g.userData.head=limb(g,0,1.3,.55,n=>{L(n,c,[0,0,0],[0,.45,.25],.12);B(n,'#4a2c20',0,.55,.35,.13,.15,.26,round);B(n,w,0,.5,.53,.09,.1,.1,round);for(const k of [-1,1])B(n,c,k*.15,.7,.27,.09,.05,.04,round)})
+ g.userData.legs=[[-.17,.4],[.17,.4],[-.17,-.38],[.17,-.38]].map(([lx,lz])=>limb(g,lx,.95,lz,p=>{for(let k=0;k<4;k++)L(p,k%2?c:w,[0,-k*.2,0],[0,-.2-k*.2,0],.06);L(p,w,[0,-.8,0],[0,-.95,0],.06)}))
+ return g
+}
+function okapis(poly,starts){
+ for(const [x,z] of starts)roam(()=>okapiActor(x,z,Math.random()*6.3),poly,{speed:.9,leg:.95,swing:.35,bob:.03,graze:.5,pause:[4,12],space:2.5,turn:1.2})
+}
+function tapirActor(x,z,a){
+ const g=group(scene,x,H(x,z),z,a),k='#1c1b1a'
+ B(g,k,0,.62,.3,.4,.42,.4,round);B(g,'#ecebe6',0,.66,-.1,.42,.44,.38,round);B(g,k,0,.6,-.45,.36,.38,.3,round)
+ const head=g.userData.head=limb(g,0,.6,.55,h=>{B(h,k,0,0,.17,.2,.22,.26,round);for(const s of [-1,1])B(h,'#ecebe6',s*.12,.22,.13,.05,.06,.02,round)})
+ g.userData.snout=limb(head,0,-.05,.37,p=>L(p,k,[0,0,0],[0,-.17,.16],.07))
+ g.userData.legs=[[-.2,.4],[.2,.4],[-.2,-.45],[.2,-.45]].map(([lx,lz])=>limb(g,lx,.4,lz,p=>L(p,k,[0,0,0],[0,-.4,0],.08)))
+ return g
+}
+function tapirs(poly,starts,[px,pz,pr]){
+ for(const [x,z] of starts)roam(()=>tapirActor(x,z,Math.random()*6.3),poly,{speed:.7,leg:.4,swing:.4,bob:.02,graze:.6,pause:[5,15],space:2,turn:1.2,
+   spot:()=>{if(Math.random()<.35){const an=Math.random()*6.3,r=Math.random()*pr*.6;return [px+Math.cos(an)*r,pz+Math.sin(an)*r*.7]}
+     for(let i=0;i<40;i++){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,1.5))return [x,z]}return null},
+   extra:(g,t,dt,mode,a)=>{const u=g.userData;u.snout.rotation.x=.25*Math.sin(t*2.3+a.seed)+.15*Math.sin(t*5.1);u.snout.rotation.y=.2*Math.sin(t*1.7+a.seed)}})
+}

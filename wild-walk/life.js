@@ -1776,6 +1776,8 @@ for(const [x,z] of [[0,40],[-36,58],[86,334],[16,456],[92,-170],[-180,385]])AREA
 // The Eagle Trail plains: zebras with elands, and a herd of gazelles next door. They graze with heads right down in the
 // grass, walk on in an unhurried four-beat walk to fresh grass, keep near their herd mates, lift their heads to look
 // round, and swish their tails at flies. Guesses: herd sizes, walking speeds (about 1 m/s), how close they keep together.
+// One zebra mare has a foal, about two-thirds her height, that keeps at her shoulder, swishing its little tail and
+// looking about when she stops to graze. Guesses: the foal's age and size.
 function hoofedActor(x,z,kind,a){
  const s={zebra:1,eland:1.25,gazelle:.62}[kind],c={zebra:'#f1efe8',eland:'#b98b5c',gazelle:'#c79a62'}[kind],dk='#1f1d1c',g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s)
  const body=g.userData.body=limb(g,0,0,0,b=>{B(b,c,0,1.15,0,.36,.38,.75,round);B(b,kind==='gazelle'?'#f4efe6':c,0,1.02,0,.3,.22,.6,round)
@@ -1809,10 +1811,14 @@ function plainsHerd(p,herd,free){
  const near=()=>{if(!mates.length||Math.random()<.15)return rnd();let cx=0,cz=0;for(const m of mates){cx+=m.position.x;cz+=m.position.z}cx/=mates.length;cz/=mates.length
    for(let i=0;i<30;i++){const x=cx+(Math.random()-.5)*16,z=cz+(Math.random()-.5)*16;if(free(x,z))return [x,z]}return rnd()}
  const home=rnd();if(!home)return
+ let foal=false
  for(const [kind,n] of herd)for(let k=0;k<n;k++){let st=null;for(let i=0;i<30&&!st;i++){const x=home[0]+(Math.random()-.5)*14,z=home[1]+(Math.random()-.5)*14;if(free(x,z))st=[x,z]}if(!st)st=rnd();if(!st)continue
    const o={zebra:{speed:1.1,pause:[5,16]},eland:{speed:1,pause:[6,18]},gazelle:{speed:.9,pause:[4,12]}}[kind]
-   actor(()=>hoofedActor(st[0],st[1],kind,Math.random()*6.3),g=>{mates.push(g);const u=g.userData;let sw=0
+   const ac=actor(()=>hoofedActor(st[0],st[1],kind,Math.random()*6.3),g=>{mates.push(g);const u=g.userData;let sw=0
      return roamer(g,p,{...o,leg:1,swing:.32,bob:.03,graze:1.9,turn:1,space:2.2,spot:near,atGoal:kind==='zebra'?dustStart:null,extra:(g,t,dt,mode,a)=>{
        sw-=dt;if(sw<=0)sw=2+Math.random()*5;u.tail.rotation.z=sw<.8?.5*Math.sin(t*9):0;u.tail.rotation.x=-.1
-       if(kind==='zebra')dust(g,t,dt,mode,a)}})})}
+       if(kind==='zebra')dust(g,t,dt,mode,a)}})})
+   if(kind==='zebra'&&k===0&&!foal){foal=true;actor(()=>{const g=hoofedActor(st[0]+1.5,st[1]+1,kind,Math.random()*6.3);g.scale.setScalar(.62);return g},g=>{const u=g.userData;let sw=0
+     return follower(g,ac.g,{stride:1.05,speed:1.3,swing:.36,off:[1.4,-.3],extra:(g,t,dt,mode)=>{sw-=dt;if(sw<=0)sw=1.5+Math.random()*4;u.tail.rotation.z=sw<.8?.6*Math.sin(t*10):0
+       u.head.rotation.x=mode==='walk'?0:.25+.15*Math.sin(t*.3);u.head.rotation.y=mode==='walk'?0:.5*Math.sin(t*.4)}})})}}
 }

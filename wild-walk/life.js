@@ -19,6 +19,7 @@ function lifeTick(t,cam){
  if(!busesMade&&typeof BUS_ROADS!=='undefined'){busesMade=true;makeBuses()}
  if(!visitorsMade&&segments.length){visitorsMade=true;const keep=tileActors;tileActors=null;makeVisitors();tileActors=keep}
  if(!hummersMade&&segments.length){hummersMade=true;const keep=tileActors;tileActors=null;makeHummers();tileActors=keep}
+ if(!fliesMade&&segments.length){fliesMade=true;const keep=tileActors;tileActors=null;makeFlies();tileActors=keep}
  if(!skyMade){skyMade=true;const keep=tileActors;tileActors=null;makeSky();tileActors=keep}
  for(const a of ACTORS){const g=a.g,d=Math.hypot(g.position.x-cam.position.x,g.position.z-cam.position.z);g.visible=d<(a.far||120)&&!a.hidden;if(d<120||a.always)a.brain(a,t,dt)}
 }
@@ -1600,6 +1601,27 @@ function ducks(poly,lvl,n){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Ma
        const v=.4*Math.max(0,Math.cos(wrapA(want-g.rotation.y)));g.position.x+=Math.sin(g.rotation.y)*v*dt;g.position.z+=Math.cos(g.rotation.y)*v*dt
        b.rotation.z=.03*Math.sin(t*4+a.seed)}})}}
 for(const [i,n,x,z] of [[0,3,143,186],[3,3,215,469],[4,2,104,268]])AREA_HOOKS.push([x,z,()=>{const [poly,lvl]=data.water[i];ducks(poly,lvl,n)}])
+// Butterflies over the plantings: a few monarchs, painted ladies and cabbage whites, all common in San Diego gardens,
+// flutter near you in the bouncy, wandering flight butterflies have (wings beating about 8-10 times a second, the body
+// bobbing with each beat), land on a plant for a few seconds with the wings slowly opening and closing, then flutter
+// on. Guesses: which kinds, how many, timing.
+let fliesMade=false
+function butterflyModel(kind){const c={monarch:['#e07a1f','#1a1a1a'],lady:['#e39a52','#3a2a20'],white:['#f3f1e6','#6b6b60']}[kind],g=group(scene)
+ const b=limb(g,0,0,0,q=>L(q,'#222',[0,0,-.02],[0,0,.02],.006))
+ g.userData.wings=[-1,1].map(sx=>limb(b,0,0,0,l=>{B(l,c[0],sx*.025,0,.006,.025,.003,.018,round);B(l,c[0],sx*.018,0,-.014,.016,.003,.013,round);B(l,c[1],sx*.044,.001,.012,.006,.003,.006,round)}))
+ g.scale.setScalar(kind==='monarch'?1.6:1.2);g.userData.b=b;return g}
+function makeFlies(){for(let k=0;k<5;k++){const a=actor(()=>butterflyModel(['monarch','lady','white','white','monarch'][k]),g=>{let land=0,goal=null,ph=Math.random()*9,head=Math.random()*6
+   const spot=c=>{for(let i=0;i<30;i++){const x=c.x+(Math.random()-.5)*30,z=c.z+(Math.random()-.5)*30,n=nearest(x,z);if(n.d>1.5&&n.d<5)return [x,z]}return null}
+   return (A,t,dt)=>{const c=lifeCam.position,p=g.position,u=g.userData
+     if(!goal||Math.hypot(p.x-c.x,p.z-c.z)>40){goal=spot(c);if(!goal)return;p.set(goal[0]+(Math.random()-.5)*6,H(goal[0],goal[1])+1.5,goal[1]+(Math.random()-.5)*6);land=0;return}
+     if(land>0){land-=dt;const o=.3+.6*Math.max(0,Math.sin(t*1.3+A.seed));u.wings[0].rotation.z=o;u.wings[1].rotation.z=-o;if(land<=0){goal=spot(c)||goal;p.y+=.05}return}
+     ph+=dt*9*Math.PI*2;const fl=Math.sin(ph);u.wings[0].rotation.z=-1.1*fl;u.wings[1].rotation.z=1.1*fl
+     const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz);head+=wrapA(Math.atan2(dx,dz)-head)*Math.min(1,dt*1.2)+(Math.random()-.5)*dt*6
+     const v=.9+.5*Math.sin(t*.7+A.seed);p.x+=Math.sin(head)*v*dt;p.z+=Math.cos(head)*v*dt
+     const gy=H(p.x,p.z),want=d<1.2?gy+.35:gy+.7+.6*Math.sin(t*.4+A.seed);p.y+=(want-p.y)*Math.min(1,dt*1.5)+.25*Math.cos(ph)*dt*3
+     g.rotation.y=head
+     if(d<.4){land=3+Math.random()*7;p.y=gy+.35}}})
+   a.always=true;a.far=30}}
 let skyMade=false
 function makeSky(){
  const bird=(g,gull)=>{const c=gull?'#e8e8e4':'#1a1a1c',w=gull?'#bfc3c6':'#1a1a1c',s=gull?1:.8,b=limb(g,0,0,0,b=>{B(b,c,0,0,0,.12*s,.12*s,.45*s,round);B(b,gull?'#e2b83a':'#1a1a1c',0,0,.28*s,.03,.03,.09)})

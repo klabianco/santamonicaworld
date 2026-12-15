@@ -1259,3 +1259,41 @@ function hyraxes(tops,free){
      spot:()=>{const p=g.position;for(let i=0;i<20;i++){const q=spot();if(!q)return null;let ok=Math.hypot(q[0]-p.x,q[1]-p.z)<8;for(let k=1;k<6&&ok;k++)ok=free(p.x+(q[0]-p.x)*k/6,p.z+(q[1]-p.z)*k/6);if(ok)return q}return null},
      extra:(g,t,dt,mode,a)=>{if(mode==='look')look(g,t,a)}}))}
 }
+
+// Binturongs (bearcats): slow, shaggy, flat-footed climbers. They amble about the floor of their enclosure, then haul
+// themselves deliberately up a sloping log to a high shelf, gripping with their long tail, and curl up up there to doze
+// for a long while before climbing back down head first (they can turn their hind feet backwards to do it). Guesses:
+// speeds (about 0.35 m/s on the ground, slower climbing), and how long they rest.
+function binturongActor(x,z,a){
+ const g=group(scene,x,H(x,z),z,a),k='#1f1d1b'
+ const body=g.userData.body=limb(g,0,0,0,b=>B(b,k,0,.32,0,.18,.2,.36,round))
+ g.userData.head=limb(body,0,.4,.3,h=>{B(h,k,0,0,.06,.13,.13,.14,round);B(h,'#9a948a',0,-.02,.18,.07,.06,.07,round);for(const s of [-1,1])B(h,'#d8d4c8',s*.1,.12,.04,.04,.04,.03,round)})
+ g.userData.legs=[[-.1,.22],[.1,.22],[-.1,-.22],[.1,-.22]].map(([lx,lz])=>limb(body,lx,.3,lz,l=>L(l,k,[0,0,0],[0,-.3,0],.05)))
+ g.userData.tail=limb(body,0,.32,-.34,t=>L(t,k,[0,0,0],[0,-.22,-.66],.08))
+ return g
+}
+function binturongs(poly,ramps,free){
+ const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),z0=Math.min(...zs),w=Math.max(...xs)-x0,d=Math.max(...zs)-z0
+ const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*w,z=z0+Math.random()*d;if(free(x,z))return [x,z]}return null},busy=new Set()
+ for(let i=0;i<2;i++){const st=spot();if(!st)return
+   actor(()=>binturongActor(st[0],st[1],Math.random()*6.3),g=>{
+     const u=g.userData,body=u.body
+     const roam=roamer(g,poly,{speed:.35,leg:.3,swing:.4,bob:.02,turn:1.2,pause:[5,15],space:1.5,graze:.4,spot,extra:(g,t,dt,mode,a)=>{u.tail.rotation.y=.1*Math.sin(t*.7+a.seed)}})
+     let mode='roam',left=20+Math.random()*40,r=null,k=0
+     const step=(t,sp)=>{const ph=t*sp;u.legs.forEach((l,j)=>l.rotation.x=.4*Math.sin(ph+((j===0||j===3)?0:Math.PI)))}
+     return (a,t,dt)=>{
+       const p=g.position;left-=dt
+       if(mode==='roam'){roam(a,t,dt);if(left<=0){r=ramps.find(q=>!busy.has(q));if(r){busy.add(r);mode='go'}else left=20}return}
+       const len=Math.hypot(r[3]-r[0],r[4]-r[1],r[5]-r[2]),yaw=Math.atan2(r[3]-r[0],r[5]-r[2]),pitch=Math.atan2(r[4]-r[1],Math.hypot(r[3]-r[0],r[5]-r[2]))
+       const at=f=>p.set(r[0]+(r[3]-r[0])*f,r[1]+(r[4]-r[1])*f+.12,r[2]+(r[5]-r[2])*f)
+       if(mode==='go'){const dx=r[0]-p.x,dz=r[2]-p.z,dd=Math.hypot(dx,dz);g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*3);const v=Math.min(dd,.35*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=H(p.x,p.z);step(t,6)
+         if(dd<.1){mode='up';k=0;g.rotation.y=yaw}return}
+       if(mode==='up'||mode==='down'){k+=(mode==='up'?1:-1)*dt*.2/len*1.0;const f=Math.max(0,Math.min(1,k));at(f);step(t,4)
+         g.rotation.y=mode==='up'?yaw:yaw+Math.PI;body.rotation.x=mode==='up'?-pitch:pitch;u.tail.rotation.x=-.3
+         if(mode==='up'&&k>=1){mode='rest';left=40+Math.random()*80;body.rotation.x=0;p.set(r[3],r[4],r[5])}
+         if(mode==='down'&&k<=0){mode='roam';left=40+Math.random()*60;busy.delete(r);body.rotation.x=0;u.tail.rotation.x=0;p.y=H(p.x,p.z)}return}
+       if(mode==='rest'){body.position.y+=(-.15-body.position.y)*Math.min(1,dt);u.legs.forEach((l,j)=>l.rotation.x+=((j<2?-1.2:1.2)-l.rotation.x)*Math.min(1,dt));u.head.rotation.x+=(.35-u.head.rotation.x)*Math.min(1,dt);u.tail.rotation.y+=(1.2-u.tail.rotation.y)*Math.min(1,dt*.5)
+         if(left<=0){body.position.y=0;u.head.rotation.x=0;u.tail.rotation.y=0;u.legs.forEach(l=>l.rotation.x=0);mode='down';k=1}}
+     }
+   })}
+}

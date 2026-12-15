@@ -220,10 +220,28 @@ function elephantLife(g,t,dt,mode,a){
  if(mode==='walk')sway=.3*Math.sin(q*1.6)
  else if(mode==='graze'){const c=Math.max(0,Math.sin(q*.7));curl=1.2*c;sway=.06*Math.sin(q*2)}
  else if(Math.sin(q*.23)>.6)lift=1
- tr.forEach((s,i)=>{const wx=lift?[-1.1,-.3,-.2,-.1,0][i]:curl*[.1,.25,.45,.6,.7][i]+(mode==='walk'?.05*Math.sin(q*3-i):0),wz=sway*(1+i*.4)*Math.sin(1+i*.5)
-   s.rotation.x+=(wx-s.rotation.x)*e;s.rotation.z+=(wz-s.rotation.z)*e})
+ const D=dustBath(g,t,dt,mode,a)
+ tr.forEach((s,i)=>{const wx=D?D[i]:lift?[-1.1,-.3,-.2,-.1,0][i]:curl*[.1,.25,.45,.6,.7][i]+(mode==='walk'?.05*Math.sin(q*3-i):0),wz=D?0:sway*(1+i*.4)*Math.sin(1+i*.5)
+   s.rotation.x+=(wx-s.rotation.x)*(D?Math.min(1,dt*6):e);s.rotation.z+=(wz-s.rotation.z)*e})
  g.userData.ears.forEach((ear,i)=>ear.rotation.y=(i?-1:1)*(.15+.3*Math.max(0,Math.sin(q*1.4))))
  g.userData.tail.rotation.z=.35*Math.sin(q*2.3);g.userData.tail.rotation.x=-.15
+}
+// Dust bathing: now and then a standing elephant sweeps its trunk tip along the ground to gather loose dirt, then swings
+// the trunk up and back to toss it over its head and back in a puff of dust, two or three tosses in a row, as elephants do
+// to keep off sun and insects. Guesses: how often (every couple of minutes while standing) and the toss timing.
+let dustMat=null
+function dustBath(g,t,dt,mode,a){
+ const u=g.userData;if(u.dNext===undefined)u.dNext=40+Math.random()*120
+ if(!u.dOn){if(mode==='walk'||mode==='graze')return null;u.dNext-=dt;if(u.dNext>0)return null;u.dOn=true;u.dT=0;u.dN=2+Math.floor(Math.random()*2)}
+ if(mode==='walk'){u.dOn=false;u.dNext=60+Math.random()*120;if(u.dust)u.dust.visible=false;return null}
+ if(!u.dust){dustMat=dustMat||new T.MeshLambertMaterial({color:'#c4a77c',transparent:true,opacity:0,depthWrite:false});const d=u.dust=new T.Group();for(let k=0;k<7;k++){const m=new T.Mesh(new T.SphereGeometry(.35,6,4),dustMat.clone());m.userData.v=[(Math.random()-.5)*1.4,.4+Math.random()*.6,(Math.random()-.5)*1.6-.3];d.add(m)}d.visible=false;g.add(d)}
+ u.dT+=dt;const c=u.dT%3.2,d=u.dust
+ if(c>2&&c-dt<=2){d.visible=true;d.position.set(0,3.4,.6);d.userData.k=0;d.children.forEach(m=>m.position.set(0,0,0))}
+ if(d.visible){d.userData.k+=dt;const k=d.userData.k;d.children.forEach(m=>{const v=m.userData.v;m.position.set(v[0]*k,v[1]*k-.5*k*k,v[2]*k);m.scale.setScalar(1+k*1.4);m.material.opacity=Math.max(0,.55*(1-k/2.2))});if(k>2.2)d.visible=false}
+ if(u.dT>u.dN*3.2+.6){u.dOn=false;u.dNext=90+Math.random()*150;return null}
+ if(c<1.3)return [.15,-.25,-.2,-.15,-.1]
+ if(c<1.7)return [.05,.05,.05,.05,.05]
+ return [.5,.6,.6,.55,.5]
 }
 function follower(g,mom,o={}){
  const {speed=1.2,stride=1.2,swing=.4,off=[2.2,-1.2]}=o,legs=g.userData.legs

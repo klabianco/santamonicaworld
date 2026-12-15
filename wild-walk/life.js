@@ -1198,7 +1198,8 @@ function groundHornbills(free){
  for(let i=0;i<3;i++){const st=spot();if(!st)return
    actor(()=>hornbillActor(st[0],st[1],Math.random()*6.3),g=>{
      const u=g.userData;let boom=0,next=60+Math.random()*120
-     return roamer(g,poly,{speed:.5,leg:.45,swing:.45,bob:.02,turn:1.5,graze:.6,pause:[4,12],space:2,spot,extra:(g,t,dt,mode,a)=>{
+     const safe=()=>{const p=g.position;for(let j=0;j<20;j++){const q=spot();if(!q)return null;let ok=true;for(let k=1;k<8&&ok;k++)ok=free(p.x+(q[0]-p.x)*k/8,p.z+(q[1]-p.z)*k/8);if(ok)return q}return null}
+     return roamer(g,poly,{speed:.5,leg:.45,swing:.45,bob:.02,turn:1.5,graze:.6,pause:[4,12],space:2,spot:safe,extra:(g,t,dt,mode,a)=>{
        next-=dt;if(mode!=='walk'&&next<=0){boom=4;next=90+Math.random()*180}
        if(boom>0){boom-=dt;u.head.rotation.x=-.3;const s=1+1.4*Math.max(0,Math.sin((4-boom)*Math.PI*.75));u.pouch.scale.set(s,s,s);return}
        u.pouch.scale.setScalar(1)

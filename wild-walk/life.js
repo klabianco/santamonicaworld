@@ -1912,6 +1912,15 @@ function dust(g,t,dt,mode,a){const u=g.userData,b=u.body,L=u.legs,D=13
  const k=u.roll,down=Math.min(1,k/1.5,(D-k)/1.5),side=k<2.5||k>D-2.5?0:Math.min(1,(k-2.5)/1.2,(D-2.5-k)/1.2)
  b.position.y=-.72*down+.5*side;b.rotation.z=side*(1.85+.45*Math.sin(k*3.2));u.head.rotation.x=.3*down
  for(let i=0;i<4;i++)L[i].rotation.x=down*(i<2?-1.6:1.5)*(1-side)+side*.6*Math.sin(k*6+i)}
+// Gazelles stot (pronk): now and then, mostly in play, one springs along in a run of high stiff-legged bounces, all four
+// legs straight and leaving the ground together, head up. Guesses: how often (about 1 stop in 12), bounce height
+// (about half a metre) and the 0.5 s rhythm.
+const stotStart=(at,g)=>{if(Math.random()<.08){g.userData.st=0;return 3.4}return 0}
+function stot(g,dt,free){const u=g.userData,p=g.position;if(u.st==null)return
+ u.st+=dt;if(u.st>=3){u.st=null;p.y=H(p.x,p.z);u.body.rotation.x=0;return}
+ const f=(u.st%.5)/.5,a=g.rotation.y,nx=p.x+Math.sin(a)*2.6*dt,nz=p.z+Math.cos(a)*2.6*dt
+ if(free(nx,nz)){p.x=nx;p.z=nz}else g.rotation.y+=dt*2
+ p.y=H(p.x,p.z)+.55*4*f*(1-f);u.legs.forEach(l=>l.rotation.x=0);u.head.rotation.x=-.25;u.body.rotation.x=-.08*Math.sin(Math.PI*f)}
 const dustStart=(at,g)=>{const u=g.userData;if(u.due!=null&&u.due<=0&&u.roll==null){u.roll=0;return 13.2}return 0}
 function plainsHerd(p,herd,free){
  const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs),mates=[]
@@ -1923,9 +1932,9 @@ function plainsHerd(p,herd,free){
  for(const [kind,n] of herd)for(let k=0;k<n;k++){let st=null;for(let i=0;i<30&&!st;i++){const x=home[0]+(Math.random()-.5)*14,z=home[1]+(Math.random()-.5)*14;if(free(x,z))st=[x,z]}if(!st)st=rnd();if(!st)continue
    const o={zebra:{speed:1.1,pause:[5,16]},eland:{speed:1,pause:[6,18]},gazelle:{speed:.9,pause:[4,12]}}[kind]
    const ac=actor(()=>hoofedActor(st[0],st[1],kind,Math.random()*6.3),g=>{mates.push(g);const u=g.userData;let sw=0
-     return roamer(g,p,{...o,leg:1,swing:.32,bob:.03,graze:1.9,turn:1,space:2.2,spot:near,atGoal:kind==='zebra'?dustStart:null,extra:(g,t,dt,mode,a)=>{
+     return roamer(g,p,{...o,leg:1,swing:.32,bob:.03,graze:1.9,turn:1,space:2.2,spot:near,atGoal:kind==='zebra'?dustStart:kind==='gazelle'?stotStart:null,extra:(g,t,dt,mode,a)=>{
        sw-=dt;if(sw<=0)sw=2+Math.random()*5;u.tail.rotation.z=sw<.8?.5*Math.sin(t*9):0;u.tail.rotation.x=-.1
-       if(kind==='zebra')dust(g,t,dt,mode,a)}})})
+       if(kind==='zebra')dust(g,t,dt,mode,a);if(kind==='gazelle')stot(g,dt,free)}})})
    if(kind==='zebra'&&k===0&&!foal){foal=true;actor(()=>{const g=hoofedActor(st[0]+1.5,st[1]+1,kind,Math.random()*6.3);g.scale.setScalar(.62);return g},g=>{const u=g.userData;let sw=0
      return follower(g,ac.g,{stride:1.05,speed:1.3,swing:.36,off:[1.4,-.3],extra:(g,t,dt,mode)=>{sw-=dt;if(sw<=0)sw=1.5+Math.random()*4;u.tail.rotation.z=sw<.8?.6*Math.sin(t*10):0
        u.head.rotation.x=mode==='walk'?0:.25+.15*Math.sin(t*.3);u.head.rotation.y=mode==='walk'?0:.5*Math.sin(t*.4)}})})}}

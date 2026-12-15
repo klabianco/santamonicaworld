@@ -667,6 +667,8 @@ AREA_HOOKS.push([-102,400,()=>{const [poly,lvl]=data.water[2]
 // the ground and lifting it to the mouth. The silverback, bigger and with a grey saddle, now and then rises on his legs
 // and drums his chest for a couple of seconds, then drops back down. Guesses: troop size and ages, how often he drums,
 // rest lengths.
+// Gorillas nap through the middle of the day: now and then one lies down on its side on the grass, legs drawn up a
+// little, breathing slowly, for a minute or so, and gets up before it walks off. Guesses: how often, how long, the pose.
 function apeActor(x,z,a,s,male){
  const g=group(scene,x,H(x,z),z,a),c='#3d3a3d',face='#2c2829';g.scale.setScalar(s)
  const body=g.userData.body=limb(g,0,0,0,b=>{B(b,c,0,.95,.05,.78,.72,1.15,round);B(b,c,0,1.05,.45,.85,.6,.5,round);B(b,c,0,.78,-.4,.6,.5,.5,round)
@@ -678,14 +680,14 @@ function apeActor(x,z,a,s,male){
  g.userData.legs=[arm(-1),arm(1),leg(-1),leg(1)]
  return g
 }
-function apeLife(male){
+function apeLife(male,naps){
  let sit=0,eat=0,drum=0,nextDrum=90+Math.random()*180
  return (g,t,dt,mode,a)=>{
    const body=g.userData.body,[al,ar,ll,lr]=g.userData.legs,head=g.userData.head
    if(g.userData.baby)babyPlay(g,t,dt,mode,a)
    if(g.userData.babyHead){const bh=g.userData.babyHead;bh.rotation.y=.7*Math.sin(t*.45+a.seed)+.3*Math.sin(t*1.3);bh.rotation.x=.2*Math.sin(t*.3)}
    nextDrum-=dt
-   if(male&&mode!=='walk'&&nextDrum<=0&&drum<=0){drum=3.2;nextDrum=180+Math.random()*240;stir(g.position.x,g.position.z,5)}
+   if(male&&mode!=='walk'&&nextDrum<=0&&drum<=0&&!(a.nk>0)){drum=3.2;nextDrum=180+Math.random()*240;stir(g.position.x,g.position.z,5)}
    const want=mode==='walk'?0:1;sit+=(want-sit)*Math.min(1,dt*1.5)
    if(drum>0){drum-=dt;const k=Math.min(1,Math.min(3.2-drum,drum)*3)
      body.rotation.x=-1.25*k;body.position.y=.15*k;ll.rotation.x=lr.rotation.x=1.2*k
@@ -694,6 +696,13 @@ function apeLife(male){
    if(sit>.05){ll.rotation.x=lr.rotation.x=-1.2*sit;ar.rotation.x=.5*sit
      if(mode==='graze'){eat+=dt;const r=Math.max(0,Math.sin(eat*1.3));al.rotation.x=(.3-2.1*r)*sit}else al.rotation.x=.55*sit
      head.rotation.x=(mode==='graze'?.25:.6)*sit+head.rotation.x*(1-sit)}
+   if(naps){if(mode==='look'&&!(a.nap>0)&&!(a.nk>0)&&Math.random()<dt/70){a.nap=40+Math.random()*50;a.ns=Math.random()<.5?1:-1}
+     if(a.nap>0&&(a.nap-=dt,mode==='walk'||mode==='graze'))a.nap=0;g.userData.nap=a.nap
+     a.nk=Math.max(0,Math.min(1,(a.nk||0)+(a.nap>0?dt/2.5:-dt/1.6)))
+     if(a.nk>0){const k=a.nk*a.nk*(3-2*a.nk),ns=a.ns
+       body.rotation.x*=1-k;body.rotation.z=ns*1.45*k;body.position.x=ns*.95*k;body.position.y=body.position.y*(1-k)+(.36+.012*Math.sin(t*1.3))*k
+       ll.rotation.x=ll.rotation.x*(1-k)-.85*k;lr.rotation.x=lr.rotation.x*(1-k)-.6*k;al.rotation.x=al.rotation.x*(1-k)-.5*k;ar.rotation.x=ar.rotation.x*(1-k)+.35*k;head.rotation.x=head.rotation.x*(1-k)+.15*k}
+     else if(body.rotation.z){body.rotation.z=0;body.position.x=0}}
  }
 }
 // A baby gorilla rides on its mother's back, as infants do from a few months old: lying along her back gripping her fur,
@@ -716,7 +725,7 @@ function babyPlay(g,t,dt,mode,a){const u=g.userData,r=u.baby;if(!r)return
  r.rotation.y=k*(.8*Math.sin(t*.3))}
 AREA_HOOKS.push([-50,315,()=>{const gorillaFood=scatterFeed(GORILLA_YARD);for(const [x,z,a,s,m] of [[-44,316,2.4,1.05,true],[-40.5,319,1.8,.82,false],[-58,312,1,.8,false],[-62,320,-.5,.84,false],[-48,322,2.8,.55,false]])
  if(inside(x,z,GORILLA_YARD))actor(()=>{const g=apeActor(x,z,a,s,m);if(x===-40.5)babyOnBack(g);return g},g=>{const def=()=>{for(let i=0;i<40;i++){const p=GORILLA_YARD,xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,p,1))return [x,z]}return null}
-   return roamer(g,GORILLA_YARD,{speed:.6,leg:1,swing:.38,bob:.04,pause:[8,25],graze:.2,turn:.9,space:2,extra:apeLife(m),spot:gorillaFood.spot(g,def),atGoal:gorillaFood.atGoal,interrupt:gorillaFood.interrupt})})}])
+   return roamer(g,GORILLA_YARD,{speed:.6,leg:1,swing:.38,bob:.04,pause:[8,25],graze:.2,turn:.9,space:2,extra:apeLife(m,true),rise:g=>g.userData.nap>0?g.userData.nap+2.2:Math.abs(g.userData.body.rotation.z)>.2?2.2:0,spot:gorillaFood.spot(g,def),atGoal:gorillaFood.atGoal,interrupt:gorillaFood.interrupt})})}])
 
 // The bonobo habitat: a troop of five bonobos (slimmer, smaller apes, here the ape model at bonobo size) that roam the
 // grass knuckle-walking and sitting to forage, and climb. Now and then one walks to a corner pole of the climbing frame,

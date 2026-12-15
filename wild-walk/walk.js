@@ -138,6 +138,7 @@ onkeydown=e=>{
  if(guide.open)return
  if(e.code==='KeyF'&&focusSign){e.preventDefault();showSign(focusSign);return}
  if(e.code==='KeyE' && (skyRide || nearSkyfari())){e.preventDefault();toggleSkyfari();return}
+ if(e.code==='KeyG' && !skyRide && window.ZooHands?.use()){e.preventDefault();return}
  if(e.code==='KeyJ' && gameHost && !skyRide){gameHost.jumpKey();return}
  if(e.code==='Space')e.preventDefault()
  if(e.code==='Home'&&gameHost){e.preventDefault();centerView();return}
@@ -770,8 +771,9 @@ function renderVisit(p,travel,dt){
  stride+=(walker.backing?-1:1)*Math.PI*EarthMotion.cadence(mps)*dt
  model.rotation.set(0,-walker.ang,human?pi/2:0,'YZX')
  model.position.set(p.x,p.y-1.65+(human?1.2:.12),p.z)
- if(!chase){r.render(scene,cam);return}
+ if(!chase){if(model.userData.real)model.userData.real.s.visible=false;window.ZooHands?.carry(model,false);r.render(scene,cam);return}
  gameHost.pose(stride,travel>.0001,walker.jumps?walker.jumpV:null,mps,dt,walker)
+ window.ZooHands?.carry(model,true)
  eye.copy(p)
  const tilt=Math.max(-1.1,Math.min(.12,pitch-.17))
  cam.rotation.set(tilt,yaw,0,'YXZ')
@@ -910,7 +912,7 @@ async function init(){
  walkNote.textContent='Giraffes · Yellow route · ~'+Math.round(length)+' m · '+Math.ceil(length/84)+' min at 1×'
  let shaded=groundShade();tex=new T.Texture(shaded);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;tex.anisotropy=4
  if(cpu){let c=document.createElement('canvas');c.width=3000;c.height=2700;let ctx=c.getContext('2d');ctx.drawImage(shaded,0,0);colors=new Uint32Array(ctx.getImageData(0,0,3000,2700).data.buffer)}
- pathways();exhibitDetails();makeFoliage();ZooSigns.build()
+ pathways();exhibitDetails();makeFoliage();ZooSigns.build();if(window.ZooHands)ZooHands.build()
  source.textContent='Vegetation and roof heights are estimates from 2014 San Diego County lidar and aerial imagery. Changes since acquisition, including new construction, may be missing.'
  for(let x=-480;x<520;x+=40)for(let z=-300;z<600;z+=40)tile(x,z)
  for(let a of data.trees)if(!clearOfTrees(a[0],a[1])&&!(a[0]>=169&&a[0]<=179&&a[1]>=230&&a[1]<=260)&&Math.hypot(a[0]-192.1,a[1]-371.1)>=4.5)tile(a[0],a[1]).objects.push(()=>grove(a))

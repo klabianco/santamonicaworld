@@ -11475,6 +11475,12 @@ function enterZoo(stop = 0){
         poseWalk(m, phase, moving);
         if (m.userData.kind === 'swimmer') poseLife(m,{vx:mps*METERS,vy:0,walking:moving,walkPh:phase,turning:body.turning,turnPh:body.turnPh,backing:body.backing},dt);
       }
+      // (holding something in the zoo: a chair in front with both arms, a small thing in the right hand)
+      const arms = m.userData.kind === 'swimmer' && m.userData.arms;
+      if (state.hold && arms){
+        if (state.hold === 'big') for (const k of ['la','ra']){ arms[k].sh.rotation.set(0, 0, Math.PI + .75); arms[k].el.rotation.set(0, 0, .55); }
+        else { arms.ra.sh.rotation.set(0, 0, Math.PI + .45); arms.ra.el.rotation.set(0, 0, 1.15); }
+      }
       humanSync(m);
     },
     ready(){

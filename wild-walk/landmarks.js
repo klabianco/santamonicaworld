@@ -268,12 +268,6 @@ function streetArchitecture(){
    parasol(g,0,2.54,0,1.76,'#994934')
    B(g,'#634732',0,.76,0,.76,.091,.76,rod)
    EarthMotion.addPackSolid(trailSolids,x,z,.78,g.position.y-.45,g.position.y+1)
-   for(let i=0;i<4;i++){
-     const chair=group(g,S(i*pi/2)*.96,0,C(i*pi/2)*.96,i*pi/2)
-     Q(chair,'#47382f',0,.45,0,.54,.12,.52)
-     Q(chair,'#624932',0,.66,.236,.54,.58,.074)
-     for(const s of [-1,1])Q(chair,'#383633',s*.21,.14,0,.066,.65,.43)
-   }
  }
  bake(scene)
 }

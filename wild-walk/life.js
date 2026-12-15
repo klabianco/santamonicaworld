@@ -35,12 +35,14 @@ function trunkGap(x,z){
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const L=TRUNKS.get((cx+i)+','+(cz+j));if(L)for(const [tx,tz,r] of L)m=Math.min(m,Math.hypot(tx-x,tz-z)-r)}
  return m
 }
+// Animals notice their visitors: now and then a resting animal within about 14 m turns its head to look at you for a few
+// seconds (if you're not behind it), then goes back to looking about. Guesses: how often (about every 15 s of rest).
 function roamer(g,poly,o={}){
  const {speed=.6,pause=[2,7],swing=.45,bob=.03,graze=0,stomp=false,turn=1.6}=o,legs=g.userData.legs||[],head=g.userData.head
  const stride=o.leg?4*o.leg*g.scale.x*Math.sin(swing):o.stride||1.4,space=o.space||2*g.scale.x
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
  const spot=o.spot||(()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,1))return [x,z]}return null})
- let goal=null,wait=Math.random()*5,mode='look',phase=0,hx=0,hy=0,cur=0
+ let goal=null,wait=Math.random()*5,mode='look',phase=0,hx=0,hy=0,cur=0,gaze=0
  const gy=o.ground||H,lift=o.ground?0:g.position.y-H(g.position.x,g.position.z)
  const blocked=a=>{const p=g.position,fx=Math.sin(g.rotation.y),fz=Math.cos(g.rotation.y)
    for(const b of ACTORS){if(b===a||!b.g.visible)continue;const dx=b.g.position.x-p.x,dz=b.g.position.z-p.z,d=Math.hypot(dx,dz);if(d<space&&d>.01&&(dx*fx+dz*fz)/d>.5)return true}return false}
@@ -53,6 +55,11 @@ function roamer(g,poly,o={}){
      if(wait<=0&&o.rise&&mode!=='rise'){const r=o.rise(g,mode);if(r>0){wait=r;mode='rise'}}
      if(stomp&&mode==='stomp'&&legs[0])legs[0].rotation.x=-.9*Math.max(0,Math.sin(t*5))
      hx=mode==='graze'?graze:0;hy=mode==='look'?.7*Math.sin(t*.45+a.seed):0
+     if(mode==='look'&&lifeCam&&head){const c=lifeCam.position,p=g.position,dx=c.x-p.x,dz=c.z-p.z,d=Math.hypot(dx,dz)
+       if(gaze<=0&&d<14&&Math.random()<dt/15)gaze=2.5+Math.random()*3
+       if(gaze>0){gaze-=dt;const rel=Math.atan2(Math.sin(Math.atan2(dx,dz)-g.rotation.y),Math.cos(Math.atan2(dx,dz)-g.rotation.y))
+         if(Math.abs(rel)<2){hy=Math.max(-1.1,Math.min(1.1,rel));hx=Math.max(-.35,Math.min(.25,-.6*Math.atan2(c.y-p.y-1,d)))}else gaze=0}}
+     else gaze=0
    }else{
      if(goal&&o.interrupt&&o.interrupt(g))goal=null
      if(!goal){goal=spot();if(goal&&trunkGap(goal[0],goal[1])<.7*g.scale.x)goal=null}

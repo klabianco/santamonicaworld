@@ -803,8 +803,9 @@ function northBears(){
    const dense=[p[0]];for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],n=Math.ceil(Math.hypot(u-x,v-z)/4);for(let k=1;k<=n;k++)dense.push([x+(u-x)*k/n,z+(v-z)*k/n])}
    catYard(dense);const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
    const free=(x,z,d)=>inside(x,z,p)&&nearest(x,z).d>d,rp=()=>[x0+R()*(x1-x0),z0+R()*(z1-z0)],rock=['#8a8478','#9a9386','#7c766b']
-   for(let i=0,n=0;i<90&&n<6;i++){const [x,z]=rp();if(!free(x,z,5))continue;n++;const s=1+R()*1.4;B(scene,rock[n%3],x,H(x,z)+s*.3,z,s,s*.65,s*.85,round)}
-   for(let i=0,n=0;i<90&&n<3;i++){const [x,z]=rp();if(!free(x,z,5))continue;n++;const y=H(x,z),a=R()*6.3;L(scene,'#6b5a46',[x-Math.cos(a)*2,y+.3,z-Math.sin(a)*2],[x+Math.cos(a)*2,y+.4,z+Math.sin(a)*2],.3)}
+   const wet=(x,z)=>!andean&&Math.hypot(x-100,(z-103)/.7)<6
+   for(let i=0,n=0;i<90&&n<6;i++){const [x,z]=rp();if(!free(x,z,5)||wet(x,z))continue;n++;const s=1+R()*1.4;B(scene,rock[n%3],x,H(x,z)+s*.3,z,s,s*.65,s*.85,round)}
+   for(let i=0,n=0;i<90&&n<3;i++){const [x,z]=rp();if(!free(x,z,5)||wet(x,z))continue;n++;const y=H(x,z),a=R()*6.3;L(scene,'#6b5a46',[x-Math.cos(a)*2,y+.3,z-Math.sin(a)*2],[x+Math.cos(a)*2,y+.4,z+Math.sin(a)*2],.3)}
    if(!andean){const cx=100,cz=103,cy=H(cx,cz)+.08,sh=new T.Shape();for(let k=0;k<12;k++){const a=k/12*6.283,r=4.2+(k%3)*.5,X=cx+Math.cos(a)*r,Z=cz+Math.sin(a)*r*.7;k?sh.lineTo(X,-Z):sh.moveTo(X,-Z)}
      const pg=new T.ShapeGeometry(sh);pg.rotateX(-Math.PI/2);pg.translate(0,cy,0);add(scene,pg,'#4f7f86',0,0,0,1,1,1)
      const st=[[110,88],[106,95],[103,99]];for(let j=1;j<st.length;j++){const [x,z]=st[j-1],[u,v]=st[j];Q(scene,'#5a8f96',(x+u)/2,(H(x,z)+H(u,v))/2+.06,(z+v)/2,1.3,.05,Math.hypot(u-x,v-z)+.5).rotation.y=Math.atan2(u-x,v-z)}

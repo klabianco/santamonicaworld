@@ -834,7 +834,7 @@ function bearLife(pool){
    if(k>.05){head.rotation.x=.8*k-.25*Math.max(0,Math.sin(t*1.7));head.rotation.y=.5*Math.sin(t*.8+a.seed)}
    else if(mode==='graze'){head.rotation.x=.55+.1*Math.sin(t*5);fl.rotation.x=-.5*Math.max(0,Math.sin(t*3.2))}
    const inPool=pool&&Math.hypot(p.x-pool[0],(p.z-pool[1])/.7)<3.8?1:0
-   sink+=(inPool*.55-sink)*Math.min(1,dt*1.5);p.y=H(p.x,p.z)-sink*g.scale.x
+   sink+=(inPool*.55-sink)*Math.min(1,dt*1.5);const f=sink/.55;p.y=pool?(1-f)*H(p.x,p.z)+f*(H(pool[0],pool[1])+.08-.55*g.scale.x):H(p.x,p.z)
    if(pool)bearFish(g,t,dt,mode,sink>.35&&k<.05)
  }
 }

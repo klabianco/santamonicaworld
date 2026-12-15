@@ -935,7 +935,7 @@ async function init(){
  let eM=Math.round(H(u,v)),diff=eM-entryElev
  let badge=i>=16?`${eM} m · 🚡 Tram`:diff===0?`${eM} m`:`${eM} m (${diff>0?'+':''}${diff} m)`
  let btn=document.createElement('button');btn.innerHTML=`${name}<span>${badge}</span>`;btn.onclick=()=>jump(i);list.append(btn)
- let kind=({3:4,6:3,7:1,8:6,13:7,14:5})[i]
+ let kind=({3:4,6:3,7:1,8:6,13:7})[i]
  if(kind!=null){
   let ax=i===4?45.6:i===8?8.75:i===13?-44:x,az=i===4?81.3:i===8?386.2:i===13?316:z
   let ang=Math.atan2(u-ax,v-az)+(i===5?.97:i===4?.95:i===8?.55:i===13?.25:.48)

@@ -344,3 +344,56 @@ function perchFlier(g,perches,busy,at,face,kind){
    if(u>=1){fly=null;spread=1}
  }
 }
+
+// Hippo Trail: river hippos the way visitors actually see them. They float low with just the back, eyes, ears and
+// nostrils above water, drifting slowly and flicking their ears. Every minute or so one sinks out of sight and walks the
+// pool bottom (hippos can't swim; they bounce along the floor), then comes up somewhere else with a snort of spray and a
+// ripple, ears flicking water off. Rarely one gives the famous wide-open yawn, showing its tusks. Guesses: how many
+// hippos, how long they stay under (real adults up to ~5 min; shortened), how often they yawn.
+function hippoActor(x,z,a,s){
+ const g=group(scene,x,0,z,a),c='#7a6a68',pink='#c98f88';g.scale.setScalar(s)
+ B(g,c,0,0,0,1.5,1.3,3,round);B(g,pink,0,-.25,0,1.3,.9,2.6,round)
+ const head=g.userData.head=limb(g,0,.42,1.35,h=>{B(h,c,0,.1,.45,1,.75,.9,round);B(h,c,0,0,1,1.1,.5,.65,round)
+   for(const e of [-1,1]){B(h,c,e*.3,.5,.45,.26,.22,.26,round);B(h,'#1c1a19',e*.33,.56,.55,.08);B(h,c,e*.2,.26,1.18,.2,.12,.2,round);B(h,'#3a2f2e',e*.2,.33,1.24,.07,.04,.06,round)}})
+ head.userData.ears=[-1,1].map(e=>limb(head,e*.3,.6,.25,q=>B(q,pink,0,.08,0,.1,.16,.06,round)))
+ head.userData.jaw=limb(head,0,-.18,.6,j=>{B(j,c,0,-.1,.4,1.05,.28,.9,round);Q(j,pink,0,.05,.4,.9,.02,.75);for(const e of [-1,1])L(j,'#efe8d8',[e*.38,0,.75],[e*.4,.3,.8],.06,cone)})
+ const ring=new T.Mesh(new T.RingGeometry(1.4,1.7,24),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}))
+ ring.rotation.x=-Math.PI/2;g.add(ring);g.userData.ring=ring
+ const puff=new T.Mesh(new T.SphereGeometry(.25,8,6),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}))
+ puff.position.set(0,.6,2.6);g.add(puff);g.userData.puff=puff
+ return g
+}
+function hippoLife(g,poly,lvl){
+ const head=g.userData.head,[el,er]=head.userData.ears,jaw=head.userData.jaw,ring=g.userData.ring,puff=g.userData.puff,s=g.scale.x
+ const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
+ const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,2.2*s))return [x,z]}return null}
+ const top=-.45*s,low=-2.4*s
+ let goal=null,depth=top,up=20+Math.random()*50,under=0,splash=0,flick=0,yawn=0,nextYawn=60+Math.random()*120
+ return (a,t,dt)=>{
+   const p=g.position
+   if(under>0){under-=dt;if(!goal)goal=spot()
+     if(under<=0){splash=1;flick=1.2;up=45+Math.random()*60}}
+   else{up-=dt;nextYawn-=dt
+     if(up<=0&&yawn<=0){under=15+Math.random()*20;goal=spot()}
+     if(nextYawn<=0&&yawn<=0&&depth>top-.1){yawn=4;nextYawn=150+Math.random()*150}
+     if(Math.random()<dt/6)flick=.5}
+   const spd=under>0?.6:.12
+   if(goal){const dx=goal[0]-p.x,dz=goal[1]-p.z
+     if(Math.hypot(dx,dz)<.8)goal=null
+     else{const off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-.4*dt,Math.min(.4*dt,off))
+       const v=spd*dt*Math.max(.2,Math.cos(off)),nx=p.x+Math.sin(g.rotation.y)*v,nz=p.z+Math.cos(g.rotation.y)*v
+       if(inside(nx,nz,poly)){p.x=nx;p.z=nz}else goal=null}}
+   else if(under<=0&&Math.random()<dt/25)goal=spot()
+   depth+=((under>0?low:top)-depth)*Math.min(1,dt*(under>0?.6:.9))
+   p.y=lvl+depth+.03*Math.sin(t*.7+a.seed)+(under>0?.12*Math.abs(Math.sin(t*1.6)):0)
+   g.rotation.x=under>0?.05*Math.sin(t*1.6):0
+   if(yawn>0){yawn-=dt;const k=Math.sin(Math.PI*Math.min(1,(4-yawn)/4));head.rotation.x=-.75*k;jaw.rotation.x=1.25*k}
+   else{head.rotation.x*=.9;jaw.rotation.x*=.9}
+   if(flick>0){flick-=dt;const f=.7*Math.sin(t*30);el.rotation.z=f;er.rotation.z=-f}else{el.rotation.z*=.8;er.rotation.z*=.8}
+   splash=Math.max(0,splash-dt*.5);ring.visible=depth>top-.6;ring.position.y=(lvl-p.y)/s+.03
+   const r=1+(1-splash)*1.8+.05*Math.sin(t*2);ring.scale.set(r,r,1);ring.material.opacity=.05+splash*.5
+   puff.visible=splash>.4;puff.material.opacity=(splash-.4)*1.2;const ps=1+(1-splash)*4;puff.scale.setScalar(ps);puff.position.y=.6+(1-splash)*1.5
+ }
+}
+AREA_HOOKS.push([-102,400,()=>{const [poly,lvl]=data.water[2]
+ for(const [x,z,a,s] of [[-102,399.5,.5,1],[-96,404,-1.2,.95],[-106,406,2.2,.62]])if(inside(x,z,poly))actor(()=>hippoActor(x,z,a,s),g=>hippoLife(g,poly,lvl))}])

@@ -1235,7 +1235,7 @@ function pig(x,z,a,c,band,crest){
  for(const [lx,lz] of [[-.15,.3],[.15,.3],[-.15,-.3],[.15,-.3]])L(g,c,[lx,.3,lz],[lx,0,lz],.05)
 }
 AREA_HOOKS.push([-268,241,()=>{for(const p of COUGAR_YARDS)catYard(densePoly(p))
- bigCat(-269,H(-269,242.8),242.8,-2.6,'female',true);bigCat(-276,H(-276,244.5),244.5,1.4,'female',false)}])
+ bigCats([[-253.5,239.5,-2.6,'female',.95]],COUGAR_YARDS[0],{speed:.9,pause:[20,60]});bigCats([[-272,241,1.4,'female',.95]],COUGAR_YARDS[1],{speed:.9,pause:[20,60]})}])
 AREA_HOOKS.push([-294,296,()=>{catYard(densePoly(PECCARY_YARD));catYard(densePoly(WARTY_YARD))
  sandCover(PECCARY_YARD,12,['#9c8462','#8f7a5a']);sandCover(WARTY_YARD,10,['#8f7a5a','#7f6c50'])
  for(const [x,z,a] of [[-299,288,1.4],[-297,293,-2],[-301,283,.4]])if(inside(x,z,PECCARY_YARD))roam(()=>pigActor(x,z,a,'#6f675c','#d8cdb8',false),PECCARY_YARD,{speed:.6,leg:.32,swing:.55,space:1,graze:.7,pause:[2,6],turn:2.5})

@@ -283,14 +283,17 @@ function elephantLife(g,t,dt,mode,a){
 // Dust bathing: now and then a standing elephant sweeps its trunk tip along the ground to gather loose dirt, then swings
 // the trunk up and back to toss it over its head and back in a puff of dust, two or three tosses in a row, as elephants do
 // to keep off sun and insects. Guesses: how often (every couple of minutes while standing) and the toss timing.
+// Standing in the pool, the same move becomes a shower: the trunk sucks up water and sprays it back over the head and
+// back, which they do far more often in water. Elephants now wade in now and then. Guesses: how often they go in and shower.
 let dustMat=null
 function dustBath(g,t,dt,mode,a){
  const u=g.userData;if(u.dNext===undefined)u.dNext=40+Math.random()*120
- if(!u.dOn){if(mode==='walk'||mode==='graze')return null;u.dNext-=dt;if(u.dNext>0)return null;u.dOn=true;u.dT=0;u.dN=2+Math.floor(Math.random()*2)}
+ const wet=inside(g.position.x,g.position.z,data.water[6][0])
+ if(!u.dOn){if(mode==='walk'||mode==='graze'&&!wet)return null;u.dNext-=dt*(wet?5:1);if(u.dNext>0)return null;u.dOn=true;u.dT=0;u.dN=2+Math.floor(Math.random()*2)}
  if(mode==='walk'){u.dOn=false;u.dNext=60+Math.random()*120;if(u.dust)u.dust.visible=false;return null}
  if(!u.dust){dustMat=dustMat||new T.MeshLambertMaterial({color:'#c4a77c',transparent:true,opacity:0,depthWrite:false});const d=u.dust=new T.Group();for(let k=0;k<7;k++){const m=new T.Mesh(new T.SphereGeometry(.35,6,4),dustMat.clone());m.userData.v=[(Math.random()-.5)*1.4,.4+Math.random()*.6,(Math.random()-.5)*1.6-.3];d.add(m)}d.visible=false;g.add(d)}
  u.dT+=dt;const c=u.dT%3.2,d=u.dust
- if(c>2&&c-dt<=2){d.visible=true;d.position.set(0,3.4,.6);d.userData.k=0;d.children.forEach(m=>m.position.set(0,0,0))}
+ if(c>2&&c-dt<=2){d.children.forEach(m=>m.material.color.set(wet?'#e6f2f7':'#c4a77c'));d.visible=true;d.position.set(0,3.4,.6);d.userData.k=0;d.children.forEach(m=>m.position.set(0,0,0))}
  if(d.visible){d.userData.k+=dt;const k=d.userData.k;d.children.forEach(m=>{const v=m.userData.v;m.position.set(v[0]*k,v[1]*k-.5*k*k,v[2]*k);m.scale.setScalar(1+k*1.4);m.material.opacity=Math.max(0,.55*(1-k/2.2))});if(k>2.2)d.visible=false}
  if(u.dT>u.dN*3.2+.6){u.dOn=false;u.dNext=90+Math.random()*150;return null}
  if(c<1.3)return [.15,-.25,-.2,-.15,-.1]
@@ -314,8 +317,10 @@ function follower(g,mom,o={}){
 }
 AREA_HOOKS.push([-186,70,()=>{const yard=data.rails[0][1],eo={speed:1.1,leg:1.7,swing:.3,bob:.05,graze:.15,space:5,pause:[5,14],turn:.7,extra:elephantLife}
  const hay=scatterFeed(yard,{n:[3,4],size:3,colors:['#c9b06a','#b89c58'],face:2.6})
- const ele=(x,z,a,s)=>actor(()=>elephantActor(x,z,a,s),g=>{const def=()=>{for(let i=0;i<40;i++){const xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,yard,1))return [x,z]}return null}
-   return roamer(g,yard,{...eo,spot:hay.spot(g,def),atGoal:hay.atGoal,interrupt:hay.interrupt})})
+ const ele=(x,z,a,s)=>actor(()=>elephantActor(x,z,a,s),g=>{const wade=()=>{const P=data.water[6][0];for(let i=0;i<60;i++){const x=-215+Math.random()*60,z=95+Math.random()*50;if(insideBy(x,z,P,2)&&insideBy(x,z,yard,1))return [x,z]}return null}
+   const def=()=>{for(let i=0;i<40;i++){const xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,yard,1))return [x,z]}return null}
+   const food=hay.spot(g,def)
+   return roamer(g,yard,{...eo,spot:()=>Math.random()<.2&&wade()||food(),atGoal:(at,g)=>inside(g.position.x,g.position.z,data.water[6][0])?20+Math.random()*25:hay.atGoal(at,g),interrupt:hay.interrupt})})
  const mom=ele(-186,70,2.2,1)
  ele(-178,82,-.8,1.05)
  const st={}

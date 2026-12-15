@@ -1249,6 +1249,9 @@ function meerkatMob(starts,mound){
 // the sun, the pose the species is known for. Lemurs up in the trees sit on their perches, and every so often one crouches
 // and leaps to a nearby tree in a long arc, body stretched and legs first, sifakas upright as they cling and leap.
 // Guesses: leap reach (10 m max), how often they leap or sunbathe, walk speed.
+// Sifakas crossing open ground do their famous "dance": they drop from the tree and bound sideways on their hind legs
+// in a run of two-footed hops, upright with arms flung out, head turned to look where they're going, then leap up into
+// the next tree. Guesses: hop length (about 1.3 m) and timing, how often they cross on the ground.
 function lemurActor(x,y,z,a,kind){
  const sif=kind==='sifaka',col=sif?'#efece4':'#a5a19a',face=sif?'#2b2622':'#f2efe8',g=group(scene,x,y,z,a)
  const body=g.userData.body=limb(g,0,.24,-.1,b=>{B(b,col,0,.04,.12,.14,.18,.3,round);if(sif)B(b,'#8a4a2a',0,.02,.16,.15,.14,.14,round)})
@@ -1275,13 +1278,23 @@ function lemurTroop(perches,ground,free){
  }))
  perches.forEach((p0,k)=>{if(k>=6||k===1||k===3)return;const kind=k<4?'ring':'sifaka';busy.add(p0)
    actor(()=>lemurActor(p0[0],p0[1],p0[2],Math.random()*6.3,kind),g=>{
-     const u=g.userData;let at=p0,mode='sit',left=25+Math.random()*50,from=null,to=null,uu=0,dur=1
+     const u=g.userData;let at=p0,mode='sit',left=25+Math.random()*50,from=null,to=null,uu=0,dur=1,hops=null,hi=0,side=0
      return (a,t,dt)=>{
        const p=g.position;left-=dt
        if(mode==='sit'){sitUp(g,true,dt,false);u.tail.rotation.x=kind==='ring'?.9:.2;u.head.rotation.y=.8*Math.sin(t*.4+a.seed)
+         if(left<=0&&kind==='sifaka'&&Math.random()<.45){const far=perches.filter(q=>!busy.has(q)&&q!==at&&Math.hypot(q[0]-at[0],q[2]-at[2])>4&&Math.hypot(q[0]-at[0],q[2]-at[2])<30)
+           if(far.length){to=far[Math.floor(Math.random()*far.length)];busy.add(to);busy.delete(at);const sx=p.x,sz=p.z,d=Math.hypot(to[0]-sx,to[2]-sz),n=Math.max(2,Math.round(d/1.3));hops=[]
+             for(let i=1;i<n;i++){const f=i/n,x=sx+(to[0]-sx)*f,z=sz+(to[2]-sz)*f;hops.push([x,H(x,z),z])}hops.push(to);hi=0;from=[p.x,p.y,p.z];uu=0;side=Math.atan2(to[0]-sx,to[2]-sz)+Math.PI/2;mode='dance';return}}
          if(left<=0){const opts=perches.filter(q=>!busy.has(q)&&Math.hypot(q[0]-at[0],q[2]-at[2])<10);if(opts.length){to=opts[Math.floor(Math.random()*opts.length)];busy.add(to);mode='crouch';left=.6;g.rotation.y=Math.atan2(to[0]-p.x,to[2]-p.z)}else left=20}
          return}
        if(mode==='crouch'){sitUp(g,false,dt*3);u.body.position.y=.24-.08*Math.min(1,(.6-left)*3);if(left<=0){busy.delete(at);from=[p.x,p.y,p.z];uu=0;const d=Math.hypot(to[0]-p.x,to[2]-p.z);dur=.5+d*.07;mode='air'}return}
+       if(mode==='dance'){const tg=hops[hi],last=hi===hops.length-1,first=hi===0,d=Math.hypot(tg[0]-from[0],tg[2]-from[2]),du=last?.5+d*.07:first?.55:.42
+         uu=Math.min(1,uu+dt/du);const arc=last?.6+d*.15:first?.25:.38
+         p.set(from[0]+(tg[0]-from[0])*uu,from[1]+(tg[1]-from[1])*uu+Math.sin(Math.PI*uu)*arc,from[2]+(tg[2]-from[2])*uu)
+         if(last){g.rotation.y=side-Math.PI/2;u.body.position.y=.24;u.body.rotation.x=-1.2;u.legs.forEach((l,i)=>l.rotation.x=i<2?.3:1.1)}
+         else{g.rotation.y=side;sitUp(g,true,dt*4,true);const [fl,fr,bl,br]=u.legs,s2=Math.sin(Math.PI*uu);bl.rotation.x=br.rotation.x=-1.2+.7*s2;fl.rotation.z=-1.25-.2*s2;fr.rotation.z=1.25+.2*s2;u.head.rotation.y=-1.2}
+         if(uu>=1){from=[p.x,p.y,p.z];uu=0;hi++;if(hi>=hops.length){at=to;mode='sit';left=40+Math.random()*60;u.head.rotation.y=0}}
+         return}
        if(mode==='air'){uu=Math.min(1,uu+dt/dur);const d=Math.hypot(to[0]-from[0],to[2]-from[2])
          p.set(from[0]+(to[0]-from[0])*uu,from[1]+(to[1]-from[1])*uu+Math.sin(Math.PI*uu)*(.6+d*.15),from[2]+(to[2]-from[2])*uu)
          u.body.position.y=.24;u.body.rotation.x=kind==='sifaka'?-1.2:-.3*Math.cos(Math.PI*uu);u.legs.forEach((l,i)=>l.rotation.x=i<2?(kind==='sifaka'?.3:-1):1.1);u.tail.rotation.x=.1

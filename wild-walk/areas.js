@@ -608,7 +608,7 @@ function madagascarForest(){
  const perches=spots.map(([x,z],k)=>[x+(k<4?.6:-.5),H(x,z)+(k<4?3+k*.2:3.4),z+(k<4?.2:.3)]),ground=[]
  for(let i=0,n=0;i<60&&n<4;i++){const x=-72+R()*14,z=-12+R()*14;if(!free(x,z))continue;n++;ground.push([x,z])}
  lemurTroop(perches,ground,free)
- for(let i=0;i<60;i++){const x=-58+R()*10,z=-14+R()*10;if(!free(x,z))continue;const y=H(x,z);L(scene,'#6b513a',[x-1.6,y+.25,z],[x+1.6,y+.4,z+.4],.25);fossa(x,y+.62,z+.15,1.5);break}
+ for(let i=0;i<60;i++){const x=-58+R()*10,z=-14+R()*10;if(!free(x,z))continue;const y=H(x,z);L(scene,'#6b513a',[x-1.6,y+.25,z],[x+1.6,y+.4,z+.4],.25);fossaLife(x,y,z,free);break}
 }
 AREA_HOOKS.push([-60,-8,madagascarForest])
 

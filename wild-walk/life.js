@@ -397,3 +397,38 @@ function hippoLife(g,poly,lvl){
 }
 AREA_HOOKS.push([-102,400,()=>{const [poly,lvl]=data.water[2]
  for(const [x,z,a,s] of [[-102,399.5,.5,1],[-96,404,-1.2,.95],[-106,406,2.2,.62]])if(inside(x,z,poly))actor(()=>hippoActor(x,z,a,s),g=>hippoLife(g,poly,lvl))}])
+
+// Gorilla Tropics: a western lowland gorilla troop that moves like real gorillas. They knuckle-walk on their long arms,
+// slowly (about a slow human stroll), and spend most of their time sitting: looking about, or foraging, picking food from
+// the ground and lifting it to the mouth. The silverback, bigger and with a grey saddle, now and then rises on his legs
+// and drums his chest for a couple of seconds, then drops back down. Guesses: troop size and ages, how often he drums,
+// rest lengths.
+function apeActor(x,z,a,s,male){
+ const g=group(scene,x,H(x,z),z,a),c='#3d3a3d',face='#2c2829';g.scale.setScalar(s)
+ const body=g.userData.body=limb(g,0,0,0,b=>{B(b,c,0,.95,.05,.78,.72,1.15,round);B(b,c,0,1.05,.45,.85,.6,.5,round);B(b,c,0,.78,-.4,.6,.5,.5,round)
+   if(male)B(b,'#8f8d88',0,1.26,-.1,.6,.22,.7,round)})
+ g.userData.head=limb(body,0,1.2,.75,h=>{B(h,c,0,.05,.12,.44,.46,.42,round);if(male)B(h,c,0,.3,.02,.2,.18,.32,round)
+   B(h,face,0,-.04,.32,.32,.3,.12,round);B(h,face,0,.12,.33,.38,.08,.1,round);for(const e of [-1,1])B(h,'#141416',e*.08,.06,.37,.04)})
+ const arm=(sx)=>limb(body,sx*.42,1.18,.55,q=>{L(q,c,[0,0,0],[0,-1.08,.08],.15);B(q,face,0,-1.12,.12,.15,.1,.2,round)})
+ const leg=(sx)=>limb(body,sx*.3,.72,-.45,q=>{L(q,c,[0,0,0],[0,-.68,0],.16);B(q,face,0,-.7,.08,.16,.08,.26,round)})
+ g.userData.legs=[arm(-1),arm(1),leg(-1),leg(1)]
+ return g
+}
+function apeLife(male){
+ let sit=0,eat=0,drum=0,nextDrum=90+Math.random()*180
+ return (g,t,dt,mode,a)=>{
+   const body=g.userData.body,[al,ar,ll,lr]=g.userData.legs,head=g.userData.head
+   nextDrum-=dt
+   if(male&&mode!=='walk'&&nextDrum<=0&&drum<=0){drum=3.2;nextDrum=180+Math.random()*240}
+   const want=mode==='walk'?0:1;sit+=(want-sit)*Math.min(1,dt*1.5)
+   if(drum>0){drum-=dt;const k=Math.min(1,Math.min(3.2-drum,drum)*3)
+     body.rotation.x=-1.25*k;body.position.y=.15*k;ll.rotation.x=lr.rotation.x=1.2*k
+     const beat=Math.sin(t*22);al.rotation.x=(-1.9+.35*beat)*k;ar.rotation.x=(-1.9-.35*beat)*k;head.rotation.x=.9*k;return}
+   body.rotation.x=-.75*sit;body.position.y=-.1*sit
+   if(sit>.05){ll.rotation.x=lr.rotation.x=1.35*sit;ar.rotation.x=.5*sit
+     if(mode==='graze'){eat+=dt;const r=Math.max(0,Math.sin(eat*1.3));al.rotation.x=(.3-2.1*r)*sit}else al.rotation.x=.55*sit
+     head.rotation.x=(mode==='graze'?.25:.6)*sit+head.rotation.x*(1-sit)}
+ }
+}
+AREA_HOOKS.push([-50,315,()=>{for(const [x,z,a,s,m] of [[-44,316,2.4,1.05,true],[-40.5,319,1.8,.82,false],[-58,312,1,.8,false],[-62,320,-.5,.84,false],[-48,322,2.8,.55,false]])
+ if(inside(x,z,GORILLA_YARD))roam(()=>apeActor(x,z,a,s,m),GORILLA_YARD,{speed:.6,leg:1,swing:.38,bob:.04,pause:[8,25],graze:.2,turn:.9,space:2,extra:apeLife(m)})}])

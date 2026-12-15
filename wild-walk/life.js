@@ -631,8 +631,17 @@ function edgeSpots(poly,m){
    const c=poly.slice(0,-1).reduce((r,q,_,A)=>[r[0]+q[0]/A.length,r[1]+q[1]/A.length],[0,0]),d=Math.hypot(c[0]-X,c[1]-Z),px=X+(c[0]-X)/d*m,pz=Z+(c[1]-Z)/d*m
    if(insideBy(px,pz,poly,.8))return [px,pz]}return null}
 }
-function bigCats(list,poly,o){for(const [x,z,a,kind,s] of list)if(inside(x,z,poly))roam(()=>catActor(x,z,a,kind,s),poly,{leg:.62,swing:.38,bob:.02,turn:1.4,space:2,spot:edgeSpots(poly,1.6),extra:catLife(),...o})}
-AREA_HOOKS.push([-200,172,()=>bigCats([[-198,175,2.2,'male',1.3],[-202.5,170,.9,'female',1.1],[-197,181.5,-2.4,'female',1.1]],LION_YARD,{speed:.9,pause:[40,120]})])
+// The male lion's roar: every several minutes, lying or sitting, he lifts his head, and with his flanks heaving gives a
+// roaring bout, a few long full-throated roars, mouth wide, then a run of shorter grunts, as lions do to tell the
+// neighbourhood the pride is here. (No sound in the zoo, just the look.) Guesses: how often (real lions roar mostly at
+// dusk and night) and the bout timing.
+function roarLife(){const life=catLife();let roar=0,next=60+Math.random()*120
+ return (g,t,dt,mode,a)=>{life(g,t,dt,mode,a);next-=dt;if(mode!=='walk'&&next<=0&&roar<=0){roar=14;next=200+Math.random()*200}
+   if(roar>0){roar-=dt;if(mode==='walk'){roar=0;return}const k=14-roar,head=g.userData.head,jaw=head.userData.jaw,body=g.userData.body
+     const call=k<8?Math.max(0,Math.sin(k/2*Math.PI)):Math.max(0,Math.sin((k-8)*2.4*Math.PI))*.6,up=Math.min(1,k,roar)
+     head.rotation.x=(-.35-.15*call)*up;jaw.rotation.x=1*call*up;body.scale.y=1+.04*call*up}else g.userData.body.scale.y=1}}
+function bigCats(list,poly,o){for(const [x,z,a,kind,s] of list)if(inside(x,z,poly))roam(()=>catActor(x,z,a,kind,s),poly,{leg:.62,swing:.38,bob:.02,turn:1.4,space:2,spot:edgeSpots(poly,1.6),...o,extra:o.roar&&kind==='male'?roarLife():o.extra||catLife()})}
+AREA_HOOKS.push([-200,172,()=>bigCats([[-198,175,2.2,'male',1.3],[-202.5,170,.9,'female',1.1],[-197,181.5,-2.4,'female',1.1]],LION_YARD,{speed:.9,pause:[40,120],roar:true})])
 AREA_HOOKS.push([-214,142,()=>bigCats([[-214,140,1.8,'jaguar',1]],JAGUAR_YARD,{speed:1,pause:[15,45]})])
 // Tigers, unlike most cats, love water: now and then the Sumatran tiger pads down to the little pool by the glass, wades
 // in and lies down soaking with just its back and head above the water for a long spell, then climbs out. Guesses: how

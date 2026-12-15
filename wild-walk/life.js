@@ -2252,3 +2252,40 @@ AREA_HOOKS.push([-64,168,()=>{
      grip.rotation.x=-Math.PI;free.rotation.x=uu<.45?-.5:-.5-1.9*Math.sin(Math.PI/2*(uu-.45)/.55)
      for(const l of u.lgs)l.rotation.x=-.5+.35*Math.cos(Math.PI*uu)}})
 }])
+
+// A Linne's two-toed sloth (OpenStreetMap node "Sloth" at -174.3,160.7, in the trees east of the Elephant Odyssey path;
+// no outline in OSM): a branch frame a few metres off the path with a sloth hanging beneath it, back to the ground, the
+// way sloths live. It sleeps most of the day, limbs gathered and head tucked, and now and then creeps along the branch
+// hand over hand at true sloth pace (a few metres a minute), limbs moving one at a time in a diagonal sequence, to the
+// leaves hung at the end, where it slowly pulls leaves to its mouth. Guesses: the exhibit (frame, size, place), that
+// there is one sloth, timings.
+function slothActor(x,y,z){
+ const fur='#8b7355',g=group(scene,x,y,z,0)
+ const body=g.userData.body=limb(g,0,-.4,0,b=>{B(b,fur,0,0,0,.14,.12,.25,round);B(b,'#a08a6a',0,.05,0,.1,.06,.18,round)})
+ g.userData.head=limb(body,0,-.02,.24,h=>{B(h,fur,0,0,.05,.085,.08,.085,round);B(h,'#d9cbb0',0,-.015,.11,.06,.055,.03,round);for(const sx of [-1,1])B(h,'#3a2c22',sx*.03,0,.135,.02,.012,.008,round);B(h,'#4a3a2e',0,-.03,.14,.015,.01,.01,round)})
+ g.userData.lmb=[[-1,-.15],[-1,.15],[1,-.15],[1,.15]].map(([sx,z])=>limb(body,sx*.1,.05,z,q=>{L(q,fur,[0,0,0],[0,.36,0],.036);for(const c of [-1,1])L(q,'#2a221c',[c*.012,.35,0],[c*.012,.4,.03],.007)}))
+ return g
+}
+AREA_HOOKS.push([-180,162,()=>{
+ const A=[-182.2,159.3],Bp=[-179.6,165.6],ya=H(...A),yb=H(...Bp),top=2.6,bark='#6b5139'
+ for(const [x,z,y] of [[A[0],A[1],ya],[Bp[0],Bp[1],yb]])L(scene,bark,[x,y,z],[x,y+top+.25,z],.09)
+ L(scene,bark,[A[0],ya+top,A[1]],[Bp[0],yb+top,Bp[1]],.06);L(scene,bark,[A[0]+.2,ya+.9,A[1]+.4],[A[0]+1.1,ya+top-.05,A[1]+2.3],.045)
+ for(let k=0;k<4;k++)B(scene,'#5f8f45',Bp[0]+.25*Math.sin(k*1.7),yb+top-.15-.12*k,Bp[1]-.35+.15*Math.cos(k*2.3),.2,.16,.2)
+ const len=Math.hypot(Bp[0]-A[0],Bp[1]-A[1]),head=Math.atan2(Bp[0]-A[0],Bp[1]-A[1])
+ {const dx=(Bp[0]-A[0])/len,dz=(Bp[1]-A[1])/len,C=[[-1,-1],[-1,1],[1,1],[1,-1],[-1,-1]].map(([e,n])=>{const q=e<0?A:Bp,x=q[0]+dx*e*1.1-dz*n*1.4,z=q[1]+dz*e*1.1+dx*n*1.4;return [x,H(x,z),z]})
+   for(let i=0;i<4;i++){const [x,y,z]=C[i],[u,w,v]=C[i+1];L(scene,'#4a3a2c',[x,y,z],[x,y+.95,z],.04);L(scene,'#4a3a2c',[x,y+.9,z],[u,w+.9,v],.025);L(scene,'#4a3a2c',[x,y+.45,z],[u,w+.45,v],.02)}}
+ actor(()=>slothActor(A[0]+(Bp[0]-A[0])*.3,ya+top+(yb-ya)*.3,A[1]+(Bp[1]-A[1])*.3),g=>{const u=g.userData,L4=u.lmb,body=u.body,hd=u.head
+   let s=.3*len,dir=1,mode='sleep',left=40+Math.random()*80,ph=0,k=0
+   return (a,t,dt)=>{
+     const f=s/len;g.position.set(A[0]+(Bp[0]-A[0])*f,ya+(yb-ya)*f+top,A[1]+(Bp[1]-A[1])*f)
+     g.rotation.y+=wrapA(head+(dir<0?Math.PI:0)-g.rotation.y)*Math.min(1,dt*.15)
+     if(mode==='move'){const v=.06;ph+=dt/7;s+=dir*v*dt;const end=dir>0?len-.35:.35
+       L4.forEach((l,i)=>{const q=(ph+[0,.25,.5,.75][i])%1,a0=.32;l.rotation.x=q<.8?a0-2*a0*q/.8:-a0+2*a0*(q-.8)/.2;l.rotation.z=q>=.8?(i<2?-1:1)*.25*Math.sin(Math.PI*(q-.8)/.2):0})
+       hd.rotation.x+=(.35-hd.rotation.x)*Math.min(1,dt*.3);hd.rotation.y=.25*Math.sin(t*.12);body.rotation.z=.04*Math.sin(ph*2*Math.PI)
+       if((dir>0&&s>=end)||(dir<0&&s<=end)){mode=dir>0?'eat':'sleep';left=mode==='eat'?25+Math.random()*25:60+Math.random()*120}}
+     else{left-=dt;k=Math.min(1,dt*.4)
+       for(const l of L4){l.rotation.x+=((mode==='sleep'?.08:0)-l.rotation.x)*k;l.rotation.z*=1-k}
+       if(mode==='sleep'){hd.rotation.x+=(-1-hd.rotation.x)*k;hd.rotation.y*=1-k;body.rotation.z=.02*Math.sin(t*.8)}
+       else{const r=Math.max(0,Math.sin(t*.35));L4[1].rotation.x=.15+.9*r;L4[1].rotation.z=-.3*r;hd.rotation.x+=(.5+.15*r-hd.rotation.x)*k;hd.rotation.y=.2*r}
+       if(left<=0){if(mode==='sleep'&&Math.random()<.5){left=30+Math.random()*60}else{dir=s<len/2?1:-1;mode='move'}}}}})
+}])

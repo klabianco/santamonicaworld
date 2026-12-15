@@ -824,6 +824,8 @@ function bearActor(x,z,a,andean,sun,polar){
 // and again, chewing. Between meals it ambles slowly, pigeon-toed and head low, to a new spot, or lies down on its belly
 // to rest. Guesses: the habitat (the OpenStreetMap outline round the stop), how long they eat and rest, two in one yard
 // (the real pair may be kept apart).
+// About a third of meals it eats reclining instead, leaned well back with its hind legs stuck out and both forepaws
+// working the bamboo above its chest, the lazy pose pandas are loved for. Guess: how often.
 function pandaActor(x,z,a){
  const w='#efece4',k='#1c1b1d',g=group(scene,x,H(x,z),z,a);g.scale.setScalar(.85)
  const body=g.userData.body=limb(g,0,.45,-.45,b=>{B(b,w,0,.15,.45,.4,.38,.66,round);B(b,k,0,.2,.78,.42,.4,.2,round);B(b,w,0,.3,1.02,.25,.23,.22,round)})
@@ -840,11 +842,11 @@ function pandaLife(){
  let sit=0,lie=0
  return (g,t,dt,mode,a)=>{const u=g.userData,body=u.body,head=u.head,[fl,fr,bl,br]=u.legs,e=Math.min(1,dt*1.5)
    sit+=((mode==='graze'?1:0)-sit)*e;lie+=((mode==='look'&&a.rest?1:0)-lie)*e
-   if(mode==='walk'){a.rest=Math.random()<.4;head.rotation.y=.12*Math.sin(t*2+a.seed)}
+   if(mode==='walk'){a.rest=Math.random()<.4;a.recl=Math.random()<.35;head.rotation.y=.12*Math.sin(t*2+a.seed)}
    u.bam.visible=sit>.5
    if(sit>.02){const bite=Math.max(0,Math.sin(t*.9+a.seed)),chew=.05*Math.sin(t*9)
-     body.rotation.x=-1.05*sit;body.position.y=-.12*sit;bl.rotation.x=br.rotation.x=-1.3*sit
-     fl.rotation.x=(-.3-1.1*bite)*sit;fr.rotation.x=(.4-.5*bite)*sit;head.rotation.x=(.75-.35*bite+chew)*sit}
+     const r=a.recl?1:0;body.rotation.x=(-1.05-.95*r)*sit;body.position.y=(-.12-.2*r)*sit;bl.rotation.x=br.rotation.x=(-1.3-.2*r)*sit
+     fl.rotation.x=(-.3-1.1*bite-.4*r)*sit;fr.rotation.x=(.4-.5*bite-.9*r)*sit;head.rotation.x=(.75-.35*bite+chew+.55*r)*sit}
    else if(lie>.02){body.position.y=-.32*lie;body.rotation.x=0;[fl,fr].forEach(l=>l.rotation.x=-1.4*lie);[bl,br].forEach(l=>l.rotation.x=1.4*lie);head.rotation.x=.35*lie}
    else{body.rotation.x*=.9;body.position.y*=.9}
  }

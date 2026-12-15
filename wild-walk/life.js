@@ -794,7 +794,7 @@ function scatterFeed(poly,o={}){
  let best=null,bd=-1;for(const [x,z] of poly){const d=nearest(x,z).d;if(d>bd){bd=d;best=[x,z]}}
  const c=poly.slice(0,-1).reduce((r,q,_,A)=>[r[0]+q[0]/A.length,r[1]+q[1]/A.length],[0,0]),ox=best[0]-c[0],oz=best[1]-c[1],ol=Math.hypot(ox,oz)||1
  const stand=[best[0]+ox/ol*1.2,best[1]+oz/ol*1.2],door=[best[0]+ox/ol*9,best[1]+oz/ol*9]
- const geo=new T.SphereGeometry(.13,7,5),mats=['#6fa040','#c0703a','#e0c050','#8bbf5a'].map(c=>new T.MeshLambertMaterial({color:c}))
+ const geo=new T.SphereGeometry(.13,7,5),mats=(o.colors||['#6fa040','#c0703a','#e0c050','#8bbf5a']).map(c=>new T.MeshLambertMaterial({color:c}))
  food.take=(at)=>{let b=null,bd=1e9;for(const f of food.pieces)if(f.landed&&!f.by){const d=Math.hypot(f.x-at[0],f.z-at[1]);if(d<bd){bd=d;b=f}}return b}
  food.spot=(g,fallback)=>()=>{for(const q of food.pieces)if(q.by===g&&!(q.eat>0))q.by=null;const f=food.take([g.position.x,g.position.z]);if(f){f.by=g;const k=.45*g.scale.x/Math.max(.1,Math.hypot(g.position.x-f.x,g.position.z-f.z));return [f.x+(g.position.x-f.x)*k,f.z+(g.position.z-f.z)*k]}return fallback()}
  food.atGoal=(at,g)=>{const f=at&&food.pieces.find(f=>f.by===g&&!(f.eat>0)&&Math.hypot(f.x-at[0],f.z-at[1])<1.2*g.scale.x);if(!f)return 0;f.eat=12+Math.random()*10;return f.eat}

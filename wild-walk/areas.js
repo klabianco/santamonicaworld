@@ -803,7 +803,9 @@ function northBears(){
      for(let i=0,n=0;i<80&&n<5;i++){const [x,z]=rp();if(!free(x,z,6)||Math.hypot(x-cx,z-cz)<6)continue;n++;const y=H(x,z);L(scene,'#5a4636',[x,y,z],[x,y+1.2,z],.12);L(scene,'#2f5a3c',[x,y+.8,z],[x,y+6,z],1.4,cone)}}
    else for(let i=0,n=0;i<80&&n<4;i++){const [x,z]=rp();if(!free(x,z,6))continue;n++;const y=H(x,z),h=4+R()*2;L(scene,'#7a6a52',[x,y,z],[x,y+h,z],.2)
      for(let k=0;k<3;k++){const a=k*2.1+R();L(scene,'#7a6a52',[x,y+h*.5+k*.5,z],[x+Math.cos(a)*1.8,y+h*.7+k*.5,z+Math.sin(a)*1.8],.09)}B(scene,'#4b7f3f',x,y+h+.4,z,2,1,2,round)}
-   for(let i=0,n=0;i<300&&n<2;i++){const [x,z]=rp();if(!free(x,z,4.5)||nearest(x,z).d>9)continue;n++;const a=Math.atan2(70-x,150-z)+R()-.5;roam(()=>bearActor(x,z,a,andean),p,bearRoam(andean))}
+   const food=andean?null:scatterFeed(p,{n:[4,6],colors:['#b9c3c6','#c0703a','#9a4a5a','#b9c3c6']})
+   for(let i=0,n=0;i<300&&n<2;i++){const [x,z]=rp();if(!free(x,z,4.5)||nearest(x,z).d>9)continue;n++;const a=Math.atan2(70-x,150-z)+R()-.5
+     actor(()=>bearActor(x,z,a,andean),g=>{const o=bearRoam(andean);if(food){o.spot=food.spot(g,o.spot);o.atGoal=food.atGoal}return roamer(g,p,o)})}
  }
 }
 AREA_HOOKS.push([62,140,northBears])

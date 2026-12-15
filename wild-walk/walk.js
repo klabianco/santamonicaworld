@@ -935,7 +935,7 @@ async function init(){
  let eM=Math.round(H(u,v)),diff=eM-entryElev
  let badge=i>=16?`${eM} m · 🚡 Tram`:diff===0?`${eM} m`:`${eM} m (${diff>0?'+':''}${diff} m)`
  let btn=document.createElement('button');btn.innerHTML=`${name}<span>${badge}</span>`;btn.onclick=()=>jump(i);list.append(btn)
- let kind=({3:4,6:3,7:1})[i]
+ let kind=({3:4,6:3})[i]
  if(kind!=null){
   let ax=i===4?45.6:i===8?8.75:i===13?-44:x,az=i===4?81.3:i===8?386.2:i===13?316:z
   let ang=Math.atan2(u-ax,v-az)+(i===5?.97:i===4?.95:i===8?.55:i===13?.25:.48)
@@ -945,7 +945,6 @@ async function init(){
   if(i===3){let x2=ax+2.1,z2=az-1.5;let g2=group(scene,0,H(x2,z2),0);animal(g2,4,x2,z2,.78,ang-1.6)}
   else if(i===4){let x2=ax+4.35,z2=az+2.34;let g2=group(scene,0,H(x2,z2),0);animal(g2,0,x2,z2,.86,ang-.9)}
   else if(i===5){let x2=ax+3.8,z2=az-2.3;let g2=group(scene,0,H(x2,z2),0);animal(g2,2,x2,z2,.72,ang-.7)}
-  else if(i===7){for(let [ox,oz,sc,da] of [[1.2,-.7,.92,.5],[-1.1,.8,.88,-.6],[.5,1.5,.85,1.1],[-1.6,-.9,.95,2.0],[2.1,.4,.82,-1.2],[.9,-1.8,.9,.3]]){let gx=ax+ox,gz=az+oz;let g2=group(scene,0,H(gx,gz),0);animal(g2,1,gx,gz,sc,ang+da)}}
   else if(i===13){let x2=-40.5,z2=319;let g2=group(scene,0,H(x2,z2),0);animal(g2,7,x2,z2,.86,ang-.6)}
   else if(i===14){let x2=ax+2.5,z2=az+1.3;let g2=group(scene,0,H(x2,z2)-.65,0);animal(g2,5,x2,z2,.86,ang-.8)}
  }

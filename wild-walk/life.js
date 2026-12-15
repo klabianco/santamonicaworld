@@ -319,17 +319,23 @@ function elephantActor(x,z,a,s){
  g.userData.tail=limb(g,0,2.5,-1.85,p=>{L(p,c,[0,0,0],[0,-1,-.1],.05);B(p,'#2b2724',0,-1.02,-.1,.07,.14,.07,round)})
  return g
 }
+// Now and then (every several minutes) a standing elephant trumpets: head up, ears flared wide, trunk raised high and
+// curled forward, tail up, for a couple of seconds. Guesses: how often and the pose.
 function elephantLife(g,t,dt,mode,a){
  const tr=g.userData.trunk,e=Math.min(1,dt*2),q=t+a.seed
  let curl=0,lift=0,sway=.18*Math.sin(q*.9)
  if(mode==='walk')sway=.3*Math.sin(q*1.6)
  else if(mode==='graze'){const c=Math.max(0,Math.sin(q*.7));curl=1.2*c;sway=.06*Math.sin(q*2)}
  else if(Math.sin(q*.23)>.6)lift=1
- const D=dustBath(g,t,dt,mode,a)
- tr.forEach((s,i)=>{const wx=D?D[i]:lift?[-1.1,-.3,-.2,-.1,0][i]:curl*[.1,.25,.45,.6,.7][i]+(mode==='walk'?.05*Math.sin(q*3-i):0),wz=D?0:sway*(1+i*.4)*Math.sin(1+i*.5)
+ const D=dustBath(g,t,dt,mode,a),u=g.userData
+ if(u.tpN==null)u.tpN=120+Math.random()*300
+ if(u.tp==null){if(mode==='look'&&!D){u.tpN-=dt;if(u.tpN<=0){u.tp=0;u.tpN=240+Math.random()*360}}}else{u.tp+=dt;if(u.tp>3.2||mode==='walk'||D)u.tp=null}
+ const T=u.tp==null?0:Math.min(1,u.tp/.5,(3.2-u.tp)/.6)
+ tr.forEach((s,i)=>{const wx=D?D[i]:T>0?[-1.15,-.55,-.45,-.35,-.6][i]*T:lift?[-1.1,-.3,-.2,-.1,0][i]:curl*[.1,.25,.45,.6,.7][i]+(mode==='walk'?.05*Math.sin(q*3-i):0),wz=D?0:sway*(1+i*.4)*Math.sin(1+i*.5)
    s.rotation.x+=(wx-s.rotation.x)*(D?Math.min(1,dt*6):e);s.rotation.z+=(wz-s.rotation.z)*e})
- g.userData.ears.forEach((ear,i)=>ear.rotation.y=(i?-1:1)*(.15+.3*Math.max(0,Math.sin(q*1.4))))
- g.userData.tail.rotation.z=.35*Math.sin(q*2.3);g.userData.tail.rotation.x=-.15
+ g.userData.ears.forEach((ear,i)=>ear.rotation.y=(i?-1:1)*((.15+.3*Math.max(0,Math.sin(q*1.4)))*(1-T)+1*T))
+ if(T>0&&u.head){u.head.rotation.x=-.3*T;u.head.rotation.y*=1-T}
+ g.userData.tail.rotation.z=.35*Math.sin(q*2.3);g.userData.tail.rotation.x=-.15+.5*T
 }
 // Dust bathing: now and then a standing elephant sweeps its trunk tip along the ground to gather loose dirt, then swings
 // the trunk up and back to toss it over its head and back in a puff of dust, two or three tosses in a row, as elephants do

@@ -803,7 +803,8 @@ function roarLife(){const life=catLife();let roar=0,next=60+Math.random()*120
      head.rotation.x=(-.35-.15*call)*up;jaw.rotation.x=1*call*up;body.scale.y=1+.04*call*up}else g.userData.body.scale.y=1}}
 function bigCats(list,poly,o){const out=[];for(const [x,z,a,kind,s] of list)if(inside(x,z,poly))out.push(roam(()=>catActor(x,z,a,kind,s),poly,{leg:.62,swing:.38,bob:.02,turn:1.4,space:2,spot:edgeSpots(poly,1.6),rise:catRise,...o,extra:o.roar&&kind==='male'?roarLife():o.extra||catLife()}));return out}
 // Two lion cubs, a few months old, trail one lioness. When she settles, they play the way cubs do: chasing each other
-// round her in short scampering bursts, then flopping down beside her to rest. Guesses: their age and size (about
+// round her in short scampering bursts, then flopping down beside her to rest. Now and then a cub stalks her tail:
+// creeps up behind, crouches low with its rump wiggling, pounces on the tail tip and bats at it as she flicks it away. Guesses: their age and size (about
 // a third of her length), how long they play.
 function lionCubs(mom){let mx=0,mz=0,still=0
  for(const k of [0,1]){const st={},seed=k*Math.PI
@@ -811,7 +812,14 @@ function lionCubs(mom){let mx=0,mz=0,still=0
      return (a,t,dt)=>{if(!k){const p=mom.g.position,d=Math.hypot(p.x-mx,p.z-mz);mx=p.x;mz=p.z;still=d<.01?still+dt:0}
        const play=still>6&&Math.sin(t*.05+seed*.1)>-.3,ang=t*.9+seed,r=1.8+.5*Math.sin(t*.37)
        st.off=play&&Math.sin(t*.6)>-.4?[Math.cos(ang)*r,Math.sin(ang)*r]:null
-       base(a,t,dt)}})}}
+       if(!play)a.pc=0;else if(!a.pc&&Math.random()<dt/15)a.pc=.001
+       const pc=a.pc||0,sd=k?1:-1;if(pc){a.pc+=dt;st.off=pc<2.5?[.35*sd,-2.7]:[.15*sd,-1.9];if(a.pc>5)a.pc=0}
+       base(a,t,dt)
+       if(!a.pc&&a.hy){a.hy=0;g.position.y=H(g.position.x,g.position.z);g.userData.body.rotation.x=g.userData.body.rotation.z=0}
+       if(pc){const u=g.userData,c=Math.min(1,Math.max(0,(pc-1)/.5))*(pc<2.5?1:0)
+         if(c>0){u.body.position.y=-.14*c;u.head.rotation.x=.25*c;u.tail.rotation.y=.5*Math.sin(t*14);u.body.rotation.z=pc>2.1?.12*Math.sin(t*22):0}
+         else if(pc<3.1){const h=Math.sin(Math.PI*(pc-2.5)/.6);g.position.y=H(g.position.x,g.position.z)+.22*h;a.hy=1;u.body.rotation.z=0;u.body.rotation.x=-.3*h;u.legs[0].rotation.x=u.legs[1].rotation.x=-1.2*h}
+         else{u.body.rotation.x=0;g.position.y=H(g.position.x,g.position.z);const b=Math.sin(t*9);u.legs[0].rotation.x=-.9-.5*b;u.legs[1].rotation.x=-.9+.5*b;u.head.rotation.x=.3;mom.g.userData.tail.rotation.y=.9*Math.sin(t*12)}}}})}}
 AREA_HOOKS.push([-200,172,()=>{const pride=bigCats([[-198,175,2.2,'male',1.3],[-202.5,170,.9,'female',1.1],[-197,181.5,-2.4,'female',1.1]],LION_YARD,{speed:.9,pause:[40,120],roar:true});if(pride[1])lionCubs(pride[1])}])
 AREA_HOOKS.push([-214,142,()=>bigCats([[-214,140,1.8,'jaguar',1]],JAGUAR_YARD,{speed:1,pause:[15,45]})])
 // Tigers, unlike most cats, love water: now and then the Sumatran tiger pads down to the little pool by the glass, wades

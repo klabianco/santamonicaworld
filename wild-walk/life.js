@@ -75,6 +75,19 @@ function camelActor(x,z,a){
  g.userData.legs=legsOf(g,c,1.3,1.3,.08,[[-.25,.6],[.25,.6],[-.25,-.6],[.25,-.6]],'#8a6a48')
  return g
 }
+// Camels pace (both legs on one side swing together) and now and then kneel down to rest the way camels "kush": front
+// knees fold first so the body tips forward, then the hind legs fold and it settles flat with legs tucked under, head
+// up, chewing. It gets up hind end first, then the front. Guesses: how often and how long they lie down.
+function camelKush(at,g){if(Math.random()<.3){g.userData.kush=45+Math.random()*60;return g.userData.kush}return 0}
+function camelLife(g,t,dt,mode){const u=g.userData,legs=u.legs,h=u.head;u.kk=u.kk||0
+ if(mode==='walk'){u.kush=0;u.kk=0;g.rotation.x=0;return}
+ if(u.kush>0)u.kush-=dt;const want=u.kush>3.5?1:0
+ if(!u.kush&&!u.kk)return
+ u.kk+=Math.sign(want-u.kk)*Math.min(Math.abs(want-u.kk),dt/3);const k=u.kk,fr=Math.min(1,k*2),bk=Math.max(0,k*2-1)
+ g.rotation.x=.3*(fr-bk);g.position.y=H(g.position.x,g.position.z)-1.15*(fr+bk)/2
+ legs.forEach((l,i)=>l.rotation.x=i<2?1.6*fr:-1.6*bk)
+ if(k>.5){h.rotation.x=-.15*k+.04*Math.sin(t*3)}
+ if(u.kush<=0&&u.kk<=0){u.kush=0;u.kk=0;g.rotation.x=0}}
 function ibexActor(x,z,a,male){
  const c='#a88a62',g=group(scene,x,H(x,z),z,a)
  const body=g.userData.body=limb(g,0,0,0,b=>{B(b,c,0,.7,0,.2,.22,.48,round);B(b,'#e8dcc6',0,.56,0,.15,.06,.38,round)})

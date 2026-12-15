@@ -451,13 +451,14 @@ function flamingoActor(x,y,z,a){
    B(p,pink,0,.58,.1,.05,.05,.07,round);L(p,'#f2e6d8',[0,.58,.14],[0,.52,.24],.021);B(p,'#151313',0,.505,.255,.02,.02,.03,round)})
  return g
 }
+// At rest a flamingo stands on one leg, the other folded up into its belly feathers (drawn as a short stub angled back).
 // Resting on one leg, a flamingo often sleeps: neck laid back along its body and head tucked into its back feathers.
 // Guess: how often (about 2 rests in 5).
 function flamingoLife(g,t,dt,mode,a){
  const legs=g.userData.legs,neck=g.userData.head,e=Math.min(1,dt*3)
  if(mode!==a.fm){a.fm=mode;a.slp=mode==='look'&&Math.random()<.4}
  const flag=Math.sin(t*.05)>.96;a.nx=(a.nx||0)+((flag?-.35:mode==='look'?-.15:0)-(a.nx||0))*e
- if(mode==='look')legs[1].rotation.x+=(2.1-legs[1].rotation.x)*e
+ a.lg=Math.max(0,Math.min(1,(a.lg||0)+(mode==='look'?dt*1.5:-dt*3)));{const k=a.lg*a.lg*(3-2*a.lg);legs[1].scale.y=1-.62*k;if(a.lg>0)legs[1].rotation.x=.9*k}
  a.sl=Math.max(0,Math.min(1,(a.sl||0)+(mode==='look'&&a.slp?dt/1.5:-dt/.8)));if(a.sl>0){const k=a.sl*a.sl*(3-2*a.sl);neck.rotation.x=-1.75*k;neck.rotation.y*=1-k*.1;if(mode==='look')return}
  if(mode==='look'||flag)neck.rotation.x=a.nx;else a.nx=neck.rotation.x
  if(flag)neck.rotation.y=.9*Math.sin(t*5+a.seed*.3)

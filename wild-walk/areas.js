@@ -958,8 +958,22 @@ function basecamp(){
        if(mode==='climb'){const f=Math.min(1,1-left/2.4);g.rotation.y+=wrapA(a-g.rotation.y)*Math.min(1,dt*3);p.x+=(x-p.x)*Math.min(1,dt*1.5);p.z+=(z-p.z)*Math.min(1,dt*1.5);p.y=wy-.01+(y-wy+.06)*f;g.rotation.x=-.4*Math.sin(Math.PI*f)
          if(left<=0){p.set(x,y,z);g.rotation.set(0,a,0);mode='bask';left=60+Math.random()*120}}
      }})}
- {const x=209.5,z=469.5,a=1.2,y=wy+.06,dx=Math.sin(a),dz=Math.cos(a)
-  B(scene,'#3f4430',x,y,z,.26,.13,.75,round);B(scene,'#3f4430',x+dx*.75,y,z+dz*.75,.12,.09,.3,round);L(scene,'#3f4430',[x-dx*.6,y,z-dz*.6],[x-dx*1.4,y,z-dz*1.4],.1,cone)}
+ {const x=209.5,z=469.5,a=1.2,y=wy+.06,c='#3f4430'
+  actor(()=>{const g=group(scene,x,y,z,a);B(g,c,0,0,0,.26,.13,.75,round);for(const s of [-1,1])B(g,'#2f3324',s*.06,.09,.52,.03,.03,.03,round)
+    g.userData.head=limb(g,0,0,.62,h=>{B(h,c,0,.02,.15,.12,.06,.3,round);for(const s of [-1,1])B(h,'#c9c08a',s*.05,.07,.02,.025,.025,.025,round)})
+    g.userData.jaw=limb(g,0,-.02,.62,j=>{B(j,'#8a8a5a',0,-.02,.15,.11,.04,.28,round)})
+    g.userData.tail=limb(g,0,0,-.6,t=>L(t,c,[0,0,0],[0,0,-.85],.1,cone));return g},g=>{
+    let mode='bask',left=20+Math.random()*40,gape=0,goal=null;const u=g.userData,p=g.position,pond=data.water[3][0]
+    return (A,t,dt)=>{left-=dt
+      if(mode==='bask'){if(gape<=0&&Math.random()<dt/25)gape=12+Math.random()*15;if(gape>0){gape-=dt;u.head.rotation.x=-.4*Math.min(1,gape,12-gape+1)}else u.head.rotation.x*=.95
+        if(left<=0){mode='in';left=3;u.head.rotation.x=0}return}
+      if(mode==='in'){const f=dt/3;p.x+=Math.sin(g.rotation.y)*.6*f;p.z+=Math.cos(g.rotation.y)*.6*f;p.y+=(wy-.1-y)*f;if(left<=0){mode='glide';left=20+Math.random()*25}return}
+      if(mode==='glide'||mode==='home'){if(!goal){if(mode==='home')goal=[x+Math.sin(a)*.6,z+Math.cos(a)*.6];else for(let i=0;i<20;i++){const q=[x+(Math.random()-.5)*7,z+(Math.random()-.5)*7];if(insideBy(...q,pond,.8)){goal=q;break}}if(!goal)goal=[p.x,p.z]}
+        const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz);g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*.8);const v=Math.min(d,.15*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v
+        u.tail.rotation.y=.35*Math.sin(t*1.6);p.y=wy-.1;if(d<.1){goal=null;if(mode==='home'){mode='out';left=3}}if(mode==='glide'&&left<=0){mode='home';goal=null}return}
+      if(mode==='out'){u.tail.rotation.y*=.9;g.rotation.y+=wrapA(a-g.rotation.y)*Math.min(1,dt*2);p.x+=(x-p.x)*Math.min(1,dt);p.z+=(z-p.z)*Math.min(1,dt);p.y+=(y-p.y)*Math.min(1,dt);if(left<=0){p.set(x,y,z);g.rotation.y=a;mode='bask';left=90+Math.random()*120}}
+      u.jaw.rotation.x=-u.head.rotation.x*.6
+    }})}
  for(let i=0;i<70;i++){const a=i*.09*6.3+R()*.3,r=1+R()*.6,x=215+Math.cos(a)*8.6*r,z=469+Math.sin(a)*7.4*r
    if(nearest(x,z).d<2.4)continue;const g=H(x,z);for(let k=0;k<3;k++)L(scene,pick(['#6f8a3c','#8a9a4c']),[x,g,z],[x+(R()-.5)*.3,g+1+R()*.7,z+(R()-.5)*.3],.03,cone)}
 }

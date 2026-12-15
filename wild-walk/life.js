@@ -427,7 +427,7 @@ function hippoActor(x,z,a,s){
  puff.position.set(0,.6,2.6);g.add(puff);g.userData.puff=puff
  return g
 }
-function hippoLife(g,poly,lvl){
+function hippoLife(g,poly,lvl,lure){
  const head=g.userData.head,[el,er]=head.userData.ears,jaw=head.userData.jaw,ring=g.userData.ring,puff=g.userData.puff,s=g.scale.x
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
  const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,2.2*s))return [x,z]}return null}
@@ -435,19 +435,24 @@ function hippoLife(g,poly,lvl){
  let goal=null,depth=top,up=20+Math.random()*50,under=0,splash=0,flick=0,yawn=0,nextYawn=60+Math.random()*120
  return (a,t,dt)=>{
    const p=g.position
-   if(under>0){under-=dt;if(!goal)goal=spot()
+   const want=lure&&lure.on&&!lure.eaten&&(!lure.by||lure.by===a)
+   if(want){lure.by=a;under=0;goal=[lure.x,lure.z];const d=Math.hypot(lure.x-g.position.x,lure.z-g.position.z)
+     if(d<2.2*s&&yawn<=0){yawn=4;lure.chomp=2.2}}
+   if(lure&&lure.by===a&&lure.chomp>0){lure.chomp-=dt;if(lure.chomp<=0){lure.eaten=true;lure.by=null;splash=.6}}
+   if(lure&&lure.by===a&&!lure.on)lure.by=null
+   if(want);else if(under>0){under-=dt;if(!goal)goal=spot()
      if(under<=0){splash=1;flick=1.2;up=45+Math.random()*60}}
    else{up-=dt;nextYawn-=dt
      if(up<=0&&yawn<=0){under=15+Math.random()*20;goal=spot()}
      if(nextYawn<=0&&yawn<=0&&depth>top-.1){yawn=4;nextYawn=150+Math.random()*150}
      if(Math.random()<dt/6)flick=.5}
-   const spd=under>0?.6:.12
+   const spd=under>0||want?.6:.12
    if(goal){const dx=goal[0]-p.x,dz=goal[1]-p.z
-     if(Math.hypot(dx,dz)<.8)goal=null
+     if(Math.hypot(dx,dz)<(want?1.6*s:.8))goal=null
      else{const off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-.4*dt,Math.min(.4*dt,off))
        const v=spd*dt*Math.max(.2,Math.cos(off)),nx=p.x+Math.sin(g.rotation.y)*v,nz=p.z+Math.cos(g.rotation.y)*v
        if(inside(nx,nz,poly)){p.x=nx;p.z=nz}else goal=null}}
-   else if(under<=0&&Math.random()<dt/25)goal=spot()
+   else if(under<=0&&!want&&Math.random()<dt/25)goal=spot()
    depth+=((under>0?low:top)-depth)*Math.min(1,dt*(under>0?.6:.9))
    p.y=lvl+depth+.03*Math.sin(t*.7+a.seed)+(under>0?.12*Math.abs(Math.sin(t*1.6)):0)
    g.rotation.x=under>0?.05*Math.sin(t*1.6):0
@@ -460,7 +465,9 @@ function hippoLife(g,poly,lvl){
  }
 }
 AREA_HOOKS.push([-102,400,()=>{const [poly,lvl]=data.water[2]
- for(const [x,z,a,s] of [[-102,399.5,.5,1],[-96,404,-1.2,.95],[-106,406,2.2,.62]])if(inside(x,z,poly))actor(()=>hippoActor(x,z,a,s),g=>hippoLife(g,poly,lvl))}])
+ const lure={on:false}
+ for(const [x,z,a,s] of [[-102,399.5,.5,1],[-96,404,-1.2,.95],[-106,406,2.2,.62]])if(inside(x,z,poly))actor(()=>hippoActor(x,z,a,s),g=>hippoLife(g,poly,lvl,lure))
+ keeperFeed(poly,lvl,lure,{n:[3,5],gap:[3,6],arc:2.4,margin:2.5,food:'#7fb04a',big:2.2})}])
 
 // Gorilla Tropics: a western lowland gorilla troop that moves like real gorillas. They knuckle-walk on their long arms,
 // slowly (about a slow human stroll), and spend most of their time sitting: looking about, or foraging, picking food from
@@ -774,7 +781,7 @@ function keeperFeed(poly,lvl,lure,o={}){
  let best=null,bd=-1;for(const [x,z] of poly){const d=nearest(x,z).d;if(d>bd){bd=d;best=[x,z]}}
  const c=poly.slice(0,-1).reduce((r,q,_,A)=>[r[0]+q[0]/A.length,r[1]+q[1]/A.length],[0,0]),ox=best[0]-c[0],oz=best[1]-c[1],ol=Math.hypot(ox,oz)||1
  const stand=[best[0]+ox/ol*1.4,best[1]+oz/ol*1.4],door=[best[0]+ox/ol*9,best[1]+oz/ol*9]
- const fish=new T.Mesh(new T.SphereGeometry(.12,6,4),new T.MeshLambertMaterial({color:'#b9c3c6'}));fish.scale.set(1,.5,2.4);fish.visible=false
+ const fish=new T.Mesh(new T.SphereGeometry(.12,6,4),new T.MeshLambertMaterial({color:o.food||'#b9c3c6'}));if(o.big)fish.scale.setScalar(o.big);else fish.scale.set(1,.5,2.4);fish.visible=false
  const ring=new T.Mesh(new T.RingGeometry(.3,.45,16),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.visible=false
  actor(()=>{const g=group(scene,...door.slice(0,1),H(...door),door[1]);g.position.set(door[0],H(door[0],door[1]),door[1])
    B(g,'#c9b48a',0,1.05,0,.38,.55,.24,round);for(const s of [-1,1])L(g,'#6b5a44',[s*.1,.8,0],[s*.1,0,0],.09)
@@ -794,9 +801,10 @@ function keeperFeed(poly,lvl,lure,o={}){
          from=[g.position.x,g.position.y+1.6,g.position.z];to=[tx,lvl,tz];fish.visible=true}return}
      if(mode==='throw'){u=Math.min(1,u+dt/1.1);arm.rotation.x=-.5-2.3*Math.min(1,u*4)+2.6*Math.max(0,u-.25)
        W(from[0]+(to[0]-from[0])*u,from[1]+(to[1]-from[1])*u+Math.sin(Math.PI*u)*(o.arc||3),from[2]+(to[2]-from[2])*u,fish);fish.rotation.y+=dt*9
-       if(u>=1){fish.visible=false;ring.visible=true;W(to[0],lvl+.03,to[2],ring);ring.userData.k=1;lure.x=to[0];lure.z=to[2];lure.on=true;lure.eaten=false;mode='watch';left=14}return}
+       if(u>=1){fish.visible=!!o.big;if(o.big)W(to[0],lvl+.05,to[2],fish);ring.visible=true;W(to[0],lvl+.03,to[2],ring);ring.userData.k=1;lure.x=to[0];lure.z=to[2];lure.on=true;lure.eaten=false;mode='watch';left=o.big?28:14}return}
      if(mode==='watch'){left-=dt;arm.rotation.x*=.95;g.rotation.y+=wrapA(Math.atan2(lure.x-g.position.x,lure.z-g.position.z)-g.rotation.y)*Math.min(1,dt*2)
-       if(lure.eaten||left<=0){lure.on=false;fishLeft--;if(fishLeft>0){mode='aim';left=gap[0]+Math.random()*(gap[1]-gap[0])}else mode='out'}}
+       if(o.big&&fish.visible)fish.position.y+=.02*Math.sin(t*2)*dt
+       if(lure.eaten||left<=0){fish.visible=false;lure.on=false;fishLeft--;if(fishLeft>0){mode='aim';left=gap[0]+Math.random()*(gap[1]-gap[0])}else mode='out'}}
      if(ring.visible){ring.userData.k-=dt*.7;const k=Math.max(0,ring.userData.k);ring.material.opacity=k*.6;const r=1+(1-k)*3;ring.scale.set(r,r,1);if(k<=0)ring.visible=false}
      if(mode==='out'){if(walk(...door,dt)){mode='off';a.hidden=true;wait=180+Math.random()*180}}
    }})

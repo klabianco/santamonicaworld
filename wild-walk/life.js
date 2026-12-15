@@ -2162,3 +2162,50 @@ function plainsHerd(p,herd,free){
            if(Math.abs(wrapA(ra+fs.face-g.rotation.y))<.4){const ux=m.x-Math.sin(ra)*.45,uz=m.z-Math.cos(ra)*.45,rel=Math.max(-.8,Math.min(.8,wrapA(Math.atan2(ux-q.x,uz-q.z)-g.rotation.y)))
              u.head.rotation.y=rel;u.head.rotation.x=-.15+.06*Math.max(0,Math.sin(t*5))}}}}})}}
 }
+
+// Outback kangaroo yard (OpenStreetMap fence way 1127416757 with the "Kangaroo" node at its east tip; the aerial shows an
+// open dirt-and-grass yard with a few trees): a small mob of grey kangaroos. Moving any distance they hop on both hind
+// feet together, tail lifted as a counterweight, about two hops a second, each hop a metre and more. Grazing they shuffle
+// slowly on all fours with the tail as a fifth leg (forepaws and tail down, both hind feet swung forward together). They
+// stand upright to look about, ears turning, and often lounge on one side propped on an elbow. Guesses: that this yard
+// holds kangaroos at all (OSM names it; species and numbers guessed), the mob size, how long they graze and lounge.
+function kangarooActor(x,z,a,s){
+ const fur='#8a7a6a',pale='#cdbfae',dark='#3b322c',g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s)
+ const body=g.userData.body=limb(g,0,.5,0,b=>{B(b,fur,0,.08,-.02,.16,.17,.19,round);B(b,fur,0,.27,.01,.13,.22,.15,round);B(b,fur,0,.45,.04,.09,.12,.1,round);B(b,pale,0,.27,.07,.09,.2,.1,round)
+   for(const sx of [-1,1])g.userData['arm'+sx]=limb(b,sx*.07,.45,.1,q=>{L(q,fur,[0,0,0],[0,-.2,.07],.025);B(q,dark,0,-.2,.08,.02,.015,.03,round)})})
+ const head=g.userData.head=limb(body,0,.56,.06,h=>{B(h,fur,0,.06,.04,.075,.075,.09,round);B(h,fur,0,.03,.14,.045,.04,.07,round);B(h,dark,0,.045,.205,.022,.018,.014,round)
+   for(const sx of [-1,1]){B(h,dark,sx*.055,.09,.09,.012);B(h,fur,sx*.04,.17,-.01,.025,.075,.014,round);B(h,pale,sx*.04,.17,.002,.015,.055,.006,round)}})
+ g.userData.hind=[-1,1].map(sx=>limb(g,sx*.1,.5,-.02,q=>{L(q,fur,[0,0,0],[0,-.25,.16],.075);L(q,fur,[0,-.25,.16],[0,-.45,-.07],.035);B(q,dark,0,-.475,.07,.035,.02,.19,round)}))
+ g.userData.tail=limb(g,0,.4,-.12,q=>{L(q,fur,[0,.04,.04],[0,-.26,-.45],.06);L(q,fur,[0,-.26,-.45],[0,-.38,-.85],.032);B(q,fur,0,-.26,-.45,.045,.045,.045,round)})
+ g.userData.legs=[]
+ return g
+}
+function kangarooLife(g,t,dt,mode,a){
+ const u=g.userData,body=u.body,head=u.head,[hl,hr]=u.hind,tail=u.tail,p=g.position,s=g.scale.x
+ if(a.kx==null){a.kx=p.x;a.kz=p.z;a.hd=0}
+ const moved=Math.hypot(p.x-a.kx,p.z-a.kz);a.kx=p.x;a.kz=p.z
+ if(mode!==a.km){a.km=mode;a.lz=mode==='look'&&Math.random()<.35;a.st=2+Math.random()*3}
+ a.lw=Math.max(0,Math.min(1,(a.lw||0)+(a.lz&&mode==='look'?dt/1.5:-dt/1)));u.lounge=a.lw
+ let pitch=.45,hy=0,lift=0,leg=0,tl=0,arm=.15,hx=null
+ if(mode==='walk'&&moved>0){a.hd+=moved;const q=(a.hd/(1.25*s))%1,air=Math.min(1,q/.72)
+   lift=q<.72?.3*s*Math.sin(Math.PI*air):0;leg=.5*Math.cos(2*Math.PI*q);tl=-.22*Math.cos(2*Math.PI*q);pitch=1.12+.08*Math.sin(2*Math.PI*q);arm=.5}
+ else if(mode==='graze'){a.st-=dt;if(a.st<=0)a.st=2.5+Math.random()*4
+   const sp=a.st<.8?Math.sin(Math.PI*a.st/.8):0;if(a.st<.8){const v=.42*s*dt/.8*(.5+.5*Math.cos(Math.PI*(a.st/.8-.5)));const nx=p.x+Math.sin(g.rotation.y)*v,nz=p.z+Math.cos(g.rotation.y)*v;if(trunkGap(nx,nz)>.4*s){p.x=nx;p.z=nz;a.kx=nx;a.kz=nz}}
+   pitch=1.3-.12*sp;leg=-.55*sp;lift=.05*s*sp;arm=-.25;tl=.05;hx=-pitch+1.45+.05*Math.sin(t*6)}
+ else{pitch=a.lz?.45:.22+.05*Math.sin(t*.3+a.seed);hx=-pitch+.05*Math.sin(t*.5);hy=head.rotation.y}
+ const e=Math.min(1,dt*(mode==='walk'?10:3))
+ a.kp=(a.kp==null?pitch:a.kp)+(pitch-(a.kp==null?pitch:a.kp))*e;body.rotation.x=a.kp
+ hl.rotation.x=hr.rotation.x=hl.rotation.x+(leg-hl.rotation.x)*Math.min(1,dt*12);tail.rotation.x+=(tl-tail.rotation.x)*Math.min(1,dt*10)
+ for(const k of [-1,1])u['arm'+k].rotation.x+=(arm-u['arm'+k].rotation.x)*e
+ head.rotation.x=hx!=null?hx:-a.kp*.7+head.rotation.x*.3
+ const ear=.3*Math.sin(t*1.7+a.seed*5);head.children.length
+ p.y=H(p.x,p.z)+lift
+ if(a.lw>0){const k=a.lw*a.lw*(3-2*a.lw),sd=Math.sin(a.seed*7)>0?1:-1
+   body.rotation.z=sd*1.25*k;body.position.y=.5-.3*k;body.position.x=-sd*.12*k;body.rotation.x=a.kp*(1-k)+.25*k
+   for(const l of u.hind){l.rotation.z=sd*1.1*k;l.position.y=.5-.32*k}tail.rotation.z=sd*.5*k;head.rotation.z=-sd*1.05*k;head.rotation.x=.1*k+head.rotation.x*(1-k)}
+ else if(body.rotation.z){body.rotation.z=0;body.position.set(0,.5,0);for(const l of u.hind){l.rotation.z=0;l.position.y=.5}tail.rotation.z=0;head.rotation.z=0}
+}
+AREA_HOOKS.push([35,48,()=>{const r=data.rails.find(q=>Math.abs(q[1][0][0]+15.08)<.2&&Math.abs(q[1][0][1]-66.11)<.2);if(!r)return
+ const poly=[...r[1],r[1][0]]
+ for(const [x,z,a,s] of [[55,40,2.2,1.1],[50,44,1.4,.95],[40,48,-.6,1],[30,55,.5,.9],[62,38,3,.8]])if(insideBy(x,z,poly,1))
+   roam(()=>kangarooActor(x,z,a,s),poly,{speed:2.6,stride:1.25,swing:0,bob:0,graze:.6,pause:[8,25],turn:2.5,space:1.5,extra:kangarooLife,rise:g=>g.userData.lounge>.2?1.6:0})}])

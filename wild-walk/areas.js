@@ -1253,7 +1253,7 @@ AREA_HOOKS.push([3,456,()=>{catYard(densePoly(GHARIAL_YARD))
  sandCover(GHARIAL_YARD,10,['#c9b48c','#bba67c'])
  gharials(pool,w,[[10.6,448.5],[11.5,455],[-6.5,449],[12,446]].filter(([x,z])=>insideBy(x,z,GHARIAL_YARD,1)&&!inside(x,z,pool)))}])
 AREA_HOOKS.push([62,452,()=>{catYard(densePoly(TORTOISE_YARD));sandCover(TORTOISE_YARD,30,['#b9a27a','#a8946c','#c1ab82'])
- for(const [x,z,a] of [[55,455,.5],[66,451,-1],[74,447,2.4],[48,461,1.3]])if(inside(x,z,TORTOISE_YARD))roam(()=>tortoiseActor(x,z,a),TORTOISE_YARD,{speed:.12,leg:.32,swing:.3,space:2,bob:.01,graze:.5,pause:[6,20],turn:.4})}])
+ for(const [x,z,a] of [[55,455,.5],[66,451,-1],[74,447,2.4],[48,461,1.3]])if(inside(x,z,TORTOISE_YARD))roam(()=>tortoiseActor(x,z,a),TORTOISE_YARD,{speed:.12,leg:.32,swing:.3,space:2,bob:.01,graze:.5,pause:[6,20],turn:.4,extra:tortoiseLife})}])
 
 // Mountain lions, peccaries and Visayan warty pigs, outlined from OpenStreetMap (ways 529837548 and 1074916538
 // "Mountain Lion(s)", 1481677964 "Peccary", 1481677965 "Visayan Warty Pig"). The cougars reuse the plain tawny big cat;

@@ -126,6 +126,16 @@ function tortoiseActor(x,z,a){
  g.userData.legs=legsOf(g,'#6e6453',.32,.32,.13,[[-.45,.45],[.45,.45],[-.45,-.45],[.45,-.45]])
  return g
 }
+// Galapagos tortoises at rest: now and then one rises up tall, legs straightened under the shell and neck stretched
+// high (their dominance display, and how they stand for a keeper's neck scratch), holds it, then sinks back down; or it
+// draws its head back into the shell and dozes for a while. Guesses: how often and how long.
+function tortoiseLife(g,t,dt,mode){const u=g.userData,h=u.head;u.tn=(u.tn??20+Math.random()*40)-dt;u.tk=u.tk||0
+ if(mode==='walk'){u.tw=null;u.tk=Math.max(0,u.tk-dt)}
+ else if(!u.tw&&u.tn<=0){u.tw=Math.random()<.45?'tall':'tuck';u.td=u.tw==='tall'?7+Math.random()*6:20+Math.random()*25}
+ if(u.tw){u.td-=dt;u.tk=Math.min(1,u.tk+dt/1.5);if(u.td<=0){u.tw=null;u.tn=30+Math.random()*50}}else u.tk=Math.max(0,u.tk-dt/1.5)
+ const k=u.tk*u.tk*(3-2*u.tk),tall=u.tw==='tall'||(!u.tw&&u.last==='tall'),tk=tall?k:0,tu=tall?0:k;if(u.tw)u.last=u.tw
+ g.position.y=H(g.position.x,g.position.z)+.18*tk;u.legs.forEach(l=>l.scale.y=1+.56*tk)
+ h.position.set(0,.35+.12*tk,.62+.08*tk-.3*tu);h.rotation.x=mode==='walk'?h.rotation.x:-.85*tk+.2*tu;h.scale.setScalar(1-.3*tu)}
 function secretaryActor(x,z,a){
  const c='#b9bcbc',g=group(scene,x,H(x,z),z,a)
  B(g,c,0,.78,0,.18,.2,.34,round);B(g,'#222',0,.74,-.3,.12,.1,.3,round)

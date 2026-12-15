@@ -898,6 +898,8 @@ function busDriver(g,at,len,d0){
  }
 }
 
+// A grizzly now and then walks to a tree, turns its back to the trunk, rears up against it and shimmies up and down,
+// rubbing its back on the bark, as bears famously do. Guesses: how often (about one walk in eight), how long (8-14 s).
 // The grizzly and Andean bear habitats: bears that move like bears. A heavy, rolling amble with the head low and swinging
 // (bears walk with both legs on one side moving close together), long stops to dig and sniff at the ground or sit and look
 // about, and now and then one rears up on its hind legs to sniff the air, then drops back down. The grizzlies often wander
@@ -965,17 +967,18 @@ AREA_HOOKS.push([-337,339,()=>{const yard=data.edge[0],[pool]=data.water[5],xs=y
 function bearRoam(andean){
  const pool=andean?null:[100,103]
  const yard=andean?ANDEAN_YARD:GRIZZLY_YARD
- const xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1])
- const spot=()=>{if(pool&&Math.random()<.3)return [pool[0]+(Math.random()-.5)*4,pool[1]+(Math.random()-.5)*3]
+ const xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1]),st=andean?null:{rub:null},tr=andean?[]:data.trees.filter(([x,z,h])=>h>4&&inside(x,z,yard))
+ const spot=()=>{if(st)st.rub=null;if(tr.length&&Math.random()<.12){const [x,z,h]=pick(tr),a=Math.random()*6.3,X=x+1.35*Math.sin(a),Z=z+1.35*Math.cos(a);if(insideBy(X,Z,yard,1.2)&&!(pool&&Math.hypot(X-pool[0],(Z-pool[1])/.7)<4.5)){st.rub=[x,z,Math.min(.39,h*.018)];return [X,Z]}}
+   if(pool&&Math.random()<.3)return [pool[0]+(Math.random()-.5)*4,pool[1]+(Math.random()-.5)*3]
    for(let i=0;i<40;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,yard,1.5))return [x,z]}return null}
- return {speed:andean?.7:.9,leg:.5,swing:.4,bob:.03,gait:'pace',pause:[6,20],graze:.45,turn:1,space:2.5,spot,rise:bearRise,extra:bearLife(pool)}
+ return {speed:andean?.7:.9,leg:.5,swing:.4,bob:.03,gait:'pace',pause:[6,20],graze:.45,turn:1,space:2.5,spot,rise:bearRise,extra:bearLife(pool,st)}
 }
 // Bears nap a lot: about a third of their stops they lie flat on the belly, forelegs out in front with the head resting
 // low, hind legs stretched out behind (the sprawl polar bears are known for). Guesses: how often, how long (the stop).
 // A napping bear gets up before it walks off (the roamer waits while the lying pose blends out), instead of sliding away
 // half-lying.
 const bearRise=g=>g.userData.bl>.2?1.3:0
-function bearLife(pool){
+function bearLife(pool,st){
  let rear=0,up=0,sink=0
  return (g,t,dt,mode,a)=>{
    const body=g.userData.body,[fl,fr]=g.userData.legs,head=g.userData.head,p=g.position
@@ -993,6 +996,13 @@ function bearLife(pool){
    sink+=(inPool*.55-sink)*Math.min(1,dt*1.5);const f=sink/.55;p.y=pool?(1-f)*H(p.x,p.z)+f*(H(pool[0],pool[1])+.08-.55*g.scale.x):H(p.x,p.z)
    if(a.bl>0){const l=a.bl*a.bl*(3-2*a.bl),[,,bl,br]=g.userData.legs;body.position.y=.45-.32*l;fl.rotation.x=-1.4*l;fr.rotation.x=-1.4*l;bl.rotation.x=br.rotation.x=1.4*l;bl.position.y=br.position.y=.5-.34*l;head.rotation.x=.35*l+.03*Math.sin(t*.4)*l;head.rotation.y*=1-.05*l}
    else if(body.position.y!==.45){body.position.y=.45;g.userData.legs[2].position.y=g.userData.legs[3].position.y=.5}
+   if(st){const T=st.rub;if(mode==='walk')a.rbd=0
+     if(T&&mode==='look'&&!a.rbd&&a.bl<.05&&Math.hypot(p.x-T[0],p.z-T[1])<1.7){a.rbd=1;a.rb=a.rT=8+Math.random()*6;rear=0}
+     if(a.rb>0){a.rb=mode==='look'?a.rb-dt:0;a.blie=false;const kk=Math.max(0,Math.min(1,(a.rT-a.rb)/1.2,a.rb/1.2)),r=kk*kk*(3-2*kk),f=Math.min(1,dt*1.5),ax=p.x-T[0],az=p.z-T[1],ad=Math.hypot(ax,az)||1,want=T[2]+.55*g.scale.x
+       p.x+=(T[0]+ax/ad*want-p.x)*f*r;p.z+=(T[1]+az/ad*want-p.z)*f*r;g.rotation.y+=wrapA(Math.atan2(ax,az)-g.rotation.y)*f
+       const sh=Math.sin(t*6.5);body.rotation.x=body.rotation.x*(1-r)-1.32*r;body.rotation.z=.13*sh*r;fl.rotation.x=fl.rotation.x*(1-r)+.75*r;fr.rotation.x=fr.rotation.x*(1-r)+.65*r
+       head.rotation.x=head.rotation.x*(1-r)-.35*r;head.rotation.y=head.rotation.y*(1-r)-.1*sh*r;p.y=H(p.x,p.z)+.05*Math.abs(Math.sin(t*3.25))*r}
+     else if(a.rb===0||a.rb<0){a.rb=null;body.rotation.z=0}}
    if(pool){bearFish(g,t,dt,mode,sink>.35&&k<.05);bearShake(g,t,dt,mode,sink)}
  }
 }

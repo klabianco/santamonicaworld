@@ -472,12 +472,12 @@ AREA_HOOKS.push([-60,354,()=>{const fx=-66,fz=356.5,frame={x:fx,z:fz,y:H(fx,fz),
 // watching, the tail tip twitching. Lions rest most of the day, so they lie longest. Once in a while one gives a huge
 // yawn, head back and jaws wide. Guesses: walk speeds, rest lengths, how often they yawn, the patrol routes.
 function catActor(x,z,a,kind,s){
- const tig=kind==='tiger',ch=kind==='cheetah',c=tig?'#df7b2a':kind==='jaguar'?'#d9a64a':ch?'#e0b867':'#c99a5a',cream='#efe0c4',dk='#2b2420',h=.62
+ const tig=kind==='tiger',ch=kind==='cheetah',c=tig?'#df7b2a':kind==='jaguar'||kind==='leopard'?'#d9a64a':kind==='snow'?'#d8d6cf':ch?'#e0b867':'#c99a5a',cream='#efe0c4',dk='#2b2420',h=.62
  const g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s)
  const body=g.userData.body=limb(g,0,0,0,b=>{B(b,c,0,h,0,.3,.3,.75,round);B(b,cream,0,h-.08,0,.22,.18,.55,round)
    if(kind==='male')B(b,'#7a4f2a',0,h+.2,.58,.36,.4,.3,round)
    if(tig)for(let k=-3;k<=3;k++)B(b,dk,0,h+.06,k*.2,.31,.25,.04,round)
-   if(kind==='jaguar'||ch)for(let k=0;k<(ch?26:18);k++){const t=k/18;B(b,'#3b2a20',(Math.random()-.5)*.5,h+(Math.random()-.2)*.25,-.6+t*1.2,.06,.06,.06,round)}})
+   if(kind==='jaguar'||kind==='leopard'||kind==='snow'||ch)for(let k=0;k<(ch?26:18);k++){const t=k/18;B(b,'#3b2a20',(Math.random()-.5)*.5,h+(Math.random()-.2)*.25,-.6+t*1.2,.06,.06,.06,round)}})
  const head=g.userData.head=limb(body,0,h+.22,.72,hd=>{B(hd,c,0,0,0,.2,.19,.22,round);B(hd,cream,0,-.03,.16,.11,.07,.1,round);B(hd,dk,0,.02,.25,.04)
    for(const e of [-1,1]){B(hd,c,e*.13,.15,-.02,.06,.06,.03,round);B(hd,dk,e*.08,.06,.19,.025)}
    if(kind==='male')B(hd,'#7a4f2a',0,.02,-.1,.34,.36,.2,round)
@@ -662,4 +662,41 @@ function cheetahs(f,run,poly){
        body.position.y=.08*s*Math.abs(Math.sin(ph));body.rotation.x=.12*s*Math.sin(ph);head.rotation.x=.25*s;tail.rotation.y=.3*Math.sin(ph*.5);tail.rotation.x=-.3*s
      }
    });c.run=hold.run;hold.me=c;ctl.cats.push(c)}
+}
+
+// The Asian leopard and snow leopard habitats: two cats each, living as leopards do. They spend long spells resting up
+// high, lying along the wooden shelf with the tail hanging and twitching, head up and watching. The other prowls the
+// ground. Now and then the one below walks over, crouches and springs up onto the shelf in one bound (a few metres is easy
+// for a leopard), and later the resting one drops down to roam. Only one cat uses the shelf at a time. Guesses: rest
+// lengths, how often they swap, the leap timing.
+function leapingCats(poly,shelf,kind){
+ const [sx,sy,sz]=shelf,c=poly.slice(0,-1).reduce((r,q,_,A)=>[r[0]+q[0]/A.length,r[1]+q[1]/A.length],[0,0])
+ let bx=sx,bz=sz;for(let k=0;k<12;k++){const a=k/12*6.283,x=sx+Math.cos(a)*1.8,z=sz+Math.sin(a)*1.8;if(insideBy(x,z,poly,.8)){bx=x;bz=z;break}}
+ const shared={on:null},s=kind==='snow'?.85:.85
+ for(const up of [true,false]){
+   const x0=up?sx:c[0],z0=up?sz:c[1];if(!up&&!inside(x0,z0,poly))continue
+   const hold={},a=actor(()=>catActor(x0,z0,Math.random()*6.3,kind,s),g=>{
+     const ground=roamer(g,poly,{speed:.8,leg:.62,swing:.38,bob:.02,turn:1.4,space:2,pause:[10,30],spot:edgeSpots(poly,1.4),extra:catLife()}),life=catLife()
+     const body=g.userData.body,legs=g.userData.legs
+     let mode=up?'rest':'ground',left=up?30+Math.random()*60:20+Math.random()*40,u=0,from=null,to=null
+     if(up){g.position.y=sy;shared.on=hold}
+     const jump=(A,Bp,dur)=>{from=A;to=Bp;u=0;hold.dur=dur;mode='air'}
+     return (a,t,dt)=>{
+       const p=g.position;left-=dt
+       if(mode==='ground'){ground(a,t,dt);if(left<=0&&!shared.on){shared.on=hold;mode='go'}else if(left<=0)left=20;return}
+       if(mode==='go'){const dx=bx-p.x,dz=bz-p.z,d=Math.hypot(dx,dz),off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-2*dt,Math.min(2*dt,off))
+         if(d<.2){g.rotation.y=Math.atan2(sx-p.x,sz-p.z);mode='crouch';left=.8;return}
+         const v=Math.min(d,.8*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=H(p.x,p.z)
+         legs.forEach((l,i)=>l.rotation.x=.35*Math.sin(t*5+((i===0||i===3)?0:Math.PI)));body.position.y*=.9;return}
+       if(mode==='crouch'){body.position.y=-.15*Math.min(1,(.8-left)*3);legs.forEach((l,i)=>l.rotation.x=i<2?-.4:.5);if(left<=0){jump([p.x,p.y,p.z],[sx,sy,sz],.7);hold.after='rest'}return}
+       if(mode==='air'){u=Math.min(1,u+dt/hold.dur);const k=u,y=from[1]+(to[1]-from[1])*k+Math.sin(Math.PI*k)*1.2
+         p.set(from[0]+(to[0]-from[0])*k,y,from[2]+(to[2]-from[2])*k);body.position.y=0
+         body.rotation.x=hold.after==='rest'?-.5*Math.cos(Math.PI*k):.4*Math.sin(Math.PI*k);legs.forEach((l,i)=>l.rotation.x=i<2?-1.2:.9)
+         if(u>=1){body.rotation.x=0;mode=hold.after;left=hold.after==='rest'?40+Math.random()*80:25+Math.random()*50;if(mode==='ground'){shared.on=null;p.y=H(p.x,p.z)}}
+         return}
+       if(mode==='rest'){life(g,t,dt,'look',a);g.userData.head.rotation.y=.7*Math.sin(t*.3+a.seed)
+         if(left<=0){g.rotation.y=Math.atan2(bx-sx,bz-sz);body.position.y=0;legs.forEach(l=>l.rotation.x=0);jump([sx,sy,sz],[bx,H(bx,bz),bz],.6);hold.after='ground'}}
+     }
+   })
+ }
 }

@@ -170,8 +170,8 @@ function pavilion(x,z,angle,len,width,loading){
    Q(g,'#fff3c1',0,3.27,dz,1.13,.067,.28)
  }
 }
-function tourBus(x,z,angle){
- const g=streetBuilding(x,z,angle,1.24,5.18,5.18)
+function tourBus(x,z,angle,gg){
+ const g=gg||streetBuilding(x,z,angle,1.24,5.18,5.18)
  const blue='#18517b',rubber='#222728',trim='#ced3c7',seat='#324f52'
  Q(g,blue,0,.81,0,2.48,1.03,10.35)
  Q(g,blue,0,2.46,0,2.49,.23,10.41)

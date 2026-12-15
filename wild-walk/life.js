@@ -14,7 +14,8 @@ function actor(build,brain){
 function dropActors(list){for(const a of list){ACTORS.delete(a);a.g.removeFromParent();a.g.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}})}}
 function lifeTick(t,cam){
  const dt=Math.min(.1,t-(lifeClock||t));lifeClock=t
- for(const a of ACTORS){const g=a.g,d=Math.hypot(g.position.x-cam.position.x,g.position.z-cam.position.z);g.visible=d<120;if(d<120)a.brain(a,t,dt)}
+ if(!busesMade&&typeof BUS_ROADS!=='undefined'){busesMade=true;makeBuses()}
+ for(const a of ACTORS){const g=a.g,d=Math.hypot(g.position.x-cam.position.x,g.position.z-cam.position.z);g.visible=d<(a.far||120);if(d<120||a.always)a.brain(a,t,dt)}
 }
 function insideBy(x,z,p,m){return inside(x,z,p)&&inside(x+m,z,p)&&inside(x-m,z,p)&&inside(x,z+m,p)&&inside(x,z-m,p)}
 function roamer(g,poly,o={}){
@@ -509,3 +510,34 @@ function bigCats(list,poly,o){for(const [x,z,a,kind,s] of list)if(inside(x,z,pol
 AREA_HOOKS.push([-200,172,()=>bigCats([[-198,175,2.2,'male',1.3],[-202.5,170,.9,'female',1.1],[-197,181.5,-2.4,'female',1.1]],LION_YARD,{speed:.9,pause:[40,120]})])
 AREA_HOOKS.push([-214,142,()=>bigCats([[-214,140,1.8,'jaguar',1]],JAGUAR_YARD,{speed:1,pause:[15,45]})])
 AREA_HOOKS.push([8,388,()=>bigCats([[14.5,383,-1.9,'tiger',1.35]],TIGER_YARD,{speed:1.1,pause:[15,45]})])
+
+// The Guided Bus Tour: the two double-decker tour buses now drive the zoo's service roads (OpenStreetMap) instead of
+// standing parked. Each rolls along at tour pace, about 9 km/h, slowing to pull up for a stop at an exhibit every so often
+// while the guide talks, then moving on; at the end of its road it pauses and turns round to drive back. The body follows
+// the slope of the road. Guesses: speed, where and how long it stops, the turnaround.
+let busesMade=false
+function makeBuses(){
+ for(const [ri,start] of [[0,.15],[1,.6]]){
+   const r=BUS_ROADS[ri],seg=[0];for(let j=1;j<r.length;j++)seg.push(seg[j-1]+Math.hypot(r[j][0]-r[j-1][0],r[j][1]-r[j-1][1]))
+   const len=seg.at(-1),at=d=>{let j=1;while(j<r.length-1&&seg[j]<d)j++;const f=(d-seg[j-1])/(seg[j]-seg[j-1]||1),[x,z]=r[j-1],[u,v]=r[j];return [x+(u-x)*f,z+(v-z)*f]}
+   const [x,z]=at(len*start),a=actor(()=>{const g=group(scene,x,H(x,z),z,0);g.rotation.order='YXZ';tourBus(x,z,0,g);return g},g=>busDriver(g,at,len,len*start))
+   a.always=true;a.far=220
+ }
+}
+function busDriver(g,at,len,d0){
+ let d=d0,dir=1,v=0,hold=0,nextStop=60+Math.random()*120,yaw=null,turning=0
+ return (a,t,dt)=>{
+   const p=g.position
+   if(turning>0){turning-=dt;g.rotation.y+=Math.PI/6*dt;if(turning<=0){dir=-dir;yaw=null}return}
+   if(hold>0){hold-=dt;v=0;return}
+   nextStop-=v*dt
+   const want=nextStop<12||(dir>0?len-d:d)<12?1:2.5
+   v+=(want-v)*Math.min(1,dt*.6)
+   if(nextStop<=0){hold=15+Math.random()*15;nextStop=120+Math.random()*120}
+   d+=dir*v*dt
+   if(d>=len-1||d<=1){d=Math.max(1,Math.min(len-1,d));hold=20;turning=6;return}
+   const [x,z]=at(d),[fx,fz]=at(d+dir*3),[bx,bz]=at(d-dir*3),head=Math.atan2(fx-bx,fz-bz)
+   if(yaw===null)yaw=head;yaw+=wrapA(head-yaw)*Math.min(1,dt*2);g.rotation.y=yaw
+   p.set(x,H(x,z),z);g.rotation.x=-Math.atan2(H(fx,fz)-H(bx,bz),6)
+ }
+}

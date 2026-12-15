@@ -899,8 +899,6 @@ function busRoads(){
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals()
  const m=new T.Mesh(g,new T.MeshLambertMaterial({color:'#6c6e6a',side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.receiveShadow=true;scene.add(m)
- const r=BUS_ROADS[0],[x,z]=r[10],[u,v]=r[11];tourBus(x,z,Math.atan2(u-x,v-z))
- const q=BUS_ROADS[1],[x2,z2]=q[20],[u2,v2]=q[21];tourBus(x2,z2,Math.atan2(u2-x2,v2-z2))
 }
 for(const r of BUS_ROADS)AREA_HOOKS.push([r[0][0],r[0][1],busRoads])
 

@@ -266,6 +266,8 @@ function penguinSwimmer(x,z,a){
 // flipper), stretch and shake their flippers, and now and then one throws its head back, flippers out, beak open, in the
 // loud donkey-like "ecstatic display" bray that gave them the old name jackass penguin. Guesses: walking speed, how
 // often they bray and preen.
+// Penguins doze standing up: head turned right round with the bill tucked into the back feathers, flippers close in,
+// for half a minute or so. Guesses: how often (about every 80 s of standing), how long.
 function penguinWalker(x,y,z,a){
  const g=group(scene,x,y,z,a),k='#1d1f22',w='#f2f0ea'
  const body=g.userData.body=limb(g,0,.08,0,b=>{B(b,k,0,.24,-.01,.15,.24,.14,round);B(b,w,0,.22,.05,.12,.2,.1,round);Q(b,k,0,.21,.15,.2,.02,.02)})
@@ -278,18 +280,19 @@ function penguinBeach(poly,y,starts,stage){
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1])
  const spot=()=>{if(stage&&Math.random()<.75){const [x,z]=pick(stage),X=x+(Math.random()-.5)*.8,Z=z+(Math.random()-.5)*.8;if(inside(X,Z,poly))return [X,Z]}
    for(let i=0;i<30;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,.6))return [x,z]}return null}
- for(const [x,z,a] of starts){let bray=0,preen=0,shake=0
+ for(const [x,z,a] of starts){let bray=0,preen=0,shake=0,nap=0
    roam(()=>penguinWalker(x,y,z,a),poly,{speed:.3,leg:.08,swing:.55,bob:.015,pause:[4,14],turn:2.4,space:.5,spot,ground:(x,z)=>Math.max(H(x,z),y),
      extra:(g,t,dt,mode,o)=>{const u=g.userData,body=u.body,head=u.head,[fl,fr]=u.flips,[ll,lr]=u.legs
-       if(mode==='walk'){body.rotation.z=.6*ll.rotation.x;fl.rotation.z=-.35;fr.rotation.z=.35;bray=preen=0;return}
+       if(mode==='walk'){body.rotation.z=.6*ll.rotation.x;fl.rotation.z=-.35;fr.rotation.z=.35;bray=preen=nap=0;return}
        body.rotation.z*=.85
-       if(!bray&&!preen&&!shake){const r=Math.random();if(r<dt/45)bray=3.2;else if(r<dt/45+dt/20)preen=4+Math.random()*4;else if(r<dt/45+dt/20+dt/30)shake=1}
+       if(!bray&&!preen&&!shake&&!nap){const r=Math.random();if(r<dt/80)nap=20+Math.random()*40;else if(r<dt/80+dt/45)bray=3.2;else if(r<dt/45+dt/20)preen=4+Math.random()*4;else if(r<dt/45+dt/20+dt/30)shake=1}
        let fz=.08,hx=head.rotation.x,hy=head.rotation.y
        if(bray>0){bray-=dt;const q=Math.min(1,Math.min(3.2-bray,bray)*3);hx=-1.3*q;body.rotation.x=-.2*q;fz=.08+1*q;head.rotation.z=.05*Math.sin(t*14)*q;if(bray<=0)bray=0}
+       else if(nap>0){nap-=dt;const side=Math.sin(o.seed*3)>0?1:-1;hx=.65;hy=side*2.5;fz=.03;if(nap<=0)nap=0}
        else if(preen>0){preen-=dt;const side=Math.sin(o.seed)>0?1:-1;hx=.7;hy=side*1.3+.15*Math.sin(t*6);if(preen<=0)preen=0}
        else{body.rotation.x*=.9;head.rotation.z*=.9}
        if(shake>0){shake-=dt;fz=.5+.35*Math.sin(t*30);if(shake<=0)shake=0}
-       o.pk=Math.max(0,Math.min(1,(o.pk||0)+(bray>0||preen>0?dt*5:-dt*4)));if(o.pk>0){if(bray>0||preen>0){o.phx=hx;o.phy=hy}const k=o.pk*o.pk*(3-2*o.pk);head.rotation.x+=((o.phx||0)-head.rotation.x)*k;head.rotation.y+=((o.phy||0)-head.rotation.y)*k}
+       o.pk=Math.max(0,Math.min(1,(o.pk||0)+(bray>0||preen>0||nap>0?dt*(nap>0?1.5:5):-dt*4)));if(o.pk>0){if(bray>0||preen>0||nap>0){o.phx=hx;o.phy=hy}const k=o.pk*o.pk*(3-2*o.pk);head.rotation.x+=((o.phx||0)-head.rotation.x)*k;head.rotation.y+=((o.phy||0)-head.rotation.y)*k}
        fl.rotation.z+=(-fz-fl.rotation.z)*Math.min(1,dt*8);fr.rotation.z+=(fz-fr.rotation.z)*Math.min(1,dt*8)}})}
 }
 function porpoiser(g,poly,lvl,o={}){

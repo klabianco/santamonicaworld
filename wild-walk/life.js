@@ -850,8 +850,18 @@ function koalaActor(x,y,z,a){
    B(h,nose,0,.04,.17,.055,.075,.05)})
  g.userData.arms=[-1,1].map(s=>limb(body,s*.18,.3,.08,l=>L(l,fur,[0,0,0],[-s*.1,-.12,.22],.07)))
  g.userData.feet=[-1,1].map(s=>limb(body,s*.15,.02,.05,l=>L(l,fur,[0,0,0],[-s*.07,-.1,.22],.08)))
+ if(!koalaJoeyMade){koalaJoeyMade=true
+   const jb=limb(body,.1,.34,-.2,j=>{B(j,fur,0,0,0,.14,.15,.12);for(const s of [-1,1])L(j,fur,[s*.1,.06,.05],[s*.16,-.02,.14],.04)})
+   g.userData.joey=limb(jb,.05,.2,.04,h=>{B(h,fur,0,0,0,.11,.1,.1);for(const s of [-1,1]){B(h,fur,s*.1,.07,-.01,.06,.06,.03);B(h,pale,s*.1,.07,.005,.04,.04,.02)}B(h,nose,0,-.02,.1,.03,.04,.03)})}
  return g
 }
+// A koala joey, about a year old and too big for the pouch, rides clinging to its mother's back, as koala young do for
+// months: dozing with its head down while she sleeps, and peeking over her shoulder, looking about, while she is awake.
+// Guesses: its size, which koala has it.
+let koalaJoeyMade=false
+function joeyLife(g,t,dt,asleep){const j=g.userData.joey;if(!j)return
+ if(asleep){j.rotation.x+=(.6-j.rotation.x)*Math.min(1,dt);j.rotation.y*=.98}
+ else{j.rotation.x+=(-.15-j.rotation.x)*Math.min(1,dt*2);j.rotation.y=.9*Math.sin(t*.27)+.25*Math.sin(t*1.1)}}
 function koalaLife(g,fork,up){
  const body=g.userData.body,head=g.userData.head,[al,ar]=g.userData.arms,[fl,fr]=g.userData.feet
  let state=Math.random()<.35?'awake':'sleep',left=state==='sleep'?20+Math.random()*80:8+Math.random()*15,act='look',actLeft=4,u=0,dir=0
@@ -862,6 +872,7 @@ function koalaLife(g,fork,up){
      const c=Math.sin(t*2.2);al.rotation.x=-1.1+.5*c;ar.rotation.x=-1.1-.5*c;fl.rotation.x=-.4-.3*c;fr.rotation.x=-.4+.3*c;body.rotation.x=-.5;head.rotation.x=-.1
      if(u<=0||u>=1){dir=0;body.rotation.x=0}
      return}
+   joeyLife(g,t,dt,state==='sleep')
    if(state==='sleep'){
      head.rotation.x+=(.75-head.rotation.x)*Math.min(1,dt);head.rotation.y*=.98
      body.scale.set(1,1+.03*Math.sin(t*1.3+a.seed),1);al.rotation.x*=.95;ar.rotation.x*=.95;fl.rotation.x*=.95

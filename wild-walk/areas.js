@@ -496,7 +496,15 @@ function parkerAviary([p]){
    B(gg,body,0,0,0,.17,.17,.3,round);B(gg,body,0,.11,.16,.11);Q(gg,bill,0,.1,.27+bl/2,.06,.07,bl)
    if(i%2)for(const s of [-1,1]){const w=Q(gg,body,s*.26,.03,0,.36,.02,.15);w.rotation.z=s*.25}else L(scene,'#6b513a',[x-.6,y-.18,z],[x+.6,y-.18,z],.05)}
  for(const [x,z] of [[-6,262],[-12,256],[-4,270]]){if(!inside(x,z,p))continue;const y=H(x,z)+3.2,gg=group(scene,x,y,z,R()*6.3)
-   L(scene,'#6b513a',[x-.8,y-.1,z],[x+.8,y-.1,z],.06);B(gg,'#e8a53a',0,.12,0,.1,.12,.16,round);B(gg,'#f0b84a',0,.25,.12,.09,.09,.09,round);L(gg,'#d08a2a',[0,.1,-.14],[0,-.4,-.2],.02)}
+   L(scene,'#6b513a',[x-.8,y-.1,z],[x+.8,y-.1,z],.06);gg.removeFromParent()
+   actor(()=>{const g=group(scene,x,y,z,Math.PI/2),body=g.userData.body=limb(g,0,0,0,q=>{B(q,'#e8a53a',0,.12,0,.1,.12,.16,round);L(q,'#d08a2a',[0,.1,-.14],[0,-.4,-.2],.02)})
+     g.userData.head=limb(body,0,.2,.12,q=>{B(q,'#f0b84a',0,.05,0,.09,.09,.09,round);B(q,'#3a2a22',0,.04,.08,.04,.04,.02,round)});return g},g=>{
+     let goal=x,wait=Math.random()*3,look=0;const body=g.userData.body,head=g.userData.head
+     return (a,t,dt)=>{const p=g.position
+       if(wait>0){wait-=dt;body.position.y*=.8;look-=dt;if(look<=0){look=.3+Math.random()*1.2;head.rotation.y=(Math.random()-.5)*2.2;head.rotation.x=(Math.random()-.5)*.6}
+         if(wait<=0){goal=x+(Math.random()-.5)*1.3}return}
+       const d=goal-p.x,v=Math.sign(d)*Math.min(Math.abs(d),1.6*dt);g.rotation.y=d>0?Math.PI/2:-Math.PI/2;p.x+=v;head.rotation.set(0,0,0)
+       body.position.y=.05*Math.abs(Math.sin(t*16));if(Math.abs(goal-p.x)<.02){wait=.8+Math.random()*4}}})}
 }
 
 // Elephant Odyssey's lion and jaguar habitats either side of its building (block 18), from OpenStreetMap's "Lion" and

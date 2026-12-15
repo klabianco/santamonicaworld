@@ -296,10 +296,11 @@ function raptor(x,y,z,a,kind){
  B(g,c[0],0,.55,0,.34,.5,.3,round);B(g,c[3],0,.5,.16,.2,.32,.12,round)
  if(kind==='condor')B(g,c[3],0,.86,.02,.2,.08,.2,round)
  if(kind==='sea')for(const s of [-1,1])B(g,c[3],s*.26,.72,.02,.07,.12,.14,round)
- B(g,c[2],0,1,.07,.13,.14,.15,round);B(g,c[4],0,.97,.22,.05,.07,.12,round)
- if(kind==='crowned')for(const s of [-1,1])Q(g,c[1],s*.04,1.14,.02,.03,.14,.05)
- for(const s of [-1,1]){const w=B(g,c[1],s*.3,.58,-.05,.09,.42,.26,round);w.rotation.z=s*.12}
+ g.userData.head=limb(g,0,.95,.05,h=>{B(h,c[2],0,.05,.02,.13,.14,.15,round);B(h,c[4],0,.02,.17,.05,.07,.12,round)
+   if(kind==='crowned')for(const s of [-1,1])Q(h,c[1],s*.04,.19,-.03,.03,.14,.05)})
+ g.userData.legs=[-1,1].map(s=>{const w=limb(g,s*.27,.78,-.05,l=>B(l,c[1],0,-.2,0,.09,.42,.26,round));w.rotation.z=s*.12;return w})
  Q(g,kind==='condor'?c[1]:c[3],0,.32,-.3,.18,.05,.3);for(const s of [-1,1])L(g,'#d9b45a',[s*.09,.32,.02],[s*.09,0,.05],.035)
+ return g
 }
 function eagleTrail(list=EAGLE_AVIARIES,face=[-299,434]){
  const post='#3a3f3b',rock=['#857c70','#968c7e']
@@ -314,8 +315,9 @@ function eagleTrail(list=EAGLE_AVIARIES,face=[-299,434]){
    const [x,z]=c,y=H(x,z)
    L(scene,'#8a7a66',[x,y,z],[x+.4,y+5,z+.3],.32);L(scene,'#8a7a66',[x+.3,y+3.2,z+.2],[x+2.4,y+4.4,z-.6],.16);L(scene,'#8a7a66',[x+.2,y+4.2,z+.2],[x-1.8,y+5.4,z+.9],.14)
    for(const [dx,dz,s] of [[2.5,2,1.3],[-2.6,-1.5,1.6],[-1,3,1]])B(scene,rock[s>1.2?0:1],x+dx,H(x+dx,z+dz)+s*.3,z+dz,s*1.2,s*.6,s,round)
-   raptor(x+2.3,y+4.33,z-.55,Math.atan2(face[0]-x,face[1]-z),kind)
-   if(kind==='sea'||kind==='cal')raptor(x-2.6,H(x-2.6,z-1.5)+.95,z-1.5,1.2,kind)
+   const fa=Math.atan2(face[0]-x,face[1]-z),perches=[[x+2.3,y+4.33,z-.55],[x-2.6,H(x-2.6,z-1.5)+.95,z-1.5],[x+2.5,H(x+2.5,z+2)+.78,z+2]].filter(q=>inside(q[0],q[2],p))
+   const busy=new Set([0]);actor(()=>raptor(x+2.3,y+4.33,z-.55,fa,kind),g=>perchFlier(g,perches,busy,0,fa,kind))
+   if((kind==='sea'||kind==='cal')&&perches.length>2){busy.add(1);actor(()=>raptor(perches[1][0],perches[1][1],perches[1][2],1.2,kind),g=>perchFlier(g,perches,busy,1,fa,kind))}
  }
 }
 

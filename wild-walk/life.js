@@ -310,3 +310,37 @@ function flitter(g,poly,ceiling){
    if(u>=1)rest=2+Math.random()*6
  }
 }
+
+// Eagle Trail and the California condor habitat: the big raptors live like real aviary birds. Mostly they sit still on
+// their perch, turning their heads slowly to watch. Now and then a condor or eagle stands with wings spread wide for a
+// while, sunning and drying as vultures and eagles do. Rarely (every minute or two) one launches, crosses the aviary
+// with a few slow, deep wingbeats and a glide, and lands on another free perch. Guesses: how often they fly or spread
+// their wings, flight speed, the wing length when spread.
+const wrapA=d=>Math.atan2(Math.sin(d),Math.cos(d))
+function perchFlier(g,perches,busy,at,face,kind){
+ const [wl,wr]=g.userData.legs,head=g.userData.head,big=kind==='condor'||kind==='cal'
+ let rest=8+Math.random()*30,sun=0,spread=0,fly=null,u=0,yaw=g.rotation.y
+ const wings=(o,flap)=>{spread+=(o-spread)*Math.min(1,flap?1:.05);const f=flap||0
+   wl.rotation.z=-.12-spread*1.45+f;wr.rotation.z=.12+spread*1.45-f;wl.scale.y=wr.scale.y=1+spread*(big?1.6:1.2)}
+ return (a,t,dt)=>{
+   const p=g.position
+   if(!fly){
+     head.rotation.y=.9*Math.sin(t*.23+a.seed)*Math.max(0,Math.sin(t*.07+a.seed*2))
+     g.rotation.y+=wrapA(face+Math.sin(a.seed*5)*.6-g.rotation.y)*Math.min(1,dt*.8);g.rotation.x*=.9
+     if(sun>0){sun-=dt;wings(1)}else wings(0)
+     rest-=dt
+     if(rest<=0){const free=perches.map((q,i)=>i).filter(i=>!busy.has(i))
+       if(free.length&&Math.random()<.6){const to=free[Math.floor(Math.random()*free.length)];busy.delete(at);busy.add(to)
+         fly={from:[p.x,p.y,p.z],to:perches[to],len:Math.hypot(perches[to][0]-p.x,perches[to][2]-p.z)};at=to;u=0}
+       else sun=5+Math.random()*10
+       rest=40+Math.random()*70}
+     return}
+   u=Math.min(1,u+dt*(big?3.5:4.5)/Math.max(2,fly.len));const k=u*u*(3-2*u),f=fly.from,q=fly.to
+   p.set(f[0]+(q[0]-f[0])*k,f[1]+(q[1]-f[1])*k+Math.sin(Math.PI*u)*Math.min(2.5,fly.len*.25),f[2]+(q[2]-f[2])*k)
+   g.rotation.y+=wrapA(Math.atan2(q[0]-f[0],q[2]-f[2])-g.rotation.y)*Math.min(1,dt*6)
+   g.rotation.x+=((u<.85?1.25:.2)-g.rotation.x)*Math.min(1,dt*5)
+   const flapping=u<.3||u>.8
+   spread=1;wings(1,flapping?.55*Math.sin(t*(big?6:8)):.05)
+   if(u>=1){fly=null;spread=1}
+ }
+}

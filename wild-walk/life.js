@@ -432,3 +432,36 @@ function apeLife(male){
 }
 AREA_HOOKS.push([-50,315,()=>{for(const [x,z,a,s,m] of [[-44,316,2.4,1.05,true],[-40.5,319,1.8,.82,false],[-58,312,1,.8,false],[-62,320,-.5,.84,false],[-48,322,2.8,.55,false]])
  if(inside(x,z,GORILLA_YARD))roam(()=>apeActor(x,z,a,s,m),GORILLA_YARD,{speed:.6,leg:1,swing:.38,bob:.04,pause:[8,25],graze:.2,turn:.9,space:2,extra:apeLife(m)})}])
+
+// The bonobo habitat: a troop of five bonobos (slimmer, smaller apes, here the ape model at bonobo size) that roam the
+// grass knuckle-walking and sitting to forage, and climb. Now and then one walks to a corner pole of the climbing frame,
+// climbs it hand over hand (arms reaching up in turn, feet gripping), sits up on the platform looking about for a while,
+// then climbs back down. Guesses: climbing speed, how often and how long they stay up, troop size.
+function climberApe(g,poly,frame){
+ const ground=roamer(g,poly,{speed:.7,leg:1,swing:.4,bob:.04,pause:[5,15],graze:.2,turn:1.2,space:1.2,extra:apeLife(false)})
+ const sitPose=apeLife(false),body=g.userData.body,[al,ar,ll,lr]=g.userData.legs,s=g.scale.x
+ let state='ground',timer=8+Math.random()*30,pole=null,h=0
+ return (a,t,dt)=>{
+   const p=g.position
+   if(state==='ground'){ground(a,t,dt);timer-=dt
+     if(timer<=0){const [dx,dz]=pick(frame.poles);pole=[frame.x+dx*1.12,frame.z+dz*1.12,Math.atan2(-dx,-dz)];state='go'}
+     return}
+   if(state==='go'){const dx=pole[0]-p.x,dz=pole[1]-p.z,d=Math.hypot(dx,dz)
+     const off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-1.5*dt,Math.min(1.5*dt,off))
+     if(d<.15){state='up';h=0;g.rotation.y=pole[2];return}
+     const v=Math.min(d,.7*dt*Math.max(.2,Math.cos(off)));p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=H(p.x,p.z)
+     const ph=t*4.4;body.rotation.x*=.9;[al,ar,ll,lr].forEach((l,i)=>l.rotation.x=.4*Math.sin(ph+((i===0||i===3)?0:Math.PI)));return}
+   if(state==='up'||state==='down'){const top=frame.y+3.08-H(pole[0],pole[1]);h+=(state==='up'?1:-1)*.45*dt
+     body.rotation.x+=(-1.45-body.rotation.x)*Math.min(1,dt*4);const ph=h/.35*Math.PI
+     al.rotation.x=-2.7+.45*Math.sin(ph);ar.rotation.x=-2.7-.45*Math.sin(ph);ll.rotation.x=lr.rotation.x=.9+.35*Math.sin(ph+1)
+     p.set(pole[0],H(pole[0],pole[1])+Math.max(0,h)-.3*s,pole[1])
+     if(state==='up'&&h>=top){state='top';timer=12+Math.random()*30;const c=Math.atan2(frame.x-pole[0],frame.z-pole[1])
+       p.set(pole[0]+Math.sin(c)*1.1,frame.y+3.08,pole[1]+Math.cos(c)*1.1);g.rotation.y=c+Math.PI*(Math.random()-.5)}
+     if(state==='down'&&h<=0){state='ground';timer=30+Math.random()*60;p.y=H(p.x,p.z);body.rotation.x=0}
+     return}
+   if(state==='top'){sitPose(g,t,dt,'look',a);g.userData.head.rotation.y=.8*Math.sin(t*.4+a.seed);timer-=dt
+     if(timer<=0){state='down';h=frame.y+3.08-H(pole[0],pole[1]);g.rotation.y=pole[2]}}
+ }
+}
+AREA_HOOKS.push([-60,354,()=>{const fx=-66,fz=356.5,frame={x:fx,z:fz,y:H(fx,fz),poles:[[-2.5,-2],[2.5,-2],[2.5,2],[-2.5,2]]}
+ for(const [x,z,a] of [[-56,358,1.2],[-52.5,356,-.8],[-71,352,3],[-60,360,2],[-73,350,.4]])if(inside(x,z,BONOBO_YARD))actor(()=>apeActor(x,z,a,.62,false),g=>climberApe(g,BONOBO_YARD,frame))}])

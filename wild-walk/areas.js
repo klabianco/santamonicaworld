@@ -378,7 +378,6 @@ function bonoboHabitat(){
  for(const [x,z,u,v] of [[-58,357,-53,359.5],[-72,350,-68.5,347.8]]){const a=H(x,z),b=H(u,v);L(scene,'#6b513a',[x,a+.3,z],[u,b+.3,v],.3)}
  for(const [x,z,s] of [[-50,355,1.4],[-60,360,1.1]])B(scene,rock[0],x,H(x,z)+s*.3,z,s*1.3,s*.6,s,round)
  for(let i=0;i<50;i++){const x=-80+R()*40,z=343+R()*22;if(!inside(x,z,p))continue;const g=H(x,z);for(let k=0;k<3;k++)L(scene,pick(['#6f8f3a','#86a446']),[x,g,z],[x+(R()-.5)*.6,g+.6+R()*.4,z+(R()-.5)*.6],.05,cone)}
- for(const [x,z,yy,a] of [[-64.5,355,3.1,.5],[-67.5,357.5,3.1,2.4],[-56,358,0,1.2],[-52.5,356,0,-.8],[-71,352,0,3]]){const g=group(scene,0,(yy?y+yy:H(x,z)),0);animal(g,7,x,z,.72,a)}
 }
 
 // From the Skyfari photo "San Diego Zoo Avril 2013 04" (Commons), looking down into the gorilla yard: pale gray-white

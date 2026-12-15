@@ -1237,11 +1237,20 @@ function okapiActor(x,z,a){
  B(g,c,0,1.15,.1,.3,.32,.62,round);B(g,c,0,1.25,.4,.28,.3,.3,round)
  for(let k=0;k<5;k++)Q(g,k%2?c:w,0,1.05+k*.06,-.42,.56,.08,.12)
  g.userData.head=limb(g,0,1.3,.55,n=>{L(n,c,[0,0,0],[0,.45,.25],.12);B(n,'#4a2c20',0,.55,.35,.13,.15,.26,round);B(n,w,0,.5,.53,.09,.1,.1,round);for(const k of [-1,1])B(n,c,k*.15,.7,.27,.09,.05,.04,round)})
+ g.userData.tongue=limb(g.userData.head,.03,.47,.62,p=>L(p,'#3d3f5a',[0,0,0],[0,0,.3],.04));g.userData.tongue.scale.z=.01
  g.userData.legs=[[-.17,.4],[.17,.4],[-.17,-.38],[.17,-.38]].map(([lx,lz])=>limb(g,lx,.95,lz,p=>{for(let k=0;k<4;k++)L(p,k%2?c:w,[0,-k*.2,0],[0,-.2-k*.2,0],.06);L(p,w,[0,-.8,0],[0,-.95,0],.06)}))
  return g
 }
+// The okapi's party trick: its blue-grey tongue is long enough (about 35 cm) to wash its own eyelids and ears. Every couple
+// of minutes, standing, an okapi turns its head to one side and runs its tongue up over its eye and toward its ear a few
+// times. Guesses: how often and the timing.
+function okapiGroom(g,t,dt,mode,a){const u=g.userData,tg=u.tongue,h=u.head;u.gr=(u.gr??60+Math.random()*90)-dt
+ if(mode==='walk'||u.gr>0){tg.scale.z=Math.max(.01,tg.scale.z-dt*3);if(u.gr<0)u.gr=u.gr<-.5?90+Math.random()*90:0;return}
+ const k=-u.gr,e=Math.min(1,k*1.5,(6-k)*1.5);if(k>6){u.gr=90+Math.random()*90;return}
+ const sd=a.seed>4.5?1:-1;h.rotation.y=.9*sd*e;h.rotation.x=-.35*e
+ const lick=Math.max(0,Math.sin(k*Math.PI*1.2));tg.scale.z=Math.max(.01,e*(.3+.9*lick));tg.rotation.x=-1.2*lick*e;tg.rotation.y=sd*(.6+.4*lick)*e}
 function okapis(poly,starts){
- for(const [x,z] of starts)roam(()=>okapiActor(x,z,Math.random()*6.3),poly,{speed:.9,leg:.95,swing:.35,bob:.03,graze:.5,pause:[4,12],space:2.5,turn:1.2})
+ for(const [x,z] of starts)roam(()=>okapiActor(x,z,Math.random()*6.3),poly,{speed:.9,leg:.95,swing:.35,bob:.03,graze:.5,pause:[4,12],space:2.5,turn:1.2,extra:okapiGroom})
 }
 function tapirActor(x,z,a){
  const g=group(scene,x,H(x,z),z,a),k='#1c1b1a'

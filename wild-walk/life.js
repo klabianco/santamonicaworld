@@ -1204,3 +1204,37 @@ function groundHornbills(free){
        else u.head.rotation.x=mode==='walk'?.15*Math.sin(t*4.5):0}})
    })}
 }
+
+// Klipspringers: small antelopes that stand on the very tips of their hooves on top of the kopje boulders, watching all
+// round with big ears flicking. Now and then one gathers itself and bounds across to a free boulder top in a single arcing
+// leap, legs tucked, landing neatly with all four hooves together, as they really do. Guesses: two animals, leaps up to
+// 7 m, how often they hop.
+function klipActor(x,y,z,a){
+ const g=group(scene,x,y,z,a),c='#9a8058'
+ const body=g.userData.body=limb(g,0,0,0,b=>B(b,c,0,.48,0,.12,.13,.22,round))
+ g.userData.head=limb(body,0,.55,.14,h=>{L(h,c,[0,0,0],[0,.15,.06],.04);B(h,c,0,.13,.06,.07,.08,.08,round);for(const s of [-1,1])B(h,'#6e5a3e',s*.07,.2,.04,.05,.03,.015,round);for(const s of [-1,1])L(h,'#2b2622',[s*.03,.21,.06],[s*.04,.31,.03],.012)})
+ g.userData.legs=[[-.05,.14],[.05,.14],[-.05,-.14],[.05,-.14]].map(([lx,lz])=>limb(body,lx,.45,lz,l=>L(l,c,[0,0,0],[0,-.45,0],.022)))
+ return g
+}
+function klipspringers(tops){
+ if(tops.length<2)return
+ const taken=new Set()
+ for(let i=0;i<Math.min(2,tops.length-1);i++){let at=tops[i];taken.add(at)
+   actor(()=>klipActor(at[0],at[1],at[2],Math.random()*6.3),g=>{
+     const u=g.userData,body=u.body;let left=20+Math.random()*40,jump=null,k=0,look=0
+     return (a,t,dt)=>{
+       const p=g.position
+       if(!jump){left-=dt;look-=dt;if(look<=0){look=2+Math.random()*4;u.head.userData.aim=(Math.random()-.5)*2.4}
+         u.head.rotation.y+=((u.head.userData.aim||0)-u.head.rotation.y)*Math.min(1,dt*3);u.head.rotation.x=.05*Math.sin(t*.7+a.seed)
+         if(left<=0){const opts=tops.filter(q=>!taken.has(q)&&Math.hypot(q[0]-at[0],q[2]-at[2])<7)
+           if(opts.length){const to=opts[Math.floor(Math.random()*opts.length)];taken.add(to);jump={from:at,to,d:Math.hypot(to[0]-at[0],to[2]-at[2])};k=-.5;g.rotation.y=Math.atan2(to[0]-at[0],to[2]-at[2]);u.head.rotation.y=0}
+           else left=20}return}
+       k+=dt/(.35+jump.d*.08)
+       if(k<0){body.position.y=-.06*Math.sin((k+.5)*2*Math.PI);u.legs.forEach(l=>l.rotation.x=0);return}
+       const kk=Math.min(1,k),{from,to}=jump
+       p.set(from[0]+(to[0]-from[0])*kk,from[1]+(to[1]-from[1])*kk+Math.sin(kk*Math.PI)*(.4+jump.d*.18),from[2]+(to[2]-from[2])*kk)
+       body.rotation.x=-.3*Math.cos(kk*Math.PI);u.legs.forEach((l,i)=>l.rotation.x=Math.sin(kk*Math.PI)*(i<2?-.9:.9))
+       if(k>=1){body.rotation.x=0;u.legs.forEach(l=>l.rotation.x=0);taken.delete(from);at=to;jump=null;left=25+Math.random()*50}
+     }
+   })}
+}

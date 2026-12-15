@@ -688,7 +688,7 @@ function africaKopje(){
  for(let i=0,n=0;i<200&&n<7;i++){const x=74+R()*32,z=-196+R()*18,s=1.6+R()*1.6;if(!free(x,z,s+3.8))continue;n++;const y=H(x,z)
    B(scene,rock[n%3],x,y+s*.35,z,s,s*.7,s*.85,round);B(scene,rock[(n+1)%3],x+s*.2,y+s*.85,z+s*.1,s*.65,s*.5,s*.6,round);tops.push([x+s*.2,y+s*1.33,z+s*.1])
    for(let k=0;k<2;k++){const a=R()*6.3,X=x+Math.cos(a)*(s+.4),Z=z+Math.sin(a)*(s+.4),Y=H(X,Z);for(let m=0;m<7;m++){const b=m*.9;L(scene,'#6f8a5a',[X,Y,Z],[X+Math.cos(b)*.45,Y+.45,Z+Math.sin(b)*.45],.05,cone)}}}
- tops.forEach(([x,y,z],k)=>k%2?hyrax(x,y-.05,z,R()*6.3):klipspringer(x,y-.05,z,R()*6.3))
+ tops.forEach(([x,y,z],k)=>{if(k%2)hyrax(x,y-.05,z,R()*6.3)});klipspringers(tops.filter((q,k)=>!(k%2)).map(([x,y,z])=>[x,y-.05,z]))
  for(let i=0,n=0;i<80&&n<3;i++){const x=74+R()*32,z=-196+R()*18;if(!free(x,z,4.5))continue;n++;hyrax(x,H(x,z),z,R()*6.3)}
  groundHornbills((x,z)=>free(x,z,4.5))
 }

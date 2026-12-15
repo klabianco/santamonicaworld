@@ -1526,8 +1526,9 @@ for(const [x,z] of [[-36,58],[86,334],[-180,385],[16,456],[92,-170]])AREA_HOOKS.
 let visitorsMade=false
 function personPart(g,ox,s,shirt,pants,skin,hair){const p=limb(g,ox,0,0,q=>{q.scale.setScalar(s)
    B(q,shirt,0,1.12,0,.2,.3,.13,round);B(q,skin,0,1.55,0,.11,.13,.11,round);B(q,hair,0,1.62,-.02,.115,.07,.115,round)
-   for(const sx of [-1,1])L(q,shirt,[sx*.2,1.32,0],[sx*.23,.92,.02],.05)})
- p.userData.legs=[-1,1].map(sx=>limb(p,sx*.08,.85,0,l=>L(l,pants,[0,0,0],[0,-.85,0],.075)));return p}
+   })
+ p.userData.legs=[-1,1].map(sx=>limb(p,sx*.08,.85,0,l=>L(l,pants,[0,0,0],[0,-.85,0],.075)))
+ p.userData.arms=[-1,1].map(sx=>limb(p,sx*.21,1.33,0,l=>{L(l,shirt,[0,0,0],[sx*.02,-.4,.02],.05);B(l,skin,sx*.02,-.44,.02,.04,.05,.04,round)}));return p}
 function visitorGroup(){const g=group(scene),n=1+Math.floor(Math.random()*3),P=[],shirts=['#d9534f','#f0c05a','#5b8bd0','#f4f1ea','#6aa36f','#2f3640','#e58bb5','#8e6bbf'],pants=['#2e3b55','#55504a','#c8b79a','#1e1e1e']
  for(let i=0;i<n;i++){const kid=n>1&&i===n-1&&Math.random()<.6
    P.push(personPart(g,(i-(n-1)/2)*.62,kid?.6+Math.random()*.15:.95+Math.random()*.1,pick(shirts),pick(pants),pick(['#f1c9a5','#c68e63','#8d5a3b','#e8b48f']),pick(['#2a211b','#5a3b22','#c9a86a','#111'])))}
@@ -1545,12 +1546,12 @@ function makeVisitors(){for(let k=0;k<7;k++){const a=actor(visitorGroup,g=>{let 
      if(stop<=0&&Math.random()<dt){for(const kg of KEEPERS){if(!kg.parent){KEEPERS.delete(kg);continue}if(!kg.visible)continue
        const kx=kg.position.x-g.position.x,kz=kg.position.z-g.position.z,kd=Math.hypot(kx,kz);if(kd<22){stop=25+Math.random()*25;turn=g.rotation.y+wrapA(Math.atan2(kx,kz)-g.rotation.y);g.userData.watch=kg;break}}}
      if(g.userData.watch&&stop>0&&!g.userData.watch.visible)stop=Math.min(stop,2+Math.random()*3),g.userData.watch=null
-     if(stop>0){stop-=dt;for(const p of P)for(const l of p.userData.legs)l.rotation.x*=.9;g.rotation.y+=(turn-g.rotation.y)*Math.min(1,dt*2);return}
+     if(stop>0){stop-=dt;for(const p of P){for(const l of p.userData.legs)l.rotation.x*=.9;const [la,ra]=p.userData.arms;la.rotation.x*=.9;ra.rotation.x+=((g.userData.watch&&p.scale.x<.8&&Math.sin(T*.3+p.position.x*9)>0?-2.4:0)-ra.rotation.x)*Math.min(1,dt*3)}g.rotation.y+=(turn-g.rotation.y)*Math.min(1,dt*2);return}
      if(Math.random()<dt/40){stop=6+Math.random()*14;turn=g.rotation.y+(Math.random()<.5?1:-1)*Math.PI/2;return}
      t+=dir*v*dt/seg.l;if(t>1||t<0){t=Math.max(0,Math.min(1,t));next()}
      const ux=seg.a/seg.l*dir,uz=seg.b/seg.l*dir,x=seg.x+seg.a*t-uz*off,z=seg.z+seg.b*t+ux*off
      g.position.set(x,seg.y0+(seg.y1-seg.y0)*t,z);g.rotation.y=Math.atan2(ux,uz)
-     ph+=v*dt/.75;P.forEach((p,i)=>{const sw=.42*Math.sin(ph*Math.PI*(p.scale.x<.8?1.25:1)+i);p.userData.legs[0].rotation.x=sw;p.userData.legs[1].rotation.x=-sw;p.position.y=.03*Math.abs(Math.cos(ph*Math.PI+i))})}})
+     ph+=v*dt/.75;P.forEach((p,i)=>{const sw=.42*Math.sin(ph*Math.PI*(p.scale.x<.8?1.25:1)+i);p.userData.legs[0].rotation.x=sw;p.userData.legs[1].rotation.x=-sw;p.userData.arms[0].rotation.x=-.8*sw;p.userData.arms[1].rotation.x=.8*sw;p.position.y=.03*Math.abs(Math.cos(ph*Math.PI+i))})}})
    a.always=true}}
 // Wild Anna's hummingbirds, everywhere in the zoo's gardens: a few near you zip in fast straight dashes to the plantings
 // beside the path, hover there a few seconds with the wings a blur and the body bobbing as they sip, sidle to the next

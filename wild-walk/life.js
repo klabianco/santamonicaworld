@@ -549,9 +549,9 @@ function busDriver(g,at,len,d0){
 // (bears walk with both legs on one side moving close together), long stops to dig and sniff at the ground or sit and look
 // about, and now and then one rears up on its hind legs to sniff the air, then drops back down. The grizzlies often wander
 // into their pool and wade in up to the shoulders. Guesses: speeds, how often they stand, how much time they spend in water.
-function bearActor(x,z,a,andean){
- const c=andean?'#1d1b19':'#6b4a2e',muz=andean?'#d8c9a0':'#8a6a48',s=andean?.75:1.15,g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s)
- const body=g.userData.body=limb(g,0,.45,-.45,b=>{B(b,c,0,.15,.45,.38,.38,.68,round);B(b,c,0,.33,.35,.34,.3,.3,round);if(!andean)B(b,c,0,.42,.85,.3,.22,.28,round);B(b,c,0,.27,1.07,.24,.22,.24,round)})
+function bearActor(x,z,a,andean,sun){
+ const c=andean||sun?'#1d1b19':'#6b4a2e',muz=sun?'#b8976a':andean?'#d8c9a0':'#8a6a48',s=sun?.55:andean?.75:1.15,g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s)
+ const body=g.userData.body=limb(g,0,.45,-.45,b=>{B(b,c,0,.15,.45,.38,.38,.68,round);B(b,c,0,.33,.35,.34,.3,.3,round);if(!andean&&!sun)B(b,c,0,.42,.85,.3,.22,.28,round);if(sun)B(b,'#d9a84a',0,.2,1.06,.2,.1,.05,round);B(b,c,0,.27,1.07,.24,.22,.24,round)})
  g.userData.head=limb(body,0,.27,1.25,h=>{B(h,c,0,.02,.05,.24,.22,.24,round);B(h,muz,0,-.04,.25,.12,.1,.12,round);B(h,'#141210',0,-.02,.36,.05,.04,.03,round)
    if(andean)for(const sx of [-1,1])B(h,muz,sx*.12,.08,.17,.07,.05,.04,round)
    for(const sx of [-1,1]){B(h,c,sx*.16,.22,0,.07,.07,.05,round);B(h,'#141210',sx*.08,.08,.2,.025)}})
@@ -737,4 +737,39 @@ function keeperFeed(poly,lvl,lure){
      if(ring.visible){ring.userData.k-=dt*.7;const k=Math.max(0,ring.userData.k);ring.material.opacity=k*.6;const r=1+(1-k)*3;ring.scale.set(r,r,1);if(k<=0)ring.visible=false}
      if(mode==='out'){if(walk(...door,dt)){mode='off';a.hidden=true;wait=180+Math.random()*180}}
    }})
+}
+
+// Sun Bear Forest: the two Malayan sun bears, the most tree-loving of all bears. They shuffle about the forest floor with
+// heads down, sniffing and digging, and now and then one walks to the climbing frame, hugs the trunk and shins up it with
+// both arms reaching in turn, steps onto the platform and lounges there with a leg hanging over, looking about, before
+// climbing back down head-up. Guesses: the habitat's extent (from the planted area), climb speed, how often they go up.
+function sunBears(plat,inH){
+ const [px,py,pz,poleX]=plat,poly=[[-57,144],[-21,144],[-21,166],[-57,166],[-57,144]],pole=[poleX-.35,pz],base=H(...pole)
+ const shared={on:false}
+ const starts=[];for(let i=0;i<200&&starts.length<2;i++){const x=-56+Math.random()*34,z=145+Math.random()*20;if(inH(x,z))starts.push([x,z])}
+ for(const [x,z] of starts){
+   const hold={},a=actor(()=>bearActor(x,z,Math.random()*6.3,false,true),g=>{
+     const o=bearRoam(true);o.spot=null;delete o.spot;o.speed=.6;o.pause=[5,15]
+     const ground=roamer(g,poly,o),body=g.userData.body,[fl,fr,bl,br]=g.userData.legs,head=g.userData.head
+     let mode='ground',left=20+Math.random()*40,h=0
+     return (a,t,dt)=>{
+       const p=g.position;left-=dt
+       if(mode==='ground'){ground(a,t,dt);if(left<=0){if(!shared.on){shared.on=true;mode='go'}else left=20}return}
+       if(mode==='go'){const dx=pole[0]-p.x,dz=pole[1]-p.z,d=Math.hypot(dx,dz),off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-1.5*dt,Math.min(1.5*dt,off))
+         if(d<.15){mode='up';h=0;g.rotation.y=Math.PI/2;return}
+         const v=Math.min(d,.6*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=H(p.x,p.z)
+         const ph=t*4.5;[fl,fr,bl,br].forEach((l,i)=>l.rotation.x=.4*Math.sin(ph+((i===0||i===1)?0:Math.PI)+(i%2)*.4));return}
+       if(mode==='up'||mode==='down'){const top=py-base-.1;h+=(mode==='up'?1:-1)*.35*dt
+         body.rotation.x+=(-1.4-body.rotation.x)*Math.min(1,dt*4);const ph=h/.3*Math.PI
+         fl.rotation.x=1.6+.5*Math.sin(ph);fr.rotation.x=1.6-.5*Math.sin(ph);bl.rotation.x=br.rotation.x=.5+.3*Math.sin(ph+1)
+         p.set(pole[0],base+Math.max(0,h)-.2,pole[1])
+         if(mode==='up'&&h>=top){mode='top';left=30+Math.random()*60;p.set(px,py,pz);body.rotation.x=0;g.rotation.y=Math.random()*6.3}
+         if(mode==='down'&&h<=0){mode='ground';left=40+Math.random()*60;shared.on=false;body.rotation.x=0;p.y=base}
+         return}
+       if(mode==='top'){body.position.y+=(-.18-body.position.y)*Math.min(1,dt*2);fl.rotation.x=-1.3;fr.rotation.x=-1.3;bl.rotation.x=-1.2;br.rotation.x=.4+.1*Math.sin(t*.8)
+         head.rotation.y=.8*Math.sin(t*.3+a.seed);head.rotation.x=.1
+         if(left<=0){body.position.y=0;mode='down';h=py-base-.1;g.rotation.y=Math.PI/2;p.set(pole[0],py-.2,pole[1])}}
+     }
+   })
+ }
 }

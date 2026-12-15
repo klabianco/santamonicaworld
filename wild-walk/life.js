@@ -892,8 +892,9 @@ const route=o.route||[[sx,sy,sz]]
 // the visitor paths), tosses fish one at a time out into the pool in a high arc, each landing with a small splash, and the
 // polar bear swims hard to the splash and dives for it; after the last fish the keeper walks back out of sight. Guesses:
 // how often feedings happen (real ones are a few times a day; shortened), the keeper's spot and path, the fish count.
+const KEEPERS=new Set()
 function keeperModel(door){
- const g=group(scene,door[0],H(door[0],door[1]),door[1])
+ const g=group(scene,door[0],H(door[0],door[1]),door[1]);KEEPERS.add(g)
  B(g,'#c9b48a',0,1.05,0,.38,.55,.24,round);for(const s of [-1,1])L(g,'#6b5a44',[s*.1,.8,0],[s*.1,0,0],.09)
  B(g,'#e0b48f',0,1.52,0,.2,.22,.2,round);B(g,'#4a5a3a',0,1.66,0,.26,.06,.26,round)
  g.userData.arm=limb(g,.24,1.28,0,l=>{L(l,'#c9b48a',[0,0,0],[0,-.5,.05],.07);B(l,'#e0b48f',0,-.55,.06,.07,.07,.07,round)})
@@ -1530,13 +1531,18 @@ function visitorGroup(){const g=group(scene),n=1+Math.floor(Math.random()*3),P=[
    P.push(personPart(g,(i-(n-1)/2)*.62,kid?.6+Math.random()*.15:.95+Math.random()*.1,pick(shirts),pick(pants),pick(['#f1c9a5','#c68e63','#8d5a3b','#e8b48f']),pick(['#2a211b','#5a3b22','#c9a86a','#111'])))}
  g.userData.people=P;return g}
 function makeVisitors(){for(let k=0;k<7;k++){const a=actor(visitorGroup,g=>{let seg=null,t=0,dir=1,off=0,stop=0,turn=0,ph=0,v=1.2
-   const spawn=c=>{const c2=segments.filter(s=>s.width>=2.5&&!s.bridge&&s.l>4);for(let i=0;i<40;i++){const s=pick(c2),d=Math.hypot(s.x+s.a/2-c.x,s.z+s.b/2-c.z);if(d>12&&d<60){seg=s;t=Math.random();dir=Math.random()<.5?1:-1;off=(Math.random()-.5)*Math.max(0,s.width-1.6);v=1.1+Math.random()*.3;stop=0;return}}}
+   const spawn=c=>{const c2=segments.filter(s=>s.width>=2.5&&!s.bridge&&s.l>4),kv=[...KEEPERS].find(k=>k.parent&&k.visible&&Math.hypot(k.position.x-c.x,k.position.z-c.z)<60)
+     if(kv&&Math.random()<.5){const near=c2.filter(s=>Math.hypot(s.x+s.a/2-kv.position.x,s.z+s.b/2-kv.position.z)<18&&Math.hypot(s.x+s.a/2-c.x,s.z+s.b/2-c.z)>8);if(near.length){seg=pick(near);t=Math.random();dir=1;off=(Math.random()-.5)*Math.max(0,seg.width-1.6);v=1.1+Math.random()*.3;stop=0;return}}
+     for(let i=0;i<40;i++){const s=pick(c2),d=Math.hypot(s.x+s.a/2-c.x,s.z+s.b/2-c.z);if(d>12&&d<60){seg=s;t=Math.random();dir=Math.random()<.5?1:-1;off=(Math.random()-.5)*Math.max(0,s.width-1.6);v=1.1+Math.random()*.3;stop=0;return}}}
    const next=()=>{const ex=seg.x+(dir>0?seg.a:0),ez=seg.z+(dir>0?seg.b:0),c=[]
      for(const s of segments){if(s===seg||s.width<2||s.bridge)continue;if(Math.hypot(s.x-ex,s.z-ez)<.6)c.push([s,0,1]);else if(Math.hypot(s.x+s.a-ex,s.z+s.b-ez)<.6)c.push([s,1,-1])}
      if(c.length){const [s,tt,d]=pick(c);seg=s;t=tt;dir=d;off=Math.max(-s.width/2+.8,Math.min(s.width/2-.8,off))}else dir=-dir}
    return (a,T,dt)=>{const c=lifeCam.position
      if(!seg||Math.hypot(g.position.x-c.x,g.position.z-c.z)>75){spawn(c);if(!seg)return}
      const P=g.userData.people
+     if(stop<=0&&Math.random()<dt){for(const kg of KEEPERS){if(!kg.parent){KEEPERS.delete(kg);continue}if(!kg.visible)continue
+       const kx=kg.position.x-g.position.x,kz=kg.position.z-g.position.z,kd=Math.hypot(kx,kz);if(kd<22){stop=25+Math.random()*25;turn=g.rotation.y+wrapA(Math.atan2(kx,kz)-g.rotation.y);g.userData.watch=kg;break}}}
+     if(g.userData.watch&&stop>0&&!g.userData.watch.visible)stop=Math.min(stop,2+Math.random()*3),g.userData.watch=null
      if(stop>0){stop-=dt;for(const p of P)for(const l of p.userData.legs)l.rotation.x*=.9;g.rotation.y+=(turn-g.rotation.y)*Math.min(1,dt*2);return}
      if(Math.random()<dt/40){stop=6+Math.random()*14;turn=g.rotation.y+(Math.random()<.5?1:-1)*Math.PI/2;return}
      t+=dir*v*dt/seg.l;if(t>1||t<0){t=Math.max(0,Math.min(1,t));next()}

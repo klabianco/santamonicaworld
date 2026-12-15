@@ -881,12 +881,16 @@ function bearRoam(andean){
    for(let i=0;i<40;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,yard,1.5))return [x,z]}return null}
  return {speed:andean?.7:.9,leg:.5,swing:.4,bob:.03,gait:'pace',pause:[6,20],graze:.45,turn:1,space:2.5,spot,extra:bearLife(pool)}
 }
+// Bears nap a lot: about a third of their stops they lie flat on the belly, forelegs out in front with the head resting
+// low, hind legs stretched out behind (the sprawl polar bears are known for). Guesses: how often, how long (the stop).
 function bearLife(pool){
  let rear=0,up=0,sink=0
  return (g,t,dt,mode,a)=>{
    const body=g.userData.body,[fl,fr]=g.userData.legs,head=g.userData.head,p=g.position
+   if(mode!==a.bm){a.bm=mode;a.blie=mode==='look'&&sink<.1&&!g.userData.shk&&Math.random()<.35}
+   a.bl=Math.max(0,Math.min(1,(a.bl||0)+(a.blie&&mode==='look'?dt/1.8:-dt/1.2)))
    if(mode==='walk'){rear=0;head.rotation.y=.18*Math.sin(t*2.6+a.seed)}
-   else if(mode==='look'&&rear===0&&up<=0&&Math.random()<dt/12&&sink<.1)rear=3+Math.random()*3
+   else if(mode==='look'&&!a.blie&&rear===0&&up<=0&&Math.random()<dt/12&&sink<.1)rear=3+Math.random()*3
    if(rear>0){rear-=dt;if(rear<=0){rear=0;up=-1}}
    up+=((rear>0?1:0)-Math.max(0,up))*Math.min(1,dt*2.5);if(up<0)up=Math.min(0,up+dt)
    const k=Math.max(0,up);body.rotation.x=-1.2*k
@@ -895,6 +899,8 @@ function bearLife(pool){
    else if(mode==='graze'){head.rotation.x=.55+.1*Math.sin(t*5);fl.rotation.x=-.5*Math.max(0,Math.sin(t*3.2))}
    const inPool=pool&&Math.hypot(p.x-pool[0],(p.z-pool[1])/.7)<3.8?1:0
    sink+=(inPool*.55-sink)*Math.min(1,dt*1.5);const f=sink/.55;p.y=pool?(1-f)*H(p.x,p.z)+f*(H(pool[0],pool[1])+.08-.55*g.scale.x):H(p.x,p.z)
+   if(a.bl>0){const l=a.bl*a.bl*(3-2*a.bl),[,,bl,br]=g.userData.legs;body.position.y=-.32*l;fl.rotation.x=-1.4*l;fr.rotation.x=-1.4*l;bl.rotation.x=br.rotation.x=1.4*l;bl.position.y=br.position.y=.5-.34*l;head.rotation.x=.35*l+.03*Math.sin(t*.4)*l;head.rotation.y*=1-.05*l}
+   else if(body.position.y){body.position.y=0;g.userData.legs[2].position.y=g.userData.legs[3].position.y=.5}
    if(pool){bearFish(g,t,dt,mode,sink>.35&&k<.05);bearShake(g,t,dt,mode,sink)}
  }
 }

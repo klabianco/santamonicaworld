@@ -660,11 +660,18 @@ AREA_HOOKS.push([8,388,()=>{const pool=[4.6,392.6],edge=edgeSpots(TIGER_YARD,1.6
 // while the guide talks, then moving on; at the end of its road it pauses and turns round to drive back. The body follows
 // the slope of the road. Guesses: speed, where and how long it stops, the turnaround.
 let busesMade=false
+// Tour bus riders: most seats on both decks of the Guided Bus Tour are taken, visitors sitting facing forward (heads and
+// shoulders showing over the seat backs, more up top in the open air), plus a driver at the wheel and the tour guide
+// standing at the front of the upper deck. Guess: how full the buses run.
+function busRiders(g){const shirts=['#d9534f','#f0c05a','#5b8bd0','#f4f1ea','#6aa36f','#2f3640','#e58bb5','#8e6bbf'],skins=['#f1c9a5','#c68e63','#8d5a3b','#e8b48f'],hairs=['#2a211b','#5a3b22','#c9a86a','#111','#9a9a9a']
+ const person=(x,y,z,c)=>{Q(g,c||pick(shirts),x,y+.32,z,.38,.46,.24);B(g,pick(skins),x,y+.68,z,.11,.13,.11,round);B(g,pick(hairs),x,y+.74,z-.02,.115,.08,.115,round)}
+ for(const side of [-1,1])for(let i=-5;i<=5;i++)for(const [y,fill] of [[1.08,.5],[2.64,.75]])if(R()<fill)person(side*.76+(R()-.5)*.1,y+.27,i*.85+.2)
+ person(.6,1.35,4.2,'#e9e6dc');const gy=2.64+.27;Q(g,'#3f6b45',0,gy+.62,4.4,.4,.62,.26);B(g,'#e0b48f',0,gy+1.08,4.4,.11,.13,.11,round);B(g,'#4a5a3a',0,gy+1.18,4.4,.16,.05,.16,round)}
 function makeBuses(){
  for(const [ri,start] of [[0,.15],[1,.6]]){
    const r=BUS_ROADS[ri],seg=[0];for(let j=1;j<r.length;j++)seg.push(seg[j-1]+Math.hypot(r[j][0]-r[j-1][0],r[j][1]-r[j-1][1]))
    const len=seg.at(-1),at=d=>{let j=1;while(j<r.length-1&&seg[j]<d)j++;const f=(d-seg[j-1])/(seg[j]-seg[j-1]||1),[x,z]=r[j-1],[u,v]=r[j];return [x+(u-x)*f,z+(v-z)*f]}
-   const [x,z]=at(len*start),a=actor(()=>{const g=group(scene,x,H(x,z),z,0);g.rotation.order='YXZ';tourBus(x,z,0,g);return g},g=>busDriver(g,at,len,len*start))
+   const [x,z]=at(len*start),a=actor(()=>{const g=group(scene,x,H(x,z),z,0);g.rotation.order='YXZ';tourBus(x,z,0,g);busRiders(g);return g},g=>busDriver(g,at,len,len*start))
    a.always=true;a.far=220
  }
 }

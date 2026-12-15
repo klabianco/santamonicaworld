@@ -976,3 +976,48 @@ function lemurTroop(perches,ground,free){
    })
  })
 }
+
+// Hamadryas baboons and geladas (Ethiopian Highlands, and geladas with the ibex). They walk on all fours at about walking
+// pace, tails arched, then sit on their haunches to forage, picking at the ground hand to mouth (geladas graze grass this
+// way, shuffling along sitting up) or to look about. Baboons on the rock piles sit up high; now and then one hops down to
+// roam and another climbs up to a free rock. Guesses: troop moves, how often they change rocks, walk speed.
+function baboonActor(x,y,z,a,kind){
+ const g=group(scene,x,y,z,a),gel=kind==='gelada',male=kind==='male',c=gel?'#7a5a3c':male?'#b8b4aa':'#8f7f64',face=gel?'#3a2a22':'#d99a8a'
+ const body=g.userData.body=limb(g,0,.4,-.2,b=>{B(b,c,0,0,.2,.2,.25,.34,round);B(b,c,0,.15,.5,male||gel?.26:.18,male||gel?.24:.17,.2,round);if(gel)B(b,'#c23b2e',0,.08,.6,.09,.1,.03,round)})
+ g.userData.head=limb(body,0,.26,.62,h=>{B(h,face,0,0,0,.1,.1,.12,round);B(h,face,0,-.06,.12,.07,.06,.08,round)})
+ const front=[-1,1].map(k=>limb(body,k*.1,0,.4,p=>L(p,c,[0,0,0],[0,-.4,.04],.045)))
+ const back=[-1,1].map(k=>limb(g,k*.1,.4,-.2,p=>L(p,c,[0,0,0],[0,-.4,.04],.045)))
+ g.userData.legs=[front[0],front[1],back[0],back[1]]
+ g.userData.tail=limb(g,0,.44,-.32,p=>L(p,c,[0,0,0],[0,-.19,-.43],.03))
+ return g
+}
+function baboonTroop(poly,free,seats,kinds,grd){
+ const taken=new Set()
+ const sitPose=(g,on,dt,pick,t)=>{const u=g.userData,[fl,fr,bl,br]=u.legs;u.body.rotation.x+=((on?-.95:0)-u.body.rotation.x)*Math.min(1,dt*5)
+   if(!on)return;bl.rotation.x=br.rotation.x=-1.3;u.tail.rotation.x=.3
+   if(pick){const c=Math.sin(t*2.2);fl.rotation.x=c>0?-.2+1.6*c:-.2;fr.rotation.x=.5;u.head.rotation.x=.35-.25*Math.max(0,c)}else{fl.rotation.x=fr.rotation.x=.6;u.head.rotation.x=0}}
+ const spot=()=>{for(let i=0;i<40;i++){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(free(x,z))return [x,z]}return null}
+ const one=(x,y,z,kind,seat)=>{const hold={};if(seat)taken.add(seat)
+   actor(()=>baboonActor(x,y,z,Math.random()*6.3,kind),g=>{
+     const u=g.userData
+     const roam=roamer(g,poly,{speed:kind==='gelada'?.7:.9,leg:.4,swing:.5,bob:.03,graze:.5,pause:[4,12],space:1.2,turn:2,spot,
+       extra:(g,t,dt,mode,a)=>{u.tail.rotation.x=mode==='walk'?-.1:.3;sitPose(g,mode!=='walk',dt,mode==='graze',t);if(mode==='look')u.head.rotation.y=.7*Math.sin(t*.5+a.seed)}})
+     let at=seat,mode=seat?'seat':'ground',left=(seat?40:30)+Math.random()*60,from=null,to=null,uu=0,dur=.7,base=null
+     return (a,t,dt)=>{
+       const p=g.position;left-=dt
+       if(mode==='ground'){roam(a,t,dt);if(left<=0&&seats.length){const s=seats.filter(q=>!taken.has(q)).sort((A,B)=>Math.hypot(A[0]-p.x,A[2]-p.z)-Math.hypot(B[0]-p.x,B[2]-p.z))[0]
+           if(s){const d=Math.hypot(p.x-s[0],p.z-s[2])||1;base=[s[0]+(p.x-s[0])/d*1.8,s[2]+(p.z-s[2])/d*1.8];if(free(base[0],base[1])){taken.add(s);at=s;mode='go'}else left=20}else left=30}return}
+       if(mode==='go'){const dx=base[0]-p.x,dz=base[1]-p.z,d=Math.hypot(dx,dz);g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*4)
+         sitPose(g,false,dt);if(d<.15){from=[p.x,p.y,p.z];to=at;uu=0;dur=.75;mode='air';g.rotation.y=Math.atan2(at[0]-p.x,at[2]-p.z);return}
+         const v=Math.min(d,.9*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=H(p.x,p.z);const ph=t*7;u.legs.forEach((l,i)=>l.rotation.x=.5*Math.sin(ph+((i===0||i===3)?0:Math.PI)));return}
+       if(mode==='air'){uu=Math.min(1,uu+dt/dur);p.set(from[0]+(to[0]-from[0])*uu,from[1]+(to[1]-from[1])*uu+Math.sin(Math.PI*uu)*.7,from[2]+(to[2]-from[2])*uu)
+         u.body.rotation.x=(to[1]>from[1]?-.4:.3)*Math.sin(Math.PI*uu);u.legs.forEach((l,i)=>l.rotation.x=i<2?-.8:.8)
+         if(uu>=1){if(to===at){mode='seat';left=40+Math.random()*80;g.rotation.y=Math.random()*6.3}else{mode='ground';left=30+Math.random()*60}}return}
+       if(mode==='seat'){sitPose(g,true,dt,false,t);u.head.rotation.y=.8*Math.sin(t*.35+a.seed)
+         if(left<=0){let q=null;for(let k=0;k<10&&!q;k++){const an=Math.random()*6.3,X=at[0]+Math.cos(an)*2.2,Z=at[2]+Math.sin(an)*2.2;if(free(X,Z))q=[X,H(X,Z),Z]}
+           if(q){taken.delete(at);from=[p.x,p.y,p.z];to=q;uu=0;dur=.65;mode='air';u.body.rotation.x=0;u.head.rotation.y=0;g.rotation.y=Math.atan2(q[0]-p.x,q[2]-p.z)}else left=30}}
+     }
+   })}
+ seats.forEach((s,k)=>one(s[0],s[1],s[2],kinds[k],s))
+ grd.forEach(([x,z,kind])=>one(x,H(x,z),z,kind,null))
+}

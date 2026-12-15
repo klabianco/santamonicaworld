@@ -660,8 +660,8 @@ function ethiopianHighlands(){
    B(scene,rock[n%3],x,y+s*.3,z,s,s*.6,s*.8,round);B(scene,rock[(n+1)%3],x+s*.3,y+s*.65,z-s*.2,s*.6,s*.45,s*.55,round);sit.push([x+s*.3,y+s*.65+s*.42,z-s*.2])}
  for(let i=0;i<160;i++){const x=46+R()*31,z=-117+R()*62;if(!free(x,z))continue;const g=H(x,z);for(let k=0;k<3;k++)L(scene,pick(['#b9a764','#c8b878','#a39858']),[x,g,z],[x+(R()-.5)*.6,g+.45+R()*.4,z+(R()-.5)*.6],.05,cone)}
  const kinds=['male','female','female','gelada','female','male','gelada','female','gelada']
- for(let k=0;k<sit.length;k++)baboon(...sit[k],R()*6.3,kinds[k])
- for(let i=0,n=0;i<120&&n<7;i++){const x=46+R()*31,z=-117+R()*62;if(!free(x,z))continue;baboon(x,H(x,z),z,R()*6.3,['female','gelada','male','female','gelada','female','female'][n++])}
+ const grd=[];for(let i=0,n=0;i<120&&n<7;i++){const x=46+R()*31,z=-117+R()*62;if(!free(x,z))continue;grd.push([x,z,['female','gelada','male','female','gelada','female','female'][n++]])}
+ baboonTroop(poly,free,sit,kinds,grd)
 }
 AREA_HOOKS.push([62,-90,ethiopianHighlands])
 
@@ -1251,7 +1251,7 @@ AREA_HOOKS.push([20,-30,()=>{catYard(densePoly(GELADA_IBEX_YARD))
  for(const [x,z,s] of [[20,-35,3.2],[12,-30,2.6],[30,-25,2.8],[24,-20,2],[8,-40,2.4],[34,-34,2.2]]){const y=H(x,z);B(scene,rock[tops.length%3],x,y+s*.3,z,s,s*.6,s*.85,round);tops.push([x,y+s*.6,z])}
  tops.slice(0,2).forEach(([x,y,z],i)=>ibex(x,y,z,i*1.7,i%2===0))
  for(const [x,z,a,m] of [[5,-25,-.8,true],[9,-23.8,2.4,false]])if(inside(x,z,GELADA_IBEX_YARD))roam(()=>ibexActor(x,z,a,m),GELADA_IBEX_YARD,{speed:.8,leg:.6,swing:.45,space:1.2,graze:.9,pause:[2,8]})
- for(const [x,z,a] of [[15,-24,.4],[26,-30,2],[18,-41,-1],[9,-34,1.2]])if(inside(x,z,GELADA_IBEX_YARD))baboon(x,H(x,z),z,a,'gelada')}])
+ baboonTroop(GELADA_IBEX_YARD,(x,z)=>insideBy(x,z,GELADA_IBEX_YARD,1),[],[],[[15,-24,.4],[26,-30,2],[18,-41,-1],[9,-34,1.2]].filter(([x,z])=>inside(x,z,GELADA_IBEX_YARD)).map(([x,z])=>[x,z,'gelada']))}])
 
 // Elephant Odyssey's California condor aviary, outlined from OpenStreetMap (way 1481685602 "California Condor"), built
 // like the Eagle Trail aviaries: tall mesh on dark posts, a dead-tree perch, rocks and two condors (black, bare orange

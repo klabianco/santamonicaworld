@@ -1812,7 +1812,7 @@ function makeVisitors(){for(let k=0;k<7;k++){const a=actor(visitorGroup,g=>{let 
    a.always=true}}
 // Wild Anna's hummingbirds, everywhere in the zoo's gardens: a few near you zip in fast straight dashes to the plantings
 // beside the path, hover there a few seconds with the wings a blur and the body bobbing as they sip, sidle to the next
-// flower, now and then perch on a twig for a while, then dart off. Males have the rose-pink head. Guesses: how many are
+// flower, now and then perch on a twig for a while, flicking the head about, then dart off. Males have the rose-pink head. Guesses: how many are
 // about and the timing; real birds are about 10 cm, shown about 1.5x so they can be seen.
 let hummersMade=false
 function hummerModel(male){const g=group(scene),b=limb(g,0,0,0,q=>{q.scale.setScalar(1.5)
@@ -1827,7 +1827,7 @@ function makeHummers(){for(let k=0;k<4;k++){const a=actor(()=>hummerModel(k%2===
      if(f<1){const d=Math.hypot(to[0]-from[0],to[1]-from[1],to[2]-from[2])||1;f=Math.min(1,f+dt*spd/d);const e=f<.5?2*f*f:1-2*(1-f)*(1-f)
        p.set(from[0]+(to[0]-from[0])*e,from[1]+(to[1]-from[1])*e+.3*Math.sin(f*Math.PI),from[2]+(to[2]-from[2])*e);g.rotation.y=Math.atan2(to[0]-from[0],to[2]-from[2])
        u.b.rotation.x=.5;if(f>=1){if(Math.random()<.12){perch=8+Math.random()*20;hover=0}else hover=1.5+Math.random()*4}}
-     else if(perch>0){perch-=dt;u.b.rotation.x=0;for(const w of u.wings)w.rotation.z=0;if(perch<=0)hover=.1;return}
+     else if(perch>0){perch-=dt;u.b.rotation.x=0;for(const w of u.wings)w.rotation.z=0;u.lk=(u.lk||0)-dt;if(u.lk<=0){u.lk=.3+Math.random()*1.2;u.la=(Math.random()-.5)*1.4;u.bx=(Math.random()-.5)*.3}u.b.rotation.y+=(u.la-u.b.rotation.y)*Math.min(1,dt*25);u.b.rotation.x=u.bx;if(perch<=0){hover=.1;u.b.rotation.y=0}return}
      else{hover-=dt;u.b.rotation.x=-.35;p.y+=Math.sin(t*9+A.seed)*.002;g.rotation.y+=Math.sin(t*1.7+A.seed)*.004
        if(hover<=0){from=[p.x,p.y,p.z];const sideHop=Math.random()<.5;to=(sideHop?pickSpot(c,p.x,p.z):pickSpot(c))||to;spd=sideHop?2:6+Math.random()*4;f=0}}
      const fl=Math.sin(t*260)>0?1.1:-.6;u.wings[0].rotation.z=fl;u.wings[1].rotation.z=-fl}})

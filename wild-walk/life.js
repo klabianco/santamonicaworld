@@ -100,3 +100,46 @@ function secretaryActor(x,z,a){
  g.userData.legs=[-1,1].map(s=>limb(g,s*.07,.64,0,p=>L(p,'#1d1d1d',[0,0,0],[0,-.64,0],.025)))
  return g
 }
+
+// Polar Bear Plunge: a polar bear swimming laps of the pool (OpenStreetMap water outline), paddling with its big front
+// paws, head up, with a ripple ring around it at the surface. Every so often it dives, glides underwater past the
+// viewing glass and bursts back up in a ring of splash. Real polar bears swim with their front paws and dive for a
+// minute or less; the timing and depths here are guesses.
+function polarSwimmer(x,z,a){
+ const c='#f1ece0',g=group(scene,x,0,z,a)
+ B(g,c,0,0,0,.55,.5,1.05,round);B(g,c,0,.05,-.75,.45,.42,.45,round)
+ g.userData.head=limb(g,0,.2,.85,p=>{L(p,c,[0,0,0],[0,.12,.35],.3);B(p,c,0,.18,.5,.28,.27,.33,round);B(p,'#e9e2d2',0,.12,.78,.14,.13,.16,round);B(p,'#1c1a19',0,.16,.93,.06,.05,.04,round);for(const s of [-1,1]){B(p,c,s*.18,.42,.42,.07,.07,.04,round);B(p,'#1c1a19',s*.11,.3,.7,.025)}})
+ g.userData.legs=[[-.35,.55],[.35,.55],[-.32,-.65],[.32,-.65]].map(([lx,lz],i)=>limb(g,lx,-.1,lz,p=>{L(p,c,[0,0,0],[0,-.55,i<2?.1:-.1],.16);B(p,c,0,-.6,i<2?.18:-.15,.18,.07,.28,round)}))
+ const ring=new T.Mesh(new T.RingGeometry(.9,1.15,24),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.35,depthWrite:false}))
+ ring.rotation.x=-Math.PI/2;g.add(ring);g.userData.ring=ring
+ return g
+}
+function swimmer(g,poly,lvl,o={}){
+ const {speed=.9,float=-.18,deep=-1.7,every=[12,24]}=o,legs=g.userData.legs,head=g.userData.head,ring=g.userData.ring
+ const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
+ const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,1.3))return [x,z]}return null}
+ let goal=null,depth=float,dive=every[0]*Math.random()+4,under=0,splash=0
+ g.position.y=lvl+float
+ return (a,t,dt)=>{
+   if(!goal)goal=spot()
+   if(goal){const dx=goal[0]-g.position.x,dz=goal[1]-g.position.z
+     if(Math.hypot(dx,dz)<1)goal=null
+     else{const want=Math.atan2(dx,dz),off=Math.atan2(Math.sin(want-g.rotation.y),Math.cos(want-g.rotation.y))
+       g.rotation.y+=Math.max(-.9*dt,Math.min(.9*dt,off))
+       const v=speed*dt*(under>0?1.3:1)*Math.max(.3,Math.cos(off)),nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
+       if(inside(nx,nz,poly)){g.position.x=nx;g.position.z=nz}else goal=null}}
+   dive-=dt
+   if(dive<=0&&under<=0){under=3+Math.random()*3;dive=every[0]+Math.random()*(every[1]-every[0])}
+   if(under>0){under-=dt;if(under<=0)splash=1}
+   const want=under>0?deep:float;depth+=(want-depth)*Math.min(1,dt*(under>0?1.2:2.2))
+   g.position.y=lvl+depth+.05*Math.sin(t*1.8+a.seed)
+   g.rotation.x=under>0?.25:(depth<float-.2?-.3:-.08)
+   legs.forEach((l,i)=>l.rotation.x=(i<2?.9:.35)*Math.sin(t*3.2+(i%2)*Math.PI))
+   head.rotation.x+=((under>0?.2:-.25)-head.rotation.x)*Math.min(1,dt*2)
+   splash=Math.max(0,splash-dt*.6)
+   const atTop=depth>float-.5
+   ring.visible=atTop;ring.position.y=lvl-g.position.y+.04
+   const s=1+splash*2.5+.08*Math.sin(t*3);ring.scale.set(s,s,1);ring.material.opacity=.28+splash*.5
+ }
+}
+AREA_HOOKS.push([-341,338,()=>{const [poly,lvl]=data.water[5];actor(()=>polarSwimmer(-342,334,.4),g=>swimmer(g,poly,lvl))}])

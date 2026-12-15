@@ -2209,3 +2209,46 @@ AREA_HOOKS.push([35,48,()=>{const r=data.rails.find(q=>Math.abs(q[1][0][0]+15.08
  const poly=[...r[1],r[1][0]]
  for(const [x,z,a,s] of [[55,40,2.2,1.1],[50,44,1.4,.95],[40,48,-.6,1],[30,55,.5,.9],[62,38,3,.8]])if(insideBy(x,z,poly,1))
    roam(()=>kangarooActor(x,z,a,s),poly,{speed:2.6,stride:1.25,swing:0,bob:0,graze:.6,pause:[8,25],turn:2.5,space:1.5,extra:kangarooLife,rise:g=>g.userData.lounge>.2?1.6:0})}])
+
+// Red-cheeked gibbons (OpenStreetMap node "Red-cheeked Gibbon" at -66.9,174.7, in the stand of tall trees north of the
+// side path; no enclosure outline in OSM): ropes strung between six of the trees about four metres up, with a small
+// platform at each tree, the way zoos rig gibbon habitats. Gibbons brachiate: hanging by one hand, the body swings
+// forward like a pendulum under the grip and the free hand catches the rope a stride ahead, hand over hand, about a
+// metre and a half a second. They sit on the platforms looking about, or hang by one arm from the rope. The male is
+// black with buff cheeks, the female golden with a black cap. Guesses: the habitat layout (rope network, heights), the
+// pair (plus a youngster), timings; real gibbons also leap and brachiate much faster.
+function gibbonActor(x,y,z,female,s){
+ const c=female?'#d8b57a':'#1f1c1b',face='#2a2420',g=group(scene,x,y,z,0);g.rotation.order='YXZ';g.scale.setScalar(s)
+ const rig=g.userData.rig=limb(g,0,.92,0,q=>{B(q,c,0,-.76,0,.1,.17,.09,round)})
+ g.userData.head=limb(rig,0,-.52,.02,h=>{B(h,c,0,.06,0,.075,.08,.075,round);B(h,face,0,.045,.06,.048,.05,.025,round);B(h,'#0f0d0c',0,.07,.08,.03,.008,.008,round)
+   if(female)B(h,'#161413',0,.12,-.01,.065,.03,.065,round);else for(const sx of [-1,1])B(h,'#d9c49a',sx*.055,.03,.05,.028,.04,.02,round)})
+ g.userData.arms=[-1,1].map(sx=>limb(rig,sx*.11,-.6,0,q=>{L(q,c,[0,0,0],[0,-.32,0],.026);L(q,c,[0,-.32,0],[0,-.6,.02],.021);B(q,face,0,-.62,.02,.02,.035,.02,round)}))
+ g.userData.lgs=[-1,1].map(sx=>limb(rig,sx*.06,-.9,0,q=>{L(q,c,[0,0,0],[0,-.3,.02],.026);B(q,face,0,-.31,.05,.025,.015,.05,round)}))
+ return g
+}
+AREA_HOOKS.push([-64,168,()=>{
+ const T=[[-74,175],[-69,174],[-62,169],[-56,167],[-65,164],[-70,168]],cx=-66,cz=170
+ const N=T.map(([x,z])=>{const d=Math.hypot(cx-x,cz-z),px=x+(cx-x)/d*.55,pz=z+(cz-z)/d*.55,y=H(x,z)+4.2;B(scene,'#7a5a3a',px,y-.04,pz,.95,.08,.95,box);return [px,y,pz]})
+ const E=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[1,5]],nb=N.map((_,i)=>E.filter(e=>e.includes(i)).map(e=>e[0]===i?e[1]:e[0]))
+ for(const [i,j] of E){const a=N[i],b=N[j];L(scene,'#5a4632',[a[0],a[1]+.9,a[2]],[b[0],b[1]+.9,b[2]],.02)}
+ for(const [k,female,s] of [[0,false,1],[3,true,.95],[4,true,.7]])actor(()=>{const [x,y,z]=N[k];return gibbonActor(x,y,z,female,s)},g=>{
+   const u=g.userData,[al,ar]=u.arms,rig=u.rig,R=.82*g.scale.x
+   let at=k,to=-1,mode='sit',left=3+Math.random()*8,sw=0,n=1,Ls=1.3,hand=1,face=Math.atan2(-62-N[k][0],185-N[k][2])
+   return (a,t,dt)=>{
+     if(mode==='sit'||mode==='hang'){left-=dt
+       const [x,y,z]=N[at]
+       if(mode==='sit'){g.position.set(x,y,z);g.rotation.x+=(0-g.rotation.x)*Math.min(1,dt*6);g.rotation.y+=wrapA(face+.6*Math.sin(t*.13+a.seed)-g.rotation.y)*Math.min(1,dt*2);rig.position.set(0,.92,0)
+         for(const l of u.lgs)l.rotation.x+=(-1.45-l.rotation.x)*Math.min(1,dt*5);al.rotation.x+=(-1.2-al.rotation.x)*Math.min(1,dt*5);ar.rotation.x+=(-1.1-ar.rotation.x)*Math.min(1,dt*5)
+         u.head.rotation.y=.8*Math.sin(t*.5+a.seed*3)*Math.max(0,Math.sin(t*.21+a.seed));u.head.rotation.x=-.1}
+       else{const b=N[to<0?nb[at][0]:to],d=Math.hypot(b[0]-x,b[2]-z),f=.55/d;g.position.set(x+(b[0]-x)*f,y+.9+(b[1]-y)*f,z+(b[2]-z)*f);g.rotation.y=Math.atan2(b[0]-x,b[2]-z)+1.3;g.rotation.x=.08*Math.sin(t*1.1+a.seed)
+         rig.position.set(-.11,0,0);ar.rotation.x=-Math.PI;al.rotation.x+=(-.25-al.rotation.x)*Math.min(1,dt*4);for(const l of u.lgs)l.rotation.x=-.25+.15*Math.sin(t*1.1+a.seed);u.head.rotation.y=.7*Math.sin(t*.4+a.seed)}
+       if(left<=0){if(mode==='sit'&&Math.random()<.25){mode='hang';left=5+Math.random()*8}else{const c=nb[at];to=c[Math.floor(Math.random()*c.length)];mode='go';sw=0;const A=N[at],Bn=N[to],len=Math.hypot(Bn[0]-A[0],Bn[1]-A[1],Bn[2]-A[2]);n=Math.max(2,Math.round(len/1.3));Ls=len/n}}
+       return}
+     const A=N[at],Bn=N[to],len=n*Ls,th0=Math.asin(Math.min(.95,Ls/2/R));sw+=dt/.9;const k2=Math.floor(sw),uu=sw-k2
+     if(k2>=n){at=to;to=-1;mode='sit';left=6+Math.random()*16;face=Math.atan2(-62-N[at][0],185-N[at][2]);return}
+     const gs=(k2+.5)/n,gx=A[0]+(Bn[0]-A[0])*gs,gy=A[1]+.9+(Bn[1]-A[1])*gs,gz=A[2]+(Bn[2]-A[2])*gs
+     g.position.set(gx,gy,gz);g.rotation.y=Math.atan2(Bn[0]-A[0],Bn[2]-A[2]);g.rotation.x=th0*Math.cos(Math.PI*uu)
+     const grip=k2%2?al:ar,free=k2%2?ar:al;rig.position.set(k2%2?.11:-.11,0,0);u.head.rotation.y*=.9;u.head.rotation.x=-.25
+     grip.rotation.x=-Math.PI;free.rotation.x=uu<.45?-.5:-.5-1.9*Math.sin(Math.PI/2*(uu-.45)/.55)
+     for(const l of u.lgs)l.rotation.x=-.5+.35*Math.cos(Math.PI*uu)}})
+}])

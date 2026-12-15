@@ -136,11 +136,19 @@ function skyfari(){
  Q(g,'#eff0e7',0,-2,0,1.74,.09,1.31)
  for(let x of [-.79,.79])for(let z of [-.57,.57])L(g,steel,[x,-2,z],[x,-1,z],.039)
  Q(g,'#434946',0,-1.98,0,1.49,.17,.15)
+ // Riders: most cabins carry one to three visitors sitting on the benches, heads and shoulders above the rim. Guess: how
+ // full the cabins run.
+ const shirts=['#d9534f','#f0c05a','#5b8bd0','#ffffff','#6aa36f','#2f3640','#e58bb5'],skins=['#f1c9a5','#c68e63','#8d5a3b','#e8b48f']
+ for(let k=0;k<[0,1,2,2,3,1][i%6];k++){const x=[-.45,.45,0][k],z=[.32,-.32,.32][k]
+   Q(g,shirts[(i*3+k)%7],x,-1.79,z,.36,.42,.22)
+   B(g,skins[(i+k)%4],x,-1.43,z,.11,.13,.11,round)
+   B(g,['#2a211b','#5a3b22','#c9a86a','#111'][(i*5+k)%4],x,-1.37,z-.02,.115,.08,.115,round)}
  bake(g)
+ const sw=i*1.7
  moving.push(t=>{
  let d=(i*total/24+t*2.25)%total;if(s<0)d=total-d
  let span=spans.find(a=>a.start+a.l>=d)||spans.at(-1)
- g.position.set(...span.point((d-span.start)/span.l,s));g.rotation.y=-.24
+ g.position.set(...span.point((d-span.start)/span.l,s));g.rotation.y=-.24;g.rotation.z=.025*Math.sin(t*1.1+sw);g.rotation.x=.018*Math.sin(t*.8+sw*1.3)
  g.visible=d>1&&d<total-1
  })
  }

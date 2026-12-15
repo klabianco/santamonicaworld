@@ -1799,7 +1799,7 @@ function makeVisitors(){for(let k=0;k<7;k++){const a=actor(visitorGroup,g=>{let 
      if(Math.random()<dt/40){stop=6+Math.random()*14;turn=g.rotation.y+(Math.random()<.5?1:-1)*Math.PI/2;return}
      t+=dir*v*dt/seg.l;if(t>1||t<0){t=Math.max(0,Math.min(1,t));next()}
      const ux=seg.a/seg.l*dir,uz=seg.b/seg.l*dir,x=seg.x+seg.a*t-uz*off,z=seg.z+seg.b*t+ux*off
-     g.position.set(x,seg.y0+(seg.y1-seg.y0)*t,z);g.rotation.y=Math.atan2(ux,uz)
+     g.position.set(x,H(x,z),z);g.rotation.y=Math.atan2(ux,uz)
      ph+=v*dt/.75;P.forEach((p,i)=>{const sw=.42*Math.sin(ph*Math.PI*(p.scale.x<.8?1.25:1)+i);p.userData.legs[0].rotation.x=sw;p.userData.legs[1].rotation.x=-sw;p.userData.arms[0].rotation.x=-.8*sw;p.userData.arms[1].rotation.x=.8*sw;p.position.y=.03*Math.abs(Math.cos(ph*Math.PI+i))})}})
    a.always=true}}
 // Wild Anna's hummingbirds, everywhere in the zoo's gardens: a few near you zip in fast straight dashes to the plantings

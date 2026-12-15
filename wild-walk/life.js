@@ -6,8 +6,9 @@
 const ACTORS=new Set()
 let tileActors=null,lifeClock=0
 function limb(parent,x,y,z,build){const keep=parts.splice(0),p=group(parent,x,y,z);build(p);bake(p);parts.push(...keep);return p}
+// Whole-animal pitch (rotation.x) must tilt about the animal's own side-to-side axis, so actors yaw first (YXZ order).
 function actor(build,brain){
- const keep=parts.splice(0),g=build();bake(g);parts.push(...keep)
+ const keep=parts.splice(0),g=build();bake(g);parts.push(...keep);g.rotation.order='YXZ'
  g.traverse(m=>{if(m.isMesh)m.castShadow=false})
  const a={g,brain:brain(g),seed:Math.random()*9};ACTORS.add(a);if(tileActors)tileActors.push(a);return a
 }
@@ -79,7 +80,7 @@ function camelActor(x,z,a){
 // knees fold first so the body tips forward, then the hind legs fold and it settles flat with legs tucked under, head
 // up, chewing. It gets up hind end first, then the front. Guesses: how often and how long they lie down.
 function camelKush(at,g){if(Math.random()<.3){g.userData.kush=45+Math.random()*60;return g.userData.kush}return 0}
-function camelLife(g,t,dt,mode){const u=g.userData,legs=u.legs,h=u.head;u.kk=u.kk||0;g.rotation.order='YXZ'
+function camelLife(g,t,dt,mode){const u=g.userData,legs=u.legs,h=u.head;u.kk=u.kk||0
  if(mode==='walk'){u.kush=0;u.kk=0;g.rotation.x=0;return}
  if(u.kush>0)u.kush-=dt;const want=u.kush>3.5?1:0
  if(!u.kush&&!u.kk)return
@@ -107,7 +108,7 @@ function pigActor(x,z,a,c,band,crest){
 }
 // Warthogs graze kneeling: with their short necks they drop onto their front wrists (calloused knee pads) and shuffle
 // along cropping grass, hind legs straight, rump up. Guesses: how low the front drops, how fast they kneel.
-function warthogKneel(g,t,dt,mode){const u=g.userData,L4=u.legs;g.rotation.order='YXZ';u.kn=Math.max(0,Math.min(1,(u.kn||0)+(mode==='graze'?dt/.8:-dt/.5)))
+function warthogKneel(g,t,dt,mode){const u=g.userData,L4=u.legs;u.kn=Math.max(0,Math.min(1,(u.kn||0)+(mode==='graze'?dt/.8:-dt/.5)))
  const k=u.kn*u.kn*(3-2*u.kn);if(mode==='walk'&&!k)return
  g.rotation.x=.28*k;L4[0].rotation.x=L4[1].rotation.x=1.35*k;if(mode!=='walk')g.position.y=H(g.position.x,g.position.z)-.06*k
  if(k)u.head.rotation.x=Math.max(u.head.rotation.x,.35*k)}

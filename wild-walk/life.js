@@ -489,14 +489,19 @@ function flamingoActor(x,y,z,a){
 // At rest a flamingo stands on one leg, the other folded up into its belly feathers (drawn as a short stub angled back).
 // Resting on one leg, a flamingo often sleeps: neck laid back along its body and head tucked into its back feathers.
 // Guess: how often (about 2 rests in 5).
+// Awake at rest, flamingos preen a lot: the neck curves back and round to one side and the bill combs quickly through
+// the back and wing feathers, that wing eased up a little. Guesses: how often (every 20 s or so of rest), how long.
 function flamingoLife(g,t,dt,mode,a){
  const legs=g.userData.legs,neck=g.userData.head,e=Math.min(1,dt*3)
  if(mode!==a.fm){a.fm=mode;a.slp=mode==='look'&&Math.random()<.4}
  const flag=Math.sin(t*.05)>.96;a.nx=(a.nx||0)+((flag?-.35:mode==='look'?-.15:0)-(a.nx||0))*e
  a.lg=Math.max(0,Math.min(1,(a.lg||0)+(mode==='look'?dt*1.5:-dt*3)));{const k=a.lg*a.lg*(3-2*a.lg);legs[1].scale.y=1-.62*k;if(a.lg>0)legs[1].rotation.x=.9*k}
- a.sl=Math.max(0,Math.min(1,(a.sl||0)+(mode==='look'&&a.slp?dt/1.5:-dt/.8)));if(a.sl>0){const k=a.sl*a.sl*(3-2*a.sl);neck.rotation.x=-1.75*k;neck.rotation.y*=1-k*.1;if(mode==='look')return}
+ a.sl=Math.max(0,Math.min(1,(a.sl||0)+(mode==='look'&&a.slp?dt/1.5:-dt/.8)));if(a.sl>0){const k=a.sl*a.sl*(3-2*a.sl);neck.rotation.x=-1.75*k;neck.rotation.y*=1-k*.1;if(mode==='look'){if(a.pk){a.pk=0;g.userData.wings.forEach(w=>w.rotation.z=0)}return}}
  if(mode==='look'||flag)neck.rotation.x=a.nx;else a.nx=neck.rotation.x
  if(flag)neck.rotation.y=.9*Math.sin(t*5+a.seed*.3)
+ if(mode==='look'&&!a.slp&&!flag){if(!(a.pr>0)&&Math.random()<dt/20){a.pr=5+Math.random()*4;a.ps=Math.random()<.5?1:-1}}else a.pr=0
+ if(a.pr>0)a.pr-=dt;a.pk=Math.max(0,Math.min(1,(a.pk||0)+(a.pr>0?dt*2:-dt*2)))
+ if(a.pk>0){const k=a.pk*a.pk*(3-2*a.pk),j=.07*Math.sin(t*15);neck.rotation.x=neck.rotation.x*(1-k)+(-1.35+j)*k;neck.rotation.y=neck.rotation.y*(1-k)+(a.ps*.7+j)*k;g.userData.wings[a.ps>0?1:0].rotation.z=a.ps*.25*k}
 }
 // Flamingo group display: every few minutes the flock bunches up and "marches", the whole group walking together in a
 // tight pack, necks stretched straight up, heads flicking side to side (head-flagging), and now and then one gives a
@@ -514,7 +519,7 @@ function flock(poly,n,ground,cx,cz){
    if(show.on>0){g.userData.legs[1].rotation.x*=.8;neck.rotation.x=-.45*a.sk;neck.rotation.y=.8*Math.sin(t*3.1+a.seed*7)*(Math.sin(t*.9+a.seed)>0?1:.2)
      if(!a.sal&&Math.random()<dt/12)a.sal=1.4
    }else flamingoLife(g,t,dt,mode,a)
-   if(a.sal>0){a.sal-=dt;const k=Math.sin(Math.PI*Math.min(1,(1.4-a.sal)/1.4));wl.rotation.z=1.3*k;wr.rotation.z=-1.3*k;wl.rotation.x=wr.rotation.x=-.3*k}else{a.sal=0;wl.rotation.z*=.8;wr.rotation.z*=.8}
+   if(a.sal>0){a.sal-=dt;const k=Math.sin(Math.PI*Math.min(1,(1.4-a.sal)/1.4));wl.rotation.z=1.3*k;wr.rotation.z=-1.3*k;wl.rotation.x=wr.rotation.x=-.3*k}else{a.sal=0;if(!(a.pk>0)){wl.rotation.z*=.8;wr.rotation.z*=.8}}
  }
  for(let i=0,k=0;i<60&&k<n;i++){const x=Math.min(...xs)+R()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+R()*(Math.max(...zs)-Math.min(...zs));if(!insideBy(x,z,poly,1.2))continue;k++
    roam(()=>flamingoActor(x,ground(x,z),z,R()*6.3),poly,{speed:.4,leg:.96,swing:.3,bob:.01,graze:2.5,space:.6,pause:[3,12],turn:1.2,ground,extra,spot,interrupt:()=>show.on>0&&Math.random()<.02,atGoal:()=>show.on>0?-(.3+Math.random()*1.2):0})}

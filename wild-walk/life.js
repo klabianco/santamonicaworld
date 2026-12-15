@@ -40,7 +40,8 @@ function roamer(g,poly,o={}){
  return (a,t,dt)=>{
    const e=Math.min(1,dt*3)
    if(wait>0){
-     wait-=dt;cur=0;for(const l of legs)l.rotation.x*=1-Math.min(1,dt*5)
+     wait-=dt;cur=0;if(mode!=='rise')for(const l of legs)l.rotation.x*=1-Math.min(1,dt*5)
+     if(wait<=0&&o.rise&&mode!=='rise'){const r=o.rise(g,mode);if(r>0){wait=r;mode='rise'}}
      if(stomp&&mode==='stomp'&&legs[0])legs[0].rotation.x=-.9*Math.max(0,Math.sin(t*5))
      hx=mode==='graze'?graze:0;hy=mode==='look'?.7*Math.sin(t*.45+a.seed):0
    }else{
@@ -730,10 +731,17 @@ function catActor(x,z,a,kind,s){
  g.userData.tail=limb(body,0,h,-.72,t=>{L(t,c,[0,0,0],[0,-.35,-.35],.04);L(t,tig?dk:c,[0,-.35,-.35],[0,-.4,-.75],.035);if(!tig)B(t,dk,0,-.4,-.76,.05,.05,.07,round)})
  return g
 }
+// Cats stretch on getting up: about half the times a resting big cat rises, it first does the long bow, forelegs reaching
+// out in front, chest low and rump up, often with a wide yawn, then walks off. Guesses: how often and the timing.
+const catRise=(g,mode)=>mode==='look'&&Math.random()<.5?2.8:0
 function catLife(){
  let lie=0,yawn=0,nextYawn=40+Math.random()*120
  return (g,t,dt,mode,a)=>{
    const body=g.userData.body,legs=g.userData.legs,head=g.userData.head,jaw=head.userData.jaw,tail=g.userData.tail
+   if(mode==='rise'){a.rs=(a.rs||0)+dt;const k=a.rs,up=Math.min(1,k/.6),st=Math.max(0,Math.min(1,(k-.6)/.5,(2.8-k)/.5)),y=Math.max(0,Math.sin(Math.PI*Math.min(1,Math.max(0,(k-.9)/1.4))))
+     lie=1-up;body.position.y=-.3*lie-.2*st;body.rotation.x=.32*st;legs.forEach((l,i)=>l.rotation.x=i<2?-1.45*lie-1*st:-1.35*lie+.15*st)
+     head.rotation.x=.25*st-.5*y;jaw.rotation.x=.8*y;tail.rotation.x=-.6*st;tail.rotation.y=0;return}
+   if(a.rs){a.rs=0;body.rotation.x=0}
    lie+=((mode==='walk'?0:1)-lie)*Math.min(1,dt*(mode==='walk'?3:.8))
    body.position.y=-.3*lie
    if(lie>.02){legs.forEach((l,i)=>l.rotation.x=l.rotation.x*(1-lie)+(i<2?-1.45:-1.35)*lie)
@@ -759,7 +767,7 @@ function roarLife(){const life=catLife();let roar=0,next=60+Math.random()*120
    if(roar>0){roar-=dt;if(mode==='walk'){roar=0;return}const k=14-roar,head=g.userData.head,jaw=head.userData.jaw,body=g.userData.body
      const call=k<8?Math.max(0,Math.sin(k/2*Math.PI)):Math.max(0,Math.sin((k-8)*2.4*Math.PI))*.6,up=Math.min(1,k,roar)
      head.rotation.x=(-.35-.15*call)*up;jaw.rotation.x=1*call*up;body.scale.y=1+.04*call*up}else g.userData.body.scale.y=1}}
-function bigCats(list,poly,o){const out=[];for(const [x,z,a,kind,s] of list)if(inside(x,z,poly))out.push(roam(()=>catActor(x,z,a,kind,s),poly,{leg:.62,swing:.38,bob:.02,turn:1.4,space:2,spot:edgeSpots(poly,1.6),...o,extra:o.roar&&kind==='male'?roarLife():o.extra||catLife()}));return out}
+function bigCats(list,poly,o){const out=[];for(const [x,z,a,kind,s] of list)if(inside(x,z,poly))out.push(roam(()=>catActor(x,z,a,kind,s),poly,{leg:.62,swing:.38,bob:.02,turn:1.4,space:2,spot:edgeSpots(poly,1.6),rise:catRise,...o,extra:o.roar&&kind==='male'?roarLife():o.extra||catLife()}));return out}
 // Two lion cubs, a few months old, trail one lioness. When she settles, they play the way cubs do: chasing each other
 // round her in short scampering bursts, then flopping down beside her to rest. Guesses: their age and size (about
 // a third of her length), how long they play.

@@ -307,7 +307,7 @@ function follower(g,mom,o={}){
    if(moving){const want=Math.atan2(dx,dz),diff=Math.atan2(Math.sin(want-g.rotation.y),Math.cos(want-g.rotation.y));g.rotation.y+=Math.max(-2*dt,Math.min(2*dt,diff))
      const v=Math.min(d,speed*dt*Math.min(1.6,d/1.5)),nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
      phase+=v/stride*Math.PI*2;g.position.x=nx;g.position.z=nz;g.position.y=H(nx,nz)+lift
-     legs.forEach((l,i)=>l.rotation.x=swing*Math.sin(phase+((i===0||i===3)?0:Math.PI)))}
+     legs.forEach((l,i)=>l.rotation.x=swing*Math.sin(phase+(o.gait==='pace'?(i%2)*Math.PI:(i===0||i===3)?0:Math.PI)))}
    else{for(const l of legs)l.rotation.x*=.9;const fa=ra+(o.state&&o.state.face||0),diff=Math.atan2(Math.sin(fa-g.rotation.y),Math.cos(fa-g.rotation.y));g.rotation.y+=diff*Math.min(1,dt)}
    if(o.extra)o.extra(g,t,dt,moving?'walk':'look',a)
  }
@@ -336,9 +336,13 @@ function calfLife(st){let next=40+Math.random()*80,nurse=0,walkT=0
 // they go, then they stand, chew and look about. Guesses: the number of giraffes, speed and stride.
 const GIRAFFE_YARD=[[-24.1,116.4],[-14.8,120.5],[-3.7,120.5],[5.8,116],[14.8,103.1],[26,97.8],[40.8,106.8],[92.2,74.1],[84.4,56.3],[80.6,57],[57.7,68.2],[31.1,82.5],[15.3,89.9],[-8.2,101.7],[-17.9,106.9],[-19.9,106.6],[-24.1,116.4]]
 function giraffeActor(x,z,a,s){const g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s);giraffeBody(g,x,true);return g}
+// A giraffe calf, a few months old and under half its mother's height, walks at her flank with the same pacing gait,
+// stopping when she stops. Guesses: its age and size, how close it keeps.
 AREA_HOOKS.push([46,82,()=>{const o={speed:1.1,leg:2.2,swing:.3,bob:.04,gait:'pace',space:4,pause:[4,12],turn:.8,extra:g=>g.userData.idle(lifeClock)}
  const feed=browseFeeder()
- for(const [x,z,a,s] of [[45.6,81.3,2.4,1],[50,83.6,1.5,.86],[62,72,-1,.7]])if(inside(x,z,GIRAFFE_YARD)){if(feed&&s>.8)actor(()=>giraffeActor(x,z,a,s),g=>browser(g,o,feed,s));else roam(()=>giraffeActor(x,z,a,s),GIRAFFE_YARD,o)}}])
+ let mom=null
+ for(const [x,z,a,s] of [[45.6,81.3,2.4,1],[50,83.6,1.5,.86],[62,72,-1,.7]])if(inside(x,z,GIRAFFE_YARD)){if(feed&&s>.8){const m=actor(()=>giraffeActor(x,z,a,s),g=>browser(g,o,feed,s));mom=mom||m}else roam(()=>giraffeActor(x,z,a,s),GIRAFFE_YARD,o)}
+ if(mom)actor(()=>giraffeActor(47.4,82.4,2.4,.45),g=>follower(g,mom.g,{gait:'pace',stride:1.1,speed:1.4,swing:.32,off:[1.9,-.6],extra:g=>g.userData.idle(lifeClock+3)}))}])
 // Browse time: a tall keeper-hung feeder in the yard, a post with an arm and a bundle of leafy acacia branches hanging
 // high, as the zoo hangs browse for its giraffes. Now and then an adult walks over, stands with its head raised into the
 // leaves and curls its long dark tongue out around the twigs again and again, chewing between, then wanders off. One

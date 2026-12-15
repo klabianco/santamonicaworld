@@ -291,13 +291,13 @@ function follower(g,mom,o={}){
  let phase=0
  const lift=g.position.y-H(g.position.x,g.position.z)
  return (a,t,dt)=>{
-   const m=mom.position,ra=mom.rotation.y,tx=m.x+Math.cos(ra)*off[0]+Math.sin(ra)*off[1],tz=m.z-Math.sin(ra)*off[0]+Math.cos(ra)*off[1]
+   const of=o.state&&o.state.off||off,m=mom.position,ra=mom.rotation.y,tx=m.x+Math.cos(ra)*of[0]+Math.sin(ra)*of[1],tz=m.z-Math.sin(ra)*of[0]+Math.cos(ra)*of[1]
    const dx=tx-g.position.x,dz=tz-g.position.z,d=Math.hypot(dx,dz),moving=d>.8
    if(moving){const want=Math.atan2(dx,dz),diff=Math.atan2(Math.sin(want-g.rotation.y),Math.cos(want-g.rotation.y));g.rotation.y+=Math.max(-2*dt,Math.min(2*dt,diff))
      const v=Math.min(d,speed*dt*Math.min(1.6,d/1.5)),nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
      phase+=v/stride*Math.PI*2;g.position.x=nx;g.position.z=nz;g.position.y=H(nx,nz)+lift
      legs.forEach((l,i)=>l.rotation.x=swing*Math.sin(phase+((i===0||i===3)?0:Math.PI)))}
-   else{for(const l of legs)l.rotation.x*=.9;const diff=Math.atan2(Math.sin(ra-g.rotation.y),Math.cos(ra-g.rotation.y));g.rotation.y+=diff*Math.min(1,dt)}
+   else{for(const l of legs)l.rotation.x*=.9;const fa=ra+(o.state&&o.state.face||0),diff=Math.atan2(Math.sin(fa-g.rotation.y),Math.cos(fa-g.rotation.y));g.rotation.y+=diff*Math.min(1,dt)}
    if(o.extra)o.extra(g,t,dt,moving?'walk':'look',a)
  }
 }
@@ -307,7 +307,18 @@ AREA_HOOKS.push([-186,70,()=>{const yard=data.rails[0][1],eo={speed:1.1,leg:1.7,
    return roamer(g,yard,{...eo,spot:hay.spot(g,def),atGoal:hay.atGoal,interrupt:hay.interrupt})})
  const mom=ele(-186,70,2.2,1)
  ele(-178,82,-.8,1.05)
- actor(()=>elephantActor(-184,69,2.2,.5),g=>follower(g,mom.g,{stride:1.3,speed:1.3,extra:elephantLife}))}])
+ const st={}
+ actor(()=>elephantActor(-184,69,2.2,.5),g=>follower(g,mom.g,{stride:1.3,speed:1.3,state:st,extra:calfLife(st)}))}])
+// The calf nurses: every few minutes, when its mother stands still, the calf goes to her side, stands facing her foreleg
+// with its head raised and trunk curled up over its forehead out of the way, and suckles for half a minute or so, as
+// elephant calves do (they suckle with the mouth, not the trunk). If she walks off it follows. Guesses: how often and
+// how long.
+function calfLife(st){let next=40+Math.random()*80,nurse=0,walkT=0
+ return (g,t,dt,mode,a)=>{elephantLife(g,t,dt,mode,a);next-=dt;walkT=mode==='walk'?walkT+dt:0
+   if(!nurse&&next<=0&&mode!=='walk'){nurse=30+Math.random()*25;st.off=[1.25,.95];st.face=-Math.PI/2}
+   if(nurse>0){nurse-=dt;if(walkT>3)nurse=0
+     if(mode!=='walk'){const h=g.userData.head;h.rotation.x=-.35;g.userData.trunk.forEach((p,i)=>p.rotation.x=i<3?-.9:-.4)}
+     if(nurse<=0){nurse=0;st.off=null;st.face=0;next=150+Math.random()*150}}}}
 
 // Urban Jungle: giraffes walking their yard (OpenStreetMap way 1481448819 "Giraffe"), using the zoo's spotted giraffe
 // with its legs on hip joints. Giraffes pace: both legs on one side swing together, the long neck and head bobbing as

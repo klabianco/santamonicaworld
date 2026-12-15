@@ -341,6 +341,8 @@ function elephantActor(x,z,a,s){
 }
 // Now and then (every several minutes) a standing elephant trumpets: head up, ears flared wide, trunk raised high and
 // curled forward, tail up, for a couple of seconds. Guesses: how often and the pose.
+// Elephants greet: now and then a resting elephant reaches its trunk out to the face of a herd-mate standing close in
+// front of it, and often the other reaches back, for a few seconds, as elephants do. Guesses: how often, reach, timing.
 function elephantLife(g,t,dt,mode,a){
  const tr=g.userData.trunk,e=Math.min(1,dt*2),q=t+a.seed
  let curl=0,lift=0,sway=.18*Math.sin(q*.9)
@@ -351,10 +353,16 @@ function elephantLife(g,t,dt,mode,a){
  if(u.tpN==null)u.tpN=120+Math.random()*300
  if(u.tp==null){if(mode==='look'&&!D){u.tpN-=dt;if(u.tpN<=0){u.tp=0;u.tpN=240+Math.random()*360;stir(g.position.x,g.position.z,4)}}}else{u.tp+=dt;if(u.tp>3.2||mode==='walk'||D)u.tp=null}
  const T=u.tp==null?0:Math.min(1,u.tp/.5,(3.2-u.tp)/.6)
- tr.forEach((s,i)=>{const wx=D?D[i]:T>0?[-1.15,-.55,-.45,-.35,-.6][i]*T:lift?[-1.1,-.3,-.2,-.1,0][i]:curl*[.1,.25,.45,.6,.7][i]+(mode==='walk'?.05*Math.sin(q*3-i):0),wz=D?0:sway*(1+i*.4)*Math.sin(1+i*.5)
+ const relTo=o=>wrapA(Math.atan2(o.position.x-g.position.x,o.position.z-g.position.z)-g.rotation.y)
+ if(u.gt==null&&mode==='look'&&!D&&u.tp==null&&Math.random()<dt/40){for(const b of ACTORS){const o=b.g;if(o===g||!o.userData.trunk||!o.visible)continue
+   if(o.position.distanceTo(g.position)<4.5*g.scale.x&&Math.abs(relTo(o))<1){u.gt=0;u.gw=o;const w=o.userData;if(w.gt==null&&w.tp==null&&!w.dOn){w.gt=-.6;w.gw=g}break}}}
+ if(u.gt!=null){u.gt+=dt;if(u.gt>4.5||mode==='walk'||D||u.tp!=null||!u.gw)u.gt=null}
+ const G=u.gt==null||u.gt<0?0:Math.min(1,u.gt/.8,(4.5-u.gt)/.8),gr=G?Math.max(-1,Math.min(1,relTo(u.gw))):0
+ tr.forEach((s,i)=>{const wx=D?D[i]:T>0?[-1.15,-.55,-.45,-.35,-.6][i]*T:G>0?[-.85,-.3,-.15,-.05,.15][i]*G:lift?[-1.1,-.3,-.2,-.1,0][i]:curl*[.1,.25,.45,.6,.7][i]+(mode==='walk'?.05*Math.sin(q*3-i):0),wz=D?0:G>0?gr*.22*G:sway*(1+i*.4)*Math.sin(1+i*.5)
    s.rotation.x+=(wx-s.rotation.x)*(D?Math.min(1,dt*6):e);s.rotation.z+=(wz-s.rotation.z)*e})
  g.userData.ears.forEach((ear,i)=>ear.rotation.y=(i?-1:1)*((.15+.3*Math.max(0,Math.sin(q*1.4)))*(1-T)+1*T))
  if(T>0&&u.head){u.head.rotation.x=-.3*T;u.head.rotation.y*=1-T}
+ if(G>0&&u.head)u.head.rotation.y+=(gr*.5-u.head.rotation.y)*G*Math.min(1,dt*4)
  g.userData.tail.rotation.z=.35*Math.sin(q*2.3);g.userData.tail.rotation.x=-.15+.5*T
 }
 // Dust bathing: now and then a standing elephant sweeps its trunk tip along the ground to gather loose dirt, then swings

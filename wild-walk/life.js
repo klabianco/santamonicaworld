@@ -834,10 +834,19 @@ AREA_HOOKS.push([-214,142,()=>bigCats([[-214,140,1.8,'jaguar',1]],JAGUAR_YARD,{s
 // Tigers, unlike most cats, love water: now and then the Sumatran tiger pads down to the little pool by the glass, wades
 // in and lies down soaking with just its back and head above the water for a long spell, then climbs out. Guesses: how
 // often and how long it soaks.
-AREA_HOOKS.push([8,388,()=>{const pool=[4.6,392.6],edge=edgeSpots(TIGER_YARD,1.6),life=catLife()
- bigCats([[14.5,383,-1.9,'tiger',1.35]],TIGER_YARD,{speed:1.1,pause:[15,45],spot:()=>Math.random()<.18?[pool[0]+(Math.random()-.5)*1.2,pool[1]+(Math.random()-.5)*.5]:edge(),
-   atGoal:at=>at&&Math.hypot(at[0]-pool[0],at[1]-pool[1])<1.2?40+Math.random()*50:0,
-   extra:(g,t,dt,mode,a)=>{life(g,t,dt,mode,a);const near=Math.hypot(g.position.x-pool[0],(g.position.z-pool[1])*1.6)<1.6?1:0;a.soak=(a.soak||0)+(near-(a.soak||0))*Math.min(1,dt*1.2);g.userData.body.position.y-=.05*a.soak}})}])
+// It also comes to drink: crouched at the far edge of the pool facing the glass, forelegs bent and head down, lapping
+// fast (cats lap about four times a second). Guesses: how often (about one walk in eight), how long (9-14 s).
+AREA_HOOKS.push([8,388,()=>{const pool=[4.6,392.6],water=[4.2,391.3],edge=edgeSpots(TIGER_YARD,1.6),life=catLife();let sip=null
+ bigCats([[14.5,383,-1.9,'tiger',1.35]],TIGER_YARD,{speed:1.1,pause:[15,45],spot:()=>{const r=Math.random();sip=null;return r<.18?[pool[0]+(Math.random()-.5)*1.2,pool[1]+(Math.random()-.5)*.5]:r<.3?(sip=[water[0]+(Math.random()-.5)*1.2,390.4]):edge()},
+   atGoal:at=>at&&Math.hypot(at[0]-pool[0],at[1]-pool[1])<1.2?40+Math.random()*50:sip?9+Math.random()*5:0,
+   extra:(g,t,dt,mode,a)=>{life(g,t,dt,mode,a);const near=Math.hypot(g.position.x-pool[0],(g.position.z-pool[1])*1.6)<1.6?1:0,u=g.userData
+     const on=sip&&mode!=='walk'&&Math.hypot(g.position.x-sip[0],g.position.z-sip[1])<.7;a.dk=Math.max(0,Math.min(1,(a.dk||0)+(on?dt/.8:-dt/.6)))
+     if(on)g.rotation.y+=wrapA(Math.atan2(water[0]-g.position.x,water[1]-g.position.z)-g.rotation.y)*Math.min(1,dt*2)
+     if(a.dk>0){const k=a.dk*a.dk*(3-2*a.dk),lp=Math.max(0,Math.sin(t*25))
+       u.legs.forEach((l,i)=>l.rotation.x=l.rotation.x*(1-k)+(i<2?-.95:-.55)*k);u.body.position.y=u.body.position.y*(1-k)-.2*k;u.body.rotation.x=.18*k
+       u.head.rotation.x=u.head.rotation.x*(1-k)+(.75+.04*lp)*k;u.head.userData.jaw.rotation.x=.12*lp*k;a.drk=1}
+     else if(a.drk){a.drk=0;u.body.rotation.x=0}
+     a.soak=(a.soak||0)+(near-(a.soak||0))*Math.min(1,dt*1.2);u.body.position.y-=.05*a.soak}})}])
 
 // The Guided Bus Tour: the two double-decker tour buses now drive the zoo's service roads (OpenStreetMap) instead of
 // standing parked. Each rolls along at tour pace, about 9 km/h, slowing to pull up for a stop at an exhibit every so often

@@ -1208,7 +1208,7 @@ AREA_HOOKS.push([3,456,()=>{catYard(densePoly(GHARIAL_YARD))
  pool.forEach(([x,z],i)=>i?sh.lineTo(x,-z):sh.moveTo(x,-z))
  const m=new T.Mesh(new T.ShapeGeometry(sh),new T.MeshBasicMaterial({color:'#4f7f78'}));m.rotation.x=-Math.PI/2;m.position.y=w;scene.add(m)
  sandCover(GHARIAL_YARD,10,['#c9b48c','#bba67c'])
- gharial(10.6,H(10.6,448.5),448.5,-.2);gharial(6.5,w-.08,457,2.6)}])
+ gharials(pool,w,[[10.6,448.5],[11.5,455],[-6.5,449],[12,446]].filter(([x,z])=>insideBy(x,z,GHARIAL_YARD,1)&&!inside(x,z,pool)))}])
 AREA_HOOKS.push([62,452,()=>{catYard(densePoly(TORTOISE_YARD));sandCover(TORTOISE_YARD,30,['#b9a27a','#a8946c','#c1ab82'])
  for(const [x,z,a] of [[55,455,.5],[66,451,-1],[74,447,2.4],[48,461,1.3]])if(inside(x,z,TORTOISE_YARD))roam(()=>tortoiseActor(x,z,a),TORTOISE_YARD,{speed:.12,leg:.32,swing:.3,space:2,bob:.01,graze:.5,pause:[6,20],turn:.4})}])
 

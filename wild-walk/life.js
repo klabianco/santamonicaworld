@@ -1051,3 +1051,45 @@ function tapirs(poly,starts,[px,pz,pr]){
      for(let i=0;i<40;i++){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,1.5))return [x,z]}return null},
    extra:(g,t,dt,mode,a)=>{const u=g.userData;u.snout.rotation.x=.25*Math.sin(t*2.3+a.seed)+.15*Math.sin(t*5.1);u.snout.rotation.y=.2*Math.sin(t*1.7+a.seed)}})
 }
+
+// Gharials: one basks on the sandy bank, lying flat with its long thin jaws slowly gaping open, as crocodilians do to shed
+// heat, while another drifts in the pool with only its back and snout above water, gliding in slow sweeps of its tail with
+// its legs tucked back. Now and then the basker high-walks down and slides into the water and the swimmer hauls out to
+// bask. Guesses: swim speed (about 0.35 m/s), bask lengths, how often they swap.
+function gharialActor(x,y,z,a){
+ const g=group(scene,x,y,z,a),c='#5d6b4a'
+ B(g,c,0,.14,0,.32,.16,1.5,round)
+ const head=limb(g,0,.17,.75,h=>{B(h,c,0,0,.1,.2,.14,.28,round);L(h,'#4f5b3e',[0,-.02,.2],[0,-.04,1.15],.05);B(h,'#6b5a3e',0,-.05,1.18,.09,.07,.08,round)})
+ g.userData.jaw=limb(head,0,-.07,.2,j=>L(j,'#4f5b3e',[0,0,0],[0,0,.92],.04))
+ g.userData.head=head
+ const tail=[];let par=g,o=[0,.13,-.7];for(const [l,r] of [[.5,.12],[.5,.09],[.45,.06]]){const s=limb(par,...o,p=>L(p,c,[0,0,0],[0,-.01,-l],r));tail.push(s);par=s;o=[0,-.01,-l]}
+ g.userData.tail=tail
+ g.userData.legs=[[-.3,.5],[.3,.5],[-.3,-.5],[.3,-.5]].map(([lx,lz])=>limb(g,lx,.1,lz,p=>L(p,c,[0,0,0],[lx*.7,-.1,.15],.05)))
+ return g
+}
+function gharials(pool,w,banks){
+ const roles=[{bask:true,bank:banks[0]},{bask:false,bank:null}]
+ if(!banks.length)return
+ const xs=pool.map(q=>q[0]),zs=pool.map(q=>q[1])
+ const inPool=()=>{for(let i=0;i<40;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,pool,1.4))return [x,z]}return [6.5,457]}
+ const taken=new Set([banks[0]])
+ roles.forEach((r,i)=>{const st=r.bask?r.bank:[6.5,457],y=r.bask?H(...st):w-.1
+   actor(()=>gharialActor(st[0],y,st[1],r.bask?-.2:2.6),g=>{
+     const u=g.userData;let mode=r.bask?'bask':'float',left=(r.bask?60:30)+Math.random()*60,goal=null,bank=r.bank,ph=0
+     return (a,t,dt)=>{
+       const p=g.position;left-=dt
+       const wet=inside(p.x,p.z,pool)
+       if(mode==='bask'){u.jaw.rotation.x+=((Math.sin(t*.05+a.seed)>.2?.45:0)-u.jaw.rotation.x)*Math.min(1,dt*.6);u.tail.forEach((s,k)=>s.rotation.y*=.98)
+         if(left<=0){goal=inPool();mode='move';taken.delete(bank);bank=null}return}
+       if(mode==='float'){u.jaw.rotation.x*=.95;u.tail.forEach((s,k)=>s.rotation.y=.08*Math.sin(t*.8-k));if(left<=0){const free=banks.filter(b=>!taken.has(b))
+           if(free.length&&Math.random()<.4){bank=free[Math.floor(Math.random()*free.length)];taken.add(bank);goal=bank}else goal=inPool();mode='move'}return}
+       const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz)
+       g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*(wet?.6:1.2))
+       const v=Math.min(d,(wet?.35:.3)*dt*Math.max(.2,Math.cos(wrapA(Math.atan2(dx,dz)-g.rotation.y))));p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v
+       const nowWet=inside(p.x,p.z,pool);p.y+=((nowWet?w-.1:H(p.x,p.z))-p.y)*Math.min(1,dt*3);ph+=v/(nowWet?.5:.35)*Math.PI
+       if(nowWet){u.tail.forEach((s,k)=>s.rotation.y=.35*Math.sin(ph*.5-k*.9));u.legs.forEach((l,k)=>{l.rotation.x=k<2?-.6:.6;l.rotation.y=0})}
+       else{u.legs.forEach((l,k)=>l.rotation.x=.45*Math.sin(ph+((k===0||k===3)?0:Math.PI)));u.tail.forEach((s,k)=>s.rotation.y=.15*Math.sin(ph-k))}
+       if(d<.15){u.legs.forEach(l=>l.rotation.x=0);if(bank&&goal===bank){mode='bask';left=60+Math.random()*90}else{mode='float';left=20+Math.random()*40}}
+     }
+   })})
+}

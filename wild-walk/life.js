@@ -26,6 +26,15 @@ function lifeTick(t,cam){
  for(const a of ACTORS){const g=a.g,d=Math.hypot(g.position.x-cam.position.x,g.position.z-cam.position.z);g.visible=d<(a.far||120)&&!a.hidden;if(d<120||a.always)a.brain(a,t,dt)}
 }
 function insideBy(x,z,p,m){return inside(x,z,p)&&inside(x+m,z,p)&&inside(x-m,z,p)&&inside(x,z+m,p)&&inside(x,z-m,p)}
+// Tree trunks inside the yards: roaming animals steer around them instead of walking into them. trunkGap gives the
+// distance from a point to the nearest trunk surface (trunk radius as the walk's own collision uses).
+let TRUNKS=null
+function trunkGap(x,z){
+ if(!TRUNKS){TRUNKS=new Map();for(const [tx,tz,h] of data.trees)if(h>4){const k=Math.floor(tx/4)+','+Math.floor(tz/4);(TRUNKS.get(k)||TRUNKS.set(k,[]).get(k)).push([tx,tz,Math.min(.39,h*.018)])}}
+ let m=9;const cx=Math.floor(x/4),cz=Math.floor(z/4)
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const L=TRUNKS.get((cx+i)+','+(cz+j));if(L)for(const [tx,tz,r] of L)m=Math.min(m,Math.hypot(tx-x,tz-z)-r)}
+ return m
+}
 function roamer(g,poly,o={}){
  const {speed=.6,pause=[2,7],swing=.45,bob=.03,graze=0,stomp=false,turn=1.6}=o,legs=g.userData.legs||[],head=g.userData.head
  const stride=o.leg?4*o.leg*g.scale.x*Math.sin(swing):o.stride||1.4,space=o.space||2*g.scale.x
@@ -46,7 +55,7 @@ function roamer(g,poly,o={}){
      hx=mode==='graze'?graze:0;hy=mode==='look'?.7*Math.sin(t*.45+a.seed):0
    }else{
      if(goal&&o.interrupt&&o.interrupt(g))goal=null
-     if(!goal)goal=spot()
+     if(!goal){goal=spot();if(goal&&trunkGap(goal[0],goal[1])<.7*g.scale.x)goal=null}
      if(!goal){wait=4;return}
      const dx=goal[0]-g.position.x,dz=goal[1]-g.position.z,dist=Math.hypot(dx,dz)
      if(dist<.4){stop();return}
@@ -57,6 +66,9 @@ function roamer(g,poly,o={}){
      if(blocked(a)){goal=null;wait=1+Math.random()*2;mode='look';return}
      const v=cur*dt,nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
      if(!inside(nx,nz,poly)){goal=null;return}
+     const fx=Math.sin(g.rotation.y),fz=Math.cos(g.rotation.y),N=.7*g.scale.x,px=g.position.x,pz=g.position.z
+     const gn=Math.min(trunkGap(nx,nz),trunkGap(nx+fx*N,nz+fz*N))
+     if(gn<.3*g.scale.x&&gn<Math.min(trunkGap(px,pz),trunkGap(px+fx*N,pz+fz*N))){goal=null;wait=.5+Math.random();mode='look';return}
      phase+=(v+Math.abs(rot)*.25*stride)/stride*Math.PI*2
      g.position.x=nx;g.position.z=nz;g.position.y=gy(nx,nz)+lift+bob*Math.min(1,cur/speed)*Math.abs(Math.sin(phase))
      const amp=swing*Math.min(1,.35+cur/speed)

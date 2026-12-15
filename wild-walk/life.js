@@ -345,9 +345,9 @@ AREA_HOOKS.push([-30,104,()=>flock(FLAMINGO_YARD,8,H)])
 // weavers, each makes short flights between perch spots: a burst of quick wingbeats with brief glides (bounding
 // flight), banking into turns, then it lands, folds its wings, looks about for a few seconds and goes again. They stay
 // inside the aviary outline and under the netting. Guesses: flight speed, flap rate, perch times, how many fly.
-function aviaryBird(x,y,z,a,body,wing){
+function aviaryBird(x,y,z,a,body,wing,bill,bl){
  const g=group(scene,x,y,z,a)
- B(g,body,0,0,0,.16,.15,.28,round);B(g,body,0,.1,.15,.1);Q(g,'#e9b24a',0,.09,.27,.03,.03,.08);B(g,wing,0,-.02,-.22,.07,.05,.16,round)
+ B(g,body,0,0,0,.16,.15,.28,round);B(g,body,0,.1,.15,.1);if(bill)Q(g,bill,0,.1,.25+bl/2,.06,.07,bl);else Q(g,'#e9b24a',0,.09,.27,.03,.03,.08);B(g,wing,0,-.02,-.22,.07,.05,.16,round)
  g.userData.legs=[-1,1].map(s=>limb(g,s*.06,.05,0,p=>Q(p,wing,s*.18,0,0,.34,.02,.14)))
  return g
 }

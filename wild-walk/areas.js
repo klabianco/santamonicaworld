@@ -435,7 +435,9 @@ function owensAviary(){
  if(OWENS_CLOSED)return
  const birds=[['#c8262a','#2b5fa8'],['#1f7a4b','#e8c535'],['#e8c535','#2b2b2b'],['#2b5fa8','#f0f0f0'],['#f08a2a','#2c2c2c']]
  for(let i=0;i<26;i++){const x=-32+R()*32,z=200+R()*50;if(!inside(x,z,p))continue
-   const [body,wing]=pick(birds),y=i%3?H(x,z)+2+R()*10:H(x,z)+1.4,gg=group(scene,x,y,z,R()*6.3)
+   const [body,wing]=pick(birds),y=i%3?H(x,z)+2+R()*10:H(x,z)+1.4,fa=R()*6.3
+   if(i%3){actor(()=>aviaryBird(x,y,z,fa,body,wing),g=>flitter(g,p,top-1));continue}
+   const gg=group(scene,x,y,z,fa)
    B(gg,body,0,0,0,.16,.15,.28,round);B(gg,body,0,.1,.15,.1);Q(gg,'#e9b24a',0,.09,.27,.03,.03,.08);B(gg,wing,0,-.02,-.22,.07,.05,.16,round)
    if(i%3)for(const s of [-1,1]){const w=Q(gg,wing,s*.24,.03,0,.34,.02,.14);w.rotation.z=s*.25}
    else L(scene,'#6b513a',[x-.6,y-.17,z],[x+.6,y-.17,z],.05)}
@@ -488,7 +490,9 @@ function parkerAviary([p]){
    else for(let k=0;k<4;k++){const an=R()*6.3;B(scene,pick(['#2f6b34','#3f7f3a']),x+Math.cos(an)*.6,y+.6+R()*.6,z+Math.sin(an)*.6,1,.08,.42,round).rotation.set(0,-an,.55)}}
  const kinds=[['#1c1c1c','#f08a2a',.5],['#2b5fa8','#e3c23a',.2],['#f06a1a','#f06a1a',.08],['#3d7a3f','#2b5fa8',.1],['#6b3a1e','#e8c535',.12]]
  for(let i=0;i<20;i++){const x=-20+R()*20,z=253+R()*24;if(!inside(x,z,p))continue
-   const [body,bill,bl]=kinds[i%5],y=H(x,z)+(i%2?2+R()*6:1.4),gg=group(scene,x,y,z,R()*6.3)
+   const [body,bill,bl]=kinds[i%5],y=H(x,z)+(i%2?2+R()*6:1.4),fa=R()*6.3
+   if(i%2){actor(()=>aviaryBird(x,y,z,fa,body,body,bill,bl),g=>flitter(g,p,top-1));continue}
+   const gg=group(scene,x,y,z,fa)
    B(gg,body,0,0,0,.17,.17,.3,round);B(gg,body,0,.11,.16,.11);Q(gg,bill,0,.1,.27+bl/2,.06,.07,bl)
    if(i%2)for(const s of [-1,1]){const w=Q(gg,body,s*.26,.03,0,.36,.02,.15);w.rotation.z=s*.25}else L(scene,'#6b513a',[x-.6,y-.18,z],[x+.6,y-.18,z],.05)}
  for(const [x,z] of [[-6,262],[-12,256],[-4,270]]){if(!inside(x,z,p))continue;const y=H(x,z)+3.2,gg=group(scene,x,y,z,R()*6.3)
@@ -570,7 +574,9 @@ function westAfricaAviary(){
    else for(let k=0;k<5;k++){const a=R()*6.3;L(scene,pick(['#4d8a3a','#5f9a43']),[x,y,z],[x+Math.cos(a)*.9,y+.5+R()*.4,z+Math.sin(a)*.9],.08,cone)}}
  const birds=[['#1f6a8a','#e3a33a'],['#d8d6cc','#3a3a3a'],['#e8c535','#2b2b2b'],['#2b5fa8','#d23a2a']]
  for(let i=0;i<24;i++){const x=-56+R()*41,z=-49+R()*32;if(!inside(x,z,p))continue
-   const [body,wing]=birds[i%4],y=i%3?H(x,z)+2+R()*8:H(x,z)+1.3,gg=group(scene,x,y,z,R()*6.3)
+   const [body,wing]=birds[i%4],y=i%3?H(x,z)+2+R()*8:H(x,z)+1.3,fa=R()*6.3
+   if(i%3){actor(()=>aviaryBird(x,y,z,fa,body,wing),g=>flitter(g,p,top-1));continue}
+   const gg=group(scene,x,y,z,fa)
    B(gg,body,0,0,0,.15,.14,.27,round);B(gg,body,0,.1,.14,.1);Q(gg,'#2a2a2a',0,.09,.25,.03,.03,.07);B(gg,wing,0,-.02,-.2,.07,.05,.15,round)
    if(i%3)for(const s of [-1,1]){const w=Q(gg,wing,s*.23,.03,0,.32,.02,.13);w.rotation.z=s*.25}
    else L(scene,'#6b513a',[x-.6,y-.17,z],[x+.6,y-.17,z],.05)}

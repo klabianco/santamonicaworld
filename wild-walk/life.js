@@ -581,3 +581,42 @@ function bearLife(pool){
    sink+=(inPool*.55-sink)*Math.min(1,dt*1.5);p.y=H(p.x,p.z)-sink*g.scale.x
  }
 }
+
+// Koala Center: koalas the way they really are, asleep most of the time (they sleep 18-22 hours a day), wedged in a tree
+// fork with the head tucked down and slow breathing. Every so often one wakes: lifts its head and looks about, scratches
+// with a hind foot, reaches up and eats eucalyptus, or slowly climbs a little way up the branch and sits there, later
+// climbing back to its fork to doze off again. Guesses: how often they wake, the climb, eating and scratching timing.
+function koalaActor(x,y,z,a){
+ const fur='#8d8a86',pale='#e9e4dc',nose='#1e1b1a',g=group(scene,x,y,z,a)
+ const body=g.userData.body=limb(g,0,0,0,b=>{B(b,fur,0,.18,0,.26,.3,.24);B(b,pale,0,.14,.15,.17,.2,.08)})
+ g.userData.head=limb(body,0,.45,.06,h=>{B(h,fur,0,.07,0,.2,.18,.18)
+   for(const s of [-1,1]){B(h,fur,s*.19,.17,-.02,.11,.11,.05);B(h,pale,s*.19,.17,.01,.075,.075,.03);B(h,nose,s*.075,.1,.16,.025)}
+   B(h,nose,0,.04,.17,.055,.075,.05)})
+ g.userData.arms=[-1,1].map(s=>limb(body,s*.18,.3,.08,l=>L(l,fur,[0,0,0],[-s*.1,-.12,.22],.07)))
+ g.userData.feet=[-1,1].map(s=>limb(body,s*.15,.02,.05,l=>L(l,fur,[0,0,0],[-s*.07,-.1,.22],.08)))
+ return g
+}
+function koalaLife(g,fork,up){
+ const body=g.userData.body,head=g.userData.head,[al,ar]=g.userData.arms,[fl,fr]=g.userData.feet
+ let state=Math.random()<.35?'awake':'sleep',left=state==='sleep'?20+Math.random()*80:8+Math.random()*15,act='look',actLeft=4,u=0,dir=0
+ return (a,t,dt)=>{
+   left-=dt
+   if(dir){u=Math.max(0,Math.min(1,u+dir*dt/7));const k=u*u*(3-2*u),p=g.position
+     p.set(fork[0]+(up[0]-fork[0])*k,fork[1]+(up[1]-fork[1])*k,fork[2]+(up[2]-fork[2])*k)
+     const c=Math.sin(t*2.2);al.rotation.x=-1.1+.5*c;ar.rotation.x=-1.1-.5*c;fl.rotation.x=-.4-.3*c;fr.rotation.x=-.4+.3*c;body.rotation.x=-.5;head.rotation.x=-.1
+     if(u<=0||u>=1){dir=0;body.rotation.x=0}
+     return}
+   if(state==='sleep'){
+     head.rotation.x+=(.75-head.rotation.x)*Math.min(1,dt);head.rotation.y*=.98
+     body.scale.set(1,1+.03*Math.sin(t*1.3+a.seed),1);al.rotation.x*=.95;ar.rotation.x*=.95;fl.rotation.x*=.95
+     if(left<=0){state='awake';left=12+Math.random()*25;act='look';actLeft=3}
+     return}
+   body.scale.set(1,1,1);actLeft-=dt
+   if(actLeft<=0){const r=Math.random();act=r<.35?'eat':r<.55?'scratch':r<.7&&u===0?'climb':r<.7?'down':'look';actLeft=act==='scratch'?2+Math.random():4+Math.random()*6
+     if(act==='climb'){dir=1;return}if(act==='down'){dir=-1;return}}
+   if(act==='look'){head.rotation.x+=(-.05-head.rotation.x)*Math.min(1,dt*2);head.rotation.y=.7*Math.sin(t*.35+a.seed)}
+   if(act==='eat'){head.rotation.x=-.35+.05*Math.sin(t*9);al.rotation.x+=(-2.2-al.rotation.x)*Math.min(1,dt*2);head.rotation.y*=.95}else al.rotation.x*=.95
+   if(act==='scratch'){fr.rotation.x=-1.2+.45*Math.sin(t*16);head.rotation.x=.2}else fr.rotation.x*=.9
+   if(left<=0&&u===0){state='sleep';left=40+Math.random()*90}
+ }
+}

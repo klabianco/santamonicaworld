@@ -170,13 +170,15 @@ function penguinSwimmer(x,z,a){
  ring.rotation.x=-Math.PI/2;g.add(ring);g.userData.ring=ring
  return g
 }
-function porpoiser(g,poly,lvl){
+function porpoiser(g,poly,lvl,o={}){
  const flips=g.userData.legs,ring=g.userData.ring
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
  const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,.8))return [x,z]}return null}
  let goal=null,mode='surface',left=2+Math.random()*3,leap=0,splash=0,depth=-.06,splashAt=[0,0]
  return (a,t,dt)=>{
-   const speed=mode==='leap'?2.6:mode==='under'?2:1.1
+   const lure=o.lure&&o.lure.on?o.lure:null
+   if(lure){goal=[lure.x,lure.z];if(mode==='surface'){mode='under';left=3}if(Math.hypot(lure.x-g.position.x,lure.z-g.position.z)<.5){lure.on=false;lure.eaten=true;mode='surface';left=2;splash=1}}
+   const speed=lure?2.8:mode==='leap'?2.6:mode==='under'?2:1.1
    if(!goal)goal=spot()
    if(goal){const dx=goal[0]-g.position.x,dz=goal[1]-g.position.z
      if(Math.hypot(dx,dz)<.6)goal=null
@@ -185,7 +187,7 @@ function porpoiser(g,poly,lvl){
        const v=speed*dt,nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
        if(inside(nx,nz,poly)){g.position.x=nx;g.position.z=nz}else goal=null}}
    left-=dt
-   if(mode!=='leap'&&left<=0){const r=Math.random();if(r<.12){mode='leap';leap=0;splash=1;splashAt=[g.position.x,g.position.z]}else{mode=r<.7?'under':'surface';left=2+Math.random()*4}}
+   if(mode!=='leap'&&left<=0){const r=Math.random();if(r<.12&&!lure){mode='leap';leap=0;splash=1;splashAt=[g.position.x,g.position.z]}else{mode=r<.7?'under':'surface';left=2+Math.random()*4}}
    if(mode==='leap'){leap+=dt/.55;const s=Math.min(1,leap);depth=.55*Math.sin(Math.PI*s)-.06;g.rotation.x=-1.1*Math.cos(Math.PI*s)
      if(leap>=1){splash=1;leap=0;mode=Math.random()<.25?'leap':'under';left=1+Math.random()*3;if(mode==='leap')left=0}}
    else{depth+=((mode==='under'?-.7:-.06)-depth)*Math.min(1,dt*3);g.rotation.x*=1-Math.min(1,dt*4)}
@@ -195,8 +197,9 @@ function porpoiser(g,poly,lvl){
    const s=1+(1-splash)*2.2;ring.scale.set(s,s,1);ring.material.opacity=splash*.6
  }
 }
-AREA_HOOKS.push([-103,117,()=>{const [poly,lvl]=data.water[7]
- for(const [x,z,a] of [[-104,112,.3],[-102,118,2],[-104,124,-1],[-101,115,1.2]])if(inside(x,z,poly))actor(()=>penguinSwimmer(x,z,a),g=>porpoiser(g,poly,lvl))}])
+AREA_HOOKS.push([-103,117,()=>{const [poly,lvl]=data.water[7],lure={on:false}
+ for(const [x,z,a] of [[-104,112,.3],[-102,118,2],[-104,124,-1],[-101,115,1.2]])if(inside(x,z,poly))actor(()=>penguinSwimmer(x,z,a),g=>porpoiser(g,poly,lvl,{lure}))
+ keeperFeed(poly,lvl,lure,{n:[6,10],gap:[1,2.5],arc:1.6,margin:.8})}])
 
 // Elephant Odyssey: a small herd of African elephants that walks the yard (and wades into the pool when a walk takes
 // them there): two adults and a calf that keeps close to its mother. Each has a jointed trunk that swings as it walks,
@@ -763,7 +766,8 @@ const route=o.route||[[sx,sy,sz]]
 // the visitor paths), tosses fish one at a time out into the pool in a high arc, each landing with a small splash, and the
 // polar bear swims hard to the splash and dives for it; after the last fish the keeper walks back out of sight. Guesses:
 // how often feedings happen (real ones are a few times a day; shortened), the keeper's spot and path, the fish count.
-function keeperFeed(poly,lvl,lure){
+function keeperFeed(poly,lvl,lure,o={}){
+ const n=o.n||[3,5],gap=o.gap||[2,5],margin=o.margin||1.5
  let best=null,bd=-1;for(const [x,z] of poly){const d=nearest(x,z).d;if(d>bd){bd=d;best=[x,z]}}
  const c=poly.slice(0,-1).reduce((r,q,_,A)=>[r[0]+q[0]/A.length,r[1]+q[1]/A.length],[0,0]),ox=best[0]-c[0],oz=best[1]-c[1],ol=Math.hypot(ox,oz)||1
  const stand=[best[0]+ox/ol*1.4,best[1]+oz/ol*1.4],door=[best[0]+ox/ol*9,best[1]+oz/ol*9]
@@ -780,16 +784,16 @@ function keeperFeed(poly,lvl,lure){
    const walk=(tx,tz,dt)=>{const p=g.position,dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);g.rotation.y=Math.atan2(dx,dz);if(d<.1)return true
      const v=Math.min(d,1.2*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=H(p.x,p.z);ph+=v/.7*Math.PI;legs.forEach((l,i)=>l.rotation.x=.4*Math.sin(ph+i*Math.PI));arm.rotation.x=-.3*Math.sin(ph);return false}
    return (a,t,dt)=>{
-     if(mode==='off'){a.hidden=true;wait-=dt;if(wait<=0){mode='in';a.hidden=false;fishLeft=3+Math.floor(Math.random()*3)}return}
+     if(mode==='off'){a.hidden=true;wait-=dt;if(wait<=0){mode='in';a.hidden=false;fishLeft=n[0]+Math.floor(Math.random()*(n[1]-n[0]+1))}return}
      if(mode==='in'){if(walk(...stand,dt)){mode='aim';left=2;legs.forEach(l=>l.rotation.x=0);g.rotation.y=Math.atan2(c[0]-stand[0],c[1]-stand[1])}return}
      if(mode==='aim'){left-=dt;arm.rotation.x=-.5*Math.min(1,(2-left));if(left<=0&&!lure.on){mode='throw';u=0
-         let tx=c[0],tz=c[1];for(let k=0;k<20;k++){const x=c[0]+(Math.random()-.5)*10,z=c[1]+(Math.random()-.5)*10;if(insideBy(x,z,poly,1.5)){tx=x;tz=z;break}}
+         let tx=c[0],tz=c[1];for(let k=0;k<20;k++){const x=c[0]+(Math.random()-.5)*10,z=c[1]+(Math.random()-.5)*10;if(insideBy(x,z,poly,margin)){tx=x;tz=z;break}}
          from=[g.position.x,g.position.y+1.6,g.position.z];to=[tx,lvl,tz];fish.visible=true}return}
      if(mode==='throw'){u=Math.min(1,u+dt/1.1);arm.rotation.x=-.5-2.3*Math.min(1,u*4)+2.6*Math.max(0,u-.25)
-       W(from[0]+(to[0]-from[0])*u,from[1]+(to[1]-from[1])*u+Math.sin(Math.PI*u)*3,from[2]+(to[2]-from[2])*u,fish);fish.rotation.y+=dt*9
+       W(from[0]+(to[0]-from[0])*u,from[1]+(to[1]-from[1])*u+Math.sin(Math.PI*u)*(o.arc||3),from[2]+(to[2]-from[2])*u,fish);fish.rotation.y+=dt*9
        if(u>=1){fish.visible=false;ring.visible=true;W(to[0],lvl+.03,to[2],ring);ring.userData.k=1;lure.x=to[0];lure.z=to[2];lure.on=true;lure.eaten=false;mode='watch';left=14}return}
      if(mode==='watch'){left-=dt;arm.rotation.x*=.95;g.rotation.y+=wrapA(Math.atan2(lure.x-g.position.x,lure.z-g.position.z)-g.rotation.y)*Math.min(1,dt*2)
-       if(lure.eaten||left<=0){lure.on=false;fishLeft--;if(fishLeft>0){mode='aim';left=2+Math.random()*3}else mode='out'}}
+       if(lure.eaten||left<=0){lure.on=false;fishLeft--;if(fishLeft>0){mode='aim';left=gap[0]+Math.random()*(gap[1]-gap[0])}else mode='out'}}
      if(ring.visible){ring.userData.k-=dt*.7;const k=Math.max(0,ring.userData.k);ring.material.opacity=k*.6;const r=1+(1-k)*3;ring.scale.set(r,r,1);if(k<=0)ring.visible=false}
      if(mode==='out'){if(walk(...door,dt)){mode='off';a.hidden=true;wait=180+Math.random()*180}}
    }})

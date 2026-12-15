@@ -164,7 +164,18 @@ function swimmer(g,poly,lvl,o={}){
    const s=1+splash*2.5+.08*Math.sin(t*3);ring.scale.set(s,s,1);ring.material.opacity=.28+splash*.5
  }
 }
-AREA_HOOKS.push([-341,338,()=>{const [poly,lvl]=data.water[5],lure={on:false};actor(()=>polarSwimmer(-342,334,.4),g=>swimmer(g,poly,lvl,{lure}));keeperFeed(poly,lvl,lure)}])
+// A floating enrichment ball in the polar bear pool (keepers give the bears big floating toys): it bobs and drifts, and
+// when the swimming bear bumps into it, it's shoved off ahead of the bear, rolling and rocking, and slows in the water
+// till the bear comes round again. Guesses: the toy (a blue ball about 0.9 m across), the drift.
+function bearBall(poly,lvl,bear){const ball=new T.Mesh(new T.SphereGeometry(.45,14,10),new T.MeshLambertMaterial({color:'#2f7fc4'}))
+ const band=new T.Mesh(new T.TorusGeometry(.45,.05,6,18),new T.MeshLambertMaterial({color:'#f2efe6'}));ball.add(band)
+ actor(()=>{const g=group(scene,0,0,0);g.add(ball);const c=poly.slice(0,-1).reduce((r,q,_,A)=>[r[0]+q[0]/A.length,r[1]+q[1]/A.length],[0,0]);g.position.set(c[0],lvl,c[1]);return g},g=>{let vx=0,vz=0
+   return (a,t,dt)=>{const p=g.position,b=bear.g.position,dx=p.x-b.x,dz=p.z-b.z,d=Math.hypot(dx,dz)
+     if(d<1.3&&d>.01){const push=(1.3-d)*3;vx+=dx/d*push*dt*4;vz+=dz/d*push*dt*4}
+     vx*=1-Math.min(1,dt*.5);vz*=1-Math.min(1,dt*.5);vx+=Math.sin(t*.1)*.01*dt;vz+=Math.cos(t*.13)*.01*dt
+     const nx=p.x+vx*dt,nz=p.z+vz*dt;if(insideBy(nx,nz,poly,.6)){p.x=nx;p.z=nz}else{vx*=-.5;vz*=-.5}
+     p.y=lvl+.12+.04*Math.sin(t*1.7);const sp=Math.hypot(vx,vz);ball.rotation.x+=vz*dt/.45;ball.rotation.z-=vx*dt/.45;ball.rotation.y+=.05*sp*dt}})}
+AREA_HOOKS.push([-341,338,()=>{const [poly,lvl]=data.water[5],lure={on:false};const bear=actor(()=>polarSwimmer(-342,334,.4),g=>swimmer(g,poly,lvl,{lure}));keeperFeed(poly,lvl,lure);bearBall(poly,lvl,bear)}])
 
 // Cape Fynbos, Africa Rocks: African penguins swimming in the pool (OpenStreetMap water outline). They "fly" fast with
 // beating flippers, glide underwater past the viewing glass, and porpoise: short leaps clean out of the water with a

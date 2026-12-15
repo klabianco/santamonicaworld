@@ -636,7 +636,7 @@ function cheetahRun(){
    EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b)-.5,Math.max(a,b)+2.2)}
  for(let i=0;i<120;i++){const x=-20+R()*95,z=0+R()*50;if(!free(x,z))continue;const g=H(x,z);for(let k=0;k<3;k++)L(scene,pick(['#c8b878','#b9a764','#d2c48a']),[x,g,z],[x+(R()-.5)*.6,g+.5+R()*.4,z+(R()-.5)*.6],.05,cone)}
  for(let i=0;i<60;i++){const x=10+R()*40,z=10+R()*30;if(!free(x,z))continue;const g=H(x,z);L(scene,'#a8744a',[x,g,z],[x,g+2.2,z],.6,cone);B(scene,'#a8744a',x,g+.4,z,1.2,.6,1.2,round);break}
- let n=0;for(let j=5;j<f.length-1&&n<2;j++){const [x,z]=f[j],[u,v]=run[j],X=x+(u-x)*.4,Z=z+(v-z)*.4;if(nearest(X,Z).d<2)continue;n++;bigCat(X,H(X,Z),Z,Math.atan2(f[j+1][0]-x,f[j+1][1]-z),'cheetah',n===2)}
+ cheetahs(f,run,poly)
 }
 AREA_HOOKS.push([5,-3,leopardKopje],[25,20,cheetahRun])
 

@@ -472,15 +472,16 @@ AREA_HOOKS.push([-60,354,()=>{const fx=-66,fz=356.5,frame={x:fx,z:fz,y:H(fx,fz),
 // watching, the tail tip twitching. Lions rest most of the day, so they lie longest. Once in a while one gives a huge
 // yawn, head back and jaws wide. Guesses: walk speeds, rest lengths, how often they yawn, the patrol routes.
 function catActor(x,z,a,kind,s){
- const tig=kind==='tiger',c=tig?'#df7b2a':kind==='jaguar'?'#d9a64a':'#c99a5a',cream='#efe0c4',dk='#2b2420',h=.62
+ const tig=kind==='tiger',ch=kind==='cheetah',c=tig?'#df7b2a':kind==='jaguar'?'#d9a64a':ch?'#e0b867':'#c99a5a',cream='#efe0c4',dk='#2b2420',h=.62
  const g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s)
  const body=g.userData.body=limb(g,0,0,0,b=>{B(b,c,0,h,0,.3,.3,.75,round);B(b,cream,0,h-.08,0,.22,.18,.55,round)
    if(kind==='male')B(b,'#7a4f2a',0,h+.2,.58,.36,.4,.3,round)
    if(tig)for(let k=-3;k<=3;k++)B(b,dk,0,h+.06,k*.2,.31,.25,.04,round)
-   if(kind==='jaguar')for(let k=0;k<18;k++){const t=k/18;B(b,'#3b2a20',(Math.random()-.5)*.5,h+(Math.random()-.2)*.25,-.6+t*1.2,.06,.06,.06,round)}})
+   if(kind==='jaguar'||ch)for(let k=0;k<(ch?26:18);k++){const t=k/18;B(b,'#3b2a20',(Math.random()-.5)*.5,h+(Math.random()-.2)*.25,-.6+t*1.2,.06,.06,.06,round)}})
  const head=g.userData.head=limb(body,0,h+.22,.72,hd=>{B(hd,c,0,0,0,.2,.19,.22,round);B(hd,cream,0,-.03,.16,.11,.07,.1,round);B(hd,dk,0,.02,.25,.04)
    for(const e of [-1,1]){B(hd,c,e*.13,.15,-.02,.06,.06,.03,round);B(hd,dk,e*.08,.06,.19,.025)}
-   if(kind==='male')B(hd,'#7a4f2a',0,.02,-.1,.34,.36,.2,round)})
+   if(kind==='male')B(hd,'#7a4f2a',0,.02,-.1,.34,.36,.2,round)
+   if(ch)for(const e of [-1,1])L(hd,dk,[e*.08,.04,.18],[e*.07,-.07,.24],.012)})
  head.userData.jaw=limb(head,0,-.07,.08,j=>{B(j,cream,0,-.03,.1,.1,.05,.12,round);B(j,'#b05a5a',0,.01,.08,.07,.02,.09)})
  g.userData.legs=[[-.17,.48],[.17,.48],[-.17,-.48],[.17,-.48]].map(([lx,lz])=>limb(body,lx,h,lz,l=>{L(l,c,[0,0,0],[0,-h,0],.08);B(l,cream,0,-h+.03,.04,.07,.05,.1,round)}))
  g.userData.tail=limb(body,0,h,-.72,t=>{L(t,c,[0,0,0],[0,-.35,-.35],.04);L(t,tig?dk:c,[0,-.35,-.35],[0,-.4,-.75],.035);if(!tig)B(t,dk,0,-.4,-.76,.05,.05,.07,round)})
@@ -619,4 +620,46 @@ function koalaLife(g,fork,up){
    if(act==='scratch'){fr.rotation.x=-1.2+.45*Math.sin(t*16);head.rotation.x=.2}else fr.rotation.x*=.9
    if(left<=0&&u===0){state='sleep';left=40+Math.random()*90}
  }
+}
+
+// Cheetah Run: the long run beside the walkway. The cheetahs walk and rest like the other cats, and every few minutes the
+// lure (a white rag pulled fast along the ground, as in the zoo's Cheetah Run) races down the run and one cheetah chases
+// it flat out: a rotary gallop with the legs bunching and stretching, accelerating to over 50 km/h in this short run, then slowing hard as
+// the lure stops, and flopping down to pant before strolling off. Guesses: how often the run happens, top speed in this
+// short run, the lure's look, which cheetah goes.
+function cheetahs(f,run,poly){
+ const path=f.map((q,j)=>[(q[0]+run[j][0])/2,(q[1]+run[j][1])/2]),seg=[0]
+ for(let j=1;j<path.length;j++)seg.push(seg[j-1]+Math.hypot(path[j][0]-path[j-1][0],path[j][1]-path[j-1][1]))
+ const len=seg.at(-1),at=d=>{d=Math.max(0,Math.min(len,d));let j=1;while(j<path.length-1&&seg[j]<d)j++;const k=(d-seg[j-1])/(seg[j]-seg[j-1]||1),[x,z]=path[j-1],[u,v]=path[j];return [x+(u-x)*k,z+(v-z)*k]}
+ const near=(x,z)=>{let b=0,bd=1e9;for(let d=0;d<=len;d+=2){const [px,pz]=at(d),e=Math.hypot(px-x,pz-z);if(e<bd){bd=e;b=d}}return b}
+ const ctl={wait:40+Math.random()*60,lure:-1,dir:1,end:0,runner:null,cats:[]}
+ actor(()=>{const [x,z]=at(0),g=group(scene,x,H(x,z),z);Q(g,'#f4f1ea',0,.12,0,.35,.18,.3);L(g,'#d9d4c8',[0,.05,-.2],[0,.03,-2.5],.01);g.visible=false;return g},g=>(a,t,dt)=>{
+   if(ctl.lure<0){ctl.wait-=dt;g.visible=false
+     if(ctl.wait<=0&&ctl.cats.length){const c=pick(ctl.cats),d0=near(c.g.position.x,c.g.position.z);ctl.dir=d0<len/2?1:-1;ctl.lure=d0+ctl.dir*8;ctl.end=ctl.dir>0?len-4:4;ctl.runner=c;c.run(d0)}
+     return}
+   ctl.lure+=ctl.dir*22*dt;const done=ctl.dir>0?ctl.lure>=ctl.end:ctl.lure<=ctl.end
+   if(done){ctl.lure=-1;ctl.wait=150+Math.random()*150;return}
+   const [x,z]=at(ctl.lure),[u,v]=at(ctl.lure+ctl.dir);g.visible=true;g.position.set(x,H(x,z),z);g.rotation.y=Math.atan2(u-x,v-z)}).always=true
+ let n=0
+ for(let j=5;j<f.length-1&&n<2;j++){const [x,z]=f[j],[u,v]=run[j],X=x+(u-x)*.4,Z=z+(v-z)*.4;if(nearest(X,Z).d<2)continue;n++
+   const a0=Math.atan2(f[j+1][0]-x,f[j+1][1]-z)
+   const hold={},c=actor(()=>catActor(X,Z,a0,'cheetah',.85),g=>{
+     const ground=roamer(g,poly,{speed:.9,leg:.62,swing:.38,bob:.02,turn:1.4,space:2,pause:[20,60],extra:catLife()}),body=g.userData.body,legs=g.userData.legs,head=g.userData.head,tail=g.userData.tail
+     let mode='ground',d=0,v=0,ph=0,pant=0
+     hold.run=d0=>{mode='run';d=d0;v=0}
+     return (a,t,dt)=>{
+       if(mode==='ground'){ground(a,t,dt);return}
+       const p=g.position
+       if(mode==='pant'){pant-=dt;body.position.y=-.3;legs.forEach((l,i)=>l.rotation.x+=((i<2?-1.45:-1.35)-l.rotation.x)*Math.min(1,dt*3));body.scale.set(1,1+.04*Math.sin(t*14),1);head.rotation.x=-.1
+         if(pant<=0){mode='ground';body.scale.set(1,1,1);body.position.y=0}return}
+       const chasing=ctl.lure>=0&&ctl.runner===hold.me,gap=chasing?(ctl.lure-d)*ctl.dir:0
+       const want=chasing?Math.min(20,Math.max(0,gap-3)*3):0
+       v+=Math.max(-10*dt,Math.min(7*dt,want-v));d+=ctl.dir*v*dt
+       if(!chasing&&v<.3){mode='pant';pant=12+Math.random()*10;return}
+       const [x,z]=at(d),[u,w]=at(d+ctl.dir*2);p.set(x,H(x,z),z);g.rotation.y=Math.atan2(u-x,w-z)
+       const stride=1.4+v*.32,s=Math.min(1,v/6);ph+=v/stride*Math.PI*2*dt
+       const A=.35+.65*s;legs[0].rotation.x=A*Math.sin(ph);legs[1].rotation.x=A*Math.sin(ph+.35);legs[2].rotation.x=A*Math.sin(ph+Math.PI);legs[3].rotation.x=A*Math.sin(ph+Math.PI+.35)
+       body.position.y=.08*s*Math.abs(Math.sin(ph));body.rotation.x=.12*s*Math.sin(ph);head.rotation.x=.25*s;tail.rotation.y=.3*Math.sin(ph*.5);tail.rotation.x=-.3*s
+     }
+   });c.run=hold.run;hold.me=c;ctl.cats.push(c)}
 }

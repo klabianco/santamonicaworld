@@ -353,15 +353,16 @@ function dustBath(g,t,dt,mode,a){
 }
 function follower(g,mom,o={}){
  const {speed=1.2,stride=1.2,swing=.4,off=[2.2,-1.2]}=o,legs=g.userData.legs
- let phase=0
+ let phase=0,vm=0,px=mom.position.x,pz=mom.position.z
  const lift=g.position.y-H(g.position.x,g.position.z)
  return (a,t,dt)=>{
+   if(dt>0){vm+=(Math.hypot(mom.position.x-px,mom.position.z-pz)/dt-vm)*Math.min(1,dt*3);px=mom.position.x;pz=mom.position.z}
    const of=o.state&&o.state.off||off,m=mom.position,ra=mom.rotation.y,tx=m.x+Math.cos(ra)*of[0]+Math.sin(ra)*of[1],tz=m.z-Math.sin(ra)*of[0]+Math.cos(ra)*of[1]
    const dx=tx-g.position.x,dz=tz-g.position.z,d=Math.hypot(dx,dz),moving=d>.8
    if(moving){const want=Math.atan2(dx,dz),diff=Math.atan2(Math.sin(want-g.rotation.y),Math.cos(want-g.rotation.y));g.rotation.y+=Math.max(-2*dt,Math.min(2*dt,diff))
-     const v=Math.min(d,speed*dt*Math.min(1.6,d/1.5)),nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
-     phase+=v/stride*Math.PI*2;g.position.x=nx;g.position.z=nz;g.position.y=H(nx,nz)+lift
-     legs.forEach((l,i)=>l.rotation.x=swing*Math.sin(phase+(o.gait==='pace'?(i%2)*Math.PI:(i===0||i===3)?0:Math.PI)))}
+     const top=Math.max(speed*1.6,vm*1.15),v=Math.min(d,dt*Math.min(top,Math.max(speed,vm)*d/1.5)),nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v,lope=legs.length===4&&v>speed*2.2*dt
+     phase+=v/(lope?stride*2.2:stride)*Math.PI*2;g.position.x=nx;g.position.z=nz;g.position.y=H(nx,nz)+lift+(lope?.05*Math.abs(Math.sin(phase)):0)
+     legs.forEach((l,i)=>l.rotation.x=lope?swing*1.6*Math.sin(phase-[.3,.55,0,.3][i]*Math.PI*2):swing*Math.sin(phase+(o.gait==='pace'?(i%2)*Math.PI:(i===0||i===3)?0:Math.PI)))}
    else{for(const l of legs)l.rotation.x*=.9;const fa=ra+(o.state&&o.state.face||0),diff=Math.atan2(Math.sin(fa-g.rotation.y),Math.cos(fa-g.rotation.y));g.rotation.y+=diff*Math.min(1,dt)}
    if(o.extra)o.extra(g,t,dt,moving?'walk':'look',a)
  }

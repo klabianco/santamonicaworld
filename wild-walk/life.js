@@ -43,6 +43,7 @@ function roamer(g,poly,o={}){
      hx=.07*Math.sin(phase*2);hy=0
    }
    if(head){head.rotation.x+=(hx-head.rotation.x)*e;head.rotation.y+=(hy-head.rotation.y)*e}
+   if(o.extra)o.extra(g,t,dt,wait>0?mode:'walk',a)
  }
 }
 function roam(build,poly,o){return actor(build,g=>roamer(g,poly,o))}
@@ -184,3 +185,50 @@ function porpoiser(g,poly,lvl){
 }
 AREA_HOOKS.push([-103,117,()=>{const [poly,lvl]=data.water[7]
  for(const [x,z,a] of [[-104,112,.3],[-102,118,2],[-104,124,-1],[-101,115,1.2]])if(inside(x,z,poly))actor(()=>penguinSwimmer(x,z,a),g=>porpoiser(g,poly,lvl))}])
+
+// Elephant Odyssey: a small herd of African elephants that walks the yard (and wades into the pool when a walk takes
+// them there): two adults and a calf that keeps close to its mother. Each has a jointed trunk that swings as it walks,
+// curls up to the mouth to eat when it stops, and lifts to sniff the air; the big ears fan slowly to cool, and the tail
+// swishes. Guesses: the herd size, speeds, how often each behaviour happens.
+function elephantActor(x,z,a,s){
+ const c='#8f8a86',g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s)
+ B(g,c,0,2.2,0,1.15,1.15,1.9,round);B(g,c,0,2.55,-.4,1,1,1.2,round)
+ g.userData.legs=[[-.6,1.1],[.6,1.1],[-.6,-1.1],[.6,-1.1]].map(([lx,lz])=>limb(g,lx,1.7,lz,p=>{L(p,c,[0,0,0],[0,-1.7,0],.33);B(p,'#a49e98',0,-1.66,.05,.37,.07,.41,round)}))
+ const head=g.userData.head=limb(g,0,2.7,1.95,p=>{B(p,c,0,0,.32,.72,.78,.66,round);for(const k of [-1,1]){B(p,'#1c1a19',k*.45,.08,.68,.05);L(p,'#efe6d2',[k*.25,-.45,.75],[k*.32,-.8,1.3],.075)}})
+ g.userData.ears=[-1,1].map(k=>limb(head,k*.55,.15,.05,p=>B(p,'#87827e',k*.55,-.25,-.1,.6,.85,.08,round)))
+ const trunk=[];let par=head,y0=-.35,z0=.8
+ for(let i=0;i<5;i++){const r=.24-i*.035,seg=limb(par,0,y0,z0,p=>{L(p,c,[0,0,0],[0,-.46,0],r);B(p,c,0,0,0,r,r,r,round)});trunk.push(seg);par=seg;y0=-.46;z0=0}
+ g.userData.trunk=trunk
+ g.userData.tail=limb(g,0,2.5,-1.85,p=>{L(p,c,[0,0,0],[0,-1,-.1],.05);B(p,'#2b2724',0,-1.02,-.1,.07,.14,.07,round)})
+ return g
+}
+function elephantLife(g,t,dt,mode,a){
+ const tr=g.userData.trunk,e=Math.min(1,dt*2),q=t+a.seed
+ let curl=0,lift=0,sway=.18*Math.sin(q*.9)
+ if(mode==='walk')sway=.3*Math.sin(q*1.6)
+ else if(mode==='graze'){const c=Math.max(0,Math.sin(q*.7));curl=1.2*c;sway=.06*Math.sin(q*2)}
+ else if(Math.sin(q*.23)>.6)lift=1
+ tr.forEach((s,i)=>{const wx=lift?[-1.1,-.3,-.2,-.1,0][i]:curl*[.1,.25,.45,.6,.7][i]+(mode==='walk'?.05*Math.sin(q*3-i):0),wz=sway*(1+i*.4)*Math.sin(1+i*.5)
+   s.rotation.x+=(wx-s.rotation.x)*e;s.rotation.z+=(wz-s.rotation.z)*e})
+ g.userData.ears.forEach((ear,i)=>ear.rotation.y=(i?-1:1)*(.15+.3*Math.max(0,Math.sin(q*1.4))))
+ g.userData.tail.rotation.z=.35*Math.sin(q*2.3);g.userData.tail.rotation.x=-.15
+}
+function follower(g,mom,o={}){
+ const {speed=1.2,stride=1.2,swing=.4,off=[2.2,-1.2]}=o,legs=g.userData.legs
+ let phase=0
+ const lift=g.position.y-H(g.position.x,g.position.z)
+ return (a,t,dt)=>{
+   const m=mom.position,ra=mom.rotation.y,tx=m.x+Math.cos(ra)*off[0]+Math.sin(ra)*off[1],tz=m.z-Math.sin(ra)*off[0]+Math.cos(ra)*off[1]
+   const dx=tx-g.position.x,dz=tz-g.position.z,d=Math.hypot(dx,dz),moving=d>.8
+   if(moving){const want=Math.atan2(dx,dz),diff=Math.atan2(Math.sin(want-g.rotation.y),Math.cos(want-g.rotation.y));g.rotation.y+=Math.max(-2*dt,Math.min(2*dt,diff))
+     const v=Math.min(d,speed*dt*Math.min(1.6,d/1.5)),nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
+     phase+=v/stride*Math.PI*2;g.position.x=nx;g.position.z=nz;g.position.y=H(nx,nz)+lift
+     legs.forEach((l,i)=>l.rotation.x=swing*Math.sin(phase+((i===0||i===3)?0:Math.PI)))}
+   else{for(const l of legs)l.rotation.x*=.9;const diff=Math.atan2(Math.sin(ra-g.rotation.y),Math.cos(ra-g.rotation.y));g.rotation.y+=diff*Math.min(1,dt)}
+   if(o.extra)o.extra(g,t,dt,moving?'walk':'look',a)
+ }
+}
+AREA_HOOKS.push([-186,70,()=>{const yard=data.rails[0][1],eo={speed:.9,stride:2.6,swing:.32,bob:.05,graze:.15,pause:[5,14],turn:.7,extra:elephantLife}
+ const mom=roam(()=>elephantActor(-186,70,2.2,1),yard,eo)
+ roam(()=>elephantActor(-178,82,-.8,1.05),yard,eo)
+ actor(()=>elephantActor(-184,69,2.2,.5),g=>follower(g,mom.g,{extra:elephantLife}))}])

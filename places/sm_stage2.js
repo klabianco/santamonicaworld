@@ -4103,14 +4103,14 @@ export function buildVenV(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.
   g.add(grp); mergeStatic(grp); }
 
 export function buildBreeze(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), R = mulberry(1925);
-  const gy = landH(250, 2995) - .3, TOP = 17.5, SH = 4.3;
+  const gy = landH(246, 2912) - .3, TOP = 17.5, SH = 4.5;
   const quad = (a, b, c, d, m, uv) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3));
     if (uv) geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2)); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
   const side = (A, B, y0, y1, m, uv) => quad(P3(...A, gy + y0), P3(...B, gy + y0), P3(...B, gy + y1), P3(...A, gy + y1), m, uv);
   const lid = (pts, y, m) => quad(...pts.map(p => P3(...p, gy + y)), m);
   const tex = m => new THREE.MeshStandardMaterial({ map: m, roughness: .9, side: THREE.DoubleSide }), D = { side: THREE.DoubleSide };
-  // the brick block, set back behind the shops: NW, NE, SE, SW corners
-  const T = [[262.4, 2970.2], [284.5, 2970.9], [292.3, 3029.1], [267.3, 3026.6]];
+  // the brick block (the OSM outline squared off): NW, NE, SE, SW corners; its short end is on the walk, its long south side faces the shops
+  const T = [[248.6, 2895.3], [281.4, 2898.5], [282.0, 2908.6], [249.1, 2905.2]];
   // red brick, four floors of windows with brick arches over them, white blinds half down, black fire escapes on the walk side
   const brick = (W, esc) => canvasTex(Math.round(W*40), Math.round(TOP*40), (x, w, h) => { const k = w/W, ky = h/TOP, Y = m => h - m*ky;
     x.fillStyle = '#9b4a34'; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 5){ x.fillStyle = 'rgba(60,25,15,.25)'; x.fillRect(0, y, w, 1); for (let u = (y/5 % 2)*9; u < w; u += 18) x.fillRect(u, y, 1, 5); }
@@ -4123,19 +4123,19 @@ export function buildBreeze(g, P3){ if (!SOUTHP.on) return; const grp = new THRE
       for (let u = u0; u <= u0 + 3.21; u += .4){ x.beginPath(); x.moveTo(u*k, Y(y)); x.lineTo(u*k, Y(y + 1)); x.stroke(); } if (f < 3){ x.beginPath(); x.moveTo((u0 + .3)*k, Y(y)); x.lineTo((u0 + 2.9)*k, Y(y + 3.1)); x.stroke(); } } }
     x.fillStyle = '#8a7a6a'; x.fillRect(0, Y(SH + .2), w, SH*ky + 1); });
   const dW = Math.hypot(T[3][0] - T[0][0], T[3][1] - T[0][1]), nW = Math.hypot(T[1][0] - T[0][0], T[1][1] - T[0][1]);
-  side([T[0][0] - .02, T[0][1]], [T[3][0] - .02, T[3][1]], 0, TOP, tex(brick(dW, [3, 38])), true);
+  side([T[0][0] - .02, T[0][1]], [T[3][0] - .02, T[3][1]], 0, TOP, tex(brick(dW, [5.6])), true);
   side([T[1][0], T[1][1] - .02], [T[0][0], T[0][1] - .02], 0, TOP, tex(brick(nW, [])), true);
-  side(T[3], T[2], 0, TOP, mat(0x9b4a34)); side(T[2], T[1], 0, TOP, mat(0x9b4a34)); lid(T, TOP, mat(0x8a8378));
+  side([T[3][0], T[3][1] + .02], [T[2][0], T[2][1] + .02], 0, TOP, tex(brick(nW, [1.2, 20])), true); side(T[2], T[1], 0, TOP, mat(0x9b4a34)); lid(T, TOP, mat(0x8a8378));
   // a white penthouse and a glass rail for the roof deck on top
-  { const P = [[272, 2985], [284, 2986], [287, 3005], [275, 3004]]; for (let i = 0; i < 4; i++) side(P[i], P[(i + 1) % 4], TOP, TOP + 2.9, mat(0xeeeeea)); lid(P, TOP + 2.9, mat(0xc9c6bc));
-    const gl = new THREE.MeshStandardMaterial({ color: 0xcfe6ee, transparent: true, opacity: .35, roughness: .1, side: THREE.DoubleSide }); side([T[0][0] + .3, T[0][1] + .3], [T[3][0] + .3, T[3][1] - .3], TOP, TOP + 1.1, gl); }
-  // the one-storey shops out front on the walk (two named from OpenStreetMap: Quick Silver and Crystal, Original Venice Beach Psychic): purple, a copper pyramid cap on each pier, black awnings, T-shirts and gifts
-  const F = [[252.0, 2968.0], [261.3, 3026.0]], shopW = Math.hypot(F[1][0] - F[0][0], F[1][1] - F[0][1]), dir = [(F[1][0] - F[0][0])/shopW, (F[1][1] - F[0][1])/shopW], at = d => [F[0][0] + dir[0]*d, F[0][1] + dir[1]*d];
-  const S = [F[0], T[0], T[3], F[1]], fr = canvasTex(Math.round(shopW*40), Math.round(SH*40), (x, w, h) => { const k = w/shopW, ky = h/SH, Y = m => h - m*ky; x.fillStyle = '#6a5ec4'; x.fillRect(0, 0, w, h);
+  { const P = [[268.5, 2898.6], [280.4, 2899.7], [281, 2907.4], [269, 2906.2]]; for (let i = 0; i < 4; i++) side(P[i], P[(i + 1) % 4], TOP, TOP + 2.9, mat(0xeeeeea)); lid(P, TOP + 2.9, mat(0xc9c6bc));
+    const gl = new THREE.MeshStandardMaterial({ color: 0xcfe6ee, transparent: true, opacity: .35, roughness: .1, side: THREE.DoubleSide }); side([T[0][0] + .3, T[0][1] + .3], [T[3][0] + .3, T[3][1] - .3], TOP, TOP + 1.1, gl); side([T[3][0] + .3, T[3][1] - .3], [268.8, 2906], TOP, TOP + 1.1, gl); }
+  // the one-storey shops next door on the walk (two named from OpenStreetMap: Boardwalk Skate, Life's Fashion): purple, a copper pyramid cap on each pier, black awnings, T-shirts and gifts
+  const F = [[248.5, 2908.6], [249.6, 2931.6]], E = [[262.3, 2910.0], [263.5, 2933.2]], shopW = Math.hypot(F[1][0] - F[0][0], F[1][1] - F[0][1]), dir = [(F[1][0] - F[0][0])/shopW, (F[1][1] - F[0][1])/shopW], at = d => [F[0][0] + dir[0]*d, F[0][1] + dir[1]*d];
+  const S = [F[0], E[0], E[1], F[1]], fr = canvasTex(Math.round(shopW*40), Math.round(SH*40), (x, w, h) => { const k = w/shopW, ky = h/SH, Y = m => h - m*ky; x.fillStyle = '#6a5ec4'; x.fillRect(0, 0, w, h);
     x.fillStyle = '#4e43a0'; x.fillRect(0, 0, w, .25*ky); for (let u = 0, i = 0; u < shopW - 1; u += 4.6, i++){ x.fillStyle = '#5a4fb2'; x.fillRect(u*k, 0, .9*k, h); const u0 = u + 1.1, u1 = Math.min(u + 4.4, shopW - .2);
       x.fillStyle = '#2a2a2e'; x.fillRect(u0*k, Y(2.9), (u1 - u0)*k, 2.9*ky); for (let j = 0; j < 14; j++){ x.fillStyle = ['#e85a5a', '#f2c919', '#5ab0e8', '#fff', '#6ccf4a', '#f28a2a', '#c86ad8'][(i*3 + j) % 7]; x.fillRect((u0 + .1 + j*(u1 - u0 - .2)/14)*k, Y(2.5 + (j % 3)*.15), (u1 - u0)/16*k, (1.1 + (j % 2)*.3)*ky); }
-      x.fillStyle = '#f4f1e8'; x.fillRect((u0 + .3)*k, Y(3.85), (u1 - u0 - .6)*k, .55*ky); x.fillStyle = '#c0242a'; x.font = `bold ${Math.round(.32*ky)}px Arial`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(['QUICK SILVER & CRYSTAL', 'T-SHIRTS & GIFTS', 'SUNGLASSES', 'TATTOOS', 'VENICE', 'SOUVENIRS', 'HATS', 'GIFTS', 'SNACKS', 'T-SHIRTS', 'VENICE BEACH PSYCHIC', 'JEWELRY', 'BEACHWEAR'][i % 13], (u0 + u1)/2*k, Y(3.58), (u1 - u0 - .8)*k); } });
-  side([F[0][0] - .02, F[0][1]], [F[1][0] - .02, F[1][1]], 0, SH, tex(fr), true); side(T[0], F[0], 0, SH, mat(0x6a5ec4)); side(F[1], T[3], 0, SH, mat(0x6a5ec4)); lid(S, SH, mat(0x8f8a80));
+      x.fillStyle = '#f4f1e8'; x.fillRect((u0 + .3)*k, Y(3.85), (u1 - u0 - .6)*k, .55*ky); x.fillStyle = '#c0242a'; x.font = `bold ${Math.round(.32*ky)}px Arial`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(['T-SHIRTS & GIFTS', 'BOARDWALK SKATE', 'SUNGLASSES', "LIFE'S FASHION", 'VENICE'][i % 5], (u0 + u1)/2*k, Y(3.58), (u1 - u0 - .8)*k); } });
+  side([F[0][0] - .02, F[0][1]], [F[1][0] - .02, F[1][1]], 0, SH, tex(fr), true); side(E[0], F[0], 0, SH, mat(0x6a5ec4)); side(F[1], E[1], 0, SH, mat(0x6a5ec4)); lid(S, SH, mat(0x8f8a80));
   const cu = mat(0xc98a52, .6), aw = new THREE.MeshStandardMaterial({ color: 0x2a2a2c, roughness: .9, side: THREE.DoubleSide }), cap = new THREE.ConeGeometry(.75, 1.1, 4); for (let u = 0; u < shopW - 1; u += 4.6){ const [s, t] = at(u + .45), p = P3(s + .3, t, gy + SH + .55); const m = new THREE.Mesh(cap, cu); m.position.set(...p); m.rotation.y = Math.PI/4; grp.add(m);
     const pb = P3(s + .3, t, gy + SH); const bx = new THREE.Mesh(new THREE.BoxGeometry(1, .3, 1), mat(0x4e43a0)); bx.position.set(pb[0], pb[1] + .15, pb[2]); grp.add(bx);
     const [sa, ta] = at(u + 1.1), [sb, tb] = at(Math.min(u + 4.4, shopW - .2)); quad(P3(sa, ta, gy + 3.05), P3(sb, tb, gy + 3.05), P3(sb - 1.4, tb, gy + 2.45), P3(sa - 1.4, ta, gy + 2.45), aw); }

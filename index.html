@@ -5980,11 +5980,10 @@ const CHARLY = [{ s: 276.2, t0: 3144.4, ht: 6.3, c: 0xe4ddcc, roof: 0xa9a49a, na
    (Dec 2023): painted white brick, six floors, shops under a cornice, murals in two of them (Arthur Reese; Chaplin, Clara Bow and a man
    with a big moustache) and Cisco's Pizzeria. The walk-side front and the shops farther east are guesses. See buildVenV. */
 const VENV = [{ s: 270.0, t0: 3085.0, ht: 22.7, c: 0xe9e5da, roof: 0xa9a49a, name: 'Venice V Hotel' }];
-/* The big 1925 red-brick block on Ocean Front Walk between Clubhouse and Wavecrest (OSM relation 6171417, 54 units), from a 2012 Commons
-   photo looking south down the walk: the brick block with arched windows and fire escapes is set back behind a row of one-storey purple
-   shops with copper pyramid caps on the piers and black awnings; banners for Venice Breeze Suites hung on it. The OSM outline is one
-   20 m block, so it's skipped here and built by hand (buildBreeze). */
-const BREEZE = [{ s: 251.0, t0: 2966.6, skip: true, noFronts: true, name: '1925 brick block, Clubhouse to Wavecrest' }];
+/* The Venice Breeze (OSM: 1930, 31 units, 17.5 m) on Ocean Front Walk and the one-storey shops just south of it (1987), from a 2012
+   Commons photo looking north up the walk: red brick with brick-arched windows, black fire escapes, a roof deck with a glass rail; the
+   shops purple with copper pyramid caps on the piers and black awnings. Both skipped here and built by hand (buildBreeze). */
+const BREEZE = [{ s: 247.2, t0: 2895.2, skip: true, noFronts: true, name: 'Venice Breeze' }, { s: 248.5, t0: 2908.6, skip: true, noFronts: true, name: 'purple shops south of the Venice Breeze' }];
 const BIGDADDY = [{ s: 268.0, t0: 3202.6, ht: 7.0, c: 0x5fc3cf, roof: 0xa9a49a, name: "Big Daddy's" }, { s: 272.4, t0: 3177.2, ht: 9.4, c: 0xebe5d6, roof: 0xa9a49a, name: 'The Sidewalk Cafe' }];
 // buildBino moved to lazy ES module: ./places/sm_stage2.js
 /* The Ballerina Clown (Jonathan Borofsky, 1989) on the Renaissance Building at Main St and Rose Ave, Venice, from Commons photos (Carol
@@ -8407,7 +8406,7 @@ function buildStorefronts(g){ bldIndex(); const glass = new THREE.MeshStandardMa
   const box = (geos, cx, cy, y, w, h, d, ang) => { const q = new THREE.BoxGeometry(w, h, d); q.rotateY(ang); const [x, z] = landXY(cx, cy); q.translate(x*U, y, z*U); geos.push(q); };
   const G = k => groups.get(k) || groups.set(k, []).get(k);
   const PAL = [['#1d3242', '#ffffff', 'min'], ['#4e3529', '#f7eedc', 'cafe'], ['#244d34', '#f5f2ea', 'cafe'], ['#691d28', '#fff4e6', 'cafe'], ['#f2ece0', '#242424', 'lux'], ['#1f262c', '#e6c56c', 'lux']];
-  for (const [name, kind, s, t] of TOWN_SHOPS){ if (onPierDeck(s, t) || inSMP(s, t) || (s > 624 && s < 680 && t > -836 && t < -204)) continue; if (s > 248 && s < 266 && t > 2962 && t < 3030){ TOWN_FRONTS.push({ name, kind, cat: SHOP_CAT[kind], s: s - 3, t }); continue; } const hand = TARGET420.find(L => L.name === name || (name === 'CVS Pharmacy' && L.name === 'Target')); if (hand){ TOWN_FRONTS.push({ name, kind, cat: SHOP_CAT[kind], s: hand.door[0], t: hand.door[1] + (name === 'Target' ? 0 : 1.2) }); continue; }   // (built by hand: buildTarget420; CVS is inside Target)
+  for (const [name, kind, s, t] of TOWN_SHOPS){ if (onPierDeck(s, t) || inSMP(s, t) || (s > 624 && s < 680 && t > -836 && t < -204)) continue; if (s > 245 && s < 266 && t > 2890 && t < 2934){ TOWN_FRONTS.push({ name, kind, cat: SHOP_CAT[kind], s: s - 3, t }); continue; } const hand = TARGET420.find(L => L.name === name || (name === 'CVS Pharmacy' && L.name === 'Target')); if (hand){ TOWN_FRONTS.push({ name, kind, cat: SHOP_CAT[kind], s: hand.door[0], t: hand.door[1] + (name === 'Target' ? 0 : 1.2) }); continue; }   // (built by hand: buildTarget420; CVS is inside Target)
     const f = nearestFacade(s, t); if (!f) continue;
     const w = Math.min(f.len - .8, kind === 'bank' || kind === 'hotel' ? 6 : 8), base = f.b.base + .4, [ax, ay] = f.ex[0], [bx2, by2] = f.ex[1], ang = -Math.atan2(by2 - ay, bx2 - ax);
     const along = clamp(f.u*f.len, w/2 + .3, f.len - w/2 - .3)/f.len, cx = ax + (bx2 - ax)*along + f.nx*.08, cy = ay + (by2 - ay)*along + f.ny*.08, top = Math.min(f.b.top - .2, base + 3.4);

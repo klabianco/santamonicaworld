@@ -835,8 +835,31 @@ function bearLife(pool){
    else if(mode==='graze'){head.rotation.x=.55+.1*Math.sin(t*5);fl.rotation.x=-.5*Math.max(0,Math.sin(t*3.2))}
    const inPool=pool&&Math.hypot(p.x-pool[0],(p.z-pool[1])/.7)<3.8?1:0
    sink+=(inPool*.55-sink)*Math.min(1,dt*1.5);p.y=H(p.x,p.z)-sink*g.scale.x
+   if(pool)bearFish(g,t,dt,mode,sink>.35&&k<.05)
  }
 }
+// Grizzlies fishing: the zoo's grizzlies are given live trout in their pool, and a bear standing in the water now and
+// then lunges: up on its hind legs, then slams both forepaws down with a big splash and plunges its head under. Some
+// tries come up with a trout flapping in its jaws, which it carries a while before eating. Guesses: how often, the
+// success rate, the timing.
+let splashMat=null
+function bearFish(g,t,dt,mode,wet){const u=g.userData,body=u.body,head=u.head,[fl,fr]=u.legs
+ if(!u.fishT){u.fishT=6+Math.random()*10;u.pn=0;u.held=0
+   splashMat=splashMat||new T.MeshLambertMaterial({color:'#eef6f8',transparent:true,opacity:.6,depthWrite:false})
+   const sp=u.splash=new T.Group();for(let i=0;i<6;i++){const m=new T.Mesh(new T.SphereGeometry(.16,6,4),splashMat);m.userData.v=[(Math.random()-.5)*1.6,1.2+Math.random()*1.2,(Math.random()-.5)*1.6];sp.add(m)}sp.visible=false;g.add(sp)
+   u.fish=limb(head,0,-.08,.4,f=>{B(f,'#aeb9b8',0,0,0,.24,.06,.06,round);B(f,'#c98f8f',0,.005,.01,.18,.03,.065,round);B(f,'#8e9a98',.13,0,0,.06,.05,.02)});u.fish.visible=false}
+ if(u.held>0){u.held-=dt;u.fish.visible=true;u.fish.rotation.y=.35*Math.sin(t*14)*Math.min(1,u.held/2);if(u.held<=0)u.fish.visible=false}
+ const sp=u.splash
+ if(sp.visible){sp.userData.k+=dt;const k=sp.userData.k;sp.children.forEach(m=>{const v=m.userData.v;m.position.set(v[0]*k,.55+v[1]*k-4.9*k*k,1.2+v[2]*k)});if(k>.6)sp.visible=false}
+ if(u.pn>0){u.pn+=dt/1.8;const q=u.pn
+   if(q<.45){const r=Math.sin(q/.45*Math.PI/2);body.rotation.x=-.75*r;fl.rotation.x=1*r;fr.rotation.x=.9*r;head.rotation.x=-.2*r}
+   else if(q<.6){const r=(q-.45)/.15;body.rotation.x=-.75+1.05*r;fl.rotation.x=1-1.4*r;fr.rotation.x=.9-1.3*r;head.rotation.x=-.2+1.1*r
+     if(!u.hit){u.hit=1;sp.visible=true;sp.userData.k=0}}
+   else{body.rotation.x=.3*(1-(q-.6)/.4);head.rotation.x=.9*(1-(q-.6)/.4)}
+   if(q>=1){u.pn=0;u.hit=0;body.rotation.x=0;if(Math.random()<.35)u.held=6+Math.random()*6;u.fishT=8+Math.random()*16}
+   return}
+ if(!wet||mode==='walk'||u.held>0)return
+ u.fishT-=dt;if(u.fishT<=0)u.pn=.001}
 
 // Koala Center: koalas the way they really are, asleep most of the time (they sleep 18-22 hours a day), wedged in a tree
 // fork with the head tucked down and slow breathing. Every so often one wakes: lifts its head and looks about, scratches

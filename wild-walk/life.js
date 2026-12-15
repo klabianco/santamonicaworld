@@ -15,7 +15,7 @@ function dropActors(list){for(const a of list){ACTORS.delete(a);a.g.removeFromPa
 function lifeTick(t,cam){
  const dt=Math.min(.1,t-(lifeClock||t));lifeClock=t
  if(!busesMade&&typeof BUS_ROADS!=='undefined'){busesMade=true;makeBuses()}
- for(const a of ACTORS){const g=a.g,d=Math.hypot(g.position.x-cam.position.x,g.position.z-cam.position.z);g.visible=d<(a.far||120);if(d<120||a.always)a.brain(a,t,dt)}
+ for(const a of ACTORS){const g=a.g,d=Math.hypot(g.position.x-cam.position.x,g.position.z-cam.position.z);g.visible=d<(a.far||120)&&!a.hidden;if(d<120||a.always)a.brain(a,t,dt)}
 }
 function insideBy(x,z,p,m){return inside(x,z,p)&&inside(x+m,z,p)&&inside(x-m,z,p)&&inside(x,z+m,p)&&inside(x,z-m,p)}
 function roamer(g,poly,o={}){
@@ -132,12 +132,14 @@ function swimmer(g,poly,lvl,o={}){
  let goal=null,depth=float,dive=every[0]*Math.random()+4,under=0,splash=0
  g.position.y=lvl+float
  return (a,t,dt)=>{
+   const lure=o.lure&&o.lure.on?o.lure:null
+   if(lure){goal=[lure.x,lure.z];if(Math.hypot(lure.x-g.position.x,lure.z-g.position.z)<1.6&&under<=0){under=2.5;lure.on=false;lure.eaten=true}}
    if(!goal)goal=spot()
    if(goal){const dx=goal[0]-g.position.x,dz=goal[1]-g.position.z
      if(Math.hypot(dx,dz)<1)goal=null
      else{const want=Math.atan2(dx,dz),off=Math.atan2(Math.sin(want-g.rotation.y),Math.cos(want-g.rotation.y))
        g.rotation.y+=Math.max(-.9*dt,Math.min(.9*dt,off))
-       const v=speed*dt*(under>0?1.3:1)*Math.max(.3,Math.cos(off)),nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
+       const v=speed*dt*(under>0?1.3:lure?1.8:1)*Math.max(.3,Math.cos(off)),nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
        if(inside(nx,nz,poly)){g.position.x=nx;g.position.z=nz}else goal=null}}
    dive-=dt
    if(dive<=0&&under<=0){under=3+Math.random()*3;dive=every[0]+Math.random()*(every[1]-every[0])}
@@ -153,7 +155,7 @@ function swimmer(g,poly,lvl,o={}){
    const s=1+splash*2.5+.08*Math.sin(t*3);ring.scale.set(s,s,1);ring.material.opacity=.28+splash*.5
  }
 }
-AREA_HOOKS.push([-341,338,()=>{const [poly,lvl]=data.water[5];actor(()=>polarSwimmer(-342,334,.4),g=>swimmer(g,poly,lvl))}])
+AREA_HOOKS.push([-341,338,()=>{const [poly,lvl]=data.water[5],lure={on:false};actor(()=>polarSwimmer(-342,334,.4),g=>swimmer(g,poly,lvl,{lure}));keeperFeed(poly,lvl,lure)}])
 
 // Cape Fynbos, Africa Rocks: African penguins swimming in the pool (OpenStreetMap water outline). They "fly" fast with
 // beating flippers, glide underwater past the viewing glass, and porpoise: short leaps clean out of the water with a
@@ -699,4 +701,40 @@ function leapingCats(poly,shelf,kind){
      }
    })
  }
+}
+
+// Polar Bear Plunge feeding time: every few minutes a keeper in zoo khakis walks out onto the far rocks (the side away from
+// the visitor paths), tosses fish one at a time out into the pool in a high arc, each landing with a small splash, and the
+// polar bear swims hard to the splash and dives for it; after the last fish the keeper walks back out of sight. Guesses:
+// how often feedings happen (real ones are a few times a day; shortened), the keeper's spot and path, the fish count.
+function keeperFeed(poly,lvl,lure){
+ let best=null,bd=-1;for(const [x,z] of poly){const d=nearest(x,z).d;if(d>bd){bd=d;best=[x,z]}}
+ const c=poly.slice(0,-1).reduce((r,q,_,A)=>[r[0]+q[0]/A.length,r[1]+q[1]/A.length],[0,0]),ox=best[0]-c[0],oz=best[1]-c[1],ol=Math.hypot(ox,oz)||1
+ const stand=[best[0]+ox/ol*1.4,best[1]+oz/ol*1.4],door=[best[0]+ox/ol*9,best[1]+oz/ol*9]
+ const fish=new T.Mesh(new T.SphereGeometry(.12,6,4),new T.MeshLambertMaterial({color:'#b9c3c6'}));fish.scale.set(1,.5,2.4);fish.visible=false
+ const ring=new T.Mesh(new T.RingGeometry(.3,.45,16),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.visible=false
+ actor(()=>{const g=group(scene,...door.slice(0,1),H(...door),door[1]);g.position.set(door[0],H(door[0],door[1]),door[1])
+   B(g,'#c9b48a',0,1.05,0,.38,.55,.24,round);for(const s of [-1,1])L(g,'#6b5a44',[s*.1,.8,0],[s*.1,0,0],.09)
+   B(g,'#e0b48f',0,1.52,0,.2,.22,.2,round);B(g,'#4a5a3a',0,1.66,0,.26,.06,.26,round)
+   g.userData.arm=limb(g,.24,1.28,0,l=>{L(l,'#c9b48a',[0,0,0],[0,-.5,.05],.07);B(l,'#e0b48f',0,-.55,.06,.07,.07,.07,round)})
+   g.userData.legs=[-1,1].map(s=>limb(g,s*.1,.8,0,l=>L(l,'#6b5a44',[0,0,0],[0,-.8,0],.09)));return g},g=>{
+   g.add(fish,ring);const W=(x,y,z,m)=>{m.position.copy(g.worldToLocal(new V(x,y,z)))}
+   let wait=20+Math.random()*30,mode='off',left=0,fishLeft=0,u=0,from=null,to=null,ph=0
+   const arm=g.userData.arm,legs=g.userData.legs
+   const walk=(tx,tz,dt)=>{const p=g.position,dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);g.rotation.y=Math.atan2(dx,dz);if(d<.1)return true
+     const v=Math.min(d,1.2*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=H(p.x,p.z);ph+=v/.7*Math.PI;legs.forEach((l,i)=>l.rotation.x=.4*Math.sin(ph+i*Math.PI));arm.rotation.x=-.3*Math.sin(ph);return false}
+   return (a,t,dt)=>{
+     if(mode==='off'){a.hidden=true;wait-=dt;if(wait<=0){mode='in';a.hidden=false;fishLeft=3+Math.floor(Math.random()*3)}return}
+     if(mode==='in'){if(walk(...stand,dt)){mode='aim';left=2;legs.forEach(l=>l.rotation.x=0);g.rotation.y=Math.atan2(c[0]-stand[0],c[1]-stand[1])}return}
+     if(mode==='aim'){left-=dt;arm.rotation.x=-.5*Math.min(1,(2-left));if(left<=0&&!lure.on){mode='throw';u=0
+         let tx=c[0],tz=c[1];for(let k=0;k<20;k++){const x=c[0]+(Math.random()-.5)*10,z=c[1]+(Math.random()-.5)*10;if(insideBy(x,z,poly,1.5)){tx=x;tz=z;break}}
+         from=[g.position.x,g.position.y+1.6,g.position.z];to=[tx,lvl,tz];fish.visible=true}return}
+     if(mode==='throw'){u=Math.min(1,u+dt/1.1);arm.rotation.x=-.5-2.3*Math.min(1,u*4)+2.6*Math.max(0,u-.25)
+       W(from[0]+(to[0]-from[0])*u,from[1]+(to[1]-from[1])*u+Math.sin(Math.PI*u)*3,from[2]+(to[2]-from[2])*u,fish);fish.rotation.y+=dt*9
+       if(u>=1){fish.visible=false;ring.visible=true;W(to[0],lvl+.03,to[2],ring);ring.userData.k=1;lure.x=to[0];lure.z=to[2];lure.on=true;lure.eaten=false;mode='watch';left=14}return}
+     if(mode==='watch'){left-=dt;arm.rotation.x*=.95;g.rotation.y+=wrapA(Math.atan2(lure.x-g.position.x,lure.z-g.position.z)-g.rotation.y)*Math.min(1,dt*2)
+       if(lure.eaten||left<=0){lure.on=false;fishLeft--;if(fishLeft>0){mode='aim';left=2+Math.random()*3}else mode='out'}}
+     if(ring.visible){ring.userData.k-=dt*.7;const k=Math.max(0,ring.userData.k);ring.material.opacity=k*.6;const r=1+(1-k)*3;ring.scale.set(r,r,1);if(k<=0)ring.visible=false}
+     if(mode==='out'){if(walk(...door,dt)){mode='off';a.hidden=true;wait=180+Math.random()*180}}
+   }})
 }

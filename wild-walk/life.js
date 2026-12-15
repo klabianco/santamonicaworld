@@ -12,9 +12,12 @@ function actor(build,brain){
  const a={g,brain:brain(g),seed:Math.random()*9};ACTORS.add(a);if(tileActors)tileActors.push(a);return a
 }
 function dropActors(list){for(const a of list){ACTORS.delete(a);a.g.removeFromParent();a.g.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}})}}
+let lifeCam=null
 function lifeTick(t,cam){
  const dt=Math.min(.1,t-(lifeClock||t));lifeClock=t
+ lifeCam=cam
  if(!busesMade&&typeof BUS_ROADS!=='undefined'){busesMade=true;makeBuses()}
+ if(!skyMade){skyMade=true;const keep=tileActors;tileActors=null;makeSky();tileActors=keep}
  for(const a of ACTORS){const g=a.g,d=Math.hypot(g.position.x-cam.position.x,g.position.z-cam.position.z);g.visible=d<(a.far||120)&&!a.hidden;if(d<120||a.always)a.brain(a,t,dt)}
 }
 function insideBy(x,z,p,m){return inside(x,z,p)&&inside(x+m,z,p)&&inside(x-m,z,p)&&inside(x,z+m,p)&&inside(x,z-m,p)}
@@ -1334,3 +1337,28 @@ function peafowl(ax,az){
    })}
 }
 for(const [x,z] of [[-36,58],[86,334],[-180,385],[16,456],[92,-170]])AREA_HOOKS.push([x,z,()=>peafowl(x,z)])
+
+// Wild birds over the zoo: every so often a few American crows row across the sky in steady flapping flight, or a pair of
+// western gulls (the zoo is a few miles from the sea) glides over on stiff wings with an occasional flap, passing high
+// above wherever you are. Guesses: heights (18-35 m), speeds (crows ~10 m/s, gulls ~9 m/s), and how often they pass.
+let skyMade=false
+function makeSky(){
+ const bird=(g,gull)=>{const c=gull?'#e8e8e4':'#1a1a1c',w=gull?'#bfc3c6':'#1a1a1c',s=gull?1:.8,b=limb(g,0,0,0,b=>{B(b,c,0,0,0,.12*s,.12*s,.45*s,round);B(b,gull?'#e2b83a':'#1a1a1c',0,0,.28*s,.03,.03,.09)})
+   b.userData.w=[-1,1].map(k=>limb(b,k*.08*s,.03,0,p=>{B(p,w,k*.4*s,0,0,.8*s,.02,.22*s);if(gull)B(p,'#2a2a2a',k*.75*s,0,0,.12*s,.021,.2*s)}))
+   return b}
+ const sky=actor(()=>{const g=group(scene,0,0,0,0);g.userData.b=[0,1,2,3,4].map(()=>bird(g,false)).concat([0,1].map(()=>bird(g,true)));return g},g=>{
+   let wait=15+Math.random()*25,on=false,gull=false,dir=0,k=0,ox=0,oz=0,h=30,n=0
+   const birds=g.userData.b,offs=birds.map((b,i)=>[(Math.random()-.5)*10,(Math.random()-.5)*4,-i*2.5-Math.random()*3])
+   return (a,t,dt)=>{
+     if(!on){a.hidden=true;wait-=dt;if(wait>0||!lifeCam)return
+       gull=Math.random()<.35;n=gull?2:2+Math.floor(Math.random()*3);dir=Math.random()*6.3;const side=(Math.random()-.5)*60
+       ox=lifeCam.position.x-Math.sin(dir)*160+Math.cos(dir)*side;oz=lifeCam.position.z-Math.cos(dir)*160-Math.sin(dir)*side;h=lifeCam.position.y+18+Math.random()*17;k=0;on=true;a.hidden=false
+       birds.forEach((b,i)=>b.visible=gull?i>=5:i<n);return}
+     const v=gull?9:10;k+=v*dt;g.position.set(ox+Math.sin(dir)*k,h,oz+Math.cos(dir)*k);g.rotation.y=dir
+     birds.forEach((b,i)=>{if(!b.visible)return;const o=offs[gull?i-5:i];b.position.set(o[0],o[1]+.3*Math.sin(t*.5+i),o[2])
+       const flap=gull?(Math.sin(t*.4+i)>.6?.5*Math.sin(t*15+i):.06):.55*Math.sin(t*22+i*1.3)
+       b.userData.w[0].rotation.z=flap;b.userData.w[1].rotation.z=-flap;b.rotation.z=gull?.08*Math.sin(t*.3+i):0})
+     if(k>320){on=false;wait=30+Math.random()*60}
+   }
+ });sky.always=true;sky.far=1e9;sky.hidden=true
+}

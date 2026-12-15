@@ -269,7 +269,44 @@ AREA_HOOKS.push([-186,70,()=>{const yard=data.rails[0][1],eo={speed:1.1,leg:1.7,
 const GIRAFFE_YARD=[[-24.1,116.4],[-14.8,120.5],[-3.7,120.5],[5.8,116],[14.8,103.1],[26,97.8],[40.8,106.8],[92.2,74.1],[84.4,56.3],[80.6,57],[57.7,68.2],[31.1,82.5],[15.3,89.9],[-8.2,101.7],[-17.9,106.9],[-19.9,106.6],[-24.1,116.4]]
 function giraffeActor(x,z,a,s){const g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s);giraffeBody(g,x,true);return g}
 AREA_HOOKS.push([46,82,()=>{const o={speed:1.1,leg:2.2,swing:.3,bob:.04,gait:'pace',space:4,pause:[4,12],turn:.8,extra:g=>g.userData.idle(lifeClock)}
- for(const [x,z,a,s] of [[45.6,81.3,2.4,1],[50,83.6,1.5,.86],[62,72,-1,.7]])if(inside(x,z,GIRAFFE_YARD))roam(()=>giraffeActor(x,z,a,s),GIRAFFE_YARD,o)}])
+ const feed=browseFeeder()
+ for(const [x,z,a,s] of [[45.6,81.3,2.4,1],[50,83.6,1.5,.86],[62,72,-1,.7]])if(inside(x,z,GIRAFFE_YARD)){if(feed&&s>.8)actor(()=>giraffeActor(x,z,a,s),g=>browser(g,o,feed,s));else roam(()=>giraffeActor(x,z,a,s),GIRAFFE_YARD,o)}}])
+// Browse time: a tall keeper-hung feeder in the yard, a post with an arm and a bundle of leafy acacia branches hanging
+// high, as the zoo hangs browse for its giraffes. Now and then an adult walks over, stands with its head raised into the
+// leaves and curls its long dark tongue out around the twigs again and again, chewing between, then wanders off. One
+// giraffe at a time. Guesses: where the feeder stands, its height (about 4.5 m), how often they come and how long they stay.
+function browseFeeder(){
+ const at=[[44,92],[36,96],[60,80],[52,86]].find(([x,z])=>insideBy(x,z,GIRAFFE_YARD,6)&&insideBy(x+1.5,z,GIRAFFE_YARD,6))
+ if(!at)return null
+ const [x,z]=at,y=H(x,z)
+ L(scene,'#6b5236',[x,y,z],[x,y+6,z],.14);L(scene,'#6b5236',[x,y+5.8,z],[x+1.6,y+5.8,z],.08);L(scene,'#8a8a86',[x+1.5,y+5.8,z],[x+1.5,y+5.1,z],.02)
+ for(let k=0;k<9;k++){const a=k*.7,r=.15+.25*(k%3);B(scene,pick(['#4f7a36','#5e8a3c','#6b9442']),x+1.5+Math.cos(a)*r,y+4.3+(k%4)*.22,z+Math.sin(a)*r,.4,.5,.4,round)}
+ L(scene,'#5a4430',[x+1.5,y+5.1,z],[x+1.5,y+4.1,z],.05)
+ return {x:x+1.5,z,y:y+4.6,busy:null}
+}
+let tongueMat=null
+function browser(g,o,feed,s){
+ const head=g.userData.head,legs=g.userData.legs
+ tongueMat=tongueMat||new T.MeshLambertMaterial({color:'#3a2a3e'})
+ const tongue=new T.Mesh(new T.BoxGeometry(.06,.025,.45),tongueMat);tongue.geometry.translate(0,0,.225);tongue.position.set(0,-.16,.66);tongue.scale.z=.01;tongue.visible=false;head.add(tongue)
+ let want=false,mode='roam',left=30+Math.random()*60,dir=Math.random()*6.3
+ const stand=()=>[feed.x-Math.sin(dir)*2*s,feed.z-Math.cos(dir)*2*s]
+ const ground=roamer(g,GIRAFFE_YARD,{...o,spot:()=>{if(want){for(let k=0;k<8;k++){const q=stand();if(insideBy(q[0],q[1],GIRAFFE_YARD,1.5))return q;dir+=.8}want=false;feed.busy=null}
+   for(let i=0;i<40;i++){const x=-24+Math.random()*116,z=56+Math.random()*65;if(insideBy(x,z,GIRAFFE_YARD,1))return [x,z]}return null}})
+ return (a,t,dt)=>{
+   left-=dt
+   if(mode==='roam'){ground(a,t,dt)
+     if(!want&&left<=0){if(!feed.busy){feed.busy=g;want=true;left=60}else left=20}
+     if(want){const q=stand();if(Math.hypot(q[0]-g.position.x,q[1]-g.position.z)<1.3){mode='browse';left=20+Math.random()*25}else if(left<=0){want=false;feed.busy=null;left=40}}
+     return}
+   legs.forEach(l=>l.rotation.x*=.9)
+   const off=wrapA(Math.atan2(feed.x-g.position.x,feed.z-g.position.z)-g.rotation.y);g.rotation.y+=Math.max(-.5*dt,Math.min(.5*dt,off))
+   const c=(t+a.seed)%3,lick=c<1.1?Math.sin(Math.PI*c/1.1):0
+   head.rotation.x+=((-.35+.08*Math.sin(t*5)*(c>1.1))-head.rotation.x)*Math.min(1,dt*2);head.rotation.y*=.95
+   tongue.visible=lick>.02;tongue.scale.z=Math.max(.01,lick);tongue.rotation.x=-.5*lick
+   if(left<=0){mode='roam';want=false;feed.busy=null;tongue.visible=false;left=60+Math.random()*90}
+ }
+}
 
 // Flamingos: Caribbean flamingos wading in Flamingo Lagoon by the entrance (OpenStreetMap water "Flamingo Lagoon") and
 // in Urban Jungle's flamingo habitat (way 1481448818). They step slowly through the shallows, feed with the head down

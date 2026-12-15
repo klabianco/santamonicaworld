@@ -336,7 +336,7 @@ function giraffeBody(g,offset,walk){
    B(h,'#f7edd7',s*.252,.14,.241,.012)
    B(h,'#492f22',s*.112,-.084,.692,.034,.023,.031)
  }
- bake(h)
+ bake(h);g.userData.head=h
  ;(walk?(f=>g.userData.idle=f):(f=>moving.push(f)))(t=>{
    const q=t+offset
    h.rotation.x=.175+.127*S(q*.84)+.036*S(q*2.16)

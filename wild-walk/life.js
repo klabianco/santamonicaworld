@@ -20,6 +20,7 @@ function lifeTick(t,cam){
  if(!visitorsMade&&segments.length){visitorsMade=true;const keep=tileActors;tileActors=null;makeVisitors();tileActors=keep}
  if(!hummersMade&&segments.length){hummersMade=true;const keep=tileActors;tileActors=null;makeHummers();tileActors=keep}
  if(!fliesMade&&segments.length){fliesMade=true;const keep=tileActors;tileActors=null;makeFlies();tileActors=keep}
+ if(!lizardsMade&&segments.length){lizardsMade=true;const keep=tileActors;tileActors=null;makeLizards();tileActors=keep}
  if(!skyMade){skyMade=true;const keep=tileActors;tileActors=null;makeSky();tileActors=keep}
  for(const a of ACTORS){const g=a.g,d=Math.hypot(g.position.x-cam.position.x,g.position.z-cam.position.z);g.visible=d<(a.far||120)&&!a.hidden;if(d<120||a.always)a.brain(a,t,dt)}
 }
@@ -1622,6 +1623,29 @@ function makeFlies(){for(let k=0;k<5;k++){const a=actor(()=>butterflyModel(['mon
      g.rotation.y=head
      if(d<.4){land=3+Math.random()*7;p.y=gy+.35}}})
    a.always=true;a.far=30}}
+// Western fence lizards, the little blue-bellied lizards found all over San Diego: a few bask on the ground beside the
+// paths near you, belly flat, now and then doing their famous push-up display (the front legs straighten and bend,
+// bobbing the body two or three times), turning the head in jerks, and dashing off in a quick, wriggling sprint of a
+// metre or two (about 2.5 m/s) before freezing again. Guesses: how many, timing; real lizards are about 18 cm, shown
+// about 1.5x.
+let lizardsMade=false
+function lizardModel(){const g=group(scene),b=limb(g,0,0,0,q=>{q.scale.setScalar(1.5)
+   B(q,'#6d6152',0,.02,0,.022,.016,.055,round);B(q,'#3c4f6b',0,.012,0,.018,.008,.045,round);B(q,'#6d6152',0,.026,.06,.016,.013,.024,round)
+   L(q,'#5c5245',[0,.018,-.05],[0,.008,-.13],.008,cone)})
+ g.userData.legs=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([sx,sz])=>limb(b,sx*.022,.02,sz*.03,l=>L(l,'#5c5245',[0,0,0],[sx*.025,-.02,sz*.005],.006)))
+ g.userData.b=b;return g}
+function makeLizards(){for(let k=0;k<4;k++){const a=actor(lizardModel,g=>{let wait=0,dash=0,push=0,goal=null
+   const spot=c=>{for(let i=0;i<30;i++){const x=c.x+(Math.random()-.5)*24,z=c.z+(Math.random()-.5)*24,n=nearest(x,z);if(n.d>1.4&&n.d<3)return [x,z]}return null}
+   return (A,t,dt)=>{const c=lifeCam.position,p=g.position,u=g.userData
+     if(!goal||Math.hypot(p.x-c.x,p.z-c.z)>30){const s=spot(c);if(!s)return;p.set(s[0],H(s[0],s[1]),s[1]);g.rotation.y=Math.random()*6.3;goal=s;wait=3+Math.random()*8;return}
+     u.b.position.y=0;u.b.rotation.x=0
+     if(push>0){push-=dt;const k=Math.max(0,Math.sin((2.4-push)*Math.PI*1.6));u.b.position.y=.02*k;u.b.rotation.x=-.25*k;return}
+     if(dash>0){dash-=dt;const v=2.5;p.x+=Math.sin(g.rotation.y)*v*dt;p.z+=Math.cos(g.rotation.y)*v*dt;p.y=H(p.x,p.z);g.rotation.y+=Math.sin(t*40)*.03
+       u.legs.forEach((l,i)=>l.rotation.y=.8*Math.sin(t*40+(i===0||i===3?0:Math.PI)));if(dash<=0)for(const l of u.legs)l.rotation.y=0;return}
+     wait-=dt;if(wait>0){if(Math.random()<dt*.4)g.rotation.y+=(Math.random()-.5)*.6;return}
+     const r=Math.random();if(r<.45){push=2.4}else if(r<.8){g.rotation.y+=(Math.random()-.5)*2.5;if(nearest(p.x+Math.sin(g.rotation.y)*1.5,p.z+Math.cos(g.rotation.y)*1.5).d<1.2)g.rotation.y+=Math.PI;dash=.3+Math.random()*.5}
+     wait=3+Math.random()*10}})
+   a.always=true;a.far=20}}
 let skyMade=false
 function makeSky(){
  const bird=(g,gull)=>{const c=gull?'#e8e8e4':'#1a1a1c',w=gull?'#bfc3c6':'#1a1a1c',s=gull?1:.8,b=limb(g,0,0,0,b=>{B(b,c,0,0,0,.12*s,.12*s,.45*s,round);B(b,gull?'#e2b83a':'#1a1a1c',0,0,.28*s,.03,.03,.09)})

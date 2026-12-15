@@ -754,6 +754,8 @@ function catActor(x,z,a,kind,s){
 // Cats stretch on getting up: about half the times a resting big cat rises, it first does the long bow, forelegs reaching
 // out in front, chest low and rump up, often with a wide yawn, then walks off. Guesses: how often and the timing.
 const catRise=(g,mode)=>mode==='look'&&Math.random()<.5?2.8:0
+// Resting big cats groom: now and then a lying cat lifts one forepaw to its mouth and licks it with quick strokes of
+// the head for several seconds, as cats do. Guesses: how often (about every 35 s of lying) and how long.
 function catLife(){
  let lie=0,yawn=0,nextYawn=40+Math.random()*120
  return (g,t,dt,mode,a)=>{
@@ -769,8 +771,12 @@ function catLife(){
    else{tail.rotation.y=.15*Math.sin(t*1.1+a.seed);tail.rotation.x=0}
    a.chx=(a.chx||0)+((mode==='walk'?.25:-.1)-(a.chx||0))*Math.min(1,dt*2);head.rotation.x=a.chx
    nextYawn-=dt
-   if(lie>.9&&nextYawn<=0&&yawn<=0){yawn=3;nextYawn=90+Math.random()*180}
+   if(lie>.9&&nextYawn<=0&&yawn<=0&&!(a.gr>0)){yawn=3;nextYawn=90+Math.random()*180}
    if(yawn>0){yawn-=dt;const k=Math.sin(Math.PI*(3-yawn)/3);head.rotation.x=-.6*k;jaw.rotation.x=.9*k}else jaw.rotation.x*=.9
+   if(lie>.9&&yawn<=0&&!(a.gr>0)&&Math.random()<dt/35)a.gr=7
+   if(a.gr>0&&mode!=='walk'){a.gr-=dt;const k=Math.max(0,Math.min(1,(7-a.gr)/.8,a.gr/.8)),lk=Math.max(0,Math.sin(t*9))
+     legs[1].rotation.x=-1.45-.6*k;head.rotation.x=a.chx*(1-k)+(.35+.12*lk)*k;head.rotation.y=head.rotation.y*(1-k)+.3*k;jaw.rotation.x=.15*k*lk}
+   else a.gr=0
  }
 }
 function edgeSpots(poly,m){

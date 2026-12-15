@@ -1152,8 +1152,8 @@ function outbackYards(){
  catYard(densePoly(WOMBAT_YARD));catYard(densePoly(DEVIL_YARD))
  for(const [lx,lz,la] of [[186,6,.4],[180,-10,1.2]]){const y=H(lx,lz);const m=L(scene,'#6b5240',[lx-Math.sin(la)*1.2,y+.3,lz-Math.cos(la)*1.2],[lx+Math.sin(la)*1.2,y+.3,lz+Math.cos(la)*1.2],.32)}
  for(const [mx,mz] of [[184.5,10],[188,-9]])B(scene,'#8a6a48',mx,H(mx,mz)+.1,mz,1.4,.55,1.1,round)
- for(const [x,z,a] of [[189.3,4.5,1.3],[188.6,9,2]])if(inside(x,z,WOMBAT_YARD))roam(()=>wombatActor(x,z,a),WOMBAT_YARD,{speed:.45,stride:.5,swing:.6,bob:.02,graze:.5,pause:[3,10]})
- for(const [x,z,a] of [[178,-8.2,.2],[185,-8.6,-.4]])if(inside(x,z,DEVIL_YARD))roam(()=>devilActor(x,z,a),DEVIL_YARD,{speed:1.1,stride:.5,swing:.7,bob:.03,graze:.4,pause:[1,5],turn:3})
+ for(const [x,z,a] of [[189.3,4.5,1.3],[188.6,9,2]])if(inside(x,z,WOMBAT_YARD))roam(()=>wombatActor(x,z,a),WOMBAT_YARD,{speed:.45,leg:.2,swing:.5,space:1,bob:.02,graze:.5,pause:[3,10]})
+ for(const [x,z,a] of [[178,-8.2,.2],[185,-8.6,-.4]])if(inside(x,z,DEVIL_YARD))roam(()=>devilActor(x,z,a),DEVIL_YARD,{speed:1,leg:.16,swing:.6,space:.8,bob:.03,graze:.4,pause:[1,5],turn:3})
 }
 AREA_HOOKS.push([182,0,outbackYards])
 
@@ -1182,8 +1182,8 @@ function dromedary(x,z,a){
 function sandCover(p,n,cols){const xs=p.map(q=>q[0]),zs=p.map(q=>q[1])
  for(let i=0;i<n;i++){const x=Math.min(...xs)+R()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+R()*(Math.max(...zs)-Math.min(...zs));if(!inside(x,z,p))continue
    B(scene,pick(cols),x,H(x,z)+.03,z,1+R()*1.6,.05,.8+R()*1.2,round)}}
-AREA_HOOKS.push([-212,-36,()=>{catYard(densePoly(SECRETARY_YARD));sandCover(SECRETARY_YARD,12,['#cbb48a','#bfa678']);for(const [x,z,a] of [[-211,-37,.3],[-212.5,-31,2.6]])if(inside(x,z,SECRETARY_YARD))roam(()=>secretaryActor(x,z,a),SECRETARY_YARD,{speed:.8,stride:1.1,swing:.6,stomp:true,pause:[1,4]})}])
-AREA_HOOKS.push([-100,-141,()=>{catYard(densePoly(CAMEL_YARD));sandCover(CAMEL_YARD,40,['#d1b88b','#c4a979','#cdb27f']);for(const [x,z,a] of [[-100,-140,1.2],[-110,-142,-.6]])if(inside(x,z,CAMEL_YARD))roam(()=>camelActor(x,z,a),CAMEL_YARD,{speed:.7,stride:2.4,swing:.38,graze:1.1,pause:[3,9]})}])
+AREA_HOOKS.push([-212,-36,()=>{catYard(densePoly(SECRETARY_YARD));sandCover(SECRETARY_YARD,12,['#cbb48a','#bfa678']);for(const [x,z,a] of [[-211,-37,.3],[-212.5,-31,2.6]])if(inside(x,z,SECRETARY_YARD))roam(()=>secretaryActor(x,z,a),SECRETARY_YARD,{speed:.7,leg:.64,swing:.35,space:1,stomp:true,pause:[1,4]})}])
+AREA_HOOKS.push([-100,-141,()=>{catYard(densePoly(CAMEL_YARD));sandCover(CAMEL_YARD,40,['#d1b88b','#c4a979','#cdb27f']);for(const [x,z,a] of [[-100,-140,1.2],[-110,-142,-.6]])if(inside(x,z,CAMEL_YARD))roam(()=>camelActor(x,z,a),CAMEL_YARD,{speed:1,leg:1.3,swing:.38,space:3,graze:1.1,pause:[3,9]})}])
 
 // Reptile Walk: the gharial and Galapagos tortoise habitats, outlined from OpenStreetMap (ways 1300720661 "Gharial"
 // and 1300721923 "Tortoise"). The gharial yard gets a pool filling its middle and a sandy bank, with two long-snouted
@@ -1211,7 +1211,7 @@ AREA_HOOKS.push([3,456,()=>{catYard(densePoly(GHARIAL_YARD))
  sandCover(GHARIAL_YARD,10,['#c9b48c','#bba67c'])
  gharial(10.6,H(10.6,448.5),448.5,-.2);gharial(6.5,w-.08,457,2.6)}])
 AREA_HOOKS.push([62,452,()=>{catYard(densePoly(TORTOISE_YARD));sandCover(TORTOISE_YARD,30,['#b9a27a','#a8946c','#c1ab82'])
- for(const [x,z,a] of [[55,455,.5],[66,451,-1],[74,447,2.4],[48,461,1.3]])if(inside(x,z,TORTOISE_YARD))roam(()=>tortoiseActor(x,z,a),TORTOISE_YARD,{speed:.12,stride:.5,swing:.3,bob:.01,graze:.5,pause:[6,20],turn:.4})}])
+ for(const [x,z,a] of [[55,455,.5],[66,451,-1],[74,447,2.4],[48,461,1.3]])if(inside(x,z,TORTOISE_YARD))roam(()=>tortoiseActor(x,z,a),TORTOISE_YARD,{speed:.12,leg:.32,swing:.3,space:2,bob:.01,graze:.5,pause:[6,20],turn:.4})}])
 
 // Mountain lions, peccaries and Visayan warty pigs, outlined from OpenStreetMap (ways 529837548 and 1074916538
 // "Mountain Lion(s)", 1481677964 "Peccary", 1481677965 "Visayan Warty Pig"). The cougars reuse the plain tawny big cat;
@@ -1232,8 +1232,8 @@ AREA_HOOKS.push([-268,241,()=>{for(const p of COUGAR_YARDS)catYard(densePoly(p))
  bigCat(-269,H(-269,242.8),242.8,-2.6,'female',true);bigCat(-276,H(-276,244.5),244.5,1.4,'female',false)}])
 AREA_HOOKS.push([-294,296,()=>{catYard(densePoly(PECCARY_YARD));catYard(densePoly(WARTY_YARD))
  sandCover(PECCARY_YARD,12,['#9c8462','#8f7a5a']);sandCover(WARTY_YARD,10,['#8f7a5a','#7f6c50'])
- for(const [x,z,a] of [[-299,288,1.4],[-297,293,-2],[-301,283,.4]])if(inside(x,z,PECCARY_YARD))roam(()=>pigActor(x,z,a,'#6f675c','#d8cdb8',false),PECCARY_YARD,{speed:.6,stride:.6,swing:.6,graze:.7,pause:[2,6],turn:2.5})
- for(const [x,z,a] of [[-297,306,1.6],[-295,301,-.8]])if(inside(x,z,WARTY_YARD))roam(()=>pigActor(x,z,a,'#2e2a27','#d8cdb8',true),WARTY_YARD,{speed:.6,stride:.6,swing:.6,graze:.7,pause:[2,6],turn:2.5})}])
+ for(const [x,z,a] of [[-299,288,1.4],[-297,293,-2],[-301,283,.4]])if(inside(x,z,PECCARY_YARD))roam(()=>pigActor(x,z,a,'#6f675c','#d8cdb8',false),PECCARY_YARD,{speed:.6,leg:.32,swing:.55,space:1,graze:.7,pause:[2,6],turn:2.5})
+ for(const [x,z,a] of [[-297,306,1.6],[-295,301,-.8]])if(inside(x,z,WARTY_YARD))roam(()=>pigActor(x,z,a,'#2e2a27','#d8cdb8',true),WARTY_YARD,{speed:.6,leg:.32,swing:.55,space:1,graze:.7,pause:[2,6],turn:2.5})}])
 
 // Africa Rocks: the gelada and Nubian ibex hillside, outlined from OpenStreetMap (way 1127396131 "Gelada and Ibex").
 // It gets the zoo's yard edge, grey rock outcrops on the slope, four Nubian ibex (sandy brown, long backswept ridged
@@ -1251,7 +1251,7 @@ AREA_HOOKS.push([20,-30,()=>{catYard(densePoly(GELADA_IBEX_YARD))
  const rock=['#9a958b','#8a857a','#aaa498'],tops=[]
  for(const [x,z,s] of [[20,-35,3.2],[12,-30,2.6],[30,-25,2.8],[24,-20,2],[8,-40,2.4],[34,-34,2.2]]){const y=H(x,z);B(scene,rock[tops.length%3],x,y+s*.3,z,s,s*.6,s*.85,round);tops.push([x,y+s*.6,z])}
  tops.slice(0,2).forEach(([x,y,z],i)=>ibex(x,y,z,i*1.7,i%2===0))
- for(const [x,z,a,m] of [[5,-25,-.8,true],[9,-23.8,2.4,false]])if(inside(x,z,GELADA_IBEX_YARD))roam(()=>ibexActor(x,z,a,m),GELADA_IBEX_YARD,{speed:.6,stride:1,swing:.5,graze:.9,pause:[2,8]})
+ for(const [x,z,a,m] of [[5,-25,-.8,true],[9,-23.8,2.4,false]])if(inside(x,z,GELADA_IBEX_YARD))roam(()=>ibexActor(x,z,a,m),GELADA_IBEX_YARD,{speed:.8,leg:.6,swing:.45,space:1.2,graze:.9,pause:[2,8]})
  for(const [x,z,a] of [[15,-24,.4],[26,-30,2],[18,-41,-1],[9,-34,1.2]])if(inside(x,z,GELADA_IBEX_YARD))baboon(x,H(x,z),z,a,'gelada')}])
 
 // Elephant Odyssey's California condor aviary, outlined from OpenStreetMap (way 1481685602 "California Condor"), built

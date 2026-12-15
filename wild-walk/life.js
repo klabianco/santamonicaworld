@@ -18,29 +18,38 @@ function lifeTick(t,cam){
 }
 function insideBy(x,z,p,m){return inside(x,z,p)&&inside(x+m,z,p)&&inside(x-m,z,p)&&inside(x,z+m,p)&&inside(x,z-m,p)}
 function roamer(g,poly,o={}){
- const {speed=.6,pause=[2,7],stride=1.4,swing=.45,bob=.03,graze=0,stomp=false,turn=1.6}=o,legs=g.userData.legs||[],head=g.userData.head
+ const {speed=.6,pause=[2,7],swing=.45,bob=.03,graze=0,stomp=false,turn=1.6}=o,legs=g.userData.legs||[],head=g.userData.head
+ const stride=o.leg?4*o.leg*g.scale.x*Math.sin(swing):o.stride||1.4,space=o.space||2*g.scale.x
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
  const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,1))return [x,z]}return null}
- let goal=null,wait=Math.random()*5,mode='look',phase=0,hx=0,hy=0
+ let goal=null,wait=Math.random()*5,mode='look',phase=0,hx=0,hy=0,cur=0
  const gy=o.ground||H,lift=o.ground?0:g.position.y-H(g.position.x,g.position.z)
+ const blocked=a=>{const p=g.position,fx=Math.sin(g.rotation.y),fz=Math.cos(g.rotation.y)
+   for(const b of ACTORS){if(b===a||!b.g.visible)continue;const dx=b.g.position.x-p.x,dz=b.g.position.z-p.z,d=Math.hypot(dx,dz);if(d<space&&d>.01&&(dx*fx+dz*fz)/d>.5)return true}return false}
+ const stop=()=>{goal=null;wait=pause[0]+Math.random()*(pause[1]-pause[0]);const r=Math.random();mode=stomp&&r<.4?'stomp':graze&&r<.6?'graze':'look'}
  return (a,t,dt)=>{
    const e=Math.min(1,dt*3)
    if(wait>0){
-     wait-=dt;for(const l of legs)l.rotation.x*=1-e
+     wait-=dt;cur=0;for(const l of legs)l.rotation.x*=1-Math.min(1,dt*5)
      if(stomp&&mode==='stomp'&&legs[0])legs[0].rotation.x=-.9*Math.max(0,Math.sin(t*5))
      hx=mode==='graze'?graze:0;hy=mode==='look'?.7*Math.sin(t*.45+a.seed):0
    }else{
      if(!goal)goal=spot()
      if(!goal){wait=4;return}
-     const dx=goal[0]-g.position.x,dz=goal[1]-g.position.z
-     if(Math.hypot(dx,dz)<.4){goal=null;wait=pause[0]+Math.random()*(pause[1]-pause[0]);const r=Math.random();mode=stomp&&r<.4?'stomp':graze&&r<.6?'graze':'look';return}
+     const dx=goal[0]-g.position.x,dz=goal[1]-g.position.z,dist=Math.hypot(dx,dz)
+     if(dist<.4){stop();return}
      const want=Math.atan2(dx,dz),off=Math.atan2(Math.sin(want-g.rotation.y),Math.cos(want-g.rotation.y))
-     g.rotation.y+=Math.max(-turn*dt,Math.min(turn*dt,off))
-     const v=speed*dt*Math.max(.15,Math.cos(off)),nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
+     const rot=Math.max(-turn*dt,Math.min(turn*dt,off));g.rotation.y+=rot
+     const target=speed*Math.max(0,Math.cos(off))*Math.min(1,dist/(1.5*g.scale.x)+.25)
+     cur+=(target-cur)*Math.min(1,dt*(target>cur?1.2:3))
+     if(blocked(a)){goal=null;wait=1+Math.random()*2;mode='look';return}
+     const v=cur*dt,nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
      if(!inside(nx,nz,poly)){goal=null;return}
-     phase+=v/stride*Math.PI*2;g.position.x=nx;g.position.z=nz;g.position.y=gy(nx,nz)+lift+bob*Math.abs(Math.sin(phase))
-     legs.forEach((l,i)=>l.rotation.x=swing*Math.sin(phase+(legs.length===2||o.gait==='pace'?(i%2)*Math.PI:(i===0||i===3)?0:Math.PI)))
-     hx=.07*Math.sin(phase*2);hy=0
+     phase+=(v+Math.abs(rot)*.25*stride)/stride*Math.PI*2
+     g.position.x=nx;g.position.z=nz;g.position.y=gy(nx,nz)+lift+bob*Math.min(1,cur/speed)*Math.abs(Math.sin(phase))
+     const amp=swing*Math.min(1,.35+cur/speed)
+     legs.forEach((l,i)=>l.rotation.x=amp*Math.sin(phase+(legs.length===2||o.gait==='pace'?(i%2)*Math.PI:(i===0||i===3)?0:Math.PI)))
+     hx=.07*Math.min(1,cur/speed)*Math.sin(phase*2);hy=0
    }
    if(head){head.rotation.x+=(hx-head.rotation.x)*e;head.rotation.y+=(hy-head.rotation.y)*e}
    if(o.extra)o.extra(g,t,dt,wait>0?mode:'walk',a)
@@ -116,7 +125,7 @@ function polarSwimmer(x,z,a){
  return g
 }
 function swimmer(g,poly,lvl,o={}){
- const {speed=.9,float=-.18,deep=-1.7,every=[12,24]}=o,legs=g.userData.legs,head=g.userData.head,ring=g.userData.ring
+ const {speed=.9,float=-.18,deep=-1.7,every=[20,40]}=o,legs=g.userData.legs,head=g.userData.head,ring=g.userData.ring
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
  const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,1.3))return [x,z]}return null}
  let goal=null,depth=float,dive=every[0]*Math.random()+4,under=0,splash=0
@@ -173,9 +182,9 @@ function porpoiser(g,poly,lvl){
        const v=speed*dt,nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
        if(inside(nx,nz,poly)){g.position.x=nx;g.position.z=nz}else goal=null}}
    left-=dt
-   if(mode!=='leap'&&left<=0){const r=Math.random();if(r<.35){mode='leap';leap=0;splash=1;splashAt=[g.position.x,g.position.z]}else{mode=r<.7?'under':'surface';left=2+Math.random()*4}}
+   if(mode!=='leap'&&left<=0){const r=Math.random();if(r<.12){mode='leap';leap=0;splash=1;splashAt=[g.position.x,g.position.z]}else{mode=r<.7?'under':'surface';left=2+Math.random()*4}}
    if(mode==='leap'){leap+=dt/.55;const s=Math.min(1,leap);depth=.55*Math.sin(Math.PI*s)-.06;g.rotation.x=-1.1*Math.cos(Math.PI*s)
-     if(leap>=1){splash=1;leap=0;mode=Math.random()<.5?'leap':'under';left=1+Math.random()*3;if(mode==='leap')left=0}}
+     if(leap>=1){splash=1;leap=0;mode=Math.random()<.25?'leap':'under';left=1+Math.random()*3;if(mode==='leap')left=0}}
    else{depth+=((mode==='under'?-.7:-.06)-depth)*Math.min(1,dt*3);g.rotation.x*=1-Math.min(1,dt*4)}
    g.position.y=lvl+depth
    const beat=mode==='surface'?4:9;flips.forEach((f,i)=>f.rotation.z=(i?1:-1)*.6*Math.sin(t*beat+a.seed))
@@ -228,17 +237,17 @@ function follower(g,mom,o={}){
    if(o.extra)o.extra(g,t,dt,moving?'walk':'look',a)
  }
 }
-AREA_HOOKS.push([-186,70,()=>{const yard=data.rails[0][1],eo={speed:.9,stride:2.6,swing:.32,bob:.05,graze:.15,pause:[5,14],turn:.7,extra:elephantLife}
+AREA_HOOKS.push([-186,70,()=>{const yard=data.rails[0][1],eo={speed:1.1,leg:1.7,swing:.3,bob:.05,graze:.15,space:5,pause:[5,14],turn:.7,extra:elephantLife}
  const mom=roam(()=>elephantActor(-186,70,2.2,1),yard,eo)
  roam(()=>elephantActor(-178,82,-.8,1.05),yard,eo)
- actor(()=>elephantActor(-184,69,2.2,.5),g=>follower(g,mom.g,{extra:elephantLife}))}])
+ actor(()=>elephantActor(-184,69,2.2,.5),g=>follower(g,mom.g,{stride:1.3,speed:1.3,extra:elephantLife}))}])
 
 // Urban Jungle: giraffes walking their yard (OpenStreetMap way 1481448819 "Giraffe"), using the zoo's spotted giraffe
 // with its legs on hip joints. Giraffes pace: both legs on one side swing together, the long neck and head bobbing as
 // they go, then they stand, chew and look about. Guesses: the number of giraffes, speed and stride.
 const GIRAFFE_YARD=[[-24.1,116.4],[-14.8,120.5],[-3.7,120.5],[5.8,116],[14.8,103.1],[26,97.8],[40.8,106.8],[92.2,74.1],[84.4,56.3],[80.6,57],[57.7,68.2],[31.1,82.5],[15.3,89.9],[-8.2,101.7],[-17.9,106.9],[-19.9,106.6],[-24.1,116.4]]
 function giraffeActor(x,z,a,s){const g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s);giraffeBody(g,x,true);return g}
-AREA_HOOKS.push([46,82,()=>{const o={speed:.9,stride:3.6,swing:.32,bob:.04,gait:'pace',pause:[4,12],turn:.8,extra:g=>g.userData.idle(lifeClock)}
+AREA_HOOKS.push([46,82,()=>{const o={speed:1.1,leg:2.2,swing:.3,bob:.04,gait:'pace',space:4,pause:[4,12],turn:.8,extra:g=>g.userData.idle(lifeClock)}
  for(const [x,z,a,s] of [[45.6,81.3,2.4,1],[50,83.6,1.5,.86],[62,72,-1,.7]])if(inside(x,z,GIRAFFE_YARD))roam(()=>giraffeActor(x,z,a,s),GIRAFFE_YARD,o)}])
 
 // Flamingos: Caribbean flamingos wading in Flamingo Lagoon by the entrance (OpenStreetMap water "Flamingo Lagoon") and
@@ -258,12 +267,12 @@ function flamingoActor(x,y,z,a){
 function flamingoLife(g,t,dt,mode,a){
  const legs=g.userData.legs,neck=g.userData.head,e=Math.min(1,dt*3)
  if(mode==='look'){legs[1].rotation.x+=(2.1-legs[1].rotation.x)*e;neck.rotation.x+=(-.15-neck.rotation.x)*e}
- if(Math.sin(t*.09)>.93){neck.rotation.x+=(-.35-neck.rotation.x)*e;neck.rotation.y=.9*Math.sin(t*5+a.seed*.3)}
+ if(Math.sin(t*.05)>.96){neck.rotation.x+=(-.35-neck.rotation.x)*e;neck.rotation.y=.9*Math.sin(t*5+a.seed*.3)}
 }
 function flock(poly,n,ground,cx,cz){
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1])
  for(let i=0,k=0;i<60&&k<n;i++){const x=Math.min(...xs)+R()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+R()*(Math.max(...zs)-Math.min(...zs));if(!insideBy(x,z,poly,1.2))continue;k++
-   roam(()=>flamingoActor(x,ground(x,z),z,R()*6.3),poly,{speed:.35,stride:.7,swing:.5,bob:.01,graze:2.5,pause:[3,12],turn:1.2,ground,extra:flamingoLife})}
+   roam(()=>flamingoActor(x,ground(x,z),z,R()*6.3),poly,{speed:.4,leg:.96,swing:.3,bob:.01,graze:2.5,space:.8,pause:[3,12],turn:1.2,ground,extra:flamingoLife})}
 }
 AREA_HOOKS.push([104,268,()=>{const lvl=data.water[4][1];flock(FLAMINGO_LAGOON,10,(x,z)=>Math.max(H(x,z),lvl-.38))}])
 AREA_HOOKS.push([-30,104,()=>flock(FLAMINGO_YARD,8,H)])

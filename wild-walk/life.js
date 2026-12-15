@@ -886,9 +886,20 @@ function bearLife(pool){
    else if(mode==='graze'){head.rotation.x=.55+.1*Math.sin(t*5);fl.rotation.x=-.5*Math.max(0,Math.sin(t*3.2))}
    const inPool=pool&&Math.hypot(p.x-pool[0],(p.z-pool[1])/.7)<3.8?1:0
    sink+=(inPool*.55-sink)*Math.min(1,dt*1.5);const f=sink/.55;p.y=pool?(1-f)*H(p.x,p.z)+f*(H(pool[0],pool[1])+.08-.55*g.scale.x):H(p.x,p.z)
-   if(pool)bearFish(g,t,dt,mode,sink>.35&&k<.05)
+   if(pool){bearFish(g,t,dt,mode,sink>.35&&k<.05);bearShake(g,t,dt,mode,sink)}
  }
 }
+// A grizzly that has been standing in the pool shakes itself dry like a wet dog at its next stop on land: a quick
+// rippling twist from head to rump for a second or two with spray flying off its coat. Guesses: the timing (about 4
+// twists a second), that it waits until it stops.
+function bearShake(g,t,dt,mode,sink){const u=g.userData,b=u.body,h=u.head
+ if(sink>.4)u.soak=1;else if(u.soak&&sink<.05&&mode!=='walk'&&!u.shk){u.soak=0;u.shk=1.8
+   if(!u.spray){const sp=u.spray=new T.Group();for(let i=0;i<10;i++){const m=new T.Mesh(new T.SphereGeometry(.07,5,3),splashMat);const an=i/10*6.3;m.userData.v=[Math.cos(an)*1.8,.6+Math.random()*.8,Math.sin(an)*1.4];sp.add(m)}g.add(sp)}u.spray.visible=true}
+ if(!u.shk)return
+ u.shk=Math.max(0,u.shk-dt);const k=u.shk,env=Math.min(1,(1.8-k)/.25,k/.3),w=Math.sin(t*25)
+ b.rotation.z=.32*env*w;h.rotation.z=-.5*env*w;h.rotation.y=.3*env*Math.sin(t*25+1)
+ const q=((1.8-k)%.45)/.45;u.spray.children.forEach(m=>{const v=m.userData.v;m.position.set(v[0]*q,.9+v[1]*q-2.5*q*q,v[2]*q)})
+ if(!k){b.rotation.z=h.rotation.z=0;u.spray.visible=false}}
 // Grizzlies fishing: the zoo's grizzlies are given live trout in their pool, and a bear standing in the water now and
 // then lunges: up on its hind legs, then slams both forepaws down with a big splash and plunges its head under. Some
 // tries come up with a trout flapping in its jaws, which it carries a while before eating. Guesses: how often, the

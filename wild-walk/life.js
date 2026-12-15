@@ -929,3 +929,50 @@ function meerkatMob(starts,mound){
    if(i===0)a.brainLead=true,a.brain=(f=>(aa,t,dt)=>{mob.alarm-=dt;if(mob.alarm<=0){mob.up=3+Math.random()*3;mob.alarm=180+Math.random()*240}if(mob.up>0)mob.up-=dt;f(aa,t,dt)})(a.brain)
  })
 }
+
+// Madagascar: ring-tailed lemurs and Coquerel's sifakas. Ground ring-tails walk on all fours with the striped tail held up
+// in a high question-mark curve, stop to look about, and now and then sit up to sunbathe with arms spread wide, belly to
+// the sun, the pose the species is known for. Lemurs up in the trees sit on their perches, and every so often one crouches
+// and leaps to a nearby tree in a long arc, body stretched and legs first, sifakas upright as they cling and leap.
+// Guesses: leap reach (10 m max), how often they leap or sunbathe, walk speed.
+function lemurActor(x,y,z,a,kind){
+ const sif=kind==='sifaka',col=sif?'#efece4':'#a5a19a',face=sif?'#2b2622':'#f2efe8',g=group(scene,x,y,z,a)
+ const body=g.userData.body=limb(g,0,.24,-.1,b=>{B(b,col,0,.04,.12,.14,.18,.3,round);if(sif)B(b,'#8a4a2a',0,.02,.16,.15,.14,.14,round)})
+ g.userData.head=limb(body,0,.1,.3,h=>{B(h,face,0,0,0,.1,.1,.1,round);B(h,'#2b2622',0,-.01,.09,.05,.04,.04,round);for(const k of [-1,1])B(h,'#e0a020',k*.03,.02,.05,.015,.015,.01,round)})
+ const front=[-1,1].map(k=>limb(body,k*.07,0,.24,p=>L(p,col,[0,0,0],[0,-.24,0],.03)))
+ const back=[-1,1].map(k=>limb(g,k*.07,.24,-.08,p=>L(p,col,[0,0,0],[0,-.24,0],.035)))
+ g.userData.legs=[front[0],front[1],back[0],back[1]]
+ g.userData.tail=limb(g,0,.26,-.16,p=>{if(sif)L(p,col,[0,0,0],[0,-.55,-.15],.04)
+   else for(let k=0;k<9;k++){const t=k/9;Q(p,k%2?'#1f1d1c':'#f2efe8',0,.04+t*.55,-.04-Math.sin(t*2)*.18,.06,.07,.05)}})
+ return g
+}
+function lemurTroop(perches,ground,free){
+ const busy=new Set(),box=[[-74,-20],[-44,-20],[-44,6],[-74,6],[-74,-20]]
+ const sitUp=(g,on,dt,arms)=>{const u=g.userData,[fl,fr,bl,br]=u.legs;u.body.rotation.x+=((on?-1.35:0)-u.body.rotation.x)*Math.min(1,dt*5)
+   if(on){bl.rotation.x=br.rotation.x=-1.2;fl.rotation.z=arms?-1.1:0;fr.rotation.z=arms?1.1:0;fl.rotation.x=fr.rotation.x=arms?0:.9}else{fl.rotation.z=fr.rotation.z=0}}
+ ground.forEach(([x,z])=>actor(()=>lemurActor(x,H(x,z),z,Math.random()*6.3,'ring'),g=>{
+   let sun=0,sunNext=30+Math.random()*90
+   const roam=roamer(g,box,{speed:.6,leg:.24,swing:.45,bob:.02,turn:2,pause:[3,10],space:.8,
+     spot:()=>{for(let i=0;i<40;i++){const x=-72+Math.random()*16,z=-14+Math.random()*16;if(free(x,z))return [x,z]}return null},
+     extra:(g,t,dt,mode,a)=>{const u=g.userData;u.tail.rotation.x=mode==='walk'?-.15+.05*Math.sin(t*3):.5
+       if(mode!=='walk'){sunNext-=dt;if(sunNext<=0&&sun<=0){sun=15+Math.random()*20;sunNext=60+Math.random()*120}}
+       if(sun>0&&mode!=='walk'){sun-=dt;sitUp(g,true,dt,true);u.head.rotation.x=-.4}else{sitUp(g,false,dt);u.head.rotation.x=0;if(mode!=='walk')u.head.rotation.y=.6*Math.sin(t*.5+a.seed)}}})
+   return (a,t,dt)=>{if(sun>0){sun-=dt;sitUp(g,true,dt,true);g.userData.head.rotation.x=-.4;return}roam(a,t,dt)}
+ }))
+ perches.forEach((p0,k)=>{if(k>=6||k===1||k===3)return;const kind=k<4?'ring':'sifaka';busy.add(p0)
+   actor(()=>lemurActor(p0[0],p0[1],p0[2],Math.random()*6.3,kind),g=>{
+     const u=g.userData;let at=p0,mode='sit',left=25+Math.random()*50,from=null,to=null,uu=0,dur=1
+     return (a,t,dt)=>{
+       const p=g.position;left-=dt
+       if(mode==='sit'){sitUp(g,true,dt,false);u.tail.rotation.x=kind==='ring'?.9:.2;u.head.rotation.y=.8*Math.sin(t*.4+a.seed)
+         if(left<=0){const opts=perches.filter(q=>!busy.has(q)&&Math.hypot(q[0]-at[0],q[2]-at[2])<10);if(opts.length){to=opts[Math.floor(Math.random()*opts.length)];busy.add(to);mode='crouch';left=.6;g.rotation.y=Math.atan2(to[0]-p.x,to[2]-p.z)}else left=20}
+         return}
+       if(mode==='crouch'){sitUp(g,false,dt*3);u.body.position.y=.24-.08*Math.min(1,(.6-left)*3);if(left<=0){busy.delete(at);from=[p.x,p.y,p.z];uu=0;const d=Math.hypot(to[0]-p.x,to[2]-p.z);dur=.5+d*.07;mode='air'}return}
+       if(mode==='air'){uu=Math.min(1,uu+dt/dur);const d=Math.hypot(to[0]-from[0],to[2]-from[2])
+         p.set(from[0]+(to[0]-from[0])*uu,from[1]+(to[1]-from[1])*uu+Math.sin(Math.PI*uu)*(.6+d*.15),from[2]+(to[2]-from[2])*uu)
+         u.body.position.y=.24;u.body.rotation.x=kind==='sifaka'?-1.2:-.3*Math.cos(Math.PI*uu);u.legs.forEach((l,i)=>l.rotation.x=i<2?(kind==='sifaka'?.3:-1):1.1);u.tail.rotation.x=.1
+         if(uu>=1){at=to;mode='sit';left=30+Math.random()*60}}
+     }
+   })
+ })
+}

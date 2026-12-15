@@ -605,10 +605,9 @@ function madagascarForest(){
  for(let i=0;i<40;i++){const x=-74+R()*30,z=-20+R()*26;if(!free(x,z))continue;const y=H(x,z)
    if(i%4===0)B(scene,rock[i%2],x,y+.4,z,1.4+R(),.8,1.2,round)
    else for(let k=0;k<6;k++){const a=R()*6.3;L(scene,'#7d8a52',[x,y,z],[x+Math.cos(a)*.6,y+.7+R()*.5,z+Math.sin(a)*.6],.03,cone)}}
- for(let k=0;k<spots.length;k++){const [x,z]=spots[k],y=H(x,z)
-   if(k<4)lemur(x+.6,y+3+k*.2,z+.2,R()*6.3,'ring')
-   else if(k<6)lemur(x-.5,y+3.4,z+.3,R()*6.3,'sifaka')}
- for(let i=0,n=0;i<60&&n<4;i++){const x=-72+R()*14,z=-12+R()*14;if(!free(x,z))continue;n++;lemur(x,H(x,z),z,R()*6.3,'ring')}
+ const perches=spots.map(([x,z],k)=>[x+(k<4?.6:-.5),H(x,z)+(k<4?3+k*.2:3.4),z+(k<4?.2:.3)]),ground=[]
+ for(let i=0,n=0;i<60&&n<4;i++){const x=-72+R()*14,z=-12+R()*14;if(!free(x,z))continue;n++;ground.push([x,z])}
+ lemurTroop(perches,ground,free)
  for(let i=0;i<60;i++){const x=-58+R()*10,z=-14+R()*10;if(!free(x,z))continue;const y=H(x,z);L(scene,'#6b513a',[x-1.6,y+.25,z],[x+1.6,y+.4,z+.4],.25);fossa(x,y+.62,z+.15,1.5);break}
 }
 AREA_HOOKS.push([-60,-8,madagascarForest])

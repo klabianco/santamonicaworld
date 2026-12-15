@@ -116,9 +116,16 @@ function devilActor(x,z,a){
  const c='#1d1b1a',g=group(scene,x,H(x,z),z,a)
  B(g,c,0,.25,0,.18,.17,.34,round);Q(g,'#ece6dc',0,.3,.2,.3,.06,.05).rotation.x=.3;L(g,c,[0,.25,-.3],[0,.15,-.55],.05)
  g.userData.head=limb(g,0,.3,.3,p=>{B(p,c,0,0,.06,.15,.14,.16,round);B(p,'#3a2a2a',0,-.05,.2,.07,.06,.06,round);for(const s of [-1,1])B(p,'#d98a8a',s*.09,.13,.03,.05,.06,.02,round)})
+ g.userData.jaw=limb(g.userData.head,0,-.06,.1,j=>{B(j,c,0,-.025,.08,.12,.04,.16,round);B(j,'#c4667a',0,0,.08,.09,.02,.13,round);for(const s of [-1,1])B(j,'#f2eee4',s*.04,.012,.15,.012,.02,.012)})
  g.userData.legs=legsOf(g,c,.16,.16,.05,[[-.1,.2],[.1,.2],[-.1,-.2],[.1,-.2]])
  return g
 }
+// The Tasmanian devil's famous gape: now and then, at rest, one opens its jaws astonishingly wide in a huge "yawn" that
+// shows the pink mouth and teeth (more a display of unease than tiredness), holds it a moment, then snaps shut.
+// Guesses: how often, how long.
+function devilLife(g,t,dt,mode){const u=g.userData;u.dn=(u.dn??10+Math.random()*30)-dt;u.dy=u.dy||0
+ if(mode!=='walk'&&u.dn<=0&&!u.dy){u.dy=2.2;u.dn=25+Math.random()*45}
+ if(u.dy>0){u.dy=Math.max(0,u.dy-dt);const k=Math.sin(Math.PI*Math.min(1,(2.2-u.dy)/2.2));u.jaw.rotation.x=1.25*Math.min(1,k*1.4);u.head.rotation.x=-.45*k}else u.jaw.rotation.x*=.8}
 function tortoiseActor(x,z,a){
  const g=group(scene,x,H(x,z),z,a)
  B(g,'#3f3a31',0,.55,0,.62,.45,.78,round);B(g,'#58503f',0,.3,0,.66,.12,.8,round)

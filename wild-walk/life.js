@@ -2045,24 +2045,44 @@ function stot(g,dt,free){const u=g.userData,p=g.position;if(u.st==null)return
 // together the same way (a three-beat canter, about 5 m/s) for a few seconds, slows and settles to graze again.
 // Guesses: how often, canter speed, how far they run.
 const dustStart=(at,g)=>{const u=g.userData;if(u.due!=null&&u.due<=0&&u.roll==null){u.roll=0;return 13.2}return 0}
+// Zebras groom each other: now and then a resting zebra walks up to a herd-mate and stands alongside it head to tail,
+// and the two nibble at each other's neck and withers for half a minute or so, as zebras do to keep their bond.
+// Guesses: how often, how long, how close they stand.
 function plainsHerd(p,herd,free){
  const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs),mates=[]
  const rnd=()=>{for(let i=0;i<60;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(free(x,z))return [x,z]}return null}
  const near=()=>{if(!mates.length||Math.random()<.15)return rnd();let cx=0,cz=0;for(const m of mates){cx+=m.position.x;cz+=m.position.z}cx/=mates.length;cz/=mates.length
    for(let i=0;i<30;i++){const x=cx+(Math.random()-.5)*16,z=cz+(Math.random()-.5)*16;if(free(x,z))return [x,z]}return rnd()}
  const home=rnd();if(!home)return
- let foal=false;const spook={next:180+Math.random()*240,dir:0,id:0}
+ let foal=false;const spook={next:180+Math.random()*240,dir:0,id:0},zeb=[]
+ const grEnd=g=>{const u=g.userData,o=u.gr&&u.gr.o;u.gr=null;if(o&&o.userData.gr&&o.userData.gr.o===g)o.userData.gr=null}
+ const groom=(g,t,dt)=>{const u=g.userData,q=g.position
+   if(!u.gr){if(!(u.mv<.05)||u.roll!=null||Math.random()>=dt/90)return false
+     const o=zeb.find(z=>z!==g&&!z.userData.gr&&z.userData.mv<.05&&z.userData.roll==null&&q.distanceTo(z.position)<9);if(!o)return false
+     const dur=20+Math.random()*25;u.gr={o,lead:true,s:Math.random()<.5?1:-1,left:dur+15,go:15,ph:0};o.userData.gr={o:g,lead:false,left:dur+15};return true}
+   const G=u.gr,o=G.o,ou=o.userData,fx=Math.sin(o.rotation.y),fz=Math.cos(o.rotation.y);G.left-=dt;if(G.left<=0||!ou.gr){grEnd(g);return false}
+   const e=Math.min(1,dt*3)
+   if(G.lead&&G.go>0){G.go-=dt;if(G.go<=0){grEnd(g);return false}
+     const tx=o.position.x+fx*1.5+fz*.6*G.s,tz=o.position.z+fz*1.5-fx*.6*G.s,dx=tx-q.x,dz=tz-q.z,d=Math.hypot(dx,dz)
+     if(d>.12){g.rotation.y+=wrapA((d>.6?Math.atan2(dx,dz):o.rotation.y+Math.PI)-g.rotation.y)*Math.min(1,dt*2);const v=Math.min(d,.8*dt),nx=q.x+dx/d*v,nz=q.z+dz/d*v
+       if(!free(nx,nz)){grEnd(g);return false}q.x=nx;q.z=nz;q.y=H(nx,nz);G.ph+=v/1.1*Math.PI*2;[0,Math.PI,Math.PI,0].forEach((p,i)=>u.legs[i].rotation.x=.3*Math.sin(G.ph+p));u.head.rotation.x+=(.1-u.head.rotation.x)*e;return true}
+     const off=wrapA(o.rotation.y+Math.PI-g.rotation.y);g.rotation.y+=off*Math.min(1,dt*2);if(Math.abs(off)<.08)G.go=0;else return true}
+   for(const l of u.legs)l.rotation.x*=1-e
+   const on=G.lead||ou.gr.go<=0
+   if(!on){u.head.rotation.x+=(0-u.head.rotation.x)*e;return true}
+   const wx=o.position.x+fx*.5,wz=o.position.z+fz*.5,rel=Math.max(-1,Math.min(1,wrapA(Math.atan2(wx-q.x,wz-q.z)-g.rotation.y))),nib=Math.sin(t*.8+(G.lead?0:2))>0?.1*Math.sin(t*7):0
+   u.head.rotation.y+=(rel-u.head.rotation.y)*e;u.head.rotation.x+=(.4+nib-u.head.rotation.x)*Math.min(1,dt*8);return true}
  for(const [kind,n] of herd)for(let k=0;k<n;k++){let st=null;for(let i=0;i<30&&!st;i++){const x=home[0]+(Math.random()-.5)*14,z=home[1]+(Math.random()-.5)*14;if(free(x,z))st=[x,z]}if(!st)st=rnd();if(!st)continue
    const o={zebra:{speed:1.1,pause:[5,16]},eland:{speed:1,pause:[6,18]},gazelle:{speed:.9,pause:[4,12]}}[kind]
-   const ac=actor(()=>hoofedActor(st[0],st[1],kind,Math.random()*6.3),g=>{mates.push(g);const u=g.userData;let sw=0
+   const ac=actor(()=>hoofedActor(st[0],st[1],kind,Math.random()*6.3),g=>{mates.push(g);if(kind==='zebra')zeb.push(g);const u=g.userData;let sw=0
      let run=0,del=0,seen=0,cur=0,ph=0,hd=0
      const R=roamer(g,p,{...o,leg:1,swing:.32,bob:.03,graze:1.9,turn:1,space:2.2,spot:near,atGoal:kind==='zebra'?dustStart:kind==='gazelle'?stotStart:null,extra:(g,t,dt,mode,a)=>{
        sw-=dt;if(sw<=0)sw=2+Math.random()*5;u.tail.rotation.z=sw<.8?.5*Math.sin(t*9):0;u.tail.rotation.x=-.1
        if(kind==='zebra')dust(g,t,dt,mode,a);if(kind==='gazelle')stot(g,dt,free)}})
      return (a,t,dt)=>{
        if(mates[0]===g){spook.next-=dt;if(spook.next<=0){spook.next=240+Math.random()*300;spook.id++;spook.dir=Math.random()*6.3;stir(g.position.x,g.position.z,6)}}
-       if(spook.id!==seen){seen=spook.id;if(u.roll==null&&u.st==null){run=3.5+Math.random()*1.5;del=Math.random()*.5;hd=spook.dir+(Math.random()-.5)*.6}}
-       if(run<=0)return R(a,t,dt)
+       if(spook.id!==seen){seen=spook.id;if(u.roll==null&&u.st==null){grEnd(g);run=3.5+Math.random()*1.5;del=Math.random()*.5;hd=spook.dir+(Math.random()-.5)*.6}}
+       if(run<=0){if(kind==='zebra'&&groom(g,t,dt))return;const px=g.position.x,pz=g.position.z;R(a,t,dt);u.mv=Math.hypot(g.position.x-px,g.position.z-pz)/Math.max(dt,1e-3);return}
        if(del>0){del-=dt;u.head.rotation.x=-.3;u.head.rotation.y=0;return}
        run-=dt;cur+=((run>1.2?5:run*4)-cur)*Math.min(1,dt*2.5);g.rotation.y+=wrapA(hd-g.rotation.y)*Math.min(1,dt*3)
        const q=g.position,nx=q.x+Math.sin(g.rotation.y)*cur*dt,nz=q.z+Math.cos(g.rotation.y)*cur*dt

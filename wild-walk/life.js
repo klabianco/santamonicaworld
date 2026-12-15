@@ -456,9 +456,11 @@ function flamingoActor(x,y,z,a){
 function flamingoLife(g,t,dt,mode,a){
  const legs=g.userData.legs,neck=g.userData.head,e=Math.min(1,dt*3)
  if(mode!==a.fm){a.fm=mode;a.slp=mode==='look'&&Math.random()<.4}
- if(mode==='look'){legs[1].rotation.x+=(2.1-legs[1].rotation.x)*e;neck.rotation.x+=(-.15-neck.rotation.x)*e}
+ const flag=Math.sin(t*.05)>.96;a.nx=(a.nx||0)+((flag?-.35:mode==='look'?-.15:0)-(a.nx||0))*e
+ if(mode==='look')legs[1].rotation.x+=(2.1-legs[1].rotation.x)*e
  a.sl=Math.max(0,Math.min(1,(a.sl||0)+(mode==='look'&&a.slp?dt/1.5:-dt/.8)));if(a.sl>0){const k=a.sl*a.sl*(3-2*a.sl);neck.rotation.x=-1.75*k;neck.rotation.y*=1-k*.1;if(mode==='look')return}
- if(Math.sin(t*.05)>.96){neck.rotation.x+=(-.35-neck.rotation.x)*e;neck.rotation.y=.9*Math.sin(t*5+a.seed*.3)}
+ if(mode==='look'||flag)neck.rotation.x=a.nx;else a.nx=neck.rotation.x
+ if(flag)neck.rotation.y=.9*Math.sin(t*5+a.seed*.3)
 }
 // Flamingo group display: every few minutes the flock bunches up and "marches", the whole group walking together in a
 // tight pack, necks stretched straight up, heads flicking side to side (head-flagging), and now and then one gives a
@@ -729,7 +731,7 @@ function catLife(){
    if(lie>.02){legs.forEach((l,i)=>l.rotation.x=l.rotation.x*(1-lie)+(i<2?-1.45:-1.35)*lie)
      tail.rotation.y=(.4+.25*Math.sin(t*2.3+a.seed))*lie;tail.rotation.x=-.9*lie}
    else{tail.rotation.y=.15*Math.sin(t*1.1+a.seed);tail.rotation.x=0}
-   head.rotation.x+=((mode==='walk'?.25:-.1)-head.rotation.x)*Math.min(1,dt*2)
+   a.chx=(a.chx||0)+((mode==='walk'?.25:-.1)-(a.chx||0))*Math.min(1,dt*2);head.rotation.x=a.chx
    nextYawn-=dt
    if(lie>.9&&nextYawn<=0&&yawn<=0){yawn=3;nextYawn=90+Math.random()*180}
    if(yawn>0){yawn-=dt;const k=Math.sin(Math.PI*(3-yawn)/3);head.rotation.x=-.6*k;jaw.rotation.x=.9*k}else jaw.rotation.x*=.9

@@ -5952,6 +5952,9 @@ const VSUITES = [{ s: 237.8, t0: 2401.0, ht: 16.8, c: 0x8a4636, roof: 0xb9b3a6, 
    ground floor, a teal portal of columns round the corner door, BOARDWALK bike rentals and TITANIC below, a fire escape near the south end
    and a rail round the roof. (Guesses: the Dudley side's bays and the back.) The salmon two-story with balconies south of it is OSM-colored.
    See buildCadillac. */
+/* (buildOFWBeach: the tall palms in a row along the beach side of Ocean Front Walk, Rose Ave to Brooks, and at the foot of Dudley Ave two
+   shade pavilions of teal posts under three tiers of teal roof with yellow bollards, from Commons photos, 2016-2020; where exactly each
+   palm and pavilion stands is a guess, they aren't in OpenStreetMap.) */
 const CADILLAC = [{ s: 239.4, t0: 2363.6, ht: 17.8, c: 0xc3a493, roof: 0xb9b3a6, name: 'Cadillac Hotel' }, { s: 239.8, t0: 2378.8, c: 0xd98a72, roof: 0xb9b3a6, win: true, name: 'OFW salmon two-story' }];
 // buildBino moved to lazy ES module: ./places/sm_stage2.js
 /* The Ballerina Clown (Jonathan Borofsky, 1989) on the Renaissance Building at Main St and Rose Ave, Venice, from Commons photos (Carol
@@ -9538,7 +9541,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   deferSM2((M, cg) => { M.buildFire1(cg, P3); M.buildHistMuseum(cg, P3); M.buildPostOffice(cg, P3); M.buildRapp(cg, P3); M.buildCharmont(cg, P3); M.buildWil301(cg, P3); M.buildSovereign(cg, P3); M.buildColoradoCourt(cg, P3); M.buildHuntley(cg, P3); M.buildBarnum(cg, P3); M.buildWilGlass(cg, P3); M.buildAnimalShelter(cg, P3); });
   deferSM2((M, cg) => { M.buildGold(cg, P3); M.buildNBeach(cg, P3); M.buildShores(cg, P3); });
   deferSM2((M, cg) => { M.buildWindward(cg, P3); M.buildKinneyCircle(cg, P3); M.buildAbbotHabit(cg, P3); M.buildVeniceLib(cg, P3); M.buildVeraDavis(cg, P3); M.buildMishkon(cg, P3); }, 8, VENICE_TASKS);
-  deferSM2((M, cg) => { buildSkatepark(cg, P3); M.buildMBV(cg, P3); M.buildVPlay(cg, P3); M.buildBino(cg, P3); M.buildOFW505(cg, P3); M.buildVSuites(cg, P3); M.buildCadillac(cg, P3); M.buildClown(cg, P3); M.buildVHM(cg, P3); M.buildChagall(cg, P3); }, 8, VENICE_TASKS);
+  deferSM2((M, cg) => { buildSkatepark(cg, P3); M.buildMBV(cg, P3); M.buildVPlay(cg, P3); M.buildBino(cg, P3); M.buildOFW505(cg, P3); M.buildVSuites(cg, P3); M.buildCadillac(cg, P3); M.buildOFWBeach(cg, P3); M.buildClown(cg, P3); M.buildVHM(cg, P3); M.buildChagall(cg, P3); }, 8, VENICE_TASKS);
   deferSM2((M, cg) => { M.buildEdgemar(cg, P3); M.buildOPLib(cg, P3); M.buildMerle(cg, P3); M.buildHeritage(cg, P3); M.buildHoratio(cg, P3); M.buildXfer(cg, P3); M.buildParkhurst(cg, P3); M.buildMendota(cg, P3); M.buildOceanView(cg, P3); M.buildBigDeans(cg, P3); M.buildOFWRow(cg, P3); });
   deferSM2((M, cg) => M.buildLots(cg, P3, parkBatchedCar));
   deferSM2((M, cg) => { M.buildBeachHotels(cg, P3); M.buildOceanHotels(cg, P3); M.buildClockTower(cg, P3); M.buildPS6(cg, P3); M.buildGarages(cg, P3); M.buildSMBlvd(cg, P3); M.buildO1299(cg, P3); M.buildShore(cg, P3); });

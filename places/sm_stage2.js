@@ -3876,6 +3876,23 @@ export function buildCadillac(g, P3){ if (!SOUTHP.on) return; const grp = new TH
     for (let i = 0; i <= 20; i++){ const s = lerp(s0 + .2, s1 - .2, i/20); bx(s - .03, s + .03, t0 + .15, t0 + .21, y, y + 1.1, iron); } bx(s0 + .2, s1 - .2, t0 + .13, t0 + .23, y + 1.05, y + 1.12, iron); }
   g.add(grp); mergeStatic(grp); }
 
+export function buildOFWBeach(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), M = {}, mat = (hex, r = .8) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), teal = 0x4f8f86, conc = 0xc9c4b8;
+  // the tall palms in a row along the beach side of Ocean Front Walk, Rose Ave to past Brooks (OpenStreetMap's line of the walk)
+  const W = [[230.6, 2262.4], [231.4, 2356.8], [231.2, 2451.6], [235.4, 2541.8], [237.4, 2632.4], [237.0, 2722.2], [240.6, 2808.4], [245.4, 2960.0], [254.2, 3031.0], [267.2, 3102.0]];
+  const sAt = t => { for (let i = 1; i < W.length; i++) if (t <= W[i][1]){ const [a, b] = [W[i - 1], W[i]], f = (t - a[1])/(b[1] - a[1]); return a[0] + (b[0] - a[0])*f; } return W[W.length - 1][0]; };
+  const R = mulberry(2357);
+  for (let t = 2272; t < 3090; t += 10 + R()*4){ if (Math.abs(t - 2358) < 14) continue; const s = sAt(t) - 8.2 - R()*1.2, p = palm(15 + R()*7); p.rotation.y = R()*TAU; p.position.set(...P3(s, t, landH(s, t) - .1)); grp.add(p); addSolid(s, t, .45); }
+  // at the foot of Dudley Ave, on the beach side: two shade pavilions, each a cluster of teal posts on a stepped six-sided base under three tiers of teal roof
+  const hexAt = (s, t, y, r, h, hex, ph = 0) => { const me = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 6), mat(hex)); me.rotation.y = ph; me.position.set(...P3(s, t, y + h/2)); grp.add(me); return me; };
+  const tier = (s, t, y, r, rise) => { const me = new THREE.Mesh(new THREE.ConeGeometry(r, rise, 6, 1, true), Object.assign(mat(teal, .6), { side: THREE.DoubleSide })); me.position.set(...P3(s, t, y + rise/2)); grp.add(me); hexAt(s, t, y - .18, r, .18, 0x6fb0a6); };
+  for (const [s, t] of [[214, 2346], [210, 2371]]){ const y = landH(s, t) - .05;
+    hexAt(s, t, y - .3, 3.2, .55, conc); hexAt(s, t, y + .25, 2.4, .45, conc);
+    for (let k = 0; k < 4; k++){ const a = k*Math.PI/2 + Math.PI/4, c = new THREE.Mesh(new THREE.CylinderGeometry(.09, .11, 3.6, 8), mat(teal, .5)); c.position.set(...P3(s + Math.cos(a)*.55, t + Math.sin(a)*.55, y + .7 + 1.8)); grp.add(c); }
+    tier(s, t, y + 4.1, 3.4, 1.1); hexAt(s, t, y + 4.1, .7, .9, teal); tier(s, t, y + 5.0, 2.3, .9); hexAt(s, t, y + 5.0, .45, .8, teal); tier(s, t, y + 5.8, 1.3, .9);
+    const fn = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), mat(0x2f5f58)); fn.position.set(...P3(s, t, y + 6.8)); grp.add(fn); addSolid(s, t, .7); }
+  for (const [s, t] of [[226, 2352.5], [226, 2361.5]]){ const y = landH(s, t); for (let k = 0; k < 3; k++){ const c = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 1, 10), mat(0xf2c919, .5)); c.position.set(...P3(s, t + (k - 1)*1.4, y + .5)); grp.add(c); } }   // (yellow bollards at the end of Dudley)
+  g.add(grp); mergeStatic(grp); }
+
 export function buildBino(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
   const F = 545, G = landH(F + 2, 2430) - .1;
   const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };

@@ -272,11 +272,14 @@ function scrippsAviary([p]){
    else for(let k=0;k<5;k++){const a=R()*6.3;L(scene,pick(['#4d8a3a','#5f9a43']),[x,y,z],[x+Math.cos(a)*.9,y+.5+R()*.4,z+Math.sin(a)*.9],.08,cone)}}
  // birds: perched on branches and gliding under the netting
  const birds=[['#2b5fa8','#e3a33a'],['#1f7a4b','#c8262a'],['#e8c535','#2b2b2b'],['#2c2c2c','#e5d9b5'],['#7a3fa0','#f0f0f0']]
+ const flyers=[]
  for(let i=0;i<22;i++){const x=-13+R()*25,z=326+R()*40;if(!inside(x,z,p))continue
-   const [body,wing]=pick(birds),y=i%3?H(x,z)+2+R()*(level-H(x,z)-3):H(x,z)+1.2,a=R()*6.3,g=group(scene,x,y,z,a)
+   const [body,wing]=pick(birds),y=i%3?H(x,z)+2+R()*(level-H(x,z)-3):H(x,z)+1.2,a=R()*6.3
+   if(i%3){flyers.push([x,y,z,a,body,wing]);continue}
+   const g=group(scene,x,y,z,a)
    B(g,body,0,0,0,.16,.15,.28,round);B(g,body,0,.1,.15,.1);Q(g,'#e9b24a',0,.09,.27,.03,.03,.08);B(g,wing,0,-.02,-.22,.07,.05,.16,round)
-   if(i%3)for(const s of [-1,1]){const w=Q(g,wing,s*.24,.03,0,.34,.02,.14);w.rotation.z=s*.25}
-   else L(scene,'#6b513a',[x-.6,y-.17,z],[x+.6,y-.17,z],.05)}
+   L(scene,'#6b513a',[x-.6,y-.17,z],[x+.6,y-.17,z],.05)}
+ for(const [x,y,z,a,body,wing] of flyers)actor(()=>aviaryBird(x,y,z,a,body,wing),g=>flitter(g,p,level-1))
 }
 
 // Eagle Trail, the wooden boardwalk below Polar Bear Plunge: OpenStreetMap maps three bird habitats along it, "Condor",

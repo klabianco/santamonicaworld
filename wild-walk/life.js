@@ -276,3 +276,37 @@ function flock(poly,n,ground,cx,cz){
 }
 AREA_HOOKS.push([104,268,()=>{const lvl=data.water[4][1];flock(FLAMINGO_LAGOON,10,(x,z)=>Math.max(H(x,z),lvl-.38))}])
 AREA_HOOKS.push([-30,104,()=>flock(FLAMINGO_YARD,8,H)])
+
+// Scripps Aviary: the small rainforest birds that were frozen mid-air now really fly. Like the aviary's starlings and
+// weavers, each makes short flights between perch spots: a burst of quick wingbeats with brief glides (bounding
+// flight), banking into turns, then it lands, folds its wings, looks about for a few seconds and goes again. They stay
+// inside the aviary outline and under the netting. Guesses: flight speed, flap rate, perch times, how many fly.
+function aviaryBird(x,y,z,a,body,wing){
+ const g=group(scene,x,y,z,a)
+ B(g,body,0,0,0,.16,.15,.28,round);B(g,body,0,.1,.15,.1);Q(g,'#e9b24a',0,.09,.27,.03,.03,.08);B(g,wing,0,-.02,-.22,.07,.05,.16,round)
+ g.userData.legs=[-1,1].map(s=>limb(g,s*.06,.05,0,p=>Q(p,wing,s*.18,0,0,.34,.02,.14)))
+ return g
+}
+function flitter(g,poly,ceiling){
+ const wings=g.userData.legs
+ const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
+ const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,1.5)){const f=H(x,z);return [x,Math.min(ceiling,f+1.2+Math.random()*Math.max(.5,ceiling-f-2)),z]}}return null}
+ let from=null,to=null,u=0,len=1,rest=Math.random()*3,roll=0
+ return (a,t,dt)=>{
+   const p=g.position
+   if(rest>0){rest-=dt;wings.forEach((w,i)=>w.rotation.z+=((i?-1:1)*1.25-w.rotation.z)*Math.min(1,dt*8));g.rotation.z*=.9
+     g.rotation.x=.1*Math.max(0,Math.sin(t*3+a.seed))
+     if(Math.sin(t*1.7+a.seed)>.97)g.rotation.y+=dt*4
+     if(rest<=0){to=spot();if(!to){rest=2;return}from=[p.x,p.y,p.z];u=0;len=Math.hypot(to[0]-p.x,to[1]-p.y,to[2]-p.z)}
+     return}
+   u=Math.min(1,u+dt*4.5/Math.max(1,len));const k=u*u*(3-2*u)
+   const nx=from[0]+(to[0]-from[0])*k,nz=from[2]+(to[2]-from[2])*k,ny=from[1]+(to[1]-from[1])*k+Math.sin(Math.PI*u)*Math.min(1.5,len*.15)
+   const head=Math.atan2(nx-p.x,nz-p.z),turn=Math.atan2(Math.sin(head-g.rotation.y),Math.cos(head-g.rotation.y))
+   if(Math.hypot(nx-p.x,nz-p.z)>.001){g.rotation.y+=turn*Math.min(1,dt*10)}
+   roll+=(-turn*3-roll)*Math.min(1,dt*6);g.rotation.z=Math.max(-.6,Math.min(.6,roll))
+   g.rotation.x=Math.max(-.5,Math.min(.5,-(ny-p.y)/Math.max(.001,dt)*.08));p.set(nx,ny,nz)
+   const flapping=Math.sin(t*2.2+a.seed)>-.3||u<.2||u>.8
+   wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(flapping?.75*Math.sin(t*28+a.seed):-.1))
+   if(u>=1)rest=2+Math.random()*6
+ }
+}

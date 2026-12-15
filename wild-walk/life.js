@@ -1297,3 +1297,40 @@ function binturongs(poly,ramps,free){
      }
    })}
 }
+
+// Free-roaming peafowl: San Diego Zoo is famous for the peacocks and peahens that wander loose along its paths and lawns.
+// Each little group walks near the path with the bird's head-bobbing walk, stops to peck at the ground, and now and then
+// the peacock raises his long train into a shimmering fan, turning slowly and rattling it, before folding it away.
+// Guesses: where the groups live, walking pace (about 0.6 m/s), and how often a male displays (rare: every few minutes).
+function peafowlActor(x,z,a,male){
+ const g=group(scene,x,H(x,z),z,a),c=male?'#1f4f9a':'#7a6a56',n=male?'#1d5fb8':'#8a7a64'
+ const body=g.userData.body=limb(g,0,0,0,b=>{B(b,male?'#2c5a4a':c,0,.5,0,.14,.15,.24,round);if(!male)B(b,'#d8d0bc',0,.42,.06,.1,.08,.12,round)})
+ g.userData.head=limb(body,0,.58,.16,h=>{L(h,n,[0,0,0],[0,.3,.06],.04);B(h,n,0,.32,.08,.05,.05,.06,round);B(h,'#3a3428',0,.31,.14,.015,.015,.04);for(let k=-1;k<=1;k++)L(h,n,[0,.36,.07],[k*.025,.44,.06],.008)})
+ g.userData.legs=[-1,1].map(s=>limb(g,s*.05,.38,0,l=>L(l,'#8a8478',[0,0,0],[0,-.38,.02],.015)))
+ if(male){const tr=g.userData.train=limb(body,0,.52,-.2,t=>{});tr.rotation.x=-1.45
+   tr.userData.f=[-5,-4,-3,-2,-1,0,1,2,3,4,5].map(k=>limb(tr,0,0,0,f=>{B(f,'#2f6a3a',0,.7,0,.3,1.4,.02);for(const y of [.6,1.05,1.3]){B(f,'#a8823a',0,y,.012,.13,.13,.01,round);B(f,'#1a3f8a',0,y,.02,.07,.07,.01,round)}}))
+   tr.userData.f.forEach((f,i)=>f.userData.k=i-5)}
+ return g
+}
+function peafowl(ax,az){
+ const near=(x,z)=>{const n=nearest(x,z);return n&&n.d<3.5}
+ const spot0=()=>{for(let i=0;i<40;i++){const x=ax+(Math.random()-.5)*30,z=az+(Math.random()-.5)*30;if(near(x,z))return [x,z]}return null}
+ const poly=[[ax-16,az-16],[ax+16,az-16],[ax+16,az+16],[ax-16,az+16],[ax-16,az-16]]
+ for(let i=0;i<3;i++){const st=spot0();if(!st)return;const male=i===0
+   actor(()=>peafowlActor(st[0],st[1],Math.random()*6.3,male),g=>{
+     const u=g.userData;let next=120+Math.random()*240,show=0
+     const spot=()=>{const p=g.position;for(let j=0;j<20;j++){const q=spot0();if(!q)return null;let ok=Math.hypot(q[0]-p.x,q[1]-p.z)<12;for(let k=1;k<6&&ok;k++)ok=near(p.x+(q[0]-p.x)*k/6,p.z+(q[1]-p.z)*k/6);if(ok)return q}return null}
+     const roam=roamer(g,poly,{speed:.6,leg:.38,swing:.45,bob:.01,turn:2.5,graze:.6,pause:[3,10],space:1,spot,extra:(g,t,dt,mode,a)=>{
+       if(mode==='walk')u.head.position.z=.16+.05*Math.sin(t*9)
+       else if(mode==='graze'){u.head.rotation.x=1.6+(Math.sin(t*3+a.seed)>.5?.3:0)}}})
+     return (a,t,dt)=>{
+       next-=dt
+       if(male&&show<=0&&next<=0){show=25;next=180+Math.random()*300}
+       if(show>0){show-=dt;const tr=u.train,open=show>3&&show<23?1:0
+         tr.rotation.x+=((open?-.25:-1.45)-tr.rotation.x)*Math.min(1,dt*1.5);const sp=tr.rotation.x>-1?1:0
+         tr.userData.f.forEach(f=>{f.rotation.z+=((open*sp)*f.userData.k*.24-f.rotation.z)*Math.min(1,dt*2);f.rotation.x=open?.03*Math.sin(t*40):0})
+         if(open)g.rotation.y+=dt*.25*Math.sin(t*.4);u.head.rotation.x=-.1;u.legs.forEach(l=>l.rotation.x=0);return}
+       roam(a,t,dt)}
+   })}
+}
+for(const [x,z] of [[-36,58],[86,334],[-180,385],[16,456],[92,-170]])AREA_HOOKS.push([x,z,()=>peafowl(x,z)])

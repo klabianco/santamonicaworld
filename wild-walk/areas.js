@@ -46,12 +46,14 @@ function koalaCenter([p,ridge]){
  // the koala yards outside the veranda: pale-barked forked perch trees and a few koalas up in the forks
  const out=(A,Z,f,d)=>{const x=A[0]+(Z[0]-A[0])*f,z=A[1]+(Z[1]-A[1])*f,l=Math.hypot(Z[0]-A[0],Z[1]-A[1]),nx=(Z[1]-A[1])/l,nz=-(Z[0]-A[0])/l,s=(cx-x)*nx+(cz-z)*nz>0?-1:1;return [x+nx*d*s,z+nz*d*s]}
  const perches=[[N,Wc,.3,6,1],[N,Wc,.65,9,1],[N,Wc,.85,5.5,0],[Wc,S,.25,6.5,1],[Wc,S,.55,9.5,1],[Wc,S,.8,5.5,0]]
+ const koalaTrees=[]
  perches.forEach(([A,Z,f,d,k],i)=>{
    const [x,z]=out(A,Z,f,d),y=H(x,z),t=group(scene,x,y,z,i*1.7)
    L(t,'#d8d3c6',[0,0,0],[.1,3.1,0],.2);L(t,'#cfc9ba',[.1,3,0],[.9,4.6,.3],.12);L(t,'#cfc9ba',[.1,3,0],[-.6,4.4,-.4],.11);L(t,'#cfc9ba',[.5,3.9,.15],[1.4,4.3,-.5],.1)
    for(const [bx,by,bz] of [[.9,4.75,.3],[-.6,4.55,-.4],[1.4,4.45,-.5]])B(t,'#6f8f6a',bx,by,bz,.55,.4,.55)
    EarthMotion.addPackSolid(trailSolids,x,z,.3,y-.5,y+3)
-   if(k){t.updateMatrixWorld(true);const w=t.localToWorld(new V(.1,3.15,.18)),up=t.localToWorld(new V(.55,3.85,.2)),ang=i*1.7+i*.9;actor(()=>koalaActor(w.x,w.y,w.z,ang),g=>koalaLife(g,[w.x,w.y,w.z],[up.x,up.y,up.z]))}
+   t.updateMatrixWorld(true);const w=t.localToWorld(new V(.1,3.15,.18)),up=t.localToWorld(new V(.55,3.85,.2)),tree={x,z,fork:[w.x,w.y,w.z],up:[up.x,up.y,up.z],busy:!!k};koalaTrees.push(tree)
+   if(k){const ang=i*1.7+i*.9;actor(()=>koalaActor(w.x,w.y,w.z,ang),g=>koalaLife(g,tree,koalaTrees))}
    if(i%3===2){const [hx,hz]=out(A,Z,f+.08,3.2),h=group(scene,hx,H(hx,hz),hz);L(h,'#6d5a44',[0,0,0],[0,1.6,0],.12);for(let j=0;j<5;j++)B(h,j%2?'#7c9a75':'#5f7f5c',Math.sin(j*1.3)*.3,1.6+j*.12,Math.cos(j*1.3)*.3,.4,.35,.4)}
  })
 }

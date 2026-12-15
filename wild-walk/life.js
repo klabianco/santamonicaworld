@@ -956,11 +956,26 @@ let koalaJoeyMade=false
 function joeyLife(g,t,dt,asleep){const j=g.userData.joey;if(!j)return
  if(asleep){j.rotation.x+=(.6-j.rotation.x)*Math.min(1,dt);j.rotation.y*=.98}
  else{j.rotation.x+=(-.15-j.rotation.x)*Math.min(1,dt*2);j.rotation.y=.9*Math.sin(t*.27)+.25*Math.sin(t*1.1)}}
-function koalaLife(g,fork,up){
+// Now and then an awake koala changes trees, as they do mostly at dusk: it backs down the trunk rump-first, crosses the
+// ground in a slow bounding walk (forelegs together, then hind legs together) and climbs the next free tree into its fork.
+// Guesses: how often (rare), ground speed (about 1 m/s), climb timing.
+function koalaLife(g,tree,trees){
  const body=g.userData.body,head=g.userData.head,[al,ar]=g.userData.arms,[fl,fr]=g.userData.feet
- let state=Math.random()<.35?'awake':'sleep',left=state==='sleep'?20+Math.random()*80:8+Math.random()*15,act='look',actLeft=4,u=0,dir=0
+ let fork=tree.fork,up=tree.up,state=Math.random()<.35?'awake':'sleep',left=state==='sleep'?20+Math.random()*80:8+Math.random()*15,act='look',actLeft=4,u=0,dir=0,mv=null
+ const climbPose=(t,s)=>{const c=Math.sin(t*s);al.rotation.x=-1.1+.5*c;ar.rotation.x=-1.1-.5*c;fl.rotation.x=-.4-.3*c;fr.rotation.x=-.4+.3*c;body.rotation.x=-.5;head.rotation.x=-.1}
+ const face=(x,z)=>{g.rotation.y=Math.atan2(x-g.position.x,z-g.position.z)}
  return (a,t,dt)=>{
    left-=dt
+   if(mv){const p=g.position;mv.k+=dt
+     if(mv.ph==='down'){const f=Math.min(1,mv.k/5);p.set(fork[0],fork[1]+(mv.gy-fork[1])*f,fork[2]);face(tree.x,tree.z);climbPose(t,-2.2)
+       if(f>=1){tree.busy=false;mv.ph='walk';mv.k=0}}
+     else if(mv.ph==='walk'){const n=mv.to,tx=n.fork[0],tz=n.fork[2],dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);face(tx,tz)
+       const ph=t*2.4*Math.PI*2,v=Math.min(d,1*dt);if(d>1e-4){p.x+=dx/d*v;p.z+=dz/d*v}p.y=H(p.x,p.z)+.06*Math.abs(Math.sin(ph/2))
+       body.rotation.x=1.15;head.rotation.x=-1;al.rotation.x=ar.rotation.x=-.9+.6*Math.sin(ph);fl.rotation.x=fr.rotation.x=-.3-.6*Math.sin(ph)
+       if(d<.05){tree=n;fork=n.fork;up=n.up;mv.ph='up';mv.k=0;mv.gy=p.y}}
+     else{const f=Math.min(1,mv.k/6);p.set(fork[0],mv.gy+(fork[1]-mv.gy)*f,fork[2]);face(tree.x,tree.z);climbPose(t,2.2)
+       if(f>=1){mv=null;body.rotation.x=0;head.rotation.x=0;g.rotation.y=a.seed;act='look';actLeft=4;left=Math.max(left,10)}}
+     return}
    if(dir){u=Math.max(0,Math.min(1,u+dir*dt/7));const k=u*u*(3-2*u),p=g.position
      p.set(fork[0]+(up[0]-fork[0])*k,fork[1]+(up[1]-fork[1])*k,fork[2]+(up[2]-fork[2])*k)
      const c=Math.sin(t*2.2);al.rotation.x=-1.1+.5*c;ar.rotation.x=-1.1-.5*c;fl.rotation.x=-.4-.3*c;fr.rotation.x=-.4+.3*c;body.rotation.x=-.5;head.rotation.x=-.1
@@ -973,6 +988,7 @@ function koalaLife(g,fork,up){
      if(left<=0){state='awake';left=12+Math.random()*25;act='look';actLeft=3}
      return}
    body.scale.set(1,1,1);actLeft-=dt
+   if(actLeft<=0&&u===0&&Math.random()<.04){const o=trees.filter(q=>!q.busy&&q!==tree&&Math.hypot(q.x-tree.x,q.z-tree.z)<14);if(o.length){const n=o[Math.floor(Math.random()*o.length)];n.busy=true;mv={ph:'down',k:0,to:n,gy:H(fork[0],fork[2])};return}}
    if(actLeft<=0){const r=Math.random();act=r<.35?'eat':r<.55?'scratch':r<.7&&u===0?'climb':r<.7?'down':'look';actLeft=act==='scratch'?2+Math.random():4+Math.random()*6
      if(act==='climb'){dir=1;return}if(act==='down'){dir=-1;return}}
    if(act==='look'){head.rotation.x+=(-.05-head.rotation.x)*Math.min(1,dt*2);head.rotation.y=.7*Math.sin(t*.35+a.seed)}

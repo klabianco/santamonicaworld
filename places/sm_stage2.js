@@ -4220,21 +4220,21 @@ export function buildMuckHouse(g, P3){ if (!SOUTHP.on) return; const grp = new T
 export function buildWindwardArt(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), M = {}, mat = (hex, r = .8) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r));
   const V = (s, t, y) => new THREE.Vector3(...P3(s, t, y)), up = new THREE.Vector3(0, 1, 0);
   const beam = (a, b, w, m) => { const d = new THREE.Vector3().subVectors(b, a), me = new THREE.Mesh(new THREE.BoxGeometry(w, d.length(), w*.7), m); me.position.copy(a).addScaledVector(d, .5); me.quaternion.setFromUnitVectors(up, d.normalize()); grp.add(me); };
-  // Mark di Suvero's Declaration (2014; OSM artwork at the beach end of Windward): rusty red steel I-beams about 18 m tall, two long ones
+  // Mark di Suvero's Declaration (OSM artwork at the beach end of Windward, 18.2 m): rusty red steel I-beams, two long ones
   // crossing in a V with a third straight up, a big wheel near its top and a short crossbar (shape from 2013 and 2022 photos)
   { const s = 154, t = 3308, y = landH(s, t) - .2, rust = mat(0x8a3b26, .75), U3 = (dt, h) => V(s, t + dt, y + h);
     beam(U3(0, 0), U3(0, 17.5), .75, rust); beam(U3(6.5, 0), U3(-4.5, 18.5), .7, rust); beam(U3(-5.5, 0), U3(7, 16.5), .7, rust); beam(U3(-2.4, 8.6), U3(2.6, 8.6), .5, rust); beam(U3(2.5, 0), U3(5.5, 5.5), .5, rust);
     const wh = new THREE.Mesh(new THREE.TorusGeometry(1.1, .16, 8, 24), rust); wh.position.copy(U3(0, 14)); wh.rotation.y = Math.atan2(...(() => { const a = V(s, t, 0), b = V(s, t + 1, 0); return [b.x - a.x, b.z - a.z]; })()) - Math.PI/2; grp.add(wh);
     for (const dt of [0, 6.5, -5.5, 2.5]) addSolid(s, t + dt, .6); }
-  // the tiled column fountain by the playground (OSM artwork; Sept 2022 photo): a stack of bulging ceramic rings, sea-green, teal and sand
+  // William Attaway's tiled column fountain by the playground (OSM: mosaic, 7.5 m; Sept 2022 photo): a stack of bulging ceramic rings, sea-green, teal and sand
   // with zigzag and wave patterns and faces, an onion finial on top, on a round concrete basin in a ring of brick paving
   { const s = 143, t = 3399, y = landH(s, t) - .05, pat = canvasTex(512, 128, (x, w, h) => { x.fillStyle = '#4f7f72'; x.fillRect(0, 0, w, h); x.strokeStyle = '#c9b48a'; x.lineWidth = 5; x.beginPath(); for (let u = 0; u <= w; u += 32){ x.lineTo(u, u % 64 ? 20 : 50); } x.stroke(); x.beginPath(); for (let u = 0; u <= w; u += 32){ x.lineTo(u, u % 64 ? 110 : 80); } x.stroke();
       x.strokeStyle = '#2f5452'; x.lineWidth = 4; for (let u = 24; u < w; u += 64){ x.beginPath(); x.arc(u, 65, 12, 0, 5); x.stroke(); x.beginPath(); x.arc(u + 32, 65, 7, 1, 6); x.stroke(); } }, true);
     pat.repeat.set(3, 1); const tile = new THREE.MeshStandardMaterial({ map: pat, roughness: .55 }), band = mat(0xc9a46a, .6), stone = mat(0x8a8a72, .7);
     const pave = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, .06, 32), mat(0x9a6a52, .9)); pave.position.copy(V(s, t, y + .1)); grp.add(pave);
     const basin = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.3, .55, 28), mat(0xbdb6a6, .9)); basin.position.copy(V(s, t, y + .28)); grp.add(basin); const water = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 1.95, .02, 28), mat(0x4f7f8a, .2)); water.position.copy(V(s, t, y + .5)); grp.add(water);
-    let h = y + .55; for (const [hh, r, m] of [[1.0, .85, tile], [.2, .92, band], [1.1, .95, tile], [.22, .86, band], [.95, .8, stone], [.2, .8, band], [1.0, .9, tile], [.22, .76, band], [.85, .78, tile], [.2, .7, band], [.7, .62, stone], [.5, .48, band]]){
-      const bulge = new THREE.Mesh(hh > .5 ? new THREE.SphereGeometry(1, 20, 12) : new THREE.CylinderGeometry(r, r, hh, 20), m); if (hh > .5) bulge.scale.set(r, hh/2 + .08, r); bulge.position.copy(V(s, t, h + hh/2)); grp.add(bulge); h += hh; }
+    let h = y + .55; for (const [hh, r, m] of [[.85, .85, tile], [.18, .92, band], [.92, .95, tile], [.18, .86, band], [.8, .8, stone], [.17, .8, band], [.85, .9, tile], [.18, .76, band], [.72, .78, tile], [.17, .7, band], [.6, .62, stone], [.4, .48, band]]){
+      const bulge = new THREE.Mesh(hh > .5 ? new THREE.SphereGeometry(1, 20, 12) : new THREE.CylinderGeometry(r, r, hh, 20), m); if (hh > .5) bulge.scale.set(r, hh/2 + .07, r); bulge.position.copy(V(s, t, h + hh/2)); grp.add(bulge); h += hh; }
     const on = new THREE.Mesh(new THREE.SphereGeometry(.48, 16, 12), stone); on.scale.set(1, 1.25, 1); on.position.copy(V(s, t, h + .5)); grp.add(on); const sp = new THREE.Mesh(new THREE.ConeGeometry(.12, .5, 10), stone); sp.position.copy(V(s, t, h + 1.2)); grp.add(sp);
     addSolid(s, t, 2.3); }
   g.add(grp); mergeStatic(grp); }

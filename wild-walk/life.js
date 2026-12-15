@@ -887,23 +887,26 @@ AREA_HOOKS.push([-337,339,()=>{const yard=data.edge[0],[pool]=data.water[5],xs=y
  const spot=()=>{for(let i=0;i<60;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(!land(x,z))continue
    let ok=true;for(let k=1;k<10&&ok;k++){const f=k/10;ok=!inside(at[0]+(x-at[0])*f,at[1]+(z-at[1])*f,pool)};if(ok){at=[x,z];return at}}return null}
  if(!land(...at)){const p=spot();if(p)at=p}
- roam(()=>bearActor(at[0],at[1],1.2,false,false,true),yard,{speed:.8,leg:.6,swing:.4,bob:.03,gait:'pace',pause:[10,30],graze:.45,turn:1,space:2.5,spot,extra:bearLife(null)})}])
+ roam(()=>bearActor(at[0],at[1],1.2,false,false,true),yard,{speed:.8,leg:.6,swing:.4,bob:.03,gait:'pace',pause:[10,30],graze:.45,turn:1,space:2.5,spot,rise:bearRise,extra:bearLife(null)})}])
 function bearRoam(andean){
  const pool=andean?null:[100,103]
  const yard=andean?ANDEAN_YARD:GRIZZLY_YARD
  const xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1])
  const spot=()=>{if(pool&&Math.random()<.3)return [pool[0]+(Math.random()-.5)*4,pool[1]+(Math.random()-.5)*3]
    for(let i=0;i<40;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,yard,1.5))return [x,z]}return null}
- return {speed:andean?.7:.9,leg:.5,swing:.4,bob:.03,gait:'pace',pause:[6,20],graze:.45,turn:1,space:2.5,spot,extra:bearLife(pool)}
+ return {speed:andean?.7:.9,leg:.5,swing:.4,bob:.03,gait:'pace',pause:[6,20],graze:.45,turn:1,space:2.5,spot,rise:bearRise,extra:bearLife(pool)}
 }
 // Bears nap a lot: about a third of their stops they lie flat on the belly, forelegs out in front with the head resting
 // low, hind legs stretched out behind (the sprawl polar bears are known for). Guesses: how often, how long (the stop).
+// A napping bear gets up before it walks off (the roamer waits while the lying pose blends out), instead of sliding away
+// half-lying.
+const bearRise=g=>g.userData.bl>.2?1.3:0
 function bearLife(pool){
  let rear=0,up=0,sink=0
  return (g,t,dt,mode,a)=>{
    const body=g.userData.body,[fl,fr]=g.userData.legs,head=g.userData.head,p=g.position
    if(mode!==a.bm){a.bm=mode;a.blie=mode==='look'&&sink<.1&&!g.userData.shk&&Math.random()<.35}
-   a.bl=Math.max(0,Math.min(1,(a.bl||0)+(a.blie&&mode==='look'?dt/1.8:-dt/1.2)))
+   a.bl=Math.max(0,Math.min(1,(a.bl||0)+(a.blie&&mode==='look'?dt/1.8:-dt/1.2)));g.userData.bl=a.bl
    if(mode==='walk'){rear=0;head.rotation.y=.18*Math.sin(t*2.6+a.seed)}
    else if(mode==='look'&&!a.blie&&rear===0&&up<=0&&Math.random()<dt/12&&sink<.1)rear=3+Math.random()*3
    if(rear>0){rear-=dt;if(rear<=0){rear=0;up=-1}}

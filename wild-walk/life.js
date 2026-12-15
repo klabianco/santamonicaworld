@@ -39,7 +39,7 @@ function roamer(g,poly,o={}){
      const v=speed*dt*Math.max(.15,Math.cos(off)),nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
      if(!inside(nx,nz,poly)){goal=null;return}
      phase+=v/stride*Math.PI*2;g.position.x=nx;g.position.z=nz;g.position.y=H(nx,nz)+lift+bob*Math.abs(Math.sin(phase))
-     legs.forEach((l,i)=>l.rotation.x=swing*Math.sin(phase+(legs.length===2?i*Math.PI:(i===0||i===3)?0:Math.PI)))
+     legs.forEach((l,i)=>l.rotation.x=swing*Math.sin(phase+(legs.length===2||o.gait==='pace'?(i%2)*Math.PI:(i===0||i===3)?0:Math.PI)))
      hx=.07*Math.sin(phase*2);hy=0
    }
    if(head){head.rotation.x+=(hx-head.rotation.x)*e;head.rotation.y+=(hy-head.rotation.y)*e}
@@ -232,3 +232,11 @@ AREA_HOOKS.push([-186,70,()=>{const yard=data.rails[0][1],eo={speed:.9,stride:2.
  const mom=roam(()=>elephantActor(-186,70,2.2,1),yard,eo)
  roam(()=>elephantActor(-178,82,-.8,1.05),yard,eo)
  actor(()=>elephantActor(-184,69,2.2,.5),g=>follower(g,mom.g,{extra:elephantLife}))}])
+
+// Urban Jungle: giraffes walking their yard (OpenStreetMap way 1481448819 "Giraffe"), using the zoo's spotted giraffe
+// with its legs on hip joints. Giraffes pace: both legs on one side swing together, the long neck and head bobbing as
+// they go, then they stand, chew and look about. Guesses: the number of giraffes, speed and stride.
+const GIRAFFE_YARD=[[-24.1,116.4],[-14.8,120.5],[-3.7,120.5],[5.8,116],[14.8,103.1],[26,97.8],[40.8,106.8],[92.2,74.1],[84.4,56.3],[80.6,57],[57.7,68.2],[31.1,82.5],[15.3,89.9],[-8.2,101.7],[-17.9,106.9],[-19.9,106.6],[-24.1,116.4]]
+function giraffeActor(x,z,a,s){const g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s);giraffeBody(g,x,true);return g}
+AREA_HOOKS.push([46,82,()=>{const o={speed:.9,stride:3.6,swing:.32,bob:.04,gait:'pace',pause:[4,12],turn:.8,extra:g=>g.userData.idle(lifeClock)}
+ for(const [x,z,a,s] of [[45.6,81.3,2.4,1],[50,83.6,1.5,.86],[62,72,-1,.7]])if(inside(x,z,GIRAFFE_YARD))roam(()=>giraffeActor(x,z,a,s),GIRAFFE_YARD,o)}])

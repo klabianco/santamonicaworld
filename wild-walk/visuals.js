@@ -262,23 +262,28 @@ function giraffeSkin(g,rows,axis,color){
  geo.setIndex(idx);geo.computeVertexNormals()
  add(g,geo,color,0,0,0,1,1,1)
 }
-function giraffeBody(g,offset){
+function giraffeBody(g,offset,walk){
  const gold='#d7a46a',darkBrown='#493022',ivory='#ddc59b'
  giraffeSkin(g,[[-1.22,2.13,.04,.08],[-1.15,2.09,.26,.36],[-.95,2.05,.44,.57],[-.72,2.07,.51,.62],
    [-.4,2.1,.525,.634],[0,2.13,.56,.69],[.35,2.23,.56,.75],[.65,2.33,.515,.78],[.9,2.36,.386,.64],
    [1.08,2.39,.24,.42],[1.14,2.42,.04,.06]],'z',gold)
  giraffeSkin(g,[[2.17,.62,.38,.4],[2.54,.65,.424,.5],[2.88,.73,.38,.44],[3.25,.84,.306,.36],
   [3.64,1.02,.252,.313],[4.06,1.22,.207,.285],[4.42,1.35,.176,.248],[4.7,1.39,.177,.233],[4.83,1.39,.118,.14]],'y',gold)
- for(const s of [-1,1])for(const front of [false,true]){
+ const legs=[]
+ for(const front of [true,false])for(const s of [-1,1]){
    const dz=front?.72:-.77,ankle=dz+(s>0?.09:-.105),x=s*.298
    const knee=dz+(front?.045:-.153)
-   const point=(y,z,w,d)=>[y,z,w,d,x]
-   giraffeSkin(g,[point(.084,ankle,.072,.082),point(.227,ankle-.036,.086,.087),point(.351,ankle-.02,.057,.068),
-    point(.76,knee,.074,.078),point(.98,knee,.096,.106),point(1.07,knee,.109,.109),
-    point(1.25,dz,.096,.118),point(1.51,dz+.052,.122,.161),point(1.76,dz+.038,.155,.234),
-    point(1.99,dz,.184,.31),point(2.23,dz,.168,.246),point(2.45,dz,.116,.139)],'y',gold)
-   for(const side of [-1,1])B(g,darkBrown,x+.041*side,.078,ankle+.044,.054,.145,.127,new T.CylinderGeometry(.72,1,1,8))
+   const leg=(q,ox,oy,oz)=>{
+     const point=(y,z,w,d)=>[y-oy,z-oz,w,d,x-ox]
+     giraffeSkin(q,[point(.084,ankle,.072,.082),point(.227,ankle-.036,.086,.087),point(.351,ankle-.02,.057,.068),
+      point(.76,knee,.074,.078),point(.98,knee,.096,.106),point(1.07,knee,.109,.109),
+      point(1.25,dz,.096,.118),point(1.51,dz+.052,.122,.161),point(1.76,dz+.038,.155,.234),
+      point(1.99,dz,.184,.31),point(2.23,dz,.168,.246),point(2.45,dz,.116,.139)],'y',gold)
+     for(const side of [-1,1])B(q,darkBrown,x+.041*side-ox,.078-oy,ankle+.044-oz,.054,.145,.127,new T.CylinderGeometry(.72,1,1,8))}
+   if(walk)legs.push(limb(g,x,2.2,dz,q=>leg(q,x,2.2,dz)))
+   else leg(g,0,0,0)
  }
+ g.userData.legs=legs
  bake(g)
  if(!cpu){
    const mat=g.children.at(-1).material
@@ -332,7 +337,7 @@ function giraffeBody(g,offset){
    B(h,'#492f22',s*.112,-.084,.692,.034,.023,.031)
  }
  bake(h)
- moving.push(t=>{
+ ;(walk?(f=>g.userData.idle=f):(f=>moving.push(f)))(t=>{
    const q=t+offset
    h.rotation.x=.175+.127*S(q*.84)+.036*S(q*2.16)
    h.rotation.y=.24*S(q*.59)+.17*C(q*.29)

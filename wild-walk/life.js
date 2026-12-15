@@ -671,7 +671,8 @@ function babyPlay(g,t,dt,mode,a){const u=g.userData,r=u.baby;if(!r)return
  u.bt=(u.bt??60+Math.random()*60)-dt;u.bf=u.bf||0
  const want=mode==='walk'||u.bt>0?0:1;if(u.bt<-45)u.bt=90+Math.random()*120
  u.bf+=(want-u.bf)*Math.min(1,dt*(want?.6:2.5));const f=u.bf,k=f*f*(3-2*f)
- const px=.85+.25*Math.sin(t*.7),pz=.35+.3*Math.sin(t*.43),py=-.05+.08*Math.abs(Math.sin(t*3.1))*(Math.sin(t*.9)>.3?1:0)
+ const px=.85+.25*Math.sin(t*.7),gz=.35+.3*Math.sin(t*.43),gy=.17+.08*Math.abs(Math.sin(t*3.1))*(Math.sin(t*.9)>.3?1:0)
+ const bx=u.body.rotation.x,dy=gy-u.body.position.y,py=dy*Math.cos(bx)+gz*Math.sin(bx),pz=gz*Math.cos(bx)-dy*Math.sin(bx)
  r.position.set(px*k,1.72+(py-1.72)*k,-.12+(pz+.12)*k);r.rotation.x=.25+.5*k;r.rotation.z=k*(Math.sin(t*.5)>.85?Math.sin(t*4)*1.2:.15*Math.sin(t*2))
  r.rotation.y=k*(.8*Math.sin(t*.3))}
 AREA_HOOKS.push([-50,315,()=>{const gorillaFood=scatterFeed(GORILLA_YARD);for(const [x,z,a,s,m] of [[-44,316,2.4,1.05,true],[-40.5,319,1.8,.82,false],[-58,312,1,.8,false],[-62,320,-.5,.84,false],[-48,322,2.8,.55,false]])

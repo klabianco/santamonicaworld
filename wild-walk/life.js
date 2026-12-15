@@ -696,11 +696,11 @@ function roarLife(){const life=catLife();let roar=0,next=60+Math.random()*120
      head.rotation.x=(-.35-.15*call)*up;jaw.rotation.x=1*call*up;body.scale.y=1+.04*call*up}else g.userData.body.scale.y=1}}
 function bigCats(list,poly,o){const out=[];for(const [x,z,a,kind,s] of list)if(inside(x,z,poly))out.push(roam(()=>catActor(x,z,a,kind,s),poly,{leg:.62,swing:.38,bob:.02,turn:1.4,space:2,spot:edgeSpots(poly,1.6),...o,extra:o.roar&&kind==='male'?roarLife():o.extra||catLife()}));return out}
 // Two lion cubs, a few months old, trail one lioness. When she settles, they play the way cubs do: chasing each other
-// round her in short scampering bursts, then standing beside her for a breather. Guesses: their age and size (about
+// round her in short scampering bursts, then flopping down beside her to rest. Guesses: their age and size (about
 // a third of her length), how long they play.
 function lionCubs(mom){let mx=0,mz=0,still=0
  for(const k of [0,1]){const st={},seed=k*Math.PI
-   actor(()=>catActor(mom.g.position.x+1+k,mom.g.position.z+1,0,'female',.42),g=>{const base=follower(g,mom.g,{stride:.45,speed:1.6,swing:.5,off:[k?1:-1,-1.2],state:st})
+   actor(()=>catActor(mom.g.position.x+1+k,mom.g.position.z+1,0,'female',.42),g=>{const base=follower(g,mom.g,{stride:.45,speed:1.6,swing:.5,off:[k?1:-1,-1.2],state:st,extra:catLife()})
      return (a,t,dt)=>{if(!k){const p=mom.g.position,d=Math.hypot(p.x-mx,p.z-mz);mx=p.x;mz=p.z;still=d<.01?still+dt:0}
        const play=still>6&&Math.sin(t*.05+seed*.1)>-.3,ang=t*.9+seed,r=1.8+.5*Math.sin(t*.37)
        st.off=play&&Math.sin(t*.6)>-.4?[Math.cos(ang)*r,Math.sin(ang)*r]:null

@@ -623,8 +623,9 @@ function leopardKopje(){
  const y=H(kx,kz)
  for(const [dx,dy,dz,s] of [[0,1,0,3.4],[2.4,.8,1.2,2.6],[-2.2,.9,-1,2.8],[.4,2.8,.2,2.6],[1.6,3.6,-.6,1.8],[-1,4.2,.5,1.6]])B(scene,rock[(dy>2)+0],kx+dx,y+dy,kz+dz,s,s*.7,s*.9,round)
  L(scene,'#8a7a66',[kx-2.6,y,kz+1.8],[kx-2.2,y+6,kz+1.6],.2);L(scene,'#8a7a66',[kx-2.3,y+4.4,kz+1.7],[kx-.4,y+5.6,kz+2.4],.1)
- bigCat(kx+.4,y+4.95,kz+.2,2.6,'leopard',true)
- for(let i=0;i<30;i++){const x=-6+R()*24,z=-10+R()*14;if(!free(x,z))continue;bigCat(x,H(x,z),z,R()*6.3,'leopard',true);break}
+ {const poly=[[kx-12,kz-9],[kx+12,kz-9],[kx+12,kz+7],[kx-12,kz+7],[kx-12,kz-9]],ok=(x,z)=>free(x,z)&&Math.hypot(x-kx,z-kz)>4
+  leapingCats(poly,[kx+.4,y+4.95,kz+.2],'leopard',{base:[kx+4.4,kz+2.2],route:[[kx+2.4,y+1.7,kz+1.2],[kx+1.6,y+4.2,kz-.6],[kx+.4,y+4.95,kz+.2]],
+   spot:()=>{for(let i=0;i<40;i++){const x=kx-11+Math.random()*22,z=kz-8+Math.random()*14;if(ok(x,z))return [x,z]}return null}})}
  for(let i=0;i<50;i++){const x=-8+R()*30,z=-12+R()*16;if(!free(x,z))continue;const g=H(x,z);for(let k=0;k<3;k++)L(scene,pick(['#b9a764','#a8a25a']),[x,g,z],[x+(R()-.5)*.6,g+.6+R()*.4,z+(R()-.5)*.6],.05,cone)}
 }
 function cheetahRun(){

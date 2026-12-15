@@ -671,33 +671,34 @@ function cheetahs(f,run,poly){
 // ground. Now and then the one below walks over, crouches and springs up onto the shelf in one bound (a few metres is easy
 // for a leopard), and later the resting one drops down to roam. Only one cat uses the shelf at a time. Guesses: rest
 // lengths, how often they swap, the leap timing.
-function leapingCats(poly,shelf,kind){
+function leapingCats(poly,shelf,kind,o={}){
  const [sx,sy,sz]=shelf,c=poly.slice(0,-1).reduce((r,q,_,A)=>[r[0]+q[0]/A.length,r[1]+q[1]/A.length],[0,0])
- let bx=sx,bz=sz;for(let k=0;k<12;k++){const a=k/12*6.283,x=sx+Math.cos(a)*1.8,z=sz+Math.sin(a)*1.8;if(insideBy(x,z,poly,.8)){bx=x;bz=z;break}}
+const route=o.route||[[sx,sy,sz]]
+ let bx=sx,bz=sz;if(o.base)[bx,bz]=o.base;else for(let k=0;k<12;k++){const a=k/12*6.283,x=sx+Math.cos(a)*1.8,z=sz+Math.sin(a)*1.8;if(insideBy(x,z,poly,.8)){bx=x;bz=z;break}}
  const shared={on:null},s=kind==='snow'?.85:.85
  for(const up of [true,false]){
-   const x0=up?sx:c[0],z0=up?sz:c[1];if(!up&&!inside(x0,z0,poly))continue
+   const st=!up&&o.spot&&o.spot(),x0=up?sx:st?st[0]:c[0],z0=up?sz:st?st[1]:c[1];if(!up&&!inside(x0,z0,poly))continue
    const hold={},a=actor(()=>catActor(x0,z0,Math.random()*6.3,kind,s),g=>{
-     const ground=roamer(g,poly,{speed:.8,leg:.62,swing:.38,bob:.02,turn:1.4,space:2,pause:[10,30],spot:edgeSpots(poly,1.4),extra:catLife()}),life=catLife()
+     const ground=roamer(g,poly,{speed:.8,leg:.62,swing:.38,bob:.02,turn:1.4,space:2,pause:[10,30],spot:o.spot||edgeSpots(poly,1.4),extra:catLife()}),life=catLife()
      const body=g.userData.body,legs=g.userData.legs
-     let mode=up?'rest':'ground',left=up?30+Math.random()*60:20+Math.random()*40,u=0,from=null,to=null
+     let mode=up?'rest':'ground',left=up?30+Math.random()*60:20+Math.random()*40,u=0,from=null,to=null,step=0,path=null
      if(up){g.position.y=sy;shared.on=hold}
      const jump=(A,Bp,dur)=>{from=A;to=Bp;u=0;hold.dur=dur;mode='air'}
      return (a,t,dt)=>{
        const p=g.position;left-=dt
        if(mode==='ground'){ground(a,t,dt);if(left<=0&&!shared.on){shared.on=hold;mode='go'}else if(left<=0)left=20;return}
        if(mode==='go'){const dx=bx-p.x,dz=bz-p.z,d=Math.hypot(dx,dz),off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-2*dt,Math.min(2*dt,off))
-         if(d<.2){g.rotation.y=Math.atan2(sx-p.x,sz-p.z);mode='crouch';left=.8;return}
+         if(d<.2){path=route;step=0;g.rotation.y=Math.atan2(path[0][0]-p.x,path[0][2]-p.z);mode='crouch';left=.8;return}
          const v=Math.min(d,.8*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=H(p.x,p.z)
          legs.forEach((l,i)=>l.rotation.x=.35*Math.sin(t*5+((i===0||i===3)?0:Math.PI)));body.position.y*=.9;return}
-       if(mode==='crouch'){body.position.y=-.15*Math.min(1,(.8-left)*3);legs.forEach((l,i)=>l.rotation.x=i<2?-.4:.5);if(left<=0){jump([p.x,p.y,p.z],[sx,sy,sz],.7);hold.after='rest'}return}
+       if(mode==='crouch'){body.position.y=-.15*Math.min(1,(.8-left)*3);legs.forEach((l,i)=>l.rotation.x=i<2?-.4:.5);if(left<=0){const q=path[step];jump([p.x,p.y,p.z],q,.5+.06*Math.hypot(q[0]-p.x,q[1]-p.y,q[2]-p.z));hold.after=step<path.length-1?'crouch':path===route?'rest':'ground'}return}
        if(mode==='air'){u=Math.min(1,u+dt/hold.dur);const k=u,y=from[1]+(to[1]-from[1])*k+Math.sin(Math.PI*k)*1.2
          p.set(from[0]+(to[0]-from[0])*k,y,from[2]+(to[2]-from[2])*k);body.position.y=0
          body.rotation.x=hold.after==='rest'?-.5*Math.cos(Math.PI*k):.4*Math.sin(Math.PI*k);legs.forEach((l,i)=>l.rotation.x=i<2?-1.2:.9)
-         if(u>=1){body.rotation.x=0;mode=hold.after;left=hold.after==='rest'?40+Math.random()*80:25+Math.random()*50;if(mode==='ground'){shared.on=null;p.y=H(p.x,p.z)}}
+         if(u>=1){body.rotation.x=0;mode=hold.after;if(mode==='crouch'){step++;left=.6+Math.random()*.6;const q=path[step];g.rotation.y=Math.atan2(q[0]-p.x,q[2]-p.z);return}left=hold.after==='rest'?40+Math.random()*80:25+Math.random()*50;if(mode==='ground'){shared.on=null;p.y=H(p.x,p.z)}}
          return}
        if(mode==='rest'){life(g,t,dt,'look',a);g.userData.head.rotation.y=.7*Math.sin(t*.3+a.seed)
-         if(left<=0){g.rotation.y=Math.atan2(bx-sx,bz-sz);body.position.y=0;legs.forEach(l=>l.rotation.x=0);jump([sx,sy,sz],[bx,H(bx,bz),bz],.6);hold.after='ground'}}
+         if(left<=0){path=route.slice(0,-1).reverse().concat([[bx,H(bx,bz),bz]]);step=0;body.position.y=0;legs.forEach(l=>l.rotation.x=0);g.rotation.y=Math.atan2(path[0][0]-sx,path[0][2]-sz);mode='crouch';left=.4}}
      }
    })
  }

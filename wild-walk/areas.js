@@ -825,7 +825,7 @@ function tigerTrailNeighbours(){
    for(let i=0;i<70;i++){const [x,z]=rp();if(!free(x,z,4)||Math.hypot(x-px,z-pz)<4.5)continue;const y=H(x,z)
      if(!cat&&i%4===0){const h=4+R()*3;L(scene,'#7a6a52',[x,y,z],[x,y+h,z],.14);for(let k=0;k<7;k++){const an=k*.9+R(),l=1.8+R()*.6;L(scene,pick(['#3f7d3a','#4b8a3f']),[x,y+h,z],[x+Math.cos(an)*l,y+h-.6,z+Math.sin(an)*l],.1,cone)}}
      else for(let k=0;k<4;k++){const an=R()*6.3;L(scene,pick(cat?['#7e9a4a','#8aa055']:['#2f6b34','#3f7f3a']),[x,y,z],[x+Math.cos(an)*.4,y+.8+R()*.6,z+Math.sin(an)*.4],.05,cone)}}
-   if(cat){L(scene,'#6b513a',[px-3.5,pond.y+.2,pz-.5],[px+3.5,pond.y+.4,pz+.5],.22);{const py=pond.y||H(px,pz);bigCat(px+.8,py+.7,pz+.1,1.6,'fishing',false)}}
+   if(cat){L(scene,'#6b513a',[px-3.5,pond.y+.2,pz-.5],[px+3.5,pond.y+.4,pz+.5],.22);fishingCat(p,px,pz,3,pond.y||H(px,pz))}
    else{const st=[];for(let i=0,n=0;i<300&&n<2;i++){const [x,z]=rp();if(!free(x,z,4)||nearest(x,z).d>9)continue;n++;st.push([x,z])}tapirs(p,st,[px,pz,4])}
  }
 }

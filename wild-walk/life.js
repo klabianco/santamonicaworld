@@ -532,12 +532,12 @@ AREA_HOOKS.push([-60,354,()=>{const fx=-66,fz=356.5,frame={x:fx,z:fz,y:H(fx,fz),
 // watching, the tail tip twitching. Lions rest most of the day, so they lie longest. Once in a while one gives a huge
 // yawn, head back and jaws wide. Guesses: walk speeds, rest lengths, how often they yawn, the patrol routes.
 function catActor(x,z,a,kind,s){
- const tig=kind==='tiger',ch=kind==='cheetah',c=tig?'#df7b2a':kind==='jaguar'||kind==='leopard'?'#d9a64a':kind==='snow'?'#d8d6cf':ch?'#e0b867':'#c99a5a',cream='#efe0c4',dk='#2b2420',h=.62
+ const tig=kind==='tiger',ch=kind==='cheetah',c=kind==='fishing'?'#8a8272':tig?'#df7b2a':kind==='jaguar'||kind==='leopard'?'#d9a64a':kind==='snow'?'#d8d6cf':ch?'#e0b867':'#c99a5a',cream='#efe0c4',dk='#2b2420',h=.62
  const g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s)
  const body=g.userData.body=limb(g,0,0,0,b=>{B(b,c,0,h,0,.3,.3,.75,round);B(b,cream,0,h-.08,0,.22,.18,.55,round)
    if(kind==='male')B(b,'#7a4f2a',0,h+.2,.58,.36,.4,.3,round)
    if(tig)for(let k=-3;k<=3;k++)B(b,dk,0,h+.06,k*.2,.31,.25,.04,round)
-   if(kind==='jaguar'||kind==='leopard'||kind==='snow'||ch)for(let k=0;k<(ch?26:18);k++){const t=k/18;B(b,'#3b2a20',(Math.random()-.5)*.5,h+(Math.random()-.2)*.25,-.6+t*1.2,.06,.06,.06,round)}})
+   if(kind==='jaguar'||kind==='leopard'||kind==='snow'||kind==='fishing'||ch)for(let k=0;k<(ch?26:18);k++){const t=k/18;B(b,'#3b2a20',(Math.random()-.5)*.5,h+(Math.random()-.2)*.25,-.6+t*1.2,.06,.06,.06,round)}})
  const head=g.userData.head=limb(body,0,h+.22,.72,hd=>{B(hd,c,0,0,0,.2,.19,.22,round);B(hd,cream,0,-.03,.16,.11,.07,.1,round);B(hd,dk,0,.02,.25,.04)
    for(const e of [-1,1]){B(hd,c,e*.13,.15,-.02,.06,.06,.03,round);B(hd,dk,e*.08,.06,.19,.025)}
    if(kind==='male')B(hd,'#7a4f2a',0,.02,-.1,.34,.36,.2,round)
@@ -1092,4 +1092,37 @@ function gharials(pool,w,banks){
        if(d<.15){u.legs.forEach(l=>l.rotation.x=0);if(bank&&goal===bank){mode='bask';left=60+Math.random()*90}else{mode='float';left=20+Math.random()*40}}
      }
    })})
+}
+
+// The fishing cat (Tiger Trail): it prowls its yard, then settles crouched at the pond's edge, staring into the water with
+// its head low, and after a still wait scoops at the surface with a quick paw swipe that throws a splash. Sometimes it comes
+// up with a fish in its jaws and chews it down; after a few tries it wanders off. Fishing cats really do hunt this way.
+// Guesses: how often it fishes, the success rate, its size (about 0.8 m long).
+let fishGeo=null
+function fishingCat(poly,px,pz,r,py){
+ const st=[px+r*1.4,pz];if(!inside(...st,poly))return
+ actor(()=>catActor(st[0],st[1],-1.6,'fishing',.45),g=>{
+   const u=g.userData,body=u.body,head=u.head,jaw=head.userData.jaw,[fl]=u.legs
+   const roam=roamer(g,poly,{speed:.6,leg:.28,swing:.4,bob:.01,turn:2,pause:[4,10],space:1,spot:()=>{for(let i=0;i<40;i++){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,1)&&Math.hypot(x-px,(z-pz)/.75)>r*1.2)return [x,z]}return null},extra:catLife()})
+   fishGeo=fishGeo||new T.SphereGeometry(.05,6,4)
+   const fish=new T.Mesh(fishGeo,new T.MeshLambertMaterial({color:'#b9c3c6'}));fish.scale.set(1,.6,3);fish.visible=false;jaw.add(fish);fish.position.set(0,-.02,.2);fish.rotation.y=Math.PI/2
+   const ring=new T.Mesh(new T.RingGeometry(.08,.14,12),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.visible=false;g.add(ring)
+   let mode='roam',left=20+Math.random()*30,spot=null,tries=0,sw=0,eat=0
+   return (a,t,dt)=>{
+     const p=g.position;left-=dt
+     if(ring.visible){ring.userData.k=(ring.userData.k||0)+dt;const k=ring.userData.k;ring.material.opacity=Math.max(0,.6*(1-k/1.2));const sc=1+k*4;ring.scale.set(sc,sc,1);if(k>1.2)ring.visible=false}
+     if(mode==='roam'){roam(a,t,dt);if(left<=0){const an=Math.random()*6.3;spot=[px+Math.cos(an)*r*1.12,pz+Math.sin(an)*r*.75*1.12];if(inside(...spot,poly)){mode='go';tries=2+Math.floor(Math.random()*3)}else left=10}return}
+     if(mode==='go'){const dx=spot[0]-p.x,dz=spot[1]-p.z,d=Math.hypot(dx,dz);g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*4)
+       if(d<.08){mode='wait';left=4+Math.random()*8;g.rotation.y=Math.atan2(px-p.x,pz-p.z);return}
+       const v=Math.min(d,.6*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=H(p.x,p.z);const ph=t*8;u.legs.forEach((l,i)=>l.rotation.x=.4*Math.sin(ph+((i===0||i===3)?0:Math.PI)));return}
+     if(mode==='wait'){body.position.y+=(-.18-body.position.y)*Math.min(1,dt*3);body.rotation.x+=(.12-body.rotation.x)*Math.min(1,dt*3);head.rotation.x+=(.45-head.rotation.x)*Math.min(1,dt*3)
+       u.legs.forEach((l,i)=>l.rotation.x+=((i<2?-.3:.5)-l.rotation.x)*Math.min(1,dt*3));u.tail.rotation.x=.1*Math.sin(t*6)
+       if(left<=0){mode='swipe';sw=0}return}
+     if(mode==='swipe'){sw+=dt;fl.rotation.x=sw<.15?-.3-8*sw:sw<.35?-1.5+6*(sw-.15):-.3
+       if(sw>=.2&&sw-dt<.2){const q=g.localToWorld(new V(-.17,0,1.1));ring.position.copy(g.worldToLocal(new V(q.x,py+.03,q.z)));ring.userData.k=0;ring.visible=true;if(Math.random()<.35){fish.visible=true;eat=4}}
+       if(sw>.6){tries--;if(eat>0){mode='eat'}else if(tries>0){mode='wait';left=3+Math.random()*6}else{mode='rise';left=1}}return}
+     if(mode==='eat'){eat-=dt;head.rotation.x+=(.1-head.rotation.x)*Math.min(1,dt*3);jaw.rotation.x=.25*Math.max(0,Math.sin(t*9));if(eat<=0){fish.visible=false;jaw.rotation.x=0;mode='rise';left=1}return}
+     if(mode==='rise'){body.position.y*=.9;body.rotation.x*=.9;head.rotation.x*=.9;u.legs.forEach(l=>l.rotation.x*=.9);if(left<=0){body.position.y=0;body.rotation.x=0;mode='roam';left=40+Math.random()*60}}
+   }
+ })
 }

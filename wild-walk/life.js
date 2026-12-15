@@ -1362,3 +1362,41 @@ function makeSky(){
    }
  });sky.always=true;sky.far=1e9;sky.hidden=true
 }
+
+// California ground squirrels: the wild squirrels that live all over the zoo's slopes. They forage along the path edges
+// nose down, move in quick bounding hops, often sit bolt upright to look about, tail flicking, and now and then dash back
+// to their burrow and vanish for a while before popping out again. Guesses: where the colonies are, numbers, timings.
+function squirrelActor(x,z,a){
+ const g=group(scene,x,H(x,z),z,a),c='#8a7660';g.userData.sq=true
+ const body=g.userData.body=limb(g,0,.07,0,b=>{B(b,c,0,.02,0,.06,.06,.12,round);B(b,'#a89478',0,0,.02,.045,.04,.08,round)})
+ g.userData.head=limb(body,0,.04,.12,h=>{B(h,c,0,0,.03,.04,.04,.05,round);for(const s of [-1,1])B(h,'#2a2420',s*.03,.015,.05,.01,.01,.01)})
+ g.userData.tail=limb(body,0,.03,-.11,t=>B(t,'#7a6a58',0,.04,-.08,.04,.04,.12,round))
+ g.userData.legs=[[-.03,.07],[.03,.07],[-.035,-.07],[.035,-.07]].map(([lx,lz])=>limb(body,lx,-.02,lz,l=>L(l,c,[0,0,0],[0,-.05,0],.012)))
+ return g
+}
+function squirrels(ax,az){
+ const ok=(x,z)=>{const n=nearest(x,z);return n&&n.d>1.6&&n.d<6}
+ const pick=()=>{for(let i=0;i<40;i++){const x=ax+(Math.random()-.5)*24,z=az+(Math.random()-.5)*24;if(ok(x,z))return [x,z]}return null}
+ const burrow=pick();if(!burrow)return
+ const poly=[[ax-12,az-12],[ax+12,az-12],[ax+12,az+12],[ax-12,az+12],[ax-12,az-12]]
+ for(let i=0;i<3;i++){const st=pick();if(!st)return
+   actor(()=>squirrelActor(st[0],st[1],Math.random()*6.3),g=>{
+     const u=g.userData,body=u.body;let up=0,flick=0,mode='roam',left=30+Math.random()*60,gone=0
+     const spot=()=>{const p=g.position;for(let j=0;j<20;j++){const q=pick();if(!q)return null;let good=Math.hypot(q[0]-p.x,q[1]-p.z)<6;for(let k=1;k<5&&good;k++)good=ok(p.x+(q[0]-p.x)*k/5,p.z+(q[1]-p.z)*k/5);if(good)return q}return null}
+     const roam=roamer(g,poly,{speed:.9,leg:.05,swing:.7,bob:.03,turn:5,graze:.6,pause:[2,8],space:.4,spot,extra:(g,t,dt,mode,a)=>{
+       if(mode==='walk'){body.position.y=.07+.04*Math.abs(Math.sin(t*14));u.legs.forEach((l,j)=>l.rotation.x=.8*Math.sin(t*14+(j<2?0:Math.PI)))}
+       const sit=mode==='look'&&Math.sin(t*.6+a.seed)>0;up+=((sit?1:0)-up)*Math.min(1,dt*6)
+       body.rotation.x=-1.2*up;body.position.y+=.05*up;u.head.rotation.x=1.1*up
+       if(mode==='graze')u.head.rotation.x=.4+.1*Math.sin(t*12)
+       flick-=dt;if(flick<=0)flick=1+Math.random()*3;u.tail.rotation.x=(flick<.2?-.6:-.2)-.4*up}})
+     return (a,t,dt)=>{
+       const p=g.position;left-=dt
+       if(mode==='roam'){roam(a,t,dt);if(left<=0)mode='home';return}
+       if(mode==='home'){const dx=burrow[0]-p.x,dz=burrow[1]-p.z,d=Math.hypot(dx,dz);g.rotation.y=Math.atan2(dx,dz);const v=Math.min(d,2.5*dt);p.x+=dx/(d||1)*v;p.z+=dz/(d||1)*v;p.y=H(p.x,p.z)
+         body.position.y=.07+.05*Math.abs(Math.sin(t*18));body.rotation.x=0;u.legs.forEach((l,j)=>l.rotation.x=.9*Math.sin(t*18+(j<2?0:Math.PI)))
+         if(d<.05){mode='gone';gone=20+Math.random()*40;a.hidden=true}return}
+       if(mode==='gone'){gone-=dt;if(gone<=0){a.hidden=false;mode='roam';left=40+Math.random()*80}}
+     }
+   })}
+}
+for(const [x,z] of [[0,40],[-36,58],[86,334],[16,456],[92,-170],[-180,385]])AREA_HOOKS.push([x+3,z+3,()=>squirrels(x,z)])

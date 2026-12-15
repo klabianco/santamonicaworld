@@ -1238,3 +1238,24 @@ function klipspringers(tops){
      }
    })}
 }
+
+// Rock hyraxes: plump little brown animals that spend much of the day sunning flat on the warm boulders, heads turning
+// to keep watch, and scurry about the ground below in short quick dashes between long stops to nibble. Guesses: how many,
+// dash speed (about 1 m/s), how long they bask.
+function hyraxActor(x,y,z,a){
+ const g=group(scene,x,y,z,a)
+ const body=g.userData.body=limb(g,0,0,0,b=>B(b,'#7a6a56',0,.12,0,.12,.11,.18,round))
+ g.userData.head=limb(body,0,.15,.15,h=>{B(h,'#6c5d4b',0,0,.03,.07,.07,.07,round);for(const s of [-1,1])B(h,'#5a4c3c',s*.04,.06,0,.02,.02,.01,round)})
+ g.userData.legs=[[-.06,.1],[.06,.1],[-.06,-.1],[.06,-.1]].map(([lx,lz])=>limb(body,lx,.06,lz,l=>L(l,'#6c5d4b',[0,0,0],[0,-.06,0],.025)))
+ return g
+}
+function hyraxes(tops,free){
+ const look=(g,t,a)=>{const h=g.userData.head;h.rotation.y=.8*Math.sin(t*.35+a.seed)*(Math.sin(t*.13+a.seed*3)>0?1:.2)}
+ for(const [x,y,z] of tops)actor(()=>hyraxActor(x,y,z,Math.random()*6.3),g=>(a,t,dt)=>{look(g,t,a);g.userData.body.position.y=.004*Math.sin(t*1.5+a.seed)})
+ const poly=[[74,-196],[106,-196],[106,-178],[74,-178],[74,-196]]
+ const spot=()=>{for(let i=0;i<40;i++){const x=74+Math.random()*32,z=-196+Math.random()*18;if(free(x,z))return [x,z]}return null}
+ for(let i=0;i<3;i++){const st=spot();if(!st)return
+   actor(()=>hyraxActor(st[0],H(...st),st[1],Math.random()*6.3),g=>roamer(g,poly,{speed:1,leg:.08,swing:.6,bob:.01,turn:4,graze:.6,pause:[6,25],space:.6,
+     spot:()=>{const p=g.position;for(let i=0;i<20;i++){const q=spot();if(!q)return null;let ok=Math.hypot(q[0]-p.x,q[1]-p.z)<8;for(let k=1;k<6&&ok;k++)ok=free(p.x+(q[0]-p.x)*k/6,p.z+(q[1]-p.z)*k/6);if(ok)return q}return null},
+     extra:(g,t,dt,mode,a)=>{if(mode==='look')look(g,t,a)}}))}
+}

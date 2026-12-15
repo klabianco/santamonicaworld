@@ -31,7 +31,7 @@ function roamer(g,poly,o={}){
  const blocked=a=>{const p=g.position,fx=Math.sin(g.rotation.y),fz=Math.cos(g.rotation.y)
    for(const b of ACTORS){if(b===a||!b.g.visible)continue;const dx=b.g.position.x-p.x,dz=b.g.position.z-p.z,d=Math.hypot(dx,dz);if(d<space&&d>.01&&(dx*fx+dz*fz)/d>.5)return true}return false}
  const stop=()=>{const at=goal;goal=null;wait=pause[0]+Math.random()*(pause[1]-pause[0]);const r=Math.random();mode=stomp&&r<.4?'stomp':graze&&r<.6?'graze':'look'
-   const f=o.atGoal&&o.atGoal(at,g);if(f){mode='graze';wait=f}}
+   const f=o.atGoal&&o.atGoal(at,g);if(f>0){mode='graze';wait=f}else if(f<0){mode='look';wait=-f}}
  return (a,t,dt)=>{
    const e=Math.min(1,dt*3)
    if(wait>0){
@@ -328,6 +328,7 @@ const FLAMINGO_YARD=[[-19.9,106.6],[-24.1,116.4],[-26.3,115.4],[-36.5,111.7],[-4
 function flamingoActor(x,y,z,a){
  const pink=pick(['#f2876f','#ef7d6a','#f59a7e']),g=group(scene,x,y,z,a)
  B(g,pink,0,1,0,.17,.15,.3,round);B(g,'#e2675e',0,1.02,-.26,.1,.06,.12,round);B(g,'#1e1c1c',0,1.0,-.33,.08,.04,.07,round)
+ g.userData.wings=[-1,1].map(s=>limb(g,s*.14,1.07,.08,p=>{B(p,pink,s*.02,0,-.12,.035,.09,.24,round);B(p,'#1e1c1c',s*.02,-.01,-.34,.03,.05,.09,round)}))
  g.userData.legs=[-1,1].map(s=>limb(g,s*.05,.96,0,p=>{L(p,'#ec8f86',[0,0,0],[0,-.5,.03],.017);L(p,'#ec8f86',[0,-.5,.03],[0,-.96,0],.015);B(p,'#e07a72',0,-.95,.05,.04,.01,.06,round)}))
  g.userData.head=limb(g,0,1.08,.22,p=>{L(p,pink,[0,0,0],[0,.25,.06],.034);L(p,pink,[0,.25,.06],[0,.42,-.03],.031);L(p,pink,[0,.42,-.03],[0,.55,.06],.029)
    B(p,pink,0,.58,.1,.05,.05,.07,round);L(p,'#f2e6d8',[0,.58,.14],[0,.52,.24],.021);B(p,'#151313',0,.505,.255,.02,.02,.03,round)})
@@ -338,10 +339,26 @@ function flamingoLife(g,t,dt,mode,a){
  if(mode==='look'){legs[1].rotation.x+=(2.1-legs[1].rotation.x)*e;neck.rotation.x+=(-.15-neck.rotation.x)*e}
  if(Math.sin(t*.05)>.96){neck.rotation.x+=(-.35-neck.rotation.x)*e;neck.rotation.y=.9*Math.sin(t*5+a.seed*.3)}
 }
+// Flamingo group display: every few minutes the flock bunches up and "marches", the whole group walking together in a
+// tight pack, necks stretched straight up, heads flicking side to side (head-flagging), and now and then one gives a
+// wing salute, opening its wings for a second to flash the black flight feathers, before they drift apart again. Real
+// flamingos do this mostly in breeding season. Guesses: how often (shortened), how long, how many salute.
 function flock(poly,n,ground,cx,cz){
- const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1])
+ const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),rnd=()=>{for(let i=0;i<40;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,1.2))return [x,z]}return null}
+ const show={on:0,next:60+Math.random()*90,c:null,boss:null,leg:0}
+ const spot=()=>{if(show.on>0&&show.c){for(let i=0;i<12;i++){const x=show.c[0]+(Math.random()-.5)*2.6,z=show.c[1]+(Math.random()-.5)*2.6;if(inside(x,z,poly))return [x,z]}}return rnd()}
+ const extra=(g,t,dt,mode,a)=>{
+   if(!show.boss)show.boss=a
+   if(show.boss===a){if(show.on>0){show.on-=dt;show.leg-=dt;if(show.leg<=0){show.leg=6+Math.random()*4;show.c=rnd()||show.c}}else{show.next-=dt;if(show.next<=0){show.on=25+Math.random()*15;show.next=150+Math.random()*150;show.c=rnd();show.leg=7}}}
+   const [wl,wr]=g.userData.wings,neck=g.userData.head,e=Math.min(1,dt*4)
+   a.sk=(a.sk||0)+((show.on>0?1:0)-(a.sk||0))*Math.min(1,dt*2)
+   if(show.on>0){g.userData.legs[1].rotation.x*=.8;neck.rotation.x=-.45*a.sk;neck.rotation.y=.8*Math.sin(t*3.1+a.seed*7)*(Math.sin(t*.9+a.seed)>0?1:.2)
+     if(!a.sal&&Math.random()<dt/12)a.sal=1.4
+   }else flamingoLife(g,t,dt,mode,a)
+   if(a.sal>0){a.sal-=dt;const k=Math.sin(Math.PI*Math.min(1,(1.4-a.sal)/1.4));wl.rotation.z=1.3*k;wr.rotation.z=-1.3*k;wl.rotation.x=wr.rotation.x=-.3*k}else{a.sal=0;wl.rotation.z*=.8;wr.rotation.z*=.8}
+ }
  for(let i=0,k=0;i<60&&k<n;i++){const x=Math.min(...xs)+R()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+R()*(Math.max(...zs)-Math.min(...zs));if(!insideBy(x,z,poly,1.2))continue;k++
-   roam(()=>flamingoActor(x,ground(x,z),z,R()*6.3),poly,{speed:.4,leg:.96,swing:.3,bob:.01,graze:2.5,space:.8,pause:[3,12],turn:1.2,ground,extra:flamingoLife})}
+   roam(()=>flamingoActor(x,ground(x,z),z,R()*6.3),poly,{speed:.4,leg:.96,swing:.3,bob:.01,graze:2.5,space:.6,pause:[3,12],turn:1.2,ground,extra,spot,interrupt:()=>show.on>0&&Math.random()<.02,atGoal:()=>show.on>0?-(.3+Math.random()*1.2):0})}
 }
 AREA_HOOKS.push([104,268,()=>{const lvl=data.water[4][1];flock(FLAMINGO_LAGOON,10,(x,z)=>Math.max(H(x,z),lvl-.38))}])
 AREA_HOOKS.push([-30,104,()=>flock(FLAMINGO_YARD,8,H)])

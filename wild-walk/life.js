@@ -269,7 +269,7 @@ function penguinBeach(poly,y,starts,stage){
        else if(preen>0){preen-=dt;const side=Math.sin(o.seed)>0?1:-1;hx=.7;hy=side*1.3+.15*Math.sin(t*6);if(preen<=0)preen=0}
        else{body.rotation.x*=.9;head.rotation.z*=.9}
        if(shake>0){shake-=dt;fz=.5+.35*Math.sin(t*30);if(shake<=0)shake=0}
-       if(bray>0||preen>0){head.rotation.x+=(hx-head.rotation.x)*Math.min(1,dt*6);head.rotation.y+=(hy-head.rotation.y)*Math.min(1,dt*6)}
+       o.pk=Math.max(0,Math.min(1,(o.pk||0)+(bray>0||preen>0?dt*5:-dt*4)));if(o.pk>0){if(bray>0||preen>0){o.phx=hx;o.phy=hy}const k=o.pk*o.pk*(3-2*o.pk);head.rotation.x+=((o.phx||0)-head.rotation.x)*k;head.rotation.y+=((o.phy||0)-head.rotation.y)*k}
        fl.rotation.z+=(-fz-fl.rotation.z)*Math.min(1,dt*8);fr.rotation.z+=(fz-fr.rotation.z)*Math.min(1,dt*8)}})}
 }
 function porpoiser(g,poly,lvl,o={}){

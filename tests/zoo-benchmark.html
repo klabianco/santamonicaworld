@@ -43,7 +43,7 @@ window.zooReport=(name,result)=>{
     score.textContent=(result.traverse?'Gate to giraffes':'Short test')+' · Playable in '+(result.playableMs/1000).toFixed(2)+' s · '+v.fps+' FPS average · '+v.timeAt30Pct+'% of time at 30 FPS or better · '+v.maxMs+' ms longest frame'
     output.textContent=JSON.stringify(result,null,2)
   }
-  if(name==='verified-signs')score.textContent+=' · '+result.pins+' map locations and '+result.turns+' turns checked'
+  if(name==='verified-signs')score.textContent+=' · '+result.pins+' map locations and '+result.turns+' turns and '+result.profiles+' giraffe panels checked'
   if(name==='failed')output.textContent=String(result)
   if(typeof result==='string'&&result.startsWith('data:image/jpeg')){
     let a=document.createElement('a'),img=new Image()
@@ -63,7 +63,7 @@ const tick=setInterval(()=>{
   }
   clearInterval(tick)
   const script=doc.createElement('script')
-  script.src='../tests/zoo-probe.js?v=19'
+  script.src='../tests/zoo-probe.js?v=23'
   doc.defaultView.bench={elapsed:()=>performance.now()-started,report:zooReport,traverse:pace,signs:options.has('signs')}
   doc.head.append(script)
 },20)

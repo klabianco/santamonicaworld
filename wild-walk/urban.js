@@ -6,6 +6,7 @@ const UrbanJungle=(()=>{
  function connect(d){
    // Restore the missing customer pedestrian way, OSM 1481425059.
    // Exclude the two adjacent foot=no service roads from the walking graph.
+   GiraffeView.connect(d)
    const paths=d.paths,at=i=>paths[i][3],join=[at(51)[3],[137.5,-15.8],at(157)[0],at(21).at(-1),[156,.4]]
    paths.push(['Front Street',5.5,false,join])
    for(const [i,w] of Object.entries(pathWidths))paths[i][1]=w
@@ -34,7 +35,7 @@ const UrbanJungle=(()=>{
      if(d<offset){offset=d;along=meters[i-1]+t*(meters[i]-meters[i-1])}
    }
    if(offset>9)return 'The yellow line leads from the entrance to the giraffes. Follow Front St. for Outback, then Urban Jungle.'
-   if(length-along<6)return 'You’ve reached the giraffe viewing area. Look across the mesh fence.'
+   if(length-along<6)return 'You’ve reached the giraffe viewing area. Look left for the green name panels beside the hedge.'
    const turns=[
      [49,'Walk through the gates. Turn right on Front St. toward red 5 and Outback.'],
      [106,'Pass the red bus kiosk on your left. Follow Urban Jungle at 5.'],
@@ -42,9 +43,10 @@ const UrbanJungle=(()=>{
      [292,'At 6, follow Outback on Front St. toward Sydney’s.'],
      [350,'Bend left around Outback toward Sydney’s Shoppe and red 8.'],
      [398,'At 8, follow Urban Jungle. Pass Center St. and turn left by Sydney’s Grill.'],
-     [458,'Walk toward the koalas and take the left branch into Urban Jungle.'],
-     [495,'Round the bend to the right. The giraffe fence will be on your left.'],
-     [Infinity,'Follow the fence on your left to the viewing area.']
+     [437,'Continue past the first left path. Keep the covered walkway on your right.'],
+     [460,'At the next fork, take the left branch into Urban Jungle.'],
+     [493,'Stay on the main path past the left fork. Curve right at the giraffe yard.'],
+     [Infinity,'Keep the low rail on your left. Walk to the green giraffe panels.']
    ]
    return '~'+Math.round(length-along)+' m left · '+turns.find(([end])=>along<end)[1]
  }
@@ -55,7 +57,7 @@ const UrbanJungle=(()=>{
      welcome:'From the gates, turn right toward the sandwich shop and red 5. Follow Urban Jungle.',
      5:'Follow Urban Jungle past the tour buses to red 6.',
      6:'Follow Outback toward Sydney’s and red 8.',
-     8:'Follow Urban Jungle. Turn left by Sydney’s Grill, then left again at the koalas.'
+     8:'Follow Urban Jungle. Turn left by Sydney’s Grill, pass the first left path and take the next left.'
    })[id]
  }
  function map(c,route){

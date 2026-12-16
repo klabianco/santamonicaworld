@@ -440,6 +440,14 @@ function calfLife(st){let next=40+Math.random()*80,nurse=0,walkT=0
 // with its legs on hip joints. Giraffes pace: both legs on one side swing together, the long neck and head bobbing as
 // they go, then they stand, chew and look about. Guesses: the number of giraffes, speed and stride.
 const GIRAFFE_YARD=[[-24.1,116.4],[-14.8,120.5],[-3.7,120.5],[5.8,116],[14.8,103.1],[26,97.8],[40.8,106.8],[92.2,74.1],[84.4,56.3],[80.6,57],[57.7,68.2],[31.1,82.5],[15.3,89.9],[-8.2,101.7],[-17.9,106.9],[-19.9,106.6],[-24.1,116.4]]
+// Keep the original outer polygon for fixtures. Route animal centres
+// around block 14 rather than through it. The four offset corners allow
+// about 2 m for a giraffe's neck along the mapped front and sides.
+const GIRAFFE_RANGE=[
+ ...GIRAFFE_YARD.slice(0,6),[25.5,92.5],[30.48,84.55],[49.43,95.92],[44.59,104.15],
+ ...GIRAFFE_YARD.slice(7,10),...GiraffeView.rim.map(([x,z])=>[x,z+.9]),
+ ...GIRAFFE_YARD.slice(11)
+]
 // Giraffes lie down to rest and chew the cud (S7, June 2018: two adults lying in the yard while others feed): the front
 // legs fold first so the chest drops, then the hind end settles, and it rests sternal, legs tucked under and neck held
 // upright. Getting up is hind end first, then the front. Not at a feeder. Estimates: how often (about 1 stop in 8) and
@@ -461,7 +469,7 @@ function giraffeActor(x,z,a,s){const g=group(scene,x,H(x,z),z,a);g.scale.setScal
 // starting spots. The adults take turns at the feeders.
 AREA_HOOKS.push([46,82,()=>{const o={ground:yardGround,speed:1.1,leg:2.2,swing:.3,bob:.04,gait:'pace',space:4,pause:[4,12],turn:.8,atGoal:(at,g)=>giraffeLie(at,g),extra:(g,t,dt,mode)=>giraffeLife(g,lifeClock,dt,mode)}
  const feed=browseFeeder()
- for(const [x,z,a,s] of [[40,89.5,2.4,1],[51.5,88.5,1.5,.9],[58.5,74.5,-1,.92],[56,88,.6,.88],[68,74,2,.78]])if(inside(x,z,GIRAFFE_YARD)){if(feed&&s>.8)actor(()=>giraffeActor(x,z,a,s),g=>browser(g,o,feed,s));else roam(()=>giraffeActor(x,z,a,s),GIRAFFE_YARD,o)}}])
+ for(const [x,z,a,s] of [[40,89.5,2.4,1],[51.5,88.5,1.5,.9],[58.5,76,-1,.92],[56,88,.6,.88],[68,74,2,.78]])if(inside(x,z,GIRAFFE_RANGE)){if(feed&&s>.8)actor(()=>giraffeActor(x,z,a,s),g=>browser(g,o,feed,s));else roam(()=>giraffeActor(x,z,a,s),GIRAFFE_RANGE,o)}}])
 // The yard's feeder, as photographed in Feb 2014 and Dec 2024 (wild-walk/habitats/giraffe.md, S1, S11, S12): a dark steel
 // pole under a round thatched cap, with a conical wire hay basket at an adult's head height, and a grey hay trough
 // raised on a post a few metres away (top ~1.45 m, estimated against the giraffes in S12). Now and then
@@ -506,8 +514,8 @@ function browser(g,o,feed,s){
  const tongue=new T.Mesh(new T.BoxGeometry(.06,.025,.45),tongueMat);tongue.geometry.translate(0,0,.225);tongue.position.set(0,-.16,.66);tongue.scale.z=.01;tongue.visible=false;head.add(tongue)
  let want=false,mode='roam',left=30+Math.random()*60,dir=Math.random()*6.3
  const stand=()=>[feed.x-Math.sin(dir)*2*s,feed.z-Math.cos(dir)*2*s]
- const ground=roamer(g,GIRAFFE_YARD,{...o,spot:()=>{if(want){for(let k=0;k<8;k++){const q=stand();if(insideBy(q[0],q[1],GIRAFFE_YARD,1.5))return q;dir+=.8}want=false;feed.busy=null}
-   for(let i=0;i<40;i++){const x=-24+Math.random()*116,z=56+Math.random()*65;if(insideBy(x,z,GIRAFFE_YARD,1))return [x,z]}return null}})
+ const ground=roamer(g,GIRAFFE_RANGE,{...o,spot:()=>{if(want){for(let k=0;k<8;k++){const q=stand();if(insideBy(q[0],q[1],GIRAFFE_RANGE,1.5))return q;dir+=.8}want=false;feed.busy=null}
+   for(let i=0;i<40;i++){const x=-24+Math.random()*116,z=56+Math.random()*65;if(insideBy(x,z,GIRAFFE_RANGE,1))return [x,z]}return null}})
  return (a,t,dt)=>{
    left-=dt
    if(mode==='roam'){ground(a,t,dt)

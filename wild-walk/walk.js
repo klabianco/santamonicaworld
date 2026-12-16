@@ -164,7 +164,7 @@ function tapWalk(e){
  ray.far=19
  const hit=ray.intersectObjects(ZooSigns.meshes,false)[0]
  const sign=hit?.object.userData.sign
- if(sign&&!skyRide&&inSignRange(sign)&&EarthSight.clear(ray.ray.origin,hit.point,trailSolids,H,sign)){showSign(sign);return}
+ if(sign&&!skyRide&&inSignRange(sign)&&EarthSight.clear(ray.ray.origin,hit.point,trailSolids,H,sign)){showSign(sign,false,hit.uv);return}
  if(skyRide)return
  const point=new V()
  for(let d=.2;d<55;d+=.2){
@@ -275,7 +275,7 @@ function perimeter(p,bottom,top){
 }
 function trailSurface(x,z,h){
  const n=nearest(x,z,h,null,true)
- const plaza=(x>164&&x<224&&z>169&&z<284&&(inside(x,z,data.forecourt)||inside(x,z,data.plaza[1])))||
+ const plaza=GiraffeView.onApron(x,z,data)||(x>164&&x<224&&z>169&&z<284&&(inside(x,z,data.forecourt)||inside(x,z,data.plaza[1])))||
    (x>110&&x<180&&z>235&&z<329&&inside(x,z,data.plaza[2])&&!inside(x,z,data.water[4][0]))
  if((x>165&&x<187&&z>210&&z<270&&outerBooths.some(p=>inside(x,z,p)))||Math.hypot(x-214.7,z-246.6)<1.15||inside(x,z,data.garden))return null
  if(!plaza){
@@ -535,7 +535,7 @@ const signCard=document.getElementById('signCard')
 const signEye=new V(),signPoint=new V(),projected=new V()
 function inSignRange(p){
  const {x,z}=cam.position
- return Math.hypot(p.x-x,p.z-z)<=18&&Math.abs(H(p.x,p.z)-roadHeight)<=3
+ return Math.hypot(p.x-x,p.z-z)<=(p.range??18)&&Math.abs(H(p.x,p.z)-roadHeight)<=3
 }
 function lookForSign(){
  focusSign=null
@@ -553,7 +553,7 @@ function lookForSign(){
        if(score<best&&EarthSight.clear(signEye,signPoint,trailSolids,H,p)){best=score;focusSign=p}
      }
      if(p.title||p===ZooSigns.directory){
-       consider(p.x,p.angle==null?1.27:1.66,p.z)
+       consider(p.x,p.readHeight??(p.angle==null?1.27:1.66),p.z)
      }else{
        // A close viewer can still see a low plate or a blade when the
        // tall red number is beyond the top of the phone screen.
@@ -571,7 +571,7 @@ function lookForSign(){
    if(signHint.firstChild.nodeValue!==name)signHint.firstChild.nodeValue=name
  }
 }
-function showSign(p,fromMap=false){
+function showSign(p,fromMap=false,uv){
  if(!p||p===ZooSigns.directory){mapBtn.click();return}
  keys={};reset()
  signCard.replaceChildren()
@@ -581,6 +581,16 @@ function showSign(p,fromMap=false){
  const top=element('h2','','signHeading')
  if(p.id)element('span',p.id,'signDisc',top)
  element('span',p.id?'Map location '+p.id:p.title||'Treetops Way','',top)
+ if(p.read)p.read(element,uv)
+ else describeDirections(p,fromMap,element)
+ element('button',fromMap?'Back to map':'Open zoo map','signMap').onclick=()=>mapBtn.click()
+ guide.classList.add('reading')
+ if(!guide.open){gameHost?.guide(true);guide.showModal()}
+ guide.scrollTop=0
+ signHint.hidden=true
+ document.getElementById('close').focus({preventScroll:true})
+}
+function describeDirections(p,fromMap,element){
  element('p',fromMap?'Bearings on the north-up map':'Tap an arrow to turn in place.','signNote')
  const dirs=['North','Northeast','East','Southeast','South','Southwest','West','Northwest']
  for(const {deg,street,labels} of p.arms){
@@ -618,12 +628,6 @@ function showSign(p,fromMap=false){
  if(p.source==='sandwich')note='2026 footage. The partially hidden Outback label is inferred.'
  if(['archive','center','polar'].includes(p.source))note='Based on an older photograph. Signs may have changed.'
  element('p',note+' Placement estimated.','signNote')
- element('button',fromMap?'Back to map':'Open zoo map','signMap').onclick=()=>mapBtn.click()
- guide.classList.add('reading')
- if(!guide.open){gameHost?.guide(true);guide.showModal()}
- guide.scrollTop=0
- signHint.hidden=true
- document.getElementById('close').focus({preventScroll:true})
 }
 signHint.onclick=()=>showSign(focusSign)
 

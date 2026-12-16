@@ -44,3 +44,8 @@ html.game body{background:transparent;color:#082b45;font:800 15px Nunito,system-
 #handBtn{position:fixed;z-index:3;bottom:calc(max(6%,24px) + 54px);left:50%;transform:translateX(-50%);background:#7a4a1ef5;color:white;gap:10px;padding:11px 17px;min-height:43px;white-space:nowrap;font-size:15px}
 #handBtn kbd{background:white;color:#5a3412;border-radius:6px;padding:3px 6px;font:bold 12px Arial}
 @media(pointer:coarse),(max-width:600px){#handBtn kbd{display:none}#handBtn{bottom:168px}}
+#guide .profileList{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-bottom:10px}
+#guide .profileList button{font:bold 14px Arial;padding:8px 9px;min-height:39px;color:#13564a;background:#e4efe6;box-shadow:none;border-radius:8px}
+#guide .profileList button[aria-pressed=true]{background:#13564a;color:white}
+.profileCard{display:block;margin:auto;width:min(100%,260px,48vh);height:auto;border-radius:5px}
+#guide .profileCaption{font-size:16px;font-weight:bold;text-align:center;margin:8px auto}

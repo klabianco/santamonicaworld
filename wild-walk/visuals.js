@@ -74,6 +74,7 @@ function makeFoliage(){
  patches.push([x+.5,y+h-.5,z,6,5,4+Math.floor(R()*2)])}
  if(typeof goneTree==='function')for(let i=patches.length;i--;){const q=patches[i];if(GONE_TREES.some(([a,b])=>Math.hypot(q[0]-a,q[2]-b)<2.2))patches.splice(i,1)}
  if(typeof bareYardFloor==='function')for(let i=patches.length;i--;){const q=patches[i];if(q[1]-H(q[0],q[2])<2.5&&bareYardFloor(q[0],q[2]))patches.splice(i,1)}
+ GiraffeView.addFoliage(data.rails[18][1])
  bake(scene)
  if(!cpu){
  let plane=new T.PlaneGeometry(1,1),dummy=new T.Object3D()
@@ -439,6 +440,7 @@ function paintRoute(a){
  for(const i of [21,47,154,153,152,3])path(i)
  // Keep the two branches around Sydney’s on the same curves as the walkable paths.
  for(const i of [0,51,159,160,205])path(i,undefined,walk,'#00f')
+ draw(data.giraffeApron,walk,'#00f')
  draw([[140.85,258.02],[132,235.8],[123,238.2],[129,262]],street,'#0f0')
  draw([[139,220],[136,234],[123,238],[125,223],[130,216]],street,'#0f0')
  draw([[166,213],[186,207],[198,238],[208,242],[221,256],[204,282],[182,285],[160,278],[151.3,244]],plaza,'#f00')

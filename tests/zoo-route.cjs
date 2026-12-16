@@ -9,7 +9,7 @@ function part(a,b) {
  return walk.slice(from,to)
 }
 const context={data:JSON.parse(read('wild-walk/map.json')),heights:new Uint16Array(read('wild-walk/ground.bin').buffer.slice(0)),console:{warn(){},log:console.log},assert}
-const program=['js/earth-motion.js','js/earth-sight.js',...['three','letters','urban','plaza','wayfinding','landmarks','areas','life','entry','grounds','visuals'].map(s=>'wild-walk/'+s+'.js')].map(f=>read(f).toString())
+const program=['js/earth-motion.js','js/earth-sight.js',...['three','letters','urban','plaza','wayfinding','landmarks','giraffe-view','areas','life','habitats/giraffe-yard','entry','grounds','visuals'].map(s=>'wild-walk/'+s+'.js')].map(f=>read(f).toString())
 program.push(`const T=THREE,V=T.Vector3,scene=new T.Scene(),pi=Math.PI,tau=2*pi,C=Math.cos,S=Math.sin,cpu=true
 const segments=[],tiles=new Map(),r={shadowMap:{}},gameHost=null
 const giraffeWalkRoute=UrbanJungle.connect(data)
@@ -18,10 +18,10 @@ const giraffeWalkRoute=UrbanJungle.connect(data)
 `for(const [i,building] of data.blocks.entries()){
  if(!data.booths.some(p=>p[0][0]===building[0][0][0]&&p[0][1]===building[0][0][1]))structure(i,building)
 }
+waterAndFences()
 for(const [x,z,build] of AREA_HOOKS){
  if(giraffeWalkRoute.line.some(([u,v])=>Math.hypot(x-u,z-v)<65))build()
 }
-waterAndFences()
 const {line:route,length}=giraffeWalkRoute
 // A stop is a quick-travel index, distinct from a red map location.
 assert.equal(data.stops[0][0],'Main Entrance')
@@ -138,11 +138,46 @@ assert.match(cue(...route[0]),/542 m left/)
 assert.match(cue(...route[5]),/Urban Jungle at 5/)
 assert.match(cue(...route[25]),/At 6/)
 assert.match(cue(...route[45]),/At 8.*Sydney/)
-assert.match(cue(...route.at(-1)),/reached/)
+assert.match(cue(...route[49]),/past the first left/)
+assert.match(cue(...route[50]),/take the left/)
+assert.match(cue(...route[52]),/left fork/)
+assert.match(cue(...route[54]),/low rail/)
+assert.match(cue(...route.at(-1)),/reached.*green name panels/)
 assert.match(cue(...data.stops[3][1]),/yellow line/)
 walkRoute(route)
 walkRoute(route.slice().reverse())
 assert.equal(nearest(sx,sz).d,0)
+// Walk off the mapped centerline to a real reading position, then
+// walk back. The inclined tray and the low rail must both stop a run.
+const tray=ZooSigns.readable.find(p=>p.source==='giraffe')
+assert.ok(tray&&tray.readHeight<1.2)
+const across=[Math.sin(tray.angle),Math.cos(tray.angle)]
+for(const [x,z,clearance] of [[tray.x,tray.z,.55],[44,75.54,.36],[52,71.26,.36],[65,64.61,.36],[55,69.66,.36],[64,65.1,.36],[28,83.9,.38]]){
+ const [dx,dz]=across
+ const foot=(d)=>[x+dx*d,z+dz*d]
+ const start=foot(4.7)
+ assert.ok(inside(...foot(1),data.giraffeApron))
+ assert.ok(!inside(...foot(-.85),data.giraffeApron))
+ Object.assign(walker,{x:start[0],y:start[1],gh:H(...start),vx:0,vy:0})
+ for(const way of [-1,1]){
+   for(let i=0;i<45;i++){
+     const dt=1/30
+     EarthMotion.onFoot(walker,dx*way,dz*way,4.2,dt)
+     EarthMotion.step(walker,dt,trailSurface,Math.hypot(walker.vx,walker.vy)*dt,.5)
+     const dist=(walker.x-x)*dx+(walker.y-z)*dz
+     assert.ok(dist>=clearance-.05,'Crossed rail near '+[x,z,dist])
+   }
+   const d=Math.hypot(walker.x-x,walker.y-z)
+   if(way===-1)assert.ok(d<clearance+.2,'Blocked approach near '+[x,z,d])
+   else assert.ok(d>4.5,'Cannot return to loop')
+ }
+}
+for(const p of [[37,81],[54.6,72],[70,65.3]])assert.ok(!inside(...p,GIRAFFE_RANGE),'Animal on viewing strip')
+for(const p of [[40,89.5],[51.5,88.5],[58.5,76],[56,88],[68,74]])assert.ok(inside(...p,GIRAFFE_RANGE),'Animal starts outside yard')
+for(const [x,z] of data.blocks[14][0])assert.ok(!inside(x,z,GIRAFFE_RANGE),'Roaming route enters barn')
+for(const [x,z] of GiraffeView.rim)assert.ok(!inside(x,z,GIRAFFE_RANGE),'Roaming route reaches retaining edge')
+assert.ok(GIRAFFE_FEEDERS.length>=2&&GIRAFFE_FEEDERS.every(({x,z})=>inside(x,z,GIRAFFE_RANGE)),'Lost a feeder')
+console.log('Visitor apron, sign and rail contacts, return walk and animal boundary passed')
 `)
 vm.runInNewContext(program.join('\n;\n'),context,{timeout:30000})
 

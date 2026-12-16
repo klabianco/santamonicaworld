@@ -273,19 +273,34 @@ function streetArchitecture(){
 }
 
 
-// Mapped fence #18 follows the south side of the public loop. The arched
-// feeding section and 10 cm mesh pitch are photographic approximations.
+// Keep the taller arched mesh at the western feeding section. Its extent
+// and wire spacing are estimates. The main viewing rail is much lower.
 function giraffeRail(p){
+ GiraffeView.build(p)
  const wire='#343537',iron='#474442',ps=[],uv=[],idx=[]
  let span=0
- for(let j=1;j<=4;j++){
-   const [x,z]=p[j-1],[u,v]=p[j],length=Math.hypot(x-u,z-v)
+ {
+   const [x,z]=p[3],[u,v]=p[4],length=Math.hypot(x-u,z-v)
    const n=Math.ceil(length/2.64)
+   // HG walk at 41:31. A green canopy shades one end of the feeding
+   // station. Only the section beside it has curved openings.
+   const width=length*3/n,angle=Math.atan2(z-v,u-x)
+   const bay=group(scene,x,H(x,z),z,angle)
+   const roof=group(bay,width*.57,3.95,1.34)
+   roof.rotation.x=.052
+   Q(roof,'#246847',0,0,0,width*.73,.086,3.14)
+   for(const side of [-1,1]){
+     Q(roof,iron,0,-.052,side*1.53,width*.75,.074,.065)
+     const post=width*.57+side*width*.34
+     L(bay,iron,[post,-.3,.08],[post,3.98,.08],.05)
+     L(bay,iron,[post,2.86,.08],[post,3.8,1.64],.039)
+   }
+   for(let i=-4;i<=4;i++)Q(roof,iron,i*width*.089,-.073,0,.042,.065,3.15)
    for(let k=0;k<n;k++){
      let last=null
      for(let step=0;step<=10;step++){
        const f=(k+step/10)/n,X=x+(u-x)*f,Z=z+(v-z)*f,y=H(X,Z)
-       const inBay=X>37&&X<51,crest=inBay?2.78-.87*S(pi*step/10)**2:2.78
+       const crest=2.78-(k<3?.87*S(pi*step/10)**2:0)
        const ht=step===0||step===10?2.78:crest,pt=[X,y+ht,Z]
        const a=ps.length/3
        ps.push(X,y-.12,Z,...pt)
@@ -295,7 +310,7 @@ function giraffeRail(p){
          B(scene,wire,X,y+ht,Z,.078,.061,.078)
        }else{
          idx.push(a-2,a-1,a+1,a-2,a+1,a)
-         if(inBay)L(scene,wire,last,pt,.038)
+         L(scene,wire,last,pt,.038)
        }
        last=pt
        if(step<10)span+=length/n/10
@@ -304,7 +319,10 @@ function giraffeRail(p){
      for(const h of [.11,1.01,1.76]){
        L(scene,wire,[X,Y+h,Z],[U,D+h,W],h===1.76?.043:.023)
      }
-     if(X<=37||X>=51)L(scene,wire,[X,Y+2.78,Z],[U,D+2.78,W],.044)
+     if(k>=3){
+       const wall=group(scene,(X+U)/2,(Y+D)/2,(Z+W)/2,angle)
+       Q(wall,'#c2a78d',0,.19,0,length/n+.01,.68,.23)
+     }
      EarthMotion.wall(trailSolids,X,Z,U,W,Math.min(Y,D)-.3,Math.max(Y,D)+2.8,.06)
    }
  }
@@ -322,21 +340,6 @@ function giraffeRail(p){
       }`})
    scene.add(new T.Mesh(geo,mat))
  }
- const g=group(scene,49.5,H(49.5,72.35),72.35,-2.65)
- Q(g,'#473831',0,1.2,0,1.53,.82,.124)
- placard(g,0,1.2,.068,1.42,.713,'#944822',[['U R B A N   J U N G L E',.24,.106,'#ffe2a0'],['Giraffe',.54,.35,'white','bold italic'],['Giraffa camelopardalis',.829,.105,'#ffe2a0']])
- for(const x of [-.53,.53])L(g,iron,[x,-.15,0],[x,1.25,0],.05)
- bake(scene)
- // The public view is bounded on the back by the keeper structure.
- const house=group(scene,39,H(39,93.2),93.2,-2.11)
- for(let x=-6;x<=6;x+=3){
-   Q(house,'#644c38',x,2.28,0,.3,5.6,.3)
-   if(x<6){
-     Q(house,'#453b31',x+1.5,2.26,0,2.79,5.32,.12)
-     for(let j=1;j<10;j++)Q(house,'#988871',x+j*.3,2.11,.12,.046,5.3,.043)
-   }
- }
- Q(house,'#78624b',0,5,0,13,.26,1.88)
  bake(scene)
 }
 
@@ -421,7 +424,6 @@ function visitorGardens(){
  bank(87,17,96,10,2.3,3.5,.96);bank(72,27,78,43,3.1,3.6,1.42)
  bank(39,58,75,41,6,4,1.19);bank(45,97,73,89,5,4.6,1.64)
  bank(25,97,32,84,4,3.6,1.33)
- bench(80,52,.06)
  bake(scene)
  // Planting by Front St. signs, the lamp and yellow hydrant beside 8.
  // Keep these additions last so the existing garden seed stays stable.

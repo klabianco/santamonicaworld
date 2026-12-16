@@ -1,8 +1,8 @@
 # Finding your way at San Diego Zoo
 
-Reviewed 15 December 2026 · [Walk from the entrance](https://earthskip.com/?place=zoo&hour=12) · [Official visitor map](https://zoo.sandiegozoo.org/zoo-map-print) · [Route accuracy ledger](accuracy.md)
+Reviewed 16 December 2026 · [Walk from the entrance](https://earthskip.com/?place=zoo&hour=12) · [Official visitor map](https://zoo.sandiegozoo.org/zoo-map-print) · [Route accuracy ledger](accuracy.md)
 
-Go through the entrance. Look for the large map on the right and the gorilla bronzes on the left. At **red 4**, turn right on Front Street toward **Outback**. To reach the giraffes, follow **Urban Jungle at 5**, **Outback at 6** and **Urban Jungle at 8**. Go past Center Street, turn left by Sydney’s Grill, then take the left branch by the koalas. Look left along the fence. These directions describe the simulation. Check posted signs and staff guidance for today's route in the park.
+Go through the entrance. Look for the large map on the right and the gorilla bronzes on the left. At **red 4**, turn right on Front Street toward **Outback**. To reach the giraffes, follow **Urban Jungle at 5**, **Outback at 6** and **Urban Jungle at 8**. Pass Center Street and turn left by Sydney’s Grill. Keep the covered walk on your right and pass the first left. Take the next left, stay on the main path past the side path, then curve right. Follow the low rail on your left to the [green giraffe panels](visitor-rail.md). These directions describe the simulation. Check posted signs and staff guidance for today's route in the park.
 
 Tap a sign or use **F** while looking at it. The close-up shows directions relative to your view. Tap an arrow to face that direction without walking. The yellow tip underneath is Earthskip guidance. The red numbers are junction identifiers, so the sequence skips numbers.
 

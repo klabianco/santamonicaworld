@@ -26,6 +26,16 @@
   ['bend',150.84,127.09,164,98,.016],
   ['sydney',137.5,-15.8,114,7,.072],
   ['outback',148.73,-4.18,121.88,-22.97,.01],
+  ['firstleft',101.05,.04,91.3,7.4,.02],
+  ['fork',96.31,4,78.65,16.05,.02],
+  ['branch',83.11,13,78.65,16.05,.02],
+  ['turnin',81.57,25.01,85.47,42.66,.02],
+  ['loop',85.47,42.66,83.84,51.91,.01],
+  ['rail',66.2,60.13,45,76,.04],
+  ['feeding',29.5,78.3,28,84,.105],
+  ['profiles',37.4,74.18,37.6,78.55,-.1],
+  ['closeup',36.65,77.1,37.36,78.42,-.41],
+  ['meetherd',40.94,72.31,37.6,78.55,-.015],
   ['habitat',40.94,72.31,48.24,86.14,.064]
  ]
  if(signs){
@@ -53,6 +63,12 @@
  }
  const placeAt=async ([name,x,z,u,v,tilt])=>{
    aim(x,z,u,v);pitch=tilt
+   if(name==='closeup'){
+     const pt=trailSurface(x,z,H(x,z))
+     if(!pt||Math.hypot(pt.x-x,pt.z-z)>.01)throw Error('Unreachable reading position')
+     roadHeight=pt.h;cam.position.set(x,roadHeight+1.65,z)
+     yaw=Math.atan2(x-u,z-v);walker.ang=-yaw-pi/2
+   }
    // Keep camera comparisons at the assigned point even with a nearby peer.
    spawnCheck=false
    for(let n=0;n<90;n++){await next();if(!pendingTiles.size&&n>2)break}
@@ -185,13 +201,40 @@
    check(!guide.classList.contains('reading')&&guide.open,'Board could not open map')
    guide.close()
    await next()
+   jump(4)
+   await next();await next();lookForSign()
+   check(focusSign?.source==='giraffe','Missing panel prompt at Giraffe stop')
+   document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyF',bubbles:true}))
+   check(guide.open&&signCard.textContent.includes('December 2024'),'Missing date on giraffe panels')
+   const names=[...signCard.querySelectorAll('.profileList button')]
+   check(names.map(b=>b.textContent).join('/')==='Mawe/Harriet/Saba/Nicky/Chifu','Wrong panel order')
+   for(const b of names){
+     b.click()
+     check(signCard.querySelector('.profileCaption').textContent.startsWith(b.textContent),'Wrong enlarged panel')
+     check(guide.scrollWidth<=guide.clientWidth+1,'Profile overflow')
+   }
+   guide.close();await next()
+   await placeAt(view('closeup'))
+   const panel=ZooSigns.meshes.find(m=>m.userData.sign.source==='giraffe')
+   // Choose a visible off-centre card on the wide screen.
+   const wide=innerWidth>innerHeight
+   const pt=panel.localToWorld(new V(wide?.624:0,0,0)).project(cam),readFrom=cam.position.clone()
+   check(Math.abs(pt.x)<1&&Math.abs(pt.y)<1,'Giraffe panel outside the frame')
+   tap={x:(pt.x+1)*innerWidth/2,y:(1-pt.y)*innerHeight/2}
+   tapWalk({clientX:tap.x,clientY:tap.y})
+   check(guide.open&&signCard.querySelector('.profileCard'),'Tap on tilted panel failed')
+   check(signCard.querySelector('[aria-pressed=true]')?.textContent===(wide?'Nicky':'Saba'),'Wrong profile at tap')
+   check(cam.position.distanceTo(readFrom)<.01&&!goal,'Reading panel moved the visitor')
+   signCard.querySelector('.signMap').click()
+   check(guide.open&&!guide.classList.contains('reading'),'Panel could not open the map')
+   guide.close();await next()
    jump(0)
    await next()
    tap={x:innerWidth/2,y:innerHeight/2}
    tapWalk({clientX:tap.x,clientY:tap.y})
    check(goal&&goal.x<cam.position.x-2,'Tap toward the gate failed')
    reset()
-   report('verified-signs',{pins:pins.length,turns:probes.length,viewport:[innerWidth,innerHeight]})
+   report('verified-signs',{pins:pins.length,turns:probes.length,profiles:names.length,viewport:[innerWidth,innerHeight]})
  }
  if(traverse){
    report('traversing')

@@ -1,8 +1,8 @@
 # San Diego Zoo • entrance to the giraffes
 
-Reviewed 15 December 2026. Scope is the public walk through Front Street and the Outback to the Urban Jungle viewing fence. All estimates remain open accuracy issues. Use the [live walk](https://earthskip.com/?place=zoo&hour=12) to rehearse. Rely on posted signs and staff for current access and closures. [Compare six views](https://earthskip.com/docs/zoo/).
+Reviewed 16 December 2026. Scope is the public walk through Front Street and the Outback to the Urban Jungle viewing fence. All estimates remain open accuracy issues. Use the [live walk](https://earthskip.com/?place=zoo&hour=12) to rehearse. Rely on posted signs and staff for current access and closures. [Compare six views](https://earthskip.com/docs/zoo/).
 
-[Wayfinding update and sign photographs used for reference](signs.md) · [Current sign tests](https://earthskip.com/tests/zoo-benchmark.html?game&signs). The five original comparisons and timings below are a 13 December baseline.
+[Giraffe viewing rail, sign evidence and current measurements](visitor-rail.md) · [Wayfinding update and sign photographs used for reference](signs.md) · [Current sign tests](https://earthskip.com/tests/zoo-benchmark.html?game&signs). The five original comparisons and timings below are a 13 December baseline.
 
 ## Evidence ledger
 
@@ -57,9 +57,11 @@ Distances and turn angles below are computed from the projected line. They are m
 | 330 m | Around the Outback | Turn left about 90° toward Sydney’s. |
 | ~365 m | Number 8 | Follow Urban Jungle past Center Street. |
 | 398 m | Beyond Center Street | Bear left about 78° toward the koalas. |
-| 457 m | Urban Jungle branch | Take the left branch, about 74°. |
+| 436 m | Covered walkway | Continue past the first left fork with the shelter on the right. |
+| 457 m | Urban Jungle branch | Take the next left, about 74°. |
+| 484 m | Return path | Pass the path joining from the left. |
 | 494 m | Bend at the enclosure | Turn right about 46° and keep the enclosure to the left. |
-| 542 m | Giraffe viewing area | Look left through the fence. |
+| 542 m | Giraffe viewing area | Follow the low rail to the five green panels. The December 2024 names may have changed. |
 
 The steepest modeled 10 m window begins at 333 m and falls by about 1.02 m. This **10.2%** absolute grade needs an on-site check before it can inform access planning. It could reflect terrain smoothing by a path edge. The motion test takes a little over 6 minutes 27 seconds at ordinary pace, without queuing or viewing time.
 

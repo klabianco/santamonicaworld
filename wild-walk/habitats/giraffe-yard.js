@@ -107,3 +107,24 @@ function giraffeBarnWall(){
  bake(scene)
 }
 AREA_HOOKS.push([39,92,giraffeBarnWall])
+// The faux-rock tree stump by the raised hay trough (S11, S12, Dec 2024): a broad grey sculpted "stump" about as tall
+// as an adult giraffe's chest (~2.1 m), with a jagged broken top and deep vertical bark grooves. It stands just in
+// front of the trough as seen from the visitor side. Estimates: its size and exact spot (from its overlap with the
+// trough in two photos), and its outline. The yard's other faux-rock work in S11 (a low wall with lamps) isn't placed:
+// no photo ties it to a position.
+function giraffeFauxStump(){
+ const x=49.9,z=91.4,y=H(x,z)
+ if(!inside(x,z,GIRAFFE_YARD))return
+ const geo=new T.CylinderGeometry(.95,1.12,2.2,20,5),p=geo.attributes.position
+ for(let i=0;i<p.count;i++){
+   const a=Math.atan2(p.getZ(i),p.getX(i)),h=p.getY(i)
+   const k=1+.09*Math.sin(a*7+h*.8)+.06*Math.sin(a*13+1.7)+.04*Math.sin(a*23+h*3)
+   p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*k)
+   if(h>1.05)p.setY(i,h+.22*Math.sin(a*3+.6)+.12*Math.sin(a*5))
+ }
+ geo.computeVertexNormals()
+ B(scene,'#8b877d',x,y+1.02,z,1,1,1,geo).rotation.y=.7
+ YARD_SOLIDS.push([x,z,1.25])
+ bake(scene)
+}
+AREA_HOOKS.push([50,91,giraffeFauxStump])

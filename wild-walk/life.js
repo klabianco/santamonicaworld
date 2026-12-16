@@ -450,11 +450,9 @@ AREA_HOOKS.push([46,82,()=>{const o={speed:1.1,leg:2.2,swing:.3,bob:.04,gait:'pa
 // an adult walks over, raises its head to the basket and curls its long dark tongue around the hay, chewing between,
 // then wanders off. One giraffe at a time. Estimates, not measurements: basket ~4.4 m, cap ~5.4-6.4 m and ~2.8 m wide
 // (scaled from the giraffes in S1); where it stands; how often they come.
-function browseFeeder(){
- const at=[[44,92],[36,96],[60,80],[52,86]].find(([x,z])=>insideBy(x,z,GIRAFFE_YARD,6)&&insideBy(x+1.5,z,GIRAFFE_YARD,6))
- if(!at)return null
- const [x,z]=at,y=H(x,z)
- const X=x+1.5,steel='#3b3e3d'
+// One thatch-capped feeder pole with its wire hay basket (see browseFeeder). Used for each pole in the yard.
+function feederPole(X,z,y){
+ const steel='#3b3e3d'
  L(scene,steel,[X,y-.2,z],[X,y+5.5,z],.1)
  B(scene,'#d9cfb6',X,y+5.42,z,1.3,.05,1.3,new T.CylinderGeometry(1,1,1,14))
  B(scene,'#9b8560',X,y+5.95,z,1.42,1,1.42,new T.CylinderGeometry(.12,1,1,14))
@@ -462,11 +460,19 @@ function browseFeeder(){
  for(let k=0;k<10;k++){const a=k*Math.PI/5;L(scene,steel,[X+Math.cos(a)*.22,y+4.05,z+Math.sin(a)*.22],[X+Math.cos(a)*.72,y+4.7,z+Math.sin(a)*.72],.012)}
  for(const [h,r] of [[4.05,.22],[4.38,.47],[4.7,.72]])B(scene,steel,X,y+h,z,r,r,r,new T.TorusGeometry(1,.022/r,4,18)).rotation.x=Math.PI/2
  B(scene,'#c4ad6c',X,y+4.5,z,.5,.2,.5,round)
+ YARD_SOLIDS.push([X,z,.25])
+}
+function browseFeeder(){
+ const at=[[44,92],[36,96],[60,80],[52,86]].find(([x,z])=>insideBy(x,z,GIRAFFE_YARD,6)&&insideBy(x+1.5,z,GIRAFFE_YARD,6))
+ if(!at)return null
+ const [x,z]=at,y=H(x,z)
+ const X=x+1.5,steel='#3b3e3d'
+ feederPole(X,z,y)
  { const tx=X+2.6,tz=z+1.4,ty=H(tx,tz)
    L(scene,steel,[tx,ty-.2,tz],[tx,ty+1.02,tz],.05)
    B(scene,'#9a9f9d',tx,ty+1.24,tz,1.25,.46,.6,new T.CylinderGeometry(.5,.36,1,4,1).rotateY(Math.PI/4).scale(1.41,1,1.41))
    B(scene,'#c4ad6c',tx,ty+1.43,tz,.5,.08,.22,round)
-   YARD_SOLIDS.push([X,z,.25],[tx,tz,.75]) }
+   YARD_SOLIDS.push([tx,tz,.75]) }
  return {x:X,z,y:y+4.6,busy:null}
 }
 let tongueMat=null

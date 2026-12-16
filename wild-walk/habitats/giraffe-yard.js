@@ -58,3 +58,8 @@ function giraffeWaterBasin(){
  YARD_SOLIDS.push([x,z,2.1])
 }
 AREA_HOOKS.push([64,78,giraffeWaterBasin])
+// The yard's second feeder pole (S6 2022, S7 2018, S11 2024 all show two thatch-capped poles). In S11, seen from the
+// visitor side, it stands left of the water basin and beyond it, in front of the back fence. Position estimated from
+// that one view (~8 m east-south-east of the basin, ~5 m in from the back fence); the aerial is too blurry to show it.
+// Giraffes don't browse at it yet: only the first pole's basket draws them.
+AREA_HOOKS.push([72,80,()=>{const x=72,z=80;if(insideBy(x,z,GIRAFFE_YARD,3)){feederPole(x,z,H(x,z));bake(scene)}}])

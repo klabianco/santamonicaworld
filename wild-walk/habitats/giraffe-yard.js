@@ -122,6 +122,7 @@ AREA_HOOKS.push([39,92,giraffeBarnWall])
 // as an adult giraffe's chest (~2.1 m), with a jagged broken top and deep vertical bark grooves. It stands just in
 // front of the trough as seen from the visitor side, near the viewing spot (it fills the right edge of S11 and S12;
 // right foreground in S18). Estimates: its size and exact spot (~2 m north-west of the trough), and its outline.
+// Colour: dark grey-brown, sampled from its sunlit side in S12 (#645e58); S11 and S18 show it darker still in shade.
 function giraffeFauxStump(){
  const x=41.9,z=85.4,y=H(x,z)
  if(!inside(x,z,GIRAFFE_YARD))return
@@ -133,7 +134,7 @@ function giraffeFauxStump(){
    if(h>1.05)p.setY(i,h+.22*Math.sin(a*3+.6)+.12*Math.sin(a*5))
  }
  geo.computeVertexNormals()
- B(scene,'#8b877d',x,y+1.02,z,1,1,1,geo).rotation.y=.7
+ B(scene,'#665e56',x,y+1.02,z,1,1,1,geo).rotation.y=.7
  YARD_SOLIDS.push([x,z,1.25])
  bake(scene)
 }

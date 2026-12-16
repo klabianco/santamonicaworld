@@ -441,18 +441,25 @@ AREA_HOOKS.push([46,82,()=>{const o={speed:1.1,leg:2.2,swing:.3,bob:.04,gait:'pa
  let mom=null
  for(const [x,z,a,s] of [[45.6,81.3,2.4,1],[50,83.6,1.5,.86],[62,72,-1,.7]])if(inside(x,z,GIRAFFE_YARD)){if(feed&&s>.8){const m=actor(()=>giraffeActor(x,z,a,s),g=>browser(g,o,feed,s));mom=mom||m}else roam(()=>giraffeActor(x,z,a,s),GIRAFFE_YARD,o)}
  if(mom)actor(()=>giraffeActor(47.4,82.4,2.4,.45),g=>follower(g,mom.g,{gait:'pace',stride:1.1,speed:1.4,swing:.32,off:[1.9,-.6],extra:g=>g.userData.idle(lifeClock+3)}))}])
-// Browse time: a tall keeper-hung feeder in the yard, a post with an arm and a bundle of leafy acacia branches hanging
-// high, as the zoo hangs browse for its giraffes. Now and then an adult walks over, stands with its head raised into the
-// leaves and curls its long dark tongue out around the twigs again and again, chewing between, then wanders off. One
-// giraffe at a time. Guesses: where the feeder stands, its height (about 4.5 m), how often they come and how long they stay.
+// The yard's feeder, as photographed in Feb 2014 (wild-walk/habitats/giraffe.md, S1): a dark steel pole under a round
+// thatched cap, with a conical wire hay basket at an adult's head height and a grey trough near its foot. Now and then
+// an adult walks over, raises its head to the basket and curls its long dark tongue around the hay, chewing between,
+// then wanders off. One giraffe at a time. Estimates, not measurements: basket ~4.4 m, cap ~5.4-6.4 m and ~2.8 m wide
+// (scaled from the giraffes in S1); where it stands; how often they come.
 function browseFeeder(){
  const at=[[44,92],[36,96],[60,80],[52,86]].find(([x,z])=>insideBy(x,z,GIRAFFE_YARD,6)&&insideBy(x+1.5,z,GIRAFFE_YARD,6))
  if(!at)return null
  const [x,z]=at,y=H(x,z)
- L(scene,'#6b5236',[x,y,z],[x,y+6,z],.14);L(scene,'#6b5236',[x,y+5.8,z],[x+1.6,y+5.8,z],.08);L(scene,'#8a8a86',[x+1.5,y+5.8,z],[x+1.5,y+5.1,z],.02)
- for(let k=0;k<9;k++){const a=k*.7,r=.15+.25*(k%3);B(scene,pick(['#4f7a36','#5e8a3c','#6b9442']),x+1.5+Math.cos(a)*r,y+4.3+(k%4)*.22,z+Math.sin(a)*r,.4,.5,.4,round)}
- L(scene,'#5a4430',[x+1.5,y+5.1,z],[x+1.5,y+4.1,z],.05)
- return {x:x+1.5,z,y:y+4.6,busy:null}
+ const X=x+1.5,steel='#3b3e3d'
+ L(scene,steel,[X,y-.2,z],[X,y+5.5,z],.1)
+ B(scene,'#d9cfb6',X,y+5.42,z,1.3,.05,1.3,new T.CylinderGeometry(1,1,1,14))
+ B(scene,'#9b8560',X,y+5.95,z,1.42,1,1.42,new T.CylinderGeometry(.12,1,1,14))
+ B(scene,'#8a7452',X,y+5.3,z,1.45,.42,1.45,new T.CylinderGeometry(1,1.04,1,14,1,true))
+ for(let k=0;k<10;k++){const a=k*Math.PI/5;L(scene,steel,[X+Math.cos(a)*.22,y+4.05,z+Math.sin(a)*.22],[X+Math.cos(a)*.72,y+4.7,z+Math.sin(a)*.72],.012)}
+ for(const [h,r] of [[4.05,.22],[4.38,.47],[4.7,.72]])B(scene,steel,X,y+h,z,r,r,r,new T.TorusGeometry(1,.022/r,4,18)).rotation.x=Math.PI/2
+ B(scene,'#c4ad6c',X,y+4.5,z,.5,.2,.5,round)
+ Q(scene,'#9a9f9d',X+.6,y+.28,z+1.1,1.45,.55,.62)
+ return {x:X,z,y:y+4.6,busy:null}
 }
 let tongueMat=null
 function browser(g,o,feed,s){

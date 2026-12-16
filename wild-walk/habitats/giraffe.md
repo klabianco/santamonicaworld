@@ -25,8 +25,15 @@ Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hi
 - Estimates, not measurements: patch size, gap width, colours (judged by eye against S1–S3).
 - Still open: the legs are separate meshes and stay plain. Masai spots run down to the hocks and knees (S1).
 
+### 2026-12-15: feeder pole
+- Before: an invented wooden post with an arm and a bundle of green leaf balls.
+- Evidence: S1 shows a dark steel pole under a round thatched cap, a conical wire hay basket at an adult's head height, and a grey trough near the foot.
+- Change: built that feeder (`browseFeeder` in life.js). The browsing behaviour is unchanged.
+- Estimates, scaled by eye from the giraffes in S1 (pixel ratios along the pole): basket 4.05–4.7 m; cap underside ~5.4 m and top ~6.4 m; cap ~2.8 m across; trough ~1.45 × 0.6 × 0.55 m. The feeder's position in the yard is a guess, and the photo is from 2014: it may have changed since.
+- Same views before and after: rail bay eye view and a close render. Draw calls 153 → 153.
+
 ## Open discrepancies (next)
-1. The yard's browse feeder is invented: a wooden post with an arm and leaf balls. S1 shows a tall dark steel pole with a round thatched cap and a conical wire hay basket at about mid-height, with a grey trough near its foot. Height is unmeasured: the adult's head is level with the basket, so about 4.5 m, estimated.
+1. Two wooden posts topped with green planter baskets stand in the yard by the keeper wall. No photo shows them. Find their source, then confirm or remove them.
 2. Leg spotting (see above).
 3. The "Giraffe" placard at the rail bay: no photo yet confirms it.
 4. The western lobe of `GIRAFFE_YARD` (x < 15) reads as dense tree canopy in the aerial. Need a photo or the official map to confirm it's giraffe yard.

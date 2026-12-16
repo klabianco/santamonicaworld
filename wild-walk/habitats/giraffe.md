@@ -226,6 +226,12 @@ No code change. This records evidence for the next rounds.
 - Estimates: the trunk pairing and the mound's size. S16 shows only canopy shadow there.
 - Gazelles: S9 (2009), S17 (2014) and S19 (2016) show gazelles sharing the yard. None are visible in S18 (2019) or S11-S13 (Dec 2024), and the 2024 ID panels list only giraffes. None are added. A dated source on current mixed housing is needed.
 
+### 2026-12-16: basin water and rim colours
+- Evidence: the basin's water is shallow and brownish, with the sandy floor showing through: S11 (overcast) averages #79644f and S18 (sun) #9c7f50. The rim is warm pale tan: S11 #a3907b, S18 #d1ad83. The game had bright teal water (#62807d) and a grey-white rim (#d6cfbf), which stood out from the viewing spot.
+- Change: water #7d6a52, rim #c9b89c. In the same view from (37,79.5), the basin now reads as in S11.
+- Check: draw calls rail 161, bay 173, west 172, east 124. The route check passed.
+- Estimates: one flat colour for water that really changes with sky and sun. The water surface sits flush near the rim top, where S11 shows it a little lower.
+
 ### 2026-12-16: faux stump colour
 - Evidence: at the estimated S11 viewing spot (37,79.5), the game's faux stump was pale grey (#8b877d). S11, S12 and S18 show it dark grey-brown. Its sunlit side in S12 averages #645e58, and in S11 and S18 it is darker still in shade.
 - Change: the stump is now #665e56. Same view, before and after: it now reads as the dark stump of the photos.

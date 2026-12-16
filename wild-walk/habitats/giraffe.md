@@ -84,7 +84,7 @@ Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hi
    - (Fixed) The hay trough is raised on a post.
    - (Fixed) There are two thatch-capped feeder poles.
    - Faux-rock stumps and a sculpted rock wall stand at the viewing side.
-   - A red-brown shade sail hangs over the barn front.
+   - (Fixed) A red-brown shade sail hangs over the barn front.
    - The "Hello" giraffe ID panels are real signage. The game's "URBAN JUNGLE Giraffe" placard is still unconfirmed, and signage may be Codex's area: ask before changing it.
    - The viewing spot in S11 has no tall mesh between visitors and yard, while S12 shows visitors behind mesh on a low wall at another side. Rail 18's 2.78 m mesh needs checking against a photo of each viewing stretch.
 1. S6 and S7 show more than one wire-basket feeder pole, and the 2022 baskets look uncapped. Only one feeder is built. Positions are unmeasured.

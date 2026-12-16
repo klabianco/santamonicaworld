@@ -63,3 +63,22 @@ AREA_HOOKS.push([64,78,giraffeWaterBasin])
 // that one view (~8 m east-south-east of the basin, ~5 m in from the back fence); the aerial is too blurry to show it.
 // Giraffes don't browse at it yet: only the first pole's basket draws them.
 AREA_HOOKS.push([72,80,()=>{const x=72,z=80;if(insideBy(x,z,GIRAFFE_YARD,3)){feederPole(x,z,H(x,z));bake(scene)}}])
+// The red-brown shade sail over the giraffe barn's yard side (S12, Dec 2024): a fabric sail tensioned from the barn's
+// eave out over the yard, sagging between its corners, its outer edge above an adult giraffe's head. The barn is the
+// keeper building in landmarks.js (group at 39,93.2, turned -2.11; 13 m long, eave ~5.1 m). Estimates: the sail's
+// reach (~5 m), its heights, the sag, and the two outer steel posts (S12 crops the outer corners).
+function giraffeShadeSail(){
+ const g=group(scene,39,H(39,93.2),93.2,-2.11),ps=[],idx=[],N=8,M=4
+ for(let i=0;i<=N;i++)for(let j=0;j<=M;j++){
+   const u=i/N,v=j/M,x=-6.6+13.2*u,z=-.95-4.6*v
+   const sag=.42*Math.sin(Math.PI*u)*(.35+.65*v)+.25*Math.sin(Math.PI*v)
+   ps.push(x,5.25-.35*v-sag,z)
+ }
+ for(let i=0;i<N;i++)for(let j=0;j<M;j++){const a=i*(M+1)+j;idx.push(a,a+M+1,a+1,a+1,a+M+1,a+M+2)}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(ps,3));geo.setIndex(idx);geo.computeVertexNormals()
+ const sail=new T.Mesh(geo,new T.MeshLambertMaterial({color:'#8d4c3e',side:T.DoubleSide}))
+ sail.castShadow=!cpu;g.add(sail)
+ for(const x of [-6.6,6.6]){const p=g.localToWorld(new T.Vector3(x,0,-5.55));L(scene,'#3b3e3d',[p.x,H(p.x,p.z)-.2,p.z],[p.x,H(p.x,p.z)+4.95,p.z],.07);YARD_SOLIDS.push([p.x,p.z,.3])}
+ bake(scene)
+}
+AREA_HOOKS.push([39,93,giraffeShadeSail])

@@ -473,8 +473,12 @@ function browseFeeder(){
    B(scene,'#9a9f9d',tx,ty+1.24,tz,1.25,.46,.6,new T.CylinderGeometry(.5,.36,1,4,1).rotateY(Math.PI/4).scale(1.41,1,1.41))
    B(scene,'#c4ad6c',tx,ty+1.43,tz,.5,.08,.22,round)
    YARD_SOLIDS.push([tx,tz,.75]) }
- return {x:X,z,y:y+4.6,busy:null}
+ const feed={x:X,z,y:y+4.6,busy:null};GIRAFFE_FEEDERS.push(feed)
+ return feed
 }
+// Every hay basket in the yard (the second pole is added by habitats/giraffe-yard.js). A giraffe wanting hay walks to
+// one nobody is using. Both poles carry wire hay baskets (S6, S11); whether both are stocked at once is a guess.
+const GIRAFFE_FEEDERS=[]
 let tongueMat=null
 function browser(g,o,feed,s){
  const head=g.userData.head,legs=g.userData.legs
@@ -487,7 +491,7 @@ function browser(g,o,feed,s){
  return (a,t,dt)=>{
    left-=dt
    if(mode==='roam'){ground(a,t,dt)
-     if(!want&&left<=0){if(!feed.busy){feed.busy=g;want=true;left=60}else left=20}
+     if(!want&&left<=0){const free=GIRAFFE_FEEDERS.filter(f=>!f.busy);if(free.length){feed=free[Math.floor(Math.random()*free.length)];feed.busy=g;want=true;left=60}else left=20}
      if(want){const q=stand();if(Math.hypot(q[0]-g.position.x,q[1]-g.position.z)<1.3){mode='browse';left=20+Math.random()*25}else if(left<=0){want=false;feed.busy=null;left=40}}
      return}
    legs.forEach(l=>l.rotation.x*=.9)

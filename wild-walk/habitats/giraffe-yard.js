@@ -63,8 +63,8 @@ AREA_HOOKS.push([64,78,giraffeWaterBasin])
 // The yard's second feeder pole (S6 2022, S7 2018, S11 2024 all show two thatch-capped poles). In S11, seen from the
 // visitor side, it stands left of the water basin and beyond it, in front of the back fence. Position estimated from
 // that one view (~8 m east-south-east of the basin, ~5 m in from the back fence); the aerial is too blurry to show it.
-// Giraffes don't browse at it yet: only the first pole's basket draws them.
-AREA_HOOKS.push([72,80,()=>{const x=72,z=80;if(insideBy(x,z,GIRAFFE_YARD,3)){feederPole(x,z,H(x,z));bake(scene)}}])
+// Its basket joins GIRAFFE_FEEDERS, so the adults browse at either pole.
+AREA_HOOKS.push([72,80,()=>{const x=72,z=80;if(insideBy(x,z,GIRAFFE_YARD,3)){feederPole(x,z,H(x,z));GIRAFFE_FEEDERS.push({x,z,y:H(x,z)+4.6,busy:null});bake(scene)}}])
 // The red-brown shade sail over the giraffe barn's yard side (S12, Dec 2024): a fabric sail tensioned from the barn's
 // eave out over the yard, sagging between its corners, its outer edge above an adult giraffe's head. The barn is OSM
 // building block 14 (data.blocks[14], roof at 94.83 m); its yard-facing wall runs (31.18,87.36)-(46.63,96.63).

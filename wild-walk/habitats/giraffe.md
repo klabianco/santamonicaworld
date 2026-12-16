@@ -226,6 +226,14 @@ No code change. This records evidence for the next rounds.
 - Estimates: the trunk pairing and the mound's size. S16 shows only canopy shadow there.
 - Gazelles: S9 (2009), S17 (2014) and S19 (2016) show gazelles sharing the yard. None are visible in S18 (2019) or S11-S13 (Dec 2024), and the 2024 ID panels list only giraffes. None are added. A dated source on current mixed housing is needed.
 
+## Handoff to Codex: visitor-side barrier (evidence only; not changed here)
+The rail, the planting strip and the visitor barrier are Codex's. This is what the giraffe-side sources show, for whoever picks it up.
+- S16 (sharp satellite, shifted (-1.5,+3) into the OSM frame, which lines its barn roof up with OSM block 14) shows a dark straight barrier line, like a wall with its shadow, along the yard's north side at about (34.4,85.8), (54.6,75.8), (65.3,70.7) and (79.1,64.4). North of it is a pale strip, then the modelled yard edge. `GIRAFFE_YARD`'s north edge ((31.1,82.5)-(57.7,68.2)-(80.6,57)) runs ~5-7 m north of that line (5.1 m at x=34, 5.9 m at x=55, 6.7 m at x=79). Picked by eye from the image, ±1 m.
+- S14 (sidewalk view) shows a low two-rail railing at the sidewalk, a ~2-4 m planting strip, then the yard barrier. That fits a barrier set back from the path.
+- S11 (Dec 2024) shows the "Hello" panels at a low curb with no tall mesh between visitors and yard at that spot. S12 shows visitors behind mesh on a low wall elsewhere.
+- Giraffe-side fixtures are all 2.4 m or more inside the S16 barrier line (stems 2.4 m, stump 3.2 m, trough 3.7 m, basin ~4.7 m), so moving the barrier there needs no giraffe-side change.
+- S16's capture date is unknown, and the line may be the barrier's footing shadow rather than its face.
+
 ## Open discrepancies (next)
 
 0. From S11 and S12 (Dec 2024):
@@ -236,7 +244,7 @@ No code change. This records evidence for the next rounds.
    - (Fixed) A faux-rock stump stands by the trough, and the sculpted rock wall with trays is at the back fence (S11).
    - (Fixed) A red-brown shade sail hangs over the barn front.
    - The "Hello" giraffe ID panels are real signage. The game's "URBAN JUNGLE Giraffe" placard is still unconfirmed, and signage may be Codex's area: ask before changing it.
-   - (Evidence logged, handoff to Codex: see 'visitor-side barrier evidence') The viewing spot in S11 has no tall mesh between visitors and yard, while S12 shows visitors behind mesh on a low wall at another side. Rail 18's 2.78 m mesh needs checking against a photo of each viewing stretch.
+   - (Evidence logged: see 'Handoff to Codex: visitor-side barrier') The viewing spot in S11 has no tall mesh between visitors and yard, while S12 shows visitors behind mesh on a low wall at another side. Rail 18's 2.78 m mesh needs checking against a photo of each viewing stretch.
 1. (Fixed) Two feeder poles. The 2022 baskets look uncapped; the 2024 ones are thatch-capped, and 2024 is what's built.
 2. (Fixed) The sand mound, and giraffes walk over it (S13).
 3. Fence: S1, S6, S7 and S9 show pipe-framed mesh panels on a low solid wall base. Compare with the rail model (mesh with arched bay).

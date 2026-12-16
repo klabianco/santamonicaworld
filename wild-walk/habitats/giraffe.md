@@ -22,6 +22,7 @@ Code: yard outline and behaviour in `life.js` (`GIRAFFE_YARD`, giraffe hooks), t
 | S12 | Feeder pole with thatch cap and wire basket, raised trough, faux-rock stump, barn wall with a red-brown shade sail | 2024-12-25 | https://www.flickr.com/photos/32916425@N04/54237121809 | CC BY, Roller Coaster Philosophy |
 | S13 | Yard toward the south-east back fence: grey pipe top rail at ~3.3 m over wire mesh on a ~1 m ribbed grey wall, eucalyptus behind; a low sand mound in front; browse branches on the ground; an adult walking (neck ~55-60°) and a younger giraffe | 2024-12-25 | https://www.flickr.com/photos/32916425@N04/54236884786 | CC BY, Roller Coaster Philosophy |
 | S14 | From the bus road's sidewalk: a low (~1 m) two-rail metal railing at the sidewalk edge, a ~2-4 m planting strip (shrubs, grasses), then the yard barrier with its wavy top pipe and a low faux-rock wall; giraffes behind it | 2011-04-29 | https://commons.wikimedia.org/wiki/File:Giraffe_watching_-_panoramio.jpg | CC BY 3.0 (Panoramio upload) |
+| S15 | The yard's "Hello" giraffe ID panels: Mawe, Harriet, Saba (born July 2017), Nicky (born May 1997), Chifu (born Dec 2009); Mawe's and Harriet's birth dates are too small to read | 2024-12-25 | https://www.flickr.com/photos/32916425@N04/54237121688 (same frame as S11) | CC BY, Roller Coaster Philosophy |
 
 Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hills, open field). Don't use those.
 

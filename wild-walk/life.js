@@ -437,13 +437,13 @@ function calfLife(st){let next=40+Math.random()*80,nurse=0,walkT=0
 // they go, then they stand, chew and look about. Guesses: the number of giraffes, speed and stride.
 const GIRAFFE_YARD=[[-24.1,116.4],[-14.8,120.5],[-3.7,120.5],[5.8,116],[14.8,103.1],[26,97.8],[40.8,106.8],[92.2,74.1],[84.4,56.3],[80.6,57],[57.7,68.2],[31.1,82.5],[15.3,89.9],[-8.2,101.7],[-17.9,106.9],[-19.9,106.6],[-24.1,116.4]]
 function giraffeActor(x,z,a,s){const g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s);giraffeBody(g,x,true);return g}
-// A giraffe calf, a few months old and under half its mother's height, walks at her flank with the same pacing gait,
-// stopping when she stops. Guesses: its age and size, how close it keeps.
+// The herd: five giraffes, as on the yard's "Hello" ID panels in Dec 2024 (habitats/giraffe.md, S15): Nicky (born
+// May 1997), Harriet, Chifu (Dec 2009), Saba (July 2017) and Mawe, the youngest (born about 2021; the year is hard to
+// read). No young calf is listed. Estimates: sizes (adults 0.88-1.0, Mawe ~0.78 of a tall adult), who is which,
+// starting spots. The adults take turns at the feeders.
 AREA_HOOKS.push([46,82,()=>{const o={speed:1.1,leg:2.2,swing:.3,bob:.04,gait:'pace',space:4,pause:[4,12],turn:.8,extra:g=>g.userData.idle(lifeClock)}
  const feed=browseFeeder()
- let mom=null
- for(const [x,z,a,s] of [[45.6,81.3,2.4,1],[50,83.6,1.5,.86],[62,72,-1,.7]])if(inside(x,z,GIRAFFE_YARD)){if(feed&&s>.8){const m=actor(()=>giraffeActor(x,z,a,s),g=>browser(g,o,feed,s));mom=mom||m}else roam(()=>giraffeActor(x,z,a,s),GIRAFFE_YARD,o)}
- if(mom)actor(()=>giraffeActor(47.4,82.4,2.4,.45),g=>follower(g,mom.g,{gait:'pace',stride:1.1,speed:1.4,swing:.32,off:[1.9,-.6],extra:g=>g.userData.idle(lifeClock+3)}))}])
+ for(const [x,z,a,s] of [[45.6,81.3,2.4,1],[50,83.6,1.5,.9],[62,72,-1,.92],[56,86,.6,.88],[68,74,2,.78]])if(inside(x,z,GIRAFFE_YARD)){if(feed&&s>.8)actor(()=>giraffeActor(x,z,a,s),g=>browser(g,o,feed,s));else roam(()=>giraffeActor(x,z,a,s),GIRAFFE_YARD,o)}}])
 // The yard's feeder, as photographed in Feb 2014 and Dec 2024 (wild-walk/habitats/giraffe.md, S1, S11, S12): a dark steel
 // pole under a round thatched cap, with a conical wire hay basket at an adult's head height, and a grey hay trough
 // raised on a post a few metres away (top ~1.45 m, estimated against the giraffes in S12). Now and then

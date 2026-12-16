@@ -137,17 +137,18 @@ AREA_HOOKS.push([50,91,giraffeFauxStump])
 function giraffeSandMound(){
  const x=63.8,z=86.2,R=3.1,h=.62
  if(!insideBy(x,z,GIRAFFE_YARD,R))return
- const geo=new T.CircleGeometry(1,28,0,Math.PI*2),p=geo.attributes.position
- geo.rotateX(-Math.PI/2)
+ const rim=a=>1+.12*Math.sin(a*3+.4)+.06*Math.sin(a*5)
  const ring=new T.BufferGeometry(),ps=[],idx=[],N=28,M=6
  for(let j=0;j<=M;j++)for(let i=0;i<N;i++){
-   const r=j/M,a=i/N*Math.PI*2,k=1+.12*Math.sin(a*3+.4)+.06*Math.sin(a*5),X=x+Math.cos(a)*R*r*k*1.15,Z=z+Math.sin(a)*R*r*k*.9
+   const r=j/M,a=i/N*Math.PI*2,X=x+Math.cos(a)*R*r*rim(a)*1.15,Z=z+Math.sin(a)*R*r*rim(a)*.9
    ps.push(X,H(X,Z)+h*Math.pow(Math.cos(r*Math.PI/2),1.6)-.04,Z)
  }
  for(let j=0;j<M;j++)for(let i=0;i<N;i++){const a=j*N+i,b=j*N+(i+1)%N,c=a+N,d=b+N;idx.push(a,b,c,b,d,c)}
  ring.setAttribute('position',new T.Float32BufferAttribute(ps,3));ring.setIndex(idx);ring.computeVertexNormals()
  const m=new T.Mesh(ring,new T.MeshLambertMaterial({color:'#bb9a70'}));m.receiveShadow=true;scene.add(m)
- YARD_SOLIDS.push([x,z,R*.85])
+ // Giraffes walk over the mound, not around it (S13, Dec 2024: an adult striding across its top): its height, the same
+ // profile as the mesh, is added to their ground.
+ YARD_MOUNDS.push((X,Z)=>{const u=(X-x)/1.15,v=(Z-z)/.9,r=Math.hypot(u,v)/R/rim(Math.atan2(v,u));return r<1?Math.max(0,h*Math.pow(Math.cos(r*Math.PI/2),1.6)-.04):0})
 }
 AREA_HOOKS.push([64,86,giraffeSandMound])
 // Browse: dry, stripped branches (S11, S12, S13, Dec 2024). Leafless grey-brown branches lie scattered on the yard

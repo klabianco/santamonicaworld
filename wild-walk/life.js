@@ -38,6 +38,10 @@ function trunkGap(x,z){
 }
 // Other things standing in yards that animals walk around like trunks (a basin, a feeder post): [x, z, radius].
 const YARD_SOLIDS=[]
+// Low ground features animals walk over, not around (a sand mound): functions (x,z) -> height above the terrain.
+// yardGround is the terrain plus those, for a roamer's o.ground.
+const YARD_MOUNDS=[]
+function yardGround(x,z){let y=H(x,z);for(const f of YARD_MOUNDS)y+=f(x,z);return y}
 // Animals notice their visitors: now and then a resting animal within about 14 m turns its head to look at you for a few
 // seconds (if you're not behind it), then goes back to looking about. Guesses: how often (about every 15 s of rest).
 function roamer(g,poly,o={}){
@@ -441,7 +445,7 @@ function giraffeActor(x,z,a,s){const g=group(scene,x,H(x,z),z,a);g.scale.setScal
 // May 1997), Harriet, Chifu (Dec 2009), Saba (July 2017) and Mawe, the youngest (born about 2021; the year is hard to
 // read). No young calf is listed. Estimates: sizes (adults 0.88-1.0, Mawe ~0.78 of a tall adult), who is which,
 // starting spots. The adults take turns at the feeders.
-AREA_HOOKS.push([46,82,()=>{const o={speed:1.1,leg:2.2,swing:.3,bob:.04,gait:'pace',space:4,pause:[4,12],turn:.8,extra:g=>g.userData.idle(lifeClock)}
+AREA_HOOKS.push([46,82,()=>{const o={ground:yardGround,speed:1.1,leg:2.2,swing:.3,bob:.04,gait:'pace',space:4,pause:[4,12],turn:.8,extra:g=>g.userData.idle(lifeClock)}
  const feed=browseFeeder()
  for(const [x,z,a,s] of [[45.6,81.3,2.4,1],[50,83.6,1.5,.9],[62,72,-1,.92],[56,86,.6,.88],[68,74,2,.78]])if(inside(x,z,GIRAFFE_YARD)){if(feed&&s>.8)actor(()=>giraffeActor(x,z,a,s),g=>browser(g,o,feed,s));else roam(()=>giraffeActor(x,z,a,s),GIRAFFE_YARD,o)}}])
 // The yard's feeder, as photographed in Feb 2014 and Dec 2024 (wild-walk/habitats/giraffe.md, S1, S11, S12): a dark steel

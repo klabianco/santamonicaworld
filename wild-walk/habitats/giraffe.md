@@ -159,7 +159,13 @@ Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hi
 ### 2026-12-16: log repair
 - The changelog entries above, from the second feeder pole through the trunk guards, were missing: the script that appended them looked for a heading this file didn't have. They're rebuilt from the commit messages and the round notes. Commit hashes are given for each.
 
-## Open discrepancies (next)
+### 2026-12-16: giraffes walk over the sand mound
+- Before: the mound was an obstacle in `YARD_SOLIDS`, so giraffes always walked around it.
+- Evidence: S13 (Dec 2024) shows an adult striding across the mound's top.
+- Change: there's a new generic list in life.js, `YARD_MOUNDS`: functions (x,z) giving height above the terrain. `yardGround(x,z)` is the terrain plus those, and the giraffe roamer uses it as `o.ground`. The mound pushes its own profile, the same rim and falloff as its mesh, and is no longer a solid.
+- Check: over 200 s of natural roaming, giraffes crossed the mound (moving samples up to 0.48 m of the 0.58 m top), with feet on its surface every sample. Draw calls: rail 152, bay 154, west 190, east 135.
+- Estimates: the body doesn't pitch on the slope, so only the height follows.
+
 
 0. From S11 and S12 (Dec 2024):
    - (Fixed) The hay trough is raised on a post.
@@ -171,7 +177,7 @@ Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hi
    - The "Hello" giraffe ID panels are real signage. The game's "URBAN JUNGLE Giraffe" placard is still unconfirmed, and signage may be Codex's area: ask before changing it.
    - (Evidence logged, handoff to Codex: see 'visitor-side barrier evidence') The viewing spot in S11 has no tall mesh between visitors and yard, while S12 shows visitors behind mesh on a low wall at another side. Rail 18's 2.78 m mesh needs checking against a photo of each viewing stretch.
 1. (Fixed) Two feeder poles. The 2022 baskets look uncapped; the 2024 ones are thatch-capped, and 2024 is what's built.
-2. (Fixed) The sand mound. Giraffes don't step onto it yet, though S13 shows one standing on it.
+2. (Fixed) The sand mound, and giraffes walk over it (S13).
 3. Fence: S1, S6, S7 and S9 show pipe-framed mesh panels on a low solid wall base. Compare with the rail model (mesh with arched bay).
 4. (Fixed) Leg spotting.
 5. Dung pellets and a sparse grass patch on the floor (S13). Pellets are too small to see from the rail. The grass patch's position is unknown.

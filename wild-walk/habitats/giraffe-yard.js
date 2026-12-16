@@ -180,3 +180,19 @@ function giraffeBrowse(){
  bake(scene)
 }
 AREA_HOOKS.push([58,84,giraffeBrowse])
+// The tall trees standing in the yard are eucalyptus: smooth pale grey-pink trunks, bare to a high crown (S13, S11,
+// S14; overcast trunk pixels ~(183,169,160) lit, ~(120-140) shaded). The shared tree builder (grove, walk.js) gives
+// every tree the same brown trunk, so this sleeves the yard's tall lidar trees (> 20 m) in eucalyptus bark, matching
+// grove's trunk size. Estimates: which trees are eucalyptus (the tall ones; a few palms and others are left as they
+// are), the colour. Not modelled: the wrapped guard on one trunk's lower few metres in S13.
+// One hook per 40 m world tile, each sleeving only its own tile's trees so a sleeve loads and unloads with its trunk.
+function giraffeEucalyptus(hx,hz){
+ const k=(x,z)=>Math.floor((x+480)/40)+','+Math.floor((z+300)/40)
+ for(const [x,z,h] of data.trees){
+   if(h<=20||!bareYardFloor(x,z)||k(x,z)!==k(hx,hz))continue
+   const y=H(x,z),w=Math.min(.39,h*.018)*1.06,top=h*.78
+   add(scene,new T.CylinderGeometry(w*.45,w,top+.42,7,1,true),'#c4b6aa',x,y+top*.5-.21,z,1,1,1)
+ }
+ bake(scene)
+}
+for(const [x,z] of [[86,72],[60,90],[25,97],[19,105]])AREA_HOOKS.push([x,z,()=>giraffeEucalyptus(x,z)])

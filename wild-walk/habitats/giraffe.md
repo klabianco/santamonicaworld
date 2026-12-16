@@ -73,9 +73,15 @@ Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hi
 - Estimates: position from the aerial (imagery date unknown; the outline is blurry and could be squarer than S11's round basin), ~4 m diameter, rim ~0.25 m, rock and pipe sizes.
 - Still open: giraffes can walk through it. The roamer has no keep-out holes.
 
-## Open discrepancies (next)
+### 2026-12-15: raised hay trough; giraffes walk around the basin and feeder
+- Before: the grey trough sat on the ground at the feeder's foot (round 2), and giraffes could walk through the basin.
+- Evidence: S11 and S12 (Dec 2024) show the grey trough raised on a single post, its top about at an adult giraffe's knee to chest. Measured against the giraffes in S12 that's ~1.45 m, an estimate.
+- Change: in life.js `browseFeeder()`, the trough is now a tapered grey tub on a steel post, ~2.6 m from the pole. A small generic list, `YARD_SOLIDS`, holds [x, z, radius] obstacles, and `trunkGap()` counts them, so roamers avoid basins and posts the way they avoid trunks. The basin, feeder pole and trough are registered.
+- Check: over 90 s of simulation the closest a giraffe came to the basin centre was 4.7 m (radius 2.1 m).
+- Estimates: the trough height, the post-to-pole distance and the tub size.
+
 0. From S11 and S12 (Dec 2024):
-   - The hay trough is raised on a post at ~1.2–1.5 m, not on the ground as built.
+   - (Fixed) The hay trough is raised on a post.
    - There are two thatch-capped feeder poles.
    - Faux-rock stumps and a sculpted rock wall stand at the viewing side.
    - A red-brown shade sail hangs over the barn front.

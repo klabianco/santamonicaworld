@@ -55,5 +55,6 @@ function giraffeWaterBasin(){
  B(scene,'#b9ae9a',x-.35,y+.3,z+.15,.5,.32,.42,round)
  B(scene,'#cbc6ba',x+.35,y+.35,z-.2,.16,.35,.16,new T.CylinderGeometry(1,1,1,12))
  bake(scene)
+ YARD_SOLIDS.push([x,z,2.1])
 }
 AREA_HOOKS.push([64,78,giraffeWaterBasin])

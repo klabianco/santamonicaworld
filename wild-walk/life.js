@@ -33,8 +33,11 @@ function trunkGap(x,z){
  if(!TRUNKS){TRUNKS=new Map();for(const [tx,tz,h] of data.trees)if(h>4){const k=Math.floor(tx/4)+','+Math.floor(tz/4);(TRUNKS.get(k)||TRUNKS.set(k,[]).get(k)).push([tx,tz,Math.min(.39,h*.018)])}}
  let m=9;const cx=Math.floor(x/4),cz=Math.floor(z/4)
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const L=TRUNKS.get((cx+i)+','+(cz+j));if(L)for(const [tx,tz,r] of L)m=Math.min(m,Math.hypot(tx-x,tz-z)-r)}
+ for(const [tx,tz,r] of YARD_SOLIDS)if(Math.abs(tx-x)<r+9&&Math.abs(tz-z)<r+9)m=Math.min(m,Math.hypot(tx-x,tz-z)-r)
  return m
 }
+// Other things standing in yards that animals walk around like trunks (a basin, a feeder post): [x, z, radius].
+const YARD_SOLIDS=[]
 // Animals notice their visitors: now and then a resting animal within about 14 m turns its head to look at you for a few
 // seconds (if you're not behind it), then goes back to looking about. Guesses: how often (about every 15 s of rest).
 function roamer(g,poly,o={}){
@@ -441,8 +444,9 @@ AREA_HOOKS.push([46,82,()=>{const o={speed:1.1,leg:2.2,swing:.3,bob:.04,gait:'pa
  let mom=null
  for(const [x,z,a,s] of [[45.6,81.3,2.4,1],[50,83.6,1.5,.86],[62,72,-1,.7]])if(inside(x,z,GIRAFFE_YARD)){if(feed&&s>.8){const m=actor(()=>giraffeActor(x,z,a,s),g=>browser(g,o,feed,s));mom=mom||m}else roam(()=>giraffeActor(x,z,a,s),GIRAFFE_YARD,o)}
  if(mom)actor(()=>giraffeActor(47.4,82.4,2.4,.45),g=>follower(g,mom.g,{gait:'pace',stride:1.1,speed:1.4,swing:.32,off:[1.9,-.6],extra:g=>g.userData.idle(lifeClock+3)}))}])
-// The yard's feeder, as photographed in Feb 2014 (wild-walk/habitats/giraffe.md, S1): a dark steel pole under a round
-// thatched cap, with a conical wire hay basket at an adult's head height and a grey trough near its foot. Now and then
+// The yard's feeder, as photographed in Feb 2014 and Dec 2024 (wild-walk/habitats/giraffe.md, S1, S11, S12): a dark steel
+// pole under a round thatched cap, with a conical wire hay basket at an adult's head height, and a grey hay trough
+// raised on a post a few metres away (top ~1.45 m, estimated against the giraffes in S12). Now and then
 // an adult walks over, raises its head to the basket and curls its long dark tongue around the hay, chewing between,
 // then wanders off. One giraffe at a time. Estimates, not measurements: basket ~4.4 m, cap ~5.4-6.4 m and ~2.8 m wide
 // (scaled from the giraffes in S1); where it stands; how often they come.
@@ -458,7 +462,11 @@ function browseFeeder(){
  for(let k=0;k<10;k++){const a=k*Math.PI/5;L(scene,steel,[X+Math.cos(a)*.22,y+4.05,z+Math.sin(a)*.22],[X+Math.cos(a)*.72,y+4.7,z+Math.sin(a)*.72],.012)}
  for(const [h,r] of [[4.05,.22],[4.38,.47],[4.7,.72]])B(scene,steel,X,y+h,z,r,r,r,new T.TorusGeometry(1,.022/r,4,18)).rotation.x=Math.PI/2
  B(scene,'#c4ad6c',X,y+4.5,z,.5,.2,.5,round)
- Q(scene,'#9a9f9d',X+.6,y+.28,z+1.1,1.45,.55,.62)
+ { const tx=X+2.6,tz=z+1.4,ty=H(tx,tz)
+   L(scene,steel,[tx,ty-.2,tz],[tx,ty+1.02,tz],.05)
+   B(scene,'#9a9f9d',tx,ty+1.24,tz,1.25,.46,.6,new T.CylinderGeometry(.5,.36,1,4,1).rotateY(Math.PI/4).scale(1.41,1,1.41))
+   B(scene,'#c4ad6c',tx,ty+1.43,tz,.5,.08,.22,round)
+   YARD_SOLIDS.push([X,z,.25],[tx,tz,.75]) }
  return {x:X,z,y:y+4.6,busy:null}
 }
 let tongueMat=null

@@ -218,6 +218,14 @@ No code change. This records evidence for the next rounds.
 - Check: from the basin side, the roof peaks above the curved slabs, as in S19. Draw calls: rail 152, bay 167, west 191, east 135. The route check passed after a server-reset rerun.
 - Estimates: the east side (no photo shows it), the plan size, the roof size and pitch. The shelter's walls are hidden and not built.
 
+### 2026-12-16: sand mound moved off the rock structure; plan check in the OSM frame
+- Check: S16 overlaid in the OSM frame (shifted (-1.5,+3)) puts the built basin, both pole caps and the rock structure on their imagery features. The north barrier and the back fence line are close to the imagery: the dirt ends a few metres inside the back fence under the eucalyptus canopy.
+- Problem: the sand mound at (63.8,86.2) overlapped the rock structure's south end.
+- Change: the mound moved to (68.5,85.5). In S13 two pale trunks stand just behind the fence above the mound, the left one guarded, and the lidar pair behind the fence at (70,91)/(73,89) fits that. The mound sits ~3.7 m inside the fence in front of them and clears the rock wall.
+- Check: a view toward that fence shows the mound with the fence wall and pale trunks behind, as in S13. Draw calls: rail 152, bay 173, west 182, east 116. The route check passed.
+- Estimates: the trunk pairing and the mound's size. S16 shows only canopy shadow there.
+- Gazelles: S9 (2009), S17 (2014) and S19 (2016) show gazelles sharing the yard. None are visible in S18 (2019) or S11-S13 (Dec 2024), and the 2024 ID panels list only giraffes. None are added. A dated source on current mixed housing is needed.
+
 ## Open discrepancies (next)
 
 0. From S11 and S12 (Dec 2024):

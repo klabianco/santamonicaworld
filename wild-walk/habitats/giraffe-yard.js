@@ -133,11 +133,12 @@ function giraffeFauxStump(){
 }
 AREA_HOOKS.push([50,91,giraffeFauxStump])
 // A sand mound in front of the back fence (S13, Dec 2024; also S6, 2022): a low rounded heap of yard sand, about
-// knee-high on an adult giraffe (~0.6 m) and ~6 m across, with the fence and eucalyptus behind it. Placed 5 m in from
-// the middle of the long south-east fence run, which S13 faces. Estimates: its exact spot along that run, size and
-// shape. Giraffes walk around it rather than over it (S13 shows one stepping onto it; the roamer has no slopes).
+// knee-high on an adult giraffe (~0.6 m) and ~6 m across, with the fence and eucalyptus behind it. In S13 two pale
+// trunks stand just behind the fence above it, the left one guarded; the lidar pair behind the fence at (70,91) and
+// (73,89) fits, so it's placed ~3.7 m inside the fence in front of them, east of the rock structure. Estimates: that
+// pairing, its size and shape. S16 shows only canopy shadow there. Giraffes walk over it (YARD_MOUNDS).
 function giraffeSandMound(){
- const x=63.8,z=86.2,R=3.1,h=.62
+ const x=68.5,z=85.5,R=3.1,h=.62
  if(!insideBy(x,z,GIRAFFE_YARD,R))return
  const rim=a=>1+.12*Math.sin(a*3+.4)+.06*Math.sin(a*5)
  const ring=new T.BufferGeometry(),ps=[],idx=[],N=28,M=6
@@ -152,7 +153,7 @@ function giraffeSandMound(){
  // profile as the mesh, is added to their ground.
  YARD_MOUNDS.push((X,Z)=>{const u=(X-x)/1.15,v=(Z-z)/.9,r=Math.hypot(u,v)/R/rim(Math.atan2(v,u));return r<1?Math.max(0,h*Math.pow(Math.cos(r*Math.PI/2),1.6)-.04):0})
 }
-AREA_HOOKS.push([64,86,giraffeSandMound])
+AREA_HOOKS.push([68.5,85.5,giraffeSandMound])
 // Browse: dry, stripped branches (S11, S12, S13, Dec 2024). Leafless grey-brown branches lie scattered on the yard
 // floor where keepers' browse has been eaten, and a bundle of bare branches stands up beside the raised trough.
 // Estimates: how many (8 on the floor), their spots (seeded, spread over the eastern yard the photos show) and

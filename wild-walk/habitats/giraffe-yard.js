@@ -85,3 +85,25 @@ function giraffeShadeSail(){
  bake(scene)
 }
 AREA_HOOKS.push([39,93,giraffeShadeSail])
+// The barn's yard-facing wall (S12, S13, Dec 2024): pinkish-tan concrete block, faint horizontal coursing, vertical
+// steel channels every few metres, and a dark timber eave with rafter tails above a steel band. The barn itself is
+// OSM block 14 (plain render in the shared building code); this faces only its yard wall. Colour sampled from S12's
+// shaded wall and lifted for sunlight. Estimates: channel spacing (~3 m), eave depth and band heights.
+function giraffeBarnWall(){
+ const [ax,az]=[31.18,87.36],[bx,bz]=[46.63,96.63],len=Math.hypot(bx-ax,bz-az)
+ const dx=(bx-ax)/len,dz=(bz-az)/len,nx=dz,nz=-dx,roof=94.83
+ const at=(s,o,y)=>[ax+dx*s+nx*o,y,az+dz*s+nz*o]
+ const n=Math.round(len/3)
+ for(let k=0;k<n;k++){
+   const s0=k*len/n,s1=(k+1)*len/n,sm=(s0+s1)/2,[x,,z]=at(sm,.05,0),g=Math.min(H(...at(s0,0,0).filter((_,i)=>i!==1)),H(...at(s1,0,0).filter((_,i)=>i!==1)))-.3
+   const p=Q(scene,'#c9a48d',x,(g+roof-.5)/2,z,s1-s0+.02,roof-.5-g,.06);p.rotation.y=Math.atan2(-dz,dx)
+   for(let c=1;c<9;c++){const y=g+.3+c*.6;if(y<roof-.9){const l=Q(scene,'#b8937d',x+nx*.035,y,z+nz*.035,s1-s0,.02,.01);l.rotation.y=p.rotation.y}}
+ }
+ for(let k=0;k<=n;k++){const [x,,z]=at(k*len/n,.09,0);L(scene,'#5d5c58',[x,H(x,z)-.2,z],[x,roof-.55,z],.075)}
+ const [ex,,ez]=at(len/2,.12,0)
+ const band=Q(scene,'#55524d',ex,roof-.62,ez,len,.22,.1);band.rotation.y=Math.atan2(-dz,dx)
+ const eave=Q(scene,'#5b4636',ex+nx*.35,roof-.32,ez+nz*.35,len,.12,.75);eave.rotation.y=band.rotation.y
+ for(let s=.4;s<len;s+=.9){const [x,,z]=at(s,.55,0);const r=Q(scene,'#4e3b2d',x,roof-.44,z,.09,.14,.8);r.rotation.y=band.rotation.y}
+ bake(scene)
+}
+AREA_HOOKS.push([39,92,giraffeBarnWall])

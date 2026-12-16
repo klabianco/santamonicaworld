@@ -235,6 +235,8 @@ for(const [x,z] of [[86,72],[60,90],[25,97],[19,105],[56,100]])AREA_HOOKS.push([
 // rocky footprint at ~(58.5-65.5,76-86) in the OSM frame. Built as an ellipse (3.5 x 5 m radii) open to the east.
 // Estimates: the plan (the east side isn't seen in any photo), height, slab sizes, roof size, trays (~2.4 m). Colour
 // from S11 pixels ~(164,137,118) lit and ~(118,92,77) shaded.
+// Colours (S11, Dec 2024, overcast): the slabs are grey-beige, a little darker and greyer than the yard sand
+// (slab #8b7667 vs sand #9c7f68). The hip roof is brown shingle or thatch in S18, not grey.
 function giraffeRockWall(){
  const cx=62,cz=81,rx=3.5,rz=5
  if(!inside(cx-rx-2,cz,GIRAFFE_YARD))return
@@ -258,14 +260,14 @@ function giraffeRockWall(){
  const course=(seg,y0,hh,dd,start)=>{
    for(let s=start;s<total-.3;s+=seg){
      const l=Math.min(seg,total-s),[x,z,nx,nz]=at(s+l/2),h=hh+(rnd()-.5)*.3,d=dd+(rnd()-.5)*.2
-     const m=B(scene,'#a68c70',x+nx*(rnd()-.5)*.2,H(x,z)+y0+h/2,z+nz*(rnd()-.5)*.2,1,1,1,slab(l-.04,h,d))
+     const m=B(scene,'#b2a08a',x+nx*(rnd()-.5)*.2,H(x,z)+y0+h/2,z+nz*(rnd()-.5)*.2,1,1,1,slab(l-.04,h,d))
      m.rotation.y=Math.atan2(nx,nz)+(rnd()-.5)*.14;m.rotation.z=(rnd()-.5)*.05
    }}
  course(2,-.1,1.15,1.4,0)
  course(2.1,1.0,1.75,1.2,.9)
  // The roof of the shelter inside: a low grey hip roof whose peak shows ~0.6 m above the wall (S19, S18).
  const gy=Math.max(...arc.filter((q,k)=>k%20===0).map(([a])=>H(...pt(a))))
- B(scene,'#7e807c',cx+.6,gy+2.5+.65,cz,2.6*1.41,1.3,3.8*1.41,new T.CylinderGeometry(0,1,1,4,1).rotateY(Math.PI/4))
+ B(scene,'#86775f',cx+.6,gy+2.5+.65,cz,2.6*1.41,1.3,3.8*1.41,new T.CylinderGeometry(0,1,1,4,1).rotateY(Math.PI/4))
  for(const s of [total*.42,total*.58]){
    const [x,z,nx,nz]=at(s)
    B(scene,'#8d8f8c',x+nx*.85,H(x,z)+2.35,z+nz*.85,.75,.12,.42,box).rotation.y=Math.atan2(nx,nz)

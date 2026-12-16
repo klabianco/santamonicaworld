@@ -226,6 +226,12 @@ No code change. This records evidence for the next rounds.
 - Estimates: the trunk pairing and the mound's size. S16 shows only canopy shadow there.
 - Gazelles: S9 (2009), S17 (2014) and S19 (2016) show gazelles sharing the yard. None are visible in S18 (2019) or S11-S13 (Dec 2024), and the 2024 ID panels list only giraffes. None are added. A dated source on current mixed housing is needed.
 
+### 2026-12-16: rock structure colours
+- Evidence: in S11 (overcast, Dec 2024) the slabs are grey-beige, a little darker and greyer than the yard sand under the same light (slab #8b7667, sand #9c7f68). In the game the rock was much darker than the sand (game render #706452 vs #927e61) and as warm as it. In S18 the hip roof is brown shingle or thatch, while the game's was neutral grey.
+- Change: slabs #a68c70 to #b2a08a, roof #7e807c to #86775f. The view from (37,79.5) now matches S11's light grey-beige wall against the sand.
+- Check: draw calls rail 155, bay 167, west 169, east 132 (on a rerun: the first run counted 0, because the page hadn't drawn yet). The route check passed.
+- Estimates: the roof material (shingle or thatch can't be told apart at S18's resolution), and the colours under the game's own lighting.
+
 ### 2026-12-16: basin water and rim colours
 - Evidence: the basin's water is shallow and brownish, with the sandy floor showing through: S11 (overcast) averages #79644f and S18 (sun) #9c7f50. The rim is warm pale tan: S11 #a3907b, S18 #d1ad83. The game had bright teal water (#62807d) and a grey-white rim (#d6cfbf), which stood out from the viewing spot.
 - Change: water #7d6a52, rim #c9b89c. In the same view from (37,79.5), the basin now reads as in S11.

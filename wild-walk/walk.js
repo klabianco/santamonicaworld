@@ -275,7 +275,7 @@ function perimeter(p,bottom,top){
 }
 function trailSurface(x,z,h){
  const n=nearest(x,z,h,null,true)
- const plaza=GiraffeView.onApron(x,z,data)||(x>164&&x<224&&z>169&&z<284&&(inside(x,z,data.forecourt)||inside(x,z,data.plaza[1])))||
+ const plaza=SydneyCourt.onJunction(x,z,data)||SydneyCourt.contains(x,z,data)||GiraffeView.onApron(x,z,data)||(x>164&&x<224&&z>169&&z<284&&(inside(x,z,data.forecourt)||inside(x,z,data.plaza[1])))||
    (x>110&&x<180&&z>235&&z<329&&inside(x,z,data.plaza[2])&&!inside(x,z,data.water[4][0]))
  if((x>165&&x<187&&z>210&&z<270&&outerBooths.some(p=>inside(x,z,p)))||Math.hypot(x-214.7,z-246.6)<1.15||inside(x,z,data.garden))return null
  if(!plaza){
@@ -480,7 +480,7 @@ function paint(el,zoom){
  c.strokeStyle='#d9f6ac';c.lineWidth=2;line(c,data.boundary)
  for(let [n,w,b,p] of data.paths){c.lineWidth=zoom?1.65:2.6;c.strokeStyle=b?'#ffb447':'#fff6d8';line(c,p)}
  if(data.tram?.length>1){c.save();c.strokeStyle='#38bdf8';c.lineWidth=zoom?2.2:3.6;c.setLineDash([10,7]);line(c,data.tram.map(([tx,tz])=>[tx,tz]));c.restore()}
- if(!zoom)UrbanJungle.map(c,giraffeWalkRoute)
+ if(!zoom)UrbanJungle.map(c,giraffeWalkRoute,x,z)
  paintSigns(c,zoom)
  c.save();c.translate(x,z);c.rotate(-yaw);if(zoom)c.scale(.55,.55);c.fillStyle='#ff713f';c.strokeStyle='white';c.lineWidth=3;c.beginPath();c.moveTo(0,-22);c.lineTo(-12,13);c.lineTo(0,8);c.lineTo(12,13);c.closePath();c.fill();c.stroke();c.restore();c.restore()
  if(!zoom){c.fillStyle='white';c.font='bold 22px Arial';c.fillText('↑ N',28,42);c.fillText('100 m',30,851);c.fillRect(30,860,100,5)}}
@@ -590,6 +590,12 @@ function showSign(p,fromMap=false,uv){
  signHint.hidden=true
  document.getElementById('close').focus({preventScroll:true})
 }
+function faceDirection(deg){
+ walker.vx=walker.vy=0
+ walker.turnTarget=null
+ signTurn=-deg*pi/180
+ guide.close()
+}
 function describeDirections(p,fromMap,element){
  element('p',fromMap?'Bearings on the north-up map':'Tap an arrow to turn in place.','signNote')
  const dirs=['North','Northeast','East','Southeast','South','Southwest','West','Northwest']
@@ -600,12 +606,7 @@ function describeDirections(p,fromMap,element){
    const control=fromMap?section:element('button','','signFace',section)
    if(!fromMap){
      control.setAttribute('aria-label','Face '+labels.join(', '))
-     control.onclick=()=>{
-       walker.vx=walker.vy=0
-       walker.turnTarget=null
-       signTurn=-deg*pi/180
-       guide.close()
-     }
+     control.onclick=()=>faceDirection(deg)
    }
    const arrow=element('span','↑','signArrow',control)
    arrow.style.transform='rotate('+relative+'deg)'
@@ -658,7 +659,8 @@ function updateUI(){
   label.hidden=true
   rideBtn.hidden=false;rideBtn.textContent=`🚡 Riding Skyfari (${pct}%) · ~${clrM} m high · Exit [E]`
  }else{
-  place.textContent=(near<5?data.stops[k][0]:k===0&&near<25?'Main Entrance':current.name)||(near<20?data.stops[k][0]:zoneName(p.x,p.z))
+  const onPatio=SydneyCourt.contains(p.x,p.z,data)&&nearest(p.x,p.z).d>3.2
+  place.textContent=onPatio?'Sydney’s Grill':(near<5?data.stops[k][0]:k===0&&near<25?'Main Entrance':current.name)||(near<20?data.stops[k][0]:zoneName(p.x,p.z))
   if(gameHost)gameHost.location(place.textContent,walked,roadHeight,nearby,Math.hypot(walker.vx,walker.vy))
   else stats.innerHTML=`1∶1 scale · ${walked.toFixed(0)} m walked<br>Elev ${elevFt} ft (${elevM} m) · ${gradeTxt}`+(nearby?'<br>'+nearby+' nearby':'')
   let [n,_,[x,z]]=data.stops[k],angle=yaw-Math.atan2(p.x-x,p.z-z)
@@ -698,6 +700,10 @@ mapBtn.onclick=mini.onclick=()=>{
    nearestBtn.onclick=()=>showSign(closest,true)
  }
  document.getElementById('walkCue').textContent=skyRide?'':UrbanJungle.cue(giraffeWalkRoute,cam.position.x,cam.position.z)
+ const back=skyRide?null:UrbanJungle.rejoin(giraffeWalkRoute,cam.position.x,cam.position.z)
+ const face=document.getElementById('faceRoute')
+ face.hidden=!back
+ face.onclick=back?()=>faceDirection(back.deg):null
  paint(atlas,false)
  if(!guide.open)guide.showModal()
  guide.scrollTop=0
@@ -917,7 +923,7 @@ function frame(ms){
  }
  if(ms-mapTime>120){mapTime=ms;updateUI()}
  if(gameHost)renderVisit(p,walked-startDistance,dt)
- else r.render(scene,cam)}
+ else {walker.ang=-yaw-pi/2;window.ZooHands?.carry(null,false);r.render(scene,cam)}}
  else if(gameHost)gameHost.sync(dt,ms/1000,cam.position.x,cam.position.z,cam.position.y-1.65,walker.ang)
  requestAnimationFrame(frame)}
 async function init(){
@@ -970,7 +976,13 @@ async function init(){
  if(disposed)return
  const qStop=new URLSearchParams(location.search).get('stop')
  const startStop=gameHost?.stop||(qStop!=null&&!isNaN(+qStop)?Math.max(0,Math.min(data.stops.length-1,+qStop)):0)
- jump(startStop);loading.hidden=true;requestAnimationFrame(frame)
+ // A gallery link starts on the approach. A sign number and a
+ // quick-travel index are distinct (stop 8 still goes to Tiger).
+ if(gameHost?.startSign==='8'){
+   aim(...data.paths[21][3].at(-2),SydneyCourt.panel.x,SydneyCourt.panel.z)
+   pitch=.064
+ }else jump(startStop)
+ loading.hidden=true;requestAnimationFrame(frame)
  if(gameHost){gameHost.jump=jump;gameHost.ready()}}
 init().catch(e=>{loading.textContent='Unable to load the terrain. Refresh to retry.';console.error(e)})
 function makeRenderer(){

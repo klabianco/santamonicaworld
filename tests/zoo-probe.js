@@ -16,6 +16,11 @@
  const ready=round(elapsed()),cv=r.domElement
  const stats={mode:gameHost?'Earthskip':'Standalone',viewport:[innerWidth,innerHeight],pixels:[cv.width,cv.height],playableMs:ready,
    spawn:[cam.position.x,cam.position.y,cam.position.z,yaw,pitch,chase],samples:{}}
+ if(gameHost?.startSign==='8'){
+   const p=ZooSigns.nearestPost(cam.position.x,cam.position.z,17)
+   if(chase||p?.id!==8||Math.hypot(cam.position.x-155.99,cam.position.z+9.02)>.3)throw Error('Bad start at sign 8')
+   stats.startSign=8
+ }
  if(gameHost&&chase)gameHost.action('view')
  if(gameHost){gameHost.sunPosition=()=>({az:2.35,alt:.81});nextLight=0}
  const views=[
@@ -24,6 +29,13 @@
   ['junction',140.85,258.02,131.23,232.5,.025],
   ['front',129.35,206.62,126,177,.018],
   ['bend',150.84,127.09,164,98,.016],
+  ['arrive8',155.99,-9.02,133,-4,.033],
+  ['split8',148.73,-4.18,131.1,-1.23,.05],
+  ['hangout',144.58,-8.47,132.6,-4.3,.04],
+  ['patio',120.89,-4.89,120.15,-4.2,-.56],
+  ['stray',138.94,7.2,139.51,60.62,.01],
+  ['pass-cafe',131.7,-18.43,115,-12.35,.02],
+  ['urbanleft',121.88,-22.97,110.95,-8.2,.025],
   ['sydney',137.5,-15.8,114,7,.072],
   ['outback',148.73,-4.18,121.88,-22.97,.01],
   ['firstleft',101.05,.04,91.3,7.4,.02],
@@ -63,7 +75,7 @@
  }
  const placeAt=async ([name,x,z,u,v,tilt])=>{
    aim(x,z,u,v);pitch=tilt
-   if(name==='closeup'){
+   if(name==='closeup'||name==='patio'){
      const pt=trailSurface(x,z,H(x,z))
      if(!pt||Math.hypot(pt.x-x,pt.z-z)>.01)throw Error('Unreachable reading position')
      roadHeight=pt.h;cam.position.set(x,roadHeight+1.65,z)
@@ -201,6 +213,28 @@
    check(!guide.classList.contains('reading')&&guide.open,'Board could not open map')
    guide.close()
    await next()
+   await placeAt(view('hangout'))
+   lookForSign()
+   check(focusSign?.source==='hangout','Missing red landmark prompt at 8')
+   const red=focusSign,spot=cam.position.clone()
+   const xy=new V(red.x,H(red.x,red.z)+red.readHeight,red.z).project(cam)
+   tap={x:(xy.x+1)*innerWidth/2,y:(1-xy.y)*innerHeight/2}
+   tapWalk({clientX:tap.x,clientY:tap.y})
+   check(guide.open&&signCard.querySelector('.hangoutArt')&&signCard.textContent.includes('Front Street'),'Tap missed the red café panel')
+   check(guide.scrollWidth<=guide.clientWidth+1&&cam.position.distanceTo(spot)<.01&&!goal,'Reading the red sign moved the visitor or overflowed')
+   guide.close();await next()
+   await placeAt(view('stray'))
+   const lost=cam.position.clone(),backBtn=document.getElementById('faceRoute')
+   mapBtn.click()
+   check(!backBtn.hidden&&document.getElementById('walkCue').textContent.includes('Center Street'),'Missing return to 8')
+   backBtn.click()
+   for(let n=0;signTurn!=null&&n<140;n++)await next()
+   const bearing=Math.atan2(140.95-lost.x,lost.z+.12)*180/Math.PI
+   check(!guide.open&&cam.position.distanceTo(lost)<.01&&Math.abs(ZooSigns.relative(bearing,yaw))<.02,'Turn back to 8 failed')
+   await placeAt(view('patio'))
+   mapBtn.click()
+   check(backBtn.hidden&&document.getElementById('walkCue').textContent.includes('tables'),'Stale route on the patio')
+   guide.close();await next()
    jump(4)
    await next();await next();lookForSign()
    check(focusSign?.source==='giraffe','Missing panel prompt at Giraffe stop')
@@ -234,7 +268,7 @@
    tapWalk({clientX:tap.x,clientY:tap.y})
    check(goal&&goal.x<cam.position.x-2,'Tap toward the gate failed')
    reset()
-   report('verified-signs',{pins:pins.length,turns:probes.length,profiles:names.length,viewport:[innerWidth,innerHeight]})
+   report('verified-signs',{pins:pins.length,turns:probes.length,profiles:names.length,hangout:true,faceRoute:true,viewport:[innerWidth,innerHeight]})
  }
  if(traverse){
    report('traversing')

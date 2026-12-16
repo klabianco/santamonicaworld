@@ -7789,8 +7789,9 @@ function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) retu
     return Promise.resolve(visitReadyPromise).then(() => {
       if (ocean !== o) return;
       if (worldDone && !posReady){ clearSpawnSpot(o); posReady = true; }
-      const zStop = +(new URLSearchParams(location.search).get('stop') || 0);
-      enterZoo(Number.isFinite(zStop) && zStop > 0 ? Math.min(24, Math.floor(zStop)) : 0);
+      const query = new URLSearchParams(location.search);
+      const zStop = +(query.get('stop') || 0);
+      enterZoo(Number.isFinite(zStop) && zStop > 0 ? Math.min(24, Math.floor(zStop)) : 0, query.has('stop') ? null : query.get('sign'));
     });
   }
   const booth = !V.at && V.place ? PHONE_BOOTHS.find(b => b.id === V.place) : null;
@@ -11372,7 +11373,7 @@ async function buildReturnWorld(selected = false){
   shaderWarm = 2;
   loadAssets();
 }
-function enterZoo(stop = 0){
+function enterZoo(stop = 0, startSign = null){
   if (teleporting || !ocean) return;
   if (zooVisit){ zooVisit.resume(); zooVisit.jump?.(stop); return; }
   $('boothPanel').hidden = true;
@@ -11427,7 +11428,7 @@ function enterZoo(stop = 0){
     stick.x = stick.y = 0; stick.active = false; $('stickKnob').style.transform = '';
   }
   const state = zooVisit = {
-    THREE, renderer, contactShade, stop, first, model:m,
+    THREE, renderer, contactShade, stop, startSign, first, model:m,
     sunPosition:()=>sunNow({lat:32.7353,lon:-117.1490,tz:'America/Los_Angeles'}),
     shadowSize:LOWMEM ? 1024 : 2048,
     peers: new THREE.Group(),
@@ -11537,7 +11538,7 @@ function enterZoo(stop = 0){
   loading.onclick = () => state.leave();
   modal.oncancel = e => { e.preventDefault(); if (!$('phonePanel').hidden) closePhone(); else if (!$('boothPanel').hidden) state.resume(); else state.leave(); };
   hud.earthskip = state;
-  hud.src = './wild-walk/index.html?game=17';
+  hud.src = './wild-walk/index.html?game=18';
   modal.append(hud, loading);
   document.body.appendChild(modal);
   cv.style.zIndex = '2147483646';

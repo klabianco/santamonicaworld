@@ -4,13 +4,21 @@
 // remembered on this device. The first things you can move are the Sydney's Grill patio chairs and a souvenir cup.
 var ZooHands=(()=>{
  const KEY='zooHands1',props=[],tables=[],TABLE_TOP=.8
- let held=null,focus=null,btn=null,saved={}
+ let held=null,focus=null,btn=null,saved={},blockedUntil=0
  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
  const save=()=>{const o={};for(const p of props)if(p.moved)o[p.id]=[+p.g.position.x.toFixed(2),+p.g.position.y.toFixed(2),+p.g.position.z.toFixed(2),+p.g.rotation.y.toFixed(3)];try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
  function chair(g){
-   Q(g,'#47382f',0,.45,0,.54,.12,.52)
-   Q(g,'#624932',0,.66,.236,.54,.58,.074)
-   for(const s of [-1,1])Q(g,'#383633',s*.21,.14,0,.066,.65,.43)
+   for(const s of [-1,1]){
+     Q(g,'#383633',s*.213,.22,-.19,.039,.44,.039)
+     Q(g,'#383633',s*.213,.455,.21,.039,.91,.039)
+     Q(g,'#383633',s*.213,.404,0,.045,.055,.47)
+   }
+   for(let i=0;i<5;i++)Q(g,i%2?'#875838':'#976746',0,.45,i*.098-.202,.512,.043,.09)
+   for(let i=0;i<3;i++)Q(g,i%2?'#875838':'#976746',0,.654+.106*i,.18,.51,.092,.031)
+ }
+ function locate(p){
+   const {x,y,z}=p.g.position
+   Object.assign(p.body,{x,y:z,z0:y-.06,z1:y+.91,active:true})
  }
  function cup(g){
    B(g,'#2f8f6a',0,.075,0,.042,.15,.042,rod);B(g,'#f4efe2',0,.155,0,.045,.012,.045,rod);L(g,'#e8e2d4',[.01,.16,0],[.02,.26,0],.004)
@@ -21,14 +29,19 @@ var ZooHands=(()=>{
    const g=group(scene,x,y??H(x,z),z,a);(kind==='chair'?chair:cup)(g);bake(g)
    const p={id,kind,g,big:kind==='chair',moved:false}
    const s=saved[id];if(s){g.position.set(s[0],s[1],s[2]);g.rotation.y=s[3];p.moved=true}
+   if(p.big){
+     p.body={kind:'circ',r:.29}
+     locate(p)
+     trailSolids.dynSolids??=[]
+     trailSolids.dynSolids.push(p.body)
+   }
    props.push(p);return p
  }
  function build(){
    btn=document.getElementById('handBtn');if(btn)btn.onclick=()=>use()
-   const T4=[[116,-1],[120,-4],[124,-6],[128,-7.8]]
-   T4.forEach(([x,z],t)=>{
+   SydneyCourt.tables.forEach(([x,z],t)=>{
      tables.push([x,z,H(x,z)+TABLE_TOP])
-     for(let i=0;i<4;i++){const a=i*Math.PI/2,cx=x+Math.sin(a)*.96,cz=z+Math.cos(a)*.96;prop('syd'+t+'c'+i,'chair',cx,cz,a,H(x,z))}
+     for(let i=0;i<4;i++){const a=i*Math.PI/2,cx=x+Math.sin(a)*1.09,cz=z+Math.cos(a)*1.09;prop('syd'+t+'c'+i,'chair',cx,cz,a)}
    })
    prop('syd1cup','cup',120.15,-4.2,0,H(120,-4)+TABLE_TOP)
  }
@@ -48,13 +61,18 @@ var ZooHands=(()=>{
  }
  function label(){
    if(!btn)return
-   const t=held?'Set down '+NAMES[held.kind]:focus?'Pick up '+NAMES[focus.kind]:''
+   const t=held&&performance.now()<blockedUntil?'Find a clear spot':held?'Set down '+NAMES[held.kind]:focus?'Pick up '+NAMES[focus.kind]:''
    btn.hidden=!t
    if(t&&btn.firstChild.nodeValue!==t)btn.firstChild.nodeValue=t
  }
  function use(){
    if(held){drop();return true}
-   if(focus){held=focus;focus=null;if(gameHost)gameHost.hold=held.big?'big':'small';label();return true}
+   if(focus){
+     held=focus;focus=null;blockedUntil=0
+     if(held.body)held.body.active=false
+     if(gameHost)gameHost.hold=held.big?'big':'small'
+     label();return true
+   }
    return false
  }
  function drop(){
@@ -62,8 +80,14 @@ var ZooHands=(()=>{
    let x=p.x+fx*reach,z=p.z+fz*reach,y=H(x,z)
    if(!current.bridge)y=Math.max(y,roadHeight-.05)
    else y=roadHeight
+   if(held.big){
+     const test={x,y:z,h:y,rad:held.body.r,vx:0,vy:0,hits:0}
+     EarthMotion.contacts(test,trailSolids)
+     if(test.hits){blockedUntil=performance.now()+1200;label();return}
+   }
    if(!held.big)for(const [tx,tz,top] of tables)if(Math.hypot(x-tx,z-tz)<.75){x=tx+(x-tx)*.5;z=tz+(z-tz)*.5;y=top;break}
    const g=held.g;g.position.set(x,y,z);g.rotation.set(0,held.big?Math.atan2(-fx,-fz):-walker.ang,0)
+   if(held.body)locate(held)
    held.moved=true;held=null;if(gameHost)gameHost.hold=null;save();label()
  }
  let _v=null

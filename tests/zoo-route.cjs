@@ -9,12 +9,15 @@ function part(a,b) {
  return walk.slice(from,to)
 }
 const context={data:JSON.parse(read('wild-walk/map.json')),heights:new Uint16Array(read('wild-walk/ground.bin').buffer.slice(0)),console:{warn(){},log:console.log},assert}
-const program=['js/earth-motion.js','js/earth-sight.js',...['three','letters','urban','plaza','wayfinding','landmarks','giraffe-view','areas','life','habitats/giraffe-yard','entry','grounds','visuals'].map(s=>'wild-walk/'+s+'.js')].map(f=>read(f).toString())
+const program=['js/earth-motion.js','js/earth-sight.js',...['three','letters','sydney','urban','plaza','wayfinding','landmarks','giraffe-view','areas','life','habitats/giraffe-yard','entry','grounds','visuals','hands'].map(s=>'wild-walk/'+s+'.js')].map(f=>read(f).toString())
 program.push(`const T=THREE,V=T.Vector3,scene=new T.Scene(),pi=Math.PI,tau=2*pi,C=Math.cos,S=Math.sin,cpu=true
+const document={getElementById:()=>null},cam={position:new V()},guide={open:false},skyRide=null,current={bridge:false}
+const performance={now:()=>0}
+let roadHeight=0
 const segments=[],tiles=new Map(),r={shadowMap:{}},gameHost=null
 const giraffeWalkRoute=UrbanJungle.connect(data)
 `,part('let seed=','let yaw=0'),part('function H(','function terrain('),part('function block(','const pendingTiles'),part('function pathways(','let spawnCheck='),
-`pathways();exhibitDetails();ZooPlaza.build();visitorGardens();ZooSigns.build()`,part(' for(const [x,z,h] of data.trees){',' for(let [i,a] of data.blocks.entries())'),
+`pathways();exhibitDetails();ZooPlaza.build();visitorGardens();ZooSigns.build();ZooHands.build()`,part(' for(const [x,z,h] of data.trees){',' for(let [i,a] of data.blocks.entries())'),
 `for(const [i,building] of data.blocks.entries()){
  if(!data.booths.some(p=>p[0][0]===building[0][0][0]&&p[0][1]===building[0][0][1]))structure(i,building)
 }
@@ -130,8 +133,9 @@ function walkRoute(points){
      assert.ok(++n<1700,'blocked walking to '+[u,v]+' near '+[walker.x.toFixed(2),walker.y.toFixed(2)])
    }
  }
- assert.ok(Math.abs(length-m)<4)
- console.log('Route',length.toFixed(1),'m, walked',m.toFixed(1),'m in',(steps/30).toFixed(1),'s, range',low.toFixed(1),high.toFixed(1))
+ const expected=points.slice(1).reduce((d,[u,v],i)=>d+Math.hypot(u-points[i][0],v-points[i][1]),0)
+ assert.ok(Math.abs(expected-m)<Math.min(4,points.length*.1))
+ console.log('Route',expected.toFixed(1),'m, walked',m.toFixed(1),'m in',(steps/30).toFixed(1),'s, range',low.toFixed(1),high.toFixed(1))
 }
 const cue=(x,z)=>UrbanJungle.cue(giraffeWalkRoute,x,z)
 assert.match(cue(...route[0]),/542 m left/)
@@ -146,6 +150,83 @@ assert.match(cue(...route.at(-1)),/reached.*green name panels/)
 assert.match(cue(...data.stops[3][1]),/yellow line/)
 walkRoute(route)
 walkRoute(route.slice().reverse())
+// No return cues on the normal approach. A wrong turn gets directions
+// back along the visitor path, following bends rather than cutting across.
+const backAt=(x,z)=>UrbanJungle.rejoin(giraffeWalkRoute,x,z)
+for(const pos of route)assert.equal(backAt(...pos),null)
+assert.equal(backAt(139.51,60.62),null)
+assert.equal(backAt(141,12),null)
+const wrong=backAt(138.94,7.2)
+assert.match(wrong.cue,/Center Street.*17 m.*red 8/)
+assert.ok(Math.abs(wrong.deg-bearing([138.94,7.2],[140.95,-.12]))<.01)
+// Hold forward once after turning back on Center Street. The street
+// curves slightly before the junction, so test this without steering.
+Object.assign(walker,{x:138.94,y:7.2,gh:H(138.94,7.2),vx:0,vy:0})
+for(let i=0;i<360;i++){
+ const dt=1/30,angle=wrong.deg*pi/180
+ EarthMotion.onFoot(walker,S(angle),-C(angle),EarthMotion.footSpeed(false),dt)
+ EarthMotion.step(walker,dt,trailSurface,Math.hypot(walker.vx,walker.vy)*dt,.5)
+}
+assert.ok(Math.hypot(walker.x-route[45][0],walker.y-route[45][1])<2,'Forward failed to return to 8')
+assert.equal(backAt(walker.x,walker.y),null)
+assert.match(cue(walker.x,walker.y),/Sydney/)
+assert.match(UrbanJungle.signTip(8),/Urban Jungle.*Sydney/)
+for(const [point,index] of [[[138.94,7.2],45],[[119.66,-33.54],47],[[105.13,14.07],49],[[114.43,24.7],49],[[100,33.65],52],[[71.11,19.48],50]]){
+ const back=backAt(...point)
+ assert.deepEqual(back?.line.at(-1),route[index],'Incorrect rejoin at '+point)
+ walkRoute(back.line)
+}
+assert.ok(ZooSigns.readable.includes(SydneyCourt.panel))
+// Walk straight from the preview, then fan out across the open lane
+// beside 8. The old centerline gap stopped some of these walks mid-road.
+const cafePanel=SydneyCourt.panel,[ax,az]=data.paths[21][3].at(-2)
+const headings=[Math.atan2(cafePanel.z-az,cafePanel.x-ax)]
+for(let i=0;i<22;i++)headings.push(Math.atan2(-8.1+.25*i-az,139.5-ax))
+for(const approach of headings){
+ Object.assign(walker,{x:ax,y:az,gh:H(ax,az),vx:0,vy:0})
+ for(let i=0;i<330;i++){
+  const dt=1/30
+  EarthMotion.onFoot(walker,C(approach),S(approach),EarthMotion.footSpeed(false),dt)
+  EarthMotion.step(walker,dt,trailSurface,Math.hypot(walker.vx,walker.vy)*dt,.5)
+ }
+ assert.ok(Math.hypot(walker.x-cafePanel.x,walker.y-cafePanel.z)<10,'Stopped before the café')
+ const cafeEye={x:walker.x,y:walker.gh+1.65,z:walker.y}
+ for(const side of [-.8,0,.8]){
+  const sight={x:cafePanel.x+side*C(cafePanel.angle),z:cafePanel.z-side*S(cafePanel.angle),
+    y:H(cafePanel.x,cafePanel.z)+cafePanel.readHeight}
+  assert.ok(EarthSight.clear(cafeEye,sight,trailSolids,H,cafePanel),'Landmark blocked on approach')
+ }
+}
+const patioWalk=[[137.5,-15.8],[132.5,-10.7],[130,-10.5],[125,-10.3],[121,-8],[120.89,-4.89],[119,-6],[116,-6],[114,-7],[110.95,-8.2]]
+assert.match(cue(120.89,-4.89),/Sydney.*tables/)
+walkRoute(patioWalk)
+walkRoute(patioWalk.slice().reverse())
+function reach(x,z,angle){
+ roadHeight=H(x,z)
+ cam.position.set(x,roadHeight+1.65,z)
+ walker.ang=angle
+ ZooHands.carry(null,false)
+ assert.ok(ZooHands.use(),'Out of reach at '+[x,z])
+ return ZooHands.held
+}
+const souvenir=reach(120.89,-4.89,Math.atan2(.69,-.74))
+assert.equal(souvenir.kind,'cup')
+ZooHands.use()
+assert.equal(ZooHands.held,null)
+assert.equal(souvenir.g.position.y,H(120,-4)+.8)
+const seat=reach(120,-5.73,pi/2)
+assert.equal(seat.kind,'chair')
+assert.equal(seat.body.active,false)
+ZooHands.use()
+assert.equal(ZooHands.held,seat,'Chair placed inside table')
+walker.ang=-pi/2
+ZooHands.use()
+assert.equal(ZooHands.held,null)
+assert.equal(seat.body.active,true)
+const contact=trailSurface(120,-6.32,H(120,-6.32))
+assert.ok(Math.abs(contact.z+5.97)<.01,'Moved chair can be walked through')
+assert.equal(trailSurface(120,-5.38,H(120,-5.38)).z,-5.38,'Invisible contact at old chair position')
+console.log('Patio, return paths, movable chairs and tabletop cup passed')
 assert.equal(nearest(sx,sz).d,0)
 // Walk off the mapped centerline to a real reading position, then
 // walk back. The inclined tray and the low rail must both stop a run.
@@ -199,6 +280,8 @@ assert.match(element('walking').textContent,/14 min/)
 vm.runInNewContext(script('docs/zoo/index.html'),{...dom})
 const choices=element('places').children
 assert.equal(choices.length,6)
+assert.match(read('docs/zoo/index.html').toString(),/place=zoo&amp;sign=8/)
+assert.equal(context.data.stops[8][0],'Tiger')
 for(const b of choices){
  b.onclick()
  assert.equal(b['aria-pressed'],'true')

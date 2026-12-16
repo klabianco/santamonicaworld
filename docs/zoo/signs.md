@@ -2,11 +2,13 @@
 
 Reviewed 16 December 2026 · [Walk from the entrance](https://earthskip.com/?place=zoo&hour=12) · [Official visitor map](https://zoo.sandiegozoo.org/zoo-map-print) · [Route accuracy ledger](accuracy.md)
 
-Go through the entrance. Look for the large map on the right and the gorilla bronzes on the left. At **red 4**, turn right on Front Street toward **Outback**. To reach the giraffes, follow **Urban Jungle at 5**, **Outback at 6** and **Urban Jungle at 8**. Pass Center Street and turn left by Sydney’s Grill. Keep the covered walk on your right and pass the first left. Take the next left, stay on the main path past the side path, then curve right. Follow the low rail on your left to the [green giraffe panels](visitor-rail.md). These directions describe the simulation. Check posted signs and staff guidance for today's route in the park.
+Go through the entrance. Look for the large map on the right and the gorilla bronzes on the left. At **red 4**, turn right on Front Street toward **Outback**. To reach the giraffes, follow **Urban Jungle at 5**, **Outback at 6** and **Urban Jungle at 8**. Pass Center Street. Keep [Sydney’s red sign](sydney.md) on your left and turn left just beyond the patio. Keep the covered walk on your right and pass the first left. Take the next left, stay on the main path past the side path, then curve right. Follow the low rail on your left to the [green giraffe panels](visitor-rail.md). These directions describe the simulation. Check posted signs and staff guidance for today's route in the park.
 
 Tap a sign or use **F** while looking at it. The close-up shows directions relative to your view. Tap an arrow to face that direction without walking. The yellow tip underneath is Earthskip guidance. The red numbers are junction identifiers, so the sequence skips numbers.
 
 Open **M** or **Phone → Map**. The orange triangle shows your position and orientation. Reading a red number leaves both alone. This view uses north-up bearings. For larger touch targets choose **Read a sign by number**. Green destinations and a tap directly on a trail still provide quick travel.
+
+[Start near red 8](https://earthskip.com/?place=zoo&sign=8&hour=12). If you walk down Center Street or miss a nearby turn, open the map and choose **Face the way back**. This turns you in place. The return cue traces the mapped branch and disappears when you rejoin the main route.
 
 ## Front Street changes on 15 December
 
@@ -26,7 +28,7 @@ Open **M** or **Phone → Map**. The orange triangle shows your position and ori
 | **5 · Near bus loading** | **6 · Front Street** |
 | ![Number 5 showing exit, restrooms and destinations](signs/five-close.jpg) | ![Number 6 showing Outback and the exit](signs/six.jpg) |
 | **8 · Sydney’s fork** | **Beyond the fork** |
-| ![Number 8 on a planted corner](signs/eight.jpg) | ![Timber sign with a left arrow for Africa Rocks and Elephant Odyssey](signs/timber.jpg) |
+| ![Number 8 with the red restaurant panel and patio beyond](after/sydney-fork.jpg) | ![Timber sign with a left arrow for Africa Rocks and Elephant Odyssey](signs/timber.jpg) |
 
 [Full simulation map](signs/numbered-map.jpg) · [Treetops Way](signs/treetops.jpg). All captures are rendered in Earthskip. Reference frames are linked below.
 
@@ -43,6 +45,7 @@ The [1 November 2026 illustration](https://zoo.sandiegozoo.org/sites/default/fil
 | Gate | [Walking video at 0:44](https://www.youtube.com/watch?v=koH7Bg2Ulg8&t=44s) shows a green map board alongside Panda Ridge. | Check current panels. Digital map artwork and visitor guidance are adapted for the game. No copied QR code or dated access rule. |
 | Treetops Way | [0:46](https://www.youtube.com/watch?v=koH7Bg2Ulg8&t=46s) shows the yellow header and five destinations including Panda Ridge, Tiger Trail and Lost Forest. | Check exact relation to 4 and the reverse face. No number assigned to this blade. |
 | 5 | [3:47](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=227s) shows the red disc after Sandwich Company, Zoo Exit, a crossing dark Restrooms arm, Urban Jungle, Africa Rocks and Rondavel Room. | The dark arm obscures another strip. Outback is inferred from color and 6. Verify pictograms and angles. |
+| Sydney’s Grill | [6:39](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=399s) shows the red Sydney’s hangout panel at the patio. The directions appear separately in Earthskip’s reader. | [Check placement, artwork, planting and the approach from the opposite side.](sydney.md) |
 | 6 | [4:20](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=260s) shows both Front St. headers. Outback, Sydney’s Grille and Africa Rocks point one way. Lost Forest, Zoo Exit and Restrooms point the other. | The extra e is visible on the pole. The venue map calls the restaurant Sydney’s Grill. Check mounting heights. |
 | 8 | [6:38](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=398s) shows a single stack with Africa Rocks, Urban Jungle, Restrooms and Elephant Odyssey, a lower disc, palms, a streetlamp and a yellow hydrant. | Verify the planted island outline and exact fork. |
 | Beyond 8 toward 9 | [6:50](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=410s) shows a wooden board and a large left arrow for Africa Rocks and Elephant Odyssey. | This is a separate unnumbered board. It could be temporary. Lettering and the road edge are simplified. |

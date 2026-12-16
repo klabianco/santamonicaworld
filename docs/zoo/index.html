@@ -50,6 +50,7 @@ small{display:block;color:var(--muted);margin-top:20px}
 <div class="meta">
 <a id="earlier">Full before image</a><a id="later">Full after image</a>
 <a href="../../zoo.html?walk=giraffes">Plan the walk</a>
+<a href="../../?place=zoo&amp;sign=8&amp;hour=12">Walk from red 8</a>
 <a href="../../?place=zoo&amp;stop=4&amp;hour=12">Visit the giraffe rail</a>
 <a href="../../tests/zoo-benchmark.html?game&amp;native&amp;traverse=1">Benchmark this device</a>
 <a href="https://github.com/klabianco/santamonicaworld/blob/main/docs/zoo/accuracy.md">Evidence and performance</a>
@@ -62,12 +63,12 @@ const shots=[
  ['junction','First turn','Inside the gate, turn right onto Front Street. The red tour counter is on the left and Sandwich Company is on the right.'],
  ['front','Bus loading','Continue with the two-level platforms on your left and the fenced pond on your right.'],
  ['bend','Bus unloading','Follow the curve past the second station. Palms and low shrubs mark the edge of the path.'],
- ['outback','Outback','Continue around the Outback. Look for the yellow gables and outdoor tables at Sydney’s Grill before turning toward Urban Jungle.'],
+ ['outback','Outback','At red 8, keep the red Sydney’s hangout sign on your left. Take the left fork beyond the patio. The sign artwork and placement are estimates.'],
  ['habitat','Giraffes','Follow the low rail on the left to the green name panels. This pair shows the 16 December change. Panel and feeding station locations are estimates.']
 ]
 const el=id=>document.getElementById(id)
 function show(i){
- const [id,name,text]=shots[i],key=id==='habitat'?'profiles':id
+ const [id,name,text]=shots[i],key=id==='habitat'?'profiles':id==='outback'?'hangout':id
  el('old').src=el('earlier').href='before/'+key+'.jpg'
  el('new').src=el('later').href='after/'+key+'.jpg'
  el('old').alt=name+', before'

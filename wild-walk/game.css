@@ -15,6 +15,7 @@ html.game body{background:transparent;color:#082b45;font:800 15px Nunito,system-
 .game #list button.on,.game #close{background:#3fd0e6;color:#082b45}
 .game #rideBtn{bottom:108px;z-index:30}
 @media(max-width:680px){.game #list{grid-template-columns:1fr}}
+#guide #faceRoute:not([hidden]){display:block;margin:9px 0 2px;background:#13564a;color:white;min-height:44px;padding:8px 15px}
 #giraffeWalk{line-height:1.45;text-wrap:pretty;border-left:5px solid #f5c947;margin:10px 0;padding:6px 11px;background:#ebcb5419}
 #readSign{position:fixed;z-index:3;bottom:max(6%,24px);left:50%;transform:translateX(-50%);background:#123f36f5;color:white;gap:10px;padding:11px 17px;min-height:43px;white-space:nowrap;font-size:15px}
 #readSign kbd{background:white;color:#153d37;border-radius:6px;padding:3px 6px;font:bold 12px Arial}
@@ -49,3 +50,4 @@ html.game body{background:transparent;color:#082b45;font:800 15px Nunito,system-
 #guide .profileList button[aria-pressed=true]{background:#13564a;color:white}
 .profileCard{display:block;margin:auto;width:min(100%,260px,48vh);height:auto;border-radius:5px}
 #guide .profileCaption{font-size:16px;font-weight:bold;text-align:center;margin:8px auto}
+.hangoutArt{display:block;width:min(100%,210px,44vh);height:auto;margin:auto;border-radius:4px;box-shadow:0 3px 6px #0002}

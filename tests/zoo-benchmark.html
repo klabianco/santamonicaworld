@@ -52,7 +52,7 @@ window.zooReport=(name,result)=>{
   }
   if(window.onZooSample)window.onZooSample(name,result)
 }
-frame.src=embedded?'../?place=zoo':'../wild-walk/index.html?standalone'
+frame.src=embedded?'../?place=zoo'+(options.get('sign')==='8'?'&sign=8':''):'../wild-walk/index.html?standalone'
 const started=performance.now()
 view.append(frame)
 const tick=setInterval(()=>{
@@ -63,7 +63,7 @@ const tick=setInterval(()=>{
   }
   clearInterval(tick)
   const script=doc.createElement('script')
-  script.src='../tests/zoo-probe.js?v=23'
+  script.src='../tests/zoo-probe.js?v=26'
   doc.defaultView.bench={elapsed:()=>performance.now()-started,report:zooReport,traverse:pace,signs:options.has('signs')}
   doc.head.append(script)
 },20)

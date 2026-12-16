@@ -67,13 +67,17 @@ function makeFoliage(){
  for(let i=0;i<3;i++){
  let q=a+2.094*i,k=w*(.74+R()*.21)
  patches.push([x+C(q)*w*.19,y+h*.73+(i-1)*h*.057,z+S(q)*w*.19,k,Math.min(k*1.45,h*.52),Math.floor(R()*4)])}}
- if((x+z)%3!==0)patches.push([x,y+.63,z,2.5+R()*2.6,1.85,6+(Math.abs(x)%2)])
+ if((x+z)%3!==0){
+   const size=2.5+R()*2.6
+   if(!SydneyCourt.contains(x,z,data))patches.push([x,y+.63,z,size,1.85,6+(Math.abs(x)%2)])
+ }
  }
  for(let [x,z,h] of [[153,230,10.6],[148,227,9.5],[117,262,10],[93,263,9.4],[99,259,12.7],[109,258,11.6]]){
  let y=H(x,z);L(scene,'#745e48',[x,y-.4,z],[x+.5,y+h-1,z],1,new T.CylinderGeometry(.15,.29,1,9))
  patches.push([x+.5,y+h-.5,z,6,5,4+Math.floor(R()*2)])}
  if(typeof goneTree==='function')for(let i=patches.length;i--;){const q=patches[i];if(GONE_TREES.some(([a,b])=>Math.hypot(q[0]-a,q[2]-b)<2.2))patches.splice(i,1)}
  if(typeof bareYardFloor==='function')for(let i=patches.length;i--;){const q=patches[i];if(q[1]-H(q[0],q[2])<2.5&&bareYardFloor(q[0],q[2]))patches.splice(i,1)}
+ SydneyCourt.foliage()
  GiraffeView.addFoliage(data.rails[18][1])
  bake(scene)
  if(!cpu){
@@ -388,6 +392,8 @@ function groundShade(){
  for(let [i,p] of data.booths.entries()){
  if(i===2||i===3)continue
  let x=(p[0][0]+p[2][0])/2,z=(p[0][1]+p[2][1])/2;shadow(x-.42,z+.2,3.7,3.4,.54)}
+ for(const [x,z] of SydneyCourt.tables)shadow(x,z,2.5,2.5,.51)
+ shadow(132.6,-3.48,4.2,3.7,.46)
  shadow(214.7,246.6,5.2,3.3,.53)
  shadow(162,251,12,12,.34)
  shadow(45.6,81.3,2,1.43,.68)
@@ -440,6 +446,12 @@ function paintRoute(a){
  for(const i of [21,47,154,153,152,3])path(i)
  // Keep the two branches around Sydney’s on the same curves as the walkable paths.
  for(const i of [0,51,159,160,205])path(i,undefined,walk,'#00f')
+ draw(data.sydneyCourt,'#c9ada0','#00f')
+ // The darker lane down Center Street separates the two planted islands.
+ draw(data.sydneyJunction,street,'#0f0')
+ draw(data.paths[157][3].slice(0,4),street,'#0f0',data.paths[157][1])
+ draw([[144.58,-8.47],[148.73,-4.18],[156,.4]],street,'#0f0',5.5)
+ draw([[131,1.4],[137.8,3.2],[136.7,10.3],[130,10.3]],'#675847','#000')
  draw(data.giraffeApron,walk,'#00f')
  draw([[140.85,258.02],[132,235.8],[123,238.2],[129,262]],street,'#0f0')
  draw([[139,220],[136,234],[123,238],[125,223],[130,216]],street,'#0f0')

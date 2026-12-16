@@ -227,13 +227,10 @@ function cafeFront(x,z,angle,w,label,sydney=false){
  Q(g,timber,0,3.23,2.38,w+1.17,.27,.21)
  for(let j=0;j<w+.8;j+=.26)Q(g,roof,j-w*.5-.4,4.02,-.17,.033,.063,5.37).rotation.x=.24
  if(sydney){
-   for(const s of [-1,1]){
-     const pitch=s*.62
-     Q(g,roof,s*w*.24,5.59,-2.22,w*.64,.21,6.28).rotation.z=-pitch
-   }
-   const triangle=new T.Shape([new T.Vector2(-w/2,4.03),new T.Vector2(w/2,4.03),new T.Vector2(0,5.59+w*.17)])
-   add(g,new T.ExtrudeGeometry(triangle,{depth:.26,bevelEnabled:false}),paint,0,0,.18,1,1,1)
-   placard(g,0,5.37,.48,2.3,1.4,'#265d52',[['Sydney’s',.43,.34,'#fff5c8','bold italic'],['G R I L L',.76,.16,'#fff5c8']])
+   // Two narrow ochre peaks face the approach from Front Street.
+   // Only the first bears a teal plaque. Its small lettering is unresolved.
+   if(angle>0)SydneyCourt.gables(g,w,paint,roof)
+   else Q(g,roof,0,4.48,-3,w,.16,5.77)
  }else{
    Q(g,'#473928',0,3.51,2.43,5.32,.92,.22)
    placard(g,0,3.51,2.56,5.18,.85,'#1d3836',[[label,.5,.66,'#fbd585','bold italic']])
@@ -252,23 +249,9 @@ function streetArchitecture(){
  bake(scene)
  cafeFront(114.17,6.59,-2.282,14.62,'Sydney’s Grill',true)
  cafeFront(152.93,-16.84,-.796,9.34,'Sydney’s Shoppe')
- // The second gable and return of the dining pavilion face the footbridge.
+ // The twin gables face the red 8 junction.
  cafeFront(124.84,6.63,2.30,13.65,'Sydney’s Grill',true)
- for(let i=0;i<4;i++){
-   const [x,z]=[[112,2.1],[127,3.5],[133,-5],[140,-20]][i]
-   const g=group(scene,x,H(x,z),z)
-   B(g,'#825738',0,.36,0,.77,.92,.77,new T.CylinderGeometry(1,.63,1,10))
-   for(let j=0;j<11;j++){
-     const a=j*2.4
-     B(g,j%2?'#436428':'#608636',C(a)*.38,.98+S(j)*.26,S(a)*.38,.53,.47,.54)
-   }
- }
- for(const [x,z] of [[116,-1],[120,-4],[124,-6],[128,-7.8]]){
-   const g=group(scene,x,H(x,z),z)
-   parasol(g,0,2.54,0,1.76,'#994934')
-   B(g,'#634732',0,.76,0,.76,.091,.76,rod)
-   EarthMotion.addPackSolid(trailSolids,x,z,.78,g.position.y-.45,g.position.y+1)
- }
+ SydneyCourt.build()
  bake(scene)
 }
 

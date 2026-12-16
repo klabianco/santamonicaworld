@@ -2,7 +2,7 @@
 
 Reviewed 16 December 2026. Scope is the public walk through Front Street and the Outback to the Urban Jungle viewing fence. All estimates remain open accuracy issues. Use the [live walk](https://earthskip.com/?place=zoo&hour=12) to rehearse. Rely on posted signs and staff for current access and closures. [Compare six views](https://earthskip.com/docs/zoo/).
 
-[Giraffe viewing rail, sign evidence and current measurements](visitor-rail.md) · [Wayfinding update and sign photographs used for reference](signs.md) · [Current sign tests](https://earthskip.com/tests/zoo-benchmark.html?game&signs). The five original comparisons and timings below are a 13 December baseline.
+[Sydney’s Grill, return paths and current measurements](sydney.md) · [Giraffe viewing rail and sign evidence](visitor-rail.md) · [Wayfinding update and sign photographs used for reference](signs.md) · [Current sign tests](https://earthskip.com/tests/zoo-benchmark.html?game&signs). The five original comparisons and timings below are a 13 December baseline.
 
 ## Evidence ledger
 
@@ -15,6 +15,7 @@ Reviewed 16 December 2026. Scope is the public walk through Front Street and the
 | Paths and forks | Entrance and Front Street use OSM 1126804580, 755054695/4, 253239208. Customer connector 1481425059 links to 1074916508 and the loop. Bus lanes 31274595 and 5945212 are foot=no. | Widths 3–8 m on this route are estimates. Survey the post-turnstile plaza, Sydney’s corner and the Outback detour. No stairs or accessibility certification inferred. |
 | Distances | Ground projection of the selected line is 541.5 m. Shared controller at 1.4 m/s takes about 387 s with no stops. | Field track the same line in both directions. This is one route and may not be the shortest. |
 | Entry | First-person eyes 1.65 m above sampled grade at (185.4,244.64), facing the central gate (170.4,248.86), bearing ~254.3°. Approximate start is 32.735294, −117.149022. | Height, pitch, scanner spacing, counter details and queue arrangement estimated. Seasonal boards change. |
+| Junction at 8 | [Video and map comparison](sydney.md) supports the fork, red café sign, two gables and open patio. Both approaches pass the movement test. | Measure sign height and bearing, curb and seating, surface changes, planting and sightlines from Center Street. Verify the two turns beyond the patio on site. |
 | Buildings | Mapped footprints for bus loading, unloading, Sydney’s Grill, gift shop and Rondavel. | Heights from mixed-era lidar, roofing, doors, interior depth, and awning locations need photographs with scale. |
 | Habitat | Giraffes in Urban Jungle confirmed by SDZ. Mapped visitor fence and habitat polygon 1481448819 match side of path. | No live tracks. Animal count, poses, feeding bay, enclosure height and back-of-house features illustrative. |
 | Landscape | NAIP canopy cover and older San Diego County lidar from v6. Photos show tall palms and dense tropical understory. | Plant species, individual crowns, new trees and pruning are unmeasured. |
@@ -55,7 +56,7 @@ Distances and turn angles below are computed from the projected line. They are m
 | 102–189 m | Bus stations and pond | Keep the bus platforms on the left. Follow the bend. |
 | ~190 m | Number 6 | Follow Outback on Front Street. |
 | 330 m | Around the Outback | Turn left about 90° toward Sydney’s. |
-| ~365 m | Number 8 | Follow Urban Jungle past Center Street. |
+| ~365 m | Number 8 | Follow Urban Jungle past Center Street. Keep the red Sydney’s hangout sign to the left. |
 | 398 m | Beyond Center Street | Bear left about 78° toward the koalas. |
 | 436 m | Covered walkway | Continue past the first left fork with the shelter on the right. |
 | 457 m | Urban Jungle branch | Take the next left, about 74°. |

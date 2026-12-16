@@ -84,7 +84,7 @@ Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hi
    - (Fixed) The hay trough is raised on a post.
    - (Fixed) There are two thatch-capped feeder poles.
    - (Fixed) The back fence has a single top rail (S13).
-   - Browse branches lie on the ground (S11, S13).
+   - (Fixed) Browse branches lie on the ground (S11, S13).
    - (Partly fixed) A faux-rock stump stands by the trough. The sculpted rock wall with lamps (S11) is still unplaced.
    - (Fixed) A red-brown shade sail hangs over the barn front.
    - The "Hello" giraffe ID panels are real signage. The game's "URBAN JUNGLE Giraffe" placard is still unconfirmed, and signage may be Codex's area: ask before changing it.

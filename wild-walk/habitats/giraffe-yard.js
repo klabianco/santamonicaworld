@@ -150,3 +150,33 @@ function giraffeSandMound(){
  YARD_SOLIDS.push([x,z,R*.85])
 }
 AREA_HOOKS.push([64,86,giraffeSandMound])
+// Browse: dry, stripped branches (S11, S12, S13, Dec 2024). Leafless grey-brown branches lie scattered on the yard
+// floor where keepers' browse has been eaten, and a bundle of bare branches stands up beside the raised trough.
+// Estimates: how many (8 on the floor), their spots (seeded, spread over the eastern yard the photos show) and
+// sizes. Seeded locally so the world's shared random stream is untouched.
+function giraffeBrowse(){
+ let seed=9241;const rnd=()=>(seed=seed*16807%2147483647)/2147483647
+ const wood='#86735f',twig='#9a8670'
+ const branch=(x,z,y,a,len,lift)=>{
+   const ex=x+Math.cos(a)*len,ez=z+Math.sin(a)*len,ey=y+lift
+   L(scene,wood,[x,y,z],[ex,ey,ez],.035)
+   for(let k=0;k<4;k++){
+     const f=.25+k*.18,bx=x+(ex-x)*f,bz=z+(ez-z)*f,by=y+(ey-y)*f,b=a+(k%2?.7:-.7)+(rnd()-.5)*.4,l=len*(.25+rnd()*.2)
+     L(scene,twig,[bx,by,bz],[bx+Math.cos(b)*l,by+.08+rnd()*.15,bz+Math.sin(b)*l],.016)
+   }
+ }
+ for(let i=0,n=0;i<40&&n<8;i++){
+   const x=34+rnd()*48,z=66+rnd()*34
+   if(!insideBy(x,z,GIRAFFE_YARD,2)||YARD_SOLIDS.some(([sx,sz,r])=>Math.hypot(sx-x,sz-z)<r+1.5))continue
+   branch(x,z,H(x,z)+.04,rnd()*6.28,1.2+rnd()*1.3,.06+rnd()*.12);n++
+ }
+ const tx=48.1+.9,tz=93.4-.5,ty=H(tx,tz)
+ for(let k=0;k<5;k++){
+   const a=k*1.3,lean=.18+rnd()*.15,h=1.5+rnd()*.7
+   const top=[tx+Math.cos(a)*lean*h,ty+h,tz+Math.sin(a)*lean*h]
+   L(scene,wood,[tx,ty-.1,tz],top,.025)
+   for(let j=0;j<3;j++){const f=.45+j*.18,p=[tx+(top[0]-tx)*f,ty+(top[1]-ty)*f,tz+(top[2]-tz)*f],b=a+(j%2?1:-1)*.9;L(scene,twig,p,[p[0]+Math.cos(b)*.35,p[1]+.25,p[2]+Math.sin(b)*.35],.012)}
+ }
+ bake(scene)
+}
+AREA_HOOKS.push([58,84,giraffeBrowse])

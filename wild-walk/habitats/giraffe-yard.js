@@ -217,3 +217,42 @@ function giraffeFenceDist(x,z){
  return m
 }
 for(const [x,z] of [[86,72],[60,90],[25,97],[19,105],[56,100]])AREA_HOOKS.push([x,z,()=>giraffeEucalyptus(x,z)])
+// Faux-rock wall at the back fence (S11, Dec 2024): big sculpted tan slabs in two courses, about as tall as the 3.2 m
+// fence beside it, with two grey metal trays fixed high on its face. In S11 it stands behind the far feeder pole and
+// runs off the left edge of the frame. Placed by back-projecting S11: the camera stands on the visitor edge at about
+// (56.5,67.5) (the basin, the far pole and their bearings fit there). The wall's bearings meet the back fence at
+// about (75.4,84.8) for its right end, and it's ~5.5 m wide in frame. Estimates: its length (8 m, past the frame edge),
+// its height (~3 m, against the fence top), slab sizes, the trays' height (~2.4 m), colour from pixels ~(164,137,118)
+// lit and ~(118,92,77) shaded. The lidar eucalyptus at (77,83) lands in its footprint, a 1-2 m position error, so its
+// trunk rises out of the wall top.
+function giraffeRockWall(){
+ const A=[75.4,84.8],ux=.84,uz=-.543,nx=-.543,nz=-.84,rot=Math.atan2(-uz,ux)
+ if(!inside(A[0]+nx*2,A[1]+nz*2,GIRAFFE_YARD))return
+ let seed=5113;const rnd=()=>(seed=seed*16807%2147483647)/2147483647
+ // Each slab is a box with rounded edges and a lumpy face, so the courses read as sculpted rock, not panels.
+ const slab=(l,h,d)=>{
+   const g=new T.BoxGeometry(l,h,d,8,6,2),p=g.attributes.position
+   for(let i=0;i<p.count;i++){
+     const x=p.getX(i),y=p.getY(i),z=p.getZ(i),ax=Math.abs(2*x/l),ay=Math.abs(2*y/h),az=Math.abs(2*z/d)
+     const n=.07*Math.sin(x*2.3+y*1.7+seed%7)+.05*Math.sin(x*5.1-y*3.7)+.04*Math.sin(y*7.3+x*.9)
+     p.setX(i,x*(1-.04*Math.pow(ay,8)-.03*Math.pow(az,8)))
+     p.setY(i,y*(1-.03*Math.pow(ax,8)-.03*Math.pow(az,8)))
+     p.setZ(i,z*(1-.1*Math.pow(ax,8)-.08*Math.pow(ay,8))+(z>0?n:0))
+   }
+   g.computeVertexNormals();return g}
+ const course=(lens,off,y0,hh,dd)=>{let s=0
+   for(const l of lens){
+     const c=s+l/2,o=off+(rnd()-.5)*.25,x=A[0]+ux*c+nx*o,z=A[1]+uz*c+nz*o,h=hh+(rnd()-.5)*.3,d=dd+(rnd()-.5)*.2
+     const m=B(scene,'#a68c70',x,H(x,z)+y0+h/2,z,1,1,1,slab(l-.04,h,d));m.rotation.y=rot+Math.PI+(rnd()-.5)*.16;m.rotation.z=(rnd()-.5)*.05
+     s+=l
+   }}
+ course([1.9,2.2,1.8,2.2],.8,-.1,1.15,1.45)
+ course([1.7,2.1,1.9,2.4],.85,1.0,1.95,1.25)
+ for(const s of [.8,4.8]){
+   const x=A[0]+ux*s+nx*1.62,z=A[1]+uz*s+nz*1.62
+   B(scene,'#8d8f8c',x,H(x,z)+2.4,z,.75,.12,.42,box).rotation.y=rot
+ }
+ for(let s=.6;s<8.1;s+=1.5)YARD_SOLIDS.push([A[0]+ux*s+nx*.9,A[1]+uz*s+nz*.9,1.05])
+ bake(scene)
+}
+AREA_HOOKS.push([78,83,giraffeRockWall])

@@ -167,12 +167,22 @@ Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hi
 - Estimates: the body doesn't pitch on the slope, so only the height follows.
 
 
+### 2026-12-16: faux-rock wall with trays at the back fence (e93743c)
+- Evidence: S11 (Dec 2024) shows a wall of big sculpted tan slabs in two courses at the back fence, behind the far feeder pole. It's about as tall as the 3.2 m fence beside it, with two grey metal trays fixed high on its face. (The open list called these lamps; the close crop shows shallow trays.)
+- Placement, by back-projecting S11: the camera is on the visitor edge at ~(56.5,67.5). That's where the basin (64,78) and the far pole (72,80) appear at their S11 bearings and depths. The wall's bearings (24-35° left of the view centre, ~70° lens) meet the back fence from ~(75.4,84.8) to ~(80.2,81.7), about 5.5 m wide in frame. It runs off the frame's left edge, so it's built 8 m long.
+- Change: `giraffeRockWall()` in giraffe-yard.js. Lumpy, round-edged slabs (one colour, #a68c70 from pixels ~(164,137,118) lit / ~(118,92,77) shaded) in a 1.15 m lower course and a ~1.95 m upper course, two grey trays at ~2.4 m, and `YARD_SOLIDS` along its face so giraffes don't walk into it.
+- Check: the S11-position render shows the basin centre-left, the far pole left and the wall behind it at the far left, as in S11. Draw calls: rail 146, bay 191, west 185, east 140 (bay is at the top of its usual 147-191 run-to-run spread).
+- Estimates: its length beyond the frame, the height, slab sizes, tray height. The camera position is solved from two landmarks. The lidar eucalyptus at (77,83) falls inside the wall's footprint (lidar is ±1-2 m), so its guarded trunk rises from the wall top.
+- Note: this entry was committed separately because the last notes step had replaced the "Open discrepancies" heading instead of inserting above it. The heading is restored below.
+
+## Open discrepancies (next)
+
 0. From S11 and S12 (Dec 2024):
    - (Fixed) The hay trough is raised on a post.
    - (Fixed) There are two thatch-capped feeder poles.
    - (Fixed) The back fence has a single top rail (S13).
    - (Fixed) Browse branches lie on the ground (S11, S13).
-   - (Partly fixed) A faux-rock stump stands by the trough. The sculpted rock wall with lamps (S11) is still unplaced.
+   - (Fixed) A faux-rock stump stands by the trough, and the sculpted rock wall with trays is at the back fence (S11).
    - (Fixed) A red-brown shade sail hangs over the barn front.
    - The "Hello" giraffe ID panels are real signage. The game's "URBAN JUNGLE Giraffe" placard is still unconfirmed, and signage may be Codex's area: ask before changing it.
    - (Evidence logged, handoff to Codex: see 'visitor-side barrier evidence') The viewing spot in S11 has no tall mesh between visitors and yard, while S12 shows visitors behind mesh on a low wall at another side. Rail 18's 2.78 m mesh needs checking against a photo of each viewing stretch.

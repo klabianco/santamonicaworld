@@ -13,6 +13,11 @@ Code: yard outline and behaviour in `life.js` (`GIRAFFE_YARD`, giraffe hooks), t
 | S3 | Masai giraffe head and neck with browse | 2013-10-09 | https://commons.wikimedia.org/wiki/File:Giraffe_(11392360793).jpg | CC BY 2.0, Keith Roper |
 | S4 | Zoo fact sheet: the San Diego Zoo keeps only Masai giraffes; the Safari Park has reticulated and Rothschild's | 2016 | https://ielc.libguides.com/sdzg/factsheets/giraffes/managedcare | Fact sheet (quoted fact only) |
 | S5 | Official giraffe page: the habitat is in Urban Jungle | current | https://zoo.sandiegozoo.org/animals/giraffe | Fact only |
+| S6 | Yard from the rail: two wire-basket feeder poles, sand mound, pipe-and-mesh fence on a low wall, eucalyptus and palms; flowering aloe strip in front | 2022-05-03 | https://www.flickr.com/photos/15332719@N05/52052685148 | CC BY-NC-ND, festdave (look only) |
+| S7 | Adults and resting giraffes at a feeder pole; bare packed dirt, mesh fence on a low wall | 2018-06-22 | https://www.flickr.com/photos/29382029@N03/42907018575 | CC BY-NC, Adam Reeder (look only) |
+| S8 | Thatched feeder pole, palms, pipe fence | 2011-04-19 | https://www.flickr.com/photos/64180790@N03/5849473187 | CC BY, BrazilMedia |
+| S9 | Yard corner with mesh fence and a dirt mound | 2009-01-05 | https://www.flickr.com/photos/72955168@N00/3173224630 | CC BY-NC-SA, nicvder1 (look only) |
+| S10 | Thatched feeder pole beside a measuring pole | 2007-04-28 | https://www.flickr.com/photos/30841200@N00/493336751 | CC BY-NC, Mark & Kylie (look only) |
 
 Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hills, open field). Don't use those.
 
@@ -38,8 +43,15 @@ Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hi
 - Change: removed both. Draw calls at the rail bay went from 153 to 148.
 - Uncertain: the real yard may have more than one feeder. If a dated photo shows another, add it as the S1 type at the right spot.
 
+### 2026-12-15: removed the yard boulders
+- Before: `exhibitDetails()` scattered 26 boulders, 1–3 m each, on an 18 × 15 m half-ellipse around (48,86).
+- Evidence: S1 and S6–S10 span 2007–2022 and show bare sandy or packed dirt in the yard. None shows a boulder.
+- Change: removed them. They were the last draw of that random sequence, so nothing else moved.
+
 ## Open discrepancies (next)
-1. `exhibitDetails()` scatters 26 boulders, 1–3 m each, on an 18 × 15 m ellipse around (48,86) inside the yard. S1 shows bare packed dirt with no boulders. Check more photos before removing them.
-2. Leg spotting (see above).
+1. S6 and S7 show more than one wire-basket feeder pole, and the 2022 baskets look uncapped. Only one feeder is built. Positions are unmeasured.
+2. S6 (2022) shows a raised sand mound in the yard. Location unknown.
+3. Fence: S1, S6, S7 and S9 show pipe-framed mesh panels on a low solid wall base. Compare with the rail model (mesh with arched bay).
+4. Leg spotting (see above).
 3. The "Giraffe" placard at the rail bay: no photo yet confirms it.
 4. The western lobe of `GIRAFFE_YARD` (x < 15) reads as dense tree canopy in the aerial. Need a photo or the official map to confirm it's giraffe yard.

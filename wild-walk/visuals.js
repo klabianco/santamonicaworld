@@ -230,10 +230,6 @@ function exhibitDetails(){
  stone(X,Z,.5+rand(),.53+rand()*.61)
  patches.push([X,H(X,Z)+1.08,Z,4.2,3.1,i%2+6])
  patches.push([X,H(X,Z)+1.55,Z-1.25,5.5,4,i%4])}
- for(let i=0;i<26;i++){
- let a=rand()*pi,X=48+18*C(a),Z=86+15*S(a)
- if(nearest(X,Z).d>3)stone(X,Z,1+rand()*2,1.5+rand()*1.3)
- }
  // (The giraffe yard's feeder is browseFeeder() in life.js, built from a dated photo: wild-walk/habitats/giraffe.md.)
  bake(scene)
 }

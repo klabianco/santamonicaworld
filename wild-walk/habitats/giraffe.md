@@ -226,6 +226,11 @@ No code change. This records evidence for the next rounds.
 - Estimates: the trunk pairing and the mound's size. S16 shows only canopy shadow there.
 - Gazelles: S9 (2009), S17 (2014) and S19 (2016) show gazelles sharing the yard. None are visible in S18 (2019) or S11-S13 (Dec 2024), and the 2024 ID panels list only giraffes. None are added. A dated source on current mixed housing is needed.
 
+### 2026-12-16: main-yard trees and the eastern discs (no change)
+- Check: the 12 lidar trees inside the main yard (x>24), plotted on S16 in the OSM frame, all stand at the yard's edges: the back fence, the barn corner, or the visitor strip north of the barrier line. None stands in open sand, so none are dropped. (65,65), (69,65) and (52,72) are on the visitor side of the barrier line (Codex's area).
+- Two round dark discs ~2 m across in S16 at about (71.8,69.9) and (72.8,73.3) each have a thin straight line below them, like a tall pole seen slightly off-vertical. They look like the two known pole caps, which S16 shows at their built spots. S6 (May 2022) shows an uncapped pole with a wide open wire basket holding browse in front of the sand mound. If S16 predates 2024, the discs may be such poles.
+- Not added. S16 is undated. The Dec 2024 photos (S11-S13) show only the two thatch-capped poles, but none covers the yard's east end clearly, and S18 (2019) crops it out. A dated photo of the east end is needed.
+
 ### 2026-12-16: western lobe trees that aren't there
 - Evidence: S16, shifted into the OSM frame, shows the yard's western lobe (x -24 to 12) as open sand. Its north edge has the same dark barrier line as the main yard. Along its south side are low flat-roofed buildings, with a small white roof at about (7,115).
 - Problem: the lidar tree list put three 13-15 m trees in that open sand, at (-19,108), (-13,107) and (-4,106). It also put five 3.6-6.4 m "trees" on the building roofs.

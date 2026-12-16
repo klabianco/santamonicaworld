@@ -226,6 +226,11 @@ No code change. This records evidence for the next rounds.
 - Estimates: the trunk pairing and the mound's size. S16 shows only canopy shadow there.
 - Gazelles: S9 (2009), S17 (2014) and S19 (2016) show gazelles sharing the yard. None are visible in S18 (2019) or S11-S13 (Dec 2024), and the 2024 ID panels list only giraffes. None are added. A dated source on current mixed housing is needed.
 
+### 2026-12-16: height check (no change)
+- Measured in-game standing heights, to the top of the ossicones with the neck upright: 5.24 m at scale 1.0, 4.64-4.84 m at 0.88-0.92, and 4.10 m for Mawe (0.78). Body lengths are 2.8-3.6 m.
+- Reference ranges for Masai giraffes: adult males ~5-5.5 m, adult females ~4.3-4.8 m. A ~3-4 year old is ~3.8-4.3 m. These are general figures; the zoo publishes no per-animal heights.
+- The herd fits those ranges. The panels don't give the giraffes' sexes, so which model is the tallest is a guess.
+
 ## Handoff to Codex: visitor-side barrier (evidence only; not changed here)
 The rail, the planting strip and the visitor barrier are Codex's. This is what the giraffe-side sources show, for whoever picks it up.
 - S16 (sharp satellite, shifted (-1.5,+3) into the OSM frame, which lines its barn roof up with OSM block 14) shows a dark straight barrier line, like a wall with its shadow, along the yard's north side at about (34.4,85.8), (54.6,75.8), (65.3,70.7) and (79.1,64.4). North of it is a pale strip, then the modelled yard edge. `GIRAFFE_YARD`'s north edge ((31.1,82.5)-(57.7,68.2)-(80.6,57)) runs ~5-7 m north of that line (5.1 m at x=34, 5.9 m at x=55, 6.7 m at x=79). Picked by eye from the image, ±1 m.

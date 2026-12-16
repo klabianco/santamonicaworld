@@ -70,7 +70,7 @@ function koala(p,x,y,z,i){
 // round spoked steel shade canopy with a planter on top, for shade, heat and enrichment), big tan boulders, log piles,
 // a pale fallen trunk and a sand beach into the pool. Guesses: how many of each and where, sizes, the third elephant.
 // Open yards with no trees in them (the elephant yard is bare dirt and sand in the photos).
-function clearOfTrees(x,z){return z>-25&&z<150&&x<-150&&inside(x,z,data.rails[0][1])}
+function clearOfTrees(x,z){return (typeof goneTree==='function'&&goneTree([x,z]))||z>-25&&z<150&&x<-150&&inside(x,z,data.rails[0][1])}
 function elephantOdyssey(){
  const yard=data.rails[0][1],pool=data.water[6]
  const ok=(x,z)=>inside(x,z,yard)&&!inside(x,z,pool[0])

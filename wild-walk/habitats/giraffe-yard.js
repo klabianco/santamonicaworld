@@ -9,7 +9,9 @@
 // Lidar "trees" (map.json) that the sharp satellite view (S16) shows aren't there, in the yard's western lobe: three
 // 13-15 m trees where it shows open sand with no canopy (they were likely cut after the lidar flight; its date and
 // S16's are unknown), and five 3.6-6.4 m points that are the flat roofs of the low buildings along its south side.
-// Those buildings aren't modelled: no photo shows them. walk.js drops these when it loads the map.
+// Those buildings aren't modelled: no photo shows them. They stay in data.trees, so the shared builders draw the global
+// R() the same number of times and every other destination keeps its look; clearOfTrees (areas.js) skips their trunks
+// and solids, visuals.js drops their canopy patches and ground shadows, and life.js their collision trunks.
 const GONE_TREES=[[-19,108],[-13,107],[-4,106],[-13,115],[-7,116],[-3,116],[-16,118],[-5,118]]
 function goneTree([x,z]){return GONE_TREES.some(([a,b])=>a===x&&b===z)}
 function bareYardFloor(x,z){return x>14&&inside(x,z,GIRAFFE_YARD)}

@@ -30,7 +30,7 @@ function insideBy(x,z,p,m){return inside(x,z,p)&&inside(x+m,z,p)&&inside(x-m,z,p
 // distance from a point to the nearest trunk surface (trunk radius as the walk's own collision uses).
 let TRUNKS=null
 function trunkGap(x,z){
- if(!TRUNKS){TRUNKS=new Map();for(const [tx,tz,h] of data.trees)if(h>4){const k=Math.floor(tx/4)+','+Math.floor(tz/4);(TRUNKS.get(k)||TRUNKS.set(k,[]).get(k)).push([tx,tz,Math.min(.39,h*.018)])}}
+ if(!TRUNKS){TRUNKS=new Map();for(const [tx,tz,h] of data.trees)if(h>4&&!(typeof goneTree==='function'&&goneTree([tx,tz]))){const k=Math.floor(tx/4)+','+Math.floor(tz/4);(TRUNKS.get(k)||TRUNKS.set(k,[]).get(k)).push([tx,tz,Math.min(.39,h*.018)])}}
  let m=9;const cx=Math.floor(x/4),cz=Math.floor(z/4)
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const L=TRUNKS.get((cx+i)+','+(cz+j));if(L)for(const [tx,tz,r] of L)m=Math.min(m,Math.hypot(tx-x,tz-z)-r)}
  for(const [tx,tz,r] of YARD_SOLIDS)if(Math.abs(tx-x)<r+9&&Math.abs(tz-z)<r+9)m=Math.min(m,Math.hypot(tx-x,tz-z)-r)

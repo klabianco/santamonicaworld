@@ -72,6 +72,7 @@ function makeFoliage(){
  for(let [x,z,h] of [[153,230,10.6],[148,227,9.5],[117,262,10],[93,263,9.4],[99,259,12.7],[109,258,11.6]]){
  let y=H(x,z);L(scene,'#745e48',[x,y-.4,z],[x+.5,y+h-1,z],1,new T.CylinderGeometry(.15,.29,1,9))
  patches.push([x+.5,y+h-.5,z,6,5,4+Math.floor(R()*2)])}
+ if(typeof goneTree==='function')for(let i=patches.length;i--;){const q=patches[i];if(GONE_TREES.some(([a,b])=>Math.hypot(q[0]-a,q[2]-b)<2.2))patches.splice(i,1)}
  if(typeof bareYardFloor==='function')for(let i=patches.length;i--;){const q=patches[i];if(q[1]-H(q[0],q[2])<2.5&&bareYardFloor(q[0],q[2]))patches.splice(i,1)}
  bake(scene)
  if(!cpu){
@@ -374,6 +375,7 @@ function groundShade(){
    shadow(x,z,6,5,.46)
  }
  for(let [x,z,h] of data.trees){
+ if(typeof goneTree==='function'&&goneTree([x,z]))continue
  shadow(x,z,1.5,1.4,.48)
  if(cpu)shadow(x-h*.45,z+h*.29,Math.min(6,h*.39),Math.min(6,h*.39),.32)}
  for(let [p,y,c,open] of data.blocks){

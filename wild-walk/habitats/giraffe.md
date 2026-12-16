@@ -226,6 +226,11 @@ No code change. This records evidence for the next rounds.
 - Estimates: the trunk pairing and the mound's size. S16 shows only canopy shadow there.
 - Gazelles: S9 (2009), S17 (2014) and S19 (2016) show gazelles sharing the yard. None are visible in S18 (2019) or S11-S13 (Dec 2024), and the 2024 ID panels list only giraffes. None are added. A dated source on current mixed housing is needed.
 
+### 2026-12-16: western lobe trees removed without shifting the shared random sequence
+- Problem: the western-lobe fix (5695bdc) dropped eight trees from data.trees when the map loaded. The shared tree builder draws the global R() for every tree, so every later random draw moved, changing scattered details at other Earthskip destinations. The habitat rules forbid that.
+- Change: the trees stay in data.trees. clearOfTrees (areas.js) now also skips `goneTree` spots (trunks and walk solids). visuals.js drops those trees' canopy patches and ground shadows after the builder has run, as it already does for the bare yard floor. life.js leaves them out of the animal collision trunks. walk.js no longer filters the list.
+- Check: the generator's seed right after the tree loop is 777049459 in both this build and ec4a2e3, the last commit before the removal (logged temporarily, then the log was removed). The view west across the lobe still shows no trunks. Draw calls rail 156, bay 168, west 167, east 139. The route check passed on a rerun; the first run hit a content-length error from the local server.
+
 ### 2026-12-16: rock structure colours
 - Evidence: in S11 (overcast, Dec 2024) the slabs are grey-beige, a little darker and greyer than the yard sand under the same light (slab #8b7667, sand #9c7f68). In the game the rock was much darker than the sand (game render #706452 vs #927e61) and as warm as it. In S18 the hip roof is brown shingle or thatch, while the game's was neutral grey.
 - Change: slabs #a68c70 to #b2a08a, roof #7e807c to #86775f. The view from (37,79.5) now matches S11's light grey-beige wall against the sand.

@@ -447,7 +447,7 @@ function giraffeActor(x,z,a,s){const g=group(scene,x,H(x,z),z,a);g.scale.setScal
 // starting spots. The adults take turns at the feeders.
 AREA_HOOKS.push([46,82,()=>{const o={ground:yardGround,speed:1.1,leg:2.2,swing:.3,bob:.04,gait:'pace',space:4,pause:[4,12],turn:.8,extra:g=>g.userData.idle(lifeClock)}
  const feed=browseFeeder()
- for(const [x,z,a,s] of [[45.6,81.3,2.4,1],[50,83.6,1.5,.9],[62,72,-1,.92],[56,86,.6,.88],[68,74,2,.78]])if(inside(x,z,GIRAFFE_YARD)){if(feed&&s>.8)actor(()=>giraffeActor(x,z,a,s),g=>browser(g,o,feed,s));else roam(()=>giraffeActor(x,z,a,s),GIRAFFE_YARD,o)}}])
+ for(const [x,z,a,s] of [[44.5,88.5,2.4,1],[52.5,85.5,1.5,.9],[60,71.5,-1,.92],[56,88,.6,.88],[68,74,2,.78]])if(inside(x,z,GIRAFFE_YARD)){if(feed&&s>.8)actor(()=>giraffeActor(x,z,a,s),g=>browser(g,o,feed,s));else roam(()=>giraffeActor(x,z,a,s),GIRAFFE_YARD,o)}}])
 // The yard's feeder, as photographed in Feb 2014 and Dec 2024 (wild-walk/habitats/giraffe.md, S1, S11, S12): a dark steel
 // pole under a round thatched cap, with a conical wire hay basket at an adult's head height, and a grey hay trough
 // raised on a post a few metres away (top ~1.45 m, estimated against the giraffes in S12). Now and then
@@ -467,12 +467,14 @@ function feederPole(X,z,y){
  YARD_SOLIDS.push([X,z,.25])
 }
 function browseFeeder(){
- const at=[[44,92],[36,96],[60,80],[52,86]].find(([x,z])=>insideBy(x,z,GIRAFFE_YARD,6)&&insideBy(x+1.5,z,GIRAFFE_YARD,6))
+ // The near pole stands on the ~2 m round cap in the sharp satellite view (habitats/giraffe.md S16) at ~(45.8,85), with
+ // the raised trough ~3 m in front of it on the visitor side (S11, S12, S18). Later entries are fallbacks for other yards.
+ const at=[[44.3,85,-.3,-3.3],[44,92,2.6,1.4],[36,96,2.6,1.4],[60,80,2.6,1.4],[52,86,2.6,1.4]].find(([x,z])=>insideBy(x,z,GIRAFFE_YARD,6)&&insideBy(x+1.5,z,GIRAFFE_YARD,6))
  if(!at)return null
- const [x,z]=at,y=H(x,z)
+ const [x,z,ox,oz]=at,y=H(x,z)
  const X=x+1.5,steel='#3b3e3d'
  feederPole(X,z,y)
- { const tx=X+2.6,tz=z+1.4,ty=H(tx,tz)
+ { const tx=X+ox,tz=z+oz,ty=H(tx,tz)
    L(scene,steel,[tx,ty-.2,tz],[tx,ty+1.02,tz],.05)
    B(scene,'#9a9f9d',tx,ty+1.24,tz,1.25,.46,.6,new T.CylinderGeometry(.5,.36,1,4,1).rotateY(Math.PI/4).scale(1.41,1,1.41))
    B(scene,'#c4ad6c',tx,ty+1.43,tz,.5,.08,.22,round)

@@ -46,11 +46,12 @@ function giraffeBackFence(){
 }
 AREA_HOOKS.push([50,85,giraffeBackFence])
 // The yard's water basin (S11, Dec 2024: a round shallow concrete basin with a pale rim, a rock and a short standpipe
-// in it). Placed where the aerial shows a pale-rimmed water feature, about (64,78), ~13 m in from the rail, which
-// fits the distance in S11. Estimates: diameter ~4 m, rim height ~0.25 m, the rock and pipe sizes. The aerial's date
-// is unknown and its outline is blurry (it could be squarer than S11's round basin).
+// in it). Placed at the pale curved rim in the sharp satellite view (S16) at about (48.6,81.3), a few metres in
+// front of the barn's north-east corner, as in S17 (2014) and S18 (2019). It was first put at (64,78) from a blurry
+// aerial square, which S16 shows is the faux-rock structure. Estimates: diameter ~4 m, rim height ~0.25 m, the rock
+// and pipe sizes; the position is good to ~1-2 m (imagery georeferencing).
 function giraffeWaterBasin(){
- const x=64,z=78,y=H(x,z)
+ const x=48.6,z=81.3,y=H(x,z)
  if(!inside(x,z,GIRAFFE_YARD))return
  B(scene,'#d6cfbf',x,y+.05,z,2.05,.3,2.05,new T.CylinderGeometry(1,1.06,1,28))
  B(scene,'#62807d',x,y+.21,z,1.78,.02,1.78,new T.CylinderGeometry(1,1,1,28))
@@ -59,12 +60,12 @@ function giraffeWaterBasin(){
  bake(scene)
  YARD_SOLIDS.push([x,z,2.1])
 }
-AREA_HOOKS.push([64,78,giraffeWaterBasin])
-// The yard's second feeder pole (S6 2022, S7 2018, S11 2024 all show two thatch-capped poles). In S11, seen from the
-// visitor side, it stands left of the water basin and beyond it, in front of the back fence. Position estimated from
-// that one view (~8 m east-south-east of the basin, ~5 m in from the back fence); the aerial is too blurry to show it.
-// Its basket joins GIRAFFE_FEEDERS, so the adults browse at either pole.
-AREA_HOOKS.push([72,80,()=>{const x=72,z=80;if(insideBy(x,z,GIRAFFE_YARD,3)){feederPole(x,z,H(x,z));GIRAFFE_FEEDERS.push({x,z,y:H(x,z)+4.6,busy:null});bake(scene)}}])
+AREA_HOOKS.push([48.6,81.3,giraffeWaterBasin])
+// The yard's second feeder pole (S6 2022, S7 2018, S11 2024 all show two thatch-capped poles). In S11 and S18 it
+// stands left of the basin, beyond it, near the faux-rock structure's west end. Placed on the ~2 m round cap in S16
+// at about (55.2,76.5). Its basket joins GIRAFFE_FEEDERS, so the adults browse at either pole. Estimates: that the
+// disc is this pole's cap (S16 also shows discs at ~(73,67-77), not seen in any photo).
+AREA_HOOKS.push([55.2,76.5,()=>{const x=55.2,z=76.5;if(insideBy(x,z,GIRAFFE_YARD,3)){feederPole(x,z,H(x,z));GIRAFFE_FEEDERS.push({x,z,y:H(x,z)+4.6,busy:null});bake(scene)}}])
 // The red-brown shade sail over the giraffe barn's yard side (S12, Dec 2024): a fabric sail tensioned from the barn's
 // eave out over the yard, sagging between its corners, its outer edge above an adult giraffe's head. The barn is OSM
 // building block 14 (data.blocks[14], roof at 94.83 m); its yard-facing wall runs (31.18,87.36)-(46.63,96.63).
@@ -111,11 +112,10 @@ function giraffeBarnWall(){
 AREA_HOOKS.push([39,92,giraffeBarnWall])
 // The faux-rock tree stump by the raised hay trough (S11, S12, Dec 2024): a broad grey sculpted "stump" about as tall
 // as an adult giraffe's chest (~2.1 m), with a jagged broken top and deep vertical bark grooves. It stands just in
-// front of the trough as seen from the visitor side. Estimates: its size and exact spot (from its overlap with the
-// trough in two photos), and its outline. The yard's other faux-rock work in S11 (a low wall with lamps) isn't placed:
-// no photo ties it to a position.
+// front of the trough as seen from the visitor side, near the viewing spot (it fills the right edge of S11 and S12;
+// right foreground in S18). Estimates: its size and exact spot (~2 m north-west of the trough), and its outline.
 function giraffeFauxStump(){
- const x=49.9,z=91.4,y=H(x,z)
+ const x=43.4,z=82.4,y=H(x,z)
  if(!inside(x,z,GIRAFFE_YARD))return
  const geo=new T.CylinderGeometry(.95,1.12,2.2,20,5),p=geo.attributes.position
  for(let i=0;i<p.count;i++){
@@ -171,7 +171,7 @@ function giraffeBrowse(){
    if(!insideBy(x,z,GIRAFFE_YARD,2)||YARD_SOLIDS.some(([sx,sz,r])=>Math.hypot(sx-x,sz-z)<r+1.5))continue
    branch(x,z,H(x,z)+.04,rnd()*6.28,1.2+rnd()*1.3,.06+rnd()*.12);n++
  }
- const tx=48.1+.9,tz=93.4-.5,ty=H(tx,tz)
+ const tx=44.7,tz=81,ty=H(tx,tz)
  for(let k=0;k<5;k++){
    const a=k*1.3,lean=.18+rnd()*.15,h=1.5+rnd()*.7
    const top=[tx+Math.cos(a)*lean*h,ty+h,tz+Math.sin(a)*lean*h]
@@ -217,16 +217,14 @@ function giraffeFenceDist(x,z){
  return m
 }
 for(const [x,z] of [[86,72],[60,90],[25,97],[19,105],[56,100]])AREA_HOOKS.push([x,z,()=>giraffeEucalyptus(x,z)])
-// Faux-rock wall at the back fence (S11, Dec 2024): big sculpted tan slabs in two courses, about as tall as the 3.2 m
-// fence beside it, with two grey metal trays fixed high on its face. In S11 it stands behind the far feeder pole and
-// runs off the left edge of the frame. Placed by back-projecting S11: the camera stands on the visitor edge at about
-// (56.5,67.5) (the basin, the far pole and their bearings fit there). The wall's bearings meet the back fence at
-// about (75.4,84.8) for its right end, and it's ~5.5 m wide in frame. Estimates: its length (8 m, past the frame edge),
-// its height (~3 m, against the fence top), slab sizes, the trays' height (~2.4 m), colour from pixels ~(164,137,118)
-// lit and ~(118,92,77) shaded. The lidar eucalyptus at (77,83) lands in its footprint, a 1-2 m position error, so its
-// trunk rises out of the wall top.
+// Faux-rock structure in the yard (S11, Dec 2024; S18, 2019): big sculpted tan slabs in two courses, ~3 m tall, with
+// two grey metal trays fixed high on its face. S18 shows it standing inside the yard, east of the basin, in front of
+// the back fence; S16 (sharp satellite) shows a dark rocky footprint at ~(60-67,73-83) with a pale ridge. Built as a
+// straight 8 m slab wall along that footprint's west side, facing the basin and visitors. Estimates: the plan shape
+// (S18 shows it curving, with a roof behind; only its west face is built), height, slab sizes, trays (~2.4 m). Colour
+// from S11 pixels ~(164,137,118) lit and ~(118,92,77) shaded.
 function giraffeRockWall(){
- const A=[75.4,84.8],ux=.84,uz=-.543,nx=-.543,nz=-.84,rot=Math.atan2(-uz,ux)
+ const A=[62,82.2],ux=.15,uz=-.989,nx=-.989,nz=-.15,rot=Math.atan2(-uz,ux)
  if(!inside(A[0]+nx*2,A[1]+nz*2,GIRAFFE_YARD))return
  let seed=5113;const rnd=()=>(seed=seed*16807%2147483647)/2147483647
  // Each slab is a box with rounded edges and a lumpy face, so the courses read as sculpted rock, not panels.
@@ -255,4 +253,4 @@ function giraffeRockWall(){
  for(let s=.6;s<8.1;s+=1.5)YARD_SOLIDS.push([A[0]+ux*s+nx*.9,A[1]+uz*s+nz*.9,1.05])
  bake(scene)
 }
-AREA_HOOKS.push([78,83,giraffeRockWall])
+AREA_HOOKS.push([62,78,giraffeRockWall])

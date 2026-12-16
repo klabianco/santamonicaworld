@@ -204,6 +204,13 @@ No code change. This records evidence for the next rounds.
 - Estimates: S16 georeferencing (±1-2 m) and its unknown date. The far pole is identified from the photo order. The trough, stump and stems are placed from photos relative to the pole. S18 shows the rock structure curving with a roof; only a straight west face is built. S16's discs at ~(73,67-77) aren't explained: they could be a third pole or tree crowns, and no photo shows them. The sand mound (63.8,86.2) and the shade sail weren't re-checked. S16's dark band suggests the sail reaches further out from the barn than built.
 - This supersedes the placement reasoning in the rock wall and second-pole entries above.
 
+### 2026-12-16: S16 positions shifted into the OSM frame; sail reach checked
+- Problem: the last entry's positions were read straight off S16, but the barn is OSM block 14. Overlaying the OSM outline on S16 shows S16's roof sits ~3.4 m north-east of it. Shifting the outline by (+1.5,-3) m lines it up with the roof's edges, notch and south-east end (tested 0, (1.5,-3), (2,-4), (3,-5); (1.5,-3) fits best). Fixtures read off S16 were therefore ~3 m too far from the barn.
+- Change: every S16-derived fixture is shifted by (-1.5,+3). Basin (47.1,84.3), near pole (44.3,88) with its trough ~3 m in front, stump (41.9,85.4), browse stems (43.2,84), second pole (53.7,79.5), rock wall from (60.5,85.2). The giraffes' starting spots were moved off them.
+- Check: from the S11 spot, now ~(40.3,81.4), the render shows the red-brown sail in the top-right corner, the stump at the right edge, the near pole top right, the basin centre and the far pole and rock wall left, as in S11. Before the shift the sail was out of frame. Both feeders get used (120 s: 0 only 8, 1 only 14, both 52). Draw calls: rail 159, bay 168, west 167, east 132. The route check passed.
+- Sail: S16's dark band over the barn front spans ~1.1-4.6 m out from the OSM wall once shifted. The built sail reaches 0.15-4.75 m, so no change.
+- Estimates: the offset is fitted by eye to ±~1 m. Absolute positions follow OSM's barn. Whether OSM or S16 is right in absolute terms isn't known; what matters here is the distance to the barn.
+
 ## Open discrepancies (next)
 
 0. From S11 and S12 (Dec 2024):

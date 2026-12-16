@@ -82,6 +82,85 @@ Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hi
 - Check: over 90 s of simulation the closest a giraffe came to the basin centre was 4.7 m (radius 2.1 m).
 - Estimates: the trough height, the post-to-pole distance and the tub size.
 
+
+### 2026-12-15: second feeder pole (dc00fa0)
+- Evidence: S6 (2022), S7 (2018) and S11 (Dec 2024) show two thatch-capped wire-basket feeder poles.
+- Change: `feederPole(x,z,y)` in life.js is shared. The second pole stands at (72,80), left of and beyond the water basin as seen from the rail (S11), pushed to `GIRAFFE_FEEDERS`.
+- Estimates: its position, from the S11 view.
+
+### 2026-12-15: shade sail along the barn wall (44f78ef, ef0b47b)
+- Evidence: S12 (Dec 2024) shows a red-brown fabric sail stretched from the barn eave out over the yard.
+- Change: `giraffeShadeSail` in giraffe-yard.js. The first version followed the keeper-door screen, which is perpendicular to the barn, so half the sail ran into the building. It now follows the barn's yard wall from OSM (block 14, (31.18,87.36)-(46.63,96.63)) and sags between two outer steel posts that the giraffes walk around.
+- Estimates: reach, heights, posts.
+
+### 2026-12-15: barn wall finish (c61fde5)
+- Evidence: S11 and S12 show the barn's yard wall as pinkish-tan concrete block with vertical steel channels and a dark timber eave.
+- Change: `giraffeBarnWall` faces that one wall. The shared building code is unchanged.
+- Estimates: channel spacing, eave size.
+
+### 2026-12-15: faux-rock stump (7a0f34d)
+- Evidence: S11 and S12 show a broad grey sculpted stump, chest-high on an adult, in front of the raised trough.
+- Change: `giraffeFauxStump` at (49.9,91.4), radius 1.25, is in `YARD_SOLIDS`, so giraffes walk around it.
+- Estimates: size, spot.
+
+### 2026-12-15: darker, denser coat; spotted heads (7dc0d8c, fdd9e14)
+- Evidence: S11, S12 and S13 show dark chocolate patches packed close with thin buff lines, and small dark spots over the face.
+- Change: in visuals.js, `giraffeCoat` has smaller, darker patches (chestnut ~(.03-.12)) with narrow muted gaps (~(.66,.5,.33)). The head gets the same coat at 2.2x patch density, moving with the head.
+- Estimates: tuned by eye and pixel samples.
+
+### 2026-12-15: sand mound (0d9d396)
+- Evidence: S6 (2022) and S13 (Dec 2024) show a low rounded sand heap in front of the south-east back fence.
+- Change: `giraffeSandMound` at (63.8,86.2), radius 3.1 m, 0.62 m high, colour #bb9a70.
+- Estimates: position, size. Giraffes walk around it, but S13 shows one standing on it (still open).
+
+### 2026-12-15: back fence in its Dec 2024 form (55a7500)
+- Evidence: S13 shows one grey top pipe rail over mesh, posts ~4 m apart, and a warm-grey ribbed wall.
+- Change: `giraffeBackFence` has its top rail at 3.2 m, a 0.8 m wall in #a8a097 with ribs every 0.6 m, and posts every ~4 m. It replaces three rails and a dark board wall built from older photos.
+- Estimates: heights, from the wall-to-mesh ratio.
+
+### 2026-12-15: browse branches (c6646ba)
+- Evidence: S11 and S13 show leafless browse branches on the floor and a bundle of bare stems by the raised trough.
+- Change: `giraffeBrowse` places 8 floor branches and 5 stems, with a local seed (9241) so the shared random stream is untouched.
+- Estimates: counts and spots. The real branches change with each feeding.
+
+### 2026-12-15: giraffes use both feeders (8af4640)
+- Evidence: both poles carry wire hay baskets in S6 and S11.
+- Change: an adult wanting hay walks to a free feeder from `GIRAFFE_FEEDERS`.
+- Estimates: whether both are stocked at once is a guess.
+
+### 2026-12-15: muzzle and eye colours (0717776)
+- Evidence: the S12 close-up shows a grey-brown muzzle and nose and a dark eye with no pale ring.
+- Change: muzzle #a3958a, nose #6e5f57, eye surround #9c8670. Before, the muzzle was pale ivory with white eye rings.
+
+### 2026-12-15: the herd is five giraffes, no young calf (39dd78f)
+- Before: three giraffes (scales 1.0, 0.86, 0.7) and a calf a few months old (0.45) following an adult.
+- Evidence: S15, the Dec 2024 ID panels, list five giraffes: Mawe, Harriet, Saba (2017), Nicky (1997) and Chifu (2009). There's no young calf. S13 shows one noticeably smaller, younger animal, probably Mawe.
+- Change: five giraffes at scales 1.0, 0.9, 0.92, 0.88 and 0.78. The four adults share the two feeders.
+- Check: five giraffes spawn in the yard. Draw calls: rail 147, bay 185.
+- Estimates: sizes, and which model is which giraffe. Mawe's birth year (~2021) is read from a blurry panel. Herds change: this is Dec 2024.
+
+### 2026-12-15: eucalyptus bark on the yard's tall trees (acd4968)
+- Evidence: S11, S13 and S14 show the yard's tall trees as eucalyptus, with smooth pale grey-pink trunks bare to a high crown. Overcast trunk pixels are ~(183,169,160) lit and ~(120-140) shaded.
+- Change: `giraffeEucalyptus()` sleeves the yard's lidar trees over 20 m (7 trees) in #c4b6aa, matching grove's trunk size. There's one hook per 40 m world tile, so a sleeve loads and unloads with its trunk. walk.js is unchanged.
+- Estimates: which trees are eucalyptus (taken as the >20 m ones), the colour. The upper branches stay brown.
+
+### 2026-12-15: neck carriage when walking (7fb7bc1)
+- Evidence: S13 shows an adult walking with its neck at ~55-60° from level, carried forward. Standing adults in S11, S12 and S13 hold it steeper, ~60-75°.
+- Change: in visuals.js the neck (skin and mane) is its own group, hinged inside the withers, with the head hung from it. While moving, the neck eases forward ~0.24 rad and pumps slightly with the forelegs, and the head counter-tilts. Standing or browsing, the neck returns upright.
+- Check: a side view of a walking adult matches S13. Draw calls are unchanged (rail 151, bay 166).
+- Estimates: lean angle, pump, speed threshold.
+
+### 2026-12-15: trunk guards behind the back fence (b2d161c)
+- Evidence: S13. The eucalyptus just behind the back fence are pale, and one wears a pale tan guard in two stacked sections from just above the fence top to ~5.7 m, where giraffes reach over. The heights are scaled from the 3.2 m fence top, and the sleeve is ~0.7 m across.
+- Change: trees over 20 m within 3 m outside the back fence (`giraffeFenceDist`) get eucalyptus bark plus a one-colour guard at 2.8-4.15 m and 4.22-5.7 m.
+- Draw calls: rail 146, bay 171, west 169. A two-colour first version cost ~30 more draw calls in the west view.
+- Estimates: which trees are guarded (one is seen), sizes, colour. Lidar positions are good to ~1-2 m. No guard is seen inside the yard, so none is modelled there.
+
+### 2026-12-16: log repair
+- The changelog entries above, from the second feeder pole through the trunk guards, were missing: the script that appended them looked for a heading this file didn't have. They're rebuilt from the commit messages and the round notes. Commit hashes are given for each.
+
+## Open discrepancies (next)
+
 0. From S11 and S12 (Dec 2024):
    - (Fixed) The hay trough is raised on a post.
    - (Fixed) There are two thatch-capped feeder poles.
@@ -91,9 +170,10 @@ Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hi
    - (Fixed) A red-brown shade sail hangs over the barn front.
    - The "Hello" giraffe ID panels are real signage. The game's "URBAN JUNGLE Giraffe" placard is still unconfirmed, and signage may be Codex's area: ask before changing it.
    - (Evidence logged, handoff to Codex: see 'visitor-side barrier evidence') The viewing spot in S11 has no tall mesh between visitors and yard, while S12 shows visitors behind mesh on a low wall at another side. Rail 18's 2.78 m mesh needs checking against a photo of each viewing stretch.
-1. S6 and S7 show more than one wire-basket feeder pole, and the 2022 baskets look uncapped. Only one feeder is built. Positions are unmeasured.
-2. S6 (2022) shows a raised sand mound in the yard. Location unknown.
+1. (Fixed) Two feeder poles. The 2022 baskets look uncapped; the 2024 ones are thatch-capped, and 2024 is what's built.
+2. (Fixed) The sand mound. Giraffes don't step onto it yet, though S13 shows one standing on it.
 3. Fence: S1, S6, S7 and S9 show pipe-framed mesh panels on a low solid wall base. Compare with the rail model (mesh with arched bay).
-4. Leg spotting (see above).
-3. The "Giraffe" placard at the rail bay: no photo yet confirms it.
-4. The western lobe of `GIRAFFE_YARD` (x < 15) reads as dense tree canopy in the aerial. Need a photo or the official map to confirm it's giraffe yard.
+4. (Fixed) Leg spotting.
+5. Dung pellets and a sparse grass patch on the floor (S13). Pellets are too small to see from the rail. The grass patch's position is unknown.
+6. The "Giraffe" placard at the rail bay: no photo yet confirms it.
+7. The western lobe of `GIRAFFE_YARD` (x < 15) reads as dense tree canopy in the aerial. Need a photo or the official map to confirm it's giraffe yard.

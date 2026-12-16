@@ -226,6 +226,12 @@ No code change. This records evidence for the next rounds.
 - Estimates: the trunk pairing and the mound's size. S16 shows only canopy shadow there.
 - Gazelles: S9 (2009), S17 (2014) and S19 (2016) show gazelles sharing the yard. None are visible in S18 (2019) or S11-S13 (Dec 2024), and the 2024 ID panels list only giraffes. None are added. A dated source on current mixed housing is needed.
 
+### 2026-12-16: giraffes lie down to rest
+- Evidence: S7 (June 2018) shows two adults lying sternal in the yard, legs folded under and necks upright, while two others feed at the pole. Before this, the herd never lay down.
+- Change: at a stop away from the feeders, a giraffe now and then lies down. Front legs fold first so the chest drops, then the hind end. It rests with legs tucked and neck up, then rises hind end first, then the front. It follows the sand mound's height.
+- Check: a forced test lie, seen from four sides. The side view matches S7's posture. Draw calls: rail 154, bay 148, west 176, east 127. The route check passed.
+- Estimates: how often (about 1 stop in 8), bout length (1-2.5 minutes; real bouts can be much longer), the 4 s transitions and the leg fold angles. Nothing models the real time of day giraffes prefer to lie down.
+
 ### 2026-12-16: height check (no change)
 - Measured in-game standing heights, to the top of the ossicones with the neck upright: 5.24 m at scale 1.0, 4.64-4.84 m at 0.88-0.92, and 4.10 m for Mawe (0.78). Body lengths are 2.8-3.6 m.
 - Reference ranges for Masai giraffes: adult males ~5-5.5 m, adult females ~4.3-4.8 m. A ~3-4 year old is ~3.8-4.3 m. These are general figures; the zoo publishes no per-animal heights.

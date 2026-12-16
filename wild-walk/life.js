@@ -440,12 +440,26 @@ function calfLife(st){let next=40+Math.random()*80,nurse=0,walkT=0
 // with its legs on hip joints. Giraffes pace: both legs on one side swing together, the long neck and head bobbing as
 // they go, then they stand, chew and look about. Guesses: the number of giraffes, speed and stride.
 const GIRAFFE_YARD=[[-24.1,116.4],[-14.8,120.5],[-3.7,120.5],[5.8,116],[14.8,103.1],[26,97.8],[40.8,106.8],[92.2,74.1],[84.4,56.3],[80.6,57],[57.7,68.2],[31.1,82.5],[15.3,89.9],[-8.2,101.7],[-17.9,106.9],[-19.9,106.6],[-24.1,116.4]]
+// Giraffes lie down to rest and chew the cud (S7, June 2018: two adults lying in the yard while others feed): the front
+// legs fold first so the chest drops, then the hind end settles, and it rests sternal, legs tucked under and neck held
+// upright. Getting up is hind end first, then the front. Not at a feeder. Estimates: how often (about 1 stop in 8) and
+// how long (1-2.5 minutes); real bouts can be much longer.
+function giraffeLie(at,g){if(GIRAFFE_FEEDERS.some(f=>Math.hypot(f.x-g.position.x,f.z-g.position.z)<5))return 0
+ if(Math.random()<.12){g.userData.lie=60+Math.random()*90;return g.userData.lie}return 0}
+function giraffeLife(g,t,dt,mode){const u=g.userData,legs=u.legs;u.idle(t);u.lk=u.lk||0
+ if(mode==='walk'){if(u.lk){u.lie=0;u.lk=0;g.rotation.x=0}return}
+ if(u.lie>0)u.lie-=dt;const want=u.lie>4?1:0
+ if(!u.lie&&!u.lk)return
+ u.lk+=Math.sign(want-u.lk)*Math.min(Math.abs(want-u.lk),dt/4);const k=u.lk,fr=Math.min(1,k*2),bk=Math.max(0,k*2-1),s=g.scale.x
+ const p=g.position;g.rotation.x=.22*(fr-bk);p.y=yardGround(p.x,p.z)-1.35*s*(fr+bk)/2
+ legs.forEach((l,i)=>{l.rotation.x=i<2?1.55*fr:-1.55*bk;l.rotation.z=(i%2?-1:1)*.08*(i<2?fr:bk)})
+ if(u.lie<=0&&u.lk<=0){u.lie=0;u.lk=0;g.rotation.x=0;legs.forEach(l=>l.rotation.z=0)}}
 function giraffeActor(x,z,a,s){const g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s);giraffeBody(g,x,true);return g}
 // The herd: five giraffes, as on the yard's "Hello" ID panels in Dec 2024 (habitats/giraffe.md, S15): Nicky (born
 // May 1997), Harriet, Chifu (Dec 2009), Saba (July 2017) and Mawe, the youngest (born about 2021; the year is hard to
 // read). No young calf is listed. Estimates: sizes (adults 0.88-1.0, Mawe ~0.78 of a tall adult), who is which,
 // starting spots. The adults take turns at the feeders.
-AREA_HOOKS.push([46,82,()=>{const o={ground:yardGround,speed:1.1,leg:2.2,swing:.3,bob:.04,gait:'pace',space:4,pause:[4,12],turn:.8,extra:g=>g.userData.idle(lifeClock)}
+AREA_HOOKS.push([46,82,()=>{const o={ground:yardGround,speed:1.1,leg:2.2,swing:.3,bob:.04,gait:'pace',space:4,pause:[4,12],turn:.8,atGoal:(at,g)=>giraffeLie(at,g),extra:(g,t,dt,mode)=>giraffeLife(g,lifeClock,dt,mode)}
  const feed=browseFeeder()
  for(const [x,z,a,s] of [[40,89.5,2.4,1],[51.5,88.5,1.5,.9],[58.5,74.5,-1,.92],[56,88,.6,.88],[68,74,2,.78]])if(inside(x,z,GIRAFFE_YARD)){if(feed&&s>.8)actor(()=>giraffeActor(x,z,a,s),g=>browser(g,o,feed,s));else roam(()=>giraffeActor(x,z,a,s),GIRAFFE_YARD,o)}}])
 // The yard's feeder, as photographed in Feb 2014 and Dec 2024 (wild-walk/habitats/giraffe.md, S1, S11, S12): a dark steel

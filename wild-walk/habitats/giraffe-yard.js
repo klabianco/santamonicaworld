@@ -279,3 +279,25 @@ function giraffeRockWall(){
  bake(scene)
 }
 AREA_HOOKS.push([62,81,giraffeRockWall])
+// A Canary Island date palm just behind the back fence (S11, Dec 2024: a stout palm with a big round crown, its
+// fronds drooping to about the fence top; also S6 2022, S18 2019, S12). The lidar misses it under the eucalyptus
+// canopy, and the shared tree builder's palm sprite is too small for it, so it is modelled here. Solving S11's camera
+// against the yard fixtures puts it at about (38,79.5), heading ~30 deg. The palm's bearing (~28.5 deg) crosses the
+// back fence at about (62.7,92.9); with S11's crown sitting just over the fence, it is placed ~3 m behind the fence
+// there. Estimates: the spot (±4 m), total height ~11 m (S11: ~10 m at the fence's distance, a little more behind
+// it), crown ~8 m across, trunk ~0.9 m thick.
+function giraffePalm(){
+ const x=64.2,z=94.6,y=H(x,z),top=6.6,rnd=(s=>()=>(s=s*16807%2147483647)/2147483647)(91)
+ const trunk=new T.CylinderGeometry(.48,.55,top,10,4),p=trunk.attributes.position
+ for(let i=0;i<p.count;i++){const k=1+.06*Math.sin(p.getY(i)*9)
+   p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*k)}
+ trunk.computeVertexNormals()
+ B(scene,'#7d6b55',x,y+top/2,z,1,1,1,trunk)
+ B(scene,'#44602e',x,y+top+.4,z,2.1,1.5,2.1,round)
+ for(let i=0;i<44;i++){
+   const a=i*2.4+rnd()*.3,up=i<10?.6:i<24?.12:-.42-rnd()*.25,len=4.4+rnd()*1.1
+   const r=Math.cos(up)*len/2
+   B(scene,i%3?'#4e6a34':'#5c7a3a',x+Math.sin(a)*r,y+top+.4+Math.sin(up)*len/2,z+Math.cos(a)*r,.6,.08,len/2,round).rotation.set(-up,a,0,'YXZ')}
+ bake(scene)
+}
+AREA_HOOKS.push([64.2,94.6,giraffePalm])

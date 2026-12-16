@@ -226,6 +226,13 @@ No code change. This records evidence for the next rounds.
 - Estimates: the trunk pairing and the mound's size. S16 shows only canopy shadow there.
 - Gazelles: S9 (2009), S17 (2014) and S19 (2016) show gazelles sharing the yard. None are visible in S18 (2019) or S11-S13 (Dec 2024), and the 2024 ID panels list only giraffes. None are added. A dated source on current mixed housing is needed.
 
+### 2026-12-16: the Canary Island date palm behind the back fence
+- Evidence: S11 (Dec 2024) shows a stout Canary Island date palm with a big drooping crown just behind the back fence, roughly centre frame, with a giraffe at the fence for scale. S6 (2022), S12 and S18 (2019) show palms behind the fence too. The game had none there: the lidar records only the eucalyptus canopy above it, and the shared builder's palm sprite is too small to stand in for it.
+- Position: S11's camera was solved by bearing against the built fixtures (far pole, basin, near pole, stump) and lands at about (38,79.5), heading ~30 deg (4-point fit, rms ~0.09 of the frame width, so rough). The palm's bearing crosses the fence at about (62.7,92.9). It is built at (64.2,94.6), ~2.7 m behind the fence.
+- Build (giraffe-yard.js): a 6.6 m ringed trunk and a dense crown of 44 drooping fronds, using a local seeded random (the global R() is untouched). In the S11 view its crown is about basin-width, as in the photo.
+- Check: draw calls rail 156, bay 168, west 167, east 139. The route check passed on a rerun.
+- Estimates: the spot (±4 m), height (~11 m), crown size, frond shapes. The other palms in S6 and S18 aren't placed yet: their photos' camera spots aren't solved.
+
 ### 2026-12-16: western lobe trees removed without shifting the shared random sequence
 - Problem: the western-lobe fix (5695bdc) dropped eight trees from data.trees when the map loaded. The shared tree builder draws the global R() for every tree, so every later random draw moved, changing scattered details at other Earthskip destinations. The habitat rules forbid that.
 - Change: the trees stay in data.trees. clearOfTrees (areas.js) now also skips `goneTree` spots (trunks and walk solids). visuals.js drops those trees' canopy patches and ground shadows after the builder has run, as it already does for the bare yard floor. life.js leaves them out of the animal collision trunks. walk.js no longer filters the list.

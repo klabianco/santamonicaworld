@@ -21,6 +21,7 @@ Code: yard outline and behaviour in `life.js` (`GIRAFFE_YARD`, giraffe hooks), t
 | S11 | Yard from a viewing spot with "Hello" ID panels: round shallow water basin with a rock and standpipe, two thatch-capped feeder poles, a grey hay trough raised on a post, faux-rock wall and stumps, mesh fence on a low grey wall with visitors behind it | 2024-12-25 | https://www.flickr.com/photos/32916425@N04/54237121688 | CC BY, Roller Coaster Philosophy |
 | S12 | Feeder pole with thatch cap and wire basket, raised trough, faux-rock stump, barn wall with a red-brown shade sail | 2024-12-25 | https://www.flickr.com/photos/32916425@N04/54237121809 | CC BY, Roller Coaster Philosophy |
 | S13 | Yard toward the south-east back fence: grey pipe top rail at ~3.3 m over wire mesh on a ~1 m ribbed grey wall, eucalyptus behind; a low sand mound in front; browse branches on the ground; an adult walking (neck ~55-60°) and a younger giraffe | 2024-12-25 | https://www.flickr.com/photos/32916425@N04/54236884786 | CC BY, Roller Coaster Philosophy |
+| S14 | From the bus road's sidewalk: a low (~1 m) two-rail metal railing at the sidewalk edge, a ~2-4 m planting strip (shrubs, grasses), then the yard barrier with its wavy top pipe and a low faux-rock wall; giraffes behind it | 2011-04-29 | https://commons.wikimedia.org/wiki/File:Giraffe_watching_-_panoramio.jpg | CC BY 3.0 (Panoramio upload) |
 
 Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hills, open field). Don't use those.
 
@@ -88,7 +89,7 @@ Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hi
    - (Partly fixed) A faux-rock stump stands by the trough. The sculpted rock wall with lamps (S11) is still unplaced.
    - (Fixed) A red-brown shade sail hangs over the barn front.
    - The "Hello" giraffe ID panels are real signage. The game's "URBAN JUNGLE Giraffe" placard is still unconfirmed, and signage may be Codex's area: ask before changing it.
-   - The viewing spot in S11 has no tall mesh between visitors and yard, while S12 shows visitors behind mesh on a low wall at another side. Rail 18's 2.78 m mesh needs checking against a photo of each viewing stretch.
+   - (Evidence logged, handoff to Codex: see 'visitor-side barrier evidence') The viewing spot in S11 has no tall mesh between visitors and yard, while S12 shows visitors behind mesh on a low wall at another side. Rail 18's 2.78 m mesh needs checking against a photo of each viewing stretch.
 1. S6 and S7 show more than one wire-basket feeder pole, and the 2022 baskets look uncapped. Only one feeder is built. Positions are unmeasured.
 2. S6 (2022) shows a raised sand mound in the yard. Location unknown.
 3. Fence: S1, S6, S7 and S9 show pipe-framed mesh panels on a low solid wall base. Compare with the rail model (mesh with arched bay).

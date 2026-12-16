@@ -293,7 +293,7 @@ function giraffeBody(g,offset,walk){
      s.vertexShader='varying vec3 hideP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhideP=position;')
      s.fragmentShader='varying vec3 hideP; uniform float coatSeed;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
        vec3 p=hideP*vec3(3.27,3.07,3.39)+coatSeed;
-       p+=.055*sin(p.zxy*3.)+.013*sin(p.yzx*11.);
+       p+=.075*sin(p.zxy*3.)+.05*sin(p.yzx*9.7)+.03*sin(p.xzy*23.);
        vec3 a=floor(p),b=fract(p);
        float near1=9.,near2=9.,tone=0.;
        for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){
@@ -305,9 +305,9 @@ function giraffeBody(g,offset,walk){
          else near2=min(near2,q);
        }
        float edge=sqrt(near2)-sqrt(near1);
-       float v=smoothstep(.024,.10,edge)*smoothstep(.57,1.34,hideP.y);
-       vec3 chestnut=mix(vec3(.132,.045,.015),vec3(.405,.145,.033),tone);
-       diffuseColor.rgb=mix(vec3(.85,.631,.345),chestnut,v);
+       float v=smoothstep(.1,.19,edge)*smoothstep(.12,.55,hideP.y);
+       vec3 chestnut=mix(vec3(.105,.036,.013),vec3(.31,.115,.032),tone);
+       diffuseColor.rgb=mix(vec3(.87,.69,.43),chestnut,v);
      `)
    }
  }

@@ -494,7 +494,7 @@ function browser(g,o,feed,s){
      if(!want&&left<=0){const free=GIRAFFE_FEEDERS.filter(f=>!f.busy);if(free.length){feed=free[Math.floor(Math.random()*free.length)];feed.busy=g;want=true;left=60}else left=20}
      if(want){const q=stand();if(Math.hypot(q[0]-g.position.x,q[1]-g.position.z)<1.3){mode='browse';left=20+Math.random()*25}else if(left<=0){want=false;feed.busy=null;left=40}}
      return}
-   legs.forEach(l=>l.rotation.x*=.9)
+   legs.forEach(l=>l.rotation.x*=.9);if(g.userData.neck)g.userData.neck.rotation.x*=.9
    const off=wrapA(Math.atan2(feed.x-g.position.x,feed.z-g.position.z)-g.rotation.y);g.rotation.y+=Math.max(-.5*dt,Math.min(.5*dt,off))
    const c=(t+a.seed)%3,lick=c<1.1?Math.sin(Math.PI*c/1.1):0
    head.rotation.x+=((-.35+.08*Math.sin(t*5)*(c>1.1))-head.rotation.x)*Math.min(1,dt*2);head.rotation.y*=.95

@@ -290,8 +290,6 @@ function giraffeBody(g,offset,walk){
  giraffeSkin(g,[[-1.22,2.13,.04,.08],[-1.15,2.09,.26,.36],[-.95,2.05,.44,.57],[-.72,2.07,.51,.62],
    [-.4,2.1,.525,.634],[0,2.13,.56,.69],[.35,2.23,.56,.75],[.65,2.33,.515,.78],[.9,2.36,.386,.64],
    [1.08,2.39,.24,.42],[1.14,2.42,.04,.06]],'z',gold)
- giraffeSkin(g,[[2.17,.62,.38,.4],[2.54,.65,.424,.5],[2.88,.73,.38,.44],[3.25,.84,.306,.36],
-  [3.64,1.02,.252,.313],[4.06,1.22,.207,.285],[4.42,1.35,.176,.248],[4.7,1.39,.177,.233],[4.83,1.39,.118,.14]],'y',gold)
  const legs=[]
  for(const front of [true,false])for(const s of [-1,1]){
    const dz=front?.72:-.77,ankle=dz+(s>0?.09:-.105),x=s*.298
@@ -312,16 +310,21 @@ function giraffeBody(g,offset,walk){
    giraffeCoat(g.children.at(-1).material,offset,[0,0,0])
    for(const q of legs)giraffeCoat(q.children.at(-1).material,offset,[q.position.x,q.position.y,q.position.z])
  }
+ // The neck is its own group, hinged at its base (NX,NY,NZ) inside the withers, so it can swing forward when walking.
+ const NY=2.4,NZ=.75,N=group(g,0,NY,NZ)
+ giraffeSkin(N,[[2.17,.62,.38,.4],[2.54,.65,.424,.5],[2.88,.73,.38,.44],[3.25,.84,.306,.36],
+  [3.64,1.02,.252,.313],[4.06,1.22,.207,.285],[4.42,1.35,.176,.248],[4.7,1.39,.177,.233],[4.83,1.39,.118,.14]].map(([u,y,r,h])=>[u-NY,y-NZ,r,h]),'y',gold)
  for(let j=0;j<35;j++){
    const k=j/34,y=2.88+k*1.79,z=.287+k*.864-.058*S(k*pi*2)
-   L(g,darkBrown,[0,y,z+.058],[0,y+.053,z-.083-.019*S(j)],.052,cone)
+   L(N,darkBrown,[0,y-NY,z+.058-NZ],[0,y+.053-NY,z-.083-.019*S(j)-NZ],.052,cone)
  }
- bake(g)
+ bake(N);g.userData.neck=N
+ if(!cpu)giraffeCoat(N.children.at(-1).material,offset,[0,NY,NZ])
  const tuft=group(g,0,2.24,-1.14)
  L(tuft,'#936344',[0,0,0],[0,-.87,-.15],.027)
  B(tuft,darkBrown,0,-.95,-.18,.062,.237,.06)
  bake(tuft)
- const h=group(g,0,4.64,1.415)
+ const h=group(N,0,4.64-NY,1.415-NZ)
  giraffeSkin(h,[[-.204,.02,.071,.1],[-.097,.048,.213,.238],[.033,.074,.245,.264],
     [.188,.055,.223,.229],[.31,-.015,.165,.177],[.47,-.074,.14,.145],[.61,-.105,.16,.142],[.7,-.138,.099,.105]],'z','#c79256')
  // muzzle and nose: grey-brown on the zoo's Masai giraffes (S12 close-up, Dec 2024), not pale
@@ -340,9 +343,19 @@ function giraffeBody(g,offset,walk){
  }
  bake(h);g.userData.head=h
  if(!cpu)giraffeCoat(h.children.at(-1).material,offset,[0,4.64,1.415],2.2)
+ // Walking, a giraffe carries its neck lower and further forward (~55-60 deg from level in S13, Dec 2024, against ~70+
+ // standing) and the neck pumps fore and aft with the forelegs' stride. Estimates: the lean (.24 rad) and pump.
+ let lastT=null,lx=0,lz=0,lean=0
  ;(walk?(f=>g.userData.idle=f):(f=>moving.push(f)))(t=>{
    const q=t+offset
-   h.rotation.x=.175+.127*S(q*.84)+.036*S(q*2.16)
+   if(walk){
+     const dt=lastT===null?0:t-lastT,p=g.position
+     if(dt>0){const v=Math.hypot(p.x-lx,p.z-lz)/dt/g.scale.x;lean+=((v>.25?.24:0)-lean)*Math.min(1,dt*1.5)}
+     lastT=t;lx=p.x;lz=p.z
+     const fore=legs[0]?legs[0].rotation.x:0
+     N.rotation.x=lean+lean*.25*fore
+   }
+   h.rotation.x=.175+.127*S(q*.84)+.036*S(q*2.16)-N.rotation.x*.6
    h.rotation.y=.24*S(q*.59)+.17*C(q*.29)
    tuft.rotation.z=.13*S(q*1.4)+.46*Math.pow(Math.max(0,C(q*.92)),6)*S(7*q)
  })

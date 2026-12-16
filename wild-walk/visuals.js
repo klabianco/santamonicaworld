@@ -257,15 +257,16 @@ function giraffeSkin(g,rows,axis,color){
 // The Masai coat (wild-walk/habitats/giraffe.md): jagged, notched dark chocolate patches packed close, with thin buff lines
 // between (matched to S12, Dec 2024), smaller down the
 // legs and fading out below the knee. Shaded in body space (`shift` maps a leg limb's vertices back), so walking never
-// slides the patches. Only the gold coat is painted: hooves and other dark parts keep their colour.
-function giraffeCoat(mat,offset,shift){
+// slides the patches. Only the gold coat is painted: hooves, the ivory muzzle and other parts keep their colour. The head
+// gets the same coat at ~2.2x smaller patches (Masai faces carry small dark spots, S12).
+function giraffeCoat(mat,offset,shift,scale=1){
  mat.customProgramCacheKey=()=> 'giraffe'
  mat.onBeforeCompile=s=>{
-   s.uniforms.coatSeed={value:offset};s.uniforms.coatShift={value:new T.Vector3(...shift)}
+   s.uniforms.coatSeed={value:offset};s.uniforms.coatScale={value:scale};s.uniforms.coatShift={value:new T.Vector3(...shift)}
    s.vertexShader='varying vec3 hideP; uniform vec3 coatShift;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhideP=position+coatShift;')
-   s.fragmentShader='varying vec3 hideP; uniform float coatSeed;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   s.fragmentShader='varying vec3 hideP; uniform float coatSeed,coatScale;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
      float legScale=mix(1.55,1.,smoothstep(1.25,2.05,hideP.y));
-     vec3 p=hideP*vec3(4.1,3.85,4.25)*legScale+coatSeed;
+     vec3 p=hideP*vec3(4.1,3.85,4.25)*legScale*coatScale+coatSeed;
      p+=.075*sin(p.zxy*3.)+.05*sin(p.yzx*9.7)+.03*sin(p.xzy*23.);
      vec3 a=floor(p),b=fract(p);
      float near1=9.,near2=9.,tone=0.;
@@ -280,7 +281,7 @@ function giraffeCoat(mat,offset,shift){
      float edge=sqrt(near2)-sqrt(near1);
      float v=smoothstep(.04,.085,edge)*smoothstep(.72,1.12,hideP.y);
      vec3 chestnut=mix(vec3(.032,.015,.009),vec3(.115,.052,.024),tone);
-     if(diffuseColor.r>.55)diffuseColor.rgb=mix(vec3(.66,.5,.33),chestnut,v);
+     if(diffuseColor.r>.5&&diffuseColor.b<.2)diffuseColor.rgb=mix(vec3(.66,.5,.33),chestnut,v);
    `)
  }
 }
@@ -337,6 +338,7 @@ function giraffeBody(g,offset,walk){
    B(h,'#492f22',s*.112,-.084,.692,.034,.023,.031)
  }
  bake(h);g.userData.head=h
+ if(!cpu)giraffeCoat(h.children.at(-1).material,offset,[0,4.64,1.415],2.2)
  ;(walk?(f=>g.userData.idle=f):(f=>moving.push(f)))(t=>{
    const q=t+offset
    h.rotation.x=.175+.127*S(q*.84)+.036*S(q*2.16)

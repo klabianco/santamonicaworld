@@ -6,6 +6,12 @@
 // (from the wall:mesh ratio of about 1:3 in S13), posts every ~4 m, ribs every ~0.6 m, mesh pitch ~10 cm.
 // Yard floors that photos show bare: no understory bush at the foot of the (lidar) trees standing in them.
 // The giraffe yard is bare sand and packed dirt in every dated photo, 2007-2022 (S1, S6-S10).
+// Lidar "trees" (map.json) that the sharp satellite view (S16) shows aren't there, in the yard's western lobe: three
+// 13-15 m trees where it shows open sand with no canopy (they were likely cut after the lidar flight; its date and
+// S16's are unknown), and five 3.6-6.4 m points that are the flat roofs of the low buildings along its south side.
+// Those buildings aren't modelled: no photo shows them. walk.js drops these when it loads the map.
+const GONE_TREES=[[-19,108],[-13,107],[-4,106],[-13,115],[-7,116],[-3,116],[-16,118],[-5,118]]
+function goneTree([x,z]){return GONE_TREES.some(([a,b])=>a===x&&b===z)}
 function bareYardFloor(x,z){return x>14&&inside(x,z,GIRAFFE_YARD)}
 function giraffeBackFence(){
  const P=GIRAFFE_YARD,start=P.findIndex(([x,z])=>x===14.8&&z===103.1),end=P.findIndex(([x,z])=>x===80.6&&z===57)

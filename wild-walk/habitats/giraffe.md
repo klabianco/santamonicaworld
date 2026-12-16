@@ -226,6 +226,13 @@ No code change. This records evidence for the next rounds.
 - Estimates: the trunk pairing and the mound's size. S16 shows only canopy shadow there.
 - Gazelles: S9 (2009), S17 (2014) and S19 (2016) show gazelles sharing the yard. None are visible in S18 (2019) or S11-S13 (Dec 2024), and the 2024 ID panels list only giraffes. None are added. A dated source on current mixed housing is needed.
 
+### 2026-12-16: western lobe trees that aren't there
+- Evidence: S16, shifted into the OSM frame, shows the yard's western lobe (x -24 to 12) as open sand. Its north edge has the same dark barrier line as the main yard. Along its south side are low flat-roofed buildings, with a small white roof at about (7,115).
+- Problem: the lidar tree list put three 13-15 m trees in that open sand, at (-19,108), (-13,107) and (-4,106). It also put five 3.6-6.4 m "trees" on the building roofs.
+- Change: those eight are dropped when the map loads (`goneTree` in giraffe-yard.js, one line in walk.js). The view west from (12,97) loses its mid-lobe trunk.
+- Check: draw calls rail 162, bay 183, west 181, east 128. The route check passed.
+- Uncertain: the dates of the lidar and of S16, so the trees may have been cut after the flight. The south buildings aren't modelled (no photo). It's still unconfirmed by photo or zoo map that giraffes use this lobe; OSM includes it in the same habitat polygon. The tree at (-2,100) on the lobe's north edge stays because S16 shows shade there.
+
 ### 2026-12-16: giraffes lie down to rest
 - Evidence: S7 (June 2018) shows two adults lying sternal in the yard, legs folded under and necks upright, while two others feed at the pole. Before this, the herd never lay down.
 - Change: at a stop away from the feeders, a giraffe now and then lies down. Front legs fold first so the chest drops, then the hind end. It rests with legs tucked and neck up, then rises hind end first, then the front. It follows the sand mound's height.
@@ -262,4 +269,4 @@ The rail, the planting strip and the visitor barrier are Codex's. This is what t
 4. (Fixed) Leg spotting.
 5. Dung pellets and a sparse grass patch on the floor (S13). Pellets are too small to see from the rail. The grass patch's position is unknown.
 6. The "Giraffe" placard at the rail bay: no photo yet confirms it.
-7. The western lobe of `GIRAFFE_YARD` (x < 15) reads as dense tree canopy in the aerial. Need a photo or the official map to confirm it's giraffe yard.
+7. The western lobe of `GIRAFFE_YARD` (x < 15): S16 shows open sand with buildings along the south (see 2026-12-16). Earlier, in the blurry aerial, it read as dense tree canopy. Need a photo or the official map to confirm it's giraffe yard.

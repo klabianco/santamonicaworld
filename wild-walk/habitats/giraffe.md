@@ -18,6 +18,9 @@ Code: yard outline and behaviour in `life.js` (`GIRAFFE_YARD`, giraffe hooks), t
 | S8 | Thatched feeder pole, palms, pipe fence | 2011-04-19 | https://www.flickr.com/photos/64180790@N03/5849473187 | CC BY, BrazilMedia |
 | S9 | Yard corner with mesh fence and a dirt mound | 2009-01-05 | https://www.flickr.com/photos/72955168@N00/3173224630 | CC BY-NC-SA, nicvder1 (look only) |
 | S10 | Thatched feeder pole beside a measuring pole | 2007-04-28 | https://www.flickr.com/photos/30841200@N00/493336751 | CC BY-NC, Mark & Kylie (look only) |
+| S11 | Yard from a viewing spot with "Hello" ID panels: round shallow water basin with a rock and standpipe, two thatch-capped feeder poles, a grey hay trough raised on a post, faux-rock wall and stumps, mesh fence on a low grey wall with visitors behind it | 2024-12-25 | https://www.flickr.com/photos/32916425@N04/54237121688 | CC BY, Roller Coaster Philosophy |
+| S12 | Feeder pole with thatch cap and wire basket, raised trough, faux-rock stump, barn wall with a red-brown shade sail | 2024-12-25 | https://www.flickr.com/photos/32916425@N04/54237121809 | CC BY, Roller Coaster Philosophy |
+| S13 | Yard and back fence with eucalyptus | 2024-12-25 | https://www.flickr.com/photos/32916425@N04/54236884786 | CC BY, Roller Coaster Philosophy |
 
 Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hills, open field). Don't use those.
 
@@ -63,7 +66,21 @@ Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hi
 - Estimates: the fade heights and the density factor, judged by eye against S1, S6 and S7.
 - Draw calls are unchanged: same meshes, different shader. Measured at the visitor views; the numbers move with where the giraffes stand.
 
+### 2026-12-15: water basin
+- Before: no water in the yard.
+- Evidence: S11 (Dec 2024) shows a round, shallow concrete basin with a pale rim, a rock and a short standpipe, about 10–15 m in from that viewing spot. The aerial shows a pale-rimmed teal water feature at about (64,78), ~13 m in from rail 18.
+- Change: `giraffeWaterBasin()` in habitats/giraffe-yard.js.
+- Estimates: position from the aerial (imagery date unknown; the outline is blurry and could be squarer than S11's round basin), ~4 m diameter, rim ~0.25 m, rock and pipe sizes.
+- Still open: giraffes can walk through it. The roamer has no keep-out holes.
+
 ## Open discrepancies (next)
+0. From S11 and S12 (Dec 2024):
+   - The hay trough is raised on a post at ~1.2–1.5 m, not on the ground as built.
+   - There are two thatch-capped feeder poles.
+   - Faux-rock stumps and a sculpted rock wall stand at the viewing side.
+   - A red-brown shade sail hangs over the barn front.
+   - The "Hello" giraffe ID panels are real signage. The game's "URBAN JUNGLE Giraffe" placard is still unconfirmed, and signage may be Codex's area: ask before changing it.
+   - The viewing spot in S11 has no tall mesh between visitors and yard, while S12 shows visitors behind mesh on a low wall at another side. Rail 18's 2.78 m mesh needs checking against a photo of each viewing stretch.
 1. S6 and S7 show more than one wire-basket feeder pole, and the 2022 baskets look uncapped. Only one feeder is built. Positions are unmeasured.
 2. S6 (2022) shows a raised sand mound in the yard. Location unknown.
 3. Fence: S1, S6, S7 and S9 show pipe-framed mesh panels on a low solid wall base. Compare with the rail model (mesh with arched bay).

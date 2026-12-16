@@ -43,3 +43,17 @@ function giraffeBackFence(){
  scene.add(new T.Mesh(geo,mat))
 }
 AREA_HOOKS.push([50,85,giraffeBackFence])
+// The yard's water basin (S11, Dec 2024: a round shallow concrete basin with a pale rim, a rock and a short standpipe
+// in it). Placed where the aerial shows a pale-rimmed water feature, about (64,78), ~13 m in from the rail, which
+// fits the distance in S11. Estimates: diameter ~4 m, rim height ~0.25 m, the rock and pipe sizes. The aerial's date
+// is unknown and its outline is blurry (it could be squarer than S11's round basin).
+function giraffeWaterBasin(){
+ const x=64,z=78,y=H(x,z)
+ if(!inside(x,z,GIRAFFE_YARD))return
+ B(scene,'#d6cfbf',x,y+.05,z,2.05,.3,2.05,new T.CylinderGeometry(1,1.06,1,28))
+ B(scene,'#62807d',x,y+.21,z,1.78,.02,1.78,new T.CylinderGeometry(1,1,1,28))
+ B(scene,'#b9ae9a',x-.35,y+.3,z+.15,.5,.32,.42,round)
+ B(scene,'#cbc6ba',x+.35,y+.35,z-.2,.16,.35,.16,new T.CylinderGeometry(1,1,1,12))
+ bake(scene)
+}
+AREA_HOOKS.push([64,78,giraffeWaterBasin])

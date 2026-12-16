@@ -9,18 +9,24 @@ function part(a,b) {
  return walk.slice(from,to)
 }
 const context={data:JSON.parse(read('wild-walk/map.json')),heights:new Uint16Array(read('wild-walk/ground.bin').buffer.slice(0)),console:{warn(){},log:console.log},assert}
-const program=['js/earth-motion.js',...['three','letters','urban','wayfinding','landmarks','entry','grounds','visuals'].map(s=>'wild-walk/'+s+'.js')].map(f=>read(f).toString())
+const program=['js/earth-motion.js','js/earth-sight.js',...['three','letters','urban','plaza','wayfinding','landmarks','areas','life','entry','grounds','visuals'].map(s=>'wild-walk/'+s+'.js')].map(f=>read(f).toString())
 program.push(`const T=THREE,V=T.Vector3,scene=new T.Scene(),pi=Math.PI,tau=2*pi,C=Math.cos,S=Math.sin,cpu=true
 const segments=[],tiles=new Map(),r={shadowMap:{}},gameHost=null
 const giraffeWalkRoute=UrbanJungle.connect(data)
-`,part('let seed=','function animal('),part('function H(','function terrain('),part('function block(','const pendingTiles'),part('function pathways(','let spawnCheck='),
-`pathways();exhibitDetails();visitorGardens();ZooSigns.build();indexBooths()`,part(' for(const [x,z,h] of data.trees){',' for(let [i,a] of data.blocks.entries())'),
+`,part('let seed=','let yaw=0'),part('function H(','function terrain('),part('function block(','const pendingTiles'),part('function pathways(','let spawnCheck='),
+`pathways();exhibitDetails();ZooPlaza.build();visitorGardens();ZooSigns.build()`,part(' for(const [x,z,h] of data.trees){',' for(let [i,a] of data.blocks.entries())'),
 `for(const [i,building] of data.blocks.entries()){
  if(!data.booths.some(p=>p[0][0]===building[0][0][0]&&p[0][1]===building[0][0][1]))structure(i,building)
 }
+for(const [x,z,build] of AREA_HOOKS){
+ if(giraffeWalkRoute.line.some(([u,v])=>Math.hypot(x-u,z-v)<65))build()
+}
 waterAndFences()
 const {line:route,length}=giraffeWalkRoute
-assert.equal(data.stops.length,18)
+// A stop is a quick-travel index, distinct from a red map location.
+assert.equal(data.stops[0][0],'Main Entrance')
+assert.equal(data.stops[4][0],'Giraffe')
+assert.ok(data.stops.length>16&&data.stops[16][0]==='Skyfari East')
 assert.ok(Math.abs(length-541.51)<.02)
 assert.equal(data.paths.length,206)
 // Official map numbering is sparse and separate from the quick-travel menu.
@@ -30,10 +36,20 @@ for(const p of markers){
  assert.equal(ZooSigns.nearestPost(p.x,p.z),p)
  assert.ok(nearest(p.x,p.z).d<10,'Map location far from any visitor path '+p.id)
  for(const a of p.arms){
-   assert.ok(a.labels.length&&a.deg>=0&&a.deg<360)
+   assert.ok((a.labels.length||a.street)&&a.deg>=0&&a.deg<360)
    assert.ok(Math.abs(ZooSigns.relative(a.deg,-a.deg*pi/180))<.001,'Forward arrow')
  }
 }
+const two=markers.find(p=>p.id===2),four=markers.find(p=>p.id===4)
+assert.equal(two.arms[0].labels.join('/'),'Zoo Exit/Outback/Africa Rocks')
+assert.equal(two.arms[1].labels.length,0)
+assert.equal(four.arms[0].labels.join('/'),'Restrooms/Outback/Africa Rocks')
+assert.ok(Math.abs(ZooSigns.relative(four.arms[0].deg,Math.atan2(3.45,9.44)))<1,'Sign 4 misses the right turn')
+const board=ZooSigns.readable.find(p=>p.source==='welcome')
+assert.equal(board.arms.map(a=>a.labels[0]).join('|'),'Rentals|Rondavel/Restrooms')
+const eye={x:150.1,y:H(150.1,254.86)+1.65,z:254.86},face={...board,y:H(board.x,board.z)+1.6}
+assert.ok(EarthSight.clear(eye,face,trailSolids,H,board),'Entrance board obstructed')
+assert.ok(!EarthSight.clear(eye,face,trailSolids,H),'Entrance board has no contact')
 assert.equal(ZooSigns.relative(90,0),90)
 assert.equal(ZooSigns.relative(90,pi),-90)
 assert.equal(ZooSigns.relative(5,-355*pi/180),10)
@@ -60,6 +76,22 @@ for(let i=0;i<600;i++){
 }
 assert.ok((walker.x-sx)*dx/len+(walker.y-sz)*dz/len>27,'Blocked on the initial walk through the gate')
 assert.ok(Math.abs((walker.x-sx)*dz/len-(walker.y-sz)*dx/len)<.7,'Gate pushes player sideways')
+
+// Follow sign 4 as a person would after pressing its Outback button.
+// Hold forward, with no automatic steering or position correction.
+const forward=four.arms[0].deg*pi/180
+const [px,pz]=route[4]
+Object.assign(walker,{x:px,y:pz,gh:H(px,pz),vx:0,vy:0})
+for(let i=0;i<660;i++){
+ const dt=1/30
+ EarthMotion.onFoot(walker,Math.sin(forward),-Math.cos(forward),EarthMotion.footSpeed(false),dt)
+ EarthMotion.step(walker,dt,trailSurface,Math.hypot(walker.vx,walker.vy)*dt,.5)
+}
+const nextSign=ZooSigns.nearestPost(walker.x,walker.y,8)
+assert.equal(nextSign?.id,5,'Walking forward along the Outback arm of 4 must reach 5')
+assert.ok(EarthSight.clear({x:walker.x,y:walker.gh+1.65,z:walker.y},
+ {x:nextSign.x,y:H(nextSign.x,nextSign.z)+3.95,z:nextSign.z},trailSolids,H,nextSign),'Cannot see the next number')
+console.log('Straight ahead from 4, reached sign 5 within',Math.hypot(nextSign.x-walker.x,nextSign.z-walker.y).toFixed(1),'m')
 
 // Use measured chainage in the model to catch stale turn cues, reversed
 // corners or path order changes when a later map export moves a junction.

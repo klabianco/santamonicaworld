@@ -32,6 +32,13 @@
    // Approach numbered junctions along the visitor paths. Named captures
    // stay separate from the four performance windows above.
    views.push(['directory',157.63,252.37,147.77,254.9,.01],
+     ['welcome',150.1,254.86,144.36,251.46,.035],
+     ['bronzes',140.85,258.02,136.1,265.12,-.045],
+     ['four-close',130.13,261.68,124.7,258.1,.19],
+     ['arrival',151.8,254.34,131.12,260.9,.01],
+     ['south',140.85,258.02,139,276,.015],
+     ['two',145.75,313.5,148.6,311.4,.24],
+     ['three',141.92,294.43,137.5,297.9,.2],
      ['plaza',140.85,258.02,124.7,258.1,.049],
      ['treetops',127.71,254.96,121.6,252,.14],
      ['five',134.17,239.74,124.6,227.45,.077],
@@ -119,6 +126,9 @@
    signCard.querySelector('.signMap').click()
    await next()
    report('numbered-map',atlas.toDataURL('image/jpeg',.94))
+   const stopButtons=[...list.querySelectorAll('button')]
+   check(stopButtons.length===data.stops.length,'Missing zoo stop buttons')
+   check(stopButtons.filter(b=>b.textContent.includes('🚡')).map(b=>b.firstChild.textContent).join('/')==='Skyfari East/Skyfari West','Invalid tram stops')
    const pins=mapPins.filter(pin=>pin.post)
    check(pins.length===18,'Wrong number of map locations')
    for(const pin of pins){
@@ -131,13 +141,16 @@
    check(here.distanceTo(cam.position)<.001&&before===yaw,'Reading a sign moved the visitor')
    guide.close()
    await next()
-   const probes=[['plaza',4],['five-close',5],['six-approach',6],['eight',8],['timber','Africa Rocks'],['treetops','treetops']]
+   const probes=[['welcome','Front Street map'],['two',2],['plaza',4],['five-close',5],['six-approach',6],['eight',8],['timber','Africa Rocks'],['treetops','treetops']]
    for(const [name,id] of probes){
      await placeAt(view(name))
      lookForSign()
      check((focusSign?.id||focusSign?.title||focusSign?.source)===id,'Wrong approach prompt at '+name)
      const angle=focusSign.arms[0].deg,at=cam.position.clone()
      signHint.click()
+     if(name==='welcome')check(signCard.textContent.includes('Rondavel/Restrooms')&&signCard.textContent.includes('Rentals'),'Missing map board arrows')
+     if(name==='two')check(signCard.querySelectorAll('.signFace').length===1,'Street header offered a false direction')
+     if(name==='plaza')check(signCard.textContent.includes('Outback')&&signCard.textContent.includes('Africa Rocks'),'Missing Front St. destinations')
      const turnButton=signCard.querySelector('.signFace')
      check(turnButton,'Missing turn control at '+name)
      turnButton.click()
@@ -145,11 +158,31 @@
      check(Math.abs(ZooSigns.relative(angle,yaw))<.02&&cam.position.distanceTo(at)<.01,'Turn displaced visitor or faced wrong way at '+name)
    }
    await placeAt(view('six'))
+   pitch=-1.19
+   await next();await next();lookForSign()
+   check(!focusSign&&signHint.hidden,'Looking down still offered a sign')
+   await placeAt(view('six'))
+   if(innerWidth<innerHeight){
+     yaw+=.64
+     await next();await next();lookForSign()
+     check(focusSign?.id!==6,'Prompt for a sign off the edge in portrait')
+     await placeAt(view('six'))
+   }
    const marker=ZooSigns.nearestPost(cam.position.x,cam.position.z)
    const point=new V(marker.x,H(marker.x,marker.z)+3.95,marker.z).project(cam)
    tap={x:(point.x+1)*innerWidth/2,y:(1-point.y)*innerHeight/2}
    tapWalk({clientX:tap.x,clientY:tap.y})
    check(guide.open&&signCard.querySelector('.signDisc')?.textContent==='6','Tap on disc failed')
+   guide.close()
+   await next()
+   await placeAt(view('welcome'))
+   const board=ZooSigns.readable.find(p=>p.source==='welcome')
+   const center=new V(board.x,H(board.x,board.z)+1.62,board.z).project(cam)
+   tap={x:(center.x+1)*innerWidth/2,y:(1-center.y)*innerHeight/2}
+   tapWalk({clientX:tap.x,clientY:tap.y})
+   check(guide.open&&signCard.textContent.includes('Rondavel/Restrooms'),'Finger tap on Front Street map missed')
+   signCard.querySelector('.signMap').click()
+   check(!guide.classList.contains('reading')&&guide.open,'Board could not open map')
    guide.close()
    await next()
    jump(0)
@@ -164,7 +197,7 @@
    report('traversing')
    jump(0)
    stats.traverseStartMs=round(performance.now())
-   const start=walked,part=[]
+   const start=walked,part=[],spikes=[]
    const {line}=giraffeWalkRoute
    let last=await next(),peak=0
    mult=traverse
@@ -178,12 +211,16 @@
          pitch=-.045
          const now=await next()
          if(now>last)part.push({dt:now-last,calls:r.info.render.calls,tris:r.info.render.triangles})
+         if(now-last>50&&spikes.length<30)spikes.push({
+           ms:round(now-last),meters:round(walked-start),x:round(cam.position.x),z:round(cam.position.z),
+           calls:r.info.render.calls,triangles:r.info.render.triangles,tilesWaiting:pendingTiles.size
+         })
          peak=Math.max(peak,performance.memory?.usedJSHeapSize||0)
          last=now
        }
      }
    }finally{keys.KeyW=0;mult=1}
-   stats.traverse={...summary(part),meters:round(walked-start),pace:traverse,peakHeapMiB:peak?round(peak/1048576):null}
+   stats.traverse={...summary(part),meters:round(walked-start),pace:traverse,spikes,peakHeapMiB:peak?round(peak/1048576):null}
    stats.pass=stats.pass&&stats.traverse.timeAt30Pct>=90&&stats.traverse.meters>530
    report('result',stats)
  }

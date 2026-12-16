@@ -63,7 +63,7 @@ const tick=setInterval(()=>{
   }
   clearInterval(tick)
   const script=doc.createElement('script')
-  script.src='../tests/zoo-probe.js?v=13'
+  script.src='../tests/zoo-probe.js?v=19'
   doc.defaultView.bench={elapsed:()=>performance.now()-started,report:zooReport,traverse:pace,signs:options.has('signs')}
   doc.head.append(script)
 },20)

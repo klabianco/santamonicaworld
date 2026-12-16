@@ -1,0 +1,486 @@
+{
+  "date": "2026-12-15",
+  "platform": "Local desktop Chromium, simulated CSS dimensions, warm assets. No physical Pixel 5 data.",
+  "notes": [
+    "Same camera positions, with the current moving visitors on each run. Changes to the giraffe habitat were also integrated between the baseline and the route test.",
+    "Traversal is 3x walking speed. The test holds forward and adjusts orientation to each path segment. It does not validate whether a person can navigate without help.",
+    "Only the repeat records positions for long frames. The final removal of extra hay racks occurred after loading these runs."
+  ],
+  "runs": {
+    "baseline": {
+      "mode": "Earthskip",
+      "viewport": [
+        851,
+        393
+      ],
+      "pixels": [
+        1276,
+        589
+      ],
+      "playableMs": 1449.4,
+      "spawn": [
+        185.4,
+        90.77944000000001,
+        244.64,
+        1.845041000973209,
+        0.165,
+        false
+      ],
+      "samples": {
+        "walk-gate": {
+          "frames": 204,
+          "ms": 3400,
+          "fps": 60,
+          "timeAt30Pct": 100,
+          "p95Ms": 18.4,
+          "maxMs": 18.8,
+          "over50": 0,
+          "meanCalls": 252.9,
+          "maxCalls": 259,
+          "meanTriangles": 438151,
+          "maxTriangles": 440074,
+          "meters": 4.6,
+          "startMs": 1757
+        },
+        "walk-front": {
+          "frames": 180,
+          "ms": 3000.1,
+          "fps": 60,
+          "timeAt30Pct": 100,
+          "p95Ms": 18.6,
+          "maxMs": 18.7,
+          "over50": 0,
+          "meanCalls": 138.5,
+          "maxCalls": 140,
+          "meanTriangles": 318642,
+          "maxTriangles": 321389,
+          "meters": 4,
+          "startMs": 5340.3
+        },
+        "turn": {
+          "frames": 184,
+          "ms": 3066.7,
+          "fps": 60,
+          "timeAt30Pct": 100,
+          "p95Ms": 18.1,
+          "maxMs": 18.7,
+          "over50": 0,
+          "meanCalls": 145.6,
+          "maxCalls": 223,
+          "meanTriangles": 256351,
+          "maxTriangles": 399329,
+          "meters": 0,
+          "startMs": 8507
+        },
+        "habitat-turn": {
+          "frames": 181,
+          "ms": 3016.7,
+          "fps": 60,
+          "timeAt30Pct": 100,
+          "p95Ms": 18.5,
+          "maxMs": 18.7,
+          "over50": 0,
+          "meanCalls": 240.7,
+          "maxCalls": 364,
+          "meanTriangles": 489639,
+          "maxTriangles": 722553,
+          "meters": 0,
+          "startMs": 11907
+        }
+      },
+      "longFrames": [],
+      "all": {
+        "frames": 749,
+        "ms": 12483.5,
+        "fps": 60,
+        "timeAt30Pct": 100,
+        "p95Ms": 18.5,
+        "maxMs": 18.8,
+        "over50": 0,
+        "meanCalls": 196.1,
+        "maxCalls": 364,
+        "meanTriangles": 377212,
+        "maxTriangles": 722553
+      },
+      "heapMiB": 213.6,
+      "resources": {
+        "geometries": 849,
+        "textures": 72
+      },
+      "pass": true,
+      "signs": {
+        "pins": 18,
+        "turns": 6,
+        "viewport": [
+          851,
+          393
+        ]
+      }
+    },
+    "portrait": {
+      "mode": "Earthskip",
+      "viewport": [
+        393,
+        851
+      ],
+      "pixels": [
+        589,
+        1276
+      ],
+      "playableMs": 1004.7,
+      "spawn": [
+        185.4,
+        90.77944000000001,
+        244.64,
+        1.845041000973209,
+        0.165,
+        false
+      ],
+      "samples": {
+        "walk-gate": {
+          "frames": 202,
+          "ms": 3400.1,
+          "fps": 59.4,
+          "timeAt30Pct": 99,
+          "p95Ms": 18.3,
+          "maxMs": 35.2,
+          "over50": 0,
+          "meanCalls": 163,
+          "maxCalls": 170,
+          "meanTriangles": 260328,
+          "maxTriangles": 261868,
+          "meters": 4.6,
+          "startMs": 1271.7
+        },
+        "walk-front": {
+          "frames": 180,
+          "ms": 3000,
+          "fps": 60,
+          "timeAt30Pct": 100,
+          "p95Ms": 17.9,
+          "maxMs": 18.7,
+          "over50": 0,
+          "meanCalls": 83.7,
+          "maxCalls": 85,
+          "meanTriangles": 233077,
+          "maxTriangles": 234915,
+          "meters": 4,
+          "startMs": 4871.7
+        },
+        "turn": {
+          "frames": 183,
+          "ms": 3050.1,
+          "fps": 60,
+          "timeAt30Pct": 100,
+          "p95Ms": 18.1,
+          "maxMs": 18.6,
+          "over50": 0,
+          "meanCalls": 76.9,
+          "maxCalls": 130,
+          "meanTriangles": 179801,
+          "maxTriangles": 316674,
+          "meters": 0,
+          "startMs": 8071.7
+        },
+        "habitat-turn": {
+          "frames": 180,
+          "ms": 3000,
+          "fps": 60,
+          "timeAt30Pct": 100,
+          "p95Ms": 18.3,
+          "maxMs": 18.6,
+          "over50": 0,
+          "meanCalls": 115.6,
+          "maxCalls": 185,
+          "meanTriangles": 299150,
+          "maxTriangles": 488366,
+          "meters": 0,
+          "startMs": 11471.8
+        }
+      },
+      "longFrames": [],
+      "all": {
+        "frames": 745,
+        "ms": 12450.2,
+        "fps": 59.8,
+        "timeAt30Pct": 99.7,
+        "p95Ms": 18.2,
+        "maxMs": 35.2,
+        "over50": 0,
+        "meanCalls": 111.2,
+        "maxCalls": 185,
+        "meanTriangles": 243344,
+        "maxTriangles": 488366
+      },
+      "heapMiB": 226.3,
+      "resources": {
+        "geometries": 777,
+        "textures": 65
+      },
+      "pass": true,
+      "signs": {
+        "pins": 18,
+        "turns": 8,
+        "viewport": [
+          393,
+          851
+        ]
+      }
+    },
+    "route": {
+      "mode": "Earthskip",
+      "viewport": [
+        851,
+        393
+      ],
+      "pixels": [
+        1276,
+        589
+      ],
+      "playableMs": 942.4,
+      "spawn": [
+        185.4,
+        90.77944000000001,
+        244.64,
+        1.845041000973209,
+        0.165,
+        false
+      ],
+      "samples": {
+        "walk-gate": {
+          "frames": 204,
+          "ms": 3400.1,
+          "fps": 60,
+          "timeAt30Pct": 100,
+          "p95Ms": 17.6,
+          "maxMs": 18.7,
+          "over50": 0,
+          "meanCalls": 245.2,
+          "maxCalls": 251,
+          "meanTriangles": 453067,
+          "maxTriangles": 454386,
+          "meters": 4.6,
+          "startMs": 1267.9
+        },
+        "walk-front": {
+          "frames": 180,
+          "ms": 3000.1,
+          "fps": 60,
+          "timeAt30Pct": 100,
+          "p95Ms": 17.4,
+          "maxMs": 18.6,
+          "over50": 0,
+          "meanCalls": 128.4,
+          "maxCalls": 133,
+          "meanTriangles": 315262,
+          "maxTriangles": 317309,
+          "meters": 4,
+          "startMs": 4901.2
+        },
+        "turn": {
+          "frames": 184,
+          "ms": 3066.6,
+          "fps": 60,
+          "timeAt30Pct": 100,
+          "p95Ms": 17.9,
+          "maxMs": 18.7,
+          "over50": 0,
+          "meanCalls": 150.8,
+          "maxCalls": 220,
+          "meanTriangles": 266607,
+          "maxTriangles": 409992,
+          "meters": 0,
+          "startMs": 8034.7
+        },
+        "habitat-turn": {
+          "frames": 180,
+          "ms": 3001.8,
+          "fps": 60,
+          "timeAt30Pct": 100,
+          "p95Ms": 17.7,
+          "maxMs": 18.6,
+          "over50": 0,
+          "meanCalls": 242.1,
+          "maxCalls": 365,
+          "meanTriangles": 489324,
+          "maxTriangles": 722857,
+          "meters": 0,
+          "startMs": 11466.2
+        }
+      },
+      "longFrames": [],
+      "all": {
+        "frames": 748,
+        "ms": 12468.6,
+        "fps": 60,
+        "timeAt30Pct": 100,
+        "p95Ms": 17.6,
+        "maxMs": 18.7,
+        "over50": 0,
+        "meanCalls": 193.1,
+        "maxCalls": 365,
+        "meanTriangles": 382763,
+        "maxTriangles": 722857
+      },
+      "heapMiB": 236.8,
+      "resources": {
+        "geometries": 843,
+        "textures": 78
+      },
+      "pass": true,
+      "traverseStartMs": 25002.6,
+      "traverse": {
+        "frames": 7740,
+        "ms": 129848.8,
+        "fps": 59.6,
+        "timeAt30Pct": 99.4,
+        "p95Ms": 17.6,
+        "maxMs": 350.5,
+        "over50": 3,
+        "meanCalls": 216.1,
+        "maxCalls": 376,
+        "meanTriangles": 355162,
+        "maxTriangles": 678497,
+        "meters": 541.7,
+        "pace": 3,
+        "peakHeapMiB": 180.3
+      },
+      "signs": {
+        "pins": 18,
+        "turns": 8,
+        "viewport": [
+          851,
+          393
+        ]
+      }
+    },
+    "repeat": {
+      "mode": "Earthskip",
+      "viewport": [
+        851,
+        393
+      ],
+      "pixels": [
+        1276,
+        589
+      ],
+      "playableMs": 858.7,
+      "spawn": [
+        185.4,
+        90.77944000000001,
+        244.64,
+        1.845041000973209,
+        0.165,
+        false
+      ],
+      "samples": {
+        "walk-gate": {
+          "frames": 204,
+          "ms": 3400,
+          "fps": 60,
+          "timeAt30Pct": 100,
+          "p95Ms": 17.8,
+          "maxMs": 18.7,
+          "over50": 0,
+          "meanCalls": 250.1,
+          "maxCalls": 253,
+          "meanTriangles": 451743,
+          "maxTriangles": 454102,
+          "meters": 4.6,
+          "startMs": 1218
+        },
+        "walk-front": {
+          "frames": 179,
+          "ms": 3000.2,
+          "fps": 59.7,
+          "timeAt30Pct": 98.8,
+          "p95Ms": 18.5,
+          "maxMs": 35.1,
+          "over50": 0,
+          "meanCalls": 130.8,
+          "maxCalls": 134,
+          "meanTriangles": 313263,
+          "maxTriangles": 317325,
+          "meters": 4,
+          "startMs": 4884.5
+        },
+        "turn": {
+          "frames": 183,
+          "ms": 3050,
+          "fps": 60,
+          "timeAt30Pct": 100,
+          "p95Ms": 18.1,
+          "maxMs": 18.5,
+          "over50": 0,
+          "meanCalls": 146.3,
+          "maxCalls": 197,
+          "meanTriangles": 265507,
+          "maxTriangles": 401719,
+          "meters": 0,
+          "startMs": 8084.6
+        },
+        "habitat-turn": {
+          "frames": 180,
+          "ms": 3000.5,
+          "fps": 60,
+          "timeAt30Pct": 100,
+          "p95Ms": 17.7,
+          "maxMs": 18.6,
+          "over50": 0,
+          "meanCalls": 246.2,
+          "maxCalls": 373,
+          "meanTriangles": 498428,
+          "maxTriangles": 715741,
+          "meters": 0,
+          "startMs": 11434.2
+        }
+      },
+      "longFrames": [],
+      "all": {
+        "frames": 746,
+        "ms": 12450.7,
+        "fps": 59.9,
+        "timeAt30Pct": 99.7,
+        "p95Ms": 18.1,
+        "maxMs": 35.1,
+        "over50": 0,
+        "meanCalls": 195.1,
+        "maxCalls": 373,
+        "meanTriangles": 384094,
+        "maxTriangles": 715741
+      },
+      "heapMiB": 225,
+      "resources": {
+        "geometries": 845,
+        "textures": 79
+      },
+      "pass": true,
+      "traverseStartMs": 24869.9,
+      "traverse": {
+        "frames": 7759,
+        "ms": 129433.8,
+        "fps": 59.9,
+        "timeAt30Pct": 99.9,
+        "p95Ms": 18,
+        "maxMs": 50,
+        "over50": 0,
+        "meanCalls": 210.2,
+        "maxCalls": 370,
+        "meanTriangles": 352705,
+        "maxTriangles": 689531,
+        "meters": 541.7,
+        "pace": 3,
+        "spikes": [],
+        "peakHeapMiB": 505.5
+      },
+      "signs": {
+        "pins": 18,
+        "turns": 8,
+        "viewport": [
+          851,
+          393
+        ]
+      }
+    }
+  }
+}

@@ -51,7 +51,8 @@ const UrbanJungle=(()=>{
  // Reading tips live outside the reproduced sign text.
  function signTip(id){
    return ({
-     4:'Take Front St. toward the bus loading area and red 5.',
+     4:'Follow Outback on Front St. past the bus kiosk to red 5.',
+     welcome:'From the gates, turn right toward the sandwich shop and red 5. Follow Urban Jungle.',
      5:'Follow Urban Jungle past the tour buses to red 6.',
      6:'Follow Outback toward Sydney’s and red 8.',
      8:'Follow Urban Jungle. Turn left by Sydney’s Grill, then left again at the koalas.'

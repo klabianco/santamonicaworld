@@ -8,9 +8,13 @@ const ZooSigns=(()=>{
  }
  const front='FRONT ST.',park='PARK WAY',lower='LOWER PARK WAY',upper='UPPER PARK WAY'
  post(1,166.2,379,'map',[69,'','Skyfari East'],[336,front,'Reptile House','Zoo Exit'],[159,'','Wildlife Explorers Basecamp'])
- post(2,148.6,311.4,'map',[189,front,'Skyfari East','Reptile Walk'],[9,front,'Zoo Exit','Bus Tour'])
+ // Filmed from the west in September 2024. The opposite header has
+ // no visible destinations. A header alone isn't a turn suggestion.
+ post(2,148.6,311.4,'sweets',[351,front,'Zoo Exit','Outback','Africa Rocks'],[171,front])
  post(3,137.5,297.9,'map',[165,'','Reptile House'],[269,'MONKEY TRAIL','Lost Forest'],[340,front,'Zoo Exit'])
- post(4,124.7,258.1,'map',[340,front,'Bus Tour','Outback','Urban Jungle'],[160,front,'Reptile Walk','Skyfari East'],[74,'','Zoo Exit'])
+ // The camera comes through the gates facing west. The only confirmed
+ // street on this pole is Front St. Keep the partly hidden left arm separate.
+ post(4,124.7,258.1,'plaza',[340,front,'Restrooms','Outback','Africa Rocks'],[160,front,'Zoo Exit','Skyfari'])
  // The Treetops blade is photographed separately from the numbered locator.
  post(null,121.6,252,'treetops',[261,'TREETOPS WAY','Panda Ridge','Tiger Trail','Lost Forest','Treetops Room','Albert’s Restaurant'])
  // Restrooms is on a separate dark arm. Outback is obscured by this arm.
@@ -35,7 +39,10 @@ const ZooSigns=(()=>{
  const detour={x:123.35,z:-76.65,source:'timber',title:'Africa Rocks',arms:[
    {deg:265,street:'',labels:['Africa Rocks','Elephant Odyssey']}
  ]}
- const readable=[...posts,directory,detour]
+ const board={x:144.36,z:251.46,angle:.72,source:'welcome',title:'Front Street map',arms:[
+   {deg:165,street:'',labels:['Rentals']},{deg:342,street:'',labels:['Rondavel/Restrooms']}
+ ]}
+ const readable=[...posts,directory,detour,board]
  const palette={
    'Outback':'#63334b','Sydney’s Grille':'#63334b','Urban Jungle':'#a73e19',
    'Panda Ridge':'#5556a5','Panda Canyon':'#733632','Asian Passage':'#514980',
@@ -45,7 +52,7 @@ const ZooSigns=(()=>{
    'Reptile Walk':'#9e3931','Reptile House':'#9e3931','Polar Bear Plunge':'#397592',
    'Restrooms':'#f6f5f1','Rondavel Room':'#f6f5f1','Zoo Exit':'#f6f5f1','Bus Tour':'#843829'
  }
- const ink=(title,street,id)=>street?'#f0cd65':title==='Restrooms'&&id===5?'#392e49':palette[title]||'#196862'
+ const ink=(title,street,id)=>street?'#f0cd65':title==='Restrooms'&&(id===4||id===5)?'#392e49':id===4&&title==='Skyfari'?'#853146':palette[title]||'#196862'
  const light=bg=>['#f0cd65','#e3ce99','#f6f5f1'].includes(bg)
  const relative=(deg,yaw)=>((deg+yaw*180/Math.PI)%360+540)%360-180
  function nearestPost(x,z,max=18){
@@ -107,11 +114,11 @@ const ZooSigns=(()=>{
  }
  function graphic(p){
    const pos=[],uv=[]
-   function face(x,y,z,deg,w,h,area,depth=.024){
+   function face(x,y,z,deg,w,h,area,depth=.024,frontOnly=false){
      // Local +X points along the arm. Its broad face looks 90° to the right.
      const a=deg*pi/180,dx=S(a),dz=-C(a)
      const [l,t,ww,hh]=area
-     for(const side of [1,-1]){
+     for(const side of frontOnly?[1]:[1,-1]){
        for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
          const s=(u-.5)*w*side
          pos.push(x+s*dx-depth*side*dz,y+(v-.5)*h,z+s*dz+depth*side*dx)
@@ -254,6 +261,7 @@ const ZooSigns=(()=>{
    posts.forEach(makePost)
    directoryBoard()
    timberBoard()
+   ZooPlaza.directory(board,cpu?null:graphic(board),pen)
    if(material)material.map.needsUpdate=true
  }
  return {posts,readable,build,directory,meshes,relative,nearestPost,ink,light}

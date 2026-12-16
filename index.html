@@ -11537,7 +11537,7 @@ function enterZoo(stop = 0){
   loading.onclick = () => state.leave();
   modal.oncancel = e => { e.preventDefault(); if (!$('phonePanel').hidden) closePhone(); else if (!$('boothPanel').hidden) state.resume(); else state.leave(); };
   hud.earthskip = state;
-  hud.src = './wild-walk/index.html?game=15';
+  hud.src = './wild-walk/index.html?game=16';
   modal.append(hud, loading);
   document.body.appendChild(modal);
   cv.style.zIndex = '2147483646';
@@ -11558,8 +11558,8 @@ function boothRender(){ const o = ocean, box = $('boothList'); box.innerHTML = '
   const head = t => { const h = document.createElement('p'); h.className = 'bhead'; h.textContent = t; box.appendChild(h); };
   const mk = (html, fn, cls = 'primary', into = box) => { const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'btn ' + cls; bt.innerHTML = html; bt.onclick = fn; into.appendChild(bt); return bt; };
   const one = (b, short) => previewTrip(mk(`🌀 ${htmlText(short ? boothShort(b) : b.name)}<small>${htmlText(b.more)}</small>`, () => zapTo(b)), b);
-  const zooStops = ['Main Entrance','Flamingo Lagoon','Bashor Bridge','Giant Panda','Giraffe','Elephant','Polar Bear Plunge','African Penguin','Tiger','Koala','Eagle Trail','Reptile House','Scripps Aviary','Gorilla Building','Hippopotamus','Rex’s Roar','Skyfari East','Skyfari West'];
-  const zooGuide = into => previewTrip(mk('🦁 San Diego Zoo<small>Main entrance · 25 stops</small>', () => enterZoo(), 'secondary', into), {id:'zoo'});
+  const zooStops = ['Main Entrance','Flamingo Lagoon','Bashor Bridge','Giant Panda','Giraffe','Elephant','Polar Bear Plunge','African Penguin','Tiger','Koala','Eagle Trail','Reptile House','Scripps Aviary','Gorilla Building','Hippopotamus','Rex’s Roar','Skyfari East','Skyfari West','Africa Rocks','Asian Leopards','Sun Bear Forest','Okapi','Grizzly Bear','Cheetah','Wildlife Explorers Basecamp'];
+  const zooGuide = into => previewTrip(mk(`🦁 San Diego Zoo<small>Main entrance · ${zooStops.length} stops</small>`, () => enterZoo(), 'secondary', into), {id:'zoo'});
   if (zooVisit && !q && !BOOTH.city) mk('↩ Return to previous location', () => zooVisit.leave(), 'secondary');
   if (q){ const words = q.split(/\s+/), hits = all.filter(b => { const h = bnorm(`${b.name} ${b.more} ${BOOTH_CITIES[boothCity(b)][1]}`); return words.every(w => h.includes(w)); });
     hits.sort((a, b) => (bnorm(a.name).startsWith(q) ? 0 : 1) - (bnorm(b.name).startsWith(q) ? 0 : 1) || d2(a) - d2(b));

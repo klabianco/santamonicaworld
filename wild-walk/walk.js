@@ -162,8 +162,9 @@ function tapWalk(e){
  const ray=new T.Raycaster()
  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
  ray.far=19
- const sign=ray.intersectObjects(ZooSigns.meshes,false)[0]?.object.userData.sign
- if(sign&&!skyRide&&canReadSign(sign,cam.position)){showSign(sign);return}
+ const hit=ray.intersectObjects(ZooSigns.meshes,false)[0]
+ const sign=hit?.object.userData.sign
+ if(sign&&!skyRide&&inSignRange(sign)&&EarthSight.clear(ray.ray.origin,hit.point,trailSolids,H,sign)){showSign(sign);return}
  if(skyRide)return
  const point=new V()
  for(let d=.2;d<55;d+=.2){
@@ -529,32 +530,39 @@ function paintSigns(c,zoom){
 let focusSign=null
 const signHint=document.getElementById('readSign')
 const signCard=document.getElementById('signCard')
-// Check both the tap and the keyboard prompt against the same barriers.
-function canReadSign(p,pos){
- const x=p.x-pos.x,z=p.z-pos.z,d=Math.hypot(x,z)
- if(d>18||Math.abs(H(p.x,p.z)-roadHeight)>3)return false
- const at=H(p.x,p.z)+(p===ZooSigns.directory||p.title?1.27:2.67)
- for(let l=.6;l<d-.4;l+=.52){
-   const t=l/d,u=pos.x+x*t,v=pos.z+z*t,h=pos.y+(at-pos.y)*t
-   if(H(u,v)>h)return false
-   const pt={x:u,y:v,h,rad:.04,vx:0,vy:0,hits:0}
-   EarthMotion.contacts(pt,trailSolids)
-   if(pt.hits)return false
- }
- return true
+// The player stays at the eye while the chase camera moves behind them.
+// Use the actual rendered projection for both the prompt and the tap ray.
+const signEye=new V(),signPoint=new V(),projected=new V()
+function inSignRange(p){
+ const {x,z}=cam.position
+ return Math.hypot(p.x-x,p.z-z)<=18&&Math.abs(H(p.x,p.z)-roadHeight)<=3
 }
 function lookForSign(){
  focusSign=null
  if(!guide.open&&!gameHost?.menuOpen&&!skyRide){
    let best=Infinity
-   const pos=cam.position
+   signEye.setFromMatrixPosition(cam.matrixWorld)
    for(const p of ZooSigns.readable){
-     const x=p.x-pos.x,z=p.z-pos.z,d=Math.hypot(x,z)
-     if(d>18)continue
-     const dot=(-x*S(yaw)-z*C(yaw))/(d||1)
-     if(dot<(d<3?.28:.76))continue
-     const score=d*(1.78-dot)
-     if(score<best&&canReadSign(p,pos)){best=score;focusSign=p}
+     if(!inSignRange(p))continue
+     const dx=signEye.x-p.x,dz=signEye.z-p.z
+     if(p.angle!=null&&dx*S(p.angle)+dz*C(p.angle)<=.1)continue
+     const dist=Math.hypot(dx,dz),base=H(p.x,p.z)
+     function consider(x,h,z){
+       signPoint.set(x,base+h,z)
+       const score=EarthSight.score(projected.copy(signPoint).project(cam),dist)
+       if(score<best&&EarthSight.clear(signEye,signPoint,trailSolids,H,p)){best=score;focusSign=p}
+     }
+     if(p.title||p===ZooSigns.directory){
+       consider(p.x,p.angle==null?1.27:1.66,p.z)
+     }else{
+       // A close viewer can still see a low plate or a blade when the
+       // tall red number is beyond the top of the phone screen.
+       if(p.id){consider(p.x,1.43,p.z);consider(p.x,3.95,p.z)}
+       for(const arm of p.arms){
+         const a=arm.deg*pi/180
+         consider(p.x+.78*S(a),3.34-.1335*arm.labels.length,p.z-.78*C(a))
+       }
+     }
    }
  }
  signHint.hidden=!focusSign
@@ -576,6 +584,7 @@ function showSign(p,fromMap=false){
  element('p',fromMap?'Bearings on the north-up map':'Tap an arrow to turn in place.','signNote')
  const dirs=['North','Northeast','East','Southeast','South','Southwest','West','Northwest']
  for(const {deg,street,labels} of p.arms){
+   if(!labels.length)continue
    const relative=ZooSigns.relative(deg,fromMap?0:yaw)
    const section=element('div','','signGroup')
    const control=fromMap?section:element('button','','signFace',section)
@@ -599,9 +608,12 @@ function showSign(p,fromMap=false){
      chip.style.background=bg;chip.style.color=ZooSigns.light(bg)?'#162433':'white'
    }
  }
- const tip=UrbanJungle.signTip(p.id)
+ const tip=UrbanJungle.signTip(p.id??p.source)
  if(tip)element('p','Giraffe walk · '+tip,'routeTip')
  let note='Based on 2026 walking footage.'
+ if(p.source==='sweets')note='2024 footage. Only the street name was visible on the opposite arm.'
+ if(p.source==='plaza')note='2024 footage. The left arm is partly hidden. Zoo Exit and Skyfari are estimates.'
+ if(p.source==='welcome')note='Directions from 2024 and 2026 footage. Map redrawn for Earthskip.'
  if(p.source==='map')note='Directions reconstructed from the zoo map.'
  if(p.source==='sandwich')note='2026 footage. The partially hidden Outback label is inferred.'
  if(['archive','center','polar'].includes(p.source))note='Based on an older photograph. Signs may have changed.'
@@ -912,7 +924,7 @@ async function init(){
  walkNote.textContent='Giraffes · Yellow route · ~'+Math.round(length)+' m · '+Math.ceil(length/84)+' min at 1×'
  let shaded=groundShade();tex=new T.Texture(shaded);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;tex.anisotropy=4
  if(cpu){let c=document.createElement('canvas');c.width=3000;c.height=2700;let ctx=c.getContext('2d');ctx.drawImage(shaded,0,0);colors=new Uint32Array(ctx.getImageData(0,0,3000,2700).data.buffer)}
- pathways();exhibitDetails();makeFoliage();ZooSigns.build();if(window.ZooHands)ZooHands.build()
+ pathways();exhibitDetails();ZooPlaza.build();makeFoliage();ZooSigns.build();if(window.ZooHands)ZooHands.build()
  source.textContent='Vegetation and roof heights are estimates from 2014 San Diego County lidar and aerial imagery. Changes since acquisition, including new construction, may be missing.'
  for(let x=-480;x<520;x+=40)for(let z=-300;z<600;z+=40)tile(x,z)
  for(let a of data.trees)if(!clearOfTrees(a[0],a[1])&&!(a[0]>=169&&a[0]<=179&&a[1]>=230&&a[1]<=260)&&Math.hypot(a[0]-192.1,a[1]-371.1)>=4.5)tile(a[0],a[1]).objects.push(()=>grove(a))
@@ -935,7 +947,7 @@ async function init(){
  entryElev=Math.round(H(...data.stops[0][1]))
  data.stops.forEach(([name,[u,v],[x,z]],i)=>{
  let eM=Math.round(H(u,v)),diff=eM-entryElev
- let badge=i>=16?`${eM} m · 🚡 Tram`:diff===0?`${eM} m`:`${eM} m (${diff>0?'+':''}${diff} m)`
+ let badge=(i===16||i===17)?`${eM} m · 🚡 Tram`:diff===0?`${eM} m`:`${eM} m (${diff>0?'+':''}${diff} m)`
  let btn=document.createElement('button');btn.innerHTML=`${name}<span>${badge}</span>`;btn.onclick=()=>jump(i);list.append(btn)
  let kind=({})[i]
  if(kind!=null){

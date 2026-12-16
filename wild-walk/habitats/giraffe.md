@@ -175,6 +175,20 @@ Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hi
 - Estimates: its length beyond the frame, the height, slab sizes, tray height. The camera position is solved from two landmarks. The lidar eucalyptus at (77,83) falls inside the wall's footprint (lidar is ±1-2 m), so its guarded trunk rises from the wall top.
 - Note: this entry was committed separately because the last notes step had replaced the "Open discrepancies" heading instead of inserting above it. The heading is restored below.
 
+### 2026-12-16: layout check against sharper imagery: basin, poles and camera spots are in doubt
+No code change. This records evidence for the next rounds.
+- New sources:
+  - S16: Esri World Imagery, zoom 20 (~0.13 m/px), capture date unknown. Look only; nothing stored in the repo. Tiles were fetched with a generic client name and georeferenced with the world origin (32.7375 N, 117.151 W; X east, Z south).
+  - S17: Flickr 15313485134 (Roller Coaster Philosophy, CC BY, ~late 2014 by its ID). It shows the round rock-stepped basin a few metres in front of the barn's block wall, with a gazelle in the yard.
+- What S16 shows (world coords, ±1-2 m):
+  - The bare yard is an elongated strip from the barn (~34-47, 84-100) north-east to ~(85,60).
+  - Round ~2 m dark discs with thin pole-like lines, probably thatch-capped poles with their shadows, at ~(73,67-77) and ~(55,76). A disc near the barn's north-east corner at ~(46,85).
+  - A small pale curved rim at ~(48,82).
+  - A large dark rocky feature with a pale streak at ~(60-67,73-83), where the NAIP aerial showed the "teal" square.
+- Conflict: the basin is built at (64,78) from that NAIP square. S17 (2014) puts the basin a few metres from the barn wall. In S11 and S12 (Dec 2024), which look like the same camera spot (the faux-rock stump fills the right edge of both), the barn and sail sit just right of the frame, the near pole is ~13 m away at ~+21°, and the basin is ~13 m at ~-12°. That fits a basin near ~(45-48,82-86) better than (64,78). It's not settled: S17 is ten years older, and the S16 rim could be a rock.
+- Consequences if the basin moves: the S11 back-projection behind the rock wall (e93743c) and the second pole (72,80) were solved using the basin at (64,78). The camera would shift toward ~(36-40,80). The rock wall's fence hit stays at ~(70-80,82-88), but its distance and size change. The pole at (72,80) would move toward S16's ~(73,70-77).
+- Next: find a photo that shows the basin and barn together from a known spot (2020-2025), or a dated aerial, before moving the basin. Until then the layout stays and is marked uncertain.
+
 ## Open discrepancies (next)
 
 0. From S11 and S12 (Dec 2024):

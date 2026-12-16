@@ -254,6 +254,35 @@ function giraffeSkin(g,rows,axis,color){
  geo.setIndex(idx);geo.computeVertexNormals()
  add(g,geo,color,0,0,0,1,1,1)
 }
+// The Masai coat (wild-walk/habitats/giraffe.md): jagged, notched dark patches with wide cream gaps, smaller down the
+// legs and fading out below the knee. Shaded in body space (`shift` maps a leg limb's vertices back), so walking never
+// slides the patches. Only the gold coat is painted: hooves and other dark parts keep their colour.
+function giraffeCoat(mat,offset,shift){
+ mat.customProgramCacheKey=()=> 'giraffe'
+ mat.onBeforeCompile=s=>{
+   s.uniforms.coatSeed={value:offset};s.uniforms.coatShift={value:new T.Vector3(...shift)}
+   s.vertexShader='varying vec3 hideP; uniform vec3 coatShift;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhideP=position+coatShift;')
+   s.fragmentShader='varying vec3 hideP; uniform float coatSeed;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+     float legScale=mix(1.55,1.,smoothstep(1.25,2.05,hideP.y));
+     vec3 p=hideP*vec3(3.27,3.07,3.39)*legScale+coatSeed;
+     p+=.075*sin(p.zxy*3.)+.05*sin(p.yzx*9.7)+.03*sin(p.xzy*23.);
+     vec3 a=floor(p),b=fract(p);
+     float near1=9.,near2=9.,tone=0.;
+     for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){
+       vec3 cell=vec3(float(i),float(j),float(k)),key=a+cell;
+       vec3 rnd=fract(sin(vec3(dot(key,vec3(17.,7.,63.)),dot(key,vec3(13.,41.,29.)),dot(key,vec3(53.,83.,31.))))*1726.37);
+       vec3 delta=cell+.16+.68*rnd-b;
+       float q=dot(delta,delta);
+       if(q<near1){near2=near1;near1=q;tone=rnd.y;}
+       else near2=min(near2,q);
+     }
+     float edge=sqrt(near2)-sqrt(near1);
+     float v=smoothstep(.1,.19,edge)*smoothstep(.72,1.12,hideP.y);
+     vec3 chestnut=mix(vec3(.105,.036,.013),vec3(.31,.115,.032),tone);
+     if(diffuseColor.r>.55)diffuseColor.rgb=mix(vec3(.87,.69,.43),chestnut,v);
+   `)
+ }
+}
 function giraffeBody(g,offset,walk){
  const gold='#d7a46a',darkBrown='#493022',ivory='#ddc59b'
  giraffeSkin(g,[[-1.22,2.13,.04,.08],[-1.15,2.09,.26,.36],[-.95,2.05,.44,.57],[-.72,2.07,.51,.62],
@@ -278,30 +307,8 @@ function giraffeBody(g,offset,walk){
  g.userData.legs=legs
  bake(g)
  if(!cpu){
-   const mat=g.children.at(-1).material
-   mat.customProgramCacheKey=()=> 'giraffe'
-   mat.onBeforeCompile=s=>{
-     s.uniforms.coatSeed={value:offset}
-     s.vertexShader='varying vec3 hideP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhideP=position;')
-     s.fragmentShader='varying vec3 hideP; uniform float coatSeed;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-       vec3 p=hideP*vec3(3.27,3.07,3.39)+coatSeed;
-       p+=.075*sin(p.zxy*3.)+.05*sin(p.yzx*9.7)+.03*sin(p.xzy*23.);
-       vec3 a=floor(p),b=fract(p);
-       float near1=9.,near2=9.,tone=0.;
-       for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){
-         vec3 cell=vec3(float(i),float(j),float(k)),key=a+cell;
-         vec3 rnd=fract(sin(vec3(dot(key,vec3(17.,7.,63.)),dot(key,vec3(13.,41.,29.)),dot(key,vec3(53.,83.,31.))))*1726.37);
-         vec3 delta=cell+.16+.68*rnd-b;
-         float q=dot(delta,delta);
-         if(q<near1){near2=near1;near1=q;tone=rnd.y;}
-         else near2=min(near2,q);
-       }
-       float edge=sqrt(near2)-sqrt(near1);
-       float v=smoothstep(.1,.19,edge)*smoothstep(.12,.55,hideP.y);
-       vec3 chestnut=mix(vec3(.105,.036,.013),vec3(.31,.115,.032),tone);
-       diffuseColor.rgb=mix(vec3(.87,.69,.43),chestnut,v);
-     `)
-   }
+   giraffeCoat(g.children.at(-1).material,offset,[0,0,0])
+   for(const q of legs)giraffeCoat(q.children.at(-1).material,offset,[q.position.x,q.position.y,q.position.z])
  }
  for(let j=0;j<35;j++){
    const k=j/34,y=2.88+k*1.79,z=.287+k*.864-.058*S(k*pi*2)

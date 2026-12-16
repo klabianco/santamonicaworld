@@ -28,7 +28,7 @@ Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hi
 - Evidence: S4 (species), S1–S3 (look): jagged, notched, star- or leaf-shaped dark chocolate patches with wide, irregular cream gaps.
 - Change: three-frequency distortion for ragged outlines, a wider cream gap, darker patch tones, and patches start lower on the body.
 - Estimates, not measurements: patch size, gap width, colours (judged by eye against S1–S3).
-- Still open: the legs are separate meshes and stay plain. Masai spots run down to the hocks and knees (S1).
+- Still open: the legs are separate meshes and stay plain. Masai spots run down to the hocks and knees (S1). Fixed below.
 
 ### 2026-12-15: feeder pole
 - Before: an invented wooden post with an arm and a bundle of green leaf balls.
@@ -55,6 +55,13 @@ Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hi
 - Integration: one script tag in index.html, and one line in makeFoliage that removes patches. It runs after all patches are made, so the random sequence is unchanged.
 - Estimates, not measurements: wall ~1.0 m, mesh top ~3.0 m, posts every ~3 m, and colours. The fence follows the OSM yard outline, whose accuracy is unknown. The western lobe (x < 15) is left as it was, because no photo covers it.
 - Draw calls at the four visitor views: 142/168/177/126 (before: 143/151/163/127). They swing with where the giraffes stand.
+
+### 2026-12-15: leg spots
+- Before: the walking giraffes' legs are separate limb meshes, so the coat never reached them. Plain gold from shoulder to hoof.
+- Evidence: S1, S7 and S6: Masai patches continue down the upper legs, get smaller, and stop around the knees and hocks. The lower legs are pale buff.
+- Change: the coat shader is now one function, `giraffeCoat()` in visuals.js. Each leg limb gets it with an offset that maps its vertices back to body space, so the patches line up across the hip and shoulder seams. Patches are 1.55× denser below ~1.25 m, fade out from 1.12 m down to 0.72 m, and leave dark parts like the hooves alone.
+- Estimates: the fade heights and the density factor, judged by eye against S1, S6 and S7.
+- Draw calls are unchanged: same meshes, different shader. Measured at the visitor views; the numbers move with where the giraffes stand.
 
 ## Open discrepancies (next)
 1. S6 and S7 show more than one wire-basket feeder pole, and the 2022 baskets look uncapped. Only one feeder is built. Positions are unmeasured.

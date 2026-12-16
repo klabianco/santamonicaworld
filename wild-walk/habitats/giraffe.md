@@ -257,6 +257,11 @@ The rail, the planting strip and the visitor barrier are Codex's. This is what t
 - Giraffe-side fixtures are all 2.4 m or more inside the S16 barrier line (stems 2.4 m, stump 3.2 m, trough 3.7 m, basin ~4.7 m), so moving the barrier there needs no giraffe-side change.
 - S16's capture date is unknown, and the line may be the barrier's footing shadow rather than its face.
 
+## Handoff to Codex: the rail placard and the real "Hello" ID panels (evidence only; not changed here)
+- In the rail view the most visible mismatch is the brown "URBAN JUNGLE / Giraffe / Giraffa camelopardalis" placard (landmarks.js, at (49.5,72.35)). No dated photo shows it. The real signage at the yard is the green, slanted "Hello" ID panel row naming Mawe, Harriet, Saba, Nicky and Chifu (S11, S15, Dec 2024), on two posts at a low curb.
+- Where it stands (estimate): the S11 camera, solved by bearing against the built fixtures, is about (37,79.5) ±3 m, on the yard's north edge west of the bay. From there the rock structure's north end, the far pole, the basin, the near pole and the stump run left to right, as in S11. The panel row sits just in front of the camera, facing it, at about knee-to-waist height, angled up toward visitors.
+- Left as it is: the placard and rail are Codex's, and an earlier note says to ask before changing signage. The panels' size and the order of the giraffes on them are readable in S15. Their exact spot is the estimate above.
+
 ## Open discrepancies (next)
 
 0. From S11 and S12 (Dec 2024):
@@ -266,7 +271,7 @@ The rail, the planting strip and the visitor barrier are Codex's. This is what t
    - (Fixed) Browse branches lie on the ground (S11, S13).
    - (Fixed) A faux-rock stump stands by the trough, and the sculpted rock wall with trays is at the back fence (S11).
    - (Fixed) A red-brown shade sail hangs over the barn front.
-   - The "Hello" giraffe ID panels are real signage. The game's "URBAN JUNGLE Giraffe" placard is still unconfirmed, and signage may be Codex's area: ask before changing it.
+   - The "Hello" giraffe ID panels are real signage. The game's "URBAN JUNGLE Giraffe" placard is still unconfirmed, and signage may be Codex's area: ask before changing it. See 'Handoff to Codex: the rail placard' (2026-12-16) for the panels' estimated spot.
    - (Evidence logged: see 'Handoff to Codex: visitor-side barrier') The viewing spot in S11 has no tall mesh between visitors and yard, while S12 shows visitors behind mesh on a low wall at another side. Rail 18's 2.78 m mesh needs checking against a photo of each viewing stretch.
 1. (Fixed) Two feeder poles. The 2022 baskets look uncapped; the 2024 ones are thatch-capped, and 2024 is what's built.
 2. (Fixed) The sand mound, and giraffes walk over it (S13).

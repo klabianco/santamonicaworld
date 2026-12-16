@@ -20,7 +20,7 @@ Code: yard outline and behaviour in `life.js` (`GIRAFFE_YARD`, giraffe hooks), t
 | S10 | Thatched feeder pole beside a measuring pole | 2007-04-28 | https://www.flickr.com/photos/30841200@N00/493336751 | CC BY-NC, Mark & Kylie (look only) |
 | S11 | Yard from a viewing spot with "Hello" ID panels: round shallow water basin with a rock and standpipe, two thatch-capped feeder poles, a grey hay trough raised on a post, faux-rock wall and stumps, mesh fence on a low grey wall with visitors behind it | 2024-12-25 | https://www.flickr.com/photos/32916425@N04/54237121688 | CC BY, Roller Coaster Philosophy |
 | S12 | Feeder pole with thatch cap and wire basket, raised trough, faux-rock stump, barn wall with a red-brown shade sail | 2024-12-25 | https://www.flickr.com/photos/32916425@N04/54237121809 | CC BY, Roller Coaster Philosophy |
-| S13 | Yard and back fence with eucalyptus | 2024-12-25 | https://www.flickr.com/photos/32916425@N04/54236884786 | CC BY, Roller Coaster Philosophy |
+| S13 | Yard toward the south-east back fence: grey pipe top rail at ~3.3 m over wire mesh on a ~1 m ribbed grey wall, eucalyptus behind; a low sand mound in front; browse branches on the ground; an adult walking (neck ~55-60°) and a younger giraffe | 2024-12-25 | https://www.flickr.com/photos/32916425@N04/54236884786 | CC BY, Roller Coaster Philosophy |
 
 Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hills, open field). Don't use those.
 
@@ -83,6 +83,8 @@ Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hi
 0. From S11 and S12 (Dec 2024):
    - (Fixed) The hay trough is raised on a post.
    - (Fixed) There are two thatch-capped feeder poles.
+   - The back fence (S13): a single top rail at ~3.3 m, with no rails at 1 and 2 m as built in round 5.
+   - Browse branches lie on the ground (S11, S13).
    - (Partly fixed) A faux-rock stump stands by the trough. The sculpted rock wall with lamps (S11) is still unplaced.
    - (Fixed) A red-brown shade sail hangs over the barn front.
    - The "Hello" giraffe ID panels are real signage. The game's "URBAN JUNGLE Giraffe" placard is still unconfirmed, and signage may be Codex's area: ask before changing it.

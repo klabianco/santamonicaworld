@@ -128,3 +128,23 @@ function giraffeFauxStump(){
  bake(scene)
 }
 AREA_HOOKS.push([50,91,giraffeFauxStump])
+// A sand mound in front of the back fence (S13, Dec 2024; also S6, 2022): a low rounded heap of yard sand, about
+// knee-high on an adult giraffe (~0.6 m) and ~6 m across, with the fence and eucalyptus behind it. Placed 5 m in from
+// the middle of the long south-east fence run, which S13 faces. Estimates: its exact spot along that run, size and
+// shape. Giraffes walk around it rather than over it (S13 shows one stepping onto it; the roamer has no slopes).
+function giraffeSandMound(){
+ const x=63.8,z=86.2,R=3.1,h=.62
+ if(!insideBy(x,z,GIRAFFE_YARD,R))return
+ const geo=new T.CircleGeometry(1,28,0,Math.PI*2),p=geo.attributes.position
+ geo.rotateX(-Math.PI/2)
+ const ring=new T.BufferGeometry(),ps=[],idx=[],N=28,M=6
+ for(let j=0;j<=M;j++)for(let i=0;i<N;i++){
+   const r=j/M,a=i/N*Math.PI*2,k=1+.12*Math.sin(a*3+.4)+.06*Math.sin(a*5),X=x+Math.cos(a)*R*r*k*1.15,Z=z+Math.sin(a)*R*r*k*.9
+   ps.push(X,H(X,Z)+h*Math.pow(Math.cos(r*Math.PI/2),1.6)-.04,Z)
+ }
+ for(let j=0;j<M;j++)for(let i=0;i<N;i++){const a=j*N+i,b=j*N+(i+1)%N,c=a+N,d=b+N;idx.push(a,b,c,b,d,c)}
+ ring.setAttribute('position',new T.Float32BufferAttribute(ps,3));ring.setIndex(idx);ring.computeVertexNormals()
+ const m=new T.Mesh(ring,new T.MeshLambertMaterial({color:'#bb9a70'}));m.receiveShadow=true;scene.add(m)
+ YARD_SOLIDS.push([x,z,R*.85])
+}
+AREA_HOOKS.push([64,86,giraffeSandMound])

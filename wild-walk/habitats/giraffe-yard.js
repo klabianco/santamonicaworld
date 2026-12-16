@@ -1,0 +1,45 @@
+// Urban Jungle giraffe yard: the back fence. Dated photos (wild-walk/habitats/giraffe.md: S1, S6, S7, S9; 2009-2022)
+// show the yard closed at the back by galvanised pipe-framed welded-mesh panels standing on a grey board wall.
+// Built along GIRAFFE_YARD's back edges (life.js), not along the visitor side, which is rail 18 (landmarks.js).
+// The western lobe (x < 15) has no photo and is left open. Estimates, not measurements: wall ~1.0 m, mesh to ~3.0 m,
+// posts every ~3 m, mesh pitch ~10 cm (judged against the giraffes in S1 and S9).
+// Yard floors that photos show bare: no understory bush at the foot of the (lidar) trees standing in them.
+// The giraffe yard is bare sand and packed dirt in every dated photo, 2007-2022 (S1, S6-S10).
+function bareYardFloor(x,z){return x>14&&inside(x,z,GIRAFFE_YARD)}
+function giraffeBackFence(){
+ const P=GIRAFFE_YARD,start=P.findIndex(([x,z])=>x===14.8&&z===103.1),end=P.findIndex(([x,z])=>x===80.6&&z===57)
+ if(start<0||end<start)return
+ const pipe='#a9aeab',board='#8e8f8a',wall=1,top=3,ps=[],uv=[],idx=[]
+ let span=0
+ for(let i=start;i<end;i++){
+   const [x,z]=P[i],[u,v]=P[i+1],n=Math.max(1,Math.round(Math.hypot(u-x,v-z)/3))
+   for(let k=0;k<n;k++){
+     const X=x+(u-x)*k/n,Z=z+(v-z)*k/n,U=x+(u-x)*(k+1)/n,W=z+(v-z)*(k+1)/n,Y=H(X,Z),D=H(U,W),len=Math.hypot(U-X,W-Z)
+     const mx=(X+U)/2,mz=(Z+W)/2,my=(Y+D)/2,a=Math.atan2(U-X,W-Z)
+     Q(scene,board,mx,my+wall/2-.15,mz,.12,wall+.3,len).rotation.y=a
+     L(scene,pipe,[X,Y,Z],[X,Y+top+.05,Z],.04)
+     for(const h of [wall,(wall+top)/2,top])L(scene,pipe,[X,Y+h,Z],[U,D+h,W],.025)
+     const a0=ps.length/3
+     ps.push(X,Y+wall,Z,U,D+wall,W,U,D+top,W,X,Y+top,Z)
+     uv.push(span*10,0,(span+len)*10,0,(span+len)*10,(top-wall)*10,span*10,(top-wall)*10)
+     idx.push(a0,a0+1,a0+2,a0,a0+2,a0+3)
+     span+=len
+   }
+ }
+ { const [x,z]=P[end];L(scene,pipe,[x,H(x,z),z],[x,H(x,z)+top+.05,z],.04) }
+ bake(scene)
+ if(cpu)return
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(ps,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx)
+ const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
+   vertexShader:'varying vec2 meshUV;void main(){meshUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:`varying vec2 meshUV;
+    void main(){
+      vec2 width=max(fwidth(meshUV),vec2(.0001));
+      vec2 wire=1.-smoothstep(vec2(.0),width*.83,abs(fract(meshUV-.5)-.5));
+      float coverage=max(wire.x,wire.y)*clamp(.04/max(width.x,width.y),.0,.8);
+      gl_FragColor=vec4(.62,.64,.62,coverage);
+    }`})
+ scene.add(new T.Mesh(geo,mat))
+}
+AREA_HOOKS.push([50,85,giraffeBackFence])

@@ -72,6 +72,7 @@ function makeFoliage(){
  for(let [x,z,h] of [[153,230,10.6],[148,227,9.5],[117,262,10],[93,263,9.4],[99,259,12.7],[109,258,11.6]]){
  let y=H(x,z);L(scene,'#745e48',[x,y-.4,z],[x+.5,y+h-1,z],1,new T.CylinderGeometry(.15,.29,1,9))
  patches.push([x+.5,y+h-.5,z,6,5,4+Math.floor(R()*2)])}
+ if(typeof bareYardFloor==='function')for(let i=patches.length;i--;){const q=patches[i];if(q[1]-H(q[0],q[2])<2.5&&bareYardFloor(q[0],q[2]))patches.splice(i,1)}
  bake(scene)
  if(!cpu){
  let plane=new T.PlaneGeometry(1,1),dummy=new T.Object3D()

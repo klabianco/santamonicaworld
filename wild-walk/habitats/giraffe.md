@@ -48,6 +48,14 @@ Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hi
 - Evidence: S1 and S6–S10 span 2007–2022 and show bare sandy or packed dirt in the yard. None shows a boulder.
 - Change: removed them. They were the last draw of that random sequence, so nothing else moved.
 
+### 2026-12-15: bare yard floor and the back fence
+- Before: the back third of the yard was a band of shrubs and agaves, the understory that makeFoliage, the gardens and the lidar trees add everywhere. No fence closed the yard's back edge.
+- Evidence: S1, S7 and S9 show bare dirt up to the back fence: galvanised pipe-framed welded mesh on a grey board wall, with eucalyptus and palms beyond it. S6 shows the same fence line.
+- Change: new file `habitats/giraffe-yard.js`. `bareYardFloor()` removes ground-level foliage patches (less than 2.5 m up) inside the yard east of x = 14. The lidar tree trunks and canopies stay, because those are measured. `giraffeBackFence()` builds the fence along GIRAFFE_YARD's back edges, from (14.8,103.1) round to (80.6,57).
+- Integration: one script tag in index.html, and one line in makeFoliage that removes patches. It runs after all patches are made, so the random sequence is unchanged.
+- Estimates, not measurements: wall ~1.0 m, mesh top ~3.0 m, posts every ~3 m, and colours. The fence follows the OSM yard outline, whose accuracy is unknown. The western lobe (x < 15) is left as it was, because no photo covers it.
+- Draw calls at the four visitor views: 142/168/177/126 (before: 143/151/163/127). They swing with where the giraffes stand.
+
 ## Open discrepancies (next)
 1. S6 and S7 show more than one wire-basket feeder pole, and the 2022 baskets look uncapped. Only one feeder is built. Positions are unmeasured.
 2. S6 (2022) shows a raised sand mound in the yard. Location unknown.

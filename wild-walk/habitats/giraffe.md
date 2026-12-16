@@ -83,7 +83,7 @@ Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hi
 0. From S11 and S12 (Dec 2024):
    - (Fixed) The hay trough is raised on a post.
    - (Fixed) There are two thatch-capped feeder poles.
-   - The back fence (S13): a single top rail at ~3.3 m, with no rails at 1 and 2 m as built in round 5.
+   - (Fixed) The back fence has a single top rail (S13).
    - Browse branches lie on the ground (S11, S13).
    - (Partly fixed) A faux-rock stump stands by the trough. The sculpted rock wall with lamps (S11) is still unplaced.
    - (Fixed) A red-brown shade sail hangs over the barn front.

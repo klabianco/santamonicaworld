@@ -184,15 +184,35 @@ AREA_HOOKS.push([58,84,giraffeBrowse])
 // S14; overcast trunk pixels ~(183,169,160) lit, ~(120-140) shaded). The shared tree builder (grove, walk.js) gives
 // every tree the same brown trunk, so this sleeves the yard's tall lidar trees (> 20 m) in eucalyptus bark, matching
 // grove's trunk size. Estimates: which trees are eucalyptus (the tall ones; a few palms and others are left as they
-// are), the colour. Not modelled: the wrapped guard on one trunk's lower few metres in S13.
+// are), the colour.
+// The tall eucalyptus just outside the back fence are pale too, and S13 shows one wearing a guard: a pale tan sleeve
+// in two stacked sections from just above the fence top to ~5.7 m (scaled from the 3.2 m fence top in the same frame;
+// sleeve ~0.7 m across), where giraffes reach over to strip bark. Trees within 3 m outside the back fence get bark
+// and the guard. Estimates: which trees are guarded (one is seen; the rest follow the same reach rule), the sizes.
+// Inside the yard, no guard is seen in the photos, so none is modelled there.
 // One hook per 40 m world tile, each sleeving only its own tile's trees so a sleeve loads and unloads with its trunk.
 function giraffeEucalyptus(hx,hz){
  const k=(x,z)=>Math.floor((x+480)/40)+','+Math.floor((z+300)/40)
  for(const [x,z,h] of data.trees){
-   if(h<=20||!bareYardFloor(x,z)||k(x,z)!==k(hx,hz))continue
+   if(h<=20||k(x,z)!==k(hx,hz))continue
+   const inYard=bareYardFloor(x,z),reach=!inYard&&x>14&&giraffeFenceDist(x,z)<3
+   if(!inYard&&!reach)continue
    const y=H(x,z),w=Math.min(.39,h*.018)*1.06,top=h*.78
    add(scene,new T.CylinderGeometry(w*.45,w,top+.42,7,1,true),'#c4b6aa',x,y+top*.5-.21,z,1,1,1)
+   if(reach)for(const [a,b,c] of [[2.8,4.15,'#bba789'],[4.22,5.7,'#bba789']]){
+     const r=w*(1-.55*(a+b)/2/(top+.42))+.1
+     add(scene,new T.CylinderGeometry(r,r,b-a,9,1,true),c,x,y+(a+b)/2,z,1,1,1)
+   }
  }
  bake(scene)
 }
-for(const [x,z] of [[86,72],[60,90],[25,97],[19,105]])AREA_HOOKS.push([x,z,()=>giraffeEucalyptus(x,z)])
+function giraffeFenceDist(x,z){
+ const P=GIRAFFE_YARD,i0=P.findIndex(([a,b])=>a===14.8&&b===103.1),i1=P.findIndex(([a,b])=>a===80.6&&b===57)
+ let m=1e9
+ for(let i=i0;i<i1;i++){
+   const [a,b]=P[i],[c,e]=P[i+1],dx=c-a,dz=e-b,t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
+   m=Math.min(m,Math.hypot(a+t*dx-x,b+t*dz-z))
+ }
+ return m
+}
+for(const [x,z] of [[86,72],[60,90],[25,97],[19,105],[56,100]])AREA_HOOKS.push([x,z,()=>giraffeEucalyptus(x,z)])

@@ -211,6 +211,13 @@ No code change. This records evidence for the next rounds.
 - Sail: S16's dark band over the barn front spans ~1.1-4.6 m out from the OSM wall once shifted. The built sail reaches 0.15-4.75 m, so no change.
 - Estimates: the offset is fitted by eye to ±~1 m. Absolute positions follow OSM's barn. Whether OSM or S16 is right in absolute terms isn't known; what matters here is the distance to the barn.
 
+### 2026-12-16: the rock structure is a curved wall around a roofed shelter
+- Before: a straight 8 m slab wall.
+- Evidence: S19 (2016) shows a curving wall of big tan slabs, ~2.8 m tall, with a low grey hip roof peeking over it and a gazelle resting at its foot. S18 (2019) shows it curving around from the left, with the roof inside. S16's rocky footprint is ~7 x 10 m.
+- Change: `giraffeRockWall()` builds an ellipse of slabs (3.5 x 5 m radii around (62,81)), two courses, open to the east (back-fence) side. A grey hip roof sits inside on the highest ground under the wall, its ridge ~1 m over the wall top. The two trays are on the west face. Solids go along the wall and inside it.
+- Check: from the basin side, the roof peaks above the curved slabs, as in S19. Draw calls: rail 152, bay 167, west 191, east 135. The route check passed after a server-reset rerun.
+- Estimates: the east side (no photo shows it), the plan size, the roof size and pitch. The shelter's walls are hidden and not built.
+
 ## Open discrepancies (next)
 
 0. From S11 and S12 (Dec 2024):

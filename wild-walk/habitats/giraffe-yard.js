@@ -219,15 +219,15 @@ function giraffeFenceDist(x,z){
  return m
 }
 for(const [x,z] of [[86,72],[60,90],[25,97],[19,105],[56,100]])AREA_HOOKS.push([x,z,()=>giraffeEucalyptus(x,z)])
-// Faux-rock structure in the yard (S11, Dec 2024; S18, 2019): big sculpted tan slabs in two courses, ~3 m tall, with
-// two grey metal trays fixed high on its face. S18 shows it standing inside the yard, east of the basin, in front of
-// the back fence; S16 (sharp satellite) shows a dark rocky footprint at ~(60-67,73-83) with a pale ridge. Built as a
-// straight 8 m slab wall along that footprint's west side, facing the basin and visitors. Estimates: the plan shape
-// (S18 shows it curving, with a roof behind; only its west face is built), height, slab sizes, trays (~2.4 m). Colour
+// Faux-rock structure in the yard (S11, Dec 2024; S18, 2019; S19, 2016): a curving wall of big sculpted tan slabs in
+// two courses, ~2.8 m tall, around a small shelter whose grey hip roof peeks over it. Two grey metal trays are fixed
+// high on its west face. It stands inside the yard east of the basin, in front of the back fence. S16 shows its
+// rocky footprint at ~(58.5-65.5,76-86) in the OSM frame. Built as an ellipse (3.5 x 5 m radii) open to the east.
+// Estimates: the plan (the east side isn't seen in any photo), height, slab sizes, roof size, trays (~2.4 m). Colour
 // from S11 pixels ~(164,137,118) lit and ~(118,92,77) shaded.
 function giraffeRockWall(){
- const A=[60.5,85.2],ux=.15,uz=-.989,nx=-.989,nz=-.15,rot=Math.atan2(-uz,ux)
- if(!inside(A[0]+nx*2,A[1]+nz*2,GIRAFFE_YARD))return
+ const cx=62,cz=81,rx=3.5,rz=5
+ if(!inside(cx-rx-2,cz,GIRAFFE_YARD))return
  let seed=5113;const rnd=()=>(seed=seed*16807%2147483647)/2147483647
  // Each slab is a box with rounded edges and a lumpy face, so the courses read as sculpted rock, not panels.
  const slab=(l,h,d)=>{
@@ -240,19 +240,28 @@ function giraffeRockWall(){
      p.setZ(i,z*(1-.1*Math.pow(ax,8)-.08*Math.pow(ay,8))+(z>0?n:0))
    }
    g.computeVertexNormals();return g}
- const course=(lens,off,y0,hh,dd)=>{let s=0
-   for(const l of lens){
-     const c=s+l/2,o=off+(rnd()-.5)*.25,x=A[0]+ux*c+nx*o,z=A[1]+uz*c+nz*o,h=hh+(rnd()-.5)*.3,d=dd+(rnd()-.5)*.2
-     const m=B(scene,'#a68c70',x,H(x,z)+y0+h/2,z,1,1,1,slab(l-.04,h,d));m.rotation.y=rot+Math.PI+(rnd()-.5)*.16;m.rotation.z=(rnd()-.5)*.05
-     s+=l
+ // The wall's plan: an ellipse around (cx,cz), open on the east (back-fence) side, from 50 to 310 degrees.
+ const pt=a=>[cx+Math.cos(a)*rx,cz+Math.sin(a)*rz],a0=50*Math.PI/180,a1=310*Math.PI/180,arc=[[a0,0]]
+ for(let k=1;k<=260;k++){const a=a0+(a1-a0)*k/260,[x,z]=pt(a),[px,pz]=pt(arc.at(-1)[0]);arc.push([a,arc.at(-1)[1]+Math.hypot(x-px,z-pz)])}
+ const at=s=>{const k=arc.findIndex(q=>q[1]>=s),a=arc[Math.max(0,k)][0],[x,z]=pt(a),tx=-Math.sin(a)*rx,tz=Math.cos(a)*rz,l=Math.hypot(tx,tz);return [x,z,tz/l,-tx/l]}
+ const total=arc.at(-1)[1]
+ const course=(seg,y0,hh,dd,start)=>{
+   for(let s=start;s<total-.3;s+=seg){
+     const l=Math.min(seg,total-s),[x,z,nx,nz]=at(s+l/2),h=hh+(rnd()-.5)*.3,d=dd+(rnd()-.5)*.2
+     const m=B(scene,'#a68c70',x+nx*(rnd()-.5)*.2,H(x,z)+y0+h/2,z+nz*(rnd()-.5)*.2,1,1,1,slab(l-.04,h,d))
+     m.rotation.y=Math.atan2(nx,nz)+(rnd()-.5)*.14;m.rotation.z=(rnd()-.5)*.05
    }}
- course([1.9,2.2,1.8,2.2],.8,-.1,1.15,1.45)
- course([1.7,2.1,1.9,2.4],.85,1.0,1.95,1.25)
- for(const s of [.8,4.8]){
-   const x=A[0]+ux*s+nx*1.62,z=A[1]+uz*s+nz*1.62
-   B(scene,'#8d8f8c',x,H(x,z)+2.4,z,.75,.12,.42,box).rotation.y=rot
+ course(2,-.1,1.15,1.4,0)
+ course(2.1,1.0,1.75,1.2,.9)
+ // The roof of the shelter inside: a low grey hip roof whose peak shows ~0.6 m above the wall (S19, S18).
+ const gy=Math.max(...arc.filter((q,k)=>k%20===0).map(([a])=>H(...pt(a))))
+ B(scene,'#7e807c',cx+.6,gy+2.5+.65,cz,2.6*1.41,1.3,3.8*1.41,new T.CylinderGeometry(0,1,1,4,1).rotateY(Math.PI/4))
+ for(const s of [total*.42,total*.58]){
+   const [x,z,nx,nz]=at(s)
+   B(scene,'#8d8f8c',x+nx*.85,H(x,z)+2.35,z+nz*.85,.75,.12,.42,box).rotation.y=Math.atan2(nx,nz)
  }
- for(let s=.6;s<8.1;s+=1.5)YARD_SOLIDS.push([A[0]+ux*s+nx*.9,A[1]+uz*s+nz*.9,1.05])
+ for(let s=.5;s<total;s+=1.6){const [x,z]=at(s);YARD_SOLIDS.push([x,z,1.05])}
+ YARD_SOLIDS.push([cx,cz,Math.min(rx,rz)])
  bake(scene)
 }
-AREA_HOOKS.push([60.5,81,giraffeRockWall])
+AREA_HOOKS.push([62,81,giraffeRockWall])

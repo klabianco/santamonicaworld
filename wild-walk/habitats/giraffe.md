@@ -32,8 +32,14 @@ Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hi
 - Estimates, scaled by eye from the giraffes in S1 (pixel ratios along the pole): basket 4.05–4.7 m; cap underside ~5.4 m and top ~6.4 m; cap ~2.8 m across; trough ~1.45 × 0.6 × 0.55 m. The feeder's position in the yard is a guess, and the photo is from 2014: it may have changed since.
 - Same views before and after: rail bay eye view and a close render. Draw calls 153 → 153.
 
+### 2026-12-15: removed two unsupported hay racks
+- Before: `exhibitDetails()` in visuals.js placed two wooden posts with green-filled baskets at (55,89) and (44,91). The one at (44,91) stood about 1 m from the photographed feeder.
+- Evidence: no photo (S1–S3) shows wooden hay racks. S1 shows the thatched steel feeder.
+- Change: removed both. Draw calls at the rail bay went from 153 to 148.
+- Uncertain: the real yard may have more than one feeder. If a dated photo shows another, add it as the S1 type at the right spot.
+
 ## Open discrepancies (next)
-1. Two wooden posts topped with green planter baskets stand in the yard by the keeper wall. No photo shows them. Find their source, then confirm or remove them.
+1. `exhibitDetails()` scatters 26 boulders, 1–3 m each, on an 18 × 15 m ellipse around (48,86) inside the yard. S1 shows bare packed dirt with no boulders. Check more photos before removing them.
 2. Leg spotting (see above).
 3. The "Giraffe" placard at the rail bay: no photo yet confirms it.
 4. The western lobe of `GIRAFFE_YARD` (x < 15) reads as dense tree canopy in the aerial. Need a photo or the official map to confirm it's giraffe yard.

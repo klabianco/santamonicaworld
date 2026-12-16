@@ -234,12 +234,7 @@ function exhibitDetails(){
  let a=rand()*pi,X=48+18*C(a),Z=86+15*S(a)
  if(nearest(X,Z).d>3)stone(X,Z,1+rand()*2,1.5+rand()*1.3)
  }
- for(let [X,Z] of [[55,89],[44,91]]){
- let Y=H(X,Z);L(scene,'#856346',[X,Y,Z],[X,Y+4.2,Z],.125)
- for(let y of [3.18,3.64]) B(scene,'#5f5540',X,Y+y,Z,.77,.065,.77,rod)
- for(let j=0;j<12;j++)L(scene,'#766342',[X+.74*C(j*.524),Y+3.16,Z+.74*S(j*.524)],[X+.74*C(j*.524),Y+3.66,Z+.74*S(j*.524)],.018)
- B(scene,'#81903d',X,Y+3.52,Z,.73,.44,.74,round)
- }
+ // (The giraffe yard's feeder is browseFeeder() in life.js, built from a dated photo: wild-walk/habitats/giraffe.md.)
  bake(scene)
 }
 // Section rings for the chest, neck, muzzle and articulated leg profiles.

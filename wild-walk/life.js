@@ -99,22 +99,30 @@ function legsOf(g,c,hip,len,w,feet,hoof){return feet.map(([x,z])=>limb(g,x,hip,z
 function camelActor(x,z,a){
  const c='#b88f5f',g=group(scene,x,H(x,z),z,a)
  B(g,c,0,1.45,0,.42,.42,.95,round);B(g,c,0,1.95,0,.3,.35,.42,round);L(g,c,[0,1.5,-.92],[0,.9,-1.05],.04)
- g.userData.head=limb(g,0,1.6,.8,p=>{L(p,c,[0,0,0],[0,.5,.35],.13);B(p,c,0,.55,.55,.13,.15,.32,round);B(p,'#6e5033',0,.52,.82,.1,.1,.07,round);for(const s of [-1,1])B(p,c,s*.09,.67,.4,.035,.06,.035,round)})
+ g.userData.head=limb(g,0,1.6,.8,p=>{L(p,c,[0,0,0],[0,.5,.35],.13);B(p,c,0,.55,.55,.13,.15,.32,round);B(p,'#6e5033',0,.52,.82,.1,.1,.07,round);for(const s of [-1,1])B(p,c,s*.09,.67,.4,.035,.06,.035,round)
+   g.userData.jaw=limb(p,0,.44,.42,j=>B(j,'#a8814f',0,-.03,.2,.085,.05,.24,round))})
  g.userData.legs=legsOf(g,c,1.3,1.3,.08,[[-.25,.6],[.25,.6],[-.25,-.6],[.25,-.6]],'#8a6a48')
  return g
 }
 // Camels pace (both legs on one side swing together) and now and then kneel down to rest the way camels "kush": front
 // knees fold first so the body tips forward, then the hind legs fold and it settles flat with legs tucked under, head
 // up, chewing. It gets up hind end first, then the front. Guesses: how often and how long they lie down.
+// Chewing the cud (SDZWA fact sheet "Camels", Behavior & Ecology, updated 2026-09-22: "Browse or graze 6-8 hours and chew
+// cud another 6-8 hours each day"). Lying or standing about (not grazing or walking), a camel works its cud: the lower
+// jaw swings round and side to side about once a second, and every half minute or so it pauses, swallows and starts a
+// fresh bolus. Estimates: the sideways grinding stroke (how camelids chew, not stated in the fact sheet), the rate, the
+// pauses, that they chew whenever they rest or stand about.
 function camelKush(at,g){if(Math.random()<.3){g.userData.kush=45+Math.random()*60;return g.userData.kush}return 0}
 function camelLife(g,t,dt,mode){const u=g.userData,legs=u.legs,h=u.head;u.kk=u.kk||0
+ {const j=u.jaw,on=mode!=='walk'&&(mode!=='graze'||u.kush>0);u.cb=(u.cb??Math.random()*30)-dt;if(u.cb<-2.5)u.cb=25+Math.random()*15
+   const ch=on&&u.cb>0;u.chew=ch?1:0;if(j){if(ch){u.cp=(u.cp||0)+dt*6.6;j.rotation.y=.14*Math.sin(u.cp);j.rotation.x=.07*(1+Math.cos(u.cp))}else{j.rotation.y*=.85;j.rotation.x*=.85}}}
  if(mode==='walk'){u.kush=0;u.kk=0;g.rotation.x=0;return}
  if(u.kush>0)u.kush-=dt;const want=u.kush>3.5?1:0
  if(!u.kush&&!u.kk)return
  u.kk+=Math.sign(want-u.kk)*Math.min(Math.abs(want-u.kk),dt/3);const k=u.kk,fr=Math.min(1,k*2),bk=Math.max(0,k*2-1)
  g.rotation.x=.3*(fr-bk);g.position.y=H(g.position.x,g.position.z)-1.15*(fr+bk)/2
  legs.forEach((l,i)=>l.rotation.x=i<2?1.6*fr:-1.6*bk)
- if(k>.5){h.rotation.x=-.15*k+.04*Math.sin(t*3)}
+ if(k>.5){h.rotation.x=-.15*k}
  if(u.kush<=0&&u.kk<=0){u.kush=0;u.kk=0;g.rotation.x=0}}
 function ibexActor(x,z,a,male){
  const c='#a88a62',g=group(scene,x,H(x,z),z,a)

@@ -1996,6 +1996,38 @@ function makeHummers(){for(let k=0;k<4;k++){const a=actor(()=>hummerModel(k%2===
        else if(hover<=0){from=[p.x,p.y,p.z];const sideHop=Math.random()<.5;to=(sideHop?pickSpot(c,p.x,p.z):pickSpot(c))||to;spd=sideHop?2:6+Math.random()*4;f=0}}
      const fl=Math.sin(t*260)>0?1.1:-.6;u.wings[0].rotation.z=fl;u.wings[1].rotation.z=-fl}})
    a.always=true;a.far=40}}
+// A wild black phoebe at Flamingo Lagoon. San Diego County Bird Atlas (Unitt 2004): "a common year-round resident" of
+// urban parks and ponds, "almost uniformly distributed over San Diego County's coastal slope". Audubon field guide: "perched
+// low over the water", upright posture, "often dips tail down and then up while perched", "forages by watching from a
+// perch and darting out to catch insects, often just above water", sometimes from the water's surface. Here it perches on
+// the lagoon's edge rail by the south path (top found by a ray down at the rail line), dips its tail, turns its head in
+// quick jerks, and every several seconds darts out over the water, snaps at an insect in a quick turn and flies back to
+// the rail. Estimates: one bird, how often it sallies (every 4-14 s), how far (2-5 m), shown 1.3x so it can be seen.
+const PHOEBE_RAIL=[[91.04,270.4],[91.4,271.6],[92.36,273.88],[94.52,274.24],[97.4,274.72],[99.68,275.08],[101.72,275.56],[104.36,275.92],[106.16,275.56],[107.84,274.84],[109.16,274.36]]
+function phoebeModel(){const g=group(scene),k='#2b2b2e',b=limb(g,0,0,0,q=>{q.scale.setScalar(1.3)
+   B(q,k,0,.035,0,.026,.044,.05,round);B(q,'#ecebe6',0,.022,.017,.021,.026,.03,round);B(q,k,0,.075,.014,.027,.029,.031,round);L(q,'#141414',[0,.074,.03],[0,.071,.048],.006)})
+ g.userData.b=b;g.userData.tail=limb(b,0,.012*1.3,-.03*1.3,l=>Q(l,'#232326',0,-.03,-.025,.026,.006,.06))
+ g.userData.wings=[-1,1].map(sx=>limb(b,sx*.03,.05,0,l=>Q(l,'#3a3a3e',sx*.035,0,-.01,.07,.004,.035)))
+ g.userData.head=b;return g}
+function phoebes(){let ws=null;const rc=new T.Raycaster()
+ const perch=()=>{if(!ws){const acts=new Set([...ACTORS].map(q=>q.g));ws=scene.children.filter(o=>{if(acts.has(o))return false;const q=new T.Box3().setFromObject(o);return q.max.x>88&&q.min.x<112&&q.max.z>268&&q.min.z<279})}
+   for(let i=0;i<12;i++){const j=Math.random()*(PHOEBE_RAIL.length-1)|0,f=Math.random(),A=PHOEBE_RAIL[j],C=PHOEBE_RAIL[j+1],x=A[0]+(C[0]-A[0])*f,z=A[1]+(C[1]-A[1])*f,base=Math.max(H(x,z),data.water[4][1])
+     for(const dz of [0,-.06,.06,-.12,.12]){rc.set(new T.Vector3(x,base+2.5,z+dz),new T.Vector3(0,-1,0));const h=rc.intersectObjects(ws,true)[0];if(h&&h.point.y-base>.85&&h.point.y-base<1.2){const q=[x,h.point.y,z+dz];q.face=Math.atan2(104-x,268-z);return q}}}return null}
+ actor(phoebeModel,g=>{let at=null,from=null,to=null,f=1,sit=2,snap=0,back=null,dip=0,look=0,lookT=0
+   return (a,t,dt)=>{const p=g.position,u=g.userData,c=lifeCam.position
+     if(!at){at=perch();if(!at)return;p.set(...at);return}
+     const flap=()=>{const w=Math.sin(t*90)>0?1:-.5;u.wings[0].rotation.z=w;u.wings[1].rotation.z=-w}
+     if(f<1){const d=Math.hypot(to[0]-from[0],to[1]-from[1],to[2]-from[2])||1;f=Math.min(1,f+dt*5/d);const e=f*f*(3-2*f)
+       p.set(from[0]+(to[0]-from[0])*e,from[1]+(to[1]-from[1])*e+.25*Math.sin(f*Math.PI),from[2]+(to[2]-from[2])*e);g.rotation.y=Math.atan2(to[0]-from[0],to[2]-from[2]);u.b.rotation.x=.3;u.tail.rotation.x=0;flap()
+       if(f>=1){if(back){snap=.45;from=to;to=back;back=null}else{at=to;sit=4+Math.random()*10}}return}
+     if(snap>0){snap-=dt;g.rotation.y+=dt*9;u.b.rotation.x=-.4;flap();if(snap<=0)f=0;return}
+     u.b.rotation.x=-.45;u.wings[0].rotation.z=1.45;u.wings[1].rotation.z=-1.45
+     dip=(dip+dt/2.2)%1;u.tail.rotation.x=dip<.25?-.6*Math.sin(dip/.25*Math.PI):0
+     lookT-=dt;if(lookT<=0){look=(Math.random()-.5)*2.2;lookT=.5+Math.random()*1.5}g.rotation.y+=wrapA(at.face+look-g.rotation.y)*Math.min(1,dt*20)
+     sit-=dt;if(sit<=0){const lvl=data.water[4][1];for(let i=0;i<10;i++){const an=at.face+(Math.random()-.5)*1.6,r=2+Math.random()*3,x=at[0]+Math.sin(an)*r,z=at[2]+Math.cos(an)*r
+         if(insideBy(x,z,FLAMINGO_LAGOON,.8)){from=[p.x,p.y,p.z];to=[x,lvl+.2+Math.random()*1.2,z];back=Math.random()<.6?at:(perch()||at);f=0;break}}if(f>=1)sit=2}}}).always=true
+}
+AREA_HOOKS.push([100,274,phoebes])
 // Wild mallards: a few ducks paddle about the zoo's ponds and Flamingo Lagoon as wild mallards do in San Diego. They
 // paddle slowly (about 0.4 m/s), turn their heads, dabble tail-up with the head under to feed, preen, and now and then
 // one rises up in the water to flap its wings and settles again. Drakes have the green head. Guesses: which ponds, how

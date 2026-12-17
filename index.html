@@ -9604,7 +9604,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   deferSM2((M, cg) => { M.buildFire1(cg, P3); M.buildHistMuseum(cg, P3); M.buildPostOffice(cg, P3); M.buildRapp(cg, P3); M.buildCharmont(cg, P3); M.buildWil301(cg, P3); M.buildSovereign(cg, P3); M.buildColoradoCourt(cg, P3); M.buildHuntley(cg, P3); M.buildBarnum(cg, P3); M.buildWilGlass(cg, P3); M.buildAnimalShelter(cg, P3); });
   deferSM2((M, cg) => { M.buildGold(cg, P3); M.buildNBeach(cg, P3); M.buildShores(cg, P3); });
   deferSM2((M, cg) => { M.buildWindward(cg, P3); M.buildKinneyCircle(cg, P3); M.buildAbbotHabit(cg, P3); M.buildVeniceLib(cg, P3); M.buildVeraDavis(cg, P3); M.buildMishkon(cg, P3); }, 8, VENICE_TASKS);
-  deferSM2((M, cg, atC, instC) => { buildSkatepark(cg, P3); M.buildMBV(cg, P3); M.buildVPlay(cg, P3); M.buildBino(cg, P3); M.buildOFW505(cg, P3); M.buildVSuites(cg, P3); M.buildCadillac(cg, P3); M.buildOFWBeach(cg, P3); M.buildVBSuites(cg, P3); M.buildGoodSee(cg, P3); M.buildCharly(cg, P3); M.buildBigDaddy(cg, P3); M.buildVenV(cg, P3); M.buildBreeze(cg, P3); M.buildMuckHouse(cg, P3); M.buildMainTrees(instC); M.buildWindwardArt(cg, P3); M.buildOFWVendors(cg, P3); M.buildClown(cg, P3); M.buildVHM(cg, P3); M.buildChagall(cg, P3); }, 8, VENICE_TASKS);
+  deferSM2((M, cg, atC, instC) => { buildSkatepark(cg, P3); M.buildMBV(cg, P3); M.buildVPlay(cg, P3); M.buildBino(cg, P3); M.buildOFW505(cg, P3); M.buildVSuites(cg, P3); M.buildCadillac(cg, P3); M.buildOFWBeach(cg, P3); M.buildVBSuites(cg, P3); M.buildGoodSee(cg, P3); M.buildCharly(cg, P3); M.buildBigDaddy(cg, P3); M.buildVenV(cg, P3); M.buildBreeze(cg, P3); M.buildMuckHouse(cg, P3); M.buildMainTrees(instC); buildAbbotPalms(instC); M.buildWindwardArt(cg, P3); M.buildOFWVendors(cg, P3); M.buildClown(cg, P3); M.buildVHM(cg, P3); M.buildChagall(cg, P3); }, 8, VENICE_TASKS);
   deferSM2((M, cg) => { M.buildEdgemar(cg, P3); M.buildOPLib(cg, P3); M.buildMerle(cg, P3); M.buildHeritage(cg, P3); M.buildHoratio(cg, P3); M.buildXfer(cg, P3); M.buildParkhurst(cg, P3); M.buildCircleBar(cg, P3); M.buildMendota(cg, P3); M.buildOceanView(cg, P3); M.buildBigDeans(cg, P3); M.buildOFWRow(cg, P3); });
   deferSM2((M, cg) => M.buildLots(cg, P3, parkBatchedCar));
   deferSM2((M, cg) => { M.buildBeachHotels(cg, P3); M.buildOceanHotels(cg, P3); M.buildClockTower(cg, P3); M.buildPS6(cg, P3); M.buildGarages(cg, P3); M.buildSMBlvd(cg, P3); M.buildO1299(cg, P3); M.buildShore(cg, P3); });
@@ -13272,6 +13272,14 @@ function buildFwTrees(instanceOf){ const R = mulberry(10), bark = std(0xd8d0c0, 
       if (s < 600 || s > 1250 || fwDist(s, t) < 10.5 || onFwBridge(s, t, 7) || onRoadway(s, t) || bldAt(s, t) || bldAt(s + 2, t) || bldAt(s - 2, t) || took.some(([q, r]) => Math.hypot(q - s, r - t) < 6)) continue;
       took.push([s, t]); (R() < .18 ? P : E).push([s, t, .8 + R()*.45, R()*TAU]); addSolid(s, t, .4); } }
   if (E.length) instanceOf(euc(), E); if (P.length) instanceOf(palm(13), P); }
+/* Abbot Kinney's tall fan palms at the curb, from the Commons photo "Abbot Kinney Blvd - Modern architecture.jpg" (near California Ave).
+   (How far apart and on which blocks they stand is a guess: every 22-30 m along both curbs, Main St to Washington.) */
+function buildAbbotPalms(instanceOf){ if (!SOUTHP.on) return; const R = mulberry(1401), C = ABBOT_C, spots = [];
+  for (let i = 1; i < C.length; i++){ const A = C[i - 1], B = C[i], L = Math.hypot(B[0] - A[0], B[1] - A[1]), us = (B[0] - A[0])/L, ut = (B[1] - A[1])/L;
+    for (const k of [-1, 1]) for (let d = R()*12; d < L; d += 22 + R()*8){ const cs = A[0] + us*d, ct = A[1] + ut*d; let e = null; for (let o = 3; o < 14; o += .25) if (!onRoadway(cs - ut*k*o, ct + us*k*o)){ e = o + .7; break; } if (e == null) continue;
+      const s = cs - ut*k*e, t = ct + us*k*e; if (onRoadway(s, t) || bldAt(s, t) || [-14, 14].some(q => onRoadway(s + us*q, t + ut*q))) continue;
+      spots.push([s, t, .85 + R()*.3, R()*TAU]); addSolid(s, t, .3); } }
+  if (spots.length) instanceOf(palm(14), spots); }
 /* The green northbound bike lane along 2nd St's inland curb from Santa Monica Blvd to Arizona (KartaView, Nov 2017: solid green, broken
    into dashed boxes across Parking Structure 4's driveway). (Whether the green runs on past these two blocks is a guess left out.) */
 function buildGreenLane(g, P3){ const S = 530.8, a = XST.arizona + ROAD_W[3]/2 + 4.7, b = XST.smblvd - ROAD_W[1]/2 - 4.7, dz = [-561, -549], V = [];

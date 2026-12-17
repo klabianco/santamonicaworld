@@ -28,6 +28,8 @@ Code: yard outline and behaviour in `life.js` (`GIRAFFE_YARD`, giraffe hooks), t
 | S18 | Wide view of the whole yard from the north-west: faux-rock structure left, far pole, basin centre, near pole and barn with sail right, trough and stump in front | 2019-07-31 | https://commons.wikimedia.org/wiki/File:Jirafas167.jpg | CC BY-SA 4.0, Kekz |
 | S19 | Geotagged series from the viewing spot: basin with the rock wall behind-left; stump, pole and sail to the right | 2016-11-25 | Commons "File:San Diego (30886636520).jpg" and seven neighbours (Flickr originals) | CC BY 2.0 |
 | S20 | SDZWA giraffe fact sheet, Diet & Feeding, "Water" (citing Dagg 2014): "Must spread forelegs wide or kneel to reach water while drinking"; dry season: drink at least every three days, up to 38 L at a time | page last updated 2026-10-14 | https://ielc.libguides.com/sdzg/factsheets/giraffes/diet | Fact only |
+| S21 | SDZWA giraffe fact sheet, Diet & Feeding ("Digestion", citing Dagg 2014): food "quickly swallowed, partially digested, and later regurgitated"; "chew more thoroughly at a later time ('chewing cud')"; "can chew cud at any time of the day". Behavior & Ecology: "hottest part of the day spent resting and ruminating" | page last updated 2026-10-14 | https://ielc.libguides.com/sdzg/factsheets/giraffes/diet | Fact only |
+| S22 | Londolozi blog, "A dive into the world of ruminants": watching a giraffe, with its long neck, "allows you to literally witness these contractions" (the bolus brought up by peristalsis) | 2024-02-07 | https://blog.londolozi.com/2024/02/07/a-dive-into-the-world-of-ruminants/ | Fact only (wild giraffes, not this herd) |
 
 Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hills, open field). Don't use those.
 
@@ -226,6 +228,12 @@ No code change. This records evidence for the next rounds.
 - Check: a view toward that fence shows the mound with the fence wall and pale trunks behind, as in S13. Draw calls: rail 152, bay 173, west 182, east 116. The route check passed.
 - Estimates: the trunk pairing and the mound's size. S16 shows only canopy shadow there.
 - Gazelles: S9 (2009), S17 (2014) and S19 (2016) show gazelles sharing the yard. None are visible in S18 (2019) or S11-S13 (Dec 2024), and the 2024 ID panels list only giraffes. None are added. A dated source on current mixed housing is needed.
+
+### 2026-12-16: giraffes chew the cud, the lump riding up the neck
+- Evidence: S21 (ruminate at any time of day, mostly while resting); S22 (the bolus moving in the neck can be seen).
+- Change (life.js giraffe section, giraffeCud): in about half its rest spells, a giraffe sends a lump up the front of its throat (~1.6 s). It then chews for 40-55 s, the new lower-jaw piece grinding side to side, and swallows as the lump slides back down (~1.1 s). After a few seconds it brings up the next bolus. Walking or drinking pauses it. Lying giraffes ruminate too (S7).
+- Check: a test run forced it, and a zoomed view from a clear angle showed the lump on the front of the throat mid-way up. The first attempt was hidden behind the feeder pole; the lump was also first drawn too deep (ray-measured the neck's front surface and moved it out). Draw calls at the four views were within the run-to-run noise (+-10 from moving visitors). The change adds one jaw mesh per giraffe and a lump that shows only while it travels. The route check passed.
+- Estimates: the lump's size, colour and place (front of the throat; the real oesophagus position isn't modelled), travel times, chewing time and rate (~1.2 chews/s), and how many rests include it. No dated photo or video of this herd ruminating was checked.
 
 ### 2026-12-16: giraffes drink at the basin
 - Evidence: S20 (the zoo's own fact sheet): giraffes must spread their forelegs wide or kneel to drink. The yard's basin holds water in S11, S17 and S18. No dated photo or video shows these giraffes drinking from it, so that they do is an estimate, though the basin is the yard's only open water.

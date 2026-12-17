@@ -472,6 +472,30 @@ const GIRAFFE_WATER=[]
 function giraffeDrinkSpot(s){if(!GIRAFFE_WATER.length||Math.random()>.1)return null;const w=GIRAFFE_WATER[0]
  for(let k=0;k<8;k++){const a=Math.random()*6.283,r=w.r+1.55*s,q=[w.x+Math.sin(a)*r,w.z+Math.cos(a)*r]
    if(insideBy(q[0],q[1],GIRAFFE_RANGE,1.5)&&!YARD_SOLIDS.some(([x,z,R])=>R<w.r&&Math.hypot(x-q[0],z-q[1])<R+2.2)){q.drink=w;return q}}return null}
+// Chewing the cud. The zoo's giraffe fact sheet (SDZWA, Diet & Feeding / Behavior, citing Dagg 2014): food is "quickly
+// swallowed, partially digested, and later regurgitated" and chewed again "like other ruminants"; they "can chew cud at
+// any time of the day" and spend the "hottest part of the day ... resting and ruminating". On a giraffe's long neck the
+// returning cud can be seen: a lump that rides up the throat (Londolozi blog, 2024-02-07: you can "literally witness
+// these contractions"). So a resting giraffe now and then sends a lump up the front of its neck, chews with the lower jaw
+// grinding side to side, then swallows and the lump slides back down. Estimates: the lump's size and place (front of the
+// throat), travel times (up ~1.6 s, down ~1.1 s), ~40-55 s of chewing a bolus at ~1.2 chews/s, and how many rest
+// spells include it (about half).
+let cudMat=null,jawMat=null
+const CUD_NECK=[[-.23,-.13,.4],[.14,-.1,.5],[.48,-.02,.44],[.85,.09,.36],[1.24,.27,.313],[1.66,.47,.285],[2.02,.6,.248],[2.3,.64,.233]]
+function giraffeCud(g,t,dt,mode){const u=g.userData
+ if(!u.cud){cudMat=cudMat||new T.MeshLambertMaterial({color:'#b5874f'})
+   const m=new T.Mesh(new T.SphereGeometry(1,8,6),cudMat);m.scale.set(.075,.12,.06);m.visible=false;u.neck.add(m)
+   const j=new T.Mesh(new T.BoxGeometry(.12,.045,.2),jawMat=jawMat||new T.MeshLambertMaterial({color:'#8c7c70'}));j.position.set(0,-.235,.55);u.head.add(j)
+   u.cud={m,j,k:0,ph:3,left:Math.random()*20,on:false,mode:null}}
+ const c=u.cud;if(mode!==c.mode){c.mode=mode;if(mode!=='walk')c.on=Math.random()<.55}
+ const busy=mode==='walk'||u.drink>0||u.dn>0||!c.on
+ const at=s=>{const f=Math.max(0,Math.min(.999,s))*(CUD_NECK.length-1),i=f|0,e=f-i,A=CUD_NECK[i],B=CUD_NECK[i+1];c.m.position.set(0,A[0]+(B[0]-A[0])*e,A[1]+(B[1]-A[1])*e+A[2]+(B[2]-A[2])*e+.025)}
+ if(c.ph===3){c.m.visible=false;if(!busy){c.left-=dt;if(c.left<=0){c.ph=0;c.k=0}}}
+ else if(c.ph===0){c.k+=dt/1.6;c.m.visible=true;at(.05+.92*c.k);if(c.k>=1){c.ph=1;c.k=0;c.m.visible=false;c.left=40+Math.random()*15}}
+ else if(c.ph===1){c.left-=dt;if(c.left<=0){c.ph=2;c.k=0}}
+ else{c.k+=dt/1.1;c.m.visible=true;at(.97-.92*c.k);if(c.k>=1){c.ph=3;c.m.visible=false;c.left=3+Math.random()*4}}
+ const chew=c.ph===1&&mode!=='walk'?1:0;c.jw=(c.jw||0)+(chew-(c.jw||0))*Math.min(1,dt*4);const w=t*7.5
+ c.j.position.x=.016*Math.sin(w)*c.jw;c.j.position.y=-.235-.012*(1+Math.sin(w*2))*.5*c.jw}
 function giraffeRoamSpot(){for(let i=0;i<40;i++){const x=-24+Math.random()*116,z=56+Math.random()*65;if(insideBy(x,z,GIRAFFE_RANGE,1))return [x,z]}return null}
 function giraffeAtGoal(at,g){if(at&&at.drink){const u=g.userData;u.drink=10+Math.random()*10;u.water=at.drink;u.dc=0;return u.drink+1.6}return giraffeLie(at,g)}
 function giraffeDrink(g,t,dt){const u=g.userData,legs=u.legs,N=u.neck,h=u.head,s=g.scale.x,p=g.position;u.dsp=u.dsp||0;u.dn=u.dn||0
@@ -492,7 +516,7 @@ function giraffeActor(x,z,a,s){const g=group(scene,x,H(x,z),z,a);g.scale.setScal
 // May 1997), Harriet, Chifu (Dec 2009), Saba (July 2017) and Mawe, the youngest (born about 2021; the year is hard to
 // read). No young calf is listed. Estimates: sizes (adults 0.88-1.0, Mawe ~0.78 of a tall adult), who is which,
 // starting spots. The adults take turns at the feeders.
-AREA_HOOKS.push([46,82,()=>{const o={ground:yardGround,speed:1.1,leg:2.2,swing:.3,bob:.04,gait:'pace',space:4,pause:[4,12],turn:.8,atGoal:(at,g)=>giraffeAtGoal(at,g),spot:()=>giraffeDrinkSpot(.78)||giraffeRoamSpot(),extra:(g,t,dt,mode)=>{giraffeLife(g,lifeClock,dt,mode);giraffeDrink(g,lifeClock,dt)}}
+AREA_HOOKS.push([46,82,()=>{const o={ground:yardGround,speed:1.1,leg:2.2,swing:.3,bob:.04,gait:'pace',space:4,pause:[4,12],turn:.8,atGoal:(at,g)=>giraffeAtGoal(at,g),spot:()=>giraffeDrinkSpot(.78)||giraffeRoamSpot(),extra:(g,t,dt,mode)=>{giraffeLife(g,lifeClock,dt,mode);giraffeDrink(g,lifeClock,dt);giraffeCud(g,lifeClock,dt,mode)}}
  const feed=browseFeeder()
  for(const [x,z,a,s] of [[40,89.5,2.4,1],[51.5,88.5,1.5,.9],[58.5,76,-1,.92],[56,88,.6,.88],[68,74,2,.78]])if(inside(x,z,GIRAFFE_RANGE)){if(feed&&s>.8)actor(()=>giraffeActor(x,z,a,s),g=>browser(g,o,feed,s));else roam(()=>giraffeActor(x,z,a,s),GIRAFFE_RANGE,o)}}])
 // The yard's feeder, as photographed in Feb 2014 and Dec 2024 (wild-walk/habitats/giraffe.md, S1, S11, S12): a dark steel

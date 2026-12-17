@@ -1196,7 +1196,15 @@ function joeyLife(g,t,dt,asleep){const j=g.userData.joey;if(!j)return
 // Now and then an awake koala changes trees, as they do mostly at dusk: it backs down the trunk rump-first, crosses the
 // ground in a slow bounding walk (forelegs together, then hind legs together) and climbs the next free tree into its fork.
 // Guesses: how often (rare), ground speed (about 1 m/s), climb timing.
+// A male koala scent-marks at the foot of a tree. SDZWA koala fact sheet (Physical Characteristics / Behavior, updated
+// 2026-01-14): males have a "large sternal gland on chest" and "use sternal gland on chest to leave chemical signals,
+// mostly at the base of trees" (Tobey et al. 2009), "males at least 4 years old", "most frequent during breeding
+// season". So when the male crosses the ground to a new tree, about two times in three he first stands up against the
+// foot of the trunk and rubs his chest up and down on the bark for a few seconds before climbing. Estimates: which koala
+// is the male (the first one without a joey), how often, the rub's length (~4 s) and motion.
+let koalaMaleMade=false
 function koalaLife(g,tree,trees){
+ const male=g.userData.male=!g.userData.joey&&!koalaMaleMade&&(koalaMaleMade=true)
  const body=g.userData.body,head=g.userData.head,[al,ar]=g.userData.arms,[fl,fr]=g.userData.feet
  let fork=tree.fork,up=tree.up,state=Math.random()<.35?'awake':'sleep',left=state==='sleep'?20+Math.random()*80:8+Math.random()*15,act='look',actLeft=4,u=0,dir=0,mv=null
  const climbPose=(t,s)=>{const c=Math.sin(t*s);al.rotation.x=-1.1+.5*c;ar.rotation.x=-1.1-.5*c;fl.rotation.x=-.4-.3*c;fr.rotation.x=-.4+.3*c;body.rotation.x=-.5;head.rotation.x=-.1}
@@ -1209,7 +1217,9 @@ function koalaLife(g,tree,trees){
      else if(mv.ph==='walk'){const n=mv.to,tx=n.fork[0],tz=n.fork[2],dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);face(tx,tz)
        const ph=t*2.4*Math.PI*2,v=Math.min(d,1*dt);if(d>1e-4){p.x+=dx/d*v;p.z+=dz/d*v}p.y=H(p.x,p.z)+.06*Math.abs(Math.sin(ph/2))
        body.rotation.x=1.15;head.rotation.x=-1;al.rotation.x=ar.rotation.x=-.9+.6*Math.sin(ph);fl.rotation.x=fr.rotation.x=-.3-.6*Math.sin(ph)
-       if(d<.05){tree=n;fork=n.fork;up=n.up;mv.ph='up';mv.k=0;mv.gy=p.y}}
+       if(d<.05){tree=n;fork=n.fork;up=n.up;mv.ph=male&&Math.random()<.67?'mark':'up';mv.k=0;mv.gy=p.y}}
+     else if(mv.ph==='mark'){face(tree.x,tree.z);const r=Math.sin(mv.k*4.2);p.set(fork[0],mv.gy+.12+.07*r,fork[2]);body.rotation.x=-1.05;head.rotation.x=-.35;al.rotation.x=-1.6+.15*r;ar.rotation.x=-1.6-.15*r;fl.rotation.x=fr.rotation.x=.2
+       if(mv.k>4){mv.ph='up';mv.k=0}}
      else{const f=Math.min(1,mv.k/6);p.set(fork[0],mv.gy+(fork[1]-mv.gy)*f,fork[2]);face(tree.x,tree.z);climbPose(t,2.2)
        if(f>=1){mv=null;body.rotation.x=0;head.rotation.x=0;g.rotation.y=a.seed;act='look';actLeft=4;left=Math.max(left,10)}}
      return}

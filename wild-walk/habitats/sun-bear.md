@@ -5,7 +5,7 @@ Behaviour notes for the sun bears in `wild-walk/life.js` (Sun Bear Forest sectio
 ## Sources
 | ID | What | Date | Where |
 |---|---|---|---|
-| B1 | San Diego Zoo, "Sun bear": "The sun bear's especially long tongue is perfectly suited for getting at honey and insects inside trees and other tight places"; its "front paws and long claws rip open trees in search of insects or sap"; claws "4-inch-long (10 centimeters)". | undated | https://animals.sandiegozoo.org/animals/sun-bear |
+| B1 | San Diego Zoo, "Sun bear": "The sun bear's especially long tongue is perfectly suited for getting at honey and insects inside trees and other tight places"; its "front paws and long claws rip open trees in search of insects or sap"; claws "4-inch-long (10 centimeters)". | undated | https://animals.sandiegozoo.org/node/143 (the page the search returned) |
 | B2 | Perth Zoo, "Sun Bear": the tongue "can protrude up to 25 cm". | undated | https://perthzoo.wa.gov.au/animal/sun-bear |
 
 The SDZWA library has no sun bear fact sheet (its A-Z index lists brown and polar bears only).

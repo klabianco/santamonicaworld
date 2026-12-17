@@ -5878,14 +5878,14 @@ function mbvAt(o){ const [s, t] = landST(o.x, o.y); if (s < 170 || s > 192 || t 
    and OpenStreetMap's footprints: the street front in galvanized gray sheet metal with big shop windows, an open steel cube frame on a gray
    box on the roof, a white block with teal glass set back above, the tall gray tower with its pointed cap, the angled EDGEMAR pylon at the
    courtyard way in; the mint green 1920s building next door. (Guesses: where each part sits along the front, heights; no shop signs) */
-const EDGEMAR = [{ s: 497.4, t0: 1231.6, c: 0x8e9396, roof: 0x7f8487, name: 'Edgemar' }, { s: 498.0, t0: 1269.0, c: 0x858a8d, roof: 0x7a7f82, name: 'Edgemar tower' }, { s: 497.2, t0: 1307.4, c: 0xbfe3c9, roof: 0xd6d8d2, win: true, name: '2441 Main' }];
+const EDGEMAR = [{ noFronts: true, s: 497.4, t0: 1231.6, c: 0x8e9396, roof: 0x7f8487, name: 'Edgemar' }, { noFronts: true, s: 498.0, t0: 1269.0, c: 0x858a8d, roof: 0x7a7f82, name: 'Edgemar tower' }, { noFronts: true, s: 497.2, t0: 1307.4, c: 0xbfe3c9, roof: 0xd6d8d2, win: true, name: '2441 Main' }];
 // buildEdgemar moved to lazy ES module: ./places/sm_stage2.js
 /* The Ocean Park Branch Library (2601 Main St at Ocean Park Blvd; a Carnegie library, opened 1918), from the Commons photo
    "Ocean Park Branch Library, Santa Monica, California, US": a pale blue-gray stucco box on a raised base with a white water table,
    tall white multi-pane windows, a white cornice and paneled parapet, the entrance on Main St up steps between white pilasters
    under a round-arched hood, its name in a panel over the door, and a low addition behind with a white picket fence along
    Ocean Park Blvd and a palm in front. (Guesses: the north and back sides, the addition, the garden, the step count) */
-const OPLIB = [{ s: 524.2, t0: 1406.8, skip: true, name: 'Ocean Park Library' }, { s: 497.4, t0: 1360.6, skip: true, name: 'Merle Norman Building' }, { s: 460.4, t0: 1448.2, skip: true, name: 'California Heritage Museum' }, ...[[336.4, 1133.0], [349.2, 1134.6], [335.8, 1148.2], [349.8, 1150.0]].map(([s, t0]) => ({ s, t0, skip: true, name: 'Horatio West Court' }))];   // (the Merle Norman Building: buildMerle)
+const OPLIB = [{ noFronts: true, s: 524.2, t0: 1406.8, skip: true, name: 'Ocean Park Library' }, { noFronts: true, s: 497.4, t0: 1360.6, skip: true, name: 'Merle Norman Building' }, { noFronts: true, s: 460.4, t0: 1448.2, skip: true, name: 'California Heritage Museum' }, ...[[336.4, 1133.0], [349.2, 1134.6], [335.8, 1148.2], [349.8, 1150.0]].map(([s, t0]) => ({ s, t0, skip: true, name: 'Horatio West Court' }))];   // (the Merle Norman Building: buildMerle)
 // buildOPLib moved to lazy ES module: ./places/sm_stage2.js
 /* The old Santa Monica transfer station (174 Kinney St at Neilson Way, 1909), where the Pacific Electric's standard-gauge and narrow-gauge
    streetcars met; Enterprise Fish Co. from 1979 to 2020. From the Commons photo "Santa Monica transfer station, July 2017": one story of red
@@ -5910,19 +5910,19 @@ const PE_XFER = [{ s: 449.8, t0: 1902.6, skip: true, name: 'Transfer station' }]
    two floors of buff stucco with red tile edging along Main St and Pier Ave, and on the corner an eight-sided tower: shopfronts in dark
    red frames below, a carved band, tall panels of Spanish Baroque relief with a window in each face above, pilasters with urn finials,
    and an open lantern with a little dome on top. (Guesses: today's paint, the wing windows, the tower's exact size, the back) */
-const PARKHURST = [{ s: 475.2, t0: 1942.0, ht: 8.4, c: 0xd9c3a3, roof: 0x9d8f7d, name: 'Parkhurst Building' }];
+const PARKHURST = [{ noFronts: true, s: 475.2, t0: 1942.0, ht: 8.4, c: 0xd9c3a3, roof: 0x9d8f7d, name: 'Parkhurst Building' }];
 /* The Circle Bar block (2922-2932 Main St, west side, just north of the Parkhurst), from Commons photos (Feb 2024, Apr 2021): the Circle Bar
    (OSM: 1948, one storey) with its black tiled front over red-painted brick, a black double door (2926) and the tall yellow CIRCLE sign with
    a COCKTAILS panel; north of it the 1913 two-storey in red brick with black awnings and a bracketed cornice; south the 1929 two-storey in
    dark gray brick with big black-framed windows (2nd Street, MUJI). See buildCircleBar. (Guesses: the backs, window counts on the gray one) */
-const CIRCLEBLK = [{ s: 477.4, t0: 1911.2, ht: 4.8, c: 0x2a2a2c, roof: 0x77746e, name: 'Circle Bar' }, { s: 474.2, t0: 1904.4, ht: 8.0, c: 0xa5513d, roof: 0x77746e, name: '2922-2924 Main' }, { s: 474.8, t0: 1918.6, ht: 8.8, c: 0x4d5054, roof: 0x77746e, name: '2928-2932 Main' }];
+const CIRCLEBLK = [{ noFronts: true, s: 477.4, t0: 1911.2, ht: 4.8, c: 0x2a2a2c, roof: 0x77746e, name: 'Circle Bar' }, { noFronts: true, s: 474.2, t0: 1904.4, ht: 8.0, c: 0xa5513d, roof: 0x77746e, name: '2922-2924 Main' }, { noFronts: true, s: 474.8, t0: 1918.6, ht: 8.8, c: 0x4d5054, roof: 0x77746e, name: '2928-2932 Main' }];
 // buildParkhurst moved to lazy ES module: ./places/sm_stage2.js
 /* The Mendota Block (2663 Main St at Hill St, Ocean Park; 1913, a city landmark, restored 2021), from John Margolies' 1977 photo
    (Library of Congress, on Commons): two floors of pale buff brick on Main St, cream pilasters round four shopfronts, four pairs of
    windows upstairs, a brick frieze of Greek-key steps with MENDOTA BLOCK in a panel, dentils under the cornice, and MENDOTA on a raised
    bit of parapet at the Hill St corner. Positions along the front are measured off the photo. (Guesses: today's colors after the 2021
    restoration, the shopfronts' glass, the sides and back; where its north end is) */
-const MENDOTA = [{ s: 507.8, t0: 1565.4, ht: 9.5, c: 0xc2b8a6, roof: 0x8f8a80, name: 'Mendota Block' }];
+const MENDOTA = [{ noFronts: true, s: 507.8, t0: 1565.4, ht: 9.5, c: 0xc2b8a6, roof: 0x8f8a80, name: 'Mendota Block' }];
 /* Ocean View Park (Barnard Way at Ocean Park Blvd), from OpenStreetMap's outlines: six tennis courts in three fenced pairs and a basketball
    court. (No usable photos were found: the court colors, the fence height, the gate spots and the hoops are guesses, in the style of Reed Park.
    OSM also has a 25 m "swimming pool" in the park that isn't drawn: what it really is wasn't checked.) */
@@ -8420,10 +8420,11 @@ function drawSignCell(ax, x0, y0, cw, ch, label, bg, fg, style = ''){
   ax.fillStyle = fg; if (style === 'neon'){ ax.shadowColor = fg; ax.shadowBlur = 10; }
   ax.fillText(txt, x0 + cw/2, y0 + ch/2 + 2); ax.restore();
 }
-function nearestFacade(s, t){ let best = null; for (let i = Math.floor((s - 20)/BLD_CELL); i <= Math.floor((s + 20)/BLD_CELL); i++) for (let j = Math.floor((t - 20)/BLD_CELL); j <= Math.floor((t + 20)/BLD_CELL); j++){ const L = bldCells.get(bldKey(i, j)); if (!L) continue;
+function nearestFacade(s, t){ let best = null; const wind = t > 1180 && t < 2272 && Math.abs(s - mainStS(t)) < 30;   // (Main St, Ocean Park: those footprints are wound the other way, so find outward from the winding)
+  for (let i = Math.floor((s - 20)/BLD_CELL); i <= Math.floor((s + 20)/BLD_CELL); i++) for (let j = Math.floor((t - 20)/BLD_CELL); j <= Math.floor((t + 20)/BLD_CELL); j++){ const L = bldCells.get(bldKey(i, j)); if (!L) continue;
     for (const n of L){ const b = CITY.bldgs[n]; if (b.noFronts) continue; const P = b.p, cs = P.reduce((a, q) => a + q[0], 0)/P.length, ct = P.reduce((a, q) => a + q[1], 0)/P.length;
       for (let k = 0; k < P.length; k++){ const A = P[k], B = P[(k + 1) % P.length], dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx*dx + dy*dy; if (L2 < 9) continue; const u = clamp(((s - A[0])*dx + (t - A[1])*dy)/L2, 0, 1), px = A[0] + u*dx, py = A[1] + u*dy, d = Math.hypot(s - px, t - py);
-        if (d > 18) continue; const len = Math.sqrt(L2); let nx = -dy/len, ny = dx/len; if ((px + nx - cs)*nx + (py + ny - ct)*ny < (px - cs)*nx + (py - ct)*ny) { nx = -nx; ny = -ny; }   // (outward, away from the middle of the building)
+        if (d > 18) continue; const len = Math.sqrt(L2); let nx = -dy/len, ny = dx/len; if (wind ? (b.ccw ??= P.reduce((a, q, i) => a + q[0]*P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0]*q[1], 0) > 0) : (px + nx - cs)*nx + (py + ny - ct)*ny < (px - cs)*nx + (py - ct)*ny) { nx = -nx; ny = -ny; }   // (outward, away from the middle of the building)
         const road = [5, 8, 11, 15].some(k => onRoadway(px + nx*k, py + ny*k)) ? 0 : 30;   // (strongly prefer a side that faces a street)
         if (!best || d + road < best.score) best = { score: d + road, b, px, py, nx, ny, ex: [A, B], u, len }; } } } return best; }
 function buildStorefronts(g){ bldIndex(); const glass = new THREE.MeshStandardMaterial({ color: 0x6f8794, roughness: .04, metalness: .65, emissive: 0x2a3a44, emissiveIntensity: .35, envMapIntensity: 1.5 }), frame = std(0x2c3035, .45, .35), cab = std(0x1b1e22, .55, .25), groups = new Map(), signs = [];
@@ -8431,9 +8432,11 @@ function buildStorefronts(g){ bldIndex(); const glass = new THREE.MeshStandardMa
   const G = k => groups.get(k) || groups.set(k, []).get(k);
   const PAL = [['#1d3242', '#ffffff', 'min'], ['#4e3529', '#f7eedc', 'cafe'], ['#244d34', '#f5f2ea', 'cafe'], ['#691d28', '#fff4e6', 'cafe'], ['#f2ece0', '#242424', 'lux'], ['#1f262c', '#e6c56c', 'lux']];
   for (const [name, kind, s, t] of TOWN_SHOPS){ if (onPierDeck(s, t) || inSMP(s, t) || (s > 624 && s < 680 && t > -836 && t < -204)) continue; if (s > 245 && s < 266 && t > 2890 && t < 2934){ TOWN_FRONTS.push({ name, kind, cat: SHOP_CAT[kind], s: s - 3, t }); continue; } const hand = TARGET420.find(L => L.name === name || (name === 'CVS Pharmacy' && L.name === 'Target')); if (hand){ TOWN_FRONTS.push({ name, kind, cat: SHOP_CAT[kind], s: hand.door[0], t: hand.door[1] + (name === 'Target' ? 0 : 1.2) }); continue; }   // (built by hand: buildTarget420; CVS is inside Target)
+    if (t > 600 && bldAt(s, t)?.noFronts) continue;   // (inside a building built by hand with its own front)
     const f = nearestFacade(s, t); if (!f) continue;
-    const w = Math.min(f.len - .8, kind === 'bank' || kind === 'hotel' ? 6 : 8), base = f.b.base + .4, [ax, ay] = f.ex[0], [bx2, by2] = f.ex[1], ang = -Math.atan2(by2 - ay, bx2 - ax);
-    const along = clamp(f.u*f.len, w/2 + .3, f.len - w/2 - .3)/f.len, cx = ax + (bx2 - ax)*along + f.nx*.08, cy = ay + (by2 - ay)*along + f.ny*.08, top = Math.min(f.b.top - .2, base + 3.4);
+    const w = Math.min(f.len - .8, kind === 'bank' || kind === 'hotel' ? 6 : 8, t > 600 && TOWN_SHOPS.filter(q => Math.round(q[2]) === Math.round(s) && Math.round(q[3]) === Math.round(t)).length > 1 ? 4.6 : 99), base = f.b.base + .4, [ax, ay] = f.ex[0], [bx2, by2] = f.ex[1], ang = -Math.atan2(by2 - ay, bx2 - ax);
+    const dk = t > 600 ? Math.round(s) + ',' + Math.round(t) : '', dn = dk ? (buildStorefronts.dup ??= new Map()).get(dk) || 0 : 0; if (dk) buildStorefronts.dup.set(dk, dn + 1);   // (south of the pier, shops OpenStreetMap puts on one spot go side by side)
+    const along = clamp(f.u*f.len + (dn ? (dn % 2 ? 1 : -1)*Math.ceil(dn/2)*(Math.min(w, 5) + .4) : 0), w/2 + .3, f.len - w/2 - .3)/f.len, cx = ax + (bx2 - ax)*along + f.nx*.08, cy = ay + (by2 - ay)*along + f.ny*.08, top = Math.min(f.b.top - .2, base + 3.4);
     if (top - base < 2.4) continue;
     const winH = top - .95 - base - .15;
     box(G('glass'), cx, cy, base + winH/2 + .22, w - .12, winH, .06, ang);
@@ -9320,7 +9323,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     if (inSMP(sc, tc)){ b.noRoof = true; continue; }
     if (sc > 2600 && b.k === 3 && b.h < 9){ extrude(b.p, b.base, b.top, [0xb7bcbf, 0xa9aeb1, 0xc4c6c4, 0x9fa6aa][hashOf(b) % 4], 0x8e9396, true); continue; }   // (Bergamot Station: the old rail-yard warehouses, gray corrugated metal, no windows)
     if (BY_HAND.has(b.name) || (b.look && b.look.s === 192 && b.look.t === 132)){ b.noRoof = true; continue; }   // (Casa del Mar, Shutters and the lifeguard headquarters: see buildBeachHotels)
-    { const lk = [...OCEAN_S, ...PIERSIDE, ...VENICE_LM, ...CAMOB, ...EDGEMAR, ...OPLIB, ...PE_XFER, ...PARKHURST, ...CIRCLEBLK, ...MENDOTA, ...BIGDEANS, ...OFW_ROW, ...OFW505, ...VSUITES, ...CADILLAC, ...VBSUITES, ...GOODSEE, ...CHARLY, ...BIGDADDY, ...VENV, ...BREEZE, ...MUCKHOUSE, ...VB_POLICE].find(L => Math.abs(L.s - s0) < 1.2 && Math.abs(L.t0 - t0) < 1.2); if (lk){ if (lk.skip){ b.noRoof = true; if (lk.noFronts) b.noFronts = true; continue; } if (lk.ht) b.roofY = b.top - b.h + lk.ht; extrude(b.p, b.base, lk.ht ? b.top - b.h + lk.ht : b.top, lk.c, lk.roof ?? null, !lk.win); continue; } }   // (Ocean Avenue South and Ocean Lodge: before the civic-center looks, see buildOceanS)
+    { const lk = [...OCEAN_S, ...PIERSIDE, ...VENICE_LM, ...CAMOB, ...EDGEMAR, ...OPLIB, ...PE_XFER, ...PARKHURST, ...CIRCLEBLK, ...MENDOTA, ...BIGDEANS, ...OFW_ROW, ...OFW505, ...VSUITES, ...CADILLAC, ...VBSUITES, ...GOODSEE, ...CHARLY, ...BIGDADDY, ...VENV, ...BREEZE, ...MUCKHOUSE, ...VB_POLICE].find(L => Math.abs(L.s - s0) < 1.2 && Math.abs(L.t0 - t0) < 1.2); if (lk){ if (lk.noFronts) b.noFronts = true; if (lk.skip){ b.noRoof = true; continue; } if (lk.ht) b.roofY = b.top - b.h + lk.ht; extrude(b.p, b.base, lk.ht ? b.top - b.h + lk.ht : b.top, lk.c, lk.roof ?? null, !lk.win); continue; } }   // (Ocean Avenue South and Ocean Lodge: before the civic-center looks, see buildOceanS)
     if (b.look){ extrude(b.p, b.base + (b.look.lift || 0), b.top, b.look.wall, b.look.roof, b.look.plain, b.fair ? (a, c) => { const ms = (a[0] + c[0])/2, mt = (a[1] + c[1])/2; return inFairLobby(ms, mt) && Math.abs(mt - FAIR.fig[2]) > .6; } : null); continue; }   // (the Civic Center and the beach hotels, in their real colors)
     { const H = OCEAN_HOTELS.find(H => Math.abs(s0 - H.box[0]) < 1.5 && Math.abs(t0 - H.box[1]) < 1.5); if (H){ if (H.ht) b.roofY = b.base + H.ht; extrude(H.round ? roundCorner(b.p, H.round) : b.p, b.base, H.ht ? b.base + H.ht : b.top, H.c, H.c, true); continue; } }   // (the Georgian and the Shangri-La: see buildOceanHotels)
     { const W = W100.find(W => Math.abs(s0 - W.box[0]) < 1.5 && Math.abs(t0 - W.box[1]) < 1.5); if (W){ extrude(W.r ? roundRect(W.box, W.r) : b.p, b.base, b.top, 0xf4f4f1, 0xdcdad4, true); continue; } }   // (100 Wilshire: white, its window ribbons in buildW100)

@@ -1100,14 +1100,27 @@ function tigerMark(g,dt,t,m){
  u.tail.rotation.x=.4*e;u.tail.rotation.y=.25*Math.sin(t*2)
  if(k>=m.end){u.body.rotation.x=0;u.body.position.set(0,0,0);u.head.rotation.z=u.head.rotation.y=0;return false}return true
 }
-AREA_HOOKS.push([8,388,()=>{const pool=[4.6,392.6],water=[4.2,391.3],edge=edgeSpots(TIGER_YARD,1.6),life=catLife();let sip=null,tree=null,tg=null
+// Rolling in the grass (same fact sheet, Olfactory signals: "Scrape the ground with feet, roll around in grass, rub
+// cheeks on bark of trees"): every several minutes, lying on the grass away from the water, the tiger rolls over onto its
+// back, legs loose in the air, and wriggles its shoulders into the ground with its head turned and rubbing, for a few
+// seconds, then rolls back onto its belly. Estimates: how often, how long, the pose.
+function tigerRoll(g,dt,t,r){const u=g.userData,b=u.body;r.k+=dt;const D=r.dur,k=r.k,h=.62,sm=x=>x*x*(3-2*x)
+ const up=k<1.1?sm(k/1.1):k>D-1.1?sm(Math.max(0,(D-k)/1.1)):1,w=up>.95?.22*Math.sin(k*3.2):0,th=r.side*(2.6*up+w*Math.min(1,k-1.1))
+ b.rotation.z=th;b.rotation.x=0;b.position.x=h*Math.sin(th);b.position.y=(.32-.02*up)-h*Math.cos(th)
+ u.legs.forEach((l,i)=>l.rotation.x=(i<2?-1.45:-1.35)*(1-up)+((i<2?-.9:-.5)+.35*Math.sin(t*2.4+i*1.7))*up)
+ u.head.rotation.z=-th*.45;u.head.rotation.y=.5*Math.sin(k*1.6)*up;u.head.rotation.x=-.2*up;u.tail.rotation.y=.6*Math.sin(t*1.5)
+ if(k>=D){b.rotation.z=0;b.position.x=0;b.position.y=-.3;u.head.rotation.z=0;return false}return true}
+AREA_HOOKS.push([8,388,()=>{const pool=[4.6,392.6],water=[4.2,391.3],edge=edgeSpots(TIGER_YARD,1.6),life=catLife();let sip=null,tree=null,tg=null,roll=null,rollN=60+Math.random()*120
  const trees=data.trees.filter(([x,z,h])=>h>4&&inside(x,z,TIGER_YARD)&&!(typeof goneTree==='function'&&goneTree([x,z])))
  bigCats([[14.5,383,-1.9,'tiger',1.35]],TIGER_YARD,{speed:1.1,pause:[15,45],spot:()=>{const r=Math.random();sip=null;tree=null
      if(r>.3&&r<.42&&trees.length){const [x,z,h]=pick(trees),tr=Math.min(.39,h*.018),an=(tg?Math.atan2(tg.position.x-x,tg.position.z-z):Math.random()*6.3)+(Math.random()-.5)*1.2,d=tr+.9*1.35,X=x+Math.sin(an)*d,Z=z+Math.cos(an)*d;if(insideBy(X,Z,TIGER_YARD,.6)){tree={tree:[x,z,tr],an,k:0};return [X,Z]}}
      return r<.18?[pool[0]+(Math.random()-.5)*1.2,pool[1]+(Math.random()-.5)*.5]:r<.3?(sip=[water[0]+(Math.random()-.5)*1.2,390.4]):edge()},
    atGoal:at=>at&&Math.hypot(at[0]-pool[0],at[1]-pool[1])<1.2?40+Math.random()*50:sip?9+Math.random()*5:tree?(tree.scr=Math.random()<.5,tree.side=Math.random()<.5?1:-1,tree.end=tree.scr?9.5+Math.random()*1.5:5.2,tree.end+.3):0,
+   rise:(g,mode)=>roll?roll.dur-roll.k+.5:catRise(g,mode),
    extra:(g,t,dt,mode,a)=>{g.userData.mark=tree;tg=g
      if(tree&&tree.end&&mode!=='walk'){if(!tigerMark(g,dt,t,tree))tree=null;return}
+     if(roll){if(mode==='walk'||!tigerRoll(g,dt,t,roll)){if(mode==='walk'){const b=g.userData.body;b.rotation.z=0;b.position.x=0;g.userData.head.rotation.z=0}roll=null;rollN=180+Math.random()*240}return}
+     rollN-=dt;if(rollN<=0&&mode==='look'&&!sip&&g.userData.body.position.y<-.27&&Math.hypot(g.position.x-pool[0],g.position.z-pool[1])>3){roll={k:0,dur:6+Math.random()*4,side:Math.random()<.5?1:-1};rollN=60;return}
      life(g,t,dt,mode,a);const near=Math.hypot(g.position.x-pool[0],(g.position.z-pool[1])*1.6)<1.6?1:0,u=g.userData
      const on=sip&&mode!=='walk'&&Math.hypot(g.position.x-sip[0],g.position.z-sip[1])<.7;a.dk=Math.max(0,Math.min(1,(a.dk||0)+(on?dt/.8:-dt/.6)))
      if(on)g.rotation.y+=wrapA(Math.atan2(water[0]-g.position.x,water[1]-g.position.z)-g.rotation.y)*Math.min(1,dt*2)

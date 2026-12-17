@@ -18,3 +18,15 @@ Behaviour notes for the tiger in `wild-walk/life.js` (Tiger Trail hook, `tigerMa
   - Side views show the cheek rub against the trunk and the tiger standing up at it.
   - From the Tiger stop the upright tiger reads clearly against the trees, about 15 m away. No new meshes. The route check passed.
 - Estimates: how often, how long, how high it reaches, the pose. Urine spraying and ground scrapes (T1) are not modelled.
+
+### 2026-12-17: rolling in the grass
+- Source: T1, Olfactory signals: "Scrape the ground with feet, roll around in grass, rub cheeks on bark of trees".
+- Before: lying down, the tiger only rested, yawned and licked a paw.
+- Change: every 3-7 minutes (first after 1-3), while lying on the grass at least 3 m from the pool, the tiger rolls onto its back over about a second. It stays there 4-8 s, legs loose and pawing at the air, head turned and rubbing, shoulders wriggling into the ground, then rolls back onto its belly. The roamer holds it in place until it has rolled back (a stretch then follows if it gets up).
+- Check:
+  - In a 10-minute run it rolled.
+  - A side close-up shows it on its back with all four paws up.
+  - From a path point 7.4 m away at eye level, with a clear line of sight, the tiger on its back reads plainly.
+  - The first path point tried (6 m) faces a rock, so whether a visitor sees it depends on where they stand.
+  - Frame rate was 60. The route check passed.
+- Estimates: how often, how long, the pose, the side it rolls to. Scrapes and spraying are still not modelled.

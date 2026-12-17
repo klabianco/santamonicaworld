@@ -9576,7 +9576,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
       for (const [pos, hex] of [[top, 0x4a7332], [side, 0xc9c2b2]]){ const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.computeVertexNormals(); const me = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: hex, roughness: .95, side: THREE.DoubleSide })); me.receiveShadow = true; cg.add(me); } }
     tun.position.set(...P3(ps, pt, base)); tun.rotation.y = Math.PI; cg.add(tun); coastGroup.userData.tunnel = [ps, pt]; });
   defer(cg => { buildStorefronts(cg); });
-  defer((cg, atC, instC) => { buildStreetPaint(cg, P3); buildGreenLane(cg, P3); buildCurbTrees(instC); buildStreetLights(cg, instC); buildArizonaSt(cg, instC); buildSMBTrees(instC); buildBwayTrees(instC); buildFwTrees(instC); buildCurbParking(cg); buildOceanSouth(cg, P3, instC); buildNeilsonMedian(cg, P3, instC); });
+  defer((cg, atC, instC) => { buildStreetPaint(cg, P3); buildGreenLane(cg, P3); buildCurbTrees(instC); buildStreetLights(cg, instC); buildArizonaSt(cg, instC); buildSMBTrees(instC); buildBwayTrees(instC); buildFwTrees(instC); buildSixthTrees(instC); buildCurbParking(cg); buildOceanSouth(cg, P3, instC); buildNeilsonMedian(cg, P3, instC); });
   deferSM2((M, cg) => { M.buildBlock1100(cg, P3); M.buildOcean1300(cg, P3); buildFreewayFence(cg, P3); buildBus(cg); });
   deferSM2((M, cg) => { M.buildTongva(cg, P3); M.buildFairmont(cg, P3); });
   // Venice is kilometres beyond the Promenade. Keep its terrain and road
@@ -13272,6 +13272,18 @@ function buildFwTrees(instanceOf){ const R = mulberry(10), bark = std(0xd8d0c0, 
       if (s < 600 || s > 1250 || fwDist(s, t) < 10.5 || onFwBridge(s, t, 7) || onRoadway(s, t) || bldAt(s, t) || bldAt(s + 2, t) || bldAt(s - 2, t) || took.some(([q, r]) => Math.hypot(q - s, r - t) < 6)) continue;
       took.push([s, t]); (R() < .18 ? P : E).push([s, t, .8 + R()*.45, R()*TAU]); addSolid(s, t, .4); } }
   if (E.length) instanceOf(euc(), E); if (P.length) instanceOf(palm(13), P); }
+/* 6th St from Wilshire to Colorado: medium leafy street trees along both curbs, from the Commons photo "Santa Monica and Venice, CA
+   (September 2022) - 001" (up 6th from Santa Monica Blvd, past the Main Library). (Only that block is seen; the other blocks, the spots
+   and sizes are guesses.) */
+function buildSixthTrees(instanceOf){ const R = mulberry(606), C = 1013, edge = (t, k) => { for (let d = 2; d < 16; d += .25) if (!onRoadway(C + k*d, t)) return C + k*d; return null; };
+  const blob = (grp, m, r, x, y, z, sy) => { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), m); c.position.set(x, y, z); c.scale.y = sy; grp.add(c); };
+  const tree = hex => { const f = new THREE.Group(), bark = std(0x6d6254, .9), leaf = std(hex, .85), tr = new THREE.Mesh(new THREE.CylinderGeometry(.13, .19, 3.5, 7), bark); tr.position.y = 1.75; f.add(tr);
+    for (const [r, x, y, z] of [[2.1, 0, 4.8, 0], [1.7, 1.4, 4.3, .6], [1.6, -1.3, 4.4, -.7], [1.5, .2, 5.9, .2], [1.4, -.5, 4.2, 1.3]]) blob(f, leaf, r, x, y, z, .85); return f; };
+  const spots = [[], []], lights = ST_LIGHTS.filter(([s]) => Math.abs(s - C) < 16);
+  for (const k of [-1, 1]) for (let t = XST.wilshire + 14 + R()*3; t < XST.colorado - 12; t += 8.5 + R()*3){ if ([-30, -18, 18, 30].some(d => onRoadway(C + d, t)) || onRoadway(C + k*20, t - 6) || onRoadway(C + k*20, t + 6)) continue;   // (not in a cross street)
+    const e = edge(t, k); if (e == null) continue; const s = [.9, .6].map(o => e + k*o).find(s => !bldAt(s, t) && !onRoadway(s, t)); if (s == null || lights.some(([ls, lt]) => Math.hypot(ls - s, lt - t) < 2.4)) continue;
+    spots[R() < .3 ? 1 : 0].push([s, t, .85 + R()*.3, R()*TAU]); addSolid(s, t, .25); }
+  spots.forEach((L, i) => { if (L.length) instanceOf(tree(i ? 0x6a7f3e : 0x4c7236), L); }); }
 /* Abbot Kinney's tall fan palms at the curb, from the Commons photo "Abbot Kinney Blvd - Modern architecture.jpg" (near California Ave).
    (How far apart and on which blocks they stand is a guess: every 22-30 m along both curbs, Main St to Washington.) */
 function buildAbbotPalms(instanceOf){ if (!SOUTHP.on) return; const R = mulberry(1401), C = ABBOT_C, spots = [];

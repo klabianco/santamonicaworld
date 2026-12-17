@@ -138,9 +138,18 @@ export function createGarageDoor(THREE,root,{d,w,width,height,material,camera,lo
     const {off,cell,m,n,top}=grid;
     for(let i=0;i<n;i++){
       if(Math.abs((i+.5)*cell-off-d)>.19) continue;
-      for(let j=0;j<m;j++) if(Math.abs((j+.5)*cell-w)<=width/2){
+      // Some furnished floors include the closed panel as a solid strip.
+      // Remove only a full-width panel inside the clear opening. Keep
+      // isolated obstacles, the side jambs and the original sill height.
+      const half=width/2-.14;
+      const spans=Math.floor(half/cell);
+      const mid=i*m+Math.floor(w/cell);
+      const panel=spans>0 && top.subarray(mid-spans,mid+spans+1).every(h=>h>=height-.1);
+      for(let j=0;j<m;j++){
+        const offset=Math.abs((j+.5)*cell-w);
+        if(offset>width/2)continue;
         const index=i*m+j;
-        cells.push([index,top[index]]);
+        cells.push([index,panel && offset<half ? 0 : top[index]]);
       }
     }
     block(true);
@@ -177,4 +186,25 @@ export function createGarageDoor(THREE,root,{d,w,width,height,material,camera,lo
     },
     get open(){return open;}, get progress(){return progress;},
     get passable(){return !!grid && !locked() && !blocked;}};
+}
+
+// Visits already open when the moving door shipped can still have the
+// old six-metre facade in the street index. Match that exact wall only.
+// The index outlives room revisions, so always read the current entry.
+export function syncGarageWall(room){
+  const pk=room.pk;
+  if(!pk?.solids || !room.homeGroup?.entry?.garage)return;
+  const x=room.ox+.1*room.nx+7*room.ux, y=room.oy+.1*room.ny+7*room.uy;
+  const cell=pk.solids.get(Math.floor(x/12)+','+Math.floor(y/12));
+  for(const c of cell || []){
+    if(c.kind!=='obb' || 'active' in c || Math.hypot(c.cx-x,c.cy-y)>.001 ||
+       Math.abs(c.lx0+3)>.001 || Math.abs(c.lx1-3)>.001 ||
+       c.lz0!==-.01 || c.lz1!==.01 || Math.abs(c.z0-room.floor+.25)>.001 ||
+       Math.abs(Math.cos(c.ry)*room.ux+Math.sin(c.ry)*room.uy)<.9999)continue;
+    const id=room.id;
+    Object.defineProperty(c,'active',{get(){
+      const current=pk.rooms.find(r=>r.id===id);
+      return !current?.homeGroup?.entry?.garage?.passable;
+    }});
+  }
 }

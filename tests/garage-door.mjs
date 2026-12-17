@@ -95,3 +95,17 @@ assert.ok(panels.every(m=>m.material===material));
 assert.deepEqual(grid.top,baseline);
 assert.ok(ray()<.6);
 console.log('Verified panel hinges, visit isolation, camera clearance and obstruction reversal');
+
+// A furnished floor can still have a static, painted panel. Clear only
+// that strip when the actual panel lifts. Never clear nearby furniture.
+locked=false;
+grid.top.fill(2.13,23*grid.m+91,23*grid.m+189);
+grid.top[24*grid.m+140]=2.13;
+door.bind(grid);
+door.toggle(2,7);
+door.tick(3,2,7);
+assert.equal(grid.top[crossing],0);
+assert.ok(grid.top[24*grid.m+140]>2);
+assert.ok(grid.top[23*grid.m+91]>2);
+door.toggle(2,7);
+assert.ok(grid.top[crossing]>2);

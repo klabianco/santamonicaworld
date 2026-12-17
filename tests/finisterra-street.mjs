@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { runInNewContext } from 'node:vm';
+import { syncGarageWall } from '../js/garage-door.js';
 import { build, step } from '../places/mv-home.js';
 const require=createRequire(import.meta.url);
 const THREE=require('../wild-walk/three.js');
@@ -151,7 +152,18 @@ for(const fps of [30,60,120]){
   assert.ok(ride(-4.25,7,ang,fps)[0]<0,'lifting door still blocks the street');
   garage.tick(2,2.5,7);
   assert.ok(garage.passable);
+  if(fps===30){
+    // A tab can load a replacement house while the old street is still
+    // indexed. Reproduce the invisible wall before applying its migration.
+    EarthMotion.wall(pk,...ctx.roomXY(room,.1,4),...ctx.roomXY(room,.1,10),room.floor-.25,room.floor+2.45);
+    assert.ok(walk(fromRoom(2,7),out,fps,false,6)[0]>.4);
+    syncGarageWall(room);
+  }
   for(const w of [5.3,7,8.7]){
+    for(const running of [false,true]){
+      const [exit]=walk(fromRoom(2.5,w),out,fps,running,7);
+      assert.ok(exit< -4,'walk out at '+fps+' fps, stopped at '+[exit,w]);
+    }
     const [a,b]=ride(2.5,w,out,fps),[c,e]=ride(-4.25,w,ang,fps);
     assert.ok(a< -4.2 && Math.abs(b-w)<.01,'ride out at '+fps+' fps, stopped at '+[a,b]);
     assert.ok(c>2.45 && Math.abs(e-w)<.01,'return at '+fps+' fps, stopped at '+[c,e]);

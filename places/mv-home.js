@@ -3,8 +3,8 @@
 import {askAtDoor,currentVisit,enterHome,leaveHome,openRoom} from '../js/home-lock.js?v=1';
 import {shadeRoom} from '../js/shelter.js?v=1';
 import {prepare} from '../js/live-world.js?v=2';
-import {createGarageDoor} from '../js/garage-door.js?v=1';
-import {garageFixtures} from '../js/garage-fixtures.js?v=1';
+import {createGarageDoor,syncGarageWall} from '../js/garage-door.js?v=2';
+import {garageFixtures} from '../js/garage-fixtures.js?v=2';
 import {makeKeyHook} from '../js/key-hook.js?v=1';
 const revision='7d516b4991590eedfc51f49e4d5fe7c93b01ac7ed0af92007e40f83bcf342227';
 const tag=new URL(import.meta.url).searchParams.get('world') || revision;
@@ -96,6 +96,7 @@ export function installActions(original,api){
     room.grid=draft.data.grid;
     room.grid2=draft.data.grid2;
     door.garage?.bind(room.grid);
+    if(!initial)syncGarageWall(room);
     if(draft.fixtures?.panel)door.garage.interior(draft.fixtures.panel,draft.data.cameraBounds);
     if(!initial)draft.fixtures?.attach();
     draft.keys?.restore(api.hasKeys?.());
@@ -232,10 +233,13 @@ export function installActions(original,api){
       if(currentVisit()!==carried) throw Error('Door state changed during staging');
       carried=null;
       const saved=state.get('entry-state');
+      if(inside){
+        syncGarageWall(active());
+        inside.fixtures?.attach();
+      }
       if(inside && saved){
         ({target,opening,entered,exiting,wait}=saved);
         pose();door.garage?.restore(saved.garage);
-        inside.fixtures?.attach();
         inside.keys?.restore(api.hasKeys?.());
       }
       inside?.data.actions.restore(state);

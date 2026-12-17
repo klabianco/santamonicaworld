@@ -21,6 +21,18 @@ vm.runInNewContext(part('const bikeSlots =','/* Scooters (')+
   'const api={'+part('  releaseBikeSlot(slot){','  sitAt(point,f)')+'};'+`
   function adjustWallet(n){save.coins+=n}
   const o=ocean;
+  const indoor=registerParkedBike({id:'home',mesh:new THREE.Group(),x:.23,y:0,h:0,ang:0,reachable:o=>o.inside});
+  assert.equal(bikeAction(o),null);
+  o.inside=true;
+  for(const heading of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+    camHead=heading;
+    assert.equal(bikeAction(o)?.home.id,'home','approach from any heading');
+  }
+  o.gh=2.6;
+  assert.equal(bikeAction(o),null,'no pickup from upstairs');
+  o.gh=0;o.inside=false;
+  api.releaseBikeSlot(indoor);
+  camHead=0;
   const make=()=>registerParkedBike({id:'source',mesh:new THREE.Group(),x:.1,y:0,h:0,ang:0,cost:5});
   let slot=make();
   const rent=bikeAction(o);

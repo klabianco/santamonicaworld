@@ -22,3 +22,14 @@ The zoo's own prairie dog page (zoo.sandiegozoo.org/animals/prairie-dog) returns
   - Draw calls at the yard went from about 39 to 50-61 (5 dogs × 3 moving parts; visitor noise ±10). Frame rate held at 60. The route check passed.
 - Estimates: how often they yip, sit and graze, and the pose angles. The dogs stay at their burrows.
 - Open: mouth-to-mouth greetings between coterie members (D1) need the dogs to walk to each other. Neighbours joining a jump-yip is not in D1, so it isn't done.
+
+### 2026-12-17: mouth-to-mouth greeting
+- Source: the same fact sheet (https://ielc.libguides.com/sdzg/factsheets/black-tailed-prairie-dog, updated 2026-01-14): "Family group behavior includes grooming, play, and mouth-to-mouth contact (aids recognition of individuals in the group)"; photo caption: "Mouth-to-mouth contact between prairie dogs helps family members recognize each other." It gives no timing.
+- Before: each prairie dog stayed at its own burrow, sitting, grazing or jump-yipping; they never met.
+- Change: every 1.5-5 minutes a dog may scurry (0.65 m/s, body low, forepaws pumping) to a neighbour whose burrow is within 3.4 m. The neighbour turns to face it. The two crouch nose to nose with heads tilted and press mouths together for about 2.4 s, then the visitor scurries home and both go back to what they were doing. Only dogs that are free (not greeting or being greeted) take part.
+- Check:
+  - In a 7-minute run a greeting happened. A side view shows the two nose to nose, heads tilted, with no overlap.
+  - My first spacing (0.36 m) merged the heads, so it's now 0.41 m between centres.
+  - From the nearest path (9 m away, behind the rail) the dogs are small but the scurry can be seen.
+  - Draw calls and frame rate were unchanged (60), and the route check passed.
+- Estimates: how often, how long, the tilt, the scurry speed, and the 3.4 m neighbour limit. Grooming and play are still not shown.

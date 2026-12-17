@@ -2384,11 +2384,34 @@ function prairieDogActor(x,y,z,a){
  u.arms=limb(u.body,0,.2,.06,p=>{for(const e of [-1,1])L(p,c,[e*.045,0,0],[e*.04,-.09,.03],.018)})
  return g
 }
-function prairieDogs(list){
+// Greeting (same fact sheet: "Family group behavior includes grooming, play, and mouth-to-mouth contact (aids recognition
+// of individuals in the group)"; photo caption: "Mouth-to-mouth contact between prairie dogs helps family members
+// recognize each other"): now and then one scurries over to a neighbour within a few metres, the neighbour turns to meet
+// it, and the two crouch nose to nose and press mouths together for a couple of seconds, heads tilted, before the visitor
+// scurries home. Estimates: how often (each dog every 1.5-5 minutes or so), the timing, the tilt, scurry speed.
+function prairieGreet(me,dt,t){const g=me.g,u=g.userData,p=g.position,G=me.gr,e=Math.min(1,dt*5);G.k+=dt
+ const pose=(pt,hx,arm)=>{u.body.rotation.x+=(pt-u.body.rotation.x)*e;u.head.rotation.x+=(hx-u.head.rotation.x)*e;u.arms.rotation.x+=(arm-u.arms.rotation.x)*e;u.body.scale.y=1}
+ const walkTo=(X,Y,Z)=>{const dx=X-p.x,dz=Z-p.z,d=Math.hypot(dx,dz);g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*8)
+   const v=Math.min(d,.65*dt);if(d>1e-3){p.x+=dx/d*v;p.z+=dz/d*v}const f=G.L?1-Math.max(0,Math.hypot(X-p.x,Z-p.z))/G.L:1;p.y=G.y0+(Y-G.y0)*f
+   u.body.rotation.x=1.15;u.body.position.y=.02*Math.abs(Math.sin(t*13));u.arms.rotation.x=-.9+.55*Math.sin(t*13);u.head.rotation.x=-.5;u.head.rotation.y*=.8;return d<.02}
+ const o=G.o.g.position
+ if(G.ph==='go'){const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz)||1;if(!G.L){G.L=Math.hypot(o.x+dx/d*.41-p.x,o.z+dz/d*.41-p.z);G.y0=p.y}
+   if(walkTo(o.x+dx/d*.41,o.y,o.z+dz/d*.41)||G.k>12){G.ph='kiss';G.k=0;u.body.position.y=0;g.rotation.y=Math.atan2(o.x-p.x,o.z-p.z)}return}
+ if(G.ph==='kiss'){pose(.5,-.15+.08*Math.sin(t*6),-.5);u.head.rotation.z=.3*Math.min(1,G.k*3);if(G.k>2.4){G.ph='back';G.k=0;G.L=0;u.head.rotation.z=0;G.o.held=Math.min(G.o.held,.6)}return}
+ if(G.ph==='back'){if(!G.L){G.L=Math.hypot(me.home[0]-p.x,me.home[2]-p.z);G.y0=p.y}if(walkTo(...me.home)||G.k>12){p.set(...me.home);u.body.position.y=0;g.rotation.y=me.a0;me.gr=null;return true}}}
+function prairieDogs(list){const dogs=[]
  for(const [x,z,a,up] of list){const y=H(x,z)+(up?.55:.4)
    actor(()=>prairieDogActor(x,y,z,a),g=>{const u=g.userData,a0=a;let mode=up?'sit':'graze',left=4+Math.random()*12,look=0,lk=0,yip=0,yips=0,pitch=up?0:1.25
+     const me={g,home:[x,y,z],a0,gr:null,held:0,next:60+Math.random()*200};dogs.push(me)
      return (A,t,dt)=>{
-       left-=dt;const e=Math.min(1,dt*4)
+       const e=Math.min(1,dt*4)
+       if(me.gr){if(prairieGreet(me,dt,t)){mode='sit';left=4+Math.random()*8;pitch=u.body.rotation.x}return}
+       if(me.held>0){me.held-=dt;const w=me.by.g.position;g.rotation.y+=wrapA(Math.atan2(w.x-g.position.x,w.z-g.position.z)-g.rotation.y)*Math.min(1,dt*5)
+         u.body.rotation.x+=(.5-u.body.rotation.x)*e;u.arms.rotation.x+=(-.5-u.arms.rotation.x)*e;u.head.rotation.y*=.85;const near=Math.hypot(w.x-g.position.x,w.z-g.position.z)<.5
+         u.head.rotation.x+=((near?-.15+.08*Math.sin(t*6+1):-.05)-u.head.rotation.x)*e;u.head.rotation.z+=((near?-.3:0)-u.head.rotation.z)*e;u.body.scale.y=1;yip=0
+         if(me.held<=0){u.head.rotation.z=0;g.rotation.y=a0;mode='sit';left=3+Math.random()*6;pitch=u.body.rotation.x}return}
+       left-=dt;me.next-=dt
+       if(me.next<=0&&yip<=0){me.next=90+Math.random()*210;const c=dogs.filter(o=>o!==me&&!o.gr&&!(o.held>0)&&!o.busy&&Math.hypot(o.home[0]-x,o.home[2]-z)<3.4);if(c.length){const o=c[Math.random()*c.length|0];me.gr={o,ph:'go',k:0};o.held=16;o.by=me;return}}
        if(yip>0){yip-=dt;const k=1.15-yip,r=k<.3?Math.sin(k/.3*Math.PI/2):k<.7?1:Math.max(0,1-(k-.7)/.45)
          u.body.rotation.x=-.3*r;u.body.scale.y=1+.2*r;u.arms.rotation.x=-2.6*r;u.head.rotation.x=-.9*r;u.head.rotation.y*=.8
          if(yip<=0){u.body.scale.y=1;if(--yips>0)yip=1.15}return}

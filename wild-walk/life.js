@@ -576,9 +576,22 @@ function flamingoActor(x,y,z,a){
 // Guess: how often (about 2 rests in 5).
 // Awake at rest, flamingos preen a lot: the neck curves back and round to one side and the bill combs quickly through
 // the back and wing feathers, that wing eased up a little. Guesses: how often (every 20 s or so of rest), how long.
+// Feeding (SDZWA American flamingo fact sheet, Diet & Feeding, citing Rooth 1965): the head is "held upside down in
+// shallow water (beak parallel to waterline), sweeping side to side", and some birds feed by "stamping - 'marking
+// time': standing in one place, lifting feet up and down; in muddy bottoms; flushes out prey". So while one feeds, the
+// lowered head sweeps slowly side to side, and in about a third of feeding bouts the bird also marks time with its feet.
+// To reach the water the neck straightens out of its S-curve (drawn as the neck lengthening ~30%) and the bill dips in.
+// Estimates: the sweep width and pace (~0.35 rad, ~0.5 s each way), the stamping rate (~1.5 steps/s) and how often.
+function flamingoFeed(g,t,dt,a){const legs=g.userData.legs,neck=g.userData.head
+ a.fd=Math.min(1,(a.fd||0)+dt*1.5);const k=a.fd*a.fd*(3-2*a.fd)
+ if(a.lg){a.lg=0;legs[1].scale.y=1}
+ neck.rotation.y=.35*Math.sin(t*3.1+a.seed*5)*k;neck.rotation.x=neck.rotation.x*(1-k)+2.8*k;neck.scale.y=1+.3*k
+ if(a.stp)legs.forEach((l,i)=>{l.rotation.x=.42*Math.max(0,Math.sin(t*4.7+i*Math.PI))*k;l.scale.y=1})}
 function flamingoLife(g,t,dt,mode,a){
  const legs=g.userData.legs,neck=g.userData.head,e=Math.min(1,dt*3)
- if(mode!==a.fm){a.fm=mode;a.slp=mode==='look'&&Math.random()<.4}
+ if(mode!==a.fm){a.fm=mode;a.slp=mode==='look'&&Math.random()<.4;a.stp=mode==='graze'&&Math.random()<.35}
+ if(mode==='graze'&&!(Math.sin(t*.05)>.96)){flamingoFeed(g,t,dt,a);return}
+ if(a.fd>0){a.fd=Math.max(0,a.fd-dt*2);neck.scale.y=1+.3*a.fd*a.fd*(3-2*a.fd)}
  const flag=Math.sin(t*.05)>.96;a.nx=(a.nx||0)+((flag?-.35:mode==='look'?-.15:0)-(a.nx||0))*e
  a.lg=Math.max(0,Math.min(1,(a.lg||0)+(mode==='look'?dt*1.5:-dt*3)));{const k=a.lg*a.lg*(3-2*a.lg);legs[1].scale.y=1-.62*k;if(a.lg>0)legs[1].rotation.x=.9*k}
  a.sl=Math.max(0,Math.min(1,(a.sl||0)+(mode==='look'&&a.slp?dt/1.5:-dt/.8)));if(a.sl>0){const k=a.sl*a.sl*(3-2*a.sl);neck.rotation.x=-1.75*k;neck.rotation.y*=1-k*.1;if(mode==='look'){if(a.pk){a.pk=0;g.userData.wings.forEach(w=>w.rotation.z=0)}return}}

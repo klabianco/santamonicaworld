@@ -1255,19 +1255,47 @@ function pandaLife(){
  let sit=0,lie=0
  return (g,t,dt,mode,a)=>{const u=g.userData,body=u.body,head=u.head,[fl,fr,bl,br]=u.legs,e=Math.min(1,dt*1.5)
    sit+=((mode==='graze'?1:0)-sit)*e;lie+=((mode==='look'&&a.rest?1:0)-lie)*e
-   if(mode==='walk'){a.rest=Math.random()<.4;a.recl=Math.random()<.35;head.rotation.y=.12*Math.sin(t*2+a.seed)}
+   if(mode==='walk'){a.rest=Math.random()<.4;a.recl=Math.random()<.35;head.rotation.y=.12*Math.sin(t*2+a.seed);u.face=null}
+   else if(u.face!=null)g.rotation.y+=wrapA(u.face-g.rotation.y)*Math.min(1,dt*1.2)
    u.bam.visible=sit>.5;u.down=Math.max(sit,lie)
-   if(sit>.02){const bite=Math.max(0,Math.sin(t*.9+a.seed)),chew=.05*Math.sin(t*9)
+   if(mode==='graze'&&(a.pc=(a.pc??6)-dt)<=0){a.pc=a.pl?8+Math.random()*10:6+Math.random()*6;a.pl=!a.pl&&!a.recl}
+   a.pk=Math.max(0,Math.min(1,(a.pk||0)+(a.pl&&mode==='graze'?dt:-dt)*1.2));const pk=a.pk*a.pk*(3-2*a.pk)
+   if(sit>.02){const bite=Math.max(0,Math.sin(t*.9+a.seed))*(1-pk),chew=.05*Math.sin(t*9)
      const r=a.recl?1:0;body.rotation.x=(-1.05-.95*r)*sit;body.position.y=.45+(-.12-.2*r)*sit;bl.rotation.x=br.rotation.x=(-1.3-.2*r)*sit
-     fl.rotation.x=(-.3-1.1*bite-.4*r)*sit;fr.rotation.x=(.4-.5*bite-.9*r)*sit;head.rotation.x=(.75-.35*bite+chew+.55*r)*sit}
+     fl.rotation.x=(-.3-1.1*bite-.4*r-.7*pk)*sit;fr.rotation.x=(.4-.5*bite-.9*r-1.4*pk)*sit;head.rotation.x=(.75-.35*bite+chew+.55*r-.1*pk)*sit
+     const sw=Math.sin(t*1.3+a.seed);head.rotation.y=.32*sw*pk;u.bam.rotation.set(-1.2*(1-pk),0,-1.5708*pk);u.bam.position.set(-.25*pk,-.5,.05+.08*pk)}
    else if(lie>.02){body.position.y=.45-.32*lie;body.rotation.x=0;[fl,fr].forEach(l=>l.rotation.x=-1.4*lie);[bl,br].forEach(l=>l.rotation.x=1.4*lie);head.rotation.x=.35*lie}
    else{body.rotation.x*=.9;body.position.y=.45+(body.position.y-.45)*.9}
  }
 }
-AREA_HOOKS.push([-135,284,()=>{const yard=data.edge[29],free=(x,z)=>insideBy(x,z,yard,2)&&nearest(x,z).d>3.5,xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1])
- const spot=()=>{for(let i=0;i<50;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(free(x,z))return [x,z]}return null}
- for(const [x,z,a] of [[-138,284,1.4],[-140,290,-.4]]){let st=[x,z];if(!free(x,z))st=spot()||st
-   roam(()=>pandaActor(st[0],st[1],a),yard,{speed:.45,leg:.45,swing:.35,bob:.03,gait:'pace',pause:[25,70],graze:.001,turn:.9,space:2.5,spot,rise:downRise,extra:pandaLife()})}}])
+// Fresh bamboo (San Diego Zoo Animals & Plants "Giant Panda": "we offer several hundred pounds of fresh, homegrown bamboo
+// to giant pandas every day"; pandas "use their teeth to peel off the tough outer layers to reveal the soft inner tissue
+// of the stalk"). Two heaps of cut stalks lie on open ground in the yard, put where the path has a clear view of them, and
+// a panda often walks to a heap and sits beside it to eat. Part of each sitting meal it holds the stalk sideways in both
+// forepaws across its mouth and works along it, peeling. Estimates: where the heaps lie, how big, how often they go to
+// them, the peeling pose and timing.
+function pandaPiles(yard,free){const xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1]),rc=new T.Raycaster(),c=[]
+ const P=typeof patches==='undefined'?[]:patches.filter(([x,y,z])=>x>Math.min(...xs)-6&&x<Math.max(...xs)+6&&z>Math.min(...zs)-6&&z<Math.max(...zs)+6)
+ const leafy=(E,O)=>{const dx=O.x-E.x,dy=O.y-E.y,dz=O.z-E.z;for(const [px,py,pz,w,h] of P)for(let k=0;k<2;k++){const t=px*2.17+pz*.9+k*Math.PI/2,nx=Math.sin(t),nz=Math.cos(t),dn=dx*nx+dz*nz
+   if(Math.abs(dn)<1e-4)continue;const f=((px-E.x)*nx+(pz-E.z)*nz)/dn;if(f<=0||f>=1)continue;const hy=E.y+dy*f-py,u=(E.x+dx*f-px)*Math.cos(t)-(E.z+dz*f-pz)*Math.sin(t);if((2*u/w)**2+(2*hy/h)**2<1)return true}return false}
+ for(let x=Math.min(...xs);x<=Math.max(...xs);x+=1)for(let z=Math.min(...zs);z<=Math.max(...zs);z+=1){if(!free(x,z)||trunkGap(x,z)<1.5)continue;const n=nearest(x,z);if(!n||n.d>8)continue
+   const O=new T.Vector3(x,H(x,z)+.5,z),E=new T.Vector3(n.X,n.Y+1.6,n.Z),dv=O.clone().sub(E),d=dv.length();if(leafy(E,O))continue
+   rc.set(E,dv.normalize());rc.far=d-.3;if(rc.intersectObjects(scene.children,true).some(h=>h.object.isMesh&&!h.object.isInstancedMesh&&!(h.object.material&&h.object.material.transparent)))continue;c.push([x,z,n.d])}
+ c.sort((p,q)=>p[2]-q[2]);const out=[];for(const q of c){if(out.every(o=>Math.hypot(o[0]-q[0],o[1]-q[1])>5))out.push(q);if(out.length===2)break}
+ for(const [x,z] of out){const y0=H(x,z),r=Math.random()*6.3,cr=Math.cos(r),sr=Math.sin(r),at=(u,v,y)=>[x+u*cr+v*sr,y0+y,z-u*sr+v*cr]
+   for(let i=0;i<9;i++){const a=(Math.random()-.5)*.5,l=1.5+Math.random()*.8,o=(i-4)*.09,y=.04+.05*(i%3)
+     L(scene,i%4?'#7fa84a':'#9cb85a',at(o-Math.sin(a)*l/2,-Math.cos(a)*l/2,y),at(o+Math.sin(a)*l/2,Math.cos(a)*l/2,y),.022)
+     for(let j=0;j<2;j++){const [lx,ly,lz]=at(o+Math.sin(a)*l/2+(Math.random()-.5)*.2,Math.cos(a)*l/2-.05+(Math.random()-.5)*.2,y+.03);B(scene,'#5f8f3a',lx,ly,lz,.16,.03,.22)}}}
+ return pandaPiles.last=out.map(([x,z])=>({x,z,by:null}))}
+// The OpenStreetMap outline also takes in a corner on the far side of the visitor path; the pandas keep to the main yard.
+AREA_HOOKS.push([-135,284,()=>{const yard=data.edge[29].filter(([x,z])=>!(x<-142&&z>296)),free=(x,z)=>insideBy(x,z,yard,2)&&nearest(x,z).d>3.5,xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1])
+ const rnd=()=>{for(let i=0;i<50;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(free(x,z))return [x,z]}return null}
+ const piles=pandaPiles(yard,free)
+ const spotFor=g=>()=>{const u=g.userData;if(u.pq&&u.pt++<15)return u.pq;u.pq=null;for(const p of piles)if(p.by===g)p.by=null;const p=piles.find(q=>!q.by);if(p&&Math.random()<.6){for(let i=0;i<8;i++){const a=Math.random()*6.3,x=p.x+Math.sin(a)*.95,z=p.z+Math.cos(a)*.95
+     const P=g.position,ok=insideBy(x,z,yard,1.2)&&[.2,.4,.6,.8].every(f=>insideBy(P.x+(x-P.x)*f,P.z+(z-P.z)*f,yard,.5));if(ok){p.by=g;const q=[x,z];q.pile=p;u.pq=q;u.pt=1;return q}}}return rnd()}
+ const atPile=(at,g)=>{if(!at||!at.pile)return 0;g.userData.pq=null;g.userData.face=Math.atan2(at.pile.x-g.position.x,at.pile.z-g.position.z);return 40+Math.random()*50}
+ for(const [x,z,a] of [[-138,284,1.4],[-140,290,-.4]]){let st=[x,z];if(!free(x,z))st=rnd()||st
+   actor(()=>pandaActor(st[0],st[1],a),g=>roamer(g,yard,{speed:.45,leg:.45,swing:.35,bob:.03,gait:'pace',pause:[25,70],graze:.001,turn:.9,space:2.5,spot:spotFor(g),atGoal:atPile,rise:downRise,extra:pandaLife()}))}}])
 // Polar Bear Plunge: the polar bear that stood frozen on the rocks now walks the tundra shore beside the pool (one more
 // bear stays in the water): the long pigeon-toed shuffle with the head swinging low, sniffing about, now and then rising
 // on its hind legs to look around, and lying down to rest. Guesses: the land area (OSM habitat outline minus the pool),

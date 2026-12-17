@@ -21,7 +21,7 @@ let gameHost=null
 const giraffeWalkRoute=UrbanJungle.connect(data)
 `,part('let seed=','let yaw=0'),part('function H(','function terrain('),part('function block(','const pendingTiles'),part('function pathways(','let spawnCheck='),
 `const publicCourts=data.paving.courts.slice()
-ZooVenues.connect(data,ZooPaths.polygon);gradeRadyPassage();pathways()
+ZooVenues.connect(data,ZooPaths.polygon);gradeRadyPassage();globeCourt();pathways()
 {
  const start=AREA_HOOKS.length
  planPatios()
@@ -238,7 +238,7 @@ console.log('18 venues, both directions and terrace chair loops passed')
 // Exercise the new barriers on both approaches, with the same motion
 // and collision as a visitor. Catch the hill returning over the tunnel.
 for(const [x,z,build] of AREA_HOOKS){
- if([radyFalls,sunBearForest,ethiopianHighlands,ridgeEntry].includes(build)||(x===-344&&z===345)||(x===-132&&z===287))build()
+ if([radyFalls,sunBearForest,ethiopianHighlands,ridgeEntry,basecamp].includes(build)||(x===-344&&z===345)||(x===-132&&z===287))build()
 }
 assert.equal(data.stops[25][0],'Rady Falls')
 const tunnel=data.paths[110][3].map(([x,z])=>H(x,z))
@@ -248,6 +248,21 @@ for(const [id,start,end] of [[110],[111],[112],[31,3,7],[31,28,33],[17,3,9],[94,
  walkRoute(line)
  walkRoute(line.reverse())
 }
+// Walk from the southbound gate to the globe, then circle the plinth.
+const approach=[[184.6,411.1],[187.9,415.46],[190.6,419.4],[193.2,423.1],[195.2,426],[196.25,428.25]]
+const circle=Array.from({length:33},(_,i)=>[196.25+1.85*S(i*pi/16),430.1-1.85*C(i*pi/16)])
+for(const points of [approach,circle,data.paths[115][3],data.paths[121][3].slice(-7)]){
+ walkRoute(points)
+ walkRoute(points.slice().reverse())
+}
+cam.position.set(196.25,89,427)
+assert.equal(pushGlobe(),false)
+cam.position.z=428.25
+assert.equal(pushGlobe(),true)
+const stone=[...ACTORS].find(a=>a.g===campGlobe.ball),initial=campGlobe.speed
+stone.brain(stone,0,.08)
+assert.ok(stone.g.rotation.y>0&&campGlobe.speed<initial)
+console.log('Basecamp gate, globe circuit, contact range and spin passed')
 console.log('Falls, pool, exhibit approaches and reptile paths walked in both directions')
 const cue=(x,z)=>UrbanJungle.cue(giraffeWalkRoute,x,z)
 assert.match(cue(...route[0]),/542 m left/)

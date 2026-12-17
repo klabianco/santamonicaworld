@@ -19,13 +19,14 @@
 <h2 id="name"></h2>
 <p id="text" aria-live="polite"></p>
 <div class="tools"><a id="source" target="_blank" rel="noopener">View the walk</a> · <a id="visit">Open nearby game stop ↗</a></div>
-<details id="sequence" hidden><summary>Entrance replay · 174 consecutive frame pairs</summary>
-<p>HG Virtual Tour is on the left and the game is on the right. Source frames 4,350–4,523 cover about 5.8 seconds of uninterrupted movement. The game camera follows an estimated 8 m approach toward the scanners. The crowd, camera lens and lighting differ.</p>
+<details id="sequence" hidden><summary>Five walking replays · 1,957 consecutive frame pairs</summary>
+<div class="tools"><select id="track" aria-label="Walking replay"></select><span id="bounds"></span></div>
+<p>HG Virtual Tour is on the left and the game is on the right. Camera positions are estimated from the path and visible landmarks. Use the buttons below to move one pair at a time.</p>
 <video id="review" controls muted playsinline preload="none"></video><div class="tools"><button id="minus">−1 pair</button><button id="plus">+1 pair</button><span id="pairNo"></span></div></details>
 <details><summary>All 19 route chapters and remaining gaps</summary><ol id="chapters"></ol></details>
 <details><summary>How the comparison works</summary>
-<p>We decoded all 135,422 frames of the 75-minute HG Virtual Tour at 29.97 frames per second. The scan measured brightness, sharpness and changes between consecutive frames. We reviewed selected frames and short sequences against game views. Only the gate approach has a continuous frame-paired replay. The video contains edits, so a cut cannot establish walking distance. Visitors and animals move between game captures.</p>
-<p>We checked the falls against the <a href="https://zoo.sandiegozoo.org/africa-rocks">zoo’s Africa Rocks description</a> and the <a href="https://www.openstreetmap.org/way/1126820249">mapped passage</a>. An <a href="https://www.youtube.com/watch?v=oa72F2jMCQE&amp;t=3432s">earlier walk</a> shows Front Street from another direction.</p></details>
+<p>We decoded all 135,422 frames of the 75-minute HG Virtual Tour at 29.97 frames per second. The scan measured brightness, sharpness and changes between consecutive frames. We reviewed selected frames and short sequences against game views. Five uninterrupted segments covering about 65 seconds have moving game views paired with every source frame in the local review. The public gallery shows game images and links to the original film. The video contains edits, so a cut cannot establish walking distance. Visitors and animals move between game captures.</p>
+<p>The <a href="https://sandiegozoowildlifealliance.org/pressroom/wildlife-explorers-basecamp-fact-sheet-2022">Alliance fact sheet</a> describes the rotating seven-foot stone globe at Basecamp. We checked the falls against the <a href="https://zoo.sandiegozoo.org/africa-rocks">zoo’s Africa Rocks description</a> and the <a href="https://www.openstreetmap.org/way/1126820249">mapped passage</a>. An <a href="https://www.youtube.com/watch?v=oa72F2jMCQE&amp;t=3432s">earlier walk</a> shows Front Street from another direction.</p></details>
 </main>
 <script>
 const shots=[
@@ -52,10 +53,17 @@ const shots=[
  ],
  [
   239,
-  "front-bus",
-  "Bus loading area",
+  "boarding",
+  "Front Street tour buses",
   0,
-  "The loading lane now has a longer timber canopy and palms alongside the hedge. The two parked buses are farther apart in the game."
+  "A burgundy double-decker sits under the braced canopy. The orange bus is behind it. Both are parked scenery."
+ ],
+ [
+  246,
+  "boarding-246",
+  "Leaving the boarding lane",
+  0,
+  "Follow the palms beyond the second bus. Its tropical artwork is illustrative."
  ],
  [
   329,
@@ -97,7 +105,7 @@ const shots=[
   "madacave",
   "Behind Rady Falls",
   25,
-  "The elevation grid followed the hilltop. The trail now passes under a rock ceiling beside cable rails. A few cables meet the irregular rear rock face."
+  "The elevation grid followed the hilltop. The trail now passes under a rock ceiling beside cable rails. The rear cables have since been pulled away from the rock face."
  ],
  [
   2058,
@@ -112,6 +120,13 @@ const shots=[
   "Rady Falls from the pool",
   25,
   "Start at the new Rady Falls stop. Take either branch around the pool to reach the passage. The upper shelves, planting and individual drops are estimates."
+ ],
+ [
+  2072,
+  "grotto",
+  "Falls from the west walkway",
+  25,
+  "Two curtains drop past the overhang into a shared pool. The game shows more of the tunnel and less glare than the film."
  ],
  [
   2098,
@@ -135,11 +150,32 @@ const shots=[
   "Taller orange flowers follow the approach. The hedge stays low beside the viewing rail."
  ],
  [
-  2794,
-  "south",
+  2791,
+  "camp",
   "Wildlife Explorers Basecamp",
   24,
-  "The gateway has a slatted canopy, angled supports and a red nameplate. The play areas and suspended bridge remain incomplete."
+  "The trellis now opens toward the plaza. Look for leafcutter ants, a green umbrella and the bench on the right. Gate dimensions are estimated."
+ ],
+ [
+  2794,
+  "hall",
+  "Under the Basecamp trellis",
+  24,
+  "Follow the row of lanterns toward the globe. The overhead slats cast narrower shadows in the game."
+ ],
+ [
+  2803,
+  "courtyard",
+  "Basecamp plaza",
+  24,
+  "Head slightly right toward the globe and Spineless Marvels. The facade is an exterior only. The suspension bridge and play areas remain incomplete."
+ ],
+ [
+  2811,
+  "sphere",
+  "Stone water globe",
+  24,
+  "Walk up to the blue stone and tap it or press E to spin it. This game view is closer than the camera in the film. The stone finish and surroundings are approximate."
  ],
  [
   3304,
@@ -156,11 +192,18 @@ const shots=[
   "A low parapet and metal rails follow the dry yard. Look for the small basin and cacti. Their spacing is illustrative."
  ],
  [
-  3633,
-  "north",
+  3631,
+  "ridge",
   "Panda Ridge entrance",
   3,
-  "The green bilingual gateway now spans the path between bamboo screens. Its position along the mapped path is approximate."
+  "A cream umbrella and bamboo flank the green bilingual gateway. Its placement at the bend and the donor panel proportions are estimates."
+ ],
+ [
+  3635,
+  "ridge-6",
+  "Inside Panda Ridge",
+  3,
+  "Lanterns, yellow posts, cable rails and a stone wall follow the path. The bend and tree cover differ in the film."
  ],
  [
   3662,
@@ -240,7 +283,7 @@ const chapters=[
  [
   2790,
   "Wildlife Explorers Basecamp",
-  "The entrance changed. The bridge and play routes remain incomplete."
+  "The gate now leads to the spinning stone globe. The bridge and play routes remain incomplete."
  ],
  [
   3001,
@@ -296,12 +339,13 @@ const pick=el('pick')
 shots.forEach(([t,key,title],i)=>pick.add(new Option(stamp(t)+'　'+title,i)))
 function tick(v,id,offset=0){el(id).textContent='Frame '+(offset+Math.floor(v.currentTime*fps+.001)).toLocaleString('en-US')}
 function step(v,delta){
+ if(!Number.isFinite(v.duration))return
  v.pause()
  const k=Math.floor(v.currentTime*fps+.001)
  v.currentTime=Math.min(v.duration-.01,Math.max(0,(k+delta+.2)/fps))
 }
 if(offline){
- el('intro').textContent='Choose a landmark to cue the saved walkthrough. Step through the footage beside a fixed game view, or open the entrance replay below for continuous frame pairs. The camera positions are approximate.'
+ el('intro').textContent='Choose a landmark to cue the saved walkthrough. Step through the footage beside a fixed game view, or open the five walking replays below for continuous frame pairs. The camera positions are approximate.'
  film=document.createElement('video')
  film.controls=true;film.muted=true;film.playsInline=true;film.src='tour.mp4'
  el('old').replaceWith(film);el('first').textContent='HG Virtual Tour'
@@ -310,8 +354,21 @@ if(offline){
  el('back').onclick=()=>step(film,-1);el('forward').onclick=()=>step(film,1)
  el('cue').onclick=()=>show(index)
  film.ontimeupdate=()=>tick(film,'frame')
- const review=el('review');review.src='gate-compare.mp4';review.preload='metadata'
- review.ontimeupdate=()=>tick(review,'pairNo',4350)
+ const clips=[['gate','Main entrance',4350,174],['boarding','Front Street buses',6894,659],['grotto','Rady Falls',61978,300],['camp','Basecamp',83624,637],['ridge','Panda Ridge',108799,187]]
+ const review=el('review'),track=el('track')
+ clips.forEach(([key,title,first,n],i)=>track.add(new Option(stamp(Math.floor(first/fps))+'　'+title+' · '+n+' pairs',i)))
+ track.onchange=()=>{
+   const [key,title,first,n]=clips[track.selectedIndex]
+   review.pause()
+   review.preload='metadata'
+   review.src=key+'-compare.mp4'
+   el('bounds').textContent='Frames '+first.toLocaleString('en-US')+'–'+(first+n-1).toLocaleString('en-US')
+   review.ontimeupdate=()=>tick(review,'pairNo',first)
+   review.onloadedmetadata=()=>tick(review,'pairNo',first)
+ }
+ track.onchange()
+ review.onplay=()=>film.pause()
+ film.onplay=()=>review.pause()
  el('minus').onclick=()=>step(review,-1);el('plus').onclick=()=>step(review,1)
 }
 function picture(){
@@ -324,7 +381,11 @@ function picture(){
 function show(i){
  index=(i+shots.length)%shots.length;pick.value=String(index)
  const [t,key,title,stop,note]=shots[index]
- if(offline){film.pause();film.currentTime=(Math.round(t*fps)+.2)/fps}else{el('old').src=key+'-before.jpg';el('old').alt='Earlier game · '+title}
+ if(offline){
+   const clip=[['front-gate','front'],['boarding','boarding-246'],['mada','grotto','madawater','madacave'],['camp','hall','courtyard','sphere'],['ridge','ridge-6','north-panda']].findIndex(group=>group.includes(key))
+   const track=el('track')
+   if(clip>=0&&track.selectedIndex!==clip){track.selectedIndex=clip;track.onchange()}
+   film.pause();film.currentTime=(Math.round(t*fps)+.2)/fps}else{el('old').src=key+'-before.jpg';el('old').alt='Earlier game · '+title}
  picture();el('counter').textContent=(index+1)+' / '+shots.length
  el('name').textContent=title;el('text').textContent=note
  el('source').href=tour(t);el('source').textContent='Watch on YouTube at '+stamp(t)+' ↗'
@@ -338,7 +399,7 @@ chapters.forEach(([t,title,note])=>{
  link.href=tour(t);link.target='_blank';link.rel='noopener';link.textContent=stamp(t)+'　'+title
  item.append(link,'　'+note);el('chapters').append(item)
 })
-function readHash(){const i=shots.findIndex(s=>s[1]===location.hash.slice(1));return i<0?0:i}
+function readHash(){const hash=location.hash.slice(1),key=({'front-bus':'boarding',south:'camp',north:'ridge'})[hash]||hash;const i=shots.findIndex(s=>s[1]===key);return i<0?0:i}
 window.onhashchange=()=>{if(readHash()!==index)show(readHash())}
 show(readHash())
 </script>

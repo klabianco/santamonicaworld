@@ -650,30 +650,93 @@ const northDetails=new Set()
 function ridgeEntry(){
  const x=-162,z=324.88,a=1.427,y=H(x,z),g=group(scene,x,y,z,a),fresh=!northDetails.has('gate')
  northDetails.add('gate')
+ // HG 1:00:30–1:00:36. Two square lanterns hang just inside the masonry
+ // opening. The shade umbrella sits on the left outside the entry.
+ function lamp(parent,x,y,z){
+   Q(parent,'#3a382e',x,y+.18,z,.32,.07,.32)
+   Q(parent,'#463f30',x,y-.19,z,.25,.1,.25)
+   Q(parent,'#fff2d1',x,y,z,.222,.32,.222)
+   for(const i of [-.115,.115])for(const j of [-.115,.115])Q(parent,'#463f30',x+i,y,z+j,.022,.33,.022)
+ }
+ const shadeX=-163.61,shadeZ=328.51,base=H(shadeX,shadeZ)
+ parasol(group(scene,shadeX,base,shadeZ),0,2.78,0,1.69,'#f3e2c5')
+ if(fresh)EarthMotion.addPackSolid(trailSolids,shadeX,shadeZ,.17,base-.18,base+2.79)
  for(const side of [-1,1]){
    const dx=side*2.05
-   for(let j=0;j<10;j++)Q(g,j%2?'#aea48a':'#bcb396',dx,.29*j-.04,0,.87,.285,.77)
-   Q(g,'#556932',dx,1.25,.41,.72,2.5,.1)
-   Q(g,'#284f35',dx,1.33,.475,.64,2.27,.045)
+   for(let j=0;j<13;j++)Q(g,j%2?'#adab92':'#bcb396',dx,.215*j-.06,0,.87,.21,.77)
+   Q(g,'#73984e',dx,1.65,.41,.79,2.31,.1)
+   Q(g,'#284f35',dx,1.61,.475,.68,2.2,.045)
+   lamp(g,side*1.44,2.31,-.06)
    if(fresh){
      const p=g.localToWorld(new V(dx,0,0))
      EarthMotion.addPackOBB(trailSolids,p.x,p.z,-a,-.44,.44,-.39,.51,y-.3,y+3)
      const words=side<0?'欢迎您':'熊猫岭'
-     placard(g,dx,1.38,.507,.59,1.57,'#284f35',[...words].map((c,i)=>[c,(i+.5)/3,.248,'#f6efd1']))
-   }
-   // Narrow bamboo screen where the queue turns from the street.
-   for(let i=0;i<27;i++){
-     const u=side*(2.65+.39*S(i*.12)),v=-i*.22,h=3.3+.98*S(i*5)+.5*C(i*8)
-     L(g,['#797432','#a49953','#556c2d'][i%3],[u,-.25,v],[u+.26*C(i),h,v],.049)
-     for(const d of [-1,1])B(g,i%2?'#456b32':'#628739',u+d*.21,h-.21,v,.12,.58,.14).rotation.z=-.68*d
+     const title=side<0?'WELCOME TO':'PANDA RIDGE'
+     placard(g,dx,1.62,.507,.66,2.1,'#284f35',[[title,.076,.057,'#dce9a5'],...[...words].map((c,i)=>[c,.265+i*.27,.195,'#f6efd1','normal'])])
    }
  }
- Q(g,'#668641',0,2.79,0,5.05,.48,.85)
+ Q(g,'#73984e',0,2.79,0,5.05,.48,.85)
  Q(g,'#214c32',0,3.18,0,5.1,.65,.85)
  B(g,'#214c32',0,3.45,0,1.67,.67,.41,round)
  if(fresh){
-   placard(g,0,3.18,.445,4.86,.65,'#214c32',[['PANDA   RIDGE',.53,.8,'#fff4dc']])
+   placard(g,0,3.18,.445,4.86,.65,'#214c32',[['PANDA      RIDGE',.53,.71,'#fff4dc']])
+   placard(g,0,3.78,.448,1.48,.26,'#ede5b9',[['Denny Sanford',.5,.66,'#26382b']])
    placard(g,0,2.77,.44,1.44,.27,'#e3dfb4',[['San Diego Zoo',.52,.6,'#274b2b']])
+ }
+ // A simple bear portrait between the two words.
+ for(const s of [-1,1])B(g,'#24221c',.14*s,3.52,.49,.077,.082,.038)
+ B(g,'#fff5df',0,3.38,.505,.225,.19,.045)
+ for(const s of [-1,1])B(g,'#24221c',.087*s,3.39,.549,.046,.064,.009).rotation.z=.37*s
+ B(g,'#24221c',0,3.315,.55,.039,.023,.01)
+
+ // The surveyed path bends south before turning north along the bamboo.
+ // Offset each edge independently so the palms and rail don't cut the bend.
+ const left=[[-162.5,326.56],[-163.48,326.42],[-165.2,326.87],[-167.34,327.43],[-169.3,327.75],[-171.02,328.06]]
+ const right=[[-160.56,323.4],[-162.5,323.12],[-163.38,323.02],[-165.12,323.42],[-167.35,324],[-169.31,324.36],[-171.02,324.59]]
+ for(const edge of [left,right]){
+   for(let i=0;i<edge.length;i++){
+     const [X,Z]=edge[i],h=H(X,Z)
+     L(scene,'#d9a232',[X,h-.15,Z],[X,h+1.1,Z],.055)
+     if(!i)continue
+     const [u,v]=edge[i-1],b=H(u,v)
+     for(const level of [.26,.52,.78,1])L(scene,'#bab9ac',[u,b+level,v],[X,h+level,Z],level===1?.029:.009)
+     if(fresh)EarthMotion.wall(trailSolids,u,v,X,Z,Math.min(b,h)-.12,Math.max(b,h)+1.12,.05)
+     if(edge===right&&i>=3){
+       const slant=Math.atan2(u-X,v-Z),len=Math.hypot(u-X,v-Z)
+       const w=group(scene,(u+X)/2,(h+b)/2,(v+Z)/2,slant)
+       Q(w,'#726e59',.35,.34,0,.42,1.24,len+.08)
+       for(let j=0;j<4;j++)for(let k=0;k<4;k++)Q(w,['#8f8b76','#797969','#989581'][(j+k*2)%3],.13,.09+.24*j,len*((k+.5)/4-.5),.08,.227,len/4-.012)
+       Q(w,'#a69e82',.32,.99,0,.55,.095,len+.08)
+     }
+   }
+ }
+ // Tall thin culms and small sprays beneath a branching canopy. Place
+ // vegetation off both public paths, especially by the switchback.
+ for(const [X,Z,h] of [[-163.7,321.61,5.1],[-165.8,322.76,4.25],[-170.1,323.43,4.2],[-167.33,328.74,4.8]]){
+   const b=H(X,Z),bark='#584932'
+   L(scene,bark,[X,b-.24,Z],[X,b+2.25,Z],.19)
+   for(let j=0;j<9;j++){
+     const t=j*2.4,r=1.6+(j%4)*.52,Y=b+h+.51*S(3*t),u=X+r*C(t),v=Z+r*S(t)
+     if(u>-162.8&&v>322)continue
+     L(scene,bark,[X,b+1.94,Z],[u,Y,v],.075)
+     B(scene,['#507734','#3d652a','#678739'][j%3],u,Y+.14,v,1.29,.53,1.1)
+     for(let k=0;k<4;k++)B(scene,['#5a7f34','#739646','#49762c','#779342'][k],u+1.11*C(k*1.55+t),Y+.22*S(k*8+t),v+.88*S(k*1.55+t),.58,.25,.39).rotation.y=t+k
+   }
+ }
+ for(let i=0;i<175;i++){
+   const X=i<130?-161.6-(i%65)*.19:-173.39-.06*(i-130),Z=i<65?327.32+i*.044:i<130?321.46+(i%65)*.04:328.4-(i-130)*.048,q=nearest(X,Z)
+   if(q.d<q.s.width/2+.24||Math.hypot(X-shadeX,Z-shadeZ)<.55)continue
+   const b=H(X,Z),h=4.8+S(i*8)*1.3+.69*C(i*3),u=X+.27*S(i*4)
+   L(scene,['#a19941','#b18848','#768541'][i%3],[X,b-.13,Z],[u,b+h,Z],.034)
+   for(const d of [-1,1]){
+     B(scene,i%2?'#5b7a30':'#78983e',u+d*.22,b+h-.42,Z,.08,.51,.18).rotation.z=-d*.91
+     if(i%3===0)B(scene,i%2?'#527532':'#628d35',X+d*.14,b+.34,Z,.29,.51,.12).rotation.set(d*.7,i,.24)
+   }
+ }
+ for(const [X,Z] of [[-162.99,327.41],[-167.36,327.92],[-170,323.98]]){
+   const b=H(X,Z)
+   L(scene,'#3f382d',[X,b-.1,Z],[X,b+2.55,Z],.052)
+   lamp(scene,X,b+2.72,Z)
  }
 }
 AREA_HOOKS.push([-162,325,ridgeEntry])
@@ -753,7 +816,7 @@ AREA_HOOKS.push([-38,-36,westAfricaAviary])
 // the hilltop right over the tunnel. Lower its floor to the pool walkway.
 function gradeRadyPassage(){
  const path=data.paths[110][3],level=data.water[1][1]
- for(let z=-1;z<=16;z++)for(let x=-116;x<=-93;x++){
+ for(let z=-1;z<=22;z++)for(let x=-116;x<=-93;x++){
    let dist=Infinity
    for(let i=1;i<path.length;i++){
      const [a,b]=path[i-1],dx=path[i][0]-a,dz=path[i][1]-b
@@ -762,69 +825,177 @@ function gradeRadyPassage(){
    }
    const k=(z+300)*1001+x+480
    if(dist<4)heights[k]=Math.round(Math.min(heights[k],(level+.25+Math.max(0,dist-2.2)**2*2)*100))
+   // The far west corner of the lower basin runs up to the wet curb.
+   const u=.794*(x+105.4)-.607*(z-8.6),v=.607*(x+105.4)+.794*(z-8.6)
+   if(u> -4.68&&u< -2.4&&v> -1.14&&v<1.58)heights[k]=Math.min(heights[k],Math.round((level-.2)*100))
+   // The grid samples have the west walkway below the basin surface. Bring
+   // its dry side above water up to the turn towards the penguins.
+   const bank=v<4 ? -4.55-.21*v : -5.4+.38*(v-4)
+   if(v>0&&v<13.8&&u<bank-.12&&u>bank-4.1)heights[k]=Math.max(heights[k],Math.round((level+.16)*100))
  }
  for(const tree of [[-100,8],[-98,10],[-98,1],[-105,-1]])if(!goneTree(tree))GONE_TREES.push(tree)
 }
-// HG walkthrough X5ABcCKzKnE 34:04–34:36. The two lower curtains are
+// HG walkthrough X5ABcCKzKnE 34:04–34:38. The two lower curtains are
 // visible from both sides of the limestone lip. Individual drop heights,
 // ledge shapes and rail offsets within the mapped footprint are estimates.
 function radyFalls(){
  const y=data.water[1][1],g=group(scene,-105.4,y,8.6,Math.atan2(.607,.794)),fresh=!radyFalls.built
  radyFalls.built=true
- const colors=['#674d40','#806252','#775748','#93705a','#5a4337']
- const ledge=(x,h,z,w,r,d,i)=>{const m=B(g,colors[i%5],x,h,z,w,r,d);m.rotation.z=.11*S(i*27);m.rotation.y=.12*C(i*12)}
- // Arched roof, receding back wall and layered wet stone.
+ const colors=['#544d46','#716761','#8d7f71','#b3895d','#655951','#9d978b','#c4b49e']
+ // Fractured, horizontally bedded rock. Share the same deformed buffers
+ // across the ledges, with separate broad slabs and water-worn boulders.
+ function stone(power){
+   const geo=new T.SphereGeometry(1,12,8).toNonIndexed(),p=geo.attributes.position
+   const square=n=>Math.sign(n)*Math.pow(Math.abs(n),power)
+   for(let i=0;i<p.count;i++){
+     const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+     const k=1+.07*S(x*16+y*9-z*5)+.038*C(y*18+z*12)
+     p.setXYZ(i,k*square(x),square(y)+.063*S(6*x+2*z),k*square(z))
+   }
+   geo.computeVertexNormals()
+   return geo
+ }
+ const slab=stone(.55),boulder=stone(.83)
+ function ledge(x,h,z,w,r,d,i,geo=slab){
+   const m=B(g,colors[i%colors.length],x,h,z,w,r,d,geo)
+   m.rotation.z=.066*S(i*27+x);m.rotation.y=.14*C(i*12+h)
+ }
+ // The walls recede behind the handrails. Keep the public opening under
+ // the broad shelf clear, especially the west turn by the left column.
  for(let i=0;i<10;i++){
    const x=-8+1.8*i,z=-7.2+.055*x*x
-   ledge(x,3.7,z-2,2.9,5.7,2.6,i)
-   if(Math.abs(x)<5)ledge(x,1.25,z-.42,2.3,2.5,1.9,i+2)
-   ledge(x,4.9,z*.53,2.7,1.63+.25*S(i),4.1,i+1)
-   ledge(x,6.2,z*.62,2.6,.56,4.3,i+2)
+   ledge(x,3.7,z-2.6,2.6,5.7,2.35,i%2)
+   ledge(x,4.53,z*.53-.44,2.46,1.13+.23*S(i),3.56,i%2)
+   ledge(x,5.16,z*.62-.32,2.24,.45,4.05,i%3)
    for(let j=0;j<4;j++){
      const u=x+.6*S(j*15+i),v=z*.53+2.4*C(i+j*6.9)
-     L(g,colors[i%5],[u,4.45,v],[u+.08,2.88+.4*S(i*7+j),v],.18+.09*C(j+i),cone)
+     L(g,colors[i%3],[u,4.45,v],[u+.08,2.93+.35*S(i*7+j),v],.18+.09*C(j+i),cone)
    }
  }
- for(const [x,z,w] of [[-3.8,.1,.88],[2.69,.18,1.12],[4.2,1.7,1.22]]){
-   for(let i=0;i<6;i++)ledge(x+.13*S(i),.6+i,z,w+.16*C(i),1.6,1,i+2)
+ for(let i=0;i<9;i++){
+   const x=-6.4+i*1.6,z=-6.75+.061*x*x+(x<0 ? .19 : -.026)*x
+   for(let j=0;j<3;j++)ledge(x, .36+j*1.43,z,1.51,.9,.76,(i+j)%3)
  }
- for(const [x,z,r] of [[-2,1.45,.44],[.81,1,.49],[3.2,3,1.55],[4.8,4.5,.56],[1.8,2.9,.65]]){
-   ledge(x,.43,z,r,1.1,r*.8,3)
-   if(r>1)for(let i=0;i<26;i++)B(g,leaf[i%5],x+C(i)*.95,1.47+.24*S(4*i),z+S(i)*.84,.47,.39,.44)
+ // Narrow buttresses flank the falls and split the two lower curtains.
+ for(const [x,z,w,d] of [[-3.75,-.18,.47,.49],[.29,.38,.25,.35],[2.67,.65,.88,.68]]){
+   for(let i=0;i<6;i++){
+     const r=w*(1+.15*C(i+x)+.16*S(i*3))
+     ledge(x+.063*S(i+x),.43+i*.88,z,r,.86,d,[3,2,2,1,4,1][i],boulder)
+     if(i>2)ledge(x,i*.91,z,r+.056,.088,d+.084,i%2?4:2)
+   }
  }
+ for(let i=0;i<5;i++){
+   ledge(-5.44,3.74+.4*i,-.53,2.31,.34+.08*S(i),1+.23*C(i),[2,0,1,5,1][i])
+   ledge(3.3,3.86+.36*i,.04,1.48,.38,1.05,[0,4,2,0,1][i])
+ }
+ for(const [x,z,w,h,d,k] of [[-1.96,1.44,.39,.78,.43,3],[.55,1.26,.46,.72,.49,3],[2.99,3.15,1.69,.86,1.12,6],[4.7,4.25,.7,.68,.65,5],[1.83,3.66,.68,.68,.86,5],[3.7,5.73,.61,.72,.66,6]]){
+   ledge(x,.33,z,w,h,d,k,boulder)
+   ledge(x,.04,z,w*1.03,.22,d*1.03,4,boulder)
+   if(z<2)ledge(x+.14,.43,z-.07,w*.83,.51,d*.97,2,boulder)
+ }
+ ledge(2.68,.54,1.86,1.02,.7,.86,2,boulder)
  for(let i=0;i<8;i++){
    const x=-6.6+i*1.9
-   ledge(x,8.7,-7.2,2.9,3.8+S(i),3.6,i)
-   ledge(x,13,-13.3,3.2,7+.8*C(i),4.1,i+1)
-   for(let j=0;j<5;j++)B(g,leaf[j],x+.66*C(j),7+.73*S(i+j),-2.5+S(j),.95,1,.85)
+   ledge(x,8.21,-7.96,2.9,3.74+.48*S(i),3.6,i%3)
+   ledge(x,13,-13.9,3.2,6.32+.53*C(i),4.1,i%3)
  }
- // Rock shelves carry the lip of each drop out over the one below.
- for(const [x,h,z,w] of [[-1,6.28,.25,3.4],[.86,11.8,-3.2,2.8],[2.55,19.8,-9,2.6]]){
-   ledge(x,h-.46,z-1.7,w,.66,1.87,2)
-   ledge(x-.1,h-.8,z-2.46,w+.24,.67,2.26,0)
-   for(let i=0;i<9;i++){
-     const a=i*.7
-     B(g,leaf[i%5],x+w+.65*C(a),h+.4*S(3*a),z-1.4+.6*S(a),.63,.46,.56)
+ for(const [x,h,z,w] of [[-.7,5.32,-.41,2.76],[.86,11.8,-3.2,2.8],[2.55,19.8,-9,2.6]]){
+   ledge(x,h-.32,z-1.81,w,.39,1.72,4)
+   ledge(x-.1,h-.85,z-2.51,w+.24,.64,2.13,0)
+ }
+ // HG 34:28–34:38. The right bank has a small branching tree behind
+ // a fern, a trailing bright-green plant and a short band of grasses.
+ function clump(x,h,z,w,r,index){
+   if(cpu||!leaves[index]){
+     for(let j=0;j<5;j++)B(g,leaf[j],x+.28*w*C(j*5),h+.1*r*S(3*j),z+.28*w*S(j*5),w*.3,r*.34,w*.3)
+   }else{
+     const {pos,uv}=clusters[index]??={pos:[],uv:[]}
+     for(let i=0;i<2;i++){
+       const a=x*3.61+z+i*pi/2
+       for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+         pos.push(x+w*(u-.5)*C(a),h+r*(v-.5),z-w*(u-.5)*S(a))
+         uv.push(u,v)
+       }
+     }
    }
  }
- for(let i=0;i<5;i++)ledge(.34,1.3+i*.93,.1,.19,.93,.38,i)
+ const clusters=[]
+ for(let i=0;i<13;i++){
+   const x=-7.8+i*1.34
+   if(x<-.9||x>1.72)clump(x,6.16+.44*S(i),-1.16+.48*C(i),3.4,2.52,i%4)
+   if(Math.abs(x-1)>1.42)clump(x,9.87+S(i),-4.78,4.5,5.94,i%4)
+   if(x<-.6||x>1.36)clump(x,7.24+.75*S(i),-1.77+.42*S(i*6),3.74+.45*C(3*i),4.12,1+i%3)
+ }
+ L(g,'#706354',[3.91,.2,3.32],[4.28,3.5,3],.143)
+ for(let i=0;i<6;i++){
+   const x=4.21+1.5*C(i),z=3.1+1.35*S(i),h=4.1+.55*C(i*4)
+   L(g,'#877a64',[4.07,2+.22*i,3.19],[x,h,z],.098,cone)
+   clump(x,h+.33,z,3.1,3.06,i%4)
+   clump(3.87+1.16*S(i),1.03,4.96+1.1*C(i),2.2,1.95,6+i%2)
+   clump(4.51+.9*C(i),2.23,1.55+.91*S(i),2.72,2.78,4+i%2)
+ }
+ for(let i=0;i<7;i++)clump(1.94+.42*C(i),1.37+.19*S(i*4),3.65+.53*S(i),1.12,.99,i%2)
+ clump(3.1,1.76,3.91,2.72,2.48,4)
+ clump(2.46,1.53,2.34,1.69,1.8,6)
+ // Arcing fronds rise from the light rock on the planted island.
+ for(let i=0;i<6;i++){
+   const a=i*2.4
+   const tip=t=>[3.04+C(a)*t,1.15+1.16*t+.19*S(pi*t),3.98+S(a)*t]
+   L(g,'#738641',tip(0),tip(1),.018,cone)
+   for(let j=1;j<8;j++){
+     const t=j/8,[x,h,z]=tip(t)
+     for(const side of [-1,1]){
+       const angle=a+side*1.11
+       const w=.29*S(pi*t)
+       L(g,j%2?'#93b45b':'#8aaa4b',[x,h,z],[x+w*C(angle),h+.16,z+w*S(angle)],.037,cone)
+     }
+   }
+ }
+ for(let i=0;i<27;i++){
+   const x=1.8+.71*S(i*1.78),h=1.55+.29*C(i*4.7),z=3.72+.72*C(i*1.78)
+   B(g,['#779938','#a0b639','#98b44a'][i%3],x,h,z,.21,.053,.16).rotation.set(.59*S(i),i,.35*C(i))
+ }
+ for(let i=0;i<5;i++)clump(2.28+i*.74,.66,6.48+.55*S(i),1.52,1.52,6+i%2)
+ // One draw per leaf atlas tile, even for the densely planted upper lip.
+ clusters.forEach(({pos,uv},index)=>{
+   const geo=new T.BufferGeometry()
+   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+   g.add(new T.Mesh(geo,new T.MeshBasicMaterial({map:leaves[index].texture,side:T.DoubleSide,alphaTest:.42})))
+ })
+ // Join the mapped pool to the wet curb below the rail at the west turn.
+ const edge=[[-5.31,4.01],[-4.81,1.8],[-4.52,-.32],[-3.97,-1.39],[-2.56,-.33],[-2.6,.09],[-3.71,3.16],[-3.62,6.75],[-4.23,6.75]]
+ const waterEdge=new T.ShapeGeometry(new T.Shape(edge.map(([x,z])=>new T.Vector2(x,-z))))
+ add(g,waterEdge.rotateX(-pi/2),'#409897',0,.009,0,1,1,1)
  // Silver posts, handrails and tension cables at the inside curves.
- function rail(line){
+ function rail(line,green=false){
    let prev
    for(const [x,z] of line){
-     const wp=g.localToWorld(new V(x,0,z)),h=H(wp.x,wp.z)-y
-     L(g,'#a9b4b2',[x,h-.2,z],[x,h+1.05,z],.049)
+     const wp=g.localToWorld(new V(x,0,z)),h=Math.max(.11,H(wp.x,wp.z)-y)
+     if(green){
+       L(g,'#859f5a',[x,h-.26,z],[x,h+1.11,z],.076)
+       L(g,'#aac67a',[x,h+1.11,z],[x,h+1.13,z],.079)
+     }else if(z<7){
+       L(g,'#a9b4b2',[x,h-.21,z],[x,h+.91,z],.044)
+       L(g,'#a9b4b2',[x,h+.89,z],[x,h+1.05,z-.085],.043)
+     }
      if(prev){
        const [a,b,c,p]=prev
-       for(const dh of [.14,.29,.44,.59,.78,1.05])L(g,'#a9b4b2',[a,c+dh,b],[x,h+dh,z],dh>.7?.04:.009)
+       const base=Q(g,'#827e73',(a+x)/2,(c+h)/2-.15,(b+z)/2,Math.hypot(x-a,z-b)+.07,.48,.24)
+       base.rotation.set(0,Math.atan2(b-z,x-a),Math.atan2(h-c,Math.hypot(x-a,z-b)),'YXZ')
+       for(const dh of [.16,.28,.4,.52,.64,.79,1.05]){
+         const dz=!green&&dh===1.05 ? -.085 : 0
+         L(g,green?'#536545':'#a9b4b2',[a,c+dh,b+dz],[x,h+dh,z+dz],!green&&dh>.7 ? .038 : .006)
+       }
        if(fresh)EarthMotion.wall(trailSolids,p.x,p.z,wp.x,wp.z,y+Math.min(c,h)-.4,y+Math.max(c,h)+1.05,.04)
      }
      prev=[x,z,h,wp]
    }
  }
- rail([[-5.4,4],[-4.9,1.8],[-4.3,-.6],[-4,-1.6],[-2,-2.57],[.3,-2],[2.5,-1.3],[4.25,-.7],[5.4,1.1],[6.6,3.4],[6.6,5.6],[6.5,7.65]])
- rail([[-7.64,-.6],[-6.8,-3.7],[-4.8,-4.7],[-2.4,-5.85],[.1,-5.2],[2.6,-4.5],[4.4,-4],[6.5,-3.5],[7.9,-1]])
- rail([[-5.4,4],[-4.2,7],[-3.2,9.8],[-2.43,11.63],[.6,10.05],[3.7,8.83],[6.5,7.65]])
+ rail([[-5.4,4],[-4.9,1.8],[-4.61,-.34],[-4,-1.58],[-2,-2.57],[.3,-2],[2.5,-1.3],[4.25,-.7],[5.4,1.1],[6.6,3.4],[6.6,5.6],[6.5,7.65]])
+ rail([[-7.35,-.6],[-6.54,-3.34],[-4.53,-4.42],[-2.3,-5.4],[.1,-4.84],[2.6,-4.22],[4.4,-3.78],[6.24,-3.15],[7.8,-.86]])
+ rail([[-5.4,4],[-4.2,7]])
+ rail([[-4.2,7],[-3.73,8.34],[-3.2,9.8],[-2.43,11.63],[.6,10.05],[3.7,8.83],[6.5,7.65]],true)
  function drop(x,z,w,low,top){
    if(cpu){
      for(let i=0;i<w*11;i++){
@@ -842,20 +1013,33 @@ function radyFalls(){
            return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.)),f.x),f.y);
          }
          void main(){
-           float t=seconds*.85, y=p.y*p.y*.47+p.y*.53+t;
-           float x=p.x*107.+sin(y*19.+p.x*22.)*1.18+sin(y*82.+p.x*137.)*.76;
-           float m=spray(vec2(x,y*69.))+.42*spray(vec2(x*.5,0.))+.32*spray(vec2(x*.81,y*18.));
-           float mist=pow(1.-p.y,6.);
-           float a=.13+smoothstep(.63,1.27,m)*.82+.75*mist+.35*pow(p.y,16.);
-           gl_FragColor=vec4(.85,.94,.98,min(1.,a)*smoothstep(0.,.055,min(p.x,1.-p.x)));
+           // A falling thread is continuous at the lip, then breaks up
+           // and accelerates as it falls. Keep the passage visible behind it.
+           float down=1.-p.y;
+           float phase=sqrt(.032+down)-seconds*.81;
+           float x=p.x*92.+down*(.75*sin(phase*21.+p.x*17.)+.35*sin(phase*85.+p.x*29.));
+           float thread=spray(vec2(x,phase*2.6));
+           float drops=spray(vec2(x*1.7,phase*132.));
+           float ripples=spray(vec2(x*.59,phase*31.));
+           float streak=mix(thread,.46*thread+.54*drops,smoothstep(.06,.61,down));
+           float white=smoothstep(.44,.92,streak+.24*ripples);
+           float mist=smoothstep(.7,1.,down)*(.47+.4*ripples);
+           float a=.14+.78*white+mist+.52*pow(p.y,20.);
+           gl_FragColor=vec4(mix(vec3(.65,.8,.86),vec3(.98,.99,1.),white+mist*.2),
+             min(1.,a)*smoothstep(0.,.034,min(p.x,1.-p.x)));
          }`})
-     const water=new T.Mesh(new T.PlaneGeometry(w,top-low+.03),mat)
-     water.position.set(x,(low+top)*.5,z+.27);water.rotation.x=-Math.atan2(.54,top-low);g.add(water)
+     const sheet=new T.PlaneGeometry(w,top-low+.03,30,16),p=sheet.attributes.position
+     for(let i=0;i<p.count;i++){
+       const u=sheet.attributes.uv.getX(i),v=sheet.attributes.uv.getY(i)
+       p.setZ(i,.61*Math.sqrt(1-v)+.038*S(u*47)+.042*C(u*23))
+     }
+     const water=new T.Mesh(sheet,mat)
+     water.position.set(x,(low+top)*.5,z);water.rotation.y=-.21;g.add(water)
    }
-   for(let i=0;i<15;i++)B(g,'#e0f4f4',x+w*.48*S(i*7),low+.05,z+.66+.24*C(i),.53,.09+.11*Math.abs(C(i)),.5)
+   for(let i=0;i<15;i++)B(g,'#e0f4f4',x+w*.48*S(i*7),low+.05,z+.66+.24*C(i)+w*.10*S(i*7),.54,.078+.064*Math.abs(C(i)),.48)
  }
- drop(-1.52,.25,3.13,0,6.32);drop(1.03,.17,1.34,0,6.12)
- drop(.86,-3.2,2.4,6.3,11.8);drop(2.55,-9,2.2,11.8,19.8)
+ drop(-1.64,.32,3.36,0,5.32);drop(1.13,.74,1.46,0,5.18)
+ drop(.86,-3.2,2.4,5.37,11.8);drop(2.55,-9,2.2,11.8,19.8)
  // Bind the shader meshes to tile visibility and disposal. The global
  // surface clock drives the flow, so no per-frame transform is needed.
  if(!cpu)actor(()=>g,()=>()=>{})
@@ -1287,30 +1471,136 @@ function binturong(x,y,z,a){
 }
 AREA_HOOKS.push([-40,42,()=>leopardCage([BINTURONG_YARD],false,{life:binturongs})])
 
-// Wildlife Explorers Basecamp. HG walk 46:31–46:40 shows the slatted gateway,
-// splayed charcoal supports, two tiers of lettering and the wall on the left.
-// Keep the estimated crossing of trail 131; spans and colours are inferred.
+// HG Virtual Tour 46:30–46:52. The gate faces the open plaza, with
+// Spineless Marvels to the right and the water-supported globe ahead.
+// Gate, lights and artwork are estimates. The Alliance's Basecamp fact
+// sheet gives the stone globe's height as seven feet.
+const campTrees=[[183.2,419.2,7.7],[186.6,424,6.7],[194,415,6.8],[198.5,418.5,8.7],[199.4,434.1,5.9],[201.5,435.2,5.2],[207,435.5,7.6],[207,437,8.9],[211.8,436,8.2]]
+const campGlobe={x:196.25,z:430.1,r:1.067,speed:0}
+function globeInReach(){
+ return Math.hypot(cam.position.x-campGlobe.x,cam.position.z-campGlobe.z)<2.35
+}
+function pushGlobe(){
+ if(!globeInReach())return false
+ campGlobe.speed=Math.min(1.9,campGlobe.speed+.94)
+ return true
+}
+function globeCourt(){
+ const {x,z,r}=campGlobe
+ // The pre-Basecamp elevation grid dips across the round fountain pad.
+ // Blend the surrounding pavement to its centre. Avoid a lip at the rim.
+ const level=H(x,z)
+ for(let u=191;u<=202;u++)for(let v=425;v<=436;v++){
+   const dist=Math.hypot(u-x,v-z)
+   if(dist>5.5)continue
+   const t=Math.min(1,Math.max(0,(dist-3.65)/1.85)),k=(v+300)*1001+u+480
+   heights[k]=Math.round(level*100+(heights[k]-level*100)*t*t*(3-2*t))
+ }
+ for(const [u,v,h] of campTrees)EarthMotion.addPackSolid(trailSolids,u,v,.18,H(u,v),H(u,v)+h)
+ EarthMotion.addPackSolid(trailSolids,x,z,r,level-.1,level+2.5)
+}
+function waterGlobe(){
+ const {x,z,r}=campGlobe,y=H(x,z)
+ const disk=(top,base,height,mid,color)=>add(scene,new T.CylinderGeometry(top,base,height,48),color,x,y+mid,z,1,1,1)
+ disk(3,3,.032,-.002,'#81796c')
+ disk(2.96,2.96,.032,.002,'#ac9b8a')
+ disk(1.74,1.74,.034,.009,'#676765')
+ disk(1.37,1.37,.04,.012,'#44575b')
+ disk(.69,.94,.66,.35,'#333b40')
+ disk(.7,.7,.037,.693,'#72949e')
+ for(let i=0;i<12;i++){
+   const a=tau*i/12
+   B(scene,'#c0bcb1',x+S(a)*1.55,y+.028,z+C(a)*1.55,.075,.006,.075,rod)
+ }
+ // The speckled blue grain turns with the stone. Each push adds angular
+ // velocity. Water drag slows it continuously, independent of frame rate.
+ const a=actor(()=>{
+   const g=group(scene,x,y+1.525,z),geo=new T.SphereGeometry(r,96,60)
+   if(cpu){
+     add(g,geo,'#567196',0,0,0,1,1,1)
+     for(let i=0;i<44;i++){
+       const p=i*2.4,b=i/22-1,k=Math.sqrt(1-b*b)
+       B(g,'#4c6385',r*S(p)*k,r*b,r*C(p)*k,.028)
+     }
+   }else{
+     const colors=[],p=geo.attributes.position,c=new T.Color('#4d668c')
+     for(let i=0;i<p.count;i++){
+       const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i)
+       const vein=S(8*X+3*S(3*Y)+4*Z)+.65*C(13*Y+4*S(5*Z))
+       const f=1+.14*vein+.06*S(295*X+422*Y+75*Z)+.2*Math.pow(Math.abs(C(vein*4)),21)
+       colors.push(c.r*f,c.g*f,c.b*f)
+     }
+     geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+     g.add(new T.Mesh(geo,new T.MeshPhongMaterial({vertexColors:true,specular:0x8295a3,shininess:24})))
+   }
+   return g
+ },g=>(a,t,dt)=>{
+   if(campGlobe.speed<.004)return
+   const drag=Math.exp(-.42*dt)
+   g.rotation.y+=campGlobe.speed*(1-drag)/.42
+   campGlobe.speed*=drag
+ })
+ campGlobe.ball=a.g
+}
+function campPlanting(x,z,scale){
+ const g=group(scene,x,H(x,z),z,x+z)
+ for(let i=0;i<9;i++){
+   const a=i*2.4,h=scale*(.7+.29*C(5*i+x+z))
+   const blade=B(g,['#678d32','#92a939','#416b30'][i%3],S(a)*h*.47,h*.62,C(a)*h*.47,.16,h*.84,.082)
+   blade.rotation.set(.83,a,0,'YXZ')
+ }
+}
+function campAnt(g,x,y){
+ const ant=group(g,x,y,.09)
+ for(const [dx,size] of [[-.22,.145],[0,.09],[.15,.103]])B(ant,'#763933',dx,0,0,size,size*.77,.09)
+ for(const s of [-1,1])for(let i=-1;i<=1;i++){
+   const knee=[i*.18,.04,s*.12]
+   L(ant,'#4e2c25',[0,0,0],knee,.021)
+   L(ant,'#4e2c25',knee,[i*.31,-.17,s*.21],.017)
+ }
+ L(ant,'#658b23',[.21,0,0],[.33,.3,0],.017)
+ B(ant,'#84b730',.42,.36,0,.15,.31,.035).rotation.z=-.62
+}
+function marvelsFront(first){
+ // Keep the mapped exterior of building 82 and give the long face
+ // its dark green cladding and high, shaded entry at the plaza corner.
+ const x=188.28,z=433.68,y=H(x,z),a=Math.atan2(1.75,16.07)
+ const g=group(scene,x,y,z,a),green='#2f5242',frame='#718573'
+ Q(g,green,.025,3.08,8.05,.11,12.4,16.14)
+ for(let i=0;i<40;i++)Q(g,'#436450',.085,3.08,.2+.4*i,.045,12.4,.042)
+ const door=group(g,.11,-.33,3.3,pi/2)
+ Q(door,'#193833',0,1.21,0,4.74,3.36,.14)
+ for(const u of [-1.5,0,1.5]){
+   Q(door,'#243134',u,1.19,.088,1.3,2.96,.08)
+   for(const s of [-1,1])Q(door,frame,u+s*.675,1.17,.16,.083,3,.095)
+   Q(door,frame,u,2.54,.15,1.33,.18,.09)
+ }
+ Q(door,'#1c322c',0,4.34,.09,5.54,3.19,.14)
+ Q(door,'#29473c',0,6.03,.58,6.17,.21,1.43).rotation.z=.14
+ if(first)placard(door,0,4.42,.17,4.7,2.48,null,[['McKinney Family',.18,.113,'#d9d7b8'],['Spineless',.43,.3,'#f7efda'],['Marvels',.78,.3,'#f7efda']])
+ for(let i=0;i<8;i++)campPlanting(190.5+.19*i,439.3+i*.9,1+.24*S(i))
+}
 function basecampGate(){
  const first=!basecampGate.built
- const x=191.4,z=423.6,y=H(x,z),a=Math.atan2(.618,-.786)
+ const x=187.3,z=414.95,y=H(x,z),a=Math.atan2(-.61,-.792)
  const gate=group(scene,x,y,z,a),steel='#393b39',timber='#988578'
  const pair=(u,t)=>[x+C(a)*u+S(a)*t,z-S(a)*u+C(a)*t]
  const ground=(u,t)=>H(...pair(u,t))-y
  // Narrow transverse louvres leave stripes of daylight on the path.
- for(let i=0;i<24;i++)Q(gate,i%3?'#89847e':'#76726c',0,4.14,-i*.255,9.68,.068,.172)
- for(const u of [-4.22,-2.11,0,2.11,4.22])Q(gate,steel,u,4.01,-2.91,.125,.21,6.13)
+ for(let i=0;i<19;i++)Q(gate,i%3?'#89847e':'#76726c',0,4.61,-i*.325,9.68,.085,.148)
+ for(const u of [-4.22,-2.11,0,2.11,4.22])Q(gate,steel,u,4.48,-2.91,.125,.21,6.13)
  for(const t of [0,-2.9,-5.8]){
-   Q(gate,steel,0,3.83,t,9.65,.23,.21)
+   Q(gate,steel,0,4.3,t,9.65,.23,.21)
    for(const s of [-1,1]){
      const u=3.95+s*.21,h=ground(u,t)
-     L(gate,steel,[u,h-.12,t],[3.95-s*.87,3.83,t],.083)
+     L(gate,steel,[u,h-.12,t],[3.95-s*.87,4.3,t],.083)
      B(gate,steel,u,h+.035,t,.145,.11,.145,rod)
      if(first)EarthMotion.addPackSolid(trailSolids,...pair(u,t),.15,y+h-.16,y+4)
    }
  }
  for(let i=0;i<34;i++){
    const t=-.175*i,h=ground(-4.18,t)
-   Q(gate,i%2?timber:'#8f7c6d',-4.18,(h+3.6)/2,t,.19,4.09-h,.161)
+   Q(gate,i%2?timber:'#8f7c6d',-4.18,(h+4.07)/2,t,.19,4.56-h,.161)
  }
  for(let j=0;j<5;j++){
    const t=-.56-j*1.14
@@ -1319,14 +1609,18 @@ function basecampGate(){
    Q(gate,'#dda530',-3.91,1.96,t,.04,.11,.39)
  }
  if(first)EarthMotion.wall(trailSolids,...pair(-4.18,0),...pair(-4.18,-5.8),y-1,y+4,.14)
- Q(gate,'#252923',0,4.08,.12,9.68,.52,.16)
- Q(gate,'#ad4335',0,3.57,.13,3.27,.49,.12)
+ Q(gate,'#252923',0,4.55,.12,9.68,.52,.16)
+ Q(gate,'#ad4335',-.66,4.04,.13,3.27,.49,.12)
  for(const s of [-1,1]){
    const angle=s>0?0:pi
-   if(first)placard(gate,0,4.15,.12+s*.087,6.1,.66,null,[['WILDLIFE EXPLORERS',.5,.79,'#67c747','900']],angle)
-   if(first)placard(gate,0,3.57,.13+s*.067,3.18,.44,null,[['B A S E C A M P',.51,.68,'#fffdf6']],angle)
-   for(const h of [3.39,3.76])B(gate,'#d2c3aa',s*1.55,h,.2,.026)
+   if(first)placard(gate,0,4.62,.12+s*.087,6.1,.66,null,[['WILDLIFE EXPLORERS',.5,.79,'#67c747','900']],angle)
+   if(first)placard(gate,-.66,4.04,.13+s*.067,3.18,.44,null,[['B A S E C A M P',.51,.68,'#fffdf6']],angle)
+   for(const h of [3.86,4.23])B(gate,'#d2c3aa',-.66+s*1.55,h,.2,.026)
  }
+ for(const u of [-2.92,-1.36,.21,1.75])campAnt(gate,u,4.99)
+ const shade=group(gate,-4.36,ground(-4.36,1.03),1.03)
+ parasol(shade,0,2.92,0,1.59,'#28784c')
+ if(first)EarthMotion.addPackSolid(trailSolids,...pair(-4.36,1.03),.22,y-.4,y+3)
  // Leafy edges and square lanterns just beyond the pergola.
  for(const s of [-1,1])for(let j=0;j<6;j++){
    const u=s*(4.45+.12*S(3*j)),t=s<0?.9-j*.21:-1-j
@@ -1335,13 +1629,29 @@ function basecampGate(){
  for(const t of [-6.47,-7.92,-9.37]){
    const u=3.76,h=ground(u,t)
    Q(gate,'#827364',u,h+.225,t,.41,.51,.41)
-   Q(gate,steel,u,h+1.28,t,.12,1.72,.12)
+   Q(gate,steel,u,h+1.28,t,.19,1.72,.19)
+   for(let k=0;k<7;k++)B(gate,'#d7c9a1',u,h+.64+.205*k,t+.099,.075,.075,.012)
    Q(gate,'#cbc8af',u,h+2.32,t,.23,.46,.23)
    for(const s of [-1,1])Q(gate,steel,u,h+2.32+.26*s,t,.33,.065,.33)
    Q(gate,steel,u,h+2.6,t,.71,.04,.71)
    if(first)EarthMotion.addPackSolid(trailSolids,...pair(u,t),.23,y+h-.16,y+h+2.56)
  }
- if(first)placard(scene,189.75,H(189.5,441)+3.2,441,4,1.34,'#20362d',[['Spineless',.3,.4,'#f4ecd2'],['Marvels',.72,.38,'#f4ecd2']],Math.PI/2)
+ for(let i=0;i<18;i++){
+   const s=i%2?1:-1,pos=pair(s*((s<0?5.96:5.05)+.32*C(i)),-3-i*.46)
+   if(nearest(...pos).d>2.25)campPlanting(...pos,1.16+.38*C(i*7))
+ }
+ // Shade and the low stone planter behind the globe. Keep the
+ // path from the fountain to the eastern fork open on both sides.
+ for(let j=0;j<10;j++){
+   const x=198.55+.46*j,z=433.9+.2*j
+   B(scene,j%2?'#a28d70':'#bba27e',x,H(x,z)+.2,z,.47,.39,.46)
+   campPlanting(x,z+.27,1.47+.53*S(j))
+   if(first&&j%2===0)EarthMotion.addPackSolid(trailSolids,x,z,.44,H(x,z)-.4,H(x,z)+.7)
+ }
+ for(const [x,z,h] of campTrees)L(scene,'#735841',[x,H(x,z)-.21,z],[x,H(x,z)+h,z],.18)
+
+ waterGlobe()
+ marvelsFront(first)
  basecampGate.built=true
 }
 function basecamp(){
@@ -1535,7 +1845,7 @@ AREA_HOOKS.push([-108,333,albertsDeck])
 // placed every ~55 m on the wider paths, 0.75 m off the edge, facing the path, kept clear of buildings, water, fences, other
 // paths and the habitat yards (list made offline from map.json). Guesses: every bench's exact place; the style copies the
 // entrance-plaza benches (wood slats on dark steel frames).
-const ZOO_BENCHES=[[81.88, 42.65, 1.788], [41.96, 67.81, 0.486], [-6.41, 91.11, 0.192], [-36.05, 63.42, 1.082], [16.35, 47.84, -2.524], [62.47, 18.55, 0.308], [-237.23, 241.17, 0.198], [-309.75, 301.32, 1.626], [-320.57, 348.1, 0.598], [-71.38, 240.71, 1.417], [25.7, 154.41, 0.217], [-18.3, 180.34, 3.039], [-68.9, 179.58, 0.444], [93.76, 245.84, 0.171], [41.06, 250.37, -0.193], [4.18, 280.07, 0.438], [-48.44, 289.13, 0.418], [-362.98, 355.39, 1.931], [-349.83, 407.19, 1.922], [-306.32, 437.18, 2.709], [-24.41, 395.72, -0.23], [25.36, 401.08, -2.708], [65.82, 366.17, -2.29], [79.49, 322.16, -2.139], [62.75, 302.73, 2.726], [81.83, 279.59, -1.056], [-222.07, 359.56, 0.26], [-386.28, 319.05, 1.791], [-218.14, 93.31, -1.741], [-230.96, 39.98, -0.709], [-227.59, -6.21, 0.854], [-201.02, -52.55, -1.524], [110.78, 279.8, 3.109], [129.07, 224.39, -0.787], [130.39, 172.67, -1.584], [153.57, 125.09, -1.783], [175.46, 75.66, -1.571], [187.24, 23.54, -1.456], [154.23, -10.55, 0.588], [109.38, 344.26, 0.555], [98.77, 396.41, 1.17], [103.84, 215.93, -1.201], [104.28, -92.79, -0.49], [-100.4, 28.11, 2.08], [-97.08, 70.18, 0.461], [-92.3, 112.04, 0.845], [-165.19, 314.37, -2.553], [-130.81, 289.9, -2.214], [30.15, 279.15, 0.041], [199.07, 376.63, 2.604], [81.05, -5.85, 2.296], [-42.55, 371.96, 3.109], [479.68, 209.54, -1.649], [482.46, 154.52, -1.597], [480.26, 99.36, -1.49], [473.21, 44.59, -1.383], [461.23, -9.27, -1.278], [443.01, -61.3, -1.209], [422.2, -112.53, -1.065], [395.4, -160.57, -1.058], [368.44, -208.51, -1.058], [342.81, -256.86, -1.174], [305.42, -283.51, 0.331], [253.69, -263.87, 0.551], [238.05, -212.79, 1.56], [235.37, -158.04, 1.492], [227.62, -103.75, 1.427], [109.01, -2.03, -2.447], [124.73, -53.6, -1.648], [6.39, -201.04, 0.008], [61.41, -196.57, 3.142], [-128.05, -61.62, -2.086], [-102.64, -110.33, -1.713], [-66.53, -142.89, -2.343], [-41.74, -176.46, -2.421], [-248.73, 404.29, 1.001], [-274.58, 455.65, -3.048], [-194.54, 338.14, -2.688], [-284.46, 247.55, 0.307], [-186.49, 164.66, 2.284], [302.64, 237.05, 0.025], [201.63, -63.48, 1.241], [192.75, -8.8, 1.419], [180.52, 100.57, -1.708], [170.47, 154.84, 1.526], [204.61, 240.7, -2.81], [187.37, 198.35, -2.796], [112.71, -140.15, -3.121], [78.85, -89.44, -1.75], [78.48, -134.32, -0.427], [36.23, -99.18, 1.79], [13.26, -54.69, 1.658], [-5.41, -14.41, -0.014], [190.68, 420.71, 2.506], [225.97, 443.73, -0.715], [195.12, 447.39, 0.021], [62.93, 418.34, -2.688], [27.22, 429.75, 0.405], [10.56, 471.05, 2.319], [42.74, 453.66, -2.689], [234.6, 480.91, -3.026], [148.06, 406.24, -0.542], [136.98, 270.35, -1.225], [140.23, 323.78, 1.382], [162.56, 374.7, 2.096], [136.89, 25.53, 1.581], [132.05, 78.39, 1.124], [96.77, 118.32, 0.798], [59.29, 158.67, 0.834], [-40.3, 258.58, -1.179], [-7.34, 227.63, -1.571], [-20.06, 326.59, -0.18], [-71.43, 324.28, -0.527], [-157.09, 400.06, 2.882], [-109.7, 400.79, 1.757], [-69.95, 414.98, -0.034], [-187.75, 367.81, 1.056], [-357.31, 315.08, -1.599], [-374.31, 269.38, 0.079], [94.38, -178.88, 2.856]]
+const ZOO_BENCHES=[[81.88, 42.65, 1.788], [41.96, 67.81, 0.486], [-6.41, 91.11, 0.192], [-36.05, 63.42, 1.082], [16.35, 47.84, -2.524], [62.47, 18.55, 0.308], [-237.23, 241.17, 0.198], [-309.75, 301.32, 1.626], [-320.57, 348.1, 0.598], [-71.38, 240.71, 1.417], [25.7, 154.41, 0.217], [-18.3, 180.34, 3.039], [-68.9, 179.58, 0.444], [93.76, 245.84, 0.171], [41.06, 250.37, -0.193], [4.18, 280.07, 0.438], [-48.44, 289.13, 0.418], [-362.98, 355.39, 1.931], [-349.83, 407.19, 1.922], [-306.32, 437.18, 2.709], [-24.41, 395.72, -0.23], [25.36, 401.08, -2.708], [65.82, 366.17, -2.29], [79.49, 322.16, -2.139], [62.75, 302.73, 2.726], [81.83, 279.59, -1.056], [-222.07, 359.56, 0.26], [-386.28, 319.05, 1.791], [-218.14, 93.31, -1.741], [-230.96, 39.98, -0.709], [-227.59, -6.21, 0.854], [-201.02, -52.55, -1.524], [110.78, 279.8, 3.109], [129.07, 224.39, -0.787], [130.39, 172.67, -1.584], [153.57, 125.09, -1.783], [175.46, 75.66, -1.571], [187.24, 23.54, -1.456], [154.23, -10.55, 0.588], [109.38, 344.26, 0.555], [98.77, 396.41, 1.17], [103.84, 215.93, -1.201], [104.28, -92.79, -0.49], [-100.4, 28.11, 2.08], [-97.08, 70.18, 0.461], [-92.3, 112.04, 0.845], [-165.19, 314.37, -2.553], [-130.81, 289.9, -2.214], [30.15, 279.15, 0.041], [199.07, 376.63, 2.604], [81.05, -5.85, 2.296], [-42.55, 371.96, 3.109], [479.68, 209.54, -1.649], [482.46, 154.52, -1.597], [480.26, 99.36, -1.49], [473.21, 44.59, -1.383], [461.23, -9.27, -1.278], [443.01, -61.3, -1.209], [422.2, -112.53, -1.065], [395.4, -160.57, -1.058], [368.44, -208.51, -1.058], [342.81, -256.86, -1.174], [305.42, -283.51, 0.331], [253.69, -263.87, 0.551], [238.05, -212.79, 1.56], [235.37, -158.04, 1.492], [227.62, -103.75, 1.427], [109.01, -2.03, -2.447], [124.73, -53.6, -1.648], [6.39, -201.04, 0.008], [61.41, -196.57, 3.142], [-128.05, -61.62, -2.086], [-102.64, -110.33, -1.713], [-66.53, -142.89, -2.343], [-41.74, -176.46, -2.421], [-248.73, 404.29, 1.001], [-274.58, 455.65, -3.048], [-194.54, 338.14, -2.688], [-284.46, 247.55, 0.307], [-186.49, 164.66, 2.284], [302.64, 237.05, 0.025], [201.63, -63.48, 1.241], [192.75, -8.8, 1.419], [180.52, 100.57, -1.708], [170.47, 154.84, 1.526], [204.61, 240.7, -2.81], [187.37, 198.35, -2.796], [112.71, -140.15, -3.121], [78.85, -89.44, -1.75], [78.48, -134.32, -0.427], [36.23, -99.18, 1.79], [13.26, -54.69, 1.658], [-5.41, -14.41, -0.014], [184.86, 416.92, 2.485], [225.97, 443.73, -0.715], [195.12, 447.39, 0.021], [62.93, 418.34, -2.688], [27.22, 429.75, 0.405], [10.56, 471.05, 2.319], [42.74, 453.66, -2.689], [234.6, 480.91, -3.026], [148.06, 406.24, -0.542], [136.98, 270.35, -1.225], [140.23, 323.78, 1.382], [162.56, 374.7, 2.096], [136.89, 25.53, 1.581], [132.05, 78.39, 1.124], [96.77, 118.32, 0.798], [59.29, 158.67, 0.834], [-40.3, 258.58, -1.179], [-7.34, 227.63, -1.571], [-20.06, 326.59, -0.18], [-71.43, 324.28, -0.527], [-157.09, 400.06, 2.882], [-109.7, 400.79, 1.757], [-69.95, 414.98, -0.034], [-187.75, 367.81, 1.056], [-357.31, 315.08, -1.599], [-374.31, 269.38, 0.079], [94.38, -178.88, 2.856]]
 function zooBench(x,z,a){
  const yards=[GORILLA_YARD,TIGER_YARD,BONOBO_YARD,SWAMP_YARD,LION_YARD,JAGUAR_YARD,ANDEAN_YARD,GRIZZLY_YARD,TAPIR_YARD,FISHING_CAT_YARD,OKAPI_YARD,BINTURONG_YARD,MEERKAT_YARD,DUNES_YARD]
  if(yards.some(p=>inside(x,z,p)))return

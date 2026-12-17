@@ -137,6 +137,7 @@ onkeydown=e=>{
  if(e.code==='KeyM'){guide.open?guide.close():mapBtn.click();return}
  if(guide.open)return
  if(e.code==='KeyF'&&focusSign){e.preventDefault();showSign(focusSign);return}
+ if(e.code==='KeyE'&&!skyRide&&pushGlobe()){e.preventDefault();return}
  if(e.code==='KeyE' && (skyRide || nearSkyfari())){e.preventDefault();toggleSkyfari();return}
  if(e.code==='KeyE'&&window.ZooHands?.toggleSeat()){e.preventDefault();return}
  if(e.code==='KeyU'&&window.ZooHands?.action()){e.preventDefault();return}
@@ -167,6 +168,7 @@ function tapWalk(e){
  const hit=ray.intersectObjects(ZooSigns.meshes,false)[0]
  const sign=hit?.object.userData.sign
  if(sign&&!skyRide&&inSignRange(sign)&&EarthSight.clear(ray.ray.origin,hit.point,trailSolids,H,sign)){showSign(sign,false,hit.uv);return}
+ if(!skyRide&&globeInReach()&&campGlobe.ball&&ray.intersectObject(campGlobe.ball,true).length){pushGlobe();return}
  if(skyRide||window.ZooHands?.tap(ray))return
  const point=new V()
  for(let d=.2;d<55;d+=.2){
@@ -259,7 +261,7 @@ function toggleSkyfari(){
  if(gameHost)gameHost.model.visible=false
  updateUI()
 }
-rideBtn.onclick=toggleSkyfari
+rideBtn.onclick=()=>{if(skyRide||!pushGlobe())toggleSkyfari()}
 function H(x,z){return EarthMotion.height(heights,1001,901,x+480,z+300,.01)}
 const walker={vx:0,vy:0,jumps:0,jumpY:0,jumpV:0}
 let nearby=0
@@ -554,7 +556,7 @@ function aim(x,z,X,Z,pref){
  spawnCheck=!!gameHost
  goal=null;walker.vx=walker.vy=0
  let n=nearest(x,z,null,pref);current=n.s;roadHeight=n.Y;cam.position.set(n.X,n.Y+1.65,n.Z)
- yaw=Math.atan2(n.X-X,n.Z-Z);walker.ang=-yaw-pi/2;walker.turnTarget=null;chaseDistance=4;pitch=x===-99.53?.21:x===185.4?.165:x===232?.14:x===9.09?.16:x===192.1||x===-303.4?.28:-.09;guide.close();refresh();updateUI()}
+ yaw=Math.atan2(n.X-X,n.Z-Z);walker.ang=-yaw-pi/2;walker.turnTarget=null;chaseDistance=4;pitch=x===184.6?.225:x===-99.53?.21:x===185.4?.165:x===232?.14:x===9.09?.16:x===192.1||x===-303.4?.28:-.09;guide.close();refresh();updateUI()}
 function jump(i){
  if(i===0&&gameHost){
    chase=false
@@ -755,7 +757,7 @@ function updateUI(){
   let [n,_,[x,z]]=data.stops[k],angle=yaw-Math.atan2(p.x-x,p.z-z)
   label.hidden=near>26||C(angle)<.83||n===place.textContent||k===0||k===2
   label.textContent=n+'  ·  '+Math.round(Math.hypot(x-p.x,z-p.z))+' m'
-  let st=nearSkyfari()
+  const st=globeInReach()?{label:"Spin the water globe [E]"}:nearSkyfari()
   rideBtn.hidden=!st
   if(st)rideBtn.textContent=st.label
  }
@@ -816,7 +818,7 @@ atlas.onclick=e=>{let b=atlas.getBoundingClientRect(),x=(e.clientX-b.left)*1000/
  if(closePost)return showSign(closePost,true)
  let {s,X,Z}=nearest(x,z);aim(X,Z,X+s.a,Z+s.b)}
 const STOP_ORDER=[0,15,1,11,16,24,8,12,13,21,14,2,3,19,6,10,17,5,7,25,20,4,23,18,9,22]
-const LEG_METRES=[53,166,95,75,155,489,156,65,189,72,253,43,91,289,135,252,341,200,127,264,185,158,208,79,210,271]
+const LEG_METRES=[53,166,95,75,62,508,156,65,189,72,253,43,91,289,135,252,341,200,127,264,185,158,208,79,210,271]
 const LEG_CLIMB=[1,0,0,0,0,0,14,4,0,0,3,0,0,15,0,25,5,0,5,2,23,0,0,0,0,15]
 function nextStop(){const o=STOP_ORDER.filter(i=>i<data.stops.length),k=o.indexOf(id);return [o[(k+1)%o.length],k]}
 var nextShown=-2
@@ -1049,9 +1051,9 @@ function frame(ms){
  else if(gameHost)gameHost.sync(dt,ms/1000,cam.position.x,cam.position.z,cam.position.y-1.65,walker.ang)
  requestAnimationFrame(frame)}
 async function init(){
- let [d,b]=await Promise.all([fetch('map.json?v=tour1').then(v=>v.json()),fetch('ground.bin').then(v=>v.arrayBuffer()),surface.decode(),materials()])
+ let [d,b]=await Promise.all([fetch('map.json?v=walk2').then(v=>v.json()),fetch('ground.bin').then(v=>v.arrayBuffer()),surface.decode(),materials()])
  data=d;giraffeWalkRoute=UrbanJungle.connect(d);heights=new Uint16Array(b)
- ZooVenues.connect(data,ZooPaths.polygon);gradeRadyPassage()
+ ZooVenues.connect(data,ZooPaths.polygon);gradeRadyPassage();globeCourt()
  const length=giraffeWalkRoute.length
  const walkNote=document.getElementById('walkTitle')
  walkNote.textContent='Giraffes · Yellow route · ~'+Math.round(length)+' m · '+Math.ceil(length/84)+' min at 1×'

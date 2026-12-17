@@ -24,6 +24,11 @@ const ZooPaths=(()=>{
    const fork=[main[2],...d.paths[3][3].slice(2),[139,230],[135,229.5],main[4]]
    const courts=[polygon(d.forecourt,'plaza'),polygon(d.plaza[1],'plaza'),polygon(d.plaza[2],'asphalt'),
      polygon(fork,'asphalt'),polygon(d.sydneyCourt,'patio'),polygon(d.sydneyJunction,'asphalt'),polygon(d.giraffeApron,'concrete')]
+   // The trellis and the water globe share a continuous paved apron.
+   // Retain all three mapped trail connections through the junction.
+   courts.push(polygon([[180.91,411.4],[187.24,407.96],[198.7,419.6],[201.2,425.8],
+     [205.7,430.2],[204.4,436.7],[198.4,437.08],[192.1,435.05],[189.3,432.08],
+     [188.4,427.7],[188.96,422.6]],'concrete'))
    const holes=[polygon(d.garden,'soil'),...d.water.map(([p])=>polygon(p,'water'))]
    // Index only at-grade paths for landscaping. Include 3 m outside the
    // pavement so even the largest low foliage cards clear shoulders.

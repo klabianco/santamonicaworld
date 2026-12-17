@@ -197,14 +197,26 @@ function streetBuilding(x,z,angle,halfWidth,back,front){
  EarthMotion.addPackOBB(trailSolids,x,z,-angle,-halfWidth,halfWidth,-front,back,g.position.y-1.4,g.position.y+7.7)
  return g
 }
+// The elevation raster falls by over a metre across the bus station.
+// Set the two vehicles, wheels and canopy on one paved loading level.
+function busBayLevel(){return H(128,191)-.055}
 function pavilion(x,z,angle,len,width,loading){
  const g=streetBuilding(x,z,angle,width/2,len/2,len/2)
  const green='#385a51',blue='#567864',putty='#b49c72',ivory='#d2d0ae',deck=3.4
  const n=Math.round(len/3.5),w=width/2
+ if(loading){
+   g.position.y=busBayLevel()
+   Q(g,'#766e64',-.04,-.86,0,width+.15,1.72,len)
+   Q(g,'#575854',w+1.66,-.44,0,3.32,.88,len)
+   for(const side of [-1,1]){
+     // The roadway returns to grade beyond the columns.
+     Q(g,'#575854',w+1.66,-.677,side*(len/2+1.63),3.32,.88,3.51).rotation.x=side*.148
+   }
+ }
  for(let s of [-1,1]){
    const face=group(g,s*w,0,0,s*pi/2)
    Q(face,green,0,deck-.1,0,len+.32,.29,.25)
-   Q(face,putty,0,deck+.45,0,len,1.07,.1)
+   Q(face,loading&&s>0?green:putty,0,deck+.45,0,len,1.07,.1)
    for(const y of [deck-.07,deck+.99])Q(face,ivory,0,y,.05,len,.1,.11)
    Q(face,green,0,6.78,0,len+.36,.37,.19)
    for(let i=0;i<=n;i++){
@@ -241,14 +253,35 @@ function pavilion(x,z,angle,len,width,loading){
    const eave=7.03,rise=.75
    Q(g,'#58423a',w+1.58,4.94,0,4.12,.16,len+.84).rotation.z=-.19
    Q(g,'#a4b1a5',eave+.23,4.58,0,.12,.26,len+.84)
-   for(let j=0;j<=4;j++){
-     const z=(j/4-.5)*len,pt=g.localToWorld(new V(eave,0,z)),h=H(pt.x,pt.z)
-     L(g,'#8b5e44',[eave,h-pt.y-.26,z],[eave,4.57,z],.159)
-     B(g,'#cec5b2',eave,h-pt.y+.15,z,.219,.62,.219,rod)
+   // Seen broadside at 03:59, the row has a wide cabled span beside
+   // the burgundy bus, then open bays. The cables carry a small vine.
+   const columns=[-len/2,-6.8,1.7,10.8,len/2]
+   for(const z of columns){
+     const pt=g.localToWorld(new V(eave,0,z)),h=H(pt.x,pt.z)
+     L(g,'#a87755',[eave,h-pt.y-.26,z],[eave,4.92,z],.159)
+     B(g,'#ddd6c4',eave,-.04,z,.239,1.28,.239,rod)
      EarthMotion.addPackSolid(trailSolids,pt.x,pt.z,.21,h-.35,h+4.6)
      L(g,green,[w,4.47+rise,z],[eave+.25,4.47,z],.084)
      L(g,green,[eave,4.41,z],[w,4.41,z],.065)
      L(g,green,[w+.1,4.44,z],[w+1.16,4.99,z],.055)
+     Q(g,'#acc4b8',eave,4.52,z,.57,.18,.27)
+   }
+   for(let i=0;i<columns.length-1;i++){
+     const a=columns[i],b=columns[i+1]
+     for(const t of [.2,.4,.6,.8]){
+       const z=a+(b-a)*t
+       L(g,green,[w,5.13,z],[eave,4.47,z],.043)
+     }
+     for(const z of [a,b])L(g,green,[w,4.99,z],[eave,4.41,(a+b)/2],.058)
+   }
+   const center=(columns[2]+columns[3])/2,halfSpan=(columns[3]-columns[2])/2
+   for(const d of [-1,1])L(g,'#d3ba92',[eave,.47,center+d*halfSpan],[eave,4.51,center-d*halfSpan],.013)
+   for(let i=0;i<27;i++){
+     const t=i/26
+     B(g,i%2?'#6f912c':'#a1b43a',eave+.03,1.07+1.72*t+.117*S(i*7.48),9.46-3.94*t,.064,.033,.097).rotation.x=.91*S(i)
+   }
+   for(let i=0;i<12;i++){
+     B(g,'#87a530',eave+.03,2.5-.057*i,6.14+.084*S(i),.051,.061,.06)
    }
  }
  for(let dz=1-len/2;dz<len/2;dz+=2.6){
@@ -256,17 +289,54 @@ function pavilion(x,z,angle,len,width,loading){
    Q(g,'#fff3c1',0,3.27,dz,1.13,.067,.28)
  }
 }
-function tourBus(x,z,angle,gg){
+// Original stylized artwork for the two rear wraps visible from the
+// walkway at 03:59 and 04:06. Keep the window silhouettes transparent.
+function boardingDecal(f,giraffe){
+ const g=group(f,4.48,1.36,.066)
+ function shape(color,x,y,r,h,a=0,depth=.01){
+   B(g,color,x,y,depth,r,h,.008).rotation.z=a
+ }
+ if(giraffe){
+   const cream='#ffedc7',ochre='#b86c36',ink='#45302a'
+   Q(g,cream,.126,-.238,0,.569,1.49,.026).rotation.z=-.203
+   for(let i=0;i<6;i++){
+     const y=-.84+i*.237
+     for(const d of [-1,1])shape(ochre,.126+.206*(y+.238)+d*.13,y+.045*d,.114,.093,i,.023)
+   }
+   for(const x of [.053,.353]){
+     Q(g,ochre,x,.936,.025,.065,.314,.024)
+     shape(ink,x,1.084,.067,.061,0,.035)
+   }
+   shape(cream,-.196,.838,.098,.22,.89,.034)
+   shape(ochre,-.196,.838,.062,.176,.89,.048)
+   shape(cream,.119,.573,.389,.36,.2,.035)
+   shape(ochre,-.063,.506,.419,.236,.702,.053)
+   shape(cream,-.331,.262,.258,.157,.617,.064)
+   shape(ink,-.469,.311,.044,.027,.6,.077)
+   shape(ink,.16,.619,.069,.047,.13,.065)
+   shape(cream,.137,.625,.015,.014,0,.079)
+   for(const [x,y] of [[.304,.38],[.364,.544],[.298,.763],[.072,.408]])shape(ochre,x,y,.064,.066,0,.075)
+ }else{
+   for(const [x,y,a] of [[-.29,-.438,.24],[.013,-.715,.56],[.176,-.501,1.01]])shape('#86b33e',x,y,.447,.156,a)
+   shape('#8f3432',.176,.13,.32,.7,.27,.03)
+   shape('#f6d179',.112,.448,.31,.246,0,.046)
+   shape('#ffc841',-.216,.46,.42,.18,.24,.065)
+   shape('#2c3634',.108,.5,.054,.052,0,.077)
+   shape('#426854',.357,.052,.149,.425,.147,.056)
+ }
+}
+function tourBus(x,z,angle,gg,wrap){
  const g=gg||streetBuilding(x,z,angle,1.24,5.18,5.18)
- const body=gg?'#18517b':x<130?'#a73c1d':'#74293b',rubber='#222728',trim='#ced3c7',seat='#324f52'
+ if(wrap)g.position.y=busBayLevel()
+ const body=gg?'#18517b':wrap==='orange'?'#b94520':'#64243a',rubber='#222728',trim='#ced3c7',seat='#324f52'
  Q(g,body,0,.81,0,2.48,1.03,10.35)
  Q(g,body,0,2.46,0,2.49,.23,10.41)
  Q(g,'#1c393e',0,1.82,4.88,2.32,1.24,.44)
  Q(g,'#bbc5c6',0,.47,5.19,2.42,.16,.12)
  Q(g,'#191f24',0,.95,5.18,.98,.49,.065)
  for(const side of [-1,1]){
-   for(const dz of [-3.29,3.13]){
-     const a=g.localToWorld(new V(side*1.18,0,dz)),y=H(a.x,a.z)-g.position.y+.47
+   for(const dz of wrap?[-2.65,-1.55,3.13]:[-3.29,3.13]){
+     const a=g.localToWorld(new V(side*1.18,0,dz)),y=wrap ? .5 : H(a.x,a.z)-g.position.y+.47
      for(const [color,w,t] of [[rubber,.51,1.21],[trim,.292,1.32],[seat,.16,1.35]])
        B(g,color,t*side,y,dz,w,.16,w,new T.CylinderGeometry(1,1,1,18)).rotation.z=pi/2
    }
@@ -288,9 +358,18 @@ function tourBus(x,z,angle,gg){
      Q(f,trim,0,1.36,0,9.98,.036,.042)
      for(const u of [-.92,.92])Q(f,rubber,u,.729,.012,1.09,.174,.062)
    }
-   placard(f,gg?0:side*2.61,.88,.018,gg?4.48:2.51,gg?.48:.38,null,[['San Diego Zoo',.54,.86,'#fff2d9']])
+   if(wrap&&side===1)boardingDecal(f,wrap==='giraffe')
+   // Fit the name between the tandem axle and the illustrated tail.
+   const position=gg?0:side*(wrap?3.46:2.61)
+   placard(f,position,wrap?.938:.88,wrap?.069:.018,gg?4.48:wrap?1.26:2.51,gg?.48:wrap?.22:.38,null,[['San Diego Zoo',.54,.86,'#fff2d9']])
    Q(g,'#fef0be',side*.89,.84,5.21,.35,.19,.064)
    for(const y of [3.28,3.9])Q(g,body,0,y,5*side,2.53,.075,.073)
+ }
+ if(wrap==='giraffe'){
+   // Keep the rest of the zoo's random sequence independent of the riders.
+   const saved=seed
+   busRiders(g)
+   seed=saved
  }
 }
 function cafeFront(v){
@@ -483,7 +562,9 @@ function streetArchitecture(){
  devilWindows()
  pavilion(117,185.87,-.024,27.9,7.42,true)
  pavilion(147.24,114.91,-.271,20.54,6.42,false)
- tourBus(122.45,188.8,pi-.018)
+ // HG 03:58–04:06 shows two buses facing the entrance in this lane.
+ tourBus(122.08,193.48,-.024,null,'giraffe')
+ tourBus(122.39,181.11,-.024,null,'orange')
  tourBus(141.22,113.15,-.262)
  bake(scene)
  for(const v of ZooVenues.street)cafeFront(v)
@@ -591,13 +672,13 @@ function visitorGardens(){
      if(i%9===1&&height>1.25)patches.push([X,Y+height*.85,Z,height*2.05,height*1.69,4+i%2])
    }
  }
- function palm(x,z,h,radius){
+ function palm(x,z,h,radius,trunk='#856345'){
    const y=H(x,z),dx=(random()-.5)*1.54,dz=(random()-.5)*1.25
    const q=nearest(x,z)
    if(q.d<q.s.width*.5+.22)return
    if(!ZooVenues.planted(x,z))return
    EarthMotion.addPackSolid(trailSolids,x,z,.24,y-.3,y+h)
-   L(scene,'#856345',[x,y-.24,z],[x+dx,y+h,z+dz],1,new T.CylinderGeometry(.17,.29,1,8))
+   L(scene,trunk,[x,y-.24,z],[x+dx,y+h,z+dz],1,new T.CylinderGeometry(.17,.29,1,8))
    B(scene,'#634b2f',x+dx,y+h-.39,z+dz,.405,.69,.397)
    patches.push([x+dx,y+h,z+dz,radius*2.2,radius*1.95,4+Math.round(random())])
    patches.push([x+dx,y+h+.51,z+dz,radius*1.52,radius*1.38,4+Math.round(random())])
@@ -684,7 +765,22 @@ function visitorGardens(){
  }
  const gold='#e3ac1b'
  // HG 03:51–04:08. Repeated slim palms in the hedge lining the bus bay.
- for(const z of [196.4,190.6,184.5,178.9,173.1])palm(124.67,z,11.4+.85*S(z),4.16)
+ for(const z of [199.1,186.67,180.9,174.7,168.5,162.4])palm(124.99,z,11.4+.85*S(z),4.16,'#aba497')
+ // Low clipped planting on the bus side of the existing taller hedge.
+ for(let i=0;i<32;i++){
+   const z=173.49+i*.81,x=124.57-.024*(z-185.87),y=H(x,z)
+   B(scene,i%2?'#799c37':'#85aa3d',x,y+.775,z,.325,.268,.66)
+ }
+ for(const [x,z] of [[125.1,183.2],[125.38,175.6]]){
+   const y=H(x,z)
+   B(scene,steel,x,y+.5,z,.085,1.05,.085,rod)
+   for(let i=0;i<4;i++)B(scene,'#202c2a',x,y+.912+i*.041,z,.113,.026,.113,rod)
+   B(scene,steel,x,y+1.06,z,.114,.094,.114)
+   EarthMotion.addPackSolid(trailSolids,x,z,.12,y-.25,y+1.15)
+ }
+ // A low overhanging branch frames the start of the approach (03:50).
+ L(scene,'#645141',[132.44,H(132.7,191)+2.7,190.82],[129.48,H(129.48,195)+4.11,195],.195)
+ for(let i=0;i<5;i++)patches.push([130+.53*i,H(130,194)+4.71,194+i*1.22,5.6,3.3,i%4])
  for(const [x,z,lamp] of [[146.1,-1.32,true],[146.52,-3.44,false]]){
    const y=H(x,z),g=group(scene,x,y,z)
    EarthMotion.addPackSolid(trailSolids,x,z,.16,y-.3,y+(lamp?4.1:.76))

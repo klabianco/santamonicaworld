@@ -79,6 +79,13 @@ function makeFoliage(){
  if(typeof bareYardFloor==='function')for(let i=patches.length;i--;){const q=patches[i];if(q[1]-H(q[0],q[2])<2.5&&bareYardFloor(q[0],q[2]))patches.splice(i,1)}
  SydneyCourt.foliage()
  GiraffeView.addFoliage(data.rails[18][1])
+ // Preserve the older seed sequence for all other exhibits.
+ for(const [x,z,h] of campTrees){
+   const y=H(x,z),palm=z>435&&x<204
+   patches.push([x,y+h,z,6.8,palm?5.5:6.8,palm?4:1])
+   if(!palm)patches.push([x+.8,y+h-1,z-.6,6.2,5.6,3])
+   patches.push([x,y+.83,z,3.6,2.6,7])
+ }
  // Clear low billboard foliage on the same public aprons as the player.
  for(let i=patches.length;i--;){
    const [x,y,z,w,h]=patches[i]

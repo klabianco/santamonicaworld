@@ -22,3 +22,18 @@ Behaviour notes for the lion pride in `wild-walk/life.js` (`bigCats`, `lionGreet
   - From the nearest path (about 11 m) the boulders hid the lionesses in this run; where they lie decides whether a visitor sees it.
   - No new meshes. The route check passed.
 - Estimates: how often (every 4-8 minutes per lioness), each phase's timing, the tail pose. Social licking (LI1) is not added.
+
+### 2026-12-17: the lioness licks her cub
+- Source: the same fact sheet (https://ielc.libguides.com/sdzg/factsheets/lions/behavior, updated 2026-01-14), Communication:
+  - "Social licking" ... "Any pride member can initiate a licking session"; "Cubs licked all over"; "In adults, licking typically on the head, neck, and shoulders".
+  - It is more commonly observed "Between mothers and cubs" and "Between two females".
+  - Photo caption: "Grooming and social licking strengthen the social bonds between pride members ... a lion cub is licked by her mother."
+- Before: the cubs only played round the mother, stalked her tail, or rested by her. She never touched them.
+- Change: every 2.5-5.5 minutes (first after 40-120 s), while the mother lies still and the cubs aren't playing, one cub comes to lie against her face, beside her forelegs, facing her chest. She turns her head to it and licks it in long downward strokes, mouth working, for 12-20 s, while the cub rolls a little into it. Then they go back to resting.
+  - The cub always takes the side that's well inside the yard. The yard edge where lions rest is lined with boulders, and my first tries hid the cub inside one.
+  - The licking stops if she gets up, a greeting starts, or the cubs start playing.
+- Check:
+  - Two licking bouts were seen in a 9-minute run. A view from above shows the cub lying at her face with her head turned to it and jaw working.
+  - From the path 11 m away, the mother and cub can be seen lying together at the back of the yard.
+  - Frame rate was 60, and the route check passed.
+- Estimates: how often, how long, the stroke rate, the cub's pose. Female-to-female licking isn't added yet.

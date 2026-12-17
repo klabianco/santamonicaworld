@@ -1011,7 +1011,13 @@ function bigCats(list,poly,o){const out=[];for(const [x,z,a,kind,s] of list)if(i
 // round her in short scampering bursts, then flopping down beside her to rest. Now and then a cub stalks her tail:
 // creeps up behind, crouches low with its rump wiggling, pounces on the tail tip and bats at it as she flicks it away. Guesses: their age and size (about
 // a third of her length), how long they play.
-function lionCubs(mom){let mx=0,mz=0,still=0
+// Social licking (same fact sheet, Communication: "Social licking" ... "Any pride member can initiate a licking session";
+// "Cubs licked all over"; more commonly observed "Between mothers and cubs"; photo caption: "Grooming and social licking
+// strengthen the social bonds between pride members ... a lion cub is licked by her mother"): every few minutes, while the
+// lioness lies still and the cubs aren't playing, one cub comes to lie against her forelegs and she turns her head down to
+// it and licks it over in long strokes for a quarter of a minute or so, the cub rolling a little into it. Estimates: how
+// often, how long, the stroke rate.
+function lionCubs(mom){let mx=0,mz=0,still=0;const lick={on:-1,next:40+Math.random()*80}
  for(const k of [0,1]){const st={},seed=k*Math.PI
    actor(()=>catActor(mom.g.position.x+1+k,mom.g.position.z+1,0,'female',.42),g=>{const base=follower(g,mom.g,{stride:.45,speed:1.6,swing:.5,off:[k?1:-1,-1.2],state:st,extra:catLife()})
      return (a,t,dt)=>{if(!k){const p=mom.g.position,d=Math.hypot(p.x-mx,p.z-mz);mx=p.x;mz=p.z;still=d<.01?still+dt:0}
@@ -1019,7 +1025,17 @@ function lionCubs(mom){let mx=0,mz=0,still=0
        st.off=play&&Math.sin(t*.6)>-.4?[Math.cos(ang)*r,Math.sin(ang)*r]:null
        if(!play)a.pc=0;else if(!a.pc&&Math.random()<dt/15)a.pc=.001
        const pc=a.pc||0,sd=k?1:-1;if(pc){a.pc+=dt;st.off=pc<2.5?[.35*sd,-2.7]:[.15*sd,-1.9];if(a.pc>5)a.pc=0}
+       const mu=mom.g.userData,mg=mu.greet,busy=mg&&(mg.gr||mg.held>0)
+       if(!k){lick.next-=dt;if(lick.on<0&&lick.next<=0&&!play&&still>8&&mu.body.position.y<-.2&&!busy){const mp=mom.g.position,ra=mom.g.rotation.y,clear=c=>{const S=c?1:-1;return insideBy(mp.x+Math.cos(ra)*.5*S+Math.sin(ra)*1.1,mp.z-Math.sin(ra)*.5*S+Math.cos(ra)*1.1,LION_YARD,1.5)}
+         let c=Math.random()<.5?0:1;if(!clear(c))c=1-c;if(clear(c)){lick.on=c;lick.k=0;lick.end=12+Math.random()*8}else lick.next=30}}
+       if(lick.on===k){if(play||pc||busy||mu.body.position.y>-.15){lick.on=-1;lick.next=60+Math.random()*120}else{st.off=[.5*sd,1.1];lick.k+=dt}}
        base(a,t,dt)
+       if(lick.on===k){const mp0=mom.g.position,ra=mom.g.rotation.y,of=st.off,tx=mp0.x+Math.cos(ra)*of[0]+Math.sin(ra)*of[1],tz=mp0.z-Math.sin(ra)*of[0]+Math.cos(ra)*of[1]
+         if(Math.hypot(tx-g.position.x,tz-g.position.z)<1.2){const e=Math.min(1,dt*1.2);g.position.x+=(tx-g.position.x)*e;g.position.z+=(tz-g.position.z)*e;g.position.y=H(g.position.x,g.position.z);g.rotation.y+=wrapA(Math.atan2(mp0.x+Math.sin(ra)*.45-g.position.x,mp0.z+Math.cos(ra)*.45-g.position.z)-g.rotation.y)*e}}
+       if(lick.on===k){const cp=g.position,mp=mom.g.position,d=Math.hypot(cp.x-mp.x,cp.z-mp.z),rel=wrapA(Math.atan2(cp.x-mp.x,cp.z-mp.z)-mom.g.rotation.y),near=d<1.5?Math.min(1,lick.k/1.5):0,mh=mu.head
+         if(near>0){const s=Math.max(0,Math.sin(lick.k*2.6));mh.rotation.y+=(Math.max(-1.3,Math.min(1.3,rel))-mh.rotation.y)*Math.min(1,dt*3)*near;mh.rotation.x=(.5+.3*s)*near+mh.rotation.x*(1-near);mh.userData.jaw.rotation.x=.18*s*near
+           g.userData.body.rotation.z=.18*Math.sin(lick.k*.7)*near;g.userData.head.rotation.x=-.2*near}
+         if(lick.k>lick.end){lick.on=-1;lick.next=150+Math.random()*180;g.userData.body.rotation.z=0;mh.userData.jaw.rotation.x=0}}
        if(!a.pc&&a.hy){a.hy=0;g.position.y=H(g.position.x,g.position.z);g.userData.body.rotation.x=g.userData.body.rotation.z=0}
        if(pc){const u=g.userData,c=Math.min(1,Math.max(0,(pc-1)/.5))*(pc<2.5?1:0)
          if(c>0){u.body.position.y=-.14*c;u.head.rotation.x=.25*c;u.tail.rotation.y=.5*Math.sin(t*14);u.body.rotation.z=pc>2.1?.12*Math.sin(t*22):0}

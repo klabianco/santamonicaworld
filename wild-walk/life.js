@@ -2279,6 +2279,26 @@ function prairieDogs(list){
        else{u.head.rotation.y*=.9;u.head.rotation.x=-.75+.12*Math.max(0,Math.sin(t*7+x))}
      }})}
 }
+// Basecamp's burrowing owl on its post, once a statue twice life size, now real size and alive (SDZWA fact sheet "Western
+// Burrowing Owl", updated 2026-09-29: "total length 19-25 cm", "long legs"; "primary activities ... are scanning for
+// threats (vigilance behaviors), resting, perching, and preening"; "key visual displays include bowing/bobbing"; "very
+// active during daytime hours"). It watches about, snapping its head round to a new direction every few seconds, now
+// and then bobs up and down several times, and sometimes preens its breast and shoulder. Estimates: how far it turns its
+// head, how often it bobs or preens and the timing, the plumage pattern and eye colour.
+function burrowingOwl(x,y,z,a){
+ actor(()=>{const g=group(scene,x,y,z,a),br='#8a6a46',pale='#d8c6a0',u=g.userData
+   for(const e of [-1,1])L(g,'#cfc0a0',[e*.02,0,0],[e*.018,.06,0],.006)
+   u.body=limb(g,0,.055,0,b=>{B(b,br,0,.065,-.005,.045,.068,.05,round);B(b,pale,0,.055,.018,.036,.05,.034,round);for(const e of [-1,1])B(b,'#7a5c3c',e*.038,.07,-.01,.012,.05,.035,round)})
+   u.head=limb(u.body,0,.135,0,h=>{B(h,br,0,.02,0,.042,.038,.04,round);for(const e of [-1,1]){B(h,'#efe8d8',e*.017,.034,.03,.016,.006,.01,round);B(h,'#e8c84a',e*.017,.02,.035,.01,.01,.006,round);B(h,'#1a1612',e*.017,.02,.04,.005,.005,.003,round)}
+     B(h,'#efe8d8',0,0,.036,.02,.008,.006,round);L(h,'#8f8a78',[0,.012,.04],[0,.002,.048],.004,cone)})
+   return g},g=>{const u=g.userData;let look=1+Math.random()*3,lk=0,bob=0,nb=15+Math.random()*30,preen=0,np=30+Math.random()*50
+   return (A,t,dt)=>{
+     if(preen>0){preen-=dt;const s=Math.sin(t*1.3);u.head.rotation.y+=((s>0?1.4:-1.4)-u.head.rotation.y)*Math.min(1,dt*3);u.head.rotation.x=.9+.12*Math.max(0,Math.sin(t*11));u.body.rotation.x*=.9;if(preen<=0)np=40+Math.random()*60;return}
+     if(bob>0){bob-=dt;const k=Math.sin(bob*Math.PI*2/.42);u.body.rotation.x=.45*Math.max(0,k);u.head.rotation.x=-.4*Math.max(0,k);u.head.rotation.y*=.85;if(bob<=0){u.body.rotation.x=0;u.head.rotation.x=0;nb=25+Math.random()*45}return}
+     nb-=dt;np-=dt;if(nb<=0){bob=.42*(3+(Math.random()*4|0));return}if(np<=0){preen=4+Math.random()*5;return}
+     look-=dt;if(look<=0){lk=Math.random()<.3?0:(Math.random()-.5)*3.2;look=1+Math.random()*3.5}
+     u.head.rotation.y+=(lk-u.head.rotation.y)*Math.min(1,dt*9);u.head.rotation.x*=.85;u.body.rotation.x*=.85}})
+}
 // California ground squirrels: the wild squirrels that live all over the zoo's slopes. They forage along the path edges
 // nose down, move in quick bounding hops, often sit bolt upright to look about, tail flicking, and now and then dash back
 // to their burrow and vanish for a while before popping out again. Guesses: where the colonies are, numbers, timings.

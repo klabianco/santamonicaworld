@@ -1046,7 +1046,7 @@ function desertDunes(){
   B(scene,c,x,y+.18,z,.12,.11,.22,round);B(scene,c,x+s*.24,y+.28,z+k*.24,.09,.08,.1,round)
   for(const e of [-1,1])L(scene,c,[x+s*.24+k*.05*e,y+.33,z+k*.24-s*.05*e],[x+s*.22+k*.13*e,y+.55,z+k*.22-s*.13*e],.045,cone)
   L(scene,c,[x-s*.2,y+.15,z-k*.2],[x-s*.45,y+.1,z-k*.45],.05,cone)}
- {const x=179,z=477.5,y=H(x,z);L(scene,'#7a6248',[x,y,z],[x,y+1.1,z],.06);B(scene,'#8a6a46',x,y+1.3,z,.1,.16,.1,round);B(scene,'#8a6a46',x,y+1.5,z,.08,.08,.08,round);B(scene,'#e8d070',x+.06,y+1.52,z-.03,.025,.025,.02,round)}
+ {const x=179,z=477.5,y=H(x,z);L(scene,'#7a6248',[x,y,z],[x,y+1.1,z],.06);burrowingOwl(x,y+1.1,z,Math.atan2(171-x,468-z))}
 }
 AREA_HOOKS.push([170,477,desertDunes])
 

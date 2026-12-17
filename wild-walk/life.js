@@ -2008,13 +2008,19 @@ function geladaLip(g,t,dt,mode,troop,st){
  if(!o){u.lipNext=10;return}
  u.lipTo=Math.atan2(o.g.position.x-p.x,o.g.position.z-p.z);u.lipT=1.7;u.lipNext=60+Math.random()*120
 }
+// Hamadryas herding (SDZWA fact sheet "Hamadryas Baboon", Behavior & Ecology, updated 2026-01-14, after Kummer 1968b and
+// Abegglen 1984: aggression by males "Toward females to maintain her presence within the OMU", "Initiated when female
+// strays too far away", displays in order of escalation, first "Staring with raised brows"). Every minute or so a
+// hamadryas male checks on the females nearest him; if one has wandered 7-25 m off he turns and stares straight at her,
+// head up, and she hurries back to sit a step or two from him. Only the first, mildest display is shown. Estimates:
+// how far is too far, how often he checks, how fast she comes back.
 function baboonTroop(poly,free,seats,kinds,grd){
  const taken=new Set(),troop=[]
  const sitPose=(g,on,dt,pick,t)=>{const u=g.userData,[fl,fr,bl,br]=u.legs;u.body.rotation.x+=((on?-.95:0)-u.body.rotation.x)*Math.min(1,dt*5);u.body.position.y+=((on?.25:.4)-u.body.position.y)*Math.min(1,dt*5)
    if(!on)return;bl.rotation.x=br.rotation.x=-1.3;u.tail.rotation.x=.3
    if(pick){const c=Math.sin(t*2.2);fl.rotation.x=c>0?-.2+1.6*c:-.2;fr.rotation.x=.5;u.head.rotation.x=.35-.25*Math.max(0,c)}else{fl.rotation.x=fr.rotation.x=.6;u.head.rotation.x=0}}
  const spot=()=>{for(let i=0;i<40;i++){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(free(x,z))return [x,z]}return null}
- const one=(x,y,z,kind,seat)=>{const hold={},st={g:null,mode:'',req:0};troop.push(st);if(seat)taken.add(seat)
+ const one=(x,y,z,kind,seat)=>{const hold={},st={g:null,mode:'',req:0,kind};troop.push(st);if(seat)taken.add(seat)
    actor(()=>baboonActor(x,y,z,Math.random()*6.3,kind),g=>{
      const u=g.userData;st.g=g;let mate=null
      const roam=roamer(g,poly,{speed:kind==='gelada'?.7:.9,leg:.4,swing:.5,bob:.03,graze:.5,pause:[4,12],space:1.2,turn:2,spot,
@@ -2025,6 +2031,20 @@ function baboonTroop(poly,free,seats,kinds,grd){
        P.req=P.dur=45+Math.random()*40;mate=P;base=[bx,bz];mode='togroom';left=15;return true}
      return (a,t,dt)=>{
        const p=g.position;left-=dt;st.mode=mode
+       if(kind==='male'&&(mode==='ground'||mode==='seat')){
+         if(st.stare>0){st.stare-=dt;const F=st.tgt,q=F.g.position;g.rotation.y+=wrapA(Math.atan2(q.x-p.x,q.z-p.z)-g.rotation.y)*Math.min(1,dt*4);sitPose(g,true,dt,false,t)
+           u.head.rotation.x+=(-.22-u.head.rotation.x)*Math.min(1,dt*6);u.head.rotation.y*=.85;u.herd=1;if(!F.call||F.call.m!==st)st.stare=Math.min(st.stare,1);if(st.stare<=0)u.herd=0;return}
+         st.hn=(st.hn===undefined?20+Math.random()*40:st.hn)-dt
+         if(st.hn<=0){st.hn=40+Math.random()*60;const dd=q=>Math.hypot(q.g.position.x-p.x,q.g.position.z-p.z)
+           const F=troop.find(q=>q.kind==='female'&&q.g&&q.mode==='ground'&&!q.call&&dd(q)>7&&dd(q)<25&&!troop.some(m=>m!==st&&m.kind==='male'&&m.g&&Math.hypot(m.g.position.x-q.g.position.x,m.g.position.z-q.g.position.z)<Math.hypot(p.x-q.g.position.x,p.z-q.g.position.z)))
+           if(F){const fq=F.g.position,d=dd(F);let to=null;for(const r of [1.6,2.4,3.2]){const X=p.x+(fq.x-p.x)/d*r,Z=p.z+(fq.z-p.z)/d*r;if(free(X,Z)){to=[X,Z];break}}
+             if(to){st.stare=5+Math.random()*2;st.tgt=F;F.call={m:st,to,left:25}}}}}
+       if(st.call&&mode==='ground'){mode=st.mode='come'}
+       if(mode==='come'){const C=st.call,dx=C.to[0]-p.x,dz=C.to[1]-p.z,d=Math.hypot(dx,dz);C.left-=dt;u.come=1;sitPose(g,false,dt)
+         if(d<.15||C.left<=0){mode='near';st.call=null;u.come=0;left=20+Math.random()*25;const m=C.m.g.position;g.rotation.y=Math.atan2(m.x-p.x,m.z-p.z);return}
+         g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*5);const v=Math.min(d,1.5*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=H(p.x,p.z)
+         const ph=t*10;u.legs.forEach((l,i)=>l.rotation.x=.6*Math.sin(ph+((i===0||i===3)?0:Math.PI)));u.tail.rotation.x=-.1;return}
+       if(mode==='near'){sitPose(g,true,dt,true,t);if(left<=0){mode='ground';left=20+Math.random()*40}return}
        if(st.req&&mode==='ground'){mode=st.mode='groomed';left=st.req;st.req=0}
        if(mode==='groomed'){sitPose(g,true,dt,false,t);u.head.rotation.x=.45;u.head.rotation.y*=.95;if(left<=0){mode='ground';left=20+Math.random()*40}return}
        if(mode==='togroom'){const dx=base[0]-p.x,dz=base[1]-p.z,d=Math.hypot(dx,dz);g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*4);sitPose(g,false,dt)

@@ -992,10 +992,35 @@ AREA_HOOKS.push([-214,142,()=>bigCats([[-214,140,1.8,'jaguar',1]],JAGUAR_YARD,{s
 // often and how long it soaks.
 // It also comes to drink: crouched at the far edge of the pool facing the glass, forelegs bent and head down, lapping
 // fast (cats lap about four times a second). Guesses: how often (about one walk in eight), how long (9-14 s).
-AREA_HOOKS.push([8,388,()=>{const pool=[4.6,392.6],water=[4.2,391.3],edge=edgeSpots(TIGER_YARD,1.6),life=catLife();let sip=null
- bigCats([[14.5,383,-1.9,'tiger',1.35]],TIGER_YARD,{speed:1.1,pause:[15,45],spot:()=>{const r=Math.random();sip=null;return r<.18?[pool[0]+(Math.random()-.5)*1.2,pool[1]+(Math.random()-.5)*.5]:r<.3?(sip=[water[0]+(Math.random()-.5)*1.2,390.4]):edge()},
-   atGoal:at=>at&&Math.hypot(at[0]-pool[0],at[1]-pool[1])<1.2?40+Math.random()*50:sip?9+Math.random()*5:0,
-   extra:(g,t,dt,mode,a)=>{life(g,t,dt,mode,a);const near=Math.hypot(g.position.x-pool[0],(g.position.z-pool[1])*1.6)<1.6?1:0,u=g.userData
+// Tigers scent-mark (SDZWA fact sheet "Tiger", Behavior, updated 2026-01-14): they "rub cheeks on bark of trees", and
+// to mark visually they "stand on hind legs to scratch high on trees". Now and then the tiger walks to one of the trees
+// in its yard and rubs the side of its face along the bark, head turning and pushing, for several seconds; about half
+// the time it then rears up on its hind legs, forepaws on the trunk, and rakes them down the bark a few times before
+// dropping back down. Estimates: how often (about one walk in eight), the timing, the reach.
+function tigerMark(g,dt,t,m){
+ const u=g.userData,k=m.k+=dt,s=g.scale.x,[tx,tz,tr]=m.tree,R1=tr+.9*s,R2=tr+.62*s
+ const up=m.scr?Math.max(0,Math.min(1,(k-5)/.7,(m.end-k)/.6)):0,e=up*up*(3-2*up)
+ const d=R1+(R2-R1)*e,an=m.an;g.position.x=tx+Math.sin(an)*d;g.position.z=tz+Math.cos(an)*d;g.position.y=H(g.position.x,g.position.z)
+ g.rotation.y+=wrapA(an+Math.PI-g.rotation.y)*Math.min(1,dt*5)
+ const th=-1.05*e,h=.62,c=Math.cos(th),sn=Math.sin(th)
+ u.body.rotation.x=th;u.body.position.y=e*(h-(h*c+.48*sn));u.body.position.z=e*(-.48-(h*sn-.48*c))
+ const rub=k<5?Math.max(0,Math.min(1,k/.6,(5-k)/.5)):0,w=Math.sin(k*2.6)
+ u.head.rotation.y=.75*rub*m.side;u.head.rotation.z=-.35*rub*m.side*(.6+.4*w);u.head.rotation.x=(.1+.12*w)*rub-.25*e
+ u.body.position.x=.04*rub*w
+ const rk=Math.sin((k-5.7)*5)
+ u.legs.forEach((l,i)=>{if(e>0)l.rotation.x=i<2?(-1.15+(i?1:-1)*.3*rk*(k>5.7?1:0))*e:-th*e;else if(rub>0)l.rotation.x*=.8})
+ u.tail.rotation.x=.4*e;u.tail.rotation.y=.25*Math.sin(t*2)
+ if(k>=m.end){u.body.rotation.x=0;u.body.position.set(0,0,0);u.head.rotation.z=u.head.rotation.y=0;return false}return true
+}
+AREA_HOOKS.push([8,388,()=>{const pool=[4.6,392.6],water=[4.2,391.3],edge=edgeSpots(TIGER_YARD,1.6),life=catLife();let sip=null,tree=null,tg=null
+ const trees=data.trees.filter(([x,z,h])=>h>4&&inside(x,z,TIGER_YARD)&&!(typeof goneTree==='function'&&goneTree([x,z])))
+ bigCats([[14.5,383,-1.9,'tiger',1.35]],TIGER_YARD,{speed:1.1,pause:[15,45],spot:()=>{const r=Math.random();sip=null;tree=null
+     if(r>.3&&r<.42&&trees.length){const [x,z,h]=pick(trees),tr=Math.min(.39,h*.018),an=(tg?Math.atan2(tg.position.x-x,tg.position.z-z):Math.random()*6.3)+(Math.random()-.5)*1.2,d=tr+.9*1.35,X=x+Math.sin(an)*d,Z=z+Math.cos(an)*d;if(insideBy(X,Z,TIGER_YARD,.6)){tree={tree:[x,z,tr],an,k:0};return [X,Z]}}
+     return r<.18?[pool[0]+(Math.random()-.5)*1.2,pool[1]+(Math.random()-.5)*.5]:r<.3?(sip=[water[0]+(Math.random()-.5)*1.2,390.4]):edge()},
+   atGoal:at=>at&&Math.hypot(at[0]-pool[0],at[1]-pool[1])<1.2?40+Math.random()*50:sip?9+Math.random()*5:tree?(tree.scr=Math.random()<.5,tree.side=Math.random()<.5?1:-1,tree.end=tree.scr?9.5+Math.random()*1.5:5.2,tree.end+.3):0,
+   extra:(g,t,dt,mode,a)=>{g.userData.mark=tree;tg=g
+     if(tree&&tree.end&&mode!=='walk'){if(!tigerMark(g,dt,t,tree))tree=null;return}
+     life(g,t,dt,mode,a);const near=Math.hypot(g.position.x-pool[0],(g.position.z-pool[1])*1.6)<1.6?1:0,u=g.userData
      const on=sip&&mode!=='walk'&&Math.hypot(g.position.x-sip[0],g.position.z-sip[1])<.7;a.dk=Math.max(0,Math.min(1,(a.dk||0)+(on?dt/.8:-dt/.6)))
      if(on)g.rotation.y+=wrapA(Math.atan2(water[0]-g.position.x,water[1]-g.position.z)-g.rotation.y)*Math.min(1,dt*2)
      if(a.dk>0){const k=a.dk*a.dk*(3-2*a.dk),lp=Math.max(0,Math.sin(t*25))

@@ -720,8 +720,7 @@ function perchFlier(g,perches,busy,at,face,kind){
 // Hippo Trail: river hippos the way visitors actually see them. They float low with just the back, eyes, ears and
 // nostrils above water, drifting slowly and flicking their ears. Every minute or so one sinks out of sight and walks the
 // pool bottom (hippos can't swim; they bounce along the floor), then comes up somewhere else with a snort of spray and a
-// ripple, ears flicking water off. Rarely one gives the famous wide-open yawn, showing its tusks. Guesses: how many
-// hippos, how long they stay under (real adults up to ~5 min; shortened), how often they yawn.
+// ripple, ears flicking water off. Rarely one gives the famous wide-open yawn, showing its tusks. Guesses: how long they stay under (real adults up to ~5 min; shortened), how often they yawn.
 function hippoActor(x,z,a,s){
  const g=group(scene,x,0,z,a),c='#7a6a68',pink='#c98f88';g.scale.setScalar(s)
  B(g,c,0,0,0,1.5,1.3,3,round);B(g,pink,0,-.25,0,1.3,.9,2.6,round)
@@ -735,10 +734,24 @@ function hippoActor(x,z,a,s){
  puff.position.set(0,.6,2.6);g.add(puff);g.userData.puff=puff
  return g
 }
-function hippoLife(g,poly,lvl,lure){
+// The herd (SDZWA story "Every Day's a Pool Party", 2026-07-01): three adult females, "the bloat". Funani is the matriarch;
+// Amahle, her daughter, was born in 2020 and is the youngest; Lupe ("Guadelupe") is an unrelated adult "in her 20s".
+// "Funani can often be found where she can keep an eye on both Amahle and Lupe", "Funani and Lupe often keep their
+// distance from each other, but Amahle has the best of both worlds with them." So Amahle is adult-sized now (no calf),
+// Funani and Lupe pick spots well apart (at least ~7 m where the pool allows), Amahle often settles near one or the other,
+// and Funani, resting at the surface, slowly turns to face the other two. Estimates: sizes (Funani 1, Lupe 0.97, Amahle
+// 0.9 at six years old), the spacing distances, how often Amahle goes to each, and which starting spot is whose.
+function hippoSpot(g,herd,free){const i=herd.list.indexOf(g),n=herd.names[i],by=k=>herd.list[herd.names.indexOf(k)]
+ let best=null
+ for(let k=0;k<14;k++){const q=free();if(!q)continue
+   if(n==='Amahle'){const m=by(Math.random()<.5?'Funani':'Lupe');if(!m)return q;const d=Math.hypot(q[0]-m.position.x,q[1]-m.position.z);if(d>2.5&&d<6)return q;if(!best||Math.abs(d-4)<best[2])best=[q[0],q[1],Math.abs(d-4)];continue}
+   const o=by(n==='Funani'?'Lupe':'Funani');if(!o)return q;const d=Math.hypot(q[0]-o.position.x,q[1]-o.position.z);if(d>=7)return q;if(!best||-d<best[2])best=[q[0],q[1],-d]}
+ return best?[best[0],best[1]]:free()}
+function hippoLife(g,poly,lvl,lure,herd){
  const head=g.userData.head,[el,er]=head.userData.ears,jaw=head.userData.jaw,ring=g.userData.ring,puff=g.userData.puff,s=g.scale.x
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
- const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,2.2*s))return [x,z]}return null}
+ const free=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,2.2*s))return [x,z]}return null}
+ const spot=()=>herd?hippoSpot(g,herd,free):free()
  const top=-.45*s,low=-2.4*s
  let goal=null,depth=top,up=20+Math.random()*50,under=0,splash=0,flick=0,yawn=0,nextYawn=60+Math.random()*120
  return (a,t,dt)=>{
@@ -761,6 +774,7 @@ function hippoLife(g,poly,lvl,lure){
        const v=spd*dt*Math.max(.2,Math.cos(off)),nx=p.x+Math.sin(g.rotation.y)*v,nz=p.z+Math.cos(g.rotation.y)*v
        if(inside(nx,nz,poly)){p.x=nx;p.z=nz}else goal=null}}
    else if(under<=0&&!want&&Math.random()<dt/25)goal=spot()
+   else if(herd&&herd.watch===g&&under<=0&&!want&&yawn<=0){const o=herd.list.filter(q=>q!==g);if(o.length===2){const mx=(o[0].position.x+o[1].position.x)/2,mz=(o[0].position.z+o[1].position.z)/2,off=wrapA(Math.atan2(mx-p.x,mz-p.z)-g.rotation.y);g.rotation.y+=Math.max(-.15*dt,Math.min(.15*dt,off))}}
    depth+=((under>0?low:top)-depth)*Math.min(1,dt*(under>0?.6:.9))
    p.y=lvl+depth+.03*Math.sin(t*.7+a.seed)+(under>0?.12*Math.abs(Math.sin(t*1.6)):0)
    g.rotation.x=under>0?.05*Math.sin(t*1.6):0
@@ -773,8 +787,8 @@ function hippoLife(g,poly,lvl,lure){
  }
 }
 AREA_HOOKS.push([-102,400,()=>{const [poly,lvl]=data.water[2]
- const lure={on:false}
- for(const [x,z,a,s] of [[-102,399.5,.5,1],[-96,404,-1.2,.95],[-106,406,2.2,.62]])if(inside(x,z,poly))actor(()=>hippoActor(x,z,a,s),g=>hippoLife(g,poly,lvl,lure))
+ const lure={on:false},herd={list:[],names:[]}
+ for(const [x,z,a,s,n] of [[-102,399.5,.5,1,'Funani'],[-96,404,-1.2,.97,'Lupe'],[-93,410,2.2,.9,'Amahle']])if(inside(x,z,poly)){const A=actor(()=>hippoActor(x,z,a,s),g=>hippoLife(g,poly,lvl,lure,herd));herd.list.push(A.g);herd.names.push(n);if(n==='Funani')herd.watch=A.g}
  keeperFeed(poly,lvl,lure,{n:[3,5],gap:[3,6],arc:2.4,margin:2.5,food:'#7fb04a',big:2.2})}])
 
 // Gorilla Tropics: a western lowland gorilla troop that moves like real gorillas. They knuckle-walk on their long arms,

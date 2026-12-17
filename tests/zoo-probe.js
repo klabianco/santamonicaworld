@@ -295,10 +295,19 @@
            const x=p.x-before.x,z=p.z-before.z
            return [x*C(a)+z*S(a),-x*S(a)+z*C(a),p.y-roadHeight].map(n=>Math.round(n*1000))
          }
+         if(name==='lift-side'){
+           const knuckles=[B.rf2,B.lf2]
+           for(const k of knuckles){
+             const finger=xyz(k.getWorldPosition(new V()))
+             const end=xyz(k.children[0].children[0].getWorldPosition(new V()))
+             check(finger[2]-end[2]>38,'Open fingers on chair')
+           }
+         }
          report('rig-'+name,Object.fromEntries([['prop',xyz(ZooHands.held.g.position)],...['head','rua','rfa','rh','rf2','lh','lf2'].map(b=>[b,xyz(B[b].getWorldPosition(new V()))])]))
        }
-       cam.position.x+=-2.15*Math.sin(a)+1.12*Math.cos(a)
-       cam.position.z+=2.15*Math.cos(a)+1.12*Math.sin(a)
+       const s=side==='reverse'?-1:1
+       cam.position.x+=-s*2.15*Math.sin(a)+1.12*Math.cos(a)
+       cam.position.z+=s*2.15*Math.cos(a)+1.12*Math.sin(a)
        cam.position.y-=.21
        cam.lookAt(before.x+.18*Math.cos(a),before.y-.53,before.z+.18*Math.sin(a))
      }
@@ -355,9 +364,32 @@
    check(ZooHands.held?.big&&!ZooHands.held.body.active,'Chair pickup')
    key('KeyG');await next()
    check(ZooHands.held?.big,'Dropped chair inside table')
-   yaw=0;walker.ang=-Math.PI/2;await next();capture('lift-first')
-   key('KeyV');await next();capture('lift-side',true)
    const chair=ZooHands.held
+   const forward=async code=>{
+     key(code)
+     for(let i=0;i<21;i++)await next()
+     window.dispatchEvent(new KeyboardEvent('keyup',{code}))
+   }
+   await forward('KeyW')
+   check(cam.position.z< -5.66,'Pushed the chair through the table')
+   check(!ZooCarry.contact(cam.position.x,cam.position.z,roadHeight,walker.ang,trailSolids),'Chair clipped into table')
+   const atEdge=cam.position.z
+   await forward('KeyS')
+   check(cam.position.z<atEdge-.18,'Pinned at the table')
+   walker.vx=walker.vy=0
+   yaw=0
+   const pivotAt=performance.now()
+   while(performance.now()-pivotAt<1300){
+     await next()
+     check(!ZooCarry.contact(cam.position.x,cam.position.z,roadHeight,walker.ang,trailSolids),'Chair corner clipped while turning')
+   }
+   const center=chair.g.position.clone()
+   capture('lift-first')
+   for(let i=0;i<10;i++){
+     key('KeyV');await next();await next()
+     check(ZooHands.held===chair&&chair.g.position.distanceTo(center)<.002,'Changing view moved the chair')
+   }
+   key('KeyV');await next();capture('lift-side',true);capture('lift-other','reverse')
    jump(0)
    check(!ZooHands.held&&chair.body.active&&chair.g.position.distanceTo(chair.rest)<.001,'Dangling chair after travel')
    if(chase)gameHost.action('view')
@@ -380,8 +412,16 @@
    const waveAt=performance.now()
    while(performance.now()-waveAt<730)await next()
    check(reply.arms[0].elbow.rotation.x<-.65,'Visitor did not raise a hand')
+   check(crowd.filter(p=>p.wave>performance.now()/1000).length===1,'A whole party waved at once')
+   const remote={arms:{ra:{sh:new T.Object3D(),el:new T.Object3D()}}}
+   const wire=JSON.parse(JSON.stringify({ac:'zoo',rd:gameHost.waveTag()}))
+   gameHost.peerPose(remote,wire.rd,50)
+   check(remote.arms.ra.sh.rotation.z>Math.PI+.6,'Peer wave did not play')
+   remote.arms.ra.sh.rotation.set(0,0,0)
+   gameHost.peerPose(remote,wire.rd,2500)
+   check(!remote.arms.ra.sh.rotation.z,'Expired wave kept playing')
    capture('greeting')
-   report('verified-people',{visitors:crowd.length,sip:true,seated:true,chair:true,wave:true,viewport:[innerWidth,innerHeight]})
+   report('verified-people',{visitors:crowd.length,sip:true,seated:true,chair:true,viewChanges:10,tableClear:true,wave:true,peerPose:true,viewport:[innerWidth,innerHeight]})
    jump(0)
  }
  if(traverse){

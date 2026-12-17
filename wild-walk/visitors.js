@@ -117,27 +117,42 @@ const ZooVisitors=(()=>{
    p.root.position.y=p.y-p.group.position.y+clamp(shift,-.11,.105)
    p.shade?.(p.root.position.x,close&&p.root.visible?p.y-p.group.position.y:undefined,p.root.position.z,Math.PI/2-yaw)
  }
- function occupied(x,z,radius,except){
-   for(const q of walkers)if(q.live&&q!==except&&(x-q.x)**2+(z-q.z)**2<(radius+.25*q.scale)**2)return true
+ function occupied(x,z,radius,except,h){
+   for(const q of walkers)if(q.live&&q!==except&&(h==null||Math.abs(h-q.y)<1.5)&&(x-q.x)**2+(z-q.z)**2<(radius+.25*q.scale)**2)return true
    return false
  }
- function near(eye,fx,fz){
+ function near(eye,fx,fz,ray){
    let choice=null,best=Infinity
+   const now=performance.now()/1000
+   function consider(root,x,y,z,local){
+     const dx=x-eye.x,dz=z-eye.z,d=Math.hypot(dx,dz)
+     if(d<.7||d>4.4||Math.abs(y-eye.y)>1.24)return
+     const dot=(fx*dx+fz*dz)/d
+     if(dot<(ray?.48:.86))return
+     const score=ray?(ray.intersectObject(root,true)[0]?.distance??Infinity):d*(1.7-dot)
+     if(score>=best||!EarthSight.clear(eye,{x,y,z},trailSolids,H))return
+     best=score;choice=local||{peer:root}
+   }
    for(const p of walkers){
-     if(!p.live||!p.root.visible||!p.group.visible||p.wave>performance.now()/1000)continue
-     const x=p.x-eye.x,z=p.z-eye.z,d=Math.hypot(x,z)
-     if(d<.7||d>4.4||Math.abs(p.y-eye.y+1.65)>.88)continue
-     const dot=(fx*x+fz*z)/d,score=d*(1.7-dot)
-     if(dot<.86||score>=best)continue
-     if(!EarthSight.clear(eye,{x:p.x,y:p.y+1.55*p.scale,z:p.z},trailSolids,H))continue
-     best=score;choice=p
+     if(!p.live||!p.root.visible||!p.group.visible||p.wave>now)continue
+     consider(p.root,p.x,p.y+1.55*p.scale,p.z,p)
+   }
+   // Remote swimmers sit under a translated parent. Their detailed mesh
+   // may be a sibling of the controller rather than a child of it.
+   const parent=gameHost?.peers
+   if(parent)for(const m of parent.children){
+     if(!m.visible||m.userData.kind!=='swimmer')continue
+     const {x,y,z}=m.position,rig=m.userData.real?.s
+     consider(rig?.visible?rig:m,x+parent.position.x,y+.35,z+parent.position.z)
    }
    return choice
  }
  function greet(p){
-   if(!p?.live)return false
+   if(p?.peer)return true // A real player decides whether to wave back.
+   if(!p?.live||p.wave>performance.now()/1000)return false
    const u=p.group.userData
-   u.stop=2.6;u.watch=null;u.target=lifeCam.position;u.photo=null;u.point=false
+   // Give companions a short pause without making the whole group turn.
+   if(!u.stop)u.stop=1.8
    p.wave=performance.now()/1000+1.79
    return true
  }
@@ -146,7 +161,7 @@ const ZooVisitors=(()=>{
    const h=H(x,z),r=.247*p.scale
    if(!spawn&&Math.abs(h-p.y)>.23)return false
    if(ZooPaths.clear(x,z,-r,data)||inside(x,z,data.garden))return false
-   if(occupied(x,z,r,p))return false
+   if(occupied(x,z,r,p,h)||ZooHands.blocks(x,z,h,r))return false
    body.x=x;body.y=z;body.rad=r;body.h=h;body.hits=0
    EarthMotion.contacts(body,trailSolids)
    return !body.hits
@@ -249,7 +264,8 @@ const ZooVisitors=(()=>{
      }
    }
    const moved=Math.hypot(p.x-beforeX,p.z-beforeZ)
-   const aim=u.target?Math.atan2(u.target.x-p.x,u.target.z-p.z):
+   const target=p.wave>performance.now()/1000?c:u.target
+   const aim=target?Math.atan2(target.x-p.x,target.z-p.z):
      moved>.005?Math.atan2(p.x-beforeX,p.z-beforeZ):Math.atan2(u.dx,u.dz)
    p.root.rotation.y=face(p.root.rotation.y,aim,dt*4.2)
    p.root.visible=!(dist<.55&&Math.abs(c.y-p.y-1.65)<.85)

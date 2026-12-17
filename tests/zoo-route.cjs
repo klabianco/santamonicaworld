@@ -9,13 +9,14 @@ function part(a,b) {
  return walk.slice(from,to)
 }
 const context={data:JSON.parse(read('wild-walk/map.json')),heights:new Uint16Array(read('wild-walk/ground.bin').buffer.slice(0)),console:{warn(){},log:console.log},assert}
-const program=['js/earth-motion.js','js/earth-sight.js',...['three','letters','sydney','paths','urban','plaza','wayfinding','landmarks','giraffe-view','areas','life','visitors','habitats/giraffe-yard','entry','grounds','visuals','hands'].map(s=>'wild-walk/'+s+'.js')].map(f=>read(f).toString())
+const program=['js/earth-motion.js','js/earth-sight.js',...['three','letters','sydney','paths','urban','plaza','wayfinding','landmarks','giraffe-view','areas','life','visitors','habitats/giraffe-yard','entry','grounds','visuals','carry','hands'].map(s=>'wild-walk/'+s+'.js')].map(f=>read(f).toString())
 program.push(`const T=THREE,V=T.Vector3,scene=new T.Scene(),pi=Math.PI,tau=2*pi,C=Math.cos,S=Math.sin,cpu=true
 const document={getElementById:()=>null},cam=new T.PerspectiveCamera(),guide={open:false},skyRide=null,current={bridge:false}
 let clockMs=1
 const performance={now:()=>clockMs}
 let roadHeight=0,spawnCheck=false,signTurn=null
-const segments=[],tiles=new Map(),r={shadowMap:{}},gameHost=null
+const segments=[],tiles=new Map(),r={shadowMap:{}}
+let gameHost=null
 const giraffeWalkRoute=UrbanJungle.connect(data)
 `,part('let seed=','let yaw=0'),part('function H(','function terrain('),part('function block(','const pendingTiles'),part('function pathways(','let spawnCheck='),
 `pathways();ZooPaths.build();exhibitDetails();ZooPlaza.build();visitorGardens();ZooSigns.build();ZooHands.build()`,part(' for(const [x,z,h] of data.trees){',' for(let [i,a] of data.blocks.entries())'),
@@ -279,6 +280,12 @@ assert.ok(ZooHands.stand())
 assert.ok(Math.abs(cam.position.z+5.73)<1e-6)
 ZooHands.reset()
 assert.ok(!ZooHands.held&&drink.rest.distanceTo(drink.g.position)<.001)
+// On standing, someone else may have stepped into the original aisle.
+assert.ok(ZooHands.toggleSeat())
+gameHost={occupied:(x,z,rad)=>Math.hypot(x-120,z+5.73)<rad+.32}
+assert.ok(ZooHands.stand())
+assert.ok(Math.hypot(cam.position.x-120,cam.position.z+5.73)>.63,'Stood inside a passerby')
+gameHost=null
 const souvenir=reach(120.89,-4.89,Math.atan2(.69,-.74))
 assert.equal(souvenir.kind,'cup')
 ZooHands.use()
@@ -386,13 +393,27 @@ cam.position.set(ax,H(ax,az)+1.65,az)
 const dx=lane.a/lane.l,dz=lane.b/lane.l
 assert.equal(ZooVisitors.near(cam.position,-dx,-dz),null,'Greeting beyond earshot')
 Math.random=()=>.99
-let closest=10,saw=false
+let closest=10,saw=false,tapped=false
 for(let i=0;i<285;i++){
  clockMs+=1000/30;group2.brain(group2,clockMs/1000,1/30)
- if(i<105&&ZooVisitors.near(cam.position,-dx,-dz))saw=true
+ if(i<105&&ZooVisitors.near(cam.position,-dx,-dz)){
+   saw=true
+   if(!tapped){
+     scene.updateMatrixWorld(true)
+     walker.ang=Math.atan2(-dz,-dx)
+     const target=u.people[0].root.localToWorld(new V(0,1.24,0))
+     patioRay.set(cam.position,target.sub(cam.position).normalize())
+     tapped=ZooHands.tap(patioRay)
+     if(tapped){
+       assert.equal(crowd.filter(p=>p.wave>clockMs/1000).length,1,'Group greeting')
+       assert.ok(ZooHands.waveTag().startsWith('zw:'))
+     }
+   }
+ }
  for(const p of u.people)closest=Math.min(closest,Math.hypot(p.x-ax,p.z-az))
 }
-assert.ok(saw,'Never came into greeting range')
+assert.ok(saw&&tapped,'Cannot greet a passerby by tapping')
+assert.equal(ZooHands.waveTag(),'')
 assert.ok(closest>.58,'Cut through the player '+closest)
 for(const p of u.people)assert.ok((p.x-ax)*dx+(p.z-az)*dz>2,'Group unable to pass')
 console.log('Narrow path passing clearance '+closest.toFixed(2)+' m')

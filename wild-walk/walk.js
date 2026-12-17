@@ -148,7 +148,7 @@ onkeydown=e=>{
  keys[e.code]=1
 }
 onkeyup=e=>delete keys[e.code];onblur=()=>{keys={};reset()}
-let cv=lookSurface, goal=null, chaseDistance=4
+let cv=lookSurface, goal=null, chaseDistance=4, carryLook=0
 const pointers=new Map()
 let tap=null,turnDrag=false,manualUntil=0,signTurn=null
 function centerView(){
@@ -292,6 +292,10 @@ function trailSurface(x,z,h){
    x=p.x;z=p.y
  }
  return {x,z,h:!plaza&&n.s.bridge?n.Y:H(x,z),surface:n.s}
+}
+function walkingSurface(x,z,h){
+ const next=trailSurface(x,z,h)
+ return window.ZooHands?.held?.big?ZooHands.move(walker,next,trailSurface):next
 }
 function tile(x,z){
  let a=Math.floor((x+480)/40),b=Math.floor((z+300)/40),key=a+100*b
@@ -470,7 +474,7 @@ function separateSpawn(){
  }
 }
 function aim(x,z,X,Z,pref){
- window.ZooHands?.reset()
+ window.ZooHands?.reset();carryLook=0
  if(skyRide){skyRide=null;if(window.SKYFARI)SKYFARI.cabin.visible=false;if(gameHost)gameHost.model.visible=chase}
  signTurn=null
  walker.jumps=walker.jumpV=walker.jumpY=0
@@ -764,7 +768,7 @@ if(gameHost){
  }
  gameHost.launch=()=>{
    goal=null;spawnCheck=false
-   if(window.ZooHands?.stand())return
+   if(window.ZooHands?.seated){ZooHands.stand();return}
    gameHost.launchFrom(walker,roadHeight)
  }
  gameHost.action=action=>{
@@ -781,7 +785,7 @@ if(gameHost){
  view.setAttribute('aria-pressed',String(chase))
  gameHost.dispose=()=>{
    disposed=true
-   window.ZooHands?.reset();gameHost.zooPose=null
+   window.ZooHands?.reset();gameHost.zooPose=gameHost.waveTag=gameHost.peerPose=null
    // The host removes the shared character before releasing zoo resources.
    const resources=new Set()
    scene.traverse(o=>{
@@ -872,13 +876,14 @@ function frame(ms){
  }
  if((F||D||goal)&&window.ZooHands?.seated){
    const destination=goal
-   window.ZooHands.stand()
-   goal=destination
+   if(!ZooHands.stand()){F=D=0;goal=null}
+   else goal=destination
  }
  if(F||D||goal)spawnCheck=false
  else separateSpawn()
  const running=gameHost?.running||k('Space')
- let speedMps=EarthMotion.footSpeed(running)*mult
+ const carrying=window.ZooHands?.held?.big
+ let speedMps=(carrying?1.18:EarthMotion.footSpeed(running))*mult
  if(goal){
    const x=goal.x-cam.position.x,z=goal.z-cam.position.z,d=Math.hypot(x,z)
    if(d<.25)goal=null
@@ -898,7 +903,13 @@ function frame(ms){
  if(gameHost){
    const target=window.ZooHands?.seated?null:!chase&&!goal?view:(F||D)?heading+(walker.backing?pi:0):turn?walker.ang+turn*2.25*dt:walker.turnTarget
    if(target!=null){
-     const alignment=EarthMotion.face(walker,target,dt)
+     const before=walker.ang
+     const alignment=EarthMotion.face(walker,target,dt,carrying?3:5.2)
+     if(carrying){
+       const requested=walker.ang
+       walker.ang=ZooHands.turn(before,requested)
+       if(Math.abs(walker.ang-before)<.0001)walker.turning=0
+     }
      if(!walker.turning)walker.turnTarget=null
      if(chase) speedMps*=alignment*(walker.backing?.72:1)
    }
@@ -919,7 +930,7 @@ function frame(ms){
    walker.x=p.x;walker.y=p.z;walker.gh=roadHeight;walker.surface=current
    const steps=EarthMotion.substeps(travel,0)
    for(let i=0;i<steps;i++){
-     const d=EarthMotion.step(walker,dt/steps,trailSurface,travel/steps,.5)
+     const d=EarthMotion.step(walker,dt/steps,walkingSurface,travel/steps,.5)
      walked+=d
      if(!d)break
    }
@@ -936,13 +947,16 @@ function frame(ms){
    }
    p.y=(walker.jumps?walker.jumpY:roadHeight)+1.65
  }
- cam.rotation.set(pitch,yaw,0,'YXZ');sky.position.copy(p);shadeClock.value=ms*.001;moving.forEach(fn=>fn(ms*.001))
+ // A slight downward glance makes the near edge visible at eye level.
+ // This changes only the view, never the hands or collision positions.
+ carryLook+=((carrying?.145:0)-carryLook)*(1-Math.exp(-dt*13))
+ cam.rotation.set(Math.max(-1.32,pitch-(chase?0:carryLook)),yaw,0,'YXZ');sky.position.copy(p);shadeClock.value=ms*.001;moving.forEach(fn=>fn(ms*.001))
  if(gameHost){
    nearby=gameHost.sync(dt,ms/1000,p.x,p.z,p.y-1.65,walker.ang)
  }
  if(ms-mapTime>120){mapTime=ms;updateUI()}
  if(gameHost)renderVisit(p,walked-startDistance,dt)
- else {if(!window.ZooHands?.seated)walker.ang=-yaw-pi/2;window.ZooHands?.carry(null,false);r.render(scene,cam)}}
+ else {if(!window.ZooHands?.seated)walker.ang=carrying?ZooHands.turn(walker.ang,-yaw-pi/2):-yaw-pi/2;window.ZooHands?.carry(null,false);r.render(scene,cam)}}
  else if(gameHost)gameHost.sync(dt,ms/1000,cam.position.x,cam.position.z,cam.position.y-1.65,walker.ang)
  requestAnimationFrame(frame)}
 async function init(){

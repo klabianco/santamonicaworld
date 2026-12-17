@@ -2352,6 +2352,16 @@ function binturongActor(x,z,a){
  g.userData.tail=limb(body,0,.32,-.34,t=>L(t,k,[0,0,0],[0,-.22,-.66],.08))
  return g
 }
+// Grooming (San Diego Zoo Animals & Plants "Binturong": "They groom their coats like cats do, licking and nibbling their
+// fur, and cleaning their face with their front paws"). Resting up on its shelf, a binturong now and then (every 20-50 s)
+// grooms for 6-12 s: it washes its face, one front paw raised and wiping down over muzzle and cheek with the head bowed
+// into it, or turns its head back to lick and nibble along its flank. Estimates: how often and how long, the poses.
+function binturongGroom(u,t,dt,a){a.bg=(a.bg??20+Math.random()*30)-dt
+ if(a.bg<=0&&!a.gr){a.gr=6+Math.random()*6;a.gw=Math.random()<.5?'face':'flank';a.gs=Math.random()<.5?1:-1}
+ u.grw=a.gr?a.gw:0;if(!a.gr)return;a.gr-=dt;const e=Math.min(1,a.gr,(a.gT=(a.gT||0)+dt));if(a.gr<=0){a.gr=0;a.gT=0;a.bg=20+Math.random()*30;return}
+ const h=u.head,[fl,fr]=u.legs
+ if(a.gw==='face'){const paw=a.gs>0?fr:fl,w=Math.sin(t*5);paw.rotation.x=paw.rotation.x*(1-e)+(-2.1+.35*w)*e;paw.rotation.z=a.gs*.25*e;h.rotation.x=h.rotation.x*(1-e)+(.5+.12*w)*e;h.rotation.y=-a.gs*.35*e}
+ else{const n=Math.sin(t*7);h.rotation.y=h.rotation.y*(1-e)+a.gs*1.6*e;h.rotation.x=h.rotation.x*(1-e)+(.75+.08*n)*e;h.rotation.z=a.gs*.2*e}}
 function binturongs(poly,ramps,free){
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),z0=Math.min(...zs),w=Math.max(...xs)-x0,d=Math.max(...zs)-z0
  const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*w,z=z0+Math.random()*d;if(free(x,z))return [x,z]}return null},busy=new Set()
@@ -2373,7 +2383,8 @@ function binturongs(poly,ramps,free){
          if(mode==='up'&&k>=1){mode='rest';left=40+Math.random()*80;body.rotation.x=0;p.set(r[3],r[4],r[5])}
          if(mode==='down'&&k<=0){mode='roam';left=40+Math.random()*60;busy.delete(r);body.rotation.x=0;u.tail.rotation.x=0;p.y=H(p.x,p.z)}return}
        if(mode==='rest'){body.position.y+=(-.15-body.position.y)*Math.min(1,dt);u.legs.forEach((l,j)=>l.rotation.x+=((j<2?-1.2:1.2)-l.rotation.x)*Math.min(1,dt));u.head.rotation.x+=(.35-u.head.rotation.x)*Math.min(1,dt);u.tail.rotation.y+=(1.2-u.tail.rotation.y)*Math.min(1,dt*.5)
-         if(left<=0){body.position.y=0;u.head.rotation.x=0;u.tail.rotation.y=0;u.legs.forEach(l=>l.rotation.x=0);mode='down';k=1}}
+         binturongGroom(u,t,dt,a);if(!a.gr){u.head.rotation.y*=.95;u.head.rotation.z*=.9;u.legs.forEach(l=>l.rotation.z*=.9)}
+         if(left<=0&&!a.gr){body.position.y=0;u.head.rotation.set(0,0,0);u.tail.rotation.y=0;u.legs.forEach(l=>{l.rotation.x=0;l.rotation.z=0});mode='down';k=1}}
      }
    })}
 }

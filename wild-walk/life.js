@@ -2309,20 +2309,45 @@ function peafowlActor(x,z,a,male){
  if(male){const tr=g.userData.train=limb(body,0,.52,-.2,t=>{});tr.rotation.x=-1.45
    tr.userData.f=[-5,-4,-3,-2,-1,0,1,2,3,4,5].map(k=>limb(tr,0,0,0,f=>{B(f,'#2f6a3a',0,.7,0,.3,1.4,.02);for(const y of [.6,1.05,1.3]){B(f,'#a8823a',0,y,.012,.13,.13,.01,round);B(f,'#1a3f8a',0,y,.02,.07,.07,.01,round)}}))
    tr.userData.f.forEach((f,i)=>f.userData.k=i-5)}
+ g.userData.wings=[-1,1].map(s=>{const w=limb(body,s*.12,.56,.02,p=>B(p,male?'#a8683a':'#6e604e',s*.2,0,-.04,.4,.02,.26));w.visible=false;w.userData.s=s;return w})
  return g
 }
+// Roosting (SDZWA story "Peafowl Pride", 2020-08-17): "they rarely fly long distances - mostly just from the ground to a
+// high tree branch at night and back to the ground again in the morning"; "the Zoo's peafowl wander throughout the Zoo
+// during the day and roost in the trees at night". Around sunset (the real San Diego sun) each bird flaps up to a branch of
+// a tall tree near its patch and sits there, the peacock's train hanging straight down; after sunrise it flies back down
+// to the path edge. Estimates: when each bird goes up (from about 15 minutes before sunset to a few minutes after) and
+// comes down, which tree and how high, the flight path and speed.
+function peaDark(k){const sp=typeof gameHost!=='undefined'&&gameHost?.sunPosition?.()
+ if(sp)return {up:sp.alt<.03-k*.06,down:sp.alt>.03+k*.05}
+ const d=new Date(),h=d.getHours()+d.getMinutes()/60;return {up:h>=16.6+k*.4||h<6,down:h>=7+k*.5&&h<16.6}}
+function peaRoost(x,z,i){let best=null,bd=14
+ for(const [tx,tz,h] of data.trees){if(h<7||(typeof goneTree==='function'&&goneTree([tx,tz])))continue;const d=Math.hypot(tx-x,tz-z);if(d<bd){bd=d;best=[tx,tz,h]}}
+ if(!best)return null;const [tx,tz,h]=best,f=.5,y=H(tx,tz)
+ const br=[0,1,2].map(j=>{const a=tx+tz+j*2.094,x=tx+Math.cos(a)*h*.135,z=tz+Math.sin(a)*h*.135,n=nearest(x,z);return [n?n.d:99,a]}).sort((p,q)=>p[0]-q[0]),a=br[i%3][1]
+ return [tx+Math.cos(a)*h*.135*f,y+h*(.41+.31*f)-.3,tz+Math.sin(a)*h*.135*f,a]}
+function peaFly(g,u,fl,dt){fl.k=Math.min(1,fl.k+dt/fl.dur);const k=fl.k,e=k*k*(3-2*k),[x0,y0,z0]=fl.from,[x1,y1,z1]=fl.to
+ g.position.set(x0+(x1-x0)*e,y0+(y1-y0)*e+Math.sin(Math.PI*k)*(fl.up?1:.6),z0+(z1-z0)*e);g.rotation.y+=wrapA(Math.atan2(x1-x0,z1-z0)-g.rotation.y)*Math.min(1,dt*6)
+ u.body.rotation.x=(fl.up?-.5:.25)*Math.sin(Math.PI*Math.min(1,k*1.4));u.wings.forEach(w=>{w.visible=true;w.rotation.z=w.userData.s*(.25+.85*Math.sin(k*fl.dur*22))})
+ u.legs.forEach(l=>l.rotation.x=-.9);if(u.train)u.train.rotation.x=-1.6;u.head.rotation.x=-.2
+ if(k>=1){u.wings.forEach(w=>{w.visible=false;w.rotation.z=0});u.body.rotation.x=0;u.legs.forEach(l=>{l.rotation.x=0;l.scale.y=1});return true}return false}
 function peafowl(ax,az){
  const near=(x,z)=>{const n=nearest(x,z);return n&&n.d<3.5}
  const spot0=()=>{for(let i=0;i<40;i++){const x=ax+(Math.random()-.5)*30,z=az+(Math.random()-.5)*30;if(near(x,z))return [x,z]}return null}
  const poly=[[ax-16,az-16],[ax+16,az-16],[ax+16,az+16],[ax-16,az+16],[ax-16,az-16]]
  for(let i=0;i<3;i++){const st=spot0();if(!st)return;const male=i===0
    actor(()=>peafowlActor(st[0],st[1],Math.random()*6.3,male),g=>{
-     const u=g.userData;let next=120+Math.random()*240,show=0
+     const u=g.userData;let next=120+Math.random()*240,show=0,roost=null,fl=null;const rk=Math.random(),seat=peaRoost(ax,az,i)
      const spot=()=>{const p=g.position;for(let j=0;j<20;j++){const q=spot0();if(!q)return null;let ok=Math.hypot(q[0]-p.x,q[1]-p.z)<12;for(let k=1;k<6&&ok;k++)ok=near(p.x+(q[0]-p.x)*k/6,p.z+(q[1]-p.z)*k/6);if(ok)return q}return null}
      const roam=roamer(g,poly,{speed:.6,leg:.38,swing:.45,bob:.01,turn:2.5,graze:.6,pause:[3,10],space:1,spot,extra:(g,t,dt,mode,a)=>{
        if(mode==='walk')u.head.position.z=.16+.05*Math.sin(t*9)
        else if(mode==='graze'){u.head.rotation.x=1.6+(Math.sin(t*3+a.seed)>.5?.3:0)}}})
      return (a,t,dt)=>{
+       if(fl){if(peaFly(g,u,fl,dt)){roost=fl.up;fl=null}return}
+       if(seat&&(a.dk=(a.dk||0)-dt)<=0){a.dk=5;const dk=peaDark(rk),p=g.position
+         if(!roost&&dk.up){show=0;if(u.train)u.train.userData.f.forEach(f=>f.rotation.z=0);const d=Math.hypot(seat[0]-p.x,seat[2]-p.z);fl={from:[p.x,p.y,p.z],to:seat,k:0,dur:2+d/5,up:true};return}
+         if(roost&&dk.down){const q=spot0()||[ax,az];const d=Math.hypot(q[0]-p.x,q[1]-p.z);fl={from:[p.x,p.y,p.z],to:[q[0],H(q[0],q[1]),q[1]],k:0,dur:2+d/6,up:false};return}}
+       if(roost){g.rotation.y+=wrapA(seat[3]+Math.PI/2-g.rotation.y)*Math.min(1,dt);u.legs.forEach(l=>{l.rotation.x=0;l.scale.y=.25});if(u.train)u.train.rotation.x+=(-2.95-u.train.rotation.x)*Math.min(1,dt*2);u.head.rotation.x=.15*Math.sin(t*.3+a.seed);return}
        next-=dt
        if(male&&show<=0&&next<=0){show=25;next=180+Math.random()*300}
        if(show>0){show-=dt;const tr=u.train,open=show>3&&show<23?1:0

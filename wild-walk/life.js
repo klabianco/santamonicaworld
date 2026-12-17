@@ -1955,6 +1955,27 @@ function makeVisitors(){ZooVisitors.build()}
 // beside the path, hover there a few seconds with the wings a blur and the body bobbing as they sip, sidle to the next
 // flower, now and then perch on a twig for a while, flicking the head about, then dart off. Males have the rose-pink head. Guesses: how many are
 // about and the timing; real birds are about 10 cm, shown about 1.5x so they can be seen.
+// Males' courtship dive (Clark 2009, Proc. R. Soc. B, as reported by Science News and Stanford's bird notes): a male
+// climbs about 30 m, then plunges in a J-shaped dive past the bird he is courting, reaching ~27 m/s (about 385 body
+// lengths a second), wings tucked at the fastest part, and pulls up through the bottom (where the tail makes a loud chirp,
+// not heard here: the zoo has no sound) and swings up the far side; he climbs and dives again a few times. Estimates: how
+// often (a hovering male about 1 time in 16 takes off to display), 2-4 dives a display, the bottom of the dive a metre or
+// so below where he was feeding (kept above the ground), climb ~6 s, dive ~3 s fastest at the bottom, and the spot itself (real dives are
+// aimed at a perched female, not modelled).
+function hummerDive(g,d,dt,t){d.k+=dt;const p=g.position,u=g.userData,B=d.B,top=[B[0]-d.dx*10,B[1]+28,B[2]-d.dz*10],ex=[B[0]+d.dx*7,B[1]+9,B[2]+d.dz*7],o=[p.x,p.y,p.z];let wing=1,done=false
+ if(d.ph===0){const s=Math.min(1,d.k/6),e=s*s*(3-2*s);p.set(d.S[0]+(top[0]-d.S[0])*e,d.S[1]+(top[1]-d.S[1])*e,d.S[2]+(top[2]-d.S[2])*e);if(s>=1){d.ph=1;d.k=0}}
+ else if(d.ph===1){p.set(top[0],top[1]+Math.sin(t*9)*.02,top[2]);if(d.k>.8){d.ph=2;d.k=0}}
+ else{if(!d.pts){const P1=[B[0]-d.dx*4,B[1]-5,B[2]-d.dz*4],P2=[B[0]+d.dx*2,B[1]-5,B[2]+d.dz*2];d.pts=[];d.L=[0];d.l=0
+     for(let i=0;i<=40;i++){const s=i/40,r=1-s,w=[r*r*r,3*r*r*s,3*r*s*s,s*s*s],q=[0,1,2].map(j=>w[0]*top[j]+w[1]*P1[j]+w[2]*P2[j]+w[3]*ex[j]);q[1]=Math.max(q[1],H(q[0],q[2])+.5);if(i)d.L.push(d.L[i-1]+Math.hypot(q[0]-d.pts[i-1][0],q[1]-d.pts[i-1][1],q[2]-d.pts[i-1][2]));d.pts.push(q)}
+     let m=0;d.pts.forEach((q,i)=>{if(q[1]<d.pts[m][1])m=i});d.lb=d.L[m]}
+   const Lt=d.L[40],sp=d.l<d.lb?4+23*Math.pow(d.l/d.lb,.7):27-22*(d.l-d.lb)/(Lt-d.lb);d.l=Math.min(Lt,d.l+sp*dt)
+   let i=1;while(i<40&&d.L[i]<d.l)i++;const f=(d.l-d.L[i-1])/((d.L[i]-d.L[i-1])||1),A=d.pts[i-1],C=d.pts[i];p.set(A[0]+(C[0]-A[0])*f,A[1]+(C[1]-A[1])*f,A[2]+(C[2]-A[2])*f)
+   if(sp>18)wing=0
+   if(d.l>=Lt){d.pts=null;if(--d.n>0){d.ph=0;d.k=0;d.S=ex}else done=true}}
+ const vx=p.x-o[0],vy=p.y-o[1],vz=p.z-o[2],hz=Math.hypot(vx,vz)
+ if(hz>1e-4)g.rotation.y=Math.atan2(vx,vz);if(hz+Math.abs(vy)>1e-4)u.b.rotation.x=Math.max(-1.2,Math.min(1.4,Math.atan2(-vy,hz)))
+ const fl=wing?(Math.sin(t*260)>0?1.1:-.6):0;u.wings[0].rotation.z=fl;u.wings[1].rotation.z=-fl
+ return done}
 let hummersMade=false
 function hummerModel(male){const g=group(scene),b=limb(g,0,0,0,q=>{q.scale.setScalar(1.5)
    B(q,'#5f8a4e',0,0,0,.022,.02,.04,round);B(q,'#cfd2c4',0,-.01,.005,.018,.014,.03,round)
@@ -1964,13 +1985,15 @@ function hummerModel(male){const g=group(scene),b=limb(g,0,0,0,q=>{q.scale.setSc
 function makeHummers(){for(let k=0;k<4;k++){const a=actor(()=>hummerModel(k%2===0),g=>{let from=null,to=null,f=1,hover=0,perch=0,spd=7
    const pickSpot=(c,nearX,nearZ)=>{for(let i=0;i<30;i++){const bx=nearX??c.x+(Math.random()-.5)*40,bz=nearZ??c.z+(Math.random()-.5)*40,x=bx+(Math.random()-.5)*(nearX!=null?2:4),z=bz+(Math.random()-.5)*(nearX!=null?2:4),n=nearest(x,z);if(n.d>1.6&&n.d<5)return [x,H(x,z)+.6+Math.random()*1.6,z]}return null}
    return (A,t,dt)=>{const c=lifeCam.position,p=g.position,u=g.userData
+     if(u.dv){if(hummerDive(g,u.dv,dt,t)){u.dv=null;u.b.rotation.set(0,0,0);from=[p.x,p.y,p.z];to=pickSpot(c)||to;f=0;spd=7};return}
      if(!to||Math.hypot(p.x-c.x,p.z-c.z)>50){const s=pickSpot(c);if(!s)return;p.set(s[0],s[1]+3,s[2]);from=[p.x,p.y,p.z];to=s;f=0;return}
      if(f<1){const d=Math.hypot(to[0]-from[0],to[1]-from[1],to[2]-from[2])||1;f=Math.min(1,f+dt*spd/d);const e=f<.5?2*f*f:1-2*(1-f)*(1-f)
        p.set(from[0]+(to[0]-from[0])*e,from[1]+(to[1]-from[1])*e+.3*Math.sin(f*Math.PI),from[2]+(to[2]-from[2])*e);g.rotation.y=Math.atan2(to[0]-from[0],to[2]-from[2])
        u.b.rotation.x=.5;if(f>=1){if(Math.random()<.12){perch=8+Math.random()*20;hover=0}else hover=1.5+Math.random()*4}}
      else if(perch>0){perch-=dt;u.b.rotation.x=0;for(const w of u.wings)w.rotation.z=0;u.lk=(u.lk||0)-dt;if(u.lk<=0){u.lk=.3+Math.random()*1.2;u.la=(Math.random()-.5)*1.4;u.bx=(Math.random()-.5)*.3}u.b.rotation.y+=(u.la-u.b.rotation.y)*Math.min(1,dt*25);u.b.rotation.x=u.bx;if(perch<=0){hover=.1;u.b.rotation.y=0}return}
      else{hover-=dt;u.b.rotation.x=-.35;p.y+=Math.sin(t*9+A.seed)*.002;g.rotation.y+=Math.sin(t*1.7+A.seed)*.004
-       if(hover<=0){from=[p.x,p.y,p.z];const sideHop=Math.random()<.5;to=(sideHop?pickSpot(c,p.x,p.z):pickSpot(c))||to;spd=sideHop?2:6+Math.random()*4;f=0}}
+       if(hover<=0&&k%2===0&&Math.random()<.06){const h=Math.random()*6.283;u.dv={S:[p.x,p.y,p.z],B:[p.x,p.y,p.z],dx:Math.sin(h),dz:Math.cos(h),ph:0,k:0,n:2+(Math.random()*3|0)}}
+       else if(hover<=0){from=[p.x,p.y,p.z];const sideHop=Math.random()<.5;to=(sideHop?pickSpot(c,p.x,p.z):pickSpot(c))||to;spd=sideHop?2:6+Math.random()*4;f=0}}
      const fl=Math.sin(t*260)>0?1.1:-.6;u.wings[0].rotation.z=fl;u.wings[1].rotation.z=-fl}})
    a.always=true;a.far=40}}
 // Wild mallards: a few ducks paddle about the zoo's ponds and Flamingo Lagoon as wild mallards do in San Diego. They

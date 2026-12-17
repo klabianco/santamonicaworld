@@ -960,6 +960,11 @@ function apeActor(x,z,a,s,male){
 // cooler days); a nest is usually not constructed"). Between 11:30 and 14:30 on the visitor's clock the troop's naps come
 // often and last 3-7 minutes, so most of the gorillas are lying down; the rest of the day they are rare and short, and
 // the troop forages. Estimates: the hours, how often and how long; weather isn't modelled.
+// The end of the silverback's display (same fact sheet: "Ritualized display beginning with series of soft hoots,
+// escalating to climax"; "Animal rises up to bipedal position just before climax"; "Running, slapping/tearing/throwing
+// vegetation can occur"). Half the times he drums, as he drops back onto all fours he slaps the ground hard with one
+// hand, twice, the arm swinging high and coming down fast, then settles. Estimates: the share, the slap timing, the
+// side; running and throwing vegetation are not modelled.
 const gorillaSiesta=()=>{const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h>=11.5&&h<14.5}
 function apeLife(male,naps){
  let sit=0,eat=0,drum=0,nextDrum=90+Math.random()*180
@@ -970,7 +975,12 @@ function apeLife(male,naps){
    nextDrum-=dt
    if(male&&mode!=='walk'&&nextDrum<=0&&drum<=0&&!(a.nk>0)){drum=3.2;nextDrum=180+Math.random()*240;stir(g.position.x,g.position.z,5)}
    const want=mode==='walk'?0:1;sit+=(want-sit)*Math.min(1,dt*1.5)
-   if(drum>0){drum-=dt;const k=Math.min(1,Math.min(3.2-drum,drum)*3)
+   if(a.slap>0){a.slap-=dt;const f=((1.7-a.slap)%.85)/.85,k=Math.min(1,(1.7-a.slap)*4,a.slap*4),sa=a.sls>0?ar:al
+     body.rotation.x=-.75+.35*k;body.position.y=-.1;ll.rotation.x=lr.rotation.x=-1.2;(sa===al?ar:al).rotation.x=.3
+     sa.rotation.x=(f<.65?-2.3*Math.sin(Math.PI*.5*f/.65):-2.3+2.75*Math.min(1,(f-.65)/.12))*k;head.rotation.x=.35*k
+     if(f>=.77&&!a.sld){a.sld=1;stir(g.position.x,g.position.z,4)}else if(f<.77)a.sld=0;g.userData.slap=1;return}
+   g.userData.slap=0
+   if(drum>0){drum-=dt;if(drum<=0&&male&&Math.random()<.5){a.slap=1.7;a.sls=Math.random()<.5?1:-1}const k=Math.min(1,Math.min(3.2-drum,drum)*3)
      body.rotation.x=-1.25*k;body.position.y=.15*k;ll.rotation.x=lr.rotation.x=1.2*k
      const beat=Math.sin(t*22);al.rotation.x=(-1.9+.35*beat)*k;ar.rotation.x=(-1.9-.35*beat)*k;head.rotation.x=.9*k;return}
    body.rotation.x=-.75*sit;body.position.y=-.1*sit

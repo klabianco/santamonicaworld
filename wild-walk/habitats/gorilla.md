@@ -21,3 +21,17 @@
   - Path view from 17 m: a mound hides much of the yard. At noon a lying gorilla shows by the white rock.
   - Frame rate was 60. The route check passed.
 - Estimates: the hours, how often and how long they nap. Weather (longer rests on cool days) isn't modelled.
+
+### 2026-12-17: the silverback slaps the ground after drumming
+- Source: the same fact sheet's Agonistic Behavior: "Ritualized display beginning with series of soft hoots, escalating to climax"; "Animal rises up to bipedal position just before climax"; "Running, slapping/tearing/throwing vegetation can occur".
+- Before: the silverback rose, drummed his chest for about 3 s and dropped straight back to sitting.
+- Change:
+  - Half the times he drums, as he comes down he slaps the ground with one hand, twice, over 1.7 s.
+  - The arm swings high (about 2.3 rad) and comes down fast.
+  - Each slap stirs the nearby wild birds like the drumming does.
+- Check:
+  - The first drum came 105 s into the test. With random numbers biased, the slap followed.
+  - Side views show the drum (both arms up), then one arm raised, then on the ground.
+  - From the nearest clear path point (12.5 m) a log hides his lower half, but the raised arm and body lean show over it.
+  - Frame rate was 60. The route check passed.
+- Estimates: the share, timing and side. Running and tearing or throwing vegetation are not modelled.

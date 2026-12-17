@@ -67,31 +67,44 @@ function koala(p,x,y,z,i){
 }
 
 // Elephant Odyssey's elephant yard (opened 2009), from the Zoo's opening photo: "utilitrees" (a tall column under a
-// round spoked steel shade canopy with a planter on top, for shade, heat and enrichment), big tan boulders, log piles,
+// round spoked steel shade canopy, for shade, heat and enrichment), big tan boulders, log piles,
 // a pale fallen trunk and a sand beach into the pool. Guesses: how many of each and where, sizes, the third elephant.
 // Open yards with no trees in them (the elephant yard is bare dirt and sand in the photos).
 function clearOfTrees(x,z){return (typeof goneTree==='function'&&goneTree([x,z]))||z>-25&&z<150&&x<-150&&inside(x,z,data.rails[0][1])}
 function elephantOdyssey(){
  const yard=data.rails[0][1],pool=data.water[6]
  const ok=(x,z)=>inside(x,z,yard)&&!inside(x,z,pool[0])
- const stone='#a99d8c',steel='#c9c7bf',steelDark='#8f8e88',rock=['#cdb08a','#c3a57f','#d6bb96']
+ const stone='#938774',steel='#8f908a',steelDark='#504e48',rock=['#cdb08a','#c3a57f','#d6bb96']
  for(const [x,z] of [[-190,62],[-178,101]]){
    if(!ok(x,z))continue
    const y=H(x,z),g=group(scene,x,y,z)
-   add(g,new T.CylinderGeometry(.75,.9,6.6,14),stone,0,3.3,0,1,1,1)
-   add(g,new T.CylinderGeometry(1.35,.8,.7,14),steelDark,0,6.75,0,1,1,1)
-   add(g,new T.CylinderGeometry(2.9,2.9,.12,28),steel,0,5.6,0,1,1,1)
-   add(g,new T.CylinderGeometry(4.7,4.7,.1,32),steel,0,7.35,0,1,1,1)
-   add(g,new T.CylinderGeometry(4.75,4.75,.32,32,1,true),steelDark,0,7.3,0,1,1,1)
-   for(let k=0;k<14;k++){const a=k*Math.PI*2/14;L(g,steelDark,[Math.sin(a)*1.2,7.05,Math.cos(a)*1.2],[Math.sin(a)*4.6,7.25,Math.cos(a)*4.6],.07)}
-   add(g,new T.CylinderGeometry(.9,.75,.6,12),stone,0,7.7,0,1,1,1);B(g,'#5f7f45',0,8.15,0,.85,.5,.85)
+   // HG 20:22–20:48. The upper deck is carried by an open fan of
+   // triangular steel trusses above a short collar, with daylight between.
+   add(g,new T.CylinderGeometry(1.18,1.31,5.7,18),stone,0,2.85,0,1,1,1)
+   add(g,new T.CylinderGeometry(1.64,1.22,.55,18),steelDark,0,5.84,0,1,1,1)
+   add(g,new T.CylinderGeometry(4.7,4.7,.12,32),steel,0,7.35,0,1,1,1)
+   add(g,new T.CylinderGeometry(4.74,4.74,.28,32,1,true),steelDark,0,7.3,0,1,1,1)
+   for(let k=0;k<16;k++){
+     const a=k*pi/8,point=(r,h)=>[S(a)*r,h,C(a)*r]
+     L(g,steelDark,point(1,5.84),point(4.5,7.25),.105)
+     L(g,steelDark,point(1,7.25),point(2.9,6.61),.075)
+     L(g,steel,point(3.4,6.8),point(3.4,7.3),.055)
+   }
+   add(g,new T.CylinderGeometry(1.1,1.05,1.9,16),steelDark,0,6.42,0,1,1,1)
    EarthMotion.addPackSolid(trailSolids,x,z,.9,y-.5,y+6.6)
  }
  // boulders
  for(const [x,z,s,a] of [[-200,70,1.6,.3],[-206,52,1.3,1.2],[-182,117,1.8,2],[-171,111,1.2,.7],[-195,104,1.1,2.6],[-188,40,1.5,1.9],[-175,72,1.25,.4]]){
    if(!ok(x,z))continue
    const y=H(x,z),g=group(scene,x,y,z,a)
-   B(g,rock[0],0,.55*s,0,1.5*s,.95*s,1.1*s,round);B(g,rock[1],.9*s,.4*s,.3*s,.9*s,.7*s,.8*s,round);B(g,rock[2],-.7*s,.3*s,-.4*s,.7*s,.5*s,.65*s,round)
+   for(let j=0;j<3;j++){
+     const slab=add(g,new T.CylinderGeometry(.68,.97,1,7),rock[j],j*.09*s,s*(.11+j*.41),0,s*(1.6-.32*j),.64*s,s*(1.18-.17*j))
+     slab.rotation.set(.09*j,j*.39,.13-j*.09)
+   }
+   for(let j=0;j<13;j++){
+     const dx=C(j*2.4)*s*1.62,dz=S(j*2.4)*s*1.62
+     B(scene,rock[j%3],x+dx,H(x+dx,z+dz),z+dz,.23+.11*S(j),.12,.19)
+   }
    EarthMotion.addPackSolid(trailSolids,x,z,1.4*s,y-.5,y+1.4*s)
  }
  // log piles and a pale fallen trunk with two stub branches
@@ -101,11 +114,42 @@ function elephantOdyssey(){
    for(let k=0;k<7;k++){const row=k<4?0:k<6?1:2,off=(k-(row===0?1.5:row===1?4.5:6))*.42;L(g,k%2?'#6e5236':'#7d5d3d',[off,.22+row*.36,-1.3],[off+.1,.22+row*.36,1.3],.2)}
  }
  { const [x,z,u,v]=[-172,58,-181,47];if(ok(x,z)&&ok(u,v)){const y=H(x,z),w=H(u,v);L(scene,'#d9d2c2',[x,y+.35,z],[u,w+.3,v],.32);L(scene,'#d0c8b7',[x-2.6,y+.4,z-3.1],[x-3.6,y+2.2,z-2.4],.13);L(scene,'#d0c8b7',[x-5.5,y+.4,z-6.6],[x-6.8,y+.9,z-8.4],.11)} }
+ // Sun-bleached deadwood beside the first utilitree, HG 20:31.
+ const limb=(x,z,h)=>[x,H(x,z)+h,z]
+ const fork=limb(-199,65,.56),tip=limb(-194,68,.46)
+ const root=limb(-205,61,.16),knot=limb(-202,62,.4)
+ L(scene,'#af9070',root,knot,.44)
+ L(scene,'#c2a885',knot,fork,.38)
+ L(scene,'#c4b192',knot,limb(-202,59,.08),.21)
+ L(scene,'#b09578',knot,limb(-204,64,.06),.15)
+ L(scene,'#beaa8e',fork,tip,.28)
+ L(scene,'#d0b997',tip,limb(-192,67,1.36),.17)
+ L(scene,'#cfb692',fork,limb(-197,64,2.7),.18)
+ L(scene,'#ab9679',fork,limb(-201,67,.17),.17)
  // a sand beach where the yard meets the pool
  const beach=new T.Shape([[-201,119],[-183,118],[-170,124],[-174,130],[-186,128],[-200,126]].map(([x,z])=>new T.Vector2(x,-z))),bg=new T.ShapeGeometry(beach)
  bg.rotateX(-Math.PI/2);add(scene,bg,'#d8c49d',0,pool[1]+.06,0,1,1,1)
  // a third elephant wading in the pool
  { const x=-191,z=131.5;if(inside(x,z,pool[0])){const g=group(scene,0,pool[1]-1.05,0);animal(g,2,x,z,.95,2.2)} }
+}
+
+// Thin viewing glass follows the terrain between each pair of posts.
+// Transparent surfaces live outside the opaque tile batch. Keep one mesh
+// per exhibit even when visitors leave and reload its tile repeatedly.
+const viewingGlass=new WeakSet()
+function glassRun(key,line,bottom,top){
+ const pos=[]
+ for(let i=1;i<line.length;i++){
+   const [x,z]=line[i-1],[u,v]=line[i],y=H(x,z),w=H(u,v)
+   pos.push(x,y+bottom,z,u,w+bottom,v,u,w+top,v,x,y+bottom,z,u,w+top,v,x,y+top,z)
+   L(scene,'#959b94',[x,y+top,z],[u,w+top,v],.036)
+   L(scene,'#637670',[x,y+bottom,z],[x,y+top,z],.023)
+ }
+ if(cpu||viewingGlass.has(key))return
+ viewingGlass.add(key)
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#a0ddd9',transparent:true,opacity:.105,depthWrite:false,side:T.DoubleSide})))
 }
 
 // Cape Fynbos, the African penguin beach in Conrad Prebys Africa Rocks (opened 2017): rockwork modeled on the granite
@@ -129,6 +173,11 @@ function capeFynbos([p,top]){
  // granite boulders round the pool and the beach of rounded cobbles on its west shore
  const shore=[[-108.6,108.2],[-108.9,113.5],[-107.6,118],[-107.4,122.4],[-106.6,126.6],[-104.2,130.4],[-100.4,131.2],[-97.6,130.6],[-108.2,104.4],[-104.8,105.8]]
  shore.forEach(([x,z],i)=>{const y=Math.max(H(x,z),lvl),s=1.1+(i%3)*.45;B(scene,granite[i%4],x,y+.25*s,z,1.5*s,.95*s,1.3*s,round);if(i%2)B(scene,granite[(i+1)%4],x+.9,y+.9*s,z-.6,.8*s,.6*s,.75*s,round);EarthMotion.addPackSolid(trailSolids,x,z,1.2*s,y-.5,y+1.2*s)})
+ // Smooth granite with seams and water-darkened feet, 35:10–35:18.
+ for(const [x,z,size] of [[-104.5,116,.76],[-105.5,120,.94],[-104.3,124,.43],[-104,126,.56]]){
+   B(scene,'#526d62',x,lvl+.02,z,size,.43*size,size*.84)
+   B(scene,'#a5a298',x,lvl+.43*size,z,.97*size,.7*size,.82*size,round).rotation.z=.19
+ }
  const beach=new T.Shape([[-111.5,108],[-107.6,109.4],[-106.8,113],[-105.6,118.6],[-106.4,122.8],[-105.6,126.4],[-109,127.5],[-112.4,118]].map(([x,z])=>new T.Vector2(x,-z))),bg=new T.ShapeGeometry(beach)
  bg.rotateX(-Math.PI/2);add(scene,bg,'#cbbfa9',0,lvl+.12,0,1,1,1)
  for(let i=0;i<70;i++){const x=-111+R()*5,z=109+R()*18;if(inside(x,z,beach.getPoints().map(v=>[v.x,-v.y]))&&!inside(x,z,pool[0]))B(scene,pick(['#d8d0c0','#bdb3a2','#a99f8f']),x,lvl+.15,z,.18+R()*.16,.07,.15+R()*.14,round)}
@@ -136,12 +185,14 @@ function capeFynbos([p,top]){
  penguinBeach([[-111.5,108],[-107.6,109.4],[-106.8,113],[-105.6,118.6],[-106.4,122.8],[-105.6,126.4],[-109,127.5],[-112.4,118],[-111.5,108]],lvl+.12,[[-107.2,112.6,1.2],[-106.6,115,.4],[-107,121.6,2.1],[-107.6,123.6,-.6],[-106.6,125.8,.9],[-108.4,110.6,2.7]],[[-107.4,112.5],[-106.6,114.8],[-106.4,116.8],[-107,121.5],[-107.6,123.5],[-106.5,125.9],[-108.4,110.5]])
  // the low wall and glass along the path side of the pool
  const rail=[[-103.0,107.6],[-102.6,110.6],[-98.6,111.6],[-97.9,114],[-99.1,118.1],[-99.2,120.4],[-100.3,121.4],[-100,123.6],[-97.4,129.8]]
+ // Clear pool edge with a thin steel cap, HG 34:57. The underwater
+ // window farther along the walk is a separate, lower viewing level.
+ glassRun(capeFynbos,rail,.16,1.07)
  for(let j=1;j<rail.length;j++){
-   const [x,z]=rail[j-1],[u,v]=rail[j],y=H(x,z),w=H(u,v),len=Math.hypot(u-x,v-z),ang=Math.atan2(u-x,v-z),mx=(x+u)/2,mz=(z+v)/2,my=(y+w)/2
-   const wall=Q(scene,'#8e8679',mx,my+.22,mz,.32,.44,len+.3);wall.rotation.y=ang
-   const gl=Q(scene,'#c4e0dc',mx,my+.72,mz,.04,.56,len);gl.rotation.y=ang
-   L(scene,'#5c5f5c',[x,y+1.02,z],[u,w+1.02,v],.05)
-   EarthMotion.wall(trailSolids,x,z,u,v,Math.min(y,w)-.5,Math.max(y,w)+1.05)
+   const [x,z]=rail[j-1],[u,v]=rail[j],y=H(x,z),w=H(u,v)
+   const sill=Q(scene,'#8e8679',(x+u)/2,(y+w)/2-.02,(z+v)/2,.24,.36,Math.hypot(u-x,v-z,w-y)+.03)
+   sill.rotation.order='YXZ';sill.rotation.y=Math.atan2(u-x,v-z);sill.rotation.x=Math.atan2(y-w,Math.hypot(u-x,v-z))
+   EarthMotion.wall(trailSolids,x,z,u,v,Math.min(y,w)-.5,Math.max(y,w)+1.07)
  }
 }
 
@@ -303,6 +354,37 @@ function raptor(x,y,z,a,kind){
  Q(g,kind==='condor'?c[1]:c[3],0,.32,-.3,.18,.05,.3);for(const s of [-1,1])L(g,'#d9b45a',[s*.09,.32,.02],[s*.09,0,.05],.035)
  return g
 }
+// The trail has square weldmesh (1:03:33), the cat enclosures diamond
+// netting (1:02:06). Fade individual strands below one pixel, as on the
+// giraffe walk. Compute on the existing triangles without adding wire rods.
+function northNet(p,net,diamond){
+ if(cpu||northDetails.has(p))return
+ northDetails.add(p)
+ const g=new T.BufferGeometry(),uv=[]
+ for(let i=0;i<net.length;i+=9){
+   // Two wall triangles share the same aligned horizontal edge. Project
+   // the roof directly onto XZ so adjoining facets keep one continuous grid.
+   const flat=net[i+1]===net[i+4]&&net[i+1]===net[i+7]
+   const dx=net[i+6]-net[i],dz=net[i+8]-net[i+2]
+   const ex=dx||dz?dx:net[i+3]-net[i],ez=dx||dz?dz:net[i+5]-net[i+2],len=Math.hypot(ex,ez)||1
+   for(let j=i;j<i+9;j+=3){
+     const u=flat?net[j]:(net[j]*ex+net[j+2]*ez)/len,v=flat?net[j+2]:net[j+1]
+     if(diamond)uv.push((u+v)*9,(u-v)*9)
+     else uv.push(u*10,v*15)
+   }
+ }
+ g.setAttribute('position',new T.Float32BufferAttribute(net,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ const m=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
+   vertexShader:'varying vec2 wire;void main(){wire=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:`varying vec2 wire;
+    void main(){
+      vec2 width=max(fwidth(wire),vec2(.0001));
+      vec2 strand=1.-smoothstep(vec2(0.),width*.8,abs(fract(wire-.5)-.5));
+      float alpha=max(strand.x,strand.y)*clamp(.045/max(width.x,width.y),.0,.76);
+      gl_FragColor=vec4(.105,.125,.115,alpha+.025);
+    }`})
+ scene.add(new T.Mesh(g,m))
+}
 function eagleTrail(list=EAGLE_AVIARIES,face=[-299,434]){
  const post='#3a3f3b',rock=['#857c70','#968c7e']
  for(const [p,kind] of list){
@@ -311,8 +393,11 @@ function eagleTrail(list=EAGLE_AVIARIES,face=[-299,434]){
      L(scene,post,[x,a,z],[x,top,z],.16);L(scene,post,[x,top,z],[u,top,v],.1);L(scene,post,[x,top,z],[c[0],top+2,c[1]],.07)
      net.push(x,a,z,u,b,v,u,top,v,x,a,z,u,top,v,x,top,z,x,top,z,u,top,v,c[0],top+2,c[1])
      EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),top)}
-   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(net,3))
-   scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#2e3532',transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide})))
+   if(list===EAGLE_AVIARIES&&!cpu)northNet(p,net,false)
+   else{
+     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(net,3))
+     scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#2e3532',transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide})))
+   }
    const [x,z]=c,y=H(x,z)
    L(scene,'#8a7a66',[x,y,z],[x+.4,y+5,z+.3],.32);L(scene,'#8a7a66',[x+.3,y+3.2,z+.2],[x+2.4,y+4.4,z-.6],.16);L(scene,'#8a7a66',[x+.2,y+4.2,z+.2],[x-1.8,y+5.4,z+.9],.14)
    for(const [dx,dz,s] of [[2.5,2,1.3],[-2.6,-1.5,1.6],[-1,3,1]])B(scene,rock[s>1.2?0:1],x+dx,H(x+dx,z+dz)+s*.3,z+dz,s*1.2,s*.6,s,round)
@@ -557,6 +642,76 @@ function elephantOdysseyCats(){
 // Areas that aren't tied to a mapped block: [x,z,build] - built with the 40 m tile that holds (x,z).
 const AREA_HOOKS=[]
 
+// Walkthrough X5ABcCKzKnE, 1:00:31–1:01:44. The entry spans the first
+// straight segment of path 33, clear of the public street and standby lane.
+// Dimensions and the extent of rail and glazing are estimated. Keep boards,
+// transparent panes and solid registrations singletons across tile reloads.
+const northDetails=new Set()
+function ridgeEntry(){
+ const x=-162,z=324.88,a=1.427,y=H(x,z),g=group(scene,x,y,z,a),fresh=!northDetails.has('gate')
+ northDetails.add('gate')
+ for(const side of [-1,1]){
+   const dx=side*2.05
+   for(let j=0;j<10;j++)Q(g,j%2?'#aea48a':'#bcb396',dx,.29*j-.04,0,.87,.285,.77)
+   Q(g,'#556932',dx,1.25,.41,.72,2.5,.1)
+   Q(g,'#284f35',dx,1.33,.475,.64,2.27,.045)
+   if(fresh){
+     const p=g.localToWorld(new V(dx,0,0))
+     EarthMotion.addPackOBB(trailSolids,p.x,p.z,-a,-.44,.44,-.39,.51,y-.3,y+3)
+     const words=side<0?'欢迎您':'熊猫岭'
+     placard(g,dx,1.38,.507,.59,1.57,'#284f35',[...words].map((c,i)=>[c,(i+.5)/3,.248,'#f6efd1']))
+   }
+   // Narrow bamboo screen where the queue turns from the street.
+   for(let i=0;i<27;i++){
+     const u=side*(2.65+.39*S(i*.12)),v=-i*.22,h=3.3+.98*S(i*5)+.5*C(i*8)
+     L(g,['#797432','#a49953','#556c2d'][i%3],[u,-.25,v],[u+.26*C(i),h,v],.049)
+     for(const d of [-1,1])B(g,i%2?'#456b32':'#628739',u+d*.21,h-.21,v,.12,.58,.14).rotation.z=-.68*d
+   }
+ }
+ Q(g,'#668641',0,2.79,0,5.05,.48,.85)
+ Q(g,'#214c32',0,3.18,0,5.1,.65,.85)
+ B(g,'#214c32',0,3.45,0,1.67,.67,.41,round)
+ if(fresh){
+   placard(g,0,3.18,.445,4.86,.65,'#214c32',[['PANDA   RIDGE',.53,.8,'#fff4dc']])
+   placard(g,0,2.77,.44,1.44,.27,'#e3dfb4',[['San Diego Zoo',.52,.6,'#274b2b']])
+ }
+}
+AREA_HOOKS.push([-162,325,ridgeEntry])
+function northWindow(id,x,z,u,v,y,top,count,polar){
+ const dx=u-x,dz=v-z,len=Math.hypot(dx,dz),angle=Math.atan2(dx,dz)
+ const at=(t,h)=>[x+t*dx,h,z+t*dz]
+ Q(scene,polar?'#767676':'#857264',x+dx/2,y-.33,z+dz/2,.24,.66,len).rotation.y=angle
+ for(let i=0;i<=count;i++)L(scene,'#485250',at(i/count,y),at(i/count,top),.024)
+ if(northDetails.has(id))return
+ northDetails.add(id)
+ EarthMotion.wall(trailSolids,x,z,u,v,y-1,top)
+ const glass=new T.Mesh(new T.PlaneGeometry(len,top-y),new T.MeshBasicMaterial({color:'#aee5dc',transparent:true,opacity:.12,depthWrite:false,side:T.DoubleSide}))
+ glass.position.set(x+dx/2,(y+top)/2,z+dz/2);glass.rotation.y=angle-pi/2;scene.add(glass)
+}
+AREA_HOOKS.push([-132,287,()=>{
+ // Glazing and rail follow the visitor side of the habitat, not the
+ // standby lane. The yellow posts sit just beyond the trail shoulder.
+ const x=-135.51,z=288.8,u=-128.58,v=279.17
+ northWindow('panda',x,z,u,v,57.98,60.48,4,false)
+ const q=(t,h)=>{const X=x+(u-x)*t+.42,Z=z+(v-z)*t+.31;return [X,H(X,Z)+h,Z]}
+ for(let i=0;i<=5;i++){
+   L(scene,'#d99f38',q(i/5,-.12),q(i/5,1.08),.062)
+   if(i)for(const h of [.28,.54,.8,1])L(scene,'#969995',q((i-1)/5,h),q(i/5,h),h===1?.031:.009)
+ }
+ if(!northDetails.has('pandaBoard')){
+   northDetails.add('pandaBoard')
+   const [x,y,z]=q(.76,1.12)
+   placard(scene,x,y,z,1.24,.31,'#edeedc',[['GIANT PANDA',.32,.39,'#247151'],['Ailuropoda melanoleuca',.72,.22,'#29342e','italic']],.94)
+ }
+}])
+// Upper observation shelter, 1:06:04–1:06:28. The glazing follows the
+// shared edge of the mapped pool and the roof, clear of path 189.
+AREA_HOOKS.push([-344,345,()=>{
+ const [a,b]=data.water[5][0].slice(9,11)
+ northWindow('polar',...a,...b,69.95,72.56,5,true)
+ L(scene,'#2a6864',[a[0],72.47,a[1]],[b[0],72.47,b[1]],.1)
+}])
+
 // Africa Rocks' West African forest aviary (OpenStreetMap 1126820248, an aviary over the cliff OSM maps on its south side;
 // OSM points inside: cichlids, golden-breasted starlings, white-bellied go-away-birds, yellow-crowned bishops). A dark mesh
 // frame over the outline, a waterfall off the cliff into a pool with cichlids, forest plants and birds. Guesses: the
@@ -592,6 +747,120 @@ function westAfricaAviary(){
    else L(scene,'#6b513a',[x-.6,y-.17,z],[x+.6,y-.17,z],.05)}
 }
 AREA_HOOKS.push([-38,-36,westAfricaAviary])
+
+// Rady Madagascar Habitat and Falls. OSM ways 1126820249 (passage),
+// 1126820250 (pool) and 1481689957 (cascade). The elevation grid sampled
+// the hilltop right over the tunnel. Lower its floor to the pool walkway.
+function gradeRadyPassage(){
+ const path=data.paths[110][3],level=data.water[1][1]
+ for(let z=-1;z<=16;z++)for(let x=-116;x<=-93;x++){
+   let dist=Infinity
+   for(let i=1;i<path.length;i++){
+     const [a,b]=path[i-1],dx=path[i][0]-a,dz=path[i][1]-b
+     const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
+     dist=Math.min(dist,Math.hypot(x-a-t*dx,z-b-t*dz))
+   }
+   const k=(z+300)*1001+x+480
+   if(dist<4)heights[k]=Math.round(Math.min(heights[k],(level+.25+Math.max(0,dist-2.2)**2*2)*100))
+ }
+ for(const tree of [[-100,8],[-98,10],[-98,1],[-105,-1]])if(!goneTree(tree))GONE_TREES.push(tree)
+}
+// HG walkthrough X5ABcCKzKnE 34:04–34:36. The two lower curtains are
+// visible from both sides of the limestone lip. Individual drop heights,
+// ledge shapes and rail offsets within the mapped footprint are estimates.
+function radyFalls(){
+ const y=data.water[1][1],g=group(scene,-105.4,y,8.6,Math.atan2(.607,.794)),fresh=!radyFalls.built
+ radyFalls.built=true
+ const colors=['#674d40','#806252','#775748','#93705a','#5a4337']
+ const ledge=(x,h,z,w,r,d,i)=>{const m=B(g,colors[i%5],x,h,z,w,r,d);m.rotation.z=.11*S(i*27);m.rotation.y=.12*C(i*12)}
+ // Arched roof, receding back wall and layered wet stone.
+ for(let i=0;i<10;i++){
+   const x=-8+1.8*i,z=-7.2+.055*x*x
+   ledge(x,3.7,z-2,2.9,5.7,2.6,i)
+   if(Math.abs(x)<5)ledge(x,1.25,z-.42,2.3,2.5,1.9,i+2)
+   ledge(x,4.9,z*.53,2.7,1.63+.25*S(i),4.1,i+1)
+   ledge(x,6.2,z*.62,2.6,.56,4.3,i+2)
+   for(let j=0;j<4;j++){
+     const u=x+.6*S(j*15+i),v=z*.53+2.4*C(i+j*6.9)
+     L(g,colors[i%5],[u,4.45,v],[u+.08,2.88+.4*S(i*7+j),v],.18+.09*C(j+i),cone)
+   }
+ }
+ for(const [x,z,w] of [[-3.8,.1,.88],[2.69,.18,1.12],[4.2,1.7,1.22]]){
+   for(let i=0;i<6;i++)ledge(x+.13*S(i),.6+i,z,w+.16*C(i),1.6,1,i+2)
+ }
+ for(const [x,z,r] of [[-2,1.45,.44],[.81,1,.49],[3.2,3,1.55],[4.8,4.5,.56],[1.8,2.9,.65]]){
+   ledge(x,.43,z,r,1.1,r*.8,3)
+   if(r>1)for(let i=0;i<26;i++)B(g,leaf[i%5],x+C(i)*.95,1.47+.24*S(4*i),z+S(i)*.84,.47,.39,.44)
+ }
+ for(let i=0;i<8;i++){
+   const x=-6.6+i*1.9
+   ledge(x,8.7,-7.2,2.9,3.8+S(i),3.6,i)
+   ledge(x,13,-13.3,3.2,7+.8*C(i),4.1,i+1)
+   for(let j=0;j<5;j++)B(g,leaf[j],x+.66*C(j),7+.73*S(i+j),-2.5+S(j),.95,1,.85)
+ }
+ // Rock shelves carry the lip of each drop out over the one below.
+ for(const [x,h,z,w] of [[-1,6.28,.25,3.4],[.86,11.8,-3.2,2.8],[2.55,19.8,-9,2.6]]){
+   ledge(x,h-.46,z-1.7,w,.66,1.87,2)
+   ledge(x-.1,h-.8,z-2.46,w+.24,.67,2.26,0)
+   for(let i=0;i<9;i++){
+     const a=i*.7
+     B(g,leaf[i%5],x+w+.65*C(a),h+.4*S(3*a),z-1.4+.6*S(a),.63,.46,.56)
+   }
+ }
+ for(let i=0;i<5;i++)ledge(.34,1.3+i*.93,.1,.19,.93,.38,i)
+ // Silver posts, handrails and tension cables at the inside curves.
+ function rail(line){
+   let prev
+   for(const [x,z] of line){
+     const wp=g.localToWorld(new V(x,0,z)),h=H(wp.x,wp.z)-y
+     L(g,'#a9b4b2',[x,h-.2,z],[x,h+1.05,z],.049)
+     if(prev){
+       const [a,b,c,p]=prev
+       for(const dh of [.14,.29,.44,.59,.78,1.05])L(g,'#a9b4b2',[a,c+dh,b],[x,h+dh,z],dh>.7?.04:.009)
+       if(fresh)EarthMotion.wall(trailSolids,p.x,p.z,wp.x,wp.z,y+Math.min(c,h)-.4,y+Math.max(c,h)+1.05,.04)
+     }
+     prev=[x,z,h,wp]
+   }
+ }
+ rail([[-5.4,4],[-4.9,1.8],[-4.3,-.6],[-4,-1.6],[-2,-2.57],[.3,-2],[2.5,-1.3],[4.25,-.7],[5.4,1.1],[6.6,3.4],[6.6,5.6],[6.5,7.65]])
+ rail([[-7.64,-.6],[-6.8,-3.7],[-4.8,-4.7],[-2.4,-5.85],[.1,-5.2],[2.6,-4.5],[4.4,-4],[6.5,-3.5],[7.9,-1]])
+ rail([[-5.4,4],[-4.2,7],[-3.2,9.8],[-2.43,11.63],[.6,10.05],[3.7,8.83],[6.5,7.65]])
+ function drop(x,z,w,low,top){
+   if(cpu){
+     for(let i=0;i<w*11;i++){
+       const a=x-w*.5+i/11
+       L(g,'#d1e9ee',[a,top,z],[a,low,z+.54],.029+.013*S(i))
+     }
+   }else{
+     const mat=new T.ShaderMaterial({uniforms:{seconds:shadeClock},side:T.DoubleSide,transparent:true,depthWrite:false,
+       vertexShader:`varying vec2 p;void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+       fragmentShader:`varying vec2 p;uniform float seconds;
+         float hash(vec2 a){return fract(sin(dot(a,vec2(12.9898,78.233)))*43758.5453);}
+         float spray(vec2 uv){
+           vec2 i=floor(uv),f=fract(uv);
+           f=f*f*(3.-2.*f);
+           return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.)),f.x),f.y);
+         }
+         void main(){
+           float t=seconds*.85, y=p.y*p.y*.47+p.y*.53+t;
+           float x=p.x*107.+sin(y*19.+p.x*22.)*1.18+sin(y*82.+p.x*137.)*.76;
+           float m=spray(vec2(x,y*69.))+.42*spray(vec2(x*.5,0.))+.32*spray(vec2(x*.81,y*18.));
+           float mist=pow(1.-p.y,6.);
+           float a=.13+smoothstep(.63,1.27,m)*.82+.75*mist+.35*pow(p.y,16.);
+           gl_FragColor=vec4(.85,.94,.98,min(1.,a)*smoothstep(0.,.055,min(p.x,1.-p.x)));
+         }`})
+     const water=new T.Mesh(new T.PlaneGeometry(w,top-low+.03),mat)
+     water.position.set(x,(low+top)*.5,z+.27);water.rotation.x=-Math.atan2(.54,top-low);g.add(water)
+   }
+   for(let i=0;i<15;i++)B(g,'#e0f4f4',x+w*.48*S(i*7),low+.05,z+.66+.24*C(i),.53,.09+.11*Math.abs(C(i)),.5)
+ }
+ drop(-1.52,.25,3.13,0,6.32);drop(1.03,.17,1.34,0,6.12)
+ drop(.86,-3.2,2.4,6.3,11.8);drop(2.55,-9,2.2,11.8,19.8)
+ // Bind the shader meshes to tile visibility and disposal. The global
+ // surface clock drives the flow, so no per-frame transform is needed.
+ if(!cpu)actor(()=>g,()=>()=>{})
+}
+AREA_HOOKS.push([-105.4,8.6,radyFalls])
 
 // Africa Rocks' Madagascar forest, around OpenStreetMap's points for ring-tailed lemurs (-69,-2), Coquerel's sifakas (-63,2)
 // and the fossa (-53,-9), under the raised walkways. Dry-forest trees with bare climbing branches and poles, rocks, spiny
@@ -668,13 +937,25 @@ function baboon(x,y,z,a,kind){
  for(const [lx,lz] of [[-.1,.2],[.1,.2],[-.1,-.2],[.1,-.2]])L(g,c,[lx,.4,lz],[lx,0,lz+.04],.045)
  L(g,c,[0,.44,-.32],[0,.25,-.75],.03)
 }
+function highlandYard(){
+ const w=data.rails[2][1],cut=w.findIndex(([x,z])=>Math.abs(x-47)<1&&Math.abs(z+79)<1)
+ return [...w.slice(0,cut+1),w[0]]
+}
 function ethiopianHighlands(){
- const w=data.rails[2][1],cut=w.findIndex(([x,z])=>Math.abs(x-47)<1&&Math.abs(z+79)<1),poly=[...w.slice(0,cut+1),w[0]]
+ const poly=highlandYard()
+ // At 26:52 the rock divides into glazed viewing bays. The ravine
+ // drops away from the public path, so carry the screen above the wall.
+ glassRun(ethiopianHighlands,poly.slice(15,22),.76,2.55)
  const free=(x,z)=>inside(x,z,poly)&&nearest(x,z).d>2.5,rock=['#9c806a','#ad9078','#8c7260']
  const sit=[]
  for(let i=0,n=0;i<200&&n<9;i++){const x=46+R()*31,z=-117+R()*62;const s=2.5+R()*2.2;if(!free(x,z)||nearest(x,z).d<s+2.5)continue;n++;const y=H(x,z)
-   B(scene,rock[n%3],x,y+s*.3,z,s,s*.6,s*.8,round);B(scene,rock[(n+1)%3],x+s*.3,y+s*.65,z-s*.2,s*.6,s*.45,s*.55,round);sit.push([x+s*.3,y+s*.65+s*.42,z-s*.2])}
- for(let i=0;i<160;i++){const x=46+R()*31,z=-117+R()*62;if(!free(x,z))continue;const g=H(x,z);for(let k=0;k<3;k++)L(scene,pick(['#b9a764','#c8b878','#a39858']),[x,g,z],[x+(R()-.5)*.6,g+.45+R()*.4,z+(R()-.5)*.6],.05,cone)}
+   const h=s*(x>67?.39:.82)
+   for(let k=0;k<3;k++){
+     const ledge=add(scene,new T.CylinderGeometry(.84,1,1,7),rock[(n+k)%3],x+k*.08*s,y+h*(k+.35)/3,z-k*.07*s,s*(1-k*.16),h*.42,s*(.86-k*.1))
+     ledge.rotation.y=n+.06*k
+   }
+   sit.push([x+.16*s,y+h*.993,z-.14*s])}
+ for(let i=0;i<160;i++){const x=46+R()*31,z=-117+R()*62;if(!free(x,z))continue;const g=H(x,z);for(let k=0;k<3;k++)L(scene,pick(['#769134','#a6b95a','#859948']),[x,g,z],[x+(R()-.5)*.6,g+.45+R()*.4,z+(R()-.5)*.6],.05,cone)}
  const kinds=['male','female','female','gelada','female','male','gelada','female','gelada']
  const grd=[];for(let i=0,n=0;i<120&&n<7;i++){const x=46+R()*31,z=-117+R()*62;if(!free(x,z))continue;grd.push([x,z,['female','gelada','male','female','gelada','female','female'][n++]])}
  baboonTroop(poly,free,sit,kinds,grd)
@@ -739,8 +1020,11 @@ function leopardCage([p],snow,who){
  const sh=new T.Shape();sh.moveTo(p[0][0],-p[0][1]);for(const [x,z] of p.slice(1))sh.lineTo(x,-z)
  const rg=new T.ShapeGeometry(sh);rg.rotateX(-Math.PI/2);const rp=rg.attributes.position,idx=rg.index.array
  for(const i of idx)net.push(rp.getX(i),top,rp.getZ(i))
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(net,3))
- scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#1e2620',transparent:true,opacity:.2,depthWrite:false,side:T.DoubleSide})))
+ if(!who&&!cpu)northNet(p,net,true)
+ else{
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(net,3))
+   scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#1e2620',transparent:true,opacity:.2,depthWrite:false,side:T.DoubleSide})))
+ }
  const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
  const free=(x,z)=>inside(x,z,p)&&nearest(x,z).d>2.2,rp2=()=>[x0+R()*(x1-x0),z0+R()*(z1-z0)]
  const rock=snow?['#9a9a94','#86867f','#a9a8a0']:['#8f7f68','#a08e74','#7d6f5c']
@@ -781,6 +1065,50 @@ function sunBearForest(){
  for(let j=1;j<wall.length;j++){const [x,z]=wall[j-1],[u,v]=wall[j],n=Math.ceil(Math.hypot(u-x,v-z)/1.6)
    for(let k=0;k<=n;k++){const X=x+(u-x)*k/n,Z=z+(v-z)*k/n;B(scene,rock[k%3],X,H(X,Z)+.15,Z,.95,.5,.7,round)}
    EarthMotion.wall(trailSolids,x,z,u,v,Math.min(H(x,z),H(u,v))-.5,Math.max(H(x,z),H(u,v))+1.6)}
+ // HG 36:52–37:13. Glazed shelter with ochre supports and dark
+ // exposed rafters. Keep the roof cantilevered clear of the path.
+ const bay=[[-44,173],[-41,172.25],[-38,171.5],[-35,171.5],[-32,171.5]]
+ glassRun(sunBearForest,bay,.36,3.35)
+ const y0=H(-38,171.5),dark='#443a31'
+ for(const [x,z] of bay){
+   const y=H(x,z)
+   Q(scene,'#354239',x,y+1.92,z,.09,3.58,.09)
+   if(x===-41||x===-35){
+     Q(scene,'#a3602c',x,y+1.82,z,.28,3.73,.27)
+     for(const h of [.69,2.86,3.05])Q(scene,dark,x,y+h,z,.31,.073,.31)
+     L(scene,dark,[x,y+2.84,z],[x,y0+3.73,z+.95],.095)
+   }
+   if(x===-44||x===-32){
+     Q(scene,'#b77932',x,y+1.81,z,.38,3.78,.38)
+     Q(scene,dark,x,y+.46,z,.49,.93,.49)
+     L(scene,dark,[x,y+2.26,z],[x,y0+3.75,z+1.75],.12)
+   }
+   Q(scene,dark,x,y0+3.73,173.35,.16,.26,5)
+ }
+ Q(scene,dark,-38,y0+3.94,173.35,13,.18,5.12)
+ Q(scene,'#65503e',-38,y0+3.68,175.72,13,.36,.24)
+ // Fallen climbing logs and a hanging cable on the forest side.
+ const a=[-44,H(-44,166)+.26,166],b=[-35,H(-35,164)+1.53,164]
+ const joint=[-39.4,(a[1]+b[1])*.5,165]
+ L(scene,'#483525',a,joint,.31)
+ L(scene,'#59412c',joint,b,.25)
+ L(scene,'#392c21',joint,[-40,H(-40,167)+.06,167],.19)
+ for(let i=0;i<26;i++){
+   const x=-46+i*.57,z=167.9+1.4*S(i*4.5),y=H(x,z)
+   if(Math.abs(x+40)<1.4)continue
+   B(scene,i%2?'#524c40':'#665e4f',x,y+.05,z,.72,.33+.15*S(i),.63)
+   for(let k=0;k<6;k++){
+     const angle=k*2.4+i
+     L(scene,k%2?'#507939':'#729640',[x,y+.18,z],[x+C(angle)*.56,y+.85+.26*C(k+i),z+S(angle)*.56],.12,cone)
+   }
+ }
+ L(scene,'#59412c',b,[-33,H(-33,163)+.23,163],.18)
+ L(scene,'#66503b',joint,[-38,joint[1]+1.15,166],.13)
+ for(let i=0;i<10;i++){
+   const at=t=>[-46+t*1.4,y0+5.2-.062*t*(10-t),165]
+   L(scene,dark,at(i),at(i+1),.032)
+ }
+ for(const x of [-46,-32])L(scene,dark,[x,H(x,165),165],[x,y0+5.4,165],.14)
  const inH=(x,z)=>x>-58&&x<-20&&z>143&&z<170&&nearest(x,z).d>4.5
  const fx=-40,fz=150,fy=H(fx,fz)
  for(const [dx,dy,s] of [[-1.6,1.2,2.4],[1.8,1,2.2],[0,2.6,2],[-.8,4,1.6],[1,4.4,1.4]])B(scene,pick(rock),fx+dx,fy+dy,fz,s,s*.8,s*.9,round)
@@ -959,18 +1287,65 @@ function binturong(x,y,z,a){
 }
 AREA_HOOKS.push([-40,42,()=>leopardCage([BINTURONG_YARD],false,{life:binturongs})])
 
-// Wildlife Explorers Basecamp, on the old Children's Zoo site south of Skyfari East (opened March 2022; zoo fact sheet: Rainforest,
-// Wild Woods, Marsh Meadows and Desert Dunes zones; Spineless Marvels is the invertebrate building; Marsh Meadows has turtles, fish and
-// dwarf crocodiles). Built: an entry arch over the path from Skyfari East, a Spineless Marvels sign on OSM building 82, and turtles,
-// a dwarf crocodile and reeds at OSM's pond (water 3). Guesses: the arch's place and look, which building is Spineless Marvels, the pond as Marsh Meadows.
+// Wildlife Explorers Basecamp. HG walk 46:31–46:40 shows the slatted gateway,
+// splayed charcoal supports, two tiers of lettering and the wall on the left.
+// Keep the estimated crossing of trail 131; spans and colours are inferred.
+function basecampGate(){
+ const first=!basecampGate.built
+ const x=191.4,z=423.6,y=H(x,z),a=Math.atan2(.618,-.786)
+ const gate=group(scene,x,y,z,a),steel='#393b39',timber='#988578'
+ const pair=(u,t)=>[x+C(a)*u+S(a)*t,z-S(a)*u+C(a)*t]
+ const ground=(u,t)=>H(...pair(u,t))-y
+ // Narrow transverse louvres leave stripes of daylight on the path.
+ for(let i=0;i<24;i++)Q(gate,i%3?'#89847e':'#76726c',0,4.14,-i*.255,9.68,.068,.172)
+ for(const u of [-4.22,-2.11,0,2.11,4.22])Q(gate,steel,u,4.01,-2.91,.125,.21,6.13)
+ for(const t of [0,-2.9,-5.8]){
+   Q(gate,steel,0,3.83,t,9.65,.23,.21)
+   for(const s of [-1,1]){
+     const u=3.95+s*.21,h=ground(u,t)
+     L(gate,steel,[u,h-.12,t],[3.95-s*.87,3.83,t],.083)
+     B(gate,steel,u,h+.035,t,.145,.11,.145,rod)
+     if(first)EarthMotion.addPackSolid(trailSolids,...pair(u,t),.15,y+h-.16,y+4)
+   }
+ }
+ for(let i=0;i<34;i++){
+   const t=-.175*i,h=ground(-4.18,t)
+   Q(gate,i%2?timber:'#8f7c6d',-4.18,(h+3.6)/2,t,.19,4.09-h,.161)
+ }
+ for(let j=0;j<5;j++){
+   const t=-.56-j*1.14
+   Q(gate,'#e4d8c3',-4.05,1.35,t,.11,1.22,1.055)
+   Q(gate,steel,-3.97,1.95,t,.09,.32,.63)
+   Q(gate,'#dda530',-3.91,1.96,t,.04,.11,.39)
+ }
+ if(first)EarthMotion.wall(trailSolids,...pair(-4.18,0),...pair(-4.18,-5.8),y-1,y+4,.14)
+ Q(gate,'#252923',0,4.08,.12,9.68,.52,.16)
+ Q(gate,'#ad4335',0,3.57,.13,3.27,.49,.12)
+ for(const s of [-1,1]){
+   const angle=s>0?0:pi
+   if(first)placard(gate,0,4.15,.12+s*.087,6.1,.66,null,[['WILDLIFE EXPLORERS',.5,.79,'#67c747','900']],angle)
+   if(first)placard(gate,0,3.57,.13+s*.067,3.18,.44,null,[['B A S E C A M P',.51,.68,'#fffdf6']],angle)
+   for(const h of [3.39,3.76])B(gate,'#d2c3aa',s*1.55,h,.2,.026)
+ }
+ // Leafy edges and square lanterns just beyond the pergola.
+ for(const s of [-1,1])for(let j=0;j<6;j++){
+   const u=s*(4.45+.12*S(3*j)),t=s<0?.9-j*.21:-1-j
+   B(gate,['#729535','#4d712c','#89a13e'][j%3],u,ground(u,t)+.74,t,.67,.93+.41*S(j),.69,ball)
+ }
+ for(const t of [-6.47,-7.92,-9.37]){
+   const u=3.76,h=ground(u,t)
+   Q(gate,'#827364',u,h+.225,t,.41,.51,.41)
+   Q(gate,steel,u,h+1.28,t,.12,1.72,.12)
+   Q(gate,'#cbc8af',u,h+2.32,t,.23,.46,.23)
+   for(const s of [-1,1])Q(gate,steel,u,h+2.32+.26*s,t,.33,.065,.33)
+   Q(gate,steel,u,h+2.6,t,.71,.04,.71)
+   if(first)EarthMotion.addPackSolid(trailSolids,...pair(u,t),.23,y+h-.16,y+h+2.56)
+ }
+ if(first)placard(scene,189.75,H(189.5,441)+3.2,441,4,1.34,'#20362d',[['Spineless',.3,.4,'#f4ecd2'],['Marvels',.72,.38,'#f4ecd2']],Math.PI/2)
+ basecampGate.built=true
+}
 function basecamp(){
- const wood='#6b4a2e',orange='#ad4d27'
- const mx=191.4,mz=423.6,px=.786,pz=.618,y0=H(mx,mz)
- for(const s of [-1,1]){const x=mx+px*2.9*s,z=mz+pz*2.9*s,y=H(x,z);L(scene,wood,[x,y,z],[x,y0+4.6,z],.2)}
- L(scene,wood,[mx-px*3.3,y0+4.3,mz-pz*3.3],[mx+px*3.3,y0+4.3,mz+pz*3.3],.16)
- const th=Math.atan2(.618,-.786)
- for(const k of [0,1])placard(scene,mx+.618*(k?-.08:.08),y0+3.75,mz-.786*(k?-.08:.08),5.4,.95,orange,[['WILDLIFE EXPLORERS BASECAMP',.52,.5,'#fff7e8']],th+k*Math.PI)
- placard(scene,189.75,H(189.5,441)+3.2,441,7,1.2,'#2f5d3a',[['SPINELESS MARVELS',.52,.55,'#f4ecd2']],Math.PI/2)
+ basecampGate()
  const wy=84.9
  L(scene,'#5a4430',[211,wy+.05,466],[215.5,wy+.15,468.5],.28);L(scene,'#5a4430',[216,wy+.05,471],[219.5,wy+.12,469.5],.24)
  const pond=data.water[3][0]
@@ -1213,6 +1588,7 @@ const ZOO_PATIOS=[[142,222,6,'#2f6b4a'],[146,237,4,'#b8452e'],[-166,204,4,'#2f6b
 // canopies. Rebuilding a scenery tile redraws tables without adding contacts.
 function planPatios(){
  const patios=[...ZOO_PATIOS],occupied=[]
+ const map=ZooSigns.readable.find(p=>p.source==='welcome')
  function placeTable(x,z,shade,options){
    occupied.push([x,z])
    AREA_HOOKS.push([x,z,patioTable(x,H(x,z),z,shade,options)])
@@ -1247,6 +1623,7 @@ function planPatios(){
      if(!q||q.d<q.s.width/2+1.4||!ZooVenues.clearPatio(x,z))continue
      const y=H(x,z)
      if(Math.abs(y-y0)>1.5||Math.abs(H(x+1,z)-H(x-1,z))>.5||Math.abs(H(x,z+1)-H(x,z-1))>.5)continue
+     if(Math.hypot(map.x-x,map.z-z)<4)continue
      if(occupied.some(([a,b])=>Math.hypot(a-x,b-z)<3.6))continue
      if(walls.some(w=>clipsWall(x,z,w))||data.water.some(w=>inside(x,z,w[0])))continue
      if(data.trees.some(([a,b])=>(x-a)**2+(z-b)**2<1.7**2&&!clearOfTrees(a,b)))continue
@@ -1331,14 +1708,95 @@ function tortoise(x,z,a){
  L(g,'#7a6f5c',[0,.35,.65],[0,.45,1.05],.11);B(g,'#7a6f5c',0,.47,1.1,.12,.1,.15,round)
  for(const [lx,lz] of [[-.45,.45],[.45,.45],[-.45,-.45],[.45,-.45]])L(g,'#6e6453',[lx,.3,lz],[lx*1.1,0,lz],.13)
 }
-AREA_HOOKS.push([3,456,()=>{catYard(densePoly(GHARIAL_YARD))
- const ys=GHARIAL_YARD.map(([x,z])=>H(x,z)),w=Math.min(...ys)+.15,sh=new T.Shape()
- const pool=[[9,443],[9.5,452],[5.5,456],[6,466],[1,462],[-5,456],[-4.5,452],[1,446],[9,443]]
- pool.forEach(([x,z],i)=>i?sh.lineTo(x,-z):sh.moveTo(x,-z))
- const m=new T.Mesh(new T.ShapeGeometry(sh),new T.MeshBasicMaterial({color:'#4f7f78'}));m.rotation.x=-Math.PI/2;m.position.y=w;scene.add(m)
- sandCover(GHARIAL_YARD,10,['#c9b48c','#bba67c'])
- gharials(pool,w,[[10.6,448.5],[11.5,455],[-6.5,449],[12,446]].filter(([x,z])=>insideBy(x,z,GHARIAL_YARD,1)&&!inside(x,z,pool)))}])
-AREA_HOOKS.push([62,452,()=>{catYard(densePoly(TORTOISE_YARD));sandCover(TORTOISE_YARD,30,['#b9a27a','#a8946c','#c1ab82'])
+// HG 55:50–56:48. A low parapet, cables and a handrail give a clear view
+// into the tortoise yard. The exact materials behind the pens are uncertain.
+function tortoiseEdge(stone){
+ const p=densePoly(TORTOISE_YARD),iron='#444642'
+ for(let j=1;j<p.length;j++){
+   const [x,z]=p[j-1],[u,v]=p[j],a=H(x,z),b=H(u,v),mx=(x+u)/2,mz=(z+v)/2
+   if(nearest(mx,mz).d<5){
+     const len=Math.hypot(u-x,v-z),g=new T.Group()
+     g.position.set(mx,(a+b)/2,mz);g.rotation.y=Math.atan2(u-x,v-z)
+     const slope=group(g);slope.rotation.x=-Math.atan2(b-a,len)
+     Q(slope,'#b3967c',0,.12,0,.37,.57,len+.07)
+     Q(slope,'#ccb79c',0,.42,0,.4,.064,len+.07)
+     L(scene,iron,[x,a+.36,z],[x,a+1.1,z],.041)
+     for(const h of [.55,.68,.81,.94,1.07])L(scene,h>1?iron:'#90877c',[x,a+h,z],[u,b+h,v],h>1?.048:.009)
+   }else{
+     for(let k=0;k<3;k++){
+       const t=(k+.5)/3,X=x+(u-x)*t,Z=z+(v-z)*t
+       B(scene,['#93725e','#b09378','#a47d68'][k],X,H(X,Z)+.39,Z,.91,.84+.19*S(j+k),.82,stone).rotation.y=j
+     }
+   }
+   // Keep the former containment boundary, including jumps.
+   if(!tortoiseEdge.built)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b)-.5,Math.max(a,b)+2.9)
+ }
+ tortoiseEdge.built=true
+}
+// HG 56:30–56:52. Shallow rock-lined water basin, barrel cacti and columnar
+// succulents. The locations within the mapped enclosure are approximate.
+function tortoiseGarden(stone){
+ const x=59,z=449,y=H(x,z)
+ B(scene,'#938568',x,y+.115,z,1.17,.052,.96,round)
+ for(let i=0;i<12;i++){
+   const a=i*tau/12,X=x+1.21*C(a),Z=z+.97*S(a)
+   B(scene,'#c7aa8d',X,H(X,Z)+.087,Z,.33,.17,.45,stone).rotation.y=-a
+ }
+ for(const [u,v] of [[56.3,449.8],[66.1,457.7],[74.7,452.7],[50.9,463.2],[80,447]]){
+   const h=H(u,v)
+   for(let j=0;j<5;j++){
+     const a=j*2.4,d=1.15+.17*S(j)
+     B(scene,j%2?'#946f58':'#ab8d74',u+C(a)*.8,h+.38,v+S(a)*.67,.78,.77,.71,stone).rotation.y=a
+     const X=u+.45*C(a),Z=v+.42*S(a),top=h+1.8+.89*C(4*j)
+     L(scene,'#617544',[X,h+.55,Z],[X,top,Z],.16)
+     B(scene,'#6b8046',X,top,Z,.16,.21,.16)
+     for(let k=0;k<5;k++){
+       const dx=.15*S(k*tau/5),dz=.15*C(k*tau/5)
+       L(scene,'#9b9c51',[X+dx,h+.73,Z+dz],[X+dx,top,Z+dz],.011)
+     }
+     B(scene,'#868c38',u+C(a)*d,h+.87,v+S(a)*d,.22,.24,.22)
+   }
+ }
+}
+function gharialPool(){
+ const first=!gharialPool.built,pane=[]
+ // HG 55:05–55:24. The old water elevation used the lowest corner of
+ // the outer yard, burying both water and swimmer under the terrain.
+ const pool=[[9,443],[9.5,452],[6.9,456],[5.7,461],[1,461],[-5,456],[-4.5,452],[1,446],[9,443]]
+ const w=H(10.6,448.5)-.06
+ const geometry=new T.ShapeGeometry(new T.Shape(pool.map(([x,z])=>new T.Vector2(x,-z))))
+ geometry.rotateX(-pi/2)
+ add(scene,geometry,'#368d77',0,w,0,1,1,1)
+ // Low rock edging and a clear view over the water on the visitor side.
+ const edge=densePoly(GHARIAL_YARD),stone=new T.IcosahedronGeometry(1,0)
+ for(let j=1;j<edge.length;j++){
+   const [x,z]=edge[j-1],[u,v]=edge[j],a=H(x,z),b=H(u,v)
+   if(nearest((x+u)/2,(z+v)/2).d<5){
+     // 54:58 shows a chest-high glass screen with thin metal trim.
+     if(first&&!cpu)pane.push(x,a,z,u,b,v,u,b+1.06,v,x,a,z,u,b+1.06,v,x,a+1.06,z)
+     L(scene,'#909e9d',[x,a+1.06,z],[u,b+1.06,v],.032)
+     L(scene,'#4e574f',[x,a+.06,z],[u,b+.06,v],.052)
+     L(scene,'#373b3a',[x,a-.18,z],[x,a+1.08,z],.048)
+   }else{
+     B(scene,'#987b5c',x,(a+w)/2,z,1.72,1.1+Math.abs(w-a)*.5,1.74,stone)
+   }
+   if(first)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b)-.5,Math.max(a,b)+2.9)
+ }
+ if(pane.length){
+   const g=new T.BufferGeometry()
+   g.setAttribute('position',new T.Float32BufferAttribute(pane,3))
+   scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#cce2df',transparent:true,opacity:.10,depthWrite:false,side:T.DoubleSide})))
+ }
+ gharialPool.built=true
+ for(const [x,z] of pool.slice(0,-1)){
+   B(scene,'#928872',x,w-.26,z,1.12,.39,.7,stone)
+ }
+ gharials(pool,w,[[10.6,448.5],[11.5,455],[-6.5,449],[12,446]].filter(([x,z])=>insideBy(x,z,GHARIAL_YARD,1)&&!inside(x,z,pool)))
+}
+AREA_HOOKS.push([3,456,gharialPool])
+AREA_HOOKS.push([62,452,()=>{
+ const stone=new T.IcosahedronGeometry(1,0)
+ tortoiseEdge(stone);tortoiseGarden(stone)
  for(const [x,z,a] of [[55,455,.5],[66,451,-1],[74,447,2.4],[48,461,1.3]])if(inside(x,z,TORTOISE_YARD))roam(()=>tortoiseActor(x,z,a),TORTOISE_YARD,{speed:.12,leg:.32,swing:.3,space:2,bob:.01,graze:.5,pause:[6,20],turn:.4,atGoal:tortoiseHold,extra:tortoiseLife})}])
 
 // Mountain lions, peccaries and Visayan warty pigs, outlined from OpenStreetMap (ways 529837548 and 1074916538

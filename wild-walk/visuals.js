@@ -460,6 +460,10 @@ function paintRoute(a){
  // OSM attraction 1481448819. Sandy substrate inferred from photos.
  draw(a,[[-24.1,116.3],[-14.8,120.5],[-3.7,120.5],[5.8,115.9],[14.8,103],[26,97.7],[40.8,106.7],
    [92.2,74.1],[84.5,56.3],...data.rails[18][1].slice(0,7)],'#be9f76')
+ // Substrate in HG Virtual Tour at 20:22, 27:15 and 56:30.
+ draw(a,TORTOISE_YARD,'#c8a47c')
+ draw(a,data.rails[0][1].slice(58),'#b49177')
+ draw(a,highlandYard(),'#7a9148')
  // Hide the baked shoulders of the old raster first, so later passes
  // bridge forks and plaza entrances without cutting through either one.
  for(const {p,width} of lanes){

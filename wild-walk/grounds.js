@@ -1,3 +1,7 @@
+// Lidar trunks crossing the Cape Fynbos pool, highland overlook and
+// Sun Bear viewing wall. Exclude them from collision and vegetation together.
+GONE_TREES.push([-101,121],[-104,108],[71,-90],[68,-96],[-38,172])
+
 function structure(i,a){
  if([4,9,10,36,44,50].includes(i))return
  if(i===0)return reptileHouse(a)
@@ -47,7 +51,7 @@ function waterAndFences(){
  for(let [p,y] of data.water){
  let shape=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z))),geo=new T.ShapeGeometry(shape)
  geo.rotateX(-pi/2)
- add(scene,geo,'#409897',0,y,0,1,1,1)
+ add(scene,geo,p===data.water[7][0]?'#38b9b1':'#409897',0,y,0,1,1,1)
  let x=p.reduce((s,v)=>s+v[0]/p.length,0),z=p.reduce((s,v)=>s+v[1]/p.length,0)
  for(let j=0;j<95;j++){
  let X=x+R()*30-15,Z=z+R()*24-12

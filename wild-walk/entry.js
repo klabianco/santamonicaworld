@@ -27,7 +27,7 @@ function entrance(){
  for(let x=left;x<right;x+=.48)Q(facade,cedar,x,y+.32,-4.86,.116,.33,12.06)}
  for(let i=-3;i<=3;i++){
  let x=i*1.68+.84
- Q(facade,metal,x,.5,-8.24,.26,1,.91)
+ Q(facade,'#8f9e91',x,.5,-8.24,.26,1,.91)
  Q(facade,pine,x,1.08,-8.24,.32,.2,1)
  Q(facade,'#89cf47',x,1.19,-7.94,.18,.04,.24)
  L(facade,metal,[x,.78,-8.12],[x+.52,.78,-8.12],.042)
@@ -45,8 +45,6 @@ function entrance(){
    Q(facade,'#252e32',X,.93+foot+rise*.5,z+1,.025,.073,2).rotation.x=-Math.atan(rise/2)
  }}
  }
- Q(facade,pine,0,2.92,-7.6,10,.63,.16)
- for(let x of [-3.35,0,3.35])lettering3(group(facade,x,0,0),'ENTER',1.55,2.78,-7.51,ivory)
  let logo=group(facade,0,5.0,.59);logo.scale.set(1.17,1.03,1)
  function shape(points,c,z){let s=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)));add(logo,new T.ExtrudeGeometry(s,{depth:.065,bevelEnabled:false}),c,0,0,z,1,1,1)}
  for(let side of [-1,1]){

@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>San Diego Zoo • Walkthrough review | Earthskip</title>
+<style>
+*{box-sizing:border-box}body{background:#faf8f0;color:#133f32;font:16px/1.5 system-ui;margin:0}main{width:min(1280px,94%);margin:24px auto 64px}header,nav,.tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6em}header{border-bottom:1px solid #cbdbce;padding-bottom:16px}header b{font:700 23px Georgia}a{color:#0b6349;text-underline-offset:4px}h1{font:normal clamp(29px,4vw,52px)/1.1 Georgia;letter-spacing:-.03em;margin:.55em 0 .25em}h2{font:normal 26px Georgia;margin:16px 0 4px}p{max-width:92ch;margin:6px 0 18px;color:#39584e}button,select{font:600 15px system-ui;color:#143e31;background:white;cursor:pointer;border:1px solid #bccdc3;border-radius:9px;padding:10px 14px;max-width:100%}button:hover,select:hover{background:#e8efe5}select{flex:1}#next{background:#f7cf56;border-color:#ebbc31}nav{padding:.6em 0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}figure{margin:0;position:relative;background:#152d27;border-radius:13px;overflow:hidden}img,video{width:100%;display:block;object-fit:contain}figure>*:first-child{height:100%;aspect-ratio:1.6}figcaption{position:absolute;top:10px;left:10px;font-size:13px;padding:5px 11px;background:#0c2b25e8;color:white;border-radius:18px;pointer-events:none}.tools{margin:.8em 0;justify-content:flex-start;font-size:14px}#counter{font-variant-numeric:tabular-nums}small{font-weight:600;letter-spacing:.05em}details{border-top:1px solid #cedacc;margin-top:22px;padding-top:15px}summary{cursor:pointer;font-weight:650}li{padding:8px 0}li a{font-weight:600}#review{max-width:1000px;margin:auto} [hidden]{display:none!important} @media(max-width:720px){.pair{grid-template-columns:1fr}button,select{font-size:14px;padding:9px}select{min-width:100%;order:-1}header b{font-size:20px}p{font-size:15px}figcaption{top:6px;left:6px}}
+</style>
+<main>
+<header><b>Earthskip</b><small>SAN DIEGO ZOO　/　WALKTHROUGH REVIEW</small><a id="play" href="https://earthskip.com/?place=zoo">Visit the zoo ↗</a></header>
+<h1>Walking the zoo</h1>
+<p id="intro">Compare the same game viewpoints before and after the walkthrough review. Each video link opens the corresponding moment in HG Virtual Tour. Camera angles, distances and finishes are approximate.</p>
+<nav aria-label="Choose a viewpoint"><button id="prev">← Previous</button><select id="pick" aria-label="Viewpoint"></select><button id="next">Next →</button><span id="counter"></span></nav>
+<section class="pair">
+<figure><img id="old" alt=""><figcaption id="first">Before</figcaption></figure>
+<figure><img id="now" alt=""><figcaption id="second">Updated game</figcaption></figure>
+</section>
+<div id="controls" class="tools" hidden><button id="back">−1 frame</button><button id="forward">+1 frame</button><button id="cue">Reset to cue</button><button id="toggle">Show earlier game</button><span id="frame"></span></div>
+<h2 id="name"></h2>
+<p id="text" aria-live="polite"></p>
+<div class="tools"><a id="source" target="_blank" rel="noopener">View the walk</a> · <a id="visit">Open nearby game stop ↗</a></div>
+<details id="sequence" hidden><summary>Entrance replay · 174 consecutive frame pairs</summary>
+<p>HG Virtual Tour is on the left and the game is on the right. Source frames 4,350–4,523 cover about 5.8 seconds of uninterrupted movement. The game camera follows an estimated 8 m approach toward the scanners. The crowd, camera lens and lighting differ.</p>
+<video id="review" controls muted playsinline preload="none"></video><div class="tools"><button id="minus">−1 pair</button><button id="plus">+1 pair</button><span id="pairNo"></span></div></details>
+<details><summary>All 19 route chapters and remaining gaps</summary><ol id="chapters"></ol></details>
+<details><summary>How the comparison works</summary>
+<p>We decoded all 135,422 frames of the 75-minute HG Virtual Tour at 29.97 frames per second. The scan measured brightness, sharpness and changes between consecutive frames. We reviewed selected frames and short sequences against game views. Only the gate approach has a continuous frame-paired replay. The video contains edits, so a cut cannot establish walking distance. Visitors and animals move between game captures.</p>
+<p>We checked the falls against the <a href="https://zoo.sandiegozoo.org/africa-rocks">zoo’s Africa Rocks description</a> and the <a href="https://www.openstreetmap.org/way/1126820249">mapped passage</a>. An <a href="https://www.youtube.com/watch?v=oa72F2jMCQE&amp;t=3432s">earlier walk</a> shows Front Street from another direction.</p></details>
+</main>
+<script>
+const shots=[
+ [
+  141,
+  "front-gate",
+  "Main entrance",
+  0,
+  "Look for the numbered ticket booths and the green Membership panel. The screen content changes in the film."
+ ],
+ [
+  149,
+  "front",
+  "Inside the gate",
+  0,
+  "The view through the gate now includes lime walls, a side window, painted fronds, hanging animals and shade above the scanners. Crowd size and the lighting differ."
+ ],
+ [
+  198,
+  "front-maps-near",
+  "Front Street map",
+  0,
+  "The map was partly hidden by a red umbrella and a plant. A new clearance check keeps the canopy off this sign. The printed map is simplified."
+ ],
+ [
+  239,
+  "front-bus",
+  "Bus loading area",
+  0,
+  "The loading lane now has a longer timber canopy and palms alongside the hedge. The two parked buses are farther apart in the game."
+ ],
+ [
+  329,
+  "front-birds-west",
+  "Outback aviary",
+  9,
+  "Look for the low kookaburra sign, netting and feeding ledges. The length of the enclosure and individual perches are estimates."
+ ],
+ [
+  373,
+  "front-window2",
+  "Tasmanian devil windows",
+  9,
+  "The two low viewing windows are framed by rock shelves with small figures. The exhibit behind them remains approximate."
+ ],
+ [
+  394,
+  "front-shoppe",
+  "Sydney’s Shoppe",
+  9,
+  "The approach has an ochre wall with a dark base and a deep red awning. The precise transition between the shops remains uncertain."
+ ],
+ [
+  1238,
+  "core-elephant",
+  "Elephant Odyssey",
+  5,
+  "Open steel trusses now support the round shade decks. Follow the forked trunk across the tan slope. The barn, gates and boulder shapes need further work."
+ ],
+ [
+  1622,
+  "core-highland",
+  "Ethiopian Highlands",
+  18,
+  "The tall rocks once blocked much of the overlook. Lower layered ledges, green ground and a glass rail open the view. The exact viewing bays are estimated."
+ ],
+ [
+  2051,
+  "madacave",
+  "Behind Rady Falls",
+  25,
+  "The elevation grid followed the hilltop. The trail now passes under a rock ceiling beside cable rails. A few cables meet the irregular rear rock face."
+ ],
+ [
+  2058,
+  "madawater",
+  "Looking through the falls",
+  25,
+  "From inside the grotto, look out through the two lower curtains. Water flows in WebGL. The fallback renderer uses static strands."
+ ],
+ [
+  2069,
+  "mada",
+  "Rady Falls from the pool",
+  25,
+  "Start at the new Rady Falls stop. Take either branch around the pool to reach the passage. The upper shelves, planting and individual drops are estimates."
+ ],
+ [
+  2098,
+  "core-penguin",
+  "Cape Fynbos penguin pool",
+  7,
+  "The opaque panels are gone. Look through the clear glass under the steel cap toward the turquoise pool and granite shore. The lower underwater gallery still needs work."
+ ],
+ [
+  2217,
+  "core-bear",
+  "Sun Bear Forest",
+  20,
+  "The shelter now has ochre columns, rafters and glass. Fallen timber, foliage and a climbing cable fill the far bank. Animal positions vary."
+ ],
+ [
+  2532,
+  "southrail",
+  "Giraffe approach",
+  4,
+  "Taller orange flowers follow the approach. The hedge stays low beside the viewing rail."
+ ],
+ [
+  2794,
+  "south",
+  "Wildlife Explorers Basecamp",
+  24,
+  "The gateway has a slatted canopy, angled supports and a red nameplate. The play areas and suspended bridge remain incomplete."
+ ],
+ [
+  3304,
+  "southcrocs",
+  "Gharial pool",
+  11,
+  "Glass with a narrow frame lines the path. The water level follows the bank so the animals are visible above the ground. The water is clearer in the film."
+ ],
+ [
+  3394,
+  "southreptile",
+  "Galápagos tortoises",
+  11,
+  "A low parapet and metal rails follow the dry yard. Look for the small basin and cacti. Their spacing is illustrative."
+ ],
+ [
+  3633,
+  "north",
+  "Panda Ridge entrance",
+  3,
+  "The green bilingual gateway now spans the path between bamboo screens. Its position along the mapped path is approximate."
+ ],
+ [
+  3662,
+  "north-panda",
+  "Panda viewing area",
+  3,
+  "Yellow posts, horizontal rails and clear viewing panels now line the edge. The queue arrangement remains approximate."
+ ],
+ [
+  3726,
+  "north-leopard",
+  "Asian leopards",
+  19,
+  "Diamond wire replaces the flat tint on the enclosures. The wire spacing and climbing structures are estimates."
+ ],
+ [
+  3845,
+  "north-eagle",
+  "Eagle Trail",
+  10,
+  "The aviaries now use rectangular wire mesh. Individual strands fade at a distance to prevent flicker."
+ ],
+ [
+  3972,
+  "north-polar",
+  "Polar Bear Plunge",
+  6,
+  "The upper shelter now has a low sill and glass facing the pool. The underwater room and cliff geometry remain incomplete."
+ ]
+]
+const chapters=[
+ [
+  118,
+  "Entrance & Ticket Rates",
+  "Gate, booths, plaza map and bus shelter. The small kiosk and merchandise carts need firmer locations."
+ ],
+ [
+  278,
+  "Outback",
+  "Aviary, devil windows and shop frontage. Individual bird enclosures are approximate."
+ ],
+ [
+  420,
+  "Africa Rocks",
+  "Overlook and rocky habitat reference. The precise kopje sign and trail planting are unresolved."
+ ],
+ [
+  728,
+  "Elephant Odyssey",
+  "Yard, shade decks and timber. The care facility and service gates need more views."
+ ],
+ [
+  1585,
+  "Ethiopian Highlands",
+  "The glass overlook and the green hillside changed. The back wall remains approximate."
+ ],
+ [
+  1773,
+  "Acacia Woodlands",
+  "The film shows mesh and climbing branches. The edited approach does not settle which mapped enclosure each shot shows."
+ ],
+ [
+  1926,
+  "Rady Madagascar Habitat & Falls",
+  "The route behind the falls and the penguin pool changed. The lemur signs and underwater gallery remain unresolved."
+ ],
+ [
+  2209,
+  "Sun Bear Forest",
+  "The shelter and forest edge changed. The adjacent primate structures need further comparison."
+ ],
+ [
+  2471,
+  "Urban Jungle",
+  "Giraffe approach planting changed. Zebra, rhino and cheetah transitions remain unverified."
+ ],
+ [
+  2790,
+  "Wildlife Explorers Basecamp",
+  "The entrance changed. The bridge and play routes remain incomplete."
+ ],
+ [
+  3001,
+  "Komodo Kingdom",
+  "The film shows a glazed enclosure. Its exact game position and the indoor layout remain unverified."
+ ],
+ [
+  3109,
+  "Reptile Walk",
+  "Gharial and tortoise viewing edges changed. The enclosed gallery remains incomplete."
+ ],
+ [
+  3412,
+  "Monkey Trails Forest Tales",
+  "Elevated walks, wire edges and panels are visible. The cuts leave their exact connections unclear."
+ ],
+ [
+  3597,
+  "Panda Ridge",
+  "Entrance and viewing rails changed. Queue spacing is approximate."
+ ],
+ [
+  3717,
+  "Asian Leopards",
+  "Diamond wire added. The interior climbing network is approximate."
+ ],
+ [
+  3813,
+  "Eagle Trail",
+  "Rectangular mesh added. The sizes of the openings are estimates."
+ ],
+ [
+  3921,
+  "Northern Frontier",
+  "Upper viewing glass added. The underwater room remains incomplete."
+ ],
+ [
+  4069,
+  "Asian Passage",
+  "The film cuts between the Skyfari area and animal windows. The connecting walk remains unresolved."
+ ],
+ [
+  4279,
+  "Kroc Family Tropical Rain Forest",
+  "Tapir panels, low windows and a final cut to flamingos. The exhibit interiors and their alignment remain unverified."
+ ]
+]
+const offline=false, el=id=>document.getElementById(id), fps=29.97
+const stamp=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
+const tour=t=>'https://www.youtube.com/watch?v=X5ABcCKzKnE&t='+t+'s'
+let index=0,before=false,film
+const pick=el('pick')
+shots.forEach(([t,key,title],i)=>pick.add(new Option(stamp(t)+'　'+title,i)))
+function tick(v,id,offset=0){el(id).textContent='Frame '+(offset+Math.floor(v.currentTime*fps+.001)).toLocaleString('en-US')}
+function step(v,delta){
+ v.pause()
+ const k=Math.floor(v.currentTime*fps+.001)
+ v.currentTime=Math.min(v.duration-.01,Math.max(0,(k+delta+.2)/fps))
+}
+if(offline){
+ el('intro').textContent='Choose a landmark to cue the saved walkthrough. Step through the footage beside a fixed game view, or open the entrance replay below for continuous frame pairs. The camera positions are approximate.'
+ film=document.createElement('video')
+ film.controls=true;film.muted=true;film.playsInline=true;film.src='tour.mp4'
+ el('old').replaceWith(film);el('first').textContent='HG Virtual Tour'
+ el('controls').hidden=false;el('sequence').hidden=false
+ el('toggle').onclick=()=>{before=!before;picture()}
+ el('back').onclick=()=>step(film,-1);el('forward').onclick=()=>step(film,1)
+ el('cue').onclick=()=>show(index)
+ film.ontimeupdate=()=>tick(film,'frame')
+ const review=el('review');review.src='gate-compare.mp4';review.preload='metadata'
+ review.ontimeupdate=()=>tick(review,'pairNo',4350)
+ el('minus').onclick=()=>step(review,-1);el('plus').onclick=()=>step(review,1)
+}
+function picture(){
+ const [,key,title]=shots[index]
+ el('now').src=key+(before?'-before.jpg':'-after.jpg')
+ el('second').textContent=before?'Earlier game':'Updated game'
+ el('now').alt=el('second').textContent+' · '+title
+ el('toggle').textContent=before?'Show updated game':'Show earlier game'
+}
+function show(i){
+ index=(i+shots.length)%shots.length;pick.value=String(index)
+ const [t,key,title,stop,note]=shots[index]
+ if(offline){film.pause();film.currentTime=(Math.round(t*fps)+.2)/fps}else{el('old').src=key+'-before.jpg';el('old').alt='Earlier game · '+title}
+ picture();el('counter').textContent=(index+1)+' / '+shots.length
+ el('name').textContent=title;el('text').textContent=note
+ el('source').href=tour(t);el('source').textContent='Watch on YouTube at '+stamp(t)+' ↗'
+ el('visit').href='https://earthskip.com/?place=zoo&stop='+stop
+ location.hash=key
+}
+pick.onchange=()=>show(Number(pick.value))
+el('next').onclick=()=>show(index+1);el('prev').onclick=()=>show(index-1)
+chapters.forEach(([t,title,note])=>{
+ const item=document.createElement('li'),link=document.createElement('a')
+ link.href=tour(t);link.target='_blank';link.rel='noopener';link.textContent=stamp(t)+'　'+title
+ item.append(link,'　'+note);el('chapters').append(item)
+})
+function readHash(){const i=shots.findIndex(s=>s[1]===location.hash.slice(1));return i<0?0:i}
+window.onhashchange=()=>{if(readHash()!==index)show(readHash())}
+show(readHash())
+</script>
+</html>

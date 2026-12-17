@@ -147,16 +147,16 @@ const GiraffeView=(()=>{
        const u=x+dx/2+dz*offset/l,v=z+dz/2-dx*offset/l
        patches.push([u,H(u,v)+.61+.02*S(k*1.3),v,.93,.74+.05*C(k),k++%4])
      }
-     // The east approach passes higher shrubs with red growing tips.
+     // HG 42:12–42:20. Orange new growth is concentrated above a clipped hedge.
      if(x>59&&x<68){
-       const u=x+dz/l,v=z-dx/l,h=1.3+.65*S(k*.19)**2
+       const u=x+dz/l,v=z-dx/l,h=1.32+.79*S(k*.19)**2
        patches.push([u,H(u,v)+h*.6,v,1.46,h,k%4])
-       for(let j=-1;j<=1;j++){
-         const g=group(scene,u+j*.18,H(u,v)+h*.72,v+j*.09,k+j)
+       for(let j=-2;j<=2;j++){
+         const g=group(scene,u+j*.16,H(u,v)+h*.78+.13*S(j+k),v+j*.09,k+j)
          L(g,'#684d36',[0,-.8,0],[.14,.27,0],.012)
          for(let i=0;i<8;i++){
            const stem=group(g,.015*i,i*.052-.09,0,i*2.4)
-           B(stem,['#697831','#8c8537','#c56931','#b43c29'][i>>1],.054,0,0,.115,.018,.036,bud).rotation.z=.88
+           B(stem,['#798630','#ac8a36','#df822e','#ce4930'][i>>1],.062,0,0,.135,.019,.047,bud).rotation.z=.88
          }
        }
      }

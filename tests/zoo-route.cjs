@@ -21,13 +21,15 @@ let gameHost=null
 const giraffeWalkRoute=UrbanJungle.connect(data)
 `,part('let seed=','let yaw=0'),part('function H(','function terrain('),part('function block(','const pendingTiles'),part('function pathways(','let spawnCheck='),
 `const publicCourts=data.paving.courts.slice()
-ZooVenues.connect(data,ZooPaths.polygon);pathways()
+ZooVenues.connect(data,ZooPaths.polygon);gradeRadyPassage();pathways()
 {
  const start=AREA_HOOKS.length
  planPatios()
  const tables=AREA_HOOKS.slice(start)
  assert.ok(tables.length>0)
+ const welcome=ZooSigns.readable.find(p=>p.source==='welcome')
  for(const [i,[x,z,build]] of tables.entries()){
+   assert.ok(Math.hypot(welcome.x-x,welcome.z-z)>=4,'Umbrella blocking the Front Street map')
    assert.ok(ZooVenues.clearPatio(x,z),'Umbrella blocking a doorway')
    assert.ok(tables.slice(0,i).every(([a,b])=>Math.hypot(a-x,b-z)>=3.6),'Overlapping patios')
    const first=parts.length
@@ -233,6 +235,20 @@ for(const [u,t] of [[-3.1,4.35],[2.7,4.85]]){
  walkRoute(ring.reverse())
 }
 console.log('18 venues, both directions and terrace chair loops passed')
+// Exercise the new barriers on both approaches, with the same motion
+// and collision as a visitor. Catch the hill returning over the tunnel.
+for(const [x,z,build] of AREA_HOOKS){
+ if([radyFalls,sunBearForest,ethiopianHighlands,ridgeEntry].includes(build)||(x===-344&&z===345)||(x===-132&&z===287))build()
+}
+assert.equal(data.stops[25][0],'Rady Falls')
+const tunnel=data.paths[110][3].map(([x,z])=>H(x,z))
+assert.ok(Math.max(...tunnel)-Math.min(...tunnel)<.5,'Discontinuous floor behind the falls')
+for(const [id,start,end] of [[110],[111],[112],[31,3,7],[31,28,33],[17,3,9],[94,3,7],[7,25,29],[131,0,-1],[137],[139],[33,0,6],[189]]){
+ const line=data.paths[id][3].slice(start,end)
+ walkRoute(line)
+ walkRoute(line.reverse())
+}
+console.log('Falls, pool, exhibit approaches and reptile paths walked in both directions')
 const cue=(x,z)=>UrbanJungle.cue(giraffeWalkRoute,x,z)
 assert.match(cue(...route[0]),/542 m left/)
 assert.match(cue(...route[5]),/Urban Jungle at 5/)

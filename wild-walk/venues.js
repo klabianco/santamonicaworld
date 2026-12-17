@@ -86,7 +86,7 @@ const ZooVenues=(()=>{
    const t=dx*v.s+dz*v.c
    return t<=pad&&t>=-v.d-pad&&Math.abs(dx*v.c-dz*v.s)<=v.w/2+pad
  }
- const at=(x,z,pad)=>all.find(v=>contains(v,x,z,pad??(v.windowService?1.2:0)))
+ const at=(x,z,pad)=>all.find(v=>contains(v,x,z,pad??(v.windowService?1.2:0)))||Spineless.at(x,z,pad)
  function planted(x,z){
    return !all.some(v=>Math.abs(x-v.x)<18&&Math.abs(z-v.z)<18&&
      (contains(v,x,z,.75)||inside(x,z,v.approach)||v.terrace&&inside(x,z,v.terrace)))

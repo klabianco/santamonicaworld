@@ -1561,25 +1561,6 @@ function campAnt(g,x,y){
  L(ant,'#658b23',[.21,0,0],[.33,.3,0],.017)
  B(ant,'#84b730',.42,.36,0,.15,.31,.035).rotation.z=-.62
 }
-function marvelsFront(first){
- // Keep the mapped exterior of building 82 and give the long face
- // its dark green cladding and high, shaded entry at the plaza corner.
- const x=188.28,z=433.68,y=H(x,z),a=Math.atan2(1.75,16.07)
- const g=group(scene,x,y,z,a),green='#2f5242',frame='#718573'
- Q(g,green,.025,3.08,8.05,.11,12.4,16.14)
- for(let i=0;i<40;i++)Q(g,'#436450',.085,3.08,.2+.4*i,.045,12.4,.042)
- const door=group(g,.11,-.33,3.3,pi/2)
- Q(door,'#193833',0,1.21,0,4.74,3.36,.14)
- for(const u of [-1.5,0,1.5]){
-   Q(door,'#243134',u,1.19,.088,1.3,2.96,.08)
-   for(const s of [-1,1])Q(door,frame,u+s*.675,1.17,.16,.083,3,.095)
-   Q(door,frame,u,2.54,.15,1.33,.18,.09)
- }
- Q(door,'#1c322c',0,4.34,.09,5.54,3.19,.14)
- Q(door,'#29473c',0,6.03,.58,6.17,.21,1.43).rotation.z=.14
- if(first)placard(door,0,4.42,.17,4.7,2.48,null,[['McKinney Family',.18,.113,'#d9d7b8'],['Spineless',.43,.3,'#f7efda'],['Marvels',.78,.3,'#f7efda']])
- for(let i=0;i<8;i++)campPlanting(190.5+.19*i,439.3+i*.9,1+.24*S(i))
-}
 function basecampGate(){
  const first=!basecampGate.built
  const x=187.3,z=414.95,y=H(x,z),a=Math.atan2(-.61,-.792)
@@ -1651,7 +1632,7 @@ function basecampGate(){
  for(const [x,z,h] of campTrees)L(scene,'#735841',[x,H(x,z)-.21,z],[x,H(x,z)+h,z],.18)
 
  waterGlobe()
- marvelsFront(first)
+ for(let i=0;i<8;i++)campPlanting(190.5+.19*i,439.3+i*.9,1+.24*S(i))
  basecampGate.built=true
 }
 function basecamp(){
@@ -1856,6 +1837,7 @@ function zooBench(x,z,a){
  for(let i=0;i<4;i++)Q(g,slat,0,.61+.107*i,-.24-.017*i,1.96,.092,.059)
  for(const s of [-.76,.76]){L(g,steel,[s,-.12,.19],[s,.46,.19],.038);L(g,steel,[s,-.13,-.18],[s,.96,-.31],.04);Q(g,steel,s,.409,0,.092,.073,.57)}
  EarthMotion.addPackOBB(trailSolids,x,z,-a,-1,1,-.29,.34,g.position.y-.18,g.position.y+1.04)
+ globalThis.ZooHands?.bench?.(x,z,a)
 }
 for(const [x,z,a] of ZOO_BENCHES)AREA_HOOKS.push([x,z,()=>zooBench(x,z,a)])
 

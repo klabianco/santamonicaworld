@@ -1,4 +1,4 @@
-// G lifts or sets down a prop. E sits or stands. U sips or greets a visitor.
+// G lifts or sets down a prop. E sits or stands. U sips, changes shoes when seated or greets a visitor.
 // A nearby player's use is temporary. The last supported transform in the
 // scene can differ from the layout this player saved on the device.
 var ZooHands=(()=>{
@@ -119,6 +119,16 @@ var ZooHands=(()=>{
    })
    drinkProp=prop('syd1cup','cup',120.15,-4.2,0,H(120,-4)+TABLE_TOP)
  }
+ // Fixed benches face local +Z. Their seats stay out of the movable
+ // prop protocol, and reloading a scenery tile reuses the same entry.
+ const benches=new Map()
+ function bench(x,z,a){
+   if(!gameHost)return
+   const key=x+','+z
+   if(benches.has(key))return
+   const position=new THREE.Vector3(x,H(x,z),z)
+   benches.set(key,{fixed:true,big:true,g:{position,rotation:{y:a+Math.PI}}})
+ }
  const fwd=()=>[Math.cos(walker.ang),Math.sin(walker.ang)]
  function reachable(q,aim=true){
    if(q.owner)return Infinity
@@ -126,6 +136,13 @@ var ZooHands=(()=>{
    if(d>(q.big?1.36:1.38)||Math.abs(u.y-roadHeight)>1.12||q===seat?.chair)return Infinity
    const [fx,fz]=fwd(),dot=(x*fx+z*fz)/(d||1)
    if(aim&&dot<.26)return Infinity
+   if(q.fixed){
+     // Approach the seat from its open side, never through the back rail.
+     const a=q.g.rotation.y
+     if(x*Math.sin(a)+z*Math.cos(a)<.26 || Math.abs(u.y-roadHeight)>.35)return Infinity
+     if(!EarthSight.clear(p,{x:u.x,y:u.y+1.11,z:u.z},trailSolids,H))return Infinity
+     return d*(1.6-dot)
+   }
    // Test the line to the grip, above the tabletop for a standing cup.
    const top={x:u.x,y:u.y+(q.big?.80:.21),z:u.z}
    if(!EarthSight.clear(p,top,trailSolids,H))return Infinity
@@ -171,6 +188,11 @@ var ZooHands=(()=>{
      if(!held&&score<best){best=score;focus=q}
      if(q.big&&score<closestSeat){closestSeat=score;chairTarget=q}
    }
+   if(!seat)for(const q of benches.values()){
+     if(Math.abs(q.g.position.x-cam.position.x)>1.36 || Math.abs(q.g.position.z-cam.position.z)>1.36)continue
+     const score=reachable(q)
+     if(score<closestSeat){closestSeat=score;chairTarget=q}
+   }
    if(!held&&typeof ZooVisitors!=='undefined'&&performance.now()>waveUntil){
      const [x,z]=fwd()
      visitor=ZooVisitors.near(cam.position,x,z)
@@ -184,7 +206,7 @@ var ZooHands=(()=>{
  function label(){
    const show=available(),now=performance.now()
    const lift=now<blockedUntil&&!seat?'Make room':held?'Set down '+held.kind:focus?'Pick up '+focus.kind:''
-   const act=held&&!held.big?(now<sipUntil?'Sipping…':'Sip'):visitor?'Wave':''
+   const act=held&&!held.big?(now<sipUntil?'Sipping…':'Sip'):gameHost?.shoeAction||(visitor?'Wave':'')
    caption(btn,show?lift:'');caption(actBtn,show?act:'')
    caption(seatBtn,show?(seat?now<blockedUntil?'Exit blocked':'Stand up':chairTarget?'Sit':''):'')
  }
@@ -269,6 +291,7 @@ var ZooHands=(()=>{
      if(now>=sipUntil)sipUntil=now+1150
      label();return true
    }
+   if(seat && gameHost?.changeShoes?.()){invalidate();return true}
    return wave(visitor)
  }
  function wave(person){
@@ -370,7 +393,7 @@ var ZooHands=(()=>{
    const act=held?'zc:'+Math.max(0,Math.ceil(sipUntil-now)):waveUntil>now?'zw:'+Math.ceil(waveUntil-now):''
    // A seated put-down still carries l=4 in the host packet.
    if(!act&&placed&&now<placed.until)return placed.tag
-   return seat?'zs:'+seat.chair.slot+(act?':'+act:''):act
+   return seat&&!seat.chair.fixed?'zs:'+seat.chair.slot+(act?':'+act:''):act
  }
  function waveArm(a,ms){
    if(!a||!(ms>0&&ms<=1650))return
@@ -556,5 +579,5 @@ var ZooHands=(()=>{
      h.position.set(g.position.x-fz*across-fx*back,g.position.y+(held.big?.912:.085),g.position.z+fx*across-fz*back)
    }
  }
- return {build,use,action,carry,pose,poseTag,peerPose,releasePeers,tap,reset,stand,toggleSeat,move,turn,blocks,get seated(){return !!seat},get held(){return held}}
+ return {build,bench,use,action,carry,pose,poseTag,peerPose,releasePeers,tap,reset,stand,toggleSeat,move,turn,blocks,get seated(){return !!seat},get held(){return held}}
 })()

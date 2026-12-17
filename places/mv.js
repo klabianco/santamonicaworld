@@ -1,12 +1,12 @@
 // Mission Viejo — Finisterra on the Lake (Lazy ES Module extracted from index.html)
-export function build(pk, g, W3, api) {
-  const steps = buildScene(pk, g, W3, api);
+export function build(pk, g, W3, api, createGarageDoor) {
+  const steps = buildScene(pk, g, W3, api, createGarageDoor);
   if (api.liveStage) return steps;
   for (const _ of steps) {} // The first visit still uses the normal synchronous loader.
 }
 build.source = buildScene.toString();
 
-function* buildScene(pk, g, W3, api) {
+function* buildScene(pk, g, W3, api, createGarageDoor) {
   const { THREE, std, canvasTex, placeTexture, packMask, packGround, packE, inPoly, lerp, mulberry, TAU, MV_HOME } = api;
   const grp = new THREE.Group();
   const stucco = std(0xf2ede3, .88), stuccoShade = std(0xe4ddd0, .9), cedar = std(0x7a5638, .78), trimBr = std(0x5c4635, .78),
@@ -704,8 +704,12 @@ function* buildScene(pk, g, W3, api) {
       B(1.44, 1.58, 4.48, 4.58, 0, 2.21, doorTrim);
       B(1.44, 1.58, 9.42, 9.52, 0, 2.21, doorTrim);
       B(1.44, 1.58, 4.48, 9.52, 2.115, 2.21, doorTrim);
-      { const gd = new THREE.Mesh(new THREE.PlaneGeometry(4.916, 2.15), garageMat); gd.rotation.y = -Math.PI/2; gd.position.set(Ld(1.553), 1.065, Wu(7)); rg.add(gd); }
-      if (isHome) rBox(Ld(1.52), Ld(1.68), 4.56, 9.44, 0, 2.13, null, true);   // (it's closed: you go in by the front door, like Kevin's video)
+      // All neighbours and older clients retain their fixed, closed doors.
+      if (!isHome || !createGarageDoor){
+        const gd = new THREE.Mesh(new THREE.PlaneGeometry(4.916, 2.15), garageMat);
+        gd.rotation.y = -Math.PI/2; gd.position.set(Ld(1.553), 1.065, Wu(7)); rg.add(gd);
+        if (isHome) rBox(Ld(1.52), Ld(1.68), 4.56, 9.44, 0, 2.13, null, true);
+      }
       ramp(-.5, 1.5, 4.0, 10);
       // the porch under the bay: walk, planter, corner column, side walls, the entry wall with the front door (u 1.7..2.6144) at d 3.0
       const aggregate=isHome ? new THREE.MeshStandardMaterial({roughness:.98,map:canvasTex(256,256,(x,w,h)=>{
@@ -800,10 +804,6 @@ function* buildScene(pk, g, W3, api) {
         const swing = 69*Math.PI/180, hinge = new THREE.Group();
         hinge.name='front-door'; hinge.position.set(Ld(3.2),0,entryRight-.03); hinge.rotation.y = -swing; rg.add(hinge);
         addBox(hinge,doorWidth,2.03,.06,doorWidth/2,1.015,0,doorMat);
-        for(let i=0;i<18;i++){
-          const along=(i+.5)*doorWidth/18, d=Ld(3.2)+Math.cos(swing)*along, w=entryRight-.03+Math.sin(swing)*along;
-          markSolid(r.grid,d-.034,d+.034,w-.034,w+.034,2.03);
-        }
         // Wreath, gold ribbon and dark round hardware move with the leaf.
         // In the close-up (0:59) the wreath straddles the first panel seam.
         const wreath = new THREE.Mesh(new THREE.TorusGeometry(.142, .043, 7, 28), hedgeLeaves);
@@ -1171,6 +1171,16 @@ function* buildScene(pk, g, W3, api) {
       closed:{grid:r.grid,grid2:r.grid2,cameraBounds:r.cameraBounds},locked:true,
       floors:()=>floors.map(copy),
       materials:{steel,holRed,iron,cedar,warmLit,oak,concrete,stuccoSand,winGlassClear,hedgeMid,hedgeDark,deckRust,P3r,trimBr,glass,hedgeLight,addBox,bronzeFrame}};
+    // Build the movable panels after both static camera surveys. The
+    // garage remains locked until the same visit as the front door binds it.
+    if(createGarageDoor){
+      const garage=rg.entry.garage=createGarageDoor(THREE,rg,{
+        d:.153,w:7,width:4.916,height:2.13,rideDepth:5.1,material:garageMat,
+        camera:api.MVCamera,locked:()=>rg.entry.locked
+      });
+      openBounds.push(...garage.bounds);
+      r.cameraBounds?.push(...garage.bounds);
+    }
     grp.add(rg);
   }
 

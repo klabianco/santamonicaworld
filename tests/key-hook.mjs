@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {makeKeyHook} from '../js/key-hook.js';
+const THREE=createRequire(import.meta.url)('../wild-walk/three.js');
+const room=new THREE.Group();
+room.position.set(83000,5,16000);
+room.rotation.y=-.7;
+const add=(geo,x,y,z)=>{
+  const mesh=new THREE.Mesh(geo);
+  mesh.position.set(x,y,z);
+  room.add(mesh);
+  return mesh;
+};
+const board=add(new THREE.BoxGeometry(.25,.28,.03),2,1.4,4);
+const peg=add(new THREE.BoxGeometry(.01,.01,.045),2,1.4,3.97);
+add(new THREE.TorusGeometry(.03,.006),1.93,1.38,3.95);
+add(new THREE.BoxGeometry(.01,.09,.01),1.93,1.3,3.95);
+assert.equal(makeKeyHook(THREE,room,{}),null);
+add(new THREE.TorusGeometry(.025,.006),2.07,.9,3.95);
+add(new THREE.BoxGeometry(.01,.46,.01),2.07,1.15,3.95);
+add(new THREE.TorusGeometry(.02,.005),2,1.49,3.95);
+add(new THREE.BoxGeometry(.035,.06,.016),2,1.44,3.95);
+let held=null,blocked=true;
+const hook=makeKeyHook(THREE,room,{
+  takeKeys(h){if(blocked)return false;held=h;},
+  returnKeys(h){assert.equal(held,h);held=null;}
+});
+const forward=Math.PI/2+.7;
+const near=(heading=forward,ray)=>hook.select(2,3,1,heading,ray);
+assert.equal(near().id,'keys');
+assert.equal(near(forward+Math.PI),null);
+assert.equal(hook.select(2,4.3,1,forward+Math.PI),null);
+assert.equal(hook.select(2,1,1,forward),null);
+assert.equal(hook.select(2,3,2,forward),null);
+const eye=room.localToWorld(new THREE.Vector3(2,1.65,3));
+const aim=p=>new THREE.Ray(eye,p.clone().sub(eye).normalize());
+assert.equal(near(forward,aim(board.localToWorld(new THREE.Vector3(1,0,0)))),null);
+const tap=near(forward,aim(hook.point));
+assert.equal(tap.go(),false);
+assert.equal(hook.taken,false);
+blocked=false;
+assert.equal(tap.go(),true);
+assert.equal(held,hook);
+assert.equal(hook.meshes.length,6);
+assert.ok(hook.meshes.every(m=>!m.visible && m.userData.noBatch));
+assert.ok(board.visible && peg.visible);
+const state=hook.snapshot();
+assert.equal(near().go(),true);
+assert.equal(held,null);
+hook.restore(state);
+assert.equal(hook.taken,true);
+hook.putBack();
+assert.ok(hook.meshes.every(m=>m.visible));
+console.log('Verified key pickup, facing, direct tap, obstruction, hand conflict and return');

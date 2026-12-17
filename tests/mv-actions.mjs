@@ -5,7 +5,7 @@ import {createRequire} from 'node:module';
 import {unpack,enterHome,leaveHome,currentVisit} from '../js/home-lock.js?v=1';
 import {createCipheriv,createHash,pbkdf2Sync,randomBytes} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
-import {build,step} from '../places/mv-home.js';
+import {build,step,installActions} from '../places/mv-home.js';
 
 const require=createRequire(import.meta.url);
 const THREE=require('../wild-walk/three.js');
@@ -82,3 +82,33 @@ assert.equal(await unpack(b,hash(b),null,currentVisit()),null);
 leaveHome();
 assert.equal(currentVisit(),null);
 console.log('Verified rejection, tamper detection, door key lifetime and room updates');
+
+// Stage a disposable visit and exercise the latch without room assets.
+const entry=room.homeGroup.entry;
+function startVisit(){
+  enterHome(opened.key);
+  const group=new THREE.Group(), [grid,grid2]=entry.floors();
+  entry.ready={group,data:{...room,grid,grid2,homeGroup:group},seats:[],
+    model:{installActions:()=>({tick(){},select(){},snapshot:()=>new Map(),restore(){}})}};
+  return installActions(room,api);
+}
+const visit=startVisit();
+assert.equal(entry.frontPassable,true);
+visit.tick(10,1.65,2.15,1);
+assert.ok(entry.frontPassable,'hold open when the player stops on the threshold');
+visit.tick(1,2.42,2.15,1);
+assert.equal(entry.frontPassable,false);
+assert.equal(currentVisit(),opened.key,'latching must not unload a room under the player');
+assert.equal(entry.leaf.rotation.y,Math.PI/2);
+const exit=visit.select(2.42,2.15,1,theta+Math.PI);
+assert.match(exit.label(),/Open front/);
+exit.go();
+visit.tick(.6,2.42,2.15,1);
+assert.ok(entry.frontPassable);
+visit.tick(1,.9,2.15,1);
+assert.equal(entry.locked,true);
+assert.equal(currentVisit(),null);
+const unused=startVisit();
+unused.tick(9,1.28,2.15,1);
+assert.equal(entry.locked,true,'abandoned entry must relock');
+console.log('Verified threshold hold, automatic latch, indoor exit and abandoned entry');

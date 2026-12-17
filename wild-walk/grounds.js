@@ -3,6 +3,7 @@
 GONE_TREES.push([-101,121],[-104,108],[71,-90],[68,-96],[-38,172])
 
 function structure(i,a){
+ if(i===82)return Spineless.build(a)
  if([4,9,10,36,44,50].includes(i))return
  if(i===0)return reptileHouse(a)
  if(i===35)return koalaCenter(a)

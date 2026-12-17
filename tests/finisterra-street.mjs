@@ -32,7 +32,7 @@ const ctx={P,pk,D,W3,THREE,EarthMotion,console,U:1/40,METERS:40,
 const run=src=>runInNewContext(src,ctx,{filename:'finisterra-test.js'});
 run(part('function inPoly(')+part('const smooth =')+part('const placeLocal =')+
     part('function packE(')+part('function packMask(')+
-    part('function packGround(','function addPackDynSolid(')+
+    part('function packGround(','const wallCache =')+
     part('const wallCache =','function placeName(')+
     part('const roomXY =')+part('const roomDW =')+
     part('function packRoomAt(','function packRoomAtWorld(')+
@@ -122,3 +122,49 @@ for(const fps of [30,60,120]) for(const run of [false,true]){
   assert.ok(hedge> -10.1,label+' should stop at the hedge');
 }
 console.log('Verified Finisterra second unit, teleport, curb recovery, front door, return, garage and hedge at 30/60/120 fps');
+
+// Exercise a disposable floor for an open visit. No fixture or key is
+// needed to test the public geometry, collision grids and dynamic solids.
+const entry=room.homeGroup.entry, garage=entry.garage;
+assert.ok(garage && !garage.passable);
+assert.equal(garage.toggle(-2,7),false);
+entry.locked=false;
+[room.grid]=entry.floors();
+garage.bind(room.grid);
+function ride(d,w,heading,fps){
+  const [x,y]=fromRoom(d,w);
+  const rider={x,y,gh:ctx.groundAt(x,y),bike:{},vx:270*Math.cos(heading),vy:270*Math.sin(heading)};
+  for(let i=0;i<fps;i++){
+    const {x,y}=rider;
+    ctx.walkRef=rider.gh;
+    ctx.moveOnLand(rider,1/fps);
+    ctx.shopGlass(rider,x,y);
+    rider.gh=ctx.groundAt(rider.x,rider.y);
+  }
+  return dw(rider.x,rider.y);
+}
+for(const fps of [30,60,120]){
+  const out=ang+Math.PI;
+  assert.ok(ride(2.5,7,out,fps)[0]>.4,'closed panel stops wheels inside');
+  garage.toggle(2.5,7);
+  garage.tick(1,2.5,7);
+  assert.ok(ride(-4.25,7,ang,fps)[0]<0,'lifting door still blocks the street');
+  garage.tick(2,2.5,7);
+  assert.ok(garage.passable);
+  for(const w of [5.3,7,8.7]){
+    const [a,b]=ride(2.5,w,out,fps),[c,e]=ride(-4.25,w,ang,fps);
+    assert.ok(a< -4.2 && Math.abs(b-w)<.01,'ride out at '+fps+' fps, stopped at '+[a,b]);
+    assert.ok(c>2.45 && Math.abs(e-w)<.01,'return at '+fps+' fps, stopped at '+[c,e]);
+  }
+  assert.ok(walk(fromRoom(-3,7),ang,fps,false,4.7)[0]>1.6,'walk into open garage');
+  assert.ok(ride(-4.25,13,ang,fps)[0]<0,'adjacent garage stays closed');
+  garage.toggle(-4,7);
+  garage.tick(3,-4,7);
+  assert.ok(ride(-4.25,7,ang,fps)[0]<0,'lowered door blocks access again');
+}
+garage.reset();
+entry.locked=true;
+Object.assign(room,entry.closed);
+assert.equal(garage.passable,false);
+assert.ok(ride(-4.25,7,ang,30)[0]<0,'relocked garage stays closed');
+console.log('Verified riding out, returning and closing the garage at 30/60/120 fps');

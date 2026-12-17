@@ -783,6 +783,9 @@ addEventListener('keydown', e => { if (zooVisit) return; if (e.target && e.targe
   if (mode === 'ocean' && !paused && (ocean?.workout?.k === 'swing' || ocean?.workout?.k === 'hbar' || ocean?.workout?.k === 'rings')){
     if ((k === ' ' || k === 'j') && !e.repeat){ physLaunch(); return; }
   }
+  if (k === 'e' && !e.repeat && !paused && mode==='ocean' && (placeNow?.bicycle || placeNow?.home?.id==='garage-opener')){
+    e.preventDefault();doPlace();return;
+  }
   if (k === 'e' && !e.repeat) toggleRide();
   if (k === 't' && !e.repeat) talkToFriend();
   if (k === 'z' && !e.repeat) goToSleep();
@@ -791,7 +794,7 @@ addEventListener('keydown', e => { if (zooVisit) return; if (e.target && e.targe
     if (!$('buyBtn').hidden){ e.preventDefault(); doPlace(); }
     else grabItem();
   }
-  if (k === 'u' && !e.repeat){ if (!$('krakenBtn').hidden) useOnKraken(); else if (!$('casinoBtn').hidden) casinoAct(); else if (!$('treatBtn').hidden) useTreat(); else useItem(); }
+  if (k === 'u' && !e.repeat){ if (!$('krakenBtn').hidden) useOnKraken(); else if (!$('casinoBtn').hidden) casinoAct(); else if (!$('treatBtn').hidden || (mode==='ocean' && (ocean?.bike || ocean?.workout?.k==='sit' || ocean?.sitting!=null))) useTreat(); else useItem(); }
   if (k === 'v' && !e.repeat && mode === 'ocean' && !paused) boatsButton();
   if (k === 'm' && !e.repeat && mode === 'ocean'){ if ($('mapPanel').hidden) openMap(); else closeMap(); }
   if (QUESTS_ENABLED && k === 'q' && !e.repeat && mode === 'ocean'){ if ($('questPanel').hidden) openQuests(); else closeQuests(); }
@@ -902,7 +905,7 @@ function tapWalkTo(cx, cy){
   if (!ocean || !ocean.onLand || !camera) return;
   _ndc.set(cx/W*2 - 1, -(cy/H)*2 + 1); _ray.setFromCamera(_ndc, camera);
   const ro = _ray.ray.origin, rd = _ray.ray.direction;
-  const home=homeAction(ocean,_ray.ray);
+  const home=homeAction(ocean,_ray.ray) || bikeAction(ocean,_ray.ray);
   if(home){ initAudio(); ocean.tapGoal=null; home.go(); return; }
   if (rd.y > .28) return;   // ignore clicks aimed high up into the sky
   const prevRef = walkRef; walkRef = (ocean.gh ?? 0) + 1.5;
@@ -1017,7 +1020,7 @@ let limbQueue = [];                               // (old four-limb presses; not
 let camFollowOK = true, camHoldT = 0, camPitch = .14, camZoom = 1, footPitch = 0;
 function footCamera(){
   const o = ocean;
-  return mode === 'ocean' && (o?.onLand || o?.landJump) && !o.car && !o.customDrive && !o.bike && !o.skating && !o.vehicle && !o.workout && !o.sleeping && o.sitting == null && !o.bison && !o.climb && !o.ride && !building;
+  return mode === 'ocean' && (o?.onLand || o?.landJump) && !o.car && !o.customDrive && !o.bike?.scooter && !o.skating && !o.vehicle && !o.workout && !o.sleeping && o.sitting == null && !o.bison && !o.climb && !o.ride && !building;
 }
 function centerView(){
   if (zooVisit) return zooVisit.action('center');
@@ -2593,17 +2596,17 @@ $('bRemove').onclick = () => { buildRemove = !buildRemove; renderPalette(); };
 $('bZoomIn').onclick = () => { buildZoom = Math.max(7, buildZoom - 3); };
 $('bZoomOut').onclick = () => { buildZoom = Math.min(30, buildZoom + 3); };
 // Menu: jump straight to your island once you've found it
-$('homeBtn').onclick = () => { const o = ocean; if (!o) return; closePanel(); o.vehicle = null; o.sitting = null; o.sleeping = null; o.bison = null; o.x = HOUSE.x; o.y = HOUSE.y + (HOUSE.r - 110); o.vx = o.vy = 0; o.depth = 0; o.onLand = true; o.homeDone = true;
+$('homeBtn').onclick = () => { const o = ocean; if (!o) return; closePanel(); returnBike(o); o.vehicle = null; o.sitting = null; o.sleeping = null; o.bison = null; o.x = HOUSE.x; o.y = HOUSE.y + (HOUSE.r - 110); o.vx = o.vy = 0; o.depth = 0; o.onLand = true; o.homeDone = true;
   o.onShip = false; o.onBoat = null; o.ride = null; o.ang = -Math.PI/2; camInit = false; captureLastPos(true); persist(); flushCloud(); banner('Welcome home!', 'Press Build to build around your house'); };
 // home: the gold arrow shows the way (to the steps up from the sidewalk), or go straight there
 let aptGuide = false;
 $('aptWayBtn').onclick = () => { closePanel(); aptGuide = true; leagueGuide = false; homeGuide = false; sfx(700, .08, 'triangle', .05); banner('Follow the gold arrow home!', ''); };
 $('aptBtn').onclick = () => { const o = ocean; if (!o) return; closePanel(); if (o.car){ const c = o.car; parkCar({ x: c.x, y: c.y, ang: c.ang, h: c.h, color: c.color }); o.car = null; myCar.visible = false; }
-  o.vehicle = null; o.sitting = null; o.sleeping = null; o.bison = null; o.workout = null; o.bike = null; if (bikeObj) bikeObj.visible = false; o.skates = false; o.onShip = false; o.onBoat = null; o.ride = null; o.climb = null; o.jumpY = 0; o.jumpV = 0; o.glide = false; aptGuide = false;
+  o.vehicle = null; o.sitting = null; o.sleeping = null; o.bison = null; o.workout = null; returnBike(o); o.skates = false; o.onShip = false; o.onBoat = null; o.ride = null; o.climb = null; o.jumpY = 0; o.jumpV = 0; o.glide = false; aptGuide = false;
   const D = doorSpot(), [x, y] = landXY(...homeST(D.u, D.v)); Object.assign(o, { x, y, vx: 0, vy: 0, depth: 0, onLand: true, gh: homeFloor(D.n), ang: D.ang }); walkRef = homeFloor(D.n) + .5; camHead = o.ang; camInit = false; captureLastPos(true); persist(); flushCloud(); banner('Home sweet home!', `Apartment ${myHome()}`); };
 $('promBtn').onclick = () => { const o = ocean; if (!o) return; closePanel();   // lost out at sea? straight back to where every trip starts (the boat waits for you at sea)
   if (o.car){ const c = o.car; parkCar({ x: c.x, y: c.y, ang: c.ang, h: c.h, color: c.color }); o.car = null; myCar.visible = false; }   // (your car stays parked where you left it)
-  o.vehicle = null; o.sitting = null; o.sleeping = null; o.bison = null; o.workout = null; o.bike = null; if (bikeObj) bikeObj.visible = false; o.skates = false; o.onShip = false; o.onBoat = null; o.ride = null; o.climb = null; o.jumpY = 0; o.jumpV = 0; o.glide = false;
+  o.vehicle = null; o.sitting = null; o.sleeping = null; o.bison = null; o.workout = null; returnBike(o); o.skates = false; o.onShip = false; o.onBoat = null; o.ride = null; o.climb = null; o.jumpY = 0; o.jumpV = 0; o.glide = false;
   const [s, t] = PROM_START, [x, y] = landXY(s, t), [dx, dy] = landXY(PROM_DINOS[1][0], PROM_DINOS[1][1]); Object.assign(o, { x, y, vx: 0, vy: 0, depth: 0, onLand: true, gh: landH(s, t), ang: Math.atan2(dy - y, dx - x) });
   walkRef = landH(s, t) + .5; camHead = o.ang; camInit = false; captureLastPos(true); persist(); flushCloud(); banner('Back on the Promenade!', 'Santa Monica Blvd and the 3rd Street Promenade'); };
 function landY(o){ if (o.onBoat){ const bt = o.onBoat; return waveH(bt.x*U, bt.y*U, OC.amp) - .15 + .27; }
@@ -2618,6 +2621,8 @@ const newOcean = () => ({ ...((([x, y]) => ({ x, y }))(landXY(...homeST(doorSpot
    zone:0, bg:[...ZONES[0].water], dark:0, limbs:newLimbs(), edgeMsg:0, saveT:0,
     hurtT:0, sharks:[], sharkSpawnT:2, beatT:0, ride:null, rideFrom:null, rideAway:null, rideTarget:null });
 function startOcean(){
+  if(ocean?.bike)returnBike(ocean);
+  for(const slot of bikeSlots.values())clearBikeLoan(slot);
   if (!treat && save.hand?.e) treat = save.hand;
   posReady = false;
   visitReadyPromise = null;
@@ -2866,7 +2871,12 @@ function mapPlaces(){ if (mapPlaces.L) return mapPlaces.L; const L = [], add = (
   add('Frost on 5th ice rink', '⛸️', (ICE.site[0] + ICE.site[1])/2, (ICE.site[2] + ICE.site[3])/2, 2); add('Dive Shop (on the beach)', '🤿', ...DIVE_SHOP, 2);
   add('Santa Monica Place (mall)', '🏬', 642, -104, 2); add('Palisades Park', '🌴', 385, -900, 2); add('California Incline', '🛣️', 360, -1250, 1); add('Santa Monica Beach', '🏖️', 120, -300, 2);
   for (const [n, e, s, t, ls, lt] of [['Venice Skatepark', '🛹', 176, 3180, 140, 3180], ['Muscle Beach Venice', '💪', 180, 3526, 178, 3511], ['Venice Fishing Pier', '🎣', 30, 4354, -200, 4305]]){ add(n, e, s, t, 2); L[L.length - 1].look = [ls, lt]; }   // (Venice had no pins; you land facing the place, at the pier's shore end looking out along it)
-  for (const r of BIKE_RACKS) add(`Rent a bike: ${r.name}`, '🚲', r.s, r.t, 2);
+  for (const r of BIKE_RACKS){
+    add(`Rent a bike: ${r.name}`, '🚲', r.s, r.t, 2);
+    // Arrive facing the bikes, clear of the posts and the front wheels.
+    L[L.length - 1].land = r.pier ? [r.s, r.t - 1.6] : [r.s - 2.5, r.t];
+    L[L.length - 1].look = [r.s, r.t];
+  }
   for (const f of FOUNTAINS.at) add('Drinking fountain', '💧', f.s, f.t, 1, 'water');
   if (typeof PHONE_BOOTHS !== 'undefined') for (const b of PHONE_BOOTHS){ if (b.soon || b.hide || boothCity(b) !== 'sm') continue; add(`Teleport: ${b.name}`, '🌀', b.s, b.t, 2, 'teleport'); L[L.length - 1].booth = b; }   // (the other cities' are under their own chips)
   for (const r of promRooms()){ if (!r.name || r.cat === 'vacant' || r.cat === 'soon' || /For Lease/.test(r.name)) continue; add(r.name, MAP_CAT_E[r.cat] || '🏬', r.fs + r.inw*Math.min(4, r.D/2), (r.t0 + r.t1)/2, 0); }
@@ -2928,7 +2938,7 @@ function mapSelect(pl, center){ mapSel = pl; if (center){ mapV.x = pl.x; mapV.y 
 // Take me there: zaps you straight to the place, like a teleport booth (out of any car, boat or ride first; the car stays parked where you left it)
 $('mapGo').onclick = () => { const pl = mapSel, o = ocean; if (!pl || !o) return; closeMap(); mapGuide = null; aptGuide = false; leagueGuide = false; homeGuide = false;
   if (o.car){ const c = o.car; parkCar({ x: c.x, y: c.y, ang: c.ang, h: c.h, color: c.color }); o.car = null; myCar.visible = false; }
-  o.vehicle = null; o.sitting = null; o.sleeping = null; o.bison = null; o.workout = null; o.bike = null; if (bikeObj) bikeObj.visible = false; o.skates = false; o.onShip = false; o.onBoat = null; o.ride = null; o.climb = null; o.jumpY = 0; o.jumpV = 0; o.glide = false;
+  o.vehicle = null; o.sitting = null; o.sleeping = null; o.bison = null; o.workout = null; returnBike(o); o.skates = false; o.onShip = false; o.onBoat = null; o.ride = null; o.climb = null; o.jumpY = 0; o.jumpV = 0; o.glide = false;
   if (pl.booth) return zapTo(pl.booth);
   const [s, t] = pl.land || landST(pl.x, pl.y), B = { name: pl.name, more: '', s, t, sea: !!pl.sea, gz: pl.big === 0 ? landH(s, t) + .5 : null };
   if (pl.look){ const [x, y] = landXY(s, t), [dx, dy] = landXY(...pl.look); B.ang = Math.atan2(dy - y, dx - x); }
@@ -2967,6 +2977,7 @@ function findDolphin(o){
 }
 function toggleRide(){
   const o = ocean; if (mode !== 'ocean' || !o || paused) return;
+  if (o.bike) return bikeOff(o);
   if (o.onShip){ jumpOffShip(); return; }
   if (o.onBoat){ jumpOffBoat(); return; }
   if (o.vehicle){ leaveVehicle(); return; }
@@ -3914,12 +3925,13 @@ function walkStep(o, dt){
   const moveAng = w && footCamera() ? w.ang : o.ang;
   const dx = Math.cos(moveAng), dz = Math.sin(moveAng);
   if (o.bike || sk){
-    const sp = (o.bike ? (run ? 400 : 270)*Math.max(.5,w?.m || 0) : ownTop(230)*speedPct()*(run ? 1.5 : 1))*input;
-    const acc = air && o.iceJ ? 0 : sk ? (walking ? 1.3 : .3) : (walking ? 1.6 : .9);
+    const indoors=o.bike && anyRoomAt(o.x,o.y,true)?.homeGroup?.entry?.garage;
+    const sp = (o.bike ? (indoors ? 85 : run ? 400 : 270)*Math.max(.5,w?.m || 0) : ownTop(230)*speedPct()*(run ? 1.5 : 1))*input;
+    const acc = air && o.iceJ ? 0 : sk ? (walking ? 1.3 : .3) : indoors ? 7 : (walking ? 2.8 : 3.6);
     EarthMotion.steer(o,dx,dz,sp,dt,acc);
   } else EarthMotion.onFoot(o,dx,dz,footMps,dt,METERS);
   walkRef = o.gh ?? Infinity; const wx0 = o.x, wy0 = o.y; moveOnLand(o,dt);
-  if (o.bike && (anyRoomAt(o.x, o.y) || inHomeBuilding(o))){ o.x = wx0; o.y = wy0; o.vx = o.vy = 0; if (time > (o.bike.nagT || 0)){ o.bike.nagT = time + 3; coach('🚲 Get off your bike to go inside (tap Get off)', 2.5); } }
+  if (o.bike && !bikeRoomAllowed(o,anyRoomAt(o.x,o.y))){ o.x = wx0; o.y = wy0; o.vx = o.vy = 0; if (time > (o.bike.nagT || 0)){ o.bike.nagT = time + 3; coach('🚲 Get off your bike to go inside (tap Get off)', 2.5); } }
   if (o.x > coastX(o.y) - 12000){ iceCollide(o, wx0, wy0); shopGlass(o, wx0, wy0); pierRail(o, wx0, wy0); smpRail(o, wx0, wy0); cayRail(o, wx0, wy0); playerBump(o); }
   o.gh = groundAt(o.x, o.y);   // (the floor you're on now, for the stacked parts of home)
   const mps = Math.hypot(o.x-wx0,o.y-wy0)/METERS/Math.max(dt,.001);
@@ -4127,7 +4139,7 @@ function updOcean(dt){
     const jsm = jb.querySelector('small'), smTxt = flyOn ? 'hold J' : 'J'; if (jsm && jsm.textContent !== smTxt) jsm.textContent = smTxt;
     const sb = $('sonarBtn'), showS = !o.onLand && !o.landJump && !o.ride && !o.vehicle && hasGear('sonar'); if (sb.hidden === showS) sb.hidden = !showS; }
   { const wp = $('worldProx'); if (wp){
-      const busy = paused || mode !== 'ocean' || !o.onLand || !!o.car || !!o.customDrive || !!o.bike || !!o.vehicle || !!o.workout || o.sitting != null || o.sleeping || onRideNow() || anyRoomAt(o.x, o.y, true) || !!placeAtX(o.x*U) || inSFu(o.x) || !$('coach').hidden;
+      const busy = paused || !!placeNow?.bicycle || mode !== 'ocean' || !o.onLand || !!o.car || !!o.customDrive || !!o.bike || !!o.vehicle || !!o.workout || o.sitting != null || o.sleeping || onRideNow() || anyRoomAt(o.x, o.y, true) || !!placeAtX(o.x*U) || inSFu(o.x) || !$('coach').hidden;
       let msg = '';
       if (!busy){
         const [ps, pt] = landST(o.x, o.y);
@@ -5383,7 +5395,7 @@ function attachReal(root){ const u = root.userData, s = SkeletonUtils.clone(REAL
   const neckAcc = new THREE.Group(); { const nw = W(B.neck).addScaledVector(up, .01); neckAcc.position.copy(nw); neckAcc.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, up, fwd)); s.add(neckAcc); B.spine2.attach(neckAcc); }
   const backAcc = new THREE.Group(); { const bw = W(B.spine2).addScaledVector(fwd, -.14); backAcc.position.copy(bw); backAcc.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, up, fwd)); s.add(backAcc); B.spine2.attach(backAcc); }
   const chestTag = new THREE.Group(); { const cw = W(B.spine2).addScaledVector(fwd, .142).addScaledVector(left, .072).addScaledVector(up, .055); chestTag.position.copy(cw); chestTag.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, up, fwd)); chestTag.rotation.x -= .08; chestTag.rotation.y += .18; s.add(chestTag); B.spine2.attach(chestTag); }
-  return u.real = { s, B, bindQ, hipH, rest, hide, follow, muK: '', bodyMat, origMap, hood, mount, headAcc, neckAcc, backAcc, chestTag, shirt: undefined, shades: undefined, npcAcc: '', tagTxt: '' }; }
+  return u.real = { s, B, bodyMesh, bindQ, hipH, rest, hide, follow, muK: '', bodyMat, origMap, hood, mount, headAcc, neckAcc, backAcc, chestTag, shirt: undefined, shades: undefined, npcAcc: '', tagTxt: '' }; }
 function shirtNameTagTex(name){
   return canvasTex(256, 152, (x, w, h) => {
     x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h);
@@ -5489,11 +5501,21 @@ function humanSync(m){ const u = m.userData; if (u.kind !== 'swimmer') return; i
     _rq.setFromUnitVectors(cur, want); bone.getWorldQuaternion(_rq2); _rq2.premultiply(_rq); const pq = bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert(); bone.quaternion.copy(pq.multiply(_rq2)); bone.updateMatrixWorld(true); };
   const v = () => new THREE.Vector3();
   for (const [id, ua, fa, h, f2] of [['la', B.lua, B.lfa, B.lh, B.lf2], ['ra', B.rua, B.rfa, B.rh, B.rf2]]){ const A = u.arms[id], sh = P(A.sh, 0, 0, 0, v()), el = P(A.el, 0, 0, 0, v()), wr = P(A.el, .3, 0, 0, v()), tip = P(A.el, .42, 0, 0, v()); aim(ua, fa, sh, el); aim(fa, h, el, wr); aim(h, f2, wr, tip); }
-  for (const [id, th, ca, ft, to] of [['ll', B.lth, B.lca, B.lft, B.lto], ['rl', B.rth, B.rca, B.rft, B.rto]]){ const L = u.legs[id], hp = P(L.hp, 0, 0, 0, v()), kn = P(L.kn, 0, 0, 0, v()), an = P(L.kn, -.43, -.02, 0, v()), toe = P(L.sh || L.ft, -.1, 0, 0, v()); aim(th, ca, hp, kn); aim(ca, ft, kn, an); aim(ft, to, an, toe); }
+  for (const [id, th, ca, ft, to] of [['ll', B.lth, B.lca, B.lft, B.lto], ['rl', B.rth, B.rca, B.rft, B.rto]]){
+    const L=u.legs[id], hp=P(L.hp,0,0,0,v()), kn=P(L.kn,0,0,0,v()), an=P(L.kn,-.43,-.02,0,v());
+    // On the skinned rig the toe joint is 10 cm below the ankle and
+    // 13.4 cm ahead of it. A horizontal target would tip the soles up.
+    const toe=u.footOn===false ? P(L.sh || L.ft,-.1,0,0,v()) : P(L.ft,-.134,.10,0,v()).sub(P(L.ft,0,0,0,v())).add(an);
+    aim(th,ca,hp,kn); aim(ca,ft,kn,an); aim(ft,to,an,toe);
+  }
   // the shirt they're wearing: a shop garment painted onto the body (or a plain tee in a color), a hood for hoodies
   { const want = m === player ? (save.wear?.shirt ?? null) : (u.otherWear?.shirt ?? null); if (R.shirt !== want && R.bodyMat && RTEX.prep){ R.shirt = want; let id = null; if (want?.startsWith?.('g:')) id = want.slice(2); else if (want){ id = 'plain:' + want; if (!GARMENTS[id]) garment(id, 'tee', want); }
       R.bodyMat.map = id ? garmentTexture(id) || R.origMap : R.origMap; R.bodyMat.needsUpdate = true; const G = id && GARMENTS[id]; R.hood.visible = G?.type === 'hoodie'; if (R.hood.visible) R.hood.children[0].material.color.set(G.col); } }
   { const want = (m === player ? save.wear?.shades : u.otherWear?.shades) || null; if (R.shades !== want){ R.shades = want; for (const c of [...R.mount.children]) R.mount.remove(c); const sg = shadesOf(want); if (sg) R.mount.add(buildShades(sg)); } }   // sunglasses on the real face
+  if(m===player || u.otherWear?.bare || R.feet){
+    const color=m===player ? save.wear?.shoes : u.otherWear?.shoes;
+    realFootwear(R,m===player ? barefoot(ocean) : !!u.otherWear?.bare,color);
+  }
   applyNpcAcc(R, u.npcLook || null);
   const wantTag = m === player ? (save.label || (fbAuth?.name || '')) : (u.shirtTag || '');
   applyChestTag(R, wantTag);
@@ -5553,6 +5575,70 @@ function addKit(root, k, have = {}){
     const bx = new THREE.Mesh(new THREE.CylinderGeometry(hr*.25, hr*.25, hr*.3, 12), dark); bx.rotation.z = Math.PI/2; lamp.add(bx);
     const lens = new THREE.Mesh(new THREE.CircleGeometry(hr*.22, 12), new THREE.MeshBasicMaterial({ color: 0xfff4c8 })); lens.rotation.y = Math.PI/2; lens.position.x = hr*.16; lamp.add(lens); }
 }
+// Shoes can be set aside without selling them or changing the saved outfit.
+// The soft-play zone has a separate temporary requirement.
+function barefoot(o){ return !!(o?.shoesOff || o?.softPlay); }
+function toggleShoes(o){
+  o.shoesOff=!o.shoesOff;
+  if(player && o===ocean) updateGearLook(player,true);
+  return o.shoesOff;
+}
+// The full avatar's sneakers are part of the skinned body. Reuse the
+// original skinning and UVs and swap only its triangle index at the cuff.
+const barefootGeometry=new WeakMap();
+function fitFeet(R){
+  const body=R.bodyMesh, original=body.geometry;
+  let cropped=barefootGeometry.get(original);
+  if(!cropped){
+    const p=original.attributes.position, idx=original.index.array, keep=[];
+    for(let i=0;i<idx.length;i+=3){
+      const a=idx[i], b=idx[i+1], c=idx[i+2];
+      if(Math.min(p.getY(a),p.getY(b),p.getY(c))>.119) keep.push(a,b,c);
+    }
+    cropped=new THREE.BufferGeometry();
+    for(const [k,attr] of Object.entries(original.attributes)) cropped.setAttribute(k,attr);
+    cropped.setIndex(keep);
+    barefootGeometry.set(original,cropped);
+  }
+  const bare=[], shoes=[], ankles=[], upper=std(0xffffff,.7), skin=std(0xb47b61,.77);
+  for(const [foot,toe,side] of [[R.B.lft,R.B.lto,1],[R.B.rft,R.B.rto,-1]]){
+    // Work from the bind matrices so this can be installed in any pose.
+    const inverse=b=>body.skeleton.boneInverses[body.skeleton.bones.indexOf(b)];
+    const rest=b=>new THREE.Vector3().setFromMatrixPosition(inverse(b).clone().invert());
+    const origin=rest(foot), towards=rest(toe).sub(origin);
+    const group=new THREE.Group();
+    group.position.copy(origin);
+    group.rotation.y=Math.atan2(towards.x,towards.z);
+    group.applyMatrix4(inverse(foot));
+    foot.add(group); ankles.push(group);
+    const ankle=ellip(1,.036,.09,.042,skin,14);
+    ankle.position.set(0,.002,-.008); group.add(ankle);
+    const footMesh=new THREE.Group(), shoe=sneaker(upper);
+    const arch=sculpt(FOOT_P,skin,12,3);
+    arch.scale.set(1.22,1.34,1.12);
+    arch.position.set(-.032,.058,0); footMesh.add(arch);
+    for(let i=0;i<5;i++){
+      const r=.013-.001*i, tip=ellip(1,.031-.002*i,r,r,skin,10);
+      tip.position.set(-.167+.005*i,.082,side*(.03-.018*i));
+      footMesh.add(tip);
+    }
+    shoe.position.set(-.045,.049,0); shoe.scale.set(1.33,1.26,1.1);
+    const mount=new THREE.Group();
+    mount.rotation.set(0,-Math.PI/2,Math.PI,'YXZ');
+    mount.add(footMesh,shoe); group.add(mount);
+    bare.push(footMesh); shoes.push(shoe);
+  }
+  return {body,original,cropped,bare,shoes,ankles,upper};
+}
+function realFootwear(R,off,color){
+  if(!R.feet && !off && !color) return;
+  const feet=R.feet || (R.feet=fitFeet(R)), replace=off || !!color;
+  feet.body.geometry=replace ? feet.cropped : feet.original;
+  for(const g of feet.ankles) g.visible=replace;
+  for(const g of feet.bare) g.visible=off;
+  for(const g of feet.shoes) g.visible=!off && !!color;
+  if(color) feet.upper.color.set(color);
+}
 // show what's equipped (`has` says whether a gear id is on)
 const WET_GEAR = new Set(['fins', 'snorkel', 'scuba']);
 function showGear(m, has, dry = false, wear = null){   // (dry: walking around on land, in street clothes)
@@ -5562,7 +5648,7 @@ function showGear(m, has, dry = false, wear = null){   // (dry: walking around o
   if (g.cap) g.cap.visible = !dry; if (g.street) for (const o of g.street) o.visible = dry; if (g.suit) for (const o of g.suit) o.visible = !dry;   // (the swimsuit hides under the street clothes)
   g.capM.color.set(has('goldcap') ? 0xf5c030 : 0x1f5fe0); g.capM.metalness = has('goldcap') ? .7 : 0;
   if (g.wear){ const w = (dry && wear) || {}, sc = shirtColor(w.shirt); if (g.shirtM.userData.c !== sc){ g.shirtM.userData.c = sc; g.shirtM.color.set(sc); }   // what you bought on the Promenade (on land only)
-    for (const k in g.wear){ const on = (!!w[k] || (k === 'shoes' && dry)) && !(k === 'shoes' && SHOES_OFF && m === player); for (const o of g.wear[k]) o.visible = on; if (on){ const cv = k === 'shades' ? shadesOf(w[k])?.lens || '#111111' : w[k] || '#f4f4f0'; g.wearM[k].color.set(cv); if (k === 'shades') g.wearM[k].emissive.set(cv); } } }   // (shades glow a little in their own color, so gold looks gold)   // (on land you always have sneakers on: white ones, till you buy some)
+    for (const k in g.wear){ const on = (!!w[k] || (k === 'shoes' && dry)) && !(k === 'shoes' && (m===player ? barefoot(ocean) : wear?.bare)); for (const o of g.wear[k]) o.visible = on; if (on){ const cv = k === 'shades' ? shadesOf(w[k])?.lens || '#111111' : w[k] || '#f4f4f0'; g.wearM[k].color.set(cv); if (k === 'shades') g.wearM[k].emissive.set(cv); } } }   // (shades glow a little in their own color, so gold looks gold)   // (on land sneakers are on by default)
 }
 function updateGearLook(m, dry){ showGear(m, hasGear, dry, save.wear); }
 let diveLight = null;
@@ -6375,7 +6461,7 @@ const PLACES = [
   { id: 'hb', name: 'Huntington Beach', where: 'Huntington Beach, California · Surf City USA', X: SF.X + 75000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6575, lon0: -118.0, kx: 92659, ky: 110940 }, style: '',   // (first version: the raw map pack from tools/place/build_pack.py, buildings at their real heights)
     packs: [ { id: 'pier', file: 'places/hb.json', name: 'the pier', box: [-464, -555, 464, 555], booth: [-111, -100], more: 'on Pacific Coast Highway at the foot of the pier, by Main Street' } ] },
   { id: 'mv', name: 'Mission Viejo', where: 'Finisterra on the Lake · Mission Viejo, CA', X: SF.X + 90000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6262, lon0: -117.6455, kx: 92693, ky: 110940 }, style: 'mv',
-    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv-home.js?v=17', name: '27826 Finisterra', box: [-510, -411, 510, 422], ...finisterraPlacement(), more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
+    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv-home.js?v=18', name: '27826 Finisterra', box: [-510, -411, 510, 422], ...finisterraPlacement(), more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
   { id: 'paris', name: 'Paris', where: 'Eiffel Tower & Champ de Mars · Paris, France', X: SF.X + 105000, Z: 0, span: [-1500, 1500], frame: { lat0: 48.8575, lon0: 2.295, kx: 73241, ky: 110940 }, style: '',
     packs: [ { id: 'eiffel', file: 'places/paris.json', code: 'places/paris.js?v=3', name: 'Eiffel Tower', box: [-623, -555, 623, 555], booth: [129.0, -72.7], ang: -2.361, more: 'on the Champ de Mars facing the Eiffel Tower' } ] },
   { id: 'mv_christmas', name: 'Mission Viejo Christmas Lights', where: 'Top 8 Contest Houses · Mission Viejo, CA', X: SF.X + 120000, Z: 0, span: [-1500, 3500], frame: { lat0: 33.6007, lon0: -117.663, kx: 92720, ky: 110940 }, style: 'mv',
@@ -6628,10 +6714,54 @@ function placeName(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt
 /* A place can keep its own hand-built code in its own file (pk.code: 'places/<id>.js', an ES module), so two places can be built
    at the same time without touching the same lines of this file. The module exports build(pk, g, W3, api) and, if it moves,
    step(dt, api). api hands it three.js and the shared helpers; see PLACE_API. It loads only when someone travels there. */
+const keyCarriers = new WeakMap();
 const PLACE_API = { THREE, addDetail, indexPavement, grassBorder,
   canopy: (r,seed)=>treeCrown(THREE,r,mulberry(seed),SUN), MVCamera:globalThis.MVCamera, std, canvasTex, labelTex, shrinkCanvas, bakeByMat, mergeGeometries, mulberry, clamp, lerp, TAU, segD: (...a) => segD(...a), roadW: r => roadW(r), packGround: (pk, x, y) => packGround(pk, x, y), placeTexture: k => placeTexture(k), packMask: (pk, x, y) => packMask(pk, x, y), packE: (pk, x, y) => packE(pk, x, y), packBld: (pk, x, y) => packBld(pk, x, y), addPackSolid: (...a) => addPackSolid(...a), addPackOBB: (...a) => addPackOBB(...a), addPackDynSolid: (...a) => addPackDynSolid(...a), resolveCircleVsSolid: (...a) => resolveCircleVsSolid(...a), syncNoAOLayers: r => syncNoAOLayers(r), inPoly: (p, x, y) => inPoly(p, x, y), addSeat: (...a) => addSeat(...a), makeCarModel: (...a) => makeCarModel(...a), get MAXANI(){ return MAXANI; }, get MQ(){ return MQ; }, get MQ_STAIR(){ return MQ_STAIR; }, get MQ_DESK(){ return MQ_DESK; }, mqXY: (...a) => mqXY(...a), mqAB: (...a) => mqAB(...a), mqIn: (...a) => mqIn(...a), mqTowerH: (...a) => mqTowerH(...a), mqDeskHole: (...a) => mqDeskHole(...a), mqTG: (...a) => mqTG(...a), mqTY: (...a) => mqTY(...a), mqTRect: (...a) => mqTRect(...a), mqTBlk: (...a) => mqTBlk(...a), mqTSign: (...a) => mqTSign(...a), mqLoungeT: (...a) => mqLoungeT(...a), mqLoungeB: (...a) => mqLoungeB(...a), get SOMA_PEOPLE(){ return SOMA_PEOPLE; }, get YBG_TERR(){ return YBG_TERR; }, ybgZT: (...a) => ybgZT(...a), pitStair: (...a) => pitStair(...a), get MV_HOME(){ return MV_HOME; }, get GTRAM(){ return GTRAM; }, get GETTY_KINETIC(){ return GETTY_KINETIC; }, gtramStep: dt => gtramStep(dt), get MATTER(){ return MATTER; }, mtAt: (...a) => mtAt(...a), mtDofT: (...a) => mtDofT(...a), mtClear: (...a) => mtClear(...a), placeSled: (...a) => placeSled(...a), matterStep: dt => matterStep(dt), banner, sfx,
   // A front-door visit is specific to this swimmer in this tab.
   homePlayer:()=>save,
+  registerParkedBike,
+  bikeLocation(point,aisle,ang,h){
+    return {x:point.x/U,y:point.z/U,h,ang,mount:{x:aisle.x/U,y:aisle.z/U,h,ang}};
+  },
+  onGarageFloor(o,r){
+    const [d,w]=roomDW(r,...placeLocal(r.pk.place,o.x*U,o.y*U));
+    return !r.homeGroup.parent?.entry?.locked && d>.36 && w>4 && o.gh<r.floor+1;
+  },
+  // An inventory item is never a credential. Never save, gift or trade
+  // a private visit key, even when the player carries their prop keys.
+  hasKeys:()=>keyCarriers.get(ocean)===save,
+  takeKeys(){
+    if(!ocean || keyCarriers.get(ocean)===save)return false;
+    keyCarriers.set(ocean,save);
+    sfx(1430,.15,'sine',.035);sfx(2090,.18,'sine',.03,.06);
+    banner('🔑 Keys in your backpack','Use the wall hook to hang them back up.');
+    return true;
+  },
+  returnKeys(){
+    if(keyCarriers.get(ocean)!==save)return false;
+    keyCarriers.delete(ocean);
+    sfx(1310,.15,'sine',.035);
+    banner('🔑 Keys hung up','');
+    return true;
+  },
+  releaseBikeSlot(slot){
+    if(bikeSlots.get(slot.id)!==slot)return;
+    // Do not pull an outdoor bike back inside when the visit ends.
+    // Keep only its public riding state, releasing every room reference.
+    const parked=slot.loan;
+    if(parked?.mesh?.visible && !anyRoomAt(parked.x,parked.y,true)){
+      const {id,name,color,noBasket,loan}=slot;
+      bikeSlots.set(id,{id,name,color,noBasket,loan});
+      return;
+    }
+    if(ocean?.bike?.slot===slot.id)returnBike(ocean);
+    clearBikeLoan(slot);bikeSlots.delete(slot.id);
+  },
+  sitAt(point,f){
+    if(!ocean || ocean.bike || ocean.workout || heldItem)return;
+    ocean.tapGoal=null;
+    sitOn(ocean,{st:{f},px:point.x,pz:point.z,sy:point.y});
+  },
   pauseForDoor(){
     const before=paused;
     paused=true;
@@ -6680,14 +6810,14 @@ const PLACE_API = { THREE, addDetail, indexPavement, grassBorder,
   },
   get player(){ const o = ocean; if (!o) return null; const wx = o.x*U, wz = o.y*U, P = placeAtX(wx), loc = P ? placeLocal(P, wx, wz) : null; return { placeId: P?.id || null, x: loc ? loc[0] : null, y: loc ? loc[1] : null, h: o.gh ?? 0, wx, wz, ang: o.ang ?? 0, paused, mode }; },
   setGuide(P, x, y, name){ mapGuide = P && x != null && y != null ? { x: (P.X + x)/U, y: (P.Z - y)/U, name: name || '' } : null; },
-  teleportLocal(P, x, y, ang){ const o = ocean; if (!o || !P) return; o.x = (P.X + x)/U; o.y = (P.Z - y)/U; o.vx = o.vy = 0; walkRef = 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; if (ang != null){ o.ang = camHead = ang; camInit = false; } },
+  teleportLocal(P, x, y, ang){ const o = ocean; if (!o || !P) return; if(o.bike)returnBike(o); o.x = (P.X + x)/U; o.y = (P.Z - y)/U; o.vx = o.vy = 0; walkRef = 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; if (ang != null){ o.ang = camHead = ang; camInit = false; } },
   loadAndTeleport(P, packId, x, y, ang){ const pk = P?.packs?.find(p => p.id === packId); if (!pk) return Promise.resolve(false); return (pk.data ? Promise.resolve(pk) : loadPack(pk)).then(() => { PLACE_API.teleportLocal(P, x, y, ang); return true; }); },
   setSkyHour(h){ SKYCLOCK.hourOverride = h == null ? null : +h; SKYCLOCK.next = 0; skyClock(0); },
   setCamPitch(p){ if (p != null) camPitch = clamp(+p, -.55, .85); },
   shake(a){ camShake = Math.max(camShake || 0, +a || 0); },
   getMoveInput(){ return moveInput(); },
   getHandbrake(){ return diveHeld(); },
-  setCustomDrive(st){ const o = ocean; if (!o) return; o.customDrive = st || null; if (st){ o.tapGoal = null; o.vx = o.vy = 0; camFollowOK = true; camInit = false; camZoom = 1; camPitch = .08; camHoldT = 0; } },
+  setCustomDrive(st){ const o = ocean; if (!o) return; o.customDrive = st || null; if (st){ if(o.bike)returnBike(o); o.tapGoal = null; o.vx = o.vy = 0; camFollowOK = true; camInit = false; camZoom = 1; camPitch = .08; camHoldT = 0; } },
   syncCustomDrive(P, x, y, ang, h, speed){ const o = ocean; if (!o || !P) return; o.x = (P.X + x)/U; o.y = (P.Z - y)/U; o.ang = ang; o.gh = h; o.onLand = true; o.walking = false; o.mph = Math.abs(speed || 0)*2.23694; if (o.customDrive) o.customDrive.speed = Math.abs(speed || 0); },
   _camOverride: null,
   setCameraOverride(pos, look){ PLACE_API._camOverride = pos && look ? { pos, look } : null; },
@@ -7665,7 +7795,23 @@ function prepMvHome(pk){
   for(let i=rowMin/W;i<rowMax/W;i++){
     const w=u=>W*i+(i%2 ? W-u : u);
     const edge=(d,u,e,v)=>EarthMotion.wall(pk,...roomXY(r,d,w(u)),...roomXY(r,e,w(v)),floor-.25,floor+2.45);
-    edge(.1,4,.1,10);edge(.1,4,1.6,4);
+    if(i===0){
+      edge(.1,4,.1,4.58); edge(.1,9.42,.1,10);
+      const barrier=(d,u,half,active)=>{
+        const [cx,cy]=roomXY(r,d,u);
+        addPackDynSolid(pk,{kind:'obb',cx,cy,ry:Math.atan2(ny,nx),lx0:-.035,lx1:.035,
+          lz0:-half,lz1:half,z0:floor-.25,z1:floor+2.13,get active(){return active();}});
+      };
+      barrier(.153,7,2.44,()=>!r.homeGroup?.entry?.garage?.passable);
+      barrier(1.65,2.1572,.4572,()=>!r.homeGroup?.entry?.frontPassable);
+      // Only the open leaf projects into the foyer. Keep its old swing
+      // path clear as soon as the door swings back into its frame.
+      const [cx,cy]=roomXY(r,1.8,2.5844);
+      addPackDynSolid(pk,{kind:'obb',cx,cy,ry:Math.atan2(ny,nx)-69*Math.PI/180,
+        lx0:0,lx1:.9144,lz0:-.03,lz1:.03,z0:floor,z1:floor+2.03,
+        get active(){return !!r.homeGroup?.entry?.frontPassable;}});
+    }else edge(.1,4,.1,10);
+    edge(.1,4,1.6,4);
     edge(1.6,0,1.6,i===0?1.7:4);
     if(i===0)edge(1.6,1.7+36*.0254,1.6,4);
   }
@@ -7674,11 +7820,12 @@ function prepMvHome(pk){
 // The HUD, G key and a direct tap resolve against the same reachable objects.
 function homeAction(o,ray){
   const room=MV_HOME.room;
-  if (!room?.actions || !o?.onLand || o.car || o.workout || o.vehicle || o.bike || o.skating ||
+  if (!room?.actions || !o?.onLand || o.car || o.workout || o.vehicle || o.skating ||
       o.sleeping || o.sitting!=null || placeAtX(o.x*U)!==room.pk.place) return null;
   const [d,w]=roomDW(room,...placeLocal(room.pk.place,o.x*U,o.y*U));
   const level=o.gh>room.floor+1.9 ? 2 : 1;
   const active=room.actions.select(d,w,level,camHead,ray);
+  if(o.bike && active?.id!=='garage-opener')return null;
   return active ? {label:active.label(),go:active.go,home:active} : null;
 }
 // Keep the view steady when a nearby object is directly behind the local
@@ -9783,7 +9930,7 @@ const euroItem = (...args) => ({ ...M(...args), ccy: 'EUR' });
 const listedItem = (...args) => ({ ...M(...args), listed: true });
 const WATER_CUP = M('💧', 'Cup of water', 0, 'drink', { water: true, say: 'Free: just ask' });
 const COLORS = [['Red', '#e53935'], ['Yellow', '#fdd835'], ['Green', '#43a047'], ['Blue', '#1e88e5'], ['Purple', '#8e24aa'], ['Pink', '#f06292'], ['Black', '#222222'], ['White', '#f4f4f0']];
-const SPRING_COL = '#00e5ff', springShoes = () => save.wear?.shoes === SPRING_COL;   // (spring shoes: bright cyan soles; wear other shoes and they're off)
+const SPRING_COL = '#00e5ff', springShoes = () => !barefoot(ocean) && save.wear?.shoes === SPRING_COL;   // (spring shoes: bright cyan soles; wear other shoes and they're off)
 const CAPS = COLORS.slice(0, 7).map(([c, h]) => M('🧢', `${c} cap`, 30, 'wear', { slot: 'hat', col: h }));
 // https://www.oakley.com/en-us/product/ (888392335937, 888392279675, 888392102485, 888392404824)
 // https://www.ray-ban.com/usa/sunglasses/ (RB2140 805289126577, RB3025 805289602057)
@@ -11532,6 +11679,17 @@ function enterZoo(stop = 0, startSign = null){
     peers: new THREE.Group(),
     stick, speed:1, mph:0,
     get running(){ return diveHeld(); },
+    get shoeAction(){
+      if(!state.seated || m.userData.kind!=='swimmer') return '';
+      return ocean.shoesOff ? 'Shoes on' : 'Shoes off';
+    },
+    changeShoes(){
+      if(!state.shoeAction || state.menuOpen || modal.classList.contains('trailGuide')) return false;
+      initAudio();
+      const off=toggleShoes(ocean);
+      sfx(off ? 310 : 470,.08,'triangle',.04);
+      return true;
+    },
     get runForward(){ return diveBtnHeld; },
     jumpKey(){
       if (state.menuOpen || modal.classList.contains('trailGuide')) return;
@@ -11634,7 +11792,7 @@ function enterZoo(stop = 0, startSign = null){
   loading.onclick = () => state.leave();
   modal.oncancel = e => { e.preventDefault(); if (!$('phonePanel').hidden) closePhone(); else if (!$('boothPanel').hidden) state.resume(); else state.leave(); };
   hud.earthskip = state;
-  hud.src = './wild-walk/index.html?game=25';
+  hud.src = './wild-walk/index.html?game=26';
   modal.append(hud, loading);
   document.body.appendChild(modal);
   cv.style.zIndex = '2147483646';
@@ -11737,6 +11895,7 @@ async function zapTo(b){
       loadSmAssets();
     }
     if (zooVisit){ document.body.append(z); await zooVisit.leave(true); }
+    if(o.bike)returnBike(o);
     const [x, y] = landXY(b.s, b.t); o.customDrive = null; PLACE_API._camOverride = null; SKYCLOCK.hourOverride = null; SKYCLOCK.next = 0; o.x = x; o.y = y; o.vx = o.vy = 0; o.tapGoal = null; if (b.sea){ o.onLand = false; o.depth = .3; } else { walkRef = b.lvl && MQ.L ? MQ.L[b.lvl] + .3 : b.gz ?? 1e9; o.gh = groundAt(x, y); walkRef = o.gh + .3; o.onLand = true; } mapGuide = null; if (b.ang != null){ o.ang = camHead = b.ang; camInit = false; }
     o.spawnedAt = performance.now(); o.spawnedMoved = false; if (o.onLand) clearSpawnSpot(o);
     if (footCamera()) centerView();
@@ -11781,7 +11940,6 @@ const SMP_BLOCKS = [   // [s0, s1, t0, t1, height (-1: up to level 3's floor), l
   [690, 765.5, -194.5, -127, 18.6, 'ps7'], [540.5, 620, -145, -130, -1, 'shops', { t1: 'BRILLIANT EARTH' }], [564, 627.5, -118, -100, -1, 'shops', { t0: 'TUMI', s1: 'SOLSTICE' }],
   [672.5, 690, -128, -103, -1, 'shops', { t1: 'ALLSAINTS', s0: 'PURPLE' }], [690, 765.5, -127, -103, -1, 'shops', { t1: 'JOHNNY WAS' }], [540.5, 630, -100, -12, 18, 'ps8'], [630, 640, -95, -12, 18, 'ps8'],
   [660, 686, -94, -12, 16, 'shops', { s0: 'HUGO BOSS', t1: 'SANTA MONICA PLACE' }], [686, 765.5, -91, -12, 24, 'bloomies', { t0: 'CLUB STUDIO' }] ];
-let SHOES_OFF = false;   // (in the Cayton's baby area: shoes off)
 /* The Cayton Children's Museum (research: tools/research/cayton.json; the layout from OFFICEUNTITLED's overall plan and exploded axon,
    2019): level 3 of Santa Monica Place, on the long box between the oval and 4th Street, about 21,000 sq ft. Through the glass doors that
    face the escalators: the lobby (admissions, stroller parking, the Blades of Grass donor posts), then the check-in past the plywood
@@ -12097,9 +12255,9 @@ function caytonStep(o, dt){ const C = CAYTON; if (!C.floor) return; if (C.rotor)
   for (const f of C.feet || []){ f.pop = Math.max(0, f.pop - dt); const k = f.pop > 0 ? 1 + (1 - f.pop/.5)*1.5 : 1; f.m.scale.setScalar(k); f.m.material.opacity = f.pop > 0 ? f.pop/.5*.75 : .75;
     if (inside && f.pop <= 0 && Math.hypot(x - f.x, y - f.y) < .65 && Math.abs((o.gh ?? 0) - C.floor) < .3){ f.pop = .5; sfx(500 + Math.random()*500, .1, 'triangle', .04); C.stomps = (C.stomps || 0) + 1; setTimeout(() => { f.x = 34 + Math.random()*9.5; f.y = 7.2 + Math.random()*3.4; f.m.position.set(...(() => { const [s2, t2] = cayST(f.x, f.y), [wx, wz] = landXY(s2, t2); return [wx*U, C.floor + .035, wz*U]; })()); }, 500);
       if (C.stomps % 10 === 0){ if (cayWin('feet')) banner('⭐ New sticker: Leave Your Footprint', 'You stomped ten floor projections!'); else banner('👣 Stomp!', `${C.stomps} shapes stomped`); } } }
-  if (!inside){ if (o.shoesOff){ o.shoesOff = false; SHOES_OFF = false; updateGearLook(player, true); } C.was = false; return; }
+  if (!inside){ if (o.softPlay){ o.softPlay = false; updateGearLook(player, true); } C.was = false; return; }
   if (!C.was){ C.was = true; const it = treat; if (it && ['eat', 'lick', 'froyo', 'drink'].includes(it.act) && !it.water){ bagPut(it, true); treat = null; banner('🍎 No food in the museum', 'Water only inside: your snack is safe in your backpack'); } }
-  { const [a, b, c, d] = CAY_TOD, inTod = x > a && x < b && y > c && y < d; if (inTod !== !!o.shoesOff){ o.shoesOff = inTod; SHOES_OFF = inTod; updateGearLook(player, true); if (inTod) banner('👟 Shoes off!', 'Launch Your: the soft hills for babies and toddlers (grown-ups take shoes off too)'); } }
+  { const [a, b, c, d] = CAY_TOD, inTod = x > a && x < b && y > c && y < d; if (inTod !== !!o.softPlay){ o.softPlay = inTod; updateGearLook(player, true); if (inTod) banner('👟 Shoes off!', 'Launch Your: the soft hills for babies and toddlers (grown-ups take shoes off too)'); } }
   if (o.walking && diveHeld() && time > (C.runT || 0)){ C.runT = time + 8; coach('🚶 Walking feet in the museum, please!', 2.5); }
   if (C.jump){ const [a, b, c, d] = C.jump, inJ = x > a && x < b && y > c && y < d; if (inJ && o.jumpY > 0) C.jMax = Math.max(C.jMax || 0, o.jumpY - C.floor); if (inJ && !(o.jumpY > 0) && C.jMax > .05){ const cm = Math.round(C.jMax*100); C.jMax = 0; sfx(500, .4, 'sine', .04, 0, 400); banner(`🦘 You jumped ${cm} cm!`, 'The slow-motion camera plays it back: look how high you went!'); if (cayWin('jump')) setTimeout(() => banner('⭐ New sticker: Jump into Community', 'Boing!'), 2500); } if (!inJ) C.jMax = 0; }
   if (C.mirror){ const [a, b, c, d] = C.mirror, inM = x > a && x < b && y > c && y < d; if (inM && !C.inMirror){ banner('🪞 Infinite Reflection', 'A dark room of mirrors and tiny lights: you go on forever and ever'); if (cayWin('mirror')) setTimeout(() => banner('⭐ New sticker: Infinite Reflection', 'Forever and ever'), 2600); } C.inMirror = inM; }
@@ -14385,7 +14543,7 @@ $('midGo').onclick = () => { initAudio(); midStart(); }; $('midClose').onclick =
 // what you can do where on the pier
 const PIER_DO = [
   ['frog', 366, -77.8, 2, "🐸 Ride Inkie's Frog Hopper"], ['wavejump', 338, -66.5, 2.2, "🌊 Ride Inkie's Wave Jumper"], ['swing', 345, -77.5, 2.2, '⛵ Ride the Seaside Swing'], ['seaplanes', 382, -75.5, 2.2, '✈️ Fly the Sea Planes'], ['airlift', 376, -64.5, 2.4, "🎈 Ride Inkie's Air Lift"], ['frenzy', 388, -60.5, 2.2, '🦈 Ride Shark Frenzy'], ['dragon', 406, -61, 2.2, '🐉 Ride the Sea Dragon'], ['closed:Pacific Plunge', 443, -64, 2, '🚧 Pacific Plunge: closed for maintenance'], ['scrambler', 436, -47, 2.2, "🌀 Ride Inkie's Scrambler"], ['bumper', 356, -69, 2.4, '🚗 Bumper cars'], 
-  ['arcade', 344, -8.8, 2.6, '🕹️ Playland Arcade'], ['bikes', 288, -10, 2.4, '🚲 Rent a bike at Blazing Saddles'],
+  ['arcade', 344, -8.8, 2.6, '🕹️ Playland Arcade'],
   ['menu:PierBurger', 318.5, -9.6, 2.4, '🍔 Pier Burger'], ["menu:Marlene's Beachcomber", 327.5, -9.6, 2.2, "🏖️ Marlene's Beachcomber"], ['menu:Soda Jerks', 157, -10.5, 2.4, '🥤 Soda Jerks'], ['menu:Pier Shop', 182, -11, 2.2, '🎁 Pier Shop'],
   ['menu:Seaside on the Pier', 196, -9, 2.4, '🦐 Seaside on the Pier'], ['menu:The Albright', 228, -9, 2.4, '🦞 The Albright'], ['menu:Bubba Gump', 268, 2, 2.6, '🍤 Bubba Gump Shrimp Co.'], ['menu:Oatman Rock Shop', 304, .8, 2, '💎 Oatman Rock Shop'],
   ['menu:Pier Gear', 389.8, -10, 1.8, '🧢 Pier Gear'], ['menu:Dippin Dots', 384.5, -14.2, 1.6, "🍨 Dippin' Dots"], ['menu:Chicken Shack & eegees', 384.5, -18.2, 1.6, "🍗 Chicken Shack & eegee's"], ['menu:Wetzels Pretzels', 384.5, -22.2, 1.6, "🥨 Wetzel's Pretzels"], ['menu:Churrita Churros', 384.5, -26.2, 1.6, '🥖 Churrita Churros'], ['menu:Cosmic Funnel Cakes', 396.8, -10, 1.8, '🎡 Cosmic Funnel Cakes'], ['menu:Smashies Burger', 403.8, -10, 1.8, '🍔 Smashies Burger'], ['menu:The Coffee Bean', 410.8, -10, 1.8, '☕ The Coffee Bean'],
@@ -14399,7 +14557,6 @@ function pierDo(o){ if (!onPierNow(o)) return null; const [s, t] = landST(o.x, o
   if (k.startsWith('midway:')) return { label, go: () => openMidway(+k.slice(7)) };
   if (k.startsWith('closed:')) return { label, go: () => banner('🚧 ' + k.slice(7), 'Temporarily closed for maintenance (Pacific Park, November 2026). Try the Scrambler or the Sea Dragon!') };
   if (k === 'arcade') return { label, go: () => openArcadeMenu() };
-  if (k === 'bikes') return o.bike ? null : { label: label + ' · ≈$10', go: () => bikeOn(o, 10, 'BLAZING SADDLES') };
   return KID_RIDES[k] ? kidGate(o, k, label) : { label, go: () => startRide2(o, k) }; }
 function openArcadeMenu(){ const o = ocean; if (!o || paused) return; paused = true; $('boothQ').hidden = true; const box = $('boothList'); box.innerHTML = ''; $('boothPanel').querySelector('.kicker').textContent = '🕹️ Playland Arcade'; $('boothPanel').querySelector('h2').textContent = 'Pick a game ($5)'; $('boothPanel').querySelector('.explain').textContent = `You have ${funds()}.`;
   for (const [id, G] of Object.entries(GAMES)){ const b = document.createElement('button'); b.type = 'button'; b.className = 'btn primary'; b.innerHTML = `${htmlText(G.name)}<small>${htmlText(G.help || '')}</small>`; b.onclick = () => { $('boothPanel').hidden = true; paused = false; openArcade(id); }; box.appendChild(b); }
@@ -14607,6 +14764,8 @@ function vendorNear(o){ if (!o?.onLand || o.workout || o.car) return null; const
 function placeAction(o){ const a = placeHere(o); if (a || !o || mode !== 'ocean' || o.workout || o.car) return a; const b = giftBuddy(); return b ? { label: `🎁 Give to ${b.name}`, go: openBag } : null; }   // (next to another player, with nothing else to do here: give them something)
 function placeHere(o){   // what you can do right where you're standing (or null)
   if (!o || mode !== 'ocean' || !o.onLand || o.car) return null;
+  if(o.bike && !o.bike.scooter)return homeAction(o);
+  const pickup=bikeAction(o); if(pickup)return pickup;
   if (o.workout?.k === 'sit') return { label: '🧍 Stand up', go: stopWorkout }; if (o.workout?.k === 'slide' || o.workout?.k === 'mbar') return null; if (o.workout?.k === 'spin') return { label: '🛑 Get off the spinner', go: stopWorkout }; if (o.workout?.k === 'swing') return { label: '🛑 Step off swing', go: stopWorkout }; if (o.workout?.k === 'hbar' || o.workout?.k === 'rings') return { label: '⬇️ Drop down', go: physLaunch };
   { const b = !o.workout && boothAt(o); if (b) return { label: '🌀 Use the teleport', go: () => openBooth(b) }; }
   if (!o.workout && atMyDoor(o) && [treat, ...(save.bag || [])].some(homeOK)) return { label: '🏠 Put things out by your door', go: openBag };
@@ -14629,7 +14788,6 @@ function placeHere(o){   // what you can do right where you're standing (or null
   if (BERG.signAt && !o.workout){ const [s, t] = landST(o.x, o.y); if (Math.hypot(s - BERG.signAt[0], t - BERG.signAt[1]) < 40) return { label: '🖼️ Look around the galleries', go: () => { const k = (bergArt = (bergArt + 1) % SMAM_ART.length), A = SMAM_ART[k]; sfx(660, .08, 'triangle', .04); banner(`🖼️ ${A.title}`, `${A.kind}. ${A.about} (Bergamot's galleries change their shows all the time; this one is made up for the game)`); } }; }
   if (!o.workout){ const F = townFront(o); if (F) return F.cat ? { label: `🛍️ ${F.name}`, go: () => openPlaceMenu(F.name, F.cat) } : { label: `${F.kind === 'bank' ? '🏦' : '🏨'} ${F.name}`, go: () => banner(F.name, F.kind === 'bank' ? 'Check your balance in the Wallet app.' : 'A hotel. Guests only!') }; }
   if (!o.workout && !o.bike && !o.car){ const sc = scooterAt(o); if (sc) return { label: `🛴 Unlock ${sc.brand} · ≈$1`, go: () => scooterOn(o, sc) }; }
-  if (!o.workout && !o.bike && rackAt(o)){ const r = rackAt(o); return { label: `🚲 Rent a bike · ≈${cash(r.cost || 0)}`, go: () => bikeOn(o, r.cost || 0, r.shop) }; }
   { const pd = !o.workout && pierDo(o); if (pd) return pd; }
   { const S = !o.workout && smpAct(o); if (S) return S; }   // (Santa Monica Place: the elevators, Sbarro's counter...)
   { const A = !o.workout && aquaAct(o); if (A) return A; }
@@ -14764,14 +14922,124 @@ function poseWork(m, px, gy, pz, human){ const w = ocean.workout, u = m.userData
 // bikes: rent one at a bike rack (the beach bike path by the pier, Palisades Park at Colorado and at Montana), ride anywhere outside, get off anywhere
 let bikeObj = null;
 const BIKE_RACKS = (() => { const L = [], beach = CITY.roads.filter(r => r.name === 'Santa Monica Beach Path'), near = (s0, t0) => { let best = null, bd = 1e9; for (const r of beach) for (const [s, t] of r.p){ const d = Math.hypot(s - s0, t - t0); if (d < bd){ bd = d; best = [s, t]; } } return best; };
-  const b = near(110, -110); if (b) L.push({ name: "Perry's Café & Beach Rentals (on the beach path by the pier)", s: b[0] + 4, t: b[1], shop: "PERRY'S BEACH RENTALS", cost: 10 }); L.push({ name: 'Bike share at Colorado', s: parkCurb(-64) - 3.5, t: -64, shop: 'BIKE SHARE', cost: 5 }, { name: 'Bike share at Montana', s: parkCurb(XST.montana - 12) - 3.5, t: XST.montana - 12, shop: 'BIKE SHARE', cost: 5 }); return L; })()   // (Perry's is real: bike rentals along the beach path, about $10 an hour. Blazing Saddles rents them on the pier. The bike share docks are game stand-ins);
-const rackAt = o => { const [s, t] = landST(o.x, o.y); return BIKE_RACKS.find(r => Math.abs(s - r.s) < 3 && Math.abs(t - r.t) < 4.5); };
-function bikeOn(o, cost = 0, shop = ''){ if (cost && (save.coins || 0) < cost){ sfx(200, .2, 'square', .04); return banner(`You need ${cash(cost)} to rent a bike`, 'Bikes rent by the hour, like the real ones'); } if (cost){ adjustWallet(-cost); persist(); coach(`🚲 Rented at ${shop ? shop[0] + shop.slice(1).toLowerCase() : 'the rental'}: -${cash(cost)} (and a helmet!)`, 2.4); }
-  o.bike = { ph: 0, wh: 0, color: [0x1e88e5, 0xe53935, 0x43a047, 0xfdd835][(Math.random()*4)|0] }; if (typeof trackEvt === 'function') trackEvt('act_bike'); if (bikeObj) bikeObj.userData.paint(o.bike.color); [523, 784].forEach((f, i) => sfx(f, .08, 'triangle', .04, i*.08)); sfx(2400, .05, 'square', .02, .25); sfx(2400, .05, 'square', .02, .35);
-  banner('🚲 Ride on!', 'Hold Run to go faster. The beach bike path goes all the way up the coast. Tap Get off to stop'); }
-function bikeOff(o, msg){ const sc = o.bike?.scooter; o.bike = null; o.vx = o.vy = 0; if (bikeObj) bikeObj.visible = false; if (scooterObj) scooterObj.visible = false;
+  const b = near(110, -110);
+  if (b) L.push({ id:'perry', name:"Perry's Beach Rentals", s:b[0] + 4, t:b[1], shop:"PERRY'S BEACH RENTALS", cost:10 });
+  // The bike-share stations are game stand-ins. Keep the pier location in
+  // deck coordinates (A=284.3, off=-10.6) to match the Blazing Saddles canopy.
+  L.push({ id:'colorado', name:'Bike share at Colorado', s:parkCurb(-64) - 3.5, t:-64, shop:'BIKE SHARE', cost:5 },
+    { id:'montana', name:'Bike share at Montana', s:parkCurb(XST.montana - 12) - 3.5, t:XST.montana - 12, shop:'BIKE SHARE', cost:5 },
+    { id:'pier', name:'Blazing Saddles on the pier', s:390 - 284.3, t:10.6, shop:'BLAZING SADDLES', cost:10, pier:true });
+  return L;
+})();
+// One physical source per bicycle. Rebuilding a place can replace its
+// display without respawning a bicycle that's being ridden or parked.
+const bikeSlots = new Map();
+function registerParkedBike(slot){
+  const old=bikeSlots.get(slot.id);
+  slot.mesh.userData.noBatch=true;
+  slot.mesh.traverse?.(m=>{m.userData.noBatch=true;});
+  slot.loan=old?.loan || (ocean?.bike?.slot===slot.id ? {} : null);
+  slot.mesh.visible=!slot.loan;
+  bikeSlots.set(slot.id,slot);
+  return slot;
+}
+function clearBikeLoan(slot){
+  if(!slot?.loan) return;
+  const {mesh}=slot.loan;
+  if(mesh){
+    mesh.removeFromParent();
+    mesh.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose();}});
+  }
+  slot.loan=null;
+  if(slot.mesh)slot.mesh.visible=true;
+  else bikeSlots.delete(slot.id);
+}
+function returnBike(o){
+  clearBikeLoan(bikeSlots.get(o?.bike?.slot));
+  if(o) o.bike=null;
+  if(bikeObj) bikeObj.visible=false;
+  if(scooterObj) scooterObj.visible=false;
+}
+function bikeAction(o,ray){
+  if(!o?.onLand || o.bike || o.workout || o.car || o.customDrive || o.skating || o.vehicle ||
+     o.landJump || o.sleeping || o.sitting!=null || heldItem || !Number.isFinite(o.gh))return null;
+  let best=null,score=Infinity;
+  for(const slot of bikeSlots.values()){
+    const b=slot.loan || slot;
+    if(!b.mesh?.visible || Math.abs(o.x-b.x)*U>2.05 || Math.abs(o.gh-b.h)>1) continue;
+    const dx=(b.x-o.x)*U,dz=(b.y-o.y)*U,gap=Math.hypot(dx,dz);
+    if(gap>2.05 || (b.reachable && !b.reachable(o)))continue;
+    const point=b.point || new THREE.Vector3(b.x*U,b.h+.75,b.y*U);
+    const facing=(dx*Math.cos(camHead)+dz*Math.sin(camHead))/Math.max(.001,gap);
+    if(!ray && gap>.8 && facing<(b.reachable ? .32 : -.25))continue;
+    const cost=ray ? ray.distanceSqToPoint(point) : gap-.67*facing;
+    if(cost>=score || (ray && cost>.48*.48))continue;
+    score=cost;
+    const fee=slot.loan ? 0 : slot.cost;
+    const label=fee ? '🚲 Rent a bike · ≈'+cash(fee) : '🚲 Ride '+(slot.name || 'bike');
+    const go=()=>{
+      if(o.bike || !b.mesh.visible || bikeSlots.get(slot.id)!==slot || (b.reachable && !b.reachable(o)))return;
+      if(!bikeOn(o,fee,slot.shop,slot))return;
+      if(slot.mesh)slot.mesh.visible=false;
+      if(slot.loan)slot.loan.mesh.visible=false;
+      else slot.loan={};
+      const p=b.mount || b;
+      o.x=p.x;o.y=p.y;o.gh=p.h;walkRef=p.h+.3;
+      o.ang=camHead=p.ang;o.vx=o.vy=0;o.turnTarget=o.tapGoal=null;
+      camInit=false;camPitch=.14;footPitch=0;
+    };
+    best={label,go,bicycle:true,home:{point,id:slot.id}};
+  }
+  return best;
+}
+function bikeRoomAllowed(o,r){
+  if(!r)return !inHomeBuilding(o);
+  const entry=r.homeGroup?.entry;
+  if(!entry?.garage || o.bike?.scooter || o.gh>r.floor+1.9)return false;
+  const [d,w]=roomDW(r,...placeLocal(r.pk.place,o.x*U,o.y*U));
+  return entry.garage.canRide(d,w);
+}
+function parkBike(o,bike){
+  const slot=bikeSlots.get(bike.slot);
+  if(!slot?.loan)return;
+  // Returning to the original dock ends a rental. A bicycle left on
+  // the route stays there and can be picked up again without paying.
+  if(slot.mesh && Math.hypot(o.x-slot.x,o.y-slot.y)*U<1.05 && Math.abs(o.gh-slot.h)<1)
+    clearBikeLoan(slot);
+  else parkOnGround(o,bike,slot);
+  // Step off on the clear side, checking footing and both walls and props.
+  const ref=walkRef;
+  walkRef=o.gh+.3;
+  try {
+    for(const side of [1,-1]){
+      const x=o.x-side*Math.sin(o.ang)*.61*METERS,y=o.y+side*Math.cos(o.ang)*.61*METERS;
+      const p={x:o.x,y:o.y,vx:(x-o.x)*5,vy:(y-o.y)*5,gh:o.gh,onLand:true};
+      moveOnLand(p,.2);
+      shopGlass(p,o.x,o.y);pierRail(p,o.x,o.y);
+      if(Math.hypot(p.x-x,p.y-y)*U>.08 || Math.abs(groundAt(p.x,p.y)-o.gh)>.15)continue;
+      o.x=p.x;o.y=p.y;break;
+    }
+  } finally {walkRef=ref;}
+}
+function parkOnGround(o,bike,slot){
+  const b=slot.loan;
+  if(!b.mesh){
+    b.mesh=makeBikeMesh(bike.color,bike.noBasket);
+    b.mesh.traverse(m=>{m.userData.noBatch=true;});
+    oceanScene.add(b.mesh);
+  }
+  const h=visibleFloor(o.x*U,o.y*U,o.gh);
+  Object.assign(b,{x:o.x,y:o.y,h,ang:o.ang});
+  b.mesh.position.set(o.x*U,h,o.y*U);
+  b.mesh.rotation.set(.10,-o.ang,0,'YXZ');
+  b.mesh.visible=true;
+}
+function bikeOn(o, cost = 0, shop = '', slot){ if (cost && (save.coins || 0) < cost){ sfx(200, .2, 'square', .04); banner(`You need ${cash(cost)} to rent a bike`, ''); return false; } if (cost){ adjustWallet(-cost); persist(); coach(`🚲 Rented at ${shop ? shop[0] + shop.slice(1).toLowerCase() : 'the rental'}: -${cash(cost)} (and a helmet!)`, 2.4); }
+  o.bike = { ph: 0, wh: 0, slot:slot?.id, noBasket:!!slot?.noBasket, color: slot?.color ?? [0x1e88e5, 0xe53935, 0x43a047, 0xfdd835][(Math.random()*4)|0] }; if (typeof trackEvt === 'function') trackEvt('act_bike'); if (bikeObj) bikeObj.userData.paint(o.bike.color,o.bike.noBasket); [523, 784].forEach((f, i) => sfx(f, .08, 'triangle', .04, i*.08)); sfx(2400, .05, 'square', .02, .25); sfx(2400, .05, 'square', .02, .35);
+  banner('🚲 Ride on!', 'Steer with the stick or A / D. Hold Run to go faster. Tap Get off to park.'); return true; }
+function bikeOff(o, msg){ const sc = o.bike?.scooter; if(o.bike && !sc)parkBike(o,o.bike); o.tapGoal=null; o.bike = null; o.vx = o.vy = 0; if (bikeObj) bikeObj.visible = false; if (scooterObj) scooterObj.visible = false;
   if (sc){ const [s2, t2] = landST(o.x, o.y); parkScooter(s2 + Math.sin(o.ang)*.6, t2 - Math.cos(o.ang)*.6, sc, o.ang); sfx(1200, .05, 'square', .02); return banner(msg || `🛴 You parked the ${sc}`, msg ? '' : 'Dockless: it stays right here for the next rider'); }
-  banner(msg || '🚲 You parked the bike', msg ? '' : 'Grab another at any bike rack'); }
+  banner(msg || '🚲 You parked the bike', msg ? '' : 'Walk up to the bike to ride again'); }
 /* Scooters (Santa Monica's shared e-scooters, parked dockless on the sidewalks): walk up to one, unlock it ($1), ride standing on
    the deck with your hands on the bars at up to about 15 mph, and step off anywhere: it stays parked there for the next rider. Lime green,
    Bird black and Veo teal. (Which companies run Santa Monica's program right now, and exactly where scooters sit, are a guess.) */
@@ -14795,21 +15063,203 @@ function scooterOn(o, sc){ if (!payFare(1, `🛴 Unlock ${sc.brand}`)) return;
   SCOOTERS.grp.remove(sc.m); SCOOTERS.list.splice(SCOOTERS.list.indexOf(sc), 1); o.bike = { ph: 0, wh: 0, scooter: sc.brand }; if (scooterObj){ scooterObj.parent?.remove(scooterObj); scooterObj = null; }
   sfx(1568, .06, 'square', .03); sfx(2093, .08, 'square', .03, .08); banner(`🛴 ${sc.brand} unlocked!`, 'Stand on the deck and go. Hold Run for full speed (about 15 mph). Tap Get off to park it anywhere'); }
 function drawScooter(o, px, gy, pz){ if (!scooterObj){ scooterObj = scooterMesh(o.bike.scooter); oceanScene.add(scooterObj); } if (scooterObj.parent !== oceanScene) oceanScene.add(scooterObj); scooterObj.visible = true; scooterObj.position.set(px, gy, pz); scooterObj.rotation.set(0, -o.ang, 0); if (bikeObj) bikeObj.visible = false; }
-function makeBikeMesh(color){ const bikeObj = new THREE.Group(), fm = std(color, .4, .3), dk = std(0x222222, .6), mtl = std(0xb0b0b0, .3, .8), wheels = [];
-    for (const x of [-.52, .52]){ const w = new THREE.Group(); w.position.set(x, .34, 0); const tire = new THREE.Mesh(new THREE.TorusGeometry(.31, .035, 8, 24), dk); w.add(tire); for (let k = 0; k < 6; k++){ const sp = new THREE.Mesh(new THREE.BoxGeometry(.6, .01, .01), mtl); sp.rotation.z = k/6*Math.PI; w.add(sp); } bikeObj.add(w); wheels.push(w); }
-    const tube = (a, b, m = fm, r = .022) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), t = new THREE.Mesh(new THREE.CylinderGeometry(r, r, A.distanceTo(B), 6), m); t.position.copy(A).add(B).multiplyScalar(.5); t.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.sub(A).normalize()); bikeObj.add(t); };
-    tube([-.52, .34, 0], [-.05, .36, 0]); tube([-.05, .36, 0], [.42, .82, 0]); tube([-.52, .34, 0], [-.2, .78, 0]); tube([-.2, .78, 0], [.42, .8, 0]); tube([-.05, .36, 0], [-.2, .82, 0]); tube([.52, .34, 0], [.42, .82, 0], mtl);
-    tube([.42, .82, 0], [.4, 1.02, 0], mtl); tube([.4, 1.02, -.24], [.4, 1.02, .24], dk, .02); const seat = new THREE.Mesh(new THREE.BoxGeometry(.24, .05, .12), dk); seat.position.set(-.22, .88, 0); bikeObj.add(seat);
-    const basket = new THREE.Mesh(new THREE.BoxGeometry(.22, .16, .3), std(0x8d6e63, .9)); basket.position.set(.58, .92, 0); bikeObj.add(basket);
-    bikeObj.userData = { wheels, paint: c => fm.color.setHex(c) }; return bikeObj; }
-function drawBike(o, px, gy, pz){ if (!bikeObj){ bikeObj = makeBikeMesh(o.bike.color); oceanScene.add(bikeObj); }
-  if (scooterObj) scooterObj.visible = false; if (bikeObj.parent !== oceanScene) oceanScene.add(bikeObj); bikeObj.visible = true; bikeObj.position.set(px, gy, pz); bikeObj.rotation.set(0, -o.ang, 0); for (const w of bikeObj.userData.wheels) w.rotation.z = -o.bike.wh; }
-function buildBikeRacks(g, P3){ for (const r of BIKE_RACKS){ const gh = landH(r.s, r.t), grp = new THREE.Group(); grp.position.set(...P3(r.s, r.t, gh)); { const [x1, y1] = landXY(r.s, r.t + 1), [x0, y0] = landXY(r.s, r.t); grp.rotation.y = -Math.atan2(y1 - y0, x1 - x0); }
-    const base = new THREE.Mesh(new THREE.BoxGeometry(7, .08, .5), std(0x9e9e9e, .7)); base.position.y = .04; grp.add(base);
-    for (let k = 0; k < 5; k++){ const x = -2.8 + k*1.4, col = [0x1e88e5, 0xe53935, 0x43a047, 0xfdd835, 0x1e88e5][k]; const post = new THREE.Mesh(new THREE.BoxGeometry(.12, .9, .12), std(0x607d8b, .5)); post.position.set(x, .45, -.15); grp.add(post);
-      const bk = new THREE.Group(); bk.position.set(x, 0, .25); bk.rotation.y = Math.PI/2; for (const z of [-.5, .5]){ const w = new THREE.Mesh(new THREE.TorusGeometry(.31, .035, 6, 18), std(0x222222, .6)); w.position.set(z, .34, 0); bk.add(w); } const fr = new THREE.Mesh(new THREE.BoxGeometry(1, .06, .05), std(col, .4)); fr.position.set(0, .6, 0); bk.add(fr); grp.add(bk); }
-    const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .5), new THREE.MeshBasicMaterial({ map: labelTex(`🚲 ${r.shop || 'BIKES'} · ≈${formatLocal(r.cost || 0, 'USD')}`, r.shop === 'BIKE SHARE' ? '#2e7d32' : '#1565c0', '#ffffff', 768, 160, r.shop && r.shop.length > 12 ? 56 : 76), side: THREE.DoubleSide })); sg.position.set(-3.6, 1.6, 0); grp.add(sg); const sp = new THREE.Mesh(new THREE.BoxGeometry(.08, 1.6, .08), std(0x607d8b, .5)); sp.position.set(-3.6, .8, 0); grp.add(sp);
-    g.add(grp); } }
+// The same one-metre wheelbase and frame are used at the rack, on the
+// road and for visitors. Bake rigid parts separately from the moving ones.
+function makeBikeMesh(color, noBasket = false){
+  const frame = std(color,.4,.3), rubber = std(0x202329,.76), steel = std(0xbac3c7,.3,.74);
+  const parts = new THREE.Group();
+  const put = (geo,mat,x,y,z) => { const mesh = new THREE.Mesh(geo,mat); mesh.position.set(x,y,z); parts.add(mesh); return mesh; };
+  const tube = (a,b,r=.018,mat=frame) => {
+    const dir = new THREE.Vector3().subVectors(b,a);
+    const mesh = put(new THREE.CylinderGeometry(r,r,dir.length(),7),mat,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+  };
+  const rod = (x,y,z,u,v,w,r,mat) => tube(new THREE.Vector3(x,y,z),new THREE.Vector3(u,v,w),r,mat);
+  const bake = () => { const g = bakeByMat(parts); parts.clear(); return g; };
+  const box = (mat,x,y,z,w,h,d) => put(new THREE.BoxGeometry(w,h,d),mat,x,y,z);
+  const ring = (mat,r,w,z=0) => put(new THREE.TorusGeometry(r,w,8,32),mat,0,0,z);
+  // Main triangle and saddle. Split the stays to clear the rear tire.
+  rod(-.035,.33,0,.385,.75,0,.025);
+  rod(-.155,.74,0,.385,.824,0,.019);
+  rod(-.035,.33,0,-.171,.79,0,.021);
+  rod(-.17,.78,0,-.19,.84,0,.014,steel);
+  rod(.385,.71,0,.385,.87,0,.027);
+  for (const s of [-1,1]){
+    rod(-.52,.33,.048*s,-.035,.33,.035*s,.014);
+    rod(-.52,.33,.048*s,-.16,.745,.025*s,.012);
+  }
+  for (const s of [-1,1]) rod(-.52,.33+.031*s,.052,-.035,.33+.083*s,.052,.005,rubber);
+  put(new THREE.TorusGeometry(.031,.009,6,12),steel,-.52,.33,.052);
+  put(new THREE.SphereGeometry(1,14,8),rubber,-.185,.835,0).scale.set(.14,.032,.077);
+  const bike = bake();
+  // Rim, hub, alternating spokes and a reflector. Both wheels share geometry.
+  ring(rubber,.301,.029);
+  ring(steel,.27,.01);
+  rod(0,0,-.056,0,0,.056,.022,steel);
+  for(let i=0;i<18;i++){
+    const a=i*TAU/18;
+    rod(0,0,i%2?.031:-.031,.27*Math.cos(a),.27*Math.sin(a),0,.003,steel);
+  }
+  box(std(0xffb438),.194,0,0,.059,.022,.012);
+  const rear=bake(), front=rear.clone();
+  rear.position.set(-.52,.33,0); bike.add(rear);
+  // Fork, swept grips and basket turn together around the head tube.
+  rod(0,.855,0,0,1.013,0,.016,steel);
+  for(const s of [-1,1]){
+    rod(0,.72,.045*s,.135,.33,.045*s,.016);
+    rod(0,1.013,0,-.052,1.055,.18*s,.014,steel);
+    rod(-.052,1.055,.155*s,-.052,1.055,.285*s,.019,rubber);
+  }
+  const fork=bake(); fork.position.x=.385; bike.add(fork);
+  front.position.set(.135,.33,0); fork.add(front);
+  const wicker=std(0x95673b,.79);
+  box(wicker,.168,.812,0,.233,.014,.313);
+  for(const s of [-1,1]){
+    for(let i=0;i<4;i++){
+      box(wicker,.168,.828+i*.041,.156*s,.24,.027,.011);
+      box(wicker,.168+.114*s,.828+i*.041,0,.012,.027,.313);
+    }
+    for(const h of [-1,1]) box(wicker,.168+.114*s,.884,.156*h,.014,.16,.014);
+    rod(0,.88,.043*s,.06,.88,.043*s,.01,steel);
+  }
+  const basket=bake(); fork.add(basket);
+  ring(steel,.083,.009,.052);
+  rod(0,0,-.064,0,0,.064,.026,steel);
+  for(const s of [-1,1]) rod(0,0,s*.064,.165*s,0,s*.064,.012,steel);
+  const crank=bake(); crank.position.set(-.035,.33,0); bike.add(crank);
+  const pedals=[-1,1].map(s=>{
+    const p=new THREE.Mesh(new THREE.BoxGeometry(.102,.021,.098),rubber);
+    p.position.set(.165*s,0,.113*s); crank.add(p); return p;
+  });
+  const paint=(c,bare=false)=>{ frame.color.setHex(c); basket.visible=!bare; };
+  bike.userData={frame,paint,wheels:[rear,front],fork,crank,pedals,basket};
+  paint(color,noBasket);
+  return bike;
+}
+function drawBike(o, px, gy, pz){
+  if (!bikeObj) bikeObj = makeBikeMesh(o.bike.color,o.bike.noBasket);
+  if (scooterObj) scooterObj.visible = false;
+  if (bikeObj.parent !== oceanScene) oceanScene.add(bikeObj);
+  if (!bikeObj.visible || bikeObj.userData.rider !== o.bike){
+    bikeObj.userData.paint(o.bike.color,o.bike.noBasket);
+    bikeObj.userData.rider=o.bike;
+    bikeObj.userData.lastTime=null;
+  }
+  bikeObj.visible=true;
+  poseBike(player,bikeObj,px,gy,pz,o.ang,o.bike.ph,o.bike.wh);
+}
+const BIKE_RIDER_H = 1.235;
+function poseBike(m,bike,x,y,z,ang,ph,wh){
+  const rig=bike.userData, dx=Math.cos(ang), dz=Math.sin(ang);
+  // Work in metres and reject nearby steps belonging to another storey.
+  const prev=walkRef; walkRef=y+.3;
+  const floor=d=>visibleFloor(x+d*dx,z+d*dz,groundAt((x+d*dx)*METERS,(z+d*dz)*METERS));
+  const front=floor(.52), rear=floor(-.52);
+  walkRef=prev;
+  const slope=Math.abs(front-y)<.21 && Math.abs(rear-y)<.21 ? Math.atan2(front-rear,1.04) : 0;
+  const dt=rig.lastTime==null ? 0 : time-rig.lastTime;
+  if(dt>0 && dt<.25){
+    const turn=clamp(-angDiff(ang,rig.heading)/dt*.165,-.36,.36);
+    rig.fork.rotation.y+=(turn-rig.fork.rotation.y)*(1-Math.exp(-12*dt));
+  } else if(dt<0 || dt>=.25 || rig.lastTime==null) rig.fork.rotation.y=0;
+  rig.heading=ang; rig.lastTime=time;
+  bike.position.set(x,y,z);
+  bike.rotation.set(0,-ang,slope,'YXZ');
+  for(const w of rig.wheels) w.rotation.z=-wh;
+  rig.crank.rotation.z=-ph;
+  for(const p of rig.pedals) p.rotation.z=ph; // platform stays horizontal
+  const u=m.userData;
+  if(u.kind!=='swimmer'){
+    m.position.set(x-.18*dx,y+1.02,z-.18*dz);
+    m.rotation.set(0,-ang,slope);
+    poseWalk(m,ph,true);
+    return;
+  }
+  const lean=.32, tilt=Math.PI/2-lean;
+  const shift=(-.185+.3*Math.sin(lean))*Math.cos(slope)-BIKE_RIDER_H*Math.sin(slope);
+  m.position.set(x+shift*dx,y+BIKE_RIDER_H,z+shift*dz);
+  m.rotation.set(0,-ang,tilt+slope,'YZX');
+  poseWalk(m,0,false);
+  // Two-link IK in the bike's side plane. humanSync copies the limb
+  // directions to the shorter skinned rig, so solve with its bone lengths.
+  const real=REAL.on(), thigh=real ? .399 : .44, calf=real ? .397 : Math.hypot(.43,.05);
+  const upper=real ? .286 : .31, fore=real ? .345 : .35;
+  const bend=(x,y,a,b)=>Math.acos(clamp((x*x+y*y-a*a-b*b)/(2*a*b),-1,1));
+  const steer=rig.fork.rotation.y;
+  for(const s of [-1,1]){
+    const L=u.legs[s<0?'ll':'rl'], A=u.arms[s<0?'la':'ra'];
+    const fx=.15+.165*s*Math.cos(ph)-(real ? .094 : .035);
+    const fy=.33-.165*s*Math.sin(ph)+(real ? .113 : .052)-.95;
+    const knee=-bend(fx,fy,thigh,calf);
+    const hip=Math.atan2(fy,fx)-Math.atan2(calf*Math.sin(knee),thigh+calf*Math.cos(knee));
+    L.hp.rotation.z=hip+Math.PI-tilt;
+    L.kn.rotation.z=knee-Math.atan2(real ? .02 : .05,.43);
+    const foot=Math.PI-tilt-L.hp.rotation.z-L.kn.rotation.z;
+    for(const f of [L.ft,L.sh]) if(f) f.rotation.z=foot;
+    const shoulder=real ? .533 : .70;
+    const hx=.385-.052*Math.cos(steer)+s*.21*Math.sin(steer)+.185-shoulder*Math.sin(lean)+.02;
+    const hy=1.055-.95-shoulder*Math.cos(lean);
+    const elbow=bend(hx,hy,upper,fore);
+    A.sh.rotation.z=Math.atan2(hy,hx)-Math.atan2(fore*Math.sin(elbow),upper+fore*Math.cos(elbow))-tilt;
+    A.el.rotation.z=elbow;
+  }
+  u.footOn=null; // restore the normal foot orientation on the next non-bike pose
+}
+function buildBikeRacks(g, P3){
+  // The frame, wheels and basket are untextured. Share geometry between
+  // slots, but keep each bicycle independently removable on pickup.
+  const bike = makeBikeMesh(0x1e88e5), parked = bakeByMat(bike);
+  const paint = new Map(), frame = bike.userData.frame;
+  function park(r,k,color,x,y,h,ang){
+    const mesh = parked.clone(), id = 'rack-' + r.id + '-' + k;
+    if (!paint.has(color)){
+      const mat = frame.clone();
+      mat.color.setHex(color);
+      paint.set(color,mat);
+    }
+    for (const part of mesh.children) if (part.material === frame) part.material = paint.get(color);
+    mesh.name = id;
+    mesh.position.set(x*U,h,y*U);
+    mesh.rotation.y = -ang;
+    g.add(mesh);
+    registerParkedBike({id,mesh,x,y,h,ang,color,shop:r.shop,cost:r.cost});
+  }
+  for (const r of BIKE_RACKS){
+    if (r.pier){
+      // This row is above the beach. Face into the open pier aisle.
+      const colors = [0xe53935,0x1e88e5,0xfdd835,0x26a69a,0xff7043];
+      colors.forEach((color,k)=>{
+        const s = r.s + (2-k)*1.15;
+        park(r,k,color,...landXY(s,r.t),pierDeckH(s),-Math.PI/2);
+      });
+      continue;
+    }
+    const [x,y] = landXY(r.s,r.t), [x1,y1] = landXY(r.s,r.t+1);
+    const heading = Math.atan2(y1-y,x1-x);
+    const grp = new THREE.Group();
+    grp.position.set(...P3(r.s,r.t,landH(r.s,r.t)));
+    grp.rotation.y = -heading;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(7,.08,.5),std(0x9e9e9e,.7));
+    base.position.y = .04;
+    grp.add(base);
+    const colors = [0x1e88e5,0xe53935,0x43a047,0xfdd835,0x1e88e5];
+    colors.forEach((color,k)=>{
+      const slot = (k-2)*1.4;
+      const post = new THREE.Mesh(new THREE.BoxGeometry(.12,.9,.12),std(0x607d8b,.5));
+      post.position.set(slot,.45,-.06);
+      grp.add(post);
+      // Rear tire next to its dock, handlebars toward the path.
+      const p = grp.localToWorld(new THREE.Vector3(slot,0,.9));
+      const px = p.x/U, py = p.z/U;
+      park(r,k,color,px,py,landH(...landST(px,py)),heading + Math.PI/2);
+    });
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .5), new THREE.MeshBasicMaterial({ map: labelTex(`🚲 ${r.shop || 'BIKES'} · ≈${formatLocal(r.cost || 0, 'USD')}`, r.shop === 'BIKE SHARE' ? '#2e7d32' : '#1565c0', '#ffffff', 768, 160, r.shop && r.shop.length > 12 ? 56 : 76), side: THREE.DoubleSide })); sg.position.set(-3.6,1.6,0); grp.add(sg);
+    const sp = new THREE.Mesh(new THREE.BoxGeometry(.08,1.4,.08),std(0x607d8b,.5));
+    sp.position.set(-3.6,.65,-.06);
+    grp.add(sp);
+    g.add(grp);
+  }
+}
 let rcObj = null;
 function startRC(o){ const [s, t] = landST(o.x, o.y); if (inHomeBuilding?.(o)) return banner('Not in here!', 'Take it outside to drive it');
   o.workout = { k: 'rc', x: o.x, y: o.y, s: s + Math.cos(o.ang)*0, t, ang: o.ang, v: 0, t0: time, tapT: -9, room: roomAt(s, t) };
@@ -15593,6 +16043,15 @@ function renderBag(){ const box = $('bagItems'), o = ocean; box.innerHTML = ''; 
   const what = it => it.act === 'read' ? 'A book to read' : it.act === 'play' ? playVerb(it.n) : ACT_DO[it.act] || '';
   const bag = save.bag || [], closet = save.closet || [];
   $('bagNote').textContent = bag.length || treat ? `${bag.length} thing${bag.length === 1 ? '' : 's'} in your backpack. Everything you buy is kept here.` : 'Your backpack is empty. Everything you buy is kept here: buy something and see!';
+  if(PLACE_API.hasKeys()){
+    $('bagNote').textContent='Carrying your keys'+(bag.length?' and '+bag.length+' other items':'');
+    head('Personal items');
+    card(grid(),'<b>🔑 House keys</b><p>Hang them back up by the garage door.</p>',[]);
+  }
+  if(o.workout?.k==='sit' || o.sitting!=null){
+    head('Footwear');
+    card(grid(),'<b>👟 Shoes</b>',[[o.shoesOff?'Put shoes on':'Take shoes off',()=>{toggleShoes(o);closeBag();}]]);
+  }
   const door = atMyDoor(o), homeBtn = (it, take) => door && homeOK(it) ? [['🏠 Put it by your door', () => { take(); putAtHome(it); closeBag(); }]] : [];
   const gb = giftBuddy(), giveBtn = (it, take, back) => gb ? [[`🎁 Give to ${gb.name}`, () => { giveItem(gb, it, take, back); closeBag(); }]] : [];
   if (gb){ head(`🎁 Give ${gb.name} a gift`); const g = grid(); for (const n of [5, 10, 25, 50, 100]) card(g, `<div class="em">🎁</div><h3>${localCurrency() === 'USD' ? cash(n) : `≈${cash(n)}`}</h3><p>${localCurrency() === 'USD' ? '' : `USD ${formatLocal(n, 'USD')} · `}${(save.coins || 0) >= n ? `You have ${funds()}` : 'Not enough money'}</p>`, (save.coins || 0) >= n ? [[`🎁 Give ${cash(n)}`, () => { giveCoins(gb, n); closeBag(); }]] : []); }
@@ -15617,7 +16076,11 @@ function renderBag(){ const box = $('bagItems'), o = ocean; box.innerHTML = ''; 
     for (const it of gear){ const n = ownedLv(it.id), on = equipped(it.id), info = it.boat ? 'Swim into the water and tap Boats to get in' : it.gadget ? 'Tap its box at the bottom of the screen to hold it' : on ? 'On: it works for every animal' : 'Off for now';
       card(g, `<div class="em">${it.icon || (it.boat ? '⛵' : '⭐')}</div><h3>${htmlText(it.name)}${n > 1 ? ` · level ${n}` : ''}</h3><p>${info}</p>`, it.boat || it.gadget ? [] : [[on ? 'On ✓ (tap to take off)' : 'Off (tap to put on)', () => { save.off = on ? [...new Set([...(save.off || []), it.id])] : (save.off || []).filter(x => x !== it.id); persist(); flushCloud(); renderBag(); }, on ? 'primary' : 'secondary']], on ? 'on' : ''); } } }
 $('bagBtn').onclick = openBag; $('bagClose').onclick = closeBag;
-function useTreat(){ const o = ocean; if (o?.bike && !paused) return bikeOff(o); if (o?.workout && o.workout.k !== 'sit') return workTap(); if (o?.skating && !paused){ initAudio(); return iceSpin(o); } const it = treat; if (!o || paused) return; if (!it && o.workout?.k === 'sit'){ o.workout.seat?.order?.(); return; } if (!it){ if (inGym(o)){ initAudio(); flex(); } return; } initAudio();
+function useTreat(){ const o = ocean; if (o?.bike && !paused) return bikeOff(o);
+  if (!paused && (o?.workout?.k==='sit' || o?.sitting!=null) && !treat && !o.workout?.seat?.order){
+    initAudio();const off=toggleShoes(o);sfx(off?310:470,.08,'triangle',.04);
+    return banner(off?'Shoes off':'Shoes on','');
+  } if (o?.workout && o.workout.k !== 'sit') return workTap(); if (o?.skating && !paused){ initAudio(); return iceSpin(o); } const it = treat; if (!o || paused) return; if (!it && o.workout?.k === 'sit'){ o.workout.seat?.order?.(); return; } if (!it){ if (inGym(o)){ initAudio(); flex(); } return; } initAudio();
   const done = (t, s) => { treat = null; banner(t, s); };
   if (it.act === 'roast') return roastTap(o, it);
   if (it.act === 'drink') quench(it.water ? 14 : 10); else if (it.act === 'lick' || it.act === 'froyo') quench(2);   // (any drink helps; water most)
@@ -15695,10 +16158,10 @@ function positionHeldMug(m,o){
 const treatTex = {};
 function drawTreat(o, m){   // hold what you bought in your hand (and show the buttons)
   if (treat && mode === 'ocean' && !o.onLand && !o.car && !(o.jumpY > 0) && !o.onShip && !o.onBoat && !o.vehicle){ if (['lick', 'froyo', 'drink', 'eat', 'roast'].includes(treat.act)) banner(`Oh no! Your ${treat.act === 'lick' ? 'ice cream' : treat.n.toLowerCase()} fell in the water`, ''); else { bagPut(treat, true); banner(`🎒 Into your backpack`, `You tucked your ${treat.n.toLowerCase()} away before you swam`); } treat = null; }
-  const w = o.workout, tb = $('treatBtn'), fetching = PET.st === 'fetch_go' || PET.st === 'fetch_back', tt = paused || !o.onLand || o.car ? '' : w?.k === 'sit' && !treat ? (w.seat?.order ? '🍴 Order food' : '') : w && w.k !== 'sit' ? (w.k === 'golf' ? (w.phase === 'aim' ? '⛳ Putt! ' + '▮'.repeat(1 + Math.round(w.pow*5)) + '▯'.repeat(5 - Math.round(w.pow*5)) : '⛳ ...') : w.k === 'ride2' && ['bus', 'eline', 'bbb', 'gtram', 'matter', 'sfcruise'].includes(w.key) ? '' : SPOT[w.k][1] + (w.k === 'weights' && w.n ? ` · ${w.n}` : '')) : o.bike ? (o.bike.scooter ? '🛴 Get off' : '🚲 Get off') : o.skating ? '🌀 Spin' : treat ? treatLabel(treat,o,fetching) : inGym(o) ? '💪 Flex' : '';
+  const w = o.workout, tb = $('treatBtn'), fetching = PET.st === 'fetch_go' || PET.st === 'fetch_back', tt = paused || !o.onLand || o.car ? '' : (w?.k === 'sit' || o.sitting!=null) && !treat ? (w?.seat?.order ? '🍴 Order food' : o.shoesOff ? '👟 Put shoes on' : '👟 Take shoes off') : w && w.k !== 'sit' ? (w.k === 'golf' ? (w.phase === 'aim' ? '⛳ Putt! ' + '▮'.repeat(1 + Math.round(w.pow*5)) + '▯'.repeat(5 - Math.round(w.pow*5)) : '⛳ ...') : w.k === 'ride2' && ['bus', 'eline', 'bbb', 'gtram', 'matter', 'sfcruise'].includes(w.key) ? '' : SPOT[w.k][1] + (w.k === 'weights' && w.n ? ` · ${w.n}` : '')) : o.bike ? (o.bike.scooter ? '🛴 Get off' : '🚲 Get off') : o.skating ? '🌀 Spin' : treat ? treatLabel(treat,o,fetching) : inGym(o) ? '💪 Flex' : '';
   if (tb.hidden === !!tt) tb.hidden = !tt; if (tt && tb.firstChild.textContent !== tt) tb.firstChild.textContent = tt;
   placeNow = paused ? null : placeAction(o); if (song && ac && ac.currentTime > song.end){ song = null; if (!$('musicPanel').hidden) renderMusic(); } const bb = $('buyBtn'), bt = placeNow ? placeNow.label : '';
-  bb.parentElement.classList.toggle('homeAction',!!placeNow?.home);
+  bb.parentElement.classList.toggle('homeAction',!!placeNow?.home || !!o.bike || w?.k==='sit');
   if (bb.hidden === !!bt) bb.hidden = !bt; if (bt && bb.firstChild.textContent !== bt) bb.firstChild.textContent = bt;
   if (!treatObj){ treatObj = new THREE.Group(); const cn = new THREE.Mesh(new THREE.ConeGeometry(.05, .17, 14), std(0xd9a35b, .8)); cn.rotation.x = Math.PI; cn.position.y = -.07; treatObj.add(cn);
     const sc = [0, 1, 2].map(i => { const s = new THREE.Mesh(new THREE.SphereGeometry(.055, 16, 12), std(0xffffff, .6)); s.position.y = .03 + i*.075; treatObj.add(s); return s; });
@@ -15708,7 +16171,7 @@ function drawTreat(o, m){   // hold what you bought in your hand (and show the b
     const sp = sprite(null, .3, .3); treatObj.add(sp); treatObj.userData = { cn, sc, sp, cup, tBall }; }
   if (treatObj.parent !== oceanScene) oceanScene.add(treatObj);
   const fetchBallOut = treat?.act === 'fetch' && fetching;
-  const show = !!treat && o.onLand && !o.car && (!w || w.k === 'sit') && m.visible && !fetchBallOut; /* hide tennis ball in hand while thrown/fetched! */
+  const show = !!treat && o.onLand && !o.car && !o.bike && (!w || w.k === 'sit') && m.visible && !fetchBallOut; /* hide tennis ball in hand while thrown/fetched! */
   treatObj.visible = show; if (kiteObj){ kiteObj.visible = false; kiteObj.userData.line.visible = false; } if (ballObj) ballObj.visible = false;
   // Crisp overhand throw-arm swing right after releasing the ball (even while ball is out of hand!)
   const thr = o.throwT != null ? clamp((time - o.throwT)/.42, 0, 1) : 1;
@@ -17289,7 +17752,7 @@ function getInCar(){
   else { parked.splice(parked.indexOf(p.p), 1); p.p.model.removeFromParent(); banner(`🚗 ${spec.label}`, spec.ev ? 'Instant electric torque!' : spec.sport ? 'Hold Space to drift!' : 'Ready to cruise Santa Monica'); }
   if (!myCar || myCar.userData.type !== tp){ if (myCar) myCar.removeFromParent(); myCar = makeCarModel(p.color, tp); oceanWorld.add(myCar); }
   myCar.userData.paint.color.set(p.color); myCar.visible = true;
-  if (o.bike){ o.bike = null; if (bikeObj) bikeObj.visible = false; }
+  if (o.bike) returnBike(o);
   o.car = { x: p.x, y: p.y, h: p.h, ang: p.ang, vx: 0, vy: 0, vz: 0, gv: 0, steer: 0, yaw: 0, air: false, color: p.color, type: tp, top: spec.topSp || CAR.top, acc: spec.acc || CAR.acc, wheel: 0, brake: 0 };
   if (typeof trackEvt === 'function') trackEvt('act_drive');
   o.x = p.x; o.y = p.y; o.ang = p.ang; o.vx = o.vy = 0; o.walking = false; camInit = false; camHead = p.ang;
@@ -17738,7 +18201,7 @@ function loadSM2(){
   if (SM2_MOD) return Promise.resolve(SM2_MOD);
   if (sm2LoadP) return sm2LoadP;
   const api = { THREE, U, TAU, std, canvasTex, labelTex, mergeGeometries, mergeStatic, mulberry, clamp, lerp, inPoly, landH, landST, landXY, pierDeckH, pierSides, addSeatST, addSolid, roadAt, inclineAt, parkCurb, palm, MAXANI, CITY, XST, LAND_BOXES, SKYCLOCK, BLOCK1100, OCEAN1300, REED, PALI_SPOTS, PIERSIGN, PIER_DO, PIER_SPOTS, PP, PARK_ANIM, MIDWAY, CAROUSEL, carouselBoardTex, carouselPanelTex, carouselStep, buildPlayland, buildHippoInside, buildPelican, DSM, dsmE, dsmP, ELINE, elineAt, elineStep, WINDWARD, NBEACH, SOUTH, SHELTER, DOG_BREEDS, DOG_COLLARS, buildDogMesh, SIGN_GLYPH, MICHAELS, MARI, oceanWorld, openPlaceMenu, banner, sfx, initAudio, windOf, fenceS, AIR, AQUA, AQUA_TANKS, AVES, BAY_TOWERS, BBB, BEACHLOT, BEACON, BERG, BRIDGEWORK, CAR_MAT, CHESS, FIRE1, FISH, TARGET420, PARK500, BWAY600, OCEANVIEW, FCCS, MURAL710, MONICA_CC, PALI, OFW505, VSUITES, CADILLAC, VBSUITES, GOODSEE, CHARLY, BIGDADDY, VENV, BREEZE, MUCKHOUSE, CIRCLEBLK, MAIN_TREES, VB_POLICE, GOLD, INCLINE, LIBRARY, LOTS, MBV, OCEAN_HOTELS, OMB, OVERX, PCHL, POSTOFFICE, SOUTHP, SWINGS, TONGVA, VEH_COLORS, VEH_MIX, VPIER, VPLAY, W100, addDetail, addMonkeyBars, aquaOpenNow, bergFree, bldAt, buildCanalHouses, buildFairFront, buildFairLobby, buildFairPool, buildFairTower, buildLinnie, buildTongvaReal, canalD, carGeo, geoToGame, goldOf, incH, incSea, landColor, laneRoute, lotInit, mbvFence, onRoadway, overInit, overNear, paintOn, parked, pchHalf, pchIn, pchJoin, pchMid, pickW, rampH, roundRect, segD, shoreOf, smooth, vpierDeck, vpierInit, vpierSpan, setPacPark: v => { pacPark = v; }, pulseHearts: () => { heartsAt = time; } };
-  return sm2LoadP = import('./places/sm_stage2.js?v=2').then(m => { m.init(api); SM2_MOD = m; return m; }).catch(e => { sm2LoadP = null; console.warn('SM2 load failed', e?.stack || e); return null; });
+  return sm2LoadP = import('./places/sm_stage2.js?v=3').then(m => { m.init(api); SM2_MOD = m; return m; }).catch(e => { sm2LoadP = null; console.warn('SM2 load failed', e?.stack || e); return null; });
 }
 function ensureSantaMonica(){
   loadSouth();
@@ -19578,9 +20041,7 @@ function render3D(dt){
         if (human){ const u = m.userData, up = sp >= 0 ? Math.sin(sp*Math.PI)*.6 : 0; u.arms.la.sh.rotation.set(0, 1.3 - up, up*2); u.arms.ra.sh.rotation.set(0, -1.3 + up, up*2); u.arms.la.el.rotation.set(0, 0, 0); u.arms.ra.el.rotation.set(0, 0, 0); } }
       else if (ocean.bike?.scooter){ const u = m.userData; drawScooter(ocean, px, gy, pz); const v = Math.hypot(ocean.vx, ocean.vy)/METERS; m.position.set(px, gy + (human ? 1.2 : .12) + .14, pz); m.rotation.set(0, -ocean.ang, human ? Math.PI/2 + Math.min(.12, v*.015) : 0); poseWalk(m, 0, false);   // riding a scooter: standing on the deck, one foot ahead, hands on the bars, leaning in with speed
         if (human){ u.legs.ll.hp.rotation.z = .16; u.legs.ll.kn.rotation.z = -.12; u.legs.rl.hp.rotation.z = -.12; u.legs.rl.kn.rotation.z = -.18; for (const a of ['la', 'ra']){ u.arms[a].sh.rotation.set(a === 'la' ? -.15 : .15, 0, Math.PI + .78); u.arms[a].el.rotation.set(0, 0, -.5); } } }
-      else if (ocean.bike && human){ const bk = ocean.bike, u = m.userData; drawBike(ocean, px, gy, pz); m.position.set(px, gy + 1.13, pz); m.rotation.set(0, -ocean.ang, Math.PI/2); poseWalk(m, 0, false);   // riding a bike: pedaling, hands on the handlebars
-        for (const [l, sg] of [['ll', 1], ['rl', -1]]){ u.legs[l].hp.rotation.z = 1.05 + sg*Math.sin(bk.ph)*.42; u.legs[l].kn.rotation.z = -1.15 - sg*Math.cos(bk.ph)*.42; }
-        for (const a of ['la', 'ra']){ u.arms[a].sh.rotation.set(0, 0, Math.PI + 1.15); u.arms[a].el.rotation.set(0, 0, .2); } m.rotation.z -= .22; }
+      else if (ocean.bike) drawBike(ocean,px,gy,pz);
       else if (ocean.dancing && !ocean.walking){ m.position.set(px, gy + (human ? 1.2 : .12) + Math.abs(Math.sin(time*6.5))*.08, pz); m.rotation.set(0, -ocean.ang + Math.sin(time*2)*.6, human ? Math.PI/2 : 0); poseWalk(m, 0, false);   // dancing
         if (human){ const u = m.userData, a = Math.sin(time*6.5); u.arms.la.sh.rotation.set(0, 0, .4 + a*.5); u.arms.ra.sh.rotation.set(0, 0, -.4 + a*.5); u.legs.ll.hp.rotation.z = a*.3; u.legs.rl.hp.rotation.z = -a*.3; } }
       else if (ocean.bison){ const bb = ocean.bison; m.position.set(px, bb.position.y + (human ? 1.55 : 1.2), pz); m.rotation.set(0, -ocean.ang, human ? Math.PI/2 : 0); poseWalk(m, 0, false);   // riding the bison
@@ -20508,7 +20969,7 @@ function mpTick(dt, visitPose = null){
   if ((mpSendT -= dt) > 0) return; mpSendT = step;
   const o = ocean, m = player; if (!m) return;
   const me = { n: (leagueBadge() + mpDisplayName()).slice(0, 20),   // your league badge shows on your name tag
-    c: curChar().id, g: LOOK_GEAR.filter(id => hasGear(id)).join(',').slice(0, 60),
+    c: curChar().id, g: LOOK_GEAR.filter(id=>hasGear(id)).concat(barefoot(o)?['bare']:[],o.bike?.noBasket?['noBasket']:[]).join(',').slice(0,60),
     x: Math.round(o.x), y: Math.round(o.y), w: +m.position.y.toFixed(2), a: +o.ang.toFixed(2), p: +m.rotation.z.toFixed(2),
     l: o.workout?.k === 'sit' ? 4 : o.onShip ? 2 : o.onBoat ? 3 : (o.onLand || o.landJump) ? 1 : 0, d: +(o.depth || 0).toFixed(2),
     wr: ['shirt', 'shoes', 'shades'].map(k => save.wear?.[k] || '').concat(save.pet && !save.pet.atHome ? [`dog:${save.pet.breed}:${(save.pet.collar || '#e53935').replace('#','')}:${(save.pet.name || '').slice(0, 12)}`] : []).join('|').slice(0, 80), sf: o.surfing && !o.onLand && !o.vehicle && !o.ride ? 1 : 0,
@@ -20524,8 +20985,14 @@ function mpTick(dt, visitPose = null){
 function otherDoing(o, m, u, t, moving){ const ac = o.ac || '', i = ac.indexOf(':'), k = i < 0 ? ac : ac.slice(0, i), arg = i < 0 ? '' : ac.slice(i + 1), human = u.kind === 'swimmer', px = o.sx*U, pz = o.sy*U;
   const prop = (key, make) => { if (o.propKey !== key){ if (o.prop?.parent) o.prop.parent.remove(o.prop); o.prop = key ? make() : null; o.propKey = key; if (o.prop) oceanWorld.add(o.prop); } return o.prop; };
   m.rotation.order = 'YZX'; m.visible = true;
-  if (k === 'bike' && human){ const b = prop(ac, () => makeBikeMesh(+arg || 0x1e88e5)); o.ph = (o.ph || 0) + (moving ? .12 : 0); b.position.set(px, o.sw - 1.13, pz); b.rotation.set(0, -o.sa, 0); for (const w of b.userData.wheels) w.rotation.z = -o.ph*1.6;
-    poseWalk(m, 0, false); for (const [l, sg] of [['ll', 1], ['rl', -1]]){ u.legs[l].hp.rotation.z = 1.05 + sg*Math.sin(o.ph)*.42; u.legs[l].kn.rotation.z = -1.15 - sg*Math.cos(o.ph)*.42; } for (const a of ['la', 'ra']){ u.arms[a].sh.rotation.set(0, 0, Math.PI + 1.15); u.arms[a].el.rotation.set(0, 0, .2); } }
+  if (k === 'bike'){
+    const b=prop(ac,()=>makeBikeMesh(Number.isFinite(+arg)?+arg:0x1e88e5));
+    b.userData.basket.visible=!(o.g || '').includes('noBasket');
+    const distance=Math.hypot(px-b.position.x,pz-b.position.z);
+    const travel=b.userData.lastTime!=null && distance<3 ? distance : 0;
+    o.ph=(o.ph || 0)+travel*2.4;
+    poseBike(m,b,px,o.sw-(human?BIKE_RIDER_H:1.02),pz,o.sa,o.ph,o.ph/(2.4*.33));
+  }
   else if (k === 'scoot'){ const sc = prop(ac, () => scooterMesh(SCOOTERS.brands[arg] ? arg : Object.keys(SCOOTERS.brands)[0])); sc.position.set(px, o.sw - (human ? 1.34 : .26), pz); sc.rotation.set(0, -o.sa, 0);
     if (human){ poseWalk(m, 0, false); u.legs.ll.hp.rotation.z = .16; u.legs.ll.kn.rotation.z = -.12; u.legs.rl.hp.rotation.z = -.12; u.legs.rl.kn.rotation.z = -.18; for (const a of ['la', 'ra']){ u.arms[a].sh.rotation.set(a === 'la' ? -.15 : .15, 0, Math.PI + .78); u.arms[a].el.rotation.set(0, 0, -.5); } } }
   else if (k === 'car'){ const [col, h] = arg.split(':'), c = prop(ac.replace(/:[^:]*$/, ''), () => makeCarModel(/^#|^\d/.test(col) ? (col[0] === '#' ? col : +col) : 0x888888)); const wr = walkRef; poseCar(c, o.sx, o.sy, +h || 0, o.sa, 0, 0); walkRef = wr; m.visible = false; }   // (they're inside: you see their car)
@@ -20584,7 +21051,7 @@ function drawOthers(t, viewer = ocean, layer = oceanWorld, zooGesture = null){
       if (bu < 1){ const e = 1 - Math.pow(1 - Math.max(0, bu), 3); m.scale.set(lerp(.25, 1, e), lerp(1.38, 1, e), lerp(.25, 1, e)); }
       else { m.scale.set(1, 1, 1); o.beamIn = null; }
     }
-    { const gear = (o.g || '').split(','), [shirt, shoes, shades, petTok] = (o.wr || '').split('|'); u.otherWear = { shirt: shirt || null, shoes: shoes || null, shades: shades || null }; showGear(m, id => gear.includes(id), o.l === 1 || o.l === 4, u.otherWear);
+    { const gear = (o.g || '').split(','), [shirt, shoes, shades, petTok] = (o.wr || '').split('|'); u.otherWear = { shirt: shirt || null, shoes: shoes || null, shades: shades || null, bare: gear.includes('bare') }; showGear(m, id => gear.includes(id), o.l === 1 || o.l === 4, u.otherWear);
       if (petTok && petTok.startsWith('dog:')){
         if (o.petKey !== petTok){ if (o.pet?.parent) o.pet.parent.remove(o.pet); const [, br, hx, nm] = petTok.split(':'); o.pet = buildDogMesh(br || 'golden', hx ? '#' + hx : '#e53935', nm || ''); o.petKey = petTok; layer.add(o.pet); }
         const px2 = o.sx*U - Math.cos(o.sa)*1.1 + Math.sin(o.sa)*.75, pz2 = o.sy*U - Math.sin(o.sa)*1.1 - Math.cos(o.sa)*.75;
@@ -21361,7 +21828,7 @@ const UPD_KEY = 'smw.resume'; let updGoing = false, resumeSid = null;
 function recoverGraphics(){
   updGoing = true;
   try { persist(); flushCloud(); } catch(e){}
-  if (mode === 'ocean' && ocean){ const o = ocean; try { sessionStorage.setItem(UPD_KEY, JSON.stringify({ at: Date.now(), sid: account?.sid || save.sid || null, x: o.x, y: o.y, ang: o.ang, onLand: !!o.onLand, gh: o.gh, depth: o.depth || 0, walkRef, camHead, camPitch, camZoom, camMode, skates: !!o.skates, treat: treat && !treat.scoops ? treat : treat ? { ...treat } : null, bike: o.bike ? { color: o.bike.color } : null, tapGoal: o.tapGoal ? { x: o.tapGoal.x, y: o.tapGoal.y, run: !!o.tapGoal.run } : null })); } catch(e){} }
+  if (mode === 'ocean' && ocean){ const o = ocean; try { sessionStorage.setItem(UPD_KEY, JSON.stringify({ at: Date.now(), sid: account?.sid || save.sid || null, x: o.x, y: o.y, ang: o.ang, onLand: !!o.onLand, gh: o.gh, depth: o.depth || 0, walkRef, camHead, camPitch, camZoom, camMode, skates: !!o.skates, treat: treat && !treat.scoops ? treat : treat ? { ...treat } : null, shoesOff:!!o.shoesOff, bike: o.bike && !o.bike.noBasket && !o.bike.scooter ? { color: o.bike.color, slot:o.bike.slot } : null, tapGoal: o.tapGoal ? { x: o.tapGoal.x, y: o.tapGoal.y, run: !!o.tapGoal.run } : null })); } catch(e){} }
   location.reload();
 }
 // The picture dropping out (Kevin, Dec 6, in Surrender Tattoo on his Pixel: the game kept running but the screen went plain blue). Phones
@@ -21415,7 +21882,12 @@ function resumeAfterUpdate(){ let R = null; try { R = JSON.parse(sessionStorage.
       if (R.camMode) camMode = R.camMode;
       camInit = false;
       if (R.treat) treat = restoreItem(R.treat);
-      if (R.bike) o.bike = { ph: 0, wh: 0, color: R.bike.color };
+      o.shoesOff=!!R.shoesOff;
+      if (R.bike){
+        const slot=bikeSlots.get(R.bike.slot);
+        if(slot){slot.mesh.visible=false;slot.loan={};}
+        o.bike = { ph: 0, wh: 0, color: R.bike.color,slot:R.bike.slot };
+      }
       if (R.tapGoal) o.tapGoal = { x: R.tapGoal.x, y: R.tapGoal.y, t0: time, lastD: Math.hypot(R.tapGoal.x - o.x, R.tapGoal.y - o.y), stuckT: 0, run: !!R.tapGoal.run };
       posReady = true; resumingUpdate = false;
       if (!$('boothPanel').hidden) closeBooth();

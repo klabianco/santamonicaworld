@@ -9,7 +9,7 @@ function part(a,b) {
  return walk.slice(from,to)
 }
 const context={data:JSON.parse(read('wild-walk/map.json')),heights:new Uint16Array(read('wild-walk/ground.bin').buffer.slice(0)),console:{warn(){},log:console.log},assert}
-const program=['js/earth-motion.js','js/earth-sight.js',...['three','letters','sydney','paths','urban','plaza','wayfinding','venue-decor','venues','landmarks','giraffe-view','areas','life','visitors','habitats/giraffe-yard','entry','grounds','visuals','carry','hands'].map(s=>'wild-walk/'+s+'.js')].map(f=>read(f).toString())
+const program=['js/earth-motion.js','js/earth-sight.js',...['three','letters','sydney','paths','urban','plaza','wayfinding','venue-decor','venues','landmarks','giraffe-view','areas','life','visitors','habitats/giraffe-yard','entry','marvels','grounds','visuals','carry','hands'].map(s=>'wild-walk/'+s+'.js')].map(f=>read(f).toString())
 program.push(`const T=THREE,V=T.Vector3,scene=new T.Scene(),pi=Math.PI,tau=2*pi,C=Math.cos,S=Math.sin,cpu=true
 const document={getElementById:()=>null},cam=new T.PerspectiveCamera(),guide={open:false},skyRide=null,current={bridge:false}
 let clockMs=1,localLayout=null
@@ -21,7 +21,7 @@ let gameHost=null
 const giraffeWalkRoute=UrbanJungle.connect(data)
 `,part('let seed=','let yaw=0'),part('function H(','function terrain('),part('function block(','const pendingTiles'),part('function pathways(','let spawnCheck='),
 `const publicCourts=data.paving.courts.slice()
-ZooVenues.connect(data,ZooPaths.polygon);gradeRadyPassage();globeCourt();pathways()
+ZooVenues.connect(data,ZooPaths.polygon);gradeRadyPassage();globeCourt();Spineless.connect();pathways()
 {
  const start=AREA_HOOKS.length
  planPatios()
@@ -255,6 +255,36 @@ for(const points of [approach,circle,data.paths[115][3],data.paths[121][3].slice
  walkRoute(points)
  walkRoute(points.slice().reverse())
 }
+// Cross the existing globe court, enter through the moving doors,
+// visit both displays and retrace the same public route back out.
+{
+ const [x,z]=Spineless.point(0,0)
+ const doors=[...ACTORS].find(({g})=>g.position.x===x&&g.position.z===z&&g.children.length===2)
+ assert.ok(doors,'Missing sliding doors')
+ lifeCam=cam
+ for(const distance of [5,1,-1,-5]){
+   const [u,v]=Spineless.point(0,distance)
+   cam.position.set(u,H(u,v)+1.65,v)
+   doors.brain(doors,0,.08)
+   const [left,right]=doors.g.children
+   const gap=right.position.x-left.position.x-1.1
+   assert.ok(Math.abs(distance)<2?gap>2:Math.abs(gap)<.01,'Door gap at '+distance+' m')
+ }
+ lifeCam=null
+ for(const [u,t] of [[-1.5,0],[1.5,0],[-8.47,-4],[2.13,-5],[0,-14.9]]){
+   const [x,z]=Spineless.point(u,t)
+   const body={x,y:z,h:H(x,z),rad:.32,vx:0,vy:0,hits:0}
+   EarthMotion.contacts(body,trailSolids)
+   assert.ok(body.hits,'Missing gallery wall at '+[u,t])
+ }
+}
+const exhibit=[[196.25,431.95],[192.5,434.9],Spineless.point(0,2),Spineless.point(0,-3),
+ Spineless.point(-3,-9),Spineless.point(-6,-13.8),Spineless.point(0,-13.8)]
+walkRoute(exhibit)
+assert.equal(ZooVenues.at(walker.x,walker.y)?.name,'Spineless Marvels')
+walkRoute(exhibit.reverse())
+assert.ok(!ZooVenues.at(walker.x,walker.y))
+console.log('Spineless Marvels gallery and return to the globe passed')
 cam.position.set(196.25,89,427)
 assert.equal(pushGlobe(),false)
 cam.position.z=428.25

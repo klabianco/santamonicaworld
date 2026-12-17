@@ -1053,7 +1053,7 @@ function frame(ms){
 async function init(){
  let [d,b]=await Promise.all([fetch('map.json?v=walk2').then(v=>v.json()),fetch('ground.bin').then(v=>v.arrayBuffer()),surface.decode(),materials()])
  data=d;giraffeWalkRoute=UrbanJungle.connect(d);heights=new Uint16Array(b)
- ZooVenues.connect(data,ZooPaths.polygon);gradeRadyPassage();globeCourt()
+ ZooVenues.connect(data,ZooPaths.polygon);gradeRadyPassage();globeCourt();Spineless.connect()
  const length=giraffeWalkRoute.length
  const walkNote=document.getElementById('walkTitle')
  walkNote.textContent='Giraffes · Yellow route · ~'+Math.round(length)+' m · '+Math.ceil(length/84)+' min at 1×'

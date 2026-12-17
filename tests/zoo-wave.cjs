@@ -10,6 +10,7 @@ function part(start,end){
 }
 const code=['wild-walk/three.js','js/earth-sight.js','wild-walk/visitors.js','wild-walk/hands.js'].map(read)
 code.push(part('const ZOO_X =','const directZoo ='),
+ part('function barefoot(o)', 'function toggleShoes('),
  part('function mpTick(','// what another player is doing'),
  part('function drawOthers(','\n}\n')+'\n}',
  `const state={${part('sync(dt, seconds, x, z, height, angle){','pose(phase, moving, jumpV, mps, dt, body){')}

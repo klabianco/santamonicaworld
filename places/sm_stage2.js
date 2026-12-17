@@ -168,12 +168,8 @@ export function buildPierTown(g, P3){ const grp = new THREE.Group(), M = {}, mat
     { const c = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, A1 - A0, 16, 1, true, 0, Math.PI/2), mat(0x1565c0)); const s = S((A0 + A1)/2); c.position.set(...P3(s, -o1 - 1.2, dh(s) + 2.8)); c.rotation.z = Math.PI/2; grp.add(c); }
     sign(A0 + 7, o1 + 1, 4, 6, .6, 'SANTA MONICA POLICE', '#1565c0', '#ffffff', 'n', 80); sign(A1 - 4, o1 + 1, 4, 6.4, .6, 'BLAZING SADDLES · BIKES', '#1565c0', '#ffeb3b', 'n', 70);
     cyl(A0 + 6, o1 + 1.4, 0, .25, 1.6, 0x1565c0, 8);
-    // parked row of colorful beach cruisers + red surrey canopy bike outside Blazing Saddles
+    // buildBikeRacks owns the removable beach cruisers in this aisle.
     solid = false;
-    const bCols = [0xe53935, 0x1e88e5, 0xfdd835, 0x26a69a, 0xff7043];
-    for (let k = 0; k < 5; k++){ const A = A1 - 10 + k*1.15, o = o1 + 1.4, s2 = S(A);
-      for (const dw of [-.42, .42]){ const wh = new THREE.Mesh(new THREE.TorusGeometry(.32, .04, 6, 12), mat(0x222222)); wh.position.set(...P3(s2, -(o + dw), dh(s2) + .34)); wh.rotation.y = Math.PI/2; grp.add(wh); }
-      bx(A - .05, A + .05, o - .4, o + .4, .58, .72, bCols[k]); bx(A - .22, A + .22, o + .32, o + .38, .92, .98, 0x333333); }
     // red 4-wheel surrey bike with striped sun canopy
     bx(A1 - 3.6, A1 - 1.4, o1 + .7, o1 + 2.1, .35, .55, 0xc62828); bx(A1 - 3.6, A1 - 1.4, o1 + .7, o1 + 2.1, 1.95, 2.08, 0xfdd835);
     for (const [da, dd] of [[-3.5, .75], [-1.5, .75], [-3.5, 2.05], [-1.5, 2.05]]) bx(A1 + da, A1 + da + .06, o1 + dd, o1 + dd + .06, .55, 1.95, 0xc62828);

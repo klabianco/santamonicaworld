@@ -693,6 +693,7 @@ function visitorGardens(){
      Q(g,steel,s,.409,0,.092,.073,.57)
    }
    EarthMotion.addPackOBB(trailSolids,x,z,-a,-1,1,-.29,.34,g.position.y-.18,g.position.y+1.04)
+   globalThis.ZooHands?.bench?.(x,z,a)
  }
  // Backdrop along the pergola and entrance court
  for(const p of [[154,230,11,4],[161,233,9,4],[155,264,10,3],[161,268,8,4],[152,275,12,4],

@@ -1,0 +1,66 @@
+// Exercise the shipping dock, wallet and parking code with deterministic
+// footing and a blocked right shoulder. No browser, account or room needed.
+const assert=require('node:assert/strict'),vm=require('node:vm')
+const text=require('node:fs').readFileSync(__dirname+'/../index.html','utf8')
+const part=(from,to)=>{
+  const i=text.indexOf(from),j=text.indexOf(to,i+1)
+  assert.ok(i>=0&&j>i,from)
+  return text.slice(i,j)
+}
+const THREE=require('../wild-walk/three.js')
+const ctx={
+  assert,THREE,U:10,METERS:.1,oceanScene:new THREE.Group(),makeBikeMesh:()=>new THREE.Group(),
+  ocean:{onLand:true,x:0,y:0,gh:0,ang:0},save:{coins:0},
+  bikeObj:null,scooterObj:null,camHead:0,camInit:true,footPitch:0,camPitch:0,walkRef:0,
+  heldItem:null,persist(){},sfx(){},coach(){},banner(){return true},cash:x=>x,
+  groundAt:()=>0,visibleFloor:()=>.06,anyRoomAt:()=>null,
+  moveOnLand(p,dt){p.x+=p.vx*dt;p.y+=p.vy*dt},
+  shopGlass(p,x,y){if(p.y>0)p.y=y},pierRail(){}
+}
+vm.runInNewContext(part('const bikeSlots =','/* Scooters (')+
+  'const api={'+part('  releaseBikeSlot(slot){','  sitAt(point,f)')+'};'+`
+  function adjustWallet(n){save.coins+=n}
+  const o=ocean;
+  const make=()=>registerParkedBike({id:'source',mesh:new THREE.Group(),x:.1,y:0,h:0,ang:0,cost:5});
+  let slot=make();
+  const rent=bikeAction(o);
+  rent.go();
+  assert.ok(!o.bike && slot.mesh.visible);
+  save.coins=10;
+  rent.go();rent.go();
+  assert.ok(o.bike && !slot.mesh.visible);
+  assert.equal(save.coins,5);
+  assert.equal(walkRef,.3);
+  o.x=1;
+  bikeOff(o);
+  assert.ok(o.y<0,'step off away from glass');
+  assert.equal(slot.loan.mesh.position.y,.06);
+  assert.equal(oceanScene.children.length,1);
+  slot=make();
+  assert.ok(!slot.mesh.visible);
+  assert.doesNotMatch(bikeAction(o).label,/Rent/);
+  bikeAction(o).go();
+  assert.ok(o.bike && !slot.loan.mesh.visible);
+  assert.equal(save.coins,5);
+  o.x=.1;
+  bikeOff(o);
+  assert.ok(slot.mesh.visible && !slot.loan);
+  assert.equal(oceanScene.children.length,0);
+  o.x=0;
+  bikeAction(o).go();
+  o.x=1;
+  bikeOff(o);
+  api.releaseBikeSlot(slot);
+  assert.ok(!bikeSlots.get(slot.id).mesh,'private display released');
+  bikeAction(o).go();
+  assert.ok(o.bike);
+  slot=make();
+  assert.ok(!slot.mesh.visible);
+  returnBike(o);
+  assert.ok(!o.bike && slot.mesh.visible);
+  assert.equal(oceanScene.children.length,0);
+  o.bike={slot:slot.id};
+  bikeSlots.clear();
+  assert.ok(!make().mesh.visible,'late register after restoring rider');
+`,ctx)
+console.log('Verified single charge, remount, return, safe dismount and slot recovery')

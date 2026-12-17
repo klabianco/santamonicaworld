@@ -3,13 +3,16 @@
 import {askAtDoor,currentVisit,enterHome,leaveHome,openRoom} from '../js/home-lock.js?v=1';
 import {shadeRoom} from '../js/shelter.js?v=1';
 import {prepare} from '../js/live-world.js?v=2';
+import {createGarageDoor} from '../js/garage-door.js?v=1';
+import {garageFixtures} from '../js/garage-fixtures.js?v=1';
+import {makeKeyHook} from '../js/key-hook.js?v=1';
 const revision='7d516b4991590eedfc51f49e4d5fe7c93b01ac7ed0af92007e40f83bcf342227';
 const tag=new URL(import.meta.url).searchParams.get('world') || revision;
-const scene=await import('./mv.js?surface=2&world='+encodeURIComponent(tag));
-export const fingerprint=[revision,scene.build.source,shadeRoom,prepareVisit,stage,makeDraft,finishDraft,installActions,step,installFooting].join('\n');
+const scene=await import('./mv.js?surface=3&world='+encodeURIComponent(tag));
+export const fingerprint=[revision,createGarageDoor,garageFixtures,makeKeyHook,scene.build.source,shadeRoom,prepareVisit,stage,makeDraft,finishDraft,installActions,step,installFooting].join('\n');
 
 export function build(pk,g,W3,api){
-  const steps=scene.build(pk,g,W3,api);
+  const steps=scene.build(pk,g,W3,api,createGarageDoor);
   if(api.liveStage) return stage(steps,api);
   const room=api.MV_HOME.room;
   if(!room?.homeGroup) return;
@@ -56,6 +59,8 @@ function finishDraft(draft,root,api){
   const {data,group,model}=draft;
   data.cameraBounds=root.entry.openBounds.concat(api.MVCamera.build(api.THREE,group));
   data.actions=model.installActions(data,api);
+  draft.keys=makeKeyHook(api.THREE,group,api);
+  if(root.entry.garage)draft.fixtures=garageFixtures(api.THREE,group,data,api,root.entry.garage);
   api.syncNoAOLayers?.(group);
   group.position.set(0,0,0);
   group.quaternion.identity();
@@ -71,7 +76,11 @@ export function installActions(original,api){
   const active=()=>original.pk?.rooms?.find(r=>r.homeGroup===root) || original;
   let carried=door.ready ? currentVisit() : null;
   let inside=null,owner=null,opening=0,busy=false;
+  // The mechanical latch and the private visit have separate lifetimes.
+  let target=0,entered=false,exiting=false,wait=0;
+  door.frontPassable=false;
   function pose(){
+    door.frontPassable=!!inside && opening>.92;
     const f=opening*opening*(3-2*opening), open=door.openPose;
     leaf.rotation.y=closed.angle+(open.angle-closed.angle)*f;
     leaf.position.x=closed.x+(open.x-closed.x)*f;
@@ -86,6 +95,10 @@ export function installActions(original,api){
     door.lid.visible=door.shade.visible=door.locked=false;
     room.grid=draft.data.grid;
     room.grid2=draft.data.grid2;
+    door.garage?.bind(room.grid);
+    if(draft.fixtures?.panel)door.garage.interior(draft.fixtures.panel,draft.data.cameraBounds);
+    if(!initial)draft.fixtures?.attach();
+    draft.keys?.restore(api.hasKeys?.());
     room.cameraBounds=draft.data.cameraBounds;
     if(!door.seated){
       for(const args of draft.seats){
@@ -94,13 +107,15 @@ export function installActions(original,api){
       }
       door.seated=true;
     }
-    opening=initial?1:0;
+    target=1;entered=exiting=false;wait=8;opening=initial?1:0;
     pose();
   }
   function lock(){
     if(!inside) return;
     const room=active();
     inside.data.actions.tick(0,0,0,0);
+    door.garage?.reset();
+    inside.fixtures?.detach();
     inside.group.visible=false;
     root.remove(inside.group);
     api.retireHome?.(inside.group);
@@ -110,7 +125,7 @@ export function installActions(original,api){
     delete door.plan;
     Object.assign(room,door.closed);
     door.lid.visible=door.shade.visible=door.locked=true;
-    opening=0;
+    opening=target=0;entered=exiting=false;
     pose();
   }
   if(door.ready && carried){
@@ -157,6 +172,10 @@ export function installActions(original,api){
       if(api.pauseForDoor) prompt(); else setTimeout(prompt,0);
     }
   };
+  const exitButton={
+    id:'front-door', point, label:()=> 'Open front door',
+    go(){if(inside){exiting=true;target=1;wait=4;api.sfx?.(430,.06,'triangle',.04);}}
+  };
   const actions={
     lock,
     select(d,w,level,heading,ray){
@@ -173,20 +192,52 @@ export function installActions(original,api){
           if(forward>.3 || !inside && d>1.12) return button;
         }
       }
-      return inside?.data.actions.select(d,w,level,heading,ray) || null;
+      if(!inside)return null;
+      if(level===1 && d>1.64 && d<3.05 && Math.abs(w-center)<.78 && !target &&
+        (ray ? ray.distanceSqToPoint(point)<.34 : Math.cos(heading)*original.nx-Math.sin(heading)*original.ny<-.45))return exitButton;
+      return inside.keys?.select(d,w,level,heading,ray) ||
+        inside.fixtures?.select(d,w,level,heading,ray) ||
+        inside.data.actions.select(d,w,level,heading,ray) || null;
     },
     tick(dt,d,w,level){
       if (!inside) return;
       if (!currentVisit() || owner!==api.homePlayer?.() || !level) { lock(); return; }
-      opening=Math.min(1,opening+dt*2.2);
-      if (level===1 && d>1.54 && Math.abs(w-center)<.6) opening=1;
+      inside.fixtures?.tick(dt,d,w,level);
+      wait-=dt;
+      const threshold=level===1 && Math.abs(w-center)<.83 && d>1.31 && d<2.13;
+      if(level===2 || d>2.13 || (d>1.8 && w>3.3)){
+        entered=true;
+        if(!exiting || wait<=0)target=0;
+      }
+      if(!threshold && wait<=0)target=0;
+      const outsideNow=level===1 && d<=1.16 && w<4;
+      if(entered && outsideNow)target=0;
+      if(threshold && opening>.92)target=1;
+      const previous=opening;
+      opening=Math.max(0,Math.min(1,opening+dt*(target?2.2:-1.6)));
+      if(previous && !opening){
+        api.sfx?.(235,.07,'triangle',.04);
+        if(outsideNow || !entered){lock();return;}
+        exiting=false;
+      }
       pose();
       inside.data.actions.tick(dt,d,w,level);
     },
-    snapshot:()=>inside?.data.actions.snapshot() || new Map(),
+    snapshot(){
+      const state=inside?.data.actions.snapshot() || new Map();
+      if(inside)state.set('entry-state',{target,opening,entered,exiting,wait,garage:door.garage?.snapshot()});
+      return state;
+    },
     restore(state){
       if(currentVisit()!==carried) throw Error('Door state changed during staging');
       carried=null;
+      const saved=state.get('entry-state');
+      if(inside && saved){
+        ({target,opening,entered,exiting,wait}=saved);
+        pose();door.garage?.restore(saved.garage);
+        inside.fixtures?.attach();
+        inside.keys?.restore(api.hasKeys?.());
+      }
       inside?.data.actions.restore(state);
     }
   };

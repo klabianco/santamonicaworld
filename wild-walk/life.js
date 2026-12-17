@@ -273,6 +273,11 @@ function penguinSwimmer(x,z,a){
 // flipper), stretch and shake their flippers, and now and then one throws its head back, flippers out, beak open, in the
 // loud donkey-like "ecstatic display" bray that gave them the old name jackass penguin. Guesses: walking speed, how
 // often they bray and preen.
+// Mates preen each other (SDZWA African penguin fact sheet, Behavior & Ecology, updated 2026-01-14: "mutual preening between
+// chicks, chicks and parents, breeding pairs, and colony members", "believed to reduce aggression"). Now and then a
+// penguin walks up to a standing neighbour, faces it and nibbles through the feathers of its head and nape with quick
+// little bill movements while the other bows its head and turns it aside, for several seconds. Estimates: how often (1 in 10
+// walks, when a neighbour within 5 m is free), how long (6-11 s), which birds pair up (any two; real pairs are fixed).
 // Penguins doze standing up: head turned right round with the bill tucked into the back feathers, flippers close in,
 // for half a minute or so. Guesses: how often (about every 80 s of standing), how long.
 function penguinWalker(x,y,z,a){
@@ -287,9 +292,19 @@ function penguinBeach(poly,y,starts,stage){
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1])
  const spot=()=>{if(stage&&Math.random()<.75){const [x,z]=pick(stage),X=x+(Math.random()-.5)*.8,Z=z+(Math.random()-.5)*.8;if(inside(X,Z,poly))return [X,Z]}
    for(let i=0;i<30;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,.6))return [x,z]}return null}
- for(const [x,z,a] of starts){let bray=0,preen=0,shake=0,nap=0
-   roam(()=>penguinWalker(x,y,z,a),poly,{speed:.3,leg:.08,swing:.55,bob:.015,pause:[4,14],turn:2.4,space:.5,spot,ground:(x,z)=>Math.max(H(x,z),y),
+ const pens=[]
+ for(const [x,z,a] of starts){let bray=0,preen=0,shake=0,nap=0;const me={g:null,stand:false,ap:0,hold:0,pal:null,want:null};pens.push(me)
+   const pairSpot=()=>{if(me.ap>0||me.hold>0||Math.random()>.1)return null;const p=me.g.position,c=pens.filter(q=>q!==me&&q.g&&q.stand&&!(q.ap>0)&&!(q.hold>0)&&Math.hypot(q.g.position.x-p.x,q.g.position.z-p.z)<5);if(!c.length)return null
+     const q=pick(c),an=Math.atan2(p.x-q.g.position.x,p.z-q.g.position.z),X=q.g.position.x+Math.sin(an)*.55,Z=q.g.position.z+Math.cos(an)*.55;if(!inside(X,Z,poly))return null;me.want=q;return [X,Z]}
+   roam(()=>penguinWalker(x,y,z,a),poly,{speed:.3,leg:.08,swing:.55,bob:.015,pause:[4,14],turn:2.4,space:.5,spot:()=>pairSpot()||spot(),ground:(x,z)=>Math.max(H(x,z),y),rise:()=>Math.max(me.ap,me.hold),
      extra:(g,t,dt,mode,o)=>{const u=g.userData,body=u.body,head=u.head,[fl,fr]=u.flips,[ll,lr]=u.legs
+       me.g=g;u.pg=me;me.stand=mode!=='walk'
+       if(me.want&&mode!=='walk'){const q=me.want;me.want=null;if(q.stand&&!(q.ap>0)&&!(q.hold>0)&&Math.hypot(q.g.position.x-g.position.x,q.g.position.z-g.position.z)<.9){me.ap=6+Math.random()*5;me.pal=q;q.hold=me.ap;q.pal=me}}
+       if(me.ap>0||me.hold>0){const q=me.pal,pp=g.position;if(me.ap>0)me.ap-=dt;else me.hold-=dt;bray=preen=nap=shake=0;body.rotation.z*=.85;body.rotation.x*=.9
+         if(q&&q.g){const dx=q.g.position.x-pp.x,dz=q.g.position.z-pp.z,d=Math.hypot(dx,dz);if(me.ap>0){g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*4);if(d>.34){const v=Math.min(d-.34,.25*dt);pp.x+=dx/d*v;pp.z+=dz/d*v}}
+           else g.rotation.y+=wrapA(Math.atan2(dx,dz)+.6-g.rotation.y)*Math.min(1,dt*2)}
+         const tx=me.ap>0?.45+.12*Math.sin(t*13):.6,ty=me.ap>0?.25*Math.sin(t*2.3):-.7;head.rotation.x+=(tx-head.rotation.x)*Math.min(1,dt*6);head.rotation.y+=(ty-head.rotation.y)*Math.min(1,dt*6)
+         fl.rotation.z+=(-.05-fl.rotation.z)*Math.min(1,dt*8);fr.rotation.z+=(.05-fr.rotation.z)*Math.min(1,dt*8);if(me.ap<=0&&me.hold<=0){me.ap=me.hold=0;me.pal=null}return}
        if(mode==='walk'){body.rotation.z=.6*ll.rotation.x;fl.rotation.z=-.35;fr.rotation.z=.35;bray=preen=nap=0;return}
        body.rotation.z*=.85
        if(!bray&&!preen&&!shake&&!nap){const r=Math.random();if(r<dt/80)nap=20+Math.random()*40;else if(r<dt/80+dt/45)bray=3.2;else if(r<dt/45+dt/20)preen=4+Math.random()*4;else if(r<dt/45+dt/20+dt/30)shake=1}

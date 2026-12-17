@@ -1036,14 +1036,12 @@ const DUNES_YARD=[[162,471],[167,470.6],[172,470.8],[177,471],[181,477],[176,483
 function desertDunes(){
  const p=DUNES_YARD,dense=[p[0]];for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],n=Math.ceil(Math.hypot(u-x,v-z)/4);for(let k=1;k<=n;k++)dense.push([x+(u-x)*k/n,z+(v-z)*k/n])}
  catYard(dense)
- const sand='#d8c08e',dog='#b08a5a'
+ const sand='#d8c08e'
  {const g=new T.ShapeGeometry(new T.Shape(p.slice(0,-1).map(([x,z])=>new T.Vector2(x,-z))));g.rotateX(-Math.PI/2);const ps=g.attributes.position;for(let i=0;i<ps.count;i++)ps.setY(i,H(ps.getX(i),ps.getZ(i))+.2);g.computeVertexNormals();add(scene,g,sand,0,0,0,1,1,1)}
  for(const [x,z,s] of [[167,477,3.2],[174,478,2.6],[164,481,2]]){const y=H(x,z);B(scene,sand,x,y,z,s,.5,s*.8,round)}
  for(const [x,z,s] of [[178,480,1.3],[161.5,474,1.1],[171,482,.9]]){const y=H(x,z);B(scene,pick(['#b59a72','#c4a982']),x,y+s*.4,z,s,s*.7,s*.85,round)}
  for(const [x,z] of [[166,475.5],[168.5,478],[173,476.5],[175,479.5],[165,480]]){const y=H(x,z)+.35;B(scene,sand,x,y,z,.55,.25,.55,round);B(scene,'#3b2e22',x,y+.2,z,.14,.06,.14,round)}
- for(const [x,z,a,up] of [[166.4,475.2,.3,true],[168.2,478.3,2.2,true],[173.3,476.2,1,false],[170.5,477.4,4,false],[175.2,479.2,5,true]]){const y=H(x,z)+(up?.55:.4),s=Math.sin(a),k=Math.cos(a)
-   if(up){B(scene,dog,x,y+.14,z,.09,.15,.08,round);B(scene,dog,x,y+.32,z,.065,.06,.07,round);B(scene,'#3b2e22',x+s*.065,y+.32,z+k*.065,.02,.02,.02,round)}
-   else{B(scene,dog,x,y+.08,z,.08,.08,.16,round);B(scene,dog,x+s*.17,y+.12,z+k*.17,.06,.055,.07,round)}}
+ prairieDogs([[166.4,475.2,.3,true],[168.2,478.3,2.2,true],[173.3,476.2,1,false],[170.5,477.4,4,false],[175.2,479.2,5,true]])
  {const x=163.5,z=476.5,y=H(x,z),a=.6,s=Math.sin(a),k=Math.cos(a),c='#e3cfa3'
   B(scene,c,x,y+.18,z,.12,.11,.22,round);B(scene,c,x+s*.24,y+.28,z+k*.24,.09,.08,.1,round)
   for(const e of [-1,1])L(scene,c,[x+s*.24+k*.05*e,y+.33,z+k*.24-s*.05*e],[x+s*.22+k*.13*e,y+.55,z+k*.22-s*.13*e],.045,cone)

@@ -2250,6 +2250,35 @@ function makeSky(){
  });sky.always=true;sky.far=1e9;sky.hidden=true
 }
 
+// Basecamp's black-tailed prairie dogs, once frozen statues by their burrows, now live (SDZWA fact sheet "Black-tailed
+// Prairie Dog", updated 2026-01-14). They "sit upright on haunches, sometimes on burrow mounds, to scan for predators",
+// turning to look about, or drop forward to nibble at the ground. Now and then a sitting one gives the "jump-yip", "given
+// while standing on hindfeet and throwing front legs and head upward": it stretches tall, flings its forepaws and head
+// up and back for a moment, and drops back, once or twice. Estimates: how often (about every couple of minutes across the
+// colony), the timing, how long they sit or graze; they stay at their burrows (no walking yet).
+function prairieDogActor(x,y,z,a){
+ const g=group(scene,x,y,z,a),c='#b08a5a',dk='#3b2e22',u=g.userData
+ L(g,c,[0,.04,-.06],[0,.02,-.17],.025);L(g,dk,[0,.02,-.17],[0,.01,-.2],.022)
+ u.body=limb(g,0,0,0,b=>B(b,c,0,.14,0,.09,.15,.08,round))
+ u.head=limb(u.body,0,.29,0,h=>{B(h,c,0,.03,.015,.065,.06,.07,round);B(h,dk,0,.025,.085,.02,.02,.02,round);for(const e of [-1,1])B(h,dk,e*.045,.055,.05,.012,.012,.012,round)})
+ u.arms=limb(u.body,0,.2,.06,p=>{for(const e of [-1,1])L(p,c,[e*.045,0,0],[e*.04,-.09,.03],.018)})
+ return g
+}
+function prairieDogs(list){
+ for(const [x,z,a,up] of list){const y=H(x,z)+(up?.55:.4)
+   actor(()=>prairieDogActor(x,y,z,a),g=>{const u=g.userData,a0=a;let mode=up?'sit':'graze',left=4+Math.random()*12,look=0,lk=0,yip=0,yips=0,pitch=up?0:1.25
+     return (A,t,dt)=>{
+       left-=dt;const e=Math.min(1,dt*4)
+       if(yip>0){yip-=dt;const k=1.15-yip,r=k<.3?Math.sin(k/.3*Math.PI/2):k<.7?1:Math.max(0,1-(k-.7)/.45)
+         u.body.rotation.x=-.3*r;u.body.scale.y=1+.2*r;u.arms.rotation.x=-2.6*r;u.head.rotation.x=-.9*r;u.head.rotation.y*=.8
+         if(yip<=0){u.body.scale.y=1;if(--yips>0)yip=1.15}return}
+       if(left<=0){if(mode==='sit'&&Math.random()<.12){yip=1.15;yips=1+(Math.random()<.4);left=3+Math.random()*6}
+         else{mode=Math.random()<.55?'sit':'graze';left=mode==='sit'?8+Math.random()*17:6+Math.random()*14;if(mode==='graze')g.rotation.y=a0+(Math.random()-.5)*2}}
+       pitch+=((mode==='sit'?.05:1.25)-pitch)*e;u.body.rotation.x=pitch;u.arms.rotation.x+=((mode==='sit'?0:-.9)-u.arms.rotation.x)*e
+       if(mode==='sit'){look-=dt;if(look<=0){lk=(Math.random()-.5)*2.2;look=1+Math.random()*3}u.head.rotation.y+=(lk-u.head.rotation.y)*Math.min(1,dt*6);u.head.rotation.x+=(-.05-u.head.rotation.x)*e}
+       else{u.head.rotation.y*=.9;u.head.rotation.x=-.75+.12*Math.max(0,Math.sin(t*7+x))}
+     }})}
+}
 // California ground squirrels: the wild squirrels that live all over the zoo's slopes. They forage along the path edges
 // nose down, move in quick bounding hops, often sit bolt upright to look about, tail flicking, and now and then dash back
 // to their burrow and vanish for a while before popping out again. Guesses: where the colonies are, numbers, timings.

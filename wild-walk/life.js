@@ -129,6 +129,7 @@ function pigActor(x,z,a,c,band,crest){
  const g=group(scene,x,H(x,z),z,a)
  B(g,c,0,.42,0,.26,.26,.5,round)
  if(crest)for(let k=0;k<6;k++)L(g,'#2a2420',[0,.66,.4-k*.14],[0,.82,.35-k*.14],.025)
+ if(crest)g.userData.tail=limb(g,0,.56,-.47,p=>{L(p,c,[0,0,0],[0,-.3,-.08],.014);B(p,'#2a2420',0,-.3,-.08,.025,.06,.025,round)})
  g.userData.head=limb(g,0,.42,.38,p=>{B(p,c,0,0,.12,.17,.18,.24,round);B(p,'#3a302a',0,-.04,.34,.08,.07,.05,round);B(p,band,0,-.02,.24,.15,.05,.06,round);for(const s of [-1,1])B(p,c,s*.1,.18,.07,.04,.07,.03,round)})
  g.userData.legs=legsOf(g,c,.32,.32,.05,[[-.15,.3],[.15,.3],[-.15,-.3],[.15,-.3]])
  return g
@@ -162,6 +163,20 @@ function peccaryRub(poly){const herd=[]
  return {extra,rise:g=>{const P=g.userData.pr;return P?(P.lead&&P.go>0?P.go:Math.max(.5,P.dur-P.k))+.3:0}}}
 // Warthogs graze kneeling: with their short necks they drop onto their front wrists (calloused knee pads) and shuffle
 // along cropping grass, hind legs straight, rump up. Guesses: how low the front drops, how fast they kneel.
+// Warthogs trot with tails up (SDZWA fact sheet "Common Warthog", Behavior & Ecology, updated 2026-01-14: Locomotion,
+// "Trot and run", "Tail and mane held erect; back rigid", "Quick, springy stride"). About a third of the times a warthog
+// sets off it trots instead, at about 1.5-2 m/s with a quick stride, and its thin tufted tail swings straight up like an
+// aerial until it slows again; walking, grazing or kneeling, the tail hangs and flicks. Estimates: how often they trot,
+// the speed and stride, how long a trot lasts, the flicks.
+function warthogLife(poly){return (g,t,dt,mode,a)=>{const u=g.userData,tl=u.tail
+ if(mode==='walk'&&u.wm!=='walk'&&Math.random()<.35)u.trot=3+Math.random()*3;u.wm=mode
+ if(mode!=='walk')u.trot=0
+ if(u.trot>0){u.trot-=dt;const f=[Math.sin(g.rotation.y),Math.cos(g.rotation.y)],v=1.4*dt,nx=g.position.x+f[0]*v,nz=g.position.z+f[1]*v
+   if(insideBy(nx,nz,poly,.8)){g.position.x=nx;g.position.z=nz;g.position.y=H(nx,nz)+.03*Math.abs(Math.sin(t*9))}else u.trot=0
+   u.tp=(u.tp||0)+dt*9;u.legs.forEach((l,i)=>l.rotation.x=.6*Math.sin(u.tp+((i===0||i===3)?0:Math.PI)))}
+ u.tu=Math.max(0,Math.min(1,(u.tu||0)+(u.trot>0?dt/.35:-dt/.8)))
+ if(tl){const k=u.tu*u.tu*(3-2*u.tu);tl.rotation.x=2.8*k+(1-k)*(.12*Math.max(0,Math.sin(t*1.7+a.seed))**8);tl.rotation.z=(1-k)*.25*Math.sin(t*3.1+a.seed)*(Math.sin(t*.7+a.seed)>.6?1:0)}
+ warthogKneel(g,t,dt,mode)}}
 function warthogKneel(g,t,dt,mode){const u=g.userData,L4=u.legs;u.kn=Math.max(0,Math.min(1,(u.kn||0)+(mode==='graze'?dt/.8:-dt/.5)))
  const k=u.kn*u.kn*(3-2*u.kn);if(mode==='walk'&&!k)return
  g.rotation.x=.28*k;L4[0].rotation.x=L4[1].rotation.x=1.35*k;if(mode!=='walk')g.position.y=H(g.position.x,g.position.z)-.06*k

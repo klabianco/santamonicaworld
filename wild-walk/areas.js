@@ -439,7 +439,7 @@ function africanPlains(){
      for(let k=0;k<3;k++)L(scene,pick(['#b9a764','#c8b878','#a89a5c']),[x,y,z],[x+(R()-.5)*.6,y+.5+R()*.4,z+(R()-.5)*.6],.05,cone)}
    let t=0,a=0
    for(let i=0;i<60&&t<3;i++){const x=x0+R()*(x1-x0),z=z0+R()*(z1-z0);if(!free(x,z))continue;const y=H(x,z);t++
-     L(scene,'#5b4636',[x,y,z],[x+.5,y+3.4,z+.2],.22);B(scene,'#5e7a3a',x+.5,y+3.8,z+.2,3,.55,2.6,round);B(scene,'#6b8742',x+1.2,y+3.5,z-.6,1.8,.45,1.6,round)}
+     ;(p.trees=p.trees||[]).push([x,z,y]);L(scene,'#5b4636',[x,y,z],[x+.5,y+3.4,z+.2],.22);B(scene,'#5e7a3a',x+.5,y+3.8,z+.2,3,.55,2.6,round);B(scene,'#6b8742',x+1.2,y+3.5,z-.6,1.8,.45,1.6,round)}
    for(let i=0;i<40&&a<2;i++){const x=x0+R()*(x1-x0),z=z0+R()*(z1-z0);if(!free(x,z))continue;a++;B(scene,'#8b8174',x,H(x,z)+.3,z,1.8,.7,1.4,round)}
    for(let i=0;i<40;i++){const x=x0+R()*(x1-x0),z=z0+R()*(z1-z0);if(!free(x,z))continue;const y=H(x,z);Q(scene,'#7f7a72',x,y+.3,z,2.2,.6,.8);Q(scene,'#4f8c92',x,y+.58,z,2,.04,.6);break}
    plainsHerd(p,herd,free)

@@ -2837,7 +2837,7 @@ for(const [x,z] of [[0,40],[-36,58],[86,334],[16,456],[92,-170],[-180,385]])AREA
 // One zebra mare has a foal, about two-thirds her height, that keeps at her shoulder, swishing its little tail and
 // looking about when she stops to graze. Guesses: the foal's age and size.
 function hoofedActor(x,z,kind,a){
- const s={zebra:1,eland:1.25,gazelle:.62}[kind],c={zebra:'#f1efe8',eland:'#b98b5c',gazelle:'#c79a62'}[kind],dk='#1f1d1c',g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s)
+ const s={zebra:1,eland:1.25,gazelle:.62}[kind],c={zebra:'#f1efe8',eland:'#b98b5c',gazelle:'#c79a62'}[kind],dk='#1f1d1c',g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s);g.userData.kind=kind
  const body=g.userData.body=limb(g,0,0,0,b=>{B(b,c,0,1.15,0,.36,.38,.75,round);B(b,kind==='gazelle'?'#f4efe6':c,0,1.02,0,.3,.22,.6,round)
    if(kind==='zebra')for(let k=-3;k<=3;k++){const st=Q(b,dk,0,1.15,k*.2,.74,.06,.06);st.rotation.x=.3}
    if(kind==='gazelle')Q(b,'#3b2a20',0,1.02,0,.62,.05,1.1)
@@ -2880,6 +2880,27 @@ const dustStart=(at,g)=>{const u=g.userData;if(u.due!=null&&u.due<=0&&u.roll==nu
 // Zebras groom each other: now and then a resting zebra walks up to a herd-mate and stands alongside it head to tail,
 // and the two nibble at each other's neck and withers for half a minute or so, as zebras do to keep their bond.
 // Guesses: how often, how long, how close they stand.
+// Zebras scratch on the acacias (SDZWA fact sheet "Plains Zebra", Behavior & Ecology, updated 2026-01-14, Other
+// Behaviors: "Rub head and body against objects"; "Trees, rocks, and termite mounds used to scratch"). Now and then a
+// zebra standing idle walks to one of the yard's acacias, stands side-on with its flank against the trunk, and rubs
+// back and forth along it, leaning in, neck turned to the bark, for 10-20 s. Estimates: how often (about every few
+// minutes per zebra when idle), how long, the sway. Rocks are not used.
+function zebraRub(g,t,dt,trees,free){const u=g.userData,q=g.position
+ if(!u.rb){if(!(u.mv<.05)||u.roll!=null||u.gr||u.st!=null||!trees.length||Math.random()>=dt/150)return false
+   let best=null,bd=15;for(const [x,z,y] of trees){const d=Math.hypot(x-q.x,z-q.z);if(d<bd){bd=d;best=[x+.5*1.1/3.4,z+.2*1.1/3.4]}}if(!best)return false
+   const s=Math.random()<.5?1:-1;for(let i=0;i<12;i++){const an=Math.random()*6.3,cx=best[0]-s*Math.cos(an)*.6,cz=best[1]+s*Math.sin(an)*.6
+     if(free(cx,cz)&&free(cx+Math.sin(an)*.6,cz+Math.cos(an)*.6)&&free(cx-Math.sin(an)*.6,cz-Math.cos(an)*.6)){u.rb={c:[cx,cz],an,s,k:0,dur:10+Math.random()*10,go:20,ph:0};break}}
+   if(!u.rb)return false}
+ const Rb=u.rb,e=Math.min(1,dt*3)
+ if(Rb.go>0){Rb.go-=dt;const dx=Rb.c[0]-q.x,dz=Rb.c[1]-q.z,d=Math.hypot(dx,dz);if(Rb.go<=0){u.rb=null;return false}
+   if(d>.1){g.rotation.y+=wrapA((d>.5?Math.atan2(dx,dz):Rb.an)-g.rotation.y)*Math.min(1,dt*2.5);const v=Math.min(d,.9*dt),nx=q.x+dx/d*v,nz=q.z+dz/d*v
+     if(!free(nx,nz)){u.rb=null;return false}q.x=nx;q.z=nz;q.y=H(nx,nz);Rb.ph+=v/1.1*Math.PI*2;[0,Math.PI,Math.PI,0].forEach((p,i)=>u.legs[i].rotation.x=.3*Math.sin(Rb.ph+p));return true}
+   const off=wrapA(Rb.an-g.rotation.y);g.rotation.y+=off*Math.min(1,dt*2.5);for(const l of u.legs)l.rotation.x*=1-e;if(Math.abs(off)<.06)Rb.go=0;return true}
+ Rb.k+=dt;const k=Rb.k,w=Math.min(1,k/1.2,(Rb.dur-k)/1.2),f=.22*Math.sin(k*2.6)*w
+ q.x=Rb.c[0]+Math.sin(Rb.an)*f;q.z=Rb.c[1]+Math.cos(Rb.an)*f;q.y=H(q.x,q.z)
+ u.body.rotation.z=-Rb.s*.1*w;u.head.rotation.y+=(Rb.s*.55*w-u.head.rotation.y)*e;u.head.rotation.x+=((.05+.12*Math.sin(k*2.6+1))*w-u.head.rotation.x)*e
+ u.legs.forEach((l,i)=>l.rotation.x=.12*w*Math.cos(k*2.6+(i<2?0:Math.PI)));u.tail.rotation.z=.4*w*Math.sin(t*5)
+ if(k>=Rb.dur){u.rb=null;u.body.rotation.z=0;u.head.rotation.y=0;return false}return true}
 function plainsHerd(p,herd,free){
  const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs),mates=[]
  const rnd=()=>{for(let i=0;i<60;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(free(x,z))return [x,z]}return null}
@@ -2913,8 +2934,8 @@ function plainsHerd(p,herd,free){
        if(kind==='zebra')dust(g,t,dt,mode,a);if(kind==='gazelle')stot(g,dt,free)}})
      return (a,t,dt)=>{
        if(mates[0]===g){spook.next-=dt;if(spook.next<=0){spook.next=240+Math.random()*300;spook.id++;spook.dir=Math.random()*6.3;stir(g.position.x,g.position.z,6)}}
-       if(spook.id!==seen){seen=spook.id;if(u.roll==null&&u.st==null){grEnd(g);run=3.5+Math.random()*1.5;del=Math.random()*.5;hd=spook.dir+(Math.random()-.5)*.6}}
-       if(run<=0){if(kind==='zebra'&&groom(g,t,dt))return;const px=g.position.x,pz=g.position.z;R(a,t,dt);u.mv=Math.hypot(g.position.x-px,g.position.z-pz)/Math.max(dt,1e-3);return}
+       if(spook.id!==seen){seen=spook.id;if(u.roll==null&&u.st==null){grEnd(g);if(u.rb){u.rb=null;u.body.rotation.z=0;u.head.rotation.y=0}run=3.5+Math.random()*1.5;del=Math.random()*.5;hd=spook.dir+(Math.random()-.5)*.6}}
+       if(run<=0){if(kind==='zebra'&&(groom(g,t,dt)||zebraRub(g,t,dt,p.trees||[],free)))return;const px=g.position.x,pz=g.position.z;R(a,t,dt);u.mv=Math.hypot(g.position.x-px,g.position.z-pz)/Math.max(dt,1e-3);return}
        if(del>0){del-=dt;u.head.rotation.x=-.3;u.head.rotation.y=0;return}
        run-=dt;cur+=((run>1.2?5:run*4)-cur)*Math.min(1,dt*2.5);g.rotation.y+=wrapA(hd-g.rotation.y)*Math.min(1,dt*3)
        const q=g.position,nx=q.x+Math.sin(g.rotation.y)*cur*dt,nz=q.z+Math.cos(g.rotation.y)*cur*dt

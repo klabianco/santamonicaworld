@@ -2252,6 +2252,11 @@ function klipActor(x,y,z,a){
  g.userData.legs=[[-.05,.14],[.05,.14],[-.05,-.14],[.05,-.14]].map(([lx,lz])=>limb(body,lx,.45,lz,l=>L(l,c,[0,0,0],[0,-.45,0],.022)))
  return g
 }
+// Midday rest (San Diego Zoo Animals & Plants "Klipspringer": "Klipspringers are active mostly during the early morning
+// and late afternoon hours, resting during the hottest part of the day"). From 11:00 to 15:00 on the visitor's clock a
+// klipspringer stays on its boulder top and lies down, legs folded under it, head up and ears turning; it doesn't hop.
+// Outside those hours it stands and hops as before. Estimates: the hours, the lying pose. Ibex (same code) unaffected.
+const klipNoon=()=>{const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h>=11&&h<15}
 function klipspringers(tops,o={}){
  if(tops.length<2)return
  const taken=new Set(),build=o.build||klipActor,reach=o.reach||7
@@ -2262,6 +2267,8 @@ function klipspringers(tops,o={}){
      const next=()=>{jump=plan.shift();k=jump.walk?0:-.5;g.rotation.y=Math.atan2(jump.to[0]-jump.from[0],jump.to[2]-jump.from[2])}
      return (a,t,dt)=>{
        const p=g.position
+       if(!jump&&!o.build){if((a.kc=(a.kc||0)-dt)<=0){a.kc=10;a.kn=klipNoon();u.klip=1}a.kl=Math.max(0,Math.min(1,(a.kl||0)+(a.kn?dt/2:-dt/1.5)));const l=a.kl*a.kl*(3-2*a.kl)
+         body.position.y=-.33*l;u.legs.forEach((g2,i)=>{g2.rotation.x=(i<2?1.25:-1.3)*l;g2.scale.y=1-.45*l});if(a.kn)left=Math.max(left,5);else if(a.kl>0)left=Math.max(left,1)}
        if(!jump){left-=dt;look-=dt;if(look<=0){look=2+Math.random()*4;u.head.userData.aim=(Math.random()-.5)*2.4}
          u.head.rotation.y+=((u.head.userData.aim||0)-u.head.rotation.y)*Math.min(1,dt*3);u.head.rotation.x=.05*Math.sin(t*.7+a.seed)
          if(left<=0){const free=tops.filter(q=>!taken.has(q)),opts=free.filter(q=>Math.hypot(q[0]-at[0],q[2]-at[2])<reach)

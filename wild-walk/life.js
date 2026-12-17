@@ -149,16 +149,20 @@ function wombatActor(x,z,a){
 // Wombats at rest: now and then one digs, front feet scratching fast in turn with the nose down and loose dirt flying
 // back between its hind legs (wombats are powerful diggers); other times it flops flat on its belly with legs splayed to
 // doze. Guesses: how often, how long.
+// Digging style (SDZWA fact sheet "Wombats", Behavior & Ecology, updated 2026-01-14: "Digs several strokes with one
+// forefoot then switches sides"): four quick strokes with one front foot, the other planted and the body leaning a
+// little onto it, then four with the other, the dirt flying back on the digging side. Estimates: strokes per side,
+// stroke rate (about 2.5 a second), the lean.
 let wombatDirt=null
 function wombatHold(at,g){const u=g.userData;if(Math.random()<.5){u.ww=Math.random()<.55?'dig':'flop';u.wd=u.ww==='dig'?7+Math.random()*8:20+Math.random()*30;return u.wd+.3}return 0}
 function wombatLife(g,t,dt,mode){const u=g.userData,L4=u.legs,h=u.head
- if(mode==='walk'){u.ww=null;u.wk=0;g.position.y=H(g.position.x,g.position.z);if(u.dirt)u.dirt.visible=false;return}
+ if(mode==='walk'){u.ww=null;u.wk=0;g.rotation.z=0;g.position.y=H(g.position.x,g.position.z);if(u.dirt)u.dirt.visible=false;return}
  if(!u.ww)return
- u.wd-=dt;u.wk=Math.min(1,(u.wk||0)+dt*2);if(u.wd<=0){u.ww=null;u.wk=0;g.rotation.x=0;g.position.y=H(g.position.x,g.position.z);L4.forEach(l=>{l.rotation.x=0;l.rotation.z=0});if(u.dirt)u.dirt.visible=false;return}
+ u.wd-=dt;u.wk=Math.min(1,(u.wk||0)+dt*2);if(u.wd<=0){u.ww=null;u.wk=0;g.rotation.x=0;g.rotation.z=0;g.position.y=H(g.position.x,g.position.z);L4.forEach(l=>{l.rotation.x=0;l.rotation.z=0});if(u.dirt)u.dirt.visible=false;return}
  const y0=H(g.position.x,g.position.z)
- if(u.ww==='dig'){g.rotation.x=.18;h.rotation.x=.5;L4[0].rotation.x=-.9*Math.max(0,Math.sin(t*14));L4[1].rotation.x=-.9*Math.max(0,Math.sin(t*14+Math.PI))
+ if(u.ww==='dig'){const sr=t*2.5+(u.wo??(u.wo=Math.random()*8)),side=Math.floor(sr/4)%2;u.wside=side;g.rotation.x=.18;g.rotation.z=(side?-1:1)*.07*u.wk;h.rotation.x=.5;L4[side].rotation.x=-.9*Math.max(0,Math.sin((sr%1)*Math.PI*2));L4[1-side].rotation.x=-.1
    if(!u.dirt){wombatDirt=wombatDirt||new T.MeshLambertMaterial({color:'#7a5e43'});const d=u.dirt=new T.Group();for(let i=0;i<5;i++){const m=new T.Mesh(new T.SphereGeometry(.035,5,3),wombatDirt);m.userData.o=i/5;d.add(m)}g.add(d)}
-   u.dirt.visible=true;u.dirt.children.forEach(m=>{const q=(t*1.6+m.userData.o)%1;m.position.set((m.userData.o-.4)*.3,.05+.5*q-.9*q*q,.25-1.1*q)})}
+   u.dirt.visible=true;u.dirt.children.forEach(m=>{const q=(t*1.6+m.userData.o)%1;m.position.set((m.userData.o-.4)*.2+(side?.1:-.1),.05+.5*q-.9*q*q,.25-1.1*q)})}
  else{g.position.y=y0-.1*u.wk;h.rotation.x=.15;L4.forEach((l,i)=>{l.rotation.z=(i%2?-1:1)*1.2*u.wk;l.rotation.x=(i<2?-.4:.4)*u.wk})}}
 function devilActor(x,z,a){
  const c='#1d1b1a',g=group(scene,x,H(x,z),z,a)

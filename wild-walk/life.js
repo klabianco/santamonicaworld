@@ -849,6 +849,12 @@ function apeActor(x,z,a,s,male){
  g.userData.legs=[arm(-1),arm(1),leg(-1),leg(1)]
  return g
 }
+// The midday rest (SDZWA fact sheet "Western Lowland Gorilla", Behavior & Ecology, updated 2026-01-14: "Morning and
+// afternoon feeding periods with a long mid-day rest in between"; "Weather influences length of rest period (longer on
+// cooler days); a nest is usually not constructed"). Between 11:30 and 14:30 on the visitor's clock the troop's naps come
+// often and last 3-7 minutes, so most of the gorillas are lying down; the rest of the day they are rare and short, and
+// the troop forages. Estimates: the hours, how often and how long; weather isn't modelled.
+const gorillaSiesta=()=>{const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h>=11.5&&h<14.5}
 function apeLife(male,naps){
  let sit=0,eat=0,drum=0,nextDrum=90+Math.random()*180
  return (g,t,dt,mode,a)=>{
@@ -865,7 +871,8 @@ function apeLife(male,naps){
    if(sit>.05){ll.rotation.x=lr.rotation.x=-1.2*sit;ar.rotation.x=.5*sit
      if(mode==='graze'){eat+=dt;const r=Math.max(0,Math.sin(eat*1.3));al.rotation.x=(.3-2.1*r)*sit}else al.rotation.x=.55*sit
      head.rotation.x=(mode==='graze'?.25:.6)*sit+head.rotation.x*(1-sit)}
-   if(naps){if(mode==='look'&&!(a.nap>0)&&!(a.nk>0)&&Math.random()<dt/70){a.nap=40+Math.random()*50;a.ns=Math.random()<.5?1:-1}
+   if(naps){if(mode==='look'&&!(a.nap>0)&&!(a.nk>0)){if((a.sc=(a.sc||0)-dt)<=0){a.sc=10;a.si=gorillaSiesta()}
+       if(Math.random()<dt/(a.si?10:200)){a.nap=a.si?180+Math.random()*240:40+Math.random()*50;a.ns=Math.random()<.5?1:-1}}
      if(a.nap>0&&(a.nap-=dt,mode==='walk'||mode==='graze'))a.nap=0;g.userData.nap=a.nap
      a.nk=Math.max(0,Math.min(1,(a.nk||0)+(a.nap>0?dt/2.5:-dt/1.6)))
      if(a.nk>0){const k=a.nk*a.nk*(3-2*a.nk),ns=a.ns

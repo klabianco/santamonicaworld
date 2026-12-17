@@ -1,0 +1,26 @@
+# Okapis
+
+## Sources
+
+| ID | What | Date | Where |
+|---|---|---|---|
+| O1 | SDZWA fact sheet "Okapi", Behavior & Ecology, Territorial Behavior: "Mark territory by rubbing necks on trees". It also lists "Social grooming common in managed care" and play ("the pooky (head low and forward, rapid tail wags)"). | updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/okapi/behavior |
+
+## Changes
+
+### 2026-12-17: rubbing necks on trees, and okapis no longer freeze face to face
+- Source: O1.
+- Before:
+  - The okapis walked, browsed, looked about and washed their eyes with their tongues. They never used the yard's trees.
+  - Separately: once the two came within about 2 m facing each other, both froze for good. The live site at 3d8fdd3 does this too; seen in a 3-minute check.
+- Change:
+  - The 6 yard trees built in areas.js are now recorded (OKAPI_TRUNKS).
+  - On the first walk, each yard tree within 14 m of a path is tested with a sight line from 1.6 m above the nearest path point. Only trees with a clear view are used.
+  - About 1 in 7 walks goes to one of those trees. The okapi stands side-on to the path with the trunk on its far side and presses the side of its neck against the bark. For 5-9 s it rubs, sliding the neck up and down with a slow rocking of the body.
+  - The freeze fix is in the shared roamer, so it applies to every roaming animal. The check for "another animal ahead" now looks along the direction the animal wants to walk, not the way it happens to face. That lets either animal turn away.
+- Check:
+  - After the fix, both okapis kept wandering for 3 minutes.
+  - A rub seen from a path point 7.1 m away reads plainly: okapi broadside, neck against the trunk behind it.
+  - The first version also used trees at the back edge, where a trunk and boulders hid the neck. The nearest clear view of that rub was 25 m away. That's why the sight-line test was added.
+  - Frame rate was 60. The route check passed.
+- Estimates: how often, how long, the rocking motion.

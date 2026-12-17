@@ -887,12 +887,13 @@ function okapi(x,y,z,a){
  for(let k=0;k<5;k++)Q(g,k%2?c:w,0,1.05+k*.06,-.42,.56,.08,.12)
  for(const [lx,lz] of [[-.17,.4],[.17,.4],[-.17,-.38],[.17,-.38]]){for(let k=0;k<4;k++)L(g,k%2?c:w,[lx,.95-k*.2,lz],[lx,.75-k*.2,lz],.06);L(g,w,[lx,.15,lz],[lx,0,lz],.06)}
 }
+const OKAPI_TRUNKS=[]
 function okapiForest(){
  const p=OKAPI_YARD,dense=[p[0]];for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],n=Math.ceil(Math.hypot(u-x,v-z)/4);for(let k=1;k<=n;k++)dense.push([x+(u-x)*k/n,z+(v-z)*k/n])}
  catYard(dense);const free=(x,z,d)=>inside(x,z,p)&&nearest(x,z).d>d,rp=()=>[-85+R()*24,378+R()*28]
  const [ox,oz]=flatSpot([-76,388],2.6,(x,z)=>free(x,z,1.5));pond(ox,oz,2.6,'#4f7f86')
  for(let i=0,n=0;i<120&&n<6;i++){const [x,z]=rp();if(!free(x,z,5)||Math.hypot(x-ox,z-oz)<4)continue;n++;const y=H(x,z),h=5+R()*3
-   L(scene,'#6b5a46',[x,y,z],[x,y+h,z],.2);B(scene,pick(['#3f7d3a','#356f34','#4b8a3f']),x,y+h,z,2.6,1.4,2.6,round)}
+   L(scene,'#6b5a46',[x,y,z],[x,y+h,z],.2);B(scene,pick(['#3f7d3a','#356f34','#4b8a3f']),x,y+h,z,2.6,1.4,2.6,round);OKAPI_TRUNKS.push([x,z])}
  for(let i=0;i<60;i++){const [x,z]=rp();if(!free(x,z,4))continue;const y=H(x,z);for(let k=0;k<5;k++){const an=R()*6.3;B(scene,pick(['#2f6b34','#3f7f3a']),x+Math.cos(an)*.5,y+.4+R()*.4,z+Math.sin(an)*.5,.8,.06,.32,round).rotation.set(0,-an,.6)}}
  {const st=[];for(let i=0,n=0;i<300&&n<2;i++){const [x,z]=rp();if(!free(x,z,4.5)||nearest(x,z).d>9||Math.hypot(x+76,z-388)<3.5)continue;n++;st.push([x,z])}okapis(p,st)}
 }

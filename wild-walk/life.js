@@ -51,7 +51,7 @@ function roamer(g,poly,o={}){
  const spot=o.spot||(()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,1))return [x,z]}return null})
  let goal=null,wait=Math.random()*5,mode='look',phase=0,hx=0,hy=0,cur=0,gaze=0
  const gy=o.ground||H,lift=o.ground?0:g.position.y-H(g.position.x,g.position.z)
- const blocked=a=>{const p=g.position,fx=Math.sin(g.rotation.y),fz=Math.cos(g.rotation.y)
+ const blocked=(a,h=g.rotation.y)=>{const p=g.position,fx=Math.sin(h),fz=Math.cos(h)
    for(const b of ACTORS){if(b===a||!b.g.visible)continue;const dx=b.g.position.x-p.x,dz=b.g.position.z-p.z,d=Math.hypot(dx,dz);if(d<space&&d>.01&&(dx*fx+dz*fz)/d>.5)return true}return false}
  const stop=()=>{const at=goal;goal=null;wait=pause[0]+Math.random()*(pause[1]-pause[0]);const r=Math.random();mode=stomp&&r<.4?'stomp':graze&&r<.6?'graze':'look'
    const f=o.atGoal&&o.atGoal(at,g);if(f>0){mode='graze';wait=f}else if(f<0){mode='look';wait=-f}}
@@ -77,7 +77,7 @@ function roamer(g,poly,o={}){
      const rot=Math.max(-turn*dt,Math.min(turn*dt,off));g.rotation.y+=rot
      const target=speed*Math.max(0,Math.cos(off))*Math.min(1,dist/(1.5*g.scale.x)+.25)
      cur+=(target-cur)*Math.min(1,dt*(target>cur?1.2:3))
-     if(blocked(a)){goal=null;wait=1+Math.random()*2;mode='look';return}
+     if(blocked(a,want)){goal=null;wait=1+Math.random()*2;mode='look';return}
      const v=cur*dt,nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
      if(!inside(nx,nz,poly)){goal=null;return}
      const fx=Math.sin(g.rotation.y),fz=Math.cos(g.rotation.y),N=.7*g.scale.x,px=g.position.x,pz=g.position.z
@@ -1905,8 +1905,31 @@ function okapiGroom(g,t,dt,mode,a){const u=g.userData,tg=u.tongue,h=u.head;u.gr=
  const k=-u.gr,e=Math.min(1,k*1.5,(6-k)*1.5);if(k>6){u.gr=90+Math.random()*90;return}
  const sd=a.seed>4.5?1:-1;h.rotation.y=.9*sd*e;h.rotation.x=-.35*e
  const lick=Math.max(0,Math.sin(k*Math.PI*1.2));tg.scale.z=Math.max(.01,e*(.3+.9*lick));tg.rotation.x=-1.2*lick*e;tg.rotation.y=sd*(.6+.4*lick)*e}
+// Okapis mark by rubbing their necks on trees (SDZWA fact sheet "Okapi", Behavior & Ecology, updated 2026-01-14,
+// Territorial Behavior: "Mark territory by rubbing necks on trees"). Now and then one walks up to a trunk, stands with the
+// side of its neck against it and rubs, sliding the neck up and down the bark with a slow rocking of the body, for a few
+// seconds. Estimates: how often (about 1 in 7 walks), how long, the motion.
+function okapiRub(g,t,dt,mode){const u=g.userData,r=u.rub;if(!r)return false
+ if(mode==='walk'){if(r.k>0){u.rub=null;u.head.rotation.set(0,0,0)}return false}
+ const [X,Z]=r.at,d=Math.hypot(X-g.position.x,Z-g.position.z);if(d>.9){u.rub=null;return false}
+ r.k+=dt;const e=Math.min(1,dt*3),f=[Math.sin(r.an),Math.cos(r.an)],sw=.09*Math.sin(r.k*2.2)*Math.min(1,r.k)
+ g.rotation.y+=wrapA(r.an-g.rotation.y)*e;g.position.x+=(X+f[0]*sw-g.position.x)*e;g.position.z+=(Z+f[1]*sw-g.position.z)*e;g.position.y=H(g.position.x,g.position.z)
+ u.head.rotation.y+=(r.side*.12-u.head.rotation.y)*e;u.head.rotation.z+=(-r.side*.22-u.head.rotation.z)*e;u.head.rotation.x=.05+.22*Math.sin(r.k*2.2+.6)*Math.min(1,r.k)
+ if(r.k>r.dur){u.rub=null;u.head.rotation.set(0,0,0)}return true}
 function okapis(poly,starts){
- for(const [x,z] of starts)roam(()=>okapiActor(x,z,Math.random()*6.3),poly,{speed:.9,leg:.95,swing:.35,bob:.03,graze:.5,pause:[4,12],space:2.5,turn:1.2,extra:okapiGroom})
+ const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),gs=[];let vis=null
+ const seen=()=>{const out=[],rc=new T.Raycaster(),E=new T.Vector3(),O=new T.Vector3()
+   for(const [tx,tz] of (typeof OKAPI_TRUNKS!=='undefined'?OKAPI_TRUNKS:[])){const n=nearest(tx,tz);if(!n||n.d>14)continue;E.set(n.X,n.Y+1.6,n.Z);O.set(tx,H(tx,tz)+1.5,tz)
+     const L=E.distanceTo(O);rc.set(E,O.clone().sub(E).normalize());rc.far=L-.6
+     if(!rc.intersectObjects(scene.children,true).some(h=>!(h.object.material&&h.object.material.transparent)&&!gs.some(q=>{let o=h.object;while(o){if(o===q)return true;o=o.parent}return false})))out.push([tx,tz,Math.atan2(n.X-tx,n.Z-tz)])}return out}
+ for(const [x,z] of starts){const me={g:null}
+   roam(()=>okapiActor(x,z,Math.random()*6.3),poly,{speed:.9,leg:.95,swing:.35,bob:.03,graze:.5,pause:[4,12],space:2.5,turn:1.2,
+   spot:()=>{const g=me.g;if(g&&!vis)vis=seen();const tr=vis||[]
+     if(g&&tr.length&&Math.random()<.15){const [tx,tz,va]=tr[Math.floor(Math.random()*tr.length)],side=Math.random()<.5?1:-1,an=va+side*Math.PI/2+(Math.random()-.5)*.6,f=[Math.sin(an),Math.cos(an)],sv=[Math.cos(an),-Math.sin(an)]
+       const X=tx-f[0]*.75-sv[0]*.32*side,Z=tz-f[1]*.75-sv[1]*.32*side;if(insideBy(X,Z,poly,1)){g.userData.rub={at:[X,Z],an,side,k:0,dur:5+Math.random()*4};return [X,Z]}}
+     for(let i=0;i<40;i++){const X=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),Z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(X,Z,poly,1))return [X,Z]}return null},
+   atGoal:(at,g)=>g.userData.rub&&at&&Math.hypot(at[0]-g.userData.rub.at[0],at[1]-g.userData.rub.at[1])<.1?-(g.userData.rub.dur+.5):0,
+   extra:(g,t,dt,mode,a)=>{if(!me.g){me.g=g;gs.push(g)}if(okapiRub(g,t,dt,mode))return;okapiGroom(g,t,dt,mode,a)}})}
 }
 function tapirActor(x,z,a){
  const g=group(scene,x,H(x,z),z,a),k='#1c1b1a'

@@ -11,7 +11,7 @@ p{margin:0 0 10px}iframe{border:none;display:block;background:#16392d;transform-
 a{color:#aef1d8}pre{white-space:pre-wrap}#view{overflow:hidden}img{width:32%;margin:.3%}
 </style>
 <main>
-<p><b>San Diego Zoo</b> · <span id="progress">Starting</span> · <a href="?">Standalone</a> · <a href="?game&traverse=0">Quick game test</a> · <a href="?game&amp;native">Native viewport</a> · <a href="?game&amp;signs">Signs</a> · <a href="?game&amp;signs&amp;portrait">Portrait</a> · <a href="?game&traverse=1">Full walk at 1×</a> · <a href="?game&traverse=3">Full walk at 3×</a></p>
+<p><b>San Diego Zoo</b> · <span id="progress">Starting</span> · <a href="?">Standalone</a> · <a href="?game&traverse=0">Quick game test</a> · <a href="?game&amp;native">Native viewport</a> · <a href="?game&amp;people">People</a> · <a href="?game&amp;signs">Signs</a> · <a href="?game&amp;signs&amp;portrait">Portrait</a> · <a href="?game&traverse=1">Full walk at 1×</a> · <a href="?game&traverse=3">Full walk at 3×</a></p>
 <p id="guide">Keep this tab in front. The test walks and turns automatically. Results and images appear below.</p>
 <div id="view"></div><p id="score" aria-live="polite"></p><pre id="report"></pre><div id="photos"></div>
 </main>
@@ -44,6 +44,7 @@ window.zooReport=(name,result)=>{
     output.textContent=JSON.stringify(result,null,2)
   }
   if(name==='verified-signs')score.textContent+=' · '+result.pins+' map locations and '+result.turns+' turns and '+result.profiles+' giraffe panels checked'
+  if(name==='verified-people')score.textContent+=' · Checked both cameras, seating, cup, chair and a returned wave'
   if(name==='failed')output.textContent=String(result)
   if(typeof result==='string'&&result.startsWith('data:image/jpeg')){
     let a=document.createElement('a'),img=new Image()
@@ -63,8 +64,8 @@ const tick=setInterval(()=>{
   }
   clearInterval(tick)
   const script=doc.createElement('script')
-  script.src='../tests/zoo-probe.js?v=27'
-  doc.defaultView.bench={elapsed:()=>performance.now()-started,report:zooReport,traverse:pace,signs:options.has('signs')}
+  script.src='../tests/zoo-probe.js?v=31'
+  doc.defaultView.bench={elapsed:()=>performance.now()-started,report:zooReport,traverse:pace,signs:options.has('signs'),people:options.has('people')}
   doc.head.append(script)
 },20)
 </script>

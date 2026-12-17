@@ -138,6 +138,8 @@ onkeydown=e=>{
  if(guide.open)return
  if(e.code==='KeyF'&&focusSign){e.preventDefault();showSign(focusSign);return}
  if(e.code==='KeyE' && (skyRide || nearSkyfari())){e.preventDefault();toggleSkyfari();return}
+ if(e.code==='KeyE'&&window.ZooHands?.toggleSeat()){e.preventDefault();return}
+ if(e.code==='KeyU'&&window.ZooHands?.action()){e.preventDefault();return}
  if(e.code==='KeyG' && !skyRide && window.ZooHands?.use()){e.preventDefault();return}
  if(e.code==='KeyJ' && gameHost && !skyRide){gameHost.jumpKey();return}
  if(e.code==='Space')e.preventDefault()
@@ -165,7 +167,7 @@ function tapWalk(e){
  const hit=ray.intersectObjects(ZooSigns.meshes,false)[0]
  const sign=hit?.object.userData.sign
  if(sign&&!skyRide&&inSignRange(sign)&&EarthSight.clear(ray.ray.origin,hit.point,trailSolids,H,sign)){showSign(sign,false,hit.uv);return}
- if(skyRide)return
+ if(skyRide||window.ZooHands?.tap(ray))return
  const point=new V()
  for(let d=.2;d<55;d+=.2){
    ray.ray.at(d,point)
@@ -248,6 +250,7 @@ function toggleSkyfari(){
   jump(dest);return
  }
  let st=nearSkyfari();if(!st)return
+ window.ZooHands?.reset()
  skyRide={from:st.from,to:st.to,dir:st.dir,side:st.side,d:st.dir>0?2:SKYFARI.total-2}
  goal=null;walker.vx=walker.vy=0;tips.style.opacity=0
  SKYFARI.cabin.visible=true
@@ -467,6 +470,7 @@ function separateSpawn(){
  }
 }
 function aim(x,z,X,Z,pref){
+ window.ZooHands?.reset()
  if(skyRide){skyRide=null;if(window.SKYFARI)SKYFARI.cabin.visible=false;if(gameHost)gameHost.model.visible=chase}
  signTurn=null
  walker.jumps=walker.jumpV=walker.jumpY=0
@@ -760,6 +764,7 @@ if(gameHost){
  }
  gameHost.launch=()=>{
    goal=null;spawnCheck=false
+   if(window.ZooHands?.stand())return
    gameHost.launchFrom(walker,roadHeight)
  }
  gameHost.action=action=>{
@@ -776,6 +781,7 @@ if(gameHost){
  view.setAttribute('aria-pressed',String(chase))
  gameHost.dispose=()=>{
    disposed=true
+   window.ZooHands?.reset();gameHost.zooPose=null
    // The host removes the shared character before releasing zoo resources.
    const resources=new Set()
    scene.traverse(o=>{
@@ -864,6 +870,11 @@ function frame(ms){
    if(chase)walker.turnTarget=-signTurn-pi/2
    if(Math.abs(delta)<=limit){signTurn=null;pitch=-.045}
  }
+ if((F||D||goal)&&window.ZooHands?.seated){
+   const destination=goal
+   window.ZooHands.stand()
+   goal=destination
+ }
  if(F||D||goal)spawnCheck=false
  else separateSpawn()
  const running=gameHost?.running||k('Space')
@@ -885,7 +896,7 @@ function frame(ms){
  walker.turning=0
  if(turn||F||D)walker.turnTarget=null
  if(gameHost){
-   const target=!chase&&!goal?view:(F||D)?heading+(walker.backing?pi:0):turn?walker.ang+turn*2.25*dt:walker.turnTarget
+   const target=window.ZooHands?.seated?null:!chase&&!goal?view:(F||D)?heading+(walker.backing?pi:0):turn?walker.ang+turn*2.25*dt:walker.turnTarget
    if(target!=null){
      const alignment=EarthMotion.face(walker,target,dt)
      if(!walker.turning)walker.turnTarget=null
@@ -931,7 +942,7 @@ function frame(ms){
  }
  if(ms-mapTime>120){mapTime=ms;updateUI()}
  if(gameHost)renderVisit(p,walked-startDistance,dt)
- else {walker.ang=-yaw-pi/2;window.ZooHands?.carry(null,false);r.render(scene,cam)}}
+ else {if(!window.ZooHands?.seated)walker.ang=-yaw-pi/2;window.ZooHands?.carry(null,false);r.render(scene,cam)}}
  else if(gameHost)gameHost.sync(dt,ms/1000,cam.position.x,cam.position.z,cam.position.y-1.65,walker.ang)
  requestAnimationFrame(frame)}
 async function init(){

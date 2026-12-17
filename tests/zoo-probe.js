@@ -1,6 +1,6 @@
 // Loaded only by zoo-benchmark.html in its own same-origin game frame.
 // Observe completed renders. Capture stills after sampling to avoid readback stalls.
-;(async function({elapsed,report,traverse,signs}){
+;(async function({elapsed,report,traverse,signs,people}){
  const next=()=>new Promise(resolve=>requestAnimationFrame(resolve))
  const round=n=>Math.round(n*10)/10
  const pct=(arr,q)=>[...arr].sort((a,b)=>a-b)[Math.max(0,Math.ceil(arr.length*q)-1)]
@@ -282,6 +282,107 @@
    check(goal&&goal.x<cam.position.x-2,'Tap toward the gate failed')
    reset()
    report('verified-signs',{pins:pins.length,turns:probes.length,profiles:names.length,hangout:true,faceRoute:true,viewport:[innerWidth,innerHeight]})
+ }
+ if(people&&gameHost){
+   const check=(x,msg)=>{if(!x)throw Error(msg)}
+   const key=code=>window.dispatchEvent(new KeyboardEvent('keydown',{code,cancelable:true}))
+   const capture=(name,side=false)=>{
+     const before=cam.position.clone(),q=cam.quaternion.clone(),a=walker.ang
+     if(side){
+       const B=gameHost.model.userData.real?.B
+       if(B){
+         const xyz=p=>{
+           const x=p.x-before.x,z=p.z-before.z
+           return [x*C(a)+z*S(a),-x*S(a)+z*C(a),p.y-roadHeight].map(n=>Math.round(n*1000))
+         }
+         report('rig-'+name,Object.fromEntries([['prop',xyz(ZooHands.held.g.position)],...['head','rua','rfa','rh','rf2','lh','lf2'].map(b=>[b,xyz(B[b].getWorldPosition(new V()))])]))
+       }
+       cam.position.x+=-2.15*Math.sin(a)+1.12*Math.cos(a)
+       cam.position.z+=2.15*Math.cos(a)+1.12*Math.sin(a)
+       cam.position.y-=.21
+       cam.lookAt(before.x+.18*Math.cos(a),before.y-.53,before.z+.18*Math.sin(a))
+     }
+     r.render(scene,cam);report(name,cv.toDataURL('image/jpeg',.94))
+     cam.position.copy(before);cam.quaternion.copy(q);cam.updateMatrixWorld()
+   }
+   const button=id=>document.getElementById(id)
+   const fit=()=>{
+     const boxes=['sitBtn','peopleBtn','handBtn','readSign'].map(button).filter(b=>!b.hidden).map(b=>b.getBoundingClientRect())
+     for(const [i,a] of boxes.entries()){
+       check(a.left>=0&&a.right<=innerWidth&&a.top>=0&&a.bottom<=innerHeight,'Action outside viewport')
+       for(const b of boxes.slice(i+1))check(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom,'Overlapping actions')
+     }
+   }
+   await placeAt(view('patio'))
+   check(button('handBtn').textContent.includes('cup')&&!button('handBtn').hidden,'Missing cup')
+   button('handBtn').click();await next()
+   check(ZooHands.held?.kind==='cup','Tap pickup')
+   pitch=-.12;await next();fit()
+   capture('drink-first')
+   key('KeyV');await next();await next()
+   check(chase&&ZooHands.held?.kind==='cup','Camera dropped drink')
+   capture('drink-side',true)
+   key('KeyU')
+   const start=performance.now()
+   while(performance.now()-start<550)await next()
+   capture('sip',true)
+   check(!ZooHands.held.body,'Cup blocking movement')
+   while(performance.now()-start<1160)await next()
+   // Take the same cup to the north chair. No saved prop is overwritten.
+   roadHeight=H(120,-5.73);cam.position.set(120,roadHeight+1.65,-5.73)
+   yaw=Math.PI;walker.ang=Math.PI/2;await next();await next();fit()
+   check(!button('sitBtn').hidden,'No seat with cup')
+   button('sitBtn').click();await next();await next();fit()
+   check(ZooHands.seated&&ZooHands.held?.kind==='cup','Could not sit with cup')
+   capture('seated',true)
+   check(ZooHands.held.g.position.y>H(120,-4)+.8,'Held cup inside table')
+   key('KeyV');await next()
+   check(ZooHands.seated&&!chase,'View stood up')
+   key('KeyU')
+   const sipAt=performance.now()
+   while(performance.now()-sipAt<200)await next()
+   key('KeyV');await next()
+   while(performance.now()-sipAt<550)await next()
+   check(chase&&ZooHands.seated&&ZooHands.held?.kind==='cup'&&button('peopleBtn').textContent.includes('Sipping'),'Switched view during sip')
+   capture('seated-sip',true)
+   key('KeyV');await next()
+   key('KeyW');await next();await next();window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}))
+   check(!ZooHands.seated,'Could not stand by walking')
+   ZooHands.reset()
+   roadHeight=H(120,-5.73);cam.position.set(120,roadHeight+1.65,-5.73)
+   yaw=Math.PI;walker.ang=Math.PI/2;walker.vx=walker.vy=0;await next()
+   key('KeyG');await next()
+   check(ZooHands.held?.big&&!ZooHands.held.body.active,'Chair pickup')
+   key('KeyG');await next()
+   check(ZooHands.held?.big,'Dropped chair inside table')
+   yaw=0;walker.ang=-Math.PI/2;await next();capture('lift-first')
+   key('KeyV');await next();capture('lift-side',true)
+   const chair=ZooHands.held
+   jump(0)
+   check(!ZooHands.held&&chair.body.active&&chair.g.position.distanceTo(chair.rest)<.001,'Dangling chair after travel')
+   if(chase)gameHost.action('view')
+   await placeAt(view('pondwalk'))
+   const crowd=[...ACTORS].filter(a=>a.g.userData.people).flatMap(a=>a.g.userData.people)
+   let reply=null
+   for(const v of crowd){
+     if(!v.live)continue
+     for(const side of [1,-1]){
+       const x=v.x+side*2.7*Math.sin(v.root.rotation.y),z=v.z+side*2.7*Math.cos(v.root.rotation.y)
+       const loc=trailSurface(x,z,H(x,z))
+       if(!loc||Math.hypot(loc.x-x,loc.z-z)>.08)continue
+       roadHeight=loc.h;cam.position.set(x,loc.h+1.65,z);yaw=Math.atan2(x-v.x,z-v.z);pitch=-.2;walker.ang=-yaw-Math.PI/2
+       ZooHands.carry(null,false)
+       if(!button('peopleBtn').hidden){key('KeyU');reply=crowd.find(p=>p.wave>performance.now()/1000);if(reply)break}
+     }
+     if(reply)break
+   }
+   check(reply,'No nearby visitor could respond')
+   const waveAt=performance.now()
+   while(performance.now()-waveAt<730)await next()
+   check(reply.arms[0].elbow.rotation.x<-.65,'Visitor did not raise a hand')
+   capture('greeting')
+   report('verified-people',{visitors:crowd.length,sip:true,seated:true,chair:true,wave:true,viewport:[innerWidth,innerHeight]})
+   jump(0)
  }
  if(traverse){
    report('traversing')

@@ -9,11 +9,12 @@ function part(a,b) {
  return walk.slice(from,to)
 }
 const context={data:JSON.parse(read('wild-walk/map.json')),heights:new Uint16Array(read('wild-walk/ground.bin').buffer.slice(0)),console:{warn(){},log:console.log},assert}
-const program=['js/earth-motion.js','js/earth-sight.js',...['three','letters','sydney','paths','urban','plaza','wayfinding','landmarks','giraffe-view','areas','life','habitats/giraffe-yard','entry','grounds','visuals','hands'].map(s=>'wild-walk/'+s+'.js')].map(f=>read(f).toString())
+const program=['js/earth-motion.js','js/earth-sight.js',...['three','letters','sydney','paths','urban','plaza','wayfinding','landmarks','giraffe-view','areas','life','visitors','habitats/giraffe-yard','entry','grounds','visuals','hands'].map(s=>'wild-walk/'+s+'.js')].map(f=>read(f).toString())
 program.push(`const T=THREE,V=T.Vector3,scene=new T.Scene(),pi=Math.PI,tau=2*pi,C=Math.cos,S=Math.sin,cpu=true
-const document={getElementById:()=>null},cam={position:new V()},guide={open:false},skyRide=null,current={bridge:false}
-const performance={now:()=>0}
-let roadHeight=0
+const document={getElementById:()=>null},cam=new T.PerspectiveCamera(),guide={open:false},skyRide=null,current={bridge:false}
+let clockMs=1
+const performance={now:()=>clockMs}
+let roadHeight=0,spawnCheck=false,signTurn=null
 const segments=[],tiles=new Map(),r={shadowMap:{}},gameHost=null
 const giraffeWalkRoute=UrbanJungle.connect(data)
 `,part('let seed=','let yaw=0'),part('function H(','function terrain('),part('function block(','const pendingTiles'),part('function pathways(','let spawnCheck='),
@@ -239,6 +240,31 @@ function reach(x,z,angle){
  assert.ok(ZooHands.use(),'Out of reach at '+[x,z])
  return ZooHands.held
 }
+// Reach from the patio aisle. Jumping, a sip and a seated pose must not
+// let another action steal the item or move its resting position.
+const drink=reach(120.89,-4.89,Math.atan2(.69,-.74))
+assert.equal(drink.kind,'cup')
+ZooHands.reset()
+walker.jumps=1
+assert.equal(ZooHands.use(),false)
+walker.jumps=0
+assert.ok(ZooHands.use())
+roadHeight=H(120,-5.73)
+cam.position.set(120,roadHeight+1.65,-5.73)
+walker.ang=pi/2
+assert.ok(ZooHands.toggleSeat())
+assert.ok(ZooHands.seated&&ZooHands.held===drink)
+assert.ok(Math.abs(cam.position.z+5.09)<1e-6)
+assert.ok(ZooHands.action())
+clockMs+=580
+ZooHands.carry(null,false)
+ZooHands.use()
+assert.equal(ZooHands.held,drink,'Released cup in middle of sip')
+clockMs+=650
+assert.ok(ZooHands.stand())
+assert.ok(Math.abs(cam.position.z+5.73)<1e-6)
+ZooHands.reset()
+assert.ok(!ZooHands.held&&drink.rest.distanceTo(drink.g.position)<.001)
 const souvenir=reach(120.89,-4.89,Math.atan2(.69,-.74))
 assert.equal(souvenir.kind,'cup')
 ZooHands.use()
@@ -289,6 +315,71 @@ for(const [x,z] of data.blocks[14][0])assert.ok(!inside(x,z,GIRAFFE_RANGE),'Roam
 for(const [x,z] of GiraffeView.rim)assert.ok(!inside(x,z,GIRAFFE_RANGE),'Roaming route reaches retaining edge')
 assert.ok(GIRAFFE_FEEDERS.length>=2&&GIRAFFE_FEEDERS.every(({x,z})=>inside(x,z,GIRAFFE_RANGE)),'Lost a feeder')
 console.log('Visitor apron, sign and rail contacts, return walk and animal boundary passed')
+// Seed only this test crowd. Exercise their actual stepping code through a
+// change of grade and require continuous steps on public ground.
+let rng=194
+Math.random=()=>((rng=rng*16807%2147483647)/2147483647)
+lifeCam=cam
+cam.position.set(128.21,H(128.21,167.26)+1.65,167.26)
+ZooVisitors.build()
+const parties=[...ACTORS].filter(a=>a.g.userData.people?.[0]?.root)
+assert.equal(parties.length,7)
+const crowd=parties.flatMap(a=>a.g.userData.people)
+const prev=new Map()
+let ascent=0,distance=0
+for(let frame=0;frame<210;frame++){
+ clockMs+=1000/30
+ for(const a of parties)a.brain(a,clockMs/1000,1/30)
+ for(const p of crowd){
+   if(!p.live)continue
+   const {x,z,y}=p,old=prev.get(p)
+   assert.equal(y,H(x,z))
+   assert.ok(!ZooPaths.clear(x,z,-.247*p.scale,data)&&!inside(x,z,data.garden))
+   if(old){
+     const step=Math.hypot(x-old.x,z-old.z)
+     assert.ok(step<=2/30,'Visitor jumped '+step+' m')
+     distance+=step;ascent+=Math.abs(y-old.y)
+   }
+   prev.set(p,{x,z,y})
+ }
+}
+assert.ok(distance>35&&ascent>.25,'Insufficient walking on grades '+[distance,ascent])
+const guest=crowd.find(p=>p.live&&p.root.visible&&!p.wave)
+assert.ok(guest&&ZooVisitors.occupied(guest.x,guest.z,.29))
+assert.ok(ZooVisitors.greet(guest))
+assert.ok(guest.wave>clockMs/1000&&guest.group.userData.stop>0)
+// A group approaching someone standing still on a 3 m footway should
+// pass them, never jump to the other side or walk through the player.
+{
+const group2=parties.find(a=>a.g.userData.people.length===2)
+const u=group2.g.userData
+const lane=segments.find(s=>s.x===98.2&&s.z===247.35)
+assert.equal(lane.width,3)
+for(const p of crowd)p.live=false
+const at=d=>[lane.x+lane.a*d/lane.l,lane.z+lane.b*d/lane.l]
+Object.assign(u,{seg:lane,dir:1,t:3/lane.l,off:0,v:1.22,stop:0,stalled:0,watch:null,target:null,photo:null,point:false})
+for(const [i,p] of u.people.entries()){
+ const [x,z]=at(3-i*.72)
+ Object.assign(p,{live:true,x,z,y:H(x,z),wave:0})
+}
+group2.g.position.set(u.people[0].x,u.people[0].y,u.people[0].z)
+const [ax,az]=at(8)
+cam.position.set(ax,H(ax,az)+1.65,az)
+const dx=lane.a/lane.l,dz=lane.b/lane.l
+assert.equal(ZooVisitors.near(cam.position,-dx,-dz),null,'Greeting beyond earshot')
+Math.random=()=>.99
+let closest=10,saw=false
+for(let i=0;i<285;i++){
+ clockMs+=1000/30;group2.brain(group2,clockMs/1000,1/30)
+ if(i<105&&ZooVisitors.near(cam.position,-dx,-dz))saw=true
+ for(const p of u.people)closest=Math.min(closest,Math.hypot(p.x-ax,p.z-az))
+}
+assert.ok(saw,'Never came into greeting range')
+assert.ok(closest>.58,'Cut through the player '+closest)
+for(const p of u.people)assert.ok((p.x-ax)*dx+(p.z-az)*dz>2,'Group unable to pass')
+console.log('Narrow path passing clearance '+closest.toFixed(2)+' m')
+}
+console.log('Patio actions and '+prev.size+' visitors passed, '+distance.toFixed(1)+' m walked, '+ascent.toFixed(1)+' m change in elevation')
 `)
 vm.runInNewContext(program.join('\n;\n'),context,{timeout:30000})
 

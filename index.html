@@ -11466,6 +11466,7 @@ function enterZoo(stop = 0, startSign = null){
     occupied(x,z){ return spawnOccupied((ZOO_X+x)*METERS,z*METERS); },
     sync(dt, seconds, x, z, height, angle){
       const pose = zooPresence(x,z,height,angle,m.userData.kind==='swimmer');
+      if (state.seated) pose.l=4;
       mpTick(dt,pose);
       if (others.size) drawOthers(seconds,pose,state.peers);
       return state.peers.children.filter(child => child.isSprite).length;
@@ -11476,12 +11477,7 @@ function enterZoo(stop = 0, startSign = null){
         poseWalk(m, phase, moving);
         if (m.userData.kind === 'swimmer') poseLife(m,{vx:mps*METERS,vy:0,walking:moving,walkPh:phase,turning:body.turning,turnPh:body.turnPh,backing:body.backing},dt);
       }
-      // (holding something in the zoo: a chair in front with both arms, a small thing in the right hand)
-      const arms = m.userData.kind === 'swimmer' && m.userData.arms;
-      if (state.hold && arms){
-        if (state.hold === 'big') for (const k of ['la','ra']){ arms[k].sh.rotation.set(0, 0, Math.PI + .75); arms[k].el.rotation.set(0, 0, .55); }
-        else { arms.ra.sh.rotation.set(0, 0, Math.PI + .45); arms.ra.el.rotation.set(0, 0, 1.15); }
-      }
+      if (m.userData.kind === 'swimmer') state.zooPose?.(m.userData);
       humanSync(m);
     },
     ready(){
@@ -11538,7 +11534,7 @@ function enterZoo(stop = 0, startSign = null){
   loading.onclick = () => state.leave();
   modal.oncancel = e => { e.preventDefault(); if (!$('phonePanel').hidden) closePhone(); else if (!$('boothPanel').hidden) state.resume(); else state.leave(); };
   hud.earthskip = state;
-  hud.src = './wild-walk/index.html?game=19';
+  hud.src = './wild-walk/index.html?game=20';
   modal.append(hud, loading);
   document.body.appendChild(modal);
   cv.style.zIndex = '2147483646';

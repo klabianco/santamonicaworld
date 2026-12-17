@@ -1973,6 +1973,13 @@ function gharialActor(x,y,z,a){
  g.userData.legs=[[-.3,.5],[.3,.5],[-.3,-.5],[.3,-.5]].map(([lx,lz])=>limb(g,lx,.1,lz,p=>L(p,c,[0,0,0],[lx*.7,-.1,.15],.05)))
  return g
 }
+// Basking by the zoo's fact sheet (SDZWA "Gharial", Behavior & Ecology, updated 2026-01-14): "Gaping: resting with jaws
+// wide open", "Common among basking gharials (10-20 minute periods with head raised ~20 degrees)"; "More hours are spent
+// basking in cooler winter months"; "Winter months - bask from 9:00 AM until 4:00 PM"; "Fairly social; bask in groups".
+// So a basker lies with its head lifted about 20 degrees and jaws wide for 10-20 minutes at a time, closing them for a few
+// minutes between. From November to February, between 9:00 and 16:00 on the visitor's clock, both gharials spend most of
+// their time out on the banks. Estimates: the closed spells (3-8 min), which months count as winter, bask lengths.
+const gharialWinter=()=>{const d=new Date(),m=d.getMonth(),h=d.getHours();return (m>=10||m<=1)&&h>=9&&h<16}
 function gharials(pool,w,banks){
  const roles=[{bask:true,bank:banks[0]},{bask:false,bank:null}]
  if(!banks.length)return
@@ -1985,10 +1992,12 @@ function gharials(pool,w,banks){
      return (a,t,dt)=>{
        const p=g.position;left-=dt
        const wet=inside(p.x,p.z,pool)
-       if(mode==='bask'){u.jaw.rotation.x+=((Math.sin(t*.05+a.seed)>.2?.45:0)-u.jaw.rotation.x)*Math.min(1,dt*.6);u.tail.forEach((s,k)=>s.rotation.y*=.98)
-         if(left<=0){goal=inPool();mode='move';taken.delete(bank);bank=null}return}
+       if(mode==='bask'){u.gp=(u.gp??(Math.random()<.6?-(600+Math.random()*600):180+Math.random()*300))
+         if(u.gp<0){u.gp+=dt;if(u.gp>=0)u.gp=180+Math.random()*300}else{u.gp-=dt;if(u.gp<=0)u.gp=-(600+Math.random()*600)}
+         const op=u.gp<0?1:0,e=Math.min(1,dt*.6);u.jaw.rotation.x+=(.5*op-u.jaw.rotation.x)*e;u.head.rotation.x+=(-.35*op-u.head.rotation.x)*e;u.tail.forEach((s,k)=>s.rotation.y*=.98)
+         if(left<=0){if(gharialWinter()&&Math.random()<.8){left=300+Math.random()*600;return}goal=inPool();mode='move';taken.delete(bank);bank=null;u.head.rotation.x=0}return}
        if(mode==='float'){u.jaw.rotation.x*=.95;u.tail.forEach((s,k)=>s.rotation.y=.08*Math.sin(t*.8-k));if(left<=0){const free=banks.filter(b=>!taken.has(b))
-           if(free.length&&Math.random()<.4){bank=free[Math.floor(Math.random()*free.length)];taken.add(bank);goal=bank}else goal=inPool();mode='move'}return}
+           if(free.length&&Math.random()<(gharialWinter()?.9:.4)){bank=free[Math.floor(Math.random()*free.length)];taken.add(bank);goal=bank}else goal=inPool();mode='move'}return}
        const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz)
        g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*(wet?.6:1.2))
        const v=Math.min(d,(wet?.35:.3)*dt*Math.max(.2,Math.cos(wrapA(Math.atan2(dx,dz)-g.rotation.y))));p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v

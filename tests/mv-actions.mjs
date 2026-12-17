@@ -50,6 +50,11 @@ Object.assign(player,{x:rescue[1],y:rescue[2],h:room.floor});
 rescue=null;
 step(.01,api);
 assert.equal(rescue,null,'a return to the porch must not loop');
+// Legacy tabs can already be on the roof just outside the room grid.
+Object.assign(player,{x:room.ox-1.15*c-2*s,y:room.oy+1.15*s-2*c,h:room.floor+7.3});
+step(.01,api);
+assert.equal(rescue[0],pk.place);
+assert.ok((rescue[1]-room.ox)*c-(rescue[2]-room.oy)*s < -2.4);
 assert.equal(room.actions.snapshot().size,0);
 console.log('Verified locked arrival, door prompt, direct taps and recovery of indoor saves');
 

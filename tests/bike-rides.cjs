@@ -9,7 +9,7 @@ const part=(from,to)=>{
 }
 const THREE=require('../wild-walk/three.js')
 const ctx={
-  assert,THREE,U:10,METERS:.1,oceanScene:new THREE.Group(),makeBikeMesh:()=>new THREE.Group(),
+  gameplay:require('../js/gameplay.js'),assert,THREE,U:10,METERS:.1,oceanScene:new THREE.Group(),makeBikeMesh:()=>new THREE.Group(),
   ocean:{onLand:true,x:0,y:0,gh:0,ang:0},save:{coins:0},
   bikeObj:null,scooterObj:null,camHead:0,camInit:true,footPitch:0,camPitch:0,walkRef:0,
   heldItem:null,persist(){},sfx(){},coach(){},banner(){return true},cash:x=>x,
@@ -36,10 +36,14 @@ vm.runInNewContext(part('const bikeSlots =','/* Scooters (')+
   const make=()=>registerParkedBike({id:'source',mesh:new THREE.Group(),x:.1,y:0,h:0,ang:0,cost:5});
   let slot=make();
   const rent=bikeAction(o);
+  assert.equal(gameplay.shortcut(rent),'E');
+  assert.equal(gameplay.shortcut(null),'G');
+  assert.equal(gameplay.useRideKey('u',o,null,bikeAction,()=>{}),false);
   rent.go();
   assert.ok(!o.bike && slot.mesh.visible);
   save.coins=10;
-  rent.go();rent.go();
+  assert.equal(gameplay.useRideKey('e',o,null,bikeAction,()=>{}),true);
+  rent.go();
   assert.ok(o.bike && !slot.mesh.visible);
   assert.equal(save.coins,5);
   assert.equal(walkRef,.3);

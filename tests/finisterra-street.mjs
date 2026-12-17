@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { runInNewContext } from 'node:vm';
 import { syncGarageWall } from '../js/garage-door.js';
-import { build, step } from '../places/mv-home.js';
+import { build, step, resumePoint } from '../places/mv-home.js';
 const require=createRequire(import.meta.url);
 const THREE=require('../wild-walk/three.js');
 require('../js/earth-motion.js');
@@ -124,12 +124,39 @@ for(const fps of [30,60,120]) for(const run of [false,true]){
 }
 console.log('Verified Finisterra second unit, teleport, curb recovery, front door, return, garage and hedge at 30/60/120 fps');
 
+// The roof extends in front of the enclosed grid. Exercise both a cold
+// restore and the recovery used by existing tabs with the old highest-floor lookup.
+ctx.walkRef=1e9;
+const oldRoof=ctx.groundAt(...fromRoom(-1.15,room.door));
+assert.ok(oldRoof>room.floor+6);
+pk.mod={resumePoint};
+ctx.camHead=0;
+run(part('function restoreFooting(o)', 'function startOcean('));
+for(const [d,w,h] of [[2,7,0],[9,4,room.y2],[-1.15,room.door,7.3],[-.87,7,7.3]]){
+  const [x,y]=fromRoom(d,w),o={x,y,gh:room.floor+h,onLand:true,tapGoal:{x,y}};
+  ctx.walkRef=1e9;
+  assert.equal(ctx.restoreFooting(o),true);
+  const [depth,width]=dw(o.x,o.y);
+  assert.ok(depth< -2.4 && Math.abs(width-room.door)<.01);
+  assert.ok(Math.abs(o.gh-room.floor)<.6);
+  assert.equal(o.tapGoal,null);
+  ctx.walkRef=1e9;
+  assert.ok(Math.abs(ctx.groundAt(o.x,o.y)-room.floor)<.6,'safe even with highest-floor lookup');
+  assert.equal(ctx.restoreFooting(o),false,'no recovery loop');
+  assert.ok(walk([o.x,o.y],ang,60,false,5)[0]>1.28,'walk from recovery to front door');
+}
+for(const [d,w] of [[1.1,room.door],[-1.15,room.door],[-1,7],[-6,7]]){
+  assert.equal(resumePoint(room,...ctx.roomXY(room,d,w),room.floor),null);
+}
+console.log('Verified garage, upstairs and rooftop saves return to street level');
+
 // Exercise a disposable floor for an open visit. No fixture or key is
 // needed to test the public geometry, collision grids and dynamic solids.
 const entry=room.homeGroup.entry, garage=entry.garage;
 assert.ok(garage && !garage.passable);
 assert.equal(garage.toggle(-2,7),false);
 entry.locked=false;
+assert.equal(resumePoint(room,...ctx.roomXY(room,2,7),room.floor),null);
 [room.grid]=entry.floors();
 garage.bind(room.grid);
 function ride(d,w,heading,fps){

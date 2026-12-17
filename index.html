@@ -544,6 +544,8 @@ import { tileBlur, trackLight, contactShade, coat, treeCrown, windTime, stillWat
 import { CURRENCIES, RATE_DATE, currencyFor, available, changeBalance, mergeWallet, mergeReceipts, displayUSD, formatLocal, inDollars,
   USD_PRICES, KYOTO_PRICES, cityPrices, menuPrice, parisDayMenu } from './js/money.js?v=1';
 import { details } from './js/world-details.js?v=4';
+import * as initialGameplay from './js/gameplay.js?v=1';
+let gameplay=initialGameplay;
 import { detailLayers, watchWorld, versioned, prepare, nextFrame, stageStyles, overlayCells, disposeLayer, warmHome } from './js/live-world.js?v=2';
 import * as THREE from 'three';
 import { coastView, vehicleView } from './js/coast-view.js?v=1';
@@ -783,11 +785,8 @@ addEventListener('keydown', e => { if (zooVisit) return; if (e.target && e.targe
   if (mode === 'ocean' && !paused && (ocean?.workout?.k === 'swing' || ocean?.workout?.k === 'hbar' || ocean?.workout?.k === 'rings')){
     if ((k === ' ' || k === 'j') && !e.repeat){ physLaunch(); return; }
   }
-  if (k === 'e' && !e.repeat && !paused && mode==='ocean'){
-    // Use the current position even if the HUD hasn't drawn this frame yet.
-    const ride=bikeAction(ocean);
-    if(ride){e.preventDefault();initAudio();ride.go();return;}
-    if(placeNow?.home?.id==='garage-opener'){e.preventDefault();doPlace();return;}
+  if(!paused && !e.repeat && mode==='ocean' && gameplay.useRideKey(k,ocean,placeNow,bikeAction,initAudio)){
+    e.preventDefault();return;
   }
   if (k === 'e' && !e.repeat) toggleRide();
   if (k === 't' && !e.repeat) talkToFriend();
@@ -2623,6 +2622,21 @@ const taken = new Set();
 const newOcean = () => ({ ...((([x, y]) => ({ x, y }))(landXY(...homeST(doorSpot().u, doorSpot().v)))), gh: homeFloor(doorSpot().n), vx:0, vy:0, ang:doorSpot().ang,   /* home: outside your apartment door, facing the stairs */ onLand:true, homeDone:true,   // everyone starts on their own island
    zone:0, bg:[...ZONES[0].water], dark:0, limbs:newLimbs(), edgeMsg:0, saveT:0,
     hurtT:0, sharks:[], sharkSpawnT:2, beatT:0, ride:null, rideFrom:null, rideAway:null, rideTarget:null });
+// Resolve an inaccessible saved spot before sampling a sealed floor, both
+// on ordinary startup and on a browser graphics-context recovery.
+function restoreFooting(o){
+  const {pk,room}=MV_HOME;
+  if(!o.onLand || !pk?.mod?.resumePoint || packAtWorld(o.x*U,o.y*U)!==pk)return false;
+  const p=pk.mod.resumePoint(room,...placeLocal(pk.place,o.x*U,o.y*U),o.gh);
+  if(!p)return false;
+  o.x=(pk.place.X+p.x)/U;o.y=(pk.place.Z-p.y)/U;
+  o.ang=camHead=pk.ang;
+  o.vx=o.vy=0;o.tapGoal=o.turnTarget=null;
+  walkRef=room.floor+.3;
+  o.gh=groundAt(o.x,o.y);
+  walkRef=o.gh+.3;
+  return true;
+}
 function startOcean(){
   if(ocean?.bike)returnBike(ocean);
   for(const slot of bikeSlots.values())clearBikeLoan(slot);
@@ -2650,10 +2664,18 @@ function startOcean(){
       o.x = lp.x; o.y = lp.y; o.vx = o.vy = 0;
       if (Number.isFinite(lp.ang)) o.ang = lp.ang;
       o.onLand = lp.onLand !== false;
+      let rescued=false;
       if (o.onLand){
-        walkRef = Number.isFinite(lp.walkRef) ? lp.walkRef : (Number.isFinite(lp.gh) ? lp.gh + .3 : 1e9);
-        o.gh = groundAt(o.x, o.y);
-        walkRef = o.gh + .3;
+        o.gh=lp.gh;
+        rescued=restoreFooting(o);
+        if(!rescued){
+          walkRef = Number.isFinite(lp.walkRef) ? lp.walkRef : (Number.isFinite(lp.gh) ? lp.gh + .3 : 1e9);
+          // A saved camera/floor probe may refer to the upper storey even
+          // though the player was standing on the driveway.
+          if(pk && pk===MV_HOME.pk && Number.isFinite(lp.gh))walkRef=lp.gh+.3;
+          o.gh = groundAt(o.x, o.y);
+          walkRef = o.gh + .3;
+        }
         o.depth = 0;
       } else {
         o.depth = Number.isFinite(lp.depth) ? Math.max(0, lp.depth) : 0;
@@ -2667,7 +2689,7 @@ function startOcean(){
       try { SKYCLOCK.next = 0; skyClock(0); placeModStep(.016); } catch(_){}
       if (typeof trackOnce === 'function') trackOnce('act_resume_pos');
       const spot = o.onLand ? (landName(o.x, o.y) || 'Santa Monica') : (seaName(o) || 'Santa Monica Bay');
-      banner('Welcome back!', `Right where you left off · ${spot}`);
+      banner('Welcome back!', rescued ? 'Outside your front door' : `Right where you left off · ${spot}`);
     };
     const pk = packAtWorld(lp.x*U, lp.y*U);
     const needSF = !pk && inSFu(lp.x) && !SF.walk;
@@ -6464,7 +6486,7 @@ const PLACES = [
   { id: 'hb', name: 'Huntington Beach', where: 'Huntington Beach, California · Surf City USA', X: SF.X + 75000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6575, lon0: -118.0, kx: 92659, ky: 110940 }, style: '',   // (first version: the raw map pack from tools/place/build_pack.py, buildings at their real heights)
     packs: [ { id: 'pier', file: 'places/hb.json', name: 'the pier', box: [-464, -555, 464, 555], booth: [-111, -100], more: 'on Pacific Coast Highway at the foot of the pier, by Main Street' } ] },
   { id: 'mv', name: 'Mission Viejo', where: 'Finisterra on the Lake · Mission Viejo, CA', X: SF.X + 90000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6262, lon0: -117.6455, kx: 92693, ky: 110940 }, style: 'mv',
-    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv-home.js?v=19', name: '27826 Finisterra', box: [-510, -411, 510, 422], ...finisterraPlacement(), more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
+    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv-home.js?v=20', name: '27826 Finisterra', box: [-510, -411, 510, 422], ...finisterraPlacement(), more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
   { id: 'paris', name: 'Paris', where: 'Eiffel Tower & Champ de Mars · Paris, France', X: SF.X + 105000, Z: 0, span: [-1500, 1500], frame: { lat0: 48.8575, lon0: 2.295, kx: 73241, ky: 110940 }, style: '',
     packs: [ { id: 'eiffel', file: 'places/paris.json', code: 'places/paris.js?v=3', name: 'Eiffel Tower', box: [-623, -555, 623, 555], booth: [129.0, -72.7], ang: -2.361, more: 'on the Champ de Mars facing the Eiffel Tower' } ] },
   { id: 'mv_christmas', name: 'Mission Viejo Christmas Lights', where: 'Top 8 Contest Houses · Mission Viejo, CA', X: SF.X + 120000, Z: 0, span: [-1500, 3500], frame: { lat0: 33.6007, lon0: -117.663, kx: 92720, ky: 110940 }, style: 'mv',
@@ -14964,46 +14986,26 @@ function returnBike(o){
   if(scooterObj) scooterObj.visible=false;
 }
 function bikeAction(o,ray){
-  if(!o?.onLand || o.bike || o.workout || o.car || o.customDrive || o.skating || o.vehicle ||
-     o.landJump || o.sleeping || o.sitting!=null || heldItem || !Number.isFinite(o.gh))return null;
-  let best=null,score=Infinity;
-  for(const slot of bikeSlots.values()){
-    const b=slot.loan || slot;
-    // Measure from the rider to the rack even while looking down the aisle.
-    // Only indoor slots with a floor/room check get the extra wheel reach.
-    const reach=b.reachable ? 2.55 : 2.05;
-    if(!b.mesh?.visible || Math.abs(o.x-b.x)*U>reach || Math.abs(o.gh-b.h)>1) continue;
-    const dx=(b.x-o.x)*U,dz=(b.y-o.y)*U,gap=Math.hypot(dx,dz);
-    if(gap>reach || (b.reachable && !b.reachable(o)))continue;
-    const point=b.point || new THREE.Vector3(b.x*U,b.h+.75,b.y*U);
-    const facing=(dx*Math.cos(camHead)+dz*Math.sin(camHead))/Math.max(.001,gap);
-    if(!ray && !b.reachable && gap>1.35 && facing<-.25)continue;
-    const cost=ray ? ray.distanceSqToPoint(point) : gap-(b.reachable ? .24 : .67)*facing;
-    if(cost>=score || (ray && cost>.48*.48))continue;
-    score=cost;
-    const fee=slot.loan ? 0 : slot.cost;
-    const label=fee ? '🚲 Rent a bike · ≈'+cash(fee) : '🚲 Ride '+(slot.name || 'bike');
-    const go=()=>{
-      if(o.bike || !b.mesh.visible || bikeSlots.get(slot.id)!==slot || (b.reachable && !b.reachable(o)))return;
-      if(!bikeOn(o,fee,slot.shop,slot))return;
-      if(slot.mesh)slot.mesh.visible=false;
-      if(slot.loan)slot.loan.mesh.visible=false;
-      else slot.loan={};
-      const p=b.mount || b;
-      o.x=p.x;o.y=p.y;o.gh=p.h;walkRef=p.h+.3;
-      o.ang=camHead=p.ang;o.vx=o.vy=0;o.turnTarget=o.tapGoal=null;
-      camInit=false;camPitch=.14;footPitch=0;
-    };
-    best={label,go,bicycle:true,home:{point,id:slot.id}};
-  }
-  return best;
+  const hit=gameplay.findBike(o,ray,bikeSlots,U,camHead,heldItem,THREE);
+  if(!hit)return null;
+  const {slot,b,point}=hit;
+  const fee=slot.loan ? 0 : slot.cost;
+  const label=fee ? '🚲 Rent a bike · ≈'+cash(fee) : '🚲 Ride '+(slot.name || 'bike');
+  const go=()=>{
+    if(o.bike || !b.mesh.visible || bikeSlots.get(slot.id)!==slot || (b.reachable && !b.reachable(o)))return;
+    if(!bikeOn(o,fee,slot.shop,slot))return;
+    if(slot.mesh)slot.mesh.visible=false;
+    if(slot.loan)slot.loan.mesh.visible=false;
+    else slot.loan={};
+    const p=b.mount || b;
+    o.x=p.x;o.y=p.y;o.gh=p.h;walkRef=p.h+.3;
+    o.ang=camHead=p.ang;o.vx=o.vy=0;o.turnTarget=o.tapGoal=null;
+    camInit=false;camPitch=.14;footPitch=0;
+  };
+  return {label,go,bicycle:true,home:{point,id:slot.id}};
 }
 function bikeRoomAllowed(o,r){
-  if(!r)return !inHomeBuilding(o);
-  const entry=r.homeGroup?.entry;
-  if(!entry?.garage || o.bike?.scooter || o.gh>r.floor+1.9)return false;
-  const [d,w]=roomDW(r,...placeLocal(r.pk.place,o.x*U,o.y*U));
-  return entry.garage.canRide(d,w);
+  return gameplay.bikeRoomAllowed(o,r,U,inHomeBuilding,roomDW,placeLocal);
 }
 function parkBike(o,bike){
   const slot=bikeSlots.get(bike.slot);
@@ -16167,7 +16169,7 @@ function drawTreat(o, m){   // hold what you bought in your hand (and show the b
   const w = o.workout, tb = $('treatBtn'), fetching = PET.st === 'fetch_go' || PET.st === 'fetch_back', tt = paused || !o.onLand || o.car ? '' : (w?.k === 'sit' || o.sitting!=null) && !treat ? (w?.seat?.order ? '🍴 Order food' : o.shoesOff ? '👟 Put shoes on' : '👟 Take shoes off') : w && w.k !== 'sit' ? (w.k === 'golf' ? (w.phase === 'aim' ? '⛳ Putt! ' + '▮'.repeat(1 + Math.round(w.pow*5)) + '▯'.repeat(5 - Math.round(w.pow*5)) : '⛳ ...') : w.k === 'ride2' && ['bus', 'eline', 'bbb', 'gtram', 'matter', 'sfcruise'].includes(w.key) ? '' : SPOT[w.k][1] + (w.k === 'weights' && w.n ? ` · ${w.n}` : '')) : o.bike ? (o.bike.scooter ? '🛴 Get off' : '🚲 Get off') : o.skating ? '🌀 Spin' : treat ? treatLabel(treat,o,fetching) : inGym(o) ? '💪 Flex' : '';
   if (tb.hidden === !!tt) tb.hidden = !tt; if (tt && tb.firstChild.textContent !== tt) tb.firstChild.textContent = tt;
   placeNow = paused ? null : placeAction(o); if (song && ac && ac.currentTime > song.end){ song = null; if (!$('musicPanel').hidden) renderMusic(); } const bb = $('buyBtn'), bt = placeNow ? placeNow.label : '';
-  const shortcut=placeNow?.bicycle ? 'E' : 'G';
+  const shortcut=gameplay.shortcut(placeNow);
   if(bb.lastElementChild.textContent!==shortcut) bb.lastElementChild.textContent=shortcut;
   bb.parentElement.classList.toggle('homeAction',!!placeNow?.home || !!o.bike || w?.k==='sit');
   if (bb.hidden === !!bt) bb.hidden = !bt; if (bt && bb.firstChild.textContent !== bt) bb.firstChild.textContent = bt;
@@ -21725,7 +21727,13 @@ function homeBlocked(pk,room,props){
   if (p?.placeId !== pk.place.id) return false;
   if (ocean.workout?.k === 'sit' || ocean.sitting != null) return true;
   const current = MV_HOME.room;
+  const previous=current.homeGroup.entry, next=room.homeGroup.entry;
+  if(previous.locked!==next.locked)throw Error('Visit changed while preparing house');
   if (packRoomAt(pk,p.x,p.y,false) === current){
+    // Compare like floors even if the visitor is standing underneath the
+    // raised panels. A new door otherwise starts with a closed sill.
+    if(!next.locked && next.garage && previous.garage && next.garage.progress!==previous.garage.progress)
+      next.garage.restore(previous.garage.snapshot());
     return Math.abs(packRoomH(room,p.x,p.y)-packRoomH(current,p.x,p.y)) > .22;
   }
   const cell = Math.floor(p.x/12)+','+Math.floor(p.y/12);
@@ -21787,7 +21795,13 @@ async function applyWorld(tag,revision){
   const styles = await stageStyles(revision);
   try {
     const pk = PLACES.find(p=>p.id==='mv').packs[0];
-    const edits = await import(versioned('./js/world-details.js',revision));
+    const [edits,controls] = await Promise.all([
+      import(versioned('./js/world-details.js',revision)),
+      import(versioned('./js/gameplay.js',revision))
+    ]);
+    for(const name of Object.keys(initialGameplay)){
+      if(typeof controls[name]!=='function')throw Error('Missing gameplay handler: '+name);
+    }
     const mod = pk.loading ? await import(versioned('./'+pk.code,revision)) : null;
     let home;
     if (pk.loading) await pk.loading;
@@ -21814,6 +21828,7 @@ async function applyWorld(tag,revision){
       ({resolveCircleVsSolid,addPackSolid,addPackOBB}=EarthMotion);
       PLACE_API.MVCamera = globalThis.MVCamera;
       styles.commit();
+      gameplay=controls;
       liveRevision = revision;
       tripReads.clear();
     } catch (e) {
@@ -21885,18 +21900,19 @@ function resumeAfterUpdate(){ let R = null; try { R = JSON.parse(sessionStorage.
       const o = ocean; if (!o){ resumingUpdate = false; return unfreeze(); }
       Object.assign(o, { x: R.x, y: R.y, ang: R.ang, onLand: R.onLand, gh: R.gh, depth: R.depth, vx: 0, vy: 0, skates: R.skates });
       walkRef = R.walkRef; camHead = R.camHead;
+      const rescued=restoreFooting(o);
       if (Number.isFinite(R.camPitch)) camPitch = R.camPitch;
       if (Number.isFinite(R.camZoom)) camZoom = R.camZoom;
       if (R.camMode) camMode = R.camMode;
       camInit = false;
       if (R.treat) treat = restoreItem(R.treat);
       o.shoesOff=!!R.shoesOff;
-      if (R.bike){
+      if (!rescued && R.bike){
         const slot=bikeSlots.get(R.bike.slot);
         if(slot){slot.mesh.visible=false;slot.loan={};}
         o.bike = { ph: 0, wh: 0, color: R.bike.color,slot:R.bike.slot };
       }
-      if (R.tapGoal) o.tapGoal = { x: R.tapGoal.x, y: R.tapGoal.y, t0: time, lastD: Math.hypot(R.tapGoal.x - o.x, R.tapGoal.y - o.y), stuckT: 0, run: !!R.tapGoal.run };
+      if (!rescued && R.tapGoal) o.tapGoal = { x: R.tapGoal.x, y: R.tapGoal.y, t0: time, lastD: Math.hypot(R.tapGoal.x - o.x, R.tapGoal.y - o.y), stuckT: 0, run: !!R.tapGoal.run };
       posReady = true; resumingUpdate = false;
       if (!$('boothPanel').hidden) closeBooth();
       if (!$('shopPanel').hidden) closeShop();

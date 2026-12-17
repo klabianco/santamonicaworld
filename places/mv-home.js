@@ -1,15 +1,17 @@
 // The street and the porch are public. No indoor mesh or fixture module is
 // imported until this player opens the door.
 import {askAtDoor,currentVisit,enterHome,leaveHome,openRoom} from '../js/home-lock.js?v=1';
-import {shadeRoom} from '../js/shelter.js?v=1';
-import {prepare} from '../js/live-world.js?v=2';
-import {createGarageDoor,syncGarageWall} from '../js/garage-door.js?v=2';
-import {garageFixtures} from '../js/garage-fixtures.js?v=2';
-import {makeKeyHook} from '../js/key-hook.js?v=1';
+import {prepare,versioned} from '../js/live-world.js?v=2';
 const revision='7d516b4991590eedfc51f49e4d5fe7c93b01ac7ed0af92007e40f83bcf342227';
-const tag=new URL(import.meta.url).searchParams.get('world') || revision;
-const scene=await import('./mv.js?surface=3&world='+encodeURIComponent(tag));
-export const fingerprint=[revision,createGarageDoor,garageFixtures,makeKeyHook,scene.build.source,shadeRoom,prepareVisit,stage,makeDraft,finishDraft,installActions,step,installFooting].join('\n');
+// Update the complete house together. Keep home-lock on its stable URL so
+// replacing a fixture never drops the current tab's non-exportable key.
+const query=new URL(import.meta.url).searchParams;
+const tag=query.get('world') || query.get('v') || revision;
+const [scene,{shadeRoom},{createGarageDoor,syncGarageWall},{garageFixtures},{makeKeyHook}]=await Promise.all([
+  './mv.js?surface=3','../js/shelter.js?v=1','../js/garage-door.js?v=2',
+  '../js/garage-fixtures.js?v=2','../js/key-hook.js?v=1'
+].map(path=>import(versioned(path,tag))));
+export const fingerprint=[revision,resumePoint,createGarageDoor,syncGarageWall,garageFixtures,makeKeyHook,scene.build.source,shadeRoom,prepareVisit,stage,makeDraft,finishDraft,installActions,step,installFooting].join('\n');
 
 export function build(pk,g,W3,api){
   const steps=scene.build(pk,g,W3,api,createGarageDoor);
@@ -26,6 +28,7 @@ export async function prepareVisit(api){
   const key=currentVisit();
   if (!key) return;
   const upgrade=await openRoom(revision,null,key);
+  if(!upgrade && currentVisit()===key)throw Error('Cannot replace an active visit with a locked room');
   if (upgrade && currentVisit()===key) api.upgrade=upgrade;
 }
 function* stage(steps,api){
@@ -255,13 +258,22 @@ export function step(dt,api){
   if(p?.placeId!=='mv' || p.mode!=='ocean') return r.actions.tick(0,0,0,0);
   const dx=p.x-r.ox,dy=p.y-r.oy,d=dx*r.nx+dy*r.ny,w=dx*r.ux+dy*r.uy;
   r.actions.tick(dt,d,w,p.h>r.floor+1.9?2:1);
-  // Resume a saved indoor location on the porch when there is no key.
-  if(r.homeGroup.entry.locked && w>.15 && w<r.W-.15 && d<r.D && d>-.88 &&
-     (d>1.50 || (w>4 && d>.12) || p.h>r.floor+1.9)){
-    // Teleport samples the highest floor. Stay just beyond the upper bay
-    // so an old indoor save lands on pavement even in an older tab.
-    api.teleportLocal?.(pk.place,r.ox-r.nx*1.15+r.ux*2.15,r.oy-r.ny*1.15+r.uy*2.15,pk.ang);
-  }
+  const safe=resumePoint(r,p.x,p.y,p.h);
+  if(safe)api.teleportLocal?.(pk.place,safe.x,safe.y,pk.ang);
+}
+
+// A new document has no private visit. Resolve the saved footprint before
+// querying the floor. The old fallback at d=-1.15 was still under the bay:
+// a highest-surface query there returned the 7.3 m building roof.
+export function resumePoint(r,x,y,h){
+  if(!r?.homeGroup?.entry?.locked)return null;
+  const dx=x-r.ox,dy=y-r.oy,d=dx*r.nx+dy*r.ny,w=dx*r.ux+dy*r.uy;
+  const indoors=w>.15 && w<r.W-.15 && d<r.D && (d>1.5 || (w>4 && d>.1));
+  const roof=h>r.floor+1.9 && d> -2.4 && d<r.D+.5 &&
+    w>(r.rowMin ?? 0)-.2 && w<(r.rowMax ?? r.W)+.2;
+  if(!indoors && !roof)return null;
+  const along=r.door ?? 2.155;
+  return {x:r.ox-3*r.nx+along*r.ux,y:r.oy-3*r.ny+along*r.uy};
 }
 
 // The rendered sidewalk has a vertical 11 cm face. A walking body bridges an

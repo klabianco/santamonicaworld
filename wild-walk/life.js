@@ -1115,7 +1115,17 @@ function lionGreet(){const L=[]
          let side=Math.random()<.5?1:-1;if(!ok(side))side=-side;if(ok(side)){me.gr={o,ph:'go',k:0,side};o.held=1}else me.cool=30}else me.cool=20}}}
 }
 AREA_HOOKS.push([-200,172,()=>{const pride=bigCats([[-198,175,2.2,'male',1.3],[-202.5,170,.9,'female',1.1],[-197,181.5,-2.4,'female',1.1]],LION_YARD,{speed:.9,pause:[40,120],roar:true,wrap:lionGreet()});if(pride[1])lionCubs(pride[1])}])
-AREA_HOOKS.push([-214,142,()=>bigCats([[-214,140,1.8,'jaguar',1]],JAGUAR_YARD,{speed:1,pause:[15,45]})])
+// The jaguar marks its trees (SDZWA fact sheet "Jaguar", Behavior & Ecology, Olfaction/Scent Marking: "Claw and scrape
+// trees (tree raking)", "Rub the head onto objects"; Territory: "Spray urine (backwards), cheek-rub, and claw to claim
+// territory"). About one walk in seven it goes to one of the five trees in its yard, rubs its cheek along the bark, and
+// most times then stands up against the trunk and rakes its claws down it, using the tiger's marking motion (tigerMark).
+// Estimates: how often, how long, how high it reaches, the share of rakes; urine spraying and ground scrapes not modelled.
+AREA_HOOKS.push([-214,142,()=>{const life=catLife(),edge=edgeSpots(JAGUAR_YARD,1.6),trees=data.trees.filter(([x,z,h])=>h>4&&inside(x,z,JAGUAR_YARD)&&!(typeof goneTree==='function'&&goneTree([x,z])));let tree=null,jg=null
+ bigCats([[-214,140,1.8,'jaguar',1]],JAGUAR_YARD,{speed:1,pause:[15,45],spot:()=>{tree=null
+     if(trees.length&&Math.random()<.14){const [x,z,h]=trees[Math.floor(Math.random()*trees.length)],tr=Math.min(.39,h*.018),an=(jg?Math.atan2(jg.position.x-x,jg.position.z-z):Math.random()*6.3)+(Math.random()-.5)*1.2,d=tr+.9,X=x+Math.sin(an)*d,Z=z+Math.cos(an)*d;if(insideBy(X,Z,JAGUAR_YARD,.6)){tree={tree:[x,z,tr],an,k:0};return [X,Z]}}
+     return edge()},
+   atGoal:()=>tree?(tree.scr=Math.random()<.6,tree.side=Math.random()<.5?1:-1,tree.end=tree.scr?9.5+Math.random()*1.5:5.2,tree.end+.3):0,
+   extra:(g,t,dt,mode,a)=>{g.userData.mark=tree;jg=g;if(tree&&tree.end&&mode!=='walk'){if(!tigerMark(g,dt,t,tree))tree=null;return}life(g,t,dt,mode,a)}})}])
 // Tigers, unlike most cats, love water: now and then the Sumatran tiger pads down to the little pool by the glass, wades
 // in and lies down soaking with just its back and head above the water for a long spell, then climbs out. Guesses: how
 // often and how long it soaks.
@@ -1167,7 +1177,7 @@ function tigerRoll(g,dt,t,r){const u=g.userData,b=u.body;r.k+=dt;const D=r.dur,k
 AREA_HOOKS.push([8,388,()=>{const pool=[4.6,392.6],water=[4.2,391.3],edge=edgeSpots(TIGER_YARD,1.6),life=catLife();let sip=null,tree=null,tg=null,roll=null,rollN=60+Math.random()*120,scr=null,scrN=20+Math.random()*60
  const trees=data.trees.filter(([x,z,h])=>h>4&&inside(x,z,TIGER_YARD)&&!(typeof goneTree==='function'&&goneTree([x,z])))
  bigCats([[14.5,383,-1.9,'tiger',1.35]],TIGER_YARD,{speed:1.1,pause:[15,45],spot:()=>{const r=Math.random();sip=null;tree=null
-     if(r>.3&&r<.42&&trees.length){const [x,z,h]=pick(trees),tr=Math.min(.39,h*.018),an=(tg?Math.atan2(tg.position.x-x,tg.position.z-z):Math.random()*6.3)+(Math.random()-.5)*1.2,d=tr+.9*1.35,X=x+Math.sin(an)*d,Z=z+Math.cos(an)*d;if(insideBy(X,Z,TIGER_YARD,.6)){tree={tree:[x,z,tr],an,k:0};return [X,Z]}}
+     if(r>.3&&r<.42&&trees.length){const [x,z,h]=trees[Math.floor(Math.random()*trees.length)],tr=Math.min(.39,h*.018),an=(tg?Math.atan2(tg.position.x-x,tg.position.z-z):Math.random()*6.3)+(Math.random()-.5)*1.2,d=tr+.9*1.35,X=x+Math.sin(an)*d,Z=z+Math.cos(an)*d;if(insideBy(X,Z,TIGER_YARD,.6)){tree={tree:[x,z,tr],an,k:0};return [X,Z]}}
      return r<.18?[pool[0]+(Math.random()-.5)*1.2,pool[1]+(Math.random()-.5)*.5]:r<.3?(sip=[water[0]+(Math.random()-.5)*1.2,390.4]):edge()},
    atGoal:at=>at&&Math.hypot(at[0]-pool[0],at[1]-pool[1])<1.2?40+Math.random()*50:sip?9+Math.random()*5:tree?(tree.scr=Math.random()<.5,tree.side=Math.random()<.5?1:-1,tree.end=tree.scr?9.5+Math.random()*1.5:5.2,tree.end+.3):0,
    rise:(g,mode)=>roll?roll.dur-roll.k+.5:scr?4.6-scr.k:catRise(g,mode),

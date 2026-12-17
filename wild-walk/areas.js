@@ -1037,12 +1037,9 @@ AREA_HOOKS.push([262,456,wildWoods])
 // The Treehouse at the west end of Treetops Way (opened 1992; OSM: Albert's Restaurant way 381213770 = block 25, Treetops Cafe
 // 381213765 = block 22, Treetops Canteen 529837562 = block 40). The plain boxes become dark-stained wood with deep overhanging green
 // roofs, and Albert's and the cafe get name boards facing the path. Guesses: colours, roof overhang, board places (no exterior photos checked).
-function treehouse([p,y,c,open],i){
- block([p,y,[112,84,58],open])
+function treehouseRoof(p,y,i){
  const cx=p.reduce((s,q)=>s+q[0],0)/p.length,cz=p.reduce((s,q)=>s+q[1],0)/p.length,f=i===40?1.35:1.12
  roof(p.map(([x,z])=>[cx+(x-cx)*f,cz+(z-cz)*f]),y+.35,[74,92,66])
- const board={25:[-92.9,325.5,.84,-.54,"ALBERT'S"],22:[-89.75,303.26,.857,-.516,'TREETOPS CAFE']}[i]
- if(board){const [x,z,nx,nz,t]=board,g=H(x+nx*2,z+nz*2);placard(scene,x+nx*.12,Math.min(g+3,y-1.2),z+nz*.12,t.length*.55+1,.9,'#3b2a1c',[[t,.52,.55,'#f1dfb8']],Math.atan2(nx,nz))}
 }
 
 // Basecamp's Desert Dunes, at OpenStreetMap's prairie dog point (168,475) just south of the path past Spineless Marvels. Zoo sources
@@ -1088,6 +1085,58 @@ function playSpot(x,z,a){const log='#8a6a48',rope='#d9c9a3',c=Math.cos(a),s=Math
 function basecampPlay(){playSpot(198,442,.4);playSpot(216.5,425.5,1.9);playSpot(255,455,-.6)}
 AREA_HOOKS.push([216,440,basecampPlay])
 
+// Lagoon Terrace photo: dark moulded chairs with a curved, slatted back
+// and round cafe tables. Their spacing and use at other patios are estimates.
+let patioTube,patioDisc
+// Only the baked tile should stay in the scene after the parts are merged.
+function patioFrame(x,y,z,angle=0){
+ const g=new T.Group()
+ g.position.set(x,y,z);g.rotation.y=angle
+ return g
+}
+function patioChair(x,y,z,angle,deck){
+ const g=patioFrame(x,y,z,angle),black='#252935',rim='#313746'
+ patioTube??=new T.CylinderGeometry(1,1,1,5,1,true)
+ const line=(a,b,w)=>L(g,rim,a,b,w,patioTube)
+ const back=u=>[u*.252,.94-.19*u*u,-.297+.095*u*u]
+ B(g,black,0,.455,0,.256,.047,.225,rod)
+ for(let i=-4;i<4;i++)line(back(i/4),back((i+1)/4),.023)
+ for(let i=-3;i<=3;i++){
+   const u=i/4
+   line([u*.224,.45,-.185+.044*u*u],back(u),.019)
+ }
+ for(const s of [-1,1]){
+   for(const d of [-1,1]){
+     const fx=x+s*.22*C(angle)+d*.214*S(angle),fz=z-s*.22*S(angle)+d*.214*C(angle)
+     line([s*.22,deck?-.01:H(fx,fz)-y-.02,d*.214],[s*.181,.45,d*.154],.022)
+   }
+   line([s*.20,.44,-.14],back(s),.023)
+   line([s*.2,.442,.15],[s*.24,.635,.148],.018)
+   line([s*.24,.635,.148],[s*.25,.65,-.12],.022)
+   line([s*.25,.65,-.12],back(s),.022)
+ }
+}
+// Register the physical furniture once, return a builder for streamed tiles.
+function patioTable(x,y,z,shade,{angle=pi/2,chairs=2,deck=false,finish='#e6cfac'}={}){
+ EarthMotion.addPackSolid(trailSolids,x,z,.56,y-.2,y+.8)
+ EarthMotion.addPackSolid(trailSolids,x,z,.045,y+.8,y+2.62)
+ const seats=[]
+ for(let i=0;i<chairs;i++){
+   const a=angle+i*tau/chairs,u=x-.785*S(a),v=z-.785*C(a),h=deck?y:H(u,v)
+   seats.push([u,h,v,a])
+   EarthMotion.addPackSolid(trailSolids,u,v,.275,h-.09,h+.94)
+ }
+ return ()=>{
+   const g=patioFrame(x,y,z),dark='#252935'
+   patioDisc??=new T.CylinderGeometry(1,1,1,24)
+   // Match the entrance and Sydney's upright parasols: 2.55 m peak, 2.17 m rim.
+   parasol(g,0,2.55,0,1.3,shade)
+   B(g,dark,0,.38,0,.068,.76,.068,rod)
+   B(g,dark,0,.716,0,.23,.055,.23,rod)
+   B(g,finish,0,.766,0,.56,.061,.56,patioDisc)
+   for(const [u,h,v,a] of seats)patioChair(u,h,v,a,deck)
+ }
+}
 // Albert's deck: the zoo's dining page says Albert's has "open-air deck seating overlooking a private waterfall". The ground falls
 // ~10 m to the southwest of OSM's Albert's building (block 25), so the deck hangs off that side at the upper floor, with railings,
 // tables and umbrellas. Guesses: which side, the deck's size and height. The waterfall isn't built (no source for where it is).
@@ -1099,9 +1148,11 @@ function albertsDeck(){
  for(const [a,b] of [[[0,w],[1,w]],[[0,0],[0,w]],[[1,0],[1,w]]]){const [x1,z1]=P(...a),[x2,z2]=P(...b)
    for(const h of [.5,1])L(scene,wood,[x1,y+h,z1],[x2,y+h,z2],.04)
    for(let k=0;k<=6;k++){const f=k/6;L(scene,wood,[x1+(x2-x1)*f,y,z1+(z2-z1)*f],[x1+(x2-x1)*f,y+1.05,z1+(z2-z1)*f],.035)}}
- for(const t of [.2,.5,.8]){const [x,z]=P(t,w*.55);L(scene,'#3a3a36',[x,y,z],[x,y+.75,z],.04);B(scene,'#e8e0d0',x,y+.76,z,.55,.03,.55,rod)
-   L(scene,'#3a3a36',[x,y+.75,z],[x,y+2.3,z],.025);L(scene,'#2f6b4a',[x,y+2.35,z],[x,y+1.85,z],1.3,cone)
-   for(const s of [-1,1])Q(scene,'#5a4430',x+Math.cos(ang)*s*.7,y+.25,z-Math.sin(ang)*s*.7,.4,.5,.4)}
+ albertsDeck.tables??=[.2,.5,.8].map(t=>{
+   const [x,z]=P(t,w*.55)
+   return patioTable(x,y+.09,z,'#2f6b4a',{angle:ang+pi/2,deck:true})
+ })
+ for(const build of albertsDeck.tables)build()
 }
 AREA_HOOKS.push([-108,333,albertsDeck])
 
@@ -1142,7 +1193,9 @@ function restroomSign(x,z){
  for(const f of [0,Math.PI])placard(scene,sx+Math.sin(a+f)*.06,y+2,sz+Math.cos(a+f)*.06,1.15,.42,'#1f5a3c',[['Restrooms',.54,.5,'#fff']],a+f)
 }
 function drinkingFountain(x,z){
- const p=besidePath(x,z,.4);if(!p)return
+ let p=besidePath(x,z,.4);if(!p)return
+ // A snapped fountain would stand in the Rocks Box queue. Keep its mapped point.
+ if(!ZooVenues.planted(p[0],p[1]))p=[x,z,p[2]]
  const [fx,fz,a]=p,y=H(fx,fz)
  L(scene,'#6f7775',[fx,y,fz],[fx,y+.85,fz],.13)
  B(scene,'#aab2b0',fx,y+.9,fz,.24,.07,.24)
@@ -1156,43 +1209,51 @@ for(const [x,z] of ZOO_FOUNTAINS)AREA_HOOKS.push([x,z,()=>drinkingFountain(x,z)]
 // Terrace, Sandwich Company, and The Bridge snack stand at Elephant Odyssey). Tables go on open, fairly flat ground near each
 // one, off the paths and out of buildings and water. Guesses: the number of tables, their places and the umbrella colours.
 const ZOO_PATIOS=[[142,222,6,'#2f6b4a'],[146,237,4,'#b8452e'],[-166,204,4,'#2f6b4a']]
-function patio(cx,cz,n,top){
- const spots=[],y0=H(cx,cz)
- for(let r=4;r<=16&&spots.length<n;r+=2)for(let k=0;k<Math.round(r*1.6)&&spots.length<n;k++){
-   const t=k/Math.round(r*1.6)*Math.PI*2,x=cx+Math.cos(t)*r,z=cz+Math.sin(t)*r,q=nearest(x,z)
-   if(!q||q.d<q.s.width/2+1.4)continue
-   if(data.blocks.some(b=>inside(x,z,b[0]))||data.water.some(w=>inside(x,z,w[0])))continue
-   if(Math.abs(H(x,z)-y0)>1.5||Math.abs(H(x+1,z)-H(x-1,z))>.5||Math.abs(H(x,z+1)-H(x,z-1))>.5)continue
-   if(spots.some(([a,b])=>Math.hypot(a-x,b-z)<3.6))continue
-   spots.push([x,z])}
- for(const [x,z] of spots){
-   const y=H(x,z)
-   L(scene,'#3a3a36',[x,y,z],[x,y+.75,z],.04);B(scene,'#e8e0d0',x,y+.76,z,.55,.04,.55)
-   L(scene,'#3a3a36',[x,y+.75,z],[x,y+2.3,z],.025);L(scene,top,[x,y+2.35,z],[x,y+1.85,z],1.3,cone)
-   for(const s of [-1,1])Q(scene,'#5a4430',x+s*.75,y+.25,z,.4,.5,.4)
-   EarthMotion.addPackSolid(trailSolids,x,z,.6,y-.2,y+.8)}
+// Plan all patios in one order so adjacent cafes cannot claim overlapping
+// canopies. Rebuilding a scenery tile redraws tables without adding contacts.
+function planPatios(){
+ const patios=[...ZOO_PATIOS],occupied=[]
+ function placeTable(x,z,shade,options){
+   occupied.push([x,z])
+   AREA_HOOKS.push([x,z,patioTable(x,H(x,z),z,shade,options)])
+ }
+ // Keep both sides of the service window accessible from the central aisle.
+ const lagoon=ZooVenues.street[1],terrace={angle:lagoon.a,chairs:4}
+ placeTable(...lagoon.point(-3.1,4.35),'#2f6b4a',{...terrace,finish:'#664635'})
+ placeTable(...lagoon.point(2.7,4.85),'#2f6b4a',terrace)
+ for(const [i,v] of ZooVenues.byBlock){
+   if(!v.shop&&i!==25&&i!==46)patios.push([...v.point(0,4),3,'#2f6b4a'])
+ }
+ const walls=data.blocks.map(b=>ZooPaths.polygon(b[0]))
+ for(const v of ZooVenues.street){
+   const left=-v.span/2-v.offset,right=left+v.span
+   walls.push(ZooPaths.polygon([v.point(left,1.75),v.point(right,1.75),v.point(right,-5.8),v.point(left,-5.8)]))
+ }
+ function clipsWall(x,z,{left,right,top,bottom,p}){
+   if(x<left-1.4||x>right+1.4||z<top-1.4||z>bottom+1.4)return false
+   if(inside(x,z,p))return true
+   for(let i=0,j=p.length-1;i<p.length;j=i++){
+     const [a,b]=p[j],dx=p[i][0]-a,dz=p[i][1]-b
+     const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)))
+     if(Math.hypot(x-a-dx*t,z-b-dz*t)<1.4)return true
+   }
+   return false
+ }
+ for(const [cx,cz,n,top] of patios){
+   const y0=H(cx,cz)
+   let count=0
+   for(let r=4;r<=16&&count<n;r+=2)for(let k=0;k<Math.round(r*1.6)&&count<n;k++){
+     const t=k/Math.round(r*1.6)*tau,x=cx+C(t)*r,z=cz+S(t)*r,q=nearest(x,z)
+     if(!q||q.d<q.s.width/2+1.4||!ZooVenues.clearPatio(x,z))continue
+     const y=H(x,z)
+     if(Math.abs(y-y0)>1.5||Math.abs(H(x+1,z)-H(x-1,z))>.5||Math.abs(H(x,z+1)-H(x,z-1))>.5)continue
+     if(occupied.some(([a,b])=>Math.hypot(a-x,b-z)<3.6))continue
+     if(walls.some(w=>clipsWall(x,z,w))||data.water.some(w=>inside(x,z,w[0])))continue
+     if(data.trees.some(([a,b])=>(x-a)**2+(z-b)**2<1.7**2&&!clearOfTrees(a,b)))continue
+     placeTable(x,z,top);count++
+   }
+ }
 }
-for(const [x,z,n,c] of ZOO_PATIOS)AREA_HOOKS.push([x,z,()=>patio(x,z,n,c)])
-
-// Name signs on the eateries OpenStreetMap maps as buildings (Hua Mei Cafe, Treetops Cafe and Canteen, Arctic Snacks,
-// Sabertooth Mexican Grill, Safari Kitchen, Tundra Treats, Rocks Box) and shops (Panda Shop, Kids Store,
-// Ituri Forest Outpost), all named on the zoo's current map, placed on the wall that faces the nearest path, with umbrella tables in front where there's
-// room. Guesses: which wall carries the sign, its look, and the tables.
-const ZOO_EATERIES=[['Hua Mei Cafe',-96.8,186.4],['Treetops Cafe',-93.7,311.1],['Treetops Canteen',-82.2,314.1],['Arctic Snacks',-292,264.4],['Sabertooth Grill',-97.7,-64.1],['Panda Shop',-89.8,213,1],['Safari Kitchen',112.2,306.5],['Kids Store',181,318.7,1],['Tundra Treats',-365.5,329.7],['Ituri Forest Outpost',-163,401,1],['Rocks Box',-107,65.2]]
-function eaterySign(name,x,z,shop){
- const b=data.blocks.find(b=>inside(x,z,b[0]));if(!b)return
- const p=b[0];let best=null
- for(let i=0;i<p.length;i++){
-   const a=p[i],c=p[(i+1)%p.length],len=Math.hypot(c[0]-a[0],c[1]-a[1]);if(len<3)continue
-   const mx=(a[0]+c[0])/2,mz=(a[1]+c[1])/2,q=nearest(mx,mz);if(!q)continue
-   if(!best||q.d<best.d)best={d:q.d,mx,mz,len,ux:(c[0]-a[0])/len,uz:(c[1]-a[1])/len,qx:q.X,qz:q.Z}}
- if(!best||best.d>25)return
- let nx=-best.uz,nz=best.ux;if(nx*(best.qx-best.mx)+nz*(best.qz-best.mz)<0){nx=-nx;nz=-nz}
- const w=Math.min(best.len*.85,name.length*.34+.6),y=H(best.mx,best.mz)
- placard(scene,best.mx+nx*.12,y+2.7,best.mz+nz*.12,w,.6,'#3b2a1c',[[name,.55,.56,'#f1dfb4']],Math.atan2(nx,nz))
- if(!shop)patio(best.mx+nx*4,best.mz+nz*4,3,'#2f6b4a')
-}
-for(const [n,x,z,shop] of ZOO_EATERIES)AREA_HOOKS.push([x,z,()=>eaterySign(n,x,z,shop)])
 
 // Outback neighbours of the Koala Center: the wombat and Tasmanian devil habitats, outlined from OpenStreetMap (ways
 // 1481448803 "Wombat" and 1481448802 "Tasmanian Devil"). Each gets the glass-and-low-wall yard used for the cats, a

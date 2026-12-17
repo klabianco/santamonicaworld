@@ -170,5 +170,5 @@ const ZooPaths=(()=>{
    }
    return spans
  }
- return {connect,finish,inCourt,clear,build,wallSpans}
+ return {connect,polygon,finish,inCourt,clear,build,wallSpans}
 })()

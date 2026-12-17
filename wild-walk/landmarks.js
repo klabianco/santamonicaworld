@@ -199,14 +199,20 @@ function tourBus(x,z,angle,gg){
    for(const y of [3.28,3.9])Q(g,blue,0,y,5*side,2.53,.075,.073)
  }
 }
-function cafeFront(x,z,angle,w,label,sydney=false){
- const g=streetBuilding(x,z,angle,w*.5,5.8,.38)
+function cafeFront(v){
+ const {span:w,name:label,sydney,offset,point,a:angle}=v
+ const room=ZooVenues.build(v)
+ if(label==='Lagoon Terrace')return terraceFront(room,w)
+ if(label==='Zootique')return zootiqueFront(room,w)
+ if(label==='Sandwich Company')return sandwichFront(room,w,v)
+ const [x,z]=point(-offset,0)
+ const g=group(scene,x,v.y,z,angle)
  const glaze='#183c43',frame=sydney?'#225340':'#39524a',roof=sydney?'#854733':'#4d4733'
  const paint=sydney?'#ce8b37':'#b48b56',timber='#674128'
- Q(g,paint,0,1.7,-2.88,w,5.52,5.78)
- const bays=Math.max(2,Math.round(w/3.6))
+ const bays=sydney?4:w>13?5:3
  for(let i=0;i<bays;i++){
    const dx=(i+.5-bays/2)*w/bays,bw=w/bays-.38
+   if(Math.abs(dx-offset)<.1)continue
    Q(g,frame,dx,1.58,.042,bw,2.77,.17)
    Q(g,glaze,dx,1.69,.136,bw-.18,2.2,.09)
    for(const sx of [-1,0,1])Q(g,frame,dx+bw*.32*sx,1.7,.205,.066,2.26,.09)
@@ -242,15 +248,7 @@ function streetArchitecture(){
  tourBus(122.45,188.8,pi-.018)
  tourBus(141.22,113.15,-.262)
  bake(scene)
- // West face of the actual entrance footprint, leaving the open gate passage.
- cafeFront(144.32,239.64,-1.305,13.75,'Sandwich Company')
- cafeFront(140.72,226.45,-1.305,10.46,'Lagoon Terrace')
- cafeFront(151.87,270,-1.305,12,'Zootique')
- bake(scene)
- cafeFront(114.17,6.59,-2.282,14.62,'Sydney’s Grill',true)
- cafeFront(152.93,-16.84,-.796,9.34,'Sydney’s Shoppe')
- // The twin gables face the red 8 junction.
- cafeFront(124.84,6.63,2.30,13.65,'Sydney’s Grill',true)
+ for(const v of ZooVenues.street)cafeFront(v)
  SydneyCourt.build()
  bake(scene)
 }
@@ -349,6 +347,7 @@ function visitorGardens(){
    const y=H(x,z),dx=(random()-.5)*1.54,dz=(random()-.5)*1.25
    const q=nearest(x,z)
    if(q.d<q.s.width*.5+.22)return
+   if(!ZooVenues.planted(x,z))return
    EarthMotion.addPackSolid(trailSolids,x,z,.24,y-.3,y+h)
    L(scene,'#856345',[x,y-.24,z],[x+dx,y+h,z+dz],1,new T.CylinderGeometry(.17,.29,1,8))
    B(scene,'#634b2f',x+dx,y+h-.39,z+dz,.405,.69,.397)
@@ -375,6 +374,7 @@ function visitorGardens(){
  bank(108,258,125,268,3.5,3)
  for(const [x,z] of [[133,245],[130,221],[133,226],[116,239]]){
    bank(x-.91,z-1,x+.95,z+1,1.3,7,.68)
+   if(!ZooVenues.planted(x,z))continue
    B(scene,'#5a4832',x,H(x,z)-.05,z,1.26,.16,1.24,new T.CylinderGeometry(1,1,1,14))
  }
  bake(scene)
@@ -503,4 +503,98 @@ function reptileHouse([p,roofY,c]){
    if(Math.round(x*2)%3===0)B(g,leaf[Math.round(x*2)%5],x,y+.85,3.35,.5,.42,.5)}
  const [pa,pb]=[W(pl[0],2.6),W(pl[1],2.6)],[pc,pd]=[W(pl[0],4.1),W(pl[1],4.1)]
  EarthMotion.wall(trailSolids,...pa,...pb,ground(pl[0])-.5,ground(pl[0])+.7);EarthMotion.wall(trailSolids,...pc,...pd,ground(pl[0])-.5,ground(pl[0])+.7)
+}
+
+// Front Street. See docs/zoo/venues.md for the storefront photographs.
+// Geometric panels and typography are drawn locally.
+function zootiqueFront(g,w){
+ const cream='#e6dfba',ink='#40353a'
+ for(let side of [-1,1]){
+   for(let k=0;k<17;k++){
+     const u=side*(w/4+.93)
+     Q(g,k%3?'#d5d0ab':'#cdc9a5',u,.123+k*.25,.064,w/2-1.86,.241,.065)
+     for(let j=.21+(k%2)*.22;j<w/2-1.9;j+=.47)
+       Q(g,'#aaa788',side*(1.86+j),.123+k*.25,.099,.011,.241,.01)
+   }
+   Q(g,cream,side*1.86,1.32,.34,.18,2.68,.24)
+ }
+ Q(g,'#e1d6bb',0,4.28,.46,w+.2,.24,1.36)
+ Q(g,ink,0,3.13,.28,5.84,1.4,.28)
+ Q(g,'#db6535',0,3.13,.437,2.82,1.02,.056)
+ placard(g,0,3.16,.48,2.73,.83,null,[['ZOOTIQUE',.51,.62,'#fff8df']])
+ for(const side of [-1,1]){
+   for(let i=0;i<2;i++)for(let j=0;j<2;j++){
+     const x=side*(1.81+.74*i),y=2.78+.7*j
+     Q(g,['#36826e','#b94455','#426ba7','#a681bb'][i+j*2],x,y,.44,.735,.694,.068)
+     B(g,[cream,'#f5af58','#e3784a','#7fd6ce'][i+j*2],x,y,.492,.278,.279,.025,round)
+     for(const s of [-1,1])B(g,ink,x+s*.11,y+.04,.521,.03,.038,.015)
+     Q(g,ink,x,y-.083,.523,.071,.071,.01).rotation.z=pi/4
+   }
+ }
+ for(let i=-2;i<=2;i++){
+   B(g,ink,i*1.22,3.96,.92,.113,.307,.113,rod)
+   B(g,'#ffeabc',i*1.22,3.80,.92,.094,.025,.094,rod)
+ }
+ for(let j=0;j<3;j++)for(let i=-5;i<5;i++)
+   Q(g,(i+j)%3?'#b87358':'#985d48',i*.424+.212,-.014,.16+.31*j,.414,.043,.302)
+}
+function sandwichFront(g,w,v){
+ const metal='#384843',steel='#929c92',aqua='#5eabae'
+ Q(g,metal,0,4.32,0,w+.22,.28,1.1)
+ for(const s of [-1,1]){
+   const x=s*(w/4+.59),span=w/2-1.18
+   Q(g,metal,x,1.69,.12,span,2.06,.17)
+   for(let j=0;j<5;j++){
+     const u=x+(j-2)*span/5
+     Q(g,j%2?'#48706d':'#426662',u,1.69,.217,span/5-.061,1.93,.027)
+     Q(g,'#71928c',u,2.43,.24,span/5-.061,.19,.025)
+   }
+   Q(g,aqua,x,2.93,.65,span,.16,1.62).rotation.x=.35
+   Q(g,'#447b7c',x,2.61,1.38,span,.15,.08)
+   // Open, aluminium-framed glass doors folded back against the windows.
+   const leaf=group(g,s*1.19,0,.24,s*.22)
+   for(const u of [0,s*.91])Q(leaf,metal,u,1.23,0,.058,2.44,.071)
+   for(const h of [.12,1.05,2.41])Q(leaf,metal,s*.455,h,0,.92,.084,.071)
+   Q(leaf,steel,s*.79,1.13,.079,.028,.39,.03)
+   if(!cpu){
+     const pane=new T.Mesh(new T.PlaneGeometry(.87,2.26),new T.MeshLambertMaterial({
+       color:'#8ed4d6',transparent:true,opacity:.42,side:T.DoubleSide,depthWrite:false}))
+     pane.position.set(s*.455,1.25,0);leaf.add(pane)
+   }
+   // The two low cable rails stop short of the cross street.
+   let last
+   for(let j=0;j<=4;j++){
+     const t=.48+j*1.21,u=s*(1.28+.028*t*t)+.21*S(t)
+     const [x,z]=v.point(u,t),y=H(x,z)
+     L(scene,steel,[x,y-.1,z],[x,y+.99,z],.032)
+     if(last){
+       const [a,b,h]=last
+       EarthMotion.wall(trailSolids,a,b,x,z,y-.2,y+1,.04)
+       for(const k of [.22,.42,.62,.82,.99])L(scene,steel,[a,h+k,b],[x,y+k,z],k===.99?.032:.011)
+     }
+     last=[x,z,y]
+     if(s===-1)for(let k=0;k<3;k++){
+       const [X,Z]=v.point(u-.54,t-k*.36)
+       B(scene,['#6b873a','#58722d','#435b24'][k],X,H(X,Z)+.42,Z,.5,.59+.08*C(j+k),.56)
+     }
+   }
+   L(g,metal,[s*1.75,-.4,5.31],[s*1.75,3.11,5.31],.066)
+   EarthMotion.addPackSolid(trailSolids,...v.point(s*1.75,5.31),.08,v.y-.6,v.y+3.14)
+ }
+ B(g,'#b27c43',0,2.99,5.31,2.56,.81,.124,round)
+ B(g,'#382931',0,2.99,5.38,2.47,.755,.116,round)
+ placard(g,0,3.17,5.514,4,.83,null,[['Sandwich',.48,.89,'#ffdb79','bold italic']])
+ Q(g,'#99302e',0,2.66,5.49,2.26,.31,.05)
+ placard(g,0,2.66,5.525,2.1,.32,null,[['C O M P A N Y',.53,.73,'#ffdf8c']])
+}
+function terraceFront(g,w){
+ const shade='#434549'
+ Q(g,shade,0,2.92,1.06,w+.12,.13,2.45).rotation.x=.1
+ Q(g,shade,0,2.75,2.25,w+.2,.26,.15)
+ Q(g,'#533f33',0,3.81,.14,w,.8,.14)
+ for(let x=-w*.5;x<w*.5;x+=.128)Q(g,'#ad8765',x,3.91,.25,.084,1.25,.136)
+ B(g,shade,0,2.82,2.23,1.44,.76,.081,round)
+ Q(g,shade,0,2.78,2.3,2.24,.28,.07)
+ placard(g,0,3.028,2.348,2.23,.74,null,[
+   ['Lagoon',.29,.47,'#fff6dd','bold italic'],['Terrace',.75,.47,'#fff6dd','bold italic']])
 }

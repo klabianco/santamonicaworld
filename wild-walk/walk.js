@@ -749,7 +749,7 @@ function updateUI(){
   rideBtn.hidden=false;rideBtn.textContent=`🚡 Riding Skyfari (${pct}%) · ~${clrM} m high · Exit [E]`
  }else{
   const onPatio=SydneyCourt.contains(p.x,p.z,data)&&nearest(p.x,p.z).d>3.2
-  place.textContent=onPatio?'Sydney’s Grill':(near<5?data.stops[k][0]:k===0&&near<25?'Main Entrance':current.name)||(near<20?data.stops[k][0]:zoneName(p.x,p.z))
+  place.textContent=ZooVenues.at(p.x,p.z)?.name||(onPatio?'Sydney’s Grill':(near<5?data.stops[k][0]:k===0&&near<25?'Main Entrance':current.name)||(near<20?data.stops[k][0]:zoneName(p.x,p.z)))
   if(gameHost)gameHost.location(place.textContent,walked,roadHeight,nearby,Math.hypot(walker.vx,walker.vy))
   else stats.innerHTML=`1∶1 scale · ${walked.toFixed(0)} m walked<br>Elev ${elevFt} ft (${elevM} m) · ${gradeTxt}`+(nearby?'<br>'+nearby+' nearby':'')
   let [n,_,[x,z]]=data.stops[k],angle=yaw-Math.atan2(p.x-x,p.z-z)
@@ -891,6 +891,20 @@ function renderVisit(p,travel,dt){
  const tilt=Math.max(-1.1,Math.min(.12,pitch-.17))
  cam.rotation.set(tilt,yaw,0,'YXZ')
  cam.translateZ(chaseDistance)
+ // Keep the chase view on the visitor's side of the lintel and walls.
+ // At arm's length hide the avatar until there's room behind it again.
+ if(ZooVenues.at(eye.x,eye.z,chaseDistance)&&!EarthSight.clear(eye,p,trailSolids,H)){
+   let lo=0,hi=chaseDistance
+   for(let i=0;i<7;i++){
+     const m=(lo+hi)/2
+     p.copy(eye);cam.translateZ(m)
+     if(EarthSight.clear(eye,p,trailSolids,H))lo=m
+     else hi=m
+   }
+   p.copy(eye)
+   if(lo<1.35)model.visible=false
+   else cam.translateZ(lo-.19)
+ }
  cam.position.y=Math.max(cam.position.y,H(p.x,p.z)+.55)
  try{r.render(scene,cam)}finally{p.copy(eye)}
 }
@@ -1014,6 +1028,8 @@ function frame(ms){
    // Keep horizontal collision on the trail, and land on the current deck or slope.
    walker.jumpV-=9.8*dt
    walker.jumpY+=walker.jumpV*dt
+   const room=ZooVenues.at(p.x,p.z,.25)
+   if(room&&walker.jumpY>room.y+.72){walker.jumpY=room.y+.72;walker.jumpV=Math.min(0,walker.jumpV)}
    if(walker.jumpY<=roadHeight){
      walker.jumps=walker.jumpV=walker.jumpY=0
      r.shadowMap.needsUpdate=true
@@ -1035,12 +1051,13 @@ function frame(ms){
 async function init(){
  let [d,b]=await Promise.all([fetch('map.json').then(v=>v.json()),fetch('ground.bin').then(v=>v.arrayBuffer()),surface.decode(),materials()])
  data=d;giraffeWalkRoute=UrbanJungle.connect(d);heights=new Uint16Array(b)
+ ZooVenues.connect(data,ZooPaths.polygon)
  const length=giraffeWalkRoute.length
  const walkNote=document.getElementById('walkTitle')
  walkNote.textContent='Giraffes · Yellow route · ~'+Math.round(length)+' m · '+Math.ceil(length/84)+' min at 1×'
  let shaded=groundShade();tex=new T.Texture(shaded);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;tex.anisotropy=4
  if(cpu){let c=document.createElement('canvas');c.width=3000;c.height=2700;let ctx=c.getContext('2d');ctx.drawImage(shaded,0,0);colors=new Uint32Array(ctx.getImageData(0,0,3000,2700).data.buffer)}
- pathways();ZooPaths.build();exhibitDetails();ZooPlaza.build();makeFoliage();ZooSigns.build();if(window.ZooHands)ZooHands.build()
+ pathways();planPatios();ZooPaths.build();exhibitDetails();ZooPlaza.build();makeFoliage();ZooSigns.build();if(window.ZooHands)ZooHands.build()
  source.textContent='Vegetation and roof heights are estimates from 2014 San Diego County lidar and aerial imagery. Changes since acquisition, including new construction, may be missing.'
  for(let x=-480;x<520;x+=40)for(let z=-300;z<600;z+=40)tile(x,z)
  for(let a of data.trees)if(!clearOfTrees(a[0],a[1])&&!(a[0]>=169&&a[0]<=179&&a[1]>=230&&a[1]<=260)&&Math.hypot(a[0]-192.1,a[1]-371.1)>=4.5)tile(a[0],a[1]).objects.push(()=>grove(a))

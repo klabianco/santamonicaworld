@@ -9,7 +9,7 @@ function part(a,b) {
  return walk.slice(from,to)
 }
 const context={data:JSON.parse(read('wild-walk/map.json')),heights:new Uint16Array(read('wild-walk/ground.bin').buffer.slice(0)),console:{warn(){},log:console.log},assert}
-const program=['js/earth-motion.js','js/earth-sight.js',...['three','letters','sydney','paths','urban','plaza','wayfinding','landmarks','giraffe-view','areas','life','visitors','habitats/giraffe-yard','entry','grounds','visuals','carry','hands'].map(s=>'wild-walk/'+s+'.js')].map(f=>read(f).toString())
+const program=['js/earth-motion.js','js/earth-sight.js',...['three','letters','sydney','paths','urban','plaza','wayfinding','venue-decor','venues','landmarks','giraffe-view','areas','life','visitors','habitats/giraffe-yard','entry','grounds','visuals','carry','hands'].map(s=>'wild-walk/'+s+'.js')].map(f=>read(f).toString())
 program.push(`const T=THREE,V=T.Vector3,scene=new T.Scene(),pi=Math.PI,tau=2*pi,C=Math.cos,S=Math.sin,cpu=true
 const document={getElementById:()=>null},cam=new T.PerspectiveCamera(),guide={open:false},skyRide=null,current={bridge:false}
 let clockMs=1,localLayout=null
@@ -20,13 +20,35 @@ const segments=[],tiles=new Map(),r={shadowMap:{}}
 let gameHost=null
 const giraffeWalkRoute=UrbanJungle.connect(data)
 `,part('let seed=','let yaw=0'),part('function H(','function terrain('),part('function block(','const pendingTiles'),part('function pathways(','let spawnCheck='),
-`pathways();ZooPaths.build();exhibitDetails();ZooPlaza.build();visitorGardens();ZooSigns.build();ZooHands.build()`,part(' for(const [x,z,h] of data.trees){',' for(let [i,a] of data.blocks.entries())'),
+`const publicCourts=data.paving.courts.slice()
+ZooVenues.connect(data,ZooPaths.polygon);pathways()
+{
+ const start=AREA_HOOKS.length
+ planPatios()
+ const tables=AREA_HOOKS.slice(start)
+ assert.ok(tables.length>0)
+ for(const [i,[x,z,build]] of tables.entries()){
+   assert.ok(ZooVenues.clearPatio(x,z),'Umbrella blocking a doorway')
+   assert.ok(tables.slice(0,i).every(([a,b])=>Math.hypot(a-x,b-z)>=3.6),'Overlapping patios')
+   const first=parts.length
+   build()
+   const fabric=parts.slice(first).find(([,g])=>g.parameters?.openEnded&&g.parameters.radiusBottom>1)
+   assert.ok(fabric,'Missing canopy')
+   const [mesh,geometry]=fabric,positions=geometry.attributes.position
+   const height=i=>mesh.localToWorld(new V().fromBufferAttribute(positions,i)).y-H(x,z)
+   const peak=height(0),rim=height(positions.count-1)
+   assert.ok(peak>rim+.3&&rim>=2.1,'Inverted or low umbrella at '+[x,z])
+   parts.length=first
+ }
+ console.log(tables.length+' upright patio umbrellas clear of doors and each other')
+}
+ZooPaths.build();exhibitDetails();ZooPlaza.build();visitorGardens();ZooSigns.build();ZooHands.build()`,part(' for(const [x,z,h] of data.trees){',' for(let [i,a] of data.blocks.entries())'),
 `for(const [i,building] of data.blocks.entries()){
  if(!data.booths.some(p=>p[0][0]===building[0][0][0]&&p[0][1]===building[0][0][1]))structure(i,building)
 }
 waterAndFences()
 for(const [x,z,build] of AREA_HOOKS){
- if(giraffeWalkRoute.line.some(([u,v])=>Math.hypot(x-u,z-v)<65))build()
+ if(ZooVenues.at(x,z,18)||giraffeWalkRoute.line.some(([u,v])=>Math.hypot(x-u,z-v)<65))build()
 }
 // Include grid edges, narrow forks, named paths and elevated crossings.
 let probes=0
@@ -183,6 +205,34 @@ function walkRoute(points){
  assert.ok(Math.abs(expected-m)<Math.min(4,points.length*.1))
  console.log('Route',expected.toFixed(1),'m, walked',m.toFixed(1),'m in',(steps/30).toFixed(1),'s, range',low.toFixed(1),high.toFixed(1))
 }
+// Walk from existing public ground to each counter and back. Sydney's
+// Grill has two approaches. Window service stops outside the staff area.
+assert.equal(new Set(ZooVenues.all.map(v=>v.name)).size,18)
+assert.equal(ZooVenues.all.filter(v=>v.windowService).length,8)
+for(const v of ZooVenues.all){
+ const {point,reach,shift,d,name,windowService}=v
+ const origin=point(shift,reach),q=nearest(...origin,null,null,true)
+ assert.ok(q.d<=q.s.width/2-.32||publicCourts.some(c=>inside(...origin,c.p)),'Disconnected '+name)
+ const end=windowService?.46:1.55-d
+ const steps=[origin,point(0,.72),point(0,end)]
+ walkRoute(steps)
+ assert.equal(ZooVenues.at(walker.x,walker.y)?.name,name)
+ const [x,z]=point(0,end-.16),limit=trailSurface(x,z,H(x,z))
+ assert.ok(limit&&(limit.x-v.x)*v.s+(limit.z-v.z)*v.c>=end-.09,'Crossed counter '+name)
+ walkRoute(steps.reverse())
+}
+for(const [i,n] of [[0,6],[1,10],[2,5]]){
+ const v=ZooVenues.street[i]
+ const steps=[...route.slice(0,n),v.point(0,v.reach),v.point(0,v.windowService?.45:-2)]
+ walkRoute(steps)
+ walkRoute(steps.reverse())
+}
+for(const [u,t] of [[-3.1,4.35],[2.7,4.85]]){
+ const ring=Array.from({length:33},(_,i)=>ZooVenues.street[1].point(u+1.52*C(i*pi/16),t+1.52*S(i*pi/16)))
+ walkRoute(ring)
+ walkRoute(ring.reverse())
+}
+console.log('18 venues, both directions and terrace chair loops passed')
 const cue=(x,z)=>UrbanJungle.cue(giraffeWalkRoute,x,z)
 assert.match(cue(...route[0]),/542 m left/)
 assert.match(cue(...route[5]),/Urban Jungle at 5/)

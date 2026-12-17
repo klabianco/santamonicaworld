@@ -79,6 +79,14 @@ function makeFoliage(){
  if(typeof bareYardFloor==='function')for(let i=patches.length;i--;){const q=patches[i];if(q[1]-H(q[0],q[2])<2.5&&bareYardFloor(q[0],q[2]))patches.splice(i,1)}
  SydneyCourt.foliage()
  GiraffeView.addFoliage(data.rails[18][1])
+ // Clear low billboard foliage on the same public aprons as the player.
+ for(let i=patches.length;i--;){
+   const [x,y,z,w,h]=patches[i]
+   if(y-h/2>H(x,z)+2.8)continue
+   const r=Math.min(2,w*.37)
+   if(!ZooVenues.planted(x,z)||!ZooVenues.planted(x+r,z)||!ZooVenues.planted(x-r,z)||
+      !ZooVenues.planted(x,z+r)||!ZooVenues.planted(x,z-r))patches.splice(i,1)
+ }
  bake(scene)
  if(!cpu){
  let plane=new T.PlaneGeometry(1,1),dummy=new T.Object3D()

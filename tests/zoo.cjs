@@ -37,7 +37,7 @@ assert.ok(launch && physics);
 for (const springs of [false,true]){
   const walker={}, roadHeight=89, p={};
   const step = vm.runInNewContext(launch + '\nlaunchLandJump(walker,roadHeight); (dt)=>{' + physics + '}',
-    {walker,roadHeight,p,springShoes:()=>springs,sfx(){},r:{shadowMap:{}}});
+    {walker,roadHeight,p,ZooVenues:{at:()=>null},springShoes:()=>springs,sfx(){},r:{shadowMap:{}}});
   let peak=0;
   for(let i=0;i<120;i++){step(1/60);peak=Math.max(peak,p.y-roadHeight-1.65);}
   assert.ok(springs ? peak>2.8 && peak<3 : peak>.9 && peak<1);

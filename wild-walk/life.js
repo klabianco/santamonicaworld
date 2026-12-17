@@ -787,13 +787,19 @@ function hippoSpot(g,herd,free){const i=herd.list.indexOf(g),n=herd.names[i],by=
    if(n==='Amahle'){const m=by(Math.random()<.5?'Funani':'Lupe');if(!m)return q;const d=Math.hypot(q[0]-m.position.x,q[1]-m.position.z);if(d>2.5&&d<6)return q;if(!best||Math.abs(d-4)<best[2])best=[q[0],q[1],Math.abs(d-4)];continue}
    const o=by(n==='Funani'?'Lupe':'Funani');if(!o)return q;const d=Math.hypot(q[0]-o.position.x,q[1]-o.position.z);if(d>=7)return q;if(!best||-d<best[2])best=[q[0],q[1],-d]}
  return best?[best[0],best[1]]:free()}
+// Dozing under water (San Diego Zoo Animals & Plants "Hippo": "they can hold their breath for five minutes or longer when
+// submerged. Hippos can even sleep underwater, using a reflex that allows them to bob up, take a breath, and sink back down
+// without waking up"). Sometimes, instead of walking off under water, a resting hippo sinks where it is and dozes for 2-4
+// minutes; every minute or so it rises in the same spot, head tipped up, until just the nostrils and eyes break the surface, snorts a little
+// spray, and sinks back without moving off. Keeper feeding wakes it. Estimates: how often they doze (40% of dives), how long,
+// the breath interval (shortened from the real five minutes or more, as the other dives are).
 function hippoLife(g,poly,lvl,lure,herd){
  const head=g.userData.head,[el,er]=head.userData.ears,jaw=head.userData.jaw,ring=g.userData.ring,puff=g.userData.puff,s=g.scale.x
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
  const free=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,2.2*s))return [x,z]}return null}
  const spot=()=>herd?hippoSpot(g,herd,free):free()
  const top=-.45*s,low=-2.4*s
- let goal=null,depth=top,up=20+Math.random()*50,under=0,splash=0,flick=0,yawn=0,nextYawn=60+Math.random()*120
+ let doze=0,breath=0,nextB=0,goal=null,depth=top,up=20+Math.random()*50,under=0,splash=0,flick=0,yawn=0,nextYawn=60+Math.random()*120
  return (a,t,dt)=>{
    const p=g.position
    const want=lure&&lure.on&&!lure.eaten&&(!lure.by||lure.by===a)
@@ -801,10 +807,14 @@ function hippoLife(g,poly,lvl,lure,herd){
      if(d<2.2*s&&yawn<=0){yawn=4;lure.chomp=2.2}}
    if(lure&&lure.by===a&&lure.chomp>0){lure.chomp-=dt;if(lure.chomp<=0){lure.eaten=true;lure.by=null;splash=.6}}
    if(lure&&lure.by===a&&!lure.on)lure.by=null
-   if(want);else if(under>0){under-=dt;if(!goal)goal=spot()
+   if(want)doze=0
+   if(want);else if(doze>0){doze-=dt;nextB-=dt;goal=null;if(nextB<=0&&breath<=0&&doze>5){breath=4;nextB=50+Math.random()*50}
+     if(breath>0){breath-=dt;if(breath<2.4&&breath+dt>=2.4){splash=.6;flick=.8}}
+     if(doze<=0){up=45+Math.random()*60;breath=0}}
+   else if(under>0){under-=dt;if(!goal)goal=spot()
      if(under<=0){splash=1;flick=1.2;up=45+Math.random()*60}}
    else{up-=dt;nextYawn-=dt
-     if(up<=0&&yawn<=0){under=15+Math.random()*20;goal=spot()}
+     if(up<=0&&yawn<=0){if(Math.random()<.4){doze=120+Math.random()*120;nextB=40+Math.random()*30;goal=null}else{under=15+Math.random()*20;goal=spot()}}
      if(nextYawn<=0&&yawn<=0&&depth>top-.1){yawn=4;nextYawn=150+Math.random()*150;stir(g.position.x,g.position.z,4)}
      if(Math.random()<dt/6)flick=.5}
    const spd=under>0||want?.6:.12
@@ -813,12 +823,14 @@ function hippoLife(g,poly,lvl,lure,herd){
      else{const off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-.4*dt,Math.min(.4*dt,off))
        const v=spd*dt*Math.max(.2,Math.cos(off)),nx=p.x+Math.sin(g.rotation.y)*v,nz=p.z+Math.cos(g.rotation.y)*v
        if(inside(nx,nz,poly)){p.x=nx;p.z=nz}else goal=null}}
-   else if(under<=0&&!want&&Math.random()<dt/25)goal=spot()
-   else if(herd&&herd.watch===g&&under<=0&&!want&&yawn<=0){const o=herd.list.filter(q=>q!==g);if(o.length===2){const mx=(o[0].position.x+o[1].position.x)/2,mz=(o[0].position.z+o[1].position.z)/2,off=wrapA(Math.atan2(mx-p.x,mz-p.z)-g.rotation.y);g.rotation.y+=Math.max(-.15*dt,Math.min(.15*dt,off))}}
-   depth+=((under>0?low:top)-depth)*Math.min(1,dt*(under>0?.6:.9))
+   else if(under<=0&&doze<=0&&!want&&Math.random()<dt/25)goal=spot()
+   else if(herd&&herd.watch===g&&under<=0&&doze<=0&&!want&&yawn<=0){const o=herd.list.filter(q=>q!==g);if(o.length===2){const mx=(o[0].position.x+o[1].position.x)/2,mz=(o[0].position.z+o[1].position.z)/2,off=wrapA(Math.atan2(mx-p.x,mz-p.z)-g.rotation.y);g.rotation.y+=Math.max(-.15*dt,Math.min(.15*dt,off))}}
+   const dz=doze>0&&!want,want2=under>0?low:dz?(breath>0?top-.42*s:-1.55*s):top
+   depth+=(want2-depth)*Math.min(1,dt*(under>0?.6:dz?(breath>0?1.6:.8):.9));g.userData.doze=dz?(breath>0?2:1):0
    p.y=lvl+depth+.03*Math.sin(t*.7+a.seed)+(under>0?.12*Math.abs(Math.sin(t*1.6)):0)
    g.rotation.x=under>0?.05*Math.sin(t*1.6):0
    if(yawn>0){yawn-=dt;const k=Math.sin(Math.PI*Math.min(1,(4-yawn)/4));head.rotation.x=-.75*k;jaw.rotation.x=1.25*k}
+   else if(dz&&breath>0){head.rotation.x+=(-.35-head.rotation.x)*Math.min(1,dt*2)}
    else{head.rotation.x*=.9;jaw.rotation.x*=.9}
    if(flick>0){flick-=dt;const f=.7*Math.sin(t*30);el.rotation.z=f;er.rotation.z=-f}else{el.rotation.z*=.8;er.rotation.z*=.8}
    splash=Math.max(0,splash-dt*.5);ring.visible=depth>top-.6;ring.position.y=(lvl-p.y)/s+.03

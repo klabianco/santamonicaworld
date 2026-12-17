@@ -9576,7 +9576,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
       for (const [pos, hex] of [[top, 0x4a7332], [side, 0xc9c2b2]]){ const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.computeVertexNormals(); const me = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: hex, roughness: .95, side: THREE.DoubleSide })); me.receiveShadow = true; cg.add(me); } }
     tun.position.set(...P3(ps, pt, base)); tun.rotation.y = Math.PI; cg.add(tun); coastGroup.userData.tunnel = [ps, pt]; });
   defer(cg => { buildStorefronts(cg); });
-  defer((cg, atC, instC) => { buildStreetPaint(cg, P3); buildGreenLane(cg, P3); buildCurbTrees(instC); buildStreetLights(cg, instC); buildArizonaSt(cg, instC); buildSMBTrees(instC); buildCurbParking(cg); buildOceanSouth(cg, P3, instC); buildNeilsonMedian(cg, P3, instC); });
+  defer((cg, atC, instC) => { buildStreetPaint(cg, P3); buildGreenLane(cg, P3); buildCurbTrees(instC); buildStreetLights(cg, instC); buildArizonaSt(cg, instC); buildSMBTrees(instC); buildBwayTrees(instC);buildCurbParking(cg); buildOceanSouth(cg, P3, instC); buildNeilsonMedian(cg, P3, instC); });
   deferSM2((M, cg) => { M.buildBlock1100(cg, P3); M.buildOcean1300(cg, P3); buildFreewayFence(cg, P3); buildBus(cg); });
   deferSM2((M, cg) => { M.buildTongva(cg, P3); M.buildFairmont(cg, P3); });
   // Venice is kilometres beyond the Promenade. Keep its terrain and road
@@ -13249,6 +13249,17 @@ function buildSMBTrees(instanceOf){ const R = mulberry(415), edge = (s, k) => { 
     const e = edge(s, k); if (e == null) continue; const t = [.9, .6].map(o => e + k*o).find(t => !bldAt(s, t) && !onRoadway(s, t)); if (t == null || lights.some(([ls, lt]) => Math.hypot(ls - s, lt - t) < 2.4)) continue;
     spots[R() < .3 ? 1 : 0].push([s, t, .85 + R()*.3, R()*TAU]); addSolid(s, t, .25); }
   spots.forEach((L, i) => { if (L.length) instanceOf(tree(i ? 0x7d6a40 : 0x5f7a3c), L); }); }
+/* Broadway from 4th to Lincoln, from KartaView drive 972373 (Nov 2017, frames 68-96): medium leafy street trees along both curbs, in front of
+   the new apartment blocks. (The species isn't known, so the shape is generic; the spots and sizes are guesses.) */
+function buildBwayTrees(instanceOf){ const R = mulberry(207), C = XST.broadway, edge = (s, k) => { for (let d = 2; d < 16; d += .25) if (!onRoadway(s, C + k*d)) return C + k*d; return null; };
+  const blob = (grp, m, r, x, y, z, sy) => { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), m); c.position.set(x, y, z); c.scale.y = sy; grp.add(c); };
+  const tree = hex => { const f = new THREE.Group(), bark = std(0x6a5f52, .9), leaf = std(hex, .85), tr = new THREE.Mesh(new THREE.CylinderGeometry(.14, .2, 3.6, 7), bark); tr.position.y = 1.8; f.add(tr);
+    for (const [r, x, y, z] of [[2.3, 0, 5, 0], [1.8, 1.5, 4.4, .5], [1.7, -1.5, 4.5, -.6], [1.6, .3, 6.1, -.2], [1.5, -.4, 4.3, 1.4]]) blob(f, leaf, r, x, y, z, .82); return f; };
+  const spots = [[], []], lights = ST_LIGHTS.filter(([, t]) => Math.abs(t - C) < 16);
+  for (const k of [-1, 1]) for (let s = AVES.fourth + 13 + R()*3; s < 1245; s += 9 + R()*3){ if ([-30, -18, 18, 30].some(d => onRoadway(s, C + d)) || onRoadway(s - 6, C + k*20) || onRoadway(s + 6, C + k*20)) continue;   // (not in a cross street)
+    const e = edge(s, k); if (e == null) continue; const t = [.9, .6].map(o => e + k*o).find(t => !bldAt(s, t) && !onRoadway(s, t)); if (t == null || lights.some(([ls, lt]) => Math.hypot(ls - s, lt - t) < 2.4)) continue;
+    spots[R() < .25 ? 1 : 0].push([s, t, .85 + R()*.3, R()*TAU]); addSolid(s, t, .25); }
+  spots.forEach((L, i) => { if (L.length) instanceOf(tree(i ? 0x6f7a3a : 0x4f7438), L); }); }
 /* The green northbound bike lane along 2nd St's inland curb from Santa Monica Blvd to Arizona (KartaView, Nov 2017: solid green, broken
    into dashed boxes across Parking Structure 4's driveway). (Whether the green runs on past these two blocks is a guess left out.) */
 function buildGreenLane(g, P3){ const S = 530.8, a = XST.arizona + ROAD_W[3]/2 + 4.7, b = XST.smblvd - ROAD_W[1]/2 - 4.7, dz = [-561, -549], V = [];

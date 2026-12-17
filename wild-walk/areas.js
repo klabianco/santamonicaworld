@@ -2110,7 +2110,8 @@ AREA_HOOKS.push([-268,241,()=>{for(const p of COUGAR_YARDS)catYard(densePoly(p))
  bigCats([[-253.5,239.5,-2.6,'female',.95]],COUGAR_YARDS[0],{speed:.9,pause:[20,60]});bigCats([[-272,241,1.4,'female',.95]],COUGAR_YARDS[1],{speed:.9,pause:[20,60]})}])
 AREA_HOOKS.push([-294,296,()=>{catYard(densePoly(PECCARY_YARD));catYard(densePoly(WARTY_YARD))
  sandCover(PECCARY_YARD,12,['#9c8462','#8f7a5a']);sandCover(WARTY_YARD,10,['#8f7a5a','#7f6c50'])
- for(const [x,z,a] of [[-299,288,1.4],[-297,293,-2],[-301,283,.4]])if(inside(x,z,PECCARY_YARD))roam(()=>pigActor(x,z,a,'#6f675c','#d8cdb8',false),PECCARY_YARD,{speed:.6,leg:.32,swing:.55,space:1,graze:.7,pause:[2,6],turn:2.5})
+ const prub=peccaryRub(PECCARY_YARD)
+ for(const [x,z,a] of [[-299,288,1.4],[-297,293,-2],[-301,283,.4]])if(inside(x,z,PECCARY_YARD))roam(()=>pigActor(x,z,a,'#6f675c','#d8cdb8',false),PECCARY_YARD,{speed:.6,leg:.32,swing:.55,space:1,graze:.7,pause:[2,6],turn:2.5,extra:prub.extra,rise:prub.rise})
  for(const [x,z,a] of [[-297,306,1.6],[-295,301,-.8]])if(inside(x,z,WARTY_YARD))roam(()=>pigActor(x,z,a,'#2e2a27','#d8cdb8',true),WARTY_YARD,{speed:.6,leg:.32,swing:.55,space:1,graze:.7,pause:[2,6],turn:2.5,extra:warthogKneel})}])
 
 // Africa Rocks: the gelada and Nubian ibex hillside, outlined from OpenStreetMap (way 1127396131 "Gelada and Ibex").

@@ -133,6 +133,33 @@ function pigActor(x,z,a,c,band,crest){
  g.userData.legs=legsOf(g,c,.32,.32,.05,[[-.15,.3],[.15,.3],[-.15,-.3],[.15,-.3]])
  return g
 }
+// Chacoan peccaries mark each other (SDZWA fact sheet "Chacoan Peccary", Behavior & Ecology, updated 2026-01-14: "herd
+// members often scent mark one another. This mutual rubbing is done as two animals stand side-by-side, in opposite
+// direction, and each simultaneously rubs one cheek on the other's scent gland"; the gland is on the rump). Now and then
+// an idle peccary walks up beside a resting herd-mate, turns to stand head to tail with it, and the two rub their cheeks
+// on each other's rump for 8-15 s, heads turned in and working side to side, then wander off. Estimates: how often,
+// how long, the spacing (bodies about 0.55 m apart), the rubbing motion.
+function peccaryRub(poly){const herd=[]
+ const reset=g=>{const u=g.userData;u.pr=null;u.head.rotation.z=0}
+ const extra=(g,t,dt,mode)=>{const u=g.userData,q=g.position;if(!herd.includes(g))herd.push(g);u.pm=mode
+  if(!u.pr){if(mode==='walk'||mode==='rise'||Math.random()>=dt/70)return
+   const o=herd.find(h=>h!==g&&!h.userData.pr&&h.userData.pm&&h.userData.pm!=='walk'&&h.position.distanceTo(q)<6);if(!o)return
+   const s=Math.random()<.5?1:-1,ra=o.rotation.y,tx=o.position.x+Math.cos(ra)*.55*s,tz=o.position.z-Math.sin(ra)*.55*s
+   if(!insideBy(tx,tz,poly,.4))return
+   const dur=8+Math.random()*7;u.pr={o,lead:1,go:12,tx,tz,dur,k:0,ph:0};o.userData.pr={o:g,lead:0,dur,k:0};return}
+  const P=u.pr,o=P.o,op=o.userData.pr,e=Math.min(1,dt*4);if(!op||op.o!==g){reset(g);return}
+  const fo=[Math.sin(o.rotation.y),Math.cos(o.rotation.y)],rx=o.position.x-fo[0]*.42,rz=o.position.z-fo[1]*.42
+  const look=()=>{const rel=Math.max(-.9,Math.min(.9,wrapA(Math.atan2(rx-q.x,rz-q.z)-g.rotation.y)));u.head.rotation.y+=(rel-u.head.rotation.y)*e;return rel}
+  if(P.lead&&P.go>0){P.go-=dt;if(P.go<=0){reset(g);reset(o);return}
+   const dx=P.tx-q.x,dz=P.tz-q.z,d=Math.hypot(dx,dz)
+   if(d>.06){g.rotation.y+=wrapA((d>.4?Math.atan2(dx,dz):o.rotation.y+Math.PI)-g.rotation.y)*Math.min(1,dt*3);const v=Math.min(d,.5*dt);q.x+=dx/d*v;q.z+=dz/d*v;q.y=H(q.x,q.z);P.ph+=v/.3*Math.PI;u.legs.forEach((l,i)=>l.rotation.x=.5*Math.sin(P.ph+((i===0||i===3)?0:Math.PI)));return}
+   const off=wrapA(o.rotation.y+Math.PI-g.rotation.y);g.rotation.y+=off*Math.min(1,dt*3);u.legs.forEach(l=>l.rotation.x*=1-e);if(Math.abs(off)<.06)P.go=0;return}
+  if(!P.lead&&o.userData.pr.go>0){look();return}
+  P.k+=dt;const w=Math.min(1,P.k/.8,(P.dur-P.k)/.8),rel=look()
+  u.head.rotation.z=.3*w*Math.sin(P.k*5+(P.lead?0:1.3));u.head.rotation.x+=(.15*w-u.head.rotation.x)*e;u.head.rotation.y=rel+.12*w*Math.sin(P.k*5+(P.lead?0:1.3))
+  u.legs.forEach(l=>l.rotation.x*=1-e);u.pr.rub=1
+  if(P.k>=P.dur){reset(g);if(o.userData.pr&&o.userData.pr.o===g)reset(o)}}
+ return {extra,rise:g=>{const P=g.userData.pr;return P?(P.lead&&P.go>0?P.go:Math.max(.5,P.dur-P.k))+.3:0}}}
 // Warthogs graze kneeling: with their short necks they drop onto their front wrists (calloused knee pads) and shuffle
 // along cropping grass, hind legs straight, rump up. Guesses: how low the front drops, how fast they kneel.
 function warthogKneel(g,t,dt,mode){const u=g.userData,L4=u.legs;u.kn=Math.max(0,Math.min(1,(u.kn||0)+(mode==='graze'?dt/.8:-dt/.5)))

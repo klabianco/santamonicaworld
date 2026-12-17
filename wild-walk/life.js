@@ -1292,13 +1292,28 @@ function bearRoam(andean){
 // low, hind legs stretched out behind (the sprawl polar bears are known for). Guesses: how often, how long (the stop).
 // A napping bear gets up before it walks off (the roamer waits while the lying pose blends out), instead of sliding away
 // half-lying.
-const bearRise=g=>g.userData.bl>.2?1.3:0
+// Day beds (SDZWA fact sheet "Brown Bear", Behavior & Ecology, updated 2026-01-14: "Often build day beds for resting in
+// hidden places with good visibility near feeding locations"). About half the times a grizzly settles to lie down away
+// from the pool, it first rakes the ground toward itself with its front paws for several seconds, head low, scraping out
+// a shallow bare hollow, then lies in it for 2-5 minutes. The dug patch stays (the last three beds show). Estimates: how
+// often, how long it rakes and rests, the size and colour of the hollow; it isn't steered toward hidden spots.
+const bearBeds=[];let bedMat=null
+function bearBed(g){const s=g.scale.x,p=g.position;bedMat=bedMat||new T.MeshLambertMaterial({color:'#5a4632',transparent:true,opacity:0,depthWrite:false})
+ let m;if(bearBeds.length<3){m=new T.Mesh(new T.CircleGeometry(1,16),bedMat.clone());bearBeds.push(m)}else{m=bearBeds.shift();bearBeds.push(m)}
+ if(!m.parent)scene.add(m);m.material.opacity=0;m.position.set(p.x,H(p.x,p.z)+.03,p.z);m.rotation.set(-Math.PI/2,0,-g.rotation.y);m.scale.set(.75*s,1.15*s,1);return m}
+const bearRise=g=>g.userData.bed>0?g.userData.bed+1.3:g.userData.bl>.2?1.3:0
 function bearLife(pool,st){
  let rear=0,up=0,sink=0
  return (g,t,dt,mode,a)=>{
    const body=g.userData.body,[fl,fr]=g.userData.legs,head=g.userData.head,p=g.position
-   if(mode!==a.bm){a.bm=mode;a.blie=mode==='look'&&sink<.1&&!g.userData.shk&&Math.random()<.35}
-   a.bl=Math.max(0,Math.min(1,(a.bl||0)+(a.blie&&mode==='look'?dt/1.8:-dt/1.2)));g.userData.bl=a.bl
+   const U=g.userData
+   if(mode!==a.bm){a.bm=mode;if(mode!=='rise')a.blie=mode==='look'&&sink<.1&&!U.shk&&Math.random()<.35
+     if(st&&a.blie&&!(U.bed>0)&&Math.random()<.5){U.rk=5+Math.random()*3;U.bed=U.rk+120+Math.random()*180;a.bm2=bearBed(g)}}
+   if(mode==='walk'){U.bed=0;U.rk=0}else if(U.bed>0)U.bed-=dt
+   const rk=U.rk>0?(U.rk-=dt,1):0,lieNow=!rk&&(U.bed>0||(a.blie&&mode==='look'))
+   a.bl=Math.max(0,Math.min(1,(a.bl||0)+(lieNow?dt/1.8:-dt/1.2)));U.bl=a.bl
+   if(rk&&a.bm2){a.bm2.material.opacity=Math.min(.75,a.bm2.material.opacity+dt*.15);const sw=Math.sin(t*4.5);head.rotation.x=.6+.08*sw;fl.rotation.x=-.5+.8*sw;fr.rotation.x=-.5-.8*sw;body.rotation.x=.12;return}
+   if(body.rotation.x===.12)body.rotation.x=0
    if(mode==='walk'){rear=0;head.rotation.y=.18*Math.sin(t*2.6+a.seed)}
    else if(mode==='look'&&!a.blie&&rear===0&&up<=0&&Math.random()<dt/12&&sink<.1)rear=3+Math.random()*3
    if(rear>0){rear-=dt;if(rear<=0){rear=0;up=-1}}

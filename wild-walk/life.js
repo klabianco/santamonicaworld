@@ -878,13 +878,36 @@ AREA_HOOKS.push([-50,315,()=>{const gorillaFood=scatterFeed(GORILLA_YARD);for(co
 // grass knuckle-walking and sitting to forage, and climb. Now and then one walks to a corner pole of the climbing frame,
 // climbs it hand over hand (arms reaching up in turn, feet gripping), sits up on the platform looking about for a while,
 // then climbs back down. Guesses: climbing speed, how often and how long they stay up, troop size.
+// Bonobos carry food upright (SDZWA bonobo fact sheet, Behavior & Ecology, updated 2026-01-14: "When carrying food or other
+// objects, tripedal (one hand down on ground) and bipedal gaits are used"; "Most long-distance travel is done on the ground,
+// using 'knuckle-walk'"). Every few minutes a bonobo on the ground stoops to pick up a leafy bit of browse, carries it a few
+// metres either upright on two legs or on three with one hand down and the food held to its chest, then sits and eats it,
+// hand to mouth. Estimates: how often, the food (a leafy sprig), carry distance (3-7 m), walking speed, eating time.
+function bonoboCarry(g,dt,t,c,poly){const body=g.userData.body,[al,ar,ll,lr]=g.userData.legs,p=g.position,u=g.userData
+ if(!u.food){u.food=[ar,al].map(l=>limb(l,0,-1.12,.2,q=>{L(q,'#5d7a3a',[0,0,0],[0,-.05,.35],.025);for(let k=0;k<5;k++)B(q,k%2?'#6f9a45':'#4f7a33',(k-2)*.06,-.02+(k%2)*.05,.12+k*.05,.09,.05,.12,round)}));u.food.forEach(f=>f.visible=false)}
+ c.k+=dt
+ if(c.ph==='pick'){const k=Math.min(1,c.k/.6,(1.6-c.k)/.6);body.rotation.x=.35*k;ar.rotation.x=-.5*k;if(c.k>.9)u.food[0].visible=true;if(c.k>=1.6){c.ph='carry';c.k=0}return true}
+ if(c.ph==='carry'){const dx=c.to[0]-p.x,dz=c.to[1]-p.z,d=Math.hypot(dx,dz),off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-1.6*dt,Math.min(1.6*dt,off))
+   if(d<.2||c.k>20){c.ph='eat';c.k=0;c.end=14+Math.random()*16;return true}
+   const sp=(c.bi?.45:.55)*Math.max(.25,Math.cos(off)),v=Math.min(d,sp*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=H(p.x,p.z)
+   const ph=c.k*(c.bi?4.6:4.2),sw=Math.sin(ph),up=Math.min(1,c.k/.5)
+   if(c.bi){body.rotation.x=-1.2*up;body.position.y=(.15+.025*Math.abs(Math.cos(ph)))*up;body.rotation.z=.06*sw*up;ll.rotation.x=1.15+.42*sw;lr.rotation.x=1.15-.42*sw;al.rotation.x=1.05-.25*sw;ar.rotation.x=.2}
+   else{body.rotation.x=-.3*up;body.position.y=0;body.rotation.z=0;ll.rotation.x=.3+.4*sw;lr.rotation.x=.3-.4*sw;al.rotation.x=.3-.45*sw;ar.rotation.x=-.75}
+   return true}
+ if(c.ph==='eat'){body.rotation.z=0;body.position.x=0;const sit=Math.min(1,c.k/.6);body.rotation.x=-.75*sit;body.position.y=-.1*sit;ll.rotation.x=lr.rotation.x=-1.2*sit;al.rotation.x=.55*sit
+   const r=Math.max(0,Math.sin(c.k*1.2));ar.rotation.x=(.3-2.1*r)*sit;g.userData.head.rotation.x=.25*sit
+   if(c.k>=c.end){u.food[0].visible=false;body.rotation.x=0;body.position.y=0;return false}return true}
+ return false}
 function climberApe(g,poly,frame){
  const ground=roamer(g,poly,{speed:.7,leg:1,swing:.4,bob:.04,pause:[5,15],graze:.2,turn:1.2,space:1.2,extra:apeLife(false)})
  const sitPose=apeLife(false),body=g.userData.body,[al,ar,ll,lr]=g.userData.legs,s=g.scale.x
- let state='ground',timer=8+Math.random()*30,pole=null,h=0
+ let state='ground',timer=8+Math.random()*30,pole=null,h=0,carry=null,carryN=40+Math.random()*150
  return (a,t,dt)=>{
    const p=g.position
-   if(state==='ground'){ground(a,t,dt);timer-=dt
+   if(state==='carry'){if(!bonoboCarry(g,dt,t,carry,poly)){state='ground';carry=null;carryN=120+Math.random()*240};return}
+   if(state==='ground'){ground(a,t,dt);timer-=dt;carryN-=dt
+     if(carryN<=0&&timer>3){for(let i=0;i<12;i++){const an=Math.random()*6.283,L_=3+Math.random()*4,x=p.x+Math.sin(an)*L_,z=p.z+Math.cos(an)*L_;if(insideBy(x,z,poly,1.2)&&Math.hypot(x-frame.x,z-frame.z)>3.5&&Math.hypot((x+p.x)/2-frame.x,(z+p.z)/2-frame.z)>3.5){carry=g.userData.carry={ph:'pick',k:0,to:[x,z],bi:Math.random()<.5};state='carry';break}}
+       if(!carry)carryN=20;return}
      if(timer<=0){const [dx,dz]=pick(frame.poles);pole=[frame.x+dx*1.12,frame.z+dz*1.12,Math.atan2(-dx,-dz)];state='go'}
      return}
    if(state==='go'){const dx=pole[0]-p.x,dz=pole[1]-p.z,d=Math.hypot(dx,dz)

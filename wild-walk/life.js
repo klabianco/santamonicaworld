@@ -1637,6 +1637,11 @@ function cheetahs(f,run,poly){
 // ground. Now and then the one below walks over, crouches and springs up onto the shelf in one bound (a few metres is easy
 // for a leopard), and later the resting one drops down to roam. Only one cat uses the shelf at a time. Guesses: rest
 // lengths, how often they swap, the leap timing.
+// Leopards mark (SDZWA fact sheet "Leopard", Behavior & Ecology, updated 2026-01-14: "Rub cheeks against objects, often
+// before spraying"; "Claw trees"). Where a habitat passes o.tree ([x,z,trunk radius] and o.treeAn, the open side), about
+// one walk in seven the cat on the ground goes to that tree, rubs its cheek along the trunk, and most times rears up and
+// rakes its claws down the bark (the tiger's marking motion, tigerMark), then walks on. Estimates: how often, the share
+// of rakes, the timing; spraying is not modelled.
 function leapingCats(poly,shelf,kind,o={}){
  const [sx,sy,sz]=shelf,c=poly.slice(0,-1).reduce((r,q,_,A)=>[r[0]+q[0]/A.length,r[1]+q[1]/A.length],[0,0])
 const route=o.route||[[sx,sy,sz]]
@@ -1645,14 +1650,18 @@ const route=o.route||[[sx,sy,sz]]
  for(const up of [true,false]){
    const st=!up&&o.spot&&o.spot(),x0=up?sx:st?st[0]:c[0],z0=up?sz:st?st[1]:c[1];if(!up&&!inside(x0,z0,poly))continue
    const hold={},a=actor(()=>catActor(x0,z0,Math.random()*6.3,kind,s),g=>{
-     const ground=roamer(g,poly,{speed:.8,leg:.62,swing:.38,bob:.02,turn:1.4,space:2,pause:[10,30],spot:o.spot||edgeSpots(poly,1.4),extra:catLife()}),life=catLife()
+     const sp=o.spot||edgeSpots(poly,1.4),gl=catLife();let mk=null
+     const ground=roamer(g,poly,{speed:.8,leg:.62,swing:.38,bob:.02,turn:1.4,space:2,pause:[10,30],
+       spot:()=>{mk=null;if(o.tree&&Math.random()<.14){const [x,z,tr]=o.tree,an=(o.treeAn||0)+(Math.random()-.5)*1.2,d=tr+.9*g.scale.x,X=x+Math.sin(an)*d,Z=z+Math.cos(an)*d;if(insideBy(X,Z,poly,.6)){mk={tree:o.tree,an,k:0};return [X,Z]}}return sp()},
+       atGoal:()=>mk?(mk.scr=Math.random()<.6,mk.side=Math.random()<.5?1:-1,mk.end=mk.scr?9.5+Math.random()*1.5:5.2,mk.end+.3):0,
+       extra:(g,t,dt,mode,a)=>{g.userData.mark=mk;if(mk&&mk.end&&mode!=='walk'){if(!tigerMark(g,dt,t,mk))mk=null;return}gl(g,t,dt,mode,a)}}),life=catLife()
      const body=g.userData.body,legs=g.userData.legs
      let mode=up?'rest':'ground',left=up?30+Math.random()*60:20+Math.random()*40,u=0,from=null,to=null,step=0,path=null
      if(up){g.position.y=sy;shared.on=hold}
      const jump=(A,Bp,dur)=>{from=A;to=Bp;u=0;hold.dur=dur;mode='air'}
      return (a,t,dt)=>{
        const p=g.position;left-=dt
-       if(mode==='ground'){ground(a,t,dt);if(left<=0&&!shared.on){shared.on=hold;mode='go'}else if(left<=0)left=20;return}
+       if(mode==='ground'){ground(a,t,dt);if(left<=0&&!shared.on&&!(mk&&mk.end)){shared.on=hold;mode='go'}else if(left<=0)left=20;return}
        if(mode==='go'){const dx=bx-p.x,dz=bz-p.z,d=Math.hypot(dx,dz),off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-2*dt,Math.min(2*dt,off))
          if(d<.2){path=route;step=0;g.rotation.y=Math.atan2(path[0][0]-p.x,path[0][2]-p.z);mode='crouch';left=.8;return}
          const v=Math.min(d,.8*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;p.y=H(p.x,p.z)

@@ -2038,6 +2038,10 @@ function swampTroop(trees,pool,inH){
 // The fossa: Madagascar's biggest predator, a long low cat-like animal that walks flat-footed with its very long tail held
 // out behind. It prowls its patch in a slinky low walk, nose down, now and then hops onto its log, walks the length of it
 // and lies stretched along it to doze with the tail hanging down, as fossas do. Guesses: its patch size, timings, speed.
+// Scent marking on the log (SDZWA fact sheet "Fossa", Behavior & Ecology, updated 2026-01-14, Olfaction / scent marking:
+// "Mark flat surfaces"; "Rub the anal region onto substrates to deposit anal gland secretions"). About half the times it
+// walks along its log, the fossa stops partway, sinks its hindquarters onto the wood with the tail lifted and drags them
+// slowly forward for a few seconds, then walks on. Estimates: how often, how long, the pose.
 function fossaActor(x,z,a){
  const g=group(scene,x,H(x,z),z,a),c='#8a5a36'
  const body=g.userData.body=limb(g,0,0,0,b=>B(b,c,0,.3,0,.13,.14,.42,round))
@@ -2054,15 +2058,19 @@ function fossaLife(x,y,z,free){
    const u=g.userData,body=u.body
    const roam=roamer(g,poly,{speed:.55,leg:.28,swing:.45,bob:.01,turn:2,pause:[3,10],space:1,spot,extra:(g,t,dt,mode,a)=>{u.tail.rotation.y=.12*Math.sin(t*1.5+a.seed);if(mode==='walk')u.head.rotation.x=.25}})
    const A=[x-1.5,z+.02],Bp=[x+1.5,z+.38],ly=k=>y+.25+.15*k+.24
-   let mode='roam',left=15+Math.random()*30,k=0,dir=1
+   let mode='roam',left=15+Math.random()*30,k=0,dir=1,mk=-1,mt=0
    return (a,t,dt)=>{
      const p=g.position;left-=dt
      if(mode==='roam'){roam(a,t,dt);if(left<=0){dir=Math.random()<.5?1:-1;mode='go'}return}
      const end=dir>0?A:Bp,walk=(tx,tz,sp)=>{const dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*5);const v=Math.min(d,sp*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v
        const ph=t*7;u.legs.forEach((l,i)=>l.rotation.x=.45*Math.sin(ph+((i===0||i===3)?0:Math.PI)));return d}
      if(mode==='go'){const q=[end[0]-dir*.6,end[1]];if(walk(q[0],q[1],.55)<.08){mode='hop';k=0}p.y=H(p.x,p.z);return}
-     if(mode==='hop'){k+=dt*2.5;const e=dir>0?0:1;p.y=H(p.x,p.z)+(ly(e)-H(p.x,p.z))*Math.min(1,k)+.15*Math.sin(Math.min(1,k)*Math.PI);walk(end[0],end[1],.9);if(k>=1){mode='log';k=dir>0?0:1}return}
-     if(mode==='log'){k+=dir*dt*.18;const kk=Math.max(0,Math.min(1,k));const tx=A[0]+(Bp[0]-A[0])*kk,tz=A[1]+(Bp[1]-A[1])*kk;g.rotation.y=Math.atan2((Bp[0]-A[0])*dir,(Bp[1]-A[1])*dir);p.x=tx;p.z=tz;p.y=ly(kk)
+     if(mode==='hop'){if(k===0)mk=Math.random()<.5?(dir>0?.18+Math.random()*.2:.82-Math.random()*.2):-1;k+=dt*2.5;const e=dir>0?0:1;p.y=H(p.x,p.z)+(ly(e)-H(p.x,p.z))*Math.min(1,k)+.15*Math.sin(Math.min(1,k)*Math.PI);walk(end[0],end[1],.9);if(k>=1){mode='log';k=dir>0?0:1}return}
+     if(mode==='mark'){mt+=dt;const e=Math.min(1,mt*3,(4.5-mt)*3),kk=Math.max(0,Math.min(1,k));k+=dir*dt*.025*(mt>.6&&mt<3.9?1:0)
+       const tx=A[0]+(Bp[0]-A[0])*kk,tz=A[1]+(Bp[1]-A[1])*kk;p.x=tx;p.z=tz;p.y=ly(kk);body.rotation.x=-.3*e;body.position.y=-.04*e
+       const [fl,fr,bl,br]=u.legs;fl.rotation.x=fr.rotation.x=.3*e;bl.rotation.x=br.rotation.x=-.9*e+.12*Math.sin(t*5)*e;u.tail.rotation.x=.35*e;u.head.rotation.x=.1*e
+       if(mt>=4.5){body.rotation.x=0;body.position.y=0;u.tail.rotation.x=0;mode='log'}return}
+     if(mode==='log'){k+=dir*dt*.18;if(mk>=0&&Math.abs(k-mk)<.015){mk=-1;mode='mark';mt=0;return}const kk=Math.max(0,Math.min(1,k));const tx=A[0]+(Bp[0]-A[0])*kk,tz=A[1]+(Bp[1]-A[1])*kk;g.rotation.y=Math.atan2((Bp[0]-A[0])*dir,(Bp[1]-A[1])*dir);p.x=tx;p.z=tz;p.y=ly(kk)
        const ph=t*6;u.legs.forEach((l,i)=>l.rotation.x=.35*Math.sin(ph+((i===0||i===3)?0:Math.PI)))
        if(Math.abs(kk-.5)<.02){mode='lie';left=30+Math.random()*60}return}
      if(mode==='lie'){body.position.y+=(-.2-body.position.y)*Math.min(1,dt*2);u.legs.forEach((l,i)=>l.rotation.x+=((i<2?-1.3:1.3)-l.rotation.x)*Math.min(1,dt*2))

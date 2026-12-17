@@ -462,12 +462,37 @@ function giraffeLife(g,t,dt,mode){const u=g.userData,legs=u.legs;u.idle(t);u.lk=
  const p=g.position;g.rotation.x=.22*(fr-bk);p.y=yardGround(p.x,p.z)-1.35*s*(fr+bk)/2
  legs.forEach((l,i)=>{l.rotation.x=i<2?1.55*fr:-1.55*bk;l.rotation.z=(i%2?-1:1)*.08*(i<2?fr:bk)})
  if(u.lie<=0&&u.lk<=0){u.lie=0;u.lk=0;g.rotation.x=0;legs.forEach(l=>l.rotation.z=0)}}
+// Giraffes drinking at the yard's water basin (giraffe-yard.js). The zoo's own giraffe fact sheet (SDZWA, Diet &
+// Feeding, "Water", citing Dagg 2014): giraffes "must spread forelegs wide or kneel to reach water while drinking", and
+// in the dry season drink up to 38 litres at a time. Now and then one walks to the
+// basin, plants its forelegs wide apart, lowers the long neck down to the water and drinks for a few seconds, then
+// swings its head back up to look around before dipping again, two or three times, and walks off. Estimates: how often
+// (about 1 walk in 10 heads to the water), the stance width, the timings (lower ~1.5 s, drink ~4 s, up ~0.8 s).
+const GIRAFFE_WATER=[]
+function giraffeDrinkSpot(s){if(!GIRAFFE_WATER.length||Math.random()>.1)return null;const w=GIRAFFE_WATER[0]
+ for(let k=0;k<8;k++){const a=Math.random()*6.283,r=w.r+1.55*s,q=[w.x+Math.sin(a)*r,w.z+Math.cos(a)*r]
+   if(insideBy(q[0],q[1],GIRAFFE_RANGE,1.5)&&!YARD_SOLIDS.some(([x,z,R])=>R<w.r&&Math.hypot(x-q[0],z-q[1])<R+2.2)){q.drink=w;return q}}return null}
+function giraffeRoamSpot(){for(let i=0;i<40;i++){const x=-24+Math.random()*116,z=56+Math.random()*65;if(insideBy(x,z,GIRAFFE_RANGE,1))return [x,z]}return null}
+function giraffeAtGoal(at,g){if(at&&at.drink){const u=g.userData;u.drink=10+Math.random()*10;u.water=at.drink;u.dc=0;return u.drink+1.6}return giraffeLie(at,g)}
+function giraffeDrink(g,t,dt){const u=g.userData,legs=u.legs,N=u.neck,h=u.head,s=g.scale.x,p=g.position;u.dsp=u.dsp||0;u.dn=u.dn||0
+ if(u.drink>0){u.drink-=dt;u.dc+=dt;const w=u.water,off=wrapA(Math.atan2(w.x-p.x,w.z-p.z)-g.rotation.y);g.rotation.y+=Math.max(-.6*dt,Math.min(.6*dt,off))}
+ const aim=u.drink>0&&Math.abs(wrapA(Math.atan2(u.water.x-p.x,u.water.z-p.z)-g.rotation.y))<.15
+ const wantS=aim&&u.drink>1.2?1:0;u.dsp+=Math.sign(wantS-u.dsp)*Math.min(Math.abs(wantS-u.dsp),dt/1.1)
+ const c=u.dc%8,wantN=u.dsp>.95&&u.drink>2.2&&c>1&&c<6.5?1:0
+ u.dn+=Math.sign(wantN-u.dn)*Math.min(Math.abs(wantN-u.dn),dt/(wantN?1.6:.8))
+ if(!u.dsp&&!u.dn){if(u.drink<=0)u.drink=0;return}
+ const sp=u.dsp,dn=u.dn,e=dn*dn*(3-2*dn)
+ legs.forEach((l,i)=>{if(i<2){l.rotation.z=(i?1:-1)*.38*sp;l.rotation.x=0}})
+ g.rotation.x=.07*sp;p.y=yardGround(p.x,p.z)-.12*s*sp
+ N.rotation.x+=(2.02-N.rotation.x)*e
+ h.rotation.x=h.rotation.x*(1-e)+(-.62+.05*Math.sin(t*7)*(dn>.98))*e;h.rotation.y*=1-e
+ if(u.drink<=0&&sp<.01&&dn<.01){u.dsp=0;u.dn=0;g.rotation.x=0;legs.forEach(l=>l.rotation.z=0)}}
 function giraffeActor(x,z,a,s){const g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s);giraffeBody(g,x,true);return g}
 // The herd: five giraffes, as on the yard's "Hello" ID panels in Dec 2024 (habitats/giraffe.md, S15): Nicky (born
 // May 1997), Harriet, Chifu (Dec 2009), Saba (July 2017) and Mawe, the youngest (born about 2021; the year is hard to
 // read). No young calf is listed. Estimates: sizes (adults 0.88-1.0, Mawe ~0.78 of a tall adult), who is which,
 // starting spots. The adults take turns at the feeders.
-AREA_HOOKS.push([46,82,()=>{const o={ground:yardGround,speed:1.1,leg:2.2,swing:.3,bob:.04,gait:'pace',space:4,pause:[4,12],turn:.8,atGoal:(at,g)=>giraffeLie(at,g),extra:(g,t,dt,mode)=>giraffeLife(g,lifeClock,dt,mode)}
+AREA_HOOKS.push([46,82,()=>{const o={ground:yardGround,speed:1.1,leg:2.2,swing:.3,bob:.04,gait:'pace',space:4,pause:[4,12],turn:.8,atGoal:(at,g)=>giraffeAtGoal(at,g),spot:()=>giraffeDrinkSpot(.78)||giraffeRoamSpot(),extra:(g,t,dt,mode)=>{giraffeLife(g,lifeClock,dt,mode);giraffeDrink(g,lifeClock,dt)}}
  const feed=browseFeeder()
  for(const [x,z,a,s] of [[40,89.5,2.4,1],[51.5,88.5,1.5,.9],[58.5,76,-1,.92],[56,88,.6,.88],[68,74,2,.78]])if(inside(x,z,GIRAFFE_RANGE)){if(feed&&s>.8)actor(()=>giraffeActor(x,z,a,s),g=>browser(g,o,feed,s));else roam(()=>giraffeActor(x,z,a,s),GIRAFFE_RANGE,o)}}])
 // The yard's feeder, as photographed in Feb 2014 and Dec 2024 (wild-walk/habitats/giraffe.md, S1, S11, S12): a dark steel
@@ -515,7 +540,7 @@ function browser(g,o,feed,s){
  let want=false,mode='roam',left=30+Math.random()*60,dir=Math.random()*6.3
  const stand=()=>[feed.x-Math.sin(dir)*2*s,feed.z-Math.cos(dir)*2*s]
  const ground=roamer(g,GIRAFFE_RANGE,{...o,spot:()=>{if(want){for(let k=0;k<8;k++){const q=stand();if(insideBy(q[0],q[1],GIRAFFE_RANGE,1.5))return q;dir+=.8}want=false;feed.busy=null}
-   for(let i=0;i<40;i++){const x=-24+Math.random()*116,z=56+Math.random()*65;if(insideBy(x,z,GIRAFFE_RANGE,1))return [x,z]}return null}})
+   return giraffeDrinkSpot(s)||giraffeRoamSpot()}})
  return (a,t,dt)=>{
    left-=dt
    if(mode==='roam'){ground(a,t,dt)

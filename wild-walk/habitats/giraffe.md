@@ -27,6 +27,7 @@ Code: yard outline and behaviour in `life.js` (`GIRAFFE_YARD`, giraffe hooks), t
 | S17 | Basin with rock steps a few metres in front of the barn's block wall; a gazelle in the yard | ~late 2014 (Flickr ID) | https://www.flickr.com/photos/32916425@N04/15313485134 | CC BY, Roller Coaster Philosophy |
 | S18 | Wide view of the whole yard from the north-west: faux-rock structure left, far pole, basin centre, near pole and barn with sail right, trough and stump in front | 2019-07-31 | https://commons.wikimedia.org/wiki/File:Jirafas167.jpg | CC BY-SA 4.0, Kekz |
 | S19 | Geotagged series from the viewing spot: basin with the rock wall behind-left; stump, pole and sail to the right | 2016-11-25 | Commons "File:San Diego (30886636520).jpg" and seven neighbours (Flickr originals) | CC BY 2.0 |
+| S20 | SDZWA giraffe fact sheet, Diet & Feeding, "Water" (citing Dagg 2014): "Must spread forelegs wide or kneel to reach water while drinking"; dry season: drink at least every three days, up to 38 L at a time | page last updated 2026-10-14 | https://ielc.libguides.com/sdzg/factsheets/giraffes/diet | Fact only |
 
 Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hills, open field). Don't use those.
 
@@ -225,6 +226,12 @@ No code change. This records evidence for the next rounds.
 - Check: a view toward that fence shows the mound with the fence wall and pale trunks behind, as in S13. Draw calls: rail 152, bay 173, west 182, east 116. The route check passed.
 - Estimates: the trunk pairing and the mound's size. S16 shows only canopy shadow there.
 - Gazelles: S9 (2009), S17 (2014) and S19 (2016) show gazelles sharing the yard. None are visible in S18 (2019) or S11-S13 (Dec 2024), and the 2024 ID panels list only giraffes. None are added. A dated source on current mixed housing is needed.
+
+### 2026-12-16: giraffes drink at the basin
+- Evidence: S20 (the zoo's own fact sheet): giraffes must spread their forelegs wide or kneel to drink. The yard's basin holds water in S11, S17 and S18. No dated photo or video shows these giraffes drinking from it, so that they do is an estimate, though the basin is the yard's only open water.
+- Change (life.js giraffe section; the basin registers itself in GIRAFFE_WATER from giraffe-yard.js): about one walk in ten heads to a spot ~1.5 m (x scale) outside the basin rim. There the giraffe turns to face the water, plants its forelegs wide (~0.38 rad each), and lowers the neck down to the water over ~1.6 s. It drinks with small gulps for ~4 s, swings the head back up in ~0.8 s to look around, and dips again, for 10-20 s in all. Then it walks off.
+- Check: a test run that forced every walk to the water. Side view: forelegs splayed, muzzle in the basin. From the S11 viewing spot the drinking giraffe reads at the basin. Draw calls rail 162, bay 182, west 174, east 139 (unchanged by this; Codex's new overlook is in view). The route check passed. The page now loads more slowly, so the draw-call script waits for the game to be ready before measuring.
+- Estimates: how often, stance width, all timings, and drinking standing up rather than kneeling.
 
 ### 2026-12-16: the Canary Island date palm behind the back fence
 - Evidence: S11 (Dec 2024) shows a stout Canary Island date palm with a big drooping crown just behind the back fence, roughly centre frame, with a giraffe at the fence for scale. S6 (2022), S12 and S18 (2019) show palms behind the fence too. The game had none there: the lidar records only the eucalyptus canopy above it, and the shared builder's palm sprite is too small to stand in for it.

@@ -22,7 +22,8 @@ Try carrying a chair toward a table. The leading edge stops at the table and can
 
 The [patio references](sydney.md) support a shaded seating area. Table and chair dimensions, layout, cup, gestures and the ability to move the chairs are modeling choices. The simulation makes no claim about permission to rearrange furniture at the real zoo.
 
-- The game keeps moved props on this device. Travel returns a carried prop to its last resting place. Nearby players can receive seated and waving poses. Each device manages its own furniture and simulated visitors. Players choose whether to return a wave. A simulated visitor can wave back automatically.
+- A nearby player can see you lift, turn, sit, sip and wave. Someone who saw the pickup can also see the placement on the patio if the spot is clear in their game. They can pick up that same object once you release it. A real player chooses whether to return a wave.
+- Each device saves its own placements. Another player’s changes last for this visit only. Traveling with an item leaves it at the last supported location. The game restores unplaced items if a player disappears. Simulated visitors are local and can respond automatically.
 - The detailed avatar uses its wrist and finger bones. First-person hands use simplified geometry. Finger closure, the height of the mouth and the seated eye height of 1.26 m are approximate. The drink stays upright. There is no fluid simulation.
 - Seven groups of one to three simulated visitors walk on the modeled ground paths. They try to pass one another, form a line on narrower paths and react to activity. Appearance, pace and pauses are illustrative. They do not plan routes across bridges. They yield to the player without becoming solid barriers.
 - A repeatable two-person passing test measured a closest distance of 0.81 m between body centers on a 3 m path. This checks the game’s behavior on that stretch. Dense groups, steep slopes and small clearances still need field comparisons.
@@ -31,23 +32,32 @@ The [patio references](sydney.md) support a shaded seating area. Table and chair
 
 The rectangular 52 × 48 cm contact area covers a modeled 51.2 × 47 cm chair. The game checks nearby objects along a turn in steps of at most 0.068 radians. The chair moves with the body while the camera is free to turn. This approximates a rigid load. Hand movement between lifting and setting down, leg clearances and detailed contact with uneven ground still need work.
 
-The [carrying tests](../../tests/zoo-carry.cjs) include 16 approaches to a round table, turns across a thin rail, an off-center wall, a visitor, a low overhead beam and a moved chair. The [wave test](../../tests/zoo-wave.cjs) uses the normal presence sender and peer renderer with an in-memory connection. It checks a lost update, invalid gesture tags and the transition back to sitting. Two separate networked clients still need testing.
+The [carrying tests](../../tests/zoo-carry.cjs) include 16 approaches to a round table, turns across a thin rail, an off-center wall, a visitor, a low overhead beam and a moved chair. The [wave test](../../tests/zoo-wave.cjs) uses the normal presence sender and peer renderer with an in-memory connection. It checks a lost update, invalid gesture tags and the transition back to sitting. Two running instances of Earthskip also exchanged updates through a local HTTP server using the game’s normal sender, event stream and renderer. [See a player lift a chair](after/peer-lift.jpg), [set it down](after/peer-set.jpg) or [drink while seated](after/peer-sip.jpg). This checks two browser clients on one computer. Public network conditions and separate devices remain untested.
+
+Compare the cup [before](before/cup-grip.jpg) and [after](after/cup-grip.jpg) and see the [straw at the lips](after/cup-sip.jpg). The [side view](after/drink-side.jpg) shows the resting grip. The automated check measures the horizontal distance from the cup’s centerline to the last joint of the thumb and each finger. These skeleton measurements approximate contact and cannot rule out every skin intersection.
+
+The pose check also compares the straw tip with the avatar’s head joint. One early screenshot caught the arm after it had already come down. The test now waits a frame after the previous image capture and checks that the straw reaches the face both standing and seated. The head joint is an approximate reference for the lips.
 
 ## Performance
 
-The [embedded benchmark](https://earthskip.com/tests/zoo-benchmark.html?game&signs&people&traverse=3) measures the first playable frame, two walks and two camera turns before it captures images. It exercises both view modes, sitting with a cup, switching views during a sip, walking to stand, trying to put a chair inside a table, traveling while carrying it and exchanging waves. The full walk then uses the movement controller at three times walking speed. For a [normal speed walk](https://earthskip.com/tests/zoo-benchmark.html?game&native&traverse=1), allow about seven minutes.
+Run the [full game benchmark](https://earthskip.com/tests/zoo-benchmark.html?game&signs&people&traverse=3) or the [normal speed walk](https://earthskip.com/tests/zoo-benchmark.html?game&native&traverse=1). Keep the tab active. The benchmark measures time to a playable frame, two short walks and two turns. A full run then follows the gate-to-giraffes route through the movement controller. The updated benchmark takes screenshots after the timed walk, keeps test movements out of public multiplayer and leaves saved patio layouts alone.
 
-These are individual desktop WebGL 2 runs served locally. The landscape viewport was 851 × 393 CSS pixels, rendering at 1276 × 589. Portrait reverses those dimensions. Caching, crowd size and background work vary across runs. The comparison cannot isolate the cost of any single change. Physical Pixel 5 performance remains unmeasured.
+These are single desktop WebGL 2 runs served locally. The landscape viewport is 851 × 393 CSS pixels and portrait reverses these dimensions. The table gives the initial render resolution. Automatic quality, cache state, crowd size, the order of the captures and competing memory use varied. These results cannot isolate the effect of the changes or predict performance on a physical Pixel 5.
 
 | Sample | Playable | Avg FPS | Time ≥30 FPS | p95 / max frame ms | Frames >50 ms | Mean draws | Mean triangles | Heap MiB |
 |---|---|---|---|---|---|---|---|---|
-| Before, landscape | 1.98 s | 59.8 | 99.6% | 18.1 / 51.4 | 1 | 233.1 | 431,233 | 151.5 |
-| Updated, landscape | 1.03 s | 60 | 100% | 17.7 / 18.7 | 0 | 219.5 | 429,618 | 248.1 |
-| Updated, portrait | 1.03 s | 60 | 100% | 17.5 / 18.7 | 0 | 141.6 | 278,115 | 246.8 |
-| Walk at 3×, 541.7 m | — | 59.8 | 99.6% | 16.9 / 349.9 | 2 | 298 | 487,399 | 216.7 |
+| Before, 1276 × 589 | 1.87 s | 60 | 100% | 17.4 / 17.8 | 0 | 221.9 | 420,902 | 118.2 |
+| ↳ 541.7 m walk | — | 58.6 | 97.5% | 17.6 / 1367.6 | 13 | 303.4 | 490,265 | 239 |
+| Diagnostic under load, 510 × 235 | 2.91 s | 40.3 | 65.9% | 17.7 / 1300.6 | 11 | 222.7 | 410,661 | 329.7 |
+| ↳ 543.5 m walk | — | 39.4 | 64.2% | 33.2 / 6950.3 | 195 | 301 | 473,110 | 213.2 |
+| Before path index, 510 × 235 | 8.07 s | 55.2 | 92% | 17.7 / 434.3 | 5 | 211.1 | 423,237 | 142.8 |
+| ↳ 541.8 m walk | — | 59.2 | 98.5% | 17.6 / 216.6 | 16 | 196.3 | 393,601 | 169.8 |
+| Updated, 510 × 235 | 2.33 s | 60 | 100% | 17.6 / 17.8 | 0 | 217 | 418,227 | 151.7 |
+| ↳ 541.7 m walk | — | 59.4 | 98.9% | 17.6 / 166.6 | 10 | 198 | 395,333 | 196.4 |
+| Updated portrait, 235 × 510 | 2.27 s | 60 | 100% | 17.6 / 18.7 | 0 | 133.5 | 265,316 | 260.1 |
 
-The two frames over 50 ms fell at 5.1 m and 122.8 m. The latter took 349.9 ms. Recheck that stretch on a fresh load before attributing the stall to a specific object or interaction.
+Full walks used 3× speed. Heap figures are JavaScript readings after the short samples or the peak during the full walk. GPU memory is excluded. The 30 FPS check allows 0.5 ms of timing tolerance. The diagnostic run and the 8.07 s startup show why the phone targets still need testing under sustained load.
 
-The full walk starts after the short tests and reports peak JavaScript heap. Other heap figures are individual readings after the short tests. These figures exclude GPU memory. [Current measurements](carry.json) and [previous measurements](people.json) include the separate walk and turn samples and locations of long frames. The test allows 0.5 ms timing tolerance at 30 FPS.
+The older runs included a long frame 5.1 m from the start as a distant habitat loaded. An index now looks up nearby paths first, preserving segment order and searching the full map whenever necessary. In an isolated Node test, 4,524 clearance lookups for two ponds gave the same coordinates. Median time across five runs dropped from 369.9 to 216.2 ms. Browser timings differ. The updated walk had no frame over 50 ms at 5.1 m. Its slowest frame took 166.6 ms at 208.8 m. Check that stretch again under sustained load.
 
-The [route tests](../../tests/zoo-route.cjs) also walk the route in both directions at ordinary speed, check chair contacts and obstacle placement, and run a seeded crowd over a changing grade. Follow up on close hand contact across outfits, large crowds at junctions, and sustained performance on a physical phone.
+[Measurements and joint checks](shared.json) include the individual runs, frame delays and results from both players. [Earlier carrying tests](carry.json) and [visitor tests](people.json) remain available. The [terrain test](../../tests/zoo-terrain.cjs) compares positions, normals, texture coordinates and triangle indices. The [route tests](../../tests/zoo-route.cjs) compare nearest paths, walk the route both ways at normal speed and check obstacle placement and visitor behavior. Follow up on large crowds, hand contact across outfits, two separate devices and performance on a physical phone.

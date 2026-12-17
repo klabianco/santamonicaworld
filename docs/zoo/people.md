@@ -1,0 +1,42 @@
+# Hands and visitors at the zoo
+
+16 December 2026 · [Walk from sign 8](https://earthskip.com/?place=zoo&sign=8&hour=12) · [Compare the path by the pond](https://earthskip.com/docs/zoo/#front) · [Accuracy checklist](accuracy.md)
+
+Follow the red Sydney’s hangout sign to the shaded patio. The green cup starts on the second table from the west. Stand in an aisle and face the item you want. The controls appear when you get close enough.
+
+| Action | Touch or click | Keyboard |
+|---|---|---|
+| Sit down | Tap an empty chair or **Sit** | E |
+| Stand up | Tap **Stand up** or start walking | E or move |
+| Lift or put down a cup or chair | Tap the labeled action. You can also tap the cup directly. | G |
+| Take a sip, seated or standing | Hold the cup and tap **Sip** | U |
+| Greet a passing visitor | Face a nearby visitor with empty hands and tap **Wave** | U |
+| Switch the view | Use the view control | V |
+
+See the [first-person grip](after/drink-first.jpg), [standing sip](after/sip.jpg), [seated sip](after/seated-sip.jpg), [two-handed carry](after/lift-side.jpg) and [returned wave](after/greeting.jpg). [Portrait view](after/wave-portrait.jpg) uses a narrow desktop viewport. Side views use a test camera to inspect the hand position.
+
+## What the simulation estimates
+
+The [patio references](sydney.md) support a shaded seating area. Table and chair dimensions, layout, cup, gestures and the ability to move the chairs are modeling choices. The simulation makes no claim about permission to rearrange furniture at the real zoo.
+
+- The game keeps moved props on this device. Travel returns a carried prop to its last resting place. Nearby multiplayer clients can receive the seated pose. They do not share changes to the patio or a synchronized crowd.
+- The detailed avatar uses its wrist and finger bones. First-person hands use simplified geometry. Finger closure, the height of the mouth and the seated eye height of 1.26 m are approximate. The drink stays upright. There is no fluid simulation.
+- Seven groups of one to three simulated visitors walk on the modeled ground paths. They try to pass one another, form a line on narrower paths and react to activity. Appearance, pace and pauses are illustrative. They do not plan routes across bridges. They yield to the player without becoming solid barriers.
+- A repeatable two-person passing test measured a closest distance of 0.81 m between body centers on a 3 m path. This checks the game’s behavior on that stretch. Dense groups, steep slopes and small clearances still need field comparisons.
+
+## Checks
+
+The [embedded benchmark](https://earthskip.com/tests/zoo-benchmark.html?game&signs&people&traverse=3) measures the first playable frame, two walks and two camera turns before it captures images. It exercises both view modes, sitting with a cup, switching views during a sip, walking to stand, trying to put a chair inside a table, traveling while carrying it and exchanging waves. The full walk then uses the movement controller at three times walking speed. For a [normal speed walk](https://earthskip.com/tests/zoo-benchmark.html?game&native&traverse=1), allow about seven minutes.
+
+These are individual desktop WebGL 2 runs served locally. The landscape viewport was 851 × 393 CSS pixels, rendering at 1276 × 589. Portrait reverses those dimensions. The portrait run preceded the giraffe drinking animation merge. Caching, crowd size and background work vary across runs. The comparison cannot isolate the cost of any single change. Physical Pixel 5 performance remains unmeasured.
+
+| Sample | Playable | Avg FPS | Time ≥30 FPS | p95 / max frame ms | Frames >50 ms | Mean draws | Mean triangles | Heap MiB |
+|---|---|---|---|---|---|---|---|---|
+| Before, landscape | 1.90 s | 56.3 | 93.9% | 17.6 / 683.4 | 2 | 190.8 | 394,188 | 113.2 |
+| Updated, landscape | 1.98 s | 59.8 | 99.6% | 18.1 / 51.4 | 1 | 233.1 | 431,233 | 151.5 |
+| Updated, portrait | 1.23 s | 60 | 100% | 17.4 / 18.6 | 0 | 122 | 265,562 | 242.9 |
+| Walk at 3×, 541.9 m | — | 59.9 | 99.7% | 17.3 / 100.2 | 4 | 300.8 | 490,357 | 233.1 |
+
+The full walk starts after the short tests and reports peak JavaScript heap. Other heap figures are individual readings after the short tests. These figures exclude GPU memory. [Measurements](people.json) include the separate walk and turn samples and locations of long frames. The test allows 0.5 ms timing tolerance at 30 FPS.
+
+The [route tests](../../tests/zoo-route.cjs) also walk the route in both directions at ordinary speed, check chair contacts and obstacle placement, and run a seeded crowd over a changing grade. Follow up on close hand contact across outfits, large crowds at junctions, and sustained performance on a physical phone.

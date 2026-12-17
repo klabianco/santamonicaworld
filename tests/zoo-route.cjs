@@ -248,7 +248,21 @@ ZooHands.reset()
 walker.jumps=1
 assert.equal(ZooHands.use(),false)
 walker.jumps=0
-assert.ok(ZooHands.use())
+// The touch target is the actual baked mesh. The same ray from farther
+// away must leave the prop in place and allow the tap-to-walk fallback.
+const patioRay=new T.Raycaster()
+function tapProp(p,height){
+ scene.updateMatrixWorld(true)
+ // The backrest sits behind the seat center. Aim at its middle slat.
+ const to=p.g.localToWorld(new V(0,height,p.big?.18:0))
+ patioRay.set(cam.position,to.sub(cam.position).normalize())
+ return ZooHands.tap(patioRay)
+}
+cam.position.x+=2
+assert.equal(tapProp(drink,.08),false)
+cam.position.x-=2
+assert.ok(tapProp(drink,.08))
+assert.equal(ZooHands.held,drink)
 roadHeight=H(120,-5.73)
 cam.position.set(120,roadHeight+1.65,-5.73)
 walker.ang=pi/2
@@ -279,6 +293,10 @@ walker.ang=-pi/2
 ZooHands.use()
 assert.equal(ZooHands.held,null)
 assert.equal(seat.body.active,true)
+assert.ok(tapProp(seat,.76),'Cannot tap the backrest after moving a chair')
+assert.equal(ZooHands.seated,true)
+assert.ok(ZooHands.stand())
+assert.ok(Math.abs(cam.position.z+5.73)<.001)
 const contact=trailSurface(120,-6.32,H(120,-6.32))
 assert.ok(Math.abs(contact.z+5.97)<.01,'Moved chair can be walked through')
 assert.equal(trailSurface(120,-5.38,H(120,-5.38)).z,-5.38,'Invisible contact at old chair position')

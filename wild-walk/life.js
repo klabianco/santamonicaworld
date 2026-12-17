@@ -2338,7 +2338,18 @@ function klipActor(x,y,z,a){
 // Midday rest (San Diego Zoo Animals & Plants "Klipspringer": "Klipspringers are active mostly during the early morning
 // and late afternoon hours, resting during the hottest part of the day"). From 11:00 to 15:00 on the visitor's clock a
 // klipspringer stays on its boulder top and lies down, legs folded under it, head up and ears turning; it doesn't hop.
-// Outside those hours it stands and hops as before. Estimates: the hours, the lying pose. Ibex (same code) unaffected.
+// Outside those hours it stands and hops as before. Estimates: the hours, the lying pose.
+// Nubian ibex bed down too (SDZWA fact sheet "Nubian Ibex", Behavior & Ecology, updated 2026-01-14: "Peak activity prior
+// to c. 09:00"; "Rest and bed down in the heat of the day"; "shelter among crevices and ledges"). The ibex on the gelada
+// yard's boulders (same code) lie down on their boulder tops over the same hours, sinking by the same share of their leg
+// length; the two that roam the yard floor lie down where they stop (ibexBed/ibexRest) for 2-5 minutes at a time.
+// Estimates: the hours (same as the klipspringers), how long each lie-down lasts, the pose.
+function ibexBed(at,g){return klipNoon()?-(120+Math.random()*180):0}
+const ibexRise=g=>g.userData.ibexLie>0?1.4:0
+function ibexRest(g,t,dt,mode,a){const u=g.userData;if((a.ic=(a.ic||0)-dt)<=0){a.ic=5;a.in=klipNoon()}
+ a.il=Math.max(0,Math.min(1,(a.il||0)+(a.in&&mode!=='walk'&&mode!=='rise'?dt/2:-dt/1.2)));const l=a.il*a.il*(3-2*a.il);u.ibexLie=l
+ if(!l&&mode==='walk')return
+ u.body.position.y=-.44*l;u.legs.forEach((q,i)=>{if(l||q.scale.y!==1){q.rotation.x=(i<2?1.25:-1.3)*l;q.scale.y=1-.45*l}})}
 const klipNoon=()=>{const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h>=11&&h<15}
 function klipspringers(tops,o={}){
  if(tops.length<2)return
@@ -2350,8 +2361,8 @@ function klipspringers(tops,o={}){
      const next=()=>{jump=plan.shift();k=jump.walk?0:-.5;g.rotation.y=Math.atan2(jump.to[0]-jump.from[0],jump.to[2]-jump.from[2])}
      return (a,t,dt)=>{
        const p=g.position
-       if(!jump&&!o.build){if((a.kc=(a.kc||0)-dt)<=0){a.kc=10;a.kn=klipNoon();u.klip=1}a.kl=Math.max(0,Math.min(1,(a.kl||0)+(a.kn?dt/2:-dt/1.5)));const l=a.kl*a.kl*(3-2*a.kl)
-         body.position.y=-.33*l;u.legs.forEach((g2,i)=>{g2.rotation.x=(i<2?1.25:-1.3)*l;g2.scale.y=1-.45*l});if(a.kn)left=Math.max(left,5);else if(a.kl>0)left=Math.max(left,1)}
+       if(!jump){if((a.kc=(a.kc||0)-dt)<=0){a.kc=10;a.kn=klipNoon();u.klip=1}a.kl=Math.max(0,Math.min(1,(a.kl||0)+(a.kn?dt/2:-dt/1.5)));const l=a.kl*a.kl*(3-2*a.kl)
+         body.position.y=-.73*(u.legs[0].position.y||.45)*l;u.legs.forEach((g2,i)=>{g2.rotation.x=(i<2?1.25:-1.3)*l;g2.scale.y=1-.45*l});if(a.kn)left=Math.max(left,5);else if(a.kl>0)left=Math.max(left,1)}
        if(!jump){left-=dt;look-=dt;if(look<=0){look=2+Math.random()*4;u.head.userData.aim=(Math.random()-.5)*2.4}
          u.head.rotation.y+=((u.head.userData.aim||0)-u.head.rotation.y)*Math.min(1,dt*3);u.head.rotation.x=.05*Math.sin(t*.7+a.seed)
          if(left<=0){const free=tops.filter(q=>!taken.has(q)),opts=free.filter(q=>Math.hypot(q[0]-at[0],q[2]-at[2])<reach)

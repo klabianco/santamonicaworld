@@ -1711,6 +1711,7 @@ function treehouseRoof(p,y,i){
 // Basecamp's Desert Dunes, at OpenStreetMap's prairie dog point (168,475) just south of the path past Spineless Marvels. Zoo sources
 // (Basecamp fact sheet, 2022 press): prairie dogs, fennec foxes and burrowing owls in a desert dry-wash setting with boulders.
 // Built: a sandy yard (glass on the path side) with burrow mounds, prairie dogs, a fennec fox and a burrowing owl on a post.
+// The fox lies by the north edge, the part of the yard a visitor on the path can see past the plants (moved 2026-12-17).
 // Guesses: the yard outline (OSM has only a point), sharing one yard, the boulders, the animals' places.
 const DUNES_YARD=[[162,471],[167,470.6],[172,470.8],[177,471],[181,477],[176,483],[170,483.6],[163,484],[160,477],[162,471]]
 function desertDunes(){
@@ -1722,10 +1723,7 @@ function desertDunes(){
  for(const [x,z,s] of [[178,480,1.3],[161.5,474,1.1],[171,482,.9]]){const y=H(x,z);B(scene,pick(['#b59a72','#c4a982']),x,y+s*.4,z,s,s*.7,s*.85,round)}
  for(const [x,z] of [[166,475.5],[168.5,478],[173,476.5],[175,479.5],[165,480]]){const y=H(x,z)+.35;B(scene,sand,x,y,z,.55,.25,.55,round);B(scene,'#3b2e22',x,y+.2,z,.14,.06,.14,round)}
  prairieDogs([[166.4,475.2,.3,true],[168.2,478.3,2.2,true],[173.3,476.2,1,false],[170.5,477.4,4,false],[175.2,479.2,5,true]])
- {const x=163.5,z=476.5,y=H(x,z),a=.6,s=Math.sin(a),k=Math.cos(a),c='#e3cfa3'
-  B(scene,c,x,y+.18,z,.12,.11,.22,round);B(scene,c,x+s*.24,y+.28,z+k*.24,.09,.08,.1,round)
-  for(const e of [-1,1])L(scene,c,[x+s*.24+k*.05*e,y+.33,z+k*.24-s*.05*e],[x+s*.22+k*.13*e,y+.55,z+k*.22-s*.13*e],.045,cone)
-  L(scene,c,[x-s*.2,y+.15,z-k*.2],[x-s*.45,y+.1,z-k*.45],.05,cone)}
+ fennecFox(170.5,472.3,1.9)
  {const x=179,z=477.5,y=H(x,z);L(scene,'#7a6248',[x,y,z],[x,y+1.1,z],.06);burrowingOwl(x,y+1.1,z,Math.atan2(171-x,468-z))}
 }
 AREA_HOOKS.push([170,477,desertDunes])

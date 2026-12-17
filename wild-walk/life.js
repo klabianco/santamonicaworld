@@ -2819,6 +2819,31 @@ function prairieGreet(me,dt,t){const g=me.g,u=g.userData,p=g.position,G=me.gr,e=
    if(walkTo(o.x+dx/d*.41,o.y,o.z+dz/d*.41)||G.k>12){G.ph='kiss';G.k=0;u.body.position.y=0;g.rotation.y=Math.atan2(o.x-p.x,o.z-p.z)}return}
  if(G.ph==='kiss'){pose(.5,-.15+.08*Math.sin(t*6),-.5);u.head.rotation.z=.3*Math.min(1,G.k*3);if(G.k>2.4){G.ph='back';G.k=0;G.L=0;u.head.rotation.z=0;G.o.held=Math.min(G.o.held,.6)}return}
  if(G.ph==='back'){if(!G.L){G.L=Math.hypot(me.home[0]-p.x,me.home[2]-p.z);G.y0=p.y}if(walkTo(...me.home)||G.k>12){p.set(...me.home);u.body.position.y=0;g.rotation.y=me.a0;me.gr=null;return true}}}
+// The Desert Dunes fennec fox, resting in the day as fennecs do (SDZWA fact sheet "Fennec Fox", Behavior & Ecology, updated
+// 2026-01-14: "Primarily nocturnal; use dens during the day"; Grooming: "Lick forepaws to groom head, like a cat"). It lies
+// on the sand, chin up, breathing; every minute or so it lifts a forepaw, licks it a few times, then wipes it back over
+// its head and down behind an ear, two or three strokes, and settles. Its big ears turn now and then, one at a time.
+// Estimates: how often and how long it grooms, the strokes, the ear turns (the fact sheet notes exceptional hearing but
+// not how the ears move).
+function fennecFox(x,z,a){
+ actor(()=>{const c='#e3cfa3',g=group(scene,x,H(x,z),z,a),u=g.userData
+   B(g,c,0,.18,0,.12,.11,.22,round);L(g,c,[0,.15,-.2],[0,.1,-.45],.05,cone)
+   u.head=limb(g,0,.28,.24,h=>{B(h,c,0,0,0,.09,.08,.1,round);B(h,'#f2e6cc',0,-.025,.08,.04,.035,.05,round);B(h,'#2a2420',0,-.02,.13,.012,.01,.01,round)})
+   u.ears=[-1,1].map(e=>limb(u.head,e*.05,.05,0,q=>L(q,c,[0,0,0],[e*.08,.22,-.02],.045,cone)))
+   u.paws=[-1,1].map(e=>limb(g,e*.06,.1,.14,q=>L(q,c,[0,0,0],[0,-.06,.13],.024)));for(const q of u.paws)q.rotation.order='ZXY'
+   return g},
+  g=>{const u=g.userData,h=u.head;let gn=20+Math.random()*40,gt=-1,side=1,ear=[0,0],earT=[0,0],en=2
+   return (A,t,dt)=>{const e=Math.min(1,dt*3)
+     g.children[0].scale.y=1+.03*Math.sin(t*2.4)
+     en-=dt;if(en<=0){en=2+Math.random()*5;const i=Math.random()<.5?0:1;earT[i]=(i?1:-1)*(Math.random()*.7-.2)}
+     for(let i=0;i<2;i++){ear[i]+=(earT[i]-ear[i])*Math.min(1,dt*6);u.ears[i].rotation.y=ear[i]}
+     if(gt<0){gn-=dt;h.rotation.x+=(-.05-h.rotation.x)*e;h.rotation.y+=(.25*Math.sin(t*.13)-h.rotation.y)*e;h.rotation.z*=1-e
+       for(const p of u.paws){p.rotation.x*=1-e;p.rotation.z*=1-e}
+       if(gn<=0){gt=0;side=Math.random()<.5?0:1;u.groom=1}return}
+     gt+=dt;const P=u.paws[side],sd=side?1:-1,ramp=Math.min(1,gt/.8)
+     if(gt<5){P.rotation.x+=(-.9-P.rotation.x)*e;h.rotation.x+=(.7+.08*Math.sin(t*14)*ramp-h.rotation.x)*e;h.rotation.y+=(sd*.3-h.rotation.y)*e}
+     else if(gt<9.5){const w=(gt-5)%1.5/1.5,up=Math.sin(Math.PI*w);P.rotation.x=-.9-.7*up;P.rotation.z=-sd*.6*up;h.rotation.x+=(.55+.2*up-h.rotation.x)*e;h.rotation.z+=(-sd*.25*up-h.rotation.z)*e;h.rotation.y+=(sd*.2-h.rotation.y)*e}
+     else{P.rotation.x*=1-e;P.rotation.z*=1-e;h.rotation.z*=1-e;if(gt>11){gt=-1;gn=45+Math.random()*60;u.groom=0}}}})}
 function prairieDogs(list){const dogs=[]
  for(const [x,z,a,up] of list){const y=H(x,z)+(up?.55:.4)
    actor(()=>prairieDogActor(x,y,z,a),g=>{const u=g.userData,a0=a;let mode=up?'sit':'graze',left=4+Math.random()*12,look=0,lk=0,yip=0,yips=0,pitch=up?0:1.25

@@ -20862,7 +20862,7 @@ $('phoneScreen').addEventListener('click', async e => {
   if (app === 'center'){ closePhone(); centerView(); return; }
   if (zooVisit && app === 'shareZoo'){
     const button = e.target.closest('[data-app]');
-    const url = 'https://earthskip.com/zoo/';
+    const url = 'https://earthskip.com/sd-zoo/';
     try {
       if (navigator.share) {
         await navigator.share({ title: 'Explore the San Diego Zoo in EarthSkip', text: 'Can you find Flamingo Lagoon?', url });

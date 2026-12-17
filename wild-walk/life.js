@@ -947,6 +947,9 @@ function catActor(x,z,a,kind,s){
    if(ch)for(const e of [-1,1])L(hd,dk,[e*.08,.04,.18],[e*.07,-.07,.24],.012)})
  head.userData.jaw=limb(head,0,-.07,.08,j=>{B(j,cream,0,-.03,.1,.1,.05,.12,round);B(j,'#b05a5a',0,.01,.08,.07,.02,.09)})
  g.userData.legs=[[-.17,.48],[.17,.48],[-.17,-.48],[.17,-.48]].map(([lx,lz])=>limb(body,lx,h,lz,l=>{L(l,c,[0,0,0],[0,-h,0],.08);B(l,cream,0,-h+.03,.04,.07,.05,.1,round)}))
+ if(kind==='snow'){const tw=g.userData.tail=limb(body,0,h,-.72,()=>{});let par=tw;const seg=g.userData.tailSeg=[]
+   for(let i=0;i<5;i++){const r=.078-i*.004,sg=limb(par,0,0,i?-.23:0,q=>{L(q,c,[0,0,0],[0,0,-.25],r);B(q,c,0,0,-.23,r,r,r,round);if(i>1)B(q,'#4a4440',0,r*.55,-.12,r*.8,r*.5,.05,round);if(i===4)B(q,'#3b3632',0,0,-.25,r*1.05,r*1.05,.07,round)});seg.push(sg);par=sg}
+   return g}
  g.userData.tail=limb(body,0,h,-.72,t=>{L(t,c,[0,0,0],[0,-.35,-.35],.04);L(t,tig?dk:c,[0,-.35,-.35],[0,-.4,-.75],.035);if(!tig)B(t,dk,0,-.4,-.76,.05,.05,.07,round)})
  return g
 }
@@ -955,6 +958,15 @@ function catActor(x,z,a,kind,s){
 const catRise=(g,mode)=>mode==='look'&&Math.random()<.5?2.8:0
 // Resting big cats groom: now and then a lying cat lifts one forepaw to its mouth and licks it with quick strokes of
 // the head for several seconds, as cats do. Guesses: how often (about every 35 s of lying) and how long.
+// Snow leopards (San Diego Zoo snow leopard page, undated, 2026: the tail is "a built-in comforter when the cat wraps it
+// around its body for added warmth"; SDZWA Animals & Plants, (c) 2026: the "incredibly long, thick ... tail also helps with
+// balance and is sometimes as long as the cat's body"). The snow leopard's tail is a thick five-part tail nearly as long
+// as its body, carried low with the tip curled up as it walks. Lying on the ground, it drapes the tail down and curls it
+// round its hindquarters toward the front, the tip twitching now and then; lying up on the shelf it lets it hang. Estimates: tail length (about 1 m) and
+// thickness, the carried curve, how far it wraps.
+function snowTail(g,t,a){const S=g.userData.tailSeg,l=Math.max(0,Math.min(1,-g.userData.body.position.y/.3)),tw=.25*Math.max(0,Math.sin(t*.9+a.seed*2))*Math.sin(t*6)
+ const p=g.position,up=p.y-H(p.x,p.z)>.5,walk=[-.8,.3,.3,.3,.3],lie=up?[-1.45,.05,.05,.1,.15]:[-.95,.95,0,0,0],yw=up?[0,0,0,0,0]:[0,.75,.65,.6,.5]
+ S.forEach((q,i)=>{q.rotation.x=walk[i]*(1-l)+lie[i]*l;q.rotation.y=yw[i]*l+(i===4?tw*l+.15*Math.sin(t*1.3+a.seed)*(1-l):0)+(up&&i===1?.2*Math.sin(t*.8+a.seed)*l:0)})}
 function catLife(){
  let lie=0,yawn=0,nextYawn=40+Math.random()*120
  return (g,t,dt,mode,a)=>{
@@ -973,6 +985,7 @@ function catLife(){
    if(lie>.9&&nextYawn<=0&&yawn<=0&&!(a.gr>0)){yawn=3;nextYawn=90+Math.random()*180}
    if(yawn>0){yawn-=dt;const k=Math.sin(Math.PI*(3-yawn)/3);head.rotation.x=-.6*k;jaw.rotation.x=.9*k}else jaw.rotation.x*=.9
    if(lie>.9&&yawn<=0&&!(a.gr>0)&&Math.random()<dt/35)a.gr=7
+   if(g.userData.tailSeg)snowTail(g,t,a)
    if(a.gr>0&&mode!=='walk'){a.gr-=dt;const k=Math.max(0,Math.min(1,(7-a.gr)/.8,a.gr/.8)),lk=Math.max(0,Math.sin(t*9))
      legs[1].rotation.x=-1.45-.6*k;head.rotation.x=a.chx*(1-k)+(.35+.12*lk)*k;head.rotation.y=head.rotation.y*(1-k)+.3*k;jaw.rotation.x=.15*k*lk}
    else a.gr=0

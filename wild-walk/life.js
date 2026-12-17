@@ -1660,6 +1660,11 @@ function macaqueTroop(plats,inH,o={}){
 // pop up on their hind legs for a look. Sentries take turns. Every few minutes something overhead startles them and the
 // whole mob stands up together staring at the sky before going back to digging. Guesses: dash speed, turn lengths, and how
 // often the mob stands up.
+// Mutual grooming (San Diego Zoo meerkat page: they "spend much of their time grooming and playing together to keep the
+// family as a tight unit"; SDZWA story "Social Science", Lacy-Jean Pearson, 2025-03-17: "sunning, foraging, grooming"):
+// every minute or two two foragers pair off; one sits half up with its head tipped aside while the other trots over,
+// rises against its shoulder with both forepaws on it and nibbles through the fur of its neck for several seconds.
+// Estimates: how often, how long, the poses.
 function meerkatActor(x,z,a){
  const g=group(scene,x,H(x,z),z,a),c='#b89a6e',d='#6e5a40'
  const body=g.userData.body=limb(g,0,.06,-.08,b=>B(b,c,0,0,.1,.06,.07,.18,round))
@@ -1671,7 +1676,7 @@ function meerkatActor(x,z,a){
  return g
 }
 function meerkatMob(starts,mound){
- const mob={sentry:null,alarm:150+Math.random()*150,up:0},[mx,my,mz]=mound
+ const mob={sentry:null,alarm:150+Math.random()*150,up:0,list:[],gn:30+Math.random()*40},[mx,my,mz]=mound
  const ground=(x,z)=>Math.hypot(x-mx,z-mz)<1.1?my:H(x,z)
  starts.forEach(([x0,z0],i)=>{
    const hold={}
@@ -1679,12 +1684,23 @@ function meerkatMob(starts,mound){
      const body=g.userData.body,head=g.userData.head,[fl,fr,bl,br]=g.userData.legs,tail=g.userData.tail
      let mode='pause',left=Math.random()*3,goal=null,look=0,lookT=0,upright=false,dig=false,duty=0
      if(i===0){mob.sentry=hold;g.position.set(mx,my,mz);mode='sentry';duty=30+Math.random()*30}
+     const me={g,gr:null,free:()=>(mode==='pause'||mode==='dash')&&mob.sentry!==hold};mob.list.push(me)
      const stand=(on,dt)=>{body.rotation.x+=((on?-1.45:0)-body.rotation.x)*Math.min(1,dt*10);tail.rotation.x+=((on?.5:0)-tail.rotation.x)*Math.min(1,dt*8)
        if(on){fl.rotation.x=fr.rotation.x=1.2;bl.rotation.x=br.rotation.x=-.2}}
      const jerkLook=(t,dt)=>{lookT-=dt;if(lookT<=0){look=(Math.random()-.5)*2.6;lookT=.4+Math.random()*1.1}head.rotation.y+=(look-head.rotation.y)*Math.min(1,dt*18);head.rotation.x=0}
      return (aa,t,dt)=>{
        const p=g.position;left-=dt
        if(mob.up>0){stand(true,dt);head.rotation.x=-.5;head.rotation.y*=.9;return}
+       if(me.gr){const G=me.gr,o=G.o.g,e=Math.min(1,dt*8)
+         if(G.role==='p'){body.rotation.x+=(-.75-body.rotation.x)*e;tail.rotation.x+=(.4-tail.rotation.x)*e;fl.rotation.x=fr.rotation.x=.8;bl.rotation.x=br.rotation.x=-.1
+           head.rotation.y+=(-.35*G.side-head.rotation.y)*e;head.rotation.x+=(-.25-head.rotation.x)*e;if(G.done){me.gr=null;mode='pause';left=.5+Math.random();head.rotation.y=0}return}
+         const ra=o.rotation.y,tx=o.position.x+Math.sin(ra)*.05+Math.cos(ra)*.15*G.side,tz=o.position.z+Math.cos(ra)*.05-Math.sin(ra)*.15*G.side,dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz)
+         if(d>.03&&!G.at){g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*12);const v=Math.min(d,.8*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=ground(p.x,p.z);stand(false,dt);head.rotation.x=.1
+           const ph=t*20;fl.rotation.x=fr.rotation.x=.7*Math.sin(ph);bl.rotation.x=br.rotation.x=-.7*Math.sin(ph);G.walk+=dt;if(G.walk>6)G.k=G.end;}
+         else{G.at=1;G.k+=dt;g.rotation.y+=wrapA(Math.atan2(o.position.x+Math.sin(ra)*.03-p.x,o.position.z+Math.cos(ra)*.03-p.z)-g.rotation.y)*e
+           body.rotation.x+=(-.6-body.rotation.x)*e;tail.rotation.x+=(.3-tail.rotation.x)*e;fl.rotation.x=fr.rotation.x=1.3;bl.rotation.x=br.rotation.x=-.1
+           head.rotation.x=.35+.18*Math.sin(t*13);head.rotation.y=.25*Math.sin(t*1.1)}
+         if(G.k>=G.end){G.o.gr&&(G.o.gr.done=1);me.gr=null;mode='pause';left=1+Math.random()*2;head.rotation.y=0}return}
        if(mode==='sentry'){duty-=dt;stand(true,dt);jerkLook(t,dt);if(duty<=0){mob.sentry=null;mode='pause';left=1}return}
        if(mode==='toMound'){const dx=mx-p.x,dz=mz-p.z,d=Math.hypot(dx,dz);g.rotation.y=Math.atan2(dx,dz)
          if(d<.1){mode='sentry';duty=30+Math.random()*40;return}
@@ -1702,7 +1718,10 @@ function meerkatMob(starts,mound){
          left=1}
      }
    })
-   if(i===0)a.brainLead=true,a.brain=(f=>(aa,t,dt)=>{mob.alarm-=dt;if(mob.alarm<=0){mob.up=3+Math.random()*3;mob.alarm=180+Math.random()*240}if(mob.up>0)mob.up-=dt;f(aa,t,dt)})(a.brain)
+   if(i===0)a.brainLead=true,a.brain=(f=>(aa,t,dt)=>{mob.alarm-=dt;if(mob.alarm<=0){mob.up=3+Math.random()*3;mob.alarm=180+Math.random()*240}
+     mob.gn-=dt;if(mob.gn<=0&&mob.up<=0){mob.gn=60+Math.random()*80;const f=mob.list.filter(m=>!m.gr&&m.free());let best=null,bd=3
+       for(const A of f)for(const B of f)if(A!==B){const d=A.g.position.distanceTo(B.g.position);if(d<bd){bd=d;best=[A,B]}}
+       if(best){const [A,B]=best,side=Math.random()<.5?1:-1;A.gr={role:'g',o:B,side,k:0,end:8+Math.random()*8,walk:0};B.gr={role:'p',o:A,side}}}if(mob.up>0)mob.up-=dt;f(aa,t,dt)})(a.brain)
  })
 }
 

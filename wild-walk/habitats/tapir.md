@@ -23,3 +23,19 @@
   - From the path at 5.7 m it shows behind the low wall.
   - Frame rate was 60. The route check passed.
 - Estimates: leg length and angle, how long it sniffs at each turn, how often it forages this way, how low the head goes.
+
+### 2026-12-17: sunbathing on its side
+- Source: the same fact sheet, Behavior & Ecology, photo caption "Warmth of the Sun": "Tapirs usually rest and hide in the forest during the day. However, this tapir living at the San Diego Zoo is taking advantage of its safe home by having a nice sunbathe."
+- Before: tapirs never lay down; they walked, foraged and waded.
+- Change:
+  - While the sun is well up, about one stop in five, a tapir lies down flat on its side and basks for 2.5-5 minutes.
+  - "Well up" means sun altitude above 0.25 rad, or 9:00-16:00 when no sun position is available.
+  - Lying down, it rolls over in about 2 s: legs out, head resting, breathing slowly. Then it rolls back up and walks on.
+  - Not while foraging in its zig-zag or at the pond.
+- Check:
+  - Test clock set to 12:30. The first sunbathe came 72 s into the test.
+  - Roll 1.42 rad. Body centre 0.44 m above the ground.
+  - The close view shows it flat on its side.
+  - From a path point 11.7 m away it reads plainly as a tapir lying with its legs out.
+  - Frame rate was 60. The route check passed.
+- Estimates: how often, how long, the pose (from the photo's description, not the photo itself), that any open spot counts as sunny.

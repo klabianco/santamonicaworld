@@ -2190,6 +2190,13 @@ function tapirZig(poly,st,from){if(!st.n)return null
  for(const d of [0,.8,-.8,1.6,-1.6,2.4,-2.4,3.14]){const a=st.dir+d+st.side*.6,x=from[0]+Math.sin(a)*1.6,z=from[1]+Math.cos(a)*1.6
    if(insideBy(x,z,poly,1.2)){st.dir+=d;st.n--;st.side=-st.side;st.at=[x,z];return [x,z]}}
  st.n=0;return null}
+// Sunbathing (SDZWA fact sheet "Tapir", Behavior & Ecology, updated 2026-01-14, photo caption: "Tapirs usually rest and
+// hide in the forest during the day. However, this tapir living at the San Diego Zoo is taking advantage of its safe home
+// by having a nice sunbathe"). While the sun is well up, about one stop in five a tapir lies down flat on its side, legs
+// out, head down, and basks for a few minutes, breathing slowly, then rolls back up and walks on. Estimates: how often,
+// how long, the pose (lying on its side, as in such photos), that any open spot is sunny enough.
+function tapirSunUp(){const sp=typeof gameHost!=='undefined'&&gameHost?.sunPosition?.();if(sp&&isFinite(sp.alt))return sp.alt>.25
+ const h=new Date().getHours();return h>=9&&h<16}
 function tapirs(poly,starts,[px,pz,pr,py]){
  for(const [x,z] of starts){const zz={n:0,side:1,dir:0,at:null,g:null,on:false}
  roam(()=>{const g=tapirActor(x,z,Math.random()*6.3);zz.g=g;return g},poly,{speed:.7,leg:.4,swing:.4,bob:.02,graze:.6,pause:[5,15],space:2,turn:1.2,
@@ -2197,11 +2204,19 @@ function tapirs(poly,starts,[px,pz,pr,py]){
      if(g&&Math.random()<.5&&!(py!=null&&Math.hypot(g.position.x-px,g.position.z-pz)<pr)){zz.n=6+Math.floor(Math.random()*5);zz.side=Math.random()<.5?1:-1;zz.dir=g.rotation.y+(Math.random()-.5)*1.5;const q=tapirZig(poly,zz,[g.position.x,g.position.z]);if(q){zz.on=true;return q}}
      zz.n=0;if(Math.random()<.35){const an=Math.random()*6.3,r=Math.random()*pr*.6;return [px+Math.cos(an)*r,pz+Math.sin(an)*r*.7]}
      for(let i=0;i<40;i++){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,1.5))return [x,z]}return null},
-   atGoal:(at,g)=>zz.on&&zz.n>0?.5+Math.random()*.9:py!=null&&Math.hypot(g.position.x-px,g.position.z-pz)<pr*.75?-(20+Math.random()*25):0,
+   atGoal:(at,g)=>{const b=zz.on&&zz.n>0?.5+Math.random()*.9:py!=null&&Math.hypot(g.position.x-px,g.position.z-pz)<pr*.75?-(20+Math.random()*25):0;if(b)return b
+     if(tapirSunUp()&&Math.random()<.2){const u=g.userData;u.bask=150+Math.random()*150;u.bs=Math.random()<.5?1:-1;return -(u.bask+.5)}return 0},
+   rise:g=>g.userData.bk>.05?2.6:0,
    extra:(g,t,dt,mode,a)=>{const u=g.userData;u.snout.rotation.x=.25*Math.sin(t*2.3+a.seed)+.15*Math.sin(t*5.1);u.snout.rotation.y=.2*Math.sin(t*1.7+a.seed)
      u.zk=Math.max(0,Math.min(1,(u.zk||0)+(zz.on?dt*1.5:-dt)))
      if(u.zk>0&&mode!=='look')u.head.rotation.x=.55*u.zk+(mode==='graze'?.15:.04*Math.sin(t*3))
-     if(py!=null){const p=g.position,d=Math.hypot(p.x-px,p.z-pz);u.wet=(u.wet||0)+((d<pr*.8?1:0)-(u.wet||0))*Math.min(1,dt*1.2);if(u.wet>.01){const h=H(p.x,p.z);p.y=h+(py-.55-h)*u.wet}}}})}
+     if(py!=null){const p=g.position,d=Math.hypot(p.x-px,p.z-pz);u.wet=(u.wet||0)+((d<pr*.8?1:0)-(u.wet||0))*Math.min(1,dt*1.2);if(u.wet>.01){const h=H(p.x,p.z);p.y=h+(py-.55-h)*u.wet}}
+     if(mode==='walk')u.bask=0;else if(u.bask>0&&mode==='look')u.bask-=dt
+     const lie=u.bask>0&&mode==='look'?1:0,was=u.bk>0;u.bk=Math.max(0,Math.min(1,(u.bk||0)+(lie?dt/2.2:-dt/2.2)));u.basking=u.bk>=1?1:0
+     if(u.bk>0){const k=u.bk*u.bk*(3-2*u.bk),p=g.position;g.rotation.z=u.bs*1.42*k;p.y=H(p.x,p.z)+.34*k
+       u.head.rotation.x=u.head.rotation.x*(1-k)+.05*k;u.head.rotation.z=-u.bs*.25*k;u.snout.rotation.x*=1-.7*k
+       u.legs.forEach((l,i)=>l.rotation.x=(i<2?-.35:.4)*k);g.scale.y=1+.025*k*Math.sin(t*.9)}
+     else if(was){g.rotation.z=0;u.head.rotation.z=0;g.scale.y=1;g.position.y=H(g.position.x,g.position.z)}}})}
 }
 
 // Gharials: one basks on the sandy bank, lying flat with its long thin jaws slowly gaping open, as crocodilians do to shed

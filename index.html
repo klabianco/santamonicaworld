@@ -11429,6 +11429,7 @@ function enterZoo(stop = 0, startSign = null){
   }
   const state = zooVisit = {
     THREE, renderer, contactShade, stop, startSign, first, model:m,
+    benchmark:window.frameElement?.dataset.zooBenchmark === '1',
     sunPosition:()=>sunNow({lat:32.7353,lon:-117.1490,tz:'America/Los_Angeles'}),
     shadowSize:LOWMEM ? 1024 : 2048,
     peers: new THREE.Group(),
@@ -11467,9 +11468,10 @@ function enterZoo(stop = 0, startSign = null){
     sync(dt, seconds, x, z, height, angle){
       const pose = zooPresence(x,z,height,angle,m.userData.kind==='swimmer');
       if (state.seated) pose.l=4;
-      pose.rd=state.waveTag?.()||'';
+      pose.rd=state.poseTag?.()||'';
       mpTick(dt,pose);
       if (others.size) drawOthers(seconds,pose,state.peers,state.peerPose);
+      state.releasePeers?.();
       return state.peers.children.filter(child => child.isSprite).length;
     },
     pose(phase, moving, jumpV, mps, dt, body){
@@ -11535,7 +11537,7 @@ function enterZoo(stop = 0, startSign = null){
   loading.onclick = () => state.leave();
   modal.oncancel = e => { e.preventDefault(); if (!$('phonePanel').hidden) closePhone(); else if (!$('boothPanel').hidden) state.resume(); else state.leave(); };
   hud.earthskip = state;
-  hud.src = './wild-walk/index.html?game=21';
+  hud.src = './wild-walk/index.html?game=22';
   modal.append(hud, loading);
   document.body.appendChild(modal);
   cv.style.zIndex = '2147483646';
@@ -20164,7 +20166,9 @@ const others = new Map();                     // user id -> { n, c, x, y, w, a, 
 let mpSrc = null, mpOn = false, mpSendT = 0, mpLast = '', mpRetryT = 0, mpActiveKey = '', mpActiveAuth = false, mpHydrated = false;
 const guestMpKey = 'guest_' + (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).replace(/[^A-Za-z0-9]/g, '').slice(0, 14);
 const guestMpNum = 10 + (Math.random() * 89 | 0);
-const mpReady = () => STANDALONE && mode === 'ocean' && (!navigator.webdriver || window.__mpTest === true);
+// A scripted walk in the benchmark iframe must never appear in a public room.
+const benchmarkFrame = window.frameElement?.dataset.zooBenchmark === '1';
+const mpReady = () => STANDALONE && !benchmarkFrame && mode === 'ocean' && (!navigator.webdriver || window.__mpTest === true);
 // your spot in the shared world: signed-in users use <uid>_<sid>; guests use an ephemeral per-tab guest_<id>
 const mpKey = () => (fbAuth && account) ? `${fbAuth.uid}_${account?.sid || 'main'}` : guestMpKey;
 const mpDisplayName = () => { const base = whoName(); return (!fbAuth && base === 'Player') ? `Guest ${guestMpNum}` : base; };
@@ -20456,9 +20460,11 @@ function drawOthers(t, viewer = ocean, layer = oceanWorld, zooGesture = null){
     if (o.sf && !o.board){ o.board = surfBoard.clone(true); o.board.visible = true; layer.add(o.board); } else if (!o.sf && o.board){ o.board.parent?.remove(o.board); o.board = null; }   // their surfboard
     if (o.board){ o.board.position.set(o.sx*U, o.sw - (u.kind === 'swimmer' ? 1.09 : .09), o.sy*U); o.board.rotation.set(0, -o.sa, u.kind === 'swimmer' ? (o.p ?? 0) - Math.PI/2 : (o.p ?? 0), 'YXZ'); }
     if (layer === oceanWorld) otherDoing(o, m, u, t, moving);
-    if (o.ac === 'zoo' && o.rd) zooGesture?.(u,o.rd,performance.now()-o.seen);
+    // Set the arms before retargeting, then fit the shared object to the visible hands.
+    const fitGrip = o.ac === 'zoo' && o.rd && zooGesture?.(u,o.rd,performance.now()-o.seen,o);
     const seated = o.ac !== 'zoo' && !!o.rd && placeOtherRider(o, m, u);   // (on a ride: in their seat, moving with the ride)
     humanSync(m);   // (other players are real people too)
+    if (fitGrip) fitGrip(m,o.sa);
     if (!seated && o.tag) o.tag.position.set(o.sx*U, o.sw + (o.l ? 1.2 : .9), o.sy*U); }
 }
 /* ---------- Live AI Builder Agents: real AI coding agents building Earthskip in real time! ----------

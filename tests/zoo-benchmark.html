@@ -12,7 +12,7 @@ a{color:#aef1d8}pre{white-space:pre-wrap}#view{overflow:hidden}img{width:32%;mar
 </style>
 <main>
 <p><b>San Diego Zoo</b> · <span id="progress">Starting</span> · <a href="?">Standalone</a> · <a href="?game&traverse=0">Quick game test</a> · <a href="?game&amp;native">Native viewport</a> · <a href="?game&amp;people">People</a> · <a href="?game&amp;signs">Signs</a> · <a href="?game&amp;signs&amp;portrait">Portrait</a> · <a href="?game&traverse=1">Full walk at 1×</a> · <a href="?game&traverse=3">Full walk at 3×</a></p>
-<p id="guide">Keep this tab in front. The test walks and turns automatically. Results and images appear below.</p>
+<p id="guide">Keep this tab in front. The test walks and turns automatically. Full walks finish before photos are captured. Results and images appear below.</p>
 <div id="view"></div><p id="score" aria-live="polite"></p><pre id="report"></pre><div id="photos"></div>
 </main>
 <script>
@@ -20,6 +20,7 @@ a{color:#aef1d8}pre{white-space:pre-wrap}#view{overflow:hidden}img{width:32%;mar
 const options = new URLSearchParams(location.search)
 const embedded = options.has('game')
 const frame = document.createElement('iframe')
+frame.dataset.zooBenchmark='1'
 const display = document.getElementById('progress')
 const score = document.getElementById('score')
 const pace = [1,3].includes(+options.get('traverse')) ? +options.get('traverse') : 0
@@ -48,6 +49,7 @@ window.zooReport=(name,result)=>{
   if(name==='failed')output.textContent=String(result)
   if(typeof result==='string'&&result.startsWith('data:image/jpeg')){
     let a=document.createElement('a'),img=new Image()
+    img.loading='lazy';img.decoding='async'
     a.href=img.src=result;a.download='zoo-'+name+'.jpg';img.alt=name
     a.append(img);document.getElementById('photos').append(a)
   }
@@ -64,7 +66,7 @@ const tick=setInterval(()=>{
   }
   clearInterval(tick)
   const script=doc.createElement('script')
-  script.src='../tests/zoo-probe.js?v=34'
+  script.src='../tests/zoo-probe.js?v=35'
   doc.defaultView.bench={elapsed:()=>performance.now()-started,report:zooReport,traverse:pace,signs:options.has('signs'),people:options.has('people')}
   doc.head.append(script)
 },20)

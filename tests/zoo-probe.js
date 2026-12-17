@@ -147,7 +147,66 @@
  stats.resources={...r.info.memory}
  stats.pass=stats.playableMs<=5000&&stats.all.timeAt30Pct>=90
  report('result',stats)
- for(const pose of views){
+ if(traverse){
+   report('traversing')
+   jump(0)
+   stats.traverseStartMs=round(performance.now())
+   const start=walked,part=[],spikes=[]
+   const {line}=giraffeWalkRoute
+   // Separate time in the game's update and render calls from time
+   // between animation frames. These numbers measure main-thread time,
+   // including any driver waits. They aren't GPU timer queries.
+   const light=updateZooLight,build=buildTile,draw=r.render
+   let started=0,buildMs=0,builds=0,detail=null,previous=null
+   updateZooLight=function(ms){
+     started=performance.now();buildMs=builds=0
+     return light(ms)
+   }
+   buildTile=function(t){
+     const at=performance.now()
+     build(t);buildMs+=performance.now()-at;builds++
+   }
+   r.render=function(...args){
+     const at=performance.now()
+     draw.apply(this,args)
+     const end=performance.now()
+     detail={start:round(started),end:round(end),update:round(at-started),draw:round(end-at),builds,buildMs:round(buildMs)}
+   }
+   let last=await next(),peak=0
+   mult=traverse
+   keys.KeyW=1
+   try{
+     for(const [x,z] of line.slice(1)){
+       const at=performance.now()
+       while(Math.hypot(cam.position.x-x,cam.position.z-z)>.21){
+         if(performance.now()-at>45000)throw Error('Route blocked near '+[x,z])
+         yaw=Math.atan2(cam.position.x-x,cam.position.z-z)
+         pitch=-.045
+         const now=await next()
+         if(now>last)part.push({dt:now-last,calls:r.info.render.calls,tris:r.info.render.triangles})
+         if(now-last>50){
+           spikes.push({
+             ms:round(now-last),meters:round(walked-start),x:round(cam.position.x),z:round(cam.position.z),
+             calls:r.info.render.calls,triangles:r.info.render.triangles,tilesWaiting:pendingTiles.size,
+             previous,current:detail,betweenMs:previous&&detail?round(detail.start-previous.end):null
+           })
+           // Retain the worst stalls even if they happen late in a busy run.
+           if(spikes.length>30){
+             const least=spikes.reduce((i,v,j)=>v.ms<spikes[i].ms?j:i,0)
+             spikes.splice(least,1)
+           }
+         }
+         previous=detail
+         peak=Math.max(peak,performance.memory?.usedJSHeapSize||0)
+         last=now
+       }
+     }
+   }finally{keys.KeyW=0;mult=1;updateZooLight=light;buildTile=build;r.render=draw}
+   stats.traverse={...summary(part),meters:round(walked-start),pace:traverse,spikes,peakHeapMiB:peak?round(peak/1048576):null}
+   stats.pass=stats.pass&&stats.traverse.timeAt30Pct>=90&&stats.traverse.meters>530
+   report('result',stats)
+ }
+ if(!traverse||signs||people)for(const pose of views){
    await placeAt(pose)
    // The WebGL back buffer need not be preserved outside a render callback.
    r.render(scene,cam)
@@ -295,6 +354,18 @@
            const x=p.x-before.x,z=p.z-before.z
            return [x*C(a)+z*S(a),-x*S(a)+z*C(a),p.y-roadHeight].map(n=>Math.round(n*1000))
          }
+         if(ZooHands.held.kind==='cup'){
+           const cup=ZooHands.held.g.position,radii=[]
+           for(const f of B.rh.children){
+             const joint=f.children[0]?.children[0]
+             if(!f.isBone||!joint?.isBone)continue
+             const p=joint.getWorldPosition(new V())
+             // Compare the last joint of each digit with the 42 mm cup.
+             radii.push(Math.round(Math.hypot(p.x-cup.x,p.z-cup.z)*1000))
+           }
+           check(radii.length===5&&radii.every(mm=>mm>=42&&mm<=58),'Cup grip missed the wall '+radii)
+           report('grip-'+name,radii)
+         }
          if(name==='lift-side'){
            const knuckles=[B.rf2,B.lf2]
            for(const k of knuckles){
@@ -414,7 +485,7 @@
    check(reply.arms[0].elbow.rotation.x<-.65,'Visitor did not raise a hand')
    check(crowd.filter(p=>p.wave>performance.now()/1000).length===1,'A whole party waved at once')
    const remote={arms:{ra:{sh:new T.Object3D(),el:new T.Object3D()}}}
-   const wire=JSON.parse(JSON.stringify({ac:'zoo',rd:gameHost.waveTag()}))
+   const wire=JSON.parse(JSON.stringify({ac:'zoo',rd:gameHost.poseTag()}))
    gameHost.peerPose(remote,wire.rd,50)
    check(remote.arms.ra.sh.rotation.z>Math.PI+.6,'Peer wave did not play')
    remote.arms.ra.sh.rotation.set(0,0,0)
@@ -423,37 +494,6 @@
    capture('greeting')
    report('verified-people',{visitors:crowd.length,sip:true,seated:true,chair:true,viewChanges:10,tableClear:true,wave:true,peerPose:true,viewport:[innerWidth,innerHeight]})
    jump(0)
- }
- if(traverse){
-   report('traversing')
-   jump(0)
-   stats.traverseStartMs=round(performance.now())
-   const start=walked,part=[],spikes=[]
-   const {line}=giraffeWalkRoute
-   let last=await next(),peak=0
-   mult=traverse
-   keys.KeyW=1
-   try{
-     for(const [x,z] of line.slice(1)){
-       const at=performance.now()
-       while(Math.hypot(cam.position.x-x,cam.position.z-z)>.21){
-         if(performance.now()-at>45000)throw Error('Route blocked near '+[x,z])
-         yaw=Math.atan2(cam.position.x-x,cam.position.z-z)
-         pitch=-.045
-         const now=await next()
-         if(now>last)part.push({dt:now-last,calls:r.info.render.calls,tris:r.info.render.triangles})
-         if(now-last>50&&spikes.length<30)spikes.push({
-           ms:round(now-last),meters:round(walked-start),x:round(cam.position.x),z:round(cam.position.z),
-           calls:r.info.render.calls,triangles:r.info.render.triangles,tilesWaiting:pendingTiles.size
-         })
-         peak=Math.max(peak,performance.memory?.usedJSHeapSize||0)
-         last=now
-       }
-     }
-   }finally{keys.KeyW=0;mult=1}
-   stats.traverse={...summary(part),meters:round(walked-start),pace:traverse,spikes,peakHeapMiB:peak?round(peak/1048576):null}
-   stats.pass=stats.pass&&stats.traverse.timeAt30Pct>=90&&stats.traverse.meters>530
-   report('result',stats)
  }
  obs?.disconnect()
  report('done')

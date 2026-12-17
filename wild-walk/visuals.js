@@ -101,7 +101,13 @@ function visibleTrees(pos){
  dummy.position.set(x,y,z);dummy.rotation.set(0,a+x*2.17+z*.9,0);dummy.scale.set(w,h,1);dummy.updateMatrix()
  batch.setMatrixAt(i++,dummy.matrix)}
  }
- batch.count=i;batch.instanceMatrix.needsUpdate=true;batch.boundingSphere=null
+ batch.count=i
+ // Only the visible prefix changed. Uploading the whole zoo on every
+ // update copied mostly unused matrices while walking.
+ const buffer=batch.instanceMatrix
+ buffer.clearUpdateRanges?.()
+ if(i){buffer.addUpdateRange?.(0,i*16);buffer.needsUpdate=true}
+ batch.boundingSphere=null
  }}
 function paintFoliage(buffer,depth,w,h,f,cam){
  let m=cam.matrixWorldInverse.elements

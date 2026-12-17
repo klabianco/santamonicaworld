@@ -1,13 +1,22 @@
 // G lifts or sets down a prop. E sits or stands. U sips or greets a visitor.
-// Chair transforms are local to this device. A carried item keeps its
-// last supported transform until the player places it somewhere safe.
+// A nearby player's use is temporary. The last supported transform in the
+// scene can differ from the layout this player saved on the device.
 var ZooHands=(()=>{
  const KEY='zooHands1',props=[],tables=[],targets=[],palms=[],TABLE_TOP=.8
  const right=new THREE.Vector3(),tip=new THREE.Vector3()
  let held=null,focus=null,btn=null,actBtn=null,saved={},blockedUntil=0
  let openHand=null,seat=null,chairTarget=null,seatBtn=null,visitor=null,waveUntil=0,sipUntil=0
- try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
- const save=()=>{const o={};for(const p of props)if(p.moved)o[p.id]=[+p.g.position.x.toFixed(2),+p.g.position.y.toFixed(2),+p.g.position.z.toFixed(2),+p.g.rotation.y.toFixed(3)];try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+ try{if(!gameHost?.benchmark)saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+ let placed=null,drinkProp=null
+ const borrowed=new Set()
+ function save(p){
+   if(gameHost?.benchmark)return
+   const {x,y,z}=p.rest
+   p.saved=[+x.toFixed(2),+y.toFixed(2),+z.toFixed(2),+p.rotation.y.toFixed(3)]
+   const layout={}
+   for(const item of props)if(item.saved)layout[item.id]=item.saved
+   try{localStorage.setItem(KEY,JSON.stringify(layout))}catch(e){}
+ }
  function chair(g){
    for(const s of [-1,1]){
      Q(g,'#383633',s*.213,.22,-.19,.039,.44,.039)
@@ -27,8 +36,8 @@ var ZooHands=(()=>{
  }
  function prop(id,kind,x,z,a,y){
    const g=group(scene,x,y??H(x,z),z,a);(kind==='chair'?chair:cup)(g);bake(g)
-   const p={id,kind,g,big:kind==='chair',moved:false}
-   const s=saved?.[id];if(Array.isArray(s)&&s.length===4&&s.every(Number.isFinite)&&Math.abs(s[0]+480)<1000&&s[0]>=-480&&s[2]>=-300&&s[2]<600&&Math.abs(H(s[0],s[2])-s[1])<12){g.position.set(s[0],s[1],s[2]);g.rotation.y=s[3];p.moved=true}
+   const p={id,kind,g,big:kind==='chair',slot:props.length}
+   const s=saved?.[id];if(Array.isArray(s)&&s.length===4&&s.every(Number.isFinite)&&Math.abs(s[0]+480)<1000&&s[0]>=-480&&s[2]>=-300&&s[2]<600&&Math.abs(H(s[0],s[2])-s[1])<12){g.position.set(s[0],s[1],s[2]);g.rotation.y=s[3];p.saved=s}
    if(p.big){
      p.body={kind:'circ',r:.29}
      locate(p)
@@ -45,7 +54,8 @@ var ZooHands=(()=>{
    seatBtn=document.getElementById('sitBtn');if(seatBtn)seatBtn.onclick=()=>toggleSeat()
    if(gameHost){
      gameHost.zooPose=pose
-     gameHost.waveTag=waveTag
+     gameHost.poseTag=poseTag
+     gameHost.releasePeers=releasePeers
      gameHost.peerPose=peerPose
    }
    // Hand meshes for the eye-level camera only. Bake each grip once.
@@ -107,10 +117,11 @@ var ZooHands=(()=>{
      tables.push([x,z,H(x,z)+TABLE_TOP])
      for(let i=0;i<4;i++){const a=i*Math.PI/2,cx=x+Math.sin(a)*1.09,cz=z+Math.cos(a)*1.09;prop('syd'+t+'c'+i,'chair',cx,cz,a)}
    })
-   prop('syd1cup','cup',120.15,-4.2,0,H(120,-4)+TABLE_TOP)
+   drinkProp=prop('syd1cup','cup',120.15,-4.2,0,H(120,-4)+TABLE_TOP)
  }
  const fwd=()=>[Math.cos(walker.ang),Math.sin(walker.ang)]
  function reachable(q,aim=true){
+   if(q.owner)return Infinity
    const p=cam.position,u=q.g.position,x=u.x-p.x,z=u.z-p.z,d=Math.hypot(x,z)
    if(d>(q.big?1.36:1.38)||Math.abs(u.y-roadHeight)>1.12||q===seat?.chair)return Infinity
    const [fx,fz]=fwd(),dot=(x*fx+z*fz)/(d||1)
@@ -192,7 +203,7 @@ var ZooHands=(()=>{
      const k=Math.min(1,1.18/(Math.hypot(walker.vx,walker.vy)||1))
      walker.vx*=k;walker.vy*=k
    }
-   held=q;focus=visitor=null;blockedUntil=waveUntil=0
+   held=q;placed=null;focus=visitor=null;blockedUntil=waveUntil=0
    if(q.body)q.body.active=false
    invalidate()
  }
@@ -211,6 +222,7 @@ var ZooHands=(()=>{
    const u=q.g.position,a=q.g.rotation.y
    if(held?.big||seat||!q.big||!Number.isFinite(reachable(q,false)))return false
    if(occupied(u.x,u.z,u.y,.29))return false
+   placed=null
    seat={chair:q,x:cam.position.x,y:cam.position.y,z:cam.position.z,h:roadHeight,ang:-Math.PI/2-a}
    spawnCheck=false;signTurn=null
    stopFeet();walker.ang=seat.ang;waveUntil=0
@@ -266,7 +278,7 @@ var ZooHands=(()=>{
  }
  function tap(ray){
    if(!available()||held?.big)return false
-   const hit=ray.intersectObjects(targets,false).find(h=>h.object.userData.prop!==held)
+   const hit=ray.intersectObjects(targets,false).find(h=>h.object.userData.prop!==held&&!h.object.userData.prop.owner)
    if(!hit){
      if(held)return false
      const [x,z]=fwd()
@@ -287,20 +299,21 @@ var ZooHands=(()=>{
      if(held.body)locate(held)
      held=null
    }
-   waveUntil=sipUntil=blockedUntil=0;visitor=focus=null
+   placed=null;waveUntil=sipUntil=blockedUntil=0;visitor=focus=null
    if(openHand)openHand.visible=false
    for(const h of palms)h.visible=false
    caption(btn,'');caption(actBtn,'');caption(seatBtn,'')
    r.shadowMap.needsUpdate=true
  }
- function drop(){
-   const p=cam.position,[fx,fz]=fwd(),reach=held.big?.85:.62
+ // Only this path can create a new resting position, whether the action
+ // came from a local button or a player we actually saw carry the item.
+ function setDown(item,p,a,floor){
+   const fx=Math.cos(a),fz=Math.sin(a),reach=item.big?.85:.62
    let x=p.x+fx*reach,z=p.z+fz*reach,y=H(x,z)
-   const refuse=()=>{blockedUntil=performance.now()+1100;label()}
-   const radius=held.big?held.body.r:.053
-   const n=nearest(x,z,roadHeight,null,true)
+   const radius=item.big?item.body.r:.053
+   const n=nearest(x,z,floor,null,true)
    const court=ZooPaths.inCourt(x,z,data)
-   const table=!held.big&&tables.find(([tx,tz,top])=>Math.hypot(x-tx,z-tz)<.76&&Math.abs(top-roadHeight-.8)<.42)
+   const table=!item.big&&tables.find(([tx,tz,top])=>Math.hypot(x-tx,z-tz)<.76&&Math.abs(top-floor-.8)<.42)
    if(table){
      const [tx,tz,top]=table
      // Stay clear of the parasol pole and keep the base inside the rim.
@@ -308,38 +321,56 @@ var ZooHands=(()=>{
      const f=Math.max(.17,Math.min(d,.64))
      x=tx+(d?(x-tx)/d:-fx)*f;z=tz+(d?(z-tz)/d:-fz)*f;y=top
    }else{
-     if(!court&&n.d+radius>n.s.width/2)return refuse()
-     if(inside(x,z,data.garden)||data.water.some(([poly])=>inside(x,z,poly)&&!n.s.bridge))return refuse()
+     if(!court&&n.d+radius>n.s.width/2)return false
+     if(inside(x,z,data.garden)||data.water.some(([poly])=>inside(x,z,poly)&&!n.s.bridge))return false
      if(!court&&n.s.bridge)y=n.Y
-     if(Math.abs(y-roadHeight)>.27)return refuse()
-     if(held.big){
-       if(!court&&n.s.bridge)return refuse()
+     if(Math.abs(y-floor)>.27)return false
+     if(item.big){
+       if(!court&&n.s.bridge)return false
        const feet=[H(x+.21,z+.19),H(x-.21,z+.19),H(x+.21,z-.19),H(x-.21,z-.19)]
-       if(Math.max(...feet)-Math.min(...feet)>.105)return refuse()
+       if(Math.max(...feet)-Math.min(...feet)>.105)return false
      }
      const test={x,y:z,h:y,rad:radius,vx:0,vy:0,hits:0}
      EarthMotion.contacts(test,trailSolids)
-     if(test.hits||occupied(x,z,y,radius))return refuse()
-     if(held.big&&ZooCarry.contact(x,z,y,walker.ang,trailSolids,null,0,0))return refuse()
+     if(test.hits||occupied(x,z,y,radius)||item.owner&&Math.hypot(cam.position.x-x,cam.position.z-z)<radius+.32)return false
+     if(item.big&&ZooCarry.contact(x,z,y,a,trailSolids,null,0,0))return false
    }
-   if(!EarthSight.clear(p,{x,y:y+(table?.225:held.big?.48:.07),z},trailSolids,H))return refuse()
+   if(!EarthSight.clear(p,{x,y:y+(table?.225:item.big?.48:.07),z},trailSolids,H))return false
    for(const q of props){
-     if(q===held)continue
+     if(q===item)continue
      const a=q.g.position
-     if(Math.abs(a.y-y)<.5&&Math.hypot(a.x-x,a.z-z)<radius+(q.big?.29:.055))return refuse()
+     if(Math.abs(a.y-y)<.5&&Math.hypot(a.x-x,a.z-z)<radius+(q.big?.29:.055))return false
    }
-   const g=held.g
-   g.position.set(x,y,z);g.rotation.set(0,held.big?Math.atan2(-fx,-fz):-walker.ang,0)
-   held.rest.copy(g.position);held.rotation.copy(g.rotation)
-   if(held.body)locate(held)
-   held.moved=true;held=null;blockedUntil=0;save();invalidate()
+   const g=item.g
+   g.position.set(x,y,z);g.rotation.set(0,item.big?Math.atan2(-fx,-fz):-a,0)
+   item.rest.copy(g.position);item.rotation.copy(g.rotation)
+   if(item.body)locate(item)
+   return true
  }
- const sip=()=>Math.sin(Math.PI*Math.max(0,sipUntil-performance.now())/1150)**2
- // Share a bounded time remaining through the existing pose tag. No
- // absolute clock, recipient identity or extra network message is needed.
- function waveTag(){
-   const left=Math.ceil(waveUntil-performance.now())
-   return left>0?'zw:'+left:''
+ function drop(){
+   const p=cam.position,a=walker.ang
+   if(!setDown(held,p,a,roadHeight)){
+     blockedUntil=performance.now()+1100;label();return
+   }
+   // The grip alone is shared everywhere. Only reproduce a set-down on
+   // the patio where the visible table and surface are known to both games.
+   placed=SydneyCourt.contains(p.x,p.z,data)?{
+     tag:['zd',held.slot,Math.round(p.x*1000),Math.round(p.z*1000),Math.round(Math.atan2(Math.sin(a),Math.cos(a))*1000)].join(':'),
+     until:performance.now()+4000
+   }:null
+   save(held);held=null;blockedUntil=0;invalidate()
+ }
+ const sipAmount=ms=>Math.sin(Math.PI*Math.max(0,ms)/1150)**2
+ const sip=()=>sipAmount(sipUntil-performance.now())
+ // Use the existing 40-character presence field. Times are milliseconds
+ // remaining, so a missed end packet never leaves a gesture looping.
+ function poseTag(){
+   const now=performance.now()
+   if(held?.big)return 'zh:'+held.slot
+   const act=held?'zc:'+Math.max(0,Math.ceil(sipUntil-now)):waveUntil>now?'zw:'+Math.ceil(waveUntil-now):''
+   // A seated put-down still carries l=4 in the host packet.
+   if(!act&&placed&&now<placed.until)return placed.tag
+   return seat?'zs:'+seat.chair.slot+(act?':'+act:''):act
  }
  function waveArm(a,ms){
    if(!a||!(ms>0&&ms<=1650))return
@@ -347,15 +378,70 @@ var ZooHands=(()=>{
    a.sh.rotation.set(0,.57*k,Math.PI+1.19*k)
    a.el.rotation.set(0,k*(.1+.38*Math.sin(t*18)),.18+1.96*k)
  }
- function peerPose(u,tag,age){
-   if(typeof tag!=='string'||!/^zw:[0-9]{1,4}$/.test(tag))return
-   const duration=Number(tag.slice(3))
-   if(duration<=1650&&age>=0)waveArm(u.arms?.ra,duration-age)
+ // Borrow the existing item instead of creating a second copy over its
+ // original collider. A local hand, occupied seat or earlier claim wins.
+ function claim(q,owner){
+   if(!q||q===held||q===seat?.chair||q.owner&&q.owner!==owner)return false
+   if(!q.owner){borrowed.add(q);q.owner=owner;r.shadowMap.needsUpdate=true}
+   q.inUse=true
+   return true
  }
- // Apply before the host retargets its visible skeleton to the avatar.
+ function releasePeers(){
+   for(const q of borrowed){
+     if(q.inUse){q.inUse=false;continue}
+     q.owner=null;borrowed.delete(q)
+     q.g.position.copy(q.rest);q.g.rotation.copy(q.rotation)
+     if(q.body)locate(q)
+     r.shadowMap.needsUpdate=true
+   }
+ }
+ function remoteDrop(tag,o){
+   const m=/^zd:(\d{1,2}):(\d{6}):(-?\d{1,5}):(-?\d{1,4})$/.exec(tag)
+   if(!m||!o?.model)return
+   const q=props[+m[1]],x=+m[2]/1000,z=+m[3]/1000,a=+m[4]/1000
+   if(!q||q.owner!==o||q.inUse||!q.lifted||Math.abs(a)>3.142||!SydneyCourt.contains(x,z,data))return
+   const pos=o.model.getWorldPosition(right),floor=H(x,z)
+   if(Math.hypot(pos.x-x,pos.z-z)>1.9||Math.abs(pos.y-floor)>2||
+       Math.hypot(q.g.position.x-x,q.g.position.z-z)>2.25)return
+   setDown(q,{x,y:floor+(o.l===4?1.26:1.65),z},a,floor)
+ }
+ function peerPose(u,tag,age,o){
+   if(typeof tag!=='string'||tag.length>40||!(age>=0&&age<9000))return
+   if(tag.startsWith('zd:')){remoteDrop(tag,o);return}
+   const match=/^(?:zs:(\d{1,2})(?::|$))?(?:(zw|zc|zh):(\d{1,4}))?$/.exec(tag)
+   if(!match||!tag||tag.endsWith(':'))return
+   const [,slot,kind,value]=match,n=Number(value)
+   const seated=slot!=null
+   if(seated&&(!o?.model||o.l!==4||kind==='zh'||!props[+slot]?.big))return
+   if(kind==='zw'&&n>1650||kind==='zc'&&n>1150||kind==='zh'&&!props[n]?.big)return
+   if(seated){
+     const q=props[+slot]
+     const p=o.model.getWorldPosition(right)
+     if(Math.hypot(q.rest.x-p.x,q.rest.z-p.z)<.42&&claim(q,o)){
+       q.lifted=false;q.g.position.copy(q.rest);q.g.rotation.copy(q.rotation);locate(q)
+     }
+   }
+   if(kind==='zc'||kind==='zh'){
+     const q=kind==='zc'?drinkProp:props[n]
+     if(!o?.model||!q||q.big!==(kind==='zh')||!claim(q,o))return
+     q.lifted=true
+     if(q.body)q.body.active=false
+     const drink=kind==='zc'?sipAmount(n-age):0
+     poseArms(u,seated,q,drink,0)
+     // The host has to align the detailed skeleton before its hands can
+     // be sampled. World coordinates also remove the multiplayer offset.
+     return (model,a)=>fitItem(q,model,model.getWorldPosition(peerBase),a,drink)
+   }
+   if(seated)poseArms(u,true,null,0,0)
+   if(kind==='zw')waveArm(u.arms?.ra,n-age)
+ }
+ const peerBase=new THREE.Vector3()
  function pose(u){
+   poseArms(u,!!seat,held,sip(),waveUntil-performance.now())
+ }
+ function poseArms(u,sitting,item,drink,wave){
    if(!u.arms)return
-   if(seat){
+   if(sitting){
      for(const key of ['ll','rl']){
        u.legs[key].hp.rotation.set(0,0,1.5)
        u.legs[key].kn.rotation.set(0,0,-1.5)
@@ -366,35 +452,26 @@ var ZooHands=(()=>{
      }
    }
    const a=u.arms.ra
-   if(held?.big){
+   if(item?.big){
      for(const arm of [u.arms.la,a]){
        arm.sh.rotation.set(0,0,Math.PI+.923)
        arm.el.rotation.set(0,0,1.422)
      }
-   }else if(held){
-     const t=sip()
-     const reach=seat?.56:.22,bend=seat?1.66:1.35
+   }else if(item){
+     const t=drink
+     const reach=sitting?.56:.22,bend=sitting?1.66:1.35
      a.sh.rotation.set(0,.12-.01*t,Math.PI+reach+(.53-reach)*t)
-     a.el.rotation.set(0,-.76*t,bend+(2.60-bend)*t)
-   }else waveArm(a,waveUntil-performance.now())
- }
- function palmPosition(model,out){
-   const u=model.userData,rig=u.real,B=rig?.B
-   const hand=B?.rh,finger=B?.rf2
-   if(rig?.s?.visible&&hand&&finger){
-     hand.getWorldPosition(out)
-     return out.lerp(finger.getWorldPosition(tip),.77)
-   }
-   return u.arms.ra.el.localToWorld(out.set(.355,0,0))
+     a.el.rotation.set(0,-.66*t,bend+(2.60-bend)*t)
+   }else waveArm(a,wave)
  }
  // The detailed avatar uses local +X from the wrist to the middle
  // knuckle and +Y for flexion. Its normal pose pass restores every bone
  // from rest each frame, so these adjustments never build up or leak.
  const targetPalm=new THREE.Quaternion(),parentQ=new THREE.Quaternion()
  const gripAxes=new THREE.Euler(0,0,0,'YZX')
- function graspChair(rig){
+ function graspChair(rig,angle){
    if(!rig?.s.visible)return
-   targetPalm.setFromEuler(gripAxes.set(Math.PI,-walker.ang,-.075,'YZX'))
+   targetPalm.setFromEuler(gripAxes.set(Math.PI,-angle,-.075,'YZX'))
    for(const hand of [rig.B.lh,rig.B.rh]){
      hand.parent.getWorldQuaternion(parentQ)
      hand.quaternion.copy(parentQ.invert().multiply(targetPalm))
@@ -409,6 +486,42 @@ var ZooHands=(()=>{
      hand.updateMatrixWorld(true)
    }
  }
+ // Orient the fingers along the cup wall. The drink's centre is inside
+ // the arc of the fingers, 57 mm in from the palm plane. The forearm and
+ // wrist turn together to bring the straw in front of the lips.
+ const flex=new THREE.Quaternion(),acrossHand=new THREE.Vector3(0,0,1),palmNormal=new THREE.Vector3(0,1,0)
+ const wrap=[1.14,.63,.65,.48,.045],rise=[-.49,-.28,-.16,.035,.22]
+ function graspCup(rig,angle,t,out){
+   const hand=rig.B.rh
+   targetPalm.setFromEuler(gripAxes.set(-Math.PI/2,-angle+.69*t,.035,'YZX'))
+   targetPalm.multiply(flex.setFromAxisAngle(palmNormal,-.52*t))
+   hand.parent.getWorldQuaternion(parentQ)
+   hand.quaternion.copy(parentQ.invert().multiply(targetPalm))
+   for(const base of hand.children){
+     const i=Number(base.name.slice(-1)),mid=base.children[0]
+     if(!base.isBone||!mid?.isBone||wrap[i]==null)continue
+     base.quaternion.premultiply(flex.setFromAxisAngle(acrossHand,wrap[i]+t*rise[i]))
+     if(i){
+       mid.rotateZ(i===4?.46:.56)
+       mid.children[0]?.rotateZ(.37)
+     }
+   }
+   hand.updateMatrixWorld(true)
+   return hand.getWorldPosition(out).add(tip.set(.066,.057,.003).applyQuaternion(targetPalm))
+ }
+ function fitItem(item,model,base,angle,drink){
+   const {g}=item,fx=Math.cos(angle),fz=Math.sin(angle),human=model?.userData.kind==='swimmer'
+   const floor=base.y-(human?1.2:.12)
+   g.rotation.set(0,item.big?Math.atan2(-fx,-fz):Math.PI-angle,0)
+   if(item.big){
+     g.position.set(base.x+fx*ZooCarry.reach,floor+ZooCarry.lift,base.z+fz*ZooCarry.reach)
+     graspChair(model?.userData.real,angle)
+   }else if(human&&model.userData.arms){
+     if(model.userData.real?.s.visible)graspCup(model.userData.real,angle,drink,right)
+     else model.userData.arms.ra.el.localToWorld(right.set(.355,0,0))
+     g.position.copy(right);g.position.y-=.087
+   }else g.position.set(base.x+fx*.6,floor+.7,base.z+fz*.6)
+ }
  function carry(model,chase){
    look();label()
    for(const h of palms)h.visible=false
@@ -422,35 +535,26 @@ var ZooHands=(()=>{
      openHand.rotateZ(.06+.32*Math.sin(18*wave))
    }
    if(!held)return
+   if(chase&&model)return fitItem(held,model,model.position,walker.ang,sip())
    const g=held.g,p=cam.position,[fx,fz]=fwd(),t=sip()
    g.rotation.set(0,held.big?Math.atan2(-fx,-fz):Math.PI-walker.ang,0)
    if(held.big){
      // Camera changes cannot move a chair through a wall. The two grips
      // define this same transform on the avatar, including in portrait.
      g.position.set(p.x+fx*ZooCarry.reach,p.y-1.65+ZooCarry.lift,p.z+fz*ZooCarry.reach)
+   }else{
+     // The straw travels to the mouth while the cup stays upright.
+     const across=Math.min(.205,.31*span)*(1-t)+.007*t,d=.49-.375*t
+     const y=p.y-.36+.072*t
+     g.position.set(p.x+fx*d-fz*across,y,p.z+fz*d+fx*across)
    }
-   if(!chase){
-     // Keep the drink upright when looking down. The straw travels to the
-     // mouth rather than tipping the whole cup like an open mug.
-     if(!held.big){
-       const across=Math.min(.205,.31*span)*(1-t)+.007*t,d=.49-.375*t
-       const y=p.y-.36+.072*t
-       g.position.set(p.x+fx*d-fz*across,y,p.z+fz*d+fx*across)
-     }
-     for(const [i,h] of palms.entries()){
-       if(held.big?i===0:i>0)continue
-       h.visible=true
-       h.rotation.set(0,Math.atan2(-fx,-fz),0)
-       const across=held.big?(i===1?1:-1)*Math.min(.21,.29*span):.056,back=held.big?.18:.006
-       h.position.set(g.position.x-fz*across-fx*back,g.position.y+(held.big?.912:.085),g.position.z+fx*across-fz*back)
-     }
-   }else if(held.big){
-     graspChair(model?.userData.real)
-   }else if(model?.userData.kind==='swimmer'&&model.userData.arms){
-     model.updateMatrixWorld(true)
-     palmPosition(model,right)
-     g.position.copy(right);g.position.y-=.087
-   }else g.position.set(p.x+fx*.6,roadHeight+.7,p.z+fz*.6)
+   for(const [i,h] of palms.entries()){
+     if(held.big?i===0:i>0)continue
+     h.visible=true
+     h.rotation.set(0,Math.atan2(-fx,-fz),0)
+     const across=held.big?(i===1?1:-1)*Math.min(.21,.29*span):.056,back=held.big?.18:.006
+     h.position.set(g.position.x-fz*across-fx*back,g.position.y+(held.big?.912:.085),g.position.z+fx*across-fz*back)
+   }
  }
- return {build,use,action,carry,pose,waveTag,peerPose,tap,reset,stand,toggleSeat,move,turn,blocks,get seated(){return !!seat},get held(){return held}}
+ return {build,use,action,carry,pose,poseTag,peerPose,releasePeers,tap,reset,stand,toggleSeat,move,turn,blocks,get seated(){return !!seat},get held(){return held}}
 })()

@@ -13,7 +13,7 @@ code.push(part('const ZOO_X =','const directZoo ='),
  part('function mpTick(','// what another player is doing'),
  part('function drawOthers(','\n}\n')+'\n}',
  `const state={${part('sync(dt, seconds, x, z, height, angle){','pose(phase, moving, jumpV, mps, dt, body){')}
-  peers:new THREE.Group(),waveTag:ZooHands.waveTag,peerPose:ZooHands.peerPose}
+  peers:new THREE.Group(),poseTag:ZooHands.poseTag,releasePeers:ZooHands.releasePeers,peerPose:ZooHands.peerPose}
  const gameHost=state,cam=new THREE.PerspectiveCamera(),walker={ang:0},H=()=>0,trailSolids={}
  const skyRide=null,guide={open:false},METERS=40,U=1/METERS
  const others=new Map(),oceanWorld=new THREE.Group(),ocean={x:0,y:0,ang:0},save={},LOOK_GEAR=[]

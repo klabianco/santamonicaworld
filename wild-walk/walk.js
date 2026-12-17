@@ -321,16 +321,43 @@ function groundLod(t,d){
  else g.setDrawRange(0,9600)
 }
 
-function terrain(t){
- let g=new T.PlaneGeometry(40,40,40,40),pos=g.attributes.position,uv=g.attributes.uv,cs=[],col=new T.Color()
- for(let i=0;i<pos.count;i++){
- let x=t.x+20+pos.getX(i),z=t.z+20-pos.getY(i),u=(x+480)/1000,v=(z+300)/900
- pos.setXYZ(i,x,H(x,z),z);uv.setXY(i,u,1-v)
+// One index layout and one paving material for the whole zoo. Build the
+// sampled positions directly instead of making a temporary plane, UVs,
+// normals and two large arrays of JS numbers for every streamed tile.
+let pavingMaterial
+const terrainIndex=(()=>{
+ // Use the same array constructors as the WebGL renderer (see bake).
+ const {Uint16Array}=gameHost?window.parent:globalThis
+ const a=new Uint16Array(9600+farGround.length)
+ let k=0
+ for(let j=0;j<40;j++)for(let i=0;i<40;i++){
+   const p=j*41+i
+   a[k++]=p;a[k++]=p+41;a[k++]=p+1
+   a[k++]=p+41;a[k++]=p+42;a[k++]=p+1
  }
-
+ a.set(farGround,9600)
+ return a
+})()
+function terrain(t){
+ const {Float32Array}=gameHost?window.parent:globalThis
+ const g=new T.BufferGeometry(),pos=new Float32Array(41*41*3),uv=new Float32Array(41*41*2)
+ let k=0,j=0
+ for(let z=t.z;z<=t.z+40;z++)for(let x=t.x;x<=t.x+40;x++){
+   pos[k++]=x;pos[k++]=H(x,z);pos[k++]=z
+   uv[j++]=(x+480)/1000;uv[j++]=1-(z+300)/900
+ }
+ g.setAttribute('position',new T.BufferAttribute(pos,3))
+ g.setAttribute('uv',new T.BufferAttribute(uv,2))
+ // Only the fine grid contributes normals. Each tile owns its GPU
+ // attributes so evicting it never invalidates its neighbours.
+ g.setIndex(new T.BufferAttribute(terrainIndex.subarray(0,9600),1))
  g.computeVertexNormals()
- if(!cpu)g.setIndex([...g.index.array,...farGround])
- let m=new T.Mesh(g,cpu?new T.MeshLambertMaterial():paving(new T.MeshStandardMaterial({map:tex,roughness:.9})));m.receiveShadow=true;m.userData.terrain=true;scene.add(m);t.ground=m;groundLod(t,Math.hypot(cam.position.x-t.x-20,cam.position.z-t.z-20))}
+ if(!cpu)g.setIndex(new T.BufferAttribute(terrainIndex,1))
+ pavingMaterial??=cpu?new T.MeshLambertMaterial():paving(new T.MeshStandardMaterial({map:tex,roughness:.9}))
+ const m=t.ground=new T.Mesh(g,pavingMaterial)
+ m.receiveShadow=true;m.userData.terrain=true;scene.add(m)
+ groundLod(t,Math.hypot(cam.position.x-t.x-20,cam.position.z-t.z-20))
+}
 function block([p,roof,c,open]){
  if(!open)trims(p,roof,c)
  let base=Math.min(...p.map(a=>H(...a)))-.8,shape=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z)))
@@ -378,26 +405,47 @@ function updateZooLight(ms){
  for(const [batch] of batches)batch.material.color.copy(canopyTint)
  r.shadowMap.needsUpdate=true
 }
+const tileEye=new V(Infinity,0,Infinity)
 function refresh(){
- pendingTiles.clear()
- let p=cam.position
- if(!cpu&&p.distanceTo(sun.target.position)>14){
- visibleTrees(p);sun.target.position.copy(p);sun.position.copy(p).add(lightVector);r.shadowMap.needsUpdate=true}
- for(let t of tiles.values()){
- let d=Math.hypot(p.x-t.x-20,p.z-t.z-20)
- if(d>211&&t.ground){if(t.actors){dropActors(t.actors);t.actors=null}for(let m of [t.ground,t.mesh])if(m){scene.remove(m);m.geometry.dispose();m.material.dispose()}t.ground=t.mesh=null}
- if(d<(cpu?94:166)&&!t.ground){
-   if(d<65)buildTile(t)
-   else pendingTiles.add(t)
+ const p=cam.position
+ if(!cpu&&p.distanceToSquared(sun.target.position)>196){
+   visibleTrees(p);sun.target.position.copy(p);sun.position.copy(p).add(lightVector);r.shadowMap.needsUpdate=true
  }
- if(t.ground){groundLod(t,d);let visible=d<(cpu?94:166);t.ground.visible=visible;if(t.mesh)t.mesh.visible=visible}
- }}
+ // Walking and collisions are sampled every frame. Only re-evaluate the
+ // distant scenery when the eye has moved 25 cm. Pending builds keep
+ // running independently on every frame, even at a standstill.
+ if(tileEye.distanceToSquared(p)<.0625)return
+ tileEye.copy(p)
+ pendingTiles.clear()
+ const range=cpu?94:166
+ for(const t of tiles.values()){
+   const d2=(p.x-t.x-20)**2+(p.z-t.z-20)**2
+   if(d2>211*211&&t.ground){
+     if(t.actors){dropActors(t.actors);t.actors=null}
+     for(const m of [t.ground,t.mesh])if(m){
+       scene.remove(m);m.geometry.dispose()
+       if(m.material!==pavingMaterial)m.material.dispose()
+     }
+     t.ground=t.mesh=null
+   }
+   const visible=d2<range*range
+   if(visible&&!t.ground){
+     if(d2<65*65)buildTile(t)
+     else pendingTiles.add(t)
+   }
+   if(t.ground){
+     groundLod(t,Math.sqrt(d2))
+     t.ground.visible=visible
+     if(t.mesh)t.mesh.visible=visible
+   }
+ }
+}
 // Open-ended branches terminate within the crown and trunk.
+const trunk=new T.CylinderGeometry(.45,1,1,7,1,true)
 const branch=new T.CylinderGeometry(.49,1,1,5,1,true)
 function grove([x,z,h]){
  let y=H(x,z),w=Math.min(.39,h*.018),top=h*.78
- let g=new T.CylinderGeometry(w*.45,w,top+.42,7,1,true)
- add(scene,g,'#685443',x,y+top*.5-.21,z,1,1,1)
+ add(scene,trunk,'#685443',x,y+top*.5-.21,z,w,top+.42,w)
  if(h>5)for(let i=0;i<3;i++){
  let t=x+z+i*2.094
  L(scene,'#685443',[x,y+h*.41,z],[x+C(t)*h*.135,y+h*.72,z+S(t)*h*.135],w*.38,branch)
@@ -437,7 +485,27 @@ for(let [id,[name,width,bridge,p]] of data.paths.entries()){
  for(let j=0;j<l;j+=2.4)L(scene,'#455651',[X+a*j/l,y0+dy*j/l,Z+b*j/l],[X+a*j/l,y0+dy*j/l+1.22,Z+b*j/l],.054)}
  }}
  if(bridge)bake(scene)
-}}
+}
+ indexTrails()
+}
+// A new habitat can ask thousands of clearance questions when a tile
+// loads. Index expanded segment bounds in original order to preserve ties.
+const trailCells=new Map(),cellSize=12,localRange=12
+function indexTrails(){
+ trailCells.clear()
+ for(const s of segments){
+   const margin=localRange+s.width/2
+   const right=Math.floor((s.maxX+margin)/cellSize),bottom=Math.floor((s.maxZ+margin)/cellSize)
+   for(let i=Math.floor((s.minX-margin)/cellSize);i<=right;i++){
+     for(let j=Math.floor((s.minZ-margin)/cellSize);j<=bottom;j++){
+       const key=i+','+j
+       let cell=trailCells.get(key)
+       if(!cell)trailCells.set(key,cell=[])
+       cell.push(s)
+     }
+   }
+ }
+}
 function inside(x,z,p){
  let v=false
  for(let i=0,j=p.length-1;i<p.length;j=i++){
@@ -446,9 +514,10 @@ function inside(x,z,p){
  return v}
 // Reject distant segments before projection and interpolation. A segment's
 // endpoint bounding box provides a conservative lower bound for every score.
-function nearest(x,z,y,preferred,walking=false){
+function nearest(x,z,y,preferred,walking=false,all=false){
+ const candidates=all?segments:trailCells.get(Math.floor(x/cellSize)+','+Math.floor(z/cellSize))||segments
  let best=Infinity,hit
- for(let s of segments){
+ for(const s of candidates){
  // At a fork, compare distance to the usable edge of each path. A narrower
  // spur may have a closer centreline yet push the walker off a wide trail.
  const radius=walking?Math.max(0,s.width/2-.32):0,reach=best+radius
@@ -458,6 +527,10 @@ function nearest(x,z,y,preferred,walking=false){
  let Y=s.bridge?Math.max(H(X,Z),s.y0+(s.y1-s.y0)*f+.1):H(X,Z)
  let score=Math.max(0,d-radius)+(y==null?0:Math.max(0,Math.abs(Y-y)-.28)*1.8)+(preferred&&s.name!==preferred?8:0)
  if(score<best||score===best&&d<hit.d){best=score;hit={s,X,Y,Z,d}}}
+ // Omitted paths are more than localRange from the usable edge. Height
+ // and name penalties are nonnegative. If neither proves the local result
+ // is best, do the full search (e.g. on a high bridge or beyond the map).
+ if(candidates!==segments&&best>=localRange)return nearest(x,z,y,preferred,walking,true)
  return hit}
 let spawnCheck=false
 function separateSpawn(){
@@ -785,7 +858,7 @@ if(gameHost){
  view.setAttribute('aria-pressed',String(chase))
  gameHost.dispose=()=>{
    disposed=true
-   window.ZooHands?.reset();gameHost.zooPose=gameHost.waveTag=gameHost.peerPose=null
+   window.ZooHands?.reset();gameHost.zooPose=gameHost.poseTag=gameHost.peerPose=gameHost.releasePeers=null
    // The host removes the shared character before releasing zoo resources.
    const resources=new Set()
    scene.traverse(o=>{

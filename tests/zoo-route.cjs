@@ -12,7 +12,8 @@ const context={data:JSON.parse(read('wild-walk/map.json')),heights:new Uint16Arr
 const program=['js/earth-motion.js','js/earth-sight.js',...['three','letters','sydney','paths','urban','plaza','wayfinding','landmarks','giraffe-view','areas','life','visitors','habitats/giraffe-yard','entry','grounds','visuals','carry','hands'].map(s=>'wild-walk/'+s+'.js')].map(f=>read(f).toString())
 program.push(`const T=THREE,V=T.Vector3,scene=new T.Scene(),pi=Math.PI,tau=2*pi,C=Math.cos,S=Math.sin,cpu=true
 const document={getElementById:()=>null},cam=new T.PerspectiveCamera(),guide={open:false},skyRide=null,current={bridge:false}
-let clockMs=1
+let clockMs=1,localLayout=null
+const localStorage={setItem(k,v){if(k==='zooHands1')localLayout=JSON.parse(v)}}
 const performance={now:()=>clockMs}
 let roadHeight=0,spawnCheck=false,signTurn=null
 const segments=[],tiles=new Map(),r={shadowMap:{}}
@@ -27,6 +28,19 @@ waterAndFences()
 for(const [x,z,build] of AREA_HOOKS){
  if(giraffeWalkRoute.line.some(([u,v])=>Math.hypot(x-u,z-v)<65))build()
 }
+// Include grid edges, narrow forks, named paths and elevated crossings.
+let probes=0
+for(let i=0;i<segments.length;i+=5){
+ const s=segments[i]
+ const x=s.x+s.a*.37,z=s.z+s.b*.37
+ for(const [u,v,h,name,onFoot] of [[x,z,null,null,false],[x+3,z-4,H(x,z),null,true],
+   [12*Math.round(x/12),12*Math.floor(z/12),s.y0+9,s.name,true],[x-16,z+7,null,s.name,false]]){
+   const near=nearest(u,v,h,name,onFoot),all=nearest(u,v,h,name,onFoot,true)
+   assert.equal(near.s,all.s,'Grid changed path at '+[u,v])
+   assert.equal(near.d,all.d);assert.equal(near.Y,all.Y);probes++
+ }
+}
+console.log('Local and complete path searches match at '+probes+' samples')
 const {line:route,length}=giraffeWalkRoute
 // A stop is a quick-travel index, distinct from a red map location.
 assert.equal(data.stops[0][0],'Main Entrance')
@@ -245,6 +259,7 @@ function reach(x,z,angle){
 // let another action steal the item or move its resting position.
 const drink=reach(120.89,-4.89,Math.atan2(.69,-.74))
 assert.equal(drink.kind,'cup')
+assert.equal(ZooHands.poseTag(),'zc:0')
 ZooHands.reset()
 walker.jumps=1
 assert.equal(ZooHands.use(),false)
@@ -271,6 +286,7 @@ assert.ok(ZooHands.toggleSeat())
 assert.ok(ZooHands.seated&&ZooHands.held===drink)
 assert.ok(Math.abs(cam.position.z+5.09)<1e-6)
 assert.ok(ZooHands.action())
+assert.equal(ZooHands.poseTag(),'zs:6:zc:1150')
 clockMs+=580
 ZooHands.carry(null,false)
 ZooHands.use()
@@ -293,6 +309,7 @@ assert.equal(ZooHands.held,null)
 assert.equal(souvenir.g.position.y,H(120,-4)+.8)
 const seat=reach(120,-5.73,pi/2)
 assert.equal(seat.kind,'chair')
+assert.equal(ZooHands.poseTag(),'zh:6')
 assert.equal(seat.body.active,false)
 ZooHands.use()
 assert.equal(ZooHands.held,seat,'Chair placed inside table')
@@ -308,6 +325,59 @@ const contact=trailSurface(120,-6.32,H(120,-6.32))
 assert.ok(Math.abs(contact.z+5.97)<.01,'Moved chair can be walked through')
 assert.equal(trailSurface(120,-5.38,H(120,-5.38)).z,-5.38,'Invisible contact at old chair position')
 console.log('Patio, return paths, movable chairs and tabletop cup passed')
+// The visitor layer has a large world offset. Exercise a handoff in metres
+// and check that a remote placement never writes into this device's layout.
+{
+ const layer=new T.Group(),model=new T.Group()
+ layer.position.x=-200000;layer.add(model);model.userData.kind='swimmer'
+ const peer={model,l:1},a=-pi/2
+ const z=-5.95,support=H(120,z),home=seat.rest.clone()
+ const before=JSON.stringify(localLayout)
+ model.position.set(200120,support+1.2,z)
+ function receive(tag,age=12){
+   const fit=ZooHands.peerPose(model.userData,tag,age,peer)
+   if(fit)fit(model,a)
+   ZooHands.releasePeers()
+ }
+ for(const tag of ['zh:25','zh:-1','zc:1151','zs:6:zh:6','zd:6:120000:-5950:-1571']){
+   receive(tag)
+   assert.equal(seat.body.active,true)
+   assert.equal(seat.rest.distanceTo(home),0)
+   assert.ok(!seat.owner&&!drink.owner)
+ }
+ receive('zh:6')
+ assert.equal(seat.owner,peer)
+ assert.equal(seat.body.active,false)
+ assert.ok(Math.abs(seat.g.position.z-z+ZooCarry.reach)<1e-5)
+ assert.ok(Math.abs(seat.g.position.y-support-ZooCarry.lift)<1e-5)
+ assert.equal(tapProp(seat,.76),false,'Took a chair out of another player’s hands')
+ receive('zh:6',9500)
+ assert.ok(!seat.owner&&seat.body.active)
+ assert.equal(seat.g.position.distanceTo(home),0,'Disconnected player left a floating chair')
+ receive('zh:6')
+ receive('zd:6:140000:-2000:0')
+ assert.equal(seat.rest.distanceTo(home),0,'Long-range placement accepted')
+ receive('zh:6')
+ receive('zd:6:120000:-5950:-1571')
+ assert.ok(!seat.owner&&seat.body.active)
+ assert.ok(Math.abs(seat.rest.z+6.8)<.001)
+ assert.equal(JSON.stringify(localLayout),before,'Peer edited the saved layout')
+ const shared=seat.rest.clone()
+ receive('zd:6:120000:-5750:-1571')
+ assert.equal(seat.rest.distanceTo(shared),0,'Accepted a placement without a new pickup')
+ receive('zc:100')
+ assert.ok(drink.owner===peer)
+ receive('')
+ assert.ok(!drink.owner&&drink.g.position.distanceTo(drink.rest)<.001)
+ const held=reach(120.89,-4.89,Math.atan2(.69,-.74))
+ assert.equal(held,drink)
+ receive('zc:0')
+ assert.ok(!drink.owner&&ZooHands.held===drink,'Duplicate pickup stole a held cup')
+ ZooHands.use()
+ assert.deepEqual(localLayout[seat.id],JSON.parse(before)[seat.id],'A later save copied the other player’s chair')
+ ZooHands.reset()
+ console.log('Shared grip, release, collision, expired and malformed poses and save isolation passed')
+ }
 assert.equal(nearest(sx,sz).d,0)
 // Walk off the mapped centerline to a real reading position, then
 // walk back. The inclined tray and the low rail must both stop a run.
@@ -406,14 +476,14 @@ for(let i=0;i<285;i++){
      tapped=ZooHands.tap(patioRay)
      if(tapped){
        assert.equal(crowd.filter(p=>p.wave>clockMs/1000).length,1,'Group greeting')
-       assert.ok(ZooHands.waveTag().startsWith('zw:'))
+       assert.ok(ZooHands.poseTag().startsWith('zw:'))
      }
    }
  }
  for(const p of u.people)closest=Math.min(closest,Math.hypot(p.x-ax,p.z-az))
 }
 assert.ok(saw&&tapped,'Cannot greet a passerby by tapping')
-assert.equal(ZooHands.waveTag(),'')
+assert.equal(ZooHands.poseTag(),'')
 assert.ok(closest>.58,'Cut through the player '+closest)
 for(const p of u.people)assert.ok((p.x-ax)*dx+(p.z-az)*dz>2,'Group unable to pass')
 console.log('Narrow path passing clearance '+closest.toFixed(2)+' m')

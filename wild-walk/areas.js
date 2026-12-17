@@ -705,14 +705,14 @@ function groundHornbill(x,y,z,a){
 // early March, most kopje aloes send up a tall stalk, some branching, each tipped with a conical head of tubular flowers:
 // red buds at the top opening to yellow-orange below. Estimates: which aloe species these are, the stalk heights
 // (0.8-1.3 m) and branching, the share in flower; the month comes from the visitor's own clock.
-const ALOE_SPOTS=[]
+const ALOE_SPOTS=[],ALOE_FLOWERS=[]
 function aloeBloom(x,y,z){ALOE_SPOTS.push([x,y,z]);const mo=new Date().getMonth();if(!(mo===11||mo<2||mo===2&&new Date().getDate()<15))return
  const h=Math.abs(Math.sin(x*12.9898+z*78.233)*43758.5453)%1;if(h<.25)return
  const top=y+.8+h*.5,n=h>.7?3:h>.45?2:1
  L(scene,'#7d8a62',[x,y+.2,z],[x,top-.25,z],.022)
  for(let k=0;k<n;k++){const a=h*40+k*2.1,o=n>1?.16:0,bx=x+Math.cos(a)*o,bz=z+Math.sin(a)*o,by=top-.25+(n>1?.1:0)-k*.04
    if(n>1)L(scene,'#7d8a62',[x,top-.3,z],[bx,by,bz],.016)
-   L(scene,'#e8a33a',[bx,by,bz],[bx,by+.16,bz],.038);L(scene,'#d8432a',[bx,by+.14,bz],[bx,by+.3,bz],.032,cone)}
+   ALOE_FLOWERS.push([bx,by+.1,bz]);L(scene,'#e8a33a',[bx,by,bz],[bx,by+.16,bz],.038);L(scene,'#d8432a',[bx,by+.14,bz],[bx,by+.3,bz],.032,cone)}
 }
 function africaKopje(){
  const rock=['#b8ab98','#a89b88','#c8bca8'],free=(x,z,d)=>nearest(x,z).d>d

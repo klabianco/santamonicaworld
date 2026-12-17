@@ -2159,6 +2159,12 @@ function makeVisitors(){ZooVisitors.build()}
 // beside the path, hover there a few seconds with the wings a blur and the body bobbing as they sip, sidle to the next
 // flower, now and then perch on a twig for a while, flicking the head about, then dart off. Males have the rose-pink head. Guesses: how many are
 // about and the timing; real birds are about 10 cm, shown about 1.5x so they can be seen.
+// Winter aloes: in the aloe bloom season (see areas.js aloeBloom) a bird near the flowering Africa Rocks aloes often
+// goes to one, hovers beside a flower head with the bill in the open flowers, then sidles to the next head. San Diego
+// County Bird Atlas (Unitt 2004): Anna's is "a permanent resident" where "ornamental plants fuel it year round", and from
+// December through February is "even more concentrated in the coastal lowland"; "exotic nectar-bearing plants" let it
+// "increase enormously". Zoo aloe brochure (2021): the flowers "are a boon to birds and insects". Estimates: how often a
+// bird picks an aloe (about 6 in 10 moves when flowers are within 30 m), the hover spot, and time per flower head.
 // Males' courtship dive (Clark 2009, Proc. R. Soc. B, as reported by Science News and Stanford's bird notes): a male
 // climbs about 30 m, then plunges in a J-shaped dive past the bird he is courting, reaching ~27 m/s (about 385 body
 // lengths a second), wings tucked at the fastest part, and pulls up through the bottom (where the tail makes a loud chirp,
@@ -2188,16 +2194,18 @@ function hummerModel(male){const g=group(scene),b=limb(g,0,0,0,q=>{q.scale.setSc
  g.userData.wings=[-1,1].map(sx=>limb(b,sx*.015,.012,.005,l=>Q(l,'#9fb59a',sx*.03,0,0,.06,.003,.02)));g.userData.b=b;return g}
 function makeHummers(){for(let k=0;k<4;k++){const a=actor(()=>hummerModel(k%2===0),g=>{let from=null,to=null,f=1,hover=0,perch=0,spd=7
    const pickSpot=(c,nearX,nearZ)=>{for(let i=0;i<30;i++){const bx=nearX??c.x+(Math.random()-.5)*40,bz=nearZ??c.z+(Math.random()-.5)*40,x=bx+(Math.random()-.5)*(nearX!=null?2:4),z=bz+(Math.random()-.5)*(nearX!=null?2:4),n=nearest(x,z);if(n.d>1.6&&n.d<5)return [x,H(x,z)+.6+Math.random()*1.6,z]}return null}
+   const aloeSpot=(c,ax,az)=>{if(typeof ALOE_FLOWERS==='undefined')return null;const F=ALOE_FLOWERS.filter(q=>ax!=null?Math.hypot(q[0]-ax,q[2]-az)<4:Math.hypot(q[0]-c.x,q[2]-c.z)<30);if(!F.length)return null
+     const q=F[Math.random()*F.length|0],a=Math.random()*6.283;return [q[0]-Math.sin(a)*.17,q[1]-.05,q[2]-Math.cos(a)*.17,a]}
    return (A,t,dt)=>{const c=lifeCam.position,p=g.position,u=g.userData
-     if(u.dv){if(hummerDive(g,u.dv,dt,t)){u.dv=null;u.b.rotation.set(0,0,0);from=[p.x,p.y,p.z];to=pickSpot(c)||to;f=0;spd=7};return}
-     if(!to||Math.hypot(p.x-c.x,p.z-c.z)>50){const s=pickSpot(c);if(!s)return;p.set(s[0],s[1]+3,s[2]);from=[p.x,p.y,p.z];to=s;f=0;return}
+     if(u.dv){if(hummerDive(g,u.dv,dt,t)){u.dv=null;u.fy=null;u.b.rotation.set(0,0,0);from=[p.x,p.y,p.z];to=pickSpot(c)||to;f=0;spd=7};return}
+     if(!to||Math.hypot(p.x-c.x,p.z-c.z)>50){const s=pickSpot(c);if(!s)return;u.fy=null;p.set(s[0],s[1]+3,s[2]);from=[p.x,p.y,p.z];to=s;f=0;return}
      if(f<1){const d=Math.hypot(to[0]-from[0],to[1]-from[1],to[2]-from[2])||1;f=Math.min(1,f+dt*spd/d);const e=f<.5?2*f*f:1-2*(1-f)*(1-f)
        p.set(from[0]+(to[0]-from[0])*e,from[1]+(to[1]-from[1])*e+.3*Math.sin(f*Math.PI),from[2]+(to[2]-from[2])*e);g.rotation.y=Math.atan2(to[0]-from[0],to[2]-from[2])
-       u.b.rotation.x=.5;if(f>=1){if(Math.random()<.12){perch=8+Math.random()*20;hover=0}else hover=1.5+Math.random()*4}}
+       u.b.rotation.x=.5;if(f>=1){if(u.fy==null&&Math.random()<.12){perch=8+Math.random()*20;hover=0}else hover=1.5+Math.random()*4}}
      else if(perch>0){perch-=dt;u.b.rotation.x=0;for(const w of u.wings)w.rotation.z=0;u.lk=(u.lk||0)-dt;if(u.lk<=0){u.lk=.3+Math.random()*1.2;u.la=(Math.random()-.5)*1.4;u.bx=(Math.random()-.5)*.3}u.b.rotation.y+=(u.la-u.b.rotation.y)*Math.min(1,dt*25);u.b.rotation.x=u.bx;if(perch<=0){hover=.1;u.b.rotation.y=0}return}
-     else{hover-=dt;u.b.rotation.x=-.35;p.y+=Math.sin(t*9+A.seed)*.002;g.rotation.y+=Math.sin(t*1.7+A.seed)*.004
+     else{hover-=dt;u.b.rotation.x=-.35;p.y+=Math.sin(t*9+A.seed)*.002;if(u.fy!=null)g.rotation.y+=wrapA(u.fy-g.rotation.y)*Math.min(1,dt*10);else g.rotation.y+=Math.sin(t*1.7+A.seed)*.004
        if(hover<=0&&k%2===0&&Math.random()<.06){const h=Math.random()*6.283;u.dv={S:[p.x,p.y,p.z],B:[p.x,p.y,p.z],dx:Math.sin(h),dz:Math.cos(h),ph:0,k:0,n:2+(Math.random()*3|0)}}
-       else if(hover<=0){from=[p.x,p.y,p.z];const sideHop=Math.random()<.5;to=(sideHop?pickSpot(c,p.x,p.z):pickSpot(c))||to;spd=sideHop?2:6+Math.random()*4;f=0}}
+       else if(hover<=0){from=[p.x,p.y,p.z];const sideHop=Math.random()<.5,al=u.fy!=null?(sideHop||Math.random()<.5):Math.random()<.6,sp=al?aloeSpot(c,sideHop&&u.fy!=null?p.x:null,p.z):null;u.fy=sp?sp[3]:null;to=sp?sp.slice(0,3):(sideHop?pickSpot(c,p.x,p.z):pickSpot(c))||to;spd=sideHop?2:6+Math.random()*4;f=0}}
      const fl=Math.sin(t*260)>0?1.1:-.6;u.wings[0].rotation.z=fl;u.wings[1].rotation.z=-fl}})
    a.always=true;a.far=40}}
 // A wild black phoebe at Flamingo Lagoon. San Diego County Bird Atlas (Unitt 2004): "a common year-round resident" of

@@ -294,7 +294,7 @@ function penguinBeach(poly,y,starts,stage){
    for(let i=0;i<30;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,.6))return [x,z]}return null}
  const pens=[]
  for(const [x,z,a] of starts){let bray=0,preen=0,shake=0,nap=0;const me={g:null,stand:false,ap:0,hold:0,pal:null,want:null};pens.push(me)
-   const pairSpot=()=>{if(me.ap>0||me.hold>0||Math.random()>.1)return null;const p=me.g.position,c=pens.filter(q=>q!==me&&q.g&&q.stand&&!(q.ap>0)&&!(q.hold>0)&&Math.hypot(q.g.position.x-p.x,q.g.position.z-p.z)<5);if(!c.length)return null
+   const pairSpot=()=>{if(!me.g||me.ap>0||me.hold>0||Math.random()>.1)return null;const p=me.g.position,c=pens.filter(q=>q!==me&&q.g&&q.stand&&!(q.ap>0)&&!(q.hold>0)&&Math.hypot(q.g.position.x-p.x,q.g.position.z-p.z)<5);if(!c.length)return null
      const q=pick(c),an=Math.atan2(p.x-q.g.position.x,p.z-q.g.position.z),X=q.g.position.x+Math.sin(an)*.55,Z=q.g.position.z+Math.cos(an)*.55;if(!inside(X,Z,poly))return null;me.want=q;return [X,Z]}
    roam(()=>penguinWalker(x,y,z,a),poly,{speed:.3,leg:.08,swing:.55,bob:.015,pause:[4,14],turn:2.4,space:.5,spot:()=>pairSpot()||spot(),ground:(x,z)=>Math.max(H(x,z),y),rise:()=>Math.max(me.ap,me.hold),
      extra:(g,t,dt,mode,o)=>{const u=g.userData,body=u.body,head=u.head,[fl,fr]=u.flips,[ll,lr]=u.legs
@@ -1860,16 +1860,45 @@ function hornbillActor(x,z,a){
  const head=g.userData.head=limb(body,0,.7,.18,h=>{L(h,k,[0,0,0],[0,.22,.1],.06);B(h,k,0,.25,.12,.08,.08,.09,round);L(h,'#2b2826',[0,.25,.18],[0,.16,.38],.03,cone)})
  g.userData.pouch=limb(head,0,.16,.18,p=>B(p,'#c42a22',0,0,0,.05,.06,.05,round))
  g.userData.legs=[-1,1].map(s=>limb(g,s*.07,.45,0,l=>L(l,k,[0,0,0],[0,-.45,.02],.025)))
+ g.userData.wings=[-1,1].map(s=>{const w=limb(body,s*.15,.6,.12,w=>{B(w,k,0,0,-.21,.03,.12,.25,round);B(w,'#ece8de',-s*.02,0,-.36,.015,.085,.1,round)});w.rotation.order='YXZ';w.userData.s=s;return w})
+ g.userData.tail=limb(body,0,.56,-.28,t=>B(t,k,0,0,-.12,.06,.025,.14,round))
  return g
+}
+// Ground hornbills sunbathe (SDZWA fact sheet "Southern Ground Hornbill", Behavior & Ecology, updated 2026-01-14, after
+// Kemp and Kemp 1980): they "lay the body down on the ground with wings outstretched", "tail fanned; head lolls to one
+// side", "duration typically brief" (under 2 minutes), and "one member of a group often walks among basking birds and
+// preens them". The spread wings show the white primaries the folded wings hide. Here a resting bird now and then drops
+// flat like that for 40-100 s, and a group-mate may walk over and nibble through its feathers. Estimates: how often,
+// the wing angle, how often a mate comes to preen and for how long; no check for sun or cloud.
+function hornbillBask(g,dt,t,b){
+ const u=g.userData,on=b.bask>0,e=Math.min(1,dt*(on?2.5:3))
+ b.w+=((on?1:0)-b.w)*e;const w=b.w
+ u.body.position.y=-.36*w;u.body.rotation.x+=((on?.12:u.body.rotation.x)-u.body.rotation.x)*e
+ for(const l of u.legs)l.scale.y=1-.85*w
+ for(const q of u.wings){const s=q.userData.s,ya=g.rotation.y-s*1.25+Math.PI,p=g.position,tx=p.x+s*.15*Math.cos(g.rotation.y)+.4*Math.sin(ya),tz=p.z-s*.15*Math.sin(g.rotation.y)+.4*Math.cos(ya),dh=H(tx,tz)-p.y
+   q.rotation.y=-s*1.25*w;q.rotation.z=-s*1.45*w;q.rotation.x=w*Math.asin(Math.max(-.9,Math.min(.9,(dh+.06-.23)/.45)))}
+ u.tail.scale.x=1+1.1*w;u.tail.rotation.x=-.15*w
+ u.head.rotation.z=b.loll*.75*w;if(on)u.head.rotation.x+=(.35-u.head.rotation.x)*e
+ u.pouch.scale.setScalar(1)
 }
 function groundHornbills(free){
  const poly=[[80,-165],[110,-165],[110,-140],[80,-140],[80,-165]]
  const spot=()=>{for(let i=0;i<40;i++){const x=80+Math.random()*30,z=-165+Math.random()*25;if(free(x,z))return [x,z]}return null}
+ const flock=[]
  for(let i=0;i<3;i++){const st=spot();if(!st)return
    actor(()=>hornbillActor(st[0],st[1],Math.random()*6.3),g=>{
      const u=g.userData;let boom=0,next=60+Math.random()*120
+     const me={g,bask:0,w:0,loll:1,nextBask:90+Math.random()*240,preen:0,to:null};flock.push(me);u.hb=me
      const safe=()=>{const p=g.position;for(let j=0;j<20;j++){const q=spot();if(!q)return null;let ok=true;for(let k=1;k<8&&ok;k++)ok=free(p.x+(q[0]-p.x)*k/8,p.z+(q[1]-p.z)*k/8);if(ok)return q}return null}
-     return roamer(g,poly,{speed:.5,leg:.45,swing:.45,bob:.02,turn:1.5,graze:.6,pause:[4,12],space:2,spot:safe,extra:(g,t,dt,mode,a)=>{
+     const mate=()=>{if(me.bask>0||me.preen>0||Math.random()>.6)return null;const o=flock.find(q=>q!==me&&q.bask>25&&!flock.some(r=>r.to===q));if(!o)return null
+       const p=o.g.position,an=o.g.rotation.y+(Math.random()<.5?1:-1)*.9,X=p.x+Math.sin(an)*.75,Z=p.z+Math.cos(an)*.75;if(!inside(X,Z,poly))return null;me.to=o;return [X,Z]}
+     return roamer(g,poly,{speed:.5,leg:.45,swing:.45,bob:.02,turn:1.5,graze:.6,pause:[4,12],space:.8,spot:()=>mate()||safe(),rise:()=>Math.max(me.bask,me.preen),extra:(g,t,dt,mode,a)=>{
+       if(mode!=='walk'){me.nextBask-=dt;if(me.nextBask<=0&&!me.to&&boom<=0){me.bask=40+Math.random()*60;me.loll=Math.random()<.5?1:-1;me.nextBask=360+Math.random()*480}}
+       if(me.to&&mode!=='walk'){const o=me.to;if(me.preen<=0){if(o.bask>8&&Math.hypot(o.g.position.x-g.position.x,o.g.position.z-g.position.z)<1.2)me.preen=Math.min(o.bask-3,15+Math.random()*20);else me.to=null}}
+       if(me.bask>0||me.w>.01){me.bask-=dt;hornbillBask(g,dt,t,me);if(me.bask>0)return}
+       if(me.preen>0){const o=me.to,p=g.position;me.preen-=dt;if(me.preen<=0||!(o.bask>0)){me.preen=0;me.to=null}
+         else{g.rotation.y+=wrapA(Math.atan2(o.g.position.x-p.x,o.g.position.z-p.z)-g.rotation.y)*Math.min(1,dt*3);u.body.rotation.x+=(.55-u.body.rotation.x)*Math.min(1,dt*3);u.head.rotation.x=1.25+.18*Math.max(0,Math.sin(t*9));u.head.rotation.y=.25*Math.sin(t*.9);return}}
+       u.head.rotation.y*=.9
        next-=dt;if(mode!=='walk'&&next<=0){boom=4;next=90+Math.random()*180}
        if(boom>0){boom-=dt;u.head.rotation.x=-.3;const s=1+1.4*Math.max(0,Math.sin((4-boom)*Math.PI*.75));u.pouch.scale.set(s,s,s);return}
        u.pouch.scale.setScalar(1)

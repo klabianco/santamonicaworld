@@ -1382,13 +1382,28 @@ function keeperFeed(poly,lvl,lure,o={}){
 // heads down, sniffing and digging, and now and then one walks to the climbing frame, hugs the trunk and shins up it with
 // both arms reaching in turn, steps onto the platform and lounges there with a leg hanging over, looking about, before
 // climbing back down head-up. Guesses: the habitat's extent (from the planted area), climb speed, how often they go up.
+// Sun bears forage with claws and tongue. San Diego Zoo's sun bear page: "The sun bear's especially long tongue is
+// perfectly suited for getting at honey and insects inside trees and other tight places", and its "front paws and long
+// claws rip open trees in search of insects or sap" (claws about 10 cm). Perth Zoo: the tongue "can protrude up to
+// 25 cm". So at about half its nose-down stops a sun bear rakes at the ground with its forepaws in turn for a few seconds,
+// then pushes its muzzle in and flicks its long pink tongue in and out, raking and licking by turns. Estimates: how often,
+// the timings (rake ~3 s, lick ~4 s, ~3 licks a second), the tongue's colour, and foraging the ground (no log modelled).
+let sunTongueMat=null
+function sunBearForage(g,t,dt,mode,a){const u=g.userData,[fl,fr]=u.legs
+ if(!u.tg){sunTongueMat=sunTongueMat||new T.MeshLambertMaterial({color:'#c07282'});const geo=new T.BoxGeometry(.075,.025,.45);geo.translate(0,0,.225)
+   u.tg=new T.Mesh(geo,sunTongueMat);u.tg.position.set(0,-.09,.34);u.tg.rotation.x=.35;u.tg.scale.z=.01;u.tg.visible=false;u.head.add(u.tg)}
+ if(mode!==a.sfm){a.sfm=mode;a.sfo=mode==='graze'&&Math.random()<.5;a.sfk=0;if(a.sfr){fl.rotation.x=fr.rotation.x=0;a.sfr=0}}
+ if(!a.sfo){u.tg.visible=false;return}
+ a.sfk=(a.sfk+dt)%7;const rake=a.sfk<3
+ if(rake){a.sfr=1;fl.rotation.x=-.5+.55*Math.sin(t*8);fr.rotation.x=-.5-.55*Math.sin(t*8);u.tg.visible=false}
+ else{if(a.sfr){fl.rotation.x=fr.rotation.x=0;a.sfr=0}const f=Math.max(0,Math.sin(t*19));u.tg.visible=f>.05;u.tg.scale.z=Math.max(.01,f);u.head.rotation.x+=.05*f}}
 function sunBears(plat,inH){
  const [px,py,pz,poleX]=plat,poly=[[-57,144],[-21,144],[-21,166],[-57,166],[-57,144]],pole=[poleX-.35,pz],base=H(...pole)
  const shared={on:false}
  const starts=[];for(let i=0;i<200&&starts.length<2;i++){const x=-56+Math.random()*34,z=145+Math.random()*20;if(inH(x,z))starts.push([x,z])}
  for(const [x,z] of starts){
    const hold={},a=actor(()=>bearActor(x,z,Math.random()*6.3,false,true),g=>{
-     const o=bearRoam(true);o.spot=null;delete o.spot;o.speed=.6;o.pause=[5,15]
+     const o=bearRoam(true);o.spot=null;delete o.spot;o.speed=.6;o.pause=[5,15];{const ex=o.extra;o.extra=(g,t,dt,mode,a)=>{if(ex)ex(g,t,dt,mode,a);sunBearForage(g,t,dt,mode,a)}}
      const ground=roamer(g,poly,o),body=g.userData.body,[fl,fr,bl,br]=g.userData.legs,head=g.userData.head
      let mode='ground',left=20+Math.random()*40,h=0
      return (a,t,dt)=>{

@@ -2156,6 +2156,19 @@ function okapiRub(g,t,dt,mode){const u=g.userData,r=u.rub;if(!r)return false
  g.rotation.y+=wrapA(r.an-g.rotation.y)*e;g.position.x+=(X+f[0]*sw-g.position.x)*e;g.position.z+=(Z+f[1]*sw-g.position.z)*e;g.position.y=H(g.position.x,g.position.z)
  u.head.rotation.y+=(r.side*.12-u.head.rotation.y)*e;u.head.rotation.z+=(-r.side*.22-u.head.rotation.z)*e;u.head.rotation.x=.05+.22*Math.sin(r.k*2.2+.6)*Math.min(1,r.k)
  if(r.k>r.dur){u.rub=null;u.head.rotation.set(0,0,0)}return true}
+// Okapis lie down to rest (SDZWA fact sheet "Okapi", Behavior & Ecology, updated 2026-01-14: "Feeding peaks at mid-morn
+// and late afternoon. 30-50% of the day spent resting"). At some stops an okapi folds its legs under it and lies down,
+// neck up, for 2-5 minutes, looking about and now and then washing an eye with its tongue, then stands and walks on.
+// Between the feeding peaks (11:30-15:00 on the visitor's clock) about a third of stops end this way, otherwise about one
+// in ten. Estimates: the hours, how often, how long, the pose (legs folded under, as hoofed animals lie).
+function okapiLieHold(g){const u=g.userData,d=new Date(),h=d.getHours()+d.getMinutes()/60,mid=h>=11.5&&h<15
+ if(Math.random()<(mid?.33:.1)){u.lie=120+Math.random()*180;return -(u.lie+.5)}return 0}
+function okapiLie(g,t,dt,mode){const u=g.userData;if(mode==='walk')u.lie=0;else if(u.lie>0&&mode==='look')u.lie-=dt
+ const on=u.lie>0&&mode==='look',was=u.lk>0;u.lk=Math.max(0,Math.min(1,(u.lk||0)+(on?dt/2.5:-dt/2.5)));u.lying=u.lk>=1?1:0
+ if(u.lk>0){const k=u.lk*u.lk*(3-2*u.lk),fr=Math.min(1,u.lk*1.6),bk=Math.max(0,u.lk*1.6-.6),e=x=>x*x*(3-2*x)
+   u.legs.forEach((l,i)=>l.rotation.x=i<2?1.55*e(fr):-1.5*e(Math.min(1,bk)));g.rotation.x=.12*(e(fr)-e(Math.min(1,bk)))
+   g.position.y=H(g.position.x,g.position.z)-.35*e(fr)-.35*e(Math.min(1,bk))+.012*k*Math.sin(t*1.1);return true}
+ if(was){g.rotation.x=0;u.legs.forEach(l=>l.rotation.x=0);g.position.y=H(g.position.x,g.position.z)}return false}
 function okapis(poly,starts){
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),gs=[];let vis=null
  const seen=()=>{const out=[],rc=new T.Raycaster(),E=new T.Vector3(),O=new T.Vector3()
@@ -2168,8 +2181,9 @@ function okapis(poly,starts){
      if(g&&tr.length&&Math.random()<.15){const [tx,tz,va]=tr[Math.floor(Math.random()*tr.length)],side=Math.random()<.5?1:-1,an=va+side*Math.PI/2+(Math.random()-.5)*.6,f=[Math.sin(an),Math.cos(an)],sv=[Math.cos(an),-Math.sin(an)]
        const X=tx-f[0]*.75-sv[0]*.32*side,Z=tz-f[1]*.75-sv[1]*.32*side;if(insideBy(X,Z,poly,1)){g.userData.rub={at:[X,Z],an,side,k:0,dur:5+Math.random()*4};return [X,Z]}}
      for(let i=0;i<40;i++){const X=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),Z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(X,Z,poly,1))return [X,Z]}return null},
-   atGoal:(at,g)=>g.userData.rub&&at&&Math.hypot(at[0]-g.userData.rub.at[0],at[1]-g.userData.rub.at[1])<.1?-(g.userData.rub.dur+.5):0,
-   extra:(g,t,dt,mode,a)=>{if(!me.g){me.g=g;gs.push(g)}if(okapiRub(g,t,dt,mode))return;okapiGroom(g,t,dt,mode,a)}})}
+   atGoal:(at,g)=>g.userData.rub&&at&&Math.hypot(at[0]-g.userData.rub.at[0],at[1]-g.userData.rub.at[1])<.1?-(g.userData.rub.dur+.5):okapiLieHold(g),
+   rise:g=>g.userData.lk>.05?2.8:0,
+   extra:(g,t,dt,mode,a)=>{if(!me.g){me.g=g;gs.push(g)}if(okapiRub(g,t,dt,mode))return;okapiLie(g,t,dt,mode);okapiGroom(g,t,dt,mode,a)}})}
 }
 function tapirActor(x,z,a){
  const g=group(scene,x,H(x,z),z,a),k='#1c1b1a'

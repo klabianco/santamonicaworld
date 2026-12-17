@@ -24,3 +24,17 @@
   - The first version also used trees at the back edge, where a trunk and boulders hid the neck. The nearest clear view of that rub was 25 m away. That's why the sight-line test was added.
   - Frame rate was 60. The route check passed.
 - Estimates: how often, how long, the rocking motion.
+
+### 2026-12-17: lying down to rest
+- Source: the same fact sheet, Activity Cycle: "Feeding peaks at mid-morn and late afternoon. 30-50% of the day spent resting".
+- Before: the okapis never lay down; they walked, browsed, looked about, rubbed and groomed.
+- Change:
+  - At some stops an okapi folds its legs under it, front first, and lies down with its neck up for 2-5 minutes.
+  - Its head still turns and its tongue still washes an eye now and then. Then it stands and walks on.
+  - Between the feeding peaks (11:30-15:00 on the visitor's clock) about a third of stops end this way. At other hours, about one in ten.
+- Check:
+  - Test clock set to 12:30. The first okapi lay down 21 s into the test, forelegs folded 1.55 rad.
+  - The close view shows it lying with its neck up among the plants.
+  - From the nearest clear path point (28.1 m) it shows through the glass, lying beside a standing one.
+  - Frame rate was 60. The route check passed.
+- Estimates: the midday hours, how often, how long, the pose. The fact sheet's play ("lie and rise ... may roll on side") is not modelled.

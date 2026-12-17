@@ -192,7 +192,21 @@ function tortoiseActor(x,z,a){
 // Galapagos tortoises at rest: now and then one rises up tall, legs straightened under the shell and neck stretched
 // high (their dominance display, and how they stand for a keeper's neck scratch), holds it, then sinks back down; or it
 // draws its head back into the shell and dozes for a while. Guesses: how often and how long.
-function tortoiseLife(g,t,dt,mode){const u=g.userData,h=u.head;u.tn=(u.tn??20+Math.random()*40)-dt;u.tk=u.tk||0
+// Long rests (SDZWA fact sheet "Galapagos Tortoises", Behavior & Ecology, updated 2026-01-14: "Rest about 16 hours per
+// day"; "Rest in sun/shade for much of the day"; resting, they "Rest plastron on ground", "Relax limbs", "Rest head on
+// plastron or on ground"; "Warmer hours: head and limbs extended"; "Cooler hours: head and limbs withdrawn"). Half the
+// time it stops, a tortoise settles its shell flat on the ground for a few minutes. In the warm middle of the day (on the
+// visitor's clock) its legs sprawl out and its neck lies stretched along the ground; in the cooler morning and late
+// afternoon it pulls head and legs in. Estimates: the warm hours (11:00-16:00, 10:00-17:00 from May to October), how often
+// and how long they rest, the poses.
+function tortoiseWarm(){const d=new Date(),m=d.getMonth(),h=d.getHours()+d.getMinutes()/60;return m>=4&&m<=9?h>=10&&h<17:h>=11&&h<16}
+function tortoiseHold(at,g){const u=g.userData;if(Math.random()<.5){u.rest=120+Math.random()*240;u.warm=tortoiseWarm();return u.rest+1.6}return 0}
+function tortoiseLife(g,t,dt,mode){const u=g.userData,h=u.head
+ if(mode==='walk'){u.rest=0;if(u.rk){u.rk=0;u.legs.forEach(l=>{l.rotation.z=0;l.scale.y=1})}}
+ else if(u.rest>0||u.rk>0){u.rest-=dt;u.rk=Math.max(0,Math.min(1,(u.rk||0)+(u.rest>0?dt/1.5:-dt/1.5)));const k=u.rk*u.rk*(3-2*u.rk),w=u.warm?1:0
+   g.position.y=H(g.position.x,g.position.z)-.2*k;u.legs.forEach((l,i)=>{l.rotation.z=(i%2?1:-1)*1.1*k*w;l.scale.y=1-.55*k*(1-w)})
+   h.position.set(0,.35-.12*k*w,.62+.12*k*w-.3*k*(1-w));h.rotation.x=(.35*w+.2*(1-w))*k;h.scale.setScalar(1-.3*k*(1-w));return}
+ u.tn=(u.tn??20+Math.random()*40)-dt;u.tk=u.tk||0
  if(mode==='walk'){u.tw=null;u.tk=Math.max(0,u.tk-dt)}
  else if(!u.tw&&u.tn<=0){u.tw=Math.random()<.45?'tall':'tuck';u.td=u.tw==='tall'?7+Math.random()*6:20+Math.random()*25}
  if(u.tw){u.td-=dt;u.tk=Math.min(1,u.tk+dt/1.5);if(u.td<=0){u.tw=null;u.tn=30+Math.random()*50}}else u.tk=Math.max(0,u.tk-dt/1.5)

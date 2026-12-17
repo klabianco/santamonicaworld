@@ -31,7 +31,8 @@ console.log('Verified the zoo menu and all ' + stops.length + ' destination sear
 // Exercise the same jump impulse and landing used on a raised zoo trail.
 const walk = readFileSync(__dirname + '/../wild-walk/walk.js','utf8');
 const launch = html.slice(html.indexOf('const landJumpV ='),html.indexOf('function landJump(o)'));
-const physics = walk.slice(walk.indexOf(' if(walker.jumps){'),walk.indexOf(' cam.rotation.set(pitch,yaw,0',walk.indexOf(' if(walker.jumps){')));
+// Stop at the jump block's closing brace, independent of the camera code.
+const physics = walk.match(/^ if\(walker\.jumps\)\{[\s\S]*?^ \}$/m)?.[0];
 assert.ok(launch && physics);
 for (const springs of [false,true]){
   const walker={}, roadHeight=89, p={};

@@ -3095,6 +3095,11 @@ AREA_HOOKS.push([-64,168,()=>{
 // hand over hand at true sloth pace (a few metres a minute), limbs moving one at a time in a diagonal sequence, to the
 // leaves hung at the end, where it slowly pulls leaves to its mouth. Guesses: the exhibit (frame, size, place), that
 // there is one sloth, timings.
+// Scratching (SDZWA fact sheet "Two-toed Sloths", Behavior & Ecology, updated 2026-01-14: "Self grooming/scratching with
+// fore claws"; "Sleep 15 to 18 hours per day"). Every minute or two while it sleeps, the sloth unhooks one front limb,
+// folds it slowly down across its belly and drags its long claws through the belly fur a few times, at sloth speed
+// (a stroke every 1.5 s or so), head stirring a little, then hooks back onto the branch and settles. Estimates: how
+// often, how long, the stroke pace.
 function slothActor(x,y,z){
  const fur='#8b7355',g=group(scene,x,y,z,0)
  const body=g.userData.body=limb(g,0,-.4,0,b=>{B(b,fur,0,0,0,.14,.12,.25,round);B(b,'#a08a6a',0,.05,0,.1,.06,.18,round)})
@@ -3111,7 +3116,7 @@ AREA_HOOKS.push([-180,162,()=>{
  {const dx=(Bp[0]-A[0])/len,dz=(Bp[1]-A[1])/len,C=[[-1,-1],[-1,1],[1,1],[1,-1],[-1,-1]].map(([e,n])=>{const q=e<0?A:Bp,x=q[0]+dx*e*1.1-dz*n*1.4,z=q[1]+dz*e*1.1+dx*n*1.4;return [x,H(x,z),z]})
    for(let i=0;i<4;i++){const [x,y,z]=C[i],[u,w,v]=C[i+1];L(scene,'#4a3a2c',[x,y,z],[x,y+.95,z],.04);L(scene,'#4a3a2c',[x,y+.9,z],[u,w+.9,v],.025);L(scene,'#4a3a2c',[x,y+.45,z],[u,w+.45,v],.02)}}
  actor(()=>slothActor(A[0]+(Bp[0]-A[0])*.3,ya+top+(yb-ya)*.3,A[1]+(Bp[1]-A[1])*.3),g=>{const u=g.userData,L4=u.lmb,body=u.body,hd=u.head
-   let s=.3*len,dir=1,mode='sleep',left=40+Math.random()*80,ph=0,k=0
+   let s=.3*len,dir=1,mode='sleep',left=40+Math.random()*80,ph=0,k=0,scN=30+Math.random()*60,sc=-1,scD=0,scI=1
    return (a,t,dt)=>{
      const f=s/len;g.position.set(A[0]+(Bp[0]-A[0])*f,ya+(yb-ya)*f+top,A[1]+(Bp[1]-A[1])*f)
      g.rotation.y+=wrapA(head+(dir<0?Math.PI:0)-g.rotation.y)*Math.min(1,dt*.15)
@@ -3121,7 +3126,11 @@ AREA_HOOKS.push([-180,162,()=>{
        if((dir>0&&s>=end)||(dir<0&&s<=end)){mode=dir>0?'eat':'sleep';left=mode==='eat'?25+Math.random()*25:60+Math.random()*120}}
      else{left-=dt;k=Math.min(1,dt*.4)
        for(const l of L4){l.rotation.x+=((mode==='sleep'?.08:0)-l.rotation.x)*k;l.rotation.z*=1-k}
-       if(mode==='sleep'){hd.rotation.x+=(-1-hd.rotation.x)*k;hd.rotation.y*=1-k;body.rotation.z=.02*Math.sin(t*.8)}
+       if(mode==='sleep'){hd.rotation.x+=(-1-hd.rotation.x)*k;hd.rotation.y*=1-k;body.rotation.z=.02*Math.sin(t*.8)
+         if(sc<0){scN-=dt;if(scN<=0&&left>12){sc=0;scD=7+Math.random()*5;scI=Math.random()<.5?1:3}}
+         if(sc>=0){sc+=dt;const w=Math.min(1,sc/2,(scD-sc)/2),sd=scI===1?-1:1,l=L4[scI],st=Math.sin(sc*4.2)
+           const W=Math.max(0,w);l.rotation.z=sd*.35*W;l.rotation.x=.08*(1-W)+(-1.35+.3*st)*W;hd.rotation.x+=(-.75-hd.rotation.x)*Math.min(1,dt);body.rotation.z=-sd*.05*Math.max(0,w)
+           u.scratch=w>0?1:0;if(sc>=scD){sc=-1;scN=60+Math.random()*90;l.rotation.z=0;u.scratch=0}}}
        else{const r=Math.max(0,Math.sin(t*.35));L4[1].rotation.x=.15+.9*r;L4[1].rotation.z=-.3*r;hd.rotation.x+=(.5+.15*r-hd.rotation.x)*k;hd.rotation.y=.2*r}
-       if(left<=0){if(mode==='sleep'&&Math.random()<.5){left=30+Math.random()*60}else{dir=s<len/2?1:-1;mode='move'}}}}})
+       if(left<=0&&sc<0){if(mode==='sleep'&&Math.random()<.5){left=30+Math.random()*60}else{dir=s<len/2?1:-1;mode='move'}}}}})
 }])

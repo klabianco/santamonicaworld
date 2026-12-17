@@ -14,6 +14,16 @@ html.game body{background:transparent;color:#082b45;font:800 15px Nunito,system-
 .game #list button{background:#dff2fa;color:#082b45;padding:9px}
 .game #list button.on,.game #close{background:#3fd0e6;color:#082b45}
 .game #rideBtn{bottom:108px;z-index:30}
+.game #entryCue{position:fixed;bottom:calc(27px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:2;display:flex;align-items:center;width:max-content;max-width:94vw;gap:6px;padding:9px 4px 9px 16px;background:#082b45f2;color:white;border:1px solid #ffffff47;border-radius:18px;box-shadow:0 3px 10px #082b4544;font:800 15px/1.4 system-ui,sans-serif;pointer-events:none}
+#entryDistance{color:#93edff;margin-left:4px;font-variant-numeric:tabular-nums;display:inline-block;min-width:3em}
+#entryControls{font-size:13px;font-weight:500;color:#e0f4ff}
+#entryCue button{background:none;color:#fff;border:none;box-shadow:none;padding:0;min-height:44px;min-width:44px;font:inherit}
+#entryCue #entryClose{font:24px Arial}
+#entryCue #entryLagoon{border-radius:12px;color:#082b45;background:#90eff9;padding:0 12px;margin-top:5px;font-size:14px}
+@media(max-width:740px){.game #entryCue{bottom:calc(155px + env(safe-area-inset-bottom,0px));font-size:14px}}
+@media(max-width:740px) and (max-height:480px){.game #entryCue{bottom:calc(96px + env(safe-area-inset-bottom,0px))}}
+.game #entryCue.aboveSign{bottom:calc(max(6%,24px) + 56px)}
+@media(pointer:coarse),(max-width:740px){.game #entryCue.aboveSign{bottom:168px}}
 @media(max-width:680px){.game #list{grid-template-columns:1fr}}
 #guide #faceRoute:not([hidden]){display:block;margin:9px 0 2px;background:#13564a;color:white;min-height:44px;padding:8px 15px}
 #giraffeWalk{line-height:1.45;text-wrap:pretty;border-left:5px solid #f5c947;margin:10px 0;padding:6px 11px;background:#ebcb5419}

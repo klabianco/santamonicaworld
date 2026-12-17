@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap"></noscript>
-<link rel="stylesheet" href="css/main.css?v=hud9">
+<link rel="stylesheet" href="css/main.css?v=hud10">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js">
 <link rel="modulepreload" href="./data/smd.js">
 <link rel="modulepreload" href="./js/buildings/registry.js?v=2">
@@ -540,6 +540,7 @@ try {
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 <script type="module">
+import { visitorMetrics } from './js/visitors.js?v=1';
 import { tileBlur, trackLight, contactShade, coat, treeCrown, windTime, stillWater, grassBorder, contactOutput } from './js/graphics.js?v=2';
 import { CURRENCIES, RATE_DATE, currencyFor, available, changeBalance, mergeWallet, mergeReceipts, displayUSD, formatLocal, inDollars,
   USD_PRICES, KYOTO_PRICES, cityPrices, menuPrice, parisDayMenu } from './js/money.js?v=1';
@@ -968,11 +969,15 @@ function nextBanner(){
 
 
 /* ---------- Coach ---------- */
+// Read the prior visit before the session counter updates it. A fresh guest
+// gets one optional walk, independent of the swimming lesson in their save.
+let offerFirstWalk = (() => { try { return !localStorage.getItem('smw.seen'); } catch (_) { return true; } })();
 let coachTimer = 0, coachLast = '', coachAct = null;   // (coachAct: what tapping the message does, e.g. getting an update; the ✕ only closes it)
 function coach(text, secs = 0, act = null){
   if (!text){ $('coach').hidden = true; coachLast = ''; coachTimer = 0; coachAct = null; return; }
   if (typeof traceLog === 'function' && text !== coachLast) traceLog('cch', { txt: String(text).slice(0, 100) });
   coachAct = act;
+  $('coach').setAttribute('aria-label', text + (act ? '' : ' Dismiss tip.'));
   if (!coach.keepWho) $('coachWho').textContent = 'Coach';
   if (text !== coachLast){ $('coachTxt').textContent = text; coachLast = text; }
   $('coach').hidden = false;
@@ -983,7 +988,55 @@ function coach(text, secs = 0, act = null){
   //  phone lay the whole page out again right then: Kevin, Dec 6, "a slowdown when the coach notifications pop up")
   if (window.ResizeObserver) new ResizeObserver(() => { const h = $('hud'), r = h.getBoundingClientRect(); document.documentElement.style.setProperty('--hudB', r.bottom > 0 ? Math.round(r.bottom + 8) + 'px' : ''); }).observe($('hud'));
   cEl.addEventListener('pointerdown', e => e.stopPropagation());
+  cEl.addEventListener('keydown', e => {
+    if (!['Enter', ' ', 'Escape'].includes(e.key)) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.key === 'Escape') coach(''); else if (!e.repeat) cEl.click();
+  });
   cEl.addEventListener('click', e => { e.stopPropagation(); const a = !e.target.closest('.cx') && coachAct; coach(''); if (a) a(); }); }
+function firstWalkStep(o){
+  const guide = o.firstWalk;
+  if (!posReady || !$('loading').hidden || document.hidden) return;
+  // Let dismissals, nearby interactions, and other coach messages take over.
+  if (guide.text && ($('coach').hidden || coachLast !== guide.text)){ o.firstWalk = null; return; }
+  if (!guide.text){
+    if (!$('coach').hidden || banBusy) return;
+    guide.x = o.x; guide.y = o.y;
+    guide.text = TOUCH_DEVICE ? 'Tap the ground to walk. Drag to look around.' : 'Hold W or click the ground to walk. Drag to look around.';
+    if (guide.prom) visitors?.count('guide','world');
+    coach(guide.text, 20);
+    $('coachWho').textContent = guide.prom ? 'Find the ivy dinosaurs' : 'Your first steps';
+  }
+  const walked = Math.hypot(o.x - guide.x, o.y - guide.y) / METERS;
+  if (!o.onLand || walked > 80 || o.workout || o.car || o.customDrive || o.bike){
+    o.firstWalk = null; coach(''); return;
+  }
+  if (walked < 1.5 && !guide.moving) return;
+  if (!guide.moving){
+    guide.moving = true;
+    if (!guide.prom){
+      o.firstWalk = null;
+      if (guide.star) coach(''); // The truck already has a live proximity cue and a Drive button.
+      else if (VISIT?.marks.length) coach('Follow the gold arrow to your first stop.', 6);
+      else coach(TOUCH_DEVICE ? 'Tap the place name at the top to travel.' : 'Click the place name at the top to travel.', 6);
+      return;
+    }
+    guide.text = TOUCH_DEVICE ? 'Hold Run to reach the green dinosaurs faster.' : 'Hold Space while walking to run toward the green dinosaurs.';
+    coach(guide.text, 35);
+  }
+  const [s,t] = landST(o.x,o.y), [ds,dt] = PROM_DINOS[2];
+  const distance = Math.round(Math.hypot(s-ds, t-dt));
+  if (distance <= 9){
+    o.firstWalk = null;
+    coach(TOUCH_DEVICE ? 'Tap here to choose your next stop.' : 'Click here to choose your next stop.', 9, openPlacesMenu);
+    visitors?.count('dinos','world');
+    $('coachWho').textContent = 'Ivy dinosaurs found!';
+    sfx(660,.12,'triangle'); sfx(990,.18,'triangle',.06,.1);
+  } else if (guide.distance !== distance){
+    guide.distance = distance;
+    $('coachWho').textContent = `Ivy dinosaurs · ${distance} m`;
+  }
+}
 /* Natural save nudge: after a guest buys or earns something worth keeping, gently offer a free sign-in once per session. */
 let saveNudgeT = 0, saveNudgePending = '';
 function hideSaveNudge(done){
@@ -2718,19 +2771,16 @@ function startOcean(){
       applySaved();
     }
   } else if (!VISIT && !resumingUpdate) {
-    banner('3rd Street Promenade', 'Walk inside Barney\'s Beanery, Starbucks & shops · or head west to Santa Monica Pier!');
+    if (!offerFirstWalk) banner('3rd Street Promenade', 'Walk inside Barney\'s Beanery, Starbucks & shops · or head west to Santa Monica Pier!');
     ocean.spawnedAt = performance.now(); ocean.spawnedMoved = false; clearSpawnSpot(ocean);
     posReady = true;
   }
   { const today = new Date().toDateString(); let got = 0, why = ''; if (!save.giftNov26){ save.giftNov26 = true; got += 250; why = VISIT ? 'A welcome gift for your travels' : 'A gift to spend on the Promenade'; } if (save.allowDay !== today){ save.allowDay = today; got += 50; why = why || 'Your daily allowance'; }   // (coins to spend: a one-time gift, and 50 every day you play)
     if (got){ adjustWallet(got); persist(); flushCloud(); setTimeout(() => banner(`💰 +${cash(got)}!`, why), 2500); } }
-  ocean.teach = !save.tutorialDone; ocean.landWalkT = 0;
-  if (ocean.teach && !resumingUpdate){
-    const sb = /^starbase/.test(VISIT?.place || '');
-    coach(sb
-      ? (TOUCH_DEVICE ? 'Drag stick to walk · walk up to the Cybertruck ahead to drive · or head to Mechazilla Tower 1 to board & launch Starship!' : 'W A S D / Arrows (or click) to walk · walk up to the Cybertruck ahead to drive · or head to Mechazilla Tower 1 to board & launch Starship!')
-      : (TOUCH_DEVICE ? 'Tap the ground to walk · drag to look · tap your character to recenter · Phone to travel.' : 'W/S walk · A/D turn · drag to look · click your character to recenter · Phone to travel.'), 6);
-  }
+  ocean.teach = !save.tutorialDone;
+  if (offerFirstWalk && !resumingUpdate && !save.lastPos && !account && ocean.teach && VISIT?.place !== 'zoo')
+    ocean.firstWalk = { prom: !VISIT || (!VISIT.at && VISIT.place === 'prom'), star: !VISIT?.at && VISIT?.place === 'starbase-pad' };
+  offerFirstWalk = false;
   if (VISIT && !resumingUpdate) visitReadyPromise = visitArrive();   /* came from a trip link: load & land directly at that place (unless resuming an update in-place) */
 }
 const OCEAN_HELLO = 'Real-size Santa Monica. Go explore!';
@@ -4072,7 +4122,7 @@ function updOcean(dt){
   const cur = o.cur || [0, 0];
   o.dx = (o.dx || 0) + cur[0]*dt*1.6; o.dy = (o.dy || 0) + cur[1]*dt*1.6;
   if (coachTimer > 0){ coachTimer -= dt; if (coachTimer <= 0) coach(''); }
-  if (o.teach && o.onLand && o.walking){ o.landWalkT = (o.landWalkT || 0) + dt; if (o.landWalkT > 1.5 && coachTimer > 0) coach(''); }
+  if (o.firstWalk) firstWalkStep(o);
   if (o.teach && !o.onLand && !o.landJump && !(o.jumpY > 0) && !o.onShip && !o.onBoat && !o.ride && !o.vehicle && time > sayUntil){
     if (!o.swimHinted){ o.swimHinted = true; coach(TOUCH_DEVICE ? 'Drag the stick to swim. Drag to look around, pinch to zoom.' : 'Swim with W A S D. Drag to look around, scroll to zoom.', 6); }
     if ((o.swimPh || 0) >= 3){ o.teach = false; save.tutorialDone = true; persist(); coach(OCEAN_HELLO, 4); }
@@ -11046,7 +11096,18 @@ const IS_BOT = (() => { try { const tz = Intl.DateTimeFormat().resolvedOptions()
   if (!tz || tz === 'Etc/Unknown') return true;
   if (window.innerWidth === 800 && window.innerHeight === 600 && (window.devicePixelRatio || 1) === 1 && !('ontouchstart' in window)) return true;
 } catch(_){} return false; })();
-const VISIT_ON = (STANDALONE && !/^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)?$/.test(location.hostname) && !navigator.webdriver && !IS_BOT) || window.__visitTest === true;
+// Explicit QA links and opted-out tabs must not contribute visits, traces or GA events.
+const skipMetrics = (() => {
+  const qp = new URLSearchParams(location.search);
+  const optOut = qp.get('notrace') === '1' || qp.get('trace') === '0';
+  try {
+    if (qp.get('team') === '1') localStorage.setItem('smw.team','1');
+    if (qp.get('team') === '0') localStorage.removeItem('smw.team');
+    if (localStorage.getItem('smw.team') === '1' || (!qp.get('trace') && sessionStorage.getItem('smw.trace.off') === '1')) return true;
+  } catch {}
+  return optOut || qp.get('team') === '1' || /^(test|qa|debug)(_|$)/i.test(qp.get('trace') || '');
+})();
+const VISIT_ON = (!skipMetrics && STANDALONE && !/^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)?$/.test(location.hostname) && !navigator.webdriver && !IS_BOT) || window.__visitTest === true;
 const visitSeen = new Set(), visitQ = new Map(), trackQ = new Map(), trackOnceSet = new Set();
 let visitCur = '', visitDwell = 0, visitFlushT = 0, visitRefSent = false;
 const TRACK_STATE = { started: performance.now(), loadMs: null, activeSec: 0, dwellSec: {}, events: {}, moved: false, startPos: null, errCount: 0, flushCount: 0 };
@@ -11115,7 +11176,7 @@ function visitFlush(){
     fetch(`${RTDB}/visits/${day}.json`, { method: 'PATCH', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
   }
   const ref = visitKey(VISIT?.ref || URL_REF).replace(/[^\w-]/g, '').slice(0, 24);
-  if (ref && !visitRefSent){ visitRefSent = true; trackQ.set(ref, (trackQ.get(ref) || 0) + 1); }
+  if (ref && !/^(ed|ew)_/i.test(ref) && !visitRefSent){ visitRefSent = true; trackQ.set(ref, (trackQ.get(ref) || 0) + 1); }
   if (trackQ.size){
     const body = {};
     for (const [k, n] of [...trackQ.entries()]){
@@ -11130,6 +11191,37 @@ function visitFlush(){
 /* The sea's name where you swim. The zone south of the pier is called Point Vicente all the way down, but Point Vicente is in Palos Verdes
    (t > 5100): off Ocean Park and Venice it's named after the beach in front of you instead. */
 function seaName(o){ const z = ZONES[o.zone]?.name; if (z !== 'Point Vicente' || inSFu(o.x) || placeAtX(o.x*U)) return z; const t = landST(o.x, o.y)[1]; if (t > 5000 || t < 100) return z; const [x, y] = landXY(20, t); return 'Off ' + landName(x, y); }
+// Count distinct browser milestones independently of the legacy page-load funnel.
+let metricsFlush = 0;
+const visitors = (() => {
+  if (!VISIT_ON) return null;
+  try {
+    const v = visitorMetrics({ store: localStorage, locks: navigator.locks, emit(key) {
+      trackQ.set(key, 1);
+      if (!metricsFlush) metricsFlush = setTimeout(() => { metricsFlush = 0; visitFlush(); }, 900);
+    }});
+    const entry = VISIT?.place || '';
+    const opened = () => {
+      if (document.hidden) return;
+      document.removeEventListener('visibilitychange', opened);
+      v.count('open', entry === 'zoo' ? 'zoo' : entry.startsWith('starbase') ? 'star' : null);
+      if (entry === 'zoo' && URL_REF === 'zoo_share') v.count('invite','zoo');
+    };
+    if (document.hidden) document.addEventListener('visibilitychange', opened);
+    else opened();
+    return v;
+  } catch { return null; }
+})();
+function playControl(e) {
+  if (!visitors || !e.isTrusted || paused || zooVisit || document.hidden || teleporting || !loadGone) return;
+  if (e.type === 'keydown' && (e.metaKey || e.ctrlKey || e.altKey || !/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Space)$/.test(e.code))) return;
+  if (e.type === 'pointerdown' && e.button !== 0) return;
+  visitors.input();
+}
+if (visitors) {
+  addEventListener('pointerdown', playControl, true);
+  addEventListener('keydown', playControl, true);
+}
 function visitStep(dt, o){ if (paused || document.hidden || mode !== 'ocean') return;
   // track first movement after drop-in + 60s / 5m active play milestones
   if (!TRACK_STATE.startPos) TRACK_STATE.startPos = [o.x, o.y];
@@ -11159,7 +11251,7 @@ const TRACE = (() => {
     const qp = new URLSearchParams(location.search);
     if (qp.get('notrace') === '1' || qp.get('trace') === '0') { sessionStorage.setItem('smw.trace.off', '1'); return null; }
     if (sessionStorage.getItem('smw.trace.off') === '1' && !qp.get('trace')) return null;
-    const liveHost = STANDALONE && !/^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)?$/.test(location.hostname) && !navigator.webdriver && !IS_BOT;
+    const liveHost = !skipMetrics && STANDALONE && !/^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)?$/.test(location.hostname) && !navigator.webdriver && !IS_BOT;
     if (!liveHost && window.__traceTest !== true) return null;
     const named = (qp.get('trace') || sessionStorage.getItem('smw.trace.tag') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20);
     const isNamed = !!named && named !== 'pub';
@@ -11696,7 +11788,20 @@ function enterZoo(stop = 0, startSign = null){
     for (const [node,anchor] of mounted) anchor.replaceWith(node);
     stick.x = stick.y = 0; stick.active = false; $('stickKnob').style.transform = '';
   }
+  visitors?.reset();
+  if (!document.hidden) visitors?.zoo('open');
   const state = zooVisit = {
+    visitSignal(event){
+      if (state !== zooVisit || state.leaving || !VISIT_ON) return;
+      visitors?.zoo(event);
+      if (URL_REF === 'zoo_share' && event === 'move') visitors?.count('invite_play','zoo');
+      if (event === 'active') return;
+      trackOnce('zoo_' + event);
+      if (event === 'move' || event === '60s' || event === '5m') trackOnce('fn_' + event);
+      if (event === 'move') traceLog('zoo', { action:'walk' });
+      if (event === 'exhibit') traceLog('zoo', { action:'exhibit' });
+      visitFlush();
+    },
     THREE, renderer, contactShade, stop, startSign, first, model:m,
     benchmark:window.frameElement?.dataset.zooBenchmark === '1',
     sunPosition:()=>sunNow({lat:32.7353,lon:-117.1490,tz:'America/Los_Angeles'}),
@@ -11807,6 +11912,7 @@ function enterZoo(stop = 0, startSign = null){
       restoreControls();
       modal.close(); modal.remove();
       zooVisit = null;
+      visitors?.reset();
       last = performance.now();
       closeBooth();
     }
@@ -11817,7 +11923,7 @@ function enterZoo(stop = 0, startSign = null){
   loading.onclick = () => state.leave();
   modal.oncancel = e => { e.preventDefault(); if (!$('phonePanel').hidden) closePhone(); else if (!$('boothPanel').hidden) state.resume(); else state.leave(); };
   hud.earthskip = state;
-  hud.src = './wild-walk/index.html?game=26';
+  hud.src = './wild-walk/index.html?game=27';
   modal.append(hud, loading);
   document.body.appendChild(modal);
   cv.style.zIndex = '2147483646';
@@ -11854,6 +11960,13 @@ function boothRender(){ const o = ocean, box = $('boothList'); box.innerHTML = '
   if (BOOTH.city){ const c = BOOTH.city, list = all.filter(b => boothCity(b) === c); head(`${BOOTH_CITIES[c][0]} ${BOOTH_CITIES[c][1]}`);
     for (const b of list.slice(0, 12)) one(b, true); if (list.length > 12) head(`${list.length - 12} more: search for them`);
     mk('← All places', () => { BOOTH.city = null; boothRender(); resetPick(); }, 'secondary'); return; }
+  if (!zooVisit){
+    const feature = mk('San Diego Zoo<small>Walk through the gates to Flamingo Lagoon →</small>', () => {
+      visitors?.count('feature','zoo');
+      enterZoo();
+    }, 'zoo-feature');
+    previewTrip(feature,{id:'zoo'});
+  }
   if (!zooVisit && typeof liveAgents !== 'undefined' && liveAgents.size){
     const active = [...liveAgents.values()].filter(a => a.persist || a.state === 'sleep' || !a.t || Date.now() - a.t <= 120000)
       .sort((a,b)=>Number(a.state==='sleep')-Number(b.state==='sleep'));
@@ -11870,7 +11983,7 @@ function boothRender(){ const o = ocean, box = $('boothList'); box.innerHTML = '
   const near = all.filter(b => boothCity(b) === here).sort((a, b) => d2(a) - d2(b)).slice(0, 3);
   if (near.length){ head('Near you'); for (const b of near) one(b); }
   head(near.length ? 'Other places' : 'Places'); const grid = document.createElement('div'); grid.className = 'bcities'; box.appendChild(grid);
-  zooGuide(grid);
+  if (zooVisit) zooGuide(grid);
   // Count live players per city from multiplayer presence so players can spot where other people are hanging out!
   const liveByCity = {};
   try {
@@ -20691,6 +20804,7 @@ function showPhone(scr = 'home', arg = null){
     const apps = zooVisit ? [
       ...APPS.filter(([id]) => ['go','view','center','map'].includes(id)),
       ['next','⏭️',zooVisit.nextLabel ? htmlText(zooVisit.nextLabel) : 'Next stop','#a4eacb'],
+      ['shareZoo','🔗','Share zoo','#a4eacb'],
       ['pace','👟','Speed '+zooVisit.speed+'×','#8ddfc6'],
       ['return','↩','Return','#f4a259'],
       ...APPS.filter(([id]) => ['health','wallet','friends','messages'].includes(id) && (account || !['friends','messages'].includes(id)))
@@ -20746,6 +20860,24 @@ $('phoneClose').onclick = () => closePhone();
 $('phoneScreen').addEventListener('click', async e => {
   const app = e.target.closest('[data-app]')?.dataset.app, act = e.target.closest('[data-act]')?.dataset.act, ph = e.target.closest('[data-photo]');
   if (app === 'center'){ closePhone(); centerView(); return; }
+  if (zooVisit && app === 'shareZoo'){
+    const button = e.target.closest('[data-app]');
+    const url = 'https://earthskip.com/zoo/';
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Explore the San Diego Zoo in EarthSkip', text: 'Can you find Flamingo Lagoon?', url });
+        visitors?.count('share','zoo');
+        return;
+      }
+    } catch (err) { if (err.name === 'AbortError') return; }
+    try {
+      await navigator.clipboard.writeText(url);
+      visitors?.count('copy','zoo');
+      button.lastChild.textContent = 'Link copied';
+      setTimeout(() => { if (button.isConnected) button.lastChild.textContent = 'Share zoo'; }, 2500);
+    } catch { window.prompt('Copy the zoo link', url); }
+    return;
+  }
   if (zooVisit && app === 'pace'){ zooVisit.action('pace'); showPhone(); return; }
   if (zooVisit && ['map','view','next','return'].includes(app)){
     closePhone();
@@ -21943,6 +22075,11 @@ function frame(now){
     else if (mode === 'ocean' && worldDone) updOcean(dt);   // (not while the world is still being built)
   }
   render3D(dt); if (snapWant){ const f = snapWant; snapWant = null; try { f(renderer.domElement.toDataURL('image/jpeg', .85)); } catch(e){} }   // the camera app
+  if (visitors && mode === 'ocean' && !paused && !zooVisit && !teleporting && loadGone && posReady && !document.hidden) {
+    const city = cityOf(ocean);
+    const held = upK() || downK() || left() || right() || stick.active || diveBtnHeld || ocean.tapGoal;
+    visitors.step(city === 'starbase' ? 'star' : city === 'mv' ? 'home' : 'world', dt, ocean.x / METERS, ocean.y / METERS, held);
+  }
   if (playing() && !paused && document.visibilityState === 'visible') adaptQuality(dt);
   ctx.setTransform(DPR,0,0,DPR,0,0); ctx.clearRect(0, 0, W, H);
   if(mode==='ocean' && !paused && placeNow?.home) drawHomeTarget(placeNow.home);

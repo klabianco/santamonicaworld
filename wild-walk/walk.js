@@ -130,6 +130,66 @@ bake(g);bake(head);if(tail)bake(tail);let phase=R()*6,baseY=g.position.y;moving.
  else g.scale.y=s*(1+.016*S(t*1.4+phase))
 });return g}
 let yaw=0,pitch=0,id=0,keys={},dx=0,dy=0,drag,joy,px,py
+// The parent owns consent, bot filtering and persistence. Only forward
+// milestones, never coordinates, key values, or individual pointer events.
+let visitSignals
+function attachZooVisit(host){
+ if(!host?.visitSignal)return
+ const sent=new Set(),listeners=new AbortController()
+ function emit(event){
+   if(event!=='active'){
+     if(sent.has(event))return
+     sent.add(event)
+   }
+   try{host.visitSignal(event)}catch{} // telemetry must never stall the renderer
+ }
+ let foreground=0,active=0,lastFrame=null,activeFrom=0,activeUntil=-Infinity,approach=0
+ const paused=()=>document.hidden||guide.open||host.menuOpen
+ function intent(e){
+   if(!e.isTrusted||paused())return
+   if(e.type==='keydown'&&(e.metaKey||e.ctrlKey||e.altKey||!/^(Key[WASDEFGJUMCV]|Arrow(Up|Down|Left|Right)|Space|Home)$/.test(e.code)))return
+   if(e.type==='pointermove'&&!e.buttons)return
+   if(e.type==='pointerdown'&&e.button!==0)return
+   const now=performance.now()
+   if(now>activeUntil)activeFrom=now
+   activeUntil=now+15000
+   emit('input')
+ }
+ const options={capture:true,passive:true,signal:listeners.signal}
+ document.addEventListener('keydown',intent,options)
+ // The joystick, jump and run buttons live in the parent dialog.
+ for(const target of [document,window.frameElement.parentElement]){
+   target.addEventListener('pointerdown',intent,options)
+   target.addEventListener('pointermove',intent,options)
+ }
+ document.addEventListener('visibilitychange',()=>{lastFrame=null;activeUntil=-Infinity},options)
+ if(!document.hidden)emit('ready')
+ return {
+   dispose(){listeners.abort()},
+   frame(ms){
+     if(!document.hidden&&!sent.has('ready'))emit('ready')
+     const start=lastFrame
+     lastFrame=paused()?null:ms
+     if(start===null||lastFrame===null||ms<=start)return
+     foreground+=ms-start
+     if(foreground>=60000)emit('60s')
+     if(foreground>=300000)emit('5m')
+     // Ignore loading, idling and time spent in menus. A trusted control
+     // grants at most 15s, even when a slow renderer misses several frames.
+     active+=Math.max(0,Math.min(ms,activeUntil)-Math.max(start,activeFrom))
+     while(active>=5000){active-=5000;emit('active')}
+   },
+   arrive(){approach=0},
+   step(metres){
+     if(!sent.has('input')||document.hidden)return
+     approach+=metres
+     if(approach>=1.5)emit('move')
+   },
+   exhibit(){
+     if(approach>=1.5&&!paused())emit('exhibit')
+   }
+ }
+}
 document.querySelector('#close').onclick=()=>guide.close()
 onkeydown=e=>{
  if(e.repeat)return
@@ -549,6 +609,9 @@ function separateSpawn(){
  }
 }
 function aim(x,z,X,Z,pref){
+ // Map and phone jumps end the entrance lesson without faking a walk.
+ if(entryCue)endEntryCue()
+ visitSignals?.arrive()
  window.ZooHands?.reset();carryLook=0
  if(skyRide){skyRide=null;if(window.SKYFARI)SKYFARI.cabin.visible=false;if(gameHost)gameHost.model.visible=chase}
  signTurn=null
@@ -732,11 +795,60 @@ function zoneName(x,z){let best='Zoo trails',f=1;for(const [n,cx,cz,r] of ZOO_ZO
  for(const [n,ax,az] of AREA_ANCHORS){const d=Math.hypot(x-ax,z-az);if(d<near){near=d;area=n}}
  return area||best}
 const AREA_ANCHORS=[['Elephant Odyssey',-97.7,-64.1],['Asian Passage',-96.8,186.4],['Asian Passage',-89.8,213],['Elephant Odyssey',-166,204],['Africa Rocks',-107,65.2],['Northern Frontier',-365.5,329.7],['Lost Forest',-163,401],['Elephant Odyssey',-142.9,-88.5],['Elephant Odyssey',-201.2,172.2],['Elephant Odyssey',-215,142.1],['Elephant Odyssey',-211.4,-35.5],['Elephant Odyssey',-61.6,-188.3],['Elephant Odyssey',-98.1,-140.7],['Africa Rocks',22.6,-28],['Africa Rocks',53.7,-82.9],['Outback',178.5,-7.9],['Outback',185,5],['Outback',94.9,-32.8],['Urban Jungle',19.8,96.5],['Urban Jungle',-29.7,104.3],['Lost Forest',-64.4,353.6],['Lost Forest',-12.4,262.4],['Asian Passage',-136.3,279.8],['Northern Frontier',-373.4,309.7],['Lost Forest',-93.7,311.1],['Northern Frontier',-292,264.4]]
+let entryCue=null
+const entrySeen='smw.zoo.entry.v1'
+function startEntryCue(){
+ if(!gameHost||gameHost.benchmark)return
+ try{if(localStorage.getItem(entrySeen))return}catch{}
+ const [, [sx,sz], [gx,gz]]=data.stops[0]
+ const len=Math.hypot(gx-sx,gz-sz)
+ const card=document.getElementById('entryCue')
+ const controls=document.getElementById('entryControls')
+ controls.textContent=matchMedia('(pointer:coarse)').matches?'Tap the path to walk · Swipe to look':'Hold W to walk · Drag to look'
+ entryCue={card,controls,gx,gz,dx:(gx-sx)/len,dz:(gz-sz)/len,left:60,inside:false}
+ document.getElementById('entryClose').onclick=endEntryCue
+ document.getElementById('entryLagoon').onclick=e=>{
+   // The visitor walked through the gate and chose the first exhibit.
+   if(e.isTrusted)visitSignals?.exhibit()
+   jump(1)
+ }
+ updateEntryCue()
+}
+function rememberEntry(){try{localStorage.setItem(entrySeen,'1')}catch{}}
+function endEntryCue(){
+ entryCue.card.hidden=true
+ entryCue=null
+ rememberEntry()
+}
+function updateEntryCue(){
+ const e=entryCue
+ const {x,z}=cam.position
+ // Project onto the entrance axis. The scanners sit 8.24 m behind
+ // the facade. Walking around the plaza cannot finish the lesson.
+ const depth=(x-e.gx)*e.dx+(z-e.gz)*e.dz
+ const side=Math.abs((x-e.gx)*e.dz-(z-e.gz)*e.dx)
+ if(!e.inside&&depth>=9&&side<6){
+   e.inside=true;e.left=12
+   rememberEntry()
+   document.getElementById('entryTitle').textContent='You’re inside!'
+   document.getElementById('entryDistance').hidden=e.controls.hidden=true
+   document.getElementById('entryLagoon').hidden=false
+ }else if(!e.inside){
+   const distance=document.getElementById('entryDistance')
+   const text=Math.ceil(Math.hypot(9-depth,Math.max(0,side-5)))+' m'
+   if(distance.textContent!==text)distance.textContent=text
+ }
+ e.card.hidden=!!(!rideBtn.hidden||document.querySelector('#handActions button:not([hidden])'))
+ e.card.classList.toggle('aboveSign',!!focusSign)
+}
 function updateUI(){
  lookForSign()
  let p=cam.position,near=Infinity,k=0
  data.stops.forEach(([name,[x,z]],i)=>{let d=Math.hypot(x-p.x,z-p.z);if(d<near){near=d;k=i}})
  if(near<6 && !skyRide)id=k
+ // Count reaching a habitat on foot, excluding the gate, bridges, trails,
+ // statue, transit stops, general areas and falls. Quick travel resets approach.
+ if(visitSignals&&!skyRide&&((near<6&&![0,2,10,15,16,17,18,24,25].includes(k))||Spineless.at(p.x,p.z)))visitSignals.exhibit()
  if(typeof showNext==='function')showNext()
  let elevM=Math.round(roadHeight),elevFt=Math.round(roadHeight*3.28084)
  const rise=current?.bridge?current.y1-current.y0:current?H(current.x+current.a,current.z+current.b)-H(current.x,current.z):0
@@ -761,6 +873,7 @@ function updateUI(){
   rideBtn.hidden=!st
   if(st)rideBtn.textContent=st.label
  }
+ if(entryCue)updateEntryCue()
  if(!gameHost)paint(mini,true)}
 mapBtn.onclick=mini.onclick=()=>{
  keys={};reset()
@@ -859,6 +972,7 @@ if(gameHost){
  view.title='Switch first and third person (V)'
  view.setAttribute('aria-pressed',String(chase))
  gameHost.dispose=()=>{
+   visitSignals?.dispose()
    disposed=true
    window.ZooHands?.reset();gameHost.zooPose=gameHost.poseTag=gameHost.peerPose=gameHost.releasePeers=null
    // The host removes the shared character before releasing zoo resources.
@@ -912,6 +1026,7 @@ function renderVisit(p,travel,dt){
 }
 function frame(ms){
  if(disposed)return
+ visitSignals?.frame(ms)
  updateZooLight(ms)
  if(pendingTiles.size){
    const end=performance.now()+2.8
@@ -922,6 +1037,10 @@ function frame(ms){
  }
  const startDistance=walked
  let dt=Math.min(.12,(ms-last)/1000||0);last=ms
+ if(entryCue){
+   if(guide.open||gameHost.menuOpen)entryCue.card.hidden=true
+   else if(!entryCue.card.hidden&&(entryCue.left-=dt)<=0)endEntryCue()
+ }
  if(!guide.open&&!gameHost?.menuOpen){
  if(skyRide&&window.SKYFARI){
   const k=c=>keys[c]||0
@@ -1021,6 +1140,7 @@ function frame(ms){
    for(let i=0;i<steps;i++){
      const d=EarthMotion.step(walker,dt/steps,walkingSurface,travel/steps,.5)
      walked+=d
+     visitSignals?.step(d)
      if(!d)break
    }
    current=walker.surface;roadHeight=walker.gh
@@ -1106,9 +1226,12 @@ async function init(){
  if(gameHost?.startSign==='8'){
    aim(...data.paths[21][3].at(-2),SydneyCourt.panel.x,SydneyCourt.panel.z)
    pitch=.064
- }else jump(startStop)
+ }else{
+   jump(startStop)
+   if(startStop===0)startEntryCue()
+ }
  loading.hidden=true;requestAnimationFrame(frame)
- if(gameHost){gameHost.jump=jump;gameHost.ready()}}
+ if(gameHost){gameHost.jump=jump;gameHost.ready();visitSignals=attachZooVisit(gameHost)}}
 init().catch(e=>{loading.textContent='Unable to load the terrain. Refresh to retry.';console.error(e)})
 function makeRenderer(){
 let canvas=document.createElement('canvas')

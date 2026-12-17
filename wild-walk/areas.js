@@ -1325,3 +1325,21 @@ AREA_HOOKS.push([20,-30,()=>{catYard(densePoly(GELADA_IBEX_YARD))
 // head). Guesses: the aviary height and the number of birds.
 const CAL_CONDOR=[[-64.8,-175.2],[-62.3,-178.9],[-60.4,-181.8],[-58.8,-184.1],[-55.5,-186.3],[-48,-187.4],[-43.5,-185.3],[-40.8,-189.1],[-40.2,-197.1],[-47.5,-199.3],[-65.4,-203.8],[-72.8,-203],[-79.4,-202],[-89.3,-188.4],[-78.6,-181.3],[-74.5,-182.1],[-64.8,-175.2]]
 AREA_HOOKS.push([-62,-190,()=>eagleTrail([[CAL_CONDOR,'cal']],[-60,-172])])
+// Coral trees in winter bloom by the entrance (San Diego Zoo "Botanical Tours: Coral Trees" brochure, July 2021: the tour
+// "begins near the entrance to the Zoofari Party Area and continues across the Front Plaza"; Erythrina x sykesii "is common
+// throughout the Zoo grounds, blooming profusely throughout the winter and spring"; Erythrina "means red, referring to red
+// flowers common to this genus"). From December to May a few broadleaf trees near the Front Plaza carry upright scarlet
+// flower spikes scattered over the top and sides of the crown. Estimates: which trees are coral trees (the plaza's are not
+// mapped, so a few are picked), the number and size of spikes, the end of the season (end of May).
+const CORAL_SPOTS=[]
+function coralBloom(){const mo=new Date().getMonth();if(!(mo===11||mo<5))return
+ const out=[];for(const [x,z,h,tx=x,tz=z] of data.trees){if(Math.hypot(x-150,z-262)>40||h<6||h>13||clearOfTrees(x,z))continue
+   if((Math.abs(tx*71+tz*17)%19===1&&h>8)||((tx-104)**2+(tz-268)**2<540&&h>10&&tx%3===0))continue
+   const n=nearest(x,z);if(!n||n.d<2||n.d>12)continue
+   if(Math.abs(Math.sin(x*12.9898+z*78.233)*43758.5453)%1<.45)continue;out.push([x,z,h])}
+ for(const [x,z,h] of out.slice(0,6)){const y=H(x,z);CORAL_SPOTS.push([x,y,z,h])
+   for(const [px,py,pz,pw,ph] of patches){if(Math.hypot(px-x,pz-z)>h*.25||py<y+h*.5)continue
+     for(let k=0;k<70;k++){const ry=(Math.random()<.5?0:Math.PI/2)+px*2.17+pz*.9,u=(Math.random()*2-1)*.4*pw,v=(Math.random()*1.1-.2)*.42*ph
+       if((u/(.4*pw))**2+(v/(.42*ph))**2>1)continue;const sd=Math.random()<.5?-.1:.1,nx=Math.sin(ry)*sd,nz=Math.cos(ry)*sd
+       add(scene,cone,k%3?'#d4301f':'#e8442a',px+u*Math.cos(ry)+nx,py+v+.15,pz-u*Math.sin(ry)+nz,.08,.32,.08)}}}}
+AREA_HOOKS.push([150,262,coralBloom])

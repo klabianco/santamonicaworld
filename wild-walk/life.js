@@ -1634,11 +1634,26 @@ function baboonActor(x,y,z,a,kind){
  const g=group(scene,x,y,z,a),gel=kind==='gelada',male=kind==='male',c=gel?'#7a5a3c':male?'#b8b4aa':'#8f7f64',face=gel?'#3a2a22':'#d99a8a'
  const body=g.userData.body=limb(g,0,.4,-.2,b=>{B(b,c,0,0,.2,.2,.25,.34,round);B(b,c,0,.15,.5,male||gel?.26:.18,male||gel?.24:.17,.2,round);if(gel)B(b,'#c23b2e',0,.08,.6,.09,.1,.03,round)})
  g.userData.head=limb(body,0,.26,.62,h=>{B(h,face,0,0,0,.1,.1,.12,round);B(h,face,0,-.06,.12,.07,.06,.08,round)})
+ if(gel){const lip=g.userData.lip=limb(g.userData.head,0,-.04,.19,p=>{B(p,'#d98c8c',0,-.015,.006,.052,.03,.014,round);B(p,'#eeeadc',0,-.048,.008,.044,.011,.009,round);for(const e of [-1,1])L(p,'#f2efe6',[e*.032,-.05,.01],[e*.03,-.085,.012],.008,cone)});lip.visible=false}
  const front=[-1,1].map(k=>limb(body,k*.1,0,.4,p=>L(p,c,[0,0,0],[0,-.4,.04],.045)))
  const back=[-1,1].map(k=>limb(g,k*.1,.4,-.2,p=>L(p,c,[0,0,0],[0,-.4,.04],.045)))
  g.userData.legs=[front[0],front[1],back[0],back[1]]
  g.userData.tail=limb(g,0,.44,-.32,p=>L(p,c,[0,0,0],[0,-.19,-.43],.03))
  return g
+}
+// The gelada lip roll (SDZWA fact sheet "Gelada", Behavior, updated 2026-01-14: "Lip roll (Fedigan 1972): Intense threat
+// display, used by both sexes. Draw the top lip up over the nose to expose the gum and upper teeth"; "threat displays are
+// common", "aggression is typically minimal"). Now and then a sitting gelada turns its face to a troop-mate within a few
+// metres, tips its head up and flips the upper lip back, flashing pink gums and pale upper teeth and canines, for a second
+// or so. Estimates: how often (every 1-3 minutes per animal, when another is close), how long, the size of the flash.
+function geladaLip(g,t,dt,mode,troop,st){
+ const u=g.userData;if(u.lipNext===undefined)u.lipNext=30+Math.random()*120
+ if(u.lipT>0){u.lipT-=dt;const k=Math.max(0,Math.min(1,(1.7-u.lipT)/.15,u.lipT/.2));if(u.lipTo)g.rotation.y+=wrapA(u.lipTo-g.rotation.y)*Math.min(1,dt*6)
+   u.lip.visible=k>.02;u.lip.scale.set(1,Math.max(.05,k),1);u.head.rotation.x=-.3*k;u.head.rotation.y*=.8;if(u.lipT<=0){u.lip.visible=false;u.lipT=0}return}
+ u.lipNext-=dt;if(mode==='walk'||u.lipNext>0)return
+ const p=g.position,o=troop.find(q=>q!==st&&q.g&&q.g.userData.lip&&Math.hypot(q.g.position.x-p.x,q.g.position.z-p.z)<6)
+ if(!o){u.lipNext=10;return}
+ u.lipTo=Math.atan2(o.g.position.x-p.x,o.g.position.z-p.z);u.lipT=1.7;u.lipNext=60+Math.random()*120
 }
 function baboonTroop(poly,free,seats,kinds,grd){
  const taken=new Set(),troop=[]
@@ -1650,7 +1665,7 @@ function baboonTroop(poly,free,seats,kinds,grd){
    actor(()=>baboonActor(x,y,z,Math.random()*6.3,kind),g=>{
      const u=g.userData;st.g=g;let mate=null
      const roam=roamer(g,poly,{speed:kind==='gelada'?.7:.9,leg:.4,swing:.5,bob:.03,graze:.5,pause:[4,12],space:1.2,turn:2,spot,
-       extra:(g,t,dt,mode,a)=>{u.tail.rotation.x=mode==='walk'?-.1:.3;sitPose(g,mode!=='walk',dt,mode==='graze',t);if(mode==='look')u.head.rotation.y=.7*Math.sin(t*.5+a.seed)}})
+       extra:(g,t,dt,mode,a)=>{u.tail.rotation.x=mode==='walk'?-.1:.3;sitPose(g,mode!=='walk',dt,mode==='graze',t);if(mode==='look')u.head.rotation.y=.7*Math.sin(t*.5+a.seed);if(u.lip)geladaLip(g,t,dt,mode,troop,st)}})
      let at=seat,mode=seat?'seat':'ground',left=(seat?40:30)+Math.random()*60,from=null,to=null,uu=0,dur=.7,base=null
      const groomStart=p=>{const P=troop.find(q=>q!==st&&q.mode==='ground'&&q.g&&Math.hypot(q.g.position.x-p.x,q.g.position.z-p.z)<10);if(!P)return false
        const ry=P.g.rotation.y,bx=P.g.position.x-Math.sin(ry)*.6,bz=P.g.position.z-Math.cos(ry)*.6;if(!free(bx,bz))return false

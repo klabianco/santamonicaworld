@@ -2923,7 +2923,20 @@ function kangarooLife(g,t,dt,mode,a){
    body.rotation.z=sd*1.25*k;body.position.y=.5-.3*k;body.position.x=-sd*.12*k;body.rotation.x=a.kp*(1-k)+.25*k
    for(const l of u.hind){l.rotation.z=sd*1.1*k;l.position.y=.5-.32*k}tail.rotation.z=sd*.5*k;head.rotation.z=-sd*1.05*k;head.rotation.x=.1*k+head.rotation.x*(1-k)}
  else if(body.rotation.z){body.rotation.z=0;body.position.set(0,.5,0);for(const l of u.hind){l.rotation.z=0;l.position.y=.5}tail.rotation.z=0;head.rotation.z=0}
+ kangarooGroom(u,t,dt,mode,a)
 }
+// Grooming (SDZWA Library fact sheet "Western Gray Kangaroo", Behavior & Ecology, last updated 2026-01-14: "Head, ears,
+// and back frequently nibbled or raked with paws"). Standing about, a kangaroo every 25-60 s grooms for 4-8 s: it rakes
+// its head and ear with one forepaw, head tipped into the scratch, or turns its head right round to nibble along its back.
+// Estimates: how often and how long, the poses, which it does more (raking 60%).
+function kangarooGroom(u,t,dt,mode,a){const head=u.head,body=u.body
+ if(mode==='look'&&a.lw<.1){a.gn=(a.gn??15+Math.random()*30)-dt;if(a.gn<=0&&!a.gr){a.gr=4+Math.random()*4;a.gw=Math.random()<.6?'rake':'nib';a.gs=Math.random()<.5?1:-1;a.hy0=head.rotation.y}}
+ else if(a.gr)a.gr=Math.min(a.gr,.4)
+ if(!a.gr){for(const k of [-1,1])u['arm'+k].rotation.z*=.85;body.rotation.y*=.85;u.grm=0;return}
+ a.gr=Math.max(0,a.gr-dt);a.gt=(a.gt||0)+dt;const e=Math.min(1,a.gr/.5,a.gt/.5);u.grm=a.gw
+ if(!a.gr){a.gt=0;a.gn=25+Math.random()*35}
+ if(a.gw==='rake'){const arm=u['arm'+a.gs],w=Math.sin(t*14);arm.rotation.x=arm.rotation.x*(1-e)+(-2.5+.25*w)*e;arm.rotation.z=-a.gs*.5*e;head.rotation.z=a.gs*.35*e;head.rotation.x=head.rotation.x*(1-e)+.25*e}
+ else{const n=Math.sin(t*9);head.rotation.y=(a.hy0||0)*(1-e)+a.gs*2.1*e;head.rotation.x=head.rotation.x*(1-e)+(.5+.08*n)*e;body.rotation.y=a.gs*.3*e}}
 AREA_HOOKS.push([35,48,()=>{const r=data.rails.find(q=>Math.abs(q[1][0][0]+15.08)<.2&&Math.abs(q[1][0][1]-66.11)<.2);if(!r)return
  const poly=[...r[1],r[1][0]]
  for(const [x,z,a,s] of [[55,40,2.2,1.1],[50,44,1.4,.95],[40,48,-.6,1],[30,55,.5,.9],[62,38,3,.8]])if(insideBy(x,z,poly,1))

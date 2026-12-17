@@ -698,12 +698,28 @@ function groundHornbill(x,y,z,a){
  B(g,'#c42a22',0,.86,.36,.05,.06,.05,round);L(g,'#2b2826',[0,.95,.36],[0,.86,.56],.03,cone)
  for(const s of [-1,1])L(g,k,[s*.07,.45,0],[s*.07,0,.02],.025)
 }
+// Aloes in winter bloom (San Diego Zoo "Botanical Tours: Aloes" brochure, July 2021: the aloe tour "begins at the top
+// of Africa Rocks ... ending before the Cape Fynbos penguin habitat"; species there bloom "during our winter season",
+// "orange-red flowers, starting in January", "orange-red to yellow or bright red flowers", flower shapes "conical to
+// cylindrical"; the SDZWA story "Hallowed Aloes", date not seen, has aloes taking "center stage from December through early March"). From December to
+// early March, most kopje aloes send up a tall stalk, some branching, each tipped with a conical head of tubular flowers:
+// red buds at the top opening to yellow-orange below. Estimates: which aloe species these are, the stalk heights
+// (0.8-1.3 m) and branching, the share in flower; the month comes from the visitor's own clock.
+const ALOE_SPOTS=[]
+function aloeBloom(x,y,z){ALOE_SPOTS.push([x,y,z]);const mo=new Date().getMonth();if(!(mo===11||mo<2||mo===2&&new Date().getDate()<15))return
+ const h=Math.abs(Math.sin(x*12.9898+z*78.233)*43758.5453)%1;if(h<.25)return
+ const top=y+.8+h*.5,n=h>.7?3:h>.45?2:1
+ L(scene,'#7d8a62',[x,y+.2,z],[x,top-.25,z],.022)
+ for(let k=0;k<n;k++){const a=h*40+k*2.1,o=n>1?.16:0,bx=x+Math.cos(a)*o,bz=z+Math.sin(a)*o,by=top-.25+(n>1?.1:0)-k*.04
+   if(n>1)L(scene,'#7d8a62',[x,top-.3,z],[bx,by,bz],.016)
+   L(scene,'#e8a33a',[bx,by,bz],[bx,by+.16,bz],.038);L(scene,'#d8432a',[bx,by+.14,bz],[bx,by+.3,bz],.032,cone)}
+}
 function africaKopje(){
  const rock=['#b8ab98','#a89b88','#c8bca8'],free=(x,z,d)=>nearest(x,z).d>d
  const tops=[]
  for(let i=0,n=0;i<200&&n<7;i++){const x=74+R()*32,z=-196+R()*18,s=1.6+R()*1.6;if(!free(x,z,s+3.8))continue;n++;const y=H(x,z)
    B(scene,rock[n%3],x,y+s*.35,z,s,s*.7,s*.85,round);B(scene,rock[(n+1)%3],x+s*.2,y+s*.85,z+s*.1,s*.65,s*.5,s*.6,round);tops.push([x+s*.2,y+s*1.33,z+s*.1])
-   for(let k=0;k<2;k++){const a=R()*6.3,X=x+Math.cos(a)*(s+.4),Z=z+Math.sin(a)*(s+.4),Y=H(X,Z);for(let m=0;m<7;m++){const b=m*.9;L(scene,'#6f8a5a',[X,Y,Z],[X+Math.cos(b)*.45,Y+.45,Z+Math.sin(b)*.45],.05,cone)}}}
+   for(let k=0;k<2;k++){const a=R()*6.3,X=x+Math.cos(a)*(s+.4),Z=z+Math.sin(a)*(s+.4),Y=H(X,Z);for(let m=0;m<7;m++){const b=m*.9;L(scene,'#6f8a5a',[X,Y,Z],[X+Math.cos(b)*.45,Y+.45,Z+Math.sin(b)*.45],.05,cone)}aloeBloom(X,Y,Z)}}
  const hy=tops.filter((q,k)=>k%2).map(([x,y,z])=>[x,y-.05,z]);klipspringers(tops.filter((q,k)=>!(k%2)).map(([x,y,z])=>[x,y-.05,z]))
  hyraxes(hy,(x,z)=>free(x,z,4.5))
  groundHornbills((x,z)=>free(x,z,4.5))

@@ -23,4 +23,16 @@ Behaviour notes for the ground hornbills in `wild-walk/life.js` (`groundHornbill
   - The hornbills add 3 small meshes each. Draw calls in that view were about 195, and frame rate held at 60.
   - The route check passed 9 times; one other run hit a local file-loading failure.
 - Estimates: how often they bask (every 6-14 minutes per bird), the wing angle and shape, how often a mate preens (about 3 in 5 when one is basking) and for how long. No check for sun or cloud.
-- Open (G2): tossing a caught item in the air before swallowing.
+- Open (G2): tossing a caught item in the air before swallowing. Done in the next entry.
+
+### 2026-12-16: hornbills toss their food before swallowing
+- Before: a probing hornbill only bobbed its bill in the soil.
+- Change: about one probing stop in three, the bird comes up with a small brown grub in its bill tip. It flicks its head up and throws the grub about 20 cm into the air, catches it and gulps twice before going back to probing (G2).
+- Check:
+  - Tracked in a test run: the grub stays at the bill tip until release, rises 19 cm and is caught after about 0.45 s.
+  - The three birds tossed 4 times in 2 minutes.
+  - Side-on close-ups show the grub in the bill, in the air and gone.
+  - From the path, about 13 m away, the head flick reads but the 4 cm grub is only a speck.
+  - The grub mesh is made the first time a bird tosses and only drawn while in the bill or the air.
+- Estimates: how often, the grub's look and size, throw height and timing.
+- Seen in the close-ups: the white primaries tucked on the folded wing's inner face show a little at the back of the body.

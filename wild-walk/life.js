@@ -1881,6 +1881,24 @@ function hornbillBask(g,dt,t,b){
  u.head.rotation.z=b.loll*.75*w;if(on)u.head.rotation.x+=(.35-u.head.rotation.x)*e
  u.pouch.scale.setScalar(1)
 }
+// Ground hornbills toss their food (SDZWA fact sheet "Southern Ground Hornbill", Diet, updated 2026-01-14: an item is
+// "grasped with the tip of the bill; it is then tossed into the air before it is caught and swallowed" (Sclater 1902);
+// "birds often toss the item into the air before catching it and swallowing"). About one probing stop in three, the bird
+// comes up with a grub in its bill tip, flicks its head up to throw it a hand's height into the air, catches it and
+// gulps. Estimates: how often, the item's look and size, the throw height (~20 cm) and the timing.
+let hbItemGeo=null,hbItemMat=null,hbTip=null
+function hornbillToss(g,dt,me){
+ const u=g.userData,k=me.toss+=dt,e=Math.min(1,dt*8)
+ if(!hbTip){hbItemGeo=new T.SphereGeometry(.02,6,4);hbItemMat=new T.MeshLambertMaterial({color:'#6b4a2a'});hbTip=new T.Vector3()}
+ if(!me.item){me.item=new T.Mesh(hbItemGeo,hbItemMat);me.item.scale.set(1,.7,1.8);g.add(me.item)}
+ const it=me.item;u.body.rotation.x+=(.1-u.body.rotation.x)*e;u.head.rotation.y*=.8
+ const hx=k<.32?1.2-1.5*Math.sin(k/.32*Math.PI/2):k<.8?-.3:k<1.35?-.3+.18*Math.abs(Math.sin((k-.8)/.55*Math.PI*2)):k<1.8?-.3+1.5*(k-1.35)/.45:1.2
+ u.head.rotation.x=hx;u.head.updateWorldMatrix(true,false);u.head.localToWorld(hbTip.set(0,.16,.38))
+ if(k<.32){it.visible=true;it.position.copy(g.worldToLocal(hbTip.clone()))}
+ else if(k<.32+me.fly){if(!me.p0){me.p0=it.position.clone()}const f=k-.32;it.position.set(me.p0.x,me.p0.y+2*f-4.9*f*f,me.p0.z);it.rotation.x+=dt*14}
+ else it.visible=false
+ if(k>=1.8){me.toss=0;me.p0=null;it.visible=false}
+}
 function groundHornbills(free){
  const poly=[[80,-165],[110,-165],[110,-140],[80,-140],[80,-165]]
  const spot=()=>{for(let i=0;i<40;i++){const x=80+Math.random()*30,z=-165+Math.random()*25;if(free(x,z))return [x,z]}return null}
@@ -1893,12 +1911,15 @@ function groundHornbills(free){
      const mate=()=>{if(me.bask>0||me.preen>0||Math.random()>.6)return null;const o=flock.find(q=>q!==me&&q.bask>25&&!flock.some(r=>r.to===q));if(!o)return null
        const p=o.g.position,an=o.g.rotation.y+(Math.random()<.5?1:-1)*.9,X=p.x+Math.sin(an)*.75,Z=p.z+Math.cos(an)*.75;if(!inside(X,Z,poly))return null;me.to=o;return [X,Z]}
      return roamer(g,poly,{speed:.5,leg:.45,swing:.45,bob:.02,turn:1.5,graze:.6,pause:[4,12],space:.8,spot:()=>mate()||safe(),rise:()=>Math.max(me.bask,me.preen),extra:(g,t,dt,mode,a)=>{
-       if(mode!=='walk'){me.nextBask-=dt;if(me.nextBask<=0&&!me.to&&boom<=0){me.bask=40+Math.random()*60;me.loll=Math.random()<.5?1:-1;me.nextBask=360+Math.random()*480}}
+       if(mode!=='walk'){me.nextBask-=dt;if(me.nextBask<=0&&!me.to&&boom<=0){me.bask=40+Math.random()*60;me.toss=0;me.tossIn=-1;me.p0=null;if(me.item)me.item.visible=false;me.loll=Math.random()<.5?1:-1;me.nextBask=360+Math.random()*480}}
        if(me.to&&mode!=='walk'){const o=me.to;if(me.preen<=0){if(o.bask>8&&Math.hypot(o.g.position.x-g.position.x,o.g.position.z-g.position.z)<1.2)me.preen=Math.min(o.bask-3,15+Math.random()*20);else me.to=null}}
        if(me.bask>0||me.w>.01){me.bask-=dt;hornbillBask(g,dt,t,me);if(me.bask>0)return}
        if(me.preen>0){const o=me.to,p=g.position;me.preen-=dt;if(me.preen<=0||!(o.bask>0)){me.preen=0;me.to=null}
          else{g.rotation.y+=wrapA(Math.atan2(o.g.position.x-p.x,o.g.position.z-p.z)-g.rotation.y)*Math.min(1,dt*3);u.body.rotation.x+=(.55-u.body.rotation.x)*Math.min(1,dt*3);u.head.rotation.x=1.25+.18*Math.max(0,Math.sin(t*9));u.head.rotation.y=.25*Math.sin(t*.9);return}}
        u.head.rotation.y*=.9
+       if(mode!==me.lm){me.lm=mode;me.tossIn=mode==='graze'&&Math.random()<.35?1.5+Math.random()*3:-1;me.fly=4/9.8}
+       if(me.tossIn>0){me.tossIn-=dt;if(me.tossIn<=0&&boom<=0)me.toss=1e-3}
+       if(me.toss>0){hornbillToss(g,dt,me);return}
        next-=dt;if(mode!=='walk'&&next<=0){boom=4;next=90+Math.random()*180}
        if(boom>0){boom-=dt;u.head.rotation.x=-.3;const s=1+1.4*Math.max(0,Math.sin((4-boom)*Math.PI*.75));u.pouch.scale.set(s,s,s);return}
        u.pouch.scale.setScalar(1)

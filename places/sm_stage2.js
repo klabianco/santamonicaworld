@@ -5405,3 +5405,53 @@ export function buildCircleBar(g, P3){ const grp = new THREE.Group(), sg = new T
   { const t = tm(.8, .8, (x, w, h, k) => { x.fillStyle = '#f7f6f2'; x.fillRect(0, 0, w, h); x.fillStyle = '#d1202f'; x.beginPath(); x.moveTo(.28*k, .12*k); x.lineTo(.52*k, .12*k); x.lineTo(.4*k, .42*k); x.fill(); x.font = `bold ${Math.round(.13*k)}px Arial, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('2nd STREET', w/2, .6*k); }), e = mat(0xdedbd4);
     bx(fG, fG.L - 1.4, 3.1, .1, .8, .9, .8, [t, t, e, e, e, e], sg); bx(fG, fG.L - 1.4, 3.85, .05, .05, .55, .7, 0x222222, sg); }
   g.add(grp); mergeStatic(grp); g.add(sg); }
+
+/* The Edwin Building, 310-316 Wilshire (see the note by WIL34 in index.html). Wilshire face at t -817.6, looking toward smaller t; from the
+   street the alley end (s 711.2) is on the left and the entrance end (s 695.8) on the right. */
+export function buildEdwin(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .85, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const S0 = 695.8, S1 = 711.2, T = -817.6, T1 = -785.4, G = landH(703.5, T - 2) - .05, EV = 8.8, W = S1 - S0, WH = 0xf1ede4, TR = 0xb4b1ab;
+  const bx = (s0, s1, t0, t1, y0, y1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const sAt = u => S1 - u;   // (u = meters from the left end, as seen from Wilshire)
+  // the body and the low hip roof over wide eaves
+  bx(S0, S1, T, T1, -.3, EV, WH); bx(S0 - .7, S1 + .7, T - .8, T1 + .4, EV - .12, EV + .08, 0xe9e5dc);
+  { const ge = new THREE.ConeGeometry((T1 - T + 1.2)/Math.SQRT2, 1.3, 4, 1); ge.rotateY(Math.PI/4); const r = new THREE.Mesh(ge, mat(0x6e5d4d, .95)); r.scale.set((W + 1.4)/(T1 - T + 1.2), 1, 1); r.position.set(...P3((S0 + S1)/2, (T + T1)/2, G + EV + .08 + .65)); grp.add(r); }
+  for (let u = .3; u < W; u += .55) bx(sAt(u) - .07, sAt(u) + .07, T - .7, T, EV - .4, EV - .12, 0xe4e0d6);   // (the brackets under the eave)
+  // the front: drawn straight from the photo (49 px a meter)
+  const ornament = (x, cx, cy, w, h) => { x.fillStyle = '#e9e5dc'; x.fillRect(cx - w/2, cy - h/2, w, h); x.strokeStyle = '#a9a59c'; x.lineWidth = Math.max(2, w*.05); x.strokeRect(cx - w/2 + 3, cy - h/2 + 3, w - 6, h - 6);
+    x.beginPath(); x.ellipse(cx, cy - h*.08, w*.22, h*.16, 0, 0, TAU); x.stroke(); x.beginPath(); x.ellipse(cx, cy - h*.08, w*.12, h*.09, 0, 0, TAU); x.stroke();
+    for (const sd of [-1, 1]){ for (const f of [.28, -.3]){ x.beginPath(); x.arc(cx + sd*w*.26, cy + h*f, w*.12, 0, TAU*.8); x.stroke(); } x.beginPath(); x.moveTo(cx + sd*w*.1, cy + h*.42); x.quadraticCurveTo(cx + sd*w*.4, cy + h*.1, cx + sd*w*.12, cy - h*.42); x.stroke(); }
+    x.fillStyle = '#c9c5bc'; x.beginPath(); x.arc(cx, cy + h*.36, w*.07, 0, TAU); x.fill(); x.beginPath(); x.arc(cx, cy - h*.4, w*.07, 0, TAU); x.fill(); };
+  const casement = (x, X0, X1, y0, y1, k) => { x.fillStyle = '#16181b'; x.fillRect(X0, y0, X1 - X0, y1 - y0); x.fillStyle = '#5d6670'; const cw = (X1 - X0 - 3*.06*k)/2, rh = (y1 - y0 - 4*.06*k)/3;
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) x.fillRect(X0 + .06*k + i*(cw + .06*k), y0 + .06*k + j*(rh + .06*k), cw, rh); x.fillStyle = 'rgba(255,236,200,.25)'; x.fillRect(X0 + .06*k, y0 + .06*k, X1 - X0 - .12*k, rh); };
+  const tex = canvasTex(1024, Math.round(1024*EV/W), (x, w, h) => { const k = w/W, Y = m => h - m*k, X = u => u*k;
+    x.fillStyle = '#f1ede4'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#e3dfd5'; x.fillRect(0, Y(EV), w, .7*k); x.fillStyle = '#d6d2c9'; for (let u = .2; u < W; u += .3) x.fillRect(X(u), Y(EV - .1), .12*k, .2*k);
+    // upstairs: five relief panels and four pairs of black casements
+    for (const u of [.5, 4.45, 8.33, 12.2, 14.95]) ornament(x, X(u), Y(6.9), .9*k, 1.9*k);
+    for (const [a, b] of [[1.08, 2.25], [2.55, 3.75], [5.0, 6.25], [6.55, 7.75], [8.95, 10.3], [10.5, 11.65], [12.75, 13.35], [13.75, 14.35]]) casement(x, X(a), X(b), Y(7.85), Y(5.9), k);
+    x.fillStyle = '#b4b1ab'; x.fillRect(0, Y(5.85), w, .3*k);
+    ornament(x, X(.55), Y(5.0), .75*k, .7*k);
+    // the shop: the left pier, a cream transom band, black-framed glass, two little piers with lamps, the patio rail with green waves
+    x.fillStyle = '#ebe6da'; x.fillRect(X(1.2), Y(4.3), X(11.75) - X(1.2), .9*k); x.fillStyle = '#d8d0bf'; for (const u of [1.3, 4.95, 8.6]) x.fillRect(X(u), Y(4.2), 3.5*k, .7*k);
+    x.fillStyle = '#1a1c1f'; x.fillRect(X(1.2), Y(3.4), X(11.75) - X(1.2), 3.4*k); x.fillStyle = '#4a525a'; for (let u = 1.35; u < 11.6; u += 1.2) x.fillRect(X(u), Y(3.3), 1.05*k, 2.0*k);
+    x.fillStyle = '#efe9dc'; x.globalAlpha = .55; x.fillRect(X(1.4), Y(3.2), 1.6*k, 1.8*k); x.fillRect(X(3.7), Y(3.2), 1.0*k, 1.8*k); x.globalAlpha = 1;
+    x.fillStyle = '#141414'; x.font = `bold ${Math.round(1.6*k)}px Georgia, serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('N', X(2.6), Y(2.3)); x.fillText('V', X(4.4), Y(2.3));
+    x.fillStyle = '#f1ede4'; for (const u of [4.35, 8.0]){ x.fillRect(X(u), Y(3.4), .5*k, 3.4*k); x.fillStyle = '#2a2a2a'; x.fillRect(X(u + .12), Y(2.9), .26*k, .4*k); x.fillStyle = '#f1ede4'; }
+    x.fillStyle = 'rgba(150,170,150,.55)'; x.fillRect(X(1.2), Y(1.2), X(11.6) - X(1.2), 1.0*k); x.strokeStyle = '#6f8a70'; x.lineWidth = 3; for (let u = 1.3; u < 11.4; u += 1.0){ x.beginPath(); x.moveTo(X(u), Y(.7)); x.bezierCurveTo(X(u + .3), Y(1.1), X(u + .6), Y(.3), X(u + .95), Y(.7)); x.stroke(); }
+    x.fillStyle = '#2a2a2a'; for (let u = 1.2; u < 11.7; u += 2.1) x.fillRect(X(u), Y(1.2), .06*k, 1.0*k);
+    // the scalloped gray awning
+    x.fillStyle = '#a9a7a2'; x.fillRect(X(1.0), Y(4.7), X(11.75) - X(1.0), .25*k); for (let u = 1.0; u < 11.7; u += .45){ x.beginPath(); x.arc(X(u + .225), Y(4.45), .225*k, 0, Math.PI); x.fill(); }
+    // the entrance at the west end: a carved surround round a scalloped arch, a black-framed glass door, BIG on the end pier
+    x.fillStyle = '#e9e5dc'; x.fillRect(X(11.8), Y(4.4), 3.5*k, 1.85*k); ornament(x, X(12.4), Y(3.45), 1.1*k, 1.7*k); ornament(x, X(14.7), Y(3.45), 1.1*k, 1.7*k); ornament(x, X(13.55), Y(4.0), .7*k, .8*k);
+    x.fillStyle = '#16181b'; x.beginPath(); x.moveTo(X(12.85), Y(0)); x.lineTo(X(12.85), Y(2.75)); x.quadraticCurveTo(X(12.95), Y(3.35), X(13.55), Y(3.4)); x.quadraticCurveTo(X(14.15), Y(3.35), X(14.25), Y(2.75)); x.lineTo(X(14.25), Y(0)); x.fill();
+    x.fillStyle = '#5d6670'; for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++) x.fillRect(X(12.98 + i*.65), Y(2.65 - j*.65), .55*k, .55*k);
+    x.strokeStyle = '#d8d4cb'; x.lineWidth = .14*k; x.beginPath(); x.moveTo(X(12.7), Y(0)); x.lineTo(X(12.7), Y(2.8)); x.quadraticCurveTo(X(12.85), Y(3.55), X(13.55), Y(3.6)); x.quadraticCurveTo(X(14.25), Y(3.55), X(14.4), Y(2.8)); x.lineTo(X(14.4), Y(0)); x.stroke();
+    x.fillStyle = '#1a1a1a'; x.font = `bold ${Math.round(.2*k)}px Arial, sans-serif`; x.fillText('BIG', X(14.95), Y(1.3)); }, false);
+  { const pl = new THREE.Mesh(new THREE.PlaneGeometry(W, EV), new THREE.MeshStandardMaterial({ map: tex, roughness: .9 })); pl.position.set(...P3((S0 + S1)/2, T - .03, G + EV/2)); pl.rotation.y = Math.PI; grp.add(pl); }
+  // some depth: the sill band, the corbel heads, the shallow bay over the entrance, the awning's top, the piers
+  bx(S0, S1, T - .25, T, 5.55, 5.85, TR);
+  for (const u of [.5, 4.45, 8.33, 12.2, 14.95]){ bx(sAt(u) - .25, sAt(u) + .25, T - .4, T, 5.2, 5.55, 0xc9c5bc); }
+  bx(sAt(15.3), sAt(11.8), T - .35, T, 4.45, 5.55, 0xefebe2); bx(sAt(15.35), sAt(11.75), T - .45, T, 4.35, 4.5, TR);
+  bx(sAt(11.75), sAt(1.0), T - .55, T, 4.62, 4.72, 0xa9a7a2); bx(sAt(1.2), sAt(0), T - .15, T, -.3, 4.3, 0xeeeae1);
+  { const p = palm(16); p.position.set(...P3(sAt(9.9), T - 2.2, landH(sAt(9.9), T - 2.2))); g.add(p); }
+  g.add(grp); mergeStatic(grp); }

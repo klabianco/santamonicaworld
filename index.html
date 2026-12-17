@@ -9578,7 +9578,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   deferSM2((M, cg, atC, instC) => { M.buildDSM(cg, P3, pts => instC(palm(10.5), pts)); buildPierBluff(instC); buildBluffBrush(instC); buildMoomatWalls(cg, P3); buildEsplanade(cg, P3); buildLot1N(cg, P3, instC); buildScooters(cg, P3, instC); });
   deferSM2((M, cg) => { M.buildBeacon(cg, P3); M.buildW100(cg, P3); M.buildWilshireS(cg, P3); M.buildCalN(cg, P3); M.buildOcean1500(cg, P3); });
   deferSM2((M, cg) => { M.buildBway200(cg, P3); M.buildSMB400(cg, P3); M.buildSecond1300(cg, P3); M.buildFourth1400(cg, P3); M.buildOcean1000(cg, P3); });
-  deferSM2((M, cg) => { M.buildAz4th(cg, P3); M.buildWil4(cg, P3); M.buildWil34(cg, P3); M.buildWil5(cg, P3); M.buildSecondW(cg, P3); M.buildPickle(cg, P3); });
+  deferSM2((M, cg) => { M.buildAz4th(cg, P3); M.buildWil4(cg, P3); M.buildWil34(cg, P3); M.buildEdwin(cg, P3); M.buildWil5(cg, P3); M.buildSecondW(cg, P3); M.buildPickle(cg, P3); });
   deferSM2((M, cg) => { M.buildOceanS(cg, P3); M.buildRand(cg, P3); M.buildCivicSouth(cg, P3); M.buildBelmar(cg, P3); M.buildInkWell(cg, P3); M.buildSMB300(cg, P3); M.buildFourth1500(cg, P3); M.buildTarget420(cg, P3); M.buildPark500(cg, P3); M.buildBway600(cg, P3); M.buildFCCS(cg, P3); M.buildPali(cg, P3); M.buildMural710(cg, P3); M.buildMonicaCC(cg, P3); });
   deferSM2((M, cg, atC, instC) => { M.buildPierside(cg, P3, pts => instC(palm(10.5), pts)); M.buildStationHotels(cg, P3); M.buildDSMArt(cg, P3); M.buildLibrary(cg, P3, pts => instC(palm(10), pts)); });
   deferSM2((M, cg, atC, instC) => { M.buildReedPark(cg, P3, instC); buildStMonica(cg, P3); M.buildProper(cg, P3); M.build631(cg, P3); });
@@ -13731,8 +13731,13 @@ const WIL4 = [{ side: 1, s: 787.6, t0: -955.0, skip: true, name: '401 Wilshire' 
    columns and the black arched canopy, a beige upper floor with ribbon windows; 320 Wilshire (1949, three floors) with its black tile frame
    round a dark mirrored curtain wall and the white OPTOMETRY 320 eve band, the old red brick pier between them, two palms.
    (The north building's roof is simplified to one hip, and the 1936 buildings up 4th St are left as they were: no photos) */
-const WIL34 = [{ side: 1, s: 716.6, t0: -877.8, skip: true, name: '319 Wilshire' }, { side: 1, s: 717.4, t0: -816.6, skip: true, name: '320 Wilshire' }, { side: 1, s: 732.2, t0: -816.6, skip: true, name: '326 Wilshire' }];
+const WIL34 = [{ side: 1, s: 716.6, t0: -877.8, skip: true, name: '319 Wilshire' }, { side: 1, s: 717.4, t0: -816.6, skip: true, name: '320 Wilshire' }, { side: 1, s: 695.8, t0: -817.6, skip: true, ht: 8.8, name: 'Edwin Building' }, { side: 1, s: 732.2, t0: -816.6, skip: true, name: '326 Wilshire' }];
 // buildWil34 moved to lazy ES module: ./places/sm_stage2.js
+/* The Edwin Building (310-316 Wilshire, south side, west of the alley; Paul R. Williams, 1928, a Santa Monica landmark since 2008), from a
+   2020s leasing-flyer photo straight on and Commons details (March 2025): two floors of white stucco under a low hip roof with bracketed
+   eaves, paired black steel casements between tall churrigueresque relief panels, corbel heads under the sill band, the shallow bay and the
+   carved arch of the entrance at the west end, a long storefront under a scalloped gray awning, and a tall palm out front. In WIL34 as a
+   skip entry; built in buildEdwin. (Guesses: the sides and back, the roof color, the reliefs are simple stand-ins) */
 /* 501-507 Wilshire, the north side at 5th St (Commons "Santa Monica and Venice, CA (September 2022) - 020"): Shake Shack's one-storey corner
    with its tall white sign board and the little house sign with the burger; then the white streamline front (2009) with teal bands, a ribbon
    window upstairs, a teal frame round three yellow fins over the 507 door, a glass-block strip, and the white apartments set back above it

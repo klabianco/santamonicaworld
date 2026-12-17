@@ -1998,13 +1998,27 @@ function tapirActor(x,z,a){
 }
 // Tapirs love water: one that walks into the pond wades in until only its back and head show, and lingers there a while,
 // snout twitching above the surface. Guesses: the pond depth (about half a metre), how long they stay.
+// Foraging zig-zag (SDZWA fact sheet "Tapir", Behavior & Ecology, updated 2026-01-14: "Walk with snout close to ground
+// (detection of food, predators, other tapirs)"; "Move in zig-zag constantly foraging"; "Constantly foraging when awake").
+// Half the time a tapir sets off, it forages instead of heading somewhere: head held low with the snout near the ground,
+// it weaves along in short legs of about 1.6 m, alternately left and right, stopping a moment at each turn to sniff,
+// for 6-10 legs. Estimates: leg length and angle, the sniff stops, how often it forages this way.
+function tapirZig(poly,st,from){if(!st.n)return null
+ for(const d of [0,.8,-.8,1.6,-1.6,2.4,-2.4,3.14]){const a=st.dir+d+st.side*.6,x=from[0]+Math.sin(a)*1.6,z=from[1]+Math.cos(a)*1.6
+   if(insideBy(x,z,poly,1.2)){st.dir+=d;st.n--;st.side=-st.side;st.at=[x,z];return [x,z]}}
+ st.n=0;return null}
 function tapirs(poly,starts,[px,pz,pr,py]){
- for(const [x,z] of starts)roam(()=>tapirActor(x,z,Math.random()*6.3),poly,{speed:.7,leg:.4,swing:.4,bob:.02,graze:.6,pause:[5,15],space:2,turn:1.2,
-   spot:()=>{if(Math.random()<.35){const an=Math.random()*6.3,r=Math.random()*pr*.6;return [px+Math.cos(an)*r,pz+Math.sin(an)*r*.7]}
+ for(const [x,z] of starts){const zz={n:0,side:1,dir:0,at:null,g:null,on:false}
+ roam(()=>{const g=tapirActor(x,z,Math.random()*6.3);zz.g=g;return g},poly,{speed:.7,leg:.4,swing:.4,bob:.02,graze:.6,pause:[5,15],space:2,turn:1.2,
+   spot:()=>{const g=zz.g;if(zz.n>0&&zz.at){const q=tapirZig(poly,zz,zz.at);if(q)return q}zz.on=false
+     if(g&&Math.random()<.5&&!(py!=null&&Math.hypot(g.position.x-px,g.position.z-pz)<pr)){zz.n=6+Math.floor(Math.random()*5);zz.side=Math.random()<.5?1:-1;zz.dir=g.rotation.y+(Math.random()-.5)*1.5;const q=tapirZig(poly,zz,[g.position.x,g.position.z]);if(q){zz.on=true;return q}}
+     zz.n=0;if(Math.random()<.35){const an=Math.random()*6.3,r=Math.random()*pr*.6;return [px+Math.cos(an)*r,pz+Math.sin(an)*r*.7]}
      for(let i=0;i<40;i++){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,1.5))return [x,z]}return null},
-   atGoal:(at,g)=>py!=null&&Math.hypot(g.position.x-px,g.position.z-pz)<pr*.75?-(20+Math.random()*25):0,
+   atGoal:(at,g)=>zz.on&&zz.n>0?.5+Math.random()*.9:py!=null&&Math.hypot(g.position.x-px,g.position.z-pz)<pr*.75?-(20+Math.random()*25):0,
    extra:(g,t,dt,mode,a)=>{const u=g.userData;u.snout.rotation.x=.25*Math.sin(t*2.3+a.seed)+.15*Math.sin(t*5.1);u.snout.rotation.y=.2*Math.sin(t*1.7+a.seed)
-     if(py!=null){const p=g.position,d=Math.hypot(p.x-px,p.z-pz);u.wet=(u.wet||0)+((d<pr*.8?1:0)-(u.wet||0))*Math.min(1,dt*1.2);if(u.wet>.01){const h=H(p.x,p.z);p.y=h+(py-.55-h)*u.wet}}}})
+     u.zk=Math.max(0,Math.min(1,(u.zk||0)+(zz.on?dt*1.5:-dt)))
+     if(u.zk>0&&mode!=='look')u.head.rotation.x=.55*u.zk+(mode==='graze'?.15:.04*Math.sin(t*3))
+     if(py!=null){const p=g.position,d=Math.hypot(p.x-px,p.z-pz);u.wet=(u.wet||0)+((d<pr*.8?1:0)-(u.wet||0))*Math.min(1,dt*1.2);if(u.wet>.01){const h=H(p.x,p.z);p.y=h+(py-.55-h)*u.wet}}}})}
 }
 
 // Gharials: one basks on the sandy bank, lying flat with its long thin jaws slowly gaping open, as crocodilians do to shed

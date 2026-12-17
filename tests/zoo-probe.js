@@ -365,6 +365,15 @@
            }
            check(radii.length===5&&radii.every(mm=>mm>=42&&mm<=58),'Cup grip missed the wall '+radii)
            report('grip-'+name,radii)
+           if(name==='sip'||name==='seated-sip'){
+             // The model has a head joint but no lip marker. Check the
+             // straw tip relative to that joint in the player's frame.
+             const straw=xyz(ZooHands.held.g.localToWorld(new V(.02,.26,0)))
+             const head=xyz(B.head.getWorldPosition(new V()))
+             const [forward,side,up]=straw.map((n,i)=>n-head[i])
+             report('straw-'+name,{forward,side,up})
+             check(forward>=80&&forward<=165&&Math.abs(side)<35&&Math.abs(up)<45,'Straw missed the face')
+           }
          }
          if(name==='lift-side'){
            const knuckles=[B.rf2,B.lf2]
@@ -402,6 +411,8 @@
    key('KeyV');await next();await next()
    check(chase&&ZooHands.held?.kind==='cup','Camera dropped drink')
    capture('drink-side',true)
+   // Give a slow readback a frame to finish before starting the timed action.
+   await next()
    key('KeyU')
    const start=performance.now()
    while(performance.now()-start<550)await next()

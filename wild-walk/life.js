@@ -2936,11 +2936,26 @@ AREA_HOOKS.push([35,48,()=>{const r=data.rails.find(q=>Math.abs(q[1][0][0]+15.08
 // metre and a half a second. They sit on the platforms looking about, or hang by one arm from the rope. The male is
 // black with buff cheeks, the female golden with a black cap. Guesses: the habitat layout (rope network, heights), the
 // pair (plus a youngster), timings; real gibbons also leap and brachiate much faster.
+// Dawn duet (SDZWA Library fact sheet "Red-cheeked Gibbon", last updated 2026-01-14: "Often loud calls around sunrise";
+// "Adult male and female usually sing in duet"; "Singing bouts about 12 minutes long"; "Immatures do not usually duet").
+// For about twelve minutes soon after sunrise the adult pair stop travelling and sing: sitting up (or hanging) with the head
+// tipped back and the mouth open in an O, phrase after phrase, and every half minute or so the female's great call
+// builds, both arms up and shaking fast, while the male answers between. The youngster stays quiet. There is no sound in
+// the zoo yet, so this is what a visitor would see. Estimates: the bout's start (sun 2-4 degrees up; 7:05-7:17 on the
+// visitor's clock without a sun), the phrase and great-call timing, the poses.
+function gibbonDawn(){const sp=typeof gameHost!=='undefined'&&gameHost?.sunPosition?.()
+ if(sp&&isFinite(sp.alt))return sp.alt>.035&&sp.alt<.075&&Math.sin(sp.az)>0
+ const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h>=7+5/60&&h<7+17/60}
+function gibbonSing(u,t,dt,a,female,on){a.gs=Math.max(0,Math.min(1,(a.gs||0)+(on?dt/1.2:-dt/1.2)));const k=a.gs;u.mouth.visible=k>.05;if(!k)return
+ const ph=(t+a.seed*7)%(female?34:9),great=female&&ph<7,gk=great?Math.sin(Math.PI*ph/7):0,open=female?(great?.6+.4*gk:.5+.5*Math.max(0,Math.sin(t*2.4))):(ph<4?.4+.6*Math.abs(Math.sin(t*3.1)):.15)
+ u.mouth.scale.setScalar(.4+.9*open*k);u.head.rotation.x=-.1-.55*k*(.6+.4*open);u.head.rotation.y*=1-k
+ if(great){const [al,ar]=u.arms,w=.22*Math.sin(t*26)*gk;for(const q of [al,ar])q.rotation.x=q.rotation.x*(1-gk*k)+(-2.7+w)*gk*k;u.rig.rotation.z=.06*Math.sin(t*26)*gk*k}else u.rig.rotation.z*=.8}
 function gibbonActor(x,y,z,female,s){
  const c=female?'#d8b57a':'#1f1c1b',face='#2a2420',g=group(scene,x,y,z,0);g.rotation.order='YXZ';g.scale.setScalar(s)
  const rig=g.userData.rig=limb(g,0,.92,0,q=>{B(q,c,0,-.76,0,.1,.17,.09,round)})
  g.userData.head=limb(rig,0,-.52,.02,h=>{B(h,c,0,.06,0,.075,.08,.075,round);B(h,face,0,.045,.06,.048,.05,.025,round);B(h,'#0f0d0c',0,.07,.08,.03,.008,.008,round)
    if(female)B(h,'#161413',0,.12,-.01,.065,.03,.065,round);else for(const sx of [-1,1])B(h,'#d9c49a',sx*.055,.03,.05,.028,.04,.02,round)})
+ g.userData.mouth=limb(g.userData.head,0,.025,.083,q=>B(q,'#2a0f0f',0,0,0,.022,.026,.01,round));g.userData.mouth.visible=false
  g.userData.arms=[-1,1].map(sx=>limb(rig,sx*.11,-.6,0,q=>{L(q,c,[0,0,0],[0,-.32,0],.026);L(q,c,[0,-.32,0],[0,-.6,.02],.021);B(q,face,0,-.62,.02,.02,.035,.02,round)}))
  g.userData.lgs=[-1,1].map(sx=>limb(rig,sx*.06,-.9,0,q=>{L(q,c,[0,0,0],[0,-.3,.02],.026);B(q,face,0,-.31,.05,.025,.015,.05,round)}))
  return g
@@ -2954,13 +2969,15 @@ AREA_HOOKS.push([-64,168,()=>{
    const u=g.userData,[al,ar]=u.arms,rig=u.rig,R=.82*g.scale.x
    let at=k,to=-1,mode='sit',left=3+Math.random()*8,sw=0,n=1,Ls=1.3,hand=1,face=Math.atan2(-62-N[k][0],185-N[k][2])
    return (a,t,dt)=>{
-     if(mode==='sit'||mode==='hang'){left-=dt
+     if((a.gc=(a.gc||0)-dt)<=0){a.gc=5;a.dawn=s>.9&&gibbonDawn()}
+     if(mode==='sit'||mode==='hang'){left-=dt;if(a.dawn)left=Math.max(left,2)
        const [x,y,z]=N[at]
        if(mode==='sit'){g.position.set(x,y,z);g.rotation.x+=(0-g.rotation.x)*Math.min(1,dt*6);g.rotation.y+=wrapA(face+.6*Math.sin(t*.13+a.seed)-g.rotation.y)*Math.min(1,dt*2);rig.position.set(0,.92,0)
          for(const l of u.lgs)l.rotation.x+=(-1.45-l.rotation.x)*Math.min(1,dt*5);al.rotation.x+=(-1.2-al.rotation.x)*Math.min(1,dt*5);ar.rotation.x+=(-1.1-ar.rotation.x)*Math.min(1,dt*5)
          u.head.rotation.y=.8*Math.sin(t*.5+a.seed*3)*Math.max(0,Math.sin(t*.21+a.seed));u.head.rotation.x=-.1}
        else{const b=N[to<0?nb[at][0]:to],d=Math.hypot(b[0]-x,b[2]-z),f=.55/d;g.position.set(x+(b[0]-x)*f,y+.9+(b[1]-y)*f,z+(b[2]-z)*f);g.rotation.y=Math.atan2(b[0]-x,b[2]-z)+1.3;g.rotation.x=.08*Math.sin(t*1.1+a.seed)
          rig.position.set(-.11,0,0);ar.rotation.x=-Math.PI;al.rotation.x+=(-.25-al.rotation.x)*Math.min(1,dt*4);for(const l of u.lgs)l.rotation.x=-.25+.15*Math.sin(t*1.1+a.seed);u.head.rotation.y=.7*Math.sin(t*.4+a.seed)}
+       gibbonSing(u,t,dt,a,female,a.dawn)
        if(left<=0){if(mode==='sit'&&Math.random()<.25){mode='hang';left=5+Math.random()*8}else{const c=nb[at];to=c[Math.floor(Math.random()*c.length)];mode='go';sw=0;const A=N[at],Bn=N[to],len=Math.hypot(Bn[0]-A[0],Bn[1]-A[1],Bn[2]-A[2]);n=Math.max(2,Math.round(len/1.3));Ls=len/n}}
        return}
      const A=N[at],Bn=N[to],len=n*Ls,th0=Math.asin(Math.min(.95,Ls/2/R));sw+=dt/.9;const k2=Math.floor(sw),uu=sw-k2
@@ -2969,7 +2986,7 @@ AREA_HOOKS.push([-64,168,()=>{
      g.position.set(gx,gy,gz);g.rotation.y=Math.atan2(Bn[0]-A[0],Bn[2]-A[2]);g.rotation.x=th0*Math.cos(Math.PI*uu)
      const grip=k2%2?al:ar,free=k2%2?ar:al;rig.position.set(k2%2?.11:-.11,0,0);u.head.rotation.y*=.9;u.head.rotation.x=-.25
      grip.rotation.x=-Math.PI;free.rotation.x=uu<.45?-.5:-.5-1.9*Math.sin(Math.PI/2*(uu-.45)/.55)
-     for(const l of u.lgs)l.rotation.x=-.5+.35*Math.cos(Math.PI*uu)}})
+     for(const l of u.lgs)l.rotation.x=-.5+.35*Math.cos(Math.PI*uu);gibbonSing(u,t,dt,a,female,false)}})
 }])
 
 // A Linne's two-toed sloth (OpenStreetMap node "Sloth" at -174.3,160.7, in the trees east of the Elephant Odyssey path;

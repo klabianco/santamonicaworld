@@ -30,3 +30,16 @@ Behaviour notes for the tiger in `wild-walk/life.js` (Tiger Trail hook, `tigerMa
   - The first path point tried (6 m) faces a rock, so whether a visitor sees it depends on where they stand.
   - Frame rate was 60. The route check passed.
 - Estimates: how often, how long, the pose, the side it rolls to. Scrapes and spraying are still not modelled.
+
+### 2026-12-17: ground scrapes
+- Source: T1, Olfactory signals: "Scrape the ground with feet".
+- Before: the tiger only rolled and marked trees. It never scraped the ground.
+- Change:
+  - About 1 in 4 times the tiger stops after a walk away from the pool, it scrapes, at most once every 2.5-5 minutes (first after 20-80 s).
+  - It stands, sniffs the ground, and rakes backward with one hind foot and then the other, about 3 kicks in 2.8 s. It then sniffs again and settles.
+  - A dark, oval patch of scuffed earth (about 0.3 × 0.6 m) is left behind its heels. It stays until the next scrape moves it.
+- Check:
+  - A side view during a scrape shows a hind leg kicked back, with the patch behind it.
+  - From a path point 5.2 m away, with a clear line of sight, the kick and the patch both show.
+  - Frame rate was 60, and the route check passed.
+- Estimates: how often, the kick count and pace, the patch's size and colour, how long it lasts. Real scrapes are also marked with urine. That isn't shown.

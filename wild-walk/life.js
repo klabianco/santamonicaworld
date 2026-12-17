@@ -2297,15 +2297,40 @@ function hyraxActor(x,y,z,a){
  g.userData.legs=[[-.06,.1],[.06,.1],[-.06,-.1],[.06,-.1]].map(([lx,lz])=>limb(body,lx,.06,lz,l=>L(l,'#6c5d4b',[0,0,0],[0,-.06,0],.025)))
  return g
 }
+// Morning sunbathing (San Diego Zoo Animals & Plants "Rock Hyrax": "Each day starts with a group sunbathing session for
+// several hours. Once warmed up, they head out for a short period of feeding"; hyraxes "huddle together to warm up in the
+// morning"; they spend "most of the time ... doing nothing; only about five percent of their time is spent in active
+// pursuits"). While the real San Diego sun is up in the eastern sky (sunrise to noon), the three ground hyraxes gather
+// at one sunny spot beside a boulder and sit pressed together in a tight bunch, all facing the sun, heads still. After
+// noon they feed in short dashes, and most stops become long rests. Estimates: the morning window, the huddle spot and
+// spacing, the rest lengths.
+function hyraxMorning(){const sp=typeof gameHost!=='undefined'&&gameHost?.sunPosition?.()
+ if(sp)return sp.alt>.03&&Math.sin(sp.az)>.05?Math.atan2(Math.sin(sp.az),-Math.cos(sp.az)):null
+ const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h>=7.5&&h<11.5?1.9:null}
 function hyraxes(tops,free){
  const look=(g,t,a)=>{const h=g.userData.head;h.rotation.y=.8*Math.sin(t*.35+a.seed)*(Math.sin(t*.13+a.seed*3)>0?1:.2)}
  for(const [x,y,z] of tops)actor(()=>hyraxActor(x,y,z,Math.random()*6.3),g=>(a,t,dt)=>{look(g,t,a);g.userData.body.position.y=.004*Math.sin(t*1.5+a.seed)})
  const poly=[[74,-196],[106,-196],[106,-178],[74,-178],[74,-196]]
  const spot=()=>{for(let i=0;i<40;i++){const x=74+Math.random()*32,z=-196+Math.random()*18;if(free(x,z))return [x,z]}return null}
- for(let i=0;i<3;i++){const st=spot();if(!st)return
-   actor(()=>hyraxActor(st[0],H(...st),st[1],Math.random()*6.3),g=>roamer(g,poly,{speed:1,leg:.08,swing:.6,bob:.01,turn:4,graze:.6,pause:[6,25],space:.6,
-     spot:()=>{const p=g.position;for(let i=0;i<20;i++){const q=spot();if(!q)return null;let ok=Math.hypot(q[0]-p.x,q[1]-p.z)<8;for(let k=1;k<6&&ok;k++)ok=free(p.x+(q[0]-p.x)*k/6,p.z+(q[1]-p.z)*k/6);if(ok)return q}return null},
-     extra:(g,t,dt,mode,a)=>{if(mode==='look')look(g,t,a)}}))}
+ let hs=null,hd=1e9
+ const pick=()=>{const rc=new T.Raycaster(),O=new T.Vector3(),E=new T.Vector3(),dn=new T.Vector3(0,-1,0),solid=h=>!(h.object.material&&h.object.material.transparent)&&!h.object.isInstancedMesh
+   for(let i=0;i<60;i++){const q=spot();if(!q)break;const n=nearest(q[0],q[1]);if(!n||n.d>=hd)continue;const y=H(q[0],q[1])
+     rc.set(O.set(q[0],y+3,q[1]),dn);rc.far=3.2;const hit=rc.intersectObjects(scene.children,true).filter(solid)[0];if(hit&&hit.point.y>y+.15)continue
+     E.set(n.X,H(n.X,n.Z)+1.6,n.Z);O.set(q[0],y+.15,q[1]);const v=O.clone().sub(E),L=v.length();rc.set(E,v.normalize());rc.far=L-.3;if(rc.intersectObjects(scene.children,true).filter(solid).length)continue
+     hd=n.d;hs=q}
+   return hs}
+
+ for(let i=0;i<3;i++){const st=spot();if(!st)return;let seat=null;const seatOf=()=>{if(hd===1e9&&!hs){hd=1e8;pick()}return seat=seat||hs&&[hs[0]+Math.cos(i*2.1)*.17,hs[1]+Math.sin(i*2.1)*.17]}
+   actor(()=>hyraxActor(st[0],H(...st),st[1],Math.random()*6.3),g=>roamer(g,poly,{speed:1,leg:.08,swing:.6,bob:.01,turn:4,graze:.6,pause:[6,25],space:.25,
+     spot:()=>{const p=g.position,u=g.userData;if(!(u.hq>0)&&hyraxMorning()!=null&&seatOf())return seat;for(let i=0;i<20;i++){const q=spot();if(!q)return null;let ok=Math.hypot(q[0]-p.x,q[1]-p.z)<8;for(let k=1;k<6&&ok;k++)ok=free(p.x+(q[0]-p.x)*k/6,p.z+(q[1]-p.z)*k/6);if(ok)return q}return null},
+     atGoal:(at,g)=>{const m=hyraxMorning();if(m!=null&&seat&&!(g.userData.hq>0))return Math.hypot(g.position.x-seat[0],g.position.z-seat[1])<1?-(90+Math.random()*90):-(.5+Math.random());return Math.random()<.7?-(30+Math.random()*60):0},
+     extra:(g,t,dt,mode,a)=>{const u=g.userData,p=g.position
+       if(seat){if(u.hq>0)u.hq-=dt;else{const d=Math.hypot(p.x-seat[0],p.z-seat[1]);if(d>1&&a.az!==null){if(d<(a.hb??1e9)-.3){a.hb=d;a.ht=0}else if((a.ht=(a.ht||0)+dt)>15){u.hq=300;a.hb=null;a.ht=0}}else{a.hb=null;a.ht=0}}}
+       if(mode==='look'&&seat&&(a.hm=(a.hm||0)-dt)<=0){a.hm=5;a.az=hyraxMorning()}
+       if(mode==='look'&&seat&&a.az!=null&&Math.hypot(p.x-seat[0],p.z-seat[1])<1){const f=Math.min(1,dt*.6);p.x+=(seat[0]-p.x)*f;p.z+=(seat[1]-p.z)*f;p.y=H(p.x,p.z)
+         g.rotation.y+=wrapA(a.az-g.rotation.y)*Math.min(1,dt);u.body.position.y+=(-.03-u.body.position.y)*f;u.head.rotation.y*=.95;u.head.rotation.x=-.15;return}
+       if(u.body.position.y<-.001)u.body.position.y*=.9
+       if(mode==='look')look(g,t,a)}}))}
 }
 
 // Binturongs (bearcats): slow, shaggy, flat-footed climbers. They amble about the floor of their enclosure, then haul

@@ -1343,3 +1343,21 @@ function coralBloom(){const mo=new Date().getMonth();if(!(mo===11||mo<5))return
        if((u/(.4*pw))**2+(v/(.42*ph))**2>1)continue;const sd=Math.random()<.5?-.1:.1,nx=Math.sin(ry)*sd,nz=Math.cos(ry)*sd
        add(scene,cone,k%3?'#d4301f':'#e8442a',px+u*Math.cos(ry)+nx,py+v+.15,pz-u*Math.sin(ry)+nz,.08,.32,.08)}}}}
 AREA_HOOKS.push([150,262,coralBloom])
+// Firespike in Fern Canyon (San Diego Zoo "Botanical Tours: Fern Canyon" brochure, July 2021: the tour goes "down Fern
+// Canyon Trail, ending on Center Street"; stop 12 is Odontonema tubaeforme, "this evergreen shrub thrives in the
+// understory. Upright panicles of bright red, waxy flowers bloom from late summer through winter"; "Firespike grows best
+// in partial shade. Its red flowers attract hummingbirds and butterflies"). A few dark, glossy-leaved shrubs about waist to
+// chest high stand on the shady banks of the trail's lower stretch, and from August to February each carries upright red
+// flower spikes. Estimates: exactly where (stop 12 of 13 puts it near the Center Street end), how many, their size.
+const FIRESPIKE_SPOTS=[]
+function fernFirespike(){const mo=new Date().getMonth(),bloom=mo>=7||mo<=1,line=[[55.96,188.73],[59.86,195.11],[68.28,202.37]],hs=(x,z)=>Math.abs(Math.sin(x*12.9898+z*78.233)*43758.5453)%1
+ for(let j=1;j<line.length&&FIRESPIKE_SPOTS.length<6;j++){const [ax,az]=line[j-1],[bx,bz]=line[j],len=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/len,uz=(bz-az)/len
+   for(let d=1.5;d<len&&FIRESPIKE_SPOTS.length<6;d+=2.6){const h=hs(ax+d,az+d*.7),sd=h<.5?-1:1,o=2+h*.9,x=ax+ux*d-uz*o*sd,z=az+uz*d+ux*o*sd
+     const n=nearest(x,z);if(!n||n.d<1.7||data.trees.some(t=>Math.hypot(t[0]-x,t[1]-z)<.9))continue
+     const y=H(x,z),w=.7+h*.4;FIRESPIKE_SPOTS.push([x,y,z,bloom])
+     for(let k=0;k<4;k++){const a=k*1.7+h*9,r=k?w*.3:0;B(scene,k%2?'#2c5528':'#386830',x+Math.cos(a)*r,y+.3+k*.06,z+Math.sin(a)*r,w*(k?.65:.9),.55+h*.25,w*(k?.6:.85),round)}
+     if(!bloom)continue
+     for(let k=0;k<5+Math.floor(h*4);k++){const a=k*2.4+h*7,r=w*(.15+.25*((k*.37+h)%1)),sx=x+Math.cos(a)*r,sz=z+Math.sin(a)*r,sy=y+.7+h*.2,tp=sy+.3+((k*.53+h)%1)*.2
+       L(scene,'#b81e26',[sx,sy,sz],[sx,tp,sz],.022);L(scene,'#d42a2e',[sx,tp-.02,sz],[sx,tp+.08,sz],.02,cone)
+       for(let q=0;q<3;q++){const fy=sy+.08+q*(tp-sy-.08)/3,fa=a+q*2.1;L(scene,'#d42a2e',[sx,fy,sz],[sx+Math.cos(fa)*.07,fy+.05,sz+Math.sin(fa)*.07],.012)}}}}}
+AREA_HOOKS.push([62,196,fernFirespike])

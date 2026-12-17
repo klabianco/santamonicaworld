@@ -397,7 +397,24 @@ function elephantActor(x,z,a,s){
 // curled forward, tail up, for a couple of seconds. Guesses: how often and the pose.
 // Elephants greet: now and then a resting elephant reaches its trunk out to the face of a herd-mate standing close in
 // front of it, and often the other reaches back, for a few seconds, as elephants do. Guesses: how often, reach, timing.
+// The early-afternoon rest (SDZWA fact sheet "African Elephant", Behavior & Ecology, updated 2026-11-17: "Commonly
+// rest/sleep ... during the early afternoon (hottest time of day)"; "usually rest standing up during the day"; "For
+// groups, sleeping and waking often synchronized within the herd"; "rest for short periods several times a day").
+// Between 12:30 and 14:30 on the visitor's clock the whole herd rests together in three spells of about 25 minutes
+// (12:30, 13:10, 13:50), stopping where it stands: heads a little lowered, trunks hanging limp with the tips just curled,
+// ears laid back against the body with a slow flap now and then, tails still; no trumpeting, greeting or dust bathing.
+// Estimates: the hours, the spell lengths, the pose.
+const elephantNap=()=>{const d=new Date(),m=(d.getHours()-12)*60-30+d.getMinutes()+d.getSeconds()/60;return m>=0&&m<120&&m%40<25?(25-m%40)*60:0}
+function elephantDoze(g,t,dt,a){const u=g.userData,k=u.nk=Math.min(1,(u.nk||0)+dt/4),e=Math.min(1,dt*1.5)
+ u.tp=null;u.gt=null;if(u.dOn){u.dOn=false;u.dNext=60+Math.random()*120;if(u.dust)u.dust.visible=false}
+ u.trunk.forEach((q,i)=>{q.rotation.x+=([.08,.04,.04,.1,.3][i]-q.rotation.x)*e;q.rotation.z+=(.04*Math.sin(t*.2+a.seed)-q.rotation.z)*e})
+ if(u.head){u.head.rotation.x+=(.14-u.head.rotation.x)*e;u.head.rotation.y*=1-.5*k}
+ const f=Math.pow(Math.max(0,Math.sin((t+a.seed*7)*.22)),30)
+ u.ears.forEach((ear,i)=>ear.rotation.y+=((i?-1:1)*(.04+.5*f)-ear.rotation.y)*Math.min(1,dt*4))
+ u.tail.rotation.z+=(.04*Math.sin(t*.4+a.seed)-u.tail.rotation.z)*e;u.tail.rotation.x+=(-.05-u.tail.rotation.x)*e}
 function elephantLife(g,t,dt,mode,a){
+ if(mode!=='walk'&&elephantNap()){elephantDoze(g,t,dt,a);return}
+ if(g.userData.nk){g.userData.nk=0;if(g.userData.head)g.userData.head.rotation.x=0}
  const tr=g.userData.trunk,e=Math.min(1,dt*2),q=t+a.seed
  let curl=0,lift=0,sway=.18*Math.sin(q*.9)
  if(mode==='walk')sway=.3*Math.sin(q*1.6)
@@ -464,7 +481,8 @@ AREA_HOOKS.push([-186,70,()=>{const yard=data.rails[0][1],eo={speed:1.1,leg:1.7,
  const ele=(x,z,a,s)=>actor(()=>elephantActor(x,z,a,s),g=>{const wade=()=>{const P=data.water[6][0];for(let i=0;i<60;i++){const x=-215+Math.random()*60,z=95+Math.random()*50;if(insideBy(x,z,P,2)&&insideBy(x,z,yard,1))return [x,z]}return null}
    const def=()=>{for(let i=0;i<40;i++){const xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,yard,1))return [x,z]}return null}
    const food=hay.spot(g,def)
-   return roamer(g,yard,{...eo,spot:()=>Math.random()<.2&&wade()||food(),atGoal:(at,g)=>inside(g.position.x,g.position.z,data.water[6][0])?20+Math.random()*25:hay.atGoal(at,g),interrupt:hay.interrupt})})
+   const here=()=>{const a=Math.random()*6.3;return [g.position.x+Math.sin(a)*.3,g.position.z+Math.cos(a)*.3]}
+   return roamer(g,yard,{...eo,spot:()=>elephantNap()?here():Math.random()<.2&&wade()||food(),atGoal:(at,g)=>{const n=elephantNap();return n?-(n+1):inside(g.position.x,g.position.z,data.water[6][0])?20+Math.random()*25:hay.atGoal(at,g)},interrupt:g=>elephantNap()?!g.userData.napGo&&(g.userData.napGo=1):(g.userData.napGo=0,!!(hay.interrupt&&hay.interrupt(g)))})})
  const mom=ele(-186,70,2.2,1)
  ele(-178,82,-.8,1.05)
  const st={}

@@ -5,7 +5,7 @@
 | ID | What | Date | Where |
 |---|---|---|---|
 | PF1 | SDZWA story "Peafowl Pride": "they rarely fly long distances - mostly just from the ground to a high tree branch at night and back to the ground again in the morning"; "the Zoo's peafowl wander throughout the Zoo during the day and roost in the trees at night"; at rest "the colorful coverts drape from the peacock's back to the ground, like the train of formal gown". | 2020-08-17 | https://sandiegozoowildlifealliance.org/story-hub/zoonooz/peafowl-pride |
-| PF2 | San Diego Zoo Animals & Plants "Peafowl": peacocks call "in the early morning and late evening, and practically all day during the breeding season". Not used yet: the zoo has no animal sound. | undated page | https://animals.sandiegozoo.org/animals/peafowl |
+| PF2 | San Diego Zoo Animals & Plants "Peafowl": peacocks call "in the early morning and late evening, and practically all day during the breeding season". Not used yet: the zoo has no animal sound. | undated page | https://animals.sandiegozoo.org/node/197 |
 
 ## Changes
 

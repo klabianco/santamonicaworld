@@ -78,7 +78,9 @@ function waterAndFences(){
  }
  for(let [kind,p] of data.rails){
  if(p===data.rails[18][1]){giraffeRail(p);p=p.slice(4)}
- for(let j=1;j<p.length;j++)barrier(p[j-1],p[j],kind)
+ if(p===data.rails[22][1]){
+   for(const [a,b] of ZooPaths.wallSpans(p,data))barrier(a,b,kind)
+ }else for(let j=1;j<p.length;j++)barrier(p[j-1],p[j],kind)
  if(parts.length)bake(scene)}
 }
 function barrier([x,z],[u,v],kind){

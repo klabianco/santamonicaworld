@@ -9,7 +9,7 @@ function part(a,b) {
  return walk.slice(from,to)
 }
 const context={data:JSON.parse(read('wild-walk/map.json')),heights:new Uint16Array(read('wild-walk/ground.bin').buffer.slice(0)),console:{warn(){},log:console.log},assert}
-const program=['js/earth-motion.js','js/earth-sight.js',...['three','letters','sydney','urban','plaza','wayfinding','landmarks','giraffe-view','areas','life','habitats/giraffe-yard','entry','grounds','visuals','hands'].map(s=>'wild-walk/'+s+'.js')].map(f=>read(f).toString())
+const program=['js/earth-motion.js','js/earth-sight.js',...['three','letters','sydney','paths','urban','plaza','wayfinding','landmarks','giraffe-view','areas','life','habitats/giraffe-yard','entry','grounds','visuals','hands'].map(s=>'wild-walk/'+s+'.js')].map(f=>read(f).toString())
 program.push(`const T=THREE,V=T.Vector3,scene=new T.Scene(),pi=Math.PI,tau=2*pi,C=Math.cos,S=Math.sin,cpu=true
 const document={getElementById:()=>null},cam={position:new V()},guide={open:false},skyRide=null,current={bridge:false}
 const performance={now:()=>0}
@@ -17,7 +17,7 @@ let roadHeight=0
 const segments=[],tiles=new Map(),r={shadowMap:{}},gameHost=null
 const giraffeWalkRoute=UrbanJungle.connect(data)
 `,part('let seed=','let yaw=0'),part('function H(','function terrain('),part('function block(','const pendingTiles'),part('function pathways(','let spawnCheck='),
-`pathways();exhibitDetails();ZooPlaza.build();visitorGardens();ZooSigns.build();ZooHands.build()`,part(' for(const [x,z,h] of data.trees){',' for(let [i,a] of data.blocks.entries())'),
+`pathways();ZooPaths.build();exhibitDetails();ZooPlaza.build();visitorGardens();ZooSigns.build();ZooHands.build()`,part(' for(const [x,z,h] of data.trees){',' for(let [i,a] of data.blocks.entries())'),
 `for(const [i,building] of data.blocks.entries()){
  if(!data.booths.some(p=>p[0][0]===building[0][0][0]&&p[0][1]===building[0][0][1]))structure(i,building)
 }
@@ -32,6 +32,36 @@ assert.equal(data.stops[4][0],'Giraffe')
 assert.ok(data.stops.length>16&&data.stops[16][0]==='Skyfari East')
 assert.ok(Math.abs(length-541.51)<.02)
 assert.equal(data.paths.length,206)
+assert.equal(data.paving.lanes.length,170)
+for(const [i,[,w,bridge,p]] of data.paths.entries()){
+ const lane=data.paving.lanes.find(v=>v.id===i)
+ assert.equal(Boolean(lane),!bridge,'Raised span painted on ground '+i)
+ if(!lane)continue
+ assert.equal(lane.width,w)
+ assert.equal(lane.p,p)
+ for(const [x,z] of p){
+   assert.ok(!ZooPaths.clear(x,z,0,data),'Missing at-grade path '+i)
+   assert.ok(!data.paving.holes.some(a=>inside(x,z,a.p)),'Way enters water or garden '+i)
+ }
+}
+for(const [material,count] of [['concrete',59],['asphalt',12],['wood',3],['paved',14],['unknown',118]])
+ assert.equal(data.paths.filter((_,i)=>ZooPaths.finish(i)===material).length,count,material)
+for(const [x,z,h] of data.trees){
+ if(!ZooPaths.inCourt(x,z,data)&&!goneTree([x,z]))
+   assert.ok(ZooPaths.clear(x,z,Math.min(.39,h*.018),data),'Trunk in lane '+[x,z])
+}
+assert.ok(ZooPaths.clear(122,188,0,data),'Bus lane')
+assert.ok(ZooPaths.inCourt(135,233,data),'Shopfront fork')
+for(const i of [144,145,129,146]){
+ const path=data.paths[i][3]
+ for(let j=1;j<path.length;j++){
+   const [a,b]=path[j-1],[c,d]=path[j]
+   for(let n=0;n<=50;n++){
+     const x=a+(c-a)*n/50,z=b+(d-b)*n/50,s=trailSurface(x,z,H(x,z))
+     assert.ok(s&&Math.hypot(s.x-x,s.z-z)<.01,'Blocked Basecamp passage '+[i,x,z])
+   }
+ }
+}
 // Official map numbering is sparse and separate from the quick-travel menu.
 const markers=ZooSigns.posts.filter(p=>p.id)
 assert.equal(markers.map(p=>p.id).join(','),'1,2,3,4,5,6,8,9,10,11,13,14,15,16,17,18,19,20')

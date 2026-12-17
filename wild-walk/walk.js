@@ -275,8 +275,7 @@ function perimeter(p,bottom,top){
 }
 function trailSurface(x,z,h){
  const n=nearest(x,z,h,null,true)
- const plaza=SydneyCourt.onJunction(x,z,data)||SydneyCourt.contains(x,z,data)||GiraffeView.onApron(x,z,data)||(x>164&&x<224&&z>169&&z<284&&(inside(x,z,data.forecourt)||inside(x,z,data.plaza[1])))||
-   (x>110&&x<180&&z>235&&z<329&&inside(x,z,data.plaza[2])&&!inside(x,z,data.water[4][0]))
+ const plaza=ZooPaths.inCourt(x,z,data)
  if((x>165&&x<187&&z>210&&z<270&&outerBooths.some(p=>inside(x,z,p)))||Math.hypot(x-214.7,z-246.6)<1.15||inside(x,z,data.garden))return null
  if(!plaza){
    const f=Math.min(1,Math.max(0,n.s.width/2-.32)/(n.d||1))
@@ -397,7 +396,7 @@ function grove([x,z,h]){
  L(scene,'#685443',[x,y+h*.41,z],[x+C(t)*h*.135,y+h*.72,z+S(t)*h*.135],w*.38,branch)
  }}
 function pathways(){
-for(let [name,width,bridge,p] of data.paths){
+for(let [id,[name,width,bridge,p]] of data.paths.entries()){
  let len=0,ys=H(...p[0]),ye=H(...p.at(-1)),lens=[0]
  for(let i=1;i<p.length;i++){len+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);lens.push(len)}
  if(!len)continue
@@ -416,7 +415,16 @@ for(let [name,width,bridge,p] of data.paths){
  L(scene,'#375749',[X,y0-.4,Z],[X+a,y1-.4,Z+b],.32)
  }}
 
- let deck=Q(scene,'#bcaa8d',(x+u)/2,mid-.08,(z+v)/2,width,.32,Math.hypot(l,dy)+.09);deck.rotation.order='YXZ';deck.rotation.set(-Math.atan2(dy,l),Math.atan2(a,b),0)
+ const finish=ZooPaths.finish(id),length=Math.hypot(l,dy)
+ const deck=Q(scene,finish==='wood'?'#927359':finish==='concrete'?'#b8b2a6':'#bcaa8d',(x+u)/2,mid-.08,(z+v)/2,width,.32,length+.09)
+ deck.rotation.order='YXZ';deck.rotation.set(-Math.atan2(dy,l),Math.atan2(a,b),0)
+ if(finish==='wood'){
+   const n=Math.ceil(length/.23)
+   for(let j=0;j<n;j++){
+     const t=(j+.5)/n,ink=['#987861','#a48669','#8d705b','#a18168','#9f8268'][j%5]
+     Q(scene,ink,x+a*t,y0+dy*t+.086,z+b*t,width,.024,length/n-.009).quaternion.copy(deck.quaternion)
+   }
+ }
  for(let e of [-1,1]){let X=x+e*b/l*width*.48,Z=z-e*a/l*width*.48
  for(let offset of (name==="Bashor Bridge"?[.17,.38,.59,.8,1.01,1.22]:[.61,1.22]))L(scene,'#455651',[X,y0+offset,Z],[X+a,y1+offset,Z+b],.048)
  for(let j=0;j<l;j+=2.4)L(scene,'#455651',[X+a*j/l,y0+dy*j/l,Z+b*j/l],[X+a*j/l,y0+dy*j/l+1.22,Z+b*j/l],.054)}
@@ -934,7 +942,7 @@ async function init(){
  walkNote.textContent='Giraffes · Yellow route · ~'+Math.round(length)+' m · '+Math.ceil(length/84)+' min at 1×'
  let shaded=groundShade();tex=new T.Texture(shaded);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;tex.anisotropy=4
  if(cpu){let c=document.createElement('canvas');c.width=3000;c.height=2700;let ctx=c.getContext('2d');ctx.drawImage(shaded,0,0);colors=new Uint32Array(ctx.getImageData(0,0,3000,2700).data.buffer)}
- pathways();exhibitDetails();ZooPlaza.build();makeFoliage();ZooSigns.build();if(window.ZooHands)ZooHands.build()
+ pathways();ZooPaths.build();exhibitDetails();ZooPlaza.build();makeFoliage();ZooSigns.build();if(window.ZooHands)ZooHands.build()
  source.textContent='Vegetation and roof heights are estimates from 2014 San Diego County lidar and aerial imagery. Changes since acquisition, including new construction, may be missing.'
  for(let x=-480;x<520;x+=40)for(let z=-300;z<600;z+=40)tile(x,z)
  for(let a of data.trees)if(!clearOfTrees(a[0],a[1])&&!(a[0]>=169&&a[0]<=179&&a[1]>=230&&a[1]<=260)&&Math.hypot(a[0]-192.1,a[1]-371.1)>=4.5)tile(a[0],a[1]).objects.push(()=>grove(a))

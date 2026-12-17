@@ -58,8 +58,8 @@ function makeFoliage(){
  visitorGardens()
  for(let i=0;i<4;i++)canopy(0,i)
  canopy(1,0);canopy(1,1);canopy(2,0);canopy(2,1)
- for(let [x,z,h] of data.trees){
- let palm=(Math.abs(x*71+z*17)%19===1&&h>8)||((x-104)**2+(z-268)**2<540&&h>10&&x%3===0)
+ for(let [x,z,h,tx=x,tz=z] of data.trees){
+ let palm=(Math.abs(tx*71+tz*17)%19===1&&h>8)||((tx-104)**2+(tz-268)**2<540&&h>10&&tx%3===0)
  let w=palm?Math.min(8,h*.53):Math.min(11,h*.72),y=H(x,z)
  if(palm)patches.push([x,y+h-w*.41,z,w,w*.85,4+(Math.abs(x)%2)])
  else {
@@ -67,9 +67,9 @@ function makeFoliage(){
  for(let i=0;i<3;i++){
  let q=a+2.094*i,k=w*(.74+R()*.21)
  patches.push([x+C(q)*w*.19,y+h*.73+(i-1)*h*.057,z+S(q)*w*.19,k,Math.min(k*1.45,h*.52),Math.floor(R()*4)])}}
- if((x+z)%3!==0){
+ if((tx+tz)%3!==0){
    const size=2.5+R()*2.6
-   if(!SydneyCourt.contains(x,z,data))patches.push([x,y+.63,z,size,1.85,6+(Math.abs(x)%2)])
+   if(ZooPaths.clear(x,z,size*.42,data))patches.push([x,y+.63,z,size,1.85,6+(Math.abs(x)%2)])
  }
  }
  for(let [x,z,h] of [[153,230,10.6],[148,227,9.5],[117,262,10],[93,263,9.4],[99,259,12.7],[109,258,11.6]]){
@@ -413,58 +413,67 @@ function trims(p,y,c){
  Q(g,'#958977',0,.012,0,l+.21,.11,.37)
  if(h>2.4)Q(g,'#887963',0,-h+.3,0,l,.61,.145)
  }}
-// Shared route paint and geometry mask. Decoupling the path edges from the
-// 3 px/m source image lets the paving shader work at foot level without
-// adding an overlapping mesh or separating a path from its collision grade.
+// Draw every ground-level path at its collision width. The red channel is
+// the union. Transitions between finishes at a junction have no edge lip.
 let routeMask=null
 function paintRoute(a){
  const canvas=document.createElement('canvas')
- canvas.width=1024;canvas.height=1536
- const m=canvas.getContext('2d')
- m.fillStyle='#000';m.fillRect(0,0,1024,1536)
- m.setTransform(4,0,0,4,64,192)
- function draw(path,ink,key,width=0){
-   for(const [ctx,color] of [[a,ink],[m,key]]){
-     ctx.beginPath()
-     for(const [x,z] of path)ctx.lineTo(x,z)
-     if(width){
-       ctx.lineWidth=width;ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=color;ctx.stroke()
-     }else{ctx.closePath();ctx.fillStyle=color;ctx.fill()}
-   }
+ canvas.width=2000;canvas.height=1800
+ const m=cpu?null:canvas.getContext('2d',{alpha:false})
+ m?.setTransform(2,0,0,2,960,600)
+ function draw(ctx,p,color,width=0){
+   ctx.beginPath()
+   for(const [x,z] of p)ctx.lineTo(x,z)
+   if(width){
+     ctx.lineWidth=width;ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=color;ctx.stroke()
+   }else{ctx.closePath();ctx.fillStyle=color;ctx.fill()}
  }
- // Red = warm entrance concrete, green = asphalt, blue = loop paving.
- const plaza='#be8868',street='#898884',walk='#b8a893'
- const path=(i,w,ink=street,c='#0f0')=>draw(data.paths[i][3],ink,c,w??data.paths[i][1])
- // OSM attraction 1481448819. The sandy substrate is inferred from photos.
- draw([[-24.1,116.3],[-14.8,120.5],[-3.7,120.5],[5.8,115.9],[14.8,103],[26,97.7],[40.8,106.7],
-   [92.2,74.1],[84.5,56.3],...data.rails[18][1].slice(0,7)],'#be9f76','#000')
- draw(data.plaza[2],street,'#0f0')
- // Bus lanes are visual strips only. The visitor moves on the separate footway.
- draw([[156,.4],[159.6,14.7],[163.9,36.4],[164.9,56.4],[164.8,64],[161,69.8],[146.8,93.6],
+ // R = public ground, G = concrete (half for timber), B = outer verge. Unknown and
+ // paved-only ways get a neutral finish, without inferred slab joints.
+ const colors={
+   unknown:['#ada69a','#f00'],paved:['#a9a298','#f00'],concrete:['#baab9d','#ff0'],
+   asphalt:['#83807d','#f00'],wood:['#9d7d62','#f80'],plaza:['#be8868','#ff0'],
+   patio:['#c9ada0','#ff0'],front:['#ae9182','#ff0'],soil:['#654f39','#000'],water:['#545744','#000']
+ }
+ function surface(p,material,w){
+   const [ink,key]=colors[material]
+   // Extend the albedo under the outer pixels of the verge mask to keep
+   // the old 3 px/m photograph from bleeding back onto the path.
+   draw(a,p,ink,w&&m?w+.96:w)
+   if(m)draw(m,p,key,w)
+ }
+ const {lanes,courts,holes}=data.paving
+ // OSM attraction 1481448819. Sandy substrate inferred from photos.
+ draw(a,[[-24.1,116.3],[-14.8,120.5],[-3.7,120.5],[5.8,115.9],[14.8,103],[26,97.7],[40.8,106.7],
+   [92.2,74.1],[84.5,56.3],...data.rails[18][1].slice(0,7)],'#be9f76')
+ // Hide the baked shoulders of the old raster first, so later passes
+ // bridge forks and plaza entrances without cutting through either one.
+ for(const {p,width} of lanes){
+   draw(a,p,'rgba(73,66,45,.38)',width+2.6)
+   draw(a,p,'rgba(69,59,40,.82)',width+1.24)
+   if(m)draw(m,p,'#00f',width+1.95)
+ }
+ // The tour lane has no pedestrian coverage in the mask.
+ draw(a,[[156,.4],[159.6,14.7],[163.9,36.4],[164.9,56.4],[164.8,64],[161,69.8],[146.8,93.6],
    [143.6,105.6],[138.8,122.7],[133.5,134.4],[123.2,154.9],[122,177.1],[121.8,198.4],
-   [120.4,210.9],[118.7,215.7],[123,238.2]],'#696b6a','#0a0',6.25)
- for(const i of [21,47,154,153,152,3])path(i)
- // Keep the two branches around Sydney’s on the same curves as the walkable paths.
- for(const i of [0,51,159,160,205])path(i,undefined,walk,'#00f')
- draw(data.sydneyCourt,'#c9ada0','#00f')
- // The darker lane down Center Street separates the two planted islands.
- draw(data.sydneyJunction,street,'#0f0')
- draw(data.paths[157][3].slice(0,4),street,'#0f0',data.paths[157][1])
- draw([[144.58,-8.47],[148.73,-4.18],[156,.4]],street,'#0f0',5.5)
- draw([[131,1.4],[137.8,3.2],[136.7,10.3],[130,10.3]],'#675847','#000')
- draw(data.giraffeApron,walk,'#00f')
- draw([[140.85,258.02],[132,235.8],[123,238.2],[129,262]],street,'#0f0')
- draw([[139,220],[136,234],[123,238],[125,223],[130,216]],street,'#0f0')
- draw([[166,213],[186,207],[198,238],[208,242],[221,256],[204,282],[182,285],[160,278],[151.3,244]],plaza,'#f00')
- draw([[154,249],[166,246],[170,252],[156,257]],plaza,'#f00')
- for(const [p] of data.water)if(p[0][0]>100)draw(p,'#545744','#000')
- if(!cpu){
+   [120.4,210.9],[118.7,215.7],[123,238.2]],'#666764',6.25)
+ for(const {id,p,material,width} of lanes){
+   if(id===21){
+     // Front Street changes from reddish concrete by boarding to pale
+     // concrete at the Outback bend. Transition point is approximate.
+     surface(p.slice(0,21),'front',width)
+     surface(p.slice(20),'concrete',width)
+   }else surface(p,material,width)
+ }
+ for(const {p,material} of courts)surface(p,material)
+ for(const {p,material} of holes)surface(p,material)
+ if(m){
    routeMask=new T.CanvasTexture(canvas)
    routeMask.anisotropy=4
  }
 }
 function paving(mat){
- mat.customProgramCacheKey=()=> 'front-street-v1'
+ mat.customProgramCacheKey=()=> 'zoo-paths-v1'
  mat.onBeforeCompile=s=>{
    Object.assign(s.uniforms,{finishMask:{value:routeMask},aggregate:{value:surfaces.concrete_floor_02.tex}})
    s.vertexShader='varying vec3 pathPos;\n'+s.vertexShader.replace('#include <project_vertex>',
@@ -472,7 +481,7 @@ function paving(mat){
    s.fragmentShader='uniform sampler2D finishMask, aggregate; varying vec3 pathPos;\n'+s.fragmentShader
     .replace('#include <color_fragment>',`#include <color_fragment>
      vec2 pos=pathPos.xz;
-     vec2 uvGround=(pos+vec2(16.,48.))/vec2(256.,384.);
+     vec2 uvGround=(pos+vec2(480.,300.))/vec2(1000.,900.);
      vec3 finish=texture2D(finishMask,vec2(uvGround.x,1.-uvGround.y)).rgb;
      vec2 rotated=mat2(.9627,.2707,-.2707,.9627)*pos;
      float macro=texture2D(aggregate,pos*.087).g;
@@ -481,13 +490,21 @@ function paving(mat){
      float noiseV=(fine-.5)*.73+(speck-.5)*.67+(macro-.5)*.48;
      vec2 grid=rotated/vec2(2.48,1.84);
      vec2 seam=abs(fract(grid)-.5)/max(fwidth(grid),vec2(.0012));
-     float joint=(1.-smoothstep(.0,1.,min(seam.x,seam.y)))*max(finish.r,finish.b*.61)
+     float joint=(1.-smoothstep(.0,1.,min(seam.x,seam.y)))*smoothstep(.68,.94,finish.g)
        *(1.-smoothstep(.012,.048,length(fwidth(grid))));
-     diffuseColor.rgb*=clamp(.98+noiseV*.79-.40*joint,.46,1.34);
-     diffuseColor.rgb*=mix(vec3(1.),vec3(.86,.92,1.),finish.g*.55);
+     float board=abs(fract(rotated.x*4.4)-.5);
+     float wood=1.-smoothstep(.03,.12,abs(finish.g-.533));
+     joint+=wood*(1.-smoothstep(0.,.045,board))*(1.-smoothstep(.02,.16,fwidth(rotated.x)));
+     float aa=clamp(.65*fwidth(finish.r),.018,.35);
+     float cover=smoothstep(.5-aa,.5+aa,finish.r+noiseV*.022);
+     float verge=smoothstep(.07,.42,finish.b)*(1.-cover);
+     vec3 soil=mix(vec3(.052,.039,.023),vec3(.111,.092,.061),macro);
+     diffuseColor.rgb=mix(diffuseColor.rgb,soil*(.98+noiseV*.82),verge);
+     diffuseColor.rgb*=1.-.14*(1.-smoothstep(.035,.11,abs(finish.r-.49)));
+     diffuseColor.rgb*=clamp(.99+noiseV*mix(1.06,.64,cover)-.34*joint,.46,1.34);
     `)
     .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-     roughnessFactor=clamp(.92-.2*finish.r+.17*noiseV,.57,1.);
+     roughnessFactor=clamp(.93-.13*finish.g+.17*noiseV,.57,1.);
     `)
     .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
      float relief=.0035*noiseV-.002*joint;

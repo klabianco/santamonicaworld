@@ -19,6 +19,7 @@ const UrbanJungle=(()=>{
    const spawn=[185.4,244.64]
    at(91).splice(1,0,spawn)
    d.stops[0][1]=spawn
+   ZooPaths.connect(d)
    const line=[spawn,...at(48),at(47)[1],...at(21).slice(1),...join.slice(0,3).reverse(),
      ...at(51).slice(0,3).reverse(),...at(0).slice(2,7),d.stops[4][1]]
    // Only offer a way back on mapped branches with an unambiguous

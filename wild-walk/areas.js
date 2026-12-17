@@ -1979,7 +1979,7 @@ function dromedary(x,z,a){
 function sandCover(p,n,cols){const xs=p.map(q=>q[0]),zs=p.map(q=>q[1])
  for(let i=0;i<n;i++){const x=Math.min(...xs)+R()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+R()*(Math.max(...zs)-Math.min(...zs));if(!inside(x,z,p))continue
    B(scene,pick(cols),x,H(x,z)+.03,z,1+R()*1.6,.05,.8+R()*1.2,round)}}
-AREA_HOOKS.push([-212,-36,()=>{catYard(densePoly(SECRETARY_YARD));sandCover(SECRETARY_YARD,12,['#cbb48a','#bfa678']);for(const [x,z,a] of [[-211,-37,.3],[-212.5,-31,2.6]])if(inside(x,z,SECRETARY_YARD))roam(()=>secretaryActor(x,z,a),SECRETARY_YARD,{speed:.7,leg:.64,swing:.35,space:1,stomp:true,pause:[1,4]})}])
+AREA_HOOKS.push([-212,-36,()=>{catYard(densePoly(SECRETARY_YARD));sandCover(SECRETARY_YARD,12,['#cbb48a','#bfa678']);for(const [x,z,a] of [[-211,-37,.3],[-212.5,-31,2.6]])if(inside(x,z,SECRETARY_YARD))roam(()=>secretaryActor(x,z,a),SECRETARY_YARD,{speed:.7,leg:.64,swing:.35,space:1,stomp:true,pause:[1,4],atGoal:secretaryPreenHold,extra:secretaryPreen})}])
 AREA_HOOKS.push([-100,-141,()=>{catYard(densePoly(CAMEL_YARD));sandCover(CAMEL_YARD,40,['#d1b88b','#c4a979','#cdb27f']);for(const [x,z,a] of [[-100,-140,1.2],[-110,-142,-.6]])if(inside(x,z,CAMEL_YARD))roam(()=>camelActor(x,z,a),CAMEL_YARD,{speed:1,leg:1.3,swing:.38,space:3,graze:1.1,pause:[3,9],gait:'pace',atGoal:camelKush,extra:camelLife})}])
 
 // Reptile Walk: the gharial and Galapagos tortoise habitats, outlined from OpenStreetMap (ways 1300720661 "Gharial"

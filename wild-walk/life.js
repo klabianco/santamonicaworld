@@ -244,6 +244,17 @@ function tortoiseLife(g,t,dt,mode){const u=g.userData,h=u.head
  const k=u.tk*u.tk*(3-2*u.tk),tall=u.tw==='tall'||(!u.tw&&u.last==='tall'),tk=tall?k:0,tu=tall?0:k;if(u.tw)u.last=u.tw
  g.position.y=H(g.position.x,g.position.z)+.18*tk;u.legs.forEach(l=>l.scale.y=1+.56*tk)
  h.position.set(0,.35+.12*tk,.62+.08*tk-.3*tu);h.rotation.x=mode==='walk'?h.rotation.x:-.85*tk+.2*tu;h.scale.setScalar(1-.3*tu)}
+// Secretarybird preening (SDZWA fact sheet "Secretarybird", Behavior & Ecology, updated 2026-01-14: "Spend time preening
+// and warming in the sun"; "Take breaks to preen, rest, dust bathe, and drink"). About a quarter of the times a bird stops
+// walking it stands and preens for 8-14 s: the long neck bends down and round so the bill reaches back into the
+// feathers of one wing, nibbling along them, now and then switching sides. Estimates: how often, how long, the motion.
+function secretaryPreenHold(at,g){const u=g.userData;if(Math.random()<.25){u.pr=8+Math.random()*6;u.ps=Math.random()<.5?1:-1;return -(u.pr+.4)}return 0}
+function secretaryPreen(g,t,dt,mode){const u=g.userData,h=u.head;h.rotation.order='YXZ'
+ if(mode==='walk')u.pr=0
+ if(u.pr>0){u.pr-=dt;if(Math.random()<dt/5)u.ps=-u.ps}
+ u.pk=Math.max(0,Math.min(1,(u.pk||0)+(u.pr>0?dt/.7:-dt/.5)));const k=u.pk*u.pk*(3-2*u.pk);u.preen=u.pr>0?1:0
+ if(k<=0)return;u.py=(u.py||u.ps||1)+((u.ps||1)-(u.py||1))*Math.min(1,dt*2)
+ h.rotation.x=h.rotation.x*(1-k)+(1.25+.12*Math.sin(t*7.5))*k;h.rotation.y=h.rotation.y*(1-k)+u.py*(2.5+.12*Math.sin(t*2.7))*k}
 function secretaryActor(x,z,a){
  const c='#b9bcbc',g=group(scene,x,H(x,z),z,a)
  B(g,c,0,.78,0,.18,.2,.34,round);B(g,'#222',0,.74,-.3,.12,.1,.3,round)

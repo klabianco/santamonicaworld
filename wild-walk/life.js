@@ -1762,6 +1762,15 @@ function meerkatMob(starts,mound){
 // in a tight clump, hunched with heads low and tails hanging; now and then one turns its face into a neighbour's fur and
 // grooms it with quick little nods. Between 11:30 and 14:00 on the visitor's clock the huddle lasts much longer (the
 // siesta). Estimates: how often and how long, the clump's shape, the poses.
+// Sifakas sunbathe (SDZWA fact sheet "Coquerel's Sifaka", Behavior & Ecology, updated 2026-01-14): in the dry season they
+// "Initiate activity 1-2 hours after sunrise; move to stations high in trees where exposed to the sun", "Bask in sun c. 1
+// hour or more", "Sit in tree crowns, facing east with upraised arms", and "Travel follows 'sunning'". So in the morning
+// (by the real San Diego sun, from just after sunrise until it is about 30 degrees up) a sifaka on its perch turns to face
+// the sun, sits upright with both arms raised in a wide V and its face tipped up, and stays put; it only moves on after.
+// Estimates: the time window (applied all year, not only in Madagascar's dry season), the arm angle, the head tilt.
+function sifakaSun(){const sp=typeof gameHost!=='undefined'&&gameHost?.sunPosition?.()
+ if(sp)return sp.alt>.05&&sp.alt<.52&&Math.sin(sp.az)>0?Math.atan2(Math.sin(sp.az),-Math.cos(sp.az)):null
+ const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h>=7.5&&h<10.5?1.9:null}
 function lemurActor(x,y,z,a,kind){
  const sif=kind==='sifaka',col=sif?'#efece4':'#a5a19a',face=sif?'#2b2622':'#f2efe8',g=group(scene,x,y,z,a)
  const body=g.userData.body=limb(g,0,.24,-.1,b=>{B(b,col,0,.04,.12,.14,.18,.3,round);if(sif)B(b,'#8a4a2a',0,.02,.16,.15,.14,.14,round)})
@@ -1809,6 +1818,10 @@ function lemurTroop(perches,ground,free){
      const u=g.userData;let at=p0,mode='sit',left=25+Math.random()*50,from=null,to=null,uu=0,dur=1,hops=null,hi=0,side=0
      return (a,t,dt)=>{
        const p=g.position;left-=dt
+       if(mode==='sit'&&kind==='sifaka'){if((a.sk=(a.sk||0)-dt)<=0){a.sk=4;a.sun=sifakaSun()}
+         a.sb=Math.max(0,Math.min(1,(a.sb||0)+(a.sun!=null?dt/2:-dt/1.5)))
+         if(a.sb>0){sitUp(g,true,dt,true);const [fl,fr]=u.legs,k=a.sb*a.sb*(3-2*a.sb);fl.rotation.x=fr.rotation.x=-2*k;fl.rotation.z=-1.1+.35*k;fr.rotation.z=-fl.rotation.z;u.head.rotation.x=-.45*k;u.tail.rotation.x=.2
+           if(a.sun!=null){g.rotation.y+=wrapA(a.sun-g.rotation.y)*Math.min(1,dt*.8);u.head.rotation.y*=.97;left=Math.max(left,8);return}}}
        if(mode==='sit'){sitUp(g,true,dt,false);u.tail.rotation.x=kind==='ring'?.9:.2;u.head.rotation.y=.8*Math.sin(t*.4+a.seed)
          if(left<=0&&kind==='sifaka'&&Math.random()<.45){const far=perches.filter(q=>!busy.has(q)&&q!==at&&Math.hypot(q[0]-at[0],q[2]-at[2])>4&&Math.hypot(q[0]-at[0],q[2]-at[2])<30)
            if(far.length){to=far[Math.floor(Math.random()*far.length)];busy.add(to);busy.delete(at);const sx=p.x,sz=p.z,d=Math.hypot(to[0]-sx,to[2]-sz),n=Math.max(2,Math.round(d/1.3));hops=[]

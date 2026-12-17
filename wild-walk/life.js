@@ -171,7 +171,15 @@ function devilActor(x,z,a){
 // The Tasmanian devil's famous gape: now and then, at rest, one opens its jaws astonishingly wide in a huge "yawn" that
 // shows the pink mouth and teeth (more a display of unease than tiredness), holds it a moment, then snaps shut.
 // Guesses: how often, how long.
+// Devils lie in the sun (SDZWA fact sheet "Tasmanian Devil", Behavior & Ecology, updated 2026-01-14, Activity Cycle:
+// "Usually nocturnal; will come out during the day to lie in sun"). About one stop in three, a devil flops down flat on
+// its belly, forelegs stretched out in front and hind legs out behind, chin low, and lies there in the sun for a minute
+// or two before scrambling up again. Estimates: how often, how long, the pose.
+function devilHold(at,g){const u=g.userData;if(Math.random()<.35){u.sun=40+Math.random()*80;return u.sun+.6}return 0}
 function devilLife(g,t,dt,mode){const u=g.userData;u.dn=(u.dn??10+Math.random()*30)-dt;u.dy=u.dy||0
+ if(mode==='walk'){if(u.sk){u.sk=0;u.legs.forEach(l=>l.rotation.x=0);u.head.rotation.x=0}u.sun=0}
+ else if(u.sun>0||u.sk>0){u.sun-=dt;u.sk=Math.max(0,Math.min(1,(u.sk||0)+(u.sun>0?dt*1.5:-dt*2.5)));const k=u.sk*u.sk*(3-2*u.sk)
+   g.position.y=H(g.position.x,g.position.z)-.1*k;u.legs.forEach((l,i)=>l.rotation.x=(i<2?-1.35:1.35)*k);u.head.rotation.x=.3*k+.02*Math.sin(t*1.3)*k}
  if(mode!=='walk'&&u.dn<=0&&!u.dy){u.dy=2.2;u.dn=25+Math.random()*45}
  if(u.dy>0){u.dy=Math.max(0,u.dy-dt);const k=Math.sin(Math.PI*Math.min(1,(2.2-u.dy)/2.2));u.jaw.rotation.x=1.25*Math.min(1,k*1.4);u.head.rotation.x=-.45*k}else u.jaw.rotation.x*=.8}
 function tortoiseActor(x,z,a){

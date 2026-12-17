@@ -1220,7 +1220,7 @@ function outbackYards(){
  for(const [lx,lz,la] of [[186,6,.4],[180,-10,1.2]]){const y=H(lx,lz);const m=L(scene,'#6b5240',[lx-Math.sin(la)*1.2,y+.3,lz-Math.cos(la)*1.2],[lx+Math.sin(la)*1.2,y+.3,lz+Math.cos(la)*1.2],.32)}
  for(const [mx,mz] of [[184.5,10],[188,-9]])B(scene,'#8a6a48',mx,H(mx,mz)+.1,mz,1.4,.55,1.1,round)
  for(const [x,z,a] of [[189.3,4.5,1.3],[188.6,9,2]])if(inside(x,z,WOMBAT_YARD))roam(()=>wombatActor(x,z,a),WOMBAT_YARD,{speed:.45,leg:.2,swing:.5,space:1,bob:.02,graze:.5,pause:[3,10],atGoal:wombatHold,extra:wombatLife})
- for(const [x,z,a] of [[178,-8.2,.2],[185,-8.6,-.4]])if(inside(x,z,DEVIL_YARD))roam(()=>devilActor(x,z,a),DEVIL_YARD,{speed:1,leg:.16,swing:.6,space:.8,bob:.03,graze:.4,pause:[1,5],turn:3,extra:devilLife})
+ for(const [x,z,a] of [[178,-8.2,.2],[185,-8.6,-.4]])if(inside(x,z,DEVIL_YARD))roam(()=>devilActor(x,z,a),DEVIL_YARD,{speed:1,leg:.16,swing:.6,space:.8,bob:.03,graze:.4,pause:[1,5],turn:3,atGoal:devilHold,extra:devilLife})
 }
 AREA_HOOKS.push([182,0,outbackYards])
 

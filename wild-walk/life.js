@@ -1733,6 +1733,13 @@ function meerkatMob(starts,mound){
 // Sifakas crossing open ground do their famous "dance": they drop from the tree and bound sideways on their hind legs
 // in a run of two-footed hops, upright with arms flung out, head turned to look where they're going, then leap up into
 // the next tree. Guesses: hop length (about 1.3 m) and timing, how often they cross on the ground.
+// Ring-tails huddle (SDZWA fact sheet "Ring-tailed Lemur", Behavior & Ecology, updated 2026-01-14: "Huddle in groups";
+// "Possibly for warmth or to promote social contact (mutual grooming and purring often occur)"; grooming uses "Tongue,
+// dental comb" with "Hands not used" and is "most prevalent during quiet periods"; "Around noon, troop moves to siesta
+// spot (to sleep and allo- or self groom)"). Every several minutes the ground ring-tails gather and sit pressed together
+// in a tight clump, hunched with heads low and tails hanging; now and then one turns its face into a neighbour's fur and
+// grooms it with quick little nods. Between 11:30 and 14:00 on the visitor's clock the huddle lasts much longer (the
+// siesta). Estimates: how often and how long, the clump's shape, the poses.
 function lemurActor(x,y,z,a,kind){
  const sif=kind==='sifaka',col=sif?'#efece4':'#a5a19a',face=sif?'#2b2622':'#f2efe8',g=group(scene,x,y,z,a)
  const body=g.userData.body=limb(g,0,.24,-.1,b=>{B(b,col,0,.04,.12,.14,.18,.3,round);if(sif)B(b,'#8a4a2a',0,.02,.16,.15,.14,.14,round)})
@@ -1748,14 +1755,32 @@ function lemurTroop(perches,ground,free){
  const busy=new Set(),box=[[-74,-20],[-44,-20],[-44,6],[-74,6],[-74,-20]]
  const sitUp=(g,on,dt,arms)=>{const u=g.userData,[fl,fr,bl,br]=u.legs;u.body.rotation.x+=((on?-1.35:0)-u.body.rotation.x)*Math.min(1,dt*5)
    if(on){bl.rotation.x=br.rotation.x=-1.2;fl.rotation.z=arms?-1.1:0;fr.rotation.z=arms?1.1:0;fl.rotation.x=fr.rotation.x=arms?0:.9}else{fl.rotation.z=fr.rotation.z=0}}
- ground.forEach(([x,z])=>actor(()=>lemurActor(x,H(x,z),z,Math.random()*6.3,'ring'),g=>{
-   let sun=0,sunNext=30+Math.random()*90
+ const hud={on:0,next:40+Math.random()*80,at:null,gs:[],seen:null}
+ const seenSpots=()=>{const out=[],rc=new T.Raycaster(),E=new T.Vector3(),O=new T.Vector3()
+   for(let k=0;k<40&&out.length<4;k++){const x=-71+Math.random()*13,z=-12+Math.random()*13;if(!free(x,z))continue;const n=nearest(x,z);if(!n||n.d<2.5||n.d>8)continue
+     E.set(n.X,n.Y+1.6,n.Z);O.set(x,H(x,z)+.35,z);const L=E.distanceTo(O);rc.set(E,O.clone().sub(E).normalize());rc.far=L-.5
+     if(!rc.intersectObjects(scene.children,true).some(h=>!(h.object.material&&h.object.material.transparent)&&!hud.gs.some(q=>{let o=h.object;while(o){if(o===q)return true;o=o.parent}return false})))out.push([x,z])}return out}
+ const huddle=(g,i,t,dt)=>{const u=g.userData,p=g.position,[fl,fr,bl,br]=u.legs,a=i*Math.PI/2+.4,sx=hud.at[0]+Math.cos(a)*.19,sz=hud.at[1]+Math.sin(a)*.19,dx=sx-p.x,dz=sz-p.z,d=Math.hypot(dx,dz)
+   if(d>.03){g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*8);const v=Math.min(d,.6*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=H(p.x,p.z);sitUp(g,false,dt)
+     const ph=t*9+i;fl.rotation.x=br.rotation.x=.5*Math.sin(ph);fr.rotation.x=bl.rotation.x=-.5*Math.sin(ph);u.tail.rotation.x=-.15;u.head.rotation.x=0;return}
+   g.rotation.y+=wrapA(a+Math.PI/2-g.rotation.y)*Math.min(1,dt*3);const e=Math.min(1,dt*3)
+   u.body.rotation.x+=(-.95-u.body.rotation.x)*e;bl.rotation.x=br.rotation.x=-1.2;fl.rotation.x=fr.rotation.x=.75;fl.rotation.z=fr.rotation.z=0;u.tail.rotation.x+=(2.2-u.tail.rotation.x)*e
+   const gr=Math.sin(t*.23+i*1.9)>.72;u.head.rotation.y+=((gr?(i%2?.9:-.9):0)-u.head.rotation.y)*e;u.head.rotation.x=gr?.35+.15*Math.sin(t*11):.55+.03*Math.sin(t*.8+i)}
+ ground.forEach(([x,z],gi)=>actor(()=>lemurActor(x,H(x,z),z,Math.random()*6.3,'ring'),g=>{
+   let sun=0,sunNext=30+Math.random()*90;hud.gs.push(g)
    const roam=roamer(g,box,{speed:.6,leg:.24,swing:.45,bob:.02,turn:2,pause:[3,10],space:.8,
      spot:()=>{for(let i=0;i<40;i++){const x=-72+Math.random()*16,z=-14+Math.random()*16;if(free(x,z))return [x,z]}return null},
      extra:(g,t,dt,mode,a)=>{const u=g.userData;u.tail.rotation.x=mode==='walk'?-.15+.05*Math.sin(t*3):.5
        if(mode!=='walk'){sunNext-=dt;if(sunNext<=0&&sun<=0){sun=15+Math.random()*20;sunNext=60+Math.random()*120}}
        if(sun>0&&mode!=='walk'){sun-=dt;sitUp(g,true,dt,true);u.head.rotation.x=-.4}else{sitUp(g,false,dt);u.head.rotation.x=0;if(mode!=='walk')u.head.rotation.y=.6*Math.sin(t*.5+a.seed)}}})
-   return (a,t,dt)=>{if(sun>0){sun-=dt;sitUp(g,true,dt,true);g.userData.head.rotation.x=-.4;return}roam(a,t,dt)}
+   return (a,t,dt)=>{
+     if(gi===0){if(hud.on>0){hud.on-=dt;if(hud.on<=0){const h=new Date().getHours()+new Date().getMinutes()/60;hud.next=h>=11.5&&h<14?40+Math.random()*40:200+Math.random()*200;hud.gs.forEach(q=>q.userData.head.rotation.y=0)}}
+       else{hud.next-=dt;if(hud.next<=0){const h=new Date().getHours()+new Date().getMinutes()/60;let cx=0,cz=0;hud.gs.forEach(q=>{cx+=q.position.x/hud.gs.length;cz+=q.position.z/hud.gs.length})
+         if(!hud.seen)hud.seen=seenSpots();if(hud.seen.length){let bd=1e9;for(const [x,z] of hud.seen){const d=Math.hypot(x-cx,z-cz);if(d<bd){bd=d;hud.at=[x,z]}};[cx,cz]=hud.at}
+         else if(!free(cx,cz))for(let k=0;k<30;k++){const x=-70+Math.random()*12,z=-12+Math.random()*12;if(free(x,z)){cx=x;cz=z;break}}
+         if(free(cx,cz)){hud.at=[cx,cz];hud.on=h>=11.5&&h<14?240+Math.random()*240:60+Math.random()*60}else hud.next=30}}}
+     if(hud.on>0){sun=0;huddle(g,gi,t,dt);return}
+     if(sun>0){sun-=dt;sitUp(g,true,dt,true);g.userData.head.rotation.x=-.4;return}roam(a,t,dt)}
  }))
  perches.forEach((p0,k)=>{if(k>=6||k===1||k===3)return;const kind=k<4?'ring':'sifaka';busy.add(p0)
    actor(()=>lemurActor(p0[0],p0[1],p0[2],Math.random()*6.3,kind),g=>{

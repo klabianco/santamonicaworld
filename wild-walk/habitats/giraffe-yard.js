@@ -71,6 +71,7 @@ function giraffeWaterBasin(){
  B(scene,'#cbc6ba',x+.35,y+.35,z-.2,.16,.35,.16,new T.CylinderGeometry(1,1,1,12))
  bake(scene)
  YARD_SOLIDS.push([x,z,2.1])
+ if(typeof GIRAFFE_WATER!=='undefined')GIRAFFE_WATER.push({x,z,r:1.78})
 }
 AREA_HOOKS.push([47.1,84.3,giraffeWaterBasin])
 // The yard's second feeder pole (S6 2022, S7 2018, S11 2024 all show two thatch-capped poles). In S11 and S18 it

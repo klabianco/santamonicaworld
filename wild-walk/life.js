@@ -202,7 +202,10 @@ function secretaryActor(x,z,a){
 // Polar Bear Plunge: a polar bear swimming laps of the pool (OpenStreetMap water outline), paddling with its big front
 // paws, head up, with a ripple ring around it at the surface. Every so often it dives, glides underwater past the
 // viewing glass and bursts back up in a ring of splash. Real polar bears swim with their front paws and dive for a
-// minute or less; the timing and depths here are guesses.
+// minute or less; the timing and depths here are guesses. Stroke (SDZWA fact sheet "Polar Bear", Behavior, updated
+// 2026-03-31): "forelimbs and large forepaws propel animal forward with a stroke like a dog swimming", "hind limbs trail
+// behind serving as a rudder", "head and shoulders held above water". So the forepaws reach and pull in turn while the
+// hind legs stream out behind, barely moving. Estimates: stroke rate and reach, the hind legs' small rudder sway.
 function polarSwimmer(x,z,a){
  const c='#f1ece0',g=group(scene,x,0,z,a)
  B(g,c,0,0,0,.55,.5,1.05,round);B(g,c,0,.05,-.75,.45,.42,.45,round)
@@ -234,7 +237,7 @@ function swimmer(g,poly,lvl,o={}){
    const want=under>0?deep:float;depth+=(want-depth)*Math.min(1,dt*(under>0?1.2:2.2))
    g.position.y=lvl+depth+.05*Math.sin(t*1.8+a.seed)
    g.rotation.x=under>0?.25:(depth<float-.2?-.3:-.08)
-   legs.forEach((l,i)=>l.rotation.x=(i<2?.9:.35)*Math.sin(t*3.2+(i%2)*Math.PI))
+   legs.forEach((l,i)=>l.rotation.x=i<2?-.25+.7*Math.sin(t*3.2+(i%2)*Math.PI):1.25+.08*Math.sin(t*1.6+(i%2)*Math.PI))
    head.rotation.x+=((under>0?.2:-.25)-head.rotation.x)*Math.min(1,dt*2)
    splash=Math.max(0,splash-dt*.6)
    const atTop=depth>float-.5

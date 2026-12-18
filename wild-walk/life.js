@@ -1168,7 +1168,21 @@ function roarLife(){const life=catLife();let roar=0,next=60+Math.random()*120
    if(roar>0){roar-=dt;if(mode==='walk'){roar=0;return}const k=14-roar,head=g.userData.head,jaw=head.userData.jaw,body=g.userData.body
      const call=k<8?Math.max(0,Math.sin(k/2*Math.PI)):Math.max(0,Math.sin((k-8)*2.4*Math.PI))*.6,up=Math.min(1,k,roar)
      head.rotation.x=(-.35-.15*call)*up;jaw.rotation.x=1*call*up;body.scale.y=1+.04*call*up}else g.userData.body.scale.y=1}}
-function bigCats(list,poly,o){const out=[];for(const [x,z,a,kind,s] of list)if(inside(x,z,poly)){const op={leg:.62,swing:.38,bob:.02,turn:1.4,space:2,spot:edgeSpots(poly,1.6),rise:catRise,...o,extra:o.roar&&kind==='male'?roarLife():o.extra||catLife()}
+// Lions mark (San Diego Zoo Animals & Plants "Lion", read 2026-12-17: "They spread their scent by rubbing their muzzle on
+// tufts of grass or shrubs, and they rake the earth with their hind paws, as the paws have scent glands, too"). About one
+// stop in five, no more than every few minutes, a lion that has just stopped walking lowers its head into the grass and rubs
+// its muzzle and cheeks through it, head swinging and tilting, for about 4 s, then rakes the ground behind it with its hind
+// paws (the tiger's scrape, leaving a patch of scuffed earth). Estimates: how often, how long, the rub motion; the male's
+// urine spray (also on that page) is not shown.
+function lionMark(ex){return (g,t,dt,mode,a)=>{const u=g.userData,pm=a.lmPm;a.lmPm=mode;a.lmN=(a.lmN??60*Math.random())-dt
+ if(a.lm){if(mode==='walk'){a.lm=null;u.marking=0;u.body.rotation.x=0;u.head.rotation.z=0;u.legs.forEach(l=>l.rotation.x=0)}
+   else{const M=a.lm;M.k+=dt
+     if(M.k<4.2){const e=Math.min(1,dt*4),w=Math.min(1,M.k/.6,(4.2-M.k)/.5),b=u.body,h=u.head;b.position.y+=(0-b.position.y)*e;b.rotation.x+=(.18*w-b.rotation.x)*e
+       u.legs[0].rotation.x=u.legs[1].rotation.x=-.25*w;h.rotation.x=1.05*w+.06*Math.sin(t*3);h.rotation.y=.55*Math.sin(M.k*2.4)*w;h.rotation.z=.4*Math.sin(M.k*2.4+.8)*w;u.marking=1;return}
+     u.head.rotation.z=0;if(!tigerScrape(g,dt,t,M.sc)){a.lm=null;u.marking=0;a.lmN=150+Math.random()*150}else return}}
+ if(pm==='walk'&&mode!=='walk'&&a.lmN<=0&&u.body.position.y>-.1&&Math.random()<.2){a.lm={k:0,sc:{k:0}};return}
+ ex(g,t,dt,mode,a)}}
+function bigCats(list,poly,o){const out=[];for(const [x,z,a,kind,s] of list)if(inside(x,z,poly)){const ex0=o.roar&&kind==='male'?roarLife():o.extra||catLife(),op={leg:.62,swing:.38,bob:.02,turn:1.4,space:2,spot:edgeSpots(poly,1.6),rise:catRise,...o,extra:o.mark?lionMark(ex0):ex0}
    out.push(actor(()=>catActor(x,z,a,kind,s),g=>{const br=roamer(g,poly,op);return o.wrap?o.wrap(g,br,kind):br}))}return out}
 // Two lion cubs, a few months old, trail one lioness. When she settles, they play the way cubs do: chasing each other
 // round her in short scampering bursts, then flopping down beside her to rest. Now and then a cub stalks her tail:
@@ -1236,7 +1250,7 @@ function lionGreet(){const L=[]
        if(o&&insideBy(o.g.position.x+Math.sin(o.g.rotation.y)*1.6,o.g.position.z+Math.cos(o.g.rotation.y)*1.6,LION_YARD,.4)){const of=[Math.sin(o.g.rotation.y),Math.cos(o.g.rotation.y)],sc=g.scale.x,ok=sd=>insideBy(o.g.position.x+of[1]*sd*.85*sc,o.g.position.z-of[0]*sd*.85*sc,LION_YARD,.5)&&insideBy(o.g.position.x+of[1]*sd*.8*sc-of[0]*.7*sc,o.g.position.z-of[0]*sd*.8*sc-of[1]*.7*sc,LION_YARD,.5)
          let side=Math.random()<.5?1:-1;if(!ok(side))side=-side;if(ok(side)){me.gr={o,ph:'go',k:0,side};o.held=1}else me.cool=30}else me.cool=20}}}
 }
-AREA_HOOKS.push([-200,172,()=>{const pride=bigCats([[-198,175,2.2,'male',1.3],[-202.5,170,.9,'female',1.1],[-197,181.5,-2.4,'female',1.1]],LION_YARD,{speed:.9,pause:[40,120],roar:true,wrap:lionGreet()});if(pride[1])lionCubs(pride[1])}])
+AREA_HOOKS.push([-200,172,()=>{const pride=bigCats([[-198,175,2.2,'male',1.3],[-202.5,170,.9,'female',1.1],[-197,181.5,-2.4,'female',1.1]],LION_YARD,{speed:.9,pause:[40,120],roar:true,mark:true,wrap:lionGreet()});if(pride[1])lionCubs(pride[1])}])
 // The jaguar marks its trees (SDZWA fact sheet "Jaguar", Behavior & Ecology, Olfaction/Scent Marking: "Claw and scrape
 // trees (tree raking)", "Rub the head onto objects"; Territory: "Spray urine (backwards), cheek-rub, and claw to claim
 // territory"). About one walk in seven it goes to one of the five trees in its yard, rubs its cheek along the bark, and

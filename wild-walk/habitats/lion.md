@@ -6,6 +6,7 @@ Behaviour notes for the lion pride in `wild-walk/life.js` (`bigCats`, `lionGreet
 | ID | What | Date | Where |
 |---|---|---|---|
 | LI1 | SDZWA fact sheet "Lions, African and Asian", Behavior, Tactile communication: "Greeting ceremony": "Approach each other, sometimes with soft moans; then rub heads and sides of body together"; "Tails raised or draped over the other lion's back"; "Lean against each other"; head rubbing "often reciprocal between females, but not usually males"; "Males usually reserve greetings for other males". Social licking "less prevalent than head rubbing". Rest "up to 20-21 hours per day"; "Lions in zoos sleep 10-15 hours". Cubs "wrestle frequently from 2-6 months old". | last updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/lions/behavior |
+| LI2 | San Diego Zoo Animals & Plants "Lion": "They spread their scent by rubbing their muzzle on tufts of grass or shrubs, and they rake the earth with their hind paws, as the paws have scent glands, too. Adult males also spray urine as a message." | page undated; read 2026-12-17 | https://zoo.sandiegozoo.org/animals/lion |
 
 ## Changelog
 ### 2026-12-17: the lionesses greet
@@ -37,3 +38,16 @@ Behaviour notes for the lion pride in `wild-walk/life.js` (`bigCats`, `lionGreet
   - From the path 11 m away, the mother and cub can be seen lying together at the back of the yard.
   - Frame rate was 60, and the route check passed.
 - Estimates: how often, how long, the stroke rate, the cub's pose. Female-to-female licking isn't added yet.
+
+### 2026-12-17: muzzle-rubbing grass and raking the ground
+- Source: LI2.
+- Before: the lions walked, rested, greeted and roared, but never scent-marked.
+- Change (`lionMark`, on all three lions):
+  - About one stop in five, and no more than every 2.5-5 minutes, a lion that has just stopped walking lowers its head into the grass.
+  - For about 4 s it rubs its muzzle and cheeks through the grass, its head swinging side to side and tilting.
+  - Then it rakes the ground behind it with its hind paws, one then the other. This reuses the tiger's scrape and leaves a patch of scuffed earth behind its heels.
+- Check:
+  - The first marking came 124 s into the run, by the male. In the close view his head is down in the grass tufts.
+  - From the nearest path point (15 m away, through the glass), boulders in the foreground hid all of him but his mane at that moment. It can be seen when he marks on the open grass.
+  - Frame rate was 60. The route check passed. One of two test runs timed out loading on the busy machine.
+- Estimates: how often, how long, the rub motion. The male's urine spray (also on that page) is not shown.

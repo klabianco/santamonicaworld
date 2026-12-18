@@ -777,6 +777,10 @@ addEventListener('keydown', e => { if (zooVisit) return; if (e.target && e.targe
   if (k === ' ' && !e.repeat && mode === 'race' && race && race.state === 'go'){ raceStroke(race); e.preventDefault(); }
   if (['w','a','s','d'].includes(k) && playing()) e.preventDefault();
   if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k) && playing()) e.preventDefault();
+  if (window.WORLD_INSTRUMENT_OPEN || window.WORLD_INSPECT_OPEN){
+    if (k === 'escape' && !e.repeat){ window.WORLD_CLOSE_OVERLAY?.(); e.preventDefault(); }
+    return;
+  }
   if (mode === 'ocean' && !paused && ocean?.workout?.k === 'mbar'){
     if ((k === 'a' || k === 'q') && !e.repeat){ mbarKey('L', true); return; }
     if ((k === 'd' || k === 'e') && !e.repeat){ mbarKey('R', true); return; }
@@ -798,7 +802,7 @@ addEventListener('keydown', e => { if (zooVisit) return; if (e.target && e.targe
     else grabItem();
   }
   if (k === 'u' && !e.repeat){ if (!$('krakenBtn').hidden) useOnKraken(); else if (!$('casinoBtn').hidden) casinoAct(); else if (!$('treatBtn').hidden || (mode==='ocean' && (ocean?.bike || ocean?.workout?.k==='sit' || ocean?.sitting!=null))) useTreat(); else useItem(); }
-  if (k === 'v' && !e.repeat && mode === 'ocean' && !paused) boatsButton();
+  if (k === 'v' && !e.repeat && mode === 'ocean' && !paused){ if (ocean?.onLand && !ocean?.vehicle) nextView(); else boatsButton(); }
   if (k === 'm' && !e.repeat && mode === 'ocean'){ if ($('mapPanel').hidden) openMap(); else closeMap(); }
   if (QUESTS_ENABLED && k === 'q' && !e.repeat && mode === 'ocean'){ if ($('questPanel').hidden) openQuests(); else closeQuests(); }
   if (QUESTS_ENABLED && k === 'l' && !e.repeat && mode === 'ocean'){ if ($('leaguePanel').hidden) openLeague(); else closeLeague(); }
@@ -3595,7 +3599,18 @@ function goToSleep(){
 }
 function sleepStep(o){
   o.vx = o.vy = 0; o.depth = 0; o.air = airMax();
-  if (o.sleeping.done && wantHeading()){ o.sleeping = null; [o.x, o.y] = toHouseWorld(-.95, -.6); o.ang = -Math.PI/4; camInit = false; }   // hop out beside the bed
+  if (o.sleeping.done && wantHeading()){
+    const ex = o.sleeping.exit;
+    o.sleeping = null;
+    if (ex){
+      o.x = ex.x/U; o.y = ex.z/U;
+      if (Number.isFinite(ex.y)){ o.gh = ex.y; walkRef = ex.y + .3; }
+      if (Number.isFinite(ex.ang)) o.ang = ex.ang;
+    } else {
+      [o.x, o.y] = toHouseWorld(-.95, -.6); o.ang = -Math.PI/4;
+    }
+    camInit = false;
+  }
 }
 $('sleepBtn').onclick = () => { initAudio(); goToSleep(); };
 
@@ -6536,7 +6551,7 @@ const PLACES = [
   { id: 'hb', name: 'Huntington Beach', where: 'Huntington Beach, California · Surf City USA', X: SF.X + 75000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6575, lon0: -118.0, kx: 92659, ky: 110940 }, style: '',   // (first version: the raw map pack from tools/place/build_pack.py, buildings at their real heights)
     packs: [ { id: 'pier', file: 'places/hb.json', name: 'the pier', box: [-464, -555, 464, 555], booth: [-111, -100], more: 'on Pacific Coast Highway at the foot of the pier, by Main Street' } ] },
   { id: 'mv', name: 'Mission Viejo', where: 'Finisterra on the Lake · Mission Viejo, CA', X: SF.X + 90000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6262, lon0: -117.6455, kx: 92693, ky: 110940 }, style: 'mv',
-    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv-home.js?v=21', name: '27826 Finisterra', box: [-510, -411, 510, 422], ...finisterraPlacement(), more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
+    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv-home.js?v=22', name: '27826 Finisterra', box: [-510, -411, 510, 422], ...finisterraPlacement(), more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
   { id: 'paris', name: 'Paris', where: 'Eiffel Tower & Champ de Mars · Paris, France', X: SF.X + 105000, Z: 0, span: [-1500, 1500], frame: { lat0: 48.8575, lon0: 2.295, kx: 73241, ky: 110940 }, style: '',
     packs: [ { id: 'eiffel', file: 'places/paris.json', code: 'places/paris.js?v=3', name: 'Eiffel Tower', box: [-623, -555, 623, 555], booth: [129.0, -72.7], ang: -2.361, more: 'on the Champ de Mars facing the Eiffel Tower' } ] },
   { id: 'mv_christmas', name: 'Mission Viejo Christmas Lights', where: 'Top 8 Contest Houses · Mission Viejo, CA', X: SF.X + 120000, Z: 0, span: [-1500, 3500], frame: { lat0: 33.6007, lon0: -117.663, kx: 92720, ky: 110940 }, style: 'mv',
@@ -6804,6 +6819,61 @@ const PLACE_API = { THREE, addDetail, indexPavement, grassBorder,
     return !r.homeGroup.parent?.entry?.locked && d>.36 && w>4 && o.gh<r.floor+1;
   },
   get camHead(){ return camHead; },
+  get sunDay(){ return clamp((SUN.y + .04) / .32, 0, 1); },
+  setCrouch(offset = 0){ worldCrouchTarget = clamp(Number(offset) || 0, -.75, 0); },
+  lieInBed(point, yaw, label = 'Bed', exitPoint = null, sleepFade = false){
+    const o = ocean; if (!o || !point) return false;
+    if (o.bike) returnBike(o);
+    if (o.workout) o.workout = null;
+    const prev = exitPoint || { x: o.x*U, y: o.gh, z: o.y*U, ang: o.ang };
+    o.x = point.x/U; o.y = point.z/U; o.vx = o.vy = 0; o.walking = false; o.tapGoal = null;
+    o.gh = point.y - .35; walkRef = point.y;
+    if (Number.isFinite(yaw)) o.ang = camHead = yaw;
+    o.sleeping = { done: !sleepFade, bedY: point.y + .14, exit: prev, label };
+    camInit = false;
+    if (sleepFade){
+      [392, 330, 294, 262].forEach((f, i) => sfx(f, .42, 'sine', .045, .2 + i*.4));
+      setTimeout(() => $('sleepFade')?.classList.add('on'), 650);
+      setTimeout(() => {
+        $('sleepFade')?.classList.remove('on');
+        if (o.sleeping) o.sleeping.done = true;
+        banner('☀️ Well rested!', 'Move to get out of ' + label.toLowerCase() + '.');
+        [523, 659, 784].forEach((f, i) => sfx(f, .18, 'triangle', .045, i*.11));
+      }, 3600);
+    } else {
+      sfx(310, .14, 'sine', .035);
+      banner('🛏️ Lying on ' + label, 'Move anytime to get back up.');
+    }
+    return true;
+  },
+  wearSantaHat(on){
+    const m = player; if (!m) return false;
+    const host = m.userData?.body || m;
+    let hat = host.getObjectByName('world-santa-hat');
+    if (!hat && on){
+      hat = new THREE.Group();
+      hat.name = 'world-santa-hat';
+      const red = std(0xc81d25, .72), fur = std(0xfaf7f2, .92);
+      const cuff = new THREE.Mesh(new THREE.TorusGeometry(.112, .026, 10, 22), fur);
+      cuff.rotation.x = Math.PI/2; hat.add(cuff);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(.108, .26, 18), red);
+      cone.position.set(0, .125, -.015); cone.rotation.x = -.18; hat.add(cone);
+      const droop = new THREE.Mesh(new THREE.ConeGeometry(.042, .12, 12), red);
+      droop.position.set(0, .205, -.075); droop.rotation.x = -1.25; hat.add(droop);
+      const pom = new THREE.Mesh(new THREE.SphereGeometry(.034, 12, 10), fur);
+      pom.position.set(0, .185, -.135); hat.add(pom);
+      // On swimmer model, head sits at (.64, .01, 0) with crown along +X
+      if (m.userData?.kind === 'swimmer'){
+        hat.position.set(.715, .015, 0);
+        hat.rotation.set(0, 0, -Math.PI/2);
+      } else {
+        hat.position.set(0, .22, 0);
+      }
+      host.add(hat);
+    }
+    if (hat) hat.visible = !!on;
+    return !!on;
+  },
   // An inventory item is never a credential. Never save, gift or trade
   // a private visit key, even when the player carries their prop keys.
   hasKeys:()=>Boolean(keyCarriers.get(ocean)?.length),
@@ -19862,7 +19932,7 @@ function underwaterLook(scene, mats, under, uwCol, uwD, col, d){
   causticMat.uniforms.uFogD.value = scene === poolScene ? scene.fog.density : causticMat.uniforms.uFogD.value;
   if (oceanCaustic && scene === oceanScene) oceanCaustic.material.uniforms.uFogD.value = scene.fog.density;
 }
-let fpPitch = 0, fpEye = .1, camAir = 0, fx2 = 1, fz2 = 0;   // camAir: how high a dolphin leap is right now
+let fpPitch = 0, fpEye = .1, camAir = 0, fx2 = 1, fz2 = 0, worldCrouchTarget = 0, worldCrouchCur = 0;   // camAir: how high a dolphin leap is right now
 function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
   const follow = camFollows() || kind === 'race' || kind === 'pool' || kind === 'title';
   camHead = camMode === 'first' ? heading : !camInit ? heading : follow && camFollowOK && time > camHoldT ? lerpAngle(camHead, heading, Math.min(1, dt*(kind === 'car' ? 3.2 : 2.2))) : (!follow && kind === 'ocean' && ocean?.tapGoal && !ptr.down && time > camHoldT && camMode !== 'top') ? lerpAngle(camHead, heading, Math.min(1, dt*1.15)) : camHead;
@@ -19888,8 +19958,9 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
   const bounds = (pRoom || jumpRoom)?.cameraBounds;
   const resetArm = !mvCam.active || !camInit;
   mvCam.active = mvCam.eyeView = false;
+  worldCrouchCur += (worldCrouchTarget - worldCrouchCur) * Math.min(1, (dt || .016) * 10);
   // py is 60 cm above the floor. Keep both eye and chase views under the ceiling on a jump.
-  let eyeY = py + 1.05;
+  let eyeY = (ocean?.sleeping?.bedY != null ? ocean.sleeping.bedY + .32 : py + 1.05 + worldCrouchCur);
   if (bounds?.length && ocean.landJump && Number.isFinite(ocean.gh)){
     const rise = Math.max(0,eyeY-ocean.gh-1.65);
     eyeY -= rise*(1-MVCamera.trace(bounds,px,eyeY-rise,pz,0,rise,0));
@@ -19916,7 +19987,7 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
     return;
   }
   if (kind !== 'title' && camMode === 'first'){   // through your own eyes
-    const onMt = ocean?.workout?.key === 'matter', p = fpPitch + (footCamera() ? footPitch : 0) + (onMt ? MATTER.pitch || 0 : 0) + (rideCam != null ? fpLookP : 0), eyeFwd = (pRoom || jumpRoom)?.mv2Story ? 0 : .62, eye = _tp.set(px + fx*eyeFwd, bounds?.length && ocean.landJump ? eyeY : py + fpEye, pz + fz*eyeFwd);
+    const onMt = ocean?.workout?.key === 'matter', p = fpPitch + (footCamera() ? footPitch : 0) + (onMt ? MATTER.pitch || 0 : 0) + (rideCam != null ? fpLookP : 0), eyeFwd = (pRoom || jumpRoom)?.mv2Story ? 0 : .62, fpBaseY = ocean?.sleeping?.bedY != null ? ocean.sleeping.bedY + .28 : (bounds?.length && ocean.landJump ? eyeY : py + fpEye + worldCrouchCur), eye = _tp.set(px + fx*eyeFwd, fpBaseY, pz + fz*eyeFwd);
     if (rideCam != null && fpYaw){ const h2 = camHead + fpYaw; fx2 = Math.cos(h2); fz2 = Math.sin(h2); } else { fx2 = fx; fz2 = fz; }   // (turning your head on a ride: your eyes stay put, the look turns)
     camera.position.copy(eye); camera.lookAt(eye.x + fx2*Math.cos(p)*4, eye.y + Math.sin(p)*4 - (fpEye < .5 ? .5 : 0), eye.z + fz2*Math.cos(p)*4); if (onMt) camera.rotateZ(MATTER.roll || 0);   // (on the bobsleds you lean and tip with the sled)
     if (window.__FP){ const F = window.__FP, h3 = camHead + (F.yaw || 0), lx = Math.cos(h3), lz = Math.sin(h3); eye.y = py - .6 + F.eye; camera.position.copy(eye); camera.lookAt(eye.x + lx*Math.cos(F.pitch)*4, eye.y + Math.sin(F.pitch)*4, eye.z + lz*Math.cos(F.pitch)*4); if (F.report && window.__MVrg){ window.__MVrg.updateMatrixWorld(); const L = window.__MVrg.worldToLocal(eye.clone()); F.at = [+L.x.toFixed(2), +L.z.toFixed(2), +(L.y - F.eye).toFixed(2)]; } if (F.local && window.__MVrg){ const R = window.__MVrg, a = F.local[2]; R.updateMatrixWorld(); const P = R.localToWorld(new THREE.Vector3(F.local[0], F.eye, F.local[1])), Q = new THREE.Quaternion(); R.getWorldQuaternion(Q); camera.position.copy(P); camera.lookAt(P.clone().add(new THREE.Vector3(Math.cos(a)*Math.cos(F.pitch), Math.sin(F.pitch), Math.sin(a)*Math.cos(F.pitch)).applyQuaternion(Q))); } if (camera.fov !== F.fov){ camera.fov = F.fov; camera.updateProjectionMatrix(); } }   // (testing only: match a reference video frame's eye height, tilt and lens)
@@ -20159,7 +20230,8 @@ function render3D(dt){
     } else if (ocean.onLand){   // standing on the island
       const gy = visibleFloor(px,pz,landY(ocean) + footLift(ocean)), human = m.userData.kind === 'swimmer';
       shadowY = gy;
-      if (ocean.sleeping){ m.position.set(px, gy + ({ swimmer:.62, turtle:.6, otter:.64, dolphin:.76 }[m.userData.kind] || .6), pz);   // lying in bed, the swimmer on their back
+      if (ocean.sleeping){ const bedY = ocean.sleeping.bedY != null ? ocean.sleeping.bedY : gy + ({ swimmer:.62, turtle:.6, otter:.64, dolphin:.76 }[m.userData.kind] || .6);
+        m.position.set(px, bedY, pz);   // lying in bed, the swimmer on their back
         m.rotation.order = 'YXZ'; m.rotation.set(human ? Math.PI : 0, -ocean.ang, 0); poseWalk(m, 0, false); }
       else if (ocean.sitting != null){ m.position.set(px, gy + (human ? .78 : .5), pz); m.rotation.set(0, -ocean.ang, human ? Math.PI/2 : 0); poseWalk(m, 0, false);   // sitting on the chair
         if (human) for (const l of ['ll', 'rl']){ m.userData.legs[l].hp.rotation.z = 1.5; m.userData.legs[l].kn.rotation.z = -1.5; } }

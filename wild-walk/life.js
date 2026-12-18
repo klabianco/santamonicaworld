@@ -1707,6 +1707,14 @@ function joeyLife(g,t,dt,asleep){const j=g.userData.joey;if(!j)return
 // foot of the trunk and rubs his chest up and down on the bark for a few seconds before climbing. Estimates: which koala
 // is the male (the first one without a joey), how often, the rub's length (~4 s) and motion.
 let koalaMaleMade=false
+// Sleeping posture by temperature (SDZWA fact sheet "Koala", Behavior & Ecology, read 2026-12-18: "Posture changes help
+// with body temperature regulations (Lee & Martin 1988) Hot day - limbs extended, dangle on either side of tree; Cold, wet
+// windy day - arms folded against chest, legs drawn against belly"). There is no weather here, so the visitor's clock and
+// season stand in for it: on warm afternoons (May to October, 11:00-16:00) a sleeping koala lets its arms and legs hang
+// down either side of the branch; on cool winter mornings and evenings (November to April, before 10:00 or from 16:00) it
+// sleeps with arms folded in against its chest and feet drawn up; otherwise it keeps its usual pose. Estimates: the hours
+// and months, the angles.
+function koalaTemp(){const d=new Date(),m=d.getMonth(),h=d.getHours()+d.getMinutes()/60;if(m>=4&&m<=9&&h>=11&&h<16)return 1;if((m>=10||m<=3)&&(h<10||h>=16))return -1;return 0}
 function koalaLife(g,tree,trees){
  const male=g.userData.male=!g.userData.joey&&!koalaMaleMade&&(koalaMaleMade=true)
  const body=g.userData.body,head=g.userData.head,[al,ar]=g.userData.arms,[fl,fr]=g.userData.feet
@@ -1735,9 +1743,13 @@ function koalaLife(g,tree,trees){
    joeyLife(g,t,dt,state==='sleep')
    if(state==='sleep'){
      head.rotation.x+=(.75-head.rotation.x)*Math.min(1,dt);head.rotation.y*=.98
-     body.scale.set(1,1+.03*Math.sin(t*1.3+a.seed),1);al.rotation.x*=.95;ar.rotation.x*=.95;fl.rotation.x*=.95
+     body.scale.set(1,1+.03*Math.sin(t*1.3+a.seed),1);const tp=koalaTemp(),e=Math.min(1,dt*.6);g.userData.posture=tp
+     const ax=tp>0?1.05:tp<0?-.35:0,az=tp>0?.35:tp<0?-.25:0,lx=tp>0?.9:tp<0?-.7:0,lz=tp>0?.3:0
+     al.rotation.x+=(ax-al.rotation.x)*e;ar.rotation.x+=(ax-ar.rotation.x)*e;al.rotation.z+=(-az-al.rotation.z)*e;ar.rotation.z+=(az-ar.rotation.z)*e
+     fl.rotation.x+=(lx-fl.rotation.x)*e;fr.rotation.x+=(lx-fr.rotation.x)*e;fl.rotation.z+=(-lz-fl.rotation.z)*e;fr.rotation.z+=(lz-fr.rotation.z)*e
      if(left<=0){state='awake';left=12+Math.random()*25;act='look';actLeft=3}
      return}
+   for(const l of [al,ar,fl,fr])l.rotation.z*=1-Math.min(1,dt*2)
    body.scale.set(1,1,1);actLeft-=dt
    if(actLeft<=0&&u===0&&Math.random()<.04){const o=trees.filter(q=>!q.busy&&q!==tree&&Math.hypot(q.x-tree.x,q.z-tree.z)<14);if(o.length){const n=o[Math.floor(Math.random()*o.length)];n.busy=true;mv={ph:'down',k:0,to:n,gy:H(fork[0],fork[2])};return}}
    if(actLeft<=0){const r=Math.random();act=r<.35?'eat':r<.55?'scratch':r<.7&&u===0?'climb':r<.7?'down':'look';actLeft=act==='scratch'?2+Math.random():4+Math.random()*6

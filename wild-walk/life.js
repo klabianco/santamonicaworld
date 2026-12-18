@@ -302,6 +302,17 @@ function polarSwimmer(x,z,a){
  ring.rotation.x=-Math.PI/2;g.add(ring);g.userData.ring=ring
  return g
 }
+// Coming over to look at the visitor (San Diego Zoo Animals & Plants "Polar Bear", read 2026-12-17: "From the underwater
+// viewing room, you can see how agile and playful these Arctic bruins really are. In fact, they're known to swim right up
+// to the glass to check out all the humans on display"). With o.peek, when the visitor stands within about 9 m of the
+// pool's edge, every 20-40 s there is an even chance the bear swims over to the edge nearest them and stops there
+// about 1.5 m out, turned to face them with its head raised, paddling slowly in place for 6-12 s, then swims off. The
+// viewing glass's exact place isn't modelled, so the "glass" is whichever stretch of edge the visitor is nearest.
+// Estimates: how often, how long, how close, the reach of 9 m.
+function poolPeekSpot(poly,c){let best=null,bd=1e9;for(let j=1;j<poly.length;j++){const [x,z]=poly[j-1],[u,v]=poly[j],dx=u-x,dz=v-z,L2=dx*dx+dz*dz||1
+   const k=Math.max(0,Math.min(1,((c.x-x)*dx+(c.z-z)*dz)/L2)),qx=x+dx*k,qz=z+dz*k,d=Math.hypot(c.x-qx,c.z-qz);if(d<bd){bd=d;best=[qx,qz]}}
+ if(!best||bd>9)return null;const ix=best[0]-c.x,iz=best[1]-c.z,il=Math.hypot(ix,iz)||1
+ for(const r of [1.5,2,2.6]){const x=best[0]+ix/il*r,z=best[1]+iz/il*r;if(insideBy(x,z,poly,1.2))return [x,z]}return null}
 function swimmer(g,poly,lvl,o={}){
  const {speed=.9,float=-.18,deep=-1.7,every=[20,40]}=o,legs=g.userData.legs,head=g.userData.head,ring=g.userData.ring
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
@@ -311,6 +322,13 @@ function swimmer(g,poly,lvl,o={}){
  return (a,t,dt)=>{
    const lure=o.lure&&o.lure.on?o.lure:null
    if(lure){goal=[lure.x,lure.z];if(Math.hypot(lure.x-g.position.x,lure.z-g.position.z)<1.6&&under<=0){under=2.5;lure.on=false;lure.eaten=true}}
+   if(o.peek&&!lure&&typeof lifeCam!=='undefined'&&lifeCam){const c=lifeCam.position,u=g.userData
+     if(u.pk>0){u.pk-=dt;g.rotation.y+=wrapA(Math.atan2(c.x-g.position.x,c.z-g.position.z)-g.rotation.y)*Math.min(1,dt*1.5);depth+=(float-depth)*Math.min(1,dt*2.2)
+       g.position.y=lvl+depth+.05*Math.sin(t*1.8+a.seed);g.rotation.x=-.12;legs.forEach((l,i)=>l.rotation.x=i<2?-.25+.35*Math.sin(t*1.6+(i%2)*Math.PI):1.25)
+       head.rotation.x+=(-.5-head.rotation.x)*Math.min(1,dt*2);ring.visible=true;ring.position.y=lvl-g.position.y+.04;ring.scale.set(1,1,1);u.peeking=1;if(u.pk<=0){u.peeking=0;goal=null;u.pg=null;dive=Math.max(dive,6)}return}
+     u.pn=(u.pn??10+Math.random()*15)-dt
+     if(u.pn<=0&&under<=0){u.pn=20+Math.random()*20;const q=Math.random()<.5&&poolPeekSpot(poly,c);if(q){goal=q;u.pg=q}}
+     if(u.pg&&goal===u.pg&&Math.hypot(goal[0]-g.position.x,goal[1]-g.position.z)<1.1){u.pk=6+Math.random()*6;u.pg=null;return}}
    if(!goal)goal=spot()
    if(goal){const dx=goal[0]-g.position.x,dz=goal[1]-g.position.z
      if(Math.hypot(dx,dz)<1)goal=null
@@ -343,7 +361,7 @@ function bearBall(poly,lvl,bear){const ball=new T.Mesh(new T.SphereGeometry(.45,
      vx*=1-Math.min(1,dt*.5);vz*=1-Math.min(1,dt*.5);vx+=Math.sin(t*.1)*.01*dt;vz+=Math.cos(t*.13)*.01*dt
      const nx=p.x+vx*dt,nz=p.z+vz*dt;if(insideBy(nx,nz,poly,.6)){p.x=nx;p.z=nz}else{vx*=-.5;vz*=-.5}
      p.y=lvl+.12+.04*Math.sin(t*1.7);const sp=Math.hypot(vx,vz);ball.rotation.x+=vz*dt/.45;ball.rotation.z-=vx*dt/.45;ball.rotation.y+=.05*sp*dt}})}
-AREA_HOOKS.push([-341,338,()=>{const [poly,lvl]=data.water[5],lure={on:false};const bear=actor(()=>polarSwimmer(-342,334,.4),g=>swimmer(g,poly,lvl,{lure}));keeperFeed(poly,lvl,lure);bearBall(poly,lvl,bear)}])
+AREA_HOOKS.push([-341,338,()=>{const [poly,lvl]=data.water[5],lure={on:false};const bear=actor(()=>polarSwimmer(-342,334,.4),g=>swimmer(g,poly,lvl,{lure,peek:true}));keeperFeed(poly,lvl,lure);bearBall(poly,lvl,bear)}])
 
 // Cape Fynbos, Africa Rocks: African penguins swimming in the pool (OpenStreetMap water outline). They "fly" fast with
 // beating flippers, glide underwater past the viewing glass, and porpoise: short leaps clean out of the water with a

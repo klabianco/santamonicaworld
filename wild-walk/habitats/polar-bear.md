@@ -6,6 +6,7 @@ Notes for the swimming bear in `wild-walk/life.js` (`polarSwimmer`, `swimmer`). 
 | ID | What | Date | Where |
 |---|---|---|---|
 | PB1 | SDZWA fact sheet "Polar Bear", Behavior, Swimming and diving: "Swim using oar-like forepaws"; "Forelimbs and large forepaws propel animal forward with a stroke like a dog swimming"; "Hind limbs trail behind serving as a rudder"; "Head and shoulders held above water"; dives "up to 5 m (15 ft) most common". | last updated 2026-03-31 | https://ielc.libguides.com/sdzg/factsheets/polarbear/behavior |
+| PB2 | San Diego Zoo Animals & Plants "Polar Bear": "From the underwater viewing room, you can see how agile and playful these Arctic bruins really are. In fact, they're known to swim right up to the glass to check out all the humans on display." | page undated; read 2026-12-17 | https://zoo.sandiegozoo.org/animals/polar-bear |
 
 ## Changelog
 ### 2026-12-16: forepaws paddle, hind legs trail
@@ -17,3 +18,18 @@ Notes for the swimming bear in `wild-walk/life.js` (`polarSwimmer`, `swimmer`). 
   - The first stroke reached so far forward that a forepaw broke the surface ahead of the head. With the reach cut, the forepaws stay at least 0.35 m under water.
   - From above the water the change is small, since the legs are mostly hidden; it shows most in dives. No new meshes. The route check passed.
 - Estimates: stroke rate and reach, the rudder sway.
+
+### 2026-12-17: swimming over to look at the visitor
+- Source: PB2.
+- Before: the swimming bear swam laps and dived, paying no attention to visitors.
+- Change:
+  - When the visitor stands within about 9 m of the pool's edge, every 20-40 s there is an even chance the bear heads for the edge nearest them.
+  - It stops about 1.5 m out (further if the edge is tight), turns to face the visitor with its head raised and the ripple ring around it, and paddles slowly in place for 6-12 s. Then it swims off. It doesn't dive for at least 6 s after.
+  - The code has no marked place for the underwater viewing glass, so "the glass" is whichever stretch of edge the visitor is nearest. This works from the glass rail beside the pool.
+- Check:
+  - Standing at the nearest path point to the pool (2.8 m from the water edge), the bear came over 25 s in.
+  - It faced the visitor exactly (heading error 0.02 rad), 3.9 m away, with the visitor's eye 1.7 m above it.
+  - The visitor's own view through the glass: the bear's face and raised head straight ahead, the ripple ring around it.
+  - 14 s later it had swum off.
+  - Frame rate was 60. The route check passed.
+- Estimates: how often, how long, how close, the 9 m reach, the head pose. No underwater approach to a viewing window, no pawing at the glass.

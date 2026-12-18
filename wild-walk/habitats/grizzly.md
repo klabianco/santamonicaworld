@@ -51,3 +51,18 @@
   - How long the bouts last and the motions.
   - Which bear is which (the first one built is "Scout"; both are the same size here).
   - No rolling or tumbling on the ground, no sound. The "tangled heap" sleeping is not done.
+
+### 2026-12-17: sleeping together
+- Source: GZ1, "even sleeping together in a tangled heap".
+- Before: each bear lay down alone. The other carried on as it pleased.
+- Change:
+  - When one brother is settled in a day bed (more than 60 s left, lying fully), the other checks every 20 s.
+  - If it is standing about on land within 16 m, half the time it ambles over to a spot pressed against the first one's side (0.72 m x scale off its centreline), turns to lie angled about 0.45 rad across it, and lies down.
+  - It stays down for as long as the first one has left in its bed.
+- Check:
+  - In the test the first bear's bed was forced so it would lie. The second walked over and lay 0.8-0.85 m from it, at about 0.4 rad, and both were still down 3 s later with the same time left.
+  - The close view (from above, with a clear line of sight) shows the two bears lying side by side, flanks touching, slightly angled.
+  - The first close views were blocked by a boulder. This run's camera searched for a clear angle.
+  - From the nearest clear path point (14.6 m) both backs show above a log.
+  - Frame rate was 60. The route check passed.
+- Estimates: how often, how close, the angle. Not really "tangled": no limbs over each other, heads not resting on each other.

@@ -1456,9 +1456,28 @@ AREA_HOOKS.push([-337,339,()=>{const yard=data.edge[0],[pool]=data.water[5],xs=y
 // other, both rear onto their hind legs chest to chest and wrestle: forepaws pushing and swatting at shoulders, heads
 // weaving and mouthing at each other's neck, swaying back and forth. After 10-18 s they drop to all fours. Estimates: how
 // often, how long, which bear starts it, the motions; no rolling on the ground, no sound.
+// And they sleep together (same page: "even sleeping together in a tangled heap"): when one brother settles into a day bed,
+// the other, if it is standing about on land nearby, often (about half the time) ambles over and lies down pressed against
+// its side, angled across it, for as long as the first one stays down. Estimates: how often, how close, the angle.
 const GRIZZ=[]
+function grizzlyHeap(g,t,dt,mode,u,calm){const p=g.position
+ if(!u.hp){if(!(u.hn>0)){u.hn=20;const o=GRIZZ.find(h=>h!==g&&h.userData.bed>60&&!(h.userData.rk>0)&&h.userData.bl>.9)
+     if(o&&calm(g)&&o.position.distanceTo(p)<16&&Math.random()<.5){const q=o.position,r=o.rotation.y,s=.72*g.scale.x
+       for(const sd of Math.random()<.5?[1,-1]:[-1,1]){const x=q.x+Math.cos(r)*s*sd,z=q.z-Math.sin(r)*s*sd;if(insideBy(x,z,GRIZZLY_YARD,1)&&Math.hypot(x-100,(z-103)/.7)>5){u.hp={o,to:[x,z],go:25,face:r-sd*.45};return true}}}}
+   else u.hn-=dt;return false}
+ const H0=u.hp,o=H0.o;if(!(o.userData.bed>0)){u.hp=null;return false}
+ if(H0.go>0){const dx=H0.to[0]-p.x,dz=H0.to[1]-p.z,d=Math.hypot(dx,dz);H0.go-=dt
+   if(d>.05&&H0.go>0){g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*3);const v=Math.min(d,.8*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=H(p.x,p.z)
+     const ph=t*5,[fl,fr,bl,br]=u.legs;fl.rotation.x=.4*Math.sin(ph);fr.rotation.x=-.4*Math.sin(ph);bl.rotation.x=-.4*Math.sin(ph);br.rotation.x=.4*Math.sin(ph);u.head.rotation.x=.2;return true}
+   H0.go=0;u.legs.forEach(l=>l.rotation.x=0)}
+ const off=wrapA(H0.face-g.rotation.y);if(Math.abs(off)>.05&&!(u.bed>0)){g.rotation.y+=off*Math.min(1,dt*2.5);return true}
+ if(!(u.bed>0)){u.bed=o.userData.bed;u.heap=1}
+ return false}
 function grizzlyPlay(g,t,dt,mode,a){const u=g.userData,p=g.position;u.gmode=mode;if(!GRIZZ.includes(g))GRIZZ.push(g)
+ if(u.hp&&mode==='walk'){u.hp=null;u.heap=0}
  const calm=(h,wk)=>{const U=h.userData;return U.gmode&&(wk||U.gmode!=='walk')&&U.gmode!=='rise'&&!(U.bl>.05)&&!(U.bed>0)&&!(U.rk>0)&&!U.shk&&!(U.pn>0)&&!(U.held>0)&&Math.hypot(h.position.x-100,(h.position.z-103)/.7)>5.5}
+ if(!u.pl&&grizzlyHeap(g,t,dt,mode,u,calm))return true
+ if(u.hp)return false
  if(!u.pl){if(GRIZZ[0]!==g||!calm(g))return false;u.pn2=(u.pn2??20+Math.random()*30)-dt;if(u.pn2>0)return false;u.pn2=15
    const o=GRIZZ.find(h=>h!==g&&!h.userData.pl&&calm(h,1)&&h.position.distanceTo(p)<14);if(!o)return false
    const q=o.position,d=Math.hypot(p.x-q.x,p.z-q.z)||1,r=1.05*g.scale.x,to=[q.x+(p.x-q.x)/d*r,q.z+(p.z-q.z)/d*r]
@@ -1486,7 +1505,7 @@ function bearRoam(andean){
    for(let i=0;i<40;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,yard,1.5))return [x,z]}return null}
  const life=bearLife(pool,st)
  return {speed:andean?.7:.9,leg:.5,swing:.4,bob:.03,gait:'pace',pause:[6,20],graze:.45,turn:1,space:2.5,spot,
-   rise:g=>{const P=g.userData.pl;return P?(P.lead&&P.go>0?P.go:Math.max(.3,P.dur-P.k))+.5:bearRise(g)},
+   rise:g=>{const P=g.userData.pl,Q=g.userData.hp;return P?(P.lead&&P.go>0?P.go:Math.max(.3,P.dur-P.k))+.5:Q&&!(g.userData.bed>0)?Math.max(1,Q.go)+2:bearRise(g)},
    extra:andean?life:(g,t,dt,mode,a)=>{if(grizzlyPlay(g,t,dt,mode,a))return;life(g,t,dt,mode,a)}}
 }
 // Bears nap a lot: about a third of their stops they lie flat on the belly, forelegs out in front with the head resting

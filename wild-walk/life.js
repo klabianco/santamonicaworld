@@ -97,7 +97,7 @@ function roam(build,poly,o){return actor(build,g=>roamer(g,poly,o))}
 function legsOf(g,c,hip,len,w,feet,hoof){return feet.map(([x,z])=>limb(g,x,hip,z,p=>{L(p,c,[0,0,0],[0,-len,0],w);if(hoof)B(p,hoof,0,-len+.03,.03,w*1.1,.04,w*1.5,round)}))}
 
 function camelActor(x,z,a){
- const c='#b88f5f',g=group(scene,x,H(x,z),z,a)
+ const c='#b88f5f',g=group(scene,x,H(x,z),z,a);g.userData.male=(camelActor.n=(camelActor.n||0)+1)===1
  B(g,c,0,1.45,0,.42,.42,.95,round);B(g,c,0,1.95,0,.3,.35,.42,round);L(g,c,[0,1.5,-.92],[0,.9,-1.05],.04)
  g.userData.head=limb(g,0,1.6,.8,p=>{L(p,c,[0,0,0],[0,.5,.35],.13);B(p,c,0,.55,.55,.13,.15,.32,round);B(p,'#6e5033',0,.52,.82,.1,.1,.07,round);for(const s of [-1,1])B(p,c,s*.09,.67,.4,.035,.06,.035,round)
    g.userData.jaw=limb(p,0,.44,.42,j=>B(j,'#a8814f',0,-.03,.2,.085,.05,.24,round))})
@@ -112,10 +112,20 @@ function camelActor(x,z,a){
 // jaw swings round and side to side about once a second, and every half minute or so it pauses, swallows and starts a
 // fresh bolus. Estimates: the sideways grinding stroke (how camelids chew, not stated in the fact sheet), the rate, the
 // pauses, that they chew whenever they rest or stand about.
-function camelKush(at,g){if(Math.random()<.3){g.userData.kush=45+Math.random()*60;return g.userData.kush}return 0}
+// Poll-gland rubbing (SDZWA fact sheet "Camels", Behavior & Ecology, Smell and scent marking, read 2026-12-17: "Male rubs
+// back of head against shoulders (occipital gland)"). The first camel is taken to be the male. Now and then, at a stop and no
+// more than every 3-6 minutes, he throws his neck up and back so the back of his head lies against the front of his hump
+// and rubs it there, side to side, for 6-10 s, then brings his head down. Estimates: which camel is male, how often, how
+// long, the stroke. The rut's head-high display, roar and spitting (also on the sheet) are not shown.
+function camelKush(at,g){const u=g.userData;if(Math.random()<.3){u.kush=45+Math.random()*60;return u.kush}
+ const now=performance.now()/1000;if(u.male&&now>=(u.rubT??now+60*Math.random())&&Math.random()<.25){u.rub={k:0,dur:6+Math.random()*4};u.rubT=now+180+Math.random()*180;return u.rub.dur+1.5}
+ if(u.male&&u.rubT==null)u.rubT=now+60*Math.random();return 0}
 function camelLife(g,t,dt,mode){const u=g.userData,legs=u.legs,h=u.head;u.kk=u.kk||0
  {const j=u.jaw,on=mode!=='walk'&&(mode!=='graze'||u.kush>0);u.cb=(u.cb??Math.random()*30)-dt;if(u.cb<-2.5)u.cb=25+Math.random()*15
    const ch=on&&u.cb>0;u.chew=ch?1:0;if(j){if(ch){u.cp=(u.cp||0)+dt*6.6;j.rotation.y=.14*Math.sin(u.cp);j.rotation.x=.07*(1+Math.cos(u.cp))}else{j.rotation.y*=.85;j.rotation.x*=.85}}}
+ if(u.rub){const R=u.rub;R.k+=dt;const w=mode==='walk'?0:Math.max(0,Math.min(1,R.k/1.2,(R.dur-R.k)/1.2)),e=w*w*(3-2*w)
+   h.rotation.x=-1.6*e;h.rotation.z=.3*Math.sin(R.k*3.2)*e;h.rotation.y=.15*Math.sin(R.k*1.6)*e;u.rubbing=e>.9?1:0
+   if(R.k>=R.dur||mode==='walk'){u.rub=null;u.rubbing=0;h.rotation.set(0,0,0)}}
  if(mode==='walk'){u.kush=0;u.kk=0;g.rotation.x=0;return}
  if(u.kush>0)u.kush-=dt;const want=u.kush>3.5?1:0
  if(!u.kush&&!u.kk)return

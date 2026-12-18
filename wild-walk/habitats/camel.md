@@ -6,6 +6,7 @@ Behaviour notes for the two camels (`camelActor`, `camelKush`, `camelLife` in `w
 | ID | What | Date | Where |
 |---|---|---|---|
 | C1 | San Diego Zoo Wildlife Alliance Library fact sheet "Camels" (extant camels), Behavior & Ecology: "Browse or graze 6-8 hours and chew cud another 6-8 hours each day"; Locomotion: "Normal gait is a 'pace'". | Last Updated 2026-09-22 | https://ielc.libguides.com/sdzg/factsheets/extantcamels/behavior |
+| C2 | Same fact sheet, Behavior & Ecology, Smell and scent marking: "Male rubs back of head against shoulders (occipital gland)"; "Secretions tend to excite males". | read 2026-12-17 | https://ielc.libguides.com/sdzg/factsheets/extantcamels/behavior |
 
 ## Changelog
 ### 2026-12-17: chewing the cud
@@ -27,3 +28,17 @@ Behaviour notes for the two camels (`camelActor`, `camelKush`, `camelLife` in `w
 - Estimates:
   - The sideways grinding stroke (how camelids chew; not stated in C1), the rate, the pauses.
   - That they chew whenever they rest. The 68% share is higher than C1's daily split, since our camels stand about a lot.
+
+### 2026-12-18: the male rubs the back of his head on his hump
+- Source: C2.
+- Before: the camels paced, grazed, kneeled and chewed the cud, but never scent-marked.
+- Change (`camelKush` and `camelLife`):
+  - The first camel is taken to be the male.
+  - When he stops and doesn't kneel, there is a 1-in-4 chance, at most once every 3-6 minutes, that he throws his neck up and back.
+  - The back of his head lies against the front of his hump and rubs there, side to side, for 6-10 s. Then the head comes down and he walks on.
+- Check:
+  - The first rub came 37 s into the run.
+  - From the nearest clear path point (15 m away), the head is clearly thrown back onto the hump, unlike the head-forward stance before.
+  - Close view: the head sits above the front of the hump.
+  - Frame rate was 60. The route check passed. Earlier runs timed out only while the machine was overloaded.
+- Estimates: which camel is male, how often, how long, the stroke. The rutting displays (head held high, "blo-blo-blo" cry, spitting cud) are not shown.

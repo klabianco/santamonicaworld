@@ -1978,6 +1978,14 @@ function meerkatActor(x,z,a){
  g.userData.tail=limb(g,0,.05,-.12,p=>L(p,d,[0,0,0],[0,-.02,-.22],.02,cone))
  return g
 }
+// Basking (San Diego Zoo Animals & Plants "Meerkat", read 2026-12-17: "Sun seekers extraordinaire, you'll often find the
+// meerkats basking in a sunny spot, bellies fully exposed to the warming rays"). While the sun is well up, a meerkat that
+// finishes a stop now and then (about one stop in six) turns to face the sun, sits back on its rump leaning slightly back,
+// hind legs splayed forward and forepaws hanging loose, belly to the sun, head drooping, for 30-80 s. Estimates: how often,
+// how long, the pose; no lying flat on the back.
+function meerkatSun(){const sp=typeof gameHost!=='undefined'&&gameHost?.sunPosition?.()
+ if(sp&&isFinite(sp.alt))return sp.alt>.2?Math.atan2(Math.sin(sp.az),-Math.cos(sp.az)):null
+ const h=new Date().getHours();return h>=9&&h<16?0:null}
 function meerkatMob(starts,mound){
  const mob={sentry:null,alarm:150+Math.random()*150,up:0,list:[],gn:30+Math.random()*40},[mx,my,mz]=mound
  const ground=(x,z)=>Math.hypot(x-mx,z-mz)<1.1?my:H(x,z)
@@ -2008,6 +2016,11 @@ function meerkatMob(starts,mound){
        if(mode==='toMound'){const dx=mx-p.x,dz=mz-p.z,d=Math.hypot(dx,dz);g.rotation.y=Math.atan2(dx,dz)
          if(d<.1){mode='sentry';duty=30+Math.random()*40;return}
          const v=Math.min(d,1*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=ground(p.x,p.z);stand(false,dt);const ph=t*22;fl.rotation.x=fr.rotation.x=.7*Math.sin(ph);bl.rotation.x=br.rotation.x=-.7*Math.sin(ph);return}
+       if(mode==='bask'){const e=Math.min(1,dt*3);g.rotation.y+=wrapA(goal-g.rotation.y)*Math.min(1,dt*4);p.y=ground(p.x,p.z)
+         body.rotation.x+=(-1.62-body.rotation.x)*e;tail.rotation.x+=(.55-tail.rotation.x)*e;head.rotation.x+=(.55+.04*Math.sin(t*.7)-head.rotation.x)*e;head.rotation.y*=.95
+         fl.rotation.x+=(1.55-fl.rotation.x)*e;fr.rotation.x=fl.rotation.x;fl.rotation.z=.35*e+fl.rotation.z*(1-e);fr.rotation.z=-fl.rotation.z
+         bl.rotation.x+=(-1.35-bl.rotation.x)*e;br.rotation.x=bl.rotation.x;bl.rotation.z=-.4;br.rotation.z=.4;g.userData.basking=1
+         if(left<=0){mode='pause';left=.5;g.userData.basking=0;fl.rotation.z=fr.rotation.z=bl.rotation.z=br.rotation.z=0}return}
        if(mode==='dash'){const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz)
          g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*12)
          if(d<.08){mode='pause';left=1+Math.random()*4;dig=Math.random()<.6;upright=!dig&&Math.random()<.5;return}
@@ -2017,6 +2030,7 @@ function meerkatMob(starts,mound){
        else{stand(false,dt);if(dig){head.rotation.x=.5;fl.rotation.x=.6+.6*Math.sin(t*30);fr.rotation.x=.6-.6*Math.sin(t*30)}else{head.rotation.x=.1;jerkLook(t,dt);fl.rotation.x=fr.rotation.x=bl.rotation.x=br.rotation.x=0}}
        if(left<=0){upright=false;dig=false
          if(!mob.sentry&&Math.random()<.5){mob.sentry=hold;mode='toMound';return}
+         {const sy=meerkatSun();if(sy!=null&&Math.random()<.17){mode='bask';goal=sy;left=30+Math.random()*50;return}}
          for(let k=0;k<12;k++){const an=Math.random()*6.3,r=.5+Math.random()*2.5,x=p.x+Math.cos(an)*r,z=p.z+Math.sin(an)*r;if(insideBy(x,z,MEERKAT_YARD,.5)){goal=[x,z];mode='dash';break}}
          left=1}
      }

@@ -2353,6 +2353,27 @@ function tapirZig(poly,st,from){if(!st.n)return null
 // how long, the pose (lying on its side, as in such photos), that any open spot is sunny enough.
 function tapirSunUp(){const sp=typeof gameHost!=='undefined'&&gameHost?.sunPosition?.();if(sp&&isFinite(sp.alt))return sp.alt>.25
  const h=new Date().getHours();return h>=9&&h<16}
+// Walking on the bottom (San Diego Zoo Animals & Plants "Tapir", read 2026-12-17: "a large pool provides a great
+// place for the tapirs to take a dip. The animals don't swim; instead, they hold their breath, sink to the bottom, and
+// walk!"). Once a tapir has stood in the pond a few seconds, half the time it sinks out of sight with a ring spreading
+// where it went down, walks slowly along the bottom for 15-40 s (a faint swirl on the surface above it), then comes up
+// again a few metres on with another ring. The pond is opaque, so under water it can't be seen. Estimates: how often, how
+// long, the walking pace, the surface marks.
+let tapirRingMat=null
+function tapirRing(u){if(!u.rg){tapirRingMat=tapirRingMat||new T.MeshBasicMaterial({color:'#f2f4ee',transparent:true,depthWrite:false});u.rg=new T.Mesh(new T.RingGeometry(.42,.5,24),tapirRingMat.clone());u.rg.rotation.x=-Math.PI/2;scene.add(u.rg)}return u.rg}
+function tapirDive(g,t,dt,mode,u,px,pz,pr,py){const p=g.position
+ if(mode==='walk'&&!u.dv)u.dvN=undefined
+ if(!u.dv&&mode!=='walk'&&u.wet>.95&&!(u.bk>0)){u.dvN=(u.dvN??4+Math.random()*6)-dt;if(u.dvN<=0){u.dvN=1e9;if(Math.random()<.5){u.dv={k:0,dur:15+Math.random()*25};u.rgk=1;u.rgx=p.x;u.rgz=p.z}}}
+ if(u.dv){const V=u.dv;V.k+=dt;const e=Math.max(0,Math.min(1,V.k/1.5,(V.dur-V.k)/1.5)),k=e*e*(3-2*e);u.dk=k
+   if(V.k>1.5&&V.k<V.dur-1.5){const nx=p.x+Math.sin(g.rotation.y)*.3*dt,nz=p.z+Math.cos(g.rotation.y)*.3*dt
+     if(Math.hypot(nx-px,(nz-pz)/.75)<pr*.65){p.x=nx;p.z=nz}else g.rotation.y+=1.2*dt
+     const ph=t*2.2;u.legs.forEach((l,i)=>l.rotation.x=.35*Math.sin(ph+((i===0||i===3)?0:Math.PI)))}
+   p.y-=.65*k;u.diving=k>.9?1:0
+   if(V.k>=V.dur){u.dv=null;u.dk=0;u.diving=0;u.rgk=1;u.rgx=p.x;u.rgz=p.z;u.legs.forEach(l=>l.rotation.x=0)}}
+ if(u.rgk>0||u.diving){const r=tapirRing(u);r.visible=true
+   if(u.rgk>0){u.rgk=Math.max(0,u.rgk-dt/2.2);const s=1+(1-u.rgk)*3;r.position.set(u.rgx,py+.03,u.rgz);r.scale.set(s,s,1);r.material.opacity=.55*u.rgk}
+   else{const s=.8+.15*Math.sin(t*2.7);r.position.set(p.x+Math.sin(g.rotation.y)*.5,py+.03,p.z+Math.cos(g.rotation.y)*.5);r.scale.set(s,s,1);r.material.opacity=.16+.05*Math.sin(t*4.1)}}
+ else if(u.rg)u.rg.visible=false}
 function tapirs(poly,starts,[px,pz,pr,py]){
  for(const [x,z] of starts){const zz={n:0,side:1,dir:0,at:null,g:null,on:false}
  roam(()=>{const g=tapirActor(x,z,Math.random()*6.3);zz.g=g;return g},poly,{speed:.7,leg:.4,swing:.4,bob:.02,graze:.6,pause:[5,15],space:2,turn:1.2,
@@ -2362,11 +2383,11 @@ function tapirs(poly,starts,[px,pz,pr,py]){
      for(let i=0;i<40;i++){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,1.5))return [x,z]}return null},
    atGoal:(at,g)=>{const b=zz.on&&zz.n>0?.5+Math.random()*.9:py!=null&&Math.hypot(g.position.x-px,g.position.z-pz)<pr*.75?-(20+Math.random()*25):0;if(b)return b
      if(tapirSunUp()&&Math.random()<.2){const u=g.userData;u.bask=150+Math.random()*150;u.bs=Math.random()<.5?1:-1;return -(u.bask+.5)}return 0},
-   rise:g=>g.userData.bk>.05?2.6:0,
+   rise:g=>{const u=g.userData;return u.bk>.05?2.6:u.dv?Math.max(.5,u.dv.dur-u.dv.k+.5):0},
    extra:(g,t,dt,mode,a)=>{const u=g.userData;u.snout.rotation.x=.25*Math.sin(t*2.3+a.seed)+.15*Math.sin(t*5.1);u.snout.rotation.y=.2*Math.sin(t*1.7+a.seed)
      u.zk=Math.max(0,Math.min(1,(u.zk||0)+(zz.on?dt*1.5:-dt)))
      if(u.zk>0&&mode!=='look')u.head.rotation.x=.55*u.zk+(mode==='graze'?.15:.04*Math.sin(t*3))
-     if(py!=null){const p=g.position,d=Math.hypot(p.x-px,p.z-pz);u.wet=(u.wet||0)+((d<pr*.8?1:0)-(u.wet||0))*Math.min(1,dt*1.2);if(u.wet>.01){const h=H(p.x,p.z);p.y=h+(py-.55-h)*u.wet}}
+     if(py!=null){const p=g.position,d=Math.hypot(p.x-px,p.z-pz);u.wet=(u.wet||0)+((d<pr*.8?1:0)-(u.wet||0))*Math.min(1,dt*1.2);if(u.wet>.01){const h=H(p.x,p.z);p.y=h+(py-.55-h)*u.wet};tapirDive(g,t,dt,mode,u,px,pz,pr,py)}
      if(mode==='walk')u.bask=0;else if(u.bask>0&&mode==='look')u.bask-=dt
      const lie=u.bask>0&&mode==='look'?1:0,was=u.bk>0;u.bk=Math.max(0,Math.min(1,(u.bk||0)+(lie?dt/2.2:-dt/2.2)));u.basking=u.bk>=1?1:0
      if(u.bk>0){const k=u.bk*u.bk*(3-2*u.bk),p=g.position;g.rotation.z=u.bs*1.42*k;p.y=H(p.x,p.z)+.34*k

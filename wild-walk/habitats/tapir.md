@@ -5,6 +5,7 @@
 | ID | What | Date | Where |
 |---|---|---|---|
 | TP1 | SDZWA fact sheet "Tapir", Behavior & Ecology: Activity Cycle "Constantly foraging when awake"; Locomotion "Walk with snout close to ground (detection of food, predators, other tapirs)", "Move in zig-zag constantly foraging". | updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/tapirs/behavior |
+| TP2 | San Diego Zoo Animals & Plants "Tapir": "a large pool provides a great place for the tapirs to take a dip. The animals don't swim; instead, they hold their breath, sink to the bottom, and walk!" | page undated; read 2026-12-17 | https://zoo.sandiegozoo.org/animals/tapir |
 
 ## Changes
 
@@ -39,3 +40,18 @@
   - From a path point 11.7 m away it reads plainly as a tapir lying with its legs out.
   - Frame rate was 60. The route check passed.
 - Estimates: how often, how long, the pose (from the photo's description, not the photo itself), that any open spot counts as sunny.
+
+### 2026-12-17: sinking and walking along the pond bottom
+- Source: TP2.
+- Before: a tapir in the pond only stood with its back and head above the water.
+- Change (`tapirDive`):
+  - A few seconds (4-10 s) after a tapir stops in the pond, there is an even chance it sinks out of sight. A ring spreads on the surface where it went down.
+  - It walks slowly along the bottom (0.3 m/s) for 15-40 s, turning back before the pond's edge. A faint swirl marks the surface just ahead of it.
+  - It comes up a few metres on, with another ring. It won't walk off until it has surfaced.
+  - The pond is opaque, so the walk itself can't be seen.
+- Check (viewed from the nearest path point, 8.5-9.4 m away through the glass):
+  - The tapir stood in the pond, then went down inside a spreading ring. Then only the swirl showed.
+  - Natural dives came 36 s and 79 s after a tapir entered the pond. They lasted 36 s and 33 s.
+  - The first version left part of the back 5 cm above the surface, which showed as a white fleck. The dive now goes 0.65 m deeper than wading, and the tapir's top sits 0.10 m under.
+  - Frame rate was 60. The route check passed.
+- Estimates: how often, how long, the pace, the ring and swirl. How long real tapirs stay under isn't on the page.

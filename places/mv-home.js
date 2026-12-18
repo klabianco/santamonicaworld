@@ -9,8 +9,8 @@ const query=new URL(import.meta.url).searchParams;
 const tag=query.get('world') || query.get('v') || revision;
 const [scene,{shadeRoom},{createGarageDoor,syncGarageWall},{garageFixtures},{makeKeyHook},{installWorldHands},{installWorldInteract},{installInstruments}]=await Promise.all([
   './mv.js?surface=6','../js/shelter.js?v=1','../js/garage-door.js?v=2',
-  '../js/garage-fixtures.js?v=2','../js/key-hook.js?v=3','../js/world-hands.js?v=3',
-  '../js/world-interact.js?v=2','../js/instruments.js?v=1'
+  '../js/garage-fixtures.js?v=2','../js/key-hook.js?v=3','../js/world-hands.js?v=5',
+  '../js/world-interact.js?v=3','../js/instruments.js?v=2'
 ].map(path=>import(versioned(path,tag))));
 export const fingerprint=[revision,resumePoint,createGarageDoor,syncGarageWall,garageFixtures,makeKeyHook,installWorldHands,installWorldInteract,installInstruments,scene.build.source,shadeRoom,prepareVisit,stage,makeDraft,finishDraft,installActions,step,installFooting].join('\n');
 

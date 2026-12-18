@@ -434,8 +434,8 @@ export function installInstruments(THREE, group, room, api) {
       side, root, fingers, fingerX,
       x: side < 0 ? keyD(61) : keyD(68),
       targetX: side < 0 ? keyD(61) : keyD(68),
-      z: 5.715,
-      targetZ: 5.715,
+      z: 5.565,
+      targetZ: 5.565,
       dip: 0,
       activeTimer: 0,
     };
@@ -443,6 +443,9 @@ export function installInstruments(THREE, group, room, api) {
 
   const leftHand = buildArticulatedHand(-1);
   const rightHand = buildArticulatedHand(1);
+  // Orient wrists toward the pianist/chair (-Z) so all 5 fingertips reach forward onto the keys (+Z)
+  leftHand.root.rotation.y = Math.PI;
+  rightHand.root.rotation.y = Math.PI;
   leftHand.root.position.set(leftHand.x, y2 + 0.842, leftHand.z);
   rightHand.root.position.set(rightHand.x, y2 + 0.842, rightHand.z);
   leftHand.root.visible = false;
@@ -479,8 +482,8 @@ export function installInstruments(THREE, group, room, api) {
       if (black) fIdx = Math.max(1, Math.min(3, fIdx));
     }
 
-    hand.targetX = kd - hand.fingerX[fIdx];
-    hand.targetZ = black ? 5.684 : 5.716;
+    hand.targetX = kd + hand.fingerX[fIdx];
+    hand.targetZ = black ? 5.595 : 5.565;
     hand.dip = 1.0;
     hand.activeTimer = 2.8;
 

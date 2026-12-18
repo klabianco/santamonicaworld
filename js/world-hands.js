@@ -38,11 +38,12 @@ export function installWorldHands(THREE, group, room, api) {
 
   // =========================================================================
   // 0. FIX COPLANAR Z-FIGHTING ON LIVING ROOM BOOKCASE / DINING SIDE WALL
-  //    (Vertical white paint stripes glitching through the beige dining wall)
+  //    dining-side-wall spans w ∈ [D.u1, 3.76] at x = shelfFace..D.d1, while
+  //    the bookcase shelves/props sit in w ∈ [3.76, 4.82]. Trim any bookcase
+  //    box starting at zMin < 3.75 cleanly to zMin = 3.762 so ZERO overlap occurs!
   // =========================================================================
   {
-    const u1 = D.u1;
-    const b0 = shelfFace - .06, b1 = shelfFace + .44;
+    const b0 = shelfFace - .06, b1 = shelfFace + .44, targetZ0 = 3.762;
     for (const m of group.children) {
       if (!m.isMesh || !m.visible || m.isInstancedMesh) continue;
       if (m.name === 'dining-side-wall') continue;
@@ -51,16 +52,14 @@ export function installWorldHands(THREE, group, room, api) {
       if (p.x < b0 || p.x > b1) continue;
       if (m.geometry.type === 'BoxGeometry') {
         const pr = m.geometry.parameters;
-        const zMin = p.z - pr.depth / 2;
-        if (Math.abs(zMin - u1) < .012 && pr.depth < 1.6) {
-          // Shift left-edge coplanar bookcase panels +12mm into the bookcase recess
-          const shift = .012;
+        const zMin = p.z - pr.depth / 2, zMax = p.z + pr.depth / 2;
+        if (zMin < targetZ0 - .004 && zMax > 3.28 && pr.depth < 1.8) {
           if (pr.depth <= .08) {
-            m.position.z += shift;
-          } else {
-            const newScale = Math.max(.5, (pr.depth - shift) / pr.depth);
-            m.scale.z *= newScale;
-            m.position.z += shift * .5;
+            m.position.z = targetZ0 + pr.depth * .5;
+          } else if (zMax > targetZ0 + .08) {
+            const newDepth = zMax - targetZ0;
+            m.scale.z = newDepth / pr.depth;
+            m.position.z = targetZ0 + newDepth * .5;
           }
           m.userData.noBatch = true;
         }
@@ -90,6 +89,8 @@ export function installWorldHands(THREE, group, room, api) {
   // =========================================================================
   const trackedMats = [];
   const windowGlassMats = [];
+  const basicWindowMats = [];
+  const basicIndoorMats = [];
   {
     const seen = new Set();
     group.traverse(o => {
@@ -98,6 +99,18 @@ export function installWorldHands(THREE, group, room, api) {
       for (const mat of list) {
         if (!mat || seen.has(mat)) continue;
         seen.add(mat);
+        // Handle unlit MeshBasicMaterial windows (e.g. tall upper stairwell sash) & opaque indoor props!
+        if (mat.isMeshBasicMaterial && !mat.transparent) {
+          const p = o.position, pr = o.geometry?.parameters;
+          const isStairSash = (p.x > 1.65 && p.x < 2.25 && p.z > .35 && p.z < 1.65 && (pr?.height > 1.0 || p.y > y2))
+            || (pr && Math.min(pr.width ?? 1, pr.depth ?? 1) < .05 && (pr.height ?? 0) > 1.2 && mat.map);
+          if (isStairSash) {
+            basicWindowMats.push({ mat, dayColor: mat.color.clone(), nightColor: new THREE.Color(0x0c1526) });
+          } else {
+            basicIndoorMats.push({ mat, baseColor: mat.color.clone() });
+          }
+          continue;
+        }
         if (!mat.emissive) continue;
         const hex = mat.emissive.getHex();
         // Detect frosted sidelight / stairwell windows that had hardcoded bright blue daytime glow (0xc2dbeb)
@@ -125,57 +138,37 @@ export function installWorldHands(THREE, group, room, api) {
     });
   }
 
-  // Toggleable Wall Sconces & Reading / Bedside Lamps
+  // Toggleable Real Existing Wall Sconces, Reading Lamps & Bedside Lamps
+  // (ZERO fake floating cylinders — attaches live PointLights cleanly onto Finisterra's real lamps!)
   const sconces = [];
   {
     const sconceDefs = [
-      // Courtyard / back patio wall sconce
-      { id: 'sconce-patio', name: 'Patio wall sconce', level: 2, d: K.d1 + .05, w: 6.15, h: 1.92, power: 1.4, dist: 5.5, color: 0xffd79e },
-      // Living room left swing-arm wall sconce (above piano/fireplace wall)
-      { id: 'sconce-living-l', name: 'Living room left sconce', level: 2, d: 3.15, w: 6.08, h: 1.72, power: 1.25, dist: 5.2, color: 0xffd496 },
-      // Living room right swing-arm wall sconce
-      { id: 'sconce-living-r', name: 'Living room right sconce', level: 2, d: 5.15, w: 6.08, h: 1.72, power: 1.25, dist: 5.2, color: 0xffd496 },
-      // Entry / staircase wall sconce
-      { id: 'sconce-stair', name: 'Stairwell wall sconce', level: 2, d: 5.75, w: .32, h: 1.88, power: 1.15, dist: 4.8, color: 0xffdca8 },
-      // Primary bedroom bedside lamp
-      { id: 'sconce-master', name: 'Primary bedside lamp', level: 2, d: 3.35, w: lampWall - .45, h: 1.15, power: 1.15, dist: 4.5, color: 0xffd08e },
-      // Second bedroom (bunk room) wall lamp
-      { id: 'sconce-bunk', name: 'Bunk room wall sconce', level: 2, d: 8.65 + suiteShift, w: 6.65, h: 1.65, power: 1.0, dist: 4.4, color: 0xffdca8 },
-      // Hallway wall sconce
-      { id: 'sconce-hall', name: 'Hallway wall sconce', level: 2, d: 7.45, w: 5.05, h: 1.92, power: 1.05, dist: 4.5, color: 0xffe0b0 },
+      // Real living room brass swing-arm wall sconce beside deck slider
+      { id: 'sconce-living-swing', name: 'Living room wall sconce', level: 2, d: 2.74, w: 5.96, h: 1.62, power: 1.25, dist: 5.4, color: 0xffd598 },
+      // Real courtyard / back patio exterior wall sconce
+      { id: 'sconce-patio', name: 'Patio wall sconce', level: 2, d: 12.45, w: 5.55, h: 1.88, power: 1.35, dist: 5.5, color: 0xffd79e },
+      // Real primary bedroom bedside lamps
+      { id: 'sconce-master-l', name: 'Primary bedside lamp', level: 2, d: 3.35, w: lampWall - .42, h: 1.15, power: 1.15, dist: 4.5, color: 0xffd08e },
+      { id: 'sconce-master-r', name: 'Primary wall lamp', level: 2, d: 5.65, w: lampWall - .42, h: 1.15, power: 1.15, dist: 4.5, color: 0xffd08e },
+      // Real bay bedroom bedside lamp
+      { id: 'sconce-bay', name: 'Bay bedroom lamp', level: 2, d: .88, w: 3.55, h: 1.05, power: 1.05, dist: 4.4, color: 0xffdca8 },
     ];
-    const brass = std(0xb89658, .34, .65);
     for (const def of sconceDefs) {
       const yBase = def.level === 2 ? y2 : 0;
-      const sconceGrp = new THREE.Group();
-      sconceGrp.position.set(def.d, yBase + def.h, def.w);
-      sconceGrp.userData.noBatch = true;
-      // Subtle brass wall sconce backplate + warm opal shade so it's clearly visible & clickable
-      const plate = new THREE.Mesh(new THREE.CylinderGeometry(.048, .048, .016, 12), brass);
-      plate.rotation.x = Math.PI / 2;
-      sconceGrp.add(plate);
-      const shadeMat = new THREE.MeshStandardMaterial({
-        color: 0xfff5e2, emissive: 0xffcf82, emissiveIntensity: .85, roughness: .45
-      });
-      const shade = new THREE.Mesh(new THREE.CylinderGeometry(.042, .062, .12, 12), shadeMat);
-      shade.position.set(0, .06, -.055);
-      sconceGrp.add(shade);
       const ptLight = new THREE.PointLight(def.color, def.power, def.dist, 1.8);
-      ptLight.position.set(0, .06, -.12);
-      sconceGrp.add(ptLight);
-      group.add(sconceGrp);
+      ptLight.position.set(def.d, yBase + def.h, def.w);
+      ptLight.userData.noBatch = true;
+      group.add(ptLight);
 
       const sc = {
         ...def,
         on: true,
         light: ptLight,
-        shadeMat,
         point: worldPt(def.d, yBase + def.h, def.w),
         label: () => (sc.on ? '🕯️ Turn off ' : '🕯️ Turn on ') + def.name,
         go() {
           sc.on = !sc.on;
           ptLight.intensity = sc.on ? def.power : 0;
-          shadeMat.emissiveIntensity = sc.on ? .85 : .02;
           tone(sc.on ? 860 : 620, .04, 'triangle', .032);
         }
       };
@@ -344,19 +337,22 @@ export function installWorldHands(THREE, group, room, api) {
   const noteD = K.d0 + .132, noteW = D.door1 - .008;
   {
     const mkOverlay = (d, h, w, sw, sh, ry, tex) => {
-      const m = new THREE.Mesh(
-        new THREE.PlaneGeometry(sw, sh),
-        new THREE.MeshStandardMaterial({ map: tex, roughness: .72, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
-      );
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: .78,
+        roughness: .72, side: THREE.DoubleSide,
+        polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -4
+      });
+      trackedMats.push({ mat, baseIntensity: .78, baseColor: new THREE.Color(0xffffff) });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), mat);
       m.position.set(d, y2 + h, w);
       m.rotation.y = ry;
       m.userData.noBatch = true;
       group.add(m);
       return m;
     };
-    mkOverlay(calD, 1.49, calW + .003, .29, .486, 0, calendarArt.tex);
-    mkOverlay(paintD, 1.625, paintW - .003, .222, .292, Math.PI, paintingArt.tex);
-    mkOverlay(noteD, 1.54, noteW - .003, .218, .412, Math.PI, notesArt.tex);
+    mkOverlay(calD, 1.49, calW + .007, .29, .486, 0, calendarArt.tex);
+    mkOverlay(paintD, 1.625, paintW - .007, .222, .292, Math.PI, paintingArt.tex);
+    mkOverlay(noteD, 1.54, noteW - .007, .218, .412, Math.PI, notesArt.tex);
   }
 
   // Generalized Inspect / Book Reader Overlay Modal
@@ -1352,6 +1348,15 @@ export function installWorldHands(THREE, group, room, api) {
     const litRatio = maxLightEnergy > 0 ? clamp((activeLightEnergy + extraLight * 2.2) / (maxLightEnergy * .55), 0, 1.25) : 0;
     // At night (sunDay=0) with ALL lights & fireplace off, house drops to subtle 0.03 starlight!
     const envFactor = clamp(.03 + .86 * sunDay + .74 * litRatio, .03, 1.06);
+    // Shield solid-walled indoor rooms from outdoor moonlight/hemisphere sky fill at night
+    // (restores smoothly to 1.0 when stepping out onto the front entry, back patio, or deck).
+    const onPatioOrOutside = (level === 1 && d < 1.5 && w < 4)
+      || (level === 2 && d > 11.15 && w > 5.55)
+      || (level === 2 && d < 2.2 && w > 3.7 && w < 7.0);
+    const nightW = clamp(1 - sunDay * 2.2, 0, 1);
+    window.WORLD_INDOOR_AMBIENT = onPatioOrOutside
+      ? 1
+      : (1 - nightW * (1 - clamp(.08 + .15 * litRatio, .08, .32)));
     if (Math.abs(envFactor - lastLightRatio) > .004) {
       lastLightRatio = envFactor;
       for (const tm of trackedMats) {
@@ -1361,6 +1366,12 @@ export function installWorldHands(THREE, group, room, api) {
         // Sidelight & stairwell windows strictly follow outside sun/night sky!
         wg.mat.emissive.copy(wg.nightColor).lerp(wg.dayColor, sunDay);
         wg.mat.emissiveIntensity = wg.baseIntensity * (.05 + .95 * sunDay);
+      }
+      for (const bw of basicWindowMats) {
+        bw.mat.color.copy(bw.nightColor).lerp(bw.dayColor, sunDay);
+      }
+      for (const bi of basicIndoorMats) {
+        bi.mat.color.copy(bi.baseColor).multiplyScalar(clamp(.06 + .94 * envFactor, .06, 1));
       }
     }
 
@@ -1452,6 +1463,7 @@ export function installWorldHands(THREE, group, room, api) {
     closeInspect();
     window.removeEventListener('keydown', onKey);
     if (window.WORLD_HANDS_SUPPORT === chairSupportH) delete window.WORLD_HANDS_SUPPORT;
+    delete window.WORLD_INDOOR_AMBIENT;
     if (wearingSantaHat) api.wearSantaHat?.(false);
     // Restore baseline emissives on clean unmount
     for (const tm of trackedMats) tm.mat.emissiveIntensity = tm.baseIntensity;
@@ -1459,6 +1471,8 @@ export function installWorldHands(THREE, group, room, api) {
       wg.mat.emissive.copy(wg.dayColor);
       wg.mat.emissiveIntensity = wg.baseIntensity;
     }
+    for (const bw of basicWindowMats) bw.mat.color.copy(bw.dayColor);
+    for (const bi of basicIndoorMats) bi.mat.color.copy(bi.baseColor);
   }
 
   return { select, tick, dispose, getHeld, consumeHeld, props, balloons, extraSwitches, sconces, beds, inspectables, garageFridge };

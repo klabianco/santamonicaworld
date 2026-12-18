@@ -1062,13 +1062,20 @@ export function installWorldInteract(THREE, group, room, api = {}) {
           new THREE.MeshBasicMaterial({ color: 0x9ce2ff, transparent: true, opacity: .62, depthWrite: false }));
         return { mesh: m, ox: Math.cos(a) * r, oz: Math.sin(a) * r, phase: (i / 14) };
       });
-      const steams = Array.from({ length: 8 }, (_, i) => {
-        const m = new THREE.Mesh(
-          new THREE.SphereGeometry(.14, 8, 6),
-          new THREE.MeshBasicMaterial({ color: 0xf4f8fc, transparent: true, opacity: .22, depthWrite: false })
-        );
-        m.userData.noBatch = true; m.layers.set(2); shRoot.add(m);
-        return { mesh: m, ph: i / 8, ox: (Math.sin(i * 2.1)) * .22, oz: (Math.cos(i * 1.7)) * .22 };
+      // Soft radial-gradient billboarding steam sprites (silky realistic steam, zero faceted octagons!)
+      const steamCv = document.createElement('canvas');
+      steamCv.width = steamCv.height = 64;
+      const sCtx = steamCv.getContext('2d');
+      const sGrd = sCtx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      sGrd.addColorStop(0, 'rgba(248,252,255,0.42)');
+      sGrd.addColorStop(.5, 'rgba(240,248,255,0.18)');
+      sGrd.addColorStop(1, 'rgba(240,248,255,0)');
+      sCtx.fillStyle = sGrd; sCtx.fillRect(0, 0, 64, 64);
+      const steamTex = new THREE.CanvasTexture(steamCv);
+      const steams = Array.from({ length: 10 }, (_, i) => {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamTex, transparent: true, opacity: .65, depthWrite: false }));
+        sp.userData.noBatch = true; sp.layers.set(2); shRoot.add(sp);
+        return { mesh: sp, ph: i / 10, ox: Math.sin(i * 2.1) * .24, oz: Math.cos(i * 1.7) * .24 };
       });
       let shMode = 0, shT = 0, shSfxT = 0; // 0=Off, 1=Hot, 2=Cold
       updaters.push((dt, d, w, level) => {

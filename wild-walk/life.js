@@ -1846,17 +1846,39 @@ function macaqueActor(x,z,a,k='#1d1b1a',face='#b9b4aa',tl=.42){
  g.userData.tail=limb(body,0,.03,-.02,p=>{L(p,k,[0,0,0],[0,-.12*tl/.42,-tl],.018);B(p,'#3a3532',0,-.13*tl/.42,-tl-.03,.05,.05,.07,round)})
  return g
 }
+// Grooming each other (San Diego Zoo Animals & Plants "Monkey", read 2026-12-17: "To keep family bonds, monkeys engage in
+// daily mutual grooming"; "Monkeys express affection and make peace with others by grooming each other"). Now and then on
+// the ground one monkey goes to a resting troop-mate, sits close behind it and picks through the fur of its back and
+// shoulders with both hands in turn, head bent to look; the other sits still with its head lowered. After 20-40 s they
+// part. Estimates: how often (each monkey tries every 1-3 minutes), how long, the poses; no turn-taking.
+function monkeyGroomPair(m,t,dt){const g=m.g,G=m.gr,o=G.o.g,p=g.position,body=g.userData.body,head=g.userData.head,[fl,fr,bl,br]=g.userData.legs,e=Math.min(1,dt*3)
+ if(G.lead){const q=o.position,bk=o.rotation.y,tx=q.x-Math.sin(bk)*.42,tz=q.z-Math.cos(bk)*.42,dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz)
+   if(!G.on){g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*6);const v=Math.min(d,.7*dt);if(d>1e-3){p.x+=dx/d*v;p.z+=dz/d*v}p.y=H(p.x,p.z)
+     const ph=t*8;fl.rotation.x=fr.rotation.x=.5*Math.sin(ph);bl.rotation.x=br.rotation.x=-.5*Math.sin(ph);if(d<.03||(G.go-=dt)<0)G.on=1;return}
+   g.rotation.y+=wrapA(bk-g.rotation.y)*Math.min(1,dt*4)}
+ if(!G.on)return
+ G.k+=dt;G.w=Math.min(1,(G.w||0)+dt*1.5);p.y=H(p.x,p.z)-.2*G.w;body.rotation.x+=((G.lead?-.85:-.75)-body.rotation.x)*e;bl.rotation.x+=(-1.3-bl.rotation.x)*e;br.rotation.x=bl.rotation.x
+ if(G.lead){const c=Math.sin(t*5);fl.rotation.x+=(-.7+.3*c-fl.rotation.x)*e;fr.rotation.x+=(-.7-.3*c-fr.rotation.x)*e;head.rotation.x+=(.55-head.rotation.x)*e;head.rotation.y=.25*Math.sin(t*.7);g.userData.grooming=1}
+ else{fl.rotation.x+=(.75-fl.rotation.x)*e;fr.rotation.x=fl.rotation.x;head.rotation.x+=(.6-head.rotation.x)*e;head.rotation.y*=.95;g.userData.groomed=1}
+ g.userData.tail.rotation.x=-.6
+ if(G.k>=G.dur){for(const x of [m,G.o]){x.gr=null;const u=x.g.userData;u.grooming=u.groomed=0;u.body.rotation.x=0;x.g.position.y=H(x.g.position.x,x.g.position.z);u.head.rotation.x=0;u.legs.forEach(l=>l.rotation.x=0)}}}
 function macaqueTroop(plats,inH,o={}){
- const poly=o.poly||[[-57,144],[-21,144],[-21,166],[-57,166],[-57,144]],busy=new Set()
- const look=(g,t,dt,mode,a)=>{g.userData.tail.rotation.x=.25*Math.sin(t*1.3+a.seed);if(mode!=='walk')g.userData.head.rotation.y=.7*Math.sin(t*.6+a.seed)}
+ const poly=o.poly||[[-57,144],[-21,144],[-21,166],[-57,166],[-57,144]],busy=new Set(),troop=[]
+ const look=(g,t,dt,mode,a)=>{g.userData.gm=mode;g.userData.tail.rotation.x=.25*Math.sin(t*1.3+a.seed);if(mode!=='walk')g.userData.head.rotation.y=.7*Math.sin(t*.6+a.seed)}
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),z0=Math.min(...zs),dx0=Math.max(...xs)-x0,dz0=Math.max(...zs)-z0
  const starts=[];for(let i=0;i<300&&starts.length<(o.n||3);i++){const x=x0+Math.random()*dx0,z=z0+Math.random()*dz0;if(inH(x,z))starts.push([x,z])}
  for(const [x,z] of starts)actor(()=>(o.build||macaqueActor)(x,z,Math.random()*6.3),g=>{
    const ground=roamer(g,poly,{speed:.7,leg:.3,swing:.5,bob:.02,turn:2.5,pause:[3,9],space:.8,extra:look,spot:o.spot})
    const body=g.userData.body,head=g.userData.head,[fl,fr,bl,br]=g.userData.legs
    let mode='ground',left=10+Math.random()*30,h=0,pl=null,base=0
+   const me={g,gr:null,gn:15+Math.random()*30,get mode(){return mode}};troop.push(me)
    return (a,t,dt)=>{
      const p=g.position;left-=dt
+     if(me.gr){monkeyGroomPair(me,t,dt);if(me.gr&&!me.gr.lead&&!me.gr.on&&me.gr.o.gr!==me.gr.mate)me.gr=null;return}
+     if(mode==='ground'&&(me.gn-=dt)<=0){me.gn=8+Math.random()*12
+       const f=troop.filter(q=>q!==me&&!q.gr&&q.mode==='ground'&&q.g.userData.gm&&q.g.position.distanceTo(p)<12)[0]
+       if(f){me.gn=60+Math.random()*120;const dur=20+Math.random()*20,A={lead:1,o:f,on:0,k:0,dur,go:15},Bq={lead:0,o:me,on:0,k:0,dur,mate:A};A.mate=Bq;me.gr=A;f.gr=Bq
+         Object.defineProperty(Bq,'on',{get:()=>A.on});return}}
      if(mode==='ground'){ground(a,t,dt);if(left<=0){pl=plats.find(q=>!busy.has(q))||null;if(pl){busy.add(pl);mode='go'}else left=15}return}
      const pole=[pl[3]-.18,pl[4]??pl[2]]
      if(mode==='go'){const dx=pole[0]-p.x,dz=pole[1]-p.z,d=Math.hypot(dx,dz),off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-4*dt,Math.min(4*dt,off))

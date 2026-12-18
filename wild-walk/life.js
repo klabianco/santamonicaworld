@@ -2152,6 +2152,18 @@ function lemurActor(x,y,z,a,kind){
    else for(let k=0;k<9;k++){const t=k/9;Q(p,k%2?'#1f1d1c':'#f2efe8',0,.04+t*.55,-.04-Math.sin(t*2)*.18,.06,.07,.05)}})
  return g
 }
+// Tail-waving (SDZWA fact sheet "Ring-tailed Lemur", Behavior & Ecology, Displays, read 2026-12-18: "Male sits, marking his
+// tail with secretions from his brachial and antebrachial glands"; "He then stands, arches tail over back and shakes or
+// waves tail in the direction of another male, spreading his scent"; stink fights occur "most often during mating"). Two of
+// the four ground ring-tails are taken to be males. Every few minutes, when one is stopped and the other male is within
+// 8 m, he turns to face him, sits up and draws his tail round in front through his forearms for about 3 s, then drops to all
+// fours with the tail arched forward over his back, quivering and waving it toward the other male for about 4 s.
+// Estimates: which are males, how often, how long, the poses. The full stink fight and bared teeth are not shown.
+function lemurTailWave(g,t,dt,W,sitUp){const u=g.userData,[fl,fr]=u.legs,o=W.o.position,p=g.position,e=Math.min(1,dt*5);W.k+=dt;const k=W.k
+ g.rotation.y+=wrapA(Math.atan2(o.x-p.x,o.z-p.z)-g.rotation.y)*Math.min(1,dt*3)
+ if(k<3.2){sitUp(g,true,dt,false);const s=Math.sin(k*9);fl.rotation.x=.9+.3*s;fr.rotation.x=.9-.3*s;u.tail.rotation.x+=(1-u.tail.rotation.x)*e;u.tail.rotation.z+=(.45+.1*s-u.tail.rotation.z)*e;u.head.rotation.x=.45;u.head.rotation.y*=.9;u.tailWave=1}
+ else if(k<7.2){sitUp(g,false,dt);fl.rotation.x*=1-e;fr.rotation.x*=1-e;u.tail.rotation.x+=(1.25+.18*Math.sin(t*15)-u.tail.rotation.x)*e;u.tail.rotation.z=.22*Math.sin(t*11);u.head.rotation.x=-.1;u.head.rotation.y*=.9;u.tailWave=2}
+ else{u.tail.rotation.z=0;u.tailWave=0;W.done=1}}
 function lemurTroop(perches,ground,free){
  const busy=new Set(),box=[[-74,-20],[-44,-20],[-44,6],[-74,6],[-74,-20]]
  const sitUp=(g,on,dt,arms)=>{const u=g.userData,[fl,fr,bl,br]=u.legs;u.body.rotation.x+=((on?-1.35:0)-u.body.rotation.x)*Math.min(1,dt*5)
@@ -2168,10 +2180,13 @@ function lemurTroop(perches,ground,free){
    u.body.rotation.x+=(-.95-u.body.rotation.x)*e;bl.rotation.x=br.rotation.x=-1.2;fl.rotation.x=fr.rotation.x=.75;fl.rotation.z=fr.rotation.z=0;u.tail.rotation.x+=(2.2-u.tail.rotation.x)*e
    const gr=Math.sin(t*.23+i*1.9)>.72;u.head.rotation.y+=((gr?(i%2?.9:-.9):0)-u.head.rotation.y)*e;u.head.rotation.x=gr?.35+.15*Math.sin(t*11):.55+.03*Math.sin(t*.8+i)}
  ground.forEach(([x,z],gi)=>actor(()=>lemurActor(x,H(x,z),z,Math.random()*6.3,'ring'),g=>{
-   let sun=0,sunNext=30+Math.random()*90;hud.gs.push(g)
-   const roam=roamer(g,box,{speed:.6,leg:.24,swing:.45,bob:.02,turn:2,pause:[3,10],space:.8,
+   let sun=0,sunNext=30+Math.random()*90,tw=null,twN=60+Math.random()*180;hud.gs.push(g);const male=gi<2
+   const roam=roamer(g,box,{speed:.6,leg:.24,swing:.45,bob:.02,turn:2,pause:[3,10],space:.8,rise:()=>tw?Math.max(.5,7.6-tw.k):0,
      spot:()=>{for(let i=0;i<40;i++){const x=-72+Math.random()*16,z=-14+Math.random()*16;if(free(x,z))return [x,z]}return null},
-     extra:(g,t,dt,mode,a)=>{const u=g.userData;u.tail.rotation.x=mode==='walk'?-.15+.05*Math.sin(t*3):.5
+     extra:(g,t,dt,mode,a)=>{const u=g.userData
+       if(male&&mode!=='walk'&&!tw&&sun<=0){twN-=dt;if(twN<=0){twN=30;const o=hud.gs[1-gi];if(o&&Math.hypot(o.position.x-g.position.x,o.position.z-g.position.z)<8){tw={k:0,o};twN=180+Math.random()*180}}}
+       if(tw){if(mode==='walk'||tw.done){tw=null;u.tailWave=0;u.tail.rotation.z=0}else{lemurTailWave(g,t,dt,tw,sitUp);return}}
+       u.tail.rotation.x=mode==='walk'?-.15+.05*Math.sin(t*3):.5
        if(mode!=='walk'){sunNext-=dt;if(sunNext<=0&&sun<=0){sun=15+Math.random()*20;sunNext=60+Math.random()*120}}
        if(sun>0&&mode!=='walk'){sun-=dt;sitUp(g,true,dt,true);u.head.rotation.x=-.4}else{sitUp(g,false,dt);u.head.rotation.x=0;if(mode!=='walk')u.head.rotation.y=.6*Math.sin(t*.5+a.seed)}}})
    return (a,t,dt)=>{
@@ -2180,7 +2195,7 @@ function lemurTroop(perches,ground,free){
          if(!hud.seen)hud.seen=seenSpots();if(hud.seen.length){let bd=1e9;for(const [x,z] of hud.seen){const d=Math.hypot(x-cx,z-cz);if(d<bd){bd=d;hud.at=[x,z]}};[cx,cz]=hud.at}
          else if(!free(cx,cz))for(let k=0;k<30;k++){const x=-70+Math.random()*12,z=-12+Math.random()*12;if(free(x,z)){cx=x;cz=z;break}}
          if(free(cx,cz)){hud.at=[cx,cz];hud.on=h>=11.5&&h<14?240+Math.random()*240:60+Math.random()*60}else hud.next=30}}}
-     if(hud.on>0){sun=0;huddle(g,gi,t,dt);return}
+     if(hud.on>0){sun=0;if(tw){tw=null;g.userData.tailWave=0;g.userData.tail.rotation.z=0}huddle(g,gi,t,dt);return}
      if(sun>0){sun-=dt;sitUp(g,true,dt,true);g.userData.head.rotation.x=-.4;return}roam(a,t,dt)}
  }))
  perches.forEach((p0,k)=>{if(k>=6||k===1||k===3)return;const kind=k<4?'ring':'sifaka';busy.add(p0)

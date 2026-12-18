@@ -3069,18 +3069,50 @@ function prairieGreet(me,dt,t){const g=me.g,u=g.userData,p=g.position,G=me.gr,e=
 // its head and down behind an ear, two or three strokes, and settles. Its big ears turn now and then, one at a time.
 // Estimates: how often and how long it grooms, the strokes, the ear turns (the fact sheet notes exceptional hearing but
 // not how the ears move).
+// Awake at dusk (same fact sheet, Activity Cycle, read 2026-12-18: "Primarily nocturnal"; "Very active after dusk"; "Also
+// active before sunrise"; peak activity 19:00 to 05:00). Once the real San Diego sun is down to about 3 degrees above the
+// horizon, the fox gets up and trots about the yard with quick light steps (diagonal legs together), stopping every few
+// metres to sniff the sand, head down and ears turning, then trotting on; it keeps clear of the dunes and boulders. When
+// the sun is back up it trots home and lies down again. The zoo closes around dusk in winter, so a visitor at closing time
+// may just catch it. Estimates: the sun angle it wakes at, speeds, how often it stops, how it avoids the mounds.
+function fennecAwake(){const sp=typeof gameHost!=='undefined'&&gameHost?.sunPosition?.();if(sp&&isFinite(sp.alt))return sp.alt<.05;const h=new Date().getHours();return h>=17||h<7}
+const FENNEC_BUMPS=[[167,477,1.9],[174,478,1.6],[164,481,1.3],[178,480,1],[161.5,474,.9],[171,482,.8],[166,475.5,.45],[168.5,478,.45],[173,476.5,.45],[175,479.5,.45],[165,480,.45],[179,477.5,.4]]
+function fennecClear(x0,z0,x1,z1){for(let k=0;k<=10;k++){const x=x0+(x1-x0)*k/10,z=z0+(z1-z0)*k/10;if(typeof DUNES_YARD!=='undefined'&&!insideBy(x,z,DUNES_YARD,.9))return false
+   for(const [bx,bz,r] of FENNEC_BUMPS)if(Math.hypot(x-bx,z-bz)<r+.25)return false}return true}
+function fennecRun(g,u,t,dt,home,gy){const p=g.position,F=u.fr||(u.fr={goal:null,wait:1.5,ph:0}),awake=fennecAwake(),e=Math.min(1,dt*4),h=u.head
+ const atHome=Math.hypot(p.x-home[0],p.z-home[1])<.12;u.st=u.st||0
+ if(!awake&&atHome&&u.st<=0){u.awake=0;return false}
+ const want=!awake&&atHome?0:1;u.st=Math.max(0,Math.min(1,u.st+(want?dt/.8:-dt/.8)));const sm=u.st*u.st*(3-2*u.st)
+ p.y=gy(p.x,p.z)+.08*sm;for(const l of u.legs){l.visible=sm>.05;l.scale.y=Math.max(.05,sm)}for(const q of u.paws)q.visible=sm<.5;u.awake=1;u.groom=0
+ const legsTo=v=>u.legs.forEach(l=>l.rotation.x+=(v-l.rotation.x)*e)
+ if(!want){g.rotation.y+=wrapA(home[2]-g.rotation.y)*e;legsTo(0);h.rotation.x+=(-.05-h.rotation.x)*e;return true}
+ if(sm<1){legsTo(0);return true}
+ if(!awake&&!F.home){F.home=1;F.goal=null;F.wait=0}if(awake)F.home=0
+ let mv=false
+ if(F.wait>0){F.wait-=dt;h.rotation.x+=(.5+.05*Math.sin(t*9)-h.rotation.x)*e;h.rotation.y+=(.35*Math.sin(t*.9+F.ph)-h.rotation.y)*e;u.sniffing=1}
+ else{u.sniffing=0
+   if(!F.goal){if(F.home&&fennecClear(p.x,p.z,home[0],home[1]))F.goal=[home[0],home[1]]
+     else for(let i=0;i<30&&!F.goal;i++){const an=Math.random()*6.3,r=2+Math.random()*4,x=p.x+Math.cos(an)*r,z=p.z+Math.sin(an)*r;if(fennecClear(p.x,p.z,x,z))F.goal=[x,z]}}
+   if(F.goal){const dx=F.goal[0]-p.x,dz=F.goal[1]-p.z,d=Math.hypot(dx,dz)
+     if(d<.1){p.x=F.goal[0];p.z=F.goal[1];F.goal=null;F.wait=F.home?0:1.5+Math.random()*4.5;F.ph=Math.random()*6}
+     else{const want=Math.atan2(dx,dz),off=wrapA(want-g.rotation.y);g.rotation.y+=Math.max(-4*dt,Math.min(4*dt,off));const v=Math.min(d,1.1*dt*Math.max(.2,Math.cos(off)));p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;mv=true}}}
+ if(mv){F.ph+=dt*13;const sw=.55*Math.sin(F.ph);u.legs[0].rotation.x=u.legs[3].rotation.x=sw;u.legs[1].rotation.x=u.legs[2].rotation.x=-sw;h.rotation.x+=(.05-h.rotation.x)*e;h.rotation.y*=1-e}
+ else legsTo(0)
+ return true}
 function fennecFox(x,z,a){
  actor(()=>{const c='#e3cfa3',g=group(scene,x,H(x,z),z,a),u=g.userData
    B(g,c,0,.18,0,.12,.11,.22,round);L(g,c,[0,.15,-.2],[0,.1,-.45],.05,cone)
    u.head=limb(g,0,.28,.24,h=>{B(h,c,0,0,0,.09,.08,.1,round);B(h,'#f2e6cc',0,-.025,.08,.04,.035,.05,round);B(h,'#2a2420',0,-.02,.13,.012,.01,.01,round)})
    u.ears=[-1,1].map(e=>limb(u.head,e*.05,.05,0,q=>L(q,c,[0,0,0],[e*.08,.22,-.02],.045,cone)))
    u.paws=[-1,1].map(e=>limb(g,e*.06,.1,.14,q=>L(q,c,[0,0,0],[0,-.06,.13],.024)));for(const q of u.paws)q.rotation.order='ZXY'
+   u.legs=[[-.04,.08],[.04,.08],[-.04,-.08],[.04,-.08]].map(([lx,lz])=>limb(g,lx,.16,lz,q=>{L(q,c,[0,0,0],[0,-.22,0],.018);B(q,'#d6c094',0,-.23,.015,.03,.02,.045)}));for(const l of u.legs)l.visible=false
    return g},
-  g=>{const u=g.userData,h=u.head;let gn=20+Math.random()*40,gt=-1,side=1,ear=[0,0],earT=[0,0],en=2
+  g=>{const u=g.userData,h=u.head,home=[g.position.x,g.position.z,g.rotation.y],y0=g.position.y-H(x,z),gy=(X,Z)=>H(X,Z)+y0;let gn=20+Math.random()*40,gt=-1,side=1,ear=[0,0],earT=[0,0],en=2
    return (A,t,dt)=>{const e=Math.min(1,dt*3)
-     g.children[0].scale.y=1+.03*Math.sin(t*2.4)
      en-=dt;if(en<=0){en=2+Math.random()*5;const i=Math.random()<.5?0:1;earT[i]=(i?1:-1)*(Math.random()*.7-.2)}
      for(let i=0;i<2;i++){ear[i]+=(earT[i]-ear[i])*Math.min(1,dt*6);u.ears[i].rotation.y=ear[i]}
+     if(fennecRun(g,u,t,dt,home,gy)){if(gt>=0){gt=-1;gn=30+Math.random()*40;for(const p of u.paws){p.rotation.x=0;p.rotation.z=0}h.rotation.z=0}return}
+     g.children[0].scale.y=1+.03*Math.sin(t*2.4)
      if(gt<0){gn-=dt;h.rotation.x+=(-.05-h.rotation.x)*e;h.rotation.y+=(.25*Math.sin(t*.13)-h.rotation.y)*e;h.rotation.z*=1-e
        for(const p of u.paws){p.rotation.x*=1-e;p.rotation.z*=1-e}
        if(gn<=0){gt=0;side=Math.random()<.5?0:1;u.groom=1}return}

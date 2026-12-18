@@ -3291,7 +3291,7 @@ export function buildOceanView(g, P3){ const grp = new THREE.Group(), O = OCEANV
   g.add(grp); mergeStatic(grp); }
 
 export function buildFCCS(g, P3){ const L = FCCS[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), Y = B.top, white = 0xf3efe6, tile = 0xb5532f, wood = 0x4a2e22;
+  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), Y = B.top - B.h + L.ht, white = 0xf3efe6, tile = 0xb5532f, wood = 0x4a2e22;
   const bx = (a, b, c, d, y0, y1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), typeof hex === 'number' ? mat(hex) : hex); me.position.set(...P3((a + b)/2, (c + d)/2, (y0 + y1)/2)); grp.add(me); return me; };
   // a red tile gable roof over a wing: eaves at y, ridge `rise` higher, along s or t, overhanging .45
   const gable = (s0, s1, t0, t1, y, rise, alongS) => { const o = .45, a = s0 - o, b = s1 + o, c = t0 - o, d = t1 + o, v = [], q = (...P) => { const V = P.map(([s, t, h]) => P3(s, t, h)); v.push(...V[0], ...V[1], ...V[2], ...V[0], ...V[2], ...V[3]); }, tri = (...P) => P.forEach(([s, t, h]) => v.push(...P3(s, t, h)));
@@ -3304,7 +3304,7 @@ export function buildFCCS(g, P3){ const L = FCCS[0], B = CITY.bldgs.find(b => b.
   const arch = new THREE.MeshStandardMaterial({ map: archTex, transparent: true, alphaTest: .4, roughness: .6 });
   const pane = (s, t, y, ry, w = 1.3, h = 2.6) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), arch); p.position.set(...P3(s, t, y)); p.rotation.y = ry; grp.add(p); };
   const gy = s => landH(s, -634) + .1;
-  for (const s of [912, 915.5, 926, 929.5]) pane(s, -634.12, gy(s) + 1.75, 0);   // on Arizona
+  for (const s of [912, 915.5, 926, 929.5]) pane(s, -633.94, gy(s) + 1.75, 0);   // on Arizona
   for (const t of [-637.5, -641, -652, -656, -660]) pane(908.68, t, landH(909, t) + 1.85, -Math.PI/2);   // on 5th
   // on 5th, the taller middle with the curved Mission parapet over the doors, READING ROOM over them
   { const t0 = -650.6, t1 = -644, gs = 908.6, y0 = landH(gs, (t0 + t1)/2) - .1, mid = (t0 + t1)/2, v = [], N = 14, top = Y + 2.6;
@@ -3314,7 +3314,7 @@ export function buildFCCS(g, P3){ const L = FCCS[0], B = CITY.bldgs.find(b => b.
     sg.position.set(...P3(gs - .36, mid, y0 + 3.05)); sg.rotation.y = -Math.PI/2; grp.add(sg); }
   // the church's name along the Arizona wall
   { const sg = new THREE.Mesh(new THREE.PlaneGeometry(8.5, .5), new THREE.MeshBasicMaterial({ map: canvasTex(1024, 60, x => { x.clearRect(0, 0, 1024, 60); x.fillStyle = '#2a2a2a'; x.font = '44px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('First Church of Christ, Scientist, Santa Monica', 512, 32); }, false, true), transparent: true }));
-    sg.position.set(...P3(921, -634.14, Y - .7)); grp.add(sg); }
+    sg.position.set(...P3(921, -633.92, Y - .7)); grp.add(sg); }
   // the courtyard: an olive tree and the blue-tiled fountain
   { const s = 925, t = -651.5, y = landH(s, t); bx(s - 1.3, s + 1.3, t - .9, t + .9, y, y + .55, 0xc98a4b); bx(s - 1.1, s + 1.1, t - .7, t + .7, y + .5, y + .56, 0x2f6fa8);
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(.12, .18, 2.4, 6), mat(0x6b5a46)); tr.position.set(...P3(s + 3.5, t - 2, y + 1.2)); grp.add(tr);

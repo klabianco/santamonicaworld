@@ -41,5 +41,6 @@ Behaviour notes for the fennec fox (`fennecFox` in `wild-walk/life.js`; placed i
   - When the clock moved to noon, it was home and lying down 12 s later.
   - From the nearest clear path point (7 m), the trotting fox was partly behind grass at the moment of capture. From 4.5 m the lying fox shows clearly.
   - The first version floated the fox upward (it re-read its own height every frame). That was fixed before shipping.
-  - Frame rate was 60. The route check passed.
+  - Frame rate was 60.
+  - Route check: three tries before the push failed with load errors ("THREE is not defined", "GiraffeView is not defined", "ZooVenues is not defined") after a dropped connection on the overloaded local test server. The fox shipped on that run by mistake. A rerun right after passed with no errors.
 - Estimates: the sun angle it wakes at, the speeds, how often it stops, the leg build, the mound clearances (the mounds' sizes are copied by hand from `desertDunes`). Dusk falls around the zoo's winter closing time, so few visitors would see it.

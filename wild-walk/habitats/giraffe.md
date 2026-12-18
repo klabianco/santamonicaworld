@@ -338,4 +338,4 @@ The rail, the planting strip and the visitor barrier are Codex's. This is what t
   - A close view shows the shape. From the visitor rail, 20 m away, a gazelle shows small beside the giraffes behind the feeder area.
   - Frame rate was 60. The route check passed.
 - Estimates: there are three of them; their coat and horns come from general descriptions of the species, not from zoo photos; their speed and where they go.
-- Flag: the same page says "We have Masai giraffes". The giraffe models were not changed in this pass.
+- The same page also says "We have Masai giraffes", which matches S4 and the Masai coat built on 2026-12-15.

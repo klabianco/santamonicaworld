@@ -2,11 +2,11 @@
 
 ## Sources
 
-| MK2 | San Diego Zoo Animals & Plants "Meerkat": "Sun seekers extraordinaire, you'll often find the meerkats basking in a sunny spot, bellies fully exposed to the warming rays"; also "spend much of their time grooming and playing together" | page undated; read 2026-12-17 | https://zoo.sandiegozoo.org/animals/meerkat |
 | ID | What | Date | Where |
 |---|---|---|---|
 | M1 | San Diego Zoo, "Meerkat": "real meerkats live in underground burrows in a group—up to 30 individuals—called a gang or a mob and spend much of their time grooming and playing together to keep the family as a tight unit." Gives "Location: Africa Rocks". | undated, read 2026-12-17 | https://zoo.sandiegozoo.org/animals/meerkat |
 | M2 | SDZWA story "Social Science" (Lacy-Jean Pearson): the Africa Rocks mob; "These diurnal mammals spend most of their waking hours above ground sunning, foraging, grooming, and resting in the shade during the heat of the day." It also covers the sentry ("the watchman's song") and alarm calls. | 2025-03-17 | https://sandiegozoowildlifealliance.org/story-hub/2025/03/17/social-science |
+| MK2 | San Diego Zoo Animals & Plants "Meerkat": "Sun seekers extraordinaire, you'll often find the meerkats basking in a sunny spot, bellies fully exposed to the warming rays"; also "spend much of their time grooming and playing together" | page undated; read 2026-12-17 | https://zoo.sandiegozoo.org/animals/meerkat |
 
 Open question: M1 and M2 both put the Zoo's meerkats at Africa Rocks. Our mob lives in the Wild Woods yard taken from OpenStreetMap (way 1268823845, areas.js). I haven't moved them. Which is right, or whether both places have meerkats, still needs checking.
 

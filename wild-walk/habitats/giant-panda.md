@@ -32,3 +32,21 @@
 - Mistakes on the way, fixed before shipping:
   - The heaps were first "actors", and the pandas' "something in my way" check stopped them short of the heaps.
   - The first peeling pose put the paws over the face.
+
+### 2026-12-17: rump-rubbing a tree (scent marking)
+- Source: SDZWA Library fact sheet "Giant Panda", Behavior & Ecology (last updated 2026-11-11):
+  - "Mark trees, rocks, logs, stumps, etc."
+  - Postures include "Back up to a surface"
+  - "Also rub cheeks, neck and shoulders, and haunches on rocks and other firm surfaces"
+  - "Males scent mark year-round"
+- Before: pandas walked, sat at the bamboo heaps, and lay down. They never touched the trees.
+- Change:
+  - About one walk in eight, a panda walks to a tree in the yard (any trunk over 3 m, at least 1.5 m inside the outline) and turns its back to it.
+  - It backs its rump against the trunk and rubs up and down and side to side for 8-12 s, hind legs flexing, glancing back over each shoulder.
+  - Then it walks on.
+- Check:
+  - First test run: no marking within 15 min, so it's a rare sight. Second run: marking started 164 s in.
+  - The panda faced exactly away from the trunk (heading error 0), body origin 0.43 m from the bark, rump against the trunk.
+  - From the nearest clear path point (6.9 m) the whole panda and the tree are visible.
+  - Frame rate was 60. The route check passed.
+- Estimates: how often, how long, the rub motion and rate, which trees. Urine marking, the leg-raise and the handstand posture are not shown.

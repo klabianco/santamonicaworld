@@ -1413,15 +1413,31 @@ function pandaPiles(yard,free){const xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1]),r
      L(scene,i%4?'#7fa84a':'#9cb85a',at(o-Math.sin(a)*l/2,-Math.cos(a)*l/2,y),at(o+Math.sin(a)*l/2,Math.cos(a)*l/2,y),.022)
      for(let j=0;j<2;j++){const [lx,ly,lz]=at(o+Math.sin(a)*l/2+(Math.random()-.5)*.2,Math.cos(a)*l/2-.05+(Math.random()-.5)*.2,y+.03);B(scene,'#5f8f3a',lx,ly,lz,.16,.03,.22)}}}
  return pandaPiles.last=out.map(([x,z])=>({x,z,by:null}))}
+// Scent marking (SDZWA fact sheet "Giant Panda", Behavior & Ecology, updated 2026-11-11: "Mark trees, rocks, logs,
+// stumps"; postures include "Back up to a surface"; "Also rub cheeks, neck and shoulders, and haunches on rocks and other
+// firm surfaces"; "Males scent mark year-round"). About one walk in eight a panda goes to a tree in its yard, turns round,
+// backs its rump against the trunk and rubs it up and down and side to side for 8-12 s, glancing back over its shoulder,
+// then walks on. Estimates: how often, how long, the rubbing motion; which trees (any trunk in the yard over 3 m).
+function pandaMark(g,t,dt,mode){const u=g.userData,M=u.mark;if(!M||!M.dur||mode==='walk'){if(M&&mode==='walk'&&M.dur)u.mark=null;return false}
+ M.k+=dt;const w=Math.max(0,Math.min(1,M.k/1.2,(M.dur-M.k)/1)),body=u.body,head=u.head,[fl,fr,bl,br]=u.legs,c=Math.sin(M.k*5.2)
+ g.rotation.y+=wrapA(M.away-g.rotation.y)*Math.min(1,dt*3);const p=g.position,d=M.tr+.5*g.scale.x;p.x+=(M.tx+Math.sin(M.away)*d-p.x)*Math.min(1,dt*2);p.z+=(M.tz+Math.cos(M.away)*d-p.z)*Math.min(1,dt*2);p.y=H(p.x,p.z)
+ body.rotation.x=.12*w;body.position.y=.45+(.035*c-.03)*w;body.rotation.z=.07*Math.sin(M.k*2.6)*w;bl.rotation.x=br.rotation.x=(.25+.08*c)*w;fl.rotation.x=fr.rotation.x=-.1*w
+ head.rotation.y=(.9*Math.sin(M.k*.6)>0?.9:-.9)*Math.max(0,Math.sin(M.k*.6))*w;head.rotation.x=.1*w;u.marking=w>.5?1:0
+ if(M.k>=M.dur){u.mark=null;u.marking=0;body.rotation.z=0}return true}
 // The OpenStreetMap outline also takes in a corner on the far side of the visitor path; the pandas keep to the main yard.
 AREA_HOOKS.push([-135,284,()=>{const yard=data.edge[29].filter(([x,z])=>!(x<-142&&z>296)),free=(x,z)=>insideBy(x,z,yard,2)&&nearest(x,z).d>3.5,xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1])
  const rnd=()=>{for(let i=0;i<50;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(free(x,z))return [x,z]}return null}
- const piles=pandaPiles(yard,free)
+ const piles=pandaPiles(yard,free),trees=(data.trees||[]).filter(([x,z,h])=>h>3&&insideBy(x,z,yard,1.5)&&!(typeof goneTree==='function'&&goneTree([x,z])))
  const spotFor=g=>()=>{const u=g.userData;if(u.pq&&u.pt++<15)return u.pq;u.pq=null;for(const p of piles)if(p.by===g)p.by=null;const p=piles.find(q=>!q.by);if(p&&Math.random()<.6){for(let i=0;i<8;i++){const a=Math.random()*6.3,x=p.x+Math.sin(a)*.95,z=p.z+Math.cos(a)*.95
      const P=g.position,ok=insideBy(x,z,yard,1.2)&&[.2,.4,.6,.8].every(f=>insideBy(P.x+(x-P.x)*f,P.z+(z-P.z)*f,yard,.5));if(ok){p.by=g;const q=[x,z];q.pile=p;u.pq=q;u.pt=1;return q}}}return rnd()}
  const atPile=(at,g)=>{if(!at||!at.pile)return 0;g.userData.pq=null;g.userData.face=Math.atan2(at.pile.x-g.position.x,at.pile.z-g.position.z);return 40+Math.random()*50}
  for(const [x,z,a] of [[-138,284,1.4],[-140,290,-.4]]){let st=[x,z];if(!free(x,z))st=rnd()||st
-   actor(()=>pandaActor(st[0],st[1],a),g=>roamer(g,yard,{speed:.45,leg:.45,swing:.35,bob:.03,gait:'pace',pause:[25,70],graze:.001,turn:.9,space:2.5,spot:spotFor(g),atGoal:atPile,rise:downRise,extra:pandaLife()}))}}])
+   actor(()=>pandaActor(st[0],st[1],a),g=>{const life=pandaLife(),sp=spotFor(g)
+     return roamer(g,yard,{speed:.45,leg:.45,swing:.35,bob:.03,gait:'pace',pause:[25,70],graze:.001,turn:.9,space:2.5,
+       spot:()=>{const u=g.userData;u.mark=null;if(trees.length&&!u.pq&&Math.random()<.12){const [tx,tz,h]=trees[Math.floor(Math.random()*trees.length)],tr=Math.min(.39,h*.018),an=Math.random()*6.3,d=tr+.5*g.scale.x+.9,X=tx+Math.sin(an)*d,Z=tz+Math.cos(an)*d
+           if(insideBy(X,Z,yard,1.2)){u.mark={tx,tz,tr,away:an,k:0};return [X,Z]}}return sp()},
+       atGoal:(at,g)=>{const M=g.userData.mark;if(M&&!M.dur){M.dur=8+Math.random()*4;return -(M.dur+.3)}return atPile(at,g)},rise:downRise,
+       extra:(g,t,dt,mode,a)=>{if(pandaMark(g,t,dt,mode))return;life(g,t,dt,mode,a)}})})}}])
 // Polar Bear Plunge: the polar bear that stood frozen on the rocks now walks the tundra shore beside the pool (one more
 // bear stays in the water): the long pigeon-toed shuffle with the head swinging low, sniffing about, now and then rising
 // on its hind legs to look around, and lying down to rest. Guesses: the land area (OSM habitat outline minus the pool),

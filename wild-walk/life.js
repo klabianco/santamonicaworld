@@ -265,7 +265,40 @@ function tortoiseActor(x,z,a){
 // and how long they rest, the poses.
 function tortoiseWarm(){const d=new Date(),m=d.getMonth(),h=d.getHours()+d.getMinutes()/60;return m>=4&&m<=9?h>=10&&h<17:h>=11&&h<16}
 function tortoiseHold(at,g){const u=g.userData;if(Math.random()<.5){u.rest=120+Math.random()*240;u.warm=tortoiseWarm();return u.rest+1.6}return 0}
+// Neck contests (same fact sheet, Social Behavior, Dominance behaviors, read 2026-12-18: "Establish dominance ranks by
+// stretching necks and comparing neck lengths (Schafer 1982; Orenstein 2012) 'He who can stretch his neck highest wins.'
+// Observed in both saddleback and domed GGTs"; "Compete for food, mates, and resting sites"). Every few minutes a tortoise
+// that has stopped plods up to another stopped tortoise within 10 m (either one gets up first if it was resting), which
+// turns to face it; head to head,
+// both push up tall on straightened legs and stretch their necks as high as they go, heads swaying a little, for 8-14 s.
+// Then the loser drops its neck, pulls its head in and turns away, and the winner sinks back down. Estimates: how often,
+// the distances, how long, the poses, who wins (chance).
+const TORTS=[]
+function tortoiseRise(g){const F=g.userData.fo;return F?Math.max(1,(F.ph==='approach'?110-F.k:0)+F.dur+6-(F.ph==='approach'?0:F.k)):0}
+function tortoiseFaceOff(g,t,dt,mode,u,h){const F=u.fo,me=F.a===g,o=me?F.b:F.a,p=g.position,q=o.position,e=Math.min(1,dt*3)
+ if(mode==='walk'||o.userData.md==='walk'||o.userData.fo!==F){u.fo=null;u.facing=0;return false}
+ if(me){F.k+=dt;if(F.ph==='approach'&&F.k>110){u.fo=o.userData.fo=null;return false}}
+ const face=Math.atan2(q.x-p.x,q.z-p.z),d=Math.hypot(q.x-p.x,q.z-p.z)
+ let up=0,tuck=0
+ if(F.ph==='approach'){g.rotation.y+=Math.max(-.4*dt,Math.min(.4*dt,wrapA(face-g.rotation.y)))
+   if(me){if(d>1.5&&Math.abs(wrapA(face-g.rotation.y))<.5){const v=Math.min(d-1.5,.12*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;u.legs.forEach((l,i)=>l.rotation.x=.3*Math.sin(t*2.2+(i===0||i===3?0:Math.PI)))}
+     else u.legs.forEach(l=>l.rotation.x*=1-e)
+     if(d<=1.52&&Math.abs(wrapA(face-g.rotation.y))<.15&&Math.abs(wrapA(face+Math.PI-o.rotation.y))<.25){F.ph='face';F.k=0}}}
+ else{const k=F.k,D=F.dur,lose=F.win!==g,end=lose?D-3.5:D,r=Math.max(0,Math.min(1,k/1.5,(end+1.5-k)/1.5));up=r*r*(3-2*r)
+   if(lose&&k>D-3.5){const w=Math.min(1,(k-D+3.5)/1.5);tuck=w*w*(3-2*w);g.rotation.y+=wrapA(face+Math.PI-g.rotation.y)*Math.min(1,dt*.5)}
+   else g.rotation.y+=wrapA(face-g.rotation.y)*e
+   u.legs.forEach(l=>l.rotation.x*=1-e);u.facing=up>.9?1:0
+   if(me&&k>D+1.6){for(const x of [g,o]){const v=x.userData;v.fo=null;v.facing=0;v.tw=null;v.tk=0;v.foN=240+Math.random()*300}return true}}
+ const sw=.08*Math.sin(t*1.3+(me?0:1.7))*up
+ g.position.y=H(p.x,p.z)+.22*up;u.legs.forEach(l=>l.scale.y=1+.68*up-.4*tuck)
+ h.position.set(0,.35+.18*up,.62+.14*up-.3*tuck);h.rotation.x=-1.15*up+sw+.2*tuck;h.rotation.y=.15*Math.sin(t*.7+(me?0:2))*up;h.scale.setScalar(1-.3*tuck)
+ return true}
 function tortoiseLife(g,t,dt,mode){const u=g.userData,h=u.head
+ if(!u.reg){u.reg=1;TORTS.push(g)}u.md=mode
+ if(u.fo&&!(u.rk>0&&u.fo.ph==='approach')){if(tortoiseFaceOff(g,t,dt,mode,u,h))return;h.rotation.y=0}
+ if(mode!=='walk'&&!u.fo){u.foN=(u.foN??60+Math.random()*120)-dt
+   if(u.foN<=0){u.foN=5;const o=TORTS.find(o=>{const v=o.userData,d=Math.hypot(o.position.x-g.position.x,o.position.z-g.position.z);return o!==g&&!v.fo&&v.md!=='walk'&&d>1.8&&d<10})
+     if(o){const F={a:g,b:o,k:0,ph:'approach',dur:8+Math.random()*6,win:Math.random()<.5?g:o};u.fo=o.userData.fo=F;u.tw=o.userData.tw=null;u.rest=o.userData.rest=0}}}
  if(mode==='walk'){u.rest=0;if(u.rk){u.rk=0;u.legs.forEach(l=>{l.rotation.z=0;l.scale.y=1})}}
  else if(u.rest>0||u.rk>0){u.rest-=dt;u.rk=Math.max(0,Math.min(1,(u.rk||0)+(u.rest>0?dt/1.5:-dt/1.5)));const k=u.rk*u.rk*(3-2*u.rk),w=u.warm?1:0
    g.position.y=H(g.position.x,g.position.z)-.2*k;u.legs.forEach((l,i)=>{l.rotation.z=(i%2?1:-1)*1.1*k*w;l.scale.y=1-.55*k*(1-w)})

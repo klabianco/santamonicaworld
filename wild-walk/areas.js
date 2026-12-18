@@ -2087,7 +2087,7 @@ AREA_HOOKS.push([3,456,gharialPool])
 AREA_HOOKS.push([62,452,()=>{
  const stone=new T.IcosahedronGeometry(1,0)
  tortoiseEdge(stone);tortoiseGarden(stone)
- for(const [x,z,a] of [[55,455,.5],[66,451,-1],[74,447,2.4],[48,461,1.3]])if(inside(x,z,TORTOISE_YARD))roam(()=>tortoiseActor(x,z,a),TORTOISE_YARD,{speed:.12,leg:.32,swing:.3,space:2,bob:.01,graze:.5,pause:[6,20],turn:.4,atGoal:tortoiseHold,extra:tortoiseLife})}])
+ for(const [x,z,a] of [[55,455,.5],[66,451,-1],[74,447,2.4],[48,461,1.3]])if(inside(x,z,TORTOISE_YARD))roam(()=>tortoiseActor(x,z,a),TORTOISE_YARD,{speed:.12,leg:.32,swing:.3,space:2,bob:.01,graze:.5,pause:[6,20],turn:.4,atGoal:tortoiseHold,rise:tortoiseRise,extra:tortoiseLife})}])
 
 // Mountain lions, peccaries and Visayan warty pigs, outlined from OpenStreetMap (ways 529837548 and 1074916538
 // "Mountain Lion(s)", 1481677964 "Peccary", 1481677965 "Visayan Warty Pig"). The cougars reuse the plain tawny big cat;

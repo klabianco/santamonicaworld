@@ -28,3 +28,26 @@ The yard's species is still a guess (grey kangaroos). KG1 is the zoo library's s
 - Not done:
   - Group members grooming each other.
   - The dawn-and-dusk activity pattern (KG1 calls it variable).
+
+### 2026-12-17: the two males box
+- Source: KG1 (same fact sheet), Agonistic Behavior:
+  - "Ritualized fighting or 'boxing' exhibited by males"
+  - "Rise high on hind legs and use sharp front claws to slash at opponent"
+  - "Hold head away from opponent to avoid cuts"
+  - "Groom and scratch themselves during breaks in the fights"
+  - "Winner decided when one animal retreats"
+  - "short 'play fights' between ... two young males"
+- Before: the kangaroos never interacted.
+- Change:
+  - The two largest kangaroos are treated as the males.
+  - Every 4-8 minutes at most, when both are idle within 6 m of each other, one shuffles up face to face.
+  - Both rear up tall on hind legs and tail, heads drawn back and turning. For 8-14 s they paw and rake at each other's head and shoulders with alternating forepaws.
+  - Then they part and go back to grazing or hopping. Their usual grooming often follows.
+- Check:
+  - The first bout came 463 s into the test, after they happened to come close.
+  - They stood 0.89 m apart, facing exactly opposite (3.14 rad).
+  - The close side view shows both reared up with forepaws raised to each other.
+  - From the nearest clear path point (16.6 m) both are visible through the fence, top rail across their heads.
+  - 16 s later both had separated.
+  - Frame rate was 60. The route check passed.
+- Estimates: which two are males, how often, how long, the pawing rate. No kicks, bites, coughs, or a chase by the winner.

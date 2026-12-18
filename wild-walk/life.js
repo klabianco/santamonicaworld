@@ -3178,10 +3178,34 @@ function kangarooGroom(u,t,dt,mode,a){const head=u.head,body=u.body
  if(!a.gr){a.gt=0;a.gn=25+Math.random()*35}
  if(a.gw==='rake'){const arm=u['arm'+a.gs],w=Math.sin(t*14);arm.rotation.x=arm.rotation.x*(1-e)+(-2.5+.25*w)*e;arm.rotation.z=-a.gs*.5*e;head.rotation.z=a.gs*.35*e;head.rotation.x=head.rotation.x*(1-e)+.25*e}
  else{const n=Math.sin(t*9);head.rotation.y=(a.hy0||0)*(1-e)+a.gs*2.1*e;head.rotation.x=head.rotation.x*(1-e)+(.5+.08*n)*e;body.rotation.y=a.gs*.3*e}}
+// Boxing (SDZWA Library fact sheet "Western Gray Kangaroo", Behavior & Ecology, updated 2026-01-14: "Ritualized fighting
+// or 'boxing' exhibited by males"; "Rise high on hind legs and use sharp front claws to slash at opponent"; "Hold head
+// away from opponent to avoid cuts"; "Groom and scratch themselves during breaks in the fights"; "Winner decided when one
+// animal retreats"; also "short 'play fights' between ... two young males"). Every several minutes, when the two big
+// males are idle near each other, one shuffles up face to face with the other and both rear up tall on their hind legs
+// and tails and paw and rake at each other's head and shoulders for 8-14 s, heads drawn back, then they part. Estimates:
+// which two are males (the two largest), how often, how long, the pawing rate; no kicks or bites.
+function kangarooBox(g,t,dt,mode,a,herd){const u=g.userData,p=g.position;u.km=mode
+ if(!u.bx){if(!u.male||mode==='walk'||u.lounge>.1)return false;u.bn=(u.bn??60+Math.random()*120)-dt;if(u.bn>0)return false;u.bn=20
+   const o=herd.find(h=>h!==g&&h.userData.male&&!h.userData.bx&&h.userData.km&&h.userData.km!=='walk'&&!(h.userData.lounge>.1)&&h.position.distanceTo(p)<6);if(!o)return false
+   const q=o.position,d=Math.hypot(p.x-q.x,p.z-q.z)||1,r=.8*(g.scale.x+o.scale.x)/2,to=[q.x+(p.x-q.x)/d*r,q.z+(p.z-q.z)/d*r];if(trunkGap(to[0],to[1])<.5)return false
+   const dur=8+Math.random()*6;u.bx={o,lead:1,go:8,to,dur,k:0};o.userData.bx={o:g,lead:0,dur,k:0};u.bn=240+Math.random()*240;o.userData.bn=240+Math.random()*240;return true}
+ const B=u.bx,o=B.o,ob=o.userData.bx;if(!ob||ob.o!==g){u.bx=null;u.boxing=0;return false}
+ const q=o.position,face=Math.atan2(q.x-p.x,q.z-p.z);g.rotation.y+=wrapA(face-g.rotation.y)*Math.min(1,dt*4);p.y=H(p.x,p.z)
+ if(B.lead&&B.go>0){B.go-=dt;const dx=B.to[0]-p.x,dz=B.to[1]-p.z,d=Math.hypot(dx,dz);if(d>.05&&B.go>0){const v=Math.min(d,.9*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=H(p.x,p.z)+.04*g.scale.x*Math.abs(Math.sin(t*9));return true}B.go=0}
+ if(!B.lead&&ob&&o.userData.bx.lead&&o.userData.bx.go>0)return true
+ B.k+=dt;const w=Math.max(0,Math.min(1,B.k/.8,(B.dur-B.k)/.8)),body=u.body,head=u.head,s=g.scale.x,ph=B.lead?0:1.7
+ body.rotation.x=.45*(1-w)-.05*w;a.kp=body.rotation.x;p.y=H(p.x,p.z)+.13*s*w
+ for(const k of [-1,1]){const arm=u['arm'+k],c=Math.sin(t*6.5+ph+(k>0?Math.PI:0));arm.rotation.x=.15*(1-w)+(-1.55+.5*c)*w;arm.rotation.z=-k*.2*w}
+ head.rotation.x=-.4*w;head.rotation.y=.35*Math.sin(t*1.4+ph)*w;u.tail.rotation.x=.18*w;u.boxing=w>.5?1:0
+ for(const l of u.hind)l.rotation.x*=1-Math.min(1,dt*5)
+ if(B.k>=B.dur){u.bx=null;u.boxing=0;if(o.userData.bx&&o.userData.bx.o===g){o.userData.bx=null;o.userData.boxing=0}}
+ return true}
 AREA_HOOKS.push([35,48,()=>{const r=data.rails.find(q=>Math.abs(q[1][0][0]+15.08)<.2&&Math.abs(q[1][0][1]-66.11)<.2);if(!r)return
- const poly=[...r[1],r[1][0]]
+ const poly=[...r[1],r[1][0]],herd=[]
  for(const [x,z,a,s] of [[55,40,2.2,1.1],[50,44,1.4,.95],[40,48,-.6,1],[30,55,.5,.9],[62,38,3,.8]])if(insideBy(x,z,poly,1))
-   roam(()=>kangarooActor(x,z,a,s),poly,{speed:2.6,stride:1.25,swing:0,bob:0,graze:.6,pause:[8,25],turn:2.5,space:1.5,extra:kangarooLife,rise:g=>g.userData.lounge>.2?1.6:0})}])
+   roam(()=>{const g=kangarooActor(x,z,a,s);g.userData.male=s>=1;herd.push(g);return g},poly,{speed:2.6,stride:1.25,swing:0,bob:0,graze:.6,pause:[8,25],turn:2.5,space:1.5,
+     extra:(g,t,dt,mode,a)=>{if(kangarooBox(g,t,dt,mode,a,herd))return;kangarooLife(g,t,dt,mode,a)},rise:g=>{const b=g.userData.bx;return b?(b.lead&&b.go>0?b.go:Math.max(.3,b.dur-b.k))+.3:g.userData.lounge>.2?1.6:0}})}])
 
 // Red-cheeked gibbons (OpenStreetMap node "Red-cheeked Gibbon" at -66.9,174.7, in the stand of tall trees north of the
 // side path; no enclosure outline in OSM): ropes strung between six of the trees about four metres up, with a small

@@ -6536,7 +6536,7 @@ const PLACES = [
   { id: 'hb', name: 'Huntington Beach', where: 'Huntington Beach, California · Surf City USA', X: SF.X + 75000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6575, lon0: -118.0, kx: 92659, ky: 110940 }, style: '',   // (first version: the raw map pack from tools/place/build_pack.py, buildings at their real heights)
     packs: [ { id: 'pier', file: 'places/hb.json', name: 'the pier', box: [-464, -555, 464, 555], booth: [-111, -100], more: 'on Pacific Coast Highway at the foot of the pier, by Main Street' } ] },
   { id: 'mv', name: 'Mission Viejo', where: 'Finisterra on the Lake · Mission Viejo, CA', X: SF.X + 90000, Z: 0, span: [-1500, 1500], frame: { lat0: 33.6262, lon0: -117.6455, kx: 92693, ky: 110940 }, style: 'mv',
-    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv-home.js?v=20', name: '27826 Finisterra', box: [-510, -411, 510, 422], ...finisterraPlacement(), more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
+    packs: [ { id: 'finisterra', file: 'places/mv.json', code: 'places/mv-home.js?v=21', name: '27826 Finisterra', box: [-510, -411, 510, 422], ...finisterraPlacement(), more: 'on Finisterra St outside 27826 Finisterra · Finisterra on the Lake' } ] },
   { id: 'paris', name: 'Paris', where: 'Eiffel Tower & Champ de Mars · Paris, France', X: SF.X + 105000, Z: 0, span: [-1500, 1500], frame: { lat0: 48.8575, lon0: 2.295, kx: 73241, ky: 110940 }, style: '',
     packs: [ { id: 'eiffel', file: 'places/paris.json', code: 'places/paris.js?v=3', name: 'Eiffel Tower', box: [-623, -555, 623, 555], booth: [129.0, -72.7], ang: -2.361, more: 'on the Champ de Mars facing the Eiffel Tower' } ] },
   { id: 'mv_christmas', name: 'Mission Viejo Christmas Lights', where: 'Top 8 Contest Houses · Mission Viejo, CA', X: SF.X + 120000, Z: 0, span: [-1500, 3500], frame: { lat0: 33.6007, lon0: -117.663, kx: 92720, ky: 110940 }, style: 'mv',
@@ -6780,6 +6780,7 @@ function placeWalkH(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packA
   let h = packGround(pk, x, y); const b = packBld(pk, x, y); if (b && b.top > h) h = b.top;
   for (const d of pk.decks || []) if (inPoly(d.p, x, y)){ const dh = typeof d.h === 'function' ? d.h(x, y) : d.h; if (!(dh - h > 2.2 && walkRef < dh - 1.2)) h = Math.max(h, dh); }
   if (pk.pavement) for (const surface of pk.pavement) h=surface(wx,wz,h);
+  if (window.WORLD_HANDS_SUPPORT) h = window.WORLD_HANDS_SUPPORT(wx, wz, walkRef, h);
   return h; }
 function placeName(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt(P, x, y); if (!pk?.data) return P.name;
   const pr = packRoomAt(pk, x, y, true); if (pr) return pr.nj && pr.name !== pr.nj ? `${pr.name} · ${pr.nj}` : pr.name;
@@ -6802,21 +6803,27 @@ const PLACE_API = { THREE, addDetail, indexPavement, grassBorder,
     const [d,w]=roomDW(r,...placeLocal(r.pk.place,o.x*U,o.y*U));
     return !r.homeGroup.parent?.entry?.locked && d>.36 && w>4 && o.gh<r.floor+1;
   },
+  get camHead(){ return camHead; },
   // An inventory item is never a credential. Never save, gift or trade
   // a private visit key, even when the player carries their prop keys.
-  hasKeys:()=>keyCarriers.get(ocean)===save,
-  takeKeys(){
-    if(!ocean || keyCarriers.get(ocean)===save)return false;
-    keyCarriers.set(ocean,save);
+  hasKeys:()=>Boolean(keyCarriers.get(ocean)?.length),
+  takeKeys(hook, label='House key', count=1){
+    if(!ocean)return false;
+    let bag=keyCarriers.get(ocean);
+    if(!Array.isArray(bag)){ bag=[]; keyCarriers.set(ocean,bag); }
+    if(!bag.includes(label)) bag.push(label);
     sfx(1430,.15,'sine',.035);sfx(2090,.18,'sine',.03,.06);
-    banner('🔑 Keys in your backpack','Use the wall hook to hang them back up.');
+    banner('🔑 '+label+' taken', bag.length===1 ? 'Use the wall hook to hang it back up.' : ('Carrying '+bag.length+' keys — hang them back up anytime.'));
     return true;
   },
-  returnKeys(){
-    if(keyCarriers.get(ocean)!==save)return false;
-    keyCarriers.delete(ocean);
+  returnKeys(hook, label='House key'){
+    const bag=keyCarriers.get(ocean);
+    if(!Array.isArray(bag) || !bag.length)return false;
+    const idx=bag.indexOf(label);
+    if(idx>=0) bag.splice(idx,1); else bag.pop();
+    if(!bag.length) keyCarriers.delete(ocean);
     sfx(1310,.15,'sine',.035);
-    banner('🔑 Keys hung up','');
+    banner('🔑 '+label+' hung up', bag.length ? (bag.length+' key still in your pocket.') : '');
     return true;
   },
   releaseBikeSlot(slot){
@@ -7018,7 +7025,9 @@ function packRoomH(r, x, y){
     const floor = upper ? r.floor + r.y2 : r.floor - .12*clamp((-1.4 - d)/.6, 0, 1);
     if (!grid) return floor;
     const i = Math.floor((d + grid.off)/grid.cell), j = Math.floor(w/grid.cell);
-    return floor + (i >= 0 && j >= 0 && i < grid.n && j < grid.m ? grid.top[i*grid.m + j] : 0);
+    let h = floor + (i >= 0 && j >= 0 && i < grid.n && j < grid.m ? grid.top[i*grid.m + j] : 0);
+    if (window.WORLD_HANDS_SUPPORT && r.pk?.place){ const P = r.pk.place; h = window.WORLD_HANDS_SUPPORT(P.X + x, P.Z - y, walkRef, h); }
+    return h;
   }
   const G = r.grid;
   let top = 0; if (G){ const i = Math.floor(d/.2), j = Math.floor(w/.2); if (i >= 0 && j >= 0 && i < G.n && j < G.m) top = G.top[i*G.m + j]; }
@@ -7376,7 +7385,7 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
         // driveways, especially where a triangle spans the change in grade.
         if(pk.id==='finisterra' && MV_HOME.room){
           const r=MV_HOME.room, [d,w]=roomDW(r,x,y);
-          if(d>-9 && d<3 && w>=r.rowMin-1 && w<=r.rowMax+1) pos[k+1]-=.34;
+          if(d>-9.5 && d<3 && w>=r.rowMin-8 && w<=r.rowMax+12) pos[k+1]-=.34;
         }
         if (uvs){ const uk = (j*NX + i)*2; uvs[uk] = x / 18; uvs[uk + 1] = y / 18; }
         const ci = (Math.min(CH - 1, Math.max(0, Math.floor(Y(y))))*CW + Math.min(CW - 1, Math.max(0, Math.floor(X(x)))))*4; col.setRGB(img[ci]/255, img[ci + 1]/255, img[ci + 2]/255, THREE.SRGBColorSpace); if (packMask(pk, x, y) === 1) col.setHex(0x7d776c); cl[k] = col.r; cl[k + 1] = col.g; cl[k + 2] = col.b; }
@@ -7399,16 +7408,17 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
       const P2 = []; for (let i = 0; i < r.p.length - 1; i++){ const [a, b] = r.p[i], [c, d] = r.p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(c - a, d - b)/4)); for (let k = 0; k < n; k++) P2.push([lerp(a, c, k/n), lerp(b, d, k/n)]); } P2.push(r.p[r.p.length - 1]);
       let prev = null, prevC = null, prevSW = null; for (let i = 0; i < P2.length; i++){ const [x, y] = P2[i], [x0, y0] = P2[Math.max(0, i - 1)], [x1, y1] = P2[Math.min(P2.length - 1, i + 1)], L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = -(y1 - y0)/L, uy = (x1 - x0)/L, nx = ux*w/2, ny = uy*w/2;
         const hA = (r.br ? packE(pk, x + nx, y + ny) : packGround(pk, x + nx, y + ny)) + lift, hB = (r.br ? packE(pk, x - nx, y - ny) : packGround(pk, x - nx, y - ny)) + lift, A = W3(x + nx, y + ny, hA), B = W3(x - nx, y - ny, hB);
-        if (prev) out.push(...prev[0], ...A, ...prev[1], ...prev[1], ...A, ...B); prev = [A, B];
-        // The surveyed Finisterra apron meets asphalt directly. The generic
-        // offset sidewalk otherwise draws a raised white bar across the lane.
+        // The surveyed Finisterra St road, gutters and garage aprons replace the
+        // coarse OSM polyline along the row so the two pavements never z-fight.
         if (pk.id==='finisterra' && r.n==='Finisterra' && MV_HOME.room) {
           const [,along]=roomDW(MV_HOME.room,x,y);
-          if (along>MV_HOME.room.rowMin-3 && along<MV_HOME.room.rowMax+4){
+          if (along>MV_HOME.room.rowMin-6 && along<MV_HOME.room.rowMax+6){
+            prev=null;
             prevSW=null;
             continue;
           }
         }
+        if (prev) out.push(...prev[0], ...A, ...prev[1], ...prev[1], ...A, ...B); prev = [A, B];
         if (hasCurb && out === asph && !r.br){   // Standardized residential curbs + 1.5 m concrete sidewalks along both sides of every street!
           const swW = 1.55, cH = .11, ox = ux*(w/2 + swW), oy = uy*(w/2 + swW);
           const hAo = packGround(pk, x + ox, y + oy) + lift + cH, hBo = packGround(pk, x - ox, y - oy) + lift + cH;

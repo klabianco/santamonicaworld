@@ -7,11 +7,11 @@ const revision='7d516b4991590eedfc51f49e4d5fe7c93b01ac7ed0af92007e40f83bcf342227
 // replacing a fixture never drops the current tab's non-exportable key.
 const query=new URL(import.meta.url).searchParams;
 const tag=query.get('world') || query.get('v') || revision;
-const [scene,{shadeRoom},{createGarageDoor,syncGarageWall},{garageFixtures},{makeKeyHook}]=await Promise.all([
-  './mv.js?surface=3','../js/shelter.js?v=1','../js/garage-door.js?v=2',
-  '../js/garage-fixtures.js?v=2','../js/key-hook.js?v=1'
+const [scene,{shadeRoom},{createGarageDoor,syncGarageWall},{garageFixtures},{makeKeyHook},{installWorldHands}]=await Promise.all([
+  './mv.js?surface=4','../js/shelter.js?v=1','../js/garage-door.js?v=2',
+  '../js/garage-fixtures.js?v=2','../js/key-hook.js?v=2','../js/world-hands.js?v=1'
 ].map(path=>import(versioned(path,tag))));
-export const fingerprint=[revision,resumePoint,createGarageDoor,syncGarageWall,garageFixtures,makeKeyHook,scene.build.source,shadeRoom,prepareVisit,stage,makeDraft,finishDraft,installActions,step,installFooting].join('\n');
+export const fingerprint=[revision,resumePoint,createGarageDoor,syncGarageWall,garageFixtures,makeKeyHook,installWorldHands,scene.build.source,shadeRoom,prepareVisit,stage,makeDraft,finishDraft,installActions,step,installFooting].join('\n');
 
 export function build(pk,g,W3,api){
   const steps=scene.build(pk,g,W3,api,createGarageDoor);
@@ -64,6 +64,7 @@ function finishDraft(draft,root,api){
   data.actions=model.installActions(data,api);
   draft.keys=makeKeyHook(api.THREE,group,api);
   if(root.entry.garage)draft.fixtures=garageFixtures(api.THREE,group,data,api,root.entry.garage);
+  draft.hands=installWorldHands(api.THREE,group,data,api);
   api.syncNoAOLayers?.(group);
   group.position.set(0,0,0);
   group.quaternion.identity();
@@ -120,6 +121,7 @@ export function installActions(original,api){
     inside.data.actions.tick(0,0,0,0);
     door.garage?.reset();
     inside.fixtures?.detach();
+    inside.hands?.dispose();
     inside.group.visible=false;
     root.remove(inside.group);
     api.retireHome?.(inside.group);
@@ -200,6 +202,7 @@ export function installActions(original,api){
       if(level===1 && d>1.64 && d<3.05 && Math.abs(w-center)<.78 && !target &&
         (ray ? ray.distanceSqToPoint(point)<.34 : Math.cos(heading)*original.nx-Math.sin(heading)*original.ny<-.45))return exitButton;
       return inside.keys?.select(d,w,level,heading,ray) ||
+        inside.hands?.select(d,w,level,heading,ray) ||
         inside.fixtures?.select(d,w,level,heading,ray) ||
         inside.data.actions.select(d,w,level,heading,ray) || null;
     },
@@ -207,6 +210,7 @@ export function installActions(original,api){
       if (!inside) return;
       if (!currentVisit() || owner!==api.homePlayer?.() || !level) { lock(); return; }
       inside.fixtures?.tick(dt,d,w,level);
+      inside.hands?.tick(dt,d,w,level);
       wait-=dt;
       const threshold=level===1 && Math.abs(w-center)<.83 && d>1.31 && d<2.13;
       if(level===2 || d>2.13 || (d>1.8 && w>3.3)){

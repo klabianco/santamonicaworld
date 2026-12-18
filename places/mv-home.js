@@ -9,8 +9,8 @@ const query=new URL(import.meta.url).searchParams;
 const tag=query.get('world') || query.get('v') || revision;
 const [scene,{shadeRoom},{createGarageDoor,syncGarageWall},{garageFixtures},{makeKeyHook},{installWorldHands},{installWorldInteract},{installInstruments}]=await Promise.all([
   './mv.js?surface=6','../js/shelter.js?v=1','../js/garage-door.js?v=2',
-  '../js/garage-fixtures.js?v=2','../js/key-hook.js?v=3','../js/world-hands.js?v=5',
-  '../js/world-interact.js?v=3','../js/instruments.js?v=2'
+  '../js/garage-fixtures.js?v=2','../js/key-hook.js?v=3','../js/world-hands.js?v=6',
+  '../js/world-interact.js?v=4','../js/instruments.js?v=2'
 ].map(path=>import(versioned(path,tag))));
 export const fingerprint=[revision,resumePoint,createGarageDoor,syncGarageWall,garageFixtures,makeKeyHook,installWorldHands,installWorldInteract,installInstruments,scene.build.source,shadeRoom,prepareVisit,stage,makeDraft,finishDraft,installActions,step,installFooting].join('\n');
 
@@ -267,10 +267,14 @@ export function installActions(original,api){
 
       // Collect candidates from EVERY module, enforce solid-wall line of sight,
       // and pick whichever physical object is actually closest to the player's crosshair!
+      // Suppress legacy one-click mv-music piano/guitar whenever our full 3D-finger interactive instrument matches!
+      const instAct = inside.instruments?.select(d,w,level,heading,ray);
+      const origAct = inside.data.actions.select(d,w,level,heading,ray);
+      const skipOrig = instAct && origAct && (origAct.id === 'piano' || origAct.id === 'guitar');
       const raw = [
-        inside.data.actions.select(d,w,level,heading,ray),
+        skipOrig ? null : origAct,
         inside.keys?.select(d,w,level,heading,ray),
-        inside.instruments?.select(d,w,level,heading,ray),
+        instAct,
         inside.hands?.select(d,w,level,heading,ray),
         inside.interact?.select(d,w,level,heading,ray),
         inside.fixtures?.select(d,w,level,heading,ray),

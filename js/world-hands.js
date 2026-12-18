@@ -447,10 +447,10 @@ export function installWorldHands(THREE, group, room, api) {
       label: () => '🖼️ Look closer at sunset painting',
       go: () => openInspectModal({ title: '🖼️ Coastal Sunset Painting', imgUrl: paintingArt.dataUrl, caption: 'Golden-hour Pacific horizon with layered coastal ridges, warm sunset reflections, and a lone sailboat.' })
     },
-    // Books in Bay Bedroom (off living room — low dark bookcase!)
+    // Books in Bay Bedroom (off living room — exact front face of real low dark bookcase at d .78..1.40, w 3.54..3.83!)
     {
-      id: 'books-bay-bedroom', level: 2, d: .35, w: 3.68, h: .58, dist: 1.75,
-      point: worldPt(.35, y2 + .58, 3.68),
+      id: 'books-bay-bedroom', level: 2, d: 1.09, w: 3.48, h: .58, dist: 1.75,
+      point: worldPt(1.09, y2 + .58, 3.48),
       label: () => '📖 Kneel down & read books',
       go: () => openInspectModal({
         title: '📖 Bedroom Bookshelf', kneel: true,
@@ -511,12 +511,12 @@ export function installWorldHands(THREE, group, room, api) {
       d: 9.22 + suiteShift, w: 7.55, topH: .48, yaw: Math.PI / 2,
       exitD: 10.18 + suiteShift, exitW: 7.55, dist: 1.85,
     },
-    // Second Bedroom — Upper Bunk (climb right up to top y2+1.58!)
+    // Second Bedroom — Upper Bunk (climb right up to top y2+1.58! Trigger sits on room-side edge of ladder/rail)
     {
       id: 'bed-bunk-upper', name: 'Upper Bunk Bed', level: 2,
       d: 9.22 + suiteShift, w: 7.55, topH: 1.58, yaw: Math.PI / 2,
-      exitD: 10.18 + suiteShift, exitW: 7.12, dist: 1.95,
-      triggerD: 9.76 + suiteShift, triggerW: 6.72, triggerH: 1.48,
+      exitD: 10.18 + suiteShift, exitW: 7.12, dist: 2.05,
+      triggerD: 10.04 + suiteShift, triggerW: 7.10, triggerH: 1.48,
     },
   ];
 
@@ -644,6 +644,16 @@ export function installWorldHands(THREE, group, room, api) {
         }
       }
     }
+    // Snap any legacy garage REFLEX monitor screen from the blank side wall onto the real desk monitor!
+    for (const m of group.children) {
+      if (!m.isMesh || !m.visible || m.geometry?.type !== 'PlaneGeometry') continue;
+      const pr = m.geometry.parameters, p = m.position;
+      if (Math.abs((pr?.width || 0) - .518) < .03 && Math.abs((pr?.height || 0) - .286) < .03 && p.y < 1.5 && p.x > 5.0 && p.x < 6.9 && p.z < 4.5) {
+        m.position.set(7.599, 1.065, 3.43);
+        m.rotation.y = -Math.PI / 2;
+        m.userData.noBatch = true;
+      }
+    }
   }
 
   // =========================================================================
@@ -743,9 +753,12 @@ export function installWorldHands(THREE, group, room, api) {
       if (chairParts.length >= 4) {
         clearGridBox(room.grid2, cx - .26, cx + .26, cz - .26, cz + .26);
         const isStairChair = cx < 6.4 && cz < 1.5;
+        const isPianoChair = cx > 3.8 && cx < 5.5 && cz > 4.9 && cz < 6.1;
+        const isPatioChair = cx > 14.5 && cz > 5.2;
+        const chairName = isStairChair ? 'chair' : isPianoChair ? 'piano chair' : isPatioChair ? 'patio chair' : 'dining chair';
         collectProp(
-          isStairChair ? 'stair-chair' : ('chair-' + props.length),
-          isStairChair ? 'chair' : 'dining chair',
+          isStairChair ? 'stair-chair' : isPianoChair ? 'piano-chair' : ('chair-' + props.length),
+          chairName,
           new THREE.Vector3(cx, y2, cz), 2, chairParts,
           { radius: .29, carryY: .52, carryDist: .76, standTop: .50, seatHeight: .48, sittable: true, category: 'chair' }
         );
@@ -872,6 +885,8 @@ export function installWorldHands(THREE, group, room, api) {
       const pr = m.geometry.parameters, p = m.position;
       if (p.y < y2 - .05 || p.y > y2 + .75) continue;
       if (p.x < K.d0 && p.z < 5.2) continue;
+      // Exclude primary bedroom bedside lamp bases (near lampWall, x < 6.5) so lamps are NEVER mislabeled as plants!
+      if (p.x < 6.5 && Math.abs(p.z - lampWall) < .85) continue;
       if (pr.radiusTop > .08 && pr.radiusTop < .28 && pr.height > .12 && pr.height < .55) {
         if (p.x > K.d1 + .05 || p.z > 5.45) potBases.push(m);
       }
@@ -880,6 +895,7 @@ export function installWorldHands(THREE, group, room, api) {
     for (const pot of potBases) {
       if (claimedMeshes.has(pot) || potIdx >= 8) continue;
       const px = pot.position.x, pz = pot.position.z;
+      const isOutPatio = (px > 11.4 && pz > 5.45) || px > K.d1;
       const parts = [];
       for (const m of group.children) {
         if (claimedMeshes.has(m) || !m.isMesh || !m.visible || m.isInstancedMesh) continue;
@@ -893,7 +909,7 @@ export function installWorldHands(THREE, group, room, api) {
       }
       if (parts.length) {
         potIdx++;
-        collectProp('patio-plant-' + potIdx, 'patio plant', new THREE.Vector3(px, y2, pz), 2, parts, {
+        collectProp((isOutPatio ? 'patio-plant-' : 'indoor-plant-') + potIdx, isOutPatio ? 'patio plant' : 'potted plant', new THREE.Vector3(px, y2, pz), 2, parts, {
           radius: .26, carryY: .55, carryDist: .68, category: 'plant'
         });
       }
@@ -951,6 +967,8 @@ export function installWorldHands(THREE, group, room, api) {
       const pr = m.geometry.parameters, p = m.position;
       const yRel = p.y > y2 ? p.y - y2 : p.y;
       if (yRel < 1.05 || yRel > 1.45) continue;
+      // Exclude exterior back-patio louver/decor slats (x > 14.3, z > 4.6)
+      if (p.x > 14.3 && p.z > 4.6) continue;
       const dims = [pr.width, pr.height, pr.depth].sort((a, b) => a - b);
       if (dims[0] >= .008 && dims[0] <= .03 && dims[1] >= .06 && dims[1] <= .115 && pr.height >= .11 && pr.height <= .17) {
         plates.push(m);
@@ -959,7 +977,8 @@ export function installWorldHands(THREE, group, room, api) {
     const existingGroups = group.children.filter(o => o.isGroup && o.children.length >= 1 && Math.abs((o.position.y > y2 ? o.position.y - y2 : o.position.y) - 1.22) < .2);
     for (const plate of plates) {
       const p = plate.position;
-      if (existingGroups.some(eg => eg.position.distanceTo(p) < .18)) continue;
+      if (existingGroups.some(eg => eg.position.distanceTo(p) < .24)) continue;
+      if (extraSwitches.some(es => Math.hypot(es.d - p.x, es.w - p.z) < .32)) continue;
       const level = p.y > y2 - .2 ? 2 : 1;
       let light = null, bestD = Infinity;
       for (const l of pointLights) {
@@ -1055,10 +1074,35 @@ export function installWorldHands(THREE, group, room, api) {
         hdl.position.set(-.042, hy, -doorW + .09); hinge.add(hdl);
       }
 
+      // Collect original static garage fridge handles & black divider strip (BOTH regular Mesh AND InstancedMesh!)
+      // so zero static handles/divider ever float across the open fridge shelves!
+      const staticFrontParts = [];
+      const staticInstancedParts = [];
+      const zeroMat4 = new THREE.Matrix4().makeScale(0, 0, 0);
+      const tmpM = new THREE.Matrix4(), tmpP = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3();
+      for (const m of group.children) {
+        if (!m.isMesh || !m.visible || m === fridgeMesh) continue;
+        if (m.isInstancedMesh) {
+          for (let i = 0; i < m.count; i++) {
+            m.getMatrixAt(i, tmpM);
+            tmpM.decompose(tmpP, tmpQ, tmpS);
+            if (tmpP.x > frontD - .09 && tmpP.x < frontD + .04 && tmpP.z > p.z - pr.depth / 2 - .06 && tmpP.z < p.z + pr.depth / 2 + .06 && tmpP.y > .18 && tmpP.y < 1.85) {
+              staticInstancedParts.push({ mesh: m, idx: i, origMat: tmpM.clone() });
+            }
+          }
+          continue;
+        }
+        const mp = m.position;
+        if (mp.x > frontD - .09 && mp.x < frontD + .04 && mp.z > p.z - pr.depth / 2 - .06 && mp.z < p.z + pr.depth / 2 + .06 && mp.y > .18 && mp.y < 1.85) {
+          m.userData.noBatch = true;
+          staticFrontParts.push(m);
+        }
+      }
+
       garageFridge = {
         d: frontD, w: p.z, h: 1.05,
         point: worldPt(frontD, 1.05, p.z),
-        hinge, interior, open: false, progress: 0,
+        hinge, interior, staticFrontParts, staticInstancedParts, zeroMat4, hiddenStatic: false, open: false, progress: 0,
         action: {
           id: 'garage-fridge',
           point: worldPt(frontD, 1.05, p.z),
@@ -1204,13 +1248,24 @@ export function installWorldHands(THREE, group, room, api) {
       };
     }
 
+    // 10b–10h. UNIFIED CROSSHAIR-RAY SELECTION across ALL categories!
+    // Every switch, sconce, inspectable, fridge, bed (both lower & upper bunks!),
+    // balloon, and movable prop competes cleanly by crosshair ray distance (zero shadowing!).
+    const cands = [];
+    const addCand = (act, dist, rDist, dot, bias = 0) => {
+      const score = ray ? (rDist + dist * .05 + bias) : (dist - dot * .28 + bias);
+      cands.push({ act, score });
+    };
+
     // 10b. Wall light switches
     for (const sw of extraSwitches) {
       if (sw.level !== level) continue;
       const dx = sw.d - d, dz = sw.w - w, dist = Math.hypot(dx, dz);
       if (dist > 1.35) continue;
-      if (ray ? ray.distanceSqToPoint(sw.point) > .16 * .16 : (dx * fwd.x + dz * fwd.z < dist * .45)) continue;
-      return sw;
+      const dot = dist > .01 ? (dx * fwd.x + dz * fwd.z) / dist : 1;
+      const rDist = ray ? ray.distanceToPoint(sw.point) : 0;
+      if (ray ? rDist > .18 : dot < .45) continue;
+      addCand(sw, dist, rDist, dot, -.02);
     }
 
     // 10c. Wall sconces & bedside lamps
@@ -1218,8 +1273,10 @@ export function installWorldHands(THREE, group, room, api) {
       if (sc.level !== level) continue;
       const dx = sc.d - d, dz = sc.w - w, dist = Math.hypot(dx, dz);
       if (dist > 1.75) continue;
-      if (ray ? ray.distanceSqToPoint(sc.point) > .34 * .34 : (dx * fwd.x + dz * fwd.z < dist * .48)) continue;
-      return sc;
+      const dot = dist > .01 ? (dx * fwd.x + dz * fwd.z) / dist : 1;
+      const rDist = ray ? ray.distanceToPoint(sc.point) : 0;
+      if (ray ? rDist > .34 : dot < .48) continue;
+      addCand(sc, dist, rDist, dot, 0);
     }
 
     // 10d. Inspectables (Calendar, Legible Notes, Sunset Painting, Kneel & Read Books)
@@ -1227,101 +1284,97 @@ export function installWorldHands(THREE, group, room, api) {
       if (ins.level !== level) continue;
       const dx = ins.d - d, dz = ins.w - w, dist = Math.hypot(dx, dz);
       if (dist > ins.dist) continue;
-      if (ray ? ray.distanceSqToPoint(ins.point) > .34 * .34 : (dx * fwd.x + dz * fwd.z < dist * .50)) continue;
-      return ins;
+      const dot = dist > .01 ? (dx * fwd.x + dz * fwd.z) / dist : 1;
+      const rDist = ray ? ray.distanceToPoint(ins.point) : 0;
+      if (ray ? rDist > .34 : dot < .50) continue;
+      addCand(ins, dist, rDist, dot, 0);
     }
 
     // 10e. Garage refrigerator
     if (garageFridge && level === 1 && w > 7.5 && d > 3.5) {
       const dx = garageFridge.d - d, dz = garageFridge.w - w, dist = Math.hypot(dx, dz);
-      if (dist < 1.85 && (ray ? ray.distanceSqToPoint(garageFridge.point) < .65 * .65 : (dx * fwd.x + dz * fwd.z > dist * .35))) {
-        return garageFridge.action;
+      const dot = dist > .01 ? (dx * fwd.x + dz * fwd.z) / dist : 1;
+      const rDist = ray ? ray.distanceToPoint(garageFridge.point) : 0;
+      if (dist < 1.85 && (ray ? rDist < .65 : dot > .35)) {
+        addCand(garageFridge.action, dist, rDist, dot, -.04);
       }
     }
 
-    // 10f. Beds & Bunk Beds (Upper & Lower Bunk!)
+    // 10f. Beds & Bunk Beds (BOTH Lower & Upper Bunk independently selectable by crosshair height/ray!)
     if (level === 2) {
-      let bestBed = null, bestD = 2.05;
       for (const b of beds) {
         const td = b.triggerD ?? b.d, tw = b.triggerW ?? b.w;
         const dx = td - d, dz = tw - w, dist = Math.hypot(dx, dz);
-        if (dist > Math.min(bestD, b.dist)) continue;
+        if (dist > Math.min(2.1, b.dist)) continue;
         const pt = worldPt(td, y2 + (b.triggerH ?? b.topH + .12), tw);
-        if (ray ? ray.distanceSqToPoint(pt) > .58 * .58 : (dx * fwd.x + dz * fwd.z < dist * .35)) continue;
-        bestD = dist; bestBed = b;
-      }
-      if (bestBed) {
-        const b = bestBed;
-        return {
+        const dot = dist > .01 ? (dx * fwd.x + dz * fwd.z) / dist : 1;
+        const rDist = ray ? ray.distanceToPoint(pt) : 0;
+        if (ray ? rDist > .58 : dot < .35) continue;
+        addCand({
           id: 'bed-' + b.id,
-          point: worldPt(b.triggerD ?? b.d, y2 + (b.triggerH ?? b.topH + .12), b.triggerW ?? b.w),
+          point: pt,
           label: () => '🛏️ Lie in ' + b.name,
           go: () => lieOnBed(b, false),
-        };
+        }, dist, rDist, dot, -.02);
       }
     }
 
     // 10g. Kickable & pickable balloons (ALL rooms & floors!)
-    let nearBalloon = null, bestBD = 1.65;
     for (const b of balloons) {
       if (b.level !== level) continue;
       const dx = b.mesh.position.x - d, dz = b.mesh.position.z - w, dist = Math.hypot(dx, dz);
-      if (dist < bestBD && (dx * fwd.x + dz * fwd.z > dist * .30 || dist < .72)) {
-        bestBD = dist; nearBalloon = b;
-      }
-    }
-    if (nearBalloon) {
-      const b = nearBalloon;
-      return {
+      if (dist > 1.65) continue;
+      const dot = dist > .01 ? (dx * fwd.x + dz * fwd.z) / dist : 1;
+      const pt = worldPt(b.mesh.position.x, b.mesh.position.y, b.mesh.position.z);
+      const rDist = ray ? ray.distanceToPoint(pt) : 0;
+      if (ray ? rDist > .38 : (dot < .30 && dist >= .72)) continue;
+      addCand({
         id: 'kick-' + b.id,
-        point: worldPt(b.mesh.position.x, b.mesh.position.y, b.mesh.position.z),
+        point: pt,
         label: () => '🎈 Kick balloon',
         go() { kickBalloon(b, fwd.x || (b.mesh.position.x - d), fwd.z || (b.mesh.position.z - w), 1.15); }
-      };
+      }, dist, rDist, dot, .04);
     }
 
     // 10h. Movable Props (Santa Hat, White Stools, Chairs, Fern, Kitchen Items, Patio Plants, Pillows)
-    let nearProp = null, bestPD = 1.60;
     for (const p of props) {
       if (p.level !== level || !p.group.visible) continue;
       const dx = p.x - d, dz = p.z - w, dist = Math.hypot(dx, dz);
-      if (dist > bestPD) continue;
+      if (dist > 1.60) continue;
       const wp = worldPt(p.x, p.y + (p.placeOnCounter ? .15 : .45), p.z);
-      if (ray ? ray.distanceSqToPoint(wp) > .46 * .46 : (dx * fwd.x + dz * fwd.z < dist * .38)) continue;
-      bestPD = dist; nearProp = p;
-    }
-    if (nearProp) {
-      const p = nearProp;
-      if (p.wearable === 'santa-hat') {
-        return {
-          id: 'wear-santa-hat',
-          point: worldPt(p.x, p.y + .12, p.z),
-          label: () => '🎅 Wear Santa hat',
-          go() {
-            wearingSantaHat = true;
-            p.group.visible = false;
-            api.wearSantaHat?.(true);
-            tone(587, .08, 'triangle', .045);
-            tone(784, .11, 'triangle', .04, .06);
-            api.banner?.('🎅 Wearing Santa hat!', 'Press H anytime to take it off.');
+      const dot = dist > .01 ? (dx * fwd.x + dz * fwd.z) / dist : 1;
+      const rDist = ray ? ray.distanceToPoint(wp) : 0;
+      if (ray ? rDist > .44 : dot < .38) continue;
+      const act = p.wearable === 'santa-hat'
+        ? {
+            id: 'wear-santa-hat',
+            point: worldPt(p.x, p.y + .12, p.z),
+            label: () => '🎅 Wear Santa hat',
+            go() {
+              wearingSantaHat = true;
+              p.group.visible = false;
+              api.wearSantaHat?.(true);
+              tone(587, .08, 'triangle', .045);
+              tone(784, .11, 'triangle', .04, .06);
+              api.banner?.('🎅 Wearing Santa hat!', 'Press H anytime to take it off.');
+            }
           }
-        };
-      }
-      return {
-        id: 'pickup-' + p.id,
-        point: worldPt(p.x, p.y + (p.placeOnCounter ? .15 : .45), p.z),
-        label: () => p.swivel
-          ? ('✋ Move ' + p.name)
-          : ('✋ Pick up ' + p.name),
-        go() {
-          held = p;
-          tone(340, .07, 'triangle', .042);
-          api.banner?.('✋ Carrying ' + p.name, p.swivel ? 'Place anywhere · R sit · T spin · Y height' : p.sittable ? 'Place anywhere · Press R when near to sit' : p.category === 'spoons' ? 'Carry to the dishwasher to wash, or place anywhere.' : 'Walk anywhere and press G to put it down.');
-        }
-      };
+        : {
+            id: 'pickup-' + p.id,
+            point: wp,
+            label: () => p.swivel ? ('✋ Move ' + p.name) : ('✋ Pick up ' + p.name),
+            go() {
+              held = p;
+              tone(340, .07, 'triangle', .042);
+              api.banner?.('✋ Carrying ' + p.name, p.swivel ? 'Place anywhere · R sit · T spin · Y height' : p.sittable ? 'Place anywhere · Press R when near to sit' : p.category === 'spoons' ? 'Carry to the dishwasher to wash, or place anywhere.' : 'Walk anywhere and press G to put it down.');
+            }
+          };
+      addCand(act, dist, rDist, dot, .02);
     }
 
-    return null;
+    if (!cands.length) return null;
+    cands.sort((a, b) => a.score - b.score);
+    return cands[0].act;
   }
 
   // =========================================================================
@@ -1413,6 +1466,15 @@ export function installWorldHands(THREE, group, room, api) {
       const p = garageFridge.progress, ease = p * p * (3 - 2 * p);
       garageFridge.hinge.rotation.y = ease * 1.78;
       garageFridge.interior.visible = p > .03;
+      const shouldHide = p > .03;
+      if (garageFridge.hiddenStatic !== shouldHide) {
+        garageFridge.hiddenStatic = shouldHide;
+        for (const sf of garageFridge.staticFrontParts) sf.visible = !shouldHide;
+        for (const si of garageFridge.staticInstancedParts) {
+          si.mesh.setMatrixAt(si.idx, shouldHide ? garageFridge.zeroMat4 : si.origMat);
+          si.mesh.instanceMatrix.needsUpdate = true;
+        }
+      }
     }
 
     // 11e. Simulate airy buoyant balloon kicks & bounces
@@ -1473,6 +1535,13 @@ export function installWorldHands(THREE, group, room, api) {
     }
     for (const bw of basicWindowMats) bw.mat.color.copy(bw.dayColor);
     for (const bi of basicIndoorMats) bi.mat.color.copy(bi.baseColor);
+    if (garageFridge) {
+      for (const sf of garageFridge.staticFrontParts || []) sf.visible = true;
+      for (const si of garageFridge.staticInstancedParts || []) {
+        si.mesh.setMatrixAt(si.idx, si.origMat);
+        si.mesh.instanceMatrix.needsUpdate = true;
+      }
+    }
   }
 
   return { select, tick, dispose, getHeld, consumeHeld, props, balloons, extraSwitches, sconces, beds, inspectables, garageFridge };

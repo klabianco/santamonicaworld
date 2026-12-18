@@ -80,6 +80,24 @@ export function installWorldInteract(THREE, group, room, api = {}) {
     interactables.push(spec);
     return spec;
   }
+  // Generalized helper: collect original static meshes (cabinet doors, drawer fronts, handles,
+  // towels, fridge magnets) inside a local box so they hide cleanly whenever an openable opens!
+  function collectStaticIn(x0, x1, y0, y1, z0, z1, pred = null) {
+    const out = [];
+    for (const o of group.children) {
+      if (!o.isMesh || !o.visible || o.isInstancedMesh) continue;
+      if (addedRoots.includes(o)) continue;
+      const b = localBoxOf(o);
+      if (!b) continue;
+      const cx = (b.min.x + b.max.x) * .5, cy = (b.min.y + b.max.y) * .5, cz = (b.min.z + b.max.z) * .5;
+      if (cx < x0 || cx > x1 || cy < y0 || cy > y1 || cz < z0 || cz > z1) continue;
+      if (pred && !pred(o, b)) continue;
+      o.userData.noBatch = true;
+      out.push(o);
+      restoredOnDispose.push(() => { o.visible = true; });
+    }
+    return out;
+  }
 
   // Shared materials matching Finisterra's real white/stainless palette
   const stainlessMat = std(0xc0c4c8, .32, .68);
@@ -317,6 +335,20 @@ export function installWorldInteract(THREE, group, room, api = {}) {
     const freshW = midW - freshSide;
     const freshCenterW = freshSide + freshW * .5;
 
+    // Collect ALL static meshes on the right fridge door (door slab + curved pull + magnetic marble run!)
+    // so zero magnets or handles ever float inside the open fridge!
+    const fridgeStaticFront = collectStaticIn(
+      fridgeFront + .005, fridgeFront + .18,
+      y2 + .04, y2 + 1.80,
+      freshSide - .02, midW + .03,
+      o => o !== fridgeObj && o !== trayObj && o.name !== 'freezer-door'
+    );
+    if (fridgeDoorReal && !fridgeStaticFront.includes(fridgeDoorReal)) {
+      fridgeDoorReal.userData.noBatch = true;
+      fridgeStaticFront.push(fridgeDoorReal);
+      restoredOnDispose.push(() => { fridgeDoorReal.visible = true; });
+    }
+
     // Oriented group facing +d (+X): local +Z = +X, local +X = -Z!
     // So local X = -freshW/2 is freshSide (hinge!), local X = +freshW/2 is midW (handle!)
     const fAnchor = makeOrientedGroup(fridgeFront + .012, y2 + .91, freshCenterW, 1, 0);
@@ -333,7 +365,8 @@ export function installWorldInteract(THREE, group, room, api = {}) {
       onOpenSfx() { tone(310, .09, 'triangle', .042); tone(660, .06, 'sine', .022, .05); },
       onCloseSfx() { tone(185, .09, 'triangle', .045); },
       onProgress(p) {
-        if (fridgeDoorReal) fridgeDoorReal.visible = p <= .015;
+        const showStatic = p <= .015;
+        for (const m of fridgeStaticFront) m.visible = showStatic;
       },
       buildInterior(intG, { width, height }) {
         makeBox(intG, width - .03, height - .06, .016, 0, 0, -.004, fridgeLightMat);
@@ -430,24 +463,119 @@ export function installWorldInteract(THREE, group, room, api = {}) {
   }
 
   // =========================================================================
-  // 2. KITCHEN DRAWERS, CABINETS, OVEN, MICROWAVE, DISHWASHER & BACKSPLASH PLUGS
-  //    Exact mv.js coordinates along stoveFace (facing +w) & K.front (facing -d)!
-  //    ZERO visible overlays when closed!
+  // 2. EVERY KITCHEN DRAWER, UPPER/LOWER CABINET, OVEN, MICROWAVE, COMPACTOR,
+  //    DISHWASHER & BACKSPLASH PLUGS
+  //    Exact mv.js panels() layout: hides each static panel + handle while open
+  //    so ZERO shelves poke through closed doors and EVERY drawer/cabinet opens!
   // =========================================================================
   {
     const prepStart = K.d0 + .69;
     const R0 = K.range0 ?? (K.d1 - 1.69);
     const R1 = R0 + .762;
     const stoveFace = K.stoveFace ?? .83;
-    const prepMid = (prepStart + R0) * .5;
-    const prepSpan = Math.max(.6, R0 - prepStart);
+    const drawerSplit = prepStart + (R0 - prepStart) * .57;
+    const cabFaceW = stoveFace - .032;
+    const upFaceW = .594;
+    const fridgeJamb = D.door0 - .14;
+    const frontFaceD = K.front ?? (K.d1 - .61);
+    const darkRecessMat = std(0xd8d1c4, .92);
 
-    // 2a. Utensil Drawer under prep counter (facing +w from stoveFace!)
-    const prepAnchor = makeOrientedGroup(prepMid, y2, stoveFace, 0, 1);
-    const drawer = slidingDrawer({
-      parent: prepAnchor, x: 0, y: .78, z: .004,
-      width: Math.min(.50, prepSpan * .46), height: .14, depth: .36, travel: .34,
+    // Helper: wire any sliding kitchen drawer (hides static drawer front/pull when pulled out!)
+    function addKitchenDrawer(cfg) {
+      const staticParts = collectStaticIn(
+        cfg.d - cfg.width * .48, cfg.d + cfg.width * .48,
+        y2 + cfg.y - cfg.height * .48, y2 + cfg.y + cfg.height * .48,
+        cfg.w - .05, cfg.w + .07,
+        (o, b) => (b.max.z - b.min.z) < .16 && (b.max.y - b.min.y) < .28
+      );
+      const anchor = makeOrientedGroup(cfg.d, y2, cfg.w, cfg.nx ?? 0, cfg.nz ?? 1);
+      // Dark drawer recess pocket visible only when pulled out!
+      const recess = makeBox(anchor, cfg.width - .02, cfg.height - .015, .014, 0, cfg.y, .003, std(0x3a342e, .95));
+      recess.visible = false;
+      const dr = slidingDrawer({
+        parent: anchor, x: 0, y: cfg.y, z: .006,
+        width: cfg.width, height: cfg.height, depth: cfg.depth ?? .36, travel: cfg.travel ?? .32,
+        populate: cfg.populate,
+      });
+      const baseTick = dr.tick;
+      dr.tick = dt => {
+        baseTick(dt);
+        const openNow = dr.progress > .015;
+        recess.visible = openNow;
+        for (const m of staticParts) m.visible = !openNow;
+      };
+      registerInteract({
+        id: cfg.id, level: 2,
+        d: cfg.d + (cfg.nx ?? 0) * .05, w: cfg.w + (cfg.nz ?? 1) * .05, y: y2 + cfg.y,
+        point: worldPt(cfg.d + (cfg.nx ?? 0) * .05, y2 + cfg.y, cfg.w + (cfg.nz ?? 1) * .05),
+        reach: 1.65, rayRadius: .24, minDot: .32,
+        label: () => dr.open ? `🥄 Close ${cfg.name}` : `🥄 Open ${cfg.name}`,
+        go: () => dr.toggle(),
+      });
+      return dr;
+    }
+
+    // Helper: wire any hinged kitchen cabinet (hides static moulding doors + pulls while open!)
+    function addKitchenCabinet(cfg) {
+      const nx = cfg.nx ?? 0, nz = cfg.nz ?? 1;
+      const alongX = Math.abs(nz) > .5;
+      const x0 = alongX ? cfg.d - cfg.width * .48 : cfg.d - .06;
+      const x1 = alongX ? cfg.d + cfg.width * .48 : cfg.d + .06;
+      const z0 = alongX ? cfg.w - .06 : cfg.w - cfg.width * .48;
+      const z1 = alongX ? cfg.w + .06 : cfg.w + cfg.width * .48;
+      const staticParts = collectStaticIn(
+        x0, x1, y2 + cfg.y - cfg.height * .48, y2 + cfg.y + cfg.height * .48, z0, z1,
+        (o, b) => {
+          const thick = alongX ? (b.max.z - b.min.z) : (b.max.x - b.min.x);
+          return thick < .16 && (b.max.y - b.min.y) < cfg.height + .12;
+        }
+      );
+      const anchor = makeOrientedGroup(cfg.d, y2 + cfg.y, cfg.w, nx, nz);
+      const cab = hingedDoor({
+        parent: anchor, mode: cfg.mode || 'double',
+        width: cfg.width, height: cfg.height, thick: .022, z: .006,
+        hingeSide: cfg.hingeSide ?? -1, openAngle: cfg.openAngle ?? 1.56,
+        onProgress(p) {
+          const openNow = p > .015;
+          for (const m of staticParts) m.visible = !openNow;
+        },
+        buildInterior(intG, { width, height }) {
+          // Clean recessed interior backdrop slightly proud of cabinet box, zero Z-fight!
+          makeBox(intG, width - .02, height - .02, .016, 0, 0, .004, darkRecessMat);
+          cfg.populate?.(intG, { width, height });
+        },
+        buildLeaf(hinge, { width: lw, height: lh, thick, side }) {
+          makeBox(hinge, lw, lh, thick, -side * lw * .5, 0, thick * .5 + .006, whiteCabMat, true);
+          makeBox(hinge, .014, .10, .020, -side * (lw - .04), (cfg.upper ? -lh * .26 : lh * .24), thick + .018, chromeMat);
+        }
+      });
+      registerInteract({
+        id: cfg.id, level: 2,
+        d: cfg.d + nx * .06, w: cfg.w + nz * .06, y: y2 + cfg.y,
+        point: worldPt(cfg.d + nx * .06, y2 + cfg.y, cfg.w + nz * .06),
+        reach: 1.85, rayRadius: .34, minDot: .28,
+        label: () => cab.open ? `🍽 Close ${cfg.name}` : `🍽 Open ${cfg.name}`,
+        go: () => cab.toggle(),
+      });
+      return cab;
+    }
+
+    // --- 2a. ALL 6 KITCHEN DRAWERS ---
+    // 1) Wide prep drawer left of stack
+    addKitchenDrawer({
+      id: 'kitchen-drawer-prep', name: 'prep drawer',
+      d: (prepStart + drawerSplit) * .5, w: cabFaceW, y: .768,
+      width: (drawerSplit - prepStart) - .02, height: .18,
       populate(tray, { width, depth }) {
+        makeBox(tray, width * .7, .016, .04, 0, -.05, -.14, std(0x4a4e54, .5));
+        makeBox(tray, .22, .028, .22, -width * .22, -.04, -.16, std(0xd8c8a8, .85));
+        makeBox(tray, .18, .012, .20, width * .22, -.05, -.17, std(0x3a6a8c, .6));
+      }
+    });
+    // 2–5) All 4 drawers in the 4-drawer stack right beside the stove!
+    const stackMid = (drawerSplit + R0) * .5, stackW = (R0 - drawerSplit) - .02;
+    const stackSpecs = [
+      { idx: 0, name: 'utensil drawer', y: .770, populate(tray, { width, depth }) {
         makeBox(tray, .01, .03, depth - .04, -width * .16, -.03, -depth * .5, woodTrayMat);
         makeBox(tray, .01, .03, depth - .04, width * .16, -.03, -depth * .5, woodTrayMat);
         for (let s = 0; s < 4; s++) {
@@ -457,67 +585,168 @@ export function installWorldInteract(THREE, group, room, api = {}) {
         }
         for (let f = 0; f < 4; f++) makeBox(tray, .010, .006, .18, -.04 + f * .025, -.042, -.16, stainlessMat);
         makeBox(tray, .014, .010, .22, width * .28, -.040, -.17, std(0xa87848, .78));
+      }},
+      { idx: 1, name: 'foil & wrap drawer', y: .580, populate(tray, { width }) {
+        makeBox(tray, width * .76, .042, .052, 0, -.035, -.11, std(0x2e6cb5, .45));
+        makeBox(tray, width * .76, .042, .052, 0, -.035, -.19, std(0xd85a38, .45));
+        makeBox(tray, width * .76, .042, .052, 0, -.035, -.27, std(0x4c9a58, .45));
+      }},
+      { idx: 2, name: 'towel drawer', y: .390, populate(tray, { width }) {
+        makeBox(tray, width * .42, .055, .24, -width * .22, -.025, -.17, std(0xded6c8, .9));
+        makeBox(tray, width * .42, .055, .24, width * .22, -.025, -.17, std(0x6e8594, .9));
+      }},
+      { idx: 3, name: 'baking pan drawer', y: .200, populate(tray, { width }) {
+        makeBox(tray, width * .76, .016, .26, 0, -.045, -.18, stainlessMat);
+        makeBox(tray, width * .68, .024, .22, 0, -.022, -.18, darkStainless);
+      }},
+    ];
+    for (const sp of stackSpecs) {
+      addKitchenDrawer({
+        id: 'kitchen-drawer-' + sp.idx, name: sp.name,
+        d: stackMid, w: cabFaceW, y: sp.y, width: stackW, height: .175, populate: sp.populate
+      });
+    }
+    // 6) Right-of-stove drawer
+    addKitchenDrawer({
+      id: 'kitchen-drawer-right', name: 'spice & tool drawer',
+      d: (R1 + frontFaceD) * .5, w: cabFaceW, y: .768,
+      width: Math.max(.26, (frontFaceD - R1) - .02), height: .18,
+      populate(tray, { width }) {
+        for (let i = 0; i < 3; i++) makeCyl(tray, .022, .022, .07, 8, (i - 1) * .065, -.025, -.16, std([0xc43a2b, 0x3b7a48, 0xd8a232][i], .5));
       }
     });
-    registerInteract({
-      id: 'kitchen-drawer-0', level: 2,
-      d: prepMid, w: stoveFace + .05, y: y2 + .78,
-      point: worldPt(prepMid, y2 + .78, stoveFace + .05),
-      reach: 1.65, rayRadius: .30, minDot: .32,
-      label: () => drawer.open ? '🥄 Close utensil drawer' : '🥄 Open utensil drawer',
-      go: () => drawer.toggle(),
-    });
 
-    // 2b. Upper Dish Cabinet above prep counter (facing +w from w = .59!)
-    const upAnchor = makeOrientedGroup(prepMid, y2 + 1.80, .595, 0, 1);
-    const upCab = hingedDoor({
-      parent: upAnchor, mode: 'double', width: Math.min(.88, prepSpan - .08), height: .72, thick: .022, z: .006, openAngle: 1.60,
-      buildInterior(intG, { width, height }) {
-        makeBox(intG, width - .04, height - .04, .016, 0, 0, -.004, std(0xeae4d8, .85));
-        makeBox(intG, width - .05, .016, .10, 0, -.04, .04, woodTrayMat);
-        for (let p = 0; p < 5; p++) makeCyl(intG, .092, .084, .014, 14, -width * .22, -height * .36 + p * .018, .045, porcelainMat);
-        for (let m = 0; m < 3; m++) makeCyl(intG, .032, .030, .072, 10, -width * .20 + m * .11, .008, .045, std([0x3b86b8, 0xd86248, 0x5ea368][m], .35));
-        for (let b = 0; b < 3; b++) makeCyl(intG, .070, .046, .030, 12, width * .20, -height * .34 + b * .028, .045, porcelainMat);
-      },
-      buildLeaf(hinge, { width: lw, height: lh, thick, side }) {
-        makeBox(hinge, lw, lh, thick, -side * lw * .5, 0, thick * .5, whiteCabMat, true);
-        makeBox(hinge, .014, .10, .020, -side * (lw - .04), -lh * .22, thick + .014, chromeMat);
+    // --- 2b. ALL LOWER & UPPER KITCHEN CABINETS + COMPACTOR ---
+    // Lower prep cabinet
+    addKitchenCabinet({
+      id: 'kitchen-lower-prep', name: 'prep cabinet', mode: 'single', hingeSide: -1,
+      d: (prepStart + drawerSplit) * .5, w: cabFaceW, y: .385,
+      width: (drawerSplit - prepStart) - .02, height: .55,
+      populate(intG) {
+        makeCyl(intG, .11, .10, .12, 14, -.06, -.14, .06, stainlessMat);
+        makeCyl(intG, .09, .08, .08, 12, .10, -.16, .06, std(0x3a3e44, .45));
+        makeBox(intG, .42, .014, .10, 0, .02, .05, woodTrayMat);
+        makeCyl(intG, .10, .06, .08, 12, 0, .08, .06, porcelainMat);
       }
     });
-    registerInteract({
-      id: 'kitchen-upper-cabinet', level: 2,
-      d: prepMid, w: .64, y: y2 + 1.76,
-      point: worldPt(prepMid, y2 + 1.76, .64),
-      reach: 1.85, rayRadius: .38, minDot: .28,
-      label: () => upCab.open ? '🍽 Close upper cabinet' : '🍽 Open upper cabinet',
-      go: () => upCab.toggle(),
-    });
-
-    // 2c. Lower Base Cabinet under prep counter (facing +w from stoveFace!)
-    const loAnchor = makeOrientedGroup(prepStart + .35, y2 + .42, stoveFace, 0, 1);
-    const loCab = hingedDoor({
-      parent: loAnchor, mode: 'single', width: .52, height: .58, thick: .022, z: .006, hingeSide: -1, openAngle: 1.58,
-      buildInterior(intG, { width, height }) {
-        makeBox(intG, width - .04, height - .04, .016, 0, 0, -.004, std(0xeae4d8, .85));
-        makeCyl(intG, .11, .10, .12, 14, 0, -.12, .05, stainlessMat); // stock pot
-        makeCyl(intG, .09, .08, .08, 12, .04, .06, .05, std(0x3a3e44, .45)); // saucepan
-      },
-      buildLeaf(hinge, { width: lw, height: lh, thick, side }) {
-        makeBox(hinge, lw, lh, thick, -side * lw * .5, 0, thick * .5, whiteCabMat, true);
-        makeBox(hinge, .014, .10, .020, -side * (lw - .04), lh * .24, thick + .014, chromeMat);
+    // Lower right-of-stove cabinet
+    addKitchenCabinet({
+      id: 'kitchen-lower-right', name: 'lower corner cabinet', mode: 'single', hingeSide: 1,
+      d: (R1 + frontFaceD) * .5, w: cabFaceW, y: .385,
+      width: Math.max(.26, (frontFaceD - R1) - .02), height: .55,
+      populate(intG) {
+        makeBox(intG, .025, .28, .12, -.06, -.08, .06, woodTrayMat);
+        makeBox(intG, .025, .26, .12, 0, -.09, .06, std(0x9a7048, .75));
       }
     });
-    registerInteract({
-      id: 'kitchen-lower-cabinet', level: 2,
-      d: prepStart + .35, w: stoveFace + .05, y: y2 + .42,
-      point: worldPt(prepStart + .35, y2 + .42, stoveFace + .05),
-      reach: 1.7, rayRadius: .34, minDot: .30,
-      label: () => loCab.open ? '🍽 Close kitchen cabinet' : '🍽 Open kitchen cabinet',
-      go: () => loCab.toggle(),
+    // Trash compactor pullout (white narrow unit left of dishwasher, w ∈ [stoveFace, 1.25])
+    addKitchenDrawer({
+      id: 'kitchen-compactor', name: 'trash compactor',
+      d: frontFaceD + .018, w: (stoveFace + 1.25) * .5, y: .46,
+      nx: -1, nz: 0, width: .35, height: .70, depth: .34, travel: .30,
+      populate(tray) {
+        makeBox(tray, .27, .42, .24, 0, -.06, -.16, std(0x464b52, .75));
+        makeBox(tray, .24, .03, .21, 0, .15, -.16, std(0x2c3036, .8));
+      }
+    });
+    // Under-sink diagonal double cabinet (facing -d / -w along sink angle -3π/4!)
+    // Hides the static angled under-sink doors + handles when opened so ZERO items poke through closed doors!
+    {
+      const cut = .52, q = Math.SQRT1_2;
+      const skD = frontFaceD - cut * .5 + .004 * q, skW = K.bar0 - cut * .5 + .004 * q;
+      const underSinkStatic = collectStaticIn(
+        skD - .30, skD + .30,
+        y2 + .10, y2 + .86,
+        skW - .30, skW + .30,
+        (o, b) => (b.max.x - b.min.x) < .38 && (b.max.z - b.min.z) < .38 && (b.max.y - b.min.y) < .82
+      );
+      const skAnchor = new THREE.Group();
+      skAnchor.position.set(skD, y2 + .487, skW);
+      skAnchor.rotation.y = -Math.PI * .75; // exact outward normal of sink front (-q, 0, -q)!
+      addRoot(skAnchor);
+      const underSinkCab = hingedDoor({
+        parent: skAnchor, mode: 'double', width: .68, height: .73, thick: .022, z: .006, openAngle: 1.48,
+        onProgress(p) {
+          const showStatic = p <= .015;
+          for (const m of underSinkStatic) m.visible = showStatic;
+        },
+        buildInterior(intG, { width, height }) {
+          makeBox(intG, width - .03, height - .03, .016, 0, 0, .004, darkRecessMat);
+          makeCyl(intG, .038, .042, .18, 10, -.16, -.20, .06, std(0x2c98d8, .35)); // dish soap
+          makeCyl(intG, .034, .038, .20, 10, -.04, -.19, .06, std(0x48a852, .4)); // cleaner spray
+          makeBox(intG, .12, .04, .08, .12, -.26, .06, std(0xf2d044, .85)); // sponges
+        },
+        buildLeaf(hinge, { width: lw, height: lh, thick, side }) {
+          makeBox(hinge, lw, lh, thick, -side * lw * .5, 0, thick * .5 + .006, whiteCabMat, true);
+          makeBox(hinge, .014, .10, .020, -side * (lw - .04), lh * .24, thick + .018, std(0x3a3d42, .45));
+        }
+      });
+      registerInteract({
+        id: 'kitchen-under-sink', level: 2,
+        d: skD - .14, w: skW - .14, y: y2 + .48,
+        point: worldPt(skD - .06, y2 + .48, skW - .06),
+        reach: 1.8, rayRadius: .38, minDot: .26,
+        label: () => underSinkCab.open ? '🧽 Close under-sink cabinet' : '🧽 Open under-sink cabinet',
+        go: () => underSinkCab.toggle(),
+      });
+    }
+    // Upper double cabinet above prep counter
+    addKitchenCabinet({
+      id: 'kitchen-upper-cabinet', name: 'upper dish cabinet', mode: 'double', upper: true,
+      d: (prepStart + R0) * .5, w: upFaceW, y: 1.88,
+      width: (R0 - prepStart) - .02, height: .94,
+      populate(intG, { width, height }) {
+        for (const sy of [-.14, .18]) makeBox(intG, width - .05, .016, .10, 0, sy, .05, woodTrayMat);
+        for (let p = 0; p < 5; p++) makeCyl(intG, .092, .084, .014, 14, -width * .22, -height * .40 + p * .018, .055, porcelainMat);
+        for (let m = 0; m < 3; m++) makeCyl(intG, .032, .030, .072, 10, -width * .20 + m * .11, -.09, .055, std([0x3b86b8, 0xd86248, 0x5ea368][m], .35));
+        for (let b = 0; b < 3; b++) makeCyl(intG, .070, .046, .030, 12, width * .20, -height * .38 + b * .028, .055, porcelainMat);
+      }
+    });
+    // Short upper double cabinet above microwave
+    addKitchenCabinet({
+      id: 'kitchen-upper-micro', name: 'above-microwave cabinet', mode: 'double', upper: true,
+      d: (R0 + R1) * .5, w: upFaceW, y: 2.09,
+      width: (R1 - R0) - .02, height: .52,
+      populate(intG) {
+        makeBox(intG, .18, .26, .08, -.14, -.08, .05, std(0xd86832, .7));
+        makeBox(intG, .16, .24, .08, .10, -.09, .05, std(0x3a6fa8, .7));
+      }
+    });
+    // Upper corner cabinet right of microwave
+    addKitchenCabinet({
+      id: 'kitchen-upper-corner', name: 'upper spice cabinet', mode: 'double', upper: true,
+      d: (R1 + frontFaceD + .28) * .5, w: upFaceW, y: 1.88,
+      width: (frontFaceD + .28 - R1) - .02, height: .94,
+      populate(intG, { width }) {
+        for (const sy of [-.14, .18]) makeBox(intG, width - .05, .016, .10, 0, sy, .05, woodTrayMat);
+        for (let g = 0; g < 4; g++) makeCyl(intG, .028, .024, .10, 10, -width * .26 + g * .09, -.07, .055, std(0xdff2ff, .15));
+      }
+    });
+    // Upper sink-wall cabinet (facing -d from K.d1 - .335, w ∈ [.60, 1.85])
+    addKitchenCabinet({
+      id: 'kitchen-upper-sink', name: 'upper mug cabinet', mode: 'double', upper: true,
+      d: K.d1 - .335, w: 1.225, y: 1.88, nx: -1, nz: 0,
+      width: 1.22, height: .94,
+      populate(intG, { width }) {
+        for (const sy of [-.14, .18]) makeBox(intG, width - .05, .016, .10, 0, sy, .05, woodTrayMat);
+        for (let m = 0; m < 5; m++) makeCyl(intG, .034, .030, .080, 10, -.36 + m * .16, -.08, .055, std([0xf4f2ec, 0x2c6ca8, 0xd85a48, 0x4c9264, 0xe8b842][m], .35));
+        for (let j = 0; j < 3; j++) makeCyl(intG, .050, .050, .14, 12, -.24 + j * .22, .26, .055, std([0xc48e54, 0x6c8864, 0xa84c42][j], .45));
+      }
+    });
+    // Over-fridge upper cabinet (facing +d from prepStart + .004, w ∈ [.64, fridgeJamb])
+    addKitchenCabinet({
+      id: 'kitchen-upper-fridge', name: 'over-fridge cabinet', mode: 'double', upper: true,
+      d: prepStart + .004, w: (.64 + fridgeJamb) * .5, y: 2.09, nx: 1, nz: 0,
+      width: (fridgeJamb - .64) - .02, height: .54,
+      populate(intG) {
+        makeBox(intG, .34, .03, .12, -.12, -.16, .06, porcelainMat);
+        makeBox(intG, .24, .14, .12, .16, -.10, .06, darkStainless);
+      }
     });
 
-    // 2d. Pluggable Cords behind the REAL rice cooker & kettle/toaster (ZERO duplicate appliances!)
-    const riceCord = plugCord({ parent: prepAnchor, name: 'rice cooker', x: (R0 - .70) - prepMid, y: .91, z: -.34, backZ: -.26, outletX: .08, outletY: .22 });
+    // --- 2c. PLUGGABLE CORDS BEHIND REAL RICE COOKER, KETTLE & COFFEE MAKER ---
+    const prepAnchor = makeOrientedGroup((prepStart + R0) * .5, y2, stoveFace, 0, 1);
+    const riceCord = plugCord({ parent: prepAnchor, name: 'rice cooker', x: (R0 - .70) - (prepStart + R0) * .5, y: .91, z: -.34, backZ: -.26, outletX: .08, outletY: .22 });
     registerInteract({
       id: 'plug-rice-cooker', level: 2,
       d: R0 - .64, w: .46, y: y2 + 1.08,
@@ -528,7 +757,7 @@ export function installWorldInteract(THREE, group, room, api = {}) {
     });
 
     const kettleAnchor = makeOrientedGroup(K.d1 - .24, y2, stoveFace, 0, 1);
-    const toasterCord = plugCord({ parent: kettleAnchor, name: 'kitchen appliance', x: 0, y: .91, z: -.34, backZ: -.26, outletX: -.08, outletY: .22 });
+    const toasterCord = plugCord({ parent: kettleAnchor, name: 'kettle', x: 0, y: .91, z: -.34, backZ: -.26, outletX: -.08, outletY: .22 });
     registerInteract({
       id: 'plug-toaster', level: 2,
       d: K.d1 - .32, w: .46, y: y2 + 1.08,
@@ -538,13 +767,34 @@ export function installWorldInteract(THREE, group, room, api = {}) {
       go: () => toasterCord.toggle(),
     });
 
-    // 2e. White Oven (range at R0..R1, facing +w from stoveFace + .026!) — hidden when closed!
+    const coffeeAnchor = makeOrientedGroup(K.d1 - .26, y2, 1.18, -1, 0);
+    const coffeeCord = plugCord({ parent: coffeeAnchor, name: 'coffee maker', x: 0, y: .91, z: -.18, backZ: -.25, outletX: .08, outletY: .22 });
+    registerInteract({
+      id: 'plug-coffee-maker', level: 2,
+      d: K.d1 - .36, w: 1.18, y: y2 + 1.08,
+      point: worldPt(K.d1 - .36, y2 + 1.08, 1.18),
+      reach: 1.55, rayRadius: .26, minDot: .34,
+      label: () => coffeeCord.plugged ? '🔌 Unplug coffee maker' : '🔌 Plug in coffee maker',
+      go: () => coffeeCord.toggle(),
+    });
+
+    // --- 2d. WHITE OVEN (hides static oven front + handle + 3 hanging dish towels when open!) ---
     const rMid = (R0 + R1) * .5;
+    const ovenStaticFront = collectStaticIn(
+      R0 - .02, R1 + .02,
+      y2 + .26, y2 + .77,
+      stoveFace - .01, stoveFace + .18,
+      o => o.name !== 'range'
+    );
     const ovenAnchor = makeOrientedGroup(rMid, y2 + .52, stoveFace + .026, 0, 1);
     const ovenDoor = hingedDoor({
       parent: ovenAnchor, mode: 'dropdown', width: .72, height: .48, thick: .034, z: .004, openAngle: 1.42,
       onOpenSfx() { tone(160, .14, 'triangle', .045, 0, -40); tone(380, .07, 'sine', .022, .06); },
       onCloseSfx() { tone(140, .11, 'triangle', .048, 0, -30); },
+      onProgress(p) {
+        const showStatic = p <= .015;
+        for (const m of ovenStaticFront) m.visible = showStatic;
+      },
       buildInterior(intG, { width, height }) {
         makeBox(intG, width - .06, height - .06, .016, 0, 0, -.004, new THREE.MeshBasicMaterial({ color: 0xffb35c }));
         makeBox(intG, width - .14, .014, .014, 0, -height * .36, .035, new THREE.MeshBasicMaterial({ color: 0xff5a1a }));
@@ -932,7 +1182,7 @@ export function installWorldInteract(THREE, group, room, api = {}) {
   // =========================================================================
   let fireIntensity = 0;
   {
-    const fpD = 2.74, fpW = 3.70, fpY = y2 + .14;
+    const fpD = 2.58, fpW = 3.70, fpY = y2 + .14;
     let fpScreen = null;
     for (const o of group.children) {
       if (!o.isMesh || !o.visible || o.isInstancedMesh) continue;

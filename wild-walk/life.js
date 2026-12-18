@@ -703,6 +703,15 @@ function giraffeActor(x,z,a,s){const g=group(scene,x,H(x,z),z,a);g.scale.setScal
 AREA_HOOKS.push([46,82,()=>{const o={ground:yardGround,speed:1.1,leg:2.2,swing:.3,bob:.04,gait:'pace',space:4,pause:[4,12],turn:.8,atGoal:(at,g)=>giraffeAtGoal(at,g),spot:()=>giraffeDrinkSpot(.78)||giraffeRoamSpot(),extra:(g,t,dt,mode)=>{giraffeLife(g,lifeClock,dt,mode);giraffeDrink(g,lifeClock,dt);giraffeCud(g,lifeClock,dt,mode)}}
  const feed=browseFeeder()
  for(const [x,z,a,s] of [[40,89.5,2.4,1],[51.5,88.5,1.5,.9],[58.5,76,-1,.92],[56,88,.6,.88],[68,74,2,.78]])if(inside(x,z,GIRAFFE_RANGE)){if(feed&&s>.8)actor(()=>giraffeActor(x,z,a,s),g=>browser(g,o,feed,s));else roam(()=>giraffeActor(x,z,a,s),GIRAFFE_RANGE,o)}}])
+// Soemmerring's gazelles share the giraffe yard (San Diego Zoo Animals & Plants "Giraffe", page undated, read 2026-12-18:
+// "Our giraffes share their space with much smaller Soemmerring's gazelles, graceful antelope native to Africa"). Three
+// gazelles graze and wander the yard among the giraffes, standing well under a giraffe's belly (about 0.9 m at the
+// shoulder): pale fawn with a white belly and white rump, no dark flank band, a dark stripe down each side of the face, and lyre-
+// shaped horns that sweep back and then curve up and in. They graze head-down, walk on and swish their tails. Estimates:
+// how many, their coat details (from general descriptions of the species, not zoo photos), speeds, where they go.
+AREA_HOOKS.push([46,82,()=>{for(const [x0,z0,a] of [[45,88,1],[60,79,-2],[52,84,2.6]]){const st=inside(x0,z0,GIRAFFE_RANGE)?[x0,z0]:giraffeRoamSpot();if(!st)continue
+   roam(()=>{const g=hoofedActor(st[0],st[1],'soemmerring',a);g.position.y=yardGround(st[0],st[1]);return g},GIRAFFE_RANGE,{ground:yardGround,speed:.9,pause:[4,12],leg:1,swing:.32,bob:.03,graze:1.9,turn:1,space:2.2,spot:giraffeRoamSpot,
+     extra:(g,t,dt)=>{const u=g.userData;u.sw=(u.sw||0)-dt;if(u.sw<=0)u.sw=2+Math.random()*5;u.tail.rotation.z=u.sw<.8?.5*Math.sin(t*9):0}})}}])
 // The yard's feeder, as photographed in Feb 2014 and Dec 2024 (wild-walk/habitats/giraffe.md, S1, S11, S12): a dark steel
 // pole under a round thatched cap, with a conical wire hay basket at an adult's head height, and a grey hay trough
 // raised on a post a few metres away (top ~1.45 m, estimated against the giraffes in S12). Now and then
@@ -3267,8 +3276,8 @@ for(const [x,z] of [[0,40],[-36,58],[86,334],[16,456],[92,-170],[-180,385]])AREA
 // One zebra mare has a foal, about two-thirds her height, that keeps at her shoulder, swishing its little tail and
 // looking about when she stops to graze. Guesses: the foal's age and size.
 function hoofedActor(x,z,kind,a){
- const s={zebra:1,eland:1.25,gazelle:.62}[kind],c={zebra:'#f1efe8',eland:'#b98b5c',gazelle:'#c79a62'}[kind],dk='#1f1d1c',g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s);g.userData.kind=kind
- const body=g.userData.body=limb(g,0,0,0,b=>{B(b,c,0,1.15,0,.36,.38,.75,round);B(b,kind==='gazelle'?'#f4efe6':c,0,1.02,0,.3,.22,.6,round)
+ const sg=kind==='soemmerring',s={zebra:1,eland:1.25,gazelle:.62,soemmerring:.62}[kind],c={zebra:'#f1efe8',eland:'#b98b5c',gazelle:'#c79a62',soemmerring:'#d4b07c'}[kind],dk='#1f1d1c',g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s);g.userData.kind=kind
+ const body=g.userData.body=limb(g,0,0,0,b=>{B(b,c,0,1.15,0,.36,.38,.75,round);B(b,kind==='gazelle'||sg?'#f4efe6':c,0,1.02,0,.3,.22,.6,round);if(sg)B(b,'#f4efe6',0,1.12,-.7,.3,.32,.1,round)
    if(kind==='zebra')for(let k=-3;k<=3;k++){const st=Q(b,dk,0,1.15,k*.2,.74,.06,.06);st.rotation.x=.3}
    if(kind==='gazelle')Q(b,'#3b2a20',0,1.02,0,.62,.05,1.1)
    if(kind==='eland')B(b,c,0,1.3,.62,.1,.2,.14,round)})
@@ -3277,7 +3286,8 @@ function hoofedActor(x,z,kind,a){
    const h=group(n,0,.65,.58);B(h,c,0,0,0,.13,.15,.3,round);B(h,'#2b2622',0,-.04,.26,.08,.08,.08)
    for(const sx of [-1,1]){Q(h,c,sx*.1,.12,-.08,.04,.14,.06)
      if(kind==='eland')L(h,'#3a332c',[sx*.05,.12,-.06],[sx*.12,.6,-.2],.04,cone)
-     if(kind==='gazelle')L(h,'#2a2420',[sx*.05,.12,-.06],[sx*.08,.5,-.26],.035,cone)}})
+     if(kind==='gazelle')L(h,'#2a2420',[sx*.05,.12,-.06],[sx*.08,.5,-.26],.035,cone)
+     if(sg){L(h,'#2a2420',[sx*.05,.12,-.06],[sx*.11,.36,-.24],.035);L(h,'#2a2420',[sx*.11,.36,-.24],[sx*.06,.55,-.16],.03,cone);B(h,'#4a3826',sx*.068,0,.06,.012,.04,.22)}}})
  g.userData.legs=[[-.2,.48],[.2,.48],[-.2,-.48],[.2,-.48]].map(([lx,lz])=>limb(body,lx,1,lz,l=>{L(l,c,[0,0,0],[0,-1,0],.075);if(kind==='zebra')for(const y of [-.3,-.55,-.8])Q(l,dk,0,y,0,.16,.04,.16)}))
  g.userData.tail=limb(body,0,1.2,-.72,t=>L(t,kind==='zebra'?dk:c,[0,0,0],[0,-.4,-.13],.03))
  return g

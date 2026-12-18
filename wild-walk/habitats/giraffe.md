@@ -30,6 +30,7 @@ Code: yard outline and behaviour in `life.js` (`GIRAFFE_YARD`, giraffe hooks), t
 | S20 | SDZWA giraffe fact sheet, Diet & Feeding, "Water" (citing Dagg 2014): "Must spread forelegs wide or kneel to reach water while drinking"; dry season: drink at least every three days, up to 38 L at a time | page last updated 2026-10-14 | https://ielc.libguides.com/sdzg/factsheets/giraffes/diet | Fact only |
 | S21 | SDZWA giraffe fact sheet, Diet & Feeding ("Digestion", citing Dagg 2014): food "quickly swallowed, partially digested, and later regurgitated"; "chew more thoroughly at a later time ('chewing cud')"; "can chew cud at any time of the day". Behavior & Ecology: "hottest part of the day spent resting and ruminating" | page last updated 2026-10-14 | https://ielc.libguides.com/sdzg/factsheets/giraffes/diet | Fact only |
 | S22 | Londolozi blog, "A dive into the world of ruminants": watching a giraffe, with its long neck, "allows you to literally witness these contractions" (the bolus brought up by peristalsis) | 2024-02-07 | https://blog.londolozi.com/2024/02/07/a-dive-into-the-world-of-ruminants/ | Fact only (wild giraffes, not this herd) |
+| S23 | San Diego Zoo, Animals & Plants, "Giraffe" (page undated): "Our giraffes share their space with much smaller Soemmerring's gazelles, graceful antelope native to Africa." | read 2026-12-18 | https://zoo.sandiegozoo.org/animals/giraffe |
 
 Most Commons "San Diego Zoo giraffe" photos are really the Safari Park (green hills, open field). Don't use those.
 
@@ -325,3 +326,16 @@ The rail, the planting strip and the visitor barrier are Codex's. This is what t
 5. Dung pellets and a sparse grass patch on the floor (S13). Pellets are too small to see from the rail. The grass patch's position is unknown.
 6. The "Giraffe" placard at the rail bay: no photo yet confirms it.
 7. The western lobe of `GIRAFFE_YARD` (x < 15): S16 shows open sand with buildings along the south (see 2026-12-16). Earlier, in the blurry aerial, it read as dense tree canopy. Need a photo or the official map to confirm it's giraffe yard.
+
+### 2026-12-18: Soemmerring's gazelles share the yard
+- Source: S23.
+- Before: the giraffes had the yard to themselves.
+- Change (an AREA_HOOKS entry in life.js, plus a `soemmerring` kind in `hoofedActor`):
+  - Three small gazelles roam GIRAFFE_RANGE on the yard ground, mounds included. They graze head-down, walk on and flick their tails.
+  - Their look: pale fawn with a white belly and rump, no dark flank band, a dark stripe down each side of the face, and lyre-shaped horns that sweep back and then hook up.
+- Check:
+  - In 60 s, none left the range and none was more than 0.03 m off the ground. The closest any came to a giraffe was 2.1 m.
+  - A close view shows the shape. From the visitor rail, 20 m away, a gazelle shows small beside the giraffes behind the feeder area.
+  - Frame rate was 60. The route check passed.
+- Estimates: there are three of them; their coat and horns come from general descriptions of the species, not from zoo photos; their speed and where they go.
+- Flag: the same page says "We have Masai giraffes". The giraffe models were not changed in this pass.

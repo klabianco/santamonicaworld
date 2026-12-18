@@ -5579,3 +5579,26 @@ export function buildKings(g, P3){ const L = KINGS[0], B = CITY.bldgs.find(b => 
     const ra = A0 + 16.3, rb = A0 + 21.8; bx(ra, rb, ft - .05, ft + .05, gy(ra) + .9, gy(ra) + 1, 0xb8342c); for (const s of [ra, (ra + rb)/2, rb]) bx(s - .05, s + .05, ft - .05, ft + .05, gy(s), gy(s) + 1, 0xb8342c);
     for (const s of [ra, rb]) bx(s - .05, s + .05, ft, F - .2, gy(s) + .9, gy(s) + 1, 0xb8342c); }
   g.add(grp); mergeStatic(grp); }
+
+/* The THIRD STREET PROMENADE surfboard sign in the 1300 block, from a Commons photo (July 2022, looking down the Promenade toward
+   Broadway): four tall surfboards (teal, navy, orange, yellow) standing in a raised planter of flowers with a plank front, just north of the
+   sauropods' lawn, THIRD STREET across their tops and PROMENADE below in big letters filled with palm leaves.
+   (Guesses: the exact spot (from the photo's GPS), its size, whether it's still there; the back of the boards is left plain) */
+export function buildPromSurf(g, P3){ const S = 653, T = -532.3, y = landH(S, T), grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r));
+  const bx = (a, b, c, d, u0, u1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(b - a, u1 - u0, d - c), mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, (u0 + u1)/2)); grp.add(me); return me; };
+  // the planter: a plank front and sides, soil, flowers
+  bx(S - 2.3, S + 2.3, T - .75, T + .75, y, y + .55, 0xa98a5e); bx(S - 2.2, S + 2.2, T - .68, T + .68, y + .55, y + .6, 0x4a3a2a);
+  for (let k = 0; k < 22; k++){ const fs = S - 2 + (k*0.37 % 4), ft = T - .55 + (k*0.53 % 1.1), f = new THREE.Mesh(new THREE.IcosahedronGeometry(.17, 0), mat([0x7a4fb0, 0xf0c63a, 0x4f8a3a, 0x8a5ec0][k % 4], .9)); f.position.set(...P3(fs, ft, y + .7)); grp.add(f); }
+  // the boards: one picture of all four (cut out round their outlines), lettered on the front only
+  const W = 1024, H = 900, cols = ['#3aa08c', '#1e2538', '#e85a36', '#f2c230'], bw = 236, gap = 14;
+  const draw = lettered => (x) => { x.clearRect(0, 0, W, H); cols.forEach((c, k) => { const cx = bw/2 + k*(bw + gap) + 3; x.fillStyle = c; x.beginPath(); x.ellipse(cx, 300, bw/2, 300, 0, Math.PI, 0); x.lineTo(cx + bw/2, H - 120); x.ellipse(cx, H - 120, bw/2, 120, 0, 0, Math.PI); x.closePath(); x.fill();
+      x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 3; x.beginPath(); x.moveTo(cx, 20); x.lineTo(cx, H - 10); x.stroke(); });
+    if (!lettered) return; x.fillStyle = '#f7f3ea'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '600 96px "Avenir Next", Arial, sans-serif'; x.fillText('THIRD STREET', W/2, 245);
+    x.font = '900 150px "Arial Black", Impact, sans-serif'; x.fillText('PROMENADE', W/2, 395); x.globalCompositeOperation = 'source-atop'; x.strokeStyle = 'rgba(40,60,40,.35)'; x.lineWidth = 5;
+    for (let k = 0; k < 26; k++){ const px = 60 + k*37, py = 395 + ((k*29) % 60) - 30; x.beginPath(); x.moveTo(px - 30, py + 40); x.quadraticCurveTo(px, py - 10, px + 30, py - 50); x.stroke(); }
+    x.globalCompositeOperation = 'source-over'; };
+  const boardW = 3.3, boardH = boardW*H/W;
+  for (const [lettered, rot, dt] of [[true, Math.PI, -.03], [false, 0, .03]]){ const me = new THREE.Mesh(new THREE.PlaneGeometry(boardW, boardH), new THREE.MeshStandardMaterial({ map: canvasTex(W, H, draw(lettered), false, lettered), transparent: true, alphaTest: .5, roughness: .45 }));
+    me.position.set(...P3(S, T + dt, y + .45 + boardH/2)); me.rotation.y = rot; grp.add(me); }
+  addSolid(S - 1.4, T, .8); addSolid(S, T, .8); addSolid(S + 1.4, T, .8);
+  g.add(grp); mergeStatic(grp); }

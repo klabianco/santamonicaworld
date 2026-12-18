@@ -533,40 +533,62 @@ export function installWorldHands(THREE, group, room, api) {
   }
 
   // =========================================================================
-  // 5. KICKABLE & FLOATY BALLOONS
+  // 5. GENERALIZED KICKABLE & PICKABLE BALLOONS (ALL ROOMS & ALL FLOORS!)
+  //    Discovers BOTH InstancedMesh clusters (foyer/stair) AND standalone
+  //    SphereGeometry balloons (dining room corner, living room, etc.)!
   // =========================================================================
   const balloons = [];
+  const balloonMeshes = new Set();
   const mat4 = new THREE.Matrix4(), pos3 = new THREE.Vector3(), quat = new THREE.Quaternion(), scl3 = new THREE.Vector3(), col = new THREE.Color();
   for (const child of [...group.children]) {
-    if (!child.isInstancedMesh || child.geometry?.type !== 'SphereGeometry') continue;
-    if (child.count < 2 || child.count > 24) continue;
-    let looksLikeBalloon = true;
-    for (let i = 0; i < child.count; i++) {
-      child.getMatrixAt(i, mat4);
-      mat4.decompose(pos3, quat, scl3);
-      if (scl3.x < .04 || scl3.x > .22 || scl3.y < .04 || scl3.y > .22) { looksLikeBalloon = false; break; }
+    if (child.isInstancedMesh && child.geometry?.type === 'SphereGeometry' && child.count >= 2 && child.count <= 48) {
+      let looksLikeBalloon = true;
+      for (let i = 0; i < child.count; i++) {
+        child.getMatrixAt(i, mat4);
+        mat4.decompose(pos3, quat, scl3);
+        if (scl3.x < .04 || scl3.x > .22 || scl3.y < .04 || scl3.y > .22) { looksLikeBalloon = false; break; }
+      }
+      if (!looksLikeBalloon) continue;
+      child.visible = false;
+      child.userData.noBatch = true;
+      const bGeo = new THREE.SphereGeometry(1, 14, 10);
+      for (let i = 0; i < child.count; i++) {
+        child.getMatrixAt(i, mat4);
+        mat4.decompose(pos3, quat, scl3);
+        if (child.instanceColor) child.getColorAt(i, col); else col.setHex(0x8656ce);
+        const bMat = new THREE.MeshStandardMaterial({ color: col.clone(), roughness: .28, metalness: .06 });
+        const mesh = new THREE.Mesh(bGeo, bMat);
+        mesh.position.copy(pos3); mesh.scale.copy(scl3);
+        mesh.castShadow = true; mesh.userData.noBatch = true;
+        group.add(mesh);
+        balloonMeshes.add(mesh);
+        const level = pos3.y > y2 - .4 ? 2 : 1;
+        const floorY = level === 2 ? y2 : 0;
+        balloons.push({
+          id: 'balloon-' + balloons.length,
+          mesh, level, floorY, ceilY: floorY + 2.75,
+          r: scl3.y, vx: 0, vy: 0, vz: 0,
+          phase: Math.random() * Math.PI * 2,
+          cooldown: 0, airborne: false,
+        });
+      }
+      continue;
     }
-    if (!looksLikeBalloon) continue;
-    child.visible = false;
-    child.userData.noBatch = true;
-    const bGeo = new THREE.SphereGeometry(1, 14, 10);
-    for (let i = 0; i < child.count; i++) {
-      child.getMatrixAt(i, mat4);
-      mat4.decompose(pos3, quat, scl3);
-      if (child.instanceColor) child.getColorAt(i, col); else col.setHex(0x8656ce);
-      const bMat = new THREE.MeshStandardMaterial({ color: col.clone(), roughness: .28, metalness: .06 });
-      const mesh = new THREE.Mesh(bGeo, bMat);
-      mesh.position.copy(pos3);
-      mesh.scale.copy(scl3);
-      mesh.castShadow = true;
-      mesh.userData.noBatch = true;
-      group.add(mesh);
-      const level = pos3.y > y2 - .4 ? 2 : 1;
+    // Standalone SphereGeometry floor balloons (e.g. dining room corner polka-dot yellow & purple balloons!)
+    if (child.isMesh && !child.isInstancedMesh && child.visible && child.geometry?.type === 'SphereGeometry') {
+      const pr = child.geometry.parameters;
+      const r = (pr?.radius || 1) * (child.scale.y || 1);
+      if (r < .095 || r > .18) continue;
+      const level = child.position.y > y2 - .25 ? 2 : 1;
       const floorY = level === 2 ? y2 : 0;
+      // Must be resting near a floor (within 12 cm of floor + radius) — excludes lamps, globes, ornaments
+      if (Math.abs(child.position.y - (floorY + r)) > .12) continue;
+      child.userData.noBatch = true;
+      balloonMeshes.add(child);
       balloons.push({
         id: 'balloon-' + balloons.length,
-        mesh, level, floorY, ceilY: floorY + 2.75,
-        r: scl3.y, vx: 0, vy: 0, vz: 0,
+        mesh: child, level, floorY, ceilY: floorY + 2.75,
+        r, vx: 0, vy: 0, vz: 0,
         phase: Math.random() * Math.PI * 2,
         cooldown: 0, airborne: false,
       });
@@ -580,6 +602,52 @@ export function installWorldHands(THREE, group, room, api) {
     b.airborne = true; b.cooldown = .35;
     tone(220 + Math.random() * 80, .09, 'sine', .045);
     tone(360 + Math.random() * 90, .06, 'triangle', .025, .03);
+  }
+
+  // =========================================================================
+  // 5b. RUNTIME GARAGE OFFICE & FRIDGE ACCURACY FIX (t099, t101, t104!)
+  //     Frees the garage fridge from any stray overlapping wood planks, and
+  //     if running on an older mv-room.bin where the rolling chair sat against
+  //     the right TV-mount wall (w > 4.2), moves ALL chair parts cleanly together
+  //     in front of the left pine shelving bay (per t101/t104)!
+  // =========================================================================
+  {
+    let seatMesh = null;
+    for (const m of group.children) {
+      if (!m.isMesh || !m.visible || m.isInstancedMesh) continue;
+      const p = m.position;
+      if (p.y >= y2 - .2) continue;
+      // Hide any stray wood plank overlapping the stainless fridge at back-right of garage
+      if (m.geometry.type === 'BoxGeometry' && p.z > 8.55 && p.x > 4.1 && p.x < 6.5 && p.y > .15 && p.y < 2.1) {
+        const pr = m.geometry.parameters;
+        const hex = m.material?.color?.getHex?.() ?? 0;
+        if ((hex === 0xb98d5c || hex === 0x9c7448 || hex === 0x8b6742) && pr.height < .08 && pr.width < 1.2) {
+          m.visible = false;
+          m.userData.noBatch = true;
+        }
+      }
+      // Find the rolling office chair seat cushion (flat black box ~0.44..0.52 at y ≈ 0.48)
+      if (m.geometry.type === 'BoxGeometry' && p.x > 4.2 && p.x < 7.5 && p.z > 2.6 && p.z < 5.2 && Math.abs(p.y - .485) < .06) {
+        const pr = m.geometry.parameters;
+        if (pr.width > .35 && pr.width < .62 && pr.depth > .35 && pr.depth < .62 && pr.height < .12) {
+          seatMesh = m;
+        }
+      }
+    }
+    if (seatMesh && seatMesh.position.z > 4.1) {
+      // Only relocate if still in old wrong position (w > 4.1); move ALL parts together as one rig!
+      const sx = seatMesh.position.x, sz = seatMesh.position.z;
+      const dx = 6.2 - sx, dz = 3.45 - sz;
+      clearGridBox(room.grid, sx - .45, sx + .45, sz - .45, sz + .45);
+      for (const m of group.children) {
+        if (!m.isMesh || !m.visible || m.isInstancedMesh) continue;
+        if (m.position.y < 1.25 && Math.hypot(m.position.x - sx, m.position.z - sz) < .46) {
+          m.position.x += dx;
+          m.position.z += dz;
+          m.userData.noBatch = true;
+        }
+      }
+    }
   }
 
   // =========================================================================
@@ -1191,18 +1259,18 @@ export function installWorldHands(THREE, group, room, api) {
         return {
           id: 'bed-' + b.id,
           point: worldPt(b.triggerD ?? b.d, y2 + (b.triggerH ?? b.topH + .12), b.triggerW ?? b.w),
-          label: () => '🛏️ Lie in ' + b.name + '  ·  [Z] Sleep',
+          label: () => '🛏️ Lie in ' + b.name,
           go: () => lieOnBed(b, false),
         };
       }
     }
 
-    // 10g. Kickable balloons
-    let nearBalloon = null, bestBD = 1.45;
+    // 10g. Kickable & pickable balloons (ALL rooms & floors!)
+    let nearBalloon = null, bestBD = 1.65;
     for (const b of balloons) {
       if (b.level !== level) continue;
       const dx = b.mesh.position.x - d, dz = b.mesh.position.z - w, dist = Math.hypot(dx, dz);
-      if (dist < bestBD && (dx * fwd.x + dz * fwd.z > dist * .35 || dist < .65)) {
+      if (dist < bestBD && (dx * fwd.x + dz * fwd.z > dist * .30 || dist < .72)) {
         bestBD = dist; nearBalloon = b;
       }
     }
@@ -1232,7 +1300,7 @@ export function installWorldHands(THREE, group, room, api) {
         return {
           id: 'wear-santa-hat',
           point: worldPt(p.x, p.y + .12, p.z),
-          label: () => '🎅 Wear Santa hat  ·  [G] Pick up & tidy',
+          label: () => '🎅 Wear Santa hat',
           go() {
             wearingSantaHat = true;
             p.group.visible = false;
@@ -1247,14 +1315,12 @@ export function installWorldHands(THREE, group, room, api) {
         id: 'pickup-' + p.id,
         point: worldPt(p.x, p.y + (p.placeOnCounter ? .15 : .45), p.z),
         label: () => p.swivel
-          ? ('✋ Move ' + p.name + '  ·  [R] Sit · [T] Spin · [Y] Height')
-          : p.sittable
-            ? ('✋ Pick up ' + p.name + '  ·  [R] Sit')
-            : ('✋ Pick up ' + p.name),
+          ? ('✋ Move ' + p.name)
+          : ('✋ Pick up ' + p.name),
         go() {
           held = p;
           tone(340, .07, 'triangle', .042);
-          api.banner?.('✋ Carrying ' + p.name, p.category === 'spoons' ? 'Carry to the dishwasher to wash, or press E to place.' : 'Walk anywhere and press E to put it down.');
+          api.banner?.('✋ Carrying ' + p.name, p.swivel ? 'Place anywhere · R sit · T spin · Y height' : p.sittable ? 'Place anywhere · Press R when near to sit' : p.category === 'spoons' ? 'Carry to the dishwasher to wash, or place anywhere.' : 'Walk anywhere and press G to put it down.');
         }
       };
     }

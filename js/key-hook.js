@@ -51,7 +51,7 @@ export function makeKeyHook(THREE,group,api){
       meshes:pair,
       center,
       point:group.localToWorld(center.clone()),
-      box:box.clone().expandByScalar(.045),
+      box:box.clone().expandByScalar(.016),
       taken:false
     };
   });
@@ -62,7 +62,7 @@ export function makeKeyHook(THREE,group,api){
   const center=extents.getCenter(new THREE.Vector3());
   const point=group.localToWorld(center.clone());
   const inverse=group.matrixWorld.clone().invert();
-  const rackBox=extents.clone().expandByScalar(.06);
+  const rackBox=extents.clone().expandByScalar(.014);
 
   function syncVis(){
     for(const s of slots) for(const m of s.meshes) m.visible=!s.taken;

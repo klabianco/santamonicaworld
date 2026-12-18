@@ -8,9 +8,9 @@ const revision='7d516b4991590eedfc51f49e4d5fe7c93b01ac7ed0af92007e40f83bcf342227
 const query=new URL(import.meta.url).searchParams;
 const tag=query.get('world') || query.get('v') || revision;
 const [scene,{shadeRoom},{createGarageDoor,syncGarageWall},{garageFixtures},{makeKeyHook},{installWorldHands},{installWorldInteract},{installInstruments}]=await Promise.all([
-  './mv.js?surface=4','../js/shelter.js?v=1','../js/garage-door.js?v=2',
-  '../js/garage-fixtures.js?v=2','../js/key-hook.js?v=2','../js/world-hands.js?v=2',
-  '../js/world-interact.js?v=1','../js/instruments.js?v=1'
+  './mv.js?surface=6','../js/shelter.js?v=1','../js/garage-door.js?v=2',
+  '../js/garage-fixtures.js?v=2','../js/key-hook.js?v=3','../js/world-hands.js?v=3',
+  '../js/world-interact.js?v=2','../js/instruments.js?v=1'
 ].map(path=>import(versioned(path,tag))));
 export const fingerprint=[revision,resumePoint,createGarageDoor,syncGarageWall,garageFixtures,makeKeyHook,installWorldHands,installWorldInteract,installInstruments,scene.build.source,shadeRoom,prepareVisit,stage,makeDraft,finishDraft,installActions,step,installFooting].join('\n');
 
@@ -159,16 +159,38 @@ export function installActions(original,api){
         api.banner?.('Front door locked','');
         return;
       }
-      const prompt=()=>askAtDoor(api,async (password,valid)=>{
+      const prompt=()=>askAtDoor(api,async (password,valid,setStatus)=>{
         if (busy) return false;
         busy=true;
         try {
+          setStatus?.('Verifying password…',14,false);
           const result=await openRoom(revision,password);
           if (!result || !valid()) return false;
+          setStatus?.('✓ Password accepted! Loading interior…',35,true);
+          await new Promise(r=>requestAnimationFrame(()=>r()));
           const draft=makeDraft(active(),api,result.room);
-          await prepare(draft.steps);
+          // Step room build with live progress bar updates so the UI stays smooth & informative
+          let stepCount=0;
+          const totalEst=34;
+          while (true){
+            const t0=performance.now();
+            let done=false;
+            while (performance.now()-t0<18){
+              const r=draft.steps.next();
+              stepCount++;
+              if (r.done){ done=true; break; }
+            }
+            if (!valid()) return false;
+            const pct=Math.min(78,36+Math.round((stepCount/totalEst)*42));
+            setStatus?.('✓ Unlocked — furnishing rooms…',pct,true);
+            if (done) break;
+            await new Promise(r=>requestAnimationFrame(()=>r()));
+          }
           if (!valid()) return false;
+          setStatus?.('✓ Unlocked — setting up lights & doors…',85,true);
+          await new Promise(r=>requestAnimationFrame(()=>r()));
           finishDraft(draft,root,api);
+          setStatus?.('✓ Unlocked — warming lighting…',93,true);
           await api.warmInterior?.(draft.group);
           if (!valid()) return false;
           if (original.pk?.live && !original.pk.live.root.getObjectById(root.id))
@@ -206,23 +228,64 @@ export function installActions(original,api){
       if(!inside)return null;
       if(level===1 && d>1.64 && d<3.05 && Math.abs(w-center)<.78 && !target &&
         (ray ? ray.distanceSqToPoint(point)<.34 : Math.cos(heading)*original.nx-Math.sin(heading)*original.ny<-.45))return exitButton;
-      const heldNow=inside.hands?.getHeld?.();
-      if(heldNow?.category==='spoons'){
-        const dw=inside.interact?.select(d,w,level,heading,ray);
-        if(dw && /dish|wash|spoon/i.test(dw.id||'')){
-          return {
-            id:dw.id+'-with-spoons', point:dw.point,
-            label:()=>'🍽️ Put spoons in dishwasher & wash',
-            go(){ inside.hands.consumeHeld?.(); dw.go(); }
-          };
+      // Generalized wall line-of-sight check: never reach through a solid wall into another room!
+      const grid = level === 2 ? inside.data.grid2 : inside.data.grid;
+      const clearWallLOS = (worldPoint) => {
+        if (!grid?.top || !worldPoint) return true;
+        const loc = worldPoint.clone().applyMatrix4(inverse);
+        const dx = loc.x - d, dz = loc.z - w;
+        const dist = Math.hypot(dx, dz);
+        if (dist < .28) return true;
+        const stopAt = Math.max(0, dist - .24); // allow touching fixtures mounted ON the near side of a wall
+        const steps = Math.max(2, Math.ceil(stopAt / .05));
+        const { top, off, cell, m, n } = grid;
+        for (let i = 1; i <= steps; i++) {
+          const frac = (i / steps) * (stopAt / dist);
+          const sx = d + dx * frac, sz = w + dz * frac;
+          const gi = Math.floor((sx + off) / cell), gj = Math.floor(sz / cell);
+          if (gi >= 0 && gi < n && gj >= 0 && gj < m) {
+            if (top[gi * m + gj] >= 1.65) return false; // solid wall blocks interaction!
+          }
         }
+        return true;
+      };
+
+      const heldNow=inside.hands?.getHeld?.();
+      if(heldNow){
+        if(heldNow.category==='spoons'){
+          const dw=inside.interact?.select(d,w,level,heading,ray);
+          if(dw && /dish|wash|spoon/i.test(dw.id||'') && clearWallLOS(dw.point)){
+            return {
+              id:dw.id+'-with-spoons', point:dw.point,
+              label:()=>'🍽️ Put spoons in dishwasher & wash',
+              go(){ inside.hands.consumeHeld?.(); dw.go(); }
+            };
+          }
+        }
+        return inside.hands.select(d,w,level,heading,ray);
       }
-      return inside.keys?.select(d,w,level,heading,ray) ||
-        inside.instruments?.select(d,w,level,heading,ray) ||
-        inside.hands?.select(d,w,level,heading,ray) ||
-        inside.interact?.select(d,w,level,heading,ray) ||
-        inside.fixtures?.select(d,w,level,heading,ray) ||
-        inside.data.actions.select(d,w,level,heading,ray) || null;
+
+      // Collect candidates from EVERY module, enforce solid-wall line of sight,
+      // and pick whichever physical object is actually closest to the player's crosshair!
+      const raw = [
+        inside.data.actions.select(d,w,level,heading,ray),
+        inside.keys?.select(d,w,level,heading,ray),
+        inside.instruments?.select(d,w,level,heading,ray),
+        inside.hands?.select(d,w,level,heading,ray),
+        inside.interact?.select(d,w,level,heading,ray),
+        inside.fixtures?.select(d,w,level,heading,ray),
+      ].filter(Boolean);
+
+      let best = null, bestScore = Infinity;
+      const pWorld = new THREE.Vector3(d, level === 2 ? (original.y2 || 2.63) + 1.15 : 1.15, w).applyMatrix4(root.matrixWorld);
+      for (const act of raw) {
+        if (!clearWallLOS(act.point)) continue;
+        const score = act.point
+          ? (ray ? ray.distanceToPoint(act.point) + act.point.distanceTo(pWorld) * .04 : act.point.distanceTo(pWorld))
+          : 1.5;
+        if (score < bestScore) { bestScore = score; best = act; }
+      }
+      return best;
     },
     tick(dt,d,w,level){
       if (!inside) return;

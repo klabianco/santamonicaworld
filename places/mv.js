@@ -606,17 +606,84 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
         rGeo.setIndex(rIdx); rGeo.computeVertexNormals();
         rg.add(new THREE.Mesh(rGeo, redCurbMat));
       }
-      // SW Pedestrian Ladder Crosswalk (7 weathered white stripes across Finisterra St; t008.jpg & sat_finisterra_20.png!)
+      // SW Pedestrian Ladder Crosswalk (7 weathered white stripes + right edge line tying to red curb; t002/t008!)
       {
-        const cwMat = new THREE.MeshStandardMaterial({ color: 0xe4e2da, roughness: .92, transparent: true, opacity: .78, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -6 });
+        const cwMat = new THREE.MeshStandardMaterial({ color: 0xe6e4dc, roughness: .92, transparent: true, opacity: .76, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -6 });
+        const sMid = -7.2, barL = 2.05;
         for (let k = 0; k < 7; k++) {
-          const dBar = lerp(-7.1, -1.35, k / 6);
-          const barW = .36, sMid = -7.2, barL = 2.05;
-          const by = relY(Ld(dBar), Ws(sMid)) + .068;
-          const bar = new THREE.Mesh(new THREE.PlaneGeometry(barW, barL), cwMat);
-          bar.rotation.x = -Math.PI/2; bar.position.set(Ld(dBar), by, Ws(sMid));
-          bar.receiveShadow = true; rg.add(bar);
+          const dBar = lerp(-7.15, -1.25, k / 6);
+          const bx = Ld(dBar), bz = Ws(sMid), by = relY(bx, bz) + .068;
+          const slW = Math.atan2(relY(bx, bz + .5) - relY(bx, bz - .5), 1);
+          const bar = new THREE.Mesh(new THREE.PlaneGeometry(.30, barL), cwMat);
+          bar.rotation.set(-Math.PI/2 + slW, 0, 0); bar.position.set(bx, by, bz);
+          bar.receiveShadow = true; bar.layers.set(2); rg.add(bar);
         }
+        // Subtle transverse white stop/border lines framing the SW edge (visible right of crosswalk in t002!)
+        for (const sEdge of [sMid - barL/2 - .08, sMid + barL/2 + .08]) {
+          const bx = Ld(-4.2), bz = Ws(sEdge), by = relY(bx, bz) + .066;
+          const line = new THREE.Mesh(new THREE.PlaneGeometry(6.2, .12), cwMat);
+          line.rotation.x = -Math.PI/2; line.position.set(bx, by, bz);
+          line.layers.set(2); rg.add(line);
+        }
+      }
+      // SW Corner Ground-Truth Details (t002.jpg & t008.jpg!):
+      // 1) Manicured green lawn strip curving behind the red fire-lane curb
+      // 2) Green ribbed fiberglass telecom pedestal on the lawn (t002 right foreground!)
+      // 3) Brown vertical-board cedar privacy fence behind the lawn (t002 right!)
+      // 4) Silver metal utility cabinet + golden-green shrub bed behind black Ram (t002 left!)
+      {
+        const lawnTex = canvasTex(256, 256, (ctx, w, h) => {
+          const rn = mulberry(88211);
+          ctx.fillStyle = '#4f7a38'; ctx.fillRect(0, 0, w, h);
+          for (let i = 0; i < 6500; i++) {
+            const g = 88 + Math.floor(rn() * 68);
+            ctx.fillStyle = `rgb(${Math.floor(g * .64)},${g},${Math.floor(g * .42)})`;
+            ctx.fillRect(rn() * w, rn() * h, 1.5, 3.2);
+          }
+        }, true);
+        const lawnMat = new THREE.MeshStandardMaterial({ map: lawnTex, roughness: .94 });
+        buildRibbon(Ld(-.28), Ld(3.8), -12.5, -4.1, 4, 10, lawnMat, () => .175, [2, 3]);
+        // Green fiberglass telecom utility pedestal (t002 right!)
+        const pedX = Ld(1.55), pedZ = Ws(-8.2), pedY = relY(pedX, pedZ) + .17;
+        const pedMat = std(0x3a6442, .62, .08);
+        const ped = new THREE.Mesh(new THREE.BoxGeometry(.44, .92, .48), pedMat);
+        ped.position.set(pedX, pedY + .46, pedZ); ped.castShadow = ped.receiveShadow = true; rg.add(ped);
+        const pedCap = new THREE.Mesh(new THREE.BoxGeometry(.48, .08, .52), pedMat);
+        pedCap.position.set(pedX, pedY + .94, pedZ); rg.add(pedCap);
+        for (let r2 = 0; r2 < 4; r2++) {
+          const rib = new THREE.Mesh(new THREE.BoxGeometry(.46, .04, .02), std(0x28472e, .7));
+          rib.position.set(pedX, pedY + .25 + r2 * .17, pedZ - .245); rg.add(rib);
+        }
+        // Brown vertical-board cedar privacy fence running behind the SW lawn (t002 right!)
+        const fenceTex = canvasTex(256, 256, (ctx, w, h) => {
+          ctx.fillStyle = '#6c503c'; ctx.fillRect(0, 0, w, h);
+          for (let x = 0; x < w; x += 22) {
+            ctx.fillStyle = x % 44 === 0 ? '#745640' : '#634835';
+            ctx.fillRect(x + 1, 0, 20, h);
+            ctx.fillStyle = '#3e2c20'; ctx.fillRect(x, 0, 2, h);
+          }
+          ctx.fillStyle = '#533b2b'; ctx.fillRect(0, 0, w, 14);
+        }, true);
+        const fenceMat = new THREE.MeshStandardMaterial({ map: fenceTex, roughness: .88 });
+        const fy = relY(Ld(3.6), Ws(-8.5)) + .16;
+        const swFence = new THREE.Mesh(new THREE.BoxGeometry(.12, 1.85, 7.6), fenceMat);
+        swFence.position.set(Ld(3.6), fy + .92, Ws(-8.4)); swFence.castShadow = swFence.receiveShadow = true; rg.add(swFence);
+        // Silver metal utility box & golden-green shrub cluster at SW left curb (t002 bottom-left!)
+        const ubX = Ld(-9.2), ubZ = Ws(-2.2), ubY = relY(ubX, ubZ) + .16;
+        const utilBox = new THREE.Mesh(new THREE.BoxGeometry(.55, 1.02, .42), std(0x9ca2a6, .48, .58));
+        utilBox.position.set(ubX, ubY + .51, ubZ); utilBox.castShadow = true; rg.add(utilBox);
+        const utilVent = new THREE.Mesh(new THREE.BoxGeometry(.57, .12, .22), std(0x4c5258, .7));
+        utilVent.position.set(ubX, ubY + .72, ubZ); rg.add(utilVent);
+        const goldShrubMat = std(0x7c9638, .92);
+        for (const [os, od, rr] of [[-3.1, -9.1, .62], [-2.1, -8.8, .55], [-1.3, -9.0, .58]]) {
+          const sy = relY(Ld(od), Ws(os)) + .18;
+          const sh = new THREE.Mesh(new THREE.SphereGeometry(rr, 10, 8), goldShrubMat);
+          sh.scale.set(1.0, .68, 1.15); sh.position.set(Ld(od), sy + rr * .45, Ws(os)); sh.castShadow = true; rg.add(sh);
+        }
+        // Lush ornamental fountain grass right at SW corner beside first garage (t018 bottom-right!)
+        const fgX = Ld(-.15), fgZ = Ws(-3.4), fgY = relY(fgX, fgZ) + .12;
+        const fg = new THREE.Mesh(blades, bladeMat);
+        fg.position.set(fgX, fgY, fgZ); fg.scale.set(.85, .72, .85); fg.castShadow = true; rg.add(fg);
       }
       // Cast-iron utility manhole cover flush in the asphalt (t018.jpg!)
       {
@@ -636,86 +703,288 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
         mh.rotation.set(-Math.PI/2 + slopeW, 0, 0); mh.position.set(mx, my, mz); mh.receiveShadow = true; rg.add(mh);
       }
       // === Across the street, measured 2026-12-05 (USGS lidar 2018 in the facade frame; video 0:18-0:30). Heights are above the street.
-      // Hedges: 1.9 m tall (lidar 90th pct of returns under the carport eave), d -8.2..-9.5, along s 13..32.5 and 41..59; a paved
-      // parking spot cut through them at s 10.8..13 (lidar dips to .85 m there; t024 shows the sage Tacoma nosed into it).
-      // Carports: flat dark-wood roofs 3.08 m, eave at d -9.75, back at d -16.5, s 10.5..31.5 and 41.5..58; open beams/rafters at the
-      // eave (t024/t028); wood posts set back from the eave; split-face block pillars at the ends (t024/t030).
-      const barkGray = std(0x9c978d, .9), hRand = mulberry(9627826);
-      const st0 = s => relY(Ld(-7.6), Ws(s));   // street height at the far gutter
-      const hedgeRun = (sa, sb) => { for (let s0 = sa; s0 < sb - .01; s0 += 2){ const s1 = Math.min(sb, s0 + 2), y = st0((s0 + s1)/2) + .15;
-        rBox(Ld(-9.6), Ld(-8.2), Ws(s1), Ws(s0), y - .1, y, soilMat);
-        const hh = 1.55 + hRand()*.2, hg = new THREE.Mesh(new THREE.BoxGeometry(1.2, hh, s1 - s0 + .04), hedgeDark); hg.position.set(Ld(-8.9), y + hh/2, Ws((s0 + s1)/2)); hg.castShadow = hg.receiveShadow = true; rg.add(hg);
-        for (let k = 0; k < 3; k++){   // lumpy, loosely clipped top and street face, 1.75-2.0 m (lidar 90th pct 1.9)
-          const lump = new THREE.Mesh(new THREE.IcosahedronGeometry(.45 + hRand()*.2, 1), k === 1 ? hedgeMid : hedgeDark), f = (k + .5)/3;
-          lump.scale.set(1.25, .75, 1.1); lump.position.set(Ld(-8.95 + (hRand() - .5)*.4), y + hh + .05, Ws(s0 + (s1 - s0)*f)); lump.castShadow = true; rg.add(lump);
-          const face = new THREE.Mesh(new THREE.IcosahedronGeometry(.4 + hRand()*.15, 1), hedgeMid); face.scale.set(.3, 1.3, 1.2); face.position.set(Ld(-8.32), y + .5 + hRand()*.9, Ws(s0 + (s1 - s0)*f)); rg.add(face); } } };
-      hedgeRun(13, 32.5); hedgeRun(5.5, 10.8); hedgeRun(41, 59);
-      rBox(Ld(-13.4), Ld(-8.02), Ws(13.15), Ws(10.65), st0(11.9) - .1, st0(11.9) + .04, concrete);   // guest parking apron (t024)
-      rBox(Ld(-13.4), Ld(-8.02), Ws(4.4), Ws(1.2), st0(2.8) - .1, st0(2.8) + .04, concrete);         // SW guest parking pad (t008)
-      // street trees (lidar crowns: s, d, top height, crown radius). The 15.8 m one (crown at s 14.5, d -7.5) is the multi-trunk tree in t024; its trunk stands in the planter by the pickup spot.
-      const streetTree = (s, d, H, R) => {
-        const y = relY(Ld(d), Ws(s)), tg = new THREE.Group(); tg.position.set(Ld(d), y, Ws(s));
-        const cH = Math.min(H*.55, 2*R + 2), tH = H - cH;   // crown depth from its radius; the trunk is the rest
-        for (const [lean, yaw, k] of [[0, 0, 1], [.22, 1.2, .7], [.2, 4.0, .65]]){   // light gray, multi-stemmed (t024)
-          const L = (tH + .6)/Math.cos(lean), tr = new THREE.Mesh(new THREE.CylinderGeometry((.05 + H*.006)*k, (.09 + H*.009)*k, L, 6), barkGray);
-          tr.position.set(Math.sin(lean)*L/2*Math.cos(yaw), L*Math.cos(lean)/2, Math.sin(lean)*L/2*Math.sin(yaw)); tr.rotation.set(Math.sin(yaw)*lean, 0, -Math.cos(yaw)*lean); tg.add(tr); }
-        for (const [ox, oy, oz, rr] of [[0, .55, 0, 1], [-.45, .35, .35, .72], [.45, .4, -.3, .74], [.15, .75, .3, .62]]){
-          const cr = broadleaf(R*rr,hedgeMid); cr.scale.y*=cH/(2*R); cr.position.set(ox*R, tH + oy*cH, oz*R); cr.castShadow = true; tg.add(cr); }
-        rg.add(tg); };
-      for (const [s, d, H, R] of [[0.5, -9, 6.1, 4.1], [5.5, -8.6, 5.3, 4.0], [13.4, -8.7, 15.8, 3.8], [39.5, -11.5, 11.0, 4.2], [47.5, -12.5, 12.2, 4.1], [54.5, -12.5, 12.2, 4.3], [8.5, -19.5, 6.6, 3.9], [61.5, -14.5, 11.5, 4.2], [-7.5, -1.6, 12.4, 3.5]]) streetTree(s, d, H, R);
-      // the carports (lidar: top 3.08, eave d -9.75, back d -16.5)
-      const cA = Ld(-16.5), cB = Ld(-9.75);
-      for (const [sa, sb] of [[10.5, 31.5], [41.5, 58]]){
-        const wa2 = Ws(sb), wb2 = Ws(sa), wm = (wa2 + wb2)/2, y = relY((cA + cB)/2, wm) + .02;
-        rBox(cA, cB - .1, wa2, wb2, y - .25, y, concrete);   // the parking slab
-        const roof = new THREE.Mesh(new THREE.BoxGeometry(cB - cA, .16, wb2 - wa2), darkWood); roof.position.set((cA + cB)/2, y + 3.0, wm); roof.castShadow = roof.receiveShadow = true; rg.add(roof);
-        rBox(cB - .22, cB, wa2, wb2, y + 2.62, y + 2.92, darkWood);       // the eave fascia
-        rBox(cA, cA + .22, wa2, wb2, y + 2.62, y + 2.92, darkWood);
-        rBox(cB - 1.3, cB - 1.06, wa2, wb2, y + 2.55, y + 2.85, darkWood); // the front beam on the posts
-        rBox(cA + .4, cA + .64, wa2, wb2, y + 2.55, y + 2.85, darkWood);
-        for (let w = wa2 + .3; w < wb2 - .2; w += .6) rBox(cA + .2, cB - .1, w - .04, w + .04, y + 2.72, y + 2.92, darkWood);   // exposed rafters (t024/t028)
-        for (let w = wa2 + 2.65; w < wb2 - 1.5; w += 5.3){ rBox(cB - 1.28, cB - 1.08, w - .1, w + .1, y, y + 2.55, darkWood); rBox(cA + .42, cA + .62, w - .1, w + .1, y, y + 2.55, darkWood); }   // posts every 2 stalls (2.65 m stalls)
-        for (const w of [wa2 + .3, (wa2 + wb2)/2, wb2 - .3]) rBox(cB - 1.6, cB - .4, w - .3, w + .3, y, y + 2.5, stonePier);   // split-face block pillars
-      }
-      // Sculpted realistic pickup trucks & carport SUVs (matching t008 black Ram, t024 sage Tacoma, t030 white SUV)
-      const tailRed = std(0xb82020, .3, .2), rimSilver = std(0xbcc2c8, .3, .75), tireMat = std(0x1e2024, .92);
-      const addPickup = (dd, ww, colHex, yaw = 0, suv = false) => {
-        const ty = relY(dd, ww), tg = new THREE.Group(); tg.position.set(dd, ty + .05, ww); tg.rotation.y = yaw;
-        const bm = std(colHex, .34, .48);
-        // Lower chassis + sculpted hood & fenders
-        const lower = new THREE.Mesh(new THREE.BoxGeometry(5.15, .58, 1.92), bm); lower.position.set(0, .66, 0); lower.castShadow = lower.receiveShadow = true; tg.add(lower);
-        // Front & rear bumpers
-        const fBump = new THREE.Mesh(new THREE.BoxGeometry(.2, .26, 1.96), iron); fBump.position.set(-2.55, .48, 0); tg.add(fBump);
-        const rBump = new THREE.Mesh(new THREE.BoxGeometry(.2, .26, 1.96), iron); rBump.position.set(2.55, .48, 0); tg.add(rBump);
-        // Cab (longer roof for SUV, crew cab + open dark bed for pickup)
-        const cabL = suv ? 3.2 : 2.15, cabX = suv ? .42 : -.45;
-        const cab = new THREE.Mesh(new THREE.BoxGeometry(cabL, .68, 1.78), bm); cab.position.set(cabX, 1.28, 0); cab.castShadow = true; tg.add(cab);
-        const wgl = new THREE.Mesh(new THREE.BoxGeometry(cabL - .24, .46, 1.82), winGlassExt); wgl.position.set(cabX, 1.32, 0); tg.add(wgl);
-        if (!suv) {
-          // Dark open pickup bed liner + side rails + tailgate taillights
-          const bed = new THREE.Mesh(new THREE.BoxGeometry(1.72, .08, 1.62), iron); bed.position.set(1.56, .88, 0); tg.add(bed);
-          for (const side of [-1, 1]) {
-            const tl = new THREE.Mesh(new THREE.BoxGeometry(.08, .28, .22), tailRed); tl.position.set(2.58, .82, side * .81); tg.add(tl);
-          }
-          const plate = new THREE.Mesh(new THREE.BoxGeometry(.04, .16, .32), whitePaint); plate.position.set(2.59, .54, 0); tg.add(plate);
-        } else {
-          for (const side of [-1, 1]) {
-            const hl = new THREE.Mesh(new THREE.BoxGeometry(.08, .22, .34), whitePaint); hl.position.set(-2.58, .78, side * .72); tg.add(hl);
+      // Hedges: dense leafy Indian Hawthorn & Pittosporum (t024/t030) with tiny pink/white blossoms, stepped low (0.85m) in front of
+      // split-face CMU carport piers and tall (1.85m) flanking the stalls!
+      const hRand = mulberry(9627826);
+      const st0 = s => relY(Ld(-7.6), Ws(s));
+      // Crisp mottled pale-gray/brown bark texture for mature Finisterra street trees (t002/t024!)
+      const barkTex = canvasTex(128, 256, (ctx, w, h) => {
+        const rn = mulberry(5193);
+        ctx.fillStyle = '#8b847a'; ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 650; i++) {
+          const tone = 92 + Math.floor(rn() * 76);
+          ctx.fillStyle = `rgba(${tone},${tone - 5},${tone - 11},0.48)`;
+          ctx.fillRect(rn() * w, rn() * h, 2 + rn() * 6, 12 + rn() * 34);
+        }
+        for (let i = 0; i < 160; i++) {
+          ctx.fillStyle = 'rgba(42,36,32,0.38)';
+          ctx.fillRect(rn() * w, rn() * h, 1.5, 16 + rn() * 40);
+        }
+      }, true);
+      const barkMat = new THREE.MeshStandardMaterial({ map: barkTex, roughness: .94 });
+      // Crisp leafy Pittosporum / Indian Hawthorn foliage texture with subtle delicate blossom flecks (t024/t030!)
+      const streetLeafMat = new THREE.MeshStandardMaterial({ roughness: .92, map: canvasTex(256, 256, (ctx, w, h) => {
+        const rn = mulberry(7402), cols = ['#1e3824', '#2b4d31', '#386034', '#466e3a', '#557d42', '#31542d', '#688a4b'];
+        ctx.fillStyle = '#203925'; ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 3200; i++) {
+          ctx.fillStyle = cols[Math.floor(rn() * cols.length)];
+          const x = rn() * w, y = rn() * h, a = rn() * Math.PI;
+          ctx.beginPath(); ctx.ellipse(x, y, 2.2 + rn() * 4.5, 1.4 + rn() * 2.2, a, 0, TAU); ctx.fill();
+          if (i % 14 === 0) {
+            ctx.fillStyle = 'rgba(205,228,162,0.38)';
+            ctx.beginPath(); ctx.ellipse(x, y - 1, 2.1, 1.1, a, 0, TAU); ctx.fill();
           }
         }
-        // 4 rubber tires with silver alloy rims
-        for (const wx2 of [-1.58, 1.58]) for (const wz2 of [-.89, .89]) {
-          const wh = new THREE.Mesh(new THREE.CylinderGeometry(.39, .39, .26, 14), tireMat);
-          wh.rotation.x = Math.PI/2; wh.position.set(wx2, .39, wz2); wh.castShadow = true; tg.add(wh);
-          const rim = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, .27, 10), rimSilver);
-          rim.rotation.x = Math.PI/2; rim.position.set(wx2, .39, wz2); tg.add(rim);
+        // Subtle tiny pinkish-white Indian Hawthorn blooms (t030 foreground!)
+        for (let i = 0; i < 85; i++) {
+          ctx.fillStyle = i % 3 ? 'rgba(244,218,224,0.82)' : 'rgba(255,248,242,0.85)';
+          ctx.beginPath(); ctx.arc(rn() * w, rn() * h, 1.8 + rn() * 1.6, 0, TAU); ctx.fill();
+        }
+      }, true) });
+      // Rounded organic shrub geometry (zero flat sharp icosahedron facets!)
+      const shrubGeo = new THREE.SphereGeometry(1, 16, 12);
+      {
+        const p = shrubGeo.attributes.position, uv = shrubGeo.attributes.uv;
+        for (let i = 0; i < p.count; i++) {
+          const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
+          const r = v => Math.sign(v) * Math.pow(Math.abs(v), .62);
+          const n = 1 + .07 * Math.sin(vx * 9 + vy * 7) * Math.cos(vz * 8);
+          p.setXYZ(i, r(vx) * n, r(vy) * n, r(vz) * n);
+          uv.setXY(i, (vx + vz) * 1.4, vy * 1.6);
+        }
+        shrubGeo.computeVertexNormals();
+      }
+      // Split-face concrete masonry block (CMU) texture matching t024.jpg & t030.jpg!
+      const cmuTex = canvasTex(256, 256, (ctx, w, h) => {
+        const rn = mulberry(61204);
+        ctx.fillStyle = '#c2b9a8'; ctx.fillRect(0, 0, w, h);
+        const rows = 8, rh = h / rows, bw = w / 2;
+        for (let r2 = 0; r2 < rows; r2++) {
+          const y0 = r2 * rh, offX = (r2 % 2) * (bw / 2);
+          for (let c2 = -1; c2 <= 2; c2++) {
+            const x0 = c2 * bw + offX;
+            const shade = 178 + Math.floor(rn() * 24);
+            ctx.fillStyle = `rgb(${shade},${shade - 7},${shade - 18})`;
+            ctx.fillRect(x0 + 2, y0 + 2, bw - 4, rh - 4);
+            // Split-face rough aggregate dimples
+            for (let k = 0; k < 48; k++) {
+              const v = shade - 22 + Math.floor(rn() * 38);
+              ctx.fillStyle = `rgba(${v},${v - 6},${v - 14},0.55)`;
+              ctx.fillRect(x0 + 3 + rn() * (bw - 7), y0 + 3 + rn() * (rh - 7), 3 + rn() * 6, 2 + rn() * 4);
+            }
+          }
+          // Recessed dark mortar joint lines
+          ctx.fillStyle = '#7b7468'; ctx.fillRect(0, y0, w, 2.5);
+          for (let c2 = -1; c2 <= 2; c2++) ctx.fillRect(c2 * bw + offX, y0, 2.5, rh);
+        }
+      }, true);
+      const cmuMat = new THREE.MeshStandardMaterial({ map: cmuTex, roughness: .94 });
+      // Known split-face pier positions along s so the foreground hedge steps low right in front of each pier (t024/t030!)
+      const pierS = [10.8, 21.0, 31.2, 41.8, 49.75, 57.7];
+      const nearPier = s => pierS.some(ps => Math.abs(s - ps) < 1.35);
+      const hedgeRun = (sa, sb) => {
+        for (let s0 = sa; s0 < sb - .01; s0 += 1.6) {
+          const s1 = Math.min(sb, s0 + 1.6), sm = (s0 + s1) / 2, y = st0(sm) + .16;
+          rBox(Ld(-9.75), Ld(-8.2), Ws(s1), Ws(s0), y - .1, y, soilMat);
+          const low = nearPier(sm);
+          const hh = low ? (.74 + hRand() * .16) : (1.72 + hRand() * .18);
+          const bushW = (s1 - s0) * .62 + .18;
+          // Main rounded leafy body
+          const m = new THREE.Mesh(shrubGeo, streetLeafMat);
+          m.scale.set(low ? .55 : .66, hh * .54, bushW);
+          m.position.set(Ld(low ? -8.72 : -8.92), y + hh * .48, Ws(sm));
+          m.castShadow = m.receiveShadow = true; rg.add(m);
+          // Secondary low foreground Indian Hawthorn mound hugging the concrete curb (t030!)
+          if (low || hRand() > .35) {
+            const sub = new THREE.Mesh(shrubGeo, streetLeafMat);
+            const sh2 = .48 + hRand() * .24;
+            sub.scale.set(.44, sh2 * .55, bushW * .88);
+            sub.position.set(Ld(-8.48), y + sh2 * .45, Ws(sm + (hRand() - .5) * .3));
+            sub.castShadow = sub.receiveShadow = true; rg.add(sub);
+          }
+        }
+      };
+      hedgeRun(13.2, 32.5); hedgeRun(5.2, 10.6); hedgeRun(41.2, 58.6);
+      rBox(Ld(-13.4), Ld(-8.02), Ws(13.15), Ws(10.65), st0(11.9) - .1, st0(11.9) + .04, concrete);   // guest parking apron (t024)
+      rBox(Ld(-13.4), Ld(-8.02), Ws(4.4), Ws(1.2), st0(2.8) - .1, st0(2.8) + .04, concrete);         // SW guest parking pad (t008)
+      // Mature multi-trunk street trees with mottled bark & realistic V-forking limbs (t002/t008/t024!)
+      const streetTree = (s, d, H, R, foliageM = hedgeMid) => {
+        const y = relY(Ld(d), Ws(s)), tg = new THREE.Group(); tg.position.set(Ld(d), y, Ws(s));
+        const cH = Math.min(H * .50, 2 * R + 1.8), tH = Math.max(2.6, H - cH);
+        // Base root flare / main trunk splitting into 3 natural branches
+        const baseL = Math.min(1.5, tH * .38);
+        const rootTr = new THREE.Mesh(new THREE.CylinderGeometry(.15 + H * .007, .22 + H * .011, baseL + .3, 8), barkMat);
+        rootTr.position.y = baseL / 2; rootTr.castShadow = true; tg.add(rootTr);
+        for (const [lean, yaw, k] of [[.10, .3, .76], [.19, 2.3, .66], [.18, 4.4, .62]]) {
+          const L = (tH - baseL * .7 + .8) / Math.cos(lean);
+          const tr = new THREE.Mesh(new THREE.CylinderGeometry((.045 + H * .004) * k, (.11 + H * .006) * k, L, 7), barkMat);
+          tr.position.set(Math.sin(lean) * L / 2 * Math.cos(yaw), baseL * .7 + L * Math.cos(lean) / 2, Math.sin(lean) * L / 2 * Math.sin(yaw));
+          tr.rotation.set(Math.sin(yaw) * lean, 0, -Math.cos(yaw) * lean);
+          tr.castShadow = true; tg.add(tr);
+        }
+        for (const [ox, oy, oz, rr] of [[0, .58, 0, 1.0], [-.48, .38, .36, .74], [.48, .42, -.32, .76], [.15, .78, .30, .64], [-.25, .64, -.38, .62]]) {
+          const cr = broadleaf(R * rr, foliageM);
+          cr.scale.y *= cH / (2 * R);
+          cr.position.set(ox * R, tH + oy * cH, oz * R);
+          cr.castShadow = true; tg.add(cr);
         }
         rg.add(tg);
       };
-      addPickup(Ld(-10.5), Ws(11.9), 0x6f7c72, 0, false);    // sage-green Toyota Tacoma (t024), nosed in, tailgate to street
-      addPickup(Ld(-10.6), Ws(2.8), 0x1b1e23, 0, false);     // black Ram pickup (t008) near SW guest spot
-      addPickup(Ld(-13.2), Ws(19.5), 0xe6e8eb, Math.PI, true); // white SUV nose peeking behind split-face carport pillar (t030)
-      addPickup(Ld(-13.6), Ws(28.5), 0x242931, 0, true);     // dark SUV parked in carport stall
+      for (const [s, d, H, R] of [
+        [0.5, -9.2, 6.4, 3.6], [5.5, -8.9, 5.8, 3.4], [13.5, -9.1, 14.2, 3.6],
+        [39.5, -11.5, 11.0, 4.0], [47.5, -12.5, 12.2, 4.0], [54.5, -12.5, 12.2, 4.1],
+        [8.5, -19.5, 6.8, 3.8], [61.5, -14.5, 11.5, 4.0],
+        [-5.6, .8, 12.6, 3.6], [-10.8, 1.6, 13.4, 3.8] // Tall mature trees rising cleanly from the SW lawn (t002/t008 right!)
+      ]) streetTree(s, d, H, R);
+      // Carports across the street (lidar: top 3.08, eave d -9.75, back d -16.5; t024/t030!)
+      const cA = Ld(-16.5), cB = Ld(-9.75);
+      for (const [sa, sb] of [[10.5, 31.5], [41.5, 58]]) {
+        const wa2 = Ws(sb), wb2 = Ws(sa), wm = (wa2 + wb2) / 2, y = relY((cA + cB) / 2, wm) + .02;
+        rBox(cA, cB - .1, wa2, wb2, y - .25, y, concrete);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(cB - cA, .16, wb2 - wa2), darkWood); roof.position.set((cA + cB) / 2, y + 3.0, wm); roof.castShadow = roof.receiveShadow = true; rg.add(roof);
+        rBox(cB - .22, cB, wa2, wb2, y + 2.62, y + 2.94, darkWood);       // eave fascia
+        rBox(cA, cA + .22, wa2, wb2, y + 2.62, y + 2.94, darkWood);
+        rBox(cB - 1.3, cB - 1.06, wa2, wb2, y + 2.52, y + 2.86, darkWood); // front beam
+        rBox(cA + .4, cA + .64, wa2, wb2, y + 2.52, y + 2.86, darkWood);
+        // Protruding exposed dark-wood rafter tails every 60 cm (signature look in t024 & t030!)
+        for (let w = wa2 + .25; w < wb2 - .2; w += .58) {
+          rBox(cA + .1, cB + .12, w - .038, w + .038, y + 2.74, y + 2.94, darkWood);
+        }
+        // Wood support posts + overhead fluorescent tube fixtures (visible in t030!)
+        for (let w = wa2 + 2.65; w < wb2 - 1.5; w += 5.3) {
+          rBox(cB - 1.28, cB - 1.08, w - .09, w + .09, y, y + 2.55, taupeWood);
+          rBox(cA + .42, cA + .62, w - .09, w + .09, y, y + 2.55, taupeWood);
+          rBox(cB - 3.6, cB - 2.3, w - .06, w + .06, y + 2.84, y + 2.90, cream);
+        }
+        // Textured split-face concrete masonry block (CMU) divider walls with concrete cap stone (t024/t030!)
+        for (const w of [wa2 + .3, (wa2 + wb2) / 2, wb2 - .3]) {
+          rBox(cB - 1.85, cB - .30, w - .16, w + .16, y, y + 2.36, cmuMat);
+          rBox(cB - 1.90, cB - .25, w - .20, w + .20, y + 2.36, y + 2.45, stuccoSandCap);
+        }
+      }
+      // 1:1 Detailed Parked Street Vehicles (matching t002/t008 Black Ram, t024 Sage Tacoma TRD, t030 White Ford SUV & NE curve row!)
+      const tailRed = std(0xb82020, .28, .25), rimSilver = std(0xbcc2c8, .32, .72), tireMat = std(0x1b1d21, .92), chromeMat = std(0xd8dde2, .22, .85);
+      const makeTailgateTex = (bgHex, brandText, plateText, isRam) => canvasTex(256, 128, (ctx, w, h) => {
+        ctx.fillStyle = bgHex; ctx.fillRect(0, 0, w, h);
+        // Subtle body crease & tailgate handle
+        ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(0, 12, w, 4);
+        ctx.fillStyle = '#1b1d20'; ctx.fillRect(w / 2 - 22, 22, 44, 16);
+        if (isRam) {
+          // Chrome shield emblem (Ram 1500 in t008!)
+          ctx.fillStyle = '#d8dde2'; ctx.beginPath(); ctx.moveTo(w / 2, 44); ctx.lineTo(w / 2 + 12, 50); ctx.lineTo(w / 2 + 9, 68); ctx.lineTo(w / 2, 74); ctx.lineTo(w / 2 - 9, 68); ctx.lineTo(w / 2 - 12, 50); ctx.closePath(); ctx.fill();
+        } else {
+          // Embossed TACOMA tailgate lettering (t024!)
+          ctx.fillStyle = 'rgba(22,30,24,0.48)'; ctx.font = 'bold 24px Arial'; ctx.textAlign = 'center';
+          ctx.fillText(brandText, w / 2, 74);
+        }
+        // California license plate
+        ctx.fillStyle = '#f4f4f0'; ctx.fillRect(w / 2 - 28, 88, 56, 28);
+        ctx.fillStyle = '#c42e2e'; ctx.font = 'italic bold 9px Georgia, serif'; ctx.textAlign = 'center';
+        ctx.fillText('California', w / 2, 97);
+        ctx.fillStyle = '#1e3a6e'; ctx.font = 'bold 12px monospace';
+        ctx.fillText(plateText, w / 2, 111);
+      }, false);
+      const makeGrilleTex = (bgHex) => canvasTex(256, 128, (ctx, w, h) => {
+        ctx.fillStyle = bgHex; ctx.fillRect(0, 0, w, h);
+        // Chrome 3-bar SUV grille + blue Ford-style oval + sculpted clear headlights (t030!)
+        ctx.fillStyle = '#252930'; ctx.fillRect(68, 22, 120, 52);
+        ctx.fillStyle = '#d2d7dd';
+        for (let y = 30; y <= 62; y += 14) ctx.fillRect(74, y, 108, 6);
+        ctx.fillStyle = '#1d4d8f'; ctx.beginPath(); ctx.ellipse(w / 2, 48, 16, 8, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#dce8f2';
+        ctx.fillRect(14, 24, 46, 32); ctx.fillRect(196, 24, 46, 32);
+        ctx.fillStyle = '#24272c'; ctx.fillRect(42, 86, 172, 26);
+      }, false);
+      const addPickup = (dd, ww, colHex, yaw = 0, opts = {}) => {
+        const suv = !!opts.suv, jeep = !!opts.jeep;
+        const ty = relY(dd, ww), tg = new THREE.Group(); tg.position.set(dd, ty + .04, ww); tg.rotation.y = yaw;
+        const bm = std(colHex, .34, .45);
+        const len = jeep ? 4.45 : suv ? 4.95 : 5.25;
+        const lower = new THREE.Mesh(new THREE.BoxGeometry(len, .60, 1.92), bm); lower.position.set(0, .66, 0); lower.castShadow = lower.receiveShadow = true; tg.add(lower);
+        // Wheel arch flares + bumpers + tow hitch
+        const fBump = new THREE.Mesh(new THREE.BoxGeometry(.22, .26, 1.96), opts.chromeBumper ? chromeMat : iron); fBump.position.set(-len / 2 - .02, .47, 0); tg.add(fBump);
+        const rBump = new THREE.Mesh(new THREE.BoxGeometry(.22, .26, 1.96), opts.chromeBumper ? chromeMat : iron); rBump.position.set(len / 2 + .02, .47, 0); tg.add(rBump);
+        // Sculpted cab
+        const cabL = jeep ? 2.85 : suv ? 3.15 : 2.18, cabX = jeep ? .48 : suv ? .42 : -.45, cabH = jeep ? .76 : .68;
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(cabL, cabH, 1.76), jeep ? iron : bm); cab.position.set(cabX, 1.28, 0); cab.castShadow = true; tg.add(cab);
+        const wgl = new THREE.Mesh(new THREE.BoxGeometry(cabL - .24, .46, 1.80), winGlassExt); wgl.position.set(cabX, 1.32, 0); tg.add(wgl);
+        // Side mirrors
+        for (const sd of [-1, 1]) {
+          const mir = new THREE.Mesh(new THREE.BoxGeometry(.14, .12, .20), bm); mir.position.set(cabX - cabL / 2 + .22, 1.18, sd * 1.02); tg.add(mir);
+        }
+        if (!suv && !jeep) {
+          // Pickup bed liner + side rails + detailed tailgate decal + vertical red/clear taillight clusters!
+          const bed = new THREE.Mesh(new THREE.BoxGeometry(1.76, .08, 1.62), iron); bed.position.set(len / 2 - .96, .89, 0); tg.add(bed);
+          const tgTex = makeTailgateTex(opts.hexStr || '#6f7c72', opts.brand || 'TACOMA', opts.plate || '7X203J3', !!opts.isRam);
+          const tgPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.56, .58), new THREE.MeshStandardMaterial({ map: tgTex, roughness: .36, metalness: .32 }));
+          tgPlane.rotation.y = Math.PI / 2; tgPlane.position.set(len / 2 + .01, .69, 0); tg.add(tgPlane);
+          for (const sd of [-1, 1]) {
+            const tl = new THREE.Mesh(new THREE.BoxGeometry(.09, .32, .18), tailRed); tl.position.set(len / 2 + .01, .81, sd * .85); tg.add(tl);
+            const rev = new THREE.Mesh(new THREE.BoxGeometry(.095, .10, .14), chromeMat); rev.position.set(len / 2 + .015, .71, sd * .85); tg.add(rev);
+          }
+          // Tow hitch receiver under bumper
+          const hitch = new THREE.Mesh(new THREE.BoxGeometry(.16, .09, .14), iron); hitch.position.set(len / 2 + .08, .32, 0); tg.add(hitch);
+        } else {
+          // Front SUV/Jeep grille & clear headlights (t030 white Explorer!)
+          const grTex = makeGrilleTex(opts.hexStr || '#e6e8eb');
+          const grPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.86, .54), new THREE.MeshStandardMaterial({ map: grTex, roughness: .32, metalness: .38 }));
+          grPlane.rotation.y = -Math.PI / 2; grPlane.position.set(-len / 2 - .01, .70, 0); tg.add(grPlane);
+          if (jeep) {
+            // Iconic rear-mounted Jeep Wrangler spare tire (visible down Finisterra St in t008/t018/t024/t030!)
+            const sp = new THREE.Mesh(new THREE.CylinderGeometry(.39, .39, .26, 16), tireMat);
+            sp.rotation.z = Math.PI / 2; sp.position.set(len / 2 + .16, .95, 0); tg.add(sp);
+            const spRim = new THREE.Mesh(new THREE.CylinderGeometry(.21, .21, .27, 10), rimSilver);
+            spRim.rotation.z = Math.PI / 2; spRim.position.set(len / 2 + .16, .95, 0); tg.add(spRim);
+          }
+        }
+        // 4 rubber tires with silver alloy rims
+        const wb = len * .31;
+        for (const wx2 of [-wb, wb]) for (const wz2 of [-.89, .89]) {
+          const wh = new THREE.Mesh(new THREE.CylinderGeometry(.39, .39, .26, 14), tireMat);
+          wh.rotation.x = Math.PI / 2; wh.position.set(wx2, .39, wz2); wh.castShadow = true; tg.add(wh);
+          const rim = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, .27, 10), rimSilver);
+          rim.rotation.x = Math.PI / 2; rim.position.set(wx2, .39, wz2); tg.add(rim);
+        }
+        rg.add(tg);
+      };
+      // Sage-green Toyota Tacoma TRD Sport (t024), nosed in, tailgate facing street
+      addPickup(Ld(-10.55), Ws(11.9), 0x738275, 0, { hexStr: '#738275', brand: 'TACOMA', plate: '4203J3' });
+      // Black Dodge Ram 1500 (t002/t008), SW guest spot
+      addPickup(Ld(-10.55), Ws(2.8), 0x181b20, 0, { hexStr: '#181b20', isRam: true, plate: '8RAM21', chromeBumper: true });
+      // White Ford Explorer SUV nose peeking behind split-face CMU pillar (t030!)
+      addPickup(Ld(-12.95), Ws(19.3), 0xe8eaed, 0, { suv: true, hexStr: '#e8eaed' });
+      // Dark SUV parked in carport stall
+      addPickup(Ld(-13.6), Ws(28.5), 0x242931, Math.PI, { suv: true, hexStr: '#242931' });
+      // NE Curve Parked Vehicles (black SUV, gray Jeep Wrangler w/ spare tire, tan Wrangler/truck, white crossover — visible down Finisterra St in t008/t018/t024/t030!)
+      addPickup(Ld(-2.2), Ws(47.2), 0x1d2026, -Math.PI / 2 + .18, { suv: true, hexStr: '#1d2026' });
+      addPickup(Ld(-3.1), Ws(50.8), 0x5c6268, -Math.PI / 2 + .22, { jeep: true, hexStr: '#5c6268' });
+      addPickup(Ld(-4.4), Ws(54.2), 0x9b9278, -Math.PI / 2 + .25, { jeep: true, hexStr: '#9b9278' });
+      addPickup(Ld(-9.2), Ws(58.5), 0xf0f2f4, .35, { suv: true, hexStr: '#f0f2f4' });
+      // Distant Saddleback Mountain (Santiago Peak & Modjeska Peak) hazy blue-violet ridge on the NE skyline (t002/t008/t018/t024/t030!)
+      {
+        const mtnTex = canvasTex(1024, 256, (ctx, w, h) => {
+          ctx.clearRect(0, 0, w, h);
+          const ridge = (pts, topCol, botCol) => {
+            const g = ctx.createLinearGradient(0, 20, 0, h);
+            g.addColorStop(0, topCol); g.addColorStop(.68, botCol); g.addColorStop(1, 'rgba(182,198,218,0)');
+            ctx.fillStyle = g; ctx.beginPath();
+            pts.forEach(([u, v], i) => i ? ctx.lineTo(w * u, h * v) : ctx.moveTo(w * u, h * v));
+            ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+          };
+          // Far Saddleback twin peaks (Santiago Peak & Modjeska Peak)
+          ridge([[0,.92],[.14,.74],[.27,.56],[.36,.24],[.42,.18],[.49,.32],[.56,.26],[.63,.16],[.71,.34],[.82,.58],[.93,.76],[1,.88]],
+            'rgba(118,142,174,0.88)', 'rgba(164,184,208,0.68)');
+          // Subtle sunlit western ridge facets
+          ridge([[.28,.56],[.36,.24],[.41,.28],[.47,.48],[.57,.32],[.63,.16],[.68,.38],[.78,.64]],
+            'rgba(146,168,196,0.42)', 'rgba(176,192,212,0.12)');
+        }, false);
+        const mtnMat = new THREE.MeshBasicMaterial({ map: mtnTex, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
+        const mtn = new THREE.Mesh(new THREE.PlaneGeometry(420, 108), mtnMat);
+        // Positioned far along +s (NE) looking straight down Finisterra St!
+        mtn.position.set(Ld(-6), 34, Ws(340));
+        mtn.layers.set(2);
+        rg.add(mtn);
+      }
     }
 
     // === 4B. THE ROW, measured: six 10.0 m units as mirrored pairs along Finisterra St (s -4.5..55.5); #96 is w 0..10 ===
@@ -1230,7 +1499,14 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
           if(base===floor) deckBox(d-radius,d+radius,u-radius,u+radius,0,h,soilMat,true).visible=false;
           else rBox(Ld(d-radius),Ld(d+radius),u-radius,u+radius,base,base+h,null,true);
         }
-        // The tall narrow plant between the two garage doors.
+        // Vertical white rain downspout running cleanly down the garage party-wall corner (t046 right of garage door!)
+        B(1.48, 1.56, 9.78, 9.86, .02, SOF + .1, stuccoSand);
+        // Silvery dusty-miller foliage tucked beside the tall dracaena pot (t046 bottom right!)
+        const dustyM = std(0x9bb0a8, .92);
+        for (const [od, ou, rr] of [[.95, 9.95, .17], [.72, 10.22, .14]]) {
+          const dm = new THREE.Mesh(clipped, dustyM);
+          dm.position.set(Ld(od), rr + .02, ou); dm.scale.set(rr * 1.1, rr, rr * 1.1); dm.castShadow = true; rg.add(dm);
+        }
         const stem=detail(new THREE.CylinderGeometry(.018,.038,1.17,7),cedar,1.12,9.69,.96);
         stem.rotation.x=-.11;
         detail(blades,bladeMat,1.12,9.625,1.53).scale.set(.41,.44,.41);
@@ -1262,6 +1538,19 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
       B(3.5, 5.25, 2.0, 4.0, isHome ? 5.3 : 4.0, CHIMH, stuccoSand); B(3.45, 5.3, 1.95, 4.05, CHIMH, CHIMH + .12, stuccoSandCap);
       side(0); side(10);
       B(dEnd - .2, dEnd, 0, 10, isHome ? y2 : 0, FLATH, stuccoSand);
+      // Neighbor's American flag flying at an angle from the 4th unit's front balcony (clearly visible in t008, t018, t024 & t030!)
+      if (!isHome && w0 === -20) {
+        const flagTex = canvasTex(128, 84, (ctx, w, h) => {
+          for (let i = 0; i < 13; i++) { ctx.fillStyle = i % 2 ? '#f4f2ec' : '#b22234'; ctx.fillRect(0, i * (h / 13), w, h / 13 + 1); }
+          ctx.fillStyle = '#3c3b6e'; ctx.fillRect(0, 0, w * .42, h * .54);
+          ctx.fillStyle = '#fff';
+          for (let r2 = 0; r2 < 5; r2++) for (let c2 = 0; c2 < 6; c2++) ctx.fillRect(4 + c2 * 8, 4 + r2 * 8, 2.5, 2.5);
+        }, false);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(.016, .018, 1.65, 8), cream);
+        pole.position.set(Ld(.75), RAIL + .32, Wu(5.6)); pole.rotation.z = .62; rg.add(pole);
+        const flag = new THREE.Mesh(new THREE.PlaneGeometry(.95, .58), new THREE.MeshStandardMaterial({ map: flagTex, roughness: .85, side: THREE.DoubleSide }));
+        flag.position.set(Ld(.36), RAIL + .45, Wu(5.6)); flag.rotation.y = .35; flag.rotation.z = -.25; flag.castShadow = true; rg.add(flag);
+      }
       if (!isHome){ B(3.8, dEnd - .2, .1, 9.9, 0, FLATH - .25, stuccoSand); B(1.72, 3.6, 4.0, 9.9, 0, SOF, stuccoSand); }   // (the neighbours' insides: plain mass)
     };
     for(let w=rowMin;w<rowMax;w+=W){
@@ -1294,11 +1583,19 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
       rg.add(leaves);
     }
 
-    // === 4C. THE UPHILL ROW behind (lidar: d 17.5..29, roofs 12..15.5 m above the street on ground 3..6.5 m higher; its walls facing
-    // our courtyards are blank stucco, video 4:21-4:31). Plain massing; behind #96 it starts 1 m further back until item 10 moves the kitchen.
+    // === 4C. THE UPHILL ROW behind (lidar: d 17.5..29, roofs 12..15.5 m above the street on ground 3..6.5 m higher;
+    // t046 & t002 clearly show angled clerestory / trapezoidal dark-framed windows above our terracotta roof!)
     addShedBlock(17.5 - 1.4, 28.5 - 1.4, rowMin-4, 0, -.6, 14.8, 12.8, { chimney: .3, chimneyW: .3 });
     addShedBlock(18.5 - 1.4, 28.5 - 1.4, 0, 10, -.6, 14.8, 12.8);
     addShedBlock(17.5 - 1.4, 28.5 - 1.4, W, rowMax+4, -.6, 14.8, 12.8, { chimney: .3, chimneyW: .55 });
+    // Uphill row front clerestory windows peeking over the terracotta roof ridge (t046.jpg & t002.jpg!)
+    for (const [wu, ww2, hBot, hTop] of [[1.8, 2.2, 8.2, 10.6], [7.8, 2.4, 8.4, 10.8], [13.5, 2.5, 8.2, 10.8], [-4.5, 2.2, 8.3, 10.6], [-14.2, 2.4, 8.4, 10.8]]) {
+      const xd = 17.0;
+      rBox(xd - .08, xd + .08, wu - ww2 / 2, wu + ww2 / 2, hBot, hTop, bronzeFrame);
+      rBox(xd - .11, xd - .04, wu - ww2 / 2 + .09, wu + ww2 / 2 - .09, hBot + .09, hTop - .09, winGlassExt);
+      rBox(xd - .12, xd - .02, wu - .03, wu + .03, hBot, hTop, bronzeFrame);
+      rBox(xd - .12, xd - .02, wu - ww2 / 2, wu + ww2 / 2, (hBot + hTop) / 2 - .03, (hBot + hTop) / 2 + .03, bronzeFrame);
+    }
 
     // The public model ends at the front door. Keep sealed collision maps
     // for both levels, including the garage, windows and balcony.
@@ -1343,8 +1640,8 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
   for (const [px, py, H] of [
     [96, -136, 14.5], [140, -68, 14.0], [225, 18, 13.0], [252, 14, 13.5], [6, 36, 14.0], [32, 62, 13.0]
   ]) addPalm(px, py, H);
-  // Pink-flowering Crape Myrtles right at the SW corner of 27826 Finisterra (clearly visible in mv_sat_z20.png!)
-  addTree(37, -121, 1.15, crapePink); addTree(40, -118, 1.05, crapePink);
+  // Pink-flowering Crape Myrtles set cleanly on the SW landscaped hillside (clear of the crosswalk & street sightline!)
+  addTree(43.5, -125.5, 1.05, crapePink); addTree(46.0, -123.0, .98, crapePink);
   // Golden-green tree right beside the Alicia Pkwy gate (mv_sv_tight_bldg.jpg left!)
   addTree(24, -134, 1.55, goldSycamore);
   for (const [tx, ty, sc] of [

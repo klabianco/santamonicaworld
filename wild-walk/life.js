@@ -1478,7 +1478,7 @@ function grizzlyPlay(g,t,dt,mode,a){const u=g.userData,p=g.position;u.gmode=mode
  const calm=(h,wk)=>{const U=h.userData;return U.gmode&&(wk||U.gmode!=='walk')&&U.gmode!=='rise'&&!(U.bl>.05)&&!(U.bed>0)&&!(U.rk>0)&&!U.shk&&!(U.pn>0)&&!(U.held>0)&&Math.hypot(h.position.x-100,(h.position.z-103)/.7)>5.5}
  if(!u.pl&&grizzlyHeap(g,t,dt,mode,u,calm))return true
  if(u.hp)return false
- if(!u.pl){if(GRIZZ[0]!==g||!calm(g))return false;u.pn2=(u.pn2??20+Math.random()*30)-dt;if(u.pn2>0)return false;u.pn2=15
+ if(!u.pl){if(u.montana||!calm(g))return false;u.pn2=(u.pn2??20+Math.random()*30)-dt;if(u.pn2>0)return false;u.pn2=15
    const o=GRIZZ.find(h=>h!==g&&!h.userData.pl&&calm(h,1)&&h.position.distanceTo(p)<14);if(!o)return false
    const q=o.position,d=Math.hypot(p.x-q.x,p.z-q.z)||1,r=1.05*g.scale.x,to=[q.x+(p.x-q.x)/d*r,q.z+(p.z-q.z)/d*r]
    const dur=10+Math.random()*8;u.pl={o,lead:1,go:18,to,dur,k:0};o.userData.pl={o:g,lead:0,dur,k:0};u.pn2=120+Math.random()*120;return true}
@@ -1496,17 +1496,25 @@ function grizzlyPlay(g,t,dt,mode,a){const u=g.userData,p=g.position;u.gmode=mode
  const f=.1*sw*e;p.x+=(Math.sin(face)*f-(P.f||0)*Math.sin(face));p.z+=(Math.cos(face)*f-(P.f||0)*Math.cos(face));P.f=f;p.y=H(p.x,p.z);u.playing=w>.6?1:0
  if(P.k>=P.dur){for(const h of [g,o]){const U=h.userData;U.pl=null;U.playing=0;U.body.rotation.x=0;U.body.rotation.z=0;U.head.rotation.y=0}}
  return true}
+// Montana soaks (same page: "Montana is a bit heavier than his brother and likes to spend his time soaking in the pool"):
+// the second grizzly is built 5% bigger, heads for the pool about twice as often as Scout, settles lower in the water (to
+// the shoulders) and stays 40-100 s before climbing out. Estimates: how much bigger, how often, how deep, how long.
+// Where the grizzly pool really holds water: inside its outline and where the ground lies below the water surface (the bank
+// rises above the water near the edges, and a bear standing there used to sink into the gravel).
+const grizzlyWet=(x,z)=>Math.hypot(x-100,(z-103)/.7)<3.8&&H(x,z)<H(100,103)+.03
 function bearRoam(andean){
- const pool=andean?null:[100,103]
+ const pool=andean?null:[100,103],mont=!andean&&(bearRoam.n=(bearRoam.n||0)+1)===2
  const yard=andean?ANDEAN_YARD:GRIZZLY_YARD
  const xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1]),st=andean?null:{rub:null},tr=andean?[]:data.trees.filter(([x,z,h])=>h>4&&inside(x,z,yard))
  const spot=()=>{if(st)st.rub=null;if(tr.length&&Math.random()<.12){const [x,z,h]=pick(tr),a=Math.random()*6.3,X=x+1.35*Math.sin(a),Z=z+1.35*Math.cos(a);if(insideBy(X,Z,yard,1.2)&&!(pool&&Math.hypot(X-pool[0],(Z-pool[1])/.7)<4.5)){st.rub=[x,z,Math.min(.39,h*.018)];return [X,Z]}}
-   if(pool&&Math.random()<.3)return [pool[0]+(Math.random()-.5)*4,pool[1]+(Math.random()-.5)*3]
+   if(pool&&Math.random()<(mont?.45:.3))for(let i=0;i<12;i++){const x=pool[0]+(Math.random()-.5)*4,z=pool[1]+(Math.random()-.5)*3;if(grizzlyWet(x,z))return [x,z]}
    for(let i=0;i<40;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,yard,1.5))return [x,z]}return null}
  const life=bearLife(pool,st)
  return {speed:andean?.7:.9,leg:.5,swing:.4,bob:.03,gait:'pace',pause:[6,20],graze:.45,turn:1,space:2.5,spot,
-   rise:g=>{const P=g.userData.pl,Q=g.userData.hp;return P?(P.lead&&P.go>0?P.go:Math.max(.3,P.dur-P.k))+.5:Q&&!(g.userData.bed>0)?Math.max(1,Q.go)+2:bearRise(g)},
-   extra:andean?life:(g,t,dt,mode,a)=>{if(grizzlyPlay(g,t,dt,mode,a))return;life(g,t,dt,mode,a)}}
+   rise:g=>{const P=g.userData.pl,Q=g.userData.hp;if(g.userData.soakLeft>0&&!P&&!Q)return g.userData.soakLeft+.5;return P?(P.lead&&P.go>0?P.go:Math.max(.3,P.dur-P.k))+.5:Q&&!(g.userData.bed>0)?Math.max(1,Q.go)+2:bearRise(g)},
+   extra:andean?life:(g,t,dt,mode,a)=>{const u=g.userData;if(mont&&!u.montana){u.montana=1;g.scale.setScalar(g.scale.x*1.05)}
+     if(mont){const inP=grizzlyWet(g.position.x,g.position.z);if(mode==='walk'||!inP)u.soakLeft=null;else if(u.soakLeft==null)u.soakLeft=40+Math.random()*60;else u.soakLeft=Math.max(0,u.soakLeft-dt)}
+     if(grizzlyPlay(g,t,dt,mode,a))return;life(g,t,dt,mode,a)}}
 }
 // Bears nap a lot: about a third of their stops they lie flat on the belly, forelegs out in front with the head resting
 // low, hind legs stretched out behind (the sprawl polar bears are known for). Guesses: how often, how long (the stop).
@@ -1542,8 +1550,8 @@ function bearLife(pool,st){
    fl.rotation.x=fl.rotation.x*(1-k)+1.1*k;fr.rotation.x=fr.rotation.x*(1-k)+.9*k
    if(k>.05){head.rotation.x=.8*k-.25*Math.max(0,Math.sin(t*1.7));head.rotation.y=.5*Math.sin(t*.8+a.seed)}
    else if(mode==='graze'){head.rotation.x=.55+.1*Math.sin(t*5);fl.rotation.x=-.5*Math.max(0,Math.sin(t*3.2))}
-   const inPool=pool&&Math.hypot(p.x-pool[0],(p.z-pool[1])/.7)<3.8?1:0
-   sink+=(inPool*.55-sink)*Math.min(1,dt*1.5);const f=sink/.55;p.y=pool?(1-f)*H(p.x,p.z)+f*(H(pool[0],pool[1])+.08-.55*g.scale.x):H(p.x,p.z)
+   const inPool=pool&&grizzlyWet(p.x,p.z)?1:0
+   sink+=(inPool*(U.montana&&mode!=='walk'?.65:.55)-sink)*Math.min(1,dt*1.5);const f=sink/.55;p.y=pool?(1-f)*H(p.x,p.z)+f*(H(pool[0],pool[1])+.08-.55*g.scale.x):H(p.x,p.z)
    if(a.bl>0){const l=a.bl*a.bl*(3-2*a.bl),[,,bl,br]=g.userData.legs;body.position.y=.45-.32*l;fl.rotation.x=-1.4*l;fr.rotation.x=-1.4*l;bl.rotation.x=br.rotation.x=1.4*l;bl.position.y=br.position.y=.5-.34*l;head.rotation.x=.35*l+.03*Math.sin(t*.4)*l;head.rotation.y*=1-.05*l}
    else if(body.position.y!==.45){body.position.y=.45;g.userData.legs[2].position.y=g.userData.legs[3].position.y=.5}
    if(st){const T=st.rub;if(mode==='walk')a.rbd=0

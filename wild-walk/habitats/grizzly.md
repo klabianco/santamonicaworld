@@ -66,3 +66,23 @@
   - From the nearest clear path point (14.6 m) both backs show above a log.
   - Frame rate was 60. The route check passed.
 - Estimates: how often, how close, the angle. Not really "tangled": no limbs over each other, heads not resting on each other.
+
+### 2026-12-17: Montana soaks; bears stay out of the gravel
+- Source: GZ1, "Montana is a bit heavier than his brother and likes to spend his time soaking in the pool".
+- Before:
+  - The two grizzlies were identical and chose the pool equally (30% of goals).
+  - The pool test was the whole outline ellipse. Near its north edge the bank lies higher than the water surface, so a bear standing there sank into the gravel. The probe found 53% of the ellipse is real water.
+- Change:
+  - Pool spots and sinking now use only real water: inside the outline and with the ground below the water surface (`grizzlyWet`). This applies to both bears.
+  - The second grizzly ("Montana") is built 5% bigger.
+  - Montana picks the pool for 45% of his goals and settles lower (to the shoulders) when stopped there.
+  - Once stopped in the water, he stays 40-100 s.
+- Check:
+  - The state log shows him walk into real water, settle with the ground 0.03 m below the pool's centre level, and stay 47 s before climbing out.
+  - Montana's share of time in water over 10-minute samples swung from 2% to 46% (Scout 0% in both). Keeper feeds draw both bears to scattered food, and day beds hold them for minutes.
+  - The close view shows him low in the water, back and head showing.
+  - From the nearest clear path point (9.5 m) his back shows above the water.
+  - His depth was then eased from 0.86 m to about 0.75 m below the surface so the head shows better.
+  - Frame rate was 60. The route check passed.
+  - Several test runs failed on machine load (Spotlight indexing, load average 17) and one on "GONE_TREES is not defined" from other sessions' script load order.
+- Estimates: how much heavier, how often, how deep, how long. Which bear is Montana. No lying or floating on his back in the water.

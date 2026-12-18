@@ -1449,6 +1449,34 @@ AREA_HOOKS.push([-337,339,()=>{const yard=data.edge[0],[pool]=data.water[5],xs=y
    let ok=true;for(let k=1;k<10&&ok;k++){const f=k/10;ok=!inside(at[0]+(x-at[0])*f,at[1]+(z-at[1])*f,pool)};if(ok){at=[x,z];return at}}return null}
  if(!land(...at)){const p=spot();if(p)at=p}
  roam(()=>bearActor(at[0],at[1],1.2,false,false,true),yard,{speed:.8,leg:.6,swing:.4,bob:.03,gait:'pace',pause:[10,30],graze:.45,turn:1,space:2.5,spot,rise:bearRise,extra:bearLife(null)})}])
+// The grizzly brothers play-wrestle (San Diego Zoo Animals & Plants "Grizzly Bear", read 2026-12-17: "the Zoo is home to
+// two grizzly bear brothers, Scout and Montana"; "The brothers play and enjoy each other's company"; "Scout is always eager
+// to play". SDZWA fact sheet "Brown Bear", Behavior & Ecology, updated 2026-01-14: "Bears of all ages play"; "Young bears
+// wrestle"). Every few minutes, when both are standing about on land near each other, the first (Scout) ambles up to the
+// other, both rear onto their hind legs chest to chest and wrestle: forepaws pushing and swatting at shoulders, heads
+// weaving and mouthing at each other's neck, swaying back and forth. After 10-18 s they drop to all fours. Estimates: how
+// often, how long, which bear starts it, the motions; no rolling on the ground, no sound.
+const GRIZZ=[]
+function grizzlyPlay(g,t,dt,mode,a){const u=g.userData,p=g.position;u.gmode=mode;if(!GRIZZ.includes(g))GRIZZ.push(g)
+ const calm=(h,wk)=>{const U=h.userData;return U.gmode&&(wk||U.gmode!=='walk')&&U.gmode!=='rise'&&!(U.bl>.05)&&!(U.bed>0)&&!(U.rk>0)&&!U.shk&&!(U.pn>0)&&!(U.held>0)&&Math.hypot(h.position.x-100,(h.position.z-103)/.7)>5.5}
+ if(!u.pl){if(GRIZZ[0]!==g||!calm(g))return false;u.pn2=(u.pn2??20+Math.random()*30)-dt;if(u.pn2>0)return false;u.pn2=15
+   const o=GRIZZ.find(h=>h!==g&&!h.userData.pl&&calm(h,1)&&h.position.distanceTo(p)<14);if(!o)return false
+   const q=o.position,d=Math.hypot(p.x-q.x,p.z-q.z)||1,r=1.05*g.scale.x,to=[q.x+(p.x-q.x)/d*r,q.z+(p.z-q.z)/d*r]
+   const dur=10+Math.random()*8;u.pl={o,lead:1,go:18,to,dur,k:0};o.userData.pl={o:g,lead:0,dur,k:0};u.pn2=120+Math.random()*120;return true}
+ const P=u.pl,o=P.o,op=o.userData.pl;if(!op||op.o!==g){u.pl=null;u.playing=0;return false}
+ const q=o.position,face=Math.atan2(q.x-p.x,q.z-p.z),body=u.body,head=u.head,[fl,fr]=u.legs
+ g.rotation.y+=wrapA(face-g.rotation.y)*Math.min(1,dt*3)
+ if(P.lead&&P.go>0){P.go-=dt;const dx=P.to[0]-p.x,dz=P.to[1]-p.z,d=Math.hypot(dx,dz);if(d>.05&&P.go>0){const v=Math.min(d,.9*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=H(p.x,p.z)
+     const ph=t*5.5;fl.rotation.x=.4*Math.sin(ph);fr.rotation.x=-.4*Math.sin(ph);u.legs[2].rotation.x=-.4*Math.sin(ph);u.legs[3].rotation.x=.4*Math.sin(ph);head.rotation.x=.15;return true}
+   P.go=0;u.legs.forEach(l=>l.rotation.x=0)}
+ if(!P.lead&&op.lead&&op.go>0){head.rotation.y=wrapA(face-g.rotation.y)*.5;return true}
+ P.k+=dt;const w=Math.max(0,Math.min(1,P.k/1.1,(P.dur-P.k)/1.1)),e=w*w*(3-2*w),ph=P.lead?0:Math.PI,c=Math.sin(t*4.2+ph),sw=Math.sin(t*1.6+ph)
+ body.rotation.x=-1.15*e;body.rotation.z=.12*Math.sin(t*1.3+ph)*e
+ fl.rotation.x=1.1*(1-e)+(-.15+.45*c)*e;fr.rotation.x=1.1*(1-e)+(-.15-.45*c)*e
+ head.rotation.x=(.85-.25*Math.max(0,Math.sin(t*2.7+ph)))*e;head.rotation.y=.5*Math.sin(t*2.1+ph)*e
+ const f=.1*sw*e;p.x+=(Math.sin(face)*f-(P.f||0)*Math.sin(face));p.z+=(Math.cos(face)*f-(P.f||0)*Math.cos(face));P.f=f;p.y=H(p.x,p.z);u.playing=w>.6?1:0
+ if(P.k>=P.dur){for(const h of [g,o]){const U=h.userData;U.pl=null;U.playing=0;U.body.rotation.x=0;U.body.rotation.z=0;U.head.rotation.y=0}}
+ return true}
 function bearRoam(andean){
  const pool=andean?null:[100,103]
  const yard=andean?ANDEAN_YARD:GRIZZLY_YARD
@@ -1456,7 +1484,10 @@ function bearRoam(andean){
  const spot=()=>{if(st)st.rub=null;if(tr.length&&Math.random()<.12){const [x,z,h]=pick(tr),a=Math.random()*6.3,X=x+1.35*Math.sin(a),Z=z+1.35*Math.cos(a);if(insideBy(X,Z,yard,1.2)&&!(pool&&Math.hypot(X-pool[0],(Z-pool[1])/.7)<4.5)){st.rub=[x,z,Math.min(.39,h*.018)];return [X,Z]}}
    if(pool&&Math.random()<.3)return [pool[0]+(Math.random()-.5)*4,pool[1]+(Math.random()-.5)*3]
    for(let i=0;i<40;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,yard,1.5))return [x,z]}return null}
- return {speed:andean?.7:.9,leg:.5,swing:.4,bob:.03,gait:'pace',pause:[6,20],graze:.45,turn:1,space:2.5,spot,rise:bearRise,extra:bearLife(pool,st)}
+ const life=bearLife(pool,st)
+ return {speed:andean?.7:.9,leg:.5,swing:.4,bob:.03,gait:'pace',pause:[6,20],graze:.45,turn:1,space:2.5,spot,
+   rise:g=>{const P=g.userData.pl;return P?(P.lead&&P.go>0?P.go:Math.max(.3,P.dur-P.k))+.5:bearRise(g)},
+   extra:andean?life:(g,t,dt,mode,a)=>{if(grizzlyPlay(g,t,dt,mode,a))return;life(g,t,dt,mode,a)}}
 }
 // Bears nap a lot: about a third of their stops they lie flat on the belly, forelegs out in front with the head resting
 // low, hind legs stretched out behind (the sprawl polar bears are known for). Guesses: how often, how long (the stop).

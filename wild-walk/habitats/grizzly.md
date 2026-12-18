@@ -4,6 +4,7 @@
 
 | ID | What | Date | Where |
 |---|---|---|---|
+| GZ1 | San Diego Zoo Animals & Plants "Grizzly Bear": "the Zoo is home to two grizzly bear brothers, Scout and Montana who arrived in 2007. The brothers play and enjoy each other's company, even sleeping together in a tangled heap. Montana is a bit heavier than his brother and likes to spend his time soaking in the pool while Scout is always eager to play." | page undated; read 2026-12-17 | https://zoo.sandiegozoo.org/animals/grizzly-bear |
 | BB1 | SDZWA fact sheet "Brown Bear", Behavior & Ecology, Activity Cycle: "Often build day beds for resting in hidden places with good visibility near feeding locations (Pasitschniak-Arts 1993)". | updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/brownbear/behavior |
 
 ## Changes
@@ -27,3 +28,26 @@
   - The size and colour of the hollow.
   - The raking motion.
   - Beds go wherever the bear happens to stop; the code doesn't seek out hidden places or feeding spots.
+
+### 2026-12-17: the brothers play-wrestle
+- Sources:
+  - GZ1.
+  - BB1's fact sheet, Social Interactions: "Bears of all ages play"; "Young bears wrestle, jump and tumble together".
+- Before: the two grizzlies never interacted.
+- Change:
+  - The first grizzly ("Scout", GZ1 "always eager to play") counts down 20-50 s of standing about, then tries every 15 s.
+  - A bout starts when the other bear is on land within 14 m, at least 5.5 m from the pool, and not lying, raking a bed, fishing, shaking or rubbing.
+  - It ambles up face to face. Both rear onto their hind legs chest to chest and wrestle: forepaws pushing and swatting at shoulders, heads weaving and mouthing at the neck, swaying back and forth.
+  - After 10-18 s they drop to all fours. The next bout comes 2-4 minutes later at the earliest.
+- Check:
+  - Natural runs: no bout within 8-9 minutes. A state log showed why: Montana lay in a day bed for minutes at a time, and Scout's countdown only runs while it stands still.
+  - With the countdown forced to zero in the test, the bout began 38 s in.
+  - Both reared face to face 1.28 m apart, facing exactly opposite (3.14 rad).
+  - From the nearest clear path point (3.8 m, through the viewing glass) both bears fill the view, upright with forepaws reaching for each other.
+  - 16 s later both were back on all fours, one walking off.
+  - Frame rate was 60. The route check passed.
+- Estimates:
+  - How often. It's a rare sight in practice, since it needs both bears up and on land.
+  - How long the bouts last and the motions.
+  - Which bear is which (the first one built is "Scout"; both are the same size here).
+  - No rolling or tumbling on the ground, no sound. The "tangled heap" sleeping is not done.

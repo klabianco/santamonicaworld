@@ -293,7 +293,7 @@ function reset(){signTurn=null;pointers.clear();goal=tap=null;joy=drag=null;dx=d
 pad.onlostpointercapture=()=>{joy=null;dx=dy=0;stick.style.transform=""}
 const mapImage=new Image(),surface=new Image(),cpu=!r.isWebGLRenderer
 mapImage.fetchPriority='low'
-mapImage.onload=()=>{if(guide.open&&data)paint(atlas,false)}
+mapImage.onload=()=>{if(guide.open&&data)paint(atlas,false);if(data)gameHost?.onMapReady?.()}
 mapImage.src='aerial.jpg';surface.src='surface.jpg'
 let giraffeWalkRoute,data,heights,colors,tex,segments=[],tiles=new Map(),last,walked=0,mult=1,current,roadHeight,mapTime=0,skyRide=null,entryElev=89
 function nearSkyfari(){
@@ -916,7 +916,8 @@ guide.onclose=()=>{
  guide.classList.remove('reading')
  gameHost?.guide(false)
 }
-atlas.onclick=e=>{let b=atlas.getBoundingClientRect(),x=(e.clientX-b.left)*1000/b.width-480,z=(e.clientY-b.top)*900/b.height-300
+function clickZooMapAt(el,clientX,clientY){
+ let b=el.getBoundingClientRect(),x=(clientX-b.left)*1000/b.width-480,z=(clientY-b.top)*900/b.height-300
  // Preserve direct taps on green stops. On small displays, give red
  // numbers extra room before treating a near miss as a trail teleport.
  let closePost=null,tolerance=Math.min(36,15000/b.width)
@@ -924,12 +925,15 @@ atlas.onclick=e=>{let b=atlas.getBoundingClientRect(),x=(e.clientX-b.left)*1000/
    const pin=mapPins[k]
    const gap=Math.hypot(pin.x-x,pin.z-z)
    if(pin.w?Math.abs(pin.x-x)<=pin.w/2&&Math.abs(pin.z-z)<=16:gap<=pin.r){
-     return pin.post?showSign(pin.post,true):jump(pin.i)
+     if(pin.post){showSign(pin.post,true);return 'sign'}
+     jump(pin.i);return 'jump'
    }
    if(pin.post&&gap<tolerance){closePost=pin.post;tolerance=gap}
  }
- if(closePost)return showSign(closePost,true)
- let {s,X,Z}=nearest(x,z);aim(X,Z,X+s.a,Z+s.b)}
+ if(closePost){showSign(closePost,true);return 'sign'}
+ let {s,X,Z}=nearest(x,z);aim(X,Z,X+s.a,Z+s.b);return 'trail'
+}
+atlas.onclick=e=>clickZooMapAt(atlas,e.clientX,e.clientY)
 const STOP_ORDER=[0,15,1,11,16,24,8,12,13,21,14,2,3,19,6,10,17,5,7,25,20,4,23,18,9,22]
 const LEG_METRES=[53,166,95,75,62,508,156,65,189,72,253,43,91,289,135,252,341,200,127,264,185,158,208,79,210,271]
 const LEG_CLIMB=[1,0,0,0,0,0,14,4,0,0,3,0,0,15,0,25,5,0,5,2,23,0,0,0,0,15]
@@ -1231,7 +1235,14 @@ async function init(){
    if(startStop===0)startEntryCue()
  }
  loading.hidden=true;requestAnimationFrame(frame)
- if(gameHost){gameHost.jump=jump;gameHost.ready();visitSignals=attachZooVisit(gameHost)}}
+  if(gameHost){
+    gameHost.jump=jump;
+    gameHost.paintMap=el=>{ if(data&&el) paint(el,false); };
+    gameHost.clickMap=(el,cx,cy)=>data&&el?clickZooMapAt(el,cx,cy):null;
+    gameHost.getZooStops=()=>({ stops:(data?.stops||[]).map(s=>s[0]), currentId:id });
+    gameHost.ready();
+    visitSignals=attachZooVisit(gameHost)
+  }}
 init().catch(e=>{loading.textContent='Unable to load the terrain. Refresh to retry.';console.error(e)})
 function makeRenderer(){
 let canvas=document.createElement('canvas')

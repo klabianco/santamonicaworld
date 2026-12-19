@@ -3574,6 +3574,10 @@ export function build631(g, P3){ const grp = new THREE.Group(), b = CITY.bldgs.f
   const quad = (s0, t0, s1, t1, m, ru) => { const a = P3(s0, t0, Y), c = P3(s1, t1, Y), geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...c, c[0], Y + H, c[2], a[0], Y + H, a[2]], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, ru, 0, ru, 1, 0, 1], 2)); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
   quad(1097.4, -846.92, 1128.6, -846.92, bay, 31.2/4); quad(1128.68, -847, 1128.68, -875.8, bay, 28.8/4);
+  // the west end by the alley (Mendocino Farms): the same bays
+  { const w = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1083.2) < 1.2 && Math.abs(b.box[1] + 874.6) < 1.2);
+    if (w){ const a = P3(w.box[0], w.box[3] + .08, w.top - w.h), c = P3(1097.4, w.box[3] + .08, w.top - w.h), yb = w.top - w.h, geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...c, c[0], yb + H, c[2], a[0], yb + H, a[2]], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, (1097.4 - w.box[0])/4, 0, (1097.4 - w.box[0])/4, 1, 0, 1], 2)); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, bay)); } }
   // Bluestone Lane's tables under blue umbrellas on the Wilshire sidewalk
   const blue = std(0x2f6fd6, .8), pole = std(0xdddddd, .4), top = std(0xe8e4da, .6);
   for (const s of [1106.5, 1111.5, 1116.5]){ const t = -844.4, gh = landH(s, t), p = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 2.5, 6), pole); p.position.set(...P3(s, t, gh + 1.25)); grp.add(p);

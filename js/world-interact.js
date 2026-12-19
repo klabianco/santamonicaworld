@@ -24,6 +24,19 @@ export function installWorldInteract(THREE, group, room, api = {}) {
   const updaters = [];
   const interactables = [];
   const restoredOnDispose = [];
+  let loadSpoonsAndWashFn = null;
+
+  function clearGridBox(grid, d0, d1, w0, w1) {
+    if (!grid?.top) return;
+    const { top, n, m, cell, off } = grid;
+    const i0 = Math.max(0, Math.floor((d0 + off) / cell));
+    const i1 = Math.min(n - 1, Math.floor((d1 + off) / cell));
+    const j0 = Math.max(0, Math.floor(w0 / cell));
+    const j1 = Math.min(m - 1, Math.floor(w1 / cell));
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      if (top[i * m + j] > 0 && top[i * m + j] < 2.2) top[i * m + j] = 0;
+    }
+  }
 
   function markNoBatch(obj) {
     obj.userData.noBatch = true;
@@ -382,7 +395,7 @@ export function installWorldInteract(THREE, group, room, api = {}) {
       },
       buildLeaf(hinge, { width, height, thick, side }) {
         makeBox(hinge, width, height, thick, -side * width * .5, 0, thick * .5, stainlessMat, true);
-        makeBox(hinge, .024, .56, .034, -side * (width - .055), .05, thick + .020, chromeMat);
+        makeBox(hinge, .024, 1.18, .036, -side * (width - .055), .02, thick + .022, chromeMat);
       }
     });
     if (fridgeDoorReal) restoredOnDispose.push(() => { fridgeDoorReal.visible = true; });
@@ -395,6 +408,66 @@ export function installWorldInteract(THREE, group, room, api = {}) {
       reach: 1.8, rayRadius: .45, minDot: .28,
       label: () => fridgeDoor.open ? '🧊 Close kitchen fridge' : '🧊 Open kitchen fridge',
       go: () => fridgeDoor.toggle(),
+    });
+
+    // Left-hand Freezer Door (w ∈ [midW, freezerSide], hinges at freezerSide, swings outward!)
+    const freezerDoorReal = group.getObjectByName('freezer-door');
+    const freezerW = freezerSide - midW;
+    const freezerCenterW = midW + freezerW * .5;
+    const freezerStaticFront = collectStaticIn(
+      fridgeFront + .005, fridgeFront + .18,
+      y2 + .04, y2 + 1.80,
+      midW - .02, freezerSide + .03,
+      o => o !== fridgeObj && o !== fridgeDoorReal
+    );
+    for (const extra of [freezerDoorReal, trayObj]) {
+      if (extra && !freezerStaticFront.includes(extra)) {
+        extra.userData.noBatch = true;
+        freezerStaticFront.push(extra);
+        restoredOnDispose.push(() => { extra.visible = true; });
+      }
+    }
+    const fzAnchor = makeOrientedGroup(fridgeFront + .012, y2 + .91, freezerCenterW, 1, 0);
+    const freezerDoor = hingedDoor({
+      parent: fzAnchor,
+      mode: 'single',
+      width: freezerW,
+      height: 1.70,
+      thick: .042,
+      hingeSide: -1, // -localX = +Z = freezerSide! Swings outward!
+      openAngle: 1.55,
+      hideWhenClosed: true,
+      onOpenSfx() { tone(280, .09, 'triangle', .042); tone(580, .06, 'sine', .020, .05); },
+      onCloseSfx() { tone(175, .09, 'triangle', .045); },
+      onProgress(p) {
+        const showStatic = p <= .015;
+        for (const m of freezerStaticFront) m.visible = showStatic;
+      },
+      buildInterior(intG, { width, height }) {
+        makeBox(intG, width - .03, height - .06, .016, 0, 0, -.004, new THREE.MeshBasicMaterial({ color: 0xdff4ff }));
+        const wireMat = std(0xd8e2ec, .35, .45);
+        for (const sy of [-.50, -.16, .18, .50]) makeBox(intG, width - .06, .014, .08, 0, sy, .038, wireMat);
+        // Ice maker bin & frozen food boxes
+        makeBox(intG, width - .10, .14, .08, 0, .59, .042, std(0xeef8ff, .25));
+        makeBox(intG, .15, .09, .07, -.04, .24, .042, std(0x3a6fa8, .55));
+        makeBox(intG, .16, .08, .07, .03, -.10, .042, std(0xd85a3a, .55));
+        makeBox(intG, .18, .12, .08, 0, -.42, .044, std(0x4a9464, .55));
+      },
+      buildLeaf(hinge, { width, height, thick, side }) {
+        makeBox(hinge, width, height, thick, -side * width * .5, 0, thick * .5, stainlessMat, true);
+        makeBox(hinge, .024, 1.18, .036, -side * (width - .055), .02, thick + .022, chromeMat);
+        // Recessed dispenser pocket on outside of swung door
+        makeBox(hinge, .14, .22, .010, -side * width * .5, .06, thick + .004, darkStainless);
+      }
+    });
+    registerInteract({
+      id: 'kitchen-freezer',
+      level: 2,
+      d: fridgeFront + .06, w: freezerCenterW, y: y2 + 1.44,
+      point: worldPt(fridgeFront + .06, y2 + 1.44, freezerCenterW),
+      reach: 1.8, rayRadius: .34, minDot: .28,
+      label: () => freezerDoor.open ? '❄️ Close freezer' : '❄️ Open freezer',
+      go: () => freezerDoor.toggle(),
     });
 
     // Water & Ice Dispenser FX anchored cleanly at the REAL freezer-tray (ZERO extra dark box!)
@@ -457,6 +530,7 @@ export function installWorldInteract(THREE, group, room, api = {}) {
       d: tPos.x + .03, w: tPos.z, y: tPos.y + .10,
       point: worldPt(tPos.x + .03, tPos.y + .10, tPos.z),
       reach: 1.65, rayRadius: .30, minDot: .32,
+      enabled: () => !freezerDoor.open,
       label: () => '💧 Water & ice dispenser',
       go: triggerWaterIce,
     });
@@ -480,15 +554,24 @@ export function installWorldInteract(THREE, group, room, api = {}) {
     const frontFaceD = K.front ?? (K.d1 - .61);
     const darkRecessMat = std(0xd8d1c4, .92);
 
-    // Helper: wire any sliding kitchen drawer (hides static drawer front/pull when pulled out!)
+    // Helper: wire any sliding kitchen drawer (axis-aware! Hides static drawer/compactor front & pull cleanly!)
     function addKitchenDrawer(cfg) {
+      const nx = cfg.nx ?? 0, nz = cfg.nz ?? 1;
+      const alongX = Math.abs(nz) > .5;
+      const x0 = alongX ? cfg.d - cfg.width * .48 : cfg.d - .07;
+      const x1 = alongX ? cfg.d + cfg.width * .48 : cfg.d + .07;
+      const z0 = alongX ? cfg.w - .06 : cfg.w - cfg.width * .48;
+      const z1 = alongX ? cfg.w + .07 : cfg.w + cfg.width * .48;
       const staticParts = collectStaticIn(
-        cfg.d - cfg.width * .48, cfg.d + cfg.width * .48,
+        x0, x1,
         y2 + cfg.y - cfg.height * .48, y2 + cfg.y + cfg.height * .48,
-        cfg.w - .05, cfg.w + .07,
-        (o, b) => (b.max.z - b.min.z) < .16 && (b.max.y - b.min.y) < .28
+        z0, z1,
+        (o, b) => {
+          const thick = alongX ? (b.max.z - b.min.z) : (b.max.x - b.min.x);
+          return thick < .18 && (b.max.y - b.min.y) < cfg.height + .15;
+        }
       );
-      const anchor = makeOrientedGroup(cfg.d, y2, cfg.w, cfg.nx ?? 0, cfg.nz ?? 1);
+      const anchor = makeOrientedGroup(cfg.d, y2, cfg.w, nx, nz);
       // Dark drawer recess pocket visible only when pulled out!
       const recess = makeBox(anchor, cfg.width - .02, cfg.height - .015, .014, 0, cfg.y, .003, std(0x3a342e, .95));
       recess.visible = false;
@@ -506,8 +589,8 @@ export function installWorldInteract(THREE, group, room, api = {}) {
       };
       registerInteract({
         id: cfg.id, level: 2,
-        d: cfg.d + (cfg.nx ?? 0) * .05, w: cfg.w + (cfg.nz ?? 1) * .05, y: y2 + cfg.y,
-        point: worldPt(cfg.d + (cfg.nx ?? 0) * .05, y2 + cfg.y, cfg.w + (cfg.nz ?? 1) * .05),
+        d: cfg.d + nx * .05, w: cfg.w + nz * .05, y: y2 + cfg.y,
+        point: worldPt(cfg.d + nx * .05, y2 + cfg.y, cfg.w + nz * .05),
         reach: 1.65, rayRadius: .24, minDot: .32,
         label: () => dr.open ? `🥄 Close ${cfg.name}` : `🥄 Open ${cfg.name}`,
         go: () => dr.toggle(),
@@ -678,7 +761,7 @@ export function installWorldInteract(THREE, group, room, api = {}) {
         },
         buildLeaf(hinge, { width: lw, height: lh, thick, side }) {
           makeBox(hinge, lw, lh, thick, -side * lw * .5, 0, thick * .5 + .006, whiteCabMat, true);
-          makeBox(hinge, .014, .10, .020, -side * (lw - .04), lh * .24, thick + .018, std(0x3a3d42, .45));
+          makeBox(hinge, .014, .10, .020, -side * (lw - .04), lh * .24, thick + .018, chromeMat);
         }
       });
       registerInteract({
@@ -690,11 +773,22 @@ export function installWorldInteract(THREE, group, room, api = {}) {
         go: () => underSinkCab.toggle(),
       });
     }
-    // Upper double cabinet above prep counter
+    // Peninsula working-side return cabinet (facing -w into kitchen work aisle!)
+    addKitchenCabinet({
+      id: 'kitchen-peninsula-return', name: 'peninsula return cabinet', mode: 'single', hingeSide: -1,
+      d: 13.643, w: K.bar0 + .018, y: .486, nx: 0, nz: -1,
+      width: .49, height: .75,
+      populate(intG) {
+        makeBox(intG, .42, .016, .12, 0, .02, .05, woodTrayMat);
+        makeCyl(intG, .11, .11, .14, 14, -.06, -.20, .06, stainlessMat);
+        makeBox(intG, .18, .12, .10, .08, .10, .06, std(0xd8c8a8, .8));
+      }
+    });
+    // Upper double cabinet above prep counter (full 0.976m tall upper!)
     addKitchenCabinet({
       id: 'kitchen-upper-cabinet', name: 'upper dish cabinet', mode: 'double', upper: true,
-      d: (prepStart + R0) * .5, w: upFaceW, y: 1.88,
-      width: (R0 - prepStart) - .02, height: .94,
+      d: (prepStart + R0) * .5, w: upFaceW, y: 1.891,
+      width: (R0 - prepStart) - .02, height: .976,
       populate(intG, { width, height }) {
         for (const sy of [-.14, .18]) makeBox(intG, width - .05, .016, .10, 0, sy, .05, woodTrayMat);
         for (let p = 0; p < 5; p++) makeCyl(intG, .092, .084, .014, 14, -width * .22, -height * .40 + p * .018, .055, porcelainMat);
@@ -702,49 +796,66 @@ export function installWorldInteract(THREE, group, room, api = {}) {
         for (let b = 0; b < 3; b++) makeCyl(intG, .070, .046, .030, 12, width * .20, -height * .38 + b * .028, .055, porcelainMat);
       }
     });
-    // Short upper double cabinet above microwave
+    // Short upper double cabinet above microwave (0.562m at y: 2.101)
     addKitchenCabinet({
       id: 'kitchen-upper-micro', name: 'above-microwave cabinet', mode: 'double', upper: true,
-      d: (R0 + R1) * .5, w: upFaceW, y: 2.09,
-      width: (R1 - R0) - .02, height: .52,
+      d: (R0 + R1) * .5, w: upFaceW, y: 2.101,
+      width: (R1 - R0) - .02, height: .562,
       populate(intG) {
         makeBox(intG, .18, .26, .08, -.14, -.08, .05, std(0xd86832, .7));
         makeBox(intG, .16, .24, .08, .10, -.09, .05, std(0x3a6fa8, .7));
       }
     });
-    // Upper corner cabinet right of microwave
+    // Upper corner cabinet right of microwave (full 0.976m tall!)
     addKitchenCabinet({
       id: 'kitchen-upper-corner', name: 'upper spice cabinet', mode: 'double', upper: true,
-      d: (R1 + frontFaceD + .28) * .5, w: upFaceW, y: 1.88,
-      width: (frontFaceD + .28 - R1) - .02, height: .94,
+      d: (R1 + frontFaceD + .28) * .5, w: upFaceW, y: 1.891,
+      width: (frontFaceD + .28 - R1) - .02, height: .976,
       populate(intG, { width }) {
         for (const sy of [-.14, .18]) makeBox(intG, width - .05, .016, .10, 0, sy, .05, woodTrayMat);
         for (let g = 0; g < 4; g++) makeCyl(intG, .028, .024, .10, 10, -width * .26 + g * .09, -.07, .055, std(0xdff2ff, .15));
       }
     });
-    // Upper sink-wall cabinet (facing -d from K.d1 - .335, w ∈ [.60, 1.85])
+    // Upper sink-wall cabinets — exact 3-door split: left single + right double!
     addKitchenCabinet({
-      id: 'kitchen-upper-sink', name: 'upper mug cabinet', mode: 'double', upper: true,
-      d: K.d1 - .335, w: 1.225, y: 1.88, nx: -1, nz: 0,
-      width: 1.22, height: .94,
+      id: 'kitchen-upper-sink-left', name: 'upper corner mug cabinet', mode: 'single', hingeSide: -1, upper: true,
+      d: K.d1 - .335, w: .808, y: 1.891, nx: -1, nz: 0,
+      width: .405, height: .976,
       populate(intG, { width }) {
         for (const sy of [-.14, .18]) makeBox(intG, width - .05, .016, .10, 0, sy, .05, woodTrayMat);
-        for (let m = 0; m < 5; m++) makeCyl(intG, .034, .030, .080, 10, -.36 + m * .16, -.08, .055, std([0xf4f2ec, 0x2c6ca8, 0xd85a48, 0x4c9264, 0xe8b842][m], .35));
-        for (let j = 0; j < 3; j++) makeCyl(intG, .050, .050, .14, 12, -.24 + j * .22, .26, .055, std([0xc48e54, 0x6c8864, 0xa84c42][j], .45));
+        for (let j = 0; j < 2; j++) makeCyl(intG, .046, .046, .13, 12, -.08 + j * .16, -.06, .055, std([0xc48e54, 0x6c8864][j], .45));
       }
     });
-    // Over-fridge upper cabinet (facing +d from prepStart + .004, w ∈ [.64, fridgeJamb])
     addKitchenCabinet({
-      id: 'kitchen-upper-fridge', name: 'over-fridge cabinet', mode: 'double', upper: true,
-      d: prepStart + .004, w: (.64 + fridgeJamb) * .5, y: 2.09, nx: 1, nz: 0,
-      width: (fridgeJamb - .64) - .02, height: .54,
+      id: 'kitchen-upper-sink-pair', name: 'upper mug cabinet', mode: 'double', upper: true,
+      d: K.d1 - .335, w: 1.433, y: 1.891, nx: -1, nz: 0,
+      width: .82, height: .976,
+      populate(intG, { width }) {
+        for (const sy of [-.14, .18]) makeBox(intG, width - .05, .016, .10, 0, sy, .05, woodTrayMat);
+        for (let m = 0; m < 4; m++) makeCyl(intG, .034, .030, .080, 10, -.24 + m * .16, -.08, .055, std([0xf4f2ec, 0x2c6ca8, 0xd85a48, 0x4c9264][m], .35));
+        for (let j = 0; j < 2; j++) makeCyl(intG, .050, .050, .14, 12, -.12 + j * .24, .26, .055, std([0xe8b842, 0xa84c42][j], .45));
+      }
+    });
+    // Over-fridge upper cabinets — exact 3-door split: left corner single + right double!
+    addKitchenCabinet({
+      id: 'kitchen-upper-fridge-corner', name: 'over-fridge corner cabinet', mode: 'single', hingeSide: 1, upper: true,
+      d: prepStart + .004, w: .898, y: 2.096, nx: 1, nz: 0,
+      width: .50, height: .566,
       populate(intG) {
-        makeBox(intG, .34, .03, .12, -.12, -.16, .06, porcelainMat);
-        makeBox(intG, .24, .14, .12, .16, -.10, .06, darkStainless);
+        makeBox(intG, .24, .14, .10, 0, -.12, .055, porcelainMat);
+      }
+    });
+    addKitchenCabinet({
+      id: 'kitchen-upper-fridge-pair', name: 'over-fridge cabinet', mode: 'double', upper: true,
+      d: prepStart + .004, w: 1.670, y: 2.096, nx: 1, nz: 0,
+      width: 1.01, height: .566,
+      populate(intG) {
+        makeBox(intG, .34, .03, .12, -.16, -.16, .06, porcelainMat);
+        makeBox(intG, .24, .14, .12, .18, -.10, .06, darkStainless);
       }
     });
 
-    // --- 2c. PLUGGABLE CORDS BEHIND REAL RICE COOKER, KETTLE & COFFEE MAKER ---
+    // --- 2c. PLUGGABLE CORDS BEHIND REAL RICE COOKER, TOASTER, KETTLE & COFFEE MAKER ---
     const prepAnchor = makeOrientedGroup((prepStart + R0) * .5, y2, stoveFace, 0, 1);
     const riceCord = plugCord({ parent: prepAnchor, name: 'rice cooker', x: (R0 - .70) - (prepStart + R0) * .5, y: .91, z: -.34, backZ: -.26, outletX: .08, outletY: .22 });
     registerInteract({
@@ -756,19 +867,31 @@ export function installWorldInteract(THREE, group, room, api = {}) {
       go: () => riceCord.toggle(),
     });
 
-    const kettleAnchor = makeOrientedGroup(K.d1 - .24, y2, stoveFace, 0, 1);
-    const toasterCord = plugCord({ parent: kettleAnchor, name: 'kettle', x: 0, y: .91, z: -.34, backZ: -.26, outletX: -.08, outletY: .22 });
+    // Toaster beside rice cooker on prep wall!
+    const toasterCord = plugCord({ parent: prepAnchor, name: 'toaster', x: (R0 - .524) - (prepStart + R0) * .5, y: .91, z: -.34, backZ: -.26, outletX: -.06, outletY: .22 });
     registerInteract({
       id: 'plug-toaster', level: 2,
-      d: K.d1 - .32, w: .46, y: y2 + 1.08,
-      point: worldPt(K.d1 - .32, y2 + 1.08, .46),
+      d: R0 - .524, w: .46, y: y2 + 1.08,
+      point: worldPt(R0 - .524, y2 + 1.08, .46),
       reach: 1.45, rayRadius: .24, minDot: .36,
-      label: () => toasterCord.plugged ? '🔌 Unplug kettle' : '🔌 Plug in kettle',
+      label: () => toasterCord.plugged ? '🔌 Unplug toaster' : '🔌 Plug in toaster',
       go: () => toasterCord.toggle(),
     });
 
+    // Kettle & Coffee Maker flush on the sink-wall backsplash (z: 0, backZ: -.255)!
+    const kettleAnchor = makeOrientedGroup(K.d1 - .26, y2, 1.01, -1, 0);
+    const kettleCord = plugCord({ parent: kettleAnchor, name: 'kettle', x: 0, y: .91, z: 0, backZ: -.255, outletX: -.06, outletY: .22 });
+    registerInteract({
+      id: 'plug-kettle', level: 2,
+      d: K.d1 - .36, w: 1.01, y: y2 + 1.08,
+      point: worldPt(K.d1 - .36, y2 + 1.08, 1.01),
+      reach: 1.55, rayRadius: .24, minDot: .34,
+      label: () => kettleCord.plugged ? '🔌 Unplug kettle' : '🔌 Plug in kettle',
+      go: () => kettleCord.toggle(),
+    });
+
     const coffeeAnchor = makeOrientedGroup(K.d1 - .26, y2, 1.18, -1, 0);
-    const coffeeCord = plugCord({ parent: coffeeAnchor, name: 'coffee maker', x: 0, y: .91, z: -.18, backZ: -.25, outletX: .08, outletY: .22 });
+    const coffeeCord = plugCord({ parent: coffeeAnchor, name: 'coffee maker', x: 0, y: .91, z: 0, backZ: -.255, outletX: .08, outletY: .22 });
     registerInteract({
       id: 'plug-coffee-maker', level: 2,
       d: K.d1 - .36, w: 1.18, y: y2 + 1.08,
@@ -816,13 +939,23 @@ export function installWorldInteract(THREE, group, room, api = {}) {
       go: () => ovenDoor.toggle(),
     });
 
-    // 2f. White Microwave (R0..R1, y = y2 + 1.42..1.82, facing +w from w = .648!) — hidden when closed!
-    const microAnchor = makeOrientedGroup(rMid - .06, y2 + 1.62, .650, 0, 1);
+    // 2f. White Microwave (R0..R1, y = y2 + 1.42..1.82, facing +w from w = .648!) — hides static curved handle!
+    const microStaticFront = collectStaticIn(
+      R1 - .20, R1 - .12,
+      y2 + 1.43, y2 + 1.78,
+      .64, .72,
+      (o, b) => (b.max.z - b.min.z) < .10
+    );
+    const microAnchor = makeOrientedGroup(rMid - .069, y2 + 1.62, .650, 0, 1);
     let turntable = null;
     const microDoor = hingedDoor({
-      parent: microAnchor, mode: 'single', width: .58, height: .36, thick: .026, z: .004, hingeSide: -1, openAngle: 1.60,
+      parent: microAnchor, mode: 'single', width: .620, height: .36, thick: .026, z: .004, hingeSide: -1, openAngle: 1.60,
       onOpenSfx() { tone(2120, .09, 'sine', .042); tone(2120, .09, 'sine', .036, .12); },
       onCloseSfx() { tone(240, .07, 'triangle', .042); },
+      onProgress(p) {
+        const showStatic = p <= .015;
+        for (const m of microStaticFront) m.visible = showStatic;
+      },
       buildInterior(intG, { width, height }) {
         makeBox(intG, width - .05, height - .05, .014, 0, 0, -.004, new THREE.MeshBasicMaterial({ color: 0xfff0c2 }));
         turntable = new THREE.Group(); turntable.position.set(0, -height * .34, .05); intG.add(turntable);
@@ -831,7 +964,9 @@ export function installWorldInteract(THREE, group, room, api = {}) {
       },
       buildLeaf(hinge, { width, height, thick, side }) {
         makeBox(hinge, width, height, thick, -side * width * .5, 0, thick * .5, whiteGlossMat, true);
-        makeBox(hinge, width - .12, height - .10, .008, -side * width * .5, 0, thick + .004, darkGlassMat);
+        makeBox(hinge, width - .14, height - .10, .008, -side * width * .5, 0, thick + .004, darkGlassMat);
+        // Vertical white pull bar matching real over-range microwave!
+        makeBox(hinge, .022, .24, .024, -side * (width - .042), 0, thick + .018, whiteGlossMat);
       }
     });
     updaters.push(dt => { if (turntable && microDoor.open) turntable.rotation.y += dt * 1.4; });
@@ -847,11 +982,21 @@ export function installWorldInteract(THREE, group, room, api = {}) {
     // 2g. Stainless Dishwasher (exact mv.js line 3080: face = K.front + .021, w ∈ [1.25, 1.85], facing -d!)
     const dwFace = (K.front ?? (K.d1 - .61)) + .018;
     const dwMidW = 1.55;
+    const dwStaticFront = collectStaticIn(
+      dwFace - .03, dwFace + .05,
+      y2 + .08, y2 + .87,
+      1.24, 1.86,
+      (o, b) => (b.max.x - b.min.x) < .10
+    );
     const dwAnchor = makeOrientedGroup(dwFace, y2 + .47, dwMidW, -1, 0);
     const dwDoor = hingedDoor({
       parent: dwAnchor, mode: 'dropdown', width: .58, height: .74, thick: .034, z: .004, openAngle: 1.44,
       onOpenSfx() { tone(260, .10, 'triangle', .04, 0, -50); },
       onCloseSfx() { tone(190, .09, 'triangle', .044); },
+      onProgress(p) {
+        const showStatic = p <= .015;
+        for (const m of dwStaticFront) m.visible = showStatic;
+      },
       buildInterior(intG, { width, height }) {
         makeBox(intG, width - .05, height - .06, .016, 0, 0, -.004, std(0x9ca4ac, .35, .65));
         for (const ry of [-.20, .14]) makeBox(intG, width - .09, .014, .18, 0, ry, .08, std(0xdde2e6, .5));
@@ -862,16 +1007,24 @@ export function installWorldInteract(THREE, group, room, api = {}) {
       },
       buildLeaf(hinge, { width, height, thick }) {
         makeBox(hinge, width, height, thick, 0, height * .5, thick * .5, stainlessMat, true);
-        makeBox(hinge, width - .12, .022, .024, 0, height - .075, thick + .016, chromeMat);
+        // Dark upper control strip + recessed pocket grip (matches real stainless Bosch/Whirlpool front!)
+        makeBox(hinge, width - .02, .095, .008, 0, height - .052, thick + .004, darkStainless);
+        makeBox(hinge, .16, .036, .010, 0, height - .052, thick + .007, rubberMat);
       }
     });
     let dwWashT = 0, dwWashSfxT = 0;
-    function startDishWash() {
+    const dwOnDoneCbs = [];
+    function startDishWash(bannerMsg) {
       dwDoor.setOpen(false);
       dwWashT = 6.0; dwWashSfxT = 0;
       tone(640, .08, 'sine', .038); tone(840, .10, 'sine', .034, .09);
-      api.banner?.('🍽 Washing spoons & dishes…', '6-second rinse & sanitize cycle started.');
+      api.banner?.(bannerMsg || '🍽 Washing spoons & dishes…', '6-second rinse & sanitize cycle started.');
     }
+    loadSpoonsAndWashFn = (onDone) => {
+      if (typeof onDone === 'function') dwOnDoneCbs.push(onDone);
+      if (dwWashT <= 0) startDishWash('🍽 Spoons loaded — washing dishes…');
+      return true;
+    };
     updaters.push((dt, d, w, level) => {
       if (dwWashT <= 0) return;
       dwWashT -= dt; dwWashSfxT -= dt;
@@ -884,6 +1037,7 @@ export function installWorldInteract(THREE, group, room, api = {}) {
         dwWashT = 0;
         tone(784, .12, 'triangle', .045, 0); tone(1046, .16, 'triangle', .045, .12);
         api.banner?.('✨ Dishes & spoons sparkling clean!', '');
+        while (dwOnDoneCbs.length) { try { dwOnDoneCbs.shift()(); } catch {} }
       }
     });
     registerInteract({
@@ -933,15 +1087,17 @@ export function installWorldInteract(THREE, group, room, api = {}) {
     // Recessed laundry alcove + Washer & Dryer (visible ONLY when shutters open!)
     const laundryRoot = addRoot(new THREE.Group());
     laundryRoot.visible = false;
-    // Recessed alcove interior walls behind washer/dryer (x = 11.42..12.10)
+    // Recessed alcove interior walls + ceiling + upper header wall (ZERO attic void when open!)
     makeBox(laundryRoot, .04, 2.28, 1.38, 11.44, y2 + 1.14, wMid, std(0xede8dc, .9));
     makeBox(laundryRoot, .68, 2.28, .04, 11.76, y2 + 1.14, wMin + .01, std(0xe5dfd3, .9));
     makeBox(laundryRoot, .68, 2.28, .04, 11.76, y2 + 1.14, wMax - .01, std(0xe5dfd3, .9));
+    makeBox(laundryRoot, .72, .04, 1.40, 11.78, y2 + 2.28, wMid, std(0xf2eee6, .9));
+    makeBox(laundryRoot, .06, .22, 1.40, 12.09, y2 + 2.385, wMid, std(0xe8e1d4, .9));
 
-    const drums = [], cycleLeds = [];
+    const drums = [], cycleLeds = [], laundryDoors = [];
     for (const u of [
-      { w: 4.10, soap: true, ledHex: 0x36c8ff, clothes: [0x2f6fb3, 0xe8e4dc, 0xd84c4c] },
-      { w: 4.74, soap: false, ledHex: 0xffa638, clothes: [0xf2c94c, 0x4ca868, 0xe8e4dc] },
+      { id: 'laundry-washer-door', name: 'washer door', w: 4.10, soap: true, ledHex: 0x36c8ff, clothes: [0x2f6fb3, 0xe8e4dc, 0xd84c4c] },
+      { id: 'laundry-dryer-door', name: 'dryer door', w: 4.74, soap: false, ledHex: 0xffa638, clothes: [0xf2c94c, 0x4ca868, 0xe8e4dc] },
     ]) {
       const ug = new THREE.Group(); ug.position.set(11.78, y2, u.w); laundryRoot.add(ug);
       makeBox(ug, .54, .88, .58, 0, .44, 0, whiteGlossMat, true);
@@ -951,10 +1107,16 @@ export function installWorldInteract(THREE, group, room, api = {}) {
       makeBox(ug, .012, .024, .060, .288, .805, .14, ledMat);
       cycleLeds.push({ mat: ledMat, activeHex: u.ledHex });
       if (u.soap) makeBox(ug, .016, .082, .14, .282, .805, -.17, whiteCabMat);
+      // Hinged front-load porthole door (swings outward +X!)
+      const doorHinge = new THREE.Group();
+      doorHinge.position.set(.274, .43, -.19);
+      ug.add(doorHinge);
       const bezel = new THREE.Mesh(new THREE.TorusGeometry(.185, .022, 10, 24), chromeMat);
-      bezel.rotation.y = Math.PI * .5; bezel.position.set(.276, .43, 0); bezel.userData.noBatch = true; ug.add(bezel);
-      makeCyl(ug, .175, .175, .016, 20, .272, .43, 0,
+      bezel.rotation.y = Math.PI * .5; bezel.position.set(0, 0, .19); bezel.userData.noBatch = true; doorHinge.add(bezel);
+      makeCyl(doorHinge, .175, .175, .016, 20, -.002, 0, .19,
         new THREE.MeshStandardMaterial({ color: 0x16202a, roughness: .14, metalness: .32, transparent: true, opacity: .72, depthWrite: false })).rotation.z = Math.PI * .5;
+      const lDoor = { id: u.id, name: u.name, hinge: doorHinge, open: false, prog: 0 };
+      laundryDoors.push(lDoor);
       const drum = new THREE.Group(); drum.position.set(.240, .43, 0); ug.add(drum);
       makeCyl(ug, .165, .165, .012, 18, .225, .43, 0, std(0x3a424c, .4, .6)).rotation.z = Math.PI * .5;
       u.clothes.forEach((cHex, ci) => {
@@ -963,6 +1125,18 @@ export function installWorldInteract(THREE, group, room, api = {}) {
         cl.scale.set(.5, 1.1, .9); cl.position.set(0, Math.sin(a) * .08, Math.cos(a) * .08); cl.userData.noBatch = true; drum.add(cl);
       });
       drums.push({ group: drum, phase: u.soap ? 0 : 1.7 });
+      registerInteract({
+        id: u.id, level: 2,
+        d: 12.06, w: u.w, y: y2 + .43,
+        point: worldPt(12.06, y2 + .43, u.w),
+        reach: 1.75, rayRadius: .30, minDot: .28,
+        enabled: () => laundryOpen && laundryProg > .45 && !laundryRunning,
+        label: () => lDoor.open ? `🧺 Close ${u.name}` : `🧺 Open ${u.name}`,
+        go() {
+          lDoor.open = !lDoor.open;
+          tone(lDoor.open ? 340 : 210, .09, 'triangle', .036);
+        }
+      });
     }
     makeBox(laundryRoot, .36, .028, 1.24, 11.74, y2 + 1.38, wMid, whiteCabMat);
     makeCyl(laundryRoot, .062, .070, .22, 10, 11.78, y2 + 1.50, 4.08, std(0xf26422, .45));
@@ -972,11 +1146,13 @@ export function installWorldInteract(THREE, group, room, api = {}) {
     let laundryOpen = false, laundryProg = 0, laundryRunning = false, laundryRunT = 0, laundrySfxT = 0;
     function toggleLaundryShutters() {
       laundryOpen = !laundryOpen;
+      if (!laundryOpen) for (const ld of laundryDoors) ld.open = false;
       tone(laundryOpen ? 300 : 210, .14, 'triangle', .04, 0, laundryOpen ? 60 : -50);
     }
     function toggleWasherDryer() {
       laundryRunning = !laundryRunning;
       if (laundryRunning) {
+        for (const ld of laundryDoors) ld.open = false; // auto-close doors before spinning!
         laundryRunT = 18.0;
         tone(523, .08, 'triangle', .04, 0); tone(659, .08, 'triangle', .04, .08); tone(784, .10, 'triangle', .04, .16);
         api.banner?.('🌀 Washer & dryer running!', '');
@@ -996,8 +1172,18 @@ export function installWorldInteract(THREE, group, room, api = {}) {
       for (const s of foundShutters) {
         const targetZ = s.side < 0 ? wMin + .03 : wMax - .03;
         s.mesh.position.z = s.origPos.z + (targetZ - s.origPos.z) * e;
-        s.mesh.scale.z = s.origScale.z * (1 - .86 * e);
+        // Rotated PlaneGeometry louvers have their width along local X instead of local Z!
+        if (Math.abs(s.mesh.rotation.y) > 1) s.mesh.scale.x = s.origScale.x * (1 - .86 * e);
+        else s.mesh.scale.z = s.origScale.z * (1 - .86 * e);
         s.mesh.visible = laundryProg < .95;
+      }
+      for (const ld of laundryDoors) {
+        const dtgt = ld.open ? 1 : 0;
+        if (ld.prog !== dtgt) {
+          ld.prog += (dtgt - ld.prog) * Math.min(1, dt * 7.5);
+          if (Math.abs(dtgt - ld.prog) < .003) ld.prog = dtgt;
+        }
+        ld.hinge.rotation.y = smoothstep(ld.prog) * 1.42;
       }
       // Hide solid backing wall while shutters are open so Washer & Dryer are 100% visible!
       for (const bw of backingWalls) bw.visible = laundryProg <= .03;
@@ -1044,16 +1230,26 @@ export function installWorldInteract(THREE, group, room, api = {}) {
 
   // =========================================================================
   // 4. HALLWAY BOARD-GAME LINEN CABINET (Exact mv.js line 3835: d = 11.94, w ∈ [5.14, 6.08])
-  //    Hidden when closed so ZERO floating doors in the hallway!
+  //    Hides all 4 static doors + steel handles when open so ZERO floating handles remain!
   // =========================================================================
   {
     const cabD = 11.93, cabW0 = 5.18, cabW1 = 6.04, cabWMid = (cabW0 + cabW1) * .5;
-    const cabAnchor = makeOrientedGroup(cabD, y2 + 1.18, cabWMid, -1, 0);
+    const gameStaticDoors = collectStaticIn(
+      11.88, 11.965,
+      y2 + .08, y2 + 2.40,
+      5.16, 6.07,
+      (o, b) => (b.max.x - b.min.x) < .10
+    );
+    const cabAnchor = makeOrientedGroup(cabD, y2 + 1.23, cabWMid, -1, 0);
     const gameCab = hingedDoor({
-      parent: cabAnchor, mode: 'double', width: cabW1 - cabW0, height: 2.04, thick: .026, z: .004, openAngle: 1.60,
+      parent: cabAnchor, mode: 'double', width: cabW1 - cabW0, height: 2.22, thick: .026, z: .004, openAngle: 1.60,
+      onProgress(p) {
+        const showStatic = p <= .015;
+        for (const m of gameStaticDoors) m.visible = showStatic;
+      },
       buildInterior(intG, { width, height }) {
         makeBox(intG, width - .04, height - .04, .016, 0, 0, -.004, std(0xeee9df, .86));
-        const shelfYs = [-.68, -.26, .16, .56];
+        const shelfYs = [-.74, -.28, .18, .62];
         for (const sy of shelfYs) makeBox(intG, width - .05, .020, .14, 0, sy, .05, whiteCabMat);
         for (const [gx, gy, sx, sy, sz, cHex] of [
           [-.04, shelfYs[1] + .045, .40, .062, .14, 0xd6322c], [.02, shelfYs[1] + .108, .36, .058, .14, 0x2665ad],
@@ -1080,12 +1276,22 @@ export function installWorldInteract(THREE, group, room, api = {}) {
   }
 
   // =========================================================================
-  // 5. SECOND BEDROOM (BUNK ROOM) DOOR
+  // 5. SECOND BEDROOM (BUNK ROOM) DOOR + UNDER-BUNK STORAGE BINS
   //    Exact mv.js line 3849: opening d = 9.82..10.74 + suiteShift, w = 6.08..6.20
+  //    Hides static open door slab & clears its grid2 footprint so ZERO double doors exist!
   // =========================================================================
   {
-    const d0 = 9.82 + suiteShift, d1 = 10.74 + suiteShift, doorCenterD = (d0 + d1) * .5;
+    const d0 = 9.82 + suiteShift, d1 = Math.min(10.74 + suiteShift, 11.95), doorCenterD = (d0 + d1) * .5;
     const doorWPos = 6.14, leafW = d1 - d0, leafH = 2.04;
+    const staticBunkDoor = collectStaticIn(
+      9.72 + suiteShift, 9.95 + suiteShift,
+      y2 - .02, y2 + 2.12,
+      6.18, 7.12,
+      (o, b) => (b.max.x - b.min.x) < .18
+    );
+    for (const m of staticBunkDoor) m.visible = false;
+    clearGridBox(room.grid2, 9.72 + suiteShift, 9.95 + suiteShift, 6.18, 7.10);
+
     const bDoorBase = makeOrientedGroup(doorCenterD, y2 + leafH * .5, doorWPos, 0, 1);
     const bunkDoor = hingedDoor({
       parent: bDoorBase, mode: 'single', width: leafW, height: leafH, thick: .040,
@@ -1113,17 +1319,54 @@ export function installWorldInteract(THREE, group, room, api = {}) {
       label: () => bunkDoor.open ? '🚪 Close bedroom door' : '🚪 Open bedroom door',
       go: () => bunkDoor.toggle(),
     });
+
+    // Two slide-out under-bunk toy/storage bins (facing +d from beneath the lower bunk!)
+    for (const [bi, bw, bName] of [[1, 7.38, 'under-bunk toy bin'], [2, 7.95, 'under-bunk game bin']]) {
+      const binD = 9.61 + suiteShift;
+      const binStatic = collectStaticIn(binD - .12, binD + .12, y2, y2 + .24, bw - .26, bw + .26, (o, b) => (b.max.y - b.min.y) < .26);
+      const binAnchor = makeOrientedGroup(binD, y2, bw, 1, 0);
+      const binDr = slidingDrawer({
+        parent: binAnchor, x: 0, y: .10, z: .004,
+        width: .48, height: .16, depth: .40, travel: .34,
+        frontMat: std(0x6b8298, .72), boxMat: std(0x52677b, .80),
+        populate(tray) {
+          makeBox(tray, .12, .08, .12, -.12, -.02, -.16, std(0xd84c3c, .6));
+          makeBox(tray, .14, .06, .16, .08, -.03, -.18, std(0xf2c842, .6));
+          makeBox(tray, .10, .07, .12, 0, -.025, -.28, std(0x4ca868, .6));
+        }
+      });
+      const bTick = binDr.tick;
+      binDr.tick = dt => {
+        bTick(dt);
+        const openNow = binDr.progress > .015;
+        for (const m of binStatic) m.visible = !openNow;
+      };
+      registerInteract({
+        id: 'bunk-bin-' + bi, level: 2,
+        d: binD + .10, w: bw, y: y2 + .18,
+        point: worldPt(binD + .10, y2 + .18, bw),
+        reach: 1.85, rayRadius: .36, minDot: .24,
+        label: () => binDr.open ? `🧸 Slide in ${bName}` : `🧸 Pull out ${bName}`,
+        go: () => binDr.toggle(),
+      });
+    }
   }
 
   // =========================================================================
-  // 6. BACK PATIO CURTAINS (nook slider) & LIVING ROOM DECK BLINDS
+  // 6. BACK PATIO CURTAINS (nook slider) & LIVING ROOM BLUE-GREY CURTAIN
   // =========================================================================
   {
     const nook = group.userData.nookSlider;
     const nD0 = nook ? nook.start : 12.6, nD1 = nook ? (nook.end + .95) : 14.5;
     const nW = nook ? (nook.w - .12) : 5.33;
     const nMid = (nD0 + nD1) * .5, nSpan = Math.max(1.6, nD1 - nD0);
-    // Sliding linen curtain pair across nook slider — hidden when open so real gathered drops shine!
+    // Collect the 3 static gathered linen drops near w = nW so they hide when drawn (ZERO center Z-fight!)
+    const staticPatioDrops = collectStaticIn(
+      nD0 - .25, nD1 + .25,
+      y2 + .02, y2 + 2.42,
+      nW - .22, nW + .20,
+      (o, b) => (b.max.z - b.min.z) < .28 && (b.max.y - b.min.y) > 1.4
+    );
     const curAnchor = makeOrientedGroup(nMid, y2 + 1.15, nW, 0, -1);
     const fabricMat = std(0xeee8db, .93);
     const leftC = new THREE.Group(); leftC.position.set(-nSpan * .5, 0, 0); curAnchor.add(leftC);
@@ -1137,6 +1380,7 @@ export function installWorldInteract(THREE, group, room, api = {}) {
       if (curProg !== target) { curProg += (target - curProg) * Math.min(1, dt * 5); if (Math.abs(target - curProg) < .002) curProg = target; }
       const e = smoothstep(curProg);
       curAnchor.visible = curProg > .015;
+      for (const dDrop of staticPatioDrops) dDrop.visible = curProg <= .03;
       leftC.scale.x = rightC.scale.x = .10 + .90 * e;
     });
     registerInteract({
@@ -1148,10 +1392,22 @@ export function installWorldInteract(THREE, group, room, api = {}) {
       go() { curClosed = !curClosed; tone(curClosed ? 220 : 280, .18, 'sine', .022); },
     });
 
-    // Living Room Deck Slider Blinds (d = 2.42, w ∈ [4.4, 6.2], facing +d!) — hidden when fully open!
-    const bSpan = 1.78, bH = 2.06, bAnchor = makeOrientedGroup(2.40, y2 + 1.05, 5.30, 1, 0);
-    const slatMat = std(0xf5f3ec, .52), slats = [];
-    for (let i = 0; i < 22; i++) slats.push(makeBox(bAnchor, bSpan, .010, .030, 0, bH * .5 - .04, 0, slatMat));
+    // Living Room Deck Slider Curtain — dusty blue-grey fabric matching real t160–t176!
+    // Strictly inside w ∈ [4.38, 6.06] so ZERO piercing into primary bedroom (poncho-wall = 6.08)!
+    const staticLivingCurtain = collectStaticIn(
+      2.42, 2.68,
+      y2 + .02, y2 + 2.42,
+      5.70, 6.08,
+      (o, b) => (b.max.y - b.min.y) > 1.3 && (b.max.x - b.min.x) < .30
+    );
+    const bSpan = 1.68, bH = 2.18, bAnchor = makeOrientedGroup(2.47, y2 + 1.14, 5.22, 1, 0);
+    const blueGreyCurtainMat = std(0x7d96a4, .88);
+    const lrCurtain = new THREE.Group();
+    lrCurtain.position.set(-bSpan * .5, 0, 0); // local -X = +Z = w 6.06 (tied-back stack edge!)
+    bAnchor.add(lrCurtain);
+    makeBox(lrCurtain, bSpan, bH, .028, bSpan * .5, 0, 0, blueGreyCurtainMat, true);
+    // Subtle vertical pleat ribs
+    for (let i = 1; i < 8; i++) makeBox(lrCurtain, .016, bH - .02, .036, (i / 8) * bSpan, 0, .004, std(0x6e8795, .90));
     bAnchor.visible = false;
     let blindClosed = false, blindProg = 0;
     updaters.push(dt => {
@@ -1159,34 +1415,30 @@ export function installWorldInteract(THREE, group, room, api = {}) {
       if (blindProg !== target) { blindProg += (target - blindProg) * Math.min(1, dt * 4.8); if (Math.abs(target - blindProg) < .002) blindProg = target; }
       const e = smoothstep(blindProg);
       bAnchor.visible = blindProg > .015;
-      const drop = (bH - .06) * e, tilt = .2 + .95 * e;
-      for (let i = 0; i < slats.length; i++) {
-        slats[i].position.y = bH * .5 - .04 - ((i + .5) / slats.length) * drop;
-        slats[i].rotation.x = tilt;
-      }
+      for (const sc of staticLivingCurtain) sc.visible = blindProg <= .03;
+      lrCurtain.scale.x = .12 + .88 * e;
     });
     registerInteract({
       id: 'living-room-blinds', level: 2,
-      d: 2.52, w: 5.30, y: y2 + 1.45,
-      point: worldPt(2.52, y2 + 1.45, 5.30),
+      d: 2.54, w: 5.22, y: y2 + 1.45,
+      point: worldPt(2.54, y2 + 1.45, 5.22),
       reach: 2.0, rayRadius: .55, minDot: .24,
-      label: () => blindClosed ? '🪟 Open living room blinds' : '🪟 Close living room blinds',
-      go() { blindClosed = !blindClosed; for (let i = 0; i < 4; i++) tone(480 + i * 70, .032, 'triangle', .018, i * .045); },
+      label: () => blindClosed ? '🪟 Open living room curtains' : '🪟 Close living room curtains',
+      go() { blindClosed = !blindClosed; tone(blindClosed ? 210 : 270, .18, 'sine', .024); },
     });
   }
 
   // =========================================================================
-  // 7. LIVING ROOM FIREPLACE (Exact mv.js line 1921: d = 2.71, w = 3.70, y = y2 + .12)
-  //    Makes the dark folding hearth screen semi-translucent mesh when lit
-  //    so bright dancing flames & glowing logs shine vividly through it!
+  // 7. LIVING ROOM FIREPLACE (Exact mv.js: firebox face 2.714, arched screen 2.816)
+  //    Logs, embers & dancing flames sit cleanly INSIDE the firebox behind the screen!
   // =========================================================================
   let fireIntensity = 0;
   {
-    const fpD = 2.58, fpW = 3.70, fpY = y2 + .14;
+    const fpD = 2.716, fpW = 3.70, fpY = y2 + .14;
     let fpScreen = null;
     for (const o of group.children) {
       if (!o.isMesh || !o.visible || o.isInstancedMesh) continue;
-      if (Math.abs(o.position.x - 2.717) < .06 && Math.abs(o.position.z - 3.70) < .08 && Math.abs(o.position.y - (y2 + .12)) < .08) {
+      if (Math.abs(o.position.x - 2.717) < .12 && Math.abs(o.position.z - 3.70) < .10 && Math.abs(o.position.y - (y2 + .12)) < .16) {
         fpScreen = o; o.userData.noBatch = true; break;
       }
     }
@@ -1194,23 +1446,23 @@ export function installWorldInteract(THREE, group, room, api = {}) {
     fpRoot.position.set(fpD, fpY, fpW);
     fpRoot.visible = false;
     const logMat = std(0x3a261a, .94);
-    for (const [x, y, z, rz, ry] of [[.06, .06, -.10, Math.PI / 2, .28], [.07, .06, .10, Math.PI / 2, -.30], [.06, .13, 0, Math.PI / 2, .06]]) {
-      const lg = makeCyl(fpRoot, .042, .046, .42, 8, x, y, z, logMat);
+    for (const [x, y, z, rz, ry] of [[.018, .052, -.08, Math.PI / 2, .10], [.020, .052, .08, Math.PI / 2, -.10], [.018, .112, 0, Math.PI / 2, .03]]) {
+      const lg = makeCyl(fpRoot, .032, .036, .28, 8, x, y, z, logMat);
       lg.rotation.set(0, ry, rz);
     }
     const emberMat = new THREE.MeshBasicMaterial({ color: 0xff5a18, transparent: true, opacity: .90, depthWrite: false, blending: THREE.AdditiveBlending });
-    makeBox(fpRoot, .16, .045, .48, .08, .025, 0, emberMat);
+    makeBox(fpRoot, .075, .042, .44, .042, .022, 0, emberMat);
     const flames = Array.from({ length: 8 }, (_, i) => {
       const m = new THREE.Mesh(
-        new THREE.ConeGeometry(.064 + (i % 3) * .022, .34 + (i % 3) * .12, 6),
+        new THREE.ConeGeometry(.052 + (i % 3) * .018, .32 + (i % 3) * .11, 6),
         new THREE.MeshBasicMaterial({ color: i % 3 === 0 ? 0xffd054 : i % 2 ? 0xff8c24 : 0xff4e12, transparent: true, opacity: .88, depthWrite: false, blending: THREE.AdditiveBlending })
       );
-      m.position.set(.10 + (i % 2) * .03, .24, (i - 3.5) * .068);
+      m.position.set(.052 + (i % 2) * .015, .22, (i - 3.5) * .064);
       m.userData.noBatch = true; m.layers.set(2); fpRoot.add(m);
-      return { mesh: m, baseZ: (i - 3.5) * .068, ph: i * 1.17 };
+      return { mesh: m, baseZ: (i - 3.5) * .064, ph: i * 1.17 };
     });
     const fireLight = new THREE.PointLight(0xff7e2b, 0, 8.5, 1.8);
-    fireLight.position.set(.42, .52, 0);
+    fireLight.position.set(.38, .52, 0);
     fpRoot.add(fireLight);
 
     let fireLit = false, fireT = 0, crackleT = 0;
@@ -1231,8 +1483,8 @@ export function installWorldInteract(THREE, group, room, api = {}) {
         for (const f of flames) {
           const s = fireIntensity * (.82 + .35 * Math.sin(fireT * 11 + f.ph));
           f.mesh.scale.set(s * .95, s * (1.15 + .25 * Math.cos(fireT * 15 + f.ph)), s * .95);
-          f.mesh.position.y = .18 + s * .14;
-          f.mesh.position.z = f.baseZ + Math.sin(fireT * 9 + f.ph) * .02;
+          f.mesh.position.y = .16 + s * .14;
+          f.mesh.position.z = f.baseZ + Math.sin(fireT * 9 + f.ph) * .018;
         }
         crackleT -= dt;
         if (fireLit && crackleT <= 0 && level === 2 && Math.hypot(d - fpD, w - fpW) < 6.5) {
@@ -1243,8 +1495,8 @@ export function installWorldInteract(THREE, group, room, api = {}) {
     });
     registerInteract({
       id: 'living-room-fireplace', level: 2,
-      d: fpD + .18, w: fpW, y: y2 + .48,
-      point: worldPt(fpD + .18, y2 + .48, fpW),
+      d: fpD + .16, w: fpW, y: y2 + .48,
+      point: worldPt(fpD + .16, y2 + .48, fpW),
       reach: 1.95, rayRadius: .52, minDot: .25,
       label: () => fireLit ? '🧯 Put out fireplace' : '🔥 Light fireplace',
       go() {
@@ -1253,23 +1505,91 @@ export function installWorldInteract(THREE, group, room, api = {}) {
         api.banner?.(fireLit ? '🔥 Fireplace lit' : '🧯 Fireplace extinguished', fireLit ? 'Warm firelight glows across the living room.' : '');
       }
     });
+
+    // Living Room Credenza (under TV on poncho-wall: 2 glazed doors + 3 sliding drawers!)
+    const walnutMat = std(0x5a4230, .72);
+    const credDoorStatic = collectStaticIn(3.12, 4.02, y2 + .08, y2 + .80, 5.54, 5.66, (o, b) => (b.max.z - b.min.z) < .12);
+    const credAnchor = makeOrientedGroup(3.575, y2 + .44, 5.606, 0, -1);
+    const credCab = hingedDoor({
+      parent: credAnchor, mode: 'double', width: .85, height: .68, thick: .022, z: .004, openAngle: 1.48,
+      onProgress(p) {
+        const showStatic = p <= .015;
+        for (const m of credDoorStatic) m.visible = showStatic;
+      },
+      buildInterior(intG, { width, height }) {
+        makeBox(intG, width - .04, height - .04, .016, 0, 0, -.004, std(0x3a2a1e, .88));
+        makeBox(intG, width - .06, .016, .14, 0, 0, .05, walnutMat);
+        makeBox(intG, .28, .055, .14, -.10, .04, .06, std(0x1f2226, .4)); // game console / cable box
+        makeBox(intG, .22, .18, .12, .14, -.16, .06, std(0x3a6fa8, .55));
+      },
+      buildLeaf(hinge, { width: lw, height: lh, thick, side }) {
+        makeBox(hinge, lw, lh, thick, -side * lw * .5, 0, thick * .5, walnutMat, true);
+        makeBox(hinge, lw - .08, lh - .10, .008, -side * lw * .5, 0, thick + .004, darkGlassMat);
+        makeCyl(hinge, .010, .010, .018, 8, -side * (lw - .038), 0, thick + .012, brassMat).rotation.x = Math.PI * .5;
+      }
+    });
+    registerInteract({
+      id: 'living-credenza-doors', level: 2,
+      d: 3.575, w: 5.54, y: y2 + .44,
+      point: worldPt(3.575, y2 + .44, 5.54),
+      reach: 1.85, rayRadius: .38, minDot: .26,
+      label: () => credCab.open ? '📺 Close credenza cabinet' : '📺 Open credenza cabinet',
+      go: () => credCab.toggle(),
+    });
+    for (const [ci, cy, cname] of [[0, .67, 'top credenza drawer'], [1, .44, 'middle credenza drawer'], [2, .21, 'bottom credenza drawer']]) {
+      const drStatic = collectStaticIn(2.68, 3.15, y2 + cy - .10, y2 + cy + .10, 5.54, 5.66, (o, b) => (b.max.z - b.min.z) < .12 && (b.max.y - b.min.y) < .24);
+      const drAnchor = makeOrientedGroup(2.915, y2, 5.606, 0, -1);
+      const cdr = slidingDrawer({
+        parent: drAnchor, x: 0, y: cy, z: .004,
+        width: .42, height: .19, depth: .32, travel: .26,
+        frontMat: walnutMat, handleMat: brassMat,
+        populate(tray) {
+          makeBox(tray, .16, .022, .05, -.05, -.05, -.14, std(0x22262c, .5)); // TV remote
+          makeBox(tray, .12, .030, .14, .09, -.045, -.16, std(0xd8c8a8, .75));
+        }
+      });
+      const cTick = cdr.tick;
+      cdr.tick = dt => {
+        cTick(dt);
+        const openNow = cdr.progress > .015;
+        for (const m of drStatic) m.visible = !openNow;
+      };
+      registerInteract({
+        id: 'living-credenza-drawer-' + ci, level: 2,
+        d: 2.915, w: 5.54, y: y2 + cy,
+        point: worldPt(2.915, y2 + cy, 5.54),
+        reach: 1.75, rayRadius: .24, minDot: .30,
+        label: () => cdr.open ? `📺 Close ${cname}` : `📺 Open ${cname}`,
+        go: () => cdr.toggle(),
+      });
+    }
   }
 
   // =========================================================================
-  // 8. BATHROOMS (Exact mv.js coordinates for Hall Bath & Primary Ensuite!)
+  // 8. BATHROOMS + VANITY CABINETS + PRIMARY BEDROOM DRESSER DRAWERS
   // =========================================================================
   {
     const baths = [
-      { id: 'hall-bath', name: 'Hall bath', brush: [10.45, 4.18], toilet: [9.47, 4.16], shower: [8.81, 4.02], headY: y2 + 1.92 },
-      { id: 'master-bath', name: 'Primary bath', brush: [7.85 + suiteShift, 6.45], toilet: [7.48 + suiteShift, 8.16], shower: [7.46 + suiteShift, 8.76], headY: y2 + 2.04 },
+      { id: 'hall-bath', name: 'Hall bath', brush: [11.166, 4.108], brushY: y2 + 1.00, toilet: [9.47, 4.16], swirlY: y2 + .452, toiletY: y2 + .52, shower: [8.81, 4.02], headY: y2 + 1.92, fall: 1.55, spawnBrush: false },
+      { id: 'master-bath', name: 'Primary bath', brush: [8.80, 6.38], brushY: y2 + 1.16, toilet: [7.48 + suiteShift, 8.16], swirlY: y2 + .568, toiletY: y2 + .60, shower: [8.591, 8.739], headY: y2 + 2.04, fall: 1.80, spawnBrush: true },
     ];
     for (const b of baths) {
+      // Visible ceramic tumbler + toothbrushes sitting cleanly on Master Bath marble vanity top (y2 + 1.04)!
+      if (b.spawnBrush) {
+        const cupG = addRoot(new THREE.Group());
+        cupG.position.set(b.brush[0], y2 + 1.04, b.brush[1]);
+        makeCyl(cupG, .036, .030, .095, 12, 0, .048, 0, porcelainMat);
+        const tb1 = makeCyl(cupG, .005, .004, .165, 6, -.008, .095, .004, std(0x2a94d8, .35));
+        tb1.rotation.z = .16;
+        const tb2 = makeCyl(cupG, .005, .004, .160, 6, .010, .092, -.004, std(0xe0587a, .35));
+        tb2.rotation.z = -.18;
+      }
       // Toothbrush
       registerInteract({
         id: b.id + '-toothbrush', level: 2,
-        d: b.brush[0], w: b.brush[1], y: y2 + .95,
-        point: worldPt(b.brush[0], y2 + .95, b.brush[1]),
-        reach: 1.55, rayRadius: .35, minDot: .28,
+        d: b.brush[0], w: b.brush[1], y: b.brushY,
+        point: worldPt(b.brush[0], b.brushY, b.brush[1]),
+        reach: 1.55, rayRadius: .32, minDot: .28,
         label: () => '🪥 Brush teeth',
         go() {
           for (let i = 0; i < 6; i++) tone(620 + (i % 2) * 180, .06, 'triangle', .024, i * .12);
@@ -1277,9 +1597,9 @@ export function installWorldInteract(THREE, group, room, api = {}) {
         }
       });
 
-      // Toilet flush with animated water swirl!
-      const swirl = makeCyl(addRoot(new THREE.Group()), .10, .06, .012, 16, b.toilet[0], y2 + .36, b.toilet[1],
-        new THREE.MeshBasicMaterial({ color: 0x7fd4ff, transparent: true, opacity: .65, depthWrite: false }));
+      // Toilet flush with animated water swirl positioned cleanly ABOVE opaque bowl oval!
+      const swirl = makeCyl(addRoot(new THREE.Group()), .10, .06, .012, 16, b.toilet[0], b.swirlY, b.toilet[1],
+        new THREE.MeshBasicMaterial({ color: 0x7fd4ff, transparent: true, opacity: .68, depthWrite: false }));
       swirl.visible = false;
       let flushT = 0;
       updaters.push(dt => {
@@ -1290,8 +1610,8 @@ export function installWorldInteract(THREE, group, room, api = {}) {
       });
       registerInteract({
         id: b.id + '-toilet', level: 2,
-        d: b.toilet[0], w: b.toilet[1], y: y2 + .52,
-        point: worldPt(b.toilet[0], y2 + .52, b.toilet[1]),
+        d: b.toilet[0], w: b.toilet[1], y: b.toiletY,
+        point: worldPt(b.toilet[0], b.toiletY, b.toilet[1]),
         reach: 1.55, rayRadius: .38, minDot: .25,
         label: () => '🚽 Use & flush toilet',
         go() {
@@ -1302,7 +1622,7 @@ export function installWorldInteract(THREE, group, room, api = {}) {
         }
       });
 
-      // Shower: Off -> Hot (water + steam!) -> Cold -> Off
+      // Shower: Off -> Hot (water + steam!) -> Cold -> Off (noLosBlock: true so glass enclosure never blocks!)
       const shRoot = addRoot(new THREE.Group());
       shRoot.position.set(b.shower[0], b.headY, b.shower[1]);
       shRoot.visible = false;
@@ -1334,13 +1654,13 @@ export function installWorldInteract(THREE, group, room, api = {}) {
         shT += dt;
         for (const dr of drops) {
           const u = (shT * 2.2 + dr.phase) % 1;
-          dr.mesh.position.set(dr.ox, -u * 1.55, dr.oz);
+          dr.mesh.position.set(dr.ox, -u * b.fall, dr.oz);
         }
         for (const st of steams) {
           st.mesh.visible = shMode === 1;
           if (shMode === 1) {
             const u = (shT * .35 + st.ph) % 1;
-            st.mesh.position.set(st.ox, -.9 + u * 1.15, st.oz);
+            st.mesh.position.set(st.ox, -.95 + u * 1.25, st.oz);
             st.mesh.scale.setScalar(.7 + u * 1.4);
           }
         }
@@ -1352,10 +1672,10 @@ export function installWorldInteract(THREE, group, room, api = {}) {
         }
       });
       registerInteract({
-        id: b.id + '-shower', level: 2,
+        id: b.id + '-shower', level: 2, noLosBlock: true,
         d: b.shower[0], w: b.shower[1], y: y2 + 1.15,
         point: worldPt(b.shower[0], y2 + 1.15, b.shower[1]),
-        reach: 1.75, rayRadius: .45, minDot: .22,
+        reach: 1.95, rayRadius: .48, minDot: .20,
         label: () => shMode === 0 ? '🚿 Turn on hot shower' : shMode === 1 ? '🚿 Switch to cold water' : '🚿 Turn off shower',
         go() {
           shMode = (shMode + 1) % 3;
@@ -1364,15 +1684,117 @@ export function installWorldInteract(THREE, group, room, api = {}) {
         }
       });
     }
+
+    // Openable Hall Bath Vanity Center Double Cabinet (d = 10.74, w = 4.39, espresso finish!)
+    const vanityWoodMat = std(0x3a2a20, .65);
+    {
+      const hvStatic = collectStaticIn(10.69, 10.79, y2 + .13, y2 + .71, 4.07, 4.71, (o, b) => (b.max.x - b.min.x) < .10);
+      const hvAnchor = makeOrientedGroup(10.74, y2 + .42, 4.39, -1, 0);
+      const hvCab = hingedDoor({
+        parent: hvAnchor, mode: 'double', width: .614, height: .553, thick: .022, z: .004, openAngle: 1.48,
+        onProgress(p) { const show = p <= .015; for (const m of hvStatic) m.visible = show; },
+        buildInterior(intG, { width, height }) {
+          makeBox(intG, width - .04, height - .04, .016, 0, 0, -.004, std(0x281e18, .9));
+          makeBox(intG, .24, .10, .12, -.12, -.16, .06, std(0xeee8dc, .88)); // folded bath towels
+          makeCyl(intG, .042, .042, .10, 10, .10, -.17, .06, porcelainMat); // toilet paper roll
+          makeCyl(intG, .030, .030, .16, 10, .20, -.14, .06, std(0x3a94c8, .4));
+        },
+        buildLeaf(hinge, { width: lw, height: lh, thick, side }) {
+          makeBox(hinge, lw, lh, thick, -side * lw * .5, 0, thick * .5, vanityWoodMat, true);
+          makeCyl(hinge, .012, .012, .018, 8, -side * (lw - .045), lh * .34, thick + .012, chromeMat).rotation.x = Math.PI * .5;
+        }
+      });
+      registerInteract({
+        id: 'hall-bath-vanity', level: 2,
+        d: 10.66, w: 4.39, y: y2 + .42,
+        point: worldPt(10.66, y2 + .42, 4.39),
+        reach: 1.75, rayRadius: .34, minDot: .26,
+        label: () => hvCab.open ? '🧴 Close vanity cabinet' : '🧴 Open vanity cabinet',
+        go: () => hvCab.toggle(),
+      });
+    }
+
+    // Openable Master Bath Vanity Center Double Cabinet (d = 7.85 + suiteShift = 9.10, w = 6.74, espresso finish!)
+    {
+      const mvD = 7.85 + suiteShift;
+      const mvStatic = collectStaticIn(mvD - .32, mvD + .32, y2 + .24, y2 + .87, 6.69, 6.79, (o, b) => (b.max.z - b.min.z) < .10);
+      const mvAnchor = makeOrientedGroup(mvD, y2 + .556, 6.74, 0, 1);
+      const mvCab = hingedDoor({
+        parent: mvAnchor, mode: 'double', width: .614, height: .598, thick: .022, z: .004, openAngle: 1.48,
+        onProgress(p) { const show = p <= .015; for (const m of mvStatic) m.visible = show; },
+        buildInterior(intG, { width, height }) {
+          makeBox(intG, width - .04, height - .04, .016, 0, 0, -.004, std(0x281e18, .9));
+          makeBox(intG, .24, .12, .12, -.12, -.16, .06, std(0xf2efe8, .9));
+          makeBox(intG, .20, .09, .12, .12, -.18, .06, std(0x6d8ea4, .88));
+          makeCyl(intG, .030, .030, .16, 10, .20, -.14, .06, std(0x4ca868, .4));
+        },
+        buildLeaf(hinge, { width: lw, height: lh, thick, side }) {
+          makeBox(hinge, lw, lh, thick, -side * lw * .5, 0, thick * .5, vanityWoodMat, true);
+          makeCyl(hinge, .012, .012, .018, 8, -side * (lw - .045), lh * .34, thick + .012, chromeMat).rotation.x = Math.PI * .5;
+        }
+      });
+      registerInteract({
+        id: 'master-bath-vanity', level: 2,
+        d: mvD, w: 6.82, y: y2 + .56,
+        point: worldPt(mvD, y2 + .56, 6.82),
+        reach: 1.75, rayRadius: .36, minDot: .26,
+        label: () => mvCab.open ? '🧴 Close primary vanity' : '🧴 Open primary vanity',
+        go: () => mvCab.toggle(),
+      });
+    }
+
+    // Openable Primary Bedroom Dresser Drawers (d = 4.65, w = 6.67, facing +w)
+    {
+      const dresserMat = std(0x4e3c2e, .72);
+      for (const [di, dy, dName] of [[0, .66, 'top dresser drawer'], [1, .44, 'middle dresser drawer'], [2, .22, 'bottom dresser drawer']]) {
+        const ddStatic = collectStaticIn(4.10, 5.20, y2 + dy - .10, y2 + dy + .10, 6.60, 6.74, (o, b) => (b.max.z - b.min.z) < .14 && (b.max.y - b.min.y) < .24);
+        const ddAnchor = makeOrientedGroup(4.65, y2, 6.67, 0, 1);
+        const ddr = slidingDrawer({
+          parent: ddAnchor, x: 0, y: dy, z: .004,
+          width: 1.02, height: .19, depth: .34, travel: .28,
+          frontMat: dresserMat, handleMat: brassMat,
+          populate(tray) {
+            makeBox(tray, .34, .06, .22, -.24, -.035, -.16, std([0x2d4a6e, 0xd8d2c6, 0x4c7a5c][di], .88));
+            makeBox(tray, .34, .06, .22, .22, -.035, -.16, std([0xc85242, 0x3b4858, 0xe2c478][di], .88));
+          }
+        });
+        const dTick = ddr.tick;
+        ddr.tick = dt => {
+          dTick(dt);
+          const openNow = ddr.progress > .015;
+          for (const m of ddStatic) m.visible = !openNow;
+        };
+        registerInteract({
+          id: 'primary-dresser-drawer-' + di, level: 2,
+          d: 4.65, w: 6.75, y: y2 + dy,
+          point: worldPt(4.65, y2 + dy, 6.75),
+          reach: 1.85, rayRadius: .30, minDot: .26,
+          label: () => ddr.open ? `👕 Close ${dName}` : `👕 Open ${dName}`,
+          go: () => ddr.toggle(),
+        });
+      }
+    }
   }
 
   // =========================================================================
-  // 9. WATER BACK PATIO PLANTS (Hidden watering FX until triggered!)
+  // 9. WATER BACK PATIO PLANTS (Dynamically targets nearest patio plant!)
   // =========================================================================
   {
-    const patD = 13.8, patW = 6.9;
+    // Discover actual patio potted plant spots so watering works on ANY plant you walk up to!
+    const patioSpots = [];
+    for (const o of group.children) {
+      if (!o.isMesh || !o.visible || o.isInstancedMesh) continue;
+      if (o.geometry?.type !== 'CylinderGeometry') continue;
+      const pr = o.geometry.parameters, p = o.position;
+      if (p.x > 12.6 && p.z > 5.6 && p.y >= y2 - .05 && p.y <= y2 + 1.25 && pr.radiusTop > .068 && pr.radiusTop < .28 && pr.height > .10) {
+        patioSpots.push({ d: p.x, w: p.z, y: p.y + pr.height * .5 + .25 });
+      }
+    }
+    if (!patioSpots.length) patioSpots.push({ d: 13.8, w: 6.9, y: y2 + .85 });
+    let curSpot = patioSpots[0];
+
     const waterRoot = addRoot(new THREE.Group());
-    waterRoot.position.set(patD, y2 + .85, patW);
+    waterRoot.position.set(curSpot.d, curSpot.y, curSpot.w);
     waterRoot.visible = false;
     const wDrops = Array.from({ length: 16 }, (_, i) => {
       const m = new THREE.Mesh(
@@ -1382,8 +1804,35 @@ export function installWorldInteract(THREE, group, room, api = {}) {
       m.userData.noBatch = true; waterRoot.add(m);
       return { mesh: m, a: (i / 16) * Math.PI * 2, ph: (i % 4) * .25 };
     });
+    const waterInteract = registerInteract({
+      id: 'water-patio-plants', level: 2,
+      d: curSpot.d, w: curSpot.w, y: curSpot.y - .15,
+      point: worldPt(curSpot.d, curSpot.y - .15, curSpot.w),
+      reach: 2.3, rayRadius: .65, minDot: .20,
+      label: () => '💧 Water patio plant',
+      go() {
+        waterRoot.position.set(curSpot.d, curSpot.y, curSpot.w);
+        waterT = 2.4;
+        for (let i = 0; i < 4; i++) tone(520 + i * 110, .14, 'sine', .022, i * .16);
+        api.banner?.('🪴 Patio plant watered!', 'Fresh and hydrated.');
+      }
+    });
     let waterT = 0;
-    updaters.push(dt => {
+    updaters.push((dt, d, w, level) => {
+      if (level === 2 && d > 12.2 && w > 5.0 && patioSpots.length > 1) {
+        let bestS = curSpot, bestDist = Infinity;
+        for (const sp of patioSpots) {
+          const dist = Math.hypot(d - sp.d, w - sp.w);
+          if (dist < bestDist) { bestDist = dist; bestS = sp; }
+        }
+        if (bestS !== curSpot) {
+          curSpot = bestS;
+          waterInteract.d = curSpot.d;
+          waterInteract.w = curSpot.w;
+          waterInteract.y = curSpot.y - .15;
+          waterInteract.point = worldPt(curSpot.d, curSpot.y - .15, curSpot.w);
+        }
+      }
       if (waterT <= 0) return;
       waterT = Math.max(0, waterT - dt);
       waterRoot.visible = waterT > 0;
@@ -1391,18 +1840,6 @@ export function installWorldInteract(THREE, group, room, api = {}) {
       for (const wd of wDrops) {
         const u = (elapsed * 1.8 + wd.ph) % 1;
         wd.mesh.position.set(Math.cos(wd.a) * .35 * u, .18 - u * u * .82, Math.sin(wd.a) * .35 * u);
-      }
-    });
-    registerInteract({
-      id: 'water-patio-plants', level: 2,
-      d: patD, w: patW, y: y2 + .65,
-      point: worldPt(patD, y2 + .65, patW),
-      reach: 2.3, rayRadius: .65, minDot: .20,
-      label: () => '💧 Water patio plants',
-      go() {
-        waterT = 2.4;
-        for (let i = 0; i < 4; i++) tone(520 + i * 110, .14, 'sine', .022, i * .16);
-        api.banner?.('🪴 Patio plants watered!', 'Fresh and hydrated.');
       }
     });
   }
@@ -1452,5 +1889,9 @@ export function installWorldInteract(THREE, group, room, api = {}) {
     }
   }
 
-  return { select, tick, getExtraLight, dispose, interactables };
+  return {
+    select, tick, getExtraLight,
+    loadSpoonsAndWash: (onDone) => loadSpoonsAndWashFn ? loadSpoonsAndWashFn(onDone) : false,
+    dispose, interactables
+  };
 }

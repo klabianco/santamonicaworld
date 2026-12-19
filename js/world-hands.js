@@ -100,9 +100,13 @@ export function installWorldHands(THREE, group, room, api) {
         if (!mat || seen.has(mat)) continue;
         seen.add(mat);
         // Handle unlit MeshBasicMaterial windows (e.g. tall upper stairwell sash) & opaque indoor props!
+        // Skip circuit light bulbs, switch LEDs, and live reflection mirrors so we never fight mv-lighting or dull mirrors!
         if (mat.isMeshBasicMaterial && !mat.transparent) {
+          if (o.userData?.isLightBulb || o.userData?.isIndicatorLed || o.userData?.isMirror) continue;
+          const mHex = mat.color?.getHex?.() ?? 0;
+          if (mHex === 0xffce73 || mHex === 0xfff0cc || o.name === 'kitchen-downlight' || /mirror/i.test(o.name || '')) continue;
           const p = o.position, pr = o.geometry?.parameters;
-          const isStairSash = (p.x > 1.65 && p.x < 2.25 && p.z > .35 && p.z < 1.65 && (pr?.height > 1.0 || p.y > y2))
+          const isStairSash = (p.x > 1.45 && p.x < 2.25 && p.z > .25 && p.z < 1.65 && (pr?.height > 1.0 || p.y > y2))
             || (pr && Math.min(pr.width ?? 1, pr.depth ?? 1) < .05 && (pr.height ?? 0) > 1.2 && mat.map);
           if (isStairSash) {
             basicWindowMats.push({ mat, dayColor: mat.color.clone(), nightColor: new THREE.Color(0x0c1526) });
@@ -139,19 +143,25 @@ export function installWorldHands(THREE, group, room, api) {
   }
 
   // Toggleable Real Existing Wall Sconces, Reading Lamps & Bedside Lamps
-  // (ZERO fake floating cylinders — attaches live PointLights cleanly onto Finisterra's real lamps!)
+  // Matches exact 4K walkthrough shade/bulb coordinates + builds real Bay bedside table lamp!
   const sconces = [];
   {
     const sconceDefs = [
-      // Real living room brass swing-arm wall sconce beside deck slider
-      { id: 'sconce-living-swing', name: 'Living room wall sconce', level: 2, d: 2.74, w: 5.96, h: 1.62, power: 1.25, dist: 5.4, color: 0xffd598 },
-      // Real courtyard / back patio exterior wall sconce
-      { id: 'sconce-patio', name: 'Patio wall sconce', level: 2, d: 12.45, w: 5.55, h: 1.88, power: 1.35, dist: 5.5, color: 0xffd79e },
-      // Real primary bedroom bedside lamps
-      { id: 'sconce-master-l', name: 'Primary bedside lamp', level: 2, d: 3.35, w: lampWall - .42, h: 1.15, power: 1.15, dist: 4.5, color: 0xffd08e },
-      { id: 'sconce-master-r', name: 'Primary wall lamp', level: 2, d: 5.65, w: lampWall - .42, h: 1.15, power: 1.15, dist: 4.5, color: 0xffd08e },
-      // Real bay bedroom bedside lamp
-      { id: 'sconce-bay', name: 'Bay bedroom lamp', level: 2, d: .88, w: 3.55, h: 1.05, power: 1.05, dist: 4.4, color: 0xffdca8 },
+      // Real living room brass swing-arm wall sconce #1 (guitar/slider side, mv.js:2194)
+      { id: 'sconce-living-swing', name: 'Living room wall sconce', level: 2, d: 2.53, w: 5.71, h: 1.66, power: 1.25, dist: 5.4, color: 0xffd598, bulb: true },
+      // Real living room brass swing-arm wall sconce #2 (piano side, mv.js:2194)
+      { id: 'sconce-living-piano', name: 'Piano wall sconce', level: 2, d: 5.28, w: 5.71, h: 1.66, power: 1.25, dist: 5.4, color: 0xffd598, bulb: true },
+      // Real courtyard / back patio exterior wall sconce on bunk pier (t273/t274)
+      { id: 'sconce-patio', name: 'Patio wall sconce', level: 2, d: 12.88, w: 6.22, h: 1.88, power: 1.35, dist: 5.5, color: 0xffd79e },
+      // Real primary bedroom nightstand lamps (mv.js:4295)
+      { id: 'sconce-master-l', name: 'Left bedside lamp', level: 2, d: 3.32, w: lampWall - .30, h: 1.08, power: 1.15, dist: 4.5, color: 0xffd08e },
+      { id: 'sconce-master-r', name: 'Right bedside lamp', level: 2, d: 5.80, w: lampWall - .30, h: 1.08, power: 1.15, dist: 4.5, color: 0xffd08e },
+      // Real primary bedroom ukulele-corner floor lamp (mv.js:4344)
+      { id: 'lamp-primary-floor', name: 'Bedroom floor lamp', level: 2, d: 2.74, w: 6.43, h: 1.42, power: 1.15, dist: 4.6, color: 0xffd594 },
+      // Real primary ensuite countertop gold pleated mini-lamp (t410/t448)
+      { id: 'lamp-ensuite-mini', name: 'Vanity accent lamp', level: 2, d: 9.60, w: 6.31, h: 1.14, power: .60, dist: 2.8, color: 0xffd28a },
+      // Real bay bedroom bedside table lamp sitting on low bookcase (t190)
+      { id: 'sconce-bay', name: 'Bay bedroom lamp', level: 2, d: .88, w: 3.66, h: 1.16, power: 1.05, dist: 4.4, color: 0xffdca8, buildBayLamp: true },
     ];
     for (const def of sconceDefs) {
       const yBase = def.level === 2 ? y2 : 0;
@@ -159,6 +169,28 @@ export function installWorldHands(THREE, group, room, api) {
       ptLight.position.set(def.d, yBase + def.h, def.w);
       ptLight.userData.noBatch = true;
       group.add(ptLight);
+
+      let bulbMat = null;
+      if (def.bulb) {
+        bulbMat = new THREE.MeshStandardMaterial({ color: 0xf4eee0, emissive: 0xffe6a8, emissiveIntensity: 1.2, roughness: .4 });
+        const bMesh = new THREE.Mesh(new THREE.SphereGeometry(.032, 10, 8), bulbMat);
+        bMesh.position.set(def.d, yBase + def.h + .01, def.w);
+        bMesh.userData.noBatch = true; bMesh.userData.isLightBulb = true;
+        group.add(bMesh);
+      }
+      if (def.buildBayLamp) {
+        const lg = new THREE.Group();
+        lg.position.set(def.d, yBase + .915, def.w);
+        lg.userData.noBatch = true;
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(.055, .072, .14, 12), std(0x6c4c34, .72));
+        base.position.y = .07; lg.add(base);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(.010, .010, .08, 8), std(0xc8a458, .35, .7));
+        stem.position.y = .17; lg.add(stem);
+        bulbMat = new THREE.MeshStandardMaterial({ color: 0xf7efe0, emissive: 0xffe4a0, emissiveIntensity: .9, roughness: .65, side: THREE.DoubleSide });
+        const shade = new THREE.Mesh(new THREE.CylinderGeometry(.072, .115, .17, 14, 1, true), bulbMat);
+        shade.position.y = .245; shade.userData.isLightBulb = true; lg.add(shade);
+        group.add(lg);
+      }
 
       const sc = {
         ...def,
@@ -169,6 +201,7 @@ export function installWorldHands(THREE, group, room, api) {
         go() {
           sc.on = !sc.on;
           ptLight.intensity = sc.on ? def.power : 0;
+          if (bulbMat) bulbMat.emissiveIntensity = sc.on ? (def.buildBayLamp ? .9 : 1.2) : 0;
           tone(sc.on ? 860 : 620, .04, 'triangle', .032);
         }
       };
@@ -253,81 +286,84 @@ export function installWorldHands(THREE, group, room, api) {
     }
   });
 
-  // High-resolution Legible Wall Note Board texture
+  // High-resolution Opposite-Wall Brushed Silver-Grey Magnetic Note Board (matched to t243/t244!)
   const notesArt = makeCanvasTex(512, 768, (ctx, w, h) => {
-    ctx.fillStyle = '#7b7874'; ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#4c4640'; ctx.lineWidth = 14; ctx.strokeRect(7, 7, w - 14, h - 14);
+    const bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, '#96999c'); bg.addColorStop(.5, '#878a8d'); bg.addColorStop(1, '#7c7f82');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 3) { ctx.fillStyle = y % 6 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.025)'; ctx.fillRect(0, y, w, 1); }
     const notes = [
-      { x: 24, y: 30, w: 218, h: 196, bg: '#fff4d4', pin: '#b72e28', title: 'GROCERIES', lines: ['• Oat milk & eggs', '• Avocados & limes', '• Sourdough bread', '• Strawberries', '• Coffee beans'] },
-      { x: 266, y: 48, w: 220, h: 186, bg: '#dcebf2', pin: '#36557a', title: 'WEEKEND PLAN', lines: ['Sat: Beach walk', 'Sat 2p: Bike ride', 'Sun: Water patio', '     plants + grill', 'Call Mom @ 5pm'] },
-      { x: 30, y: 256, w: 214, h: 192, bg: '#f8e6dc', pin: '#3b6c52', title: 'HOUSE NOTES', lines: ['• Run dishwasher', '  before bed', '• Trash bin out', '  Tuesday night', '• Filter change'] },
-      { x: 264, y: 268, w: 222, h: 205, bg: '#f4edd8', pin: '#b72e28', title: 'KIDS & FUN', lines: ['• Piano practice', '  15 min / day', '• Board game night', '  Friday 7pm!', '• Pack swim gear'] },
-      { x: 84, y: 498, w: 344, h: 224, bg: '#fff9ee', pin: '#414863', title: 'MISSION VIEJO REMINDERS', lines: ['Lake trail sunset loop ~ 5:15 PM', 'Patio ferns: water every 2 days', 'Garage fridge: sparkling water stocked', 'Keys always on the front entry hook!'] },
+      { x: 24, y: 34, w: 222, h: 205, bg: '#fff8e8', pin: '#d1342c', title: 'GROCERIES', lines: ['• Oat milk & eggs', '• Avocados & limes', '• Sourdough bread', '• Strawberries', '• Coffee beans'] },
+      { x: 266, y: 42, w: 222, h: 205, bg: '#eef5f9', pin: '#2e66a8', title: 'WEEKEND PLAN', lines: ['Sat: Beach walk', 'Sat 2p: Bike ride', 'Sun: Water patio', '  plants + grill', 'Sun: Call Mom @ 5'] },
+      { x: 24, y: 262, w: 222, h: 205, bg: '#faf2ec', pin: '#3b8258', title: 'HOUSE NOTES', lines: ['• Run dishwasher', '  before bed', '• Trash bins out', '  Tuesday night', '• Filter change'] },
+      { x: 266, y: 268, w: 222, h: 205, bg: '#f7f3e4', pin: '#e2a82e', title: 'KIDS & FUN', lines: ['• Piano practice', '  15 min / day', '• Board game night', '  Friday 7pm!', '• Pack swim gear'] },
+      { x: 64, y: 498, w: 384, h: 224, bg: '#fffcf4', pin: '#414863', title: 'MISSION VIEJO REMINDERS', lines: ['Lake trail sunset loop ~ 5:15 PM', 'Patio ferns: water every 2 days', 'Garage fridge: sparkling water stocked', 'Keys always on the front entry hook!'] },
     ];
     for (const n of notes) {
-      ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(n.x + 5, n.y + 6, n.w, n.h);
+      ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(n.x + 4, n.y + 5, n.w, n.h);
       ctx.fillStyle = n.bg; ctx.fillRect(n.x, n.y, n.w, n.h);
-      ctx.fillStyle = n.pin; ctx.beginPath(); ctx.arc(n.x + n.w / 2, n.y + 10, 9, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(n.x + n.w / 2 - 2, n.y + 8, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = n.pin; ctx.beginPath(); ctx.arc(n.x + n.w / 2, n.y + 11, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(n.x + n.w / 2 - 2.5, n.y + 8.5, 2.5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#2d2520'; ctx.font = 'bold 17px system-ui, sans-serif';
-      ctx.fillText(n.title, n.x + 14, n.y + 38);
-      ctx.fillStyle = '#75665a'; ctx.fillRect(n.x + 14, n.y + 45, n.w - 28, 1.5);
-      ctx.fillStyle = '#38302b'; ctx.font = '15px "Comic Sans MS", Georgia, serif';
-      n.lines.forEach((ln, i) => ctx.fillText(ln, n.x + 14, n.y + 72 + i * 26));
+      ctx.fillText(n.title, n.x + 14, n.y + 39);
+      ctx.fillStyle = '#8b7e72'; ctx.fillRect(n.x + 14, n.y + 46, n.w - 28, 1.5);
+      ctx.fillStyle = '#38302b'; ctx.font = '15px Georgia, serif';
+      n.lines.forEach((ln, i) => ctx.fillText(ln, n.x + 14, n.y + 73 + i * 26));
     }
   });
 
-  // High-resolution Detailed Sunset Ocean & Coastal Ridge Painting
+  // High-resolution Frameless Coastal Sunset & Sandy Beach Painting (matched 1:1 to t243/t244!)
   const paintingArt = makeCanvasTex(512, 640, (ctx, w, h) => {
-    const sky = ctx.createLinearGradient(0, 0, 0, h * .62);
-    sky.addColorStop(0, '#3a3264');
-    sky.addColorStop(.32, '#7d4d7e');
-    sky.addColorStop(.62, '#e87862');
-    sky.addColorStop(.86, '#ffbd74');
-    sky.addColorStop(1, '#ffe6a8');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h * .62);
-    // Layered wispy sunset clouds
-    for (let i = 0; i < 14; i++) {
-      ctx.fillStyle = i % 2 ? 'rgba(255,204,160,0.38)' : 'rgba(130,66,108,0.34)';
+    const sky = ctx.createLinearGradient(0, 0, 0, h * .46);
+    sky.addColorStop(0, '#725894');
+    sky.addColorStop(.38, '#a66891');
+    sky.addColorStop(.72, '#df766c');
+    sky.addColorStop(1, '#f4b57e');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h * .48);
+    // Soft rose-coral & peach coastal sunset clouds
+    for (let i = 0; i < 12; i++) {
+      ctx.fillStyle = i % 2 ? 'rgba(246,192,148,0.42)' : 'rgba(182,92,116,0.34)';
       ctx.beginPath();
-      ctx.ellipse(40 + (i * 73) % 440, 72 + (i * 29) % 210, 68 + (i % 4) * 24, 14 + (i % 3) * 6, 0, 0, Math.PI * 2);
+      ctx.ellipse(50 + (i * 83) % 420, 56 + (i * 27) % 175, 76 + (i % 4) * 26, 15 + (i % 3) * 6, -.06, 0, Math.PI * 2);
       ctx.fill();
     }
-    // Glowing golden sun + soft halo
-    const halo = ctx.createRadialGradient(w * .54, h * .47, 10, w * .54, h * .47, 115);
-    halo.addColorStop(0, 'rgba(255,250,224,1)');
-    halo.addColorStop(.32, 'rgba(255,212,130,0.68)');
-    halo.addColorStop(1, 'rgba(255,150,90,0)');
-    ctx.fillStyle = halo; ctx.fillRect(0, 0, w, h * .65);
-    ctx.fillStyle = '#fff9de'; ctx.beginPath(); ctx.arc(w * .54, h * .47, 30, 0, Math.PI * 2); ctx.fill();
-    // Distant coastal mountain ridges (3 depth planes)
-    const ridges = [
-      { col: '#5a4a6e', pts: [[0,.54],[.16,.42],[.31,.38],[.46,.49],[.68,.43],[.84,.36],[1,.44],[1,.62],[0,.62]] },
-      { col: '#3b344f', pts: [[0,.58],[.22,.46],[.38,.52],[.58,.56],[.77,.47],[1,.42],[1,.62],[0,.62]] },
-    ];
-    for (const r of ridges) {
-      ctx.fillStyle = r.col; ctx.beginPath();
-      r.pts.forEach(([u, v], idx) => idx ? ctx.lineTo(w * u, h * v) : ctx.moveTo(w * u, h * v));
-      ctx.closePath(); ctx.fill();
-    }
-    // Ocean with painterly horizon shimmer
-    const sea = ctx.createLinearGradient(0, h * .58, 0, h);
-    sea.addColorStop(0, '#725c82'); sea.addColorStop(.35, '#484870'); sea.addColorStop(1, '#262d49');
-    ctx.fillStyle = sea; ctx.fillRect(0, h * .58, w, h * .42);
-    // Shimmering sun-path reflections
-    for (let i = 0; i < 120; i++) {
-      const f = i / 120;
-      const ry = h * (.59 + f * .39);
-      const spread = 24 + f * 150;
-      const rx = w * .54 + Math.sin(i * 19.7) * spread * .55;
-      const rw = 16 + (1 - f) * 44 + (i % 5) * 6;
-      ctx.fillStyle = i % 3 === 0 ? 'rgba(255,226,158,0.68)' : i % 3 === 1 ? 'rgba(255,156,118,0.45)' : 'rgba(182,196,246,0.30)';
-      ctx.fillRect(rx - rw / 2, ry, rw, 2.6);
-    }
-    // Tiny dark sailboat silhouette on the horizon
-    ctx.fillStyle = '#201e30';
-    ctx.beginPath(); ctx.moveTo(w * .33, h * .61); ctx.lineTo(w * .38, h * .61); ctx.lineTo(w * .37, h * .625); ctx.lineTo(w * .34, h * .625); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(w * .355, h * .608); ctx.lineTo(w * .355, h * .555); ctx.lineTo(w * .377, h * .605); ctx.fill();
+    // Single dark slate-violet double-peaked coastal headland (tall peak 38%, gentle right ridge 85%)
+    ctx.fillStyle = '#3d4261';
+    ctx.beginPath();
+    ctx.moveTo(0, h * .55);
+    ctx.lineTo(w * .14, h * .49);
+    ctx.lineTo(w * .38, h * .38);
+    ctx.lineTo(w * .56, h * .48);
+    ctx.lineTo(w * .85, h * .43);
+    ctx.lineTo(w, h * .49);
+    ctx.lineTo(w, h * .57);
+    ctx.lineTo(0, h * .57);
+    ctx.closePath(); ctx.fill();
+    // Calm periwinkle-lavender water with vertical warm peach horizon reflection
+    const sea = ctx.createLinearGradient(0, h * .54, 0, h);
+    sea.addColorStop(0, '#6679ab'); sea.addColorStop(.55, '#7e89b8'); sea.addColorStop(1, '#58628c');
+    ctx.fillStyle = sea; ctx.fillRect(0, h * .54, w, h * .46);
+    const refl = ctx.createRadialGradient(w * .60, h * .63, 12, w * .60, h * .68, 150);
+    refl.addColorStop(0, 'rgba(248,194,148,0.62)');
+    refl.addColorStop(.55, 'rgba(220,142,134,0.28)');
+    refl.addColorStop(1, 'rgba(126,137,184,0)');
+    ctx.fillStyle = refl; ctx.fillRect(0, h * .54, w, h * .46);
+    // Diagonal warm dusty-rose/tan sandy beach sweeping bottom-left up toward bottom-right
+    ctx.fillStyle = '#ba8a8a';
+    ctx.beginPath();
+    ctx.moveTo(0, h * .77);
+    ctx.quadraticCurveTo(w * .45, h * .82, w, h * .92);
+    ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,244,236,0.52)';
+    ctx.beginPath();
+    ctx.moveTo(0, h * .77);
+    ctx.quadraticCurveTo(w * .45, h * .82, w, h * .92);
+    ctx.lineTo(w, h * .935);
+    ctx.quadraticCurveTo(w * .45, h * .835, 0, h * .786);
+    ctx.closePath(); ctx.fill();
+    // Small dark coastal rock near lower-left beach
+    ctx.fillStyle = '#383444';
+    ctx.beginPath(); ctx.ellipse(w * .18, h * .88, 34, 18, .12, 0, Math.PI * 2); ctx.fill();
   });
 
   // Upgrade the actual in-world kitchen planes right over the encrypted meshes!
@@ -474,16 +510,40 @@ export function installWorldHands(THREE, group, room, api) {
         ]
       })
     },
-    // Books in Primary Suite
+    // Books in Primary Suite (exact right nightstand shelf, mv.js:4289!)
     {
-      id: 'books-primary', level: 2, d: 4.55, w: lampWall - 2.35, h: .68, dist: 1.75,
-      point: worldPt(4.55, y2 + .68, lampWall - 2.35),
+      id: 'books-primary', level: 2, d: 5.76, w: lampWall - .38, h: .48, dist: 1.85,
+      point: worldPt(5.76, y2 + .48, lampWall - .38),
       label: () => '📖 Kneel & read nightstand books',
       go: () => openInspectModal({
         title: '📖 Bedside Reading', kneel: true,
         pages: [
           { heading: 'Night Sky Atlas — Southern California', body: 'Away from indoor glare, step near the sliding glass door with the house lights switched off. Orion climbs over the eastern ridge in December, with Sirius sparkling low and bright below the belt.' },
           { heading: 'Notes on Quiet Architecture', body: 'Light defines a room as much as walls do: warm 2700K sconces for reading, crisp daylight through frosted foyer glass at noon, and near-total starlit stillness once every switch is clicked down.' }
+        ]
+      })
+    },
+    // Living Room Gilt-Framed Lion Portrait (t204, mv.js:2208)
+    {
+      id: 'inspect-lion-painting', level: 2, d: 3.09, w: 6.01, h: 1.47, dist: 1.95,
+      point: worldPt(3.09, y2 + 1.47, 6.01),
+      label: () => '🖼️ Look closer at lion portrait',
+      go: () => openInspectModal({
+        title: '🖼️ Living Room Lion Portrait',
+        pages: [
+          { heading: 'Golden Watercolor Lion', body: 'Framed in warm gilt wood beside the brass swing-arm wall sconce. At night, click on the living room sconce to wash the linen mat and portrait in warm 2700K reading light.' }
+        ]
+      })
+    },
+    // Primary Bed Open Laptop (t390/t396, mv.js:4262)
+    {
+      id: 'inspect-primary-laptop', level: 2, d: 4.03, w: 8.46, h: .75, dist: 1.85,
+      point: worldPt(4.03, y2 + .75, 8.46),
+      label: () => '💻 Check laptop on bed',
+      go: () => openInspectModal({
+        title: '💻 Earthskip Dev Laptop',
+        pages: [
+          { heading: '27826 Finisterra — 1:1 Accuracy Log', body: 'Every room, drawer, cabinet, switch, sconce, instrument, balloon, and window synced to real-world measurements and Mission Viejo solar time. Treat every inaccuracy as a bug!' }
         ]
       })
     },
@@ -499,11 +559,11 @@ export function installWorldHands(THREE, group, room, api) {
       d: .18, w: 2.82, topH: .44, yaw: Math.PI / 2,
       exitD: .92, exitW: 2.82, dist: 1.85,
     },
-    // Master / Primary Suite Bed (d ∈ [3.61,5.51], w ∈ [lampWall-2.21, lampWall-.04], top y2+.63)
+    // Master / Primary Suite Bed (headboard at +w = 9.73 -> yaw = -Math.PI/2 puts head on headboard pillows!)
     {
       id: 'bed-primary', name: 'Primary Bed', level: 2,
-      d: 4.56, w: lampWall - 1.12, topH: .63, yaw: Math.PI,
-      exitD: 4.56, exitW: lampWall - 2.48, dist: 2.1,
+      d: 4.56, w: lampWall - 1.12, topH: .63, yaw: -Math.PI / 2,
+      exitD: 4.56, exitW: lampWall - 2.72, dist: 2.1,
     },
     // Second Bedroom — Lower Bunk (d ∈ [8.74+s, 9.69+s], w ∈ [6.52, 8.54], top y2+.46)
     {
@@ -511,12 +571,12 @@ export function installWorldHands(THREE, group, room, api) {
       d: 9.22 + suiteShift, w: 7.55, topH: .48, yaw: Math.PI / 2,
       exitD: 10.18 + suiteShift, exitW: 7.55, dist: 1.85,
     },
-    // Second Bedroom — Upper Bunk (climb right up to top y2+1.58! Trigger sits on room-side edge of ladder/rail)
+    // Second Bedroom — Upper Bunk (climb right up to top y2+1.58! Trigger aligns cleanly to ladder & top rail)
     {
       id: 'bed-bunk-upper', name: 'Upper Bunk Bed', level: 2,
       d: 9.22 + suiteShift, w: 7.55, topH: 1.58, yaw: Math.PI / 2,
-      exitD: 10.18 + suiteShift, exitW: 7.12, dist: 2.05,
-      triggerD: 10.04 + suiteShift, triggerW: 7.10, triggerH: 1.48,
+      exitD: 10.18 + suiteShift, exitW: 7.12, dist: 2.15,
+      triggerD: 9.74 + suiteShift, triggerW: 7.20, triggerH: 1.56,
     },
   ];
 
@@ -570,15 +630,17 @@ export function installWorldHands(THREE, group, room, api) {
       }
       continue;
     }
-    // Standalone SphereGeometry floor balloons (e.g. dining room corner polka-dot yellow & purple balloons!)
+    // Standalone SphereGeometry balloons (floor balloons in dining/bunk/foyer + sofa balloons + primary bed balloon!)
     if (child.isMesh && !child.isInstancedMesh && child.visible && child.geometry?.type === 'SphereGeometry') {
       const pr = child.geometry.parameters;
       const r = (pr?.radius || 1) * (child.scale.y || 1);
       if (r < .095 || r > .18) continue;
       const level = child.position.y > y2 - .25 ? 2 : 1;
       const floorY = level === 2 ? y2 : 0;
-      // Must be resting near a floor (within 12 cm of floor + radius) — excludes lamps, globes, ornaments
-      if (Math.abs(child.position.y - (floorY + r)) > .12) continue;
+      const onFloor = Math.abs(child.position.y - (floorY + r)) <= .12;
+      const onLivingSofa = level === 2 && child.position.x > 5.4 && child.position.x < 6.55 && child.position.z > 2.35 && child.position.z < 5.0 && child.position.y > y2 + .42 && child.position.y < y2 + .92;
+      const onPrimaryBed = level === 2 && child.position.x > 3.55 && child.position.x < 5.55 && child.position.z > 7.6 && child.position.z < 9.8 && child.position.y > y2 + .60 && child.position.y < y2 + 1.05;
+      if (!onFloor && !onLivingSofa && !onPrimaryBed) continue;
       child.userData.noBatch = true;
       balloonMeshes.add(child);
       balloons.push({
@@ -664,7 +726,7 @@ export function installWorldHands(THREE, group, room, api) {
   const props = [];
   let held = null;
   let wearingSantaHat = false;
-  const claimedMeshes = new Set();
+  const claimedMeshes = new Set(balloonMeshes);
 
   function collectProp(id, name, basePos, level, partsList, opts = {}) {
     if (!partsList.length) return null;
@@ -684,6 +746,7 @@ export function installWorldHands(THREE, group, room, api) {
     const prop = {
       id, name, group: holder, level,
       x: basePos.x, y: basePos.y, z: basePos.z,
+      homeX: basePos.x, homeZ: basePos.z,
       baseY: basePos.y,
       yaw: 0,
       radius: opts.radius ?? .30,
@@ -752,7 +815,7 @@ export function installWorldHands(THREE, group, room, api) {
       }
       if (chairParts.length >= 4) {
         clearGridBox(room.grid2, cx - .26, cx + .26, cz - .26, cz + .26);
-        const isStairChair = cx < 6.4 && cz < 1.5;
+        const isStairChair = cx < D.d0 + 1.0 && cz < 1.3;
         const isPianoChair = cx > 3.8 && cx < 5.5 && cz > 4.9 && cz < 6.1;
         const isPatioChair = cx > 14.5 && cz > 5.2;
         const chairName = isStairChair ? 'chair' : isPianoChair ? 'piano chair' : isPatioChair ? 'patio chair' : 'dining chair';
@@ -797,13 +860,17 @@ export function installWorldHands(THREE, group, room, api) {
         const topGrp = new THREE.Group();
         topGrp.userData.noBatch = true;
         holder.add(topGrp);
+        // Inner chrome hydraulic piston so lifting the stool [Y] NEVER leaves an air gap!
+        const piston = new THREE.Mesh(new THREE.CylinderGeometry(.023, .023, .22, 14), std(0xd4dce4, .28, .78));
+        piston.position.y = .56; piston.userData.noBatch = true;
+        topGrp.add(piston);
         for (const m of topParts) {
           claimedMeshes.add(m); m.userData.noBatch = true;
           m.position.sub(holder.position); topGrp.add(m);
         }
         props.push({
           id: sp.id, name: 'white kitchen stool', group: holder, level: 2,
-          x: sp.d, y: y2, z: sp.w, baseY: y2, yaw: 0,
+          x: sp.d, y: y2, z: sp.w, baseY: y2, yaw: -Math.PI / 2,
           radius: .27, carryY: .42, carryDist: .74,
           standTop: .73, seatHeight: .72, sittable: true,
           swivel: true, spinVel: 0, spinAngle: 0,
@@ -848,13 +915,14 @@ export function installWorldHands(THREE, group, room, api) {
     const R1 = R0 + .762;
     const burnerW = K.burnerW ?? (K.stoveFace - .14);
     const kitchenClusters = [
-      { id: 'rice-cooker', name: 'rice cooker', d: R0 - .70, w: .49, y: y2 + .91, r: .24, cat: 'appliance' },
-      { id: 'kitchen-spoons', name: 'kitchen spoons', d: R0 - .08, w: .47, y: y2 + .91, r: .19, cat: 'spoons' },
+      { id: 'rice-cooker', name: 'rice cooker', d: R0 - .70, w: .49, y: y2 + .91, r: .21, cat: 'appliance' },
+      { id: 'kitchen-toaster', name: 'toaster', d: R0 - .524, w: .462, y: y2 + .91, r: .14, cat: 'appliance' },
+      { id: 'kitchen-spoons', name: 'kitchen spoons', d: R0 - .08, w: .47, y: y2 + .91, r: .135, cat: 'spoons' },
       { id: 'skillet-pan', name: 'skillet & moka pot', d: R1 - .19, w: burnerW - .08, y: y2 + .95, r: .26, cat: 'cookware' },
       { id: 'island-mug-1', name: 'coffee mug', d: K.end + .38, w: K.bar0 + .52, y: y2 + .91, r: .14, cat: 'dish' },
       { id: 'island-mug-2', name: 'coffee cup', d: K.end + .88, w: K.bar0 + .67, y: y2 + .91, r: .14, cat: 'dish' },
       { id: 'kitchen-kettle', name: 'black kettle', d: K.d1 - .21, w: 1.01, y: y2 + .91, r: .16, cat: 'appliance' },
-      { id: 'kitchen-toaster', name: 'toaster / spice rack', d: K.d1 - .24, w: .40, y: y2 + .91, r: .20, cat: 'appliance' },
+      { id: 'spice-rack', name: 'spice rack', d: K.d1 - .24, w: .40, y: y2 + .91, r: .18, cat: 'appliance' },
     ];
     for (const cl of kitchenClusters) {
       const parts = [];
@@ -883,57 +951,76 @@ export function installWorldHands(THREE, group, room, api) {
       if (claimedMeshes.has(m) || !m.isMesh || !m.visible || m.isInstancedMesh) continue;
       if (m.geometry.type !== 'CylinderGeometry') continue;
       const pr = m.geometry.parameters, p = m.position;
-      if (p.y < y2 - .05 || p.y > y2 + .75) continue;
+      if (p.y < y2 - .05 || p.y > y2 + 1.15) continue;
       if (p.x < K.d0 && p.z < 5.2) continue;
       // Exclude primary bedroom bedside lamp bases (near lampWall, x < 6.5) so lamps are NEVER mislabeled as plants!
       if (p.x < 6.5 && Math.abs(p.z - lampWall) < .85) continue;
-      if (pr.radiusTop > .08 && pr.radiusTop < .28 && pr.height > .12 && pr.height < .55) {
+      if (pr.radiusTop > .068 && pr.radiusTop < .28 && pr.height > .10 && pr.height < .55) {
         if (p.x > K.d1 + .05 || p.z > 5.45) potBases.push(m);
       }
     }
     let potIdx = 0;
     for (const pot of potBases) {
-      if (claimedMeshes.has(pot) || potIdx >= 8) continue;
-      const px = pot.position.x, pz = pot.position.z;
+      if (claimedMeshes.has(pot) || potIdx >= 10) continue;
+      const px = pot.position.x, pz = pot.position.z, py = pot.position.y;
+      const isTablePot = py > y2 + .65;
       const isOutPatio = (px > 11.4 && pz > 5.45) || px > K.d1;
+      const baseH = isTablePot ? y2 + .78 : y2;
+      const parts = [];
+      for (const m of group.children) {
+        if (claimedMeshes.has(m) || !m.isMesh || !m.visible || m.isInstancedMesh) continue;
+        if (m.geometry.type === 'BoxGeometry') continue; // never grab patio walls or tabletop!
+        if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+        const c = m.geometry.boundingBox.getCenter(new THREE.Vector3()).add(m.position);
+        const sz = m.geometry.boundingBox.getSize(new THREE.Vector3());
+        if (sz.x > .95 || sz.z > .95 || sz.y > 1.75) continue;
+        // Full 0.52m leaf capture radius so tall banana plant leaves stay attached when picked up!
+        if (Math.hypot(c.x - px, c.z - pz) < (isTablePot ? .26 : .52) && c.y >= baseH - .04 && c.y <= baseH + (isTablePot ? .75 : 1.75)) {
+          parts.push(m);
+        }
+      }
+      if (parts.length) {
+        potIdx++;
+        if (!isTablePot) clearGridBox(room.grid2, px - .24, px + .24, pz - .24, pz + .24);
+        collectProp((isOutPatio ? 'patio-plant-' : 'indoor-plant-') + potIdx, isOutPatio ? 'patio plant' : 'potted plant', new THREE.Vector3(px, baseH, pz), 2, parts, {
+          radius: .26, carryY: isTablePot ? .82 : .55, carryDist: .68, category: 'plant', placeOnCounter: isTablePot
+        });
+      }
+    }
+  }
+
+  // 6g. Grouped Bedroom Plushies, Pillows & Nook Backpack (zero dismembered bears or stolen bins/balloons!)
+  {
+    const namedGroups = [
+      // Bunk Room Plush Bear (whole bear grouped together!)
+      { id: 'bunk-bear', name: 'plush bear', x0: 9.18 + suiteShift, x1: 9.60 + suiteShift, z0: 8.16, z1: 8.44, y0: y2 + .46, y1: y2 + .76, cat: 'plush' },
+      // Bunk Room Lower Pillow
+      { id: 'bunk-lower-pillow', name: 'bunk pillow', x0: 8.74 + suiteShift, x1: 9.50 + suiteShift, z0: 8.06, z1: 8.56, y0: y2 + .44, y1: y2 + .64, cat: 'pillow' },
+      // Primary Bed Sage Throw Pillow
+      { id: 'primary-pillow', name: 'throw pillow', x0: 4.30, x1: 4.92, z0: 8.02, z1: 8.60, y0: y2 + .62, y1: y2 + .88, cat: 'pillow' },
+      // Bay Bedroom Giant Tiger Plushie (strictly x > -.575 to skip tufted headboard buttons!)
+      { id: 'bay-tiger', name: 'giant tiger plushie', x0: -.57, x1: -.20, z0: 1.45, z1: 2.75, y0: y2 + .02, y1: y2 + .82, cat: 'plush' },
+      // Bay Bedroom Bed Bear
+      { id: 'bay-bear', name: 'plush bear', x0: .06, x1: .28, z0: 3.02, z1: 3.28, y0: y2 + .46, y1: y2 + .78, cat: 'plush' },
+      // Breakfast Nook Red Daypack (t241-t246)
+      { id: 'nook-backpack', name: 'red backpack', x0: 12.15, x1: 12.58, z0: 5.10, z1: 5.45, y0: y2 + .01, y1: y2 + .52, cat: 'prop' },
+    ];
+    for (const ng of namedGroups) {
       const parts = [];
       for (const m of group.children) {
         if (claimedMeshes.has(m) || !m.isMesh || !m.visible || m.isInstancedMesh) continue;
         if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
         const c = m.geometry.boundingBox.getCenter(new THREE.Vector3()).add(m.position);
         const sz = m.geometry.boundingBox.getSize(new THREE.Vector3());
-        if (sz.x > .8 || sz.z > .8 || sz.y > 1.3) continue;
-        if (Math.hypot(c.x - px, c.z - pz) < .30 && c.y >= y2 - .02 && c.y <= y2 + 1.25) {
+        if (sz.x > .85 || sz.y > .85 || sz.z > .85) continue;
+        if (c.x >= ng.x0 && c.x <= ng.x1 && c.z >= ng.z0 && c.z <= ng.z1 && c.y >= ng.y0 && c.y <= ng.y1) {
           parts.push(m);
         }
       }
       if (parts.length) {
-        potIdx++;
-        collectProp((isOutPatio ? 'patio-plant-' : 'indoor-plant-') + potIdx, isOutPatio ? 'patio plant' : 'potted plant', new THREE.Vector3(px, y2, pz), 2, parts, {
-          radius: .26, carryY: .55, carryDist: .68, category: 'plant'
+        collectProp(ng.id, ng.name, new THREE.Vector3((ng.x0 + ng.x1) * .5, ng.y0, (ng.z0 + ng.z1) * .5), 2, parts, {
+          radius: .22, carryY: .85, carryDist: .58, category: ng.cat
         });
-      }
-    }
-  }
-
-  // 6g. Second Bedroom (Bunk Room) Pillows & Floor Items to Clean Up!
-  {
-    let pilIdx = 0;
-    for (const m of [...group.children]) {
-      if (claimedMeshes.has(m) || !m.isMesh || !m.visible || m.isInstancedMesh) continue;
-      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
-      const c = m.geometry.boundingBox.getCenter(new THREE.Vector3()).add(m.position);
-      const sz = m.geometry.boundingBox.getSize(new THREE.Vector3());
-      // Pillows/plushies in bunk room region (d ∈ [8.5+s, 11.4+s], w ∈ [6.2, 9.6])
-      if (c.x > 8.4 + suiteShift && c.x < 11.5 + suiteShift && c.z > 6.2 && c.z < 9.7 &&
-          c.y > y2 + .02 && c.y < y2 + .85 &&
-          sz.x > .12 && sz.x < .62 && sz.y > .06 && sz.y < .36 && sz.z > .12 && sz.z < .62) {
-        pilIdx++;
-        if (pilIdx <= 6) {
-          collectProp('bunk-pillow-' + pilIdx, 'pillow', new THREE.Vector3(c.x, c.y - sz.y * .4, c.z), 2, [m], {
-            radius: .22, carryY: .85, carryDist: .56, category: 'pillow'
-          });
-        }
       }
     }
   }
@@ -970,9 +1057,38 @@ export function installWorldHands(THREE, group, room, api) {
       // Exclude exterior back-patio louver/decor slats (x > 14.3, z > 4.6)
       if (p.x > 14.3 && p.z > 4.6) continue;
       const dims = [pr.width, pr.height, pr.depth].sort((a, b) => a - b);
-      if (dims[0] >= .008 && dims[0] <= .03 && dims[1] >= .06 && dims[1] <= .115 && pr.height >= .11 && pr.height <= .17) {
+      // Relaxed to 0.032 to avoid IEEE-754 float misses on 0.030m plates (e.g. breakfast nook switch!)
+      if (dims[0] >= .008 && dims[0] <= .032 && dims[1] >= .06 && dims[1] <= .115 && pr.height >= .11 && pr.height <= .17) {
         plates.push(m);
       }
+    }
+    // Add missing real wall switches + dedicated Hall Bath & Bunk Bedroom ceiling lights (t132, t221, t302, t332)
+    const hallBathLight = new THREE.PointLight(0xfff1dc, 1.4, 5.2, 1.8);
+    hallBathLight.position.set(9.75, y2 + 2.38, 4.40); hallBathLight.userData.noBatch = true;
+    group.add(hallBathLight); houseLights.push({ light: hallBathLight, basePower: 1.4 });
+    const bunkLight = new THREE.PointLight(0xfff1dc, 1.45, 5.8, 1.8);
+    bunkLight.position.set(11.30, y2 + 2.34, 7.70); bunkLight.userData.noBatch = true;
+    group.add(bunkLight); houseLights.push({ light: bunkLight, basePower: 1.45 });
+    for (const swDef of [
+      { id: 'sw-living-top', name: 'Living room', d: 6.50, w: .225, h: 1.22, targetLight: pointLights.find(l => l.position.y > y2 && l.position.x < 7.5) || hallBathLight },
+      { id: 'sw-hall-bath', name: 'Hall bath', d: 10.95, w: 5.02, h: 1.22, targetLight: hallBathLight },
+      { id: 'sw-bunk-room', name: 'Bunk bedroom', d: 9.70 + suiteShift, w: 6.21, h: 1.22, targetLight: bunkLight },
+    ]) {
+      if (!swDef.targetLight) continue;
+      const baseP = swDef.targetLight.intensity || 1.4;
+      const plateM = new THREE.Mesh(new THREE.BoxGeometry(.075, .12, .016), ivory);
+      plateM.position.set(swDef.d, y2 + swDef.h, swDef.w); plateM.userData.noBatch = true;
+      group.add(plateM);
+      extraSwitches.push({
+        id: swDef.id, level: 2, d: swDef.d, w: swDef.w, h: swDef.h,
+        point: worldPt(swDef.d, y2 + swDef.h, swDef.w),
+        label: () => '💡 ' + swDef.name + ' light ' + (swDef.targetLight.intensity > .05 ? 'off' : 'on'),
+        go() {
+          const nextOn = !(swDef.targetLight.intensity > .05);
+          swDef.targetLight.intensity = nextOn ? baseP : 0;
+          tone(nextOn ? 870 : 655, .038, 'triangle', .035);
+        }
+      });
     }
     const existingGroups = group.children.filter(o => o.isGroup && o.children.length >= 1 && Math.abs((o.position.y > y2 ? o.position.y - y2 : o.position.y) - 1.22) < .2);
     for (const plate of plates) {
@@ -1202,7 +1318,9 @@ export function installWorldHands(THREE, group, room, api) {
       api.wearSantaHat?.(false);
       if (santaHatProp) {
         santaHatProp.group.visible = true;
-        santaHatProp.x = lastD + .45; santaHatProp.z = lastW; santaHatProp.y = lastLevel === 2 ? y2 + .02 : .02;
+        santaHatProp.x = lastD + .45; santaHatProp.z = lastW;
+        // Lift +0.37m so draped Santa hat tail & pom-pom rest cleanly ON the floor instead of burying underground!
+        santaHatProp.y = (lastLevel === 2 ? y2 : 0) + .37;
         santaHatProp.level = lastLevel;
         santaHatProp.group.position.set(santaHatProp.x, santaHatProp.y, santaHatProp.z);
       }
@@ -1234,8 +1352,9 @@ export function installWorldHands(THREE, group, room, api) {
           const nearCounter = level === 2 && held.placeOnCounter &&
             ((dropD >= K.d0 && dropD <= K.d1 && dropW <= K.stoveFace + .25) ||
              (dropD >= K.end - .35 && dropD <= K.d1 && dropW >= K.bar0 - .15 && dropW <= K.bar1 + .15));
+          const onPatioTable = level === 2 && held.placeOnCounter && dropD >= 13.56 && dropD <= 15.27 && dropW >= 6.10 && dropW <= 7.03;
           held.x = dropD;
-          held.y = nearCounter ? y2 + .91 : floorY;
+          held.y = nearCounter ? y2 + .91 : onPatioTable ? y2 + .78 : (held.wearable === 'santa-hat' ? floorY + .37 : floorY);
           held.z = dropW;
           held.level = level;
           held.yaw = Math.atan2(fwd.z, fwd.x);
@@ -1309,11 +1428,11 @@ export function installWorldHands(THREE, group, room, api) {
         const pt = worldPt(td, y2 + (b.triggerH ?? b.topH + .12), tw);
         const dot = dist > .01 ? (dx * fwd.x + dz * fwd.z) / dist : 1;
         const rDist = ray ? ray.distanceToPoint(pt) : 0;
-        if (ray ? rDist > .58 : dot < .35) continue;
+        if (ray ? rDist > .68 : dot < .35) continue;
         addCand({
           id: 'bed-' + b.id,
           point: pt,
-          label: () => '🛏️ Lie in ' + b.name,
+          label: () => (b.id === 'bed-bunk-upper' ? '🛏️ Climb into ' : '🛏️ Lie in ') + b.name,
           go: () => lieOnBed(b, false),
         }, dist, rDist, dot, -.02);
       }
@@ -1399,17 +1518,20 @@ export function installWorldHands(THREE, group, room, api) {
       maxLightEnergy += sc.power;
     }
     const litRatio = maxLightEnergy > 0 ? clamp((activeLightEnergy + extraLight * 2.2) / (maxLightEnergy * .55), 0, 1.25) : 0;
-    // At night (sunDay=0) with ALL lights & fireplace off, house drops to subtle 0.03 starlight!
-    const envFactor = clamp(.03 + .86 * sunDay + .74 * litRatio, .03, 1.06);
-    // Shield solid-walled indoor rooms from outdoor moonlight/hemisphere sky fill at night
-    // (restores smoothly to 1.0 when stepping out onto the front entry, back patio, or deck).
-    const onPatioOrOutside = (level === 1 && d < 1.5 && w < 4)
-      || (level === 2 && d > 11.15 && w > 5.55)
-      || (level === 2 && d < 2.2 && w > 3.7 && w < 7.0);
+    // At night (sunDay=0) with ALL lights & fireplace off, house drops to true 0.0 emissive darkness!
+    const envFactor = clamp(.88 * sunDay + .76 * litRatio, 0, 1.06);
+    // Exact outdoor bounds (front entry, full front balcony deck w ∈ [3.95, 9.95], back patio strictly outside Bunk Room & Hallway!)
+    const patioD = 11.4 + suiteShift;
+    const nookW = group.userData.nookSlider?.w ?? 5.46;
+    const onPatioOrOutside = (level === 1 && (d < 1.62 || (d < .14 && w >= 4)))
+      || (level === 2 && d < 2.22 && w > 3.95 && w < 9.95)
+      || (level === 2 && ((d > patioD + .03 && w > 6.05) || (d > 12.10 && w > nookW + .04 && w <= 6.10)));
     const nightW = clamp(1 - sunDay * 2.2, 0, 1);
-    window.WORLD_INDOOR_AMBIENT = onPatioOrOutside
+    const targetAmb = onPatioOrOutside
       ? 1
-      : (1 - nightW * (1 - clamp(.08 + .15 * litRatio, .08, .32)));
+      : (1 - nightW * (1 - clamp(.02 + .18 * litRatio, .02, .32)));
+    const curAmb = window.WORLD_INDOOR_AMBIENT ?? targetAmb;
+    window.WORLD_INDOOR_AMBIENT = curAmb + (targetAmb - curAmb) * Math.min(1, dt * 7);
     if (Math.abs(envFactor - lastLightRatio) > .004) {
       lastLightRatio = envFactor;
       for (const tm of trackedMats) {
@@ -1496,12 +1618,22 @@ export function installWorldHands(THREE, group, room, api) {
       let nx = b.mesh.position.x + b.vx * dt;
       let ny = b.mesh.position.y + b.vy * dt;
       let nz = b.mesh.position.z + b.vz * dt;
-      const minX = b.level === 1 ? 1.75 : .6, maxX = b.level === 1 ? 5.6 : 11.2;
-      const minZ = .22, maxZ = b.level === 1 ? 3.8 : 9.6;
+      const minX = b.level === 1 ? 1.84 : .6;
+      const maxX = b.level === 1 ? (nz > 1.25 ? 3.46 : 2.98) : 14.8;
+      const minZ = .24, maxZ = b.level === 1 ? 3.82 : 9.6;
       if (nx < minX + b.r) { nx = minX + b.r; b.vx = Math.abs(b.vx) * .6; }
       if (nx > maxX - b.r) { nx = maxX - b.r; b.vx = -Math.abs(b.vx) * .6; }
       if (nz < minZ + b.r) { nz = minZ + b.r; b.vz = Math.abs(b.vz) * .6; }
       if (nz > maxZ - b.r) { nz = maxZ - b.r; b.vz = -Math.abs(b.vz) * .6; }
+      // Respect solid interior walls on Level 2 so balloons NEVER pass through dining/bedroom walls!
+      if (b.level === 2 && room.grid2?.top) {
+        const { top, off, cell, m, n } = room.grid2;
+        const gi = Math.floor((nx + off) / cell), gj = Math.floor(nz / cell);
+        if (gi >= 0 && gi < n && gj >= 0 && gj < m && top[gi * m + gj] >= 1.65) {
+          nx = b.mesh.position.x; nz = b.mesh.position.z;
+          b.vx = -b.vx * .55; b.vz = -b.vz * .55;
+        }
+      }
       if (ny > b.ceilY - b.r) { ny = b.ceilY - b.r; b.vy = -Math.abs(b.vy) * .45; }
       if (ny <= b.floorY + b.r) {
         ny = b.floorY + b.r;
@@ -1519,6 +1651,14 @@ export function installWorldHands(THREE, group, room, api) {
     item.group.visible = false;
     held = null;
     return item;
+  }
+  function restoreProp(item) {
+    if (!item) return;
+    item.x = item.homeX ?? item.x;
+    item.y = item.baseY ?? item.y;
+    item.z = item.homeZ ?? item.z;
+    item.group.position.set(item.x, item.y, item.z);
+    item.group.visible = true;
   }
 
   function dispose() {
@@ -1544,5 +1684,5 @@ export function installWorldHands(THREE, group, room, api) {
     }
   }
 
-  return { select, tick, dispose, getHeld, consumeHeld, props, balloons, extraSwitches, sconces, beds, inspectables, garageFridge };
+  return { select, tick, dispose, getHeld, consumeHeld, restoreProp, props, balloons, extraSwitches, sconces, beds, inspectables, garageFridge };
 }

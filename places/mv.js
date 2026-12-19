@@ -424,42 +424,50 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
       x.fillStyle=enamel; x.fillRect(a+e,b+e,w-2*e,h-2*e);
     }
     const garageTex = canvasTex(512, 256, (x, w, h) => {
-      x.fillStyle = '#665f66'; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#4c3e3a'; x.fillRect(0, 0, w, h);
       const cols = 4, rows = 4, pw = w/cols, ph = h/rows;
       for (let r2 = 0; r2 < rows; r2++){
-        x.strokeStyle = '#4a4349'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, r2*ph); x.lineTo(w, r2*ph); x.stroke();
+        x.strokeStyle = '#332825'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, r2*ph); x.lineTo(w, r2*ph); x.stroke();
         for (let c2 = 0; c2 < cols; c2++){
           const px = c2*pw + 7, py = r2*ph + 11, rw = pw - 14, rh = ph - 22;
           if (r2 === 0){
-            x.fillStyle = '#2b2426'; x.fillRect(px, py, rw, rh);
+            x.fillStyle = '#2a211f'; x.fillRect(px, py, rw, rh);
             const glass=x.createLinearGradient(0,py,0,py+rh);
-            glass.addColorStop(0,'#15202b'); glass.addColorStop(.7,'#293644'); glass.addColorStop(1,'#607889');
+            glass.addColorStop(0,'#0e151d'); glass.addColorStop(.55,'#1d2935'); glass.addColorStop(1,'#475b6a');
             x.fillStyle=glass; x.fillRect(px+4,py+4,rw-8,rh-8);
-            // Dark glass catches a narrow band of sky between the trees
-            // and the carport roof. Leave the gloss to the environment map.
+            // Dark glass catches a subtle cool sky band and tree crowns across the street (t043/t018).
             const R=mulberry(15+c2);
             x.save();x.beginPath();x.rect(px+4,py+4,rw-8,rh-8);x.clip();
-            x.fillStyle='#e6d7ae';
-            x.beginPath();x.moveTo(px,py+rh-10);x.lineTo(px+rw,py+10);
+            x.fillStyle='rgba(176,194,210,0.42)';
+            x.beginPath();x.moveTo(px+rw*.15,py+rh-4);x.lineTo(px+rw,py+rh*.38);
             x.lineTo(px+rw,py+rh);x.lineTo(px,py+rh);x.fill();
-            x.fillStyle='#1d222a';
-            for(let k=0;k<110;k++){
+            x.fillStyle='#141c22';
+            for(let k=0;k<95;k++){
               const f=R(), v=Math.sin((f+c2)*1.37);
-              x.beginPath();x.ellipse(px+rw*f,py+6+v*13+R()*10,1+R()*6,2+R()*4,R(),0,TAU);x.fill();
+              x.beginPath();x.ellipse(px+rw*f,py+5+v*11+R()*9,1+R()*5.5,2+R()*3.8,R(),0,TAU);x.fill();
             }
-            x.fillStyle='#303440'; x.fillRect(px,py+rh-9,rw,10);
+            x.fillStyle='#1f262e'; x.fillRect(px,py+rh-6,rw,7);
             x.restore();
-            x.fillStyle='#928a8a'; x.fillRect(px,py+rh,rw,2);
-          } else panel(x,px,py,rw,rh,5);
+            x.fillStyle='#6b5b55'; x.fillRect(px,py+rh,rw,2);
+          } else {
+            // Warm dark chocolate raised garage panel (t043/t018)
+            x.fillStyle='#2e2421'; x.fillRect(px,py,rw,rh);
+            x.fillStyle='#685852'; x.fillRect(px+1,py+1,rw-2,rh-2);
+            x.fillStyle='#3b302c';
+            x.beginPath(); x.moveTo(px+rw,py); x.lineTo(px+rw,py+rh); x.lineTo(px,py+rh);
+            x.lineTo(px+5,py+rh-5); x.lineTo(px+rw-5,py+rh-5); x.closePath(); x.fill();
+            const enamel=x.createLinearGradient(px,py,px,py+rh);
+            enamel.addColorStop(0,'#463834'); enamel.addColorStop(.32,'#564641'); enamel.addColorStop(1,'#4d3f3b');
+            x.fillStyle=enamel; x.fillRect(px+5,py+5,rw-10,rh-10);
+          }
         }
       }
       const falloff=x.createLinearGradient(0,0,0,h);
-      falloff.addColorStop(0,'#2619077d');falloff.addColorStop(.27,'#291b0e00');
-      falloff.addColorStop(.84,'#10122300');falloff.addColorStop(1,'#0b101c65');
+      falloff.addColorStop(0,'#1f140a66');falloff.addColorStop(.26,'#1f140a00');
+      falloff.addColorStop(.84,'#0d101c00');falloff.addColorStop(1,'#090d1655');
       x.fillStyle=falloff; x.fillRect(0,0,w,h);
     }, false);
-    const garageMat = new THREE.MeshStandardMaterial({ map: garageTex, roughness: .46, side: THREE.DoubleSide });
-    garageMat.color.setRGB(1.52,1.55,1.45);
+    const garageMat = new THREE.MeshStandardMaterial({ map: garageTex, roughness: .50, side: THREE.DoubleSide });
     // Dark walnut 8-panel square-grid front door (sheet_02.jpg!)
     const doorTex = canvasTex(256, 512, (x, w, h) => {
       x.fillStyle = '#504345'; x.fillRect(0, 0, w, h);
@@ -697,7 +705,7 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
             ctx.beginPath(); ctx.moveTo(64 + Math.cos(a)*16, 64 + Math.sin(a)*16); ctx.lineTo(64 + Math.cos(a)*56, 64 + Math.sin(a)*56); ctx.stroke();
           }
         }, false);
-        const mx = Ld(-4.8), mz = Ws(15.5), my = relY(mx, mz) + .078;
+        const mx = Ld(-4.8), mz = Ws(15.5), my = relY(mx, mz) + .068;
         const slopeW = Math.atan2(relY(mx, mz + .5) - relY(mx, mz - .5), 1);
         const mh = new THREE.Mesh(new THREE.CircleGeometry(.37, 20), new THREE.MeshStandardMaterial({ map: mhTex, roughness: .65, metalness: .55, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -8 }));
         mh.rotation.set(-Math.PI/2 + slopeW, 0, 0); mh.position.set(mx, my, mz); mh.receiveShadow = true; rg.add(mh);
@@ -810,21 +818,22 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
       // Mature multi-trunk street trees with mottled bark & realistic V-forking limbs (t002/t008/t024!)
       const streetTree = (s, d, H, R, foliageM = hedgeMid) => {
         const y = relY(Ld(d), Ws(s)), tg = new THREE.Group(); tg.position.set(Ld(d), y, Ws(s));
-        const cH = Math.min(H * .50, 2 * R + 1.8), tH = Math.max(2.6, H - cH);
+        // Keep canopy starting near carport-roof height (~3.5-4.8 m) so lower leafy boughs frame the street & Tacoma (t024!)
+        const cH = Math.min(H * .64, 2 * R + 3.0), tH = Math.max(2.3, H - cH);
         // Base root flare / main trunk splitting into 3 natural branches
-        const baseL = Math.min(1.5, tH * .38);
-        const rootTr = new THREE.Mesh(new THREE.CylinderGeometry(.15 + H * .007, .22 + H * .011, baseL + .3, 8), barkMat);
+        const baseL = Math.min(1.55, tH * .44);
+        const rootTr = new THREE.Mesh(new THREE.CylinderGeometry(.16 + H * .007, .23 + H * .011, baseL + .3, 8), barkMat);
         rootTr.position.y = baseL / 2; rootTr.castShadow = true; tg.add(rootTr);
-        for (const [lean, yaw, k] of [[.10, .3, .76], [.19, 2.3, .66], [.18, 4.4, .62]]) {
-          const L = (tH - baseL * .7 + .8) / Math.cos(lean);
-          const tr = new THREE.Mesh(new THREE.CylinderGeometry((.045 + H * .004) * k, (.11 + H * .006) * k, L, 7), barkMat);
-          tr.position.set(Math.sin(lean) * L / 2 * Math.cos(yaw), baseL * .7 + L * Math.cos(lean) / 2, Math.sin(lean) * L / 2 * Math.sin(yaw));
+        for (const [lean, yaw, k] of [[.13, .3, .78], [.22, 2.3, .68], [.20, 4.4, .64]]) {
+          const L = (tH - baseL * .65 + .95) / Math.cos(lean);
+          const tr = new THREE.Mesh(new THREE.CylinderGeometry((.05 + H * .004) * k, (.12 + H * .006) * k, L, 7), barkMat);
+          tr.position.set(Math.sin(lean) * L / 2 * Math.cos(yaw), baseL * .65 + L * Math.cos(lean) / 2, Math.sin(lean) * L / 2 * Math.sin(yaw));
           tr.rotation.set(Math.sin(yaw) * lean, 0, -Math.cos(yaw) * lean);
           tr.castShadow = true; tg.add(tr);
         }
-        for (const [ox, oy, oz, rr] of [[0, .58, 0, 1.0], [-.48, .38, .36, .74], [.48, .42, -.32, .76], [.15, .78, .30, .64], [-.25, .64, -.38, .62]]) {
+        for (const [ox, oy, oz, rr] of [[0, .54, 0, 1.0], [-.52, .26, .38, .76], [.52, .30, -.34, .78], [.16, .74, .30, .64], [-.26, .58, -.40, .62], [.38, .12, .42, .56]]) {
           const cr = broadleaf(R * rr, foliageM);
-          cr.scale.y *= cH / (2 * R);
+          cr.scale.y *= cH / (2 * R) * .88;
           cr.position.set(ox * R, tH + oy * cH, oz * R);
           cr.castShadow = true; tg.add(cr);
         }
@@ -837,33 +846,40 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
         [-5.6, .8, 12.6, 3.6], [-10.8, 1.6, 13.4, 3.8] // Tall mature trees rising cleanly from the SW lawn (t002/t008 right!)
       ]) streetTree(s, d, H, R);
       // Carports across the street (lidar: top 3.08, eave d -9.75, back d -16.5; t024/t030!)
+      // Pale weathered-taupe painted timber posts & exposed dark-wood open rafter tails (no blocking vertical front fascia!)
+      const carportPostMat = std(0xb5aa98, .86), carportBeamMat = std(0x6e6050, .82);
       const cA = Ld(-16.5), cB = Ld(-9.75);
       for (const [sa, sb] of [[10.5, 31.5], [41.5, 58]]) {
         const wa2 = Ws(sb), wb2 = Ws(sa), wm = (wa2 + wb2) / 2, y = relY((cA + cB) / 2, wm) + .02;
         rBox(cA, cB - .1, wa2, wb2, y - .25, y, concrete);
-        const roof = new THREE.Mesh(new THREE.BoxGeometry(cB - cA, .16, wb2 - wa2), darkWood); roof.position.set((cA + cB) / 2, y + 3.0, wm); roof.castShadow = roof.receiveShadow = true; rg.add(roof);
-        rBox(cB - .22, cB, wa2, wb2, y + 2.62, y + 2.94, darkWood);       // eave fascia
-        rBox(cA, cA + .22, wa2, wb2, y + 2.62, y + 2.94, darkWood);
-        rBox(cB - 1.3, cB - 1.06, wa2, wb2, y + 2.52, y + 2.86, darkWood); // front beam
-        rBox(cA + .4, cA + .64, wa2, wb2, y + 2.52, y + 2.86, darkWood);
-        // Protruding exposed dark-wood rafter tails every 60 cm (signature look in t024 & t030!)
-        for (let w = wa2 + .25; w < wb2 - .2; w += .58) {
-          rBox(cA + .1, cB + .12, w - .038, w + .038, y + 2.74, y + 2.94, darkWood);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(cB - cA + .18, .13, wb2 - wa2 + .16), darkWood); roof.position.set((cA + cB) / 2 + .04, y + 3.01, wm); roof.castShadow = roof.receiveShadow = true; rg.add(roof);
+        // Thin drip-edge trim at top of roof deck only, leaving exposed rafter tails cleanly visible in open air (t024/t030!)
+        rBox(cB + .06, cB + .13, wa2 - .08, wb2 + .08, y + 2.94, y + 3.08, darkWood);
+        rBox(cA - .05, cA + .05, wa2 - .08, wb2 + .08, y + 2.92, y + 3.08, darkWood);
+        rBox(cB - 1.32, cB - 1.06, wa2, wb2, y + 2.48, y + 2.82, carportBeamMat); // longitudinal front header beam
+        rBox(cA + .40, cA + .66, wa2, wb2, y + 2.48, y + 2.82, carportBeamMat);
+        // Protruding exposed dark-wood rafter tails every 58 cm (signature sawtooth silhouette in t024 & t030!)
+        for (let w = wa2 + .22; w < wb2 - .18; w += .58) {
+          rBox(cA + .08, cB + .09, w - .036, w + .036, y + 2.74, y + 2.95, darkWood);
         }
-        // Wood support posts + overhead fluorescent tube fixtures (visible in t030!)
+        // Weathered pale-taupe square wood support posts + overhead fluorescent tube fixtures (t024/t030!)
+        const postW = [wa2 + 1.1, wa2 + 5.1, (wa2 + wb2) / 2 - .55, (wa2 + wb2) / 2 + .55, wb2 - 5.1, wb2 - 1.1];
+        for (const w of postW) {
+          if (w <= wa2 + .4 || w >= wb2 - .4) continue;
+          rBox(cB - 1.26, cB - 1.10, w - .075, w + .075, y, y + 2.50, carportPostMat);
+          rBox(cA + .45, cA + .61, w - .075, w + .075, y, y + 2.50, carportPostMat);
+        }
         for (let w = wa2 + 2.65; w < wb2 - 1.5; w += 5.3) {
-          rBox(cB - 1.28, cB - 1.08, w - .09, w + .09, y, y + 2.55, taupeWood);
-          rBox(cA + .42, cA + .62, w - .09, w + .09, y, y + 2.55, taupeWood);
           rBox(cB - 3.6, cB - 2.3, w - .06, w + .06, y + 2.84, y + 2.90, cream);
         }
-        // Textured split-face concrete masonry block (CMU) divider walls with concrete cap stone (t024/t030!)
+        // Textured split-face concrete masonry block (CMU) divider walls with overhanging precast concrete cap stone (t024/t030!)
         for (const w of [wa2 + .3, (wa2 + wb2) / 2, wb2 - .3]) {
-          rBox(cB - 1.85, cB - .30, w - .16, w + .16, y, y + 2.36, cmuMat);
-          rBox(cB - 1.90, cB - .25, w - .20, w + .20, y + 2.36, y + 2.45, stuccoSandCap);
+          rBox(cB - 1.85, cB - .24, w - .16, w + .16, y, y + 2.38, cmuMat);
+          rBox(cB - 1.92, cB - .18, w - .21, w + .21, y + 2.38, y + 2.48, stuccoSandCap);
         }
       }
       // 1:1 Detailed Parked Street Vehicles (matching t002/t008 Black Ram, t024 Sage Tacoma TRD, t030 White Ford SUV & NE curve row!)
-      const tailRed = std(0xb82020, .28, .25), rimSilver = std(0xbcc2c8, .32, .72), tireMat = std(0x1b1d21, .92), chromeMat = std(0xd8dde2, .22, .85);
+      const tailRed = std(0xb82020, .30, .22), rimSilver = std(0xbcc2c8, .34, .68), tireMat = std(0x1b1d21, .92), chromeMat = std(0xd2d7dc, .30, .78);
       const makeTailgateTex = (bgHex, brandText, plateText, isRam) => canvasTex(256, 128, (ctx, w, h) => {
         ctx.fillStyle = bgHex; ctx.fillRect(0, 0, w, h);
         // Subtle body crease & tailgate handle
@@ -901,9 +917,12 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
         const bm = std(colHex, .34, .45);
         const len = jeep ? 4.45 : suv ? 4.95 : 5.25;
         const lower = new THREE.Mesh(new THREE.BoxGeometry(len, .60, 1.92), bm); lower.position.set(0, .66, 0); lower.castShadow = lower.receiveShadow = true; tg.add(lower);
-        // Wheel arch flares + bumpers + tow hitch
-        const fBump = new THREE.Mesh(new THREE.BoxGeometry(.22, .26, 1.96), opts.chromeBumper ? chromeMat : iron); fBump.position.set(-len / 2 - .02, .47, 0); tg.add(fBump);
-        const rBump = new THREE.Mesh(new THREE.BoxGeometry(.22, .26, 1.96), opts.chromeBumper ? chromeMat : iron); rBump.position.set(len / 2 + .02, .47, 0); tg.add(rBump);
+        // Wheel arch flares + bumpers + tow hitch (body-colored bumper ends option for Tacoma TRD Sport in t024!)
+        const fBump = new THREE.Mesh(new THREE.BoxGeometry(.22, .26, 1.96), opts.chromeBumper ? chromeMat : opts.bodyBumper ? bm : iron); fBump.position.set(-len / 2 - .02, .47, 0); tg.add(fBump);
+        const rBump = new THREE.Mesh(new THREE.BoxGeometry(.22, .26, 1.96), opts.chromeBumper ? chromeMat : opts.bodyBumper ? bm : iron); rBump.position.set(len / 2 + .02, .47, 0); tg.add(rBump);
+        if (opts.bodyBumper) {
+          const stepPad = new THREE.Mesh(new THREE.BoxGeometry(.24, .16, .92), iron); stepPad.position.set(len / 2 + .03, .51, 0); tg.add(stepPad);
+        }
         // Sculpted cab
         const cabL = jeep ? 2.85 : suv ? 3.15 : 2.18, cabX = jeep ? .48 : suv ? .42 : -.45, cabH = jeep ? .76 : .68;
         const cab = new THREE.Mesh(new THREE.BoxGeometry(cabL, cabH, 1.76), jeep ? iron : bm); cab.position.set(cabX, 1.28, 0); cab.castShadow = true; tg.add(cab);
@@ -947,12 +966,12 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
         }
         rg.add(tg);
       };
-      // Sage-green Toyota Tacoma TRD Sport (t024), nosed in, tailgate facing street
-      addPickup(Ld(-10.55), Ws(11.9), 0x738275, 0, { hexStr: '#738275', brand: 'TACOMA', plate: '4203J3' });
+      // Lunar Rock / sage-green Toyota Tacoma TRD Sport (t024), nosed in, tailgate facing street
+      addPickup(Ld(-10.55), Ws(11.9), 0x829186, 0, { hexStr: '#829186', brand: 'TACOMA', plate: '4203J3', bodyBumper: true });
       // Black Dodge Ram 1500 (t002/t008), SW guest spot
       addPickup(Ld(-10.55), Ws(2.8), 0x181b20, 0, { hexStr: '#181b20', isRam: true, plate: '8RAM21', chromeBumper: true });
-      // White Ford Explorer SUV nose peeking behind split-face CMU pillar (t030!)
-      addPickup(Ld(-12.95), Ws(19.3), 0xe8eaed, 0, { suv: true, hexStr: '#e8eaed' });
+      // White Ford Explorer SUV backed into carport stall so front headlight & grille peek out beside split-face CMU pillar (t030!)
+      addPickup(Ld(-12.85), Ws(19.65), 0xe8eaed, Math.PI, { suv: true, hexStr: '#e8eaed' });
       // Dark SUV parked in carport stall
       addPickup(Ld(-13.6), Ws(28.5), 0x242931, Math.PI, { suv: true, hexStr: '#242931' });
       // NE Curve Parked Vehicles (black SUV, gray Jeep Wrangler w/ spare tire, tan Wrangler/truck, white crossover — visible down Finisterra St in t008/t018/t024/t030!)
@@ -1161,44 +1180,53 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
       B(-.3, 1.5, 2.75, 4, relY(Ld(.5), Wu(3.3)) - .1, .052, soilMat);
       B(-.3, .5, 0, .6, relY(Ld(.5), Wu(.3)) - .1, .052, soilMat);
       B(1.5, 3, 2.75, 3.85, .04, .052, soilMat);
-      const bush=(d,u,depth,width,height)=>{
-        const shrub=new THREE.Mesh(clipped,hedgeLeaves);
+      const bush=(d,u,depth,width,height,mat=hedgeLeaves)=>{
+        const shrub=new THREE.Mesh(clipped,mat);
         shrub.position.set(Ld(d),.02+height/2,Wu(u)); shrub.scale.set(depth/2,height/2,width/2);
         if(isHome) fringe(shrub.position.x,shrub.position.y,shrub.position.z,depth/2,height/2,width/2);
         shrub.castShadow=shrub.receiveShadow=true; shrub.userData.noCollide=true; rg.add(shrub);
       };
-      bush(.33,3.4,1.15,1.22,.95);
+      // Subtle real-world species variation down the row (bronze-tipped Photinia & bright golden-green shrubs in t018/t024/t046!)
+      const frontBushMat = (!isHome && (w0 === -10 || w0 === -30)) ? std(0x6d8e3b, .92) : hedgeLeaves;
+      bush(.33,3.4,1.15,1.22,.95,frontBushMat);
       bush(1.55,3.26,1.18,.97,.83);
-      bush(.08,.28,.86,.58,.91);
+      bush(.08,.22,.92,.64,.91);
       if(isHome){
-        // At the garage return the lower foliage is in a broad planter,
-        // separate from the tall narrow pot behind it (0:43).
-        const pot=new THREE.Mesh(new THREE.CylinderGeometry(.285,.215,.315,16),deckRust);
-        pot.position.set(Ld(.85),.156,10.13);
-        pot.castShadow=pot.receiveShadow=true;
-        rg.add(pot);
-        const herbs=new THREE.Mesh(clipped,hedgeLeaves);
-        herbs.position.set(Ld(.85),.414,10.13);
-        herbs.scale.set(.32,.196,.33);
-        herbs.castShadow=herbs.receiveShadow=true;rg.add(herbs);
-        fringe(herbs.position.x,herbs.position.y,herbs.position.z,.32,.196,.33);
-        // The mulched border continues under the canopy. Leave the walk
-        // broad at the street and narrow it to just past the runner.
-        const border=B(-.09,2.94,.6,1.45,-.13,.052,soilMat);
+        // Outside left porch column (in the slot between #96 and #97, t043/t046/t052): deep clipped hedge + warm bronze Photinia new tips
+        bush(.95,.14,1.02,.58,.90);
+        const bronzeTip=new THREE.Mesh(clipped,std(0x8e4c2a,.92));
+        bronzeTip.position.set(Ld(-.04),.87,.18); bronzeTip.scale.set(.38,.12,.28); bronzeTip.userData.noCollide=true; rg.add(bronzeTip);
+        // Tiny low succulent groundcover tuft at base of front-left porch column (t052/t056) & grass tuft right of right porch hedge (t043/t052)
+        const tuft=new THREE.Mesh(clipped,hedgeMid);
+        tuft.position.set(Ld(.44),.11,.56); tuft.scale.set(.14,.10,.14); tuft.userData.noCollide=true; rg.add(tuft);
+        const rGrass=new THREE.Mesh(blades,bladeMat);
+        rGrass.position.set(Ld(-.14),.06,3.92); rGrass.scale.set(.26,.34,.26); rg.add(rGrass);
+        // Angled triangular mulch bed on the RIGHT edge of the porch walkway (t052/t056 — left side stays open concrete up to the column!)
+        const border=B(-.08,2.92,2.67,2.95,-.06,.048,soilMat);
         const bed=border.geometry.attributes.position;
         for(let i=0;i<bed.count;i++){
-          if(bed.getX(i)<0){
-            if(bed.getZ(i)>0) bed.setZ(i,-.39);
-            bed.setY(i,bed.getY(i)-.038);
-          }
+          if(bed.getX(i)<0 && bed.getZ(i)<0) bed.setZ(i,bed.getZ(i)+.15);
         }
         border.geometry.computeVertexNormals();
-        bush(.86,.88,1.21,.77,.91);
-        // Small metal stake lamps along the exposed aggregate walk.
+        // Broad terracotta planter with rolled rim, lush green geranium & silvery dusty miller on #96's right apron corner (t043/t046!)
+        const pot=new THREE.Mesh(new THREE.CylinderGeometry(.29,.205,.35,16),deckRust);
+        pot.position.set(Ld(.86),.175,9.62); pot.castShadow=pot.receiveShadow=true; rg.add(pot);
+        const potRim=new THREE.Mesh(new THREE.CylinderGeometry(.31,.30,.048,16),deckRust);
+        potRim.position.set(Ld(.86),.34,9.62); potRim.castShadow=true; rg.add(potRim);
+        const herbs=new THREE.Mesh(clipped,hedgeLeaves);
+        herbs.position.set(Ld(.88),.52,9.63); herbs.scale.set(.34,.22,.36); herbs.castShadow=herbs.receiveShadow=true; rg.add(herbs);
+        fringe(herbs.position.x,herbs.position.y,herbs.position.z,.34,.22,.36);
+        const potDusty=new THREE.Mesh(clipped,std(0x9ab0a8,.92));
+        potDusty.position.set(Ld(.74),.43,9.62); potDusty.scale.set(.21,.15,.25); potDusty.castShadow=true; rg.add(potDusty);
+        // Small dark grey pot tucked just behind/left of the terracotta pot (t043/t046)
+        const smPot=new THREE.Mesh(new THREE.CylinderGeometry(.13,.10,.20,12),iron);
+        smPot.position.set(Ld(1.06),.10,9.34); smPot.castShadow=true; rg.add(smPot);
+        rBox(Ld(.55),Ld(1.15),9.34,9.92,0,.38,null,true);
+        // Small metal solar stake lamps lining both edges of the exposed aggregate walk (t052!)
         const stakeGlass=std(0xece1c4,.42);
         stakeGlass.emissive.setHex(0xffcb81);
         stakeGlass.onBeforeRender=()=>{ stakeGlass.emissiveIntensity=(api.night||0)*2.4; };
-        for(const [d,u] of [[-.19,.66],[1.26,1.37],[-.19,2.78],[.49,2.78],[1.19,2.78]]){
+        for(const [d,u] of [[-.19,.64],[.48,.64],[-.19,2.84],[.50,2.74],[1.24,2.68]]){
           for(const [top,base,y,h,mat] of [[.009,.012,.15,.20,iron],[.042,.029,.274,.06,stakeGlass],[.032,.056,.316,.025,steel]]){
             const lamp=new THREE.Mesh(new THREE.CylinderGeometry(top,base,h,8),mat);
             lamp.position.set(Ld(d),y,u);
@@ -1279,7 +1307,20 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
         rBox(Ld(.02), Ld(1.11), 2.78, 3.83, .04, .93, null, true);
       }
       else { const fd = new THREE.Mesh(new THREE.PlaneGeometry(doorWidth, 2.03), doorMat); fd.rotation.y = -Math.PI/2; fd.position.set(Ld(2.99), 1.015, Wu(1.7+doorWidth/2)); rg.add(fd); }
-      if (!isHome){ B(2.9, 3.0, 3.0, 3.2, 1.95, 2.3, iron); B(2.86, 2.9, 3.04, 3.16, 2.0, 2.24, warmLit); } // Home lantern is a live detail.
+      if (!isHome){
+        // Tapered black coach lantern at real height (~1.77 m) matching #97 (27832) in t046 & t052!
+        const lU = Wu(3.06);
+        B(2.94, 3.0, 3.01, 3.11, 1.72, 1.84, iron);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(.10, .09, 6), iron); cap.position.set(Ld(2.89), 1.88, lU); rg.add(cap);
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(.065, .045, .17, 6), winGlassExt); body.position.set(Ld(2.89), 1.75, lU); rg.add(body);
+        const fin = new THREE.Mesh(new THREE.ConeGeometry(.035, .06, 6), iron); fin.rotation.x = Math.PI; fin.position.set(Ld(2.89), 1.64, lU); rg.add(fin);
+        if (w0 === -10) {
+          // Visible "27832" house number on neighbor #97 to the left of #96 (t046/t052!)
+          const nt2 = canvasTex(256, 96, (x, w, h) => { x.fillStyle = '#e9e1d2'; x.fillRect(0, 0, w, h); x.fillStyle = '#544538'; x.font = '84px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('27832', w/2, h/2 + 4); }, false, true);
+          const nm2 = new THREE.Mesh(new THREE.PlaneGeometry(.385, .145), new THREE.MeshStandardMaterial({ map: nt2, roughness: .6 }));
+          nm2.rotation.y = -Math.PI/2; nm2.position.set(Ld(2.987), 1.40, lU); rg.add(nm2);
+        }
+      } // Home lantern is a live detail.
       if (isHome){   // "27826" under the lantern (t043)
         // Door height in t043 gives ~1.40 m for the number and ~1.77 m
         // for the centre of the lantern in world-details.js.
@@ -1306,7 +1347,7 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
         }
         const points=[new THREE.Vector3(Ld(.48),.2,.68),new THREE.Vector3(Ld(.48),2.21,.68)];
         const wireLight=new THREE.MeshBasicMaterial();
-        const bulbs=new THREE.InstancedMesh(globe,wireLight,34);
+        const bulbs=new THREE.InstancedMesh(globe,wireLight,37);
         bulbs.onBeforeRender=()=>wireLight.color.setScalar(.45+3.3*(api.night||0));
         const lamp=new THREE.Matrix4();
         for(let i=0;i<7;i++){
@@ -1319,11 +1360,26 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
           bulbs.setMatrixAt(7+i,lamp.makeScale(.019,i%3 ? .026 : .04,.019).setPosition(Ld(.405),y-.023,u));
           bulbs.setColorAt(7+i,colors[(i*3)%5].color);
         }
+        // Cord continues diagonally up from right end of porch beam to the balcony corner (t052/t043!)
+        for(let k=1;k<=3;k++){
+          const f=k/3, px=lerp(.405,1.12,f), py=lerp(2.24,3.34,f), pu=lerp(3.84,4.08,f);
+          points.push(new THREE.Vector3(Ld(px),py,pu));
+          bulbs.setMatrixAt(33+k,lamp.makeScale(.021,.034,.021).setPosition(Ld(px),py-.02,pu));
+          bulbs.setColorAt(33+k,colors[k%5].color);
+        }
         rg.add(bulbs);
-        rg.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),50,.006,4),iron));
+        rg.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),56,.006,4),iron));
       }
-      // the slot between neighbouring bays (u 0..0.5, open to the sky from d 0.5 to 2.5) and its tall windows (GUESS sizes)
-      B(2.5, 2.7, 0, .5, 0, BAYH, stuccoSand); B(2.46, 2.52, .08, .42, .5, 2.2, winGlassExt); B(2.46, 2.52, .08, .42, 2.9, 5.2, winGlassExt);
+      // the slot between neighbouring bays (u 0..0.5, open to the sky from d 0.5 to 2.5) with crisp bronze frames & lower transoms (t043/t046/t052!)
+      B(2.5, 2.7, 0, .5, 0, BAYH, stuccoSand);
+      const slotBlind = std(0xd2dcd6, .88);
+      for (const [ya, yb, yBar] of [[.55, 2.22, .92], [2.92, 5.22, 3.44]]) {
+        B(2.44, 2.53, .04, .46, ya, yb, bronzeFrame);
+        B(2.43, 2.50, .09, .41, ya + .05, yBar - .025, winGlassExt);
+        B(2.45, 2.51, .09, .41, yBar + .025, yb - .05, slotBlind);
+        B(2.42, 2.45, .09, .41, yBar + .025, yb - .05, winGlassClear);
+        B(2.42, 2.53, .04, .46, yBar - .025, yBar + .025, bronzeFrame);
+      }
       // the bay box over the porch (lidar: front face at d 0.5, full width u 0.5..4 behind, top 5.85 m above the street)
       { const pts = [[.5, 1.1], [.5, 3.4], [1.1, 4.0], [4.0, 4.0], [4.0, .5], [1.1, .5]], sh = new THREE.Shape();
         sh.moveTo(Ld(pts[0][0]), -Wu(pts[0][1])); for (const [d, u] of pts.slice(1)) sh.lineTo(Ld(d), -Wu(u)); sh.closePath();
@@ -1352,8 +1408,12 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
         }
         ex(BAYH, BAYH + .1, stuccoSandCap);
         if (!isHome){
-          B(.47,.53,2.63,3.27,y2+.97,y2+2.28,winGlassExt);
-          B(1.23,2.84,3.97,4.03,y2+.97,y2+2.28,winGlassExt);
+          // Crisp dark bronze frames + center mullion on all neighbor bay windows (t018/t024/t046!)
+          B(.46,.53,2.59,3.31,y2+.94,y2+2.31,bronzeFrame);
+          B(.44,.52,2.65,3.25,y2+1.00,y2+2.25,winGlassExt);
+          B(1.19,2.88,3.96,4.04,y2+.94,y2+2.31,bronzeFrame);
+          B(1.25,2.82,3.98,4.05,y2+1.00,y2+2.25,winGlassExt);
+          B(2.01,2.06,3.97,4.06,y2+.97,y2+2.28,bronzeFrame);
         }
         for (const [u0,u1] of [[1.1,.5],[3.4,4]]){
           const a = Wu(u0), b = Wu(u1), ang = -Math.atan2(b-a,.6), cx = Ld(.8), cz = (a+b)/2;
@@ -1363,7 +1423,10 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
             m.rotation.y = ang; rg.add(m);
           };
           if (!isHome){
-            if (u1===4) band(0,.57,y2+.97,y2+2.28,winGlassExt,.19);
+            if (u1===4) {
+              band(0,.63,y2+.94,y2+2.31,bronzeFrame,.18);
+              band(0,.51,y2+1.00,y2+2.25,winGlassExt,.20);
+            }
             continue;
           }
           if (u1===4){
@@ -1386,12 +1449,15 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
       // Only the walking face has the brown deck coating (7:46, 8:14).
       const slabFinish = isHome ? [concrete,concrete,std(0x987968,.88),concrete,concrete,concrete] : concrete;
       B(1.4, 3.6, 4.0, 10, SOF, y2 + .04, slabFinish);
-      B2(1.15, 1.4, 4.0, 10, SOF, KNEE, stuccoSand, true); B(1.12, 1.43, 4.0, 10, KNEE, KNEE + .06, isHome ? stuccoSandCap : cedar);
-      for (let u = 4.15; u < 9.9; u += .226) B(1.25, 1.29, u, u + .025, KNEE + .06, RAIL, iron);
-      B(1.22, 1.32, 4.0, 9.88, RAIL - .04, RAIL, isHome ? taupeWood : iron);
+      B2(1.15, 1.4, 4.0, 10, SOF, KNEE, stuccoSand, true); B(1.14, 1.41, 4.0, 10, KNEE, KNEE + .04, stuccoSandCap);
+      // Square deck drainage scupper opening near SW end of stucco knee wall (t043/t046!)
+      B(1.135, 1.16, 9.76, 9.86, y2 + .06, y2 + .16, iron);
+      for (let u = 4.15; u < 9.9; u += .226) B(1.25, 1.29, u, u + .025, KNEE + .04, RAIL, iron);
+      B(1.24, 1.30, 4.0, 9.88, KNEE + .09, KNEE + .125, iron);
+      B(1.22, 1.32, 4.0, 9.88, RAIL - .04, RAIL, isHome ? taupeWood : bronzeFrame);
       B2(1.15, 3.6, 9.88, 10, SOF, 4.85, stuccoSand, true);   // the tall divider at the party wall (t046)
       // The pair visible from the gate (0:19, 0:45). The end unit has
-      // three swags of greenery. The next balcony has fine lights and a bow.
+      // three swags of greenery + giant colored railing ornaments. #96 has diamond-mesh net lights & white-edged red bow!
       if (isHome || w0===rowMax-W){
         const strand=(a,b,sag,radius,mat)=>{
           const points=[];
@@ -1402,20 +1468,90 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
           rg.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),16,radius,6),mat));
         };
         if(isHome){
-          for(const side of [-1,1]){
-            for(const sag of [.21,.34]) strand(7,7+side*2.18,sag,.012,iron);
-            const loop=new THREE.Mesh(new THREE.SphereGeometry(1,10,6),holRed);
-            loop.position.set(Ld(.99),KNEE-.10,7+side*.14);
-            loop.scale.set(.067,.114,.16); loop.rotation.x=-side*.22; rg.add(loop);
-            const tail=B(.97,1.02,6.94+side*.09,7.06+side*.09,KNEE-.42,KNEE-.13,holRed);
-            tail.rotation.x=-side*.46;
+          // Delicate scalloped diamond-mesh net lights draped flush on the stucco knee wall (t043/t046!)
+          const netTex = canvasTex(512, 160, (ctx, w, h) => {
+            ctx.clearRect(0, 0, w, h);
+            const sagAt = x => {
+              const t = x / w;
+              return 4 * t * (1 - t); // 0 at ends, 1 in middle
+            };
+            ctx.strokeStyle = 'rgba(42,46,52,0.82)'; ctx.lineWidth = 1.8;
+            // Draw criss-crossing diamond net mesh clipped to the graceful scalloped swag envelope
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(0, 4);
+            for (let x = 0; x <= w; x += 8) ctx.lineTo(x, 6 + sagAt(x) * 44);
+            for (let x = w; x >= 0; x -= 8) ctx.lineTo(x, 20 + sagAt(x) * 124);
+            ctx.closePath(); ctx.clip();
+            const step = 18;
+            for (let k = -h; k < w + h; k += step) {
+              ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k + h, h); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(k, h); ctx.lineTo(k + h, 0); ctx.stroke();
+            }
+            // Tiny warm-white fairy light dots along mesh intersections
+            ctx.fillStyle = 'rgba(255,244,214,0.85)';
+            for (let x = 10; x < w; x += step) for (let y = 14; y < h; y += step) {
+              ctx.beginPath(); ctx.arc(x, y, 2.0, 0, TAU); ctx.fill();
+            }
+            ctx.restore();
+            // Crisp upper & lower scalloped border cords
+            ctx.strokeStyle = 'rgba(38,42,48,0.88)'; ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            for (let x = 0; x <= w; x += 8) { const y = 20 + sagAt(x) * 124; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+            ctx.stroke();
+          }, false);
+          const netMat = new THREE.MeshBasicMaterial({ map: netTex, transparent: true, alphaTest: .08, side: THREE.DoubleSide });
+          for (const [u0, u1] of [[4.45, 6.90], [6.94, 9.35]]) {
+            const swag = new THREE.Mesh(new THREE.PlaneGeometry(u1 - u0, .58), netMat);
+            swag.rotation.y = -Math.PI / 2;
+            swag.position.set(Ld(1.132), KNEE - .26, (u0 + u1) / 2);
+            rg.add(swag);
           }
-          const knot=new THREE.Mesh(new THREE.IcosahedronGeometry(.083,1),holRed);
-          knot.position.set(Ld(.94),KNEE-.10,7); rg.add(knot);
+          // Sculpted white-trimmed red glitter holiday bow flush at center of knee wall (t043/t046!)
+          const bowWhite = std(0xf2ece6, .75);
+          for (const side of [-1, 1]) {
+            const trimLoop = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), bowWhite);
+            trimLoop.position.set(Ld(1.12), KNEE - .14, 6.92 + side * .155);
+            trimLoop.scale.set(.038, .125, .175); trimLoop.rotation.x = -side * .20; rg.add(trimLoop);
+            const loop = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), holRed);
+            loop.position.set(Ld(1.108), KNEE - .14, 6.92 + side * .155);
+            loop.scale.set(.042, .105, .155); loop.rotation.x = -side * .20; rg.add(loop);
+            const tailTrim = B(1.115, 1.14, 6.84 + side * .11, 7.00 + side * .11, KNEE - .46, KNEE - .14, bowWhite);
+            tailTrim.rotation.x = -side * .38;
+            const tail = B(1.10, 1.125, 6.86 + side * .11, 6.98 + side * .11, KNEE - .44, KNEE - .14, holRed);
+            tail.rotation.x = -side * .38;
+          }
+          const knotTrim = new THREE.Mesh(new THREE.BoxGeometry(.055, .15, .15), bowWhite);
+          knotTrim.position.set(Ld(1.115), KNEE - .14, 6.92); rg.add(knotTrim);
+          const knot = new THREE.Mesh(new THREE.BoxGeometry(.065, .125, .125), holRed);
+          knot.position.set(Ld(1.10), KNEE - .14, 6.92); rg.add(knot);
+          // Twin-head red/green PAR floodlight fixture on garage soffit directly above garage door center (t043/t046!)
+          B(1.24, 1.36, 6.84, 7.06, SOF - .03, SOF, iron);
+          for (const [du, lensCol] of [[-.11, 0xb82222], [.11, 0x3b7a4a]]) {
+            const can = new THREE.Mesh(new THREE.CylinderGeometry(.032, .044, .09, 10), iron);
+            can.position.set(Ld(1.28), SOF - .07, 6.95 + du); can.rotation.z = .35; rg.add(can);
+            const lens = new THREE.Mesh(new THREE.CircleGeometry(.038, 10), std(lensCol, .40, .15));
+            lens.rotation.set(Math.PI / 2, .35, 0); lens.position.set(Ld(1.265), SOF - .112, 6.95 + du); rg.add(lens);
+          }
         } else {
           for(const u of [4.3,6.1,7.9]) strand(u,u+1.8,.78,.065,hedgeDark);
           const ring=new THREE.Mesh(new THREE.TorusGeometry(.17,.042,6,20),hedgeMid);
           ring.rotation.y=Math.PI/2; ring.position.set(Ld(1.04),KNEE-.22,Wu(7)); rg.add(ring);
+          const ringBow=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),holRed);
+          ringBow.position.set(Ld(1.02),KNEE-.12,Wu(7)); rg.add(ringBow);
+          // Giant colorful C9 Christmas bulb ornaments lined along Unit 1's iron railing (t018/t046!)
+          const giantCols = [0xc82333, 0x1d5db0, 0x1e8a4c, 0xc82333, 0x1d5db0, 0x1e8a4c];
+          [4.6, 5.5, 6.4, 7.4, 8.3, 9.2].forEach((u, idx) => {
+            const b = new THREE.Mesh(new THREE.SphereGeometry(.085, 8, 6), std(giantCols[idx], .38, .12));
+            b.scale.set(.85, 1.35, .85);
+            b.position.set(Ld(1.36), KNEE + .32, Wu(u)); rg.add(b);
+          });
+          // Clipped square dark-green shrub on Unit 1's NE garage corner beside the plumeria (t046 bottom-right / t018!)
+          const u1Bush = new THREE.Mesh(clipped, hedgeLeaves);
+          u1Bush.position.set(Ld(.48), .44, Wu(9.18)); u1Bush.scale.set(.46, .42, .48); u1Bush.castShadow = u1Bush.receiveShadow = true; rg.add(u1Bush);
+          // Lush ornamental fountain grass right at Unit 1's SW garage corner (t018 bottom-right!)
+          const fg1 = new THREE.Mesh(blades, bladeMat);
+          fg1.position.set(Ld(.12), .08, Wu(3.95)); fg1.scale.set(.88, .72, .88); fg1.castShadow = true; rg.add(fg1);
         }
       }
       if (isHome){
@@ -1490,7 +1626,7 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
           for(const u of [9.15,9.59]) deckBox(d,d+.03,u,u+.03,0,.58,stucco);
         }
         // Pots along the bay end, the parapet and the recessed porch.
-        for(const [d,u,radius,base,finish] of [[1.64,4.48,.21,floor,iron],[1.63,5.10,.16,floor,iron],[1.61,9.59,.15,floor,deckRust],[2.73,3.29,.20,.04,deckRust],[1.12,9.69,.23,0,deckRust]]){
+        for(const [d,u,radius,base,finish] of [[1.64,4.48,.21,floor,iron],[1.63,5.10,.16,floor,iron],[1.61,9.59,.15,floor,deckRust],[2.73,3.29,.20,.04,deckRust]]){
           const h=radius*1.65;
           detail(new THREE.CylinderGeometry(radius,radius*.68,h,12),finish,d,u,base+h/2);
           const plant=detail(blades,bladeMat,d,u,base+h-.014);
@@ -1499,33 +1635,56 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
           if(base===floor) deckBox(d-radius,d+radius,u-radius,u+radius,0,h,soilMat,true).visible=false;
           else rBox(Ld(d-radius),Ld(d+radius),u-radius,u+radius,base,base+h,null,true);
         }
-        // Vertical white rain downspout running cleanly down the garage party-wall corner (t046 right of garage door!)
-        B(1.48, 1.56, 9.78, 9.86, .02, SOF + .1, stuccoSand);
-        // Silvery dusty-miller foliage tucked beside the tall dracaena pot (t046 bottom right!)
+        // Vertical cream rain downspout + bottom kick-out elbow & stucco utility panel on SW garage return (t043/t046!)
+        B(1.48, 1.56, 9.78, 9.86, .12, SOF + .1, stuccoSand);
+        const elbow = new THREE.Mesh(new THREE.BoxGeometry(.22, .08, .08), stuccoSand);
+        elbow.position.set(Ld(1.42), .10, 9.82); elbow.rotation.z = .32; rg.add(elbow);
+        B(.96, 1.38, 9.85, 9.91, .76, 1.48, stuccoSandCap);
+        // Tall forked woody Plumeria / Dracaena in the narrow party-wall bed between #96 and Unit 1 + silvery dusty miller at base (t046/t018!)
         const dustyM = std(0x9bb0a8, .92);
-        for (const [od, ou, rr] of [[.95, 9.95, .17], [.72, 10.22, .14]]) {
+        for (const [od, ou, rr] of [[.72, 10.16, .16], [.54, 10.36, .15], [.94, 10.30, .14]]) {
           const dm = new THREE.Mesh(clipped, dustyM);
-          dm.position.set(Ld(od), rr + .02, ou); dm.scale.set(rr * 1.1, rr, rr * 1.1); dm.castShadow = true; rg.add(dm);
+          dm.position.set(Ld(od), rr + .01, ou); dm.scale.set(rr * 1.15, rr * 1.05, rr * 1.15); dm.castShadow = true; rg.add(dm);
         }
-        const stem=detail(new THREE.CylinderGeometry(.018,.038,1.17,7),cedar,1.12,9.69,.96);
-        stem.rotation.x=-.11;
-        detail(blades,bladeMat,1.12,9.625,1.53).scale.set(.41,.44,.41);
+        const pBark = std(0x887e72, .90);
+        const mainStem = detail(new THREE.CylinderGeometry(.024, .038, .92, 7), pBark, .92, 10.14, .46);
+        mainStem.rotation.x = .06;
+        for (const [angX, angZ, len, topD, topU, topY, sc] of [[-.26, .14, .74, .84, 10.02, 1.52, .44], [.28, -.10, .66, .98, 10.28, 1.44, .38], [.04, -.28, .58, 1.12, 10.16, 1.36, .34]]) {
+          const br = detail(new THREE.CylinderGeometry(.016, .022, len, 6), pBark, (.92 + topD) / 2, (10.14 + topU) / 2, (.85 + topY) / 2);
+          br.rotation.set(angX, 0, angZ);
+          detail(blades, bladeMat, topD, topU, topY).scale.set(sc, sc * 1.05, sc);
+        }
         deckBox(2.10,3.19,4.03,4.39,0,.35,cedar,true);
         for(const d of [2.28,2.62,2.98]) detail(new THREE.IcosahedronGeometry(.17,1),hedgeMid,d,4.20,floor+.38);
+        // Dark-brown hanging railing planter box centered right over the red bow with tall red flower stems (t043/t046!)
+        B(1.16, 1.36, 6.56, 7.26, RAIL - .19, RAIL - .01, bronzeFrame);
+        detail(new THREE.SphereGeometry(.09, 7, 6), hedgeMid, 1.26, 6.76, RAIL + .02);
+        detail(new THREE.SphereGeometry(.08, 7, 6), hedgeMid, 1.26, 7.08, RAIL + .03);
+        const redStem = detail(new THREE.CylinderGeometry(.012, .016, .36, 6), hedgeDark, 1.26, 7.08, RAIL + .20);
+        redStem.rotation.x = .08;
+        for (const dy of [.28, .35, .41]) detail(new THREE.SphereGeometry(.036, 6, 5), holRed, 1.26, 7.09, RAIL + dy);
         deckBox(3.37,3.60,6.59,6.71,1.88,1.94,iron);
         detail(new THREE.CylinderGeometry(.115,.075,.23,6),warmLit,3.40,6.65,floor+1.76);
         detail(new THREE.ConeGeometry(.16,.12,6),iron,3.40,6.65,floor+1.93);
         deckBox(3.32,3.48,6.57,6.73,1.61,1.65,iron);
         for(const u of [4.41,4.94,5.47,6,6.53,7.06,7.59,8.12,8.65,9.18,9.71])
           detail(new THREE.SphereGeometry(.032,6,5),warmLit,1.33,u,RAIL-.08);
+        // Subtle warm globe lights tucked along the deck eave fascia (t043/t046)
+        for(const u of [4.5,5.1,5.7,6.3,6.9,7.5,8.1,8.7,9.3])
+          detail(new THREE.SphereGeometry(.024,6,5),warmLit,3.12,u,roofZ(3)-.29);
       }
       // the front wall behind the deck (d 3.6) with the living-room slider (u 4.4..6.2) and the master slider (u 7.3..9.1), 2.1 m tall
       for (const [a, b] of [[4.0, 4.4], [6.2, 7.3], [9.1, 10]]) B2(3.6, 3.8, a, b, y2, roofZ(3.6), stuccoSand, true);
+      // Dark-brown vertical wood trim pilasters framing the center wall between the two sliders (t043/t046!)
+      B(3.56, 3.64, 6.20, 6.27, y2, roofZ(3.6) - .05, trimBr);
+      B(3.56, 3.64, 7.23, 7.30, y2, roofZ(3.6) - .05, trimBr);
       for (const [a, b] of [[4.4, 6.2], [7.3, 9.1]]){
         const header=B2(3.6,3.8,a,b,y2+2.1,roofZ(3.6),stuccoSand);
         if(isHome && a===7.3) header.name='primary-slider-header';
         B(3.58, 3.66, a, a + .05, y2, y2 + 2.1, bronzeFrame); B(3.58, 3.66, b - .05, b, y2, y2 + 2.1, bronzeFrame); B(3.58, 3.66, a, b, y2 + 2.05, y2 + 2.1, bronzeFrame);
-        const m = (a + b)/2; B2(3.62, 3.66, isHome ? m : a, b, y2, y2 + 2.05, isHome ? winGlassClear : winGlassExt, true);   // The moving panels are in mv-interior.
+        const m = (a + b)/2;
+        if (!isHome) B(3.57, 3.65, m - .025, m + .025, y2, y2 + 2.05, bronzeFrame);
+        B2(3.62, 3.66, isHome ? m : a, b, y2, y2 + 2.05, isHome ? winGlassClear : winGlassExt, true);   // The moving panels are in mv-interior.
       }
       // the roof: one tile plane from the eave (d 3.0; d 4.0 behind the bay box) to the ridge at d 8, the back slope to d 9.5, a short
       // stucco step down to the flat roof, which runs back to the uphill row
@@ -1538,8 +1697,8 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
       B(3.5, 5.25, 2.0, 4.0, isHome ? 5.3 : 4.0, CHIMH, stuccoSand); B(3.45, 5.3, 1.95, 4.05, CHIMH, CHIMH + .12, stuccoSandCap);
       side(0); side(10);
       B(dEnd - .2, dEnd, 0, 10, isHome ? y2 : 0, FLATH, stuccoSand);
-      // Neighbor's American flag flying at an angle from the 4th unit's front balcony (clearly visible in t008, t018, t024 & t030!)
-      if (!isHome && w0 === -20) {
+      // Neighbor's American flag flying at an angle from the NE end unit's front balcony (w0 === rowMin; clearly visible in t018, t024 & t030!)
+      if (!isHome && w0 === rowMin) {
         const flagTex = canvasTex(128, 84, (ctx, w, h) => {
           for (let i = 0; i < 13; i++) { ctx.fillStyle = i % 2 ? '#f4f2ec' : '#b22234'; ctx.fillRect(0, i * (h / 13), w, h / 13 + 1); }
           ctx.fillStyle = '#3c3b6e'; ctx.fillRect(0, 0, w * .42, h * .54);
@@ -1547,9 +1706,9 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
           for (let r2 = 0; r2 < 5; r2++) for (let c2 = 0; c2 < 6; c2++) ctx.fillRect(4 + c2 * 8, 4 + r2 * 8, 2.5, 2.5);
         }, false);
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(.016, .018, 1.65, 8), cream);
-        pole.position.set(Ld(.75), RAIL + .32, Wu(5.6)); pole.rotation.z = .62; rg.add(pole);
+        pole.position.set(Ld(.72), RAIL + .30, Wu(4.9)); pole.rotation.z = .62; rg.add(pole);
         const flag = new THREE.Mesh(new THREE.PlaneGeometry(.95, .58), new THREE.MeshStandardMaterial({ map: flagTex, roughness: .85, side: THREE.DoubleSide }));
-        flag.position.set(Ld(.36), RAIL + .45, Wu(5.6)); flag.rotation.y = .35; flag.rotation.z = -.25; flag.castShadow = true; rg.add(flag);
+        flag.position.set(Ld(.32), RAIL + .43, Wu(4.9)); flag.rotation.y = .35; flag.rotation.z = -.25; flag.castShadow = true; rg.add(flag);
       }
       if (!isHome){ B(3.8, dEnd - .2, .1, 9.9, 0, FLATH - .25, stuccoSand); B(1.72, 3.6, 4.0, 9.9, 0, SOF, stuccoSand); }   // (the neighbours' insides: plain mass)
     };
@@ -1583,18 +1742,65 @@ function* buildScene(pk, g, W3, api, createGarageDoor) {
       rg.add(leaves);
     }
 
-    // === 4C. THE UPHILL ROW behind (lidar: d 17.5..29, roofs 12..15.5 m above the street on ground 3..6.5 m higher;
-    // t046 & t002 clearly show angled clerestory / trapezoidal dark-framed windows above our terracotta roof!)
-    addShedBlock(17.5 - 1.4, 28.5 - 1.4, rowMin-4, 0, -.6, 14.8, 12.8, { chimney: .3, chimneyW: .3 });
-    addShedBlock(18.5 - 1.4, 28.5 - 1.4, 0, 10, -.6, 14.8, 12.8);
-    addShedBlock(17.5 - 1.4, 28.5 - 1.4, W, rowMax+4, -.6, 14.8, 12.8, { chimney: .3, chimneyW: .55 });
-    // Uphill row front clerestory windows peeking over the terracotta roof ridge (t046.jpg & t002.jpg!)
-    for (const [wu, ww2, hBot, hTop] of [[1.8, 2.2, 8.2, 10.6], [7.8, 2.4, 8.4, 10.8], [13.5, 2.5, 8.2, 10.8], [-4.5, 2.2, 8.3, 10.6], [-14.2, 2.4, 8.4, 10.8]]) {
-      const xd = 17.0;
-      rBox(xd - .08, xd + .08, wu - ww2 / 2, wu + ww2 / 2, hBot, hTop, bronzeFrame);
-      rBox(xd - .11, xd - .04, wu - ww2 / 2 + .09, wu + ww2 / 2 - .09, hBot + .09, hTop - .09, winGlassExt);
-      rBox(xd - .12, xd - .02, wu - .03, wu + .03, hBot, hTop, bronzeFrame);
-      rBox(xd - .12, xd - .02, wu - ww2 / 2, wu + ww2 / 2, (hBot + hTop) / 2 - .03, (hBot + hTop) / 2 + .03, bronzeFrame);
+    // === 4C. THE UPHILL ROW behind (lidar: d 17.5..29, roofs 10..16 m above street on hillside;
+    // t046 clearly shows stepped clerestory pop-ups with diagonal-mullion trapezoidal windows, dark-fascia terracotta eaves,
+    // blue sky notches between them, tall cream chimneys & a palm trunk rising on the right!)
+    // Continuous blank stucco base wall up to y = 10.6 keeps #96's courtyard enclosed with blank stucco while letting sky show between upper clerestories!
+    rBox(17.5 - 1.4, 28.5 - 1.4, rowMin - 4, 0, -.6, 10.6, stuccoSand);
+    rBox(18.5 - 1.4, 28.5 - 1.4, 0, 10, -.6, 10.6, stuccoSand);
+    rBox(17.5 - 1.4, 28.5 - 1.4, W, rowMax + 4, -.6, 10.6, stuccoSand);
+    // Custom angled/trapezoidal clerestory window texture with iconic sloping diagonal vaulted mullion (t046.jpg!)
+    const clerestoryTex = canvasTex(256, 192, (ctx, w, h) => {
+      ctx.fillStyle = '#f2ecdc'; ctx.fillRect(0, 0, w, h);
+      const gl = ctx.createLinearGradient(0, 0, 0, h);
+      gl.addColorStop(0, '#3a4a5a'); gl.addColorStop(.55, '#596e80'); gl.addColorStop(1, '#7c90a0');
+      ctx.fillStyle = gl; ctx.fillRect(10, 10, w - 20, h - 20);
+      // Warm interior ceiling glow in upper corner behind glass
+      ctx.fillStyle = 'rgba(218,196,168,0.45)';
+      ctx.beginPath(); ctx.moveTo(10, 10); ctx.lineTo(w * .70, 10); ctx.lineTo(10, h * .78); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#342c28'; ctx.lineWidth = 10;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+      // Vertical divider between wide trapezoidal left bay and narrow right window + horizontal transom
+      ctx.beginPath(); ctx.moveTo(w * .72, 8); ctx.lineTo(w * .72, h - 8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(w * .72, h * .46); ctx.lineTo(w - 8, h * .46); ctx.stroke();
+      // Iconic diagonal vaulted mullion sloping across left bay (t046!)
+      ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.moveTo(10, h * .82); ctx.lineTo(w * .72, h * .34); ctx.stroke();
+    }, false);
+    const clerestoryMat = new THREE.MeshStandardMaterial({ map: clerestoryTex, roughness: .28, metalness: .22 });
+    const addUphillClerestory = (wA, wB, xFront, hFront, hBack, opts = {}) => {
+      const xBack = 27.1;
+      addShedBlock(xFront, xBack, wA, wB, 10.4, hFront, hBack, { chimney: opts.chimney, chimneyW: opts.chimneyW });
+      // Crisp dark brown eave fascia under terracotta tile overhang (t046!)
+      rBox(xFront - .58, xFront - .38, wA - .42, wB + .42, hFront - .22, hFront + .04, doorTrim);
+      // Angled/trapezoidal dark-framed clerestory window peeking above our terracotta roof ridge (t046!)
+      const winW = Math.min(wB - wA - .5, opts.winW || 2.8), wMid = (wA + wB) / 2;
+      const winH = Math.min(2.6, hFront - 11.1);
+      const wm = new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), clerestoryMat);
+      wm.rotation.y = -Math.PI / 2;
+      wm.position.set(xFront - .04, hFront - winH / 2 - .28, wMid);
+      rg.add(wm);
+      // Optional sloping left stucco gable wing climbing up to the clerestory (t046 right pop-up!)
+      if (opts.slopeWingW) {
+        const w0 = wA - opts.slopeWingW, sh = new THREE.Shape();
+        sh.moveTo(-wA, 10.4); sh.lineTo(-w0, 10.4); sh.lineTo(-wA, hFront - .1); sh.closePath();
+        const wing = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 4.5, bevelEnabled: false }), stuccoWall);
+        wing.rotation.y = Math.PI / 2; wing.position.set(xFront, 0, 0); wing.castShadow = wing.receiveShadow = true; rg.add(wing);
+      }
+    };
+    // Exact t046 uphill skyline behind #96 & neighbors (open blue sky notches at w 6.2..8.6!)
+    addUphillClerestory(3.1, 6.2, 17.1, 13.7, 12.1, { winW: 2.3 });
+    addUphillClerestory(9.6, 13.4, 17.1, 14.1, 12.4, { winW: 3.1, slopeWingW: 1.5, chimney: .22, chimneyW: .88 });
+    addUphillClerestory(-6.2, -2.6, 16.1, 13.8, 12.2, { winW: 2.6, chimney: .25, chimneyW: .25 });
+    addUphillClerestory(-19.5, -14.8, 16.1, 14.0, 12.3, { winW: 3.0, chimney: .25, chimneyW: .75 });
+    addUphillClerestory(-33.0, -28.0, 16.1, 13.9, 12.2, { winW: 2.9, chimney: .25, chimneyW: .30 });
+    addUphillClerestory(16.6, 21.4, 16.1, 13.8, 12.2, { winW: 2.8 });
+    // Tall slender fan palm rising behind the right uphill chimney (clearly visible upper-right edge of t046!)
+    {
+      const pTr = new THREE.Mesh(new THREE.CylinderGeometry(.15, .24, 18.5, 7), palmTrunk);
+      pTr.position.set(19.2, 9.25, 15.2); pTr.rotation.x = .03; pTr.castShadow = true; rg.add(pTr);
+      const pCr = new THREE.Mesh(fronds, bladeMat);
+      pCr.position.set(19.2, 18.4, 15.7); pCr.scale.setScalar(2.15); rg.add(pCr);
     }
 
     // The public model ends at the front door. Keep sealed collision maps

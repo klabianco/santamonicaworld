@@ -1,6 +1,6 @@
 // The street and the porch are public. No indoor mesh or fixture module is
 // imported until this player opens the door.
-import {askAtDoor,currentVisit,enterHome,leaveHome,openRoom} from '../js/home-lock.js?v=1';
+import {askAtDoor,currentVisit,enterHome,leaveHome,openRoom} from '../js/home-lock.js?v=2';
 import {prepare,versioned} from '../js/live-world.js?v=2';
 const revision='7d516b4991590eedfc51f49e4d5fe7c93b01ac7ed0af92007e40f83bcf342227';
 // Update the complete house together. Keep home-lock on its stable URL so
@@ -8,9 +8,9 @@ const revision='7d516b4991590eedfc51f49e4d5fe7c93b01ac7ed0af92007e40f83bcf342227
 const query=new URL(import.meta.url).searchParams;
 const tag=query.get('world') || query.get('v') || revision;
 const [scene,{shadeRoom},{createGarageDoor,syncGarageWall},{garageFixtures},{makeKeyHook},{installWorldHands},{installWorldInteract},{installInstruments}]=await Promise.all([
-  './mv.js?surface=6','../js/shelter.js?v=1','../js/garage-door.js?v=2',
-  '../js/garage-fixtures.js?v=2','../js/key-hook.js?v=3','../js/world-hands.js?v=6',
-  '../js/world-interact.js?v=4','../js/instruments.js?v=2'
+  './mv.js?surface=7','../js/shelter.js?v=1','../js/garage-door.js?v=3',
+  '../js/garage-fixtures.js?v=3','../js/key-hook.js?v=4','../js/world-hands.js?v=7',
+  '../js/world-interact.js?v=5','../js/instruments.js?v=3'
 ].map(path=>import(versioned(path,tag))));
 export const fingerprint=[revision,resumePoint,createGarageDoor,syncGarageWall,garageFixtures,makeKeyHook,installWorldHands,installWorldInteract,installInstruments,scene.build.source,shadeRoom,prepareVisit,stage,makeDraft,finishDraft,installActions,step,installFooting].join('\n');
 
@@ -230,13 +230,15 @@ export function installActions(original,api){
         (ray ? ray.distanceSqToPoint(point)<.34 : Math.cos(heading)*original.nx-Math.sin(heading)*original.ny<-.45))return exitButton;
       // Generalized wall line-of-sight check: never reach through a solid wall into another room!
       const grid = level === 2 ? inside.data.grid2 : inside.data.grid;
-      const clearWallLOS = (worldPoint) => {
+      const clearWallLOS = (worldPoint, act = null) => {
+        if (act?.noLosBlock) return true;
         if (!grid?.top || !worldPoint) return true;
         const loc = worldPoint.clone().applyMatrix4(inverse);
         const dx = loc.x - d, dz = loc.z - w;
         const dist = Math.hypot(dx, dz);
         if (dist < .28) return true;
-        const stopAt = Math.max(0, dist - .24); // allow touching fixtures mounted ON the near side of a wall
+        const isWallMounted = act?.id && /^(inspect-|switch-|light-|sconce-)/.test(act.id);
+        const stopAt = Math.max(0, dist - (isWallMounted ? .34 : .24));
         const steps = Math.max(2, Math.ceil(stopAt / .05));
         const { top, off, cell, m, n } = grid;
         for (let i = 1; i <= steps; i++) {
@@ -254,11 +256,16 @@ export function installActions(original,api){
       if(heldNow){
         if(heldNow.category==='spoons'){
           const dw=inside.interact?.select(d,w,level,heading,ray);
-          if(dw && /dish|wash|spoon/i.test(dw.id||'') && clearWallLOS(dw.point)){
+          if(dw && /dish|wash|spoon/i.test(dw.id||'') && clearWallLOS(dw.point, dw)){
             return {
               id:dw.id+'-with-spoons', point:dw.point,
               label:()=>'🍽️ Put spoons in dishwasher & wash',
-              go(){ inside.hands.consumeHeld?.(); dw.go(); }
+              go(){
+                const spoons = inside.hands.consumeHeld?.();
+                if (inside.interact?.loadSpoonsAndWash) {
+                  inside.interact.loadSpoonsAndWash(() => inside.hands.restoreProp?.(spoons));
+                } else dw.go();
+              }
             };
           }
         }
@@ -283,7 +290,7 @@ export function installActions(original,api){
       let best = null, bestScore = Infinity;
       const pWorld = new THREE.Vector3(d, level === 2 ? (original.y2 || 2.63) + 1.15 : 1.15, w).applyMatrix4(root.matrixWorld);
       for (const act of raw) {
-        if (!clearWallLOS(act.point)) continue;
+        if (!clearWallLOS(act.point, act)) continue;
         const score = act.point
           ? (ray ? ray.distanceToPoint(act.point) + act.point.distanceTo(pWorld) * .04 : act.point.distanceTo(pWorld))
           : 1.5;

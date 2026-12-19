@@ -1,6 +1,8 @@
 // Earthskip — Interactive Musical Instruments (Digital Piano, Acoustic Guitar & Ukulele)
-// Self-contained ES module: zero external dependencies, Web Audio synthesis,
-// articulated 3D hands & fingers, vibrating 3D strings, and sleek dark-glass HUD.
+// Self-contained ES module: zero external dependencies, Web Audio synthesis with living-room
+// impulse reverb, full 88-key 3D ivory/ebony keyboard bed with runtime keybed alignment,
+// articulated 3D pianist hands, 3D left-hand fretting + right-hand strumming/plucking on
+// guitar & ukulele, vibrating 3D strings, and sleek dark-glass HUD.
 
 export function installInstruments(THREE, group, room, api) {
   const y2 = room?.y2 || 2.63;
@@ -19,10 +21,11 @@ export function installInstruments(THREE, group, room, api) {
     return tmpFwd.set(Math.cos(heading), 0, Math.sin(heading)).transformDirection(invMat);
   }
 
-  // Track everything we add to the 3D scene for spotless dispose()
+  // Track everything we add or hide in the 3D scene for spotless dispose()
   const addedObjects = [];
   const ownedGeos = [];
   const ownedMats = [];
+  const restoredOnDispose = [];
   function trackGeo(g) { ownedGeos.push(g); return g; }
   function trackMat(m) { ownedMats.push(m); return m; }
   function addToParent(parent, obj) {
@@ -34,28 +37,76 @@ export function installInstruments(THREE, group, room, api) {
   }
 
   // =========================================================================
-  // 1. WEB AUDIO SYNTHESIS ENGINE (Lazy AudioContext, Piano + Karplus-Strong Strings)
+  // 1. WEB AUDIO SYNTHESIS ENGINE
+  //    Lazy AudioContext, subtle living-room reverb, realistic multi-partial
+  //    piano with inharmonicity & damper release, and exact-pitch Karplus-Strong
+  //    acoustic guitar (steel) & ukulele (nylon) plucked strings.
   // =========================================================================
   let audioCtx = null;
-  let masterOut = null;
+  let dryBus = null;
+  let wetBus = null;
   const pluckBufferCache = new Map();
+  const activePianoVoices = new Map(); // midi -> { release() }
+
+  function buildRoomImpulse(ctx) {
+    const dur = 0.48;
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buf.getChannelData(ch);
+      let lp = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / len;
+        const env = Math.pow(1 - t, 3.1);
+        const white = Math.random() * 2 - 1;
+        lp += (white - lp) * (0.28 - 0.14 * t);
+        data[i] = lp * env * 0.65;
+      }
+      // Distinct wooden-room early reflections (12 ms, 23 ms, 37 ms)
+      const taps = ch === 0 ? [[0.012, 0.32], [0.024, 0.21], [0.039, 0.14]] : [[0.014, 0.30], [0.027, 0.20], [0.043, 0.13]];
+      for (const [sec, amp] of taps) {
+        const idx = Math.floor(sec * ctx.sampleRate);
+        if (idx < len) data[idx] += amp;
+      }
+    }
+    return buf;
+  }
 
   function ensureAudio() {
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       audioCtx = new AC();
+
       const comp = audioCtx.createDynamicsCompressor();
-      comp.threshold.value = -14;
+      comp.threshold.value = -13;
       comp.knee.value = 18;
-      comp.ratio.value = 4;
-      comp.attack.value = 0.004;
-      comp.release.value = 0.16;
-      const gain = audioCtx.createGain();
-      gain.gain.value = 0.78;
-      comp.connect(gain);
-      gain.connect(audioCtx.destination);
-      masterOut = comp;
+      comp.ratio.value = 3.8;
+      comp.attack.value = 0.003;
+      comp.release.value = 0.15;
+
+      const masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.84;
+      comp.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+
+      dryBus = audioCtx.createGain();
+      dryBus.gain.value = 0.92;
+      dryBus.connect(comp);
+
+      // Subtle living-room wooden acoustics (parallel wet bus)
+      try {
+        const conv = audioCtx.createConvolver();
+        conv.buffer = buildRoomImpulse(audioCtx);
+        const wetFilter = audioCtx.createBiquadFilter();
+        wetFilter.type = 'lowpass';
+        wetFilter.frequency.value = 3600;
+        wetBus = audioCtx.createGain();
+        wetBus.gain.value = 0.20;
+        wetBus.connect(conv).connect(wetFilter).connect(comp);
+      } catch (_) {
+        wetBus = null;
+      }
     }
     if (audioCtx.state === 'suspended') {
       audioCtx.resume().catch(() => {});
@@ -67,143 +118,213 @@ export function installInstruments(THREE, group, room, api) {
     return 440 * Math.pow(2, (midi - 69) / 12);
   }
 
-  function playPianoAudio(midi, velocity = 0.85) {
+  function playPianoAudio(midi, velocity = 0.85, sustained = false) {
     const ctx = ensureAudio();
-    if (!ctx || !masterOut) return;
+    if (!ctx || !dryBus) return;
     const now = ctx.currentTime;
     const freq = midiToFreq(midi);
-    // Natural decay: bass rings longer (~2.2 s), treble decays crisply (~0.95 s)
-    const decay = Math.max(0.85, Math.min(2.35, 2.35 - (midi - 48) * 0.036));
+    // Natural acoustic piano decay: bass rings rich & long (~2.7 s), high treble crisp (~0.85 s)
+    const decay = Math.max(0.82, Math.min(2.75, 2.75 - (midi - 36) * 0.033));
     const vel = Math.max(0.25, Math.min(1, velocity));
+
+    // Gently fade previous voice on the same key to prevent voice pileup
+    const prevVoice = activePianoVoices.get(midi);
+    if (prevVoice) prevVoice.release(0.06);
 
     const voiceGain = ctx.createGain();
     voiceGain.gain.setValueAtTime(0.0001, now);
-    voiceGain.gain.linearRampToValueAtTime(0.24 * vel, now + 0.006);
-    voiceGain.gain.exponentialRampToValueAtTime(0.11 * vel, now + 0.16);
+    voiceGain.gain.linearRampToValueAtTime(0.25 * vel, now + 0.005);
+    voiceGain.gain.exponentialRampToValueAtTime(0.135 * vel, now + 0.14);
     voiceGain.gain.exponentialRampToValueAtTime(0.0004, now + decay);
 
-    // Warm resonant lowpass filter that opens on strike and mellows naturally
+    // Warm soundboard body warmth + hammer brightness envelope
+    const bodyEq = ctx.createBiquadFilter();
+    bodyEq.type = 'peaking';
+    bodyEq.frequency.value = 250;
+    bodyEq.Q.value = 1.1;
+    bodyEq.gain.value = midi < 66 ? 2.8 : 1.4;
+
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.Q.value = 0.8;
-    const peakCut = Math.min(9200, freq * 7.5);
-    const tailCut = Math.min(2400, freq * 2.4);
+    filter.Q.value = 0.72;
+    const peakCut = Math.min(9800, freq * (6.2 + vel * 2.6));
+    const tailCut = Math.min(2500, freq * 2.3);
     filter.frequency.setValueAtTime(peakCut, now);
-    filter.frequency.exponentialRampToValueAtTime(Math.max(320, tailCut), now + decay * 0.65);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(300, tailCut), now + decay * 0.62);
 
-    filter.connect(voiceGain);
-    voiceGain.connect(masterOut);
+    filter.connect(bodyEq).connect(voiceGain);
+    voiceGain.connect(dryBus);
+    if (wetBus) voiceGain.connect(wetBus);
 
-    // Fundamental (warm triangle + pure sine blend)
+    // Real-piano string stiffness inharmonicity: f_n = n * f * sqrt(1 + B * n^2)
+    const B = midi < 54 ? 0.00014 : 0.00024;
+    const partialFreq = n => freq * n * Math.sqrt(1 + B * n * n);
+
+    const oscs = [];
+    // Fundamental unison pair (warm triangle + slight-detuned sine for chorus bloom)
     const osc1 = ctx.createOscillator();
     osc1.type = 'triangle';
     osc1.frequency.setValueAtTime(freq, now);
     const g1 = ctx.createGain();
-    g1.gain.value = 0.72;
+    g1.gain.value = 0.68;
     osc1.connect(g1).connect(filter);
+    oscs.push(osc1);
 
-    const osc1s = ctx.createOscillator();
-    osc1s.type = 'sine';
-    osc1s.frequency.setValueAtTime(freq, now);
-    const g1s = ctx.createGain();
-    g1s.gain.value = 0.36;
-    osc1s.connect(g1s).connect(filter);
+    const osc1b = ctx.createOscillator();
+    osc1b.type = 'sine';
+    osc1b.frequency.setValueAtTime(freq, now);
+    osc1b.detune.setValueAtTime(0.85, now);
+    const g1b = ctx.createGain();
+    g1b.gain.value = 0.42;
+    osc1b.connect(g1b).connect(filter);
+    oscs.push(osc1b);
 
-    // 2nd harmonic (slight chorus detune for acoustic/electric piano richness)
+    // 2nd harmonic (rich octave body)
     const osc2 = ctx.createOscillator();
     osc2.type = 'sine';
-    osc2.frequency.setValueAtTime(freq * 2, now);
-    osc2.detune.setValueAtTime(1.1, now);
+    osc2.frequency.setValueAtTime(partialFreq(2), now);
+    osc2.detune.setValueAtTime(-0.9, now);
     const g2 = ctx.createGain();
-    g2.gain.setValueAtTime(0.32 * vel, now);
-    g2.gain.exponentialRampToValueAtTime(0.0005, now + decay * 0.72);
+    g2.gain.setValueAtTime(0.34 * vel, now);
+    g2.gain.exponentialRampToValueAtTime(0.0005, now + decay * 0.74);
     osc2.connect(g2).connect(filter);
+    oscs.push(osc2);
 
-    // 3rd harmonic (bell-like warmth that fades faster than fundamental)
+    // 3rd harmonic (warm wooden bell presence)
     const osc3 = ctx.createOscillator();
     osc3.type = 'sine';
-    osc3.frequency.setValueAtTime(freq * 3, now);
-    osc3.detune.setValueAtTime(-1.4, now);
+    osc3.frequency.setValueAtTime(partialFreq(3), now);
+    osc3.detune.setValueAtTime(1.2, now);
     const g3 = ctx.createGain();
-    g3.gain.setValueAtTime(0.14 * vel, now);
-    g3.gain.exponentialRampToValueAtTime(0.0004, now + decay * 0.42);
+    g3.gain.setValueAtTime(0.15 * vel, now);
+    g3.gain.exponentialRampToValueAtTime(0.0004, now + decay * 0.46);
     osc3.connect(g3).connect(filter);
+    oscs.push(osc3);
 
-    // Subtle 4th harmonic bloom on lower/mid keys
-    const osc4 = ctx.createOscillator();
-    osc4.type = 'sine';
-    osc4.frequency.setValueAtTime(freq * 4, now);
-    const g4 = ctx.createGain();
-    g4.gain.setValueAtTime((midi < 76 ? 0.065 : 0.02) * vel, now);
-    g4.gain.exponentialRampToValueAtTime(0.0003, now + Math.min(0.28, decay * 0.25));
-    osc4.connect(g4).connect(filter);
+    // 4th harmonic bloom on bass & middle register
+    if (midi < 82) {
+      const osc4 = ctx.createOscillator();
+      osc4.type = 'sine';
+      osc4.frequency.setValueAtTime(partialFreq(4), now);
+      const g4 = ctx.createGain();
+      g4.gain.setValueAtTime((midi < 68 ? 0.08 : 0.035) * vel, now);
+      g4.gain.exponentialRampToValueAtTime(0.0003, now + Math.min(0.38, decay * 0.30));
+      osc4.connect(g4).connect(filter);
+      oscs.push(osc4);
+    }
 
-    // Soft percussive felt-hammer transient click
-    const clickLen = Math.floor(ctx.sampleRate * 0.022);
+    // 5th harmonic shimmer on lower keys
+    if (midi < 66) {
+      const osc5 = ctx.createOscillator();
+      osc5.type = 'sine';
+      osc5.frequency.setValueAtTime(partialFreq(5), now);
+      const g5 = ctx.createGain();
+      g5.gain.setValueAtTime(0.045 * vel, now);
+      g5.gain.exponentialRampToValueAtTime(0.0003, now + 0.24);
+      osc5.connect(g5).connect(filter);
+      oscs.push(osc5);
+    }
+
+    // Soft felt-hammer strike transient
+    const clickLen = Math.floor(ctx.sampleRate * 0.020);
     const clickBuf = ctx.createBuffer(1, clickLen, ctx.sampleRate);
     const cData = clickBuf.getChannelData(0);
     for (let i = 0; i < clickLen; i++) {
-      const env = Math.pow(1 - i / clickLen, 3.2);
+      const env = Math.pow(1 - i / clickLen, 3.4);
       cData[i] = (Math.random() * 2 - 1) * env;
     }
     const clickSrc = ctx.createBufferSource();
     clickSrc.buffer = clickBuf;
     const clickBp = ctx.createBiquadFilter();
     clickBp.type = 'bandpass';
-    clickBp.frequency.value = Math.min(3200, Math.max(1100, freq * 3.4));
-    clickBp.Q.value = 1.6;
+    clickBp.frequency.value = Math.min(3400, Math.max(950, freq * 3.2));
+    clickBp.Q.value = 1.5;
     const clickGain = ctx.createGain();
-    clickGain.gain.value = 0.09 * vel;
-    clickSrc.connect(clickBp).connect(clickGain).connect(masterOut);
+    clickGain.gain.value = 0.085 * vel;
+    clickSrc.connect(clickBp).connect(clickGain).connect(dryBus);
 
-    const stopAt = now + decay + 0.04;
-    for (const osc of [osc1, osc1s, osc2, osc3, osc4]) {
+    const stopAt = now + decay + 0.05;
+    for (const osc of oscs) {
       osc.start(now);
       osc.stop(stopAt);
     }
     clickSrc.start(now);
+
+    let released = false;
+    const voice = {
+      startTime: now,
+      sustained,
+      release(tailSec = 0.28) {
+        if (released || !audioCtx) return;
+        released = true;
+        try {
+          const t = audioCtx.currentTime;
+          // Ensure brief taps still bloom musically before damping
+          const minRing = sustained ? 0.08 : 0.42;
+          const startRel = Math.max(t, now + minRing);
+          voiceGain.gain.cancelScheduledValues(startRel);
+          voiceGain.gain.setTargetAtTime(0.0001, startRel, tailSec * 0.34);
+          const endAt = Math.min(stopAt, startRel + tailSec + 0.06);
+          for (const osc of oscs) {
+            try { osc.stop(endAt); } catch (_) {}
+          }
+        } catch (_) {}
+      },
+    };
+    activePianoVoices.set(midi, voice);
+
     osc1.onended = () => {
+      if (activePianoVoices.get(midi) === voice) activePianoVoices.delete(midi);
       try {
         voiceGain.disconnect();
+        bodyEq.disconnect();
         filter.disconnect();
         clickGain.disconnect();
       } catch (_) {}
     };
   }
 
-  // Warm Karplus-Strong plucked string buffer (cached per instrument + midi)
+  // Exact-pitch Karplus-Strong plucked string buffer (cached per instrument + midi)
   function getPluckBuffer(ctx, midi, isUkulele) {
     const key = (isUkulele ? 'u:' : 'g:') + midi;
     const cached = pluckBufferCache.get(key);
-    if (cached && cached.sampleRate === ctx.sampleRate) return cached;
+    if (cached && cached.buf.sampleRate === ctx.sampleRate) return cached;
 
     const sr = ctx.sampleRate;
     const freq = midiToFreq(midi);
-    const dur = isUkulele ? 1.35 : Math.max(1.45, Math.min(2.6, 2.55 - (midi - 40) * 0.032));
+    const dur = isUkulele ? 1.45 : Math.max(1.55, Math.min(2.85, 2.80 - (midi - 40) * 0.034));
     const total = Math.floor(sr * dur);
     const buf = ctx.createBuffer(1, total, sr);
     const out = buf.getChannelData(0);
 
     const period = Math.max(2, Math.round(sr / freq));
+    const rateCorrection = (period * freq) / sr; // 0.00 cents pitch accuracy!
     const ring = new Float32Array(period);
-    // Warm shaped burst (filtered noise + soft triangle pick profile)
+
+    // Shaped initial excitation: nylon ukulele (softer/warmer) vs steel acoustic guitar (crisper)
     let lp = 0;
-    const pickSmooth = isUkulele ? 0.55 : 0.42;
+    const pickSmooth = isUkulele ? 0.36 : 0.56;
     for (let i = 0; i < period; i++) {
       const white = Math.random() * 2 - 1;
       lp += (white - lp) * pickSmooth;
       const tri = 1 - Math.abs((i / period) * 2 - 1) * 2;
-      ring[i] = lp * 0.72 + tri * 0.28;
+      ring[i] = lp * (isUkulele ? 0.62 : 0.78) + tri * (isUkulele ? 0.38 : 0.22);
     }
-    // Remove DC offset from initial burst
+    // Pluck-position comb filter (~1/5th along string over soundhole for authentic woody harmonics)
+    const pluckOff = Math.max(1, Math.round(period * (isUkulele ? 0.22 : 0.18)));
+    const shaped = new Float32Array(period);
+    for (let i = 0; i < period; i++) {
+      shaped[i] = ring[i] - 0.42 * ring[(i + pluckOff) % period];
+    }
+    // Remove DC offset
     let mean = 0;
-    for (let i = 0; i < period; i++) mean += ring[i];
+    for (let i = 0; i < period; i++) mean += shaped[i];
     mean /= period;
-    for (let i = 0; i < period; i++) ring[i] -= mean;
+    for (let i = 0; i < period; i++) ring[i] = shaped[i] - mean;
 
-    // Karplus-Strong feedback loop with warm wooden damping
-    const damp = isUkulele ? 0.9925 : (midi < 50 ? 0.9968 : 0.9952);
-    const blend = isUkulele ? 0.54 : 0.48;
+    // Karplus-Strong waveguide with string-gauge & wooden-bridge damping
+    const damp = isUkulele ? 0.9928 : (midi < 50 ? 0.9972 : midi < 58 ? 0.9960 : 0.9948);
+    const blend = isUkulele ? 0.56 : 0.44;
     let idx = 0;
     let prev = ring[period - 1];
     for (let i = 0; i < total; i++) {
@@ -211,47 +332,50 @@ export function installInstruments(THREE, group, room, api) {
       const next = (cur * (1 - blend) + prev * blend) * damp;
       ring[idx] = next;
       prev = cur;
-      // Gentle attack smoothing for first 2.5 ms + smooth tail fade
       let env = 1;
-      if (i < 110) env = i / 110;
-      else if (i > total - 2200) env = Math.max(0, (total - i) / 2200);
+      if (i < 85) env = i / 85;
+      else if (i > total - 2400) env = Math.max(0, (total - i) / 2400);
       out[i] = next * env;
       if (++idx >= period) idx = 0;
     }
 
-    if (pluckBufferCache.size > 64) pluckBufferCache.clear();
-    pluckBufferCache.set(key, buf);
-    return buf;
+    if (pluckBufferCache.size > 80) pluckBufferCache.clear();
+    const entry = { buf, rateCorrection };
+    pluckBufferCache.set(key, entry);
+    return entry;
   }
 
   function playStringAudio(midi, velocity = 0.85, delaySec = 0, isUkulele = false) {
     const ctx = ensureAudio();
-    if (!ctx || !masterOut) return;
+    if (!ctx || !dryBus) return;
     const when = ctx.currentTime + Math.max(0, delaySec);
-    const buf = getPluckBuffer(ctx, midi, isUkulele);
+    const { buf, rateCorrection } = getPluckBuffer(ctx, midi, isUkulele);
     const src = ctx.createBufferSource();
     src.buffer = buf;
+    src.playbackRate.setValueAtTime(rateCorrection, when);
 
-    // Acoustic wooden body warmthEQ
-    const body = ctx.createBiquadFilter();
-    body.type = 'peaking';
-    body.frequency.value = isUkulele ? 390 : 185;
-    body.Q.value = 1.4;
-    body.gain.value = isUkulele ? 3.5 : 5.0;
+    // Acoustic wooden body resonance EQ (dreadnought spruce vs parlor/ukulele koa)
+    const bodyLow = ctx.createBiquadFilter();
+    bodyLow.type = 'peaking';
+    bodyLow.frequency.value = isUkulele ? 395 : 178;
+    bodyLow.Q.value = 1.45;
+    bodyLow.gain.value = isUkulele ? 4.2 : 5.2;
 
     const air = ctx.createBiquadFilter();
     air.type = 'lowpass';
-    air.frequency.value = isUkulele ? 5200 : 4200;
+    air.frequency.value = isUkulele ? 4800 : 5400;
 
     const gain = ctx.createGain();
-    gain.gain.value = (isUkulele ? 0.46 : 0.56) * Math.max(0.3, Math.min(1, velocity));
+    gain.gain.value = (isUkulele ? 0.50 : 0.58) * Math.max(0.3, Math.min(1, velocity));
 
-    src.connect(body).connect(air).connect(gain).connect(masterOut);
+    src.connect(bodyLow).connect(air).connect(gain);
+    gain.connect(dryBus);
+    if (wetBus) gain.connect(wetBus);
     src.start(when);
     src.onended = () => {
       try {
         src.disconnect();
-        body.disconnect();
+        bodyLow.disconnect();
         air.disconnect();
         gain.disconnect();
       } catch (_) {}
@@ -259,15 +383,67 @@ export function installInstruments(THREE, group, room, api) {
   }
 
   // =========================================================================
-  // 2. DIGITAL PIANO (d = 4.735, w = 5.66, y = y2 + 0.80, d ∈ [4.15, 5.32])
+  // 2. SHARED 3D ANATOMY & GEOMETRY HELPERS
   // =========================================================================
-  const PIANO_D = 4.735;
-  const PIANO_W = 5.66;
-  const PIANO_Y = y2 + 0.80;
-  const PIANO_D_MIN = 4.15;
-  const PIANO_D_MAX = 5.32;
-  const PIANO_KEY_W = (PIANO_D_MAX - PIANO_D_MIN) / 52; // 88 keys: A0 (21) to C8 (108)
-  const PC_WHITE_OFFSET = [0, 0.5, 1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6];
+  const skinMat = trackMat(new THREE.MeshStandardMaterial({
+    color: 0xe6ba98,
+    emissive: new THREE.Color(0x3a281d),
+    emissiveIntensity: 0.24,
+    roughness: 0.58,
+    metalness: 0.02,
+  }));
+  const nailMat = trackMat(new THREE.MeshStandardMaterial({
+    color: 0xf7e3d4,
+    emissive: new THREE.Color(0x3b2f28),
+    emissiveIntensity: 0.20,
+    roughness: 0.34,
+    metalness: 0.04,
+  }));
+  const cuffMat = trackMat(std(0x283244, 0.78, 0.08));
+
+  function measureBoxInSpace(targetObj, spaceObj) {
+    spaceObj.updateMatrixWorld(true);
+    targetObj.updateMatrixWorld(true);
+    const invSpace = new THREE.Matrix4().copy(spaceObj.matrixWorld).invert();
+    const box = new THREE.Box3();
+    const tmp = new THREE.Box3();
+    const mat = new THREE.Matrix4();
+    targetObj.traverse(ch => {
+      if (!ch.isMesh || !ch.geometry) return;
+      if (!ch.geometry.boundingBox) ch.geometry.computeBoundingBox();
+      tmp.copy(ch.geometry.boundingBox);
+      mat.multiplyMatrices(invSpace, ch.matrixWorld);
+      tmp.applyMatrix4(mat);
+      box.union(tmp);
+    });
+    return box;
+  }
+
+  function colorLum(mat) {
+    const c = mat?.color;
+    return c ? (c.r * 0.3 + c.g * 0.6 + c.b * 0.1) : 0.5;
+  }
+
+  const _segDir = new THREE.Vector3();
+  const _segUp = new THREE.Vector3(0, 1, 0);
+  function orientSegment(mesh, a, b, baseLen) {
+    _segDir.subVectors(b, a);
+    const len = Math.max(0.002, _segDir.length());
+    mesh.position.copy(a).add(b).multiplyScalar(0.5);
+    mesh.scale.set(1, len / baseLen, 1);
+    mesh.quaternion.setFromUnitVectors(_segUp, _segDir.divideScalar(len));
+  }
+
+  // =========================================================================
+  // 3. DIGITAL PIANO — FULL 88-KEY 3D IVORY/EBONY KEYBOARD + ARTICULATED HANDS
+  //    Dynamically detects the exact digital piano keybed in `group` (with
+  //    Finisterra's exact living-room digital piano fallback at y2 + 0.745),
+  //    places all 52 ivory white keys & 36 raised ebony black keys cleanly proud
+  //    of the keybed with crisp contrast from above, real bass-left/treble-right
+  //    layout, smooth rear-hinged physical key depression, and uncrossed 3D hands!
+  // =========================================================================
+  // Real piano key horizontal offsets within each octave (C=0..B=11)
+  const PC_WHITE_OFFSET = [0, 0.43, 1, 1.57, 2, 3, 3.41, 4, 4.50, 5, 5.59, 6];
   const BLACK_PCS = new Set([1, 3, 6, 8, 10]);
   const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -283,107 +459,215 @@ export function installInstruments(THREE, group, room, api) {
     const pc = ((midi % 12) + 12) % 12;
     return oct * 7 + PC_WHITE_OFFSET[pc] - 12; // A0 (21) = 0, C8 (108) = 51
   }
-  function keyD(midi) {
-    return PIANO_D_MIN + (whitePos(midi) + 0.5) * PIANO_KEY_W;
-  }
 
-  // 2-octave playable keyboard: C4 (60) through C6 (84)
-  const PIANO_KEYS = [];
-  const PIANO_KEYMAP = {
-    KeyA: 60, KeyW: 61, KeyS: 62, KeyE: 63, KeyD: 64,
-    KeyF: 65, KeyT: 66, KeyG: 67, KeyY: 68, KeyH: 69,
-    KeyU: 70, KeyJ: 71, KeyK: 72, KeyO: 73, KeyL: 74,
-    KeyP: 75, Semicolon: 76, Quote: 77,
+  // Keyboard mapping: relative semitone offsets (0..17) from active baseMidi (default C4=60)
+  const PIANO_CODE_OFFSET = {
+    KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4,
+    KeyF: 5, KeyT: 6, KeyG: 7, KeyY: 8, KeyH: 9,
+    KeyU: 10, KeyJ: 11, KeyK: 12, KeyO: 13, KeyL: 14,
+    KeyP: 15, Semicolon: 16, Quote: 17,
   };
-  const MIDI_TO_KEYCAP = {
-    60: 'A', 61: 'W', 62: 'S', 63: 'E', 64: 'D',
-    65: 'F', 66: 'T', 67: 'G', 68: 'Y', 69: 'H',
-    70: 'U', 71: 'J', 72: 'K', 73: 'O', 74: 'L',
-    75: 'P', 76: ';', 77: "'",
+  const OFFSET_TO_KEYCAP = {
+    0: 'A', 1: 'W', 2: 'S', 3: 'E', 4: 'D',
+    5: 'F', 6: 'T', 7: 'G', 8: 'Y', 9: 'H',
+    10: 'U', 11: 'J', 12: 'K', 13: 'O', 14: 'L',
+    15: 'P', 16: ';', 17: "'",
   };
-  for (let m = 60; m <= 84; m++) {
-    PIANO_KEYS.push({
-      midi: m,
-      name: midiName(m),
-      black: isBlackMidi(m),
-      keycap: MIDI_TO_KEYCAP[m] || '',
-      d: keyD(m),
+
+  function detectPianoSpecs() {
+    const specs = [];
+    const seenObjs = new Set();
+
+    // 3a. Generalized discovery for any explicitly named piano in any Earthskip room
+    group.traverse(o => {
+      if (seenObjs.has(o)) return;
+      const isNamedPiano = o.userData?.instrument === 'piano'
+        || /(?:^|[-_])(piano|keyboard)(?:$|[-_0-9])/i.test(o.name || '');
+      if (!isNamedPiano || /interactive-rig|chair|bench/i.test(o.name || '')) return;
+      const box = measureBoxInSpace(o, group);
+      if (box.isEmpty()) return;
+      const sz = box.getSize(new THREE.Vector3());
+      const ctr = box.getCenter(new THREE.Vector3());
+      if (Math.max(sz.x, sz.z) < 0.7) return;
+      seenObjs.add(o);
+      const longAlongX = sz.x >= sz.z;
+      const span = Math.max(1.02, Math.min(1.42, (longAlongX ? sz.x : sz.z) - 0.06));
+      const keyDepth = 0.142;
+      const keybedY = Math.max(box.min.y + 0.65, Math.min(box.max.y, box.min.y + 0.82));
+      const level = ctr.y > y2 - 0.5 ? 2 : 1;
+      specs.push({
+        id: o.name || ('piano-' + specs.length),
+        title: 'Digital Piano',
+        centerD: ctr.x,
+        centerW: ctr.z,
+        rootX: longAlongX ? ctr.x : (box.min.x + keyDepth + 0.008),
+        rootZ: longAlongX ? (box.min.z + keyDepth + 0.008) : ctr.z,
+        keybedY,
+        keyBackZ: longAlongX ? (box.min.z + keyDepth + 0.008) : ctr.z,
+        keyFrontZ: longAlongX ? (box.min.z + 0.008) : ctr.z,
+        span,
+        keyDepth,
+        yaw: longAlongX ? 0 : Math.PI / 2,
+        level,
+        hiddenMeshes: [],
+      });
     });
+
+    // 3b. Finisterra Living Room Digital Piano runtime slab detection (exact y2 + 0.745 / mv-room match)
+    if (!specs.length) {
+      let dMin = 4.15, dMax = 5.32;
+      let keybedY = y2 + 0.745;
+      let keyFrontZ = 5.555, keyBackZ = 5.697;
+      const brightSlabs = [];
+      const darkSlabs = [];
+      const hiddenMeshes = [];
+
+      group.updateMatrixWorld(true);
+      const invG = new THREE.Matrix4().copy(group.matrixWorld).invert();
+      const tmpBox = new THREE.Box3();
+      const tmpMat = new THREE.Matrix4();
+      const tmpSz = new THREE.Vector3();
+      const tmpCtr = new THREE.Vector3();
+
+      group.traverse(m => {
+        if (!m.isMesh || !m.visible || m.isInstancedMesh || !m.geometry) return;
+        if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+        tmpMat.multiplyMatrices(invG, m.matrixWorld);
+        tmpBox.copy(m.geometry.boundingBox).applyMatrix4(tmpMat);
+        tmpBox.getSize(tmpSz);
+        tmpBox.getCenter(tmpCtr);
+
+        if (tmpCtr.x < 3.92 || tmpCtr.x > 5.58) return;
+        if (tmpCtr.z < 5.38 || tmpCtr.z > 6.02) return;
+        if (tmpCtr.y < y2 + 0.56 || tmpCtr.y > y2 + 0.96) return;
+
+        // Horizontal piano chassis or white keybed strip
+        if (tmpSz.x >= 0.85 && tmpSz.x <= 1.56 && tmpSz.z >= 0.05 && tmpSz.z <= 0.48 && tmpSz.y <= 0.26) {
+          const lum = colorLum(m.material);
+          const item = { mesh: m, box: tmpBox.clone(), sz: tmpSz.clone(), ctr: tmpCtr.clone(), lum };
+          if (lum > 0.50 && tmpSz.z <= 0.24) brightSlabs.push(item);
+          else if (tmpSz.z >= 0.12) darkSlabs.push(item);
+        }
+      });
+
+      if (brightSlabs.length) {
+        brightSlabs.sort((a, b) => b.sz.x - a.sz.x);
+        const kb = brightSlabs[0];
+        dMin = kb.box.min.x;
+        dMax = kb.box.max.x;
+        keyFrontZ = kb.box.min.z;
+        keyBackZ = Math.max(kb.box.max.z, keyFrontZ + 0.136);
+        // If static white strip is thin (<=18 mm), replace it cleanly at its base so keys sit flush on chassis & proud on top;
+        // otherwise stack cleanly proud on top of its upper surface with zero gap or Z-fighting.
+        if (kb.sz.y <= 0.018) {
+          keybedY = kb.box.min.y;
+          kb.mesh.visible = false;
+          kb.mesh.userData.noBatch = true;
+          hiddenMeshes.push(kb.mesh);
+        } else {
+          keybedY = kb.box.max.y;
+        }
+      } else if (darkSlabs.length) {
+        // Choose the front-most main keybed chassis slab (avoiding taller rear control ledge)
+        darkSlabs.sort((a, b) => a.box.min.z - b.box.min.z);
+        const main = darkSlabs.find(s => s.sz.z >= 0.18) || darkSlabs[0];
+        dMin = main.box.min.x + 0.032;
+        dMax = main.box.max.x - 0.032;
+        keyFrontZ = main.box.min.z + 0.008;
+        keyBackZ = keyFrontZ + 0.142;
+        keybedY = main.box.max.y;
+        // Respect a raised rear control deck if present
+        const rear = darkSlabs.find(s => s !== main && s.box.min.z > keyFrontZ + 0.09 && s.box.max.y > main.box.max.y + 0.014);
+        if (rear) keyBackZ = Math.min(keyBackZ, rear.box.min.z - 0.002);
+      }
+
+      // Sanity-clamp to realistic digital piano proportions in the Finisterra living room
+      const span = Math.max(1.04, Math.min(1.36, dMax - dMin));
+      const centerD = Math.max(4.45, Math.min(5.05, (dMin + dMax) * 0.5));
+      const keyDepth = Math.max(0.125, Math.min(0.152, keyBackZ - keyFrontZ));
+      keyFrontZ = Math.max(5.46, Math.min(5.65, keyFrontZ));
+      keyBackZ = keyFrontZ + keyDepth;
+      keybedY = Math.max(y2 + 0.68, Math.min(y2 + 0.84, keybedY));
+
+      // Hide any small static black-key boxes or instanced static keys overlapping our 3D keybed
+      group.traverse(m => {
+        if (!m.isMesh || !m.visible || !m.geometry || hiddenMeshes.includes(m)) return;
+        if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+        tmpMat.multiplyMatrices(invG, m.matrixWorld);
+        tmpBox.copy(m.geometry.boundingBox).applyMatrix4(tmpMat);
+        tmpBox.getSize(tmpSz);
+        tmpBox.getCenter(tmpCtr);
+        const inKeyX = tmpCtr.x >= centerD - span * 0.52 && tmpCtr.x <= centerD + span * 0.52;
+        const inKeyZ = tmpCtr.z >= keyFrontZ - 0.025 && tmpCtr.z <= keyBackZ + 0.025;
+        const inKeyY = tmpBox.min.y >= keybedY - 0.022 && tmpBox.max.y <= keybedY + 0.048;
+        if (inKeyX && inKeyZ && inKeyY && tmpSz.y <= 0.045 && (tmpSz.x <= 0.045 || m.isInstancedMesh)) {
+          m.visible = false;
+          m.userData.noBatch = true;
+          hiddenMeshes.push(m);
+        }
+      });
+
+      for (const hm of hiddenMeshes) {
+        restoredOnDispose.push(() => { hm.visible = true; });
+      }
+
+      specs.push({
+        id: 'play-piano',
+        title: 'Digital Piano',
+        centerD,
+        centerW: keyFrontZ + keyDepth * 0.5,
+        rootX: centerD,
+        rootZ: keyBackZ,
+        keybedY,
+        keyFrontZ,
+        keyBackZ,
+        span,
+        keyDepth,
+        yaw: 0,
+        level: 2,
+        hiddenMeshes,
+      });
+    }
+
+    return specs;
   }
 
-  // 3D Glowing Amber Key Depression Highlights on the Digital Piano
-  const pianoRig = new THREE.Group();
-  pianoRig.name = 'piano-interactive-rig';
-  addToParent(group, pianoRig);
-
-  const whiteKeyGeo = trackGeo(new THREE.BoxGeometry(PIANO_KEY_W * 0.90, 0.014, 0.118));
-  const blackKeyGeo = trackGeo(new THREE.BoxGeometry(PIANO_KEY_W * 0.62, 0.017, 0.072));
-  const pianoKeyStates = new Map();
-
-  for (const k of PIANO_KEYS) {
-    const mat = trackMat(new THREE.MeshStandardMaterial({
-      color: k.black ? 0xffa833 : 0xffcf6e,
-      emissive: new THREE.Color(0xff9218),
-      emissiveIntensity: 1.35,
-      roughness: 0.25,
-      metalness: 0.1,
-      transparent: true,
-      opacity: 0.95,
-    }));
-    const pivot = new THREE.Group();
-    const baseY = k.black ? PIANO_Y + 0.016 : PIANO_Y + 0.007;
-    const pivotZ = k.black ? PIANO_W - 0.056 : PIANO_W - 0.058;
-    pivot.position.set(k.d, baseY, pivotZ);
-    const mesh = new THREE.Mesh(k.black ? blackKeyGeo : whiteKeyGeo, mat);
-    mesh.position.set(0, 0, k.black ? 0.036 : 0.059);
-    pivot.add(mesh);
-    pivot.visible = false;
-    pianoRig.add(pivot);
-    pianoKeyStates.set(k.midi, {
-      pivot, mesh, mat, baseY,
-      glow: 0,
-      depress: 0,
-      held: false,
-    });
-  }
-
-  // Articulated 3D Left & Right Hands with 5 Fingers each above the piano keys (z = 5.62..5.74, y = y2 + 0.84)
-  const skinMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xe6ba98, roughness: 0.60, metalness: 0.02 }));
-  const nailMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xf6dfd0, roughness: 0.35, metalness: 0.05 }));
-  const cuffMat = trackMat(std(0x283244, 0.78, 0.08));
-
-  const palmGeo = trackGeo(new THREE.BoxGeometry(0.076, 0.019, 0.064));
-  const wristGeo = trackGeo(new THREE.CylinderGeometry(0.024, 0.028, 0.052, 10));
-  const cuffGeo = trackGeo(new THREE.CylinderGeometry(0.031, 0.034, 0.044, 10));
-  const knuckleGeo = trackGeo(new THREE.SphereGeometry(0.0075, 8, 6));
+  // Shared hand geometries for articulated 3D pianist hands
+  const palmGeo = trackGeo(new THREE.BoxGeometry(0.078, 0.019, 0.064));
+  const wristGeo = trackGeo(new THREE.CylinderGeometry(0.024, 0.028, 0.056, 10));
+  const cuffGeo = trackGeo(new THREE.CylinderGeometry(0.031, 0.035, 0.048, 10));
+  const knuckleGeo = trackGeo(new THREE.SphereGeometry(0.0074, 8, 6));
   const tipGeo = trackGeo(new THREE.SphereGeometry(0.0062, 8, 6));
 
-  function buildArticulatedHand(side) {
-    // side = -1 (Left hand: thumb on +X, pinky on -X), +1 (Right hand: thumb on -X, pinky on +X)
+  function buildArticulatedPianoHand(side) {
+    // side = -1 (Left hand), +1 (Right hand).
+    // Hand root gets rotation.y = Math.PI in pianoRoot space:
+    //   local +Z -> -Z (back toward pianist/chair), local -Z -> +Z (forward onto keys),
+    //   local +X -> -X (toward pianist's RIGHT / treble), local -X -> +X (toward pianist's LEFT / bass).
     const root = new THREE.Group();
     const palm = new THREE.Mesh(palmGeo, skinMat);
     palm.position.set(0, 0, 0.018);
     palm.castShadow = true;
     root.add(palm);
 
-    // Wrist & sleek dark sleeve cuff extending back toward pianist (+Z)
     const wrist = new THREE.Mesh(wristGeo, skinMat);
     wrist.rotation.x = Math.PI / 2;
-    wrist.position.set(0, 0.004, 0.062);
+    wrist.position.set(0, 0.004, 0.064);
     root.add(wrist);
 
     const cuff = new THREE.Mesh(cuffGeo, cuffMat);
     cuff.rotation.x = Math.PI / 2;
-    cuff.position.set(0, 0.006, 0.095);
+    cuff.position.set(0, 0.006, 0.100);
     root.add(cuff);
 
     // 5 fingers: 0 = thumb, 1 = index, 2 = middle, 3 = ring, 4 = pinky
+    // Spread across ~8 cm naturally matching 5 adjacent piano keys (~2.25 cm pitch)
     const specs = [
-      { fx: -0.036 * side, fz:  0.004, l1: 0.024, l2: 0.020, r: 0.0072, splay: -0.22 * side, restPitch: -0.22 }, // thumb
-      { fx: -0.018 * side, fz: -0.012, l1: 0.032, l2: 0.024, r: 0.0060, splay: -0.05 * side, restPitch: -0.26 }, // index
-      { fx:  0.000 * side, fz: -0.014, l1: 0.036, l2: 0.026, r: 0.0062, splay:  0.00,        restPitch: -0.27 }, // middle
-      { fx:  0.018 * side, fz: -0.012, l1: 0.033, l2: 0.024, r: 0.0058, splay:  0.05 * side, restPitch: -0.26 }, // ring
-      { fx:  0.034 * side, fz: -0.008, l1: 0.026, l2: 0.020, r: 0.0052, splay:  0.11 * side, restPitch: -0.24 }, // pinky
+      { fx: -0.040 * side, fz: -0.004, l1: 0.025, l2: 0.021, r: 0.0072, splay: -0.18 * side, restPitch: -0.20 },
+      { fx: -0.020 * side, fz: -0.012, l1: 0.033, l2: 0.024, r: 0.0060, splay: -0.04 * side, restPitch: -0.25 },
+      { fx:  0.000 * side, fz: -0.015, l1: 0.037, l2: 0.026, r: 0.0062, splay:  0.00,        restPitch: -0.26 },
+      { fx:  0.020 * side, fz: -0.012, l1: 0.034, l2: 0.024, r: 0.0058, splay:  0.04 * side, restPitch: -0.25 },
+      { fx:  0.038 * side, fz: -0.008, l1: 0.027, l2: 0.020, r: 0.0052, splay:  0.10 * side, restPitch: -0.23 },
     ];
 
     const fingers = [];
@@ -407,7 +691,7 @@ export function installInstruments(THREE, group, room, api) {
 
       const midPivot = new THREE.Group();
       midPivot.position.set(0, 0, -sp.l1);
-      midPivot.rotation.x = -0.44; // natural curved pianist arch
+      midPivot.rotation.x = -0.44;
       knPivot.add(midPivot);
 
       const p2Geo = trackGeo(new THREE.CylinderGeometry(sp.r * 0.78, sp.r * 0.90, sp.l2, 8));
@@ -426,138 +710,416 @@ export function installInstruments(THREE, group, room, api) {
         strike: 0,
         targetStrike: 0,
         holdTimer: 0,
+        heldMidi: null,
       });
       fingerX.push(sp.fx);
     }
 
+    root.rotation.y = Math.PI;
+    root.visible = false;
     return {
       side, root, fingers, fingerX,
-      x: side < 0 ? keyD(61) : keyD(68),
-      targetX: side < 0 ? keyD(61) : keyD(68),
-      z: 5.565,
-      targetZ: 5.565,
+      x: 0, targetX: 0,
+      y: 0.064, targetY: 0.064,
+      z: -0.165, targetZ: -0.165,
       dip: 0,
       activeTimer: 0,
     };
   }
 
-  const leftHand = buildArticulatedHand(-1);
-  const rightHand = buildArticulatedHand(1);
-  // Orient wrists toward the pianist/chair (-Z) so all 5 fingertips reach forward onto the keys (+Z)
-  leftHand.root.rotation.y = Math.PI;
-  rightHand.root.rotation.y = Math.PI;
-  leftHand.root.position.set(leftHand.x, y2 + 0.842, leftHand.z);
-  rightHand.root.position.set(rightHand.x, y2 + 0.842, rightHand.z);
-  leftHand.root.visible = false;
-  rightHand.root.visible = false;
-  pianoRig.add(leftHand.root);
-  pianoRig.add(rightHand.root);
+  // Materials for the crisp 3D 88-key ivory & ebony keyboard bed (bright from above, ambient-aware)
+  const keyBedBaseMat = trackMat(new THREE.MeshStandardMaterial({
+    color: 0x0b0d12,
+    roughness: 0.78,
+    metalness: 0.08,
+  }));
+  const redFeltMat = trackMat(new THREE.MeshStandardMaterial({
+    color: 0x9b1d23,
+    emissive: new THREE.Color(0x3f0a0e),
+    emissiveIntensity: 0.28,
+    roughness: 0.92,
+  }));
+  // White/Black InstancedMesh materials use white base color so instanceColor drives crisp ivory/ebony + amber press tint
+  const whiteKeysInstMat = trackMat(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: new THREE.Color(0xded7c5),
+    emissiveIntensity: 0.44,
+    roughness: 0.24,
+    metalness: 0.02,
+  }));
+  const blackKeysInstMat = trackMat(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: new THREE.Color(0x090b10),
+    emissiveIntensity: 0.14,
+    roughness: 0.28,
+    metalness: 0.08,
+  }));
+  const blackCapsInstMat = trackMat(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: new THREE.Color(0x232834),
+    emissiveIntensity: 0.28,
+    roughness: 0.20,
+    metalness: 0.10,
+  }));
 
-  function strikePianoNote(midi, velocity = 0.88) {
-    playPianoAudio(midi, velocity);
+  const COL_IVORY = new THREE.Color(0xfbf8f0);
+  const COL_IVORY_PRESS = new THREE.Color(0xffd773);
+  const COL_EBONY = new THREE.Color(0x161922);
+  const COL_EBONY_PRESS = new THREE.Color(0xf29a29);
+  const COL_EBONY_CAP = new THREE.Color(0x2c3240);
+  const COL_EBONY_CAP_PRESS = new THREE.Color(0xffc35b);
+  const _tmpCol = new THREE.Color();
+  const _tmpMat4 = new THREE.Matrix4();
+  const _hingeMat = new THREE.Matrix4();
+  const _rotMat = new THREE.Matrix4();
+  const _offMat = new THREE.Matrix4();
 
-    // 1. Highlight & depress exact 3D key
-    const ks = pianoKeyStates.get(midi);
-    if (ks) {
-      ks.glow = 1.0;
-      ks.depress = 1.0;
-      ks.pivot.visible = true;
+  function createPianoInstrument(spec) {
+    const pianoRoot = new THREE.Group();
+    pianoRoot.name = spec.id + '-interactive-rig';
+    pianoRoot.position.set(spec.rootX ?? spec.centerD, spec.keybedY, spec.rootZ ?? spec.keyBackZ);
+    pianoRoot.rotation.y = spec.yaw;
+    addToParent(group, pianoRoot);
+
+    const span = spec.span;
+    const keyDepth = spec.keyDepth;
+    const keyW = span / 52; // 52 white keys (A0..C8)
+    const whiteH = 0.015;
+    const whiteTopY = 0.003 + whiteH; // +0.018 proud of keybedY
+    const blackLen = keyDepth * 0.61;
+    const blackH = 0.014;
+    const blackTopY = whiteTopY + 0.012; // +0.030 (12 mm proud above white keys)
+
+    // Bass (A0) is at +X (pianist's LEFT), Treble (C8) is at -X (pianist's RIGHT)
+    function keyLocalX(midi) {
+      return span * 0.5 - (whitePos(midi) + 0.5) * keyW;
     }
 
-    // 2. Slide left (midi < 64) or right (midi >= 64) hand & dip exact finger 0..4
-    const kd = keyD(midi);
-    const black = isBlackMidi(midi);
-    const isLeft = midi < 64;
-    const hand = isLeft ? leftHand : rightHand;
+    // 1. Dark keybed channel plate under key seams + classic crimson felt backstrip
+    const channelMesh = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(span + 0.012, 0.004, keyDepth + 0.008)),
+      keyBedBaseMat
+    );
+    channelMesh.position.set(0, 0.002, -keyDepth * 0.5);
+    pianoRoot.add(channelMesh);
 
-    let fIdx;
-    if (isLeft) {
-      // Bass notes: D#4 (63)->0 thumb, D4 (62)->1 index, C#4 (61)->2 middle, C4 (60)->3 ring, lower->4 pinky
-      fIdx = Math.max(0, Math.min(4, 63 - midi));
-      if (black && fIdx === 0) fIdx = 1;
-    } else {
-      // Treble notes: scale-aware finger offset 0..4 across C4..C6
-      const rel = Math.round(whitePos(midi) - whitePos(64));
-      fIdx = ((rel % 5) + 5) % 5;
-      if (black) fIdx = Math.max(1, Math.min(3, fIdx));
+    const feltMesh = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(span + 0.006, 0.006, 0.006)),
+      redFeltMat
+    );
+    feltMesh.position.set(0, whiteTopY + 0.002, 0.002);
+    pianoRoot.add(feltMesh);
+
+    // 2. Full 88-key 3D Ivory & Ebony keyboard (2+1 InstancedMeshes = 3 draw calls total!)
+    const whiteGeo = trackGeo(new THREE.BoxGeometry(keyW * 0.89, whiteH, keyDepth));
+    const blackGeo = trackGeo(new THREE.BoxGeometry(keyW * 0.58, blackH, blackLen));
+    const blackCapGeo = trackGeo(new THREE.BoxGeometry(keyW * 0.46, 0.0022, blackLen * 0.90));
+
+    const whiteInst = new THREE.InstancedMesh(whiteGeo, whiteKeysInstMat, 52);
+    const blackInst = new THREE.InstancedMesh(blackGeo, blackKeysInstMat, 36);
+    const blackCapInst = new THREE.InstancedMesh(blackCapGeo, blackCapsInstMat, 36);
+    whiteInst.castShadow = whiteInst.receiveShadow = true;
+    blackInst.castShadow = blackInst.receiveShadow = true;
+    whiteInst.frustumCulled = blackInst.frustumCulled = blackCapInst.frustumCulled = false;
+    pianoRoot.add(whiteInst, blackInst, blackCapInst);
+
+    const keyStates = new Map();
+    let wIdx = 0, bIdx = 0;
+
+    function writeKeyMatrix(ks) {
+      const ang = -ks.depress * (ks.black ? 0.088 : 0.078);
+      const dropY = -ks.depress * 0.0012;
+      _hingeMat.makeTranslation(ks.lx, ks.hingeY + dropY, 0);
+      _rotMat.makeRotationX(ang);
+      _offMat.makeTranslation(0, 0, -ks.len * 0.5);
+      _tmpMat4.multiplyMatrices(_hingeMat, _rotMat).multiply(_offMat);
+
+      if (!ks.black) {
+        whiteInst.setMatrixAt(ks.instIdx, _tmpMat4);
+        _tmpCol.copy(COL_IVORY).lerp(COL_IVORY_PRESS, ks.glow * 0.88);
+        whiteInst.setColorAt(ks.instIdx, _tmpCol);
+      } else {
+        blackInst.setMatrixAt(ks.instIdx, _tmpMat4);
+        _tmpCol.copy(COL_EBONY).lerp(COL_EBONY_PRESS, ks.glow * 0.92);
+        blackInst.setColorAt(ks.instIdx, _tmpCol);
+
+        // Raised satin bevel top cap moving identically with the black key
+        _offMat.makeTranslation(0, blackH * 0.5 + 0.0008, -ks.len * 0.47);
+        _tmpMat4.multiplyMatrices(_hingeMat, _rotMat).multiply(_offMat);
+        blackCapInst.setMatrixAt(ks.instIdx, _tmpMat4);
+        _tmpCol.copy(COL_EBONY_CAP).lerp(COL_EBONY_CAP_PRESS, ks.glow * 0.95);
+        blackCapInst.setColorAt(ks.instIdx, _tmpCol);
+      }
     }
 
-    hand.targetX = kd + hand.fingerX[fIdx];
-    hand.targetZ = black ? 5.595 : 5.565;
-    hand.dip = 1.0;
-    hand.activeTimer = 2.8;
+    for (let midi = 21; midi <= 108; midi++) {
+      const black = isBlackMidi(midi);
+      const lx = keyLocalX(midi);
+      const ks = {
+        midi,
+        black,
+        lx,
+        len: black ? blackLen : keyDepth,
+        hingeY: black ? (blackTopY - blackH * 0.5) : (whiteTopY - whiteH * 0.5),
+        instIdx: black ? bIdx++ : wIdx++,
+        depress: 0,
+        glow: 0,
+        held: false,
+        dirty: false,
+      };
+      keyStates.set(midi, ks);
+      writeKeyMatrix(ks);
+    }
+    whiteInst.instanceMatrix.needsUpdate = true;
+    whiteInst.instanceColor.needsUpdate = true;
+    blackInst.instanceMatrix.needsUpdate = true;
+    blackInst.instanceColor.needsUpdate = true;
+    blackCapInst.instanceMatrix.needsUpdate = true;
+    blackCapInst.instanceColor.needsUpdate = true;
 
-    const finger = hand.fingers[fIdx];
-    finger.targetStrike = 1.0;
-    finger.holdTimer = 0.20;
+    // 3. Subtle warm amber glow overlay pool for pressed keys (zero per-frame allocations)
+    const glowWhiteGeo = trackGeo(new THREE.BoxGeometry(keyW * 0.87, 0.0026, keyDepth * 0.96));
+    const glowBlackGeo = trackGeo(new THREE.BoxGeometry(keyW * 0.54, 0.0026, blackLen * 0.94));
+    const glowPool = [];
+    for (let i = 0; i < 12; i++) {
+      const mat = trackMat(new THREE.MeshBasicMaterial({
+        color: 0xffb340,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      }));
+      const pivot = new THREE.Group();
+      pivot.visible = false;
+      const wMesh = new THREE.Mesh(glowWhiteGeo, mat);
+      wMesh.position.set(0, whiteH * 0.5 + 0.0014, -keyDepth * 0.5);
+      const bMesh = new THREE.Mesh(glowBlackGeo, mat);
+      bMesh.position.set(0, blackH * 0.5 + 0.0024, -blackLen * 0.5);
+      pivot.add(wMesh, bMesh);
+      pianoRoot.add(pivot);
+      glowPool.push({ pivot, wMesh, bMesh, mat });
+    }
 
-    // Update live HUD readout
-    recordPlayedLabel(midiName(midi));
+    // 4. Articulated 3D Left & Right Pianist Hands reaching cleanly FROM the chair (-Z) onto keys (+Z)
+    const palmWhiteY = whiteTopY + 0.049;
+    const palmBlackY = whiteTopY + 0.060;
+    const handWhiteZ = -keyDepth - 0.025;
+    const handBlackZ = -blackLen - 0.033;
+
+    const leftHand = buildArticulatedPianoHand(-1);
+    const rightHand = buildArticulatedPianoHand(1);
+    pianoRoot.add(leftHand.root, rightHand.root);
+
+    const inst = {
+      id: spec.id,
+      kind: 'piano',
+      title: spec.title,
+      spec,
+      pianoRoot,
+      whiteInst,
+      blackInst,
+      blackCapInst,
+      keyStates,
+      glowPool,
+      leftHand,
+      rightHand,
+      whiteTopY,
+      palmWhiteY,
+      palmBlackY,
+      handWhiteZ,
+      handBlackZ,
+      baseMidi: 60, // Default playable window C4 (60) .. C6 (84); shiftable C2..C7
+      keyLocalX,
+      writeKeyMatrix,
+      resetHandRestPos() {
+        const lRest = keyLocalX(this.baseMidi + 2);  // D of lower octave (pianist's LEFT, +X)
+        const rRest = keyLocalX(this.baseMidi + 12); // C of upper octave (pianist's RIGHT, -X)
+        this.leftHand.targetX = lRest;
+        this.leftHand.targetY = palmWhiteY;
+        this.leftHand.targetZ = handWhiteZ;
+        this.rightHand.targetX = rRest;
+        this.rightHand.targetY = palmWhiteY;
+        this.rightHand.targetZ = handWhiteZ;
+      },
+      getPoint() {
+        return worldPt(spec.centerD, spec.keybedY + whiteTopY + 0.04, spec.centerW);
+      },
+      strikeNote(midi, velocity = 0.88, sustained = false) {
+        if (midi < 21 || midi > 108) return;
+        playPianoAudio(midi, velocity, sustained);
+
+        const ks = keyStates.get(midi);
+        if (ks) {
+          ks.glow = 1.0;
+          ks.depress = 1.0;
+          ks.dirty = true;
+          if (sustained) ks.held = true;
+        }
+
+        // Split cleanly between left hand (bass, +X) and right hand (treble, -X) — NEVER crossed!
+        const lx = keyLocalX(midi);
+        const black = isBlackMidi(midi);
+        const splitMidi = this.baseMidi + 6; // F#4 splits C4..F4 (left) and F#4..C6 (right)
+        const isLeft = midi < splitMidi;
+        const hand = isLeft ? this.leftHand : this.rightHand;
+
+        let fIdx;
+        if (isLeft) {
+          const relW = Math.round(whitePos(midi) - whitePos(this.baseMidi));
+          fIdx = Math.max(0, Math.min(4, 4 - relW));
+          if (black) fIdx = Math.max(1, Math.min(3, fIdx));
+        } else {
+          const relW = Math.round(whitePos(midi) - whitePos(splitMidi));
+          fIdx = ((relW % 5) + 5) % 5;
+          if (black) fIdx = Math.max(1, Math.min(3, fIdx));
+        }
+
+        // Because hand.root.rotation.y = Math.PI, finger fIdx sits at hand.x - fingerX[fIdx]
+        hand.targetX = lx + hand.fingerX[fIdx];
+        hand.targetY = black ? palmBlackY : palmWhiteY;
+        hand.targetZ = black ? handBlackZ : handWhiteZ;
+        hand.dip = 1.0;
+        hand.activeTimer = 3.2;
+
+        const finger = hand.fingers[fIdx];
+        finger.targetStrike = 1.0;
+        finger.holdTimer = sustained ? 99 : 0.22;
+        finger.heldMidi = sustained ? midi : null;
+
+        recordPlayedLabel(midiName(midi));
+      },
+      releaseNote(midi) {
+        const ks = keyStates.get(midi);
+        if (ks) ks.held = false;
+        const v = activePianoVoices.get(midi);
+        if (v) v.release(0.28);
+        for (const hand of [this.leftHand, this.rightHand]) {
+          for (const f of hand.fingers) {
+            if (f.heldMidi === midi) {
+              f.heldMidi = null;
+              f.holdTimer = 0.04;
+            }
+          }
+        }
+      },
+    };
+
+    inst.resetHandRestPos();
+    leftHand.x = leftHand.targetX;
+    leftHand.y = leftHand.targetY;
+    leftHand.z = leftHand.targetZ;
+    rightHand.x = rightHand.targetX;
+    rightHand.y = rightHand.targetY;
+    rightHand.z = rightHand.targetZ;
+    leftHand.root.position.set(leftHand.x, leftHand.y, leftHand.z);
+    rightHand.root.position.set(rightHand.x, rightHand.y, rightHand.z);
+
+    return inst;
   }
 
-  function releasePianoNote(midi) {
-    const ks = pianoKeyStates.get(midi);
-    if (ks) ks.held = false;
-  }
+  const pianoInstruments = detectPianoSpecs().map(createPianoInstrument);
 
   // =========================================================================
-  // 3. ACOUSTIC GUITAR ('mv-guitar') & UKULELE ('bedroom-ukulele')
+  // 4. ACOUSTIC GUITAR ('mv-guitar') & PRIMARY BEDROOM UKULELE ('bedroom-ukulele')
+  //    3D Left-Hand Fretting (accurate C/G/Am/F/D/Em fingerings on frets 1..4)
+  //    + 3D Right-Hand Strumming/Plucking + Vibrating 3D Strings & Fret Wires
   // =========================================================================
   const GUITAR_STRINGS = [
-    { idx: 0, key: '1', name: 'Low E', short: 'E2', midi: 40, gauge: 0.0024, color: 0xd9a05b },
-    { idx: 1, key: '2', name: 'A',     short: 'A2', midi: 45, gauge: 0.0021, color: 0xdfb06e },
-    { idx: 2, key: '3', name: 'D',     short: 'D3', midi: 50, gauge: 0.0018, color: 0xe6be82 },
-    { idx: 3, key: '4', name: 'G',     short: 'G3', midi: 55, gauge: 0.0015, color: 0xebd0a2 },
-    { idx: 4, key: '5', name: 'B',     short: 'B3', midi: 59, gauge: 0.0012, color: 0xe5e7eb },
-    { idx: 5, key: '6', name: 'High E',short: 'E4', midi: 64, gauge: 0.0010, color: 0xf8fafc },
+    { idx: 0, key: '1', name: 'Low E',  short: 'E2', midi: 40, gauge: 0.0023, color: 0xd89f5a },
+    { idx: 1, key: '2', name: 'A',      short: 'A2', midi: 45, gauge: 0.0020, color: 0xdfb06e },
+    { idx: 2, key: '3', name: 'D',      short: 'D3', midi: 50, gauge: 0.0017, color: 0xe6be82 },
+    { idx: 3, key: '4', name: 'G',      short: 'G3', midi: 55, gauge: 0.0014, color: 0xebd0a2 },
+    { idx: 4, key: '5', name: 'B',      short: 'B3', midi: 59, gauge: 0.0011, color: 0xe5e7eb },
+    { idx: 5, key: '6', name: 'High E', short: 'E4', midi: 64, gauge: 0.0009, color: 0xf8fafc },
   ];
 
   const GUITAR_CHORDS = [
-    { name: 'C',  key: 'Q', code: 'KeyQ', notes: [null, 48, 52, 55, 60, 64] },
-    { name: 'G',  key: 'W', code: 'KeyW', notes: [43, 47, 50, 55, 59, 67] },
-    { name: 'Am', key: 'E', code: 'KeyE', notes: [null, 45, 52, 57, 60, 64] },
-    { name: 'F',  key: 'R', code: 'KeyR', notes: [41, 48, 53, 57, 60, 65] },
-    { name: 'D',  key: 'T', code: 'KeyT', notes: [null, null, 50, 57, 62, 66] },
-    { name: 'Em', key: 'Y', code: 'KeyY', notes: [40, 47, 52, 55, 59, 64] },
+    {
+      name: 'C', key: 'Q', code: 'KeyQ', tab: 'x32010',
+      notes: [null, 48, 52, 55, 60, 64],
+      fingers: [{ f: 1, s: 4, fret: 1 }, { f: 2, s: 2, fret: 2 }, { f: 3, s: 1, fret: 3 }],
+    },
+    {
+      name: 'G', key: 'W', code: 'KeyW', tab: '320003',
+      notes: [43, 47, 50, 55, 59, 67],
+      fingers: [{ f: 1, s: 1, fret: 2 }, { f: 2, s: 0, fret: 3 }, { f: 3, s: 5, fret: 3 }],
+    },
+    {
+      name: 'Am', key: 'E', code: 'KeyE', tab: 'x02210',
+      notes: [null, 45, 52, 57, 60, 64],
+      fingers: [{ f: 1, s: 4, fret: 1 }, { f: 2, s: 2, fret: 2 }, { f: 3, s: 3, fret: 2 }],
+    },
+    {
+      name: 'F', key: 'R', code: 'KeyR', tab: '133211',
+      notes: [41, 48, 53, 57, 60, 65],
+      fingers: [{ f: 1, s: 0, fret: 1 }, { f: 2, s: 3, fret: 2 }, { f: 3, s: 1, fret: 3 }, { f: 4, s: 2, fret: 3 }],
+    },
+    {
+      name: 'D', key: 'T', code: 'KeyT', tab: 'xx0232',
+      notes: [null, null, 50, 57, 62, 66],
+      fingers: [{ f: 1, s: 3, fret: 2 }, { f: 2, s: 5, fret: 2 }, { f: 3, s: 4, fret: 3 }],
+    },
+    {
+      name: 'Em', key: 'Y', code: 'KeyY', tab: '022000',
+      notes: [40, 47, 52, 55, 59, 64],
+      fingers: [{ f: 2, s: 1, fret: 2 }, { f: 3, s: 2, fret: 2 }],
+    },
   ];
 
   const UKULELE_STRINGS = [
-    { idx: 0, key: '1', name: 'G', short: 'G4', midi: 67, gauge: 0.0014, color: 0xf1ece2 },
-    { idx: 1, key: '2', name: 'C', short: 'C4', midi: 60, gauge: 0.0018, color: 0xe8e0d2 },
-    { idx: 2, key: '3', name: 'E', short: 'E4', midi: 64, gauge: 0.0015, color: 0xf0eae0 },
-    { idx: 3, key: '4', name: 'A', short: 'A4', midi: 69, gauge: 0.0012, color: 0xfaf7f2 },
+    { idx: 0, key: '1', name: 'G', short: 'G4', midi: 67, gauge: 0.0013, color: 0xf1ece2 },
+    { idx: 1, key: '2', name: 'C', short: 'C4', midi: 60, gauge: 0.0017, color: 0xe8e0d2 },
+    { idx: 2, key: '3', name: 'E', short: 'E4', midi: 64, gauge: 0.0014, color: 0xf0eae0 },
+    { idx: 3, key: '4', name: 'A', short: 'A4', midi: 69, gauge: 0.0011, color: 0xfaf7f2 },
   ];
 
   const UKULELE_CHORDS = [
-    { name: 'C',  key: 'Q', code: 'KeyQ', notes: [67, 60, 64, 72] },
-    { name: 'G',  key: 'W', code: 'KeyW', notes: [67, 62, 67, 71] },
-    { name: 'Am', key: 'E', code: 'KeyE', notes: [69, 60, 64, 69] },
-    { name: 'F',  key: 'R', code: 'KeyR', notes: [69, 60, 65, 69] },
-    { name: 'D',  key: 'T', code: 'KeyT', notes: [69, 62, 66, 69] },
-    { name: 'Em', key: 'Y', code: 'KeyY', notes: [67, 64, 67, 71] },
+    {
+      name: 'C', key: 'Q', code: 'KeyQ', tab: '0003',
+      notes: [67, 60, 64, 72],
+      fingers: [{ f: 3, s: 3, fret: 3 }],
+    },
+    {
+      name: 'G', key: 'W', code: 'KeyW', tab: '0232',
+      notes: [67, 62, 67, 71],
+      fingers: [{ f: 1, s: 1, fret: 2 }, { f: 2, s: 3, fret: 2 }, { f: 3, s: 2, fret: 3 }],
+    },
+    {
+      name: 'Am', key: 'E', code: 'KeyE', tab: '2000',
+      notes: [69, 60, 64, 69],
+      fingers: [{ f: 2, s: 0, fret: 2 }],
+    },
+    {
+      name: 'F', key: 'R', code: 'KeyR', tab: '2010',
+      notes: [69, 60, 65, 69],
+      fingers: [{ f: 1, s: 2, fret: 1 }, { f: 2, s: 0, fret: 2 }],
+    },
+    {
+      name: 'D', key: 'T', code: 'KeyT', tab: '2220',
+      notes: [69, 62, 66, 69],
+      fingers: [{ f: 1, s: 0, fret: 2 }, { f: 2, s: 1, fret: 2 }, { f: 3, s: 2, fret: 2 }],
+    },
+    {
+      name: 'Em', key: 'Y', code: 'KeyY', tab: '0432',
+      notes: [67, 64, 67, 71],
+      fingers: [{ f: 1, s: 3, fret: 2 }, { f: 2, s: 2, fret: 3 }, { f: 3, s: 1, fret: 4 }],
+    },
   ];
 
-  function measureBoxInSpace(targetObj, spaceObj) {
-    spaceObj.updateMatrixWorld(true);
-    targetObj.updateMatrixWorld(true);
-    const invSpace = new THREE.Matrix4().copy(spaceObj.matrixWorld).invert();
-    const box = new THREE.Box3();
-    const tmp = new THREE.Box3();
-    const mat = new THREE.Matrix4();
-    targetObj.traverse(ch => {
-      if (!ch.isMesh || !ch.geometry) return;
-      if (!ch.geometry.boundingBox) ch.geometry.computeBoundingBox();
-      tmp.copy(ch.geometry.boundingBox);
-      mat.multiplyMatrices(invSpace, ch.matrixWorld);
-      tmp.applyMatrix4(mat);
-      box.union(tmp);
-    });
-    return box;
-  }
+  const fretWireMat = trackMat(new THREE.MeshStandardMaterial({
+    color: 0xd7dde6,
+    emissive: new THREE.Color(0x282c34),
+    emissiveIntensity: 0.25,
+    roughness: 0.28,
+    metalness: 0.78,
+  }));
 
-  function buildStrummingHand() {
+  function buildStrummingHand(isUkulele) {
     const root = new THREE.Group();
-    const palm = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.068, 0.056, 0.022)), skinMat);
+    const sc = isUkulele ? 0.78 : 1.0;
+    root.scale.setScalar(sc);
+
+    const palm = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.068, 0.054, 0.022)), skinMat);
+    palm.castShadow = true;
     root.add(palm);
 
     const wrist = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.022, 0.026, 0.056, 8)), skinMat);
@@ -570,19 +1132,21 @@ export function installInstruments(THREE, group, room, api) {
     sleeve.position.set(0.092, 0.010, 0.010);
     root.add(sleeve);
 
-    // 4 curled fingers + thumb pinching a warm amber guitar pick!
-    const pickMat = trackMat(new THREE.MeshStandardMaterial({
-      color: 0xffa738,
-      emissive: new THREE.Color(0xd96b00),
-      emissiveIntensity: 0.45,
-      roughness: 0.25,
-    }));
-    const pick = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.012, 0.022, 3)), pickMat);
-    pick.rotation.x = -Math.PI / 2;
-    pick.position.set(-0.028, -0.016, -0.020);
-    root.add(pick);
+    // Warm amber guitar pick (guitar) or soft thumb-strum posture (ukulele)
+    if (!isUkulele) {
+      const pickMat = trackMat(new THREE.MeshStandardMaterial({
+        color: 0xffa738,
+        emissive: new THREE.Color(0xd96b00),
+        emissiveIntensity: 0.45,
+        roughness: 0.24,
+      }));
+      const pick = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.012, 0.022, 3)), pickMat);
+      pick.rotation.x = -Math.PI / 2;
+      pick.position.set(-0.028, -0.016, -0.020);
+      root.add(pick);
+    }
 
-    const fGeo = trackGeo(new THREE.CylinderGeometry(0.0055, 0.0065, 0.034, 7));
+    const fGeo = trackGeo(new THREE.CylinderGeometry(0.0054, 0.0064, 0.034, 7));
     for (let i = 0; i < 4; i++) {
       const f = new THREE.Mesh(fGeo, skinMat);
       f.rotation.x = Math.PI / 2.3;
@@ -591,9 +1155,118 @@ export function installInstruments(THREE, group, room, api) {
     }
     const thumb = new THREE.Mesh(fGeo, skinMat);
     thumb.rotation.set(Math.PI / 3, 0, Math.PI / 4);
-    thumb.position.set(-0.020, 0.012, -0.014);
+    thumb.position.set(-0.020, 0.012, -0.015);
     root.add(thumb);
     return root;
+  }
+
+  // Articulated 3D Left Fretting Hand gripping the neck & pressing exact chord frets
+  function buildFrettingHand(isUkulele, strSpread) {
+    const root = new THREE.Group();
+    const sc = isUkulele ? 0.78 : 1.0;
+    const neckHalfW = strSpread * 0.5 + 0.008;
+
+    // Palm & wrist angled along the -X (left) side of the guitar/ukulele neck
+    const palm = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.022 * sc, 0.068 * sc, 0.056 * sc)), skinMat);
+    palm.position.set(-neckHalfW - 0.026 * sc, -0.006 * sc, -0.008 * sc);
+    palm.rotation.set(0.14, 0.18, 0.16);
+    palm.castShadow = true;
+    root.add(palm);
+
+    const wrist = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.021 * sc, 0.025 * sc, 0.056 * sc, 8)), skinMat);
+    wrist.rotation.z = Math.PI / 2 + 0.35;
+    wrist.position.set(-neckHalfW - 0.060 * sc, -0.024 * sc, -0.016 * sc);
+    root.add(wrist);
+
+    const sleeve = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.028 * sc, 0.031 * sc, 0.044 * sc, 8)), cuffMat);
+    sleeve.rotation.z = Math.PI / 2 + 0.35;
+    sleeve.position.set(-neckHalfW - 0.098 * sc, -0.038 * sc, -0.020 * sc);
+    root.add(sleeve);
+
+    // Thumb braced behind the neck (-Z)
+    const thumb = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.0065 * sc, 0.0076 * sc, 0.044 * sc, 7)), skinMat);
+    thumb.rotation.set(0.1, 0, -Math.PI / 2.2);
+    thumb.position.set(-0.004, 0.014 * sc, -0.036 * sc);
+    root.add(thumb);
+
+    // 4 articulated fretting fingers (1 = index, 2 = middle, 3 = ring, 4 = pinky)
+    const segLenBase = 0.032;
+    const fSeg1Geo = trackGeo(new THREE.CylinderGeometry(0.0054 * sc, 0.0062 * sc, segLenBase, 7));
+    const fSeg2Geo = trackGeo(new THREE.CylinderGeometry(0.0046 * sc, 0.0054 * sc, segLenBase, 7));
+    const fJointGeo = trackGeo(new THREE.SphereGeometry(0.0060 * sc, 7, 6));
+    const fTipGeo = trackGeo(new THREE.SphereGeometry(0.0054 * sc, 7, 6));
+
+    const fretDotMat = trackMat(new THREE.MeshBasicMaterial({
+      color: 0xffc04d,
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false,
+    }));
+    const fretDotGeo = trackGeo(new THREE.CircleGeometry(0.0062 * sc, 12));
+
+    const fingers = [];
+    for (let fNum = 1; fNum <= 4; fNum++) {
+      const idx = fNum - 1;
+      const knY = (0.024 - idx * 0.017) * sc;
+      const knuckle = new THREE.Vector3(-neckHalfW - 0.012 * sc, knY, 0.010 * sc);
+      const idleTip = new THREE.Vector3(-neckHalfW * 0.25 + idx * 0.006 * sc, knY + 0.004 * sc, 0.030 * sc);
+
+      const seg1 = new THREE.Mesh(fSeg1Geo, skinMat);
+      const seg2 = new THREE.Mesh(fSeg2Geo, skinMat);
+      const knMesh = new THREE.Mesh(fJointGeo, skinMat);
+      const midMesh = new THREE.Mesh(fJointGeo, skinMat);
+      const tipMesh = new THREE.Mesh(fTipGeo, nailMat);
+      const dotMesh = new THREE.Mesh(fretDotGeo, fretDotMat);
+      dotMesh.visible = false;
+
+      knMesh.position.copy(knuckle);
+      root.add(knMesh, seg1, midMesh, seg2, tipMesh, dotMesh);
+
+      fingers.push({
+        fNum,
+        knuckle,
+        idleTip,
+        curTip: idleTip.clone(),
+        targetTip: idleTip.clone(),
+        pressed: false,
+        seg1, seg2, midMesh, tipMesh, dotMesh,
+        segLenBase,
+      });
+    }
+
+    root.visible = false;
+    return {
+      root,
+      fingers,
+      sc,
+      y: 0,
+      targetY: 0,
+    };
+  }
+
+  const _fMid = new THREE.Vector3();
+  function updateFrettingHandPose(fh, dt) {
+    const k = Math.min(1, dt * 16);
+    fh.y += (fh.targetY - fh.y) * k;
+    fh.root.position.y = fh.y;
+
+    for (const f of fh.fingers) {
+      f.curTip.lerp(f.targetTip, Math.min(1, dt * 20));
+      // Natural arched knuckle -> mid-joint -> fingertip curve over the fretboard (+Z)
+      _fMid.copy(f.knuckle).lerp(f.curTip, 0.52);
+      _fMid.z = Math.max(f.knuckle.z, f.curTip.z) + (f.pressed ? 0.024 : 0.016) * fh.sc;
+      _fMid.y += 0.005 * fh.sc;
+
+      f.midMesh.position.copy(_fMid);
+      f.tipMesh.position.copy(f.curTip);
+      orientSegment(f.seg1, f.knuckle, _fMid, f.segLenBase);
+      orientSegment(f.seg2, _fMid, f.curTip, f.segLenBase);
+
+      f.dotMesh.visible = f.pressed;
+      if (f.pressed) {
+        f.dotMesh.position.set(f.curTip.x, f.curTip.y, 0.0035);
+      }
+    }
   }
 
   function createStringInstrument(opts) {
@@ -601,7 +1274,6 @@ export function installInstruments(THREE, group, room, api) {
     let d = fallbackPos.x, y = fallbackPos.y, w = fallbackPos.z;
     let level = y > y2 - 0.5 ? 2 : 1;
 
-    // Attach 3D vibrating strings + strumming hand rig aligned directly with the 3D object
     const rig = new THREE.Group();
     rig.name = id + '-interactive-rig';
 
@@ -609,6 +1281,8 @@ export function installInstruments(THREE, group, room, api) {
     let strSpread = isUkulele ? 0.034 : 0.056;
     let frontZ = isUkulele ? 0.044 : 0.072;
     let soundholeY = isUkulele ? -0.05 : -0.10;
+    let nutY = soundholeY + strLen * 0.68;
+    let bridgeY = soundholeY - strLen * 0.32;
 
     if (obj) {
       const grpBox = measureBoxInSpace(obj, group);
@@ -629,29 +1303,29 @@ export function installInstruments(THREE, group, room, api) {
         let holePos = null;
         obj.traverse(ch => {
           if (!ch.isMesh || !ch.geometry || holePos) return;
-          const col = ch.material?.color;
-          const lum = col ? (col.r * 0.3 + col.g * 0.6 + col.b * 0.1) : 1;
+          const lum = colorLum(ch.material);
           const t = ch.geometry.type;
           if (lum < 0.24 && (t === 'CircleGeometry' || t === 'CylinderGeometry')) {
             const p = ch.geometry.parameters || {};
             const rad = p.radius ?? p.radiusTop ?? 0;
-            if (rad >= 0.02 && rad <= 0.09) {
+            if (rad >= 0.018 && rad <= 0.095) {
               const mb = measureBoxInSpace(ch, obj);
               if (!mb.isEmpty()) holePos = mb.getCenter(new THREE.Vector3());
             }
           }
         });
 
-        // Determine orientation in obj local space
         const lyingFlat = sz.y < sz.x * 0.65 && sz.y < sz.z * 0.65;
         if (lyingFlat) {
           const longAlongX = sz.x >= sz.z;
           const longLen = longAlongX ? sz.x : sz.z;
           const bodyWidth = longAlongX ? sz.z : sz.x;
-          strLen = Math.max(0.22, Math.min(0.72, longLen * 0.64));
-          strSpread = Math.max(0.024, Math.min(0.064, bodyWidth * 0.16));
+          strLen = Math.max(0.22, Math.min(0.72, longLen * 0.62));
+          strSpread = Math.max(0.024, Math.min(0.062, bodyWidth * 0.16));
           frontZ = sz.y * 0.5 + 0.012;
           soundholeY = -longLen * 0.10;
+          nutY = longLen * 0.34;
+          bridgeY = nutY - strLen;
           rig.position.copy(ctr);
           rig.rotation.set(-Math.PI / 2, 0, longAlongX ? -Math.PI / 2 : 0);
         } else {
@@ -659,18 +1333,16 @@ export function installInstruments(THREE, group, room, api) {
           const faceAlongX = sz.x < sz.z;
           const bodyWidth = faceAlongX ? sz.z : sz.x;
           const bodyDepth = faceAlongX ? sz.x : sz.z;
-          strLen = Math.max(0.24, Math.min(0.76, sz.y * 0.64));
-          strSpread = Math.max(0.026, Math.min(0.068, bodyWidth * 0.16));
+          strLen = Math.max(0.24, Math.min(0.74, sz.y * 0.62));
+          strSpread = Math.max(0.026, Math.min(0.064, bodyWidth * 0.16));
           frontZ = bodyDepth * 0.5 + 0.012;
 
-          // Determine outward front normal sign (+1 or -1)
           let frontSign = 1;
           if (holePos) {
             const delta = faceAlongX ? (holePos.x - ctr.x) : (holePos.z - ctr.z);
             if (Math.abs(delta) > 0.005) frontSign = Math.sign(delta);
             soundholeY = holePos.y - ctr.y;
           } else {
-            // Point toward center of room (d≈4.5, w≈4.5) in group space
             const testPlus = new THREE.Vector3(faceAlongX ? 0.3 : 0, 0, faceAlongX ? 0 : 0.3).add(ctr);
             const testMinus = new THREE.Vector3(faceAlongX ? -0.3 : 0, 0, faceAlongX ? 0 : -0.3).add(ctr);
             group.updateMatrixWorld(true);
@@ -683,6 +1355,8 @@ export function installInstruments(THREE, group, room, api) {
             frontSign = testPlus.distanceTo(roomFocus) <= testMinus.distanceTo(roomFocus) ? 1 : -1;
             soundholeY = -sz.y * 0.10;
           }
+          nutY = sz.y * 0.34;
+          bridgeY = nutY - strLen;
 
           rig.position.copy(ctr);
           if (faceAlongX) {
@@ -702,6 +1376,28 @@ export function installInstruments(THREE, group, room, api) {
       addToParent(group, rig);
     }
 
+    const strMidY = (nutY + bridgeY) * 0.5;
+    function stringX(idx) {
+      const n = strings.length;
+      const u = n > 1 ? (idx / (n - 1) - 0.5) : 0;
+      return u * strSpread;
+    }
+    // 12-TET logarithmic fret wire Y coordinate on neck (fret 0 = nut, 1..5 down neck)
+    function fretWireY(n) {
+      return nutY - strLen * (1 - Math.pow(2, -n / 12));
+    }
+    function fretPressY(n) {
+      return 0.5 * (fretWireY(Math.max(0, n - 1)) + fretWireY(n));
+    }
+
+    // Crisp metallic nut + upper 5 fret wires for clear 3D visual fretting alignment
+    const fretBarGeo = trackGeo(new THREE.BoxGeometry(strSpread + 0.012, 0.0022, 0.0025));
+    for (let f = 0; f <= 5; f++) {
+      const bar = new THREE.Mesh(fretBarGeo, fretWireMat);
+      bar.position.set(0, fretWireY(f), frontZ + 0.001);
+      rig.add(bar);
+    }
+
     // Subtle warm soundhole glow halo when strummed
     const haloMat = trackMat(new THREE.MeshBasicMaterial({
       color: 0xffb347,
@@ -710,42 +1406,54 @@ export function installInstruments(THREE, group, room, api) {
       side: THREE.DoubleSide,
       depthWrite: false,
     }));
-    const halo = new THREE.Mesh(trackGeo(new THREE.RingGeometry(isUkulele ? 0.026 : 0.044, isUkulele ? 0.036 : 0.060, 24)), haloMat);
-    halo.position.set(0, soundholeY, frontZ - 0.002);
+    const halo = new THREE.Mesh(
+      trackGeo(new THREE.RingGeometry(isUkulele ? 0.025 : 0.044, isUkulele ? 0.035 : 0.060, 24)),
+      haloMat
+    );
+    halo.position.set(0, soundholeY, frontZ - 0.001);
     rig.add(halo);
 
-    // Individual 3D glowing vibrating strings
+    // Individual 3D glowing vibrating strings spanning bridge to nut
     const stringMeshes = [];
     const n = strings.length;
     for (let i = 0; i < n; i++) {
       const s = strings[i];
-      const u = n > 1 ? (i / (n - 1) - 0.5) : 0;
-      const sx = u * strSpread;
+      const sx = stringX(i);
       const sMat = trackMat(new THREE.MeshStandardMaterial({
         color: s.color,
         emissive: new THREE.Color(0xff9b26),
         emissiveIntensity: 0,
         roughness: 0.25,
-        metalness: 0.65,
+        metalness: isUkulele ? 0.15 : 0.68,
       }));
       const sMesh = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(s.gauge, s.gauge, strLen, 6)), sMat);
-      sMesh.position.set(sx, soundholeY + strLen * 0.16, frontZ + 0.003);
+      sMesh.position.set(sx, strMidY, frontZ + 0.0038);
       rig.add(sMesh);
       stringMeshes.push({
         mesh: sMesh,
         mat: sMat,
         baseX: sx,
-        baseZ: frontZ + 0.003,
+        baseZ: frontZ + 0.0038,
         vib: 0,
         phase: i * 1.37,
+        oscSpeed: 64 + i * 11, // higher gauge strings shimmer faster
+        oscAmp: (isUkulele ? 0.0052 : 0.0068) * (1 - i * 0.07),
       });
     }
 
-    // 3D Strumming Hand hovering in front of soundhole
-    const strumHand = buildStrummingHand();
-    strumHand.position.set(0, soundholeY, frontZ + 0.048);
-    strumHand.visible = false;
+    // 3D Right Strumming/Plucking Hand hovering in front of soundhole
+    const strumHand = buildStrummingHand(isUkulele);
+    strumHand.position.set(0, soundholeY, frontZ + 0.046);
     rig.add(strumHand);
+
+    // 3D Left Fretting Hand gripping the upper neck (frets 1..4)
+    const fretHand = buildFrettingHand(isUkulele, strSpread);
+    const defaultFretY = fretPressY(2);
+    fretHand.y = defaultFretY;
+    fretHand.targetY = defaultFretY;
+    fretHand.root.position.set(0, defaultFretY, frontZ);
+    updateFrettingHandPose(fretHand, 1.0);
+    rig.add(fretHand.root);
 
     const inst = {
       id,
@@ -762,9 +1470,11 @@ export function installInstruments(THREE, group, room, api) {
       haloGlow: 0,
       stringMeshes,
       strumHand,
+      fretHand,
       strSpread,
       soundholeY,
       frontZ,
+      defaultFretY,
       activeChordIdx: -1,
       strumDir: 1,
       handX: 0,
@@ -772,7 +1482,35 @@ export function installInstruments(THREE, group, room, api) {
       handSweepDur: 0.18,
       handSweepFrom: -0.05,
       handSweepTo: 0.05,
+      activeTimer: 0,
       timers: [],
+      applyChordFingering(chordIdx) {
+        const chord = chordIdx >= 0 ? this.chords[chordIdx] : null;
+        if (!chord || !chord.fingers?.length) {
+          fretHand.targetY = defaultFretY;
+          for (const f of fretHand.fingers) {
+            f.pressed = false;
+            f.targetTip.copy(f.idleTip);
+          }
+          return;
+        }
+        // Center left hand smoothly at the chord's average fret position
+        let sumY = 0;
+        for (const cf of chord.fingers) sumY += fretPressY(cf.fret);
+        const avgY = sumY / chord.fingers.length;
+        fretHand.targetY = avgY;
+
+        for (const f of fretHand.fingers) {
+          const match = chord.fingers.find(cf => cf.f === f.fNum);
+          if (match) {
+            f.pressed = true;
+            f.targetTip.set(stringX(match.s), fretPressY(match.fret) - avgY, 0.0055);
+          } else {
+            f.pressed = false;
+            f.targetTip.copy(f.idleTip);
+          }
+        }
+      },
       getPoint() {
         return worldPt(this.d, this.y + (isUkulele ? 0.25 : 0.45), this.w);
       },
@@ -781,17 +1519,16 @@ export function installInstruments(THREE, group, room, api) {
         if (!s) return;
         const midi = midiOverride ?? s.midi;
         playStringAudio(midi, vel, delaySec, this.isUkulele);
+        this.activeTimer = 2.6;
 
         const fireVisual = () => {
           const sm = this.stringMeshes[strIdx];
           if (sm) sm.vib = 1.0;
           this.haloGlow = Math.max(this.haloGlow, 0.55);
           if (delaySec === 0) {
-            // Single pluck: flick strumming hand right at that string
-            const u = this.strings.length > 1 ? (strIdx / (this.strings.length - 1) - 0.5) : 0;
-            const sx = u * this.strSpread;
-            this.handSweepFrom = sx - 0.018;
-            this.handSweepTo = sx + 0.018;
+            const sx = stringX(strIdx);
+            this.handSweepFrom = sx - 0.017;
+            this.handSweepTo = sx + 0.017;
             this.handSweepDur = 0.11;
             this.handSweepT = 0.001;
             recordPlayedLabel(`${s.name} (${midiName(midi)})`);
@@ -808,10 +1545,13 @@ export function installInstruments(THREE, group, room, api) {
       },
       strumChord(chordIdx) {
         const chord = chordIdx >= 0 ? this.chords[chordIdx] : null;
-        if (chordIdx >= 0) this.activeChordIdx = chordIdx;
+        this.activeChordIdx = chord ? chordIdx : -1;
+        this.applyChordFingering(this.activeChordIdx);
+
         const notes = chord ? chord.notes : this.strings.map(s => s.midi);
         const down = this.strumDir > 0;
         this.strumDir *= -1;
+        this.activeTimer = 2.8;
 
         const order = [];
         for (let i = 0; i < this.strings.length; i++) {
@@ -819,29 +1559,33 @@ export function installInstruments(THREE, group, room, api) {
           if (notes[idx] != null) order.push({ idx, midi: notes[idx] });
         }
 
-        const stepSec = this.isUkulele ? 0.026 : 0.024;
+        const stepSec = this.isUkulele ? 0.024 : 0.022;
         order.forEach((item, k) => {
           const vel = 0.82 + (k / Math.max(1, order.length)) * 0.16;
           this.pluckString(item.idx, item.midi, k * stepSec, vel);
         });
 
-        // Dramatic 3D strumming hand sweep across the soundhole & strings!
-        const half = this.strSpread * 0.85 + 0.026;
+        // Smooth 3D right-hand sweep across soundhole & strings
+        const half = this.strSpread * 0.85 + 0.025;
         this.handSweepFrom = down ? -half : half;
         this.handSweepTo = down ? half : -half;
         this.handSweepDur = Math.max(0.14, order.length * stepSec + 0.07);
         this.handSweepT = 0.001;
         this.haloGlow = 1.0;
 
-        recordPlayedLabel(chord ? `${chord.name} Chord` : 'Open Strum');
+        recordPlayedLabel(chord ? `${chord.name} · ${chord.tab}` : 'Open Strum');
         updateHudActiveChord(this.activeChordIdx);
       },
     };
     return inst;
   }
 
+  // Discover Acoustic Guitar, Primary Bedroom Ukulele, and any other guitar/ukulele in Earthskip
   const stringInstruments = [];
+  const boundStringObjs = new Set();
+
   const guitarObj = group.getObjectByName('mv-guitar');
+  if (guitarObj) boundStringObjs.add(guitarObj);
   stringInstruments.push(createStringInstrument({
     id: 'mv-guitar',
     title: 'Acoustic Guitar',
@@ -855,6 +1599,7 @@ export function installInstruments(THREE, group, room, api) {
 
   const ukuleleObj = group.getObjectByName('bedroom-ukulele');
   if (ukuleleObj) {
+    boundStringObjs.add(ukuleleObj);
     stringInstruments.push(createStringInstrument({
       id: 'bedroom-ukulele',
       title: 'Bedroom Ukulele',
@@ -867,14 +1612,34 @@ export function installInstruments(THREE, group, room, api) {
     }));
   }
 
+  // Generalized discovery for any additional named guitar/ukulele in other rooms
+  group.traverse(o => {
+    if (boundStringObjs.has(o)) return;
+    if (/interactive-rig/i.test(o.name || '')) return;
+    const isUke = o.userData?.instrument === 'ukulele' || /(?:^|[-_])ukulele(?:$|[-_0-9])/i.test(o.name || '');
+    const isGtr = !isUke && (o.userData?.instrument === 'guitar' || /(?:^|[-_])guitar(?:$|[-_0-9])/i.test(o.name || ''));
+    if (!isUke && !isGtr) return;
+    boundStringObjs.add(o);
+    stringInstruments.push(createStringInstrument({
+      id: o.name || ((isUke ? 'ukulele-' : 'guitar-') + stringInstruments.length),
+      title: isUke ? 'Ukulele' : 'Acoustic Guitar',
+      icon: '🎸',
+      obj: o,
+      fallbackPos: new THREE.Vector3(2.56, y2 + 0.35, 5.53),
+      isUkulele: isUke,
+      strings: isUke ? UKULELE_STRINGS : GUITAR_STRINGS,
+      chords: isUke ? UKULELE_CHORDS : GUITAR_CHORDS,
+    }));
+  });
+
   // =========================================================================
-  // 4. SLEEK DARK-GLASS BOTTOM OVERLAY HUD (#instrumentHud)
+  // 5. SLEEK DARK-GLASS BOTTOM OVERLAY HUD (#instrumentHud)
   // =========================================================================
   let hudEl = null;
   let styleEl = null;
   let readoutEl = null;
-  let activeMode = null; // null | 'piano' | stringInstrument object
-  const heldKeyCodes = new Set();
+  let activeMode = null; // null | pianoInstrument | stringInstrument
+  const heldKeyCodes = new Map(); // e.code -> midi
   const hudPianoEls = new Map();
   const hudStringEls = [];
   const hudChordEls = [];
@@ -917,13 +1682,13 @@ export function installInstruments(THREE, group, room, api) {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        gap: 8px;
         margin-bottom: 9px;
       }
       #instrumentHud .ih-title {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 7px;
         font-size: 14px;
         font-weight: 800;
         letter-spacing: 0.01em;
@@ -937,8 +1702,29 @@ export function installInstruments(THREE, group, room, api) {
         background: rgba(255, 174, 66, 0.16);
         border: 1px solid rgba(255, 184, 77, 0.36);
         color: #ffd080;
-        min-width: 52px;
+        min-width: 56px;
         text-align: center;
+      }
+      #instrumentHud .ih-oct {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+      }
+      #instrumentHud .ih-octbtn {
+        appearance: none;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.08);
+        color: #f5efe4;
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 800;
+        padding: 3px 7px;
+        border-radius: 7px;
+        cursor: pointer;
+      }
+      #instrumentHud .ih-octbtn:hover {
+        background: rgba(255, 184, 77, 0.22);
+        border-color: rgba(255, 190, 92, 0.45);
       }
       #instrumentHud .ih-hint {
         font-size: 11px;
@@ -968,7 +1754,7 @@ export function installInstruments(THREE, group, room, api) {
       /* Piano 2-Octave Keyboard */
       #instrumentHud .ih-piano {
         position: relative;
-        height: 128px;
+        height: 126px;
         display: flex;
         gap: 2px;
         padding: 3px;
@@ -981,7 +1767,7 @@ export function installInstruments(THREE, group, room, api) {
         height: 100%;
         border: none;
         border-radius: 0 0 7px 7px;
-        background: linear-gradient(180deg, #f9f7f2 0%, #eae4d8 86%, #d8cfc0 100%);
+        background: linear-gradient(180deg, #fbf9f4 0%, #ede7dc 86%, #dad1c2 100%);
         box-shadow: inset 0 -3px 0 rgba(0,0,0,0.12), 0 2px 4px rgba(0,0,0,0.35);
         display: flex;
         flex-direction: column;
@@ -1074,7 +1860,7 @@ export function installInstruments(THREE, group, room, api) {
         margin-bottom: 9px;
       }
       #instrumentHud .ih-cbtn {
-        flex: 1 1 64px;
+        flex: 1 1 60px;
         appearance: none;
         border: 1px solid rgba(255, 255, 255, 0.15);
         background: rgba(255, 255, 255, 0.07);
@@ -1087,7 +1873,7 @@ export function installInstruments(THREE, group, room, api) {
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 6px;
+        gap: 5px;
         cursor: pointer;
         transition: background 0.1s, border-color 0.1s, transform 0.07s, box-shadow 0.1s;
       }
@@ -1111,7 +1897,7 @@ export function installInstruments(THREE, group, room, api) {
         transform: translateY(1px);
       }
       #instrumentHud .ih-strum {
-        flex: 1.6 1 124px;
+        flex: 1.5 1 118px;
         background: linear-gradient(135deg, rgba(245, 158, 11, 0.38), rgba(217, 119, 6, 0.42));
         border-color: rgba(255, 200, 105, 0.58);
         color: #fffaf0;
@@ -1182,7 +1968,7 @@ export function installInstruments(THREE, group, room, api) {
       @media (max-width: 600px) {
         #instrumentHud { padding: 8px 9px 10px; }
         #instrumentHud .ih-hint { display: none; }
-        #instrumentHud .ih-piano { height: 112px; }
+        #instrumentHud .ih-piano { height: 110px; }
         #instrumentHud .ih-wkey .ih-kcap,
         #instrumentHud .ih-bkey .ih-kcap { display: none; }
       }
@@ -1210,14 +1996,22 @@ export function installInstruments(THREE, group, room, api) {
     });
   }
 
+  function releaseAllHeldPianoKeys() {
+    if (activeMode?.kind === 'piano') {
+      for (const midi of heldKeyCodes.values()) activeMode.releaseNote(midi);
+    }
+    heldKeyCodes.clear();
+    for (const el of hudPianoEls.values()) el.classList.remove('active');
+  }
+
   function closeHud() {
     if (!activeMode && !hudEl) return;
-    if (activeMode && typeof activeMode === 'object' && activeMode.timers) {
+    releaseAllHeldPianoKeys();
+    if (activeMode?.timers) {
       for (const tid of activeMode.timers) clearTimeout(tid);
       activeMode.timers.length = 0;
     }
     activeMode = null;
-    heldKeyCodes.clear();
     pointerDownOnKeys = false;
     pointerDownOnStrings = false;
     lastGlissMidi = null;
@@ -1233,34 +2027,24 @@ export function installInstruments(THREE, group, room, api) {
     window.WORLD_INSTRUMENT_OPEN = false;
   }
 
-  function openPianoHud() {
-    closeHud();
-    ensureStyles();
-    ensureAudio();
-    activeMode = 'piano';
-    window.WORLD_INSTRUMENT_OPEN = true;
+  function buildPianoKeysDom(kbd, piano) {
+    kbd.innerHTML = '';
+    hudPianoEls.clear();
 
-    hudEl = document.createElement('div');
-    hudEl.id = 'instrumentHud';
-    hudEl.setAttribute('role', 'dialog');
-    hudEl.setAttribute('aria-label', 'Digital Piano');
+    const keys = [];
+    for (let off = 0; off <= 24; off++) {
+      const m = piano.baseMidi + off;
+      if (m > 108) break;
+      keys.push({
+        midi: m,
+        name: midiName(m),
+        black: isBlackMidi(m),
+        keycap: OFFSET_TO_KEYCAP[off] || '',
+      });
+    }
 
-    const bar = document.createElement('div');
-    bar.className = 'ih-bar';
-    bar.innerHTML = `
-      <div class="ih-title"><span>🎹</span><span>Digital Piano</span><span class="ih-pill" id="ihReadout">C4 – C6</span></div>
-      <div class="ih-hint">Keys A–; or click / slide · Esc to close</div>
-      <button type="button" class="ih-close">✕ Close</button>
-    `;
-    bar.querySelector('.ih-close').addEventListener('click', closeHud);
-    readoutEl = bar.querySelector('#ihReadout');
-    hudEl.appendChild(bar);
-
-    const kbd = document.createElement('div');
-    kbd.className = 'ih-piano';
-
-    const whites = PIANO_KEYS.filter(k => !k.black);
-    const whiteCount = whites.length; // 15 white keys (C4..C6)
+    const whites = keys.filter(k => !k.black);
+    const whiteCount = whites.length;
     const whiteIndexByMidi = new Map();
 
     whites.forEach((k, idx) => {
@@ -1274,7 +2058,7 @@ export function installInstruments(THREE, group, room, api) {
       hudPianoEls.set(k.midi, btn);
     });
 
-    const blacks = PIANO_KEYS.filter(k => k.black);
+    const blacks = keys.filter(k => k.black);
     const blackWidthPct = (100 / whiteCount) * 0.64;
     for (const k of blacks) {
       const prevWhiteIdx = whiteIndexByMidi.get(k.midi - 1);
@@ -1290,6 +2074,56 @@ export function installInstruments(THREE, group, room, api) {
       kbd.appendChild(btn);
       hudPianoEls.set(k.midi, btn);
     }
+  }
+
+  function openPianoHud(piano) {
+    closeHud();
+    ensureStyles();
+    ensureAudio();
+    activeMode = piano;
+    window.WORLD_INSTRUMENT_OPEN = true;
+    piano.resetHandRestPos();
+
+    hudEl = document.createElement('div');
+    hudEl.id = 'instrumentHud';
+    hudEl.setAttribute('role', 'dialog');
+    hudEl.setAttribute('aria-label', piano.title);
+
+    const rangeLabel = () => `${midiName(piano.baseMidi)} – ${midiName(Math.min(108, piano.baseMidi + 24))}`;
+    const bar = document.createElement('div');
+    bar.className = 'ih-bar';
+    bar.innerHTML = `
+      <div class="ih-title">
+        <span>🎹</span><span>${piano.title}</span>
+        <span class="ih-pill" id="ihReadout">${rangeLabel()}</span>
+        <span class="ih-oct">
+          <button type="button" class="ih-octbtn" id="ihOctDown" title="Octave down (Z)">Oct −</button>
+          <button type="button" class="ih-octbtn" id="ihOctUp" title="Octave up (X)">Oct +</button>
+        </span>
+      </div>
+      <div class="ih-hint">Keys A–' or click / slide · Z/X octaves · Esc close</div>
+      <button type="button" class="ih-close">✕ Close</button>
+    `;
+    bar.querySelector('.ih-close').addEventListener('click', closeHud);
+    readoutEl = bar.querySelector('#ihReadout');
+    hudEl.appendChild(bar);
+
+    const kbd = document.createElement('div');
+    kbd.className = 'ih-piano';
+    buildPianoKeysDom(kbd, piano);
+
+    const shiftOctave = delta => {
+      const next = Math.max(36, Math.min(84, piano.baseMidi + delta * 12));
+      if (next === piano.baseMidi) return;
+      releaseAllHeldPianoKeys();
+      piano.baseMidi = next;
+      piano.resetHandRestPos();
+      buildPianoKeysDom(kbd, piano);
+      recordPlayedLabel(rangeLabel());
+    };
+    piano._shiftOctave = shiftOctave;
+    bar.querySelector('#ihOctDown').addEventListener('click', () => shiftOctave(-1));
+    bar.querySelector('#ihOctUp').addEventListener('click', () => shiftOctave(1));
 
     function triggerKeyEl(el) {
       const midi = Number(el?.dataset?.midi);
@@ -1297,7 +2131,7 @@ export function installInstruments(THREE, group, room, api) {
       el.classList.add('active');
       clearTimeout(el._rt);
       el._rt = setTimeout(() => el.classList.remove('active'), 240);
-      strikePianoNote(midi, 0.9);
+      piano.strikeNote(midi, 0.9, false);
     }
 
     kbd.addEventListener('pointerdown', e => {
@@ -1330,6 +2164,7 @@ export function installInstruments(THREE, group, room, api) {
     ensureAudio();
     activeMode = inst;
     window.WORLD_INSTRUMENT_OPEN = true;
+    inst.applyChordFingering(inst.activeChordIdx);
 
     hudEl = document.createElement('div');
     hudEl.id = 'instrumentHud';
@@ -1340,7 +2175,7 @@ export function installInstruments(THREE, group, room, api) {
     bar.className = 'ih-bar';
     bar.innerHTML = `
       <div class="ih-title"><span>${inst.icon}</span><span>${inst.title}</span><span class="ih-pill" id="ihReadout">Ready</span></div>
-      <div class="ih-hint">1–${inst.strings.length} pluck · Q–Y chords · Space strum · Esc close</div>
+      <div class="ih-hint">1–${inst.strings.length} pluck · Q–Y chords · 0 open · Space strum · Esc close</div>
       <button type="button" class="ih-close">✕ Close</button>
     `;
     bar.querySelector('.ih-close').addEventListener('click', closeHud);
@@ -1421,7 +2256,7 @@ export function installInstruments(THREE, group, room, api) {
   }
 
   // =========================================================================
-  // 5. GLOBAL CAPTURE-PHASE KEYBOARD & POINTER HANDLERS
+  // 6. GLOBAL CAPTURE-PHASE KEYBOARD & POINTER HANDLERS
   // =========================================================================
   function onKeyDown(e) {
     if (!activeMode) return;
@@ -1436,21 +2271,28 @@ export function installInstruments(THREE, group, room, api) {
 
     if (e.metaKey || e.ctrlKey || e.altKey) return;
 
-    if (activeMode === 'piano') {
-      const midi = PIANO_KEYMAP[e.code];
-      if (midi != null) {
+    if (activeMode.kind === 'piano') {
+      const piano = activeMode;
+      if (e.code === 'KeyZ' || e.code === 'KeyX') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!e.repeat) piano._shiftOctave?.(e.code === 'KeyZ' ? -1 : 1);
+        return;
+      }
+      const off = PIANO_CODE_OFFSET[e.code];
+      if (off != null) {
         e.preventDefault();
         e.stopImmediatePropagation();
         if (e.repeat || heldKeyCodes.has(e.code)) return;
-        heldKeyCodes.add(e.code);
-        const ks = pianoKeyStates.get(midi);
-        if (ks) ks.held = true;
+        const midi = piano.baseMidi + off;
+        if (midi > 108) return;
+        heldKeyCodes.set(e.code, midi);
         const el = hudPianoEls.get(midi);
         if (el) el.classList.add('active');
-        strikePianoNote(midi, 0.9);
+        piano.strikeNote(midi, 0.9, true);
         return;
       }
-      // Block WASD / Space movement keys while actively seated at the keyboard
+      // Block movement keys while actively playing piano
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -1467,7 +2309,13 @@ export function installInstruments(THREE, group, room, api) {
       return;
     }
 
-    // Digits 1..6 pluck individual strings
+    if (e.code === 'Digit0') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!e.repeat) inst.strumChord(-1);
+      return;
+    }
+
     if (e.code.startsWith('Digit')) {
       const digit = Number(e.code.slice(5));
       if (digit >= 1 && digit <= inst.strings.length) {
@@ -1483,7 +2331,6 @@ export function installInstruments(THREE, group, room, api) {
       }
     }
 
-    // Q W E R T Y strum chords
     const chordIdx = inst.chords.findIndex(c => c.code === e.code);
     if (chordIdx >= 0) {
       e.preventDefault();
@@ -1500,17 +2347,15 @@ export function installInstruments(THREE, group, room, api) {
   }
 
   function onKeyUp(e) {
-    if (!activeMode) return;
-    if (activeMode === 'piano') {
-      const midi = PIANO_KEYMAP[e.code];
-      if (midi != null) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        heldKeyCodes.delete(e.code);
-        releasePianoNote(midi);
-        const el = hudPianoEls.get(midi);
-        if (el) el.classList.remove('active');
-      }
+    if (!activeMode || activeMode.kind !== 'piano') return;
+    const midi = heldKeyCodes.get(e.code);
+    if (midi != null) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      heldKeyCodes.delete(e.code);
+      activeMode.releaseNote(midi);
+      const el = hudPianoEls.get(midi);
+      if (el) el.classList.remove('active');
     }
   }
 
@@ -1522,11 +2367,11 @@ export function installInstruments(THREE, group, room, api) {
   }
 
   function onBlur() {
-    heldKeyCodes.clear();
+    releaseAllHeldPianoKeys();
     pointerDownOnKeys = false;
     pointerDownOnStrings = false;
-    for (const ks of pianoKeyStates.values()) ks.held = false;
-    for (const el of hudPianoEls.values()) el.classList.remove('active');
+    lastGlissMidi = null;
+    lastGlissStr = -1;
   }
 
   window.addEventListener('keydown', onKeyDown, true);
@@ -1536,7 +2381,7 @@ export function installInstruments(THREE, group, room, api) {
   window.addEventListener('blur', onBlur);
 
   // =========================================================================
-  // 6. INTERACTION SELECTION & PER-FRAME 3D ANIMATION TICK
+  // 7. INTERACTION SELECTION & PER-FRAME 3D ANIMATION TICK
   // =========================================================================
   function select(d, w, level, heading, ray) {
     if (activeMode) return null;
@@ -1545,34 +2390,34 @@ export function installInstruments(THREE, group, room, api) {
     let best = null;
     let bestDist = Infinity;
 
-    // 6a. Digital Piano (level 2, within 1.45 m of d = 4.735, w = 5.66)
-    if (level === 2) {
-      const dx = PIANO_D - d;
-      const dz = PIANO_W - w;
+    // 7a. Digital Piano(s)
+    for (const piano of pianoInstruments) {
+      if (level !== piano.spec.level) continue;
+      const dx = piano.spec.centerD - d;
+      const dz = piano.spec.centerW - w;
       const dist = Math.hypot(dx, dz);
-      if (dist <= 1.45) {
-        const pt = worldPt(PIANO_D, PIANO_Y + 0.04, PIANO_W);
-        const facing = dist < 0.001 ? 1 : (dx * fwd.x + dz * fwd.z) / dist;
-        const ok = ray ? (ray.distanceSqToPoint(pt) < 0.72 * 0.72) : (facing > 0.18 || dist < 0.85);
-        if (ok && dist < bestDist) {
-          bestDist = dist;
-          best = {
-            id: 'play-piano',
-            point: pt,
-            label: () => '🎹 Play piano (interactive keys)',
-            go() { openPianoHud(); },
-          };
-        }
+      if (dist > 1.50) continue;
+      const pt = piano.getPoint();
+      const facing = dist < 0.001 ? 1 : (dx * fwd.x + dz * fwd.z) / dist;
+      const ok = ray ? (ray.distanceSqToPoint(pt) < 0.72 * 0.72) : (facing > 0.18 || dist < 0.85);
+      if (ok && dist < bestDist) {
+        bestDist = dist;
+        best = {
+          id: piano.id,
+          point: pt,
+          label: () => '🎹 Play piano (interactive keys)',
+          go() { openPianoHud(piano); },
+        };
       }
     }
 
-    // 6b. Acoustic Guitar ('mv-guitar') & Ukulele ('bedroom-ukulele')
+    // 7b. Acoustic Guitar ('mv-guitar') & Ukulele ('bedroom-ukulele')
     for (const inst of stringInstruments) {
       if (level !== inst.level) continue;
       const dx = inst.d - d;
       const dz = inst.w - w;
       const dist = Math.hypot(dx, dz);
-      if (dist > 1.45) continue;
+      if (dist > 1.48) continue;
       const pt = inst.getPoint();
       const facing = dist < 0.001 ? 1 : (dx * fwd.x + dz * fwd.z) / dist;
       const ok = ray ? (ray.distanceSqToPoint(pt) < 0.65 * 0.65) : (facing > 0.18 || dist < 0.85);
@@ -1598,23 +2443,26 @@ export function installInstruments(THREE, group, room, api) {
 
     const kPos = Math.min(1, dt * 18);
     hand.x += (hand.targetX - hand.x) * kPos;
+    hand.y += (hand.targetY - hand.y) * kPos;
     hand.z += (hand.targetZ - hand.z) * kPos;
     hand.dip = Math.max(0, hand.dip - dt * 6.5);
     if (hand.activeTimer > 0) hand.activeTimer = Math.max(0, hand.activeTimer - dt);
 
-    const idleFloat = Math.sin(clock * 2.6 + (hand.side < 0 ? 0 : 1.4)) * 0.003;
-    const dipY = -hand.dip * 0.007;
-    hand.root.position.set(hand.x, y2 + 0.842 + idleFloat + dipY, hand.z);
-    hand.root.rotation.x = -hand.dip * 0.07;
+    const idleFloat = Math.sin(clock * 2.5 + (hand.side < 0 ? 0 : 1.4)) * 0.0025;
+    const dipY = -hand.dip * 0.0065;
+    hand.root.position.set(hand.x, hand.y + idleFloat + dipY, hand.z);
+    hand.root.rotation.x = -hand.dip * 0.065;
 
     for (const f of hand.fingers) {
-      if (f.holdTimer > 0) {
+      if (f.holdTimer > 0 && f.heldMidi == null) {
         f.holdTimer -= dt;
         if (f.holdTimer <= 0) f.targetStrike = 0;
+      } else if (f.heldMidi != null) {
+        hand.activeTimer = Math.max(hand.activeTimer, 1.5);
       }
-      const speed = f.targetStrike > f.strike ? 34 : 14;
+      const speed = f.targetStrike > f.strike ? 36 : 14;
       f.strike += (f.targetStrike - f.strike) * Math.min(1, dt * speed);
-      f.knPivot.rotation.x = f.restPitch - f.strike * 0.44;
+      f.knPivot.rotation.x = f.restPitch - f.strike * 0.42;
       f.midPivot.rotation.x = -0.44 - f.strike * 0.14;
     }
   }
@@ -1624,46 +2472,85 @@ export function installInstruments(THREE, group, room, api) {
     clock += dt;
 
     // Auto-close overlay if player walks well away or changes floor
-    if (activeMode === 'piano') {
-      if (level !== 2 || Math.hypot(PIANO_D - d, PIANO_W - w) > 2.6) closeHud();
+    if (activeMode?.kind === 'piano') {
+      const sp = activeMode.spec;
+      if (level !== sp.level || Math.hypot(sp.centerD - d, sp.centerW - w) > 2.65) closeHud();
     } else if (activeMode && typeof activeMode === 'object') {
-      if (level !== activeMode.level || Math.hypot(activeMode.d - d, activeMode.w - w) > 2.6) closeHud();
+      if (level !== activeMode.level || Math.hypot(activeMode.d - d, activeMode.w - w) > 2.65) closeHud();
     }
 
-    // Animate 3D piano key depression & warm amber glow
-    for (const ks of pianoKeyStates.values()) {
-      if (!ks.pivot.visible) continue;
-      if (!ks.held) {
-        ks.depress = Math.max(0, ks.depress - dt * 7.5);
-        ks.glow = Math.max(0, ks.glow - dt * 2.6);
+    // Scale bounced indoor emissive on keys & hands smoothly with day/night indoor lighting
+    const amb = window.WORLD_INDOOR_AMBIENT ?? 1.0;
+    const envScale = Math.max(0.08, Math.min(1.0, amb));
+    whiteKeysInstMat.emissiveIntensity = 0.44 * envScale;
+    blackKeysInstMat.emissiveIntensity = 0.14 * envScale;
+    blackCapsInstMat.emissiveIntensity = 0.28 * envScale;
+    redFeltMat.emissiveIntensity = 0.28 * envScale;
+    skinMat.emissiveIntensity = 0.24 * envScale;
+    nailMat.emissiveIntensity = 0.20 * envScale;
+
+    // Animate Digital Piano(s): 3D key depression, subtle press highlight, & articulated hands
+    for (const piano of pianoInstruments) {
+      let dirtyWhite = false;
+      let dirtyBlack = false;
+      let glowIdx = 0;
+
+      for (const ks of piano.keyStates.values()) {
+        if (!ks.dirty && ks.depress === 0 && ks.glow === 0) continue;
+
+        if (!ks.held) {
+          ks.depress = Math.max(0, ks.depress - dt * 8.0);
+          ks.glow = Math.max(0, ks.glow - dt * 2.8);
+        }
+        piano.writeKeyMatrix(ks);
+        if (ks.black) dirtyBlack = true;
+        else dirtyWhite = true;
+
+        if (ks.glow > 0.02 && glowIdx < piano.glowPool.length) {
+          const gp = piano.glowPool[glowIdx++];
+          gp.pivot.visible = true;
+          gp.wMesh.visible = !ks.black;
+          gp.bMesh.visible = ks.black;
+          gp.pivot.position.set(ks.lx, ks.hingeY - ks.depress * 0.0012, 0);
+          gp.pivot.rotation.x = -ks.depress * (ks.black ? 0.088 : 0.078);
+          gp.mat.opacity = Math.min(0.68, ks.glow * 0.65);
+        }
+
+        if (ks.depress === 0 && ks.glow === 0 && !ks.held) {
+          ks.dirty = false;
+        }
       }
-      ks.pivot.position.y = ks.baseY - ks.depress * 0.008;
-      ks.pivot.rotation.x = ks.depress * 0.095;
-      ks.mat.emissiveIntensity = 1.45 * ks.glow;
-      ks.mat.opacity = Math.min(0.96, ks.glow * 1.15);
-      if (ks.glow <= 0.01 && !ks.held) {
-        ks.glow = 0;
-        ks.depress = 0;
-        ks.pivot.visible = false;
+      for (let i = glowIdx; i < piano.glowPool.length; i++) {
+        piano.glowPool[i].pivot.visible = false;
       }
+
+      if (dirtyWhite) {
+        piano.whiteInst.instanceMatrix.needsUpdate = true;
+        piano.whiteInst.instanceColor.needsUpdate = true;
+      }
+      if (dirtyBlack) {
+        piano.blackInst.instanceMatrix.needsUpdate = true;
+        piano.blackInst.instanceColor.needsUpdate = true;
+        piano.blackCapInst.instanceMatrix.needsUpdate = true;
+        piano.blackCapInst.instanceColor.needsUpdate = true;
+      }
+
+      const showHands = activeMode === piano || piano.leftHand.activeTimer > 0 || piano.rightHand.activeTimer > 0;
+      updatePianoHand(piano.leftHand, dt, showHands);
+      updatePianoHand(piano.rightHand, dt, showHands);
     }
 
-    // Animate 3D Left & Right articulated piano hands
-    const showPianoHands = activeMode === 'piano' || leftHand.activeTimer > 0 || rightHand.activeTimer > 0;
-    updatePianoHand(leftHand, dt, showPianoHands);
-    updatePianoHand(rightHand, dt, showPianoHands);
-
-    // Animate 3D guitar / ukulele vibrating strings & strumming hand
+    // Animate Acoustic Guitar & Bedroom Ukulele: vibrating strings, left fretting hand, right strumming hand
     for (const inst of stringInstruments) {
       let anyVib = false;
       for (const sm of inst.stringMeshes) {
         if (sm.vib > 0.004) {
           anyVib = true;
-          sm.vib = Math.max(0, sm.vib - dt * 1.35);
-          const osc = Math.sin(clock * 78 + sm.phase) * 0.0065 * sm.vib;
+          sm.vib = Math.max(0, sm.vib - dt * (inst.isUkulele ? 1.55 : 1.25));
+          const osc = Math.sin(clock * sm.oscSpeed + sm.phase) * sm.oscAmp * sm.vib;
           sm.mesh.position.x = sm.baseX + osc;
-          sm.mesh.position.z = sm.baseZ + Math.abs(osc) * 0.4;
-          sm.mat.emissiveIntensity = 1.85 * sm.vib;
+          sm.mesh.position.z = sm.baseZ + Math.abs(osc) * 0.38;
+          sm.mat.emissiveIntensity = 1.75 * sm.vib;
         } else if (sm.vib !== 0) {
           sm.vib = 0;
           sm.mesh.position.x = sm.baseX;
@@ -1674,7 +2561,7 @@ export function installInstruments(THREE, group, room, api) {
 
       if (inst.haloGlow > 0.004) {
         inst.haloGlow = Math.max(0, inst.haloGlow - dt * 2.1);
-        inst.haloMat.opacity = inst.haloGlow * 0.62;
+        inst.haloMat.opacity = inst.haloGlow * 0.58;
         const s = 1 + (1 - inst.haloGlow) * 0.28;
         inst.halo.scale.set(s, s, 1);
       } else if (inst.haloMat.opacity !== 0) {
@@ -1682,9 +2569,18 @@ export function installInstruments(THREE, group, room, api) {
         inst.haloMat.opacity = 0;
       }
 
-      const showHand = activeMode === inst || inst.handSweepT > 0 || anyVib;
-      inst.strumHand.visible = showHand;
-      if (showHand) {
+      if (inst.activeTimer > 0) inst.activeTimer = Math.max(0, inst.activeTimer - dt);
+      const showHands = activeMode === inst || inst.handSweepT > 0 || anyVib || inst.activeTimer > 0;
+
+      // 3D Left Fretting Hand
+      inst.fretHand.root.visible = showHands;
+      if (showHands) {
+        updateFrettingHandPose(inst.fretHand, dt);
+      }
+
+      // 3D Right Strumming / Plucking Hand
+      inst.strumHand.visible = showHands;
+      if (showHands) {
         if (inst.handSweepT > 0) {
           inst.handSweepT += dt;
           const t = Math.min(1, inst.handSweepT / inst.handSweepDur);
@@ -1699,10 +2595,9 @@ export function installInstruments(THREE, group, room, api) {
           inst.strumHand.rotation.z = (inst.handSweepTo > inst.handSweepFrom ? -1 : 1) * Math.sin(t * Math.PI) * 0.34;
           if (t >= 1) inst.handSweepT = 0;
         } else {
-          // Gentle hovering ready pose over the soundhole
           inst.handX += (0 - inst.handX) * Math.min(1, dt * 6);
-          const bob = Math.sin(clock * 2.8) * 0.004;
-          inst.strumHand.position.set(inst.handX, inst.soundholeY + bob, inst.frontZ + 0.052);
+          const bob = Math.sin(clock * 2.8) * 0.0038;
+          inst.strumHand.position.set(inst.handX, inst.soundholeY + bob, inst.frontZ + 0.050);
           inst.strumHand.rotation.z *= Math.max(0, 1 - dt * 8);
         }
       }
@@ -1726,6 +2621,10 @@ export function installInstruments(THREE, group, room, api) {
       for (const tid of inst.timers) clearTimeout(tid);
       inst.timers.length = 0;
     }
+    for (const restore of restoredOnDispose) {
+      try { restore(); } catch (_) {}
+    }
+    restoredOnDispose.length = 0;
     for (const { parent, obj } of addedObjects) {
       parent?.remove(obj);
     }
@@ -1739,10 +2638,12 @@ export function installInstruments(THREE, group, room, api) {
     }
     ownedMats.length = 0;
     pluckBufferCache.clear();
+    activePianoVoices.clear();
     if (audioCtx) {
       try { audioCtx.close(); } catch (_) {}
       audioCtx = null;
-      masterOut = null;
+      dryBus = null;
+      wetBus = null;
     }
   }
 

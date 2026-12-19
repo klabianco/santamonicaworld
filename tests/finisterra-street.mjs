@@ -24,10 +24,10 @@ const pk={id:'finisterra',place:P,data:D,roomCells:new Map(),rooms:[],...placeme
 const {ang}=pk;
 D.E.h=Float32Array.from(D.E.h);
 const W3=(x,y,h)=>[P.X+x,h,P.Z-y];
-const ctx={P,pk,D,W3,THREE,EarthMotion,console,U:1/40,METERS:40,
+const ctx={window,P,pk,D,W3,THREE,EarthMotion,console,U:1/40,METERS:40,
   lerp:(a,b,k)=>a+(b-a)*k,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),
   prepPackRooms(){},packAt:()=>pk,packAtWorld:()=>pk,placeAtX:()=>P,
-  SOUTHP:{},MATTER:{},onFreeway:()=>false,coastX:()=>0,walkRef:0,
+  SOUTHP:{},MATTER:{},looseSeats:{at:()=>null},onFreeway:()=>false,coastX:()=>0,walkRef:0,
   parked:[],coastCars:{cars:[]},solidPush(){},walkable:true
 };
 const run=src=>runInNewContext(src,ctx,{filename:'finisterra-test.js'});
@@ -101,7 +101,7 @@ run(part('const landST =')+part('const landXY =')+
     'const [s,t]=landST((P.X+pk.booth[0])/U,(P.Z-pk.booth[1])/U), PHONE_BOOTHS=[{s,t,pack:pk}];\n'+
     part('const boothAt =','\n};')+'\n}; this.boothAt=boothAt;');
 const canTeleport=([x,y])=>ctx.boothAt({x,y,gh:ctx.groundAt(x,y)})?.pack===pk;
-assert.ok(canTeleport(point(0)) && canTeleport(fromRoom(-8.55,-.75)),'teleport on arrival and in the red frame');
+assert.ok(canTeleport(point(0)) && canTeleport(fromRoom(-12.6,-21)),'teleport on arrival and in the red frame');
 assert.ok(!canTeleport(fromRoom(1,room.door)),'no teleport prompt in the porch');
 for(const fps of [30,60,120]) for(const run of [false,true]){
   const label=(run?'run':'walk')+' at '+fps+' fps';

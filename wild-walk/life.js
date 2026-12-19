@@ -12,7 +12,34 @@ function actor(build,brain){
  g.traverse(m=>{if(m.isMesh)m.castShadow=false})
  const a={g,brain:brain(g),seed:Math.random()*9};ACTORS.add(a);if(tileActors)tileActors.push(a);return a
 }
-function dropActors(list){for(const a of list){ACTORS.delete(a);a.g.removeFromParent();a.g.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}})}}
+function dropActors(list){
+ const dispose=m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}}
+ for(const a of list){
+   ACTORS.delete(a);const g=a.g
+   g.removeFromParent();g.traverse(dispose)
+   // Ripples and ground marks are world-space meshes outside the actor.
+   for(const m of [g.userData.rg,g.userData.scrape])if(m){m.removeFromParent();dispose(m)}
+ }
+}
+// The guest's time zone must not shift a habitat's daily schedule. Reuse
+// the same sun and local time for all animals, including the game's hour override.
+const habitatDate=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',
+ month:'numeric',hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'})
+let habitatTime=null
+function habitatClock(){
+ const now=Date.now(),second=Math.floor(now/1000)
+ if(habitatTime?.second===second)return habitatTime
+ const host=typeof gameHost==='undefined'?null:gameHost
+ const parts=Object.fromEntries(habitatDate.formatToParts(now).map(p=>[p.type,+p.value]))
+ if(!host){ // The standalone preview has no game clock.
+   const d=new Date(now)
+   return habitatTime={second,hour:d.getHours()+d.getMinutes()/60+d.getSeconds()/3600,month:d.getMonth()}
+ }
+ const override=host.zooHour
+ const hour=override!=null&&Number.isFinite(+override)?((+override%24)+24)%24:
+   parts.hour+parts.minute/60+parts.second/3600
+ return habitatTime={second,hour,month:parts.month-1,sun:host?.sunPosition?.()}
+}
 let lifeCam=null
 function lifeTick(t,cam){
  const dt=Math.min(.1,t-(lifeClock||t));lifeClock=t
@@ -179,26 +206,30 @@ function peccaryRub(poly){const herd=[]
   u.legs.forEach(l=>l.rotation.x*=1-e);u.pr.rub=1
   if(P.k>=P.dur){reset(g);if(o.userData.pr&&o.userData.pr.o===g)reset(o)}}
  return {extra,rise:g=>{const P=g.userData.pr;return P?(P.lead&&P.go>0?P.go:Math.max(.5,P.dur-P.k))+.3:0}}}
-// Warthogs graze kneeling: with their short necks they drop onto their front wrists (calloused knee pads) and shuffle
-// along cropping grass, hind legs straight, rump up. Guesses: how low the front drops, how fast they kneel.
-// Warthogs trot with tails up (SDZWA fact sheet "Common Warthog", Behavior & Ecology, updated 2026-01-14: Locomotion,
-// "Trot and run", "Tail and mane held erect; back rigid", "Quick, springy stride"). About a third of the times a warthog
-// sets off it trots instead, at about 1.5-2 m/s with a quick stride, and its thin tufted tail swings straight up like an
-// aerial until it slows again; walking, grazing or kneeling, the tail hangs and flicks. Estimates: how often they trot,
-// the speed and stride, how long a trot lasts, the flicks.
-function warthogLife(poly){return (g,t,dt,mode,a)=>{const u=g.userData,tl=u.tail
- if(mode==='walk'&&u.wm!=='walk'&&Math.random()<.35)u.trot=3+Math.random()*3;u.wm=mode
+// The Visayan warty pigs forage standing up, nosing through soil. A short
+// trot and a loose tail flick are estimates. See habitats/warthog.md.
+function wartyPigLife(poly){return (g,t,dt,mode,a)=>{const u=g.userData
+ if(mode==='walk'&&u.wm!=='walk'&&Math.random()<.35)u.trot=3+Math.random()*3
+ u.wm=mode
  if(mode!=='walk')u.trot=0
- if(u.trot>0){u.trot-=dt;const f=[Math.sin(g.rotation.y),Math.cos(g.rotation.y)],v=1.4*dt,nx=g.position.x+f[0]*v,nz=g.position.z+f[1]*v
-   if(insideBy(nx,nz,poly,.8)){g.position.x=nx;g.position.z=nz;g.position.y=H(nx,nz)+.03*Math.abs(Math.sin(t*9))}else u.trot=0
-   u.tp=(u.tp||0)+dt*9;u.legs.forEach((l,i)=>l.rotation.x=.6*Math.sin(u.tp+((i===0||i===3)?0:Math.PI)))}
- u.tu=Math.max(0,Math.min(1,(u.tu||0)+(u.trot>0?dt/.35:-dt/.8)))
- if(tl){const k=u.tu*u.tu*(3-2*u.tu);tl.rotation.x=2.8*k+(1-k)*(.12*Math.max(0,Math.sin(t*1.7+a.seed))**8);tl.rotation.z=(1-k)*.25*Math.sin(t*3.1+a.seed)*(Math.sin(t*.7+a.seed)>.6?1:0)}
- warthogKneel(g,t,dt,mode)}}
-function warthogKneel(g,t,dt,mode){const u=g.userData,L4=u.legs;u.kn=Math.max(0,Math.min(1,(u.kn||0)+(mode==='graze'?dt/.8:-dt/.5)))
- const k=u.kn*u.kn*(3-2*u.kn);if(mode==='walk'&&!k)return
- g.rotation.x=.28*k;L4[0].rotation.x=L4[1].rotation.x=1.35*k;if(mode!=='walk')g.position.y=H(g.position.x,g.position.z)-.06*k
- if(k)u.head.rotation.x=Math.max(u.head.rotation.x,.35*k)}
+ if(u.trot>0){
+   u.trot-=dt
+   const v=.95*dt,nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
+   if(insideBy(nx,nz,poly,.8)&&trunkGap(nx,nz)>.6){
+     g.position.x=nx;g.position.z=nz;g.position.y=H(nx,nz)+.03*Math.abs(Math.sin(t*9))
+     u.tp=(u.tp||0)+dt*9;u.legs.forEach((l,i)=>l.rotation.x=.6*Math.sin(u.tp+((i===0||i===3)?0:Math.PI)))
+   }else u.trot=0
+ }
+ const flick=Math.max(0,Math.sin(t*1.7+a.seed))**8
+ u.tail.rotation.x=.12*flick+(u.trot>0?.25:0)
+ u.tail.rotation.z=.32*Math.sin(t*7+a.seed)*flick
+ u.root=Math.max(0,Math.min(1,(u.root||0)+(mode==='graze'?dt/.65:-dt/.4)))
+ if(u.root>0){
+   const k=u.root*u.root*(3-2*u.root)
+   u.head.rotation.x+=(1.28+.10*Math.sin(t*5)-u.head.rotation.x)*k
+   u.head.rotation.y+=(.25*Math.sin(t*2.8)-u.head.rotation.y)*k
+ }
+}}
 function wombatActor(x,z,a){
  const c='#7d6c5a',g=group(scene,x,H(x,z),z,a)
  B(g,c,0,.32,0,.36,.3,.5,round)
@@ -260,10 +291,10 @@ function tortoiseActor(x,z,a){
 // day"; "Rest in sun/shade for much of the day"; resting, they "Rest plastron on ground", "Relax limbs", "Rest head on
 // plastron or on ground"; "Warmer hours: head and limbs extended"; "Cooler hours: head and limbs withdrawn"). Half the
 // time it stops, a tortoise settles its shell flat on the ground for a few minutes. In the warm middle of the day (on the
-// visitor's clock) its legs sprawl out and its neck lies stretched along the ground; in the cooler morning and late
+// zoo clock) its legs sprawl out and its neck lies stretched along the ground; in the cooler morning and late
 // afternoon it pulls head and legs in. Estimates: the warm hours (11:00-16:00, 10:00-17:00 from May to October), how often
 // and how long they rest, the poses.
-function tortoiseWarm(){const d=new Date(),m=d.getMonth(),h=d.getHours()+d.getMinutes()/60;return m>=4&&m<=9?h>=10&&h<17:h>=11&&h<16}
+function tortoiseWarm(){const {month:m,hour:h}=habitatClock();return m>=4&&m<=9?h>=10&&h<17:h>=11&&h<16}
 function tortoiseHold(at,g){const u=g.userData;if(Math.random()<.5){u.rest=120+Math.random()*240;u.warm=tortoiseWarm();return u.rest+1.6}return 0}
 // Neck contests (same fact sheet, Social Behavior, Dominance behaviors, read 2026-12-18: "Establish dominance ranks by
 // stretching necks and comparing neck lengths (Schafer 1982; Orenstein 2012) 'He who can stretch his neck highest wins.'
@@ -273,7 +304,6 @@ function tortoiseHold(at,g){const u=g.userData;if(Math.random()<.5){u.rest=120+M
 // both push up tall on straightened legs and stretch their necks as high as they go, heads swaying a little, for 8-14 s.
 // Then the loser drops its neck, pulls its head in and turns away, and the winner sinks back down. Estimates: how often,
 // the distances, how long, the poses, who wins (chance).
-const TORTS=[]
 function tortoiseRise(g){const F=g.userData.fo;return F?Math.max(1,(F.ph==='approach'?110-F.k:0)+F.dur+6-(F.ph==='approach'?0:F.k)):0}
 function tortoiseFaceOff(g,t,dt,mode,u,h){const F=u.fo,me=F.a===g,o=me?F.b:F.a,p=g.position,q=o.position,e=Math.min(1,dt*3)
  if(mode==='walk'||o.userData.md==='walk'||o.userData.fo!==F){u.fo=null;u.facing=0;return false}
@@ -293,11 +323,11 @@ function tortoiseFaceOff(g,t,dt,mode,u,h){const F=u.fo,me=F.a===g,o=me?F.b:F.a,p
  g.position.y=H(p.x,p.z)+.22*up;u.legs.forEach(l=>l.scale.y=1+.68*up-.4*tuck)
  h.position.set(0,.35+.18*up,.62+.14*up-.3*tuck);h.rotation.x=-1.15*up+sw+.2*tuck;h.rotation.y=.15*Math.sin(t*.7+(me?0:2))*up;h.scale.setScalar(1-.3*tuck)
  return true}
-function tortoiseLife(g,t,dt,mode){const u=g.userData,h=u.head
- if(!u.reg){u.reg=1;TORTS.push(g)}u.md=mode
+function tortoiseLife(g,t,dt,mode,herd){const u=g.userData,h=u.head
+ u.md=mode
  if(u.fo&&!(u.rk>0&&u.fo.ph==='approach')){if(tortoiseFaceOff(g,t,dt,mode,u,h))return;h.rotation.y=0}
  if(mode!=='walk'&&!u.fo){u.foN=(u.foN??60+Math.random()*120)-dt
-   if(u.foN<=0){u.foN=5;const o=TORTS.find(o=>{const v=o.userData,d=Math.hypot(o.position.x-g.position.x,o.position.z-g.position.z);return o!==g&&!v.fo&&v.md!=='walk'&&d>1.8&&d<10})
+   if(u.foN<=0){u.foN=5;const o=herd.find(o=>{const v=o.userData,d=Math.hypot(o.position.x-g.position.x,o.position.z-g.position.z);return o!==g&&!v.fo&&v.md!=='walk'&&d>1.8&&d<10})
      if(o){const F={a:g,b:o,k:0,ph:'approach',dur:8+Math.random()*6,win:Math.random()<.5?g:o};u.fo=o.userData.fo=F;u.tw=o.userData.tw=null;u.rest=o.userData.rest=0}}}
  if(mode==='walk'){u.rest=0;if(u.rk){u.rk=0;u.legs.forEach(l=>{l.rotation.z=0;l.scale.y=1})}}
  else if(u.rest>0||u.rk>0){u.rest-=dt;u.rk=Math.max(0,Math.min(1,(u.rk||0)+(u.rest>0?dt/1.5:-dt/1.5)));const k=u.rk*u.rk*(3-2*u.rk),w=u.warm?1:0
@@ -522,11 +552,11 @@ function elephantActor(x,z,a,s){
 // The early-afternoon rest (SDZWA fact sheet "African Elephant", Behavior & Ecology, updated 2026-11-17: "Commonly
 // rest/sleep ... during the early afternoon (hottest time of day)"; "usually rest standing up during the day"; "For
 // groups, sleeping and waking often synchronized within the herd"; "rest for short periods several times a day").
-// Between 12:30 and 14:30 on the visitor's clock the whole herd rests together in three spells of about 25 minutes
+// Between 12:30 and 14:30 on the zoo clock the whole herd rests together in three spells of about 25 minutes
 // (12:30, 13:10, 13:50), stopping where it stands: heads a little lowered, trunks hanging limp with the tips just curled,
 // ears laid back against the body with a slow flap now and then, tails still; no trumpeting, greeting or dust bathing.
 // Estimates: the hours, the spell lengths, the pose.
-const elephantNap=()=>{const d=new Date(),m=(d.getHours()-12)*60-30+d.getMinutes()+d.getSeconds()/60;return m>=0&&m<120&&m%40<25?(25-m%40)*60:0}
+const elephantNap=()=>{const m=(habitatClock().hour-12.5)*60;return m>=0&&m<120&&m%40<25?(25-m%40)*60:0}
 function elephantDoze(g,t,dt,a){const u=g.userData,k=u.nk=Math.min(1,(u.nk||0)+dt/4),e=Math.min(1,dt*1.5)
  u.tp=null;u.gt=null;if(u.dOn){u.dOn=false;u.dNext=60+Math.random()*120;if(u.dust)u.dust.visible=false}
  u.trunk.forEach((q,i)=>{q.rotation.x+=([.08,.04,.04,.1,.3][i]-q.rotation.x)*e;q.rotation.z+=(.04*Math.sin(t*.2+a.seed)-q.rotation.z)*e})
@@ -888,9 +918,9 @@ const wrapA=d=>Math.atan2(Math.sin(d),Math.cos(d))
 // morning (sun low in the east, or 7:30-10:30 when the sun position is unknown) a condor resting on its perch turns
 // to face the sun and holds its wings open for 40-120 s, most rests, and flies less. Estimates: the hours, how long,
 // how often, facing the sun rather than turning its back to it.
-function condorMorning(){const sp=typeof gameHost!=='undefined'&&gameHost?.sunPosition?.()
+function condorMorning(){const sp=habitatClock().sun
  if(sp&&isFinite(sp.alt))return sp.alt>.03&&sp.alt<.6&&Math.sin(sp.az)>0?Math.atan2(Math.sin(sp.az),-Math.cos(sp.az)):null
- const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h>=7.5&&h<10.5?1.9:null}
+ const h=habitatClock().hour;return h>=7.5&&h<10.5?1.9:null}
 function perchFlier(g,perches,busy,at,face,kind){
  const [wl,wr]=g.userData.legs,head=g.userData.head,big=kind==='condor'||kind==='cal'
  let rest=8+Math.random()*30,sun=0,spread=0,fly=null,u=0,yaw=g.rotation.y
@@ -1027,7 +1057,7 @@ function apeActor(x,z,a,s,male){
 }
 // The midday rest (SDZWA fact sheet "Western Lowland Gorilla", Behavior & Ecology, updated 2026-01-14: "Morning and
 // afternoon feeding periods with a long mid-day rest in between"; "Weather influences length of rest period (longer on
-// cooler days); a nest is usually not constructed"). Between 11:30 and 14:30 on the visitor's clock the troop's naps come
+// cooler days); a nest is usually not constructed"). Between 11:30 and 14:30 on the zoo clock the troop's naps come
 // often and last 3-7 minutes, so most of the gorillas are lying down; the rest of the day they are rare and short, and
 // the troop forages. Estimates: the hours, how often and how long; weather isn't modelled.
 // The end of the silverback's display (same fact sheet: "Ritualized display beginning with series of soft hoots,
@@ -1035,7 +1065,7 @@ function apeActor(x,z,a,s,male){
 // vegetation can occur"). Half the times he drums, as he drops back onto all fours he slaps the ground hard with one
 // hand, twice, the arm swinging high and coming down fast, then settles. Estimates: the share, the slap timing, the
 // side; running and throwing vegetation are not modelled.
-const gorillaSiesta=()=>{const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h>=11.5&&h<14.5}
+const gorillaSiesta=()=>{const h=habitatClock().hour;return h>=11.5&&h<14.5}
 function apeLife(male,naps){
  let sit=0,eat=0,drum=0,nextDrum=90+Math.random()*180
  return (g,t,dt,mode,a)=>{
@@ -1353,7 +1383,7 @@ function tigerScrape(g,dt,t,c){const u=g.userData,b=u.body;c.k+=dt;const k=c.k,s
  b.position.y+=(0-b.position.y)*e;b.rotation.x+=((on?.12:0)-b.rotation.x)*e;u.head.rotation.x+=((k<.8||k>3.6?.55:.2)-u.head.rotation.x)*e;u.head.rotation.y*=.9
  u.legs[0].rotation.x=u.legs[1].rotation.x=0;const kk=(k-.8)*3.4;u.legs[2].rotation.x=on?.9*Math.max(0,Math.sin(kk*Math.PI)):0;u.legs[3].rotation.x=on?.9*Math.max(0,Math.sin((kk-1)*Math.PI)):0
  u.tail.rotation.x=.25*on;if(on&&!c.m){c.m=1;scrapeMat=scrapeMat||new T.MeshLambertMaterial({color:'#5e4a36',transparent:true,opacity:.6,depthWrite:false})
-   const m=u.scrape||(u.scrape=new T.Mesh(new T.CircleGeometry(1,14),scrapeMat));if(!m.parent)scene.add(m);const f=[Math.sin(g.rotation.y),Math.cos(g.rotation.y)],x=g.position.x-f[0]*1.05*s,z=g.position.z-f[1]*1.05*s
+   const m=u.scrape||(u.scrape=new T.Mesh(new T.CircleGeometry(1,14),scrapeMat.clone()));if(!m.parent)scene.add(m);const f=[Math.sin(g.rotation.y),Math.cos(g.rotation.y)],x=g.position.x-f[0]*1.05*s,z=g.position.z-f[1]*1.05*s
    m.position.set(x,H(x,z)+.03,z);m.rotation.set(-Math.PI/2,0,-g.rotation.y);m.scale.set(.22*s,.45*s,1)}
  if(k>4.4){u.legs.forEach(l=>l.rotation.x=0);b.rotation.x=0;u.tail.rotation.x=0;return false}return true}
 function tigerRoll(g,dt,t,r){const u=g.userData,b=u.body;r.k+=dt;const D=r.dur,k=r.k,h=.62,sm=x=>x*x*(3-2*x)
@@ -1543,9 +1573,8 @@ AREA_HOOKS.push([-337,339,()=>{const yard=data.edge[0],[pool]=data.water[5],xs=y
 // And they sleep together (same page: "even sleeping together in a tangled heap"): when one brother settles into a day bed,
 // the other, if it is standing about on land nearby, often (about half the time) ambles over and lies down pressed against
 // its side, angled across it, for as long as the first one stays down. Estimates: how often, how close, the angle.
-const GRIZZ=[]
-function grizzlyHeap(g,t,dt,mode,u,calm){const p=g.position
- if(!u.hp){if(!(u.hn>0)){u.hn=20;const o=GRIZZ.find(h=>h!==g&&h.userData.bed>60&&!(h.userData.rk>0)&&h.userData.bl>.9)
+function grizzlyHeap(g,t,dt,mode,u,calm,bears){const p=g.position
+ if(!u.hp){if(!(u.hn>0)){u.hn=20;const o=bears.find(h=>h!==g&&h.userData.bed>60&&!(h.userData.rk>0)&&h.userData.bl>.9)
      if(o&&calm(g)&&o.position.distanceTo(p)<16&&Math.random()<.5){const q=o.position,r=o.rotation.y,s=.72*g.scale.x
        for(const sd of Math.random()<.5?[1,-1]:[-1,1]){const x=q.x+Math.cos(r)*s*sd,z=q.z-Math.sin(r)*s*sd;if(insideBy(x,z,GRIZZLY_YARD,1)&&Math.hypot(x-100,(z-103)/.7)>5){u.hp={o,to:[x,z],go:25,face:r-sd*.45};return true}}}}
    else u.hn-=dt;return false}
@@ -1557,13 +1586,13 @@ function grizzlyHeap(g,t,dt,mode,u,calm){const p=g.position
  const off=wrapA(H0.face-g.rotation.y);if(Math.abs(off)>.05&&!(u.bed>0)){g.rotation.y+=off*Math.min(1,dt*2.5);return true}
  if(!(u.bed>0)){u.bed=o.userData.bed;u.heap=1}
  return false}
-function grizzlyPlay(g,t,dt,mode,a){const u=g.userData,p=g.position;u.gmode=mode;if(!GRIZZ.includes(g))GRIZZ.push(g)
+function grizzlyPlay(g,t,dt,mode,a,bears){const u=g.userData,p=g.position;u.gmode=mode
  if(u.hp&&mode==='walk'){u.hp=null;u.heap=0}
  const calm=(h,wk)=>{const U=h.userData;return U.gmode&&(wk||U.gmode!=='walk')&&U.gmode!=='rise'&&!(U.bl>.05)&&!(U.bed>0)&&!(U.rk>0)&&!U.shk&&!(U.pn>0)&&!(U.held>0)&&Math.hypot(h.position.x-100,(h.position.z-103)/.7)>5.5}
- if(!u.pl&&grizzlyHeap(g,t,dt,mode,u,calm))return true
+ if(!u.pl&&grizzlyHeap(g,t,dt,mode,u,calm,bears))return true
  if(u.hp)return false
  if(!u.pl){if(u.montana||!calm(g))return false;u.pn2=(u.pn2??20+Math.random()*30)-dt;if(u.pn2>0)return false;u.pn2=15
-   const o=GRIZZ.find(h=>h!==g&&!h.userData.pl&&calm(h,1)&&h.position.distanceTo(p)<14);if(!o)return false
+   const o=bears.find(h=>h!==g&&!h.userData.pl&&calm(h,1)&&h.position.distanceTo(p)<14);if(!o)return false
    const q=o.position,d=Math.hypot(p.x-q.x,p.z-q.z)||1,r=1.05*g.scale.x,to=[q.x+(p.x-q.x)/d*r,q.z+(p.z-q.z)/d*r]
    const dur=10+Math.random()*8;u.pl={o,lead:1,go:18,to,dur,k:0};o.userData.pl={o:g,lead:0,dur,k:0};u.pn2=120+Math.random()*120;return true}
  const P=u.pl,o=P.o,op=o.userData.pl;if(!op||op.o!==g){u.pl=null;u.playing=0;return false}
@@ -1586,8 +1615,8 @@ function grizzlyPlay(g,t,dt,mode,a){const u=g.userData,p=g.position;u.gmode=mode
 // Where the grizzly pool really holds water: inside its outline and where the ground lies below the water surface (the bank
 // rises above the water near the edges, and a bear standing there used to sink into the gravel).
 const grizzlyWet=(x,z)=>Math.hypot(x-100,(z-103)/.7)<3.8&&H(x,z)<H(100,103)+.03
-function bearRoam(andean){
- const pool=andean?null:[100,103],mont=!andean&&(bearRoam.n=(bearRoam.n||0)+1)===2
+function bearRoam(andean,bears=[]){
+ const pool=andean?null:[100,103],mont=!andean&&bears.length===2
  const yard=andean?ANDEAN_YARD:GRIZZLY_YARD
  const xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1]),st=andean?null:{rub:null},tr=andean?[]:data.trees.filter(([x,z,h])=>h>4&&inside(x,z,yard))
  const spot=()=>{if(st)st.rub=null;if(tr.length&&Math.random()<.12){const [x,z,h]=pick(tr),a=Math.random()*6.3,X=x+1.35*Math.sin(a),Z=z+1.35*Math.cos(a);if(insideBy(X,Z,yard,1.2)&&!(pool&&Math.hypot(X-pool[0],(Z-pool[1])/.7)<4.5)){st.rub=[x,z,Math.min(.39,h*.018)];return [X,Z]}}
@@ -1598,7 +1627,7 @@ function bearRoam(andean){
    rise:g=>{const P=g.userData.pl,Q=g.userData.hp;if(g.userData.soakLeft>0&&!P&&!Q)return g.userData.soakLeft+.5;return P?(P.lead&&P.go>0?P.go:Math.max(.3,P.dur-P.k))+.5:Q&&!(g.userData.bed>0)?Math.max(1,Q.go)+2:bearRise(g)},
    extra:andean?life:(g,t,dt,mode,a)=>{const u=g.userData;if(mont&&!u.montana){u.montana=1;g.scale.setScalar(g.scale.x*1.05)}
      if(mont){const inP=grizzlyWet(g.position.x,g.position.z);if(mode==='walk'||!inP)u.soakLeft=null;else if(u.soakLeft==null)u.soakLeft=40+Math.random()*60;else u.soakLeft=Math.max(0,u.soakLeft-dt)}
-     if(grizzlyPlay(g,t,dt,mode,a))return;life(g,t,dt,mode,a)}}
+     if(grizzlyPlay(g,t,dt,mode,a,bears))return;life(g,t,dt,mode,a)}}
 }
 // Bears nap a lot: about a third of their stops they lie flat on the belly, forelegs out in front with the head resting
 // low, hind legs stretched out behind (the sprawl polar bears are known for). Guesses: how often, how long (the stop).
@@ -1718,12 +1747,12 @@ function joeyLife(g,t,dt,asleep){const j=g.userData.joey;if(!j)return
 let koalaMaleMade=false
 // Sleeping posture by temperature (SDZWA fact sheet "Koala", Behavior & Ecology, read 2026-12-18: "Posture changes help
 // with body temperature regulations (Lee & Martin 1988) Hot day - limbs extended, dangle on either side of tree; Cold, wet
-// windy day - arms folded against chest, legs drawn against belly"). There is no weather here, so the visitor's clock and
+// windy day - arms folded against chest, legs drawn against belly"). There is no weather here, so the zoo clock and
 // season stand in for it: on warm afternoons (May to October, 11:00-16:00) a sleeping koala lets its arms and legs hang
 // down either side of the branch; on cool winter mornings and evenings (November to April, before 10:00 or from 16:00) it
 // sleeps with arms folded in against its chest and feet drawn up; otherwise it keeps its usual pose. Estimates: the hours
 // and months, the angles.
-function koalaTemp(){const d=new Date(),m=d.getMonth(),h=d.getHours()+d.getMinutes()/60;if(m>=4&&m<=9&&h>=11&&h<16)return 1;if((m>=10||m<=3)&&(h<10||h>=16))return -1;return 0}
+function koalaTemp(){const {month:m,hour:h}=habitatClock();if(m>=4&&m<=9&&h>=11&&h<16)return 1;if((m>=10||m<=3)&&(h<10||h>=16))return -1;return 0}
 function koalaLife(g,tree,trees){
  const male=g.userData.male=!g.userData.joey&&!koalaMaleMade&&(koalaMaleMade=true)
  const body=g.userData.body,head=g.userData.head,[al,ar]=g.userData.arms,[fl,fr]=g.userData.feet
@@ -2079,9 +2108,9 @@ function meerkatActor(x,z,a){
 // finishes a stop now and then (about one stop in six) turns to face the sun, sits back on its rump leaning slightly back,
 // hind legs splayed forward and forepaws hanging loose, belly to the sun, head drooping, for 30-80 s. Estimates: how often,
 // how long, the pose; no lying flat on the back.
-function meerkatSun(){const sp=typeof gameHost!=='undefined'&&gameHost?.sunPosition?.()
+function meerkatSun(){const sp=habitatClock().sun
  if(sp&&isFinite(sp.alt))return sp.alt>.2?Math.atan2(Math.sin(sp.az),-Math.cos(sp.az)):null
- const h=new Date().getHours();return h>=9&&h<16?0:null}
+ const h=habitatClock().hour;return h>=9&&h<16?0:null}
 function meerkatMob(starts,mound){
  const mob={sentry:null,alarm:150+Math.random()*150,up:0,list:[],gn:30+Math.random()*40},[mx,my,mz]=mound
  const ground=(x,z)=>Math.hypot(x-mx,z-mz)<1.1?my:H(x,z)
@@ -2151,7 +2180,7 @@ function meerkatMob(starts,mound){
 // dental comb" with "Hands not used" and is "most prevalent during quiet periods"; "Around noon, troop moves to siesta
 // spot (to sleep and allo- or self groom)"). Every several minutes the ground ring-tails gather and sit pressed together
 // in a tight clump, hunched with heads low and tails hanging; now and then one turns its face into a neighbour's fur and
-// grooms it with quick little nods. Between 11:30 and 14:00 on the visitor's clock the huddle lasts much longer (the
+// grooms it with quick little nods. Between 11:30 and 14:00 on the zoo clock the huddle lasts much longer (the
 // siesta). Estimates: how often and how long, the clump's shape, the poses.
 // Sifakas sunbathe (SDZWA fact sheet "Coquerel's Sifaka", Behavior & Ecology, updated 2026-01-14): in the dry season they
 // "Initiate activity 1-2 hours after sunrise; move to stations high in trees where exposed to the sun", "Bask in sun c. 1
@@ -2159,9 +2188,9 @@ function meerkatMob(starts,mound){
 // (by the real San Diego sun, from just after sunrise until it is about 30 degrees up) a sifaka on its perch turns to face
 // the sun, sits upright with both arms raised in a wide V and its face tipped up, and stays put; it only moves on after.
 // Estimates: the time window (applied all year, not only in Madagascar's dry season), the arm angle, the head tilt.
-function sifakaSun(){const sp=typeof gameHost!=='undefined'&&gameHost?.sunPosition?.()
+function sifakaSun(){const sp=habitatClock().sun
  if(sp)return sp.alt>.05&&sp.alt<.52&&Math.sin(sp.az)>0?Math.atan2(Math.sin(sp.az),-Math.cos(sp.az)):null
- const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h>=7.5&&h<10.5?1.9:null}
+ const h=habitatClock().hour;return h>=7.5&&h<10.5?1.9:null}
 function lemurActor(x,y,z,a,kind){
  const sif=kind==='sifaka',col=sif?'#efece4':'#a5a19a',face=sif?'#2b2622':'#f2efe8',g=group(scene,x,y,z,a)
  const body=g.userData.body=limb(g,0,.24,-.1,b=>{B(b,col,0,.04,.12,.14,.18,.3,round);if(sif)B(b,'#8a4a2a',0,.02,.16,.15,.14,.14,round)})
@@ -2211,8 +2240,8 @@ function lemurTroop(perches,ground,free){
        if(mode!=='walk'){sunNext-=dt;if(sunNext<=0&&sun<=0){sun=15+Math.random()*20;sunNext=60+Math.random()*120}}
        if(sun>0&&mode!=='walk'){sun-=dt;sitUp(g,true,dt,true);u.head.rotation.x=-.4}else{sitUp(g,false,dt);u.head.rotation.x=0;if(mode!=='walk')u.head.rotation.y=.6*Math.sin(t*.5+a.seed)}}})
    return (a,t,dt)=>{
-     if(gi===0){if(hud.on>0){hud.on-=dt;if(hud.on<=0){const h=new Date().getHours()+new Date().getMinutes()/60;hud.next=h>=11.5&&h<14?40+Math.random()*40:200+Math.random()*200;hud.gs.forEach(q=>q.userData.head.rotation.y=0)}}
-       else{hud.next-=dt;if(hud.next<=0){const h=new Date().getHours()+new Date().getMinutes()/60;let cx=0,cz=0;hud.gs.forEach(q=>{cx+=q.position.x/hud.gs.length;cz+=q.position.z/hud.gs.length})
+     if(gi===0){if(hud.on>0){hud.on-=dt;if(hud.on<=0){const h=habitatClock().hour;hud.next=h>=11.5&&h<14?40+Math.random()*40:200+Math.random()*200;hud.gs.forEach(q=>q.userData.head.rotation.y=0)}}
+       else{hud.next-=dt;if(hud.next<=0){const h=habitatClock().hour;let cx=0,cz=0;hud.gs.forEach(q=>{cx+=q.position.x/hud.gs.length;cz+=q.position.z/hud.gs.length})
          if(!hud.seen)hud.seen=seenSpots();if(hud.seen.length){let bd=1e9;for(const [x,z] of hud.seen){const d=Math.hypot(x-cx,z-cz);if(d<bd){bd=d;hud.at=[x,z]}};[cx,cz]=hud.at}
          else if(!free(cx,cz))for(let k=0;k<30;k++){const x=-70+Math.random()*12,z=-12+Math.random()*12;if(free(x,z)){cx=x;cz=z;break}}
          if(free(cx,cz)){hud.at=[cx,cz];hud.on=h>=11.5&&h<14?240+Math.random()*240:60+Math.random()*60}else hud.next=30}}}
@@ -2380,9 +2409,9 @@ function okapiRub(g,t,dt,mode){const u=g.userData,r=u.rub;if(!r)return false
 // Okapis lie down to rest (SDZWA fact sheet "Okapi", Behavior & Ecology, updated 2026-01-14: "Feeding peaks at mid-morn
 // and late afternoon. 30-50% of the day spent resting"). At some stops an okapi folds its legs under it and lies down,
 // neck up, for 2-5 minutes, looking about and now and then washing an eye with its tongue, then stands and walks on.
-// Between the feeding peaks (11:30-15:00 on the visitor's clock) about a third of stops end this way, otherwise about one
+// Between the feeding peaks (11:30-15:00 on the zoo clock) about a third of stops end this way, otherwise about one
 // in ten. Estimates: the hours, how often, how long, the pose (legs folded under, as hoofed animals lie).
-function okapiLieHold(g){const u=g.userData,d=new Date(),h=d.getHours()+d.getMinutes()/60,mid=h>=11.5&&h<15
+function okapiLieHold(g){const u=g.userData,h=habitatClock().hour,mid=h>=11.5&&h<15
  if(Math.random()<(mid?.33:.1)){u.lie=120+Math.random()*180;return -(u.lie+.5)}return 0}
 function okapiLie(g,t,dt,mode){const u=g.userData;if(mode==='walk')u.lie=0;else if(u.lie>0&&mode==='look')u.lie-=dt
  const on=u.lie>0&&mode==='look',was=u.lk>0;u.lk=Math.max(0,Math.min(1,(u.lk||0)+(on?dt/2.5:-dt/2.5)));u.lying=u.lk>=1?1:0
@@ -2430,8 +2459,8 @@ function tapirZig(poly,st,from){if(!st.n)return null
 // by having a nice sunbathe"). While the sun is well up, about one stop in five a tapir lies down flat on its side, legs
 // out, head down, and basks for a few minutes, breathing slowly, then rolls back up and walks on. Estimates: how often,
 // how long, the pose (lying on its side, as in such photos), that any open spot is sunny enough.
-function tapirSunUp(){const sp=typeof gameHost!=='undefined'&&gameHost?.sunPosition?.();if(sp&&isFinite(sp.alt))return sp.alt>.25
- const h=new Date().getHours();return h>=9&&h<16}
+function tapirSunUp(){const sp=habitatClock().sun;if(sp&&isFinite(sp.alt))return sp.alt>.25
+ const h=habitatClock().hour;return h>=9&&h<16}
 // Walking on the bottom (San Diego Zoo Animals & Plants "Tapir", read 2026-12-17: "a large pool provides a great
 // place for the tapirs to take a dip. The animals don't swim; instead, they hold their breath, sink to the bottom, and
 // walk!"). Once a tapir has stood in the pond a few seconds, half the time it sinks out of sight with a ring spreading
@@ -2494,9 +2523,9 @@ function gharialActor(x,y,z,a){
 // wide open", "Common among basking gharials (10-20 minute periods with head raised ~20 degrees)"; "More hours are spent
 // basking in cooler winter months"; "Winter months - bask from 9:00 AM until 4:00 PM"; "Fairly social; bask in groups".
 // So a basker lies with its head lifted about 20 degrees and jaws wide for 10-20 minutes at a time, closing them for a few
-// minutes between. From November to February, between 9:00 and 16:00 on the visitor's clock, both gharials spend most of
+// minutes between. From November to February, between 9:00 and 16:00 on the zoo clock, both gharials spend most of
 // their time out on the banks. Estimates: the closed spells (3-8 min), which months count as winter, bask lengths.
-const gharialWinter=()=>{const d=new Date(),m=d.getMonth(),h=d.getHours();return (m>=10||m<=1)&&h>=9&&h<16}
+const gharialWinter=()=>{const {month:m,hour:h}=habitatClock();return (m>=10||m<=1)&&h>=9&&h<16}
 function gharials(pool,w,banks){
  const roles=[{bask:true,bank:banks[0]},{bask:false,bank:null}]
  if(!banks.length)return
@@ -2707,7 +2736,7 @@ function klipActor(x,y,z,a){
  return g
 }
 // Midday rest (San Diego Zoo Animals & Plants "Klipspringer": "Klipspringers are active mostly during the early morning
-// and late afternoon hours, resting during the hottest part of the day"). From 11:00 to 15:00 on the visitor's clock a
+// and late afternoon hours, resting during the hottest part of the day"). From 11:00 to 15:00 on the zoo clock a
 // klipspringer stays on its boulder top and lies down, legs folded under it, head up and ears turning; it doesn't hop.
 // Outside those hours it stands and hops as before. Estimates: the hours, the lying pose.
 // Nubian ibex bed down too (SDZWA fact sheet "Nubian Ibex", Behavior & Ecology, updated 2026-01-14: "Peak activity prior
@@ -2721,7 +2750,7 @@ function ibexRest(g,t,dt,mode,a){const u=g.userData;if((a.ic=(a.ic||0)-dt)<=0){a
  a.il=Math.max(0,Math.min(1,(a.il||0)+(a.in&&mode!=='walk'&&mode!=='rise'?dt/2:-dt/1.2)));const l=a.il*a.il*(3-2*a.il);u.ibexLie=l
  if(!l&&mode==='walk')return
  u.body.position.y=-.44*l;u.legs.forEach((q,i)=>{if(l||q.scale.y!==1){q.rotation.x=(i<2?1.25:-1.3)*l;q.scale.y=1-.45*l}})}
-const klipNoon=()=>{const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h>=11&&h<15}
+const klipNoon=()=>{const h=habitatClock().hour;return h>=11&&h<15}
 function klipspringers(tops,o={}){
  if(tops.length<2)return
  const taken=new Set(),build=o.build||klipActor,reach=o.reach||7
@@ -2776,9 +2805,9 @@ function hyraxActor(x,y,z,a){
 // at one sunny spot beside a boulder and sit pressed together in a tight bunch, all facing the sun, heads still. After
 // noon they feed in short dashes, and most stops become long rests. Estimates: the morning window, the huddle spot and
 // spacing, the rest lengths.
-function hyraxMorning(){const sp=typeof gameHost!=='undefined'&&gameHost?.sunPosition?.()
+function hyraxMorning(){const sp=habitatClock().sun
  if(sp)return sp.alt>.03&&Math.sin(sp.az)>.05?Math.atan2(Math.sin(sp.az),-Math.cos(sp.az)):null
- const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h>=7.5&&h<11.5?1.9:null}
+ const h=habitatClock().hour;return h>=7.5&&h<11.5?1.9:null}
 function hyraxes(tops,free){
  const look=(g,t,a)=>{const h=g.userData.head;h.rotation.y=.8*Math.sin(t*.35+a.seed)*(Math.sin(t*.13+a.seed*3)>0?1:.2)}
  for(const [x,y,z] of tops)actor(()=>hyraxActor(x,y,z,Math.random()*6.3),g=>(a,t,dt)=>{look(g,t,a);g.userData.body.position.y=.004*Math.sin(t*1.5+a.seed)})
@@ -2875,9 +2904,9 @@ function peafowlActor(x,z,a,male){
 // a tall tree near its patch and sits there, the peacock's train hanging straight down; after sunrise it flies back down
 // to the path edge. Estimates: when each bird goes up (from about 15 minutes before sunset to a few minutes after) and
 // comes down, which tree and how high, the flight path and speed.
-function peaDark(k){const sp=typeof gameHost!=='undefined'&&gameHost?.sunPosition?.()
+function peaDark(k){const sp=habitatClock().sun
  if(sp)return {up:sp.alt<.03-k*.06,down:sp.alt>.03+k*.05}
- const d=new Date(),h=d.getHours()+d.getMinutes()/60;return {up:h>=16.6+k*.4||h<6,down:h>=7+k*.5&&h<16.6}}
+ const h=habitatClock().hour;return {up:h>=16.6+k*.4||h<6,down:h>=7+k*.5&&h<16.6}}
 function peaRoost(x,z,i){let best=null,bd=14
  for(const [tx,tz,h] of data.trees){if(h<7||(typeof goneTree==='function'&&goneTree([tx,tz])))continue;const d=Math.hypot(tx-x,tz-z);if(d<bd){bd=d;best=[tx,tz,h]}}
  if(!best)return null;const [tx,tz,h]=best,f=.5,y=H(tx,tz)
@@ -3144,7 +3173,7 @@ function prairieGreet(me,dt,t){const g=me.g,u=g.userData,p=g.position,G=me.gr,e=
 // metres to sniff the sand, head down and ears turning, then trotting on; it keeps clear of the dunes and boulders. When
 // the sun is back up it trots home and lies down again. The zoo closes around dusk in winter, so a visitor at closing time
 // may just catch it. Estimates: the sun angle it wakes at, speeds, how often it stops, how it avoids the mounds.
-function fennecAwake(){const sp=typeof gameHost!=='undefined'&&gameHost?.sunPosition?.();if(sp&&isFinite(sp.alt))return sp.alt<.05;const h=new Date().getHours();return h>=17||h<7}
+function fennecAwake(){const sp=habitatClock().sun;if(sp&&isFinite(sp.alt))return sp.alt<.05;const h=habitatClock().hour;return h>=17||h<7}
 const FENNEC_BUMPS=[[167,477,1.9],[174,478,1.6],[164,481,1.3],[178,480,1],[161.5,474,.9],[171,482,.8],[166,475.5,.45],[168.5,478,.45],[173,476.5,.45],[175,479.5,.45],[165,480,.45],[179,477.5,.4]]
 function fennecClear(x0,z0,x1,z1){for(let k=0;k<=10;k++){const x=x0+(x1-x0)*k/10,z=z0+(z1-z0)*k/10;if(typeof DUNES_YARD!=='undefined'&&!insideBy(x,z,DUNES_YARD,.9))return false
    for(const [bx,bz,r] of FENNEC_BUMPS)if(Math.hypot(x-bx,z-bz)<r+.25)return false}return true}
@@ -3341,7 +3370,7 @@ function zebraRub(g,t,dt,trees,free){const u=g.userData,q=g.position
  u.body.rotation.z=-Rb.s*.1*w;u.head.rotation.y+=(Rb.s*.55*w-u.head.rotation.y)*e;u.head.rotation.x+=((.05+.12*Math.sin(k*2.6+1))*w-u.head.rotation.x)*e
  u.legs.forEach((l,i)=>l.rotation.x=.12*w*Math.cos(k*2.6+(i<2?0:Math.PI)));u.tail.rotation.z=.4*w*Math.sin(t*5)
  if(k>=Rb.dur){u.rb=null;u.body.rotation.z=0;u.head.rotation.y=0;return false}return true}
-function plainsHerd(p,herd,free){
+function plainsHerd(p,herd,free,trees){
  const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs),mates=[]
  const rnd=()=>{for(let i=0;i<60;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(free(x,z))return [x,z]}return null}
  const near=()=>{if(!mates.length||Math.random()<.15)return rnd();let cx=0,cz=0;for(const m of mates){cx+=m.position.x;cz+=m.position.z}cx/=mates.length;cz/=mates.length
@@ -3375,7 +3404,7 @@ function plainsHerd(p,herd,free){
      return (a,t,dt)=>{
        if(mates[0]===g){spook.next-=dt;if(spook.next<=0){spook.next=240+Math.random()*300;spook.id++;spook.dir=Math.random()*6.3;stir(g.position.x,g.position.z,6)}}
        if(spook.id!==seen){seen=spook.id;if(u.roll==null&&u.st==null){grEnd(g);if(u.rb){u.rb=null;u.body.rotation.z=0;u.head.rotation.y=0}run=3.5+Math.random()*1.5;del=Math.random()*.5;hd=spook.dir+(Math.random()-.5)*.6}}
-       if(run<=0){if(kind==='zebra'&&(groom(g,t,dt)||zebraRub(g,t,dt,p.trees||[],free)))return;const px=g.position.x,pz=g.position.z;R(a,t,dt);u.mv=Math.hypot(g.position.x-px,g.position.z-pz)/Math.max(dt,1e-3);return}
+       if(run<=0){if(kind==='zebra'&&(groom(g,t,dt)||zebraRub(g,t,dt,trees,free)))return;const px=g.position.x,pz=g.position.z;R(a,t,dt);u.mv=Math.hypot(g.position.x-px,g.position.z-pz)/Math.max(dt,1e-3);return}
        if(del>0){del-=dt;u.head.rotation.x=-.3;u.head.rotation.y=0;return}
        run-=dt;cur+=((run>1.2?5:run*4)-cur)*Math.min(1,dt*2.5);g.rotation.y+=wrapA(hd-g.rotation.y)*Math.min(1,dt*3)
        const q=g.position,nx=q.x+Math.sin(g.rotation.y)*cur*dt,nz=q.z+Math.cos(g.rotation.y)*cur*dt
@@ -3495,10 +3524,10 @@ AREA_HOOKS.push([35,48,()=>{const r=data.rails.find(q=>Math.abs(q[1][0][0]+15.08
 // tipped back and the mouth open in an O, phrase after phrase, and every half minute or so the female's great call
 // builds, both arms up and shaking fast, while the male answers between. The youngster stays quiet. There is no sound in
 // the zoo yet, so this is what a visitor would see. Estimates: the bout's start (sun 2-4 degrees up; 7:05-7:17 on the
-// visitor's clock without a sun), the phrase and great-call timing, the poses.
-function gibbonDawn(){const sp=typeof gameHost!=='undefined'&&gameHost?.sunPosition?.()
+// zoo clock without a sun), the phrase and great-call timing, the poses.
+function gibbonDawn(){const sp=habitatClock().sun
  if(sp&&isFinite(sp.alt))return sp.alt>.035&&sp.alt<.075&&Math.sin(sp.az)>0
- const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h>=7+5/60&&h<7+17/60}
+ const h=habitatClock().hour;return h>=7+5/60&&h<7+17/60}
 function gibbonSing(u,t,dt,a,female,on){a.gs=Math.max(0,Math.min(1,(a.gs||0)+(on?dt/1.2:-dt/1.2)));const k=a.gs;u.mouth.visible=k>.05;if(!k)return
  const ph=(t+a.seed*7)%(female?34:9),great=female&&ph<7,gk=great?Math.sin(Math.PI*ph/7):0,open=female?(great?.6+.4*gk:.5+.5*Math.max(0,Math.sin(t*2.4))):(ph<4?.4+.6*Math.abs(Math.sin(t*3.1)):.15)
  u.mouth.scale.setScalar(.4+.9*open*k);u.head.rotation.x=-.1-.55*k*(.6+.4*open);u.head.rotation.y*=1-k

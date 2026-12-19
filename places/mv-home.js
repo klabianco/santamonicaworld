@@ -8,9 +8,9 @@ const revision='7d516b4991590eedfc51f49e4d5fe7c93b01ac7ed0af92007e40f83bcf342227
 const query=new URL(import.meta.url).searchParams;
 const tag=query.get('world') || query.get('v') || revision;
 const [scene,{shadeRoom},{createGarageDoor,syncGarageWall},{garageFixtures},{makeKeyHook},{installWorldHands},{installWorldInteract},{installInstruments}]=await Promise.all([
-  './mv.js?surface=7','../js/shelter.js?v=1','../js/garage-door.js?v=3',
-  '../js/garage-fixtures.js?v=3','../js/key-hook.js?v=4','../js/world-hands.js?v=7',
-  '../js/world-interact.js?v=5','../js/instruments.js?v=3'
+  './mv.js?surface=7','../js/shelter.js?v=1','../js/garage-door.js?v=4',
+  '../js/garage-fixtures.js?v=3','../js/key-hook.js?v=4','../js/world-hands.js?v=8',
+  '../js/world-interact.js?v=6','../js/instruments.js?v=4'
 ].map(path=>import(versioned(path,tag))));
 export const fingerprint=[revision,resumePoint,createGarageDoor,syncGarageWall,garageFixtures,makeKeyHook,installWorldHands,installWorldInteract,installInstruments,scene.build.source,shadeRoom,prepareVisit,stage,makeDraft,finishDraft,installActions,step,installFooting].join('\n');
 
@@ -65,9 +65,9 @@ function finishDraft(draft,root,api){
   data.actions=model.installActions(data,api);
   draft.keys=makeKeyHook(api.THREE,group,api);
   if(root.entry.garage)draft.fixtures=garageFixtures(api.THREE,group,data,api,root.entry.garage);
-  draft.hands=installWorldHands(api.THREE,group,data,api);
+  draft.hands=installWorldHands(api.THREE,group,data,api,{deferInput:true});
   draft.interact=installWorldInteract(api.THREE,group,data,api);
-  draft.instruments=installInstruments(api.THREE,group,data,api);
+  draft.instruments=installInstruments(api.THREE,group,data,api,{home:true});
   api.syncNoAOLayers?.(group);
   group.position.set(0,0,0);
   group.quaternion.identity();
@@ -105,8 +105,8 @@ export function installActions(original,api){
     door.garage?.bind(room.grid);
     if(!initial)syncGarageWall(room);
     if(draft.fixtures?.panel)door.garage.interior(draft.fixtures.panel,draft.data.cameraBounds);
-    if(!initial)draft.fixtures?.attach();
-    draft.keys?.restore(api.hasKeys?.());
+    if(!initial){draft.fixtures?.attach(); draft.hands?.activate();}
+    draft.keys?.restore(api.keyNames?.() ?? api.hasKeys?.());
     room.cameraBounds=draft.data.cameraBounds;
     if(!door.seated){
       for(const args of draft.seats){
@@ -118,15 +118,20 @@ export function installActions(original,api){
     target=1;entered=exiting=false;wait=8;opening=initial?1:0;
     pose();
   }
+  // Live replacement reuses the current visit. Release only the old controls,
+  // leaving the visit key and any bike loan owned by the replacement intact.
+  function disposeControls(){
+    inside?.hands?.dispose();
+    inside?.interact?.dispose();
+    inside?.instruments?.dispose();
+  }
   function lock(){
     if(!inside) return;
     const room=active();
     inside.data.actions.tick(0,0,0,0);
     door.garage?.reset();
     inside.fixtures?.detach();
-    inside.hands?.dispose();
-    inside.interact?.dispose();
-    inside.instruments?.dispose();
+    disposeControls();
     inside.group.visible=false;
     root.remove(inside.group);
     api.retireHome?.(inside.group);
@@ -210,7 +215,7 @@ export function installActions(original,api){
     go(){if(inside){exiting=true;target=1;wait=4;api.sfx?.(430,.06,'triangle',.04);}}
   };
   const actions={
-    lock,
+    lock,disposeControls,
     select(d,w,level,heading,ray){
       if(outside(d,w,level)){
         if(ray){
@@ -341,9 +346,10 @@ export function installActions(original,api){
       if(inside && saved){
         ({target,opening,entered,exiting,wait}=saved);
         pose();door.garage?.restore(saved.garage);
-        inside.keys?.restore(api.hasKeys?.());
+        inside.keys?.restore(api.keyNames?.() ?? api.hasKeys?.());
       }
       inside?.data.actions.restore(state);
+      inside?.hands?.activate();
     }
   };
   return actions;

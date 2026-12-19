@@ -113,12 +113,17 @@ function hook(first, next) {
   return source.slice(i,j);
 }
 const world = {
-  mode:'ocean', METERS:40, landXY:(s,t) => [40*s,40*t], onMainland:()=>true, inHomeBuilding:()=>false,
+  mode:'ocean', METERS:40, landXY:(s,t) => [40*s,40*t], onMainland:()=>true, inHomeBuilding:()=>false, anyRoomAt:()=>null,
   coastCars:{cars:[]}, parked:[], LAND_BOXES:[], BG_TASKS:[], VENICE_TASKS:['canals','boardwalk']
 };
 runInNewContext(hook('parkInRow','parkRow') + hook('carNear','carKey') + hook('queueVenice','isFastPlaceBoot'), world);
 const actor = {onLand:true, x:0,y:0,gh:0};
 world.parkInRow(0,2,0,1,0,'test',red.color);
+for(const key of ['workout','looseSeat','vehicle','customDrive','skating','landJump'])
+  assert.equal(world.carNear({...actor,[key]:true}),null,key);
+world.anyRoomAt=()=>({name:'shop'});
+assert.equal(world.carNear(actor),null,'cannot board through a shop window');
+world.anyRoomAt=()=>null;
 const parked = world.carNear(actor);
 assert.equal(parked.kind,'parked');
 assert.equal(parked.p.row.wy,80);
@@ -143,6 +148,7 @@ assert.deepEqual(world.VENICE_TASKS,[]);
 // queues each material once and waits until its screen shader is ready.
 const work = [], material = new T.MeshBasicMaterial();
 const quality = {
+  teleporting:false, deferSceneryUntil:-Infinity, performance,
   mode:'ocean', coastGroup:{visible:true, parent:{}}, BG_TASKS:[1], oceanScene:new T.Scene(),
   composer:{readBuffer:{}}, GFX:[{bloom:false},{bloom:true}], gfx:1, gfxCap:1,
   gfxUpAt:-99, frameMs:16, gfxT:0, time:0, displayCadence:{limited:false}, applyGfx(){},

@@ -1,4 +1,4 @@
-// G lifts or sets down a prop. E sits or stands. U sips, changes shoes when seated or greets a visitor.
+// G handles a prop or tries on a shop hat. E sits or stands. U sips, changes shoes when seated or greets a visitor.
 // A nearby player's use is temporary. The last supported transform in the
 // scene can differ from the layout this player saved on the device.
 var ZooHands=(()=>{
@@ -7,7 +7,73 @@ var ZooHands=(()=>{
  let held=null,focus=null,btn=null,actBtn=null,saved={},blockedUntil=0
  let openHand=null,seat=null,chairTarget=null,seatBtn=null,visitor=null,waveUntil=0,sipUntil=0
  try{if(!gameHost?.benchmark)saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
- let placed=null,drinkProp=null
+ let placed=null,drinkProp=null,hatTarget=null,trying=null,sunHat=null
+ // These are shop samples. A fitting stays local to the room and never
+ // changes inventory, currency, saved outfits or multiplayer prop indices.
+ function findHat(ray){
+   if(typeof ZooVenues==='undefined'||held||seat||gameHost?.model&&gameHost.model.userData.kind!=='swimmer')return null
+   const p=cam.position,v=ZooVenues.at(p.x,p.z,0)
+   if(!v?.shop||v.windowService||Math.abs(v.y-roadHeight)>.3)return null
+   let best=Infinity,match=null
+   for(const h of v.group?.userData.sunHats||[]){
+     const [x,z]=v.point(h.x,h.z),dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz)
+     if(d>1.32)continue
+     const target=new THREE.Vector3(x,v.y+1.78,z)
+     const facing=(dx*Math.cos(walker.ang)+dz*Math.sin(walker.ang))/(d||1)
+     if(ray?ray.ray.distanceToPoint(target)>.2:facing<.18)continue
+     const score=d*(1.6-facing)
+     if(score<best&&EarthSight.clear(p,target,trailSolids,H,v)){
+       best=score;match={room:v,band:h.band}
+     }
+   }
+   return match
+ }
+ function removeHat(){
+   trying=null
+   if(sunHat){
+     sunHat.visible=false
+     if(sunHat.parent!==scene)scene.add(sunHat)
+   }
+ }
+ function fitHat(sample){
+   if(!sunHat){
+     sunHat=new THREE.Group()
+     sunHat.name='Shop sun hat'
+     const section=(top,bottom,height,y,color)=>{
+       const m=new THREE.Mesh(new THREE.CylinderGeometry(top,bottom,height,24),new THREE.MeshStandardMaterial({color,roughness:.85}))
+       m.position.y=y;m.castShadow=m.receiveShadow=true
+       sunHat.add(m);return m
+     }
+     section(.19,.195,.014,0,'#e0ab6a')
+     section(.097,.115,.125,.068,'#ecd39c')
+     sunHat.userData.band=section(.113,.117,.035,.027,sample.band)
+   }
+   sunHat.userData.band.material.color.set(sample.band)
+   trying=sample
+   sunHat.visible=true
+ }
+ function wearHat(model,chase){
+   if(!trying)return
+   const p=cam.position
+   if(ZooVenues.at(p.x,p.z,0)!==trying.room){
+     removeHat();r.shadowMap.needsUpdate=true;return
+   }
+   const u=model?.userData,rig=u?.real
+   const mount=chase&&(rig?.s.visible?rig.headAcc:u?.body)
+   const parent=mount||scene
+   if(sunHat.parent!==parent)parent.add(sunHat)
+   if(!mount){
+     // At eye level only the underside of the brim enters the top of view.
+     cam.localToWorld(sunHat.position.set(0,.17*Math.tan(cam.fov*Math.PI/360)+.007,0))
+     sunHat.quaternion.copy(cam.quaternion)
+   }else if(mount===u.body){
+     sunHat.position.set(.69,.01,0)
+     sunHat.rotation.set(0,0,-Math.PI/2)
+   }else{
+     sunHat.position.set(0,.037,-.005)
+     sunHat.rotation.set(0,0,0)
+   }
+ }
  const borrowed=new Set()
  function save(p){
    if(gameHost?.benchmark)return
@@ -179,8 +245,9 @@ var ZooHands=(()=>{
  }
  function available(){return !skyRide&&!guide.open&&!gameHost?.menuOpen&&!walker.jumps}
  function look(){
-   focus=visitor=chairTarget=null
+   focus=visitor=chairTarget=hatTarget=null
    if(!available()||held?.big)return
+   if(!trying)hatTarget=findHat()
    let best=Infinity,closestSeat=Infinity
    for(const q of props){
      if(seat&&q.big||held&&!q.big)continue
@@ -205,7 +272,7 @@ var ZooHands=(()=>{
  }
  function label(){
    const show=available(),now=performance.now()
-   const lift=now<blockedUntil&&!seat?'Make room':held?'Set down '+held.kind:focus?'Pick up '+focus.kind:''
+   const lift=now<blockedUntil&&!seat?'Make room':held?'Set down '+held.kind:trying?'Remove sun hat':hatTarget?'Try on sun hat':focus?'Pick up '+focus.kind:''
    const act=held&&!held.big?(now<sipUntil?'Sipping…':'Sip'):gameHost?.shoeAction||(visitor?'Wave':'')
    caption(btn,show?lift:'');caption(actBtn,show?act:'')
    caption(seatBtn,show?(seat?now<blockedUntil?'Exit blocked':'Stand up':chairTarget?'Sit':''):'')
@@ -233,6 +300,8 @@ var ZooHands=(()=>{
    if(!available())return false
    if(held){if(performance.now()>=sipUntil)drop();return true}
    look()
+   if(trying){removeHat();invalidate();return true}
+   if(hatTarget){fitHat(hatTarget);invalidate();return true}
    if(!focus)return false
    pickUp(focus);return true
  }
@@ -301,6 +370,8 @@ var ZooHands=(()=>{
  }
  function tap(ray){
    if(!available()||held?.big)return false
+   const sample=findHat(ray)
+   if(sample){if(trying)removeHat();else fitHat(sample);invalidate();return true}
    const hit=ray.intersectObjects(targets,false).find(h=>h.object.userData.prop!==held&&!h.object.userData.prop.owner)
    if(!hit){
      if(held)return false
@@ -315,6 +386,7 @@ var ZooHands=(()=>{
    pickUp(q);return true
  }
  function reset(){
+   removeHat();hatTarget=null
    stand(true)
    // Travel leaves carried scenery at the last supported position.
    if(held){
@@ -546,6 +618,7 @@ var ZooHands=(()=>{
    }else g.position.set(base.x+fx*.6,floor+.7,base.z+fz*.6)
  }
  function carry(model,chase){
+   wearHat(model,chase)
    look();label()
    for(const h of palms)h.visible=false
    const wave=(waveUntil-performance.now())/1650

@@ -4,7 +4,7 @@
 //   - ./starbase-vehicles.js (Super Heavy w/ waffle grid fins, Starship w/ silver flaps, Lattice Cranes, Cybertruck, LOX Semi, SPMT)
 //   - ./starbase-campus.js   (Twin 146 m Mechazilla Pad A & Pad B, 22 m OLM A, 2026 Tank Farm, 3D STARBASE Wall, Rocket Garden, Starfactory)
 
-import { buildEnvironment } from './starbase-env.js';
+import { buildEnvironment } from './starbase-env.js?fixtures=1';
 import { makeSteelTex, makeCyberSteelTex, makeShipHullTex, buildCybertruck } from './starbase-vehicles.js';
 import {
   buildCampus,

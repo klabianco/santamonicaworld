@@ -404,6 +404,7 @@ export function createGarageDoor(THREE,root,{d,w,width,height,material,camera,lo
 
       // Trolley carriage riding cleanly along the galvanized opener rail.
       const trolley=new THREE.Group();
+      trolley.name='garage-trolley';
       trolley.position.set(startTrolleyX,railY,w);
       rig.add(trolley);
       addDetail(trolley,trackGeo(plainBox(.18,.062,.086)),galvMat,0,0,0);
@@ -423,10 +424,12 @@ export function createGarageDoor(THREE,root,{d,w,width,height,material,camera,lo
       const cordGeo=trackGeo(new THREE.CylinderGeometry(.0035,.0035,1,6));
       const cordMesh=new THREE.Mesh(cordGeo,cordMat);
       cordMesh.userData.noBatch=cordMesh.userData.noCollide=true;
+      cordMesh.name='garage-release-cord';
       rig.add(cordMesh);
 
       const handleGrp=new THREE.Group();
       handleGrp.userData.noBatch=handleGrp.userData.noCollide=true;
+      handleGrp.name='garage-release-handle';
       rig.add(handleGrp);
       addDetail(handleGrp,trackGeo(plainBox(.022,.019,.098)),redHandleMat,0,0,0);
       const collarGeo=trackGeo(new THREE.CylinderGeometry(.0085,.011,.024,8));

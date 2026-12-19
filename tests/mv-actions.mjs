@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
-import {unpack,enterHome,leaveHome,currentVisit} from '../js/home-lock.js?v=1';
+import {unpack,enterHome,leaveHome,currentVisit} from '../js/home-lock.js?v=2';
 import {createCipheriv,createHash,pbkdf2Sync,randomBytes} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import {build,step,installActions} from '../places/mv-home.js';
@@ -10,7 +10,9 @@ import {build,step,installActions} from '../places/mv-home.js';
 const require=createRequire(import.meta.url);
 const THREE=require('../wild-walk/three.js');
 require('../js/mv-camera.js');
-globalThis.window={};
+globalThis.window=new EventTarget();
+const drawing=new Proxy({},{ get:(o,k)=>k==='measureText'?()=>({width:10}):()=>drawing });
+globalThis.document={createElement:()=>({getContext:()=>drawing,toDataURL:()=>''})};
 const theta=.624, c=Math.cos(theta), s=Math.sin(theta);
 const room={W:10,D:17.1,floor:7.8,y2:2.63,mv2Story:true,nx:c,ny:-s,ux:-s,uy:-c,ox:35,oy:-26};
 const player={placeId:'mv',mode:'ocean',paused:false};
@@ -98,6 +100,9 @@ function startVisit(){
   return installActions(room,api);
 }
 const visit=startVisit();
+assert.equal(window.WORLD_HANDS_SUPPORT,undefined,'staged visit must not claim controls');
+visit.restore(visit.snapshot());
+assert.equal(typeof window.WORLD_HANDS_SUPPORT,'function','activate only on commit');
 assert.equal(entry.frontPassable,true);
 visit.tick(10,1.65,2.15,1);
 assert.ok(entry.frontPassable,'hold open when the player stops on the threshold');
@@ -112,6 +117,7 @@ visit.tick(.6,2.42,2.15,1);
 assert.ok(entry.frontPassable);
 visit.tick(1,.9,2.15,1);
 assert.equal(entry.locked,true);
+assert.equal(window.WORLD_HANDS_SUPPORT,undefined,'release controls on departure');
 assert.equal(currentVisit(),null);
 const unused=startVisit();
 unused.tick(9,1.28,2.15,1);

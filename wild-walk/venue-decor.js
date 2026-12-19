@@ -85,7 +85,8 @@ function venueDecor(g,name,shop,w,d,windowService=false){
  }
  if(shop){
    // Shallow side shelves with folded goods, books and wide-brimmed hats.
-   const length=-front-.42
+   // Keep the touch targets in the same local frame as these baked displays.
+   const hats=g.userData.sunHats=[],length=-front-.42
    for(const s of [-1,1]){
      const x=s*(w/2-.21),z=front/2
      for(const h of [.68,1.18,1.68])Q(g,oak,x,h,z,.28,.05,length)
@@ -96,6 +97,7 @@ function venueDecor(g,name,shop,w,d,windowService=false){
          const h=.23+.05*k
          Q(g,colors[3-k+j],x,1.205+h/2,u+.08*(k-1),.19,h,.075)
        }
+       hats.push({x,z:u,band:accent})
        B(g,maple,x,1.72,u,.14,.03,.18,rod)
        B(g,'#ecd39c',x,1.79,u,.107,.13,.12,rod)
        B(g,accent,x,1.75,u,.11,.042,.123,rod)

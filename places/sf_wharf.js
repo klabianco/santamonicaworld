@@ -1,6 +1,8 @@
 // San Francisco Fisherman's Wharf & Pier 39 — Lazy ES Module extracted from index.html
 let THREE, std, canvasTex, labelTex, bakeByMat, mergeGeometries, mulberry, clamp, lerp, TAU, addSeat, leanTree, oceanWorld, SIGNAL, SF, SFW, SF_CRUISE, SF_BUSKERS, SF_HYDE_FENCE, sfInPoly, sfWheelStep, buildSeaLion;
+let registerPlant;
 function bindApi(api) {
+  registerPlant = api.registerPlant;
   ({ THREE, std, canvasTex, labelTex, bakeByMat, mergeGeometries, mulberry, clamp, lerp, TAU, addSeat, leanTree, oceanWorld, SIGNAL, SF, SFW, SF_CRUISE, SF_BUSKERS, SF_HYDE_FENCE, sfInPoly, sfWheelStep, buildSeaLion } = api);
 }
 export function buildWharf(D, api) { bindApi(api); sfReality(D); api.sfGrid(D); buildSF(D); }
@@ -337,7 +339,9 @@ function sfPlaza(D, g, W3, add, flatGeo){ const P = SF.plaza; if (!P) return; co
   for (const [wx0, wy0, len, ry] of [[-40, 48.6, 12, 0]]){ const n = 24; for (let i = 0; i < n; i++){ const f = i/(n - 1), x = wx0 + f*len, h = .38 + Math.sin(f*Math.PI*2.4)*.16, y = wy0 + Math.sin(f*Math.PI*1.2)*.9;
     put(wave, new THREE.BoxGeometry(len/n + .03, h, .55), x, y, h/2, ry + Math.cos(f*Math.PI*1.2)*.35); } }
   // planters with coastal grasses along the Taylor Street side
-  for (let py = 27; py <= 46; py += 4.5){ put(pots, new THREE.BoxGeometry(1.2, .55, 1.2), -25.6, py, .275); for (let k = 0; k < 5; k++) put(green, new THREE.ConeGeometry(.22, .7 + (k % 2)*.25, 5), -25.6 + ((k*37) % 7 - 3)*.12, py + ((k*53) % 7 - 3)*.12, .9); }
+  for (let py = 27; py <= 46; py += 4.5){
+    registerPlant?.(W3(-25.6,py,L+.61),L,'coastal grasses',.5);
+    put(pots, new THREE.BoxGeometry(1.2, .55, 1.2), -25.6, py, .275); for (let k = 0; k < 5; k++) put(green, new THREE.ConeGeometry(.22, .7 + (k % 2)*.25, 5), -25.6 + ((k*37) % 7 - 3)*.12, py + ((k*53) % 7 - 3)*.12, .9); }
   // the pop-up kiosk at the plaza's back corner
   put(kio, new THREE.BoxGeometry(3, 2.6, 2.2), -41.5, 26.4, 1.3); put(metal, new THREE.BoxGeometry(3.4, .12, 2.8), -41.5, 26.4, 2.7);
   const mk = (arr, mt) => { if (arr.length){ const m = new THREE.Mesh(mergeGeometries(arr.map(q => { q = q.index ? q.toNonIndexed() : q; for (const a of Object.keys(q.attributes)) if (a !== 'position' && a !== 'normal') q.deleteAttribute(a); return q; })), mt); m.castShadow = m.receiveShadow = true; g.add(m); } };
@@ -418,7 +422,9 @@ function sfP39Front(g, W3){ const L = SF.LAND, bronze = std(0x4b3a2a, .45, .55),
       for (const s of [-1, 1]){ const fl = new THREE.Mesh(new THREE.BoxGeometry(.42*r, .05, .2*r), bronze); fl.position.set(x - .2*r, .78, z + s*.38*r); fl.rotation.y = s*.5; sc.add(fl); } }
     grp.add(sc); }
   const barrel = new THREE.CylinderGeometry(.55, .5, .7, 14), soil = new THREE.SphereGeometry(.42, 8, 4, 0, TAU, 0, Math.PI/2), wood = std(0x7a5a3c, .8), leaf = std(0x5d8a4a, .9);
-  for (const [x, y] of [[437, 22], [438.4, 21], [441, 22.5], [446, 21.5], [447.4, 22.8], [452, 21.8]]){ const b = new THREE.Mesh(barrel, wood); b.position.set(...W3(x, y, L + .35)); grp.add(b); const s = new THREE.Mesh(soil, leaf); s.position.set(...W3(x, y, L + .7)); grp.add(s); }
+  for (const [x, y] of [[437, 22], [438.4, 21], [441, 22.5], [446, 21.5], [447.4, 22.8], [452, 21.8]]){
+    registerPlant?.(W3(x,y,L+.84),L,'barrel plant',.48);
+    const b = new THREE.Mesh(barrel, wood); b.position.set(...W3(x, y, L + .35)); grp.add(b); const s = new THREE.Mesh(soil, leaf); s.position.set(...W3(x, y, L + .7)); grp.add(s); }
   for (const [x, y] of [[443.5, 21.6], [449.6, 21.6]]){ const bn = new THREE.Mesh(new THREE.BoxGeometry(1.9, .08, .55), std(0x6e7b86, .6, .4)); bn.position.set(...W3(x, y, L + .45)); grp.add(bn); const bk = new THREE.Mesh(new THREE.BoxGeometry(1.9, .5, .06), std(0x6e7b86, .6, .4)); bk.position.set(...W3(x, y - .26, L + .72)); grp.add(bk); }
   // the footbridge
   const path = [[464.3, 33], [464.6, -15.4], [403.7, -21.1]], deck = 6.2, rail = std(0x6b4a33, .8), post = std(0x8a8f94, .5, .5), deckM = std(0x7b6450, .85);

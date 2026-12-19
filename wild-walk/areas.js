@@ -437,12 +437,12 @@ function africanPlains(){
      EarthMotion.wall(trailSolids,x,z,u,v,Math.min(H(x,z),H(u,v))-.5,Math.max(H(x,z),H(u,v))+1.5)}
    for(let i=0;i<120;i++){const x=x0+R()*(x1-x0),z=z0+R()*(z1-z0);if(!free(x,z))continue;const y=H(x,z)
      for(let k=0;k<3;k++)L(scene,pick(['#b9a764','#c8b878','#a89a5c']),[x,y,z],[x+(R()-.5)*.6,y+.5+R()*.4,z+(R()-.5)*.6],.05,cone)}
-   let t=0,a=0
+   const trees=[];let t=0,a=0
    for(let i=0;i<60&&t<3;i++){const x=x0+R()*(x1-x0),z=z0+R()*(z1-z0);if(!free(x,z))continue;const y=H(x,z);t++
-     ;(p.trees=p.trees||[]).push([x,z,y]);L(scene,'#5b4636',[x,y,z],[x+.5,y+3.4,z+.2],.22);B(scene,'#5e7a3a',x+.5,y+3.8,z+.2,3,.55,2.6,round);B(scene,'#6b8742',x+1.2,y+3.5,z-.6,1.8,.45,1.6,round)}
+     trees.push([x,z,y]);L(scene,'#5b4636',[x,y,z],[x+.5,y+3.4,z+.2],.22);B(scene,'#5e7a3a',x+.5,y+3.8,z+.2,3,.55,2.6,round);B(scene,'#6b8742',x+1.2,y+3.5,z-.6,1.8,.45,1.6,round)}
    for(let i=0;i<40&&a<2;i++){const x=x0+R()*(x1-x0),z=z0+R()*(z1-z0);if(!free(x,z))continue;a++;B(scene,'#8b8174',x,H(x,z)+.3,z,1.8,.7,1.4,round)}
    for(let i=0;i<40;i++){const x=x0+R()*(x1-x0),z=z0+R()*(z1-z0);if(!free(x,z))continue;const y=H(x,z);Q(scene,'#7f7a72',x,y+.3,z,2.2,.6,.8);Q(scene,'#4f8c92',x,y+.58,z,2,.04,.6);break}
-   plainsHerd(p,herd,free)
+   plainsHerd(p,herd,free,trees)
  }
 }
 
@@ -1342,9 +1342,10 @@ function northBears(){
      for(let i=0,n=0;i<80&&n<5;i++){const [x,z]=rp();if(!free(x,z,6)||Math.hypot(x-cx,z-cz)<6)continue;n++;const y=H(x,z);L(scene,'#5a4636',[x,y,z],[x,y+1.2,z],.12);L(scene,'#2f5a3c',[x,y+.8,z],[x,y+6,z],1.4,cone)}}
    else for(let i=0,n=0;i<80&&n<4;i++){const [x,z]=rp();if(!free(x,z,6))continue;n++;const y=H(x,z),h=4+R()*2;L(scene,'#7a6a52',[x,y,z],[x,y+h,z],.2)
      for(let k=0;k<3;k++){const a=k*2.1+R();L(scene,'#7a6a52',[x,y+h*.5+k*.5,z],[x+Math.cos(a)*1.8,y+h*.7+k*.5,z+Math.sin(a)*1.8],.09)}B(scene,'#4b7f3f',x,y+h+.4,z,2,1,2,round)}
+   const bears=[]
    const food=andean?null:scatterFeed(p,{n:[4,6],colors:['#b9c3c6','#c0703a','#9a4a5a','#b9c3c6']})
    for(let i=0,n=0;i<300&&n<2;i++){const [x,z]=rp();if(!free(x,z,4.5)||nearest(x,z).d>9)continue;n++;const a=Math.atan2(70-x,150-z)+R()-.5
-     actor(()=>bearActor(x,z,a,andean),g=>{const o=bearRoam(andean);if(food){o.spot=food.spot(g,o.spot);o.atGoal=food.atGoal;o.interrupt=food.interrupt}return roamer(g,p,o)})}
+     actor(()=>bearActor(x,z,a,andean),g=>{bears.push(g);const o=bearRoam(andean,bears);if(food){o.spot=food.spot(g,o.spot);o.atGoal=food.atGoal;o.interrupt=food.interrupt}return roamer(g,p,o)})}
  }
 }
 AREA_HOOKS.push([62,140,northBears])
@@ -2087,11 +2088,12 @@ AREA_HOOKS.push([3,456,gharialPool])
 AREA_HOOKS.push([62,452,()=>{
  const stone=new T.IcosahedronGeometry(1,0)
  tortoiseEdge(stone);tortoiseGarden(stone)
- for(const [x,z,a] of [[55,455,.5],[66,451,-1],[74,447,2.4],[48,461,1.3]])if(inside(x,z,TORTOISE_YARD))roam(()=>tortoiseActor(x,z,a),TORTOISE_YARD,{speed:.12,leg:.32,swing:.3,space:2,bob:.01,graze:.5,pause:[6,20],turn:.4,atGoal:tortoiseHold,rise:tortoiseRise,extra:tortoiseLife})}])
+ const herd=[]
+ for(const [x,z,a] of [[55,455,.5],[66,451,-1],[74,447,2.4],[48,461,1.3]])if(inside(x,z,TORTOISE_YARD))roam(()=>{const g=tortoiseActor(x,z,a);herd.push(g);return g},TORTOISE_YARD,{speed:.12,leg:.32,swing:.3,space:2,bob:.01,graze:.5,pause:[6,20],turn:.4,atGoal:tortoiseHold,rise:tortoiseRise,extra:(g,t,dt,mode)=>tortoiseLife(g,t,dt,mode,herd)})}])
 
 // Mountain lions, peccaries and Visayan warty pigs, outlined from OpenStreetMap (ways 529837548 and 1074916538
 // "Mountain Lion(s)", 1481677964 "Peccary", 1481677965 "Visayan Warty Pig"). The cougars reuse the plain tawny big cat;
-// the pigs are one simple model: grizzled grey-brown collared peccaries with a pale collar, and dark warty pigs with a
+// the pigs are one simple model: grizzled grey-brown Chacoan peccaries, and dark warty pigs with a
 // pale snout band and a spiky crest along the back. Guesses: edge build, the number of animals and where they stand.
 const COUGAR_YARDS=[[[-247.2,237.5],[-246.3,241.7],[-258.4,244.3],[-258.6,243.6],[-260.2,236],[-253.9,234.7],[-253,238.8],[-247.2,237.5]],[[-285.4,236.7],[-275.1,235.3],[-268.8,235.6],[-260.6,234],[-260.2,236],[-258.6,243.6],[-262,244.4],[-268.5,243.9],[-277.4,246.1],[-282.1,248.2],[-286.4,246.9],[-285.4,236.7]]]
 const PECCARY_YARD=[[-300.9,297.7],[-287.9,296.5],[-287.6,287.7],[-291,284.1],[-295.1,280.1],[-300,275.5],[-303.2,279.6],[-300.9,297.7]]
@@ -2110,7 +2112,7 @@ AREA_HOOKS.push([-294,296,()=>{catYard(densePoly(PECCARY_YARD));catYard(densePol
  sandCover(PECCARY_YARD,12,['#9c8462','#8f7a5a']);sandCover(WARTY_YARD,10,['#8f7a5a','#7f6c50'])
  const prub=peccaryRub(PECCARY_YARD)
  for(const [x,z,a] of [[-299,288,1.4],[-297,293,-2],[-301,283,.4]])if(inside(x,z,PECCARY_YARD))roam(()=>pigActor(x,z,a,'#6f675c','#d8cdb8',false),PECCARY_YARD,{speed:.6,leg:.32,swing:.55,space:1,graze:.7,pause:[2,6],turn:2.5,extra:prub.extra,rise:prub.rise})
- for(const [x,z,a] of [[-297,306,1.6],[-295,301,-.8]])if(inside(x,z,WARTY_YARD))roam(()=>pigActor(x,z,a,'#2e2a27','#d8cdb8',true),WARTY_YARD,{speed:.6,leg:.32,swing:.55,space:1,graze:.7,pause:[2,6],turn:2.5,extra:warthogLife(WARTY_YARD)})}])
+ for(const [x,z,a] of [[-297,306,1.6],[-295,301,-.8]])if(inside(x,z,WARTY_YARD))roam(()=>pigActor(x,z,a,'#2e2a27','#d8cdb8',true),WARTY_YARD,{speed:.6,leg:.32,swing:.55,space:1,graze:.7,pause:[2,6],turn:2.5,extra:wartyPigLife(WARTY_YARD)})}])
 
 // Africa Rocks: the gelada and Nubian ibex hillside, outlined from OpenStreetMap (way 1127396131 "Gelada and Ibex").
 // It gets the zoo's yard edge, grey rock outcrops on the slope, four Nubian ibex (sandy brown, long backswept ridged

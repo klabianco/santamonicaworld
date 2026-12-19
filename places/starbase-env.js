@@ -5,6 +5,7 @@
 // - SpaceX perimeter chain-link fence, Launch Roadblock Gate + flashing amber LED sign
 // - NSF / Media tripod viewing spot, parked SpaceX crew vehicles, Boca Chica Village bungalows/Airstreams, & Boca Chica Beach surf!
 
+import { cabinet, drawer, passage, lightingCircuit, cooktop } from '../js/fixture-kit.js?v=1';
 import { buildCrewPickup, buildBeachSuv } from './starbase-vehicles.js';
 
 function makeLimestoneTex(canvasTex) {
@@ -907,6 +908,7 @@ function buildAirstream(THREE, airMat, darkGlass, darkSteel, blackMat, whiteMat,
     const pil = new THREE.Mesh(new THREE.BoxGeometry(.38, .14, .54), beddingWhiteMat);
     pil.position.set(3.22, 1.09, pz); g.add(pil);
   }
+  g.userData.galley={doorPiv,fridge,fridgeHdl,galLed};
   const bedLock = new THREE.Mesh(new THREE.BoxGeometry(1.35, .34, .32), lockerWhiteMat);
   bedLock.position.set(2.45, 2.24, -.92); bedLock.rotation.x = -.32; g.add(bedLock);
   const bedLed = new THREE.Mesh(new THREE.BoxGeometry(1.28, .025, .04), warmLedMat);
@@ -1072,14 +1074,14 @@ function buildStarbaseBungalow(THREE, mats, wallMat, roofMat, trimMat, solarMat,
   const frontDoorPiv = new THREE.Group();
   frontDoorPiv.position.set(-.72, .57, 3.96);
   frontDoorPiv.rotation.y = 105 * Math.PI / 180; // Swung 105° INWARD on left jamb — wide open inviting home!
-  const fDoorLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.18, 2.24, .06), mats.woodMat);
-  fDoorLeaf.position.set(.59, 1.12, 0); frontDoorPiv.add(fDoorLeaf);
+  const fDoorLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.44, 2.24, .06), mats.woodMat);
+  fDoorLeaf.position.set(.72, 1.12, 0); frontDoorPiv.add(fDoorLeaf);
   const fDoorLite = new THREE.Mesh(new THREE.BoxGeometry(.44, .74, .07), clearWinMat);
-  fDoorLite.position.set(.59, 1.66, 0); frontDoorPiv.add(fDoorLite);
+  fDoorLite.position.set(.72, 1.66, 0); frontDoorPiv.add(fDoorLite);
   const fDoorKnob = new THREE.Mesh(new THREE.SphereGeometry(.045, 8, 6), chromeMat);
-  fDoorKnob.position.set(1.06, 1.05, .06); frontDoorPiv.add(fDoorKnob);
+  fDoorKnob.position.set(1.31, 1.05, .06); frontDoorPiv.add(fDoorKnob);
   const fDoorKnobIn = new THREE.Mesh(new THREE.SphereGeometry(.045, 8, 6), chromeMat);
-  fDoorKnobIn.position.set(1.06, 1.05, -.06); frontDoorPiv.add(fDoorKnobIn);
+  fDoorKnobIn.position.set(1.31, 1.05, -.06); frontDoorPiv.add(fDoorKnobIn);
   g.add(frontDoorPiv);
   const sconce = new THREE.Mesh(new THREE.BoxGeometry(.16, .24, .14), winGlowMat);
   sconce.position.set(1.08, 2.55, 4.24); g.add(sconce);
@@ -1164,9 +1166,10 @@ function buildStarbaseBungalow(THREE, mats, wallMat, roofMat, trimMat, solarMat,
     bl.rotation.y = -ba; fanG.add(bl);
   }
   g.add(fanG);
+  const bulbs=[fanLamp];
   for (const [lx, lz] of [[-2.9, 1.9], [2.9, 1.9], [-2.9, -2.1], [2.9, -2.1]]) {
     const disk = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .02, 10), ledDiskMat);
-    disk.position.set(lx, 3.715, lz); g.add(disk);
+    disk.position.set(lx, 3.715, lz); g.add(disk);bulbs.push(disk);
   }
   const homeLight = new THREE.PointLight(0xfff1d6, 16, 13, 1.8);
   homeLight.position.set(0, 3.2, 0); g.add(homeLight);
@@ -1208,19 +1211,13 @@ function buildStarbaseBungalow(THREE, mats, wallMat, roofMat, trimMat, solarMat,
   const kTop = new THREE.Mesh(new THREE.BoxGeometry(3.26, .06, .70), quartzMat);
   kTop.position.set(3.55, 1.47, -3.58); g.add(kTop);
   // Upper cabinets cleanly flanking back-right kitchen window (zero window overlap!)
-  for (const [ux, uw] of [[1.86, .48], [4.76, .88]]) {
+  for (const [ux, uw] of [[1.99, .22], [5.02, .30]]) {
     const up = new THREE.Mesh(new THREE.BoxGeometry(uw, .78, .38), cabinetMat);
     up.position.set(ux, 2.66, -3.74); g.add(up);
   }
   // Brushed-stainless double-door refrigerator
   const fridge = new THREE.Mesh(new THREE.BoxGeometry(.90, 2.08, .76), chromeMat);
   fridge.position.set(1.42, 1.61, -3.54); g.add(fridge);
-  const frSeam = new THREE.Mesh(new THREE.BoxGeometry(.02, 1.98, .02), mats.darkSteel);
-  frSeam.position.set(1.42, 1.61, -3.155); g.add(frSeam);
-  for (const hx of [1.34, 1.50]) {
-    const hdl = new THREE.Mesh(new THREE.BoxGeometry(.028, .58, .04), mats.darkSteel);
-    hdl.position.set(hx, 1.72, -3.14); g.add(hdl);
-  }
   // Stainless stove/range + range hood
   const range = new THREE.Mesh(new THREE.BoxGeometry(.78, .92, .70), chromeMat);
   range.position.set(4.56, 1.03, -3.56); g.add(range);
@@ -1244,15 +1241,20 @@ function buildStarbaseBungalow(THREE, mats, wallMat, roofMat, trimMat, solarMat,
   islBase.position.set(2.85, 1.01, -1.40); g.add(islBase);
   const islTop = new THREE.Mesh(new THREE.BoxGeometry(2.26, .06, .96), quartzMat);
   islTop.position.set(2.85, 1.47, -1.34); g.add(islTop);
+  const barStools=[];
   for (const sx of [2.35, 3.35]) {
+    const stool=new THREE.Group();
+    stool.position.set(sx,.56,-.58);
+    g.add(stool);
+    barStools.push(stool);
     const stLeg = new THREE.Mesh(new THREE.CylinderGeometry(.03, .04, .66, 8), mats.darkSteel);
-    stLeg.position.set(sx, .90, -.82); g.add(stLeg);
+    stLeg.position.set(0, .34, 0); stool.add(stLeg);
     const stFoot = new THREE.Mesh(new THREE.CylinderGeometry(.18, .18, .03, 10), mats.darkSteel);
-    stFoot.position.set(sx, .585, -.82); g.add(stFoot);
+    stFoot.position.set(0, .025, 0); stool.add(stFoot);
     const stSeat = new THREE.Mesh(new THREE.BoxGeometry(.38, .07, .36), sofaMat);
-    stSeat.position.set(sx, 1.24, -.82); g.add(stSeat);
+    stSeat.position.set(0, .68, 0); stool.add(stSeat);
     const stBack = new THREE.Mesh(new THREE.BoxGeometry(.38, .22, .05), sofaMat);
-    stBack.position.set(sx, 1.38, -.66); g.add(stBack);
+    stBack.position.set(0, .82, .16); stool.add(stBack);
   }
 
   // SPACEX ENGINEER WORK DESK (front-right, x = 2.6..4.9, z = 1.6..3.5): sleek desk, ergonomic chair, dual telemetry monitors & white Starlink Wi-Fi router!
@@ -1319,7 +1321,9 @@ function buildStarbaseBungalow(THREE, mats, wallMat, roofMat, trimMat, solarMat,
   nStand.position.set(-2.55, .84, -3.58); g.add(nStand);
   const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(.06, .09, .24, 10), chromeMat);
   lampBase.position.set(-2.55, 1.23, -3.58); g.add(lampBase);
+  g.userData.roomFittings={bulbs,homeLight,fanG,frontDoorPiv,oakWoodMat,rOven,tvScreen,chromeMat,cabinetMat,barStools};
   const lampShade = new THREE.Mesh(new THREE.CylinderGeometry(.12, .18, .24, 12), lampShadeMat);
+  g.userData.roomFittings.lampShade=lampShade;
   lampShade.position.set(-2.55, 1.44, -3.58); g.add(lampShade);
 
   return g;
@@ -1757,6 +1761,90 @@ export function makeCloudSpriteTex(canvasTex) {
     x.fillStyle = gd;
     x.fillRect(0, 0, w, h);
   }, false);
+}
+
+// Only furnished walk-in rooms get controls. Keep anchors and geometry in
+// the same coordinate frame and never enable a fixture across an outside wall.
+export function furnishVillage(unit,api,pk){
+  const {THREE:T,publicActions:A}=api;
+  if(!A)return;
+  const trailer=unit.userData.galley, room=unit.userData.roomFittings;
+  unit.updateWorldMatrix(true,false);
+  const at=(x,y,z)=>unit.localToWorld(new T.Vector3(x,y,z));
+  const origin=at(0,0,0),floor=origin.y+(trailer?.49:.56);
+  const inside=(o,x,z)=>Math.abs(x-origin.x)<(trailer?3.3:5.25)&&Math.abs(z-origin.z)<(trailer?1.16:3.94);
+  const here=(x,y,z,reach=1.4)=>({point:at(x,y,z),enabled:inside,floor,reach});
+  const seat=(x,y,z,f)=>{
+    const p=at(x,y,z);
+    const st=api.addSeat(p.x,p.z,{y:p.y,f});
+    if(st)st.accessible=inside;
+    return st;
+  };
+  const dark=api.std(0x31353b,.5,.3);
+  passage(api,pk,trailer?trailer.doorPiv:room.frontDoorPiv,floor,trailer?1.08:1.44);
+  delete unit.userData.galley;
+  delete unit.userData.roomFittings;
+  if(trailer){
+    for(const d of [-1,1])seat(-1.91,.96,d*.82,[0,-d]);
+    A.water(here(-.58,1.58,-.95,1.3),unit,[-.58,1.6,-.955],.25);
+    A.bed({...here(1.76,1.07,-.24,1.2),center:at(2.52,1.06,-.24),name:'the trailer bed',yaw:0});
+    const {fridge,fridgeHdl,galLed}=trailer;
+    fridge.position.z=-.562;fridgeHdl.position.z=-.53;
+    cabinet(api,unit,here(.66,.88,-.56,1.08),{x:.66,y:.88,z:-.62,w:.58,h:.74,reuse:[fridge,fridgeHdl],name:'mini fridge'});
+    A.light({...here(-.09,2.04,-.8,1.3),radius:.24},galLed,unit);
+    cooktop(api,unit,here(.18,1.39,-.86,1.25),[[.04,1.382,-.82,.066],[.32,1.382,-.82,.066],[.18,1.382,-.99,.066]]);
+    for(const x of [-.62,.44]){
+      cabinet(api,unit,here(x,2.25,-.69,1.25),{x,y:2.25,z:-.69,w:.94,h:.32,doors:2,material:api.std(0xe3e0d6,.6),handle:dark,name:'locker'});
+    }
+    return;
+  }
+  const {lampShade,rOven,tvScreen,chromeMat,cabinetMat}=room;
+  // Switch beside the front jamb controls the real ceiling fixtures.
+  const plate=new T.Mesh(new T.BoxGeometry(.09,.14,.03),api.std(0xf2ece6,.6));
+  plate.position.set(1.04,1.72,3.97);unit.add(plate);
+  const switchButton=new T.Mesh(new T.BoxGeometry(.043,.076,.03),api.std(0xcfc7bf,.65));
+  switchButton.position.set(1.04,1.72,3.946);unit.add(switchButton);
+  lightingCircuit(A,here(1.04,1.72,3.94),room.bulbs,room.homeLight);
+  room.fanG.userData.noBatch=true;
+  let spin;
+  A.add({...here(0,3.39,.25,1.12),kind:'fan',label:()=>spin?'Stop ceiling fan':'Start ceiling fan',go(){
+    if(spin){spin();spin=null;}
+    else spin=A.tickWith((dt,o)=>{
+      if(o && Math.hypot(o.x*api.unit-origin.x,o.y*api.unit-origin.z)<20)
+        room.fanG.rotation.y=(room.fanG.rotation.y+dt*4.2)%(2*Math.PI);
+    });
+  }});
+  cooktop(api,unit,{...here(4.56,1.53,-3.39,1.36),priority:.19},
+    [[4.41,1.517,-3.43,.115],[4.71,1.517,-3.43,.115],[4.41,1.517,-3.69,.097],[4.71,1.517,-3.69,.097]]);
+  seat(-2.04,1,2.14,[-1,0]);seat(-3.09,1,1.14,[0,1]);
+  seat(3.88,1.08,2.5,[1,0]);
+  // Keep bar stools in front of the island, clear of the entryway and the desk.
+  const clear=(x,z,r)=>x-origin.x>1.2+r && x-origin.x<4.95-r && z-origin.z>-.86+r && z-origin.z<1.33-r;
+  for(const stool of room.barStools || []){
+    const st=seat(stool.position.x,1.275,stool.position.z,[0,-1]);
+    if(st) api.bindSeatObject?.(st,stool,floor,'stool',.22,clear);
+  }
+  const bedroom=(o,x,z)=>inside(o,x,z)&&z<origin.z-.88 && x<origin.x-1.4;
+  A.bed({...here(-3.05,1.13,-2.52,1.65),center:at(-3.85,1.135,-2.76),name:'the bedroom bed',yaw:-Math.PI/2,enabled:bedroom});
+  A.light({...here(-2.55,1.44,-3.58),enabled:bedroom},lampShade,unit);
+  drawer(api,unit,{...here(-2.55,.94,-3.305),enabled:bedroom},
+    {x:-2.55,y:.94,z:-3.305,w:.49,h:.22,material:room.oakWoodMat,handle:dark});
+  A.water({...here(3.2,1.77,-3.65),priority:.26},unit,[3.2,1.77,-3.66],.25);
+  cabinet(api,unit,here(1.42,1.71,-3.1),{x:1.42,y:1.61,z:-3.16,w:.89,h:2.04,doors:2,material:chromeMat,handle:dark,name:'fridge'});
+  rOven.position.z=-3.152;
+  cabinet(api,unit,here(4.56,.98,-3.16),{x:4.56,y:.98,z:-3.21,w:.64,h:.54,oven:true,name:'oven',reuse:[rOven]});
+  for(const x of [2.43,3.15,3.87]){
+    cabinet(api,unit,here(x,1,-3.19,1.16),{x,y:1,z:-3.25,w:.67,h:.78,material:cabinetMat,handle:dark});
+  }
+  for(const x of [1.99,5.02]){
+    cabinet(api,unit,here(x,2.53,-3.49,1.32),{x,y:2.66,z:-3.55,w:x<2?.21:.28,h:.74,material:cabinetMat,handle:dark});
+  }
+  A.add({...here(-3.22,1.1,2.15,1.25),kind:'book',label:'Read book',go:api.readBook});
+  const screen=tvScreen.material,off=new T.MeshBasicMaterial({color:0x0b1116});
+  tvScreen.userData.noBatch=true;
+  let on=true;
+  A.add({...here(-5.17,1.92,2.25,1.7),kind:'tv',label:()=>on?'Turn TV off':'Turn TV on',
+    go:()=>{on=!on;tvScreen.material=on?screen:off;}});
 }
 
 export function buildEnvironment(pk, root, W3, api, mats, Z0) {
@@ -2483,6 +2571,9 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     villageG.add(house);
   }
   root.add(villageG);
+  for(const unit of villageG.children){
+    if(unit.userData.galley || unit.userData.roomFittings) furnishVillage(unit,api,pk);
+  }
 
   // Row of young Texas Sabal Palm Trees + Lush Green Lawn Strip + Concrete Curb + Black Rail Fence strictly between Highway 4 & Starfactory!
   const lawn = new THREE.Mesh(new THREE.PlaneGeometry(118, 16), std(0x4d6b34, .95, 0));
@@ -3313,11 +3404,12 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     addOBB(ax, ay, 0, -2.92, -1.98, -.32, .32, 1.2);   // front lounge dinette table
     addOBB(ax, ay, 0, 1.72, 3.35, -1.02, .44, 1.1);    // rear queen bed
     // Walkable Airstream interior floor deck & smooth ground-matched fold-out step ramp!
-    const aGround = packGround(pk, ax, ay - 2.45);
+
     addRectDeck(ax - 3.3, ay - 1.26, ax + 3.3, ay + 1.26, Z0 + 0.49);
-    addRectDeck(ax - 0.76, ay - 2.45, ax + 0.80, ay - 1.24, (x, y) => {
-      const t = Math.max(0, Math.min(1, (y - (ay - 2.45)) / 1.21));
-      return aGround + (Z0 + 0.49 - aGround) * t;
+    addRectDeck(ax - 0.76, ay - 2.45, ax + 0.80, ay - 1.26, (x, y) => {
+      const t = Math.max(0, Math.min(1, (y - (ay - 2.45)) / 1.19));
+      const ground = packGround(pk,x,y);
+      return ground + (Z0 + 0.49 - ground) * t;
     });
     envInteriors.push({ x0: ax - 3.6, x1: ax + 3.6, y0: ay - 1.32, y1: ay + 1.32, name: 'Starbase Airstream 25FB', cam: { d: 1.40, h: 1.22, ahead: 2.4, lookY: 1.18 } });
     // Sabal Palm beside each Airstream
@@ -3347,7 +3439,11 @@ export function buildEnvironment(pk, root, W3, api, mats, Z0) {
     addOBB(bx, by, 0, -4.74, -2.96, -3.88, -1.70, 1.2);// bedroom queen platform bed
     // Walkable interior + porch floor deck & smooth front porch entry step ramp
     addRectDeck(bx - 5.4, by - 6.55, bx + 5.4, by + 4.15, Z0 + 0.56);
-    addRectDeck(bx - 1.4, by - 7.65, bx + 1.4, by - 6.50, (x, y) => Z0 + Math.max(0.05, Math.min(0.56, 0.56 * (1 - ((by - 6.50) - y) / 1.15))));
+    addRectDeck(bx - 1.4, by - 7.65, bx + 1.4, by - 6.55, (x, y) => {
+      const t = Math.max(0, Math.min(1, (y - (by - 7.65)) / 1.10));
+      const ground = packGround(pk,x,y);
+      return ground + (Z0 + .56 - ground) * t;
+    });
     envInteriors.push({ x0: bx - 5.3, x1: bx + 5.3, y0: by - 4.1, y1: by + 4.1, name: 'Starbase Village House', cam: { d: 2.35, h: 1.42, ahead: 3.4, lookY: 1.24 } });
   }
   // Starfactory lawn black pipe rail fence + 7 roadside Sabal palm trees

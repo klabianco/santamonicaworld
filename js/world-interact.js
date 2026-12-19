@@ -1,9 +1,9 @@
-// Generalized Earthskip Universal Appliances, Openables, Water/Hygiene & Fireplace System (v2).
+// Finisterra appliances and plumbing. Public equivalents use fixture-kit.js and public-actions.js.
 // ZERO floating duplicate boxes when closed:
 //  - Animates REAL existing meshes in `group` where present (fridge door, laundry shutters, patio curtains)
 //  - Keeps revealable open-state doors/drawers/interiors cleanly invisible (visible=false) when closed
 //    so zero extra slabs ever float over or Z-fight with the real furnished house
-//  - Every coordinate derives from live discovered meshes + exact `group.userData.plan` metrics
+//  - Positions include fixed Finisterra measurements. Never install this layout in unrelated rooms.
 
 export function installWorldInteract(THREE, group, room, api = {}) {
   group.updateMatrixWorld(true);

@@ -5718,14 +5718,32 @@ export function buildSite1435(g, P3){ const grp = new THREE.Group(), s0 = 909.6,
   const y = (s, t) => landH(s, t);
   const net = new THREE.MeshStandardMaterial({ map: canvasTex(128, 64, x => { x.fillStyle = '#2f4a3c'; x.fillRect(0, 0, 128, 64); x.fillStyle = 'rgba(0,0,0,.18)'; for (let k = 0; k < 128; k += 6) x.fillRect(k, 0, 1, 64); x.fillStyle = '#9aa0a2'; x.fillRect(0, 0, 128, 3); }), roughness: .95, side: THREE.DoubleSide });
   const post = std(0x9aa0a2, .5), dirt = std(0x8a7458, 1);
-  const run = (sa, ta, sb, tb) => { const l = Math.hypot(sb - sa, tb - ta), A = P3(sa, ta, 0), B = P3(sb, tb, 0), pg = new THREE.PlaneGeometry(l, H), uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i)*Math.max(1, Math.round(l/3))); const m = new THREE.Mesh(pg, net);
-    const g0 = Math.min(y(sa, ta), y(sb, tb)); m.position.set((A[0] + B[0])/2, g0 + H/2, (A[2] + B[2])/2); m.rotation.y = -Math.atan2(B[2] - A[2], B[0] - A[0]); grp.add(m);
-    for (let u = 0; u <= l + .01; u += 3){ const s = sa + (sb - sa)*u/l, t = ta + (tb - ta)*u/l, p = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, H + .1, 6), post); p.position.set(...P3(s, t, y(s, t) + H/2)); grp.add(p); addSolid(s, t, .3); } };
-  run(s0, t1, s0, t0 + 0); run(s0, t0, s1, t0); run(s1, t0, s1, t1); run(s1, t1, s0, t1);
+  // Follow the street grade between posts. Stop walkers at the actual fence.
+  const run = (sa, ta, sb, tb) => {
+    const length = Math.hypot(sb - sa, tb - ta), panels = Math.ceil(length/3);
+    const pos = [], uv = [];
+    const along = f => [sa + (sb - sa)*f, ta + (tb - ta)*f];
+    for (let i = 0; i < panels; ++i){
+      const [s,t] = along(i/panels), [sn,tn] = along((i+1)/panels);
+      const a = y(s,t), b = y(sn,tn);
+      const A = P3(s,t,a), B = P3(sn,tn,b), C = P3(sn,tn,b+H), D = P3(s,t,a+H);
+      pos.push(...A,...B,...C,...A,...C,...D);
+      uv.push(0,0, 1,0, 1,1, 0,0, 1,1, 0,1);
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,H+.1,6),post);
+      p.position.set(...P3(s,t,a+H/2)); grp.add(p);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos,3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2));
+    geo.computeVertexNormals();
+    grp.add(new THREE.Mesh(geo,net));
+    const steps = Math.ceil(length/.45);
+    for (let i = 0; i < steps; ++i) addSolid(...along(i/steps), .15);
+  };
+  run(s0,t1,s0,t0); run(s0,t0,s1,t0); run(s1,t0,s1,t1); run(s1,t1,s0,t1);
   { const C = [[s0 + .3, t0 + .3], [s1 - .3, t0 + .3], [s1 - .3, t1 - .3], [s0 + .3, t1 - .3]].map(([s, t]) => P3(s, t, y(s, t) + .3)), geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute([...C[0], ...C[1], ...C[2], ...C[0], ...C[2], ...C[3]], 3)); geo.computeVertexNormals(); if (geo.attributes.normal.getY(0) < 0) geo.index = null, geo.setAttribute('position', new THREE.Float32BufferAttribute([...C[0], ...C[2], ...C[1], ...C[0], ...C[3], ...C[2]], 3)), geo.computeVertexNormals();
     dirt.polygonOffset = true; dirt.polygonOffsetFactor = -2; grp.add(new THREE.Mesh(geo, dirt)); }
-  for (let t = t0 + 3; t < t1 - 3; t += 3.1) for (let s = s0 + 3; s < s1 - 3; s += 3.1) addSolid(s, t, 1.8);   // (you can't walk in through the fence)
   // a white sign on the fence by the corner
   { const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.2, .8), std(0xf4f4f2, .8)); sg.position.set(...P3(s0 - .05, t1 - 6, y(s0, t1 - 6) + 1.3)); sg.rotation.y = Math.atan2(...(() => { const A = P3(s0, t1, 0), N = P3(s0 - 1, t1, 0); return [N[0] - A[0], N[2] - A[2]]; })()); grp.add(sg); }
   // the big tree at the 5th St curb near Broadway
@@ -5794,6 +5812,7 @@ export function buildWil530(g, P3){ const L = WIL530[0], B = CITY.bldgs.find(b =
     for (let k = 0; k < f.n; k++) slab(f, u0 + k*w + .5, u0 + (k + 1)*w - .5, 1.4, .04, F3 + 1.05, F3 + 1.12, 0x9ea4a6); }   // (the rails)
   // the corner block: a taller white box at 6th and Wilshire, stacked loggias with mint walls
   { const s0 = CS - TB, t1 = CT + TB, Y = 22.6, bx = new THREE.Mesh(new THREE.BoxGeometry(TB + .3, Y, TB + .3), mat(white)); bx.position.set(...P3(CS - TB/2 + .15, CT + TB/2 - .15, y0 + Y/2)); bx.rotation.y = F[1].ry; grp.add(bx);
+    LAND_BOXES.push([s0, CT - .3, CS + .3, t1, y0 + Y]);
     for (const f of F){ for (const [h0, h1] of [[G + .6, F2 - .6], [F2 + .6, F3 - .6], [F3 + .6, H - .8], [H + .6, Y - 1.2]]){ plane(f, 1.6, TB - 1.6, .32, h0, h1, mat(mint, .9)); slab(f, 1.6, TB - 1.6, .32, .5, h0 - .1, h0 + .05, white); slab(f, 1.8, TB - 1.8, .75, .04, h0 + 1, h0 + 1.07, 0x9ea4a6); }
       plane(f, 1.2, TB - 1.2, .32, .2, G - .2, gfM); } }
   // the entrance court on Wilshire: two travertine-banded piers and "530 WILSHIRE" over the door
@@ -5896,6 +5915,7 @@ export function buildSMCT(g, P3){ const L = SMCT[0], B = CITY.bldgs.find(b => b.
   const RS = ryOf([1, 0]), RN = ryOf([0, -1]), RSo = ryOf([0, 1]), RW = ryOf([-1, 0]);
   // the slab's core
   put(new THREE.Mesh(new THREE.BoxGeometry(tS - tN, TOP - PH, sB - sA), mat(cream)), (sA + sB)/2, tc, PH + (TOP - PH)/2, RS);
+  LAND_BOXES.push([sA, tN, sB, tS, y0 + TOP]);
   // the long sides: cream piers, windows over aqua spandrels
   const bandM = new THREE.MeshStandardMaterial({ map: canvasTex(256, 128, x => { x.fillStyle = '#ebe5d5'; x.fillRect(0, 0, 256, 128); x.fillStyle = '#76c2c6'; x.fillRect(22, 70, 212, 50); x.fillStyle = 'rgba(0,0,0,.12)'; for (let k = 1; k < 6; k++) x.fillRect(22 + k*35, 70, 2, 50); x.fillStyle = '#2f3d45'; x.fillRect(22, 8, 212, 60); x.fillStyle = '#d9d6cc'; for (let k = 1; k < 4; k++) x.fillRect(22 + k*53 - 2, 8, 4, 60); x.fillStyle = 'rgba(200,230,240,.15)'; x.fillRect(22, 8, 212, 20); }), roughness: .7 });
   const nb = 6, L2 = sB - sA - 1.6;
@@ -6002,6 +6022,7 @@ export function buildSixth1519(g, P3){ const L = SIXTH1519[0], B = CITY.bldgs.fi
       slab(f, u - 1, u + 6, -.6, 2.4, H + .5, H + .8, white); for (const e of [u - .6, u + 5.6]) slab(f, e - .08, e + .08, 1.2, .16, H - .2, H + .5, 0x9aa0a3); } }
   // the corner tower: tan, taller, glass wrapped round its corner
   { const tw = new THREE.Mesh(new THREE.BoxGeometry(TW, TH - B2, TW), mat(tan)); tw.position.set(...P3(CS + TW/2 - .3, CT + TW/2 - .3, y0 + B2 + (TH - B2)/2)); tw.rotation.y = F[1].ry; grp.add(tw);
+    LAND_BOXES.push([CS - .3, CT - .3, CS + TW - .3, CT + TW - .3, y0 + TH]);
     const gl = new THREE.MeshStandardMaterial({ roughness: .2, map: canvasTex(128, 128, x => { x.fillStyle = '#e9ecec'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#8fb3c7'; x.fillRect(4, 6, 120, 116); x.fillStyle = '#e9ecec'; for (let k = 1; k < 5; k++) x.fillRect(4, 6 + k*23, 120, 2); x.fillRect(62, 6, 3, 116); }) });
     for (const f of F) for (let k = 0; k < 3; k++){ const y = B2 + k*FH; plane(f, -.1, 4.6, .31, y + .5, y + FH - .4, gl); } }
   g.add(grp); mergeStatic(grp); }

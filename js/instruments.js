@@ -4,19 +4,18 @@
 // articulated 3D pianist hands, 3D left-hand fretting + right-hand strumming/plucking on
 // guitar & ukulele, vibrating 3D strings, and sleek dark-glass HUD.
 
-export function installInstruments(THREE, group, room, api) {
+export function installInstruments(THREE, group, room, api, {home=false}={}) {
   const y2 = room?.y2 || 2.63;
   const std = api?.std || ((c, r = 0.72, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }));
   const invMat = new THREE.Matrix4();
   const tmpFwd = new THREE.Vector3();
 
   function worldPt(x, y, z) {
-    group.updateMatrixWorld(true);
     return group.localToWorld(new THREE.Vector3(x, y, z));
   }
 
   function localForward(heading) {
-    group.updateMatrixWorld(true);
+    group.updateWorldMatrix(true, false);
     invMat.copy(group.matrixWorld).invert();
     return tmpFwd.set(Math.cos(heading), 0, Math.sin(heading)).transformDirection(invMat);
   }
@@ -491,9 +490,11 @@ export function installInstruments(THREE, group, room, api) {
       if (Math.max(sz.x, sz.z) < 0.7) return;
       seenObjs.add(o);
       const longAlongX = sz.x >= sz.z;
-      const span = Math.max(1.02, Math.min(1.42, (longAlongX ? sz.x : sz.z) - 0.06));
+      const span = Math.min(1.42, (longAlongX ? sz.x : sz.z) - 0.06);
       const keyDepth = 0.142;
-      const keybedY = Math.max(box.min.y + 0.65, Math.min(box.max.y, box.min.y + 0.82));
+      // A standalone keyboard slab already sits on a stand. Use its real top,
+      // not the full height of an upright digital piano.
+      const keybedY = sz.y < 0.3 ? box.max.y : Math.max(box.min.y + 0.65, Math.min(box.max.y, box.min.y + 0.82));
       const level = ctr.y > y2 - 0.5 ? 2 : 1;
       specs.push({
         id: o.name || ('piano-' + specs.length),
@@ -514,7 +515,7 @@ export function installInstruments(THREE, group, room, api) {
     });
 
     // 3b. Finisterra Living Room Digital Piano runtime slab detection (exact y2 + 0.745 / mv-room match)
-    if (!specs.length) {
+    if (home && !specs.length) {
       let dMin = 4.15, dMax = 5.32;
       let keybedY = y2 + 0.745;
       let keyFrontZ = 5.555, keyBackZ = 5.697;
@@ -1586,7 +1587,7 @@ export function installInstruments(THREE, group, room, api) {
 
   const guitarObj = group.getObjectByName('mv-guitar');
   if (guitarObj) boundStringObjs.add(guitarObj);
-  stringInstruments.push(createStringInstrument({
+  if (home || guitarObj) stringInstruments.push(createStringInstrument({
     id: 'mv-guitar',
     title: 'Acoustic Guitar',
     icon: '🎸',
@@ -1659,6 +1660,7 @@ export function installInstruments(THREE, group, room, api) {
         bottom: max(12px, env(safe-area-inset-bottom, 12px));
         transform: translateX(-50%);
         z-index: 950;
+        box-sizing: border-box;
         width: min(96vw, 760px);
         background: rgba(11, 15, 24, 0.86);
         backdrop-filter: blur(18px);
@@ -1760,6 +1762,11 @@ export function installInstruments(THREE, group, room, api) {
         padding: 3px;
         border-radius: 11px;
         background: rgba(0, 0, 0, 0.42);
+      }
+      #instrumentHud .ih-wkey, #instrumentHud .ih-bkey {
+        box-sizing: border-box;
+        min-width: 0;
+        padding: 0;
       }
       #instrumentHud .ih-wkey {
         position: relative;
@@ -1968,7 +1975,11 @@ export function installInstruments(THREE, group, room, api) {
       @media (max-width: 600px) {
         #instrumentHud { padding: 8px 9px 10px; }
         #instrumentHud .ih-hint { display: none; }
+        #instrumentHud .ih-title { flex-wrap: wrap; min-width: 0; gap: 4px; }
+        #instrumentHud .ih-close { flex: none; }
+        #instrumentHud .ih-octbtn, #instrumentHud .ih-close { min-height: 36px; }
         #instrumentHud .ih-piano { height: 110px; }
+        #instrumentHud .ih-bkey .ih-knote,
         #instrumentHud .ih-wkey .ih-kcap,
         #instrumentHud .ih-bkey .ih-kcap { display: none; }
       }
@@ -2024,6 +2035,7 @@ export function installInstruments(THREE, group, room, api) {
       hudEl = null;
       readoutEl = null;
     }
+    unlisten();
     window.WORLD_INSTRUMENT_OPEN = false;
   }
 
@@ -2081,6 +2093,7 @@ export function installInstruments(THREE, group, room, api) {
     ensureStyles();
     ensureAudio();
     activeMode = piano;
+    listen();
     window.WORLD_INSTRUMENT_OPEN = true;
     piano.resetHandRestPos();
 
@@ -2163,6 +2176,7 @@ export function installInstruments(THREE, group, room, api) {
     ensureStyles();
     ensureAudio();
     activeMode = inst;
+    listen();
     window.WORLD_INSTRUMENT_OPEN = true;
     inst.applyChordFingering(inst.activeChordIdx);
 
@@ -2374,11 +2388,21 @@ export function installInstruments(THREE, group, room, api) {
     lastGlissStr = -1;
   }
 
-  window.addEventListener('keydown', onKeyDown, true);
-  window.addEventListener('keyup', onKeyUp, true);
-  window.addEventListener('pointerup', onPointerUp);
-  window.addEventListener('pointercancel', onPointerUp);
-  window.addEventListener('blur', onBlur);
+  function unlisten(){
+    window.removeEventListener('keydown', onKeyDown, true);
+    window.removeEventListener('keyup', onKeyUp, true);
+    window.removeEventListener('pointerup', onPointerUp);
+    window.removeEventListener('pointercancel', onPointerUp);
+    window.removeEventListener('blur', onBlur);
+  }
+  function listen(){
+    api?.stopWalking?.();
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keyup', onKeyUp, true);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    window.addEventListener('blur', onBlur);
+  }
 
   // =========================================================================
   // 7. INTERACTION SELECTION & PER-FRAME 3D ANIMATION TICK
@@ -2480,7 +2504,7 @@ export function installInstruments(THREE, group, room, api) {
     }
 
     // Scale bounced indoor emissive on keys & hands smoothly with day/night indoor lighting
-    const amb = window.WORLD_INDOOR_AMBIENT ?? 1.0;
+    const amb = home ? window.WORLD_INDOOR_AMBIENT ?? 1.0 : 1;
     const envScale = Math.max(0.08, Math.min(1.0, amb));
     whiteKeysInstMat.emissiveIntensity = 0.44 * envScale;
     blackKeysInstMat.emissiveIntensity = 0.14 * envScale;
@@ -2610,13 +2634,6 @@ export function installInstruments(THREE, group, room, api) {
       styleEl.remove();
       styleEl = null;
     }
-    window.removeEventListener('keydown', onKeyDown, true);
-    window.removeEventListener('keyup', onKeyUp, true);
-    window.removeEventListener('pointerup', onPointerUp);
-    window.removeEventListener('pointercancel', onPointerUp);
-    window.removeEventListener('blur', onBlur);
-    window.WORLD_INSTRUMENT_OPEN = false;
-
     for (const inst of stringInstruments) {
       for (const tid of inst.timers) clearTimeout(tid);
       inst.timers.length = 0;
@@ -2647,5 +2664,13 @@ export function installInstruments(THREE, group, room, api) {
     }
   }
 
-  return { select, tick, dispose };
+  // For a dedicated instrument already selected by a public fixture, the
+  // caller owns reach and visibility. Never choose between multiple rigs.
+  function play(){
+    if (activeMode || window.WORLD_INSTRUMENT_OPEN || pianoInstruments.length + stringInstruments.length !== 1) return false;
+    if (pianoInstruments.length) openPianoHud(pianoInstruments[0]);
+    else openStringHud(stringInstruments[0]);
+    return true;
+  }
+  return { select, tick, dispose, play, close: closeHud, get active(){return !!activeMode;} };
 }

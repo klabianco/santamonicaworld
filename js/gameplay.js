@@ -16,7 +16,7 @@ export function useRideKey(key,player,current,find,initAudio){
 
 export function findBike(o,ray,bikeSlots,U,camHead,heldItem,THREE){
   if(!o?.onLand || o.bike || o.workout || o.car || o.customDrive || o.skating || o.vehicle ||
-     o.landJump || o.sleeping || o.sitting!=null || heldItem || !Number.isFinite(o.gh))return null;
+     o.landJump || o.sleeping || o.sitting!=null || o.looseSeat || o.bison || o.climb || o.onBoat || o.onShip || heldItem || !Number.isFinite(o.gh))return null;
   let best=null,score=Infinity;
   for(const slot of bikeSlots.values()){
     const b=slot.loan || slot;
@@ -28,7 +28,8 @@ export function findBike(o,ray,bikeSlots,U,camHead,heldItem,THREE){
     if(gap>reach || (b.reachable && !b.reachable(o)))continue;
     const point=b.point || new THREE.Vector3(b.x*U,b.h+.75,b.y*U);
     const facing=(dx*Math.cos(camHead)+dz*Math.sin(camHead))/Math.max(.001,gap);
-    if(!ray && !b.reachable && gap>1.35 && facing<-.25)continue;
+    // Approaching a wheel from behind should still expose the E key.
+    // Facing helps choose between adjacent racks but never hides a nearby bike.
     const cost=ray ? ray.distanceSqToPoint(point) : gap-(b.reachable ? .24 : .67)*facing;
     if(cost>=score || (ray && cost>.48*.48))continue;
     score=cost;

@@ -1,7 +1,8 @@
+import {curtains} from '../js/fixture-kit.js?v=1';
 // San Francisco Marriott Marquis & SoMa Heroes — Lazy ES Module extracted from index.html
-let THREE, std, canvasTex, labelTex, shrinkCanvas, mergeGeometries, mulberry, clamp, lerp, TAU, inPoly, packE, packGround, placeTexture, addSeat, makeCarModel, MAXANI, MQ, MQ_STAIR, MQ_DESK, mqXY, mqAB, mqIn, mqTowerH, mqDeskHole, mqTG, mqTY, mqTRect, mqTBlk, mqTSign, mqLoungeT, mqLoungeB, SOMA_PEOPLE, YBG_TERR, ybgZT, pitStair;
+let THREE, publicActions, std, canvasTex, labelTex, shrinkCanvas, mergeGeometries, mulberry, clamp, lerp, TAU, inPoly, packE, packGround, placeTexture, addSeat, makeCarModel, MAXANI, MQ, MQ_STAIR, MQ_DESK, mqXY, mqAB, mqIn, mqTowerH, mqDeskHole, mqTG, mqTY, mqTRect, mqTBlk, mqTSign, mqLoungeT, mqLoungeB, SOMA_PEOPLE, YBG_TERR, ybgZT, pitStair;
 function bindApi(api) {
-  ({ THREE, std, canvasTex, labelTex, shrinkCanvas, mergeGeometries, mulberry, clamp, lerp, TAU, inPoly, packE, packGround, placeTexture, addSeat, makeCarModel, MAXANI, MQ, MQ_STAIR, MQ_DESK, mqXY, mqAB, mqIn, mqTowerH, mqDeskHole, mqTG, mqTY, mqTRect, mqTBlk, mqTSign, mqLoungeT, mqLoungeB, SOMA_PEOPLE, YBG_TERR, ybgZT, pitStair } = api);
+  ({ THREE, publicActions, std, canvasTex, labelTex, shrinkCanvas, mergeGeometries, mulberry, clamp, lerp, TAU, inPoly, packE, packGround, placeTexture, addSeat, makeCarModel, MAXANI, MQ, MQ_STAIR, MQ_DESK, mqXY, mqAB, mqIn, mqTowerH, mqDeskHole, mqTG, mqTY, mqTRect, mqTBlk, mqTSign, mqLoungeT, mqLoungeB, SOMA_PEOPLE, YBG_TERR, ybgZT, pitStair } = api);
 }
 export function buildPit(pk, g, W3, api) { bindApi(api); return _buildPit(pk, g, W3); }
 export function build(pk, g, W3, api) { bindApi(api); buildMarquis(pk, g, W3); buildSomaHeroes(pk, g, W3); }
@@ -464,12 +465,29 @@ function mqUpstairsDecor(g, P3, L){ const zV = L.zV, zR = L.zR, lounge = L.level
   plane(M.head, -21.6, 8.43, zR + 1.3, 3.4, 2.6, -3*R4);
   box(M.wood, -21.6, 9.5, zR, 2.05, 2.15, .32); box(M.linen, -21.6, 9.55, zR + .32, 2, 2.1, .3); box(M.linen, -21.6, 10.4, zR + .62, 2.02, .9, .04);   // (the bed, its white duvet)
   for (const a of [-22.1, -21.1]) box(M.linen, a, 8.72, zR + .62, .8, .32, .2); box(M.magenta, -21.6, 8.95, zR + .64, .5, .14, .28);
-  for (const a of [-23.15, -20.05]){ box(M.cred, a, 8.65, zR, .5, .45, .55); cyl(M.black, a, 8.65, zR + .55, .07, .35); cyl(M.linen, a, 8.65, zR + .9, .16, .22, .12); }
+  const center=P3(-21.6,9.55,zR+.66), [dx,dz]=dirOf(-21.6,9.55,-21.6,8.43);
+  const [ox,,oz]=P3(0,0,zR), [ax,az]=dirOf(0,0,1,0), [bx,bz]=dirOf(0,0,0,1);
+  const room=(o,x,z)=>{
+    const a=(x-ox)*ax+(z-oz)*az, b=(x-ox)*bx+(z-oz)*bz;
+    return a>-24.6 && a< -17.5 && b>8.3 && b<12.7;
+  };
+  publicActions.bed({point:center,center,floor:zR,yaw:Math.atan2(dz,dx),name:'the guest bed',enabled:room});
+  for (const a of [-23.15, -20.05]){ box(M.cred, a, 8.65, zR, .5, .45, .55); cyl(M.black, a, 8.65, zR + .55, .07, .35); const lamp=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,.22,12),M.linen);
+    lamp.position.set(...P3(a,8.65,zR+1.01));g.add(lamp);
+    publicActions.light({point:lamp.position,floor:zR,enabled:room},lamp,g);
+  }
   box(M.cred, -22, 12.32, zR, 3.2, .5, .72); box(M.tv, -22, 12.52, zR + 1.25, 1.3, .05, .75);   // (the credenza and the TV)
   box(M.mauve, -18.05, 10.6, zR, .85, 2.3, .42); box(M.mauve, -17.75, 10.6, zR + .42, .25, 2.3, .45); box(M.yellow, -17.95, 10.1, zR + .45, .14, .42, .34); box(M.magenta, -17.95, 11.1, zR + .45, .14, .42, .34); seat(-18.15, 10.6, zR + .47, -20, 10.6, 0, 1, 2.1);
   cyl(M.cred, -19.3, 12.05, zR, .05, .72); cyl(M.cred, -19.3, 12.05, zR + .72, .38, .03); box(M.chairG, -19.95, 12.05, zR, .5, .5, .46); box(M.chairG, -20.17, 12.05, zR + .46, .06, .5, .4); seat(-19.95, 12.05, zR + .47, -19.3, 12.05);
   box(M.pink, -19.1, 8.95, zR, .75, .75, .42); box(M.pink, -19.1, 8.62, zR + .42, .75, .12, .45); seat(-19.1, 9.05, zR + .45, -19.1, 10.5); box(M.pink, -19.1, 9.75, zR, .5, .45, .38);
-  for (const b of [8.75, 12.25]) plane(M.curtain, -17.68, b, zR + 1.3, .7, 2.6, R4 + Math.PI/2);
+  const panels=[8.75,12.25].map(b=>{
+    const panel=new THREE.Mesh(new THREE.PlaneGeometry(.7,2.6),M.curtain);
+    panel.rotation.y=R4+Math.PI/2;
+    panel.position.set(...P3(-17.68,b,zR+1.3));g.add(panel);
+    return panel;
+  });
+  curtains(publicActions,{point:P3(-17.68,9.05,zR+1.25),floor:zR,reach:1.9,enabled:room},
+    panels,offset=>P3(-17.68,10.5+offset,zR+1.3),4.2,.7);
   for (const [m, arr] of parts){ const me = new THREE.Mesh(mergeGeometries(arr), m); me.receiveShadow = true; g.add(me); } }
 /* The meeting levels' finishes, from the hotel's own photos of its ballrooms and pre-function spaces (Nov 2026): ring pendants of light
    down the foyers, dark textured wall panels with framed black-and-white art, sconces; in the ballrooms long slot lights across the

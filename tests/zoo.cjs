@@ -4,24 +4,33 @@ const { readFileSync } = require('node:fs');
 const vm = require('node:vm');
 const html = readFileSync(__dirname + '/../index.html', 'utf8');
 const { stops } = require('../wild-walk/map.json');
-const booth = html.slice(html.indexOf('function boothRender()'), html.indexOf("$('boothQ').addEventListener"));
+const booth = html.slice(html.indexOf('function boothMountLocalMap('), html.indexOf("$('boothQ').addEventListener"));
 const run = new vm.Script(html.match(/const bnorm = .*/)[0] + '\n' + booth + '\nboothRender()');
 function destinations(value, visiting = false) {
   const buttons = [], trips = [], counts = [];
   const document = { createElement(tag) {
-    const node = { appendChild() {} };
+    const node = { appendChild() {}, setAttribute() {}, addEventListener() {}, classList: {add() {}} };
     if (tag === 'button') buttons.push(node);
     return node;
   }};
   run.runInNewContext({ document, visitors:{count:(...args)=>counts.push(args)}, zooVisit:visiting ? {leave:()=>trips.push("return")} : null, previewTrip() {}, ocean: {}, BOOTH: {}, PHONE_BOOTHS: [], BOOTH_CITIES: {},
-    $: () => ({ value, appendChild() {} }), cityOf: () => '', landST: () => [0,0],
+    requestAnimationFrame() {}, primeTrip() {}, window: {}, coastX: () => 0, landXY: () => [0,0], htmlText: s=>s,
+    mapPlaces: () => [{name:'Rent a bike',e:'🚲'}, {name:'Teleport to a bike',booth:{}}, {name:'Drinking fountain',more:'water'}],
+    boothZapSmPlace: place => trips.push(place.name),
+    $: () => ({ value, appendChild() {} }), cityOf: () => 'sm', landST: () => [0,0],
     enterZoo: (stop = 0) => trips.push(stop) });
-  buttons.forEach(button => button.onclick());
+  for (const button of buttons){
+    if (visiting || button.className?.startsWith('btn ')) button.onclick();
+  }
   assert.deepEqual(counts, !visiting && !value ? [['feature','zoo']] : []);
   return trips;
 }
 assert.deepEqual(destinations(''), [0]);
-assert.deepEqual(destinations('',true), ['return',0]);
+const local = destinations('', true);
+assert.equal(local.shift(), 'return');
+assert.deepEqual(local.sort((a,b)=>a-b), stops.map((_,i)=>i));
+assert.deepEqual(destinations('bike',true), ['Rent a bike']);
+assert.deepEqual(destinations('fountain'), []);
 assert.deepEqual(destinations('Giant Panda',true), [3]);
 assert.deepEqual(destinations('San Diego Zoo'), [0]);
 assert.deepEqual(destinations('Panda Ridge'), [3]);

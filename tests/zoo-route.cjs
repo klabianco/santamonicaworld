@@ -358,6 +358,46 @@ const patioWalk=[[137.5,-15.8],[132.5,-10.7],[130,-10.5],[125,-10.3],[121,-8],[1
 assert.match(cue(120.89,-4.89),/Sydney.*tables/)
 walkRoute(patioWalk)
 walkRoute(patioWalk.slice().reverse())
+// The exact shelf coordinates drive both keyboard use and ray taps. A fitting
+// stays on the selected avatar while in the room and never creates a purchase.
+{
+ const shops=ZooVenues.all.filter(v=>v.shop)
+ assert.equal(shops.length,5)
+ const model=new T.Group(),body=new T.Group(),headAcc=new T.Group()
+ model.userData={kind:'swimmer',body}
+ for(const v of shops){
+   const hats=v.group.userData.sunHats
+   assert.equal(hats.length,6,v.name)
+   for(const hat of hats){
+     const side=Math.sign(hat.x),[x,z]=v.point(hat.x-side*.85,hat.z)
+     const [sx,sz]=v.point(hat.x,hat.z)
+     roadHeight=H(x,z)
+     cam.position.set(x,roadHeight+1.65,z)
+     walker.ang=Math.atan2(sz-z,sx-x)
+     assert.ok(ZooHands.use(),v.name+' keyboard fitting')
+     ZooHands.carry(model,true)
+     const mesh=body.getObjectByName('Shop sun hat')
+     assert.ok(mesh?.visible)
+     assert.equal(mesh.userData.band.material.color.getHexString(),hat.band.slice(1))
+     model.userData.real={s:{visible:true},headAcc}
+     ZooHands.carry(model,true)
+     assert.equal(mesh.parent,headAcc)
+     assert.ok(ZooHands.use())
+     assert.ok(!mesh.visible&&!ZooHands.held)
+     delete model.userData.real
+     assert.ok(ZooHands.tap(new T.Raycaster(cam.position,new V(sx,v.y+1.78,sz).sub(cam.position).normalize())))
+     ZooHands.carry(null,false)
+     assert.ok(mesh.visible&&mesh.parent===scene)
+     cam.position.set(sx+side*v.c*.56,roadHeight+1.65,sz-side*v.s*.56)
+     ZooHands.carry(model,true)
+     assert.ok(!mesh.visible,'Hat left shop')
+     assert.equal(ZooHands.use(),false,'Access through an exterior wall')
+   }
+ }
+ assert.equal(localLayout,null)
+ ZooHands.reset()
+ console.log('Tried and removed all 30 sun hat displays at five walk-in shops')
+}
 function reach(x,z,angle){
  roadHeight=H(x,z)
  cam.position.set(x,roadHeight+1.65,z)

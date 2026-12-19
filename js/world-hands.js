@@ -1,5 +1,5 @@
-// Generalized World-Wide Hands, Physics Props, Lighting, Beds, Books & Inspectables (v2).
-// Built cleanly on reusable world primitives so every action generalizes across Earthskip:
+// Finisterra layout adapter. These props use the house plan and its private room axes.
+// Public builders register their actual objects through PLACE_API.publicActions.
 //  - Pick up / carry / place / tidy props (plants, chairs, stools, kitchenware, spoons, pillows, patio pots)
 //  - Swivel, raise/lower, sit on, and stand on top of chairs & barstools
 //  - Wear or tidy clothing props (Santa hat)
@@ -9,7 +9,7 @@
 //  - Kickable floaty balloons & openable garage refrigerator
 //  - Runtime coplanar Z-fight eliminator for built-in bookcases
 
-export function installWorldHands(THREE, group, room, api) {
+export function installWorldHands(THREE, group, room, api, {deferInput=false}={}) {
   const y2 = room.y2 || 2.63;
   const plan = group.userData.plan || {};
   const D = plan.dining || { d0: 5.5, d1: 11.4, u0: .22, u1: 3.62, door0: 2.64, door1: 3.45, ceil: 2.44 };
@@ -394,7 +394,9 @@ export function installWorldHands(THREE, group, room, api) {
   // Generalized Inspect / Book Reader Overlay Modal
   let inspectEl = null;
   function closeInspect() {
-    if (inspectEl) { inspectEl.remove(); inspectEl = null; }
+    if (!inspectEl) return;
+    inspectEl.remove(); inspectEl = null;
+    if (window.WORLD_CLOSE_OVERLAY === closeInspect) delete window.WORLD_CLOSE_OVERLAY;
     window.WORLD_INSPECT_OPEN = false;
     api.setCrouch?.(0);
   }
@@ -1039,7 +1041,6 @@ export function installWorldHands(THREE, group, room, api) {
     }
     return best;
   }
-  window.WORLD_HANDS_SUPPORT = chairSupportH;
 
   // =========================================================================
   // 7. GENERALIZED WALL LIGHT SWITCHES (including Base-of-Stairs switch!)
@@ -1261,13 +1262,17 @@ export function installWorldHands(THREE, group, room, api) {
   }
 
   function onKey(e) {
-    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+    const player=api.player;
+    if (player && (player.paused || player.mode !== 'ocean' || player.placeId !== 'mv')) return;
+    const handle=()=>{ e.preventDefault(); e.stopImmediatePropagation(); };
     if (window.WORLD_INSTRUMENT_OPEN || window.WORLD_INSPECT_OPEN) return;
     if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
 
     if (e.code === 'KeyR') {
       const ch = nearestSeatProp(lastD, lastW, lastLevel);
       if (!ch || !api.sitAt) return;
+      handle();
       const wp = worldPt(ch.x, ch.y + ch.seatHeight + (ch.seatLift || 0), ch.z);
       const ang = ch.yaw + (ch.spinAngle || 0);
       const fx = Math.cos(ang) * room.nx + Math.sin(ang) * room.ux;
@@ -1280,9 +1285,10 @@ export function installWorldHands(THREE, group, room, api) {
     if (e.code === 'KeyT') {
       const ch = nearestSeatProp(lastD, lastW, lastLevel);
       if (ch && ch.swivel) {
-        ch.spinVel = (ch.spinVel > 0 ? 1 : 1) * 11.5;
+        handle();
+        ch.spinVel = 11.5;
         tone(540, .08, 'sine', .03);
-        api.banner?.('🔄 Spinning stool!', 'Press Y to raise/lower height, R to sit, E to move.');
+        api.banner?.('🔄 Spinning stool!', 'Press Y to raise/lower height, R to sit, G to move.');
         return;
       }
     }
@@ -1291,6 +1297,7 @@ export function installWorldHands(THREE, group, room, api) {
       const ch = nearestSeatProp(lastD, lastW, lastLevel);
       if (ch && ch.swivel) {
         // Cycle hydraulic height: standard (0) -> high (+0.11) -> low (-0.09) -> standard
+        handle();
         ch.seatLiftTarget = ch.seatLiftTarget < -.02 ? 0 : ch.seatLiftTarget > .05 ? -.09 : .11;
         tone(ch.seatLiftTarget > ch.seatLift ? 620 : 340, .14, 'sawtooth', .018);
         const tag = ch.seatLiftTarget > .05 ? 'High' : ch.seatLiftTarget < -.02 ? 'Low' : 'Standard';
@@ -1301,19 +1308,21 @@ export function installWorldHands(THREE, group, room, api) {
 
     if (e.code === 'KeyZ') {
       const bed = nearestBed(lastD, lastW, lastLevel);
-      if (bed) { lieOnBed(bed, true); return; }
+      if (bed) { handle(); lieOnBed(bed, true); return; }
     }
 
-    if (e.code === 'KeyG' && santaHatProp && !held && !wearingSantaHat && lastLevel === 2) {
+    if (e.code === 'KeyH' && santaHatProp && !held && !wearingSantaHat && lastLevel === santaHatProp.level) {
       if (Math.hypot(santaHatProp.x - lastD, santaHatProp.z - lastW) < 1.65) {
+        handle();
         held = santaHatProp;
         tone(340, .07, 'triangle', .042);
-        api.banner?.('✋ Carrying Santa hat', 'Walk anywhere and press E to put it away.');
+        api.banner?.('✋ Carrying Santa hat', 'Walk anywhere and press G to put it down.');
         return;
       }
     }
 
     if (e.code === 'KeyH' && wearingSantaHat) {
+      handle();
       wearingSantaHat = false;
       api.wearSantaHat?.(false);
       if (santaHatProp) {
@@ -1325,10 +1334,14 @@ export function installWorldHands(THREE, group, room, api) {
         santaHatProp.group.position.set(santaHatProp.x, santaHatProp.y, santaHatProp.z);
       }
       tone(300, .07, 'triangle', .035);
-      api.banner?.('🎅 Took off Santa hat', 'You can pick it up [G] or put it back on [E].');
+      api.banner?.('🎅 Took off Santa hat', 'You can pick it up [H] or put it back on [G].');
     }
   }
-  window.addEventListener('keydown', onKey);
+  function activate(){
+    window.WORLD_HANDS_SUPPORT = chairSupportH;
+    window.addEventListener('keydown', onKey, true);
+  }
+  if(!deferInput) activate();
 
   // =========================================================================
   // 10. PRIMARY INTERACTION SELECTION
@@ -1468,7 +1481,7 @@ export function installWorldHands(THREE, group, room, api) {
         ? {
             id: 'wear-santa-hat',
             point: worldPt(p.x, p.y + .12, p.z),
-            label: () => '🎅 Wear Santa hat',
+            label: () => '🎅 Wear Santa hat · H to carry',
             go() {
               wearingSantaHat = true;
               p.group.visible = false;
@@ -1663,9 +1676,11 @@ export function installWorldHands(THREE, group, room, api) {
 
   function dispose() {
     closeInspect();
-    window.removeEventListener('keydown', onKey);
-    if (window.WORLD_HANDS_SUPPORT === chairSupportH) delete window.WORLD_HANDS_SUPPORT;
-    delete window.WORLD_INDOOR_AMBIENT;
+    window.removeEventListener('keydown', onKey, true);
+    if (window.WORLD_HANDS_SUPPORT === chairSupportH){
+      delete window.WORLD_HANDS_SUPPORT;
+      delete window.WORLD_INDOOR_AMBIENT;
+    }
     if (wearingSantaHat) api.wearSantaHat?.(false);
     // Restore baseline emissives on clean unmount
     for (const tm of trackedMats) tm.mat.emissiveIntensity = tm.baseIntensity;
@@ -1684,5 +1699,5 @@ export function installWorldHands(THREE, group, room, api) {
     }
   }
 
-  return { select, tick, dispose, getHeld, consumeHeld, restoreProp, props, balloons, extraSwitches, sconces, beds, inspectables, garageFridge };
+  return { select, tick, activate, dispose, getHeld, consumeHeld, restoreProp, props, balloons, extraSwitches, sconces, beds, inspectables, garageFridge };
 }

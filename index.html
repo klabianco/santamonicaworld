@@ -93,7 +93,8 @@ try {
     if (primedZoo) return;
     primedZoo = true;
     for (const file of ['map.json','ground.bin']) _pre('preload','wild-walk/'+file,'fetch');
-    for (const file of ['surface.jpg','sky.jpg','bark_willow_02.jpg','concrete_floor_02.jpg']){
+    for (const file of ['walk.js','areas.js','life.js','landmarks.js','visuals.js']) _pre('modulepreload','wild-walk/'+file);
+    for (const file of ['surface.jpg','sky.jpg','aerial.jpg','bark_willow_02.jpg','concrete_floor_02.jpg']){
       const link=document.createElement('link'); link.rel='preload'; link.as='image'; link.href='wild-walk/'+file; document.head.append(link);
     }
   };
@@ -4494,15 +4495,15 @@ function syncNoAOLayers(root){
 let coastSlowTime = 0;
 function adaptQuality(dt){
   const coast = mode === 'ocean' && coastGroup?.visible && coastGroup.parent;
-  // A one-off scenery build is poor evidence that the GPU needs fewer
-  // pixels. Switching bloom mid-build also recompiles the new materials.
-  if (coast && BG_TASKS.length){ coastSlowTime = 0; gfxT = 0; frameMs = 16; return; }
+  // A one-off scenery build or post-teleport arrival frame is poor evidence that the GPU needs fewer
+  // pixels. Switching bloom mid-build or right after a teleport also recompiles every shader in the world!
+  if ((coast && BG_TASKS.length) || teleporting || performance.now() < deferSceneryUntil + 1200){ coastSlowTime = 0; gfxT = 0; frameMs = 16; return; }
   frameMs += (dt*1000 - frameMs)*.05; gfxT += dt;
   if (displayCadence.limited) displayCadence.measure(dt*1000);
   const slow=displayCadence.limited ? 36.7 : 24;
   coastSlowTime = coast && frameMs > slow ? coastSlowTime + dt : 0;
   if (frameMs > slow && gfxT > 1.5 && gfx > 0 && (!coast || coastSlowTime > .55)){
-    if (coast && composer && GFX[gfx].bloom && !GFX[gfx-1].bloom && !passReady(false)) return;
+    if (composer && GFX[gfx].bloom && !GFX[gfx-1].bloom && !passReady(false)) return;
     if (time - gfxUpAt < 12) gfxCap = gfx - 1;                   // we just stepped up and it didn't hold: stay below that level
     gfx--; gfxT = 0; frameMs = 16; applyGfx(); }
   else if (frameMs < 17.5 && gfxT > 8 && gfx < gfxCap){   // smooth for a while: try a notch higher
@@ -4761,6 +4762,63 @@ const oceanSun = addLights(oceanScene);
 const coastFillLight = new THREE.DirectionalLight(0xfff1dc, 0);
 coastFillLight.position.set(-1, .55, .3);
 oceanScene.add(coastFillLight, coastFillLight.target);
+// Global fixed 4-slot PointLight pool in oceanScene from frame 0 so NUM_POINT_LIGHTS NEVER changes when entering/leaving Starbase, MV Christmas Lights, or ship interiors (prevents 35-shader recompilation stalls & per-frame 11-light blowups!).
+const WORLD_PT_LIGHTS = Array.from({ length: 4 }, () => {
+  const l = new THREE.PointLight(0xffffff, 0, 1, 1.5);
+  oceanScene.add(l);
+  return l;
+});
+const WORLD_VLIGHTS = new Map();
+const _vlPos = new THREE.Vector3();
+function virtualizePointLights(root){
+  if (!root) return;
+  const found = [];
+  root.traverse(o => { if (o.isPointLight && !WORLD_PT_LIGHTS.includes(o)) found.push(o); });
+  if (!found.length) return;
+  const list = WORLD_VLIGHTS.get(root) || [];
+  for (const L of found){
+    if (!L.parent) continue;
+    const anchor = new THREE.Object3D();
+    anchor.position.copy(L.position);
+    L.parent.add(anchor);
+    L.parent.remove(L);
+    list.push({ light: L, anchor, basePos: L.position.clone() });
+  }
+  if (list.length) WORLD_VLIGHTS.set(root, list);
+}
+function syncWorldPointLights(px, py, pz){
+  const active = [];
+  for (const [root, list] of WORLD_VLIGHTS){
+    if (!root.parent || !root.visible) continue;
+    for (const v of list){
+      const L = v.light;
+      if (!L.visible || !(L.intensity > 0.001)) continue;
+      let vis = true;
+      for (let p = v.anchor; p; p = p.parent) if (!p.visible){ vis = false; break; }
+      if (!vis) continue;
+      if (!L.position.equals(v.basePos)){ v.anchor.position.copy(L.position); v.basePos.copy(L.position); }
+      v.anchor.getWorldPosition(_vlPos);
+      const dx = _vlPos.x - px, dy = _vlPos.y - py, dz = _vlPos.z - pz;
+      const d2 = dx*dx + dy*dy + dz*dz;
+      const maxR = (L.distance || 80) + 140;
+      if (d2 > maxR * maxR) continue;
+      active.push({ L, x: _vlPos.x, y: _vlPos.y, z: _vlPos.z, d2 });
+    }
+  }
+  if (active.length > WORLD_PT_LIGHTS.length) active.sort((a, b) => a.d2 - b.d2);
+  for (let i = 0; i < WORLD_PT_LIGHTS.length; i++){
+    const slot = WORLD_PT_LIGHTS[i], src = active[i];
+    if (src){
+      slot.position.set(src.x, src.y, src.z);
+      slot.color.copy(src.L.color);
+      slot.intensity = src.L.intensity;
+      slot.distance = src.L.distance;
+      slot.decay = src.L.decay;
+    } else {
+      slot.intensity = 0;
+    }
+  }
+}
 const footShade = contactShade(THREE, oceanScene);
 
 /* ---------- Textures drawn on canvases (no image downloads needed) ---------- */
@@ -5364,7 +5422,7 @@ garment('npc_street_stripe', 'tee', '#f4f2ec', { stripes: ['#f4f2ec', '#22385c']
    by its color, and the new garment is painted in, keeping the original fabric's folds and shading. */
 const RTEX = { prep: null };
 function prepRealTex(gl){ let body = null; gl.scene.traverse(o => { if (o.isSkinnedMesh && !body) body = o; }); if (!body) return null; const mats = [].concat(body.material), bi = mats.findIndex(m => /body/i.test(m.name)), bm = mats[bi], img = bm?.map?.image; if (!img) return null;
-  const W = img.width, H = img.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0); const orig = cx.getImageData(0, 0, W, H);
+  const W = img.width, H = img.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0); const orig = cx.getImageData(0, 0, W, H);
   gl.scene.updateMatrixWorld(true); body.skeleton.update(); const bp = n => { const b = gl.scene.getObjectByName(n) || gl.scene.getObjectByName(n.replace(/ /g, '_')); return b ? b.getWorldPosition(new THREE.Vector3()) : null; };   // (everything in world metres: the file's vertices are in centimetres)
   const pel = bp('Bip01 Pelvis'), nk = bp('Bip01 Neck'), lc = bp('Bip01 L Clavicle'), rc = bp('Bip01 R Clavicle'), A = { lua: bp('Bip01 L UpperArm'), lfa: bp('Bip01 L Forearm'), lh: bp('Bip01 L Hand'), rua: bp('Bip01 R UpperArm'), rfa: bp('Bip01 R Forearm'), rh: bp('Bip01 R Hand'), lth: bp('Bip01 L Thigh'), rth: bp('Bip01 R Thigh'), lca: bp('Bip01 L Calf'), rca: bp('Bip01 R Calf') };
   const up = nk.clone().sub(pel).normalize(), left = lc.clone().sub(rc).normalize(), fwd = new THREE.Vector3().crossVectors(left, up).normalize(); left.crossVectors(up, fwd).normalize(); const chest = nk.clone().addScaledVector(up, -.17);
@@ -5390,7 +5448,7 @@ const _gtex = new Map();
 function garmentTexture(id){ if (_gtex.has(id)) return _gtex.get(id); const G = GARMENTS[id], T = RTEX.prep; if (!G || !T) return null; const { W, H, orig, REG, PX, PY, PZ, blur, sat } = T;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d'), out = cx.createImageData(W, H); out.data.set(orig.data);
   const hex = c => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }, base = hex(G.col), c2 = G.stripes ? hex(G.stripes[1]) : null, trim = G.trim ? hex(G.trim) : null, pl = G.plaid?.map(hex), dot = G.dots ? hex(G.dots) : null, ss = G.sleeveStripes ? hex(G.sleeveStripes) : null;
-  const prints = (G.prints || []).map(p0 => { const cap = p0.at === 'chest' ? .22 : p0.at === 'back' ? .26 : p0.w, k2 = Math.min(1, cap/p0.w), p = { ...p0, w: p0.w*k2, h: p0.h*k2 };   /* (no wider than the chest or the back) */ const pc = document.createElement('canvas'); pc.width = 512; pc.height = Math.round(512*p.h/p.w); const x = pc.getContext('2d'); p.draw(x, pc.width, pc.height); return { ...p, img: x.getImageData(0, 0, pc.width, pc.height), pw: pc.width, ph: pc.height }; });
+  const prints = (G.prints || []).map(p0 => { const cap = p0.at === 'chest' ? .22 : p0.at === 'back' ? .26 : p0.w, k2 = Math.min(1, cap/p0.w), p = { ...p0, w: p0.w*k2, h: p0.h*k2 };   /* (no wider than the chest or the back) */ const pc = document.createElement('canvas'); pc.width = 512; pc.height = Math.round(512*p.h/p.w); const x = pc.getContext('2d', { willReadFrequently: true }); p.draw(x, pc.width, pc.height); return { ...p, img: x.getImageData(0, 0, pc.width, pc.height), pw: pc.width, ph: pc.height }; });
   const long = G.type === 'long' || G.type === 'hoodie', tank = G.type === 'tank';
   const isF = new Uint8Array(W*H); for (let k = 0; k < W*H; k++){ const r = REG[k], j = k*4; if ((r === 1 || r === 2 || (r === 4 && PY[k] > -.47)) && (sat(j) < .22 || Math.max(orig.data[j], orig.data[j + 1], orig.data[j + 2]) < 95)) isF[k] = 1; }
   const shirtReg = k => REG[k] === 1 || REG[k] === 2 || (REG[k] === 4 && PY[k] > -.47);
@@ -6379,7 +6437,7 @@ function sfWalkH(wx, wz){ if (sfSomaAt(wx, wz)) return somaWalkH(wx, wz); const 
   return SF.walk[k] ? SF.LAND : -6; }
 function sfPlaceName(wx, wz){ if (sfSomaAt(wx, wz)) return somaName(wx, wz); const [x, y] = sfLocal(wx, wz); let best = null, bd = 70; for (const [n, px, py] of SF.data?.poi || []){ const d = Math.hypot(px - x, py - y); if (d < bd){ bd = d; best = n; } }
   return best ? best.replace(/ \(.*\)| - ESTIMATED|, .*$/g, '') : "Fisherman's Wharf"; }
-// Pre-read at most two destinations. Only a confirmed trip may build a scene.
+// Keep up to 16 prefetched destination data+code promises cached so Places popup hovers, search typing, and background pre-warming never evict each other!
 let liveRevision = '';
 const tripReads = new Map();
 function tripData(file, code, preview = false){
@@ -6390,7 +6448,7 @@ function tripData(file, code, preview = false){
       return r.json();
     }), code ? import(versioned('./' + code, liveRevision)) : null]);
     if (preview){
-      if (tripReads.size >= 2) tripReads.delete(tripReads.keys().next().value);
+      if (tripReads.size >= 16) tripReads.delete(tripReads.keys().next().value);
       tripReads.set(file,read);
       read.catch(() => { if (tripReads.get(file) === read) tripReads.delete(file); });
     }
@@ -6398,27 +6456,49 @@ function tripData(file, code, preview = false){
   if (!preview) tripReads.delete(file);
   return read;
 }
-function primeTrip(b){
-  if (navigator.connection?.saveData || teleporting) return;
+function primeTrip(b, deep = false){
+  if (!b || navigator.connection?.saveData || teleporting) return;
   if (b.id === 'zoo') return window.preloadZoo?.();
   if (b.pack){
-    if (!b.pack.loading) tripData(b.pack.file,b.pack.code,true);
+    if (deep && !LOWMEM && !b.pack.loading && !b.pack.group) warmPackBg(b.pack, true, true);
+    else if (!b.pack.loading && !b.pack.group) tripData(b.pack.file,b.pack.code,true);
   } else if (b.wharf || b.id === 'sf'){
-    if (!SF.loading) tripData('sf.json','places/sf_wharf.js',true);
-  } else if (!smBuilt){ loadSouth(); loadSM2(); }
+    if (deep && !LOWMEM && !SF.loading && !SF.group) warmSFBg(true, true);
+    else if (!SF.loading && !SF.group) tripData('sf.json','places/sf_wharf.js',true);
+  } else if (!smBuilt){
+    loadSouth(); loadSM2();
+    if (deep && !LOWMEM) startSmBgPrewarm(true);
+  } else if (deep && !LOWMEM && !smShadersQueued){
+    queueSmShaderWarm();
+  }
 }
 function previewTrip(button,b){
-  let timer;
-  button.onpointerenter = e => {
-    if (e.pointerType === 'mouse') timer = setTimeout(() => {
-      if (button.isConnected && !$('boothPanel').hidden) primeTrip(b);
-    },150);
+  if (!button || !b) return;
+  button.onpointerenter = () => {
+    if (button.isConnected && !$('boothPanel').hidden) primeTrip(b, true);
   };
-  button.onpointerleave = () => clearTimeout(timer);
-  button.onpointerdown = () => primeTrip(b);
+  button.onfocus = () => {
+    if (button.isConnected && !$('boothPanel').hidden) primeTrip(b, true);
+  };
+  button.onpointerdown = () => primeTrip(b, true);
 }
-function loadSF(){ if (SF.loading) return SF.loading; loadStage('zap'); return SF.loading = tripData('sf.json','places/sf_wharf.js').then(([D, M]) => { SF.data = D; M.buildWharf(D, { ...PLACE_API, oceanWorld, leanTree, SIGNAL, SF, SFW, SF_CRUISE, SF_BUSKERS, SF_HYDE_FENCE, sfInPoly, sfWheelStep, buildSeaLion, sfGrid }); if (SF.group){ buildBooths(SF.group, (s, t, h) => { const [x, y] = landXY(s, t); return [x*U, h, y*U]; }, true); syncNoAOLayers(SF.group); } loadStage('arrived'); }).catch(e => { SF.loading = null; console.warn('SF loadSF failed', e?.stack || e); }); }
-function sfGrid(D){ const { W, H, x0, y0 } = SF, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c.getContext('2d'); }, X = x => x - x0, Y = y => y0 + H - y;
+function loadSF(bg = false){
+  if (SF.loading) return SF.loading;
+  if (!bg) loadStage('zap');
+  return SF.loading = tripData('sf.json','places/sf_wharf.js').then(([D, M]) => {
+    SF.data = D;
+    M.buildWharf(D, { ...PLACE_API, oceanWorld, leanTree, SIGNAL, SF, SFW, SF_CRUISE, SF_BUSKERS, SF_HYDE_FENCE, sfInPoly, sfWheelStep, buildSeaLion, sfGrid });
+    if (SF.group){
+      buildBooths(SF.group, (s, t, h) => { const [x, y] = landXY(s, t); return [x*U, h, y*U]; }, true);
+      virtualizePointLights(SF.group);
+      syncNoAOLayers(SF.group);
+      if (bg && (!ocean || !inSFu(ocean.x)) && SF.group.parent === oceanWorld) oceanWorld.remove(SF.group);
+    }
+    if (!bg) loadStage('arrived');
+    return SF;
+  }).catch(e => { SF.loading = null; console.warn('SF loadSF failed', e?.stack || e); });
+}
+function sfGrid(D){ const { W, H, x0, y0 } = SF, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c.getContext('2d', { willReadFrequently: true }); }, X = x => x - x0, Y = y => y0 + H - y;
   const path = (g, f) => { g.beginPath(); for (let i = 0; i < f.length; i += 2) g[i ? 'lineTo' : 'moveTo'](X(f[i]), Y(f[i + 1])); g.closePath(); };
   const w = mk(); w.fillStyle = '#fff'; path(w, D.land); w.fill(); for (const P of D.piers) if (P.k !== 'float'){ path(w, P.p); w.fill(); }
   w.strokeStyle = '#fff'; w.lineCap = 'round'; for (const d of D.docks){ w.lineWidth = Math.max(1.5, d.w); w.beginPath(); for (let i = 0; i < d.l.length; i += 2) w[i ? 'lineTo' : 'moveTo'](X(d.l[i]), Y(d.l[i + 1])); w.stroke(); }
@@ -7019,9 +7099,24 @@ const scenery = detailLayers(details, build=>{
 },root=>prepare(disposeLayer(root,new Set(Object.values(placeTex)))));
 const PLACE_MODS = [];
 function placeModStep(dt){ for (const m of PLACE_MODS) try { m.step(dt, PLACE_API); } catch (e){ console.warn('place step', e); } }
-function loadPack(pk){ if (pk.loading) return pk.loading; loadStage('zap'); return pk.loading = tripData(pk.file,pk.code).then(([D, M]) => { pk.mod = M; prepPack(pk, D); buildPack(pk); if (M?.step && !PLACE_MODS.includes(M)) PLACE_MODS.push(M); loadStage('arrived'); return pk; }).catch(e => { pk.loading = null; console.warn('place', pk.id, e?.stack || e); }); }
+function loadPack(pk, bg = false){
+  if (pk.loading) return pk.loading;
+  if (!bg) loadStage('zap');
+  return pk.loading = tripData(pk.file, pk.code).then(async ([D, M]) => {
+    pk.mod = M;
+    prepPack(pk, D);
+    if (bg && !teleporting) await new Promise(r => setTimeout(r, 16));
+    buildPack(pk);
+    if (bg && pk.group && (!ocean || (placeAtX(ocean.x*U) !== pk.place && !(pk.place === SF_SOMA && inSFu(ocean.x)))) && pk.group.parent === oceanWorld){
+      oceanWorld.remove(pk.group);
+    }
+    if (M?.step && !PLACE_MODS.includes(M)) PLACE_MODS.push(M);
+    if (!bg) loadStage('arrived');
+    return pk;
+  }).catch(e => { pk.loading = null; console.warn('place', pk.id, e?.stack || e); });
+}
 function prepPack(pk, D){ pk.data = D; D.E.h = Float32Array.from(D.E.h); const [bx0, by0, bx1, by1] = pk.box;
-  { const W = Math.ceil((bx1 - bx0)/2), H = Math.ceil((by1 - by0)/2), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), X = x => (x - bx0)/2, Y = y => (by1 - y)/2;   // the water and bridges, painted onto a 2 m grid
+  { const W = Math.ceil((bx1 - bx0)/2), H = Math.ceil((by1 - by0)/2), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true }), X = x => (x - bx0)/2, Y = y => (by1 - y)/2;   // the water and bridges, painted onto a 2 m grid
     const fill = (p, col) => { g.fillStyle = col; g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); g.closePath(); g.fill(); };
     for (const w of D.water || []) if (w.p?.length > 2 && (w.k === 'river' || w.k === 'water' || w.k === 'pond' || w.k === 'canal' || w.k === 'shallow' || w.k === 'lake' || !w.k)) fill(w.p, '#ff0000');
     g.lineCap = 'round'; for (const w of D.ww || []) if ((w.k === 'stream' || w.k === 'canal') && w.p?.length > 1){ g.strokeStyle = '#ff0000'; g.lineWidth = Math.max(1, (+w.w || 3)/2); g.beginPath(); w.p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); g.stroke(); }
@@ -7425,7 +7520,7 @@ function placeTexture(k){ if (placeTex[k]) return placeTex[k]; return placeTex[k
 function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = packGround(pk, ...mqXY(-93.5, -24)) - .2; } const P = pk.place, D = pk.data, g = new THREE.Group(), W3 = (x, y, h) => [P.X + x, h, P.Z - y], [bx0, by0, bx1, by1] = pk.box, R = mulberry(pk.id.length*7919);
   const col = new THREE.Color(), tiles = new Map(), tileOf = (x, y) => { const k = Math.floor(x/250) + ',' + Math.floor(y/250); return tiles.get(k) || tiles.set(k, {}).get(k); }, push = (T, key, ...v) => (T[key] || (T[key] = [])).push(...v);
   // the ground: every 6 m, colored by what's on it (woods, gardens, cemeteries, parking), dropping into the rivers
-  { const cv = document.createElement('canvas'), S = 3, CW = Math.ceil((bx1 - bx0)/S), CH = Math.ceil((by1 - by0)/S); cv.width = CW; cv.height = CH; const c2 = cv.getContext('2d'), X = x => (x - bx0)/S, Y = y => (by1 - y)/S;
+  { const cv = document.createElement('canvas'), S = 3, CW = Math.ceil((bx1 - bx0)/S), CH = Math.ceil((by1 - by0)/S); cv.width = CW; cv.height = CH; const c2 = cv.getContext('2d', { willReadFrequently: true }), X = x => (x - bx0)/S, Y = y => (by1 - y)/S;
     const BASE = P.style === 'sf' ? '#8f8b84' : P.style === 'disney' ? '#cdc5b6' : P.style === 'getty' ? '#a39c8c' : P.style === 'mv' ? '#7b9956' : P.style === 'starbase' ? '#c8b48e' : '#86837c'; c2.fillStyle = BASE; c2.fillRect(0, 0, CW, CH);
     { const E = D.E; c2.fillStyle = P.style === 'mv' ? '#58743c' : P.style === 'starbase' ? '#637544' : '#3b5a2f'; if (P.style !== 'sf') for (let j = 0; j < E.ny; j++) for (let i = 0; i < E.nx; i++){ const x = E.x0 + i*E.dx, y = E.y0 + j*E.dy, sl = Math.hypot(packE(pk, x + 12, y) - packE(pk, x - 12, y), packE(pk, x, y + 12) - packE(pk, x, y - 12))/24;   // (the hillsides are forest...
         if (sl > (P.style === 'starbase' ? .045 : .1)) c2.fillRect(X(x - E.dx/2), Y(y + E.dy/2), E.dx/S + 1, E.dy/S + 1); }
@@ -7685,6 +7780,7 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
     for (const [w, hh, d, x, y, z] of [[1.1, .1, 1.1, 0, .05, 0], [1.1, .1, 1.1, 0, 2.45, 0], [.08, 2.4, .08, -.52, 1.2, -.52], [.08, 2.4, .08, .52, 1.2, -.52], [.08, 2.4, .08, -.52, 1.2, .52], [.08, 2.4, .08, .52, 1.2, .52]]){ const me = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), red); me.position.set(x, y, z); bg.add(me); } g.add(bg); }
   if (pk.id === 'finisterra' && pk.mod?.build) installHome(pk,g,W3);
   scenery.attach(P.id+'/'+pk.id,g);
+  virtualizePointLights(g);
   syncNoAOLayers(g); oceanWorld.add(g); pk.group = g;
   // Split large sets before their first draw instead of sending the entire
   // city's vegetation to the GPU for up to eight seconds after a teleport.
@@ -11868,26 +11964,38 @@ function zooPresence(x,z,h,ang,human){
 const directZoo = VISIT?.place === 'zoo' && !VISIT.at;
 let zooVisit = null;
 let teleporting = false, deferSceneryUntil = 0;
-let smPrewarmIt = null, smShadersQueued = false, smShadersDone = false, smDepthWarmed = false, smBgTimer = 0, smShaderTimer = 0, smWarmRT = null;
-const smGpuWarmed = new WeakSet();
-function smGpuUploadSlice(groups, withShadow = false){
-  if (!groups.length || !coastGroup || !oceanWorld || teleporting || zooVisit || renderer.getContext()?.isContextLost?.()) return false;
+let smPrewarmIt = null, smShadersQueued = false, smShadersDone = false, smDepthWarmed = false, smBgTimer = 0, smWarmRT = null;
+const gpuWarmedNodes = new WeakSet(), gpuWarmedRoots = new WeakSet();
+const GPU_WARM_Q = [];
+let gpuWarmActive = false, gpuWarmGen = 0, worldPrewarmTimer = 0, bgPacksWarmed = 0;
+function gpuMatSig(o, m){
+  return [
+    m.type, m.customProgramCacheKey?.() || '',
+    m.map ? 1 : 0, m.normalMap ? 1 : 0, m.emissiveMap ? 1 : 0, m.roughnessMap ? 1 : 0, m.alphaMap ? 1 : 0, m.bumpMap ? 1 : 0,
+    m.vertexColors ? 1 : 0, m.alphaTest > 0 ? 1 : 0, m.transparent ? 1 : 0, m.side, m.flatShading ? 1 : 0, m.fog ? 1 : 0,
+    m.toneMapped === false ? 0 : 1, m.envMap ? 1 : 0, m.lights === false ? 0 : 1,
+    o.isInstancedMesh ? 1 : 0, o.isSkinnedMesh ? 1 : 0, o.receiveShadow ? 1 : 0,
+    o.geometry?.attributes?.uv ? 1 : 0, o.geometry?.attributes?.color ? 1 : 0, o.geometry?.attributes?.normal ? 1 : 0
+  ].join('|');
+}
+function gpuUploadGroupSlice(root, groups, withShadow = false){
+  if (!root || !groups.length || !oceanWorld || teleporting || zooVisit || renderer.getContext()?.isContextLost?.()) return false;
   if (!smWarmRT) smWarmRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
-  const attached = coastGroup.parent === oceanWorld;
-  const prevCoastVis = coastGroup.visible, prevWorldRootVis = oceanWorld.visible;
-  const savedWorldVis = [], savedCoastVis = [], savedCull = [];
+  const attached = root.parent === oceanWorld;
+  const prevRootVis = root.visible, prevWorldRootVis = oceanWorld.visible;
+  const savedWorldVis = [], savedChildVis = [], savedCull = [];
   const prevRT = renderer.getRenderTarget();
   const prevShadow = renderer.shadowMap.autoUpdate;
   try {
     oceanWorld.visible = true;
     for (const ch of oceanWorld.children){
-      if (ch !== coastGroup){ savedWorldVis.push([ch, ch.visible]); ch.visible = false; }
+      if (ch !== root){ savedWorldVis.push([ch, ch.visible]); ch.visible = false; }
     }
-    if (!attached) oceanWorld.add(coastGroup);
-    coastGroup.visible = true;
+    if (!attached) oceanWorld.add(root);
+    root.visible = true;
     const keep = new Set(groups);
-    for (const ch of coastGroup.children){
-      savedCoastVis.push([ch, ch.visible]);
+    for (const ch of root.children){
+      savedChildVis.push([ch, ch.visible]);
       ch.visible = keep.has(ch);
     }
     for (const g of groups){
@@ -11898,12 +12006,12 @@ function smGpuUploadSlice(groups, withShadow = false){
         }
       });
     }
-    coastGroup.updateMatrixWorld(true);
+    root.updateMatrixWorld(true);
     renderer.shadowMap.autoUpdate = withShadow;
     if (withShadow){ renderer.shadowMap.needsUpdate = true; oceanSun.userData.shadowAt = 0; }
     renderer.setRenderTarget(smWarmRT);
     renderer.render(oceanScene, camera);
-    for (const g of groups) smGpuWarmed.add(g);
+    for (const g of groups) gpuWarmedNodes.add(g);
     if (withShadow) smDepthWarmed = true;
     return true;
   } catch(e){
@@ -11913,16 +12021,175 @@ function smGpuUploadSlice(groups, withShadow = false){
     renderer.shadowMap.autoUpdate = prevShadow;
     if (withShadow){ renderer.shadowMap.needsUpdate = true; oceanSun.userData.shadowAt = 0; }
     for (const o of savedCull) o.frustumCulled = true;
-    for (const [ch, v] of savedCoastVis) ch.visible = v;
-    coastGroup.visible = prevCoastVis;
-    if (!attached && coastGroup.parent === oceanWorld) oceanWorld.remove(coastGroup);
+    for (const [ch, v] of savedChildVis) ch.visible = v;
+    root.visible = prevRootVis;
+    if (!attached && root.parent === oceanWorld) oceanWorld.remove(root);
     for (const [ch, v] of savedWorldVis) ch.visible = v;
     oceanWorld.visible = prevWorldRootVis;
   }
 }
+function pumpGpuWarmQueue(){
+  if (gpuWarmActive || !GPU_WARM_Q.length) return;
+  gpuWarmActive = true;
+  const gen = gpuWarmGen;
+  const job = GPU_WARM_Q.shift();
+  const { root, extras, onDone, priority, compileOnly } = job;
+  if (!root || gpuWarmedRoots.has(root)){
+    gpuWarmActive = false;
+    onDone?.();
+    if (GPU_WARM_Q.length) setTimeout(pumpGpuWarmQueue, 16);
+    return;
+  }
+  const rt = composer && GFX[gfx].bloom ? composer.readBuffer : null;
+  const seen = new Set(), items = [];
+  const visit = o => {
+    if (!o?.material || !(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
+    let fresh = false;
+    for (const m of [].concat(o.material)){
+      if (!m) continue;
+      const sig = gpuMatSig(o, m);
+      if (!seen.has(sig)){ seen.add(sig); fresh = true; }
+    }
+    if (fresh) items.push(o);
+  };
+  for (const ex of extras || []) if (ex) visit(ex);
+  root.traverse(visit);
+  let phase = items.length && renderer.compileAsync ? 0 : 1;
+  const finish = (markDone = true) => {
+    if (markDone) gpuWarmedRoots.add(root);
+    gpuWarmActive = false;
+    if (markDone) onDone?.();
+    if (GPU_WARM_Q.length) setTimeout(pumpGpuWarmQueue, 32);
+  };
+  const step = () => {
+    // Abort immediately if a teleport invalidated this warm generation!
+    if (gen !== gpuWarmGen){ finish(false); return; }
+    if (zooVisit || teleporting || renderer.getContext()?.isContextLost?.()){
+      setTimeout(step, 250);
+      return;
+    }
+    // Skip GPU upload if the player already jumped into this very group (its live frame already uploads it!)
+    if (root.parent === oceanWorld && root.visible && root !== coastGroup){
+      finish(true);
+      return;
+    }
+    if (root === coastGroup && ocean && !(!!placeAtX(ocean.x*U) || inSFu(ocean.x))){
+      finish(true);
+      return;
+    }
+    if (phase === 0){
+      phase = 1;
+      const R = renderer.getRenderTarget();
+      let p;
+      try {
+        renderer.setRenderTarget(rt);
+        const vis = f => { for (const o of items) f(o); };
+        p = renderer.compileAsync({ isScene: true, fog: oceanScene.fog, environment: oceanScene.environment, environmentIntensity: oceanScene.environmentIntensity, overrideMaterial: oceanScene.overrideMaterial, traverse: vis, traverseVisible: vis }, camera, oceanScene);
+      } catch(e){ p = Promise.resolve(); }
+      renderer.setRenderTarget(R);
+      if (compileOnly){
+        const done = () => finish(false);
+        p.then(done, done);
+        return;
+      }
+      const next = () => setTimeout(step, priority || paused ? 8 : 16);
+      p.then(next, next);
+      return;
+    }
+    if (compileOnly){ finish(false); return; }
+    // Never run synchronous 4x4 GPU uploads for secondary packs while Places popup is open (prevents delaying clicks!)
+    if (paused && root !== coastGroup){
+      setTimeout(step, 200);
+      return;
+    }
+    const pending = root.children.filter(ch => !gpuWarmedNodes.has(ch));
+    if (pending.length){
+      const batch = pending.slice(0, 26);
+      const wantShadow = !smDepthWarmed && batch.some(g => {
+        let hit = false;
+        g.traverse(o => { if (o.castShadow && (o.isInstancedMesh || (o.material && (o.material.alphaTest > 0 || o.material.alphaMap)))) hit = true; });
+        return hit;
+      });
+      gpuUploadGroupSlice(root, batch, wantShadow || (!smDepthWarmed && pending.length <= 26));
+      setTimeout(step, priority || paused ? 8 : 16);
+      return;
+    }
+    finish(true);
+  };
+  setTimeout(step, 0);
+}
+function queueGroupGpuWarm(root, onDone, opts = {}){
+  if (!root || LOWMEM || gpuWarmedRoots.has(root)) return;
+  if (GPU_WARM_Q.some(j => j.root === root)) return;
+  // Cap backlog to 1 pending job so fast multi-city hopping never builds a stale GPU upload queue!
+  if (GPU_WARM_Q.length >= 1 && !opts.priority) GPU_WARM_Q.pop();
+  const job = { root, extras: opts.extras || null, onDone, priority: !!opts.priority, compileOnly: !!opts.compileOnly };
+  if (opts.priority) GPU_WARM_Q.unshift(job);
+  else GPU_WARM_Q.push(job);
+  pumpGpuWarmQueue();
+}
+function warmPackBg(pk, priority = false, compileOnly = false){
+  if (!pk || pk.group || pk.loading || LOWMEM || teleporting || navigator.connection?.saveData) return;
+  loadPack(pk, true).then(() => {
+    if (pk.group && !teleporting) queueGroupGpuWarm(pk.group, null, { priority, compileOnly });
+  });
+}
+function warmSFBg(priority = false, compileOnly = false){
+  if (SF.group || SF.loading || LOWMEM || teleporting || navigator.connection?.saveData) return;
+  loadSF(true).then(() => {
+    if (SF.group && !teleporting) queueGroupGpuWarm(SF.group, null, { priority, compileOnly });
+  });
+}
+function scheduleWorldPrewarm(){
+  if (LOWMEM || !loadGone || teleporting || zooVisit || navigator.connection?.saveData) return;
+  if (worldPrewarmTimer) clearTimeout(worldPrewarmTimer);
+  worldPrewarmTimer = setTimeout(() => {
+    worldPrewarmTimer = 0;
+    if (!ocean || teleporting || zooVisit) return;
+    const here = cityOf(ocean);
+    // 1) If outside Santa Monica, always warm Santa Monica first!
+    if (here !== 'sm'){
+      if (!smBuilt) startSmBgPrewarm();
+      else if (!smShadersQueued) queueSmShaderWarm();
+    }
+    // 2) Warm sibling packs within the player's current multi-pack city (e.g. SF Wharf <-> SF SoMa, Kyoto Gion <-> Fushimi/Arashiyama, MV Christmas stops!)
+    const wx = ocean.x*U, wz = ocean.y*U;
+    if (here === 'sf'){
+      if (sfSomaAt(wx, wz)){ if (!SF.group && !SF.loading) warmSFBg(); }
+      else { const mq = SF_SOMA?.packs?.[0]; if (mq && !mq.group && !mq.loading) warmPackBg(mq); }
+    } else {
+      const P = placeAtX(wx);
+      if (P && P.packs.length > 1){
+        const curPk = packAt(P, ...placeLocal(P, wx, wz));
+        const sib = P.packs.find(pk => pk !== curPk && !pk.group && !pk.loading);
+        if (sib) warmPackBg(sib);
+      }
+    }
+    // 3) Pre-fetch top popular destinations (JSON+JS & Zoo assets) + background-build #1 adjacent city (capped at 2 idle pre-builds so RAM stays lean!)
+    if (here !== 'zoo') window.preloadZoo?.();
+    if (here === 'sm'){
+      if (!SF.group && !SF.loading && bgPacksWarmed < 2){ bgPacksWarmed++; warmSFBg(); }
+      // Lightweight network prefetch (JSON + ES module only) for top popular destinations so clicking ANY of them skips network latency!
+      for (const cid of ['starbase', 'kyoto', 'paris', 'mv']){
+        const pk = PLACES.find(p => p.id === cid)?.packs?.[0];
+        if (pk && !pk.loading && !pk.group) tripData(pk.file, pk.code, true);
+      }
+    } else {
+      const topCids = here === 'sf' ? ['starbase', 'kyoto', 'paris'] : ['sf', 'starbase', 'paris'];
+      for (const cid of topCids){
+        if (cid === here) continue;
+        if (cid === 'sf'){ if (!SF.loading && !SF.group) tripData('sf.json', 'places/sf_wharf.js', true); }
+        else {
+          const pk = PLACES.find(p => p.id === cid)?.packs?.[0];
+          if (pk && !pk.loading && !pk.group) tripData(pk.file, pk.code, true);
+        }
+      }
+    }
+  }, 1800);
+}
 function startSmBgPrewarm(boost = false){
   if (LOWMEM || !loadGone) return;
-  if (smBuilt){ if (!smShadersQueued) queueSmShaderWarm(); return; }
+  if (smBuilt){ if (!smShadersQueued) queueSmShaderWarm(boost); return; }
   if (smBgTimer && !boost) return;
   if (smBgTimer){ clearTimeout(smBgTimer); smBgTimer = 0; }
   const pump = () => {
@@ -11936,7 +12203,7 @@ function startSmBgPrewarm(boost = false){
       if (smPrewarmIt.next().done){
         smPrewarmIt = null;
         if (coastGroup?.parent === oceanWorld) oceanWorld.remove(coastGroup);
-        queueSmShaderWarm();
+        queueSmShaderWarm(boost);
         return;
       }
     } while (performance.now() < until);
@@ -11944,74 +12211,11 @@ function startSmBgPrewarm(boost = false){
   };
   smBgTimer = setTimeout(pump, boost ? 0 : 120);
 }
-function queueSmShaderWarm(){
-  if (smShadersQueued || !smBuilt || !renderer.compileAsync) return;
+function queueSmShaderWarm(priority = false){
+  if (smShadersQueued || !smBuilt) return;
   smShadersQueued = true;
-  const rt = composer && GFX[gfx].bloom ? composer.readBuffer : null;
-  const seen = new Set(), items = [];
-  const matSig = (o, m) => [
-    m.type, m.customProgramCacheKey?.() || '',
-    m.map ? 1 : 0, m.normalMap ? 1 : 0, m.emissiveMap ? 1 : 0, m.roughnessMap ? 1 : 0, m.alphaMap ? 1 : 0, m.bumpMap ? 1 : 0,
-    m.vertexColors ? 1 : 0, m.alphaTest > 0 ? 1 : 0, m.transparent ? 1 : 0, m.side, m.flatShading ? 1 : 0, m.fog ? 1 : 0,
-    m.toneMapped === false ? 0 : 1, m.envMap ? 1 : 0, m.lights === false ? 0 : 1,
-    o.isInstancedMesh ? 1 : 0, o.isSkinnedMesh ? 1 : 0, o.receiveShadow ? 1 : 0,
-    o.geometry?.attributes?.uv ? 1 : 0, o.geometry?.attributes?.color ? 1 : 0, o.geometry?.attributes?.normal ? 1 : 0
-  ].join('|');
-  const visit = o => {
-    if (!o?.material || !(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
-    let fresh = false;
-    for (const m of [].concat(o.material)){
-      if (!m) continue;
-      const sig = matSig(o, m);
-      if (!seen.has(sig)){ seen.add(sig); fresh = true; }
-    }
-    if (fresh) items.push(o);
-  };
-  if (oceanWaterMesh) visit(oceanWaterMesh);
-  if (oceanWaterDepth) visit(oceanWaterDepth);
-  if (coastGroup) coastGroup.traverse(visit);
-  // Phase 0: compile ALL unique Stage-1 shaders in parallel at once; Phase 1: upload Stage-1 VBOs, textures & uniforms in ~5 tiny 4x4 offscreen slices, then stop cleanly!
-  let phase = items.length ? 0 : 1;
-  const stepBatch = () => {
-    smShaderTimer = 0;
-    if (smShadersDone) return;
-    if (zooVisit || teleporting || renderer.getContext()?.isContextLost?.()){
-      smShaderTimer = setTimeout(stepBatch, 250);
-      return;
-    }
-    if (!ocean || !(!!placeAtX(ocean.x*U) || inSFu(ocean.x))){
-      smShadersDone = true;
-      return;
-    }
-    if (phase === 0){
-      phase = 1;
-      const R = renderer.getRenderTarget();
-      let p;
-      try {
-        renderer.setRenderTarget(rt);
-        const vis = f => { for (const o of items) f(o); };
-        p = renderer.compileAsync({ isScene: true, fog: oceanScene.fog, environment: oceanScene.environment, environmentIntensity: oceanScene.environmentIntensity, overrideMaterial: oceanScene.overrideMaterial, traverse: vis, traverseVisible: vis }, camera, oceanScene);
-      } catch(e){ p = Promise.resolve(); }
-      renderer.setRenderTarget(R);
-      const next = () => { smShaderTimer = setTimeout(stepBatch, 16); };
-      p.then(next, next);
-      return;
-    }
-    const pending = coastGroup ? coastGroup.children.filter(ch => !smGpuWarmed.has(ch)) : [];
-    if (pending.length){
-      const batch = pending.slice(0, 26);
-      const wantShadow = !smDepthWarmed && batch.some(g => {
-        let hit = false;
-        g.traverse(o => { if (o.castShadow && (o.isInstancedMesh || (o.material && (o.material.alphaTest > 0 || o.material.alphaMap)))) hit = true; });
-        return hit;
-      });
-      smGpuUploadSlice(batch, wantShadow || (!smDepthWarmed && pending.length <= 26));
-      smShaderTimer = setTimeout(stepBatch, paused ? 8 : 16);
-      return;
-    }
-    smShadersDone = true;
-  };
-  smShaderTimer = setTimeout(stepBatch, 0);
+  if (!coastGroup){ smShadersDone = true; return; }
+  queueGroupGpuWarm(coastGroup, () => { smShadersDone = true; }, { extras: [oceanWaterMesh, oceanWaterDepth], priority });
 }
 async function prepareCoast(target){
     if (smBuilt) return;
@@ -12635,6 +12839,8 @@ function boothRender(){ const o = ocean, box = $('boothList'); box.innerHTML = '
     if (!zooMatch && (q.length >= 3 || !hits.length)) for (const {name,i} of stops.slice(0,5)) mk('🦁 ' + name + '<small>San Diego Zoo</small>', () => enterZoo(i));
     const smLocalHits = !zooVisit ? mapPlaces().filter(p => p.kind !== 'water' && p.kind !== 'teleport' && words.every(w => bnorm(p.name).includes(w))).slice(0, 4) : [];
     for (const b of hits.slice(0, 6)) one(b);
+    if (q.length >= 2 && hits.length) primeTrip(hits[0], true);
+    else if (q.length >= 2 && zooMatch) window.preloadZoo?.();
     for (const pl of smLocalHits){
       if (hits.some(b => bnorm(b.name).includes(bnorm(pl.name)))) continue;
       mk(`${pl.e} ${htmlText(pl.name)}<small>Santa Monica</small>`, () => boothZapSmPlace(pl));
@@ -12694,6 +12900,7 @@ function boothRender(){ const o = ocean, box = $('boothList'); box.innerHTML = '
   for (const d of destinations.slice(0, 3)){
     const cardBtn = mk(`<span class="bo-top">${d.em} ${htmlText(d.name)}</span><small>${htmlText(d.sub)}</small>`, d.go, 'secondary bother-card', top3);
     previewTrip(cardBtn, d.trip);
+    primeTrip(d.trip, false);
   }
 
   // Optional clean toggle to reveal remaining places without cluttering the popup!
@@ -12730,6 +12937,9 @@ $('boothClose').onclick = closeBooth;
 async function zapTo(b){
   if (teleporting || zooVisit?.leaving) return;
   teleporting = true;
+  // Immediately cancel any stale background pre-warm jobs so the active teleport gets 100% exclusive CPU + GPU priority!
+  gpuWarmGen++; GPU_WARM_Q.length = 0;
+  if (worldPrewarmTimer){ clearTimeout(worldPrewarmTimer); worldPrewarmTimer = 0; }
   const o = ocean;
   if (typeof trackEvt === 'function') trackEvt('act_teleport');
   $('boothPanel').hidden = true;
@@ -12741,8 +12951,10 @@ async function zapTo(b){
   [523,784,1046,1568].forEach((f,i) => sfx(f,.1,'triangle',.05,i*.05));
   try {
     if (b.pack){
+      if (!b.pack.group) await new Promise(r => setTimeout(r, 16));
       if (!await loadPack(b.pack)) throw new Error(b.pack.file);
     } else if (b.wharf || b.id === 'sf'){
+      if (!SF.walk) await new Promise(r => setTimeout(r, 16));
       if (!SF.walk) await loadSF();
       if (!SF.walk) throw new Error('Wharf unavailable');
     } else {
@@ -12771,7 +12983,7 @@ async function zapTo(b){
     petSnapToPlayer(); captureLastPos(true); persist(); flushCloud(); paused = false; graceAfterPause();
     requestAnimationFrame(() => {
       deferSceneryUntil = performance.now() + 900;
-      if (!teleporting){ z.style.opacity = '0'; banner(`🌀 ${b.name}`, b.more); }
+      if (!teleporting){ z.style.opacity = '0'; banner(`🌀 ${b.name}`, b.more); scheduleWorldPrewarm(); }
     });
   } catch (err){
     console.warn('Teleport failed',err);
@@ -12781,6 +12993,7 @@ async function zapTo(b){
   } finally {
     last = performance.now();
     deferSceneryUntil = last+900;
+    gfxT = 0; frameMs = 16;
     teleporting = false;
   }
 }
@@ -20063,7 +20276,7 @@ function buildWreck(){
     const chair = new THREE.Mesh(new THREE.BoxGeometry(.5, .5, .5), wood); chair.position.set(-6.2, 2.8, -.2); chair.rotation.z = 1.2; g.add(chair);
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(.12, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffc070 })); lamp.position.set(-7.3, 3.55, -1.1); g.add(lamp);
     const gl = sprite(dotTex, 1.6, 1.6); gl.material.color.set(0xffb050); gl.material.blending = THREE.AdditiveBlending; gl.position.copy(lamp.position); g.add(gl);
-    const light = new THREE.PointLight(0xffb060, 6, 9, 1.4); light.position.set(-7.3, 3.9, -1.1); g.add(light); }
+    const light = new THREE.PointLight(0xffb060, 6, 9, 1.4); light.position.set(-7.3, 3.9, -1.1); g.add(light); virtualizePointLights(g); }
   // the hold: crates; crew quarters: hammocks; a cannon by the torn hole
   for (const [x, y, z, sz] of [[-5.5, .7, -1.2, .8], [-4.3, .6, .9, .7], [2.8, .55, -.6, .6], [3.6, .55, .7, .7], [7.8, 2.95, .5, .7]]){
     const c = new THREE.Mesh(new THREE.BoxGeometry(sz, sz, sz), wood); c.position.set(x, y, z); c.rotation.y = x; c.castShadow = true; g.add(c); }
@@ -20214,6 +20427,16 @@ const _fp = new THREE.Vector3();
 // graph on every frame in another part of the world.
 function activeCityGroups(wx){
   const active = placeAtX(wx);
+  const inSf = inSFu(wx / U);
+  if (SF.group){
+    if (inSf){ if (!SF.group.parent) oceanWorld.add(SF.group); }
+    else if (SF.group.parent === oceanWorld) oceanWorld.remove(SF.group);
+  }
+  const somaG = SF_SOMA?.packs?.[0]?.group;
+  if (somaG){
+    if (inSf){ if (!somaG.parent) oceanWorld.add(somaG); }
+    else if (somaG.parent === oceanWorld) oceanWorld.remove(somaG);
+  }
   for (const city of PLACES) for (const pack of city.packs){
     const group = pack.group;
     if (!group) continue;
@@ -20225,6 +20448,7 @@ function activeCityGroups(wx){
 function updOceanWorld(o){
   activeCityGroups(o.x*U);
   const px = o.x*U, pz = o.y*U, z = o.zone, look = ZONE_LOOK[z];
+  syncWorldPointLights(px, camera.position.y, pz);
   LIFE_T.value = time;
   if (oceanCaustic) oceanCaustic.material.uniforms.uTime.value = time;
   const nt = SKYCLOCK.night || 0, nKey = Math.round(nt*10), snap = !OC._init || OC._nk !== nKey; OC._init = true; OC._nk = nKey;
@@ -20998,6 +21222,7 @@ function render3D(dt){
     }
     if (shaderWarm === 1 && !loadGone) return;   // (still compiling the city's shaders behind the loading screen)
     if (loadGone && mode === 'ocean' && !paused && !teleporting && performance.now() >= deferSceneryUntil){
+      if (!LOWMEM && !window.__worldPrewarmInit){ window.__worldPrewarmInit = true; scheduleWorldPrewarm(); }
       const inRemote = !!placeAtX(ocean.x*U) || inSFu(ocean.x);
       if (!inRemote){
         if (BG_TASKS.length || VENICE_TASKS.length){
@@ -21006,7 +21231,7 @@ function render3D(dt){
           if (BG_TASKS.length) stepDeferred(away ? 26 : 10);
         }
       } else if (!LOWMEM){
-        // Silent wall-clock background pre-warm of Santa Monica geometry + GPU shaders while exploring SF/other places so teleporting to SM is instant!
+        // Silent wall-clock background pre-warm of Santa Monica + sibling/adjacent city packs & GPU shaders!
         if (!smBuilt){
           startSmBgPrewarm();
         } else {

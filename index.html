@@ -13757,15 +13757,16 @@ function buildSixthTrees(instanceOf){ const R = mulberry(606), C = 1013, edge = 
     const e = edge(t, k); if (e == null) continue; const s = [.9, .6].map(o => e + k*o).find(s => !bldAt(s, t) && !onRoadway(s, t)); if (s == null || lights.some(([ls, lt]) => Math.hypot(ls - s, lt - t) < 2.4)) continue;
     spots[R() < .3 ? 1 : 0].push([s, t, .85 + R()*.3, R()*TAU]); addSolid(s, t, .25); }
   spots.forEach((L, i) => { if (L.length) instanceOf(tree(i ? 0x6a7f3e : 0x4c7236), L); }); }
-/* 5th St from Santa Monica Blvd to Arizona: big Indian laurel figs along both curbs, from listing photos of 429 and 501 Santa Monica Blvd
-   (2020-2026: broad dense crowns at the corner and up the block). (Spots, spacing and sizes are guesses; the other blocks of 5th aren't seen.) */
+/* 5th St from Broadway to Arizona: big Indian laurel figs along both curbs (the west curb only south of Santa Monica Blvd), from listing
+   photos of 429 and 501 Santa Monica Blvd (2020-2026) and the plan-set photos of 5th at Broadway (2024-25). (Spots, spacing and sizes are guesses; the other blocks of 5th aren't seen.) */
 function buildFifthTrees(instanceOf){ const R = mulberry(505), C = AVES.fifth, edge = (t, k) => { for (let d = 2; d < 16; d += .25) if (!onRoadway(C + k*d, t)) return C + k*d; return null; };
   const blob = (grp, m, r, x, y, z, sy) => { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), m); c.position.set(x, y, z); c.scale.y = sy; grp.add(c); };
   const tree = hex => { const f = new THREE.Group(), bark = std(0x9a958a, .9), leaf = std(hex, .85);
     for (const [x, z, h, lean] of [[0, 0, 4.2, 0], [.35, .2, 3.6, .35], [-.3, -.25, 3.8, -.3]]){ const tr = new THREE.Mesh(new THREE.CylinderGeometry(.14, .24, h, 7), bark); tr.position.set(x + lean*.9, h/2, z); tr.rotation.z = -lean*.45; f.add(tr); }
     for (const [r, x, y, z] of [[2.8, 0, 6.4, 0], [2.4, 2.2, 5.8, .8], [2.3, -2.1, 5.9, -.8], [2.1, .6, 7.6, -1.4], [2.2, -.8, 6.2, 2.1], [2, 1.1, 5.6, -2.2]]) blob(f, leaf, r, x, y, z, .7); return f; };
   const spots = [[], []], lights = ST_LIGHTS.filter(([s]) => Math.abs(s - C) < 16);
-  for (const k of [-1, 1]) for (let t = XST.arizona + 13 + R()*3; t < XST.smblvd - 11; t += 9 + R()*3){ if ([-30, -18, 18, 30].some(d => onRoadway(C + d, t)) || onRoadway(C + k*20, t - 6) || onRoadway(C + k*20, t + 6)) continue;   // (not in a cross street)
+  for (const k of [-1, 1]) for (let t = XST.arizona + 13 + R()*3; t < XST.broadway - 11; t += 9 + R()*3){ if (k > 0 && t > XST.smblvd) continue;   // (the east curb south of Santa Monica Blvd runs along the fenced site: see buildSite1435)
+    if ([-30, -18, 18, 30].some(d => onRoadway(C + d, t)) || onRoadway(C + k*20, t - 6) || onRoadway(C + k*20, t + 6)) continue;   // (not in a cross street)
     const e = edge(t, k); if (e == null) continue; const s = [.9, .6].map(o => e + k*o).find(s => !bldAt(s, t) && !onRoadway(s, t)); if (s == null || lights.some(([ls, lt]) => Math.hypot(ls - s, lt - t) < 2.4)) continue;
     spots[R() < .35 ? 1 : 0].push([s, t, .9 + R()*.25, R()*TAU]); addSolid(s, t, .35); }
   spots.forEach((L, i) => { if (L.length) instanceOf(tree(i ? 0x3d5a2e : 0x355228), L); }); }

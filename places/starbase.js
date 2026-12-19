@@ -1592,6 +1592,14 @@ function stepCybertruck(dt, api) {
   }
 }
 
+// Keep camera framing and player-facing location names on the same floor plan.
+export function interiorAt(x,y){
+  for(const box of S.envInteriors){
+    if(x>=box.x0 && x<=box.x1 && y>=box.y0 && y<=box.y1)return box;
+  }
+  return null;
+}
+
 export function step(dt, api) {
   if (!S.built) return;
   const inStarbase = api.player?.placeId === 'starbase' && api.player?.mode === 'ocean';
@@ -1627,13 +1635,8 @@ export function step(dt, api) {
   } else if (api.player?.x != null && api.player?.y != null) {
     // Walk-in interior camera framing for Starbase Village Bungalows, Airstreams & Launch Control
     const px = api.player.x, py = api.player.y;
-    let indoorCfg = null;
-    for (const box of S.envInteriors) {
-      if (px >= box.x0 && px <= box.x1 && py >= box.y0 && py <= box.y1) {
-        indoorCfg = box.cam || { d: 2.35, h: 1.38, ahead: 3.0, lookY: 1.22 };
-        break;
-      }
-    }
+    const room=interiorAt(px,py);
+    let indoorCfg=room ? room.cam || { d: 2.35, h: 1.38, ahead: 3.0, lookY: 1.22 } : null;
     if (!indoorCfg && atLaunchControl(px, py)) {
       indoorCfg = { d: 2.55, h: 1.44, ahead: 3.6, lookY: 1.25 };
     }
@@ -2009,7 +2012,9 @@ export function step(dt, api) {
     }
     if (S.proxEl) {
       let msg = '';
-      if (Math.hypot(px - LAUNCH_CTRL.x, py - LAUNCH_CTRL.y) < 15 && !atLaunchControl(px, py)) msg = '🎛️ SpaceX Launch Control · Walk inside to Flight Director Console';
+      // The room name is already in the HUD. Suppress overlapping outdoor hints.
+      if (interiorAt(px,py)) msg = '';
+      else if (Math.hypot(px - LAUNCH_CTRL.x, py - LAUNCH_CTRL.y) < 15 && !atLaunchControl(px, py)) msg = '🎛️ SpaceX Launch Control · Walk inside to Flight Director Console';
       else if (Math.hypot(px - TOWER_A.x, py - TOWER_A.y) < 34 && !nearTowerElevator(px, py)) msg = '🛗 Mechazilla Tower 1 · Walk to tower base to ride Crew Elevator to Starship S34';
       else if (nearestCybertruck(px, py, 20) && !nearCybertruck(px, py)) msg = '⚡ Cybertruck parked ahead · Walk closer to drive to Boca Chica Beach or Pad A [E]';
       else if (Math.hypot(px + 86, py + 68) < 13) msg = '🚪 Starbase Main Gate · Walk or drive north onto Orbital Launch Site';

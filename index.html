@@ -106,7 +106,7 @@ try {
     if (/^(starbase|bocachica|boca-chica|spacex|starship|mechazilla)/.test(_pl)){
       _ld.textContent = 'Fueling Starship on Pad A…'; document.title = 'Starbase, Texas · Earthskip';
       _pre('preload', 'places/starbase.json', 'fetch');
-      ['places/starbase.js?fixtures=1', 'places/starbase-env.js?fixtures=1', 'places/starbase-campus.js', 'places/starbase-pads.js', 'places/starbase-vehicles.js'].forEach(u => _pre('modulepreload', u));
+      ['places/starbase.js?fixtures=2', 'places/starbase-env.js?fixtures=1', 'places/starbase-campus.js', 'places/starbase-pads.js', 'places/starbase-vehicles.js'].forEach(u => _pre('modulepreload', u));
     }
     else if (/^(paris|eiffel)/.test(_pl)){ _ld.textContent = 'Heading to the Eiffel Tower…'; document.title = 'Paris · Earthskip'; _pre('preload', 'places/paris.json', 'fetch'); _pre('modulepreload', 'places/paris.js?v=3'); }
     else if (/^(kyoto|gion|fushimi|arashiyama)/.test(_pl)){ _ld.textContent = 'Arriving in Kyoto…'; document.title = 'Kyoto · Earthskip'; }
@@ -6716,7 +6716,7 @@ const PLACES = [
       { id: 'buscador', file: 'places/mv_xmas_buscador.json', code: 'places/mv_christmas.js', name: 'Stop 5 · Buscador', box: [834.1, -2263.5, 1494.0, -1603.5], booth: [1188.8, -1910.2], ang: 1.8547, more: 'on Buscador under the Hall of Fame ceiling of stars' },
       { id: 'cosala', file: 'places/mv_xmas_cosala.json', code: 'places/mv_christmas.js', name: 'Stops 6–8 · Cosala', box: [1038.4, 4504.1, 2078.9, 5204.1], booth: [1725.9, 4906.9], ang: 2.0687, more: 'on Cosala by the Hall of Fame display, walkable maze & Gingerbread House' } ] },
   { id: 'starbase', name: 'Starbase, Texas', where: 'SpaceX Orbital Launch Site · Boca Chica, TX', X: SF.X + 135000, Z: 0, span: [-1500, 1500], frame: { lat0: 25.9972, lon0: -97.1560, kx: 99970, ky: 110790 }, style: 'starbase',
-    packs: [ { id: 'pad', file: 'places/starbase.json', code: 'places/starbase.js?fixtures=1', name: 'Orbital Launch Site', box: [-520, -420, 520, 420], booth: [-128, -118], ang: -0.724, more: 'on Highway 4 facing the 146 m Mechazilla tower & 121 m Starship!' } ] } ];
+    packs: [ { id: 'pad', file: 'places/starbase.json', code: 'places/starbase.js?fixtures=2', name: 'Orbital Launch Site', box: [-520, -420, 520, 420], booth: [-128, -118], ang: -0.724, more: 'on Highway 4 facing the 146 m Mechazilla tower & 121 m Starship!' } ] } ];
 for (const P of PLACES) for (const pk of P.packs) pk.place = P;
 const placeAtX = wx => PLACES.find(P => wx > P.X + P.span[0] && wx < P.X + P.span[1]) || null;   // (world meters)
 const placeLocal = (P, wx, wz) => [wx - P.X, P.Z - wz];
@@ -6953,6 +6953,8 @@ function placeWalkH(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packA
   if (window.WORLD_HANDS_SUPPORT) h = window.WORLD_HANDS_SUPPORT(wx, wz, walkRef, h);
   return h; }
 function placeName(P, wx, wz){ const [x, y] = placeLocal(P, wx, wz), pk = packAt(P, x, y); if (!pk?.data) return P.name;
+  const interior=pk.mod?.interiorAt?.(x,y);
+  if(interior?.name)return interior.name;
   const pr = packRoomAt(pk, x, y, true); if (pr) return pr.nj && pr.name !== pr.nj ? `${pr.name} · ${pr.nj}` : pr.name;
   if (pk.data.marks){ let bm = null, bd2 = 30; for (const m of pk.data.marks){ const d = Math.hypot(m.x - x, m.y - y); if (d < bd2){ bd2 = d; bm = m; } } if (bm) return bm.n.replace(/\s*\(.*?\)/g, '').split(/[:,]/)[0]; const bb = packBld(pk, x, y); if (bb?.n) return bb.n; }
   let best = null, bd = 14; for (const r of pk.named || []){ if (x < r.box[0] - 14 || x > r.box[2] + 14 || y < r.box[1] - 14 || y > r.box[3] + 14) continue; for (let i = 0; i < r.p.length - 1; i++){ const d = segD(x, y, r.p[i], r.p[i + 1]); if (d < bd){ bd = d; best = r; } } }

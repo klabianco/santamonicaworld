@@ -930,7 +930,17 @@ function giraffeActor(x,z,a,s){const g=group(scene,x,H(x,z),z,a);g.scale.setScal
 // starting spots. The adults take turns at the feeders.
 AREA_HOOKS.push([46,82,()=>{const o={ground:yardGround,speed:1.1,leg:2.2,swing:.3,bob:.04,gait:'pace',space:4,pause:[4,12],turn:.8,atGoal:(at,g)=>giraffeAtGoal(at,g),spot:()=>giraffeDrinkSpot(.78)||giraffeRoamSpot(),extra:(g,t,dt,mode)=>{giraffeLife(g,lifeClock,dt,mode);giraffeDrink(g,lifeClock,dt);giraffeCud(g,lifeClock,dt,mode)}}
  const feed=browseFeeder()
- for(const [x,z,a,s] of [[40,89.5,2.4,1],[51.5,88.5,1.5,.86],[58.5,76,-1,.94],[56,88,.6,.87],[68,74,2,.78]])if(inside(x,z,GIRAFFE_RANGE)){if(feed&&s>.8)actor(()=>giraffeActor(x,z,a,s),g=>browser(g,o,feed,s));else roam(()=>giraffeActor(x,z,a,s),GIRAFFE_RANGE,o)}}])
+ // The walkthrough at 42:19 shows an adult already feeding at the east pole.
+ // Place one there for the first bout, then let it join the normal rotation.
+ const east=GiraffeView.eastPole
+ for(const [x,z,a,s,feeding] of [[40,89.5,2.4,1],[51.5,88.5,1.5,.86],[58.5,76,-1,.94],
+     [east.x+2.3,east.z+1.4,-2.12,.87,true],[68,74,2,.78]]){
+   if(!inside(x,z,GIRAFFE_RANGE))continue
+   const build=()=>giraffeActor(x,z,a,s)
+   if(feed&&s>.8)actor(build,g=>browser(g,o,feeding?giraffeFeeder(east.x,east.z,H(east.x,east.z)):feed,s,feeding))
+   else roam(build,GIRAFFE_RANGE,o)
+ }
+}])
 // Soemmerring's gazelles share the giraffe yard (San Diego Zoo Animals & Plants "Giraffe", page undated, read 2026-12-18:
 // "Our giraffes share their space with much smaller Soemmerring's gazelles, graceful antelope native to Africa"). Three
 // gazelles graze and wander the yard among the giraffes, standing well under a giraffe's belly (about 0.9 m at the
@@ -984,18 +994,29 @@ function giraffeFeeder(x,z,base){
 function giraffeBrowsePose(g,feed){
  // Shorter adults tip the chin up. Taller animals reach forward below the thatch.
  const pitch=Math.max(-.62,Math.min(0,(g.position.y+4.5*g.scale.x-feed.y)*1.36+.29))
- return giraffeReach(g,feed.y-.19,pitch,-.16,.66)
+ const pose=giraffeReach(g,feed.y-.19,pitch,-.16,.66)
+ // The east pole holds a narrower, lower bundle than the two conical baskets.
+ const east=feed.x===GiraffeView.eastPole.x&&feed.z===GiraffeView.eastPole.z
+ pose.stand=pose.z+(east?.65:.77)
+ pose.lick=east?.14:-.2
+ return pose
 }
 let tongueMat=null
-function browser(g,o,feed,s){
+function browser(g,o,feed,s,feeding=false){
  const head=g.userData.head,legs=g.userData.legs
  tongueMat=tongueMat||new T.MeshLambertMaterial({color:'#3a2a3e'})
  const tongue=new T.Mesh(new T.BoxGeometry(.06,.025,.53),tongueMat);tongue.geometry.translate(0,0,.265);tongue.position.set(0,-.16,.66);tongue.scale.z=.01;tongue.visible=false;head.add(tongue)
  let want=false,mode='roam',left=30+Math.random()*60,dir=Math.random()*6.3
+ if(feeding&&!feed.busy){
+   mode='browse';feed.busy=g;left=30
+   const pose=giraffeBrowsePose(g,feed)
+   g.rotation.y=Math.atan2(feed.x-g.position.x,feed.z-g.position.z)
+   g.userData.neck.rotation.x=pose.neck;head.rotation.x=pose.head
+ }
  let target=null
  const ground=roamer(g,GIRAFFE_RANGE,{...o,spot:()=>{
    if(want){
-     const distance=giraffeBrowsePose(g,feed).z+.77
+     const distance=giraffeBrowsePose(g,feed).stand
      for(let k=0;k<8;k++){
        const q=[feed.x-Math.sin(dir)*distance,feed.z-Math.cos(dir)*distance]
        if(insideBy(q[0],q[1],GIRAFFE_RANGE,1.5)&&trunkGap(...q)>.7*s)return target=q
@@ -1019,13 +1040,13 @@ function browser(g,o,feed,s){
    const off=wrapA(Math.atan2(feed.x-p.x,feed.z-p.z)-g.rotation.y);g.rotation.y+=Math.max(-.7*dt,Math.min(.7*dt,off))
    const pose=giraffeBrowsePose(g,feed)
    // Settle the last fraction of a step left by the walker's stopping radius.
-   const gap=Math.hypot(feed.x-p.x,feed.z-p.z),step=Math.max(-dt*.32,Math.min(dt*.32,gap-pose.z-.77))
+   const gap=Math.hypot(feed.x-p.x,feed.z-p.z),step=Math.max(-dt*.32,Math.min(dt*.32,gap-pose.stand))
    p.x+=(feed.x-p.x)*step/gap;p.z+=(feed.z-p.z)*step/gap;p.y=yardGround(p.x,p.z)
    const ready=Math.abs(off)<.05&&Math.abs(pose.neck-neck.rotation.x)<.04&&Math.abs(step)<.001
    const c=(t+a.seed)%3,lick=ready&&c<1.1?Math.sin(Math.PI*c/1.1):0
    neck.rotation.x+=(pose.neck-neck.rotation.x)*k
    head.rotation.x+=(pose.head+.04*Math.sin(t*5)*(c>1.1)-head.rotation.x)*k;head.rotation.y*=1-k
-   tongue.visible=lick>.02;tongue.scale.z=Math.max(.01,lick);tongue.rotation.x=-(pose.neck+pose.head+.2)*lick
+   tongue.visible=lick>.02;tongue.scale.z=Math.max(.01,lick);tongue.rotation.x=(pose.lick-pose.neck-pose.head)*lick
    if(left<=0){mode='roam';want=false;feed.busy=null;tongue.visible=false;left=60+Math.random()*90}
  }
 }

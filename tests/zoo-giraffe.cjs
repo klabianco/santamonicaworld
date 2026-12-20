@@ -8,12 +8,12 @@ function part(file,a,b){
  return src.slice(i,j)
 }
 const ctx={T,V,scene:new T.Scene(),pi:Math.PI,tau:2*Math.PI,C:Math.cos,S:Math.sin,cpu:false,
- gameHost:null,detail:m=>m,H:()=>0,yardGround:()=>0,wrapA:a=>Math.atan2(Math.sin(a),Math.cos(a))}
+ GiraffeView:{eastPole:{x:10,z:15}},GIRAFFE_RANGE:[],roamer:()=>()=>{},gameHost:null,detail:m=>m,H:()=>0,yardGround:()=>0,wrapA:a=>Math.atan2(Math.sin(a),Math.cos(a))}
 vm.runInNewContext([
  part('walk','let seed=','function animal('),part('life','function limb(','// Whole-animal'),
  part('visuals','function giraffeSkin(','function groundShade('),
  part('life','function giraffeLie(','// The herd:'),
- part('life','const GIRAFFE_FEEDERS=','function browser(')
+ part('life','const GIRAFFE_FEEDERS=','// Flamingos:')
 ].join('\n'),ctx)
 const close=(a,b,e=.001)=>assert(Math.abs(a-b)<e,a+' vs '+b)
 const bounds=g=>{g.updateWorldMatrix(true,true);return new T.Box3().setFromObject(g,true)}
@@ -69,4 +69,19 @@ for(const scale of [1,.94,.87,.86,.78]){
  for(let i=321;i<=440;i++)advance(i)
  close(g.position.y,0)
  for(const leg of u.legs)close(leg.userData.shin.rotation.x,0)
+}
+
+// Run the complete feeding controller through full tongue extension at each basket.
+for(const [x,z,radius,y,depth] of [[10,15,.348,4.353,.22],[0,5,.5,4.5,.2]]){
+ const f=ctx.giraffeFeeder(x,z,0)
+ for(const s of [1,.94,.87,.86]){
+   const g=ctx.giraffeActor(x,z-3,0,s)
+   const browse=ctx.browser(g,{},f,s,true)
+   for(let j=0;j<=120;j++)browse({seed:.55},j*.05,.05)
+   const tongue=g.userData.head.children.at(-1)
+   assert(tongue.visible)
+   const tip=tongue.localToWorld(new V(0,0,.53))
+   assert(((tip.z-z)/radius)**2+((tip.y-y)/depth)**2<1,'tongue misses hay')
+   f.busy=null
+ }
 }

@@ -579,10 +579,10 @@ for(const [x,z,clearance] of [[tray.x,tray.z,.55],[44,75.54,.36],[52,71.26,.36],
  }
 }
 for(const p of [[37,81],[54.6,72],[70,65.3]])assert.ok(!inside(...p,GIRAFFE_RANGE),'Animal on viewing strip')
-for(const p of [[40,89.5],[51.5,88.5],[58.5,76],[56,88],[68,74]])assert.ok(inside(...p,GIRAFFE_RANGE),'Animal starts outside yard')
+for(const p of [[40,89.5],[51.5,88.5],[58.5,76],[GiraffeView.eastPole.x+2.3,GiraffeView.eastPole.z+1.4],[68,74]])assert.ok(inside(...p,GIRAFFE_RANGE),'Animal starts outside yard')
 for(const [x,z] of data.blocks[14][0])assert.ok(!inside(x,z,GIRAFFE_RANGE),'Roaming route enters barn')
 for(const [x,z] of GiraffeView.rim)assert.ok(!inside(x,z,GIRAFFE_RANGE),'Roaming route reaches retaining edge')
-assert.ok(GIRAFFE_FEEDERS.length>=2&&GIRAFFE_FEEDERS.every(({x,z})=>inside(x,z,GIRAFFE_RANGE)),'Lost a feeder')
+assert.ok(GIRAFFE_FEEDERS.length===3&&GIRAFFE_FEEDERS.every(({x,z})=>inside(x,z,GIRAFFE_RANGE)),'Lost a feeder')
 console.log('Visitor apron, sign and rail contacts, return walk and animal boundary passed')
 // Seed only this test crowd. Exercise their actual stepping code through a
 // change of grade and require continuous steps on public ground.

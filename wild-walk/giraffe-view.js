@@ -190,8 +190,9 @@ const GiraffeView=(()=>{
  // with a second cap toward the barn. S16 in habitats/giraffe.md places
  // two possible cap centres near (72,70) and (73,73). Use one between
  // those marks. The exact support geometry and placement are inferred.
+ const eastPole={x:72.4,z:71.25}
  function eastBasket(){
-   const x=72.4,z=71.25,y=H(x,z),steel='#40392f'
+   const {x,z}=eastPole,y=H(x,z),steel='#40392f'
    if(!insideBy(x,z,GIRAFFE_RANGE,1.65))return
    const g=group(scene,x,y,z)
    L(g,steel,[0,-.17,0],[0,5.41,0],.098)
@@ -342,5 +343,5 @@ const GiraffeView=(()=>{
    mount(guideSign,paintSpecies,2.56,.535,3)
    eastBasket()
  }
- return {connect,onApron,build,rim,addFoliage}
+ return {connect,onApron,build,rim,addFoliage,eastPole}
 })()

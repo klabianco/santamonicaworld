@@ -5995,6 +5995,53 @@ export function buildSGI(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.ab
     LAND_BOXES.push([S6, TW + 70, S6 + 45.6, TW + 92.4, Y0 + 6.7]);
     const cols = [0xf0f0f0, 0x222428, 0x8a9096, 0xb3271e, 0x2c4c7c]; let k = 0; for (let u = 72; u < 91; u += 2.6) for (const v of [6, 11, 34, 39]){ if ((k++ * 7) % 5 === 1) continue; ext(R(u, v - 2.2, u + 1.8, v + 2.2), 6.7, 8.1, mat(cols[k % 5], .4)); } }
   g.add(grp); mergeStatic(grp); }
+// the Telephone Building, 1314 7th St (see TELEPHONE)
+export function buildTelephone(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1082.6) < 1.2 && Math.abs(b.box[1] + 578.6) < 1.2); if (!B) return;
+  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), Y0 = B.top - B.h, SF = 1122, SB = B.box[0], TN = B.box[1], TS = B.box[3], TW = TN + 31.6;
+  const W = (u, v, y) => P3(SF - v, TN + u, Y0 + y);   // (u runs south along 7th from the north end, v in from the 7th St face)
+  const ext = (P, y0, y1, m) => { const geo = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0], p[1]))), { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }), a = geo.attributes.position;
+    for (let i = 0; i < a.count; i++){ const w = W(a.getX(i), a.getY(i), y0 + a.getZ(i)); a.setXYZ(i, w[0], w[1], w[2]); } geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const R = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+  const quad = (a, b, y0, y1, m, ru = 1, rv = 1) => { const A = W(a[0], a[1], y0), C = W(b[0], b[1], y0), geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...C, C[0], Y0 + y1, C[2], A[0], Y0 + y1, A[2]], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, ru, 0, ru, rv, 0, rv], 2)); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const DS = THREE.DoubleSide, D = SF - SB, LT = TW - TN, GF = 5.6, FH = 4.56, H = GF + 5*FH, BW = LT/5;
+  // the bays: fluted charcoal piers, white-framed windows (three panes over a transom), ribbed spandrels
+  const bayM = new THREE.MeshStandardMaterial({ roughness: .8, side: DS, map: canvasTex(128, 128, x => { x.fillStyle = '#3b4146'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#474d52'; x.fillRect(0, 0, 24, 128); x.fillStyle = '#353b40'; for (let k = 2; k < 24; k += 4) x.fillRect(k, 0, 1, 128);
+    x.fillStyle = '#e8e8e2'; x.fillRect(40, 12, 76, 78); x.fillStyle = '#2b333a'; for (let c = 0; c < 3; c++){ x.fillRect(43 + c*24.3, 15, 21.5, 20); x.fillRect(43 + c*24.3, 38, 21.5, 49); } x.fillStyle = 'rgba(190,210,225,.22)'; x.fillRect(43, 38, 70, 14);
+    x.fillStyle = '#32383d'; for (let y = 96; y < 126; y += 5) x.fillRect(30, y, 94, 2); }, true) });
+  const gfM = new THREE.MeshStandardMaterial({ roughness: .4, side: DS, map: canvasTex(128, 128, x => { x.fillStyle = '#3b4146'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#474d52'; x.fillRect(0, 0, 24, 128);
+    x.fillStyle = '#20262a'; x.fillRect(34, 14, 86, 114); x.fillStyle = '#c9a56a'; x.fillRect(38, 64, 78, 64); x.fillStyle = '#e9d2a0'; x.fillRect(50, 40, 10, 6); x.fillRect(90, 40, 10, 6); x.fillStyle = '#20262a'; x.fillRect(76, 14, 3, 114); x.fillRect(34, 40, 86, 3); }, true) });
+  for (const [a, b, n] of [[[LT, 0], [0, 0], 5], [[0, 0], [0, D], D/BW], [[0, D], [LT, D], 5], [[LT, D], [LT, 0], D/BW]]){ const o = .05, aa = [a[0] + (a[0] === 0 && b[0] === 0 ? -o : a[0] === LT && b[0] === LT ? o : 0), a[1] + (a[1] === 0 && b[1] === 0 ? -o : a[1] === D && b[1] === D ? o : 0)], bb = [b[0] + (aa[0] - a[0]), b[1] + (aa[1] - a[1])];
+    quad(aa, bb, GF, H, bayM, n, 5); quad(aa, bb, 0, GF, gfM, n, 1); }
+  ext(R(0, 0, LT, D), 0, H - .02, mat(0x3b4146)); ext(R(-.15, -.15, LT + .15, D + .15), H, H + .8, mat(0x41474c)); ext(R(LT*.3, D*.3, LT*.7, D*.7), H + .8, H + 3.6, mat(0x4a5055));
+  LAND_BOXES.push([SB, TN, SF, TW, Y0 + H + .8]);
+  // the 7th St face: piers standing proud and rising past the roof in steps, a zigzag band at the top of each bay
+  const zig = new THREE.MeshStandardMaterial({ roughness: .7, side: DS, map: canvasTex(128, 32, x => { x.fillStyle = '#41474c'; x.fillRect(0, 0, 128, 32); x.strokeStyle = '#5c6368'; x.lineWidth = 4; x.beginPath(); for (let k = 0; k <= 8; k++) x.lineTo(k*16, k % 2 ? 6 : 26); x.stroke(); }, true) });
+  for (let k = 0; k <= 5; k++){ const u = k*BW, w = k === 0 || k === 5 ? 1.6 : 1.1, u0 = Math.max(0, u - w/2), u1 = Math.min(LT, u + w/2);
+    ext(R(u0, -.5, u1, 0), 0, H + 1.4, mat(0x4a5055)); ext(R(u0 + .2, -.4, u1 - .2, .2), H + 1.4, H + 2.1, mat(0x4a5055)); }
+  for (let k = 0; k < 5; k++) quad([(k + 1)*BW - .55, -.08], [k*BW + .55, -.08], H - 1.5, H - .4, zig, 3, 1);
+  // the entrance in the middle bay: two floors of glass, a stepped hood over it, TELEPHONE and 1314 on the glass
+  { const u0 = 2*BW + .6, u1 = 3*BW - .6, gl = new THREE.MeshStandardMaterial({ roughness: .2, metalness: .2, side: DS, map: canvasTex(128, 192, x => { x.fillStyle = '#1d2327'; x.fillRect(0, 0, 128, 192); x.fillStyle = '#7d6f55'; x.fillRect(8, 110, 112, 82); x.fillStyle = '#c9b07c'; x.fillRect(30, 150, 68, 42);
+      x.strokeStyle = '#4a5055'; x.lineWidth = 4; for (const c of [42, 86]){ x.beginPath(); x.moveTo(c, 0); x.lineTo(c, 192); x.stroke(); } for (const y of [62, 108]){ x.beginPath(); x.moveTo(0, y); x.lineTo(128, y); x.stroke(); }
+      x.fillStyle = '#f4f1e6'; x.font = '700 15px Helvetica, Arial, sans-serif'; x.textAlign = 'center'; x.fillText('TELEPHONE', 64, 96); x.font = '700 18px Georgia, serif'; x.fillText('1314', 64, 136); }) });
+    quad([u1, -.12], [u0, -.12], 0, 8.6, gl); ext(R(u0 - .3, -.9, u1 + .3, -.1), 8.6, 9.2, mat(0x50565b)); ext(R(u0, -.7, u1, -.1), 9.2, 9.8, mat(0x50565b)); ext(R(u0 + .5, -.5, u1 - .5, -.1), 9.8, 10.4, mat(0x50565b)); }
+  // the low ribbed wing to the south (Esters Wine Shop & Bar): two floors of vertical ribs over shop glass
+  { const L2 = TS - TW, HW = 8.4, rib = new THREE.MeshStandardMaterial({ roughness: .8, side: DS, map: canvasTex(64, 64, x => { x.fillStyle = '#41474c'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#2f3539'; for (let k = 0; k < 64; k += 8) x.fillRect(k, 0, 3, 64); }, true) });
+    ext(R(LT, 0, TS - TN, D), 0, HW, mat(0x3b4146)); quad([TS - TN, -.05], [LT, -.05], 3.4, HW, rib, L2/1.2, 4); quad([TS - TN, -.05], [LT, -.05], 0, 3.4, gfM, L2/BW, 1);
+    LAND_BOXES.push([SB, TW, SF, TS, Y0 + HW]);
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(1, 3.2), new THREE.MeshBasicMaterial({ side: DS, map: canvasTex(64, 200, x => { x.fillStyle = '#2b2f33'; x.fillRect(0, 0, 64, 200); x.fillStyle = '#efe6d2'; x.font = '700 26px Georgia, serif'; x.textAlign = 'center'; [...'ESTERS'].forEach((c, i) => x.fillText(c, 32, 34 + i*31)); }) }));
+    const a = W(LT + 2, -.6, 5.6), b = W(LT + 3, -.6, 5.6); sg.position.set(...a); sg.rotation.y = Math.atan2(b[0] - a[0], b[2] - a[2]) + Math.PI/2; grp.add(sg); }
+  // the patio out front: a dark board fence at the sidewalk, two big trees, string lights from the building to the fence
+  { const VF = -8, wood = mat(0x2e3236, .9), gate = [2*BW - .4, 3*BW + .4];
+    for (const [u0, u1] of [[0, gate[0]], [gate[1], TS - TN]]){ ext(R(u0, VF - .15, u1, VF + .15), 0, 1.25, wood); LAND_BOXES.push([SF - VF - .15, TN + u0, SF - VF + .15, TN + u1, Y0 + 2.2]); }
+    ext(R(0, VF, TS - TN, 0), 0, .05, mat(0x8d8378, .95));
+    const tr = mat(0x5a4a3a, .9), lf = mat(0x3d5f35, .9); for (const [u, v] of [[7.5, -4.2], [25.5, -4.4]]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(.35, .55, 9, 7), tr); p.position.set(...W(u, v, 4.5)); grp.add(p); addSolid(SF - v, TN + u, .5);
+      for (const [du, dv, dy, r] of [[0, 0, 12, 4.4], [3.2, .8, 10.4, 3.3], [-3.2, -.6, 10.8, 3.4], [.8, -2.8, 13.8, 3], [-1, 2.6, 13.2, 3.1], [0, 0, 15.6, 2.6]]){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), lf); c.scale.set(1, .75, 1); c.position.set(...W(u + du, v + dv, dy)); grp.add(c); } }
+    const bulb = new THREE.MeshBasicMaterial({ color: 0xffd98a }), wire = mat(0x222222, .9);
+    for (let k = 0; k < 7; k++){ const u0 = 1.5 + k*5.6, u1 = u0 + 2.8, p0 = [u0, -.6, 4.6], p1 = [u1, VF + .2, 3.2]; const pt = f => [p0[0] + (p1[0] - p0[0])*f, p0[1] + (p1[1] - p0[1])*f, p0[2] + (p1[2] - p0[2])*f - Math.sin(Math.PI*f)*.6];
+      for (let j = 1; j < 10; j++){ const q = pt(j/10), s = new THREE.Mesh(new THREE.SphereGeometry(.07, 5, 4), bulb); s.position.set(...W(q[0], q[1], q[2])); grp.add(s); }
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 3.2, 5), wire); pole.position.set(...W(u1, VF + .2, 1.6)); grp.add(pole); } }
+  g.add(grp); mergeStatic(grp); }
 // Santa Monica Christian Towers (see SMCT)
 export function buildSMCT(g, P3){ const L = SMCT[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
   const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, cream = L.c, aqua = 0x6fbfc4;

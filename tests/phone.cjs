@@ -7,7 +7,7 @@ const slice = (a,b) => html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)
 const nodes = {};
 const $ = id => nodes[id] ??= {hidden:true,innerHTML:'',textContent:''};
 const ctx = {
-  $,mode:'ocean',ocean:{onLand:true},account:null,zooVisit:null,save:{},fbAuth:null,STANDALONE:true,
+  $,mode:'ocean',ocean:{onLand:true,city:'sm'},cityOf:o=>o.city,account:null,zooVisit:null,save:{},fbAuth:null,STANDALONE:true,
   fullNow:()=>70,wetNow:()=>80,inbox:[],friends:[],musicOn:false,photos:[],myFriendCode:null,
   RANKS:[{n:'Visitor',xp:0},{n:'Day Tripper',xp:200}],rankOf:()=>0,xpNow:()=>0,
   clamp:(x,a,b)=>Math.min(b,Math.max(a,x)),funds:()=>'$250',footCamera:()=>true,camMode:'chase',
@@ -61,3 +61,34 @@ ctx.account=null;
 assert(!apps(render()).includes('friends'));
 assert.deepEqual(apps(render('controls')),['view','center']);
 console.log('Phone shortcuts, grouped screens, alerts, conditional actions and escaping passed');
+
+// A zoo visit retains the city of departure. Moving between stops, returning
+// and changing worlds must all update the artwork on the next open.
+const art = fs.readFileSync(__dirname + '/../css/phone-scenes.svg','utf8');
+function checkScene(city, name, scene) {
+  $('hudLbl').textContent = city;
+  $('hudVal').textContent = name;
+  const h = render();
+  assert(h.includes('data-scene="' + scene + '"'), name);
+  assert(h.includes('phone-scenes.svg?v=1#' + scene), name);
+  assert(art.includes('class="scene" id="' + scene + '"'), scene);
+}
+for (const [name, scene] of [
+  ['Main Entrance','entrance'],['Rex’s Roar','rex'],['Flamingo Lagoon','lagoon'],['Giraffe','giraffe'],
+  ['Skyfari West','skyfari'],['Giant Panda','bamboo'],['Rady Falls','falls'],['Elephant','elephant'],
+  ['Polar Bear Plunge','polar'],['Cheetah','savanna'],['Zoo trails','zoo']
+]) checkScene('San Diego Zoo', name, scene);
+ctx.zooVisit = null;
+checkScene('Santa Monica','3rd Street Promenade','promenade');
+checkScene('Santa Monica','Santa Monica Pier','sm');
+checkScene('Santa Monica','Venice Canals','beach');
+checkScene('World','Open ocean','ocean');
+for(const id of ['sf','kyoto','paris','getty','starbase','mv','mv_christmas','disney','hb']){
+  ctx.ocean.city=id;
+  checkScene(id,id,id);
+}
+ctx.ocean.city = 'unlisted';
+checkScene('New city','Unknown','hills');
+ctx.mode = 'pool';
+checkScene('Pool','Swimming pool','pool');
+console.log('Verified illustrated phone headers across destinations, zoo stops and return travel');

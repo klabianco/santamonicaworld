@@ -5965,6 +5965,36 @@ export function buildYMCA(g, P3){ const L = YMCA6[0], B = CITY.bldgs.find(b => b
     plane(gu - 2.6, gu + 2.6, .37, 3.1, 3.7, pk);
     const pt = new THREE.Mesh(new THREE.CylinderGeometry(.75, .75, .25, 20), mat(0xcfd6d8, .3)); pt.position.set(...at(gu + 5.5, .05, 4.6)); pt.rotation.set(Math.PI/2, ry, 0, 'YXZ'); grp.add(pt); }
   g.add(grp); mergeStatic(grp); }
+// SGI-USA at 606 Wilshire (see SGI606)
+export function buildSGI(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1030.8) < 1.2 && Math.abs(b.box[1] + 818.8) < 1.2); if (!B) return;
+  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), Y0 = B.top - B.h, S6 = 1031.4, TW = -818.8;
+  const W = (u, v, y) => P3(S6 + v, TW + u, Y0 + y);   // (u runs south along 6th from Wilshire, v in from the 6th St face)
+  const ext = (P, y0, y1, m) => { const geo = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0], p[1]))), { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }), a = geo.attributes.position;
+    for (let i = 0; i < a.count; i++){ const w = W(a.getX(i), a.getY(i), y0 + a.getZ(i)); a.setXYZ(i, w[0], w[1], w[2]); } geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const R = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+  const quad = (a, b, y0, y1, m, ru = 1, rv = 1) => { const A = W(a[0], a[1], y0), C = W(b[0], b[1], y0), geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...C, C[0], Y0 + y1, C[2], A[0], Y0 + y1, A[2]], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, ru, 0, ru, rv, 0, rv], 2)); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const box = (P, y0, y1, m, solid = true) => { ext(P, y0, y1, m); if (solid){ const us = P.map(p => p[0]), vs = P.map(p => p[1]); LAND_BOXES.push([S6 + Math.min(...vs), TW + Math.min(...us), S6 + Math.max(...vs), TW + Math.max(...us), Y0 + y1]); } };
+  const cream = 0xe8e2d3, face = (u0, v0, u1, v1, y0, y1, m, bw, fh) => { const o = .06, L = Math.hypot(u1 - u0, v1 - v0), du = (u1 - u0)/L*0, n = [-(v1 - v0)/L*o, (u1 - u0)/L*o]; quad([u0 + n[0], v0 + n[1]], [u1 + n[0], v1 + n[1]], y0, y1, m, L/bw, (y1 - y0)/fh); };
+  const sides = (u0, v0, u1, v1, y0, y1, m, bw, fh) => { face(u0, v0, u0, v1, y0, y1, m, bw, fh); face(u1, v0, u0, v0, y0, y1, m, bw, fh); face(u1, v1, u1, v0, y0, y1, m, bw, fh); face(u0, v1, u1, v1, y0, y1, m, bw, fh); };
+  // the two low wings along Wilshire: cream, a band of dark windows on each floor
+  const wingM = new THREE.MeshStandardMaterial({ roughness: .85, side: THREE.DoubleSide, map: canvasTex(128, 128, x => { x.fillStyle = '#e8e2d3'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#2f3a40'; x.fillRect(0, 34, 128, 58); x.fillStyle = '#d9d2c1'; x.fillRect(0, 34, 6, 58); x.fillStyle = 'rgba(200,220,230,.18)'; x.fillRect(0, 34, 128, 18); }, true) });
+  for (const [v0, v1, u1] of [[0, 16.6, 42.5], [29.2, 45.6, 42]]){ box(R(0, v0, u1, v1), 0, 8.6, mat(cream)); sides(0, v0, u1, v1, .6, 8, wingM, 3, 3.7); ext(R(-.3, v0 - .3, u1 + .3, v1 + .3), 8.4, 8.9, mat(0xf1ede3)); }
+  // SGI Plaza between them: pavers and two rows of trees
+  ext(R(0, 16.6, 42.5, 29.2), 0, .06, mat(0xcfc6b5, .95));
+  { const tr = mat(0x5c4a38, .9), lf = mat(0x3f6b3a, .9); for (let k = 0; k < 6; k++) for (const v of [19.8, 26]){ const u = 4 + k*6.6, p = new THREE.Mesh(new THREE.CylinderGeometry(.13, .16, 2.6, 6), tr); p.position.set(...W(u, v, 1.3)); grp.add(p);
+    const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.7, 0), lf); c.scale.set(1, .8, 1); c.position.set(...W(u, v, 3.5)); grp.add(c); addSolid(S6 + v, TW + u, .3); } }
+  // the 1964 tower behind: white fins, dark glass, cream spandrels, a glass lobby, a penthouse on the roof
+  const H = B.h, twM = new THREE.MeshStandardMaterial({ roughness: .7, side: THREE.DoubleSide, map: canvasTex(128, 128, x => { x.fillStyle = '#2c363c'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#d6cfbf'; x.fillRect(0, 88, 128, 40); x.fillStyle = 'rgba(190,210,225,.2)'; x.fillRect(0, 0, 128, 30); x.fillStyle = '#f2efe7'; x.fillRect(0, 0, 14, 128); x.fillRect(114, 0, 14, 128); }, true) });
+  const lobM = new THREE.MeshStandardMaterial({ roughness: .3, side: THREE.DoubleSide, map: canvasTex(128, 128, x => { x.fillStyle = '#56656a'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#d9c99c'; x.fillRect(0, 70, 128, 58); x.fillStyle = '#f2efe7'; x.fillRect(0, 0, 10, 128); }, true) });
+  box(R(42.5, 0, 69, 45.6), 0, H, mat(0xf2efe7)); sides(42.5, 0, 69, 45.6, 5, H - 1, twM, 1.6, 3.6); sides(42.5, 0, 69, 45.6, 0, 5, lobM, 3, 5);
+  ext(R(42.2, -.3, 69.3, 45.9), H - 1, H, mat(0xf4f1ea)); ext(R(50, 14, 62, 31), H, H + 4, mat(0xdcd6c8));
+  // the parking deck at the south end: two open levels, cars on the roof
+  { const P = R(70, 0, 92.4, 45.6); box(P, 0, .6, mat(0xb9b5ac)); for (const y of [3.2, 6.2]) ext(P, y, y + .5, mat(0xb9b5ac)); for (const [u, v] of [[70.3, .3], [70.3, 45.1], [92.1, .3], [92.1, 45.1], [81, .3], [81, 45.1]]) ext(R(u - .3, v - .3, u + .3, v + .3), 0, 6.7, mat(0xa9a59c));
+    ext(R(70, 0, 92.4, .25), 6.7, 7.8, mat(0xb9b5ac)); ext(R(70, 45.35, 92.4, 45.6), 6.7, 7.8, mat(0xb9b5ac)); ext(R(92.15, 0, 92.4, 45.6), 6.7, 7.8, mat(0xb9b5ac));
+    LAND_BOXES.push([S6, TW + 70, S6 + 45.6, TW + 92.4, Y0 + 6.7]);
+    const cols = [0xf0f0f0, 0x222428, 0x8a9096, 0xb3271e, 0x2c4c7c]; let k = 0; for (let u = 72; u < 91; u += 2.6) for (const v of [6, 11, 34, 39]){ if ((k++ * 7) % 5 === 1) continue; ext(R(u, v - 2.2, u + 1.8, v + 2.2), 6.7, 8.1, mat(cols[k % 5], .4)); } }
+  g.add(grp); mergeStatic(grp); }
 // Santa Monica Christian Towers (see SMCT)
 export function buildSMCT(g, P3){ const L = SMCT[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
   const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, cream = L.c, aqua = 0x6fbfc4;

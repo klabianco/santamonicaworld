@@ -1,0 +1,346 @@
+[
+  {
+    "habitat": "Urban Jungle · Giraffe yard",
+    "species": "Masai giraffe",
+    "variants": [
+      "Masai giraffe",
+      "Younger giraffe"
+    ],
+    "status": "documented",
+    "source": "wild-walk/habitats/giraffe.md",
+    "date": "2024-12-25",
+    "notes": "S13 and S15 show adults, a younger giraffe and five ID panels. Individual heights, ages and the current herd remain estimates.",
+    "tests": [
+      "zoo-giraffe.cjs"
+    ]
+  },
+  {
+    "habitat": "Urban Jungle · Giraffe yard",
+    "species": "Soemmerring’s gazelle",
+    "variants": [
+      "Soemmerring’s gazelle"
+    ],
+    "status": "documented",
+    "source": "wild-walk/habitats/giraffe.md",
+    "date": "undated",
+    "notes": "S23 identifies the shared yard. Earlier photos show gazelles, but the modeled group of three needs a recent count.",
+    "tests": [
+      "zoo-stock.cjs"
+    ]
+  },
+  {
+    "habitat": "Elephant Odyssey · Camel yard",
+    "species": "Dromedary",
+    "variants": [
+      "Dromedary"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/camel",
+    "date": "undated",
+    "notes": "The Zoo confirms one-humped camels here. The male and female pairing is assumed.",
+    "tests": [
+      "zoo-stock.cjs"
+    ]
+  },
+  {
+    "habitat": "Africa Rocks · Gelada and ibex hillside",
+    "species": "Nubian ibex",
+    "variants": [
+      "Nubian ibex",
+      "Female ibex"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/cams/baboon-cam",
+    "date": "undated",
+    "notes": "The Zoo confirms ibex with geladas. Sex ratio, ledges and ground positions are estimates.",
+    "tests": [
+      "zoo-stock.cjs"
+    ]
+  },
+  {
+    "habitat": "Peccary yard beside the Visayan warty pigs",
+    "species": "Chacoan peccary",
+    "variants": [
+      "Chacoan peccary"
+    ],
+    "status": "representative",
+    "source": "wild-walk/habitats/chacoan-peccary.md",
+    "date": "undated",
+    "notes": "OpenStreetMap way 1481677964 labels peccaries only. The Chacoan species, three animals and their spacing need site evidence.",
+    "tests": [
+      "zoo-stock.cjs"
+    ]
+  },
+  {
+    "habitat": "Visayan warty pig yard beside the peccaries",
+    "species": "Visayan warty pig",
+    "variants": [
+      "Visayan warty pig"
+    ],
+    "status": "representative",
+    "source": "https://www.openstreetmap.org/way/1481677965",
+    "date": "undated",
+    "notes": "The mapped yard names the species. The pair shares a base model with the peccaries and needs comparison with recent footage.",
+    "tests": [
+      "zoo-stock.cjs"
+    ]
+  },
+  {
+    "habitat": "Lost Forest · Okapi Forest east of the hippo pool",
+    "species": "Okapi",
+    "variants": [
+      "Okapi"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/wild-weekend-african-forest",
+    "date": "2026-09-19",
+    "notes": "The Zoo lists okapis on Hippo Trail for its September event. Two adults and yard boundaries are reconstructed around a mapped point.",
+    "tests": [
+      "zoo-hoof-primates.cjs"
+    ]
+  },
+  {
+    "habitat": "Tiger Trail · Tapir pool",
+    "species": "Malayan tapir",
+    "variants": [
+      "Malayan tapir"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/tapir",
+    "date": "undated",
+    "notes": "The Zoo distinguishes Malayan tapirs here from Baird’s tapirs in Elephant Odyssey. Pond shape and up to two animals are estimates.",
+    "tests": [
+      "zoo-stock.cjs"
+    ]
+  },
+  {
+    "habitat": "Africa Rocks · Kopje with rock hyraxes",
+    "species": "Klipspringer",
+    "variants": [
+      "Klipspringer"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/africa-rocks",
+    "date": "undated",
+    "notes": "The Zoo identifies klipspringers on the kopje. The game assigns generated boulder tops to them and nearby ledges to hyraxes.",
+    "tests": [
+      "zoo-hoof-primates.cjs"
+    ]
+  },
+  {
+    "habitat": "Eagle Trail · Zebra and eland yard",
+    "species": "Plains zebra",
+    "variants": [
+      "Plains zebra",
+      "Zebra foal"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-hoof-primates.md",
+    "date": "undated",
+    "notes": "The map identifies zebra and eland. Plains zebra markings and the scaled foal are illustrative. No current foal is confirmed.",
+    "tests": [
+      "zoo-hoof-primates.cjs"
+    ]
+  },
+  {
+    "habitat": "Eagle Trail · Zebra and eland yard",
+    "species": "Eland",
+    "variants": [
+      "Eland"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-hoof-primates.md",
+    "date": "undated",
+    "notes": "The shared yard follows a map label. Confirm eland species, herd composition and horn variation.",
+    "tests": [
+      "zoo-stock.cjs"
+    ]
+  },
+  {
+    "habitat": "Eagle Trail · Gazelle yard",
+    "species": "Plains gazelle",
+    "variants": [
+      "Plains gazelle"
+    ],
+    "status": "unverified",
+    "source": "docs/zoo/animal-hoof-primates.md",
+    "date": "undated",
+    "notes": "Generic gazelle placeholder for a map label lacking a species. Confirm identity independently of the Urban Jungle group.",
+    "tests": [
+      "zoo-stock.cjs"
+    ]
+  },
+  {
+    "habitat": "Lost Forest · Hippo Trail pool",
+    "species": "Hippopotamus",
+    "variants": [
+      "Hippopotamus"
+    ],
+    "status": "documented",
+    "source": "wild-walk/habitats/hippo.md",
+    "date": "2026-07-01",
+    "notes": "H1 identifies Funani, Amahle and Lupe. Individual scale and surfacing intervals are estimates.",
+    "tests": [
+      "zoo-hippos.cjs"
+    ]
+  },
+  {
+    "habitat": "Lost Forest · Gorilla Tropics",
+    "species": "Western lowland gorilla",
+    "variants": [
+      "Silverback gorilla",
+      "Gorilla with infant"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/gorilla-tropicsr-and-scripps-aviary",
+    "date": "undated",
+    "notes": "The Zoo documents a troop and earlier births. The infant on a female and the five modeled positions need current confirmation.",
+    "tests": [
+      "zoo-hoof-primates.cjs"
+    ]
+  },
+  {
+    "habitat": "Lost Forest · Bonobo yard west of Scripps Aviary",
+    "species": "Bonobo",
+    "variants": [
+      "Bonobo"
+    ],
+    "status": "documented",
+    "source": "wild-walk/habitats/bonobo.md",
+    "date": "2026-01-14",
+    "notes": "B2 documents the exhibit opening in 1993. Five animals use a modified ape model. Current group and climbing frame need verification.",
+    "tests": [
+      "zoo-hoof-primates.cjs"
+    ]
+  },
+  {
+    "habitat": "Asian Passage · Sun Bear Forest",
+    "species": "Lion-tailed macaque",
+    "variants": [
+      "Lion-tailed macaque"
+    ],
+    "status": "representative",
+    "source": "wild-walk/habitats/lion-tailed-macaque.md",
+    "date": "undated",
+    "notes": "The game places macaques on platforms in the sun bear yard. Confirm the side of the trail and current shared occupancy.",
+    "tests": [
+      "zoo-hoof-primates.cjs"
+    ]
+  },
+  {
+    "habitat": "Lower Park Way · Swamp monkey yard",
+    "species": "Allen’s swamp monkey",
+    "variants": [
+      "Swamp monkey"
+    ],
+    "status": "unverified",
+    "source": "https://zoo.sandiegozoo.org/animals/monkey",
+    "date": "undated",
+    "notes": "The Zoo describes mixed groups along Hippo Trail with otters. Check that the mapped Lower Park Way yard matches before accepting this placement.",
+    "tests": [
+      "zoo-hoof-primates.cjs"
+    ]
+  },
+  {
+    "habitat": "Parker Aviary · Overhead branches",
+    "species": "Golden lion tamarin",
+    "variants": [
+      "Golden lion tamarin"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-hoof-primates.md",
+    "date": "undated",
+    "notes": "Up to three tamarins appear where branch anchors fall inside the aviary. Verify current presence and branch locations.",
+    "tests": [
+      "zoo-hoof-primates.cjs",
+      "zoo-display.cjs"
+    ]
+  },
+  {
+    "habitat": "Africa Rocks · Madagascar forest",
+    "species": "Ring-tailed lemur",
+    "variants": [
+      "Ring-tailed lemur"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/lemur",
+    "date": "undated",
+    "notes": "The Zoo confirms this species at Africa Rocks. Troop size and the shared perches with sifakas are estimates.",
+    "tests": [
+      "zoo-hoof-primates.cjs"
+    ]
+  },
+  {
+    "habitat": "Africa Rocks · Madagascar forest",
+    "species": "Coquerel’s sifaka",
+    "variants": [
+      "Coquerel’s sifaka"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/lemur",
+    "date": "undated",
+    "notes": "The Zoo confirms this species at Africa Rocks. Verify the pair and actual separation from the ring-tailed lemurs.",
+    "tests": [
+      "zoo-hoof-primates.cjs"
+    ]
+  },
+  {
+    "habitat": "Africa Rocks · Ethiopian Highlands baboon yard",
+    "species": "Hamadryas baboon",
+    "variants": [
+      "Hamadryas baboon",
+      "Female baboon"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/cams/baboon-cam",
+    "date": "undated",
+    "notes": "The Zoo confirms the baboon troop. The game assigns males and females to generated ledges and ground positions.",
+    "tests": [
+      "zoo-hoof-primates.cjs"
+    ]
+  },
+  {
+    "habitat": "Africa Rocks · Gelada and ibex hillside",
+    "species": "Gelada",
+    "variants": [
+      "Gelada"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/cams/baboon-cam",
+    "date": "undated",
+    "notes": "The Zoo confirms this shared yard. The geladas use a modified baboon model and estimated group size.",
+    "tests": [
+      "zoo-hoof-primates.cjs"
+    ]
+  },
+  {
+    "habitat": "Africa Rocks · Ethiopian Highlands baboon yard",
+    "species": "Gelada",
+    "variants": [
+      "Gelada"
+    ],
+    "status": "unverified",
+    "source": "https://zoo.sandiegozoo.org/cams/baboon-cam",
+    "date": "undated",
+    "notes": "The game also spawns geladas among hamadryas. The Zoo describes a separate gelada and ibex group. Check this duplicate placement.",
+    "tests": [
+      "zoo-hoof-primates.cjs"
+    ]
+  },
+  {
+    "habitat": "Gibbon grove north of the side path near Sun Bear Forest",
+    "species": "Red-cheeked gibbon",
+    "variants": [
+      "Red-cheeked gibbon",
+      "Female gibbon",
+      "Young gibbon"
+    ],
+    "status": "representative",
+    "source": "wild-walk/habitats/red-cheeked-gibbon.md",
+    "date": "undated",
+    "notes": "A mapped point anchors the grove. The six platforms, ropes, adult pair and juvenile are reconstructed. Verify the family and boundaries.",
+    "tests": [
+      "zoo-hoof-primates.cjs"
+    ]
+  }
+]

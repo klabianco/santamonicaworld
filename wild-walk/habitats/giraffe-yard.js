@@ -15,6 +15,8 @@
 const GONE_TREES=[[-19,108],[-13,107],[-4,106],[-13,115],[-7,116],[-3,116],[-16,118],[-5,118]]
 function goneTree([x,z]){return GONE_TREES.some(([a,b])=>a===x&&b===z)}
 function bareYardFloor(x,z){return x>14&&inside(x,z,GIRAFFE_YARD)}
+// Tile builds batch all ordinary parts into one disposable mesh. Only the
+// custom wire, sail and sand surfaces persist across visits.
 function giraffeBackFence(){
  const P=GIRAFFE_YARD,start=P.findIndex(([x,z])=>x===14.8&&z===103.1),end=P.findIndex(([x,z])=>x===80.6&&z===57)
  if(start<0||end<start)return
@@ -37,8 +39,7 @@ function giraffeBackFence(){
    }
  }
  { const [x,z]=P[end];L(scene,pipe,[x,H(x,z),z],[x,H(x,z)+top+.05,z],.04) }
- bake(scene)
- if(cpu)return
+ if(cpu||giraffeBackFence.built)return
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(ps,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx)
  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
@@ -51,6 +52,7 @@ function giraffeBackFence(){
       gl_FragColor=vec4(.62,.64,.62,coverage);
     }`})
  scene.add(new T.Mesh(geo,mat))
+ giraffeBackFence.built=true
 }
 AREA_HOOKS.push([50,85,giraffeBackFence])
 // Positions read off the sharp satellite view (S16) are shifted by (-1.5,+3) m into the world's OSM frame: that offset
@@ -69,7 +71,6 @@ function giraffeWaterBasin(){
  B(scene,'#7d6a52',x,y+.21,z,1.78,.02,1.78,new T.CylinderGeometry(1,1,1,28))
  B(scene,'#b9ae9a',x-.35,y+.3,z+.15,.5,.32,.42,round)
  B(scene,'#cbc6ba',x+.35,y+.35,z-.2,.16,.35,.16,new T.CylinderGeometry(1,1,1,12))
- bake(scene)
  yardObstacle(x,z,2.1)
  if(typeof GIRAFFE_WATER!=='undefined')GIRAFFE_WATER[0]={x,z,y:y+.22,r:1.78}
 }
@@ -78,7 +79,7 @@ AREA_HOOKS.push([47.1,84.3,giraffeWaterBasin])
 // stands left of the basin, beyond it, near the faux-rock structure's west end. Placed on the ~2 m round cap in S16
 // at about (55.2,76.5). Its basket joins GIRAFFE_FEEDERS, so the adults browse at either pole. Estimates: that the
 // disc is this pole's cap (S16 also shows discs at ~(73,67-77), not seen in any photo).
-AREA_HOOKS.push([53.7,79.5,()=>{const x=53.7,z=79.5;if(insideBy(x,z,GIRAFFE_YARD,3)){feederPole(x,z,H(x,z));giraffeFeeder(x,z,H(x,z));bake(scene)}}])
+AREA_HOOKS.push([53.7,79.5,()=>{const x=53.7,z=79.5;if(insideBy(x,z,GIRAFFE_YARD,3)){feederPole(x,z,H(x,z));giraffeFeeder(x,z,H(x,z))}}])
 // The red-brown shade sail over the giraffe barn's yard side (S12, Dec 2024): a fabric sail tensioned from the barn's
 // eave out over the yard, sagging between its corners, its outer edge above an adult giraffe's head. The barn is OSM
 // building block 14 (data.blocks[14], roof at 94.83 m); its yard-facing wall runs (31.18,87.36)-(46.63,96.63).
@@ -87,7 +88,10 @@ AREA_HOOKS.push([53.7,79.5,()=>{const x=53.7,z=79.5;if(insideBy(x,z,GIRAFFE_YARD
 function giraffeShadeSail(){
  const [ax,az]=[31.18,87.36],[bx,bz]=[46.63,96.63],len=Math.hypot(bx-ax,bz-az)
  const dx=(bx-ax)/len,dz=(bz-az)/len,nx=dz,nz=-dx,mx=(ax+bx)/2,mz=(az+bz)/2
- const top=Math.min(94.83,H(mx,mz)+6)-.55,ps=[],idx=[],N=8,M=4
+ const top=Math.min(94.83,H(mx,mz)+6)-.55
+ for(const s of [-6.6,6.6]){const x=mx+dx*s+nx*4.75,z=mz+dz*s+nz*4.75;L(scene,'#3b3e3d',[x,H(x,z)-.2,z],[x,top-.3,z],.07);yardObstacle(x,z,.3)}
+ if(giraffeShadeSail.built)return
+ const ps=[],idx=[],N=8,M=4
  for(let i=0;i<=N;i++)for(let j=0;j<=M;j++){
    const u=i/N,v=j/M,s=-6.6+13.2*u,o=.15+4.6*v
    const sag=.42*Math.sin(Math.PI*u)*(.35+.65*v)+.25*Math.sin(Math.PI*v)
@@ -97,8 +101,7 @@ function giraffeShadeSail(){
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(ps,3));geo.setIndex(idx);geo.computeVertexNormals()
  const sail=new T.Mesh(geo,new T.MeshLambertMaterial({color:'#8d4c3e',side:T.DoubleSide}))
  sail.castShadow=!cpu;scene.add(sail)
- for(const s of [-6.6,6.6]){const x=mx+dx*s+nx*4.75,z=mz+dz*s+nz*4.75;L(scene,'#3b3e3d',[x,H(x,z)-.2,z],[x,top-.3,z],.07);yardObstacle(x,z,.3)}
- bake(scene)
+ giraffeShadeSail.built=true
 }
 AREA_HOOKS.push([39,93,giraffeShadeSail])
 // The barn's yard-facing wall (S12, S13, Dec 2024): pinkish-tan concrete block, faint horizontal coursing, vertical
@@ -120,7 +123,6 @@ function giraffeBarnWall(){
  const band=Q(scene,'#55524d',ex,roof-.62,ez,len,.22,.1);band.rotation.y=Math.atan2(-dz,dx)
  const eave=Q(scene,'#5b4636',ex+nx*.35,roof-.32,ez+nz*.35,len,.12,.75);eave.rotation.y=band.rotation.y
  for(let s=.4;s<len;s+=.9){const [x,,z]=at(s,.55,0);const r=Q(scene,'#4e3b2d',x,roof-.44,z,.09,.14,.8);r.rotation.y=band.rotation.y}
- bake(scene)
 }
 AREA_HOOKS.push([39,92,giraffeBarnWall])
 // The faux-rock tree stump by the raised hay trough (S11, S12, Dec 2024): a broad grey sculpted "stump" about as tall
@@ -141,7 +143,6 @@ function giraffeFauxStump(){
  geo.computeVertexNormals()
  B(scene,'#665e56',x,y+1.02,z,1,1,1,geo).rotation.y=.7
  yardObstacle(x,z,1.25)
- bake(scene)
 }
 AREA_HOOKS.push([50,91,giraffeFauxStump])
 // A sand mound in front of the back fence (S13, Dec 2024; also S6, 2022): a low rounded heap of yard sand, about
@@ -196,7 +197,6 @@ function giraffeBrowse(){
    L(scene,wood,[tx,ty-.1,tz],top,.025)
    for(let j=0;j<3;j++){const f=.45+j*.18,p=[tx+(top[0]-tx)*f,ty+(top[1]-ty)*f,tz+(top[2]-tz)*f],b=a+(j%2?1:-1)*.9;L(scene,twig,p,[p[0]+Math.cos(b)*.35,p[1]+.25,p[2]+Math.sin(b)*.35],.012)}
  }
- bake(scene)
 }
 AREA_HOOKS.push([58,84,giraffeBrowse])
 // The tall trees standing in the yard are eucalyptus: smooth pale grey-pink trunks, bare to a high crown (S13, S11,
@@ -223,7 +223,6 @@ function giraffeEucalyptus(hx,hz){
      add(scene,new T.CylinderGeometry(r,r,b-a,9,1,true),c,x,y+(a+b)/2,z,1,1,1)
    }
  }
- bake(scene)
 }
 function giraffeFenceDist(x,z){
  const P=GIRAFFE_YARD,i0=P.findIndex(([a,b])=>a===14.8&&b===103.1),i1=P.findIndex(([a,b])=>a===80.6&&b===57)
@@ -280,7 +279,6 @@ function giraffeRockWall(){
  }
  for(let s=.5;s<total;s+=1.6){const [x,z]=at(s);yardObstacle(x,z,1.05)}
  yardObstacle(cx,cz,Math.min(rx,rz))
- bake(scene)
 }
 AREA_HOOKS.push([62,81,giraffeRockWall])
 // A Canary Island date palm just behind the back fence (S11, Dec 2024: a stout palm with a big round crown, its
@@ -302,6 +300,5 @@ function giraffePalm(){
    const a=i*2.4+rnd()*.3,up=i<10?.6:i<24?.12:-.42-rnd()*.25,len=4.4+rnd()*1.1
    const r=Math.cos(up)*len/2
    B(scene,i%3?'#4e6a34':'#5c7a3a',x+Math.sin(a)*r,y+top+.4+Math.sin(up)*len/2,z+Math.cos(a)*r,.6,.08,len/2,round).rotation.set(-up,a,0,'YXZ')}
- bake(scene)
 }
 AREA_HOOKS.push([64.2,94.6,giraffePalm])

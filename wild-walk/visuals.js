@@ -530,7 +530,7 @@ function groundShade(){
  if(open)continue
  for(let [x,z] of p)shadow(x,z,2.5,2.5,.17)
  }
- for(let [i,sz] of [[3,1.18],[4,1.66],[5,2.52],[6,1.4],[7,.7]]){
+ for(let [i,sz] of [[3,1.18],[5,2.52],[6,1.4],[7,.7]]){
  let [x,z]=data.stops[i][2];shadow(x,z,sz,sz*.76,.59)}
  for(let [i,p] of data.booths.entries()){
  if(i===2||i===3)continue
@@ -539,8 +539,6 @@ function groundShade(){
  shadow(132.6,-3.48,4.2,3.7,.46)
  shadow(214.7,246.6,5.2,3.3,.53)
  shadow(162,251,12,12,.34)
- shadow(45.6,81.3,2,1.43,.68)
- shadow(49.95,83.64,2,1.3,.58)
  shadow(116,249,5,6,.38)
  for(const s of [-1,1]){
    shadow(166.68-1.5*s,249.9-5.34*s,3.8,3.6,.75)
@@ -662,4 +660,60 @@ function paving(mat){
     `)
  }
  return mat
+}
+
+// The herd moves independently of the static daylight shadow map. Keep one
+// batch of soft contact patches on the sand and fade each as its foot lifts.
+function yardContacts(){
+ const geometry=new T.PlaneGeometry(2,2).rotateX(-pi/2)
+ const mat=new T.ShaderMaterial({
+   transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,
+   vertexShader:`varying vec2 local; varying float weight;
+     void main(){
+       local=uv*2.-1.;
+       weight=instanceColor.r;
+       gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+     }`,
+   fragmentShader:`varying vec2 local; varying float weight;
+     void main(){
+       float f=max(0.,1.-dot(local,local));
+       gl_FragColor=vec4(.095,.058,.03,weight*f*f);
+     }`
+ })
+ const spots=new T.InstancedMesh(geometry,mat,40),pose=new T.Object3D(),pt=new V(),shade=new T.Color()
+ spots.name='Urban Jungle ground contacts'
+ spots.frustumCulled=false;spots.visible=false
+ scene.add(spots)
+ function patch(x,z,w,d,yaw,opacity){
+   if(spots.count>=spots.instanceMatrix.count||opacity<=.001)return
+   const s=S(yaw),c=C(yaw)
+   const slope=(u,v)=>(yardGround(x+.15*u,z+.15*v)-yardGround(x-.15*u,z-.15*v))/.3
+   pose.position.set(x,yardGround(x,z)+.012,z)
+   pose.rotation.set(-Math.atan(slope(s,c)),yaw,Math.atan(slope(c,-s)),'YXZ')
+   pose.scale.set(w,1,d);pose.updateMatrix()
+   spots.setMatrixAt(spots.count,pose.matrix)
+   spots.setColorAt(spots.count++,shade.setRGB(opacity,0,0))
+ }
+ return ()=>{
+   spots.count=0
+   for(const {g} of ACTORS){
+     if(!g.visible)continue
+     const u=g.userData,gazelle=u.kind==='soemmerring'
+     if(!gazelle&&!u.legs?.[0]?.userData.hoof)continue
+     const p=g.position,s=g.scale.x,a=g.rotation.y
+     const fade=Math.min(1,(55-Math.hypot(p.x-cam.position.x,p.z-cam.position.z))/14)
+     if(fade<=0)continue
+     patch(p.x,p.z,(gazelle?.65:1.12)*s,(gazelle?1.2:1.95)*s,a,.24*fade)
+     g.updateWorldMatrix(true,true)
+     for(const leg of u.legs){
+       if(gazelle)pt.set(0,-1,.02).applyMatrix4(leg.matrixWorld)
+       else pt.set(0,-.0725,0).applyMatrix4(leg.userData.hoof.matrixWorld)
+       const lift=Math.max(0,pt.y-yardGround(pt.x,pt.z))/s
+       const w=(gazelle?.205:.32)*s
+       patch(pt.x,pt.z,w,w*1.22,a,.52*fade*Math.max(0,1-6*lift))
+     }
+   }
+   spots.visible=spots.count>0
+   if(spots.visible)spots.instanceMatrix.needsUpdate=spots.instanceColor.needsUpdate=true
+ }
 }

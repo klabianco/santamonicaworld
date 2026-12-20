@@ -579,7 +579,7 @@ for(const [x,z,clearance] of [[tray.x,tray.z,.55],[44,75.54,.36],[52,71.26,.36],
  }
 }
 for(const p of [[37,81],[54.6,72],[70,65.3]])assert.ok(!inside(...p,GIRAFFE_RANGE),'Animal on viewing strip')
-for(const p of [[40,89.5],[51.5,88.5],[58.5,76],[GiraffeView.eastPole.x+2.3,GiraffeView.eastPole.z+1.4],[68,74]])assert.ok(inside(...p,GIRAFFE_RANGE),'Animal starts outside yard')
+for(const p of [[40,89.5],[51.5,88.5],[58.5,76],[GiraffeView.eastPole.x+2.65,GiraffeView.eastPole.z-.48],[68,74]])assert.ok(inside(...p,GIRAFFE_RANGE),'Animal starts outside yard')
 for(const [x,z] of data.blocks[14][0])assert.ok(!inside(x,z,GIRAFFE_RANGE),'Roaming route enters barn')
 for(const [x,z] of GiraffeView.rim)assert.ok(!inside(x,z,GIRAFFE_RANGE),'Roaming route reaches retaining edge')
 assert.ok(GIRAFFE_FEEDERS.length===3&&GIRAFFE_FEEDERS.every(({x,z})=>inside(x,z,GIRAFFE_RANGE)),'Lost a feeder')
@@ -668,6 +668,12 @@ console.log('Patio actions and '+prev.size+' visitors passed, '+distance.toFixed
  const f=GIRAFFE_FEEDERS.find(f=>f.x===GiraffeView.eastPole.x&&f.z===GiraffeView.eastPole.z)
  const a=[...ACTORS].find(a=>a.g===f.busy)
  assert(a,'No animal at the east basket')
+ // In the 42:19 pan the feeder appears beside the adult's torso, not
+ // over its centre. Measure separation across the sight line in metres.
+ const dx=f.x-66.28,dz=f.z-62.73
+ const across=((a.g.position.x-f.x)*dz-(a.g.position.z-f.z)*dx)/Math.hypot(dx,dz)
+ assert(across>1.5,'Giraffe hidden behind feeder pole')
+ assert(insideBy(a.g.position.x,a.g.position.z,GIRAFFE_RANGE,1.5),'Feeding pose outside yard')
  const g=a.g,u=g.userData
  const tongue=u.head.children.find(c=>c.isMesh&&c.geometry.type==='TubeGeometry')
  let contacts=0,prevHead,prevNeck
@@ -769,3 +775,29 @@ for(const b of choices){
    assert.equal(read('docs/zoo/'+element(id).src).readUInt16BE(),0xffd8)
  }
 }
+
+// Exercise just the yard hooks with the WebGL fence enabled. Each batch must
+// unload with its tile, leaving the same three custom surfaces on the scene.
+vm.runInContext(`{
+ const AREA_HOOKS=[],cpu=false
+ ${read('wild-walk/habitats/giraffe-yard.js')}
+ const terrain=()=>{}
+ ${part('function buildTile(','// The trail is surveyed')}
+ bake(scene)
+ const baseline=scene.children.length
+ const yard={x:40,z:60,objects:AREA_HOOKS.map(q=>q[2])}
+ let retained,vertices
+ for(let visit=0;visit<4;visit++){
+   buildTile(yard)
+   assert(yard.mesh&&yard.mesh.material===tileMaterial,'Missing batched giraffe yard')
+   const count=yard.mesh.geometry.attributes.position.count
+   if(!visit)vertices=count
+   assert.equal(count,vertices,'Lost or duplicated static parts on return')
+   scene.remove(yard.mesh);yard.mesh.geometry.dispose();yard.mesh=null
+   const live=scene.children.slice(baseline)
+   assert.equal(live.length,3,'Only the fence mesh, shade sail and mound should persist')
+   if(!visit)retained=live
+   live.forEach((mesh,i)=>assert.equal(mesh,retained[i]))
+ }
+ console.log('Giraffe yard retained only three custom surfaces after four visits')
+}`,context)

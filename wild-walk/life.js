@@ -1443,10 +1443,11 @@ function giraffeActor(x,z,a,s){const g=group(scene,x,H(x,z),z,a);g.scale.setScal
 AREA_HOOKS.push([46,82,()=>{const o={ground:yardGround,speed:1.1,leg:2.2,swing:.3,bob:0,space:4,pause:[4,12],turn:.8,atGoal:(at,g)=>giraffeAtGoal(at,g),spot:()=>giraffeDrinkSpot(.78)||giraffeRoamSpot(),extra:(g,t,dt,mode)=>{giraffeLife(g,lifeClock,dt,mode);giraffeDrink(g,lifeClock,dt);giraffeCud(g,lifeClock,dt,mode)}}
  const feed=browseFeeder()
  // The walkthrough at 42:19 shows an adult already feeding at the east pole.
- // Place one there for the first bout, then let it join the normal rotation.
+ // The adult stands broadside to visitors, left of the pole in the pan.
+ // Estimate the starting bearing only. The animal leaves after its first bout.
  const east=GiraffeView.eastPole
  for(const [x,z,a,s,feeding] of [[40,89.5,2.4,1],[51.5,88.5,1.5,.86],[58.5,76,-1,.94],
-     [east.x+2.3,east.z+1.4,-2.12,.87,true],[68,74,2,.78]]){
+     [east.x+2.65,east.z-.48,-1.39,.87,true],[68,74,2,.78]]){
    if(!inside(x,z,GIRAFFE_RANGE))continue
    const build=()=>giraffeActor(x,z,a,s)
    if(feed&&s>.8)actor(build,g=>browser(g,o,feeding?giraffeFeeder(east.x,east.z,H(east.x,east.z)):feed,s,feeding))
@@ -1459,9 +1460,21 @@ AREA_HOOKS.push([46,82,()=>{const o={ground:yardGround,speed:1.1,leg:2.2,swing:.
 // shoulder): pale fawn with a white belly and white rump, no dark flank band, a dark stripe down each side of the face, and lyre-
 // shaped horns that sweep back and then curve up and in. They graze head-down, walk on and swish their tails. Estimates:
 // how many, their coat details (from general descriptions of the species, not zoo photos), speeds, where they go.
+function gazelleGround(g){
+ // Match the shoulder and hip line to the sand under the hooves. On
+ // level legs a grazing muzzle otherwise cuts into the uphill face of
+ // the mound. Keep the stride lift already applied by plantStockFeet.
+ const p=g.position,s=S(g.rotation.y),c=C(g.rotation.y)
+ const f=.48*g.scale.z,w=.137*g.scale.x
+ const front=yardGround(p.x+s*f,p.z+c*f),rear=yardGround(p.x-s*f,p.z-c*f)
+ const right=yardGround(p.x+c*w,p.z-s*w),left=yardGround(p.x-c*w,p.z+s*w)
+ g.rotation.x=Math.atan((rear-front)/(2*f))
+ g.rotation.z=Math.atan((right-left)*C(g.rotation.x)/(2*w))
+ p.y+=(front+rear)*.5-yardGround(p.x,p.z)
+}
 AREA_HOOKS.push([46,82,()=>{for(const [x0,z0,a] of [[45,88,1],[60,79,-2],[52,84,2.6]]){const st=inside(x0,z0,GIRAFFE_RANGE)?[x0,z0]:giraffeRoamSpot();if(!st)continue
    roam(()=>{const g=hoofedActor(st[0],st[1],'soemmerring',a);g.position.y=yardGround(st[0],st[1]);return g},GIRAFFE_RANGE,{ground:yardGround,speed:.9,pause:[4,12],leg:1,swing:.32,bob:.03,graze:1.9,turn:1,space:2.2,spot:giraffeRoamSpot,
-     extra:(g,t,dt)=>{const u=g.userData;u.sw=(u.sw||0)-dt;if(u.sw<=0)u.sw=2+Math.random()*5;u.tail.rotation.z=u.sw<.8?.5*Math.sin(t*9):0}})}}])
+     extra:(g,t,dt)=>{gazelleGround(g);const u=g.userData;u.sw=(u.sw||0)-dt;if(u.sw<=0)u.sw=2+Math.random()*5;u.tail.rotation.z=u.sw<.8?.5*Math.sin(t*9):0}})}}])
 // The yard's feeder, as photographed in Feb 2014 and Dec 2024 (wild-walk/habitats/giraffe.md, S1, S11, S12): a dark steel
 // pole under a round thatched cap, with a conical wire hay basket at an adult's head height, and a grey hay trough
 // raised on a post a few metres away (top ~1.45 m, estimated against the giraffes in S12). Now and then

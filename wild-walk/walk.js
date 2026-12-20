@@ -435,11 +435,18 @@ const pendingTiles = new Set()
 function buildTile(t){
  seed=17001+(t.x+480)*1000+t.z
  terrain(t)
+ const first=scene.children.length
  tileActors=t.actors=[];for(let obj of t.objects)obj();tileActors=null
  if(parts.length){
    // Only static tiles share this material. Actors can customize and dispose theirs.
    tileMaterial??=detail(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
    bake(scene,tileMaterial);t.mesh=scene.children.at(-1)
+   // Static build helpers are empty after their geometry joins the tile.
+   // Remove only the new empty roots. Keep actors and custom scene meshes.
+   for(let i=scene.children.length-1;i>=first;i--){
+     const root=scene.children[i]
+     if(root.isGroup&&!root.children.length)root.removeFromParent()
+   }
  }
  r.shadowMap.needsUpdate=true
 }
@@ -1243,6 +1250,7 @@ async function init(){
  for(let [i,a] of data.blocks.entries())if(!data.booths.some(p=>p[0][0]===a[0][0][0]&&p[0][1]===a[0][0][1]))tile(...a[0][0]).objects.push(()=>structure(i,a))
  for(const [x,z,f] of AREA_HOOKS)tile(x,z).objects.push(f)
  moving.push(t=>lifeTick(t,cam))
+ if(!cpu)moving.push(yardContacts())
  waterAndFences()
  skyfari()
  habitatArrivals(data.stops)

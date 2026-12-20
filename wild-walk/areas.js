@@ -1585,16 +1585,18 @@ AREA_HOOKS.push([90,-187,africaKopje])
 // mesh sides and roof, climbing logs and high shelves, rock ledges, plants (grass and shrubs for the Amur, rocks and conifers
 // for the snow leopard), and one leopard each. Guesses: the 7 m height, everything inside, and the leopard spots.
 function leopardCage([p],snow,who){
+ const first=!northDetails.has(p)
  const post='#2b302c',base=Math.min(...p.map(([x,z])=>H(x,z))),top=Math.max(...p.map(([x,z])=>H(x,z)))+7,net=[]
  for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],n=Math.max(1,Math.ceil(Math.hypot(u-x,v-z)/4))
    for(let k=0;k<n;k++){const X=x+(u-x)*k/n,Z=z+(v-z)*k/n;L(scene,post,[X,H(X,Z)-.3,Z],[X,top,Z],.12)}
    L(scene,post,[x,top,z],[u,top,v],.1);const a=H(x,z)-.3,b=H(u,v)-.3;net.push(x,a,z,u,b,v,u,top,v,x,a,z,u,top,v,x,top,z)
-   EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),top)}
+   if(first)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),top)}
  const sh=new T.Shape();sh.moveTo(p[0][0],-p[0][1]);for(const [x,z] of p.slice(1))sh.lineTo(x,-z)
  const rg=new T.ShapeGeometry(sh);rg.rotateX(-Math.PI/2);const rp=rg.attributes.position,idx=rg.index.array
  for(const i of idx)net.push(rp.getX(i),top,rp.getZ(i))
  if(!who&&!cpu)northNet(p,net,true)
- else{
+ else if(first){
+   northDetails.add(p)
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(net,3))
    scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#1e2620',transparent:true,opacity:.2,depthWrite:false,side:T.DoubleSide})))
  }
@@ -2443,6 +2445,9 @@ function zooBench(x,z,a){
  for(let i=0;i<5;i++)Q(g,slat,0,.47,.11*i-.22,1.96,.061,.094)
  for(let i=0;i<4;i++)Q(g,slat,0,.61+.107*i,-.24-.017*i,1.96,.092,.059)
  for(const s of [-.76,.76]){L(g,steel,[s,-.12,.19],[s,.46,.19],.038);L(g,steel,[s,-.13,-.18],[s,.96,-.31],.04);Q(g,steel,s,.409,0,.092,.073,.57)}
+ const key='bench/'+x+'/'+z
+ if(northDetails.has(key))return
+ northDetails.add(key)
  EarthMotion.addPackOBB(trailSolids,x,z,-a,-1,1,-.29,.34,g.position.y-.18,g.position.y+1.04)
  globalThis.ZooHands?.bench?.(x,z,a)
 }
@@ -2464,6 +2469,9 @@ function restroomSign(x,z){
  const p=besidePath(x,z,.45);if(!p)return
  const [sx,sz,a]=p,y=H(sx,sz)
  L(scene,'#2f3a33',[sx,y,sz],[sx,y+2.3,sz],.05)
+ const key='restroom/'+x+'/'+z
+ if(northDetails.has(key))return
+ northDetails.add(key)
  for(const f of [0,Math.PI])placard(scene,sx+Math.sin(a+f)*.06,y+2,sz+Math.cos(a+f)*.06,1.15,.42,'#1f5a3c',[['Restrooms',.54,.5,'#fff']],a+f)
 }
 function drinkingFountain(x,z){

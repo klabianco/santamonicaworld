@@ -1,0 +1,441 @@
+[
+  {
+    "habitat": "Elephant Odyssey · Main yard and pool",
+    "species": "Elephant",
+    "variants": [
+      "Elephant"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/elephant",
+    "date": "undated",
+    "notes": "Adults browse on land and one rests in the pool. Species mix, individual sizes and feeding spots are estimates.",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
+  },
+  {
+    "habitat": "Elephant Odyssey · Main yard",
+    "species": "Elephant calf",
+    "variants": [
+      "Elephant calf"
+    ],
+    "status": "representative",
+    "source": "https://zoo.sandiegozoo.org/animals/elephant",
+    "date": "undated",
+    "notes": "The half-scale follower is an illustrative calf. The Zoo guide confirms elephants here but does not establish a current calf.",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
+  },
+  {
+    "habitat": "Lost Forest · Tiger Trail · Hillside",
+    "species": "Tiger",
+    "variants": [
+      "Tiger"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/tiger-trail",
+    "date": "undated",
+    "notes": "The Zoo confirms tigers on this trail. The Sumatran profile, markings and position of the single roaming cat need individual comparison.",
+    "tests": [
+      "zoo-mammals.cjs",
+      "zoo-route.cjs"
+    ]
+  },
+  {
+    "habitat": "Elephant Odyssey · Lion yard",
+    "species": "Lion",
+    "variants": [
+      "Lion",
+      "Lioness"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/lion",
+    "date": "undated",
+    "notes": "The Zoo identifies the lion habitat. One male and two females are the simulated adult group, with estimated sizes and mane.",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
+  },
+  {
+    "habitat": "Elephant Odyssey · Lion yard",
+    "species": "Lion cub",
+    "variants": [
+      "Lion cub"
+    ],
+    "status": "representative",
+    "source": "https://zoo.sandiegozoo.org/animals/lion",
+    "date": "undated",
+    "notes": "Two spotted cubs follow a lioness in the game. No current litter verified. The cub uses a scaled female rig.",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
+  },
+  {
+    "habitat": "Elephant Odyssey · Jaguar yard",
+    "species": "Jaguar",
+    "variants": [
+      "Jaguar"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/jaguar",
+    "date": "undated",
+    "notes": "The habitat is documented. One animal, its rosettes and the tree marking routine are representative.",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
+  },
+  {
+    "habitat": "Africa Rocks · Leopard kopje",
+    "species": "Amur leopard",
+    "variants": [
+      "Leopard"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/amur-leopard",
+    "date": "undated",
+    "notes": "The Zoo lists both leopard areas. A shared leopard model climbs a reconstructed kopje with estimated edges and rock heights.",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
+  },
+  {
+    "habitat": "Asian Passage · Leopard enclosure",
+    "species": "Amur leopard",
+    "variants": [
+      "Leopard"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/amur-leopard",
+    "date": "undated",
+    "notes": "Block 54 uses the same leopard model as the kopje. Climbing depends on a shelf fitting the enclosure.",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
+  },
+  {
+    "habitat": "Center Street · Snow leopard enclosure",
+    "species": "Snow leopard",
+    "variants": [
+      "Snow leopard"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/snow-leopard",
+    "date": "undated",
+    "notes": "Block 55 beside the Amur leopards. The mesh, ledges and tail-wrapping timing are estimates.",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
+  },
+  {
+    "habitat": "Northern Frontier · Eastern mountain lion yard",
+    "species": "Mountain lion",
+    "variants": [
+      "Cougar"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/mountain-lion",
+    "date": "undated",
+    "notes": "The Zoo names Northern Frontier. The smaller eastern outline near (−254, 240) and single resident come from the game layout.",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
+  },
+  {
+    "habitat": "Northern Frontier · Western mountain lion yard",
+    "species": "Mountain lion",
+    "variants": [
+      "Cougar"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/mountain-lion",
+    "date": "undated",
+    "notes": "The second mapped yard near (−272, 241) reuses the cougar rig. Separate occupancy of the two yards is unconfirmed.",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
+  },
+  {
+    "habitat": "Lost Forest · Tiger Trail · Fishing cat pond",
+    "species": "Fishing cat",
+    "variants": [
+      "Fishing cat"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/tiger-trail",
+    "date": "undated",
+    "notes": "The Zoo lists fishing cats on this trail. Pond boundaries, log placement and catch frequency are estimates.",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
+  },
+  {
+    "habitat": "Cheetah run beside the Africa Rocks path",
+    "species": "Cheetah",
+    "variants": [
+      "Cheetah"
+    ],
+    "status": "unverified",
+    "source": "https://zoo.sandiegozoo.org/animals/cheetah",
+    "date": "undated",
+    "notes": "The game constructs a strip along fence 19 near (25, 20). The Zoo lists Urban Jungle and describes ambassador appearances. Verify this run and the pair before treating it as a permanent display.",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
+  },
+  {
+    "habitat": "Northern Frontier · Polar Bear Plunge",
+    "species": "Polar bear",
+    "variants": [
+      "Polar bear",
+      "Polar bear swimming"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/polar-bear",
+    "date": "undated",
+    "notes": "Land and water actors share a rig. They remain separate throughout play. The poses do not establish the number of bears on view.",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
+  },
+  {
+    "habitat": "Asian Passage · Grizzly pool",
+    "species": "Grizzly bear",
+    "variants": [
+      "Grizzly bear"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/grizzly-bear",
+    "date": "undated",
+    "notes": "The Zoo identifies brothers Scout and Montana. Relative size, wrestling, sleeping and soaking are approximations.",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
+  },
+  {
+    "habitat": "Asian Passage · Sun Bear Forest",
+    "species": "Sun bear",
+    "variants": [
+      "Sun bear"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/sun-bear",
+    "date": "undated",
+    "notes": "The Zoo describes climbing structures. The game needs a fitted platform to spawn the bears. Heights and activity timing are estimates.",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
+  },
+  {
+    "habitat": "Bear habitats · Slope beside grizzly yard",
+    "species": "Andean bear",
+    "variants": [
+      "Andean bear"
+    ],
+    "status": "representative",
+    "source": "https://animals.sandiegozoo.org/animals/andean-spectacled-bear",
+    "date": "undated",
+    "notes": "The Zoo describes feeding Andean bears. Verify this specific mapped hillside, the count and face markings against recent footage.",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
+  },
+  {
+    "habitat": "Panda Ridge",
+    "species": "Giant panda",
+    "variants": [
+      "Giant panda"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/giant-pandas",
+    "date": "undated",
+    "notes": "Two actors roam a shared polygon and use a common face. Compare individual markings and separate habitat boundaries before attributing either model to a named panda.",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
+  },
+  {
+    "habitat": "Australian Outback · Koala Center",
+    "species": "Koala",
+    "variants": [
+      "Koala",
+      "Male koala"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/koala",
+    "date": "undated",
+    "notes": "The Zoo confirms Outback. Perch choices, counts and the sex assigned to the second tree are estimated.",
+    "tests": [
+      "zoo-hoof-primates.cjs"
+    ]
+  },
+  {
+    "habitat": "Australian Outback · Koala Center",
+    "species": "Koala carrying a joey",
+    "variants": [
+      "Koala and joey"
+    ],
+    "status": "representative",
+    "source": "https://zoo.sandiegozoo.org/animals/koala",
+    "date": "undated",
+    "notes": "The first perch always receives a mother with a joey. Age, exact tree and presence of a dependent young animal remain unverified.",
+    "tests": [
+      "zoo-hoof-primates.cjs"
+    ]
+  },
+  {
+    "habitat": "Australian Outback · Wombat yard",
+    "species": "Wombat",
+    "variants": [
+      "Wombat"
+    ],
+    "status": "representative",
+    "source": "https://animals.sandiegozoo.org/animals/wombat",
+    "date": "undated",
+    "notes": "Two moving animals use mapped way 1481448803. Species proportions are approximate and the current pair needs confirmation.",
+    "tests": [
+      "zoo-hoof-primates.cjs"
+    ]
+  },
+  {
+    "habitat": "Australian Outback · Tasmanian devil yard",
+    "species": "Tasmanian devil",
+    "variants": [
+      "Tasmanian devil"
+    ],
+    "status": "representative",
+    "source": "https://animals.sandiegozoo.org/animals/tasmanian-devil",
+    "date": "undated",
+    "notes": "Two actors use mapped way 1481448802. Verify occupancy and individual chest markings. The older static helper has no active caller.",
+    "tests": [
+      "zoo-hoof-primates.cjs"
+    ]
+  },
+  {
+    "habitat": "Australian Outback · Fenced grass yard",
+    "species": "Kangaroo",
+    "variants": [
+      "Kangaroo"
+    ],
+    "status": "unverified",
+    "source": "https://www.openstreetmap.org/way/1127416757",
+    "date": "undated",
+    "notes": "A mapped fence anchors the simulated grey kangaroo group. Current occupancy, species and mob size at this Zoo yard are unconfirmed.",
+    "tests": [
+      "zoo-hoof-primates.cjs"
+    ]
+  },
+  {
+    "habitat": "Elephant Odyssey · Pathside branch frame",
+    "species": "Two-toed sloth",
+    "variants": [
+      "Two-toed sloth"
+    ],
+    "status": "unverified",
+    "source": "https://zoo.sandiegozoo.org/animals/two-toed-sloth",
+    "date": "undated",
+    "notes": "The game has a fixed branch near (−180, 162). The Zoo lists selected Wegeforth Bowl presentations. Verify whether this separate permanent display exists.",
+    "tests": [
+      "zoo-hoof-primates.cjs"
+    ]
+  },
+  {
+    "habitat": "Africa Rocks · Madagascar forest",
+    "species": "Fossa",
+    "variants": [
+      "Fossa"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/fossa",
+    "date": "undated",
+    "notes": "The Zoo lists Africa Rocks. One actor uses a generated log beneath the walkways. The mapped point does not establish the yard perimeter.",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
+  },
+  {
+    "habitat": "Climbing enclosure west of the cheetah run",
+    "species": "Binturong",
+    "variants": [
+      "Binturong"
+    ],
+    "status": "representative",
+    "source": "https://animals.sandiegozoo.org/animals/binturong",
+    "date": "undated",
+    "notes": "The Zoo describes its animals’ diet. Verify the Bornean identification, pair and reconstructed mesh enclosure near (−34, 49).",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
+  },
+  {
+    "habitat": "Wildlife Explorers Basecamp · Wild Woods",
+    "species": "Meerkat",
+    "variants": [
+      "Meerkat"
+    ],
+    "status": "unverified",
+    "source": "https://zoo.sandiegozoo.org/animals/meerkat",
+    "date": "undated",
+    "notes": "The game puts a mob on mapped way 1268823845. The Zoo guide lists Africa Rocks. Check whether there is also a Basecamp exhibit or whether the roster changed.",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
+  },
+  {
+    "habitat": "Wildlife Explorers Basecamp · Desert Dunes",
+    "species": "Black-tailed prairie dog",
+    "variants": [
+      "Black-tailed prairie dog"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/wildlife-explorers-basecamp",
+    "date": "undated",
+    "notes": "The Zoo confirms prairie dogs in Desert Dunes. The species choice, burrow spacing and apparent shared yard with the fox are unconfirmed.",
+    "tests": [
+      "zoo-rodents.cjs"
+    ]
+  },
+  {
+    "habitat": "Free-ranging wildlife · Path edges",
+    "species": "California ground squirrel",
+    "variants": [
+      "California ground squirrel"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-scale.md",
+    "date": "undated",
+    "notes": "Six possible groups near (0, 40), (−36, 58), (86, 334), (16, 456), (92, −170) and (−180, 385). Spawn depends on path clearance. These are illustrative sightings.",
+    "tests": [
+      "zoo-rodents.cjs"
+    ]
+  },
+  {
+    "habitat": "Africa Rocks · Kopje",
+    "species": "Rock hyrax",
+    "variants": [
+      "Rock hyrax"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/africa-rocks",
+    "date": "undated",
+    "notes": "The Zoo describes rock hyraxes with klipspringers. Ledge positions and basking groups are estimated.",
+    "tests": [
+      "zoo-hoof-primates.cjs",
+      "zoo-stock.cjs"
+    ]
+  },
+  {
+    "habitat": "Wildlife Explorers Basecamp · Desert Dunes",
+    "species": "Fennec fox",
+    "variants": [
+      "Fennec fox"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/wildlife-explorers-basecamp",
+    "date": "undated",
+    "notes": "The Zoo identifies the species in Desert Dunes. The game shares a sandy outline with prairie dogs. Verify the real partitions and daytime resting spot.",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
+  }
+]

@@ -1,0 +1,729 @@
+[
+  {
+    "habitat": "Africa Rocks · Cape Fynbos",
+    "species": "African penguin",
+    "variants": [
+      "African penguin",
+      "Penguin swimming"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/africa-rocks",
+    "date": "undated",
+    "notes": "Six walkers and four swimmers are separate groups. Beach contours, dive depths and colony size are estimates.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Front Street · Flamingo Lagoon",
+    "species": "American flamingo",
+    "variants": [
+      "Flamingo"
+    ],
+    "status": "documented",
+    "source": "https://adminzoonooz.sandiegozoo.org/story-hub/zoonooz/growing-up-flamingo",
+    "date": "2018-10-15",
+    "notes": "The Zoo describes the Front Street flock. The game uses 22 birds and estimates feeding depth and display timing.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Urban Jungle · Flamingo yard",
+    "species": "American flamingo",
+    "variants": [
+      "Flamingo"
+    ],
+    "status": "documented",
+    "source": "https://adminzoonooz.sandiegozoo.org/story-hub/zoonooz/growing-up-flamingo",
+    "date": "2018-10-15",
+    "notes": "The smaller ambassador flock is documented historically. The game uses a dry yard and omits cup feeding.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Africa Rocks · Kopje",
+    "species": "Southern ground hornbill",
+    "variants": [
+      "Southern ground hornbill"
+    ],
+    "status": "unverified",
+    "source": "https://zoo.sandiegozoo.org/africa-rocks",
+    "date": "undated",
+    "notes": "Three birds can spawn south of the rock outcrops. Confirm the species and enclosure before relying on this placement.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Elephant Odyssey · Secretary bird yard",
+    "species": "Secretary bird",
+    "variants": [
+      "Secretary bird"
+    ],
+    "status": "documented",
+    "source": "https://science.sandiegozoo.org/science-blog/providing-optimal-health%E2%80%A6all-time-monty%E2%80%99s-story",
+    "date": "2020-06-23",
+    "notes": "The Zoo describes a mixed habitat in 2020. Current companions and the two game positions need checking.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Urban Jungle paths",
+    "species": "Free-roaming peafowl",
+    "variants": [
+      "Peacock",
+      "Peahen"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "Game paths near (-36, 58) can host one male and two females. The group size and roaming area are estimates.",
+    "tests": [
+      "zoo-display.cjs"
+    ]
+  },
+  {
+    "habitat": "Front Street to Reptile House paths",
+    "species": "Free-roaming peafowl",
+    "variants": [
+      "Peacock",
+      "Peahen"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "Game paths near (86, 334) can host one male and two females. The group size and roaming area are estimates.",
+    "tests": [
+      "zoo-display.cjs"
+    ]
+  },
+  {
+    "habitat": "Lost Forest paths near the Asian leopard",
+    "species": "Free-roaming peafowl",
+    "variants": [
+      "Peacock",
+      "Peahen"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "Game paths near (-180, 385) can host one male and two females. The group size and roaming area are estimates.",
+    "tests": [
+      "zoo-display.cjs"
+    ]
+  },
+  {
+    "habitat": "Reptile Walk paths",
+    "species": "Free-roaming peafowl",
+    "variants": [
+      "Peacock",
+      "Peahen"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "Game paths near (16, 456) can host one male and two females. The group size and roaming area are estimates.",
+    "tests": [
+      "zoo-display.cjs"
+    ]
+  },
+  {
+    "habitat": "Africa Rocks · Kopje paths",
+    "species": "Free-roaming peafowl",
+    "variants": [
+      "Peacock",
+      "Peahen"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "Game paths near (92, -170) can host one male and two females. The group size and roaming area are estimates.",
+    "tests": [
+      "zoo-display.cjs"
+    ]
+  },
+  {
+    "habitat": "Wildlife Explorers Basecamp · Desert Dunes",
+    "species": "Burrowing owl",
+    "variants": [
+      "Burrowing owl"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/wildlife-explorers-basecamp",
+    "date": "undated",
+    "notes": "The Zoo identifies the species in Desert Dunes. The single post beside the prairie dogs is an estimate.",
+    "tests": [
+      "zoo-display.cjs"
+    ]
+  },
+  {
+    "habitat": "Eagle Trail",
+    "species": "Andean condor",
+    "variants": [
+      "Andean condor"
+    ],
+    "status": "documented",
+    "source": "https://science.sandiegozoo.org/science-blog/providing-optimal-health-all-time-giant-experience",
+    "date": "2020-07-09",
+    "notes": "Recorded below Polar Bear Plunge in 2020. Recheck the current enclosure and perch layout.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Elephant Odyssey · Condor aviary",
+    "species": "California condor",
+    "variants": [
+      "California condor"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/california-condor",
+    "date": "undated",
+    "notes": "The Zoo lists Elephant Odyssey. Two spawn positions, perches and net height are estimates.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Eagle Trail",
+    "species": "Steller’s sea eagle",
+    "variants": [
+      "Sea eagle"
+    ],
+    "status": "documented",
+    "source": "https://science.sandiegozoo.org/science-blog/providing-optimal-health-all-time-giant-experience",
+    "date": "2020-07-09",
+    "notes": "Zoo staff recorded this species on Eagle Trail in 2020. Current numbers and perch positions need checking.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Eagle Trail",
+    "species": "African crowned eagle",
+    "variants": [
+      "Crowned eagle"
+    ],
+    "status": "unverified",
+    "source": "https://animals.sandiegozoo.org/animals/crowned-eagle",
+    "date": "undated",
+    "notes": "The Zoo has described a crowned eagle in its care. Eagle Trail placement comes from a map label and needs current confirmation.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Outback · Bird enclosure",
+    "species": "Small aviary birds",
+    "variants": [
+      "Aviary bird flying"
+    ],
+    "status": "unverified",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "Three generic flying birds use half scale, including on landing. The sign names Gouldian finch, Wompoo fruit-dove and crested pigeon. Individual models are missing.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Owens Aviary · Disabled in game",
+    "species": "Small aviary birds",
+    "variants": [
+      "Aviary bird perched",
+      "Aviary bird flying"
+    ],
+    "status": "unverified",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "The OWENS_CLOSED flag skips both bird builders. The generic models do not establish live residents or current public access.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Aviary model library · No live placement",
+    "species": "Medium bird fallback",
+    "variants": [
+      "Medium aviary bird perched",
+      "Medium aviary bird flying"
+    ],
+    "status": "unverified",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "The medium bill-length fallback is exercised by the roster only. Active aviaries use named profiles or the small default.",
+    "tests": [
+      "zoo-roster.cjs"
+    ]
+  },
+  {
+    "habitat": "Aviary model library · No live placement",
+    "species": "Large-billed bird fallback",
+    "variants": [
+      "Large-billed aviary bird perched",
+      "Large-billed aviary bird flying"
+    ],
+    "status": "unverified",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "These unnamed test poses select the toucan shape by bill length. Parker uses the named toucan profile directly.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Lost Forest · Scripps Aviary",
+    "species": "Turaco",
+    "variants": [
+      "Aviary turaco perched",
+      "Aviary turaco flying"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "The game assigns a low branch and canopy flights. The exact species and perch are estimates.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Lost Forest · Scripps Aviary",
+    "species": "Weaver",
+    "variants": [
+      "Aviary weaver perched",
+      "Aviary weaver flying"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "Yellow and black plumage is a visual approximation. Verify the species and sex against the current aviary.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Lost Forest · Scripps Aviary",
+    "species": "Starling",
+    "variants": [
+      "Aviary starling perched",
+      "Aviary starling flying"
+    ],
+    "status": "representative",
+    "source": "https://adminzoonooz.sandiegozoo.org/story-hub/2026/11/17/flying-colors",
+    "date": "2026-11-17",
+    "notes": "The Zoo identifies emerald starlings here. The shared starling profile and palette need comparison with that species.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Lost Forest · Scripps Aviary",
+    "species": "Aviary hornbill",
+    "variants": [
+      "Aviary hornbill perched",
+      "Aviary hornbill flying"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "The casque and bill are generic. Confirm species and size independently from the ground hornbill in Africa Rocks.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Africa Rocks · West Africa aviary",
+    "species": "Golden-breasted starling",
+    "variants": [
+      "Aviary golden perched",
+      "Aviary golden flying"
+    ],
+    "status": "representative",
+    "source": "https://zoo.sandiegozoo.org/africa-rocks",
+    "date": "undated",
+    "notes": "The game assigns a golden-breasted profile. The Zoo places the African Aviary in Acacia Woodland. Check the enclosure and inventory.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Africa Rocks · West Africa aviary",
+    "species": "White-bellied go-away-bird",
+    "variants": [
+      "Aviary goaway perched",
+      "Aviary goaway flying"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "The crest and body size use a species proxy. Confirm the aviary and actual residents.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Africa Rocks · West Africa aviary",
+    "species": "Yellow-crowned bishop",
+    "variants": [
+      "Aviary bishop perched",
+      "Aviary bishop flying"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "The plumage represents a single profile. Verify the resident species and seasonal plumage.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Africa Rocks · West Africa aviary",
+    "species": "Starling",
+    "variants": [
+      "Aviary starling perched",
+      "Aviary starling flying"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "Shared with Scripps. This generic profile needs a separate West Africa identification.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Lost Forest · Parker Aviary",
+    "species": "Toco toucan",
+    "variants": [
+      "Aviary toucan perched",
+      "Aviary toucan flying"
+    ],
+    "status": "representative",
+    "source": "https://adminzoonooz.sandiegozoo.org/story-hub/2026/11/17/flying-colors",
+    "date": "2026-11-17",
+    "notes": "Tocos were reported in Parker in 2017. The Zoo’s 2026 guide highlights the keel-billed toucan here. Verify current species and bill colors.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Lost Forest · Parker Aviary",
+    "species": "Blue-and-yellow macaw",
+    "variants": [
+      "Aviary macaw perched",
+      "Aviary macaw flying"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "Species and placement are inferred from the game palette. Verify with current Parker signage.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Lost Forest · Parker Aviary",
+    "species": "Cock-of-the-rock",
+    "variants": [
+      "Aviary rock perched",
+      "Aviary rock flying"
+    ],
+    "status": "representative",
+    "source": "https://adminzoonooz.sandiegozoo.org/story-hub/2026/11/17/flying-colors",
+    "date": "2026-11-17",
+    "notes": "The orange crest represents a male profile. The Zoo’s 2026 guide describes this bird at the Safari Park. Parker placement remains unconfirmed.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Lost Forest · Parker Aviary",
+    "species": "Motmot",
+    "variants": [
+      "Aviary motmot perched",
+      "Aviary motmot flying"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "The racquet tail and dimensions are illustrative. Confirm species and location.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Lost Forest · Parker Aviary",
+    "species": "Oropendola",
+    "variants": [
+      "Aviary oropendola perched",
+      "Aviary oropendola flying"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "The yellow tail and bill are illustrative. Confirm species and location.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Pond between Upper Center and Front Street",
+    "species": "Wild mallard",
+    "variants": [
+      "Mallard drake",
+      "Mallard hen"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "The game attempts to place 3 ducks here. These represent visiting wildlife and carry no resident count.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Wildlife Explorers Basecamp · Marsh Meadows",
+    "species": "Wild mallard",
+    "variants": [
+      "Mallard drake",
+      "Mallard hen"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "The game attempts to place 3 ducks here. These represent visiting wildlife and carry no resident count.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Front Street · Flamingo Lagoon",
+    "species": "Wild mallard",
+    "variants": [
+      "Mallard drake",
+      "Mallard hen"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "The game attempts to place 2 ducks here. These represent visiting wildlife and carry no resident count.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Zoo gardens and paths",
+    "species": "Anna’s hummingbird",
+    "variants": [
+      "Anna’s hummingbird",
+      "Female hummingbird"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "Birds follow nearby flowers, including winter aloes at Africa Rocks. Their paths and frequency are estimated.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Front Street · Flamingo Lagoon",
+    "species": "Black phoebe",
+    "variants": [
+      "Black phoebe"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "A single wild visitor makes short feeding flights over the lagoon. No site-specific sighting is confirmed.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Zoo airspace",
+    "species": "Western gull",
+    "variants": [
+      "Western gull"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "Two passing gulls are simulated near the player. Flight paths and frequency are estimates.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Zoo airspace",
+    "species": "American crow",
+    "variants": [
+      "American crow"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "Five overhead crows are simulated near the player. This is an ambient wildlife profile.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Reptile Walk · Tortoise garden",
+    "species": "Galápagos giant tortoise",
+    "variants": [
+      "Galápagos tortoise"
+    ],
+    "status": "documented",
+    "source": "https://blogs.sandiegozoo.org/story-hub/2018/06/26/a-jewel-of-a-pool",
+    "date": "2018-06-26",
+    "notes": "The Zoo describes this yard near the mixed-species pool. The herd size and resting locations are estimates.",
+    "tests": [
+      "zoo-birds.cjs",
+      "zoo-habitats.cjs"
+    ]
+  },
+  {
+    "habitat": "Reptile Walk · Mixed-species pool",
+    "species": "Gharial",
+    "variants": [
+      "Gharial"
+    ],
+    "status": "documented",
+    "source": "https://blogs.sandiegozoo.org/story-hub/2018/06/26/a-jewel-of-a-pool",
+    "date": "2018-06-26",
+    "notes": "The Zoo documents gharials here. Two game animals alternate basking and swimming. Other pool residents need a separate inventory.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Zoo gardens and paths",
+    "species": "Western fence lizard",
+    "variants": [
+      "Western fence lizard"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "Small lizards appear around the player. The species, sightings and activity schedule are estimates.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Zoo gardens and paths",
+    "species": "Monarch butterfly",
+    "variants": [
+      "Monarch"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "The game simulates outdoor visitors near plantings. Location, season and abundance are estimates.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Zoo gardens and paths",
+    "species": "Painted lady butterfly",
+    "variants": [
+      "Painted lady"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "The game simulates outdoor visitors near plantings. Location, season and abundance are estimates.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Zoo gardens and paths",
+    "species": "Cabbage white butterfly",
+    "variants": [
+      "Cabbage white"
+    ],
+    "status": "representative",
+    "source": "docs/zoo/animal-birds.md",
+    "date": "undated",
+    "notes": "The game simulates outdoor visitors near plantings. Location, season and abundance are estimates.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Basecamp · Spineless Marvels gallery",
+    "species": "Monarch projection",
+    "variants": [
+      "Monarch"
+    ],
+    "status": "unverified",
+    "source": "docs/zoo/walkthrough-views.md",
+    "date": "undated",
+    "notes": "Migration Flyover reuses the monarch at 15 times outdoor scale as projected exhibit art. The referenced walkthrough stops outside the gallery.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Wildlife Explorers Basecamp · Marsh Meadows",
+    "species": "Wood turtle",
+    "variants": [
+      "Wood turtle"
+    ],
+    "status": "documented",
+    "source": "https://adminzoonooz.sandiegozoo.org/story-hub/2024/09/02/shell-game",
+    "date": "2024-09-02",
+    "notes": "The Zoo reports swimming and basking on logs. Two model individuals and log positions are estimates.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Wildlife Explorers Basecamp · Marsh Meadows",
+    "species": "Spotted turtle",
+    "variants": [
+      "Spotted turtle"
+    ],
+    "status": "documented",
+    "source": "https://adminzoonooz.sandiegozoo.org/story-hub/2024/09/02/shell-game",
+    "date": "2024-09-02",
+    "notes": "The Zoo describes a group. One spotted turtle appears in the game and its size and age are estimates.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Wildlife Explorers Basecamp · Marsh Meadows",
+    "species": "Unidentified crocodilian",
+    "variants": [
+      "Basecamp crocodilian"
+    ],
+    "status": "unverified",
+    "source": "https://zoo.sandiegozoo.org/wildlife-explorers-basecamp",
+    "date": "undated",
+    "notes": "The game shares the turtle pond with a generic crocodilian. The Zoo describes caiman in Rainforest. Confirm species and pond independently.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Africa Rocks · West Africa aviary pool",
+    "species": "Cichlid profile",
+    "variants": [
+      "West Africa fish"
+    ],
+    "status": "representative",
+    "source": "https://zoo.sandiegozoo.org/africa-rocks",
+    "date": "undated",
+    "notes": "The Zoo lists cichlids in West African Forest. The game places seven generic fish in the aviary pool. Check the pool and species.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  }
+]

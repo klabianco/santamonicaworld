@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animal review checklist · San Diego Zoo | EarthSkip</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none}
+:root{--ink:#123f33;--muted:#485e54;--line:#cbd6ca;--paper:#f8f6ed}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+main{width:min(69rem,94%);margin:1.4rem auto 4rem}
+header,.actions,.filters,.title,.evidence{display:flex;align-items:center;gap:.5rem 1rem;flex-wrap:wrap}
+header,.actions,.title{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:.9rem}
+header b{font:700 1.4rem Georgia,serif}
+header small{font:600 .75rem system-ui;letter-spacing:.06em;text-transform:uppercase;margin-left:.7rem}
+h1{font:normal clamp(2rem,5vw,3.3rem)/1.1 Georgia,serif;letter-spacing:-.035em;margin:1.4rem 0 .5rem}
+p{color:var(--muted);margin:.35rem 0;max-width:85ch}
+a{color:#085b4c;font-weight:650;text-underline-offset:3px;overflow-wrap:anywhere}
+:focus-visible{outline:3px solid #1664b2;outline-offset:3px}
+.filters{align-items:end;margin-top:1.3rem}
+label{font-size:.88rem;font-weight:650}
+label:first-child{flex:1 1 17rem}
+button,select,input{display:block;color:var(--ink);background:white;border:1px solid #8ea79a;padding:.54rem .75rem;font:1rem/1.35 system-ui;border-radius:.45rem;min-height:2.75rem}
+input,select{width:100%;margin-top:.2rem}
+button,select,summary{cursor:pointer}
+button{font-size:.9rem;font-weight:600}
+button:hover,summary:hover{background:#edf4ec}
+.actions{margin:.55rem 0;font-size:.92rem}
+.actions button{background:transparent;border:0;text-decoration:underline;text-underline-offset:3px}
+#notice{color:#804b09}
+details{border:1px solid var(--line);border-radius:.6rem;margin:.5rem 0;background:#fffefa;overflow-wrap:anywhere}
+summary{border-radius:.6rem;padding:.72rem .9rem;list-style:none;display:flex;align-items:center;gap:.7rem}
+summary::-webkit-details-marker{display:none}
+summary:before{content:'+';font-size:1.25rem;line-height:1;width:.85rem;flex:none}
+[open] summary:before{content:'−'}
+.place{flex:1}
+.place b,.place small{display:block}
+.place small,.evidence,.record{color:var(--muted);font-size:.875rem}
+.record{font-weight:600}
+.dots{display:flex;gap:.2rem;margin-top:.2rem}
+.dots i{height:.35rem;flex:1;border:1px solid #8ea79a;border-radius:2px}
+.dots .logged{background:#197660;border-color:#197660}
+.review{display:grid;grid-template-columns:1.2fr 1fr;border-top:1px solid var(--line)}
+article,aside{padding:1rem 1.2rem;min-width:0}
+article+article{border-top:1px dashed var(--line)}
+h2{font-size:1rem;margin:0}
+article p,aside,table{font-size:.9rem}
+.tag{border-radius:.4rem;font-size:.8rem;font-weight:650;padding:.12rem .48rem;background:#e4e8ef;color:#394759}
+.documented{background:#d8efdf;color:#174e33}
+.unverified{background:#fff0c4;color:#70420c}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin:.6rem 0}
+th,td{text-align:right;padding:.2rem .25rem;border-bottom:1px solid #e1e7de}
+th:first-child{text-align:left;font-weight:500}
+thead th{font-size:.8rem;color:var(--muted)}
+.evidence{column-gap:.8rem}
+aside{background:#f2f6ee;border-radius:0 0 .6rem 0}
+ol{padding-left:1.35rem;margin:.4rem 0}
+li{padding:.24rem 0}
+li span{display:block;color:var(--muted)}
+li .pending{display:inline;margin-left:.5rem;font-size:.85rem}
+@media(max-width:46rem){
+ .review{display:block}aside{border-radius:0 0 .6rem .6rem}
+ .filters label{flex:1 1 100%}
+ summary,article,aside{padding:.7rem}
+ summary{align-items:baseline;gap:.5rem}
+ .record{font-size:.8rem;max-width:6rem}
+ th,td{font-size:.8rem;padding:.2rem .1rem}
+}
+dialog{border:0;border-radius:14px;background:#f8f6ed;color:var(--ink);max-width:min(1100px,96%);padding:1rem}
+dialog::backdrop{background:#0c281ecc}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.pair img{display:block;border-radius:7px;width:100%;height:auto}
+.pair figure{margin:0;min-width:0}
+.pair figcaption{font-weight:600;margin-bottom:.25rem}
+.view{border:0;padding:0;color:#145840;text-decoration:underline;text-align:left;background:none;font:inherit;overflow-wrap:anywhere}
+@media(max-width:42rem){.pair{grid-template-columns:1fr}dialog{max-height:93vh}}
+</style>
+</head>
+<body>
+<main>
+<header><b>EarthSkip <small>San Diego Zoo</small></b><a href="index.html">Route comparison</a></header>
+<h1>Animal review checklist</h1>
+<p>Open a habitat to see model sizes in metres, placement evidence and six review passes. Dimensions cover the visible model in one pose. Each pass applies to the habitat as a whole.</p>
+<p><strong>Documented</strong> means a source places the animal at the Zoo habitat on record. <strong>Representative</strong> means a model stands in for likely wildlife. <strong>Unverified</strong> means the placement still needs evidence.</p>
+<div class="filters" role="search" aria-label="Filter animal reviews">
+<label>Search animals and habitats<input id="query" type="search" placeholder="Try giraffe or Eagle Trail"></label>
+<label>Placement<select id="placement"><option value="">All placements</option><option value="documented">Documented</option><option value="representative">Representative</option><option value="unverified">Unverified</option></select></label>
+<button id="reset" type="button">Clear filters</button>
+</div>
+<p id="notice" role="alert"></p>
+<div class="actions"><strong id="count" role="status">Loading reviews…</strong><button type="button" id="expand" hidden>Expand all</button></div>
+<noscript>Enable JavaScript to load the animal checklist.</noscript>
+<section id="list" aria-label="Habitat reviews"></section>
+</main>
+<dialog id="compare" aria-labelledby="caption">
+<div class="actions"><h2 id="caption"></h2><button type="button" id="close">Close</button></div>
+<div id="film"><label>Walkthrough time <select id="cue"></select></label> <a id="watch" target="_blank" rel="noopener">Watch this moment ↗</a></div>
+<p id="context"></p>
+<div class="pair"><figure><figcaption></figcaption><img></figure><figure><figcaption></figcaption><img></figure></div>
+</dialog>
+<script>
+'use strict'
+const byId=id=>document.getElementById(id)
+const list=byId('list'),query=byId('query'),placement=byId('placement'),expand=byId('expand')
+const labels=['References','Dimensions','Anatomy','Movement and contact','Visitor view','Regression checks']
+const inventory=['hoof-primates','mammals','birds'].map(name=>'review-'+name+'.json')
+const files=[...inventory,'../../tests/zoo-model-metres.json','review-progress.json','review/names.json']
+const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f'’]/g,'').toLowerCase()
+function append(parent,tag,text,cls){
+ const node=document.createElement(tag)
+ if(text!=null)node.textContent=text
+ if(cls)node.className=cls
+ parent.append(node)
+ return node
+}
+function link(parent,label,path){
+ const url=new URL(path,new URL('../../',location.href))
+ if(['https:','http:'].includes(url.protocol))append(parent,'a',label).href=url.href
+}
+const photos=new Map(),dialog=byId('compare'),cue=byId('cue')
+byId('close').onclick=()=>dialog.close()
+for(const [frame,time] of [[75890,'42:12.20'],[75938,'42:13.80'],[75993,'42:15.64'],[76039,'42:17.17'],[76114,'42:19.67'],[76127,'42:20.10']])cue.add(new Option(time,frame))
+function comparison(name,images,context){
+ byId('caption').textContent=name
+ byId('context').textContent=context
+ dialog.querySelectorAll('figure').forEach((fig,i)=>{
+   const [label,file]=images[i],img=fig.querySelector('img')
+   fig.querySelector('figcaption').textContent=label
+   img.alt=name+' · '+label
+   img.src='review/'+file+'.jpg'
+ })
+ if(!dialog.open)dialog.showModal()
+}
+cue.onchange=()=>{
+ const frame=cue.value
+ byId('film').hidden=false
+ byId('watch').href='https://www.youtube.com/watch?v=X5ABcCKzKnE&t='+Math.floor(frame*1001/30000)+'s'
+ comparison('Giraffe rail',[['Before','before-'+frame],['Updated','after-'+frame]],'Game views from the same camera. The animals move independently. Follow the video link to compare with HG Virtual Tour.')
+}
+function species(parent,item,sizes){
+ const article=append(parent,'article'),title=append(article,'div',null,'title')
+ append(title,'h2',item.species)
+ append(title,'span',item.status[0].toUpperCase()+item.status.slice(1),'tag '+item.status)
+ append(article,'p',item.notes)
+ const table=append(article,'table')
+ table.setAttribute('aria-label',item.species+' model dimensions in metres')
+ const row=append(append(table,'thead'),'tr')
+ for(const heading of ['Model','Width','Height','Length'])append(row,'th',heading).scope='col'
+ const body=append(table,'tbody')
+ for(const name of item.variants){
+   const tr=append(body,'tr')
+   const th=append(tr,'th')
+   th.scope='row'
+   const id=photos.get(name)
+   if(id){
+     const view=append(th,'button',name,'view')
+     view.onclick=()=>{
+       byId('film').hidden=true
+       comparison(name,[['Front','front-'+id],['Side','side-'+id]],'Game model in a reference pose. Each view is framed independently. Use the measurements in the table for scale.')
+     }
+   }else th.textContent=name
+   const size=sizes[name]
+   if(size?.length===3&&size.every(Number.isFinite)){
+     for(const value of size)append(tr,'td',String(value))
+   }else append(tr,'td','Pending').colSpan=3
+ }
+ const evidence=append(article,'div',null,'evidence')
+ link(evidence,'Source · '+item.date,item.source)
+ for(const test of item.tests)link(evidence,test,'tests/'+test)
+}
+function habitat(name,items,progress,sizes,open){
+ const value=progress[name]||{}
+ const passes=labels.map((label,i)=>{
+   const note=value.passes?.[i]
+   return typeof note==='string'?note.trim():''
+ })
+ const recorded=note=>note&&!/^(pending|untested|not (run|tested|reviewed))\b/i.test(note)
+ const n=passes.filter(recorded).length
+ const card=append(list,'details')
+ card.open=open
+ const summary=append(card,'summary')
+ const place=append(summary,'span',null,'place')
+ append(place,'b',name)
+ append(place,'small',items.map(item=>item.species).join(' · '))
+ const record=append(summary,'span',n?n+' of 6 recorded':'Pending','record')
+ const dots=append(record,'span',null,'dots')
+ dots.setAttribute('aria-hidden','true')
+ for(const note of passes)append(dots,'i',null,recorded(note)?'logged':'')
+ const review=append(card,'div',null,'review'),animals=append(review,'div')
+ for(const item of items)species(animals,item,sizes)
+ const panel=append(review,'aside')
+ append(panel,'h2','Habitat review')
+ const steps=append(panel,'ol')
+ labels.forEach((label,i)=>{
+   const li=append(steps,'li')
+   append(li,'strong',label)
+   append(li,'span',passes[i]||'Pending',recorded(passes[i])?'':'pending')
+ })
+ if(value.gallery==='giraffe'){
+   const view=append(panel,'button','Compare six views')
+   view.onclick=()=>{cue.value='76114';cue.onchange()}
+   append(panel,'p')
+ }
+ if(value.link)link(panel,'Visit this habitat',value.link)
+}
+async function load(){
+ const requests=await Promise.allSettled(files.map(async file=>{
+   const response=await fetch(file,{cache:'no-cache'})
+   if(!response.ok)throw Error(file)
+   return response.json()
+ }))
+ const errors=files.filter((file,i)=>requests[i].status==='rejected')
+ if(errors.length)byId('notice').textContent='Unavailable files — '+errors.join(', ')+'. Missing results appear as pending.'
+ const [hoof,mammals,birds,sizes={},progress={},names=[]]=requests.map(request=>request.value)
+ names.forEach((name,i)=>photos.set(name,String(i).padStart(2,'0')))
+ const rows=[hoof,mammals,birds].filter(Array.isArray).flat()
+ if(!rows.length){byId('count').textContent='No inventory available.';return}
+ function updateToggle(){
+   expand.hidden=!list.children.length
+   expand.textContent=list.querySelector('details:not([open])')?'Expand all':'Collapse all'
+ }
+ function render(){
+   const matches=new Map(),variants=new Set()
+   const terms=fold(query.value.trim()).split(/\s+/)
+   for(const item of rows){
+     if(placement.value&&placement.value!==item.status)continue
+     const haystack=fold([item.habitat,item.species,...item.variants].join(' '))
+     if(!terms.every(term=>haystack.includes(term)))continue
+     if(!matches.has(item.habitat))matches.set(item.habitat,[])
+     matches.get(item.habitat).push(item)
+     item.variants.forEach(name=>variants.add(name))
+   }
+   byId('count').textContent=matches.size?matches.size+(matches.size===1?' habitat group':' habitat groups')+' · '+variants.size+(variants.size===1?' model or pose':' unique models and poses'):'No matches. Try another animal or clear the filters.'
+   list.replaceChildren()
+   for(const [name,items] of matches)habitat(name,items,progress,sizes,!list.children.length||matches.size<=3)
+   updateToggle()
+ }
+ query.addEventListener('input',render)
+ placement.addEventListener('change',render)
+ byId('reset').onclick=()=>{query.value=placement.value='';render();query.focus()}
+ expand.onclick=()=>{
+   const open=!!list.querySelector('details:not([open])')
+   for(const item of list.children)item.open=open
+   updateToggle()
+ }
+ list.addEventListener('toggle',updateToggle,true)
+ render()
+}
+load().catch(()=>{byId('count').textContent='Could not read the checklist. Reload the page to retry.'})
+</script>
+</body>
+</html>

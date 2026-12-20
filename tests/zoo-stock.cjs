@@ -3,7 +3,11 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const {source,prepare}=require('./zoo-roster.cjs')
 const ctx=vm.createContext({console:{log:console.log,warn(){}},assert})
 vm.runInContext(fs.readFileSync(__dirname+'/../wild-walk/three.js','utf8'),ctx)
-vm.runInContext(source()+'\n'+prepare.toString()+'\n('+check.toString()+')()',ctx)
+const read=name=>fs.readFileSync(__dirname+'/../wild-walk/'+name+'.js','utf8')
+const walk=read('walk'),yard=read('habitats/giraffe-yard')
+const terrain=walk.slice(walk.indexOf('function inside('),walk.indexOf('function nearest('))+
+ yard.slice(yard.indexOf('function giraffeSandMound('),yard.indexOf('AREA_HOOKS.push([68.5'))
+vm.runInContext(source()+'\n'+terrain+'\n'+prepare.toString()+'\n('+check.toString()+')()',ctx)
 function check(){
  const models=roster()
  const bounds=g=>{g.updateWorldMatrix(true,true);return new T.Box3().setFromObject(g,true)}
@@ -62,4 +66,44 @@ function check(){
    assert.equal(camelActor(0,0,0,false).userData.male,false)
  }
  assert(heights['Female ibex']<heights['Nubian ibex'])
+ // Adult dimensions exclude horns and tail.
+ // https://www.ultimateungulate.com/Artiodactyla/Nanger_soemmerringii.html
+ const gazelle=prepare(models['Soemmerring’s gazelle']),u=gazelle.userData
+ const torso=bounds(u.body.children.find(m=>m.isMesh)),neck=u.head.children.find(m=>m.isMesh)
+ const length=bounds(neck).max.z-torso.min.z
+ assert(torso.max.y>=.81&&torso.max.y<=.9&&length>=1.25&&length<=1.50)
+ giraffeSandMound()
+ assert(yardGround(68.5,85.5)>.5)
+ // Measure clearances at real vertices against the mound's height sampler.
+ // Each head vertex is in the neck pivot frame before animation.
+ const v=new V(),positions=neck.geometry.attributes.position
+ let muzzleMin=Infinity,muzzleMax=-Infinity,hornMin=Infinity,footError=0
+ for(const z of [80,84,85.5,87])for(let i=0;i<8;i++){
+   gazelle.position.set(68.5,0,z)
+   gazelle.rotation.set(0,i*pi/4,0,'YXZ')
+   plantStockFeet(gazelle,yardGround)
+   gazelleGround(gazelle)
+   for(let j=0;j<=8;j++){
+     u.head.rotation.x=1.9*j/8
+     gazelle.updateWorldMatrix(true,true)
+     let muzzle=Infinity
+     for(let k=0;k<positions.count;k++){
+       v.fromBufferAttribute(positions,k)
+       const horn=v.y>.91
+       if(!horn&&v.z<.95)continue
+       v.applyMatrix4(neck.matrixWorld)
+       const gap=v.y-yardGround(v.x,v.z)
+       if(horn)hornMin=Math.min(hornMin,gap)
+       else muzzle=Math.min(muzzle,gap)
+     }
+     muzzleMin=Math.min(muzzleMin,muzzle)
+     if(j===8)muzzleMax=Math.max(muzzleMax,muzzle)
+   }
+   for(const leg of u.legs){
+     v.set(0,-1,0).applyMatrix4(leg.matrixWorld)
+     footError=Math.max(footError,Math.abs(v.y-yardGround(v.x,v.z)))
+   }
+ }
+ console.log('Soemmerring’s gazelle (m)',{length,shoulder:torso.max.y,muzzleMin,muzzleMax,hornMin,footError})
+ assert(muzzleMin>=-.005&&muzzleMax<=.04&&hornMin>.07&&footError<.015)
 }

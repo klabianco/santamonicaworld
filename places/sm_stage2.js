@@ -3557,8 +3557,8 @@ export function buildProper(g, P3){ const grp = new THREE.Group(), b = CITY.bldg
     for (const px of [0, 4]){ x.fillStyle = '#e6e1d6'; x.fillRect(px*m - .3*m, yb(6.4), .6*m, 6.4*m); x.strokeStyle = '#b8b0a2'; x.lineWidth = 2; for (let y = 0; y < 6.2; y += .3){ x.beginPath(); x.moveTo(px*m - .1*m, yb(y)); x.lineTo(px*m + .1*m, yb(y + .3)); x.stroke(); } x.fillStyle = '#d6cfc1'; x.fillRect(px*m - .38*m, yb(6.9), .76*m, .55*m); }
     for (let k = 0; k < 16; k++){ const cx = (k + .5)*w/16, r = w/32 - 2; x.fillStyle = '#d9d3c6'; x.beginPath(); x.arc(cx, yb(7), r, Math.PI, 0); x.fill(); x.fillStyle = '#f2efe8'; x.beginPath(); x.arc(cx, yb(7) + 3, r - 4, Math.PI, 0); x.fill(); x.fillStyle = '#c9c1b2'; x.fillRect(cx - r - 3, yb(7), 6, 8); }
     x.fillStyle = '#a9452c'; x.fillRect(0, 0, w, .35*m); }) });
-  for (const [s0, t0, s1, t1] of [[S0, T0 - .35, 1198.6, T0 - .35], [S0 - .35, T1, S0 - .35, T0 - .35]]){ const L = Math.hypot(s1 - s0, t1 - t0); quad(s0, t0, s1, t1, Y, Y + BH, base, L/8, 1); }
-  bx(S0 - .55, 1198.6, T0 - .55, T0, Y + BH - .1, Y + BH + .15, std(0xa9452c, .8)); bx(S0 - .55, S0, T0 - .55, T1, Y + BH - .1, Y + BH + .15, std(0xa9452c, .8));
+  for (const [s0, t0, s1, t1] of [[S0, T0 - .35, 1188.8, T0 - .35], [S0 - .35, T1, S0 - .35, T0 - .35]]){ const L = Math.hypot(s1 - s0, t1 - t0); quad(s0, t0, s1, t1, Y, Y + BH, base, L/8, 1); }
+  bx(S0 - .55, 1188.8, T0 - .55, T0, Y + BH - .1, Y + BH + .15, std(0xa9452c, .8)); bx(S0 - .55, S0, T0 - .55, T1, Y + BH - .1, Y + BH + .15, std(0xa9452c, .8));
   buildProperWing(g, P3);
   g.add(grp); mergeStatic(grp); }
 
@@ -3591,7 +3591,8 @@ export function buildProperWing(g, P3){ const B = CITY.bldgs.find(b => b.box && 
   const GF = 5, FH = 2.9, blocks = [
     { P: [...arc(9, 10, 9, Math.PI/2, 3*Math.PI/2, 16), ...wave(12, 25, 1, .9, 8), [26, 1], [26, 19]], n: 7, rails: false },
     { P: [[27.5, 1.6], ...wave(30, 44, 1.6, 1.6, 10), [47, 1.6], [47, 17], [27.5, 17]], n: 6, rails: true },
-    { P: [[48.5, 1.6], ...wave(50, 58, 1.6, 1.2, 6), [62, 1.6], ...arc(62, 5.6, 4, -Math.PI/2, 0, 6), [66, 17], [48.5, 17]], n: 6, rails: true }];
+    { P: [[48.5, 1.6], ...wave(50, 58, 1.6, 1.2, 6), [62, 1.6], ...arc(62, 5.6, 4, -Math.PI/2, 0, 6), [66, 17], [48.5, 17]], n: 6, rails: true },
+    { P: [[-18, 37], [-39.6, 37], ...arc(-35.6, 42.8, 4, Math.PI, Math.PI/2, 6), [-18, 46.8]], n: 6, rails: false }];   // (the curved glass block on Wilshire, east of the old tower)
   for (const { P, n, rails } of blocks){ const H = GF + (n - 1)*FH;
     ext(off(P, -.8), 0, GF, lobby); ext(P, GF, H, glass);
     const O = off(P, .45); for (let k = 0; k < n - 1; k++) ext(O, GF + k*FH - .3, GF + k*FH + .15, conc); ext(off(P, .55), H, H + 1, conc);

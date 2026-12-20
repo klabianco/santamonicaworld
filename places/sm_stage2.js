@@ -6090,6 +6090,16 @@ export function buildGibson(g, P3){ const B = CITY.bldgs.find(b => b.box && Math
     for (const t of [T0 + .7, T0 + 7, T0 + 13.8]) ext(R(S0 - 3.05, t - .06, S0 - 2.93, t + .06), 0, 3.2, fr);
     for (let k = 0; k < 26; k++){ const t = T0 + .8 + k*.5, b = new THREE.Mesh(new THREE.SphereGeometry(.07, 5, 4), bulb); b.position.set(...W(S0 - 3.1, t, 3.05 - Math.sin(Math.PI*((k % 13)/12))*.35)); grp.add(b); }
     const top = mat(0x8b6b4a, .7), leg = mat(0x222222, .6); for (const t of [T0 + 2.5, T0 + 6, T0 + 9.5, T0 + 12.5]){ const tb = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, .05, 10), top); tb.position.set(...W(S0 - 1.6, t, .75)); grp.add(tb); const lg = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .75, 5), leg); lg.position.set(...W(S0 - 1.6, t, .37)); grp.add(lg); addSolid(S0 - 1.6, t, .45); } }
+  // the south half on 7th (OSM's 7 m box): the same white stucco and blue glass rails, round a courtyard
+  { const B2 = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1152.8) < 1.2 && Math.abs(b.box[1] + 580) < 1.2);
+    if (B2){ const [s0, t0, s1, t1] = B2.box, cs0 = s0 + 15, cs1 = s1 - 10, ct0 = t0 + 5, ct1 = t1 - 11;
+      for (const P of [R(s0, t0, cs0, t1), R(cs1, t0, s1, t1), R(cs0, t0, cs1, ct0), R(cs0, ct1, cs1, t1)]){ ext(P, 0, H, mat(0xf4f3ef)); }
+      ext(R(s0 - .2, t0, cs0, t1 + .2), H, H + .7, mat(0xf7f6f2)); ext(R(cs1, t0, s1 + .2, t1 + .2), H, H + .7, mat(0xf7f6f2)); ext(R(cs0, t0, cs1, ct0), H, H + .7, mat(0xf7f6f2)); ext(R(cs0, ct1, cs1, t1 + .2), H, H + .7, mat(0xf7f6f2));
+      ext(R(cs0, ct0, cs1, ct1), 0, .1, mat(0xbdb6a8, .95)); ext(R(cs0 + 3, ct0 + 3, cs1 - 3, ct1 - 3), .1, .4, mat(0x6d8a4d, .95));
+      LAND_BOXES.push([s0, t0, cs0, t1, Y0 + H + .7], [cs1, t0, s1, t1, Y0 + H + .7], [cs0, t0, cs1, ct0, Y0 + H + .7], [cs0, ct1, cs1, t1, Y0 + H + .7]);
+      for (const [a, b] of [[[s0 - .05, t0], [s0 - .05, t1]], [[s1 + .05, t1], [s1 + .05, t0]], [[s0, t1 + .05], [s1, t1 + .05]], [[cs0 + .05, ct0], [cs0 + .05, ct1]], [[cs1 - .05, ct1], [cs1 - .05, ct0]], [[cs0, ct0 + .05], [cs1, ct0 + .05]], [[cs1, ct1 - .05], [cs0, ct1 - .05]]]){ const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        quad(a, b, GF, H, winM, L/6.4, NF); quad(a, b, 0, GF, mat(0xe9e8e3), L/4, 1); }
+      quad([s0 - .1, t0 + 8], [s0 - .1, t0 + 16], 0, 3.4, shopM, 2, 1); } }
   // the roof deck: a stair-and-lift box, teal umbrellas, string lights on poles
   { ext(R(S0 + 20, T0 + 10, S0 + 28, T0 + 18), H, H + 3, mat(0xf1f0ec)); ext(R(S0 + 4, T0 + 4, S0 + 18, T0 + 22), H + .7, H + .78, mat(0xd8cdb8, .9));
     const um = mat(0x1fa3a8, .7), po = mat(0x777777, .5), bulb = new THREE.MeshBasicMaterial({ color: 0xffd98a });

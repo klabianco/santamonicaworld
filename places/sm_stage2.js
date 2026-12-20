@@ -6172,6 +6172,38 @@ export function buildLinc1550(g, P3){ const B = CITY.bldgs.find(b => b.box && Ma
     const tr = mat(0x5a4a3a, .9), lf = mat(0x4a7a40, .9); for (const t of [T0 + 45, T0 + 58, T0 + 70]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(.15, .2, 3, 6), tr); p.position.set(...W(S0 + 20.5, t, 1.5)); grp.add(p); addSolid(S0 + 20.5, t, .3); const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 0), lf); c.position.set(...W(S0 + 20.5, t, 3.6)); grp.add(c); }
     ext(R(S0 + 4, T0 + 6, S0 + 16, T0 + 12), H + .9, H + 1.05, mat(0x46c3d6, .15)); ext(R(S0 + 2, T0 + 3, S0 + 26, T0 + 24), H + .9, H + .95, mat(0xcfc6b6, .9)); ext(R(S0 + 18, T0 + 6, S0 + 21, T0 + 9), H + .9, H + 1.15, mat(0x46c3d6, .15)); }
   g.add(grp); mergeStatic(grp); }
+// 711 Colorado (see COL711)
+export function buildCol711(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1175.2) < 1.2 && Math.abs(b.box[1] + 42) < 1.2); if (!B) return;
+  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;
+  const W = (s, t, y) => P3(s, t, Y0 + y);
+  const ext = (P, y0, y1, m) => { const geo = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0], p[1]))), { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }), a = geo.attributes.position;
+    for (let i = 0; i < a.count; i++){ const w = W(a.getX(i), a.getY(i), y0 + a.getZ(i)); a.setXYZ(i, w[0], w[1], w[2]); } geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const R = (s0, t0, s1, t1) => [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];
+  const GF = 4.6, FH = 3.05, NF = 6, H = GF + NF*FH, dark = mat(0x3d4247, .8), white = mat(0xf3f3f0, .75);
+  // white stucco floors: tall narrow windows in dark frames, in pairs
+  const wT = canvasTex(128, 128, x => { x.fillStyle = '#f3f3f0'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#4a5056'; x.fillRect(30, 14, 30, 92); x.fillRect(70, 14, 30, 92); x.fillStyle = '#7f98ab'; x.fillRect(34, 18, 22, 84); x.fillRect(74, 18, 22, 84); x.fillStyle = 'rgba(255,255,255,.3)'; x.fillRect(34, 18, 22, 22); x.fillRect(74, 18, 22, 22); }, true); wT.repeat.set(1/3.6, 1/FH);
+  const shT = canvasTex(128, 128, x => { x.fillStyle = '#2c3135'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#5b7385'; x.fillRect(8, 20, 112, 108); x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(8, 20, 112, 26); x.fillStyle = '#2c3135'; x.fillRect(62, 20, 4, 108); }, true); shT.repeat.set(1/4, 1/GF);
+  // perforated white metal on the stacked balcony boxes
+  const pT = canvasTex(64, 64, x => { x.fillStyle = '#e4e6e6'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#a7adb0'; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) % 3) x.fillRect(i*8 + 2, j*8 + 2, 3, 3); }, true); pT.repeat.set(1/1.2, 1/1.2);
+  ext(R(S0 + .4, T0 + .4, S1 - .4, T1 - .6), 0, GF, new THREE.MeshStandardMaterial({ map: shT, roughness: .3 }));
+  ext(R(S0, T0, S1, T1 - 1), GF, H, new THREE.MeshStandardMaterial({ map: wT, roughness: .8 }));
+  ext(R(S0 - .2, T0 - .2, S1 + .2, T1 - .8), H, H + 1, white);
+  LAND_BOXES.push([S0, T0, S1, T1 - .6, Y0 + H + 1]);
+  // the dark base wraps up through the second floor on Colorado, with 711 over the door
+  ext(R(S0 + 7.5, T1 - 1.2, S1, T1 - .4), GF - .5, GF + FH, dark); ext(R(S0, T1 - 1.6, S1, T1 - 1), 0, .6, dark);
+  { const c = document.createElement('canvas'); c.width = 256; c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#3d4247'; x.fillRect(0, 0, 256, 96); x.fillStyle = '#ffffff'; x.font = 'bold 76px Arial'; x.textAlign = 'center'; x.fillText('711', 128, 78);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const me = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .9), new THREE.MeshStandardMaterial({ map: t, roughness: .7 }));
+    const A = W(S0 + 9.5, T1 - .35, GF - .9), C = W(S0 + 10.5, T1 - .35, GF - .9), N = W(S0 + 9.5, T1 + .65, GF - .9); me.position.set(...A); me.position.lerp(new THREE.Vector3(...C), .5); me.lookAt(N[0] + (C[0] - A[0])/2, N[1], N[2] + (C[2] - A[2])/2); grp.add(me); }
+  // the charcoal stair and lift shaft on the west end, a little taller than the roof
+  ext(R(S0 + 2.5, T1 - 6, S0 + 7.5, T1 - .2), 0, H + 2.4, dark); LAND_BOXES.push([S0 + 2.5, T1 - 6, S0 + 7.5, T1 - .2, Y0 + H + 2.4]);
+  // a stack of balconies boxed in perforated metal, just east of the shaft
+  { const pm = new THREE.MeshStandardMaterial({ map: pT, roughness: .7 }), sl = mat(0xd9dbdb, .8);
+    for (let f = 1; f < NF; f++){ const y = GF + f*FH; ext(R(S0 + 7.6, T1 - 1, S0 + 11.6, T1 + .7), y - .25, y, sl); ext(R(S0 + 7.6, T1 + .5, S0 + 11.6, T1 + .7), y, y + 2.2, pm); ext(R(S0 + 11.4, T1 - 1, S0 + 11.6, T1 + .5), y, y + 2.2, pm); }
+    for (let f = 2; f < NF; f++){ const y = GF + f*FH; ext(R(S1 - 3.4, T1 - 1, S1 + .8, T1 + .4), y - .2, y, sl); ext(R(S1 + .6, T1 - 1, S1 + .8, T1 + .4), y, y + 1.1, pm); ext(R(S1 - 3.4, T1 + .2, S1 + .6, T1 + .4), y, y + 1.1, pm); } }
+  // the roof: solar panels and a few units
+  { const pv = mat(0x24324a, .3); for (let i = 0; i < 3; i++) ext(R(S0 + 9 + i*4.2, T0 + 3, S0 + 12.6 + i*4.2, T0 + 14), H + 1.1, H + 1.3, pv);
+    ext(R(S0 + 3, T0 + 18, S0 + 7, T0 + 21), H + 1, H + 2.4, mat(0xc9cbcb, .7)); ext(R(S1 - 7, T0 + 18, S1 - 3, T0 + 22), H + 1, H + 2.2, mat(0xc9cbcb, .7)); }
+  g.add(grp); mergeStatic(grp); }
 // Santa Monica Christian Towers (see SMCT)
 export function buildSMCT(g, P3){ const L = SMCT[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
   const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, cream = L.c, aqua = 0x6fbfc4;

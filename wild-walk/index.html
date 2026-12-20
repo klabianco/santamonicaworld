@@ -14,7 +14,7 @@ if (window === top && /^https?:$/.test(location.protocol) && !new URLSearchParam
 @media(max-width:700px){#mini{width:94px;height:94px}#stats{top:calc(4% + 70px);font-size:11px}#label{top:32%}#next,#speed{font-size:13px;padding:11px}#list button{font-size:12px}dialog{padding:15px}}
 @media(max-height:490px){#mini{width:76px;height:76px}#label{top:6%}#tips{display:none}footer{bottom:7%}}
 </style>
-<link rel="stylesheet" href="game.css?v=entry1">
+<link rel="stylesheet" href="game.css?v=tours1">
 <aside id="entryCue" hidden aria-label="Zoo entrance guide">
   <div>
     <strong id="entryTitle">Walk through the gates</strong> <span id="entryDistance"></span>
@@ -30,7 +30,12 @@ if (window === top && /^https?:$/.test(location.protocol) && !new URLSearchParam
 <button type="button" hidden id="peopleBtn">Wave<kbd>U</kbd></button>
 <button type="button" hidden id="handBtn">Pick up<kbd>G</kbd></button>
 </div>
-<dialog id="guide"><button id="close" aria-label="Close">✕</button><section id="signCard"></section><h2>Explore the zoo</h2><p id="trailSummary" hidden></p><p id="giraffeWalk"><strong id="walkTitle"></strong><br><span id="walkCue"></span><button type="button" id="faceRoute" hidden>Face the way back</button></p><p>Tap a red number to read its sign. Green stops and trails move you there.</p><p>Walk through open shop doors or up to outdoor food counters. No button needed. <a href="../docs/zoo/venues.md" target="_blank" rel="noopener">Storefront notes</a></p><button id="nearestSign" hidden></button><div class="legend"><span class="locatorKey">Map location</span><span><i style="background:#d9c88a"></i>Mapped trail</span><span><i style="background:#f59e0b"></i>Raised path or bridge</span><span><i style="background:#0284c7"></i>Skyfari Aerial Tram</span></div><canvas width="1000" height="900" id="atlas" aria-label="Zoo trail map with numbered locations"></canvas><details id="signNumbers"><summary>Read a sign by number</summary><div id="signIndex"></div></details><div id="list"></div>
+<aside id="tourBar" hidden aria-label="Guided tour">
+  <div><strong id="tourName"></strong><small id="tourHint"></small></div>
+  <button type="button" id="tourLens">Zoom</button>
+  <button type="button" id="tourMore">Guide ›</button>
+</aside>
+<dialog id="guide"><button id="close" aria-label="Close">✕</button><section id="signCard"></section><h2>Explore the zoo</h2><button id="openTours" type="button">Guided tours</button><p id="trailSummary" hidden></p><p id="giraffeWalk"><strong id="walkTitle"></strong><br><span id="walkCue"></span><button type="button" id="faceRoute" hidden>Face the way back</button></p><p>Tap a red number to read its sign. Green stops and trails move you there.</p><p>Walk through open shop doors or up to outdoor food counters. No button needed. <a href="../docs/zoo/venues.md" target="_blank" rel="noopener">Storefront notes</a></p><button id="nearestSign" hidden></button><div class="legend"><span class="locatorKey">Map location</span><span><i style="background:#d9c88a"></i>Mapped trail</span><span><i style="background:#f59e0b"></i>Raised path or bridge</span><span><i style="background:#0284c7"></i>Skyfari Aerial Tram</span></div><canvas width="1000" height="900" id="atlas" aria-label="Zoo trail map with numbered locations"></canvas><details id="signNumbers"><summary>Read a sign by number</summary><div id="signIndex"></div></details><div id="list"></div>
 <p><a href="../zoo.html?walk=giraffes" target="_blank" rel="noopener">Plan a real zoo visit ↗</a></p><details id="info"><summary>Scale, sources &amp; limitations</summary>
 <p>Red numbers correspond to the zoo’s map locations. Pole positions and some directions are reconstructed. Tap a sign to see its evidence level. <a href="../docs/zoo/signs.md" target="_blank" rel="noopener">Source notes</a></p><p>One scene unit represents one meter. The horizontal grid uses a local azimuthal equidistant projection centered on 32.7375° N, 117.151° W. Walking speed is 1.4 m/s at 1×. First-person eye height is 1.65 m. The counter measures horizontal movement.</p>
 <p>Paths, building outlines and habitat boundaries come from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> (ODbL). <a href="map.json" download>Download mapped features</a>. Terrain uses a smoothed 1 m grid from <a href="https://www.usgs.gov/3d-elevation-program">USGS 3DEP</a>. Aerial imagery comes from USDA NAIP via The National Map.</p>
@@ -56,16 +61,17 @@ if (gameHost) {
 <script src="plaza.js?v=court3"></script>
 <script src="wayfinding.js?v=hg19"></script>
 <script src="venue-decor.js?v=hats1"></script>
-<script src="venues.js?v=marvel1"></script>
+<script src="venues.js?v=dining1"></script>
 <script src="landmarks.js?v=outback20"></script>
 <script src="areas.js?v=outback20"></script>
-<script src="life.js?v=outback20"></script>
-<script src="visitors.js?v=lift1"></script>
+<script src="life.js?v=lens1"></script>
+<script src="visitors.js?v=quiet1"></script>
 <script src="habitats/giraffe-yard.js?v=urban20"></script>
 <script src="carry.js?v=lift2"></script>
-<script src="hands.js?v=shoes-hats1"></script>
+<script src="hands.js?v=meals1"></script>
 <script src="entry.js?v=hg19"></script>
 <script src="marvels.js?v=allfauna20"></script>
 <script src="grounds.js?v=motion20"></script>
 <script src="visuals.js?v=urban20"></script>
-<script src="walk.js?v=urban20"></script></html>
+<script src="tours.js?v=1"></script>
+<script src="walk.js?v=tours1"></script></html>

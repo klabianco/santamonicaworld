@@ -194,9 +194,12 @@ function attachZooVisit(host){
 document.querySelector('#close').onclick=()=>guide.close()
 onkeydown=e=>{
  if(e.repeat)return
+ if(!guide.open&&e.code==='KeyT'){e.preventDefault();ZooTours.open();return}
+ if(!guide.open&&e.code==='Escape'&&ZooTours.active){e.preventDefault();ZooTours.end();return}
  if(e.code==='Escape' && gameHost && !guide.open){e.preventDefault();gameHost.leave();return}
  if(e.code==='KeyM'){guide.open?guide.close():mapBtn.click();return}
  if(guide.open)return
+ if(ZooTours.riding){if(e.code==='KeyE')ZooTours.skip();return}
  if(e.code==='KeyF'&&focusSign){e.preventDefault();showSign(focusSign);return}
  if(e.code==='KeyE'&&!skyRide&&pushGlobe()){e.preventDefault();return}
  if(e.code==='KeyE' && (skyRide || nearSkyfari())){e.preventDefault();toggleSkyfari();return}
@@ -222,7 +225,7 @@ function centerView(){
 // A short tap picks a point on the terrain. Movement below still obeys
 // the same trail, gate and obstacle constraints as keyboard movement.
 function tapWalk(e){
- if(!data || !tap || Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>7)return
+ if(ZooTours.riding || !data || !tap || Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>7)return
  const ray=new T.Raycaster()
  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
  ray.far=19
@@ -305,7 +308,8 @@ function nearSkyfari(){
  return null
 }
 function toggleSkyfari(){
- if(!window.SKYFARI)return
+ if(!window.SKYFARI||ZooTours.riding)return
+ ZooTours.end()
  if(skyRide){
   let dest=skyRide.dir>0?(skyRide.d>SKYFARI.total*.5?17:16):(skyRide.d<SKYFARI.total*.5?16:17)
   skyRide=null;SKYFARI.cabin.visible=false
@@ -458,7 +462,7 @@ let nextLight=0
 function updateZooLight(ms){
  if(!gameHost?.sunPosition || ms<nextLight)return
  nextLight=ms+10000
- const {alt,az}=gameHost.sunPosition()
+ const {alt,az}=ZooTours.sun||gameHost.sunPosition()
  const day=Math.max(0,Math.min(1,(alt+.11)/.34))
  const warm=Math.max(0,1-Math.abs(alt-.075)*5.1)
  const el=alt<-.11?.75:Math.max(.12,alt),dir=alt<-.11?az+pi:az
@@ -655,6 +659,7 @@ function separateSpawn(){
  }
 }
 function aim(x,z,X,Z,pref,tilt){
+ ZooTours.travel()
  // Map and phone jumps end the entrance lesson without faking a walk.
  if(entryCue)endEntryCue()
  visitSignals?.arrive()
@@ -772,24 +777,28 @@ function lookForSign(){
    if(signHint.firstChild.nodeValue!==name)signHint.firstChild.nodeValue=name
  }
 }
-function showSign(p,fromMap=false,uv){
- if(!p||p===ZooSigns.directory){mapBtn.click();return}
+function openGuideCard(){
  keys={};reset()
  signCard.replaceChildren()
  const element=(tag,text,className,root=signCard)=>{
    const n=document.createElement(tag);n.textContent=text;n.className=className;root.append(n);return n
  }
+ guide.classList.add('reading')
+ if(!guide.open){gameHost?.guide(true);guide.showModal()}
+ guide.scrollTop=0
+ signHint.hidden=true
+ document.getElementById('close').focus({preventScroll:true})
+ return element
+}
+function showSign(p,fromMap=false,uv){
+ if(!p||p===ZooSigns.directory){mapBtn.click();return}
+ const element=openGuideCard()
  const top=element('h2','','signHeading')
  if(p.id)element('span',p.id,'signDisc',top)
  element('span',p.id?'Map location '+p.id:p.title||'Treetops Way','',top)
  if(p.read)p.read(element,uv)
  else describeDirections(p,fromMap,element)
  element('button',fromMap?'Back to map':'Open zoo map','signMap').onclick=()=>mapBtn.click()
- guide.classList.add('reading')
- if(!guide.open){gameHost?.guide(true);guide.showModal()}
- guide.scrollTop=0
- signHint.hidden=true
- document.getElementById('close').focus({preventScroll:true})
 }
 function faceDirection(deg){
  walker.vx=walker.vy=0
@@ -1006,6 +1015,7 @@ if(gameHost){
    return button
  }
  gameHost.launch=()=>{
+   if(ZooTours.riding)return
    goal=null;spawnCheck=false
    if(window.ZooHands?.seated){ZooHands.stand();return}
    gameHost.launchFrom(walker,roadHeight)
@@ -1014,10 +1024,11 @@ if(gameHost){
    if(gameHost.leaving)return
    if(action==='pace'){speed.click();gameHost.speed=mult;return}
    gameHost.resume()
+   if(action==='tours')ZooTours.open()
    if(action==='center')centerView()
    if(action==='next')next.click()
    if(action==='map')mapBtn.click()
-   if(action==='view')viewMode.click()
+   if(action==='view'&&!ZooTours.riding)viewMode.click()
  }
  const view=control('viewMode',()=>{chase=!chase;centerView();gameHost.setView(chase);view.setAttribute('aria-pressed',String(chase))})
  view.title='Switch first and third person (V)'
@@ -1042,6 +1053,10 @@ if(gameHost){
    sun.shadow.dispose()
  }
 }
+function drawZoo(){
+ r.render(scene,cam)
+ gameHost?.capturePhoto?.()
+}
 function renderVisit(p,travel,dt){
  const model=gameHost.model, human=model.userData.kind==='swimmer'
  if(model.visible!==chase || (chase && (travel>0 || walker.jumps || walker.turning)))r.shadowMap.needsUpdate=true
@@ -1051,7 +1066,7 @@ function renderVisit(p,travel,dt){
  stride+=(walker.backing?-1:1)*Math.PI*EarthMotion.cadence(mps)*dt
  model.rotation.set(0,-walker.ang,human?pi/2:0,'YZX')
  model.position.set(p.x,p.y-1.65+(human?1.2:.12),p.z)
- if(!chase){if(model.userData.real)model.userData.real.s.visible=false;window.ZooHands?.carry(model,false);r.render(scene,cam);return}
+ if(!chase){if(model.userData.real)model.userData.real.s.visible=false;window.ZooHands?.carry(model,false);drawZoo();return}
  gameHost.pose(stride,travel>.0001,walker.jumps?walker.jumpV:null,mps,dt,walker)
  window.ZooHands?.carry(model,true)
  eye.copy(p)
@@ -1073,7 +1088,7 @@ function renderVisit(p,travel,dt){
    else cam.translateZ(lo-.19)
  }
  cam.position.y=Math.max(cam.position.y,H(p.x,p.z)+.55)
- try{r.render(scene,cam)}finally{p.copy(eye)}
+ try{drawZoo()}finally{p.copy(eye)}
 }
 function frame(ms){
  if(disposed)return
@@ -1093,6 +1108,10 @@ function frame(ms){
    else if(!entryCue.card.hidden&&(entryCue.left-=dt)<=0)endEntryCue()
  }
  if(!guide.open&&!gameHost?.menuOpen){
+ if(ZooTours.riding){
+   ZooTours.drive(dt,ms)
+   requestAnimationFrame(frame);return
+ }
  if(skyRide&&window.SKYFARI){
   const k=c=>keys[c]||0
   const turn=(k('ArrowRight')||k('KeyD')?1:0)-(k('ArrowLeft')||k('KeyA')?1:0)
@@ -1111,7 +1130,7 @@ function frame(ms){
    shadeClock.value=ms*.001;moving.forEach(fn=>fn(ms*.001))
    if(gameHost)nearby=gameHost.sync(dt,ms/1000,pos[0],pos[2],pos[1]-2.4,walker.ang)
    if(ms-mapTime>120){mapTime=ms;updateUI()}
-   r.render(scene,cam)
+   drawZoo()
   }
   requestAnimationFrame(frame);return
  }
@@ -1217,8 +1236,9 @@ function frame(ms){
    nearby=gameHost.sync(dt,ms/1000,p.x,p.z,p.y-1.65,walker.ang)
  }
  if(ms-mapTime>120){mapTime=ms;updateUI()}
+ if(ZooTours.active)ZooTours.walk()
  if(gameHost)renderVisit(p,walked-startDistance,dt)
- else {if(!window.ZooHands?.seated)walker.ang=carrying?ZooHands.turn(walker.ang,-yaw-pi/2):-yaw-pi/2;window.ZooHands?.carry(null,false);r.render(scene,cam)}}
+ else {if(!window.ZooHands?.seated)walker.ang=carrying?ZooHands.turn(walker.ang,-yaw-pi/2):-yaw-pi/2;window.ZooHands?.carry(null,false);drawZoo()}}
  else if(gameHost)gameHost.sync(dt,ms/1000,cam.position.x,cam.position.z,cam.position.y-1.65,walker.ang)
  requestAnimationFrame(frame)}
 async function init(){
@@ -1254,6 +1274,7 @@ async function init(){
  waterAndFences()
  skyfari()
  habitatArrivals(data.stops)
+ ZooTours.init()
  entryElev=Math.round(H(...data.stops[0][1]))
  data.stops.forEach(([name,[u,v],[x,z]],i)=>{
  let eM=Math.round(H(u,v)),diff=eM-entryElev

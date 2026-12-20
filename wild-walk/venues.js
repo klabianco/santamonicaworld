@@ -115,8 +115,8 @@ const ZooVenues=(()=>{
    const timber='#59402d',trim=boutique?'#ded6ad':shop?'#25564e':'#743f31'
    const gap=v.windowService?(lagoon?3.4:Math.min(w/2-.13,2.5)):boutique?1.78:1.13
    v.gap=gap
-   const solid=(left,right,front,back)=>{
-     if(first)EarthMotion.addPackOBB(trailSolids,x,z,-a,left,right,-front,-back,y-1.5,y+4.5)
+   const solid=(left,right,front,back,height=4.5)=>{
+     if(first)EarthMotion.addPackOBB(trailSolids,x,z,-a,left,right,-front,-back,y-1.5,y+height)
    }
    let span=v.span,top=4.46,base=-1.06,paint=v.sydney?'#ce8b37':'#b48b56'
    if(i!=null){
@@ -187,7 +187,11 @@ const ZooVenues=(()=>{
      Q(g,'#29272b',0,1,.009,width+.07,.084,.31)
      if(i===26||i===8)Q(g,'#25726d',0,2.52,.45,width+.22,.12,1.14).rotation.x=.19
    }else{
-     solid(-w/2,w/2,1.15-d,-d)
+     // The dining tables block feet, but leave a clear sight line to the seats.
+     if(name==='Albert’s Restaurant'){
+       solid(-w/2,w/2,1.15-d,-d,1.04)
+       solid(-w/2,w/2,.1-d,-d)
+     }else solid(-w/2,w/2,1.15-d,-d)
      venueDecor(g,name,shop,w,d)
      if(shop&&!boutique)venueShopFront(g,name,w)
    }

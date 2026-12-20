@@ -65,3 +65,26 @@ html.game body{background:transparent;color:#082b45;font:800 15px Nunito,system-
 .profileCard{display:block;margin:auto;width:min(100%,260px,48vh);height:auto;border-radius:5px}
 #guide .profileCaption{font-size:16px;font-weight:bold;text-align:center;margin:8px auto}
 .hangoutArt{display:block;width:min(100%,210px,44vh);height:auto;margin:auto;border-radius:4px;box-shadow:0 3px 6px #0002}
+
+/* Tour controls live in the zoo frame, below the shared location and phone. */
+#tourBar{position:fixed;z-index:3;left:50%;transform:translateX(-50%);top:calc(66px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:7px;padding:6px 7px 6px 13px;max-width:calc(100vw - 18px);width:max-content;box-sizing:border-box;background:#103e37ef;color:white;border:1px solid #ffffff50;border-radius:18px;box-shadow:0 4px 16px #092a3330;font:700 14px/1.25 system-ui}
+#tourBar div{min-width:0}
+#tourBar small,#tourBar strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#tourBar small{font-size:12px;letter-spacing:normal;color:#ceefe3;font-weight:550}
+#tourBar button,#guide #openTours{font:700 14px system-ui;border:0;border-radius:13px;padding:8px 12px;min-height:44px;color:#123a33;background:#e3f7ea;box-shadow:none;white-space:nowrap}
+#tourBar #tourMore,#guide #openTours{background:#ffce73}
+#guide #openTours{margin-bottom:6px}
+#guide .tourChoice,#guide .tourOptions button,#guide .tourExit{font:700 15px/1.25 system-ui;display:block;text-align:left;color:#0b4841;background:#e6f4ef;box-shadow:none;border:1px solid #cadfd7;border-radius:12px;padding:11px 13px;margin:6px 0;width:100%;min-height:44px;box-sizing:border-box}
+#guide .tourChoice small{display:block;font-size:13px;letter-spacing:normal;color:#3d6565;font-weight:550;margin-top:3px}
+#guide .tourExit{background:transparent;border:0;color:#98382d;text-align:center}
+#guide .tourOptions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+#guide .tourOptions button{margin:0;padding:9px}
+#guide .tourOptions [aria-pressed=true],#guide .tourChoice:hover,#guide .tourChoice:hover small{background:#13564a;color:white}
+#guide #signCard button:disabled{opacity:.5;cursor:default}
+#guide .tourKicker{font-weight:700;font-size:14px;color:#236a60;margin:6px 0}
+#guide .tourLink{display:inline-block;color:#145c80;padding:8px 0}
+#guide .tourQuestion{margin:12px 0;border-radius:12px;padding:12px;background:#fff2cc;color:#423319}
+#guide .tourQuestion summary{font:700 16px/1.4 system-ui;cursor:pointer}
+.cartRide :is(#handActions,#rideBtn,#readSign,#pad,#label),body:has(#guide[open]) #tourBar{display:none}
+@media(min-width:850px){.game #tourBar{top:14px}}
+@media(max-height:470px){.game #tourBar{top:auto;bottom:14px;max-width:54vw}}

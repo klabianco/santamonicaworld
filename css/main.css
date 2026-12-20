@@ -240,7 +240,7 @@
   .phone-screen h3{font:400 25px/1.15 var(--display)}
   .phone-screen h4{font:900 14px/1.35 var(--body)}
   .phone-screen p,.phone-screen .who small{display:block;color:var(--slate);font:700 14px/1.4 var(--body)}
-  .phone .sr-only{position:absolute;clip-path:inset(50%);width:1px;height:1px;white-space:nowrap;overflow:hidden}
+  /* Keep controls legible in the previous phone HTML during a live CSS update. */
   .phone-hero{margin:calc(-1 * var(--inset)) calc(-1 * var(--inset)) -32px;position:relative;isolation:isolate;min-height:165px;
     padding:18px 45% 46px var(--inset);background:#bfeaf4}
   .phone-art{position:absolute;inset:0;width:100%;height:100%;z-index:-1;background:center right/cover no-repeat}
@@ -273,33 +273,63 @@
   .phone-stats button+button{background:#e6f2fd;color:#124e75}
   .phone-stats button.warn{color:#922d1d;background:#ffe5dc}
   .phone-stats small{display:block;font-size:12px;margin-bottom:4px}
+  .phone-stats .sr-only{display:none}
   .phone-stats button>span{flex-wrap:wrap;gap:4px}
   .phone-stats .ui-icon{width:17px;height:17px}
-  .phone-stats .ui-icon~.ui-icon{margin-left:3px}
-  .phone .pnotif{position:relative;padding:10px 12px;color:var(--ink);font-size:14px;text-align:left}
-  .phone .pnotif,.phone .phone-next{background:#fff7dd;border:1px solid #eed69c;box-shadow:none}
-  .phone .pnotif .ui-icon:first-child{color:#ad6206}
-  .phone :is(.phone-action,.phone-next,.pnotif) .ui-icon:last-child{margin-left:auto;width:17px}
-  .phone .phone-action,.phone .phone-next{font-size:15px;text-align:left;gap:12px}
-  .apps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 4px}
+  /* Home is a plain launcher. Leave the lower part of the wallpaper clear. */
+  .phone:has(.phone-wallpaper){background:linear-gradient(#102850,#255d9d 39%,#8fdaed 71%,#97e1ef);border-color:#15191e}
+  .phone:has(.phone-wallpaper) .phone-top{
+    grid-template-columns:auto minmax(0,1fr) 44px;gap:12px;padding:3px 6px 2px 18px;
+    background:none;border:0;color:white;font:600 13px/1.25 system-ui,sans-serif
+  }
+  #phoneClock{white-space:nowrap}
+  .phone:has(.phone-wallpaper) #phoneBrand{
+    display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;
+    color:#fff;font:600 13px/1.35 system-ui,sans-serif;letter-spacing:0
+  }
+  .phone:has(.phone-wallpaper) #phoneClose{background:none;color:white}
+  .phone-screen:has(.phone-wallpaper){position:relative;isolation:isolate;padding:0;overflow:hidden}
+  .phone-wallpaper{
+    position:absolute;inset:auto 0 0;aspect-ratio:400/170;z-index:-1;
+    background:right bottom/cover no-repeat;mask-image:linear-gradient(transparent,#000 24%)
+  }
+  .apps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 4px}
   .phone-tools{margin:auto -6px;padding:2px 0}
-  .phone-tools:has(>.app:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
-  .phone-dock{flex:none;border-top:1px solid var(--line);background:white;padding:14px 10px 16px;box-shadow:0 -5px 16px #092e4706}
-  .phone .app{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;background:none;
-    font:900 13px/1.2 var(--body);border-radius:14px;overflow-wrap:anywhere}
-  .app i{position:relative;width:54px;height:54px;display:grid;place-items:center;border-radius:17px;
-    font-style:normal;background:#d4f4f2;color:#006661;box-shadow:inset 0 -2px 0 #06274312}
-  .app i .ui-icon{width:28px;height:28px}
-  .app[data-app=camera] i{background:#dcedff;color:#185299}
-  .app[data-app=controls] i{background:#eae5ff;color:#6644a2}
-  .app[data-app=music] i,.app[data-app=return] i{background:#ffe3dc;color:#b03d25}
-  .app[data-app=friends] i,.app[data-app=pace] i{background:#d3f5e6;color:#007454}
-  .app[data-app=builder] i{background:#ffedc9;color:#8d5010}
-  .phone-dock i{background:var(--teal);color:white}
-  .phone-dock [data-app=map] i{background:#2565ac}
-  .phone-dock :is([data-app=bag],[data-app=next]) i{background:#ffbd59;color:#613507}
-  .phone-dock [data-app=settings] i{background:var(--ink)}
-  .app b{position:absolute;top:-4px;right:-5px;min-width:21px;padding:2px 4px;border-radius:12px;background:#b9381d;color:#fff;font-size:12px}
+  .phone-wallpaper+.phone-tools{flex:auto;margin:0;align-content:start;padding:23px 10px;overflow-y:auto;overscroll-behavior:contain}
+  .phone-dock{flex:none;background:#fff;border-top:1px solid var(--line);padding:15px 10px 18px}
+  .phone:has(.phone-wallpaper) .phone-dock{background:#10243ce8;border-top:1px solid #ffffff4a}
+  .phone .app{
+    display:flex;flex-direction:column;align-items:center;background:none;border-radius:13px;
+    gap:6px;padding:0;font:600 13px/1.25 system-ui,sans-serif;overflow-wrap:anywhere
+  }
+  .phone:has(.phone-wallpaper) .app{color:white;text-shadow:0 1px 4px #061737}
+  .app i{
+    position:relative;display:grid;place-items:center;width:58px;height:58px;border-radius:14px;
+    background:linear-gradient(#ffffff66,transparent 58%,#0001),var(--icon,#e3eaf4);
+    box-shadow:inset 0 1px 1px #fffc,inset 0 -1px 1px #0002,0 2px 5px #06173940;
+    font:normal 34px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;text-shadow:none
+  }
+  .app[data-app=camera]{--icon:#d3d9e1}
+  .app[data-app=controls]{--icon:#8fdcff}
+  .app[data-app=friends]{--icon:#9bf0ca}
+  .app[data-app=music]{--icon:#ff879d}
+  .app[data-app=wallet]{--icon:#433e60}
+  .app[data-app=health]{--icon:#fff}
+  .app[data-app=player]{--icon:#ffbf4c}
+  .app[data-app=signin]{--icon:#8d7ade}
+  .app[data-app=go]{--icon:#52b8ff}
+  .app[data-app=map]{--icon:#fff7cf}
+  .app[data-app=bag]{--icon:#ffb55a}
+  .app[data-app=settings]{--icon:#c7ccda}
+  .app[data-app=tours]{--icon:#6adfba}
+  .app[data-app=pace]{--icon:#ffbf56}
+  .app[data-app=shareZoo]{--icon:#c3b8ff}
+  .app[data-app=next]{--icon:#e4f7ff}
+  .app[data-app=return]{--icon:#ffaf96}
+  .app b{position:absolute;top:-6px;right:-7px;min-width:22px;padding:2px 5px;border:1px solid white;
+    border-radius:14px;background:#d62e34;color:white;font:700 12px/16px system-ui,sans-serif}
+  .phone .phone-action{font-size:15px;text-align:left;gap:12px}
+  .phone-action .ui-icon:last-child{margin-left:auto;width:17px}
   .phone-tabs{display:flex;gap:3px;padding:4px;border-radius:15px;background:#dfecf3}
   .phone-tabs button{flex:1;padding:5px 2px;border-radius:11px;color:var(--slate);font-size:14px;background:none}
   .phone-tabs [aria-pressed=true]{background:white;color:var(--teal);box-shadow:0 2px 5px #082b451a}
@@ -336,7 +366,8 @@
     .phone-stats button{font-size:13px;padding:6px}
     .phone-stats .ui-icon{width:14px}
     .phone .app,.phone-tabs button{font-size:12px}
-    .app i{width:45px;height:45px;border-radius:14px}
+    .phone-wallpaper+.phone-tools{padding:14px 4px;gap:18px 2px}
+    .app i{width:49px;height:49px;border-radius:12px;font-size:29px}
     .app i .ui-icon{width:24px;height:24px}
     .phone-dock{padding:10px 5px}
   }
@@ -346,21 +377,18 @@
   .phone-intro p{margin-top:8px}
   .phone-screen>img{max-height:max(120px,calc(100% - 166px));width:auto;max-width:100%;align-self:center;object-fit:contain}
   .phone p.phone-next{padding:8px 10px;font-size:13px;font-weight:900;color:var(--deep);text-align:center}
-  @media(max-height:480px) and (min-width:620px){
-    .phone:has(.phone-hero){
-      display:grid;width:min(100%,698px);grid-template-columns:1fr 86px;grid-template-rows:auto minmax(0,1fr)
+  @media(max-height:480px) and (min-width:560px){
+    .phone:has(.phone-wallpaper){
+      display:grid;width:min(100%,680px);grid-template-columns:1fr 86px;grid-template-rows:auto minmax(0,1fr)
     }
-    .phone-screen:has(.phone-hero){
-      display:grid;grid-template-columns:1fr 1fr;align-content:center;align-content:safe center;align-items:center;
-      grid-auto-flow:row;gap:12px 18px
+    .phone:has(.phone-wallpaper) .phone-dock{
+      grid-column:2;grid-row:1 / -1;grid-template-columns:100%;align-content:space-evenly;overflow-y:auto;
+      gap:5px;padding:6px;border-top:none;border-left:1px solid #ffffff4a
     }
-    .phone-hero{grid-column:1;grid-row:1;margin:0;border-radius:15px;overflow:hidden;padding-bottom:12px;min-height:118px}
-    .phone-profile{grid-column:2;grid-row:1 / span 2}
-    .phone-tools{grid-column:1;grid-row:2}
-    .phone-dock{grid-column:2;grid-row:1 / -1;grid-template-columns:100%;align-content:space-evenly;overflow-y:auto;
-      gap:5px;padding:6px;border-top:none;border-left:1px solid var(--line)}
+    .phone-wallpaper+.phone-tools{width:63%;padding:10px 6px}
+    .phone-wallpaper{inset:0 0 0 auto;height:100%;width:66%;mask-image:linear-gradient(90deg,transparent 28%,#000 67%)}
     .phone-dock .app{gap:3px}
-    .phone-dock i{height:40px;width:40px}
+    .phone-dock i{height:40px;width:40px;font-size:25px}
     .phone-intro{margin:0 auto}
     .phone-intro .ui-icon{display:none}
   }
@@ -369,7 +397,7 @@
   .phone-nav button,.pstat-pill{background:var(--mist);border-radius:10px}
   .phone-nav{padding:10px}.pstatus-top{display:grid}
   .phone:not(:has(#phoneDock)) .phone-top{padding:14px}
-  .phone:not(:has(#phoneDock)) .app i{font-size:27px}
+  .phone:not(:has(.phone-wallpaper)) .app i{font-size:27px;color:var(--ink)}
   #shutter{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s ease;z-index:60}
   #shutter.on{opacity:1;transition:none}
   #casinoBtn{background:#ffe7b0;top:calc(env(safe-area-inset-top,0px) + 152px)}
@@ -678,6 +706,7 @@
 #zooVisit{color:var(--ink);font-family:var(--body)}
 #zooVisit::backdrop{background:transparent}
 #zooVisit :is(#questChip,#leagueChip,#holdChip,#airChip),
+#zooVisit.onCart #limbs,
 #zooVisit:is(.trailGuide,.returning) :is(#hud,#limbs){display:none}
 .hud #phoneBtn,body.touch .hud .hudbtns #phoneBtn{min-width:44px;min-height:44px}
 /* Keep both land actions beside the joystick on small phones. */

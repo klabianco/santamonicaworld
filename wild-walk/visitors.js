@@ -277,6 +277,12 @@ const ZooVisitors=(()=>{
    const u=g.userData
    return (actor,time,dt)=>{
      const c=lifeCam.position
+     if(typeof ZooTours!=='undefined'&&ZooTours.quiet){
+       g.visible=false
+       for(const p of u.people)p.live=false
+       u.seg=null
+       return
+     }
      if(!u.seg||Math.hypot(g.position.x-c.x,g.position.z-c.z)>75){
        if(!spawn(g,c))return
      }

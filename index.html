@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap"></noscript>
-<link rel="stylesheet" href="css/main.css?v=phone14">
+<link rel="stylesheet" href="css/main.css?v=phone16">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js">
 <link rel="modulepreload" href="./data/smd.js">
 <link rel="modulepreload" href="./js/buildings/registry.js?v=2">
@@ -287,7 +287,7 @@ try {
     <header class="phone-top">
       <span id="phoneClock"></span>
       <button id="phoneBack" type="button" hidden><svg class="ui-icon" aria-hidden="true"><use href="#ui-back"/></svg>Back</button>
-      <strong id="phoneBrand"><svg class="ui-icon" aria-hidden="true"><use href="#ui-wave"/></svg>EarthSkip</strong>
+      <strong id="phoneBrand"></strong>
       <button id="phoneHome" type="button" hidden><svg class="ui-icon" aria-hidden="true"><use href="#ui-build"/></svg>Home</button>
       <button class="sheet-x" id="phoneClose" type="button" aria-label="Close phone"></button>
     </header>
@@ -11234,7 +11234,7 @@ function foodStep(dt, o){ if (paused || o.workout?.k === 'sit') return; foodT +=
   if (!o.onLand && !o.car) quench(k*.4);   // (swimming: you're not drinking the sea, but you don't get thirsty in the water either)
   else save.wet = Math.max(0, wetNow() - k*busy/9);   // (thirst comes about twice as fast as hunger: about 15 min of walking from not thirsty at all to very)
   const f = fullNow(), chip = $('foodChip'); if (chip){ chip.hidden = false; $('foodFill').style.width = f + '%'; chip.classList.toggle('low', f < 25); chip.classList.toggle('showlow', f < 45); }
-  const alerts = Number(fullNow() < 25) + Number(wetNow() < 25);
+  const alerts = healthAlerts();
   if (alerts !== lowCount){ lowCount = alerts; phoneBadge(); }
   { const w = wetNow(), wc = $('waterChip'); if (wc){ wc.hidden = false; $('waterFill').style.width = w + '%'; wc.classList.toggle('low', w < 25); wc.classList.toggle('showlow', w < 45); }
     if (w < 25 && time > thirstNagT && time > hungerNagT - 85){ thirstNagT = time + (w < 10 ? 45 : 90); sfx(300, .15, 'sine', .03, 0, -100);
@@ -12785,6 +12785,14 @@ function enterZoo(stop = 0, startSign = null){
       state.mph = +(mps*2.23694).toFixed(1);
       setLocationHUD('San Diego Zoo',name,walked.toFixed(1)+' m walked · Elevation ~'+Math.round(height)+' m'+(nearby?' · '+nearby+' nearby':''));
     },
+    capturePhoto,
+    cart(active){
+      state.onCart = active;
+      modal.classList.toggle('onCart',active);
+    },
+    lunch(){
+      feed('meal'); quench(30); phoneBadge(); persist();
+    },
     guide(open){
       modal.classList.toggle('trailGuide',open);
       hud.focus();
@@ -12884,7 +12892,7 @@ function enterZoo(stop = 0, startSign = null){
   loading.onclick = () => state.leave();
   modal.oncancel = e => { e.preventDefault(); if (!$('phonePanel').hidden) closePhone(); else if (!$('boothPanel').hidden) state.resume(); else state.leave(); };
   hud.earthskip = state;
-  hud.src = './wild-walk/index.html?game=37';
+  hud.src = './wild-walk/index.html?game=38';
   modal.append(hud, loading);
   document.body.appendChild(modal);
   cv.style.zIndex = '2147483646';
@@ -22585,12 +22593,23 @@ async function checkInbox(){
 setInterval(() => { if (socialOn() && !document.hidden) checkInbox(); }, 10000);
 function playVoice(m){ const a = new Audio(m.audio); a.play().catch(() => phoneNote("Couldn't play it on this device."));
   heardMsgs.add(m.id); inbox = inbox.filter(x => x.id !== m.id); fsDel(`/voicemsgs/${m.id}`).catch(() => {}); phoneBadge(); showPhone('messages'); }   // played once, then gone
-// (Kevin, Dec 6: "there's one notification on the menu, but in the phone I don't see it": the number counts these, and the phone lists them first)
-function phoneNotes(){ const L = [], n = inbox.length; if (n) L.push(['bell', `${n} new voice message${n > 1 ? 's' : ''}`, 'messages']);
-  if (fullNow() < 25) L.push(['food', 'Very hungry. Find something to eat.', 'health']); if (wetNow() < 25) L.push(['water', 'Very thirsty. Find something to drink.', 'health']);
-  return L; }
-function phoneBadge(){ const n = phoneNotes().length, b = $('phoneBadge'); b.hidden = !n; b.textContent = n; }   // (the phone is on the bar on touch too, so ☰ needs no badge for it)
+// The HUD counts the same unread messages and low meters as the app badges.
+function healthAlerts(){ return Number(fullNow() < 25) + Number(wetNow() < 25); }
+function phoneBadge(){
+  const n = inbox.length + healthAlerts(), b = $('phoneBadge');
+  b.hidden = !n;
+  b.textContent = n;
+}
 // camera: the next frame of the game becomes a picture
+// The zoo runs its own frame loop on the same WebGL canvas. Read the
+// pixels immediately after the active renderer draws, before compositing.
+function capturePhoto(){
+  if (!snapWant) return;
+  const done = snapWant;
+  snapWant = null;
+  try { done(renderer.domElement.toDataURL('image/jpeg', .85)); }
+  catch { openPhone('camera'); phoneNote('Couldn’t capture this view.'); }
+}
 function takePhoto(){ if (typeof trackEvt === 'function') trackEvt('act_photo'); closePhone(); setTimeout(() => { snapWant = url => { photos.unshift(url); photos = photos.slice(0, 12); const s = $('shutter'); s.classList.add('on'); requestAnimationFrame(() => s.classList.remove('on'));
   sfx(1800, .05, 'square', .04); sfx(900, .08, 'square', .03, .05); openPhone('photo', 0); }; }, 350); }
 async function sharePhoto(i){ const url = photos[i]; if (!url) return; const blob = await (await fetch(url)).blob(), file = new File([blob], 'santa-monica-world.jpg', { type: 'image/jpeg' });
@@ -22610,26 +22629,34 @@ function friendsOnline(){ const out = []; if (!ocean) return out;
 // and place-specific actions here, separate from their existing handlers.
 const phoneIcon = name => `<svg class="ui-icon" aria-hidden="true"><use href="#ui-${name}"/></svg>`;
 const phoneApps = {
-  go:['Places','compass'], map:['Map','map'], bag:['Backpack','bag'], settings:['Menu','menu'],
-  camera:['Camera','camera'], controls:['View','eye'], friends:['Friends','friends'], music:['Music','music'],
-  builder:['Builder','tip'], build:['Build','build'], boat:['Boats','boat'],
-  next:['Next stop','next'], shareZoo:['Share zoo','share'], pace:['Speed','step'], return:['Return','back']
+  go:['Places','🌎'], map:['Map','🗺️'], bag:['Backpack','🎒'], settings:['Menu','⚙️'],
+  camera:['Camera','📷'], controls:['View','👁️'], friends:['Friends','👥'], music:['Music','🎵'],
+  wallet:['Wallet','💳'], health:['Health','❤️'], player:['Player','🏅'], signin:['Sign in','🔑'],
+  builder:['Builder','🤖'], build:['Build','🏗️'], boat:['Boats','⛵'],
+  tours:['Tours','🎟️'], next:['Next stop','➡️'], shareZoo:['Share zoo','🔗'], pace:['Speed','👟'], return:['Return','↩️']
 };
 function phoneShortcuts(){
+  const personal = ['wallet','health','player'];
   if (zooVisit) return {
-    tools:['controls','pace','shareZoo',...(account ? ['friends'] : [])],
+    tools:['tours','camera',...(zooVisit.onCart ? [] : ['controls']),'pace','shareZoo',...(account ? ['friends'] : []),...personal],
     dock:['go','map','next','return']
   };
-  const tools = ['camera','controls','friends','music'];
+  if (STANDALONE && !account) personal.push('signin');
+  if (mode !== 'ocean') return {
+    tools:['friends',...personal],
+    dock:['camera','controls','music','settings']
+  };
+  const tools = ['camera','controls','friends','music',...personal];
   for (const id of ['boat','build','builder']) if (!$(id+'Btn').hidden) tools.push(id);
   return {tools, dock:['go','map','bag','settings']};
 }
 function phoneTile(id){
   const [label, icon] = phoneApps[id];
   const name = id === 'pace' ? 'Speed '+zooVisit.speed+'×' : label;
-  const count = id === 'friends' && inbox.length ? `<b aria-label="${inbox.length} new messages">${inbox.length}</b>` : '';
-  const playingMusic = id === 'music' && musicOn ? ' ♪' : '';
-  return `<button class="app" data-app="${id}" type="button"><i>${phoneIcon(icon)}${count}</i><span>${name}${playingMusic}</span></button>`;
+  const count = id === 'friends' ? inbox.length : id === 'health' ? healthAlerts() : 0;
+  const badge = count ? `<b>${count}</b>` : '';
+  const hint = id === 'next' && zooVisit?.nextLabel ? ` title="${htmlText(zooVisit.nextLabel)}"` : '';
+  return `<button class="app" data-app="${id}" type="button"${hint}><i><span aria-hidden="true">${icon}</span>${badge}</i><span>${name}</span></button>`;
 }
 function phoneRank(){
   const ri = rankOf(), xp = xpNow(), rank = RANKS[ri], next = RANKS[ri + 1];
@@ -22663,40 +22690,35 @@ function phoneScene(city, location){
   }
   return ['sf','kyoto','paris','hb','mv','mv_christmas','disney','getty','starbase'].includes(id) ? id : 'hills';
 }
+function phonePlace(){
+  const world = mode === 'ocean' || zooVisit;
+  const location = world ? $('hudVal').textContent : mode === 'race' ? 'Race' : 'Swimming pool';
+  const city = world ? $('hudLbl').textContent : 'EarthSkip';
+  return {location,city};
+}
 function phoneHomeScreen(){
-  const {tools, dock} = phoneShortcuts();
+  const {tools,dock} = phoneShortcuts();
+  const {city,location} = phonePlace();
+  const scene = phoneScene(city,location);
+  $('phoneBrand').textContent = location;
+  $('phoneBrand').title = city;
   $('phoneDock').innerHTML = dock.map(phoneTile).join('');
-  const food = Math.round(fullNow()), water = Math.round(wetNow());
-  const speed = zooVisit ? zooVisit.mph : ocean?.car ? Math.round(Math.hypot(ocean.car.vx, ocean.car.vy)*2.23694) :
+  return `<div class="phone-wallpaper" aria-hidden="true" data-scene="${scene}" style="background-image:url('css/phone-scenes.svg?v=1#${scene}')"></div>
+    <div class="apps phone-tools">${tools.map(phoneTile).join('')}</div>`;
+}
+function phonePlayer(){
+  const {city,location} = phonePlace();
+  const speed = zooVisit ? zooVisit.mph : mode !== 'ocean' ? null : ocean?.car ? Math.round(Math.hypot(ocean.car.vx, ocean.car.vy)*2.23694) :
     (ocean?.onLand || ocean?.landJump) ? +(ocean.mph || 0).toFixed(1) : Math.round(gameMph(ocean?.mph || 0));
   const name = fbAuth ? whoName() : save.label;
-  const location = mode === 'ocean' || zooVisit ? $('hudVal').textContent : mode === 'race' ? 'Race' : 'Swimming pool';
-  const city = mode === 'ocean' || zooVisit ? $('hudLbl').textContent : 'EarthSkip';
-  const signIn = STANDALONE && !account && !zooVisit;
-  const notice = ([icon,text,app]) => `<button class="pnotif" type="button" data-app="${app}">${phoneIcon(icon)}<span>${htmlText(text)}</span>${phoneIcon('next')}</button>`;
-  const scene = phoneScene(city, location);
-  return `<div class="phone-hero" data-scene="${scene}">
-      <div aria-hidden="true" class="phone-art" style="background-image:url('css/phone-scenes.svg?v=1#${scene}')"></div>
-      <small>${htmlText(city)}</small><h2 title="${htmlText(location)}">${htmlText(location)}</h2><span>${speed} mph</span>
-    </div>
-    ${phoneNotes().map(notice).join('')}
-    <div class="phone-profile">
-      <div class="phone-person">${phoneIcon('user')}<strong>${htmlText(name || 'Guest')}</strong>
-      ${signIn ? '<button type="button" data-app="signin">Sign in</button>' : ''}</div>
-      ${phoneRank()}
-      <div class="phone-stats">
-        <button data-app="wallet" type="button"><small>Wallet</small><span>${phoneIcon('wallet')}${funds()}</span></button>
-        <button data-app="health" type="button" class="${food < 25 || water < 25 ? 'warn' : ''}"><small>Health</small>
-        <span>${phoneIcon('food')}<span class="sr-only">Food</span>${food}% ${phoneIcon('water')}<span class="sr-only">Water</span>${water}%</span></button>
-      </div>
-    </div>
-    ${zooVisit?.nextLabel ? `<p class="phone-next">Next stop · ${htmlText(zooVisit.nextLabel)}</p>` : ''}
-    <div class="apps phone-tools">${tools.map(phoneTile).join('')}</div>`;
+  return `<h3>${htmlText(name || 'Guest')}</h3>${phoneRank()}
+    <div class="prow"><div class="who">${htmlText(location)}<small>${htmlText(city)}${speed == null ? '' : ' · '+speed+' mph'}</small></div></div>
+    ${zooVisit?.nextLabel ? `<button class="phone-action" type="button" data-app="next">Next stop · ${htmlText(zooVisit.nextLabel)} ${phoneIcon('next')}</button>` : ''}`;
 }
 const socialTabs = {friends:'Friends', messages:'Messages', find:'Find friends'};
 const phoneGroups = [
   socialTabs,
-  {wallet:'Wallet', health:'Health'}
+  {wallet:'Wallet', health:'Health', player:'Player'}
 ];
 function phoneTabs(scr){
   const group = phoneGroups.find(g => Object.hasOwn(g, scr));
@@ -22716,15 +22738,23 @@ function phoneSignIn(scr){
   }[scr];
   return phoneIntro(icon,title,detail) + '<button class="pbtn wide" data-act="login" type="button">Sign in or create an account</button>';
 }
+let phoneClockTimer;
+function updatePhoneClock(){
+  clearTimeout(phoneClockTimer);
+  const now = new Date();
+  $('phoneClock').textContent = now.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+  if (!$('phonePanel').hidden) phoneClockTimer = setTimeout(updatePhoneClock, 60000 - now.getTime()%60000);
+}
 function showPhone(scr = 'home', arg = null){
   const el = $('phoneScreen'), home = scr === 'home', changed = phoneScreen !== scr || phoneArg !== arg;
   phoneScreen = scr; phoneArg = arg;
-  $('phoneClock').textContent = new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+  if (home) updatePhoneClock();
   $('phoneClock').hidden = $('phoneDock').hidden = !home;
   $('phoneHome').hidden = $('phoneBack').hidden = home;
   $('phoneBrand').hidden = !home;
   let h = '';
   if (home) h = phoneHomeScreen();
+  else if (scr === 'player') h = phonePlayer();
   else if (scr === 'controls'){
     h = `${phoneIntro('eye', 'View', camMode === 'first' ? 'You’re looking through your character’s eyes.' : 'You’re looking over your character’s shoulder.')}
       <button class="phone-action" type="button" data-app="view">${phoneIcon('eye')}${camMode === 'first' ? 'Switch to third person' : 'Switch to first person'}${phoneIcon('next')}</button>
@@ -22759,8 +22789,7 @@ function showPhone(scr = 'home', arg = null){
     </section>
     <div class="walletInfo">One game balance, shown in local currency. ECB rates from ${RATE_DATE}.</div>
     ${refs.length ? `<section class="walletPrices"><h4>Adult price guide</h4>${refs.map(([name, amount]) => `<div><span>${name}</span><b>${formatLocal(amount, code)}</b></div>`).join('')}</section>` : ''}
-    <div class="walletInfo">≈ marks estimated prices. Purchases use game money only.</div>
-    ${phoneRank()}`;
+    <div class="walletInfo">≈ marks estimated prices. Purchases use game money only.</div>`;
   }
   else if (scr === 'camera') h = `${photos.length ? '<h3>Camera</h3>' : phoneIntro('camera','Camera','Capture the current view without the game controls. Your last 12 photos stay here until you leave this page.')}<button class="pbtn wide" data-act="snap" type="button">${phoneIcon('camera')}Take a picture</button>
     ${photos.length ? '<h4>Recent photos</h4><div class="phone-photos">' + photos.map((u, i) => `<button type="button" data-photo="${i}"><img src="${u}" alt="Open photo ${i + 1}"></button>`).join('') + '</div>' : ''}`;
@@ -22769,7 +22798,7 @@ function showPhone(scr = 'home', arg = null){
   if (changed) el.scrollTop = 0;
 }
 function phoneNote(t){ const n = document.getElementById('phoneNote'); if (n) n.textContent = t; else if (t) banner(t); }
-function openPhone(scr = 'home', arg = null){ if (!playing()) return; paused = true; coach('');   // (the phone lists what the coach would say; it mustn't cover it)
+function openPhone(scr = 'home', arg = null){ if (!playing()) return; paused = true; coach('');
   ptr.down = false; $('phonePanel').hidden = false; showPhone(scr, arg); $('phoneScreen').scrollTop = 0; resetPick();
   if (socialOn()){
     loadFriends().then(() => {
@@ -22779,7 +22808,7 @@ function openPhone(scr = 'home', arg = null){ if (!playing()) return; paused = t
     });
     checkInbox();
   } }
-function closePhone(){ stopTalk(); $('phonePanel').hidden = true; if (zooVisit) return zooVisit.resume(); paused = false; graceAfterPause(); resetPick(); }
+function closePhone(){ clearTimeout(phoneClockTimer); stopTalk(); $('phonePanel').hidden = true; if (zooVisit) return zooVisit.resume(); paused = false; graceAfterPause(); resetPick(); }
 $('phoneBtn').onclick = () => { initAudio(); openPhone(); };
 $('phoneHome').onclick = () => showPhone('home');
 $('phoneBack').onclick = () => phoneScreen === 'home' ? closePhone() : showPhone(phoneScreen === 'photo' ? 'camera' : 'home');   // back one screen (from the home screen, back to swimming)
@@ -22806,7 +22835,7 @@ $('phonePanel').addEventListener('click', async e => {
     return;
   }
   if (zooVisit && app === 'pace'){ zooVisit.action('pace'); showPhone(); return; }
-  if (zooVisit && ['map','view','next','return'].includes(app)){
+  if (zooVisit && ['tours','map','view','next','return'].includes(app)){
     closePhone();
     if (app === 'return') zooVisit.leave();
     else zooVisit.action(app);
@@ -22822,6 +22851,7 @@ $('phonePanel').addEventListener('click', async e => {
   if (app === 'view'){ closePhone(); $('viewBtn').onclick(); return; }
   if (app === 'signin'){ closePhone(); $('signInBtn').click(); return; }
   if (app === 'music'){ closePhone(); setTimeout(() => openMusic('📱 Music'), 0); return; }
+  if (app === 'friends' && phoneScreen === 'home' && inbox.length){ showPhone('messages'); return; }
   if (app){ if (app !== phoneScreen) showPhone(app); return; }
   if (ph){ showPhone('photo', +ph.dataset.photo); return; }
   if (act === 'snap'){ takePhoto(); return; }
@@ -24003,7 +24033,7 @@ function frame(now){
     else if (mode === 'pool') updPool(dt);
     else if (mode === 'ocean' && worldDone) updOcean(dt);   // (not while the world is still being built)
   }
-  render3D(dt); if (snapWant){ const f = snapWant; snapWant = null; try { f(renderer.domElement.toDataURL('image/jpeg', .85)); } catch(e){} }   // the camera app
+  render3D(dt); capturePhoto();
   if (visitors && mode === 'ocean' && !paused && !zooVisit && !teleporting && loadGone && posReady && !document.hidden) {
     const city = cityOf(ocean);
     const held = upK() || downK() || left() || right() || stick.active || diveBtnHeld || ocean.tapGoal;

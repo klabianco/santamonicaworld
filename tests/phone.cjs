@@ -7,13 +7,13 @@ const slice = (a,b) => html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)
 const nodes = {};
 const $ = id => nodes[id] ??= {hidden:true,innerHTML:'',textContent:''};
 const ctx = {
-  $,mode:'ocean',ocean:{onLand:true,city:'sm'},cityOf:o=>o.city,account:null,zooVisit:null,save:{},fbAuth:null,STANDALONE:true,
+  $,clearTimeout,mode:'ocean',ocean:{onLand:true,city:'sm'},cityOf:o=>o.city,account:null,zooVisit:null,save:{},fbAuth:null,STANDALONE:true,
   fullNow:()=>70,wetNow:()=>80,inbox:[],friends:[],musicOn:false,photos:[],myFriendCode:null,
   RANKS:[{n:'Visitor',xp:0},{n:'Day Tripper',xp:200}],rankOf:()=>0,xpNow:()=>0,
   clamp:(x,a,b)=>Math.min(b,Math.max(a,x)),funds:()=>'$250',footCamera:()=>true,camMode:'chase',
   socialOn:()=>!!ctx.account,friendsOnline:()=>[],phoneScreen:'home',phoneArg:null
 };
-const src = slice('const htmlText =','\n') + '\n' + slice('function phoneNotes()', '// camera:') +
+const src = slice('const htmlText =','\n') + '\n' + slice('function healthAlerts()', '// camera:') +
   slice('const phoneIcon =','function phoneNote(t)');
 vm.runInNewContext(src,ctx);
 function render(id='home'){
@@ -25,13 +25,15 @@ const apps = str => [...str.matchAll(/data-app="(\w+)"/g)].map(m=>m[1]);
 const dock = () => apps($('phoneDock').innerHTML);
 $('hudVal').textContent = '<Promenade>';
 const home = render();
-assert(home.includes('&lt;Promenade&gt;'));
-assert.deepEqual(apps(home), ['signin','wallet','health','camera','controls','friends','music']);
+assert.equal($('phoneBrand').textContent,'<Promenade>');
+assert(!home.includes('phone-profile') && !home.includes('pnotif'));
+assert(render('player').includes('&lt;Promenade&gt;'));
+assert.deepEqual(apps(home), ['camera','controls','friends','music','wallet','health','player','signin']);
 assert.deepEqual(dock(), ['go','map','bag','settings']);
 assert.deepEqual(apps(render('controls')),['view','center']);
 ctx.footCamera = () => false;
 assert.deepEqual(apps(render('controls')),['view']);
-assert.deepEqual(apps(render('health')),['wallet','health']);
+assert.deepEqual(apps(render('health')),['wallet','health','player']);
 for(const id of ['friends','find','messages']){
   const page=render(id);
   assert.deepEqual(apps(page), ['friends','messages','find']);
@@ -46,7 +48,10 @@ $('boatBtn').hidden = $('buildBtn').hidden = true;
 $('builderBtn').hidden = false;
 ctx.phoneBadge();
 assert.equal($('phoneBadge').textContent,3);
-assert.deepEqual(apps(render()), ['messages','health','health','wallet','health','camera','controls','friends','music','builder']);
+const notified = render();
+assert.deepEqual(apps(notified), ['camera','controls','friends','music','wallet','health','player','builder']);
+assert.match(notified,/data-app="health"[^<]*<i>[^<]*<span[^>]+>[^<]+<\/span><b>2<\/b>/);
+assert.match(notified,/data-app="friends"[^<]*<i>[^<]*<span[^>]+>[^<]+<\/span><b>1<\/b>/);
 assert(render('friends').includes('A &amp; B'));
 assert(render('messages').includes('data-act="play"'));
 assert(render('messages').includes('data-talk="0"'));
@@ -54,9 +59,12 @@ ctx.inbox = [];
 ctx.fullNow = ctx.wetNow = () => 90;
 ctx.zooVisit = {nextLabel:'Next <stop>',speed:2,mph:3};
 const zoo = render();
-assert(zoo.includes('Next &lt;stop&gt;'));
-assert.deepEqual(apps(zoo),['wallet','health','controls','pace','shareZoo','friends']);
+assert(render('player').includes('Next &lt;stop&gt;'));
+assert.deepEqual(apps(zoo),['tours','camera','controls','pace','shareZoo','friends','wallet','health','player']);
 assert.deepEqual(dock(),['go','map','next','return']);
+ctx.zooVisit.onCart=true;
+assert(!apps(render()).includes('controls'));
+ctx.zooVisit.onCart=false;
 ctx.account=null;
 assert(!apps(render()).includes('friends'));
 assert.deepEqual(apps(render('controls')),['view','center']);
@@ -89,6 +97,11 @@ for(const id of ['sf','kyoto','paris','getty','starbase','mv','mv_christmas','di
 }
 ctx.ocean.city = 'unlisted';
 checkScene('New city','Unknown','hills');
-ctx.mode = 'pool';
-checkScene('Pool','Swimming pool','pool');
+for (const mode of ['pool','race']){
+  ctx.mode = mode;
+  checkScene('Pool',mode,'pool');
+  assert.deepEqual(apps(render()), ['friends','wallet','health','player','signin']);
+  assert.deepEqual(dock(), ['camera','controls','music','settings']);
+  assert(!render('player').includes('mph'));
+}
 console.log('Verified illustrated phone headers across destinations, zoo stops and return travel');

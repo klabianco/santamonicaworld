@@ -1019,6 +1019,7 @@ function mammalTail(p,c,points,base,tip){
 }
 function elephantActor(x,z,a,s){
  const c='#8f8a86',g=group(scene,x,H(x,z),z,a);g.scale.setScalar(.74*s)
+ g.userData.species='elephant'
  B(g,c,0,2.2,0,1.15,1.15,1.9,round);B(g,c,0,2.38,-.4,1,.97,1.2,round);B(g,c,0,2.25,1,.98,1.03,1,round)
  g.userData.legs=[[-.6,1.1],[.6,1.1],[-.6,-1.1],[.6,-1.1]].map(([lx,lz])=>limb(g,lx,1.7,lz,p=>{
    const hind=lz<0
@@ -1467,7 +1468,7 @@ function giraffeDrink(g,t,dt){const u=g.userData,legs=u.legs,N=u.neck,h=u.head,s
  N.rotation.x+=(pose.neck-N.rotation.x)*e
  h.rotation.x+=(pose.head-h.rotation.x)*e;h.rotation.y*=1-e
  if(u.drink<=0)u.drink=0}
-function giraffeActor(x,z,a,s){const g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s);giraffeBody(g,x,true);return g}
+function giraffeActor(x,z,a,s){const g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s);giraffeBody(g,x,true);g.userData.species='giraffe';return g}
 // The herd: five giraffes, as on the yard's "Hello" ID panels in Dec 2024 (habitats/giraffe.md, S15): Nicky (born
 // May 1997), Harriet, Chifu (Dec 2009), Saba (July 2017) and Mawe, the youngest (born about 2021; the year is hard to
 // read). No young calf is listed. Estimates: sizes (adults 0.86-1.0, Mawe ~0.78 of a tall adult), who is which,
@@ -2486,6 +2487,7 @@ function catActor(x,z,a,kind,s){
  const tig=kind==='tiger',ch=kind==='cheetah',snow=kind==='snow',fish=kind==='fishing',jag=kind==='jaguar',male=kind==='male',cub=kind==='female'&&s<.6
  const rosettes=jag||kind==='leopard'||snow,c=fish?'#918972':tig?'#db7425':jag?'#cd9038':kind==='leopard'?'#e2b36a':snow?'#d8d6cf':ch?'#deb262':kind==='cougar'?'#b58762':'#c99a5a',cream=snow?'#fbf9f2':'#efdfc0',dk='#2b2420',h=.62
  const g=group(scene,x,H(x,z),z,a)
+ g.userData.species=kind
  g.scale.set(s,s*(snow?.78:fish?.85:tig?.9:cub?.9:1),s*(snow?.84:ch?.9:kind==='cougar'?.94:kind==='female'?.85:1))
  const body=g.userData.body=limb(g,0,0,0,b=>{
    const w=ch?.207:jag?.321:fish?.278:.263,belly=ch?.461:jag?.293:.324
@@ -2871,6 +2873,7 @@ function busDriver(g,at,len,d0){
 // into their pool and wade in up to the shoulders. Guesses: speeds, how often they stand, how much time they spend in water.
 function bearActor(x,z,a,andean,sun,polar){
  const c=polar?'#ebe5d3':andean||sun?'#1d1b19':'#6b4a2e',muz=polar?'#e2dbc6':sun?'#b8976a':andean?'#d8c9a0':'#8a6a48',s=polar?1.35:sun?.67:andean?.83:1.04,g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s)
+ g.userData.species=sun?'sun bear':null
  const body=g.userData.body=limb(g,0,.45,-.45,b=>{
    if(polar){mammalContour(b,c,[[-.22,.23,0,0],[-.18,.23,.165,.187],[-.09,.222,.28,.33],[.055,.221,.349,.412],
      [.24,.219,.375,.455],[.46,.235,.368,.481],[.69,.251,.341,.469],[.85,.271,.305,.41],
@@ -2930,6 +2933,7 @@ function bearActor(x,z,a,andean,sun,polar){
 // working the bamboo above its chest, the lazy pose pandas are loved for. Guess: how often.
 function pandaActor(x,z,a){
  const w='#f2eee2',k='#1c1b1d',g=group(scene,x,H(x,z),z,a),u=g.userData;g.scale.set(.85,.75,.85)
+ g.userData.species='panda'
  const body=u.body=limb(g,0,.45,-.45,b=>{
    // Continuous shoulder saddle. The colour boundaries share a cross section.
    const rear=[.59,.16,.388,.412],neck=[.995,.18,.305,.349]
@@ -3274,6 +3278,7 @@ function bearFish(g,t,dt,mode,wet){const u=g.userData,body=u.body,head=u.head,[f
 // climbing back to its fork to doze off again. Guesses: how often they wake, the climb, eating and scratching timing.
 function koalaActor(x,y,z,a,withJoey=false,male=false){
  const fur='#8d8a86',pale='#e9e4dc',nose='#1e1b1a',g=group(scene,x,y,z,a);g.scale.setScalar(.86)
+ g.userData.species='koala'
  g.userData.male=male
  const body=g.userData.body=limb(g,0,0,0,b=>{
    B(b,fur,0,.18,0,.225,.3,.218,round);B(b,pale,0,.14,.138,.17,.23,.098,round)

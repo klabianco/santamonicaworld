@@ -323,6 +323,10 @@ var ZooHands=(()=>{
    if(gameHost)gameHost.seated=true
    invalidate();return true
  }
+ function tableSeat(x,z,a){
+   bench(x,z,a)
+   return sit(benches.get(x+','+z))
+ }
  function exitSpot(){
    // A multiplayer visitor can enter the space we used to sit down.
    // Check the entry side first, then the two sides of the chair.
@@ -652,5 +656,5 @@ var ZooHands=(()=>{
      h.position.set(g.position.x-fz*across-fx*back,g.position.y+(held.big?.912:.085),g.position.z+fx*across-fz*back)
    }
  }
- return {build,bench,use,action,carry,pose,poseTag,peerPose,releasePeers,tap,reset,stand,toggleSeat,move,turn,blocks,get seated(){return !!seat},get held(){return held}}
+ return {build,bench,tableSeat,use,action,carry,pose,poseTag,peerPose,releasePeers,tap,reset,stand,toggleSeat,move,turn,blocks,get seated(){return !!seat},get held(){return held}}
 })()

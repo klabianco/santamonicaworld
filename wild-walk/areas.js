@@ -170,10 +170,23 @@ function glassRun(key,line,bottom,top,openView=false){
 // Cape Fynbos. The map's shallow terrain cap is only 17 cm beneath the surface.
 // Carve the basin before tile creation. Samples outside the pool, especially
 // the lower visitor path along its eastern side, keep their surveyed height.
-function capeFynbosDepth(){
- const [pool,lvl]=data.water[7]
- for(let z=107;z<=130;z++)for(let x=-108;x<=-98;x++)if(inside(x,z,pool)){
-   const depth=insideBy(x,z,pool,.48)?1.72:.88
+function capeFynbosDepth(){habitatDepth(7,-108,107,-98,130,1.72,.88)}
+function hippoPoolDepth(){
+ // The original bed is only 17 cm under water. Estimate a level walking
+ // floor and leave the trail plus all its interpolation neighbours intact.
+ const paths=data.paths.filter(([name])=>name==='Hippo Trail')
+ const dry=(x,z)=>paths.some(([,width,,line])=>line.some(([u,v],i)=>{
+   if(!i)return false
+   const [a,b]=line[i-1],dx=u-a,dz=v-b
+   const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)))
+   return Math.hypot(x-a-t*dx,z-b-t*dz)<width/2+Math.SQRT2
+ }))
+ habitatDepth(2,-116,390,-83,417,2.25,1.83,dry)
+}
+function habitatDepth(index,x0,z0,x1,z1,deep,edge,dry){
+ const [pool,lvl]=data.water[index]
+ for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)if(inside(x,z,pool)&&!(dry&&dry(x,z))){
+   const depth=insideBy(x,z,pool,.48)?deep:edge
    heights[(z+300)*1001+x+480]=Math.round((lvl-depth)*100)}
 }
 const penguinShore=[[-110,109],[-107.52,109.1],[-107.48,111.3],[-106.52,113.1],[-104.76,116.5],
@@ -409,6 +422,16 @@ function tigerTrail(){
  { const [x,z,u,v]=[-22,392,-17.5,389.5],y=H(x,z),w2=H(u,v);L(scene,'#6b513a',[x,y+.3,z],[u,w2+.3,v],.3) }
 }
 
+function perchedBird(x,y,z,a,body,wing,bill,bl,kind){
+ // Keep the support in the terrain tile. Only the bird belongs to the actor.
+ const bird=actor(()=>aviaryBird(x,y,z,a,body,wing,bill,bl,true,kind),
+   g=>(o,t)=>g.userData.glance(t,o.seed))
+ const h=y-.052*bird.g.scale.x-.035
+ L(scene,'#6b513a',[x-.6,h,z],[x+.6,h,z],.035)
+ L(scene,'#654832',[x-.55,H(x-.55,z),z],[x-.44,h,z],.04)
+ return bird
+}
+
 // Scripps Aviary, the walk-through African rainforest aviary on the Hippo Trail (OSM building "Scripps Aviary"). The mapped
 // cage frame gets faint netting on its walls and roof, and inside: a waterfall over rocks into a stream and pool, tall
 // rainforest plants (palms, broad leaves, ferns) and birds perched and in flight. Guesses: the waterfall's spot, the plant
@@ -445,7 +468,7 @@ function scrippsAviary([p]){
    if(!nearPerch){
      nearPerch=true
      actor(()=>aviaryBird(-2.6,H(-2.6,337.8)+1.78,337.8,2.28,body,wing,null,0,false,'turaco'),g=>flitter(g,p,level-1,true))
-   }else aviaryBird(x,y,z,a,body,wing,null,0,true,kind)}
+   }else perchedBird(x,y,z,a,body,wing,null,0,kind)}
  for(const [x,y,z,a,body,wing,kind] of flyers)actor(()=>aviaryBird(x,y,z,a,body,wing,null,0,false,kind),g=>flitter(g,p,level-1))
 }
 
@@ -649,28 +672,34 @@ function gorillaClimb(){
 const OWENS=[[-30,218.4],[-19,247.4],[-16,250.9],[-11,250.6],[-6.2,249.4],[-2.5,246.4],[0,243.4],[-10.5,205.6],[-12.3,202.1],[-15.8,200.1],[-19.3,198.6],[-23.8,198.6],[-27.1,199.3],[-30.1,202.6],[-31.3,205.6],[-32.5,209.3],[-31.9,213.5],[-30,218.4]]
 // The zoo's current map (Nov 2026) labels it "Owens Aviary (under construction)", so each path into it is closed by a
 // construction fence with green screening and a sign, and no birds are shown. Guesses: the fence look and where it stands.
-const OWENS_CLOSED=true,owensGates=[]
-function owensClosed(x,z,dx,dz){
+const OWENS_CLOSED=true
+function owensClosed(x,z,dx,dz,owensGates,fresh){
  if(!OWENS_CLOSED)return
  const q=nearest(x,z);if(owensGates.some(([a,b])=>Math.hypot(a-q.X,b-q.Z)<4))return;owensGates.push([q.X,q.Z])
  const l=Math.hypot(dx,dz),ux=dx/l,uz=dz/l,half=q.s.width/2+1,cx=q.X,cz=q.Z,y=H(cx,cz)
  const x1=cx-ux*half,z1=cz-uz*half,x2=cx+ux*half,z2=cz+uz*half,ang=Math.atan2(-uz,ux)
  const m=Q(scene,'#2f5a3c',cx,y+1,cz,half*2,1.8,.05);m.rotation.y=ang
  for(let k=0;k<=Math.ceil(half);k++){const f=k/Math.ceil(half),px=x1+(x2-x1)*f,pz=z1+(z2-z1)*f;L(scene,'#8a8f8c',[px,H(px,pz),pz],[px,H(px,pz)+2,pz],.03)}
+ // The fence is tile geometry. The signs and solid persist across visits.
+ if(!fresh)return
  for(const s of [1,-1])placard(scene,cx-uz*.06*s,y+1.3,cz+ux*.06*s,2.2,.5,'#f2c230',[['Aviary closed for renovation',.55,.36,'#222']],ang+(s<0?Math.PI:0))
  EarthMotion.wall(trailSolids,x1,z1,x2,z2,y-1,y+2.2)
 }
 function owensAviary(){
- const p=OWENS,post='#2f4a3a',c=p.slice(0,-1).reduce((r,v,_,a)=>r.map((s,j)=>s+v[j]/a.length),[0,0]),base=Math.max(...p.map(([x,z])=>H(x,z))),top=base+14,net=[]
+ const owensGates=[],p=OWENS,post='#2f4a3a',c=p.slice(0,-1).reduce((r,v,_,a)=>r.map((s,j)=>s+v[j]/a.length),[0,0]),base=Math.max(...p.map(([x,z])=>H(x,z))),top=base+14,net=[]
+ const fresh=!northDetails.has(p)
+ northDetails.add(p)
  L(scene,post,[c[0],H(...c)-.2,c[1]],[c[0],top+4,c[1]],.3)
  for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],a=H(x,z)-.2,b=H(u,v)-.2
    L(scene,post,[x,a,z],[x,top,z],.18);L(scene,post,[x,top,z],[u,top,v],.1);L(scene,'#4d5650',[x,top,z],[c[0],top+4,c[1]],.06)
    net.push(x,a,z,u,b,v,u,top,v,x,a,z,u,top,v,x,top,z,x,top,z,u,top,v,c[0],top+4,c[1])
    const n=Math.ceil(Math.hypot(u-x,v-z)/1.5);let open=false;for(let k=0;k<=n;k++)if(nearest(x+(u-x)*k/n,z+(v-z)*k/n).d<2)open=true
-   if(!open)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),top)
-   else{let bk=0,bd=1e9;for(let k=0;k<=n;k++){const d=nearest(x+(u-x)*k/n,z+(v-z)*k/n).d;if(d<bd){bd=d;bk=k}}owensClosed(x+(u-x)*bk/n,z+(v-z)*bk/n,u-x,v-z)}}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(net,3))
- scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#2e3532',transparent:true,opacity:.14,depthWrite:false,side:T.DoubleSide})))
+   if(!open&&fresh)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),top)
+   else if(open){let bk=0,bd=1e9;for(let k=0;k<=n;k++){const d=nearest(x+(u-x)*k/n,z+(v-z)*k/n).d;if(d<bd){bd=d;bk=k}}owensClosed(x+(u-x)*bk/n,z+(v-z)*bk/n,u-x,v-z,owensGates,fresh)}}
+ if(fresh&&!cpu){
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(net,3))
+   scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#2e3532',transparent:true,opacity:.14,depthWrite:false,side:T.DoubleSide})))
+ }
  const free=(x,z)=>inside(x,z,p)&&nearest(x,z).d>2.2,rock=['#7d776c','#8f877a']
  { let [x,z]=[-24,208];for(let i=0;i<30&&!free(x,z);i++){x=-30+R()*25;z=200+R()*45}
    const y=H(x,z);for(const [dx,dy,dz,s] of [[0,1,0,2.4],[1.3,2.3,.4,1.9],[-1.2,2.1,-.3,1.8],[.2,3.4,.2,1.5]])B(scene,rock[(dx>0)+0],x+dx,y+dy,z+dz,s,s*.8,s,round)
@@ -685,7 +714,7 @@ function owensAviary(){
  for(let i=0;i<26;i++){const x=-32+R()*32,z=200+R()*50;if(!inside(x,z,p))continue
    const [body,wing]=pick(birds),y=i%3?H(x,z)+2+R()*10:H(x,z)+1.4,fa=R()*6.3
    if(i%3){actor(()=>aviaryBird(x,y,z,fa,body,wing),g=>flitter(g,p,top-1));continue}
-   aviaryBird(x,y,z,fa,body,wing,null,0,true)}
+   perchedBird(x,y,z,fa,body,wing,null,0)}
 }
 
 // The Allen's swamp monkey habitat (OpenStreetMap "Swamp Monkey") on Lower Park Way: a mesh-fenced yard with a shallow
@@ -761,15 +790,19 @@ function tamarinStep(u,distance){
 // height (10 m), the frame, the pond, which birds sit where.
 function parkerAviary([p]){
  const post='#2f4a3a',base=Math.max(...p.map(([x,z])=>H(x,z))),top=base+10,net=[]
+ const fresh=!northDetails.has(p)
+ northDetails.add(p)
  for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],a=H(x,z)-.2,b=H(u,v)-.2,n=Math.ceil(Math.hypot(u-x,v-z)/4)
    for(let k=0;k<n;k++){const X=x+(u-x)*k/n,Z=z+(v-z)*k/n;L(scene,post,[X,H(X,Z)-.2,Z],[X,top,Z],.14)}
    L(scene,post,[x,top,z],[u,top,v],.12);net.push(x,a,z,u,b,v,u,top,v,x,a,z,u,top,v,x,top,z)
    let open=false;for(let k=0;k<=n*2;k++)if(nearest(x+(u-x)*k/n/2,z+(v-z)*k/n/2).d<2)open=true
-   if(!open)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),top)}
+   if(!open&&fresh)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),top)}
  const [a,b,c]=[p[0],p[1],p[2]];net.push(a[0],top,a[1],b[0],top,b[1],c[0],top,c[1],a[0],top,a[1],c[0],top,c[1],p[3][0],top,p[3][1])
  for(let t=.25;t<1;t+=.25){L(scene,post,[a[0]+(b[0]-a[0])*t,top,a[1]+(b[1]-a[1])*t],[p[3][0]+(c[0]-p[3][0])*t,top,p[3][1]+(c[1]-p[3][1])*t],.08)}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(net,3))
- scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#24382c',transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide})))
+ if(fresh&&!cpu){
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(net,3))
+   scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#24382c',transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide})))
+ }
  const free=(x,z)=>inside(x,z,p)&&nearest(x,z).d>2
  B(scene,'#4f8c92',-15,H(-15,272)+.06,272,3.2,.04,2.2,round)
  for(let i=0;i<70;i++){const x=-21+R()*22,z=252+R()*26;if(!free(x,z))continue;const y=H(x,z),r=R()
@@ -779,7 +812,7 @@ function parkerAviary([p]){
  for(let i=0;i<20;i++){const x=-20+R()*20,z=253+R()*24;if(!inside(x,z,p))continue
    const [body,bill,bl]=kinds[i%5],kind=['toucan','macaw','rock','motmot','oropendola'][i%5],y=H(x,z)+(i%2?2+R()*6:1.4),fa=R()*6.3
    if(i%2){actor(()=>aviaryBird(x,y,z,fa,body,body,bill,bl,false,kind),g=>flitter(g,p,top-1));continue}
-   aviaryBird(x,y,z,fa,body,body,bill,bl,true,kind)}
+   perchedBird(x,y,z,fa,body,body,bill,bl,kind)}
  for(const [x,z] of [[-6,262],[-12,256],[-4,270]]){if(!inside(x,z,p))continue;const y=H(x,z)+3.2
    L(scene,'#6b513a',[x-.8,y-.1,z],[x+.8,y-.1,z],.06)
    actor(()=>tamarinActor(x,y-.04,z),g=>{
@@ -1088,14 +1121,18 @@ function westAfricaCichlid(x,y,z,a,color){
 }
 function westAfricaAviary(){
  const p=WEST_AFRICA_AVIARY,post='#2f3a34',c=[-38,-36],base=Math.max(...p.map(([x,z])=>H(x,z))),top=base+12,net=[]
+ const fresh=!northDetails.has(p)
+ northDetails.add(p)
  for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],a=H(x,z)-.2,b=H(u,v)-.2
    L(scene,post,[x,a,z],[x,top,z],.16);L(scene,post,[x,top,z],[u,top,v],.09);if(j%3===0)L(scene,'#4d5650',[x,top,z],[c[0],top+3,c[1]],.06)
    net.push(x,a,z,u,b,v,u,top,v,x,a,z,u,top,v,x,top,z,x,top,z,u,top,v,c[0],top+3,c[1])
    const n=Math.ceil(Math.hypot(u-x,v-z)/1.5);let open=false;for(let k=0;k<=n;k++)if(nearest(x+(u-x)*k/n,z+(v-z)*k/n).d<2)open=true
-   if(!open)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),top)}
+   if(!open&&fresh)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),top)}
  L(scene,post,[c[0],H(...c),c[1]],[c[0],top+3,c[1]],.25)
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(net,3))
- scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#2e3532',transparent:true,opacity:.14,depthWrite:false,side:T.DoubleSide})))
+ if(fresh&&!cpu){
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(net,3))
+   scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:'#2e3532',transparent:true,opacity:.14,depthWrite:false,side:T.DoubleSide})))
+ }
  const free=(x,z)=>inside(x,z,p)&&nearest(x,z).d>2.2,rock=['#9a8f80','#ab9f8e','#867c6f']
  { const [x,z]=[-34,-45.5],y=H(x,z)
    for(const [dx,dy,dz,s] of [[0,1.5,0,3],[2.2,2.4,.5,2.4],[-2.1,2.1,-.4,2.3],[.4,4,.2,2],[1.3,5.2,-.3,1.5]])B(scene,rock[(dx>0)+0],x+dx,y+dy,z+dz,s,s*.75,s,round)
@@ -1117,7 +1154,7 @@ function westAfricaAviary(){
  for(let i=0;i<24;i++){const x=-56+R()*41,z=-49+R()*32;if(!inside(x,z,p))continue
    const [body,wing]=birds[i%4],kind=['golden','goaway','bishop','starling'][i%4],y=i%3?H(x,z)+2+R()*8:H(x,z)+1.3,fa=R()*6.3
    if(i%3){actor(()=>aviaryBird(x,y,z,fa,body,wing,null,0,false,kind),g=>flitter(g,p,top-1));continue}
-   aviaryBird(x,y,z,fa,body,wing,null,0,true,kind)}
+   perchedBird(x,y,z,fa,body,wing,null,0,kind)}
 }
 AREA_HOOKS.push([-38,-36,westAfricaAviary])
 

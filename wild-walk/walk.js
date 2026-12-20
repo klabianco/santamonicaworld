@@ -1218,6 +1218,7 @@ async function init(){
  let [d,b]=await Promise.all([fetch('map.json?v=walk2').then(v=>v.json()),fetch('ground.bin').then(v=>v.arrayBuffer()),surface.decode(),materials()])
  data=d;giraffeWalkRoute=UrbanJungle.connect(d);heights=new Uint16Array(b)
  capeFynbosDepth()
+ hippoPoolDepth()
  ZooVenues.connect(data,ZooPaths.polygon);gradeRadyPassage();globeCourt();Spineless.connect()
  const length=giraffeWalkRoute.length
  const walkNote=document.getElementById('walkTitle')

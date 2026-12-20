@@ -12,12 +12,13 @@ const names=['skyBird','legsOf','mallardModel','secretaryActor','tortoiseActor',
 const source=[section(walk,'let seed=','function animal('),section(life,'const ACTORS=','function dropActors('),
  ...names.map(name=>section(life,'function '+name+'(','\nfunction ')),
  section(life,'function porpoiser(','AREA_HOOKS.push('),
+ section(areas,'function perchedBird(','function scrippsAviary('),
  section(areas,'function raptor(','\n}'),'}',
  section(areas,'function basecampTurtle(','function basecamp(){'),
  section(areas,'function westAfricaCichlid(','function westAfricaAviary('),
  section(walk,'function inside(','\nfunction '),
  section(life,'function insideBy(','\nfunction '),
- ';({actor,raptor,porpoiser,basecampTurtle,basecampCrocodile,basecampMarsh,westAfricaCichlid,ACTORS,inside,'+names.join(',')+'})'].join('\n')
+ ';({actor,perchedBird,raptor,porpoiser,basecampTurtle,basecampCrocodile,basecampMarsh,westAfricaCichlid,ACTORS,inside,'+names.join(',')+'})'].join('\n')
 const m=vm.runInNewContext(source,{T,V:T.Vector3,scene,H:()=>0,data:require('../wild-walk/map.json'),cpu:false,gameHost:null,detail:x=>x,wrapA:x=>Math.atan2(Math.sin(x),Math.cos(x)),condorMorning:()=>null})
 const build=(name,...args)=>m.actor(()=>m[name](...args),()=>null).g
 function bounds(g){return new T.Box3().setFromObject(g,true)}
@@ -46,7 +47,43 @@ for(const phase of [0,.25,.5,.75,1,0]){
  assert(Math.abs(arc-.805)<.0001,'neck stretched while feeding')
 }
 for(let i=0;i<45;i++)m.flamingoFeed(flamingo,i/60,1/60,a)
-check('Bill depth at shallow edge',bounds(flamingo.userData.head).min.y,-.08,.01)
+// Measure the bill at the end of the curved neck against the 17 cm
+// shallow water column rather than allowing it to pass through the bed.
+const skull=flamingo.userData.skull
+flamingo.updateMatrixWorld(true)
+check('Head clearance above lagoon bed',bounds(skull).min.y,.025,.085)
+const tip=skull.localToWorld(new T.Vector3(0,-.075,.166))
+check('Bill tip underwater',.17-tip.y,.025,.11)
+assert(skull.localToWorld(new T.Vector3(0,.02,0)).y<skull.getWorldPosition(new T.Vector3()).y,'head inverted')
+const wader=build('flamingoActor',0,0,0,0),legs=wader.userData.legs,lifted=[false,false]
+let planted=0,prevFeet
+for(let j=0;j<200;j++){
+ wader.position.z+=.005
+ wader.userData.step(.0125,true,0,0)
+ wader.updateMatrixWorld(true)
+ const feet=legs.map(l=>bounds(l.userData.foot))
+ assert(Math.abs(Math.min(...feet.map(b=>b.min.y)))<.001,'one webbed foot planted through stride')
+ for(let i=0;i<2;i++){
+   if(feet[i].min.y>.05)lifted[i]=true
+   if(j>50&&feet[i].min.y<.00001&&prevFeet[i].min.y<.00001){
+     assert(Math.abs(feet[i].min.z-prevFeet[i].min.z)<.0001,'stance foot sliding')
+     planted++
+   }
+ }
+ prevFeet=feet
+}
+assert(lifted.every(Boolean)&&planted>110)
+for(const [fold,stamp] of [[1,0],[0,1],[0,-1]]){
+ wader.userData.step(.2,false,fold,stamp)
+ wader.updateMatrixWorld(true)
+ for(const [i,leg] of legs.entries()){
+   const pos=o=>o.getWorldPosition(new T.Vector3())
+   const {shin,foot}=leg.userData
+   assert(Math.abs(pos(leg).distanceTo(pos(shin))-.366)<1e-6)
+   assert(Math.abs(pos(shin).distanceTo(pos(foot))-.353)<1e-6)
+   assert(Math.abs(bounds(foot).min.y-(i*fold*.61+Math.max(0,i?-stamp:stamp)*.065))<.01)
+ }
+}
 assert.equal(flamingo.userData.head.scale.y,1)
 m.flamingoLife(flamingo,0,1,'walk',a)
 assert.equal(a.fd,0)
@@ -159,6 +196,19 @@ for(const [kind,min,max] of [['macaw',.81,.915],['rock',.27,.32],['motmot',.38,.
  const g=bird(false),b=bird(true)
  check(kind+' length',size(g).z,min,max)
  assert(Math.abs(size(b).z-size(g).z)<.002)
+ // Measure the bird on its own. The branch and post stay in the scenery.
+ const seated=m.perchedBird(.7,1.45,.4,.83,'#503a24','#298a5e',null,0,kind)
+ const root=seated.g,pose=root.quaternion.clone(),foot=1.45-.052*root.scale.x
+ let left=0,right=0
+ for(let j=0;j<100;j++){
+   seated.brain(seated,j*.2,.2)
+   const yaw=root.userData.head.rotation.y
+   left=Math.min(left,yaw);right=Math.max(right,yaw)
+   assert(root.quaternion.equals(pose),'Body rotated on the branch '+kind)
+   if(j%10===0)assert(Math.abs(bounds(root).min.y-foot)<.003,'Foot left branch '+kind)
+ }
+ assert(left<-.4&&right>.4,'No independent head turns '+kind)
+ assert(size(b).x<size(g).x*.4,'Perch included in animal width '+kind)
  if(kind==='macaw')check('Macaw span',size(g).x,1.04,1.14)
  const tick=m.flitter(g,[[-6,-6],[6,-6],[6,6],[-6,6]],4)
  let fly=false,rest=false
@@ -193,6 +243,9 @@ for(const [kind,min,max] of [['macaw',.81,.915],['rock',.27,.32],['motmot',.38,.
 // geometry here, so the final map seed depends only on water generation.
 {
  const hooks=[],map=require('../wild-walk/map.json'),lagoonScene=new T.Scene()
+ let tickSeed=47
+ const clockRandom=Object.create(Math)
+ clockRandom.random=()=>((tickSeed=(Math.imul(1664525,tickSeed)+1013904223)>>>0)/4294967296)
  const rig=vm.runInNewContext([
    read('../js/earth-motion'),
    section(walk,'let seed=','function animal('),
@@ -210,7 +263,7 @@ for(const [kind,min,max] of [['macaw',.81,.915],['rock',.27,.32],['motmot',.38,.
      build(){seed=577261;tileActors=[];AREA_HOOKS[0][2]();return tileActors},
      get seed(){return seed},lifeTick,dropActors,ACTORS,lagoonStarts,lagoonFooting
    })`
- ].join('\n'),{T,V:T.Vector3,scene:lagoonScene,pi:Math.PI,data:{...map,rails:[]},
+ ].join('\n'),{Math:clockRandom,T,V:T.Vector3,scene:lagoonScene,pi:Math.PI,data:{...map,rails:[]},
    heights:new Uint16Array(fs.readFileSync(__dirname+'/../wild-walk/ground.bin').buffer),
    AREA_HOOKS:hooks,lifeCam:null,busesMade:true,visitorsMade:true,hummersMade:true,fliesMade:true,lizardsMade:true,skyMade:true,trunkGap:()=>Infinity,barrier(){},cpu:false,gameHost:null,detail:x=>x})
  assert.equal(rig.water(),1824730819,'unchanged seed after water decoration')
@@ -237,11 +290,26 @@ for(const [kind,min,max] of [['macaw',.81,.915],['rock',.27,.32],['motmot',.38,.
    const camera={position:new T.Vector3(100,90,265)}
    for(const t of [6,5.9,6.1])rig.lifeTick(t,camera)
    for(const bird of birds)assert(Number.isFinite(bounds(bird.g).getCenter(new T.Vector3()).y),'lagoon pose after out-of-order animation frame')
-   for(let j=0;j<100;j++)for(const bird of birds){
+   const events=new Set()
+   for(let j=0;j<(pass?100:2100);j++)for(const bird of birds){
      bird.brain(bird,j*.1,.1)
      const {x,y,z}=bird.g.position
-     assert(Math.abs(y-rig.lagoonFooting(x,z))<=.01001)
+     assert(Math.abs(y-rig.lagoonFooting(x,z))<=.00001)
+     if(j%10===0){
+       const u=bird.g.userData
+       bird.g.updateMatrixWorld(true)
+       assert(u.legs.every(l=>Number.isFinite(l.userData.foot.matrixWorld.elements[13])))
+       if(bird.sk>.95)events.add('march')
+       if(bird.lg===1)events.add('fold')
+       if(Math.abs(u.wings[0].rotation.y)>1.05)events.add('salute')
+       if(bird.fd===1){
+         const tip=u.skull.localToWorld(new T.Vector3(0,-.075,.166))
+         assert(tip.y<map.water[4][1]&&tip.y>rig.lagoonFooting(tip.x,tip.z),'feeding bill above bed and below water')
+         events.add('feed')
+       }
+     }
    }
+   if(!pass)assert.deepEqual([...events].sort(),['feed','fold','march','salute'])
    rig.dropActors(birds)
    assert.equal(rig.ACTORS.size,0)
  }

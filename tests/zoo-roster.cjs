@@ -12,7 +12,10 @@ function source(dir=__dirname+'/../wild-walk'){
 }
 function roster(){
  const variants={}
- function add(section,name,build){variants[name]={section,build}}
+ function add(section,name,build){
+   if(variants[name])throw Error('Duplicate model '+name)
+   variants[name]={section,build}
+ }
  const h=(n,b)=>add('Hoofed mammals',n,b),m=(n,b)=>add('Other mammals',n,b),p=(n,b)=>add('Primates',n,b)
  const b=(n,f)=>add('Birds',n,f),r=(n,f)=>add('Reptiles, fish and insects',n,f)
  h('Masai giraffe',()=>giraffeActor(0,0,0,1))
@@ -111,13 +114,25 @@ function prepare(entry){
  if(!g)throw Error('Model was not built')
  bake(g)
  g.rotation.y=0
- for(const m of [g.userData.puff,g.userData.ring])if(m)g.remove(m)
+ for(const m of [g.userData.puff,g.userData.ring])if(m)m.removeFromParent()
  return g
+}
+// Canonical pose in world metres. Box3.setFromObject includes invisible
+// alternate poses (for example a folded peacock train's hidden display fan).
+function visibleBounds(g){
+ const box=new T.Box3(),v=new V()
+ g.updateWorldMatrix(true,true)
+ g.traverseVisible(mesh=>{
+   if(!mesh.isMesh||!mesh.material.visible||mesh.material.opacity===0)return
+   const pos=mesh.geometry.attributes.position
+   for(let i=0;i<pos.count;i++)box.expandByPoint(v.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld))
+ })
+ return box
 }
 function check(){
  const context=vm.createContext({console:{warn(){},log:console.log}})
  vm.runInContext(fs.readFileSync(__dirname+'/../wild-walk/three.js','utf8'),context)
- vm.runInContext(source()+'\n'+prepare.toString(),context)
+ vm.runInContext([source(),prepare,visibleBounds].join('\n'),context)
  const factories=[...fs.readFileSync(__dirname+'/../wild-walk/life.js','utf8')
    .matchAll(/^function (\w+(?:Actor|Model))\(/gm)].map(m=>m[1]).filter(n=>n!=='keeperModel')
  factories.push('aviaryBird','raptor','basecampTurtle','basecampCrocodile','westAfricaCichlid','penguinWalker','penguinSwimmer','polarSwimmer','burrowingOwl','skyBird','fennecFox')
@@ -128,14 +143,24 @@ function check(){
    context[name]=(...args)=>{missing.delete(name);return build(...args)}
  }
  const result=vm.runInContext(`Object.entries(roster()).map(([name,entry])=>{
-   const g=prepare(entry),size=new T.Box3().setFromObject(g,true).getSize(new V())
-   return [name,...size.toArray()]
+   const g=prepare(entry),box=visibleBounds(g)
+   if(box.isEmpty())throw Error('Empty visible model '+name)
+   return [name,...box.getSize(new V()).toArray()]
  })`,context)
  assert.deepEqual([...missing],[],'Missing animal builders in roster')
+ // These are regression limits, not biological ranges. Review any intentional
+ // change against the anatomical measurements before editing the fixture.
+ const expected=require('./zoo-model-metres.json')
+ assert.deepEqual(Object.keys(expected).sort(),Array.from(result,r=>r[0]).sort())
  for(const [name,...dimensions] of result){
-   assert(dimensions.every(x=>Number.isFinite(x)&&x>0&&x<8),name+' invalid dimensions '+dimensions)
+   const reference=expected[name]
+   for(const [i,value] of dimensions.entries()){
+     const target=reference[i],tolerance=Math.max(.0001,target*.015)
+     assert(value>0&&Math.abs(value-target)<=tolerance,
+       name+' '+['width','height','length'][i]+' measured '+value+' m, expected '+target+' ± '+tolerance+' m')
+   }
  }
- console.log('Measured '+result.length+' zoo models and variants in world metres')
+ console.log('Checked '+result.length+' visible zoo models and poses against their individual dimensions in metres')
 }
 if(require.main===module)check()
 module.exports={source,prepare}

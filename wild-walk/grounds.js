@@ -64,6 +64,10 @@ function waterAndFences(){
    surface.rotateX(-pi/2);surface.translate(0,y-1.74,0)
    const water=new T.MeshBasicMaterial({color:'#32b8b7',transparent:true,opacity:.49,depthWrite:false})
    scene.add(new T.Mesh(surface,water))
+ }else if(!cpu&&p===data.water[2][0]){
+   // Keep the submerged shoulder and muzzle visible through the surface.
+   geo.translate(0,y,0)
+   scene.add(new T.Mesh(geo,new T.MeshBasicMaterial({color:'#38999b',transparent:true,opacity:.51,depthWrite:false,side:T.DoubleSide})))
  }else add(scene,geo,p===data.water[7][0]?'#38b9b1':'#409897',0,y,0,1,1,1)
  let x=p.reduce((s,v)=>s+v[0]/p.length,0),z=p.reduce((s,v)=>s+v[1]/p.length,0)
  for(let j=0;j<95;j++){

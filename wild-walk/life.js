@@ -13,7 +13,7 @@ function actor(build,brain){
  const a={g,brain:brain(g),seed:Math.random()*9};ACTORS.add(a);if(tileActors)tileActors.push(a);return a
 }
 function dropActors(list){
- const dispose=m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}}
+ const dispose=m=>{if(m.isMesh||m.isPoints){m.geometry.dispose();m.material.dispose()}}
  for(const a of list){
    ACTORS.delete(a);const g=a.g
    if(g.userData.head&&g.userData.neck)for(const f of GIRAFFE_FEEDERS)if(f.busy===g)f.busy=null
@@ -1213,45 +1213,115 @@ function giraffeLie(at,g){if(GIRAFFE_FEEDERS.some(f=>Math.hypot(f.x-g.position.x
 // fraction .70, same-side lag .14 stride. The phase follows distance travelled,
 // so planted feet hold the same world position through changes in speed.
 function giraffeStep(g,dt,walking){
- const u=g.userData,p=g.position,s=g.scale.x,stride=2.08
- const step=u.step??={phase:0,weight:0,x:p.x,z:p.z,yaw:g.rotation.y}
- const travel=Math.hypot(p.x-step.x,p.z-step.z)/s
- const turn=Math.abs(wrapA(g.rotation.y-step.yaw))
- step.x=p.x;step.z=p.z;step.yaw=g.rotation.y
- if(walking)step.phase=(step.phase+(Math.min(travel,.3)+.45*turn)/stride)%1
- step.weight=Math.max(0,Math.min(1,step.weight+(walking?1:-1)*dt*3))
- const w=step.weight,sy=Math.sin(step.yaw),cy=Math.cos(step.yaw)
- // The shoulder girdle and hip absorb the remaining vertical travel. Keep
- // the hoof flat on the sand and let it roll only while it swings through.
- p.y=yardGround(p.x,p.z)-s*w*(.042+.025*Math.cos(2*tau*(step.phase-.10)))
+ const u=g.userData,p=g.position,s=g.scale.x,yaw=g.rotation.y,sy=S(yaw),cy=C(yaw)
+ let step=u.step
+ if(!step||Math.hypot(p.x-step.x,p.z-step.z)>.6*s){
+   step=u.step={phase:.16,weight:0,distance:0,x:p.x,z:p.z,yaw,feet:[],stop:1}
+ }
+ const dx=(p.x-step.x)/s,dz=(p.z-step.z)/s,turn=wrapA(yaw-step.yaw)
+ // A pivot moves the legs even when the centre of the body stands still.
+ // Use shorter steps for the first stride, and step more often in a tight turn.
+ const travel=Math.hypot(dx,dz,2.1*turn),moving=walking&&travel>1e-7
+ step.x=p.x;step.z=p.z;step.yaw=yaw
+ if(moving){
+   if(step.stop>0){
+     // Start with a fresh phase on acceleration, including a quick
+     // restart while the final pair of feet is still settling.
+     step.distance=step.lead=step.curve=0
+     step.phase=.16
+   }
+   step.distance+=travel
+   const stride=2.08*Math.min(1,.32+.68*step.distance/1.05)
+   step.phase=(step.phase+travel/stride)%1
+   step.stop=0
+   const change=Math.min(1,dt*14)
+   step.lead+=(stride*(sy*dx+cy*dz)/travel-step.lead)*change
+   step.curve+=(stride*turn/travel-step.curve)*change
+ }else{
+   if(step.stop===0){
+     // At most two legs lift at once. Give feet already in flight
+     // the first landing slot, otherwise settle diagonal pairs.
+     let first=2
+     for(const f of step.feet)if(f.air>0){f.delay=0;first--}
+     for(const i of [0,3,1,2])if(!step.feet[i].air){
+       step.feet[i].delay=first>0?0:.32
+       first--
+     }
+   }
+   step.stop+=dt
+   if(step.stop>=.65)step.phase=.16
+ }
+ step.weight=Math.max(0,Math.min(1,step.weight+(moving?1:-1)*dt*3))
+ const w=step.weight
+ p.y=yardGround(p.x,p.z)-s*w*(.042+.025*C(2*tau*(step.phase-.10)))
  for(let i=0;i<4;i++){
    const l=u.legs[i],{shin,hoof}=l.userData,front=i<2
    const phase=(step.phase+1+(i%2)*.5-(front?.14:0))%1,duty=front?.72:.68
-   const swing=Math.max(0,(phase-duty)/(1-duty)),clearance=Math.sin(pi*swing)**2
-   const pass=swing*swing*(3-2*swing)
-   const atRest=shin.position.z+hoof.position.z
-   const z=atRest*(1-w)+w*stride*(duty*.5-phase+pass)
-   const bend=(front?.55:-.4)*clearance*w
-   // Rotate the bent two-link leg as a whole until its ankle is at z.
-   const y0=shin.position.y+hoof.position.y*Math.cos(bend)-hoof.position.z*Math.sin(bend)
-   const z0=shin.position.z+hoof.position.y*Math.sin(bend)+hoof.position.z*Math.cos(bend)
-   const upper=Math.atan2(z0,-y0)-Math.asin(z/Math.hypot(y0,z0))
-   const dy=y0*Math.cos(upper)-z0*Math.sin(upper)
-   l.rotation.x=upper;shin.rotation.x=bend
-   hoof.rotation.x=-upper-bend+.32*clearance*w
-   const x=l.position.x,along=l.position.z+z
-   const sand=yardGround(p.x+s*(cy*x+sy*along),p.z+s*(cy*along-sy*x))
-   l.position.y=.078+.16*clearance*w-dy+Math.max(-.19,Math.min(.19,(sand-p.y)/s))
+   const x=l.position.x,along=l.position.z+shin.position.z+hoof.position.z
+   const restX=p.x+s*(cy*x+sy*along),restZ=p.z+s*(cy*along-sy*x)
+   const f=step.feet[i]??={x:restX,z:restZ,yaw,air:0}
+   // Hold each contact in world coordinates. On stopping, finish the
+   // current swing and step back under the body in two pairs.
+   const settling=!moving&&step.stop<.65
+   const swing=moving?Math.max(0,(phase-duty)/(1-duty)):
+     settling?Math.max(0,Math.min(1,(step.stop-f.delay)/.32)):0
+   if(!moving&&!f.resting){
+     f.resting=true;f.fromX=f.x;f.fromZ=f.z;f.fromYaw=f.yaw;f.startLift=f.air
+     f.shift=Math.min(1,Math.hypot(restX-f.x,restZ-f.z)/(.25*s))
+   }
+   if(moving)f.resting=false
+   if(moving&&swing>0&&!f.swinging){f.fromX=f.x;f.fromZ=f.z;f.fromYaw=f.yaw}
+   // Project a half stance ahead along the current arc. The foot only
+   // changes its heading while airborne, including turns through +/- pi.
+   // When the preceding sample already reached the sole, keep that
+   // exact landing rather than moving the target forward one more tick.
+   if(moving&&(swing>0||(f.swinging&&f.air>.001))){
+     const a=step.curve*duty*.5,forward=step.lead*duty*.5
+     const landX=p.x+s*(C(yaw+a)*x+S(yaw+a)*along+S(yaw+a*.5)*forward)
+     const landZ=p.z+s*(C(yaw+a)*along-S(yaw+a)*x+C(yaw+a*.5)*forward)
+     const t=swing?swing*swing*(3-2*swing):1
+     f.x=f.fromX+(landX-f.fromX)*t;f.z=f.fromZ+(landZ-f.fromZ)*t
+     f.yaw=f.fromYaw+wrapA(yaw+a-f.fromYaw)*t
+   }else if(!moving){
+     const t=settling?swing*swing*(3-2*swing):1
+     f.x=f.fromX+(restX-f.fromX)*t;f.z=f.fromZ+(restZ-f.fromZ)*t
+     f.yaw=f.fromYaw+wrapA(yaw-f.fromYaw)*t
+   }
+   f.swinging=moving&&swing>0
+   const lift=S(pi*swing)**2
+   f.air=moving?Math.max(lift,f.air-10*dt):settling?Math.min(1,f.startLift*(1-swing)+.58*f.shift*lift):0
+   const bend=(front?.55:-.4)*f.air
+   // Solve fore/aft pitch first, then roll the leg laterally under the
+   // shoulder. Counter-rotate the hoof in reverse order before applying yaw.
+   const offX=(f.x-p.x)/s,offZ=(f.z-p.z)/s
+   const z=sy*offX+cy*offZ-l.position.z,side=cy*offX-sy*offZ-x
+   const y0=shin.position.y+hoof.position.y*C(bend)-hoof.position.z*S(bend)
+   const z0=shin.position.z+hoof.position.y*S(bend)+hoof.position.z*C(bend)
+   const upper=Math.atan2(z0,-y0)-Math.asin(Math.max(-1,Math.min(1,z/Math.hypot(y0,z0))))
+   const dy=y0*C(upper)-z0*S(upper)
+   const roll=Math.asin(Math.max(-1,Math.min(1,side/Math.max(.001,-dy))))
+   l.rotation.set(upper,0,roll,'ZXY');shin.rotation.x=bend
+   hoof.rotation.set(-upper-bend+.32*f.air,wrapA(f.yaw-yaw),-roll,'XZY')
+   const sand=yardGround(f.x,f.z)
+   l.position.y=.078+.16*f.air-dy*C(roll)+Math.max(-.19,Math.min(.19,(sand-p.y)/s))
  }
 }
 function giraffeResetFeet(u){
  for(const l of u.legs){
    l.position.y=2.2
-   l.rotation.x=l.userData.hoof.rotation.x=l.userData.shin.rotation.x=0
+   l.rotation.set(0,0,0,'XYZ');l.userData.shin.rotation.x=0
+   l.userData.hoof.rotation.set(0,0,0,'XYZ')
  }
  u.step=null
 }
 function giraffeLife(g,t,dt,mode){const u=g.userData,legs=u.legs;u.idle(t);u.lk=u.lk||0
+ if((u.lie>0||u.drink>0)&&u.step?.stop<.65){
+   // Finish the last stride before asking the resting or drinking rig
+   // to take over. The lie timer includes the settling interval.
+   giraffeStep(g,dt,false)
+   if(u.lie>0)u.lie=Math.max(0,u.lie-dt)
+   return
+ }
  if(!u.lk&&!u.lie){
    if(!u.drink&&!u.spread)giraffeStep(g,dt,mode==='walk')
    else if(u.step)giraffeResetFeet(u)
@@ -1339,6 +1409,7 @@ function giraffeCud(g,t,dt,mode){const u=g.userData
 function giraffeRoamSpot(){for(let i=0;i<40;i++){const x=-24+Math.random()*116,z=56+Math.random()*65;if(insideBy(x,z,GIRAFFE_RANGE,1))return [x,z]}return null}
 function giraffeAtGoal(at,g){if(at&&at.drink){const u=g.userData;u.drink=10+Math.random()*10;u.water=at.drink;u.dc=0;return u.drink+1.6}return giraffeLie(at,g)}
 function giraffeDrink(g,t,dt){const u=g.userData,legs=u.legs,N=u.neck,h=u.head,s=g.scale.x,p=g.position;u.dsp=u.dsp||0;u.dn=u.dn||0
+ if(u.drink>0&&u.step)return
  if(u.drink>0){u.drink-=dt;u.dc+=dt;const w=u.water,off=wrapA(Math.atan2(w.x-p.x,w.z-p.z)-g.rotation.y);g.rotation.y+=Math.max(-.6*dt,Math.min(.6*dt,off))}
  const aim=u.drink>0&&Math.abs(wrapA(Math.atan2(u.water.x-p.x,u.water.z-p.z)-g.rotation.y))<.15
  const wantS=aim&&u.drink>1.2?1:0;u.dsp+=Math.sign(wantS-u.dsp)*Math.min(Math.abs(wantS-u.dsp),dt/1.1)
@@ -1501,7 +1572,7 @@ function browser(g,o,feed,s,feeding=false){
    // Settle the last fraction of a step left by the walker's stopping radius.
    const gap=Math.hypot(feed.x-p.x,feed.z-p.z),step=Math.max(-dt*.32,Math.min(dt*.32,gap-pose.stand))
    p.x+=(feed.x-p.x)*step/gap;p.z+=(feed.z-p.z)*step/gap;p.y=yardGround(p.x,p.z)
-   giraffeStep(g,dt,Math.abs(step)>.001)
+   giraffeStep(g,dt,Math.abs(step)>.001||Math.abs(off)>.001)
    const ready=Math.abs(off)<.05&&Math.abs(pose.neck-neck.rotation.x)<.04&&Math.abs(step)<.001&&g.userData.step.weight===0
    const c=(t+a.seed)%3,lick=ready&&c<1.1?Math.sin(Math.PI*c/1.1):0
    neck.rotation.x+=(pose.neck-neck.rotation.x)*k
@@ -1526,9 +1597,47 @@ function flamingoActor(x,y,z,a,pink=pick(['#f2876f','#ef7d6a','#f59a7e'])){
    B(p,'#e2675e',s*.012,0,-.13,.04,.097,.235,round)
    B(p,'#1e1c1c',s*.002,-.028,-.315,.03,.046,.115)
    B(p,pink,s*.025,.02,-.11,.034,.08,.214,round)}))
- g.userData.legs=[-1,1].map(s=>limb(g,s*.047,.705,0,p=>{
-   L(p,'#ec8f86',[0,0,0],[0,-.36,-.03],.012);B(p,'#dc766d',0,-.36,-.03,.018)
-   L(p,'#ec8f86',[0,-.36,-.03],[0,-.693,0],.011);B(p,'#e07a72',0,-.695,.04,.036,.01,.06)}))
+ // Fixed-length leg segments. Solve the backward-projecting ankle for
+ // each foot target instead of shrinking a rigid leg to simulate folding.
+ const upper=.366,lower=.353
+ const legs=g.userData.legs=[-1,1].map(s=>limb(g,s*.047,.705,0,p=>{
+   L(p,'#ec8f86',[0,0,0],[0,-upper,0],.012);B(p,'#dc766d',0,-upper,0,.018)
+   p.userData.shin=limb(p,0,-upper,0,q=>{
+     L(q,'#ec8f86',[0,0,0],[0,-lower,0],.011)
+     p.userData.foot=limb(q,0,-lower,0,f=>{
+       B(f,'#e07a72',0,0,.039,.037,.01,.055)
+       for(const toe of [-1,0,1])L(f,'#da746c',[0,0,0],[toe*.035,0,.105-.016*Math.abs(toe)],.007)
+     })
+   })
+ }))
+ let lastX=x,lastZ=z,lastYaw=g.rotation.y,phase=0,pace=0
+ g.userData.step=(dt,walking,fold,stamp,ground)=>{
+   const p=g.position,yaw=g.rotation.y,turn=Math.abs(yaw-lastYaw)
+   const distance=Math.hypot(p.x-lastX,p.z-lastZ)
+   lastX=p.x;lastZ=p.z;lastYaw=yaw
+   // One stance covers 26 cm. The stance target travels backwards at
+   // body speed, and the opposite foot clears the bed on its return.
+   phase=(phase+(distance+.06*turn)/.52)%1
+   pace+=((walking?Math.min(1,(distance+.1*turn)/Math.max(.001,.12*dt)):0)-pace)*Math.min(1,dt*10)
+   for(let i=0;i<2;i++){
+     const leg=legs[i],f=(phase+i*.5)%1,tuck=i?fold:0
+     const move=fold||stamp?0:pace,z=(Math.abs(2*f-1)-.5)*.26*move-.025*tuck
+     const raise=(f>.5?.085*Math.sin((f-.5)*2*Math.PI)*move:0)+.61*tuck+
+       .065*Math.max(0,i?-stamp:stamp)
+     let bed=0
+     if(ground){
+       const side=leg.position.x,s=Math.sin(yaw),c=Math.cos(yaw)
+       bed=ground(p.x+side*c+z*s,p.z-side*s+z*c)-p.y
+     }
+     const down=.695-raise-bed,d=Math.max(.04,Math.min(upper+lower,Math.hypot(down,z)))
+     const bend=Math.acos(Math.max(-1,Math.min(1,(d*d-upper*upper-lower*lower)/(2*upper*lower))))
+     const angle=Math.atan2(lower*Math.sin(bend),upper+lower*Math.cos(bend))-Math.atan2(z,down)
+     leg.rotation.x=angle
+     leg.userData.shin.rotation.x=-bend
+     leg.userData.foot.rotation.x=bend-angle-.42*tuck
+   }
+ }
+ g.userData.step(0,false,0,0)
  // Bend one tapered tube. The tangent turns smoothly along a fixed-length spine.
  const neck=g.userData.head=group(g,0,.82,.22),steps=32,sides=10
  neck.rotation.order='YXZ'
@@ -1559,12 +1668,13 @@ function flamingoActor(x,y,z,a,pink=pick(['#f2876f','#ef7d6a','#f59a7e'])){
    }
    normal.needsUpdate=position.needsUpdate=true
    geo.boundingBox=geo.boundingSphere=null
-   skull.position.set(0,y,z);skull.rotation.x=-.55*k
+   skull.position.set(0,y,z);skull.rotation.x=.08*k
  }
+ g.userData.skull=skull
  g.userData.curve(0)
  return g
 }
-// At rest a flamingo stands on one leg, the other folded up into its belly feathers (drawn as a short stub angled back).
+// At rest a flamingo stands on one leg, the other folded up into its belly feathers.
 // Resting on one leg, a flamingo often sleeps: neck laid back along its body and head tucked into its back feathers.
 // Guess: how often (about 2 rests in 5).
 // Awake at rest, flamingos preen a lot: the neck curves back and round to one side and the bill combs quickly through
@@ -1575,18 +1685,24 @@ function flamingoActor(x,y,z,a,pink=pick(['#f2876f','#ef7d6a','#f59a7e'])){
 // lowered head sweeps slowly side to side, and in about a third of feeding bouts the bird also marks time with its feet.
 // To reach the water the neck straightens out of its S-curve and the bill dips in.
 // Estimates: the sweep width and pace (~0.35 rad, ~0.5 s each way), the stamping rate (~1.5 steps/s) and how often.
-function flamingoFeed(g,t,dt,a){const legs=g.userData.legs,neck=g.userData.head
+function flamingoFeed(g,t,dt,a){
+ const u=g.userData,neck=u.head
  a.fd=Math.min(1,(a.fd||0)+dt*1.5);const k=a.fd*a.fd*(3-2*a.fd)
- if(a.lg){a.lg=0;legs[1].scale.y=1}
- neck.rotation.y=.35*Math.sin(t*3.1+a.seed*5)*k;neck.rotation.x=neck.rotation.x*(1-k)+2.8*k;g.userData.curve(k)
- if(a.stp)legs.forEach((l,i)=>{l.rotation.x=.42*Math.max(0,Math.sin(t*4.7+i*Math.PI))*k;l.scale.y=1})}
+ a.lg=0
+ // Keep the head just under the surface, with an inverted bill. The
+ // neck still has its full 80.5 cm arc length throughout the sweep.
+ const pitch=Math.acos((Math.max(.06,Math.min(.29,(a.depth??.17)-.056))-.82)/.805)
+ neck.rotation.y=.35*Math.sin(t*3.1+a.seed*5)*k
+ neck.rotation.x+=(pitch-neck.rotation.x)*k
+ u.curve(k);u.skull.rotation.x=(2.72-pitch)*k
+}
 function flamingoLife(g,t,dt,mode,a){
- const legs=g.userData.legs,neck=g.userData.head,e=Math.min(1,dt*3)
+ const neck=g.userData.head,e=Math.min(1,dt*3)
  if(mode!==a.fm){a.fm=mode;a.slp=mode==='look'&&Math.random()<.4;a.stp=mode==='graze'&&Math.random()<.35}
  if(mode==='graze'&&!(Math.sin(t*.05)>.96)){flamingoFeed(g,t,dt,a);return}
  if(a.fd>0){a.fd=Math.max(0,a.fd-dt*2);g.userData.curve(a.fd*a.fd*(3-2*a.fd))}
  const flag=Math.sin(t*.05)>.96;a.nx=(a.nx||0)+((flag?-.35:mode==='look'?-.15:0)-(a.nx||0))*e
- a.lg=Math.max(0,Math.min(1,(a.lg||0)+(mode==='look'?dt*1.5:-dt*3)));{const k=a.lg*a.lg*(3-2*a.lg);legs[1].scale.y=1-.62*k;if(a.lg>0)legs[1].rotation.x=.9*k}
+ a.lg=Math.max(0,Math.min(1,(a.lg||0)+(mode==='look'?dt*1.5:-dt*3)))
  a.sl=Math.max(0,Math.min(1,(a.sl||0)+(mode==='look'&&a.slp?dt/1.5:-dt/.8)));if(a.sl>0){const k=a.sl*a.sl*(3-2*a.sl);neck.rotation.x=-1.75*k;neck.rotation.y*=1-k*.1;if(mode==='look'){if(a.pk){a.pk=0;g.userData.wings.forEach(w=>w.rotation.z=0)}return}}
  if(mode==='look'||flag)neck.rotation.x=a.nx;else a.nx=neck.rotation.x
  if(flag)neck.rotation.y=.9*Math.sin(t*5+a.seed*.3)
@@ -1600,17 +1716,60 @@ function flamingoLife(g,t,dt,mode,a){
 // flamingos do this mostly in breeding season. Guesses: how often (shortened), how long, how many salute.
 function flock(poly,n,ground,starts=[]){
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),rnd=()=>{for(let i=0;i<40;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,1.2))return [x,z]}return null}
- const show={on:0,next:60+Math.random()*90,c:null,boss:null,leg:0}
- const spot=()=>{if(show.on>0&&show.c){for(let i=0;i<12;i++){const x=show.c[0]+(Math.random()-.5)*2.6,z=show.c[1]+(Math.random()-.5)*2.6;if(inside(x,z,poly))return [x,z]}}return rnd()}
+ // The Zoo describes the flock marching together and reversing direction.
+ // https://ielc.libguides.com/sdzg/factsheets/americanflamingo/behavior
+ const lagoon=poly===FLAMINGO_LAGOON
+ const show={on:0,next:60+Math.random()*90,boss:null,leg:0,version:0,dir:1}
+ const reverse=()=>{
+   show.dir*=-1;show.version++;show.leg=9
+ }
+ const march=(i)=>{
+   const x=(lagoon?103:-31)+show.dir*1.5+(i%5-2)*.78
+   const z=(lagoon?270.6:105)+(Math.floor(i/5)-2)*.78
+   return insideBy(x,z,poly,.48)?[x,z]:rnd()
+ }
  const extra=(g,t,dt,mode,a)=>{
    if(!show.boss)show.boss=a
-   if(show.boss===a){if(show.on>0){show.on-=dt;show.leg-=dt;if(show.leg<=0){show.leg=6+Math.random()*4;show.c=rnd()||show.c}}else{show.next-=dt;if(show.next<=0){show.on=25+Math.random()*15;show.next=150+Math.random()*150;show.c=rnd();show.leg=7}}}
-   const [wl,wr]=g.userData.wings,neck=g.userData.head,e=Math.min(1,dt*4)
-   a.sk=(a.sk||0)+((show.on>0?1:0)-(a.sk||0))*Math.min(1,dt*2)
-   if(show.on>0){a.fd=a.lg=0;g.userData.curve(0);g.userData.legs[1].scale.y=1;g.userData.legs[1].rotation.x*=.8;neck.rotation.x=-.45*a.sk;neck.rotation.y=.8*Math.sin(t*3.1+a.seed*7)*(Math.sin(t*.9+a.seed)>0?1:.2)
-     if(!a.sal&&Math.random()<dt/12)a.sal=1.4
-   }else flamingoLife(g,t,dt,mode,a)
-   if(a.sal>0){a.sal-=dt;const k=Math.sin(Math.PI*Math.min(1,(1.4-a.sal)/1.4));wl.rotation.z=1.3*k;wr.rotation.z=-1.3*k;wl.rotation.x=wr.rotation.x=-.3*k}else{a.sal=0;if(!(a.pk>0)){wl.rotation.z*=.8;wr.rotation.z*=.8}}
+   if(show.boss===a){
+     if(show.on>0){show.on-=dt;show.leg-=dt;if(show.leg<=0)reverse()}
+     else if((show.next-=dt)<=0){show.on=36+Math.random()*6;show.next=150+Math.random()*150;reverse()}
+   }
+   const u=g.userData,[wl,wr]=u.wings,neck=u.head
+   a.depth=lagoon?data.water[4][1]-g.position.y:0
+   // A dry island or yard is a resting place, never a feeding pool.
+   if(mode==='graze'){
+     // Test the whole feeding sweep, not just the feet. A bird on the
+     // edge can still be facing uphill into the sand island.
+     if(a.depth<.11)mode='look'
+     else{
+       const {x,z}=g.position,s=Math.sin(g.rotation.y),c=Math.cos(g.rotation.y)
+       for(const reach of [.4,.65,.78])for(const side of [-.17,0,.17]){
+         const X=x+s*reach+c*side,Z=z+c*reach-s*side
+         if(!inside(X,Z,poly)||ground(X,Z)>data.water[4][1]-.14)mode='look'
+       }
+     }
+   }
+   const display=show.on>0
+   a.sk=(a.sk||0)+((display?1:0)-(a.sk||0))*Math.min(1,dt*3)
+   if(display){
+     a.fd=a.lg=a.sl=a.pk=0
+     u.curve(.08*a.sk)
+     neck.rotation.x=-.13*a.sk
+     neck.rotation.y=.8*Math.sin(t*2.2+a.seed*.11)
+     if(!a.sal&&Math.random()<dt/12)a.sal=1.8
+   }else{
+     if(a.sk>.001&&!a.fd)u.curve(.08*a.sk)
+     flamingoLife(g,t,dt,mode,a)
+   }
+   const fold=a.lg||0,stamp=mode==='graze'&&a.stp?(a.fd||0)*Math.sin(t*4.7+a.seed):0
+   u.step(dt,mode==='walk',fold*fold*(3-2*fold),stamp,ground)
+   if(a.sal>0){
+     a.sal=Math.max(0,a.sal-dt)
+     const k=Math.sin(Math.PI*a.sal/1.8)
+     wl.rotation.y=1.25*k;wr.rotation.y=-1.25*k
+     wl.rotation.z=-.53*k;wr.rotation.z=.53*k
+     wl.rotation.x=wr.rotation.x=.27*k
+   }else if(!(a.pk>0)){wl.rotation.z*=.8;wr.rotation.z*=.8}
  }
  const positions=[]
  function spawn(x,z,yaw,pink){
@@ -1620,8 +1779,11 @@ function flock(poly,n,ground,starts=[]){
    if(!clear(x,z))for(let j=1;j<=80;j++){
      const r=.18*Math.sqrt(j),a=2.4*j,u=x+r*Math.sin(a),v=z+r*Math.cos(a)
      if(insideBy(u,v,poly,.38)&&clear(u,v)){x=u;z=v;break}}
+   const slot=positions.length
+   let version=show.version
+   const spot=()=>{version=show.version;return show.on>0?march(slot):rnd()}
    positions.push([x,z])
-   roam(()=>flamingoActor(x,ground(x,z),z,yaw,pink),poly,{speed:.4,leg:.705,swing:.3,bob:.01,graze:2.5,space:.6,pause:[3,12],turn:1.2,ground,extra,spot,interrupt:()=>show.on>0&&Math.random()<.02,atGoal:()=>show.on>0?-(.3+Math.random()*1.2):0})
+   roam(()=>flamingoActor(x,ground(x,z),z,yaw,pink),poly,{speed:.4,leg:.705,swing:.3,bob:0,graze:2.5,space:.6,pause:[3,12],turn:1.2,ground,extra,spot,interrupt:()=>show.on>0&&version!==show.version,atGoal:()=>show.on>0?-(.3+Math.random()*1.2):0})
  }
  for(let i=0,k=0;i<60&&k<n;i++){
    const x=Math.min(...xs)+R()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+R()*(Math.max(...zs)-Math.min(...zs))
@@ -1666,22 +1828,39 @@ function aviaryBird(x,y,z,a,body,wing,bill,bl=0,perched=false,kind){
  g.scale.setScalar(scale)
  B(g,coat,0,0,0,.034,.034,.061,round)
  B(g,coat,0,.019,.035,.027,.03,.036)
- B(g,coat,0,.033,.052,.024,.024,.028,round)
  if(breast)B(g,breast,0,-.009,.024,.031,.031,.045,round)
- if(kind==='toucan'||kind==='hornbill'){
-   B(g,breast,0,.015,.055,.025,.031,.022)
-   B(g,beak,0,.035,.094,.016,.021,.038,round)
-   if(kind==='hornbill')B(g,beak,0,.053,.09,.011,.011,.026)
-   B(g,'#27252a',0,.031,.123,.012,.016,.011)
-   L(g,'#2a2524',[0,.019,.08],[0,.025,.126],.002)}
- else if(kind==='macaw'){
-   B(g,'#398758',0,.05,.059,.021,.012,.02)
-   B(g,beak,0,.03,.083,.016,.019,.018,round)
-   L(g,beak,[0,.032,.094],[0,.008,.094],.009,cone)}
- else L(g,beak,[0,.032,.068],[0,.028,.096+(kind==='small'?bl*.14:0)],kind==='bishop'||kind==='weaver'?.013:.008,cone)
- if(kind==='motmot')B(g,'#2bbcc1',0,.054,.052,.018,.005,.02)
- if(kind==='rock')B(g,coat,0,.048,.06,.013,.031,.032,round)
- if(kind==='goaway'||kind==='turaco')for(let j=-1;j<=1;j++)B(g,coat,j*.008,.062,.034,.007,.024,.009).rotation.x=-.55
+ // The crest, bill and eyes turn together around the base of the skull.
+ const head=g.userData.head=limb(g,0,.023,.037,p=>{
+   const q=group(p,0,-.023,-.037)
+   B(q,coat,0,.033,.052,.024,.024,.028,round)
+   if(kind==='toucan'||kind==='hornbill'){
+     B(q,breast,0,.015,.055,.025,.031,.022)
+     B(q,beak,0,.035,.094,.016,.021,.038,round)
+     if(kind==='hornbill')B(q,beak,0,.053,.09,.011,.011,.026)
+     B(q,'#27252a',0,.031,.123,.012,.016,.011)
+     L(q,'#2a2524',[0,.019,.08],[0,.025,.126],.002)}
+   else if(kind==='macaw'){
+     B(q,'#398758',0,.05,.059,.021,.012,.02)
+     B(q,beak,0,.03,.083,.016,.019,.018,round)
+     L(q,beak,[0,.032,.094],[0,.008,.094],.009,cone)}
+   else L(q,beak,[0,.032,.068],[0,.028,.096+(kind==='small'?bl*.14:0)],kind==='bishop'||kind==='weaver'?.013:.008,cone)
+   if(kind==='motmot')B(q,'#2bbcc1',0,.054,.052,.018,.005,.02)
+   if(kind==='rock')B(q,coat,0,.048,.06,.013,.031,.032,round)
+   if(kind==='goaway'||kind==='turaco')for(let j=-1;j<=1;j++)B(q,coat,j*.008,.062,.034,.007,.024,.009).rotation.x=-.55
+   for(const s of [-1,1]){
+     if(kind==='macaw'||kind==='turaco'||kind==='toucan')
+       B(q,kind==='toucan'?'#459ab1':'#efeade',s*.019,.036,.059,.008,.011,.017)
+     if(['motmot','bishop','weaver'].includes(kind))B(q,'#272626',s*.017,.034,.06,.01,.009,.021)
+     B(q,'#171515',s*.024,.038,.062,.0047)
+     B(q,'#faf4dd',s*.027,.039,.064,.0016)
+   }
+ })
+ // Short glances separated by still intervals. Keep the feet planted.
+ g.userData.glance=(t,phase)=>{
+   const cycle=t*(.83+.07*phase)+phase*3
+   const turn=Math.tanh(4*Math.sin(cycle))*Math.max(0,Math.sin(cycle*.53))
+   head.rotation.set(.27*Math.max(0,Math.sin(cycle*1.84))**4,.68*turn,.095*turn,'YXZ')
+ }
  for(const s of [-1,1]){
    if(kind==='motmot'){
      L(g,primaries,[s*.006,0,-.034],[s*.009,-.009,-.195],.002)
@@ -1689,28 +1868,19 @@ function aviaryBird(x,y,z,a,body,wing,bill,bl=0,perched=false,kind){
    else{
      const len=(tail-.033)/2
      B(g,kind==='oropendola'?'#f4cd38':primaries,s*.008,-.009,-.033-len,.014,.007,len,round)}
-   if(kind==='macaw'||kind==='turaco'||kind==='toucan')
-     B(g,kind==='toucan'?'#459ab1':'#efeade',s*.019,.036,.059,.008,.011,.017)
-   if(['motmot','bishop','weaver'].includes(kind))B(g,'#272626',s*.017,.034,.06,.01,.009,.021)
-   B(g,'#171515',s*.024,.038,.062,.0047)
-   B(g,'#faf4dd',s*.027,.039,.064,.0016)
    L(g,'#65523a',[s*.013,-.026,0],[s*.013,-.05,0],.0028)
    for(const j of [-1,1])L(g,'#695438',[s*.013,-.05,0],[s*.013+j*.006,-.051,.012],.0016)
    if(perched){
      B(g,primaries,s*.027,.004,-.023,.011,.026,.061)
      for(let j=0;j<3;j++)B(g,kind==='rock'?'#a3a5a2':coat,s*.033,.012-j*.009,-.018,.005,.007,.024)}}
- if(perched){
-   const h=y-.052*g.scale.x-.035
-   L(scene,'#6b513a',[x-.6,h,z],[x+.6,h,z],.035)
-   L(scene,'#654832',[x-.55,H(x-.55,z),z],[x-.44,h,z],.04)}
- else g.userData.legs=[-1,1].map(s=>limb(g,s*.026,.014,0,p=>{
+ if(!perched) g.userData.legs=[-1,1].map(s=>limb(g,s*.026,.014,0,p=>{
    B(p,primaries,s*.064,0,-.009,.071,.009,.038,round)
    for(let i=0;i<5;i++)B(p,kind==='turaco'?'#b73433':primaries,s*(.12-.002*(i-2)**2),0,-.046+i*.014,.044,.005,.009).rotation.y=s*.32
    B(p,coat,s*.037,.005,.002,.046,.007,.026)}))
  return g
 }
 function flitter(g,poly,ceiling,lowBranch=false){
- const wings=g.userData.legs
+ const wings=g.userData.legs,neutral=new T.Quaternion()
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
  const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,1.5)){const f=H(x,z);return [x,Math.min(ceiling,f+1.2+Math.random()*Math.max(.5,ceiling-f-2)),z]}}return null}
  // Give each flying bird real perches at the ends of its flights.
@@ -1731,11 +1901,11 @@ function flitter(g,poly,ceiling,lowBranch=false){
    if(rest>0){rest-=dt;wings.forEach((w,i)=>{
        w.rotation.set(0,(i?1:-1)*1.49,(i?1:-1)*1.35,'ZYX')
        w.scale.x=.49})
-     g.rotation.z=0
-     g.rotation.x=.035*Math.max(0,Math.sin(t*3+a.seed))
-     if(Math.sin(t*1.7+a.seed)>.97)g.rotation.y+=dt*4
+     g.rotation.z=g.rotation.x=0
+     g.userData.glance(t,a.seed)
      if(rest<=0){at=1-at;to=seats[at];if(!to){rest=2;return}from=[p.x,p.y,p.z];u=0;len=Math.hypot(to[0]-p.x,to[1]-p.y,to[2]-p.z)}
      return}
+   g.userData.head.quaternion.rotateTowards(neutral,dt*5)
    u=Math.min(1,u+dt*4.5/Math.max(1,len));const k=u*u*(3-2*u)
    const nx=from[0]+(to[0]-from[0])*k,nz=from[2]+(to[2]-from[2])*k,ny=Math.min(ceiling,from[1]+(to[1]-from[1])*k+Math.sin(Math.PI*u)*Math.min(1.5,len*.15))
    const head=Math.atan2(nx-p.x,nz-p.z),turn=Math.atan2(Math.sin(head-g.rotation.y),Math.cos(head-g.rotation.y))
@@ -1819,10 +1989,14 @@ function hippoActor(x,z,a,s){
  head.userData.ears=[-1,1].map(e=>limb(head,e*.36,.31,.05,q=>{B(q,c,e*.023,.069,0,.094,.14,.048,round);B(q,pink,e*.03,.09,.035,.058,.084,.022)}))
  head.userData.jaw=limb(head,0,-.185,.31,j=>{B(j,c,0,-.067,.55,.52,.16,.51,round);B(j,pink,0,.055,.55,.445,.051,.445,round)
    for(const e of [-1,1])mammalTail(j,'#efe8d8',[[e*.36,0,.77],[e*.376,.141,.826],[e*.371,.265,.776]],.061,.012)})
- const ring=new T.Mesh(new T.RingGeometry(1.4,1.7,24),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}))
+ const ring=new T.Mesh(new T.RingGeometry(.97,1,48),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}))
  ring.rotation.x=-Math.PI/2;g.add(ring);g.userData.ring=ring
- const puff=new T.Mesh(new T.SphereGeometry(.25,8,6),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}))
- puff.position.set(0,.6,2.02);g.add(puff);g.userData.puff=puff
+ // Two small sprays follow the nostrils, including during a sleeping breath.
+ const mist=[]
+ for(const side of [-1,1])for(let i=0;i<12;i++)mist.push(side*(.21+.085*Math.sin(i*2)),.035+i*.016,.08*Math.cos(i*4))
+ const spray=new T.BufferGeometry();spray.setAttribute('position',new T.Float32BufferAttribute(mist,3))
+ const puff=new T.Points(spray,new T.PointsMaterial({size:.026,transparent:true,opacity:0,depthWrite:false}))
+ puff.visible=false;puff.position.set(0,.32,1.16);head.add(puff);g.userData.puff=puff
  return g
 }
 // The herd (SDZWA story "Every Day's a Pool Party", 2026-07-01): three adult females, "the bloat". Funani is the matriarch;
@@ -1847,10 +2021,21 @@ function hippoSpot(g,herd,free){const i=herd.list.indexOf(g),n=herd.names[i],by=
 function hippoLife(g,poly,lvl,lure,herd){
  const head=g.userData.head,[el,er]=head.userData.ears,jaw=head.userData.jaw,ring=g.userData.ring,puff=g.userData.puff,s=g.scale.x
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
- const free=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,2.2*s))return [x,z]}return null}
+ // Keep the footprint on the level part of the bed even when turning.
+ const floor=herd?H(g.position.x,g.position.z):lvl-2.25
+ const clear=(x,z)=>{
+   if(!insideBy(x,z,poly,2.2*s))return false
+   if(herd)for(let i=0;i<8;i++){
+     const a=i*Math.PI/4
+     if(H(x+1.52*s*Math.cos(a),z+1.52*s*Math.sin(a))>floor+.005)return false
+   }
+   return true
+ }
+ const free=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(clear(x,z))return [x,z]}return null}
  const spot=()=>herd?hippoSpot(g,herd,free):free()
- const top=-.52*s,low=-2.4*s
- let doze=0,breath=0,nextB=0,goal=null,depth=top,up=20+Math.random()*50,under=0,splash=0,flick=0,yawn=0,nextYawn=60+Math.random()*120
+ const top=-.49*s,low=floor-lvl+.88*s
+ g.position.y=lvl+top;head.rotation.x=-.10
+ let surfacing=false,doze=0,breath=0,nextB=0,goal=null,depth=top,up=20+Math.random()*50,under=0,splash=0,flick=0,yawn=0,nextYawn=60+Math.random()*120
  return (a,t,dt)=>{
    const p=g.position
    const want=lure&&lure.on&&!lure.eaten&&(!lure.by||lure.by===a)
@@ -1863,7 +2048,7 @@ function hippoLife(g,poly,lvl,lure,herd){
      if(breath>0){breath-=dt;if(breath<2.4&&breath+dt>=2.4){splash=.6;flick=.8}}
      if(doze<=0){up=45+Math.random()*60;breath=0}}
    else if(under>0){under-=dt;if(!goal)goal=spot()
-     if(under<=0){splash=1;flick=1.2;up=45+Math.random()*60}}
+     if(under<=0){surfacing=true;up=45+Math.random()*60}}
    else{up-=dt;nextYawn-=dt
      if(up<=0&&yawn<=0){if(Math.random()<.4){doze=120+Math.random()*120;nextB=40+Math.random()*30;goal=null}else{under=15+Math.random()*20;goal=spot()}}
      if(nextYawn<=0&&yawn<=0&&depth>top-.1){yawn=4;nextYawn=150+Math.random()*150;stir(g.position.x,g.position.z,4)}
@@ -1872,27 +2057,31 @@ function hippoLife(g,poly,lvl,lure,herd){
    if(goal){const dx=goal[0]-p.x,dz=goal[1]-p.z
      if(Math.hypot(dx,dz)<(want?1.6*s:.8))goal=null
      else{const off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-.4*dt,Math.min(.4*dt,off))
-       const v=spd*dt*Math.max(.2,Math.cos(off)),nx=p.x+Math.sin(g.rotation.y)*v,nz=p.z+Math.cos(g.rotation.y)*v
-       if(inside(nx,nz,poly)){p.x=nx;p.z=nz}else goal=null}}
+       const v=spd*dt*Math.max(0,Math.cos(off)),nx=p.x+Math.sin(g.rotation.y)*v,nz=p.z+Math.cos(g.rotation.y)*v
+       if(clear(nx,nz)){p.x=nx;p.z=nz}else goal=null}}
    else if(under<=0&&doze<=0&&!want&&Math.random()<dt/25)goal=spot()
    else if(herd&&herd.watch===g&&under<=0&&doze<=0&&!want&&yawn<=0){const o=herd.list.filter(q=>q!==g);if(o.length===2){const mx=(o[0].position.x+o[1].position.x)/2,mz=(o[0].position.z+o[1].position.z)/2,off=wrapA(Math.atan2(mx-p.x,mz-p.z)-g.rotation.y);g.rotation.y+=Math.max(-.15*dt,Math.min(.15*dt,off))}}
-   const dz=doze>0&&!want,want2=under>0?low:dz?(breath>0?top-.42*s:-1.55*s):top
+   const dz=doze>0&&!want,want2=under>0?low:dz?(breath>0?top-.24*s:low):top
    depth+=(want2-depth)*Math.min(1,dt*(under>0?.6:dz?(breath>0?1.6:.8):.9));g.userData.doze=dz?(breath>0?2:1):0
-   p.y=lvl+depth+.03*Math.sin(t*.7+a.seed)+(under>0?.12*Math.abs(Math.sin(t*1.6)):0)
-   g.rotation.x=under>0?.05*Math.sin(t*1.6):0
-   g.userData.legs.forEach((leg,i)=>leg.rotation.x=goal?.28*Math.sin(t*3)*(i===1||i===2?1:-1):0)
-   if(yawn>0){yawn-=dt;const k=Math.sin(Math.PI*Math.min(1,(4-yawn)/4));head.rotation.x=-.75*k;jaw.rotation.x=1.25*k}
+   // Take short steps on the bottom. Settle flat while resting and
+   // fade surface bobbing out as the feet touch the bed.
+   const stride=goal?.24*Math.sin(t*3):0
+   g.userData.legs.forEach((leg,i)=>leg.rotation.x=stride*(i===1||i===2?1:-1))
+   const foot=Math.max(.59,.246*Math.abs(Math.sin(stride))+.536*Math.cos(stride)+.048)
+   p.y=lvl+Math.max(low+(foot-.59)*s,depth+.03*Math.sin(t*.7+a.seed)*Math.min(1,(depth-low)*3))
+   if(yawn>0){yawn-=dt;const k=Math.sin(Math.PI*Math.min(1,(4-yawn)/4));head.rotation.x=-.10-.65*k;jaw.rotation.x=1.25*k}
    else if(dz&&breath>0){head.rotation.x+=(-.35-head.rotation.x)*Math.min(1,dt*2)}
-   else{head.rotation.x*=.9;jaw.rotation.x*=.9}
+   else{head.rotation.x+=(-.10-head.rotation.x)*Math.min(1,dt*3);jaw.rotation.x*=.9}
    if(flick>0){flick-=dt;const f=.7*Math.sin(t*30);el.rotation.z=f;er.rotation.z=-f}else{el.rotation.z*=.8;er.rotation.z*=.8}
+   if(surfacing&&p.y+.68*s>lvl){surfacing=false;splash=1;flick=1.2}
    splash=Math.max(0,splash-dt*.5);ring.visible=depth>top-.6;waterRing(g,ring,(lvl-p.y)/s+.03)
-   const r=1+(1-splash)*1.8+.05*Math.sin(t*2);ring.scale.set(r,r,1);ring.material.opacity=.05+splash*.5
-   puff.visible=splash>.4;puff.material.opacity=(splash-.4)*1.2;const ps=1+(1-splash)*4;puff.scale.setScalar(ps);puff.position.y=.6+(1-splash)*1.5
+   const r=1+(1-splash)*.32+.03*Math.sin(t*2);ring.scale.set(r*.87,r*1.68,1);ring.material.opacity=.09+splash*.32
+   puff.visible=splash>.4;puff.material.opacity=Math.max(0,(splash-.4)*1.2);puff.position.y=.32+(1-splash)*.58
  }
 }
 AREA_HOOKS.push([-102,400,()=>{const [poly,lvl]=data.water[2]
  const lure={on:false},herd={list:[],names:[]}
- for(const [x,z,a,s,n] of [[-102,399.5,.5,1,'Funani'],[-96,404,-1.2,.97,'Lupe'],[-93,410,2.2,.9,'Amahle']])if(inside(x,z,poly)){const A=actor(()=>hippoActor(x,z,a,s),g=>hippoLife(g,poly,lvl,lure,herd));herd.list.push(A.g);herd.names.push(n);if(n==='Funani')herd.watch=A.g}
+ for(const [x,z,a,s,n] of [[-101.65,400.4,-.96,1,'Funani'],[-97,405,-1.2,.97,'Lupe'],[-93,410,2.2,.9,'Amahle']])if(inside(x,z,poly)){const A=actor(()=>hippoActor(x,z,a,s),g=>hippoLife(g,poly,lvl,lure,herd));herd.list.push(A.g);herd.names.push(n);if(n==='Funani')herd.watch=A.g}
  keeperFeed(poly,lvl,lure,{n:[3,5],gap:[3,6],arc:2.4,margin:2.5,food:'#7fb04a',big:2.2})}])
 
 // Gorilla Tropics: a western lowland gorilla troop that moves like real gorillas. They knuckle-walk on their long arms,

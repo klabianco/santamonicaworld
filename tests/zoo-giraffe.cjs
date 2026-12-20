@@ -131,3 +131,101 @@ for(const [s,yaw,fps] of [[1,0,60],[.87,1.3,30],[.78,-.8,20]]){
  }
  console.log(fps+' fps, '+checks+' planted samples, max drift '+(1000*maxDrift).toFixed(3)+' mm')
 }
+
+// Measure planted hoof centres and orientations from actual world matrices,
+// including starts, stops, on-the-spot turns and yaw wrapping at +/- pi.
+for(const [fps,s] of [[60,1],[30,.86],[15,.78]]){
+ const dt=1/fps
+ ctx.yardGround=(x,z)=>.036*x-.023*z
+ const g=ctx.giraffeActor(0,0,3.08,s),u=g.userData,prev=[]
+ g.rotation.order='YXZ'
+ let contacts=0,maxShift=0,maxYaw=0,maxSpeed=0,lowest=Infinity,highest=-Infinity,minContacts=4,restSpread=0
+ for(let i=0;i<=fps*13;i++){
+   const t=i*dt
+   const speed=t<1?0:t<2?(t-1)*1.1:t<5?1.1:t<6?1.1*(6-t):t<9?0:t<11?.75:0
+   const turn=t<1?0:t<3?.8:t<4?-.6:t<7?0:t<8.6?-.8:t<9?0:t<11?.33:0
+   const moving=speed>0||turn!==0
+   g.rotation.y=ctx.wrapA(g.rotation.y+turn*dt)
+   g.position.x+=Math.sin(g.rotation.y)*speed*dt
+   g.position.z+=Math.cos(g.rotation.y)*speed*dt
+   ctx.giraffeLife(g,t,dt,moving?'walk':'look')
+   let down=0
+   u.legs.forEach((leg,j)=>{
+     const hoof=leg.userData.hoof,sole=hoof.localToWorld(new V(0,-.0725,0))
+     const q=hoof.getWorldQuaternion(new T.Quaternion())
+     const gap=sole.y-ctx.yardGround(sole.x,sole.z)
+     const planted=Math.abs(gap-.0055*s)<1e-7&&Math.hypot(q.x,q.z)<1e-7
+     const last=prev[j]
+     if(planted)down++
+     if(last){
+       maxSpeed=Math.max(maxSpeed,sole.distanceTo(last.sole)/dt)
+       if(last.planted&&planted){
+         maxShift=Math.max(maxShift,sole.distanceTo(last.sole))
+         maxYaw=Math.max(maxYaw,last.q.angleTo(q));contacts++
+       }
+     }
+     if(t>=12){
+       const local=g.worldToLocal(sole.clone())
+       restSpread=Math.max(restSpread,Math.abs(local.x-leg.position.x),Math.abs(local.z-leg.position.z-leg.userData.shin.position.z-leg.userData.hoof.position.z))
+     }
+     lowest=Math.min(lowest,gap)
+     highest=Math.max(highest,gap)
+     prev[j]={sole,q,planted}
+   })
+   minContacts=Math.min(minContacts,down)
+ }
+ assert(contacts>fps*32,'missing stance samples')
+ assert(minContacts>=2,'too few loaded feet '+minContacts)
+ assert(maxShift<.0001,'stance drift during turns '+maxShift)
+ assert(maxYaw<.0001,'twisted planted hoof '+maxYaw)
+ assert(lowest>=0&&highest<.18*s,'hoof penetrated ground or lifted too far')
+ assert(maxSpeed<9,'discontinuous swing '+maxSpeed)
+ assert(restSpread<.0001,'feet failed to finish under the body')
+ console.log(fps+' fps turning and stopping, '+contacts+' stance pairs, '+(maxShift*1000).toFixed(4)+' mm drift')
+}
+
+// Enter a special pose midway through a turn. A lateral placement or toe
+// rotation from the previous step must not leak into the next controller.
+ctx.yardGround=()=>0
+for(const action of ['lie','drink']){
+ const g=ctx.giraffeActor(0,0,0,1),u=g.userData,dt=1/30
+ g.rotation.order='YXZ'
+ let previous
+ for(let i=0;i<190;i++){
+   if(i<40){
+     g.rotation.y+=dt*.65;g.position.x+=dt*Math.sin(g.rotation.y);g.position.z+=dt*Math.cos(g.rotation.y)
+   }
+   if(i===40){
+     u[action]=12;u.dc=0
+     u.water={x:g.position.x+4.27*Math.sin(g.rotation.y),z:g.position.z+4.27*Math.cos(g.rotation.y),r:1.78,y:.22}
+   }
+   ctx.giraffeLife(g,i*dt,dt,i<40?'walk':'look')
+   ctx.giraffeDrink(g,i*dt,dt)
+   const soles=u.legs.map(l=>l.userData.hoof.localToWorld(new V(0,-.0725,0)))
+   if(i>=40&&i<=61)for(const [j,p] of soles.entries()){
+     assert(p.distanceTo(previous[j])<.17,'snapped into '+action)
+   }
+   previous=soles
+ }
+ assert(!u.step,'walking solver still active during '+action)
+ if(action==='lie')assert(u.lk>.99)
+ else assert(u.spread)
+ for(const leg of u.legs)close(leg.userData.hoof.rotation.y,0)
+ // Finish the bout, accelerate away on a curved path and ensure that
+ // no old contact from the approach is restored at the new location.
+ for(let i=190;i<450;i++){
+   ctx.giraffeLife(g,i*dt,dt,'look')
+   ctx.giraffeDrink(g,i*dt,dt)
+ }
+ close(g.position.y,0)
+ for(const leg of u.legs)close(leg.rotation.z,0)
+ for(let i=0;i<45;i++){
+   g.rotation.y-=.6*dt
+   const distance=dt*Math.min(1,i*dt)
+   g.position.x+=distance*Math.sin(g.rotation.y);g.position.z+=distance*Math.cos(g.rotation.y)
+   ctx.giraffeLife(g,15+i*dt,dt,'walk')
+   ctx.giraffeDrink(g,15+i*dt,dt)
+   const soles=u.legs.map(l=>l.userData.hoof.localToWorld(new V(0,-.0725,0)))
+   assert(soles.filter(p=>Math.abs(p.y-.0055)<.0001).length>=2,'lost support after '+action)
+ }
+}

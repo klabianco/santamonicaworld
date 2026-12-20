@@ -49,3 +49,9 @@ The [HG Virtual Tour at 20:38](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=123
 In a local WebGL visit, all four elephant actors were loaded. The old landing put the mother 42 m away behind deadwood and aligned another adult with a boulder. A test against the height field found no intervening terrain above the sightline to the mother's torso. The family now starts on dry ground roughly 22 m from that same path position. The mother grazes among five hay patches on this shelf. The other roaming adult keeps the longer route, keeper feeding and pool access. The shade, logs, rocks and elephant scale are unchanged.
 
 The geometry test samples the actual slope beneath each starting foot, checks the hay positions against the exhibit and pond outlines, and measures terrain clearance from the original approach. In Chrome the side view from approximately (−221.93, 64.26) showed both adults and the calf between the boulders. The animals can change position while visitors watch.
+
+## Hippo Trail
+
+Stop 14 previously had a terrain shelf just 17 cm beneath opaque water. The new basin uses an estimated 2.25 m central depth with a shallower edge. WebGL lets visitors see through the surface. The software renderer retains opaque water. The shoulder and head pose, nostril spray and underwater steps follow the water level and the model’s own scale.
+
+Run `node tests/zoo-hippos.cjs` to check the three hippos over seven simulated minutes each. The test samples the resting feet against the bed and checks surface breathing, movement and unchanged trail elevations. These estimates do not establish the zoo’s actual pool depth or animal schedules.

@@ -24,11 +24,12 @@ function mesh(){
   const res = {dispose(){disposed++;}};
   return {isMesh:true,parent:{},removeFromParent(){this.parent=null;},material:res,geometry:res};
 }
-const actor = {g:{...mesh(),traverse(fn){fn(this);},userData:{rg:mesh(),scrape:mesh()}}};
+const mist = {...mesh(),isMesh:false,isPoints:true};
+const actor = {g:{...mesh(),traverse(fn){fn(this);fn(mist);},userData:{rg:mesh(),scrape:mesh()}}};
 ACTORS.add(actor);
 drop([actor]);
 assert.equal(ACTORS.size,0);
-assert.equal(disposed,6,'release all three meshes and their materials');
+assert.equal(disposed,8,'release the three meshes, hippo mist and their materials');
 assert.equal(actor.g.userData.rg.parent,null);
 assert.equal(actor.g.userData.scrape.parent,null);
 

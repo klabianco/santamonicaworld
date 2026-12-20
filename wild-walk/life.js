@@ -43,6 +43,9 @@ function habitatClock(){
 }
 let lifeCam=null
 function lifeTick(t,cam){
+ // A delayed animation callback can carry an older timestamp after a
+ // manual tick. Never integrate a negative step or rewind the clock.
+ t=Math.max(t,lifeClock)
  const dt=Math.min(.1,t-(lifeClock||t));lifeClock=t
  lifeCam=cam
  if(!busesMade&&typeof BUS_ROADS!=='undefined'){busesMade=true;makeBuses()}
@@ -864,14 +867,14 @@ function penguinBeach(poly,y,starts,stage){
  for(const [x,z,a] of starts){let bray=0,preen=0,shake=0,nap=0;const me={g:null,stand:false,ap:0,hold:0,pal:null,want:null};pens.push(me)
    const pairSpot=()=>{if(!me.g||me.ap>0||me.hold>0||Math.random()>.1)return null;const p=me.g.position,c=pens.filter(q=>q!==me&&q.g&&q.stand&&!(q.ap>0)&&!(q.hold>0)&&Math.hypot(q.g.position.x-p.x,q.g.position.z-p.z)<5);if(!c.length)return null
      const q=pick(c),an=Math.atan2(p.x-q.g.position.x,p.z-q.g.position.z),X=q.g.position.x+Math.sin(an)*.55,Z=q.g.position.z+Math.cos(an)*.55;if(!inside(X,Z,poly))return null;me.want=q;return [X,Z]}
-   roam(()=>penguinWalker(x,y,z,a),poly,{speed:.3,leg:.08,swing:.55,bob:0,pause:[4,14],turn:2.4,space:.5,spot:()=>pairSpot()||spot(),ground:(x,z)=>Math.max(H(x,z),y),rise:()=>Math.max(me.ap,me.hold),
+   roam(()=>penguinWalker(x,Math.max(H(x,z),y),z,a),poly,{speed:.3,leg:.08,swing:.55,bob:0,pause:[4,14],turn:2.4,space:.5,spot:()=>pairSpot()||spot(),ground:(x,z)=>Math.max(H(x,z),y),rise:()=>Math.max(me.ap,me.hold),
      extra:(g,t,dt,mode,o)=>{const u=g.userData,body=u.body,head=u.head,[fl,fr]=u.flips
        penguinStep(u,mode==='walk',dt)
        head.userData.jaw.rotation.x=bray>0?.31+.08*Math.sin(t*14):0
        me.g=g;u.pg=me;me.stand=mode!=='walk'
        if(me.want&&mode!=='walk'){const q=me.want;me.want=null;if(q.stand&&!(q.ap>0)&&!(q.hold>0)&&Math.hypot(q.g.position.x-g.position.x,q.g.position.z-g.position.z)<.9){me.ap=6+Math.random()*5;me.pal=q;q.hold=me.ap;q.pal=me}}
        if(me.ap>0||me.hold>0){const q=me.pal,pp=g.position;if(me.ap>0)me.ap-=dt;else me.hold-=dt;bray=preen=nap=shake=0;body.rotation.z*=.85;body.rotation.x*=.9
-         if(q&&q.g){const dx=q.g.position.x-pp.x,dz=q.g.position.z-pp.z,d=Math.hypot(dx,dz);if(me.ap>0){g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*4);if(d>.34){const v=Math.min(d-.34,.25*dt);pp.x+=dx/d*v;pp.z+=dz/d*v}}
+         if(q&&q.g){const dx=q.g.position.x-pp.x,dz=q.g.position.z-pp.z,d=Math.hypot(dx,dz);if(me.ap>0){g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*4);if(d>.34){const v=Math.min(d-.34,.25*dt);pp.x+=dx/d*v;pp.z+=dz/d*v;pp.y=Math.max(H(pp.x,pp.z),y)}}
            else g.rotation.y+=wrapA(Math.atan2(dx,dz)+.6-g.rotation.y)*Math.min(1,dt*2)}
          const tx=me.ap>0?.45+.12*Math.sin(t*13):.6,ty=me.ap>0?.25*Math.sin(t*2.3):-.7;head.rotation.x+=(tx-head.rotation.x)*Math.min(1,dt*6);head.rotation.y+=(ty-head.rotation.y)*Math.min(1,dt*6)
          fl.rotation.z+=(-.05-fl.rotation.z)*Math.min(1,dt*8);fr.rotation.z+=(.05-fr.rotation.z)*Math.min(1,dt*8);if(me.ap<=0&&me.hold<=0){me.ap=me.hold=0;me.pal=null}return}
@@ -893,8 +896,14 @@ function penguinBeach(poly,y,starts,stage){
 function porpoiser(g,poly,lvl,o={}){
  const flips=g.userData.legs,ring=g.userData.ring
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
- const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,.8))return [x,z]}return null}
- let goal=null,mode='surface',left=2+Math.random()*3,leap=0,splash=0,depth=-.06,splashAt=[0,0]
+ const spot=()=>{
+   // Swim broad loops past the viewing glass, interrupted by food or turns.
+   if(o.lane){
+     o.next=((o.next||0)+1)%o.lane.length
+     const [x,z]=o.lane[o.next]
+     return [x+(Math.random()-.5)*.38,z+(Math.random()-.5)*.55]}
+   for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,.8))return [x,z]}return null}
+ let goal=null,mode='surface',left=3+Math.random()*5,leap=0,splash=0,depth=.012,splashAt=[0,0]
  return (a,t,dt)=>{
    const lure=o.lure&&o.lure.on?o.lure:null
    if(lure){goal=[lure.x,lure.z];if(mode==='surface'){mode='under';left=3}if(Math.hypot(lure.x-g.position.x,lure.z-g.position.z)<.5){lure.on=false;lure.eaten=true;mode='surface';left=2;splash=1;splashAt=[g.position.x,g.position.z]}}
@@ -904,13 +913,13 @@ function porpoiser(g,poly,lvl,o={}){
      if(Math.hypot(dx,dz)<.6)goal=null
      else{const want=Math.atan2(dx,dz),off=Math.atan2(Math.sin(want-g.rotation.y),Math.cos(want-g.rotation.y))
        g.rotation.y+=Math.max(-3*dt,Math.min(3*dt,off))
-       const v=speed*dt,nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
-       if(inside(nx,nz,poly)){g.position.x=nx;g.position.z=nz}else goal=null}}
+       const v=speed*dt*Math.max(0,Math.cos(off)),nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
+       if(insideBy(nx,nz,poly,.42)){g.position.x=nx;g.position.z=nz}else goal=null}}
    left-=dt
-   if(mode!=='leap'&&left<=0){const r=Math.random();if(r<.12&&!lure){mode='leap';leap=0;splash=1;splashAt=[g.position.x,g.position.z]}else{mode=r<.7?'under':'surface';left=2+Math.random()*4}}
+   if(mode!=='leap'&&left<=0){const r=Math.random();if(r<.12&&!lure&&mode==='surface'){mode='leap';leap=0;splash=1;splashAt=[g.position.x,g.position.z]}else{mode=mode==='under'||r>.68?'surface':'under';left=mode==='under'?1.6+Math.random()*2:3+Math.random()*4}}
    if(mode==='leap'){leap+=dt/.55;const s=Math.min(1,leap);depth=.55*Math.sin(Math.PI*s)-.06;g.rotation.x=-1.1*Math.cos(Math.PI*s)
      if(leap>=1){splash=1;splashAt=[g.position.x,g.position.z];leap=0;mode=Math.random()<.25?'leap':'under';left=1+Math.random()*3;if(mode==='leap')left=0}}
-   else{depth+=((mode==='under'?-.7:-.06)-depth)*Math.min(1,dt*3);g.rotation.x*=1-Math.min(1,dt*4)}
+   else{depth+=((mode==='under'?-.7:.012)-depth)*Math.min(1,dt*3);g.rotation.x*=1-Math.min(1,dt*4)}
    g.position.y=lvl+depth
    const surface=mode==='surface',glide=mode==='leap'
    a.stroke=(a.stroke??a.seed)+dt*(surface?4:9)
@@ -933,7 +942,13 @@ function porpoiser(g,poly,lvl,o={}){
  }
 }
 AREA_HOOKS.push([-103,117,()=>{const [poly,lvl]=data.water[7],lure={on:false}
- for(const [x,z,a] of [[-104,112,.3],[-102,118,2],[-104,124,-1],[-101,115,1.2]])if(inside(x,z,poly))actor(()=>penguinSwimmer(x,z,a),g=>porpoiser(g,poly,lvl,{lure}))
+ // Northwest and southeast ends narrow abruptly. Break the return course
+ // into short legs so no swimmer steers through the point of the beach.
+ const circuit=[[-103.68,113.4],[-100.64,114.2],[-101.08,119.4],[-102.4,121.6],[-101.14,126.56],[-103.35,125.3],[-103.68,120.1],[-103.62,116.4]]
+ for(const start of [0,2,3,5]){
+   const [x,z]=circuit[start],[u,v]=circuit[(start+1)%circuit.length]
+   actor(()=>{const g=penguinSwimmer(x,z,Math.atan2(u-x,v-z));g.position.y=lvl+.012;g.userData.ring.visible=false;return g},
+     g=>porpoiser(g,poly,lvl,{lure,lane:circuit,next:start}))}
  keeperFeed(poly,lvl,lure,{n:[6,10],gap:[1,2.5],arc:1.6,margin:.8})}])
 
 // Elephant Odyssey: a small herd of African elephants that walks the yard (and wades into the pool when a walk takes
@@ -1041,8 +1056,28 @@ function mammalStep(legs,walking,swing,clearance,offset=0){
    leg.userData.last=x
  }
 }
+// HG Virtual Tour 20:38 shows an elephant standing clear of the forked
+// log on the rise. The exact browsing area and schedule are estimates.
+function elephantBrowse(){
+ const x=-202.65,z=57.48,a=-2.42
+ return {mom:[x,z,a,1],calf:[x+2.2*Math.cos(a)-1.2*Math.sin(a),z-2.2*Math.sin(a)-1.2*Math.cos(a),a,.5],
+   adult:[-194.65,61.05,-1.96,1.05],
+   hay:[[x+2.21*Math.sin(a),z+2.21*Math.cos(a)],[-198.5,53.8],[-193.8,54.2],[-194.65,61.05],[-200,58.45]]}
+}
+function elephantFeet(g,walking){
+ mammalStep(g.userData.legs,walking,.32,.076)
+ // Keep contact on the shallow slope without stretching a foot down
+ // into a ditch. Wading uses the existing pool depth and pose.
+ const p=g.position,c=Math.cos(g.rotation.y),s=Math.sin(g.rotation.y),ground=H(p.x,p.z)
+ if(Math.abs(p.y-ground)>.2)return
+ for(const leg of g.userData.legs){
+   const dx=leg.position.x*g.scale.x,dz=(leg.position.z-1.7*Math.sin(leg.rotation.x))*g.scale.z
+   const y=H(p.x+c*dx+s*dz,p.z-s*dx+c*dz)
+   leg.position.y+=Math.max(-.19,Math.min(.19,(y-ground)/g.scale.y))
+ }
+}
 function elephantLife(g,t,dt,mode,a){
- mammalStep(g.userData.legs,mode==='walk',.32,.076)
+ elephantFeet(g,mode==='walk')
  if(mode!=='walk'&&elephantNap()){elephantDoze(g,t,dt,a);return}
  if(g.userData.nk){g.userData.nk=0;if(g.userData.head)g.userData.head.rotation.x=0}
  const tr=g.userData.trunk,e=Math.min(1,dt*2),q=t+a.seed
@@ -1108,15 +1143,44 @@ function follower(g,mom,o={}){
 }
 AREA_HOOKS.push([-186,70,()=>{const yard=data.rails[0][1],eo={speed:1.1,leg:1.7,swing:.3,bob:0,graze:.15,space:5,pause:[5,14],turn:.7,extra:elephantLife}
  const hay=scatterFeed(yard,{n:[3,4],size:3,colors:['#c9b06a','#b89c58'],face:2.6})
- const ele=(x,z,a,s)=>actor(()=>elephantActor(x,z,a,s),g=>{const wade=()=>{const P=data.water[6][0];for(let i=0;i<60;i++){const x=-215+Math.random()*60,z=95+Math.random()*50;if(insideBy(x,z,P,2)&&insideBy(x,z,yard,1))return [x,z]}return null}
+ const browse=elephantBrowse()
+ // Loose hay on the shelf, in the same tile as the family. Keep the
+ // seeded stream for the rest of the exhibits unchanged.
+ for(const [x,z] of browse.hay){
+   for(let i=0;i<18;i++){
+     const a=i*2.4,r=.1+.59*i/18,X=x+r*Math.sin(a),Z=z+r*Math.cos(a)
+     B(scene,['#a19249','#b69c57','#d7be73'][i%3],X,H(X,Z)+.035,Z,.07,.06+.09*(1-r),.26).rotation.y=a+.8
+   }
+ }
+ const ele=(x,z,a,s,family=false)=>actor(()=>elephantActor(x,z,a,s),g=>{const wade=()=>{const P=data.water[6][0];for(let i=0;i<60;i++){const x=-215+Math.random()*60,z=95+Math.random()*50;if(insideBy(x,z,P,2)&&insideBy(x,z,yard,1))return [x,z]}return null}
    const def=()=>{for(let i=0;i<40;i++){const xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,yard,1))return [x,z]}return null}
+   // Let the independent adult continue the full-yard and pool circuit.
+   // The pair feed together at several points on the dry shelf. Keep the
+   // calf away from the west ditch and park boundary beyond the north gate.
+   let next=0
+   const forage=()=>{
+     // Stop short of the food by the distance to the trunk tip. The
+     // roamer stops up to 40 cm before its target.
+     for(let i=0;i<12;i++){
+       next=(next+1+Math.floor(Math.random()*(browse.hay.length-1)))%browse.hay.length
+       const [x,z]=browse.hay[next],dx=g.position.x-x,dz=g.position.z-z,d=Math.hypot(dx,dz)
+       if(d>3.2)return [x+dx*1.86/d,z+dz*1.86/d]
+     }
+     return here()
+   }
    const food=hay.spot(g,def)
    const here=()=>{const a=Math.random()*6.3;return [g.position.x+Math.sin(a)*.3,g.position.z+Math.cos(a)*.3]}
-   return roamer(g,yard,{...eo,spot:()=>elephantNap()?here():Math.random()<.2&&wade()||food(),atGoal:(at,g)=>{const n=elephantNap();return n?-(n+1):inside(g.position.x,g.position.z,data.water[6][0])?20+Math.random()*25:hay.atGoal(at,g)},interrupt:g=>elephantNap()?!g.userData.napGo&&(g.userData.napGo=1):(g.userData.napGo=0,!!(hay.interrupt&&hay.interrupt(g)))})})
- const mom=ele(-186,70,2.2,1)
- ele(-178,82,-.8,1.05)
+   const roam=roamer(g,yard,{...eo,spot:()=>elephantNap()?here():family?forage():Math.random()<.2&&wade()||food(),atGoal:(at,g)=>{const n=elephantNap();return n?-(n+1):family?(Math.random()<.2?-15:20+Math.random()*26):inside(g.position.x,g.position.z,data.water[6][0])?20+Math.random()*25:hay.atGoal(at,g)},interrupt:g=>elephantNap()?!g.userData.napGo&&(g.userData.napGo=1):(g.userData.napGo=0,!family&&!!(hay.interrupt&&hay.interrupt(g)))})
+   let meal=family?24:0
+   return (state,t,dt)=>{
+     if(meal>0){meal-=dt;elephantLife(g,t,dt,'graze',state);return}
+     roam(state,t,dt)
+   }
+ })
+ const mom=ele(...browse.mom,true)
+ ele(...browse.adult)
  const st={}
- actor(()=>elephantActor(-184,69,2.2,.5),g=>follower(g,mom.g,{stride:1.3,speed:1.3,state:st,extra:calfLife(st)}))}])
+ actor(()=>elephantActor(...browse.calf),g=>follower(g,mom.g,{stride:1.3,speed:1.3,state:st,extra:calfLife(st)}))}])
 // The calf nurses: every few minutes, when its mother stands still, the calf goes to her side, stands facing her foreleg
 // with its head raised and trunk curled up over its forehead out of the way, and suckles for half a minute or so, as
 // elephant calves do (they suckle with the mouth, not the trunk). If she walks off it follows. Guesses: how often and
@@ -1645,17 +1709,23 @@ function aviaryBird(x,y,z,a,body,wing,bill,bl=0,perched=false,kind){
    B(p,coat,s*.037,.005,.002,.046,.007,.026)}))
  return g
 }
-function flitter(g,poly,ceiling){
+function flitter(g,poly,ceiling,lowBranch=false){
  const wings=g.userData.legs
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
  const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,1.5)){const f=H(x,z);return [x,Math.min(ceiling,f+1.2+Math.random()*Math.max(.5,ceiling-f-2)),z]}}return null}
  // Give each flying bird real perches at the ends of its flights.
  const start=g.position.toArray(),other=spot(),seats=other?[start,other]:[start]
- for(const [x,y,z] of seats){
+ for(const seat of seats){
+   const [x,y,z]=seat
    const h=y-.052*g.scale.y-.017
+   if(lowBranch&&seat===start){
+     L(scene,'#5c462e',[x-.65,H(x-.65,z),z],[x-.5,h,z],.068)
+     L(scene,'#70543a',[x-.53,h,z],[x+.36,h,z],.017)
+     continue
+   }
    L(scene,'#70543a',[x-.38,h,z],[x+.38,h,z],.017)
    for(const s of [-1,1])L(scene,'#685a43',[x+s*.34,h,z],[x+s*.34,ceiling+.85,z],.005)}
- let from=null,to=null,u=0,len=1,rest=.5+Math.random()*3,roll=0,at=0
+ let from=null,to=null,u=0,len=1,rest=(lowBranch?10:.5)+Math.random()*3,roll=0,at=0
  return (a,t,dt)=>{
    const p=g.position
    if(rest>0){rest-=dt;wings.forEach((w,i)=>{
@@ -1674,7 +1744,7 @@ function flitter(g,poly,ceiling){
    g.rotation.x=Math.max(-.5,Math.min(.5,-(ny-p.y)/Math.max(.001,dt)*.08));p.set(nx,ny,nz)
    const flapping=Math.sin(t*2.2+a.seed)>-.3||u<.2||u>.8
    wings.forEach((w,i)=>{w.scale.x=1;w.rotation.set(0,0,(i?-1:1)*(flapping?.75*Math.sin(t*28+a.seed):-.1))})
-   if(u>=1)rest=2+Math.random()*6
+   if(u>=1)rest=(lowBranch&&at===0?10:2)+Math.random()*6
  }
 }
 
@@ -1889,6 +1959,9 @@ const gorillaSiesta=()=>{const h=habitatClock().hour;return h>=11.5&&h<14.5}
 function apeLife(male,naps){
  let sit=0,eat=0,drum=0,nextDrum=90+Math.random()*180
  return (g,t,dt,mode,a)=>{
+   // An older frame timestamp must never advance the wake-up blend
+   // backwards and start a nap with an undefined left/right direction.
+   dt=Math.max(0,dt)
    const body=g.userData.body,[al,ar,ll,lr]=g.userData.legs,head=g.userData.head
    if(g.userData.baby)babyPlay(g,t,dt,mode,a)
    if(g.userData.babyHead){const bh=g.userData.babyHead;bh.rotation.y=.7*Math.sin(t*.45+a.seed)+.3*Math.sin(t*1.3);bh.rotation.x=.2*Math.sin(t*.3)}
@@ -1951,9 +2024,35 @@ function babyPlay(g,t,dt,mode,a){const u=g.userData,r=u.baby;if(!r)return
  const bx=u.body.rotation.x,dy=gy-u.body.position.y,py=dy*Math.cos(bx)+gz*Math.sin(bx),pz=gz*Math.cos(bx)-dy*Math.sin(bx)
  r.position.set(px*k,1.496+(py-1.496)*k,-.12+(pz+.12)*k);r.rotation.x=.25+.5*k;r.rotation.z=k*(Math.sin(t*.5)>.85?Math.sin(t*4)*1.2:.15*Math.sin(t*2))
  r.rotation.y=k*(.8*Math.sin(t*.3))}
-AREA_HOOKS.push([-50,315,()=>{const gorillaFood=scatterFeed(GORILLA_YARD);for(const [x,z,a,s,m] of [[-44,316,2.4,1.05,true],[-40.5,319,1.8,.82,false],[-58,312,1,.8,false],[-62,320,-.5,.84,false],[-48,322,2.8,.55,false]])
- if(inside(x,z,GORILLA_YARD))actor(()=>{const g=apeActor(x,z,a,s,m);if(x===-40.5)babyOnBack(g);return g},g=>{const def=()=>{for(let i=0;i<40;i++){const p=GORILLA_YARD,xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,p,1))return [x,z]}return null}
-   return roamer(g,GORILLA_YARD,{speed:.6,leg:1,swing:.38,bob:.04,pause:[8,25],graze:.2,turn:.9,space:2,extra:apeLife(m,true),rise:g=>g.userData.nap>0?g.userData.nap+2.2:Math.abs(g.userData.body.rotation.z)>.2?2.2:0,spot:gorillaFood.spot(g,def),atGoal:gorillaFood.atGoal,interrupt:gorillaFood.interrupt})})}])
+// Starting forage groups on the visitor bank and on the far side of
+// the stream. Keep the ground positions clear of the plunge pool and logs.
+const gorillaStarts=[[-37.52,319.06,.51,1.05,true],[-41.6,320.13,.89,.82,false,true],[-58,312,1,.8,false],[-62,320,-.5,.84,false],[-36.22,316.66,.27,.55,false]]
+const gorillaBrowse=[[-38.84,318.2],[-40.12,317],[-37.45,316.18],[-36.72,319.2],[-40.33,320.26]]
+AREA_HOOKS.push([-50,315,()=>{
+ const food=scatterFeed(GORILLA_YARD)
+ for(const [x,z,a,s,m,baby] of gorillaStarts){
+   if(!inside(x,z,GORILLA_YARD))continue
+   actor(()=>{const g=apeActor(x,z,a,s,m);if(baby)babyOnBack(g);return g},g=>{
+     let first=true
+     const def=()=>{
+       if(x>-43&&(first||Math.random()<.48)){
+         first=false
+         const offset=Math.floor(Math.random()*gorillaBrowse.length)
+         for(let i=0;i<gorillaBrowse.length;i++){
+           const q=gorillaBrowse[(i+offset)%gorillaBrowse.length]
+           if(Math.hypot(q[0]-g.position.x,q[1]-g.position.z)>1.6&&trunkGap(...q)>.95)return q
+         }
+       }
+       for(let i=0;i<40;i++){
+         const u=-71+48*Math.random(),v=298+32*Math.random()
+         if(insideBy(u,v,GORILLA_YARD,1.6)&&Math.hypot(u+43.6,v-325.6)>3.2&&Math.hypot(u+55,v-316)>3.3&&Math.hypot(u+66.5,v-313.5)>4)return [u,v]
+       }
+       return null
+     }
+     return roamer(g,GORILLA_YARD,{speed:.6,leg:1,swing:.38,bob:.04,pause:[8,25],graze:.2,turn:.9,space:2,extra:apeLife(m,true),rise:g=>g.userData.nap>0?g.userData.nap+2.2:Math.abs(g.userData.body.rotation.z)>.2?2.2:0,spot:food.spot(g,def),atGoal:food.atGoal,interrupt:food.interrupt})
+   })
+ }
+}])
 
 // The bonobo habitat: a troop of five bonobos (slimmer, smaller apes, here the ape model at bonobo size) that roam the
 // grass knuckle-walking and sitting to forage, and climb. Now and then one walks to a corner pole of the climbing frame,
@@ -2928,7 +3027,7 @@ function koalaTemp(){const {month:m,hour:h}=habitatClock();if(m>=4&&m<=9&&h>=11&
 function koalaLife(g,tree,trees){
  const male=g.userData.male
  const body=g.userData.body,head=g.userData.head,[al,ar]=g.userData.arms,[fl,fr]=g.userData.feet
- let fork=tree.fork,up=tree.up,state=Math.random()<.35?'awake':'sleep',left=state==='sleep'?20+Math.random()*80:8+Math.random()*15,act='look',actLeft=4,u=0,dir=0,mv=null
+ let fork=tree.fork,up=tree.up,state=male||Math.random()<.16?'awake':'sleep',left=state==='sleep'?20+Math.random()*80:8+Math.random()*15,act=male?'eat':'look',actLeft=4,u=0,dir=0,mv=null
  const climbPose=(t,s)=>{const c=Math.sin(t*s);al.rotation.x=-1.1+.5*c;ar.rotation.x=-1.1-.5*c;fl.rotation.x=-.4-.3*c;fr.rotation.x=-.4+.3*c;body.rotation.x=-.5;head.rotation.x=-.1}
  const face=(x,z)=>{g.rotation.y=Math.atan2(x-g.position.x,z-g.position.z)}
  return (a,t,dt)=>{
@@ -2946,7 +3045,7 @@ function koalaLife(g,tree,trees){
      else if(mv.ph==='mark'){face(tree.x,tree.z);const r=Math.sin(mv.k*4.2);p.set(fork[0],mv.gy+.12+.07*r,fork[2]);body.rotation.x=-1.05;head.rotation.x=-.35;al.rotation.x=-1.6+.15*r;ar.rotation.x=-1.6-.15*r;fl.rotation.x=fr.rotation.x=.2
        if(mv.k>4){mv.ph='up';mv.k=0}}
      else{const f=Math.min(1,mv.k/6);p.set(fork[0],mv.gy+(fork[1]-mv.gy)*f,fork[2]);face(tree.x,tree.z);climbPose(t,2.2)
-       if(f>=1){mv=null;body.rotation.x=0;head.rotation.x=0;g.rotation.y=a.seed;act='look';actLeft=4;left=Math.max(left,10)}}
+       if(f>=1){mv=null;body.rotation.x=0;head.rotation.x=0;g.rotation.y=tree.yaw;act='look';actLeft=4;left=Math.max(left,10)}}
      return}
    if(dir){u=Math.max(0,Math.min(1,u+dir*dt/7));const k=u*u*(3-2*u),p=g.position
      p.set(fork[0]+(up[0]-fork[0])*k,fork[1]+(up[1]-fork[1])*k,fork[2]+(up[2]-fork[2])*k)
@@ -3032,8 +3131,8 @@ const route=o.route||[[sx,sy,sz]]
  let bx=sx,bz=sz;if(o.base)[bx,bz]=o.base;else for(let k=0;k<12;k++){const a=k/12*6.283,x=sx+Math.cos(a)*1.8,z=sz+Math.sin(a)*1.8;if(insideBy(x,z,poly,.8)){bx=x;bz=z;break}}
  const shared={on:null},s=kind==='snow'?.85:.85
  for(const up of [true,false]){
-   const st=!up&&o.spot&&o.spot(),x0=up?sx:st?st[0]:c[0],z0=up?sz:st?st[1]:c[1];if(!up&&!inside(x0,z0,poly))continue
-   const hold={},a=actor(()=>catActor(x0,z0,Math.random()*6.3,kind,s),g=>{
+   const st=!up&&(o.start||o.spot?.()),x0=up?sx:st?st[0]:c[0],z0=up?sz:st?st[1]:c[1];if(!up&&!inside(x0,z0,poly))continue
+   const hold={},a=actor(()=>catActor(x0,z0,o.start?(up?1.57:1.09):Math.random()*6.3,kind,s),g=>{
      const sp=o.spot||edgeSpots(poly,1.4),gl=catLife();let mk=null
      const ground=roamer(g,poly,{speed:.8,leg:.62,swing:.38,bob:0,turn:1.4,space:2,pause:[10,30],
        spot:()=>{mk=null;if(o.tree&&Math.random()<.14){const [x,z,tr]=o.tree,an=(o.treeAn||0)+(Math.random()-.5)*1.2,d=tr+.9*g.scale.x,X=x+Math.sin(an)*d,Z=z+Math.cos(an)*d;if(insideBy(X,Z,poly,.6)){mk={tree:o.tree,an,k:0};return [X,Z]}}return sp()},
@@ -3160,11 +3259,14 @@ function sunBearForage(g,t,dt,mode,a){const u=g.userData,[fl,fr]=u.legs
  if(rake){a.sfr=1;fl.rotation.x=-.5+.55*Math.sin(t*8);fr.rotation.x=-.5-.55*Math.sin(t*8);u.tg.visible=false}
  else{if(a.sfr){fl.rotation.x=fr.rotation.x=0;a.sfr=0}const f=Math.max(0,Math.sin(t*19));u.tg.visible=f>.05;u.tg.scale.z=Math.max(.01,f);u.head.rotation.x+=.05*f}}
 function sunBears(plat,inH){
- const [px,py,pz,poleX]=plat,poly=[[-57,144],[-21,144],[-21,166],[-57,166],[-57,144]],pole=[poleX-.35,pz],base=H(...pole)
+ const [px,py,pz,poleX]=plat,poly=[[-57,144],[-21,144],[-21,166],[-36,166],[-36,169.8],[-43,169.8],[-43,166],[-57,166],[-57,144]],pole=[poleX-.35,pz],base=H(...pole)
  const shared={on:false}
- const starts=[];for(let i=0;i<200&&starts.length<2;i++){const x=-56+Math.random()*34,z=145+Math.random()*20;if(inH(x,z))starts.push([x,z])}
- for(const [x,z] of starts){
-   const hold={},a=actor(()=>bearActor(x,z,Math.random()*6.3,false,true),g=>{
+ // Start on the ledge between the stream and the glass, then let
+ // the regular foraging and climbing controller take over.
+ const starts=[[-39.6,168.7,1.12]]
+ for(let i=0;i<200&&starts.length<2;i++){const x=-56+Math.random()*34,z=145+Math.random()*20;if(inH(x,z))starts.push([x,z])}
+ for(const [x,z,yaw] of starts){
+   const hold={},a=actor(()=>bearActor(x,z,yaw??Math.random()*6.3,false,true),g=>{
      const o=bearRoam(true);o.spot=null;delete o.spot;o.speed=.6;o.pause=[5,15];{const ex=o.extra;o.extra=(g,t,dt,mode,a)=>{if(ex)ex(g,t,dt,mode,a);sunBearForage(g,t,dt,mode,a)}}
      const ground=roamer(g,poly,o),body=g.userData.body,[fl,fr,bl,br]=g.userData.legs,head=g.userData.head
      let mode='ground',left=20+Math.random()*40,h=0
@@ -3792,8 +3894,8 @@ function okapis(poly,starts){
    for(const [tx,tz] of (typeof OKAPI_TRUNKS!=='undefined'?OKAPI_TRUNKS:[])){const n=nearest(tx,tz);if(!n||n.d>14)continue;E.set(n.X,n.Y+1.6,n.Z);O.set(tx,H(tx,tz)+1.5,tz)
      const L=E.distanceTo(O);rc.set(E,O.clone().sub(E).normalize());rc.far=L-.6
      if(!rc.intersectObjects(scene.children,true).some(h=>!(h.object.material&&h.object.material.transparent)&&!gs.some(q=>{let o=h.object;while(o){if(o===q)return true;o=o.parent}return false})))out.push([tx,tz,Math.atan2(n.X-tx,n.Z-tz)])}return out}
- for(const [x,z] of starts){const me={g:null}
-   roam(()=>okapiActor(x,z,Math.random()*6.3),poly,{speed:.9,leg:.95,swing:.35,bob:.03,graze:.5,pause:[4,12],space:2.5,turn:1.2,
+ for(const [x,z,yaw] of starts){const me={g:null}
+   roam(()=>okapiActor(x,z,yaw??Math.random()*6.3),poly,{speed:.9,leg:.95,swing:.35,bob:.03,graze:.5,pause:[4,12],space:2.5,turn:1.2,
    spot:()=>{const g=me.g;if(g&&!vis)vis=seen();const tr=vis||[]
      if(g&&tr.length&&Math.random()<.15){const [tx,tz,va]=tr[Math.floor(Math.random()*tr.length)],side=Math.random()<.5?1:-1,an=va+side*Math.PI/2+(Math.random()-.5)*.6,f=[Math.sin(an),Math.cos(an)],sv=[Math.cos(an),-Math.sin(an)]
        const X=tx-f[0]*.75-sv[0]*.32*side,Z=tz-f[1]*.75-sv[1]*.32*side;if(insideBy(X,Z,poly,1)){g.userData.rub={at:[X,Z],an,side,k:0,dur:5+Math.random()*4};return [X,Z]}}

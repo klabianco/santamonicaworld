@@ -606,6 +606,33 @@ function nearest(x,z,y,preferred,walking=false,all=false){
  // is best, do the full search (e.g. on a high bridge or beyond the map).
  if(candidates!==segments&&best>=localRange)return nearest(x,z,y,preferred,walking,true)
  return hit}
+// Quick travel faces a habitat from a public trail at normal eye height.
+// Each record gives the trail point, subject and initial pitch in radians.
+// Install after the walking tour has captured its original sign waypoint.
+// Moving animals remain free to leave the frame.
+function habitatArrivals(stops){
+ const views={
+   'Giraffe':[[52.13,66.71],[58.5,76],0.11],
+   'Elephant':[[-221.93,64.26],[-209,60],0.025],
+   'Polar Bear Plunge':[[-346,344.2],[-338,336],-0.1],
+   'African Penguin':[[-96.87,122.62],[-106.9,120.65],0.015],
+   'Tiger':[[-4.12,398.7],[11.85,388],0.015],
+   'Koala':[[84.88,-24.93],[81.84,-28.3],0.045],
+   'Eagle Trail':[[-294.6,434.32],[-293.5,424.6],0.345],
+   'Scripps Aviary':[[-0.26,338.75],[-2.6,337.8],-0.12],
+   'Gorilla Building':[[-33,328.05],[-37.65,319.5],-0.075],
+   'Africa Rocks':[[77.02,-86.64],[69.8,-88.45],-0.1],
+   'Asian Leopards':[[-194.7,335.71],[-197.28,330.42],-0.06],
+   'Sun Bear Forest':[[-36.92,177.15],[-39.6,168.7],-0.025],
+   'Okapi':[[-65.95,404.2],[-66.1,397.6],0.1],
+   'Grizzly Bear':[[102.53,115.63],[98.7,111.9],0.11],
+   'Cheetah':[[16.92,43.14],[14,34.7],-0.09]
+ }
+ for(const stop of stops){
+   const view=views[stop[0]]
+   if(view)stop.splice(1,3,...view)
+ }
+}
 let spawnCheck=false
 function separateSpawn(){
  if(!spawnCheck||!gameHost?.hydrated)return
@@ -620,7 +647,7 @@ function separateSpawn(){
    return
  }
 }
-function aim(x,z,X,Z,pref){
+function aim(x,z,X,Z,pref,tilt){
  // Map and phone jumps end the entrance lesson without faking a walk.
  if(entryCue)endEntryCue()
  visitSignals?.arrive()
@@ -631,13 +658,14 @@ function aim(x,z,X,Z,pref){
  spawnCheck=!!gameHost
  goal=null;walker.vx=walker.vy=0
  let n=nearest(x,z,null,pref);current=n.s;roadHeight=n.Y;cam.position.set(n.X,n.Y+1.65,n.Z)
- yaw=Math.atan2(n.X-X,n.Z-Z);walker.ang=-yaw-pi/2;walker.turnTarget=null;chaseDistance=4;pitch=x===184.6?.225:x===-99.53?.21:x===185.4?.165:x===232?.14:x===9.09?.16:x===192.1||x===-303.4?.28:-.09;guide.close();refresh();updateUI()}
+ yaw=Math.atan2(n.X-X,n.Z-Z);walker.ang=-yaw-pi/2;walker.turnTarget=null;chaseDistance=4;pitch=tilt??(x===184.6?.225:x===-99.53?.21:x===185.4?.165:x===232?.14:x===9.09?.16:x===192.1||x===-303.4?.28:-.09);guide.close();refresh();updateUI()}
 function jump(i){
  if(i===0&&gameHost){
    chase=false
    document.getElementById('viewMode').setAttribute('aria-pressed','false')
  }
- let [name,[x,z],[X,Z]]=data.stops[i];id=i;aim(x,z,X,Z,name.includes('Bridge')||name==='Eagle Trail'?name:null)}
+ const [name,[x,z],[X,Z],tilt]=data.stops[i]
+ id=i;aim(x,z,X,Z,name.includes('Bridge')||name==='Eagle Trail'?name:null,tilt)}
 function line(ctx,p){ctx.beginPath();p.forEach(([x,z],i)=>ctx[i?'lineTo':'moveTo'](x,z));ctx.stroke()}
 function paint(el,zoom){
  let c=el.getContext('2d'),{x,z}=cam.position;c.save()
@@ -1189,6 +1217,7 @@ function frame(ms){
 async function init(){
  let [d,b]=await Promise.all([fetch('map.json?v=walk2').then(v=>v.json()),fetch('ground.bin').then(v=>v.arrayBuffer()),surface.decode(),materials()])
  data=d;giraffeWalkRoute=UrbanJungle.connect(d);heights=new Uint16Array(b)
+ capeFynbosDepth()
  ZooVenues.connect(data,ZooPaths.polygon);gradeRadyPassage();globeCourt();Spineless.connect()
  const length=giraffeWalkRoute.length
  const walkNote=document.getElementById('walkTitle')
@@ -1215,6 +1244,7 @@ async function init(){
  moving.push(t=>lifeTick(t,cam))
  waterAndFences()
  skyfari()
+ habitatArrivals(data.stops)
  entryElev=Math.round(H(...data.stops[0][1]))
  data.stops.forEach(([name,[u,v],[x,z]],i)=>{
  let eM=Math.round(H(u,v)),diff=eM-entryElev

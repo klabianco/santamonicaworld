@@ -57,7 +57,14 @@ function waterAndFences(){
  for(let [p,y] of data.water){
  let shape=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z))),geo=new T.ShapeGeometry(shape)
  geo.rotateX(-pi/2)
- add(scene,geo,p===data.water[7][0]?'#38b9b1':'#409897',0,y,0,1,1,1)
+ if(!cpu&&p===data.water[7][0]){
+   // Include the glass-facing sides so the pool reads as water from the
+   // lower walkway, where visitors see almost directly through the side.
+   const surface=new T.ExtrudeGeometry(shape,{depth:1.74,bevelEnabled:false})
+   surface.rotateX(-pi/2);surface.translate(0,y-1.74,0)
+   const water=new T.MeshBasicMaterial({color:'#32b8b7',transparent:true,opacity:.49,depthWrite:false})
+   scene.add(new T.Mesh(surface,water))
+ }else add(scene,geo,p===data.water[7][0]?'#38b9b1':'#409897',0,y,0,1,1,1)
  let x=p.reduce((s,v)=>s+v[0]/p.length,0),z=p.reduce((s,v)=>s+v[1]/p.length,0)
  for(let j=0;j<95;j++){
  let X=x+R()*30-15,Z=z+R()*24-12

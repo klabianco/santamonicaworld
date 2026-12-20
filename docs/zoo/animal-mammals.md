@@ -41,3 +41,11 @@ The measurements and visual checks covered two adult elephant scales and the cal
 The shore and swimming polar bear now share one body and limb model, with an extra waterline pivot for the swimmer. The test compares their neutral dimensions, then checks a dive, resurfacing and level ripple. The snow leopard and leopard use the same animated rigs if a climbing platform fails to fit. A missing platform previously selected a simpler static cat.
 
 On a flat reference floor, the tests sample 2,400 cat frames and 576 bear frames across settling, rising and walking. An additional 240 samples cover foot support through synthetic stride angles for the elephant, calf, fossa, binturong and fennec. The checks use the actual vertices and allow 1 mm of vertical error at the lowest planted foot or contact surface. They do not guarantee zero slipping, clearance of terrain and exhibit props, or correct contact through every special behavior such as leaping, tree climbing or rolling.
+
+## Elephant Odyssey at stop 5
+
+The [HG Virtual Tour at 20:38](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=1238s) shows an elephant beyond a forked log, clear of the shade column. The [Zoo's elephant guide](https://zoo.sandiegozoo.org/animals/elephant) describes extended daily feeding. The distances, hay locations, calf and meal timing in this scene are estimates.
+
+In a local WebGL visit, all four elephant actors were loaded. The old landing put the mother 42 m away behind deadwood and aligned another adult with a boulder. A test against the height field found no intervening terrain above the sightline to the mother's torso. The family now starts on dry ground roughly 22 m from that same path position. The mother grazes among five hay patches on this shelf. The other roaming adult keeps the longer route, keeper feeding and pool access. The shade, logs, rocks and elephant scale are unchanged.
+
+The geometry test samples the actual slope beneath each starting foot, checks the hay positions against the exhibit and pond outlines, and measures terrain clearance from the original approach. In Chrome the side view from approximately (−221.93, 64.26) showed both adults and the calf between the boulders. The animals can change position while visitors watch.

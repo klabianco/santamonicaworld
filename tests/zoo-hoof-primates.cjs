@@ -142,10 +142,45 @@ const ring=lemurActor(0,0,0,0,'ring')
 measure('lemur',ring)
 check(new T.Box3().setFromObject(ring.userData.body,true).getSize(new V()).z,.38,.46)
 globalThis.stir=()=>{};Math.random=()=>.5
+// A screenshot tick can precede delivery of an earlier frame timestamp.
+// Running the sleep blend backwards used to poison the entire troop.
+for(const [x,z,a,size,m,baby] of gorillaStarts){
+ const g=apeActor(x,z,a,size,m)
+ if(baby)babyOnBack(g)
+ const brain=apeLife(m,true),state={seed:3}
+ for(const dt of [-.01,0,.016,.1]){
+   brain(g,1,dt,'look',state)
+   assert.ok(Number.isFinite(new T.Box3().setFromObject(g,true).getCenter(new V()).y))
+ }
+}
 const state={},display=apeLife(true,false)
 for(let i=0;i<2750;i++){
  display(gorilla,i*.1,.1,'look',state)
  if(gorilla.userData.body.rotation.x<=-1.24)break
 }
 check(measure('standing',gorilla).height,1.50,1.76)
+`,context)
+// Build the active exhibit on its mapped footprint to check both veranda
+// bays. Check sight lines against the opaque roof, trunks and rails.
+context.map=require('../wild-walk/map.json')
+vm.runInContext(`
+const EarthMotion={wall(){},addPackSolid(){}},trailSolids=[]
+${areas.slice(areas.indexOf('function koalaCenter('),areas.indexOf('function koala('))}
+${areas.match(/const GORILLA_YARD=.*/)[0]}
+${walk.slice(walk.indexOf('function inside('),walk.indexOf('// Reject distant segments'))}
+for(const [x,z] of [...gorillaStarts,...gorillaBrowse])assert.ok(insideBy(x,z,GORILLA_YARD,1),'outside gorilla bank '+x+' '+z)
+const prior=new Set(ACTORS)
+koalaCenter([map.blocks[35][0],8])
+bake(scene)
+const family=[...ACTORS].filter(a=>!prior.has(a))
+assert.equal(family.length,4)
+for(const a of family.slice(0,2)){
+ const pos=a.g.position,eye=new V(pos.x+3.03,1.65,pos.z+3.36)
+ const at=pos.clone().add(new V(0,.433,0)),v=at.clone().sub(eye)
+ const ray=new T.Raycaster(eye,v.clone().normalize(),0,v.length()-.14)
+ const exhibit=scene.children.filter(m=>m.isMesh)
+ assert.equal(ray.intersectObjects(exhibit,false).length,0,'blocked view through veranda')
+ check(pos.y,1.5,1.65)
+}
+assert.ok(family[0].g.userData.joey&&family[1].g.userData.male)
 `,context)

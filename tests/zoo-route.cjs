@@ -712,6 +712,30 @@ console.log('Patio actions and '+prev.size+' visitors passed, '+distance.toFixed
  }
  console.log('Giraffe mound and tiger hillside passed')
 }
+{
+ const sign=giraffeWalkRoute.line.at(-1).slice()
+ const stops=data.stops.map(s=>s.slice())
+ habitatArrivals(stops)
+ const views=stops.filter(s=>Number.isFinite(s[3]))
+ assert.equal(views.length,15)
+ assert.equal(new Set(views.map(s=>s[0])).size,views.length)
+ for(const [name,[x,z],[u,v],tilt] of views){
+   const n=nearest(x,z,null,name==='Eagle Trail'?name:null)
+   assert(Math.hypot(n.X-x,n.Z-z)<.05,'Off trail '+name)
+   const foot=trailSurface(n.X,n.Z,n.Y)
+   assert(foot&&Number.isFinite(foot.h)&&Math.hypot(foot.x-n.X,foot.z-n.Z)<.01,'Obstructed '+name)
+   assert(Math.abs(tilt)<.4&&Math.hypot(u-x,v-z)>2,'Invalid view '+name)
+ }
+ assert.deepEqual(giraffeWalkRoute.line.at(-1),sign)
+ assert.notDeepEqual(stops[4][1],sign)
+ const walls=()=>[...trailSolids.solids.values()].reduce((n,a)=>n+a.length,0)
+ catYard(densePoly(OKAPI_YARD))
+ const count=walls(),yards=yardWindows.size
+ catYard(densePoly(OKAPI_YARD))
+ assert.equal(walls(),count)
+ assert.equal(yardWindows.size,yards)
+ console.log('15 clear public trail views, original sign route and repeat exhibit walls passed')
+}
 
 `)
 vm.runInNewContext(program.join('\n;\n'),context,{timeout:30000})

@@ -9,7 +9,7 @@ function fn(name){
  while(n&&end<life.length){const c=life[end++];n+=(c==='{')-(c==='}')}
  return life.slice(start,end)
 }
-const names=['mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
+const names=['mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
 let fox
 let seedValue=2718
 const stableMath=Object.create(Math)
@@ -188,3 +188,36 @@ for(const [g,swing,offset=0] of [[model('elephantActor',1),.3],[model('elephantA
  }
 }
 console.log('Elephant, calf, fossa, binturong and fennec stance passed')
+
+// Elephant Odyssey. Use the actual height field and the original stop's
+// nearest-path position so the herd stays visible even from the old approach.
+{
+ const map=require('../wild-walk/map.json'),bytes=fs.readFileSync(__dirname+'/../wild-walk/ground.bin')
+ const grid=new Uint16Array(bytes.buffer,bytes.byteOffset,bytes.length/2)
+ const world={}
+ vm.runInNewContext(fs.readFileSync(__dirname+'/../js/earth-motion.js','utf8'),world)
+ const height=ctx.H=(x,z)=>world.EarthMotion.height(grid,1001,901,x+480,z+300,.01)
+ const inPoly=vm.runInNewContext('('+walk.slice(walk.indexOf('function inside('),walk.indexOf('// Reject distant'))+')')
+ const {mom,calf,adult,hay}=ctx.elephantBrowse(),yard=map.rails[0][1]
+ for(const [x,z] of [mom,calf,adult,...hay]){
+   assert(inPoly(x,z,yard)&&!inPoly(x,z,map.water[6][0]))
+   for(const [bx,bz,r] of [[-206,52,1.3],[-200,70,1.6],[-190,62,1.31]])assert(Math.hypot(x-bx,z-bz)>r+1.8)
+ }
+ for(const at of [mom,calf,adult]){
+   const [x,z,a,s]=at,g=ctx.elephantActor(...at)
+   ctx.bake(g);ctx.elephantFeet(g,false)
+   for(const foot of g.userData.legs){
+     const sole=foot.localToWorld(new T.Vector3(0,-1.7,0))
+     within('elephant grade',sole.y-height(sole.x,sole.z),-.003,.003)
+   }
+   const camera=new T.Vector3(-224.294,87.246,52.845)
+   const target=new T.Vector3(x,height(x,z)+1.55*s,z)
+   for(let i=1;i<40;i++){
+     const q=camera.clone().lerp(target,i/40)
+     assert(q.y>height(q.x,q.z)+.3,'terrain blocks elephant')
+   }
+ }
+ within('family viewing distance',Math.hypot(mom[0]+224.294,mom[1]-52.845),17,25)
+ within('browse placement',Math.hypot(mom[0]-hay[0][0],mom[1]-hay[0][1]),2,2.3)
+ console.log('Elephant Odyssey grade, browse and approach passed')
+}

@@ -30,3 +30,28 @@ Five local game camera tracks were paired with the video at 29.97 frames per sec
 | Panda Ridge | 108799 | 108985 | 187 |
 
 The review used 41 still comparisons and 1,957 moving pairs. Checking average grayscale brightness helped tune daylight. It cannot measure geometric accuracy. The footage and comparison videos are kept out of the published game.
+
+## Animal views from the trail
+
+Quick travel now aims from public walking surfaces at 15 habitats. The camera uses the normal 1.65 m eye height and field of view. No animal gets scaled for a screenshot. The walking tour still leads to the giraffe sign. Quick travel to stop 4 now looks toward the herd from the rail.
+
+### Walkthrough observations
+
+These are sampled moments in HG Virtual Tour's San Diego Zoo walk. They document the viewing conditions. They do not measure animal size, identify every resident or establish the precise coordinates of a perch.
+
+| Area | Evidence | Game decision |
+| --- | --- | --- |
+| Elephant Odyssey | [20:38](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=1238s) | Frame the rise past the forked log, with room to see the family beside the shade structure. |
+| Sun Bear Forest | [36:53](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=2213s), [37:06](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=2226s), [37:41](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=2261s) | Keep the shaded glass frontage and a view of the planted bank. |
+| Giraffe | [42:18](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=2538s), [42:27](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=2547s) | Look across the rail toward the yard, with the feeder in view. |
+| Asian Leopards | [1:02:04](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=3724s), [1:02:15](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=3735s) | Face through the mesh between supports. Keep climbing structures and rocks around the clearing. |
+| Eagle Trail | [1:03:46](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=3826s), [1:04:10](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=3850s) | Keep the wire enclosure visible and angle up toward perches. |
+| Polar Bear Plunge | [1:06:23](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=3983s) | Frame the pool and far bank from behind the glass. |
+
+### What remains approximate
+
+The placement of animals at first load, vegetation gaps, the penguin pool profile, hand-built landforms, camera angles and distances are estimates. Animals continue to move while the habitat is loaded. A return visit can show a different pose or an empty branch. The CPU renderer uses opaque water. See [birds](animal-birds.md), [mammals](animal-mammals.md) and [hoofed animals and primates](animal-hoof-primates.md) for references and model checks.
+
+### Repeatable checks
+
+Run `node tests/zoo-route.cjs` to check the trail coordinates, collision clearance, repeated wall registration and original guided endpoint. Run `node tests/zoo-birds.cjs` for the beach, dive clearance and branch return. Inspect first-person arrivals in Chrome at stops 4–10, 12–13 and 18–23, then walk a few steps. Travel far away and back to check the glazing after the surrounding tiles rebuild.

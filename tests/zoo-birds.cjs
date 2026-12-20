@@ -174,6 +174,21 @@ for(const [kind,min,max] of [['macaw',.81,.915],['rock',.27,.32],['motmot',.38,.
  assert(fly&&rest)
 }
 
+// Close branch at Scripps. Wait, take off and return to the same support.
+{
+ const g=build('aviaryBird',0,1.8,0,0,'#503a24','#298a5e',null,0,false,'turaco')
+ const start=g.position.clone(),tick=m.flitter(g,[[2,-6],[10,-6],[10,6],[2,6]],5,true)
+ let flew=false,returned=false
+ for(let i=0;i<700;i++){
+   tick({seed:1},i*.05,.05)
+   const distance=g.position.distanceTo(start)
+   if(i<200)assert.equal(distance,0)
+   if(distance>2)flew=true
+   if(flew&&distance<.001&&g.userData.legs[0].scale.x<1){returned=true;break}
+ }
+ assert(returned,'Turaco never flew back to its branch')
+}
+
 // Exercise the real water build separately from the tile lifecycle. No rail
 // geometry here, so the final map seed depends only on water generation.
 {
@@ -187,16 +202,17 @@ for(const [kind,min,max] of [['macaw',.81,.915],['rock',.27,.32],['motmot',.38,.
    section(life,'function insideBy(','\nfunction '),
    section(life,'function roamer(','function roam(build'),
    section(life,'function roam(build','\nfunction '),
+   section(life,'function lifeTick(','function insideBy('),
    section(life,'const FLAMINGO_LAGOON','// Scripps Aviary:'),
    section(read('grounds'),'const lagoonStarts=','function barrier('),
    `;({
      water(){seed=38;waterAndFences();return seed},
      build(){seed=577261;tileActors=[];AREA_HOOKS[0][2]();return tileActors},
-     get seed(){return seed},dropActors,ACTORS,lagoonStarts,lagoonFooting
+     get seed(){return seed},lifeTick,dropActors,ACTORS,lagoonStarts,lagoonFooting
    })`
  ].join('\n'),{T,V:T.Vector3,scene:lagoonScene,pi:Math.PI,data:{...map,rails:[]},
    heights:new Uint16Array(fs.readFileSync(__dirname+'/../wild-walk/ground.bin').buffer),
-   AREA_HOOKS:hooks,lifeCam:null,trunkGap:()=>Infinity,barrier(){},cpu:false,gameHost:null,detail:x=>x})
+   AREA_HOOKS:hooks,lifeCam:null,busesMade:true,visitorsMade:true,hummersMade:true,fliesMade:true,lizardsMade:true,skyMade:true,trunkGap:()=>Infinity,barrier(){},cpu:false,gameHost:null,detail:x=>x})
  assert.equal(rig.water(),1824730819,'unchanged seed after water decoration')
  assert.equal(rig.lagoonStarts.length,12)
  assert.equal(rig.ACTORS.size,0)
@@ -218,6 +234,9 @@ for(const [kind,min,max] of [['macaw',.81,.915],['rock',.27,.32],['motmot',.38,.
      assert.equal(typeof g.userData.curve,'function')
      assert(m.inside(x,z,map.water[4][0]))
    }
+   const camera={position:new T.Vector3(100,90,265)}
+   for(const t of [6,5.9,6.1])rig.lifeTick(t,camera)
+   for(const bird of birds)assert(Number.isFinite(bounds(bird.g).getCenter(new T.Vector3()).y),'lagoon pose after out-of-order animation frame')
    for(let j=0;j<100;j++)for(const bird of birds){
      bird.brain(bird,j*.1,.1)
      const {x,y,z}=bird.g.position
@@ -227,4 +246,47 @@ for(const [kind,min,max] of [['macaw',.81,.915],['rock',.27,.32],['motmot',.38,.
    assert.equal(rig.ACTORS.size,0)
  }
  console.log('22 live lagoon flamingos, stable seeds, sand contact and clean tile reload')
+}
+
+// Simulate walkers and divers against the actual Cape Fynbos terrain.
+{
+ const data=require('../wild-walk/map.json'),[pool,lvl]=data.water[7]
+ const heights=new Uint16Array(fs.readFileSync(__dirname+'/../wild-walk/ground.bin').buffer)
+ const original=heights.slice(),random=Object.create(Math)
+ let k=365
+ random.random=()=>((k=(Math.imul(1664525,k)+1013904223)>>>0)/4294967296)
+ const rig=vm.runInNewContext([
+   read('../js/earth-motion'),section(walk,'let seed=','function animal('),
+   section(walk,'function H(','\nfunction '),section(walk,'function inside(','\nfunction '),
+   section(life,'const ACTORS=','function dropActors('),section(life,'function insideBy(','\nfunction '),
+   section(life,'function roamer(','function legsOf('),
+   section(life,'function penguinPlumage(','// Elephant Odyssey: a small herd'),
+   section(areas,'function capeFynbosDepth(','// Gorilla Tropics'),
+   ';capeFynbosDepth();capeFynbos(data.blocks[116]);AREA_HOOKS[0][2]();({H,ACTORS,inside,penguinShore})'
+ ].join('\n'),{Math:random,T,V:T.Vector3,data,heights,scene:new T.Scene(),cpu:false,gameHost:null,detail:x=>x,
+   AREA_HOOKS:[],trunkGap:()=>Infinity,lifeCam:null,glassRun(){},perimeter(){},keeperFeed(){},trailSolids:{},
+   wrapA:x=>Math.atan2(Math.sin(x),Math.cos(x))})
+ for(let i=0;i<original.length;i++)if(heights[i]!==original[i])
+   assert(rig.inside(i%1001-480,Math.floor(i/1001)-300,pool),'preserve the path and dry bank')
+ const birds=[...rig.ACTORS],swimmers=birds.filter(a=>a.g.userData.ring)
+ assert.equal(swimmers.length,4)
+ assert.equal(birds.length,10)
+ const distance=new Map(swimmers.map(a=>[a,0]))
+ let dived=false
+ for(let j=0;j<600;j++)for(const bird of birds){
+   const p=bird.g.position,ox=p.x,oz=p.z
+   bird.brain(bird,j*.05,.05)
+   const {x,y,z}=p
+   if(distance.has(bird)){
+     assert(rig.inside(x,z,pool)&&!rig.inside(x,z,rig.penguinShore),'swimmer in pool')
+     assert(y>rig.H(x,z)+.14,'diver above pool bed')
+     distance.set(bird,distance.get(bird)+Math.hypot(ox-x,oz-z))
+     if(y<lvl-.5)dived=true
+   }else{
+     assert(rig.inside(x,z,rig.penguinShore),'walker on beach')
+     assert(Math.abs(y-Math.max(rig.H(x,z),lvl+.15))<.01)
+   }
+ }
+ assert(dived&&[...distance.values()].every(d=>d>15),'swim past glass without sticking at shore')
+ console.log('Cape Fynbos beach and pool, 6 walkers and 4 swimmers, 30 simulated seconds')
 }

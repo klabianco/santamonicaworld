@@ -106,7 +106,7 @@ try {
     if (/^(starbase|bocachica|boca-chica|spacex|starship|mechazilla)/.test(_pl)){
       _ld.textContent = 'Fueling Starship on Pad A…'; document.title = 'Starbase, Texas · Earthskip';
       _pre('preload', 'places/starbase.json', 'fetch');
-      ['places/starbase.js?fixtures=2', 'places/starbase-env.js?fixtures=1', 'places/starbase-campus.js', 'places/starbase-pads.js', 'places/starbase-vehicles.js'].forEach(u => _pre('modulepreload', u));
+      ['places/starbase.js?v=3', 'places/starbase-env.js?v=3', 'places/starbase-campus.js?v=3', 'places/starbase-pads.js?v=3', 'places/starbase-vehicles.js?v=3'].forEach(u => _pre('modulepreload', u));
     }
     else if (/^(paris|eiffel)/.test(_pl)){ _ld.textContent = 'Heading to the Eiffel Tower…'; document.title = 'Paris · Earthskip'; _pre('preload', 'places/paris.json', 'fetch'); _pre('modulepreload', 'places/paris.js?v=3'); }
     else if (/^(kyoto|gion|fushimi|arashiyama)/.test(_pl)){ _ld.textContent = 'Arriving in Kyoto…'; document.title = 'Kyoto · Earthskip'; }
@@ -541,6 +541,7 @@ try {
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 <script type="module">
+import {footprintBounds, indexFootprint, registerRoom} from './js/footprints.js?v=1';
 import { curtains, hearth } from './js/fixture-kit.js?v=1';
 import { createPublicActions } from './js/public-actions.js?v=1';
 import { createPlantCare } from './js/plant-care.js?v=1';
@@ -2983,27 +2984,126 @@ function mapPlaces(){ if (mapPlaces.L) return mapPlaces.L; const L = [], add = (
   for (const Lm of LANDMARKS) L.push({ name: Lm.name, e: '⭐', x: Lm.x, y: Lm.y, big: 1, sea: true });
   return mapPlaces.L = L; }
 function mapSize(){ const cv = $('mapCanvas'), r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); const W = Math.max(200, r.width), H = Math.max(200, r.height); if (cv.width !== Math.round(W*dpr)){ cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); } return [W, H, dpr]; }
-function drawMap(){ const cv = $('mapCanvas'), g = cv.getContext('2d'), [W, H, dpr] = mapSize(), v = mapV, sc = v.sc;   // sc: pixels per meter
-  g.setTransform(dpr, 0, 0, dpr, 0, 0); const X = x => (x - v.x)/METERS*sc + W/2, Y = y => (y - v.y)/METERS*sc + H/2, ux = px => v.x + (px - W/2)/sc*METERS, uy = py => v.y + (py - H/2)/sc*METERS;
-  g.fillStyle = '#9fd3ea'; g.fillRect(0, 0, W, H);
-  { const y0 = uy(-20), y1 = uy(H + 20), n = 80; g.beginPath(); g.moveTo(W + 10, Y(y0)); for (let k = 0; k <= n; k++){ const y = lerp(y0, y1, k/n); g.lineTo(Math.min(W + 10, X(coastX(y))), Y(y)); } g.lineTo(W + 10, Y(y1)); g.closePath(); g.fillStyle = '#f1e3b8'; g.fill(); }   // the beach
-  // the city: land behind the beach, the streets, then the buildings
+// Reserve label rectangles in draw order so pins avoid street names.
+function mapLabelSpace(W, H, edge = 2){
+  const used = [];
+  return (x, y, w, h) => {
+    if (x < edge || y < edge || x + w > W - edge || y + h > H - edge) return false;
+    for (const u of used){
+      if (x < u[0] + u[2] && x + w > u[0] && y < u[1] + u[3] && y + h > u[1]) return false;
+    }
+    used.push([x, y, w, h]);
+    return true;
+  };
+}
+
+function travelMapMarkers(g, x, y, angle){
+  g.save();
+  g.translate(x, y);
+  g.rotate(angle);
+  g.fillStyle = 'rgba(30,136,229,.22)';
+  g.beginPath(); g.arc(0, 0, 18, 0, TAU); g.fill();
+  g.fillStyle = '#1e88e5'; g.strokeStyle = '#fff'; g.lineWidth = 2.5;
+  g.beginPath(); g.moveTo(11, 0); g.lineTo(-7, 7); g.lineTo(-3.5, 0); g.lineTo(-7, -7);
+  g.closePath(); g.fill(); g.stroke(); g.restore();
+  g.fillStyle = 'rgba(255,255,255,.92)';
+  g.beginPath(); g.arc(20, 20, 13, 0, TAU); g.fill();
+  g.fillStyle = '#082b45'; g.font = '900 13px Nunito, sans-serif'; g.fillText('N', 20, 21);
+  g.textBaseline = 'alphabetic';
+}
+
+// The full map and compact travel panel share the same coastline, street
+// projection and label placement. Each draws its own selectable pins.
+function drawCoastMap(g, W, H, dpr, v, compact){
+  const {sc} = v;
+  const X = x => (x - v.x)/METERS*sc + W/2, Y = y => (y - v.y)/METERS*sc + H/2;
+  const uy = py => v.y + (py - H/2)/sc*METERS;
   const P = (s, t) => { const [x, y] = landXY(s, t); return [X(x), Y(y)]; };
-  if (sc > .12){ g.fillStyle = '#ebe6da'; g.beginPath(); for (let t = -4000; t <= 4000; t += 100){ const [a, b] = P(330, t); t === -4000 ? g.moveTo(a, b) : g.lineTo(a, b); } for (let t = 4000; t >= -4000; t -= 100){ const [a, b] = P(4000, t); g.lineTo(a, b); } g.closePath(); g.fill(); }
-  if (sc > .9){ g.fillStyle = '#d6cfc0'; g.strokeStyle = '#c4bba8'; g.lineWidth = 1; for (const b of CITY.bldgs){ const c = b.box; if (!c) continue; const [x0, y0] = P(c[0], c[1]); if (x0 < -300 || x0 > W + 300 || y0 < -300 || y0 > H + 300) continue; g.beginPath(); b.p.forEach(([s, t], i) => { const [x, y] = P(s, t); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.fill(); } }
-  const RW = [0, 22, 16, 13, 10, 8, 14, 3, 7, 3, 3];
-  for (const pass of [0, 1]) for (const r of CITY.roads){ if (r.c >= 9 && sc < 1.5) continue; if (r.c === 7 && sc < 1) continue; const w = Math.max(r.c <= 2 ? 2.4 : 1.2, (RW[r.c] || 6)*sc*.7);
-    g.lineWidth = pass ? w : w + 2; g.strokeStyle = pass ? (r.c === 6 ? '#f3c7a8' : r.c >= 9 ? '#efe7d2' : '#ffffff') : 'rgba(120,110,95,.35)'; g.lineCap = 'round'; g.lineJoin = 'round';
-    g.beginPath(); let vis = false; r.p.forEach(([s, t], i) => { const [x, y] = P(s, t); if (x > -50 && x < W + 50 && y > -50 && y < H + 50) vis = true; i ? g.lineTo(x, y) : g.moveTo(x, y); }); if (vis) g.stroke(); }
-  // the pier
-  { g.strokeStyle = '#8d6e63'; g.lineWidth = Math.max(3, 14*sc); g.lineCap = 'butt'; g.beginPath(); const [a, b] = P(PIER_L.s2, 0), [c, d] = P(PIER_L.s0, 0); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
-  // street names, along the streets (once each, where there's room)
-  const used = [], free = (x, y, w, h) => { if (x < 0 || y < 0 || x + w > W || y + h > H) return false; for (const u of used) if (x < u[0] + u[2] && x + w > u[0] && y < u[1] + u[3] && y + h > u[1]) return false; used.push([x, y, w, h]); return true; };
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#9fd3ea'; g.fillRect(0, 0, W, H);
+  const y0 = uy(-20), y1 = uy(H + 20), n = compact ? 64 : 80;
+  g.beginPath(); g.moveTo(W + 10, Y(y0));
+  for (let k = 0; k <= n; k++){
+    const y = lerp(y0, y1, k/n);
+    g.lineTo(Math.min(W + 10, X(coastX(y))), Y(y));
+  }
+  g.lineTo(W + 10, Y(y1)); g.closePath(); g.fillStyle = '#f1e3b8'; g.fill();
+  if (sc > (compact ? .10 : .12)){
+    const step = compact ? 120 : 100;
+    g.fillStyle = '#ebe6da'; g.beginPath();
+    for (let t = -4000; t <= 4000; t += step){
+      const [a, b] = P(330, t);
+      t === -4000 ? g.moveTo(a, b) : g.lineTo(a, b);
+    }
+    for (let t = 4000; t >= -4000; t -= step) g.lineTo(...P(4000, t));
+    g.closePath(); g.fill();
+  }
+  if (sc > (compact ? .85 : .9)){
+    const margin = compact ? 250 : 300;
+    g.fillStyle = '#d6cfc0'; g.strokeStyle = '#c4bba8'; g.lineWidth = 1;
+    for (const b of CITY.bldgs){
+      if (!b.box) continue;
+      const [x, y] = P(b.box[0], b.box[1]);
+      if (x < -margin || x > W + margin || y < -margin || y > H + margin) continue;
+      g.beginPath();
+      b.p.forEach(([s, t], i) => { const [a, b] = P(s, t); i ? g.lineTo(a, b) : g.moveTo(a, b); });
+      g.closePath(); g.fill();
+    }
+  }
+  // Project once per road, then paint all outlines before their centres.
+  const widths = [0, 22, 16, 13, 10, 8, 14, 3, 7, 3, 3], roads = [], coords = [];
+  const margin = compact ? 40 : 50, hairline = compact ? 1.1 : 1.2;
+  for (const r of CITY.roads){
+    if (r.c >= 9 && sc < (compact ? 1.6 : 1.5)) continue;
+    if (r.c === 7 && sc < (compact ? 1.1 : 1)) continue;
+    const w = Math.max(r.c <= 2 ? 2*hairline : hairline, (widths[r.c] || 6)*sc*.7);
+    let visible = false;
+    for (let i = 0; i < r.p.length; i++){
+      const [x, y] = P(...r.p[i]);
+      coords[2*i] = x;
+      coords[2*i + 1] = y;
+      if (x > -margin && x < W + margin && y > -margin && y < H + margin) visible = true;
+    }
+    if (!visible) continue;
+    const path = new Path2D();
+    path.moveTo(coords[0], coords[1]);
+    for (let i = 1; i < r.p.length; i++) path.lineTo(coords[2*i], coords[2*i + 1]);
+    roads.push({path, w, c:r.c});
+  }
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const pass of [0, 1]) for (const {path, w, c} of roads){
+    g.lineWidth = pass ? w : w + (compact ? 1.8 : 2);
+    g.strokeStyle = pass ? (c === 6 ? '#f3c7a8' : c >= 9 ? '#efe7d2' : '#ffffff')
+      : compact ? 'rgba(120,110,95,.32)' : 'rgba(120,110,95,.35)';
+    g.stroke(path);
+  }
+  g.strokeStyle = '#8d6e63'; g.lineWidth = Math.max(3, 14*sc); g.lineCap = 'butt';
+  g.beginPath(); g.moveTo(...P(PIER_L.s2, 0)); g.lineTo(...P(PIER_L.s0, 0)); g.stroke();
+
+  const free = mapLabelSpace(W, H, compact ? 2 : 0);
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  if (sc > .45){ g.font = `800 ${sc > 2 ? 13 : 11}px Nunito, sans-serif`; const done = new Set();
-    for (const r of CITY.roads){ if (!r.name || r.c > 6 || done.has(r.name) && sc < 2) continue; const n = r.p.length; if (n < 2) continue; const i = n >> 1, [a, b] = P(...r.p[Math.max(0, i - 1)]), [c, d] = P(...r.p[i]); const L = Math.hypot(c - a, d - b); if (L < 4) continue;
-      const mx = (a + c)/2, my = (b + d)/2, tw = g.measureText(r.name).width; if (!free(mx - tw/2 - 4, my - 9, tw + 8, 18)) continue; done.add(r.name); let ang = Math.atan2(d - b, c - a); if (ang > Math.PI/2) ang -= Math.PI; if (ang < -Math.PI/2) ang += Math.PI;
-      g.save(); g.translate(mx, my); g.rotate(ang); g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeText(r.name, 0, 0); g.fillStyle = '#5b5446'; g.fillText(r.name, 0, 0); g.restore(); } }
+  if (sc > (compact ? .55 : .45)){
+    const pad = compact ? 3 : 4, half = compact ? 8 : 9, done = new Set();
+    g.font = '800 ' + (compact ? 10.5 : sc > 2 ? 13 : 11) + 'px Nunito, sans-serif';
+    for (const r of CITY.roads){
+      if (!r.name || r.c > (compact ? 5 : 6) || (done.has(r.name) && sc < 2) || r.p.length < 2) continue;
+      const i = r.p.length >> 1, [a, b] = P(...r.p[i - 1]), [c, d] = P(...r.p[i]);
+      if (Math.hypot(c - a, d - b) < 4) continue;
+      const mx = (a + c)/2, my = (b + d)/2, tw = g.measureText(r.name).width;
+      if (!free(mx - tw/2 - pad, my - half, tw + 2*pad, 2*half)) continue;
+      done.add(r.name);
+      let ang = Math.atan2(d - b, c - a);
+      if (ang > Math.PI/2) ang -= Math.PI;
+      if (ang < -Math.PI/2) ang += Math.PI;
+      g.save(); g.translate(mx, my); g.rotate(ang); g.lineWidth = 3;
+      g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeText(r.name, 0, 0);
+      g.fillStyle = '#5b5446'; g.fillText(r.name, 0, 0); g.restore();
+    }
+  }
+  return {X, Y, free};
+}
+function drawMap(){ const cv = $('mapCanvas'), g = cv.getContext('2d'), [W, H, dpr] = mapSize(), v = mapV, sc = v.sc;   // sc: pixels per meter
+  const {X, Y, free} = drawCoastMap(g, W, H, dpr, v, false);
   // places: the big ones always, shops when you're zoomed in
   const sel = mapSel; let hits = []; for (const pl of mapPlaces()){ if (pl.sea && sc > 1.5) continue; const x = X(pl.x), y = Y(pl.y); if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
     const show = pl === sel || pl.big >= 3 || (pl.big === 2 && sc > .35) || (pl.big === 1 && sc > .7) || (pl.big === 0 && sc > 2.2); if (!show) continue;
@@ -6695,7 +6795,7 @@ function finisterraPlacement(){
   const booth=roomXY(frontage,-6,door), curb=roomXY(frontage,-12.6,-21.0);
   return {frontage,ang,booth,boothOffset:[curb[0]-booth[0],curb[1]-booth[1]]};
 }
-const CHRISTMAS_TOUR_MODULE = 'places/mv_christmas.js?v=2';
+const CHRISTMAS_TOUR_MODULE = 'places/mv_christmas.js?v=3';
 const PLACES = [
   { id: 'kyoto', name: 'Kyoto', where: 'Kyoto, Japan', X: SF.X + 25000, Z: 0, span: [-11500, 3500], frame: { lat0: 35, lon0: 135.775, kx: 91188, ky: 110940 }, style: 'kyoto',
     packs: [ { id: 'core', file: 'places/kyoto_core.json', name: 'Gion & Higashiyama', box: [-1300, -1125, 1375, 1000], booth: [176, 409], more: 'on Shijo-dori, at Yasaka Shrine\'s west gate' },
@@ -6718,7 +6818,7 @@ const PLACES = [
       { id: 'buscador', file: 'places/mv_xmas_buscador.json', code: CHRISTMAS_TOUR_MODULE, name: 'Stop 5 · Buscador', box: [834.1, -2263.5, 1494.0, -1603.5], booth: [1188.8, -1910.2], ang: 1.8547, more: 'on Buscador under the Hall of Fame ceiling of stars' },
       { id: 'cosala', file: 'places/mv_xmas_cosala.json', code: CHRISTMAS_TOUR_MODULE, name: 'Stops 6–8 · Cosala', box: [1038.4, 4504.1, 2078.9, 5204.1], booth: [1725.9, 4906.9], ang: 2.0687, more: 'on Cosala by the Hall of Fame display, walkable maze & Gingerbread House' } ] },
   { id: 'starbase', name: 'Starbase, Texas', where: 'SpaceX Orbital Launch Site · Boca Chica, TX', X: SF.X + 135000, Z: 0, span: [-1500, 1500], frame: { lat0: 25.9972, lon0: -97.1560, kx: 99970, ky: 110790 }, style: 'starbase',
-    packs: [ { id: 'pad', file: 'places/starbase.json', code: 'places/starbase.js?fixtures=2', name: 'Orbital Launch Site', box: [-520, -420, 520, 420], booth: [-128, -118], ang: -0.724, more: 'on Highway 4 facing the 146 m Mechazilla tower & 121 m Starship!' } ] } ];
+    packs: [ { id: 'pad', file: 'places/starbase.json', code: 'places/starbase.js?v=3', name: 'Orbital Launch Site', box: [-520, -420, 520, 420], booth: [-128, -118], ang: -0.724, more: 'on Highway 4 facing the 146 m Mechazilla tower & 121 m Starship!' } ] } ];
 for (const P of PLACES) for (const pk of P.packs) pk.place = P;
 const placeAtX = wx => PLACES.find(P => wx > P.X + P.span[0] && wx < P.X + P.span[1]) || null;   // (world meters)
 const placeLocal = (P, wx, wz) => [wx - P.X, P.Z - wz];
@@ -7224,10 +7324,13 @@ function prepPack(pk, D){ pk.data = D; D.E.h = Float32Array.from(D.E.h); const [
       if (i0 >= 0 && i1 > i0){ wf.p = [...wf.p.slice(0, i0 + 1), [-264.7, -148.4], [-252.3, -160.8], ...wf.p.slice(i1 + 1)]; D.b.push({ p: [[-264.7, -148.4], [-201.7, -85.7], [-189.2, -98.0], [-252.3, -160.8]], h: 33, k: 'retail', n: 'The Emporium' }); wf.n = 'San Francisco Centre (closed)'; } } }
   pk.cells = new Map(); pk.blds = []; const mqOuter = pk.id === 'marquis' ? (D.b || []).find(b => b.n === 'San Francisco Marriott Marquis') : null;   // (the Marquis is built whole in buildMarquis: its tower and podium parts, not the outline round them)
   const covPts = []; for (const r of D.rd || []) if (r.cov && r.p) for (let i = 0; i < r.p.length - 1; i++){ const a = r.p[i], c = r.p[i + 1], n = Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1])/3); for (let k = 0; k <= n; k++) covPts.push([lerp(a[0], c[0], k/n), lerp(a[1], c[1], k/n)]); }   // (the arcades' roofs are mapped as buildings: they're just roofs)
-  for (const b of D.b || []){ if (!b.p || b.p.length < 3) continue; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, lo = 1e9; for (const [x, y] of b.p){ x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); lo = Math.min(lo, packE(pk, x, y)); }
+  for (const b of D.b || []){ if (!b.p || b.p.length < 3) continue;
+    const box = footprintBounds(b.p), [x0, y0, x1, y1] = box;
+    let lo = 1e9;
+    for (const [x, y] of b.p) lo = Math.min(lo, packE(pk, x, y));
     if (covPts.length && pk.place?.style !== 'sf' && !(b.h > 12)){ let n = 0; for (const [x, y] of covPts) if (x > x0 && x < x1 && y > y0 && y < y1 && inPoly(b.p, x, y) && ++n >= 3) break; if (n >= 3) continue; }
     if (pk.id === 'resort' && !b.n && (x0 + x1)/2 > 80 && (x0 + x1)/2 < 133 && (y0 + y1)/2 > 73 && (y0 + y1)/2 < 141) continue;   // (unnamed bits of the ride's own structure mapped inside the Matterhorn: the mountain covers them)
-    const area = (x1 - x0)*(y1 - y0), B = { ...b, box: [x0, y0, x1, y1], base: lo - .3 };
+    const area = (x1 - x0)*(y1 - y0), B = { ...b, box, base: lo - .3 };
     if (pk.place?.style === 'sf' && !b.h && (b.k === 'train_station' || /Station|Platform|Concourse/.test(b.n || '') || b.n === 'George R Moscone Convention Center')) continue;   // (the map's outlines of the subway stations, their platforms and Moscone's halls under Howard Street are underground: without a height they'd stand up as 7.5 m slabs over Market Street and Union Square)
     if (pk.pit && x1 > -390 && x0 < -315 && y1 > -190 && y0 < -140 && (b.k === 'elevator' || b.n === 'Cable Car Coffee' || b.n === 'San Francisco Visitor Information Center')) continue;   // (down in Hallidie Plaza's pit, under the street: built in buildPit)
     if (pk.place?.style === 'sf' && b.n === 'Metreon') B.h = 26;
@@ -7249,9 +7352,9 @@ function prepPack(pk, D){ pk.data = D; D.E.h = Float32Array.from(D.E.h); const [
     if (!b.h || b.h === 7.5){ B.h = b.k === 'temple' ? clamp(Math.sqrt(area)*.55, 7, 20) : b.k === 'shrine' ? clamp(Math.sqrt(area)*.45, 4.5, 12) : b.k === 'gate' ? 9 : area < 60 ? 6 : 7.5; }   // (no height in the map: a guess from its size and kind)
     if (pk.id === 'core' && b.k === 'temple' && area > 600 && Math.hypot((x0 + x1)/2 - 906, (y0 + y1)/2 + 581) < 30){ B.roofk = 'bark'; B.h = 18; }   // (Kiyomizu-dera's main hall: about 18 m, under a huge roof of hinoki cypress bark)
     B.top = B.base + B.h + .3; pk.blds.push(B);
-    if (B.canopy) continue;
-    for (let i = Math.floor(x0/25); i <= Math.floor(x1/25); i++) for (let j = Math.floor(y0/25); j <= Math.floor(y1/25); j++){ const k = i + ',' + j; (pk.cells.get(k) || pk.cells.set(k, []).get(k)).push(B); } }
-  pk.named = (D.rd || []).filter(r => (r.n || r.nj) && r.p?.length > 1).map(r => ({ ...r, box: [Math.min(...r.p.map(q => q[0])), Math.min(...r.p.map(q => q[1])), Math.max(...r.p.map(q => q[0])), Math.max(...r.p.map(q => q[1]))] }));
+    if (!B.canopy) indexFootprint(pk.cells, B);
+  }
+  pk.named = (D.rd || []).filter(r => (r.n || r.nj) && r.p?.length > 1).map(r => ({ ...r, box: footprintBounds(r.p) }));
   prepPackRooms(pk, D);
   if (pk.place?.style === 'mv') prepMvHome(pk); }
 /* ---------- Portable Walk-In Interiors for Faraway PLACES & SF_SOMA ----------
@@ -7335,8 +7438,10 @@ function prepPackRooms(pk, D){
   const P = pk.place, rdCells = new Map();
   for (const r of D.rd || []){ if (!r.p || r.p.length < 2 || /motorway|trunk/.test(r.c || '')) continue;
     for (let i = 0; i < r.p.length - 1; i++){ const a = r.p[i], c = r.p[i + 1];
-      const i0 = Math.floor(Math.min(a[0], c[0])/25), i1 = Math.floor(Math.max(a[0], c[0])/25), j0 = Math.floor(Math.min(a[1], c[1])/25), j1 = Math.floor(Math.max(a[1], c[1])/25);
-      for (let gx = i0; gx <= i1; gx++) for (let gy = j0; gy <= j1; gy++){ const k = gx + ',' + gy; (rdCells.get(k) || rdCells.set(k, []).get(k)).push([a, c]); } } }
+      const segment = [a, c];
+      indexFootprint(rdCells, segment, footprintBounds(segment));
+    }
+  }
   const nearRoad = (x, y, rad) => { const gx = Math.floor(x/25), gy = Math.floor(y/25);
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const [a, c] of rdCells.get((gx + dx) + ',' + (gy + dy)) || []) if (segD(x, y, a, c) < rad) return true;
     return false; };
@@ -7434,16 +7539,12 @@ function prepPackRooms(pk, D){
       const ceil = Math.min(c.custom?.ceil || 3.45, b.base + wallH - floor - .08);
       if (ceil < 2.7){ pk.fronts.push({ name: c.name, nj: c.nj, cat: c.cat, x: c.x, y: c.y, menu: c.custom?.menu }); return; }
       const f0 = rev ? (L - (u0 + W))/L : u0/L, f1 = rev ? (L - u0)/L : (u0 + W)/L;
-      const cs = [[0, 0], [D2, 0], [D2, W], [0, W]].map(([dd, ww]) => [ox + nx*dd + ux*ww, oy + ny*dd + uy*ww]);
       const r = { id: pk.id + '_' + pk.rooms.length, i: pk.rooms.length, pk, placeStyle: P.style || '', name: c.name, nj: c.nj, cat: c.cat, kind: /food|cafe|bakery|icecream/.test(c.cat) ? 1 : c.cat === 'movies' ? 2 : 0, menu: c.custom?.menu || null,
         ox, oy, nx, ny, ux, uy, W, D: D2, door, dw: Math.min(.95, W*.32), floor, door0: floor > doorH + .05 ? Math.max(-.25, doorH) : null, ceil, f0, f1, edgeIdx: e.i,
-        box: [Math.min(...cs.map(q => q[0])), Math.min(...cs.map(q => q[1])), Math.max(...cs.map(q => q[0])), Math.max(...cs.map(q => q[1]))], grid: null };
-      pk.rooms.push(r); prevRooms.push(r); if (!c.custom) autoCount++;
+        grid: null };
+      registerRoom(b, r);
+      prevRooms.push(r); if (!c.custom) autoCount++;
       if (c.poi) pk.roomByPoi.set(c.poi, r);
-      (b.rooms || (b.rooms = {}))[e.i] = [...(b.rooms?.[e.i] || []), r];
-      for (let gx = Math.floor((r.box[0] - 2)/25); gx <= Math.floor((r.box[2] + 2)/25); gx++)
-        for (let gy = Math.floor((r.box[1] - 2)/25); gy <= Math.floor((r.box[3] + 2)/25); gy++){
-          const k = gx + ',' + gy; (pk.roomCells.get(k) || pk.roomCells.set(k, []).get(k)).push(r); }
     });
   }
 }
@@ -8203,15 +8304,10 @@ function prepMvHome(pk){
     } }
   const ceil = 6.8;
   const f0 = 0, f1 = 0;   // (only the generic wall pass reads these, and it skips hero buildings like #275)
-  const cs = [[0, 0], [D2, 0], [D2, W], [0, W]].map(([dd, ww]) => [ox + nx*dd + ux*ww, oy + ny*dd + uy*ww]);
   const r = { id: 'mv_27826', i: pk.rooms.length, pk, placeStyle: 'mv', name: '27826 Finisterra', nj: '', cat: 'home', kind: 0, menu: null, customHome: true, mv2Story: true,
     ...pk.frontage, D: D2, dw: 1.02, openW: [.62, 9.98], floor, door0: doorH, ceil, f0, f1, edgeIdx, y2,
-    box: [Math.min(...cs.map(q => q[0])), Math.min(...cs.map(q => q[1])), Math.max(...cs.map(q => q[0])), Math.max(...cs.map(q => q[1]))], grid: null };
-  pk.rooms.push(r);
-  (b.rooms || (b.rooms = {}))[edgeIdx] = [...(b.rooms?.[edgeIdx] || []), r];
-  for (let gx = Math.floor((r.box[0] - 2)/25); gx <= Math.floor((r.box[2] + 2)/25); gx++)
-    for (let gy = Math.floor((r.box[1] - 2)/25); gy <= Math.floor((r.box[3] + 2)/25); gy++){
-      const k = gx + ',' + gy; (pk.roomCells.get(k) || pk.roomCells.set(k, []).get(k)).push(r); }
+    grid: null };
+  registerRoom(b, r);
   MV_HOME.room = r; MV_HOME.pk = pk;
   // Match the six mirrored garages and recessed entries in finShell.
   for(let i=rowMin/W;i<rowMax/W;i++){
@@ -12898,24 +12994,7 @@ function boothMountLocalMap(box, here, all, o, zooStops){
     const draw = () => {
       if (!cv.isConnected) return;
       const g = cv.getContext('2d'), [W, H, dpr] = sizeCanvas(), sc = v.sc;
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const X = x => (x - v.x)/METERS*sc + W/2, Y = y => (y - v.y)/METERS*sc + H/2, uy = py => v.y + (py - H/2)/sc*METERS;
-      g.fillStyle = '#9fd3ea'; g.fillRect(0, 0, W, H);
-      { const y0 = uy(-20), y1 = uy(H + 20), n = 64; g.beginPath(); g.moveTo(W + 10, Y(y0)); for (let k = 0; k <= n; k++){ const y = lerp(y0, y1, k/n); g.lineTo(Math.min(W + 10, X(coastX(y))), Y(y)); } g.lineTo(W + 10, Y(y1)); g.closePath(); g.fillStyle = '#f1e3b8'; g.fill(); }
-      const P = (s, t) => { const [x, y] = landXY(s, t); return [X(x), Y(y)]; };
-      if (sc > .10){ g.fillStyle = '#ebe6da'; g.beginPath(); for (let t = -4000; t <= 4000; t += 120){ const [a, b] = P(330, t); t === -4000 ? g.moveTo(a, b) : g.lineTo(a, b); } for (let t = 4000; t >= -4000; t -= 120){ const [a, b] = P(4000, t); g.lineTo(a, b); } g.closePath(); g.fill(); }
-      if (sc > .85){ g.fillStyle = '#d6cfc0'; g.strokeStyle = '#c4bba8'; g.lineWidth = 1; for (const b of CITY.bldgs){ const c = b.box; if (!c) continue; const [x0, y0] = P(c[0], c[1]); if (x0 < -250 || x0 > W + 250 || y0 < -250 || y0 > H + 250) continue; g.beginPath(); b.p.forEach(([s, t], i) => { const [x, y] = P(s, t); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.fill(); } }
-      const RW = [0, 22, 16, 13, 10, 8, 14, 3, 7, 3, 3];
-      for (const pass of [0, 1]) for (const r of CITY.roads){ if (r.c >= 9 && sc < 1.6) continue; if (r.c === 7 && sc < 1.1) continue; const w = Math.max(r.c <= 2 ? 2.2 : 1.1, (RW[r.c] || 6)*sc*.7);
-        g.lineWidth = pass ? w : w + 1.8; g.strokeStyle = pass ? (r.c === 6 ? '#f3c7a8' : r.c >= 9 ? '#efe7d2' : '#ffffff') : 'rgba(120,110,95,.32)'; g.lineCap = 'round'; g.lineJoin = 'round';
-        g.beginPath(); let vis = false; r.p.forEach(([s, t], i) => { const [x, y] = P(s, t); if (x > -40 && x < W + 40 && y > -40 && y < H + 40) vis = true; i ? g.lineTo(x, y) : g.moveTo(x, y); }); if (vis) g.stroke(); }
-      { g.strokeStyle = '#8d6e63'; g.lineWidth = Math.max(3, 14*sc); g.lineCap = 'butt'; g.beginPath(); const [a, b] = P(PIER_L.s2, 0), [c, d] = P(PIER_L.s0, 0); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
-      const used = [], free = (x, y, w, h) => { if (x < 2 || y < 2 || x + w > W - 2 || y + h > H - 2) return false; for (const u of used) if (x < u[0] + u[2] && x + w > u[0] && y < u[1] + u[3] && y + h > u[1]) return false; used.push([x, y, w, h]); return true; };
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      if (sc > .55){ g.font = '800 10.5px Nunito, sans-serif'; const done = new Set();
-        for (const r of CITY.roads){ if (!r.name || r.c > 5 || done.has(r.name) && sc < 2) continue; const n = r.p.length; if (n < 2) continue; const i = n >> 1, [a, b] = P(...r.p[Math.max(0, i - 1)]), [c, d] = P(...r.p[i]); if (Math.hypot(c - a, d - b) < 4) continue;
-          const mx = (a + c)/2, my = (b + d)/2, tw = g.measureText(r.name).width; if (!free(mx - tw/2 - 3, my - 8, tw + 6, 16)) continue; done.add(r.name); let ang = Math.atan2(d - b, c - a); if (ang > Math.PI/2) ang -= Math.PI; if (ang < -Math.PI/2) ang += Math.PI;
-          g.save(); g.translate(mx, my); g.rotate(ang); g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeText(r.name, 0, 0); g.fillStyle = '#5b5446'; g.fillText(r.name, 0, 0); g.restore(); } }
+      const {X, Y, free} = drawCoastMap(g, W, H, dpr, v, true);
       // Clickable pins (skip drinking fountains / redundant teleport duplicates for crispness!)
       const hits = [];
       for (const pl of mapPlaces()){
@@ -12941,10 +13020,7 @@ function boothMountLocalMap(box, here, all, o, zooStops){
       }
       v.hits = hits;
       // Live YOU arrow
-      { const x = X(o.x), y = Y(o.y); g.save(); g.translate(x, y); g.rotate(o.ang); g.fillStyle = 'rgba(30,136,229,.22)'; g.beginPath(); g.arc(0, 0, 18, 0, TAU); g.fill(); g.fillStyle = '#1e88e5'; g.strokeStyle = '#fff'; g.lineWidth = 2.5;
-        g.beginPath(); g.moveTo(11, 0); g.lineTo(-7, 7); g.lineTo(-3.5, 0); g.lineTo(-7, -7); g.closePath(); g.fill(); g.stroke(); g.restore(); }
-      g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.arc(20, 20, 13, 0, TAU); g.fill(); g.fillStyle = '#082b45'; g.font = '900 13px Nunito, sans-serif'; g.fillText('N', 20, 21);
-      g.textBaseline = 'alphabetic';
+      travelMapMarkers(g, X(o.x), Y(o.y), o.ang);
     };
     bindTravelMap(cv, tip, mkZ, v, draw, {
       min: .04, max: 8,
@@ -13063,7 +13139,7 @@ function boothMountLocalMap(box, here, all, o, zooStops){
       g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineJoin = 'round';
       for (const rd of D.rd || []){ if (!rd.p?.length) continue; g.lineWidth = Math.max(1.2, (rd.c === 'trunk' || rd.c === 'primary' ? 10 : 5)*sc*.55); drawPts(g, rd.p, X, Y, false); g.stroke(); }
     }
-    const used = [], free = (x, y, w, h) => { if (x < 2 || y < 2 || x + w > W - 2 || y + h > H - 2) return false; for (const u of used) if (x < u[0] + u[2] && x + w > u[0] && y < u[1] + u[3] && y + h > u[1]) return false; used.push([x, y, w, h]); return true; };
+    const free = mapLabelSpace(W, H);
     g.textAlign = 'center'; g.textBaseline = 'middle';
     const hits = [];
     for (const pn of pins){
@@ -13081,10 +13157,7 @@ function boothMountLocalMap(box, here, all, o, zooStops){
       }
     }
     v.hits = hits;
-    { const x = X(px), y = Y(py); g.save(); g.translate(x, y); g.rotate(o.ang); g.fillStyle = 'rgba(30,136,229,.22)'; g.beginPath(); g.arc(0, 0, 18, 0, TAU); g.fill(); g.fillStyle = '#1e88e5'; g.strokeStyle = '#fff'; g.lineWidth = 2.5;
-      g.beginPath(); g.moveTo(11, 0); g.lineTo(-7, 7); g.lineTo(-3.5, 0); g.lineTo(-7, -7); g.closePath(); g.fill(); g.stroke(); g.restore(); }
-    g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.arc(20, 20, 13, 0, TAU); g.fill(); g.fillStyle = '#082b45'; g.font = '900 13px Nunito, sans-serif'; g.fillText('N', 20, 21);
-    g.textBaseline = 'alphabetic';
+    travelMapMarkers(g, X(px), Y(py), o.ang);
   };
   bindTravelMap(cv, tip, mkZ, v, draw, {
     min: .08, max: 5,

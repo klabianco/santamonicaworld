@@ -10,7 +10,7 @@ import {
   buildStarshipUpper,
   buildLatticeCrane,
   buildExhaustPlume,
-} from './starbase-vehicles.js';
+} from './starbase-vehicles.js?v=3';
 
 export const TOWER_A = { x: 4, y: 42 };
 export const OLM_A = { x: 24, y: 34 };

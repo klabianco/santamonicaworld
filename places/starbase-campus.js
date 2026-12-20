@@ -1,7 +1,7 @@
 // Starbase Campus & Launch Pads Module (Iterations 4, 5, 6, 9, 11, 13, 14):
 // Grounded directly in 2026 Airbus/Maxar satellite, April 2025 Street View, sb_real_pad1.jpg, & sb_real_sign.jpg!
 
-import { makeCloudSpriteTex } from './starbase-env.js';
+import { makeCloudSpriteTex } from './starbase-env.js?v=3';
 import {
   buildPads,
   TOWER_A,
@@ -16,7 +16,7 @@ import {
   ARM_OPEN,
   ARM_CLOSED,
   CATCH_PIN_OFFSET,
-} from './starbase-pads.js';
+} from './starbase-pads.js?v=3';
 import {
   buildSuperHeavy,
   buildStarshipUpper,
@@ -29,7 +29,7 @@ import {
   buildSpmtTransporter,
   buildOptimusBot,
   buildRaptor3Display,
-} from './starbase-vehicles.js';
+} from './starbase-vehicles.js?v=3';
 
 export {
   TOWER_A,

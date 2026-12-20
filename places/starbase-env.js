@@ -6,7 +6,7 @@
 // - NSF / Media tripod viewing spot, parked SpaceX crew vehicles, Boca Chica Village bungalows/Airstreams, & Boca Chica Beach surf!
 
 import { cabinet, drawer, passage, lightingCircuit, cooktop } from '../js/fixture-kit.js?v=1';
-import { buildCrewPickup, buildBeachSuv } from './starbase-vehicles.js';
+import { buildCrewPickup, buildBeachSuv } from './starbase-vehicles.js?v=3';
 
 function makeLimestoneTex(canvasTex) {
   return canvasTex(256, 256, (x, w, h) => {

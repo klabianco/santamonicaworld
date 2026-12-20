@@ -1,3 +1,4 @@
+import {footprintBounds, indexFootprint} from '../js/footprints.js?v=1';
 /* Earth Skip — Standardized Street, Lot & Interactivity Kit (places/street_kit.js)
    Single reusable toolkit shared across custom real-world places, neighborhoods, and campuses.
    Eliminates rebuilding lot coordinates, sloped walkable decks, street curbs/sidewalks,
@@ -26,18 +27,8 @@ function lotFootprint(lot, r0, r1, d0, d1) {
 /** Add a solid wall / house collision polygon to pk.cells. */
 export function addSolidBox(pk, lot, r0, r1, d0, d1, hTop, belowGrade = 0.5) {
   const poly = lotFootprint(lot, r0, r1, d0, d1);
-  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-  for (const [x, y] of poly) {
-    if (x < x0) x0 = x; if (x > x1) x1 = x;
-    if (y < y0) y0 = y; if (y > y1) y1 = y;
-  }
-  const B = { p: poly, box: [x0, y0, x1, y1], base: lot.baseY - belowGrade, h: hTop + belowGrade, top: lot.baseY + hTop + 0.3, hero: true };
-  for (let i = Math.floor(x0 / 25); i <= Math.floor(x1 / 25); i++) {
-    for (let j = Math.floor(y0 / 25); j <= Math.floor(y1 / 25); j++) {
-      const k = i + ',' + j;
-      (pk.cells.get(k) || pk.cells.set(k, []).get(k)).push(B);
-    }
-  }
+  const B = { p: poly, box: footprintBounds(poly), base: lot.baseY - belowGrade, h: hTop + belowGrade, top: lot.baseY + hTop + 0.3, hero: true };
+  indexFootprint(pk.cells, B);
 }
 
 /** A number is relative to the curb. A callback returns world height at map coordinates (x, y). */
@@ -123,27 +114,34 @@ export function addPlane(THREE, parent, lot, r, d, h, w, ht, material, tiltX = 0
  * - Soft circular bokeh sparkle burst particle pool
  * - Chime SFX helper + automatic trace/analytics event logging
  */
-export function createInteractionController(THREE, g, api, { btnId, placeId, borderColor = 'rgba(136,245,255,0.88)', bg = 'linear-gradient(135deg,rgba(18,52,98,0.95),rgba(130,22,48,0.94))', trackPrefix = 'act_' } = {}) {
+export function createInteractionController(THREE, g, api, {
+  btnId, placeId, trackPrefix = 'act_', onComplete, range = 50,
+  borderColor = 'rgba(136,245,255,0.88)', glow = 'rgba(56,232,255,0.42)',
+  bg = 'linear-gradient(135deg,rgba(18,52,98,0.95),rgba(130,22,48,0.94))',
+  badgeColor = '136,245,255', burst = {}, ringStyle = {},
+} = {}) {
   const hotspots = [];
   const done = new Set();
   let activeHotspot = null;
   let btn = null;
-  let keyBound = false;
+  let completed = false;
+  let displayedCount = -1;
+  const {outer = .58, segments = 24, lift = .05, opacity = .74, nightOpacity = .76} = ringStyle;
 
-  const BURST_N = 48;
+  const {count: BURST_N = 48, size = .42, alpha = .96, spread = 2.6, life = .65, jitter = .55} = burst;
   const burstPos = new Float32Array(BURST_N * 3);
   const burstCol = new Float32Array(BURST_N * 3);
   const burstVel = Array.from({ length: BURST_N }, () => ({ vx: 0, vy: 0, vz: 0, life: 0 }));
   const burstGeo = new THREE.BufferGeometry();
   burstGeo.setAttribute('position', new THREE.BufferAttribute(burstPos, 3));
   burstGeo.setAttribute('color', new THREE.BufferAttribute(burstCol, 3));
-  const glowSparkTex = api.canvasTex(64, 64, c => {
+  const glowSparkTex = burst.map || api.canvasTex(64, 64, c => {
     const gr = c.createRadialGradient(32, 32, 2, 32, 32, 30);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     c.fillStyle = gr; c.fillRect(0, 0, 64, 64);
   });
   const burstPts = new THREE.Points(burstGeo, new THREE.PointsMaterial({
-    map: glowSparkTex, size: 0.42, vertexColors: true, transparent: true, opacity: 0.96, depthWrite: false, blending: THREE.AdditiveBlending,
+    map: glowSparkTex, size, vertexColors: true, transparent: true, opacity: alpha, depthWrite: false, blending: THREE.AdditiveBlending,
   }));
   burstPts.visible = false; burstPts.frustumCulled = false;
   g.add(burstPts);
@@ -154,8 +152,12 @@ export function createInteractionController(THREE, g, api, { btnId, placeId, bor
     const tc = new THREE.Color();
     for (let i = 0; i < BURST_N; i++) {
       burstPos[i * 3] = p0[0]; burstPos[i * 3 + 1] = p0[1]; burstPos[i * 3 + 2] = p0[2];
-      const ang = Math.random() * Math.PI * 2, spd = 1.2 + Math.random() * 2.6;
-      burstVel[i] = { vx: Math.cos(ang) * spd, vy: 1.8 + Math.random() * 2.8, vz: Math.sin(ang) * spd, life: 0.65 + Math.random() * 0.55 };
+      const ang = Math.random() * Math.PI * 2, spd = 1.2 + Math.random() * spread;
+      const v = burstVel[i];
+      v.vx = Math.cos(ang) * spd;
+      v.vy = 1.8 + Math.random() * 2.8;
+      v.vz = Math.sin(ang) * spd;
+      v.life = life + Math.random() * jitter;
       tc.setHex(palette[i % palette.length]);
       burstCol[i * 3] = tc.r; burstCol[i * 3 + 1] = tc.g; burstCol[i * 3 + 2] = tc.b;
     }
@@ -173,9 +175,24 @@ export function createInteractionController(THREE, g, api, { btnId, placeId, bor
   const triggerHotspot = (hs, pl) => {
     done.add(hs.id);
     hs.onTrigger(pl);
-    if (typeof api.trackEvt === 'function') api.trackEvt(trackPrefix + hs.id);
+    if (trackPrefix != null) api.trackEvt?.(trackPrefix + hs.id);
+    if (!completed && done.size === hotspots.length) {
+      completed = true;
+      onComplete?.();
+    }
   };
 
+  // The button and keyboard share eligibility, including when the player
+  // pauses or travels before the next frame has hidden the prompt.
+  const activate = () => {
+    const pl = api.player;
+    if (activeHotspot && pl && !pl.paused && (!placeId || pl.placeId === placeId)) {
+      triggerHotspot(activeHotspot, pl);
+    }
+  };
+  const keydown = ev => {
+    if (!ev.repeat && ev.key?.toLowerCase() === 'e') activate();
+  };
   const ensureBtn = () => {
     if (btn || typeof document === 'undefined') return btn;
     let el = document.getElementById(btnId);
@@ -187,41 +204,38 @@ export function createInteractionController(THREE, g, api, { btnId, placeId, bor
         `position:fixed;left:50%;bottom:164px;transform:translateX(-50%);z-index:26;`,
         `padding:11px 20px;border-radius:999px;border:2px solid ${borderColor};`,
         `background:${bg};color:#fffdf6;font:700 15px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;`,
-        `box-shadow:0 8px 26px rgba(0,0,0,0.45),0 0 18px rgba(56,232,255,0.42);`,
+        `box-shadow:0 8px 26px rgba(0,0,0,0.45),0 0 18px ${glow};`,
         `cursor:pointer;display:none;align-items:center;gap:10px;white-space:nowrap;`,
         `backdrop-filter:blur(6px);transition:transform 0.12s ease;`,
       ].join('');
       document.body.appendChild(el);
     }
-    el.onclick = ev => {
-      ev.stopPropagation();
-      if (activeHotspot) triggerHotspot(activeHotspot, api.player);
-    };
-    if (!keyBound) {
-      keyBound = true;
-      window.addEventListener('keydown', ev => {
-        if (ev.repeat) return;
-        if ((ev.key || '').toLowerCase() === 'e' && activeHotspot && !api.player?.paused && (!placeId || api.player?.placeId === placeId)) {
-          triggerHotspot(activeHotspot, api.player);
-        }
-      });
-    }
+    el.onclick = ev => { ev.stopPropagation(); activate(); };
+    window.addEventListener('keydown', keydown);
     btn = el;
     return el;
   };
 
-  const hide = () => { if (btn) btn.style.display = 'none'; activeHotspot = null; };
+  const hide = () => {
+    if (btn) {
+      btn.style.display = 'none';
+      btn.onclick = null;
+      window.removeEventListener('keydown', keydown);
+      btn = null;
+    }
+    activeHotspot = null;
+  };
 
-  const addHotspot = (lot, id, r, d, h, rad, label, onTrigger) => {
+  const addHotspot = (lot, id, r, d, h, rad, label, onTrigger, color = 0xffe47a) => {
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.42, 0.58, 24),
-      new THREE.MeshBasicMaterial({ color: 0xffe47a, transparent: true, opacity: 0.74, side: THREE.DoubleSide, depthWrite: false })
+      new THREE.RingGeometry(0.42, outer, segments),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false })
     );
-    const p = lot.p3(r, d, h + 0.05);
+    const p = lot.p3(r, d, h + lift);
     ring.position.set(p[0], p[1], p[2]);
     ring.rotation.x = -Math.PI / 2;
     g.add(ring);
-    hotspots.push({ id, lot, r, d, h, pt: lot.pt(r, d), rad, label, ring, onTrigger });
+    hotspots.push({ id, lot, r, d, h, pt: lot.pt(r, d), rad, label, ring, onTrigger, color });
   };
 
   const step = (dt, t, nightOn, pl, distMin) => {
@@ -229,22 +243,22 @@ export function createInteractionController(THREE, g, api, { btnId, placeId, bor
     for (const hs of hotspots) {
       const sc = 0.92 + 0.14 * Math.sin(t * 3.8 + hs.r);
       hs.ring.scale.set(sc, sc, 1);
-      hs.ring.material.opacity = nightOn ? (done.has(hs.id) ? 0.34 : 0.76) : 0.45;
+      hs.ring.material.opacity = nightOn ? (done.has(hs.id) ? 0.34 : nightOpacity) : 0.45;
       if (pl?.x != null && !pl.paused) {
         const dd = Math.hypot(pl.x - hs.pt[0], pl.y - hs.pt[1]);
         if (dd < hs.rad && dd < bestD) { bestD = dd; nearest = hs; }
       }
     }
-    if (nearest && !pl?.paused && distMin < 50) {
+    if (nearest && distMin < range && (!placeId || pl.placeId === placeId)) {
       const el = ensureBtn();
-      activeHotspot = nearest;
-      if (el) {
-        const badge = `<span style="background:rgba(136,245,255,0.22);border:1px solid rgba(136,245,255,0.7);border-radius:6px;padding:2px 6px;font-size:12px;">E</span>`;
+      if (el && (activeHotspot !== nearest || displayedCount !== done.size)) {
+        const badge = `<span style="background:rgba(${badgeColor},0.22);border:1px solid rgba(${badgeColor},0.7);border-radius:6px;padding:2px 6px;font-size:12px;">E</span>`;
         const prog = `<span style="opacity:0.84;font-size:12px;font-weight:600;">${done.size}/${hotspots.length}</span>`;
-        const html = `${badge}<span>${nearest.label}</span>${prog}`;
-        if (el.innerHTML !== html) el.innerHTML = html;
+        el.innerHTML = `${badge}<span>${nearest.label}</span>${prog}`;
         el.style.display = 'flex';
+        displayedCount = done.size;
       }
+      activeHotspot = nearest;
     } else {
       hide();
     }

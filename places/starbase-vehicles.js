@@ -1668,28 +1668,6 @@ export function buildCybertruck(THREE, steelMat, darkGlass, tireMat, withRefs = 
   const tonneauMat = new THREE.MeshStandardMaterial({ map: assets.tonneauTex, roughness: .72, metalness: .22 });
   const spoke3dMat = new THREE.MeshStandardMaterial({ color: 0x262b33, roughness: .64, metalness: .22 });
 
-  const makeFacetGeoLocal = (quads) => {
-    const pos = [], uvs = [];
-    const pushTri = (a, b, c, ua, ub, uc) => {
-      pos.push(...a, ...b, ...c);
-      uvs.push(...ua, ...ub, ...uc);
-    };
-    for (const q of quads) {
-      if (q.length === 3) {
-        pushTri(q[0], q[1], q[2], [0, 0], [1, 0], [0.5, 1]);
-      } else {
-        const [a, b, c, d] = q;
-        pushTri(a, b, c, [0, 0], [1, 0], [1, 1]);
-        pushTri(a, c, d, [0, 0], [1, 1], [0, 1]);
-      }
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    geo.computeVertexNormals();
-    return geo;
-  };
-
   // --- 1. TRUE 3-FACET FRONT NOSE & ORIGAMI EXOSKELETON WITH HOLLOW WINDOW OPENINGS ---
   // Longitudinal stations: [xSide, xMid, yBot, zBot, yBelt, zBelt, yTop, zTop]
   const ST = [
@@ -1768,7 +1746,7 @@ export function buildCybertruck(THREE, steelMat, darkGlass, tireMat, withRefs = 
   steelQuads.push([sailIn(3, 1), sailDrop(3, 1), sailDrop(4, 1), sailIn(4, 1)]);
   steelQuads.push([sailDrop(3, -1), sailIn(3, -1), sailIn(4, -1), sailDrop(4, -1)]);
 
-  const bodyMesh = new THREE.Mesh(makeFacetGeoLocal(steelQuads), steelMat);
+  const bodyMesh = new THREE.Mesh(makeFacetGeo(THREE, steelQuads), steelMat);
   bodyMesh.castShadow = true;
   bodyMesh.receiveShadow = true;
   g.add(bodyMesh);
@@ -1935,9 +1913,9 @@ export function buildCybertruck(THREE, steelMat, darkGlass, tireMat, withRefs = 
     if (sgn > 0) { frontGlassQuads.push([f1, f0, f3, f2]); rearGlassQuads.push([r1, r0, r3, r2]); }
     else { frontGlassQuads.push([f0, f1, f2, f3]); rearGlassQuads.push([r0, r1, r2, r3]); }
   }
-  const fGlassMesh = new THREE.Mesh(makeFacetGeoLocal(frontGlassQuads), frontGlassMat);
+  const fGlassMesh = new THREE.Mesh(makeFacetGeo(THREE, frontGlassQuads), frontGlassMat);
   fGlassMesh.renderOrder = 4; g.add(fGlassMesh);
-  const rGlassMesh = new THREE.Mesh(makeFacetGeoLocal(rearGlassQuads), rearGlassMat);
+  const rGlassMesh = new THREE.Mesh(makeFacetGeo(THREE, rearGlassQuads), rearGlassMat);
   rGlassMesh.renderOrder = 4; g.add(rGlassMesh);
 
   // Iconic 4-foot single GIGA-WIPER resting cleanly above driver-side (-Z) windshield glass!
@@ -1950,7 +1928,7 @@ export function buildCybertruck(THREE, steelMat, darkGlass, tireMat, withRefs = 
   // Matte-black structural B-pillar divider, laser-cut door seams & Autopilot fender repeater cameras
   for (const sgn of [-1, 1]) {
     const bp0 = cabinPt(0.06, .11, sgn, .012), bp1 = cabinPt(-0.05, .11, sgn, .012), bp2 = cabinPt(-0.05, .89, sgn, .012), bp3 = cabinPt(0.06, .89, sgn, .012);
-    g.add(new THREE.Mesh(makeFacetGeoLocal([sgn > 0 ? [bp1, bp0, bp3, bp2] : [bp0, bp1, bp2, bp3]]), trimMat));
+    g.add(new THREE.Mesh(makeFacetGeo(THREE, [sgn > 0 ? [bp1, bp0, bp3, bp2] : [bp0, bp1, bp2, bp3]]), trimMat));
     // Crisp flush laser-cut vertical door panel seams (front fender/door, B-pillar, rear door/bedside)
     for (const sx of [1.24, 0.01, -0.92]) {
       const seg = sx >= ST[2][0] ? [ST[1], ST[2]] : (sx >= ST[3][0] ? [ST[2], ST[3]] : [ST[3], ST[4]]);
@@ -1968,7 +1946,7 @@ export function buildCybertruck(THREE, steelMat, darkGlass, tireMat, withRefs = 
 
   // --- 4. RECESSED 18-SLAT TRANSVERSE VAULT TONNEAU COVER & UPPER TAILGATE TRIM CAP ---
   const tonneauQuads = [[sailDrop(4, -1), sailDrop(4, 1), sailDrop(3, 1), sailDrop(3, -1)]];
-  g.add(new THREE.Mesh(makeFacetGeoLocal(tonneauQuads), tonneauMat));
+  g.add(new THREE.Mesh(makeFacetGeo(THREE, tonneauQuads), tonneauMat));
   const hdr = new THREE.Mesh(new THREE.BoxGeometry(.08, .06, 1.44), trimMat);
   hdr.position.set(-.78, 1.61, 0); g.add(hdr);
   // Sleek matte-black upper tailgate lip cap (matches or_04.jpg!)

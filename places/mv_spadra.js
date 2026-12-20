@@ -35,7 +35,7 @@
    - Zero copyrighted/trademarked characters or third-party logos.
 */
 
-import { makeLot, addSolidBox, addWalkDeck, lotBox, lotSlopedSlab, addPlane } from './street_kit.js?v=2';
+import { makeLot, addSolidBox, addWalkDeck, lotBox, lotSlopedSlab, addPlane, createInteractionController } from './street_kit.js?v=3';
 
 const WARM_PAL = [0xfff4cc, 0xffe49c, 0xfff9e2, 0xffd470];
 const MULTI_PAL = [0xff2944, 0x1ef268, 0x2ea0ff, 0xffd226, 0xc848ff];
@@ -2188,34 +2188,17 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
   //     Whistle & Turbo, Sleigh Photo-Op, Santa's Workshop Gifts, Mail Letter
   //     to Santa, 88.3 FM Light-Show Switcher, Snow Machine Bell & Doorbell!
   // =========================================================================
-  // Reusable 3D Sparkle Burst Pool (1 lightweight draw call for all celebrations!)
-  const BURST_N = api.LOWMEM ? 28 : 48;
-  const burstPos = new Float32Array(BURST_N * 3);
-  const burstCol = new Float32Array(BURST_N * 3);
-  const burstVel = Array.from({ length: BURST_N }, () => ({ vx: 0, vy: 0, vz: 0, life: 0, max: 1 }));
-  const burstGeo = new THREE.BufferGeometry();
-  burstGeo.setAttribute('position', new THREE.BufferAttribute(burstPos, 3));
-  burstGeo.setAttribute('color', new THREE.BufferAttribute(burstCol, 3));
-  const burstPts = new THREE.Points(burstGeo, new THREE.PointsMaterial({
-    map: glowTex, vertexColors: true, size: 0.48, sizeAttenuation: true,
-    transparent: true, opacity: 0.98, depthWrite: false, blending: THREE.AdditiveBlending,
-  }));
-  burstPts.frustumCulled = false; burstPts.visible = false; g.add(burstPts);
-  let burstActive = false;
-  const spawnBurst = (rB, dB, hB, hexArr = [0xffe566, 0xff4466, 0x44ddff, 0x44ff88]) => {
-    const p0 = lot.p3(rB, dB, hB);
-    const c = new THREE.Color();
-    for (let i = 0; i < BURST_N; i++) {
-      burstPos[i * 3] = p0[0]; burstPos[i * 3 + 1] = p0[1]; burstPos[i * 3 + 2] = p0[2];
-      const a = Math.random() * Math.PI * 2, spd = 1.2 + Math.random() * 2.8;
-      burstVel[i] = { vx: Math.cos(a) * spd, vy: 1.8 + Math.random() * 2.8, vz: Math.sin(a) * spd, life: 1.0 + Math.random() * 0.6, max: 1.6 };
-      c.setHex(hexArr[i % hexArr.length]);
-      burstCol[i * 3] = c.r; burstCol[i * 3 + 1] = c.g; burstCol[i * 3 + 2] = c.b;
-    }
-    burstGeo.attributes.position.needsUpdate = true;
-    burstGeo.attributes.color.needsUpdate = true;
-    burstPts.visible = true; burstActive = true;
-  };
+  const act = createInteractionController(THREE, g, api, {
+    btnId: 'spadra-act-btn', placeId: 'mv_christmas', trackPrefix: null, range: 45,
+    borderColor: 'rgba(255,226,130,0.85)', glow: 'rgba(255,214,102,0.45)', badgeColor: '255,226,130',
+    bg: 'linear-gradient(135deg,rgba(165,24,42,0.94),rgba(20,42,68,0.95))',
+    burst: {map: glowTex, count: api.LOWMEM ? 28 : 48, size: .48, alpha: .98, spread: 2.8, life: 1, jitter: .6},
+    ringStyle: {outer: .56, segments: 20, lift: 0, opacity: .65, nightOpacity: .72},
+    onComplete() {
+      setTimeout(() => api.banner('🌟 Spadra Explorer Complete! (7/7)', 'You tried every real-life holiday activity at 25022 Spadra Lane!'), 2200);
+    },
+  });
+  const spawnBurst = (r, d, h, colors) => act.spawnBurst(lot, r, d, h, colors);
 
   // Animated 3D Flying Letter to Santa (arcs into the NORTH POLE EXPRESS POST mailbox!)
   const letterGrp = new THREE.Group();
@@ -2237,10 +2220,6 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
     bellSwing: 0,
     faceExcite: 0,
     giftIdx: 0,
-    done: new Set(),
-    activeHotspot: null,
-    btn: null,
-    keyBound: false,
   };
 
   // Helper to play a multi-note holiday melody cleanly via api.sfx
@@ -2335,85 +2314,25 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
     },
   ];
 
-  // Subtle glowing interactive ground rings at each real-life Spadra station
   for (const hs of HOTSPOTS) {
-    hs.pt = lot.pt(hs.r, hs.d);
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.42, 0.56, 20),
-      new THREE.MeshBasicMaterial({ color: hs.color, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })
-    );
-    const pR = lot.p3(hs.r, hs.d, hs.h);
-    ring.position.set(pR[0], pR[1], pR[2]); ring.rotation.x = -Math.PI / 2;
-    g.add(ring); hs.ring = ring;
+    act.addHotspot(lot, hs.id, hs.r, hs.d, hs.h, hs.rad, hs.label, hs.run, hs.color);
   }
-
-  const triggerHotspot = (hs, pl) => {
-    if (!hs) return;
-    IX.done.add(hs.id);
-    hs.run(pl);
-    if (IX.done.size === HOTSPOTS.length && !IX.allBannered) {
-      IX.allBannered = true;
-      setTimeout(() => api.banner('🌟 Spadra Explorer Complete! (7/7)', 'You tried every real-life holiday activity at 25022 Spadra Lane!'), 2200);
-    }
-  };
-
-  // Floating glowing bottom-center action button (works with Tap/Click AND [E] key!)
-  const ensureActionBtn = () => {
-    if (IX.btn || typeof document === 'undefined') return IX.btn;
-    let el = document.getElementById('spadra-act-btn');
-    if (!el) {
-      el = document.createElement('button');
-      el.id = 'spadra-act-btn';
-      el.type = 'button';
-      el.style.cssText = [
-        'position:fixed;left:50%;bottom:164px;transform:translateX(-50%);z-index:26;',
-        'padding:11px 20px;border-radius:999px;border:2px solid rgba(255,226,130,0.85);',
-        'background:linear-gradient(135deg,rgba(165,24,42,0.94),rgba(20,42,68,0.95));',
-        'color:#fffdf6;font:700 15px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;',
-        'box-shadow:0 8px 26px rgba(0,0,0,0.45),0 0 18px rgba(255,214,102,0.45);',
-        'cursor:pointer;display:none;align-items:center;gap:10px;white-space:nowrap;',
-        'backdrop-filter:blur(6px);transition:transform 0.12s ease;',
-      ].join('');
-      document.body.appendChild(el);
-    }
-    el.onclick = (ev) => {
-      ev.stopPropagation();
-      if (IX.activeHotspot) triggerHotspot(IX.activeHotspot, api.player);
-    };
-    if (!IX.keyBound) {
-      IX.keyBound = true;
-      window.addEventListener('keydown', (ev) => {
-        if (ev.repeat) return;
-        const k = (ev.key || '').toLowerCase();
-        if (k === 'e' && IX.activeHotspot && !api.player?.paused && api.player?.placeId === 'mv_christmas') {
-          triggerHotspot(IX.activeHotspot, api.player);
-        }
-      });
-    }
-    IX.btn = el;
-    return el;
-  };
-  const hideActionBtn = () => { if (IX.btn) IX.btn.style.display = 'none'; IX.activeHotspot = null; };
 
   const _c = { r: 0, g: 0, b: 0 };
 
   return {
     lot,
     modelTrain,
-    hotspots: HOTSPOTS,
+    hotspots: act.hotspots,
     musicalBulbs,
-    hideActionBtn,
-    trigger(id) {
-      const hs = HOTSPOTS.find(h => h.id === id);
-      if (hs) { triggerHotspot(hs, api.player); return true; }
-      return false;
-    },
+    hideActionBtn: act.hide,
+    trigger: act.trigger,
     getState() {
-      return { showMode: IX.showMode, trainBoost: IX.trainBoost, snowBlast: IX.snowBlast, done: [...IX.done], activeId: IX.activeHotspot?.id || null };
+      return { showMode: IX.showMode, trainBoost: IX.trainBoost, snowBlast: IX.snowBlast, done: [...act.done], activeId: act.getActiveId() };
     },
     step(dt, t, nightOn, pl) {
       const distHome = pl?.x != null ? Math.hypot(pl.x - lot.sx, pl.y - lot.sy) : 999;
-      if (distHome > 160) { hideActionBtn(); return; }
+      if (distHome > 160) { act.hide(); return; }
 
       if (IX.trainBoost > 0) IX.trainBoost = Math.max(0, IX.trainBoost - dt);
       if (IX.snowBlast > 0) IX.snowBlast = Math.max(0, IX.snowBlast - dt);
@@ -2437,30 +2356,7 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
         mb.bulb.material.emissiveIntensity = 0.92 + mb.pulse * 1.35;
       }
 
-      // Check proximity to the 7 real-life Spadra interactive stations & show/hide floating action button!
-      let nearest = null, bestD = 1e9;
-      for (const hs of HOTSPOTS) {
-        const sc = 0.92 + 0.14 * Math.sin(t * 3.8 + hs.r);
-        hs.ring.scale.set(sc, sc, 1);
-        hs.ring.material.opacity = nightOn ? (IX.done.has(hs.id) ? 0.34 : 0.72) : 0.45;
-        if (pl?.x != null && !pl.paused) {
-          const dd = Math.hypot(pl.x - hs.pt[0], pl.y - hs.pt[1]);
-          if (dd < hs.rad && dd < bestD) { bestD = dd; nearest = hs; }
-        }
-      }
-      if (nearest && !pl?.paused && distHome < 45) {
-        const btn = ensureActionBtn();
-        IX.activeHotspot = nearest;
-        if (btn) {
-          const badge = `<span style="background:rgba(255,226,130,0.22);border:1px solid rgba(255,226,130,0.65);border-radius:6px;padding:2px 6px;font-size:12px;">E</span>`;
-          const prog = `<span style="opacity:0.82;font-size:12px;font-weight:600;">${IX.done.size}/${HOTSPOTS.length}</span>`;
-          const html = `${badge}<span>${nearest.label}</span>${prog}`;
-          if (btn.innerHTML !== html) btn.innerHTML = html;
-          btn.style.display = 'flex';
-        }
-      } else {
-        hideActionBtn();
-      }
+      act.step(dt, t, nightOn, pl, distHome);
 
       // Animate 3D Flying Letter to Santa into the NORTH POLE EXPRESS POST mailbox!
       if (letterAnim.active) {
@@ -2473,23 +2369,6 @@ export function buildSpadraFlagship(pk, g, W3, api, stop, sharedMats, registerHo
           letterGrp.rotation.y = u * Math.PI * 3;
           letterGrp.rotation.x = Math.sin(u * Math.PI) * 0.6;
         }
-      }
-
-      // Animate 3D Celebration Sparkle Burst Pool!
-      if (burstActive) {
-        let alive = 0;
-        for (let i = 0; i < BURST_N; i++) {
-          const v = burstVel[i];
-          if (v.life <= 0) continue;
-          v.life -= dt;
-          v.vy -= 4.2 * dt;
-          burstPos[i * 3] += v.vx * dt;
-          burstPos[i * 3 + 1] += v.vy * dt;
-          burstPos[i * 3 + 2] += v.vz * dt;
-          if (v.life > 0) alive++;
-        }
-        burstGeo.attributes.position.needsUpdate = true;
-        if (!alive) { burstActive = false; burstPts.visible = false; }
       }
 
       if (staticPts) staticPts.material.opacity = nightOn ? 0.96 : 0.22;

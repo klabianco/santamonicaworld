@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { runInNewContext } from 'node:vm';
+import { footprintBounds, indexFootprint, registerRoom } from '../js/footprints.js';
 import { syncGarageWall } from '../js/garage-door.js';
 import { build, step, resumePoint } from '../places/mv-home.js';
 const require=createRequire(import.meta.url);
@@ -24,7 +25,7 @@ const pk={id:'finisterra',place:P,data:D,roomCells:new Map(),rooms:[],...placeme
 const {ang}=pk;
 D.E.h=Float32Array.from(D.E.h);
 const W3=(x,y,h)=>[P.X+x,h,P.Z-y];
-const ctx={window,P,pk,D,W3,THREE,EarthMotion,console,U:1/40,METERS:40,
+const ctx={footprintBounds,indexFootprint,registerRoom,window,P,pk,D,W3,THREE,EarthMotion,console,U:1/40,METERS:40,
   lerp:(a,b,k)=>a+(b-a)*k,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),
   prepPackRooms(){},packAt:()=>pk,packAtWorld:()=>pk,placeAtX:()=>P,
   SOUTHP:{},MATTER:{},looseSeats:{at:()=>null},onFreeway:()=>false,coastX:()=>0,walkRef:0,

@@ -1,11 +1,12 @@
+import {footprintBounds, indexFootprint} from '../js/footprints.js?v=1';
 // Starbase, Boca Chica, Texas — Earthskip 1:1 Living SpaceX Orbital Launch Site (20-Iteration Accuracy Build)
 // Orchestrates modular scene builders:
 //   - ./starbase-env.js      (Boca Chica terrain apron, South Bay tidal flats, Highway 4 poles/signs/fences, Village, Beach)
 //   - ./starbase-vehicles.js (Super Heavy w/ waffle grid fins, Starship w/ silver flaps, Lattice Cranes, Cybertruck, LOX Semi, SPMT)
 //   - ./starbase-campus.js   (Twin 146 m Mechazilla Pad A & Pad B, 22 m OLM A, 2026 Tank Farm, 3D STARBASE Wall, Rocket Garden, Starfactory)
 
-import { buildEnvironment } from './starbase-env.js?fixtures=1';
-import { makeSteelTex, makeCyberSteelTex, makeShipHullTex, buildCybertruck } from './starbase-vehicles.js';
+import { buildEnvironment } from './starbase-env.js?v=3';
+import { makeSteelTex, makeCyberSteelTex, makeShipHullTex, buildCybertruck } from './starbase-vehicles.js?v=3';
 import {
   buildCampus,
   TOWER_A,
@@ -20,7 +21,7 @@ import {
   ARM_OPEN,
   ARM_CLOSED,
   CATCH_PIN_OFFSET,
-} from './starbase-campus.js';
+} from './starbase-campus.js?v=3';
 
 // Exact world coordinates of the Flight Director Launch Console inside SpaceX Launch Control (Starfactory Production Complex)
 const LC_CONSOLE_X = LAUNCH_CTRL.x + (-1.6) * Math.sin(LAUNCH_CTRL.ry);
@@ -491,19 +492,9 @@ function obbCorners(c) {
 function registerPackColliders(pk, colliders, Z0, api) {
   if (!pk?.cells || !pk?.blds) return;
   const addPoly = (p, h) => {
-    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    for (const [px, py] of p) {
-      if (px < x0) x0 = px; if (py < y0) y0 = py;
-      if (px > x1) x1 = px; if (py > y1) y1 = py;
-    }
-    const b = { p, box: [x0, y0, x1, y1], base: Z0, h, top: Z0 + h, k: 'solid' };
+    const b = { p, box: footprintBounds(p), base: Z0, h, top: Z0 + h, k: 'solid' };
     pk.blds.push(b);
-    for (let i = Math.floor(x0 / 25); i <= Math.floor(x1 / 25); i++) {
-      for (let j = Math.floor(y0 / 25); j <= Math.floor(y1 / 25); j++) {
-        const k = i + ',' + j;
-        (pk.cells.get(k) || pk.cells.set(k, []).get(k)).push(b);
-      }
-    }
+    indexFootprint(pk.cells, b);
   };
   for (const c of colliders) {
     if (c.gateClosedOnly) continue; // dynamic roadblock bar only blocks during active launch
@@ -532,42 +523,13 @@ function registerPackColliders(pk, colliders, Z0, api) {
   }
 }
 
-// Push a circle (px, py, radius) out of one OBB or Circle collider; returns { hit, nx, ny, pen }
-function resolveCircleVsCollider(px, py, rad, c) {
-  if (c.kind === 'circ') {
-    const dx = px - c.x, dy = py - c.y, d = Math.hypot(dx, dy), minD = c.r + rad;
-    if (d < minD) {
-      const nx = d > 1e-4 ? dx / d : 1, ny = d > 1e-4 ? dy / d : 0;
-      return { hit: true, nx, ny, pen: minD - d };
-    }
-    return null;
-  }
-  const co = Math.cos(c.ry || 0), si = Math.sin(c.ry || 0);
-  const dx = px - c.cx, dy = py - c.cy;
-  // Inverse transform from Starbase (x, y) to local (lx, lz)
-  const lx = dx * co + dy * si;
-  const lz = dx * si - dy * co;
-  const clx = Math.max(c.lx0, Math.min(c.lx1, lx));
-  const clz = Math.max(c.lz0, Math.min(c.lz1, lz));
-  const dlx = lx - clx, dlz = lz - clz;
-  const dist2 = dlx * dlx + dlz * dlz;
-  if (dist2 >= rad * rad) return null;
-  let nlx, nlz, pen;
-  if (dist2 > 1e-8) {
-    const dist = Math.sqrt(dist2);
-    nlx = dlx / dist; nlz = dlz / dist;
-    pen = rad - dist;
-  } else {
-    // Center is inside OBB: push out along nearest face
-    const pL = lx - c.lx0, pR = c.lx1 - lx, pB = lz - c.lz0, pT = c.lz1 - lz;
-    const m = Math.min(pL, pR, pB, pT);
-    if (m === pL) { nlx = -1; nlz = 0; pen = pL + rad; }
-    else if (m === pR) { nlx = 1; nlz = 0; pen = pR + rad; }
-    else if (m === pB) { nlx = 0; nlz = -1; pen = pB + rad; }
-    else { nlx = 0; nlz = 1; pen = pT + rad; }
-  }
-  // Transform local normal (nlx, nlz) back to Starbase (nx, ny)
-  return { hit: true, nx: nlx * co + nlz * si, ny: nlx * si - nlz * co, pen };
+// Keep the same footprints for driving, walking and checking exit clearance.
+function truckBody(ct) {
+  return { kind: 'obb', cx: ct.x, cy: ct.y, ry: -ct.ang, lx0: -2.9, lx1: 2.9, lz0: -1.12, lz1: 1.12 };
+}
+
+function trafficBody(cx, cy, ry) {
+  return { kind: 'obb', cx, cy, ry, lx0: -2.98, lx1: 2.98, lz0: -1.16, lz1: 1.16 };
 }
 
 function fmtMissionClock(sec) {
@@ -774,7 +736,7 @@ function setCybertruckDriving(on) {
     const exitBlocked = (ex, ey) => {
       for (const other of S.cts) {
         if (other === ct || !other.group) continue;
-        if (resolveCircleVsCollider(ex, ey, .45, { kind: 'obb', cx: other.x, cy: other.y, ry: -other.ang, lx0: -2.9, lx1: 2.9, lz0: -1.12, lz1: 1.12 })) return true;
+        if (S.api.resolveCircleVsSolid(ex, ey, .45, truckBody(other))) return true;
       }
       return false;
     };
@@ -1350,17 +1312,7 @@ export function build(pk, g, W3, api) {
     const ry0 = hc.dir > 0 ? .245 : .245 + Math.PI;
     hc.m.position.set(...W3(x0, y0, h0 + .09));
     hc.m.rotation.y = ry0;
-    hc.dynCol = api.addPackDynSolid?.(pk, {
-      kind: 'obb',
-      cx: x0,
-      cy: y0,
-      ry: ry0,
-      lx0: -2.98,
-      lx1: 2.98,
-      lz0: -1.16,
-      lz1: 1.16,
-      active: true,
-    }) || null;
+    hc.dynCol = api.addPackDynSolid?.(pk, { ...trafficBody(x0, y0, ry0), active: true }) || null;
   }
 
   // Spawn ALL 4 Drivable Sculpted Stainless-Steel Cybertrucks (Highway 4 spawn + all 3 in CYBERTRUCK ONLY stalls at STARBASE sign!)
@@ -1376,17 +1328,7 @@ export function build(pk, g, W3, api) {
     built.group.position.set(...W3(sp.x, sp.y, ctH + lift));
     built.group.rotation.y = -sp.ang;
     root.add(built.group);
-    const dynCol = api.addPackDynSolid?.(pk, {
-      kind: 'obb',
-      cx: sp.x,
-      cy: sp.y,
-      ry: -sp.ang,
-      lx0: -2.9,
-      lx1: 2.9,
-      lz0: -1.12,
-      lz1: 1.12,
-      active: true,
-    }) || null;
+    const dynCol = api.addPackDynSolid?.(pk, { ...truckBody(sp), active: true }) || null;
     S.cts.push({
       group: built.group,
       wheels: built.wheels,
@@ -1458,61 +1400,28 @@ function stepCybertruck(dt, api) {
   const fx = Math.cos(ct.ang), fy = -Math.sin(ct.ang);
   const vx0 = fx * ct.speed, vy0 = fy * ct.speed;
   const gateClosed = S.phase !== 'idle';
-  let hitMax = 0, hitNx = 0, hitNy = 0;
+  let hitMax = 0, hitNx = 0, hitNy = 0, anyHit;
+  function bumper(c, off) {
+    const hit = api.resolveCircleVsSolid(nx + fx * off, ny + fy * off, 1.22, c);
+    if (!hit || hit.pen <= 1e-4) return;
+    nx += hit.nx * hit.pen;
+    ny += hit.ny * hit.pen;
+    anyHit = true;
+    if (hit.pen > hitMax) { hitMax = hit.pen; hitNx = hit.nx; hitNy = hit.ny; }
+  }
+  function collide(c) {
+    // Resolve in order. The front contact can move the rear bumper.
+    bumper(c, 1.72);
+    bumper(c, -1.72);
+  }
   for (let pass = 0; pass < 3; pass++) {
-    let anyHit = false;
-    for (const c of S.colliders) {
-      if (c.gateClosedOnly && !gateClosed) continue;
-      for (const off of [1.72, -1.72]) {
-        const sx = nx + fx * off, sy = ny + fy * off;
-        const res = resolveCircleVsCollider(sx, sy, 1.22, c);
-        if (res && res.pen > 1e-4) {
-          nx += res.nx * res.pen;
-          ny += res.ny * res.pen;
-          anyHit = true;
-          if (res.pen > hitMax) { hitMax = res.pen; hitNx = res.nx; hitNy = res.ny; }
-        }
-      }
-    }
-    // Also collide dynamically against ALL OTHER Cybertrucks in S.cts!
+    anyHit = false;
+    for (const c of S.colliders) if (!c.gateClosedOnly || gateClosed) collide(c);
     for (const other of S.cts) {
-      if (other === ct || !other.group) continue;
-      const oCol = { kind: 'obb', cx: other.x, cy: other.y, ry: -other.ang, lx0: -2.9, lx1: 2.9, lz0: -1.12, lz1: 1.12 };
-      for (const off of [1.72, -1.72]) {
-        const sx = nx + fx * off, sy = ny + fy * off;
-        const res = resolveCircleVsCollider(sx, sy, 1.22, oCol);
-        if (res && res.pen > 1e-4) {
-          nx += res.nx * res.pen;
-          ny += res.ny * res.pen;
-          anyHit = true;
-          if (res.pen > hitMax) { hitMax = res.pen; hitNx = res.nx; hitNy = res.ny; }
-        }
-      }
+      if (other !== ct && other.group) collide(other.dynCol || truckBody(other));
     }
-    // Also collide dynamically against live moving Highway 4 SpaceX crew traffic!
-    if (S.hwyCars.length && S.placeRef) {
-      for (const hc of S.hwyCars) {
-        const hCol = hc.dynCol || {
-          kind: 'obb',
-          cx: hc.m.position.x - S.placeRef.X,
-          cy: S.placeRef.Z - hc.m.position.z,
-          ry: hc.m.rotation.y,
-          lx0: -2.98,
-          lx1: 2.98,
-          lz0: -1.16,
-          lz1: 1.16,
-        };
-        for (const off of [1.72, -1.72]) {
-          const sx = nx + fx * off, sy = ny + fy * off;
-          const res = resolveCircleVsCollider(sx, sy, 1.22, hCol);
-          if (res && res.pen > 1e-4) {
-            nx += res.nx * res.pen;
-            ny += res.ny * res.pen;
-            anyHit = true;
-            if (res.pen > hitMax) { hitMax = res.pen; hitNx = res.nx; hitNy = res.ny; }
-          }
-        }
-      }
+    for (const hc of S.hwyCars) {
+      collide(hc.dynCol || trafficBody(hc.m.position.x - S.placeRef.X, S.placeRef.Z - hc.m.position.z, hc.m.rotation.y));
     }
     if (!anyHit) break;
   }

@@ -17,9 +17,9 @@
    - Zero copyrighted/trademarked characters or logos (generic holiday figures everywhere).
 */
 
-import { makeLot, addSolidBox, addWalkDeck, lotBox, lotGablePrism, lotSlopedSlab, addSignPlane } from './street_kit.js?v=2';
-import { buildSpadraFlagship } from './mv_spadra.js?v=2';
-import { buildCosalaFlagship } from './mv_cosala.js?v=2';
+import { makeLot, addSolidBox, addWalkDeck, lotBox, lotGablePrism, lotSlopedSlab, addSignPlane } from './street_kit.js?v=3';
+import { buildSpadraFlagship } from './mv_spadra.js?v=3';
+import { buildCosalaFlagship } from './mv_cosala.js?v=3';
 
 const STOPS = [
   {

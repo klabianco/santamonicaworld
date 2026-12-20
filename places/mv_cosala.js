@@ -18,7 +18,7 @@
 import {
   makeLot, addSolidBox, addWalkDeck, addSlopedDeck, addStandardSidewalk,
   lotBox, lotSlopedSlab, lotGablePrism, addSignPlane, createInteractionController,
-} from './street_kit.js?v=2';
+} from './street_kit.js?v=3';
 
 const MULTI_PAL = [0xff2e44, 0x22ee66, 0xffd233, 0x3399ff, 0xcc55ff];
 

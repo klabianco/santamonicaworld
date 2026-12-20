@@ -691,6 +691,27 @@ console.log('Patio actions and '+prev.size+' visitors passed, '+distance.toFixed
  assert(!tongue.visible&&!f.busy,'Feeder was not released')
  console.log('East yard feeding and release passed, '+contacts+' tongue contact samples')
 }
+{
+ const top=yardGround(68.5,85.5)
+ giraffeSandMound()
+ assert.equal(YARD_MOUNDS.length,1)
+ assert.equal(yardGround(68.5,85.5),top)
+ assert.equal(new Set(YARD_SOLIDS.map(q=>q.join(','))).size,YARD_SOLIDS.length)
+ const builds=AREA_HOOKS.filter(([x,z])=>x===8&&z===388)
+ assert(builds.some(([,,f])=>f===tigerTrail))
+ const before=new Set(ACTORS)
+ for(const [,,build] of builds)build()
+ const tiger=[...ACTORS].find(a=>!before.has(a)&&a.g.userData.head?.userData.jaw)
+ assert(tiger)
+ const g=tiger.g,p=g.position
+ assert(trunkGap(p.x,p.z)>1.4,'Tiger spawns inside a rock or trunk')
+ for(const leg of g.userData.legs){
+   const sole=leg.localToWorld(new V(0,-.62,.042))
+   const gap=sole.y-H(sole.x,sole.z)
+   assert(Math.abs(gap)<.07,'Tiger paw on hillside '+gap)
+ }
+ console.log('Giraffe mound and tiger hillside passed')
+}
 
 `)
 vm.runInNewContext(program.join('\n;\n'),context,{timeout:30000})

@@ -70,7 +70,7 @@ function giraffeWaterBasin(){
  B(scene,'#b9ae9a',x-.35,y+.3,z+.15,.5,.32,.42,round)
  B(scene,'#cbc6ba',x+.35,y+.35,z-.2,.16,.35,.16,new T.CylinderGeometry(1,1,1,12))
  bake(scene)
- YARD_SOLIDS.push([x,z,2.1])
+ yardObstacle(x,z,2.1)
  if(typeof GIRAFFE_WATER!=='undefined')GIRAFFE_WATER[0]={x,z,y:y+.22,r:1.78}
 }
 AREA_HOOKS.push([47.1,84.3,giraffeWaterBasin])
@@ -97,7 +97,7 @@ function giraffeShadeSail(){
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(ps,3));geo.setIndex(idx);geo.computeVertexNormals()
  const sail=new T.Mesh(geo,new T.MeshLambertMaterial({color:'#8d4c3e',side:T.DoubleSide}))
  sail.castShadow=!cpu;scene.add(sail)
- for(const s of [-6.6,6.6]){const x=mx+dx*s+nx*4.75,z=mz+dz*s+nz*4.75;L(scene,'#3b3e3d',[x,H(x,z)-.2,z],[x,top-.3,z],.07);YARD_SOLIDS.push([x,z,.3])}
+ for(const s of [-6.6,6.6]){const x=mx+dx*s+nx*4.75,z=mz+dz*s+nz*4.75;L(scene,'#3b3e3d',[x,H(x,z)-.2,z],[x,top-.3,z],.07);yardObstacle(x,z,.3)}
  bake(scene)
 }
 AREA_HOOKS.push([39,93,giraffeShadeSail])
@@ -140,7 +140,7 @@ function giraffeFauxStump(){
  }
  geo.computeVertexNormals()
  B(scene,'#665e56',x,y+1.02,z,1,1,1,geo).rotation.y=.7
- YARD_SOLIDS.push([x,z,1.25])
+ yardObstacle(x,z,1.25)
  bake(scene)
 }
 AREA_HOOKS.push([50,91,giraffeFauxStump])
@@ -150,6 +150,8 @@ AREA_HOOKS.push([50,91,giraffeFauxStump])
 // (73,89) fits, so it's placed ~3.7 m inside the fence in front of them, east of the rock structure. Estimates: that
 // pairing, its size and shape. S16 shows only canopy shadow there. Giraffes walk over it (YARD_MOUNDS).
 function giraffeSandMound(){
+ // The mesh and height sampler persist independently of the tile.
+ if(giraffeSandMound.built)return
  const x=68.5,z=85.5,R=3.1,h=.62
  if(!insideBy(x,z,GIRAFFE_YARD,R))return
  const rim=a=>1+.12*Math.sin(a*3+.4)+.06*Math.sin(a*5)
@@ -163,6 +165,7 @@ function giraffeSandMound(){
  const m=new T.Mesh(ring,new T.MeshLambertMaterial({color:'#bb9a70'}));m.receiveShadow=true;scene.add(m)
  // Giraffes walk over the mound, not around it (S13, Dec 2024: an adult striding across its top): its height, the same
  // profile as the mesh, is added to their ground.
+ giraffeSandMound.built=true
  YARD_MOUNDS.push((X,Z)=>{const u=(X-x)/1.15,v=(Z-z)/.9,r=Math.hypot(u,v)/R/rim(Math.atan2(v,u));return r<1?Math.max(0,h*Math.pow(Math.cos(r*Math.PI/2),1.6)-.04):0})
 }
 AREA_HOOKS.push([68.5,85.5,giraffeSandMound])
@@ -275,8 +278,8 @@ function giraffeRockWall(){
    const [x,z,nx,nz]=at(s)
    B(scene,'#8d8f8c',x+nx*.85,H(x,z)+2.35,z+nz*.85,.75,.12,.42,box).rotation.y=Math.atan2(nx,nz)
  }
- for(let s=.5;s<total;s+=1.6){const [x,z]=at(s);YARD_SOLIDS.push([x,z,1.05])}
- YARD_SOLIDS.push([cx,cz,Math.min(rx,rz)])
+ for(let s=.5;s<total;s+=1.6){const [x,z]=at(s);yardObstacle(x,z,1.05)}
+ yardObstacle(cx,cz,Math.min(rx,rz))
  bake(scene)
 }
 AREA_HOOKS.push([62,81,giraffeRockWall])

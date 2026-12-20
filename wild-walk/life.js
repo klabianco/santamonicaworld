@@ -66,6 +66,9 @@ function trunkGap(x,z){
 }
 // Other things standing in yards that animals walk around like trunks (a basin, a feeder post): [x, z, radius].
 const YARD_SOLIDS=[]
+function yardObstacle(x,z,r){
+ if(!YARD_SOLIDS.some(([u,v,d])=>x===u&&z===v&&r===d))YARD_SOLIDS.push([x,z,r])
+}
 // Low ground features animals walk over, not around (a sand mound): functions (x,z) -> height above the terrain.
 // yardGround is the terrain plus those, for a roamer's o.ground.
 const YARD_MOUNDS=[]
@@ -118,14 +121,15 @@ function roamer(g,poly,o={}){
      hx=.07*Math.min(1,cur/speed)*Math.sin(phase*2);hy=0
    }
    if(head){head.rotation.x+=(hx-head.rotation.x)*e;head.rotation.y+=(hy-head.rotation.y)*e}
+   if(legs[0]?.userData?.sole&&!g.userData.kk&&!g.userData.ibexLie)plantStockFeet(g,gy,lift)
    if(o.extra)o.extra(g,t,dt,wait>0?mode:'walk',a)
  }
 }
 function roam(build,poly,o){return actor(build,g=>roamer(g,poly,o))}
 function legsOf(g,c,hip,len,w,feet,hoof){return feet.map(([x,z])=>limb(g,x,hip,z,p=>{L(p,c,[0,0,0],[0,-len,0],w);if(hoof)B(p,hoof,0,-len+.03,.03,w*1.1,.04,w*1.5,round)}))}
 
-function camelActor(x,z,a){
- const c='#b88f5f',g=group(scene,x,H(x,z),z,a);g.userData.male=(camelActor.n=(camelActor.n||0)+1)===1
+function camelActor(x,z,a,male=false){
+ const c='#b88f5f',g=group(scene,x,H(x,z),z,a);g.userData.male=male
  // The dromedary's hump rises continuously out of the back.
  const barrel=new T.SphereGeometry(1,28,20),pos=barrel.attributes.position
  for(let i=0;i<pos.count;i++){
@@ -134,7 +138,9 @@ function camelActor(x,z,a){
  }
  barrel.computeVertexNormals()
  B(g,c,0,1.405,0,.42,.39,1.02,barrel)
- L(g,c,[0,1.5,-.96],[0,.9,-1.05],.04);B(g,'#65462b',0,.84,-1.06,.053,.12,.046)
+ g.userData.tail=limb(g,0,1.5,-.96,p=>{
+   L(p,c,[0,0,0],[0,-.6,-.09],.04);B(p,'#65462b',0,-.66,-.1,.053,.12,.046)
+ })
  g.userData.head=limb(g,0,1.6,.8,p=>{
    const neck=new T.CatmullRomCurve3([new V(0,-.18,-.17),new V(0,-.086,.12),new V(0,.11,.26),new V(0,.38,.295),new V(0,.54,.42)])
    add(p,new T.TubeGeometry(neck,15,.128,10,false),c,0,0,0,1,1,1)
@@ -153,9 +159,15 @@ function camelActor(x,z,a){
    B(p,c,0,-.12,0,.138,.313,.188,round)
    L(p,c,[0,-.16,0],[0,-.59,knee],1,new T.CylinderGeometry(.077,.111,1,10))
    B(p,c,0,-.58,knee,.09,.103,.095)
-   L(p,c,[0,-.58,knee],[0,-1.22,-.028],1,new T.CylinderGeometry(.055,.069,1,10))
-   B(p,c,0,-1.177,-.018,.073,.079,.074)
-   for(const side of [-1,1])B(p,'#8a6a48',side*.052,-1.247,.045,.059,.053,.139)
+   p.userData.sole=true
+   p.userData.shin=limb(p,0,-.58,knee,q=>{
+     L(q,c,[0,0,0],[0,-.64,-.028-knee],1,new T.CylinderGeometry(.055,.069,1,10))
+     B(q,c,0,-.597,-.018-knee,.073,.079,.074)
+     for(const side of [-1,1]){
+       B(q,'#8a6a48',side*.052,-.667,.045-knee,.059,.053,.139)
+       B(q,'#563d2c',side*.061,-.67,.161-knee,.037,.032,.032)
+     }
+   })
  }))
  return g
 }
@@ -181,44 +193,153 @@ function camelLife(g,t,dt,mode){const u=g.userData,legs=u.legs,h=u.head;u.kk=u.k
  if(u.rub){const R=u.rub;R.k+=dt;const w=mode==='walk'?0:Math.max(0,Math.min(1,R.k/1.2,(R.dur-R.k)/1.2)),e=w*w*(3-2*w)
    h.rotation.x=-1.6*e;h.rotation.z=.3*Math.sin(R.k*3.2)*e;h.rotation.y=.15*Math.sin(R.k*1.6)*e;u.rubbing=e>.9?1:0
    if(R.k>=R.dur||mode==='walk'){u.rub=null;u.rubbing=0;h.rotation.set(0,0,0)}}
- if(mode==='walk'){u.kush=0;u.kk=0;g.rotation.x=0;return}
- if(u.kush>0)u.kush-=dt;const want=u.kush>3.5?1:0
+ if(mode==='walk'&&!u.kk){u.kush=0;return}
+ if(u.kush>0)u.kush-=dt
  if(!u.kush&&!u.kk)return
- u.kk+=Math.sign(want-u.kk)*Math.min(Math.abs(want-u.kk),dt/3);const k=u.kk,fr=Math.min(1,k*2),bk=Math.max(0,k*2-1)
- g.rotation.x=.3*(fr-bk);g.position.y=H(g.position.x,g.position.z)-1.15*(fr+bk)/2
- legs.forEach((l,i)=>l.rotation.x=i<2?1.6*fr:-1.6*bk)
- if(k>.5){h.rotation.x=-.15*k}
- if(u.kush<=0&&u.kk<=0){u.kush=0;u.kk=0;g.rotation.x=0}}
+ const want=mode!=='walk'&&u.kush>3.5?1:0
+ u.kk+=Math.sign(want-u.kk)*Math.min(Math.abs(want-u.kk),dt/3)
+ const k=u.kk,fr=Math.min(1,k*1.3),bk=Math.max(0,k*1.3-.3)
+ g.rotation.x=.46*(fr-bk);u.tail.rotation.x=.97*bk
+ for(const [i,l] of legs.entries()){
+   l.rotation.x=i<2?-1.18*fr:1.24*bk
+   l.userData.shin.rotation.x=i<2?2.84*fr:-2.68*bk
+ }
+ // Rest on the lowest pad, folded knee or chest. Evaluate only during
+ // the kneel and rise, and keep the same support height while settled.
+ if(k>.5)h.rotation.x=-.15*k
+ if(k!==u.lastFold){
+   u.lastFold=k;u.support=stockSupport(g)
+ }
+ g.position.y=H(g.position.x,g.position.z)-u.support
+ if(!k)u.kush=0
+}
+function stockSupport(g){
+ g.updateWorldMatrix(true,true)
+ let min=Infinity
+ g.traverseVisible(m=>{
+   if(!m.isMesh)return
+   const p=m.geometry.attributes.position,e=m.matrixWorld.elements
+   for(let i=0;i<p.count;i++)min=Math.min(min,e[1]*p.getX(i)+e[5]*p.getY(i)+e[9]*p.getZ(i)+e[13])
+ })
+ return min-g.position.y
+}
+// A longitudinal profile over the same ring builder as the zebra. Rows are
+// [forward, height, half-width, half-depth, colour from this ring onward].
+function stockProfile(g,c,rows){
+ const b=group(g);b.rotation.x=-pi/2
+ hoofHide(b,rows.map(([z,y,w,d,color])=>[-z,y,w,d,color||c]))
+}
+// The cloven hoof lands on two flat toe rims. Above it, the cannon leads
+// to the carpus in front or the projecting hock behind.
+function clovenLeg(g,x,z,h,r,fur,sock=fur){
+ return limb(g,x,h,z,l=>{
+   const hind=z<0,knee=hind?-.092*h:.018*h,thigh=hind?.06*h:-.023*h
+   hoofHide(l,[[.27*h,0,.001,.002,fur],[.12*h,0,2.18*r,2.55*r,fur],
+     [-.06*h,thigh*.65,2.32*r,(hind?3.47:2.65)*r,fur],[-.22*h,thigh,1.85*r,2.37*r,fur],
+     [-.4*h,knee*.68,1.14*r,1.39*r,fur],[-.47*h,knee,1.25*r,1.37*r,sock],
+     [-.55*h,knee*.92,.87*r,1.02*r,sock],[-.79*h,knee*.43,.75*r,.87*r,sock],
+     [-.853*h,-.2*r,.97*r,1.15*r,sock],[-.94*h,.14*r,.76*r,.9*r,sock]])
+   for(const sign of [-1,1]){
+     const toe=group(l,sign*.57*r,0,0);toe.rotation.y=sign*.08
+     hoofHide(toe,[[-h+.089*h,.21*r,.53*r,.92*r,'#49382a'],[-h+.018*h,.52*r,.59*r,1.4*r,'#281e17'],
+       [-h,.52*r,.59*r,1.4*r,'#281e17'],[-h,.52*r,0,0,'#281e17']])
+   }
+   l.userData.sole=true
+ })
+}
+// At the first step cache the lowest part of each baked foot in the
+// leg's own frame. Rounded pads and cloven toes have different contact
+// points as the leg swings. The ordinary gait only rotates about X.
+function stockSole(leg){
+ const points=[],h=leg.position.y
+ leg.traverse(m=>{
+   if(!m.isMesh)return
+   const p=m.geometry.attributes.position,offset=m.parent===leg?null:m.parent.position
+   for(let i=0;i<p.count;i++){
+     const y=p.getY(i)+(offset?.y||0)
+     if(y<-.82*h)points.push(y,p.getZ(i)+(offset?.z||0))
+   }
+ })
+ return points
+}
+function plantStockFeet(g,ground,lift=0){
+ let reach=-Infinity
+ for(const leg of g.userData.legs){
+   const points=leg.userData.contact??=stockSole(leg)
+   const c=C(leg.rotation.x),s=S(leg.rotation.x)
+   for(let i=0;i<points.length;i+=2)
+     reach=Math.max(reach,s*points[i+1]-c*points[i]-leg.position.y)
+ }
+ const p=g.position;p.y=ground(p.x,p.z)+lift+reach*g.scale.y
+}
 function ibexActor(x,z,a,male){
- const c='#a88a62',g=group(scene,x,H(x,z),z,a)
- const body=g.userData.body=limb(g,0,0,0,b=>{B(b,c,0,.7,0,.2,.22,.48,round);B(b,'#e8dcc6',0,.56,0,.15,.06,.38,round)})
- g.userData.head=limb(body,0,.8,.38,p=>{L(p,c,[0,0,0],[0,.22,.12],.07);B(p,c,0,.24,.22,.08,.09,.16,round)
-   for(const s of [-1,1]){B(p,'#271a11',s*.074,.255,.245,.013);B(p,c,s*.076,.287,.155,.046,.037,.023)}
-   if(male){
-     B(p,'#4a3a2a',0,.1,.3,.05,.12,.05,round)
-     for(const side of [-1,1]){
-       const horn=t=>[side*(.04+.09*t),.305+S(t*2.6)*.36,.18-t*.52]
-       for(let k=0;k<10;k++){L(p,'#6a5a46',horn(k/10),horn((k+1)/10),.04-.003*k,k===9?cone:rod);B(p,'#4c3e31',...horn(k/10),.043-.003*k)}
+ const c=male?'#aa7b46':'#b79469',pale='#eddbb5',g=group(scene,x,H(x,z),z,a)
+ if(!male)g.scale.setScalar(.83)
+ const body=g.userData.body=limb(g,0,0,0,b=>{
+   stockProfile(b,c,[[-.48,.724,.012,.019],[-.415,.7,.143,.151],[-.28,.686,.186,.208],
+     [-.06,.682,.201,.212],[.18,.704,.191,.211],[.327,.733,.162,.187],[.46,.744,.012,.02]])
+   B(b,pale,0,.525,0,.14,.063,.313,round)
+   L(b,'#62422b',[0,.881,-.275],[0,.903,.245],.017)
+   L(b,'#493527',[0,.78,-.4],[0,.864,-.55],.035,cone)
+ })
+ g.userData.head=limb(body,0,.8,.32,p=>{
+   hoofHide(p,[[-.16,-.006,.13,.145,c],[.02,.023,.132,.165,c],[.156,.115,.093,.113,c],[.26,.158,.076,.086,c]])
+   stockProfile(p,c,[[.074,.237,.015,.02],[.138,.244,.085,.11],[.22,.238,.092,.096],[.325,.204,.063,.065],[.383,.182,.056,.046,'#3b291e'],[.401,.176,.04,.036]])
+   if(male)B(p,'#3c2a1e',0,.102,.281,.041,.105,.042,round).rotation.x=-.23
+   for(const side of [-1,1]){
+     B(p,'#271a11',side*.082,.256,.254,.015,.013,.017)
+     B(p,c,side*.102,.286,.134,.066,.029,.03,round).rotation.z=side*.47
+     B(p,pale,side*.112,.287,.152,.046,.017,.02).rotation.z=side*.47
+     B(p,'#221812',side*.033,.183,.39,.013,.008,.01)
+     // The ridges follow the outer arc rather than floating above the horn.
+     const horn=t=>[side*(.04+(male?.106:.042)*t),.305+S(t*2.65)*(male?.365:.199),.18-(male?.576:.212)*t]
+     const n=male?15:9
+     for(let k=0;k<n;k++){
+       const r=(male?.046:.022)*(1-.88*k/n)
+       L(p,'#665139',horn(k/n),horn((k+1)/n),1,new T.CylinderGeometry(k===n-1?.001:r*.89,r,1,8))
+       B(p,'#493a2c',...horn(k/n),r*1.09,r*1.05,r*1.09)
      }
    }
-   else for(const s of [-1,1])L(p,'#6a5a46',[s*.04,.32,.17],[s*.05,.52,.07],.02)})
- g.userData.legs=legsOf(body,c,.6,.6,.04,[[-.13,.32],[.13,.32],[-.13,-.32],[.13,-.32]],'#3a3028')
+ })
+ g.userData.legs=[[-.113,.306],[.113,.306],[-.113,-.291],[.113,-.291]].map(([x,z])=>clovenLeg(body,x,z,.61,.043,c,'#e4cda4'))
  return g
 }
 function pigActor(x,z,a,c,band,crest){
  const g=group(scene,x,H(x,z),z,a)
- B(g,c,0,.42,0,.26,.26,.5,round)
+ // High shoulders and a shallow rump, with bristles following the back.
+ stockProfile(g,c,[[-.503,.427,.012,.022],[-.43,.409,.156,.169],[-.29,.394,.227,.226],
+   [-.062,.404,.239,.252],[.17,.428,.234,.263],[.314,.437,.199,.238],[.444,.421,.121,.132],[.47,.422,.02,.024]])
  if(!crest){
-   for(const side of [-1,1])B(g,band,side*.213,.46,.213,.032,.136,.046,round).rotation.x=-.47
+   for(const side of [-1,1]){
+     const path=[[.135,.619,.078],[.203,.538,.142],[.226,.444,.217],[.195,.349,.291],[.123,.29,.339]]
+     const collar=new T.CatmullRomCurve3(path.map(([x,y,z])=>new V(side*x,y,z)))
+     add(g,new T.TubeGeometry(collar,10,.025,7,false),band,0,0,0,1,1,1)
+   }
  }
- if(crest)for(let k=0;k<6;k++)L(g,'#2a2420',[0,.66,.4-k*.14],[0,.82,.35-k*.14],.025)
- if(crest)g.userData.tail=limb(g,0,.56,-.47,p=>{L(p,c,[0,0,0],[0,-.3,-.08],.014);B(p,'#2a2420',0,-.3,-.08,.025,.06,.025,round)})
- g.userData.head=limb(g,0,.42,.38,p=>{B(p,c,0,0,.12,.17,.18,.24,round);B(p,'#3a302a',0,-.04,.34,.08,.07,.05,round);if(crest)B(p,band,0,-.02,.24,.15,.05,.06,round);for(const s of [-1,1]){
-   B(p,c,s*.1,.18,.07,.04,.07,.03,round);B(p,'#19130f',s*.149,.055,.197,.021)
-   B(p,'#171314',s*.033,-.037,.384,.012,.017,.009)
-   if(crest)B(p,c,s*.118,-.011,.275,.037,.031,.03)
- }})
- g.userData.legs=legsOf(g,c,.32,.32,.05,[[-.15,.3],[.15,.3],[-.15,-.3],[.15,-.3]])
+ const bristle=crest?'#292221':'#544c43'
+ for(let i=0;i<22;i++){
+   const z=.357-i*.033,y=.682-.21*(z-.167)**2,h=(crest?.125:.042)*(.8+.16*S(i*3)+.25*S(2+i*.23))
+   L(g,bristle,[0,y-.089,z],[.011*C(i*2),y+h,z-.077],.041,cone)
+ }
+ if(crest)g.userData.tail=limb(g,0,.54,-.426,p=>{
+   const curve=new T.CatmullRomCurve3([new V(),new V(0,-.065,-.097),new V(.013,-.21,-.097),new V(0,-.3,-.068)])
+   add(p,new T.TubeGeometry(curve,10,.013,7,false),c,0,0,0,1,1,1);B(p,'#2a2420',0,-.302,-.064,.021,.044,.021)
+ })
+ g.userData.head=limb(g,0,.424,.371,p=>{
+   stockProfile(p,c,[[-.111,.02,.064,.091],[-.018,.035,.148,.157],[.089,.024,.154,.159],
+    [.161,.006,.132,.126],[.212,-.027,.107,.098,crest?band:c],[.25,-.04,.094,.082],
+    [.323,-.061,.079,.07],[.357,-.068,.076,.065,'#48372f'],[.383,-.066,.081,.069,'#59453c'],[.392,-.066,.064,.054,'#59453c'],[.392,-.066,0,0]])
+   for(const side of [-1,1]){
+     const pinna=group(p,side*.101,.138,.058);pinna.rotation.z=-side*.46
+     B(pinna,c,0,.026,0,.042,.086,.025,round)
+     B(pinna,'#815f52',0,.035,.012,.029,.057,.016,round)
+     B(p,'#171311',side*.124,.041,.164,.019,.017,.02)
+     B(p,'#ddd4c4',side*.135,.047,.175,.004)
+     B(p,'#181414',side*.033,-.057,.392,.013,.019,.007)
+     if(crest)B(p,c,side*.104,-.021,.225,.031,.026,.029)
+   }
+ })
+ g.userData.legs=[[-.142,.283],[.142,.283],[-.142,-.302],[.142,-.302]].map(([x,z])=>clovenLeg(g,x,z,.34,.045,c,'#473e36'))
  return g
 }
 // Chacoan peccaries mark each other (SDZWA fact sheet "Chacoan Peccary", Behavior & Ecology, updated 2026-01-14: "herd
@@ -272,11 +393,36 @@ function wartyPigLife(poly){return (g,t,dt,mode,a)=>{const u=g.userData
    u.head.rotation.y+=(.25*Math.sin(t*2.8)-u.head.rotation.y)*k
  }
 }}
+// Retain the shoulder pivots used by the digging and sunning poses.
+// Wombat forepaws are especially broad, with projecting digging claws.
+function marsupialFeet(g,c,wombat){
+ const hip=wombat?.2:.16,w=wombat?.2:.1,d=wombat?.3:.2
+ return [[-w,d],[w,d],[-w,-d],[w,-d]].map(([x,z])=>limb(g,x,hip,z,l=>{
+   const fore=z>0,r=wombat?.075:.045,fur=wombat?'#584b3f':'#2c2621'
+   B(l,c,0,.018,0,1.29*r,.68*hip,1.43*r)
+   L(l,c,[0,0,fore?-.02:.02],[0,-hip*.81,0],r*.82)
+   B(l,fur,0,-hip+r*.6,.035,1.1*r,r*.6,r*1.44)
+   const count=fore?5:4
+   for(let i=0;i<count;i++){
+     const t=i-(count-1)/2,x=t*r*.44,z=.035+r*(1.18-.072*t*t)
+     B(l,fur,x,-hip+.36*r,z,.26*r,.35*r,.49*r)
+     if(fore)L(l,wombat?'#d0ba98':'#8f7d65',[x,-hip+.35*r,z+.28*r],[x,-hip+.1*r,z+.77*r],.144*r,cone)
+   }
+ }))
+}
 function wombatActor(x,z,a){
  const c='#7d6c5a',g=group(scene,x,H(x,z),z,a);g.scale.setScalar(.64)
- B(g,c,0,.32,0,.36,.3,.5,round)
- g.userData.head=limb(g,0,.33,.4,p=>{B(p,c,0,0,.08,.24,.22,.22,round);B(p,'#3a302a',0,-.03,.28,.1,.08,.06,round);for(const s of [-1,1]){B(p,c,s*.12,.2,.06,.06,.07,.04,round);B(p,'#1e1a18',s*.133,.05,.254,.024)}})
- g.userData.legs=legsOf(g,c,.2,.2,.08,[[-.2,.3],[.2,.3],[-.2,-.3],[.2,-.3]])
+ B(g,c,0,.32,0,.332,.286,.5,round)
+ g.userData.head=limb(g,0,.33,.4,p=>{
+   B(p,c,0,0,.08,.24,.22,.22,round);B(p,'#3a302a',0,-.03,.28,.1,.08,.06,round)
+   for(const s of [-1,1]){
+     B(p,c,s*.133,.181,.06,.062,.078,.043,round)
+     B(p,'#4c3f35',s*.133,.192,.092,.04,.048,.016)
+     B(p,'#978170',s*.093,-.084,.231,.077,.063,.071)
+     B(p,'#1e1a18',s*.133,.05,.254,.024)
+     B(p,'#211c19',s*.047,-.045,.332,.015,.01,.009)
+   }})
+ g.userData.legs=marsupialFeet(g,c,true)
  return g
 }
 // Wombats at rest: now and then one digs, front feet scratching fast in turn with the nose down and loose dirt flying
@@ -289,23 +435,39 @@ function wombatActor(x,z,a){
 let wombatDirt=null
 function wombatHold(at,g){const u=g.userData;if(Math.random()<.5){u.ww=Math.random()<.55?'dig':'flop';u.wd=u.ww==='dig'?7+Math.random()*8:20+Math.random()*30;return u.wd+.3}return 0}
 function wombatLife(g,t,dt,mode){const u=g.userData,L4=u.legs,h=u.head
- if(mode==='walk'){u.ww=null;u.wk=0;g.rotation.z=0;g.position.y=H(g.position.x,g.position.z);if(u.dirt)u.dirt.visible=false;return}
+ if(mode==='walk'){u.ww=null;u.wk=0;g.rotation.x=g.rotation.z=0;for(const l of L4)l.rotation.z=0;g.position.y=H(g.position.x,g.position.z);if(u.dirt)u.dirt.visible=false;return}
  if(!u.ww)return
  u.wd-=dt;u.wk=Math.min(1,(u.wk||0)+dt*2);if(u.wd<=0){u.ww=null;u.wk=0;g.rotation.x=0;g.rotation.z=0;g.position.y=H(g.position.x,g.position.z);L4.forEach(l=>{l.rotation.x=0;l.rotation.z=0});if(u.dirt)u.dirt.visible=false;return}
  const y0=H(g.position.x,g.position.z)
  if(u.ww==='dig'){const sr=t*2.5+(u.wo??(u.wo=Math.random()*8)),side=Math.floor(sr/4)%2;u.wside=side;g.rotation.x=.18;g.rotation.z=(side?-1:1)*.07*u.wk;h.rotation.x=.5;L4[side].rotation.x=-.9*Math.max(0,Math.sin((sr%1)*Math.PI*2));L4[1-side].rotation.x=-.1
    if(!u.dirt){wombatDirt=wombatDirt||new T.MeshLambertMaterial({color:'#7a5e43'});const d=u.dirt=new T.Group();for(let i=0;i<5;i++){const m=new T.Mesh(new T.SphereGeometry(.035,5,3),wombatDirt);m.userData.o=i/5;d.add(m)}g.add(d)}
    u.dirt.visible=true;u.dirt.children.forEach(m=>{const q=(t*1.6+m.userData.o)%1;m.position.set((m.userData.o-.4)*.2+(side?.1:-.1),.05+.5*q-.9*q*q,.25-1.1*q)})}
- else{g.position.y=y0-.1*u.wk;h.rotation.x=.15;L4.forEach((l,i)=>{l.rotation.z=(i%2?-1:1)*1.2*u.wk;l.rotation.x=(i<2?-.4:.4)*u.wk})}}
+ else{g.position.y=y0-.034*g.scale.y*u.wk;h.rotation.x=.15;L4.forEach((l,i)=>{l.rotation.z=(i%2?-1:1)*1.2*u.wk;l.rotation.x=(i<2?-.4:.4)*u.wk})}}
 function devilActor(x,z,a){
- const c='#1d1b1a',g=group(scene,x,H(x,z),z,a)
- B(g,c,0,.25,0,.18,.17,.34,round);Q(g,'#ece6dc',0,.3,.2,.3,.06,.05).rotation.x=.3;L(g,c,[0,.25,-.3],[0,.15,-.55],.05)
- g.userData.head=limb(g,0,.3,.3,p=>{B(p,c,0,0,.06,.15,.14,.16,round);B(p,'#3a2a2a',0,-.05,.2,.07,.06,.06,round);for(const s of [-1,1]){
-   B(p,'#d98a8a',s*.09,.13,.03,.05,.06,.02,round);B(p,'#765036',s*.095,.034,.178,.018)
-   B(p,'#160f11',s*.099,.035,.188,.013)
- }})
- g.userData.jaw=limb(g.userData.head,0,-.06,.1,j=>{B(j,c,0,-.025,.08,.12,.04,.16,round);B(j,'#c4667a',0,0,.08,.09,.02,.13,round);for(const s of [-1,1])B(j,'#f2eee4',s*.04,.012,.15,.012,.02,.012)})
- g.userData.legs=legsOf(g,c,.16,.16,.05,[[-.1,.2],[.1,.2],[-.1,-.2],[.1,-.2]])
+ const c='#211e1d',g=group(scene,x,H(x,z),z,a);g.scale.setScalar(.695)
+ B(g,c,0,.25,0,.18,.17,.34,round)
+ for(const side of [-1,1]){
+   B(g,'#e3dfd4',side*.112,.222,.241,.04,.106,.029,round).rotation.x=-.38
+   B(g,'#e3dfd4',side*.056,.15,.248,.079,.036,.034).rotation.z=.47*side
+ }
+ g.userData.tail=limb(g,0,.257,-.294,t=>{
+   L(t,c,[0,0,0],[0,-.055,-.185],.041);B(t,c,0,-.055,-.185,.042)
+   L(t,c,[0,-.055,-.178],[0,-.082,-.403],.042,cone)
+ })
+ g.userData.head=limb(g,0,.3,.3,p=>{
+   B(p,c,0,0,.06,.15,.14,.16,round)
+   B(p,'#362c2b',0,-.028,.191,.084,.054,.095,round)
+   B(p,'#0d0d0d',0,-.018,.273,.047,.031,.021)
+   for(const s of [-1,1]){
+     B(p,'#803834',s*.097,.121,.019,.051,.066,.024,round)
+     B(p,'#d98a8a',s*.097,.128,.035,.039,.051,.016)
+     B(p,'#85563a',s*.095,.034,.178,.018);B(p,'#160f11',s*.099,.035,.188,.013)
+   }})
+ g.userData.jaw=limb(g.userData.head,0,-.058,.098,j=>{
+   B(j,c,0,-.027,.077,.087,.037,.106,round);B(j,'#c4667a',0,-.002,.078,.074,.019,.094)
+   for(const s of [-1,1])L(j,'#f2eee4',[s*.049,0,.127],[s*.043,.044,.127],.013,cone)
+ })
+ g.userData.legs=marsupialFeet(g,c,false)
  return g
 }
 // The Tasmanian devil's famous gape: now and then, at rest, one opens its jaws astonishingly wide in a huge "yawn" that
@@ -316,22 +478,29 @@ function devilActor(x,z,a){
 // its belly, forelegs stretched out in front and hind legs out behind, chin low, and lies there in the sun for a minute
 // or two before scrambling up again. Estimates: how often, how long, the pose.
 function devilHold(at,g){const u=g.userData;if(Math.random()<.35){u.sun=40+Math.random()*80;return u.sun+.6}return 0}
-function devilLife(g,t,dt,mode){const u=g.userData;u.dn=(u.dn??10+Math.random()*30)-dt;u.dy=u.dy||0
+function devilLife(g,t,dt,mode){const u=g.userData;u.tail.rotation.y=(mode==='walk'?.24:.065)*Math.sin(t*(mode==='walk'?6:1.8));u.dn=(u.dn??10+Math.random()*30)-dt;u.dy=u.dy||0
  if(mode==='walk'){if(u.sk){u.sk=0;u.legs.forEach(l=>l.rotation.x=0);u.head.rotation.x=0}u.sun=0}
  else if(u.sun>0||u.sk>0){u.sun-=dt;u.sk=Math.max(0,Math.min(1,(u.sk||0)+(u.sun>0?dt*1.5:-dt*2.5)));const k=u.sk*u.sk*(3-2*u.sk)
-   g.position.y=H(g.position.x,g.position.z)-.1*k;u.legs.forEach((l,i)=>l.rotation.x=(i<2?-1.35:1.35)*k);u.head.rotation.x=.3*k+.02*Math.sin(t*1.3)*k}
+   g.position.y=H(g.position.x,g.position.z)-.08*g.scale.y*k;u.legs.forEach((l,i)=>l.rotation.x=(i<2?-1.35:1.35)*k);u.head.rotation.x=.3*k+.02*Math.sin(t*1.3)*k}
  if(mode!=='walk'&&u.dn<=0&&!u.dy){u.dy=2.2;u.dn=25+Math.random()*45}
  if(u.dy>0){u.dy=Math.max(0,u.dy-dt);const k=Math.sin(Math.PI*Math.min(1,(2.2-u.dy)/2.2));u.jaw.rotation.x=1.25*Math.min(1,k*1.4);u.head.rotation.x=-.45*k}else u.jaw.rotation.x*=.8}
 function tortoiseActor(x,z,a){
  const g=group(scene,x,H(x,z),z,a)
  g.scale.setScalar(.86)
  B(g,'#3f3a31',0,.49,0,.62,.43,.773,round);B(g,'#58503f',0,.3,0,.64,.12,.8,round)
+ for(let j=0;j<20;j++){
+   const a=j*Math.PI/10
+   B(g,j%2?'#635442':'#584e40',.59*Math.sin(a),.357,.757*Math.cos(a),.115,.055,.046).rotation.y=a}
  for(let i=-2;i<=2;i++){
    const z=i*.249
    B(g,'#524b3d',0,.875-.025*i*i,z,.23,.06,.151,round).rotation.x=i*.18
    for(const s of [-1,1]){const plate=B(g,'#494337',s*.34,.807-.035*i*i,z,.185,.06,.165,round)
      plate.rotation.set(i*.24,0,-s*.51)}}
- g.userData.head=limb(g,0,.35,.62,p=>{L(p,'#7a6f5c',[0,0,0],[0,.1,.4],.11);B(p,'#7a6f5c',0,.12,.48,.118,.099,.15,round)
+ g.userData.head=limb(g,0,.35,.62,p=>{B(p,'#716451',0,.042,.152,.145,.13,.254,round).rotation.x=-.2
+   for(let i=0;i<4;i++)B(p,'#81715e',0,.070+.011*i,.232+.047*i,.12-.006*i,.111-.004*i,.078)
+   B(p,'#7a6f5c',0,.12,.48,.118,.099,.15,round)
+   B(p,'#574833',0,.083,.544,.082,.015,.082)
+   B(p,'#94836a',0,.066,.53,.081,.026,.082)
    for(const s of [-1,1]){B(p,'#211e19',s*.101,.14,.55,.017);B(p,'#332c24',s*.033,.136,.621,.009)}})
  g.userData.legs=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([s,d])=>limb(g,s*.385,.32,d*.438,l=>{
    const fore=d>0,x=s*(fore?.137:.078),z=fore?.127:-.059
@@ -379,7 +548,7 @@ function tortoiseFaceOff(g,t,dt,mode,u,h){const F=u.fo,me=F.a===g,o=me?F.b:F.a,p
    u.legs.forEach(l=>l.rotation.x*=1-e);u.facing=up>.9?1:0
    if(me&&k>D+1.6){for(const x of [g,o]){const v=x.userData;v.fo=null;v.facing=0;v.tw=null;v.tk=0;v.foN=240+Math.random()*300}return true}}
  const sw=.08*Math.sin(t*1.3+(me?0:1.7))*up
- g.position.y=H(p.x,p.z)+.22*up*g.scale.y;u.legs.forEach(l=>l.scale.y=1+.68*up-.4*tuck)
+ g.position.y=H(p.x,p.z)+(.22*up-.128*tuck)*g.scale.y;u.legs.forEach(l=>l.scale.y=1+.6875*up-.4*tuck)
  h.position.set(0,.35+.18*up,.62+.14*up-.3*tuck);h.rotation.x=-1.15*up+sw+.2*tuck;h.rotation.y=.15*Math.sin(t*.7+(me?0:2))*up;h.scale.setScalar(1-.3*tuck)
  return true}
 function tortoiseLife(g,t,dt,mode,herd){const u=g.userData,h=u.head
@@ -390,7 +559,7 @@ function tortoiseLife(g,t,dt,mode,herd){const u=g.userData,h=u.head
      if(o){const F={a:g,b:o,k:0,ph:'approach',dur:8+Math.random()*6,win:Math.random()<.5?g:o};u.fo=o.userData.fo=F;u.tw=o.userData.tw=null;u.rest=o.userData.rest=0}}}
  if(mode==='walk'){u.rest=0;if(u.rk){u.rk=0;u.legs.forEach(l=>{l.rotation.z=0;l.scale.y=1})}}
  else if(u.rest>0||u.rk>0){u.rest-=dt;u.rk=Math.max(0,Math.min(1,(u.rk||0)+(u.rest>0?dt/1.5:-dt/1.5)));const k=u.rk*u.rk*(3-2*u.rk),w=u.warm?1:0
-   g.position.y=H(g.position.x,g.position.z)-.2*k*g.scale.y;u.legs.forEach((l,i)=>{l.rotation.z=(i%2?1:-1)*1.1*k*w;l.scale.y=1-.55*k*(1-w)})
+   g.position.y=H(g.position.x,g.position.z)-.175*k*g.scale.y;u.legs.forEach((l,i)=>{l.rotation.z=(i%2?1:-1)*1.1*k*w;l.scale.y=1-.55*k*(1-w)})
    h.position.set(0,.35-.12*k*w,.62+.12*k*w-.3*k*(1-w));h.rotation.x=(.35*w+.2*(1-w))*k;h.scale.setScalar(1-.3*k*(1-w));return}
  u.tn=(u.tn??20+Math.random()*40)-dt;u.tk=u.tk||0
  if(mode==='walk'){u.tw=null;u.tk=Math.max(0,u.tk-dt)}
@@ -417,8 +586,14 @@ function secretaryActor(x,z,a){
    for(const s of [-1,1])B(p,'#141416',s*.057,.265,.155,.013)
    B(p,'#8a8274',0,.246,.207,.025,.022,.042)
    L(p,'#544b45',[0,.248,.231],[0,.207,.244],.016,cone)
-   for(let k=0;k<5;k++)L(p,'#1d1d1d',[0,.28,.04],[(k-2)*.04,.42,-.13-k*.02],.012)})
- for(const s of [-1,1])B(g,'#979b9e',s*.13,.8,-.067,.062,.141,.276,round)
+   for(let k=-3;k<=3;k++){
+     const tip=[k*.024,.408+.019*k,-.171+.008*k]
+     L(p,'#1d1d1d',[0,.28,.04],tip,.005)
+     B(p,'#242428',...tip,.011,.012,.053).rotation.x=.61}})
+ for(const s of [-1,1]){
+   B(g,'#979b9e',s*.13,.8,-.067,.062,.141,.276,round)
+   for(let i=0;i<4;i++)B(g,'#29272b',s*(.111+i*.012),.727+i*.022,-.285,.018,.034,.204-i*.017).rotation.x=-.23
+   B(g,'#28262b',s*.026,.731,-.482,.031,.014,.289).rotation.x=-.12}
  g.userData.legs=[-1,1].map(s=>limb(g,s*.07,.64,0,p=>{
    B(p,'#1d1d1d',0,-.062,0,.049,.128,.06)
    L(p,'#ceae94',[0,-.12,0],[0,-.33,-.033],.022);L(p,'#ceae94',[0,-.33,-.033],[0,-.63,0],.016)
@@ -433,11 +608,18 @@ function secretaryActor(x,z,a){
 // 2026-03-31): "forelimbs and large forepaws propel animal forward with a stroke like a dog swimming", "hind limbs trail
 // behind serving as a rudder", "head and shoulders held above water". So the forepaws reach and pull in turn while the
 // hind legs stream out behind, barely moving. Estimates: stroke rate and reach, the hind legs' small rudder sway.
+// Cancel the swimmer's pitch so the ring stays on the water plane.
+function waterRing(g,ring,height){
+ const x=g.rotation.x
+ ring.rotation.x=-Math.PI/2-x
+ ring.position.set(0,height*Math.cos(x),-height*Math.sin(x))
+}
 function polarSwimmer(x,z,a){
- const c='#f1ece0',g=group(scene,x,0,z,a)
- B(g,c,0,0,0,.55,.5,1.05,round);B(g,c,0,.05,-.75,.45,.42,.45,round)
- g.userData.head=limb(g,0,.2,.85,p=>{L(p,c,[0,0,0],[0,.12,.35],.3);B(p,c,0,.18,.5,.28,.27,.33,round);B(p,'#e9e2d2',0,.12,.78,.14,.13,.16,round);B(p,'#1c1a19',0,.16,.93,.06,.05,.04,round);for(const s of [-1,1]){B(p,c,s*.18,.42,.42,.07,.07,.04,round);B(p,'#1c1a19',s*.11,.3,.7,.025)}})
- g.userData.legs=[[-.35,.55],[.35,.55],[-.32,-.65],[.32,-.65]].map(([lx,lz],i)=>limb(g,lx,-.1,lz,p=>{L(p,c,[0,0,0],[0,-.55,i<2?.1:-.1],.16);B(p,c,0,-.6,i<2?.18:-.15,.18,.07,.28,round)}))
+ // The waterline goes through the torso, while the ripple stays in world
+ // metres. Keep the same proportions and animated joints as the shore bear.
+ const g=group(scene,x,0,z,a),rig=bearActor(x,z,0,false,false,true)
+ g.add(rig);rig.position.set(0,-.848,0)
+ Object.assign(g.userData,rig.userData)
  const ring=new T.Mesh(new T.RingGeometry(.9,1.15,24),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.35,depthWrite:false}))
  ring.rotation.x=-Math.PI/2;g.add(ring);g.userData.ring=ring
  return g
@@ -465,7 +647,7 @@ function swimmer(g,poly,lvl,o={}){
    if(o.peek&&!lure&&typeof lifeCam!=='undefined'&&lifeCam){const c=lifeCam.position,u=g.userData
      if(u.pk>0){u.pk-=dt;g.rotation.y+=wrapA(Math.atan2(c.x-g.position.x,c.z-g.position.z)-g.rotation.y)*Math.min(1,dt*1.5);depth+=(float-depth)*Math.min(1,dt*2.2)
        g.position.y=lvl+depth+.05*Math.sin(t*1.8+a.seed);g.rotation.x=-.12;legs.forEach((l,i)=>l.rotation.x=i<2?-.25+.35*Math.sin(t*1.6+(i%2)*Math.PI):1.25)
-       head.rotation.x+=(-.5-head.rotation.x)*Math.min(1,dt*2);ring.visible=true;ring.position.y=lvl-g.position.y+.04;ring.scale.set(1,1,1);u.peeking=1;if(u.pk<=0){u.peeking=0;goal=null;u.pg=null;dive=Math.max(dive,6)}return}
+       head.rotation.x+=(-.5-head.rotation.x)*Math.min(1,dt*2);ring.visible=true;waterRing(g,ring,lvl-g.position.y+.04);ring.scale.set(1,1,1);u.peeking=1;if(u.pk<=0){u.peeking=0;goal=null;u.pg=null;dive=Math.max(dive,6)}return}
      u.pn=(u.pn??10+Math.random()*15)-dt
      if(u.pn<=0&&under<=0){u.pn=20+Math.random()*20;const q=Math.random()<.5&&poolPeekSpot(poly,c);if(q){goal=q;u.pg=q}}
      if(u.pg&&goal===u.pg&&Math.hypot(goal[0]-g.position.x,goal[1]-g.position.z)<1.1){u.pk=6+Math.random()*6;u.pg=null;return}}
@@ -486,7 +668,7 @@ function swimmer(g,poly,lvl,o={}){
    head.rotation.x+=((under>0?.2:-.25)-head.rotation.x)*Math.min(1,dt*2)
    splash=Math.max(0,splash-dt*.6)
    const atTop=depth>float-.5
-   ring.visible=atTop;ring.position.y=lvl-g.position.y+.04
+   ring.visible=atTop;waterRing(g,ring,lvl-g.position.y+.04)
    const s=1+splash*2.5+.08*Math.sin(t*3);ring.scale.set(s,s,1);ring.material.opacity=.28+splash*.5
  }
 }
@@ -799,9 +981,21 @@ function elephantActor(x,z,a,s){
      [-1.7,.05,.317,.37],[-1.7,.05,0,0]])
    for(const i of [-1,0,1])B(p,'#b4a89c',i*.16,-1.61,.4-.04*Math.abs(i),.071,.068,.05)}))
  const head=g.userData.head=limb(g,0,2.7,1.95,p=>{B(p,c,0,0,.32,.72,.78,.66,round);for(const k of [-1,1]){
-   B(p,'#1c1a19',k*.52,.03,.77,.05)
-   if(s>.6){L(p,'#efe6d2',[k*.25,-.39,.71],[k*.34,-.68,1.12],.075);L(p,'#efe6d2',[k*.34,-.68,1.1],[k*.42,-.58,1.49],.073,cone)}}})
- g.userData.ears=[-1,1].map(k=>limb(head,k*.55,.15,.05,p=>{B(p,'#87827e',k*.55,-.25,-.1,.6,.85,.09,round);B(p,'#877871',k*.52,-.21,-.04,.44,.63,.05,round)}))
+   B(p,'#625956',k*.527,.034,.766,.075,.061,.058)
+   B(p,'#211d1a',k*.547,.03,.797,.044);B(p,'#ebe3d3',k*.563,.04,.832,.011)
+   B(p,c,k*.5,.106,.776,.104,.049,.076,round).rotation.z=-.38*k
+   if(s>.6)mammalTail(p,'#efe6d2',[[k*.25,-.39,.71],[k*.298,-.572,.94],[k*.359,-.648,1.211],[k*.42,-.545,1.502]],.092,.008)
+ }})
+ g.userData.ears=[-1,1].map(k=>limb(head,k*.55,.15,.05,p=>{
+   const skin=new T.SphereGeometry(1,22,16),v=skin.attributes.position
+   for(let i=0;i<v.count;i++){
+     const y=v.getY(i),x=v.getX(i)
+     v.setX(i,x*(1+.32*y)+k*(.23*y-.08*y*y))
+     v.setZ(i,v.getZ(i)-k*x*2-.52*Math.sin(y*5))
+   }
+   skin.computeVertexNormals()
+   B(p,'#867b75',k*.474,-.21,-.13,.636,.889,.087,skin)
+ }))
  const trunk=[];let par=head,y0=-.35,z0=.8
  const radii=[.315,.245,.207,.171,.135,.106],bend=[.162,.068,-.052,-.144,.092]
  for(let i=0;i<5;i++){
@@ -840,7 +1034,15 @@ function elephantDoze(g,t,dt,a){const u=g.userData,k=u.nk=Math.min(1,(u.nk||0)+d
  const f=Math.pow(Math.max(0,Math.sin((t+a.seed*7)*.22)),30)
  u.ears.forEach((ear,i)=>ear.rotation.y+=((i?-1:1)*(.04+.5*f)-ear.rotation.y)*Math.min(1,dt*4))
  u.tail.rotation.z+=(.04*Math.sin(t*.4+a.seed)-u.tail.rotation.z)*e;u.tail.rotation.x+=(-.05-u.tail.rotation.x)*e}
+function mammalStep(legs,walking,swing,clearance,offset=0){
+ for(const leg of legs){
+   const x=leg.rotation.x,last=leg.userData.last??x
+   leg.position.y=mammalSupport(leg,x)-offset+(walking&&x<last?clearance*Math.max(0,1-(x/swing)**2):0)
+   leg.userData.last=x
+ }
+}
 function elephantLife(g,t,dt,mode,a){
+ mammalStep(g.userData.legs,mode==='walk',.32,.076)
  if(mode!=='walk'&&elephantNap()){elephantDoze(g,t,dt,a);return}
  if(g.userData.nk){g.userData.nk=0;if(g.userData.head)g.userData.head.rotation.x=0}
  const tr=g.userData.trunk,e=Math.min(1,dt*2),q=t+a.seed
@@ -904,7 +1106,7 @@ function follower(g,mom,o={}){
    if(o.extra)o.extra(g,t,dt,moving?'walk':'look',a)
  }
 }
-AREA_HOOKS.push([-186,70,()=>{const yard=data.rails[0][1],eo={speed:1.1,leg:1.7,swing:.3,bob:.05,graze:.15,space:5,pause:[5,14],turn:.7,extra:elephantLife}
+AREA_HOOKS.push([-186,70,()=>{const yard=data.rails[0][1],eo={speed:1.1,leg:1.7,swing:.3,bob:0,graze:.15,space:5,pause:[5,14],turn:.7,extra:elephantLife}
  const hay=scatterFeed(yard,{n:[3,4],size:3,colors:['#c9b06a','#b89c58'],face:2.6})
  const ele=(x,z,a,s)=>actor(()=>elephantActor(x,z,a,s),g=>{const wade=()=>{const P=data.water[6][0];for(let i=0;i<60;i++){const x=-215+Math.random()*60,z=95+Math.random()*50;if(insideBy(x,z,P,2)&&insideBy(x,z,yard,1))return [x,z]}return null}
    const def=()=>{for(let i=0;i<40;i++){const xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,yard,1))return [x,z]}return null}
@@ -1081,9 +1283,19 @@ function giraffeDrink(g,t,dt){const u=g.userData,legs=u.legs,N=u.neck,h=u.head,s
  if(!u.dsp&&!u.dn&&!u.spread)return
  const sp=u.dsp,dn=u.dn,e=dn*dn*(3-2*dn)
  u.spread=sp>0
- legs.forEach((l,i)=>{if(i<2){l.rotation.z=(i?1:-1)*.38*sp;l.rotation.x=0}})
- // Pitch at the hind feet. Spread the forelegs until all four hooves are grounded.
+ // Pitch at the hind feet. Counter-rotate each hoof so the two toe
+ // rims meet the ground together, even with the forelegs splayed.
  g.rotation.x=.093*sp*sp;p.y=yardGround(p.x,p.z)-.077*s*sp*sp
+ for(const [i,l] of legs.entries()){
+   const {hoof}=l.userData
+   l.rotation.z=i<2?(i?1:-1)*.38*sp:0
+   l.position.y=2.2
+   hoof.rotation.set(-g.rotation.x,0,-l.rotation.z,'ZXY')
+   if(sp){
+     const ankle=hoof.getWorldPosition(new V())
+     l.position.y+=(yardGround(ankle.x,ankle.z)+.078*s-ankle.y)/(s*C(g.rotation.x))
+   }
+ }
  const pose=giraffeReach(g,u.water.y,1.14+.024*Math.sin(t*7),-.20,.704)
  N.rotation.x+=(pose.neck-N.rotation.x)*e
  h.rotation.x+=(pose.head-h.rotation.x)*e;h.rotation.y*=1-e
@@ -1131,7 +1343,7 @@ function feederPole(X,z,y){
  for(let k=0;k<10;k++){const a=k*Math.PI/5;L(scene,steel,[X+Math.cos(a)*.22,y+4.05,z+Math.sin(a)*.22],[X+Math.cos(a)*.72,y+4.7,z+Math.sin(a)*.72],.012)}
  for(const [h,r] of [[4.05,.22],[4.38,.47],[4.7,.72]])B(scene,steel,X,y+h,z,r,r,r,new T.TorusGeometry(1,.022/r,4,18)).rotation.x=Math.PI/2
  B(scene,'#c4ad6c',X,y+4.5,z,.5,.2,.5,round)
- YARD_SOLIDS.push([X,z,.25])
+ yardObstacle(X,z,.25)
 }
 function browseFeeder(){
  // The near pole stands on the ~2 m round cap in the sharp satellite view (habitats/giraffe.md S16; (44.3,88) in the OSM frame), with
@@ -1145,7 +1357,7 @@ function browseFeeder(){
    L(scene,steel,[tx,ty-.2,tz],[tx,ty+1.02,tz],.05)
    B(scene,'#9a9f9d',tx,ty+1.24,tz,1.25,.46,.6,new T.CylinderGeometry(.5,.36,1,4,1).rotateY(Math.PI/4).scale(1.41,1,1.41))
    B(scene,'#c4ad6c',tx,ty+1.43,tz,.5,.08,.22,round)
-   YARD_SOLIDS.push([tx,tz,.75]) }
+   yardObstacle(tx,tz,.75) }
  return giraffeFeeder(X,z,y)
 }
 // Every hay basket in the yard, including the east basket in giraffe-view.js. A giraffe wanting hay walks to
@@ -1243,8 +1455,8 @@ function browser(g,o,feed,s,feeding=false){
 // known for: necks stretched straight up, heads flagging side to side. Guesses: flock sizes, depths, timing.
 const FLAMINGO_LAGOON=[[117.7,265.8],[113.8,260.4],[104.6,261],[96.1,261.5],[89.7,266],[92,273.9],[104.7,276.2],[113.5,272.9],[117.7,265.8]]
 const FLAMINGO_YARD=[[-19.9,106.6],[-24.1,116.4],[-26.3,115.4],[-36.5,111.7],[-41.4,106],[-38.4,98.1],[-36.2,93.4],[-35.2,92.3],[-30.7,96.2],[-26.1,102.5],[-21.2,106.4],[-19.9,106.6]]
-function flamingoActor(x,y,z,a){
- const pink=pick(['#f2876f','#ef7d6a','#f59a7e']),g=group(scene,x,y,z,a)
+function flamingoActor(x,y,z,a,pink=pick(['#f2876f','#ef7d6a','#f59a7e'])){
+ const g=group(scene,x,y,z,a)
  B(g,pink,0,.74,0,.15,.14,.29,round);B(g,'#e2675e',0,.75,-.23,.099,.06,.12)
  g.userData.wings=[-1,1].map(s=>limb(g,s*.115,.78,.08,p=>{
    B(p,'#e2675e',s*.012,0,-.13,.04,.097,.235,round)
@@ -1322,7 +1534,7 @@ function flamingoLife(g,t,dt,mode,a){
 // tight pack, necks stretched straight up, heads flicking side to side (head-flagging), and now and then one gives a
 // wing salute, opening its wings for a second to flash the black flight feathers, before they drift apart again. Real
 // flamingos do this mostly in breeding season. Guesses: how often (shortened), how long, how many salute.
-function flock(poly,n,ground,cx,cz){
+function flock(poly,n,ground,starts=[]){
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),rnd=()=>{for(let i=0;i<40;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,1.2))return [x,z]}return null}
  const show={on:0,next:60+Math.random()*90,c:null,boss:null,leg:0}
  const spot=()=>{if(show.on>0&&show.c){for(let i=0;i<12;i++){const x=show.c[0]+(Math.random()-.5)*2.6,z=show.c[1]+(Math.random()-.5)*2.6;if(inside(x,z,poly))return [x,z]}}return rnd()}
@@ -1336,10 +1548,30 @@ function flock(poly,n,ground,cx,cz){
    }else flamingoLife(g,t,dt,mode,a)
    if(a.sal>0){a.sal-=dt;const k=Math.sin(Math.PI*Math.min(1,(1.4-a.sal)/1.4));wl.rotation.z=1.3*k;wr.rotation.z=-1.3*k;wl.rotation.x=wr.rotation.x=-.3*k}else{a.sal=0;if(!(a.pk>0)){wl.rotation.z*=.8;wr.rotation.z*=.8}}
  }
- for(let i=0,k=0;i<60&&k<n;i++){const x=Math.min(...xs)+R()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+R()*(Math.max(...zs)-Math.min(...zs));if(!insideBy(x,z,poly,1.2))continue;k++
-   roam(()=>flamingoActor(x,ground(x,z),z,R()*6.3),poly,{speed:.4,leg:.705,swing:.3,bob:.01,graze:2.5,space:.6,pause:[3,12],turn:1.2,ground,extra,spot,interrupt:()=>show.on>0&&Math.random()<.02,atGoal:()=>show.on>0?-(.3+Math.random()*1.2):0})}
+ const positions=[]
+ function spawn(x,z,yaw,pink){
+   // Do not spend extra random numbers on separation. Keep the original
+   // location whenever it is clear, otherwise fan out over nearby shallows.
+   const clear=(px,pz)=>positions.every(([u,v])=>Math.hypot(u-px,v-pz)>=.62)
+   if(!clear(x,z))for(let j=1;j<=80;j++){
+     const r=.18*Math.sqrt(j),a=2.4*j,u=x+r*Math.sin(a),v=z+r*Math.cos(a)
+     if(insideBy(u,v,poly,.38)&&clear(u,v)){x=u;z=v;break}}
+   positions.push([x,z])
+   roam(()=>flamingoActor(x,ground(x,z),z,yaw,pink),poly,{speed:.4,leg:.705,swing:.3,bob:.01,graze:2.5,space:.6,pause:[3,12],turn:1.2,ground,extra,spot,interrupt:()=>show.on>0&&Math.random()<.02,atGoal:()=>show.on>0?-(.3+Math.random()*1.2):0})
+ }
+ for(let i=0,k=0;i<60&&k<n;i++){
+   const x=Math.min(...xs)+R()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+R()*(Math.max(...zs)-Math.min(...zs))
+   if(!insideBy(x,z,poly,1.2))continue
+   spawn(x,z,R()*6.3);k++}
+ for(const start of starts)spawn(...start)
 }
-AREA_HOOKS.push([104,268,()=>{const lvl=data.water[4][1];flock(FLAMINGO_LAGOON,10,(x,z)=>Math.max(H(x,z),lvl-.38))}])
+function lagoonFooting(x,z){
+ const water=data.water[4][1],b=lagoonIsland
+ const floor=Math.max(H(x,z),water-.38)
+ const d=1-((x-b.x)/b.rx)**2-((z-b.z)/b.rz)**2
+ return d>0?Math.max(floor,water+b.offset+b.ry*Math.sqrt(d)):floor
+}
+AREA_HOOKS.push([104,268,()=>flock(FLAMINGO_LAGOON,10,lagoonFooting,lagoonStarts)])
 AREA_HOOKS.push([-30,104,()=>flock(FLAMINGO_YARD,8,H)])
 
 // Scripps Aviary: the small rainforest birds that were frozen mid-air now really fly. Like the aviary's starlings and
@@ -1347,42 +1579,101 @@ AREA_HOOKS.push([-30,104,()=>flock(FLAMINGO_YARD,8,H)])
 // flight), banking into turns, then it lands, folds its wings, looks about for a few seconds and goes again. They stay
 // inside the aviary outline and under the netting. Guesses: flight speed, flap rate, perch times, how many fly.
 // Shared by static perches and flying actors. A longer bill selects a larger tropical bird.
-function aviaryBird(x,y,z,a,body,wing,bill,bl=0,perched=false){
- const toucan=bl>=.4,g=group(scene,x,y,z,a)
- g.scale.setScalar(toucan?2.5:bl>=.2?1.55:1)
- B(g,body,0,0,0,.036,.038,.068,round);B(g,body,0,.028,.05,.027)
- B(g,wing,0,-.009,-.073,.022,.009,.038)
- if(toucan){B(g,'#ecebd8',0,.008,.048,.03,.034,.025)
-   B(g,bill,0,.03,.094,.015,.02,.035);B(g,'#282326',0,.028,.123,.012,.015,.011)}
- else L(g,bill||'#e9b24a',[0,.028,.067],[0,.025,.096+bl*.14],.009,cone)
+function aviaryBird(x,y,z,a,body,wing,bill,bl=0,perched=false,kind){
+ const g=group(scene,x,y,z,a)
+ kind=kind||(bl>=.4?'toucan':'small')
+ // Local profiles share a 20.7 cm passerine base. Each variant sets its own tail,
+ // bill and scale. The species represented are estimates for these aviaries.
+ const [scale,tail,coat,primaries,beak,breast]={
+   small:[bl>=.2?1.55:1,.111,body,wing,bill||'#d2a338'],
+   toucan:[2.49,.111,'#1f1e24','#24242c','#f58a23','#f3eed4'],
+   macaw:[2.85,.204,'#217da8','#245084','#292931','#f0ae2e'],
+   rock:[1.5,.111,'#ea561e','#372e32','#eaa435'],
+   motmot:[1.35,.208,'#527950','#20827e','#232628','#b8945b'],
+   oropendola:[1.56,.153,'#352922','#45362a','#efcf96'],
+   turaco:[1.6,.16,'#598735','#394777','#bb452c'],
+   goaway:[1.85,.168,'#918e83','#433f40','#252224','#f4f2e9'],
+   golden:[1.19,.153,'#2d8274','#295290','#212125','#e5a829'],
+   bishop:[.58,.088,'#f6d639','#302d24','#322d26','#262323'],
+   weaver:[.79,.098,'#ecc83d','#70603a','#34302b'],
+   hornbill:[1.92,.171,'#383634','#292725','#e8ae57','#efe1b9'],
+   starling:[1,.111,body,wing,'#312b25']
+ }[kind]
+ g.scale.setScalar(scale)
+ B(g,coat,0,0,0,.034,.034,.061,round)
+ B(g,coat,0,.019,.035,.027,.03,.036)
+ B(g,coat,0,.033,.052,.024,.024,.028,round)
+ if(breast)B(g,breast,0,-.009,.024,.031,.031,.045,round)
+ if(kind==='toucan'||kind==='hornbill'){
+   B(g,breast,0,.015,.055,.025,.031,.022)
+   B(g,beak,0,.035,.094,.016,.021,.038,round)
+   if(kind==='hornbill')B(g,beak,0,.053,.09,.011,.011,.026)
+   B(g,'#27252a',0,.031,.123,.012,.016,.011)
+   L(g,'#2a2524',[0,.019,.08],[0,.025,.126],.002)}
+ else if(kind==='macaw'){
+   B(g,'#398758',0,.05,.059,.021,.012,.02)
+   B(g,beak,0,.03,.083,.016,.019,.018,round)
+   L(g,beak,[0,.032,.094],[0,.008,.094],.009,cone)}
+ else L(g,beak,[0,.032,.068],[0,.028,.096+(kind==='small'?bl*.14:0)],kind==='bishop'||kind==='weaver'?.013:.008,cone)
+ if(kind==='motmot')B(g,'#2bbcc1',0,.054,.052,.018,.005,.02)
+ if(kind==='rock')B(g,coat,0,.048,.06,.013,.031,.032,round)
+ if(kind==='goaway'||kind==='turaco')for(let j=-1;j<=1;j++)B(g,coat,j*.008,.062,.034,.007,.024,.009).rotation.x=-.55
  for(const s of [-1,1]){
-   B(g,'#131313',s*.023,.036,.058,.0045)
-   if(perched){B(g,wing,s*.027,.004,-.023,.011,.026,.061)
-     L(g,'#65523a',[s*.013,-.026,0],[s*.013,-.051,0],.003)}}
- if(perched)L(scene,'#6b513a',[x-.6,y-.05*g.scale.x-.035,z],[x+.6,y-.05*g.scale.x-.035,z],.035)
- else g.userData.legs=[-1,1].map(s=>limb(g,s*.026,.014,0,p=>B(p,wing,s*.082,0,-.013,.09,.01,.037,round).rotation.y=s*.2))
+   if(kind==='motmot'){
+     L(g,primaries,[s*.006,0,-.034],[s*.009,-.009,-.195],.002)
+     B(g,primaries,s*.009,-.008,-.19,.008,.004,.018)}
+   else{
+     const len=(tail-.033)/2
+     B(g,kind==='oropendola'?'#f4cd38':primaries,s*.008,-.009,-.033-len,.014,.007,len,round)}
+   if(kind==='macaw'||kind==='turaco'||kind==='toucan')
+     B(g,kind==='toucan'?'#459ab1':'#efeade',s*.019,.036,.059,.008,.011,.017)
+   if(['motmot','bishop','weaver'].includes(kind))B(g,'#272626',s*.017,.034,.06,.01,.009,.021)
+   B(g,'#171515',s*.024,.038,.062,.0047)
+   B(g,'#faf4dd',s*.027,.039,.064,.0016)
+   L(g,'#65523a',[s*.013,-.026,0],[s*.013,-.05,0],.0028)
+   for(const j of [-1,1])L(g,'#695438',[s*.013,-.05,0],[s*.013+j*.006,-.051,.012],.0016)
+   if(perched){
+     B(g,primaries,s*.027,.004,-.023,.011,.026,.061)
+     for(let j=0;j<3;j++)B(g,kind==='rock'?'#a3a5a2':coat,s*.033,.012-j*.009,-.018,.005,.007,.024)}}
+ if(perched){
+   const h=y-.052*g.scale.x-.035
+   L(scene,'#6b513a',[x-.6,h,z],[x+.6,h,z],.035)
+   L(scene,'#654832',[x-.55,H(x-.55,z),z],[x-.44,h,z],.04)}
+ else g.userData.legs=[-1,1].map(s=>limb(g,s*.026,.014,0,p=>{
+   B(p,primaries,s*.064,0,-.009,.071,.009,.038,round)
+   for(let i=0;i<5;i++)B(p,kind==='turaco'?'#b73433':primaries,s*(.12-.002*(i-2)**2),0,-.046+i*.014,.044,.005,.009).rotation.y=s*.32
+   B(p,coat,s*.037,.005,.002,.046,.007,.026)}))
  return g
 }
 function flitter(g,poly,ceiling){
  const wings=g.userData.legs
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
  const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,1.5)){const f=H(x,z);return [x,Math.min(ceiling,f+1.2+Math.random()*Math.max(.5,ceiling-f-2)),z]}}return null}
- let from=null,to=null,u=0,len=1,rest=Math.random()*3,roll=0
+ // Give each flying bird real perches at the ends of its flights.
+ const start=g.position.toArray(),other=spot(),seats=other?[start,other]:[start]
+ for(const [x,y,z] of seats){
+   const h=y-.052*g.scale.y-.017
+   L(scene,'#70543a',[x-.38,h,z],[x+.38,h,z],.017)
+   for(const s of [-1,1])L(scene,'#685a43',[x+s*.34,h,z],[x+s*.34,ceiling+.85,z],.005)}
+ let from=null,to=null,u=0,len=1,rest=.5+Math.random()*3,roll=0,at=0
  return (a,t,dt)=>{
    const p=g.position
-   if(rest>0){rest-=dt;wings.forEach((w,i)=>w.rotation.z+=((i?-1:1)*1.25-w.rotation.z)*Math.min(1,dt*8));g.rotation.z*=.9
-     g.rotation.x=.1*Math.max(0,Math.sin(t*3+a.seed))
+   if(rest>0){rest-=dt;wings.forEach((w,i)=>{
+       w.rotation.set(0,(i?1:-1)*1.49,(i?1:-1)*1.35,'ZYX')
+       w.scale.x=.49})
+     g.rotation.z=0
+     g.rotation.x=.035*Math.max(0,Math.sin(t*3+a.seed))
      if(Math.sin(t*1.7+a.seed)>.97)g.rotation.y+=dt*4
-     if(rest<=0){to=spot();if(!to){rest=2;return}from=[p.x,p.y,p.z];u=0;len=Math.hypot(to[0]-p.x,to[1]-p.y,to[2]-p.z)}
+     if(rest<=0){at=1-at;to=seats[at];if(!to){rest=2;return}from=[p.x,p.y,p.z];u=0;len=Math.hypot(to[0]-p.x,to[1]-p.y,to[2]-p.z)}
      return}
    u=Math.min(1,u+dt*4.5/Math.max(1,len));const k=u*u*(3-2*u)
-   const nx=from[0]+(to[0]-from[0])*k,nz=from[2]+(to[2]-from[2])*k,ny=from[1]+(to[1]-from[1])*k+Math.sin(Math.PI*u)*Math.min(1.5,len*.15)
+   const nx=from[0]+(to[0]-from[0])*k,nz=from[2]+(to[2]-from[2])*k,ny=Math.min(ceiling,from[1]+(to[1]-from[1])*k+Math.sin(Math.PI*u)*Math.min(1.5,len*.15))
    const head=Math.atan2(nx-p.x,nz-p.z),turn=Math.atan2(Math.sin(head-g.rotation.y),Math.cos(head-g.rotation.y))
    if(Math.hypot(nx-p.x,nz-p.z)>.001){g.rotation.y+=turn*Math.min(1,dt*10)}
    roll+=(-turn*3-roll)*Math.min(1,dt*6);g.rotation.z=Math.max(-.6,Math.min(.6,roll))
    g.rotation.x=Math.max(-.5,Math.min(.5,-(ny-p.y)/Math.max(.001,dt)*.08));p.set(nx,ny,nz)
    const flapping=Math.sin(t*2.2+a.seed)>-.3||u<.2||u>.8
-   wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(flapping?.75*Math.sin(t*28+a.seed):-.1))
+   wings.forEach((w,i)=>{w.scale.x=1;w.rotation.set(0,0,(i?-1:1)*(flapping?.75*Math.sin(t*28+a.seed):-.1))})
    if(u>=1)rest=2+Math.random()*6
  }
 }
@@ -1406,7 +1697,9 @@ function perchFlier(g,perches,busy,at,face,kind){
  const [wl,wr]=g.userData.legs,head=g.userData.head,big=kind==='condor'||kind==='cal'
  let rest=8+Math.random()*30,sun=0,spread=0,fly=null,u=0,yaw=g.rotation.y
  const wings=(o,flap)=>{spread+=(o-spread)*Math.min(1,flap?1:.05);const f=flap||0
-   wl.rotation.z=-.12-spread*1.45+f;wr.rotation.z=.12+spread*1.45-f;wl.scale.y=wr.scale.y=1+spread*(g.userData.extension-1)}
+   wl.rotation.z=-.12-spread*1.45+f;wr.rotation.z=.12+spread*1.45-f;wl.scale.y=wr.scale.y=1+spread*(g.userData.extension-1)
+   // Roll the blade about its long axis as the torso pitches forward in flight.
+   wl.rotation.y=-g.rotation.x;wr.rotation.y=g.rotation.x;head.rotation.x=-.85*g.rotation.x}
  return (a,t,dt)=>{
    const p=g.position
    if(!fly){
@@ -1425,7 +1718,7 @@ function perchFlier(g,perches,busy,at,face,kind){
    u=Math.min(1,u+dt*(big?3.5:4.5)/Math.max(2,fly.len));const k=u*u*(3-2*u),f=fly.from,q=fly.to
    p.set(f[0]+(q[0]-f[0])*k,f[1]+(q[1]-f[1])*k+Math.sin(Math.PI*u)*Math.min(2.5,fly.len*.25),f[2]+(q[2]-f[2])*k)
    g.rotation.y+=wrapA(Math.atan2(q[0]-f[0],q[2]-f[2])-g.rotation.y)*Math.min(1,dt*6)
-   g.rotation.x+=((u<.85?1.25:.2)-g.rotation.x)*Math.min(1,dt*5)
+   g.rotation.x=1.31*Math.min(1,u*5,(1-u)*4)
    const flapping=u<.3||u>.8
    spread=1;wings(1,flapping?.55*Math.sin(t*(big?6:8)):.05)
    if(u>=1){fly=null;spread=1}
@@ -1439,20 +1732,23 @@ function perchFlier(g,perches,busy,at,face,kind){
 function hippoActor(x,z,a,s){
  const g=group(scene,x,0,z,a),c='#7a6a68',pink='#c98f88';g.scale.setScalar(s)
  // The waterline is relative to the middle of the barrel. Feet are .88 m below the origin.
- B(g,c,0,0,-.28,.78,.71,1.3,round);B(g,'#9c7974',0,-.24,-.23,.69,.51,1.12,round)
- B(g,c,0,-.01,.48,.69,.7,.74,round)
+ mammalContour(g,c,[[-1.58,.01,0,0],[-1.52,0,.327,.342],[-1.327,-.027,.57,.552],[-.992,-.023,.704,.661],
+   [-.632,-.018,.777,.722],[-.217,-.021,.792,.731],[.232,-.012,.748,.702],[.53,-.009,.695,.682],
+   [.791,.035,.607,.562],[1.042,.112,.473,.364],[1.239,.142,0,0]],true)
  g.userData.legs=[[-.39,.49],[.39,.49],[-.39,-.97],[.39,-.97]].map(([lx,lz])=>limb(g,lx,-.29,lz,p=>{
    B(p,c,0,-.14,0,.25,.39,.27,round);B(p,c,0,-.46,.035,.2,.13,.23,round)
    for(const i of [-1.5,-.5,.5,1.5])B(p,'#61524f',i*.083,-.536,.226-.03*Math.abs(i),.046,.048,.07)}))
  g.userData.tail=limb(g,0,.15,-1.49,p=>L(p,c,[0,0,0],[0,-.33,-.13],.045))
  const head=g.userData.head=limb(g,0,.27,.92,h=>{
-   B(h,c,0,0,.28,.55,.46,.59,round);B(h,c,0,0,.9,.54,.275,.45,round)
+   B(h,c,0,0,.28,.55,.46,.59,round)
+   mammalContour(h,c,[[.353,.032,.382,.267],[.61,.027,.467,.243],[.815,.016,.539,.241],[1.053,0,.532,.228],[1.238,-.015,.433,.187],[1.317,-.02,.28,.145],[1.35,-.027,0,0]],true)
+   for(const side of [-1,1])for(let i=0;i<5;i++)B(h,'#524441',side*(.212+i*.049),-.046+.037*(i%2),1.327-.017*i,.011)
    for(const e of [-1,1]){
      B(h,c,e*.31,.36,.47,.126,.147,.15,round);B(h,'#1c1a19',e*.366,.414,.584,.045)
      B(h,c,e*.21,.22,1.1,.13,.12,.14,round);B(h,'#3a2f2e',e*.21,.315,1.168,.064,.035,.052)}})
  head.userData.ears=[-1,1].map(e=>limb(head,e*.36,.31,.05,q=>{B(q,c,e*.023,.069,0,.094,.14,.048,round);B(q,pink,e*.03,.09,.035,.058,.084,.022)}))
  head.userData.jaw=limb(head,0,-.185,.31,j=>{B(j,c,0,-.067,.55,.52,.16,.51,round);B(j,pink,0,.055,.55,.445,.051,.445,round)
-   for(const e of [-1,1])L(j,'#efe8d8',[e*.36,0,.77],[e*.38,.24,.8],.063,cone)})
+   for(const e of [-1,1])mammalTail(j,'#efe8d8',[[e*.36,0,.77],[e*.376,.141,.826],[e*.371,.265,.776]],.061,.012)})
  const ring=new T.Mesh(new T.RingGeometry(1.4,1.7,24),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}))
  ring.rotation.x=-Math.PI/2;g.add(ring);g.userData.ring=ring
  const puff=new T.Mesh(new T.SphereGeometry(.25,8,6),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}))
@@ -1519,7 +1815,7 @@ function hippoLife(g,poly,lvl,lure,herd){
    else if(dz&&breath>0){head.rotation.x+=(-.35-head.rotation.x)*Math.min(1,dt*2)}
    else{head.rotation.x*=.9;jaw.rotation.x*=.9}
    if(flick>0){flick-=dt;const f=.7*Math.sin(t*30);el.rotation.z=f;er.rotation.z=-f}else{el.rotation.z*=.8;er.rotation.z*=.8}
-   splash=Math.max(0,splash-dt*.5);ring.visible=depth>top-.6;ring.position.y=(lvl-p.y)/s+.03
+   splash=Math.max(0,splash-dt*.5);ring.visible=depth>top-.6;waterRing(g,ring,(lvl-p.y)/s+.03)
    const r=1+(1-splash)*1.8+.05*Math.sin(t*2);ring.scale.set(r,r,1);ring.material.opacity=.05+splash*.5
    puff.visible=splash>.4;puff.material.opacity=(splash-.4)*1.2;const ps=1+(1-splash)*4;puff.scale.setScalar(ps);puff.position.y=.6+(1-splash)*1.5
  }
@@ -1538,28 +1834,32 @@ AREA_HOOKS.push([-102,400,()=>{const [poly,lvl]=data.water[2]
 // little, breathing slowly, for a minute or so, and gets up before it walks off. Guesses: how often, how long, the pose.
 function apeActor(x,z,a,s,male,bonobo=false){
  const g=group(scene,x,H(x,z),z,a),c=bonobo?'#292526':'#3d3a3d',face='#282328'
- const build=bonobo?.73:1
- g.scale.setScalar(s*(bonobo?.81:.675))
+ const build=bonobo?.73:male?1:.88
+ g.scale.setScalar(s*(bonobo?.716:.675))
  const body=g.userData.body=limb(g,0,0,0,b=>{
    B(b,c,0,.95,.02,.475*build,.525*build,.8,round)
    B(b,c,0,1.1,.43,.59*build,.462*build,.44,round)
    B(b,c,0,.76,-.4,.4*build,.424*build,.395,round)
-   if(male)B(b,'#8f8d88',0,1.19,-.15,.443,.303,.635,round)})
+   if(male)B(b,'#96928d',0,1.182,-.154,.459,.312,.65,round)
+   if(bonobo)B(b,'#e5dfcf',0,.646,-.74,.102,.062,.063)})
  g.userData.head=limb(body,0,1.24,.735,h=>{
    B(h,c,0,.05,.12,.252,.275,.261,round)
    if(male)B(h,c,0,.21,.042,.18,.179,.22,round)
+   if(bonobo)for(const sign of [-1,1])B(h,'#211d1c',sign*.111,.204,.111,.146,.121,.207,round).rotation.z=-sign*.72
    B(h,face,0,-.025,.322,.194,.2,.105,round)
    B(h,face,0,-.105,.393,.139,.106,.097,round)
    B(h,'#1c191a',0,.006,.418,.087,.048,.053)
    B(h,face,0,.124,.36,.19,.048,.06,round)
+   B(h,bonobo?'#986f67':'#151314',0,-.127,.485,.093,.012,.009)
    for(const e of [-1,1]){
      B(h,face,e*.241,.04,.099,bonobo?.061:.038,.065,.041)
      B(h,'#110e0e',e*.035,0,.465,.015)
-     B(h,'#9b7453',e*.081,.067,.41,.025);B(h,'#100f0f',e*.081,.067,.427,.017)
+     B(h,'#744c32',e*.081,.067,.409,.022);B(h,'#100f0f',e*.081,.067,.423,.016)
+     B(h,'#e4dccf',e*.084,.073,.436,.004)
    }})
  const arm=sx=>limb(body,sx*.436*build,1.18,.55,q=>{
    const elbow=[sx*.067,-.51,-.084]
-   L(q,c,[0,0,0],elbow,.155*build);B(q,c,...elbow,.149*build)
+   L(q,c,[0,0,0],elbow,.155*build);B(q,c,...elbow,.149*build);B(q,c,0,-.156,0,.188*build,.268,.183*build)
    q.userData.forearm=limb(q,...elbow,f=>{
      L(f,c,[0,0,0],[-sx*.067,-.55,.171],.12*build)
      B(f,face,-sx*.067,-.575,.193,.115*build,.095,.144,round)
@@ -1569,7 +1869,8 @@ function apeActor(x,z,a,s,male,bonobo=false){
  const leg=sx=>limb(body,sx*.274*build,.72,-.45,q=>{
    B(q,c,0,-.163,.035,.182*build,.28,.199)
    L(q,c,[0,-.15,.057],[0,-.64,-.043],.111*build)
-   B(q,face,0,-.66,.066,.12*build,.06,.213,round)
+   B(q,face,0,-.66,.066,.12*build,.06,.187,round)
+   for(let k=-2;k<=2;k++)B(q,face,k*.039*build,-.685,.217-.01*Math.abs(k),.024*build,.035,.077)
  })
  g.userData.legs=[arm(-1),arm(1),leg(-1),leg(1)]
  return g
@@ -1628,9 +1929,17 @@ function apeLife(male,naps){
 // riding along as she knuckle-walks and staying on when she sits, its head turning to look about. Guess: which female
 // has the infant (the zoo's troop has had several babies).
 function babyOnBack(g){const c='#4a4446',face='#2c2829'
- const root=g.userData.baby=limb(g.userData.body,0,1.56,-.12,q=>{B(q,c,0,0,0,.2,.16,.28,round);B(q,'#e8e4da',0,.04,-.27,.05,.05,.05,round)
-   for(const sx of [-1,1]){L(q,c,[sx*.14,.02,.15],[sx*.36,-.12,.2],.06);L(q,c,[sx*.12,0,-.16],[sx*.3,-.14,-.12],.06)}})
- root.rotation.x=.25;g.userData.babyHead=limb(root,0,.12,.3,h=>{B(h,c,0,0,0,.14,.14,.13,round);B(h,face,0,-.02,.1,.1,.09,.05,round)})}
+ const root=g.userData.baby=limb(g.userData.body,0,1.496,-.12,q=>{B(q,c,0,0,0,.2,.16,.28,round);B(q,'#e8e4da',0,.04,-.27,.05,.05,.05,round)
+   for(const sx of [-1,1]){
+     L(q,c,[sx*.14,.02,.15],[sx*.314,-.172,.2],.053);B(q,face,sx*.309,-.194,.2,.053)
+     L(q,c,[sx*.12,0,-.16],[sx*.232,-.24,-.12],.057);B(q,face,sx*.231,-.264,-.097,.059,.051,.074)
+   }})
+ root.rotation.x=.25;g.userData.babyHead=limb(root,0,.12,.3,h=>{B(h,c,0,0,0,.14,.14,.13,round);B(h,face,0,-.02,.1,.1,.09,.05,round)
+   B(h,'#161416',0,-.013,.149,.032,.016,.011)
+   for(const side of [-1,1]){
+     B(h,face,side*.126,.004,.04,.029,.038,.021)
+     B(h,'#0f0e0d',side*.042,.016,.14,.015)
+   }})}
 // Now and then, while its mother sits, the baby climbs down and plays on the ground beside her: tottering about on all
 // fours, rolling over, bouncing, never more than an arm's reach away, then climbs back onto her back before she moves on.
 // Guesses: how often and how long it plays.
@@ -1640,7 +1949,7 @@ function babyPlay(g,t,dt,mode,a){const u=g.userData,r=u.baby;if(!r)return
  u.bf+=(want-u.bf)*Math.min(1,dt*(want?.6:2.5));const f=u.bf,k=f*f*(3-2*f)
  const px=.85+.25*Math.sin(t*.7),gz=.35+.3*Math.sin(t*.43),gy=.17+.08*Math.abs(Math.sin(t*3.1))*(Math.sin(t*.9)>.3?1:0)
  const bx=u.body.rotation.x,dy=gy-u.body.position.y,py=dy*Math.cos(bx)+gz*Math.sin(bx),pz=gz*Math.cos(bx)-dy*Math.sin(bx)
- r.position.set(px*k,1.56+(py-1.56)*k,-.12+(pz+.12)*k);r.rotation.x=.25+.5*k;r.rotation.z=k*(Math.sin(t*.5)>.85?Math.sin(t*4)*1.2:.15*Math.sin(t*2))
+ r.position.set(px*k,1.496+(py-1.496)*k,-.12+(pz+.12)*k);r.rotation.x=.25+.5*k;r.rotation.z=k*(Math.sin(t*.5)>.85?Math.sin(t*4)*1.2:.15*Math.sin(t*2))
  r.rotation.y=k*(.8*Math.sin(t*.3))}
 AREA_HOOKS.push([-50,315,()=>{const gorillaFood=scatterFeed(GORILLA_YARD);for(const [x,z,a,s,m] of [[-44,316,2.4,1.05,true],[-40.5,319,1.8,.82,false],[-58,312,1,.8,false],[-62,320,-.5,.84,false],[-48,322,2.8,.55,false]])
  if(inside(x,z,GORILLA_YARD))actor(()=>{const g=apeActor(x,z,a,s,m);if(x===-40.5)babyOnBack(g);return g},g=>{const def=()=>{for(let i=0;i<40;i++){const p=GORILLA_YARD,xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,p,1))return [x,z]}return null}
@@ -1706,53 +2015,128 @@ AREA_HOOKS.push([-60,354,()=>{const fx=-66,fz=356.5,frame={x:fx,z:fz,y:H(fx,fz),
 // unhurried walk with head low, patrolling along the edge of the habitat, then lying down for long spells, head up and
 // watching, the tail tip twitching. Lions rest most of the day, so they lie longest. Once in a while one gives a huge
 // yawn, head back and jaws wide. Guesses: walk speeds, rest lengths, how often they yawn, the patrol routes.
-let catSpot
-function catActor(x,z,a,kind,s){
- catSpot??=new T.IcosahedronGeometry(1)
- const tig=kind==='tiger',ch=kind==='cheetah',c=kind==='fishing'?'#8a8272':tig?'#df7b2a':kind==='jaguar'||kind==='leopard'?'#d9a64a':kind==='snow'?'#d8d6cf':ch?'#e0b867':'#c99a5a',cream='#efe0c4',dk='#2b2420',h=.62
- const g=group(scene,x,H(x,z),z,a);// Keep the joint pivots shared, fit each species' shoulder and head-to-rump lengths independently.
- const snow=kind==='snow',fish=kind==='fishing',rosettes=kind==='jaguar'||kind==='leopard'||snow
- g.scale.set(s,s*(snow?.78:fish?.85:tig?.9:1),s*(snow?.84:ch?.9:kind==='cougar'?.94:kind==='female'?.85:1))
- const body=g.userData.body=limb(g,0,0,0,b=>{
-   const w=ch?.222:.30,ry=ch?.245:.30
-   B(b,c,0,h,0,w,ry,.75,round);B(b,cream,0,h-ry*.6,0,w*.68,ry*.47,.55,round)
-   B(b,c,0,h+.11,.53,w*.73,.20,.26,round)
-   if(kind==='male')B(b,'#7a4f2a',0,h+.2,.58,.36,.4,.3,round)
-   // Track both flanks of the ellipsoid. The spot layout stays fixed on reload.
-   if(tig||rosettes||fish||ch)for(const e of [-1,1]){
-     const skin=(u,v)=>[e*w*Math.sqrt(1-u*u-v*v),h+ry*v,.75*u]
-     if(tig)for(let k=-3;k<=3;k++){
-       const u=k*.195+.022*Math.sin(k*2+e),v=k%2?-.16:-.58
-       L(b,dk,skin(u,.72),skin(u+.053,.37),.027);L(b,dk,skin(u+.053,.37),skin(u-.04,v),.029,cone)
-     }else for(let j=-2;j<=2;j++)for(let k=-4;k<=4;k++){
-       const u=k*.174+.033*(j%2)+.05*Math.sin(9*k+2*j+e),v=j*.28+.088*Math.sin(4*k+5*j+e)
-       if(u*u+v*v>.85)continue
-       const [x,y,z]=skin(u,v),r=(rosettes?.042:.023)*(1+.22*Math.cos(4*k+3*j))
-       B(b,dk,x,y,z,.016,r,r*.92,catSpot)
-       if(rosettes)B(b,c,x+e*.013,y,z,.011,r*.53,r*.49,catSpot)
-     }
-   }})
- const head=g.userData.head=limb(body,0,h+.22,.72,hd=>{B(hd,c,0,0,0,.2,.19,.22,round);B(hd,cream,0,-.03,.16,.11,.07,.1,round);B(hd,dk,0,.02,.25,.04)
-   for(const e of [-1,1]){B(hd,c,e*.13,.15,-.02,.06,.06,.03,round);B(hd,dk,e*.08,.06,.19,.025)}
-   if(kind==='male')B(hd,'#7a4f2a',0,.02,-.1,.34,.36,.2,round)
-   if(tig||rosettes||ch)for(const e of [-1,1]){
-     B(hd,dk,e*.148,.163,-.035,.047,.046,.026)
-     for(let i=0;i<3;i++)B(hd,dk,e*.191,.043-i*.038,-.066+.03*i,.015,.015,tig?.059:.019)
+// Use the same sections for the skin and the coat pattern. Strokes follow
+// the actual flank and continue up over the spine, including on narrow cats.
+function catCoat(b,rows,tig,rings,jag,cub,fish){
+ const positions=[],indices=[]
+ function point(side,z,angle){
+   let i=1
+   while(i<rows.length-1&&rows[i][0]<z)i++
+   const a=rows[i-1],d=rows[i],f=(z-a[0])/(d[0]-a[0]),r=j=>a[j]+f*(d[j]-a[j])
+   const w=r(2)+.003,y=r(1),h=r(3)+.003
+   // Interpolate on the polygon edges, matching mammalContour's sixteen sides.
+   const t=angle*8/Math.PI,k=Math.floor(t)*Math.PI/8,l=k+Math.PI/8,m=t-Math.floor(t)
+   positions.push(side*w*((1-m)*Math.cos(k)+m*Math.cos(l)),y+h*((1-m)*Math.sin(k)+m*Math.sin(l)),z)
+ }
+ function strip(side,n,build){
+   const off=positions.length/3
+   for(let j=0;j<=n;j++){
+     build(j/n)
+     if(!j)continue
+     const q=off+2*j
+     if(side>0)indices.push(q-2,q-1,q,q-1,q+1,q)
+     else indices.push(q-2,q,q-1,q-1,q,q+1)
    }
-   if(ch)for(const e of [-1,1])L(hd,dk,[e*.08,.04,.18],[e*.07,-.07,.24],.012)})
- head.userData.jaw=limb(head,0,-.07,.08,j=>{B(j,cream,0,-.03,.1,.1,.05,.12,round);B(j,'#b05a5a',0,.01,.08,.07,.02,.09)})
- g.userData.legs=[[-.17,.48],[.17,.48],[-.17,-.48],[.17,-.48]].map(([lx,lz])=>limb(body,lx*(ch?.76:1),h,lz,l=>{
-   const hind=lz<0,knee=[0,-.27,hind?.08:-.035],ankle=[0,-.46,hind?-.08:0]
-   B(l,c,...knee,.071);B(l,c,...ankle,.052)
-   B(l,c,0,-.075,0,ch?.085:.115,.225,hind?.157:.12,round)
-   L(l,c,[0,0,0],knee,.074);L(l,c,knee,ankle,.056);L(l,c,ankle,[0,-h+.045,0],.047)
-   B(l,cream,0,-h+.05,.041,.071,.05,.102,round)}))
+ }
+ for(const side of [-1,1]){
+   if(tig){
+     for(let j=-5;j<=5;j++){
+       const z=j*.122+.019*Math.sin(j*23),end=-.23-.62*Math.abs(Math.sin(j*2+side))
+       strip(side,14,f=>{
+         const a=Math.PI/2+(end-Math.PI/2)*f,c=z+.044*Math.sin(f*5+j)*f+.025*f*side,w=.031*(1-f*f)
+         point(side,c-w,a);point(side,c+w,a)
+       })
+       if(j%2)strip(side,7,f=>{
+         const c=z+.021*Math.sin(2.5+j)+.081*f*side,w=.018*(1-f)
+         point(side,c-w,.67-f);point(side,c+w,.67-f)
+       })
+     }
+   }else for(let j=-4;j<=4;j++)for(let i=-2;i<=3;i++){
+     const z=j*.143+.039*Math.sin(i*10+j*3+side),a=i*.422+.09*Math.cos(j*7+i*4+side)+.069*(j%2)
+     const r=(rings?.039:cub?.024:.022)*(1+.26*Math.cos(11*i+4*j+side))
+     const spot=(ri,ro)=>strip(side,8,f=>{
+       const t=f*Math.PI*2+.41*j,da=Math.sin(t)*(fish?2.65:3.6)*r,dz=Math.cos(t)*r*(fish?1.5:1)
+       point(side,z+ri*dz,a+ri*da);point(side,z+ro*dz,a+ro*da)
+     })
+     spot(rings?.55:0,1)
+     if(jag)spot(0,.19)
+   }
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals()
+ add(b,geo,cub?'#976436':'#251e1c',0,0,0,1,1,1)
+}
+function catActor(x,z,a,kind,s){
+ const tig=kind==='tiger',ch=kind==='cheetah',snow=kind==='snow',fish=kind==='fishing',jag=kind==='jaguar',male=kind==='male',cub=kind==='female'&&s<.6
+ const rosettes=jag||kind==='leopard'||snow,c=fish?'#918972':tig?'#db7425':jag?'#cd9038':kind==='leopard'?'#e2b36a':snow?'#d8d6cf':ch?'#deb262':kind==='cougar'?'#b58762':'#c99a5a',cream=snow?'#fbf9f2':'#efdfc0',dk='#2b2420',h=.62
+ const g=group(scene,x,H(x,z),z,a)
+ g.scale.set(s,s*(snow?.78:fish?.85:tig?.9:cub?.9:1),s*(snow?.84:ch?.9:kind==='cougar'?.94:kind==='female'?.85:1))
+ const body=g.userData.body=limb(g,0,0,0,b=>{
+   const w=ch?.207:jag?.321:fish?.278:.263,belly=ch?.461:jag?.293:.324
+   const rows=[[-.75,.623,0,0],[-.701,.626,w*.52,.157],[-.58,.614,w*.86,.242],[-.443,.61,w,.278],
+     [-.25,.625,w*.94,.268],[-.057,(.892+belly)/2,w*.9,(.892-belly)/2],[.177,.602,w,.293],[.39,.599,w,.321],
+     [.51,.631,w*.92,.295],[.619,.68,w*.72,.25],[.751,.742,w*.59,.174],[.819,.758,0,0]]
+   mammalContour(b,c,rows,true)
+   if(tig||rosettes||fish||ch||cub)catCoat(b,rows,tig,rosettes,jag,cub,fish)
+   B(b,cream,0,.406,.346,w*.56,.138,.223,round)
+   if(male){
+     B(b,'#82522f',0,.769,.513,.306,.371,.289,round)
+     for(let i=-3;i<=3;i++)B(b,'#633c23',i*.061,.594+.014*Math.abs(i),.643,.091,.21-.024*Math.abs(i),.12,round)
+   }
+ })
+ const head=g.userData.head=limb(body,0,h+.149,.734,hd=>{
+   mammalContour(hd,c,[[-.217,0,0,0],[-.146,.016,.15,.153],[-.042,.012,.205,.2],[.046,.006,.202,.184],
+     [.13,-.005,.168,.139],[.179,-.023,.127,.101],[.215,-.042,.081,.068],[.223,-.054,0,0]],true)
+   if(male){
+     B(hd,'#82502a',0,.03,-.104,.3,.302,.171,round)
+     for(let i=0;i<17;i++){const a=i*Math.PI*2/17
+       B(hd,i%3?'#764322':'#89542b',.204*Math.cos(a),.222*Math.sin(a)-.014,-.025,.078,.102+.04*Math.sin(i*7),.067).rotation.z=a-1.571}
+   }
+   for(const e of [-1,1]){
+     const ear=B(hd,dk,e*.151,.164,-.047,cub?.071:.058,cub?.077:.067,.044,round);ear.rotation.z=-e*.41
+     B(hd,'#b88968',e*.154,.166,-.014,.038,.045,.017).rotation.z=-e*.41
+     B(hd,cream,e*.088,.037,.172,.055,.037,.018).rotation.z=e*.32
+     B(hd,dk,e*.09,.042,.184,.035,.023,.016,round).rotation.z=e*.23
+     B(hd,'#bd8739',e*.09,.042,.196,.019,.016,.011)
+     B(hd,dk,e*.09,.042,.202,.011,.015,.007)
+     B(hd,cream,e*.085,.048,.208,.004)
+     B(hd,cream,e*.048,-.063,.197,.074,.053,.076,round)
+     for(let i=0;i<3;i++)B(hd,'#695240',e*(.066+i*.013),-.061-i*.006,.269-.009*i,.004)
+     if(ch||kind==='cougar')L(hd,dk,[e*.069,.034,.193],[e*.111,-.085,.226],ch?.013:.008)
+     if(tig||rosettes||fish||ch){
+       for(let i=0;i<3;i++)B(hd,dk,e*.193,.045-i*.048,.011+i*.026,.014,.011,tig?.082:.021).rotation.x=.32
+       for(let i=0;i<3;i++)B(hd,dk,e*(.034+i*.029),.152-i*.022,.102+i*.015,tig||fish?.014:.009,.016,tig||fish?.048:.014).rotation.x=.81
+     }
+   }
+   B(hd,dk,0,-.025,.253,.052,.024,.024,round);B(hd,dk,0,-.049,.255,.017,.026,.014)
+   B(hd,dk,0,-.104,.195,.092,.021,.065,round)
+ })
+ head.scale.set(cub?1.25:ch?.86:jag||tig?1.09:1,cub?1.2:ch?.9:1,cub?1.11:ch?.91:1)
+ head.userData.jaw=limb(head,0,-.097,.107,j=>{B(j,cream,0,-.032,.083,.097,.039,.075,round);B(j,'#b05a5a',0,-.003,.071,.067,.019,.078)})
+ g.userData.legs=[[-.16,.463],[.16,.463],[-.16,-.47],[.16,-.47]].map(([lx,lz])=>limb(body,lx*(ch?.71:1),h,lz,l=>{
+   const hind=lz<0,w=ch?.086:jag?.131:.115,e=Math.sign(lx)
+   mammalContour(l,c,[[.228,0,0,0],[.164,0,w*.74,.11],[.056,0,w,hind?.191:.133],[-.125,hind?.045:-.027,w,hind?.169:.123],
+     [-.256,hind?.065:-.049,w*.727,.085],[-.371,hind?-.011:-.024,w*.56,.069],[-.454,hind?-.063:0,w*.484,.06],[-.555,0,.046,.051],[-.6,.025,0,0]])
+   B(l,snow?cream:c,0,-.57,.042,.077,.05,.098,round)
+   for(const i of [-1,0,1])B(l,cream,i*.038,-.589,.107-.011*Math.abs(i),.029,.03,.043)
+   if(tig||rosettes||ch||fish||cub)for(let j=0;j<4;j++){
+     B(l,cub?'#976436':dk,e*w*[.973,.899,.719,.586][j],-.083-j*.081,hind?[.039,.051,.065,.03][j]:-.026,.013,.014,tig?.076:.022)
+   }
+ }))
  if(kind==='snow'){const tw=g.userData.tail=limb(body,0,h,-.72,()=>{});let par=tw;const seg=g.userData.tailSeg=[]
    for(let i=0;i<5;i++){const r=.078-i*.004,sg=limb(par,0,0,i?-.23:0,q=>{L(q,c,[0,0,0],[0,0,-.25],r);B(q,c,0,0,-.23,r,r,r,round);if(i>1)B(q,'#4a4440',0,r*.55,-.12,r*.8,r*.5,.05,round);if(i===4)B(q,'#3b3632',0,0,-.25,r*1.05,r*1.05,.07,round)});seg.push(sg);par=sg}
-   return g}
- g.userData.tail=limb(body,0,h,-.72,t=>{L(t,c,[0,0,0],[0,-.35,-.35],.04);L(t,c,[0,-.35,-.35],[0,-.4,fish?-.62:-.75],.035)
-   if(tig||ch||rosettes)for(let i=1;i<=3;i++)B(t,dk,0,-.35-.0125*i,-.35-.1*i,.041,.041,.032)
-   B(t,dk,0,-.4,fish?-.63:-.76,.045,.045,.058,round)})
+   snowTail(g,0,{seed:0});return g}
+ g.userData.tail=limb(body,0,h,-.72,t=>{
+   const len=fish?.45:jag?.68:ch?.94:.83,r=fish?.051:jag?.047:.039
+   const pts=[[0,0,0],[.021,-.086,-.16*len],[.034,-.253,-.43*len],[0,-.34,-.742*len],[-.025,-.32,-.93*len],[-.032,-.245,-len]]
+   mammalTail(t,c,pts,r,r*.77)
+   if(tig||ch||rosettes||fish){
+     const path=new T.CatmullRomCurve3(pts.map(p=>new V(...p)))
+     for(let i=0;i<5;i++){const f=.48+i*.117
+       L(t,dk,path.getPointAt(f-.023).toArray(),path.getPointAt(f+.023).toArray(),r*(1.11-.22*f))}
+   }
+   B(t,dk,...pts[5],.041,male||kind==='female'?.079:.045,.044,round).rotation.x=-.44
+ })
  return g
 }
 // Cats stretch on getting up: about half the times a resting big cat rises, it first does the long bow, forelegs reaching
@@ -1769,18 +2153,30 @@ const catRise=(g,mode)=>mode==='look'&&Math.random()<.5?2.8:0
 function snowTail(g,t,a){const S=g.userData.tailSeg,l=Math.max(0,Math.min(1,-g.userData.body.position.y/.3)),tw=.25*Math.max(0,Math.sin(t*.9+a.seed*2))*Math.sin(t*6)
  const p=g.position,up=p.y-H(p.x,p.z)>.5,walk=[-.8,.3,.3,.3,.3],lie=up?[-1.45,.05,.05,.1,.15]:[-.95,.95,0,0,0],yw=up?[0,0,0,0,0]:[0,.75,.65,.6,.5]
  S.forEach((q,i)=>{q.rotation.x=walk[i]*(1-l)+lie[i]*l;q.rotation.y=yw[i]*l+(i===4?tw*l+.15*Math.sin(t*1.3+a.seed)*(1-l):0)+(up&&i===1?.2*Math.sin(t*.8+a.seed)*l:0)})}
+function catFeet(g,mode,groom){
+ const {body,legs}=g.userData,pitch=body.rotation.x,c=Math.cos(pitch)
+ body.position.y=Math.max(body.position.y,mammalSupport(body,pitch))
+ legs.forEach((leg,i)=>{
+   const x=leg.rotation.x,last=leg.userData.last??x
+   leg.userData.last=x
+   if(i===1&&groom){leg.position.y=.62;return}
+   const lift=mode==='walk'&&x<last?.046*Math.max(0,1-(x/.39)**2):0
+   const foot=(mammalSupport(leg,x+pitch)+lift-body.position.y+leg.position.z*Math.sin(pitch))/c
+   leg.position.y=foot
+ })
+}
 function catLife(){
  let lie=0,yawn=0,nextYawn=40+Math.random()*120
  return (g,t,dt,mode,a)=>{
    const body=g.userData.body,legs=g.userData.legs,head=g.userData.head,jaw=head.userData.jaw,tail=g.userData.tail
    if(mode==='rise'){a.rs=(a.rs||0)+dt;const k=a.rs,up=Math.min(1,k/.6),st=Math.max(0,Math.min(1,(k-.6)/.5,(2.8-k)/.5)),y=Math.max(0,Math.sin(Math.PI*Math.min(1,Math.max(0,(k-.9)/1.4))))
-     lie=1-up;body.position.y=-.3*lie-.2*st;body.rotation.x=.32*st;legs.forEach((l,i)=>l.rotation.x=i<2?-1.45*lie-1*st:-1.35*lie+.15*st)
-     head.rotation.x=.25*st-.5*y;jaw.rotation.x=.8*y;tail.rotation.x=.15*st;tail.rotation.y=0;return}
+     lie=1-up;body.position.y=-.3*lie-.12*st;body.rotation.x=.24*st;legs.forEach((l,i)=>l.rotation.x=i<2?-1.198*lie-1*st:-1.115*lie+.15*st)
+     head.rotation.x=.25*st-.5*y;jaw.rotation.x=.8*y;tail.rotation.x=.194*lie+.15*st;tail.rotation.y=0;catFeet(g,mode,false);return}
    if(a.rs){a.rs=0;body.rotation.x=0}
    lie+=((mode==='walk'?0:1)-lie)*Math.min(1,dt*(mode==='walk'?3:.8))
    body.position.y=-.3*lie
-   if(lie>.02){legs.forEach((l,i)=>l.rotation.x=l.rotation.x*(1-lie)+(i<2?-1.45:-1.35)*lie)
-     tail.rotation.y=(.4+.25*Math.sin(t*2.3+a.seed))*lie;tail.rotation.x=.1*lie}
+   if(lie>.02){legs.forEach((l,i)=>l.rotation.x=(mode==='walk'?l.rotation.x*(1-lie):0)+(i<2?-1.198:-1.115)*lie)
+     tail.rotation.y=(.4+.25*Math.sin(t*2.3+a.seed))*lie;tail.rotation.x=.194*lie}
    else{tail.rotation.y=.15*Math.sin(t*1.1+a.seed);tail.rotation.x=0}
    a.chx=(a.chx||0)+((mode==='walk'?.25:-.1)-(a.chx||0))*Math.min(1,dt*2);head.rotation.x=a.chx
    nextYawn-=dt
@@ -1791,6 +2187,7 @@ function catLife(){
    if(a.gr>0&&mode!=='walk'){a.gr-=dt;const k=Math.max(0,Math.min(1,(7-a.gr)/.8,a.gr/.8)),lk=Math.max(0,Math.sin(t*9))
      legs[1].rotation.x=-1.45-.6*k;head.rotation.x=a.chx*(1-k)+(.35+.12*lk)*k;head.rotation.y=head.rotation.y*(1-k)+.3*k;jaw.rotation.x=.15*k*lk}
    else a.gr=0
+   catFeet(g,mode,a.gr>0)
  }
 }
 function edgeSpots(poly,m){
@@ -1821,8 +2218,30 @@ function lionMark(ex){return (g,t,dt,mode,a)=>{const u=g.userData,pm=a.lmPm;a.lm
      u.head.rotation.z=0;if(!tigerScrape(g,dt,t,M.sc)){a.lm=null;u.marking=0;a.lmN=150+Math.random()*150}else return}}
  if(pm==='walk'&&mode!=='walk'&&a.lmN<=0&&u.body.position.y>-.1&&Math.random()<.2){a.lm={k:0,sc:{k:0}};return}
  ex(g,t,dt,mode,a)}}
-function bigCats(list,poly,o){const out=[];for(const [x,z,a,kind,s] of list)if(inside(x,z,poly)){const ex0=o.roar&&kind==='male'?roarLife():o.extra||catLife(),op={leg:.62,swing:.38,bob:.02,turn:1.4,space:2,spot:edgeSpots(poly,1.6),rise:catRise,...o,extra:o.mark?lionMark(ex0):ex0}
-   out.push(actor(()=>catActor(x,z,a,kind,s),g=>{const br=roamer(g,poly,op);return o.wrap?o.wrap(g,br,kind):br}))}return out}
+// Sample a paw-length either side of each axis to estimate the plane
+// under a ground cat. Pitch in the direction of travel, then account for
+// the cross-slope in that pitched frame (YXZ). Do not follow cliff faces.
+function catGrade(g){
+ const p=g.position,a=g.rotation.y,c=Math.cos(a),s=Math.sin(a)
+ const along=.5*g.scale.z,across=.25*g.scale.x
+ const slope=(dx,dz,r)=>(H(p.x+r*dx,p.z+r*dz)-H(p.x-r*dx,p.z-r*dz))/(2*r)
+ const pitch=-Math.atan(slope(s,c,along))
+ g.rotation.x=Math.max(-.56,Math.min(.56,pitch))
+ g.rotation.z=Math.max(-.4,Math.min(.4,Math.atan(slope(c,-s,across)*Math.cos(g.rotation.x))))
+}
+function bigCats(list,poly,o){
+ const out=[]
+ for(const [x,z,a,kind,s] of list)if(inside(x,z,poly)){
+   const ex0=o.roar&&kind==='male'?roarLife():o.extra||catLife()
+   const op={leg:.62,swing:.38,bob:0,turn:1.4,space:2,spot:edgeSpots(poly,1.6),rise:catRise,...o,extra:o.mark?lionMark(ex0):ex0}
+   out.push(actor(()=>catActor(x,z,a,kind,s),g=>{
+     const br=roamer(g,poly,op),tick=o.wrap?o.wrap(g,br,kind):br
+     catGrade(g)
+     return (a,t,dt)=>{tick(a,t,dt);catGrade(g)}
+   }))
+ }
+ return out
+}
 // Two lion cubs, a few months old, trail one lioness. When she settles, they play the way cubs do: chasing each other
 // round her in short scampering bursts, then flopping down beside her to rest. Now and then a cub stalks her tail:
 // creeps up behind, crouches low with its rump wiggling, pounces on the tail tip and bats at it as she flicks it away. Guesses: their age and size (about
@@ -1951,7 +2370,7 @@ function tigerRoll(g,dt,t,r){const u=g.userData,b=u.body;r.k+=dt;const D=r.dur,k
  if(k>=D){b.rotation.z=0;b.position.x=0;b.position.y=-.3;u.head.rotation.z=0;return false}return true}
 AREA_HOOKS.push([8,388,()=>{const pool=[4.6,392.6],water=[4.2,391.3],edge=edgeSpots(TIGER_YARD,1.6),life=catLife();let sip=null,tree=null,tg=null,roll=null,rollN=60+Math.random()*120,scr=null,scrN=20+Math.random()*60
  const trees=data.trees.filter(([x,z,h])=>h>4&&inside(x,z,TIGER_YARD)&&!(typeof goneTree==='function'&&goneTree([x,z])))
- bigCats([[14.5,383,-1.9,'tiger',1.35]],TIGER_YARD,{speed:1.1,pause:[15,45],spot:()=>{const r=Math.random();sip=null;tree=null
+ bigCats([[11.85,388,-1.96,'tiger',1.35]],TIGER_YARD,{speed:1.1,pause:[15,45],spot:()=>{const r=Math.random();sip=null;tree=null
      if(r>.3&&r<.42&&trees.length){const [x,z,h]=trees[Math.floor(Math.random()*trees.length)],tr=Math.min(.39,h*.018),an=(tg?Math.atan2(tg.position.x-x,tg.position.z-z):Math.random()*6.3)+(Math.random()-.5)*1.2,d=tr+.9*1.35,X=x+Math.sin(an)*d,Z=z+Math.cos(an)*d;if(insideBy(X,Z,TIGER_YARD,.6)){tree={tree:[x,z,tr],an,k:0};return [X,Z]}}
      return r<.18?[pool[0]+(Math.random()-.5)*1.2,pool[1]+(Math.random()-.5)*.5]:r<.3?(sip=[water[0]+(Math.random()-.5)*1.2,390.4]):edge()},
    atGoal:at=>at&&Math.hypot(at[0]-pool[0],at[1]-pool[1])<1.2?40+Math.random()*50:sip?9+Math.random()*5:tree?(tree.scr=Math.random()<.5,tree.side=Math.random()<.5?1:-1,tree.end=tree.scr?9.5+Math.random()*1.5:5.2,tree.end+.3):0,
@@ -2040,16 +2459,50 @@ function bearActor(x,z,a,andean,sun,polar){
    if(polar){mammalContour(b,c,[[-.22,.23,0,0],[-.18,.23,.165,.187],[-.09,.222,.28,.33],[.055,.221,.349,.412],
      [.24,.219,.375,.455],[.46,.235,.368,.481],[.69,.251,.341,.469],[.85,.271,.305,.41],
      [1,.283,.258,.319],[1.16,.279,.21,.237],[1.34,.271,.182,.188],[1.43,.27,0,0]],true);return}
-   B(b,c,0,.15,.45,.38,.38,.68,round);B(b,c,0,.33,.35,.34,.3,.3,round)
-   if(!andean&&!sun)B(b,c,0,.42,.85,.3,.22,.28,round)
-   if(sun)B(b,'#d9a84a',0,.2,1.06,.2,.1,.05,round)
-   B(b,c,0,.27,1.07,.24,.22,.24,round)})
- g.userData.head=limb(body,0,.27,polar?1.37:1.25,h=>{B(h,c,0,.02,.05,.24,.22,.24,round);B(h,muz,0,-.04,.25,.12,.1,.12,round);B(h,'#141210',0,-.02,.36,.05,.04,.03,round)
-   if(andean)for(const sx of [-1,1])B(h,muz,sx*.11,.08,.245,.075,.057,.031,round)
-   for(const sx of [-1,1]){B(h,c,sx*.16,.22,0,.07,.07,.05,round);B(h,'#141210',sx*.098,.08,.27,.026)}})
- const front=[-1,1].map(sx=>limb(body,sx*.22,.05,.87,l=>{L(l,c,[0,0,0],[0,-.47,0],.12);B(l,c,0,-.06,0,.155,.225,.172,round);B(l,c,0,-.44,.05,.13,.06,.18,round)}))
- const back=[-1,1].map(sx=>limb(g,sx*.22,.5,-.42,l=>{L(l,c,[0,0,0],[0,-.47,0],.13);B(l,c,0,-.06,0,.155,.225,.172,round);B(l,c,0,-.44,.05,.13,.06,.2,round)}))
- g.userData.legs=[front[0],front[1],back[0],back[1]]
+   const grizzly=!sun&&!andean
+   mammalContour(b,c,[[-.23,.18,0,0],[-.183,.17,.171,.23],[-.064,.17,.322,.364],[.136,.18,.387,.415],
+     [.374,.189,.398,.432],[.596,.197,.38,.426],[.764,.212,.369,grizzly?.43:.388],
+     [.911,.219,.315,grizzly?.389:.324],[1.057,.234,.271,.255],[1.21,.249,.191,.179],[1.297,.25,0,0]],true)
+   if(sun||andean)for(const e of [-1,1]){
+     const color=sun?'#e4ad59':'#ceb78e'
+     B(b,color,e*.09,.033,1.047,.124,.036,.04).rotation.z=e*.53
+     B(b,color,e*.154,.087,1.05,.042,.084,.035).rotation.z=-e*.4
+   }
+ })
+ g.userData.head=limb(body,0,.245,polar?1.37:1.25,h=>{
+   mammalContour(h,c,[[-.18,.019,0,0],[-.112,.015,.188,.188],[.013,.012,.238,.213],[.126,.004,.214,.191],
+     [.205,-.003,.161,.141],[.262,-.014,.104,.094],[.285,-.024,0,0]],true)
+   mammalContour(h,muz,[[.134,-.033,.108,.116],[.222,-.027,.124,.111],[.296,-.04,.096,.084],
+     [.347,-.035,.083,.068],[.375,-.036,0,0]],true)
+   B(h,'#262327',0,-.012,.356,.069,.045,.036,round)
+   B(h,'#382921',0,-.086,.305,.082,.009,.047)
+   for(const e of [-1,1]){
+     B(h,'#0d0b0b',e*.036,-.017,.386,.018,.011,.008)
+     B(h,c,e*.159,.176,.005,.073,.078,.053,round)
+     B(h,polar?'#c5b698':'#48352b',e*.17,.182,.04,.044,.05,.026)
+     if(andean){
+       B(h,muz,e*.12,.056,.197,.075,.079,.046,round)
+       B(h,c,e*.12,.056,.213,.052,.055,.041,round)
+       B(h,muz,e*.122,.114,.173,.024,.072,.028).rotation.x=-.83
+     }
+     const z=andean?.252:.232
+     B(h,'#352615',e*.107,.056,z,.026,.023,.017,round)
+     B(h,'#0b0a09',e*.107,.056,z+.011,.017,.016,.011)
+     B(h,'#fcf6dc',e*.111,.062,z+.02,.004)
+   }
+ })
+ const foot=(parent,x,front)=>limb(parent,x,front?.05:.5,front?.868:-.418,l=>{
+   mammalContour(l,c,[[.357,0,0,0],[.237,0,.132,.158],[.096,0,.176,.206],[-.081,front?-.028:.035,.153,.173],
+     [-.198,front?-.033:.04,.127,.142],[-.322,front?.006:-.039,.116,.13],[-.41,.007,.102,.096],[-.465,.02,0,0]])
+   B(l,c,0,-.425,.05,.128,.075,front?.164:.184,round)
+   B(l,polar?'#61554a':'#362c25',0,-.476,.066,.078,.022,.088)
+   for(let i=-2;i<=2;i++){
+     const z=.158-.009*i*i+(front?0:.018)
+     B(l,c,i*.045,-.448,z,.036,.05,.052)
+     L(l,polar?'#44372b':'#ae9482',[i*.045,-.458,z+.028],[i*.045,-.49,z+(sun?.105:.079)],.014,cone)
+   }
+ })
+ g.userData.legs=[foot(body,-.21,true),foot(body,.21,true),foot(g,-.21,false),foot(g,.21,false)]
  return g
 }
 // Panda Ridge: the two giant pandas that were statues. Like real pandas they spend most of the day eating: one sits back
@@ -2119,7 +2572,7 @@ function pandaActor(x,z,a){
 }
 // Project the baked silhouette onto the floor. All the leg pivots rotate around
 // the transverse axis. Cache the y/z contour once instead of scanning the whole mesh.
-function pandaSupport(part,pitch){
+function mammalSupport(part,pitch){
  if(!part.userData.profile){
    const p=part.children.find(m=>m.isMesh).geometry.attributes.position,pts=[]
    for(let i=0;i<p.count;i++)pts.push([p.getY(i),p.getZ(i)])
@@ -2131,19 +2584,19 @@ function pandaSupport(part,pitch){
      h.push(c)}return h}
    part.userData.profile=hull(pts).concat(hull(pts.reverse()))
  }
- const c=Math.cos(pitch),s=Math.sin(pitch);let d=0
+ const c=Math.cos(pitch),s=Math.sin(pitch);let d=-Infinity
  for(const pt of part.userData.profile)d=Math.max(d,s*pt[1]-c*pt[0])
  return d
 }
-function pandaFeet(u,walk){
+function bearFeet(u,walk){
  const b=u.body
  u.legs.forEach((leg,i)=>{
    const x=leg.rotation.x,last=leg.userData.last??x
    leg.userData.last=x
    const lift=walk&&x<last?.05*Math.max(0,1-(x/.35)**2):0
-   if(i>=2)leg.position.y=pandaSupport(leg,x)+lift
+   if(i>=2)leg.position.y=mammalSupport(leg,x)+lift
    else if(Math.abs(b.rotation.x)<.32){
-     const y=pandaSupport(leg,x+b.rotation.x)+lift
+     const y=mammalSupport(leg,x+b.rotation.x)+lift
      const ground=((y-b.position.y+leg.position.z*Math.sin(b.rotation.x))/Math.cos(b.rotation.x)-leg.position.x*Math.sin(b.rotation.z))/Math.cos(b.rotation.z)
      leg.position.y=.05+(ground-.05)*Math.min(1,(.32-Math.abs(b.rotation.x))/.17)
    }else leg.position.y=.05
@@ -2164,7 +2617,7 @@ function pandaLife(){
    a.pk=Math.max(0,Math.min(1,(a.pk||0)+(a.pl&&mode==='graze'?dt:-dt)*1.2));const pk=a.pk*a.pk*(3-2*a.pk)
    if(sit>.02){const bite=Math.max(0,Math.sin(t*.9+a.seed))*(1-pk),chew=.05*Math.sin(t*9)
      const r=recline?1:0;body.rotation.x=(-1.05-.95*r)*sit
-     body.position.y=Math.max(.45-.253*sit,pandaSupport(body,body.rotation.x))
+     body.position.y=Math.max(.45-.253*sit,mammalSupport(body,body.rotation.x))
      bl.rotation.x=br.rotation.x=(-1.3-.2*r)*sit
      fl.rotation.x=(-.39-.49*bite+.25*r-.55*pk)*sit;fr.rotation.x=(.12-.45*bite-.29*r-1.06*pk)*sit
      head.rotation.x=(.74-.19*bite+chew+.46*r-.07*pk)*sit
@@ -2178,7 +2631,7 @@ function pandaLife(){
    }
    if(lie<=.02)head.rotation.z=0
    fl.position.z=fr.position.z=.87
-   pandaFeet(u,mode==='walk')
+   bearFeet(u,mode==='walk')
    if(u.bam.visible){
      // The stalk passes through the holding paw and the mouth. When stripping,
      // it rotates across the second paw as the head moves along the culm.
@@ -2223,7 +2676,7 @@ function pandaMark(g,t,dt,mode){const u=g.userData,M=u.mark;if(!M||!M.dur||mode=
  g.rotation.y+=wrapA(M.away-g.rotation.y)*Math.min(1,dt*3);const p=g.position,d=M.tr+.5*g.scale.x;p.x+=(M.tx+Math.sin(M.away)*d-p.x)*Math.min(1,dt*2);p.z+=(M.tz+Math.cos(M.away)*d-p.z)*Math.min(1,dt*2);p.y=H(p.x,p.z)
  body.rotation.x=.12*w;body.position.y=.45+(.035*c-.03)*w;body.rotation.z=.07*Math.sin(M.k*2.6)*w;bl.rotation.x=br.rotation.x=(.25+.08*c)*w;fl.rotation.x=fr.rotation.x=-.1*w
  head.rotation.y=(.9*Math.sin(M.k*.6)>0?.9:-.9)*Math.max(0,Math.sin(M.k*.6))*w;head.rotation.x=.1*w;u.marking=w>.5?1:0
- pandaFeet(u,false)
+ bearFeet(u,false)
  if(M.k>=M.dur){u.mark=null;u.marking=0;body.rotation.z=0}return true}
 // The OpenStreetMap outline also takes in a corner on the far side of the visitor path; the pandas keep to the main yard.
 AREA_HOOKS.push([-135,284,()=>{const yard=data.edge[29].filter(([x,z])=>!(x<-142&&z>296)),free=(x,z)=>insideBy(x,z,yard,2)&&nearest(x,z).d>3.5,xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1])
@@ -2352,7 +2805,7 @@ function bearLife(pool,st){
    else if(mode==='graze'){head.rotation.x=.55+.1*Math.sin(t*5);fl.rotation.x=-.5*Math.max(0,Math.sin(t*3.2))}
    const inPool=pool&&grizzlyWet(p.x,p.z)?1:0
    sink+=(inPool*(U.montana&&mode!=='walk'?.65:.55)-sink)*Math.min(1,dt*1.5);const f=sink/.55;p.y=pool?(1-f)*H(p.x,p.z)+f*(H(pool[0],pool[1])+.08-.55*g.scale.x):H(p.x,p.z)
-   if(a.bl>0){const l=a.bl*a.bl*(3-2*a.bl),[,,bl,br]=g.userData.legs;body.position.y=.45-.32*l;fl.rotation.x=-1.4*l;fr.rotation.x=-1.4*l;bl.rotation.x=br.rotation.x=1.4*l;bl.position.y=br.position.y=.5-.34*l;head.rotation.x=.35*l+.03*Math.sin(t*.4)*l;head.rotation.y*=1-.05*l}
+   if(a.bl>0){const l=a.bl*a.bl*(3-2*a.bl),[,,bl,br]=g.userData.legs;body.position.y=Math.max(.45-.32*l,mammalSupport(body,0));fl.rotation.x=-1.4*l;fr.rotation.x=-1.4*l;bl.rotation.x=br.rotation.x=1.4*l;bl.position.y=br.position.y=.5-.34*l;head.rotation.x=.35*l+.03*Math.sin(t*.4)*l;head.rotation.y*=1-.05*l}
    else if(body.position.y!==.45){body.position.y=.45;g.userData.legs[2].position.y=g.userData.legs[3].position.y=.5}
    if(st){const T=st.rub;if(mode==='walk')a.rbd=0
      if(T&&mode==='look'&&!a.rbd&&a.bl<.05&&Math.hypot(p.x-T[0],p.z-T[1])<1.7){a.rbd=1;a.rb=a.rT=8+Math.random()*6;rear=0}
@@ -2361,6 +2814,7 @@ function bearLife(pool,st){
        const sh=Math.sin(t*6.5);body.rotation.x=body.rotation.x*(1-r)-1.32*r;body.rotation.z=.13*sh*r;fl.rotation.x=fl.rotation.x*(1-r)+.75*r;fr.rotation.x=fr.rotation.x*(1-r)+.65*r
        head.rotation.x=head.rotation.x*(1-r)-.35*r;head.rotation.y=head.rotation.y*(1-r)-.1*sh*r;p.y=H(p.x,p.z)+.05*Math.abs(Math.sin(t*3.25))*r}
      else if(a.rb===0||a.rb<0){a.rb=null;body.rotation.z=0}}
+   if(mode!=='graze')bearFeet(U,mode==='walk')
    if(pool){bearFish(g,t,dt,mode,sink>.35&&k<.05);bearShake(g,t,dt,mode,sink)}
  }
 }
@@ -2402,23 +2856,55 @@ function bearFish(g,t,dt,mode,wet){const u=g.userData,body=u.body,head=u.head,[f
 // fork with the head tucked down and slow breathing. Every so often one wakes: lifts its head and looks about, scratches
 // with a hind foot, reaches up and eats eucalyptus, or slowly climbs a little way up the branch and sits there, later
 // climbing back to its fork to doze off again. Guesses: how often they wake, the climb, eating and scratching timing.
-function koalaActor(x,y,z,a){
+function koalaActor(x,y,z,a,withJoey=false,male=false){
  const fur='#8d8a86',pale='#e9e4dc',nose='#1e1b1a',g=group(scene,x,y,z,a);g.scale.setScalar(.86)
- const body=g.userData.body=limb(g,0,0,0,b=>{B(b,fur,0,.18,0,.26,.3,.24);B(b,pale,0,.14,.15,.17,.2,.08)})
- g.userData.head=limb(body,0,.45,.06,h=>{B(h,fur,0,.07,0,.2,.18,.18)
-   for(const s of [-1,1]){B(h,fur,s*.19,.17,-.02,.11,.11,.05);B(h,pale,s*.19,.17,.01,.075,.075,.03);B(h,nose,s*.075,.1,.16,.025)}
-   B(h,nose,0,.04,.17,.055,.075,.05)})
- g.userData.arms=[-1,1].map(s=>limb(body,s*.18,.3,.08,l=>L(l,fur,[0,0,0],[-s*.1,-.12,.22],.07)))
- g.userData.feet=[-1,1].map(s=>limb(body,s*.15,.02,.05,l=>L(l,fur,[0,0,0],[-s*.07,-.1,.22],.08)))
- if(!koalaJoeyMade){koalaJoeyMade=true
-   const jb=limb(body,.22,.3,-.1,j=>{B(j,fur,0,0,0,.14,.15,.12);for(const s of [-1,1])L(j,fur,[s*.1,.06,.05],[s*.16,-.02,.14],.04)})
-   g.userData.joey=limb(jb,.05,.2,.04,h=>{B(h,fur,0,0,0,.11,.1,.1);for(const s of [-1,1]){B(h,fur,s*.1,.07,-.01,.06,.06,.03);B(h,pale,s*.1,.07,.005,.04,.04,.02)}B(h,nose,0,-.02,.1,.03,.04,.03)})}
+ g.userData.male=male
+ const body=g.userData.body=limb(g,0,0,0,b=>{
+   B(b,fur,0,.18,0,.225,.3,.218,round);B(b,pale,0,.14,.138,.17,.23,.098,round)
+   if(male)B(b,'#9e8060',0,.236,.222,.03,.054,.011)
+ })
+ g.userData.head=limb(body,0,.45,.06,h=>{
+   B(h,fur,0,.07,0,.2,.18,.18,round)
+   for(const s of [-1,1]){
+     B(h,fur,s*.185,.17,-.02,.103,.108,.058,round);B(h,pale,s*.187,.17,.01,.078,.078,.037,round)
+     B(h,nose,s*.078,.105,.162,.019);B(h,pale,s*.082,.11,.177,.004)
+     B(h,'#c4bdb4',s*.048,.006,.15,.057,.043,.04)
+   }
+   B(h,nose,0,.049,.18,.051,.076,.042,round)
+ })
+ const grip=(side,front)=>limb(body,side*(front?.18:.15),front?.3:.02,front?.08:.05,l=>{
+   const joint=[side*.023,-.104,.09],paw=[-side*.081,front?-.12:-.10,.22]
+   B(l,fur,0,-.047,.041,.074,.087,.085)
+   L(l,fur,joint,paw,.052)
+   B(l,'#635e58',...paw,.055,.052,.058)
+   for(const k of [-1,0,1])L(l,nose,[paw[0],paw[1]+k*.021,.258],[paw[0]-side*.04,paw[1]+k*.021,.29],.011,cone)
+   B(l,'#655f59',paw[0]-side*.038,paw[1]-.022,.21,.028)
+ })
+ g.userData.arms=[-1,1].map(s=>grip(s,true))
+ g.userData.feet=[-1,1].map(s=>grip(s,false))
+ if(withJoey){
+   const jb=limb(body,.166,.297,-.117,j=>{
+     B(j,fur,0,0,0,.138,.152,.126,round)
+     for(const s of [-1,1]){
+       L(j,fur,[s*.078,.054,.044],[s*.114,-.016,.14],.036)
+       B(j,'#5d5753',s*.114,-.017,.14,.032)
+       B(j,fur,s*.079,-.084,.023,.05,.07,.061)
+     }
+   })
+   g.userData.joey=limb(jb,.042,.188,.049,h=>{
+     B(h,fur,0,0,0,.11,.1,.1,round)
+     for(const s of [-1,1]){
+       B(h,fur,s*.1,.07,-.01,.06,.06,.03);B(h,pale,s*.1,.07,.005,.04,.04,.02)
+       B(h,nose,s*.045,.021,.088,.011)
+     }
+     B(h,nose,0,-.015,.1,.026,.036,.023)
+   })
+ }
  return g
 }
 // A koala joey, about a year old and too big for the pouch, rides clinging to its mother's back, as koala young do for
 // months: dozing with its head down while she sleeps, and peeking over her shoulder, looking about, while she is awake.
 // Guesses: its size, which koala has it.
-let koalaJoeyMade=false
 function joeyLife(g,t,dt,asleep){const j=g.userData.joey;if(!j)return
  if(asleep){j.rotation.x+=(.6-j.rotation.x)*Math.min(1,dt);j.rotation.y*=.98}
  else{j.rotation.x+=(-.15-j.rotation.x)*Math.min(1,dt*2);j.rotation.y=.9*Math.sin(t*.27)+.25*Math.sin(t*1.1)}}
@@ -2431,7 +2917,6 @@ function joeyLife(g,t,dt,asleep){const j=g.userData.joey;if(!j)return
 // season". So when the male crosses the ground to a new tree, about two times in three he first stands up against the
 // foot of the trunk and rubs his chest up and down on the bark for a few seconds before climbing. Estimates: which koala
 // is the male (the first one without a joey), how often, the rub's length (~4 s) and motion.
-let koalaMaleMade=false
 // Sleeping posture by temperature (SDZWA fact sheet "Koala", Behavior & Ecology, read 2026-12-18: "Posture changes help
 // with body temperature regulations (Lee & Martin 1988) Hot day - limbs extended, dangle on either side of tree; Cold, wet
 // windy day - arms folded against chest, legs drawn against belly"). There is no weather here, so the zoo clock and
@@ -2441,7 +2926,7 @@ let koalaMaleMade=false
 // and months, the angles.
 function koalaTemp(){const {month:m,hour:h}=habitatClock();if(m>=4&&m<=9&&h>=11&&h<16)return 1;if((m>=10||m<=3)&&(h<10||h>=16))return -1;return 0}
 function koalaLife(g,tree,trees){
- const male=g.userData.male=!g.userData.joey&&!koalaMaleMade&&(koalaMaleMade=true)
+ const male=g.userData.male
  const body=g.userData.body,head=g.userData.head,[al,ar]=g.userData.arms,[fl,fr]=g.userData.feet
  let fork=tree.fork,up=tree.up,state=Math.random()<.35?'awake':'sleep',left=state==='sleep'?20+Math.random()*80:8+Math.random()*15,act='look',actLeft=4,u=0,dir=0,mv=null
  const climbPose=(t,s)=>{const c=Math.sin(t*s);al.rotation.x=-1.1+.5*c;ar.rotation.x=-1.1-.5*c;fl.rotation.x=-.4-.3*c;fr.rotation.x=-.4+.3*c;body.rotation.x=-.5;head.rotation.x=-.1}
@@ -2452,8 +2937,11 @@ function koalaLife(g,tree,trees){
      if(mv.ph==='down'){const f=Math.min(1,mv.k/5);p.set(fork[0],fork[1]+(mv.gy-fork[1])*f,fork[2]);face(tree.x,tree.z);climbPose(t,-2.2)
        if(f>=1){tree.busy=false;mv.ph='walk';mv.k=0}}
      else if(mv.ph==='walk'){const n=mv.to,tx=n.fork[0],tz=n.fork[2],dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);face(tx,tz)
-       const ph=t*2.4*Math.PI*2,v=Math.min(d,1*dt);if(d>1e-4){p.x+=dx/d*v;p.z+=dz/d*v}p.y=H(p.x,p.z)+.06*Math.abs(Math.sin(ph/2))
-       body.rotation.x=1.15;head.rotation.x=-1;al.rotation.x=ar.rotation.x=-.9+.6*Math.sin(ph);fl.rotation.x=fr.rotation.x=-.3-.6*Math.sin(ph)
+       const ph=t*2.4*Math.PI*2,v=Math.min(d,1*dt);if(d>1e-4){p.x+=dx/d*v;p.z+=dz/d*v}body.rotation.x=1.15;head.rotation.x=-1
+       al.rotation.x=ar.rotation.x=.35+.47*S(ph);fl.rotation.x=fr.rotation.x=-.55-.47*S(ph)
+       // Match the lower pair of paws to terrain during the ground crossing.
+       const low=(leg,dy)=>leg.position.y*C(1.15)-leg.position.z*S(1.15)-dy*C(1.15+leg.rotation.x)-.22*S(1.15+leg.rotation.x)-.054
+       p.y=H(p.x,p.z)-g.scale.y*Math.min(low(al,.12),low(fl,.1))
        if(d<.05){tree=n;fork=n.fork;up=n.up;mv.ph=male&&Math.random()<.67?'mark':'up';mv.k=0;mv.gy=p.y}}
      else if(mv.ph==='mark'){face(tree.x,tree.z);const r=Math.sin(mv.k*4.2);p.set(fork[0],mv.gy+.12+.07*r,fork[2]);body.rotation.x=-1.05;head.rotation.x=-.35;al.rotation.x=-1.6+.15*r;ar.rotation.x=-1.6-.15*r;fl.rotation.x=fr.rotation.x=.2
        if(mv.k>4){mv.ph='up';mv.k=0}}
@@ -2508,7 +2996,7 @@ function cheetahs(f,run,poly){
  for(let j=5;j<f.length-1&&n<2;j++){const [x,z]=f[j],[u,v]=run[j],X=x+(u-x)*.4,Z=z+(v-z)*.4;if(nearest(X,Z).d<2)continue;n++
    const a0=Math.atan2(f[j+1][0]-x,f[j+1][1]-z)
    const hold={},c=actor(()=>catActor(X,Z,a0,'cheetah',.85),g=>{
-     const ground=roamer(g,poly,{speed:.9,leg:.62,swing:.38,bob:.02,turn:1.4,space:2,pause:[20,60],extra:catLife()}),body=g.userData.body,legs=g.userData.legs,head=g.userData.head,tail=g.userData.tail
+     const ground=roamer(g,poly,{speed:.9,leg:.62,swing:.38,bob:0,turn:1.4,space:2,pause:[20,60],extra:catLife()}),body=g.userData.body,legs=g.userData.legs,head=g.userData.head,tail=g.userData.tail
      let mode='ground',d=0,v=0,ph=0,pant=0
      hold.run=d0=>{mode='run';d=d0;v=0;stir(g.position.x,g.position.z,8)}
      return (a,t,dt)=>{
@@ -2547,7 +3035,7 @@ const route=o.route||[[sx,sy,sz]]
    const st=!up&&o.spot&&o.spot(),x0=up?sx:st?st[0]:c[0],z0=up?sz:st?st[1]:c[1];if(!up&&!inside(x0,z0,poly))continue
    const hold={},a=actor(()=>catActor(x0,z0,Math.random()*6.3,kind,s),g=>{
      const sp=o.spot||edgeSpots(poly,1.4),gl=catLife();let mk=null
-     const ground=roamer(g,poly,{speed:.8,leg:.62,swing:.38,bob:.02,turn:1.4,space:2,pause:[10,30],
+     const ground=roamer(g,poly,{speed:.8,leg:.62,swing:.38,bob:0,turn:1.4,space:2,pause:[10,30],
        spot:()=>{mk=null;if(o.tree&&Math.random()<.14){const [x,z,tr]=o.tree,an=(o.treeAn||0)+(Math.random()-.5)*1.2,d=tr+.9*g.scale.x,X=x+Math.sin(an)*d,Z=z+Math.cos(an)*d;if(insideBy(X,Z,poly,.6)){mk={tree:o.tree,an,k:0};return [X,Z]}}return sp()},
        atGoal:()=>mk?(mk.scr=Math.random()<.6,mk.side=Math.random()<.5?1:-1,mk.end=mk.scr?9.5+Math.random()*1.5:5.2,mk.end+.3):0,
        extra:(g,t,dt,mode,a)=>{g.userData.mark=mk;if(mk&&mk.end&&mode!=='walk'){if(!tigerMark(g,dt,t,mk))mk=null;return}gl(g,t,dt,mode,a)}}),life=catLife()
@@ -2717,17 +3205,26 @@ function monkeyLeg(p,c,len,front){
  for(let i=-1;i<=1;i++)B(p,'#362925',i*w*.46,-len*.955,.03+len*.142,w*.23,len*.045,len*.095)
 }
 function macaqueActor(x,z,a,k='#1d1b1a',face='#b9b4aa',tl=.42){
- const g=group(scene,x,H(x,z),z,a)
- const body=g.userData.body=limb(g,0,.3,-.12,b=>B(b,k,0,.03,.15,.13,.15,.32,round))
- g.userData.head=limb(body,0,.1,.33,h=>{B(h,face,0,0,0,.128,.125,.095,round);B(h,k,0,0,.07,.08,.08,.06,round)
+ const g=group(scene,x,H(x,z),z,a),swamp=tl>.5
+ const body=g.userData.body=limb(g,0,.3,-.12,b=>{
+   B(b,k,0,.028,.125,.128,.135,.29,round)
+   if(swamp)B(b,'#b0a68c',0,-.034,.164,.103,.093,.238,round)
+ })
+ g.userData.head=limb(body,0,.1,.33,h=>{B(h,face,0,0,0,swamp?.096:.126,swamp?.096:.121,.095,round)
+   B(h,swamp?'#554337':k,0,0,.07,.078,.08,.06,round)
+   if(!swamp)for(let i=0;i<11;i++){
+     const phi=i*tau/11
+     B(h,i%2?'#bdb7ab':'#afaa9e',.096*C(phi),.098*S(phi),.017,.045,.036,.051).rotation.z=phi-pi*.5
+   }
+   if(swamp)B(h,'#ddd6be',0,-.045,.087,.063,.035,.043)
    B(h,'#403631',0,-.034,.12,.044,.035,.044)
-   for(const sign of [-1,1]){B(h,'#71564b',sign*.11,.006,.046,.025,.037,.018);B(h,'#bc8b58',sign*.032,.019,.123,.012);B(h,'#131110',sign*.032,.019,.131,.008)}})
+   for(const sign of [-1,1]){B(h,'#71564b',sign*(swamp?.094:.11),.006,.042,.024,.034,.021);B(h,'#bc8b58',sign*.032,.019,.123,.012);B(h,'#131110',sign*.032,.019,.131,.008)}})
  const front=[-1,1].map(s=>limb(body,s*.07,0,.26,p=>monkeyLeg(p,k,.3,true)))
  const back=[-1,1].map(s=>limb(g,s*.07,.3,-.12,p=>monkeyLeg(p,k,.3,false)))
  g.userData.legs=[front[0],front[1],back[0],back[1]]
- g.userData.tail=limb(body,0,.03,-.02,p=>{const bend=[0,.065,-.53*tl],tip=[0,-.23*tl,-tl]
-   L(p,k,[0,0,0],bend,.029);B(p,k,...bend,.029);L(p,k,bend,tip,.019)
-   if(tl===.42)B(p,'#3a3532',...tip,.042,.047,.063,round)})
+ g.userData.tail=limb(body,0,.03,-.02,p=>{const pt=t=>[0,tl*(.135*S(pi*t)-.23*t*t),-t*tl]
+   for(let i=0;i<9;i++)L(p,k,pt(i/9),pt((i+1)/9),.023-.001*i)
+   if(!swamp)B(p,'#322d2a',...pt(1),.037,.039,.062,round).rotation.x=-.56})
  return g
 }
 // Grooming each other (San Diego Zoo Animals & Plants "Monkey", read 2026-12-17: "To keep family bonds, monkeys engage in
@@ -2794,14 +3291,40 @@ function macaqueTroop(plats,inH,o={}){
 // every minute or two two foragers pair off; one sits half up with its head tipped aside while the other trots over,
 // rises against its shoulder with both forepaws on it and nibbles through the fur of its neck for several seconds.
 // Estimates: how often, how long, the poses.
+// Shared upper leg, hock, wrist and toes for short-legged quadrupeds.
+function smallPaw(l,c,h,w,hind){
+ const profile=[[.47,0,0,0],[.255,0,1.16,1.32],[-.06,0,1.25,1.5],[-.37,hind?.49:-.18,.96,1.05],
+   [-.61,hind?-.43:.04,.61,.68],[-.84,0,.49,.55],[-.95,.19,0,0]]
+ mammalContour(l,c,profile.map(([y,z,a,b])=>[y*h,z*w,a*w,b*w]))
+ B(l,c,0,-h*.907,w*.38,w*.738,h*.093,w*1.05)
+ for(const i of [-1,0,1])B(l,c,i*w*.38,-h*.927,w*(1.23-.11*Math.abs(i)),w*.278,h*.066,w*.445)
+}
 function meerkatActor(x,z,a){
- const g=group(scene,x,H(x,z),z,a),c='#b89a6e',d='#6e5a40';g.scale.setScalar(.61)
- const body=g.userData.body=limb(g,0,.06,-.08,b=>{B(b,c,0,0,.1,.06,.06,.18,round);for(let i=-2;i<=2;i++)B(b,d,0,.011,.1+.045*i,.057-.002*i*i,.051-.002*i*i,.008)})
- g.userData.head=limb(body,0,.02,.26,h=>{B(h,c,0,.02,.03,.045,.045,.06,round);B(h,d,0,.015,.09,.018,.018,.025,round);for(const k of [-1,1]){B(h,'#453529',k*.031,.032,.067,.017,.019,.012,round);B(h,'#201a14',k*.03,.036,.078,.008);B(h,d,k*.04,.045,.018,.013,.015,.008)}})
- const front=[-1,1].map(k=>limb(body,k*.035,0,.2,p=>L(p,d,[0,0,0],[0,-.06,0],.014)))
- const back=[-1,1].map(k=>limb(g,k*.04,.06,-.06,p=>L(p,d,[0,0,0],[0,-.06,0],.016)))
+ const g=group(scene,x,H(x,z),z,a),c='#bc9865',d='#635039';g.scale.setScalar(.61)
+ const body=g.userData.body=limb(g,0,.094,-.08,b=>{
+   B(b,c,0,0,.1,.06,.067,.18,round)
+   B(b,'#edd9b5',0,-.031,.104,.045,.041,.148,round)
+   for(let i=-2;i<=2;i++){
+     const r=Math.sqrt(1-(i*.233)**2)
+     B(b,d,0,.017,.1+.042*i,.059*r,.052*r,.008).rotation.x=-.13*i
+   }
+ })
+ g.userData.head=limb(body,0,.024,.255,h=>{
+   B(h,c,0,.02,.03,.046,.044,.061,round)
+   B(h,'#d9c29d',0,.012,.085,.023,.017,.029,round);B(h,'#2b221c',0,.018,.111,.012,.009,.01)
+   for(const e of [-1,1]){
+     B(h,'#453529',e*.031,.032,.067,.019,.017,.012,round)
+     B(h,'#201a14',e*.03,.036,.078,.009);B(h,'#faf6dc',e*.032,.039,.085,.002)
+     B(h,d,e*.043,.037,.011,.013,.015,.008)
+   }
+ })
+ const front=[-1,1].map(k=>limb(body,k*.035,0,.213,p=>smallPaw(p,c,.094,.018,false)))
+ const back=[-1,1].map(k=>limb(g,k*.036,.094,-.061,p=>smallPaw(p,c,.094,.024,true)))
  g.userData.legs=[front[0],front[1],back[0],back[1]]
- g.userData.tail=limb(g,0,.05,-.12,p=>L(p,d,[0,0,0],[0,-.02,-.285],.02,cone))
+ g.userData.tail=limb(g,0,.091,-.121,p=>{
+   mammalTail(p,c,[[0,0,0],[0,-.048,-.074],[.018,-.077,-.164],[.035,-.061,-.252]],.022,.01)
+   L(p,d,[.035,-.061,-.252],[.035,-.04,-.289],.011,cone)
+ })
  return g
 }
 // Basking (San Diego Zoo Animals & Plants "Meerkat", read 2026-12-17: "Sun seekers extraordinaire, you'll often find the
@@ -2822,7 +3345,7 @@ function meerkatMob(starts,mound){
      let mode='pause',left=Math.random()*3,goal=null,look=0,lookT=0,upright=false,dig=false,duty=0
      if(i===0){mob.sentry=hold;g.position.set(mx,my,mz);mode='sentry';duty=30+Math.random()*30}
      const me={g,gr:null,free:()=>(mode==='pause'||mode==='dash')&&mob.sentry!==hold};mob.list.push(me)
-     const stand=(on,dt)=>{body.rotation.x+=((on?-1.45:0)-body.rotation.x)*Math.min(1,dt*10);tail.rotation.x+=((on?-.1:0)-tail.rotation.x)*Math.min(1,dt*8)
+     const stand=(on,dt)=>{body.rotation.x+=((on?-1.45:0)-body.rotation.x)*Math.min(1,dt*10);tail.rotation.x+=((on?-.019:0)-tail.rotation.x)*Math.min(1,dt*8)
        if(on){fl.rotation.x=fr.rotation.x=1.2;bl.rotation.x=br.rotation.x=-.2}}
      const jerkLook=(t,dt)=>{lookT-=dt;if(lookT<=0){look=(Math.random()-.5)*2.6;lookT=.4+Math.random()*1.1}head.rotation.y+=(look-head.rotation.y)*Math.min(1,dt*18);head.rotation.x=-body.rotation.x}
      return (aa,t,dt)=>{
@@ -2895,17 +3418,23 @@ function sifakaSun(){const sp=habitatClock().sun
 function lemurActor(x,y,z,a,kind){
  const sif=kind==='sifaka',col=sif?'#efece4':'#a5a19a',face=sif?'#2b2622':'#f2efe8',g=group(scene,x,y,z,a)
  if(!sif)g.scale.setScalar(.72)
- const body=g.userData.body=limb(g,0,.24,-.1,b=>{B(b,col,0,.04,.12,.14,.18,.3,round);if(sif)B(b,'#8a4a2a',0,.02,.16,.15,.14,.14,round)})
- g.userData.head=limb(body,0,.1,.3,h=>{B(h,face,0,0,0,.1,.1,.1,round);B(h,'#2b2622',0,-.018,.098,.042,.031,.046,round)
+ const body=g.userData.body=limb(g,0,.24,-.1,b=>{B(b,col,0,.045,.102,.111,.123,.282,round)
+   B(b,'#eae6da',0,-.001,.134,.094,.094,.215,round)
+   if(sif)for(const k of [-1,1])B(b,'#8a4a2a',k*.086,.057,.204,.057,.088,.101,round)})
+ g.userData.head=limb(body,0,.1,.3,h=>{B(h,face,0,0,0,.1,.1,.1,round);B(h,'#2b2622',0,-.018,.098,.042,.031,.046,round);B(h,'#121111',0,-.014,.138,.022,.015,.014)
    for(const k of [-1,1]){
-     B(h,col,k*.083,.038,0,.036,.048,.026)
+     B(h,sif?col:'#eee9df',k*.081,.066,-.01,.034,.053,.024)
+     if(sif)B(h,col,k*.065,.066,-.038,.059,.058,.054)
      B(h,'#231e19',k*.039,.02,.081,.038,.041,.019)
      B(h,'#e0a020',k*.039,.02,.099,.015,.015,.01);B(h,'#171412',k*.039,.02,.108,.008)
    }})
- const front=[-1,1].map(k=>limb(body,k*.07,0,.24,p=>L(p,col,[0,0,0],[0,-.24,0],.03)))
- const back=[-1,1].map(k=>limb(g,k*.07,.24,-.08,p=>L(p,col,[0,0,0],[0,-.24,0],.035)))
+ const front=[-1,1].map(k=>limb(body,k*.07,0,.24,p=>monkeyLeg(p,col,.24,true)))
+ const back=[-1,1].map(k=>limb(g,k*.07,.24,-.08,p=>monkeyLeg(p,col,.24,false)))
  g.userData.legs=[front[0],front[1],back[0],back[1]]
- g.userData.tail=limb(g,0,.26,-.16,p=>{if(sif)L(p,col,[0,0,0],[0,-.55,-.15],.04)
+ g.userData.tail=limb(g,0,.26,-.16,p=>{if(sif){
+     const pt=t=>[0,-.51*t,-.058-.154*S(2.22*t)]
+     for(let i=0;i<9;i++)L(p,col,pt(i/9),pt((i+1)/9),.037-.001*i)
+   }
    else{
      const point=t=>[0,.744*t,-.07-.28*S(t*2)]
      for(let k=0;k<25;k++)L(p,k%2?'#f2efe8':'#1f1d1c',point(k/25),point((k+1)/25),.031-.008*k/25)
@@ -2997,11 +3526,31 @@ function lemurTroop(perches,ground,free){
 // picks through its fur with both hands for a minute or so, now and then eating a find, while the other sits with head
 // bowed. Guesses: troop moves, how often they change rocks or groom, walk speed.
 function baboonActor(x,y,z,a,kind){
- const g=group(scene,x,y,z,a),gel=kind==='gelada',male=kind==='male',c=gel?'#7a5a3c':male?'#b8b4aa':'#8f7f64',face=gel?'#3a2a22':'#d99a8a'
- const body=g.userData.body=limb(g,0,.4,-.2,b=>{B(b,c,0,0,.2,.2,.25,.34,round);B(b,c,0,.15,.5,male||gel?.26:.18,male||gel?.24:.17,.2,round);if(gel)B(b,'#c23b2e',0,.08,.6,.09,.1,.03,round)})
- g.userData.head=limb(body,0,.26,.62,h=>{B(h,face,0,0,0,.1,.1,.12,round);B(h,face,0,-.06,.12,.07,.06,.08,round)
+ const g=group(scene,x,y,z,a),gel=kind==='gelada',male=kind==='male',c=gel?'#7a5a3c':male?'#b8b4aa':'#8f7f64',face=gel?'#3a2a22':male?'#d99a8a':'#634238'
+ g.scale.setScalar(gel?.76:male?.91:.73)
+ const body=g.userData.body=limb(g,0,.4,-.2,b=>{B(b,c,0,.034,.189,.177,.211,.341,round);B(b,c,0,.14,.444,male||gel?.208:.158,male||gel?.204:.172,.208,round)
+   if(male||gel)for(const side of [-1,1]){
+     for(let k=0;k<4;k++)B(b,gel?'#936a44':'#c9c3b7',side*(.119+.012*k),.164-.022*k,.338+.057*k,.071,.201,.083).rotation.x=.39
+     if(male)B(b,'#b7746c',side*.05,.049,-.125,.064,.073,.034)
+   }
+   if(gel){
+     B(b,'#b69870',0,.033,.578,.132,.132,.071)
+     // Flush hourglass of bare chest skin, following the breast's curvature.
+     const pos=[],idx=[]
+     for(let i=0;i<=12;i++){
+       const t=i/6-1,y=t*.083,width=.019+.035*S(pi*Math.abs(t)),j=i*3
+       for(const x of [-width,0,width])pos.push(x,.033+y,.58+.071*Math.sqrt(1-(x*x+y*y)/(.132*.132)))
+       if(i)idx.push(j-3,j-2,j,j-2,j+1,j,j-2,j-1,j+1,j-1,j+2,j+1)
+     }
+     const geo=new T.BufferGeometry()
+     geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals()
+     add(b,geo,'#b7463c',0,0,0,1,1,1)
+   }})
+ g.userData.head=limb(body,0,.26,.62,h=>{B(h,face,0,0,0,.1,.1,.12,round);B(h,face,0,-.061,gel?.12:.134,.066,.061,gel?.08:.114,round)
+   B(h,'#35221d',0,-.083,gel?.187:.232,.047,.006,.014)
+   for(const k of [-1,1])B(h,gel?'#cbb28b':face,k*.041,.037,.098,.039,.012,.015).rotation.z=-k*.11
    for(const side of [-1,1]){
-     B(h,'#271811',side*.044,.018,.106,.015);B(h,'#4c3025',side*.022,-.05,.195,.008)
+     B(h,'#271811',side*.044,.018,.106,.015);B(h,'#271e1a',side*.024,-.043,gel?.193:.237,.009)
      B(h,face,side*.095,.012,-.018,.022,.032,.018)
    }})
  if(gel){const lip=g.userData.lip=limb(g.userData.head,0,-.04,.19,p=>{B(p,'#d98c8c',0,-.015,.006,.052,.03,.014,round);B(p,'#eeeadc',0,-.048,.008,.044,.011,.009,round);for(const e of [-1,1])L(p,'#f2efe6',[e*.032,-.05,.01],[e*.03,-.085,.012],.008,cone)});lip.visible=false}
@@ -3099,32 +3648,37 @@ function baboonTroop(poly,free,seats,kinds,grd){
 // Shared ring profiles keep markings flush on tapering muscles, joints and muzzles.
 // Each row gives height, fore/aft centre, radii, colour below and band slope.
 function hoofHide(parent,rows){
- const bands=new Map(),steps=14
- for(let j=0;j<rows.length-1;j++){
-   const color=rows[j][4]
-   if(!bands.has(color))bands.set(color,{v:[],i:[]})
-   const {v,i}=bands.get(color),base=v.length/3
+ // Share each ring between its neighbours, even at a colour change. Keep
+ // the same normal on either side of a stripe so the hide looks continuous.
+ const bands=new Map(),steps=14,points=[],triangles=[]
+ for(const [j,[y,z,w,d,color,slope=0]] of rows.entries()){
    for(let k=0;k<steps;k++){
      const phi=tau*k/steps
-     for(let t=j;t<=j+1;t++){
-       const [y,z,w,d,,slope=0]=rows[t]
-       v.push(w*C(phi),y+slope*S(phi),z+d*S(phi))
-     }
-     const u=base+k*2,n=base+((k+1)%steps)*2
-     i.push(u,n,u+1,u+1,n,n+1)
+     points.push(w*C(phi),y+slope*S(phi),z+d*S(phi))
+   }
+   if(j===rows.length-1)break
+   if(!bands.has(color))bands.set(color,[])
+   const indices=bands.get(color)
+   for(let k=0;k<steps;k++){
+     const u=j*steps+k,n=j*steps+(k+1)%steps
+     indices.push(u,n,u+steps,u+steps,n,n+steps)
    }
  }
- for(const [color,{v,i}] of bands){
-   const geo=new T.BufferGeometry()
-   geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(i);geo.computeVertexNormals()
-   add(parent,geo,color,0,0,0,1,1,1)
+ for(const indices of bands.values())triangles.push(...indices)
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.setIndex(triangles);geo.computeVertexNormals()
+ for(const [color,indices] of bands){
+   const band=new T.BufferGeometry()
+   band.setAttribute('position',geo.attributes.position);band.setAttribute('normal',geo.attributes.normal)
+   band.setIndex(indices)
+   add(parent,band,color,0,0,0,1,1,1)
  }
 }
 // The fore carpus is nearly straight. The hind stifle projects forward
 // and narrows into a backward hock above the long cannon and short pastern.
-function stripedLeg(parent,x,z,hip,c,w,zebra){
+function stripedLeg(parent,x,z,hip,c,w,zebra,stripe){
  return limb(parent,x,hip,z,p=>{
-   const hind=z<0,dk=zebra?'#211d1b':'#281910',base=zebra?w:c
+   const hind=z<0,dk=zebra?(stripe||'#211d1b'):'#281910',base=zebra?w:c
    const bend=hind?-.076:.013,thigh=hind?.064:-.023
    const rows=[
      [.245,0,.002,.003,base],[.16,0,.091,.13,base],
@@ -3250,21 +3804,32 @@ function okapis(poly,starts){
 }
 function tapirActor(x,z,a){
  const g=group(scene,x,H(x,z),z,a),k='#1c1b1a',w='#ecebe6'
- B(g,k,0,.61,.31,.35,.37,.47,round);B(g,w,0,.60,-.13,.397,.399,.53,round);B(g,k,0,.58,-.48,.336,.361,.37,round)
+ const back=group(g);back.rotation.x=-pi/2
+ hoofHide(back,[[.848,.55,.011,.021,k],[.79,.585,.176,.22,k],[.672,.577,.286,.323,k],
+   [.49,.602,.342,.36,w,-.104],[.277,.603,.388,.396,w],[.059,.602,.397,.389,w],
+   [-.205,.607,.365,.378,k,-.123],[-.412,.62,.348,.369,k],[-.586,.62,.291,.312,k],
+   [-.737,.593,.195,.22,k],[-.788,.597,.023,.061,k]])
+ L(g,k,[0,.65,-.775],[0,.471,-.876],.035,cone)
  const head=g.userData.head=limb(g,0,.6,.615,h=>{
-   B(h,k,0,0,.17,.2,.22,.29,round)
+   stockProfile(h,k,[[-.054,0,.067,.085],[.076,.017,.198,.227],[.204,.015,.196,.205],
+     [.317,-.012,.143,.136],[.408,-.058,.098,.093],[.441,-.071,.064,.066]])
+   B(h,'#413630',0,-.114,.309,.081,.048,.097,round)
    for(const s of [-1,1]){
      B(h,w,s*.12,.219,.13,.05,.074,.024)
      B(h,k,s*.12,.208,.14,.046,.065,.024)
      B(h,'#785435',s*.175,.046,.29,.023);B(h,'#0e0b0b',s*.186,.047,.30,.014)
    }})
  g.userData.snout=limb(head,0,-.05,.37,p=>{
-   L(p,k,[0,0,0],[0,-.08,.1],.084);L(p,k,[0,-.08,.10],[0,-.195,.158],.064)
+   hoofHide(p,[[.059,-.027,.082,.11,k],[-.021,.04,.1,.1,k],[-.08,.102,.081,.078,k],
+     [-.144,.143,.064,.062,k],[-.194,.16,.059,.051,k],[-.195,.16,0,0,k]])
    B(p,'#574d47',0,-.195,.16,.06,.03,.049)
    for(const side of [-1,1])B(p,k,side*.025,-.21,.187,.014)
  })
  g.userData.legs=[[-.2,.4],[.2,.4],[-.2,-.45],[.2,-.45]].map(([lx,lz])=>limb(g,lx,.4,lz,p=>{
-   B(p,k,0,-.02,0,.112,.2,.14);L(p,k,[0,0,0],[0,-.36,0],.08)
+   const knee=lz<0?-.052:.009
+   hoofHide(p,[[.277,0,.012,.018,k],[.12,0,.113,.147,k],[0,-knee*.68,.11,.136,k],
+     [-.172,knee,.079,.092,k],[-.28,knee*.81,.065,.072,k],[-.359,.012,.077,.089,k]])
+   p.userData.sole=true
    for(let i=-1;i<=(lz>0?2:1);i++)B(p,'#514844',Math.sign(lx)*i*.052,-.36,.072-.025*i*i,.029,.04,i===0?.083:.059)
  }))
  return g
@@ -3349,10 +3914,16 @@ function gharialActor(x,y,z,a){
    L(h,dark,[0,-.01,.22],[0,-.025,1.16],.052)
    B(h,c,0,.008,1.18,.072,.068,.08,round)
    for(const s of [-1,1])B(h,'#312d1e',s*.026,.059,1.218,.014)})
- g.userData.jaw=limb(head,0,-.075,.2,j=>L(j,dark,[0,0,0],[0,-.017,.958],.037))
+ g.userData.jaw=limb(head,0,-.075,.2,j=>{
+   L(j,dark,[0,0,0],[0,-.017,.958],.037)
+   for(const s of [-1,1])for(let i=0;i<14;i++)
+     L(j,'#ddd5be',[s*.035,-.001,.162+i*.058],[s*.046,.044,.162+i*.058],.008,cone)})
  const tail=[];let par=g,o=[0,.145,-.7]
  for(const [len,r,tip] of [[.5,.18,.124],[.5,.124,.067],[.45,.067,.006]]){
    const seg=limb(par,...o,p=>{
+     for(let j=0;j<5;j++){
+       const f=(j+.2)/5,w=r*(1-f)+tip*f
+       for(const s of [-1,1])B(p,dark,s*w*.32,.94*w-.04*f,-f*len,.022,.28*w,.054)}
      const end=[0,-.04,-len]
      L(p,c,[0,0,0],end,r,new T.CylinderGeometry(tip/r,1,1,9))
      B(p,c,0,0,0,r,r*.87,r*.58)})
@@ -3361,7 +3932,8 @@ function gharialActor(x,y,z,a){
  g.userData.legs=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([s,d])=>limb(g,s*.203,.124,d*.475,p=>{
    const elbow=[s*.16,-.033,-d*.12],ankle=[s*.211,-.094,d*.033]
    L(p,c,[0,0,0],elbow,.064);L(p,c,elbow,ankle,.046)
-   for(let i=-1;i<=1;i++)L(p,dark,ankle,[s*(.26+i*.034),-.115,.15],.014,cone)}))
+   B(p,dark,...ankle,.06,.031,.068)
+   for(let i=-1;i<=1;i++)L(p,dark,ankle,[s*(.26+i*.034),-.122,.15],.014,cone)}))
  return g
 }
 // Basking by the zoo's fact sheet (SDZWA "Gharial", Behavior & Ecology, updated 2026-01-14): "Gaping: resting with jaws
@@ -3383,18 +3955,18 @@ function gharials(pool,w,banks){
      return (a,t,dt)=>{
        const p=g.position;left-=dt
        const wet=inside(p.x,p.z,pool)
-       if(mode==='bask'){u.gp=(u.gp??(Math.random()<.6?-(600+Math.random()*600):180+Math.random()*300))
+       if(mode==='bask'){u.legs.forEach(l=>l.rotation.y=0);u.gp=(u.gp??(Math.random()<.6?-(600+Math.random()*600):180+Math.random()*300))
          if(u.gp<0){u.gp+=dt;if(u.gp>=0)u.gp=180+Math.random()*300}else{u.gp-=dt;if(u.gp<=0)u.gp=-(600+Math.random()*600)}
          const op=u.gp<0?1:0,e=Math.min(1,dt*.6);u.jaw.rotation.x+=(.5*op-u.jaw.rotation.x)*e;u.head.rotation.x+=(-.35*op-u.head.rotation.x)*e;u.tail.forEach((s,k)=>s.rotation.y*=.98)
          if(left<=0){if(gharialWinter()&&Math.random()<.8){left=300+Math.random()*600;return}goal=inPool();mode='move';taken.delete(bank);bank=null;u.head.rotation.x=0}return}
-       if(mode==='float'){u.jaw.rotation.x*=.95;u.tail.forEach((s,k)=>s.rotation.y=.08*Math.sin(t*.8-k));if(left<=0){const free=banks.filter(b=>!taken.has(b))
+       if(mode==='float'){u.jaw.rotation.x*=.95;u.legs.forEach((l,i)=>l.rotation.y=(i%2?1:-1)*.85);u.tail.forEach((s,k)=>s.rotation.y=.08*Math.sin(t*.8-k));if(left<=0){const free=banks.filter(b=>!taken.has(b))
            if(free.length&&Math.random()<(gharialWinter()?.9:.4)){bank=free[Math.floor(Math.random()*free.length)];taken.add(bank);goal=bank}else goal=inPool();mode='move'}return}
        const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz)
        g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*(wet?.6:1.2))
        const v=Math.min(d,(wet?.35:.3)*dt*Math.max(.2,Math.cos(wrapA(Math.atan2(dx,dz)-g.rotation.y))));p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v
        const nowWet=inside(p.x,p.z,pool);p.y+=((nowWet?w-.1:H(p.x,p.z))-p.y)*Math.min(1,dt*3);ph+=v/(nowWet?.5:.35)*Math.PI
        if(nowWet){u.tail.forEach((s,k)=>s.rotation.y=.35*Math.sin(ph*.5-k*.9));u.legs.forEach((l,k)=>{l.rotation.x=k<2?-.6:.6;l.rotation.y=0})}
-       else{u.legs.forEach((l,k)=>l.rotation.x=.45*Math.sin(ph+((k===0||k===3)?0:Math.PI)));u.tail.forEach((s,k)=>s.rotation.y=.15*Math.sin(ph-k))}
+       else{u.legs.forEach((l,k)=>{l.rotation.x=0;l.rotation.y=.45*Math.sin(ph+((k===0||k===3)?0:Math.PI))});u.tail.forEach((s,k)=>s.rotation.y=.15*Math.sin(ph-k))}
        if(d<.15){u.legs.forEach(l=>l.rotation.x=0);if(bank&&goal===bank){mode='bask';left=60+Math.random()*90}else{mode='float';left=20+Math.random()*40}}
      }
    })})
@@ -3409,7 +3981,7 @@ function fishingCat(poly,px,pz,r,py){
  const st=[px+r*1.4,pz];if(!inside(...st,poly))return
  actor(()=>catActor(st[0],st[1],-1.6,'fishing',.45),g=>{
    const u=g.userData,body=u.body,head=u.head,jaw=head.userData.jaw,[fl]=u.legs
-   const roam=roamer(g,poly,{speed:.6,leg:.28,swing:.4,bob:.01,turn:2,pause:[4,10],space:1,spot:()=>{for(let i=0;i<40;i++){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,1)&&Math.hypot(x-px,(z-pz)/.75)>r*1.2)return [x,z]}return null},extra:catLife()})
+   const roam=roamer(g,poly,{speed:.6,leg:.62,swing:.4,bob:0,turn:2,pause:[4,10],space:1,spot:()=>{for(let i=0;i<40;i++){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,1)&&Math.hypot(x-px,(z-pz)/.75)>r*1.2)return [x,z]}return null},extra:catLife()})
    fishGeo=fishGeo||new T.SphereGeometry(.05,6,4)
    const fish=new T.Mesh(fishGeo,new T.MeshLambertMaterial({color:'#b9c3c6'}));fish.scale.set(1,.6,3);fish.visible=false;jaw.add(fish);fish.position.set(0,-.02,.2);fish.rotation.y=Math.PI/2
    const ring=new T.Mesh(new T.RingGeometry(.08,.14,12),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.visible=false;g.add(ring)
@@ -3452,9 +4024,11 @@ function swampTroop(trees,pool,inH){
 // slowly forward for a few seconds, then walks on. Estimates: how often, how long, the pose.
 function fossaActor(x,z,a){
  const g=group(scene,x,H(x,z),z,a),c='#8a5a36';g.scale.setScalar(.76)
- const body=g.userData.body=limb(g,0,0,0,b=>B(b,c,0,.3,0,.13,.14,.42,round))
- g.userData.head=limb(body,0,.36,.38,h=>{B(h,c,0,0,.05,.09,.09,.12,round);B(h,'#5a3a24',0,-.02,.16,.04,.04,.04,round);for(const s of [-1,1]){B(h,c,s*.06,.08,.02,.03,.04,.02);B(h,"#201a16",s*.045,.018,.15,.012)}})
- g.userData.legs=[[-.08,.25],[.08,.25],[-.08,-.25],[.08,-.25]].map(([lx,lz])=>limb(body,lx,.28,lz,l=>{L(l,c,[0,0,0],[0,-.255,0],.035);B(l,c,0,-.254,.025,.041,.026,.057)}))
+ const body=g.userData.body=limb(g,0,0,0,b=>{
+   mammalContour(b,c,[[-.42,.3,0,0],[-.354,.298,.105,.123],[-.226,.303,.13,.147],[-.045,.313,.105,.12],[.164,.286,.129,.146],[.257,.306,.114,.125],[.384,.35,.08,.079],[.433,.355,0,0]],true)
+ })
+ g.userData.head=limb(body,0,.36,.38,h=>{B(h,c,0,0,.05,.09,.09,.12,round);B(h,'#bf8e65',0,-.02,.153,.061,.036,.044,round);B(h,'#281f19',0,-.005,.194,.022,.014,.011);for(const s of [-1,1]){B(h,c,s*.06,.08,.02,.034,.038,.02);B(h,'#cf9c76',s*.064,.085,.034,.02,.024,.009);B(h,'#201a16',s*.045,.018,.15,.014);B(h,'#eed9b4',s*.045,.023,.161,.004)}})
+ g.userData.legs=[[-.08,.25],[.08,.25],[-.08,-.25],[.08,-.25]].map(([lx,lz])=>limb(body,lx,.28,lz,l=>smallPaw(l,c,.28,lz<0?.062:.051,lz<0)))
  g.userData.tail=limb(body,0,.3,-.4,t=>mammalTail(t,c,[[0,0,0],[.018,-.024,-.16],[.048,-.164,-.39],[.003,-.197,-.61],[-.024,-.126,-.76],[-.022,-.044,-.79]],.046,.02))
  return g
 }
@@ -3464,7 +4038,7 @@ function fossaLife(x,y,z,free){
  let st=spot();if(!st)return
  actor(()=>fossaActor(st[0],st[1],Math.random()*6.3),g=>{
    const u=g.userData,body=u.body
-   const roam=roamer(g,poly,{speed:.55,leg:.28,swing:.45,bob:.01,turn:2,pause:[3,10],space:1,spot,extra:(g,t,dt,mode,a)=>{u.tail.rotation.y=.12*Math.sin(t*1.5+a.seed);if(mode==='walk')u.head.rotation.x=.25}})
+   const roam=roamer(g,poly,{speed:.55,leg:.28,swing:.45,bob:0,turn:2,pause:[3,10],space:1,spot,extra:(g,t,dt,mode,a)=>{mammalStep(u.legs,mode==='walk',.45,.023);u.tail.rotation.y=.12*Math.sin(t*1.5+a.seed);if(mode==='walk')u.head.rotation.x=.25}})
    const A=[x-1.5,z+.02],Bp=[x+1.5,z+.38],ly=k=>y+.25+.15*k+.24
    let mode='roam',left=15+Math.random()*30,k=0,dir=1,mk=-1,mt=0
    return (a,t,dt)=>{
@@ -3497,11 +4071,14 @@ function fossaLife(x,y,z,free){
 function hornbillActor(x,z,a){
  const g=group(scene,x,H(x,z),z,a),k='#1d1c1c'
  const body=g.userData.body=limb(g,0,0,0,b=>B(b,k,0,.6,0,.18,.2,.3,round))
- const head=g.userData.head=limb(body,0,.7,.18,h=>{L(h,k,[0,0,0],[0,.22,.1],.06);B(h,k,0,.25,.12,.08,.08,.09,round);for(const s of [-1,1]){
-     B(h,'#c42a22',s*.059,.25,.157,.026,.044,.047);B(h,'#161616',s*.082,.261,.163,.014)}
+ const head=g.userData.head=limb(body,0,.7,.18,h=>{B(h,k,0,.089,.04,.082,.173,.093,round).rotation.x=.42
+   B(h,k,0,.25,.12,.08,.08,.09,round);for(const s of [-1,1]){
+     B(h,'#c42a22',s*.059,.25,.157,.026,.044,.047);B(h,'#eaca81',s*.082,.261,.163,.014);B(h,'#161616',s*.091,.261,.163,.009)}
    B(h,'#322e2b',0,.282,.202,.04,.038,.072)
    L(h,'#2b2826',[0,.24,.164],[0,.216,.29],.041);L(h,'#2b2826',[0,.216,.29],[0,.16,.38],.04,cone)})
- g.userData.pouch=limb(head,0,.16,.18,p=>B(p,'#c42a22',0,0,0,.05,.06,.05,round))
+ g.userData.pouch=limb(head,0,.16,.18,p=>{
+   B(p,'#c42a22',0,0,-.019,.058,.082,.048,round)
+   B(p,'#a92021',0,.048,-.014,.066,.04,.039)})
  g.userData.legs=[-1,1].map(s=>limb(g,s*.07,.45,0,l=>{
    B(l,k,0,-.038,0,.047,.112,.061)
    const ankle=[s*.013,-.206,-.031],foot=[s*.024,-.428,.022],grey='#3a3735'
@@ -3512,7 +4089,7 @@ function hornbillActor(x,z,a){
      const toe=[s*.024+i*.053,-.437,.143-.024*Math.abs(i)]
      L(l,grey,foot,toe,.013);L(l,'#171616',toe,[toe[0],-.447,toe[2]+.022],.01,cone)}
  }))
- g.userData.wings=[-1,1].map(s=>{const w=limb(body,s*.15,.6,.12,w=>{B(w,k,0,0,-.21,.03,.12,.25,round);B(w,'#ece8de',-s*.02,0,-.36,.015,.085,.1,round)});w.rotation.order='YXZ';w.userData.s=s;return w})
+ g.userData.wings=[-1,1].map(s=>{const w=limb(body,s*.15,.6,.12,w=>{B(w,'#28282b',s*.013,0,-.21,.034,.128,.268,round);B(w,'#ece8de',-s*.02,0,-.36,.015,.085,.1,round)});w.rotation.order='YXZ';w.userData.s=s;return w})
  g.userData.tail=limb(body,0,.56,-.28,t=>B(t,k,0,0,-.12,.06,.025,.14,round))
  return g
 }
@@ -3587,10 +4164,20 @@ function groundHornbills(free){
 // 7 m, how often they hop.
 function klipActor(x,y,z,a){
  const g=group(scene,x,y,z,a),c='#9a8058'
- const body=g.userData.body=limb(g,0,0,0,b=>B(b,c,0,.48,0,.12,.13,.22,round))
+ const body=g.userData.body=limb(g,0,0,0,b=>{
+   stockProfile(b,c,[[-.277,.506,.013,.027],[-.21,.494,.103,.136],[-.08,.474,.127,.145],
+     [.095,.481,.12,.132],[.195,.5,.09,.103],[.24,.504,.008,.026]])
+   B(b,'#ede0bd',0,.371,.025,.085,.048,.156,round)
+   L(b,'#68523c',[0,.514,-.226],[0,.57,-.32],.023,cone)
+ })
  g.userData.head=limb(body,0,.55,.14,h=>{L(h,c,[0,0,0],[0,.15,.06],.04);B(h,c,0,.13,.06,.07,.08,.08,round)
    B(h,c,0,.104,.136,.04,.035,.052);B(h,'#30251e',0,.11,.18,.023,.018,.015)
-   for(const side of [-1,1])B(h,'#231d17',side*.059,.143,.098,.013)
+   for(const side of [-1,1]){
+     B(h,'#f5e0b4',side*.052,.145,.09,.023,.02,.032)
+     B(h,'#231d17',side*.064,.143,.098,.013)
+     B(h,'#362720',side*.051,.13,.127,.012,.008,.014)
+     B(h,'#342927',side*.087,.207,.057,.039,.016,.009).rotation.z=side*.21
+   }
    for(const s of [-1,1])B(h,'#6e5a3e',s*.07,.2,.04,.05,.03,.015,round);for(const s of [-1,1])L(h,'#2b2622',[s*.03,.186,.06],[s*.04,.31,.03],.016,cone)})
  g.userData.legs=[[-.05,.14],[.05,.14],[-.05,-.14],[.05,-.14]].map(([lx,lz])=>limb(body,lx,.45,lz,l=>{
    const joint=[0,-.23,lz<0?-.046:.012]
@@ -3612,10 +4199,22 @@ function klipActor(x,y,z,a){
 // Estimates: the hours (same as the klipspringers), how long each lie-down lasts, the pose.
 function ibexBed(at,g){return klipNoon()?-(120+Math.random()*180):0}
 const ibexRise=g=>g.userData.ibexLie>0?1.4:0
+// Keep the original rock or ground height. The folding legs, then the
+// breast, take the weight. Recompute only as the rest pose changes.
+function rockRest(g,fold){
+ const u=g.userData
+ if(!fold&&!u.restFold)return
+ u.legs.forEach((q,i)=>{q.rotation.x=(i<2?1.27:-1.33)*fold})
+ if(fold===u.restFold)return
+ u.restFold=fold
+ u.body.position.y=0
+ if(fold)u.body.position.y=-stockSupport(g)/g.scale.y
+}
 function ibexRest(g,t,dt,mode,a){const u=g.userData;if((a.ic=(a.ic||0)-dt)<=0){a.ic=5;a.in=klipNoon()}
  a.il=Math.max(0,Math.min(1,(a.il||0)+(a.in&&mode!=='walk'&&mode!=='rise'?dt/2:-dt/1.2)));const l=a.il*a.il*(3-2*a.il);u.ibexLie=l
- if(!l&&mode==='walk')return
- u.body.position.y=-.44*l;u.legs.forEach((q,i)=>{if(l||q.scale.y!==1){q.rotation.x=(i<2?1.25:-1.3)*l;q.scale.y=1-.45*l}})}
+ if(l||u.restFold)g.position.y=H(g.position.x,g.position.z)
+ rockRest(g,l)
+}
 const klipNoon=()=>{const h=habitatClock().hour;return h>=11&&h<15}
 function klipspringers(tops,o={}){
  if(tops.length<2)return
@@ -3628,7 +4227,7 @@ function klipspringers(tops,o={}){
      return (a,t,dt)=>{
        const p=g.position
        if(!jump){if((a.kc=(a.kc||0)-dt)<=0){a.kc=10;a.kn=klipNoon();u.klip=1}a.kl=Math.max(0,Math.min(1,(a.kl||0)+(a.kn?dt/2:-dt/1.5)));const l=a.kl*a.kl*(3-2*a.kl)
-         body.position.y=-.73*(u.legs[0].position.y||.45)*l;u.legs.forEach((g2,i)=>{g2.rotation.x=(i<2?1.25:-1.3)*l;g2.scale.y=1-.45*l});if(a.kn)left=Math.max(left,5);else if(a.kl>0)left=Math.max(left,1)}
+         rockRest(g,l);if(a.kn)left=Math.max(left,5);else if(a.kl>0)left=Math.max(left,1)}
        if(!jump){left-=dt;look-=dt;if(look<=0){look=2+Math.random()*4;u.head.userData.aim=(Math.random()-.5)*2.4}
          u.head.rotation.y+=((u.head.userData.aim||0)-u.head.rotation.y)*Math.min(1,dt*3);u.head.rotation.x=.05*Math.sin(t*.7+a.seed)
          if(left<=0){const free=tops.filter(q=>!taken.has(q)),opts=free.filter(q=>Math.hypot(q[0]-at[0],q[2]-at[2])<reach)
@@ -3645,7 +4244,8 @@ function klipspringers(tops,o={}){
          const ph=t*7;u.legs.forEach((l,j)=>l.rotation.x=.4*Math.sin(ph+((j===0||j===3)?0:Math.PI)))
          if(k>=1){u.legs.forEach(l=>l.rotation.x=0);next()}return}
        k+=dt/(.35+jump.d*.08)
-       if(k<0){body.position.y=-.06*Math.sin((k+.5)*2*Math.PI);u.legs.forEach(l=>l.rotation.x=0);return}
+       if(k<0){rockRest(g,.32*Math.sin((k+.5)*pi));return}
+       if(u.restFold)rockRest(g,0)
        const kk=Math.min(1,k),{from,to}=jump
        p.set(from[0]+(to[0]-from[0])*kk,from[1]+(to[1]-from[1])*kk+Math.sin(kk*Math.PI)*(.4+jump.d*.18),from[2]+(to[2]-from[2])*kk)
        body.rotation.x=-.3*Math.cos(kk*Math.PI);u.legs.forEach((l,i)=>l.rotation.x=Math.sin(kk*Math.PI)*(i<2?-.9:.9))
@@ -3659,12 +4259,32 @@ function klipspringers(tops,o={}){
 // dash speed (about 1 m/s), how long they bask.
 function hyraxActor(x,y,z,a){
  const g=group(scene,x,y,z,a)
- const body=g.userData.body=limb(g,0,0,0,b=>B(b,'#7a6a56',0,.12,0,.12,.11,.18,round))
- g.userData.head=limb(body,0,.15,.15,h=>{B(h,'#6c5d4b',0,0,.03,.07,.07,.07,round)
-   B(h,'#231e1b',0,-.008,.097,.019,.012,.012)
-   for(const side of [-1,1])B(h,'#16130f',side*.046,.021,.078,.011)
-   for(const s of [-1,1])B(h,'#5a4c3c',s*.04,.06,0,.02,.02,.01,round)})
- g.userData.legs=[[-.06,.1],[.06,.1],[-.06,-.1],[.06,-.1]].map(([lx,lz])=>limb(body,lx,.06,lz,l=>L(l,'#6c5d4b',[0,0,0],[0,-.06,0],.025)))
+ const c='#85715a',pale='#bda185',dk='#43352b'
+ const body=g.userData.body=limb(g,0,0,0,b=>{
+   stockProfile(b,c,[[-.206,.108,.009,.017],[-.176,.112,.068,.079],[-.106,.123,.107,.111],
+     [-.018,.119,.118,.107],[.084,.124,.102,.093],[.153,.136,.073,.074],[.192,.144,.019,.028]])
+   B(b,pale,0,.064,.027,.082,.042,.114,round)
+   B(b,'#62503e',0,.228,-.083,.031,.007,.048)
+ })
+ g.userData.head=limb(body,0,.15,.129,h=>{
+   B(h,c,0,.007,.034,.079,.072,.084,round)
+   B(h,pale,0,-.017,.086,.053,.035,.043)
+   B(h,'#281d19',0,-.008,.121,.023,.012,.013)
+   for(const s of [-1,1]){
+     B(h,dk,s*.061,.053,.003,.023,.025,.013)
+     B(h,pale,s*.061,.055,.011,.015,.016,.008)
+     B(h,'#16130f',s*.054,.024,.088,.013)
+     B(h,'#fff1df',s*.061,.028,.096,.003)
+     for(let i=-1;i<=1;i++)L(h,'#dcc6ae',[s*.034,-.017,.108],[s*.083,-.016+i*.012,.127],.001)
+   }
+ })
+ g.userData.legs=[[-.062,.099],[.062,.099],[-.067,-.107],[.067,-.107]].map(([lx,lz])=>limb(body,lx,.065,lz,l=>{
+   B(l,c,0,.003,0,.034,lz>0?.048:.063,lz>0?.041:.063)
+   B(l,dk,0,-.051,.009,.027,.014,.036)
+   const count=lz>0?4:3
+   for(let i=0;i<count;i++)B(l,'#5e4b3b',(i-(count-1)/2)*.013,-.054,.037,.007,.009,.014)
+   l.userData.sole=true
+ }))
  return g
 }
 // Morning sunbathing (San Diego Zoo Animals & Plants "Rock Hyrax": "Each day starts with a group sunbathing session for
@@ -3709,9 +4329,15 @@ function hyraxes(tops,free){
 // speeds (about 0.35 m/s on the ground, slower climbing), and how long they rest.
 function binturongActor(x,z,a){
  const g=group(scene,x,H(x,z),z,a),k='#1f1d1b';g.scale.setScalar(.95)
- const body=g.userData.body=limb(g,0,0,0,b=>B(b,k,0,.32,0,.18,.2,.36,round))
- g.userData.head=limb(body,0,.4,.3,h=>{B(h,k,0,0,.06,.13,.13,.14,round);B(h,'#9a948a',0,-.02,.18,.07,.06,.07,round);for(const s of [-1,1]){B(h,'#d8d4c8',s*.1,.12,.04,.04,.04,.03,round);B(h,'#aa8254',s*.079,.028,.17,.019);B(h,k,s*.079,.027,.185,.012);for(const i of [-1,1])L(h,'#d8d4c8',[s*.043,-.026,.215],[s*.18,i*.031,.244],.003)}})
- g.userData.legs=[[-.1,.22],[.1,.22],[-.1,-.22],[.1,-.22]].map(([lx,lz])=>limb(body,lx,.3,lz,l=>{L(l,k,[0,0,0],[0,-.26,0],.05);B(l,k,0,-.26,.03,.058,.04,.079)}))
+ const body=g.userData.body=limb(g,0,0,0,b=>{
+   B(b,k,0,.32,0,.18,.2,.36,round)
+   for(const e of [-1,1])for(let i=-3;i<=3;i++){
+     const z=i*.075,w=.17*Math.sqrt(1-z*z/.13)
+     L(b,'#2c2926',[e*w,.337,z],[e*w*.92,.175+.036*Math.abs(i),z-.062],.03,cone)
+   }
+ })
+ g.userData.head=limb(body,0,.4,.3,h=>{B(h,k,0,0,.06,.13,.13,.14,round);B(h,'#9a948a',0,-.02,.18,.07,.06,.07,round);B(h,'#1d1917',0,.002,.241,.038,.024,.022);for(const s of [-1,1]){B(h,k,s*.1,.12,.04,.044,.045,.034,round);L(h,'#afa79e',[s*.097,.144,.047],[s*.149,.188,.014],.023,cone);B(h,'#aa8254',s*.079,.028,.17,.019);B(h,k,s*.079,.027,.185,.012);for(const i of [-1,1])L(h,'#d8d4c8',[s*.043,-.026,.215],[s*.18,i*.031,.244],.003)}})
+ g.userData.legs=[[-.1,.22],[.1,.22],[-.1,-.22],[.1,-.22]].map(([lx,lz])=>limb(body,lx,.3,lz,l=>smallPaw(l,k,.3,.071,lz<0)))
  g.userData.tail=limb(body,0,.32,-.34,t=>mammalTail(t,k,[[0,0,0],[-.025,-.045,-.13],[-.045,-.176,-.31],[0,-.21,-.476],[.045,-.142,-.584],[.055,-.025,-.589],[.036,.013,-.52]],.082,.029))
  return g
 }
@@ -3731,7 +4357,7 @@ function binturongs(poly,ramps,free){
  for(let i=0;i<2;i++){const st=spot();if(!st)return
    actor(()=>binturongActor(st[0],st[1],Math.random()*6.3),g=>{
      const u=g.userData,body=u.body
-     const roam=roamer(g,poly,{speed:.35,leg:.3,swing:.4,bob:.02,turn:1.2,pause:[5,15],space:1.5,graze:.4,spot,extra:(g,t,dt,mode,a)=>{u.tail.rotation.y=.1*Math.sin(t*.7+a.seed)}})
+     const roam=roamer(g,poly,{speed:.35,leg:.3,swing:.4,bob:0,turn:1.2,pause:[5,15],space:1.5,graze:.4,spot,extra:(g,t,dt,mode,a)=>{mammalStep(u.legs,mode==='walk',.4,.024);u.tail.rotation.y=.1*Math.sin(t*.7+a.seed)}})
      let mode='roam',left=20+Math.random()*40,r=null,k=0
      const step=(t,sp)=>{const ph=t*sp;u.legs.forEach((l,j)=>l.rotation.x=.4*Math.sin(ph+((j===0||j===3)?0:Math.PI)))}
      return (a,t,dt)=>{
@@ -3758,15 +4384,30 @@ function binturongs(poly,ramps,free){
 // Guesses: where the groups live, walking pace (about 0.6 m/s), and how often a male displays (rare: every few minutes).
 function peafowlActor(x,z,a,male){
  const g=group(scene,x,H(x,z),z,a),c=male?'#1f4f9a':'#7a6a56',n=male?'#1d5fb8':'#8a7a64'
- const body=g.userData.body=limb(g,0,0,0,b=>{B(b,male?'#2c5a4a':c,0,.5,0,.14,.15,.24,round);if(!male)B(b,'#d8d0bc',0,.42,.06,.1,.08,.12,round)})
+ const body=g.userData.body=limb(g,0,0,0,b=>{B(b,male?'#2c5a4a':c,0,.5,0,.14,.15,.24,round)
+   B(b,male?'#194c88':'#427054',0,.54,.134,.099,.128,.108,round)
+   for(const s of [-1,1]){
+     B(b,male?'#79543a':'#6c5a47',s*.105,.503,-.054,.045,.103,.21,round)
+     for(let j=-2;j<=2;j++)B(b,male?'#c5af83':'#998164',s*.145,.525+j*.016,-.049,.009,.006,.099-j*.011).rotation.x=-.28}
+   if(!male)B(b,'#d8d0bc',0,.42,.06,.1,.08,.12,round)})
  g.userData.head=limb(body,0,.58,.16,h=>{
-   L(h,n,[0,0,0],[0,.3,.06],.04);B(h,n,0,.32,.08,.05,.05,.06,round)
+   const neck=male?n:'#3f6f59'
+   B(h,neck,0,.075,.028,.061,.134,.061,round).rotation.x=.29
+   L(h,neck,[0,.09,.036],[0,.29,.05],.036)
+   B(h,n,0,.32,.08,.05,.05,.06,round)
    L(h,'#8b836e',[0,.31,.123],[0,.3,.18],.018,cone)
-   for(const e of [-1,1]){B(h,'#efede0',e*.043,.325,.093,.008,.016,.027);B(h,'#161514',e*.05,.327,.1,.006)}
+   for(const e of [-1,1]){
+     B(h,'#efede0',e*.043,.332,.092,.009,.009,.033)
+     B(h,'#efede0',e*.042,.307,.084,.009,.007,.023)
+     B(h,'#161514',e*.05,.325,.1,.007)}
    for(let k=-2;k<=2;k++){L(h,n,[0,.36,.07],[k*.017,.424,.06],.0025);B(h,n,k*.017,.43,.06,.008,.014,.007)}
  })
  g.userData.legs=[-1,1].map(s=>limb(g,s*.05,.38,0,l=>{
-   L(l,'#8a8478',[0,0,0],[0,-.37,.02],.015)
+   B(l,male?'#4e4a45':c,0,-.025,0,.044,.088,.046)
+   L(l,'#8a8478',[0,-.052,0],[0,-.17,-.032],.018)
+   B(l,'#8a8478',0,-.17,-.032,.021)
+   L(l,'#8a8478',[0,-.17,-.032],[0,-.37,.02],.012)
+   L(l,'#8a8478',[0,-.37,.02],[0,-.375,-.021],.006,cone)
    for(const j of [-1,0,1])L(l,'#8a8478',[0,-.37,.02],[j*.026,-.375,.087],.005)
  }))
  if(male){
@@ -3893,7 +4534,8 @@ function hummerModel(male){const g=group(scene),b=limb(g,0,0,0,q=>{
    B(q,male?'#ab2e5c':'#5f8a4e',0,.009,.024,.01,.01,.01,round)
    B(q,male?'#d0346f':'#dbdfd6',0,.002,.026,.009,.008,.008)
    L(q,'#151515',[0,.009,.032],[0,.008,.054],.0015,cone)
-   for(const s of [-1,1]){B(q,'#141418',s*.009,.011,.026,.002);B(q,'#3d5a37',s*.004,-.003,-.031,.005,.002,.015)}})
+   for(const s of [-1,1]){B(q,'#e2e2d8',s*.009,.011,.021,.0016)
+     B(q,'#141418',s*.009,.011,.026,.002);B(q,'#3d5a37',s*.004,-.003,-.031,.005,.002,.015)}})
  g.userData.wings=[-1,1].map(s=>limb(b,s*.009,.007,0,l=>B(l,'#777c70',s*.0255,0,-.002,.0255,.0015,.009,round).rotation.y=s*.13))
  g.userData.b=b;return g}
 function makeHummers(){for(let k=0;k<4;k++){const a=actor(()=>hummerModel(k%2===0),g=>{let from=null,to=null,f=1,hover=0,perch=0,spd=7
@@ -3924,7 +4566,8 @@ function phoebeModel(){const g=group(scene),k='#2b2b2e',b=limb(g,0,0,0,q=>{
    B(q,k,0,.037,0,.023,.028,.047,round);B(q,'#ecebe6',0,.025,.006,.02,.02,.035,round)
    for(const s of [-1,1]){L(q,k,[s*.009,.018,0],[s*.009,0,0],.002);L(q,k,[s*.009,.003,-.005],[s*.009,.004,.012],.0015)}})
  g.userData.head=limb(b,0,.056,.028,h=>{B(h,k,0,0,0,.02,.021,.023,round)
-   for(const s of [-1,1])B(h,'#0e0d0c',s*.017,.005,.01,.004)
+   for(const s of [-1,1]){B(h,'#0e0d0c',s*.017,.005,.01,.004);B(h,'#dad8cf',s*.02,.006,.011,.001)}
+   B(h,k,0,.014,-.008,.014,.01,.017).rotation.x=.52
    L(h,'#141414',[0,0,.017],[0,-.004,.037],.005,cone)})
  g.userData.b=b;g.userData.tail=limb(b,0,.031,-.03,l=>B(l,k,0,0,-.032,.014,.004,.033,round))
  g.userData.wings=[-1,1].map(s=>limb(b,s*.019,.044,0,l=>B(l,'#3a3a3e',s*.045,0,-.009,.048,.005,.02,round)))
@@ -3954,13 +4597,21 @@ AREA_HOOKS.push([100,274,phoebes])
 // many, the timing.
 function mallardModel(x,y,z,drake){const g=group(scene,x,y,z,Math.random()*6.3),body=limb(g,0,0,0,b=>{
    B(b,drake?'#a9a39a':'#8a6a48',0,.06,0,.11,.08,.2,round);B(b,drake?'#3b2a22':'#7a5a3c',0,.08,.15,.08,.07,.07,round)
-   Q(b,drake?'#222':'#6b5238',0,.1,-.2,.07,.03,.08)
-   const h=group(b,0,.17,.17);B(h,drake?'#1f5a32':'#8a6a48',0,0,0,.055,.06,.065,round);B(h,'#d9a82e',0,-.01,.08,.025,.012,.04,round)
-   for(const s of [-1,1]){B(h,'#141414',s*.048,.011,.024,.009);B(b,'#cf7936',s*.054,-.037,-.07,.028,.01,.052)}
+   B(b,drake?'#222':'#6b5238',0,.092,-.163,.052,.023,.078,round).rotation.x=.24
+   B(b,drake?'#36251f':'#785232',0,.122,.154,.049,.048,.049)
+   const h=group(b,0,.17,.17);B(h,drake?'#1f5a32':'#8a6a48',0,0,0,.055,.06,.065,round);B(h,drake?'#d9a82e':'#db893a',0,-.014,.08,.025,.011,.04,round)
+   B(h,'#40322b',0,-.015,.117,.009,.005,.005)
+   for(const s of [-1,1]){B(h,'#141414',s*.048,.011,.024,.009);if(!drake)B(h,'#463727',s*.048,.01,-.002,.009,.006,.043)
+     else L(h,'#343f21',[s*.01,-.006,.07],[s*.01,-.006,.084],.002)}
    if(drake)B(b,'#f4f1ea',0,.124,.16,.06,.013,.06)})
+ g.userData.feet=[-1,1].map(s=>limb(body,s*.045,.022,-.042,f=>{
+   L(f,'#be6837',[0,0,0],[s*.007,-.044,-.025],.008)
+   B(f,'#cf7936',s*.007,-.048,-.061,.027,.009,.045)
+   for(let j=-1;j<=1;j++)L(f,'#d6813c',[s*.007,-.048,-.036],[s*.01+j*.023,-.049,-.112+.01*Math.abs(j)],.004)}))
  g.userData.body=body;g.userData.wings=[-1,1].map(s=>limb(body,s*.086,.09,.042,l=>{
    B(l,drake?'#8b8478':'#7a5a3c',0,0,-.081,.025,.057,.102,round)
-   B(l,'#f6f3e9',s*.014,0,-.113,.015,.047,.043);B(l,'#354883',s*.018,0,-.113,.016,.039,.035)}))
+   B(l,'#f6f3e9',s*.014,0,-.113,.015,.03,.053);B(l,'#354883',s*.018,0,-.113,.016,.023,.048)
+   if(!drake)for(let i=-1;i<=1;i++)B(l,'#554434',s*.024,i*.018,-.054,.005,.006,.028)}))
  g.userData.spread=(e,flap)=>g.userData.wings.forEach((w,i)=>{
    const s=i?1:-1
    w.scale.z=1+.95*e
@@ -3971,6 +4622,7 @@ function ducks(poly,lvl,n){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Ma
  for(let k=0;k<n;k++){const st=spot();if(!st)continue
    actor(()=>mallardModel(st[0],lvl-.03,st[1],k%2===0),g=>{let goal=null,wait=Math.random()*5,act=null,at=0
      return (a,t,dt)=>{const u=g.userData,b=u.body;at+=dt
+       u.feet.forEach((f,i)=>f.rotation.x=-.42+(goal?.58:.16)*Math.sin(t*7+i*Math.PI))
        if(act){const k=at,D=act==='dabble'?4:act==='flap'?2.2:5
          if(act==='dabble'){const e=Math.min(1,k*3,(D-k)*3);b.rotation.x=1.25*e;b.position.y=-.03*e}
          else if(act==='flap'){const e=Math.min(1,k*4,(D-k)*4);b.rotation.x=-.9*e;b.position.y=.06*e;u.spread(Math.max(0,e),.6+.9*Math.sin(k*20))}
@@ -3996,6 +4648,8 @@ function butterflyModel(kind){const [fill,edge,span]={monarch:['#e07a1f','#1a1a1
    fore(fill,kind==='white'?.028:.025,.0016);B(l,fill,s*.018,0,-.012,.015,.0016,.013,round)
    B(l,edge,s*.042,0,.019,.006,.0018,.006)
    if(kind!=='white')for(const z of [.016,.021])B(l,'#faf6ef',s*.043,0,z,.0014,.002,.0014)
+   if(kind==='lady')for(let i=0;i<4;i++)B(l,edge,s*(.012+i*.005),0,-.021+.001*i,.002,.0018,.002)
+   if(kind==='white')B(l,'#353638',s*.029,0,.009,.003,.0019,.003)
    if(kind==='monarch')for(const z of [-.021,-.009,.009,.023])L(l,edge,[s*.001,.001,0],[s*(z<0?.03:.043),.001,z],.0008)}))
  g.scale.setScalar(span/.10);g.userData.b=b;return g}
 function makeFlies(){for(let k=0;k<5;k++){const a=actor(()=>butterflyModel(['monarch','lady','white','white','monarch'][k]),g=>{let land=0,goal=null,ph=Math.random()*9,head=Math.random()*6
@@ -4020,7 +4674,8 @@ function lizardModel(){const g=group(scene),b=limb(g,0,0,0,q=>{
    B(q,'#6d6152',0,.018,.039,.012,.01,.018,round)
    for(const s of [-1,1]){B(q,'#252218',s*.01,.022,.044,.0027)
      for(let i=-2;i<=2;i++)L(q,'#433a34',[0,.023,i*.009],[s*.012,.018,i*.009-.004],.0016)}
-   L(q,'#5c5245',[0,.013,-.021],[0,.002,-.123],.009,cone)})
+   B(q,'#857459',0,.015,.05,.009,.006,.01)})
+ g.userData.tail=limb(b,0,.013,-.021,p=>L(p,'#5c5245',[0,0,0],[0,-.011,-.102],.009,cone))
  g.userData.legs=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([s,d])=>limb(b,s*.009,.013,d*.021,l=>{
    const elbow=[s*.013,-.003,-d*.009],foot=[s*.018,-.011,d*.005]
    L(l,'#5c5245',[0,0,0],elbow,.004);L(l,'#726355',elbow,foot,.003)
@@ -4030,10 +4685,13 @@ function makeLizards(){for(let k=0;k<4;k++){const a=actor(lizardModel,g=>{let wa
    const spot=c=>{for(let i=0;i<30;i++){const x=c.x+(Math.random()-.5)*24,z=c.z+(Math.random()-.5)*24,n=nearest(x,z);if(n.d>1.4&&n.d<3)return [x,z]}return null}
    return (A,t,dt)=>{const c=lifeCam.position,p=g.position,u=g.userData
      if(!goal||Math.hypot(p.x-c.x,p.z-c.z)>30){const s=spot(c);if(!s)return;p.set(s[0],H(s[0],s[1]),s[1]);g.rotation.y=Math.random()*6.3;goal=s;wait=3+Math.random()*8;return}
-     u.b.position.y=0;u.b.rotation.x=0
-     if(push>0){push-=dt;const k=Math.max(0,Math.sin((2.4-push)*Math.PI*1.6));u.b.position.y=.02*k;u.b.rotation.x=-.25*k;return}
+     u.b.position.y=0;u.b.rotation.x=0;u.tail.rotation.y=0
+     for(const l of u.legs)l.scale.y=1
+     u.tail.rotation.x=0
+     if(push>0){push-=dt;const k=Math.max(0,Math.sin((2.4-push)*Math.PI*1.6));u.b.position.y=.004*k;u.b.rotation.x=-.14*k
+       u.legs.forEach(l=>l.scale.y=1+k*(l.position.z>0?.57:.08));u.tail.rotation.x=.126*k;return}
      if(dash>0){dash-=dt;const v=2.5;p.x+=Math.sin(g.rotation.y)*v*dt;p.z+=Math.cos(g.rotation.y)*v*dt;p.y=H(p.x,p.z);g.rotation.y+=Math.sin(t*40)*.03
-       u.legs.forEach((l,i)=>l.rotation.y=.8*Math.sin(t*40+(i===0||i===3?0:Math.PI)));if(dash<=0)for(const l of u.legs)l.rotation.y=0;return}
+       u.tail.rotation.y=.26*Math.sin(t*40-.8);u.legs.forEach((l,i)=>l.rotation.y=.8*Math.sin(t*40+(i===0||i===3?0:Math.PI)));if(dash<=0)for(const l of u.legs)l.rotation.y=0;return}
      wait-=dt;if(wait>0){if(Math.random()<dt*.4)g.rotation.y+=(Math.random()-.5)*.6;return}
      const r=Math.random();if(r<.45){push=2.4}else if(r<.8){g.rotation.y+=(Math.random()-.5)*2.5;if(nearest(p.x+Math.sin(g.rotation.y)*1.5,p.z+Math.cos(g.rotation.y)*1.5).d<1.2)g.rotation.y+=Math.PI;dash=.3+Math.random()*.5}
      wait=3+Math.random()*10}})
@@ -4044,13 +4702,19 @@ function skyBird(g,gull){
    B(b,c,0,0,0,.082,.081,.208,round)
    B(b,c,0,.034,.205,.063,.067,.078)
    B(b,c,0,0,-.22,.071,.016,.104)
-   for(const s of [-1,1])B(b,'#151516',s*.052,.043,.237,.011)
+   for(const s of [-1,1]){
+     B(b,gull?'#c56045':'#343338',s*.052,.043,.237,.013)
+     B(b,'#121113',s*.057,.044,.241,.009)
+     L(b,gull?'#da9481':'#181719',[s*.03,-.037,-.117],[s*.047,-.066,-.223],.008)}
+   if(gull)B(b,'#c6432f',0,.01,.302,.008)
    L(b,gull?'#e2b83a':'#1a1a1c',[0,.025,.258],[0,.018,.325],.02,cone)})
  b.scale.setScalar(gull?1:.72)
  b.userData.w=[-1,1].map(k=>limb(b,k*.06,.03,0,p=>{
    B(p,w,k*.151,0,.02,.186,.023,.114,round).rotation.y=-k*.21
    B(p,w,k*.413,0,-.006,.191,.017,.079,round).rotation.y=k*.34
-   if(gull)B(p,'#2a2a2a',k*.551,0,-.052,.064,.015,.048).rotation.y=k*.34}))
+   for(let j=-2;j<=2;j++){
+     B(p,gull?'#2a2a2a':'#202127',k*(.543-.005*j*j),0,-.052+j*.019,.064,.011,.014).rotation.y=k*(.33-j*.061)
+     if(gull)B(p,'#e9ebeb',k*(.598-.005*j*j),0,-.07+j*.019,.011,.008,.009)}}))
  return b
 }
 function makeSky(){
@@ -4079,12 +4743,66 @@ function makeSky(){
 // colony), the timing, how long they sit or graze; they stay at their burrows (no walking yet).
 function prairieDogActor(x,y,z,a){
  const g=group(scene,x,y,z,a),c='#b08a5a',dk='#3b2e22',u=g.userData
- L(g,c,[0,.04,-.06],[0,.02,-.17],.025);L(g,dk,[0,.02,-.17],[0,.01,-.2],.022)
- u.body=limb(g,0,0,0,b=>B(b,c,0,.14,0,.09,.15,.08,round))
- u.head=limb(u.body,0,.29,0,h=>{B(h,c,0,.03,.015,.065,.06,.07,round);B(h,dk,0,.025,.085,.02,.02,.02,round);for(const e of [-1,1])B(h,dk,e*.045,.055,.05,.012,.012,.012,round)})
- for(const side of [-1,1])B(g,dk,side*.045,.017,.027,.023,.017,.058)
- u.arms=limb(u.body,0,.2,.06,p=>{for(const e of [-1,1])L(p,c,[e*.045,0,0],[e*.04,-.09,.03],.018)})
+ const pale='#ddbb8a'
+ const path=new T.CatmullRomCurve3([new V(0,.067,-.034),new V(0,.029,-.109),new V(0,.026,-.157)])
+ add(g,new T.TubeGeometry(path,7,.02,7,false),c,0,0,0,1,1,1)
+ B(g,dk,0,.027,-.17,.019,.018,.044).rotation.x=.14
+ u.body=limb(g,0,0,0,b=>{
+   hoofHide(b,[[.286,0,.027,.034,c],[.226,.014,.061,.065,c],[.148,.009,.074,.081,c],
+     [.086,-.008,.081,.079,c],[.026,-.017,.059,.047,c],[.014,-.014,.003,.003,c]])
+   B(b,pale,0,.158,.064,.054,.105,.026,round)
+ })
+ u.head=limb(u.body,0,.263,.014,h=>{
+   B(h,c,0,.024,.017,.065,.06,.071,round)
+   B(h,pale,0,.011,.069,.043,.029,.039,round)
+   B(h,dk,0,.023,.1,.017,.011,.013)
+   for(const s of [-1,1]){
+     B(h,c,s*.053,.051,-.012,.016,.019,.012)
+     B(h,'#211911',s*.049,.041,.057,.012)
+     B(h,'#f4ead8',s*.056,.046,.065,.003)
+   }
+ })
+ u.hind=[-1,1].map(side=>limb(g,side*.053,.058,-.008,l=>{
+   B(l,c,0,0,0,.046,.055,.06,round)
+   B(l,'#694b31',side*.002,-.043,.029,.026,.015,.062)
+   for(let i=-1;i<=1;i++)B(l,dk,side*.002+i*.012,-.046,.079,.006,.008,.019)
+ }))
+ u.arms=group(u.body,0,.206,.048)
+ u.hands=[-1,1].map(e=>limb(u.arms,0,0,0,p=>{
+   L(p,c,[e*.051,0,0],[e*.056,-.046,.006],.019)
+   L(p,c,[e*.056,-.046,.006],[e*.034,-.071,.052],.014)
+   B(p,'#67462c',e*.034,-.076,.053,.014,.012,.019)
+   for(let i=-1;i<=1;i++)L(p,dk,[e*.034+i*.007,-.078,.061],[e*.032+i*.007,-.09,.076],.003,cone)
+ }))
  return g
+}
+// Match the upper ellipsoid surfaces of desertDunes, including the small
+// burrow lips. A greeting can cross two mounds and the low sand between.
+const prairieHills=[[167,477,3.2],[174,478,2.6],[164,481,2]]
+const prairieBurrows=[[166,475.5],[168.5,478],[173,476.5],[175,479.5],[165,480]]
+function prairieGround(x,z){
+ let y=H(x,z)+.2
+ for(const [u,v,r] of prairieHills){
+   const q=1-((x-u)/r)**2-((z-v)/(.8*r))**2
+   if(q>0)y=Math.max(y,H(u,v)+.5*Math.sqrt(q))
+ }
+ for(const [u,v] of prairieBurrows){
+   const q=1-((x-u)**2+(z-v)**2)/.55**2
+   if(q>0)y=Math.max(y,H(u,v)+.35+.25*Math.sqrt(q))
+ }
+ return y
+}
+function prairieFeet(u,distance=0){
+ const pitch=u.body.rotation.x
+ // Lift the shoulders off the floor when the standing torso turns prone.
+ u.body.position.y=Math.max(.018*S(pitch)**2,.118-.206*C(pitch)*u.body.scale.y+.048*S(pitch))
+ u.step=(u.step||0)+distance*tau/.19
+ for(let i=0;i<2;i++){
+   const phase=u.step+i*pi,sw=distance?.36*S(phase):0,foot=u.hind[i]
+   foot.rotation.x=-sw
+   foot.position.y=.058*C(sw)+Math.max(0,-.094*S(sw),.032*S(sw))
+   u.hands[i].rotation.x=sw
+ }
 }
 // Greeting (same fact sheet: "Family group behavior includes grooming, play, and mouth-to-mouth contact (aids recognition
 // of individuals in the group)"; photo caption: "Mouth-to-mouth contact between prairie dogs helps family members
@@ -4093,14 +4811,14 @@ function prairieDogActor(x,y,z,a){
 // scurries home. Estimates: how often (each dog every 1.5-5 minutes or so), the timing, the tilt, scurry speed.
 function prairieGreet(me,dt,t){const g=me.g,u=g.userData,p=g.position,G=me.gr,e=Math.min(1,dt*5);G.k+=dt
  const pose=(pt,hx,arm)=>{u.body.rotation.x+=(pt-u.body.rotation.x)*e;u.head.rotation.x+=(hx-u.head.rotation.x)*e;u.arms.rotation.x+=(arm-u.arms.rotation.x)*e;u.body.scale.y=1}
- const walkTo=(X,Y,Z)=>{const dx=X-p.x,dz=Z-p.z,d=Math.hypot(dx,dz);g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*8)
-   const v=Math.min(d,.65*dt);if(d>1e-3){p.x+=dx/d*v;p.z+=dz/d*v}const f=G.L?1-Math.max(0,Math.hypot(X-p.x,Z-p.z))/G.L:1;p.y=G.y0+(Y-G.y0)*f
-   u.body.rotation.x=1.15;u.body.position.y=.02*Math.abs(Math.sin(t*13));u.arms.rotation.x=-.9+.55*Math.sin(t*13);u.head.rotation.x=-.5;u.head.rotation.y*=.8;return d<.02}
+ const walkTo=(X,Z)=>{const dx=X-p.x,dz=Z-p.z,d=Math.hypot(dx,dz);g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*8)
+   const v=Math.min(d,.65*dt);if(d>1e-3){p.x+=dx/d*v;p.z+=dz/d*v}p.y=prairieGround(p.x,p.z)
+   u.body.rotation.x=1.15;u.arms.rotation.x=-.57;prairieFeet(u,v);u.head.rotation.x=-.5;u.head.rotation.y*=.8;return d<.02}
  const o=G.o.g.position
- if(G.ph==='go'){const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz)||1;if(!G.L){G.L=Math.hypot(o.x+dx/d*.41-p.x,o.z+dz/d*.41-p.z);G.y0=p.y}
-   if(walkTo(o.x+dx/d*.41,o.y,o.z+dz/d*.41)||G.k>12){G.ph='kiss';G.k=0;u.body.position.y=0;g.rotation.y=Math.atan2(o.x-p.x,o.z-p.z)}return}
- if(G.ph==='kiss'){pose(.5,-.15+.08*Math.sin(t*6),-.5);u.head.rotation.z=.3*Math.min(1,G.k*3);if(G.k>2.4){G.ph='back';G.k=0;G.L=0;u.head.rotation.z=0;G.o.held=Math.min(G.o.held,.6)}return}
- if(G.ph==='back'){if(!G.L){G.L=Math.hypot(me.home[0]-p.x,me.home[2]-p.z);G.y0=p.y}if(walkTo(...me.home)||G.k>12){p.set(...me.home);u.body.position.y=0;g.rotation.y=me.a0;me.gr=null;return true}}}
+ if(G.ph==='go'){const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz)||1;
+   if(walkTo(o.x+dx/d*.41,o.z+dz/d*.41)||G.k>12){G.ph='kiss';G.k=0;prairieFeet(u);g.rotation.y=Math.atan2(o.x-p.x,o.z-p.z)}return}
+ if(G.ph==='kiss'){pose(.5,-.15+.08*Math.sin(t*6),-.5);prairieFeet(u);u.head.rotation.z=.3*Math.min(1,G.k*3);if(G.k>2.4){G.ph='back';G.k=0;u.head.rotation.z=0;G.o.held=Math.min(G.o.held,.6)}return}
+ if(G.ph==='back'){if(walkTo(me.home[0],me.home[2])||G.k>12){p.set(...me.home);prairieFeet(u);g.rotation.y=me.a0;me.gr=null;return true}}}
 // The Desert Dunes fennec fox, resting in the day as fennecs do (SDZWA fact sheet "Fennec Fox", Behavior & Ecology, updated
 // 2026-01-14: "Primarily nocturnal; use dens during the day"; Grooming: "Lick forepaws to groom head, like a cat"). It lies
 // on the sand, chin up, breathing; every minute or so it lifts a forepaw, licks it a few times, then wipes it back over
@@ -4136,16 +4854,34 @@ function fennecRun(g,u,t,dt,home,gy){const p=g.position,F=u.fr||(u.fr={goal:null
      else{const want=Math.atan2(dx,dz),off=wrapA(want-g.rotation.y);g.rotation.y+=Math.max(-4*dt,Math.min(4*dt,off));const v=Math.min(d,1.1*dt*Math.max(.2,Math.cos(off)));p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;mv=true}}}
  if(mv){F.ph+=dt*13;const sw=.55*Math.sin(F.ph);u.legs[0].rotation.x=u.legs[3].rotation.x=sw;u.legs[1].rotation.x=u.legs[2].rotation.x=-sw;h.rotation.x+=(.05-h.rotation.x)*e;h.rotation.y*=1-e}
  else legsTo(0)
+ mammalStep(u.legs,mv,.55,.021,.09)
  return true}
 function fennecFox(x,z,a){
  actor(()=>{const c='#e3cfa3',g=group(scene,x,H(x,z),z,a),u=g.userData
    g.scale.setScalar(.65)
-   B(g,c,0,.18,0,.12,.11,.22,round);u.tail=limb(g,0,.104,-.178,q=>{B(q,c,0,0,-.164,.068,.067,.201,round);B(q,'#4a392e',0,-.013,-.361,.041,.04,.065)})
-   for(const e of [-1,1])B(g,c,e*.065,.067,-.099,.05,.067,.095)
-   u.head=limb(g,0,.28,.24,h=>{B(h,c,0,0,0,.09,.08,.1,round);B(h,'#f2e6cc',0,-.025,.08,.04,.035,.05,round);B(h,'#2a2420',0,-.02,.13,.012,.01,.01,round);for(const e of [-1,1])B(h,"#241b16",e*.046,.014,.083,.014)})
-   u.ears=[-1,1].map(e=>limb(u.head,e*.05,.05,0,q=>L(q,c,[0,0,0],[e*.08,.22,-.02],.045,cone)))
-   u.paws=[-1,1].map(e=>limb(g,e*.06,.1,.14,q=>L(q,c,[0,0,0],[0,-.06,.13],.024)));for(const q of u.paws)q.rotation.order='ZXY'
-   u.legs=[[-.04,.08],[.04,.08],[-.04,-.08],[.04,-.08]].map(([lx,lz])=>limb(g,lx,.16,lz,q=>{L(q,c,[0,0,0],[0,-.22,0],.018);B(q,'#d6c094',0,-.23,.015,.03,.02,.045)}));for(const l of u.legs)l.visible=false
+   B(g,c,0,.18,0,.112,.11,.22,round);B(g,c,0,.196,.155,.087,.105,.099,round)
+   u.tail=limb(g,0,.104,-.178,q=>{
+     mammalContour(q,c,[[-.368,.018,0,0],[-.327,.006,.045,.045],[-.239,-.017,.067,.069],[-.143,-.018,.071,.071],[-.052,.017,.056,.051],[.059,.048,0,0]],true)
+     B(q,'#473427',0,.023,-.356,.038,.037,.061).rotation.x=.42
+   })
+   for(const e of [-1,1])B(g,c,e*.065,.077,-.112,.051,.077,.081)
+   u.head=limb(g,0,.28,.24,h=>{
+     B(h,c,0,0,0,.097,.082,.096,round);B(h,'#f2e6cc',0,-.024,.072,.056,.034,.069,round)
+     B(h,'#2a2420',0,-.014,.139,.017,.011,.011,round)
+     for(const e of [-1,1]){
+       B(h,'#fff2d5',e*.058,-.016,.065,.044,.028,.03)
+       B(h,'#241b16',e*.046,.011,.084,.017,.019,.012)
+       B(h,'#fff5de',e*.044,.016,.095,.004)
+     }
+   })
+   u.ears=[-1,1].map(e=>{
+     const ear=limb(u.head,e*.054,.049,0,q=>{
+       mammalContour(q,c,[[.222,-.02,0,0],[.194,-.014,.029,.011],[.139,-.009,.051,.018],[.067,0,.058,.025],[.012,0,.042,.031],[-.02,0,0,0]])
+       mammalContour(q,'#ca977a',[[.194,0,0,0],[.13,.011,.03,.008],[.071,.021,.041,.007],[.025,.03,.016,.003],[.017,.03,0,0]])
+     });ear.rotation.z=-e*.42;return ear
+   })
+   u.paws=[-1,1].map(e=>limb(g,e*.06,.1,.14,q=>{L(q,c,[0,0,0],[0,-.063,.105],.024);B(q,'#f2e6cc',0,-.077,.105,.032,.023,.046)}));for(const q of u.paws)q.rotation.order='ZXY'
+   u.legs=[[-.053,.118],[.053,.118],[-.053,-.11],[.053,-.11]].map(([lx,lz])=>limb(g,lx,.16,lz,q=>smallPaw(q,c,.25,lz<0?.046:.037,lz<0)));for(const l of u.legs)l.visible=false
    return g},
   g=>{const u=g.userData,h=u.head,home=[g.position.x,g.position.z,g.rotation.y],y0=g.position.y-H(x,z),gy=(X,Z)=>H(X,Z)+y0;let gn=20+Math.random()*40,gt=-1,side=1,ear=[0,0],earT=[0,0],en=2
    return (A,t,dt)=>{const e=Math.min(1,dt*3)
@@ -4161,7 +4897,7 @@ function fennecFox(x,z,a){
      else if(gt<9.5){const w=(gt-5)%1.5/1.5,up=Math.sin(Math.PI*w);P.rotation.x=-.9-.7*up;P.rotation.z=-sd*.6*up;h.rotation.x+=(.55+.2*up-h.rotation.x)*e;h.rotation.z+=(-sd*.25*up-h.rotation.z)*e;h.rotation.y+=(sd*.2-h.rotation.y)*e}
      else{P.rotation.x*=1-e;P.rotation.z*=1-e;h.rotation.z*=1-e;if(gt>11){gt=-1;gn=45+Math.random()*60;u.groom=0}}}})}
 function prairieDogs(list){const dogs=[]
- for(const [x,z,a,up] of list){const y=H(x,z)+(up?.55:.4)
+ for(const [x,z,a,up] of list){const y=prairieGround(x,z)
    actor(()=>prairieDogActor(x,y,z,a),g=>{const u=g.userData,a0=a;let mode=up?'sit':'graze',left=4+Math.random()*12,look=0,lk=0,yip=0,yips=0,pitch=up?0:1.25
      const me={g,home:[x,y,z],a0,gr:null,held:0,next:60+Math.random()*200};dogs.push(me)
      return (A,t,dt)=>{
@@ -4169,16 +4905,16 @@ function prairieDogs(list){const dogs=[]
        if(me.gr){if(prairieGreet(me,dt,t)){mode='sit';left=4+Math.random()*8;pitch=u.body.rotation.x}return}
        if(me.held>0){me.held-=dt;const w=me.by.g.position;g.rotation.y+=wrapA(Math.atan2(w.x-g.position.x,w.z-g.position.z)-g.rotation.y)*Math.min(1,dt*5)
          u.body.rotation.x+=(.5-u.body.rotation.x)*e;u.arms.rotation.x+=(-.5-u.arms.rotation.x)*e;u.head.rotation.y*=.85;const near=Math.hypot(w.x-g.position.x,w.z-g.position.z)<.5
-         u.head.rotation.x+=((near?-.15+.08*Math.sin(t*6+1):-.05)-u.head.rotation.x)*e;u.head.rotation.z+=((near?-.3:0)-u.head.rotation.z)*e;u.body.scale.y=1;yip=0
+         u.head.rotation.x+=((near?-.15+.08*Math.sin(t*6+1):-.05)-u.head.rotation.x)*e;u.head.rotation.z+=((near?-.3:0)-u.head.rotation.z)*e;u.body.scale.y=1;prairieFeet(u);yip=0
          if(me.held<=0){u.head.rotation.z=0;g.rotation.y=a0;mode='sit';left=3+Math.random()*6;pitch=u.body.rotation.x}return}
        left-=dt;me.next-=dt
        if(me.next<=0&&yip<=0){me.next=90+Math.random()*210;const c=dogs.filter(o=>o!==me&&!o.gr&&!(o.held>0)&&!o.busy&&Math.hypot(o.home[0]-x,o.home[2]-z)<3.4);if(c.length){const o=c[Math.random()*c.length|0];me.gr={o,ph:'go',k:0};o.held=16;o.by=me;return}}
        if(yip>0){yip-=dt;const k=1.15-yip,r=k<.3?Math.sin(k/.3*Math.PI/2):k<.7?1:Math.max(0,1-(k-.7)/.45)
-         u.body.rotation.x=-.3*r;u.body.scale.y=1+.2*r;u.arms.rotation.x=-2.6*r;u.head.rotation.x=-.9*r;u.head.rotation.y*=.8
+         u.body.rotation.x=-.3*r;u.body.scale.y=1+.2*r;u.arms.rotation.x=-2.6*r;prairieFeet(u);u.head.rotation.x=-.9*r;u.head.rotation.y*=.8
          if(yip<=0){u.body.scale.y=1;if(--yips>0)yip=1.15}return}
        if(left<=0){if(mode==='sit'&&Math.random()<.12){yip=1.15;yips=1+(Math.random()<.4);left=3+Math.random()*6}
          else{mode=Math.random()<.55?'sit':'graze';left=mode==='sit'?8+Math.random()*17:6+Math.random()*14;if(mode==='graze')g.rotation.y=a0+(Math.random()-.5)*2}}
-       pitch+=((mode==='sit'?.05:1.25)-pitch)*e;u.body.rotation.x=pitch;u.arms.rotation.x+=((mode==='sit'?0:-.9)-u.arms.rotation.x)*e
+       pitch+=((mode==='sit'?.05:1.25)-pitch)*e;u.body.rotation.x=pitch;u.arms.rotation.x+=((mode==='sit'?0:-.62)-u.arms.rotation.x)*e;prairieFeet(u)
        if(mode==='sit'){look-=dt;if(look<=0){lk=(Math.random()-.5)*2.2;look=1+Math.random()*3}u.head.rotation.y+=(lk-u.head.rotation.y)*Math.min(1,dt*6);u.head.rotation.x+=(-.05-u.head.rotation.x)*e}
        else{u.head.rotation.y*=.9;u.head.rotation.x=-.75+.12*Math.max(0,Math.sin(t*7+x))}
      }})}
@@ -4207,6 +4943,10 @@ function burrowingOwl(x,y,z,a){
      }
    })
    u.head=limb(u.body,0,.135,0,h=>{B(h,br,0,.02,0,.042,.038,.04,round);for(const e of [-1,1]){B(h,'#efe8d8',e*.017,.034,.03,.016,.006,.01,round);B(h,'#e8c84a',e*.017,.02,.035,.01,.01,.006,round);B(h,'#1a1612',e*.017,.02,.04,.005,.005,.003,round)}
+     for(const s of [-1,1]){
+       B(h,'#c6aa76',s*.021,.02,.026,.019,.019,.01)
+       B(h,'#f8ecc9',s*.019,.034,.032,.021,.004,.009).rotation.z=s*.31
+       for(let i=-2;i<=2;i++)B(h,'#dfc58a',s*.03,.03+i*.007,-.017,.004,.002,.004)}
      B(h,'#efe8d8',0,0,.036,.02,.008,.006,round);L(h,'#8f8a78',[0,.012,.04],[0,.002,.048],.004,cone)})
    return g},g=>{const u=g.userData;let look=1+Math.random()*3,lk=0,bob=0,nb=15+Math.random()*30,preen=0,np=30+Math.random()*50
    return (A,t,dt)=>{
@@ -4228,15 +4968,29 @@ function squirrelActor(x,z,a){
      B(h,c,s*.024,.037,.013,.014,.022,.011);B(h,'#604838',s*.024,.04,.021,.009,.014,.006)
    }})
  g.userData.tail=limb(body,0,.03,-.11,t=>{
-   L(t,c,[0,0,.026],[0,.05,-.06],.021)
-   B(t,'#7a6a58',0,.067,-.087,.042,.048,.107,round).rotation.x=.34
-   B(t,'#907d69',0,.086,-.147,.033,.038,.069).rotation.x=.17
+   stockProfile(t,'#77634e',[[-.225,.095,.003,.004],[-.203,.102,.023,.027],[-.14,.098,.037,.047],
+     [-.083,.071,.04,.051],[-.035,.023,.026,.035],[.016,0,.016,.017]])
+   for(const k of [-1,1]){
+     const edge=new T.CatmullRomCurve3([new V(k*.027,.041,-.057),new V(k*.035,.08,-.122),new V(k*.012,.095,-.21)])
+     add(t,new T.TubeGeometry(edge,8,.006,5,false),'#cbb497',0,0,0,1,1,1)
+   }
  })
  g.userData.legs=[[-.03,.07],[.03,.07],[-.035,-.07],[.035,-.07]].map(([lx,lz])=>limb(body,lx,-.02,lz,l=>{
    B(l,c,0,0,0,.018,.038,lz<0?.034:.021)
    L(l,c,[0,0,0],[0,-.042,.006],.01);B(l,'#584333',0,-.041,.014,.014,.009,.027)
  }))
  return g
+}
+// Calculate each pose from the original hip height. Counter-pitch the
+// hind paws and tail so sitting never carries them underground.
+function squirrelPose(u,t,up,mode,flick){
+ const running=mode==='walk'||mode==='home',dash=mode==='home',pitch=1.2*up
+ const phase=t*(dash?18:14),swing=running?(dash?.9:.8)*S(phase):0
+ u.body.rotation.x=-pitch
+ u.body.position.y=.05+.02*C(pitch)+.07*S(pitch)+(running?.012*Math.abs(S(phase)):0)
+ u.legs.forEach((leg,i)=>leg.rotation.x=i<2?swing+.55*up:pitch-swing)
+ u.head.rotation.x=mode==='graze'?.4+.1*S(t*12):1.1*up
+ u.tail.rotation.x=pitch-.18+.24*up+(flick?.42:0)
 }
 function squirrels(ax,az){
  const ok=(x,z)=>{const n=nearest(x,z);return n&&n.d>1.6&&n.d<6}
@@ -4245,19 +4999,17 @@ function squirrels(ax,az){
  const poly=[[ax-12,az-12],[ax+12,az-12],[ax+12,az+12],[ax-12,az+12],[ax-12,az-12]]
  for(let i=0;i<3;i++){const st=pick();if(!st)return
    actor(()=>squirrelActor(st[0],st[1],Math.random()*6.3),g=>{
-     const u=g.userData,body=u.body;let up=0,flick=0,mode='roam',left=30+Math.random()*60,gone=0
+     const u=g.userData;let up=0,flick=0,mode='roam',left=30+Math.random()*60,gone=0
      const spot=()=>{const p=g.position;for(let j=0;j<20;j++){const q=pick();if(!q)return null;let good=Math.hypot(q[0]-p.x,q[1]-p.z)<6;for(let k=1;k<5&&good;k++)good=ok(p.x+(q[0]-p.x)*k/5,p.z+(q[1]-p.z)*k/5);if(good)return q}return null}
-     const roam=roamer(g,poly,{speed:.9,leg:.05,swing:.7,bob:.03,turn:5,graze:.6,pause:[2,8],space:.4,spot,extra:(g,t,dt,mode,a)=>{
-       if(mode==='walk'){body.position.y=.07+.04*Math.abs(Math.sin(t*14));u.legs.forEach((l,j)=>l.rotation.x=.8*Math.sin(t*14+(j<2?0:Math.PI)))}
-       const sit=mode==='look'&&Math.sin(t*.6+a.seed)>0;up+=((sit?1:0)-up)*Math.min(1,dt*6)
-       body.rotation.x=-1.2*up;body.position.y+=.05*up;u.head.rotation.x=1.1*up
-       if(mode==='graze')u.head.rotation.x=.4+.1*Math.sin(t*12)
-       flick-=dt;if(flick<=0)flick=1+Math.random()*3;u.tail.rotation.x=(flick<.2?-.6:-.2)-.4*up}})
+     const roam=roamer(g,poly,{speed:.9,leg:.05,swing:.7,bob:0,turn:5,graze:.6,pause:[2,8],space:.4,spot,extra:(g,t,dt,mode,a)=>{
+       const sit=mode==='look'&&S(t*.6+a.seed)>0;up+=((sit?1:0)-up)*Math.min(1,dt*6)
+       flick-=dt;if(flick<=0)flick=1+Math.random()*3
+       squirrelPose(u,t,up,mode,flick<.2)}})
      return (a,t,dt)=>{
        const p=g.position;left-=dt
        if(mode==='roam'){roam(a,t,dt);if(left<=0)mode='home';return}
        if(mode==='home'){const dx=burrow[0]-p.x,dz=burrow[1]-p.z,d=Math.hypot(dx,dz);g.rotation.y=Math.atan2(dx,dz);const v=Math.min(d,2.5*dt);p.x+=dx/(d||1)*v;p.z+=dz/(d||1)*v;p.y=H(p.x,p.z)
-         body.position.y=.07+.05*Math.abs(Math.sin(t*18));body.rotation.x=0;u.legs.forEach((l,j)=>l.rotation.x=.9*Math.sin(t*18+(j<2?0:Math.PI)))
+         up=0;squirrelPose(u,t,0,'home',false)
          if(d<.05){mode='gone';gone=20+Math.random()*40;a.hidden=true}return}
        if(mode==='gone'){gone-=dt;if(gone<=0){a.hidden=false;mode='roam';left=40+Math.random()*80}}
      }
@@ -4297,16 +5049,24 @@ function zebraCoat(b,light,dark){
  })
  zebraCoat.bands.forEach((geo,i)=>add(b,geo,i?dark:light,0,1.05,0,.34,.37,.83))
 }
-function hoofedActor(x,z,kind,a){
- const sg=kind==='soemmerring',s={zebra:1,eland:1.25,gazelle:.62,soemmerring:.62}[kind],c={zebra:'#f1efe8',eland:'#b98b5c',gazelle:'#c79a62',soemmerring:'#d4b07c'}[kind],dk='#1f1d1c',g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s);g.userData.kind=kind
+function hoofedActor(x,z,kind,a,foal=false){
+ const sg=kind==='soemmerring',s={zebra:1,eland:1.25,gazelle:.62,soemmerring:.62}[kind],c={zebra:'#f1efe8',eland:'#b98b5c',gazelle:'#c79a62',soemmerring:'#d4b07c'}[kind],dk=foal?'#785439':'#1f1d1c',g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s);g.userData.kind=kind
  const zebra=kind==='zebra',eland=kind==='eland',slim=!zebra&&!eland,white='#f4efe6'
  const body=g.userData.body=limb(g,0,0,0,b=>{
    if(zebra)zebraCoat(b,c,dk)
-   else if(eland){B(b,c,0,1,0,.36,.39,.85,round);B(b,c,0,1.18,.36,.28,.25,.36,round)}
-   else{
-     B(b,c,0,1.12,0,.24,.28,.68,round);B(b,white,0,1.01,0,.22,.19,.6,round)
-     if(sg)B(b,white,0,1.09,-.54,.19,.24,.18,round)
-     else for(const sign of [-1,1])B(b,'#3b2a20',sign*.18,1.04,0,.055,.048,.43,round)
+   else if(eland){
+     stockProfile(b,c,[[-.857,1,.02,.024],[-.756,.985,.225,.25],[-.53,1,.335,.348],[-.215,.97,.375,.363],
+       [.19,1,.361,.399],[.41,1.086,.348,.343],[.613,1.064,.288,.281],[.786,1.073,.135,.166],[.82,1.05,.01,.016]])
+     B(b,'#ecd4af',0,.669,-.024,.244,.092,.514,round)
+   }else{
+     stockProfile(b,c,[[-.689,1.116,.01,.016],[-.546,1.117,.185,.251],[-.318,1.12,.206,.27],
+       [-.08,1.136,.223,.236],[.206,1.099,.239,.296],[.43,1.128,.198,.263],[.637,1.145,.075,.149],[.666,1.173,.002,.006]])
+     B(b,white,0,.981,.045,.214,.161,.53,round)
+     if(sg)B(b,white,0,1.077,-.53,.181,.216,.177,round)
+     else for(const sign of [-1,1]){
+       const stripe=new T.CatmullRomCurve3([new V(.181*sign,1.052,-.444),new V(.21*sign,1.025,-.13),new V(.226*sign,1.022,.204),new V(.187*sign,1.064,.422)])
+       add(b,new T.TubeGeometry(stripe,11,.032,6,false),'#3b2a20',0,0,0,1,1,1)
+     }
    }})
  g.userData.head=limb(body,0,1.175,.49,n=>{
    const r=slim?.105:.17
@@ -4318,8 +5078,16 @@ function hoofedActor(x,z,kind,a){
      }
      hoofHide(n,rows)
      L(n,dk,[0,.15,-.093],[0,.676,.443],.054);B(n,dk,0,.643,.467,.061,.073,.081)
-   }else L(n,c,[0,0,0],[0,.59,.53],r)
-   if(eland)B(n,'#ad794c',0,.035,.24,.056,.24,.14,round).rotation.x=.65
+   }else{
+     hoofHide(n,[[-.148,-.042,r*1.03,r*1.13,c],[.016,.04,r*1.29,r*1.53,c],[.219,.184,r*.99,r*1.31,c],
+       [.432,.365,r*.78,r*1.07,c],[.554,.539,r*.712,r*.86,c],[.574,.551,.014,.017,c]])
+     if(eland){
+       // A fluted dewlap below the neck and a short ridge of hair above it.
+       hoofHide(n,[[-.279,.19,.006,.009,'#946039'],[-.158,.21,.049,.134,'#b2804e'],
+         [.04,.254,.069,.19,'#b78353'],[.253,.311,.045,.11,c],[.417,.408,.009,.022,c]])
+       L(n,'#794a2c',[0,.198,-.037],[0,.611,.456],.042,cone)
+     }
+   }
    const h=group(n,0,.59,.65);h.rotation.x=.105
    if(zebra){
      const face=group(h);face.rotation.x=-pi/2
@@ -4328,7 +5096,12 @@ function hoofedActor(x,z,kind,a){
        [-.056,-.013,.12,.136,c,.037],[-.09,-.023,.112,.128,dk,.025],[-.123,-.031,.106,.118,c,.025],
        [-.15,-.034,.1,.111,dk,.022],[-.174,-.037,.101,.111,c,.016],[-.215,-.039,.099,.102,dk,.012],
        [-.239,-.04,.095,.094,c,.01],[-.303,-.04,.078,.073,c]])
-   }else{B(h,c,0,0,0,.126,.147,.22,round);B(h,c,0,-.035,.17,.099,.103,.18,round)}
+   }else{
+     stockProfile(h,c,[[-.214,0,.009,.015],[-.138,.019,.115,.135],[.008,.009,.134,.151],
+       [.115,-.01,.11,.123],[.262,-.036,.086,.078],[.333,-.036,.082,.068],[.334,-.036,0,0]])
+     B(h,slim?white:'#ded0b0',0,-.102,.181,.08,.04,.146,round)
+     if(eland)B(h,'#815132',0,.112,.024,.091,.051,.114)
+   }
    B(h,'#332f2c',0,-.04,.312,.095,.083,.08)
    for(const sx of [-1,1]){
      B(h,c,sx*.1,.18,-.09,.042,.114,.045,round).rotation.z=-sx*.37
@@ -4338,27 +5111,43 @@ function hoofedActor(x,z,kind,a){
        B(h,'#120f0e',sx*.127,.035,.05,.017)
        B(h,'#ddd4c9',sx*.141,.041,.054,.004)
      }
-     if(sg)B(h,'#4a3826',sx*.085,.02,.105,.033,.044,.16)
+     if(!zebra){
+       B(h,'#73482e',sx*.116,.205,-.054,.027,.072,.022).rotation.z=-sx*.37
+       if(slim){
+         B(h,white,sx*.099,.044,.101,.035,.049,.159).rotation.x=.26
+         B(h,sg?'#433020':'#603c21',sx*.1,.005,.122,.032,.031,.159).rotation.x=.32
+       }
+     }
      B(h,dk,sx*.116,.035,.05,.024);B(h,dk,sx*.05,-.016,.374,.015)
-     if(eland)L(h,'#3a332c',[sx*.05,.12,-.06],[sx*.12,.6,-.2],.04,cone)
-     if(slim){
-       L(h,dk,[sx*.05,.12,-.06],[sx*.12,.39,-.23],.036)
-       L(h,dk,[sx*.12,.39,-.23],[sx*(sg?.055:.16),.65,-.21],.034,cone)
+     if(!zebra){
+       // Spiral ridges on eland horns. Each gazelle horn curves back
+       // and up, with the Soemmerring's pair turning inward at the tips.
+       const horn=t=>eland?[sx*(.05+.113*t),.107+.504*t,-.046-.236*t]:
+         [sx*(.054+.094*S(pi*t)+(sg?-.009:.07)*t),.112+.54*t,-.052-.162*S(t*2.68)]
+       for(let i=0;i<13;i++){
+         const t=i/13,r=(eland?.052:.035)*(1-.84*t),a=horn(t),b=horn((i+1)/13)
+         L(h,dk,a,b,1,new T.CylinderGeometry(i===12?.002:r*.91,r,1,8))
+         if(eland){
+           const d=t=>{const [x,y,z]=horn(t);return [x+.047*(1-t)*C(11*t),y,z+.045*(1-t)*S(11*t)]}
+           L(h,'#826b50',d(t),d((i+1)/13),.012*(1-.64*t))
+         }else if(i<10)B(h,'#493c32',...a,r*1.11,r*.75,r*1.13)
+       }
      }
    }})
- const width=slim?.14:.195,r=slim?.042:.058
- g.userData.legs=[[-width,.48],[width,.48],[-width,-.48],[width,-.48]].map(([lx,lz])=>zebra?stripedLeg(body,lx,lz,1,c,c,true):limb(body,lx,1,lz,l=>{
-   B(l,c,0,-.1,0,r*2,.29,r*(lz<0?3:2.2),round)
-   L(l,c,[0,-.18,0],[0,-.94,0],r)
-   B(l,c,0,-.49,0,r*1.27)
-   for(const sign of [-1,1])B(l,dk,sign*r*.64,-.95,.024,r*.62,.05,.09)
- }))
+ const width=slim?.137:.195,r=slim?.038:.057
+ g.userData.legs=[[-width,.48],[width,.48],[-width,-.48],[width,-.48]].map(([lx,lz])=>
+   zebra?stripedLeg(body,lx,lz,1,c,c,true,dk):clovenLeg(body,lx,lz,1,r,c,slim?'#ead5b0':'#b88655'))
  g.userData.tail=limb(body,0,1.19,slim?-.58:-.72,t=>{
    if(zebra){
      L(t,c,[0,0,0],[0,-.2,-.147],.036)
      L(t,dk,[0,-.2,-.147],[0,-.46,-.191],.028)
      B(t,dk,0,-.49,-.193,.049,.175,.051).rotation.x=.112
-   }else{L(t,c,[0,0,0],[0,-.36,-.17],.029);B(t,dk,0,-.42,-.18,.053,.15,.049)}
+   }else{
+     const len=slim?.297:.611
+     const arc=new T.CatmullRomCurve3([new V(),new V(0,-.124,-.15),new V(0,-len,-.181)])
+     add(t,new T.TubeGeometry(arc,9,slim?.025:.022,6,false),c,0,0,0,1,1,1)
+     B(t,dk,0,-len-.046,-.182,.041,slim?.088:.131,.039)
+   }
  })
  return g
 }
@@ -4454,7 +5243,7 @@ function plainsHerd(p,herd,free,trees){
        ;[.3,.55,0,.3].forEach((o,i)=>u.legs[i].rotation.x=.6*k*Math.sin(f-o*Math.PI*2))
        q.y=H(q.x,q.z)+.08*k*Math.abs(Math.sin(f));u.body.rotation.x=.06*k*Math.sin(f);u.head.rotation.x=-.2;u.tail.rotation.x=.5
        if(run<=0){u.body.rotation.x=0;cur=0;q.y=H(q.x,q.z)}}})
-   if(kind==='zebra'&&k===0&&!foal){foal=true;actor(()=>{const g=hoofedActor(st[0]+1.5,st[1]+1,kind,Math.random()*6.3);g.scale.setScalar(.62);return g},g=>{const u=g.userData,mom=ac.g,fs={},side=Math.random()<.5?1:-1;let sw=0,nn=60+Math.random()*120,ns=0,still=0,mx=0,mz=0
+   if(kind==='zebra'&&k===0&&!foal){foal=true;actor(()=>{const g=hoofedActor(st[0]+1.5,st[1]+1,kind,Math.random()*6.3,true);g.scale.setScalar(.62);return g},g=>{const u=g.userData,mom=ac.g,fs={},side=Math.random()<.5?1:-1;let sw=0,nn=60+Math.random()*120,ns=0,still=0,mx=0,mz=0
      const base=follower(g,mom,{stride:1.05,speed:1.3,swing:.36,off:[1.4,-.3],state:fs,extra:(g,t,dt,mode)=>{plantHooves(g);sw-=dt;if(sw<=0)sw=1.5+Math.random()*4;u.tail.rotation.z=sw<.8||ns>0?.6*Math.sin(t*10):0
        u.head.rotation.x=mode==='walk'?0:.25+.15*Math.sin(t*.3);u.head.rotation.y=mode==='walk'?0:.5*Math.sin(t*.4)}})
      return (a,t,dt)=>{const m=mom.position,d=Math.hypot(m.x-mx,m.z-mz);mx=m.x;mz=m.z;still=d<.005?still+dt:0;nn-=dt
@@ -4476,12 +5265,40 @@ function plainsHerd(p,herd,free,trees){
 // holds kangaroos at all (OSM names it; species and numbers guessed), the mob size, how long they graze and lounge.
 function kangarooActor(x,z,a,s){
  const fur='#8a7a6a',pale='#cdbfae',dark='#3b322c',g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s)
- const body=g.userData.body=limb(g,0,.5,0,b=>{B(b,fur,0,.08,-.02,.16,.17,.19,round);B(b,fur,0,.27,.01,.13,.22,.15,round);B(b,fur,0,.45,.04,.09,.12,.1,round);B(b,pale,0,.27,.07,.09,.2,.1,round)
-   for(const sx of [-1,1])g.userData['arm'+sx]=limb(b,sx*.07,.45,.1,q=>{L(q,fur,[0,0,0],[0,-.2,.07],.025);B(q,dark,0,-.2,.08,.02,.015,.03,round)})})
- const head=g.userData.head=limb(body,0,.56,.06,h=>{B(h,fur,0,.06,.04,.075,.075,.09,round);B(h,fur,0,.03,.14,.045,.04,.07,round);B(h,dark,0,.045,.205,.022,.018,.014,round)
-   for(const sx of [-1,1]){B(h,dark,sx*.055,.09,.09,.012);B(h,fur,sx*.04,.17,-.01,.025,.075,.014,round);B(h,pale,sx*.04,.17,.002,.015,.055,.006,round)}})
- g.userData.hind=[-1,1].map(sx=>limb(g,sx*.1,.5,-.02,q=>{B(q,fur,0,-.09,.059,.087,.179,.118,round).rotation.x=-.52;L(q,fur,[0,0,0],[0,-.25,.16],.068);L(q,fur,[0,-.25,.16],[0,-.45,-.07],.035);B(q,dark,0,-.475,.07,.035,.02,.19,round)}))
- g.userData.tail=limb(g,0,.4,-.12,q=>{L(q,fur,[0,.04,.04],[0,-.26,-.45],.06);L(q,fur,[0,-.26,-.45],[0,-.38,-.85],.032);B(q,fur,0,-.26,-.45,.045,.045,.045,round)})
+ const body=g.userData.body=limb(g,0,.5,0,b=>{
+   B(b,fur,0,.106,-.017,.156,.202,.171,round);B(b,fur,0,.272,.015,.143,.245,.142,round)
+   B(b,fur,0,.47,.047,.085,.154,.096,round);B(b,pale,0,.249,.083,.104,.207,.093,round)
+   for(const sx of [-1,1])g.userData['arm'+sx]=limb(b,sx*.091,.424,.083,q=>{
+     const elbow=[sx*.019,-.12,-.025]
+     L(q,fur,[0,0,0],elbow,.035);B(q,fur,...elbow,.037);L(q,fur,elbow,[0,-.195,.084],.024)
+     B(q,dark,0,-.204,.095,.027,.025,.039)
+     for(const i of [-1,0,1])B(q,dark,.013*i,-.22,.112,.008,.016,.024)
+   })})
+ g.userData.head=limb(body,0,.56,.06,h=>{
+   B(h,fur,0,.06,.04,.075,.075,.09,round);B(h,fur,0,.03,.14,.045,.04,.07,round);B(h,dark,0,.045,.205,.022,.018,.014)
+   g.userData.ears=[-1,1].map(sx=>{
+     B(h,pale,sx*.055,.07,.078,.016,.014,.042);B(h,dark,sx*.059,.089,.088,.013)
+     return limb(h,sx*.038,.112,.009,q=>{
+       B(q,fur,0,.059,-.017,.03,.081,.02,round);B(q,pale,0,.064,-.003,.02,.059,.01)
+     })
+   })
+ })
+ g.userData.hind=[-1,1].map(sx=>limb(g,sx*.1,.5,-.02,q=>{
+   B(q,fur,0,-.112,.07,.093,.195,.113,round).rotation.x=-.52
+   L(q,fur,[0,-.19,.13],[0,-.25,.16],.066);B(q,fur,0,-.25,.15,.064)
+   L(q,fur,[0,-.25,.16],[0,-.45,-.07],.035);B(q,fur,0,-.45,-.07,.039)
+   B(q,fur,0,-.467,.032,.038,.033,.149,round)
+   B(q,dark,0,-.477,.185,.029,.023,.082,round);B(q,dark,sx*.023,-.476,.159,.017,.019,.069)
+ }))
+ g.userData.tail=limb(g,0,.4,-.12,q=>{
+   const points=[[0,.099,.061],[0,-.079,-.17],[0,-.239,-.412],[0,-.336,-.672],[0,-.38,-.896]]
+   const radii=[.095,.077,.053,.031,.015]
+   for(let i=1;i<points.length;i++){
+     const a=points[i-1],b=points[i],d=new V(...b).sub(new V(...a))
+     const seg=B(q,fur,0,(a[1]+b[1])*.5,(a[2]+b[2])*.5,1,d.length(),1,new T.CylinderGeometry(radii[i],radii[i-1],1,10))
+     seg.quaternion.setFromUnitVectors(new V(0,1,0),d.normalize());B(q,fur,...b,radii[i])
+   }
+ })
  g.userData.legs=[]
  return g
 }
@@ -4493,7 +5310,7 @@ function kangarooLife(g,t,dt,mode,a){
  a.lw=Math.max(0,Math.min(1,(a.lw||0)+(a.lz&&mode==='look'?dt/1.5:-dt/1)));u.lounge=a.lw
  let pitch=.45,hy=0,lift=0,leg=0,tl=0,arm=.15,hx=null
  if(mode==='walk'&&moved>0){a.hd+=moved;const q=(a.hd/(1.25*s))%1,air=Math.min(1,q/.72)
-   lift=q<.72?.3*s*Math.sin(Math.PI*air):0;leg=.5*Math.cos(2*Math.PI*q);tl=-.22*Math.cos(2*Math.PI*q);pitch=1.12+.08*Math.sin(2*Math.PI*q);arm=.5}
+   const jump=Math.sin(Math.PI*air);lift=.3*s*jump;leg=.5*jump*Math.cos(2*Math.PI*q);tl=.24*jump;pitch=1.12+.08*Math.sin(2*Math.PI*q);arm=.5}
  else if(mode==='graze'){a.st-=dt;if(a.st<=0)a.st=2.5+Math.random()*4
    const sp=a.st<.8?Math.sin(Math.PI*a.st/.8):0;if(a.st<.8){const v=.42*s*dt/.8*(.5+.5*Math.cos(Math.PI*(a.st/.8-.5)));const nx=p.x+Math.sin(g.rotation.y)*v,nz=p.z+Math.cos(g.rotation.y)*v;if(trunkGap(nx,nz)>.4*s){p.x=nx;p.z=nz;a.kx=nx;a.kz=nz}}
    pitch=1.3-.12*sp;leg=-.55*sp;lift=.05*s*sp;arm=-.25;tl=.05;hx=-pitch+1.45+.05*Math.sin(t*6)}
@@ -4503,7 +5320,7 @@ function kangarooLife(g,t,dt,mode,a){
  hl.rotation.x=hr.rotation.x=hl.rotation.x+(leg-hl.rotation.x)*Math.min(1,dt*12);tail.rotation.x+=(tl-tail.rotation.x)*Math.min(1,dt*10)
  for(const k of [-1,1])u['arm'+k].rotation.x+=(arm-u['arm'+k].rotation.x)*e
  head.rotation.x=hx!=null?hx:-a.kp*.7+head.rotation.x*.3
- const ear=.3*Math.sin(t*1.7+a.seed*5);head.children.length
+ u.ears.forEach((ear,i)=>{ear.rotation.z=(i===0?1:-1)*(.22+.1*S(t*2.2+a.seed+i));ear.rotation.x=-.14+.12*S(t*1.7+a.seed*5+i)})
  p.y=H(p.x,p.z)+lift
  if(a.lw>0){const k=a.lw*a.lw*(3-2*a.lw),sd=Math.sin(a.seed*7)>0?1:-1
    body.rotation.z=sd*1.25*k;body.position.y=.5-.3*k;body.position.x=-sd*.12*k;body.rotation.x=a.kp*(1-k)+.25*k
@@ -4581,8 +5398,8 @@ function gibbonActor(x,y,z,female,s){
    for(const side of [-1,1])B(q,c,side*.057,-.87,0,.047,.064,.057)})
  g.userData.head=limb(rig,0,-.52,.02,h=>{B(h,c,0,.06,0,.075,.08,.075,round)
    for(const side of [-1,1])B(h,face,side*.073,.05,0,.016,.023,.012)
-   B(h,face,0,.045,.06,.048,.05,.025,round);for(const side of [-1,1])B(h,'#0f0d0c',side*.019,.064,.082,.009)
-   if(female)B(h,'#161413',0,.12,-.01,.065,.03,.065,round);else for(const sx of [-1,1])B(h,'#d9c49a',sx*.055,.03,.05,.028,.04,.02,round)})
+   B(h,face,0,.045,.06,.048,.05,.025,round);B(h,'#171413',0,.049,.084,.015,.009,.007);for(const side of [-1,1])B(h,'#0f0d0c',side*.019,.064,.082,.009)
+   if(female)B(h,s<.8?'#674329':'#161413',0,.12,-.01,.065,.03,.065,round);else for(const sx of [-1,1])B(h,'#cf8544',sx*.054,.034,.051,.022,.05,.02,round).rotation.z=-sx*.18})
  g.userData.mouth=limb(g.userData.head,0,.025,.083,q=>B(q,'#2a0f0f',0,0,0,.022,.026,.01,round));g.userData.mouth.visible=false
  g.userData.arms=[-1,1].map(sx=>limb(rig,sx*.11,-.6,0,q=>{const elbow=[sx*.034,-.3,-.028]
    B(q,c,0,-.075,0,.042,.128,.046)
@@ -4590,7 +5407,7 @@ function gibbonActor(x,y,z,female,s){
    B(q,face,0,-.604,.02,.027,.04,.019)
    for(let i=-1;i<=1;i++)B(q,face,i*.014,-.636,.033,.008,.027,.012)}))
  g.userData.lgs=[-1,1].map(sx=>limb(rig,sx*.06,-.9,0,q=>{B(q,c,0,-.068,.026,.048,.104,.053)
-   L(q,c,[0,-.1,.043],[0,-.3,.02],.026);B(q,face,0,-.31,.05,.025,.015,.05,round)}))
+   L(q,c,[0,-.1,.043],[0,-.3,.02],.026);B(q,face,0,-.31,.05,.025,.015,.05,round);B(q,face,-sx*.022,-.311,.071,.013,.012,.021)}))
  return g
 }
 AREA_HOOKS.push([-64,168,()=>{
@@ -4635,9 +5452,28 @@ AREA_HOOKS.push([-64,168,()=>{
 // often, how long, the stroke pace.
 function slothActor(x,y,z){
  const fur='#8b7355',g=group(scene,x,y,z,0)
- const body=g.userData.body=limb(g,0,-.4,0,b=>{B(b,fur,0,0,0,.14,.12,.25,round);B(b,'#a08a6a',0,.05,0,.1,.06,.18,round)})
- g.userData.head=limb(body,0,-.02,.24,h=>{B(h,fur,0,0,.05,.085,.08,.085,round);B(h,'#d9cbb0',0,-.015,.11,.06,.055,.03,round);for(const sx of [-1,1])B(h,'#3a2c22',sx*.03,0,.135,.02,.012,.008,round);B(h,'#4a3a2e',0,-.03,.14,.015,.01,.01,round)})
- g.userData.lmb=[[-1,-.15],[-1,.15],[1,-.15],[1,.15]].map(([sx,z])=>limb(body,sx*.1,.05,z,q=>{L(q,fur,[0,0,0],[0,.36,0],.036);for(const c of [-1,1])L(q,'#2a221c',[c*.012,.35,0],[c*.012,.4,.03],.007)}))
+ const body=g.userData.body=limb(g,0,-.4,0,b=>{
+   B(b,fur,0,0,0,.142,.139,.25,round);B(b,'#a08a6a',0,.045,0,.123,.107,.202,round)
+ })
+ g.userData.head=limb(body,0,-.02,.24,h=>{
+   B(h,fur,0,0,.05,.09,.084,.085,round);B(h,'#d9cbb0',0,-.005,.106,.078,.064,.041,round)
+   for(const sx of [-1,1]){
+     B(h,'#5d4733',sx*.038,-.017,.134,.028,.015,.009).rotation.z=sx*.25
+     B(h,'#201811',sx*.03,-.018,.143,.009)
+   }
+   B(h,'#42332b',0,.015,.146,.026,.015,.017)
+ })
+ // The rail is 6 cm in radius. The wrist rises just outside it and
+ // the hooked claws curl back over its top. Two in front, three behind.
+ g.userData.lmb=[[-1,-.15],[-1,.15],[1,-.15],[1,.15]].map(([sx,z])=>limb(body,sx*.1,.05,z,q=>{
+   const joint=[sx*.055,.171,z>0?-.056:.057],palm=[-sx*.032,.384,0]
+   L(q,fur,[0,0,0],joint,.045);B(q,fur,...joint,.049)
+   L(q,fur,joint,palm,.034);B(q,'#65513f',...palm,.028,.036,.041)
+   for(const k of z>0?[-.5,.5]:[-1,0,1]){
+     const claw=[[-sx*.037,.392,k*.023],[-sx*.057,.409,k*.023],[-sx*.087,.419,k*.023],[-sx*.116,.409,k*.023]]
+     for(let i=1;i<4;i++)L(q,'#32271f',claw[i-1],claw[i],.0085-i*.0007,i===3?cone:rod)
+   }
+ }))
  return g
 }
 AREA_HOOKS.push([-180,162,()=>{
@@ -4648,11 +5484,11 @@ AREA_HOOKS.push([-180,162,()=>{
  const len=Math.hypot(Bp[0]-A[0],Bp[1]-A[1]),head=Math.atan2(Bp[0]-A[0],Bp[1]-A[1])
  {const dx=(Bp[0]-A[0])/len,dz=(Bp[1]-A[1])/len,C=[[-1,-1],[-1,1],[1,1],[1,-1],[-1,-1]].map(([e,n])=>{const q=e<0?A:Bp,x=q[0]+dx*e*1.1-dz*n*1.4,z=q[1]+dz*e*1.1+dx*n*1.4;return [x,H(x,z),z]})
    for(let i=0;i<4;i++){const [x,y,z]=C[i],[u,w,v]=C[i+1];L(scene,'#4a3a2c',[x,y,z],[x,y+.95,z],.04);L(scene,'#4a3a2c',[x,y+.9,z],[u,w+.9,v],.025);L(scene,'#4a3a2c',[x,y+.45,z],[u,w+.45,v],.02)}}
- actor(()=>slothActor(A[0]+(Bp[0]-A[0])*.3,ya+top+(yb-ya)*.3,A[1]+(Bp[1]-A[1])*.3),g=>{const u=g.userData,L4=u.lmb,body=u.body,hd=u.head
+ actor(()=>slothActor(A[0]+(Bp[0]-A[0])*.3,ya+top+(yb-ya)*.3,A[1]+(Bp[1]-A[1])*.3),g=>{const u=g.userData,L4=u.lmb,body=u.body,hd=u.head;g.rotation.y=head
    let s=.3*len,dir=1,mode='sleep',left=40+Math.random()*80,ph=0,k=0,scN=30+Math.random()*60,sc=-1,scD=0,scI=1
    return (a,t,dt)=>{
      const f=s/len;g.position.set(A[0]+(Bp[0]-A[0])*f,ya+(yb-ya)*f+top,A[1]+(Bp[1]-A[1])*f)
-     g.rotation.y+=wrapA(head+(dir<0?Math.PI:0)-g.rotation.y)*Math.min(1,dt*.15)
+     g.rotation.y+=wrapA(head+(dir<0?Math.PI:0)-g.rotation.y)*Math.min(1,dt*1.6)
      if(mode==='move'){const v=.06;ph+=dt/7;s+=dir*v*dt;const end=dir>0?len-.35:.35
        L4.forEach((l,i)=>{const q=(ph+[0,.25,.5,.75][i])%1,a0=.32;l.rotation.x=q<.8?a0-2*a0*q/.8:-a0+2*a0*(q-.8)/.2;l.rotation.z=q>=.8?(i<2?-1:1)*.25*Math.sin(Math.PI*(q-.8)/.2):0})
        hd.rotation.x+=(.35-hd.rotation.x)*Math.min(1,dt*.3);hd.rotation.y=.25*Math.sin(t*.12);body.rotation.z=.04*Math.sin(ph*2*Math.PI)

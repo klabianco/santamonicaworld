@@ -53,7 +53,7 @@ function koalaCenter([p,ridge]){
    for(const [bx,by,bz] of [[.9,4.75,.3],[-.6,4.55,-.4],[1.4,4.45,-.5]])B(t,'#6f8f6a',bx,by,bz,.55,.4,.55)
    EarthMotion.addPackSolid(trailSolids,x,z,.3,y-.5,y+3)
    t.updateMatrixWorld(true);const w=t.localToWorld(new V(.1,3.15,.18)),up=t.localToWorld(new V(.55,3.85,.2)),tree={x,z,fork:[w.x,w.y,w.z],up:[up.x,up.y,up.z],busy:!!k};koalaTrees.push(tree)
-   if(k){const ang=i*1.7+i*.9;actor(()=>koalaActor(w.x,w.y,w.z,ang),g=>koalaLife(g,tree,koalaTrees))}
+   if(k){const ang=i*1.7+i*.9;actor(()=>koalaActor(w.x,w.y,w.z,ang,i===0,i===1),g=>koalaLife(g,tree,koalaTrees))}
    if(i%3===2){const [hx,hz]=out(A,Z,f+.08,3.2),h=group(scene,hx,H(hx,hz),hz);L(h,'#6d5a44',[0,0,0],[0,1.6,0],.12);for(let j=0;j<5;j++)B(h,j%2?'#7c9a75':'#5f7f5c',Math.sin(j*1.3)*.3,1.6+j*.12,Math.cos(j*1.3)*.3,.4,.35,.4)}
  })
 }
@@ -329,6 +329,7 @@ function polarBearPlunge(a){
 // are, the rock spots, how much bamboo; OSM gives only the outline.
 const TIGER_YARD=[[-47.7,391.8],[-41.8,393.3],[-37.1,391.8],[-32.8,395.2],[-24.2,397],[-19.5,397.9],[-9.7,396.8],[-.5,398.3],[5.8,393.6],[9.7,391.6],[17.7,392],[20.7,394.3],[23.5,397.4],[33.2,393.8],[32.2,390],[32.3,384.3],[26,380.9],[15.7,375.9],[9.6,374.2],[-.8,380.4],[-9.8,381.6],[-17.1,386.4],[-25.5,387.8],[-34.9,387.9],[-42.3,389.2],[-47.7,391.8]]
 function tigerTrail(){
+ const first=!tigerTrail.indexed;tigerTrail.indexed=true
  const pane=[],yard=TIGER_YARD,rock=['#8c8173','#9d917f','#7a7064'],n=yard.length-1
  const edge=(a,b,f)=>{for(let j=a;j<b;j++){const [x,z]=yard[j],[u,v]=yard[j+1];f(x,z,u,v)}}
  // glass panels in dark posts along the trail-side edge near the viewing spot, low wall elsewhere on that side
@@ -336,13 +337,13 @@ function tigerTrail(){
    const w=Q(scene,'#8a7f70',mx,my+.3,mz,.35,.6+Math.abs(y1-y0),len);w.rotation.y=ang
    if(glass){pane.push(x,y0+.6,z,u,y1+.6,v,u,y1+2.6,v,x,y0+.6,z,u,y1+2.6,v,x,y0+2.6,z);L(scene,'#2f3a33',[x,y0+.6,z],[x,y0+2.7,z],.07);L(scene,'#2f3a33',[x,y0+2.65,z],[u,y1+2.65,v],.05)}
    else{L(scene,'#3d4a3f',[x,y0+.6,z],[x,y0+1.9,z],.05);L(scene,'#3d4a3f',[x,y0+1.85,z],[u,y1+1.85,v],.04)}
-   EarthMotion.wall(trailSolids,x,z,u,v,Math.min(y0,y1)-.5,Math.max(y0,y1)+(glass?2.8:1.9))})
- { const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pane,3));const m=new T.Mesh(g,new T.MeshBasicMaterial({color:'#cfe6e4',transparent:true,opacity:.2,depthWrite:false,side:T.DoubleSide}));scene.add(m) }
+   if(first)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(y0,y1)-.5,Math.max(y0,y1)+(glass?2.8:1.9))})
+ if(first){ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pane,3));const m=new T.Mesh(g,new T.MeshBasicMaterial({color:'#cfe6e4',transparent:true,opacity:.2,depthWrite:false,side:T.DoubleSide}));scene.add(m) }
  // the mesh fence on the uphill side
  edge(13,n,(x,z,u,v)=>{const len=Math.hypot(u-x,v-z),ang=Math.atan2(u-x,v-z),y0=H(x,z),y1=H(u,v)
    for(const h of [1,2.2,3.4])L(scene,'#4b564c',[x,y0+h,z],[u,y1+h,v],.025)
    L(scene,'#2f3a33',[x,y0,z],[x,y0+3.7,z],.07)
-   EarthMotion.wall(trailSolids,x,z,u,v,Math.min(y0,y1)-.5,Math.max(y0,y1)+3.7)})
+   if(first)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(y0,y1)-.5,Math.max(y0,y1)+3.7)})
  // a stream down the slope into a pool behind the glass
  const course=[[22,381.5],[17,384],[12.5,386.5],[9,390.5]],w=.75,L2=[],R2=[]
  course.forEach(([x,z],i)=>{const [u,v]=course[Math.min(i+1,3)],[a,b]=course[Math.max(i-1,0)],dx=u-a,dz=v-b,l=Math.hypot(dx,dz);L2.push([x-dz/l*w,z+dx/l*w]);R2.push([x+dz/l*w,z-dx/l*w])})
@@ -351,8 +352,10 @@ function tigerTrail(){
  for(let i=0;i<pos.count;i++)pos.setY(i,H(pos.getX(i),pos.getZ(i))+.07)
  add(scene,sg,'#4f8c92',0,0,0,1,1,1)
  B(scene,'#4f8c92',4.2,H(4.2,391.3)+.06,391.3,2.6,.04,1.5,round)
- // rock outcrops, one with a resting tiger
- for(const [x,z,s] of [[-30,391.5,1.6],[-14,390.5,2],[2,388,1.7],[14.5,383,2.2],[24,386,1.5],[28,389.5,1.3]]){const y=H(x,z);B(scene,rock[(x>0)+0],x,y+s*.3,z,s*1.3,s*.65,s,round);B(scene,rock[2],x+s*.6,y+s*.2,z+.4,s*.7,s*.45,s*.7,round)}
+ // The tiger starts in the clearing between these outcrops.
+ for(const [x,z,s] of [[-30,391.5,1.6],[-14,390.5,2],[2,388,1.7],[14.5,383,2.2],[24,386,1.5],[28,389.5,1.3]]){
+   if(first)yardObstacle(x,z,1.3*s)
+   const y=H(x,z);B(scene,rock[(x>0)+0],x,y+s*.3,z,s*1.3,s*.65,s,round);B(scene,rock[2],x+s*.6,y+s*.2,z+.4,s*.7,s*.45,s*.7,round)}
  // tall grass and bamboo clumps, a fallen log
  for(let i=0;i<70;i++){const x=-48+R()*82,z=374+R()*25;if(!inside(x,z,yard))continue;const y=H(x,z)
    if(R()<.3){for(let k=0;k<5;k++){const a=R()*6.3,r=R()*.5;L(scene,pick(['#7a9a3c','#8aa846','#6c8a35']),[x+Math.cos(a)*r,y,z+Math.sin(a)*r],[x+Math.cos(a)*r*1.6,y+3+R()*2.5,z+Math.sin(a)*r*1.6],.05)}}
@@ -384,10 +387,10 @@ function scrippsAviary([p]){
  const birds=[['#2b5fa8','#e3a33a'],['#1f7a4b','#c8262a'],['#e8c535','#2b2b2b'],['#2c2c2c','#e5d9b5'],['#7a3fa0','#f0f0f0']]
  const flyers=[]
  for(let i=0;i<22;i++){const x=-13+R()*25,z=326+R()*40;if(!inside(x,z,p))continue
-   const [body,wing]=pick(birds),y=i%3?H(x,z)+2+R()*(level-H(x,z)-3):H(x,z)+1.2,a=R()*6.3
-   if(i%3){flyers.push([x,y,z,a,body,wing]);continue}
-   aviaryBird(x,y,z,a,body,wing,null,0,true)}
- for(const [x,y,z,a,body,wing] of flyers)actor(()=>aviaryBird(x,y,z,a,body,wing),g=>flitter(g,p,level-1))
+   const pair=pick(birds),[body,wing]=pair,kind=['starling','turaco','weaver','hornbill','starling'][birds.indexOf(pair)],y=i%3?H(x,z)+2+R()*(level-H(x,z)-3):H(x,z)+1.2,a=R()*6.3
+   if(i%3){flyers.push([x,y,z,a,body,wing,kind]);continue}
+   aviaryBird(x,y,z,a,body,wing,null,0,true,kind)}
+ for(const [x,y,z,a,body,wing,kind] of flyers)actor(()=>aviaryBird(x,y,z,a,body,wing,null,0,false,kind),g=>flitter(g,p,level-1))
 }
 
 // Eagle Trail, the wooden boardwalk below Polar Bear Plunge: OpenStreetMap maps three bird habitats along it, "Condor",
@@ -405,19 +408,53 @@ function raptor(x,y,z,a,kind){
  const [scale,span]={condor:[.97,3.06],cal:[.92,2.84],crowned:[.69,1.72],sea:[.83,2.44]}[kind]
  g.scale.setScalar(scale);g.userData.extension=(span/(2*scale)-.27)/.62
  const c={condor:['#1f1f22','#1f1f22','#b9877a','#f2f0ea','#d9cdb0'],crowned:['#5a4130','#3b2a20','#5a4130','#c9b08f','#2f2a25'],sea:['#2e2a26','#2e2a26','#2e2a26','#f4f2ec','#f0a630'],cal:['#1f1f22','#1f1f22','#d9824a','#1f1f22','#e3d3b0']}[kind]
- B(g,c[0],0,.55,0,.285,.414,.254,round)
- if(kind==='crowned'){B(g,c[3],0,.5,.16,.2,.32,.12,round)
-   for(let i=-2;i<=2;i++)B(g,c[0],0,.5+i*.078,.25-i*i*.004,.145,.012,.034)}
- if(kind==='condor')B(g,c[3],0,.86,.02,.2,.08,.2,round)
- if(kind==='sea')for(const s of [-1,1])B(g,c[3],s*.26,.72,.02,.07,.12,.14,round)
- g.userData.head=limb(g,0,.95,.05,h=>{B(h,c[2],0,.05,.02,.13,.14,.15,round);B(h,c[4],0,.02,.17,.05,.07,.12,round)
-   for(const s of [-1,1]){B(h,'#d8a352',s*.111,.073,.084,.024);B(h,'#111',s*.126,.074,.09,.014)}
-   L(h,c[4],[0,.023,.254],[0,-.062,.276],.034,cone)
-   if(kind==='crowned')for(const s of [-1,1])Q(h,c[1],s*.04,.19,-.03,.03,.14,.05)})
- g.userData.legs=[-1,1].map(s=>{const w=limb(g,s*.27,.78,-.05,l=>B(l,c[1],0,-.2,0,.09,.42,.26,round));w.rotation.z=s*.12;return w})
- B(g,kind==='sea'?c[3]:c[1],0,.3,-.215,.152,.238,.065).rotation.x=.45
- for(const s of [-1,1]){L(g,'#d9b45a',[s*.09,.32,.02],[s*.09,.021,.05],.035)
-   for(let d=-1;d<=1;d++)L(g,'#d9b45a',[s*.09,.021,.05],[s*.09+d*.045,.014,.14],.016)}
+ const condor=kind==='condor'||kind==='cal',sea=kind==='sea',foot=condor?'#928277':'#d7a241'
+ B(g,c[0],0,.556,0,.27,.382,.225,round)
+ B(g,c[0],0,.702,.065,.249,.258,.207,round)
+ for(const s of [-1,1]){
+   B(g,c[0],s*.103,.31,.006,.109,.163,.132,round)
+   B(g,c[1],s*.096,.5,-.132,.124,.289,.119).rotation.x=.41
+   for(let i=0;i<3;i++)B(g,sea?c[3]:c[1],s*(.016+.041*i),.263,-.212,.056,.248-.014*i,.039).rotation.set(.52,0,s*.129*i)}
+ if(kind==='crowned'){
+   B(g,c[3],0,.55,.152,.216,.297,.137,round)
+   for(let i=-3;i<=3;i++){
+     const y=.552+i*.071,z=.152+.137*Math.sqrt(1-(i*.071/.297)**2)
+     for(const s of [-1,1])B(g,'#473329',s*.071,y,z-.014,.098,.009,.012).rotation.y=s*.23}}
+ if(kind==='condor')for(let j=0;j<10;j++){
+   const u=j*Math.PI/5
+   B(g,c[3],.145*Math.sin(u),.864,.064+.116*Math.cos(u),.065,.057,.071)}
+ g.userData.head=limb(g,0,.914,.089,h=>{
+   B(h,c[2],0,.011,.004,.116,.143,.127,round)
+   B(h,c[2],0,.081,.041,.121,.125,.142,round)
+   B(h,c[4],0,.057,.182,sea?.071:.047,sea?.078:.053,sea?.129:.095,round)
+   const hook=sea?.284:.252
+   L(h,c[4],[0,.062,hook],[0,-.038,hook+.018],sea?.042:.031,cone)
+   for(const s of [-1,1]){
+     B(h,'#c69d45',s*.102,.097,.113,.021);B(h,'#111',s*.116,.097,.119,.013)
+     B(h,'#f6eed7',s*.124,.1,.122,.004)
+     if(!condor)B(h,c[0],s*.095,.123,.116,.036,.012,.072).rotation.x=.18
+     if(kind==='crowned')for(let j=0;j<2;j++)B(h,c[1],s*(.025+.025*j),.192,-.044,.025,.095-j*.012,.022).rotation.x=-.65}
+   if(kind==='condor')B(h,'#925950',0,.173,.127,.026,.056,.081)})
+ g.userData.legs=[-1,1].map(s=>{
+   const w=limb(g,s*.27,.78,-.05,l=>{
+     B(l,c[1],0,-.146,.02,.074,.294,.208,round)
+     // Overlapping secondary feathers and separated outer primaries.
+     for(let j=-3;j<=3;j++){
+       const len=.62-.012*j*j
+       B(l,j%2?'#302d2c':c[1],0,-len*.63,.052*j,.034,len*.37,.05,round)}
+     if(sea||condor){
+       const inside=kind==='cal'
+       B(l,'#e9e6d9',(inside?-s:s)*.057,sea?-.021:-.227,sea?.039:-.028,.032,sea?.136:.105,.136,round)}
+   })
+   w.rotation.order='ZYX';w.rotation.z=s*.12;return w})
+ for(const s of [-1,1]){
+   const base=[s*.096,.018,.054]
+   L(g,foot,[s*.102,.227,-.014],base,.026)
+   L(g,foot,base,[s*.096,.012,-.04],.016)
+   for(let d=-1;d<=1;d++){
+     const toe=[s*.096+d*.046,.016,.145-.014*Math.abs(d)]
+     L(g,foot,base,toe,.014)
+     L(g,'#292420',toe,[toe[0],-.009,toe[2]+.015],.011,cone)}}
  return g
 }
 // The trail has square weldmesh (1:03:33), the cat enclosures diamond
@@ -467,8 +504,9 @@ function eagleTrail(list=EAGLE_AVIARIES,face=[-299,434]){
    const [x,z]=c,y=H(x,z)
    L(scene,'#8a7a66',[x,y,z],[x+.4,y+5,z+.3],.32);L(scene,'#8a7a66',[x+.3,y+3.2,z+.2],[x+2.4,y+4.4,z-.6],.16);L(scene,'#8a7a66',[x+.2,y+4.2,z+.2],[x-1.8,y+5.4,z+.9],.14)
    for(const [dx,dz,s] of [[2.5,2,1.3],[-2.6,-1.5,1.6],[-1,3,1]])B(scene,rock[s>1.2?0:1],x+dx,H(x+dx,z+dz)+s*.3,z+dz,s*1.2,s*.6,s,round)
-   const fa=Math.atan2(face[0]-x,face[1]-z),perches=[[x+2.3,y+4.33,z-.55],[x-2.6,H(x-2.6,z-1.5)+.95,z-1.5],[x+2.5,H(x+2.5,z+2)+.78,z+2]].filter(q=>inside(q[0],q[2],p))
-   const busy=new Set([0]);actor(()=>raptor(x+2.3,y+4.33,z-.55,fa,kind),g=>perchFlier(g,perches,busy,0,fa,kind))
+   const fa=Math.atan2(face[0]-x,face[1]-z),perches=[[x+2.3,y+4.515,z-.55],[x-2.6,H(x-2.6,z-1.5)+1.44,z-1.5],[x+2.5,H(x+2.5,z+2)+1.17,z+2]].filter(q=>inside(q[0],q[2],p))
+   if(!perches.length)continue
+   const busy=new Set([0]);actor(()=>raptor(...perches[0],fa,kind),g=>perchFlier(g,perches,busy,0,fa,kind))
    if((kind==='sea'||kind==='cal')&&perches.length>2){busy.add(1);actor(()=>raptor(perches[1][0],perches[1][1],perches[1][2],1.2,kind),g=>perchFlier(g,perches,busy,1,fa,kind))}
  }
 }
@@ -517,11 +555,12 @@ function africanPlains(){
 // model, smaller). Guesses: the climbing frame, the edge, the troop size and spots.
 const BONOBO_YARD=[[-77.3,343.7],[-80.6,350.1],[-79.4,355.5],[-77.9,356.7],[-75.8,358.3],[-74.9,357.2],[-64.3,363.5],[-60.8,364.5],[-55.5,364.5],[-48.2,362.6],[-40.9,344.4],[-46.2,347.6],[-52.6,350.3],[-54.5,353.7],[-61.4,352.6],[-65.1,348.9],[-66.3,346.3],[-77.3,343.7]]
 function bonoboHabitat(){
+ const first=!bonoboHabitat.indexed;bonoboHabitat.indexed=true
  const p=BONOBO_YARD,rock=['#857a6b','#9a8f7e'],wood='#7b6249',rope='#b9a27a'
  for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j];if(nearest((x+u)/2,(z+v)/2).d>5)continue
    const n=Math.ceil(Math.hypot(u-x,v-z)/1.5)
    for(let k=0;k<n;k++){const t=(k+.5)/n,X=x+(u-x)*t,Z=z+(v-z)*t;B(scene,rock[k%2],X,H(X,Z)+.3,Z,1+R()*.4,.7+R()*.3,1,round)}
-   EarthMotion.wall(trailSolids,x,z,u,v,Math.min(H(x,z),H(u,v))-.5,Math.max(H(x,z),H(u,v))+1.2)}
+   if(first)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(H(x,z),H(u,v))-.5,Math.max(H(x,z),H(u,v))+1.2)}
  const cx=-66,cz=356.5,y=H(cx,cz),poles=[[-2.5,-2],[2.5,-2],[2.5,2],[-2.5,2],[0,4.5]]
  for(const [dx,dz] of poles)L(scene,wood,[cx+dx,y-.2,cz+dz],[cx+dx,y+6.5,cz+dz],.2)
  Q(scene,wood,cx,y+3,cz,5.4,.15,4.4);Q(scene,wood,cx+1.2,y+5.5,cz+2.6,2.6,.12,2.2)
@@ -623,21 +662,25 @@ function swampMonkeys(){
 const tamarinTailPath=[[0,0,0],[.045,-.015,-.044],[.077,-.071,-.065],[.083,-.188,-.06],[.074,-.282,-.031]]
 function tamarinActor(x,y,z){
  const g=group(scene,x,y,z,Math.PI/2),gold='#e89a32',mane='#f4b548',dark='#39251d'
- const body=g.userData.body=limb(g,0,0,0,b=>{
-   B(b,gold,0,.078,0,.042,.046,.091,round)
-   for(const side of [-1,1])for(const front of [true,false]){
-     const sx=side*.022,k=front?1:-1
-     L(b,gold,[sx,.081,k*.048],[sx,.043,k*.038],.016)
-     L(b,gold,[sx,.043,k*.038],[sx,.009,k*.064],.011)
-     B(b,'#a76429',sx,.003,k*.064+.008,.009,.006,.02,round)
-   }
- })
+ const body=g.userData.body=limb(g,0,0,0,b=>B(b,gold,0,.078,0,.042,.046,.091,round))
+ g.userData.legs=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([side,k])=>limb(body,side*.022,.081,k*.048,p=>{
+   const joint=[side*.007,-.038,-k*.01]
+   B(p,gold,0,-.012,0,.018,.028,.024)
+   L(p,gold,[0,0,0],joint,.015);B(p,gold,...joint,.015)
+   L(p,gold,joint,[0,-.072,k*.016],.01)
+   B(p,'#a76429',0,-.078,k*.016+.008,.009,.006,.02)
+   for(const i of [-1,0,1])B(p,'#6e381c',i*.005,-.081,k*.016+.024,.0028,.003,.008)
+ }))
  g.userData.tail=limb(body,0,.079,-.077,t=>{
    const path=tamarinTailPath
    for(let i=1;i<path.length;i++){L(t,'#c67928',path[i-1],path[i],.013-i*.001);B(t,'#c67928',...path[i],.013-i*.001)}
  })
  g.userData.head=limb(body,0,.112,.081,h=>{
    B(h,mane,0,0,0,.049,.05,.041,round)
+   for(let i=0;i<12;i++){
+     const a=i*Math.PI/6
+     B(h,i%2?mane:'#d7872f',.041*Math.cos(a),.042*Math.sin(a),.006,.013,.017,.021).rotation.z=a-Math.PI/2
+   }
    B(h,dark,0,0,.026,.029,.032,.021,round)
    B(h,'#644038',0,-.012,.043,.015,.012,.012)
    for(const e of [-1,1]){
@@ -646,6 +689,15 @@ function tamarinActor(x,y,z){
    }
  })
  return g
+}
+function tamarinStep(u,distance){
+ u.phase=(u.phase||0)+distance*2*Math.PI/.19
+ const amp=distance>0?.48:0
+ for(const [i,leg] of u.legs.entries())leg.rotation.x=amp*Math.sin(u.phase+(i===0||i===3?0:Math.PI))
+ u.tail.rotation.x=amp*.12*Math.sin(u.phase)
+ // The paw's contact point follows the surface of the 6 cm radius perch.
+ const angle=u.legs[0].rotation.x
+ u.body.position.y=.084*(Math.cos(angle)-1)+.041*Math.abs(Math.sin(angle))
 }
 // Parker Aviary (OpenStreetMap 1430020594; Wikipedia: a walk-through aviary of South American birds - Andean
 // cock-of-the-rocks, motmots, macaws, oropendolas, Inca terns, toucans, teals, sunbitterns - and golden lion tamarins).
@@ -669,18 +721,18 @@ function parkerAviary([p]){
    else for(let k=0;k<4;k++){const an=R()*6.3;B(scene,pick(['#2f6b34','#3f7f3a']),x+Math.cos(an)*.6,y+.6+R()*.6,z+Math.sin(an)*.6,1,.08,.42,round).rotation.set(0,-an,.55)}}
  const kinds=[['#1c1c1c','#f08a2a',.5],['#2b5fa8','#e3c23a',.2],['#f06a1a','#f06a1a',.08],['#3d7a3f','#2b5fa8',.1],['#6b3a1e','#e8c535',.12]]
  for(let i=0;i<20;i++){const x=-20+R()*20,z=253+R()*24;if(!inside(x,z,p))continue
-   const [body,bill,bl]=kinds[i%5],y=H(x,z)+(i%2?2+R()*6:1.4),fa=R()*6.3
-   if(i%2){actor(()=>aviaryBird(x,y,z,fa,body,body,bill,bl),g=>flitter(g,p,top-1));continue}
-   aviaryBird(x,y,z,fa,body,body,bill,bl,true)}
+   const [body,bill,bl]=kinds[i%5],kind=['toucan','macaw','rock','motmot','oropendola'][i%5],y=H(x,z)+(i%2?2+R()*6:1.4),fa=R()*6.3
+   if(i%2){actor(()=>aviaryBird(x,y,z,fa,body,body,bill,bl,false,kind),g=>flitter(g,p,top-1));continue}
+   aviaryBird(x,y,z,fa,body,body,bill,bl,true,kind)}
  for(const [x,z] of [[-6,262],[-12,256],[-4,270]]){if(!inside(x,z,p))continue;const y=H(x,z)+3.2
    L(scene,'#6b513a',[x-.8,y-.1,z],[x+.8,y-.1,z],.06)
    actor(()=>tamarinActor(x,y-.04,z),g=>{
-     let goal=x,wait=Math.random()*3,look=0;const body=g.userData.body,head=g.userData.head
+     let goal=x,wait=Math.random()*3,look=0;const head=g.userData.head
      return (a,t,dt)=>{const p=g.position
-       if(wait>0){wait-=dt;body.position.y*=.8;look-=dt;if(look<=0){look=.3+Math.random()*1.2;head.rotation.y=(Math.random()-.5)*2.2;head.rotation.x=(Math.random()-.5)*.6}
+       if(wait>0){wait-=dt;tamarinStep(g.userData,0);look-=dt;if(look<=0){look=.3+Math.random()*1.2;head.rotation.y=(Math.random()-.5)*2.2;head.rotation.x=(Math.random()-.5)*.6}
          if(wait<=0){goal=x+(Math.random()-.5)*1.3}return}
        const d=goal-p.x,v=Math.sign(d)*Math.min(Math.abs(d),1.6*dt);g.rotation.y=d>0?Math.PI/2:-Math.PI/2;p.x+=v;head.rotation.set(0,0,0)
-       body.position.y=.05*Math.abs(Math.sin(t*16));if(Math.abs(goal-p.x)<.02){wait=.8+Math.random()*4}}})}
+       tamarinStep(g.userData,Math.abs(v));if(Math.abs(goal-p.x)<.02){wait=.8+Math.random()*4}}})}
 }
 
 // Elephant Odyssey's lion and jaguar habitats either side of its building (block 18), from OpenStreetMap's "Lion" and
@@ -689,20 +741,6 @@ function parkerAviary([p]){
 // path runs alongside and a high rock-and-wire back edge elsewhere. Guesses: everything inside the outlines.
 const LION_YARD=[[-208.5,167.4],[-207.6,172.2],[-202.1,184.2],[-195.6,187.2],[-190.5,174.2],[-196.4,162.2],[-200.2,163.2],[-208.5,167.4]]
 const JAGUAR_YARD=[[-220.3,133.4],[-221.9,144.3],[-217.8,151.7],[-215,153.7],[-204.2,147.9],[-206.3,145.2],[-211.1,135.4],[-218,133.8],[-220.3,133.4]]
-function bigCat(x,y,z,a,kind,lying){
- const c=kind==='fishing'?'#8f8a78':kind==='snow'?'#d8d6cf':kind==='jaguar'||kind==='leopard'?'#d9a64a':kind==='cheetah'?'#e0b867':'#c99a5a',g=group(scene,x,y,z,a),h=lying?.35:kind==='cheetah'?.72:.62
- if(kind==='leopard'||kind==='cheetah'||kind==='snow')g.scale.setScalar(.85)
- if(kind==='fishing')g.scale.setScalar(.5)
- B(g,c,0,h,0,.3,.3,.75,round);B(g,'#efe0c4',0,h-.08,0,.22,.18,.55,round)
- const hd=group(g,0,h+.22,.72);B(hd,c,0,0,0,.2,.19,.22,round);B(hd,'#efe0c4',0,-.05,.16,.11,.09,.1,round);B(hd,'#2b2420',0,0,.25,.04)
- for(const s of [-1,1])B(hd,c,s*.13,.15,-.02,.06,.06,.03,round)
- if(kind==='male')B(g,'#7a4f2a',0,h+.2,.58,.36,.4,.3,round)
- if(kind==='cheetah')for(const sx of [-1,1])L(hd,'#2b2420',[sx*.05,.02,.17],[sx*.06,-.1,.22],.012)
- if(kind!=='male'&&kind!=='female')for(let k=0;k<18;k++){const t=k/18;B(g,'#3b2a20',(R()-.5)*.5,h+(R()-.2)*.25,-.6+t*1.2,.06,.06,.06,round)}
- if(!lying)for(const [lx,lz] of [[-.17,.48],[.17,.48],[-.17,-.48],[.17,-.48]])L(g,c,[lx,h,lz],[lx,0,lz],.08)
- else for(const s of [-1,1])L(g,c,[s*.15,.1,.55],[s*.15,.06,.95],.07)
- L(g,c,[0,h,-.72],[0,lying?.05:.25,-1.4],.04)
-}
 function catYard(p,glassOut){
  const pane=[],rock=['#a8977c','#b9a88c']
  for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],a=H(x,z),b=H(u,v),near=nearest((x+u)/2,(z+v)/2).d<5
@@ -730,6 +768,9 @@ function elephantOdysseyCats(){
 
 // Areas that aren't tied to a mapped block: [x,z,build] - built with the 40 m tile that holds (x,z).
 const AREA_HOOKS=[]
+// Keep these yards in the same map tiles as their residents, including
+// on devices with the shorter viewing distance.
+AREA_HOOKS.push([8,388,tigerTrail],[-60,354,bonoboHabitat])
 
 // Walkthrough X5ABcCKzKnE, 1:00:31–1:01:44. The entry spans the first
 // straight segment of path 33, clear of the public street and standby lane.
@@ -963,6 +1004,20 @@ AREA_HOOKS.push([-344,345,()=>{
 // frame over the outline, a waterfall off the cliff into a pool with cichlids, forest plants and birds. Guesses: the
 // height (12 m), the frame, the waterfall and pool spots, the plants and where the birds sit.
 const WEST_AFRICA_AVIARY=[[-14.5,-45.8],[-15.5,-42.9],[-18.4,-34.9],[-20.3,-29.6],[-27.5,-32.4],[-31.2,-33.4],[-33.1,-33.4],[-34.6,-33.4],[-38.1,-31],[-39.2,-29.4],[-40.5,-27.3],[-41.7,-22],[-45.4,-16.3],[-51.3,-20.8],[-54.5,-22.5],[-56.7,-26.3],[-55.9,-31.2],[-53.1,-37.8],[-49.1,-43.8],[-44.2,-47],[-36.8,-49],[-32.1,-48],[-28.4,-46.2],[-23.6,-49.6],[-20.3,-50],[-17.7,-49.6],[-15.4,-47.9],[-14.5,-45.8]]
+function westAfricaCichlid(x,y,z,a,color){
+ const g=group(scene,x,y,z,a)
+ B(g,color,0,0,0,.024,.045,.079,round)
+ B(g,'#edce93',0,-.021,.012,.021,.025,.057)
+ B(g,color,0,.037,-.009,.008,.022,.054)
+ for(const s of [-1,1]){
+   B(g,'#171c22',s*.016,.012,.053,.006)
+   B(g,'#fff8cc',s*.021,.014,.054,.0018)
+   for(let j=-1;j<=1;j++)B(g,'#414747',s*(.022-.002*j*j),.005,j*.024-.008,.003,.021,.004)
+   B(g,color,s*.024,-.006,.006,.006,.017,.021).rotation.y=s*.44}
+ g.userData.tail=limb(g,0,0,-.062,t=>{
+   for(const s of [-1,1])B(t,color,0,s*.011,-.03,.006,.015,.036).rotation.x=s*.31})
+ return g
+}
 function westAfricaAviary(){
  const p=WEST_AFRICA_AVIARY,post='#2f3a34',c=[-38,-36],base=Math.max(...p.map(([x,z])=>H(x,z))),top=base+12,net=[]
  for(let j=1;j<p.length;j++){const [x,z]=p[j-1],[u,v]=p[j],a=H(x,z)-.2,b=H(u,v)-.2
@@ -978,16 +1033,23 @@ function westAfricaAviary(){
    for(const [dx,dy,dz,s] of [[0,1.5,0,3],[2.2,2.4,.5,2.4],[-2.1,2.1,-.4,2.3],[.4,4,.2,2],[1.3,5.2,-.3,1.5]])B(scene,rock[(dx>0)+0],x+dx,y+dy,z+dz,s,s*.75,s,round)
    Q(scene,'#eaf4f5',x,y+3,z+1.45,1.4,5,.1);const px=-33,pz=-40,py=H(px,pz)
    B(scene,'#4b8a8e',px,py+.06,pz,4.6,.04,3.4,round)
-   for(let k=0;k<7;k++){const a=R()*6.3,r=R()*2.5;const f=Q(scene,pick(['#d9a23a','#c85a2a','#5a8fc8']),px+Math.cos(a)*r,py+.1,pz+Math.sin(a)*r*.7,.08,.04,.22);f.rotation.y=a} }
+   for(let k=0;k<7;k++){
+     const angle=R()*6.3,r=.62+R()*2.1,c=pick(['#d9a23a','#c85a2a','#5a8fc8'])
+     actor(()=>westAfricaCichlid(px+Math.cos(angle)*r,py+.079,pz+Math.sin(angle)*r*.7,-angle,c),g=>(a,t)=>{
+       const u=angle+t*(.14+.015*k)
+       g.position.set(px+Math.cos(u)*r,py+.08+.006*Math.sin(3*u),pz+Math.sin(u)*r*.7)
+       g.rotation.y=Math.atan2(-Math.sin(u),.7*Math.cos(u))
+       g.userData.tail.rotation.y=.38*Math.sin(t*9+a.seed)})} }
+
  for(let i=0;i<110;i++){const x=-57+R()*43,z=-50+R()*34;if(!free(x,z))continue;const y=H(x,z),r=R()
    if(r<.2){const h=4+R()*4;L(scene,'#7a6a52',[x,y,z],[x,y+h,z],.18);for(let k=0;k<7;k++){const a=k*.9+R(),l=1.8+R()*.8;L(scene,pick(['#3f7d3a','#4b8a3f']),[x,y+h,z],[x+Math.cos(a)*l,y+h-.6,z+Math.sin(a)*l],.12,cone)}}
    else if(r<.6){for(let k=0;k<4;k++){const a=R()*6.3;B(scene,pick(['#2f6b34','#3f7f3a','#357a45']),x+Math.cos(a)*.6,y+.6+R()*.7,z+Math.sin(a)*.6,1.1,.08,.45,round).rotation.set(0,-a,.55)}}
    else for(let k=0;k<5;k++){const a=R()*6.3;L(scene,pick(['#4d8a3a','#5f9a43']),[x,y,z],[x+Math.cos(a)*.9,y+.5+R()*.4,z+Math.sin(a)*.9],.08,cone)}}
  const birds=[['#1f6a8a','#e3a33a'],['#d8d6cc','#3a3a3a'],['#e8c535','#2b2b2b'],['#2b5fa8','#d23a2a']]
  for(let i=0;i<24;i++){const x=-56+R()*41,z=-49+R()*32;if(!inside(x,z,p))continue
-   const [body,wing]=birds[i%4],y=i%3?H(x,z)+2+R()*8:H(x,z)+1.3,fa=R()*6.3
-   if(i%3){actor(()=>aviaryBird(x,y,z,fa,body,wing),g=>flitter(g,p,top-1));continue}
-   aviaryBird(x,y,z,fa,body,wing,null,0,true)}
+   const [body,wing]=birds[i%4],kind=['golden','goaway','bishop','starling'][i%4],y=i%3?H(x,z)+2+R()*8:H(x,z)+1.3,fa=R()*6.3
+   if(i%3){actor(()=>aviaryBird(x,y,z,fa,body,wing,null,0,false,kind),g=>flitter(g,p,top-1));continue}
+   aviaryBird(x,y,z,fa,body,wing,null,0,true,kind)}
 }
 AREA_HOOKS.push([-38,-36,westAfricaAviary])
 
@@ -1444,7 +1506,8 @@ function leopardCage([p],snow,who){
    else for(let k=0;k<3;k++)L(scene,pick(snow?['#8a9468','#9aa070']:['#6f8f4a','#7e9a4a','#8aa055']),[x,y,z],[x+(R()-.5)*.6,y+.5+R()*.5,z+(R()-.5)*.6],.05,cone)}
  if(!who&&shelf){leapingCats(p,shelf,snow?'snow':'leopard');return}
  if(who&&who.life){who.life(p,ramps,free);return}
- const put=who||((x,y,z,a,up)=>bigCat(x,y,z,a,snow?'snow':'leopard',up))
+ // Even if a shelf could not be placed, use the same animated ground animal.
+ const put=who||((x,y,z,a)=>bigCats([[x,z,a,snow?'snow':'leopard',.85]],p,{speed:.8,pause:[10,30]}))
  if(shelf)put(shelf[0],shelf[1],shelf[2],shelf[3],true)
  {let best=null,bd=1e9;for(let i=0;i<80;i++){const [x,z]=rp2();if(!free(x,z))continue;const d=nearest(x,z).d;if(d>3.2&&d<bd){bd=d;best=[x,z]}}
   if(best){const [x,z]=best,n=nearest(x,z);put(x,H(x,z),z,Math.atan2(n.X-x,n.Z-z),false)}}
@@ -1969,39 +2032,128 @@ function basecampGate(){
  for(let i=0;i<8;i++)campPlanting(190.5+.19*i,439.3+i*.9,1+.24*S(i))
  basecampGate.built=true
 }
+function basecampTurtle(x,y,z,a,spotted=false){
+ const g=group(scene,x,y,z,a),shell=spotted?'#282622':'#725139',skin=spotted?'#242322':'#504033'
+ g.scale.setScalar(spotted?.55:1)
+ B(g,'#c89951',0,.027,0,.069,.017,.09,round)
+ B(g,shell,0,.043,0,.078,.041,.105,round)
+ for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){
+   const h=.083-.0029*i*i-.006*j*j
+   B(g,spotted?'#302f26':'#896747',j*.038,h-.004,i*.033,.021,.009,.019).rotation.set(.15*i,0,-j*.32)
+   if(spotted)B(g,'#fed558',j*.038,h+.005,i*.033,.003)}
+ g.userData.head=limb(g,0,.038,.073,h=>{
+   L(h,skin,[0,0,0],[0,.019,.044],.014)
+   B(h,skin,0,.021,.052,.02,.016,.027,round);B(h,spotted?'#daa336':'#da7a38',0,.011,.055,.016,.008,.02)
+   for(const s of [-1,1]){B(h,'#ecae49',s*.017,.025,.06,.004);B(h,'#111',s*.02,.025,.061,.0027)}})
+ L(g,skin,[0,.032,-.071],[0,.016,-.141],.012,cone)
+ g.userData.legs=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([s,d])=>limb(g,s*.044,.033,d*.052,p=>{
+   const foot=[s*.034,-.026,d*.022]
+   L(p,skin,[0,0,0],[s*.02,-.01,d*.005],.015)
+   L(p,spotted?skin:'#aa582e',[s*.02,-.01,d*.005],foot,.011)
+   B(p,skin,...foot,.014,.007,.016)
+   for(let i=-1;i<=1;i++)L(p,'#bdab89',foot,[s*(.047+i*.005),-.032,d*(.035-i*.004)],.002,cone)}))
+ return g
+}
+function basecampCrocodile(x,y,z,a){
+ const g=group(scene,x,y,z,a),c='#51543a',dark='#343728'
+ B(g,c,0,0,0,.225,.13,.625,round)
+ for(let i=-4;i<=4;i++)for(const s of [-1,1])B(g,dark,s*.063,.121-i*i*.0025,.114*i,.048,.023,.067)
+ g.userData.head=limb(g,0,0,.495,h=>{
+   B(h,c,0,.033,.102,.137,.089,.174,round)
+   B(h,c,0,.018,.29,.103,.054,.205,round)
+   for(const s of [-1,1]){
+     B(h,c,s*.074,.106,.138,.044,.039,.046);B(h,'#d5b572',s*.106,.116,.154,.02)
+     B(h,'#1a1814',s*.12,.118,.163,.006,.014,.006)
+     B(h,dark,s*.032,.064,.427,.019,.014,.021)
+     for(let i=0;i<8;i++)L(h,'#e3d8b1',[s*(.089-.001*i*i),-.004,.2+i*.034],[s*(.089-.001*i*i),-.04,.2+i*.034],.008,cone)}})
+ g.userData.jaw=limb(g,0,-.024,.505,j=>{B(j,'#87805a',0,-.02,.21,.103,.039,.262,round);B(j,'#aa7966',0,.009,.229,.085,.01,.214)})
+ g.userData.tail=limb(g,0,0,-.435,t=>{
+   L(t,c,[0,0,0],[0,-.108,-.984],.133,cone)
+   for(let j=0;j<9;j++)B(t,dark,0,.119-.025*j,-.102*j,.052-.005*j,.023,.041)})
+ g.userData.legs=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([s,d])=>limb(g,s*.145,0,d*.31,p=>{
+   const elbow=[s*.124,-.038,-d*.069],foot=[s*.171,-.108,d*.022]
+   L(p,c,[0,0,0],elbow,.047);L(p,c,elbow,foot,.032)
+   B(p,dark,...foot,.048,.019,.044)
+   for(let i=-1;i<=1;i++)L(p,dark,foot,[s*(.21+i*.026),-.129,d*.022+.083],.012,cone)}))
+ return g
+}
+function basecampMarsh(){
+ const [pond,wy]=data.water[3]
+ // Place the feet on the actual log crowns. Each entry supplies positions along the log.
+ for(const [x0,z0,x1,z1,r,rise,seats] of [[211,466,215.5,468.5,.28,.1,[.28,.71]],[216,471,219.5,469.5,.24,.07,[.34]]]){
+   L(scene,'#5a4430',[x0,wy+.05,z0],[x1,wy+.05+rise,z1],r)
+   for(const q of seats){
+     const x=x0+(x1-x0)*q,z=z0+(z1-z0)*q,y=wy+.05+rise*q+r-.005,a=Math.atan2(z0-z1,x1-x0)
+     actor(()=>basecampTurtle(x,y,z,a,q===.71),g=>{
+       const {legs,head}=g.userData,p=g.position,depth=.042*g.scale.y
+       let mode='bask',left=40+Math.random()*80,goal=null
+       return (A,t,dt)=>{
+         left-=dt
+         const swimming=mode==='swim'||mode==='back'
+         head.position.z=.073+.018*Math.max(0,Math.sin(t*.7+A.seed))
+         legs.forEach((l,i)=>{
+           const beat=Math.sin(t*5+A.seed+(i===0||i===3?0:Math.PI))
+           l.rotation.y=swimming?.83*beat:0
+           l.rotation.x=swimming?-.42*beat:0})
+         if(mode==='bask'){g.rotation.y+=wrapA(a-g.rotation.y)*Math.min(1,dt*2);if(left<=0){mode='slide';left=1.6}return}
+         if(mode==='slide'||mode==='climb'){
+           const slide=mode==='slide',k=Math.max(0,left/(slide?1.6:2.4)),f=slide?1-k:k
+           p.set(x+Math.sin(a)*.52*f,y-(y-wy+depth)*f*f,z+Math.cos(a)*.52*f)
+           g.rotation.x=(slide?.74:-.74)*Math.sin(Math.PI*f)
+           if(!slide)g.rotation.y+=wrapA(a+Math.PI-g.rotation.y)*Math.min(1,dt*6)
+           if(left<=0){mode=slide?'swim':'bask';left=slide?15+Math.random()*20:60+Math.random()*120}
+           return}
+         if(!goal){for(let j=0;j<20;j++){
+           const dx=(Math.random()-.5)*4,dz=(Math.random()-.5)*4
+           if(dx*Math.sin(a)+dz*Math.cos(a)>.48&&insideBy(x+dx,z+dz,pond,.18)){goal=[x+dx,z+dz];break}}}
+         if(left<=0){mode='back';goal=[x+Math.sin(a)*.52,z+Math.cos(a)*.52]}
+         if(!goal)return
+         const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz),v=Math.min(1,.18*dt/(d||1))
+         g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*3)
+         p.x+=dx*v;p.z+=dz*v;p.y=wy-depth+.004*Math.sin(t*2)
+         if(d<.025){goal=null;if(mode==='back'){mode='climb';left=2.4}}
+       }})
+   }
+ }
+ const x=209.5,z=469.5,a=1.2,y=wy+.174
+ const bank=group(scene,x,wy-.071,z,a)
+ B(bank,'#91846c',0,0,-.24,.78,.119,1.39,round)
+ actor(()=>basecampCrocodile(x,y,z,a),g=>{
+   const u=g.userData,p=g.position
+   let mode='bask',left=20+Math.random()*40,gape=0,goal=null
+   return (A,t,dt)=>{
+     left-=dt
+     const water=mode==='glide'||mode==='home',moving=mode!=='bask'
+     u.legs.forEach((l,i)=>l.rotation.y=(i%2?1:-1)*(water?.87:moving?.39*Math.sin(t*5+i*2):0))
+     u.tail.rotation.y=water?.34*Math.sin(t*1.6):0
+     if(mode==='bask'){
+       g.rotation.y+=wrapA(a-g.rotation.y)*Math.min(1,dt*.8)
+       if(gape<=0&&Math.random()<dt/25)gape=14
+       gape=Math.max(0,gape-dt)
+       const open=Math.min(1,gape,14-gape)
+       u.head.rotation.x=-.39*open;u.jaw.rotation.x=.095*open
+       if(left<=0){mode='in';left=4;u.head.rotation.x=u.jaw.rotation.x=0}
+       return}
+     if(!water){
+       const entering=mode==='in',k=Math.max(0,left/4),f=entering?1-k:k
+       p.set(x+Math.sin(a)*1.83*f,y-(y-wy+.076)*f,z+Math.cos(a)*1.83*f)
+       g.rotation.y+=wrapA(a+(entering?0:Math.PI)-g.rotation.y)*Math.min(1,dt*2)
+       if(left<=0){mode=entering?'glide':'bask';left=entering?20+Math.random()*25:90+Math.random()*120}
+       return}
+     if(!goal)for(let i=0;i<20;i++){
+       const q=[x+1.8+Math.random()*3,z+(Math.random()-.5)*2.8]
+       if(insideBy(...q,pond,1.2)){goal=q;break}}
+     if(left<=0){mode='home';goal=[x+Math.sin(a)*1.83,z+Math.cos(a)*1.83]}
+     if(!goal)return
+     const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz),v=Math.min(1,.27*dt/(d||1))
+     g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*2)
+     p.x+=dx*v;p.z+=dz*v;p.y=wy-.076
+     if(d<.04){goal=null;if(mode==='home'){mode='out';left=4}}
+   }})
+}
 function basecamp(){
  basecampGate()
- const wy=84.9
- L(scene,'#5a4430',[211,wy+.05,466],[215.5,wy+.15,468.5],.28);L(scene,'#5a4430',[216,wy+.05,471],[219.5,wy+.12,469.5],.24)
- const pond=data.water[3][0]
- for(const [x,z,a] of [[212.2,466.8,.5],[214.2,467.9,.6],[217.2,470.4,2.6]]){const y=wy+.42
-   actor(()=>{const g=group(scene,x,y,z,a);B(g,'#4a5232',0,0,0,.36,.14,.44,round);g.userData.head=limb(g,0,.02,.27,h=>B(h,'#6f7a4a',0,0,0,.1,.08,.12,round));return g},g=>{
-     let mode='bask',left=40+Math.random()*80,goal=null,stretch=0;const head=g.userData.head,p=g.position
-     return (A,t,dt)=>{left-=dt
-       if(mode==='bask'){head.position.z=.27+.06*Math.max(0,Math.sin(t*.3+A.seed));if(left<=0){mode='slide';left=1.6}return}
-       if(mode==='slide'){const f=dt/1.6;p.x+=Math.sin(g.rotation.y)*.5*f;p.z+=Math.cos(g.rotation.y)*.5*f;p.y+=(wy-.01-y)*f;g.rotation.x=.35*Math.sin(Math.PI*Math.max(0,left)/1.6);if(left<=0){mode='swim';left=15+Math.random()*20;g.rotation.x=0}return}
-       if(mode==='swim'||mode==='back'){if(!goal){for(let i=0;i<20;i++){const q=mode==='back'?[x+Math.sin(a+Math.PI)*.4,z+Math.cos(a+Math.PI)*.4]:[x+(Math.random()-.5)*5,z+(Math.random()-.5)*5];if(mode==='back'||inside(...q,pond)){goal=q;break}}if(!goal)goal=[p.x,p.z]}
-         const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz);g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*1.5);const v=Math.min(d,.18*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v
-         p.y=wy-.01+.01*Math.sin(t*2);if(d<.1){goal=null;if(mode==='back'){mode='climb';left=2.4}}if(mode==='swim'&&left<=0){mode='back';goal=null}return}
-       if(mode==='climb'){const f=Math.min(1,1-left/2.4);g.rotation.y+=wrapA(a-g.rotation.y)*Math.min(1,dt*3);p.x+=(x-p.x)*Math.min(1,dt*1.5);p.z+=(z-p.z)*Math.min(1,dt*1.5);p.y=wy-.01+(y-wy+.06)*f;g.rotation.x=-.4*Math.sin(Math.PI*f)
-         if(left<=0){p.set(x,y,z);g.rotation.set(0,a,0);mode='bask';left=60+Math.random()*120}}
-     }})}
- {const x=209.5,z=469.5,a=1.2,y=wy+.06,c='#3f4430'
-  actor(()=>{const g=group(scene,x,y,z,a);B(g,c,0,0,0,.26,.13,.75,round);for(const s of [-1,1])B(g,'#2f3324',s*.06,.09,.52,.03,.03,.03,round)
-    g.userData.head=limb(g,0,0,.62,h=>{B(h,c,0,.02,.15,.12,.06,.3,round);for(const s of [-1,1])B(h,'#c9c08a',s*.05,.07,.02,.025,.025,.025,round)})
-    g.userData.jaw=limb(g,0,-.02,.62,j=>{B(j,'#8a8a5a',0,-.02,.15,.11,.04,.28,round)})
-    g.userData.tail=limb(g,0,0,-.6,t=>L(t,c,[0,0,0],[0,0,-.85],.1,cone));return g},g=>{
-    let mode='bask',left=20+Math.random()*40,gape=0,goal=null;const u=g.userData,p=g.position,pond=data.water[3][0]
-    return (A,t,dt)=>{left-=dt
-      if(mode==='bask'){if(gape<=0&&Math.random()<dt/25)gape=12+Math.random()*15;if(gape>0){gape-=dt;u.head.rotation.x=-.4*Math.min(1,gape,12-gape+1)}else u.head.rotation.x*=.95
-        if(left<=0){mode='in';left=3;u.head.rotation.x=0}return}
-      if(mode==='in'){const f=dt/3;p.x+=Math.sin(g.rotation.y)*.6*f;p.z+=Math.cos(g.rotation.y)*.6*f;p.y+=(wy-.1-y)*f;if(left<=0){mode='glide';left=20+Math.random()*25}return}
-      if(mode==='glide'||mode==='home'){if(!goal){if(mode==='home')goal=[x+Math.sin(a)*.6,z+Math.cos(a)*.6];else for(let i=0;i<20;i++){const q=[x+(Math.random()-.5)*7,z+(Math.random()-.5)*7];if(insideBy(...q,pond,.8)){goal=q;break}}if(!goal)goal=[p.x,p.z]}
-        const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz);g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*.8);const v=Math.min(d,.15*dt);p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v
-        u.tail.rotation.y=.35*Math.sin(t*1.6);p.y=wy-.1;if(d<.1){goal=null;if(mode==='home'){mode='out';left=3}}if(mode==='glide'&&left<=0){mode='home';goal=null}return}
-      if(mode==='out'){u.tail.rotation.y*=.9;g.rotation.y+=wrapA(a-g.rotation.y)*Math.min(1,dt*2);p.x+=(x-p.x)*Math.min(1,dt);p.z+=(z-p.z)*Math.min(1,dt);p.y+=(y-p.y)*Math.min(1,dt);if(left<=0){p.set(x,y,z);g.rotation.y=a;mode='bask';left=90+Math.random()*120}}
-      u.jaw.rotation.x=-u.head.rotation.x*.6
-    }})}
+ basecampMarsh()
  for(let i=0;i<70;i++){const a=i*.09*6.3+R()*.3,r=1+R()*.6,x=215+Math.cos(a)*8.6*r,z=469+Math.sin(a)*7.4*r
    if(nearest(x,z).d<2.4)continue;const g=H(x,z);for(let k=0;k<3;k++)L(scene,pick(['#6f8a3c','#8a9a4c']),[x,g,z],[x+(R()-.5)*.3,g+1+R()*.7,z+(R()-.5)*.3],.03,cone)}
 }
@@ -2312,7 +2464,7 @@ function sandCover(p,n,cols){const xs=p.map(q=>q[0]),zs=p.map(q=>q[1])
  for(let i=0;i<n;i++){const x=Math.min(...xs)+R()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+R()*(Math.max(...zs)-Math.min(...zs));if(!inside(x,z,p))continue
    B(scene,pick(cols),x,H(x,z)+.03,z,1+R()*1.6,.05,.8+R()*1.2,round)}}
 AREA_HOOKS.push([-212,-36,()=>{catYard(densePoly(SECRETARY_YARD));sandCover(SECRETARY_YARD,12,['#cbb48a','#bfa678']);for(const [x,z,a] of [[-211,-37,.3],[-212.5,-31,2.6]])if(inside(x,z,SECRETARY_YARD))roam(()=>secretaryActor(x,z,a),SECRETARY_YARD,{speed:.7,leg:.64,swing:.35,space:1,stomp:true,pause:[1,4],atGoal:secretaryPreenHold,extra:secretaryPreen})}])
-AREA_HOOKS.push([-100,-141,()=>{catYard(densePoly(CAMEL_YARD));sandCover(CAMEL_YARD,40,['#d1b88b','#c4a979','#cdb27f']);for(const [x,z,a] of [[-100,-140,1.2],[-110,-142,-.6]])if(inside(x,z,CAMEL_YARD))roam(()=>camelActor(x,z,a),CAMEL_YARD,{speed:1,leg:1.3,swing:.38,space:3,graze:1.1,pause:[3,9],gait:'pace',atGoal:camelKush,extra:camelLife})}])
+AREA_HOOKS.push([-100,-141,()=>{catYard(densePoly(CAMEL_YARD));sandCover(CAMEL_YARD,40,['#d1b88b','#c4a979','#cdb27f']);for(const [x,z,a,male] of [[-100,-140,1.2,true],[-110,-142,-.6,false]])if(inside(x,z,CAMEL_YARD))roam(()=>camelActor(x,z,a,male),CAMEL_YARD,{speed:1,leg:1.3,swing:.38,space:3,graze:1.1,pause:[3,9],gait:'pace',atGoal:camelKush,extra:camelLife})}])
 
 // Reptile Walk: the gharial and Galapagos tortoise habitats, outlined from OpenStreetMap (ways 1300720661 "Gharial"
 // and 1300721923 "Tortoise"). The gharial yard gets a pool filling its middle and a sandy bank, with two long-snouted

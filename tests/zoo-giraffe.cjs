@@ -50,12 +50,18 @@ for(const scale of [1,.94,.87,.86,.78]){
    assert(bounds(u.head).max.y<5.09,'head hits thatch')
  }
  u.drink=10;u.dc=0;u.water={x:0,z:1.78+2.49*scale,r:1.78,y:.22}
- const advance=(i)=>{ctx.giraffeLife(g,5+i*.05,.05,'look');ctx.giraffeDrink(g,5+i*.05,.05)}
+ const advance=(i)=>{ctx.giraffeLife(g,5+i*.05,.05,'look');ctx.giraffeDrink(g,5+i*.05,.05)
+   if(u.spread)for(const leg of u.legs){
+     close(bounds(leg).min.y,.0055*scale,.001)
+     const up=new V(0,1,0).applyQuaternion(leg.userData.hoof.getWorldQuaternion(new T.Quaternion()))
+     close(up.y,1)
+   }
+ }
  for(let i=1;i<=80;i++)advance(i)
  const lip=world(-.20,.704)
  close(lip.y,u.water.y)
  assert(u.water.z-lip.z>.7&&u.water.z-lip.z+.4<1.78,'misses water')
- for(const leg of u.legs)close(bounds(leg).min.y,0,.045)
+ for(const leg of u.legs)close(bounds(leg).min.y,0,.008)
  for(let i=81;i<=220;i++)advance(i)
  close(g.rotation.x,0);close(g.position.y,0)
  for(const leg of u.legs)close(leg.rotation.z,0)

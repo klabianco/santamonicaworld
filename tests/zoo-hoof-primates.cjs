@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
 const read=f=>fs.readFileSync(path.join(__dirname,'../wild-walk',f+'.js'),'utf8')
-const walk=read('walk'),context=vm.createContext({assert,console})
+const walk=read('walk'),areas=read('areas'),context=vm.createContext({assert,console})
 vm.runInContext(read('three'),context)
 vm.runInContext(`
 const T=THREE,V=T.Vector3,scene=new T.Scene(),pi=Math.PI,tau=2*pi,C=Math.cos,S=Math.sin,cpu=true,gameHost=null,AREA_HOOKS=[],GiraffeView={rim:[]}
@@ -10,6 +10,7 @@ function detail(m){return m}
 function H(){return 0}
 ${walk.slice(walk.indexOf('let seed='),walk.indexOf('function animal('))}
 ${read('life')}
+${areas.slice(areas.indexOf('const tamarinTailPath='),areas.indexOf('// Parker Aviary ('))}
 `,context)
 vm.runInContext(`
 function measure(label,g,ground=true){
@@ -50,15 +51,57 @@ const tapir=measure('tapir',tapirActor(0,0,0))
 check(tapir.length,1.9,2.4);check(tapir.back,.8,1)
 check(measure('camel',camelActor(0,0,0)).length,2.2,3.4)
 measure('ibex',ibexActor(0,0,0,true))
-check(measure('wombat',wombatActor(0,0,0)).length,.735,.83)
-check(measure('koala',koalaActor(0,0,0,0),false).height,.6,.81)
-measure('kangaroo',kangarooActor(0,0,0,1))
+const wombat=wombatActor(0,0,0)
+check(measure('wombat',wombat).length,.735,.83)
+wombat.userData.ww='flop';wombat.userData.wd=5
+wombatLife(wombat,0,.5,'look')
+wombatLife(wombat,.6,.1,'walk')
+assert.ok(wombat.userData.legs.every(l=>l.rotation.z===0))
+for(let pass=0;pass<2;pass++){
+ const mother=koalaActor(0,0,0,0,true),male=koalaActor(0,0,0,0,false,true)
+ check(measure('koala',koalaActor(0,0,0,0),false).height,.6,.81)
+ assert.ok(mother.userData.joey&&male.userData.male&&!male.userData.joey)
+ joeyLife(mother,1,1,true)
+ check(mother.userData.joey.rotation.x,.59,.61)
+ check(measure('koala with joey',mother,false).width,.48,.69)
+ measure('male koala',male,false)
+}
+for(const scale of [.8,.9,.95,1,1.1]){
+ const kangaroo=kangarooActor(0,0,0,scale),state={seed:1,kx:0,kz:0,hd:0}
+ measure('kangaroo',kangaroo)
+ let highest=0
+ for(let i=1;i<=48;i++){
+   kangaroo.position.z=i*1.25*scale/48
+   kangarooLife(kangaroo,i/90,1/90,'walk',state)
+   const floor=new T.Box3().setFromObject(kangaroo,true).min.y
+   highest=Math.max(highest,floor)
+   assert.ok(floor>-.045,'buried kangaroo foot or tail '+floor)
+ }
+ check(highest/scale,.24,.41)
+}
 const gorilla=apeActor(0,0,0,1.05,true)
 check(measure('silverback',gorilla).width,.7,1)
-measure('bonobo',apeActor(0,0,0,.62,false,true))
+const bonobo=apeActor(0,0,0,.62,false,true)
+check(measure('bonobo',bonobo).length,.83,.95)
+const female=apeActor(0,0,0,.82,false)
+babyOnBack(female);measure('female with infant',female)
+const infant=new T.Box3().setFromObject(female.userData.baby,true)
+const motherTorso=new T.Box3().setFromObject(female.userData.body.children.find(m=>m.isMesh),true)
+assert.ok(infant.intersectsBox(motherTorso))
+for(const s of [.8,.84,.55])measure('gorilla',apeActor(0,0,0,s,false))
 measure('peccary',pigActor(0,0,0,'#6f675c','#d8cdb8',false))
 measure('warty pig',pigActor(0,0,0,'#2e2a27','#d8cdb8',true))
-measure('devil',devilActor(0,0,0))
+const devil=devilActor(0,0,0)
+check(measure('devil',devil).length,.81,.92)
+const tail=new T.Box3().setFromObject(devil.userData.tail,true)
+const rump=new T.Box3().setFromObject(devil.children.find(m=>m.isMesh),true)
+const head=new T.Box3().setFromObject(devil.userData.head,true)
+check(head.max.z-rump.min.z,.57,.65)
+check(rump.min.z-tail.min.z,.24,.26)
+devil.userData.dn=0;devilLife(devil,1,1,'look')
+assert.ok(devil.userData.jaw.rotation.x>1)
+devilLife(devil,3,2,'walk')
+check(devil.userData.jaw.rotation.x,-.01,.01)
 for(const [female,scale] of [[false,1],[true,.95],[true,.7]]){
  const gibbon=gibbonActor(0,0,0,female,scale)
  measure('gibbon',gibbon,false)
@@ -69,13 +112,31 @@ for(const [female,scale] of [[false,1],[true,.95],[true,.7]]){
  }
 }
 measure('macaque',macaqueActor(0,0,0))
-measure('baboon',baboonActor(0,0,0,0,'male'))
+measure('swamp monkey',macaqueActor(0,0,0,'#76735a','#a9a688',.62))
+const tamarin=tamarinActor(0,0,0)
+measure('tamarin',tamarin,false)
+for(let i=0;i<=24;i++){
+ tamarinStep(tamarin.userData,i?.19/24:0)
+ tamarin.updateMatrixWorld(true)
+ const feet=tamarin.userData.legs.map(l=>new T.Box3().setFromObject(l,true).min.y)
+ check(Math.min(...feet),-.006,.004)
+}
+const maleBaboon=measure('baboon',baboonActor(0,0,0,0,'male'))
+const femaleBaboon=measure('female baboon',baboonActor(0,0,0,0,'female'))
+assert.ok(femaleBaboon.length<maleBaboon.length*.9)
 measure('gelada',baboonActor(0,0,0,0,'gelada'))
 measure('klipspringer',klipActor(0,0,0,0))
 measure('hyrax',hyraxActor(0,0,0,0))
 measure('prairie dog',prairieDogActor(0,0,0,0))
 measure('squirrel',squirrelActor(0,0,0))
-measure('sloth',slothActor(0,0,0),false)
+const sloth=slothActor(0,0,0)
+check(measure('sloth',sloth,false).length,.54,.74)
+// All four hooks reach around a 6 cm radius horizontal rail at rest.
+for(const leg of sloth.userData.lmb){
+ const top=new T.Box3().setFromObject(leg,true)
+ check(top.max.y,.06,.09)
+ assert.ok(top.min.x<0&&top.max.x>0)
+}
 measure('sifaka',lemurActor(0,0,0,0,'sifaka'),false)
 const ring=lemurActor(0,0,0,0,'ring')
 measure('lemur',ring)

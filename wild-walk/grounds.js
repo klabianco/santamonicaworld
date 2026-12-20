@@ -15,9 +15,9 @@ function structure(i,a){
  if(i===55)return leopardCage(a,true)
  if(i===111)swampMonkeys()
  if(i===18)elephantOdysseyCats()
- if(i===6){tigerTrail();scrippsAviary(a)}
+ if(i===6)scrippsAviary(a)
  if(i===116)return capeFynbos(a)
- if(i===39){bonoboHabitat();return gorillaTropics(a)}
+ if(i===39)return gorillaTropics(a)
  if(i===112)return polarBearPlunge(a)
  const venue=ZooVenues.byBlock.get(i)
  if(venue)return ZooVenues.build(venue,i)
@@ -48,7 +48,12 @@ function roof(p,y,c){
  g.rotateX(-pi/2);g.translate(0,y-.29,0)
  add(scene,g,new T.Color(...c.map(v=>v/255)).convertSRGBToLinear(),0,0,0,1,1,1)
 }
+// The water build uses the map seed. The living flock is created later by its
+// tile hook, so retain only starts and colours here, never a second set of birds.
+const lagoonStarts=[]
+const lagoonIsland={x:102,z:266.7,rx:5.25,rz:2.54,ry:.49,offset:-.19}
 function waterAndFences(){
+ lagoonStarts.length=0
  for(let [p,y] of data.water){
  let shape=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z))),geo=new T.ShapeGeometry(shape)
  geo.rotateX(-pi/2)
@@ -57,27 +62,15 @@ function waterAndFences(){
  for(let j=0;j<95;j++){
  let X=x+R()*30-15,Z=z+R()*24-12
  if(inside(X,Z,p))Q(scene,pick(['#6cb4a9','#75bdba','#337f83']),X,y+.015,Z,.16+R()*.54,.008,.035)}
- if(x>90&&x<118&&z>260&&z<277){
- B(scene,'#caaa80',102,y-.19,266.7,5.25,.49,2.54,round)
+ if(p===data.water[4][0]){
+ const bank=lagoonIsland
+ B(scene,'#caaa80',bank.x,y+bank.offset,bank.z,bank.rx,bank.ry,bank.rz,round)
+ // Keep the original 26 candidate rolls, including the 14 unused slots.
  for(let i=0;i<26;i++){
- let X=96+R()*15,Z=268+R()*4.8
- if(!inside(X,Z,p))continue
- if(i>=12){R();R();continue}
- let g=group(scene,X,y+.17*Math.max(0,1-(Z-268)/1.35),Z,R()*6.28)
- let pink=pick(['#f58273','#ff9f89','#ffa996','#e97968']),leg='#c65f58'
- for(let side of [-1,1]){
- let knee=[side*.064,.29,-.05]
- L(g,leg,[side*.06,.64,0],knee,.015)
- L(g,leg,knee,side===1&&i%3===0?[.08,.52,.12]:[side*.08,-.06,.05],.014)}
- B(g,pink,0,.69,0,.155,.17,.33)
- B(g,'#ef665f',0,.72,-.13,.16,.11,.24)
- let neck=group(g,0,.73,.22);neck.rotation.x=i%5===0?1.98:0
- let ps=[[0,0,0],[0,.14,.12],[0,.24,.1],[0,.38,.015],[0,.49,.04],[0,.54,.13]]
- for(let j=1;j<ps.length;j++)L(neck,pink,ps[j-1],ps[j],.038)
- B(neck,pink,0,.54,.16,.072,.077,.1)
- L(neck,'#ffded1',[0,.53,.21],[0,.51,.31],.046)
- L(neck,dark,[0,.51,.31],[0,.426,.34],.04,cone)
- for(let e of [-1,1])B(neck,dark,e*.064,.56,.192,.012)
+   const X=96+R()*15,Z=268+R()*4.8
+   if(!inside(X,Z,p))continue
+   const yaw=R()*6.28,pink=pick(['#f58273','#ff9f89','#ffa996','#e97968'])
+   if(i<12)lagoonStarts.push([X,Z,yaw,pink])
  }
  for(let i=3;i<=6;i++)barrier(p[i],p[i+1],'board')}
  bake(scene)

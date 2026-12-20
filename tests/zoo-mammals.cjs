@@ -5,18 +5,22 @@ const walk=read('walk'),life=read('life'),areas=read('areas')
 function fn(name){
  const start=life.indexOf('function '+name+'(')
  assert(start>=0,name)
- let n=1,end=life.indexOf('{',start)+1
+ let n=1,end=life.indexOf('){',start)+2
  while(n&&end<life.length){const c=life[end++];n+=(c==='{')-(c==='}')}
  return life.slice(start,end)
 }
-const names=['mammalContour','mammalTail','limb','hippoActor','hippoLife','elephantActor','elephantDoze','catActor','catLife','snowTail','bearActor','pandaActor','pandaSupport','pandaFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
+const names=['mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
 let fox
-const ctx={T,V:T.Vector3,scene:new T.Scene(),H:()=>0,detail:m=>m,cpu:true,gameHost:null,
+let seedValue=2718
+const stableMath=Object.create(Math)
+stableMath.random=()=>((seedValue=seedValue*16807%2147483647)/2147483647)
+const ctx={Math:stableMath,T,V:T.Vector3,scene:new T.Scene(),H:()=>0,detail:m=>m,cpu:true,gameHost:null,
  actor:build=>fox=build(),fennecAwake:()=>true,wrapA:a=>a,inside:()=>true,insideBy:()=>true,stir:()=>{}}
 vm.runInNewContext([walk.slice(walk.indexOf('let seed='),walk.indexOf('function animal(')),
- life.match(/let catSpot.*/)[0],...names.map(fn)].join('\n'),ctx)
+ ...names.map(fn)].join('\n'),ctx)
 function model(name,...args){
  const g=ctx[name](0,0,0,...args)||fox
+ g.rotation.order="YXZ"
  ctx.bake(g)
  return g
 }
@@ -68,11 +72,16 @@ assert(bounds(hip.userData.head).max.y>.6)
 for(const [kind,s,min,max,lo,hi] of [
  ['tiger',1.35,1.5,2.9,1,1.15],['male',1.3,1.7,2.5,1.4,1.6],['female',1.1,1.4,1.7,.95,1.05],
  ['jaguar',1,1.1,1.8,.85,.96],['leopard',.85,.92,1.9,.7,.81],['snow',.85,.99,1.3,.57,.64],
- ['cougar',.85,.86,1.55,.7,.81],['fishing',.45,.57,1.15,.33,.37],['cheetah',.85,1,1.4,.63,.94]
+ ['female',.42,.54,.68,.31,.40],['cougar',.85,.86,1.55,.7,.81],['fishing',.45,.57,1.15,.33,.37],['cheetah',.85,1,1.4,.63,.94]
 ]){
- const g=model('catActor',kind,s),life=ctx.catLife()
- measure(kind,g,min,max,lo,hi)
- for(const mode of ['look','rise','walk'])for(let i=0;i<80;i++)life(g,i/20,.05,mode,seed)
+ const g=model('catActor',kind,s),life=ctx.catLife(),a={seed:.3},name=s===.42?'lion cub':kind
+ measure(name,g,min,max,lo,hi)
+ for(const mode of ['look','rise','walk'])for(let i=0;i<80;i++){
+   if(mode==='walk')g.userData.legs.forEach((leg,j)=>leg.rotation.x=.38*Math.sin(i*.25+(j===1||j===2?Math.PI:0)))
+   life(g,i/20,.05,mode,a)
+   within(name+' '+mode+' floor',bounds(g).min.y,-.001,.001)
+   within(name+' '+mode+' stance',Math.min(...g.userData.legs.map(l=>bounds(l).min.y)),-.001,.001)
+ }
  assert(Math.abs(g.userData.body.position.y)<.001)
  bounds(g)
 }
@@ -130,3 +139,52 @@ for(const pose of ['sit','peel','recline','rest']){
  }
 }
 console.log('Panda floor contact, feeding grips, rest, rise and gait passed')
+
+for(const args of [[],[true],[false,true],[false,false,true]]){
+ const g=model('bearActor',...args),life=ctx.bearLife(),a={seed:0,bm:'look',blie:true}
+ for(const mode of ['look','rise','walk'])for(let i=0;i<48;i++){
+   if(mode==='walk')g.userData.legs.forEach((leg,j)=>leg.rotation.x=.4*Math.sin(i*.25+(j%2)*Math.PI))
+   life(g,i*.05,.05,mode,a)
+   within('bear '+mode+' floor',bounds(g).min.y,-.001,.001)
+ }
+}
+// The ripple remains level with the water and the bear is the same size as
+// its land counterpart, including the paws and claws.
+{
+ const g=model('polarSwimmer'),land=model('bearActor',false,false,true),u=g.userData
+ const size=bounds(g).getSize(new T.Vector3()),other=bounds(land).getSize(new T.Vector3())
+ assert(size.distanceTo(other)<1e-5)
+ const poly=[[-8,-8],[8,-8],[8,8],[-8,8],[-8,-8]]
+ const swim=ctx.swimmer(g,poly,0,{every:[0,60]})
+ let depth=0
+ for(let i=0;i<190;i++){
+   swim(seed,i*.05,.05)
+   if(u.ring.visible){
+     const edge=u.ring.localToWorld(new T.Vector3(.81,-.72,0))
+     within('polar surface ripple',edge.y,.039,.041)
+   }
+   if(i===0)assert(bounds(u.head).max.y>0&&bounds(g).min.y<0)
+   depth=Math.min(depth,bounds(g).max.y)
+ }
+ assert(depth<-.3,'fully submerged polar dive')
+ assert(bounds(u.head).max.y>0&&u.ring.visible)
+}
+for(const s of [.97,.9]){
+ const g=model('hippoActor',s)
+ const b=bounds(g,[g.userData.tail])
+ within('hippo herd length',b.max.z-b.min.z,3.3,5)
+ within('hippo feet',b.min.y,-.89*s,-.87*s)
+}
+assert(areas.includes("snow?'snow':'leopard',.85"))
+assert(areas.includes("'cougar',.85"))
+console.log('Cat variants, bear poses, polar dive, hippo herd and enclosure checks passed')
+
+for(const [g,swing,offset=0] of [[model('elephantActor',1),.3],[model('elephantActor',.5),.3],[model('fossaActor'),.45],[model('binturongActor'),.4],[f,.55,.09]]){
+ const legs=g.userData.legs
+ for(let i=0;i<48;i++){
+   legs.forEach((l,j)=>l.rotation.x=swing*Math.sin(i*.25+(j%2)*Math.PI))
+   ctx.mammalStep(legs,true,swing,.024,offset)
+   within('stance support',Math.min(...legs.map(l=>bounds(l).min.y)),-.001,.001)
+ }
+}
+console.log('Elephant, calf, fossa, binturong and fennec stance passed')

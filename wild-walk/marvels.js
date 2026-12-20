@@ -141,21 +141,17 @@ const Spineless=(()=>{
    if(first)placard(g,-3.17,4.25,-15.7,6,.83,'#173633',[['Migration Flyover',.5,.68,'#fff4d0']])
    for(let i=0;i<8;i++){
      actor(()=>{
-       const flock=group(scene,x,y,z,a),body=group(flock)
-       B(body,'#291d17',0,0,0,.048,.05,.34)
-       for(const side of [-1,1])limb(body,0,0,0,wing=>{
-         for(const [u,t,r] of [[.36,-.18,.39],[.23,.19,.24]]){
-           B(wing,'#231615',side*u,0,t,r,.045,.246).rotation.y=side*.28
-           B(wing,'#ff8219',side*u,0,t,r*.8,.053,.189).rotation.y=side*.28
-         }
-         for(let j=0;j<4;j++)B(wing,milk,side*(.52+j*.056),-.026,-.407+j*.044,.024)
-       })
+       // This is a projected image in the gallery. Use the outdoor
+       // monarch rig at the display's enlarged projection size.
+       const flock=group(scene,x,y,z,a),image=butterflyModel('monarch')
+       image.scale.setScalar(15)
+       flock.add(image)
        return flock
      },flock=>(actor,t)=>{
        const p=flock.children[0],phase=t*.42+i*2.4
        p.position.set(-3+3.6*S(phase),3.04+.38*C(phase*3),-8+5.7*C(phase+i*.4))
-       p.rotation.y=Math.atan2(-3.6*C(phase),5.7*S(phase+i*.4))
-       p.children.forEach((wing,j)=>wing.rotation.z=(j?1:-1)*(.22+.67*S(12*t+i)))
+       p.rotation.y=Math.atan2(3.6*C(phase),-5.7*S(phase+i*.4))
+       p.userData.wings.forEach((wing,j)=>wing.rotation.z=(j?1:-1)*(.22+.67*S(12*t+i)))
      })
    }
  }
@@ -198,7 +194,18 @@ const Spineless=(()=>{
      B(bee,dark,0,.098,0,.062,.061,.04)
      B(bee,'#ffb232',0,-.038,0,.071,.111,.047)
      for(const h of [-.075,-.01])B(bee,dark,0,h,0,.071,.021,.052)
-     for(const side of [-1,1])B(bee,'#e3e6c1',side*.081,.04,.018,.043,.093,.018).rotation.z=-side*.89
+     B(bee,'#a87539',0,.035,.014,.067,.057,.045)
+     for(const side of [-1,1]){
+       B(bee,dark,side*.041,.108,.027,.02,.032,.019)
+       L(bee,dark,[side*.016,.13,.012],[side*.046,.184,.018],.006)
+       for(let j=-1;j<=1;j++){
+         const joint=[side*.079,.02+.038*j,0]
+         L(bee,dark,[side*.032,.028+.015*j,0],joint,.009)
+         L(bee,dark,joint,[side*.112,.004+.078*j,.007],.006)
+       }
+       B(bee,'#cbbd92',side*.076,.016,.037,.042,.071,.011).rotation.z=-side*1.48
+       B(bee,'#e3e6c1',side*.092,.067,.047,.043,.093,.014).rotation.z=-side*1.04
+     }
    }
    for(let i=0;i<7;i++){
      const insect=group(g,-2.37+i*.605,1.52+.46*S(i*2),-14.77)

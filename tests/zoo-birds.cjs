@@ -8,13 +8,17 @@ function section(source,start,end){
  assert(i>=0&&j>i,start)
  return source.slice(i,j)
 }
-const names=['skyBird','legsOf','mallardModel','secretaryActor','tortoiseActor','hornbillActor','flamingoActor','flamingoFeed','flamingoLife','penguinPlumage','penguinFace','penguinTorso','penguinFlipper','penguinFoot','penguinSwimmer','penguinWalker','penguinStep','hummerModel','phoebeModel','lizardModel','butterflyModel','aviaryBird','gharialActor','perchFlier']
+const names=['skyBird','legsOf','mallardModel','secretaryActor','tortoiseActor','hornbillActor','flamingoActor','flamingoFeed','flamingoLife','penguinPlumage','penguinFace','penguinTorso','penguinFlipper','penguinFoot','penguinSwimmer','penguinWalker','penguinStep','hummerModel','phoebeModel','lizardModel','butterflyModel','aviaryBird','flitter','gharialActor','perchFlier']
 const source=[section(walk,'let seed=','function animal('),section(life,'const ACTORS=','function dropActors('),
  ...names.map(name=>section(life,'function '+name+'(','\nfunction ')),
  section(life,'function porpoiser(','AREA_HOOKS.push('),
  section(areas,'function raptor(','\n}'),'}',
- '({actor,raptor,porpoiser,'+names.join(',')+'})'].join('\n')
-const m=vm.runInNewContext(source,{T,V:T.Vector3,scene,H:()=>0,inside:()=>true,insideBy:()=>true,cpu:false,gameHost:null,detail:x=>x,wrapA:x=>x,condorMorning:()=>null})
+ section(areas,'function basecampTurtle(','function basecamp(){'),
+ section(areas,'function westAfricaCichlid(','function westAfricaAviary('),
+ section(walk,'function inside(','\nfunction '),
+ section(life,'function insideBy(','\nfunction '),
+ ';({actor,raptor,porpoiser,basecampTurtle,basecampCrocodile,basecampMarsh,westAfricaCichlid,ACTORS,inside,'+names.join(',')+'})'].join('\n')
+const m=vm.runInNewContext(source,{T,V:T.Vector3,scene,H:()=>0,data:require('../wild-walk/map.json'),cpu:false,gameHost:null,detail:x=>x,wrapA:x=>Math.atan2(Math.sin(x),Math.cos(x)),condorMorning:()=>null})
 const build=(name,...args)=>m.actor(()=>m[name](...args),()=>null).g
 function bounds(g){return new T.Box3().setFromObject(g,true)}
 function size(g){return bounds(g).getSize(new T.Vector3())}
@@ -119,4 +123,108 @@ for(const gull of [true,false]){
  const g=build('skyBird',scene,gull)
  check(gull?'Western gull wingspan':'American crow wingspan',size(g).x,gull?1.2:.85,gull?1.44:1)
  check(gull?'Western gull length':'American crow length',size(g).z,gull?.55:.4,gull?.68:.53)
+}
+
+// Exercise both real landing surfaces in the marsh and a whole return trip.
+const [pond,water]=require('../wild-walk/map.json').water[3]
+const count=m.ACTORS.size
+m.basecampMarsh()
+const marsh=[...m.ACTORS].slice(count)
+assert.equal(marsh.length,4)
+for(const [i,a] of marsh.entries()){
+ const g=a.g,origin=g.position.clone()
+ assert.equal(g.userData.legs.length,4)
+ const top=water+[.358,.401,.3138,.044][i]
+ const lowest=Math.min(...g.userData.legs.map(l=>bounds(l).min.y))
+ assert(Math.abs(lowest-top)<.017,'feet on basking surface '+i)
+ let entered=false,returned=false,paddled=false
+ for(let tick=0;tick<2300;tick++){
+   a.brain(a,tick*.1,.1)
+   const {x,y,z}=g.position
+   assert(m.inside(x,z,pond),'outside pond at '+x+', '+z)
+   if(y<water){
+     entered=true
+     if(Math.abs(g.userData.legs[0].rotation.y)>.5)paddled=true
+   }
+   if(entered&&origin.distanceTo(g.position)<.001){returned=true;break}
+ }
+ assert(entered&&paddled&&returned,'move off basking surface and return '+i)
+}
+check('Wood turtle',size(build('basecampTurtle',0,0,0,0)).z,.26,.32)
+check('Spotted turtle',size(build('basecampTurtle',0,0,0,0,true)).z,.14,.18)
+check('Basecamp crocodilian',size(build('basecampCrocodile',0,0,0,0)).z,2.3,2.5)
+check('Cichlid',size(build('westAfricaCichlid',0,0,0,0,'#657f89')).z,.19,.23)
+for(const [kind,min,max] of [['macaw',.81,.915],['rock',.27,.32],['motmot',.38,.48],['oropendola',.33,.46],['golden',.275,.301],['bishop',.1,.12],['turaco',.38,.43],['goaway',.44,.54],['toucan',.55,.63],['weaver',.13,.18],['hornbill',.49,.62],['starling',.19,.23]]){
+ const bird=perched=>build('aviaryBird',0,1.8,0,0,'#503a24','#298a5e','#dd9a1d',0,perched,kind)
+ const g=bird(false),b=bird(true)
+ check(kind+' length',size(g).z,min,max)
+ assert(Math.abs(size(b).z-size(g).z)<.002)
+ if(kind==='macaw')check('Macaw span',size(g).x,1.04,1.14)
+ const tick=m.flitter(g,[[-6,-6],[6,-6],[6,6],[-6,6]],4)
+ let fly=false,rest=false
+ for(let i=0;i<200;i++){
+   tick({seed:1},i*.05,.05)
+   const w=g.userData.legs[0]
+   if(w.scale.x===1)fly=true
+   if(fly&&w.scale.x<1){
+     assert(Math.abs(bounds(g).min.y-(g.position.y-.052*g.scale.y))<.01,'landed with feet on branch '+kind)
+     rest=true;break
+   }
+ }
+ assert(fly&&rest)
+}
+
+// Exercise the real water build separately from the tile lifecycle. No rail
+// geometry here, so the final map seed depends only on water generation.
+{
+ const hooks=[],map=require('../wild-walk/map.json'),lagoonScene=new T.Scene()
+ const rig=vm.runInNewContext([
+   read('../js/earth-motion'),
+   section(walk,'let seed=','function animal('),
+   section(walk,'function H(','\nfunction '),
+   section(walk,'function inside(','\nfunction '),
+   section(life,'const ACTORS=','const habitatDate='),
+   section(life,'function insideBy(','\nfunction '),
+   section(life,'function roamer(','function roam(build'),
+   section(life,'function roam(build','\nfunction '),
+   section(life,'const FLAMINGO_LAGOON','// Scripps Aviary:'),
+   section(read('grounds'),'const lagoonStarts=','function barrier('),
+   `;({
+     water(){seed=38;waterAndFences();return seed},
+     build(){seed=577261;tileActors=[];AREA_HOOKS[0][2]();return tileActors},
+     get seed(){return seed},dropActors,ACTORS,lagoonStarts,lagoonFooting
+   })`
+ ].join('\n'),{T,V:T.Vector3,scene:lagoonScene,pi:Math.PI,data:{...map,rails:[]},
+   heights:new Uint16Array(fs.readFileSync(__dirname+'/../wild-walk/ground.bin').buffer),
+   AREA_HOOKS:hooks,lifeCam:null,trunkGap:()=>Infinity,barrier(){},cpu:false,gameHost:null,detail:x=>x})
+ assert.equal(rig.water(),1824730819,'unchanged seed after water decoration')
+ assert.equal(rig.lagoonStarts.length,12)
+ assert.equal(rig.ACTORS.size,0)
+ assert(lagoonScene.children.filter(o=>o.isMesh)[4].geometry.attributes.position.count<2000,
+   'water mesh must contain only water, sand and ripples')
+ assert(Math.abs(rig.lagoonFooting(102,266.7)-(map.water[4][1]+.3))<1e-6)
+ assert(rig.lagoonFooting(102,271)<map.water[4][1])
+ let starts
+ for(let pass=0;pass<2;pass++){
+   const birds=rig.build()
+   assert.equal(rig.seed,1979439969,'unchanged seed after tile flock')
+   assert.equal(birds.length,22)
+   const positions=birds.map(({g})=>g.position.toArray())
+   if(starts)assert.deepEqual(positions,starts)
+   starts=positions
+   for(const {g} of birds){
+     const {x,y,z}=g.position
+     assert.equal(y,rig.lagoonFooting(x,z))
+     assert.equal(typeof g.userData.curve,'function')
+     assert(m.inside(x,z,map.water[4][0]))
+   }
+   for(let j=0;j<100;j++)for(const bird of birds){
+     bird.brain(bird,j*.1,.1)
+     const {x,y,z}=bird.g.position
+     assert(Math.abs(y-rig.lagoonFooting(x,z))<=.01001)
+   }
+   rig.dropActors(birds)
+   assert.equal(rig.ACTORS.size,0)
+ }
+ console.log('22 live lagoon flamingos, stable seeds, sand contact and clean tile reload')
 }

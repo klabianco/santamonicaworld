@@ -212,7 +212,7 @@ const GiraffeView=(()=>{
      B(g,steel,0,4.04+.263*i,0,1,1,1,new T.TorusGeometry(r,.018,4,20)).rotation.x=pi/2
    }
    B(g,'#a38745',0,4.353,0,.348,.22,.348)
-   YARD_SOLIDS.push([x,z,.25])
+   yardObstacle(x,z,.25)
    giraffeFeeder(x,z,y)
    // Stripped browse tied beside the kerb, just beyond the clipped hedge.
    for(const [x,z] of [[68.92,69.14],[65.4,70.85]]){
@@ -224,7 +224,7 @@ const GiraffeView=(()=>{
        L(rack,'#68503f',[0,.02,0],[dx,h,dz],.022)
        L(rack,'#755c42',[dx*.65,h*.65,dz*.65],[dx+.177,h-.14,dz-.14],.012)
      }
-     YARD_SOLIDS.push([x,z,.145])
+     yardObstacle(x,z,.145)
    }
  }
  function mount(p,paintPanel,w,d,count){

@@ -6110,25 +6110,31 @@ export function buildBway710(g, P3){ const B = CITY.bldgs.find(b => b.box && Mat
     me.position.set((A[0] + C[0])/2, Y0 + (y0 + y1)/2, (A[2] + C[2])/2); me.rotation.y = -Math.atan2(C[2] - A[2], C[0] - A[0]); grp.add(me); };
   const box = (P, y1) => { const us = P.map(p => p[0]), ws = P.map(p => p[1]); LAND_BOXES.push([S0 + Math.min(...us) + .4, T0 + Math.min(...ws) + .4, S0 + Math.max(...us) - .4, T0 + Math.max(...ws) - .4, Y0 + y1]); };
   const glassT = canvasTex(128, 128, x => { x.fillStyle = '#4c6f86'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#d7d0bd'; x.fillRect(8, 20, 30, 108); x.fillStyle = '#5d7f95'; x.fillRect(64, 0, 64, 128); const gr = x.createLinearGradient(0, 0, 128, 128); gr.addColorStop(0, 'rgba(220,235,245,.3)'); gr.addColorStop(1, 'rgba(220,235,245,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); x.fillStyle = '#9aa7ad'; x.fillRect(62, 0, 3, 128); }, true); glassT.repeat.set(1/3, 1/3.1);
-  const glass = new THREE.MeshStandardMaterial({ map: glassT, roughness: .2, metalness: .25, side: DS }), white = mat(0xf2f1ec, .6), bronze = mat(0x8c6b4c, .55);
+  const glass = new THREE.MeshStandardMaterial({ map: glassT, roughness: .2, metalness: .25, side: DS }), white = mat(0xf2f1ec, .6), bronze = mat(0x9c7868, .8);
   const rail = new THREE.MeshStandardMaterial({ color: 0xc4dbe3, roughness: .1, transparent: true, opacity: .32, side: DS, depthWrite: false });
   const shopT = canvasTex(128, 128, x => { x.fillStyle = '#2a3034'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#d6c7a3'; x.fillRect(6, 40, 116, 88); x.fillStyle = '#f3ecd9'; for (const c of [20, 60, 100]) x.fillRect(c, 22, 12, 5); x.fillStyle = '#2a3034'; x.fillRect(62, 0, 4, 128); }, true); shopT.repeat.set(1/5, 1/6.5);
   const GF = 6.5, FH = 3.1;
-  // the podium: the new Vons and the shops, glass on the street sides, the courtyard and pool deck on its roof
-  const POD = [[1, 1], [96, 1], [96, 84], [1, 84]]; ext(POD, 0, GF - .05, mat(0xe9e7e0)); ext(off(POD, .05), 0, GF - .6, new THREE.MeshStandardMaterial({ map: shopT, roughness: .35, side: DS })); ext(off(POD, .4), GF - .6, GF, white); box(POD, GF);
+  const shopM = new THREE.MeshStandardMaterial({ map: shopT, roughness: .35, side: DS });
+  const brickT = canvasTex(128, 128, x => { x.fillStyle = '#3b3d40'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#34363a'; for (let y = 0; y < 128; y += 6) x.fillRect(0, y, 128, 1); x.fillStyle = '#d9c9a6'; x.fillRect(24, 24, 80, 74); x.fillStyle = '#26292c'; x.fillRect(28, 28, 72, 66); x.fillStyle = '#4a4d50'; x.fillRect(62, 28, 4, 66); }, true); brickT.repeat.set(1/3.4, 1/3.1);
+  const brick = new THREE.MeshStandardMaterial({ map: brickT, roughness: .9, side: DS });
   // the four curving blocks: white slab edges, glass, bronze fins, glass rails on the balconies
-  for (const [P, n] of [[rr(2, 2, 36, 27, 9), 8], [rr(31, -1, 60, 21, 8), 8], [rr(57, 2, 95, 44, 7), 8], [rr(70, 42, 95, 84, 6), 7], [rr(24, 52, 52, 82, 5), 6]]){ const H = GF + (n - 1)*FH;
+  for (const [P, n, dark] of [[rr(2, 2, 36, 27, 9), 8], [rr(31, -1, 60, 21, 8), 8], [rr(57, 2, 95, 44, 7), 8], [rr(70, 42, 95, 84, 6), 7], [rr(24, 52, 52, 82, 2), 6, true]]){ const H = GF + (n - 1)*FH;
+    ext(off(P, -.6), 0, GF, shopM); ext(P, GF - .05, GF + .3, white);
+    if (dark){ ext(P, GF, H + .7, brick); box(P, H + .7); continue; }
     ext(P, GF, H, glass); const O = off(P, .7); for (let k = 1; k < n - 1; k++) ext(O, GF + k*FH - .28, GF + k*FH + .08, white); ext(off(P, .7), H, H + .7, white);
     const F = off(P, .35); let acc = 0; for (let i = 0; i < F.length; i++){ const a = F[i], b = F[(i + 1) % F.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      for (let d = (2.4 - acc) % 2.4; d < L; d += 2.4){ const f = d/L, p = [a[0] + (b[0] - a[0])*f, a[1] + (b[1] - a[1])*f], q = [p[0] + (b[0] - a[0])/L*.3, p[1] + (b[1] - a[1])/L*.3]; seg(p, q, GF, H, .35, bronze); } acc = (acc + L) % 2.4; }
+      for (let d = (3 - acc) % 3; d < L; d += 3){ const f = d/L, p = [a[0] + (b[0] - a[0])*f, a[1] + (b[1] - a[1])*f], q = [p[0] + (b[0] - a[0])/L*1.1, p[1] + (b[1] - a[1])/L*1.1]; seg(p, q, GF + .3, H, .22, bronze); } acc = (acc + L) % 3; }
     const RL = off(P, .66); for (let k = 1; k < n - 1; k++) for (let i = 0; i < RL.length; i++) seg(RL[i], RL[(i + 1) % RL.length], GF + k*FH + .08, GF + k*FH + 1.1, .04, rail);
     box(P, H + .7);
     const pv = mat(0x1e2b45, .35), us = P.map(p => p[0]), ws = P.map(p => p[1]), cu = (Math.min(...us) + Math.max(...us))/2, cw = (Math.min(...ws) + Math.max(...ws))/2, hu = (Math.max(...us) - Math.min(...us))/2 - 5, hw = (Math.max(...ws) - Math.min(...ws))/2 - 5;
     for (let r = -1; r <= 1; r++) ext([[cu - hu, cw + r*hw*.6 - 1.2], [cu + hu, cw + r*hw*.6 - 1.2], [cu + hu, cw + r*hw*.6 + 1.2], [cu - hu, cw + r*hw*.6 + 1.2]], H + .7, H + 1, pv); }
-  // the courtyard on the podium: planting, a dark pool, trees; the pool deck by 7th St with pink umbrellas
-  { ext([[36, 26], [70, 26], [70, 50], [36, 50]], GF, GF + .1, mat(0x7c8a5a, .95)); ext([[44, 30], [58, 28], [60, 40], [46, 44]], GF + .1, GF + .16, mat(0x1d2b30, .2));
-    const tr = mat(0x5a4a3a, .9), lf = mat(0x45703c, .9); for (const [u, w] of [[40, 34], [64, 32], [62, 46], [40, 47], [52, 48]]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(.15, .2, 2.4, 6), tr); p.position.set(...W(u, w, GF + 1.2)); grp.add(p); const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 0), lf); c.position.set(...W(u, w, GF + 3)); grp.add(c); }
-    ext([[6, 46], [22, 46], [22, 70], [6, 70]], GF, GF + .08, mat(0xdcd3c3, .9)); ext([[11, 50], [16, 50], [16, 67], [11, 67]], GF + .08, GF + .14, mat(0x3fb7c9, .15));
+  // the park in the middle, at street level: a lawn, gravel, olive trees and boulders; the pool deck by 7th St with pink umbrellas
+  { ext([[36, 24], [70, 24], [70, 50], [36, 50]], 0, .06, mat(0xd8d0c0, .95)); ext([[44, 28], [62, 27], [64, 42], [46, 46]], .06, .1, mat(0x6f8f48, .95));
+    const tr = mat(0x6a5d4c, .9), lf = mat(0x7d8f63, .9), rock = mat(0xa58566, .9); for (const [u, w] of [[40, 30], [66, 30], [66, 46], [40, 46], [53, 47], [54, 26]]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(.3, .45, 3.6, 6), tr); p.position.set(...W(u, w, 1.8)); grp.add(p); addSolid(S0 + u, T0 + w, .5);
+      for (const [du, dw, dy] of [[0, 0, 4.6], [1.6, .6, 4], [-1.5, -.4, 4.2]]){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.9, 0), lf); c.scale.set(1, .7, 1); c.position.set(...W(u + du, w + dw, dy)); grp.add(c); } }
+    for (const [u, w] of [[48, 40], [57, 39], [60, 33]]) ext([[u, w], [u + 2.4, w], [u + 2.4, w + 1.2], [u, w + 1.2]], .06, .7, rock);
+    ext([[4, 44], [24, 44], [24, 74], [4, 74]], 0, GF, shopM); ext([[4, 44], [24, 44], [24, 74], [4, 74]], GF - .05, GF + .08, mat(0xdcd3c3, .9)); box([[4, 44], [24, 44], [24, 74], [4, 74]], GF);
+    ext([[73, 46], [90, 46], [90, 52], [73, 52]], GF + 6*FH + .7, GF + 6*FH + .85, mat(0x3fb7c9, .15)); ext([[11, 50], [16, 50], [16, 67], [11, 67]], GF + .08, GF + .14, mat(0x3fb7c9, .15));
     const um = mat(0xe79aa6, .8), po = mat(0x777777, .5); for (let k = 0; k < 6; k++) for (const u of [8.4, 19.6]){ const w = 49 + k*3.4, p = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 2.3, 5), po); p.position.set(...W(u, w, GF + 1.2)); grp.add(p); const c = new THREE.Mesh(new THREE.ConeGeometry(1.2, .45, 4), um); c.position.set(...W(u, w, GF + 2.45)); grp.add(c); } }
   // the older buildings at the south end of the block
   { const winT = canvasTex(128, 128, x => { x.fillStyle = '#e4dccb'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#39434a'; x.fillRect(30, 30, 68, 60); x.fillStyle = '#e4dccb'; x.fillRect(62, 30, 4, 60); }, true); winT.repeat.set(1/3.5, 1/3.4);

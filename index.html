@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap"></noscript>
-<link rel="stylesheet" href="css/main.css?v=hud11">
+<link rel="stylesheet" href="css/main.css?v=ui12">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js">
 <link rel="modulepreload" href="./data/smd.js">
 <link rel="modulepreload" href="./js/buildings/registry.js?v=2">
@@ -123,6 +123,28 @@ try {
 <div id="vignette" aria-hidden="true"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 
+<!-- Shared interface symbols use the current foreground colour. -->
+<svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="ui-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m16 8-2.4 5.6L8 16l2.4-5.6Z" fill="currentColor"/></symbol>
+    <symbol id="ui-map" viewBox="0 0 24 24"><path d="m2.5 5.5 6-3 7 3 6-3v16l-6 3-7-3-6 3ZM8.5 3v15m7-12v15"/></symbol>
+    <symbol id="ui-bag" viewBox="0 0 24 24"><path d="M9 5V3c0-2 6-2 6 0v2M5 12a7 7 0 0 1 14 0v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 21v-6h8v6m-6-11h4"/></symbol>
+    <symbol id="ui-menu" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="ui-shop" viewBox="0 0 24 24"><path d="M4 11v10h16V11M2 8l2-5h16l2 5a3.4 3.4 0 0 1-6.7 1 3.5 3.5 0 0 1-6.6 0A3.4 3.4 0 0 1 2 8Zm7 13v-6h6v6"/></symbol>
+    <symbol id="ui-bell" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0c0 4 2 5 2 7H3c0-2 2-3 2-7Zm5 10q2 2 4 0"/></symbol>
+    <symbol id="ui-tip" viewBox="0 0 24 24"><path d="M9 17c0-3-4-3-4-8a7 7 0 1 1 14 0c0 5-4 5-4 8Zm1 4h4m-2-4v-6m-2-1 2 2 2-2"/></symbol>
+    <symbol id="ui-find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="ui-user" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0Z"/></symbol>
+    <symbol id="ui-book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></symbol>
+    <symbol id="ui-music" viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="18" cy="15.5" rx="3" ry="2.5"/></symbol>
+    <symbol id="ui-game" viewBox="0 0 24 24"><path d="M7 5h10c4 0 4 5 5 12q0 5-6-1H8q-6 6-6 1C3 10 3 5 7 5ZM6 10h4m-2-2v4m7-1h.2m2.8-2h.2"/></symbol>
+    <symbol id="ui-boat" viewBox="0 0 24 24"><path d="M12 2v13H3l9-13Zm3 4 5 9h-5M2 18h20l-3 4H5z"/></symbol>
+    <symbol id="ui-art" viewBox="0 0 24 24"><path d="m9 14 9-11c2-2 5 1 3 3l-11 9M2 21c3-2 0-5 4-7 5-2 7 4 3 6-2 1-5 1-7 1Z"/></symbol>
+    <symbol id="ui-report" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="18" rx="3"/><path d="M9 3h6v4H9zM9 12h6m-6 4h4"/></symbol>
+    <symbol id="ui-trophy" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3q0 7 5 7m9-7h4q0 7-5 7m-4 2v6m-4 1h8"/></symbol>
+    <symbol id="ui-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></symbol>
+  </defs>
+</svg>
 <div id="hud" class="hud" hidden>
   <div class="hud-col">
     <div class="chip place" id="placeChip" role="button" tabindex="0" title="Click to travel somewhere"><div class="lbl" id="hudLbl">Points</div><div class="big" id="hudVal">50</div>
@@ -172,15 +194,15 @@ try {
 </div>
 <div id="speedFx" aria-hidden="true"></div>
 <div id="sleepFade" aria-hidden="true"><div class="moon"></div><div class="zzz">Z<span>z</span><span>z</span></div></div>
-<div id="coach" class="coach" hidden role="button" tabindex="0" aria-label="Dismiss tip"><div class="face" aria-hidden="true">C</div><p><span class="who" id="coachWho">Coach</span><span id="coachTxt"></span></p><span class="cx" aria-hidden="true">✕</span></div>
-<div id="worldProx" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:22;display:none;pointer-events:none;background:rgba(12,18,28,.84);color:#f8fafc;border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:7px 16px;font:700 13px/1.25 'Nunito',system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);backdrop-filter:blur(8px);max-width:min(92vw,540px);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+<div id="coach" class="coach" hidden role="button" tabindex="0" aria-label="Dismiss tip"><div class="face" aria-hidden="true"><svg class="ui-icon" aria-hidden="true"><use href="#ui-tip"/></svg></div><p><span class="who" id="coachWho">Coach</span><span id="coachTxt"></span></p><span class="cx" aria-hidden="true">✕</span></div>
+<div id="worldProx"></div>
 <div id="saveNudge" class="savenudge" hidden><p id="saveNudgeTxt">Save your progress for free?</p><button class="sn-go" id="saveNudgeGo" type="button">Save free</button><button class="sn-no" id="saveNudgeNo" type="button">Later</button></div>
-<div id="banner" class="banner" hidden><b id="banTitle"></b><span id="banSub"></span></div>
+<div id="banner" class="banner" hidden role="status" aria-atomic="true"><svg class="ui-icon" aria-hidden="true"><use href="#ui-bell"/></svg><div><b id="banTitle"></b><span id="banSub"></span></div></div>
 
 <div id="title" class="overlay" hidden>
   <div class="panel title">
     <div>
-      
+
       <h1 class="name">Earth<em>skip</em></h1>
     </div>
     <p class="explain">Walk the real Santa Monica, then teleport to San Francisco, Kyoto, the Getty and Disneyland. Try it before you go.</p>
@@ -261,8 +283,9 @@ try {
 <div id="shutter" aria-hidden="true"></div>
 
 <div id="arcadePanel" class="overlay" hidden>
-  <div class="panel small">
-    <div><p class="kicker">Avalon Casino</p><h2 id="arcTitle">Game</h2></div>
+  <div role="dialog" aria-labelledby="arcTitle" class="panel sheet small">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-game"/></svg><div><p class="kicker">Avalon Casino</p><h2 id="arcTitle">Game</h2></div>
+      <button type="button" class="sheet-x" data-dismiss="arcDone" aria-label="Close"></button></header>
     <canvas id="arcCanvas" width="360" height="360" aria-label="Game"></canvas>
     <p class="explain" id="arcInfo"></p>
     <div class="actions">
@@ -278,8 +301,9 @@ try {
 </div>
 
 <div id="swimPanel" class="overlay" hidden>
-  <div class="panel small">
-    <div><p class="kicker" id="swimKicker">Your players</p><h2>Who's playing?</h2></div>
+  <div role="dialog" aria-labelledby="swimPanelHeading" class="panel sheet small">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-user"/></svg><div><p class="kicker" id="swimKicker">Your players</p><h2 id="swimPanelHeading">Who's playing?</h2></div>
+      <button type="button" class="sheet-x" data-dismiss="swimBack" aria-label="Close"></button></header>
     <div class="actions" id="swimList"></div>
     <div class="actions">
       <button id="swimNew" class="btn secondary" type="button">+ New player</button>
@@ -291,8 +315,9 @@ try {
 </div>
 
 <div id="clonePanel" class="overlay" hidden>
-  <div class="panel small">
-    <div><p class="kicker">Clone a player</p><h2 id="cloneTitle">Type in the clone code</h2></div>
+  <div role="dialog" aria-labelledby="cloneTitle" class="panel sheet small">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-user"/></svg><div><p class="kicker">Clone a player</p><h2 id="cloneTitle">Type in the clone code</h2></div>
+      <button type="button" class="sheet-x" data-dismiss="cloneBack" aria-label="Close"></button></header>
     <p class="explain" id="cloneExplain"></p>
     <input id="cloneCode" class="movelink codein" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="12" placeholder="SHARK-4821" aria-label="Clone code">
     <div class="actions">
@@ -304,16 +329,18 @@ try {
 </div>
 
 <div id="codePanel" class="overlay" hidden>
-  <div class="panel small">
-    <div><p class="kicker">Share a clone code</p><h2 id="codeShow" class="bigcode"></h2></div>
+  <div role="dialog" aria-labelledby="codeShow" class="panel sheet small">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-user"/></svg><div><p class="kicker">Share a clone code</p><h2 id="codeShow" class="bigcode"></h2></div>
+      <button type="button" class="sheet-x" data-dismiss="codeClose" aria-label="Close"></button></header>
     <p class="explain" id="codeExplain"></p>
     <div class="actions"><button id="codeClose" class="btn secondary" type="button">Back to swimming</button></div>
   </div>
 </div>
 
 <div id="movePanel" class="overlay" hidden>
-  <div class="panel title">
-    <div><p class="kicker">Take your player with you</p><h2>Play on another device</h2></div>
+  <div role="dialog" aria-labelledby="movePanelHeading" class="panel sheet title">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-user"/></svg><div><p class="kicker">Take your player with you</p><h2 id="movePanelHeading">Play on another device</h2></div>
+      <button type="button" class="sheet-x" data-dismiss="moveClose" aria-label="Close"></button></header>
     <p class="explain">Open this link on any iPad, phone or computer. Your player, money, XP, gear and places come with you. Anyone who opens it gets a copy of your player, so only send it to yourself.</p>
     <input id="moveLink" class="movelink" type="text" readonly aria-label="Link to your player">
     <div class="actions">
@@ -324,8 +351,9 @@ try {
   </div>
 </div>
 <div id="shopPanel" class="overlay" hidden>
-  <div class="panel">
-    <div><p class="kicker">Santa Monica Beach</p><h2>Dive Shop</h2></div>
+  <div role="dialog" aria-labelledby="shopPanelHeading" class="panel sheet">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-shop"/></svg><div><p class="kicker">Santa Monica Beach</p><h2 id="shopPanelHeading">Dive Shop</h2></div>
+      <button type="button" class="sheet-x" data-dismiss="shopClose" aria-label="Close"></button></header>
     <p class="savechip" id="shopNote"></p>
     <div class="shop" id="shopItems"></div>
     <div class="row2"><button id="shopClose" class="btn secondary" type="button">Back to swimming</button></div>
@@ -333,23 +361,30 @@ try {
 </div>
 
 <div id="sunoBar" hidden><div class="sunotop"><span>SUNO AMP</span><span id="sunoNum"></span></div><div class="sunolcd"><b id="sunoTitle"></b></div><div class="sunohead"><button id="sunoPrev" type="button" aria-label="Previous song">⏮</button><button id="sunoNext" type="button" aria-label="Next song">⏭</button><span class="sp"></span><a id="sunoLink" target="_blank" rel="noopener">↗</a><button id="sunoMin" type="button" aria-label="Make the player small">–</button><button id="sunoStop" type="button" aria-label="Stop">✕</button></div><iframe id="sunoFrame" title="Suno player" allow="autoplay; encrypted-media" loading="lazy"></iframe></div>
-<div id="tripPanel" class="overlay" hidden><div class="panel small"><h2>📋 Trip report</h2><p class="explain">Copy this and paste it to Claude.</p><textarea id="tripText" readonly style="width:100%;height:46vh;font:13px ui-monospace,monospace;border-radius:10px;padding:8px"></textarea><div class="row2"><button id="tripClose" class="btn primary" type="button">Done</button></div></div></div>
-<div id="paintPanel" class="overlay" hidden><div class="panel small"><p class="kicker">Santa Monica Art Museum · Studio</p><h2>🎨 Paint a picture</h2>
+<div id="tripPanel" class="overlay" hidden><div role="dialog" aria-labelledby="tripPanelHeading" class="panel sheet small">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-report"/></svg><div><p class="kicker">Your activity</p><h2 id="tripPanelHeading">Trip report</h2></div>
+      <button type="button" class="sheet-x" data-dismiss="tripClose" aria-label="Close"></button></header>
+    <p class="explain">Copy this and paste it to Claude.</p>
+    <textarea id="tripText" readonly></textarea><div class="row2"><button id="tripClose" class="btn primary" type="button">Done</button></div></div></div>
+<div id="paintPanel" class="overlay" hidden><div role="dialog" aria-labelledby="paintPanelHeading" class="panel sheet small">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-art"/></svg><div><p class="kicker">Santa Monica Art Museum · Studio</p><h2 id="paintPanelHeading">Paint a picture</h2></div>
+      <button type="button" class="sheet-x" data-dismiss="paintClose" aria-label="Close"></button></header>
     <canvas id="paintCanvas" width="400" height="300" style="width:100%;max-width:400px;border-radius:10px;background:#fffdf7;touch-action:none;box-shadow:inset 0 0 0 2px rgba(0,0,0,.12)"></canvas>
     <div id="paintColors" class="paintcols"></div>
     <div class="row2"><button id="paintS" class="btn secondary" type="button">Thin</button><button id="paintM" class="btn secondary" type="button">Medium</button><button id="paintL" class="btn secondary" type="button">Thick</button><button id="paintClear" class="btn secondary" type="button">Start over</button></div>
     <div class="row2"><button id="paintHang" class="btn primary" type="button">🖼️ Hang it in the museum</button><button id="paintClose" class="btn secondary" type="button">Close</button></div></div></div>
 <div id="boothPanel" class="overlay" hidden>
-  <div class="panel small"><p class="kicker">🌀 Teleport</p><h2>Where do you want to go?</h2>
-    <p class="explain">Pick a place. Zap! You come out of the teleport there.</p>
-    <input id="boothQ" class="bq" type="search" placeholder="🔎 Search: zoo, Kyoto, pier, Disneyland..." autocomplete="off" enterkeyhint="go">
-    <div id="boothList" class="booths"></div>
-    <div class="row2"><button id="boothClose" class="btn secondary" type="button">Close</button></div></div>
+  <div role="dialog" aria-labelledby="boothPanelHeading" class="panel sheet small">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-compass"/></svg><div><p class="kicker">Travel</p><h2 id="boothPanelHeading">Places</h2></div>
+      <button type="button" class="sheet-x" id="boothClose" aria-label="Close"></button></header>
+    <p class="explain">Choose a pin or search for a destination.</p>
+    <label class="sheet-search"><svg class="ui-icon" aria-hidden="true"><use href="#ui-find"/></svg><input id="boothQ" type="search" placeholder="Search places" aria-label="Search places or landmarks" autocomplete="off" enterkeyhint="go"></label>
+    <div id="boothList" class="booths"></div></div>
 </div>
 <div id="agentWakePanel" class="overlay" hidden>
-  <div class="panel small">
-    <p class="kicker">⚡ Reality-Only Builder</p>
-    <h2 id="agentWakeTitle">Call Antigravity</h2>
+  <div role="dialog" aria-labelledby="agentWakeTitle" class="panel sheet small">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-tip"/></svg><div><p class="kicker">Reality-Only Builder</p><h2 id="agentWakeTitle">Call Antigravity</h2></div>
+      <button type="button" class="sheet-x" data-dismiss="agentWakeClose" aria-label="Close"></button></header>
     <p class="explain" id="agentWakeSub">He beams in right where you're looking and refines it to match real-world photos &amp; 1:1 layout (no fictional objects).</p>
     <p class="savechip" id="agentWakeLoc"></p>
     <input id="agentWakeNote" class="bq" type="text" maxlength="96" autocomplete="off" placeholder="Optional note (e.g. pool tables are upstairs, bar on left)...">
@@ -361,16 +396,17 @@ try {
   </div>
 </div>
 <div id="bagPanel" class="overlay" hidden>
-  <div class="panel">
-    <div><p class="kicker">🎒 Your backpack</p><h2>Your stuff</h2></div>
+  <div role="dialog" aria-labelledby="bagPanelHeading" class="panel sheet">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-bag"/></svg><div><h2 id="bagPanelHeading">Backpack</h2></div>
+      <button type="button" class="sheet-x" id="bagClose" aria-label="Close"></button></header>
     <p class="savechip" id="bagNote"></p>
     <div id="bagItems"></div>
-    <div class="row2"><button id="bagClose" class="btn secondary" type="button">Close</button></div>
   </div>
 </div>
 <div id="storePanel" class="overlay" hidden>
-  <div class="panel">
-    <div><p class="kicker" id="storeCity">Shop</p><h2 id="storeName">Shop</h2></div>
+  <div role="dialog" aria-labelledby="storeName" class="panel sheet">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-shop"/></svg><div><p class="kicker" id="storeCity">Shop</p><h2 id="storeName">Shop</h2></div>
+      <button type="button" class="sheet-x" data-dismiss="storeClose" aria-label="Close"></button></header>
     <p class="savechip" id="storeNote"></p>
     <div class="cone" id="storeCone" hidden></div>
     <div class="shop" id="storeItems"></div>
@@ -379,8 +415,9 @@ try {
 </div>
 
 <div id="musicPanel" class="overlay" hidden>
-  <div class="panel">
-    <div><p class="kicker" id="musicKicker">Barnes &amp; Noble · Vinyl</p><h2>Listening station</h2></div>
+  <div role="dialog" aria-labelledby="musicPanelHeading" class="panel sheet">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-music"/></svg><div><p class="kicker" id="musicKicker">Barnes &amp; Noble · Vinyl</p><h2 id="musicPanelHeading">Listening station</h2></div>
+      <button type="button" class="sheet-x" data-dismiss="musicClose" aria-label="Close"></button></header>
     <div class="discrow"><div id="musicDisc" class="disc"></div><p class="savechip" id="musicNow"></p></div>
     <div class="shop" id="musicItems"></div>
     <h3 class="sect">🔥 Suno Top 5 <small style="font-weight:700;opacity:.7">· real songs made with Suno AI, playing from Suno</small></h3>
@@ -390,8 +427,9 @@ try {
 </div>
 
 <div id="puzzlePanel" class="overlay" hidden>
-  <div class="panel">
-    <div><p class="kicker">Puzzle</p><h2 id="puzzleName">Puzzle</h2></div>
+  <div role="dialog" aria-labelledby="puzzleName" class="panel sheet">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-game"/></svg><div><p class="kicker">Puzzle</p><h2 id="puzzleName">Puzzle</h2></div>
+      <button type="button" class="sheet-x" data-dismiss="puzzleClose" aria-label="Close"></button></header>
     <p class="savechip" id="puzzleMsg"></p>
     <canvas id="puzzleBoard" width="600" height="600"></canvas>
     <div class="row2"><button id="puzzleEasy" class="btn secondary" type="button">Easy (3×3)</button><button id="puzzleHard" class="btn secondary" type="button">Hard (4×4)</button></div>
@@ -400,8 +438,9 @@ try {
 </div>
 
 <div id="illPanel" class="overlay" hidden>
-  <div class="panel">
-    <div><p class="kicker" id="illCount">Museum of Illusions</p><h2 id="illName">Illusion</h2></div>
+  <div role="dialog" aria-labelledby="illName" class="panel sheet">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-art"/></svg><div><p class="kicker" id="illCount">Museum of Illusions</p><h2 id="illName">Illusion</h2></div>
+      <button type="button" class="sheet-x" data-dismiss="illClose" aria-label="Close"></button></header>
     <div id="illPic"></div>
     <p class="savechip" id="illMsg"></p>
     <div id="illAns"></div>
@@ -410,8 +449,9 @@ try {
 </div>
 
 <div id="cayPanel" class="overlay" hidden>
-  <div class="panel">
-    <div><p class="kicker">Cayton Children's Museum</p><h2 id="cayName">Play</h2></div>
+  <div role="dialog" aria-labelledby="cayName" class="panel sheet">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-art"/></svg><div><p class="kicker">Cayton Children's Museum</p><h2 id="cayName">Play</h2></div>
+      <button type="button" class="sheet-x" data-dismiss="cayClose" aria-label="Close"></button></header>
     <p class="savechip" id="cayHow"></p>
     <canvas id="cayCv" width="640" height="400" style="width:100%;max-width:640px;aspect-ratio:16/10;touch-action:none;border-radius:14px;display:block;margin:8px auto;background:#fff"></canvas>
     <p class="savechip" id="cayMsg" style="text-align:center;font-size:15px;color:var(--ink)"></p>
@@ -419,8 +459,9 @@ try {
   </div>
 </div>
 <div id="midPanel" class="overlay" hidden>
-  <div class="panel">
-    <div><p class="kicker">Midway Games · Pacific Park</p><h2 id="midName">Midway</h2></div>
+  <div role="dialog" aria-labelledby="midName" class="panel sheet">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-game"/></svg><div><p class="kicker">Midway Games · Pacific Park</p><h2 id="midName">Midway</h2></div>
+      <button type="button" class="sheet-x" data-dismiss="midClose" aria-label="Close"></button></header>
     <p class="savechip" id="midHow"></p>
     <canvas id="midCv" width="640" height="400" style="width:100%;max-width:640px;aspect-ratio:16/10;touch-action:none;border-radius:14px;display:block;margin:8px auto;background:#10202f"></canvas>
     <p class="savechip" id="midMsg" style="text-align:center;font-size:15px;color:var(--ink)"></p>
@@ -429,8 +470,9 @@ try {
 </div>
 
 <div id="gamePanel" class="overlay" hidden>
-  <div class="panel">
-    <div><p class="kicker">Board game</p><h2>Snakes &amp; Ladders</h2></div>
+  <div role="dialog" aria-labelledby="gamePanelHeading" class="panel sheet">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-game"/></svg><div><p class="kicker">Board game</p><h2 id="gamePanelHeading">Snakes &amp; Ladders</h2></div>
+      <button type="button" class="sheet-x" data-dismiss="gameClose" aria-label="Close"></button></header>
     <p class="savechip">🙂 You vs 🦭 Sammy the Seal. Ladders take you up, snakes slide you down. First to 100 wins!</p>
     <div class="gamewrap"><canvas id="gameBoard" width="440" height="440"></canvas><div class="gameside"><div id="gameDie">🎲</div><p id="gameMsg"></p></div></div>
     <div class="row2"><button id="gameRoll" class="btn primary" type="button">🎲 Roll the dice</button><button id="gameNew" class="btn secondary" type="button">New game</button></div>
@@ -439,7 +481,9 @@ try {
 </div>
 
 <div id="bookPanel" class="overlay" hidden>
-  <div class="panel">
+  <div role="dialog" aria-labelledby="bookPanelHeading" class="panel sheet">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-book"/></svg><div><h2 id="bookPanelHeading">Reading</h2></div>
+      <button type="button" class="sheet-x" data-dismiss="bookClose" aria-label="Close"></button></header>
     <div class="bk" id="bookPages"><div class="pg l" id="bookL"></div><div class="pg r" id="bookR"></div></div>
     <div class="bookbar"><button id="bookPrev" class="btn secondary" type="button">◀ Back</button><span id="bookNum"></span><button id="bookNext" class="btn primary" type="button">Next page ▶</button></div>
     <div class="row2"><button id="bookClose" class="btn secondary" type="button">Close the book</button></div>
@@ -447,29 +491,32 @@ try {
 </div>
 
 <div id="boatPanel" class="overlay" hidden>
-  <div class="panel small">
-    <div><p class="kicker">Your boats</p><h2>Which one?</h2></div>
+  <div role="dialog" aria-labelledby="boatPanelHeading" class="panel sheet small">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-boat"/></svg><div><p class="kicker">Your boats</p><h2 id="boatPanelHeading">Which one?</h2></div>
+      <button type="button" class="sheet-x" data-dismiss="boatClose" aria-label="Close"></button></header>
     <div class="actions" id="boatList"></div>
     <button id="boatClose" class="btn secondary" type="button">Back to swimming</button>
   </div>
 </div>
 
 <div id="mapPanel" class="overlay" hidden>
-  <div class="panel mappanel">
-    <div class="maphead"><h2>Map</h2><input id="mapFind" type="search" placeholder="Find a place: Barnes, ice rink, home..." autocomplete="off" aria-label="Find a place"></div>
+  <div role="dialog" aria-labelledby="mapPanelHeading" class="panel sheet mappanel">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-map"/></svg><div><h2 id="mapPanelHeading">Map</h2></div>
+      <button type="button" class="sheet-x" id="mapClose" aria-label="Close"></button></header>
+    <label class="sheet-search"><svg class="ui-icon" aria-hidden="true"><use href="#ui-find"/></svg><input id="mapFind" type="search" placeholder="Search places" autocomplete="off" aria-label="Find a place"></label>
     <div class="mapwrap"><canvas id="mapCanvas" aria-label="Map of Santa Monica: drag to move, pinch or + and − to zoom, tap a place"></canvas>
-      <div class="mapzoom"><button id="mapIn" type="button" aria-label="Zoom in">+</button><button id="mapOut" type="button" aria-label="Zoom out">−</button><button id="mapMe" type="button" aria-label="Show where I am">📍</button></div>
-      <div id="mapPick" class="mappick" hidden><b id="mapPickName"></b><button id="mapGo" class="btn primary" type="button">➡️ Take me there</button></div></div>
+      <div class="mapzoom"><button id="mapIn" type="button" aria-label="Zoom in">+</button><button id="mapOut" type="button" aria-label="Zoom out">−</button><button id="mapMe" type="button" aria-label="Center on me"><svg class="ui-icon" aria-hidden="true"><use href="#ui-locate"/></svg></button></div>
+      <div id="mapPick" class="mappick" hidden><b id="mapPickName"></b><button id="mapGo" class="btn primary" type="button">Take me there</button></div></div>
     <div id="mapList" class="maplist"></div>
     <p class="res-line" id="mapNote"></p>
     <p class="res-line">Streets and buildings © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · ground heights from the USGS · Anonymous gameplay telemetry helps improve Earth Skip (?notrace=1 to opt out)</p>
-    <div class="row2"><button id="mapClose" class="btn primary" type="button">Close the map</button></div>
   </div>
 </div>
 
 <div id="questPanel" class="overlay" hidden>
-  <div class="panel small">
-    <div><p class="kicker">Quests</p><h2>Your 3 quests</h2></div>
+  <div role="dialog" aria-labelledby="questPanelHeading" class="panel sheet small">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-report"/></svg><div><p class="kicker">Quests</p><h2 id="questPanelHeading">Your 3 quests</h2></div>
+      <button type="button" class="sheet-x" data-dismiss="qpClose" aria-label="Close"></button></header>
     <p class="explain" id="qpExplain"></p>
     <div class="lggoals" id="qpWhale"></div>
     <div class="lggoals" id="qpList"></div>
@@ -478,8 +525,9 @@ try {
 </div>
 
 <div id="leaguePanel" class="overlay" hidden>
-  <div class="panel small">
-    <div><p class="kicker">Ocean Leagues</p><h2 id="lgTitle">Bronze League</h2></div>
+  <div role="dialog" aria-labelledby="lgTitle" class="panel sheet small">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trophy"/></svg><div><p class="kicker">Ocean Leagues</p><h2 id="lgTitle">Bronze League</h2></div>
+      <button type="button" class="sheet-x" data-dismiss="lgClose" aria-label="Close"></button></header>
     <p class="explain" id="lgExplain"></p>
     <div class="lggoals" id="lgGoals"></div>
     <div class="lgsoon" id="lgSoon"></div>
@@ -499,22 +547,24 @@ try {
 </div>
 
 <div id="panel" class="overlay" hidden>
-  <div class="panel">
-    <div style="display:flex;gap:8px;align-items:center;background:#f3f8fc;border:1.5px solid #d5e6f2;border-radius:14px;padding:8px 12px;margin-bottom:8px">
-      <label for="myNameIn" style="font-size:13px;font-weight:800;color:#0b3954;white-space:nowrap">🏷️ Name Tag</label>
-      <input id="myNameIn" type="text" maxlength="18" placeholder="Your name (shows to players)" style="flex:1;min-width:110px;border:1.5px solid #bdd4e6;border-radius:10px;padding:6px 10px;font:700 14px Nunito,sans-serif;color:#082b45;background:#fff">
-      <button id="myNameSave" class="btn secondary" type="button" style="padding:6px 12px;font-size:13px">Save</button>
+  <div role="dialog" aria-labelledby="panelHeading" class="panel sheet">
+    <header class="sheet-head"><svg class="ui-icon" aria-hidden="true"><use href="#ui-menu"/></svg><div><h2 id="panelHeading">Menu</h2></div>
+      <button type="button" class="sheet-x" data-dismiss="resumeBtn" aria-label="Close"></button></header>
+    <div class="player-name">
+      <label for="myNameIn">Name tag</label>
+      <input id="myNameIn" type="text" maxlength="18" placeholder="Name shown to players" autocomplete="off">
+      <button id="myNameSave" class="btn secondary" type="button">Save</button>
     </div>
     <div class="row2">
       <button id="resumeBtn" class="btn primary" type="button">Keep exploring</button>
-      <button id="panelLoginBtn" class="btn primary" type="button" hidden>👤 Sign in / Save progress</button>
-      <button id="goBtn" class="btn primary" type="button">🧭 Go somewhere</button>
+      <button id="panelLoginBtn" class="btn primary" type="button" hidden>Sign in / Save progress</button>
+      <button id="goBtn" class="btn primary" type="button">Go somewhere</button>
       <button id="homeBtn" class="btn primary" type="button" hidden>Go to my island</button>
       <button id="promBtn" class="btn primary" type="button" hidden>Back to the Promenade</button>
       <button id="aptWayBtn" class="btn primary" type="button" hidden>Show me the way home</button>
       <button id="aptBtn" class="btn secondary" type="button" hidden>Go home</button>
-      <button id="shopBtn" class="btn secondary" type="button">🤿 Swim gear shop</button>
-      <button id="tripBtn" class="btn secondary" type="button">📋 Copy trip report</button>
+      <button id="shopBtn" class="btn secondary" type="button">Swim gear shop</button>
+      <button id="tripBtn" class="btn secondary" type="button">Copy trip report</button>
       <button id="panelCloneBtn" class="btn secondary" type="button" hidden>Clone an account</button>
       <button id="exitBtn" class="btn secondary" type="button" hidden>Exit to title</button>
       <button id="moveBtn" class="btn secondary" type="button">Play on another device</button>
@@ -604,6 +654,10 @@ import { buildBuildingExterior, buildBuildingInterior } from './js/buildings/reg
   }; }
 (() => {
 const $ = id => document.getElementById(id);
+// The header and footer take the same route out of each activity.
+for (const button of document.querySelectorAll('.sheet-x[data-dismiss]')){
+  button.onclick = () => $(button.dataset.dismiss).click();
+}
 const cv = $('game'), fx = $('fx'), ctx = fx.getContext('2d');
 let W = 0, H = 0, DPR = 1;
 function resize(){ DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
@@ -785,6 +839,7 @@ function initAudio(){ try { if (!ac) ac = new (window.AudioContext||window.webki
 const keys = {};
 const playing = () => mode === 'pool' || mode === 'race' || mode === 'ocean';
 addEventListener('keydown', e => { if (zooVisit) return; if (e.target && e.target.tagName === 'INPUT' && e.key !== 'Escape') return;
+  if (e.target?.closest?.('.sheet button') && (e.key === ' ' || e.key === 'Enter')) return;
   if (building){ const bk = e.key.toLowerCase(); if (bk === 'escape' || bk === 'b') exitBuild(); else if (bk === 'r'){ buildRemove = !buildRemove; renderPalette(); } else if (/^[0-9]$/.test(bk)){ buildType = (+bk + 9) % 10; buildRemove = false; renderPalette(); } return; } const k = e.key.toLowerCase(); keys[k] = true;
   if (!$('gatePanel').hidden) return;   // the login ask can't be skipped with hotkeys
   if (k === ' ' && !e.repeat && mode === 'race' && race && race.state === 'go'){ raceStroke(race); e.preventDefault(); }
@@ -826,7 +881,7 @@ addEventListener('keydown', e => { if (zooVisit) return; if (e.target && e.targe
   }
   if (k === 'u' && !e.repeat){ if (!$('krakenBtn').hidden) useOnKraken(); else if (!$('casinoBtn').hidden) casinoAct(); else if (!$('treatBtn').hidden || (mode==='ocean' && (ocean?.bike || ocean?.workout?.k==='sit' || ocean?.sitting!=null))) useTreat(); else useItem(); }
   if (k === 'v' && !e.repeat && mode === 'ocean' && !paused){ if (ocean?.onLand && !ocean?.vehicle) nextView(); else boatsButton(); }
-  if (k === 'm' && !e.repeat && mode === 'ocean'){ if ($('mapPanel').hidden) openMap(); else closeMap(); }
+  if (k === 'm' && !e.repeat && mode === 'ocean'){ if (!$('mapPanel').hidden) closeMap(); else if (!paused) openMap(); }
   if (QUESTS_ENABLED && k === 'q' && !e.repeat && mode === 'ocean'){ if ($('questPanel').hidden) openQuests(); else closeQuests(); }
   if (QUESTS_ENABLED && k === 'l' && !e.repeat && mode === 'ocean'){ if ($('leaguePanel').hidden) openLeague(); else closeLeague(); }
   if (k === 'home' && !paused && footCamera()){ e.preventDefault(); centerView(); }
@@ -848,6 +903,8 @@ addEventListener('keydown', e => { if (zooVisit) return; if (e.target && e.targe
 function closeTopWindow(){
   if (!$('agentWakePanel').hidden) closeAgentWake();
   else if (!$('boothPanel').hidden) closeBooth();
+  else if (!$('bagPanel').hidden) closeBag();
+  else if (!$('tripPanel').hidden) $('tripClose').click();
   else if (!$('shopPanel').hidden) closeShop();
   else if (!$('bookPanel').hidden) closeBook();
   else if (!$('musicPanel').hidden) closeMusic();
@@ -872,7 +929,7 @@ function closeTopWindow(){
   else return false;
   return true; }
 // tap anywhere outside a window (on the dark backdrop around it) to close it, like Escape
-for (const id of ['agentWakePanel', 'boothPanel', 'shopPanel', 'leaguePanel', 'questPanel', 'mapPanel', 'boatPanel', 'arcadePanel', 'phonePanel', 'clonePanel', 'codePanel', 'swimPanel', 'loginPanel', 'movePanel', 'panel', 'choose'])
+for (const id of ['agentWakePanel', 'boothPanel', 'bagPanel', 'tripPanel', 'shopPanel', 'leaguePanel', 'questPanel', 'mapPanel', 'boatPanel', 'arcadePanel', 'phonePanel', 'clonePanel', 'codePanel', 'swimPanel', 'loginPanel', 'movePanel', 'panel', 'choose'])
   $(id).addEventListener('click', e => { if (e.target === e.currentTarget) closeTopWindow(); });
 addEventListener('keyup', e => { const uk = e.key.toLowerCase(); keys[uk] = false; if (uk === 'f' || uk === 'j'){ gadgetHeld = false; flyHeld = false; }
   if (ocean?.workout?.k === 'mbar'){ if (uk === 'a' || uk === 'q') mbarKey('L', false); if (uk === 'd' || uk === 'e') mbarKey('R', false); } });
@@ -1014,6 +1071,16 @@ function coach(text, secs = 0, act = null){
   // (on phones it sits just under the top bar; the bar's height is watched, not measured each time the coach pops up, which made the
   //  phone lay the whole page out again right then: Kevin, Dec 6, "a slowdown when the coach notifications pop up")
   if (window.ResizeObserver) new ResizeObserver(() => { const h = $('hud'), r = h.getBoundingClientRect(); document.documentElement.style.setProperty('--hudB', r.bottom > 0 ? Math.round(r.bottom + 8) + 'px' : ''); }).observe($('hud'));
+  if (window.ResizeObserver){
+    const notices = new ResizeObserver(entries => {
+      for (const {target, borderBoxSize} of entries){
+        const height = borderBoxSize?.[0]?.blockSize || target.offsetHeight;
+        if (height) document.documentElement.style.setProperty('--notice-height', Math.ceil(height) + 'px');
+      }
+    });
+    notices.observe(cEl);
+    notices.observe($('saveNudge'));
+  }
   cEl.addEventListener('pointerdown', e => e.stopPropagation());
   cEl.addEventListener('keydown', e => {
     if (!['Enter', ' ', 'Escape'].includes(e.key)) return;
@@ -2983,18 +3050,75 @@ function mapPlaces(){ if (mapPlaces.L) return mapPlaces.L; const L = [], add = (
   for (const r of promRooms()){ if (!r.name || r.cat === 'vacant' || r.cat === 'soon' || /For Lease/.test(r.name)) continue; add(r.name, MAP_CAT_E[r.cat] || '🏬', r.fs + r.inw*Math.min(4, r.D/2), (r.t0 + r.t1)/2, 0); }
   for (const Lm of LANDMARKS) L.push({ name: Lm.name, e: '⭐', x: Lm.x, y: Lm.y, big: 1, sea: true });
   return mapPlaces.L = L; }
-function mapSize(){ const cv = $('mapCanvas'), r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); const W = Math.max(200, r.width), H = Math.max(200, r.height); if (cv.width !== Math.round(W*dpr)){ cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); } return [W, H, dpr]; }
-// Reserve label rectangles in draw order so pins avoid street names.
+function mapSize(cv){
+  const {width, height} = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  if (cv.width !== Math.round(width*dpr) || cv.height !== Math.round(height*dpr)){
+    cv.width = Math.round(width*dpr);
+    cv.height = Math.round(height*dpr);
+  }
+  return [width, height, dpr];
+}
+// Reserve the controls first, then pins and their labels, then street names.
 function mapLabelSpace(W, H, edge = 2){
-  const used = [];
-  return (x, y, w, h) => {
+  const used = [[0, 0, 36, 36], [W - 58, 0, 58, 157]];
+  const free = (x, y, w, h) => {
     if (x < edge || y < edge || x + w > W - edge || y + h > H - edge) return false;
     for (const u of used){
       if (x < u[0] + u[2] && x + w > u[0] && y < u[1] + u[3] && y + h > u[1]) return false;
     }
-    used.push([x, y, w, h]);
+    free.reserve(x, y, w, h);
     return true;
   };
+  free.reserve = (x, y, w, h) => used.push([x, y, w, h]);
+  return free;
+}
+
+// All vector maps use the same symbols. Keep hit targets at the projected
+// coordinates and find a clear label position around each pin.
+function paintMapPins(g, hits, active, free, playerX, playerY, angle){
+  const ink = '#092e47', accent = '#006f70';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  // Give a selected place priority when pins coincide. Don't leave hidden
+  // hit targets under the compass, controls, or another pin.
+  const visible = [];
+  if (active) hits.sort((a, b) => Number(b[2] === active) - Number(a[2] === active));
+  for (const hit of hits){
+    const [x, y, pin] = hit;
+    const r = pin === active ? 14 : 12;
+    if (!free(x - r, y - r, 2*r, 2*r)) continue;
+    visible.push(hit);
+    if (Math.hypot(x - playerX, y - playerY) < 21) continue;
+    g.fillStyle = '#fff';
+    g.strokeStyle = pin === active ? accent : ink;
+    g.lineWidth = 2;
+    g.beginPath(); g.arc(x, y, pin === active ? 13 : 11, 0, TAU); g.fill(); g.stroke();
+    g.font = '13px sans-serif';
+    g.fillText(pin.e || pin.em, x, y + .5);
+  }
+  free.reserve(playerX - 18, playerY - 18, 36, 36);
+  g.font = '800 12px Nunito, sans-serif';
+  const named = new Set();
+  for (const [x, y, pin] of visible){
+    const text = pin.name.replace(/^Teleport: /, '').replace(/\s*\(.*?\)/g, '');
+    if (pin.booth && named.has(text)) continue;
+    const w = g.measureText(text).width + 11;
+    const offset = Math.hypot(x - playerX, y - playerY) < 21 ? 21 : pin === active ? 16 : 14;
+    const options = [[x - w/2, y + offset], [x - w/2, y - offset - 18],
+      [x - w + 12, y - offset - 18], [x - 12, y - offset - 18],
+      [x + offset, y - 9], [x - offset - w, y - 9]];
+    for (const [left, top] of options){
+      if (!free(left - 1, top - 1, w + 2, 20)) continue;
+      g.fillStyle = pin === active ? accent : 'rgba(255,255,255,.96)';
+      g.beginPath(); g.roundRect(left, top, w, 18, 6); g.fill();
+      g.fillStyle = pin === active ? '#fff' : ink;
+      g.fillText(text, left + w/2, top + 9);
+      named.add(text);
+      break;
+    }
+  }
+  travelMapMarkers(g, playerX, playerY, angle);
+  return visible;
 }
 
 function travelMapMarkers(g, x, y, angle){
@@ -3009,7 +3133,6 @@ function travelMapMarkers(g, x, y, angle){
   g.fillStyle = 'rgba(255,255,255,.92)';
   g.beginPath(); g.arc(20, 20, 13, 0, TAU); g.fill();
   g.fillStyle = '#082b45'; g.font = '900 13px Nunito, sans-serif'; g.fillText('N', 20, 21);
-  g.textBaseline = 'alphabetic';
 }
 
 // The full map and compact travel panel share the same coastline, street
@@ -3081,6 +3204,9 @@ function drawCoastMap(g, W, H, dpr, v, compact){
   g.beginPath(); g.moveTo(...P(PIER_L.s2, 0)); g.lineTo(...P(PIER_L.s0, 0)); g.stroke();
 
   const free = mapLabelSpace(W, H, compact ? 2 : 0);
+  return {X, Y, free, streets: () => paintStreetNames(g, sc, P, free, compact)};
+}
+function paintStreetNames(g, sc, P, free, compact){
   g.textAlign = 'center'; g.textBaseline = 'middle';
   if (sc > (compact ? .55 : .45)){
     const pad = compact ? 3 : 4, half = compact ? 8 : 9, done = new Set();
@@ -3090,9 +3216,11 @@ function drawCoastMap(g, W, H, dpr, v, compact){
       const i = r.p.length >> 1, [a, b] = P(...r.p[i - 1]), [c, d] = P(...r.p[i]);
       if (Math.hypot(c - a, d - b) < 4) continue;
       const mx = (a + c)/2, my = (b + d)/2, tw = g.measureText(r.name).width;
-      if (!free(mx - tw/2 - pad, my - half, tw + 2*pad, 2*half)) continue;
-      done.add(r.name);
       let ang = Math.atan2(d - b, c - a);
+      const co = Math.abs(Math.cos(ang)), si = Math.abs(Math.sin(ang));
+      const dx = (tw/2 + pad)*co + half*si, dy = (tw/2 + pad)*si + half*co;
+      if (!free(mx - dx, my - dy, 2*dx, 2*dy)) continue;
+      done.add(r.name);
       if (ang > Math.PI/2) ang -= Math.PI;
       if (ang < -Math.PI/2) ang += Math.PI;
       g.save(); g.translate(mx, my); g.rotate(ang); g.lineWidth = 3;
@@ -3100,22 +3228,17 @@ function drawCoastMap(g, W, H, dpr, v, compact){
       g.fillStyle = '#5b5446'; g.fillText(r.name, 0, 0); g.restore();
     }
   }
-  return {X, Y, free};
 }
-function drawMap(){ const cv = $('mapCanvas'), g = cv.getContext('2d'), [W, H, dpr] = mapSize(), v = mapV, sc = v.sc;   // sc: pixels per meter
-  const {X, Y, free} = drawCoastMap(g, W, H, dpr, v, false);
+function drawMap(){ const cv = $('mapCanvas'), g = cv.getContext('2d'), [W, H, dpr] = mapSize(cv), v = mapV, sc = v.sc;   // sc: pixels per meter
+  const {X, Y, free, streets} = drawCoastMap(g, W, H, dpr, v, false);
   // places: the big ones always, shops when you're zoomed in
   const sel = mapSel; let hits = []; for (const pl of mapPlaces()){ if (pl.sea && sc > 1.5) continue; const x = X(pl.x), y = Y(pl.y); if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
     const show = pl === sel || pl.big >= 3 || (pl.big === 2 && sc > .35) || (pl.big === 1 && sc > .7) || (pl.big === 0 && sc > 2.2); if (!show) continue;
-    const fs = pl.big >= 2 ? 15 : 13; g.font = `${fs + 3}px sans-serif`; g.fillText(pl.e, x, y); hits.push([x, y, pl]);
-    g.font = `800 ${fs}px Nunito, sans-serif`; const tw = g.measureText(pl.name).width; if (pl === sel || free(x - tw/2 - 3, y + 9, tw + 6, fs + 4)){ g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.95)'; g.strokeText(pl.name, x, y + 10 + fs/2); g.fillStyle = pl === sel ? '#c2185b' : '#082b45'; g.fillText(pl.name, x, y + 10 + fs/2); } }
-  mapV.hits = hits;
-  if (sel && sel.x != null){ const x = X(sel.x), y = Y(sel.y); g.strokeStyle = '#c2185b'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 16, 0, TAU); g.stroke(); }
-  // you are here (pointing the way you're facing)
-  if (ocean){ const x = X(ocean.x), y = Y(ocean.y), a = ocean.ang; g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = 'rgba(30,136,229,.22)'; g.beginPath(); g.arc(0, 0, 22, 0, TAU); g.fill(); g.fillStyle = '#1e88e5'; g.strokeStyle = '#fff'; g.lineWidth = 3;
-    g.beginPath(); g.moveTo(13, 0); g.lineTo(-8, 8); g.lineTo(-4, 0); g.lineTo(-8, -8); g.closePath(); g.fill(); g.stroke(); g.restore(); g.font = "900 13px Nunito, sans-serif"; g.lineWidth = 4; g.strokeStyle = '#fff'; g.strokeText('YOU', x, y - 22); g.fillStyle = '#1e88e5'; g.fillText('YOU', x, y - 22); }
-  // north, and a scale bar
-  g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.arc(26, 26, 17, 0, TAU); g.fill(); g.fillStyle = '#082b45'; g.font = "900 18px Nunito, sans-serif"; g.fillText('N', 26, 27);
+    hits.push([x, y, pl]);
+  }
+  free.reserve(0, H - 42, 162, 42);
+  mapV.hits = paintMapPins(g, hits, sel, free, X(ocean.x), Y(ocean.y), ocean.ang);
+  streets();
   { const m = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].find(m => m*sc > 70) || 10000, w = m*sc; g.fillStyle = '#082b45'; g.fillRect(14, H - 18, w, 4); g.font = "800 12px Nunito, sans-serif"; g.textAlign = 'left'; g.fillText(m >= 1000 ? `${m/1000} km` : `${m} m`, 14, H - 28); g.textAlign = 'center'; }
   g.textBaseline = 'alphabetic'; }
 // the place chips under the map, like the teleport menu: the cities first (tap one for its places, ← Santa Monica to come back), then Santa
@@ -3139,7 +3262,7 @@ function mapSelect(pl, center){ mapSel = pl; if (center){ mapV.x = pl.x; mapV.y 
 $('mapGo').onclick = () => { const pl = mapSel; if (!pl || !ocean) return; closeMap(); boothZapSmPlace(pl); };
 $('mapIn').onclick = () => { mapV.sc = Math.min(12, mapV.sc*1.6); drawMap(); }; $('mapOut').onclick = () => { mapV.sc = Math.max(.02, mapV.sc/1.6); drawMap(); };
 $('mapMe').onclick = () => { if (ocean){ mapV.x = ocean.x; mapV.y = ocean.y; mapV.sc = Math.max(mapV.sc, 1.2); } drawMap(); };
-$('mapFind').oninput = () => { mapListRender(); const q = $('mapFind').value.trim().toLowerCase(); const hit = q && mapPlaces().find(p => p.name.toLowerCase().includes(q)); if (hit) mapSelect(hit, true); };
+$('mapFind').oninput = () => { mapListRender(); const q = $('mapFind').value.trim().toLowerCase(); const hit = q && mapPlaces().find(p => p.name.toLowerCase().includes(q)); mapSelect(hit || null, !!hit); };
 { const cv = $('mapCanvas'), pts = new Map(); let moved = 0, pinch = 0;
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (pts.size === 2){ const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
   cv.addEventListener('pointermove', e => { const p0 = pts.get(e.pointerId); if (!p0 || !mapV) return; const dx = e.clientX - p0[0], dy = e.clientY - p0[1]; pts.set(e.pointerId, [e.clientX, e.clientY]);
@@ -3152,7 +3275,10 @@ $('mapFind').oninput = () => { mapListRender(); const q = $('mapFind').value.tri
 function openMap(){ if (mode !== 'ocean') return; paused = true; $('mapPanel').hidden = false; resetPick();
   if (!mapV && ocean) mapV = { x: ocean.x, y: ocean.y, sc: ocean.x > coastX(ocean.y) - 2000 ? 1.3 : .08 }; else if (ocean){ mapV.x = ocean.x; mapV.y = ocean.y; }
   mapSel = null; $('mapPick').hidden = true; $('mapFind').value = ''; { const c = ocean && cityOf(ocean); mapCity = c && c !== 'sm' && BOOTH_CITIES[c] ? c : null; } mapListRender(); requestAnimationFrame(drawMap);   // (away from Santa Monica: that city's places first)
-  const have = (save.mapPieces || []).length; $('mapNote').textContent = `The blue arrow is you. Drag to look around, pinch or + / − to zoom, tap a place, then Take me there.${have ? ` Sea map pieces: ${have} of ${MAP_N}.` : ''}`; }
+  const have = (save.mapPieces || []).length; $('mapNote').textContent = `The blue arrow marks your location. Select a pin to travel.${have ? ` Sea map pieces: ${have} of ${MAP_N}.` : ''}`; }
+if (window.ResizeObserver) new ResizeObserver(() => {
+  if (mapV && !$('mapPanel').hidden) drawMap();
+}).observe($('mapCanvas'));
 function closeMap(){ $('mapPanel').hidden = true; paused = false; graceAfterPause(); }
 $('mapClose').onclick = closeMap;
 
@@ -12753,7 +12879,7 @@ function enterZoo(stop = 0, startSign = null){
   [523,784,1046,1568].forEach((f,i) => sfx(f,.1,'triangle',.05,i*.05));
 }
 const BOOTH = { from: null, city: null, showAll: false };
-function openBooth(from){ const o = ocean; if (!o) return; paused = true; $('boothPanel').querySelector('.panel')?.classList.add('booth-rich'); $('boothPanel').querySelector('.kicker').textContent = '🌀 Teleport'; $('boothPanel').querySelector('h2').textContent = 'Where do you want to go?'; $('boothPanel').querySelector('.explain').textContent = 'Choose a map pin, search, or jump to another place.'; $('boothClose').textContent = 'Close'; initAudio(); [1209, 1336, 1477].forEach((f, i) => sfx(f, .09, 'sine', .04, i*.12));
+function openBooth(from){ const o = ocean; if (!o) return; paused = true; $('boothPanel').querySelector('.panel')?.classList.add('booth-rich'); $('boothPanel').querySelector('.kicker').textContent = '🌀 Teleport'; $('boothPanel').querySelector('h2').textContent = 'Places'; $('boothPanel').querySelector('.explain').textContent = ''; $('boothClose').textContent = 'Close'; initAudio(); [1209, 1336, 1477].forEach((f, i) => sfx(f, .09, 'sine', .04, i*.12));
   if (!smBuilt){ loadSM2(); loadSouth(); startSmBgPrewarm(true); }
   else if (!smShadersQueued) queueSmShaderWarm();
   BOOTH.from = from; BOOTH.city = null; BOOTH.showAll = false; const q = $('boothQ'); q.hidden = false; q.value = ''; boothRender();
@@ -12908,6 +13034,13 @@ function bindTravelMap(cv, tip, mkZ, view, draw, {min, max, pan, center, go}){
   });
   cv.addEventListener('pointercancel', () => { pointers.clear(); pinch = 0; });
   requestAnimationFrame(draw);
+  if (typeof ResizeObserver !== 'undefined'){
+    const resize = new ResizeObserver(() => {
+      if (!cv.isConnected) resize.disconnect();
+      else if (cv.clientWidth) draw();
+    });
+    resize.observe(cv);
+  }
 }
 
 // Mount the detailed interactive map for the player's CURRENT location inside #boothList
@@ -12916,7 +13049,7 @@ function boothMountLocalMap(box, here, all, o, zooStops){
   const bar = document.createElement('div'); bar.className = 'bmap-bar'; card.appendChild(bar);
   const titleWrap = document.createElement('div'); bar.appendChild(titleWrap);
   const cityMeta = here === 'zoo' ? ['🦁', 'San Diego Zoo'] : (BOOTH_CITIES[here] || ['📍', 'Here']);
-  const titleEl = document.createElement('div'); titleEl.className = 'bmap-title'; titleEl.textContent = `${cityMeta[0]} ${cityMeta[1]} Map`; titleWrap.appendChild(titleEl);
+  const titleEl = document.createElement('div'); titleEl.className = 'bmap-title'; titleEl.textContent = cityMeta[1]; titleWrap.appendChild(titleEl);
   const subEl = document.createElement('div'); subEl.className = 'bmap-sub'; titleWrap.appendChild(subEl);
 
   // Compact return shortcut in the map header (never pushes the map down!)
@@ -12933,7 +13066,7 @@ function boothMountLocalMap(box, here, all, o, zooStops){
   }
 
   const wrap = document.createElement('div'); wrap.className = 'bmap-wrap'; card.appendChild(wrap);
-  const cv = document.createElement('canvas'); cv.className = 'bmap-cv'; wrap.appendChild(cv);
+  const cv = document.createElement('canvas'); cv.className = 'bmap-cv'; cv.setAttribute('aria-label', cityMeta[1] + ' map'); wrap.appendChild(cv);
   const chips = document.createElement('div'); chips.className = 'bmap-chips';
   const addChip = (label, fn, cur = false) => {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
@@ -12971,17 +13104,12 @@ function boothMountLocalMap(box, here, all, o, zooStops){
   }
 
   // Shared pan/zoom/tap controls for Santa Monica + SF + all Faraway Vector Maps
-  subEl.textContent = 'Tap any pin to go there · drag to pan';
+  subEl.textContent = 'Tap a pin to travel · Drag to pan';
   const zoomBar = document.createElement('div'); zoomBar.className = 'bmap-zoom'; wrap.appendChild(zoomBar);
-  const mkZ = (txt, aria, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.setAttribute('aria-label', aria); b.onclick = fn; zoomBar.appendChild(b); };
+  const mkZ = (txt, aria, fn) => { const b = document.createElement('button'); b.type = 'button'; if (txt === '📍') b.innerHTML = $('mapMe').innerHTML || txt;
+    else b.textContent = txt;
+    b.setAttribute('aria-label', aria); b.onclick = fn; zoomBar.appendChild(b); };
   const tip = document.createElement('div'); tip.className = 'bmap-tip'; tip.hidden = true; wrap.appendChild(tip);
-
-  const sizeCanvas = () => {
-    const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
-    const W = Math.max(240, r.width || 520), H = Math.max(200, r.height || 300);
-    if (cv.width !== Math.round(W*dpr) || cv.height !== Math.round(H*dpr)){ cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); }
-    return [W, H, dpr];
-  };
 
   // --- MODE 2: SANTA MONICA (detailed live beach, pier, streets, buildings & pins!) ---
   if (here === 'sm'){
@@ -12993,8 +13121,17 @@ function boothMountLocalMap(box, here, all, o, zooStops){
     const v = { x: cx0, y: cy0, sc: nearTown ? .34 : nearCoast ? .42 : .09, hits: [], hov: null };
     const draw = () => {
       if (!cv.isConnected) return;
-      const g = cv.getContext('2d'), [W, H, dpr] = sizeCanvas(), sc = v.sc;
-      const {X, Y, free} = drawCoastMap(g, W, H, dpr, v, true);
+      const g = cv.getContext('2d'), [W, H, dpr] = mapSize(cv);
+      if (nearTown && !v.framed && W > 0){
+        // Leave room on narrow screens for the controls on the east edge.
+        v.framed = true;
+        if (W < 460){
+          [v.x, v.y] = landXY(505, -290);
+          v.sc = Math.min(.34, (W - 80)/970);
+        }
+      }
+      const sc = v.sc;
+      const {X, Y, free, streets} = drawCoastMap(g, W, H, dpr, v, true);
       // Clickable pins (skip drinking fountains / redundant teleport duplicates for crispness!)
       const hits = [];
       for (const pl of mapPlaces()){
@@ -13004,23 +13141,10 @@ function boothMountLocalMap(box, here, all, o, zooStops){
         const x = X(pl.x), y = Y(pl.y); if (x < -16 || x > W + 16 || y < -16 || y > H + 16) continue;
         const show = pl === v.hov || pl.big >= 3 || (pl.big === 2 && sc > .22) || (pl.big === 1 && sc > .85) || (pl.big === 0 && sc > 2.2);
         if (!show) continue;
-        const isHov = pl === v.hov;
-        g.fillStyle = isHov ? '#c2185b' : '#fff'; g.strokeStyle = isHov ? '#fff' : '#082b45'; g.lineWidth = 2;
-        g.beginPath(); g.arc(x, y, isHov ? 13 : 11, 0, TAU); g.fill(); g.stroke();
-        g.font = '13px sans-serif'; g.fillText(pl.e, x, y + .5);
         hits.push([x, y, pl]);
-        const fs = pl.big >= 2 ? 12 : 11; g.font = `800 ${fs}px Nunito, sans-serif`;
-        const shortName = pl.name.replace(/\s*\(.*?\)/g, '');
-        const tw = g.measureText(shortName).width;
-        if (isHov || free(x - tw/2 - 5, y + 12, tw + 10, fs + 6)){
-          g.fillStyle = isHov ? '#c2185b' : 'rgba(255,255,255,.92)';
-          g.beginPath(); g.roundRect(x - tw/2 - 5, y + 12, tw + 10, fs + 5, 6); g.fill();
-          g.fillStyle = isHov ? '#fff' : '#082b45'; g.fillText(shortName, x, y + 14.5 + fs/2);
-        }
       }
-      v.hits = hits;
-      // Live YOU arrow
-      travelMapMarkers(g, X(o.x), Y(o.y), o.ang);
+      v.hits = paintMapPins(g, hits, v.hov, free, X(o.x), Y(o.y), o.ang);
+      streets();
     };
     bindTravelMap(cv, tip, mkZ, v, draw, {
       min: .04, max: 8,
@@ -13119,7 +13243,7 @@ function boothMountLocalMap(box, here, all, o, zooStops){
   };
   const draw = () => {
     if (!cv.isConnected) return;
-    const g = cv.getContext('2d'), [W, H, dpr] = sizeCanvas(), sc = v.sc;
+    const g = cv.getContext('2d'), [W, H, dpr] = mapSize(cv), sc = v.sc;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const X = x => (x - v.x)*sc + W/2, Y = y => (v.y - y)*sc + H/2;
     g.fillStyle = isSfWharf ? '#9fd3ea' : '#ebe6da'; g.fillRect(0, 0, W, H);
@@ -13144,20 +13268,9 @@ function boothMountLocalMap(box, here, all, o, zooStops){
     const hits = [];
     for (const pn of pins){
       const x = X(pn.x), y = Y(pn.y); if (x < -16 || x > W + 16 || y < -16 || y > H + 16) continue;
-      const isHov = pn === v.hov;
-      g.fillStyle = isHov ? '#c2185b' : '#fff'; g.strokeStyle = isHov ? '#fff' : '#082b45'; g.lineWidth = 2;
-      g.beginPath(); g.arc(x, y, isHov ? 13 : 11, 0, TAU); g.fill(); g.stroke();
-      g.font = '12.5px sans-serif'; g.fillText(pn.em, x, y + .5);
       hits.push([x, y, pn]);
-      g.font = '800 11.5px Nunito, sans-serif'; const tw = g.measureText(pn.name).width;
-      if (isHov || free(x - tw/2 - 5, y + 12, tw + 10, 17)){
-        g.fillStyle = isHov ? '#c2185b' : 'rgba(255,255,255,.92)';
-        g.beginPath(); g.roundRect(x - tw/2 - 5, y + 12, tw + 10, 17, 6); g.fill();
-        g.fillStyle = isHov ? '#fff' : '#082b45'; g.fillText(pn.name, x, y + 20.5);
-      }
     }
-    v.hits = hits;
-    travelMapMarkers(g, X(px), Y(py), o.ang);
+    v.hits = paintMapPins(g, hits, v.hov, free, X(px), Y(py), o.ang);
   };
   bindTravelMap(cv, tip, mkZ, v, draw, {
     min: .08, max: 5,
@@ -13256,7 +13369,7 @@ function boothRender(){ const o = ocean, box = $('boothList'); box.innerHTML = '
   }
   destinations.sort((a, b) => Number(b.id === 'zoo') - Number(a.id === 'zoo') || b.live - a.live);
 
-  head('Other popular places');
+  head('Popular destinations');
   const top3 = document.createElement('div'); top3.className = 'bother-grid'; box.appendChild(top3);
   for (const d of destinations.slice(0, 3)){
     const cardBtn = mk(`<span class="bo-top">${d.em} ${htmlText(d.name)}</span><small>${htmlText(d.sub)}</small>`, d.go, 'secondary bother-card', top3);
@@ -17739,7 +17852,7 @@ function renderBag(){ const box = $('bagItems'), o = ocean; box.innerHTML = ''; 
   const card = (into, html, btns, cls = '') => { const d = document.createElement('div'); d.className = 'item' + (cls ? ' ' + cls : ''); d.innerHTML = html; const r = document.createElement('div'); r.className = 'row2b'; for (const [label, fn, k = 'primary'] of btns){ const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + k; b.textContent = label; b.onclick = () => { sfx(620, .06, 'triangle', .04); fn(); }; r.appendChild(b); } d.appendChild(r); into.appendChild(d); return d; };
   const what = it => it.act === 'read' ? 'A book to read' : it.act === 'play' ? playVerb(it.n) : ACT_DO[it.act] || '';
   const bag = save.bag || [], closet = save.closet || [];
-  $('bagNote').textContent = bag.length || treat ? `${bag.length} thing${bag.length === 1 ? '' : 's'} in your backpack. Everything you buy is kept here.` : 'Your backpack is empty. Everything you buy is kept here: buy something and see!';
+  $('bagNote').textContent = bag.length || treat ? `${bag.length} thing${bag.length === 1 ? '' : 's'} in your backpack. Everything you buy is kept here.` : 'Items you buy or pick up are kept here.';
   if(PLACE_API.hasKeys()){
     $('bagNote').textContent='Carrying your keys'+(bag.length?' and '+bag.length+' other items':'');
     head('Personal items');
@@ -17757,9 +17870,9 @@ function renderBag(){ const box = $('bagItems'), o = ocean; box.innerHTML = ''; 
       ['🎾 Grab Tennis Ball', () => { give({ e: '🎾', n: 'Dog Tennis Ball', act: 'fetch' }); persist(); closeBag(); banner(`🎾 Tennis ball ready!`, `Tap Throw to play fetch with ${P.name}`); }],
       [P.atHome ? '🐾 Call Dog Here' : `🏠 Send to Apt ${myHome()}`, () => { P.atHome = !P.atHome; persist(); flushCloud(); petSnapToPlayer(); renderBag(); banner(P.atHome ? `🏠 ${P.name} went home` : `🐾 ${P.name} is here!`, P.atHome ? `Curled up in the dog bed at Apt ${myHome()}` : 'Ready to explore Santa Monica'); }, 'secondary']
     ]); }
-  head('✋ In your hand'); { const g = grid(); if (treat) card(g, `<div class="em">${treat.e}</div><h3>${htmlText(treat.n || '')}</h3><p>${htmlText(what(treat))}</p>`, [...giveBtn(treat, () => { treat = null; }, c => give(c)), ...homeBtn(treat, () => { treat = null; }), ['🎒 Put it away', () => { bagPut(treat, true); treat = null; renderBag(); }], ...(bagArm === -2 ? [['🗑️ Yes, throw it away', () => { treat = null; bagArm = -1; renderBag(); }, 'secondary']] : [['🗑️ Throw it away', () => { bagArm = -2; renderBag(); }, 'secondary']])]);
-    else card(g, `<div class="em">🤲</div><h3>Nothing</h3><p>Take something out of your backpack to hold it</p>`, []); }
-  head('🎒 In your backpack'); { const g = grid(); if (!bag.length) card(g, `<div class="em">🎒</div><h3>Empty</h3><p>Shops, cafés and the market: what you buy comes here</p>`, []);
+  head('In your hand'); { const g = grid(); if (treat) card(g, `<div class="em">${treat.e}</div><h3>${htmlText(treat.n || '')}</h3><p>${htmlText(what(treat))}</p>`, [...giveBtn(treat, () => { treat = null; }, c => give(c)), ...homeBtn(treat, () => { treat = null; }), ['🎒 Put it away', () => { bagPut(treat, true); treat = null; renderBag(); }], ...(bagArm === -2 ? [['🗑️ Yes, throw it away', () => { treat = null; bagArm = -1; renderBag(); }, 'secondary']] : [['🗑️ Throw it away', () => { bagArm = -2; renderBag(); }, 'secondary']])]);
+    else card(g, `<div class="em">🤲</div><h3>Hands free</h3><p>Choose an item from your backpack to hold it.</p>`, [], 'empty-item'); }
+  head('In your backpack'); { const g = grid(); if (!bag.length) card(g, `<div class="em">🎒</div><h3>No items yet</h3><p>Visit a shop, café or market to find something.</p>`, [], 'empty-item');
     bag.forEach((it, i) => card(g, `<div class="em">${it.e}</div><h3>${htmlText(it.n || '')}</h3><p>${htmlText(what(it))}</p>`, [...giveBtn(it, () => { const L = [...(save.bag || [])]; L.splice(i, 1); save.bag = L; }, c => bagPut(c, true)), ...homeBtn(it, () => { const L = [...(save.bag || [])]; L.splice(i, 1); save.bag = L; bagBadge(); }), ['✋ Take it out', () => { const L = [...(save.bag || [])], [x] = L.splice(i, 1); save.bag = L; if (treat) save.bag = [bagSafe(treat), ...save.bag].filter(Boolean); treat = x; persist(); flushCloud(); bagBadge(); closeBag(); banner(`${x.e} ${x.n}`, x.act === 'play' ? `Tap ${playVerb(x.n)}` : ACT_SAY[x.act] || 'In your hand'); }],
       bagArm === i ? ['🗑️ Yes, throw it away', () => { const L = [...(save.bag || [])]; L.splice(i, 1); save.bag = L; bagArm = -1; persist(); flushCloud(); bagBadge(); renderBag(); }, 'secondary'] : ['🗑️ Throw it away', () => { bagArm = i; renderBag(); }, 'secondary']])); }
   { const H = save.homeDecor || []; if (H.length || door){ head('🏠 By your door at home'); const g = grid(); if (!H.length) card(g, `<div class="em">🪴</div><h3>Nothing yet</h3><p>Flowers and souvenirs: tap 🏠 Put it by your door</p>`, []);
@@ -22065,7 +22178,7 @@ document.addEventListener('pointerdown', e => { if (!$('morePop').hidden && !e.t
 document.querySelectorAll('[data-shark]').forEach(b => b.onclick = () => { save.sharkMode = b.dataset.shark; persist(); flushCloud(); renderPanel(); sfx(700, .08, 'triangle');
   if (ocean && save.sharkMode === 'friendly') for (const s of ocean.sharks) if (s.state !== 'patrol'){ s.state = 'retreat'; s.t = 0; } });
 $('resumeBtn').onclick = closePanel;
-const openPlacesMenu = () => { coach(''); if (!zooVisit) closePanel(); openBooth(null); $('boothPanel').querySelector('.kicker').textContent = '🧭 Go somewhere'; $('boothPanel').querySelector('.explain').textContent = 'Choose a map pin, search, or jump to another place.'; };
+const openPlacesMenu = () => { coach(''); if (!zooVisit) closePanel(); openBooth(null); };
 $('goBtn').onclick = openPlacesMenu;
 $('placesBtn').onclick = () => { initAudio(); openPlacesMenu(); };
 $('placeChip').onclick = () => { if (mode === 'ocean' && (!paused || zooVisit) && !teleporting && !zooVisit?.leaving){ initAudio(); openPlacesMenu(); } };
@@ -22088,12 +22201,13 @@ function limbsNow(){ return mode === 'race' ? race && race.limbs : mode === 'poo
 /* ---------- Keyboard menus: up/down to choose, Space or Enter to press ---------- */
 let pick = 0;
 function menuEl(){ for (const id of ['loginPanel','gatePanel','movePanel','shopPanel','bookPanel','musicPanel','gamePanel','puzzlePanel','illPanel','storePanel','leaguePanel','questPanel','mapPanel','panel','results','choose']) if (!$(id).hidden) return $(id); return null; }
-function menuBtns(){ const el = menuEl(); return el ? [...el.querySelectorAll('.btn')].filter(b => !b.disabled) : []; }
+function menuBtns(){ const el = menuEl(); return el ? [...el.querySelectorAll('.btn')].filter(b => !b.disabled && !b.closest('[hidden]')) : []; }
 function showPick(){ const bs = menuBtns(); bs.forEach((b,i) => b.classList.toggle('picked', i === pick)); }
 function resetPick(){ pick = 0; showPick(); }
 document.querySelectorAll('.btn').forEach(b => b.addEventListener('pointerenter', () => { const i = menuBtns().indexOf(b); if (i >= 0){ pick = i; showPick(); } }));
 addEventListener('keydown', e => {
   if (zooVisit || !loadGone) return;   // (nothing to press while it's loading)
+  if (e.target?.closest?.('.sheet button') && (e.key === ' ' || e.key === 'Enter')) return;
   if (e.target && e.target.tagName === 'INPUT'){ if (e.key === 'Enter' && e.target.closest('#loginPanel')){ e.preventDefault(); $('loginGo').click(); } return; }
   if (midKey(e)){ e.preventDefault(); return; }   // (playing a midway game: the keys are the game's)
   if (cayKey(e)){ e.preventDefault(); return; }   // (playing at the Cayton: the same)

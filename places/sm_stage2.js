@@ -6214,6 +6214,39 @@ export function buildCol711(g, P3){ const B = CITY.bldgs.find(b => b.box && Math
   { const pv = mat(0x24324a, .3); for (let i = 0; i < 3; i++) ext(R(S0 + 9 + i*4.2, T0 + 3, S0 + 12.6 + i*4.2, T0 + 14), H + 1.1, H + 1.3, pv);
     ext(R(S0 + 3, T0 + 18, S0 + 7, T0 + 21), H + 1, H + 2.4, mat(0xc9cbcb, .7)); ext(R(S1 - 7, T0 + 18, S1 - 3, T0 + 22), H + 1, H + 2.2, mat(0xc9cbcb, .7)); }
   g.add(grp); mergeStatic(grp); }
+// the Big Blue Bus yard on 7th St (see BBBYARD)
+export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
+  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;
+  const W = (s, t, y) => P3(s, t, Y0 + y);
+  const ext = (P, y0, y1, m) => { const geo = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0], p[1]))), { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }), a = geo.attributes.position;
+    for (let i = 0; i < a.count; i++){ const w = W(a.getX(i), a.getY(i), y0 + a.getZ(i)); a.setXYZ(i, w[0], w[1], w[2]); } geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const R = (s0, t0, s1, t1) => [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];
+  const ring = (d, y0, y1, m) => { for (const P of [R(S0 - d, T0 - d, S1 + d, T0), R(S0 - d, T1, S1 + d, T1 + d), R(S0 - d, T0, S0, T1), R(S1, T0, S1 + d, T1)]) ext(P, y0, y1, m); };
+  // the maintenance building (HOK, 2009): sage-grey panels, a band of clerestory glass, a silver fascia that leans out, glass bay doors on the yard side
+  const pT = canvasTex(128, 64, x => { x.fillStyle = '#6a6f67'; x.fillRect(0, 0, 128, 64); x.fillStyle = '#5c6159'; x.fillRect(0, 0, 128, 2); x.fillRect(0, 0, 2, 64); x.fillStyle = 'rgba(255,255,255,.04)'; x.fillRect(4, 4, 60, 56); }, true); pT.repeat.set(1/3, 1/1.5);
+  const H = 9.6; ext(R(S0, T0, S1, T1), 0, H, new THREE.MeshStandardMaterial({ map: pT, roughness: .8 }));
+  const gT = canvasTex(128, 64, x => { x.fillStyle = '#2b3a48'; x.fillRect(0, 0, 128, 64); x.fillStyle = 'rgba(190,220,240,.35)'; x.fillRect(0, 0, 128, 22); x.fillStyle = '#c8cccc'; x.fillRect(0, 0, 4, 64); x.fillRect(62, 0, 4, 64); }, true); gT.repeat.set(1/2.4, 1/1.9);
+  ring(.06, 6.9, 8.8, new THREE.MeshStandardMaterial({ map: gT, roughness: .2, metalness: .3 }));
+  const silver = mat(0xc4c8cb, .35); ring(.5, H, 10.3, silver); ring(1.1, 10.3, 11, silver); ext(R(S0, T0, S1, T1), H, 10.9, mat(0xe8e8e4, .9));
+  LAND_BOXES.push([S0, T0, S1, T1, Y0 + 11]);
+  { const pv = mat(0x26344c, .3); for (const s of [S0 + 6, S0 + 17, S0 + 28]) ext(R(s, T0 + 6, s + 4, T1 - 6), 10.9, 11.1, pv); }
+  // glass sectional doors, one per bay, with yellow bollards; two more on the north end; "1620" by the corner
+  const dT = canvasTex(64, 64, x => { x.fillStyle = '#eef0f0'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#3b4752'; x.fillRect(5, 5, 54, 54); x.fillStyle = 'rgba(200,225,240,.3)'; x.fillRect(5, 5, 54, 16); }, true); dT.repeat.set(1/1.15, 1/1.3);
+  const door = new THREE.MeshStandardMaterial({ map: dT, roughness: .3 }), yel = mat(0xf2c418, .5), bol = new THREE.CylinderGeometry(.16, .16, 1.1, 8);
+  const bollard = (s, t) => { const m = new THREE.Mesh(bol, yel); m.position.set(...W(s, t, .55)); grp.add(m); addSolid(s, t, .2); };
+  for (let t = T0 + 8; t < T1 - 5; t += 8){ ext(R(S0 - .12, t - 2.5, S0 + .02, t + 2.5), 0, 5.4, door); bollard(S0 - .6, t - 3); bollard(S0 - .6, t + 3); }
+  for (const s of [S0 + 8, S0 + 20]){ ext(R(s - 2.5, T0 - .12, s + 2.5, T0 + .02), 0, 5.4, door); bollard(s - 3, T0 - .6); bollard(s + 3, T0 - .6); }
+  { const c = document.createElement('canvas'); c.width = 128; c.height = 48; const x = c.getContext('2d'); x.fillStyle = '#6a6f67'; x.fillRect(0, 0, 128, 48); x.fillStyle = '#e8ece8'; x.font = 'bold 40px Arial'; x.textAlign = 'center'; x.fillText('1620', 64, 40);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const me = new THREE.Mesh(new THREE.PlaneGeometry(1.4, .52), new THREE.MeshStandardMaterial({ map: t, roughness: .8 }));
+    const A = W(S0 - .08, T0 + 3.2, 6.2), N = W(S0 - 1.08, T0 + 3.2, 6.2); me.position.set(...A); me.lookAt(...N); grp.add(me); }
+  g.add(grp); mergeStatic(grp);
+  // the yard: rows of parked Big Blue Buses, nose to the aisle (rows from the satellite; which slots are empty is random)
+  const bT = canvasTex(256, 64, x => { x.fillStyle = '#2f6fd0'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#1b2a3a'; x.fillRect(10, 14, 236, 20); x.fillStyle = '#4a86e0'; for (let k = 1; k < 9; k++) x.fillRect(10 + k*26, 14, 3, 20); x.fillStyle = '#e9eef5'; x.fillRect(0, 38, 256, 4); x.fillStyle = '#1a1d22'; x.fillRect(0, 56, 256, 8); x.fillRect(36, 50, 26, 14); x.fillRect(190, 50, 26, 14); x.fillStyle = '#d7e3f3'; x.fillRect(0, 0, 256, 4); }, false);
+  const A = P3(1050, 120, 0), C = P3(1051, 120, 0), sc = Math.hypot(C[0] - A[0], C[2] - A[2]), ry = -Math.atan2(C[2] - A[2], C[0] - A[0]);
+  const slots = [], rnd = mulberry(1620); for (const s of [1070, 1053, 1036, 1019]) for (let t = 92; t < 172; t += 3.6) if (rnd() < .72) slots.push([s, t + (rnd() - .5)*.3]);
+  const bus = new THREE.InstancedMesh(new THREE.BoxGeometry(12.2*sc, 3.1, 2.55*sc), new THREE.MeshStandardMaterial({ map: bT, roughness: .5 }), slots.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), one = new THREE.Vector3(1, 1, 1);
+  slots.forEach(([s, t], i) => { const y = landH(s, t), w = P3(s, t, y + 1.75); m4.compose(new THREE.Vector3(...w), q, one); bus.setMatrixAt(i, m4); LAND_BOXES.push([s - 6.1, t - 1.28, s + 6.1, t + 1.28, y + 3.3]); });
+  g.add(bus); }
 // Santa Monica Christian Towers (see SMCT)
 export function buildSMCT(g, P3){ const L = SMCT[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
   const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, cream = L.c, aqua = 0x6fbfc4;

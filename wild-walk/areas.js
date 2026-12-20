@@ -130,7 +130,7 @@ function elephantOdyssey(){
  const beach=new T.Shape([[-201,119],[-183,118],[-170,124],[-174,130],[-186,128],[-200,126]].map(([x,z])=>new T.Vector2(x,-z))),bg=new T.ShapeGeometry(beach)
  bg.rotateX(-Math.PI/2);add(scene,bg,'#d8c49d',0,pool[1]+.06,0,1,1,1)
  // a third elephant wading in the pool
- { const x=-191,z=131.5;if(inside(x,z,pool[0])){const g=group(scene,0,pool[1]-1.05,0);animal(g,2,x,z,.95,2.2)} }
+ { const x=-191,z=131.5;if(inside(x,z,pool[0])){actor(()=>{const g=elephantActor(x,z,2.2,1);g.position.y=pool[1]-1.05;return g},g=>(a,t,dt)=>elephantDoze(g,t,dt,a))} }
 }
 
 // Thin viewing glass follows the terrain between each pair of posts.
@@ -386,9 +386,7 @@ function scrippsAviary([p]){
  for(let i=0;i<22;i++){const x=-13+R()*25,z=326+R()*40;if(!inside(x,z,p))continue
    const [body,wing]=pick(birds),y=i%3?H(x,z)+2+R()*(level-H(x,z)-3):H(x,z)+1.2,a=R()*6.3
    if(i%3){flyers.push([x,y,z,a,body,wing]);continue}
-   const g=group(scene,x,y,z,a)
-   B(g,body,0,0,0,.16,.15,.28,round);B(g,body,0,.1,.15,.1);Q(g,'#e9b24a',0,.09,.27,.03,.03,.08);B(g,wing,0,-.02,-.22,.07,.05,.16,round)
-   L(scene,'#6b513a',[x-.6,y-.17,z],[x+.6,y-.17,z],.05)}
+   aviaryBird(x,y,z,a,body,wing,null,0,true)}
  for(const [x,y,z,a,body,wing] of flyers)actor(()=>aviaryBird(x,y,z,a,body,wing),g=>flitter(g,p,level-1))
 }
 
@@ -402,14 +400,24 @@ const EAGLE_AVIARIES=[
  [[[-283,405],[-291.3,414.1],[-276.8,426.9],[-268.3,416.4],[-283,405]],'crowned'],
  [[[-291.3,414.1],[-303.2,417.5],[-309.2,423.5],[-303.4,432.4],[-288.3,432.4],[-282.1,430],[-276.8,426.9],[-291.3,414.1]],'sea']]
 function raptor(x,y,z,a,kind){
- const g=group(scene,x,y,z,a);g.scale.setScalar(1.4);const c={condor:['#1f1f22','#1f1f22','#b9877a','#f2f0ea','#d9cdb0'],crowned:['#5a4130','#3b2a20','#5a4130','#c9b08f','#2f2a25'],sea:['#2e2a26','#2e2a26','#2e2a26','#f4f2ec','#f0a630'],cal:['#1f1f22','#1f1f22','#d9824a','#1f1f22','#e3d3b0']}[kind]
- B(g,c[0],0,.55,0,.34,.5,.3,round);B(g,c[3],0,.5,.16,.2,.32,.12,round)
+ const g=group(scene,x,y,z,a)
+ // Perch height and full wingspan are separate constraints. The folded wing tip is .62 below its pivot.
+ const [scale,span]={condor:[.97,3.06],cal:[.92,2.84],crowned:[.69,1.72],sea:[.83,2.44]}[kind]
+ g.scale.setScalar(scale);g.userData.extension=(span/(2*scale)-.27)/.62
+ const c={condor:['#1f1f22','#1f1f22','#b9877a','#f2f0ea','#d9cdb0'],crowned:['#5a4130','#3b2a20','#5a4130','#c9b08f','#2f2a25'],sea:['#2e2a26','#2e2a26','#2e2a26','#f4f2ec','#f0a630'],cal:['#1f1f22','#1f1f22','#d9824a','#1f1f22','#e3d3b0']}[kind]
+ B(g,c[0],0,.55,0,.285,.414,.254,round)
+ if(kind==='crowned'){B(g,c[3],0,.5,.16,.2,.32,.12,round)
+   for(let i=-2;i<=2;i++)B(g,c[0],0,.5+i*.078,.25-i*i*.004,.145,.012,.034)}
  if(kind==='condor')B(g,c[3],0,.86,.02,.2,.08,.2,round)
  if(kind==='sea')for(const s of [-1,1])B(g,c[3],s*.26,.72,.02,.07,.12,.14,round)
  g.userData.head=limb(g,0,.95,.05,h=>{B(h,c[2],0,.05,.02,.13,.14,.15,round);B(h,c[4],0,.02,.17,.05,.07,.12,round)
+   for(const s of [-1,1]){B(h,'#d8a352',s*.111,.073,.084,.024);B(h,'#111',s*.126,.074,.09,.014)}
+   L(h,c[4],[0,.023,.254],[0,-.062,.276],.034,cone)
    if(kind==='crowned')for(const s of [-1,1])Q(h,c[1],s*.04,.19,-.03,.03,.14,.05)})
  g.userData.legs=[-1,1].map(s=>{const w=limb(g,s*.27,.78,-.05,l=>B(l,c[1],0,-.2,0,.09,.42,.26,round));w.rotation.z=s*.12;return w})
- Q(g,kind==='condor'?c[1]:c[3],0,.32,-.3,.18,.05,.3);for(const s of [-1,1])L(g,'#d9b45a',[s*.09,.32,.02],[s*.09,0,.05],.035)
+ B(g,kind==='sea'?c[3]:c[1],0,.3,-.215,.152,.238,.065).rotation.x=.45
+ for(const s of [-1,1]){L(g,'#d9b45a',[s*.09,.32,.02],[s*.09,.021,.05],.035)
+   for(let d=-1;d<=1;d++)L(g,'#d9b45a',[s*.09,.021,.05],[s*.09+d*.045,.014,.14],.016)}
  return g
 }
 // The trail has square weldmesh (1:03:33), the cat enclosures diamond
@@ -582,10 +590,7 @@ function owensAviary(){
  for(let i=0;i<26;i++){const x=-32+R()*32,z=200+R()*50;if(!inside(x,z,p))continue
    const [body,wing]=pick(birds),y=i%3?H(x,z)+2+R()*10:H(x,z)+1.4,fa=R()*6.3
    if(i%3){actor(()=>aviaryBird(x,y,z,fa,body,wing),g=>flitter(g,p,top-1));continue}
-   const gg=group(scene,x,y,z,fa)
-   B(gg,body,0,0,0,.16,.15,.28,round);B(gg,body,0,.1,.15,.1);Q(gg,'#e9b24a',0,.09,.27,.03,.03,.08);B(gg,wing,0,-.02,-.22,.07,.05,.16,round)
-   if(i%3)for(const s of [-1,1]){const w=Q(gg,wing,s*.24,.03,0,.34,.02,.14);w.rotation.z=s*.25}
-   else L(scene,'#6b513a',[x-.6,y-.17,z],[x+.6,y-.17,z],.05)}
+   aviaryBird(x,y,z,fa,body,wing,null,0,true)}
 }
 
 // The Allen's swamp monkey habitat (OpenStreetMap "Swamp Monkey") on Lower Park Way: a mesh-fenced yard with a shallow
@@ -613,6 +618,35 @@ function swampMonkeys(){
  swampTroop(trees.map(([x,z])=>[x,H(x,z),z]),pool,(x,z)=>insideBy(x,z,p,1)&&trees.every(([u,v])=>Math.hypot(x-u,z-v)>1))
 }
 
+// Golden lion tamarin, facing along a horizontal branch. Anchor the feet
+// at its upper surface and drape the non-prehensile tail over one side.
+const tamarinTailPath=[[0,0,0],[.045,-.015,-.044],[.077,-.071,-.065],[.083,-.188,-.06],[.074,-.282,-.031]]
+function tamarinActor(x,y,z){
+ const g=group(scene,x,y,z,Math.PI/2),gold='#e89a32',mane='#f4b548',dark='#39251d'
+ const body=g.userData.body=limb(g,0,0,0,b=>{
+   B(b,gold,0,.078,0,.042,.046,.091,round)
+   for(const side of [-1,1])for(const front of [true,false]){
+     const sx=side*.022,k=front?1:-1
+     L(b,gold,[sx,.081,k*.048],[sx,.043,k*.038],.016)
+     L(b,gold,[sx,.043,k*.038],[sx,.009,k*.064],.011)
+     B(b,'#a76429',sx,.003,k*.064+.008,.009,.006,.02,round)
+   }
+ })
+ g.userData.tail=limb(body,0,.079,-.077,t=>{
+   const path=tamarinTailPath
+   for(let i=1;i<path.length;i++){L(t,'#c67928',path[i-1],path[i],.013-i*.001);B(t,'#c67928',...path[i],.013-i*.001)}
+ })
+ g.userData.head=limb(body,0,.112,.081,h=>{
+   B(h,mane,0,0,0,.049,.05,.041,round)
+   B(h,dark,0,0,.026,.029,.032,.021,round)
+   B(h,'#644038',0,-.012,.043,.015,.012,.012)
+   for(const e of [-1,1]){
+     B(h,'#17100e',e*.012,.006,.045,.006)
+     B(h,'#ffdfad',e*.012,.008,.05,.0016)
+   }
+ })
+ return g
+}
 // Parker Aviary (OpenStreetMap 1430020594; Wikipedia: a walk-through aviary of South American birds - Andean
 // cock-of-the-rocks, motmots, macaws, oropendolas, Inca terns, toucans, teals, sunbitterns - and golden lion tamarins).
 // The mapped box becomes a dark-green mesh aviary with a flat top, plants, a small pond, birds and tamarins. Guesses: the
@@ -637,13 +671,10 @@ function parkerAviary([p]){
  for(let i=0;i<20;i++){const x=-20+R()*20,z=253+R()*24;if(!inside(x,z,p))continue
    const [body,bill,bl]=kinds[i%5],y=H(x,z)+(i%2?2+R()*6:1.4),fa=R()*6.3
    if(i%2){actor(()=>aviaryBird(x,y,z,fa,body,body,bill,bl),g=>flitter(g,p,top-1));continue}
-   const gg=group(scene,x,y,z,fa)
-   B(gg,body,0,0,0,.17,.17,.3,round);B(gg,body,0,.11,.16,.11);Q(gg,bill,0,.1,.27+bl/2,.06,.07,bl)
-   if(i%2)for(const s of [-1,1]){const w=Q(gg,body,s*.26,.03,0,.36,.02,.15);w.rotation.z=s*.25}else L(scene,'#6b513a',[x-.6,y-.18,z],[x+.6,y-.18,z],.05)}
- for(const [x,z] of [[-6,262],[-12,256],[-4,270]]){if(!inside(x,z,p))continue;const y=H(x,z)+3.2,gg=group(scene,x,y,z,R()*6.3)
-   L(scene,'#6b513a',[x-.8,y-.1,z],[x+.8,y-.1,z],.06);gg.removeFromParent()
-   actor(()=>{const g=group(scene,x,y,z,Math.PI/2),body=g.userData.body=limb(g,0,0,0,q=>{B(q,'#e8a53a',0,.12,0,.1,.12,.16,round);L(q,'#d08a2a',[0,.1,-.14],[0,-.4,-.2],.02)})
-     g.userData.head=limb(body,0,.2,.12,q=>{B(q,'#f0b84a',0,.05,0,.09,.09,.09,round);B(q,'#3a2a22',0,.04,.08,.04,.04,.02,round)});return g},g=>{
+   aviaryBird(x,y,z,fa,body,body,bill,bl,true)}
+ for(const [x,z] of [[-6,262],[-12,256],[-4,270]]){if(!inside(x,z,p))continue;const y=H(x,z)+3.2
+   L(scene,'#6b513a',[x-.8,y-.1,z],[x+.8,y-.1,z],.06)
+   actor(()=>tamarinActor(x,y-.04,z),g=>{
      let goal=x,wait=Math.random()*3,look=0;const body=g.userData.body,head=g.userData.head
      return (a,t,dt)=>{const p=g.position
        if(wait>0){wait-=dt;body.position.y*=.8;look-=dt;if(look<=0){look=.3+Math.random()*1.2;head.rotation.y=(Math.random()-.5)*2.2;head.rotation.x=(Math.random()-.5)*.6}
@@ -956,10 +987,7 @@ function westAfricaAviary(){
  for(let i=0;i<24;i++){const x=-56+R()*41,z=-49+R()*32;if(!inside(x,z,p))continue
    const [body,wing]=birds[i%4],y=i%3?H(x,z)+2+R()*8:H(x,z)+1.3,fa=R()*6.3
    if(i%3){actor(()=>aviaryBird(x,y,z,fa,body,wing),g=>flitter(g,p,top-1));continue}
-   const gg=group(scene,x,y,z,fa)
-   B(gg,body,0,0,0,.15,.14,.27,round);B(gg,body,0,.1,.14,.1);Q(gg,'#2a2a2a',0,.09,.25,.03,.03,.07);B(gg,wing,0,-.02,-.2,.07,.05,.15,round)
-   if(i%3)for(const s of [-1,1]){const w=Q(gg,wing,s*.23,.03,0,.32,.02,.13);w.rotation.z=s*.25}
-   else L(scene,'#6b513a',[x-.6,y-.17,z],[x+.6,y-.17,z],.05)}
+   aviaryBird(x,y,z,fa,body,wing,null,0,true)}
 }
 AREA_HOOKS.push([-38,-36,westAfricaAviary])
 
@@ -2412,7 +2440,7 @@ function pig(x,z,a,c,band,crest){
  for(const [lx,lz] of [[-.15,.3],[.15,.3],[-.15,-.3],[.15,-.3]])L(g,c,[lx,.3,lz],[lx,0,lz],.05)
 }
 AREA_HOOKS.push([-268,241,()=>{for(const p of COUGAR_YARDS)catYard(densePoly(p))
- bigCats([[-253.5,239.5,-2.6,'female',.95]],COUGAR_YARDS[0],{speed:.9,pause:[20,60]});bigCats([[-272,241,1.4,'female',.95]],COUGAR_YARDS[1],{speed:.9,pause:[20,60]})}])
+ bigCats([[-253.5,239.5,-2.6,'cougar',.85]],COUGAR_YARDS[0],{speed:.9,pause:[20,60]});bigCats([[-272,241,1.4,'cougar',.85]],COUGAR_YARDS[1],{speed:.9,pause:[20,60]})}])
 AREA_HOOKS.push([-294,296,()=>{catYard(densePoly(PECCARY_YARD));catYard(densePoly(WARTY_YARD))
  sandCover(PECCARY_YARD,12,['#9c8462','#8f7a5a']);sandCover(WARTY_YARD,10,['#8f7a5a','#7f6c50'])
  const prub=peccaryRub(PECCARY_YARD)

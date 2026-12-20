@@ -71,14 +71,14 @@ function giraffeWaterBasin(){
  B(scene,'#cbc6ba',x+.35,y+.35,z-.2,.16,.35,.16,new T.CylinderGeometry(1,1,1,12))
  bake(scene)
  YARD_SOLIDS.push([x,z,2.1])
- if(typeof GIRAFFE_WATER!=='undefined')GIRAFFE_WATER.push({x,z,r:1.78})
+ if(typeof GIRAFFE_WATER!=='undefined')GIRAFFE_WATER[0]={x,z,y:y+.22,r:1.78}
 }
 AREA_HOOKS.push([47.1,84.3,giraffeWaterBasin])
 // The yard's second feeder pole (S6 2022, S7 2018, S11 2024 all show two thatch-capped poles). In S11 and S18 it
 // stands left of the basin, beyond it, near the faux-rock structure's west end. Placed on the ~2 m round cap in S16
 // at about (55.2,76.5). Its basket joins GIRAFFE_FEEDERS, so the adults browse at either pole. Estimates: that the
 // disc is this pole's cap (S16 also shows discs at ~(73,67-77), not seen in any photo).
-AREA_HOOKS.push([53.7,79.5,()=>{const x=53.7,z=79.5;if(insideBy(x,z,GIRAFFE_YARD,3)){feederPole(x,z,H(x,z));GIRAFFE_FEEDERS.push({x,z,y:H(x,z)+4.6,busy:null});bake(scene)}}])
+AREA_HOOKS.push([53.7,79.5,()=>{const x=53.7,z=79.5;if(insideBy(x,z,GIRAFFE_YARD,3)){feederPole(x,z,H(x,z));giraffeFeeder(x,z,H(x,z));bake(scene)}}])
 // The red-brown shade sail over the giraffe barn's yard side (S12, Dec 2024): a fabric sail tensioned from the barn's
 // eave out over the yard, sagging between its corners, its outer edge above an adult giraffe's head. The barn is OSM
 // building block 14 (data.blocks[14], roof at 94.83 m); its yard-facing wall runs (31.18,87.36)-(46.63,96.63).

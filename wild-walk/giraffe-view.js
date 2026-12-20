@@ -212,7 +212,7 @@ const GiraffeView=(()=>{
    }
    B(g,'#a38745',0,4.353,0,.348,.22,.348)
    YARD_SOLIDS.push([x,z,.25])
-   GIRAFFE_FEEDERS.push({x,z,y:y+4.6,busy:null})
+   giraffeFeeder(x,z,y)
    // Stripped browse tied beside the kerb, just beyond the clipped hedge.
    for(const [x,z] of [[68.92,69.14],[65.4,70.85]]){
      const rack=group(scene,x,H(x,z),z,.44)

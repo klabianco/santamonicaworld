@@ -1,0 +1,21 @@
+# Zoo birds, reptiles and butterflies
+
+Run `node tests/zoo-birds.cjs` from `site-bike`. The test bakes real model geometry using the zoo’s Three.js build and measures transformed vertices in metres. It drives raptors into their sunning pose, unfolds mallard wings and lowers flamingos to feed. Results below are rounded and represent typical adults. The individual animals at the Zoo have not been measured.
+
+| Animal and reference | Model | Change |
+| --- | --- | --- |
+| [American flamingo](https://sdzwildlifeexplorers.org/animals/american-flamingo) | 1.446 m standing | Lowered the body, bent the bill, added eye details and articulated the neck. Uncoiling the neck brings the bill 5 cm below foot level without stretching the skull. |
+| [African penguin](https://animals.sandiegozoo.org/animals/african-penguin) | 67.3 cm tall | Both poses share a detailed head with a white cheek stripe and pink above the eye. The swimmer measures 73.3 cm from bill to trailing feet, a separate pose check. |
+| [Andean](https://animals.sandiegozoo.org/animals/andean-condor) and [California](https://animals.sandiegozoo.org/animals/california-condor) condors | 3.06 and 2.84 m spans | Separate body and wing measurements replace the common 1.4 multiplier. |
+| [Crowned](https://animals.sandiegozoo.org/animals/crowned-eagle) and [Steller’s sea](https://lazoo.org/explore-your-zoo/our-animals/birds/stellers-sea-eagle) eagles | 1.72 and 2.44 m spans | Added hooked bills, eyes, toe detail and crowned eagle breast bars. |
+| [Secretary bird](https://animals.sandiegozoo.org/animals/secretary-bird) | 1.33 m including crest | Exposed lower legs with ankle and toes, curved bill and folded wings. |
+| [Mallard](https://www.allaboutbirds.org/guide/Mallard/id) | 52.9 cm long, 87.7 cm span | Added speculum markings and made the folded wings extend during display. |
+| [Western gull](https://www.allaboutbirds.org/guide/western_gull/id) and [American crow](https://www.allaboutbirds.org/guide/American_Crow/id) | 1.34 and 0.94 m spans | Rebuilt the two overhead silhouettes with separate head, tail and outer wing shapes. |
+| [Anna’s hummingbird](https://www.allaboutbirds.org/guide/Annas_Hummingbird/id) and [black phoebe](https://www.allaboutbirds.org/guide/Black_Phoebe/id) | 10.0 and 15.9 cm long | Removed visibility enlargement. Hummingbird bill reaches flowers at its new scale. |
+| [Galápagos giant tortoise](https://animals.sandiegozoo.org/animals/galapagos-giant-tortoise) | 1.75 m total | Reduced size and adjusted vertical travel with the same factor. Added shell plates, eyes and nostrils. |
+| [Western fence lizard](https://torreypine.org/nature-center/reptiles-amphibians/lizards/) | 18 cm total | Corrected the long tail, added bent legs, toes, eyes and back markings. |
+| [Monarch](https://www.butterfliesandmoths.org/species/Danaus-plexippus), [painted lady](https://environment.bm/painted-lady) and [cabbage white](https://www.butterfliesandmoths.org/species/Pieris-rapae) | 10.0, 6.2 and 5.2 cm spans | Sized the three live butterflies separately and added antennae and wing markings. The giant butterflies on the Spineless Marvels facade and projections are exhibit art. |
+
+The unnamed aviary birds use shared perched and flying geometry. Small birds use a [starling](https://www.allaboutbirds.org/guide/European_Starling/id) size proxy around 21 cm and the large-billed bird uses a [toco toucan](https://animals.sandiegozoo.org/animals/toucan) proxy around 61 cm. Species assignments and branch placement still need aviary-specific evidence. The [gharial](https://nationalzoo.si.edu/animals/gharial) retains a 4.16 m length with newly separated jaws, eyes, dorsal scutes, bent limbs and tapering tail. The [ground hornbill](https://animals.sandiegozoo.org/animals/hornbill) retains a 1.10 m bill-to-tail extent and gains facial skin and a casque. Those two measurements track geometry regressions.
+
+These checks do not establish a match to individual zoo residents, feather-level detail or contact throughout every animation. The models use simplified surfaces and some folded limbs still change scale. Water depth varies over the lagoon. Small animals are harder to see from distant paths at natural size. Interior displays, food props, static scenery and other species outside these builders have no new dimension guarantees.

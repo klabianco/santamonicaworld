@@ -306,7 +306,8 @@ function giraffeSkin(g,rows,axis,color){
  }
  for(let i=1;i<rows.length;i++)for(let j=0;j<n;j++){
    const a=(i-1)*n+j,b=(i-1)*n+(j+1)%n
-   idx.push(a,b,b+n,a,b+n,a+n)
+   if(axis==='y')idx.push(a,b+n,b,a,a+n,b+n)
+   else idx.push(a,b,b+n,a,b+n,a+n)
  }
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
@@ -344,22 +345,43 @@ function giraffeCoat(mat,offset,shift,scale=1){
    `)
  }
 }
+// Metres in a tall adult's rest frame. Share the hide outline with the mane and throat animation.
+const giraffeSkull=[0,4.94,1.49]
+const giraffeNeck=[[2.22,.61,.325,.34],[2.61,.66,.4,.485],[2.91,.71,.355,.447],
+ [3.17,.79,.286,.368],[3.49,.93,.228,.299],[3.92,1.14,.187,.247],
+ [4.36,1.34,.157,.211],[4.72,1.45,.147,.191],[4.97,1.48,.15,.183],[5.065,1.47,.096,.119]]
+function giraffeOutline(y,side){
+ let i=1
+ while(i<giraffeNeck.length-1&&giraffeNeck[i][0]<y)i++
+ const a=giraffeNeck[i-1],b=giraffeNeck[i],t=(y-a[0])/(b[0]-a[0])
+ return (a[1]+side*a[3])*(1-t)+(b[1]+side*b[3])*t
+}
 function giraffeBody(g,offset,walk){
- const gold='#d7a46a',darkBrown='#493022',ivory='#ddc59b'
- giraffeSkin(g,[[-1.22,2.13,.04,.08],[-1.15,2.09,.26,.36],[-.95,2.05,.44,.57],[-.72,2.07,.51,.62],
-   [-.4,2.1,.525,.634],[0,2.13,.56,.69],[.35,2.23,.56,.75],[.65,2.33,.515,.78],[.9,2.36,.386,.64],
-   [1.08,2.39,.24,.42],[1.14,2.42,.04,.06]],'z',gold)
+ const gold='#d7a46a',darkBrown='#493022'
+ giraffeSkin(g,[[-1.22,2.19,.04,.08],[-1.15,2.16,.24,.338],[-.95,2.14,.411,.52],[-.72,2.15,.48,.565],
+   [-.4,2.16,.491,.556],[0,2.21,.519,.624],[.35,2.31,.52,.727],[.65,2.39,.48,.78],[.9,2.42,.36,.618],
+   [1.08,2.44,.22,.398],[1.14,2.48,.04,.06]],'z',gold)
  const legs=[]
  for(const front of [true,false])for(const s of [-1,1]){
    const dz=front?.72:-.77,ankle=dz+(s>0?.09:-.105),x=s*.298
    const knee=dz+(front?.045:-.153)
    const leg=(q,ox,oy,oz)=>{
      const point=(y,z,w,d)=>[y-oy,z-oz,w,d,x-ox]
-     giraffeSkin(q,[point(.084,ankle,.072,.082),point(.227,ankle-.036,.086,.087),point(.351,ankle-.02,.057,.068),
-      point(.76,knee,.074,.078),point(.98,knee,.096,.106),point(1.07,knee,.109,.109),
-      point(1.25,dz,.096,.118),point(1.51,dz+.052,.122,.161),point(1.76,dz+.038,.155,.234),
-      point(1.99,dz,.184,.31),point(2.23,dz,.168,.246),point(2.45,dz,.116,.139)],'y',gold)
-     for(const side of [-1,1])B(q,darkBrown,x+.041*side-ox,.078-oy,ankle+.044-oz,.054,.145,.127,new T.CylinderGeometry(.72,1,1,8))}
+     const lower=(part,x0,y0,z0)=>{
+       giraffeSkin(part,[[.084,ankle,.072,.082],[.227,ankle-.036,.083,.087],[.351,ankle-.02,.054,.065],
+         [.76,knee,.062,.07],[.98,knee,.086,.092],[1.07,knee,.097,.102],[1.15,knee,.079,.078]]
+         .map(([y,z,r,d])=>[y-y0,z-z0,r,d,x-x0]),'y',gold)
+       for(const side of [-1,1])B(part,darkBrown,x+.041*side-x0,.078-y0,ankle+.044-z0,.054,.145,.127,new T.CylinderGeometry(.72,1,1,8))
+     }
+     if(walk){
+       q.userData.shin=limb(q,0,1.07-oy,knee-oz,p=>lower(p,x,1.07,knee))
+       q.userData.toe=ankle+.044-knee
+     }
+     else lower(q,0,0,0)
+     giraffeSkin(q,[point(1,knee,.078,.083),point(1.07,knee,.098,.103),
+      point(1.25,dz,.085,.106),point(1.58,dz+.03,.103,.133),point(1.82,dz+.038,.143,.211),
+      point(2.06,dz,.176,.29),point(2.31,dz,.157,.235),point(2.49,dz,.109,.132)],'y',gold)
+   }
    if(walk)legs.push(limb(g,x,2.2,dz,q=>leg(q,x,2.2,dz)))
    else leg(g,0,0,0)
  }
@@ -367,23 +389,28 @@ function giraffeBody(g,offset,walk){
  bake(g)
  if(!cpu){
    giraffeCoat(g.children.at(-1).material,offset,[0,0,0])
-   for(const q of legs)giraffeCoat(q.children.at(-1).material,offset,[q.position.x,q.position.y,q.position.z])
+   for(const q of legs){
+     const shin=q.userData.shin
+     giraffeCoat(q.children.at(-1).material,offset,q.position.toArray())
+     giraffeCoat(shin.children.at(-1).material,offset,shin.position.clone().add(q.position).toArray())
+   }
  }
  // The neck is its own group, hinged at its base (NX,NY,NZ) inside the withers, so it can swing forward when walking.
  const NY=2.4,NZ=.75,N=group(g,0,NY,NZ)
- giraffeSkin(N,[[2.17,.62,.38,.4],[2.54,.65,.424,.5],[2.88,.73,.38,.44],[3.25,.84,.306,.36],
-  [3.64,1.02,.252,.313],[4.06,1.22,.207,.285],[4.42,1.35,.176,.248],[4.7,1.39,.177,.233],[4.83,1.39,.118,.14]].map(([u,y,r,h])=>[u-NY,y-NZ,r,h]),'y',gold)
- for(let j=0;j<35;j++){
-   const k=j/34,y=2.88+k*1.79,z=.287+k*.864-.058*S(k*pi*2)
-   L(N,darkBrown,[0,y-NY,z+.058-NZ],[0,y+.053-NY,z-.083-.019*S(j)-NZ],.052,cone)
+ giraffeSkin(N,giraffeNeck.map(([y,z,r,d])=>[y-NY,z-NZ,r,d]),'y',gold)
+ for(let j=0;j<43;j++){
+   const y=2.97+j*.046,z=giraffeOutline(y,-1)
+   L(N,darkBrown,[0,y-NY,z+.058-NZ],[0,y+.053-NY,z-.066-.014*S(j)-NZ],.047,cone)
  }
  bake(N);g.userData.neck=N
  if(!cpu)giraffeCoat(N.children.at(-1).material,offset,[0,NY,NZ])
  const tuft=group(g,0,2.24,-1.14)
- L(tuft,'#936344',[0,0,0],[0,-.87,-.15],.027)
- B(tuft,darkBrown,0,-.95,-.18,.062,.237,.06)
- bake(tuft)
- const h=group(N,0,4.64-NY,1.415-NZ)
+ const tail=new T.CatmullRomCurve3([new V(),new V(0,-.14,-.103),new V(0,-.46,-.109),new V(0,-.82,-.154)])
+ add(tuft,new T.TubeGeometry(tail,10,.026,7,false),'#936344',0,0,0,1,1,1)
+ for(let i=-2;i<=2;i++)L(tuft,darkBrown,[0,-.727,-.136],[i*.021,-1.09+.017*i*i,-.187+.026*S(4*i)],.043,cone)
+ bake(tuft);g.userData.tuft=tuft
+ const h=group(N,0,giraffeSkull[1]-NY,giraffeSkull[2]-NZ)
+ h.scale.setScalar(.84)
  giraffeSkin(h,[[-.204,.02,.071,.1],[-.097,.048,.213,.238],[.033,.074,.245,.264],
     [.188,.055,.223,.229],[.31,-.015,.165,.177],[.47,-.074,.14,.145],[.61,-.105,.16,.142],[.7,-.138,.099,.105]],'z','#c79256')
  // muzzle and nose: grey-brown on the zoo's Masai giraffes (S12 close-up, Dec 2024), not pale
@@ -391,17 +418,18 @@ function giraffeBody(g,offset,walk){
  B(h,'#6e5f57',0,-.12,.61,.168,.111,.122,round)
  B(h,'#543629',0,-.2,.604,.155,.028,.131)
  for(const s of [-1,1]){
-   B(h,'#d1a169',s*.329,.183,-.094,.218,.093,.069,round).rotation.z=s*.41
-   B(h,'#604034',s*.35,.189,-.05,.16,.059,.048,round).rotation.z=s*.41
+   B(h,'#d1a169',s*.325,.201,-.118,.219,.101,.078,round).rotation.set(.16,s*.35,s*.48)
+   B(h,'#604034',s*.347,.21,-.069,.16,.067,.049,round).rotation.set(.16,s*.35,s*.48)
    L(h,'#a27045',[s*.113,.225,-.024],[s*.143,.511,-.084],1,new T.CylinderGeometry(.044,.067,1,9))
    B(h,darkBrown,s*.146,.517,-.084,.06,.068,.063)
    B(h,'#9c8670',s*.197,.106,.184,.066,.092,.108)
    B(h,'#261b15',s*.222,.122,.208,.052,.049,.068,round)
    B(h,'#f7edd7',s*.252,.14,.241,.012)
+   for(let j=-2;j<=2;j++)L(h,'#2e201b',[s*.248,.159,.207+j*.021],[s*.298,.183,.212+j*.028],.008,cone)
    B(h,'#492f22',s*.112,-.084,.692,.034,.023,.031)
  }
  bake(h);g.userData.head=h
- if(!cpu)giraffeCoat(h.children.at(-1).material,offset,[0,4.64,1.415],2.2)
+ if(!cpu)giraffeCoat(h.children.at(-1).material,offset,giraffeSkull,2.2)
  // Walking, a giraffe carries its neck lower and further forward (~55-60 deg from level in S13, Dec 2024, against ~70+
  // standing) and the neck pumps fore and aft with the forelegs' stride. Estimates: the lean (.24 rad) and pump.
  let lastT=null,lx=0,lz=0,lean=0

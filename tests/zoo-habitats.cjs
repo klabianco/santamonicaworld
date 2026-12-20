@@ -69,6 +69,7 @@ vm.runInNewContext(part(life,'function tortoiseLife(', '// Secretarybird preenin
   tortoiseActor(x,z){
     const g=pig();
     g.position={x,z};
+    g.scale={x:.86,y:.86,z:.86};
     Object.assign(g.userData.head,{position:{set:noOp},scale:{setScalar:noOp}});
     return g;
   },

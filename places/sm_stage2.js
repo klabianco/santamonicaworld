@@ -6042,6 +6042,26 @@ export function buildTelephone(g, P3){ const B = CITY.bldgs.find(b => b.box && M
       for (let j = 1; j < 10; j++){ const q = pt(j/10), s = new THREE.Mesh(new THREE.SphereGeometry(.07, 5, 4), bulb); s.position.set(...W(q[0], q[1], q[2])); grp.add(s); }
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 3.2, 5), wire); pole.position.set(...W(u1, VF + .2, 1.6)); grp.add(pole); } }
   g.add(grp); mergeStatic(grp); }
+// 632 Arizona Ave (see AZ632)
+export function buildAz632(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1106.2) < 1.2 && Math.abs(b.box[1] + 610) < 1.2); if (!B) return;
+  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;
+  const W = (s, t, y) => P3(s, t, Y0 + y), DS = THREE.DoubleSide;
+  const ext = (P, y0, y1, m) => { const geo = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0], p[1]))), { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }), a = geo.attributes.position;
+    for (let i = 0; i < a.count; i++){ const w = W(a.getX(i), a.getY(i), y0 + a.getZ(i)); a.setXYZ(i, w[0], w[1], w[2]); } geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const off = (P, d) => { let ar = 0; for (let i = 0; i < P.length; i++){ const p = P[i], q = P[(i + 1) % P.length]; ar += p[0]*q[1] - q[0]*p[1]; } const sg = ar > 0 ? 1 : -1;
+    return P.map((p, i) => { const a = P[(i + P.length - 1) % P.length], b = P[(i + 1) % P.length], n1 = [p[1] - a[1], -(p[0] - a[0])], n2 = [b[1] - p[1], -(b[0] - p[0])], l1 = Math.hypot(...n1) || 1, l2 = Math.hypot(...n2) || 1, nx = n1[0]/l1 + n2[0]/l2, ny = n1[1]/l1 + n2[1]/l2, ln = Math.hypot(nx, ny) || 1; return [p[0] + sg*d*nx/ln, p[1] + sg*d*ny/ln]; }); };
+  // a footprint with its northeast corner (toward 7th and Arizona) rounded
+  const shape = (s0, t0, s1, t1, r) => { const P = [[s0, t0]]; for (let k = 0; k <= 8; k++){ const a = -Math.PI/2 + k*Math.PI/16; P.push([s1 - r + r*Math.cos(a), t0 + r + r*Math.sin(a)]); } P.push([s1, t1], [s0, t1]); return P; };
+  // the walls: tan with dark shop windows (one storey), cream with a ribbon window (the block behind)
+  const tanM = new THREE.MeshStandardMaterial({ roughness: .85, side: DS, map: canvasTex(128, 64, x => { x.fillStyle = '#d8b48b'; x.fillRect(0, 0, 128, 64); x.fillStyle = '#2b2a28'; x.fillRect(18, 16, 92, 34); x.fillStyle = '#6b4a35'; x.fillRect(18, 16, 92, 5); x.fillStyle = 'rgba(230,200,150,.35)'; x.fillRect(22, 30, 84, 20); x.fillStyle = '#b98f69'; x.fillRect(0, 56, 128, 8); }, true) }); tanM.map.repeat.set(1/4.2, 1/3.6); tanM.map.offset.set(0, .3/3.6);
+  const lo = shape(S0, T0, S1, T1, 3.2), hi = shape(S0, T0 + 4, S0 + 12.5, T1, 2.6);
+  ext(lo, 0, 4.1, mat(0xd8b48b)); ext(off(lo, .03), .3, 3.9, tanM); ext(off(lo, .3), 4.1, 4.5, mat(0xf3efe6, .7));
+  ext(hi, 4.1, 7.4, mat(0xebe2cf)); ext(off(hi, .04), 5.2, 6.2, mat(0x30353a, .3)); ext(off(hi, .05), 6.9, 7.15, mat(0x7a4a32)); ext(off(hi, .2), 7.4, 7.7, mat(0xf1ece0, .7));
+  for (const [s, t] of [[S0 + 15, T0 + 6], [S0 + 18.5, T0 + 9]]) ext([[s, t], [s + 1.6, t], [s + 1.6, t + 1.2], [s, t + 1.2]], 4.5, 5.5, mat(0xc9ccce, .5));
+  // planters along 7th
+  for (const t of [T0 + 7, T0 + 10.5]){ ext([[S1 + .2, t], [S1 + 1.1, t], [S1 + 1.1, t + 2.6], [S1 + .2, t + 2.6]], 0, .6, mat(0x8c7e6e)); const b = new THREE.Mesh(new THREE.IcosahedronGeometry(.8, 0), mat(0x3f6a38, .9)); b.position.set(...W(S1 + .65, t + 1.3, 1.2)); grp.add(b); }
+  LAND_BOXES.push([S0, T0, S1, T1, Y0 + 4.5]);
+  g.add(grp); mergeStatic(grp); }
 // Santa Monica Christian Towers (see SMCT)
 export function buildSMCT(g, P3){ const L = SMCT[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
   const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, cream = L.c, aqua = 0x6fbfc4;

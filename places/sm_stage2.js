@@ -6097,6 +6097,44 @@ export function buildGibson(g, P3){ const B = CITY.bldgs.find(b => b.box && Math
     for (const [s0, t0, s1, t1] of [[S0 + 4, T0 + 4, S0 + 18, T0 + 4], [S0 + 4, T0 + 22, S0 + 18, T0 + 22]]){ for (const [s, t] of [[s0, t0], [s1, t1]]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 2.8, 5), po); p.position.set(...W(s, t, H + 2.1)); grp.add(p); }
       for (let k = 1; k < 14; k++){ const f = k/14, b = new THREE.Mesh(new THREE.SphereGeometry(.07, 5, 4), bulb); b.position.set(...W(s0 + (s1 - s0)*f, t0 + (t1 - t0)*f, H + 3.4 - Math.sin(Math.PI*f)*.5)); grp.add(b); } } }
   g.add(grp); mergeStatic(grp); }
+// 710 Broadway (see BWAY710)
+export function buildBway710(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1151.8) < 1.2 && Math.abs(b.box[1] + 195.8) < 1.2); if (!B) return;
+  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), Y0 = B.top - B.h, S0 = B.box[0], T0 = B.box[1], DS = THREE.DoubleSide;
+  const W = (u, w, y) => P3(S0 + u, T0 + w, Y0 + y);   // (u runs east from 7th St toward Lincoln, w south from Broadway)
+  const ext = (P, y0, y1, m) => { const geo = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0], p[1]))), { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }), a = geo.attributes.position;
+    for (let i = 0; i < a.count; i++){ const w = W(a.getX(i), a.getY(i), y0 + a.getZ(i)); a.setXYZ(i, w[0], w[1], w[2]); } geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const off = (P, d) => { let ar = 0; for (let i = 0; i < P.length; i++){ const p = P[i], q = P[(i + 1) % P.length]; ar += p[0]*q[1] - q[0]*p[1]; } const sg = ar > 0 ? 1 : -1;
+    return P.map((p, i) => { const a = P[(i + P.length - 1) % P.length], b = P[(i + 1) % P.length], n1 = [p[1] - a[1], -(p[0] - a[0])], n2 = [b[1] - p[1], -(b[0] - p[0])], l1 = Math.hypot(...n1) || 1, l2 = Math.hypot(...n2) || 1, nx = n1[0]/l1 + n2[0]/l2, ny = n1[1]/l1 + n2[1]/l2, ln = Math.hypot(nx, ny) || 1; return [p[0] + sg*d*nx/ln, p[1] + sg*d*ny/ln]; }); };
+  const rr = (u0, w0, u1, w1, r) => { const P = []; for (const [cu, cw, a0] of [[u1 - r, w0 + r, -Math.PI/2], [u1 - r, w1 - r, 0], [u0 + r, w1 - r, Math.PI/2], [u0 + r, w0 + r, Math.PI]]) for (let k = 0; k <= 5; k++){ const a = a0 + k*Math.PI/10; P.push([cu + r*Math.cos(a), cw + r*Math.sin(a)]); } return P; };
+  const seg = (a, b, y0, y1, dep, m) => { const A = W(a[0], a[1], 0), C = W(b[0], b[1], 0), L = Math.hypot(C[0] - A[0], C[2] - A[2]); if (L < .05) return; const me = new THREE.Mesh(new THREE.BoxGeometry(L, y1 - y0, dep), m);
+    me.position.set((A[0] + C[0])/2, Y0 + (y0 + y1)/2, (A[2] + C[2])/2); me.rotation.y = -Math.atan2(C[2] - A[2], C[0] - A[0]); grp.add(me); };
+  const box = (P, y1) => { const us = P.map(p => p[0]), ws = P.map(p => p[1]); LAND_BOXES.push([S0 + Math.min(...us) + .4, T0 + Math.min(...ws) + .4, S0 + Math.max(...us) - .4, T0 + Math.max(...ws) - .4, Y0 + y1]); };
+  const glassT = canvasTex(128, 128, x => { x.fillStyle = '#4c6f86'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#d7d0bd'; x.fillRect(8, 20, 30, 108); x.fillStyle = '#5d7f95'; x.fillRect(64, 0, 64, 128); const gr = x.createLinearGradient(0, 0, 128, 128); gr.addColorStop(0, 'rgba(220,235,245,.3)'); gr.addColorStop(1, 'rgba(220,235,245,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); x.fillStyle = '#9aa7ad'; x.fillRect(62, 0, 3, 128); }, true); glassT.repeat.set(1/3, 1/3.1);
+  const glass = new THREE.MeshStandardMaterial({ map: glassT, roughness: .2, metalness: .25, side: DS }), white = mat(0xf2f1ec, .6), bronze = mat(0x8c6b4c, .55);
+  const rail = new THREE.MeshStandardMaterial({ color: 0xc4dbe3, roughness: .1, transparent: true, opacity: .32, side: DS, depthWrite: false });
+  const shopT = canvasTex(128, 128, x => { x.fillStyle = '#2a3034'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#d6c7a3'; x.fillRect(6, 40, 116, 88); x.fillStyle = '#f3ecd9'; for (const c of [20, 60, 100]) x.fillRect(c, 22, 12, 5); x.fillStyle = '#2a3034'; x.fillRect(62, 0, 4, 128); }, true); shopT.repeat.set(1/5, 1/6.5);
+  const GF = 6.5, FH = 3.1;
+  // the podium: the new Vons and the shops, glass on the street sides, the courtyard and pool deck on its roof
+  const POD = [[1, 1], [96, 1], [96, 84], [1, 84]]; ext(POD, 0, GF - .05, mat(0xe9e7e0)); ext(off(POD, .05), 0, GF - .6, new THREE.MeshStandardMaterial({ map: shopT, roughness: .35, side: DS })); ext(off(POD, .4), GF - .6, GF, white); box(POD, GF);
+  // the four curving blocks: white slab edges, glass, bronze fins, glass rails on the balconies
+  for (const [P, n] of [[rr(2, 2, 36, 27, 9), 8], [rr(31, -1, 60, 21, 8), 8], [rr(57, 2, 95, 44, 7), 8], [rr(70, 42, 95, 84, 6), 7], [rr(24, 52, 52, 82, 5), 6]]){ const H = GF + (n - 1)*FH;
+    ext(P, GF, H, glass); const O = off(P, .7); for (let k = 1; k < n - 1; k++) ext(O, GF + k*FH - .28, GF + k*FH + .08, white); ext(off(P, .7), H, H + .7, white);
+    const F = off(P, .35); let acc = 0; for (let i = 0; i < F.length; i++){ const a = F[i], b = F[(i + 1) % F.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      for (let d = (2.4 - acc) % 2.4; d < L; d += 2.4){ const f = d/L, p = [a[0] + (b[0] - a[0])*f, a[1] + (b[1] - a[1])*f], q = [p[0] + (b[0] - a[0])/L*.3, p[1] + (b[1] - a[1])/L*.3]; seg(p, q, GF, H, .35, bronze); } acc = (acc + L) % 2.4; }
+    const RL = off(P, .66); for (let k = 1; k < n - 1; k++) for (let i = 0; i < RL.length; i++) seg(RL[i], RL[(i + 1) % RL.length], GF + k*FH + .08, GF + k*FH + 1.1, .04, rail);
+    box(P, H + .7);
+    const pv = mat(0x1e2b45, .35), us = P.map(p => p[0]), ws = P.map(p => p[1]), cu = (Math.min(...us) + Math.max(...us))/2, cw = (Math.min(...ws) + Math.max(...ws))/2, hu = (Math.max(...us) - Math.min(...us))/2 - 5, hw = (Math.max(...ws) - Math.min(...ws))/2 - 5;
+    for (let r = -1; r <= 1; r++) ext([[cu - hu, cw + r*hw*.6 - 1.2], [cu + hu, cw + r*hw*.6 - 1.2], [cu + hu, cw + r*hw*.6 + 1.2], [cu - hu, cw + r*hw*.6 + 1.2]], H + .7, H + 1, pv); }
+  // the courtyard on the podium: planting, a dark pool, trees; the pool deck by 7th St with pink umbrellas
+  { ext([[36, 26], [70, 26], [70, 50], [36, 50]], GF, GF + .1, mat(0x7c8a5a, .95)); ext([[44, 30], [58, 28], [60, 40], [46, 44]], GF + .1, GF + .16, mat(0x1d2b30, .2));
+    const tr = mat(0x5a4a3a, .9), lf = mat(0x45703c, .9); for (const [u, w] of [[40, 34], [64, 32], [62, 46], [40, 47], [52, 48]]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(.15, .2, 2.4, 6), tr); p.position.set(...W(u, w, GF + 1.2)); grp.add(p); const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 0), lf); c.position.set(...W(u, w, GF + 3)); grp.add(c); }
+    ext([[6, 46], [22, 46], [22, 70], [6, 70]], GF, GF + .08, mat(0xdcd3c3, .9)); ext([[11, 50], [16, 50], [16, 67], [11, 67]], GF + .08, GF + .14, mat(0x3fb7c9, .15));
+    const um = mat(0xe79aa6, .8), po = mat(0x777777, .5); for (let k = 0; k < 6; k++) for (const u of [8.4, 19.6]){ const w = 49 + k*3.4, p = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 2.3, 5), po); p.position.set(...W(u, w, GF + 1.2)); grp.add(p); const c = new THREE.Mesh(new THREE.ConeGeometry(1.2, .45, 4), um); c.position.set(...W(u, w, GF + 2.45)); grp.add(c); } }
+  // the older buildings at the south end of the block
+  { const winT = canvasTex(128, 128, x => { x.fillStyle = '#e4dccb'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#39434a'; x.fillRect(30, 30, 68, 60); x.fillStyle = '#e4dccb'; x.fillRect(62, 30, 4, 60); }, true); winT.repeat.set(1/3.5, 1/3.4);
+    const wm = new THREE.MeshStandardMaterial({ map: winT, roughness: .85, side: DS });
+    for (const [P, h, roof] of [[[[30, 86], [62, 86], [62, 106.5], [30, 106.5]], 9.5, 0xcfc8b8], [[[63, 85], [96, 85], [96, 106.5], [63, 106.5]], 10.5, 0xb5654a]]){ ext(P, 0, h, wm); ext(off(P, .1), h, h + .4, mat(roof, .9)); box(P, h + .4); } }
+  g.add(grp); mergeStatic(grp); }
 // Santa Monica Christian Towers (see SMCT)
 export function buildSMCT(g, P3){ const L = SMCT[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
   const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, cream = L.c, aqua = 0x6fbfc4;

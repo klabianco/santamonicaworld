@@ -33,6 +33,19 @@ for(const [kind,min,max] of [['zebra',1.3,1.5],['eland',1.6,1.8],['gazelle',.8,.
  check(nose.min.y,-.01,.05)
 }
 check(measure('okapi',okapiActor(0,0,0)).back,1.45,1.57)
+// Sweep the same opposing diagonal swings used by roamer. Verify baked
+// sole vertices after pitch and global foal scaling, independent of the solver.
+for(const [animal,swing,scale] of [[okapiActor(0,0,0),.35,1],[hoofedActor(0,0,'zebra',0),.32,1],[hoofedActor(0,0,'zebra',0),.36,.62]]){
+ bake(animal);animal.scale.setScalar(scale)
+ for(let step=0;step<=24;step++){
+   const phase=step*tau/24
+   animal.userData.legs.forEach((leg,i)=>leg.rotation.x=swing*S(phase+(i===0||i===3?0:pi)))
+   plantHooves(animal);animal.updateMatrixWorld(true)
+   const soles=animal.userData.legs.map(leg=>new T.Box3().setFromObject(leg,true).min.y)
+   check(Math.min(...soles),-.003,.003)
+   check(Math.max(...soles),-.003,.032)
+ }
+}
 const tapir=measure('tapir',tapirActor(0,0,0))
 check(tapir.length,1.9,2.4);check(tapir.back,.8,1)
 check(measure('camel',camelActor(0,0,0)).length,2.2,3.4)

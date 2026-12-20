@@ -8,7 +8,7 @@ Length runs from rump to the front of the model, excluding a separate tail, wate
 | --- | ---: | ---: | --- |
 | [Elephant](https://animals.sandiegozoo.org/animals/elephant) | 3.92 / 4.12 | 2.48 / 2.60 | Female average shoulder 2.4. The calf uses half the smaller adult scale and lacks tusks. |
 | [Hippo](https://animals.sandiegozoo.org/animals/hippo) | 3.83 | 1.59 | Length 3.3–5, shoulder up to 1.6. Smaller herd members retain 97% and 90% scales. |
-| [Giant panda](https://animals.sandiegozoo.org/animals/giant-panda) | 1.53 | 0.79 | Length 1.5–1.8, shoulder 0.70–0.80 |
+| [Giant panda](https://animals.sandiegozoo.org/animals/giant-panda) | 1.59 | 0.78 | Length 1.5–1.8, shoulder 0.70–0.80 |
 | [Polar bear](https://animals.sandiegozoo.org/animals/polar-bear) | 2.67 | 1.58 | Length 1.8–2.7, shoulder around 1.7 |
 | [Brown bear](https://animals.sandiegozoo.org/animals/brown-bear) | 1.93 | 1.13 | Length 1.8–3, shoulder 0.9–1.2. Montana has a further 5% scale increase. |
 | [Andean bear](https://animals.sandiegozoo.org/animals/andean-spectacled-bear) | 1.54 | 0.90 | [Smithsonian](https://nationalzoo.si.edu/animals/andean-bear) gives length 1.5–1.8, shoulder 0.6–0.9 |
@@ -27,3 +27,9 @@ Length runs from rump to the front of the model, excluding a separate tail, wate
 | [Meerkat](https://animals.sandiegozoo.org/animals/meerkat) | 0.28 | 0.07 | Length 0.24–0.29 |
 
 Where only length is given, height limits in the test preserve the rig's proportions. Tests also exercise the elephant's relaxed trunk, hippo surfacing and feeding, cat rest and rise, snow leopard tail and fennec standing transition. They do not evaluate every point of an animation cycle. No active rhinoceros rig was found in Wild Walk.
+
+## Giant panda close-up and motion checks
+
+The [SDZWA portrait of Bai Yun](https://animals.sandiegozoo.org/sites/default/files/2016-09/animals_hero_panda.jpg) informed the widening cheeks, low muzzle, ear spacing and direction of the eye patches. The [HG Virtual Tour](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=3674s) frames at 1:01:14 and 1:01:22 show the resting animal's head low against the logs, turned to the side. The stored stills are `outputs/zoo-reality/north/tour-3674.jpg` and `tour-3682.jpg`. They inform the resting pose only. The walk and feeding motion remain procedural.
+
+The standing mesh measures 1.594 m long and 0.782 m to the top of the back. During simulated seated feeding, reclining, peeling, lying down and rising, the test checks the lowest body or limb vertex against a flat floor. It verifies the bamboo intersects the mouth and gripping paw, including the second paw during stripping. It also samples 48 walking frames and 80 scent-marking frames. The flat-floor check allows 1 mm for ground contact and 1 cm for the side lean while marking. It does not measure foot sliding or contact across uneven terrain.

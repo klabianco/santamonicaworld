@@ -663,6 +663,35 @@ for(const p of u.people)assert.ok((p.x-ax)*dx+(p.z-az)*dz>2,'Group unable to pas
 console.log('Narrow path passing clearance '+closest.toFixed(2)+' m')
 }
 console.log('Patio actions and '+prev.size+' visitors passed, '+distance.toFixed(1)+' m walked, '+ascent.toFixed(1)+' m change in elevation')
+// Run the opening browse and its return to walking on the actual yard grade.
+{
+ const f=GIRAFFE_FEEDERS.find(f=>f.x===GiraffeView.eastPole.x&&f.z===GiraffeView.eastPole.z)
+ const a=[...ACTORS].find(a=>a.g===f.busy)
+ assert(a,'No animal at the east basket')
+ const g=a.g,u=g.userData
+ const tongue=u.head.children.find(c=>c.isMesh&&c.geometry.type==='TubeGeometry')
+ let contacts=0,prevHead,prevNeck
+ a.seed=.55
+ for(let j=1;j<=650;j++){
+   lifeClock=j*.05
+   a.brain(a,lifeClock,.05)
+   if(tongue.visible&&tongue.scale.z>.99){
+     const tip=tongue.localToWorld(tongue.geometry.parameters.path.getPoint(1))
+     const dy=tip.y-(f.y-4.6+4.353)
+     assert.ok(((tip.x-f.x)**2+(tip.z-f.z)**2)/(.348**2)+(dy/.22)**2<1,'Missed east basket')
+     contacts++
+   }
+   if(j>599&&j<625){
+     assert.ok(Math.abs(u.head.rotation.x-prevHead)<.12,'Head jump leaving basket')
+     assert.ok(Math.abs(u.neck.rotation.x-prevNeck)<.12,'Neck jump leaving basket')
+   }
+   prevHead=u.head.rotation.x;prevNeck=u.neck.rotation.x
+ }
+ assert(contacts>=8)
+ assert(!tongue.visible&&!f.busy,'Feeder was not released')
+ console.log('East yard feeding and release passed, '+contacts+' tongue contact samples')
+}
+
 `)
 vm.runInNewContext(program.join('\n;\n'),context,{timeout:30000})
 

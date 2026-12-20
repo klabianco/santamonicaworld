@@ -25,3 +25,11 @@ The vertical distance measures a repeatable landmark pair on the rig. Anatomical
 6. Run the regression suite and check the herd and resource counts after moving away and returning. There should be five giraffes, three separate hay baskets and one basin.
 
 Run `node tests/zoo-giraffe.cjs`, `node tests/zoo-hoof-primates.cjs`, `node tests/zoo-mammals.cjs`, `node tests/zoo-birds.cjs`, `node tests/zoo-display.cjs`, `node tests/zoo-habitats.cjs` and `node tests/zoo-route.cjs` from the site root. Some animals have geometry and ground-contact checks only. Ground tests use level reference surfaces. Terrain, transitions between behaviors, free-ranging animals, and individual markings can vary. The checks do not certify every pose or every individual.
+
+## Giraffe movement and coat follow-up
+
+[Basu, Wilson and Hutchinson (2019)](https://doi.org/10.1242/jeb.159277) measured a lateral sequence walk in three adult giraffes, with mean ground contact for 70% of each stride and the forefoot landing 14% of a cycle after the hindfoot on the same side. The neck oscillated twice per cycle. The game uses this timing, a 72% front and 68% hind stance, and a 2.08 m reference stride scaled to the model. Stride length, hoof clearance, contact on turns and the amount of neck movement are approximations.
+
+The foot path now follows distance travelled. During stance the upper leg rotates to keep the sole in place, and the ankle compensates for the shin angle. During swing the joint flexes and the hoof rolls forward. The test samples steady, straight walks at 20, 30 and 60 frames per second with varied speeds, headings and a gentle grade. It measures sole displacement while flat and planted. It does not establish contact on sharp turns, acceleration from rest or steep banks.
+
+[Keith Roper's photo of a giraffe at the San Diego Zoo](https://commons.wikimedia.org/wiki/File:Giraffe_(11392360793).jpg) guided the pale face, finer markings, ear rims and chestnut mane. The coat shader now reduces patch size gradually below the thigh. At the eastern basket the game models the tongue with a curved centreline. The route test checks contact against the hay on the actual terrain, then follows the head as the animal leaves the basket.

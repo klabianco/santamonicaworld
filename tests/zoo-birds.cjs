@@ -8,12 +8,13 @@ function section(source,start,end){
  assert(i>=0&&j>i,start)
  return source.slice(i,j)
 }
-const names=['skyBird','legsOf','mallardModel','secretaryActor','tortoiseActor','hornbillActor','flamingoActor','flamingoFeed','flamingoLife','penguinFace','penguinSwimmer','penguinWalker','hummerModel','phoebeModel','lizardModel','butterflyModel','aviaryBird','gharialActor','perchFlier']
+const names=['skyBird','legsOf','mallardModel','secretaryActor','tortoiseActor','hornbillActor','flamingoActor','flamingoFeed','flamingoLife','penguinPlumage','penguinFace','penguinTorso','penguinFlipper','penguinFoot','penguinSwimmer','penguinWalker','penguinStep','hummerModel','phoebeModel','lizardModel','butterflyModel','aviaryBird','gharialActor','perchFlier']
 const source=[section(walk,'let seed=','function animal('),section(life,'const ACTORS=','function dropActors('),
  ...names.map(name=>section(life,'function '+name+'(','\nfunction ')),
+ section(life,'function porpoiser(','AREA_HOOKS.push('),
  section(areas,'function raptor(','\n}'),'}',
- '({actor,raptor,'+names.join(',')+'})'].join('\n')
-const m=vm.runInNewContext(source,{T,V:T.Vector3,scene,H:()=>0,cpu:false,gameHost:null,detail:x=>x,wrapA:x=>x,condorMorning:()=>null})
+ '({actor,raptor,porpoiser,'+names.join(',')+'})'].join('\n')
+const m=vm.runInNewContext(source,{T,V:T.Vector3,scene,H:()=>0,inside:()=>true,insideBy:()=>true,cpu:false,gameHost:null,detail:x=>x,wrapA:x=>x,condorMorning:()=>null})
 const build=(name,...args)=>m.actor(()=>m[name](...args),()=>null).g
 function bounds(g){return new T.Box3().setFromObject(g,true)}
 function size(g){return bounds(g).getSize(new T.Vector3())}
@@ -45,10 +46,38 @@ check('Bill depth at shallow edge',bounds(flamingo.userData.head).min.y,-.08,.01
 assert.equal(flamingo.userData.head.scale.y,1)
 m.flamingoLife(flamingo,0,1,'walk',a)
 assert.equal(a.fd,0)
-check('Penguin height',size(build('penguinWalker',0,0,0,0)).y,.61,.69)
+const walker=build('penguinWalker',0,0,0,0),u=walker.userData
+check('Penguin height',size(walker).y,.61,.69)
+const raised=[false,false]
+for(let frame=0;frame<90;frame++){
+ const hip=.55*Math.sin(frame*Math.PI/18)
+ u.legs[0].rotation.x=hip;u.legs[1].rotation.x=-hip
+ m.penguinStep(u,true,1/60)
+ walker.updateMatrixWorld(true)
+ const feet=u.legs.map(l=>bounds(l.userData.foot).min.y)
+ assert(Math.abs(Math.min(...feet))<.002,'one webbed foot must stay grounded')
+ for(const i of [0,1])if(feet[i]>.014)raised[i]=true
+}
+assert(raised.every(Boolean),'each foot lifts during a stride')
 const swim=build('penguinSwimmer',0,0,0)
-swim.userData.ring.removeFromParent()
+const ring=swim.userData.ring
+ring.removeFromParent()
 check('Swimming bill to foot',size(swim).z,.70,.76)
+assert(Math.abs(size(swim.userData.head).z-size(walker.userData.head).z)<1e-5,'head matches between land and water')
+swim.add(ring)
+const lure={on:true,x:0,z:0},aqua={seed:.3}
+const tick=m.porpoiser(swim,[[-20,-20],[20,-20],[20,20],[-20,20]],1,{lure})
+for(let i=0;i<30;i++){
+ tick(aqua,i/60,1/60)
+ const [left,right]=swim.userData.legs
+ assert.equal(left.rotation.z,-right.rotation.z)
+ assert.equal(left.rotation.y,-right.rotation.y)
+ assert(Math.abs(ring.getWorldPosition(new T.Vector3()).y-1.03)<1e-5)
+}
+assert(lure.eaten&&swim.userData.head.rotation.x<-.2,'swimmer raises its bill at the surface')
+lure.x=100;lure.on=true
+for(let i=30;i<80;i++)tick(aqua,i/60,1/60)
+assert(swim.position.y<.5&&Math.abs(swim.userData.head.rotation.x)<.02,'streamline head while diving')
 for(const male of [true,false]){
  const h=size(build('hummerModel',male))
  check("Anna's hummingbird",h.z,.097,.103)

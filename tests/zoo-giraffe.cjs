@@ -45,7 +45,7 @@ for(const scale of [1,.94,.87,.86,.78]){
  if(scale>.8){
    const pose=ctx.giraffeBrowsePose(g,feed)
    u.head.rotation.set(pose.head,0,0);u.neck.rotation.x=pose.neck
-   const lip=world(-.16,.66)
+   const lip=world(-.205,.68)
    close(lip.y,4.41,.025);close(lip.z,pose.z)
    assert(bounds(u.head).max.y<5.09,'head hits thatch')
  }
@@ -80,8 +80,48 @@ for(const [x,z,radius,y,depth] of [[10,15,.348,4.353,.22],[0,5,.5,4.5,.2]]){
    for(let j=0;j<=120;j++)browse({seed:.55},j*.05,.05)
    const tongue=g.userData.head.children.at(-1)
    assert(tongue.visible)
-   const tip=tongue.localToWorld(new V(0,0,.53))
+   const tip=tongue.localToWorld(tongue.geometry.parameters.path.getPoint(1))
    assert(((tip.z-z)/radius)**2+((tip.y-y)/depth)**2<1,'tongue misses hay')
    f.busy=null
  }
+}
+
+// Sample successive contacts in the world frame over varied speeds and a
+// mild cross-slope. The stance shin changes angle while the sole stays put.
+for(const [s,yaw,fps] of [[1,0,60],[.87,1.3,30],[.78,-.8,20]]){
+ ctx.yardGround=(x,z)=>.03*x-.045*z
+ const g=ctx.giraffeActor(0,0,yaw,s),u=g.userData
+ g.rotation.order='YXZ'
+ const prev=[],contacts=[[],[],[],[]]
+ let maxDrift=0,maxGap=0,checks=0
+ for(let i=0;i<=fps*8;i++){
+   const t=i/fps,move=(1+.21*Math.sin(2*t))/fps
+   g.position.x+=Math.sin(yaw)*move;g.position.z+=Math.cos(yaw)*move
+   ctx.giraffeLife(g,t,1/fps,'walk')
+   if(t<.5)continue
+   u.legs.forEach((l,j)=>{
+     const hoof=l.userData.hoof
+     const sole=hoof.localToWorld(new V(0,-.0725,0))
+     const last=prev[j],gap=sole.y-ctx.yardGround(sole.x,sole.z)
+     const planted=gap<.007&&Math.abs(hoof.getWorldQuaternion(new T.Quaternion()).x)<1e-6
+     if(last&&planted&&last.planted){
+       maxDrift=Math.max(maxDrift,sole.distanceTo(last.sole));checks++
+       maxGap=Math.max(maxGap,Math.abs(gap))
+     }
+     if(last&&planted&&!last.planted)contacts[j].push(i)
+     prev[j]={sole,planted}
+   })
+ }
+ assert(checks>fps*14)
+ assert(maxDrift<.0001,'sliding hoof '+maxDrift)
+ assert(maxGap<.007,'sole gap '+maxGap)
+ for(let i=0;i<2;i++){
+   const rear=contacts[2+i]
+   assert(rear.length>=3)
+   for(let j=1;j<rear.length;j++){
+     const fore=contacts[i].find(f=>f>rear[j-1])
+     close((fore-rear[j-1])/(rear[j]-rear[j-1]),.14,.066)
+   }
+ }
+ console.log(fps+' fps, '+checks+' planted samples, max drift '+(1000*maxDrift).toFixed(3)+' mm')
 }

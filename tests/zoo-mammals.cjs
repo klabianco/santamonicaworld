@@ -9,7 +9,7 @@ function fn(name){
  while(n&&end<life.length){const c=life[end++];n+=(c==='{')-(c==='}')}
  return life.slice(start,end)
 }
-const names=['mammalContour','mammalTail','limb','hippoActor','hippoLife','elephantActor','elephantDoze','catActor','catLife','snowTail','bearActor','pandaActor','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
+const names=['mammalContour','mammalTail','limb','hippoActor','hippoLife','elephantActor','elephantDoze','catActor','catLife','snowTail','bearActor','pandaActor','pandaSupport','pandaFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
 let fox
 const ctx={T,V:T.Vector3,scene:new T.Scene(),H:()=>0,detail:m=>m,cpu:true,gameHost:null,
  actor:build=>fox=build(),fennecAwake:()=>true,wrapA:a=>a,inside:()=>true,insideBy:()=>true,stir:()=>{}}
@@ -87,3 +87,46 @@ ctx.fennecRun(f,f.userData,0,.8,[0,0,0],()=>0)
 measure('fennec',f,.29,.41,.23,.26)
 measure('binturong',model('binturongActor'),.6,.9,.45,.53)
 measure('meerkat',model('meerkatActor'),.24,.29,.06,.1)
+
+// Real mesh contact in a flat reference yard, including both sides of the
+// feeding cycle, the rise, swing/stance phases and the marking animation.
+for(const pose of ['sit','peel','recline','rest']){
+ const g=model('pandaActor'),u=g.userData,life=ctx.pandaLife()
+ const a={seed:.2,recl:pose==='recline',rest:true,pl:pose==='peel',pc:50}
+ function onStalk(part,x,y,z){
+   const grip=part.localToWorld(new T.Vector3(x,y,z))
+   const p=u.bam.worldToLocal(grip)
+   within(pose+' stalk length',p.x,-.21,.67)
+   within(pose+' grip offset',Math.hypot(p.y,p.z),0,.001)
+ }
+ for(let j=0;j<195;j++){
+   life(g,j*.05,.05,j>=150?'rise':pose==='rest'?'look':'graze',a)
+   within(pose+' support',bounds(g,[u.bam]).min.y,-.001,.001)
+   if(j===120){
+     within(pose+' torso',bounds(u.body,[u.bam,...u.legs]).min.y,-.001,.003)
+     assert.equal(u.bam.visible,pose!=='rest')
+     if(u.bam.visible){
+       onStalk(u.head,0,-.14,.35)
+       onStalk(u.legs[0],0,-.431,.082)
+       if(pose==='peel')onStalk(u.legs[1],0,-.431,.082)
+     }
+   }
+ }
+ assert(!u.bam.visible)
+}
+{
+ const g=model('pandaActor'),u=g.userData,life=ctx.pandaLife(),a={seed:0}
+ for(let i=0;i<48;i++){
+   u.legs.forEach((leg,j)=>leg.rotation.x=.35*Math.sin(i*Math.PI/12+(j%2)*Math.PI))
+   life(g,i/30,1/30,'walk',a)
+   const soles=u.legs.map(leg=>bounds(leg).min.y)
+   within('panda walking support',Math.min(...soles),-.001,.001)
+   within('panda step clearance',Math.max(...soles),-.001,.04)
+ }
+ u.mark={k:0,dur:8,tr:.3,away:0,tx:0,tz:0}
+ for(let i=0;i<80;i++){
+   ctx.pandaMark(g,i*.1,.1,'look')
+   within('panda marking',bounds(g).min.y,-.01,.001)
+ }
+}
+console.log('Panda floor contact, feeding grips, rest, rise and gait passed')

@@ -203,6 +203,14 @@ function habitat(name,items,progress,sizes,open){
    view.onclick=()=>{cue.value='76114';cue.onchange()}
    append(panel,'p')
  }
+ if(value.gallery&&value.gallery!=='giraffe'){
+   const view=append(panel,'button','Compare path views')
+   view.onclick=()=>{
+     byId('film').hidden=true
+     comparison(name,[['Before','before-'+value.gallery],['Updated','after-'+value.gallery]],'Same trail camera at 1.65 m. Animals move independently and may leave the frame.')
+   }
+ }
+ for(const [label,path] of value.references||[])link(append(panel,'p'),label,path)
  if(value.link)link(panel,'Visit this habitat',value.link)
 }
 async function load(){

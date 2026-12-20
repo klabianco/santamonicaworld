@@ -105,6 +105,8 @@ function roster(){
  }
  if(typeof basecampCrocodile==='function')r('Basecamp crocodilian',()=>basecampCrocodile(0,0,0,0))
  if(typeof westAfricaCichlid==='function')r('West Africa fish',()=>westAfricaCichlid(0,0,0,0,'#5399b3'))
+ for(const [name,kind] of [['Gouldian finch','gouldian'],['Wompoo fruit-dove','wompoo'],['Crested pigeon','crested']])
+   for(const perched of [true,false])b(name+(perched?' perched':' flying'),()=>aviaryBird(0,0,0,0,'#2b5fa8','#e3a33a',null,0,perched,kind))
  return variants
 }
 function prepare(entry){

@@ -601,7 +601,8 @@ function outbackBirds(){
    EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b),roof)
  }
  northNet(p,net,true)
- for(const z of [68,72.5,77]){
+ const branches=[]
+ for(const [z,kind] of [[68,'crested'],[72.5,'wompoo'],[77,'gouldian']]){
    const y=H(169.4,z)
    L(scene,'#363330',[169.4,y-.33,z],[169.4,roof,z],.053)
    const g=group(scene,167.6,H(167.6,z),z,pi/2)
@@ -612,15 +613,23 @@ function outbackBirds(){
    B(g,'#a1a394',0,.385,0,.187,.078,.187,rod)
    B(g,'#554634',0,.425,0,.17,.015,.17,rod)
    L(g,'#705041',[-1.5,.05,-.71],[.21,1.69,-.46],.088)
-   L(g,'#654835',[.21,1.69,-.46],[1.53,1.85,-.33],.068)
+   // Attach each level perch from the side so the thicker fork stays
+   // clear of both feet. Its top follows the feeder's local ground.
+   const r=kind==='gouldian'?.012:.022
+   const fork=(offset,h,side)=>{
+     L(g,'#654835',[.21,1.69,-.46],[offset+.29,h,side],.031)
+     L(g,'#73553d',[offset-.34,h,side],[offset+.34,h,side],r)
+     return [167.6+side,g.position.y+h+r,z-offset]
+   }
+   branches.push([kind,fork(.62,1.48,.81),fork(-.74,2.18,-1.49)])
  }
  AREA_HOOKS.push([167,73,()=>{
-   for(const [z,col,wing] of [[76,'#dfe7af','#898146'],[73,'#4c9861','#70494a'],[69,'#ddc595','#605044']]){
+   for(const [kind,[x,y,z],other] of branches){
      actor(()=>{
-       const bird=aviaryBird(167.19,H(167,z)+1.9,z,pi/2,col,wing)
-       bird.scale.setScalar(.5)
+       const bird=aviaryBird(x,y,z,pi/2,null,null,null,0,false,kind)
+       bird.position.y+=.052*bird.scale.y
        return bird
-     },g=>flitter(g,p,roof-1.65))
+     },g=>flitter(g,p,roof-.54,false,[other[0],other[1]+.052*g.scale.y,other[2]]))
    }
  }])
  const board=group(scene,170.09,H(170.09,76),76,pi/2)
@@ -862,8 +871,20 @@ function visitorGardens(){
  }
  bake(scene)
  bank(172,112,182,49,8,3.2,1.4);bank(157,102,162,22,9,3.3,1.52)
+ // Keep low groundcover across the sight lines from the wombat
+ // glass and devil windows. Trim after seeding so later beds keep
+ // their random sequence. Include overhanging leaves in each test.
+ const outbackStart=patches.length
  bank(193,43,184,1,6,3.8,1.6);bank(173,8,171,29,4,3.7,1.36)
  bank(179,-9,161,-12,4,3.2,1.32)
+ for(let i=outbackStart;i<patches.length;i++){
+   const q=patches[i],[x,,z,w,h]=q,r=.52*w,d=x-181
+   const wombat=d+r>0&&d-r<9&&z+r>3.65-.1*d&&z-r<4.4+.65*d
+   const devil=z<-4&&z>-10.4&&Math.abs(x-(179.7+.72*(z+2.1)))<1.2+r
+   if(!wombat&&!devil)continue
+   const height=Math.min(.14,h*.08)
+   q[1]=H(x,z)+.42*height;q[3]=height*w/h;q[4]=height
+ }
  bank(143,13,151,26,5,4.3,1.44);bank(142,21,141,57,6,3.1,1.12)
  for(const p of [[144,1,12.3,5],[134,12,13,4.5],[134,6,11,4.89],[131.5,-1.4,10.4,4.23],
   [118,19,13.6,5.1],[105,7,10.8,4],[105,2,14.3,5],[100,-4,13,4.2],[161,9,12.64,4.36],

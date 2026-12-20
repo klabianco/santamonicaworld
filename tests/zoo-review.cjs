@@ -28,3 +28,8 @@ function jpeg(name){
 }
 for(const [i] of names.entries())for(const angle of ['side','front'])jpeg(angle+'-'+String(i).padStart(2,'0'))
 for(const frame of [75890,75938,75993,76039,76114,76127])for(const stage of ['before','after'])jpeg(stage+'-'+frame)
+for(const {gallery,references} of Object.values(progress)){
+ if(!gallery||gallery==='giraffe')continue
+ for(const stage of ['before','after'])jpeg(stage+'-'+gallery)
+ for(const [label,url] of references)assert(label&&new URL(url).protocol==='https:')
+}

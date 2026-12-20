@@ -294,7 +294,8 @@
     "date": "undated",
     "notes": "Two moving animals use mapped way 1481448803. Species proportions are approximate and the current pair needs confirmation.",
     "tests": [
-      "zoo-hoof-primates.cjs"
+      "zoo-hoof-primates.cjs",
+      "zoo-marsupials.cjs"
     ]
   },
   {
@@ -303,12 +304,13 @@
     "variants": [
       "Tasmanian devil"
     ],
-    "status": "representative",
-    "source": "https://animals.sandiegozoo.org/animals/tasmanian-devil",
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/zoonooz/the-devils-in-the-details",
     "date": "undated",
-    "notes": "Two actors use mapped way 1481448802. Verify occupancy and individual chest markings. The older static helper has no active caller.",
+    "notes": "The Zoo documents this habitat historically. Two animals, their chest bands and the present population are estimates.",
     "tests": [
-      "zoo-hoof-primates.cjs"
+      "zoo-hoof-primates.cjs",
+      "zoo-marsupials.cjs"
     ]
   },
   {
@@ -320,9 +322,10 @@
     "status": "unverified",
     "source": "https://www.openstreetmap.org/way/1127416757",
     "date": "undated",
-    "notes": "A mapped fence anchors the simulated grey kangaroo group. Current occupancy, species and mob size at this Zoo yard are unconfirmed.",
+    "notes": "The map labels this yard. The five grey kangaroos are speculative. The Safari Park’s Kangaroo Walk is a different location. The Zoo has also documented Parma wallabies in the Outback.",
     "tests": [
-      "zoo-hoof-primates.cjs"
+      "zoo-hoof-primates.cjs",
+      "zoo-kangaroo.cjs"
     ]
   },
   {

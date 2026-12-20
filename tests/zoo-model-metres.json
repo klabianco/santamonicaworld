@@ -119,5 +119,11 @@
   "Wood turtle": [0.1921, 0.08986, 0.29253],
   "Spotted turtle": [0.10566, 0.05107, 0.16089],
   "Basecamp crocodilian": [0.76291, 0.27817, 2.40514],
-  "West Africa fish": [0.06837, 0.105, 0.203]
+  "West Africa fish": [0.06837, 0.105, 0.203],
+  "Gouldian finch perched": [0.04239, 0.06305, 0.12989],
+  "Gouldian finch flying": [0.20943, 0.056, 0.12989],
+  "Wompoo fruit-dove perched": [0.1554, 0.20274, 0.39803],
+  "Wompoo fruit-dove flying": [0.69187, 0.18315, 0.39803],
+  "Crested pigeon perched": [0.11937, 0.20845, 0.33574],
+  "Crested pigeon flying": [0.54601, 0.19007, 0.33574]
 }

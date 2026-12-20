@@ -170,7 +170,10 @@ ${areas.match(/const GORILLA_YARD=.*/)[0]}
 ${walk.slice(walk.indexOf('function inside('),walk.indexOf('// Reject distant segments'))}
 for(const [x,z] of [...gorillaStarts,...gorillaBrowse])assert.ok(insideBy(x,z,GORILLA_YARD,1),'outside gorilla bank '+x+' '+z)
 const prior=new Set(ACTORS)
+const koalaStart=koalaLife,perches=new Map()
+koalaLife=(g,tree,trees)=>{perches.set(g,tree);return koalaStart(g,tree,trees)}
 koalaCenter([map.blocks[35][0],8])
+koalaLife=koalaStart
 bake(scene)
 const family=[...ACTORS].filter(a=>!prior.has(a))
 assert.equal(family.length,4)
@@ -183,4 +186,35 @@ for(const a of family.slice(0,2)){
  check(pos.y,1.5,1.65)
 }
 assert.ok(family[0].g.userData.joey&&family[1].g.userData.male)
+// Exercise the real angled branch from its lower fork, up and back again.
+{
+ const male=family[1],g=male.g,u=g.userData,tree=perches.get(g),random=Math.random
+ let samples=0,up=false,back=false,maxGap=-1
+ Math.random=()=>.61
+ try{
+   for(let i=0;i<600;i++){
+     male.brain(male,i*.05,.05)
+     if(i===40){
+       assert(u.browse.visible)
+       const mouth=u.head.localToWorld(new V(0,-.01,.178))
+       u.browse.updateWorldMatrix(true,true)
+       assert(new T.Box3().setFromObject(u.browse,true).distanceToPoint(mouth)<.01,'leaves out of reach')
+     }
+     const step=(g.position.y-tree.fork[1])/(tree.up[1]-tree.fork[1])
+     if(step>.999)up=true
+     if(up&&step<.001){back=true;break}
+     if(step<.01||step>.99)continue
+     assert(!u.browse.visible)
+     const paws=[...u.arms,...u.feet].map((leg,k)=>{
+       const paw=leg.localToWorld(new V((k%2?-1:1)*.081,k<2?-.12:-.1,.22))
+       return tree.stem.closestPointToPoint(paw,true,new V()).distanceTo(paw)-.111
+     })
+     maxGap=Math.max(maxGap,Math.min(paws[0],paws[1]),Math.min(paws[2],paws[3]))
+     samples++
+   }
+ }finally{Math.random=random}
+ assert(back&&samples>120,'missing climb or return')
+ assert(maxGap<.04,'gripping paws miss branch '+maxGap)
+ console.log('Koala branch contact over '+samples+' samples, largest gripping paw centre gap '+maxGap.toFixed(3)+' m')
+}
 `,context)

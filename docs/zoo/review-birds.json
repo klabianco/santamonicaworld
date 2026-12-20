@@ -217,14 +217,45 @@
   },
   {
     "habitat": "Outback · Bird enclosure",
-    "species": "Small aviary birds",
+    "species": "Gouldian finch",
     "variants": [
-      "Aviary bird flying"
+      "Gouldian finch perched",
+      "Gouldian finch flying"
     ],
-    "status": "unverified",
-    "source": "docs/zoo/animal-birds.md",
-    "date": "undated",
-    "notes": "Three generic flying birds use half scale, including on landing. The sign names Gouldian finch, Wompoo fruit-dove and crested pigeon. Individual models are missing.",
+    "status": "representative",
+    "source": "https://www.youtube.com/watch?v=X5ABcCKzKnE&t=318s",
+    "date": "1 Jul 2026",
+    "notes": "Red-headed adult colour form. The sex and colour form of individual birds are unknown. Listed on the filmed sign. Current occupancy and perch are unconfirmed.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Outback · Bird enclosure",
+    "species": "Wompoo fruit-dove",
+    "variants": [
+      "Wompoo fruit-dove perched",
+      "Wompoo fruit-dove flying"
+    ],
+    "status": "representative",
+    "source": "https://www.youtube.com/watch?v=X5ABcCKzKnE&t=318s",
+    "date": "1 Jul 2026",
+    "notes": "The light head, purple breast and yellow wing bar stand out at the middle fork. Listed on the filmed sign. Current occupancy and perch are unconfirmed.",
+    "tests": [
+      "zoo-birds.cjs"
+    ]
+  },
+  {
+    "habitat": "Outback · Bird enclosure",
+    "species": "Crested pigeon",
+    "variants": [
+      "Crested pigeon perched",
+      "Crested pigeon flying"
+    ],
+    "status": "representative",
+    "source": "https://www.youtube.com/watch?v=X5ABcCKzKnE&t=318s",
+    "date": "1 Jul 2026",
+    "notes": "A pointed crest, orange eye ring and barred wing distinguish the northern bird. Listed on the filmed sign. Current occupancy and perch are unconfirmed.",
     "tests": [
       "zoo-birds.cjs"
     ]

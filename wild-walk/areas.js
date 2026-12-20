@@ -55,19 +55,37 @@ function koalaCenter([p,ridge]){
    L(t,'#d8d3c6',[0,-.1,0],[0,h+.12,0],.16)
    L(t,'#cfc9ba',[0,h-.2,0],[.91,h+2.85,.15],.111)
    L(t,'#cfc9ba',[0,h-.14,0],[-.74,h+2.73,-.4],.102)
-   L(t,'#bdb09d',[0,h-.16,0],[.05,h-.056,.416],.078)
+   L(t,'#bdb09d',[0,h-.196,0],[.05,h-.121,.52],.078)
    L(t,'#cfc9ba',[.26,h+.68,.045],[1.4,h+1.69,-.5],.082)
-   L(t,'#bdb09d',[.27,h+.686,0],[.473,h+.715,.371],.072)
-   for(const [bx,by,bz] of [[.91,h+2.86,.15],[-.74,h+2.74,-.4],[1.4,h+1.7,-.5]])B(t,'#6f8f6a',bx,by,bz,.55,.4,.55)
-   // Fresh browse wired to the fork, clear of the animal's face.
-   for(const [bx,by] of [[-.37,h+.55],[.704,h+1.32]]){
-     L(t,'#7e7956',[bx-.06,by-.31,.15],[bx,by+.17,.31],.014)
-     for(let j=0;j<9;j++)B(t,j%2?'#69945f':'#7a9f6a',bx+.082*Math.sin(j*2.4),by+.024*j-.13,.27+.063*Math.cos(j*2.4),.023,.089,.015).rotation.z=.62*Math.sin(j*2.4)
+   L(t,'#bdb09d',[.27,h+.591,0],[.39,h+.644,.475],.072)
+   // Todd Martin walk, 42:45–43:37. Cut poles under a circular
+   // shade with metal tubes of eucalyptus. Sizes and layout estimated.
+   const shade='#3a403e',top=h+2.96
+   L(t,shade,[0,h-.08,-.11],[0,top,-.11],.095)
+   L(t,shade,[0,top,-.11],[0,top+.07,-.11],1.19,new T.CylinderGeometry(1,1,1,24))
+   for(let j=0;j<4;j++){
+     const a=j*pi/2+.36
+     L(t,shade,[0,top-.48,-.11],[.89*Math.sin(a),top,.89*Math.cos(a)-.11],.024)
+   }
+   for(const [bx,by] of [[-.43,h+.55],[.704,h+1.32]]){
+     L(t,'#414844',[bx,by-.49,.15],[bx,by,.15],.072)
+     L(t,'#737975',[bx,by-.08,.15],[bx,by-.06,.15],.084)
+     L(t,shade,[bx,by-.3,.15],[0,by-.3,-.11],.023)
+     for(let j=0;j<5;j++){
+       const dx=.26*Math.sin(2.4*j),dz=.22*Math.cos(2.4*j),dy=.32+.12*(j%3)
+       L(t,'#87684e',[bx,by-.04,.15],[bx+dx,by+dy,.15+dz],.008)
+       for(let m=0;m<5;m++){
+         const f=.45+.13*m
+         B(t,['#5a7854','#779368','#8a9f70'][m%3],bx+dx*f+.04*Math.sin(m*3),by+dy*f-.06,.15+dz*f,.022,.113,.012).rotation.z=.67*Math.sin(m*2.5+j)
+       }
+     }
    }
    EarthMotion.addPackSolid(trailSolids,x,z,.25,y-.5,y+h+.8)
    t.updateMatrixWorld(true)
-   const w=t.localToWorld(new V(.02,h+.02,.252)),up=t.localToWorld(new V(.397,h+.778,.26))
-   const tree={x,z,fork:w.toArray(),up:up.toArray(),yaw:yaw+tilt,busy:!!k};koalaTrees.push(tree)
+   const w=t.localToWorld(new V(.02,h+.02,.252)),up=t.localToWorld(new V(.331,h+.778,.26))
+   // Retain the actual sloping trunk, in world metres, for the climbing grip.
+   const stem=new T.Line3(t.localToWorld(new V(0,h-.2,0)),t.localToWorld(new V(.91,h+2.85,.15)))
+   const tree={x,z,stem,fork:w.toArray(),up:up.toArray(),yaw:yaw+tilt,busy:!!k};koalaTrees.push(tree)
    if(k)actor(()=>koalaActor(w.x,w.y,w.z,tree.yaw,i===0,i===1),g=>koalaLife(g,tree,koalaTrees))
    if(i%3===2){const [hx,hz]=out(A,Z,f+.08,3.2),h=group(scene,hx,H(hx,hz),hz);L(h,'#6d5a44',[0,0,0],[0,1.6,0],.12);for(let j=0;j<5;j++)B(h,j%2?'#7c9a75':'#5f7f5c',Math.sin(j*1.3)*.3,1.6+j*.12,Math.cos(j*1.3)*.3,.4,.35,.4)}
  })

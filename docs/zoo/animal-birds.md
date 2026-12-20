@@ -45,7 +45,7 @@ The flight and perch versions use the same bill, tail and markings. The routes n
 | Scripps | Starling 21 cm, [turaco](https://zoobarcelona.cat/en/animals/senegal-turaco) 41 cm, weaver 15 cm and [hornbill](https://animals.sandiegozoo.org/animals/hornbill) 58 cm |
 | Parker | [Toco toucan](https://www.sfzoo.org/animals-exhibits/a-to-z/toco-toucan/) 61 cm, [blue-and-yellow macaw](https://animaldiversity.org/accounts/Ara_ararauna/) 87 cm with 107 cm span, [cock-of-the-rock](https://animals.sandiegozoo.org/animals/cock-rock) 31 cm, [motmot](https://dwazoo.com/animal/blue-crowned-motmot/) 41 cm, [oropendola](https://www.sfzoo.org/animals-exhibits/a-to-z/crested-oropendola/) 39 cm |
 | West Africa | [Golden-breasted starling](https://www.calgaryzoo.com/plan-your-visit/animal-zones/destination-africa/golden-breasted-starlings/) 29 cm, white-bellied go-away-bird 49 cm, [yellow-crowned bishop](https://birdforum.net/opus/Yellow-crowned_Bishop) 11 cm and generic starling 21 cm |
-| Outback | Three unnamed birds inherit the shared flight and perching changes and retain the original half-scale override. Owens is disabled in the game. |
+| Outback | [HG 05:18](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=318s) shows eight cards. Three birds now have distinct perched and flying models. Lengths are 13.0 cm for the Gouldian finch, 39.8 cm for the Wompoo fruit-dove and 33.6 cm for the crested pigeon. [Compare views and sources](review.html). The other five cards and current occupancy remain unresolved. Owens is disabled in the game. |
 
 ### Wetland models
 

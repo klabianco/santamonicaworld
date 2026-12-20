@@ -358,3 +358,70 @@ for(const [kind,min,max] of [['macaw',.81,.915],['rock',.27,.32],['motmot',.38,.
  assert(dived&&[...distance.values()].every(d=>d>15),'swim past glass without sticking at shore')
  console.log('Cape Fynbos beach and pool, 6 walkers and 4 swimmers, 30 simulated seconds')
 }
+
+// HG Virtual Tour 05:17–05:19, sign beside the Outback mesh.
+// https://www.australiangeographic.com.au/fact-file/gouldian-finch/
+// https://australian.museum/learn/animals/birds/wompoo-fruit-dove/
+// https://birdlife.org.au/bird-profiles/crested-pigeon/
+{
+ const profiles={gouldian:[.12,.14],wompoo:[.35,.45],crested:[.30,.35]}
+ for(const [kind,[min,max]] of Object.entries(profiles)){
+   const bird=perched=>build('aviaryBird',0,0,0,0,null,null,null,0,perched,kind)
+   const flying=bird(false),seated=bird(true)
+   check(kind+' bill to tail',size(seated).z,min,max)
+   assert(Math.abs(size(flying).z-size(seated).z)<.001)
+   if(kind==='gouldian')check('Gouldian finch span',size(flying).x,.20,.22)
+ }
+ // Exercise the production area hook. Compare the feet to the actual
+ // level twigs placed by the enclosure builder on the terrain grid.
+ const stage=vm.runInNewContext([
+   read('../js/earth-motion'),section(walk,'function H(','\nfunction '),source,
+   section(read('landmarks'),'function outbackBirds(','\nfunction '),
+   `const draw=L,twigs=[]
+   L=(parent,color,a,b,r,...args)=>{
+     if(color==='#73553d'){
+       const center=new V(...a).lerp(new V(...b),.5)
+       center.y+=r
+       twigs.push(parent.localToWorld(center))
+     }
+     return draw(parent,color,a,b,r,...args)
+   }
+   outbackBirds()
+   AREA_HOOKS[0][2]()
+   ;({twigs,ACTORS,H})`
+ ].join('\n'),{T,V:T.Vector3,pi:Math.PI,S:Math.sin,C:Math.cos,scene:new T.Scene(),
+   heights:new Uint16Array(fs.readFileSync(__dirname+'/../wild-walk/ground.bin').buffer),
+   cpu:false,gameHost:null,detail:x=>x,AREA_HOOKS:[],trailSolids:{},northNet(){},placard(){}})
+ assert.equal(stage.twigs.length,6)
+ assert.deepEqual([...stage.ACTORS].map(a=>a.g.userData.kind).sort(),Object.keys(profiles).sort())
+ for(const bird of stage.ACTORS){
+   const g=bird.g,{kind,toes,mantle,legs}=g.userData
+   let flights=0,landings=0,airborne=false
+   const stops=new Set()
+   for(let j=0;j<900&&landings<2;j++){
+     const oldX=g.position.x,oldZ=g.position.z
+     bird.brain(bird,j*.02,.02)
+     const {x,y,z}=g.position
+     assert(x>165.2&&x<169&&z>65.4&&z<79.6&&y>stage.H(x,z)+.65,kind+' clears the net and feeder')
+     if(!mantle.visible){
+       if(!airborne)flights++
+       airborne=true
+       assert((x-oldX)*Math.sin(g.rotation.y)+(z-oldZ)*Math.cos(g.rotation.y)>0,kind+' flies forward')
+       assert(legs.every(w=>w.visible)&&toes.rotation.x>=0)
+     }else{
+       if(airborne)landings++
+       airborne=false
+       assert(legs.every(w=>!w.visible)&&toes.rotation.x===0)
+       const twig=stage.twigs.find(t=>Math.hypot(x-t.x,z-t.z)<.001)
+       assert(twig,kind+' reached branch')
+       stops.add(twig)
+       g.updateMatrixWorld(true)
+       assert(Math.abs(bounds(toes).min.y-twig.y)<.002,kind+' foot contact')
+     }
+   }
+   assert.equal(flights,2)
+   assert.equal(landings,2)
+   assert.equal(stops.size,2)
+ }
+ console.log('Three Outback birds landed on both of their own perches')
+}

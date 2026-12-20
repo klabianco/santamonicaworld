@@ -10,5 +10,131 @@
       "A rail comparison exposed duplicate scenery. The revised yard batches static geometry with its tile and keeps one mesh fence and sail. Tested repeat builds, visitor barriers, animal limits and feeder release."
     ],
     "gallery": "giraffe"
+  },
+  "Outback · Bird enclosure": {
+    "gallery": "aviary",
+    "passes": [
+      "HG Virtual Tour, 1 Jul 2026, 05:14–05:23. The two-row panel at 05:18 shows eight species cards. Only three have models here. The mesh hides details behind the sign.",
+      "Bill to tail in metres, perched and flying. Gouldian 0.130, Wompoo 0.398 and crested pigeon 0.336. The finch spans 0.209 m in flight. No branch geometry included.",
+      "Checked six front and side pairs and the path view. The finch stays small behind the mesh. The dove and pigeon differ in crest, breast, wing pattern and tail. Branch positions are estimates.",
+      "Checked departure, forward flight and landing at both twig positions for all three birds. Paths and wing timing are estimates.",
+      "Short Chrome walks at 1152 × 648 and 390 × 844 averaged 61 and 59.7 fps respectively. Returned via quick travel three times. Phone-sized browser only.",
+      "Replaced three half-scale generic birds. Rebuilt the enclosure in the test and checked each model’s size and foot contact. The other five sign cards remain a gap."
+    ],
+    "references": [
+      [
+        "HG · sign at 05:18",
+        "https://www.youtube.com/watch?v=X5ABcCKzKnE&t=318s"
+      ],
+      [
+        "Finch measurements",
+        "https://www.australiangeographic.com.au/fact-file/gouldian-finch/"
+      ],
+      [
+        "Fruit-dove measurements",
+        "https://australian.museum/learn/animals/birds/wompoo-fruit-dove/"
+      ],
+      [
+        "Pigeon measurements",
+        "https://birdlife.org.au/bird-profiles/crested-pigeon/"
+      ]
+    ]
+  },
+  "Australian Outback · Koala Center": {
+    "gallery": "koala",
+    "passes": [
+      "Todd Martin MD, 23 Dec 2022, 42:45–43:37. Consecutive frames near 42:59 show the hind grip behind the branch. Feeding close-up at 43:05. The exact veranda bay is uncertain.",
+      "Seated adults measure 0.743 m including ears. The mother and joey together span 0.561 m. Neither seated height nor family width is a head-to-rump measurement. The male shares the adult frame.",
+      "Compared three front and side pairs and the veranda view. Lowered the facial features and revised the ear fringe. Added circular shades, cut poles and browse tubes. Fur and branch shapes remain simplified.",
+      "Checked feeding reach, sleeping pose and 174 climbing samples. Largest gap from the nearer gripping paw centre in each pair to the bark was 3 mm. Full crossings between trees and claw penetration need more study.",
+      "Short Chrome walks at 1152 × 648 and 390 × 844 averaged 60.1 and 60.1 fps respectively. Returned via quick travel three times. Phone-sized browser only.",
+      "Tested both veranda bays for obstructions. Stop 9 loaded four adult actors on each return. The joey is part of the mother model."
+    ],
+    "references": [
+      [
+        "Todd Martin · 42:45",
+        "https://www.youtube.com/watch?v=IlJOzQadVWI&t=2565s"
+      ],
+      [
+        "Zoo portrait and biology",
+        "https://animals.sandiegozoo.org/animals/koala"
+      ]
+    ],
+    "link": "https://earthskip.com/?place=zoo&stop=9"
+  },
+  "Australian Outback · Wombat yard": {
+    "gallery": "wombat",
+    "passes": [
+      "HG, 1 Jul 2026, 05:41–06:09 shows dense banks along the approach. No clear match to this exact window. A 30 May 2013 photo documents a southern hairy-nosed wombat in the Outback. Today’s residents are uncertain.",
+      "The model measures 0.787 m long and 0.388 m tall. The compact build falls near the smaller end of the general wombat range. Species, sex and age are unresolved.",
+      "Compared front, side and glass views. Short legs, broad nose and low rump are visible. The ears and coat are generic. The far bank remains sparse.",
+      "Checked walking, turning, rest and digging on flat and sloping terrain. Fixed the buried head and floating paws. Decorative logs and mounds were outside the terrain test.",
+      "Short Chrome walks at 1152 × 648 and 390 × 844 averaged 60 and 59.9 fps respectively. Returned via quick travel three times. Phone-sized browser only.",
+      "The path camera originally faced a solid bank of generated leaves. Lower groundcover now reveals the yard through the same glass. Animals still roam freely."
+    ],
+    "references": [
+      [
+        "HG · approach",
+        "https://www.youtube.com/watch?v=X5ABcCKzKnE&t=341s"
+      ],
+      [
+        "Wombat photo · 2013",
+        "https://www.flickr.com/photos/9535341%40N04/8942038375/"
+      ]
+    ]
+  },
+  "Australian Outback · Tasmanian devil yard": {
+    "gallery": "devil",
+    "passes": [
+      "HG, 1 Jul 2026, 06:09–06:23. Checked consecutive frames at 06:17.03–06:17.20. Reflections hide the animal behind the low window. The two openings and rock shelves are visible.",
+      "Nose to rump approximately 0.644 m, exposed tail 0.254 m. The two actors share an adult model and chest pattern.",
+      "Compared front and side with the Zoo profile and both windows from the path. The white band is visible. Window reflections, wall texture and individual markings differ.",
+      "Corrected foot depth during rest and movement. Tested turns, walking, resting and open jaws. Worst ground penetration on the two test surfaces was under 1.5 mm.",
+      "Short Chrome walks at 1152 × 648 and 390 × 844 averaged 59.7 and 60 fps respectively. Returned via quick travel three times. Phone-sized browser only.",
+      "Trimmed generated leaves behind the windows. Rechecked the original trail camera. Both openings reveal floor and the animals can move out of view."
+    ],
+    "references": [
+      [
+        "HG · windows",
+        "https://www.youtube.com/watch?v=X5ABcCKzKnE&t=369s"
+      ],
+      [
+        "Zoo size and markings",
+        "https://animals.sandiegozoo.org/animals/tasmanian-devil"
+      ]
+    ]
+  },
+  "Australian Outback · Fenced grass yard": {
+    "gallery": "roo",
+    "passes": [
+      "Reviewed HG, 1 Jul 2026, 04:38–06:29. No match establishing this group. The 2015 Zoo record describes wallabies. The map label alone cannot establish the species.",
+      "Neutral upright height 1.312 m, with five size factors from 0.80 to 1.10. The largest model’s tail extends about 0.99 m behind its base. Age and sex differences use estimates.",
+      "Compared front, side and the north path. The long feet and tapered tail are visible near the rail. From path centre the double rail hides the lower body.",
+      "Grazing originally left the muzzle 38 cm up. It now clears the test ground by 1.2–2.1 cm with paws and tail down. Fixed the resting hind feet and removed the artificial lift during sparring. The shuffle is approximate.",
+      "Short Chrome walks at 1152 × 648 and 390 × 844 averaged 60 and 59.8 fps respectively. Returned via quick travel three times. Phone-sized browser only.",
+      "Checked hops, turns, landing, rest, interrupted grazing and fence clearance for two sizes on three slopes. The rail camera stays on the public path. Sparring contact between individuals is unverified."
+    ],
+    "references": [
+      [
+        "HG · Outback",
+        "https://www.youtube.com/watch?v=X5ABcCKzKnE&t=278s"
+      ],
+      [
+        "Zoo wallabies · 2015",
+        "https://sandiegozoowildlifealliance.org/story-hub/2015/10/19/curious-wallaby-joey-leaves-mothers-pouch-to-explore"
+      ],
+      [
+        "Safari Park · separate site",
+        "https://sdzsafaripark.org/animals/kangaroos"
+      ],
+      [
+        "Western grey reference",
+        "https://ielc.libguides.com/sdzg/factsheets/westerngraykangaroo/characteristics"
+      ],
+      [
+        "Tail mechanics",
+        "https://pubmed.ncbi.nlm.nih.gov/24990111/"
+      ]
+    ]
   }
 }

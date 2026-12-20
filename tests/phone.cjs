@@ -1,0 +1,63 @@
+// Exercise the in-game phone without signing in, recording audio or sharing.
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const html = fs.readFileSync(__dirname + '/../index.html','utf8');
+const slice = (a,b) => html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
+const nodes = {};
+const $ = id => nodes[id] ??= {hidden:true,innerHTML:'',textContent:''};
+const ctx = {
+  $,mode:'ocean',ocean:{onLand:true},account:null,zooVisit:null,save:{},fbAuth:null,STANDALONE:true,
+  fullNow:()=>70,wetNow:()=>80,inbox:[],friends:[],musicOn:false,photos:[],myFriendCode:null,
+  RANKS:[{n:'Visitor',xp:0},{n:'Day Tripper',xp:200}],rankOf:()=>0,xpNow:()=>0,
+  clamp:(x,a,b)=>Math.min(b,Math.max(a,x)),funds:()=>'$250',footCamera:()=>true,camMode:'chase',
+  socialOn:()=>!!ctx.account,friendsOnline:()=>[],phoneScreen:'home',phoneArg:null
+};
+const src = slice('const htmlText =','\n') + '\n' + slice('function phoneNotes()', '// camera:') +
+  slice('const phoneIcon =','function phoneNote(t)');
+vm.runInNewContext(src,ctx);
+function render(id='home'){
+  ctx.showPhone(id);
+  assert.equal($('phoneDock').hidden, id!=='home');
+  return $('phoneScreen').innerHTML;
+}
+const apps = str => [...str.matchAll(/data-app="(\w+)"/g)].map(m=>m[1]);
+const dock = () => apps($('phoneDock').innerHTML);
+$('hudVal').textContent = '<Promenade>';
+const home = render();
+assert(home.includes('&lt;Promenade&gt;'));
+assert.deepEqual(apps(home), ['signin','wallet','health','camera','controls','friends','music']);
+assert.deepEqual(dock(), ['go','map','bag','settings']);
+assert.deepEqual(apps(render('controls')),['view','center']);
+ctx.footCamera = () => false;
+assert.deepEqual(apps(render('controls')),['view']);
+assert.deepEqual(apps(render('health')),['wallet','health']);
+for(const id of ['friends','find','messages']){
+  const page=render(id);
+  assert.deepEqual(apps(page), ['friends','messages','find']);
+  assert(page.includes('data-act="login"'));
+}
+ctx.account = {};
+ctx.friends = [{name:'A & B'}];
+ctx.inbox = [{fromName:'Friend',secs:4}];
+ctx.fullNow = () => 10;
+ctx.wetNow = () => 20;
+$('boatBtn').hidden = $('buildBtn').hidden = true;
+$('builderBtn').hidden = false;
+ctx.phoneBadge();
+assert.equal($('phoneBadge').textContent,3);
+assert.deepEqual(apps(render()), ['messages','health','health','wallet','health','camera','controls','friends','music','builder']);
+assert(render('friends').includes('A &amp; B'));
+assert(render('messages').includes('data-act="play"'));
+assert(render('messages').includes('data-talk="0"'));
+ctx.inbox = [];
+ctx.fullNow = ctx.wetNow = () => 90;
+ctx.zooVisit = {nextLabel:'Next <stop>',speed:2,mph:3};
+const zoo = render();
+assert(zoo.includes('Next &lt;stop&gt;'));
+assert.deepEqual(apps(zoo),['wallet','health','controls','pace','shareZoo','friends']);
+assert.deepEqual(dock(),['go','map','next','return']);
+ctx.account=null;
+assert(!apps(render()).includes('friends'));
+assert.deepEqual(apps(render('controls')),['view','center']);
+console.log('Phone shortcuts, grouped screens, alerts, conditional actions and escaping passed');

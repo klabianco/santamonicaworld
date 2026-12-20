@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap"></noscript>
-<link rel="stylesheet" href="css/main.css?v=ui12">
+<link rel="stylesheet" href="css/main.css?v=phone13">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js">
 <link rel="modulepreload" href="./data/smd.js">
 <link rel="modulepreload" href="./js/buildings/registry.js?v=2">
@@ -142,6 +142,53 @@ try {
     <symbol id="ui-art" viewBox="0 0 24 24"><path d="m9 14 9-11c2-2 5 1 3 3l-11 9M2 21c3-2 0-5 4-7 5-2 7 4 3 6-2 1-5 1-7 1Z"/></symbol>
     <symbol id="ui-report" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="18" rx="3"/><path d="M9 3h6v4H9zM9 12h6m-6 4h4"/></symbol>
     <symbol id="ui-trophy" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3q0 7 5 7m9-7h4q0 7-5 7m-4 2v6m-4 1h8"/></symbol>
+    <symbol id="ui-phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 5h4m-3 14h2"/></symbol>
+    <symbol id="ui-camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></symbol>
+    <symbol id="ui-eye" viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="ui-friends" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a7 6 0 0 1 14 0v1M16 4a4 4 0 0 1 0 8m2 3q4 1 4 6"/></symbol>
+    <symbol id="ui-wallet" viewBox="0 0 24 24"><path d="M20 10V7H5a2 2 0 0 1 0-4h13v4M3 5v13q0 2 2 2h15v-4m2-6h-6a3 3 0 0 0 0 6h6Z"/></symbol>
+    <symbol id="ui-food" viewBox="0 0 24 24"><path d="M3 3v5a4 4 0 0 0 8 0V3M7 3v18m13 0V3q-5 3-5 11h5"/></symbol>
+    <symbol id="ui-water" viewBox="0 0 24 24"><path d="M12 2C9 7 5 10 5 14a7 7 0 0 0 14 0c0-4-4-7-7-12ZM9 14q0 2 2 3"/></symbol>
+    <symbol id="ui-share" viewBox="0 0 24 24"><path d="M12 15V2m-4 4 4-4 4 4M5 10H3v11h18V10h-2"/></symbol>
+    <symbol id="ui-back" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+    <symbol id="ui-step" viewBox="0 0 24 24"><path d="M4 18v-6q5 1 7-8l3 1q-1 6 6 8 2 1 2 5ZM4 21h18M12 9l-2 2m5 1-2 2"/></symbol>
+    <symbol id="ui-next" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="ui-build" viewBox="0 0 24 24"><path d="M4 11v10h16V11M2 12l10-9 10 9M9 21v-7h6v7"/></symbol>
+    <symbol id="ui-wave" viewBox="0 0 24 24"><path d="M2 14C10 15 5 3 15 3q6 0 7 7c-6-6-10 4-3 4h3M2 19q2 2 5 0t5 0 5 0 5 0"/></symbol>
+    <!-- Decorative coastline for the phone wallpaper. -->
+    <symbol id="phone-coast" viewBox="0 0 400 170" preserveAspectRatio="xMaxYMax slice">
+      <defs>
+        <linearGradient id="phone-sky" x2="0" y2="1"><stop stop-color="#9de3f1"/><stop offset=".72" stop-color="#fff4cf"/></linearGradient>
+        <linearGradient id="phone-sea" x2=".2" y2="1"><stop stop-color="#3bbcca"/><stop offset="1" stop-color="#007f98"/></linearGradient>
+        <g id="phone-spoke"><path d="M0 0v-31" stroke="#ad5141"/><rect x="-3.8" y="-34" width="7.6" height="6" rx="2" fill="#e76346"/></g>
+        <g id="phone-palm" fill="currentColor">
+          <path d="M-3 1Q-4 43 17 102H7Q-8 43-6 1"/>
+          <path d="M0 0Q-15-33-39-19l14 3-4 2 9 1-2 2Z M0 0Q-30-17-45 12l15-5-4 4 11-5-2 3Z M0 0Q-24 1-27 32l10-13-2 7 8-14-1 6Z M-1 1Q-1-27 29-28L18-18l6-1-14 8 4 1Z M0 0Q29-17 39 8L29 4l2 3-12-5 2 3Z M0 0Q22 0 18 29L11 17l1 5-8-13v5Z"/>
+        </g>
+      </defs>
+      <path fill="url(#phone-sky)" d="M0 0h400v170H0z"/>
+      <circle cx="269" cy="81" r="41" fill="#fff2bb" opacity=".55"/><circle cx="269" cy="81" r="31" fill="#ffcf67"/>
+      <path fill="#fff" opacity=".72" d="M183 46q7-6 16-5 7-13 22-6 7 1 10 7 9-2 15 4zM299 24q11-7 19-4 9-13 21-2 12 0 16 6zM227 71q14-10 26-3l14 3Z"/>
+      <path d="M264 28q5-3 9 2 3-7 11-6m-47 27q4-2 6 2 3-5 8-4" stroke="#166579" fill="none" stroke-width="2" stroke-linecap="round"/>
+      <path fill="#81bfc1" d="m0 94 50 1 27-6 13 2 24-6 36 8 21-3 54 17H0zM260 107l58-15 27 3 55-18v32Z"/>
+      <path fill="#4394a4" d="m0 84 55 9 47 1 48 13H0zM275 107l67-7 58-11v20Z"/>
+      <path fill="url(#phone-sea)" d="M0 106h400v64H0z"/>
+      <path fill="#cef9ea" d="M0 111h90l-31 2zm97 11h89l-35 2zm91 14h65l-38 2zm-161 8h125l-75 2zm208 7h91l-35 2z"/>
+      <path stroke="#ffe29a" stroke-width="2" d="M238 108h63m-56 4h36m-23 5h38m-50 6h31m-14 6h23m-32 6h14"/>
+      <g transform="translate(323 78)">
+        <circle r="31" fill="none" stroke="#af5440" stroke-width="2"/>
+        <circle r="23" fill="none" stroke="#fff9cf" stroke-width="2"/>
+        <use href="#phone-spoke"/><use href="#phone-spoke" transform="rotate(30)"/><use href="#phone-spoke" transform="rotate(60)"/><use href="#phone-spoke" transform="rotate(90)"/>
+        <use href="#phone-spoke" transform="rotate(120)"/><use href="#phone-spoke" transform="rotate(150)"/><use href="#phone-spoke" transform="rotate(180)"/><use href="#phone-spoke" transform="rotate(210)"/>
+        <use href="#phone-spoke" transform="rotate(240)"/><use href="#phone-spoke" transform="rotate(270)"/><use href="#phone-spoke" transform="rotate(300)"/><use href="#phone-spoke" transform="rotate(330)"/>
+        <path d="m-14 34 14-34 14 34" stroke="#144660" stroke-width="4" fill="none"/><circle r="5" fill="#fff7d1" stroke="#df6146" stroke-width="3"/>
+      </g>
+      <path d="M400 111H269m6 1v12m16-12v11m15-11v10m14-10v11m16-11v10m16-10v11m14-11v11" stroke="#174962" stroke-width="4"/>
+      <path d="M0 120q37-8 116 18t221 32H0z" fill="#fff2d2"/><path d="M0 122q24-7 117 20l88 28H0z" fill="#ffca83"/>
+      <path fill="#075267" d="M400 118q-61 13-79 30l-62 22h141Z"/>
+      <use href="#phone-palm" color="#12657a" transform="translate(364 82) scale(.63)"/>
+      <use href="#phone-palm" color="#083b52" transform="translate(384 44) rotate(5) scale(1.1)"/>
+    </symbol>
     <symbol id="ui-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></symbol>
   </defs>
 </svg>
@@ -160,7 +207,7 @@ try {
     <div class="hudrow hud-passive"><div class="chip mph" id="mphChip" hidden><b id="mphVal">0</b><span>mph</span></div>
     <div class="chip coins" id="coinChip"><b id="coinVal">$0</b></div></div>
     <div class="hudrow hudbtns"><button class="chip signin" id="signInBtn" type="button" hidden>Sign in</button>
-    <button class="chip phonechip" id="phoneBtn" type="button" aria-label="Phone"><span class="pic">📱</span><span class="mic">☰</span><b id="phoneBadge" hidden></b></button>
+    <button class="chip phonechip" id="phoneBtn" type="button" aria-label="Phone"><svg class="ui-icon" aria-hidden="true"><use href="#ui-phone"/></svg><b id="phoneBadge" hidden></b></button>
     <button class="chip phonechip" id="bagBtn" type="button" aria-label="Backpack">🎒<b id="bagBadge" hidden></b></button>
     <button class="chip" id="placesBtn" type="button">🌍 Places</button>
     <button class="chip builder" id="builderBtn" type="button" hidden title="Direct or summon your AI Builder from anywhere">🤖 Builder</button>
@@ -270,14 +317,16 @@ try {
   </div>
 </div>
 <div id="phonePanel" class="overlay" hidden>
-  <div class="phone" role="dialog" aria-label="Phone">
-    <div class="phone-top"><span id="phoneClock">9:41</span><span>Earthskip</span><span>🔋</span></div>
+  <div class="phone" role="dialog" aria-label="EarthSkip phone">
+    <header class="phone-top">
+      <span id="phoneClock"></span>
+      <button id="phoneBack" type="button" hidden><svg class="ui-icon" aria-hidden="true"><use href="#ui-back"/></svg>Back</button>
+      <strong id="phoneBrand"><svg class="ui-icon" aria-hidden="true"><use href="#ui-wave"/></svg>EarthSkip</strong>
+      <button id="phoneHome" type="button" hidden><svg class="ui-icon" aria-hidden="true"><use href="#ui-build"/></svg>Home</button>
+      <button class="sheet-x" id="phoneClose" type="button" aria-label="Close phone"></button>
+    </header>
     <div id="phoneScreen" class="phone-screen"></div>
-    <div class="phone-nav">
-      <button id="phoneBack" type="button">‹ Back</button>
-      <button id="phoneHome" type="button">⌂ Home</button>
-      <button id="phoneClose" type="button">✕ Close</button>
-    </div>
+    <nav id="phoneDock" class="apps phone-dock" aria-label="Quick access"></nav>
   </div>
 </div>
 <div id="shutter" aria-hidden="true"></div>
@@ -840,6 +889,7 @@ const keys = {};
 const playing = () => mode === 'pool' || mode === 'race' || mode === 'ocean';
 addEventListener('keydown', e => { if (zooVisit) return; if (e.target && e.target.tagName === 'INPUT' && e.key !== 'Escape') return;
   if (e.target?.closest?.('.sheet button') && (e.key === ' ' || e.key === 'Enter')) return;
+  if (!$('phonePanel').hidden && e.key !== 'Escape') return;
   if (building){ const bk = e.key.toLowerCase(); if (bk === 'escape' || bk === 'b') exitBuild(); else if (bk === 'r'){ buildRemove = !buildRemove; renderPalette(); } else if (/^[0-9]$/.test(bk)){ buildType = (+bk + 9) % 10; buildRemove = false; renderPalette(); } return; } const k = e.key.toLowerCase(); keys[k] = true;
   if (!$('gatePanel').hidden) return;   // the login ask can't be skipped with hotkeys
   if (k === ' ' && !e.repeat && mode === 'race' && race && race.state === 'go'){ raceStroke(race); e.preventDefault(); }
@@ -11207,7 +11257,7 @@ function endTurn(){ if (!game) return; const who = game.turn;
    than you need, or lots of sweets, and you get chubbier; running, swimming, skating and working out burn it off. */
 const chubNow = () => clamp(save.chub || 0, 0, 1), fullNow = () => clamp(save.full ?? 70, 0, 100), wetNow = () => clamp(save.wet ?? 80, 0, 100);   // (wet: how much you've had to drink; 0 is very thirsty)
 const quench = n => { const w = wetNow(); save.wet = Math.min(100, w + n); if (w < 30 && save.wet >= 30) banner('💧 Ahh, refreshing!', 'Not thirsty any more'); };
-let foodT = 0, hungerNagT = 0, thirstNagT = 0; const lowShown = { on: false };   // (very hungry or thirsty: a dot on the phone)
+let foodT = 0, hungerNagT = 0, thirstNagT = 0; let lowCount = 0;
 function feed(kind){ const full = fullNow(), add = kind === 'lick' ? 5 : kind === 'drink' ? 3 : 9, sweet = kind === 'lick' || kind === 'froyo' || kind === 'roast';
   save.full = Math.min(100, full + add); let gain = kind === 'drink' ? .006 : (sweet ? .028 : .02) + (full > 85 ? .03 : 0); /* (every bite shows: about 40 bites from slim to round, quicker if you keep eating when you're full) */ save.chub = Math.min(1, chubNow() + gain);
   if (full < 30 && save.full >= 30) banner('😋 That hit the spot!', 'Not hungry any more');
@@ -11218,7 +11268,8 @@ function foodStep(dt, o){ if (paused || o.workout?.k === 'sit') return; foodT +=
   if (!o.onLand && !o.car) quench(k*.4);   // (swimming: you're not drinking the sea, but you don't get thirsty in the water either)
   else save.wet = Math.max(0, wetNow() - k*busy/9);   // (thirst comes about twice as fast as hunger: about 15 min of walking from not thirsty at all to very)
   const f = fullNow(), chip = $('foodChip'); if (chip){ chip.hidden = false; $('foodFill').style.width = f + '%'; chip.classList.toggle('low', f < 25); chip.classList.toggle('showlow', f < 45); }
-  { const lo = fullNow() < 25 || wetNow() < 25; if (lo !== lowShown.on){ lowShown.on = lo; phoneBadge(); } }
+  const alerts = Number(fullNow() < 25) + Number(wetNow() < 25);
+  if (alerts !== lowCount){ lowCount = alerts; phoneBadge(); }
   { const w = wetNow(), wc = $('waterChip'); if (wc){ wc.hidden = false; $('waterFill').style.width = w + '%'; wc.classList.toggle('low', w < 25); wc.classList.toggle('showlow', w < 45); }
     if (w < 25 && time > thirstNagT && time > hungerNagT - 85){ thirstNagT = time + (w < 10 ? 45 : 90); sfx(300, .15, 'sine', .03, 0, -100);
       coach(w < 10 ? "💧 You're really thirsty and slowing down! Every café and restaurant has free water, or find a drinking fountain (💧 on the map)" : "💧 You're getting thirsty. Ask for a free cup of water at any café or restaurant, or find a drinking fountain", 5); return; } }
@@ -22206,7 +22257,7 @@ function showPick(){ const bs = menuBtns(); bs.forEach((b,i) => b.classList.togg
 function resetPick(){ pick = 0; showPick(); }
 document.querySelectorAll('.btn').forEach(b => b.addEventListener('pointerenter', () => { const i = menuBtns().indexOf(b); if (i >= 0){ pick = i; showPick(); } }));
 addEventListener('keydown', e => {
-  if (zooVisit || !loadGone) return;   // (nothing to press while it's loading)
+  if (zooVisit || !loadGone || !$('phonePanel').hidden) return;   // (nothing to press while it's loading)
   if (e.target?.closest?.('.sheet button') && (e.key === ' ' || e.key === 'Enter')) return;
   if (e.target && e.target.tagName === 'INPUT'){ if (e.key === 'Enter' && e.target.closest('#loginPanel')){ e.preventDefault(); $('loginGo').click(); } return; }
   if (midKey(e)){ e.preventDefault(); return; }   // (playing a midway game: the keys are the game's)
@@ -22558,14 +22609,19 @@ async function checkInbox(){
     const before = new Set(inbox.map(m => m.id)); inbox = all.filter(m => m.expireAt > now && !heardMsgs.has(m.id)).sort((a, b) => a.createdAt - b.createdAt);
     const fresh = inbox.filter(m => !before.has(m.id));
     if (fresh.length && inboxReady && playing()){ const m = fresh[fresh.length - 1]; [1318, 1568, 1318, 1568].forEach((f, i) => sfx(f, .12, 'sine', .06, i*.16));   // ring ring
-      banner(`📱 ${m.fromName} sent you a voice message`, document.body.classList.contains('touch') ? 'Tap ☰ to listen' : 'Open your phone to listen'); }
-    inboxReady = true; phoneBadge(); if (!$('phonePanel').hidden && (phoneScreen === 'messages' || phoneScreen === 'home')) showPhone(phoneScreen, phoneArg); } catch(e){} }
+      banner(`📱 ${m.fromName} sent you a voice message`, 'Open Friends on your phone to listen'); }
+    inboxReady = true;
+    phoneBadge();
+    if ((fresh.length || inbox.length !== before.size) && !$('phonePanel').hidden && !rec &&
+        (phoneScreen === 'messages' || phoneScreen === 'home')) showPhone(phoneScreen, phoneArg);
+  } catch(e){}
+}
 setInterval(() => { if (socialOn() && !document.hidden) checkInbox(); }, 10000);
 function playVoice(m){ const a = new Audio(m.audio); a.play().catch(() => phoneNote("Couldn't play it on this device."));
   heardMsgs.add(m.id); inbox = inbox.filter(x => x.id !== m.id); fsDel(`/voicemsgs/${m.id}`).catch(() => {}); phoneBadge(); showPhone('messages'); }   // played once, then gone
 // (Kevin, Dec 6: "there's one notification on the menu, but in the phone I don't see it": the number counts these, and the phone lists them first)
-function phoneNotes(){ const L = [], n = inbox.length; if (n) L.push(['🎙️', `${n} new voice message${n > 1 ? 's' : ''}`, 'messages']);
-  if (fullNow() < 25) L.push(['🍔', "You're very hungry: find something to eat", 'health']); if (wetNow() < 25) L.push(['💧', "You're very thirsty: find something to drink", 'health']);
+function phoneNotes(){ const L = [], n = inbox.length; if (n) L.push(['bell', `${n} new voice message${n > 1 ? 's' : ''}`, 'messages']);
+  if (fullNow() < 25) L.push(['food', 'Very hungry. Find something to eat.', 'health']); if (wetNow() < 25) L.push(['water', 'Very thirsty. Find something to drink.', 'health']);
   return L; }
 function phoneBadge(){ const n = phoneNotes().length, b = $('phoneBadge'); b.hidden = !n; b.textContent = n; }   // (the phone is on the bar on touch too, so ☰ needs no badge for it)
 // camera: the next frame of the game becomes a picture
@@ -22584,54 +22640,126 @@ function friendsOnline(){ const out = []; if (!ocean) return out;
     const dirs = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];   // (-y is north and +x, the beach, is east, as on the maps)
     out.push({ ...f, m, dir: dirs[((Math.round(Math.atan2(dy, dx)/(Math.PI/4)) % 8) + 8) % 8] }); } return out; }
 // the screens
-const APPS = [['go', '🌍', 'Places', '#5ec8f0'], ['bag', '🎒', 'Backpack', '#f4a259'], ['builder', '🤖', 'Builder', '#6c5ce7'], ['view', '👁️', 'View', '#8ecae6'], ['center','🎯','Recenter','#93d6bd'], ['settings', '⚙️', 'Menu', '#9aa5b1'], ['build', '🏗️', 'Build', '#2fbf71'], ['boat', '⛵', 'Boats', '#38bdf8'],
-  ['camera', '📸', 'Camera', '#ffd23f'], ['map', '🗺️', 'Map', '#e9d8a6'], ['music', '🎵', 'Music', '#ff7eb6'], ['friends', '👫', 'Friends', '#3fb6a8'], ['messages', '🎙️', 'Messages', '#ff6f59'], ['find', '📍', 'Find Friends', '#b57bff'],
-  ['health', '❤️', 'Health', '#ff8fa3'], ['wallet', '💳', 'Wallet', '#ffd166'], ['signin', '👤', 'Sign in', '#0b4f7c']];   // (Dec 9: all top-right HUD buttons collapsed cleanly into the Phone on desktop & mobile!)
-const hungry = () => fullNow() < 25 || wetNow() < 25;   // (Nov 2026: no Boat app, Kevin's call)
-const loginFirst = '<p>Sign in to your free account to use this. Only friends you add with a friend code can reach you.</p><button class="pbtn wide" data-act="login" type="button">👤 Sign in / Make an account</button>';
+// The dock stays in reach when the phone is scrolled. Keep app permissions
+// and place-specific actions here, separate from their existing handlers.
+const phoneIcon = name => `<svg class="ui-icon" aria-hidden="true"><use href="#ui-${name}"/></svg>`;
+const phoneApps = {
+  go:['Places','compass'], map:['Map','map'], bag:['Backpack','bag'], settings:['Menu','menu'],
+  camera:['Camera','camera'], controls:['View','eye'], friends:['Friends','friends'], music:['Music','music'],
+  builder:['Builder','tip'], build:['Build','build'], boat:['Boats','boat'],
+  next:['Next stop','next'], shareZoo:['Share zoo','share'], pace:['Speed','step'], return:['Return','back']
+};
+function phoneShortcuts(){
+  if (zooVisit) return {
+    tools:['controls','pace','shareZoo',...(account ? ['friends'] : [])],
+    dock:['go','map','next','return']
+  };
+  const tools = ['camera','controls','friends','music'];
+  for (const id of ['boat','build','builder']) if (!$(id+'Btn').hidden) tools.push(id);
+  return {tools, dock:['go','map','bag','settings']};
+}
+function phoneTile(id){
+  const [label, icon] = phoneApps[id];
+  const name = id === 'pace' ? 'Speed '+zooVisit.speed+'×' : label;
+  const count = id === 'friends' && inbox.length ? `<b aria-label="${inbox.length} new messages">${inbox.length}</b>` : '';
+  const playingMusic = id === 'music' && musicOn ? ' ♪' : '';
+  return `<button class="app" data-app="${id}" type="button"><i>${phoneIcon(icon)}${count}</i><span>${name}${playingMusic}</span></button>`;
+}
+function phoneRank(){
+  const ri = rankOf(), xp = xpNow(), rank = RANKS[ri], next = RANKS[ri + 1];
+  const pct = next ? clamp((xp-rank.xp)/(next.xp-rank.xp), 0, 1)*100 : 100;
+  return `<div class="phone-rank"><div>${phoneIcon('trophy')}${htmlText(rank.n)}<strong>${xp.toLocaleString()} XP</strong></div>
+    <div class="hbar"><i style="width:${pct}%"></i></div>
+    <small>${next ? (next.xp-xp).toLocaleString()+' XP to '+htmlText(next.n) : 'Top rank reached'}</small></div>`;
+}
+function phoneHomeScreen(){
+  const {tools, dock} = phoneShortcuts();
+  $('phoneDock').innerHTML = dock.map(phoneTile).join('');
+  const food = Math.round(fullNow()), water = Math.round(wetNow());
+  const speed = zooVisit ? zooVisit.mph : ocean?.car ? Math.round(Math.hypot(ocean.car.vx, ocean.car.vy)*2.23694) :
+    (ocean?.onLand || ocean?.landJump) ? +(ocean.mph || 0).toFixed(1) : Math.round(gameMph(ocean?.mph || 0));
+  const name = fbAuth ? whoName() : save.label;
+  const location = mode === 'ocean' || zooVisit ? $('hudVal').textContent : mode === 'race' ? 'Race' : 'Swimming pool';
+  const city = mode === 'ocean' || zooVisit ? $('hudLbl').textContent : 'EarthSkip';
+  const signIn = STANDALONE && !account && !zooVisit;
+  const notice = ([icon,text,app]) => `<button class="pnotif" type="button" data-app="${app}">${phoneIcon(icon)}<span>${htmlText(text)}</span>${phoneIcon('next')}</button>`;
+  return `<div class="phone-hero">
+      <svg aria-hidden="true" class="phone-art"><use href="#phone-coast"/></svg>
+      <small>${htmlText(city)}</small><h2 title="${htmlText(location)}">${htmlText(location)}</h2><span>${speed} mph</span>
+    </div>
+    ${phoneNotes().map(notice).join('')}
+    <div class="phone-profile">
+      <div class="phone-person">${phoneIcon('user')}<strong>${htmlText(name || 'Guest')}</strong>
+      ${signIn ? '<button type="button" data-app="signin">Sign in</button>' : ''}</div>
+      ${phoneRank()}
+      <div class="phone-stats">
+        <button data-app="wallet" type="button"><small>Wallet</small><span>${phoneIcon('wallet')}${funds()}</span></button>
+        <button data-app="health" type="button" class="${food < 25 || water < 25 ? 'warn' : ''}"><small>Health</small>
+        <span>${phoneIcon('food')}<span class="sr-only">Food</span>${food}% ${phoneIcon('water')}<span class="sr-only">Water</span>${water}%</span></button>
+      </div>
+    </div>
+    ${zooVisit?.nextLabel ? `<p class="phone-next">Next stop · ${htmlText(zooVisit.nextLabel)}</p>` : ''}
+    <div class="apps phone-tools">${tools.map(phoneTile).join('')}</div>`;
+}
+const socialTabs = {friends:'Friends', messages:'Messages', find:'Find friends'};
+const phoneGroups = [
+  socialTabs,
+  {wallet:'Wallet', health:'Health'}
+];
+function phoneTabs(scr){
+  const group = phoneGroups.find(g => Object.hasOwn(g, scr));
+  if (!group) return '';
+  return `<div class="phone-tabs">${Object.entries(group).map(([id,title]) =>
+    `<button type="button" data-app="${id}" aria-pressed="${id === scr}">${title}${id === 'messages' && inbox.length ? ' ('+inbox.length+')' : ''}</button>`
+  ).join('')}</div>`;
+}
+function phoneIntro(icon,title,detail){
+  return `<div class="phone-intro">${phoneIcon(icon)}<h3>${title}</h3><p>${detail}</p></div>`;
+}
+function phoneSignIn(scr){
+  const [icon,title,detail] = {
+    friends:['friends','Add friends','Exchange friend codes to connect. Only friends you add can send you voice messages.'],
+    messages:['bell','Voice messages','Send a short recording to a friend or listen to a message they left for you.'],
+    find:['locate','Find friends','See which direction to walk and how far away your friends are in the game.']
+  }[scr];
+  return phoneIntro(icon,title,detail) + '<button class="pbtn wide" data-act="login" type="button">Sign in or create an account</button>';
+}
 function showPhone(scr = 'home', arg = null){
-  phoneScreen = scr; phoneArg = arg; const el = $('phoneScreen'), d = new Date(); $('phoneClock').textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const el = $('phoneScreen'), home = scr === 'home', changed = phoneScreen !== scr || phoneArg !== arg;
+  phoneScreen = scr; phoneArg = arg;
+  $('phoneClock').textContent = new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+  $('phoneClock').hidden = $('phoneDock').hidden = !home;
+  $('phoneHome').hidden = $('phoneBack').hidden = home;
+  $('phoneBrand').hidden = !home;
   let h = '';
-  if (scr === 'home'){
-    const ri = rankOf(), xp = xpNow(), a = RANKS[ri].xp, b = RANKS[ri + 1]?.xp, pct = b ? clamp((xp - a)/(b - a), 0, 1)*100 : 100;
-    const f = Math.round(fullNow()), w = Math.round(wetNow());
-    const spd = zooVisit ? zooVisit.mph : ocean?.car ? Math.round(Math.hypot(ocean.car.vx, ocean.car.vy)*2.23694) : (ocean?.onLand || ocean?.landJump) ? +(ocean.mph || 0).toFixed(1) : Math.round(gameMph(ocean?.mph || 0));
-    const statCard = `<div class="pstatus"><div class="pstatus-top"><span>🏅 ${htmlText(RANKS[ri].n)}</span><small>${xp.toLocaleString()} XP${b ? ' · ' + (b - xp).toLocaleString() + ' to ' + htmlText(RANKS[ri + 1].n) : ' · Top rank!'}</small></div>
-      <div class="hbar" style="margin-top:0;height:8px"><i style="width:${pct}%;background:#ffd23f"></i></div>
-      <div class="pstatus-pills"><button class="pstat-pill" data-app="wallet" type="button">${funds()}</button><button class="pstat-pill${hungry() ? ' warn' : ''}" data-app="health" type="button">🍔 ${f}% · 💧 ${w}%</button><button class="pstat-pill" data-app="health" type="button">⚡ ${spd} mph</button></div></div>`;
-    const apps = zooVisit ? [
-      ...APPS.filter(([id]) => ['go','view','center','map'].includes(id)),
-      ['next','⏭️',zooVisit.nextLabel ? htmlText(zooVisit.nextLabel) : 'Next stop','#a4eacb'],
-      ['shareZoo','🔗','Share zoo','#a4eacb'],
-      ['pace','👟','Speed '+zooVisit.speed+'×','#8ddfc6'],
-      ['return','↩','Return','#f4a259'],
-      ...APPS.filter(([id]) => ['health','wallet','friends','messages'].includes(id) && (account || !['friends','messages'].includes(id)))
-    ] : APPS;
-    h = `${phoneNotes().map(([ic, t, app]) => `<button class="pnotif" data-app="${app}" type="button"><span>${ic}</span>${htmlText(t)}<b>›</b></button>`).join('')}<h3>Hi, ${htmlText(fbAuth ? whoName() : save.label || 'there')}!</h3>${statCard}<div class="apps">${apps.filter(([id]) => (id !== 'center' || zooVisit || footCamera()) && (id !== 'signin' || (STANDALONE && !account)) && (id !== 'builder' || !$('builderBtn')?.hidden) && (id !== 'build' || !$('buildBtn')?.hidden) && (id !== 'boat' || !$('boatBtn')?.hidden)).map(([id, ic, name, col]) =>
-    `<button class="app${id === 'health' && hungry() ? ' warn' : ''}" data-app="${id}" type="button"><i style="background:${col}">${ic}</i>${name}${id === 'messages' && inbox.length ? `<b>${inbox.length}</b>` : ''}${id === 'music' && musicOn ? ' ♪' : ''}</button>`).join('')}</div>`;
+  if (home) h = phoneHomeScreen();
+  else if (scr === 'controls'){
+    h = `${phoneIntro('eye', 'View', camMode === 'first' ? 'You’re looking through your character’s eyes.' : 'You’re looking over your character’s shoulder.')}
+      <button class="phone-action" type="button" data-app="view">${phoneIcon('eye')}${camMode === 'first' ? 'Switch to third person' : 'Switch to first person'}${phoneIcon('next')}</button>
+      ${zooVisit || footCamera() ? `<button class="phone-action" type="button" data-app="center">${phoneIcon('locate')}Recenter view${phoneIcon('next')}</button>` : ''}`;
   }
-  else if (scr === 'friends') h = !socialOn() ? `<h3>👫 Friends</h3>${loginFirst}` : `<h3>👫 Friends</h3>
+  else if (Object.hasOwn(socialTabs, scr) && !socialOn()) h = phoneSignIn(scr);
+  else if (scr === 'friends') h = `
     <div class="prow"><div class="who">Your friend code<small>Tell it to a friend so you can send each other messages. It works for 24 hours.</small></div></div>
     ${myFriendCode ? `<div class="bigcode2">${myFriendCode}</div>` : '<button class="pbtn wide" data-act="code" type="button">Get my friend code</button>'}
     <div class="prow"><div class="who">Add a friend<small>Type in the code your friend gave you.</small></div></div>
     <input id="friendCodeIn" class="pin" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="14" placeholder="OTTER-3152" aria-label="Friend code">
-    <button class="pbtn wide" data-act="add" type="button">Add friend</button><p class="pnote" id="phoneNote"></p>
+    <button class="pbtn wide" data-act="add" type="button">Add friend</button><p class="pnote" id="phoneNote" role="status"></p>
     ${friends.length ? '<h3>Your friends</h3>' + friends.map((f, i) => `<div class="prow"><div class="who">${htmlText(f.name)}</div><button class="pbtn" data-act="unfriend" data-i="${i}" type="button">Remove</button></div>`).join('') : '<p>No friends yet. Share your code!</p>'}`;
-  else if (scr === 'messages') h = !socialOn() ? `<h3>🎙️ Messages</h3>${loginFirst}` : `<h3>🎙️ Messages</h3>
+  else if (scr === 'messages') h = `
     ${inbox.length ? inbox.map((m, i) => `<div class="prow"><div class="who">${htmlText(m.fromName)}<small>${Math.round(m.secs || 0)} second voice message</small></div><button class="pbtn" data-act="play" data-i="${i}" type="button">▶ Listen</button></div>`).join('') : '<p>No new messages.</p>'}
-    <h3>Send a voice message</h3><p>Hold the button, talk, and let go to send (up to 15 seconds).</p><p class="pnote" id="phoneNote"></p>
+    <h3>Send a voice message</h3><p>Hold the button, talk, and let go to send (up to 15 seconds).</p><p class="pnote" id="phoneNote" role="status"></p>
     ${friends.length ? friends.map((f, i) => `<div class="prow"><div class="who">${htmlText(f.name)}</div><button class="pbtn talk" data-talk="${i}" type="button">Hold to talk</button></div>`).join('') : '<p>Add a friend first (in the Friends app).</p>'}`;
-  else if (scr === 'find'){ const on = friendsOnline(); h = !socialOn() ? `<h3>📍 Find Friends</h3>${loginFirst}` : `<h3>📍 Find Friends</h3>
-    ${on.length ? on.map(f => `<div class="prow"><div class="who">${htmlText(f.name)}<small>${f.m} m to the ${f.dir}</small></div></div>`).join('') : `<p>${friends.length ? 'None of your friends are swimming right now.' : 'Add friends in the Friends app, and see where they are when they swim.'}</p>`}`; }
+  else if (scr === 'find'){ const on = friendsOnline(); h = `
+    ${on.length ? on.map(f => `<div class="prow"><div class="who">${htmlText(f.name)}<small>${f.m} m to the ${f.dir}</small></div></div>`).join('') : `<p>${friends.length ? 'No friends are nearby right now.' : 'Add someone in Friends to see their direction and distance here.'}</p>`}`; }
   else if (scr === 'health'){ const f = Math.round(fullNow()), w = Math.round(wetNow()), bar = (v, c) => `<div class="hbar"><i style="width:${v}%;background:${v < 25 ? '#e53935' : c}"></i></div>`;
-    h = `<h3>❤️ Health</h3><div class="prow"><div class="who">🍔 Food · ${f}%<small>${f < 25 ? 'Very hungry! Find something to eat.' : f < 45 ? 'Getting hungry.' : 'Full enough.'}</small>${bar(f, '#43a047')}</div></div>
-    <div class="prow"><div class="who">💧 Water · ${w}%<small>${w < 25 ? 'Very thirsty! Find something to drink.' : w < 45 ? 'Getting thirsty.' : 'Not thirsty.'}</small>${bar(w, '#29a3e0')}</div></div>`; }
+    h = `<div class="prow">${phoneIcon('food')}<div class="who">Food · ${f}%<small>${f < 25 ? 'Very hungry! Find something to eat.' : f < 45 ? 'Getting hungry.' : 'Full enough.'}</small>${bar(f, '#43a047')}</div></div>
+    <div class="prow">${phoneIcon('water')}<div class="who">Water · ${w}%<small>${w < 25 ? 'Very thirsty! Find something to drink.' : w < 45 ? 'Getting thirsty.' : 'Not thirsty.'}</small>${bar(w, '#29a3e0')}</div></div>`; }
   else if (scr === 'wallet'){
-    const ri = rankOf(), xp = xpNow(), a = RANKS[ri].xp, b = RANKS[ri + 1]?.xp, pct = b ? clamp((xp - a)/(b - a), 0, 1)*100 : 100;
     const city = walletCity(), code = currencyFor(city), refs = cityPrices(city);
     const currencyName = { USD: 'US dollars', EUR: 'Euros', JPY: 'Japanese yen' };
     const others = CURRENCIES.filter(c => c !== code).map(c => `<span>${c} <b>${available(save, c)}</b></span>`);
-    h = `<h3>Wallet</h3>
+    h = `
     <section class="localWallet" aria-label="Your game balance">
       <div class="walletCurrency">${currencyName[code]} · ${code}</div>
       <div class="bigcoins">${funds()}</div>
@@ -22640,22 +22768,31 @@ function showPhone(scr = 'home', arg = null){
     <div class="walletInfo">One game balance, shown in local currency. ECB rates from ${RATE_DATE}.</div>
     ${refs.length ? `<section class="walletPrices"><h4>Adult price guide</h4>${refs.map(([name, amount]) => `<div><span>${name}</span><b>${formatLocal(amount, code)}</b></div>`).join('')}</section>` : ''}
     <div class="walletInfo">≈ marks estimated prices. Purchases use game money only.</div>
-    <div class="prow"><div class="who">🏅 ${htmlText(RANKS[ri].n)} · ${xp.toLocaleString()} XP<small>${b ? `${(b - xp).toLocaleString()} XP to ${htmlText(RANKS[ri + 1].n)}` : 'Top rank reached!'}</small><div class="hbar"><i style="width:${pct}%;background:#ffd23f"></i></div></div></div>`;
+    ${phoneRank()}`;
   }
-  else if (scr === 'camera') h = `<h3>📸 Camera</h3><button class="pbtn wide" data-act="snap" type="button">Take a picture</button>
-    ${photos.length ? '<p>Your pictures:</p>' + photos.map((u, i) => `<img src="${u}" alt="Earthskip picture ${i + 1}" data-photo="${i}">`).join('') : '<p>Point the camera by moving around, then take a picture of the game.</p>'}`;
-  else if (scr === 'photo') h = `<h3>📸 Nice shot!</h3><img src="${photos[arg] || ''}" alt="Your picture"><button class="pbtn wide" data-act="share" type="button">Share</button><button class="pbtn wide" data-act="snap" type="button">Take another</button>`;
-  el.innerHTML = h; }
+  else if (scr === 'camera') h = `${photos.length ? '<h3>Camera</h3>' : phoneIntro('camera','Camera','Capture the current view without the game controls. Your last 12 photos stay here until you leave this page.')}<button class="pbtn wide" data-act="snap" type="button">${phoneIcon('camera')}Take a picture</button>
+    ${photos.length ? '<h4>Recent photos</h4><div class="phone-photos">' + photos.map((u, i) => `<button type="button" data-photo="${i}"><img src="${u}" alt="Open photo ${i + 1}"></button>`).join('') + '</div>' : ''}`;
+  else if (scr === 'photo') h = `<h3>Photo</h3><img src="${photos[arg] || ''}" alt="Your picture"><button class="pbtn wide" data-act="share" type="button">${phoneIcon('share')}Share</button><button class="pbtn secondary wide" data-act="snap" type="button">Take another</button>`;
+  el.innerHTML = phoneTabs(scr) + h;
+  if (changed) el.scrollTop = 0;
+}
 function phoneNote(t){ const n = document.getElementById('phoneNote'); if (n) n.textContent = t; else if (t) banner(t); }
 function openPhone(scr = 'home', arg = null){ if (!playing()) return; paused = true; coach('');   // (the phone lists what the coach would say; it mustn't cover it)
-  ptr.down = false; $('phonePanel').hidden = false; showPhone(scr, arg); resetPick();
-  if (socialOn()){ loadFriends().then(() => { if (!$('phonePanel').hidden) showPhone(phoneScreen, phoneArg); }); checkInbox(); } }
+  ptr.down = false; $('phonePanel').hidden = false; showPhone(scr, arg); $('phoneScreen').scrollTop = 0; resetPick();
+  if (socialOn()){
+    loadFriends().then(() => {
+      if ($('phonePanel').hidden || !Object.hasOwn(socialTabs, phoneScreen) || rec) return;
+      const field = $('friendCodeIn');
+      if (!field || (!field.value && document.activeElement !== field)) showPhone(phoneScreen, phoneArg);
+    });
+    checkInbox();
+  } }
 function closePhone(){ stopTalk(); $('phonePanel').hidden = true; if (zooVisit) return zooVisit.resume(); paused = false; graceAfterPause(); resetPick(); }
 $('phoneBtn').onclick = () => { initAudio(); openPhone(); };
 $('phoneHome').onclick = () => showPhone('home');
 $('phoneBack').onclick = () => phoneScreen === 'home' ? closePhone() : showPhone(phoneScreen === 'photo' ? 'camera' : 'home');   // back one screen (from the home screen, back to swimming)
 $('phoneClose').onclick = () => closePhone();
-$('phoneScreen').addEventListener('click', async e => {
+$('phonePanel').addEventListener('click', async e => {
   const app = e.target.closest('[data-app]')?.dataset.app, act = e.target.closest('[data-act]')?.dataset.act, ph = e.target.closest('[data-photo]');
   if (app === 'center'){ closePhone(); centerView(); return; }
   if (zooVisit && app === 'shareZoo'){
@@ -22693,7 +22830,7 @@ $('phoneScreen').addEventListener('click', async e => {
   if (app === 'view'){ closePhone(); $('viewBtn').onclick(); return; }
   if (app === 'signin'){ closePhone(); $('signInBtn').click(); return; }
   if (app === 'music'){ closePhone(); setTimeout(() => openMusic('📱 Music'), 0); return; }
-  if (app){ showPhone(app); return; }
+  if (app){ if (app !== phoneScreen) showPhone(app); return; }
   if (ph){ showPhone('photo', +ph.dataset.photo); return; }
   if (act === 'snap'){ takePhoto(); return; }
   if (act === 'login'){ closePhone(); openLogin(false); return; }

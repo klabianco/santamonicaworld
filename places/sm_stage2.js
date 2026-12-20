@@ -6141,6 +6141,37 @@ export function buildBway710(g, P3){ const B = CITY.bldgs.find(b => b.box && Mat
     const wm = new THREE.MeshStandardMaterial({ map: winT, roughness: .85, side: DS });
     for (const [P, h, roof] of [[[[30, 86], [62, 86], [62, 106.5], [30, 106.5]], 9.5, 0xcfc8b8], [[[63, 85], [96, 85], [96, 106.5], [63, 106.5]], 10.5, 0xb5654a]]){ ext(P, 0, h, wm); ext(off(P, .1), h, h + .4, mat(roof, .9)); box(P, h + .4); } }
   g.add(grp); mergeStatic(grp); }
+// 1550 Lincoln (see LINC1550)
+export function buildLinc1550(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1203.6) < 1.2 && Math.abs(b.box[1] + 88.2) < 1.2); if (!B) return;
+  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box, DS = THREE.DoubleSide;
+  const W = (s, t, y) => P3(s, t, Y0 + y);
+  const ext = (P, y0, y1, m) => { const geo = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0], p[1]))), { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }), a = geo.attributes.position;
+    for (let i = 0; i < a.count; i++){ const w = W(a.getX(i), a.getY(i), y0 + a.getZ(i)); a.setXYZ(i, w[0], w[1], w[2]); } geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const R = (s0, t0, s1, t1) => [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];
+  const seg = (a, b, y0, y1, dep, m) => { const A = W(a[0], a[1], 0), C = W(b[0], b[1], 0), L = Math.hypot(C[0] - A[0], C[2] - A[2]); if (L < .05) return; const me = new THREE.Mesh(new THREE.BoxGeometry(L, y1 - y0, dep), m);
+    me.position.set((A[0] + C[0])/2, Y0 + (y0 + y1)/2, (A[2] + C[2])/2); me.rotation.y = -Math.atan2(C[2] - A[2], C[0] - A[0]); grp.add(me); };
+  const glT = canvasTex(128, 128, x => { x.fillStyle = '#3f6f93'; x.fillRect(0, 0, 128, 128); const gr = x.createLinearGradient(0, 0, 128, 128); gr.addColorStop(0, 'rgba(210,235,250,.45)'); gr.addColorStop(1, 'rgba(210,235,250,.05)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); x.fillStyle = '#e9edf0'; x.fillRect(0, 0, 3, 128); x.fillRect(62, 0, 3, 128); x.fillStyle = 'rgba(255,255,255,.4)'; x.fillRect(0, 92, 128, 3); }, true); glT.repeat.set(1/3, 1/3.2);
+  const glass = new THREE.MeshStandardMaterial({ map: glT, roughness: .15, metalness: .3, side: DS }), white = mat(0xf6f6f3, .6);
+  const shT = canvasTex(128, 128, x => { x.fillStyle = '#1f2427'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#b89a6c'; x.fillRect(6, 52, 116, 76); x.fillStyle = '#efe2c4'; x.fillRect(24, 30, 14, 6); x.fillRect(88, 30, 14, 6); x.fillStyle = '#d9dcdc'; x.fillRect(0, 0, 8, 128); }, true); shT.repeat.set(1/4, 1/5);
+  const shop = new THREE.MeshStandardMaterial({ map: shT, roughness: .35, side: DS });
+  const rail = new THREE.MeshStandardMaterial({ color: 0xcfe3ea, roughness: .1, transparent: true, opacity: .35, side: DS, depthWrite: false });
+  const GF = 5, FH = 3.2, NF = 4, H = GF + NF*FH;
+  // three wings round a courtyard open to Colorado: deep white frames, one floor tall, stepping in and out along the street faces
+  for (const [s0, t0, s1, t1, street] of [[S1 - 16, T0, S1, T1, true], [S0, T0, S1 - 16, T0 + 27, true], [S0, T0 + 27, S0 + 12.5, T1, false]]){ const P = R(s0, t0, s1, t1);
+    ext([[s0 + .8, t0 + .8], [s1 - .8, t0 + .8], [s1 - .8, t1 - .8], [s0 + .8, t1 - .8]], 0, GF, shop); ext(P, GF, H, glass); ext(R(s0 - .2, t0 - .2, s1 + .2, t1 + .2), H, H + .9, white);
+    LAND_BOXES.push([s0, t0, s1, t1, Y0 + H + .9]);
+    // the frames: a white box around each bay and floor, every other column pushed out a little further
+    const sides = [[[s0, t0], [s1, t0], [0, -1]], [[s1, t0], [s1, t1], [1, 0]], [[s1, t1], [s0, t1], [0, 1]], [[s0, t1], [s0, t0], [-1, 0]]];
+    for (const [a, b, n] of sides){ const L = Math.hypot(b[0] - a[0], b[1] - a[1]), nb = Math.max(1, Math.round(L/6.2)), bw = L/nb, d = [(b[0] - a[0])/L, (b[1] - a[1])/L];
+      for (let k = 0; k < nb; k++){ const o = (k % 2 ? 1.3 : .7), p0 = [a[0] + d[0]*k*bw + n[0]*o, a[1] + d[1]*k*bw + n[1]*o], p1 = [p0[0] + d[0]*bw, p0[1] + d[1]*bw];
+        for (let f = 0; f < NF; f++){ const y = GF + f*FH; seg(p0, p1, y - .25, y + .2, o*2, white); if (f === NF - 1) seg(p0, p1, H - .2, H + .25, o*2, white); if (street && k % 2 === 1 && f > 0) seg([p0[0] + n[0]*.6, p0[1] + n[1]*.6], [p1[0] + n[0]*.6, p1[1] + n[1]*.6], y + .2, y + 1.2, .04, rail); }
+        seg([p0[0] - n[0]*o/2, p0[1] - n[1]*o/2], [p0[0] + d[0]*.35 - n[0]*o/2, p0[1] + d[1]*.35 - n[1]*o/2], GF - .25, H + .25, o, white); }
+      seg([b[0] - d[0]*.35 + n[0]*.65, b[1] - d[1]*.35 + n[1]*.65], [b[0] + n[0]*.65, b[1] + n[1]*.65], GF - .25, H + .25, 1.3, white); } }
+  // the courtyard: pavers, planting, a few trees; the rooftop pool on the north block
+  { ext(R(S0 + 12.5, T0 + 27, S1 - 16, T1), 0, .05, mat(0xd6cfc2, .95)); ext(R(S0 + 14, T0 + 33, S1 - 17.5, T0 + 38), .05, .4, mat(0x6d8a4d, .95));
+    const tr = mat(0x5a4a3a, .9), lf = mat(0x4a7a40, .9); for (const t of [T0 + 45, T0 + 58, T0 + 70]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(.15, .2, 3, 6), tr); p.position.set(...W(S0 + 20.5, t, 1.5)); grp.add(p); addSolid(S0 + 20.5, t, .3); const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 0), lf); c.position.set(...W(S0 + 20.5, t, 3.6)); grp.add(c); }
+    ext(R(S0 + 4, T0 + 6, S0 + 16, T0 + 12), H + .9, H + 1.05, mat(0x46c3d6, .15)); ext(R(S0 + 2, T0 + 3, S0 + 26, T0 + 24), H + .9, H + .95, mat(0xcfc6b6, .9)); ext(R(S0 + 18, T0 + 6, S0 + 21, T0 + 9), H + .9, H + 1.15, mat(0x46c3d6, .15)); }
+  g.add(grp); mergeStatic(grp); }
 // Santa Monica Christian Towers (see SMCT)
 export function buildSMCT(g, P3){ const L = SMCT[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
   const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, cream = L.c, aqua = 0x6fbfc4;

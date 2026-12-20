@@ -6,6 +6,8 @@ export function createLooseSeats(T, seats, api) {
   const pose = new T.Matrix4();
   // Only cells overlapping the footprint need a floor lookup, even in dense shops.
   function surface(st, add) {
+    // A movable chair's side contacts follow the same lifecycle as its seat top.
+    st.onSurface?.(add);
     const r=st.loose.radius;
     for(let i=Math.floor(st.x-r);i<=Math.floor(st.x+r);i++)
       for(let j=Math.floor(st.z-r);j<=Math.floor(st.z+r);j++){

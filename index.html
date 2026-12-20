@@ -544,7 +544,7 @@ try {
 import { curtains, hearth } from './js/fixture-kit.js?v=1';
 import { createPublicActions } from './js/public-actions.js?v=1';
 import { createPlantCare } from './js/plant-care.js?v=1';
-import { createLooseSeats } from './js/loose-seats.js?v=1';
+import { createLooseSeats } from './js/loose-seats.js?v=2';
 import { visitorMetrics } from './js/visitors.js?v=1';
 import { tileBlur, trackLight, contactShade, coat, treeCrown, windTime, stillWater, grassBorder, contactOutput } from './js/graphics.js?v=2';
 import { CURRENCIES, RATE_DATE, currencyFor, available, changeBalance, mergeWallet, mergeReceipts, displayUSD, formatLocal, inDollars,
@@ -3959,7 +3959,7 @@ const looseSeats = createLooseSeats(THREE, SEATS, {
   height:(x,z)=>groundAt(x*METERS,z*METERS),
   clear(x,z,r,room){
     const [s,t] = landST(x*METERS,z*METERS);
-    if (!room) return !solidAt(s,t,r);
+    if (!room) return !solidAt(s,t,r) && !streetBlocked(x,z,landH(s,t),r);
     const depth = room.pk ? roomDW(room,...placeLocal(room.pk.place,x,z))[0] : (s-room.fs)*room.inw;
     return depth > 1+r;
   }
@@ -3982,9 +3982,10 @@ function seatNear(o){
     if (st.len && st.a){ const k = clamp((x - st.x)*st.a[0] + (z - st.z)*st.a[1], -st.len/2 + .3, st.len/2 - .3); px += st.a[0]*k; pz += st.a[1]*k; }
     const d = Math.hypot(x - px, z - pz), sy = st.y ?? (o.gh + st.rel); if (d < bd && Math.abs(sy - .45 - o.gh) < .5 && (!st.accessible || st.accessible(o,x,z)) && looseSeats.reachable(st,o)){ bd = d; best = { st, px, pz, sy }; } }
   return best; }
+const seatHint = st => st?.order ? 'Order from your seat, eat, then move to stand up' : 'Move to stand up';
 function sitOn(o, h){ if (!o || !h) return; const x = o.x*U, z = o.y*U, away = Math.hypot(x - h.px, z - h.pz) > .15 ? Math.atan2(z - h.pz, x - h.px) : o.ang;
   o.workout = { k: 'sit', seat: h.st, x: h.px/U, y: h.pz/U, sy: h.sy, t0: time, ex: o.x, ey: o.y, eg: o.gh }; o.x = h.px/U; o.y = h.pz/U; o.vx = o.vy = 0; o.walking = false;
-  o.ang = h.st.f ? Math.atan2(h.st.f[1], h.st.f[0]) : away; initAudio(); if (h.st === RIO.seat) return banner(RIO.lines[0], `${RIO.lines[1]} · ${RIO.lines[2]}`); if (typeof trackEvt === 'function') trackEvt('act_seat'); sfx(330, .08, 'sine', .03); coach(h.st.order ? 'Order from your seat, eat, then move to stand up' : 'Move to stand up', 2.5); }   // (Rio's bench: just the plaque's words, quietly)
+  o.ang = h.st.f ? Math.atan2(h.st.f[1], h.st.f[0]) : away; initAudio(); if (h.st === RIO.seat) return banner(RIO.lines[0], `${RIO.lines[1]} · ${RIO.lines[2]}`); if (typeof trackEvt === 'function') trackEvt('act_seat'); sfx(330, .08, 'sine', .03); coach(seatHint(h.st), 2.5); }   // (Rio's bench: just the plaque's words, quietly)
 // Chairs: pull one out and sit at the table. Move to get up. o.sitting = which chair.
 function nearChair(o){ const u = houseGroup?.userData.inside; if (!u || !o || !o.onLand || !o.inHouse || o.sitting != null || o.sleeping || heldItem) return -1;
   const [lx, lz] = houseLocal(o); return u.chairs.findIndex(c => Math.hypot(lx - c.userData.x, lz - .6) < .9); }
@@ -6814,6 +6815,31 @@ function addPackDynSolid(pk, c){
 // Reuse the map's building index. Only cache edges beside the walker.
 // Walk-in interiors have their own wall sections, doors and floor grids.
 const wallCache = new WeakMap(), boothSolids = {};
+// Instance transforms are in world metres. Convert once at placement, not
+// once per step in the coast's curved street coordinates.
+const streetProps = {dynSolids:new Set()};
+function streetPost(s,t,radius,height,floor=landH(s,t)){
+  const [x,y]=landXY(s,t);
+  EarthMotion.addPackSolid(streetProps,x*U,y*U,radius,floor-.18,floor+height);
+}
+function streetBox(s,t,width,depth,height,turn=0,floor=landH(s,t)){
+  const [x,y]=landXY(s,t);
+  EarthMotion.addPackOBB(streetProps,x*U,y*U,-turn,-width/2,width/2,-depth/2,depth/2,floor-.18,floor+height);
+}
+function streetBlocked(x,z,h,rad){
+  const p={x,y:z,h,rad,vx:0,vy:0,hits:0};
+  EarthMotion.contacts(p,streetProps);
+  return p.hits>0;
+}
+function streetChair(st){
+  const body={kind:'obb',lx0:-.39,lx1:.31,lz0:-.36,lz1:.36};
+  st.onSurface=placed=>{
+    if(!placed){streetProps.dynSolids.delete(body);return;}
+    const floor=st.y-st.loose.height;
+    Object.assign(body,{cx:st.x,cy:st.z,ry:Math.atan2(st.f[1],st.f[0]),z0:floor-.18,z1:floor+1.04});
+    streetProps.dynSolids.add(body);
+  };
+}
 function footprintContacts(p,b,bottom,top){
   let walls=wallCache.get(b);
   if(!walls){
@@ -6871,6 +6897,7 @@ function bodyContacts(o,h){
   const wx=o.x*U,wz=o.y*U,pk=packAtWorld(wx,wz);
   const p={x:wx,y:wz,vx:o.vx*U,vy:o.vy*U,h,rad:o.bike ? .50 : .32,hits:0};
   EarthMotion.contacts(p,boothSolids);
+  EarthMotion.contacts(p,streetProps);
   if(pk?.data){
     const P=pk.place;
     p.x-=P.X;p.y=P.Z-p.y;p.vy=-p.vy;
@@ -9299,13 +9326,13 @@ function buildXings(g){ const masts = [], stripes = [], diag = [], peds = [], po
       if (bars) for (let a = 1; a < L - 1; a += 1.25) quad(a, a + .6, -1.5, 1.5); else for (const o of [-1.6, 1.3]) for (let a = 0; a < L; a += 3) quad(a, Math.min(L, a + 3), o, o + .3); }   // (bars at Colorado, two lines elsewhere)
     if (geos.length){ for (let i = 0; i < geos.length; i++) if (geos[i].index) geos[i] = geos[i].toNonIndexed(); const m = new THREE.MeshBasicMaterial({ color: 0xf2f2ee, side: THREE.DoubleSide }); m.polygonOffset = true; m.polygonOffsetFactor = -6; m.polygonOffsetUnits = -12; g.add(new THREE.Mesh(mergeGeometries(geos), m)); } }
   const m4 = new THREE.Matrix4(), pole = new THREE.InstancedMesh(new THREE.CylinderGeometry(.09, .11, 3.6, 8), std(0x8b949b, .45, .4), poles.length);
-  poles.forEach(([ps, pt], i) => { const [x, y] = landXY(ps, pt); m4.makeTranslation(x*U, landH(ps, pt) + 1.8, y*U); pole.setMatrixAt(i, m4); }); g.add(pole);
+  poles.forEach(([ps, pt], i) => { const [x, y] = landXY(ps, pt); m4.makeTranslation(x*U, landH(ps, pt) + 1.8, y*U); pole.setMatrixAt(i, m4); streetPost(ps,pt,.11,3.6); }); g.add(pole);
   SIGNAL.mats = {}; for (const dir of ['ns', 'ew', 'nsS', 'ewS', 'pch', 'inc']){ const L = heads[dir]; if (!L.length) continue; const box = new THREE.InstancedMesh(new THREE.BoxGeometry(.36, 1.0, .36), std(0x2b2f33, .6), L.length); g.add(box);
     const lamps = ['r', 'y', 'g'].map((c, k) => { const mt = new THREE.MeshBasicMaterial({ color: 0x222222 }); SIGNAL.mats[dir + c] = mt; const im = new THREE.InstancedMesh(new THREE.SphereGeometry(.1, 8, 6), mt, L.length); g.add(im); return im; });
     L.forEach(([ps, pt, [ds, dt], up = 3.2, k1 = 1, bs = ps, bt = pt], i) => { const [x, y] = landXY(ps, pt), h = landH(bs, bt) + up; m4.makeScale(k1, k1, k1).setPosition(x*U, h, y*U); box.setMatrixAt(i, m4);
       lamps.forEach((im, k) => { const [lx, ly] = landXY(ps + ds*.19*k1, pt + dt*.19*k1); m4.makeScale(k1, k1, k1).setPosition(lx*U, h + (.3 - k*.3)*k1, ly*U); im.setMatrixAt(i, m4); }); }); for (const im of [box, ...lamps]) im.computeBoundingSphere(); }
   if (masts.length){ const geos = [], noBlock = [], P = (s, t, h) => { const [x, y] = landXY(s, t); return new THREE.Vector3(x*U, h, y*U); };   // the arms: gray steel, curving up from the pole and leveling off (photos of 4th and Broadway, Aug 2011)
-    for (const [ps, pt, D, L, f, nb] of masts){ const h = landH(ps, pt), c = new THREE.CylinderGeometry(.1, .15, 5.4, 8), b = P(ps, pt, h + 2.7); c.translate(b.x, b.y, b.z); geos.push(c.toNonIndexed());
+    for (const [ps, pt, D, L, f, nb] of masts){ const h = landH(ps, pt), c = new THREE.CylinderGeometry(.1, .15, 5.4, 8), b = P(ps, pt, h + 2.7); c.translate(b.x, b.y, b.z); geos.push(c.toNonIndexed()); streetPost(ps,pt,.15,5.4,h);
       geos.push(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(P(ps, pt, h + 4.7), P(ps + D[0]*L*.45, pt + D[1]*L*.45, h + 5.9), P(ps + D[0]*(L - .1), pt + D[1]*(L - .1), h + 5.85)), 10, .06, 6).toNonIndexed());
       if (nb){ const q = P(ps + D[0]*(L - 1.1) + f[0]*.1, pt + D[1]*(L - 1.1) + f[1]*.1, h + 5.85), q2 = P(ps + D[0]*(L - 1.1) + f[0], pt + D[1]*(L - 1.1) + f[1], h + 5.85), m = new THREE.PlaneGeometry(.75, 1); m.rotateY(Math.atan2(q2.x - q.x, q2.z - q.z)); m.translate(q.x, q.y, q.z); noBlock.push(m);
         const bk = new THREE.BoxGeometry(.77, 1.02, .03), dv = q2.clone().sub(q).normalize(); bk.rotateY(Math.atan2(dv.x, dv.z)); bk.translate(q.x - dv.x*.025, q.y, q.z - dv.z*.025); geos.push(bk.toNonIndexed()); } }
@@ -9703,7 +9730,9 @@ function buildMarketPavilion(g, b, P3, oo = false){ const [s0, t0, s1, t1] = b.b
   if (oo){ const bt = canvasTex(128, 80, (x, w, h) => { x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, w, h); x.fillStyle = '#ee6c12'; x.beginPath(); x.arc(24, 40, 14, 0, TAU); x.fill(); x.font = 'bold 30px Arial, sans-serif'; x.textBaseline = 'middle'; x.fillText('BOBA', 44, 42); }, false, true);   // the white blade signs
     for (const i of [1, 3, 5]) for (const side of [1, -1]) for (const f of [0, Math.PI]){ const bs = new THREE.Mesh(new THREE.PlaneGeometry(.6, .38), new THREE.MeshBasicMaterial({ map: bt })); bs.rotation.y = f; bs.position.set(...at(side*((s1 - s0)/2 + .5) + 0, A + L*i/7, E - .55)); bs.position.z += f ? -.01 : .01; k.add(bs); } }
   // round green columns along the long sides, and a green band along the top of the glass
-  { const cols = []; for (let i = 0; i <= 7; i++){ const dt = A + L*i/7; for (const side of [1, -1]){ const c = new THREE.CylinderGeometry(.13, .15, E, 10); c.translate(...at(side*((s1 - s0)/2 + .14), dt, E/2)); cols.push(c); } }
+  { const cols = []; for (let i = 0; i <= 7; i++){ const dt = A + L*i/7; for (const side of [1, -1]){ const c = new THREE.CylinderGeometry(.13, .15, E, 10); const ds=side*((s1 - s0)/2 + .14);
+      c.translate(...at(ds,dt,E/2)); cols.push(c);
+      streetPost(sc+ds,tc+dt,.15,E,base); } }
     for (const side of [1, -1]){ const bnd = new THREE.BoxGeometry(.1, .32, L + .4); bnd.translate(...at(side*((s1 - s0)/2 + .06), (A + Bt)/2, E - .2)); cols.push(bnd); }
     k.add(new THREE.Mesh(mergeGeometries(cols), green)); }
   // the roof: low hipped standing seam, weathered bronze-gray, wide overhang all round
@@ -9734,7 +9763,17 @@ function buildMarketPavilion(g, b, P3, oo = false){ const [s0, t0, s1, t1] = b.b
   // the cafe's tables at the south end, under yellow umbrellas (a guess from the far end of photo 031)
   if (!oo){ const tbl = std(0xf4f4f0, .5), umb = std(0xf2c12e, .8), pole = std(0x2a2a2a, .5); for (const [ds, dt] of [[-1.5, 2.6], [1.5, 2.6], [0, 5.2]]){ const s = sc + ds, t = t1 + dt;
       const u = new THREE.Mesh(new THREE.ConeGeometry(1.25, .45, 8), umb); u.position.set(...P3(s, t, base + 2.35)); k.add(u); const p = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 2.3, 5), pole); p.position.set(...P3(s, t, base + 1.15)); k.add(p);
-      const tp = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, .04, 14), tbl); tp.position.set(...P3(s, t, base + .74)); k.add(tp); for (const a of [0, 2.1, 4.2]){ const ch = new THREE.Mesh(new THREE.BoxGeometry(.42, .45, .42), tbl); ch.position.set(...P3(s + Math.cos(a)*.7, t + Math.sin(a)*.7, base + .23)); k.add(ch); } } }
+      const tp = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, .04, 14), tbl); tp.position.set(...P3(s, t, base + .74)); k.add(tp);
+      streetPost(s,t,.4,.76,base);
+      streetPost(s,t,.03,2.3,base);
+      for (const a of [0,2.1,4.2]){
+        const cs=s+Math.cos(a)*.7,ct=t+Math.sin(a)*.7;
+        const ch=new THREE.Mesh(new THREE.BoxGeometry(.42,.45,.42),tbl);
+        ch.position.set(...P3(cs,ct,base+.23)); k.add(ch);
+        streetBox(cs,ct,.42,.42,.455,0,base);
+      }
+    }
+  }
   g.add(k); mergeStatic(k); }
 function buildTongvaReal(g, P3){ const TG = SOUTHP.TG, grp = new THREE.Group(), cpos = [], ccol = [], C = new THREE.Color();
   const drape = (p, hex, lift) => { if (!p || p.length < 3) return; C.set(hex); const tri = THREE.ShapeUtils.triangulateShape(p.map(([s, t]) => new THREE.Vector2(s, t)), []);
@@ -10325,6 +10364,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
         const art = blade(t1, t2, t3);
         for (const flip of [0, Math.PI]){ const plate = new THREE.Mesh(art.geo, art.mat); plate.position.set(0, 2.85 + dz, 0); plate.rotation.y = ry + flip; plate.translateZ(.012); sg.add(plate); } }
       const [x, y] = landXY(spot[0], spot[1]); sg.position.set(x*U, landH(spot[0], spot[1]), y*U); SG.add(sg);
+      streetPost(...spot,.06,3.9);
     }
     mergeStatic(SG); cg.add(SG); buildXings(cg);
   });
@@ -16342,7 +16382,9 @@ function startWorkout(r, sp){ const o = ocean; if (!o || paused) return; initAud
   const hi = { tread: ['On the treadmill!', 'Tap Faster to speed up. Walk away when you\'re done'], bike: ['Spin time!', 'Tap Pedal faster to go faster'], weights: ['Pump some iron!', 'Tap Lift! for every lift'],
     stretch: ['Stretch it out', 'Reach up high! Tap Big stretch'], dj: ['You\'re the DJ!', 'Tap Drop the beat and people will come dance'], stage: ['You\'re on stage!', 'Dance! Tap Take a bow when you\'re done'] }[sp.k];
   banner(...(sp.say || hi)); sfx(660, .1, 'triangle', .05); }
-function stopWorkout(){ const o = ocean, w = o?.workout; if (!w) return; o.workout = null; if (mbarRing) mbarRing.visible = false; if (w.k === 'swing' && w.SW?.pivot) w.SW.pivot.rotation.z = 0; if (w.k === 'sit' || w.k === 'slide' || w.k === 'spin' || w.k === 'mbar' || w.k === 'swing' || w.k === 'hbar' || w.k === 'rings'){ o.x = w.ex; o.y = w.ey; walkRef = w.eg + .3; o.gh = groundAt(o.x, o.y); return; }   /* stand up where you were standing */ if (w.k === 'ride2') return endRide2(o, w); if (w.pier) return endRide(o, w, w.k === 'wheel' ? 'Back on the platform' : 'Back at the station'); if (w.k === 'rc'){ if (rcObj) rcObj.visible = false; sfx(600, .08, 'triangle', .04); return banner('Picked up your mini car', 'Tap Drive to drive it again'); }
+function stopWorkout(){ const o = ocean, w = o?.workout; if (!w) return; o.workout = null;
+  if (w.k==='sit' && coachLast===seatHint(w.seat)) coach('');
+  if (mbarRing) mbarRing.visible = false; if (w.k === 'swing' && w.SW?.pivot) w.SW.pivot.rotation.z = 0; if (w.k === 'sit' || w.k === 'slide' || w.k === 'spin' || w.k === 'mbar' || w.k === 'swing' || w.k === 'hbar' || w.k === 'rings'){ o.x = w.ex; o.y = w.ey; walkRef = w.eg + .3; o.gh = groundAt(o.x, o.y); return; }   /* stand up where you were standing */ if (w.k === 'ride2') return endRide2(o, w); if (w.pier) return endRide(o, w, w.k === 'wheel' ? 'Back on the platform' : 'Back at the station'); if (w.k === 'rc'){ if (rcObj) rcObj.visible = false; sfx(600, .08, 'triangle', .04); return banner('Picked up your mini car', 'Tap Drive to drive it again'); }
   if (w.k === 'golf'){ const [x, y] = landXY(w.r.fs + w.r.inw*(w.sp.d - .8), w.sp.t); if (Number.isFinite(x) && Number.isFinite(y)){ o.x = x; o.y = y; } walkRef = w.r.floor + .3; o.gh = groundAt(o.x, o.y); return; }   // (step back off the tee: golf spots have no exit point)
   { const [x, y] = landXY(w.r.fs + w.r.inw*(w.sp.ed ?? w.sp.d), w.sp.et ?? w.sp.t); if (Number.isFinite(x) && Number.isFinite(y)){ o.x = x; o.y = y; } walkRef = (w.r.lvs ? w.r.lvs[w.sp.lv ?? 1].y : w.r.floor) + .3; o.gh = groundAt(o.x, o.y); }
   const secs = Math.round(time - w.t0), how = w.k === 'tread' ? `You ran ${Math.round(w.dist)} meters` : w.k === 'bike' ? `You rode ${Math.round(w.dist)} meters` : w.k === 'weights' ? `${w.n} lift${w.n === 1 ? '' : 's'}. Strength ${strengthLv()} 💪` : w.k === 'stretch' ? `${secs} seconds of stretching` : '';
@@ -18885,7 +18927,17 @@ function buildPromenade(g, P3, at, instanceOf){
       for (let t = t0 + 14; t < t1 - 6; t += 22){ if (PROM_DINOS.some(d => Math.abs(d[1] - t) < (d[2] === 'sauro' ? 9 : 7))) continue; bs.push([PROM.s - 6, t, 1, 0], [PROM.s + 6, t, 1, Math.PI]); }   // (facing in, toward the middle of the street, backs to the shops)
       for (let t = t0 + 4; t < t1; t += 18) ls.push([PROM.s - 7.5, t, 1, 0], [PROM.s + 7.5, t, 1, 0]);
       for (const tt of [t0 + .5, t1 - .5]) for (let s = PROM.s0 + 1.5; s < PROM.s1 - 1; s += 2.2) bo.push([s, tt, 1, 0]); }
-    instanceOf(bench, bs); instanceOf(lamp, ls); instanceOf(bol, bo); for (const [s, t, , r] of bs){ const [x, z] = landXY(s, t); addSeat(x*U, z*U, { y: landH(s, t) + .49, f: [Math.cos(r), -Math.sin(r)], a: [Math.sin(r), Math.cos(r)], len: 1.8 }); }
+    instanceOf(bench, bs); instanceOf(lamp, ls); instanceOf(bol, bo);
+    for (const [s,t,,r] of bs){
+      const [x,z]=landXY(s,t);
+      streetBox(s,t,.54,1.8,.95,r);
+      addSeat(x*U,z*U,{y:landH(s,t)+.49,f:[Math.cos(r),-Math.sin(r)],a:[Math.sin(r),Math.cos(r)],len:1.8});
+    }
+    for (const [s,t] of ls){
+      streetPost(s,t,.28,.9);
+      streetPost(s,t,.1,4.75);
+    }
+    for (const [s,t] of bo) streetPost(s,t,.15,.9);
     // Aug 2026 Google Street View: bright lime-green Adirondack lounge chairs along the Promenade center strip
     { const chair = new THREE.Group(), lime = std(0x6cc22e, .72);
       const st = new THREE.Mesh(new THREE.BoxGeometry(.62, .06, .62), lime); st.position.y = .38; st.rotation.z = -.12; chair.add(st);
@@ -18897,7 +18949,9 @@ function buildPromenade(g, P3, at, instanceOf){
       const shape = mergeGeometries(chair.children.map(m=>m.geometry.clone().applyMatrix4(m.matrixWorld)));
       const loose = chs.map(([s,t,,r])=>{
         const [x,z]=landXY(s,t), floor=landH(s,t);
-        return {st:addSeat(x*U,z*U,{y:floor+.42,f:[Math.cos(r),-Math.sin(r)]}),floor};
+        const st=addSeat(x*U,z*U,{y:floor+.42,f:[Math.cos(r),-Math.sin(r)]});
+        streetChair(st);
+        return {st,floor};
       });
       looseSeats.bind(g,loose,shape,lime,'chair',.36);
     } }
@@ -18923,6 +18977,9 @@ function buildPromenade(g, P3, at, instanceOf){
     const js = [], ps = [], PR = mulberry(33);
     for (const [t0, t1] of [[PROM.t0, XST.arizona - 9], [XST.arizona + 9, XST.smblvd - 9], [XST.smblvd + 9, PROM.t1]]) for (let t = t0 + 13, k = 0; t < t1 - 4; t += 18, k++) for (const sv of [646.2, 659.8]) ((k + (sv > 653 ? 1 : 0)) % 2 ? ps : js).push([sv, t, .9 + PR()*.25, PR()*TAU]);
     instanceOf(jac, js); instanceOf(palm(17), ps);
+    // Keep the canopies and the strings of lights above the walking lane clear.
+    for (const [s,t,k] of js) streetPost(s,t,.2*k,2.6*k);
+    for (const [s,t,k] of ps) streetPost(s,t,.17*k,17*k);
     { const lan = new THREE.Group(), rimM = std(0x3f9f9f, .5), face = new THREE.MeshBasicMaterial({ color: 0xfff3d6 });   // round lanterns hung in the jacarandas (night photos, 2022): a glowing white disc with a teal rim, three to a tree
       for (const [x, y, z, ry] of [[1.75, 4.1, .6, .3], [-1.55, 4.35, -.8, 1.4], [.4, 3.95, -1.75, 2.3]]){ const f = new THREE.Mesh(new THREE.CylinderGeometry(.24, .24, .07, 14), face); f.rotation.set(Math.PI/2, ry, 0); f.position.set(x, y, z); lan.add(f);
         const r = new THREE.Mesh(new THREE.TorusGeometry(.245, .025, 6, 16), rimM); r.rotation.set(0, ry, 0); r.position.set(x, y, z); lan.add(r); const c = new THREE.Mesh(new THREE.CylinderGeometry(.004, .004, 1.2, 3), rimM); c.position.set(x, y + .85, z); lan.add(c); }
@@ -18970,8 +19027,11 @@ function buildPromenade(g, P3, at, instanceOf){
         const rb = new THREE.Mesh(new THREE.BoxGeometry(gw + .02, gh + .02, .08), trimM); rb.position.copy(gb.position); rb.rotation.y = gx; ht.add(rb);
       }
       ht.position.set(...P3(ts, tt, ty)); { const hw = new THREE.Group(); hw.add(ht); g.add(hw); mergeStatic(hw); }   // (one mesh per color, not 108: it cost phones ~100 draw calls)
+      streetPost(ts,tt,2.15,7.5,ty);
       LAND_BOXES.push([ts - 1.55, tt - 1.55, ts + 1.55, tt + 1.55, ty + 7.5]); }
-    instanceOf(pole, pp); g.add(ban); mergeStatic(ban); }
+    instanceOf(pole, pp);
+    for (const [s,t] of pp) streetPost(s,t,.1,8.4);
+    g.add(ban); mergeStatic(ban); }
   // the Wilshire end, from photos (July 2022, Sept 2017): no sign over the street, but a tall white pylon in the middle with THIRD STREET PROMENADE
   // up the side facing the Promenade and WILSHIRE on the side facing the street, a blue directory kiosk at its foot; behind it a bed of
   // yellow flowers with a bronze plaque, then a long blue-tiled pool with one jet, inside a low railing
@@ -18984,7 +19044,7 @@ function buildPromenade(g, P3, at, instanceOf){
     for (const [ks, kt] of [[PROM.s + 3.2, XST.arizona - 11], [PROM.s - 3.2, XST.arizona + 11], [PROM.s + 3.2, XST.smblvd - 11], [PROM.s - 3.2, XST.smblvd + 11], [PROM.s + 3.2, PROM.t1 - 6]]){ const kg = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(.95, 2.3, .32), std(0x15181c, .35, .4)); body.position.y = 1.15; kg.add(body);   // slim black touchscreen kiosks by each cross street (a guess where they stand)
       for (const sz of [.165, -.165]){ const sc = new THREE.Mesh(new THREE.PlaneGeometry(.78, 1.17), new THREE.MeshBasicMaterial({ map: kioskScreenTex() })); sc.position.set(0, 1.3, sz); if (sz < 0) sc.rotation.y = Math.PI; kg.add(sc); }
       at(kg, ks, kt); const [x0, z0] = landXY(ks, kt), [x1, z1] = landXY(ks, kt + 1); kg.rotation.y = Math.atan2(x1 - x0, z1 - z0); KIOSKS.push({ s: ks, t: kt }); LAND_BOXES.push([ks - .5, kt - .3, ks + .5, kt + .3, landH(ks, kt) + 2.3]); }
-    at(gp, PROM.s, t); LAND_BOXES.push([PROM.s - .6, t - .45, PROM.s + .6, t + .45, landH(PROM.s, t) + 9.2]);
+    at(gp, PROM.s, t); streetBox(PROM.s,t,1.15,.85,9.2); LAND_BOXES.push([PROM.s - .6, t - .45, PROM.s + .6, t + .45, landH(PROM.s, t) + 9.2]);
     const ft = new THREE.Group(), stone = std(0xb4ab9c, .85), t0 = t + 2.4, t1 = t + 14.5, w = 5.2, flower = std(0xf2c62e, .9), leaf = std(0x4f7d39, .95), tile = std(0x5fb3d6, .3), rail = std(0x6d7378, .5, .4);
     const box = (sw, h, tw, m, ds, y, tc) => { const me = new THREE.Mesh(new THREE.BoxGeometry(sw, h, tw), m); me.position.set(ds, y, tc); ft.add(me); return me; };
     box(w, .45, 3.2, leaf, 0, .22, 1.6); for (let k = 0; k < 60; k++){ const fl = new THREE.Mesh(new THREE.SphereGeometry(.13, 6, 4), flower); fl.position.set(-w/2 + .3 + (k*1.37 % (w - .6)), .5, .25 + (k*.73 % 2.7)); ft.add(fl); }   // the flower bed
@@ -19002,7 +19062,7 @@ function buildPromenade(g, P3, at, instanceOf){
     const m = new THREE.MeshStandardMaterial({ map: tx, roughness: .85, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }); const me = new THREE.Mesh(ge, m); me.receiveShadow = true; if (me.geometry.attributes.normal.array[1] < 0) m.side = THREE.DoubleSide; g.add(me); }
   // MASS TRANSIT / BUSES ONLY signs at the Santa Monica Blvd crossing (photo, 2017): white signs on posts at the corners, facing the traffic on each side
   { const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: canvasTex(128, 160, x => { x.fillStyle = '#fafafa'; x.fillRect(0, 0, 128, 160); x.strokeStyle = '#111'; x.lineWidth = 6; x.strokeRect(5, 5, 118, 150); x.fillStyle = '#111'; x.textAlign = 'center'; x.font = 'bold 15px Arial, sans-serif'; x.fillText('MASS TRANSIT', 64, 30); x.font = 'bold 32px Arial, sans-serif'; x.fillText('BUSES', 64, 68); x.fillText('ONLY', 64, 102); x.font = 'bold 36px Arial, sans-serif'; x.fillText('↓', 64, 146); }, false) }), post = std(0x8a8f93, .4, .5);
-    for (const [sv, tv, ry] of [[PROM.s0 - 1.2, XST.smblvd + 9.6, -Math.PI/2], [PROM.s1 + 1.2, XST.smblvd - 9.6, Math.PI/2]]){ const y = landH(sv, tv), p = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 3.4, 6), post); p.position.set(...P3(sv, tv, y + 1.7)); g.add(p);
+    for (const [sv, tv, ry] of [[PROM.s0 - 1.2, XST.smblvd + 9.6, -Math.PI/2], [PROM.s1 + 1.2, XST.smblvd - 9.6, Math.PI/2]]){ const y = landH(sv, tv), p = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 3.4, 6), post); p.position.set(...P3(sv, tv, y + 1.7)); g.add(p); streetPost(sv,tv,.04,3.4,y);
       const sg = new THREE.Mesh(new THREE.PlaneGeometry(.6, .75), m); sg.position.set(...P3(sv, tv, y + 2.9)); sg.rotation.y = ry; g.add(sg); } }
   // Fake wandering Promenade shopper NPCs removed — only real players & real AI Builder agents walk the streets!
   coastPeople = null;
@@ -22477,7 +22537,7 @@ function clearSpawnSpot(o){
       const g = groundAt(cx, cy);
       if (Math.abs(g - baseH) > .75) continue;
       const [cs, ct] = landST(cx, cy);
-      if (typeof solidAt === 'function' && solidAt(cs, ct, 1.15)) continue;
+      if (solidAt(cs,ct,1.15) || streetBlocked(cx*U,cy*U,g,.32)) continue;
       o.x = cx; o.y = cy; o.gh = g; walkRef = g + .3;
       if (typeof petSnapToPlayer === 'function') petSnapToPlayer();
       return true;

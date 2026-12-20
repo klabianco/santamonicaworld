@@ -8,6 +8,7 @@ const section = (start,end) => html.slice(html.indexOf(start),html.indexOf(end,h
 const ctx = {
   EarthMotion, U:1/40, METERS:40, parked:[], coastCars:{cars:[]},
   packAtWorld:()=>null, placeAtX:()=>null, inSFu:()=>false,
+  landH:()=>0, landXY:(s,t)=>[(s+7.5)*40,t*40],
   coastX:()=>0, onPierNow:()=>false, LAND_BOXES:[], CITY:{bldgs:[]},
   bldIndex(){}, bldCells:new Map(), bldKey:(x,y)=>x+','+y,
   solidPush(){}, shopGlass(){}, steepStop(){}, groundAt:()=>0,
@@ -46,6 +47,42 @@ for(const fps of [5,30,60,120]){
   for(let i=0;i<fps;i++)ctx.moveOnLand(p,1/fps);
   close(p.x/40,12-.335);close(p.y/40,1.5);close(p.vx,0);close(p.vy,60);
 }
+// Use the Promenade's actual instance lists with a nonzero coast offset.
+// Only rendering and seat registration are stubbed here.
+Object.assign(ctx,{bench:{},lamp:{},bol:{},instanceOf(){},addSeat(){}});
+vm.runInNewContext(
+  ['const XST =','const PROM =','const PROM_DINOS ='].map(prefix=>section(prefix,';')+';').join('\n')+
+  section('const bs = [], ls = [], bo = [];','// Aug 2026 Google Street View: bright lime-green'),ctx);
+for(const fps of [5,30,120]){
+  const approach=(s,t,vx,vy,props={})=>{
+    const p=Object.assign(actor(s+7.5,t,vx,vy),props);
+    for(let i=0;i<fps;i++)ctx.moveOnLand(p,1/fps,p.landJump);
+    return [p.x/40-7.5,p.y/40];
+  };
+  // From the front and side, including a slide along the bench face.
+  close(approach(649,-467,-5,0)[0],647+.27+.32);
+  close(approach(649,-467,-5,.35)[1],-466.65);
+  close(approach(659,-470,0,6)[1],-467-.9-.32);
+  close(approach(644,-465,7,0)[0],645.5-.28-.32);
+  close(approach(644,-465,10,0,{bike:true})[0],645.5-.28-.5);
+  close(approach(644,-465,7,0,{landJump:true,jumpY:1.1})[0],645.5-.1-.32);
+  for(const t of [-823.5,-424.5,-216.5]){
+    close(approach(649.1,t-2,0,6)[1],t-.15-.32);
+    close(approach(650.2,t-2,0,6)[1],t+4);
+    close(approach(649.1,t-2,0,6,{landJump:true,jumpY:1.1})[1],t+4);
+  }
+}
+const chair={x:660,z:-566,y:.42,f:[1,0],loose:{height:.42}};
+ctx.streetChair(chair);
+chair.onSurface(true);
+assert.ok(ctx.streetBlocked(660,-566,0,.32));
+chair.onSurface(false);
+assert.ok(!ctx.streetBlocked(660,-566,0,.32));
+chair.x+=2;
+chair.onSurface(true);
+assert.ok(ctx.streetBlocked(662,-566,0,.32));
+assert.ok(!ctx.streetBlocked(660,-566,0,.32));
+console.log('Verified Promenade bench ends, lampposts, bike clearance, bollard gaps and relocated chairs');
 const pk={data:{},place:{X:500,Z:250},cells:new Map()};
 ctx.packAtWorld=()=>pk;
 EarthMotion.wall(pk,-4,0,-.48,0,0,3);

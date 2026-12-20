@@ -14,8 +14,11 @@ const api={
 };
 const controller=createLooseSeats(THREE,map,api);
 const g=new THREE.Group(), o={x:9.8*40,y:40,gh:0,ang:0,onLand:true};
+let obstacle;
+st.onSurface=placed=>{obstacle=placed?[st.x,st.z]:null;};
 const m=controller.bind(g,[{st,floor:0,room}],new THREE.BoxGeometry(),new THREE.MeshBasicMaterial(),'stool',.2);
 const pos=()=>{const mat=new THREE.Matrix4(); m.getMatrixAt(0,mat); return new THREE.Vector3().setFromMatrixPosition(mat);};
+assert.deepEqual(obstacle,[9.1,1]);
 assert.equal(controller.at(9.1,1,0),st);
 assert.equal(controller.at(9.1,1,3),undefined);
 for (const props of [{x:0},{y:100},{gh:3}]) assert.equal(controller.lift(st,{...o,...props}),false);
@@ -24,6 +27,7 @@ assert.equal(controller.lift(st,o),false);
 occupied=false;
 assert.equal(controller.lift(st,o),true);
 assert.equal(controller.at(9.1,1,0),undefined);
+assert.equal(obstacle,null);
 assert.equal(map.size,0);
 assert.equal(controller.carry(o),true);
 assert.ok(pos().y>.4 && pos().x>10);
@@ -39,6 +43,7 @@ assert.equal(controller.drop(o),false,'no overlap even near one end of a long be
 map.delete('1,0');
 assert.equal(controller.drop(o),true);
 assert.equal(o.looseSeat,null);
+assert.deepEqual(obstacle,[st.x,st.z]);
 assert.equal(map.get('1,0')[0],st);
 assert.equal(controller.at(st.x,st.z,0),st);
 assert.ok(pos().y===0 && Math.abs(pos().x-st.x)<1e-5);

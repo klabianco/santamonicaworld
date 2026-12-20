@@ -4,6 +4,8 @@ Reviewed 16 December 2026. Scope is the public walk through Front Street and the
 
 [Visitor behavior, hands and playtests](people.md) · [Path surfaces and clearances](paths.md) · [Sydney’s Grill, return paths and current measurements](sydney.md) · [Giraffe viewing rail and sign evidence](visitor-rail.md) · [Wayfinding update and sign photographs used for reference](signs.md) · [Current sign tests](https://earthskip.com/tests/zoo-benchmark.html?game&signs). The five original comparisons and timings below are a 13 December baseline.
 
+[19 December walkthrough comparisons and remaining gaps](walkthrough-views.md)
+
 ## Evidence ledger
 
 **Mapped** means anchored to a source feature in a specific projection. **Observed** means visible in an image, video or published by the venue. **Modeled** means derived by the simulator. **Estimated** means not field verified. The only independently checked numeric prices are those on the official pages. No tape, GNSS, inclinometer or on-site timing measurements are claimed.

@@ -33,18 +33,86 @@ function parasol(g,x,y,z,radius,shade){
  }
  B(g,pole,x,y+.04,z,.049,.075,.049)
 }
+// Rotating displays in the walk show several different offers. Keep the
+// category and wildlife artwork, without presenting dated prices as current.
+function windowScreen(g,members){
+ if(cpu)return
+ const c=document.createElement('canvas');c.width=880;c.height=310
+ const a=c.getContext('2d')
+ const rect=(x,y,w,h,color)=>{a.fillStyle=color;a.fillRect(x,y,w,h)}
+ function oval(x,y,w,h,color,angle=0){
+   a.fillStyle=color;a.beginPath();a.ellipse(x,y,w,h,angle,0,tau);a.fill()
+ }
+ function title(text,x,y,size,color){
+   a.fillStyle=color;a.font='900 '+size+'px Arial';a.fillText(text,x,y)
+ }
+ if(members){
+   rect(0,0,880,310,'#faf4fc')
+   rect(0,0,880,111,'#163d2c')
+   title('Membership',226,86,88,'#fffdf6')
+   const leaf=(x,y,r,b,f)=>{
+     oval(x,y,r,r,b);oval(x,y,r*.91,r*.91,f);oval(x,y,r*.85,r*.85,b)
+     oval(x-5,y-5,r*.34,r*.69,f,-.85);oval(x+r*.25,y,r*.17,r*.46,f,.42)
+   }
+   leaf(163,55,44,'#193829','#faf6f4')
+   leaf(105,208,62,'#faf4fc','#426846')
+   title('Wildlife Explorer',206,191,59,'#294e37')
+   title('Wildlife Protector',206,246,37,'#3b3940')
+   rect(205,207,600,2,'#9b9ca1')
+   rect(614,262,266,48,'#505760');title('San Diego Zoo',640,297,30,'#ffffff')
+ }else{
+   // Elephant and calf vignette, HG 02:22. Original painted silhouettes.
+   rect(0,0,880,310,'#253b2f')
+   for(let k=0;k<80;k++)oval(k*173%880,k*61%310,20+k%21,35+k%30,k%3?'#365037':'#1a3429',k*.34)
+   function elephant(x,y,size){
+     a.save();a.translate(x,y);a.scale(size,size)
+     for(const s of [-1,1]){
+       oval(95*s,0,84,119,'#927877',s*.46)
+       oval(100*s,-17,71,94,'#b19690',s*.39)
+     }
+     oval(0,-24,93,118,'#bba49e')
+     for(let i=0;i<19;i++)oval(16*Math.sin(i*.2),32+i*9,39-i*.94,16,i%2?'#ad9288':'#987f7a')
+     for(const s of [-1,1]){
+       oval(56*s,7,9,6,'#362925',-s*.23)
+       oval(53*s,69,8,38,'#e1d1b9',s*.14)
+     }
+     a.restore()
+   }
+   elephant(635,157,1.26);elephant(354,203,.76)
+   title('Tickets',26,64,57,'#fffaf0')
+ }
+ for(let y=1;y<c.height;y+=4)rect(0,y,880,1,'#15243116')
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
+ const screen=new T.Mesh(new T.PlaneGeometry(3.36,1.183),new T.MeshBasicMaterial({map:tex}))
+ screen.position.set(0,2.956,1.948);g.add(screen)
+}
 function ticketWindow(parent,x,z,index){
- const g=group(parent,x,0,z),olive='#87bb50',trim='#3c5533',paint='#74a844'
+ const g=group(parent,x,0,z),olive='#89cc5a',trim='#416644',paint='#72ad52'
  Q(g,trim,0,1.52,0,3.62,3.34,3.02)
  Q(g,olive,0,.52,1.54,3.51,.97,.11)
  for(let i=-8;i<=8;i++)Q(g,'#739639',.196*i,.52,1.602,.027,.96,.03)
- Q(g,'#1b3031',0,1.73,1.54,3.31,1.42,.08)
+ Q(g,'#1c2825',0,1.73,1.54,3.31,1.42,.08)
+ // Recessed cashier panes, return windows, metal frames and counter ledges.
+ for(const side of [-1,1]){
+   const pane=group(g,side*1.82,1.68,0,side*pi/2)
+   Q(pane,'#222f2a',0,0,0,2.43,1.23,.064)
+   for(const k of [-1,0,1])Q(pane,'#463f35',k*1.19,0,.048,.055,1.28,.072)
+   Q(pane,'#947f6f',0,-.65,.096,2.56,.082,.29)
+   for(let j=0;j<3;j++)Q(g,['#35423c','#2c3c38','#233631'][j],side*(.29+j*.46),1.72,1.585,.448,1.26,.009)
+   Q(g,'#494239',side*.835,2.329,1.642,1.646,.074,.082)
+   Q(g,'#a1978d',side*.86,1.24,1.605,1.56,.26,.017)
+   Q(g,'#272729',side*1.06,1.666,1.608,.79,.46,.017)
+   Q(g,'#736d64',side*1.06,1.389,1.619,.087,.16,.024)
+   Q(g,'#d6cfbf',side*.4,1.646,1.621,.156,.195,.022)
+   for(let j=0;j<3;j++)Q(g,'#756f66',side*.4,1.69-j*.047,1.634,.108,.018,.006)
+ }
  for(const dx of [-1.62,0,1.62])Q(g,'#484439',dx,1.69,1.6,.08,1.44,.085)
  for(const dx of [-.89,.89]){
    Q(g,'#172523',dx,1.28,1.61,.44,.36,.16)
    B(g,'#df693c',dx,1.15,1.698,.032,.032,.018)
  }
  Q(g,'#b39776',0,1.03,1.6,3.6,.085,.48)
+ placard(g,0,1.198,1.722,.359,.216,'#faf5ee',[['TICKETS',.37,.263,'#3a3027'],['& PASSES',.7,.228,'#b02f41']])
  // HG 02:20–02:21 and 02:32. Numbered pairs, membership panel on
  // the right. Keep changing offers and prices out of the reconstruction.
  Q(g,paint,0,2.964,1.872,3.49,1.19,.128)
@@ -53,17 +121,44 @@ function ticketWindow(parent,x,z,index){
    Q(g,olive,i*1.76,1.76,1.715,.15,3.61,.45)
    placard(g,i*1.433,2.18,1.614,.29,.27,null,[[String(index+(i<0?1:0)),.5,.91,'white']])
  }
- const heading=index===7?'Membership':'Tickets'
- placard(g,0,3.346,1.948,3.36,.428,'#234636',[[heading,.51,.76,'#fffef4']])
- placard(g,0,2.756,1.948,3.36,.739,'#f7f3e5',[
-   [index===7?'Wildlife Explorer':'San Diego Zoo',.38,.32,'#305937'],
-   [index===7?'Wildlife Protector':'1-Day Pass',.755,.23,'#494044']])
+ windowScreen(g,index===7)
  const center=g.localToWorld(new V())
  EarthMotion.addPackOBB(trailSolids,center.x,center.z,-parent.rotation.y,-1.82,1.82,-1.53,1.81,center.y-.6,center.y+3.32)
 }
 function gateDetails(facade){
  for(const s of [-1,1]){
    ticketWindow(facade,s*5.54,-3.86,s<0?9:7)
+   // Separate low silver rails run up to the covered entry, ending
+   // before the scanner lanes. Keep more than five metres open between them.
+   const rail=group(facade,s*2.78,0,-.94)
+   for(const z of [-1.83,0,1.83]){
+     L(rail,'#a8a49e',[0,-.1,z],[0,.91,z],.035)
+     B(rail,'#827a73',0,.04,z,.096,.04,.096,rod)
+   }
+   L(rail,'#bcb6ad',[0,.91,-1.87],[0,.91,1.87],.045)
+   const rc=rail.localToWorld(new V())
+   EarthMotion.addPackOBB(trailSolids,rc.x,rc.z,-facade.rotation.y,-.047,.047,-1.87,1.87,rc.y-.17,rc.y+.96)
+   // A bank of fan palms frames the booth exteriors, clear of the queue.
+   const palm=group(facade,s*8.29,0,-2.98)
+   const ctr=palm.localToWorld(new V()),ground=H(ctr.x,ctr.z)
+   palm.position.y=ground-ctr.y
+   EarthMotion.addPackSolid(trailSolids,ctr.x,ctr.z,.64,ground-.3,ground+3.3)
+   for(let j=0;j<4;j++){
+     const a=j*2.4,dx=.65*C(a),dz=.57*S(a),h=[.63,1.33,2.03,3.75][j]
+     L(palm,'#795831',[dx*.46,-.1,dz*.46],[dx,h,dz],1,new T.CylinderGeometry(.048,.086,1,8))
+     for(let k=0;k<11;k++){
+       const branch=group(palm,dx,h,dz,a+k*2.4),len=1.14+.46*S(j+k)
+       const pt=(t,w)=>[t*len, (1.78+.61*C(k*2))*t-1.55*t*t-.23*Math.abs(w),w]
+       const spines=[]
+       for(let i=0;i<10;i++){
+         const t=i*.1,b=t+.1,w=.23*S(t*pi)+.03
+         for(const edge of [-1,1])spines.push(...pt(t,0),...pt(t+.11,w*edge),...pt(b,0))
+       }
+       const geo=new T.BufferGeometry()
+       geo.setAttribute('position',new T.Float32BufferAttribute(spines,3));geo.computeVertexNormals()
+       add(branch,geo,['#4b792f','#2c612c','#84a936','#3b7023'][k%4],0,0,0,1,1,1)
+     }
+   }
    const x=s*6.9
    for(const z of [4,9]){
      const post=group(facade,x,0,z)
@@ -83,16 +178,22 @@ function arrivalHall(parent){
  const g=group(parent),pine='#46652c',bark='#513427'
  Q(g,bark,0,3.76,-6.2,15.01,.43,7.81)
  Q(g,'#efe2c7',0,3.543,-6.15,8,.042,7.42)
- Q(g,'#685850',0,4.02,-3.49,15.1,.18,3.06).rotation.x=.32
+ Q(g,'#7f716e',0,4.02,-3.49,15.1,.18,3.06).rotation.x=.32
+ for(const side of [-1,1]){
+   const hood=group(g,side*3.59,2.53,-2.4)
+   Q(hood,'#413e3f',-side*.43,0,0,.955,.055,1.69).rotation.z=side*.39
+   for(const z of [-.78,.78])L(hood,'#aaa29a',[0,-.44,z],[-side*.88,-.196,z],.022)
+ }
+ for(let i=0;i<8;i++)Q(g,'#544842',0,3.65+i*.119,-2.008-i*.37,15.05,.036,.055)
  for(let j=-21;j<=21;j++)Q(g,'#544842',j*.348,4.112,-3.49,.025,.02,3.06).rotation.x=.32
  Q(g,bark,0,3.414,-1.83,7.58,.268,.274)
- placard(g,-.8,3.414,-1.686,1.46,.202,null,[['Welcome to the',.52,.86,'#afdb5d']])
- placard(g,.8,3.414,-1.686,1.5,.218,null,[['San Diego Zoo',.52,.86,'#ffffe5']])
+ placard(g,0,3.414,-1.683,1.44,.22,null,[['San Diego Zoo',.52,.86,'#ffffe5']])
  for(const s of [-1,1]){
    Q(g,'#bbdf54',s*3.78,1.58,-6.06,.181,3.93,7.97)
    Q(g,'#96bf3e',s*3.69,.45,-6.06,.064,1.45,7.97)
    Q(g,'#765f40',s*3.657,.051,-6.06,.054,.283,7.97)
    Q(g,'#9ebd35',s*3.654,1.198,-6.06,.069,.095,7.97)
+   for(const h of [.24,1.16])Q(g,'#c0df60',s*3.639,h,-6.06,.045,.048,7.97)
    const p=g.localToWorld(new V(s*3.78,0,-6.06))
    EarthMotion.addPackOBB(trailSolids,p.x,p.z,-parent.rotation.y,-.13,.13,-3.98,3.98,p.y-.54,p.y+3.55)
    for(const z of [-3.75,-7.58]){
@@ -107,6 +208,12 @@ function arrivalHall(parent){
  Q(monitor,'#264546',0,1.63,.042,1.84,1.02,.038)
  Q(monitor,'#8e7962',0,1.086,.067,2.02,.097,.119)
  Q(monitor,bark,0,1.62,.064,.04,1.05,.041)
+ Q(monitor,'#393230',-.53,1.713,.069,.64,.34,.025)
+ Q(monitor,'#c9c0b6',.64,1.227,.074,.34,.158,.027)
+ const display=group(g,-3.647,1.96,-4.75,pi/2)
+ Q(display,'#242427',0,0,0,1.328,.755,.16)
+ Q(display,'#254638',0,0,.087,1.28,.702,.025)
+ placard(display,0,.011,.106,1.236,.63,'#274d40',[['Welcome to',.24,.16,'#bdd970'],['San Diego Zoo',.53,.235,'white'],['Explore the Zoo',.81,.117,'#fff3e1']])
  for(const side of [-1,1]){
    const mural=group(g,side*3.681,0,-3.49,-side*pi/2)
    for(let j=0;j<9;j++){
@@ -121,18 +228,20 @@ function arrivalHall(parent){
    for(let k=-2;k<=2;k++)Q(g,i%2?'#4ba487':'#3a9070',x,3.168+k*k*.044,-6.19+.47*k,1.193,.039,.502).rotation.x=-k*.185
  }
  const frond=(x,z,side,ang)=>{
-   const fan=group(g,x,3.375,z,ang),stem='#9fc73e'
-   for(let j=0;j<9;j++){
-     const t=j/8,y=3.2*t*(.65-t)*.29
-     const u=(j+1)/8,Y=3.2*u*(.65-u)*.29
+   const fan=group(g,x,z<-4&&z>-7?2.94:3.19,z,ang),stem='#9fc73e'
+   for(let j=0;j<8;j++){
+     const t=j/8,y=3.2*t*(.52-t)*.32
+     const u=(j+1)/8,Y=3.2*u*(.52-u)*.32
      L(fan,stem,[t*side*1.52,y,0],[u*side*1.52,Y,0],.022)
      for(const k of [-1,1]){
-       const m=B(fan,j%2?pine:'#739937',side*t*1.52,y-.118,k*.152,.088,.083,.397-.185*t)
-       m.rotation.order='YXZ';m.rotation.y=k*side*.46;m.rotation.x=k*.58
+       const len=.81-.46*t
+       const shape=new T.Shape([new T.Vector2(0,0),new T.Vector2(.112,-.075),new T.Vector2(.165,-len*.51),new T.Vector2(.113,-len),new T.Vector2(.048,-len*.55),new T.Vector2(-.032,-.152)])
+       const m=add(fan,new T.ShapeGeometry(shape),j%2?pine:'#739937',side*t*1.52,y,k*.022,side,1,1)
+       m.rotation.order='YXZ';m.rotation.y=k*side*.46;m.rotation.x=k*1.01
      }
    }
  }
- for(const z of [-3.06,-7.81])for(const s of [-1,1]){
+ for(const z of [-3.06,-5.16,-7.81])for(const s of [-1,1]){
    frond(s*3.65,z,-s,s*.28);frond(s*1.84,z-.25,-s,-s*.41)
  }
  for(const s of [-1,1]){
@@ -255,10 +364,15 @@ function pavilion(x,z,angle,len,width,loading){
    Q(g,'#a4b1a5',eave+.23,4.58,0,.12,.26,len+.84)
    // Seen broadside at 03:59, the row has a wide cabled span beside
    // the burgundy bus, then open bays. The cables carry a small vine.
-   const columns=[-len/2,-6.8,1.7,10.8,len/2]
+   const columns=[-len/2,-6.8,2.98,11.54,len/2]
    for(const z of columns){
      const pt=g.localToWorld(new V(eave,0,z)),h=H(pt.x,pt.z)
-     L(g,'#a87755',[eave,h-pt.y-.26,z],[eave,4.92,z],.159)
+     L(g,'#997055',[eave,h-pt.y-.26,z],[eave,4.92,z],.159)
+     for(let j=0;j<9;j++){
+       const a=.62*j,r=.156
+       L(g,j%2?'#624538':'#b99176',[eave+r*C(a),.42,z+r*S(a)],[eave+r*C(a),4.67,z+r*S(a)],.008)
+     }
+     Q(g,green,eave,4.04,z,.32,.43,.34)
      B(g,'#ddd6c4',eave,-.04,z,.239,1.28,.239,rod)
      EarthMotion.addPackSolid(trailSolids,pt.x,pt.z,.21,h-.35,h+4.6)
      L(g,green,[w,4.47+rise,z],[eave+.25,4.47,z],.084)
@@ -275,13 +389,22 @@ function pavilion(x,z,angle,len,width,loading){
      for(const z of [a,b])L(g,green,[w,4.99,z],[eave,4.41,(a+b)/2],.058)
    }
    const center=(columns[2]+columns[3])/2,halfSpan=(columns[3]-columns[2])/2
-   for(const d of [-1,1])L(g,'#d3ba92',[eave,.47,center+d*halfSpan],[eave,4.51,center-d*halfSpan],.013)
-   for(let i=0;i<27;i++){
-     const t=i/26
-     B(g,i%2?'#6f912c':'#a1b43a',eave+.03,1.07+1.72*t+.117*S(i*7.48),9.46-3.94*t,.064,.033,.097).rotation.x=.91*S(i)
+   for(const d of [-1,1]){
+     L(g,'#d3ba92',[eave,.52,center+d*halfSpan],[eave,4.54,center-d*halfSpan],.011)
+     L(g,green,[eave,4.39,center+d*halfSpan],[w,6.49,center],.112)
+     L(g,green,[w,4.35,center+d*halfSpan],[w,6.62,center],.091)
    }
-   for(let i=0;i<12;i++){
-     B(g,'#87a530',eave+.03,2.5-.057*i,6.14+.084*S(i),.051,.061,.06)
+   Q(g,green,w,4.35,center,.32,.25,2*halfSpan)
+   // A thin climber follows a diagonal cable and sends out side shoots.
+   const blade=new T.OctahedronGeometry(1)
+   for(let i=0;i<23;i++){
+     const t=.23+i*.017,z=center+halfSpan*(1-2*t),y=.52+4.02*t
+     const f=u=>[eave+.04+.086*S(i*7+u),y+u*(.08+.29*C(i*2.7)),z+u*S(i*4.8)*(.2+t)]
+     L(g,'#6e7836',f(0),f(1),.008)
+     for(let j=0;j<11;j++){
+       const [x,h,v]=f(j*.1)
+       B(g,['#b2ce3d','#89ad23','#c4d544'][j%3],x,h+.056*C(j*3.3),v,.035,.014,.053,blade).rotation.x=C(i+j)
+     }
    }
  }
  for(let dz=1-len/2;dz<len/2;dz+=2.6){
@@ -335,10 +458,16 @@ function tourBus(x,z,angle,gg,wrap){
  Q(g,'#bbc5c6',0,.47,5.19,2.42,.16,.12)
  Q(g,'#191f24',0,.95,5.18,.98,.49,.065)
  for(const side of [-1,1]){
-   for(const dz of wrap?[-2.65,-1.55,3.13]:[-3.29,3.13]){
+   for(const dz of wrap?[-1.36,-.2,4.08]:[-3.29,3.13]){
      const a=g.localToWorld(new V(side*1.18,0,dz)),y=wrap ? .5 : H(a.x,a.z)-g.position.y+.47
      for(const [color,w,t] of [[rubber,.51,1.21],[trim,.292,1.32],[seat,.16,1.35]])
        B(g,color,t*side,y,dz,w,.16,w,new T.CylinderGeometry(1,1,1,18)).rotation.z=pi/2
+     if(wrap){
+       for(let j=0;j<8;j++){
+         const a=j*pi/4
+         B(g,j%2?'#8b9699':'#cad0c5',side*1.439,y+.212*C(a),dz+.212*S(a),.025,.036,.036)
+       }
+     }
    }
    const f=group(g,1.243*side,0,0,side*pi/2)
    for(let i=-5;i<=5;i++){
@@ -353,21 +482,27 @@ function tourBus(x,z,angle,gg,wrap){
      for(let i=-4.8;i<5;i+=.19)Q(f,trim,i,2.93,.01,.014,.66,.019)
    }else{
      // The loading lane shows silver side panels and two horizontal cables.
-     Q(f,'#afaaa3',0,2.91,0,9.94,.59,.054)
+     Q(f,'#9b9895',0,2.87,0,9.94,wrap?.37:.59,.054)
+     if(wrap){
+       Q(f,trim,0,1.61,.045,9.98,.018,.027)
+       Q(f,body,0,1.29,.023,10.16,.056,.064)
+       Q(f,'#342029',0,2.32,0,10.16,.065,.052)
+     }
      for(const y of [3.46,3.69])Q(f,trim,0,y,0,9.98,.021,.024)
      Q(f,trim,0,1.36,0,9.98,.036,.042)
-     for(const u of [-.92,.92])Q(f,rubber,u,.729,.012,1.09,.174,.062)
+     for(const u of wrap?[-2.63,-1.38]:[-.92,.92])Q(f,rubber,u,.729,.012,1.09,.174,.062)
    }
    if(wrap&&side===1)boardingDecal(f,wrap==='giraffe')
    // Fit the name between the tandem axle and the illustrated tail.
-   const position=gg?0:side*(wrap?3.46:2.61)
+   const position=gg?0:side*(wrap?2.72:2.61)
    placard(f,position,wrap?.938:.88,wrap?.069:.018,gg?4.48:wrap?1.26:2.51,gg?.48:wrap?.22:.38,null,[['San Diego Zoo',.54,.86,'#fff2d9']])
    Q(g,'#fef0be',side*.89,.84,5.21,.35,.19,.064)
    for(const y of [3.28,3.9])Q(g,body,0,y,5*side,2.53,.075,.073)
  }
- if(wrap==='giraffe'){
+ if(wrap){
    // Keep the rest of the zoo's random sequence independent of the riders.
    const saved=seed
+   if(wrap==='orange')seed=117
    busRiders(g)
    seed=saved
  }
@@ -563,7 +698,7 @@ function streetArchitecture(){
  pavilion(117,185.87,-.024,27.9,7.42,true)
  pavilion(147.24,114.91,-.271,20.54,6.42,false)
  // HG 03:58–04:06 shows two buses facing the entrance in this lane.
- tourBus(122.08,193.48,-.024,null,'giraffe')
+ tourBus(122.08,194.26,-.024,null,'giraffe')
  tourBus(122.39,181.11,-.024,null,'orange')
  tourBus(141.22,113.15,-.262)
  bake(scene)
@@ -767,11 +902,6 @@ function visitorGardens(){
  const gold='#e3ac1b'
  // HG 03:51–04:08. Repeated slim palms in the hedge lining the bus bay.
  for(const z of [199.1,186.67,180.9,174.7,168.5,162.4])palm(124.99,z,11.4+.85*S(z),4.16,'#aba497')
- // Low clipped planting on the bus side of the existing taller hedge.
- for(let i=0;i<32;i++){
-   const z=173.49+i*.81,x=124.57-.024*(z-185.87),y=H(x,z)
-   B(scene,i%2?'#799c37':'#85aa3d',x,y+.775,z,.325,.268,.66)
- }
  for(const [x,z] of [[125.1,183.2],[125.38,175.6]]){
    const y=H(x,z)
    B(scene,steel,x,y+.5,z,.085,1.05,.085,rod)
@@ -780,8 +910,20 @@ function visitorGardens(){
    EarthMotion.addPackSolid(trailSolids,x,z,.12,y-.25,y+1.15)
  }
  // A low overhanging branch frames the start of the approach (03:50).
- L(scene,'#645141',[132.44,H(132.7,191)+2.7,190.82],[129.48,H(129.48,195)+4.11,195],.195)
+ L(scene,'#645141',[132.44,H(132.7,191)+2.7,190.82],[129.48,H(129.48,195)+4.11,195],.195,cone)
  for(let i=0;i<5;i++)patches.push([130+.53*i,H(130,194)+4.71,194+i*1.22,5.6,3.3,i%4])
+ // The low canopy hooks out from the pond side above the pedestrian lane.
+ for(const [z,h] of [[201,4.16],[197,4.63],[190,5.55],[179,5.1],[170,5.45]]){
+   const y=H(132,z)
+   // Branches on the two surveyed trunks only. Keep their ends inside the crowns.
+   if(z===197||z===190){
+     const [x0,z0]=z===197?[132.7,191]:[132,186]
+     const start=[x0-.31,H(x0,z0)+3.21,z0-.22],bend=[131,y+h-.51,z-1.7]
+     L(scene,'#685443',start,bend,.142)
+     L(scene,'#685443',bend,[129.52,y+h,z],.112,cone)
+   }
+   for(let j=0;j<4;j++)patches.push([128.9+j*.96,y+h+.3*S(j),z+.92*C(2*j),4.64,2.28,j])
+ }
  for(const [x,z,lamp] of [[146.1,-1.32,true],[146.52,-3.44,false]]){
    const y=H(x,z),g=group(scene,x,y,z)
    EarthMotion.addPackSolid(trailSolids,x,z,.16,y-.3,y+(lamp?4.1:.76))

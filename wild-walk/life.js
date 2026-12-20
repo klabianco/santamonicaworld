@@ -1424,7 +1424,25 @@ let busesMade=false
 // shoulders showing over the seat backs, more up top in the open air), plus a driver at the wheel and the tour guide
 // standing at the front of the upper deck. Guess: how full the buses run.
 function busRiders(g){const shirts=['#d9534f','#f0c05a','#5b8bd0','#f4f1ea','#6aa36f','#2f3640','#e58bb5','#8e6bbf'],skins=['#f1c9a5','#c68e63','#8d5a3b','#e8b48f'],hairs=['#2a211b','#5a3b22','#c9a86a','#111','#9a9a9a']
- const person=(x,y,z,c)=>{Q(g,c||pick(shirts),x,y+.32,z,.38,.46,.24);B(g,pick(skins),x,y+.68,z,.11,.13,.11,round);B(g,pick(hairs),x,y+.74,z-.02,.115,.08,.115,round)}
+ // Preserve the seat occupancy sequence. These riders are batched once
+ // with their bus, including the near-side row visible from Front Street.
+ const form=new T.IcosahedronGeometry(1,0)
+ const person=(x,y,z,c)=>{
+   const shirt=c||pick(shirts),skin=pick(skins),hair=pick(hairs)
+   const lean=.052*S(z*16+x),turn=.77*S(z*13+x*4)
+   B(g,shirt,x,y+.31,z,.211,.296,.145,form).rotation.z=lean
+   for(const side of [-1,1]){
+     const u=x+side*.178
+     L(g,shirt,[u,y+.46,z],[u+side*.038,y+.288,z+.036],.062)
+     L(g,skin,[u+side*.038,y+.288,z+.036],[u,y+.24,z+.226],.041)
+   }
+   B(g,skin,x+lean,y+.663,z+.02,.108,.137,.115)
+   B(g,hair,x+lean,y+.727,z-.013,.115,.103,.116).rotation.x=-.22
+   if(C(z*12+x)>.26){
+     B(g,shirt,x+lean,y+.758,z,.124,.087,.13)
+     B(g,shirt,x+lean+.058*S(turn),y+.756,z+.105,.117,.012,.112,form)
+   }
+ }
  for(const side of [-1,1])for(let i=-5;i<=5;i++)for(const [y,fill] of [[1.08,.5],[2.64,.75]])if(R()<fill)person(side*.76+(R()-.5)*.1,y+.27,i*.85+.2)
  person(.6,1.35,4.2,'#e9e6dc');const gy=2.64+.27;Q(g,'#3f6b45',0,gy+.62,4.4,.4,.62,.26);B(g,'#e0b48f',0,gy+1.08,4.4,.11,.13,.11,round);B(g,'#4a5a3a',0,gy+1.18,4.4,.16,.05,.16,round)}
 function makeBuses(){

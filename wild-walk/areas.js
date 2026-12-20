@@ -230,39 +230,97 @@ function gorillaTropics([p,top,c]){
  for(const [x,z,u,v] of [[-58,322,-53.5,325],[-47,309.5,-42.5,306],[-36,304,-33,308.5]]){const y=H(x,z),w2=H(u,v);L(scene,'#6b513a',[x,y+.3,z],[u,w2+.3,v],.3);EarthMotion.addPackSolid(trailSolids,(x+u)/2,(z+v)/2,.6,Math.min(y,w2)-.5,Math.max(y,w2)+.6)}
 }
 
-// Polar Bear Plunge: the bears' land east of the pool (water 5) and the viewing shelter (block 113). From Commons photos
-// (2009–2013): layered, stratified gray-tan rockwork in flat slabs and ledges stepping up from the pool, a back cliff,
-// a rock arch over a den mouth and a thin waterfall. Guesses: where each ledge, the arch and the waterfall are; heights.
+// Weathered edges and sloping strata shared by the two northern yards.
+// Equal positions on adjoining faces get exactly the same displacement.
+const northStoneShapes=[],northBlade=new THREE.OctahedronGeometry(1)
+function northStone(x,y,z,w,h,d,a,k,c){
+ const key=k%5
+ if(!northStoneShapes[key]){
+   const g=new T.BoxGeometry(1,1,1,3,3,4),p=g.attributes.position
+   for(let i=0;i<p.count;i++){
+     const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i),n=S(X*19+Y*11+key+Z*15),r=(1+.105*n)/Math.pow((2*X)**6+(2*Y)**6+(2*Z)**6,1/6)
+     p.setXYZ(i,X*r+.06*Y*C(key),Y*r+.04*S(Z*8+key),Z*r+.055*Y*S(key))
+   }
+   g.computeVertexNormals()
+   northStoneShapes[key]=g
+ }
+ const m=B(scene,c,x,y,z,w,h,d,northStoneShapes[key])
+ m.rotation.set(.042*S(k*4),a,.055*C(k*3),'YXZ')
+}
+function northLeaves(x,y,z,size,k){
+ for(let i=0;i<11;i++){
+   const a=i*2.4+k,h=size*(.43+.15*S(i*5+k)),r=size*(.19+.13*C(i*4))
+   B(scene,['#3e692e','#6b9132','#428045','#8eae45'][(i+k)%4],x+r*S(a),y+h*.68,z+r*C(a),size*.106,h,size*.04,northBlade).rotation.set(.37+r/size*2,a,.06,'YXZ')
+ }
+}
+// Polar Bear Plunge. HG 1:06:07–1:06:16 and Commons photos. Narrow pink
+// ledges step up to a darker recess under buff overhangs. Rock dimensions,
+// den and waterfall locations are estimates. Both active bears live in life.js.
 function polarBearPlunge(a){
  block(a)
- const pool=data.water[5],lvl=pool[1],rock=['#b9ad97','#a89d89','#c7bca6','#9c9483']
- const slab=(x,z,y,w,h,d,ang,k)=>{const m=Q(scene,rock[k%4],x,y,z,w,h,d);m.rotation.y=ang;return m}
- // ledges stepping up from the pool's east shore
- const edge=[[-344.46,325.15],[-340.6,331.4],[-336.79,337.6],[-334.9,342.5],[-333.01,347.51],[-336.2,349.6],[-339.49,351.64]]
+ const lvl=data.water[5][1],fresh=!northDetails.has('polarCliff')
+ northDetails.add('polarCliff')
+ const rock=['#b98876','#b09585','#e7bfab','#c89882','#d4af94','#d7b8a6']
  let k=0
+ const slab=(x,z,y,w,h,d,ang,c)=>{
+   northStone(x,y,z,w,h,d,ang,k,c||rock[k%6])
+   k++
+ }
+ const edge=[[-344.46,325.15],[-340.6,331.4],[-336.79,337.6],[-334.9,342.5],[-333.01,347.51],[-336.2,349.6],[-339.49,351.64]]
  for(let j=1;j<edge.length;j++){
-   const [x,z]=edge[j-1],[u,v]=edge[j],len=Math.hypot(u-x,v-z),dx=(u-x)/len,dz=(v-z)/len,nx=dz,nz=-dx,ang=Math.atan2(dx,dz)
+   const [x,z]=edge[j-1],[u,v]=edge[j],len=Math.hypot(u-x,v-z),dx=(u-x)/len,dz=(v-z)/len,ang=Math.atan2(dx,dz)
    for(let s=0;s<len;s+=2.4)for(let row=0;row<3;row++){
-     const off=1.6+row*2.6,X=x+dx*(s+1.2)+nx*off,Z=z+dz*(s+1.2)+nz*off,top=Math.max(H(X,Z),lvl+.35+row*.95)
-     slab(X,Z,top-.35,2.6+R()*.6,.75+row*.1,2.4+R()*.5,ang+(R()-.5)*.25,k++)
+     const off=1.35+row*2.3,X=x+dx*(s+1.1)+dz*off,Z=z+dz*(s+1.1)-dx*off
+     const top=Math.min(H(X,Z)+.14,lvl+.72+row*.42)
+     slab(X,Z,top-.37,2.6+R()*.6,.75,2.5+R()*.5,ang+(R()-.5)*.25)
+     if(row===0){
+       slab(X-.12*dz,Z+.12*dx,top-.04,2.95,.19,2.75,ang,'#debca5')
+       if(j<5)northLeaves(X+.87*dz,top-.08,Z-.87*dx,.55,k)
+     }
    }
  }
- // the back cliff in stratified layers
+ // Follow the mapped spur, which juts into the pool between the two
+ // longer banks. These courses hug the terrain below the walking bear.
+ const spur=data.water[5][0].slice(2,7)
+ for(let i=1;i<spur.length;i++){
+   const [x,z]=spur[i-1],[u,v]=spur[i],a=Math.atan2(u-x,v-z)
+   for(let j=0;j<5;j++){
+     const t=.5+.075*S(i*13+j*5),d=.25+j*.076
+     slab(x+(u-x)*t+d*C(a),z+(v-z)*t-d*S(a),lvl+.036+j*.166,1.09-.06*j,.245,Math.hypot(u-x,v-z)+.54,a)
+   }
+   const X=(u+x)*.5+C(a)*1.14,Z=(v+z)*.5-S(a)*1.14
+   northLeaves(X,H(X,Z),Z,.52,k)
+ }
  const cliff=[[-334,316],[-329,323],[-326.5,331],[-326,339],[-328.5,347],[-332,353]]
  for(let j=1;j<cliff.length;j++){
    const [x,z]=cliff[j-1],[u,v]=cliff[j],len=Math.hypot(u-x,v-z),ang=Math.atan2(u-x,v-z),mx=(x+u)/2,mz=(z+v)/2,y0=H(mx,mz)
-   for(let L2=0;L2<6;L2++)slab(mx+(R()-.5)*.6,mz+(R()-.5)*.6,y0+.35+L2*.7,1.6+R()*.6-L2*.08,.66,len+1.2-L2*.3,ang,k++)
-   EarthMotion.wall(trailSolids,x,z,u,v,y0-1,y0+4.5)
+   for(let l=0;l<6;l++){
+     const h=l%3,t=l<3?.25:.75
+     const X=x+(u-x)*t+(R()-.5)*.4,Z=z+(v-z)*t+(R()-.5)*.4
+     slab(X,Z,y0+[.7,2.06,3.3][h]+.13*S(j*2+l),2.1+R()*.6+h*.44,[3.29,.81,2.37][h],len*.6+1.3,ang,h===0?'#8b7360':null)
+     if(h===1){
+       slab(X-C(ang)*.33,Z+S(ang)*.33,y0+1.89,2.61,.27,len*.55,ang,'#685947')
+       for(let r=-1;r<=1;r++){
+         const d=1.35+.3*S(j+r)
+         slab(X-C(ang)*d+r*S(ang),Z+S(ang)*d+r*C(ang),y0+2.97+.28*S(r+j),.76,1.6+.52*C(r+j),1.26,ang)
+       }
+       northLeaves(X,y0+4,Z,1.14,k)
+     }
+   }
+   if(fresh)EarthMotion.wall(trailSolids,x,z,u,v,y0-1,y0+4.5)
  }
- // a rock arch over a den mouth, with its dark opening
- { const [x,z]=[-330.6,335],y=Math.max(H(x,z),lvl+2.2)
-   for(const s of [-1,1])for(let L2=0;L2<3;L2++)slab(x,z+s*1.7,y+.4+L2*.75,1.5,.72,1.1,(R()-.5)*.2,k++)
-   slab(x,z,y+2.65,2.2,.55,4.8,.05,k++);slab(x+.4,z,y+3.1,1.7,.4,3.6,-.08,k++)
-   Q(scene,'#2f2b27',x+.9,y+1.2,z,.2,2.2,2.3) }
- // a thin waterfall down the cliff into a plunge pool
- { const [x,z]=[-327.6,343.5],y=H(x,z);const f=Q(scene,'#eef6f8',x-.7,y+2.3,z,.1,3.6,1.1);f.rotation.y=-.35;B(scene,'#5aa3ad',x-1.6,Math.max(y,lvl)+.1,z,1.6,.05,1.3,round) }
- // a second bear stretched out on a ledge
- { const x=-333.6,z=330.5,g=group(scene,0,Math.max(H(x,z),lvl+1.3)+.05,0);animal(g,3,x,z,.92,2.4) }
+ for(const [x,z] of [[-329,338.5],[-329.2,340.4],[-332,326.8]]){
+   for(let i=0;i<8;i++)northLeaves(x+.57*C(i*5),H(x,z)+i*.24,z+.68*S(i*5),1.68,i)
+ }
+ { const [x,z]=[-330.6,335],y=H(x,z)
+   for(const s of [-1,1])for(let l=0;l<3;l++)slab(x,z+s*1.7,y+.32+l*.75,1.65,.98,1.55,(R()-.5)*.2)
+   slab(x,z,y+2.65,2.45,.94,5.17,.05)
+   slab(x+.4,z,y+3.26,2.05,.74,4.2,-.08)
+   Q(scene,'#2f2b27',x+.9,y+1.1,z,.2,2.4,2.3) }
+ { const x=-329.4,z=343.5,y=H(x,z)
+   for(let i=-3;i<=3;i++)L(scene,i%2?'#bdd5d6':'#d8edec',[x+.44,y+3.54,z+i*.11],[x-.31,y,z+i*.155],.075)
+   for(let i=0;i<3;i++)slab(x-.21,z,y-.33+i*.17,2.9-.25*i,.55,2.26,0)
+   B(scene,'#5aa3ad',x-.44,y+.31,z,1.1,.075,.81,round) }
 }
 
 // Tiger Trail in the Lost Forest (opened 2014): OpenStreetMap's "Tiger" habitat, a strip of hillside between the Hippo Trail
@@ -666,6 +724,7 @@ function ridgeEntry(){
    for(let j=0;j<13;j++)Q(g,j%2?'#adab92':'#bcb396',dx,.215*j-.06,0,.87,.21,.77)
    Q(g,'#73984e',dx,1.65,.41,.79,2.31,.1)
    Q(g,'#284f35',dx,1.61,.475,.68,2.2,.045)
+   Q(g,'#463f30',side*1.44,2.54,-.06,.024,.13,.024)
    lamp(g,side*1.44,2.31,-.06)
    if(fresh){
      const p=g.localToWorld(new V(dx,0,0))
@@ -723,11 +782,15 @@ function ridgeEntry(){
      for(let k=0;k<4;k++)B(scene,['#5a7f34','#739646','#49762c','#779342'][k],u+1.11*C(k*1.55+t),Y+.22*S(k*8+t),v+.88*S(k*1.55+t),.58,.25,.39).rotation.y=t+k
    }
  }
- for(let i=0;i<175;i++){
+ for(let i=3;i<175;i++){
    const X=i<130?-161.6-(i%65)*.19:-173.39-.06*(i-130),Z=i<65?327.32+i*.044:i<130?321.46+(i%65)*.04:328.4-(i-130)*.048,q=nearest(X,Z)
    if(q.d<q.s.width/2+.24||Math.hypot(X-shadeX,Z-shadeZ)<.55)continue
    const b=H(X,Z),h=4.8+S(i*8)*1.3+.69*C(i*3),u=X+.27*S(i*4)
-   L(scene,['#a19941','#b18848','#768541'][i%3],[X,b-.13,Z],[u,b+h,Z],.034)
+   L(scene,['#949046','#ac9251','#657c3d'][i%3],[X,b-.13,Z],[u,b+h,Z],.034)
+   if(i%2===0){
+     for(let t=.4;t<h;t+=.56)Q(scene,'#a6ae60',X+(u-X)*(t+.13)/(h+.13),b+t,Z,.072,.024,.072)
+     if(i%4===0)northLeaves(X,b+1.62+S(i),Z,.77,i)
+   }
    for(const d of [-1,1]){
      B(scene,i%2?'#5b7a30':'#78983e',u+d*.22,b+h-.42,Z,.08,.51,.18).rotation.z=-d*.91
      if(i%3===0)B(scene,i%2?'#527532':'#628d35',X+d*.14,b+.34,Z,.29,.51,.12).rotation.set(d*.7,i,.24)
@@ -743,13 +806,48 @@ AREA_HOOKS.push([-162,325,ridgeEntry])
 function northWindow(id,x,z,u,v,y,top,count,polar){
  const dx=u-x,dz=v-z,len=Math.hypot(dx,dz),angle=Math.atan2(dx,dz)
  const at=(t,h)=>[x+t*dx,h,z+t*dz]
- Q(scene,polar?'#767676':'#857264',x+dx/2,y-.33,z+dz/2,.24,.66,len).rotation.y=angle
+ const depth=polar?1.82:.66
+ Q(scene,polar?'#827b72':'#857264',x+dx/2,y-depth/2,z+dz/2,.24,depth,len).rotation.y=angle
+ if(polar)Q(scene,'#b0a28d',x+dx/2,y-.04,z+dz/2,.34,.1,len).rotation.y=angle
  for(let i=0;i<=count;i++)L(scene,'#485250',at(i/count,y),at(i/count,top),.024)
  if(northDetails.has(id))return
  northDetails.add(id)
- EarthMotion.wall(trailSolids,x,z,u,v,y-1,top)
+ EarthMotion.wall(trailSolids,x,z,u,v,y-Math.max(1,depth),top)
  const glass=new T.Mesh(new T.PlaneGeometry(len,top-y),new T.MeshBasicMaterial({color:'#aee5dc',transparent:true,opacity:.12,depthWrite:false,side:T.DoubleSide}))
  glass.position.set(x+dx/2,(y+top)/2,z+dz/2);glass.rotation.y=angle-pi/2;scene.add(glass)
+}
+// HG 1:00:50. Original illustrated end panels around the field label.
+function pandaPanel(x,y,z){
+ if(cpu)return
+ const c=document.createElement('canvas');c.width=1024;c.height=198
+ const t=c.getContext('2d')
+ t.fillStyle='#fffef8';t.fillRect(0,0,1024,198)
+ const oval=(x,y,w,h,a,col)=>{t.fillStyle=col;t.beginPath();t.ellipse(x,y,w,h,a,0,pi*2);t.fill()}
+ for(const side of [-1,1]){
+   t.save();t.translate(side===1?1024:0,0);t.scale(-side,1)
+   for(const [w,col] of [[276,'#21ac74'],[258,'#194d42']]){
+     t.fillStyle=col;t.beginPath();t.moveTo(0,0);t.lineTo(w,0);t.bezierCurveTo(w-65,61,w+51,113,w-16,198);t.lineTo(0,198);t.fill()
+   }
+   for(let i=0;i<30;i++)oval(115+105*C(i*2.4),98+95*S(i*3.9),7,32,i*.51,i%2?'#327559':'#59936a')
+   t.translate(119,93);t.rotate(.2*side)
+   const ink='#192323'
+   oval(4,119,81,101,0,ink)
+   for(const d of [-1,1])oval(d*51,-40,21,24,0,ink)
+   oval(0,0,70,58,0,'#fffaf0')
+   for(const d of [-1,1]){
+     oval(d*29,-4,14,23,-d*.49,ink)
+     oval(d*24,-8,3,3,0,'#fff')
+   }
+   oval(0,21,13,8,0,ink)
+   t.restore()
+ }
+ t.textAlign='center';t.fillStyle='#087154';t.font='900 47px sans-serif';t.fillText('GIANT PANDA',512,55)
+ t.fillStyle='#253732';t.font='italic 24px serif';t.fillText('Ailuropoda melanoleuca',512,88)
+ t.font='600 23px sans-serif';t.fillText('Range: Southwestern China',512,126);t.fillText('Habitat: Temperate forests',512,156)
+ for(const [i,col] of ['#1ba66a','#ecc448','#b63849'].entries()){t.fillStyle=col;t.fillRect(330+i*122,173,120,13)}
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+ const board=new T.Mesh(new T.PlaneGeometry(2.28,.44),new T.MeshBasicMaterial({map}))
+ board.position.set(x+.13,y,z+.09);board.rotation.set(-.18,.947,0,'YXZ');scene.add(board)
 }
 AREA_HOOKS.push([-132,287,()=>{
  // Glazing and rail follow the visitor side of the habitat, not the
@@ -761,18 +859,72 @@ AREA_HOOKS.push([-132,287,()=>{
    L(scene,'#d99f38',q(i/5,-.12),q(i/5,1.08),.062)
    if(i)for(const h of [.28,.54,.8,1])L(scene,'#969995',q((i-1)/5,h),q(i/5,h),h===1?.031:.009)
  }
+ const panel=q(.7,1.11)
+ Q(scene,'#29483c',panel[0]+.104,panel[1],panel[2]+.074,2.33,.48,.04).rotation.set(-.18,.947,0,'YXZ')
  if(!northDetails.has('pandaBoard')){
    northDetails.add('pandaBoard')
-   const [x,y,z]=q(.76,1.12)
-   placard(scene,x,y,z,1.24,.31,'#edeedc',[['GIANT PANDA',.32,.39,'#247151'],['Ailuropoda melanoleuca',.72,.22,'#29342e','italic']],.94)
+   pandaPanel(...panel)
+ }
+ // HG 1:01:14–1:01:22. Vegetation and stone terraces behind the log deck.
+ for(let i=0;i<12;i++){
+   const X=-144.3+i*.64,Z=286.36-i*.93,h=H(X,Z)
+   if(nearest(X,Z).d<2.6)continue
+   for(let j=0;j<2;j++)northStone(X-.22*j,h+.22+j*.73,Z-.4*j,2.41,1.24,1.7,1.07,i+j,j?'#837665':'#6f6555')
+   northLeaves(X,h+1.24,Z,1.57,i)
+ }
+ for(let i=0;i<21;i++){
+   const X=-135.7+i*.35,Z=288.36-i*.481
+   if(i>4&&i<12)continue
+   northLeaves(X,H(X,Z),Z,.53+.14*C(i),i)
  }
 }])
-// Upper observation shelter, 1:06:04–1:06:28. The glazing follows the
-// shared edge of the mapped pool and the roof, clear of path 189.
+// Upper observation shelter. HG 1:06:04–1:06:31. The glazing follows the
+// mapped edge of the pool. Distances along and behind the glazing are in
+// metres. Keep the bend into path 189 open at the west end.
 AREA_HOOKS.push([-344,345,()=>{
- const [a,b]=data.water[5][0].slice(9,11)
- northWindow('polar',...a,...b,69.95,72.56,5,true)
- L(scene,'#2a6864',[a[0],72.47,a[1]],[b[0],72.47,b[1]],.1)
+ const [a,b]=data.water[5][0].slice(9,11),fresh=!northDetails.has('polar')
+ northWindow('polar',...a,...b,69.74,72.56,5,true)
+ const ang=Math.atan2(a[0]-b[0],a[1]-b[1]),tx=S(ang),tz=C(ang)
+ const pos=(s,d,y)=>[b[0]+tx*s-tz*d,y,b[1]+tz*s+tx*d]
+ const beam=(col,s,d,y,width,h,len)=>{Q(scene,col,...pos(s,d,y),width,h,len).rotation.y=ang}
+ const teal='#276b65',ivory='#dddacb'
+ beam(teal,7.4,0,72.4,.21,.33,14.83)
+ beam(teal,10.24,5.46,72.28,.14,.64,6.9)
+ for(let s=5;s<=14.5;s+=.57)beam('#cbbda5',s,2.73,72.48,5.58,.17,.083)
+ for(const s of [7,10.28,13.55]){
+   const [x,,z]=pos(s,3.72,0),y=H(x,z)
+   beam(ivory,s,3.72,(y+72.47)/2,.15,72.7-y,.15)
+   beam(ivory,s,2.74,72.28,5.56,.2,.16)
+   for(const d of [-1,1])L(scene,ivory,pos(s,3.72,71.66),pos(s,3.72+d*1.21,72.32),.058)
+   if(fresh)EarthMotion.addPackSolid(trailSolids,x,z,.11,y-.14,72.54)
+ }
+ // The slatted seats face the pool. Use the same interaction as other
+ // fixed park benches so visitors can sit without moving the furniture.
+ for(const s of [8.64,11.91]){
+   const [x,,z]=pos(s,3.72,0),y=H(x,z),a=ang+pi/2,g=group(scene,x,y,z,a)
+   for(let i=-2;i<=2;i++)Q(g,i%2?'#805939':'#9a704a',0,.465,i*.105,2.05,.065,.094)
+   for(const t of [-.76,.76]){
+     Q(g,'#43514a',t,.395,0,.085,.08,.55)
+     Q(g,'#43514a',t,.09,0,.084,.58,.16)
+   }
+   if(fresh)EarthMotion.addPackOBB(trailSolids,x,z,-a,-1.03,1.03,-.26,.26,y-.18,y+.5)
+   globalThis.ZooHands?.bench?.(x,z,a)
+ }
+ let last
+ for(let i=0;i<=5;i++){
+   const s=7+i*1.23,[x,,z]=pos(s,5.42,0),y=H(x,z)
+   L(scene,teal,[x,y-.14,z],[x,y+1,z],.04)
+   if(last){
+     const [u,h,v]=last
+     for(const lift of [.19,.39,.59,.79,1])L(scene,lift===1?teal:'#a8a595',[u,h+lift,v],[x,y+lift,z],lift===1?.036:.008)
+     if(fresh)EarthMotion.wall(trailSolids,u,v,x,z,Math.min(y,h)-.19,Math.max(y,h)+1,.04)
+   }
+   last=[x,y,z]
+   for(let j=0;j<4;j++){
+     const [X,,Z]=pos(s+j*.29,5.87+.17*S(j),0)
+     northLeaves(X,H(X,Z),Z,1.14+.25*S(i+j),i+j)
+   }
+ }
 }])
 
 // Africa Rocks' West African forest aviary (OpenStreetMap 1126820248, an aviary over the cliff OSM maps on its south side;
@@ -845,11 +997,11 @@ function radyFalls(){
  // Fractured, horizontally bedded rock. Share the same deformed buffers
  // across the ledges, with separate broad slabs and water-worn boulders.
  function stone(power){
-   const geo=new T.SphereGeometry(1,12,8).toNonIndexed(),p=geo.attributes.position
+   const geo=new T.SphereGeometry(1,16,11),p=geo.attributes.position
    const square=n=>Math.sign(n)*Math.pow(Math.abs(n),power)
    for(let i=0;i<p.count;i++){
      const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
-     const k=1+.07*S(x*16+y*9-z*5)+.038*C(y*18+z*12)
+     const k=1+.07*S(x*16+y*9-z*5)+.068*C(y*18+z*12)+.027*S(y*27+x*14)
      p.setXYZ(i,k*square(x),square(y)+.063*S(6*x+2*z),k*square(z))
    }
    geo.computeVertexNormals()
@@ -937,17 +1089,31 @@ function radyFalls(){
  for(let i=0;i<7;i++)clump(1.94+.42*C(i),1.37+.19*S(i*4),3.65+.53*S(i),1.12,.99,i%2)
  clump(3.1,1.76,3.91,2.72,2.48,4)
  clump(2.46,1.53,2.34,1.69,1.8,6)
+ // Trailing plants and the backlit edge of the canopy over the east bank.
+ for(let i=0;i<10;i++){
+   const a=i*2.4,x=3.38+1.03*C(a),z=2.2+S(a)
+   L(g,'#61503b',[4.12,2.54,3.07],[x,4.77+.57*S(a),z],.071,cone)
+   clump(x,4.72+.57*S(a),z,2.28,2.27,i%4)
+   clump(x+.26,3.07+.46*C(a),z,1.83,2.1,4+i%2)
+ }
+ for(let j=0;j<7;j++){
+   const x=1.63+.23*j,z=4.05+.41*S(2*j)
+   for(let i=0;i<7;i++){
+     const h=1.86-.121*i+.14*C(2*j),u=x+.093*S(i*2+j)
+     B(g,['#839d20','#a4bf37','#b7c931'][(j+i)%3],u,h,z+.11*i,.166,.034,.113).rotation.set(.68,i*4,.32*C(i))
+   }
+ }
  // Arcing fronds rise from the light rock on the planted island.
  for(let i=0;i<6;i++){
    const a=i*2.4
    const tip=t=>[3.04+C(a)*t,1.15+1.16*t+.19*S(pi*t),3.98+S(a)*t]
    L(g,'#738641',tip(0),tip(1),.018,cone)
-   for(let j=1;j<8;j++){
-     const t=j/8,[x,h,z]=tip(t)
+   for(let j=1;j<16;j++){
+     const t=j/16,[x,h,z]=tip(t)
      for(const side of [-1,1]){
        const angle=a+side*1.11
        const w=.29*S(pi*t)
-       L(g,j%2?'#93b45b':'#8aaa4b',[x,h,z],[x+w*C(angle),h+.16,z+w*S(angle)],.037,cone)
+       L(g,j%2?'#93b45b':'#8aaa4b',[x,h,z],[x+w*C(angle),h+.13,z+w*S(angle)],.023,cone)
      }
    }
  }
@@ -1003,9 +1169,9 @@ function radyFalls(){
        L(g,'#d1e9ee',[a,top,z],[a,low,z+.54],.029+.013*S(i))
      }
    }else{
-     const mat=new T.ShaderMaterial({uniforms:{seconds:shadeClock},side:T.DoubleSide,transparent:true,depthWrite:false,
+     const mat=new T.ShaderMaterial({uniforms:{seconds:shadeClock,day:exhibitDay},side:T.DoubleSide,transparent:true,depthWrite:false,
        vertexShader:`varying vec2 p;void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-       fragmentShader:`varying vec2 p;uniform float seconds;
+       fragmentShader:`varying vec2 p;uniform float seconds,day;
          float hash(vec2 a){return fract(sin(dot(a,vec2(12.9898,78.233)))*43758.5453);}
          float spray(vec2 uv){
            vec2 i=floor(uv),f=fract(uv);
@@ -1017,15 +1183,18 @@ function radyFalls(){
            // and accelerates as it falls. Keep the passage visible behind it.
            float down=1.-p.y;
            float phase=sqrt(.032+down)-seconds*.81;
-           float x=p.x*92.+down*(.75*sin(phase*21.+p.x*17.)+.35*sin(phase*85.+p.x*29.));
+           float x=p.x*103.+down*(1.25*sin(phase*21.+p.x*17.)+.35*sin(phase*85.+p.x*29.));
            float thread=spray(vec2(x,phase*2.6));
-           float drops=spray(vec2(x*1.7,phase*132.));
+           float drops=spray(vec2(x*2.2,phase*160.));
            float ripples=spray(vec2(x*.59,phase*31.));
-           float streak=mix(thread,.46*thread+.54*drops,smoothstep(.06,.61,down));
-           float white=smoothstep(.44,.92,streak+.24*ripples);
+           float streak=mix(thread,.32*thread+.68*drops,smoothstep(.03,.54,down));
+           streak+=.12*sin(5.7*x+phase*71.)*down;
+           float white=smoothstep(.45,.91,streak+.21*ripples);
            float mist=smoothstep(.7,1.,down)*(.47+.4*ripples);
-           float a=.14+.78*white+mist+.52*pow(p.y,20.);
-           gl_FragColor=vec4(mix(vec3(.65,.8,.86),vec3(.98,.99,1.),white+mist*.2),
+           float a=.29+.69*white+mist+.52*pow(p.y,20.);
+           // The shaded recess is visible between the strands.
+           a*=.63+.37*smoothstep(.08,.43,thread);
+           gl_FragColor=vec4(mix(vec3(.22,.36,.39),vec3(.98,.99,1.),white+mist*.2)*mix(vec3(.21,.32,.42),vec3(1.),day),
              min(1.,a)*smoothstep(0.,.034,min(p.x,1.-p.x)));
          }`})
      const sheet=new T.PlaneGeometry(w,top-low+.03,30,16),p=sheet.attributes.position
@@ -1036,9 +1205,34 @@ function radyFalls(){
      const water=new T.Mesh(sheet,mat)
      water.position.set(x,(low+top)*.5,z);water.rotation.y=-.21;g.add(water)
    }
-   for(let i=0;i<15;i++)B(g,'#e0f4f4',x+w*.48*S(i*7),low+.05,z+.66+.24*C(i)+w*.10*S(i*7),.54,.078+.064*Math.abs(C(i)),.48)
+   if(!cpu){
+     // A turbulent impact zone, followed by rings of bubbles that disperse
+     // over the quiet water. Keep the bed visible beyond the spray.
+     const foam=new T.ShaderMaterial({uniforms:{seconds:shadeClock,day:exhibitDay,grain:{value:surfaces.concrete_floor_02.tex}},
+       transparent:true,depthWrite:false,side:T.DoubleSide,
+       vertexShader:`varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+       fragmentShader:`varying vec2 p;uniform float seconds,day;uniform sampler2D grain;
+       void main(){
+         float t=seconds*.18;
+         vec2 q=p*vec2(.83,1.);
+         float swash=texture2D(grain,q+vec2(.07*t,t)).g;
+         float spray=texture2D(grain,q*2.7+vec2(t,-t)).r;
+         float d=length(vec2(max(0.,abs(q.x)-.39)*2.3,q.y));
+         float ring=.5+.5*sin(51.*d-44.*t+13.*swash);
+         float r=d+.32*(swash-.5)+.19*(spray-.5);
+         float froth=1.-smoothstep(.03,.48,r+.46*(.5-spray));
+         vec3 color=mix(vec3(.45,.74,.64),vec3(1.),froth+.31*ring*spray);
+         float alpha=(1.-smoothstep(.24,.96,r))*(.4+.23*ring+froth);
+         gl_FragColor=vec4(color*mix(vec3(.22,.33,.38),vec3(1.),day),min(1.,alpha));
+       }`})
+     const pool=new T.Mesh(new T.PlaneGeometry(w+2.49,3.31),foam)
+     pool.rotation.set(-pi/2,-.21,0,'YXZ')
+     pool.position.set(x,low+.048,z+.84)
+     pool.renderOrder=1
+     g.add(pool)
+   }else for(let i=0;i<15;i++)B(g,'#e0f4f4',x+w*.48*S(i*7),low+.05,z+.66+.24*C(i)+w*.10*S(i*7),.54,.078+.064*Math.abs(C(i)),.48)
  }
- drop(-1.64,.32,3.36,0,5.32);drop(1.13,.74,1.46,0,5.18)
+ drop(-1.68,.32,3.59,0,5.32);drop(1.13,.74,1.56,0,5.18)
  drop(.86,-3.2,2.4,5.37,11.8);drop(2.55,-9,2.2,11.8,19.8)
  // Bind the shader meshes to tile visibility and disposal. The global
  // surface clock drives the flow, so no per-frame transform is needed.
@@ -1486,6 +1680,8 @@ function pushGlobe(){
  campGlobe.speed=Math.min(1.9,campGlobe.speed+.94)
  return true
 }
+const campShrubs=[[-3.69,-.37,3.95],[-4.58,-6.16,3.62],[4.3,-9.53,4.46],[4.96,-12.1,3.3]]
+const campYaw=Math.atan2(-.61,-.792)
 function globeCourt(){
  const {x,z,r}=campGlobe
  // The pre-Basecamp elevation grid dips across the round fountain pad.
@@ -1497,26 +1693,89 @@ function globeCourt(){
    const t=Math.min(1,Math.max(0,(dist-3.65)/1.85)),k=(v+300)*1001+u+480
    heights[k]=Math.round(level*100+(heights[k]-level*100)*t*t*(3-2*t))
  }
+ // Supply these crowns to the same cutout foliage pass as the rest of the zoo.
+ if(typeof patches!=='undefined'){
+   for(const [u,t,h] of campShrubs){
+     const x=187.3+C(campYaw)*u+S(campYaw)*t,z=414.95-S(campYaw)*u+C(campYaw)*t
+     patches.push([x,H(x,z)+h*.72,z,3.45,h*1.33,1],[x,H(x,z)+h*.61,z+.46,3.18,h*1.16,2])
+     patches.push([x,H(x,z)+.74,z,3.4,2.2,6])
+   }
+   patches.push([199.4,H(199.4,434.1)+2.54,434.1,3.92,3.4,5])
+ }
  for(const [u,v,h] of campTrees)EarthMotion.addPackSolid(trailSolids,u,v,.18,H(u,v),H(u,v)+h)
  EarthMotion.addPackSolid(trailSolids,x,z,r,level-.1,level+2.5)
+}
+// The low play sculptures and fan palm flank the fountain in HG's 46:46–51
+// approach. Locations are estimates leaving a full circuit around the stone.
+function campSculptures(first){
+ const place=(x,z,a,r,h)=>{
+   const y=H(x,z),g=group(scene,x,y,z,a)
+   if(first)EarthMotion.addPackSolid(trailSolids,x,z,r,y-.12,y+h)
+   return g
+ }
+ const hare=place(191.62,431.79,1.17,.64,1.15),gold='#dfa03b',lit='#efbc60'
+ B(hare,gold,0,.39,-.1,.42,.42,.66,round)
+ B(hare,lit,0,.58,.47,.296,.297,.306,round)
+ B(hare,lit,0,.51,-.74,.142)
+ for(const s of [-1,1]){
+   B(hare,gold,.31*s,.26,-.27,.18,.258,.34,round)
+   B(hare,lit,.28*s,.092,-.03,.15,.097,.285)
+   B(hare,lit,.16*s,.208,.325,.12,.205,.13)
+   B(hare,lit,.16*s,.085,.405,.127,.077,.212)
+   B(hare,lit,s*.156,.943,.325,.12,.365,.076,round).rotation.set(-.49,0,-s*.31)
+   B(hare,'#c98443',s*.16,.957,.371,.076,.277,.049,round).rotation.set(-.49,0,-s*.31)
+   B(hare,'#835226',.221*s,.625,.661,.035,.045,.041)
+   B(hare,'#f1c77c',s*.073,.515,.733,.091,.085,.07)
+ }
+ B(hare,'#a56532',0,.571,.793,.045,.027,.033)
+ const beetle=place(191.39,429.12,.93,.64,.49)
+ B(beetle,'#192736',0,.201,-.09,.412,.2,.684,round)
+ B(beetle,'#193862',0,.247,.399,.39,.202,.322,round)
+ B(beetle,'#172535',0,.22,.663,.287,.163,.166)
+ for(const s of [-1,1]){
+   B(beetle,'#284c87',s*.179,.282,-.217,.248,.219,.596,round)
+   for(let i=-1;i<=1;i++){
+     const u=i*.327
+     L(beetle,'#152843',[s*.28,.21,u],[s*.515,.31,u+.06],.053)
+     L(beetle,'#142032',[s*.515,.31,u+.06],[s*.671,.049,u+.19*i],.048)
+     B(beetle,'#142032',s*.68,.055,u+.19*i,.097,.049,.064)
+     B(beetle,'#4e6999',s*.231,.482-.071*i*i,u-.214,.048,.029,.058)
+   }
+ }
+ const palm=group(scene,199.4,H(199.4,434.1),434.1)
+ for(let i=0;i<12;i++)B(palm,i%2?'#735641':'#644634',0,i*.193,0,.254,.207,.248,rod)
+ // Folded, radiating blades share the public tree's trunk and collider.
+ const blade=new T.ConeGeometry(1,1,4)
+ for(let i=0;i<14;i++){
+   const fan=group(palm,0,2.21,0,2.4*i)
+   fan.rotation.order='YXZ'
+   fan.rotation.x=.37+.98*(i%5)/4
+   L(fan,'#85934a',[0,-.09,0],[0,.665,0],.033)
+   for(let j=-5;j<=5;j++){
+     const a=j*.166,h=1.04+.124*C(j*3+i)
+     add(fan,blade,['#66862b','#698c33','#95a934','#44632b'][(j+5+i)%4],.5*h*S(a),.598+.5*h*C(a),.04*C(3*j),.083,h,.029).rotation.z=-a
+   }
+ }
 }
 function waterGlobe(){
  const {x,z,r}=campGlobe,y=H(x,z)
  const disk=(top,base,height,mid,color)=>add(scene,new T.CylinderGeometry(top,base,height,48),color,x,y+mid,z,1,1,1)
  disk(3,3,.032,-.002,'#81796c')
- disk(2.96,2.96,.032,.002,'#ac9b8a')
- disk(1.74,1.74,.034,.009,'#676765')
- disk(1.37,1.37,.04,.012,'#44575b')
- disk(.69,.94,.66,.35,'#333b40')
- disk(.7,.7,.037,.693,'#72949e')
+ disk(2.96,2.96,.032,.002,'#847f77')
+ disk(1.99,1.99,.034,.009,'#494d50')
+ disk(1.38,1.38,.04,.012,'#263339')
+ disk(.79,.975,.621,.348,'#394042')
+ disk(.984,1,.032,.054,'#222a2c')
+ disk(.836,.801,.041,.66,'#202e34')
+ disk(.824,.824,.016,.687,'#99b5bd')
  for(let i=0;i<12;i++){
    const a=tau*i/12
-   B(scene,'#c0bcb1',x+S(a)*1.55,y+.028,z+C(a)*1.55,.075,.006,.075,rod)
+   B(scene,'#c2cbc9',x+S(a)*1.79,y+.028,z+C(a)*1.79,.069,.006,.069,rod)
  }
  // The speckled blue grain turns with the stone. Each push adds angular
  // velocity. Water drag slows it continuously, independent of frame rate.
  const a=actor(()=>{
-   const g=group(scene,x,y+1.525,z),geo=new T.SphereGeometry(r,96,60)
+   const g=group(scene,x,y+1.398,z),geo=new T.SphereGeometry(r,96,60)
    if(cpu){
      add(g,geo,'#567196',0,0,0,1,1,1)
      for(let i=0;i<44;i++){
@@ -1524,15 +1783,29 @@ function waterGlobe(){
        B(g,'#4c6385',r*S(p)*k,r*b,r*C(p)*k,.028)
      }
    }else{
-     const colors=[],p=geo.attributes.position,c=new T.Color('#4d668c')
+     const colors=[],p=geo.attributes.position,c=new T.Color('#5e7faf')
      for(let i=0;i<p.count;i++){
        const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i)
        const vein=S(8*X+3*S(3*Y)+4*Z)+.65*C(13*Y+4*S(5*Z))
-       const f=1+.14*vein+.06*S(295*X+422*Y+75*Z)+.2*Math.pow(Math.abs(C(vein*4)),21)
+       // The polished blue stone picks up the bright sky above a dark horizon.
+       const sky=.4+.53*Math.max(0,Y)+.32*Math.exp(-Math.pow(4*Y-2.94,2))
+       const f=sky*(1+.06*vein+.08*S(295*X+422*Y+75*Z)+.12*Math.pow(Math.abs(C(vein*4)),21))
        colors.push(c.r*f,c.g*f,c.b*f)
      }
      geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-     g.add(new T.Mesh(geo,new T.MeshPhongMaterial({vertexColors:true,specular:0x8295a3,shininess:24})))
+     const stone=new T.MeshPhongMaterial({vertexColors:true,specular:0xb8cfe6,shininess:36})
+     // The stone rolls, the reflected sky does not. Approximate the bright
+     // sky and dark tree line without a per-frame cube-camera render.
+     stone.onBeforeCompile=shader=>{
+       shader.uniforms.daylight=exhibitDay
+       shader.fragmentShader='uniform float daylight;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+         vec3 reflection=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+         float sky=smoothstep(.19,.86,reflection.y+.05*sin(reflection.z*13.)+.026*cos(reflection.x*24.));
+         float glint=pow(max(0.,dot(reflection,normalize(vec3(.39,1.,.14)))),5.);
+         outgoingLight+=daylight*(sky*vec3(.096,.175,.284)+glint*vec3(.355,.38,.39));
+         #include <opaque_fragment>`)
+     }
+     g.add(new T.Mesh(geo,stone))
    }
    return g
  },g=>(a,t,dt)=>{
@@ -1559,12 +1832,16 @@ function campAnt(g,x,y){
    L(ant,'#4e2c25',[0,0,0],knee,.021)
    L(ant,'#4e2c25',knee,[i*.31,-.17,s*.21],.017)
  }
- L(ant,'#658b23',[.21,0,0],[.33,.3,0],.017)
- B(ant,'#84b730',.42,.36,0,.15,.31,.035).rotation.z=-.62
+ for(const s of [-1,1]){
+   L(ant,'#462722',[.19,.02,.036*s],[.267,.175,.097*s],.012)
+   L(ant,'#462722',[.267,.175,.097*s],[.333,.207,.126*s],.011)
+ }
+ L(ant,'#496f16',[.21,0,0],[.47,.474,0],.017)
+ B(ant,'#a9d52d',.42,.36,0,.17,.32,.035).rotation.z=-.62
 }
 function basecampGate(){
  const first=!basecampGate.built
- const x=187.3,z=414.95,y=H(x,z),a=Math.atan2(-.61,-.792)
+ const x=187.3,z=414.95,y=H(x,z),a=campYaw
  const gate=group(scene,x,y,z,a),steel='#393b39',timber='#988578'
  const pair=(u,t)=>[x+C(a)*u+S(a)*t,z-S(a)*u+C(a)*t]
  const ground=(u,t)=>H(...pair(u,t))-y
@@ -1599,24 +1876,48 @@ function basecampGate(){
    if(first)placard(gate,-.66,4.04,.13+s*.067,3.18,.44,null,[['B A S E C A M P',.51,.68,'#fffdf6']],angle)
    for(const h of [3.86,4.23])B(gate,'#d2c3aa',-.66+s*1.55,h,.2,.026)
  }
- for(const u of [-2.92,-1.36,.21,1.75])campAnt(gate,u,4.99)
- const shade=group(gate,-4.36,ground(-4.36,1.03),1.03)
- parasol(shade,0,2.92,0,1.59,'#28784c')
- if(first)EarthMotion.addPackSolid(trailSolids,...pair(-4.36,1.03),.22,y-.4,y+3)
+ for(const u of [-4.51,-2.96,-1.36,.21,1.75,4.08])campAnt(gate,u,4.99)
+ const shade=group(gate,-3.55,ground(-3.55,.44),.44)
+ parasol(shade,0,2.58,0,1.85,'#31885f')
+ if(first)EarthMotion.addPackSolid(trailSolids,...pair(-3.55,.44),.22,y-.4,y+3)
  // Leafy edges and square lanterns just beyond the pergola.
  for(const s of [-1,1])for(let j=0;j<6;j++){
    const u=s*(4.45+.12*S(3*j)),t=s<0?.9-j*.21:-1-j
    B(gate,['#729535','#4d712c','#89a13e'][j%3],u,ground(u,t)+.74,t,.67,.93+.41*S(j),.69,ball)
  }
- for(const t of [-6.47,-7.92,-9.37]){
-   const u=3.76,h=ground(u,t)
+ for(const t of [-7.25,-9.95,-12.65]){
+   const u=3.28,h=ground(u,t)
    Q(gate,'#827364',u,h+.225,t,.41,.51,.41)
    Q(gate,steel,u,h+1.28,t,.19,1.72,.19)
    for(let k=0;k<7;k++)B(gate,'#d7c9a1',u,h+.64+.205*k,t+.099,.075,.075,.012)
-   Q(gate,'#cbc8af',u,h+2.32,t,.23,.46,.23)
+   Q(gate,'#edf0cf',u,h+2.32,t,.23,.46,.23)
+   for(const k of [-1,1])for(const m of [-1,1]){
+     Q(gate,steel,u+.126*k,h+2.32,t+.126*m,.026,.5,.026)
+     Q(gate,steel,u+.088*k,h+1.28,t+.088*m,.035,1.74,.035)
+   }
+   for(const s of [-1,1])for(let k=0;k<7;k++)
+     B(gate,'#ddceb1',u+.099*s,h+.64+.205*k,t,.012,.084,.072)
    for(const s of [-1,1])Q(gate,steel,u,h+2.32+.26*s,t,.33,.065,.33)
    Q(gate,steel,u,h+2.6,t,.71,.04,.71)
    if(first)EarthMotion.addPackSolid(trailSolids,...pair(u,t),.23,y+h-.16,y+h+2.56)
+ }
+ // Break up the hard edge of the wall with branching, layered foliage.
+ for(const [u,t,h] of campShrubs){
+   const trunk=group(gate,u,ground(u,t),t)
+   if(first)EarthMotion.addPackSolid(trailSolids,...pair(u,t),.13,trunk.position.y+y-.1,trunk.position.y+y+h)
+   L(trunk,'#5b4934',[0,-.15,0],[0,h,0],.123)
+   for(let j=0;j<9;j++){
+     const a=j*2.4,k=.43+.5*(j%5)/5,dx=k*S(a),dz=k*C(a)
+     const b=h*(.42+.57*j/9)
+     L(trunk,'#665239',[0,b*.72,0],[dx,b,dz],.035)
+     // Small solid sprays cover the end of each branch even when the
+     // large foliage planes turn edge-on walking under the pergola.
+     for(let m=0;m<7;m++){
+       const r=2.4*m+a
+       const blade=B(trunk,['#669532','#738633','#95af33','#537329'][m%4],dx+.158*S(r),b+.094*C(m),dz+.158*C(r),.087,.29,.055)
+       blade.rotation.set(1.06+.56*S(m),r,.19*C(m+j),'YXZ')
+     }
+   }
  }
  for(let i=0;i<18;i++){
    const s=i%2?1:-1,pos=pair(s*((s<0?5.96:5.05)+.32*C(i)),-3-i*.46)
@@ -1630,9 +1931,13 @@ function basecampGate(){
    campPlanting(x,z+.27,1.47+.53*S(j))
    if(first&&j%2===0)EarthMotion.addPackSolid(trailSolids,x,z,.44,H(x,z)-.4,H(x,z)+.7)
  }
- for(const [x,z,h] of campTrees)L(scene,'#735841',[x,H(x,z)-.21,z],[x,H(x,z)+h,z],.18)
+ for(const [x,z,h] of campTrees){
+   if(x===199.4)continue // the ringed fan palm below has its own trunk
+   L(scene,'#735841',[x,H(x,z)-.21,z],[x,H(x,z)+h,z],.18)
+ }
 
  waterGlobe()
+ campSculptures(first)
  for(let i=0;i<8;i++)campPlanting(190.5+.19*i,439.3+i*.9,1+.24*S(i))
  basecampGate.built=true
 }

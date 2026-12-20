@@ -4,18 +4,19 @@ function canopy(kind,variant){
  let c=document.createElement('canvas');c.width=c.height=384
  let a=c.getContext('2d'),leaf=(x,y,l,w,t,color)=>{
  a.save();a.translate(x,y);a.rotate(t);a.beginPath();a.moveTo(0,0);a.quadraticCurveTo(l*.46,-w,l,0);a.quadraticCurveTo(l*.57,w,0,0);a.fillStyle=color;a.fill();a.restore()}
- let greens=['#213b2d','#365533','#4d6939','#6a853f','#90a954','#b1bf66']
+ let greens=['#122f29','#254730','#43612c','#688536','#98b747','#c7d868']
  if(kind===0){
  let clusters=[]
  for(let j=0;j<115;j++){
- let t=R()*tau,f=Math.sqrt(R()),x=190+C(t)*f*147,y=193+S(t)*f*140
+ let t=R()*tau,f=Math.sqrt(R()),lobe=.87+.10*C(5*t+variant)+.07*S(9*t+variant*3)
+ let x=190+C(t)*f*151*lobe,y=193+S(t)*f*143*lobe+13*S(3*t)*f
  clusters.push([x,y,R()*.48+.1+(335-y)/740])}
  clusters.sort((u,v)=>u[2]-v[2])
  for(let [x,y,v] of clusters){
  for(let n=0;n<126;n++){
  let t=R()*tau,d=R()**.65*37,X=x+C(t)*d,Y=y+S(t)*d*.88
- let b=Math.min(5,Math.max(0,Math.floor(v*5-d/22+R()*2.1-1.2)))
- leaf(X,Y,5+R()*11,2+R()*5,t+R(),greens[b])
+ let b=Math.min(5,Math.max(0,Math.floor(v*5.45-d/21+R()*2.1-1.2)))
+ leaf(X,Y,4+R()*10,2+R()*4,t+R(),greens[b])
  }}}
  else if(kind===1){
  for(let i=0;i<32;i++){
@@ -30,7 +31,14 @@ function canopy(kind,variant){
  else{
  for(let j=0;j<90;j++){
  let t=-pi/2+(R()-.5)*2.86
- leaf(192+R()*46-23,364-R()*27,(158+R()*170)*(1-.55*Math.abs(C(t))),9+R()*24,t,greens[Math.floor(R()*5)])
+ let x=192+R()*46-23,y=364-R()*27,l=(158+R()*170)*(1-.47*Math.abs(C(t))),w=7+R()*18
+ let color=greens[Math.floor(R()*5)],u=x+l*C(t),v=y+l*S(t)+62*Math.abs(C(t))
+ // Glossy arching blades with a central fold.
+ let m=x+l*C(t)*.49,n=y+l*S(t)*.5-42
+ a.beginPath();a.moveTo(x,y);a.quadraticCurveTo(m-w,n,u,v);a.quadraticCurveTo(m+w,n,x,y)
+ a.fillStyle=color;a.fill()
+ a.beginPath();a.moveTo(x,y);a.quadraticCurveTo(m,n,u,v);a.quadraticCurveTo(m+w,n,x,y)
+ a.fillStyle='rgba(209,220,102,.20)';a.fill()
  }}
  let pixels=a.getImageData(0,0,384,384),p=pixels.data
  for(let i=0;i<p.length;i+=4){let f=.88+.22*R();p[i]*=f+variant*.035;p[i+1]*=f;p[i+2]*=f+variant*.15}
@@ -48,7 +56,9 @@ function lightLeaves(shader){
    float gust=sin(phase+seconds*1.18)+.32*sin(2.4*seconds+phase+base.y);
    transformed.x+=.009*gust*uv.y;
    float warm=pow(max(0.,dot(normalize(base-cameraPosition),leafSun)),3.)*leafDay;
-   canopyLight=mix(vec3(.67,.74,.79),vec3(1.08,1.09,.94),uv.y)
+   float face=dot(normalize(instanceMatrix[0].xz),leafSun.xz);
+   float exposure=clamp(uv.y+.42*face*(uv.x-.5)+.12*sin(phase),0.,1.);
+   canopyLight=mix(vec3(.33,.46,.57),vec3(1.58,1.49,1.03),exposure)*(1.+.49*leafDay)
      +vec3(.71,.53,.16)*warm*uv.y;
    #include <project_vertex>`)
  shader.fragmentShader='varying vec3 canopyLight;\n'+shader.fragmentShader.replace('#include <color_fragment>',
@@ -61,7 +71,7 @@ function makeFoliage(){
  for(let [x,z,h,tx=x,tz=z] of data.trees){
  let palm=(Math.abs(tx*71+tz*17)%19===1&&h>8)||((tx-104)**2+(tz-268)**2<540&&h>10&&tx%3===0)
  let w=palm?Math.min(8,h*.53):Math.min(11,h*.72),y=H(x,z)
- if(palm)patches.push([x,y+h-w*.41,z,w,w*.85,4+(Math.abs(x)%2)])
+ if(palm)patches.push([x,y+h-w*.41,z,w,w*.85,4+(Math.floor(Math.abs(x))%2)])
  else {
  let a=R()*tau
  for(let i=0;i<3;i++){
@@ -69,7 +79,7 @@ function makeFoliage(){
  patches.push([x+C(q)*w*.19,y+h*.73+(i-1)*h*.057,z+S(q)*w*.19,k,Math.min(k*1.45,h*.52),Math.floor(R()*4)])}}
  if((tx+tz)%3!==0){
    const size=2.5+R()*2.6
-   if(ZooPaths.clear(x,z,size*.42,data))patches.push([x,y+.63,z,size,1.85,6+(Math.abs(x)%2)])
+   if(ZooPaths.clear(x,z,size*.42,data))patches.push([x,y+.63,z,size,1.85,6+(Math.floor(Math.abs(x))%2)])
  }
  }
  for(let [x,z,h] of [[153,230,10.6],[148,227,9.5],[117,262,10],[93,263,9.4],[99,259,12.7],[109,258,11.6]]){
@@ -96,7 +106,13 @@ function makeFoliage(){
  }
  bake(scene)
  if(!cpu){
- let plane=new T.PlaneGeometry(1,1),dummy=new T.Object3D()
+ // Bend both crossing surfaces around the crown, including the shadow pass.
+ const plane=new T.PlaneGeometry(1,1,3,2),points=plane.attributes.position
+ for(let i=0;i<points.count;i++){
+   const x=points.getX(i),y=points.getY(i)
+   points.setZ(i,.135-.49*x*x-.31*y*y)
+ }
+ plane.computeBoundingSphere()
  for(let idx=0;idx<8;idx++){
  let entries=patches.filter(v=>v[5]===idx),mat=new T.MeshBasicMaterial({map:leaves[idx].texture,alphaTest:.43,side:T.DoubleSide})
  mat.onBeforeCompile=lightLeaves
@@ -113,7 +129,7 @@ function visibleTrees(pos){
  let d2=(pos.x-x)**2+(pos.z-z)**2
  if(d2>16641)continue
  for(let a of (d2>9409?[0]:[0,pi/2])){
- dummy.position.set(x,y,z);dummy.rotation.set(0,a+x*2.17+z*.9,0);dummy.scale.set(w,h,1);dummy.updateMatrix()
+ dummy.position.set(x,y,z);dummy.rotation.set(0,a+x*2.17+z*.9,0);dummy.scale.set(w,h,w);dummy.updateMatrix()
  batch.setMatrixAt(i++,dummy.matrix)}
  }
  batch.count=i
@@ -145,7 +161,7 @@ function paintFoliage(buffer,depth,w,h,f,cam){
 async function materials(){
  await Promise.all(['sky','concrete_floor_02','bark_willow_02'].map(async key=>{
  let im=new Image();im.src=key+'.jpg';await im.decode()
- let tex=new T.Texture(im);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.needsUpdate=true
+ let tex=new T.Texture(im);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4;tex.needsUpdate=true
  if(!cpu){surfaces[key]={tex};return}
  let c=document.createElement('canvas');c.width=im.width;c.height=im.height
  let a=c.getContext('2d');a.drawImage(im,0,0)
@@ -160,7 +176,7 @@ function detail(mat,ground=false){
  Object.assign(shader.uniforms,{stucco:{value:surfaces.concrete_floor_02.tex},grain:{value:surfaces.bark_willow_02.tex},seconds:shadeClock,poolSun:exhibitSun,poolDay:exhibitDay})
  shader.vertexShader='varying vec3 worldP;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nworldP=(modelMatrix*vec4(transformed,1.)).xyz;')
  shader.fragmentShader='uniform sampler2D stucco,grain;uniform vec3 poolSun;uniform float seconds,poolDay;varying vec3 worldP;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
- vec3 col=diffuseColor.rgb;
+ vec3 col=diffuseColor.rgb,reflection=vec3(0.);
  vec2 proj=worldP.xz*.34+worldP.y*vec2(.31,-.21);
  float noiseV=texture2D(stucco,proj).r;
  float bark=texture2D(grain,proj*.65).r;
@@ -173,19 +189,31 @@ function detail(mat,ground=false){
   vec3 ripple=normalize(vec3(r*.18,1.,(wave-.5)*.39));
   float glint=pow(max(0.,dot(reflect(-viewDir,ripple),poolSun)),360.)*poolDay;
   float fres=.03+.97*grazing*grazing*grazing;
-  diffuseColor.rgb=mix(vec3(.021,.184,.156),vec3(.31,.6,.69),fres)*(.95+.28*r)+vec3(1.,.84,.6)*glint*2.4;
+  diffuseColor.rgb=mix(vec3(.021,.184,.156),vec3(.31,.6,.69),fres)*(.88+.31*r);
+  reflection=vec3(1.,.84,.6)*glint*2.4+vec3(.09,.14,.17)*fres*poolDay;
  }else if(distance(col,vec3(.009,.045,.056))<.005){
   // A soft sky gradient reflected in the exhibit glazing.
   vec3 eyeRay=normalize(worldP-cameraPosition);
   float horizon=smoothstep(-.14,.32,eyeRay.y+.09*(noiseV-.5));
   diffuseColor.rgb=mix(vec3(.026,.072,.068),vec3(.14,.235,.3),horizon)+.012*bark;
+  reflection=vec3(.043,.067,.093)*horizon*poolDay;
  }else if(distance(col,vec3(.138,.089,.056))<.014){
-  diffuseColor.rgb*=.35+1.85*bark;
+  float grainV=texture2D(grain,vec2((worldP.x+worldP.z)*.87,worldP.y*.19)).r;
+  diffuseColor.rgb*=clamp(.06+1.52*grainV+.56*bark,.26,1.57);
  }else{
+  // Mineral staining and shaded bedding at the Madagascar grotto.
+  if(distance(worldP.xz,vec2(-105.4,8.6))<13. && col.r>col.g && col.g>col.b){
+    vec2 face=vec2(worldP.x-.57*worldP.z,worldP.y);
+    float band=texture2D(grain,face.yx*vec2(.38,.13)).r;
+    float veins=texture2D(stucco,face*.68).r;
+    float wet=1.-smoothstep(.25,1.46,worldP.y-67.5+veins*.43);
+    diffuseColor.rgb*=clamp(.93+1.35*(veins-.48)+1.77*(band-.4),.27,1.94)*mix(vec3(1.),vec3(.55,.63,.59),wet);
+  }
   float foliage=smoothstep(.02,.13,col.g-max(col.r,col.b));
   vec3 variation=(noiseV-.5)*vec3(.70,.52,.34)+(bark-.42)*vec3(.33,.38,.22);
   diffuseColor.rgb*=clamp(.76+.55*noiseV,.75,1.24)*mix(vec3(1.),1.+variation,foliage);
- }`)
+ }`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+ totalEmissiveRadiance+=reflection;`)
  }
  return mat}
 function pixels(buffer,depth,w,h,f,cam,ms){
@@ -238,6 +266,10 @@ function exhibitDetails(){
  for(let i=0;i<35;i++){
  let a=pi*(.86+rand()*1.57),k=4+rand()*4,x=-137+C(a)*k,z=283+S(a)*k
  if(nearest(x,z).d<2.1||((x+137)*.8+(z-283)*.6>0&&Math.abs((x+137)*.6-(z-283)*.8)<3))continue
+ // Keep seeded boulders and their foliage inside Panda Ridge, clear of
+ // the glazing and its interpretive rail. Retain all random draws.
+ const outward=(x+135.51)*.812+(z-288.8)*.584,along=(x+135.51)*.584-(z-288.8)*.812
+ if(along>-.8&&along<12.75&&outward>-2){x-=(outward+2)*.812;z-=(outward+2)*.584}
  stone(x,z,.62+rand()*1.38,.8+rand()*1.22)
  patches.push([x,H(x,z)+.96,z,2.6,2.9,6+i%2])
  if(i%3===0)for(let j=0;j<7;j++){
@@ -454,7 +486,7 @@ function paintRoute(a){
  const colors={
    unknown:['#ada69a','#f00'],paved:['#a9a298','#f00'],concrete:['#baab9d','#ff0'],
    asphalt:['#83807d','#f00'],wood:['#9d7d62','#f80'],plaza:['#be8868','#ff0'],
-   patio:['#c9ada0','#ff0'],front:['#ae9182','#ff0'],soil:['#654f39','#000'],water:['#545744','#000']
+   patio:['#c9ada0','#ff0'],front:['#a3998f','#ff0'],soil:['#654f39','#000'],water:['#545744','#000']
  }
  function surface(p,material,w){
    const [ink,key]=colors[material]
@@ -526,7 +558,7 @@ function paving(mat){
      vec3 soil=mix(vec3(.052,.039,.023),vec3(.111,.092,.061),macro);
      diffuseColor.rgb=mix(diffuseColor.rgb,soil*(.98+noiseV*.82),verge);
      diffuseColor.rgb*=1.-.14*(1.-smoothstep(.035,.11,abs(finish.r-.49)));
-     diffuseColor.rgb*=clamp(.99+noiseV*mix(1.06,.64,cover)-.34*joint,.46,1.34);
+     diffuseColor.rgb*=clamp(.99+noiseV*mix(1.14,.82,cover)-.23*joint,.46,1.34);
     `)
     .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
      roughnessFactor=clamp(.93-.13*finish.g+.17*noiseV,.57,1.);

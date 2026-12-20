@@ -6,9 +6,9 @@ function resize(){cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?78:62;c
 onresize=resize;resize()
 scene.background=new T.Color(0xfff5d6);scene.fog=new T.FogExp2(0xfff3db,.010)
 let sky=new T.Mesh(new T.SphereGeometry(140,32,24),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying float y;void main(){y=position.y/140.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float y;void main(){gl_FragColor=vec4(mix(vec3(1.,.95,.8),vec3(.24,.71,.96),pow(clamp(y*1.65,0.,1.),.58)),1.);}' }))
-const skylight=new T.HemisphereLight(0xe4f1ff,0xcdbb9e,1.77)
+const skylight=new T.HemisphereLight(0xe4f1ff,0xcdbb9e,1.98)
 scene.add(sky,skylight)
-let sun=new T.DirectionalLight(0xfff4e4,2.05);sun.position.set(-32,55,25);scene.add(sun);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-54,right:54,top:54,bottom:-54,far:130});sun.shadow.mapSize.setScalar(gameHost?.shadowSize||2048);sun.shadow.normalBias=.042;sun.shadow.bias=-.00018;r.shadowMap.enabled=!!r.isWebGLRenderer;scene.add(sun.target);r.shadowMap.type=T.PCFShadowMap;r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true
+let sun=new T.DirectionalLight(0xfff4e4,4.15);sun.position.set(-32,55,25);scene.add(sun);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-37,right:37,top:37,bottom:-37,far:130});sun.shadow.mapSize.setScalar(gameHost?.shadowSize||2048);sun.shadow.normalBias=.026;sun.shadow.bias=-.00018;r.shadowMap.enabled=!!r.isWebGLRenderer;scene.add(sun.target);r.shadowMap.type=T.PCFShadowMap;r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true
 let seed=38,R=()=>((seed=seed*16807%2147483647)/2147483647),pick=a=>a[Math.floor(R()*a.length)],leaf=['#55852e','#88ae39','#246549','#438238','#99bd46'],rock=['#a58666','#bd9874','#937056'],wood='#824a29',dark='#271e21',milk='#fff5df'
 let box=new T.BoxGeometry(),ball=new T.SphereGeometry(1,9,6),round=new T.SphereGeometry(1,18,13),rod=new T.CylinderGeometry(1,1,1,8),cone=new T.CylinderGeometry(.05,1,1,7),parts=[],moving=[]
 function group(p,x=0,y=0,z=0,a=0){let g=new T.Group();p.add(g);g.position.set(x,y,z);g.rotation.y=a;return g}
@@ -18,7 +18,8 @@ function Q(p,c,x,y,z,w,h,d){return add(p,box,c,x,y,z,w,h,d)}
 function L(p,c,a,b,w,g=rod){let v=new V(...a),t=new V(...b).sub(v);v.addScaledVector(t,.5);let m=add(p,g,c,...v.toArray(),w,t.length(),w);m.quaternion.setFromUnitVectors(new V(0,1,0),t.normalize());return m}
 // Preserve source indices. Expanding each triangle to three JS arrays and
 // copying them again caused avoidable allocation bursts at tile boundaries.
-function bake(parent){
+let tileMaterial
+function bake(parent,material){
  if(!parts.length)return
  let nv=0,ni=0
  for(const [,g] of parts){nv+=g.attributes.position.count;ni+=g.index?.count??g.attributes.position.count}
@@ -57,7 +58,7 @@ function bake(parent){
  geo.setAttribute('position',new T.BufferAttribute(ps,3))
  geo.setAttribute('color',new T.BufferAttribute(cs,3,!cpu))
  geo.setAttribute('normal',new T.BufferAttribute(ns,3,!cpu))
- const mesh=new T.Mesh(geo,detail(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})))
+ const mesh=new T.Mesh(geo,material||detail(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})))
  mesh.receiveShadow=mesh.castShadow=true
  parent.add(mesh)
 }
@@ -435,7 +436,11 @@ function buildTile(t){
  seed=17001+(t.x+480)*1000+t.z
  terrain(t)
  tileActors=t.actors=[];for(let obj of t.objects)obj();tileActors=null
- if(parts.length){bake(scene);t.mesh=scene.children.at(-1)}
+ if(parts.length){
+   // Only static tiles share this material. Actors can customize and dispose theirs.
+   tileMaterial??=detail(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
+   bake(scene,tileMaterial);t.mesh=scene.children.at(-1)
+ }
  r.shadowMap.needsUpdate=true
 }
 // The trail is surveyed in metres, east along X and south along Z.
@@ -454,12 +459,14 @@ function updateZooLight(ms){
  exhibitDay.value=day
  exhibitSun.value.copy(lightVector).normalize()
  sun.position.copy(sun.target.position).add(lightVector)
- sun.intensity=.55+day*1.52
+ // At full daylight the open paths are sunlit while canopy cover
+ // retains cool skylight. Leave the twilight and night floors intact.
+ sun.intensity=.55+day*3.60
  sun.color.setRGB(.64+day*.36,.73+day*.22-.25*warm,1.-day*.13-.41*warm)
- skylight.intensity=.80+.97*day
+ skylight.intensity=.80+1.18*day
  skylight.color.setRGB(.48+.31*day,.61+.3*day,1.)
  scene.fog.color.setRGB(.049+.78*day+.26*warm,.075+.80*day,.14+.79*day-.11*warm)
- scene.fog.density=.0105
+ scene.fog.density=.0078
  skyTint.setRGB(.023+.977*day+warm*.3,.042+.958*day,.10+.90*day-.12*warm)
  sky.material.color?.copy(skyTint)
  // Leaf cards use unlit materials. Tint them too so the trees don't glow at night.
@@ -486,7 +493,7 @@ function refresh(){
      if(t.actors){dropActors(t.actors);t.actors=null}
      for(const m of [t.ground,t.mesh])if(m){
        scene.remove(m);m.geometry.dispose()
-       if(m.material!==pavingMaterial)m.material.dispose()
+       if(m.material!==pavingMaterial&&m.material!==tileMaterial)m.material.dispose()
      }
      t.ground=t.mesh=null
    }
@@ -509,8 +516,13 @@ function grove([x,z,h]){
  let y=H(x,z),w=Math.min(.39,h*.018),top=h*.78
  add(scene,trunk,'#685443',x,y+top*.5-.21,z,w,top+.42,w)
  if(h>5)for(let i=0;i<3;i++){
- let t=x+z+i*2.094
- L(scene,'#685443',[x,y+h*.41,z],[x+C(t)*h*.135,y+h*.72,z+S(t)*h*.135],w*.38,branch)
+ let t=x+z+i*2.094+.48*S(z+i),reach=h*(.14+.046*C(x+i))
+ const fork=[x,y+h*(.4+.046*i),z],tip=[x+C(t)*reach,y+h*(.7+.064*S(t)),z+S(t)*reach]
+ if(h<8){L(scene,'#685443',fork,tip,w*.38,branch);continue}
+ const elbow=[x+C(t-.31)*reach*.72,y+h*.58,z+S(t-.31)*reach*.72]
+ L(scene,'#685443',fork,elbow,w*.54,branch)
+ L(scene,'#685443',elbow,tip,w*.33,branch)
+ L(scene,'#685443',elbow,[tip[0]+S(t)*reach*.66,tip[1]-.17,tip[2]-C(t)*reach*.66],w*.21,branch)
  }}
 function pathways(){
 for(let [id,[name,width,bridge,p]] of data.paths.entries()){

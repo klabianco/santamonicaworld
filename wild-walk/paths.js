@@ -29,6 +29,11 @@ const ZooPaths=(()=>{
    courts.push(polygon([[180.91,411.4],[187.24,407.96],[198.7,419.6],[201.2,425.8],
      [205.7,430.2],[204.4,436.7],[198.4,437.08],[192.1,435.05],[189.3,432.08],
      [188.4,427.7],[188.96,422.6]],'concrete'))
+   // HG 1:06:31. The Polar Bear Plunge shelter has a continuous floor
+   // between the glass and the fern railing, including behind the seats.
+   // Follow path 189 at both ends. Stop short of the open pool corners.
+   courts.push(polygon([[-345.54,341.34],[-339.49,351.64],[-341.74,353.81],
+     [-344.77,353.16],[-348.1,347.6],[-350.04,344.66]],'paved'))
    const holes=[polygon(d.garden,'soil'),...d.water.map(([p])=>polygon(p,'water'))]
    // Index only at-grade paths for landscaping. Include 3 m outside the
    // pavement so even the largest low foliage cards clear shoulders.
@@ -93,6 +98,28 @@ const ZooPaths=(()=>{
      const [a,b]=normal(i-1),[c,d]=normal(i),k=side*(radius+.09)/(1+a*c+b*d)
      return [p[i][0]+k*(a+c),p[i][1]+k*(b+d)]
    }
+   // HG 03:50–04:10. A single clipped bank follows the curb. Build
+   // thin leaf pairs in one mesh, keeping the path openings below.
+   const tips=[],tints=[]
+   function trim(x,h,z,u,k,v,a,b){
+     const rise=.75+.035*S(z*2.1),X=(x+u)/2,Z=(z+v)/2,l=Math.hypot(x-u,z-v)
+     for(const [height,w,r,c] of [[.33,.78,.5,'#294322'],[.56,.9,.23,'#49632a'],[rise-.08,.75,.16,'#819f32']]){
+       const strip=Q(scene,c,X+a*.53,(h+k)/2+height,Z+b*.53,l+.044,r,w)
+       strip.rotation.set(0,Math.atan2(z-v,u-x),Math.atan2(k-h,l),'YXZ')
+     }
+     if(cpu)return
+     const color=new T.Color()
+     for(let j=0;j<l*270;j++){
+       const t=random(),side=j%3!==0,dy=side?random()*.56+.18:rise
+       const offset=side?.055+.09*Math.abs(dy-.5)+random()*.045:.1+random()*.84
+       const px=x+(u-x)*t+a*offset,py=h+(k-h)*t+dy,pz=z+(v-z)*t+b*offset
+       const angle=random()*tau,dx=.054*C(angle),dz=.054*S(angle)
+       const bright=dy>.66
+       color.set(bright?'#adcc32':'#587c27').multiplyScalar(.36+random()*1.34)
+       tips.push(px-dx,py-.046,pz-dz,px+dz,py+.02,pz-dx,px+dx,py+.049,pz+dz,px+dx,py+.049,pz+dz,px-dz,py-.014,pz+dx,px-dx,py-.046,pz-dz)
+       for(let i=0;i<6;i++)tints.push(color.r,color.g,color.b)
+     }
+   }
    const iron='#3f4541'
    const post=([X,Y,Z])=>L(scene,iron,[X,Y-1.05,Z],[X,Y,Z],.038)
    for(const side of [-1,1]){
@@ -122,14 +149,7 @@ const ZooPaths=(()=>{
            curb.rotation.set(0,Math.atan2(z-v,u-x),Math.atan2(k-h,l))
          }
          if(hedge){
-           const rise=.61+random()*.15
-           B(scene,'#374a25',X+a*.52,y+rise*.47,Z+b*.52,.65,rise*.61,.66,stone)
-           patches.push([X+a*.42,y+rise*.71,Z+b*.42,1.05+random()*.28,rise*1.27,j%4])
-           for(let t=0;t<3;t++){
-             const f=random(),off=.31+random()*.48
-             B(scene,['#50692e','#607633','#4c642b','#758a3b'][Math.floor(random()*4)],
-               x+(u-x)*f+a*off,y+rise-.1+random()*.13,z+(v-z)*f+b*off,.43,.26,.43,stone)
-           }
+           trim(x,h,z,u,k,v,a,b)
          }else if(!station&&i>20&&i<34){
            const f=.32+random()*.33,rise=.13+random()*.28
            const rock=B(scene,['#9f8772','#715e52','#a48a72','#826b58'][Math.floor(random()*4)],
@@ -146,6 +166,15 @@ const ZooPaths=(()=>{
        }
        if(i===13||i===20||i===27||i===35)bake(scene)
      }
+   }
+   if(tips.length){
+     const geo=new T.BufferGeometry()
+     geo.setAttribute('position',new T.Float32BufferAttribute(tips,3))
+     geo.setAttribute('color',new T.Float32BufferAttribute(tints,3))
+     geo.computeVertexNormals()
+     const leaves=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
+     leaves.receiveShadow=true
+     scene.add(leaves)
    }
  }
  // At Basecamp, the ends of two covered public footways are also nodes of

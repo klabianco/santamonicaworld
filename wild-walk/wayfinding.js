@@ -172,7 +172,8 @@ const ZooSigns=(()=>{
    if(id){
      // The discs face the arriving visitor even where the blades follow
      // the route straight ahead. The low plate straddles the post.
-     const facing=({5:37,8:16})[id]??p.arms[0].deg
+     // At 8 both discs share the blade face toward the approach (HG 06:38).
+     const facing=id===5?37:p.arms[0].deg
      const a=facing*pi/180
      for(const [h,r,depth] of [[cap,.334,.097],[1.43,.132,.19]]){
        B(g,'#8e2734',0,h,0,r,depth,r,new T.CylinderGeometry(1,1,1,28)).rotation.set(pi/2,pi/2-a,0,'YXZ')

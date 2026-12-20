@@ -35,34 +35,78 @@ const Spineless=(()=>{
      EarthMotion.wall(trailSolids,...point(u,t),...point(v,k),y-9,h)
    }
    EarthMotion.addPackOBB(trailSolids,x,z,-a,-1.1,1.1,-.12,.12,y+2.7,h)
+   for(const side of [-1,1])EarthMotion.wall(trailSolids,...point(side*2.815,0),...point(side*2.815,1),y-.1,h,.06)
+ }
+ // HG Virtual Tour 46:46–51 shows the offset lettering, raised butterfly,
+ // pitched fascia and paired silver door frames. The tour turns away here.
+ function facadeButterfly(g){
+   const emblem=group(g,1.14,4.65,.37)
+   emblem.rotation.z=-.49
+   for(const side of [-1,1]){
+     const wing=group(emblem)
+     wing.rotation.y=-side*.28
+     for(const [u,v,w,h] of [[.392,.29,.297,.588],[.28,-.179,.264,.296]]){
+       const lobe=group(wing,side*u,v,0)
+       lobe.rotation.z=-side*.66
+       B(lobe,'#321f27',0,0,0,w,h,.042,round)
+       B(lobe,'#b14c33',0,0,.018,w*.86,h*.87,.045,round)
+       for(const k of [-1,0,1])B(lobe,'#e79c62',k*w*.38,h*.15,.061,w*.103,h*.37,.018)
+       for(let k=-2;k<=2;k++)B(lobe,'#ffe1a0',S(.45*k)*w*.88,C(.45*k)*h*.87,.04,.025)
+     }
+     L(emblem,'#b58452',[0,.18,.09],[side*.19,.43,.12],.012)
+   }
+   B(emblem,'#523429',0,0,.08,.069,.351,.067)
  }
  function entrance(g,first){
-   const frame='#89968e'
+   const frame='#98a39f'
    for(const [lo,hi] of [[-12.87,-1.1],[1.1,3.3]]){
-     Q(g,'#2f5242',(lo+hi)/2,2.7,0,hi-lo,14,.13)
+     Q(g,'#2c5040',(lo+hi)/2,.79,0,hi-lo,10.2,.13)
    }
-   Q(g,'#2f5242',0,6.2,0,2.2,7,.13)
+   Q(g,'#2f5242',0,4.29,0,2.2,3.2,.13)
    for(let i=0;i<40;i++){
      const u=3.1-.4*i
-     if(Math.abs(u)>1.16)Q(g,'#436450',u,2.7,.09,.042,14,.045)
+     if(Math.abs(u)>1.16)Q(g,'#436450',u,.79,.09,.042,10.2,.045)
    }
    for(const side of [-1,1]){
      Q(g,'#1a3233',1.68*side,1.34,.16,1.13,2.7,.08)
      for(const u of [1.13,2.24])Q(g,frame,u*side,1.35,.22,.08,2.7,.08)
    }
-   Q(g,'#1c322c',0,4.34,.13,5.54,3.19,.18)
-   Q(g,'#29473c',0,6.03,.58,6.17,.21,1.43).rotation.z=.14
+   Q(g,'#241f25',0,3.92,.13,5.54,2.4,.18)
+   // Angled fascia over a recessed entrance. Fill the triangular reveal.
+   const wedge=new T.Shape()
+   wedge.moveTo(-2.77,5.11);wedge.lineTo(2.77,5.11);wedge.lineTo(2.77,6.58)
+   wedge.closePath()
+   add(g,new T.ExtrudeGeometry(wedge,{depth:.18,bevelEnabled:false}),'#241f25',0,0,.04,1,1,1)
+   Q(g,'#416549',0,5.86,.47,5.91,.18,1.39).rotation.z=.26
+   Q(g,'#17382f',0,5.777,.91,5.91,.08,.49).rotation.z=.26
+   for(const side of [-1,1]){
+     const h=5.86+side*.735
+     Q(g,'#1b3b2e',side*2.815,h/2,.492,.116,h,1.08)
+     Q(g,frame,side*1.66,2.39,.232,1.07,.215,.07)
+     if(first)placard(g,side*1.66,2.39,.277,.86,.202,'#e0e4db',[[side<0?'EXIT':'ENTER',.52,.64,'#202827']])
+   }
+   facadeButterfly(g)
    Q(g,frame,0,2.73,.2,4.58,.14,.26)
    if(first){
-     placard(g,0,4.42,.24,4.7,2.48,null,[['McKinney Family',.18,.113,'#d9d7b8'],['Spineless',.43,.3,'#f7efda'],['Marvels',.78,.3,'#f7efda']])
+     placard(g,-1.13,4.64,.24,2.39,.34,null,[['McKinney Family',.5,.663,'#f1e9d6']])
+     placard(g,-.68,4.063,.24,3.32,.851,null,[['Spineless',.51,.89,'#fffdf7']])
+     placard(g,.379,3.33,.24,3.14,.841,null,[['Marvels',.5,.89,'#fffdf7']])
      placard(g,0,2.98,-.14,1.5,.4,'#1a614b',[['EXIT',.5,.7,'#ffffff']],pi)
    }
    actor(()=>{
      const doors=group(scene,x,y,z,a)
      for(const side of [-1,1])limb(doors,.55*side,0,.32,p=>{
-       Q(p,'#334d51',0,1.35,0,1.08,2.65,.04)
+       if(cpu)Q(p,'#334d51',0,1.35,0,1.08,2.65,.04)
+       else {
+         const glass=new T.Mesh(new T.BoxGeometry(1.08,2.65,.034),new T.MeshPhongMaterial({
+           color:0x213c3f,specular:0x9aaeb3,transparent:true,opacity:.64,depthWrite:false}))
+         glass.position.y=1.35
+         p.add(glass)
+       }
        for(const u of [-.52,.52])Q(p,frame,u,1.35,0,.065,2.68,.08)
-       for(const h of [.08,1,2.62])Q(p,frame,0,h,0,1.1,.09,.08)
+       for(const h of [.08,2.62])Q(p,frame,0,h,0,1.1,.09,.08)
+       for(const h of [1.01,1.123])Q(p,'#78928d',0,h,.024,1.05,.025,.007)
+       B(p,'#dbe5cf',0,1.36,.028,.074,.074,.009)
      })
      return doors
    },doors=>()=>{
@@ -116,7 +160,15 @@ const Spineless=(()=>{
    }
  }
  function gallery(g,first){
-   Q(g,'#57645a',-3.17,.005,-8,10.6,.03,16)
+   Q(g,'#40544f',-3.17,.005,-8,10.6,.03,16)
+   // The film does not show inside. Keep the existing gallery and improve
+   // its projection surround, case depth and the readability of each display.
+   for(let i=1;i<16;i++)Q(g,'#364943',-3.17,.021,-i,10.6,.002,.015)
+   for(let i=0;i<7;i++)Q(g,'#364943',-7.67+i*1.5,.021,-8,.013,.002,16)
+   for(const u of [-8.24,1.90]){
+     Q(g,'#203c37',u,.079,-7.43,.24,.164,14.9)
+     Q(g,'#dce595',u,.169,-7.43,.055,.013,14.9)
+   }
    for(const u of [-8.1,1.76]){
      Q(g,'#a1ba8a',u,.021,-7.5,.048,.005,14.95)
      Q(g,'#42554b',u,.021,-7.5,.27,.003,14.95)
@@ -125,6 +177,13 @@ const Spineless=(()=>{
    for(const u of [-8.38,-3.17,2.03])Q(g,'#a78156',u,1.66,-14.94,.22,3.36,.2)
    for(const [u,label] of [[-5.8,'Honey Bees'],[-.55,'Beetles']]){
      Q(g,'#936f44',u,1.56,-14.96,4.87,1.89,.1)
+     for(const h of [.588,2.54]){
+       Q(g,'#775134',u,h,-14.82,4.91,.11,.48)
+       Q(g,'#cda274',u,h,-14.575,4.91,.055,.014)
+     }
+     for(const side of [-1,1])Q(g,'#825936',u+side*2.392,1.56,-14.82,.119,1.9,.48)
+     Q(g,'#fff1a8',u,2.473,-14.64,4.68,.024,.069)
+     Q(g,'#264239',u,.299,-14.81,4.59,.591,.27)
      Q(g,u< -3?'#621b26':'#43653e',u,1.56,-14.89,4.69,1.71,.07)
      if(first)placard(g,u,2.85,-14.94,3.85,.48,'#244d41',[[label,.5,.78,'#fff7d6']])
    }
@@ -144,21 +203,35 @@ const Spineless=(()=>{
    for(let i=0;i<7;i++){
      const insect=group(g,-2.37+i*.605,1.52+.46*S(i*2),-14.77)
      insect.rotation.z=i*1.71
-     for(let j=-1;j<=1;j++)L(insect,dark,[-.21,j*.15,0],[.21,j*.15,0],.016)
+     for(const s of [-1,1]){
+       for(let j=-1;j<=1;j++){
+         const k=[s*.183,.14*j,.016]
+         L(insect,dark,[0,.065*j,0],k,.016)
+         L(insect,dark,k,[s*.23,j*.218-.034,.019],.013)
+       }
+       L(insect,dark,[0,.209,0],[s*.118,.353,.03],.009)
+     }
      B(insect,'#251d1c',0,.21,0,.086,.088,.07)
      B(insect,'#251d1c',0,0,0,.148,.216,.097)
-     for(const s of [-1,1])B(insect,'#edb53e',s*.067,-.014,.039,.052,.148,.065)
+     for(const s of [-1,1]){
+       B(insect,['#edb53e','#69b09b','#d0593a','#85a3c9'][i%4],s*.067,-.014,.039,.061,.17,.079,round)
+       for(let j=-1;j<=1;j++)B(insect,i%2?'#bda447':'#382d29',s*.076,.095*j,.114,.017)
+     }
    }
  }
- function build([p,h,color]){
+ function build([p]){
    const first=!indexedBlocks.has(p);indexedBlocks.add(p)
-   roof(p,h,color)
+   // Keep the public side just above the curved exhibit ceiling.
+   const h=y+5.91
+   roof(p,h,[65,94,77])
    for(let i=0;i<p.length-1;i++){
      if(i===7)continue
      const [X,Z]=p[i],[U,V]=p[i+1]
-     Q(scene,'#b6cdbb',(X+U)/2,h-10,(Z+V)/2,Math.hypot(U-X,V-Z)+.04,20,.12).rotation.y=Math.atan2(Z-V,U-X)
+     Q(scene,i===6||i===5?'#294c3a':'#658578',(X+U)/2,h-10,(Z+V)/2,Math.hypot(U-X,V-Z)+.04,20,.12).rotation.y=Math.atan2(Z-V,U-X)
    }
    const g=group(scene,x,y,z,a)
+   // Return the dark ribbed metal around the corner nearest the globe.
+   for(let i=0;i<16;i++)Q(g,'#365546',3.36,2.87,-.25-i*.37,.045,5.92,.042)
    entrance(g,first)
    flyover(g,first)
    gallery(g,first)

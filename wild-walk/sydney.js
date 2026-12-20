@@ -2,7 +2,9 @@
 // walk support the open patio and red landmark. See docs/zoo/sydney.md for
 // which positions and dimensions are estimates.
 const SydneyCourt=(()=>{
- const tables=[[116,-1],[120,-4],[124,-6],[128,-7.8]]
+ // Preserve the existing chair IDs. The two parasols beyond the first
+ // aisle are visible to the right of the red panel at 06:43.
+ const tables=[[116,-1],[120,-4],[124,-6],[128,-7.8],[121.4,-15.2],[118.3,-11.9]]
  const panel={x:132.6,z:-4.3,angle:2.02,readHeight:2.23,range:17,
    title:'Sydney’s hangout',source:'hangout',arms:[],read}
  // Keep the tables and the actual mesh on the same side of the collision
@@ -40,21 +42,23 @@ const SydneyCourt=(()=>{
    sheet.width=512;sheet.height=486
    const c=sheet.getContext('2d')
    const bg=c.createLinearGradient(0,0,346,486)
-   bg.addColorStop(0,'#ac3433');bg.addColorStop(1,'#c64d40')
+   bg.addColorStop(0,'#8b302f');bg.addColorStop(1,'#ba4542')
    c.fillStyle=bg;c.fillRect(0,0,512,486)
    const ellipse=(x,y,w,h,col,angle=0)=>{
      c.beginPath();c.ellipse(x,y,w,h,angle,0,Math.PI*2);c.fillStyle=col;c.fill()
    }
    const ivory='#fff5d4',brown='#572520'
    c.textAlign='center';c.shadowColor='#451d18';c.shadowOffsetY=5;c.shadowOffsetX=3
-   c.fillStyle=ivory;c.font='italic bold 119px Georgia';c.fillText('S',74,120)
+   c.strokeStyle=ivory;c.lineWidth=20;c.lineCap='round'
+   c.beginPath();c.moveTo(94,54);c.bezierCurveTo(100,16,38,32,69,74)
+   c.bezierCurveTo(112,124,36,144,43,104);c.stroke()
    c.fillStyle='#412128';c.font='bold 70px Georgia';c.fillText('YDNEY’S',288,112,362)
    c.lineCap='round';c.strokeStyle=ivory;c.lineWidth=11
    c.beginPath();c.moveTo(120,143);c.bezierCurveTo(210,178,324,142,395,170);c.stroke()
    c.lineWidth=22;c.strokeStyle=brown
    c.beginPath();c.moveTo(158,161);c.quadraticCurveTo(148,284,248,270)
    c.quadraticCurveTo(370,275,352,164);c.stroke()
-   c.font='bold italic 110px Georgia';c.fillStyle=ivory;c.fillText('hangout',254,417,465)
+   c.font='bold italic 110px "Brush Script MT", Georgia';c.fillStyle=ivory;c.fillText('hangout',254,417,465)
    c.shadowColor='transparent'
    for(const s of [-1,1]){
      ellipse(255+s*98,160,24,16,ivory,.15*s)
@@ -93,12 +97,25 @@ const SydneyCourt=(()=>{
    const wall=new T.ExtrudeGeometry(end,{depth:5.94,bevelEnabled:false})
    for(const x of [-span,span]){
      add(g,wall,paint,x,0,-5.65,1,1,1)
+     for(let j=-10;j<=10;j++){
+       const h=rise*(1-Math.abs(j)/11)
+       Q(g,'#b07733',x+j*span/11,4.24+h/2,.297,.017,h,.016)
+     }
      for(const side of [-1,1]){
        const u=x+side*span*.5
-       Q(g,roof,u,4.24+rise*.5,-2.53,length+.14,.12,6.34).rotation.z=-side*pitch
-       Q(g,'#513732',u,4.24+rise*.5,.68,length+.14,.21,.12).rotation.z=-side*pitch
+       Q(g,'#e7d9b7',u,4.24+rise*.5,-2.53,length+.14,.12,6.34).rotation.z=-side*pitch
+       Q(g,'#423236',u,4.24+rise*.5,.68,length+.14,.15,.12).rotation.z=-side*pitch
      }
    }
+   // HG 06:40–43. A brick stack in the valley and a narrow metal hood
+   // below the plaque sit above the brighter red veranda.
+   Q(g,roof,.25,5.15,-2.15,.56,2.12,.73)
+   Q(g,'#603b35',.25,6.24,-2.15,.69,.14,.85)
+   Q(g,'#99564c',-span,4.27,.72,2*span+.3,.095,.95).rotation.x=.24
+   Q(g,'#483138',-span,4.13,1.18,2*span+.34,.13,.075)
+   Q(g,'#ba5347',0,3.59,1.7,w+1.06,.054,1.78).rotation.x=.24
+   for(let i=-13;i<=13;i++)
+     Q(g,'#d57158',i*.52,3.63,1.7,.027,.05,1.78).rotation.x=.24
    // Indicate the small panel without inventing a second restaurant sign.
    Q(g,'#345b55',-span,5.3,.36,1.24,1.49,.12)
    B(g,'#6f907e',-span,5.53,.433,.31,.29,.02)
@@ -109,7 +126,7 @@ const SydneyCourt=(()=>{
    // Rust-coloured kerb, clipped shrubs between the palms and the sign.
    const edge=[[129.45,-3.88],[131.5,-5.87],[134.87,-7.12],[135.14,-3.5],
      [135.66,-1.73],[132.22,-.41],[129.56,-1.28]]
-   const shrub=new T.IcosahedronGeometry(1,0)
+   const shrub=new T.IcosahedronGeometry(1,1)
    for(let i=0;i<edge.length;i++){
      const [x,z]=edge[i],[u,v]=edge[(i+1)%edge.length],d=Math.hypot(u-x,v-z)
      const y=H(x,z),h=H(u,v),n=Math.ceil(d/.46)
@@ -118,7 +135,9 @@ const SydneyCourt=(()=>{
        const t=(j+.5)/n,X=x+t*(u-x),Z=z+t*(v-z),Y=H(X,Z)
        Q(scene,j%3?'#b07d60':'#bc886a',X,Y+.015,Z,d/n-.01,.26,.18).rotation.y=Math.atan2(z-v,u-x)
        const a=.21+.04*S(i*9+j)
-       B(scene,j%2?'#485828':'#617634',X*(1-a)+132.5*a,Y+.5,Z*(1-a)-3.2*a,.59,.43+.08*C(j),.56,shrub)
+       const sx=X*(1-a)+132.5*a,sz=Z*(1-a)-3.2*a
+       B(scene,j%2?'#3c5025':'#53682e',sx,Y+.56,sz,.4,.41+.09*C(j),.39,shrub)
+       patches.push([sx,Y+.69,sz,1.39,1.37+.16*C(i+j),j%4])
      }
    }
  }
@@ -138,6 +157,47 @@ const SydneyCourt=(()=>{
    }
  }
  const palms=[[134.26,-6.38,14.3],[127.7,-12.55,12],[116.5,-8.65,11.4]]
+ // A second row rises behind the gables in the 06:40 view. Keep it in
+ // the narrow strip between the mapped rear wall and the service path.
+ function skyline(){
+   // Reuse one arched, split frond. The paired leaflets narrow toward the tip.
+   const vertices=[],leaf=(t,w=0)=>[t,1.45*t*(1-t)-.56*Math.abs(w),w]
+   for(let i=0;i<10;i++){
+     const t=i*.1,u=t+.1,w=.15*S(pi*(t+.05))
+     for(const s of [-1,1]){
+       vertices.push(...leaf(t),...leaf(u),...leaf(Math.min(1,t+.16),s*w))
+     }
+   }
+   const frond=new T.BufferGeometry()
+   frond.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+   frond.computeVertexNormals()
+   const stem=new T.CylinderGeometry(.17,.27,1,8)
+   for(const [x,z,h] of [[104,9.71,11.7],[108.9,15.3,13.2],[112.6,19.52,11.8],[116.4,23.84,12.8]]){
+     const nearby=nearest(x,z)
+     if(nearby.d<nearby.s.width*.5+.3||!ZooVenues.planted(x,z))continue
+     const y=H(x,z),crown=group(scene,x,y+h,z,x)
+     L(scene,'#67513b',[x,y-.25,z],[x,y+h,z],1,stem)
+     EarthMotion.addPackSolid(trailSolids,x,z,.27,y-.25,y+h)
+     B(crown,'#614b2e',0,-.26,0,.38,.78,.38)
+     for(let j=0;j<26;j++){
+       const a=2.4*j,d=3.36+.37*S(3*j)
+       const blade=add(crown,frond,['#384223','#56612b','#77833b'][j%3],0,0,0,d,d,d)
+       blade.rotation.set(0,a,-.72+j*.057,'YXZ')
+     }
+   }
+ }
+ function planter(x,z,depth){
+   const y=H(x,z),g=group(scene,x,y,z)
+   Q(g,'#ae7558',0,.13,0,2.42,.5,depth-.1)
+   Q(g,'#d69b79',0,.4,0,2.51,.11,depth)
+   Q(g,'#55402e',0,.46,0,2.26,.035,depth-.25)
+   for(let i=0;i<14;i++){
+     const a=i*tau/14,dx=.92*C(a),dz=(depth/2-.31)*S(a)
+     B(g,i%2?'#617633':'#445628',dx,.62,dz,.26,.23+.09*C(3*a),.28)
+     patches.push([x+dx,y+.83,z+dz,1.18,1.11+.24*C(i),i%4])
+   }
+   EarthMotion.addPackOBB(trailSolids,x,z,0,-1.25,1.25,-depth/2,depth/2,y-.25,y+.85)
+ }
  function foliage(){
    for(const [x,z,h] of palms){
      const y=H(x,z)+h
@@ -153,27 +213,35 @@ const SydneyCourt=(()=>{
    for(let i=0;i<22;i++){
      const a=i*2.4,d=Math.sqrt(i/22)
      const x=132.5+2.68*d*C(a),z=-3.06+2.1*d*S(a)
-     patches.push([x,H(x,z)+.65,z,2.15,1.49,i%4])
+     patches.push([x,H(x,z)+.8,z,2.18,1.62,i%4])
    }
  }
  function build(){
-   sign();garden()
+   sign();garden();skyline()
    // Palm trunks at the ends of the two light strands.
    const [a,b,c]=palms.map(([x,z],j)=>[x,z,H(x,z)+[5.65,5.94,5.5][j]])
    for(const [x,z,h] of palms){
      const y=H(x,z)
-     L(scene,'#655342',[x,y-.3,z],[x,y+h,z],1,new T.CylinderGeometry(.21,.37,1,10))
+     L(scene,'#564331',[x,y-.3,z],[x,y+h,z],1,new T.CylinderGeometry(.21,.37,1,10))
      for(let i=0;i<h;i+=.26){
        const width=.37-.16*i/h
-       B(scene,'#574435',x,y+i,z,width+.009,.054,width+.009,rod)
+       const r=width+.024+.013*S(i*7)
+       B(scene,'#685442',x,y+i,z,r,.083,r,rod).rotation.set(.22*S(i*9),i,.21*C(i*4))
      }
      EarthMotion.addPackSolid(trailSolids,x,z,.38,y-.25,y+h)
    }
+   planter(b[0],b[1]-.94,3.43)
+   planter(c[0],c[1],1.55)
    lights(a,b);lights(b,c)
    for(const [i,[x,z]] of tables.entries()){
      const g=group(scene,x,H(x,z),z)
-     parasol(g,0,2.7,0,1.82,i%2?'#bf5836':'#653d3c')
+     const fabric=i%2?'#cf5839':'#543439'
+     parasol(g,0,2.7,0,1.82,fabric)
+     B(g,fabric,0,2.69,0,1,1,1,new T.CylinderGeometry(.045,.49,.164,10,1,true))
+     B(g,fabric,0,2.127,0,1,1,1,new T.CylinderGeometry(1.82,1.82,.095,10,1,true))
      B(g,'#634732',0,.76,0,.76,.091,.76,rod)
+     B(g,'#4c4036',0,.356,0,.095,.7,.095,rod)
+     for(const a of [0,pi/2])Q(g,'#4c4036',0,.064,0,1.15,.083,.07).rotation.y=a
      EarthMotion.addPackSolid(trailSolids,x,z,.78,g.position.y-.45,g.position.y+1)
    }
  }

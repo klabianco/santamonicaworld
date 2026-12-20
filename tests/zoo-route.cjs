@@ -248,6 +248,29 @@ for(const [id,start,end] of [[110],[111],[112],[31,3,7],[31,28,33],[17,3,9],[94,
  walkRoute(line)
  walkRoute(line.reverse())
 }
+// Reload the polar gallery in host mode. Walk to both slatted seats,
+// sit facing the pool, then stand back on the visitor side of the glass.
+{
+ gameHost={}
+ AREA_HOOKS.find(([x,z])=>x===-344&&z===345)[2]()
+ const [a,b]=data.water[5][0].slice(9,11),ang=Math.atan2(a[0]-b[0],a[1]-b[1])
+ const at=(s,d)=>[b[0]+S(ang)*s-C(ang)*d,b[1]+C(ang)*s+S(ang)*d]
+ for(const s of [8.64,11.91]){
+   const [x,z]=at(s,2.78),[u,v]=at(s,3.72)
+   assert.ok(ZooPaths.inCourt(...at(s,4.57),data),'Gap behind bench')
+   assert.ok(!ZooPaths.inCourt(...at(s,-.3),data),'Gallery extends into pool')
+   const p=trailSurface(x,z,H(x,z))
+   cam.position.set(p.x,p.h+1.65,p.z);roadHeight=p.h;walker.ang=Math.atan2(v-p.z,u-p.x)
+   assert.ok(ZooHands.toggleSeat()&&gameHost.seated,'Cannot sit by the polar pool')
+   assert.ok(Math.hypot(cam.position.x-u,cam.position.z-v)<.02)
+   assert.ok(ZooHands.toggleSeat()&&!gameHost.seated,'Cannot leave gallery bench')
+   assert.ok(Math.hypot(cam.position.x-x,cam.position.z-z)<.02)
+   const contact=trailSurface(...at(s,.05),p.h),[X,Z]=at(s,0)
+   assert.ok((contact.z-Z)*S(ang)-(contact.x-X)*C(ang)>.29,'Passed through the polar window')
+ }
+ gameHost=null
+ console.log('Polar gallery seats, exits and pool barrier passed')
+}
 // Walk from the southbound gate to the globe, then circle the plinth.
 const approach=[[184.6,411.1],[187.9,415.46],[190.6,419.4],[193.2,423.1],[195.2,426],[196.25,428.25]]
 const circle=Array.from({length:33},(_,i)=>[196.25+1.85*S(i*pi/16),430.1-1.85*C(i*pi/16)])

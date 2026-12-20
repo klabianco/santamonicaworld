@@ -108,8 +108,126 @@ const GiraffeView=(()=>{
    element('p','Look at the patches on two giraffes. Where do their patterns differ?','routeTip')
    element('p','Earthskip illustrations. Panel position estimated.','signNote')
  }
- function mount(){
-   const p=sign,{x,z,angle,readHeight:h}=p,y=H(x,z),w=3.12,d=.55
+ // HG at 42:19 and 42:36–37 shows a lime three-section tray, distinct
+ // from the dated five-name tray above. The headings are visible, but
+ // its exact location and body copy are not. Use original spotting cues.
+ const species=[
+   ['Masai giraffe calf','Look for a smaller giraffe with the same long neck and dark patches as the adults.'],
+   ['Masai giraffe','Follow the edges of the brown patches. Can you find two patches with exactly the same outline?'],
+   ['Nubian Soemmerring’s gazelle','Look low across the sand for a pale belly, dark stripes on the face and curved horns.']
+ ]
+ const guideSign={title:'Giraffes and gazelles',source:'giraffe-species',
+   x:62.12,z:66.39,angle:-2.687,readHeight:1.19,range:7,arms:[],
+   read(element,uv){
+     const buttons=element('div','','profileList')
+     const card=element('canvas','','profileCard')
+     card.width=440;card.height=276;card.setAttribute('role','img')
+     const cue=element('p','','profileCaption')
+     cue.setAttribute('aria-live','polite')
+     for(const [i,[name,tip]] of species.entries()){
+       const button=element('button',['Calf','Giraffe','Gazelle'][i],'',buttons)
+       button.onclick=()=>{
+         for(const b of buttons.children)b.setAttribute('aria-pressed',String(b===button))
+         card.getContext('2d').drawImage(guideSign.art,440*i,0,440,276,0,0,440,276)
+         card.setAttribute('aria-label',name);cue.textContent=name+' · '+tip
+       }
+     }
+     buttons.children[Math.min(2,Math.floor((uv?.x??.5)*3))].click()
+     element('p','EarthSkip field guide based on the exhibit panels.','signNote')
+   }}
+ function paintSpecies(){
+   const canvas=document.createElement('canvas'),c=canvas.getContext('2d')
+   canvas.width=1320;canvas.height=276
+   const oval=(ink,x,y,w,h,a=0)=>{
+     c.fillStyle=ink;c.beginPath();c.ellipse(x,y,w,h,a,0,tau);c.fill()
+   }
+   for(const [i,[label,tip]] of species.entries()){
+     c.save();c.translate(i*440,0)
+     c.beginPath();c.rect(0,0,440,276);c.clip()
+     const wash=c.createLinearGradient(0,0,0,276)
+     wash.addColorStop(0,'#cdf885');wash.addColorStop(1,'#86c94b')
+     c.fillStyle=wash;c.fillRect(0,0,440,276)
+     c.fillStyle='#31814b';c.fillRect(172,14,255,74);c.fillRect(0,0,4,276)
+     c.fillStyle='#fbffe6';c.font='bold 24px Arial';c.textAlign='center'
+     if(i<2)c.fillText(label,299,59,233)
+     else{c.fillText('Nubian Soemmerring’s',299,45,236);c.fillText('gazelle',299,72)}
+     c.textAlign='left';c.fillStyle='#203a20';c.font='bold 17px Arial';c.fillText('LOOK FOR',184,119)
+     c.font='18px Arial'
+     let line='',y=147
+     for(const word of tip.split(' ')){
+       if(c.measureText(line+' '+word).width>232){c.fillText(line,184,y);line='';y+=22}
+       line+=(line?' ':'')+word
+     }
+     c.fillText(line,184,y)
+     c.translate(68,i===0?125:81)
+     if(i===2){
+       // The profile and recurved horns distinguish the gazelle at rail distance.
+       oval('#c09065',-26,145,56,90,.39);oval('#f7ebce',1,114,31,96,.34)
+       for(const offset of [0,12]){
+         c.fillStyle='#222e30'
+         c.fill(new Path2D('M'+offset+' 4 q-11 -41 -57 -56 q23 -13 53 12 q15 14 18 44 Z'))
+       }
+       oval('#997451',-21,-9,33,10,.57);oval('#c59a77',33,24,65,25,.58)
+       oval('#fff4e5',42,34,50,13,.55);oval('#392e29',51,30,42,5,.62)
+     }else{
+       oval('#543129',-27,113,36,123,.19);oval('#fce2af',-9,124,33,148,.21)
+       for(let j=0;j<8;j++)for(const side of [-1,1])
+         oval('#91502a',16+side*14-6*j,36+28*j,12,14,.77*j)
+       for(const k of [-13,15]){
+         oval('#d39b56',k,-30,6,23);oval('#543129',k,-52,10,9)
+         oval('#f2b870',k*2.58,-15,11,27,k*.069)
+       }
+       oval('#f6d6a1',25,24,64,32,.6)
+       for(const k of [-1,0,1])oval('#93572f',27+k*14,19+k*16,9,12,k*.8)
+     }
+     oval('#462f24',20,14,10,9);oval('white',23,12,2,2)
+     oval('#775646',72,58,21,14,.62);oval('#201d18',83,56,5,3)
+     c.restore()
+   }
+   return canvas
+ }
+ // In the HG pan the nearest basket is to the left of the faux-rock wall
+ // with a second cap toward the barn. S16 in habitats/giraffe.md places
+ // two possible cap centres near (72,70) and (73,73). Use one between
+ // those marks. The exact support geometry and placement are inferred.
+ function eastBasket(){
+   const x=72.4,z=71.25,y=H(x,z),steel='#40392f'
+   if(!insideBy(x,z,GIRAFFE_RANGE,1.65))return
+   const g=group(scene,x,y,z)
+   L(g,steel,[0,-.17,0],[0,5.41,0],.098)
+   const ring=new T.CylinderGeometry(1,1,1,8)
+   B(g,'#dac092',0,5.355,0,1.375,.085,1.375,ring)
+   B(g,'#594534',0,5.418,0,1.41,.076,1.41,ring)
+   for(let i=0;i<4;i++){
+     const r=1.41-.302*i
+     add(g,new T.CylinderGeometry(r-.35,r,.17,8),'#866c49',0,5.532+.145*i,0,1,1,1)
+   }
+   for(let i=0;i<20;i++){
+     const a=i*tau/20
+     L(g,steel,[.17*S(a),4.04,.17*C(a)],[.706*S(a),4.83,.706*C(a)],.012)
+   }
+   for(let i=0;i<=3;i++){
+     const r=.17+.178*i
+     B(g,steel,0,4.04+.263*i,0,1,1,1,new T.TorusGeometry(r,.018,4,20)).rotation.x=pi/2
+   }
+   B(g,'#a38745',0,4.353,0,.348,.22,.348)
+   YARD_SOLIDS.push([x,z,.25])
+   GIRAFFE_FEEDERS.push({x,z,y:y+4.6,busy:null})
+   // Stripped browse tied beside the kerb, just beyond the clipped hedge.
+   for(const [x,z] of [[68.92,69.14],[65.4,70.85]]){
+     const rack=group(scene,x,H(x,z),z,.44)
+     L(rack,steel,[0,-.16,0],[0,.9,0],.047)
+     L(rack,steel,[-.37,.87,0],[.37,.87,0],.029)
+     for(let j=-2;j<=2;j++){
+       const dx=j*.215,h=1.68-.129*Math.abs(j),dz=S(2.6*j)*.29
+       L(rack,'#68503f',[0,.02,0],[dx,h,dz],.022)
+       L(rack,'#755c42',[dx*.65,h*.65,dz*.65],[dx+.177,h-.14,dz-.14],.012)
+     }
+     YARD_SOLIDS.push([x,z,.145])
+   }
+ }
+ function mount(p,paintPanel,w,d,count){
+   const {x,z,angle,readHeight:h}=p,y=H(x,z)
    const g=group(scene,x,y,z,angle),frame=group(g,0,h,0)
    frame.rotation.x=-.84
    for(const u of [-1.02,1.02]){
@@ -120,10 +238,10 @@ const GiraffeView=(()=>{
    EarthMotion.addPackOBB(trailSolids,x,z,-angle,-w/2,w/2,-.23,.23,y-.2,y+h+.2)
    ZooSigns.readable.push(p)
    if(cpu){
-     for(let i=-2;i<=2;i++)Q(frame,'#719e4c',i*w/5,0,.006,w/5-.01,d,.01)
+     for(let i=0;i<count;i++)Q(frame,'#89be47',((i+.5)/count-.5)*w,0,.006,w/count-.01,d,.01)
      return
    }
-   const tex=new T.CanvasTexture(p.art=paint())
+   const tex=new T.CanvasTexture(p.art=paintPanel())
    tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
    const front=new T.Mesh(new T.PlaneGeometry(w,d),
      new T.MeshLambertMaterial({map:tex,emissiveMap:tex,emissive:0x555555}))
@@ -140,6 +258,13 @@ const GiraffeView=(()=>{
  // Reuse the existing animated leaf atlas and culling batches. Add
  // these after the bare-sand filter, which covers the old yard polygon.
  function addFoliage(edge){
+   // The palm and narrow trunk interrupt the hedge beside the bend.
+   for(const [x,z,h,r] of [[68.7,64.3,6.4,.158],[60.18,68.54,8.7,.114]]){
+     const y=H(x,z)
+     L(scene,'#7d6954',[x,y,z],[x+.28,y+h,z],1,new T.CylinderGeometry(r*.76,r,1,9))
+     for(let i=0;i<10;i++)B(scene,'#75614a',x+.28*i/10,y+h*i/10,z,r*(1.06-.025*i),.08,r*(1.06-.025*i),rod)
+     patches.push([x+.28,y+h,z,4.86,4.72,4])
+   }
    let k=0
    eachSpan(edge.slice(0,4),.43,(x,z,dx,dz)=>{
      const l=Math.hypot(dx,dz)
@@ -148,15 +273,15 @@ const GiraffeView=(()=>{
        patches.push([u,H(u,v)+.61+.02*S(k*1.3),v,.93,.74+.05*C(k),k++%4])
      }
      // HG 42:12–42:20. Orange new growth is concentrated above a clipped hedge.
-     if(x>59&&x<68){
-       const u=x+dz/l,v=z-dx/l,h=1.32+.79*S(k*.19)**2
+     if(x>68.8&&x<73.5){
+       const u=x+dz/l,v=z-dx/l,h=1.52+1.06*S(k*.19)**2
        patches.push([u,H(u,v)+h*.6,v,1.46,h,k%4])
        for(let j=-2;j<=2;j++){
          const g=group(scene,u+j*.16,H(u,v)+h*.78+.13*S(j+k),v+j*.09,k+j)
          L(g,'#684d36',[0,-.8,0],[.14,.27,0],.012)
          for(let i=0;i<8;i++){
            const stem=group(g,.015*i,i*.052-.09,0,i*2.4)
-           B(stem,['#798630','#ac8a36','#df822e','#ce4930'][i>>1],.062,0,0,.135,.019,.047,bud).rotation.z=.88
+           B(stem,['#718635','#af8835','#ef9441','#d44830'][i>>1],.062,0,0,.135,.019,.047,bud).rotation.z=.88
          }
        }
      }
@@ -167,26 +292,42 @@ const GiraffeView=(()=>{
    // HG walk 42:12–42:20. Thin upper cable, round steel handrail, clipped
    // planting behind it. A solid only as high as the actual rail leaves
    // the line of sight to the habitat unobstructed.
-   const front=edge.slice(0,4),iron='#373739'
+   const front=edge.slice(0,4),iron='#464349'
    let state=351
    const random=()=>((state=state*16807%2147483647)/2147483647)
    const shrub=new T.IcosahedronGeometry(1,0)
+   // A clipped crown of small opposed leaves. Reuse the same geometry
+   // in the static rail batch, with no per-leaf meshes at render time.
+   const tuft=new T.BufferGeometry(),vertices=[]
+   for(let i=0;i<6;i++){
+     const a=2.4*i,l=.075+.062*C(i*4),x=.114*S(a*3),z=.119*C(a*3),y=.029*C(a)
+     const u=l*S(a),v=l*C(a)
+     vertices.push(x,y,z,x+u*.5+.044*C(a),y+.036,z+v*.5-.044*S(a),x+u,y+.058,z+v,
+       x,y,z,x+u,y+.058,z+v,x+u*.5-.044*C(a),y+.036,z+v*.5+.044*S(a))
+   }
+   tuft.setAttribute('position',new T.Float32BufferAttribute(vertices,3));tuft.computeVertexNormals()
    eachSpan(front,2.35,(x,z,dx,dz)=>{
      const u=x+dx,v=z+dz,y=H(x,z),h=H(u,v),len=Math.hypot(dx,dz),a=Math.atan2(-dz,dx)
      L(scene,iron,[x,y-.12,z],[x,y+1.09,z],.036)
-     for(const [level,width] of [[.37,.018],[.83,.034],[1.05,.006]]){
-       L(scene,level>1?'#968d7b':iron,[x,y+level,z],[u,h+level,v],width)
+     B(scene,'#676168',x,y+1.094,z,.041,.015,.041,rod)
+     B(scene,'#2f2e2c',x,y+.137,z,.063,.036,.063,rod)
+     for(const [level,width] of [[.37,.013],[.597,.006],[.83,.038],[1.05,.006]]){
+       L(scene,width<.01?'#b2a893':iron,[x,y+level,z],[u,h+level,v],width)
      }
      EarthMotion.wall(trailSolids,x,z,u,v,Math.min(y,h)-.16,Math.max(y,h)+1.09,.042)
      const g=group(scene,(x+u)/2,(h+y)/2,(v+z)/2,a)
      Q(g,'#bba488',0,-.065,-.24,len+.01,.38,.38)
-     Q(g,'#344721',0,.23,-1.22,len+.04,.48,1.56)
+     Q(g,'#4f6025',0,.31,-1.22,len+.04,.62,1.56)
      // Stagger the crowns along both the front face and the top.
      for(let i=0;i<6;i++){
        const t=(i+.5)/6-.5
        for(const side of [.68,1.26,1.74]){
          const col=['#47572b','#516529','#556f2d','#3c562c','#495922'][Math.floor(random()*5)]
-         B(g,col,t*len,.4+(h-y)*t+random()*.06,-side,.42,.15,.49,shrub).rotation.y=random()
+         B(g,col,t*len,.563+(h-y)*t+random()*.045,-side,.42,.126,.49,shrub).rotation.y=random()
+         for(let j=0;j<3;j++){
+           const k=i*.37+j*2+.52*side
+           B(g,['#718f29','#9db93b','#a9bc45','#87993b','#667c2d'][(i+j)%5],t*len+.16*C(k),.681+(h-y)*t+.023*S(k*3),-side+.21*S(k),1,1,1,tuft).rotation.y=k
+         }
        }
      }
    })
@@ -197,7 +338,9 @@ const GiraffeView=(()=>{
      Q(g,'#ac9176',0,.015,0,Math.hypot(dx,dz)+.02,.53,.32)
      Q(g,'#d1b596',0,.29,0,Math.hypot(dx,dz)+.02,.06,.36)
    })
-   mount()
+   mount(sign,paint,3.12,.55,5)
+   mount(guideSign,paintSpecies,2.56,.535,3)
+   eastBasket()
  }
  return {connect,onApron,build,rim,addFoliage}
 })()

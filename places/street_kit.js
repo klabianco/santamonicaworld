@@ -7,27 +7,31 @@
 /**
  * Create a local lot coordinate frame (r = right, d = into lot from street center, h = meters above curb).
  */
-export function makeLot(stop, pk, W3, api, curbD = 5.5) {
+export function makeLot(stop, pk, W3, api, curbD = 5.5, curbR = 0) {
   const [sx, sy] = stop.street;
   const [dx, dy] = stop.into;
   const [rx, ry] = stop.right;
   const pt = (r, d) => [sx + rx * r + dx * d, sy + ry * r + dy * d];
-  const curb = pt(0, curbD);
+  const curb = pt(curbR, curbD);
   const baseY = api.packGround(pk, curb[0], curb[1]);
   const rotY = Math.atan2(dy, dx);
   const p3 = (r, d, h) => W3(sx + rx * r + dx * d, sy + ry * r + dy * d, baseY + h);
   return { stop, sx, sy, dx, dy, rx, ry, baseY, rotY, pt, p3 };
 }
 
+function lotFootprint(lot, r0, r1, d0, d1) {
+  return [lot.pt(r0, d0), lot.pt(r1, d0), lot.pt(r1, d1), lot.pt(r0, d1)];
+}
+
 /** Add a solid wall / house collision polygon to pk.cells. */
-export function addSolidBox(pk, lot, r0, r1, d0, d1, hTop) {
-  const poly = [lot.pt(r0, d0), lot.pt(r1, d0), lot.pt(r1, d1), lot.pt(r0, d1)];
+export function addSolidBox(pk, lot, r0, r1, d0, d1, hTop, belowGrade = 0.5) {
+  const poly = lotFootprint(lot, r0, r1, d0, d1);
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const [x, y] of poly) {
     if (x < x0) x0 = x; if (x > x1) x1 = x;
     if (y < y0) y0 = y; if (y > y1) y1 = y;
   }
-  const B = { p: poly, box: [x0, y0, x1, y1], base: lot.baseY - 0.5, h: hTop + 0.5, top: lot.baseY + hTop + 0.3, hero: true };
+  const B = { p: poly, box: [x0, y0, x1, y1], base: lot.baseY - belowGrade, h: hTop + belowGrade, top: lot.baseY + hTop + 0.3, hero: true };
   for (let i = Math.floor(x0 / 25); i <= Math.floor(x1 / 25); i++) {
     for (let j = Math.floor(y0 / 25); j <= Math.floor(y1 / 25); j++) {
       const k = i + ',' + j;
@@ -36,10 +40,10 @@ export function addSolidBox(pk, lot, r0, r1, d0, d1, hTop) {
   }
 }
 
-/** Add a flat walkable deck polygon at height baseY + hRel. */
-export function addWalkDeck(pk, lot, r0, r1, d0, d1, hRel) {
-  const poly = [lot.pt(r0, d0), lot.pt(r1, d0), lot.pt(r1, d1), lot.pt(r0, d1)];
-  (pk.decks || (pk.decks = [])).push({ p: poly, h: lot.baseY + hRel });
+/** A number is relative to the curb. A callback returns world height at map coordinates (x, y). */
+export function addWalkDeck(pk, lot, r0, r1, d0, d1, height) {
+  const poly = lotFootprint(lot, r0, r1, d0, d1);
+  (pk.decks || (pk.decks = [])).push({ p: poly, h: typeof height === 'function' ? height : lot.baseY + height });
 }
 
 /**
@@ -47,15 +51,11 @@ export function addWalkDeck(pk, lot, r0, r1, d0, d1, hRel) {
  * hAtRD(r, d) receives lot-local (r, d) and returns height relative to lot.baseY.
  */
 export function addSlopedDeck(pk, lot, r0, r1, d0, d1, hAtRD) {
-  const poly = [lot.pt(r0, d0), lot.pt(r1, d0), lot.pt(r1, d1), lot.pt(r0, d1)];
-  (pk.decks || (pk.decks = [])).push({
-    p: poly,
-    h: (x, y) => {
-      const rx = x - lot.sx, ry = y - lot.sy;
-      const r = rx * lot.rx + ry * lot.ry;
-      const d = rx * lot.dx + ry * lot.dy;
-      return lot.baseY + hAtRD(r, d);
-    },
+  addWalkDeck(pk, lot, r0, r1, d0, d1, (x, y) => {
+    const rx = x - lot.sx, ry = y - lot.sy;
+    const r = rx * lot.rx + ry * lot.ry;
+    const d = rx * lot.dx + ry * lot.dy;
+    return lot.baseY + hAtRD(r, d);
   });
 }
 
@@ -101,10 +101,12 @@ export function lotGablePrism(THREE, lot, r0, r1, rPeak, d0, d1, h0, hPeak, mat)
 
 /** Add a UV-mapped sign/mural plane directly to scene group `parent` (NEVER into bakeByMat!). */
 export function addSignPlane(THREE, parent, lot, r, d, h, w, ht, tex, tiltX = 0, yawExtra = 0, doubleSide = true) {
-  const m = new THREE.Mesh(
-    new THREE.PlaneGeometry(w, ht),
-    new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: doubleSide ? THREE.DoubleSide : THREE.FrontSide })
-  );
+  const material = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: doubleSide ? THREE.DoubleSide : THREE.FrontSide });
+  return addPlane(THREE, parent, lot, r, d, h, w, ht, material, tiltX, yawExtra);
+}
+
+export function addPlane(THREE, parent, lot, r, d, h, w, ht, material, tiltX = 0, yawExtra = 0) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, ht), material);
   const p = lot.p3(r, d, h);
   m.position.set(p[0], p[1], p[2]);
   m.rotation.order = 'YXZ';

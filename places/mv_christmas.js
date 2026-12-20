@@ -17,8 +17,9 @@
    - Zero copyrighted/trademarked characters or logos (generic holiday figures everywhere).
 */
 
-import { buildSpadraFlagship } from './mv_spadra.js';
-import { buildCosalaFlagship } from './mv_cosala.js';
+import { makeLot, addSolidBox, addWalkDeck, lotBox, lotGablePrism, lotSlopedSlab, addSignPlane } from './street_kit.js?v=2';
+import { buildSpadraFlagship } from './mv_spadra.js?v=2';
+import { buildCosalaFlagship } from './mv_cosala.js?v=2';
 
 const STOPS = [
   {
@@ -156,74 +157,6 @@ const STATE = {
   },
 };
 
-/* ---------- Coordinate & Collision Helpers ---------- */
-function makeLot(stop, pk, W3, api, curbD = 5.5) {
-  const [sx, sy] = stop.street;
-  const [dx, dy] = stop.into;
-  const [rx, ry] = stop.right;
-  const pt = (r, d) => [sx + rx * r + dx * d, sy + ry * r + dy * d];
-  const curb = pt(0, curbD);
-  const baseY = api.packGround(pk, curb[0], curb[1]);
-  const rotY = Math.atan2(dy, dx);
-  const p3 = (r, d, h) => W3(sx + rx * r + dx * d, sy + ry * r + dy * d, baseY + h);
-  return { stop, sx, sy, dx, dy, rx, ry, baseY, rotY, pt, p3 };
-}
-
-function addSolidBox(pk, lot, r0, r1, d0, d1, hTop) {
-  const poly = [lot.pt(r0, d0), lot.pt(r1, d0), lot.pt(r1, d1), lot.pt(r0, d1)];
-  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-  for (const [x, y] of poly) {
-    if (x < x0) x0 = x; if (x > x1) x1 = x;
-    if (y < y0) y0 = y; if (y > y1) y1 = y;
-  }
-  const B = { p: poly, box: [x0, y0, x1, y1], base: lot.baseY - 0.5, h: hTop + 0.5, top: lot.baseY + hTop + 0.3, hero: true };
-  for (let i = Math.floor(x0 / 25); i <= Math.floor(x1 / 25); i++) {
-    for (let j = Math.floor(y0 / 25); j <= Math.floor(y1 / 25); j++) {
-      const k = i + ',' + j;
-      (pk.cells.get(k) || pk.cells.set(k, []).get(k)).push(B);
-    }
-  }
-}
-
-function addWalkDeck(pk, lot, r0, r1, d0, d1, hRel) {
-  const poly = [lot.pt(r0, d0), lot.pt(r1, d0), lot.pt(r1, d1), lot.pt(r0, d1)];
-  (pk.decks || (pk.decks = [])).push({ p: poly, h: lot.baseY + hRel });
-}
-
-/* ---------- Lightweight Geometry Builders ---------- */
-function lotBox(THREE, lot, r0, r1, d0, d1, h0, h1, mat) {
-  const wR = Math.abs(r1 - r0), wD = Math.abs(d1 - d0), wH = Math.abs(h1 - h0);
-  const m = new THREE.Mesh(new THREE.BoxGeometry(wD, wH, wR), mat);
-  const pos = lot.p3((r0 + r1) * 0.5, (d0 + d1) * 0.5, (h0 + h1) * 0.5);
-  m.position.set(pos[0], pos[1], pos[2]);
-  m.rotation.y = lot.rotY;
-  return m;
-}
-
-function lotGablePrism(THREE, lot, r0, r1, rPeak, d0, d1, h0, hPeak, mat) {
-  const shape = new THREE.Shape();
-  shape.moveTo(r0, h0); shape.lineTo(r1, h0); shape.lineTo(rPeak, hPeak); shape.closePath();
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: d1 - d0, bevelEnabled: false });
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const r = pos.getX(i), h = pos.getY(i), d = d0 + pos.getZ(i);
-    const w = lot.p3(r, d, h);
-    pos.setXYZ(i, w[0], w[1], w[2]);
-  }
-  geo.computeVertexNormals();
-  return new THREE.Mesh(geo, mat);
-}
-
-function lotSlopedSlab(THREE, lot, r0, r1, dFront, hFront, dBack, hBack, thick, mat) {
-  const dd = dBack - dFront, dh = hBack - hFront;
-  const len = Math.hypot(dd, dh), pitch = Math.atan2(dh, dd);
-  const m = new THREE.Mesh(new THREE.BoxGeometry(len, thick, Math.abs(r1 - r0)), mat);
-  const pos = lot.p3((r0 + r1) * 0.5, (dFront + dBack) * 0.5, (hFront + hBack) * 0.5);
-  m.position.set(pos[0], pos[1], pos[2]);
-  m.rotation.order = 'YXZ'; m.rotation.y = lot.rotY; m.rotation.z = pitch;
-  return m;
-}
-
 function lotGableRoofSlope(THREE, lot, rA, hA, rB, hB, dA, dB, thick, mat) {
   const len = Math.hypot(rB - rA, hB - hA), tilt = Math.atan2(hB - hA, rB - rA);
   const m = new THREE.Mesh(new THREE.BoxGeometry(dB - dA, thick, len), mat);
@@ -348,18 +281,6 @@ function addStar(THREE, grp, lot, r, d, h, radius, mat) {
   m.position.set(pos[0], pos[1], pos[2]);
   m.rotation.y = lot.rotY - Math.PI / 2;
   grp.add(m);
-  return m;
-}
-
-function addSignPlane(THREE, g, lot, r, d, h, w, hh, tex, tiltX = 0, yawOff = 0) {
-  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), mat);
-  const pos = lot.p3(r, d, h);
-  m.position.set(pos[0], pos[1], pos[2]);
-  m.rotation.order = 'YXZ';
-  m.rotation.y = lot.rotY - Math.PI / 2 + yawOff;
-  if (tiltX) m.rotation.x = tiltX;
-  g.add(m);
   return m;
 }
 

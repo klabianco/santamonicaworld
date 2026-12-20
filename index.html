@@ -6695,6 +6695,7 @@ function finisterraPlacement(){
   const booth=roomXY(frontage,-6,door), curb=roomXY(frontage,-12.6,-21.0);
   return {frontage,ang,booth,boothOffset:[curb[0]-booth[0],curb[1]-booth[1]]};
 }
+const CHRISTMAS_TOUR_MODULE = 'places/mv_christmas.js?v=2';
 const PLACES = [
   { id: 'kyoto', name: 'Kyoto', where: 'Kyoto, Japan', X: SF.X + 25000, Z: 0, span: [-11500, 3500], frame: { lat0: 35, lon0: 135.775, kx: 91188, ky: 110940 }, style: 'kyoto',
     packs: [ { id: 'core', file: 'places/kyoto_core.json', name: 'Gion & Higashiyama', box: [-1300, -1125, 1375, 1000], booth: [176, 409], more: 'on Shijo-dori, at Yasaka Shrine\'s west gate' },
@@ -6712,10 +6713,10 @@ const PLACES = [
     packs: [ { id: 'eiffel', file: 'places/paris.json', code: 'places/paris.js?v=3', name: 'Eiffel Tower', box: [-623, -555, 623, 555], booth: [129.0, -72.7], ang: -2.361, more: 'on the Champ de Mars facing the Eiffel Tower' } ] },
   { id: 'mv_christmas', name: 'Mission Viejo Christmas Lights', where: 'Top 8 Contest Houses · Mission Viejo, CA', X: SF.X + 120000, Z: 0, span: [-1500, 3500], frame: { lat0: 33.6007, lon0: -117.663, kx: 92720, ky: 110940 }, style: 'mv',
     packs: [
-      { id: 'tour', file: 'places/mv_christmas.json', code: 'places/mv_christmas.js', name: 'Stops 1–3 · Spadra', box: [-510, -688, 510, 677], booth: [-17.3, -124.8], ang: -0.3064, more: 'on Spadra Lane at Stop 1 · 25022 Spadra (Plantrip Audio Tour)' },
-      { id: 'amato', file: 'places/mv_xmas_amato.json', code: 'places/mv_christmas.js', name: 'Stop 4 · 4 Amato', box: [1427.4, -543.9, 2087.4, 116.1], booth: [1746.3, -216.4], ang: 0.9975, more: 'on Amato under the overhead street canopy of lights & wreaths' },
-      { id: 'buscador', file: 'places/mv_xmas_buscador.json', code: 'places/mv_christmas.js', name: 'Stop 5 · Buscador', box: [834.1, -2263.5, 1494.0, -1603.5], booth: [1188.8, -1910.2], ang: 1.8547, more: 'on Buscador under the Hall of Fame ceiling of stars' },
-      { id: 'cosala', file: 'places/mv_xmas_cosala.json', code: 'places/mv_christmas.js', name: 'Stops 6–8 · Cosala', box: [1038.4, 4504.1, 2078.9, 5204.1], booth: [1725.9, 4906.9], ang: 2.0687, more: 'on Cosala by the Hall of Fame display, walkable maze & Gingerbread House' } ] },
+      { id: 'tour', file: 'places/mv_christmas.json', code: CHRISTMAS_TOUR_MODULE, name: 'Stops 1–3 · Spadra', box: [-510, -688, 510, 677], booth: [-17.3, -124.8], ang: -0.3064, more: 'on Spadra Lane at Stop 1 · 25022 Spadra (Plantrip Audio Tour)' },
+      { id: 'amato', file: 'places/mv_xmas_amato.json', code: CHRISTMAS_TOUR_MODULE, name: 'Stop 4 · 4 Amato', box: [1427.4, -543.9, 2087.4, 116.1], booth: [1746.3, -216.4], ang: 0.9975, more: 'on Amato under the overhead street canopy of lights & wreaths' },
+      { id: 'buscador', file: 'places/mv_xmas_buscador.json', code: CHRISTMAS_TOUR_MODULE, name: 'Stop 5 · Buscador', box: [834.1, -2263.5, 1494.0, -1603.5], booth: [1188.8, -1910.2], ang: 1.8547, more: 'on Buscador under the Hall of Fame ceiling of stars' },
+      { id: 'cosala', file: 'places/mv_xmas_cosala.json', code: CHRISTMAS_TOUR_MODULE, name: 'Stops 6–8 · Cosala', box: [1038.4, 4504.1, 2078.9, 5204.1], booth: [1725.9, 4906.9], ang: 2.0687, more: 'on Cosala by the Hall of Fame display, walkable maze & Gingerbread House' } ] },
   { id: 'starbase', name: 'Starbase, Texas', where: 'SpaceX Orbital Launch Site · Boca Chica, TX', X: SF.X + 135000, Z: 0, span: [-1500, 1500], frame: { lat0: 25.9972, lon0: -97.1560, kx: 99970, ky: 110790 }, style: 'starbase',
     packs: [ { id: 'pad', file: 'places/starbase.json', code: 'places/starbase.js?fixtures=2', name: 'Orbital Launch Site', box: [-520, -420, 520, 420], booth: [-128, -118], ang: -0.724, more: 'on Highway 4 facing the 146 m Mechazilla tower & 121 m Starship!' } ] } ];
 for (const P of PLACES) for (const pk of P.packs) pk.place = P;
@@ -12740,6 +12741,79 @@ function localMapLanding(pk, x, y){
   return null;
 }
 
+// The coast uses world units with south positive. City maps use metres
+// with north positive. Keep those conventions out of the gesture handlers.
+function bindTravelMap(cv, tip, mkZ, view, draw, {min, max, pan, center, go}){
+  const pointers = new Map();
+  let moved = 0, pinch = 0;
+  const separation = () => {
+    const [a, b] = pointers.values();
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+  function hitAt(e){
+    const rect = cv.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    let best = null, distance = 28;
+    for (const [hx, hy, pin] of view.hits){
+      const d = Math.hypot(hx - x, hy - y);
+      if (d < distance){ distance = d; best = pin; }
+    }
+    return best;
+  }
+  function zoom(factor){
+    view.sc = clamp(view.sc * factor, min, max);
+    draw();
+  }
+  mkZ('+', 'Zoom in', () => zoom(1.55));
+  mkZ('−', 'Zoom out', () => zoom(1/1.55));
+  mkZ('📍', 'Center on me', () => { center(); draw(); });
+  cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoom(e.deltaY < 0 ? 1.16 : 1/1.16);
+  }, {passive: false});
+  cv.addEventListener('pointerdown', e => {
+    cv.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    // A two-finger gesture must never teleport on release.
+    moved = pointers.size === 1 ? 0 : Infinity;
+    if (pointers.size === 2) pinch = separation();
+  });
+  cv.addEventListener('pointermove', e => {
+    const point = pointers.get(e.pointerId);
+    if (!point){
+      const hit = hitAt(e);
+      if (hit !== view.hov){
+        view.hov = hit;
+        cv.style.cursor = hit ? 'pointer' : 'grab';
+        tip.hidden = !hit;
+        if (hit) tip.textContent = '➡️ Tap to go to ' + hit.name;
+        draw();
+      }
+      return;
+    }
+    const dx = e.clientX - point.x, dy = e.clientY - point.y;
+    point.x = e.clientX; point.y = e.clientY;
+    if (pointers.size === 2){
+      const distance = separation();
+      if (pinch) zoom(distance/pinch);
+      pinch = distance;
+    } else if (pointers.size === 1){
+      moved += Math.abs(dx) + Math.abs(dy);
+      pan(dx/view.sc, dy/view.sc);
+      draw();
+    }
+  });
+  cv.addEventListener('pointerup', e => {
+    if (!pointers.delete(e.pointerId)) return;
+    pinch = pointers.size === 2 ? separation() : 0;
+    if (moved > 8) return;
+    const hit = hitAt(e);
+    if (hit) go(hit);
+  });
+  cv.addEventListener('pointercancel', () => { pointers.clear(); pinch = 0; });
+  requestAnimationFrame(draw);
+}
+
 // Mount the detailed interactive map for the player's CURRENT location inside #boothList
 function boothMountLocalMap(box, here, all, o, zooStops){
   const card = document.createElement('div'); card.className = 'bmap-card'; box.appendChild(card);
@@ -12872,27 +12946,12 @@ function boothMountLocalMap(box, here, all, o, zooStops){
       g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.arc(20, 20, 13, 0, TAU); g.fill(); g.fillStyle = '#082b45'; g.font = '900 13px Nunito, sans-serif'; g.fillText('N', 20, 21);
       g.textBaseline = 'alphabetic';
     };
-    const pickHit = (mx, my) => { let best = null, bd = 28; for (const [hx, hy, pl] of v.hits){ const d = Math.hypot(hx - mx, hy - my); if (d < bd){ bd = d; best = pl; } } return best; };
-    mkZ('+', 'Zoom in', () => { v.sc = Math.min(8, v.sc*1.55); draw(); });
-    mkZ('−', 'Zoom out', () => { v.sc = Math.max(.04, v.sc/1.55); draw(); });
-    mkZ('📍', 'Center on me', () => { v.x = o.x; v.y = o.y; v.sc = Math.max(v.sc, .52); draw(); });
-    const pts = new Map(); let moved = 0, pinch = 0;
-    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (pts.size === 2){ const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
-    cv.addEventListener('pointermove', e => {
-      const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
-      const p0 = pts.get(e.pointerId);
-      if (p0){
-        const dx = e.clientX - p0[0], dy = e.clientY - p0[1]; pts.set(e.pointerId, [e.clientX, e.clientY]);
-        if (pts.size === 2){ const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) v.sc = clamp(v.sc*d/pinch, .04, 8); pinch = d; moved = 99; draw(); return; }
-        moved += Math.abs(dx) + Math.abs(dy); v.x -= dx/v.sc*METERS; v.y -= dy/v.sc*METERS; draw(); return;
-      }
-      const h = pickHit(mx, my);
-      if (h !== v.hov){ v.hov = h; cv.style.cursor = h ? 'pointer' : 'grab'; tip.hidden = !h; if (h) tip.textContent = `➡️ Tap to go to ${h.name}`; draw(); }
+    bindTravelMap(cv, tip, mkZ, v, draw, {
+      min: .04, max: 8,
+      pan(dx, dy){ v.x -= dx*METERS; v.y -= dy*METERS; },
+      center(){ v.x = o.x; v.y = o.y; v.sc = Math.max(v.sc, .52); },
+      go: boothZapSmPlace
     });
-    const up = e => { const had = pts.has(e.pointerId); pts.delete(e.pointerId); pinch = 0; if (!had || moved > 8) return; const r = cv.getBoundingClientRect(), hit = pickHit(e.clientX - r.left, e.clientY - r.top); if (hit) boothZapSmPlace(hit); };
-    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { pts.clear(); pinch = 0; });
-    cv.addEventListener('wheel', e => { e.preventDefault(); v.sc = clamp(v.sc*(e.deltaY < 0 ? 1.16 : 1/1.16), .04, 8); draw(); }, { passive: false });
-    requestAnimationFrame(draw);
 
     // Quick-tap pills for key Santa Monica spots right below the map!
     const smKeys = ['Santa Monica Pier', '3rd Street Promenade', 'Palisades Park', 'Santa Monica Place', 'Santa Monica Animal Shelter', 'Venice Skatepark', 'Muscle Beach Venice', 'Frost on 5th'];
@@ -13027,27 +13086,12 @@ function boothMountLocalMap(box, here, all, o, zooStops){
     g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.arc(20, 20, 13, 0, TAU); g.fill(); g.fillStyle = '#082b45'; g.font = '900 13px Nunito, sans-serif'; g.fillText('N', 20, 21);
     g.textBaseline = 'alphabetic';
   };
-  const pickHit = (mx, my) => { let best = null, bd = 28; for (const [hx, hy, pn] of v.hits){ const d = Math.hypot(hx - mx, hy - my); if (d < bd){ bd = d; best = pn; } } return best; };
-  mkZ('+', 'Zoom in', () => { v.sc = Math.min(5, v.sc*1.55); draw(); });
-  mkZ('−', 'Zoom out', () => { v.sc = Math.max(.08, v.sc/1.55); draw(); });
-  mkZ('📍', 'Center on me', () => { v.x = px; v.y = py; draw(); });
-  const pts = new Map(); let moved = 0, pinch = 0;
-  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (pts.size === 2){ const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
-  cv.addEventListener('pointermove', e => {
-    const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
-    const p0 = pts.get(e.pointerId);
-    if (p0){
-      const dx = e.clientX - p0[0], dy = e.clientY - p0[1]; pts.set(e.pointerId, [e.clientX, e.clientY]);
-      if (pts.size === 2){ const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) v.sc = clamp(v.sc*d/pinch, .08, 5); pinch = d; moved = 99; draw(); return; }
-      moved += Math.abs(dx) + Math.abs(dy); v.x -= dx/v.sc; v.y += dy/v.sc; draw(); return;
-    }
-    const h = pickHit(mx, my);
-    if (h !== v.hov){ v.hov = h; cv.style.cursor = h ? 'pointer' : 'grab'; tip.hidden = !h; if (h) tip.textContent = `➡️ Tap to go to ${h.name}`; draw(); }
+  bindTravelMap(cv, tip, mkZ, v, draw, {
+    min: .08, max: 5,
+    pan(dx, dy){ v.x -= dx; v.y += dy; },
+    center(){ v.x = px; v.y = py; },
+    go: pin => pin.go()
   });
-  const up = e => { const had = pts.has(e.pointerId); pts.delete(e.pointerId); pinch = 0; if (!had || moved > 8) return; const r = cv.getBoundingClientRect(), hit = pickHit(e.clientX - r.left, e.clientY - r.top); if (hit) hit.go(); };
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { pts.clear(); pinch = 0; });
-  cv.addEventListener('wheel', e => { e.preventDefault(); v.sc = clamp(v.sc*(e.deltaY < 0 ? 1.16 : 1/1.16), .08, 5); draw(); }, { passive: false });
-  requestAnimationFrame(draw);
 
   // Quick-tap chips for all teleports in this city + local landmarks!
   const seenChips = new Set();
@@ -19840,7 +19884,7 @@ function loadSM2(){
   if (SM2_MOD) return Promise.resolve(SM2_MOD);
   if (sm2LoadP) return sm2LoadP;
   const api = { THREE, U, TAU, std, canvasTex, labelTex, mergeGeometries, mergeStatic, mulberry, clamp, lerp, inPoly, landH, landST, landXY, pierDeckH, pierSides, addSeatST, addSolid, roadAt, inclineAt, parkCurb, palm, MAXANI, CITY, XST, LAND_BOXES, SKYCLOCK, BLOCK1100, OCEAN1300, REED, PALI_SPOTS, PIERSIGN, PIER_DO, PIER_SPOTS, PP, PARK_ANIM, MIDWAY, CAROUSEL, carouselBoardTex, carouselPanelTex, carouselStep, buildPlayland, buildHippoInside, buildPelican, DSM, dsmE, dsmP, ELINE, elineAt, elineStep, WINDWARD, NBEACH, SOUTH, SHELTER, DOG_BREEDS, DOG_COLLARS, buildDogMesh, SIGN_GLYPH, MICHAELS, MARI, oceanWorld, openPlaceMenu, banner, sfx, initAudio, windOf, fenceS, AIR, AQUA, AQUA_TANKS, AVES, BAY_TOWERS, BBB, BEACHLOT, BEACON, BERG, BRIDGEWORK, CAR_MAT, CHESS, FIRE1, FISH, TARGET420, PARK500, BWAY600, OCEANVIEW, FCCS, MURAL710, MONICA_CC, AZ604, SMB501, SMB429, SMB502, SITE1435, SMB_SW, WIL530, SIXTH1218, WIL601, YMCA6, SMCT, SIXTH1423, SIXTH1422, SIXTH1519, SEVENTH1530, FIFTH1430, KINGS, ZUCKY, PALI, OFW505, VSUITES, CADILLAC, OFW321, VBSUITES, GOODSEE, CHARLY, BIGDADDY, VENV, BREEZE, MUCKHOUSE, CIRCLEBLK, MAIN_TREES, VB_POLICE, GOLD, INCLINE, LIBRARY, LOTS, MBV, OCEAN_HOTELS, OMB, OVERX, PCHL, POSTOFFICE, SOUTHP, SWINGS, TONGVA, VEH_COLORS, VEH_MIX, VPIER, VPLAY, W100, addDetail, addMonkeyBars, aquaOpenNow, bergFree, bldAt, buildCanalHouses, buildFairFront, buildFairLobby, buildFairPool, buildFairTower, buildLinnie, buildTongvaReal, canalD, carGeo, geoToGame, goldOf, incH, incSea, landColor, laneRoute, lotInit, mbvFence, onRoadway, overInit, overNear, paintOn, parked, pchHalf, pchIn, pchJoin, pchMid, pickW, rampH, roundRect, segD, shoreOf, smooth, vpierDeck, vpierInit, vpierSpan, setPacPark: v => { pacPark = v; }, pulseHearts: () => { heartsAt = time; } };
-  return sm2LoadP = import('./places/sm_stage2.js?v=4').then(m => { m.init(api); SM2_MOD = m; return m; }).catch(e => { sm2LoadP = null; console.warn('SM2 load failed', e?.stack || e); return null; });
+  return sm2LoadP = import('./places/sm_stage2.js?v=5').then(m => { m.init(api); SM2_MOD = m; return m; }).catch(e => { sm2LoadP = null; console.warn('SM2 load failed', e?.stack || e); return null; });
 }
 function ensureSantaMonica(){
   loadSouth();

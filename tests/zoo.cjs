@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs');
 const vm = require('node:vm');
 const html = readFileSync(__dirname + '/../index.html', 'utf8');
 const { stops } = require('../wild-walk/map.json');
-const booth = html.slice(html.indexOf('function boothMountLocalMap('), html.indexOf("$('boothQ').addEventListener"));
+const booth = html.slice(html.indexOf('function bindTravelMap('), html.indexOf("$('boothQ').addEventListener"));
 const run = new vm.Script(html.match(/const bnorm = .*/)[0] + '\n' + booth + '\nboothRender()');
 function destinations(value, visiting = false) {
   const buttons = [], trips = [], counts = [];

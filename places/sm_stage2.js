@@ -6,7 +6,123 @@ export function init(api) {
   ({ THREE, U, TAU, std, canvasTex, labelTex, mergeGeometries, mergeStatic, mulberry, clamp, lerp, inPoly, landH, landST, landXY, pierDeckH, pierSides, addSeatST, addSolid, roadAt, inclineAt, parkCurb, palm, MAXANI, CITY, XST, LAND_BOXES, SKYCLOCK, BLOCK1100, OCEAN1300, REED, PALI_SPOTS, PIERSIGN, PIER_DO, PIER_SPOTS, PP, PARK_ANIM, MIDWAY, CAROUSEL, carouselBoardTex, carouselPanelTex, carouselStep, buildPlayland, buildHippoInside, buildPelican, DSM, dsmE, dsmP, ELINE, elineAt, elineStep, WINDWARD, NBEACH, SOUTH, SHELTER, DOG_BREEDS, DOG_COLLARS, buildDogMesh, SIGN_GLYPH, MICHAELS, MARI, oceanWorld, openPlaceMenu, banner, sfx, initAudio, windOf, fenceS, AIR, AQUA, AQUA_TANKS, AVES, BAY_TOWERS, BBB, BEACHLOT, BEACON, BERG, BRIDGEWORK, CAR_MAT, CHESS, FIRE1, FISH, TARGET420, PARK500, BWAY600, OCEANVIEW, FCCS, MURAL710, MONICA_CC, AZ604, SMB501, SMB429, SMB502, SITE1435, SMB_SW, WIL530, SIXTH1218, WIL601, YMCA6, SMCT, SIXTH1423, SIXTH1422, SIXTH1519, SEVENTH1530, FIFTH1430, KINGS, ZUCKY, PALI, OFW505, VSUITES, CADILLAC, OFW321, VBSUITES, GOODSEE, CHARLY, BIGDADDY, VENV, BREEZE, MUCKHOUSE, CIRCLEBLK, MAIN_TREES, VB_POLICE, GOLD, INCLINE, LIBRARY, LOTS, MBV, OCEAN_HOTELS, OMB, OVERX, PCHL, POSTOFFICE, SOUTHP, SWINGS, TONGVA, VEH_COLORS, VEH_MIX, VPIER, VPLAY, W100, addDetail, addMonkeyBars, aquaOpenNow, bergFree, bldAt, buildCanalHouses, buildFairFront, buildFairLobby, buildFairPool, buildFairTower, buildLinnie, buildTongvaReal, canalD, carGeo, geoToGame, goldOf, incH, incSea, landColor, laneRoute, lotInit, mbvFence, onRoadway, overInit, overNear, paintOn, parked, pchHalf, pchIn, pchJoin, pchMid, pickW, rampH, roundRect, segD, shoreOf, smooth, vpierDeck, vpierInit, vpierSpan } = api);
 }
 
-export function buildPierTown(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+// Keep a palette per builder. Builders may customise a material after creation,
+// so reusing the cache across districts would also leak those changes.
+function materialPalette(roughness) {
+  const cache = new Map();
+  return (hex, r = roughness, metal = 0) => {
+    const key = hex + ':' + r + ':' + metal;
+    if (!cache.has(key)) cache.set(key, std(hex, r, metal));
+    return cache.get(key);
+  };
+}
+
+function mattePalette(roughness) {
+  const mat = materialPalette(roughness);
+  return (hex, r) => mat(hex, r);
+}
+
+function putMesh(group, geometry, material, point) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(...point);
+  group.add(mesh);
+  return mesh;
+}
+
+// Some district builders update the floor height for each lot in a loop.
+// Resolve it at placement time, using the caller's street projection.
+function streetBox(group, P3, mat, floor = () => 0) {
+  return (s0, s1, t0, t1, y0, y1, color, material) => {
+    const geometry = new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0));
+    const center = P3((s0 + s1)/2, (t0 + t1)/2, floor() + (y0 + y1)/2);
+    return putMesh(group, geometry, material || mat(color), center);
+  };
+}
+
+function streetShape(group, P3, mat, floor) {
+  return (geometry, color, s, t, y) => putMesh(group, geometry, mat(color), P3(s, t, floor() + y));
+}
+
+function streetSign(group, P3, floor) {
+  return (s, t, y, w, h, text, bg, fg, size, yaw) => {
+    const map = labelTex(text, bg, fg, 1024, Math.round(1024*h/w), size);
+    const sign = putMesh(group, new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({map}), P3(s, t, floor() + y));
+    sign.rotation.y = yaw;
+    return sign;
+  };
+}
+
+function streetPlane(group, P3, floor) {
+  return (material, w, h, s, t, y, ns, nt) => {
+    const height = floor() + y;
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
+    plane.position.set(...P3(s, t, height));
+    plane.lookAt(new THREE.Vector3(...P3(s + ns*10, t + nt*10, height)));
+    group.add(plane);
+    return plane;
+  };
+}
+
+function streetPalm(group, P3) {
+  return (s, t, h) => {
+    const tree = palm(h);
+    tree.position.set(...P3(s, t, landH(s, t)));
+    group.add(tree);
+  };
+}
+
+function streetWall(group, P3) {
+  return (a, b, y0, y1, map) => {
+    const p = [P3(...a, y0), P3(...b, y0), P3(...b, y1), P3(...a, y1)];
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([...p[0], ...p[1], ...p[2], ...p[0], ...p[2], ...p[3]], 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2));
+    geo.computeVertexNormals();
+    group.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({map, roughness: .85, side: THREE.DoubleSide})));
+  };
+}
+
+function streetExtrusion(group, project) {
+  return (points, y0, y1, material) => {
+    const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
+    const geo = new THREE.ExtrudeGeometry(shape, {depth: y1 - y0, bevelEnabled: false, curveSegments: 1});
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) pos.setXYZ(i, ...project(pos.getX(i), pos.getY(i), y0 + pos.getZ(i)));
+    geo.computeVertexNormals();
+    group.add(new THREE.Mesh(geo, material));
+  };
+}
+
+function uvs(geo, nx, ny) {
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i)*nx, uv.getY(i)*ny);
+  return geo;
+}
+
+function facadeTools(group, at, mat) {
+  function plane(face, u0, u1, off, h0, h1, material, rx = 1, ry = 1) {
+    const geo = uvs(new THREE.PlaneGeometry(u1 - u0, h1 - h0), rx, ry);
+    const mesh = putMesh(group, geo, material, at(face, (u0 + u1)/2, off, (h0 + h1)/2));
+    mesh.rotation.y = face.ry;
+    return mesh;
+  }
+  function slab(face, u0, u1, off, depth, h0, h1, material) {
+    const geo = new THREE.BoxGeometry(u1 - u0, h1 - h0, depth);
+    const center = at(face, (u0 + u1)/2, off + depth/2, (h0 + h1)/2);
+    const mesh = putMesh(group, geo, typeof material === 'number' ? mat(material) : material, center);
+    mesh.rotation.y = face.ry;
+    return mesh;
+  }
+  return {plane, slab};
+}
+
+function singleFacade(group, at, mat, ry) {
+  const face = {ry};
+  const {plane, slab} = facadeTools(group, (_, u, off, y) => at(u, off, y), mat);
+  return {plane: plane.bind(null, face), box: slab.bind(null, face)};
+}
+
+export function buildPierTown(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const S = A => 390 - A, dh = s => pierDeckH(s);
   // a box on the deck, by real coordinates (A0..A1 along, off0..off1 across), from y0 to y1 above the deck
   let solid = true;   // (buildings on the deck are solid: you go round them, or in at a door where there is one)
@@ -466,7 +582,7 @@ export function buildPierTown(g, P3){ const grp = new THREE.Group(), M = {}, mat
   for (let A = 462; A < 633; A += 10) for (const off of A > 579 ? [-pierSides(S(A))[0] - 1, -pierSides(S(A))[1] + .6] : [4.5, -6]){   /* (just inside the railing, wherever the deck's edge is) */ cyl(A, off, 0, .06, 4.2, 0x1e1e1e, 6); const arm = new THREE.Mesh(new THREE.TorusGeometry(.35, .035, 5, 10, Math.PI), mat(0x1e1e1e)); const s = S(A); arm.position.set(...P3(s, -off + (off > 0 ? .35 : -.35), dh(s) + 4.2)); arm.rotation.y = Math.PI/2; grp.add(arm); const bell = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff1c8 })); bell.position.set(...P3(s, -off + (off > 0 ? .7 : -.7), dh(s) + 3.95)); grp.add(bell); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildParkRides(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .7) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), S = A => 390 - A;
+export function buildParkRides(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.7), S = A => 390 - A;
   const put = (o, A, off, y = 0) => { const s = S(A); o.position.set(...P3(s, -off, pierDeckH(s) + y)); grp.add(o); return o; };
   /* the Sea Dragon (research: a Chance swinging ship, new in 2023, bright green with a dragon head at each end, on a green lattice A-frame;
      10 rows of bench seats across the ship, 5 each side of the middle, riders in each half facing the middle; the ends give the biggest
@@ -1022,11 +1138,11 @@ export function buildPierSign(g, at){
   for (const sx of [-1, 1]) addSolid(377 - .47, -sx*PX, .42);   // (you can't walk through its columns)
 }
 
-export function buildBeachHotels(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildBeachHotels(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   let G = 0;
-  const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
-  const at = (geo, hex, s, t, y) => { const me = new THREE.Mesh(geo, mat(hex)); me.position.set(...P3(s, t, G + y)); grp.add(me); return me; };
-  const sign = (s, t, y, w, h, text, bg, fg, size, ry) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, bg, fg, 1024, Math.round(1024*h/w), size) })); sg.position.set(...P3(s, t, G + y)); sg.rotation.y = ry; grp.add(sg); return sg; };
+  const bx = streetBox(grp, P3, mat, () => G);
+  const at = streetShape(grp, P3, mat, () => G);
+  const sign = streetSign(grp, P3, () => G);
   const hip = (s0, s1, t0, t1, y, rise, hex) => { const ge = new THREE.ConeGeometry((t1 - t0)/Math.SQRT2, rise, 4, 1); ge.rotateY(Math.PI/4); const r = new THREE.Mesh(ge, mat(hex)); r.scale.set((s1 - s0)/(t1 - t0), 1, 1); r.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + y + rise/2)); grp.add(r); };
   const GL = 0x2a3036, W = 0xf7f6f2, OW = -Math.PI/2;
   // a window on a face: 'W' looks to the beach (smaller s), 'E' to Ocean Way, 'N'/'S' along the coast
@@ -1200,7 +1316,7 @@ export function buildBeachHotels(g, P3){ const grp = new THREE.Group(), M = {}, 
       const pm = new THREE.Mesh(new THREE.BoxGeometry(.5, 3.8, 1), new THREE.MeshStandardMaterial({ map: pl, roughness: .8 })); pm.position.set(...P3(ss + 1.2, st + 3.4, G + 1.9)); grp.add(pm); } }
   g.add(grp); mergeStatic(grp); }
 
-export function buildPalisades(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), white = 0xf1ede2;
+export function buildPalisades(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85), white = 0xf1ede2;
   const add = (geo, hex, s, t, y, rx = 0, ry = 0, rz = 0, m) => { const me = new THREE.Mesh(geo, m || mat(hex)); me.position.set(...P3(s, t, landH(s, t) + y)); me.rotation.set(rx, ry, rz); grp.add(me); return me; };
   // Saint Monica (Eugene Morahan, 1934): a tall slender robed figure in white cast stone, hands together, on a stepped plinth in a little round lawn
   { const t = XST.wilshire + .5, s = parkCurb(t) - 9;
@@ -1355,10 +1471,10 @@ export function buildPalisades(g, P3){ const grp = new THREE.Group(), M = {}, ma
     PALI_SPOTS.push({ s: s + .9, t, r: 1.9, label: '🐺 Tap the wolf\'s nose', go: () => { initAudio(); [523, 659, 784].forEach((f, i) => sfx(f, .1, 'triangle', .04, i*.08)); _api.pulseHearts(); banner('🐺 Boop! Good luck!', "Runners tap the wolf's nose on their way past. The pole has a wolf, a bear, a fish and a raven on top. It came to Santa Monica in 1926"); } }); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildCivicSouth(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildCivicSouth(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   let G = 0;
-  const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
-  const at = (geo, hex, s, t, y) => { const me = new THREE.Mesh(geo, mat(hex)); me.position.set(...P3(s, t, G + y)); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat, () => G);
+  const at = streetShape(grp, P3, mat, () => G);
   const sign = (s, t, y, w, h, text, bg, fg, size, ry = 0) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, bg, fg, 1024, Math.round(1024*h/w), size), transparent: !bg })); sg.position.set(...P3(s, t, G + y)); sg.rotation.y = ry; grp.add(sg); return sg; };
   const plane = (s, t, y, w, h, tex, ry) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: .8 })); p.position.set(...P3(s, t, G + y)); p.rotation.y = ry; grp.add(p); return p; };
   const WH = 0xf6f5f0, OW = -Math.PI/2;
@@ -1445,7 +1561,7 @@ export function buildCivicSouth(g, P3){ const grp = new THREE.Group(), M = {}, m
     { const bs = s0 - 2.2, bt = t0 - 1.5; bx(bs - .25, bs + .25, bt - .5, bt + .5, 3, 13, 0x1d2a44); for (let k = 0; k < 7; k++){ const l = new THREE.Mesh(new THREE.PlaneGeometry(.8, .9), new THREE.MeshBasicMaterial({ map: labelTex('PARKING'[k], '#1d2a44', '#9fd0ff', 256, 288, 220) })); l.position.set(...P3(bs - .27, bt, G + 12.2 - k*1.3)); l.rotation.y = OW; grp.add(l); } } }   // the neon PARKING blade sign
   g.add(grp); mergeStatic(grp); }
 
-export function buildBelmar(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildBelmar(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const S0 = 667, S1 = 746, T0 = 487, T1 = 611, F = 1.2;   // the turf, and the fence 1.2 m outside it
   const flat = (s0, t0, s1, t1, m, lift, alongT) => { const P = [[s0, t0], [s1, t0], [s1, t1], [s0, t1]], v = [], uv = alongT ? [0, 0, 1, 0, 1, 1, 0, 1] : [0, 0, 0, 1, 1, 1, 1, 0];
     for (const [s, t] of P) v.push(...P3(s, t, landH(s, t) + lift)); const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
@@ -1594,7 +1710,7 @@ export function buildBlock1100(g, P3){ const grp = new THREE.Group(), M = {}, ma
   for (let t = -862; t > -1020; t -= 9){ if (t < -906 && t > -922) continue; tree(645.2, t, 0x5b8a3c, 1.4, 4); }   // street trees along the ocean side
   g.add(grp); mergeStatic(grp); }
 
-export function buildOcean1300(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m)), L = n => OCEAN1300.find(b => b.name === n);
+export function buildOcean1300(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8), L = n => OCEAN1300.find(b => b.name === n);
   const bx = (s0, s1, t0, t1, y0, y1, hex, base) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, base + (y0 + y1)/2)); grp.add(me); return me; };
   const at = (geo, hex, s, t, y, ry = 0) => { const me = new THREE.Mesh(geo, mat(hex)); me.position.set(...P3(s, t, y)); me.rotation.y = ry; grp.add(me); return me; };
   const gable = (s0, s1, t0, t1, y0, rise, hex, base) => { const w = t1 - t0, sh = new THREE.Shape(); sh.moveTo(-w/2 - .3, 0); sh.lineTo(0, rise); sh.lineTo(w/2 + .3, 0); sh.lineTo(-w/2 - .3, 0);   // a pitched roof, its ridge running inland (gable end to the street)
@@ -1665,7 +1781,7 @@ export function buildOcean1300(g, P3){ const grp = new THREE.Group(), M = {}, ma
   }
   g.add(grp); mergeStatic(grp); }
 
-export function buildWilshireS(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildWilshireS(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const sc = (s0 + s1)/2, tc = (t0 + t1)/2, me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3(sc, tc, G + (y0 + y1)/2)); grp.add(me); return me; };
   let G = landH(500, -818), TW = -817.2;
   const fW = (s0, s1, y0, y1, hex, dep = .12, out = 0) => bx(s0, s1, TW - out - dep, TW - out, y0, y1, hex);   // a slab on the Wilshire face (out toward Wilshire)
@@ -1674,7 +1790,7 @@ export function buildWilshireS(g, P3){ const grp = new THREE.Group(), M = {}, ma
   const signW = (sc, y, w, h, text, bg, fg, size, out = .2, flip) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, bg, fg, 1024, Math.round(1024*h/w), size) })); sg.position.set(...P3(sc, TW - out, G + y)); sg.rotation.y = Math.PI; grp.add(sg); return sg; };
   const signE = (sw, tc, y, w, h, text, bg, fg, size, out = .2) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, bg, fg, 1024, Math.round(1024*h/w), size) })); sg.position.set(...P3(sw + out, tc, G + y)); sg.rotation.y = Math.PI/2; grp.add(sg); return sg; };
   const grid = (s0, s1, y0, y1, d, hex, out = .02) => { for (let y = y0 + d; y < y1 - .1; y += d) fW(s0, s1, y, y + .03, hex, .02, out); for (let u = s0 + d; u < s1 - .1; u += d) fW(u, u + .03, y0, y1, hex, .02, out); };
-  const palmAt = (s, t, h) => { const p = palm(h); p.position.set(...P3(s, t, landH(s, t))); grp.add(p); };
+  const palmAt = streetPalm(grp, P3);
   const GL = 0x2c3a44, NAVY = 0x1f3b66, WD = 0x9a6b42, PN = 0xedede9, J = 0xd2d3cf;
   // ---- 120 Wilshire ----
   bx(473.6, 482.5, -817.2, -800, 0, 16.5, PN); grid(473.6, 482.5, 0, 16.5, 1.6, J);   // the tall block by the driveway, square panels
@@ -1735,12 +1851,12 @@ export function buildWilshireS(g, P3){ const grp = new THREE.Group(), M = {}, ma
     { const m = std(0x5fa08a, .2, .3); m.transparent = true; m.opacity = .85; const c = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 6, 16, 1, false, 0, Math.PI), m); c.rotation.z = Math.PI/2; c.scale.x = .6; c.position.set(...P3(s0 + 4.6, (t0 + t1)/2, G + H - .1)); grp.add(c); } }   // (the green glass skylight over the atrium)
   g.add(grp); mergeStatic(grp); }
 
-export function buildCalN(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildCalN(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   let G = 0;
-  const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
-  const at = (geo, hex, s, t, y) => { const me = new THREE.Mesh(geo, mat(hex)); me.position.set(...P3(s, t, G + y)); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat, () => G);
+  const at = streetShape(grp, P3, mat, () => G);
   const sign = (s, t, y, w, h, text, bg, fg, size, ry = 0) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, bg, fg, 1024, Math.round(1024*h/w), size) })); sg.position.set(...P3(s, t, G + y)); sg.rotation.y = ry; grp.add(sg); return sg; };
-  const palmAt = (s, t, h) => { const p = palm(h); p.position.set(...P3(s, t, landH(s, t))); grp.add(p); };
+  const palmAt = streetPalm(grp, P3);
   const shrub = (s, t, r, hex = 0x3f6a34) => { const me = at(new THREE.IcosahedronGeometry(r, 0), hex, s, t, r*.7); me.scale.y = .8; };
   const GL = 0x2c3a44, RAIL = 0x2b2b2b;
   const rail = (s0, s1, t, y, hex = RAIL) => { bx(s0, s1, t - .03, t + .03, y + .95, y + 1.02, hex); for (let s = s0; s <= s1 + .01; s += .14) bx(s - .012, s + .012, t - .012, t + .012, y, y + .95, hex); };
@@ -1800,12 +1916,12 @@ export function buildCalN(g, P3){ const grp = new THREE.Group(), M = {}, mat = (
     for (const s of [s0 + 6, s0 + 11.5]) shrub(s, T + .8, .5, 0x4f7f3a); palmAt(s1 - 1, T - 1, 16); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildOcean1500(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildOcean1500(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   let G = 0;
-  const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
-  const at = (geo, hex, s, t, y) => { const me = new THREE.Mesh(geo, mat(hex)); me.position.set(...P3(s, t, G + y)); grp.add(me); return me; };
-  const sign = (s, t, y, w, h, text, bg, fg, size, ry) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, bg, fg, 1024, Math.round(1024*h/w), size) })); sg.position.set(...P3(s, t, G + y)); sg.rotation.y = ry; grp.add(sg); return sg; };
-  const palmAt = (s, t, h) => { const p = palm(h); p.position.set(...P3(s, t, landH(s, t))); grp.add(p); };
+  const bx = streetBox(grp, P3, mat, () => G);
+  const at = streetShape(grp, P3, mat, () => G);
+  const sign = streetSign(grp, P3, () => G);
+  const palmAt = streetPalm(grp, P3);
   const hip = (s0, s1, t0, t1, y, rise, hex) => { const r = new THREE.Mesh(new THREE.ConeGeometry(Math.hypot(s1 - s0, t1 - t0)/2, rise, 4, 1), mat(hex, .5, .3)); r.rotation.y = Math.PI/4; r.scale.set((s1 - s0)/(t1 - t0), 1, 1); r.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + y + rise/2)); grp.add(r); };
   const GL = 0x26323b, W = 0xf3f0ea, OW = -Math.PI/2;
   const fO = (S, a, b, y0, y1, hex, dep = .12, out = 0) => bx(S - out - dep, S - out, a, b, y0, y1, hex);   // a slab on an Ocean Ave face (out toward smaller s)
@@ -1856,7 +1972,7 @@ export function buildOcean1500(g, P3){ const grp = new THREE.Group(), M = {}, ma
 export function buildReedPark(g, P3, inst){ const grp = new THREE.Group(), R = mulberry(1133);
   const flat = (s0, t0, s1, t1, m, lift, alongT) => { const P = [[s0, t0], [s1, t0], [s1, t1], [s0, t1]], v = [], uv = alongT ? [0, 0, 1, 0, 1, 1, 0, 1] : [0, 0, 0, 1, 1, 1, 1, 0];
     for (const [s, t] of P) v.push(...P3(s, t, landH(s, t) + lift)); const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
-  const bx = (a, b, c, d, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m); me.position.set(...P3((a + b)/2, (c + d)/2, (y0 + y1)/2)); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, material => material);
   const ground = (m, off) => Object.assign(m, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off });
   const tennis = ground(new THREE.MeshStandardMaterial({ roughness: .9, map: canvasTex(256, 556, (x, w, h) => { x.fillStyle = '#3f7a5c'; x.fillRect(0, 0, w, h); x.strokeStyle = '#f4f4f0'; x.lineWidth = 4; x.strokeRect(2, 2, w - 4, h - 4);
     const sx = 1.37/10.97*w, sy = 5.485/23.77*h; x.beginPath(); x.moveTo(sx, 0); x.lineTo(sx, h); x.moveTo(w - sx, 0); x.lineTo(w - sx, h); x.moveTo(sx, sy); x.lineTo(w - sx, sy); x.moveTo(sx, h - sy); x.lineTo(w - sx, h - sy); x.moveTo(w/2, sy); x.lineTo(w/2, h - sy); x.stroke(); }, false) }), -3);
@@ -1908,11 +2024,11 @@ export function buildReedPark(g, P3, inst){ const grp = new THREE.Group(), R = m
     for (const [s, t] of spots) addSolid(s, t, .5); inst(tree, spots); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildBway200(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildBway200(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   let G = 0;
-  const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
-  const at = (geo, hex, s, t, y) => { const me = new THREE.Mesh(geo, mat(hex)); me.position.set(...P3(s, t, G + y)); grp.add(me); return me; };
-  const sign = (s, t, y, w, h, text, bg, fg, size, ry) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, bg, fg, 1024, Math.round(1024*h/w), size) })); sg.position.set(...P3(s, t, G + y)); sg.rotation.y = ry; grp.add(sg); return sg; };
+  const bx = streetBox(grp, P3, mat, () => G);
+  const at = streetShape(grp, P3, mat, () => G);
+  const sign = streetSign(grp, P3, () => G);
   const tree = (s, t, r = 1.9, ht = 4.2) => { at(new THREE.CylinderGeometry(.13, .2, ht, 6), 0xb8b0a2, s, t, ht/2); const c = at(new THREE.IcosahedronGeometry(r, 1), 0x3f6e34, s, t, ht + r*.5); c.scale.y = .75; };   // (the round-clipped ficus street trees)
   const GL = 0x2a3036, W = 0xf1ebdc, RD = 0xb3202a, BK = 0x161616;
   // ---- Hotel Carmel: Broadway face at t -219.2, 2nd St face at s 542.8 ----
@@ -1955,12 +2071,12 @@ export function buildBway200(g, P3){ const grp = new THREE.Group(), M = {}, mat 
     for (const s of [s0 + 6, s0 + 22]) tree(s, T + 3.2, 2.2, 4.6); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildSecond1300(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildSecond1300(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   let G = 0;
-  const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
-  const at = (geo, hex, s, t, y) => { const me = new THREE.Mesh(geo, mat(hex)); me.position.set(...P3(s, t, G + y)); grp.add(me); return me; };
-  const sign = (s, t, y, w, h, text, bg, fg, size, ry) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, bg, fg, 1024, Math.round(1024*h/w), size) })); sg.position.set(...P3(s, t, G + y)); sg.rotation.y = ry; grp.add(sg); return sg; };
-  const palmAt = (s, t, h) => { const p = palm(h); p.position.set(...P3(s, t, landH(s, t))); grp.add(p); };
+  const bx = streetBox(grp, P3, mat, () => G);
+  const at = streetShape(grp, P3, mat, () => G);
+  const sign = streetSign(grp, P3, () => G);
+  const palmAt = streetPalm(grp, P3);
   const tree = (s, t, r = 2.6, ht = 5) => { at(new THREE.CylinderGeometry(.2, .3, ht, 6), 0xb8b0a2, s, t, ht/2); const c = at(new THREE.IcosahedronGeometry(r, 1), 0x3f6e34, s, t, ht + r*.5); c.scale.y = .75; };
   const oct = (s0, s1, t0, t1, y0, y1, hex) => { const k = Math.cos(Math.PI/8), r = (t1 - t0)/2/k, me = at(new THREE.CylinderGeometry(r, r, y1 - y0, 8), hex, (s0 + s1)/2, (t0 + t1)/2, (y0 + y1)/2); me.rotation.y = Math.PI/8; me.scale.set((s1 - s0)/(t1 - t0), 1, 1); return me; };   // (an octagon with its flats on the streets)
   const GL = 0x262d33, OW = -Math.PI/2;
@@ -2010,10 +2126,10 @@ export function buildSecond1300(g, P3){ const grp = new THREE.Group(), M = {}, m
     tree(s0 - 4, t0 - 3, 3.4, 5.5); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildFourth1400(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildFourth1400(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   let G = 0;
-  const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
-  const sign = (s, t, y, w, h, text, bg, fg, size, ry) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, bg, fg, 1024, Math.round(1024*h/w), size) })); sg.position.set(...P3(s, t, G + y)); sg.rotation.y = ry; grp.add(sg); return sg; };
+  const bx = streetBox(grp, P3, mat, () => G);
+  const sign = streetSign(grp, P3, () => G);
   const GL = 0x2a3138;
   // ---- the Central Tower Building: 4th St face at s 762.4 (out toward bigger s) ----
   { const S = 762.4, t0 = -340.6, t1 = -295.2, CR = 0xeee8da; G = landH(S, (t0 + t1)/2);
@@ -2064,11 +2180,11 @@ export function buildFourth1400(g, P3){ const grp = new THREE.Group(), M = {}, m
     f(t0, t1, .3, 3.4, GL, .1); f(t0, t1, 3.4, 3.8, 0x5a4a3a, .4); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildWil4(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildWil4(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   let G = 0;
-  const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
-  const at = (geo, hex, s, t, y) => { const me = new THREE.Mesh(geo, mat(hex)); me.position.set(...P3(s, t, G + y)); grp.add(me); return me; };
-  const sign = (s, t, y, w, h, text, bg, fg, size, ry) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, bg, fg, 1024, Math.round(1024*h/w), size) })); sg.position.set(...P3(s, t, G + y)); sg.rotation.y = ry; grp.add(sg); return sg; };
+  const bx = streetBox(grp, P3, mat, () => G);
+  const at = streetShape(grp, P3, mat, () => G);
+  const sign = streetSign(grp, P3, () => G);
   const span = (s0, t0, s1, t1, y, w, h, hex, m) => { const a = new THREE.Vector3(...P3(s0, t0, G + y)), b = new THREE.Vector3(...P3(s1, t1, G + y)), me = new THREE.Mesh(new THREE.BoxGeometry(w, h, a.distanceTo(b)), m || mat(hex)); me.position.copy(a).lerp(b, .5); me.lookAt(b); grp.add(me); return me; };
   const tree = (s, t, r, trunk = 0xb8b4aa, leaf = 0x3d6a32) => { const th = 3 + r*.9; at(new THREE.CylinderGeometry(.28, .45, th, 7), trunk, s, t, th/2); const c = at(new THREE.IcosahedronGeometry(r, 1), leaf, s, t, th + r*.5); c.scale.y = .55; };
   const WH = 0xf4f4f1, DK = 0x161a22;
@@ -2112,10 +2228,10 @@ export function buildWil4(g, P3){ const grp = new THREE.Group(), M = {}, mat = (
     for (const t of [-790.5, -774.6]) tree(S + 3.3, t, 4.6, 0xb9b5ad, 0x3f6b33); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildSecondW(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildSecondW(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   let G = 0;
-  const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
-  const at = (geo, hex, s, t, y) => { const me = new THREE.Mesh(geo, mat(hex)); me.position.set(...P3(s, t, G + y)); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat, () => G);
+  const at = streetShape(grp, P3, mat, () => G);
   const sign = (s, t, y, w, h, text, bg, fg, size, ry = Math.PI/2) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, bg, fg, 1024, Math.round(1024*h/w), size) })); sg.position.set(...P3(s, t, G + y)); sg.rotation.y = ry; grp.add(sg); return sg; };
   const tree = (s, t, r, trunk = 0xb8b4aa, leaf = 0x3d6a32) => { const th = 3 + r*.9; at(new THREE.CylinderGeometry(.28, .45, th, 7), trunk, s, t, th/2); const c = at(new THREE.IcosahedronGeometry(r, 1), leaf, s, t, th + r*.5); c.scale.y = .6; };
   const WH = 0xf6f5f1, GL = 0x27313a;
@@ -2162,7 +2278,7 @@ export function buildSecondW(g, P3){ const grp = new THREE.Group(), M = {}, mat 
     tree(S + 3, (t0 + t1)/2 + 2, 3.6); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildWindward(g, P3){ if (!CITY.bldgs.some(windOf)) return; const grp = new THREE.Group(), M = {}, mat = (hex, r = .8) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), glass = mat(0x2b3844, .2), B = k => CITY.bldgs.find(b => windOf(b) === WINDWARD[k]);
+export function buildWindward(g, P3){ if (!CITY.bldgs.some(windOf)) return; const grp = new THREE.Group(), mat = mattePalette(.8), glass = mat(0x2b3844, .2), B = k => CITY.bldgs.find(b => windOf(b) === WINDWARD[k]);
   // a wall to build on: from a to c (land points, left to right as you face it), with boxes placed along it (u), up (y) and out from it (o)
   const wall = (a, c, y0) => { const A = new THREE.Vector3(...P3(a[0], a[1], y0)), C = new THREE.Vector3(...P3(c[0], c[1], y0)), al = C.clone().sub(A), L = al.length(); al.normalize(); const out = new THREE.Vector3(-al.z, 0, al.x), ry = Math.atan2(out.x, out.z), at = (u, y, o) => A.clone().addScaledVector(al, u).addScaledVector(out, o).add(new THREE.Vector3(0, y, 0));
     const add = (ge, m, u, y, o) => { const me = new THREE.Mesh(ge, typeof m === 'number' ? mat(m) : m); me.position.copy(at(u, y, o)); me.rotation.y = ry; grp.add(me); return me; };
@@ -2203,11 +2319,17 @@ export function buildWindward(g, P3){ if (!CITY.bldgs.some(windOf)) return; cons
       const m = new THREE.MeshStandardMaterial({ map: draw(false), emissive: 0xffffff, emissiveMap: draw(true), emissiveIntensity: .9, alphaTest: .4, side: THREE.DoubleSide, roughness: .6, metalness: .2 }), u = W.L*(.2 + i*.12), me = W.add(new THREE.PlaneGeometry(1.35, 1.35), m, u, cable(u, -.73), 0); me.rotation.z = .02 + (u/W.L - .5)*.12; }); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildNBeach(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), glass = mat(0x2c3b48, .2), bOf = k => CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - NBEACH[k].s) < 1.2 && Math.abs(b.box[1] - NBEACH[k].t) < 1.2), topOf = (b, k) => NBEACH[k].ht ? b.top - b.h + NBEACH[k].ht : b.top;
+export function buildNBeach(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.8), glass = mat(0x2c3b48, .2), bOf = k => CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - NBEACH[k].s) < 1.2 && Math.abs(b.box[1] - NBEACH[k].t) < 1.2), topOf = (b, k) => NBEACH[k].ht ? b.top - b.h + NBEACH[k].ht : b.top;
   const bx = (a, b, c, d, y0, y1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), typeof hex === 'number' ? mat(hex) : hex); me.position.set(...P3((a + b)/2, (c + d)/2, (y0 + y1)/2)); grp.add(me); return me; };
+  const roofMaterials = new Map();
   const hip = (s0, s1, t0, t1, y, rise, hex, over = .4) => { s0 -= over; s1 += over; t0 -= over; t1 += over; const W = s1 - s0, D = t1 - t0, m = Math.min(W, D)/2, ms = (s0 + s1)/2, mt = (t0 + t1)/2, r0 = W > D ? [s0 + m, mt] : [ms, t0 + m], r1 = W > D ? [s1 - m, mt] : [ms, t1 - m];   // a hipped roof
-    const A = P3(s0, t0, y), B = P3(s1, t0, y), C = P3(s1, t1, y), E = P3(s0, t1, y), F = P3(...r0, y + rise), G = P3(...r1, y + rise), pos = W > D ? [A, F, B, B, F, G, B, G, C, C, G, E, E, G, F, E, F, A] : [A, F, B, B, F, G, B, G, C, C, G, E, E, G, F, E, F, A];
-    const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos.flat(), 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(pos.length*2).fill(0), 2)); ge.computeVertexNormals(); const mk = 'hip' + hex; const me = new THREE.Mesh(ge, M[mk] || (M[mk] = new THREE.MeshStandardMaterial({ color: hex, roughness: .85, side: THREE.DoubleSide }))); me.castShadow = true; grp.add(me); };
+    const A = P3(s0, t0, y), B = P3(s1, t0, y), C = P3(s1, t1, y), E = P3(s0, t1, y), F = P3(...r0, y + rise), G = P3(...r1, y + rise), pos = [A, F, B, B, F, G, B, G, C, C, G, E, E, G, F, E, F, A];
+    const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos.flat(), 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(pos.length*2).fill(0), 2)); ge.computeVertexNormals();
+    if (!roofMaterials.has(hex)) roofMaterials.set(hex, new THREE.MeshStandardMaterial({ color: hex, roughness: .85, side: THREE.DoubleSide }));
+    const me = new THREE.Mesh(ge, roofMaterials.get(hex));
+    me.castShadow = true;
+    grp.add(me);
+  };
   const win = (s, t, y, w, h, face, sh) => { if (face === 's'){ bx(s - .04, s + .04, t - w/2 - .08, t + w/2 + .08, y - h/2 - .08, y + h/2 + .08, 0xf6f4ee); bx(s - .07, s + .07, t - w/2, t + w/2, y - h/2, y + h/2, glass); if (sh) for (const d of [-1, 1]) bx(s - .09, s + .09, t + d*(w/2 + .28) - .2, t + d*(w/2 + .28) + .2, y - h/2, y + h/2, sh); }
     else { bx(s - w/2 - .08, s + w/2 + .08, t - .04, t + .04, y - h/2 - .08, y + h/2 + .08, 0xf6f4ee); bx(s - w/2, s + w/2, t - .07, t + .07, y - h/2, y + h/2, glass); } };
   const arch = (s, t, y, w, h, hex) => { const sh = new THREE.Shape(); sh.moveTo(-w/2, 0); sh.lineTo(-w/2, h - w/2); sh.absarc(0, h - w/2, w/2, Math.PI, 0, true); sh.lineTo(w/2, 0); sh.closePath(); const ge = new THREE.ExtrudeGeometry(sh, { depth: .12, bevelEnabled: false }); const me = new THREE.Mesh(ge, typeof hex === 'number' ? mat(hex) : hex); me.position.set(...P3(s, t, y)); me.rotation.y = Math.PI/2; grp.add(me); };
@@ -2304,7 +2426,7 @@ export function buildEline(g, P3){ const E = ELINE, rails = [], bal = [], road =
     mergeStatic(car); for (let k = 0; k < 3; k++){ const c = car.clone(); g.add(c); E.cars.push(c); } }
   elineStep(0); }
 
-export function buildDSM(g, P3, palmOf){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m)), { BY, PY, L } = DSM, ry = Math.atan2(-(dsmP(1, 0)[1] - dsmP(0, 0)[1]), dsmP(1, 0)[0] - dsmP(0, 0)[0]);
+export function buildDSM(g, P3, palmOf){ const grp = new THREE.Group(), mat = materialPalette(.8), { BY, PY, L } = DSM, ry = Math.atan2(-(dsmP(1, 0)[1] - dsmP(0, 0)[1]), dsmP(1, 0)[0] - dsmP(0, 0)[0]);
   const steel = mat(0x6d8596, .5, .3), conc = mat(0xb4b1aa, .9), tile = mat(0xc3c1bb, .9), yel = mat(0xf2bd1d, .7), silver = mat(0xb9bec2, .35, .6), blk = mat(0x1b1f23, .5), rail = mat(0xa9afb3, .35, .6);
   const box = (u0, u1, v0, v1, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, y1 - y0, v1 - v0), m); me.position.set(...P3(...dsmP((u0 + u1)/2, (v0 + v1)/2), (y0 + y1)/2)); me.rotation.y = ry; grp.add(me); return me; };
   const bx = (s0, s1, t0, t1, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(s1 - s0, y1 - y0, t1 - t0), m); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, (y0 + y1)/2)); grp.add(me); return me; };
@@ -2716,7 +2838,7 @@ export function buildBridgeWorks(g, P3){ const grp = new THREE.Group(), [o0, o1,
   { const sg = put(new THREE.PlaneGeometry(3.6, .9), new THREE.MeshBasicMaterial({ map: labelTex('🅿️ PIER DECK PARKING ↑', '#0d47a1', '#ffffff', 1024, 256, 120), side: THREE.DoubleSide }), 223.5, 126, H(223.5, 126) + 2.6); const a = new THREE.Vector3(...P3(223.5, 125, 0)), b = new THREE.Vector3(...P3(224.5, 125, 0)); sg.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x); put(new THREE.CylinderGeometry(.06, .06, 2.6, 6), std(0x9e9e9e, .5), 223.5, 126, H(223.5, 126) + 1.3); }
   g.add(grp); }
 
-export function buildAqua(g, P3){ const A = AQUA, grp = new THREE.Group(), base = A.base = landH((A.s0 + A.s1)/2, (A.t0 + A.t1)/2), H = 3.9, M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildAqua(g, P3){ const A = AQUA, grp = new THREE.Group(), base = A.base = landH((A.s0 + A.s1)/2, (A.t0 + A.t1)/2), H = 3.9, mat = materialPalette(.8);
   const bx = (a0, a1, c0, c1, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(a1 - a0, y1 - y0, c1 - c0), m); me.position.set(...P3((a0 + a1)/2, (c0 + c1)/2, base + (y0 + y1)/2)); grp.add(me); return me; };
   const mural = canvasTex(512, 128, x => { const gr = x.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#5ec8e5'); gr.addColorStop(1, '#0d4f8b'); x.fillStyle = gr; x.fillRect(0, 0, 512, 128); x.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 512; i += 40){ x.beginPath(); x.arc(i + 20, 18, 16, Math.PI, 0); x.fill(); }
     const F = ['#ff8a2a', '#ffd23f', '#f2f2f2', '#ff5d8f']; for (let k = 0; k < 14; k++){ const fx = (k*71) % 500, fy = 40 + (k*37) % 76; x.fillStyle = F[k % 4]; x.beginPath(); x.ellipse(fx, fy, 14, 7, 0, 0, TAU); x.fill(); x.beginPath(); x.moveTo(fx - 12, fy); x.lineTo(fx - 22, fy - 7); x.lineTo(fx - 22, fy + 7); x.fill(); }
@@ -2773,7 +2895,7 @@ export function buildOMB(g, P3){ const grp = new THREE.Group(), steel = std(0x5f
     put({ s, t }, d); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildOceanHotels(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildOceanHotels(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const bx = (s0, s1, t0, t1, y0, y1, hex, base, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, base + (y0 + y1)/2)); grp.add(me); return me; };
   const txt = (text, w, h, fg, font, bg) => new THREE.MeshBasicMaterial({ transparent: !bg, map: canvasTex(1024, Math.round(1024*h/w), x => { const H = Math.round(1024*h/w); if (bg){ x.fillStyle = bg; x.fillRect(0, 0, 1024, H); } x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = fg; x.fillText(text, 512, H/2 + 4); }, false) });
   const plane = (w, h, m, s, t, y, ry) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(...P3(s, t, y)); me.rotation.y = ry; grp.add(me); return me; };
@@ -2814,7 +2936,7 @@ export function buildOceanHotels(g, P3){ const grp = new THREE.Group(), M = {}, 
     bx(fs - 2.4, fs, t0 + 13, t0 + 19, 3, 3.3, 0x1f5a3a, base); const sg = new THREE.Mesh(new THREE.PlaneGeometry(5.8, .7), txt('Ocean View Hotel', 5.8, .7, '#f3efe2', "italic bold 80px Georgia, serif", '#1f5a3a')); sg.position.set(...P3(fs - 2.42, t0 + 16, base + 2.75)); sg.rotation.y = FACE; grp.add(sg); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildBeacon(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .85, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildBeacon(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.85);
   const B = BEACON, fs = (fenceS((B.t0 + B.t1)/2) || 370), s0 = fs + .3, s1 = s0 + 5.6, y = Math.max(landH(s0 + .5, B.t0), landH(s0 + .5, B.t1), landH(s1, (B.t0 + B.t1)/2)) + .25;
   const box = (a0, a1, b0, b1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(a1 - a0, y1 - y0, b1 - b0), m || mat(hex)); me.position.set(...P3((a0 + a1)/2, (b0 + b1)/2, (y0 + y1)/2)); grp.add(me); return me; };
   const gm = new THREE.MeshStandardMaterial({ color: 0x9fc4cc, roughness: .1, metalness: .3, transparent: true, opacity: .55 }), glassM = () => gm;
@@ -2851,11 +2973,11 @@ export function buildW100(g, P3){ const grp = new THREE.Group(), glass = std(0x1
       for (let t = t0 + 1; t < t1; t += 9.3) for (const s of [s0 - .4, s1 - .8]){ const pr = new THREE.Mesh(new THREE.BoxGeometry(1.2, H + .3, 1), white); pr.position.set(...P3(s + .6, t, base + (H + .3)/2)); grp.add(pr); } } }   // (the wing's white piers, full height)
   g.add(grp); mergeStatic(grp); }
 
-export function buildSMB400(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildSMB400(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   let G = 0;
-  const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
-  const at = (geo, hex, s, t, y) => { const me = new THREE.Mesh(geo, mat(hex)); me.position.set(...P3(s, t, G + y)); grp.add(me); return me; };
-  const sign = (s, t, y, w, h, text, bg, fg, size, ry) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, bg, fg, 1024, Math.round(1024*h/w), size) })); sg.position.set(...P3(s, t, G + y)); sg.rotation.y = ry; grp.add(sg); return sg; };
+  const bx = streetBox(grp, P3, mat, () => G);
+  const at = streetShape(grp, P3, mat, () => G);
+  const sign = streetSign(grp, P3, () => G);
   const tree = (s, t, hex, r = 2, ht = 4.4) => { at(new THREE.CylinderGeometry(.13, .2, ht, 6), 0x8f8574, s, t, ht/2); const c = at(new THREE.IcosahedronGeometry(r, 1), hex, s, t, ht + r*.5); c.scale.y = .7; };
   const GL = 0x2c3640, CR = 0xe9e1cc;
   // ---- 402 Santa Monica Blvd: SM Blvd face at t -401.8 (out toward smaller t), 4th St face at s 786.8 ----
@@ -2888,11 +3010,11 @@ export function buildSMB400(g, P3){ const grp = new THREE.Group(), M = {}, mat =
     for (const t of [t0 + 6, t0 + 18]) tree(s0 - 4, t, 0x3f6e34, 2.4, 4.6); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildOcean1000(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildOcean1000(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   let G = 0;
-  const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
-  const at = (geo, hex, s, t, y) => { const me = new THREE.Mesh(geo, mat(hex)); me.position.set(...P3(s, t, G + y)); grp.add(me); return me; };
-  const palmAt = (s, t, h) => { const p = palm(h); p.position.set(...P3(s, t, landH(s, t))); grp.add(p); };
+  const bx = streetBox(grp, P3, mat, () => G);
+  const at = streetShape(grp, P3, mat, () => G);
+  const palmAt = streetPalm(grp, P3);
   const GL = 0x263038, BK = 0x1b1b1b;
   const face = S => (a, b, y0, y1, hex, dep = .12, out = 0) => bx(S - out - dep, S - out, a, b, y0, y1, hex);   // a slab on an Ocean Ave face (out toward smaller s)
   const railS = (S, a, b, y, hex = BK) => { bx(S - .03, S + .03, a, b, y + 1, y + 1.06, hex); for (let t = a; t <= b + .01; t += .15) bx(S - .015, S + .015, t - .015, t + .015, y, y + 1, hex); };
@@ -2927,11 +3049,11 @@ export function buildOcean1000(g, P3){ const grp = new THREE.Group(), M = {}, ma
     bx(S - 2.5, S - 1.8, t0 + 1, t1 - 1, 0, 1, 0x4a6e3a); palmAt(S - 4, (t0 + t1)/2 + 4, 13); for (const t of [t1 - 3, t1 - 7]) palmAt(S - 4.5, t, 14); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildAz4th(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildAz4th(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   let G = 0;
-  const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
-  const at = (geo, hex, s, t, y) => { const me = new THREE.Mesh(geo, mat(hex)); me.position.set(...P3(s, t, G + y)); grp.add(me); return me; };
-  const sign = (s, t, y, w, h, text, bg, fg, size, ry) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, bg, fg, 1024, Math.round(1024*h/w), size) })); sg.position.set(...P3(s, t, G + y)); sg.rotation.y = ry; grp.add(sg); return sg; };
+  const bx = streetBox(grp, P3, mat, () => G);
+  const at = streetShape(grp, P3, mat, () => G);
+  const sign = streetSign(grp, P3, () => G);
   const GL = 0x262d34, LS = 0xece6d6, J = 0xd3cbb8;
   // ---- the Milken Institute: 4th St face at s 762 (out toward bigger s), Arizona face at t -634.6 (out toward bigger t) ----
   { const s0 = 727.4, S = 762.0, t0 = -684.0, T = -634.6, H = 20; G = landH(S, T - 10);
@@ -2967,13 +3089,13 @@ export function buildAz4th(g, P3){ const grp = new THREE.Group(), M = {}, mat = 
     fA(S, s1, H - .4, H, WB, .4); f4(T + 2, T + 3.2, 1, 2.4, 0x3a3f44, .15); }   // (an ATM)
   g.add(grp); mergeStatic(grp); }
 
-export function buildWil34(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildWil34(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   let G = 0;
-  const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
-  const at = (geo, hex, s, t, y) => { const me = new THREE.Mesh(geo, mat(hex)); me.position.set(...P3(s, t, G + y)); grp.add(me); return me; };
-  const sign = (s, t, y, w, h, text, bg, fg, size, ry) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, bg, fg, 1024, Math.round(1024*h/w), size) })); sg.position.set(...P3(s, t, G + y)); sg.rotation.y = ry; grp.add(sg); return sg; };
+  const bx = streetBox(grp, P3, mat, () => G);
+  const at = streetShape(grp, P3, mat, () => G);
+  const sign = streetSign(grp, P3, () => G);
   const hip = (s0, s1, t0, t1, y, rise, hex) => { const ge = new THREE.ConeGeometry((t1 - t0)/Math.SQRT2, rise, 4, 1); ge.rotateY(Math.PI/4); const r = new THREE.Mesh(ge, mat(hex)); r.scale.set((s1 - s0)/(t1 - t0), 1, 1); r.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + y + rise/2)); grp.add(r); };
-  const palmAt = (s, t, h) => { const p = palm(h); p.position.set(...P3(s, t, landH(s, t))); grp.add(p); };
+  const palmAt = streetPalm(grp, P3);
   const GL = 0x23292f, WT = 0xf4f1e8, BK = 0x1c1c1c, TL = 0xc0643a;
   // ---- 319-335 Wilshire: Wilshire face at t -846.4 (looks toward bigger t), 4th St face at s 764.2 ----
   { const s0 = 716.6, S = 764.2, t0 = -877.8, T = -846.4, H = 8.4, YL = 0xd9a83e; G = landH(740, T) - .1;
@@ -3018,12 +3140,12 @@ export function buildWil34(g, P3){ const grp = new THREE.Group(), M = {}, mat = 
     for (const s of [s0 + 4, s1 - 3]) palmAt(s, T - 3, 13); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildWil5(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildWil5(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const T = -847.6, s0 = 924.6, s1 = 955, t0 = -891.2, G = landH(940, T) - .1;
   const bx = (a0, a1, b0, b1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(a1 - a0), y1 - y0, Math.abs(b1 - b0)), m || mat(hex)); me.position.set(...P3((a0 + a1)/2, (b0 + b1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
   const fW = (a, b, y0, y1, hex, dep = .1, out = 0) => bx(a, b, T + out, T + out + dep, y0, y1, hex);
   const sign = (s, t, y, w, h, text, bg, fg, size) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, bg, fg, 1024, Math.round(1024*h/w), size) })); sg.position.set(...P3(s, t, G + y)); grp.add(sg); return sg; };
-  const palmAt = (s, t, h) => { const p = palm(h); p.position.set(...P3(s, t, landH(s, t))); grp.add(p); };
+  const palmAt = streetPalm(grp, P3);
   const WT = 0xf6f5f1, TE = 0x3aa6a0, YL = 0xe9c23e, GL = 0x26313a, LV = 0x9b9d9c, SG = 0xa8c39b;
   // the streamline base: the lower rounded wing at the 5th St end, then the main two-storey front
   bx(s0 + 2, s0 + 7, t0, T, 0, 7.2, WT); bx(s0, s0 + 2, t0, T - 2, 0, 7.2, WT);
@@ -3057,7 +3179,7 @@ export function buildWil5(g, P3){ const grp = new THREE.Group(), M = {}, mat = (
   for (const s of [917, 928, 937.5, 952]) palmAt(s, T + 3.2, 16 + (s % 3));
   g.add(grp); mergeStatic(grp); }
 
-export function buildPickle(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildPickle(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const s0 = 717.2, S = 763.2, t0 = -578.4, t1 = -518.6; let G = null; const H = (s, t) => G ?? landH(s, t) + .03;   // (the lot slopes down toward SM Blvd like the street: everything sits on the ground where it is)
   const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, H((a + b)/2, (c + d)/2) + (y0 + y1)/2)); grp.add(me); return me; };
   const ck = canvasTex(32, 32, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = '#b9c0c4'; x.lineWidth = 2; for (let i = -32; i < 64; i += 8){ x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 32, 32); x.stroke(); x.beginPath(); x.moveTo(i + 32, 0); x.lineTo(i, 32); x.stroke(); } });
@@ -3079,11 +3201,11 @@ export function buildPickle(g, P3){ const grp = new THREE.Group(), M = {}, mat =
   for (const [s, t] of [[719.5, -578], [719.5, -546], [762, -578], [762, -546], [738.4, -562]]){ const po = new THREE.Mesh(new THREE.CylinderGeometry(.09, .12, 8, 8), mat(0x6a7074, .4, .6)); po.position.set(...P3(s, t, H(s, t) + 4)); grp.add(po); const hd = new THREE.Mesh(new THREE.BoxGeometry(.9, .2, .5), new THREE.MeshBasicMaterial({ color: 0xf6f3e6 })); hd.position.set(...P3(s, t, H(s, t) + 8)); grp.add(hd); }   // the court lights
   g.add(grp); mergeStatic(grp); }
 
-export function buildOceanS(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildOceanS(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   let G = 0;
-  const bx = (s0, s1, t0, t1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), m || mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
-  const sign = (s, t, y, w, h, text, bg, fg, size, ry) => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: labelTex(text, bg, fg, 1024, Math.round(1024*h/w), size) })); sg.position.set(...P3(s, t, G + y)); sg.rotation.y = ry; grp.add(sg); return sg; };
-  const palmAt = (s, t, h) => { const p = palm(h); p.position.set(...P3(s, t, landH(s, t))); grp.add(p); };
+  const bx = streetBox(grp, P3, mat, () => G);
+  const sign = streetSign(grp, P3, () => G);
+  const palmAt = streetPalm(grp, P3);
   const GL = 0x34495a, gm = std(0xbfdbe2, .08, .2); gm.transparent = true; gm.opacity = .42; const OW = -Math.PI/2;
   // ---- the Waverly: its long face on Olympic at t 266 (looks toward smaller t), its end on Ocean at s 423.4 ----
   { const T = 266.2, s0 = 423.4, s1 = 575, H = 20.5; G = landH(480, T) - .2;
@@ -3110,7 +3232,7 @@ export function buildOceanS(g, P3){ const grp = new THREE.Group(), M = {}, mat =
       bx(ps - .1, ps + .1, pt - 1.4, pt + 1.4, 4.2, 6.6, 0xf2d23c); sign(ps - .12, pt, 5.4, 2.6, 2.2, 'OCEAN LODGE', '#f2d23c', '#1d4fa0', 170, OW); sign(ps - .12, pt, 4.5, 1.6, .35, 'OFFICE', '#d9262b', '#ffffff', 150, OW); bx(ps - .08, ps + .08, pt - 1.2, pt + 1.2, 6.9, 8, 0x9fd4ea); sign(ps - .1, pt, 7.45, 2.2, .9, 'OCEAN LODGE', '#9fd4ea', '#1d4fa0', 150, OW); } }
   g.add(grp); mergeStatic(grp); }
 
-export function buildRand(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildRand(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const cs = 526.1, ct = 404.3, A = 46.4, B = 86.6, W = 17, H = 25.2, N = 56, G = landH(cs, ct) - .3, WH = 0xf1f1ee;
   const E = (a, r) => [cs + (A - r)*Math.cos(a), ct + (B - r)*Math.sin(a)], V = (s, t, y) => new THREE.Vector3(...P3(s, t, G + y));
   const tex = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#e9ecec'; x.fillRect(0, 0, w, h);
@@ -3148,16 +3270,16 @@ export function buildInkWell(g, P3){ const grp = new THREE.Group(), s = 166.1, t
     c.quaternion.setFromUnitVectors(up, d); c.position.copy(base).addScaledVector(d, L/2); grp.add(c); }
   addSolid(s, t, .8); g.add(grp); mergeStatic(grp); }
 
-export function buildSMB300(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildSMB300(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const s0 = 735.2, s1 = 762.2, T = -404.2, G = landH((s0 + s1)/2, T) - .1, RD = 0xb3203a;
-  const bx = (a, b, c, d, y0, y1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat, () => G);
   bx(s0 + .6, s1 - .6, T - .08, T, .3, 3.1, 0x2a3138); for (let s = s0 + .6; s < s1; s += 4.4) bx(s, s + .35, T - .14, T, 0, 3.2, 0x7d807f);   // shop glass between concrete piers
   for (let s = s0 + 1; s < s1 - 3; s += 4.4) bx(s, s + 3.6, T - 1.3, T, 3.2, 4.1, RD);   // the crimson box awnings
   { const c = s1 - 3.5; bx(c - 1.5, c + 1.5, T - .2, T, 3.6, 5.8, RD); const L = ['DESIGN', 'WITHIN', 'REACH'];
     for (let k = 0; k < 3; k++){ const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .42), new THREE.MeshBasicMaterial({ map: labelTex(L[k], '#b3203a', '#ffffff', 512, 136, 92) })); sg.position.set(...P3(c, T - .22, G + 5.2 - k*.5)); sg.rotation.y = Math.PI; grp.add(sg); } }   // the white square logo on its red panel
   g.add(grp); mergeStatic(grp); }
 
-export function buildFourth1500(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .85, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildFourth1500(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.85);
   const S = 786.4, T0 = -195.6, T1 = -186.8, E = -149.8, S1 = 804.6, G = landH(S - 1, T1), cream = 0xd9cba4, glass = 0x3a444c, frame = 0x6f6a5c, dark = 0x23262a;
   const bx = (a, b, c, d, y0, y1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), typeof hex === 'number' ? mat(hex) : hex); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
   const carved = new THREE.MeshStandardMaterial({ roughness: .9, map: canvasTex(128, 160, x => { x.fillStyle = '#a3946c'; x.fillRect(0, 0, 128, 160); x.lineCap = 'round';   // made-up scrolls and leaves round a shield
@@ -3183,7 +3305,7 @@ export function buildFourth1500(g, P3){ const grp = new THREE.Group(), M = {}, m
   g.add(grp); mergeStatic(grp); }
 
 export function buildTarget420(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - TARGET420[0].s) < 1.2 && Math.abs(b.box[1] - TARGET420[0].t0) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+  const grp = new THREE.Group(), mat = materialPalette(.8);
   const W0 = 838.4, S = 884.05, T = -195.55, TS = -156.2, TOP = B.top, CAN = TOP - 3.3, RED = 0xc8102e, alu = 0xb9bdc0, glass = 0x2f3a42, gl = (s, t) => landH(s, t) - .15;
   const bx = (a, b, c, d, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), typeof m === 'number' ? mat(m) : m); me.position.set(...P3((a + b)/2, (c + d)/2, (y0 + y1)/2)); grp.add(me); return me; };
   const tex = (w, h, draw, rx, ry) => { const t = canvasTex(w, h, draw); t.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({ map: t, roughness: .85 }); };
@@ -3207,7 +3329,7 @@ export function buildTarget420(g, P3){ const B = CITY.bldgs.find(b => b.box && M
   plane(4.2, 1.3, canvasTex(512, 160, x => { x.clearRect(0, 0, 512, 160); x.fillStyle = '#f7f7f5'; x.font = 'bold 128px Helvetica, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('target', 256, 84); }, false, true), S + .08, d0 + 2.6, (CAN + .8 + TOP)/2 + .05, Math.PI/2);
   g.add(grp); mergeStatic(grp); }
 
-export function buildPark500(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildPark500(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const { s1: S1, t0: T0, t1: T1, bars: BARS, pod: POD, fh: FH, n: NF } = PARK500, sW = t => lerp(910.2, 908.6, (t - T0)/(T1 - T0)), white = 0xefefec, teal = 0x4d8f8c, dark = 0x34383b, G0 = landH(sW(T0), T0) - .1;
   const bx = (a, b, c, d, y0, y1, m, ry = 0) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), typeof m === 'number' ? mat(m, m === teal ? .25 : .8, m === teal ? .3 : 0) : m); me.position.set(...P3((a + b)/2, (c + d)/2, (y0 + y1)/2)); if (ry) me.rotation.y = ry; grp.add(me); return me; };
   const fins = (len, h) => { const t = canvasTex(64, 64, x => { x.fillStyle = '#2b2e31'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#5c6165'; for (let k = 0; k < 64; k += 8) x.fillRect(k, 0, 3, 64); x.fillStyle = '#3f6e6c'; x.fillRect(0, 14, 64, 30); for (let k = 0; k < 64; k += 8) { x.fillStyle = '#5c6165'; x.fillRect(k, 14, 3, 30); } }); t.repeat.set(len/1.6, h/FH); return new THREE.MeshStandardMaterial({ map: t, roughness: .6 }); };
@@ -3291,7 +3413,7 @@ export function buildOceanView(g, P3){ const grp = new THREE.Group(), O = OCEANV
   g.add(grp); mergeStatic(grp); }
 
 export function buildFCCS(g, P3){ const L = FCCS[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), Y = B.top - B.h + L.ht, white = 0xf3efe6, tile = 0xb5532f, wood = 0x4a2e22;
+  const grp = new THREE.Group(), mat = mattePalette(.85), Y = B.top - B.h + L.ht, white = 0xf3efe6, tile = 0xb5532f, wood = 0x4a2e22;
   const bx = (a, b, c, d, y0, y1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), typeof hex === 'number' ? mat(hex) : hex); me.position.set(...P3((a + b)/2, (c + d)/2, (y0 + y1)/2)); grp.add(me); return me; };
   // a red tile gable roof over a wing: eaves at y, ridge `rise` higher, along s or t, overhanging .45
   const gable = (s0, s1, t0, t1, y, rise, alongS) => { const o = .45, a = s0 - o, b = s1 + o, c = t0 - o, d = t1 + o, v = [], q = (...P) => { const V = P.map(([s, t, h]) => P3(s, t, h)); v.push(...V[0], ...V[1], ...V[2], ...V[0], ...V[2], ...V[3]); }, tri = (...P) => P.forEach(([s, t, h]) => v.push(...P3(s, t, h)));
@@ -3340,7 +3462,7 @@ export function buildMural710(g, P3){ const L = MURAL710[0], B = CITY.bldgs.find
   me.position.set(...P3(B.box[0] - .06, (t0 + t1)/2, y0 - 1.5 + (H + 1.2)/2)); me.rotation.y = -Math.PI/2; g.add(me); }   // (its foot below the sidewalk, which slopes)
 
 export function buildPali(g, P3){ const L = PALI[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, Y = y0 + L.ht, cream = L.c, tile = 0xb0502e, iron = 0x26221f, P = B.p;
+  const grp = new THREE.Group(), mat = mattePalette(.85), y0 = B.top - B.h, Y = y0 + L.ht, cream = L.c, tile = 0xb0502e, iron = 0x26221f, P = B.p;
   const bx = (a, b, c, d, u0, u1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), u1 - u0, Math.abs(d - c)), typeof hex === 'number' ? mat(hex) : hex); me.position.set(...P3((a + b)/2, (c + d)/2, (u0 + u1)/2)); grp.add(me); return me; };
   // where the wall really is (OpenStreetMap's outline has little bays): the outermost edge crossing a line at s (for a north/south face) or t (east/west)
   const wallAt = (alongS, u, far) => { let best = null; for (let k = 0; k < P.length; k++){ const A = P[k], C = P[(k + 1) % P.length], a = alongS ? A[0] : A[1], c = alongS ? C[0] : C[1]; if ((a - u)*(c - u) > 0 || a === c) continue; const f = (u - a)/(c - a), v = alongS ? A[1] + (C[1] - A[1])*f : A[0] + (C[0] - A[0])*f; if (best == null || (far ? v > best : v < best)) best = v; } return best; };
@@ -3430,7 +3552,7 @@ export function buildMonicaCC(g, P3){ const L = MONICA_CC[0], B = CITY.bldgs.fin
     me.position.set(...P3(1234.5, F + .33, y0 + 3.4)); grp.add(me); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildPierside(g, P3, palmOf){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), S0 = 470, S1 = 516.4, SE = 519.4, N = 9.8, S = 30, B = 13.2, TOP = 38.5, white = 0xf2f3f2, blue = 0x8fcbe0, gray = 0x6d7275, dark = 0x2c3439;
+export function buildPierside(g, P3, palmOf){ const grp = new THREE.Group(), mat = mattePalette(.8), S0 = 470, S1 = 516.4, SE = 519.4, N = 9.8, S = 30, B = 13.2, TOP = 38.5, white = 0xf2f3f2, blue = 0x8fcbe0, gray = 0x6d7275, dark = 0x2c3439;
   const bx = (a, b, c, d, y0, y1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(b - a, y1 - y0, d - c), mat(hex, hex === dark ? .25 : .8)); me.position.set(...P3((a + b)/2, (c + d)/2, (y0 + y1)/2)); grp.add(me); };
   bx(510, SE + .05, 22.75, S + .05, B, 42.9, white); for (let y = 17; y < 42; y += 3.4){ bx(510, SE + .07, S, S + .065, y, y + .04, 0xd5d9da); bx(SE, SE + .065, 22.8, S, y, y + .04, 0xd5d9da); }   // the tower, in big panels
   // the windows: face = the wall's t, out = which way it faces; low = how far down its walls go
@@ -3450,13 +3572,13 @@ export function buildPierside(g, P3, palmOf){ const grp = new THREE.Group(), M =
   palmOf([[480, 33.4, 1.2, .4], [487, 34.2, 1.35, 1.9], [493, 33, 1.1, 3.1], [499, 33.8, 1.3, 4.2], [506, 33.2, 1.2, 5.5]]);
   g.add(grp); mergeStatic(grp); }
 
-export function buildStationHotels(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m)), glassM = std(0x3f7f88, .12, .35), blueG = std(0x2f5f8a, .1, .4), white = 0xf3f2ee;
+export function buildStationHotels(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8), glassM = std(0x3f7f88, .12, .35), blueG = std(0x2f5f8a, .1, .4), white = 0xf3f2ee;
   const baseOf = (s0, t0) => { const b = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - s0) < 1.2 && Math.abs(b.box[1] - t0) < 1.2); return b ? b.base : landH(s0, t0) - .2; };
   // a flat picture on a wall from (s0, t0) to (s1, t1), y0 to y1 above the base, set out `out` meters toward (ns, nt)
   const quad = (s0, t0, s1, t1, ns, nt, y0, y1, m, out = .08, rep = 1) => { const a = P3(s0 + ns*out, t0 + nt*out, y0), b = P3(s1 + ns*out, t1 + nt*out, y0), geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, b[0], y1, b[2], a[0], y1, a[2]], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, rep, 0, rep, 1, 0, 1], 2)); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.computeVertexNormals();
     const me = new THREE.Mesh(geo, m); grp.add(me); return me; };
-  const bx = (a, b, c, d, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m); me.position.set(...P3((a + b)/2, (c + d)/2, (y0 + y1)/2)); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, material => material);
   const pic = (w, h, draw) => new THREE.MeshStandardMaterial({ map: canvasTex(w, h, draw), roughness: .75, side: THREE.DoubleSide });
   // ---- the Courtyard: red and orange tiles patched with pale ones, deep windows with teal rails (2 floors; 30 m of wall per picture)
   { const S0 = 838, S1 = 883.2, T0 = -59.4, T1 = -13.8, B = baseOf(S0, T0), Y = [0, 4.5, 8, 11.5, 15, 18.5, 22], R = mulberry(425);
@@ -3508,7 +3630,7 @@ export function buildLibrary(g, P3, palms){ const grp = new THREE.Group(), white
   const quad = (s0, t0, s1, t1, ns, nt, y0, y1, m, out = .08, rep = 1) => { const a = P3(s0 + ns*out, t0 + nt*out, y0), b = P3(s1 + ns*out, t1 + nt*out, y0), geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, b[0], y1, b[2], a[0], y1, a[2]], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, rep, 0, rep, 1, 0, 1], 2)); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.computeVertexNormals();
     grp.add(new THREE.Mesh(geo, m)); };
-  const bx = (a, b, c, d, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m); me.position.set(...P3((a + b)/2, (c + d)/2, (y0 + y1)/2)); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, material => material);
   // the walls: 30 m of wall per picture, three floors, beige panels with a taupe strip between bays, a white parapet band on top
   const wall = new THREE.MeshStandardMaterial({ roughness: .8, side: THREE.DoubleSide, map: canvasTex(1024, 460, (x, w, h) => { const m = w/30, fl = h/3;
     x.fillStyle = '#d9cfbd'; x.fillRect(0, 0, w, h); x.fillStyle = '#e6decf'; for (let k = 0; k < 5; k++) x.fillRect(k*6*m + 3.2*m, 0, 1.4*m, h);
@@ -3567,7 +3689,7 @@ export function buildProper(g, P3){ const grp = new THREE.Group(), b = CITY.bldg
    bullnose, glass-railed balconies, warm cream curtains, a glass bridge over the entry drive to the old tower, lower blocks south along
    7th, white back blocks with the rooftop pool. (Guesses: each block's length and height, the wave spots, the back blocks, the pool size.) */
 export function buildProperWing(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1152.4) < 1.2 && Math.abs(b.box[1] + 795.4) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), Y0 = B.top - B.h, S0 = 1152.4, TN = -778;
+  const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, S0 = 1152.4, TN = -778;
   const W = (u, v, y) => P3(S0 + v, TN + u, Y0 + y);   // (u runs south along 7th from the bullnose's tip, v in from the 7th St face)
   const conc = new THREE.MeshStandardMaterial({ color: 0xe2e0da, roughness: .95, side: THREE.DoubleSide, map: canvasTex(128, 64, x => { x.fillStyle = '#a3a29d'; x.fillRect(0, 0, 128, 64); for (let k = 0; k < 16; k++){ x.fillStyle = `rgba(${k % 2 ? 255 : 60},${k % 2 ? 255 : 60},${k % 2 ? 250 : 55},.07)`; x.fillRect(0, k*4, 128, 4); } }) });
   const glassTex = (lobby) => { const t = canvasTex(128, 128, x => { x.fillStyle = lobby ? '#5d6a6c' : '#27333a'; x.fillRect(0, 0, 128, 128);
@@ -3582,8 +3704,7 @@ export function buildProperWing(g, P3){ const B = CITY.bldgs.find(b => b.box && 
   const off = (P, d) => { const sg = area(P) > 0 ? 1 : -1; return P.map((p, i) => { const a = P[(i + P.length - 1) % P.length], b = P[(i + 1) % P.length];
     const n1 = [ (p[1] - a[1]), -(p[0] - a[0]) ], n2 = [ (b[1] - p[1]), -(b[0] - p[0]) ], l1 = Math.hypot(...n1) || 1, l2 = Math.hypot(...n2) || 1, nx = n1[0]/l1 + n2[0]/l2, ny = n1[1]/l1 + n2[1]/l2, ln = Math.hypot(nx, ny) || 1;
     return [p[0] + sg*d*nx/ln, p[1] + sg*d*ny/ln]; }); };
-  const ext = (P, y0, y1, m) => { const geo = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0], p[1]))), { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }), a = geo.attributes.position;
-    for (let i = 0; i < a.count; i++){ const w = W(a.getX(i), a.getY(i), y0 + a.getZ(i)); a.setXYZ(i, w[0], w[1], w[2]); } geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const ext = streetExtrusion(grp, W);
   const seg = (a, b, y0, y1, dep, m) => { const A = W(a[0], a[1], 0), C = W(b[0], b[1], 0), L = Math.hypot(C[0] - A[0], C[2] - A[2]); if (L < .05) return; const me = new THREE.Mesh(new THREE.BoxGeometry(L, y1 - y0, dep), m);
     me.position.set((A[0] + C[0])/2, Y0 + (y0 + y1)/2, (A[2] + C[2])/2); me.rotation.y = -Math.atan2(C[2] - A[2], C[0] - A[0]); grp.add(me); };
   const arc = (cu, cv, r, a0, a1, n) => { const o = []; for (let k = 0; k <= n; k++){ const a = a0 + (a1 - a0)*k/n; o.push([cu + r*Math.cos(a), cv + r*Math.sin(a)]); } return o; };
@@ -3749,7 +3870,7 @@ export function buildGold(g, P3){ const grp = new THREE.Group(), M = {}, mat = (
     if (n > 1 && h % 2) put(new THREE.BoxGeometry(1.5, .9, 1.2), mat(0xbdbfbd), s1 - Math.min(5, W*.3), tc, top + .45); }   // (a vent box)
   g.add(grp); mergeStatic(grp); }
 
-export function buildShores(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), glass = mat(0x46525a, .2);
+export function buildShores(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.8), glass = mat(0x46525a, .2);
   const facade = canvasTex(512, 128, (x, w, h) => { x.fillStyle = '#f3f3ef'; x.fillRect(0, 0, w, h);   // one floor (3.1 m) of one stretch (14.4 m)
     const balc = (a, b) => { x.fillStyle = '#59636a'; x.fillRect(a, 16, b - a, 92); x.fillStyle = '#39434a'; x.fillRect(a + 6, 24, b - a - 12, 54); x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(a, 16, b - a, 14); x.fillStyle = '#d9dad6'; for (let i = a; i < b; i += 7) x.fillRect(i, 74, 2, 34); x.fillRect(a, 72, b - a, 4); };
     balc(14, 88); balc(98, 172); x.fillStyle = '#4b4f50'; x.fillRect(196, 10, 7, 106); x.fillRect(212, 10, 7, 106); x.fillStyle = '#d5d6d2'; x.fillRect(240, 18, 92, 88); x.fillStyle = '#8a9aa6'; x.fillRect(246, 26, 38, 70); x.fillStyle = '#70808c'; x.fillRect(288, 26, 38, 70); x.fillStyle = '#4b4f50'; x.fillRect(350, 10, 7, 106); balc(372, 438); balc(446, 506);
@@ -3816,10 +3937,10 @@ export function buildVPlay(g, P3){ if (!SOUTHP.on) return; const grp = new THREE
     const a = pt(L/2, -.3), b = pt(L/2, W + .3), n = wall(a, b, .5, .03, new THREE.MeshStandardMaterial({ color: 0x1f2528, roughness: .9, transparent: true, opacity: .75 })); n.me.position.y += .12; g.add(n.me); const tp = wall(a, b, .05, .05, std(0xf2f2ee, .8)); tp.me.position.y += .78; grp.add(tp.me); for (const p of [a, b]){ const h = landH(...p), c = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .95, 8), steel); c.position.set(...P3(p[0], p[1], h + .47)); grp.add(c); } }
   g.add(grp); mergeStatic(grp); }
 
-export function buildOFW505(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r));
+export function buildOFW505(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), mat = mattePalette(.85);
   const brick = 0x8e4a38, cream = 0xeee4cc, green = 0x3f6a45;
   const gAt = (s, t) => landH(s, t);
-  const bx = (a, b, c, d, y0, y1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, (y0 + y1)/2)); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat);
   // a picture on a wall facing the beach (west, -s), from t0 to t1 and y0 to y1, its corners set with P3 (the coast bends here)
   const front = (s, t0, t1, y0, y1, tex) => { const A = P3(s, t0, y0), B = P3(s, t1, y0), C = P3(s, t1, y1), D = P3(s, t0, y1), geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...B, ...C, ...A, ...C, ...D], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2)); geo.computeVertexNormals();
@@ -3875,13 +3996,11 @@ export function buildOFW505(g, P3){ if (!SOUTHP.on) return; const grp = new THRE
     { const yb = gAt(278, 2508) - .3; turret(274.3, 2506.4, yb, 9.6, 1.6, 3); hip(275, 282.2, 2498.8, 2518.8, yb + 10.2, 1.8); } }
   g.add(grp); mergeStatic(grp); }
 
-export function buildVSuites(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), L = VSUITES[0];
+export function buildVSuites(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), mat = mattePalette(.85), L = VSUITES[0];
   const s0 = L.s, s1 = 279.4, t0 = L.t0, t1 = 2414.8, gy = landH(s0 - 1, (t0 + t1)/2) - .3, H = L.ht, iron = 0x1f1f1f;
-  const bx = (a, b, c, d, y0, y1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, (y0 + y1)/2)); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat);
   // a picture on a wall, from its left end A to its right end B (as seen from outside), its corners set with P3 (the coast bends here)
-  const wall = (A, B, y0, y1, tex) => { const P = [P3(...A, y0), P3(...B, y0), P3(...B, y1), P3(...A, y1)], geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute([...P[0], ...P[1], ...P[2], ...P[0], ...P[2], ...P[3]], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2)); geo.computeVertexNormals();
-    grp.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: .85, side: THREE.DoubleSide }))); };
+  const wall = streetWall(grp, P3);
   const win = (x, X, Y, W, Hh, trim) => { if (trim){ x.fillStyle = trim; x.fillRect(X - 7, Y - 7, W + 14, Hh + 16); } x.fillStyle = '#3b4650'; x.fillRect(X, Y, W, Hh); x.fillStyle = '#f2efe6'; x.fillRect(X, Y + Hh*.45, W, 4); x.fillRect(X + W/2 - 2, Y, 4, Hh); x.fillRect(X, Y, W, 4); x.fillRect(X, Y + Hh - 4, W, 4); };
   const fl = 5, fh = (H - 1.3)/fl;   // five floors under a parapet
   // the front on Ocean Front Walk: red brick, buff quoins up both corners, buff frames and diamonds round the windows, a buff cornice
@@ -3907,12 +4026,10 @@ export function buildVSuites(g, P3){ if (!SOUTHP.on) return; const grp = new THR
     if (f < fl - 1){ const lad = bx(sx + .35, sx + .45, a + .4, a + .5, y, y + fh, iron); } }
   g.add(grp); mergeStatic(grp); }
 
-export function buildCadillac(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), L = CADILLAC[0];
+export function buildCadillac(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), mat = mattePalette(.85), L = CADILLAC[0];
   const s0 = L.s, s1 = 278.8, t0 = L.t0, t1 = 2380.6, gy = landH(s0 - 1, (t0 + t1)/2) - .3, H = L.ht, teal = 0x5fae9f, iron = 0x222222;
-  const bx = (a, b, c, d, y0, y1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, (y0 + y1)/2)); grp.add(me); return me; };
-  const wall = (A, B, y0, y1, tex) => { const P = [P3(...A, y0), P3(...B, y0), P3(...B, y1), P3(...A, y1)], geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute([...P[0], ...P[1], ...P[2], ...P[0], ...P[2], ...P[3]], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2)); geo.computeVertexNormals();
-    grp.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: .85, side: THREE.DoubleSide }))); };
+  const bx = streetBox(grp, P3, mat);
+  const wall = streetWall(grp, P3);
   // a face: taupe-pink stucco above a brown ground floor, a teal band between, teal banded bays (with little X panels between the windows), a teal cornice
   const face = (len, bays, shops) => canvasTex(Math.round(len*50), 890, (x, w, h) => { const k = w/len, ky = h/H, G = 4.3*ky, tealC = '#5fae9f', dk = '#4b9283';
     x.fillStyle = '#c3a493'; x.fillRect(0, 0, w, h); x.fillStyle = '#93766a'; x.fillRect(0, h - G, w, G);
@@ -3936,7 +4053,7 @@ export function buildCadillac(g, P3){ if (!SOUTHP.on) return; const grp = new TH
     for (let i = 0; i <= 20; i++){ const s = lerp(s0 + .2, s1 - .2, i/20); bx(s - .03, s + .03, t0 + .15, t0 + .21, y, y + 1.1, iron); } bx(s0 + .2, s1 - .2, t0 + .13, t0 + .23, y + 1.05, y + 1.12, iron); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildOFWBeach(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), M = {}, mat = (hex, r = .8) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), teal = 0x4f8f86, conc = 0xc9c4b8;
+export function buildOFWBeach(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), mat = mattePalette(.8), teal = 0x4f8f86, conc = 0xc9c4b8;
   // the tall palms in a row along the beach side of Ocean Front Walk, Rose Ave to past Brooks (OpenStreetMap's line of the walk)
   const W = [[230.6, 2262.4], [231.4, 2356.8], [231.2, 2451.6], [235.4, 2541.8], [237.4, 2632.4], [237.0, 2722.2], [240.6, 2808.4], [245.4, 2960.0], [254.2, 3031.0], [267.2, 3102.0]];
   const sAt = t => { for (let i = 1; i < W.length; i++) if (t <= W[i][1]){ const [a, b] = [W[i - 1], W[i]], f = (t - a[1])/(b[1] - a[1]); return a[0] + (b[0] - a[0])*f; } return W[W.length - 1][0]; };
@@ -3970,11 +4087,9 @@ export function buildOFWBeach(g, P3){ if (!SOUTHP.on) return; const grp = new TH
   for (const [s, t] of [[226, 2352.5], [226, 2361.5]]){ const y = landH(s, t); for (let k = 0; k < 3; k++){ const c = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 1, 10), mat(0xf2c919, .5)); c.position.set(...P3(s, t + (k - 1)*1.4, y + .5)); grp.add(c); } }   // (yellow bollards at the end of Dudley)
   g.add(grp); mergeStatic(grp); }
 
-export function buildVBSuites(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), M = {}, mat = (hex, r = .8) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), [SU, ON] = VBSUITES;
-  const bx = (a, b, c, d, y0, y1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, (y0 + y1)/2)); grp.add(me); return me; };
-  const wall = (A, B, y0, y1, tex) => { const P = [P3(...A, y0), P3(...B, y0), P3(...B, y1), P3(...A, y1)], geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute([...P[0], ...P[1], ...P[2], ...P[0], ...P[2], ...P[3]], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2)); geo.computeVertexNormals();
-    grp.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: .85, side: THREE.DoubleSide }))); };
+export function buildVBSuites(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), mat = mattePalette(.8), [SU, ON] = VBSUITES;
+  const bx = streetBox(grp, P3, mat);
+  const wall = streetWall(grp, P3);
   const fit = (x, txt, maxW, px, font) => { x.font = `${font} ${px}px Arial`; const m = x.measureText(txt).width; if (m > maxW) x.font = `${font} ${(px*maxW/m).toFixed(1)}px Arial`; };
   // 1) the one-story shops at 1301 (2025 photo): Charlie's Deli on the corner (green-and-white checks, graffiti shutter, palm-leaf mural, red sign), El Huarique in
   //    yellow-orange with a teal awning, then TATTOO in red; a cable rail round the roof deck with flags
@@ -4013,12 +4128,10 @@ export function buildVBSuites(g, P3){ if (!SOUTHP.on) return; const grp = new TH
       const A = P3(s0 - 1, t, y), B = P3(s0 - 1, t + 1, y); sg.position.set(...A); sg.rotation.y = Math.atan2(B[0] - A[0], B[2] - A[2]) + Math.PI/2; grp.add(sg); bx(s0 - 1.6, s0, t - .03, t + .03, y + .42, y + .48, 0x1e1e1e); } }
   g.add(grp); mergeStatic(grp); }
 
-export function buildGoodSee(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), M = {}, mat = (hex, r = .8) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), L = GOODSEE[0];
+export function buildGoodSee(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), mat = mattePalette(.8), L = GOODSEE[0];
   const s0 = L.s, s1 = 289.2, t0 = L.t0, t1 = 2768.8, gy = landH(s0 - 1, t0 + 5) - .3, H = L.ht;
-  const bx = (a, b, c, d, y0, y1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, (y0 + y1)/2)); grp.add(me); return me; };
-  const wall = (A, B, y0, y1, tex) => { const P = [P3(...A, y0), P3(...B, y0), P3(...B, y1), P3(...A, y1)], geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute([...P[0], ...P[1], ...P[2], ...P[0], ...P[2], ...P[3]], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2)); geo.computeVertexNormals();
-    grp.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: .85, side: THREE.DoubleSide }))); };
+  const bx = streetBox(grp, P3, mat);
+  const wall = streetWall(grp, P3);
   // the Park Ave wall, covered in graffiti from end to end (made-up letters, not copies of the real pieces): a pink-and-teal sky band up top,
   // bubble letters in white, silver, blue, orange and green below, black outlines
   wall([s1, t0 - .05], [s0, t0 - .05], gy, gy + H, canvasTex(2100, 460, (x, w, h) => { const R = mulberry(2732), ky = h/H;
@@ -4043,9 +4156,7 @@ export function buildGoodSee(g, P3){ if (!SOUTHP.on) return; const grp = new THR
 
 export function buildCharly(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), L = CHARLY[0];
   const s0 = L.s, s1 = 310.2, t0 = L.t0, t1 = 3168.4, gy = landH(s0 - 1, (t0 + t1)/2) - .3, H = L.ht + .2;
-  const wall = (A, B, y0, y1, tex) => { const P = [P3(...A, y0), P3(...B, y0), P3(...B, y1), P3(...A, y1)], geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute([...P[0], ...P[1], ...P[2], ...P[0], ...P[2], ...P[3]], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2)); geo.computeVertexNormals();
-    grp.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: .85, side: THREE.DoubleSide }))); };
+  const wall = streetWall(grp, P3);
   const fit = (x, txt, maxW, px, font) => { x.font = `${font} ${px}px Arial`; const m = x.measureText(txt).width; if (m > maxW) x.font = `${font} ${(px*maxW/m).toFixed(1)}px Arial`; };
   const win = (x, X, Y, W, Hh) => { x.fillStyle = '#f2efe6'; x.fillRect(X - 5, Y - 5, W + 10, Hh + 10); x.fillStyle = '#3c454c'; x.fillRect(X, Y, W, Hh); x.fillStyle = '#f2efe6'; x.fillRect(X + W/2 - 2, Y, 4, Hh); };
   // on Ocean Front Walk: Charly Temmel's (the cartoon ice cream man in a top hat and red tailcoat holding a cone, a huge cone of scoops, an ice cream
@@ -4082,11 +4193,9 @@ export function buildCharly(g, P3){ if (!SOUTHP.on) return; const grp = new THRE
     x.fillStyle = '#8a5a4a'; x.fillRect(24.5*k, h - .7*ky, 4*k, .7*ky); }, false));
   g.add(grp); mergeStatic(grp); }
 
-export function buildBigDaddy(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), M = {}, mat = (hex, r = .8) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), [BD, SW] = BIGDADDY;
-  const bx = (a, b, c, d, y0, y1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, (y0 + y1)/2)); grp.add(me); return me; };
-  const wall = (A, B, y0, y1, tex) => { const P = [P3(...A, y0), P3(...B, y0), P3(...B, y1), P3(...A, y1)], geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute([...P[0], ...P[1], ...P[2], ...P[0], ...P[2], ...P[3]], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2)); geo.computeVertexNormals();
-    grp.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: .85, side: THREE.DoubleSide }))); };
+export function buildBigDaddy(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), mat = mattePalette(.8), [BD, SW] = BIGDADDY;
+  const bx = streetBox(grp, P3, mat);
+  const wall = streetWall(grp, P3);
   const fit = (x, txt, maxW, px, font) => { x.font = `${font} ${px}px Georgia, serif`; const m = x.measureText(txt).width; if (m > maxW) x.font = `${font} ${(px*maxW/m).toFixed(1)}px Georgia, serif`; };
   // 1) Big Daddy's Food Corner: a teal arcade, tall round arches on white columns with curly capitals, the shops' bright menus deep inside
   { const s0 = BD.s, t0 = BD.t0, t1 = 3240.6, gy = landH(s0 - 1, (t0 + t1)/2) - .3, H = BD.ht, n = 10, bw = (t1 - t0)/n, ah = 5.2;
@@ -4116,10 +4225,10 @@ export function buildBigDaddy(g, P3){ if (!SOUTHP.on) return; const grp = new TH
     for (let t = t0 + 2; t < t1 - 1; t += 2.6) addSolid(ps + 1.7, t, 1.6); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildOFWVendors(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), M = {}, mat = (hex, r = .8) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), R = mulberry(3240);
+export function buildOFWVendors(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), mat = mattePalette(.8), R = mulberry(3240);
   const W = [[231.2, 2451.6], [235.4, 2541.8], [237.4, 2632.4], [237.0, 2722.2], [240.6, 2808.4], [245.4, 2960.0], [254.2, 3031.0], [267.2, 3102.0], [270.6, 3160.8], [270.4, 3172.2], [262.8, 3242.2], [248.4, 3320.2]];
   const sAt = t => { for (let i = 1; i < W.length; i++) if (t <= W[i][1]){ const [a, b] = [W[i - 1], W[i]], f = (t - a[1])/(b[1] - a[1]); return a[0] + (b[0] - a[0])*f; } return W[W.length - 1][0]; };
-  const bx = (a, b, c, d, y0, y1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, (y0 + y1)/2)); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat);
   const boards = ['HENNA', 'TAROT', 'ART', 'T-SHIRTS', 'CARICATURES', 'PALM READING', 'SUNGLASSES', 'JEWELRY'].map(w => canvasTex(256, 96, (x, cw, ch) => { const bg = ['#1f3f9a', '#c0242a', '#f2c919', '#1e1e1e'][w.length % 4]; x.fillStyle = bg; x.fillRect(0, 0, cw, ch); x.fillStyle = bg === '#f2c919' ? '#1e1e1e' : '#f2c919'; x.font = 'bold 40px Arial Black, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; const m = x.measureText(w).width; if (m > 236) x.font = `bold ${(40*236/m).toFixed(0)}px Arial Black, Arial`; x.fillText(w, cw/2, ch/2 + 2); }, false));
   const goods = canvasTex(256, 64, (x, cw, ch) => { for (let i = 0; i < 24; i++){ x.fillStyle = ['#e85a5a', '#f2c919', '#5ab0e8', '#fff', '#6ccf4a', '#9a6ad8', '#f08a2a'][i % 7]; x.fillRect(i*10.6, 4 + (i % 3)*6, 9, ch - 8 - (i % 3)*6); } }, false);
   // stalls come in clusters: thick near Windward, thinner up the walk
@@ -4136,9 +4245,7 @@ export function buildOFWVendors(g, P3){ if (!SOUTHP.on) return; const grp = new 
 
 export function buildVenV(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), L = VENV[0];
   const s0 = L.s, s1 = 307.0, t0 = L.t0, t1 = 3100.0, gy = landH(s0 - 1, (t0 + t1)/2) - .3, H = L.ht + .3, G = 4.6, R = mulberry(1915);
-  const wall = (A, B, y0, y1, tex) => { const P = [P3(...A, y0), P3(...B, y0), P3(...B, y1), P3(...A, y1)], geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute([...P[0], ...P[1], ...P[2], ...P[0], ...P[2], ...P[3]], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2)); geo.computeVertexNormals();
-    grp.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: .85, side: THREE.DoubleSide }))); };
+  const wall = streetWall(grp, P3);
   // painted white brick, a cornice over the shops and at the top, sash windows in pairs, the V on the corner pier, a fire escape at the back end
   const face = (W, draw) => canvasTex(Math.round(W*48), Math.round(H*48), (x, w, h) => { const k = w/W, ky = h/H, Y = m => h - m*ky;
     x.fillStyle = '#ece8dc'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(150,140,120,.13)'; for (let y = 0; y < h; y += 4) x.fillRect(0, y, w, 1);
@@ -4199,7 +4306,7 @@ export function buildVenV(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.
   wall([s0 - .05, t0], [s0 - .05, t1], gy, gy + H, face(t1 - t0, (x, w, h, k, ky, Y) => { const W = t1 - t0; pier(x, k, ky, Y, 0, 1.2); glass(x, k, ky, Y, 1.2, W - 4.4); shop(x, k, ky, Y, 1.2, W - 4.4); pier(x, k, ky, Y, W - 4.4, 4.4); x.fillStyle = '#3b3328'; x.fillRect((W - 3.6)*k, Y(2.6), 1.4*k, 2.6*ky); }));
   g.add(grp); mergeStatic(grp); }
 
-export function buildBreeze(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), R = mulberry(1925);
+export function buildBreeze(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), mat = mattePalette(.85), R = mulberry(1925);
   const gy = landH(246, 2912) - .3, TOP = 17.5, SH = 4.5;
   const quad = (a, b, c, d, m, uv) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3));
     if (uv) geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2)); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
@@ -4277,7 +4384,7 @@ export function buildMuckHouse(g, P3){ if (!SOUTHP.on) return; const grp = new T
     quad([A[0] - .02, A[1]], [B[0] - .02, B[1]], wy + WH, wy + WH + .01, std(0xc9c4b8, .9)); for (let i = 0; i <= 8; i++){ const f = i/8; addSolid(A[0] + (B[0] - A[0])*f + .1, A[1] + (B[1] - A[1])*f, .3); } }
   g.add(grp); mergeStatic(grp); }
 
-export function buildWindwardArt(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), M = {}, mat = (hex, r = .8) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r));
+export function buildWindwardArt(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), mat = mattePalette(.8);
   const V = (s, t, y) => new THREE.Vector3(...P3(s, t, y)), up = new THREE.Vector3(0, 1, 0);
   const beam = (a, b, w, m) => { const d = new THREE.Vector3().subVectors(b, a), me = new THREE.Mesh(new THREE.BoxGeometry(w, d.length(), w*.7), m); me.position.copy(a).addScaledVector(d, .5); me.quaternion.setFromUnitVectors(up, d.normalize()); grp.add(me); };
   // Mark di Suvero's Declaration (OSM artwork at the beach end of Windward, 18.2 m): rusty red steel I-beams, two long ones
@@ -4320,9 +4427,9 @@ export function buildWindwardArt(g, P3){ if (!SOUTHP.on) return; const grp = new
     addSolid(156.7, 3373.2, .2); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildBino(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildBino(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), mat = materialPalette(.8);
   const F = 545, G = landH(F + 2, 2430) - .1;
-  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat, () => G);
   const cyl = (s, t, y0, y1, r, hex, seg = 24, sx = 1, sz = 1) => { const me = new THREE.Mesh(new THREE.CylinderGeometry(r, r, y1 - y0, seg), mat(hex)); me.scale.set(sx, 1, sz); me.position.set(...P3(s, t, G + (y0 + y1)/2)); grp.add(me); return me; };
   const WH = 0xf2f1ec, GL = 0x2d3a44, GR = 0x575c61, CU = 0x7b4a2c;
   bx(F + 14, 617, 2387, 2473, 0, 10, 0xd8d5cd);   // (the rest of the block behind the three fronts)
@@ -4343,7 +4450,7 @@ export function buildBino(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.
       const p = new THREE.Mesh(new THREE.BoxGeometry(.5 + R()*.25, L, .5 + R()*.25), mat(CU, .6, .3)); p.quaternion.setFromUnitVectors(up, d); p.position.copy(A).lerp(B, .5); grp.add(p); } }
   g.add(grp); mergeStatic(grp); }
 
-export function buildClown(g, P3){ if (!SOUTHP.on) return; const s = 524.9, t = 2303.9, G = landH(s, t) - .1, M = {}, mat = (hex, r = .8) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r));
+export function buildClown(g, P3){ if (!SOUTHP.on) return; const s = 524.9, t = 2303.9, G = landH(s, t) - .1, mat = mattePalette(.8);
   const grp = new THREE.Group(); grp.position.set(...P3(s, t, G)); const o = new THREE.Vector3(...P3(s, t, 0)), d = new THREE.Vector3(...P3(s + 1, t + 1, 0)).sub(o).normalize(); grp.rotation.y = Math.atan2(d.x, d.z);
   const bx = (x0, x1, y0, y1, z0, z1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), m || mat(hex)); me.position.set((x0 + x1)/2, (y0 + y1)/2, (z0 + z1)/2); grp.add(me); return me; };
   const CR = 0xece0c2, W = 3.8, H = 24.5;
@@ -4375,7 +4482,7 @@ export function buildClown(g, P3){ if (!SOUTHP.on) return; const s = 524.9, t = 
   grp.updateMatrix(); for (const c of grp.children) c.applyMatrix4(grp.matrix); grp.position.set(0, 0, 0); grp.rotation.set(0, 0, 0);   // (bake the turn in: mergeStatic reads the pieces' own matrices)
   g.add(grp); mergeStatic(grp); }
 
-export function buildVHM(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .85, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildVHM(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.85);
   const A = [550.6, 2243.6], B = [599.0, 2252.8], L = Math.hypot(B[0] - A[0], B[1] - A[1]), ds = (B[0] - A[0])/L, dt = (B[1] - A[1])/L, os = dt, ot = -ds, ang = Math.atan2(dt, ds), G = landH(574, 2250) - .1;
   const at = (u, out) => { u = 46 - u; return [A[0] + ds*u + os*out, A[1] + dt*u + ot*out]; };   // (u runs right to left as you face the wall, so the drawing's left-to-right order holds)
   const bx = (u0, u1, y0, y1, out, th, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, y1 - y0, th), typeof hex === 'number' ? mat(hex) : hex); me.position.set(...P3(...at((u0 + u1)/2, out), G + (y0 + y1)/2)); me.rotation.y = -ang; grp.add(me); return me; };
@@ -4434,9 +4541,9 @@ export function buildChagall(g, P3){ const grp = new THREE.Group(), G = landH(25
     for (const s of [232.5, 234.1]){ const r = new THREE.Mesh(new THREE.BoxGeometry(.06, .06, 5.5), red); r.rotation.x = .1; r.position.set(...P3(s, 2193.2, G + 1.2)); grp.add(r); for (const t of [2190.8, 2193.2, 2195.6]){ const q = new THREE.Mesh(new THREE.BoxGeometry(.05, 1, .05), red); q.position.set(...P3(s, t, G + .5 + (2195.6 - t)*.1)); grp.add(q); } } }
   g.add(grp); mergeStatic(grp); }
 
-export function buildEdgemar(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildEdgemar(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const F = 497.4, G = landH(F, 1260) - .1;
-  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat, () => G);
   const GR = 0x8e9396, GL = 0x2b3640, TE = 0x7fc9c0, ST = 0x9aa0a3, WH = 0xeeece6;
   const seg = (A, B, u0, u1, y0, y1, hex, out = .06, th = .08) => { const ds = B[0] - A[0], dt = B[1] - A[1], L = Math.hypot(ds, dt), ns = -dt/L, nt = ds/L, m0 = [A[0] + ds*u0 + ns*out, A[1] + dt*u0 + nt*out], m1 = [A[0] + ds*u1 + ns*out, A[1] + dt*u1 + nt*out];
     const P = new THREE.Vector3(...P3(m0[0], m0[1], G)), Q = new THREE.Vector3(...P3(m1[0], m1[1], G)), me = new THREE.Mesh(new THREE.BoxGeometry(P.distanceTo(Q), y1 - y0, th), mat(hex)); me.position.copy(P).lerp(Q, .5); me.position.y = G + (y0 + y1)/2; me.rotation.y = -Math.atan2(Q.z - P.z, Q.x - P.x); grp.add(me); };
@@ -4457,10 +4564,10 @@ export function buildEdgemar(g, P3){ const grp = new THREE.Group(), M = {}, mat 
    shutters, a tan split-face block tower and base, scattered punched windows on the Colorado side, open walkways with white rails and steel
    screens, palms along the street. OSM's 2002 box is skipped (CAMOB). (Guesses: which face carries which panels, the exact heights, the back,
    the roof panels; the real plan is an L round a parking court, built here as one block) */
-export function buildColoradoCourt(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildColoradoCourt(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const S0 = 908.4, S1 = 936.2, T0 = 19.0, T1 = 56.6, G = landH(910, 21) - .05, H = 18.4, GY = 0xc4c3bc, TAN = 0xc9a66b, WT = 0xeeeeea;
-  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
-  const plane = (m, w, h, s, t, y, ns, nt) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(...P3(s, t, G + y)); me.lookAt(new THREE.Vector3(...P3(s + ns*10, t + nt*10, G + y))); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat, () => G);
+  const plane = streetPlane(grp, P3, () => G);
   const pv = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#c9ccd0'; x.fillRect(0, 0, w, h); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++){ const gr = x.createLinearGradient(0, j*64, 64, j*64 + 64); gr.addColorStop(0, '#2d3f86'); gr.addColorStop(1, '#1e2a5e');
     x.fillStyle = gr; x.fillRect(i*64 + 3, j*64 + 3, 58, 58); x.strokeStyle = 'rgba(160,175,220,.35)'; x.lineWidth = 1; for (let k = 1; k < 4; k++){ x.beginPath(); x.moveTo(i*64 + 3 + k*14.5, j*64 + 3); x.lineTo(i*64 + 3 + k*14.5, j*64 + 61); x.stroke(); } } });
   const pvm = (w, h) => { const t = pv.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, Math.round(w/1.6)), Math.max(1, Math.round(h/1.6))); return new THREE.MeshStandardMaterial({ map: t, roughness: .35, metalness: .3, side: THREE.DoubleSide }); };
@@ -4505,10 +4612,10 @@ export function buildColoradoCourt(g, P3){ const grp = new THREE.Group(), M = {}
    and a little ticket booth, cream pylons either side, a rounded drum with louvers on top, the tall stage house behind. OSM's box is
    skipped (CAMOB). (Guesses: that the front faces north into the campus (the notch in OSM's outline), the heights, the sides and back;
    the medallion's design is a stand-in) */
-export function buildBarnum(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildBarnum(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const G = landH(963, 466) - .05, CR = 0xf0e4c2, F = 469.8, A = 946, B = 980, sc = (A + B)/2;
-  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
-  const plane = (m, w, h, s, t, y, ns, nt) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(...P3(s, t, G + y)); me.lookAt(new THREE.Vector3(...P3(s + ns*10, t + nt*10, G + y))); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat, () => G);
+  const plane = streetPlane(grp, P3, () => G);
   // the hall, the stage house, the front block and its pylons
   bx(912.2, 1003, F + 4, 508, -1, 12.5, CR); bx(972, 999, 478, 505, 12, 22, CR); bx(A, B, F, F + 6, -1, 14.5, 0xf3e9cb);
   for (const [a, b] of [[A - 4, A], [B, B + 4]]) bx(a, b, F + .6, F + 6, -1, 11.5, 0xecdfba);
@@ -4536,10 +4643,10 @@ export function buildBarnum(g, P3){ const grp = new THREE.Group(), M = {}, mat =
    bays by cream pilasters with grey window panels between, a darker glass top floor under a cornice, a tall cream shaft on the west end
    rising above the roof with a cap and a crest, narrow solid strips with small windows beside it. OSM's 55 m box is skipped (CAMOB).
    (Guesses: the shaft sits mid-way along the west end, the bay count, the lobby, the back; the outside glass lift isn't built) */
-export function buildHuntley(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildHuntley(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const S0 = 544.8, S1 = 589.4, T0 = -993.6, T1 = -970.6, G = landH(560, -968) - .05, H = 51, CR = 0xe6dcc6, FL = 2.75, Tm = (T0 + T1)/2;
-  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
-  const plane = (m, w, h, s, t, y, ns, nt) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(...P3(s, t, G + y)); me.lookAt(new THREE.Vector3(...P3(s + ns*10, t + nt*10, G + y))); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat, () => G);
+  const plane = streetPlane(grp, P3, () => G);
   const panel = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#a7aaa8'; x.fillRect(0, 0, w, h); x.fillStyle = '#2c363c'; x.fillRect(10, 26, 108, 62); x.fillStyle = '#4a5860'; x.fillRect(12, 28, 50, 58); x.fillStyle = '#bfc1bd'; x.fillRect(62, 26, 4, 62); x.fillRect(8, 88, 112, 5); });
   const small = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#e6dcc6'; x.fillRect(0, 0, w, h); x.fillStyle = '#39434a'; x.fillRect(22, 18, 20, 26); x.fillStyle = '#f2ead8'; x.fillRect(20, 44, 24, 4); });
   const tex = (src, w, h, mw, mh, rough = .85) => { const t = src.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, Math.round(w/mw)), Math.max(1, Math.round(h/mh))); return new THREE.MeshStandardMaterial({ map: t, roughness: rough }); };
@@ -4575,9 +4682,9 @@ export function buildHuntley(g, P3){ const grp = new THREE.Group(), M = {}, mat 
    and the red "The Sovereign" sign on top, gabled wings with tile edges, a stack of arched loggias on the Washington side, iron balconies,
    green awnings up top, a low white wall with a cypress hedge along the street. OSM's 1928 box is skipped (CAMOB). (Guesses: which face is which,
    the court, the back; the 1930s dining-room wing and the street-level sign aren't built) */
-export function buildSovereign(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildSovereign(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const S0 = 546.6, S1 = 591.4, T0 = -1313.2, T1 = -1267.0, G = landH(560, -1275) - .05, WH = 0xf6f4ee, TILE = 0xb8553a, EH = 17.4;
-  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat, () => G);
   const winImg = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#f6f4ee'; x.fillRect(0, 0, w, h); x.fillStyle = '#3a444b'; x.fillRect(34, 30, 26, 52); x.fillRect(74, 30, 26, 52); x.fillStyle = '#e4e0d6'; x.fillRect(30, 84, 34, 5); x.fillRect(70, 84, 34, 5); });
   const face = (sA, sB, tA, tB, y0, y1, ns, nt) => { const w = Math.hypot(sB - sA, tB - tA), t = winImg.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, Math.round(w/3.4)), Math.round((y1 - y0)/3.3));
     const me = new THREE.Mesh(new THREE.PlaneGeometry(w, y1 - y0), new THREE.MeshStandardMaterial({ map: t, roughness: .9 })), sc = (sA + sB)/2 + ns*.03, tc = (tA + tB)/2 + nt*.03;
@@ -4614,10 +4721,10 @@ export function buildSovereign(g, P3){ const grp = new THREE.Group(), M = {}, ma
    patterns) between sage-green pilasters, a green zigzag coping along the top, a clerestory of small windows under the panels, a sign band and
    storefronts below, a taller green pylon at the corner and another where the two parts meet, a blank wall up 3rd St. The two OSM boxes
    (1936/1937) are skipped (CAMOB). (Guesses: the heights, the bay count, the back; the corner's door) */
-export function buildWil301(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildWil301(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const SA = 664.2, SB = 711.4, TN = -877.6, TW = -845.8, G = landH(SA + 2, TW - 2) - .05, CR = 0xeadfc8, GN = 0x7f988c, H = 7.3;
-  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
-  const plane = (m, w, h, s, t, y, ns, nt) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(...P3(s, t, G + y)); me.lookAt(new THREE.Vector3(...P3(s + ns*10, t + nt*10, G + y))); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat, () => G);
+  const plane = streetPlane(grp, P3, () => G);
   const relief = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#ece2cc'; x.fillRect(0, 0, w, h); x.strokeStyle = '#bfb196'; x.lineWidth = 3;
     for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++){ const cx = 16 + i*32, cy = 14 + j*24; x.beginPath(); x.moveTo(cx, cy - 8); x.lineTo(cx + 7, cy); x.lineTo(cx, cy + 8); x.lineTo(cx - 7, cy); x.closePath(); x.stroke(); }
     for (let r = 10; r < 40; r += 8){ x.beginPath(); x.arc(w/2, h, r + 20, Math.PI, 0); x.stroke(); } x.fillStyle = 'rgba(120,105,80,.18)'; x.fillRect(0, 0, 4, h); x.fillRect(w - 4, 0, 4, h); });
@@ -4649,9 +4756,9 @@ export function buildWil301(g, P3){ const grp = new THREE.Group(), M = {}, mat =
    open to California Ave behind a low crenellated wall with an iron gate, a round turret with a tile cap at the court's inner corner, fire escapes
    on the side wings, the garage door by the corner. The OSM box (1929) is skipped (CAMOB). (Guesses: the U's proportions, the back, the
    turret's exact shape, the tile fountain in the court isn't built) */
-export function buildCharmont(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildCharmont(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const S0 = 736.0, S1 = 764.6, T0 = -1030.2, T1 = -984.4, WA = 744.5, WB = 756.1, CT = T0 + 13, G = landH(750, -1010) - .05, EH = 18.4, CR = 0xefe6cf, TILE = 0xb8553a;
-  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat, () => G);
   const facadeImg = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#efe6cf'; x.fillRect(0, 0, w, h); x.fillStyle = '#f7f2e4'; x.fillRect(30, 18, 38, 70); x.fillRect(74, 18, 24, 70);
     x.fillStyle = '#39434a'; x.fillRect(34, 22, 30, 62); x.fillRect(78, 22, 16, 62); x.fillStyle = '#efe6cf'; x.fillRect(34, 52, 30, 3);
     x.strokeStyle = '#b9ad94'; x.lineWidth = 3; for (let k = 0; k < 2; k++){ x.beginPath(); x.moveTo(36, 104 + k*8); x.lineTo(64, 96 + k*8); x.lineTo(92, 104 + k*8); x.stroke(); } });
@@ -4690,9 +4797,9 @@ export function buildCharmont(g, P3){ const grp = new THREE.Group(), M = {}, mat
    white frames (two tall windows and French doors with a fanlight up two steps), a bronze plaque; the tan apartment block behind it and to
    the north with red window frames (Nékter Juice Bar's front on 2nd St comes from OpenStreetMap). Sizes scaled from the photo with a 9.5 m front.
    (Guesses: the depth, the sides and back, the tan block's shape and height, the old letters: they can't be read) */
-export function buildRapp(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildRapp(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const F = 519.6, T0 = -336, T1 = -326.5, G = landH(F + 2, -331) - .05, WH = 0xf2efe6;
-  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat, () => G);
   const brick = (w, h, word) => { const t = canvasTex(256, 128, (x, cw, ch) => { const r = mulberry(1875); x.fillStyle = '#d8c6b4'; x.fillRect(0, 0, cw, ch);
       for (let y = 0, row = 0; y < ch; y += 8, row++) for (let xx = (row % 2)*8 - 8; xx < cw; xx += 16){ const k = r(); x.fillStyle = k < .15 ? '#c9a28c' : k < .5 ? '#a4563e' : k < .8 ? '#b56a4c' : '#8f4733'; x.fillRect(xx + 1, y + 1, 14, 6); }
       x.fillStyle = 'rgba(236,226,214,.35)'; for (let i = 0; i < 9; i++){ x.beginPath(); x.ellipse(r()*cw, r()*ch, 10 + r()*30, 6 + r()*16, 0, 0, Math.PI*2); x.fill(); } });
@@ -4731,10 +4838,10 @@ export function buildRapp(g, P3){ const grp = new THREE.Group(), M = {}, mat = (
    sage-green window frames (ribbon windows wrapping the upstairs corners, a bay window below), round-arched entry porches, low white garden
    walls with agaves along the sloping street and a green metal gate across the drive. OSM's four 1921 boxes are skipped (OPLIB list).
    (Guesses: which corners the windows wrap, the porch spots, the rear units' details; the two garage apartments at the back aren't built) */
-export function buildHoratio(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildHoratio(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const WH = 0xf4f2ec, GR = 0x6f9a86, OC = 0xc98a3a, glass = mat(0x6c7f84, .3, .1), DRIVE = 347.6;
   const unit = (S0, S1, T0, T1, front) => { const G = landH((S0 + S1)/2, (T0 + T1)/2) - .05, dir = (S0 + S1)/2 < DRIVE ? 1 : -1, SD = dir > 0 ? S1 : S0, SO = dir > 0 ? S0 : S1;
-    const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+    const bx = streetBox(grp, P3, mat, () => G);
     bx(S0, S1, T0, T1, -1.5, 6.6, WH); bx(S0 - .08, S1 + .08, T0 - .08, T1 + .08, 6.6, 6.78, 0xe6e2d8);
     // upstairs ribbon windows: across the street side (or the back) and round the corner onto the driveway side
     const ft = front ? T0 : T1, fo = front ? -1 : 1, wA = dir > 0 ? S0 + 2 : SD, wB = dir > 0 ? SD : S1 - 2;
@@ -4769,10 +4876,10 @@ export function buildHoratio(g, P3){ const grp = new THREE.Group(), M = {}, mat 
    with a gabled dormer, a brick chimney, a round window upstairs, a deep porch with white posts and a balcony over it, a box bay, white
    trim, "CALIFORNIA HERITAGE MUSEUM" on the porch, the oval sign on a post by the lawn. OSM's box is skipped (OPLIB). (Guesses: the
    colour today, the back and the sides, the bay's side; the brick-pier wall along Main St isn't built) */
-export function buildHeritage(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildHeritage(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const S0 = 461, S1 = 475.4, T0 = 1449.6, T1 = 1467, G = landH(468, 1458) - .05, WT = 0xf4f2ec, RF = 0x4b4340, H1 = 3.9, H = 7.6, Tm = (T0 + T1)/2;
-  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
-  const plane = (m, w, h, s, t, y, ns, nt) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(...P3(s, t, G + y)); me.lookAt(new THREE.Vector3(...P3(s + ns*10, t + nt*10, G + y))); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat, () => G);
+  const plane = streetPlane(grp, P3, () => G);
   const clap = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#9fadb6'; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8){ x.fillStyle = 'rgba(60,75,85,.35)'; x.fillRect(0, y + 6, w, 2); x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(0, y, w, 2); }
     x.fillStyle = '#f4f2ec'; x.fillRect(38, 18, 52, 92); x.fillStyle = '#2f383d'; x.fillRect(44, 24, 40, 38); x.fillRect(44, 66, 40, 38); x.fillStyle = '#f4f2ec'; x.fillRect(44, 62, 40, 4); x.fillRect(34, 108, 60, 6); });
   const wall = (w, h) => { const t = clap.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, Math.round(w/2.8)), Math.max(1, Math.round(h/3.6))); return new THREE.MeshStandardMaterial({ map: t, roughness: .9 }); };
@@ -4814,9 +4921,9 @@ export function buildHeritage(g, P3){ const grp = new THREE.Group(), M = {}, mat
    louvers round the corner and the round glass drum (the "ocean liner" cupola) with its flagpole, storefronts with blinds below, and
    "2525 MAIN ST" over the corner. Heights scaled from the elevation photo with the 100 ft front. (Guesses: the colors, as the HABS photos
    are black and white; the back and north sides; the 1992 third-floor apartment isn't shown) */
-export function buildMerle(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildMerle(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const S0 = 497.4, S1 = 530.0, T0 = 1360.6, T1 = 1395.0, G = Math.min(landH(S0, T0), landH(S0, T1)) - .05, WL = 0xebe3d2, TR = 0x5e7d7c, DK = 0x2e3a3e;
-  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat, () => G);
   const cyl = (s, t, r, y0, y1, hex, m, seg = 24) => { const me = new THREE.Mesh(new THREE.CylinderGeometry(r, r, y1 - y0, seg), m || mat(hex)); me.position.set(...P3(s, t, G + (y0 + y1)/2)); grp.add(me); return me; };
   const W = f => T0 + f*(T1 - T0);
   const blindM = new THREE.MeshStandardMaterial({ roughness: .5, map: canvasTex(64, 128, (x, w, h) => { x.fillStyle = '#2f4250'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(225,221,208,.75)'; for (let y = 0; y < h*.3; y += 9) x.fillRect(0, y, w, 3); x.fillStyle = 'rgba(160,190,205,.25)'; x.fillRect(6, h*.35, w*.3, h*.6); x.fillStyle = '#1f2a30'; x.fillRect(w/2 - 1, 0, 2, h); }, false) });
@@ -4860,9 +4967,9 @@ export function buildMerle(g, P3){ const grp = new THREE.Group(), M = {}, mat = 
   { const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .45), new THREE.MeshBasicMaterial({ map: labelTex('‹ 2525 MAIN ST', null, '#2e3a3e', 640, 80, 54), transparent: true }));
     sg.position.set(...P3(S0 - .12, W(.9), G + 4.45)); sg.lookAt(new THREE.Vector3(...P3(S0 - 10, W(.9), G + 4.45))); grp.add(sg); }
   g.add(grp); mergeStatic(grp); }
-export function buildOPLib(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildOPLib(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const S0 = 524.5, S1 = 543.2, T0 = 1407.3, T1 = 1420.6, G = landH(533, 1414) - .1, BL = 0xc3cfd9, WH = 0xf1f1ec;
-  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat, () => G);
   const winM = new THREE.MeshStandardMaterial({ roughness: .35, map: canvasTex(128, 192, (x, w, h) => { x.fillStyle = '#f3f3ee'; x.fillRect(0, 0, w, h); x.fillStyle = '#3a4650'; const c = 3, r = 4, m = 10, gw = (w - 2*m)/c, gh = (h - 2*m - 14)/r;
     for (let i = 0; i < c; i++) for (let j = 0; j < r; j++) x.fillRect(m + i*gw + 3, m + (j >= 1 ? 14 : 0) + j*gh + 3, gw - 6, gh - 6); }, false) });
   const win = (s, t, alongT, y0, y1, w) => { const d = .12, o = .06; if (alongT){ const f = s < 530 ? S0 - o : S1 + o; bx(f - d/2, f + d/2, t - w/2, t + w/2, y0, y1, 0, winM); bx(f - .14, f + .14, t - w/2 - .22, t + w/2 + .22, y0 - .25, y0, WH); }
@@ -4901,7 +5008,7 @@ export function buildOPLib(g, P3){ const grp = new THREE.Group(), M = {}, mat = 
   g.add(grp); mergeStatic(grp);
   const p = palm(9); p.position.set(...P3(535.5, 1424.6, landH(535.5, 1424.6))); g.add(p); }
 
-export function buildXfer(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .85, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildXfer(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.85);
   const S0 = 449.8, S1 = 469.8, T0 = 1902.6, T1 = 1961.6, TX = 1946, G = landH(460, 1930) - .1, BR = 0x9a4b36, BD = 0x8a4130;
   const bx = (a, b, c, d, y0, y1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), typeof hex === 'number' ? mat(hex) : hex); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
   const brick = new THREE.MeshStandardMaterial({ roughness: .9, map: canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#c9b8a4'; x.fillRect(0, 0, w, h); for (let r = 0; r < 16; r++) for (let c = -1; c < 5; c++){ const R = (r*7 + c*13) % 5; x.fillStyle = ['#9b4a35', '#a3533b', '#8f432f', '#a85a40', '#94462f'][R]; x.fillRect(c*32 + (r % 2)*16 + 1, r*8 + 1, 30, 6); } }) });
@@ -4950,7 +5057,7 @@ export function buildXfer(g, P3){ const grp = new THREE.Group(), M = {}, mat = (
     addSolid(459.8, 1954, 9); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildParkhurst(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .85, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildParkhurst(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.85);
   const G = landH(490, 1955) - .1, BF = 0xd9c3a3, TL = 0xb0533a, C = [496.6, 1961.6], R = 4.1, ROT = Math.PI/8;
   const seg = (A, B, y0, y1, out, th, hex) => { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), ds = (B[0] - A[0])/L, dt = (B[1] - A[1])/L, P = new THREE.Vector3(...P3(A[0], A[1], 0)), Q = new THREE.Vector3(...P3(B[0], B[1], 0));
     const me = new THREE.Mesh(new THREE.BoxGeometry(P.distanceTo(Q), y1 - y0, th), mat(hex)); me.position.copy(P).lerp(Q, .5); me.position.x += 0; const o = new THREE.Vector3(...P3(A[0] - dt*out, A[1] + ds*out, 0)).sub(P); me.position.add(o); me.position.y = G + (y0 + y1)/2; me.rotation.y = -Math.atan2(Q.z - P.z, Q.x - P.x); grp.add(me); };
@@ -4983,7 +5090,7 @@ export function buildParkhurst(g, P3){ const grp = new THREE.Group(), M = {}, ma
   addSolid(C[0], C[1], R);
   g.add(grp); mergeStatic(grp); }
 
-export function buildMendota(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .85, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildMendota(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.85);
   const A = [509.6, 1597.6], B = [507.8, 1565.4], L = Math.hypot(B[0] - A[0], B[1] - A[1]), ds = (B[0] - A[0])/L, dt = (B[1] - A[1])/L, os = dt, ot = -ds, ang = Math.atan2(dt, ds), G = landH(509, 1585) - .1, CR = 0xe9dfc6;
   const at = (u, out) => [A[0] + ds*u + os*out, A[1] + dt*u + ot*out];
   const bx = (u0, u1, y0, y1, out, th, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, y1 - y0, th), typeof hex === 'number' ? mat(hex) : hex); me.position.set(...P3(...at((u0 + u1)/2, out), G + (y0 + y1)/2)); me.rotation.y = -ang; grp.add(me); return me; };
@@ -5004,9 +5111,9 @@ export function buildMendota(g, P3){ const grp = new THREE.Group(), M = {}, mat 
   bx(.8, 5.9, 0, 3.9, .02, .04, CR); bx(1.2, 2.2, .7, 3.4, .06, .05, 0x2c3236); bx(2.6, 4.6, 0, 2.9, .06, .05, 0x7a6a55); bx(2.6, 4.6, 0, 2.9, .09, .02, 0xd9d2c0);
   g.add(grp); mergeStatic(grp); }
 
-export function buildBigDeans(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .85, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildBigDeans(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.85);
   const F = 270.6, G = landH(268, 47) - .1, GN = 0x2c6448, WD = 0x8a5f3c;
-  const bx = (a, b, c, d, y0, y1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat, () => G);
   const cyl = (s, t, y0, y1, r0, r1, hex, seg = 12) => { const me = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, y1 - y0, seg), mat(hex)); me.position.set(...P3(s, t, G + (y0 + y1)/2)); grp.add(me); return me; };
   const card = (s, t, y, w, h, tex, back) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ roughness: .85, map: tex, transparent: true, alphaTest: .5 })); p.position.set(...P3(s, t, G + y)); p.lookAt(new THREE.Vector3(...P3(s + (back ? 10 : -10), t, G + y))); grp.add(p); return p; };
   // the green false front and its sign
@@ -5034,9 +5141,9 @@ export function buildBigDeans(g, P3){ const grp = new THREE.Group(), M = {}, mat
     card(268.36, 51.3, 1.95, .95, .95, tx); card(268.44, 51.3, 1.95, .95, .95, tx, true); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildOFWRow(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .85, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildOFWRow(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.85);
   const G = landH(266, 25) - .1, WH = 0xf4f2ec, DK = 0x2b3035, SH = 0x6e5440, F = t => t < 23.4 ? 272.0 : 271.4;
-  const bx = (a, b, c, d, y0, y1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat, () => G);
   const front = (t0, t1, yb, yp, hex) => { const w = t1 - t0, sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(w, 0); sh.lineTo(w, yb); if (yp > yb){ sh.lineTo(w*.62, yb); sh.lineTo(w*.62, yb + .5); sh.lineTo(w/2, yp); sh.lineTo(w*.38, yb + .5); sh.lineTo(w*.38, yb); } sh.lineTo(0, yb); sh.lineTo(0, 0);
     const me = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .3, bevelEnabled: false }), mat(hex)); me.rotation.y = -Math.PI/2; me.position.set(...P3(F(t0) + .02, t0, G)); grp.add(me); };
   const win = (t, y0, y1, w, shut) => { const s = F(t) - .3; bx(s - .08, s, t - w/2 - .12, t + w/2 + .12, y0 - .12, y1 + .12, WH); bx(s - .12, s - .04, t - w/2, t + w/2, y0, y1, DK); bx(s - .14, s - .08, t - .03, t + .03, y0, y1, WH);
@@ -5089,7 +5196,7 @@ export function buildLots(g, P3, parkBatchedCar){ lotInit(); const grp = new THR
     for (const ry of [0, Math.PI]){ put(new THREE.PlaneGeometry(1.7, .62), new THREE.MeshBasicMaterial({ map: labelTex('LOT ' + L.n + ' NORTH', '#2457a8', '#ffffff', 512, 186, 92) }), s, z + (ry ? -.07 : .07), 2.75, ry); put(new THREE.PlaneGeometry(1.7, .5), new THREE.MeshBasicMaterial({ map: labelTex('Public Parking', '#2457a8', '#ffffff', 512, 150, 78) }), s, z + (ry ? -.07 : .07), 2.18, ry); } }
   mergeStatic(st); grp.add(st); g.add(grp); }
 
-export function buildClockTower(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildClockTower(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const H = OCEAN_HOTELS.find(h => h.name === 'clocktower'), [s0, t0, s1, t1] = H.box, b = CITY.bldgs.find(b => Math.abs(b.box[0] - s0) < 1.5 && Math.abs(b.box[1] - t0) < 1.5); if (!b) return;
   const base = b.base, W = 0xf1ece0, D = 0x8e8c84, GR = 0x161718, top = b.top - b.base, sc = (s0 + s1)/2, f1 = t1;   // (the front faces Santa Monica Blvd, toward bigger t)
   const bx = (a0, a1, c0, c1, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(a1 - a0, y1 - y0, c1 - c0), m || mat(hex)); me.position.set(...P3((a0 + a1)/2, (c0 + c1)/2, base + (y0 + y1)/2)); grp.add(me); return me; };
@@ -5110,7 +5217,7 @@ export function buildClockTower(g, P3){ const grp = new THREE.Group(), M = {}, m
   for (const [a, c] of [[s0 + 1, s0 + 6], [s0 + 7.5, s0 + 12.5]]){ const aw = new THREE.Mesh(new THREE.BoxGeometry(c - a, .08, 1.4), mat(0x151515, .7)); aw.position.set(...P3((a + c)/2, f1 + .75, base + 3.6)); aw.rotation.x = -.35; grp.add(aw); }
   g.add(grp); mergeStatic(grp); }
 
-export function buildSMBlvd(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m)), H = n => OCEAN_HOTELS.find(h => h.name === n);
+export function buildSMBlvd(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8), H = n => OCEAN_HOTELS.find(h => h.name === n);
   const bx = (a0, a1, c0, c1, y0, y1, hex, base, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(a1 - a0, y1 - y0, c1 - c0), m || mat(hex)); me.position.set(...P3((a0 + a1)/2, (c0 + c1)/2, base + (y0 + y1)/2)); grp.add(me); return me; };
   const sign = (w, h, draw, s, t, y, ry, double) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ side: double ? THREE.DoubleSide : THREE.FrontSide, map: canvasTex(512, Math.round(512*h/w), draw, false) })); me.position.set(...P3(s, t, y)); me.rotation.y = ry; grp.add(me); return me; };
   { const [s0, , s1] = H('shoepalace').box, f = -404.5, base = landH(570, f - 2), C = 0xe9dcc0, C2 = 0xd9c7a2, O = 0xcfb98f, a = 562.5, b = 575;   // (its front faces the street, toward smaller t)
@@ -5212,7 +5319,7 @@ export function buildBBB(g){ const r = BBB.route = laneRoute([[AVES.fourth, XST.
    red tile squares set round the upstairs windows and along the top, teal window frames, a dark green awning along the cafe, shopfronts,
    a pipe railing round the roof. The generic box is skipped (CAMOB). (Guesses: today's shops (the cafe has changed hands, so no names are
    put up), the window count, the California Ave side and the back) */
-export function buildAbbotHabit(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildAbbotHabit(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const V = [[1033.3, 3514.7], [1046.4, 3538.6], [1059.6, 3531.4], [1045.9, 3507.9]], G = landH(1040, 3520) - .05, H = 7.6;
   const brick = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#c9a26c'; x.fillRect(0, 0, w, h); const r = mulberry(11); for (let y = 0; y < h; y += 8) for (let k = -1; k < 5; k++){ const bx0 = k*32 + ((y/8) % 2)*16; x.fillStyle = r() < .5 ? '#c19861' : '#d2ad78'; x.fillRect(bx0 + 1, y + 1, 30, 6); }
     x.fillStyle = 'rgba(120,95,60,.5)'; for (let y = 0; y < h; y += 8) x.fillRect(0, y, w, 1); });
@@ -5245,9 +5352,9 @@ export function buildAbbotHabit(g, P3){ const grp = new THREE.Group(), M = {}, m
    parking-lot side, teal doors, an open lattice tower of white struts with a little roof at one corner, and the pink stone sign
    "LOS ANGELES PUBLIC LIBRARY / VENICE-ABBOT KINNEY MEMORIAL BRANCH" by the lot. OSM's box is skipped (CAMOB). (Guesses: that the
    colonnade faces the lot on the east side, the tower's corner, the heights, the other sides) */
-export function buildVeniceLib(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildVeniceLib(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const S0 = 826.8, S1 = 877.4, T0 = 3785.4, T1 = 3820.6, G = landH(880, 3803) - .05, PK = 0xecd9d0, TL = 0x2f7f7c, H = 7.2, F = S1 - 4;
-  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat, () => G);
   // the body set back behind the colonnade, the roof slab over both with its eave
   bx(S0, F, T0, T1, -1, H, PK); bx(S0 - .6, S1 + .6, T0 - .6, T1 + .6, H, H + .6, 0xf3e6de); bx(S0 - .3, S1 + .3, T0 - .3, T1 + .3, H + .6, H + 1.4, PK);
   for (let t = T0 + 3; t < T1 - 2; t += 3.4) bx(S0 - .05, S0 + .02, t - .7, t + .7, 2.2, 5.4, 0x3a4650);
@@ -5272,9 +5379,9 @@ export function buildVeniceLib(g, P3){ const grp = new THREE.Group(), M = {}, ma
    brick, a low red tile roof with its edge showing, a tall tan cast-stone door surround with a scrolled top and a crest, a wood door with
    leaded side panes, "VERA DAVIS McCLENDON" on the lintel, tall windows, a ramp with pipe rails up to the door. OSM's box is skipped
    (CAMOB). (Guesses: the door is mid-way along California Ave, the window count, the sides and back) */
-export function buildVeraDavis(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildVeraDavis(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const S0 = 1101.6, S1 = 1134.0, T0 = 3492.8, T1 = 3519.8, G = landH(1118, 3490) - .05, H = 5.6, TAN = 0xcdb48a, sc = (S0 + S1)/2;
-  const bx = (a, b, c, d, y0, y1, hex, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), m || mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
+  const bx = streetBox(grp, P3, mat, () => G);
   const brick = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#f1ede4'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(150,140,125,.18)'; for (let y = 0; y < h; y += 8){ x.fillRect(0, y, w, 1); for (let k = 0; k < 3; k++) x.fillRect(((y/8) % 2)*11 + k*22, y, 1, 8); } });
   { const t = brick.clone(); t.needsUpdate = true; t.repeat.set(16, 3); const m = new THREE.MeshStandardMaterial({ map: t, roughness: .95 }); bx(S0, S1, T0, T1, -.5, H, 0, m); }
   bx(S0 - .1, S1 + .1, T0 - .1, T1 + .1, -.5, .6, 0xd9d3c6);
@@ -5299,7 +5406,7 @@ export function buildVeraDavis(g, P3){ const grp = new THREE.Group(), M = {}, ma
    entablature with round medallions, pointed arched windows with a Star of David in the glass, "MISHKON TEPHILO" in white with a star
    between and "206" under it, white double doors; the back door is on Hampton Drive. OSM's outline is used for the body (skipped from
    the generic pass via CAMOB). (Guesses: the heights, the sides and back, the column count beyond the four in the photo) */
-export function buildMishkon(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildMishkon(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const PL = [[570.4, 2126.6], [569.4, 2112.6], [595.8, 2118], [596.8, 2132.2], [590.4, 2130.8], [589.4, 2145.4], [540.8, 2135.4], [541.4, 2124.6], [539.6, 2124.4], [539.6, 2121.2], [567, 2126.6], [567, 2126]];
   const G = landH(536, 2128) - .05, H = 8.6, BL = 0x56698c, WT = 0xf3f2ee;
   { const sh = new THREE.Shape(PL.map(([s, t]) => { const [x, , z] = P3(s, t, 0); return new THREE.Vector2(x, -z); })), ge = new THREE.ExtrudeGeometry(sh, { depth: H + 1, bevelEnabled: false }); ge.rotateX(-Math.PI/2);
@@ -5347,7 +5454,7 @@ export function buildKinneyCircle(g, P3){ const grp = new THREE.Group(), C = [50
    zigzags across the 2nd St face in a recess, with a red flight down to the sidewalk at the south end; glass shops and the lobby on the
    ground floor, the car entrance at the north end. (Guesses: the exact heights, the fin count and colors one by one, the stair's exact
    path, and the alley side, which is drawn as plain open decks) */
-export function buildPS6(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildPS6(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const S0 = 543, S1 = 589, TN = -343, TS = -265, L = TS - TN, D = S1 - S0, G = landH(S0 - 3, TS) - .1, R = mulberry(1431), RED = 0xd42a22;
   const A = new THREE.Vector3(...P3(S0, TN, G)), C = new THREE.Vector3(...P3(S0, TS, G)), al = C.clone().sub(A).normalize(), out = new THREE.Vector3(-al.z, 0, al.x);
   const I = new THREE.Vector3(...P3(S0 - 10, (TN + TS)/2, G)).sub(A), flip = I.dot(out) < 0;
@@ -5395,7 +5502,7 @@ export function buildPS6(g, P3){ const grp = new THREE.Group(), M = {}, mat = (h
    decks: concrete slabs and parapet bands with dark gaps between, columns, a car entrance and a stair tower on the street side, and a PUBLIC
    PARKING sign with the structure's number. (Guesses: no photos found, so the colors, the parapet heights, where the entrances and stair
    towers are, and the signs are all generic) */
-export function buildGarages(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .8, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildGarages(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   const LIST = [{ n: '1', s0: 717.2, s1: 763.0, t0: -755.6, t1: -695.2, h: 17.3, face: 1, ent: .3 }, { n: '2', s0: 544.2, s1: 589.4, t0: -725.4, t1: -664.6, h: 24, face: -1, ent: .6 },
     { n: '4', s0: 543.6, s1: 589.2, t0: -579.4, t1: -518.4, h: 22, face: -1, ent: .4 }];
   for (const P of LIST){ const sF = P.face < 0 ? P.s0 : P.s1, L = P.t1 - P.t0, D = P.s1 - P.s0, G = landH(sF + P.face*3, (P.t0 + P.t1)/2) - .1;
@@ -5418,7 +5525,7 @@ export function buildGarages(g, P3){ const grp = new THREE.Group(), M = {}, mat 
   g.add(grp); }
 
 /* The Circle Bar block on Main St, Ocean Park (2922-2932, west side), from Commons photos (Feb 2024 and Apr 2021; see CIRCLEBLK). */
-export function buildCircleBar(g, P3){ const grp = new THREE.Group(), sg = new THREE.Group(), M = {}, mat = (hex, r = .85, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildCircleBar(g, P3){ const grp = new THREE.Group(), sg = new THREE.Group(), mat = materialPalette(.85);
   const G = landH(503, 1915) - .05;
   // a front from its south end A to its north end B: from Main St that's left to right; n points out to the street
   const F = (A, B) => { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), d = [(B[0] - A[0])/L, (B[1] - A[1])/L], n = [-d[1], d[0]]; return { L, at: (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o] }; };
@@ -5468,7 +5575,7 @@ export function buildCircleBar(g, P3){ const grp = new THREE.Group(), sg = new T
 
 /* The Edwin Building, 310-316 Wilshire (see the note by WIL34 in index.html). Wilshire face at t -817.6, looking toward smaller t; from the
    street the alley end (s 711.2) is on the left and the entrance end (s 695.8) on the right. */
-export function buildEdwin(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .85, m = 0) => M[hex + ':' + r + ':' + m] || (M[hex + ':' + r + ':' + m] = std(hex, r, m));
+export function buildEdwin(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.85);
   const S0 = 695.8, S1 = 711.2, T = -817.6, T1 = -785.4, G = landH(703.5, T - 2) - .05, EV = 8.8, W = S1 - S0, WH = 0xf1ede4, TR = 0xb4b1ab;
   const bx = (s0, s1, t0, t1, y0, y1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(s1 - s0), y1 - y0, Math.abs(t1 - t0)), mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, G + (y0 + y1)/2)); grp.add(me); return me; };
   const sAt = u => S1 - u;   // (u = meters from the left end, as seen from Wilshire)
@@ -5529,7 +5636,7 @@ export function buildMainTrees(instC){ if (!SOUTHP.on || !instC) return; const R
 
 // 604 Arizona Ave at 6th St (see AZ604): canopy, granite piers, grille door, planters, the window ribbon between ledges, the rooftop box
 export function buildAz604(g, P3){ const L = AZ604[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, Y = y0 + L.ht, P = B.p;
+  const grp = new THREE.Group(), mat = mattePalette(.85), y0 = B.top - B.h, Y = y0 + L.ht, P = B.p;
   const gray = L.c, light = 0xd2d4d2, dark = 0x868a8a, granite = 0x7a3c2f, white = 0xf2f2ee;
   // the two street walls as chains of OSM corners: 6th St (outward -s) and Arizona (outward -t)
   const n = P.length, c0 = P.reduce((m, q, k) => q[0] + q[1] < P[m][0] + P[m][1] ? k : m, 0), walk = (dir, ok) => { const C = [P[c0]]; for (let k = 1; k < n; k++){ const q = P[(c0 + dir*k + n*k) % n]; if (!ok(q)) break; C.push(q); } return C; };
@@ -5587,7 +5694,7 @@ export function buildAz604(g, P3){ const L = AZ604[0], B = CITY.bldgs.find(b => 
 
 // Ye Olde King's Head, 116 Santa Monica Blvd (see KINGS): the front faces Santa Monica Blvd at t0, the tall white end at s0 faces the lot
 export function buildKings(g, P3){ const L = KINGS[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, Y = y0 + L.ht;
+  const grp = new THREE.Group(), mat = mattePalette(.85), y0 = B.top - B.h, Y = y0 + L.ht;
   const [S0, T0, S1] = B.box, F = T0 - .02, white = 0xf1efe8, black = 0x1c1c1e, brick = 0x8a4634, fence = 0x3b3e41, gy = s => landH(s, T0 - .6);
   const bx = (a, b, c, d, u0, u1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), u1 - u0, Math.abs(d - c)), typeof m === 'number' ? mat(m) : m); me.position.set(...P3((a + b)/2, (c + d)/2, (u0 + u1)/2)); grp.add(me); return me; };
   const pic = (s, t, y, w, h, tex, ry = Math.PI, basic = false) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), basic ? new THREE.MeshBasicMaterial({ map: tex, transparent: true }) : new THREE.MeshStandardMaterial({ map: tex, roughness: .7, transparent: true, alphaTest: .3 })); me.position.set(...P3(s, t, y)); me.rotation.y = ry; grp.add(me); return me; };
@@ -5648,7 +5755,7 @@ export function buildKings(g, P3){ const L = KINGS[0], B = CITY.bldgs.find(b => 
    Broadway): four tall surfboards (teal, navy, orange, yellow) standing in a raised planter of flowers with a plank front, just north of the
    sauropods' lawn, THIRD STREET across their tops and PROMENADE below in big letters filled with palm leaves.
    (Guesses: the exact spot (from the photo's GPS), its size, whether it's still there; the back of the boards is left plain) */
-export function buildPromSurf(g, P3){ const S = 653, T = -532.3, y = landH(S, T), grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r));
+export function buildPromSurf(g, P3){ const S = 653, T = -532.3, y = landH(S, T), grp = new THREE.Group(), mat = mattePalette(.85);
   const bx = (a, b, c, d, u0, u1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(b - a, u1 - u0, d - c), mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, (u0 + u1)/2)); grp.add(me); return me; };
   // the planter: a plank front and sides, soil, flowers
   bx(S - 2.3, S + 2.3, T - .75, T + .75, y, y + .55, 0xa98a5e); bx(S - 2.2, S + 2.2, T - .68, T + .68, y + .55, y + .6, 0x4a3a2a);
@@ -5669,15 +5776,14 @@ export function buildPromSurf(g, P3){ const S = 653, T = -532.3, y = landH(S, T)
 
 // 501 Santa Monica Blvd at 5th St (see SMB501): the generic box stops under the top floor; the loggias, parapet and mast are built here
 export function buildSMB501(g, P3){ const L = SMB501[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;
+  const grp = new THREE.Group(), mat = mattePalette(.85), y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;
   const white = 0xeceae4, pier = 0x4c5052, metal = 0x5f6366;
   // the two street faces, both measured from the corner: 5th St (outward -s, 5 bays) and Santa Monica Blvd (outward +t, 9 bays)
   const F = [{ d: [0, -1], o: [-1, 0], L: T1 - T0, n: 5 }, { d: [1, 0], o: [0, 1], L: S1 - S0, n: 9 }];
   for (const f of F){ const A = P3(S0, T1, 0), N = P3(S0 + f.o[0], T1 + f.o[1], 0); f.ry = Math.atan2(N[0] - A[0], N[2] - A[2]); f.w = f.L/f.n; }
   const at = (f, u, off, y) => P3(S0 + f.d[0]*u + f.o[0]*off, T1 + f.d[1]*u + f.o[1]*off, y0 + y);
-  const uvs = (geo, nx, ny) => { const a = geo.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i)*nx, a.getY(i)*ny); return geo; };
-  const plane = (f, u0, u1, off, h0, h1, m, rx = 1, ry = 1) => { const me = new THREE.Mesh(uvs(new THREE.PlaneGeometry(u1 - u0, h1 - h0), rx, ry), m); me.position.set(...at(f, (u0 + u1)/2, off, (h0 + h1)/2)); me.rotation.y = f.ry; grp.add(me); return me; };
-  const slab = (f, u0, u1, off, dep, h0, h1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, h1 - h0, dep), typeof m === 'number' ? mat(m) : m); me.position.set(...at(f, (u0 + u1)/2, off + dep/2, (h0 + h1)/2)); me.rotation.y = f.ry; grp.add(me); return me; };
+
+  const { plane, slab } = facadeTools(grp, at, mat);
   const boxST = (s0, s1, t0, t1, h0, h1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(s1 - s0, h1 - h0, t1 - t0), mat(hex)); me.position.set(...P3((s0 + s1)/2, (t0 + t1)/2, y0 + (h0 + h1)/2)); me.rotation.y = F[1].ry; grp.add(me); };
   // floors 2 to 6: one dark window per bay, four panes between white mullions, in a flat white wall
   const winTex = canvasTex(256, 256, x => { x.fillStyle = '#eceae4'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#d6d4ce'; x.fillRect(44, 44, 168, 172);
@@ -5710,10 +5816,10 @@ export function buildSMB501(g, P3){ const L = SMB501[0], B = CITY.bldgs.find(b =
   g.add(grp); mergeStatic(grp); }
 // 429 Santa Monica Blvd at 5th St (see SMB429): the generic box is pulled back under the overhang; the overhang, bands, columns and the 429 are built here
 export function buildSMB429(g, P3){ const L = SMB429[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, H = B.h, [S0, T0, S1, T1] = B.box, IN = L.inset, OH = 7;
+  const grp = new THREE.Group(), mat = mattePalette(.85), y0 = B.top - B.h, H = B.h, [S0, T0, S1, T1] = B.box, IN = L.inset, OH = 7;
   const white = 0xeef0f0;
   const rot = (sa, ta, ns, nt) => { const A = P3(sa, ta, 0), N = P3(sa + ns, ta + nt, 0); return Math.atan2(N[0] - A[0], N[2] - A[2]); };
-  const uvs = (geo, nx, ny) => { const a = geo.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i)*nx, a.getY(i)*ny); return geo; };
+
   // a flat face from (sa, ta) to (sb, tb), pushed out along (ns, nt)
   const wall = (sa, ta, sb, tb, ns, nt, h0, h1, m, rep = 1) => { const l = Math.hypot(sb - sa, tb - ta), me = new THREE.Mesh(uvs(new THREE.PlaneGeometry(l, h1 - h0), Math.max(1, Math.round(l/rep)), 1), m);
     me.position.set(...P3((sa + sb)/2 + ns*.05, (ta + tb)/2 + nt*.05, y0 + (h0 + h1)/2)); me.rotation.y = rot(sa, ta, ns, nt); grp.add(me); };
@@ -5744,15 +5850,14 @@ export function buildSMB429(g, P3){ const L = SMB429[0], B = CITY.bldgs.find(b =
   g.add(grp); mergeStatic(grp); }
 // 502 Santa Monica Blvd at 5th St (see SMB502): the fourth floor and cornice over the corner part, arches, awnings, pilasters, quoins, paired windows
 export function buildSMB502(g, P3){ const L = SMB502[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;
+  const grp = new THREE.Group(), mat = mattePalette(.85), y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;
   const cream = L.c, trim = 0xf0ebdf, HT = 17.4;
   // the two faces from the corner: Santa Monica Blvd (along +s, outward -t) and 5th St (along +t, outward -s)
   const F = [{ d: [1, 0], o: [0, -1], L: 27, n: 3 }, { d: [0, 1], o: [-1, 0], L: 23.4, n: 3 }];
   for (const f of F){ const A = P3(S0, T0, 0), N = P3(S0 + f.o[0], T0 + f.o[1], 0); f.ry = Math.atan2(N[0] - A[0], N[2] - A[2]); f.w = (f.L - 1.2)/f.n; }
   const at = (f, u, off, y) => P3(S0 + f.d[0]*u + f.o[0]*off, T0 + f.d[1]*u + f.o[1]*off, y0 + y);
-  const uvs = (geo, nx, ny) => { const a = geo.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i)*nx, a.getY(i)*ny); return geo; };
-  const plane = (f, u0, u1, off, h0, h1, m, rx = 1) => { const me = new THREE.Mesh(uvs(new THREE.PlaneGeometry(u1 - u0, h1 - h0), rx, 1), m); me.position.set(...at(f, (u0 + u1)/2, off, (h0 + h1)/2)); me.rotation.y = f.ry; grp.add(me); return me; };
-  const slab = (f, u0, u1, off, dep, h0, h1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, h1 - h0, dep), typeof m === 'number' ? mat(m) : m); me.position.set(...at(f, (u0 + u1)/2, off + dep/2, (h0 + h1)/2)); me.rotation.y = f.ry; grp.add(me); return me; };
+
+  const { plane, slab } = facadeTools(grp, at, mat);
   // the corner part's fourth floor (the generic box stops at the three floors of the east part)
   { const me = new THREE.Mesh(new THREE.BoxGeometry(27, HT - L.ht, T1 - T0), mat(cream)); me.position.set(...P3(S0 + 13.5, (T0 + T1)/2, y0 + (L.ht + HT)/2)); me.rotation.y = F[0].ry; grp.add(me);
     const rf = new THREE.Mesh(new THREE.BoxGeometry(26.6, .1, T1 - T0 - .4), mat(L.roof)); rf.position.set(...P3(S0 + 13.5, (T0 + T1)/2, y0 + HT + .02)); rf.rotation.y = me.rotation.y; grp.add(rf); }
@@ -5813,14 +5918,13 @@ export function buildSite1435(g, P3){ const grp = new THREE.Group(), s0 = 909.6,
   g.add(grp); mergeStatic(grp); }
 // the apartments on the southwest corner of 5th and Santa Monica Blvd (see SMB_SW): gray stone ground floor, windows, the glass bay, balconies
 export function buildSMBsw(g, P3){ const L = SMB_SW[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, H = B.h, [S0, T0, S1, T1] = B.box, white = L.c;
+  const grp = new THREE.Group(), mat = mattePalette(.85), y0 = B.top - B.h, H = B.h, [S0, T0, S1, T1] = B.box, white = L.c;
   // from the corner (S1, T0): Santa Monica Blvd (along -s, outward -t) and 5th St (along +t, outward +s)
   const F = [{ d: [-1, 0], o: [0, -1], L: S1 - S0 }, { d: [0, 1], o: [1, 0], L: T1 - T0 }];
   for (const f of F){ const A = P3(S1, T0, 0), N = P3(S1 + f.o[0], T0 + f.o[1], 0); f.ry = Math.atan2(N[0] - A[0], N[2] - A[2]); }
   const at = (f, u, off, y) => P3(S1 + f.d[0]*u + f.o[0]*off, T0 + f.d[1]*u + f.o[1]*off, y0 + y);
-  const uvs = (geo, nx, ny) => { const a = geo.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i)*nx, a.getY(i)*ny); return geo; };
-  const plane = (f, u0, u1, off, h0, h1, m, rx = 1, ry = 1) => { const me = new THREE.Mesh(uvs(new THREE.PlaneGeometry(u1 - u0, h1 - h0), rx, ry), m); me.position.set(...at(f, (u0 + u1)/2, off, (h0 + h1)/2)); me.rotation.y = f.ry; grp.add(me); return me; };
-  const slab = (f, u0, u1, off, dep, h0, h1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, h1 - h0, dep), typeof m === 'number' ? mat(m) : m); me.position.set(...at(f, (u0 + u1)/2, off + dep/2, (h0 + h1)/2)); me.rotation.y = f.ry; grp.add(me); return me; };
+
+  const { plane, slab } = facadeTools(grp, at, mat);
   const G = 4.6, FH = 3.1, NF = Math.max(3, Math.floor((H - G - 1)/FH));
   // the ground floor: gray stone with big panes of shop and bank glass
   const gfTex = canvasTex(256, 128, x => { x.fillStyle = '#7d8184'; x.fillRect(0, 0, 256, 128); x.fillStyle = '#2a3236'; x.fillRect(18, 34, 220, 94); x.fillStyle = '#5c6366'; x.fillRect(126, 34, 4, 94); x.fillStyle = 'rgba(255,245,220,.12)'; x.fillRect(18, 34, 220, 30); });
@@ -5845,15 +5949,14 @@ export function buildSMBsw(g, P3){ const L = SMB_SW[0], B = CITY.bldgs.find(b =>
   g.add(grp); mergeStatic(grp); }
 // 530 Wilshire at 6th St (see WIL530): loggias, window bands, the corner block, the entrance piers
 export function buildWil530(g, P3){ const L = WIL530[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, white = L.c, mint = 0xbfe0cf, H = L.ht;
+  const grp = new THREE.Group(), mat = mattePalette(.85), y0 = B.top - B.h, white = L.c, mint = 0xbfe0cf, H = L.ht;
   const CS = 1006.6, CT = -816.6;   // (the corner at 6th and Wilshire)
   // the two street faces from the corner: Wilshire (along -s to 976.5, outward -t) and 6th St (along +t to -771.4, outward +s)
   const F = [{ d: [-1, 0], o: [0, -1], L: CS - 976.5, n: 5 }, { d: [0, 1], o: [1, 0], L: 816.6 - 771.4, n: 7 }];
   for (const f of F){ const A = P3(CS, CT, 0), N = P3(CS + f.o[0], CT + f.o[1], 0); f.ry = Math.atan2(N[0] - A[0], N[2] - A[2]); }
   const at = (f, u, off, y) => P3(CS + f.d[0]*u + f.o[0]*off, CT + f.d[1]*u + f.o[1]*off, y0 + y);
-  const uvs = (geo, nx, ny) => { const a = geo.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i)*nx, a.getY(i)*ny); return geo; };
-  const plane = (f, u0, u1, off, h0, h1, m, rx = 1, ry = 1) => { const me = new THREE.Mesh(uvs(new THREE.PlaneGeometry(u1 - u0, h1 - h0), rx, ry), m); me.position.set(...at(f, (u0 + u1)/2, off, (h0 + h1)/2)); me.rotation.y = f.ry; grp.add(me); return me; };
-  const slab = (f, u0, u1, off, dep, h0, h1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, h1 - h0, dep), typeof m === 'number' ? mat(m) : m); me.position.set(...at(f, (u0 + u1)/2, off + dep/2, (h0 + h1)/2)); me.rotation.y = f.ry; grp.add(me); return me; };
+
+  const { plane, slab } = facadeTools(grp, at, mat);
   const G = 4.4, F2 = 8.8, F3 = 13.2, TB = 8;   // (floor levels; TB = the corner block's width)
   const winTex = canvasTex(256, 128, x => { x.fillStyle = '#f3f3ef'; x.fillRect(0, 0, 256, 128); x.fillStyle = '#e2e2dd'; x.fillRect(14, 30, 228, 70); x.fillStyle = '#3a4a55'; x.fillRect(18, 34, 220, 62); x.fillStyle = '#f3f3ef'; for (let k = 1; k < 4; k++) x.fillRect(18 + k*55 - 2, 34, 4, 62); x.fillStyle = 'rgba(210,230,240,.15)'; x.fillRect(18, 34, 220, 22); });
   const winM = new THREE.MeshStandardMaterial({ map: winTex, roughness: .6 });
@@ -5902,15 +6005,14 @@ export function buildWil530(g, P3){ const L = WIL530[0], B = CITY.bldgs.find(b =
   g.add(grp); mergeStatic(grp); }
 // 601 Wilshire (see WIL601)
 export function buildWil601(g, P3){ const L = WIL601[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, white = L.c, H = L.ht;
+  const grp = new THREE.Group(), mat = mattePalette(.85), y0 = B.top - B.h, white = L.c, H = L.ht;
   const CS = B.box[0], CT = B.box[3];   // (the corner at 6th and Wilshire)
   // the two street faces from the corner: Wilshire (along +s, outward +t) and 6th St (along -t, outward -s)
   const F = [{ d: [1, 0], o: [0, 1], L: B.box[2] - CS }, { d: [0, -1], o: [-1, 0], L: CT - B.box[1] }];
   for (const f of F){ const A = P3(CS, CT, 0), N = P3(CS + f.o[0], CT + f.o[1], 0); f.ry = Math.atan2(N[0] - A[0], N[2] - A[2]); }
   const at = (f, u, off, y) => P3(CS + f.d[0]*u + f.o[0]*off, CT + f.d[1]*u + f.o[1]*off, y0 + y);
-  const uvs = (geo, nx, ny) => { const a = geo.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i)*nx, a.getY(i)*ny); return geo; };
-  const plane = (f, u0, u1, off, h0, h1, m, rx = 1, ry = 1) => { const me = new THREE.Mesh(uvs(new THREE.PlaneGeometry(u1 - u0, h1 - h0), rx, ry), m); me.position.set(...at(f, (u0 + u1)/2, off, (h0 + h1)/2)); me.rotation.y = f.ry; grp.add(me); return me; };
-  const slab = (f, u0, u1, off, dep, h0, h1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, h1 - h0, dep), typeof m === 'number' ? mat(m) : m); me.position.set(...at(f, (u0 + u1)/2, off + dep/2, (h0 + h1)/2)); me.rotation.y = f.ry; grp.add(me); return me; };
+
+  const { plane, slab } = facadeTools(grp, at, mat);
   const G = 5, FH = 3.2, LV = [G, G + FH, G + 2*FH, G + 3*FH], TOP = G + 4*FH;   // (the four apartment floors over the shops)
   const shopM = new THREE.MeshStandardMaterial({ map: canvasTex(256, 128, x => { x.fillStyle = '#eeeeea'; x.fillRect(0, 0, 256, 128); x.fillStyle = '#1f3f52'; x.fillRect(10, 8, 236, 120); x.fillStyle = '#e8e8e4'; x.fillRect(126, 8, 4, 120); x.fillRect(10, 34, 236, 3); x.fillStyle = 'rgba(160,210,235,.18)'; x.fillRect(10, 37, 236, 40); }), roughness: .35 });
   const glassM = new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, x => { x.fillStyle = '#5d7f8e'; x.fillRect(0, 0, 128, 128); x.fillStyle = 'rgba(220,240,250,.25)'; x.fillRect(0, 0, 128, 50); x.fillStyle = '#d9dcdc'; x.fillRect(0, 0, 128, 3); x.fillRect(62, 0, 4, 128); }), roughness: .2, metalness: .3 });
@@ -5933,12 +6035,11 @@ export function buildWil601(g, P3){ const L = WIL601[0], B = CITY.bldgs.find(b =
   g.add(grp); mergeStatic(grp); }
 // The Santa Monica Family YMCA on 6th St (see YMCA6)
 export function buildYMCA(g, P3){ const L = YMCA6[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, H = B.h, white = L.c, teal = 0x2f7d93;
+  const grp = new THREE.Group(), mat = mattePalette(.85), y0 = B.top - B.h, H = B.h, white = L.c, teal = 0x2f7d93;
   const S = B.box[2], TN = B.box[1], LEN = B.box[3] - TN, A0 = P3(S, TN, 0), N0 = P3(S + 1, TN, 0), ry = Math.atan2(N0[0] - A0[0], N0[2] - A0[2]);
   const at = (u, off, y) => P3(S + off, TN + u, y0 + y);   // (u runs south along 6th from the north end; off is out toward the street)
-  const uvs = (geo, nx, ny) => { const a = geo.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i)*nx, a.getY(i)*ny); return geo; };
-  const plane = (u0, u1, off, h0, h1, m, rx = 1, ry2 = 1) => { const me = new THREE.Mesh(uvs(new THREE.PlaneGeometry(u1 - u0, h1 - h0), rx, ry2), m); me.position.set(...at((u0 + u1)/2, off, (h0 + h1)/2)); me.rotation.y = ry; grp.add(me); return me; };
-  const box = (u0, u1, off, dep, h0, h1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, h1 - h0, dep), typeof m === 'number' ? mat(m) : m); me.position.set(...at((u0 + u1)/2, off + dep/2, (h0 + h1)/2)); me.rotation.y = ry; grp.add(me); return me; };
+
+  const { plane, box } = singleFacade(grp, at, mat, ry);
   const txt = (w, h, draw) => new THREE.MeshStandardMaterial({ map: canvasTex(w, h, draw, false, true), transparent: true, roughness: .6 });
   // the teal base and the upper windows (dark, louvered)
   plane(.2, LEN - .2, .03, 0, 2.6, mat(teal, .8));
@@ -5967,10 +6068,9 @@ export function buildYMCA(g, P3){ const L = YMCA6[0], B = CITY.bldgs.find(b => b
   g.add(grp); mergeStatic(grp); }
 // SGI-USA at 606 Wilshire (see SGI606)
 export function buildSGI(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1030.8) < 1.2 && Math.abs(b.box[1] + 818.8) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), Y0 = B.top - B.h, S6 = 1031.4, TW = -818.8;
+  const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, S6 = 1031.4, TW = -818.8;
   const W = (u, v, y) => P3(S6 + v, TW + u, Y0 + y);   // (u runs south along 6th from Wilshire, v in from the 6th St face)
-  const ext = (P, y0, y1, m) => { const geo = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0], p[1]))), { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }), a = geo.attributes.position;
-    for (let i = 0; i < a.count; i++){ const w = W(a.getX(i), a.getY(i), y0 + a.getZ(i)); a.setXYZ(i, w[0], w[1], w[2]); } geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const ext = streetExtrusion(grp, W);
   const R = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
   const quad = (a, b, y0, y1, m, ru = 1, rv = 1) => { const A = W(a[0], a[1], y0), C = W(b[0], b[1], y0), geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...C, C[0], Y0 + y1, C[2], A[0], Y0 + y1, A[2]], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, ru, 0, ru, rv, 0, rv], 2)); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
@@ -5997,10 +6097,9 @@ export function buildSGI(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.ab
   g.add(grp); mergeStatic(grp); }
 // the Telephone Building, 1314 7th St (see TELEPHONE)
 export function buildTelephone(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1082.6) < 1.2 && Math.abs(b.box[1] + 578.6) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), Y0 = B.top - B.h, SF = 1122, SB = B.box[0], TN = B.box[1], TS = B.box[3], TW = TN + 31.6;
+  const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, SF = 1122, SB = B.box[0], TN = B.box[1], TS = B.box[3], TW = TN + 31.6;
   const W = (u, v, y) => P3(SF - v, TN + u, Y0 + y);   // (u runs south along 7th from the north end, v in from the 7th St face)
-  const ext = (P, y0, y1, m) => { const geo = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0], p[1]))), { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }), a = geo.attributes.position;
-    for (let i = 0; i < a.count; i++){ const w = W(a.getX(i), a.getY(i), y0 + a.getZ(i)); a.setXYZ(i, w[0], w[1], w[2]); } geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const ext = streetExtrusion(grp, W);
   const R = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
   const quad = (a, b, y0, y1, m, ru = 1, rv = 1) => { const A = W(a[0], a[1], y0), C = W(b[0], b[1], y0), geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...C, C[0], Y0 + y1, C[2], A[0], Y0 + y1, A[2]], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, ru, 0, ru, rv, 0, rv], 2)); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
@@ -6044,10 +6143,9 @@ export function buildTelephone(g, P3){ const B = CITY.bldgs.find(b => b.box && M
   g.add(grp); mergeStatic(grp); }
 // 632 Arizona Ave (see AZ632)
 export function buildAz632(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1106.2) < 1.2 && Math.abs(b.box[1] + 610) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;
+  const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;
   const W = (s, t, y) => P3(s, t, Y0 + y), DS = THREE.DoubleSide;
-  const ext = (P, y0, y1, m) => { const geo = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0], p[1]))), { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }), a = geo.attributes.position;
-    for (let i = 0; i < a.count; i++){ const w = W(a.getX(i), a.getY(i), y0 + a.getZ(i)); a.setXYZ(i, w[0], w[1], w[2]); } geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const ext = streetExtrusion(grp, W);
   const off = (P, d) => { let ar = 0; for (let i = 0; i < P.length; i++){ const p = P[i], q = P[(i + 1) % P.length]; ar += p[0]*q[1] - q[0]*p[1]; } const sg = ar > 0 ? 1 : -1;
     return P.map((p, i) => { const a = P[(i + P.length - 1) % P.length], b = P[(i + 1) % P.length], n1 = [p[1] - a[1], -(p[0] - a[0])], n2 = [b[1] - p[1], -(b[0] - p[0])], l1 = Math.hypot(...n1) || 1, l2 = Math.hypot(...n2) || 1, nx = n1[0]/l1 + n2[0]/l2, ny = n1[1]/l1 + n2[1]/l2, ln = Math.hypot(nx, ny) || 1; return [p[0] + sg*d*nx/ln, p[1] + sg*d*ny/ln]; }); };
   // a footprint with its northeast corner (toward 7th and Arizona) rounded
@@ -6064,10 +6162,9 @@ export function buildAz632(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.
   g.add(grp); mergeStatic(grp); }
 // Gibson Santa Monica, 1317 7th St (see GIBSON)
 export function buildGibson(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1152) < 1.2 && Math.abs(b.box[1] + 608) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box, DS = THREE.DoubleSide;
+  const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box, DS = THREE.DoubleSide;
   const W = (s, t, y) => P3(s, t, Y0 + y);
-  const ext = (P, y0, y1, m) => { const geo = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0], p[1]))), { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }), a = geo.attributes.position;
-    for (let i = 0; i < a.count; i++){ const w = W(a.getX(i), a.getY(i), y0 + a.getZ(i)); a.setXYZ(i, w[0], w[1], w[2]); } geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const ext = streetExtrusion(grp, W);
   const R = (s0, t0, s1, t1) => [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];
   const quad = (a, b, y0, y1, m, ru = 1, rv = 1) => { const A = W(a[0], a[1], y0), C = W(b[0], b[1], y0), geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...C, C[0], Y0 + y1, C[2], A[0], Y0 + y1, A[2]], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, ru, 0, ru, rv, 0, rv], 2)); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
@@ -6109,10 +6206,9 @@ export function buildGibson(g, P3){ const B = CITY.bldgs.find(b => b.box && Math
   g.add(grp); mergeStatic(grp); }
 // 710 Broadway (see BWAY710)
 export function buildBway710(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1151.8) < 1.2 && Math.abs(b.box[1] + 195.8) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), Y0 = B.top - B.h, S0 = B.box[0], T0 = B.box[1], DS = THREE.DoubleSide;
+  const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, S0 = B.box[0], T0 = B.box[1], DS = THREE.DoubleSide;
   const W = (u, w, y) => P3(S0 + u, T0 + w, Y0 + y);   // (u runs east from 7th St toward Lincoln, w south from Broadway)
-  const ext = (P, y0, y1, m) => { const geo = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0], p[1]))), { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }), a = geo.attributes.position;
-    for (let i = 0; i < a.count; i++){ const w = W(a.getX(i), a.getY(i), y0 + a.getZ(i)); a.setXYZ(i, w[0], w[1], w[2]); } geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const ext = streetExtrusion(grp, W);
   const off = (P, d) => { let ar = 0; for (let i = 0; i < P.length; i++){ const p = P[i], q = P[(i + 1) % P.length]; ar += p[0]*q[1] - q[0]*p[1]; } const sg = ar > 0 ? 1 : -1;
     return P.map((p, i) => { const a = P[(i + P.length - 1) % P.length], b = P[(i + 1) % P.length], n1 = [p[1] - a[1], -(p[0] - a[0])], n2 = [b[1] - p[1], -(b[0] - p[0])], l1 = Math.hypot(...n1) || 1, l2 = Math.hypot(...n2) || 1, nx = n1[0]/l1 + n2[0]/l2, ny = n1[1]/l1 + n2[1]/l2, ln = Math.hypot(nx, ny) || 1; return [p[0] + sg*d*nx/ln, p[1] + sg*d*ny/ln]; }); };
   const rr = (u0, w0, u1, w1, r) => { const P = []; for (const [cu, cw, a0] of [[u1 - r, w0 + r, -Math.PI/2], [u1 - r, w1 - r, 0], [u0 + r, w1 - r, Math.PI/2], [u0 + r, w0 + r, Math.PI]]) for (let k = 0; k <= 5; k++){ const a = a0 + k*Math.PI/10; P.push([cu + r*Math.cos(a), cw + r*Math.sin(a)]); } return P; };
@@ -6153,10 +6249,9 @@ export function buildBway710(g, P3){ const B = CITY.bldgs.find(b => b.box && Mat
   g.add(grp); mergeStatic(grp); }
 // 1550 Lincoln (see LINC1550)
 export function buildLinc1550(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1203.6) < 1.2 && Math.abs(b.box[1] + 88.2) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box, DS = THREE.DoubleSide;
+  const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box, DS = THREE.DoubleSide;
   const W = (s, t, y) => P3(s, t, Y0 + y);
-  const ext = (P, y0, y1, m) => { const geo = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0], p[1]))), { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }), a = geo.attributes.position;
-    for (let i = 0; i < a.count; i++){ const w = W(a.getX(i), a.getY(i), y0 + a.getZ(i)); a.setXYZ(i, w[0], w[1], w[2]); } geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const ext = streetExtrusion(grp, W);
   const R = (s0, t0, s1, t1) => [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];
   const seg = (a, b, y0, y1, dep, m) => { const A = W(a[0], a[1], 0), C = W(b[0], b[1], 0), L = Math.hypot(C[0] - A[0], C[2] - A[2]); if (L < .05) return; const me = new THREE.Mesh(new THREE.BoxGeometry(L, y1 - y0, dep), m);
     me.position.set((A[0] + C[0])/2, Y0 + (y0 + y1)/2, (A[2] + C[2])/2); me.rotation.y = -Math.atan2(C[2] - A[2], C[0] - A[0]); grp.add(me); };
@@ -6184,10 +6279,9 @@ export function buildLinc1550(g, P3){ const B = CITY.bldgs.find(b => b.box && Ma
   g.add(grp); mergeStatic(grp); }
 // 711 Colorado (see COL711)
 export function buildCol711(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1175.2) < 1.2 && Math.abs(b.box[1] + 42) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;
+  const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;
   const W = (s, t, y) => P3(s, t, Y0 + y);
-  const ext = (P, y0, y1, m) => { const geo = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0], p[1]))), { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }), a = geo.attributes.position;
-    for (let i = 0; i < a.count; i++){ const w = W(a.getX(i), a.getY(i), y0 + a.getZ(i)); a.setXYZ(i, w[0], w[1], w[2]); } geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const ext = streetExtrusion(grp, W);
   const R = (s0, t0, s1, t1) => [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];
   const GF = 4.6, FH = 3.05, NF = 6, H = GF + NF*FH, dark = mat(0x3d4247, .8), white = mat(0xf3f3f0, .75);
   // white stucco floors: tall narrow windows in dark frames, in pairs
@@ -6216,10 +6310,9 @@ export function buildCol711(g, P3){ const B = CITY.bldgs.find(b => b.box && Math
   g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;
+  const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;
   const W = (s, t, y) => P3(s, t, Y0 + y);
-  const ext = (P, y0, y1, m) => { const geo = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0], p[1]))), { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }), a = geo.attributes.position;
-    for (let i = 0; i < a.count; i++){ const w = W(a.getX(i), a.getY(i), y0 + a.getZ(i)); a.setXYZ(i, w[0], w[1], w[2]); } geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const ext = streetExtrusion(grp, W);
   const R = (s0, t0, s1, t1) => [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];
   const ring = (d, y0, y1, m) => { for (const P of [R(S0 - d, T0 - d, S1 + d, T0), R(S0 - d, T1, S1 + d, T1 + d), R(S0 - d, T0, S0, T1), R(S1, T0, S1 + d, T1)]) ext(P, y0, y1, m); };
   // the maintenance building (HOK, 2009): sage-grey panels, a band of clerestory glass, a silver fascia that leans out, glass bay doors on the yard side
@@ -6249,10 +6342,10 @@ export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Mat
   g.add(bus); }
 // Santa Monica Christian Towers (see SMCT)
 export function buildSMCT(g, P3){ const L = SMCT[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, cream = L.c, aqua = 0x6fbfc4;
+  const grp = new THREE.Group(), mat = mattePalette(.85), y0 = B.top - B.h, cream = L.c, aqua = 0x6fbfc4;
   const [S0, T0, S1, T1] = B.box, PH = L.ht, TOP = B.h, sA = S0 + 6, sB = Math.min(S1 - 1, S0 + 44), tc = (T0 + T1)/2, tN = tc - 7.5, tS = tc + 7.5, NF = 12, FH = (TOP - PH - 1.6)/NF;
   const ryOf = (o) => { const A = P3(tc > 0 ? 0 : sA, tc, 0), N = P3((tc > 0 ? 0 : sA) + o[0], tc + o[1], 0); return Math.atan2(N[0] - A[0], N[2] - A[2]); };
-  const uvs = (geo, nx, ny) => { const a = geo.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i)*nx, a.getY(i)*ny); return geo; };
+
   const put = (me, s, t, y, ry) => { me.position.set(...P3(s, t, y0 + y)); me.rotation.y = ry; grp.add(me); return me; };
   const RS = ryOf([1, 0]), RN = ryOf([0, -1]), RSo = ryOf([0, 1]), RW = ryOf([-1, 0]);
   // the slab's core
@@ -6280,12 +6373,11 @@ export function buildSMCT(g, P3){ const L = SMCT[0], B = CITY.bldgs.find(b => b.
   g.add(grp); mergeStatic(grp); }
 // 1423 6th St (see SIXTH1423)
 export function buildSixth1423(g, P3){ const L = SIXTH1423[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, H = B.h, cream = L.c;
+  const grp = new THREE.Group(), mat = mattePalette(.85), y0 = B.top - B.h, H = B.h, cream = L.c;
   const S = B.box[0], T0 = B.box[1], LEN = B.box[3] - T0, A0 = P3(S, T0, 0), N0 = P3(S - 1, T0, 0), ry = Math.atan2(N0[0] - A0[0], N0[2] - A0[2]);
   const at = (u, off, y) => P3(S - off, T0 + u, y0 + y);   // (u runs south along 6th from the north end; off is out toward the street)
-  const uvs = (geo, nx, ny) => { const a = geo.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i)*nx, a.getY(i)*ny); return geo; };
-  const plane = (u0, u1, off, h0, h1, m, rx = 1, ry2 = 1) => { const me = new THREE.Mesh(uvs(new THREE.PlaneGeometry(u1 - u0, h1 - h0), rx, ry2), m); me.position.set(...at((u0 + u1)/2, off, (h0 + h1)/2)); me.rotation.y = ry; grp.add(me); return me; };
-  const box = (u0, u1, off, dep, h0, h1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, h1 - h0, dep), typeof m === 'number' ? mat(m) : m); me.position.set(...at((u0 + u1)/2, off + dep/2, (h0 + h1)/2)); me.rotation.y = ry; grp.add(me); return me; };
+
+  const { plane, box } = singleFacade(grp, at, mat, ry);
   const G = 3.6, FH = (H - G - .6)/4;
   const winM = new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, x => { x.fillStyle = '#eadcc0'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#f7f5ef'; x.fillRect(30, 24, 68, 70); x.fillStyle = '#3c4a52'; x.fillRect(34, 28, 60, 62); x.fillStyle = '#f7f5ef'; x.fillRect(62, 28, 4, 62); for (let k = 1; k < 3; k++) x.fillRect(34, 28 + k*21, 60, 2); x.fillRect(34 + 15, 28, 2, 62); x.fillRect(34 + 45, 28, 2, 62); x.fillStyle = '#dccdb0'; x.fillRect(26, 94, 76, 6); }), roughness: .8 });
   const iron = new THREE.MeshStandardMaterial({ map: canvasTex(128, 64, x => { x.strokeStyle = '#141414'; x.lineWidth = 4; x.beginPath(); x.moveTo(0, 4); x.lineTo(128, 4); x.stroke(); x.lineWidth = 2; for (let k = 6; k < 128; k += 8){ x.beginPath(); x.moveTo(k, 4); x.quadraticCurveTo(k + 3, 34, k, 64); x.stroke(); } }, true, true), transparent: true, alphaTest: .3, side: THREE.DoubleSide, roughness: .6 });
@@ -6309,13 +6401,12 @@ export function buildSixth1423(g, P3){ const L = SIXTH1423[0], B = CITY.bldgs.fi
   g.add(grp); mergeStatic(grp); }
 // 1422-1428 6th St (see SIXTH1422)
 export function buildSixth1422(g, P3){ const BB = SIXTH1422.map(L => CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2)); if (BB.some(b => !b)) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), H = SIXTH1422[0].ht, cream = 0xf1e6d2;
+  const grp = new THREE.Group(), mat = mattePalette(.85), H = SIXTH1422[0].ht, cream = 0xf1e6d2;
   const y0 = Math.min(...BB.map(b => b.top - b.h)), S = Math.max(...BB.map(b => b.box[2])), T0 = Math.min(...BB.map(b => b.box[1])), T1 = Math.max(...BB.map(b => b.box[3])), LEN = T1 - T0;
   const A0 = P3(S, T0, 0), N0 = P3(S + 1, T0, 0), ry = Math.atan2(N0[0] - A0[0], N0[2] - A0[2]);
   const at = (u, off, y) => P3(S + off, T0 + u, y0 + y);   // (u runs south along 6th from the north end; off is out toward the street)
-  const uvs = (geo, nx, ny) => { const a = geo.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i)*nx, a.getY(i)*ny); return geo; };
-  const plane = (u0, u1, off, h0, h1, m, rx = 1, ry2 = 1) => { const me = new THREE.Mesh(uvs(new THREE.PlaneGeometry(u1 - u0, h1 - h0), rx, ry2), m); me.position.set(...at((u0 + u1)/2, off, (h0 + h1)/2)); me.rotation.y = ry; grp.add(me); return me; };
-  const box = (u0, u1, off, dep, h0, h1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, h1 - h0, dep), typeof m === 'number' ? mat(m) : m); me.position.set(...at((u0 + u1)/2, off + dep/2, (h0 + h1)/2)); me.rotation.y = ry; grp.add(me); return me; };
+
+  const { plane, box } = singleFacade(grp, at, mat, ry);
   const G = 3.2, FH = (H - G - .4)/4, win = (arch) => new THREE.MeshStandardMaterial({ roughness: .8, map: canvasTex(128, 128, x => { x.fillStyle = '#f1e6d2'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#c9b38f'; x.fillRect(32, 20, 64, 84);
     x.fillStyle = '#3a4247'; if (arch){ x.beginPath(); x.moveTo(37, 100); x.lineTo(37, 50); x.arc(64, 50, 27, Math.PI, 0); x.lineTo(91, 100); x.fill(); } else x.fillRect(37, 25, 54, 75); x.fillStyle = '#f4efe6'; x.fillRect(62, 25, 4, 75); x.fillRect(37, 60, 54, 3); }) });
   const iron = new THREE.MeshStandardMaterial({ map: canvasTex(128, 64, x => { x.strokeStyle = '#141414'; x.lineWidth = 4; x.strokeRect(2, 2, 124, 62); x.lineWidth = 2; for (let k = 8; k < 128; k += 8){ x.beginPath(); x.moveTo(k, 4); x.lineTo(k, 64); x.stroke(); } }, true, true), transparent: true, alphaTest: .3, side: THREE.DoubleSide, roughness: .6 });
@@ -6339,14 +6430,13 @@ export function buildSixth1422(g, P3){ const BB = SIXTH1422.map(L => CITY.bldgs.
   g.add(grp); mergeStatic(grp); }
 // Living at Santa Monica, 6th and Broadway (see SIXTH1519)
 export function buildSixth1519(g, P3){ const L = SIXTH1519[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, H = L.ht, tan = L.c, red = 0x8a3a32, white = 0xf2f1ec;
+  const grp = new THREE.Group(), mat = mattePalette(.85), y0 = B.top - B.h, H = L.ht, tan = L.c, red = 0x8a3a32, white = 0xf2f1ec;
   const CS = B.box[0], CT = B.box[1];   // (the corner at 6th and Broadway)
   const F = [{ d: [1, 0], o: [0, -1], L: B.box[2] - CS }, { d: [0, 1], o: [-1, 0], L: B.box[3] - CT }];   // (Broadway, then 6th)
   for (const f of F){ const A = P3(CS, CT, 0), N = P3(CS + f.o[0], CT + f.o[1], 0); f.ry = Math.atan2(N[0] - A[0], N[2] - A[2]); }
   const at = (f, u, off, y) => P3(CS + f.d[0]*u + f.o[0]*off, CT + f.d[1]*u + f.o[1]*off, y0 + y);
-  const uvs = (geo, nx, ny) => { const a = geo.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i)*nx, a.getY(i)*ny); return geo; };
-  const plane = (f, u0, u1, off, h0, h1, m, rx = 1, ry = 1) => { const me = new THREE.Mesh(uvs(new THREE.PlaneGeometry(u1 - u0, h1 - h0), rx, ry), m); me.position.set(...at(f, (u0 + u1)/2, off, (h0 + h1)/2)); me.rotation.y = f.ry; grp.add(me); return me; };
-  const slab = (f, u0, u1, off, dep, h0, h1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, h1 - h0, dep), typeof m === 'number' ? mat(m) : m); me.position.set(...at(f, (u0 + u1)/2, off + dep/2, (h0 + h1)/2)); me.rotation.y = f.ry; grp.add(me); return me; };
+
+  const { plane, slab } = facadeTools(grp, at, mat);
   const B2 = 7.4, FH = (H - B2)/3, TW = 8, TH = H + 2.6;
   const redWin = new THREE.MeshStandardMaterial({ roughness: .85, map: canvasTex(128, 128, x => { x.fillStyle = '#8a3a32'; x.fillRect(0, 0, 128, 128); x.fillStyle = 'rgba(0,0,0,.12)'; x.fillRect(0, 62, 128, 3); x.fillStyle = '#f2f1ec'; x.fillRect(34, 20, 60, 70); x.fillStyle = '#5d7684'; x.fillRect(38, 24, 52, 62); x.fillStyle = '#f2f1ec'; x.fillRect(62, 24, 4, 62); x.fillRect(38, 52, 52, 3); }) });
   const tanWin = new THREE.MeshStandardMaterial({ roughness: .85, map: canvasTex(128, 128, x => { x.fillStyle = '#c99a64'; x.fillRect(0, 0, 128, 128); x.fillStyle = 'rgba(90,50,20,.18)'; for (let k = 0; k < 128; k += 8) x.fillRect(0, k, 128, 1); x.fillStyle = '#e9ecec'; x.fillRect(26, 22, 76, 74); x.fillStyle = '#8fb3c7'; x.fillRect(30, 26, 68, 66); x.fillStyle = '#e9ecec'; for (let k = 1; k < 4; k++) x.fillRect(30, 26 + k*16.5, 68, 2); x.fillRect(63, 26, 3, 66); }) });
@@ -6370,12 +6460,11 @@ export function buildSixth1519(g, P3){ const L = SIXTH1519[0], B = CITY.bldgs.fi
   g.add(grp); mergeStatic(grp); }
 // Living at Santa Monica, the 7th St building (see SEVENTH1530)
 export function buildSeventh1530(g, P3){ const L = SEVENTH1530[0], B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - L.s) < 1.2 && Math.abs(b.box[1] - L.t0) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, H = L.ht;
+  const grp = new THREE.Group(), mat = mattePalette(.85), y0 = B.top - B.h, H = L.ht;
   const S = B.box[2], T0 = B.box[1], LEN = B.box[3] - T0, A0 = P3(S, T0, 0), N0 = P3(S + 1, T0, 0), ry = Math.atan2(N0[0] - A0[0], N0[2] - A0[2]);
   const at = (u, off, y) => P3(S + off, T0 + u, y0 + y);   // (u runs south along 7th from the north end; off is out toward the street)
-  const uvs = (geo, nx, ny) => { const a = geo.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i)*nx, a.getY(i)*ny); return geo; };
-  const plane = (u0, u1, off, h0, h1, m, rx = 1, ry2 = 1) => { const me = new THREE.Mesh(uvs(new THREE.PlaneGeometry(u1 - u0, h1 - h0), rx, ry2), m); me.position.set(...at((u0 + u1)/2, off, (h0 + h1)/2)); me.rotation.y = ry; grp.add(me); return me; };
-  const box = (u0, u1, off, dep, h0, h1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, h1 - h0, dep), typeof m === 'number' ? mat(m) : m); me.position.set(...at((u0 + u1)/2, off + dep/2, (h0 + h1)/2)); me.rotation.y = ry; grp.add(me); return me; };
+
+  const { plane, box } = singleFacade(grp, at, mat, ry);
   const P = 3.6, FH = (H - P)/4, blue = 0x2f55b8, teal = 0x2aa3b3, yel = 0xe6c66a, navy = 0x23324f;
   const winM = new THREE.MeshStandardMaterial({ roughness: .7, map: canvasTex(128, 128, x => { x.fillStyle = '#f0f0ec'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#9a9c9c'; x.fillRect(0, 0, 10, 128); x.fillStyle = '#2f3a42'; x.fillRect(30, 24, 68, 76); x.fillStyle = '#d9dcdc'; x.fillRect(62, 24, 4, 76); x.fillRect(30, 60, 68, 3); }) });
   const railM = new THREE.MeshStandardMaterial({ map: canvasTex(64, 64, x => { x.strokeStyle = '#1d2226'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, 3); x.lineTo(64, 3); x.stroke(); x.lineWidth = 2; for (let k = 4; k < 64; k += 6){ x.beginPath(); x.moveTo(k, 3); x.lineTo(k, 64); x.stroke(); } }, true, true), transparent: true, alphaTest: .3, side: THREE.DoubleSide });
@@ -6393,7 +6482,7 @@ export function buildSeventh1530(g, P3){ const L = SEVENTH1530[0], B = CITY.bldg
     box(u0 - .3, u1 + .3, -.4, .2, H + 2.2, H + 2.4, mat(navy, .5)); for (let u = u0 + .5; u < u1; u += .9) box(u - .06, u + .06, -4, 4.2, H + 2.3, H + 2.4, mat(navy, .5)); }
   g.add(grp); mergeStatic(grp); }
 // 1420-1430 5th St (see FIFTH1430): French windows, iron balconies on corbels, arched top windows, cornice, shop glass
-export function buildFifth1430(g, P3){ const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r));
+export function buildFifth1430(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85);
   const iron = new THREE.MeshStandardMaterial({ map: canvasTex(128, 64, x => { x.strokeStyle = '#151515'; x.lineWidth = 4; x.strokeRect(2, 2, 124, 60); x.lineWidth = 2; for (let k = 10; k < 128; k += 10){ x.beginPath(); x.moveTo(k, 4); x.lineTo(k, 60); x.stroke(); }
     for (let k = 0; k < 4; k++){ x.beginPath(); x.arc(16 + k*32, 32, 9, 0, Math.PI*2); x.stroke(); } }, false, true), transparent: true, alphaTest: .3, side: THREE.DoubleSide, roughness: .6 });
   const winTex = (arch, hex) => canvasTex(128, 128, x => { x.fillStyle = hex; x.fillRect(0, 0, 128, 128); x.fillStyle = '#d8d2c2'; x.fillRect(36, 14, 56, 104); x.fillStyle = '#2d3338';
@@ -6405,9 +6494,8 @@ export function buildFifth1430(g, P3){ const grp = new THREE.Group(), M = {}, ma
     const F = [{ c: [S1, T1], d: [0, -1], o: [1, 0], L: T1 - T0 }]; if (L.bway) F.push({ c: [S1, T1], d: [-1, 0], o: [0, 1], L: S1 - S0 });
     for (const f of F){ const A = P3(...f.c, 0), N = P3(f.c[0] + f.o[0], f.c[1] + f.o[1], 0); f.ry = Math.atan2(N[0] - A[0], N[2] - A[2]); f.n = Math.max(1, Math.round((f.L - 1)/3.6)); f.w = (f.L - 1)/f.n; }
     const at = (f, u, off, y) => P3(f.c[0] + f.d[0]*u + f.o[0]*off, f.c[1] + f.d[1]*u + f.o[1]*off, y0 + y);
-    const uvs = (geo, nx, ny) => { const a = geo.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i)*nx, a.getY(i)*ny); return geo; };
-    const plane = (f, u0, u1, off, h0, h1, m, rx = 1, ry = 1) => { const me = new THREE.Mesh(uvs(new THREE.PlaneGeometry(u1 - u0, h1 - h0), rx, ry), m); me.position.set(...at(f, (u0 + u1)/2, off, (h0 + h1)/2)); me.rotation.y = f.ry; grp.add(me); return me; };
-    const slab = (f, u0, u1, off, dep, h0, h1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, h1 - h0, dep), typeof m === 'number' ? mat(m) : m); me.position.set(...at(f, (u0 + u1)/2, off + dep/2, (h0 + h1)/2)); me.rotation.y = f.ry; grp.add(me); return me; };
+
+    const { plane, slab } = facadeTools(grp, at, mat);
     const wM = new THREE.MeshStandardMaterial({ map: winTex(false, '#' + L.c.toString(16).padStart(6, '0')), roughness: .8 }), aM = new THREE.MeshStandardMaterial({ map: winTex(true, '#e8dcb6'), roughness: .8 });
     for (const f of F){ const u0 = .5, u1 = f.L - .5;
       plane(f, u0, u1, .04, .1, G - .4, new THREE.MeshStandardMaterial({ map: gfTex, roughness: .5 }), Math.max(1, Math.round(f.L/6))); slab(f, 0, f.L, 0, .35, G - .4, G, 0xe0d9c6);
@@ -6420,7 +6508,7 @@ export function buildFifth1430(g, P3){ const grp = new THREE.Group(), M = {}, ma
   g.add(grp); mergeStatic(grp); }
 // Zucky's, Wilshire at 5th (see ZUCKY): the front faces Wilshire (+t), the pylon stands at the west end
 export function buildZucky(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - ZUCKY[0].s) < 1.2 && Math.abs(b.box[1] - ZUCKY[0].t0) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), y0 = B.top - B.h, Y = y0 + ZUCKY[0].ht;
+  const grp = new THREE.Group(), mat = mattePalette(.85), y0 = B.top - B.h, Y = y0 + ZUCKY[0].ht;
   const bx = (a, b, c, d, u0, u1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), u1 - u0, Math.abs(d - c)), typeof m === 'number' ? mat(m) : m); me.position.set(...P3((a + b)/2, (c + d)/2, (u0 + u1)/2)); grp.add(me); return me; };
   const tf = s => s < 869.6 ? -846.2 : s < 877.8 ? lerp(-846.8, -846.6, (s - 869.6)/8.2) : lerp(-846.6, -845.4, (s - 877.8)/6.8);   // (the front wall along Wilshire)
   const S0 = 855.2, S1 = 884.4, lo = Math.min(landH(S0, -845), landH(S1, -845)) - .3;
@@ -6445,12 +6533,10 @@ export function buildZucky(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.
   g.add(grp); mergeStatic(grp); }
 
 // 321-323 Ocean Front Walk (see OFW321): the face on the walk at s0, from t0 (north) to t1, the cafe at the south end
-export function buildOFW321(g, P3){ if (!SOUTHP.on) return; const L = OFW321[0], grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r));
+export function buildOFW321(g, P3){ if (!SOUTHP.on) return; const L = OFW321[0], grp = new THREE.Group(), mat = mattePalette(.85);
   const s0 = L.s, t0 = L.t0, t1 = 2355.2, len = t1 - t0, cafe = 6.2, H = L.ht, gy = landH(s0 - 1, (t0 + t1)/2) - .3;
-  const bx = (a, b, c, d, y0, y1, hex) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b - a), y1 - y0, Math.abs(d - c)), mat(hex)); me.position.set(...P3((a + b)/2, (c + d)/2, (y0 + y1)/2)); grp.add(me); return me; };
-  const wall = (A, B, y0, y1, tex) => { const P = [P3(...A, y0), P3(...B, y0), P3(...B, y1), P3(...A, y1)], geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute([...P[0], ...P[1], ...P[2], ...P[0], ...P[2], ...P[3]], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2)); geo.computeVertexNormals();
-    grp.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: .85, side: THREE.DoubleSide }))); };
+  const bx = streetBox(grp, P3, mat);
+  const wall = streetWall(grp, P3);
   const face = canvasTex(Math.round(len*50), Math.round(H*50), (x, w, h) => { const k = 50, Y = m => h - m*k, bar = len - cafe;
     x.fillStyle = '#6b4a3a'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(40,26,20,.55)'; x.lineWidth = 1; for (let y = 0; y < h; y += 5){ x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); }
     x.fillStyle = '#4e352a'; x.fillRect(0, 0, w, .45*k);

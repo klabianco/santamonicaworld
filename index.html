@@ -15352,7 +15352,8 @@ function buildStMonica(g, P3){ const grp = new THREE.Group(), R = mulberry(725),
    the cream tower with its windows in pairs; along the street a two-story white base with big black-framed windows, twisted-rope pilasters,
    a frieze of little scalloped arches and a red tile coping. (Guesses: the tower's height and windows, how far the base runs, the sides the
    photo doesn't show; the new wing behind on 7th isn't built.) */
-const PROPER = [{ side: 1, s: 1152, t0: -817.6, c: 0xefe9dd, roof: 0xcfcac0, name: 'Proper' }, { side: 1, s: 1183.4, t0: -816.8, c: 0xf2efe8, roof: 0xcfcac0, name: 'Proper base' }];
+const PROPER = [{ side: 1, s: 1152, t0: -817.6, c: 0xefe9dd, roof: 0xcfcac0, name: 'Proper' }, { side: 1, s: 1183.4, t0: -816.8, c: 0xf2efe8, roof: 0xcfcac0, name: 'Proper base' },
+  { side: 1, s: 1152.4, t0: -795.4, gone: true, name: 'Proper (new wing)' }];   /* (the 2019 seven-storey wing on 7th: OSM's 7 m box isn't drawn; buildProperWing draws it) */
 // buildProper moved to lazy ES module: ./places/sm_stage2.js
 /* 631 Wilshire, at 7th St (Art Deco), from a Commons photo (Sept 2022 009): two floors of charcoal gray, square piers, tall windows in pairs,
    shop windows below, and over each bay a row of pointed flutes like a sawtooth crown; Bluestone Lane's blue umbrellas on Wilshire.

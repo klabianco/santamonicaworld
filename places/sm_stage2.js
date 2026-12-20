@@ -3559,6 +3559,65 @@ export function buildProper(g, P3){ const grp = new THREE.Group(), b = CITY.bldg
     x.fillStyle = '#a9452c'; x.fillRect(0, 0, w, .35*m); }) });
   for (const [s0, t0, s1, t1] of [[S0, T0 - .35, 1198.6, T0 - .35], [S0 - .35, T1, S0 - .35, T0 - .35]]){ const L = Math.hypot(s1 - s0, t1 - t0); quad(s0, t0, s1, t1, Y, Y + BH, base, L/8, 1); }
   bx(S0 - .55, 1198.6, T0 - .55, T0, Y + BH - .1, Y + BH + .15, std(0xa9452c, .8)); bx(S0 - .55, S0, T0 - .55, T1, Y + BH - .1, Y + BH + .15, std(0xa9452c, .8));
+  buildProperWing(g, P3);
+  g.add(grp); mergeStatic(grp); }
+
+/* The Santa Monica Proper's new wing on 7th St (Howard Laks Architects, opened 2019; 216 of the hotel's 271 rooms), from the BD+C photos
+   (2019-24) and a satellite view: seven floors of gray board-formed concrete frames around curved glass, the end by the 1928 tower a round
+   bullnose, glass-railed balconies, warm cream curtains, a glass bridge over the entry drive to the old tower, lower blocks south along
+   7th, white back blocks with the rooftop pool. (Guesses: each block's length and height, the wave spots, the back blocks, the pool size.) */
+export function buildProperWing(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1152.4) < 1.2 && Math.abs(b.box[1] + 795.4) < 1.2); if (!B) return;
+  const grp = new THREE.Group(), M = {}, mat = (hex, r = .85) => M[hex + ':' + r] || (M[hex + ':' + r] = std(hex, r)), Y0 = B.top - B.h, S0 = 1152.4, TN = -778;
+  const W = (u, v, y) => P3(S0 + v, TN + u, Y0 + y);   // (u runs south along 7th from the bullnose's tip, v in from the 7th St face)
+  const conc = new THREE.MeshStandardMaterial({ color: 0xe2e0da, roughness: .95, side: THREE.DoubleSide, map: canvasTex(128, 64, x => { x.fillStyle = '#a3a29d'; x.fillRect(0, 0, 128, 64); for (let k = 0; k < 16; k++){ x.fillStyle = `rgba(${k % 2 ? 255 : 60},${k % 2 ? 255 : 60},${k % 2 ? 250 : 55},.07)`; x.fillRect(0, k*4, 128, 4); } }) });
+  const glassTex = (lobby) => { const t = canvasTex(128, 128, x => { x.fillStyle = lobby ? '#5d6a6c' : '#27333a'; x.fillRect(0, 0, 128, 128);
+      if (!lobby){ x.fillStyle = '#d8ccaa'; x.fillRect(6, 10, 34, 118); x.fillStyle = '#c9bb95'; x.fillRect(88, 10, 34, 118); for (let k = 0; k < 6; k++){ x.fillStyle = 'rgba(0,0,0,.08)'; x.fillRect(8 + k*6, 10, 2, 118); x.fillRect(90 + k*6, 10, 2, 118); } }
+      else { x.fillStyle = '#e6c98a'; x.fillRect(0, 60, 128, 68); x.fillStyle = '#f3e4bd'; x.fillRect(30, 20, 18, 8); x.fillRect(80, 20, 18, 8); }
+      const gr = x.createLinearGradient(0, 0, 128, 128); gr.addColorStop(0, 'rgba(190,215,230,.28)'); gr.addColorStop(.5, 'rgba(190,215,230,0)'); gr.addColorStop(1, 'rgba(190,215,230,.12)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+      x.fillStyle = '#6d7276'; x.fillRect(62, 0, 4, 128); x.fillRect(0, 0, 128, 3); }, true); t.repeat.set(1/2.6, 1/2.9); return t; };
+  const glass = new THREE.MeshStandardMaterial({ map: glassTex(false), roughness: .25, metalness: .2, side: THREE.DoubleSide }), lobby = new THREE.MeshStandardMaterial({ map: glassTex(true), roughness: .3, metalness: .1, side: THREE.DoubleSide });
+  const rail = new THREE.MeshStandardMaterial({ color: 0xbcd3da, roughness: .1, metalness: .1, transparent: true, opacity: .35, side: THREE.DoubleSide, depthWrite: false });
+  // an outline (u, v points) pushed out by d, using the averaged side normals
+  const area = P => { let a = 0; for (let i = 0; i < P.length; i++){ const p = P[i], q = P[(i + 1) % P.length]; a += p[0]*q[1] - q[0]*p[1]; } return a/2; };
+  const off = (P, d) => { const sg = area(P) > 0 ? 1 : -1; return P.map((p, i) => { const a = P[(i + P.length - 1) % P.length], b = P[(i + 1) % P.length];
+    const n1 = [ (p[1] - a[1]), -(p[0] - a[0]) ], n2 = [ (b[1] - p[1]), -(b[0] - p[0]) ], l1 = Math.hypot(...n1) || 1, l2 = Math.hypot(...n2) || 1, nx = n1[0]/l1 + n2[0]/l2, ny = n1[1]/l1 + n2[1]/l2, ln = Math.hypot(nx, ny) || 1;
+    return [p[0] + sg*d*nx/ln, p[1] + sg*d*ny/ln]; }); };
+  const ext = (P, y0, y1, m) => { const geo = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0], p[1]))), { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }), a = geo.attributes.position;
+    for (let i = 0; i < a.count; i++){ const w = W(a.getX(i), a.getY(i), y0 + a.getZ(i)); a.setXYZ(i, w[0], w[1], w[2]); } geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const seg = (a, b, y0, y1, dep, m) => { const A = W(a[0], a[1], 0), C = W(b[0], b[1], 0), L = Math.hypot(C[0] - A[0], C[2] - A[2]); if (L < .05) return; const me = new THREE.Mesh(new THREE.BoxGeometry(L, y1 - y0, dep), m);
+    me.position.set((A[0] + C[0])/2, Y0 + (y0 + y1)/2, (A[2] + C[2])/2); me.rotation.y = -Math.atan2(C[2] - A[2], C[0] - A[0]); grp.add(me); };
+  const arc = (cu, cv, r, a0, a1, n) => { const o = []; for (let k = 0; k <= n; k++){ const a = a0 + (a1 - a0)*k/n; o.push([cu + r*Math.cos(a), cv + r*Math.sin(a)]); } return o; };
+  const wave = (u0, u1, v, dv, n) => { const o = []; for (let k = 0; k <= n; k++){ const u = u0 + (u1 - u0)*k/n; o.push([u, v - dv*Math.sin(Math.PI*k/n)]); } return o; };
+  const GF = 5, FH = 2.9, blocks = [
+    { P: [...arc(9, 10, 9, Math.PI/2, 3*Math.PI/2, 16), ...wave(12, 25, 1, .9, 8), [26, 1], [26, 19]], n: 7, rails: false },
+    { P: [[27.5, 1.6], ...wave(30, 44, 1.6, 1.6, 10), [47, 1.6], [47, 17], [27.5, 17]], n: 6, rails: true },
+    { P: [[48.5, 1.6], ...wave(50, 58, 1.6, 1.2, 6), [62, 1.6], ...arc(62, 5.6, 4, -Math.PI/2, 0, 6), [66, 17], [48.5, 17]], n: 6, rails: true }];
+  for (const { P, n, rails } of blocks){ const H = GF + (n - 1)*FH;
+    ext(off(P, -.8), 0, GF, lobby); ext(P, GF, H, glass);
+    const O = off(P, .45); for (let k = 0; k < n - 1; k++) ext(O, GF + k*FH - .3, GF + k*FH + .15, conc); ext(off(P, .55), H, H + 1, conc);
+    // the vertical frames, about every 2.6 m round the outline, down to the ground
+    const F = off(P, .3); let acc = 0; for (let i = 0; i < F.length; i++){ const a = F[i], b = F[(i + 1) % F.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      for (let d = (2.6 - acc) % 2.6; d < L; d += 2.6){ const f = d/L, p = [a[0] + (b[0] - a[0])*f, a[1] + (b[1] - a[1])*f], q = [p[0] + (b[0] - a[0])/L*.35, p[1] + (b[1] - a[1])/L*.35]; seg(p, q, 0, H, .5, conc); }
+      acc = (acc + L) % 2.6;
+      // glass balcony rails along the 7th St front
+      if (rails && a[1] < 3 && b[1] < 3) for (let k = 1; k < n - 1; k++) seg(off(P, .75)[i], off(P, .75)[(i + 1) % F.length], GF + k*FH + .15, GF + k*FH + 1.2, .04, rail); }
+    let s0 = 1e9, s1 = -1e9, t0 = 1e9, t1 = -1e9; for (const [u, v] of P){ s0 = Math.min(s0, S0 + v); s1 = Math.max(s1, S0 + v); t0 = Math.min(t0, TN + u); t1 = Math.max(t1, TN + u); }
+    LAND_BOXES.push([s0 + .3, t0 + .3, s1, t1, Y0 + H + 1]); }
+  // the glass bridge over the entry drive, from the old tower to the bullnose, one floor up
+  { const u0 = -8.2, u1 = 1.5, v0 = 6, v1 = 11; ext([[u0, v0], [u1, v0], [u1, v1], [u0, v1]], 6.4, 7, mat(0xeeeae3, .6));
+    for (const v of [v0, v1]) seg([u0, v], [u1, v], 7, 8.1, .05, rail); ext([[u0, v0 + .1], [u1, v0 + .1], [u1, v1 - .1], [u0, v1 - .1]], 6.2, 6.4, new THREE.MeshBasicMaterial({ color: 0xf3dca4 })); }
+  // the white back blocks along the alley: ribbon windows, solar panels on the north one, the pool deck on the south one
+  const white = mat(0xeeebe4, .8), band = mat(0x39444a, .3);
+  for (const [v0, v1, u0, u1, n] of [[31.6, 46.2, -17.4, 20, 7], [20, 46.2, 26, 67.4, 5]]){ const H = GF + (n - 1)*FH, R = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+    ext(R, 0, H + .8, white); for (let k = 1; k < n; k++) ext(off(R, .06), GF + (k - 1)*FH + .9, GF + (k - 1)*FH + 2.3, band);
+    LAND_BOXES.push([S0 + v0, TN + u0, S0 + v1, TN + u1, Y0 + H + .8]);
+    if (n === 7){ const pv = mat(0x1d2a44, .35); for (let r = 0; r < 4; r++) ext([[u0 + 4, v0 + 3 + r*4], [u1 - 4, v0 + 3 + r*4], [u1 - 4, v0 + 5.6 + r*4], [u0 + 4, v0 + 5.6 + r*4]], H + .8, H + 1.1, pv); }
+    else { ext([[u0 + 12, v0 + 7], [u0 + 26, v0 + 7], [u0 + 26, v0 + 13], [u0 + 12, v0 + 13]], H + .8, H + .95, mat(0x3fb7c9, .15)); ext([[u0 + 9, v0 + 4], [u0 + 29, v0 + 4], [u0 + 29, v0 + 16], [u0 + 9, v0 + 16]], H + .8, H + .88, mat(0xd8cfc0, .9)); } }
+  // café umbrellas on the pool deck and on the middle block's roof terrace
+  { const um = mat(0xf2eee4, .8), po = mat(0x6a5a48, .6);
+    const umb = (u, v, y) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 2.3, 5), po); p.position.set(...W(u, v, y + 1.15)); grp.add(p); const c = new THREE.Mesh(new THREE.ConeGeometry(1.3, .45, 10), um); c.position.set(...W(u, v, y + 2.35)); grp.add(c); };
+    const yP = GF + 4*FH + .88; for (const [u, v] of [[38, 21.5], [41, 21.5], [44, 21.5], [47, 21.5], [50, 21.5], [53, 21.5], [38, 35], [44, 35], [50, 35]]) umb(u, v, yP);
+    const yT = GF + 5*FH + 1; for (const [u, v] of [[31, 6], [35, 6], [39, 6], [43, 6], [33, 11], [37, 11], [41, 11]]) umb(u, v, yT); }
   g.add(grp); mergeStatic(grp); }
 
 export function build631(g, P3){ const grp = new THREE.Group(), b = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1097.4) < 1.2 && Math.abs(b.box[1] + 875.8) < 1.2); if (!b) return;

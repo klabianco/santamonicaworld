@@ -487,7 +487,8 @@ export function buildPierTown(g, P3){ const grp = new THREE.Group(), mat = mater
       board(6, 122, 40, 472); x.fillStyle = '#111'; x.font = 'bold 66px Arial, sans-serif'; x.fillText('SANTA MONICA', 256, 66);
       board(440, 570, 6, 506); x.fillStyle = '#111'; x.font = 'bold 64px Arial, sans-serif'; x.fillText('End of the Trail', 256, 507); }, false);
     tex.anisotropy = MAXANI; const sm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .5 });
-    for (const k of [-1, 1]){ const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.91), sm); m.position.set(...P3(s + k*.065, -off, dh(s) + 3.55)); m.rotation.y = k*Math.PI/2; grp.add(m); }
+    for (const k of [-1, 1]){ const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.91), sm); m.position.set(...P3(s + k*.065, -off, dh(s) + 3.55)); m.rotation.y = k*Math.PI/2;
+      m.userData.explorerLabel='Route 66 End of the Trail sign'; m.userData.noBatch=true; grp.add(m); }
     bx(A - .06, A + .06, off - .06, off + .06, 0, 3.4, 0x50555b); }
   /* the compass rose painted on the deck near the end, from a Commons photo (Sept 2022, 104): a blue and yellow star on a white disc ringed in
      yellow, SANTA MONICA PIER in the middle and "another day in paradise" in red script. (Guess: exactly where it is; the photos round it
@@ -497,7 +498,8 @@ export function buildPierTown(g, P3){ const grp = new THREE.Group(), mat = mater
       x.fillStyle = '#f0b92a'; x.beginPath(); x.arc(c, c, 255, 0, TAU); x.fill(); x.fillStyle = 'rgba(236,232,222,.92)'; x.beginPath(); x.arc(c, c, 228, 0, TAU); x.fill();
       star(4, 250, 52, -Math.PI/2 + Math.PI/4, '#f0b92a'); star(4, 250, 56, -Math.PI/2, '#1d3f8f'); x.fillStyle = 'rgba(236,232,222,.97)'; x.beginPath(); x.arc(c, c, 88, 0, TAU); x.fill();
       x.fillStyle = '#1d3f8f'; x.textAlign = 'center'; x.font = 'bold 40px Arial, sans-serif'; ['SANTA', 'MONICA', 'PIER'].forEach((l, i) => x.fillText(l, c, c - 26 + i*38)); x.fillStyle = '#b3242a'; x.font = 'italic 18px Georgia, serif'; x.fillText('another day in paradise', c, c + 74); }, false) }));
-    m.rotation.x = -Math.PI/2; m.rotation.z = .35; m.position.set(...P3(s, -off, dh(s) + .05)); grp.add(m); }
+    m.rotation.x = -Math.PI/2; m.rotation.z = .35; m.position.set(...P3(s, -off, dh(s) + .05));
+    m.userData.explorerLabel='Santa Monica Pier compass rose'; m.userData.noBatch=true; grp.add(m); }
   { const M = MARI, A0 = M.A0, A1 = M.A1, o0 = M.o0, o1 = M.o1, beige = 0xdccba6, green = 0x2e5d3a, U2 = M.up, glassM = new THREE.MeshStandardMaterial({ color: 0x9fc7d8, roughness: .08, metalness: .3, transparent: true, opacity: .35, depthWrite: false });   // Mariasol: you can go in. Downstairs the taco counter, the stairs up to the dining room with big green-framed windows, and the patio with yellow rails over the sea
     solid = false; const clapM = new THREE.MeshStandardMaterial({ roughness: .85, map: canvasTex(32, 64, (x, w, h) => { x.fillStyle = '#d9c8a0'; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8){ x.fillStyle = '#b9a67c'; x.fillRect(0, y + 6, w, 2); x.fillStyle = '#e6d7b2'; x.fillRect(0, y, w, 1); } }) }); clapM.map.repeat.set(4, 2);
     for (const [lv, list] of [[0, M.walls0], [1, M.walls1]]) for (const [a0, a1, b0, b1, ht, kind] of list){ const y0 = lv ? U2 : 0, y1 = y0 + (ht || (lv ? 3.4 : U2));
@@ -744,7 +746,7 @@ export function buildParkRides(g, P3){ const grp = new THREE.Group(), mat = matt
   g.add(grp); mergeStatic(grp); }
 
 export function buildPacificPark(g, P3){
-  const W = PP.wheel, steel = std(0xf2f2f2, .35, .4), wheel = new THREE.Group(), spin = new THREE.Group(); wheel.position.set(...P3(W.s, W.t, pierDeckH(W.s) + W.hub)); wheel.add(spin); g.add(wheel);
+  const W = PP.wheel, steel = std(0xf2f2f2, .35, .4), wheel = new THREE.Group(), spin = new THREE.Group(); wheel.position.set(...P3(W.s, W.t, pierDeckH(W.s) + W.hub)); wheel.add(spin); g.add(wheel); wheel.userData.explorerLabel='Pacific Wheel';
   { const a = new THREE.Vector3(...P3(...W.a, 0)), b = new THREE.Vector3(...P3(...W.b, 0)); wheel.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x); }   // (turned to stand on its real diagonal)
   for (const z of [-1.3, 1.3]){ for (const [r, w] of [[W.R, .17], [W.R*.55, .1]]){   // (the two rims, far enough apart for the gondolas to hang between them)
     const ring = new THREE.Mesh(new THREE.TorusGeometry(r, w, 8, 72), steel); ring.position.z = z; spin.add(ring); } }
@@ -881,7 +883,7 @@ export function buildPacificPark(g, P3){
   _api.setPacPark({ wheel, spin, gond, ang: 0, curve, L: curve.getLength(), train, tu: 0, tv: 3, scrSpin, scrCup, scrSeats, top: (() => { let y = -1e9, u = 0; for (let i = 0; i < 200; i++){ const p = curve.getPointAt(i/200); if (p.y > y){ y = p.y; u = i/200; } } return { y, u }; })() });
 }
 
-export function buildCarousel(g, P3){ const C = CAROUSEL, s = 390 - C.A, base = new THREE.Group(); base.position.set(...P3(s, -C.off, pierDeckH(s))); g.add(base);
+export function buildCarousel(g, P3){ const C = CAROUSEL, s = 390 - C.A, base = new THREE.Group(); base.position.set(...P3(s, -C.off, pierDeckH(s))); g.add(base); base.userData.explorerLabel='Santa Monica Pier Carousel';
   const spin = new THREE.Group(); base.add(spin); const gold = std(0xd4af37, .3, .7), cream = std(0xf3ead6, .6), red = std(0xb3261e, .5), teal = std(0x1f8a8a, .45);
   const plat = new THREE.Mesh(new THREE.CylinderGeometry(C.R, C.R, .3, 48), std(0x9a6a3e, .75)); plat.position.y = .15; spin.add(plat);
   { const rings = []; for (const r of [C.R - .02, 5.95, 4.85, 3.7]){ const q = new THREE.TorusGeometry(r, .02, 4, 64); q.rotateX(Math.PI/2); q.translate(0, .305, 0); rings.push(q); } spin.add(new THREE.Mesh(mergeGeometries(rings), std(0x5a3c22, .8))); }   // (the plank rings of the floor)
@@ -1028,6 +1030,7 @@ export function buildCarousel(g, P3){ const C = CAROUSEL, s = 390 - C.A, base = 
 
 export function buildPierSign(g, at){
   const S = new THREE.Group(), phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900, DEG = Math.PI/180;
+  S.userData.explorerLabel='Santa Monica Yacht Harbor sign';
   // the outline in meters: x across the bridge (+ = on your right looking from Ocean Ave), y up from the bridge deck, z out of the face
   const TOP = { cy: -2.53, r: 7.89 }, BOT = { cy: -3.04, r: 7.25 }, PX = 4.37;   // the arch's top and bottom edges (arcs), and the pylons' centers
   const yOn = (c, x) => c.cy + Math.sqrt(c.r*c.r - x*x), angOn = (c, x) => Math.atan2(Math.sqrt(c.r*c.r - x*x), x);

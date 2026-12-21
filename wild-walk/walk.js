@@ -390,7 +390,7 @@ const farGround=(()=>{
 function groundLod(t,d){
  if(cpu)return
  const g=t.ground.geometry
- if(d>74)g.setDrawRange(9600,farGround.length)
+ if(d>74&&!gameHost?.explorer?.active)g.setDrawRange(9600,farGround.length)
  else g.setDrawRange(0,9600)
 }
 
@@ -492,15 +492,17 @@ function updateZooLight(ms){
  r.shadowMap.needsUpdate=true
 }
 const tileEye=new V(Infinity,0,Infinity)
+let lensDetail=false
 function refresh(){
- const p=cam.position
+ const p=cam.position,reading=!!gameHost?.explorer?.active
  if(!cpu&&p.distanceToSquared(sun.target.position)>196){
    visibleTrees(p);sun.target.position.copy(p);sun.position.copy(p).add(lightVector);r.shadowMap.needsUpdate=true
  }
  // Walking and collisions are sampled every frame. Only re-evaluate the
  // distant scenery when the eye has moved 25 cm. Pending builds keep
  // running independently on every frame, even at a standstill.
- if(tileEye.distanceToSquared(p)<.0625)return
+ if(reading===lensDetail&&tileEye.distanceToSquared(p)<.0625)return
+ lensDetail=reading
  tileEye.copy(p)
  pendingTiles.clear()
  const range=cpu?94:166
@@ -653,11 +655,21 @@ function habitatArrivals(stops){
 let spawnCheck=false
 function separateSpawn(){
  if(!spawnCheck||!gameHost?.hydrated)return
- spawnCheck=false
+ if(gameHost.explorer?.active){spawnCheck=false;return}
  const p=cam.position
- if(!gameHost.occupied(p.x,p.z))return
+ // Two clients may arrive between presence updates and both choose the
+ // same fallback. Recheck once on the next update, before anyone walks.
+ if(spawnCheck===true){
+   spawnCheck=performance.now()+900
+   if(!gameHost.occupied(p.x,p.z))return
+ }else{
+   if(performance.now()<spawnCheck)return
+   spawnCheck=false
+   if(!gameHost.sharesSpawn?.(p.x,p.z))return
+ }
+ const offset=gameHost.spawnAngle||0
  for(let i=0;i<12;i++){
-   const a=yaw+i*pi/6
+   const a=yaw+offset+i*pi/6
    const n=trailSurface(p.x+1.9*C(a),p.z-1.9*S(a),roadHeight)
    if(!n||Math.abs(n.h-roadHeight)>.5||gameHost.occupied(n.x,n.z))continue
    p.set(n.x,n.h+1.65,n.z);roadHeight=n.h;current=n.surface
@@ -665,6 +677,7 @@ function separateSpawn(){
  }
 }
 function aim(x,z,X,Z,pref,tilt){
+ gameHost?.explorer?.close()
  ZooDay.travel()
  ZooTours.travel()
  // Map and phone jumps end the entrance lesson without faking a walk.
@@ -1039,7 +1052,9 @@ if(gameHost){
  const view=control('viewMode',()=>{chase=!chase;centerView();gameHost.setView(chase);view.setAttribute('aria-pressed',String(chase))})
  view.title='Switch first and third person (V)'
  view.setAttribute('aria-pressed',String(chase))
+ const detachLens=gameHost.explorer?.attach(cv)
  gameHost.dispose=()=>{
+   detachLens?.()
    visitSignals?.dispose()
    disposed=true
    window.ZooHands?.reset();gameHost.rides=gameHost.zooPose=gameHost.poseTag=gameHost.peerPose=gameHost.releasePeers=null
@@ -1059,8 +1074,9 @@ if(gameHost){
    sun.shadow.dispose()
  }
 }
-function drawZoo(){
- r.render(scene,cam)
+function drawZoo(origin){
+ if(gameHost?.explorer?.active)gameHost.explorer.draw(scene,cam,origin,gameHost.model,()=>r.render(scene,cam))
+ else r.render(scene,cam)
  gameHost?.capturePhoto?.()
 }
 function renderVisit(p,travel,dt){
@@ -1094,7 +1110,7 @@ function renderVisit(p,travel,dt){
    else cam.translateZ(lo-.19)
  }
  cam.position.y=Math.max(cam.position.y,H(p.x,p.z)+.55)
- try{drawZoo()}finally{p.copy(eye)}
+ try{drawZoo(eye)}finally{p.copy(eye)}
 }
 function frame(ms){
  if(disposed)return

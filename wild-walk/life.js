@@ -8,6 +8,8 @@
 function habitatObjects(){
  return scene.children.filter(o=>!o.userData?.zooVehicle && (typeof gameHost==='undefined'||o!==gameHost?.peers))
 }
+// Species describe the models on screen, including representative animals.
+// The glasses read the hit mesh's ancestors, never the nearest habitat name.
 const ACTORS=new Set()
 let tileActors=null,lifeClock=0
 function limb(parent,x,y,z,build){const keep=parts.splice(0),p=group(parent,x,y,z);build(p);bake(p);parts.push(...keep);return p}
@@ -177,6 +179,7 @@ function camelActor(x,z,a,male=false){
      }
    })
  }))
+ g.userData.species='camel'
  return g
 }
 // Camels pace (both legs on one side swing together) and now and then kneel down to rest the way camels "kush": front
@@ -310,6 +313,7 @@ function ibexActor(x,z,a,male){
    }
  })
  g.userData.legs=[[-.113,.306],[.113,.306],[-.113,-.291],[.113,-.291]].map(([x,z])=>clovenLeg(body,x,z,.61,.043,c,'#e4cda4'))
+ g.userData.species='ibex'
  return g
 }
 function pigActor(x,z,a,c,band,crest){
@@ -348,6 +352,7 @@ function pigActor(x,z,a,c,band,crest){
    }
  })
  g.userData.legs=[[-.142,.283],[.142,.283],[-.142,-.302],[.142,-.302]].map(([x,z])=>clovenLeg(g,x,z,.34,.045,c,'#473e36'))
+ g.userData.species=crest?'warty pig':'peccary'
  return g
 }
 // Chacoan peccaries mark each other (SDZWA fact sheet "Chacoan Peccary", Behavior & Ecology, updated 2026-01-14: "herd
@@ -459,6 +464,7 @@ function wombatActor(x,z,a){
      B(p,'#211c19',s*.047,-.045,.332,.015,.01,.009)
    }})
  g.userData.legs=marsupialFeet(g,c,true)
+ g.userData.species='wombat'
  return g
 }
 // Wombats at rest: now and then one digs, front feet scratching fast in turn with the nose down and loose dirt flying
@@ -507,6 +513,7 @@ function devilActor(x,z,a){
    for(const s of [-1,1])L(j,'#f2eee4',[s*.049,0,.127],[s*.043,.044,.127],.013,cone)
  })
  g.userData.legs=marsupialFeet(g,c,false)
+ g.userData.species='Tasmanian devil'
  return g
 }
 // The Tasmanian devil's famous gape: now and then, at rest, one opens its jaws astonishingly wide in a huge "yawn" that
@@ -550,6 +557,7 @@ function tortoiseActor(x,z,a){
    for(let i=-2;i<=2;i++)B(l,'#baa887',x+i*.036,-.288,z+.117-.008*i*i,.017,.023,.028)
    if(fore)for(let i=-1;i<=1;i++)B(l,'#84745d',x*.67+i*.052,-.128,z+.074-.009*i*i,.033,.046,.028)
  }))
+ g.userData.species='Galápagos tortoise'
  return g
 }
 // Galapagos tortoises at rest: now and then one rises up tall, legs straightened under the shell and neck stretched
@@ -638,6 +646,7 @@ function secretaryActor(x,z,a){
    B(p,'#1d1d1d',0,-.062,0,.049,.128,.06)
    L(p,'#ceae94',[0,-.12,0],[0,-.33,-.033],.022);L(p,'#ceae94',[0,-.33,-.033],[0,-.63,0],.016)
    for(let i=-1;i<=1;i++)L(p,'#a98c78',[0,-.63,0],[i*.035,-.633,.08],.008)}))
+ g.userData.species='secretarybird'
  return g
 }
 
@@ -846,6 +855,7 @@ function penguinSwimmer(x,z,a){
    penguinFlipper(blade,s)}))
  const ring=new T.Mesh(new T.RingGeometry(.35,.5,20),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}))
  ring.rotation.x=-Math.PI/2;g.add(ring);g.userData.ring=ring
+ g.userData.species='African penguin'
  return g
 }
 // Penguin Beach: the African penguins standing about on the cobble beach now live. They waddle in short quick steps
@@ -877,6 +887,7 @@ function penguinWalker(x,y,z,a){
      B(l,'#f0ede5',0,.012,.014,.032,.061,.035).rotation.x=.22})
    leg.userData.foot=limb(leg,0,-.066,0,f=>penguinFoot(f,s))
    return leg})
+ g.userData.species='African penguin'
  return g
 }
 // The roamer drives hip pitch. Counter-rotate the sole while planted and lift only
@@ -1723,6 +1734,7 @@ function flamingoActor(x,y,z,a,pink=pick(['#f2876f','#ef7d6a','#f59a7e'])){
  }
  g.userData.skull=skull
  g.userData.curve(0)
+ g.userData.species='flamingo'
  return g
 }
 // At rest a flamingo stands on one leg, the other folded up into its belly feathers.
@@ -1990,6 +2002,7 @@ function aviaryBird(x,y,z,a,body,wing,bill,bl=0,perched=false,kind){
      for(let i=0;i<4;i++)B(p,'#363336',s*(.03+i*.009),.012,.009,.002,.002,.015)
    }
  }))
+ g.userData.species=({gouldian:'Gouldian finch',wompoo:'wompoo fruit dove',crested:'crested pigeon',small:'bird',rock:'cock-of-the-rock',goaway:'go-away-bird',golden:'golden-breasted starling',bishop:'bishop bird'})[kind]||kind
  return g
 }
 function flitter(g,poly,ceiling,lowBranch=false,returnSeat=null){
@@ -2131,6 +2144,7 @@ function hippoActor(x,z,a,s){
  const spray=new T.BufferGeometry();spray.setAttribute('position',new T.Float32BufferAttribute(mist,3))
  const puff=new T.Points(spray,new T.PointsMaterial({size:.026,transparent:true,opacity:0,depthWrite:false}))
  puff.visible=false;puff.position.set(0,.32,1.16);head.add(puff);g.userData.puff=puff
+ g.userData.species='hippopotamus'
  return g
 }
 // The herd (SDZWA story "Every Day's a Pool Party", 2026-07-01): three adult females, "the bloat". Funani is the matriarch;
@@ -2266,6 +2280,7 @@ function apeActor(x,z,a,s,male,bonobo=false){
    for(let k=-2;k<=2;k++)B(q,face,k*.039*build,-.685,.217-.01*Math.abs(k),.024*build,.035,.077)
  })
  g.userData.legs=[arm(-1),arm(1),leg(-1),leg(1)]
+ g.userData.species=bonobo?'bonobo':'gorilla'
  return g
 }
 // The midday rest (SDZWA fact sheet "Western Lowland Gorilla", Behavior & Ecology, updated 2026-01-14: "Morning and
@@ -2879,7 +2894,7 @@ function busDriver(g,at,len,d0){
 // into their pool and wade in up to the shoulders. Guesses: speeds, how often they stand, how much time they spend in water.
 function bearActor(x,z,a,andean,sun,polar){
  const c=polar?'#ebe5d3':andean||sun?'#1d1b19':'#6b4a2e',muz=polar?'#e2dbc6':sun?'#b8976a':andean?'#d8c9a0':'#8a6a48',s=polar?1.35:sun?.67:andean?.83:1.04,g=group(scene,x,H(x,z),z,a);g.scale.setScalar(s)
- g.userData.species=sun?'sun bear':null
+ g.userData.species=sun?'sun bear':polar?'polar bear':andean?'Andean bear':'grizzly bear'
  const body=g.userData.body=limb(g,0,.45,-.45,b=>{
    if(polar){mammalContour(b,c,[[-.22,.23,0,0],[-.18,.23,.165,.187],[-.09,.222,.28,.33],[.055,.221,.349,.412],
      [.24,.219,.375,.455],[.46,.235,.368,.481],[.69,.251,.341,.469],[.85,.271,.305,.41],
@@ -3699,6 +3714,7 @@ function macaqueActor(x,z,a,k='#1d1b1a',face='#b9b4aa',tl=.42){
  g.userData.tail=limb(body,0,.03,-.02,p=>{const pt=t=>[0,tl*(.135*S(pi*t)-.23*t*t),-t*tl]
    for(let i=0;i<9;i++)L(p,k,pt(i/9),pt((i+1)/9),.023-.001*i)
    if(!swamp)B(p,'#322d2a',...pt(1),.037,.039,.062,round).rotation.x=-.56})
+ g.userData.species=swamp?"Allen's swamp monkey":'lion-tailed macaque'
  return g
 }
 // Grooming each other (San Diego Zoo Animals & Plants "Monkey", read 2026-12-17: "To keep family bonds, monkeys engage in
@@ -3799,6 +3815,7 @@ function meerkatActor(x,z,a){
    mammalTail(p,c,[[0,0,0],[0,-.048,-.074],[.018,-.077,-.164],[.035,-.061,-.252]],.022,.01)
    L(p,d,[.035,-.061,-.252],[.035,-.04,-.289],.011,cone)
  })
+ g.userData.species='meerkat'
  return g
 }
 // Basking (San Diego Zoo Animals & Plants "Meerkat", read 2026-12-17: "Sun seekers extraordinaire, you'll often find the
@@ -3913,6 +3930,7 @@ function lemurActor(x,y,z,a,kind){
      const point=t=>[0,.744*t,-.07-.28*S(t*2)]
      for(let k=0;k<25;k++)L(p,k%2?'#f2efe8':'#1f1d1c',point(k/25),point((k+1)/25),.031-.008*k/25)
    }})
+ g.userData.species=sif?'sifaka':'ring-tailed lemur'
  return g
 }
 // Tail-waving (SDZWA fact sheet "Ring-tailed Lemur", Behavior & Ecology, Displays, read 2026-12-18: "Male sits, marking his
@@ -4036,6 +4054,7 @@ function baboonActor(x,y,z,a,kind){
    L(p,c,[0,.11,-.2],[0,-.19,-.43],.024)
    B(p,gel?'#48342a':c,0,-.192,-.43,.036,.067,.034).rotation.x=.58
  })
+ g.userData.species=gel?'gelada':'baboon'
  return g
 }
 // The gelada lip roll (SDZWA fact sheet "Gelada", Behavior, updated 2026-01-14: "Lip roll (Fedigan 1972): Intense threat
@@ -4226,6 +4245,7 @@ function okapiActor(x,z,a){
    }})
  g.userData.tongue=limb(g.userData.head,.03,.424,.643,p=>L(p,'#3d3f5a',[0,0,0],[0,0,.3],.025));g.userData.tongue.scale.z=.01
  g.userData.legs=[[-.171,.444],[.171,.444],[-.171,-.418],[.171,-.418]].map(([x,z])=>stripedLeg(g,x,z,.95,c,w,false))
+ g.userData.species='okapi'
  return g
 }
 // The okapi's party trick: its blue-grey tongue is long enough (about 35 cm) to wash its own eyelids and ears. Every couple
@@ -4306,6 +4326,7 @@ function tapirActor(x,z,a){
    p.userData.sole=true
    for(let i=-1;i<=(lz>0?2:1);i++)B(p,'#514844',Math.sign(lx)*i*.052,-.36,.072-.025*i*i,.029,.04,i===0?.083:.059)
  }))
+ g.userData.species='tapir'
  return g
 }
 // Tapirs love water: one that walks into the pond wades in until only its back and head show, and lingers there a while,
@@ -4408,6 +4429,7 @@ function gharialActor(x,y,z,a){
    L(p,c,[0,0,0],elbow,.064);L(p,c,elbow,ankle,.046)
    B(p,dark,...ankle,.06,.031,.068)
    for(let i=-1;i<=1;i++)L(p,dark,ankle,[s*(.26+i*.034),-.122,.15],.014,cone)}))
+ g.userData.species='gharial'
  return g
 }
 // Basking by the zoo's fact sheet (SDZWA "Gharial", Behavior & Ecology, updated 2026-01-14): "Gaping: resting with jaws
@@ -4504,6 +4526,7 @@ function fossaActor(x,z,a){
  g.userData.head=limb(body,0,.36,.38,h=>{B(h,c,0,0,.05,.09,.09,.12,round);B(h,'#bf8e65',0,-.02,.153,.061,.036,.044,round);B(h,'#281f19',0,-.005,.194,.022,.014,.011);for(const s of [-1,1]){B(h,c,s*.06,.08,.02,.034,.038,.02);B(h,'#cf9c76',s*.064,.085,.034,.02,.024,.009);B(h,'#201a16',s*.045,.018,.15,.014);B(h,'#eed9b4',s*.045,.023,.161,.004)}})
  g.userData.legs=[[-.08,.25],[.08,.25],[-.08,-.25],[.08,-.25]].map(([lx,lz])=>limb(body,lx,.28,lz,l=>smallPaw(l,c,.28,lz<0?.062:.051,lz<0)))
  g.userData.tail=limb(body,0,.3,-.4,t=>mammalTail(t,c,[[0,0,0],[.018,-.024,-.16],[.048,-.164,-.39],[.003,-.197,-.61],[-.024,-.126,-.76],[-.022,-.044,-.79]],.046,.02))
+ g.userData.species='fossa'
  return g
 }
 function fossaLife(x,y,z,free){
@@ -4565,6 +4588,7 @@ function hornbillActor(x,z,a){
  }))
  g.userData.wings=[-1,1].map(s=>{const w=limb(body,s*.15,.6,.12,w=>{B(w,'#28282b',s*.013,0,-.21,.034,.128,.268,round);B(w,'#ece8de',-s*.02,0,-.36,.015,.085,.1,round)});w.rotation.order='YXZ';w.userData.s=s;return w})
  g.userData.tail=limb(body,0,.56,-.28,t=>B(t,k,0,0,-.12,.06,.025,.14,round))
+ g.userData.species='ground hornbill'
  return g
 }
 // Ground hornbills sunbathe (SDZWA fact sheet "Southern Ground Hornbill", Behavior & Ecology, updated 2026-01-14, after
@@ -4660,6 +4684,7 @@ function klipActor(x,y,z,a){
    L(l,'#977349',joint,[0,-.419,0],.018)
    for(const side of [-1,1])B(l,'#31241d',side*.012,-.427,.006,.012,.023,.025)
  }))
+ g.userData.species='klipspringer'
  return g
 }
 // Midday rest (San Diego Zoo Animals & Plants "Klipspringer": "Klipspringers are active mostly during the early morning
@@ -4759,6 +4784,7 @@ function hyraxActor(x,y,z,a){
    for(let i=0;i<count;i++)B(l,'#5e4b3b',(i-(count-1)/2)*.013,-.054,.037,.007,.009,.014)
    l.userData.sole=true
  }))
+ g.userData.species='hyrax'
  return g
 }
 // Morning sunbathing (San Diego Zoo Animals & Plants "Rock Hyrax": "Each day starts with a group sunbathing session for
@@ -4813,6 +4839,7 @@ function binturongActor(x,z,a){
  g.userData.head=limb(body,0,.4,.3,h=>{B(h,k,0,0,.06,.13,.13,.14,round);B(h,'#9a948a',0,-.02,.18,.07,.06,.07,round);B(h,'#1d1917',0,.002,.241,.038,.024,.022);for(const s of [-1,1]){B(h,k,s*.1,.12,.04,.044,.045,.034,round);L(h,'#afa79e',[s*.097,.144,.047],[s*.149,.188,.014],.023,cone);B(h,'#aa8254',s*.079,.028,.17,.019);B(h,k,s*.079,.027,.185,.012);for(const i of [-1,1])L(h,'#d8d4c8',[s*.043,-.026,.215],[s*.18,i*.031,.244],.003)}})
  g.userData.legs=[[-.1,.22],[.1,.22],[-.1,-.22],[.1,-.22]].map(([lx,lz])=>limb(body,lx,.3,lz,l=>smallPaw(l,k,.3,.071,lz<0)))
  g.userData.tail=limb(body,0,.32,-.34,t=>mammalTail(t,k,[[0,0,0],[-.025,-.045,-.13],[-.045,-.176,-.31],[0,-.21,-.476],[.045,-.142,-.584],[.055,-.025,-.589],[.036,.013,-.52]],.082,.029))
+ g.userData.species='binturong'
  return g
 }
 // Grooming (San Diego Zoo Animals & Plants "Binturong": "They groom their coats like cats do, licking and nibbling their
@@ -4905,6 +4932,7 @@ function peafowlActor(x,z,a,male){
    peaFan(tr,0,0)
  }else B(body,'#77604d',0,.431,-.356,.084,.051,.235,round).rotation.x=-.3
  g.userData.wings=[-1,1].map(s=>{const w=limb(body,s*.12,.56,.02,p=>B(p,male?'#a8683a':'#6e604e',s*(male?.30:.23),0,-.04,male?.32:.25,.02,.18));w.visible=false;w.userData.s=s;return w})
+ g.userData.species='peafowl'
  return g
 }
 function peaFan(tr,k,t){
@@ -5011,7 +5039,9 @@ function hummerModel(male){const g=group(scene),b=limb(g,0,0,0,q=>{
    for(const s of [-1,1]){B(q,'#e2e2d8',s*.009,.011,.021,.0016)
      B(q,'#141418',s*.009,.011,.026,.002);B(q,'#3d5a37',s*.004,-.003,-.031,.005,.002,.015)}})
  g.userData.wings=[-1,1].map(s=>limb(b,s*.009,.007,0,l=>B(l,'#777c70',s*.0255,0,-.002,.0255,.0015,.009,round).rotation.y=s*.13))
- g.userData.b=b;return g}
+ g.userData.b=b;
+ g.userData.species='hummingbird'
+ return g}
 function makeHummers(){for(let k=0;k<4;k++){const a=actor(()=>hummerModel(k%2===0),g=>{let from=null,to=null,f=1,hover=0,perch=0,spd=7
    const pickSpot=(c,nearX,nearZ)=>{for(let i=0;i<30;i++){const bx=nearX??c.x+(Math.random()-.5)*40,bz=nearZ??c.z+(Math.random()-.5)*40,x=bx+(Math.random()-.5)*(nearX!=null?2:4),z=bz+(Math.random()-.5)*(nearX!=null?2:4),n=nearest(x,z);if(n.d>1.6&&n.d<5)return [x,H(x,z)+.6+Math.random()*1.6,z]}return null}
    const aloeSpot=(c,ax,az)=>{if(typeof ALOE_FLOWERS==='undefined')return null;const F=ALOE_FLOWERS.filter(q=>ax!=null?Math.hypot(q[0]-ax,q[2]-az)<4:Math.hypot(q[0]-c.x,q[2]-c.z)<30);if(!F.length)return null
@@ -5045,6 +5075,7 @@ function phoebeModel(){const g=group(scene),k='#2b2b2e',b=limb(g,0,0,0,q=>{
    L(h,'#141414',[0,0,.017],[0,-.004,.037],.005,cone)})
  g.userData.b=b;g.userData.tail=limb(b,0,.031,-.03,l=>B(l,k,0,0,-.032,.014,.004,.033,round))
  g.userData.wings=[-1,1].map(s=>limb(b,s*.019,.044,0,l=>B(l,'#3a3a3e',s*.045,0,-.009,.048,.005,.02,round)))
+ g.userData.species='phoebe'
  return g}
 function phoebes(){let ws=null;const rc=new T.Raycaster()
  const perch=()=>{if(!ws){const acts=new Set([...ACTORS].map(q=>q.g));ws=habitatObjects().filter(o=>{if(acts.has(o))return false;const q=new T.Box3().setFromObject(o);return q.max.x>88&&q.min.x<112&&q.max.z>268&&q.min.z<279})}
@@ -5090,6 +5121,7 @@ function mallardModel(x,y,z,drake){const g=group(scene,x,y,z,Math.random()*6.3),
    const s=i?1:-1
    w.scale.z=1+.95*e
    w.rotation.set(0,-s*e*Math.PI/2,s*e*flap,'ZYX')})
+ g.userData.species='mallard'
  return g}
 function ducks(poly,lvl,n){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
  const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,1))return [x,z]}return null}
@@ -5125,7 +5157,9 @@ function butterflyModel(kind){const [fill,edge,span]={monarch:['#e07a1f','#1a1a1
    if(kind==='lady')for(let i=0;i<4;i++)B(l,edge,s*(.012+i*.005),0,-.021+.001*i,.002,.0018,.002)
    if(kind==='white')B(l,'#353638',s*.029,0,.009,.003,.0019,.003)
    if(kind==='monarch')for(const z of [-.021,-.009,.009,.023])L(l,edge,[s*.001,.001,0],[s*(z<0?.03:.043),.001,z],.0008)}))
- g.scale.setScalar(span/.10);g.userData.b=b;return g}
+ g.scale.setScalar(span/.10);g.userData.b=b;
+ g.userData.species='butterfly'
+ return g}
 function makeFlies(){for(let k=0;k<5;k++){const a=actor(()=>butterflyModel(['monarch','lady','white','white','monarch'][k]),g=>{let land=0,goal=null,ph=Math.random()*9,head=Math.random()*6
    const spot=c=>{for(let i=0;i<30;i++){const x=c.x+(Math.random()-.5)*30,z=c.z+(Math.random()-.5)*30,n=nearest(x,z);if(n.d>1.5&&n.d<5)return [x,z]}return null}
    return (A,t,dt)=>{const c=lifeCam.position,p=g.position,u=g.userData
@@ -5154,7 +5188,9 @@ function lizardModel(){const g=group(scene),b=limb(g,0,0,0,q=>{
    const elbow=[s*.013,-.003,-d*.009],foot=[s*.018,-.011,d*.005]
    L(l,'#5c5245',[0,0,0],elbow,.004);L(l,'#726355',elbow,foot,.003)
    for(let i=-2;i<=2;i++)L(l,'#584938',foot,[s*(.026+i*.001),-.012,d*.005+i*.003],.0008)}))
- g.userData.b=b;return g}
+ g.userData.b=b;
+ g.userData.species='lizard'
+ return g}
 function makeLizards(){for(let k=0;k<4;k++){const a=actor(lizardModel,g=>{let wait=0,dash=0,push=0,goal=null
    const spot=c=>{for(let i=0;i<30;i++){const x=c.x+(Math.random()-.5)*24,z=c.z+(Math.random()-.5)*24,n=nearest(x,z);if(n.d>1.4&&n.d<3)return [x,z]}return null}
    return (A,t,dt)=>{const c=lifeCam.position,p=g.position,u=g.userData
@@ -5248,6 +5284,7 @@ function prairieDogActor(x,y,z,a){
    B(p,'#67462c',e*.034,-.076,.053,.014,.012,.019)
    for(let i=-1;i<=1;i++)L(p,dk,[e*.034+i*.007,-.078,.061],[e*.032+i*.007,-.09,.076],.003,cone)
  }))
+ g.userData.species='prairie dog'
  return g
 }
 // Match the upper ellipsoid surfaces of desertDunes, including the small
@@ -5356,6 +5393,7 @@ function fennecFox(x,z,a){
    })
    u.paws=[-1,1].map(e=>limb(g,e*.06,.1,.14,q=>{L(q,c,[0,0,0],[0,-.063,.105],.024);B(q,'#f2e6cc',0,-.077,.105,.032,.023,.046)}));for(const q of u.paws)q.rotation.order='ZXY'
    u.legs=[[-.053,.118],[.053,.118],[-.053,-.11],[.053,-.11]].map(([lx,lz])=>limb(g,lx,.16,lz,q=>smallPaw(q,c,.25,lz<0?.046:.037,lz<0)));for(const l of u.legs)l.visible=false
+   g.userData.species='fennec fox'
    return g},
   g=>{const u=g.userData,h=u.head,home=[g.position.x,g.position.z,g.rotation.y],y0=g.position.y-H(x,z),gy=(X,Z)=>H(X,Z)+y0;let gn=20+Math.random()*40,gt=-1,side=1,ear=[0,0],earT=[0,0],en=2
    return (A,t,dt)=>{const e=Math.min(1,dt*3)
@@ -5422,6 +5460,7 @@ function burrowingOwl(x,y,z,a){
        B(h,'#f8ecc9',s*.019,.034,.032,.021,.004,.009).rotation.z=s*.31
        for(let i=-2;i<=2;i++)B(h,'#dfc58a',s*.03,.03+i*.007,-.017,.004,.002,.004)}
      B(h,'#efe8d8',0,0,.036,.02,.008,.006,round);L(h,'#8f8a78',[0,.012,.04],[0,.002,.048],.004,cone)})
+   g.userData.species='burrowing owl'
    return g},g=>{const u=g.userData;let look=1+Math.random()*3,lk=0,bob=0,nb=15+Math.random()*30,preen=0,np=30+Math.random()*50
    return (A,t,dt)=>{
      if(preen>0){preen-=dt;const s=Math.sin(t*1.3);u.head.rotation.y+=((s>0?1.4:-1.4)-u.head.rotation.y)*Math.min(1,dt*3);u.head.rotation.x=.9+.12*Math.max(0,Math.sin(t*11));u.body.rotation.x*=.9;if(preen<=0)np=40+Math.random()*60;return}
@@ -5453,6 +5492,7 @@ function squirrelActor(x,z,a){
    B(l,c,0,0,0,.018,.038,lz<0?.034:.021)
    L(l,c,[0,0,0],[0,-.042,.006],.01);B(l,'#584333',0,-.041,.014,.014,.009,.027)
  }))
+ g.userData.species='squirrel'
  return g
 }
 // Calculate each pose from the original hip height. Counter-pitch the
@@ -5623,6 +5663,7 @@ function hoofedActor(x,z,kind,a,foal=false){
      B(t,dk,0,-len-.046,-.182,.041,slim?.088:.131,.039)
    }
  })
+ g.userData.species=sg?"Soemmerring’s gazelle":kind
  return g
 }
 // Zebras dust-bathe: now and then one stops, folds its legs, lies down and rolls onto its side, rocking back and forth
@@ -5774,6 +5815,7 @@ function kangarooActor(x,z,a,s){
    }
  })
  g.userData.legs=[]
+ g.userData.species='kangaroo'
  return g
 }
 // Fit the planted feet to the local terrain plane in the animal's heading.
@@ -5908,6 +5950,7 @@ function gibbonActor(x,y,z,female,s){
    for(let i=-1;i<=1;i++)B(q,face,i*.014,-.636,.033,.008,.027,.012)}))
  g.userData.lgs=[-1,1].map(sx=>limb(rig,sx*.06,-.9,0,q=>{B(q,c,0,-.068,.026,.048,.104,.053)
    L(q,c,[0,-.1,.043],[0,-.3,.02],.026);B(q,face,0,-.31,.05,.025,.015,.05,round);B(q,face,-sx*.022,-.311,.071,.013,.012,.021)}))
+ g.userData.species='gibbon'
  return g
 }
 AREA_HOOKS.push([-64,168,()=>{
@@ -5974,6 +6017,7 @@ function slothActor(x,y,z){
      for(let i=1;i<4;i++)L(q,'#32271f',claw[i-1],claw[i],.0085-i*.0007,i===3?cone:rod)
    }
  }))
+ g.userData.species='sloth'
  return g
 }
 AREA_HOOKS.push([-180,162,()=>{

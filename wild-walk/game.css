@@ -4,6 +4,7 @@ html.game body{background:transparent;color:#082b45;font:800 15px Nunito,system-
 .game :is(header,footer,#mini,#stats){display:none}
 .game #look{position:fixed;inset:0;cursor:grab;touch-action:none}
 .game #look:active{cursor:grabbing}
+.game #look.looking~:is(#label,#entryCue,#readSign,#handActions,#showToast,#showBar,#tourBar){visibility:hidden}
 .game #loading{background:#0b4f7c;color:white;z-index:5}
 .game #loading small{color:#87efff}
 .game #credit{font-size:9px;padding:1px 5px;line-height:11px;background:#082b45dd;color:white}

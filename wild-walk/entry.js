@@ -46,6 +46,9 @@ function entrance(){
  }}
  }
  // Thick timber backing and layered lion crest above the white entry beam.
+ // Keep the sign separate from the surrounding trees, gates and booths
+ // so a sight line can identify the lettering without labelling the plaza.
+ const rest=parts.splice(0)
  Q(facade,ivory,0,4.77,.47,10.39,.79,.49)
  let logo=group(facade,0,5.0,.59);logo.scale.set(1,.95,1)
  function shape(points,c,z){let s=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)));add(logo,new T.ExtrudeGeometry(s,{depth:.065,bevelEnabled:false}),c,0,0,z,1,1,1)}
@@ -61,6 +64,10 @@ function entrance(){
  shape([[-.27,.42],[.27,.42],[0,.1]],metal,.34)
  lettering3(facade,'San Diego Zoo',9.54,4.25,.85,ivory,.19)
  lettering3(facade,'San Diego Zoo',9.54,4.29,1.05,lime,.07)
+ const sign=group(facade)
+ sign.userData.explorerLabel='San Diego Zoo entrance'
+ bake(sign)
+ parts.push(...rest)
  gateDetails(facade)
  for(let p of outerBooths){
  let [a,b,,d]=p,x=(a[0]+p[2][0])/2,z=(a[1]+p[2][1])/2,w=Math.hypot(a[0]-b[0],a[1]-b[1]),depth=Math.hypot(a[0]-d[0],a[1]-d[1])
@@ -93,6 +100,7 @@ function entrance(){
 // hindquarters high and swept back. Dimensions estimated from the visitors.
 function lion(){
  const x=214.7,z=246.6,y=H(x,z),g=group(scene,x,y,z,1.79)
+ g.userData.explorerLabel='Rex’s Roar sculpture'
  const bronze='#716f6d',ridge='#807e78',shadow='#55524d',deep='#272521'
  // Vary each elliptical cross-section along the spine, limbs and muzzle.
  // Keeping the normals continuous between rings avoids ball joints.

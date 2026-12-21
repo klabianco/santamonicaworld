@@ -12,14 +12,27 @@ const ZooDay=(()=>{
  const clock=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'})
  function local(now,override){
    const p=Object.fromEntries(clock.formatToParts(now).map(v=>[v.type,+v.value]))
-   const minute=override!=null&&Number.isFinite(+override)?Math.round((((+override%24)+24)%24)*3600)/60:p.hour*60+p.minute+p.second/60
+   const minute=override!=null&&Number.isFinite(+override)?Math.round((((+override%24)+24)%24)*3600)/60:p.hour*60+p.minute+p.second/60+(now%1000)/60000
    return {date:p.year+'-'+p.month+'-'+p.day,minute}
  }
  function time(m){
    const h=Math.floor(m/60)
    return (h%12||12)+':'+String(Math.floor(m%60)).padStart(2,'0')+(h<12?' AM':' PM')
  }
- const now=()=>local(Date.now(),gameHost?.zooHour)
+ const wallTime=()=>gameHost?.rideTime??Date.now()
+ const now=()=>local(wallTime(),gameHost?.zooHour)
+ // A preview is opt-in. Share its start, never a pause or a stop command.
+ function joinable(){
+   if(!gameHost?.riders)return null
+   const time=wallTime()
+   let latest=null
+   for(const [,tag] of gameHost.riders('zp:')){
+     if(!/^zp:[a-z0-9]{8,10}$/.test(tag))continue
+     const start=parseInt(tag.slice(3),36)
+     if(start<=time && time-start<(duration-2)*1000 && start>latest)latest=start
+   }
+   return latest
+ }
  const dueAt=m=>events.find(e=>m>=e.time-10&&m<e.time)
  let reminders=true,due=null,ack='',hideAt=0,checkAt=0,context='',show=null,venue=null,liveStart=null
  let lastMinute=-1,clockLabel=null,labels=[],alertMinutes=0
@@ -35,7 +48,10 @@ const ZooDay=(()=>{
  }
  const key='earthskip.zoo.showReminders'
  function init(){
-   if(gameHost)gameHost.zooClock=()=>time(now().minute)
+   if(gameHost){
+     gameHost.zooClock=()=>time(now().minute)
+     gameHost.previewTag=()=>show?.preview!=null&&!show.finished?'zp:'+show.preview.toString(36):''
+   }
    try{reminders=localStorage.getItem(key)!=='off'}catch{}
    byId('openShows').onclick=open
    byId('showClose').onclick=leave
@@ -109,8 +125,8 @@ const ZooDay=(()=>{
  }
  function busMenu(){
    const {add,button}=card('Guided Bus Tour')
-   add('p','Open upper deck · Choose a window','tourKicker')
-   add('p','The real sightseeing loop takes about 35 minutes. Ride a narrated canyon segment here and return to Front Street. You can walk or jump to Wegeforth Bowl after the ride.','signNote')
+   add('p','Upper deck · Choose a window','tourKicker')
+   add('p','The real sightseeing loop takes about 35 minutes. Ride a narrated canyon segment here and return to Front Street. Board during the same countdown to ride together. If your window is taken, you’ll get another open seat.','signNote')
    for(const side of [-1,1])button(side<0?'Left window':'Right window',()=>ZooTours.startBus(side))
    button('All showtimes',open)
  }
@@ -139,7 +155,8 @@ const ZooDay=(()=>{
    if(prior&&gameHost)viewMode.click()
    cam.position.set(118,H(118,z)+1.65,z)
    roadHeight=H(118,z);spawnCheck=false
-   if(!ZooHands.bowlSeat(x,z,floor(row),Math.atan2(x-118,z-435))){
+   // Try the next place on the bench before sending a friend to a different row.
+   if(![x,x+.84*side,x+1.68*side].some(u=>ZooHands.bowlSeat(u,z,floor(row),Math.atan2(u-118,z-435)))){
      if(prior&&gameHost)viewMode.click()
      seats()
      signCard.prepend(Object.assign(document.createElement('p'),{textContent:'Seat occupied. Please pick another.'}))
@@ -154,7 +171,7 @@ const ZooDay=(()=>{
    action.onclick=()=>{
      if(!show)return
      if(show.preview!=null&&!show.finished){show.preview=null;nextLight=0;return}
-     show.preview=performance.now();show.finished=false;nextLight=0
+     show.preview=joinable()??wallTime();show.finished=false;nextLight=0
    }
  }
  function leave(){
@@ -214,7 +231,7 @@ const ZooDay=(()=>{
    if(!near)return
    const preview=show?.preview!=null
    const start=preview?show.preview:liveStart
-   const t=start==null?-1:(ms-start)/1000
+   const t=start==null?-1:((preview?wallTime():ms)-start)/1000
    const playing=t>=0&&t<duration
    venue.cast.visible=playing
    venue.audience.visible=playing||!!show
@@ -230,7 +247,7 @@ const ZooDay=(()=>{
      cam.zoom=1;cam.updateProjectionMatrix()
      if(!playing){pitch=-.16;yaw=pi}
    }
-   const command=playing&&preview?'Stop':show.finished?'Replay':'Play now'
+   const command=playing&&preview?'Stop':joinable()!=null?'Join show':show.finished?'Replay':'Play now'
    action.hidden=playing&&!preview
    for(const [node,value] of [[byId('showName'),title],[byId('showCaption'),caption],[action,command]])if(node.textContent!==value)node.textContent=value
  }

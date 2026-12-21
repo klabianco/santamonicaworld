@@ -86,7 +86,8 @@ html.game body{background:transparent;color:#082b45;font:800 15px Nunito,system-
 #guide .tourQuestion{margin:12px 0;border-radius:12px;padding:12px;background:#fff2cc;color:#423319}
 #guide .tourQuestion summary{font:700 16px/1.4 system-ui;cursor:pointer}
 .cartRide :is(#handActions,#rideBtn,#readSign,#pad,#label),body:has(#guide[open]) #tourBar{display:none}
-@media(min-width:850px){.game #tourBar{top:14px}}
+@media(min-width:1160px){.game #tourBar{top:14px}}
+@media(min-width:600px) and (max-width:1159px){.game #tourBar{top:92px}}
 @media(max-height:470px){.game #tourBar{top:auto;bottom:14px;max-width:54vw}}
 
 /* The show guide shares the map dialog, keeping the phone home screen clear. */
@@ -104,7 +105,8 @@ html.game body{background:transparent;color:#082b45;font:800 15px Nunito,system-
 body:has(#guide[open]) :is(#showBar,#showToast),body:has(#showBar:not([hidden])) :is(#readSign,#label){display:none}
 body.cartRide #tourBar:has(#tourHint){width:min(490px,95vw)}
 body.cartRide #tourBar #tourHint{white-space:normal}
-@media(min-width:900px){.game :is(#showToast,#showBar){top:14px}}
+@media(min-width:1160px){.game :is(#showToast,#showBar){top:14px}}
+@media(min-width:600px) and (max-width:1159px){.game :is(#showToast,#showBar){top:92px}}
 @media(max-height:460px){.game #showBar{top:auto;bottom:12px;width:min(420px,55vw)}}
 #showBar #showTrack{background:#e1f6eb}
 @media(max-width:550px),(max-height:460px){

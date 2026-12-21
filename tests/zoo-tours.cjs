@@ -15,7 +15,7 @@ function openGuideCard(){
   }
 }
 const ctx=vm.createContext({data,openGuideCard,document:{getElementById:el,body:{classList:{toggle(){}}}},console:{warn(){}}})
-for(const file of ['three','sydney','urban','tours'])vm.runInContext(read(file+'.js'),ctx)
+for(const file of ['three','sydney','urban','rides','tours'])vm.runInContext(read(file+'.js'),ctx)
 vm.runInContext(`
 const GiraffeView={connect(){}},ZooPaths={connect(){}}
 const giraffeWalkRoute=UrbanJungle.connect(data)
@@ -23,14 +23,16 @@ data.stops[4][1]=[52.13,66.71]
 const cam=new THREE.PerspectiveCamera(),scene=new THREE.Scene(),sky=new THREE.Group(),r={shadowMap:{}}
 const pi=Math.PI,S=Math.sin,C=Math.cos,group=()=>new THREE.Group(),B=group,Q=group,L=group,rod={},box={}
 const guide={close(){}},walker={},ACTORS=[],label={},rideBtn={},signHint={},place={},moving=[],shadeClock={}
-let nextLight=0,chase=false,walked=0,roadHeight=0,keys={},yaw=0,pitch=0,mapTime=0,nearby=0,spawnCheck=false,mult=1
+let nextLight=0,chase=false,walked=0,roadHeight=0,keys={},yaw=0,pitch=0,mapTime=0,nearby=0,spawnCheck=false
 const reset=()=>{},bake=reset,refresh=reset,updateUI=reset,drawZoo=reset,H=()=>1,nearest=()=>({s:{}})
 const room={x:1,z:1,d:5.3,y:1,a:0,point:(x,z)=>[x,z]}
 const ZooVenues={byBlock:new Map([[25,room]]),at:()=>room},ZooHands={tableSeat:()=>true}
-const gameHost={model:{},cart:reset,location:reset,sync:reset,lunch(){meals++}}
+const gameHost={rideTime:1700000001000,model:{},cart:reset,location:reset,sync:reset,lunch(){meals++}}
 var meals=0,arrived=null
 function aim(){ZooTours.travel()}
 function jump(n){aim();arrived=n}
+const BUS_ROADS=${read('areas.js').match(/const BUS_ROADS=(.*)/)[1]}
+this.step=()=>{gameHost.rideTime+=100;ZooRides.tick()}
 ZooTours.init()
 this.tours=ZooTours
 this.camera=cam
@@ -76,6 +78,7 @@ for(const n of [9,4]){
   let frames=0
   assert(tours.riding)
   while(tours.riding&&++frames<1500){
+    ctx.step()
     tours.drive(.1,frames*100)
     assert(ctx.camera.position.toArray().every(Number.isFinite))
   }
@@ -98,9 +101,8 @@ select('discovery');start();tours.travel()
 assert(!tours.riding&&!tours.active&&el('tourBar').hidden)
 console.log('Passed 8 tour flows, both cart legs, VIP ordering, lunch, optics and independent travel')
 // Advance the guided bus to its terminus without the Finish shortcut.
-const roads=read('areas.js').match(/const BUS_ROADS=(.*)/)[1]
 vm.runInContext(`
-const BUS_ROADS=${roads},tourBus=reset,busRiders=reset
+const tourBus=reset,busRiders=reset
 let seed=38
 var returns=0
 const ZooDay={returnFromBus(){returns++}}
@@ -110,6 +112,7 @@ for(const side of [-1,1]){
   assert(tours.riding&&tours.bus)
   let n=0
   while(tours.riding&&++n<1500){
+    ctx.step()
     tours.drive(.1,n*100)
     assert(ctx.camera.position.toArray().every(Number.isFinite))
   }

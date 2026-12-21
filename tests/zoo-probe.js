@@ -173,7 +173,12 @@
      detail={start:round(started),end:round(end),update:round(at-started),draw:round(end-at),builds,buildMs:round(buildMs)}
    }
    let last=await next(),peak=0
-   mult=traverse
+   // Accelerated traversal is a tile-loading stress test in this isolated
+   // frame only. The playable game has no pace multiplier.
+   const motion=globalThis.EarthMotion
+   if(traverse===3)globalThis.EarthMotion={...motion,onFoot(body,x,z,mps,dt){
+     motion.onFoot(body,x,z,mps,dt,3)
+   }}
    keys.KeyW=1
    try{
      for(const [x,z] of line.slice(1)){
@@ -201,7 +206,7 @@
          last=now
        }
      }
-   }finally{keys.KeyW=0;mult=1;updateZooLight=light;buildTile=build;r.render=draw}
+   }finally{keys.KeyW=0;globalThis.EarthMotion=motion;updateZooLight=light;buildTile=build;r.render=draw}
    stats.traverse={...summary(part),meters:round(walked-start),pace:traverse,spikes,peakHeapMiB:peak?round(peak/1048576):null}
    stats.pass=stats.pass&&stats.traverse.timeAt30Pct>=90&&stats.traverse.meters>530
    report('result',stats)

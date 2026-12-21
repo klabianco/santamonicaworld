@@ -459,7 +459,7 @@ function tourBus(x,z,angle,gg,wrap){
  Q(g,'#191f24',0,.95,5.18,.98,.49,.065)
  for(const side of [-1,1]){
    for(const dz of wrap?[-1.36,-.2,4.08]:[-3.29,3.13]){
-     const a=g.localToWorld(new V(side*1.18,0,dz)),y=wrap ? .5 : H(a.x,a.z)-g.position.y+.47
+     const a=g.localToWorld(new V(side*1.18,0,dz)),y=gg ? .47 : wrap ? .5 : H(a.x,a.z)-g.position.y+.47
      for(const [color,w,t] of [[rubber,.51,1.21],[trim,.292,1.32],[seat,.16,1.35]])
        B(g,color,t*side,y,dz,w,.16,w,new T.CylinderGeometry(1,1,1,18)).rotation.z=pi/2
      if(wrap){

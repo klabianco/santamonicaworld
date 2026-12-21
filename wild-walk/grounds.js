@@ -140,6 +140,9 @@ function skyfari(){
  L(scene,steel,[X+b*3.7,y+.72,Z-a*3.7],[X-b*3.7,y+.72,Z+a*3.7],.22)
  bake(scene)
  }
+ // Twelve departures in flight per side. Replace the scheduled scenery
+ // cabin with the passenger cabin whenever that departure has players.
+ const speed=2.25,length=total-4,interval=Math.ceil(length/speed/12)
  for(let i=0;i<24;i++){
  let g=group(scene),s=i%2?1:-1
  L(g,steel,[0,0,0],[0,-1,0],.065)
@@ -158,25 +161,41 @@ function skyfari(){
  bake(g)
  const sw=i*1.7
  moving.push(t=>{
- let d=(i*total/24+t*2.25)%total;if(s<0)d=total-d
+ const slot=Math.floor(ZooRides.now/interval)-Math.floor(i/2)
+ const departure=slot*interval,travel=(ZooRides.now-departure)*speed
+ g.visible=travel<length&&!ZooRides.occupied(s>0?'e':'w',departure)
+ if(!g.visible)return
+ const d=s>0?2+travel:total-2-travel
  let span=spans.find(a=>a.start+a.l>=d)||spans.at(-1)
  g.position.set(...span.point((d-span.start)/span.l,s));g.rotation.y=-.24;g.rotation.z=.025*Math.sin(t*1.1+sw);g.rotation.x=.018*Math.sin(t*.8+sw*1.3)
- g.visible=d>1&&d<total-1
  })
  }
- let rideCabin=group(scene);rideCabin.visible=false
- Q(rideCabin,'#228dc3',0,-1,0,1.95,.14,1.5)
- Q(rideCabin,'#1676a4',0,-2.48,0,1.82,.72,1.38)
- Q(rideCabin,'#eff0e7',0,-2.05,0,1.86,.09,1.42)
+ function cabin(){
+ const rideCabin=group(scene)
+ Q(rideCabin,'#228dc3',0,-1,0,1.5,.14,1.95)
+ Q(rideCabin,'#1676a4',0,-2.48,0,1.38,.72,1.82)
+ Q(rideCabin,'#eff0e7',0,-2.05,0,1.42,.09,1.86)
  L(rideCabin,steel,[0,0,0],[0,-1,0],.065)
- for(let x of [-.86,.86])for(let z of [-.63,.63])L(rideCabin,steel,[x,-2.05,z],[x,-1,z],.038)
+ for(let x of [-.63,.63])for(let z of [-.86,.86])L(rideCabin,steel,[x,-2.05,z],[x,-1,z],.038)
  bake(rideCabin)
+ return rideCabin
+ }
  window.SKYFARI={
-  spans,total,ends:[route[0],route.at(-1)],cabin:rideCabin,
+  spans,total,ends:[route[0],route.at(-1)],
   sample(d,side){
    let clamped=Math.max(.5,Math.min(total-.5,d))
    let span=spans.find(a=>a.start+a.l>=clamped)||spans.at(-1)
    return span.point((clamped-span.start)/span.l,side)
   }
+ }
+ for(const dir of [1,-1]){
+   const angle=dir*pi/2-.24
+   // Two benches face each other. The first pair faces down the line.
+   const seats=[[-.33,-1.36,.39],[.33,-1.36,.39],[-.33,-1.36,-.39,pi],[.33,-1.36,-.39,pi]]
+   ZooRides.register(dir>0?'e':'w',length,speed,interval,seats,cabin,(vehicle,d)=>{
+     vehicle.position.set(...SKYFARI.sample(dir>0?2+d:total-2-d,dir))
+     vehicle.rotation.y=angle
+     return angle
+   },0)
  }
 }

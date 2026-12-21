@@ -1,5 +1,5 @@
 // Official formats and limits, illustrative stops and game-only shortcuts:
-// docs/zoo/tours.md. Uses the same animals, time step and visitor trails as walking.
+// docs/zoo/tours.md. Uses the same animals and visitor trails as walking.
 const ZooTours=(()=>{
  const animals={
    4:['Giraffe','How does it get past thorns?','Watch the muzzle. A giraffe can reach between thorns with flexible lips and a tongue about 46 cm long.'],
@@ -22,7 +22,7 @@ const ZooTours=(()=>{
  ]
  const el=id=>document.getElementById(id)
  const bar=el('tourBar'),lens=el('tourLens'),more=el('tourMore')
- let tracked=null,trip=null,ride=null,cart=null,bus=null,internal=false,firstLeg,secondLeg,meal=null
+ let tracked=null,trip=null,ride=null,internal=false,meal=null
  const stop=()=>trip.stops[trip.index]
  const name=n=>n==='lunch'?'Lunch at Albert’s':n===1?'Flamingo Lagoon':n===2?'Bashor Bridge':animals[n][0]
  const note='Free game preview. Stops and transfers are illustrative. Real tours are paid, with variable routes and sightings. Close views here use a lens from the visitor side of the barrier.'
@@ -53,6 +53,7 @@ const ZooTours=(()=>{
    const {add,button}=card(title)
    add('p',sub,'tourKicker')
    add('p',description,'signNote')
+   if(['discovery','inside','elite'].includes(key))add('p','Board during the same countdown to ride with friends.','signNote')
    if(key==='vip'){
      add('p','The real tour may include private areas and wildlife encounters. Here you use public viewpoints, zoom and quick travel. Albert’s is our example lunch stop.','signNote')
      const link=add('a','Real VIP experience ↗','tourLink')
@@ -129,7 +130,7 @@ const ZooTours=(()=>{
    pitch=Math.atan2(target.y,Math.hypot(target.x,target.z))
  }
  function riding(on){
-   if(ride)ride.vehicle.visible=on
+   if(!on)ZooRides.leave()
    if(gameHost){
      gameHost.cart?.(on)
      gameHost.model.visible=!on&&chase
@@ -167,8 +168,8 @@ const ZooTours=(()=>{
    try{
      if(meal)meal.visible=false
      if(n==='lunch')lunch()
-     else if(n===9&&k==='discovery')board(firstLeg)
-     else if(n===4&&['discovery','inside','elite'].includes(k))board(secondLeg)
+     else if(n===9&&k==='discovery')board('c')
+     else if(n===4&&['discovery','inside','elite'].includes(k))board('k')
      else jump(n)
    }finally{internal=false}
    trip.walked=walked
@@ -186,7 +187,6 @@ const ZooTours=(()=>{
  }
  function details(){
    if(!trip)return open()
-   const n=stop(),next=trip.stops[trip.index+1]
    if(ride?.bus){
      const {add,button}=card('Guided Bus Tour')
      add('p',ride.message,'routeTip')
@@ -194,6 +194,7 @@ const ZooTours=(()=>{
      button('Return to Front Street',skip)
      return
    }
+   const n=stop(),next=trip.stops[trip.index+1]
    const {add,button}=card(ride?'Expedition cart':name(n))
    add('p',trip.title+' · '+(trip.index+1)+' of '+trip.stops.length,'tourKicker')
    if(ride){
@@ -261,8 +262,11 @@ const ZooTours=(()=>{
    const line=giraffeWalkRoute.line
    // Start beyond the turnstiles. Split at the Sydney's Grill fork.
    const fork=line.indexOf(data.paths[51][3][3])
-   firstLeg=line.slice(line.indexOf(data.paths[47][3][1]),fork+1)
-   secondLeg=line.slice(fork,-2).concat([data.stops[4][1]])
+   const seats=[[.31,1.53,-.12],[-.32,1.53,.81],[.32,1.53,.81]]
+   road('c',line.slice(line.indexOf(data.paths[47][3][1]),fork+1),3,seats,cabin)
+   road('k',line.slice(fork,-2).concat([data.stops[4][1]]),3,seats,cabin)
+   road('b',BUS_ROADS[1].slice(23,38).reverse(),2.5,
+     [[-.76,3.65,-3.54],[.76,3.65,-3.54],[-.76,3.65,-4.39],[.76,3.65,-4.39]],doubleDecker)
  }
  // Use the actual center table and a normal fixed seat. Transfer to its
  // open side, so Stand returns to the aisle instead of inside a solid.
@@ -353,79 +357,93 @@ const ZooTours=(()=>{
  }
  function startBus(side){
    end()
-   trip={key:'bus',index:0,priorView:chase}
+   trip={key:'bus',title:'Guided Bus Tour',index:0,priorView:chase}
    if(gameHost&&chase)viewMode.click()
    internal=true
-   try{board(BUS_ROADS[1].slice(23,38).reverse(),side)}finally{internal=false}
+   try{board('b',side)}finally{internal=false}
    bar.hidden=false
    lens.hidden=false;lens.textContent='Finish';more.textContent='Guide'
    el('tourName').textContent='Guided Bus Tour'
    el('tourHint').textContent='Upper deck · Drag to look'
  }
- function board(line,side=0){
-   const [a,b]=line
-   aim(...a,...b,null,-.075)
-   if(side){
-     if(!bus){
-       const saved=seed
-       bus=group(scene)
-       const body=group(bus,0,0,0,pi)
-       tourBus(0,0,0,body)
-       busRiders(body,true)
-       bake(bus)
-       seed=saved
-     }
-   }else if(!cart)cart=cabin()
+ function doubleDecker(){
+   const saved=seed
+   const bus=group(scene)
+   const body=group(bus,0,0,0,pi)
+   tourBus(0,0,0,body)
+   busRiders(body,true)
+   bake(bus)
+   seed=saved
+   return bus
+ }
+ const roads=new Map()
+ function road(id,line,speed,seats,build){
+   roads.set(id,line)
    const meters=[0]
    for(let i=1;i<line.length;i++)meters.push(meters[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]))
-   ride={line,meters,bus:!!side,vehicle:side?bus:cart,
-     eye:side?[side*.76,3.65,-3.62]:[.26,1.53,-.12],
-     message:'The open upper deck gives you a view over the railings.',d:0,length:meters.at(-1),speed:0,angle:yaw}
-   if(side)yaw-=side*.55
+   function sample(d){
+     let j=1
+     while(j<meters.length-1&&meters[j]<d)j++
+     const f=Math.min(1,Math.max(0,(d-meters[j-1])/(meters[j]-meters[j-1]||1)))
+     return [0,1].map(i=>line[j-1][i]+(line[j][i]-line[j-1][i])*f)
+   }
+   ZooRides.register(id,meters.at(-1),speed,20,seats,build,(vehicle,d)=>{
+     const [x,z]=sample(d),[u,v]=sample(d+2.6),[a,b]=sample(d-1.3)
+     const angle=Math.atan2(a-u,b-v)
+     const incline=Math.atan2(H(u,v)-H(a,b),Math.hypot(u-a,v-b))
+     vehicle.position.set(x,H(x,z),z)
+     vehicle.rotation.set(incline,angle,0,'YXZ')
+     return angle
+   })
+ }
+ function board(id,side=0){
+   const [a,b]=roads.get(id)
+   aim(...a,...b,null,-.075)
+   ride=ZooRides.board(id,side>0?1:0)
+   ride.bus=!!side
+   ride.message='The open upper deck gives you a view over the railings.'
+   ride.lastAngle=yaw
+   ride.window=0
    riding(true)
    label.hidden=rideBtn.hidden=signHint.hidden=true
    spawnCheck=false
    keys={};reset()
  }
- function sample(d){
-   const {meters,line}=ride
-   let j=1
-   while(j<meters.length-1&&meters[j]<d)j++
-   const f=Math.min(1,Math.max(0,(d-meters[j-1])/(meters[j]-meters[j-1]||1)))
-   return [0,1].map(i=>line[j-1][i]+(line[j][i]-line[j-1][i])*f)
- }
  function drive(dt,ms){
-   const t=dt*mult,remaining=ride.length-ride.d
-   ride.speed=Math.min(4.2,ride.speed+1.8*t,Math.sqrt(4*remaining))
-   ride.d+=ride.speed*t
-   if(ride.d>=ride.length-.03){skip();return}
-   const [x,z]=sample(ride.d),[u,v]=sample(ride.d+2.6),[a,b]=sample(ride.d-1.3)
-   const delta=Math.atan2(a-u,b-v)-ride.angle
-   const step=Math.atan2(S(delta),C(delta))*(1-Math.exp(-t*6))
-   ride.angle+=step;yaw+=step
-   roadHeight=H(x,z)
-   walker.ang=-ride.angle-pi/2
-   const vehicle=ride.vehicle
-   vehicle.position.set(x,roadHeight,z)
-   const incline=Math.atan2(H(u,v)-H(a,b),Math.hypot(u-a,v-b))
-   vehicle.rotation.set(incline,ride.angle,0,'YXZ')
-   cam.position.set(...ride.eye).applyQuaternion(vehicle.quaternion).add(vehicle.position)
+   if(ride.finished){skip();return}
+   let incline=0
+   if(ZooRides.local){
+     if(ride.bus){
+       const side=ride.seat%2?1:-1
+       yaw-=(side-ride.window)*.55
+       ride.window=side
+     }
+     const delta=ride.angle-ride.lastAngle
+     yaw+=Math.atan2(S(delta),C(delta))
+     ride.lastAngle=ride.angle
+     walker.ang=ZooRides.local.ang
+     roadHeight=ride.vehicle.position.y
+     incline=ride.vehicle.rotation.x
+     cam.position.copy(ride.eye)
+   }
    cam.rotation.set(pitch+incline,yaw,0,'YXZ')
    sky.position.copy(cam.position);refresh()
    shadeClock.value=ms*.001;moving.forEach(fn=>fn(ms*.001))
-   if(gameHost)nearby=gameHost.sync(dt,ms/1000,x,z,roadHeight,walker.ang)
+   if(gameHost)nearby=gameHost.sync(dt,ms/1000,cam.position.x,cam.position.z,roadHeight,walker.ang)
    if(ms-mapTime>120){
      mapTime=ms
-     el('tourHint').textContent=Math.ceil(ride.length-ride.d)+' m · Drag to look'
-     if(ride.bus){
-       const progress=ride.d/ride.length
+     const status=ZooRides.status()
+     el('tourHint').textContent=ride.wait?status:Math.ceil(ride.route.length-ride.d)+' m'+status+' · Drag to look'
+     if(ride.bus&&!ride.wait){
+       el('tourName').textContent='Guided Bus Tour'+status
+       const progress=ride.d/ride.route.length
        ride.message=progress<.27?'Look down into the canyon. The slopes separate the upper paths from the trails below.':
          progress<.68?'Watch the treetops. A forest canopy provides cover and feeding places for birds.':
          'Look for the tiger habitat. Dark stripes break up a tiger’s outline among the plants.'
        el('tourHint').textContent=ride.message
      }
      place.textContent=ride.bus?'Guided Bus Tour':'Expedition cart'
-     gameHost?.location(place.textContent,walked,roadHeight,nearby,ride.speed*mult)
+     gameHost?.location(place.textContent,walked,roadHeight,nearby,ride.speed||0)
    }
    drawZoo()
  }
@@ -439,6 +457,7 @@ const ZooTours=(()=>{
  }
  return {init,open,drive,walk,skip,end,startBus,
    get bus(){return !!ride?.bus},
+   get destination(){return ride?.bus?[128,184]:data.stops[stop()][1]},
    travel(){if(!internal)end()},
    get riding(){return !!ride},
    get active(){return !!trip},

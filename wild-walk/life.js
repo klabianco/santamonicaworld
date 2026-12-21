@@ -3,6 +3,11 @@
 // tile unloads and rebuilt with it. The roamer walks an animal to random spots inside its real (OpenStreetMap) habitat
 // outline, swinging its legs in a diagonal gait, then pauses to graze, look around or, for secretarybirds, stamp.
 // Speeds, stride lengths and pause times are guesses tuned by eye.
+// Habitat rays have no camera. Never raycast multiplayer name sprites,
+// and don't let passing vehicles or their passengers determine perches.
+function habitatObjects(){
+ return scene.children.filter(o=>!o.userData?.zooVehicle && (typeof gameHost==='undefined'||o!==gameHost?.peers))
+}
 const ACTORS=new Set()
 let tileActors=null,lifeClock=0
 function limb(parent,x,y,z,build){const keep=parts.splice(0),p=group(parent,x,y,z);build(p);bake(p);parts.push(...keep);return p}
@@ -2845,7 +2850,7 @@ function makeBuses(){
    const len=seg.at(-1),at=d=>{let j=1;while(j<r.length-1&&seg[j]<d)j++;const f=(d-seg[j-1])/(seg[j]-seg[j-1]||1),[x,z]=r[j-1],[u,v]=r[j];return [x+(u-x)*f,z+(v-z)*f]}
    const [x,z]=at(len*start),a=actor(()=>{const g=group(scene,x,H(x,z),z,0);g.rotation.order='YXZ';tourBus(x,z,0,g);busRiders(g);return g},g=>busDriver(g,at,len,len*start))
    a.always=true;a.far=220
-   if(ri===1&&typeof ZooTours!=='undefined'){const drive=a.brain;a.brain=(...args)=>{drive(...args);if(ZooTours.bus)a.g.visible=false}}
+   if(ri===1&&typeof ZooRides!=='undefined'){const drive=a.brain;a.brain=(...args)=>{drive(...args);if(ZooRides.bus)a.g.visible=false}}
  }
 }
 function busDriver(g,at,len,d0){
@@ -3080,7 +3085,7 @@ function pandaPiles(yard,free){const xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1]),r
    if(Math.abs(dn)<1e-4)continue;const f=((px-E.x)*nx+(pz-E.z)*nz)/dn;if(f<=0||f>=1)continue;const hy=E.y+dy*f-py,u=(E.x+dx*f-px)*Math.cos(t)-(E.z+dz*f-pz)*Math.sin(t);if((2*u/w)**2+(2*hy/h)**2<1)return true}return false}
  for(let x=Math.min(...xs);x<=Math.max(...xs);x+=1)for(let z=Math.min(...zs);z<=Math.max(...zs);z+=1){if(!free(x,z)||trunkGap(x,z)<1.5)continue;const n=nearest(x,z);if(!n||n.d>8)continue
    const O=new T.Vector3(x,H(x,z)+.5,z),E=new T.Vector3(n.X,n.Y+1.6,n.Z),dv=O.clone().sub(E),d=dv.length();if(leafy(E,O))continue
-   rc.set(E,dv.normalize());rc.far=d-.3;if(rc.intersectObjects(scene.children,true).some(h=>h.object.isMesh&&!h.object.isInstancedMesh&&!(h.object.material&&h.object.material.transparent)))continue;c.push([x,z,n.d])}
+   rc.set(E,dv.normalize());rc.far=d-.3;if(rc.intersectObjects(habitatObjects(),true).some(h=>h.object.isMesh&&!h.object.isInstancedMesh&&!(h.object.material&&h.object.material.transparent)))continue;c.push([x,z,n.d])}
  c.sort((p,q)=>p[2]-q[2]);const out=[];for(const q of c){if(out.every(o=>Math.hypot(o[0]-q[0],o[1]-q[1])>5))out.push(q);if(out.length===2)break}
  for(const [x,z] of out){const y0=H(x,z),r=Math.random()*6.3,cr=Math.cos(r),sr=Math.sin(r),at=(u,v,y)=>[x+u*cr+v*sr,y0+y,z-u*sr+v*cr]
    for(let i=0;i<9;i++){const a=(Math.random()-.5)*.5,l=1.5+Math.random()*.8,o=(i-4)*.09,y=.04+.05*(i%3)
@@ -3930,7 +3935,7 @@ function lemurTroop(perches,ground,free){
  const seenSpots=()=>{const out=[],rc=new T.Raycaster(),E=new T.Vector3(),O=new T.Vector3()
    for(let k=0;k<40&&out.length<4;k++){const x=-71+Math.random()*13,z=-12+Math.random()*13;if(!free(x,z))continue;const n=nearest(x,z);if(!n||n.d<2.5||n.d>8)continue
      E.set(n.X,n.Y+1.6,n.Z);O.set(x,H(x,z)+.35,z);const L=E.distanceTo(O);rc.set(E,O.clone().sub(E).normalize());rc.far=L-.5
-     if(!rc.intersectObjects(scene.children,true).some(h=>!(h.object.material&&h.object.material.transparent)&&!hud.gs.some(q=>{let o=h.object;while(o){if(o===q)return true;o=o.parent}return false})))out.push([x,z])}return out}
+     if(!rc.intersectObjects(habitatObjects(),true).some(h=>!(h.object.material&&h.object.material.transparent)&&!hud.gs.some(q=>{let o=h.object;while(o){if(o===q)return true;o=o.parent}return false})))out.push([x,z])}return out}
  const huddle=(g,i,t,dt)=>{const u=g.userData,p=g.position,[fl,fr,bl,br]=u.legs,a=i*Math.PI/2+.4,sx=hud.at[0]+Math.cos(a)*.19,sz=hud.at[1]+Math.sin(a)*.19,dx=sx-p.x,dz=sz-p.z,d=Math.hypot(dx,dz)
    if(d>.03){g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*8);const v=Math.min(d,.6*dt);p.x+=dx/d*v;p.z+=dz/d*v;p.y=H(p.x,p.z);sitUp(g,false,dt)
      const ph=t*9+i;fl.rotation.x=br.rotation.x=.5*Math.sin(ph);fr.rotation.x=bl.rotation.x=-.5*Math.sin(ph);u.tail.rotation.x=-.15;u.head.rotation.x=0;return}
@@ -4260,7 +4265,7 @@ function okapis(poly,starts){
  const seen=()=>{const out=[],rc=new T.Raycaster(),E=new T.Vector3(),O=new T.Vector3()
    for(const [tx,tz] of (typeof OKAPI_TRUNKS!=='undefined'?OKAPI_TRUNKS:[])){const n=nearest(tx,tz);if(!n||n.d>14)continue;E.set(n.X,n.Y+1.6,n.Z);O.set(tx,H(tx,tz)+1.5,tz)
      const L=E.distanceTo(O);rc.set(E,O.clone().sub(E).normalize());rc.far=L-.6
-     if(!rc.intersectObjects(scene.children,true).some(h=>!(h.object.material&&h.object.material.transparent)&&!gs.some(q=>{let o=h.object;while(o){if(o===q)return true;o=o.parent}return false})))out.push([tx,tz,Math.atan2(n.X-tx,n.Z-tz)])}return out}
+     if(!rc.intersectObjects(habitatObjects(),true).some(h=>!(h.object.material&&h.object.material.transparent)&&!gs.some(q=>{let o=h.object;while(o){if(o===q)return true;o=o.parent}return false})))out.push([tx,tz,Math.atan2(n.X-tx,n.Z-tz)])}return out}
  for(const [x,z,yaw] of starts){const me={g:null}
    roam(()=>okapiActor(x,z,yaw??Math.random()*6.3),poly,{speed:.9,leg:.95,swing:.35,bob:.03,graze:.5,pause:[4,12],space:2.5,turn:1.2,
    spot:()=>{const g=me.g;if(g&&!vis)vis=seen();const tr=vis||[]
@@ -4774,8 +4779,8 @@ function hyraxes(tops,free){
  let hs=null,hd=1e9
  const pick=()=>{const rc=new T.Raycaster(),O=new T.Vector3(),E=new T.Vector3(),dn=new T.Vector3(0,-1,0),solid=h=>!(h.object.material&&h.object.material.transparent)&&!h.object.isInstancedMesh
    for(let i=0;i<60;i++){const q=spot();if(!q)break;const n=nearest(q[0],q[1]);if(!n||n.d>=hd)continue;const y=H(q[0],q[1])
-     rc.set(O.set(q[0],y+3,q[1]),dn);rc.far=3.2;const hit=rc.intersectObjects(scene.children,true).filter(solid)[0];if(hit&&hit.point.y>y+.15)continue
-     E.set(n.X,H(n.X,n.Z)+1.6,n.Z);O.set(q[0],y+.15,q[1]);const v=O.clone().sub(E),L=v.length();rc.set(E,v.normalize());rc.far=L-.3;if(rc.intersectObjects(scene.children,true).filter(solid).length)continue
+     rc.set(O.set(q[0],y+3,q[1]),dn);rc.far=3.2;const hit=rc.intersectObjects(habitatObjects(),true).filter(solid)[0];if(hit&&hit.point.y>y+.15)continue
+     E.set(n.X,H(n.X,n.Z)+1.6,n.Z);O.set(q[0],y+.15,q[1]);const v=O.clone().sub(E),L=v.length();rc.set(E,v.normalize());rc.far=L-.3;if(rc.intersectObjects(habitatObjects(),true).filter(solid).length)continue
      hd=n.d;hs=q}
    return hs}
 
@@ -5042,7 +5047,7 @@ function phoebeModel(){const g=group(scene),k='#2b2b2e',b=limb(g,0,0,0,q=>{
  g.userData.wings=[-1,1].map(s=>limb(b,s*.019,.044,0,l=>B(l,'#3a3a3e',s*.045,0,-.009,.048,.005,.02,round)))
  return g}
 function phoebes(){let ws=null;const rc=new T.Raycaster()
- const perch=()=>{if(!ws){const acts=new Set([...ACTORS].map(q=>q.g));ws=scene.children.filter(o=>{if(acts.has(o))return false;const q=new T.Box3().setFromObject(o);return q.max.x>88&&q.min.x<112&&q.max.z>268&&q.min.z<279})}
+ const perch=()=>{if(!ws){const acts=new Set([...ACTORS].map(q=>q.g));ws=habitatObjects().filter(o=>{if(acts.has(o))return false;const q=new T.Box3().setFromObject(o);return q.max.x>88&&q.min.x<112&&q.max.z>268&&q.min.z<279})}
    for(let i=0;i<12;i++){const j=Math.random()*(PHOEBE_RAIL.length-1)|0,f=Math.random(),A=PHOEBE_RAIL[j],C=PHOEBE_RAIL[j+1],x=A[0]+(C[0]-A[0])*f,z=A[1]+(C[1]-A[1])*f,base=Math.max(H(x,z),data.water[4][1])
      for(const dz of [0,-.06,.06,-.12,.12]){rc.set(new T.Vector3(x,base+2.5,z+dz),new T.Vector3(0,-1,0));const h=rc.intersectObjects(ws,true)[0];if(h&&h.point.y-base>.85&&h.point.y-base<1.2){const q=[x,h.point.y,z+dz];q.face=Math.atan2(104-x,268-z);return q}}}return null}
  actor(phoebeModel,g=>{let at=null,from=null,to=null,f=1,sit=2,snap=0,back=null,dip=0,look=0,lookT=0

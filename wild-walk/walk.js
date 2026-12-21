@@ -211,7 +211,7 @@ onkeydown=e=>{
  if(e.code==='KeyJ' && gameHost && !skyRide){gameHost.jumpKey();return}
  if(e.code==='Space')e.preventDefault()
  if(e.code==='Home'&&gameHost){e.preventDefault();centerView();return}
- if((e.code==='KeyC'||e.code==='KeyV') && gameHost)viewMode.click()
+ if((e.code==='KeyC'||e.code==='KeyV') && gameHost&&!skyRide)viewMode.click()
  keys[e.code]=1
 }
 onkeyup=e=>delete keys[e.code];onblur=()=>{keys={};reset()}
@@ -301,7 +301,7 @@ const mapImage=new Image(),surface=new Image(),cpu=!r.isWebGLRenderer
 mapImage.fetchPriority='low'
 mapImage.onload=()=>{if(guide.open&&data)paint(atlas,false);if(data)gameHost?.onMapReady?.()}
 mapImage.src='aerial.jpg';surface.src='surface.jpg'
-let giraffeWalkRoute,data,heights,colors,tex,segments=[],tiles=new Map(),last,walked=0,mult=1,current,roadHeight,mapTime=0,skyRide=null,entryElev=89
+let giraffeWalkRoute,data,heights,colors,tex,segments=[],tiles=new Map(),last,walked=0,current,roadHeight,mapTime=0,skyRide=null,entryElev=89
 function nearSkyfari(){
  if(!data||!window.SKYFARI)return null
  let p=cam.position,e1=data.stops[16]?.[1],e2=data.stops[17]?.[1]
@@ -309,24 +309,27 @@ function nearSkyfari(){
  if(e2 && Math.hypot(p.x-e2[0],p.z-e2[1])<28)return {from:17,to:16,dir:-1,side:-1,label:'🚡 Ride Skyfari West → East [E]'}
  return null
 }
+function leaveSkyfari(){
+ skyRide=null
+ ZooRides.leave()
+ if(gameHost){gameHost.model.visible=chase;gameHost.cart(false)}
+}
 function toggleSkyfari(){
  if(!window.SKYFARI||ZooTours.riding)return
  ZooDay.travel()
  ZooTours.end()
  if(skyRide){
-  let dest=skyRide.dir>0?(skyRide.d>SKYFARI.total*.5?17:16):(skyRide.d<SKYFARI.total*.5?16:17)
-  skyRide=null;SKYFARI.cabin.visible=false
-  if(gameHost)gameHost.model.visible=chase
+  const dest=skyRide.d>SKYFARI.total*.5?17:16
+  leaveSkyfari()
   jump(dest);return
  }
- let st=nearSkyfari();if(!st)return
+ const st=nearSkyfari();if(!st)return
  window.ZooHands?.reset()
- skyRide={from:st.from,to:st.to,dir:st.dir,side:st.side,d:st.dir>0?2:SKYFARI.total-2}
+ const ticket=ZooRides.board(st.dir>0?'e':'w')
+ skyRide={...st,ticket,d:st.dir>0?2:SKYFARI.total-2}
  goal=null;walker.vx=walker.vy=0;tips.style.opacity=0
- SKYFARI.cabin.visible=true
- let a=SKYFARI.sample(skyRide.d,skyRide.side),b=SKYFARI.sample(skyRide.d+skyRide.dir*15,skyRide.side)
- yaw=Math.atan2(a[0]-b[0],a[2]-b[2]);pitch=-.16
- if(gameHost)gameHost.model.visible=false
+ yaw=ticket.angle??(st.dir*pi/2-.24);pitch=-.16
+ if(gameHost){gameHost.model.visible=false;gameHost.cart(true)}
  updateUI()
 }
 rideBtn.onclick=()=>{if(skyRide||!pushGlobe())toggleSkyfari()}
@@ -668,7 +671,7 @@ function aim(x,z,X,Z,pref,tilt){
  if(entryCue)endEntryCue()
  visitSignals?.arrive()
  window.ZooHands?.reset();carryLook=0
- if(skyRide){skyRide=null;if(window.SKYFARI)SKYFARI.cabin.visible=false;if(gameHost)gameHost.model.visible=chase}
+ if(skyRide)leaveSkyfari()
  signTurn=null
  walker.jumps=walker.jumpV=walker.jumpY=0
  spawnCheck=!!gameHost
@@ -917,10 +920,10 @@ function updateUI(){
  if(skyRide){
   let clrM=Math.max(4,Math.round(p.y-H(p.x,p.z))),pct=Math.round((skyRide.dir>0?skyRide.d:(SKYFARI.total-skyRide.d))/SKYFARI.total*100)
   place.textContent='Skyfari Aerial Tram'
-  if(gameHost)gameHost.location('Skyfari Aerial Tram',walked,p.y,nearby,9.5*mult)
+  if(gameHost)gameHost.location('Skyfari Aerial Tram',walked,p.y,nearby,skyRide.ticket.speed||0)
   else stats.innerHTML=`🚡 ${pct}% across canyon<br>~${clrM} m (${Math.round(clrM*3.28)} ft) above trees · Elev ${elevFt} ft`
   label.hidden=true
-  rideBtn.hidden=false;rideBtn.textContent=`🚡 Riding Skyfari (${pct}%) · ~${clrM} m high · Exit [E]`
+  rideBtn.hidden=false;rideBtn.textContent=skyRide.ticket.wait?`🚡 ${ZooRides.status()} · Exit [E]`:`🚡 Skyfari ${pct}%${ZooRides.status()} · ~${clrM} m high · Exit [E]`
  }else{
   const onPatio=SydneyCourt.contains(p.x,p.z,data)&&nearest(p.x,p.z).d>3.2
   place.textContent=ZooDay.location()||ZooVenues.at(p.x,p.z)?.name||(onPatio?'Sydney’s Grill':(near<5?data.stops[k][0]:k===0&&near<25?'Main Entrance':current.name)||(near<20?data.stops[k][0]:zoneName(p.x,p.z)))
@@ -1001,7 +1004,6 @@ function nextStop(){const o=STOP_ORDER.filter(i=>i<data.stops.length),k=o.indexO
 var nextShown=-2
 function showNext(){if(nextShown===id)return;nextShown=id;const [n,k]=nextStop(),m=STOP_ORDER.length===data.stops.length&&k>=0?LEG_METRES[k]:0,t=next.firstChild;const lab=data.stops[n][0]+(m?' · '+Math.max(1,Math.round(m/72+LEG_CLIMB[k]/10))+' min':'');if(t&&t.nodeType===3)t.textContent='Next: '+lab+' ';if(gameHost&&gameHost.nextStop)gameHost.nextStop(lab)}
 next.onclick=()=>jump(nextStop()[0])
-speed.onclick=()=>{walker.vx=walker.vy=0;mult=mult===1?3:mult===3?8:1;speed.textContent=mult+'×'}
 // Keep path collisions and the map at the walker's feet in either camera mode.
 let chase=false, stride=0, disposed=false
 const eye=new V()
@@ -1019,21 +1021,20 @@ if(gameHost){
    return button
  }
  gameHost.launch=()=>{
-   if(ZooTours.riding)return
+   if(ZooTours.riding||skyRide)return
    goal=null;spawnCheck=false
    if(window.ZooHands?.seated){ZooHands.stand();return}
    gameHost.launchFrom(walker,roadHeight)
  }
  gameHost.action=action=>{
    if(gameHost.leaving)return
-   if(action==='pace'){speed.click();gameHost.speed=mult;return}
    gameHost.resume()
    if(action==='shows')ZooDay.open()
    if(action==='tours')ZooTours.open()
    if(action==='center')centerView()
    if(action==='next')next.click()
    if(action==='map')mapBtn.click()
-   if(action==='view'&&!ZooTours.riding)viewMode.click()
+   if(action==='view'&&!ZooTours.riding&&!skyRide)viewMode.click()
  }
  const view=control('viewMode',()=>{chase=!chase;centerView();gameHost.setView(chase);view.setAttribute('aria-pressed',String(chase))})
  view.title='Switch first and third person (V)'
@@ -1041,7 +1042,7 @@ if(gameHost){
  gameHost.dispose=()=>{
    visitSignals?.dispose()
    disposed=true
-   window.ZooHands?.reset();gameHost.zooPose=gameHost.poseTag=gameHost.peerPose=gameHost.releasePeers=null
+   window.ZooHands?.reset();gameHost.rides=gameHost.zooPose=gameHost.poseTag=gameHost.peerPose=gameHost.releasePeers=null
    // The host removes the shared character before releasing zoo resources.
    const resources=new Set()
    scene.traverse(o=>{
@@ -1098,6 +1099,7 @@ function renderVisit(p,travel,dt){
 function frame(ms){
  if(disposed)return
  visitSignals?.frame(ms)
+ ZooRides.tick()
  ZooDay.tick(ms)
  updateZooLight(ms)
  if(pendingTiles.size){
@@ -1122,19 +1124,21 @@ function frame(ms){
   const k=c=>keys[c]||0
   const turn=(k('ArrowRight')||k('KeyD')?1:0)-(k('ArrowLeft')||k('KeyA')?1:0)
   if(turn)yaw-=turn*1.8*dt
-  skyRide.d+=skyRide.dir*9.5*mult*dt
-  if((skyRide.dir>0&&skyRide.d>=SKYFARI.total-1.5)||(skyRide.dir<0&&skyRide.d<=1.5)){
-   let dest=skyRide.to;skyRide=null;SKYFARI.cabin.visible=false
-   if(gameHost)gameHost.model.visible=chase
+  const ticket=skyRide.ticket
+  if(ticket.finished){
+   const dest=skyRide.to
+   leaveSkyfari()
    jump(dest)
   }else{
-   let pos=SKYFARI.sample(skyRide.d,skyRide.side),nxt=SKYFARI.sample(skyRide.d+skyRide.dir*2,skyRide.side)
-   let dl=Math.hypot(nxt[0]-pos[0],nxt[2]-pos[2])||1,fx=(nxt[0]-pos[0])/dl,fz=(nxt[2]-pos[2])/dl
-   SKYFARI.cabin.position.set(...pos);SKYFARI.cabin.rotation.y=-.24
-   cam.position.set(pos[0]+fx*.28,pos[1]-1.36,pos[2]+fz*.28);roadHeight=pos[1]-2.4
+   if(ZooRides.local){
+     skyRide.d=skyRide.dir>0?2+ticket.d:SKYFARI.total-2-ticket.d
+     cam.position.copy(ticket.eye)
+     walker.ang=ZooRides.local.ang
+     roadHeight=ZooRides.local.h
+   }
    cam.rotation.set(pitch,yaw,0,'YXZ');sky.position.copy(cam.position);refresh()
    shadeClock.value=ms*.001;moving.forEach(fn=>fn(ms*.001))
-   if(gameHost)nearby=gameHost.sync(dt,ms/1000,pos[0],pos[2],pos[1]-2.4,walker.ang)
+   if(gameHost)nearby=gameHost.sync(dt,ms/1000,cam.position.x,cam.position.z,roadHeight,walker.ang)
    if(ms-mapTime>120){mapTime=ms;updateUI()}
    drawZoo()
   }
@@ -1167,7 +1171,7 @@ function frame(ms){
  else separateSpawn()
  const running=gameHost?.running||k('Space')
  const carrying=window.ZooHands?.held?.big
- let speedMps=(carrying?1.18:EarthMotion.footSpeed(running))*mult
+ let speedMps=carrying?1.18:EarthMotion.footSpeed(running)
  if(goal){
    const x=goal.x-cam.position.x,z=goal.z-cam.position.z,d=Math.hypot(x,z)
    if(d<.25)goal=null
@@ -1206,8 +1210,7 @@ function frame(ms){
      D=mag*S(heading-view-change);F=mag*C(heading-view-change)
    }
  }
- // Integrate the optional exploration multiplier in scaled distance units.
- EarthMotion.onFoot(walker,C(yaw)*D-S(yaw)*F,-S(yaw)*D-C(yaw)*F,speedMps/mult,dt,mult)
+ EarthMotion.onFoot(walker,C(yaw)*D-S(yaw)*F,-S(yaw)*D-C(yaw)*F,speedMps,dt)
  const travel=Math.hypot(walker.vx,walker.vy)*dt
  if(travel>.0001){
    tips.style.opacity=0
@@ -1245,7 +1248,14 @@ function frame(ms){
  if(ZooTours.active)ZooTours.walk()
  if(gameHost)renderVisit(p,walked-startDistance,dt)
  else {if(!window.ZooHands?.seated)walker.ang=carrying?ZooHands.turn(walker.ang,-yaw-pi/2):-yaw-pi/2;window.ZooHands?.carry(null,false);drawZoo()}}
- else if(gameHost)gameHost.sync(dt,ms/1000,cam.position.x,cam.position.z,cam.position.y-1.65,walker.ang)
+ else if(gameHost){
+   // If the ride ends under a menu, publish the landing now. Keep the
+   // menu and camera in place until the player closes it.
+   if(ZooRides.finished){
+     const [x,z]=skyRide?data.stops[skyRide.to][1]:ZooTours.destination
+     gameHost.sync(dt,ms/1000,x,z,H(x,z),walker.ang)
+   }else gameHost.sync(dt,ms/1000,cam.position.x,cam.position.z,cam.position.y-1.65,walker.ang)
+ }
  requestAnimationFrame(frame)}
 async function init(){
  let [d,b]=await Promise.all([fetch('map.json?v=walk2').then(v=>v.json()),fetch('ground.bin').then(v=>v.arrayBuffer()),surface.decode(),materials()])
@@ -1256,7 +1266,7 @@ async function init(){
  ZooVenues.connect(data,ZooPaths.polygon);gradeRadyPassage();globeCourt();Spineless.connect()
  const length=giraffeWalkRoute.length
  const walkNote=document.getElementById('walkTitle')
- walkNote.textContent='Giraffes · Yellow route · ~'+Math.round(length)+' m · '+Math.ceil(length/84)+' min at 1×'
+ walkNote.textContent='Giraffes · Yellow route · ~'+Math.round(length)+' m · '+Math.ceil(length/84)+' min walking'
  let shaded=groundShade();tex=new T.Texture(shaded);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;tex.anisotropy=4
  if(cpu){let c=document.createElement('canvas');c.width=3000;c.height=2700;let ctx=c.getContext('2d');ctx.drawImage(shaded,0,0);colors=new Uint32Array(ctx.getImageData(0,0,3000,2700).data.buffer)}
  pathways();planPatios();ZooPaths.build();exhibitDetails();ZooPlaza.build();makeFoliage();ZooSigns.build();if(window.ZooHands)ZooHands.build()
@@ -1282,6 +1292,7 @@ async function init(){
  skyfari()
  habitatArrivals(data.stops)
  ZooTours.init()
+ if(gameHost)gameHost.rides=ZooRides
  ZooDay.init()
  entryElev=Math.round(H(...data.stops[0][1]))
  data.stops.forEach(([name,[u,v],[x,z]],i)=>{

@@ -7,9 +7,9 @@ const ZooVisitors=(()=>{
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
  const approach=(x,target,rate)=>x+clamp(target-x,-rate,rate)
  const face=(x,target,rate)=>x+clamp(wrapA(target-x),-rate,rate)
- function person(parent,kid){
+ function person(parent,kid,host=false){
    const scale=kid?.63+Math.random()*.14:.94+Math.random()*.12
-   const shirt=choose(['#ab4d40','#c89241','#467c9b','#e0dbd3','#50816b','#334554','#b15f74','#795878'])
+   const shirt=host?'#b3a576':choose(['#ab4d40','#c89241','#467c9b','#e0dbd3','#50816b','#334554','#b15f74','#795878'])
    const pants=choose(['#33425a','#59564f','#ad9178','#252731'])
    const skin=choose(['#dba580','#a46647','#834b32','#edba94']),hair=choose(['#38231c','#684431','#b69360','#241e1a'])
    const pack=choose(['#223e47','#8d4f39','#686645']),shorts=Math.random()<.5
@@ -75,7 +75,7 @@ const ZooVisitors=(()=>{
    if(phone)phone.visible=false
    const shade=gameHost?.contactShade?.(T,parent)
    const p={root,legs,arms,phone,shade,kid,scale,x:0,z:0,y:0,phase:Math.random()*6,pace:0,wave:0,live:false,group:parent}
-   walkers.push(p)
+   if(!host)walkers.push(p)
    return p
  }
  function animate(p,speed,dt,gesture){
@@ -322,5 +322,5 @@ const ZooVisitors=(()=>{
      a.always=true
    }
  }
- return {build,near,greet,occupied}
+ return {build,near,greet,occupied,person,animate}
 })()

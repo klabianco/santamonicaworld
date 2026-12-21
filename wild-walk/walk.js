@@ -194,13 +194,15 @@ function attachZooVisit(host){
 document.querySelector('#close').onclick=()=>guide.close()
 onkeydown=e=>{
  if(e.repeat)return
+ if(!guide.open&&e.code==='Escape'&&ZooDay.watching){e.preventDefault();ZooDay.leave();return}
  if(!guide.open&&e.code==='KeyT'){e.preventDefault();ZooTours.open();return}
- if(!guide.open&&e.code==='Escape'&&ZooTours.active){e.preventDefault();ZooTours.end();return}
+ if(!guide.open&&e.code==='Escape'&&ZooTours.active){e.preventDefault();if(ZooTours.bus)ZooTours.skip();else ZooTours.end();return}
  if(e.code==='Escape' && gameHost && !guide.open){e.preventDefault();gameHost.leave();return}
  if(e.code==='KeyM'){guide.open?guide.close():mapBtn.click();return}
  if(guide.open)return
  if(ZooTours.riding){if(e.code==='KeyE')ZooTours.skip();return}
  if(e.code==='KeyF'&&focusSign){e.preventDefault();showSign(focusSign);return}
+ if(e.code==='KeyE'&&ZooDay.interact()){e.preventDefault();return}
  if(e.code==='KeyE'&&!skyRide&&pushGlobe()){e.preventDefault();return}
  if(e.code==='KeyE' && (skyRide || nearSkyfari())){e.preventDefault();toggleSkyfari();return}
  if(e.code==='KeyE'&&window.ZooHands?.toggleSeat()){e.preventDefault();return}
@@ -309,6 +311,7 @@ function nearSkyfari(){
 }
 function toggleSkyfari(){
  if(!window.SKYFARI||ZooTours.riding)return
+ ZooDay.travel()
  ZooTours.end()
  if(skyRide){
   let dest=skyRide.dir>0?(skyRide.d>SKYFARI.total*.5?17:16):(skyRide.d<SKYFARI.total*.5?16:17)
@@ -462,7 +465,7 @@ let nextLight=0
 function updateZooLight(ms){
  if(!gameHost?.sunPosition || ms<nextLight)return
  nextLight=ms+10000
- const {alt,az}=ZooTours.sun||gameHost.sunPosition()
+ const {alt,az}=ZooDay.sun||ZooTours.sun||gameHost.sunPosition()
  const day=Math.max(0,Math.min(1,(alt+.11)/.34))
  const warm=Math.max(0,1-Math.abs(alt-.075)*5.1)
  const el=alt<-.11?.75:Math.max(.12,alt),dir=alt<-.11?az+pi:az
@@ -659,6 +662,7 @@ function separateSpawn(){
  }
 }
 function aim(x,z,X,Z,pref,tilt){
+ ZooDay.travel()
  ZooTours.travel()
  // Map and phone jumps end the entrance lesson without faking a walk.
  if(entryCue)endEntryCue()
@@ -919,7 +923,7 @@ function updateUI(){
   rideBtn.hidden=false;rideBtn.textContent=`🚡 Riding Skyfari (${pct}%) · ~${clrM} m high · Exit [E]`
  }else{
   const onPatio=SydneyCourt.contains(p.x,p.z,data)&&nearest(p.x,p.z).d>3.2
-  place.textContent=ZooVenues.at(p.x,p.z)?.name||(onPatio?'Sydney’s Grill':(near<5?data.stops[k][0]:k===0&&near<25?'Main Entrance':current.name)||(near<20?data.stops[k][0]:zoneName(p.x,p.z)))
+  place.textContent=ZooDay.location()||ZooVenues.at(p.x,p.z)?.name||(onPatio?'Sydney’s Grill':(near<5?data.stops[k][0]:k===0&&near<25?'Main Entrance':current.name)||(near<20?data.stops[k][0]:zoneName(p.x,p.z)))
   if(gameHost)gameHost.location(place.textContent,walked,roadHeight,nearby,Math.hypot(walker.vx,walker.vy))
   else stats.innerHTML=`1∶1 scale · ${walked.toFixed(0)} m walked<br>Elev ${elevFt} ft (${elevM} m) · ${gradeTxt}`+(nearby?'<br>'+nearby+' nearby':'')
   let [n,_,[x,z]]=data.stops[k],angle=yaw-Math.atan2(p.x-x,p.z-z)
@@ -1024,6 +1028,7 @@ if(gameHost){
    if(gameHost.leaving)return
    if(action==='pace'){speed.click();gameHost.speed=mult;return}
    gameHost.resume()
+   if(action==='shows')ZooDay.open()
    if(action==='tours')ZooTours.open()
    if(action==='center')centerView()
    if(action==='next')next.click()
@@ -1093,6 +1098,7 @@ function renderVisit(p,travel,dt){
 function frame(ms){
  if(disposed)return
  visitSignals?.frame(ms)
+ ZooDay.tick(ms)
  updateZooLight(ms)
  if(pendingTiles.size){
    const end=performance.now()+2.8
@@ -1246,6 +1252,7 @@ async function init(){
  data=d;giraffeWalkRoute=UrbanJungle.connect(d);heights=new Uint16Array(b)
  capeFynbosDepth()
  hippoPoolDepth()
+ ZooDay.prepare()
  ZooVenues.connect(data,ZooPaths.polygon);gradeRadyPassage();globeCourt();Spineless.connect()
  const length=giraffeWalkRoute.length
  const walkNote=document.getElementById('walkTitle')
@@ -1275,6 +1282,7 @@ async function init(){
  skyfari()
  habitatArrivals(data.stops)
  ZooTours.init()
+ ZooDay.init()
  entryElev=Math.round(H(...data.stops[0][1]))
  data.stops.forEach(([name,[u,v],[x,z]],i)=>{
  let eM=Math.round(H(u,v)),diff=eM-entryElev

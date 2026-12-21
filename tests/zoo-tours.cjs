@@ -97,3 +97,23 @@ for(const [id,stops] of Object.entries({pandas:[1,2,3],inside:[4,23],asia:[8,20,
 select('discovery');start();tours.travel()
 assert(!tours.riding&&!tours.active&&el('tourBar').hidden)
 console.log('Passed 8 tour flows, both cart legs, VIP ordering, lunch, optics and independent travel')
+// Advance the guided bus to its terminus without the Finish shortcut.
+const roads=read('areas.js').match(/const BUS_ROADS=(.*)/)[1]
+vm.runInContext(`
+const BUS_ROADS=${roads},tourBus=reset,busRiders=reset
+let seed=38
+var returns=0
+const ZooDay={returnFromBus(){returns++}}
+`,ctx)
+for(const side of [-1,1]){
+  tours.startBus(side)
+  assert(tours.riding&&tours.bus)
+  let n=0
+  while(tours.riding&&++n<1500){
+    tours.drive(.1,n*100)
+    assert(ctx.camera.position.toArray().every(Number.isFinite))
+  }
+  assert(n>200&&n<1500&&!tours.active)
+}
+assert.equal(ctx.returns,2)
+console.log('Both double-decker windows completed the guided segment and returned')

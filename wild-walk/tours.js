@@ -22,7 +22,7 @@ const ZooTours=(()=>{
  ]
  const el=id=>document.getElementById(id)
  const bar=el('tourBar'),lens=el('tourLens'),more=el('tourMore')
- let tracked=null,trip=null,ride=null,cart=null,internal=false,firstLeg,secondLeg,meal=null
+ let tracked=null,trip=null,ride=null,cart=null,bus=null,internal=false,firstLeg,secondLeg,meal=null
  const stop=()=>trip.stops[trip.index]
  const name=n=>n==='lunch'?'Lunch at Albert’s':n===1?'Flamingo Lagoon':n===2?'Bashor Bridge':animals[n][0]
  const note='Free game preview. Stops and transfers are illustrative. Real tours are paid, with variable routes and sightings. Close views here use a lens from the visitor side of the barrier.'
@@ -129,7 +129,7 @@ const ZooTours=(()=>{
    pitch=Math.atan2(target.y,Math.hypot(target.x,target.z))
  }
  function riding(on){
-   if(cart)cart.visible=on
+   if(ride)ride.vehicle.visible=on
    if(gameHost){
      gameHost.cart?.(on)
      gameHost.model.visible=!on&&chase
@@ -187,6 +187,13 @@ const ZooTours=(()=>{
  function details(){
    if(!trip)return open()
    const n=stop(),next=trip.stops[trip.index+1]
+   if(ride?.bus){
+     const {add,button}=card('Guided Bus Tour')
+     add('p',ride.message,'routeTip')
+     button('Continue ride',()=>guide.close(),'signMap')
+     button('Return to Front Street',skip)
+     return
+   }
    const {add,button}=card(ride?'Expedition cart':name(n))
    add('p',trip.title+' · '+(trip.index+1)+' of '+trip.stops.length,'tourKicker')
    if(ride){
@@ -344,13 +351,37 @@ const ZooTours=(()=>{
    bake(g)
    return g
  }
- function board(line){
+ function startBus(side){
+   end()
+   trip={key:'bus',index:0,priorView:chase}
+   if(gameHost&&chase)viewMode.click()
+   internal=true
+   try{board(BUS_ROADS[1].slice(23,38).reverse(),side)}finally{internal=false}
+   bar.hidden=false
+   lens.hidden=false;lens.textContent='Finish';more.textContent='Guide'
+   el('tourName').textContent='Guided Bus Tour'
+   el('tourHint').textContent='Upper deck · Drag to look'
+ }
+ function board(line,side=0){
    const [a,b]=line
    aim(...a,...b,null,-.075)
-   if(!cart)cart=cabin()
+   if(side){
+     if(!bus){
+       const saved=seed
+       bus=group(scene)
+       const body=group(bus,0,0,0,pi)
+       tourBus(0,0,0,body)
+       busRiders(body,true)
+       bake(bus)
+       seed=saved
+     }
+   }else if(!cart)cart=cabin()
    const meters=[0]
    for(let i=1;i<line.length;i++)meters.push(meters[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]))
-   ride={line,meters,d:0,length:meters.at(-1),speed:0,angle:yaw}
+   ride={line,meters,bus:!!side,vehicle:side?bus:cart,
+     eye:side?[side*.76,3.65,-3.62]:[.26,1.53,-.12],
+     message:'The open upper deck gives you a view over the railings.',d:0,length:meters.at(-1),speed:0,angle:yaw}
+   if(side)yaw-=side*.55
    riding(true)
    label.hidden=rideBtn.hidden=signHint.hidden=true
    spawnCheck=false
@@ -374,10 +405,11 @@ const ZooTours=(()=>{
    ride.angle+=step;yaw+=step
    roadHeight=H(x,z)
    walker.ang=-ride.angle-pi/2
-   cart.position.set(x,roadHeight,z)
+   const vehicle=ride.vehicle
+   vehicle.position.set(x,roadHeight,z)
    const incline=Math.atan2(H(u,v)-H(a,b),Math.hypot(u-a,v-b))
-   cart.rotation.set(incline,ride.angle,0,'YXZ')
-   cam.position.set(.26,1.53,-.12).applyQuaternion(cart.quaternion).add(cart.position)
+   vehicle.rotation.set(incline,ride.angle,0,'YXZ')
+   cam.position.set(...ride.eye).applyQuaternion(vehicle.quaternion).add(vehicle.position)
    cam.rotation.set(pitch+incline,yaw,0,'YXZ')
    sky.position.copy(cam.position);refresh()
    shadeClock.value=ms*.001;moving.forEach(fn=>fn(ms*.001))
@@ -385,19 +417,28 @@ const ZooTours=(()=>{
    if(ms-mapTime>120){
      mapTime=ms
      el('tourHint').textContent=Math.ceil(ride.length-ride.d)+' m · Drag to look'
-     place.textContent='Expedition cart'
-     gameHost?.location('Expedition cart',walked,roadHeight,nearby,ride.speed*mult)
+     if(ride.bus){
+       const progress=ride.d/ride.length
+       ride.message=progress<.27?'Look down into the canyon. The slopes separate the upper paths from the trails below.':
+         progress<.68?'Watch the treetops. A forest canopy provides cover and feeding places for birds.':
+         'Look for the tiger habitat. Dark stripes break up a tiger’s outline among the plants.'
+       el('tourHint').textContent=ride.message
+     }
+     place.textContent=ride.bus?'Guided Bus Tour':'Expedition cart'
+     gameHost?.location(place.textContent,walked,roadHeight,nearby,ride.speed*mult)
    }
    drawZoo()
  }
  function skip(){
    if(!ride)return
+   if(ride.bus){end();ZooDay.returnFromBus();return}
    riding(false)
    internal=true
    try{jump(stop())}finally{internal=false}
    zoom(false);updateBar()
  }
- return {init,open,drive,walk,skip,end,
+ return {init,open,drive,walk,skip,end,startBus,
+   get bus(){return !!ride?.bus},
    travel(){if(!internal)end()},
    get riding(){return !!ride},
    get active(){return !!trip},

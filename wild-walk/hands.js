@@ -309,9 +309,9 @@ var ZooHands=(()=>{
    walker.vx=walker.vy=walker.turning=0;walker.turnTarget=null
    if(typeof goal!=='undefined')goal=null
  }
- function sit(q){
+ function sit(q,reserved=false){
    const u=q.g.position,a=q.g.rotation.y
-   if(held?.big||seat||!q.big||!Number.isFinite(reachable(q,false)))return false
+   if(held?.big||seat||!q.big||(!reserved&&!Number.isFinite(reachable(q,false))))return false
    if(occupied(u.x,u.z,u.y,.29))return false
    placed=null
    seat={chair:q,x:cam.position.x,y:cam.position.y,z:cam.position.z,h:roadHeight,ang:-Math.PI/2-a}
@@ -322,6 +322,10 @@ var ZooHands=(()=>{
    if(typeof yaw!=='undefined'){yaw=a;pitch=-.12}
    if(gameHost)gameHost.seated=true
    invalidate();return true
+ }
+ // A reserved bleacher seat has a known approach on the center aisle.
+ function bowlSeat(x,z,h,a){
+   return sit({fixed:true,big:true,g:{position:{x,z,y:h},rotation:{y:a}}},true)
  }
  function tableSeat(x,z,a){
    bench(x,z,a)
@@ -656,5 +660,5 @@ var ZooHands=(()=>{
      h.position.set(g.position.x-fz*across-fx*back,g.position.y+(held.big?.912:.085),g.position.z+fx*across-fz*back)
    }
  }
- return {build,bench,tableSeat,use,action,carry,pose,poseTag,peerPose,releasePeers,tap,reset,stand,toggleSeat,move,turn,blocks,get seated(){return !!seat},get held(){return held}}
+ return {build,bench,bowlSeat,tableSeat,use,action,carry,pose,poseTag,peerPose,releasePeers,tap,reset,stand,toggleSeat,move,turn,blocks,get seated(){return !!seat},get held(){return held}}
 })()

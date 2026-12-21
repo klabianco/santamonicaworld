@@ -245,7 +245,7 @@
     padding:18px 45% 46px var(--inset);background:#bfeaf4}
   .phone-art{position:absolute;inset:0;width:100%;height:100%;z-index:-1;background:center right/cover no-repeat}
   /* Existing tabs get new CSS through the live update before the HTML changes. */
-  #zooVisit svg.phone-art{background-image:url('phone-scenes.svg?v=1#entrance')}
+  #zooVisit svg.phone-art{background-image:url('phone-scenes.svg?v=2#entrance')}
   #zooVisit svg.phone-art use{display:none}
   .phone-hero[data-scene] .phone-art{mask-image:linear-gradient(90deg,#000a 0%,#0009 46%,#000 68%)}
   .phone-hero small{display:block;color:#135969;font:900 11px/1.25 var(--body);text-transform:uppercase;letter-spacing:1.3px}
@@ -321,6 +321,7 @@
   .app[data-app=map]{--icon:#fff7cf}
   .app[data-app=bag]{--icon:#ffb55a}
   .app[data-app=settings]{--icon:#c7ccda}
+  .app[data-app=shows]{--icon:#ffc599}
   .app[data-app=tours]{--icon:#6adfba}
   .app[data-app=pace]{--icon:#ffbf56}
   .app[data-app=shareZoo]{--icon:#c3b8ff}

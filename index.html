@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap"></noscript>
-<link rel="stylesheet" href="css/main.css?v=phone16">
+<link rel="stylesheet" href="css/main.css?v=zooday1">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js">
 <link rel="modulepreload" href="./data/smd.js">
 <link rel="modulepreload" href="./js/buildings/registry.js?v=2">
@@ -12786,6 +12786,11 @@ function enterZoo(stop = 0, startSign = null){
       setLocationHUD('San Diego Zoo',name,walked.toFixed(1)+' m walked · Elevation ~'+Math.round(height)+' m'+(nearby?' · '+nearby+' nearby':''));
     },
     capturePhoto,
+    showAlert(on){
+      state.showDue = on;
+      phoneBadge();
+      if (!$('phonePanel').hidden && phoneScreen==='home') showPhone();
+    },
     cart(active){
       state.onCart = active;
       modal.classList.toggle('onCart',active);
@@ -12880,7 +12885,7 @@ function enterZoo(stop = 0, startSign = null){
       cv.style.zIndex = oldLayer;
       restoreControls();
       modal.close(); modal.remove();
-      zooVisit = null;
+      zooVisit = null; phoneBadge();
       visitors?.reset();
       last = performance.now();
       closeBooth();
@@ -12892,7 +12897,7 @@ function enterZoo(stop = 0, startSign = null){
   loading.onclick = () => state.leave();
   modal.oncancel = e => { e.preventDefault(); if (!$('phonePanel').hidden) closePhone(); else if (!$('boothPanel').hidden) state.resume(); else state.leave(); };
   hud.earthskip = state;
-  hud.src = './wild-walk/index.html?game=38';
+  hud.src = './wild-walk/index.html?game=39';
   modal.append(hud, loading);
   document.body.appendChild(modal);
   cv.style.zIndex = '2147483646';
@@ -22596,7 +22601,7 @@ function playVoice(m){ const a = new Audio(m.audio); a.play().catch(() => phoneN
 // The HUD counts the same unread messages and low meters as the app badges.
 function healthAlerts(){ return Number(fullNow() < 25) + Number(wetNow() < 25); }
 function phoneBadge(){
-  const n = inbox.length + healthAlerts(), b = $('phoneBadge');
+  const n = inbox.length + healthAlerts() + Number(!!zooVisit?.showDue), b = $('phoneBadge');
   b.hidden = !n;
   b.textContent = n;
 }
@@ -22633,12 +22638,12 @@ const phoneApps = {
   camera:['Camera','📷'], controls:['View','👁️'], friends:['Friends','👥'], music:['Music','🎵'],
   wallet:['Wallet','💳'], health:['Health','❤️'], player:['Player','🏅'], signin:['Sign in','🔑'],
   builder:['Builder','🤖'], build:['Build','🏗️'], boat:['Boats','⛵'],
-  tours:['Tours','🎟️'], next:['Next stop','➡️'], shareZoo:['Share zoo','🔗'], pace:['Speed','👟'], return:['Return','↩️']
+  shows:['Shows','🎭'], tours:['Tours','🎟️'], next:['Next stop','➡️'], shareZoo:['Share zoo','🔗'], pace:['Speed','👟'], return:['Return','↩️']
 };
 function phoneShortcuts(){
   const personal = ['wallet','health','player'];
   if (zooVisit) return {
-    tools:['tours','camera',...(zooVisit.onCart ? [] : ['controls']),'pace','shareZoo',...(account ? ['friends'] : []),...personal],
+    tools:['shows','tours','camera',...(zooVisit.onCart ? [] : ['controls']),'pace','shareZoo',...(account ? ['friends'] : []),...personal],
     dock:['go','map','next','return']
   };
   if (STANDALONE && !account) personal.push('signin');
@@ -22653,7 +22658,7 @@ function phoneShortcuts(){
 function phoneTile(id){
   const [label, icon] = phoneApps[id];
   const name = id === 'pace' ? 'Speed '+zooVisit.speed+'×' : label;
-  const count = id === 'friends' ? inbox.length : id === 'health' ? healthAlerts() : 0;
+  const count = id === 'friends' ? inbox.length : id === 'health' ? healthAlerts() : id === 'shows' && zooVisit?.showDue ? 1 : 0;
   const badge = count ? `<b>${count}</b>` : '';
   const hint = id === 'next' && zooVisit?.nextLabel ? ` title="${htmlText(zooVisit.nextLabel)}"` : '';
   return `<button class="app" data-app="${id}" type="button"${hint}><i><span aria-hidden="true">${icon}</span>${badge}</i><span>${name}</span></button>`;
@@ -22671,6 +22676,8 @@ function phoneScene(city, location){
     if (location === 'Main Entrance' || location === 'Entrance Plaza') return 'entrance';
     if (/^Rex[’']s Roar$/.test(location)) return 'rex';
     if (location === 'Flamingo Lagoon') return 'lagoon';
+    if (location === 'Wegeforth Bowl') return 'bowl';
+    if (location === 'Guided Bus Tour') return 'bus';
     if (/^Skyfari/.test(location)) return 'skyfari';
     if (/^(Giraffe|Urban Jungle)$/.test(location)) return 'giraffe';
     if (/^(African Penguin|Africa Rocks|Rady Falls)$/.test(location)) return 'falls';
@@ -22703,7 +22710,7 @@ function phoneHomeScreen(){
   $('phoneBrand').textContent = location;
   $('phoneBrand').title = city;
   $('phoneDock').innerHTML = dock.map(phoneTile).join('');
-  return `<div class="phone-wallpaper" aria-hidden="true" data-scene="${scene}" style="background-image:url('css/phone-scenes.svg?v=1#${scene}')"></div>
+  return `<div class="phone-wallpaper" aria-hidden="true" data-scene="${scene}" style="background-image:url('css/phone-scenes.svg?v=2#${scene}')"></div>
     <div class="apps phone-tools">${tools.map(phoneTile).join('')}</div>`;
 }
 function phonePlayer(){
@@ -22742,7 +22749,7 @@ let phoneClockTimer;
 function updatePhoneClock(){
   clearTimeout(phoneClockTimer);
   const now = new Date();
-  $('phoneClock').textContent = now.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+  $('phoneClock').textContent = zooVisit?.zooClock?.() || now.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
   if (!$('phonePanel').hidden) phoneClockTimer = setTimeout(updatePhoneClock, 60000 - now.getTime()%60000);
 }
 function showPhone(scr = 'home', arg = null){
@@ -22835,7 +22842,7 @@ $('phonePanel').addEventListener('click', async e => {
     return;
   }
   if (zooVisit && app === 'pace'){ zooVisit.action('pace'); showPhone(); return; }
-  if (zooVisit && ['tours','map','view','next','return'].includes(app)){
+  if (zooVisit && ['shows','tours','map','view','next','return'].includes(app)){
     closePhone();
     if (app === 'return') zooVisit.leave();
     else zooVisit.action(app);

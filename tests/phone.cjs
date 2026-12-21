@@ -60,8 +60,15 @@ ctx.fullNow = ctx.wetNow = () => 90;
 ctx.zooVisit = {nextLabel:'Next <stop>',speed:2,mph:3};
 const zoo = render();
 assert(render('player').includes('Next &lt;stop&gt;'));
-assert.deepEqual(apps(zoo),['tours','camera','controls','pace','shareZoo','friends','wallet','health','player']);
+assert.deepEqual(apps(zoo),['shows','tours','camera','controls','pace','shareZoo','friends','wallet','health','player']);
 assert.deepEqual(dock(),['go','map','next','return']);
+ctx.zooVisit.zooClock=()=>'1:50 PM';
+ctx.zooVisit.showDue=true;
+ctx.phoneBadge();
+assert.equal($('phoneBadge').textContent,1);
+assert.match(render(),/data-app="shows"[^<]*<i>.*?<b>1<\/b>/);
+assert.equal($('phoneClock').textContent,'1:50 PM');
+ctx.zooVisit.showDue=false;
 ctx.zooVisit.onCart=true;
 assert(!apps(render()).includes('controls'));
 ctx.zooVisit.onCart=false;
@@ -78,11 +85,11 @@ function checkScene(city, name, scene) {
   $('hudVal').textContent = name;
   const h = render();
   assert(h.includes('data-scene="' + scene + '"'), name);
-  assert(h.includes('phone-scenes.svg?v=1#' + scene), name);
+  assert(h.includes('phone-scenes.svg?v=2#' + scene), name);
   assert(art.includes('class="scene" id="' + scene + '"'), scene);
 }
 for (const [name, scene] of [
-  ['Main Entrance','entrance'],['Rex’s Roar','rex'],['Flamingo Lagoon','lagoon'],['Giraffe','giraffe'],
+  ['Main Entrance','entrance'],['Wegeforth Bowl','bowl'],['Guided Bus Tour','bus'],['Rex’s Roar','rex'],['Flamingo Lagoon','lagoon'],['Giraffe','giraffe'],
   ['Skyfari West','skyfari'],['Giant Panda','bamboo'],['Rady Falls','falls'],['Elephant','elephant'],
   ['Polar Bear Plunge','polar'],['Cheetah','savanna'],['Zoo trails','zoo']
 ]) checkScene('San Diego Zoo', name, scene);

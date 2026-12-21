@@ -88,3 +88,29 @@ html.game body{background:transparent;color:#082b45;font:800 15px Nunito,system-
 .cartRide :is(#handActions,#rideBtn,#readSign,#pad,#label),body:has(#guide[open]) #tourBar{display:none}
 @media(min-width:850px){.game #tourBar{top:14px}}
 @media(max-height:470px){.game #tourBar{top:auto;bottom:14px;max-width:54vw}}
+
+/* The show guide shares the map dialog, keeping the phone home screen clear. */
+#guide #openShows{background:#e4f4e8;color:#13564a;padding:9px 13px;min-height:44px;border-radius:12px;margin-bottom:6px}
+#guide .showListing strong,#guide .showTime{display:block}
+#guide .showTime{font-size:12px;font-weight:650;margin-bottom:4px}
+#showToast,#showBar{position:fixed;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top,0px));max-width:calc(100vw - 20px);box-sizing:border-box;z-index:3;color:white;border:1px solid #ffffff50;background:#093f39f5;box-shadow:0 4px 16px #082b4540;border-radius:17px;font:700 14px/1.3 system-ui}
+#showToast{min-height:46px;padding:10px 17px;width:max-content}
+#showToast:after{content:'  ›';color:#ffce73}
+#showBar{display:flex;align-items:center;width:490px;gap:5px;padding:7px 7px 7px 13px}
+#showBar div{flex:1}
+#showCaption{display:block;font:500 13px/1.28 system-ui;letter-spacing:0;color:#e5f3ed;margin-top:2px}
+#showBar button{font:700 14px system-ui;color:#103e37;background:#ffce73;box-shadow:none;min-width:44px;min-height:44px;padding:8px;border-radius:12px}
+#showBar #showClose{font-size:22px;color:white;background:transparent}
+body:has(#guide[open]) :is(#showBar,#showToast),body:has(#showBar:not([hidden])) :is(#readSign,#label){display:none}
+body.cartRide #tourBar:has(#tourHint){width:min(490px,95vw)}
+body.cartRide #tourBar #tourHint{white-space:normal}
+@media(min-width:900px){.game :is(#showToast,#showBar){top:14px}}
+@media(max-height:460px){.game #showBar{top:auto;bottom:12px;width:min(420px,55vw)}}
+#showBar #showTrack{background:#e1f6eb}
+@media(max-width:550px),(max-height:460px){
+ #showBar{flex-wrap:wrap;padding:8px 12px;gap:4px}
+ #showBar div{flex:0 0 100%;box-sizing:border-box;padding-right:43px}
+ #showBar #showClose{position:absolute;right:3px;top:3px}
+ #showBar #showCaption{font-size:12px}
+ #showBar button:not(#showClose){min-height:44px;font-size:13px;flex:1}
+}

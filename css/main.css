@@ -601,12 +601,12 @@
   .btn.seg small{display:block;font-family:var(--body,Nunito),sans-serif;font-size:11px;font-weight:800;opacity:.75;margin-top:3px}
   .btn.seg.on{background:var(--deep);color:var(--foam)}
   @media (max-width:520px){.sharkset{grid-template-columns:1fr 1fr 1fr}.sharkset>span{grid-column:1/-1}}
-  .loginform{display:grid;gap:10px}
+  .loginform{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap,10px)}
   .loginform label{display:grid;gap:4px;font-weight:800;font-size:14px;color:var(--deep)}
-  .loginform .hint{font-weight:700;font-size:12px;color:var(--muted)}
+  .loginform .hint{font-weight:700;font-size:13px;color:var(--slate)}
   .loginform input.bad{border-color:#d62839;background:#fff1f1}
   #loginNote.bad{color:#b91c1c;background:#fde2e2;border-radius:12px;padding:10px 12px;font-size:15px;font-weight:800}
-  .loginform input{font:700 17px Nunito,sans-serif;padding:11px 12px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink,#0b2d44)}
+  .loginform input{box-sizing:border-box;width:100%;min-width:0;font:700 17px/1.3 var(--body);padding:11px 12px;border-radius:var(--control-radius);border:2px solid var(--line);background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}
   .chip.build{background:#ffd76a;font-weight:900}
   .chip.builder{background:#0b2338;color:#7ff4ff;border:2px solid #2ef2ff;font-weight:900;box-shadow:0 3px 12px rgba(46,242,255,.28)}
   #agentWakePanel{z-index:45}
@@ -782,6 +782,20 @@
 .sheet .btn:active,.sheet-x:active{transform:translateY(1px)}
 .sheet button:focus-visible,.coach:focus-visible,.phone button:focus-visible{outline:3px solid #e19413;outline-offset:2px}
 .sheet .row2{gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.panel.login-sheet{max-width:444px;padding-bottom:12px}
+.login-field{display:grid;gap:5px;min-width:0}
+.login-password{display:flex;min-width:0;background:white;border:2px solid var(--line);border-radius:var(--control-radius)}
+.login-password input{flex:1;border:0;border-radius:11px 0 0 11px;outline:none}
+.login-password input::-ms-reveal{display:none}
+.login-field>input:focus,.login-password:has(input:focus){outline:3px solid #0b978c2e;border-color:var(--teal)}
+.login-field>input.bad,.login-password:has(input.bad){border-color:#c32435}
+#loginReveal,#loginSwap{min-height:44px;padding:0 5px;border:0;background:transparent;color:var(--teal);font:900 14px/1.3 var(--body)}
+#loginReveal{display:flex;align-items:center;justify-content:center;gap:6px;width:80px;margin-right:2px}
+#loginReveal:focus-visible{outline-offset:-3px;border-radius:10px}
+#loginReveal .ui-icon{width:18px;height:18px}
+.loginform .note:empty{display:none}
+.login-sheet .login-switch{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;color:var(--slate);font:700 14px/1.3 var(--body);margin-top:-6px}
+#loginSwap{text-decoration:underline;text-underline-offset:3px}
 .sheet .row2>.btn:only-child{grid-column:1/-1}
 .sheet .shop{grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px}
 .sheet .item{border-width:1px;border-radius:16px;padding:14px;gap:8px}
@@ -893,6 +907,15 @@
   .mapwrap .mappick{padding:9px 12px}
 }
 @media(max-width:360px){.booths .bother-card{display:block}.bother-card small{text-align:left}}
+@media(max-height:480px){
+  .panel.login-sheet{--gap:8px;padding-bottom:5px}
+  .login-sheet .sheet-head{padding-block:6px}
+}
+@media(max-height:480px) and (min-width:580px){
+  .panel.login-sheet{max-width:640px}
+  .login-sheet .loginform{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;column-gap:14px}
+  .loginform :is(#loginNote,#loginGo){grid-column:1/-1}
+}
 body:has(.overlay:not([hidden])) :is(#worldProx,.coach){visibility:hidden}
 .booth-rich .booths>.btn:after{z-index:0}
 .maplist,.bmap-chips{scroll-padding-inline:8px}

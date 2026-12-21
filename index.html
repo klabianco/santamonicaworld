@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap"></noscript>
-<link rel="stylesheet" href="css/main.css?v=explorer1">
+<link rel="stylesheet" href="css/main.css?v=account1">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js">
 <link rel="modulepreload" href="./data/smd.js">
 <link rel="modulepreload" href="./js/buildings/registry.js?v=2">
@@ -172,7 +172,7 @@ try {
     <div class="hudrow hud-passive"><div class="chip food" id="foodChip" role="button" tabindex="0" hidden title="How full you are">🍔<i><b id="foodFill"></b></i></div><div class="chip food water" id="waterChip" role="button" tabindex="0" hidden title="How thirsty you are">💧<i><b id="waterFill"></b></i></div></div>
     <div class="hudrow hud-passive"><div class="chip mph" id="mphChip" hidden><b id="mphVal">0</b><span>mph</span></div>
     <div class="chip coins" id="coinChip"><b id="coinVal">$0</b></div></div>
-    <div class="hudrow hudbtns"><button class="chip signin" id="signInBtn" type="button" hidden>Sign in</button>
+    <div class="hudrow hudbtns"><button class="chip signin" id="signInBtn" type="button" hidden>Log in</button>
     <button class="chip phonechip" id="glassBtn" type="button" hidden aria-label="Look closer with Explorer Glasses" title="Explorer Glasses" aria-pressed="false">
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13 4 6l2-1m16 8-2-7-2-1M10 14q2-2 4 0"/><rect x="2" y="11" width="8" height="7" rx="3"/><rect x="14" y="11" width="8" height="7" rx="3"/></svg>
     </button>
@@ -243,8 +243,8 @@ try {
     <div class="actions">
       <button id="startBtn" class="btn primary" type="button">Start Game</button>
       <button id="continueBtn" class="btn secondary" type="button">Continue</button>
-      <button id="makeBtn" class="btn textlink" type="button" hidden>Make an account</button>
-      <button id="cloneBtn" class="btn textlink" type="button" hidden>Clone an account</button>
+      <button id="makeBtn" class="btn textlink" type="button" hidden>Create an account</button>
+      <button id="cloneBtn" class="btn textlink" type="button" hidden>Clone a player</button>
       <p class="note" id="titleNote">Continue logs you in and loads your saved player.</p>
       <p class="note" id="loadNote"></p>
     </div>
@@ -282,19 +282,30 @@ try {
   <div class="btools"><button id="bRemove" class="btn seg" type="button">Remove</button><button id="bZoomIn" class="btn seg" type="button">+</button><button id="bZoomOut" class="btn seg" type="button">−</button><button id="bDone" class="btn primary" type="button">Done</button></div>
 </div>
 <div id="loginPanel" class="overlay" hidden>
-  <div class="panel title">
-    <div><p class="kicker" id="loginKicker">Your player, on any device</p><h2 id="loginTitle">Log in</h2></div>
-    <p class="explain" id="loginExplain">Log in with your player name and password to load your player. New here? Make an account. It only takes a second.</p>
-    <form id="loginForm" class="loginform" autocomplete="on" onsubmit="return false">
-      <label>Swimmer name<input id="loginName" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="e.g. vienna"></label>
-      <label>Password<input id="loginPass" type="password" autocomplete="current-password" maxlength="40" placeholder="at least 6 letters or numbers"><small class="hint">At least 6 letters or numbers</small></label>
+  <div class="panel sheet login-sheet" role="dialog" aria-labelledby="loginTitle" aria-describedby="loginExplain" aria-modal="true">
+    <header class="sheet-head">
+      <svg class="ui-icon" aria-hidden="true"><use href="#ui-user"/></svg>
+      <div><p class="kicker" id="loginKicker">EarthSkip</p><h2 id="loginTitle">Log in</h2></div>
+      <button type="button" class="sheet-x" id="loginBack" aria-label="Close"></button>
+    </header>
+    <p class="explain" id="loginExplain">Pick up where you left off on any device.</p>
+    <form id="loginForm" class="loginform" method="post" autocomplete="on" novalidate>
+      <div class="login-field">
+        <label for="loginName">Player name</label>
+        <input id="loginName" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" required>
+      </div>
+      <div class="login-field">
+        <label for="loginPass">Password</label>
+        <div class="login-password">
+          <input id="loginPass" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required>
+          <button id="loginReveal" type="button" aria-controls="loginPass" aria-label="Show password"><svg class="ui-icon" aria-hidden="true"><use href="#ui-eye"/></svg><span>Show</span></button>
+        </div>
+        <small id="loginHint" class="hint" hidden>At least 6 characters</small>
+      </div>
+      <p class="note" id="loginNote" role="alert"></p>
+      <button id="loginGo" class="btn primary" type="submit">Log in</button>
     </form>
-    <p class="note" id="loginNote" role="alert"></p>
-    <div class="actions">
-      <button id="loginGo" class="btn primary" type="button">Log in</button>
-      <button id="loginSwap" class="btn secondary" type="button">Make a new account</button>
-      <button id="loginBack" class="btn back" type="button">← Back</button>
-    </div>
+    <div class="login-switch"><span id="loginPrompt">New here?</span> <button id="loginSwap" type="button">Create an account</button></div>
   </div>
 </div>
 <div id="phonePanel" class="overlay" hidden>
@@ -587,7 +598,7 @@ try {
     </div>
     <div class="row2">
       <button id="resumeBtn" class="btn primary" type="button">Keep exploring</button>
-      <button id="panelLoginBtn" class="btn primary" type="button" hidden>Sign in / Save progress</button>
+      <button id="panelLoginBtn" class="btn primary" type="button" hidden>Log in to save progress</button>
       <button id="goBtn" class="btn primary" type="button">Go somewhere</button>
       <button id="homeBtn" class="btn primary" type="button" hidden>Go to my island</button>
       <button id="promBtn" class="btn primary" type="button" hidden>Back to the Promenade</button>
@@ -595,7 +606,7 @@ try {
       <button id="aptBtn" class="btn secondary" type="button" hidden>Go home</button>
       <button id="shopBtn" class="btn secondary" type="button">EarthSkip Store</button>
       <button id="tripBtn" class="btn secondary" type="button">Copy trip report</button>
-      <button id="panelCloneBtn" class="btn secondary" type="button" hidden>Clone an account</button>
+      <button id="panelCloneBtn" class="btn secondary" type="button" hidden>Clone a player</button>
       <button id="exitBtn" class="btn secondary" type="button" hidden>Exit to title</button>
       <button id="moveBtn" class="btn secondary" type="button">Play on another device</button>
       <button id="switchBtn" class="btn secondary" type="button" hidden>Switch player</button>
@@ -870,7 +881,8 @@ function initAudio(){ try { if (!ac) ac = new (window.AudioContext||window.webki
 /* ---------- Input ---------- */
 const keys = {};
 const playing = () => mode === 'pool' || mode === 'race' || mode === 'ocean';
-addEventListener('keydown', e => { if (zooVisit) return; if (e.target && e.target.tagName === 'INPUT' && e.key !== 'Escape') return;
+addEventListener('keydown', e => { if (!$('loginPanel').hidden) return loginKeys(e);
+  if (zooVisit) return; if (e.target && e.target.tagName === 'INPUT' && e.key !== 'Escape') return;
   if (e.target?.closest?.('.sheet button') && (e.key === ' ' || e.key === 'Enter')) return;
   if (!$('phonePanel').hidden && e.key !== 'Escape') return;
   if (building){ const bk = e.key.toLowerCase(); if (bk === 'escape' || bk === 'b') exitBuild(); else if (bk === 'r'){ buildRemove = !buildRemove; renderPalette(); } else if (/^[0-9]$/.test(bk)){ buildType = (+bk + 9) % 10; buildRemove = false; renderPalette(); } return; } const k = e.key.toLowerCase(); keys[k] = true;
@@ -964,7 +976,8 @@ function closeTopWindow(){
 // tap anywhere outside a window (on the dark backdrop around it) to close it, like Escape
 for (const id of ['agentWakePanel', 'boothPanel', 'bagPanel', 'tripPanel', 'shopPanel', 'leaguePanel', 'questPanel', 'mapPanel', 'boatPanel', 'arcadePanel', 'phonePanel', 'clonePanel', 'codePanel', 'swimPanel', 'loginPanel', 'movePanel', 'panel', 'choose'])
   $(id).addEventListener('click', e => { if (e.target === e.currentTarget) closeTopWindow(); });
-addEventListener('keyup', e => { const uk = e.key.toLowerCase(); keys[uk] = false; if (uk === 'f' || uk === 'j'){ gadgetHeld = false; flyHeld = false; }
+addEventListener('keyup', e => { if (!$('loginPanel').hidden || e.target?.closest?.('#loginPanel')) return;
+  const uk = e.key.toLowerCase(); keys[uk] = false; if (uk === 'f' || uk === 'j'){ gadgetHeld = false; flyHeld = false; }
   if (ocean?.workout?.k === 'mbar'){ if (uk === 'a' || uk === 'q') mbarKey('L', false); if (uk === 'd' || uk === 'e') mbarKey('R', false); } });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (typeof mbarBtn !== 'undefined'){ mbarBtn.L = mbarBtn.R = false; } });
 const ptr = { x:0, y:0, sx:0, sy:0, maxMove:0, pinched:false, down:false, id: null }, touchPts = new Map(); let pinchD = 0;   // (fingers on the screen, for pinching)
@@ -1176,7 +1189,7 @@ function showSaveNudgeNow(reason){
   try { if (sessionStorage.getItem('smw.saveNudgeDone')) return; } catch(e){}
   if (paused || menuEl()){ saveNudgePending = reason; return; }
   saveNudgePending = '';
-  $('saveNudgeTxt').textContent = reason || `Keep your ${funds()} and gear? Sign in free.`;
+  $('saveNudgeTxt').textContent = reason || `Save your ${funds()} and gear on any device?`;
   $('saveNudge').hidden = false;
   if (saveNudgeT) clearTimeout(saveNudgeT);
   saveNudgeT = setTimeout(() => hideSaveNudge(true), 12000);
@@ -1190,7 +1203,7 @@ function maybeNudgeSave(reason){
 }
 { const sn = $('saveNudge');
   sn.addEventListener('pointerdown', e => e.stopPropagation());
-  $('saveNudgeGo').onclick = e => { e.stopPropagation(); initAudio(); hideSaveNudge(true); openLogin(false); setLoginMode(true); };
+  $('saveNudgeGo').onclick = e => { e.stopPropagation(); initAudio(); hideSaveNudge(true); openLogin({create:true}); };
   $('saveNudgeNo').onclick = e => { e.stopPropagation(); hideSaveNudge(true); }; }
 
 /* ---------- Controls: a joystick, like Roblox ----------
@@ -11924,8 +11937,13 @@ const visitors = (() => {
     return v;
   } catch { return null; }
 })();
+// Capture listeners run before the form sees the event. Never treat typing as gameplay.
+function privateInputEvent(e) {
+  const fields = 'input, textarea, select, [contenteditable], [role="textbox"], #loginPanel';
+  return !$('loginPanel').hidden || !!e.target?.closest?.(fields) || !!document.activeElement?.closest?.(fields);
+}
 function playControl(e) {
-  if (!visitors || !e.isTrusted || paused || zooVisit || document.hidden || teleporting || !loadGone) return;
+  if (!visitors || !e.isTrusted || paused || zooVisit || document.hidden || teleporting || !loadGone || privateInputEvent(e)) return;
   if (e.type === 'keydown' && (e.metaKey || e.ctrlKey || e.altKey || !/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Space)$/.test(e.code))) return;
   if (e.type === 'pointerdown' && e.button !== 0) return;
   visitors.input();
@@ -12033,9 +12051,10 @@ if (TRACE) {
   traceLog('open', { path: (location.pathname + location.search).slice(0, 140) });
   // Tag GA4 with debug_mode only on named ?trace=<tag> sessions so public traffic stays clean in DebugView
   try { if (typeof window.gtag === 'function') window.gtag('event', 'trace_start', TRACE.isNamed ? { trace_tag: TRACE.tag, trace_sid: TRACE.sid, debug_mode: true } : { trace_tag: TRACE.tag }); } catch(_) {}
-  // Capture every UI click/tap cleanly (buttons, menus, HUD, tour stops)
+  // Gameplay controls only. Exclude forms and the entire account dialog.
   document.addEventListener('click', e => {
     try {
+      if (privateInputEvent(e)) return;
       const el = e.target?.closest?.('button, a, [role="button"], input, select, .card, .b-row, .p-row, .pill, [data-stop]') || e.target;
       if (!el || el === cv) return;
       const txt = (el.getAttribute?.('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 48);
@@ -12048,10 +12067,11 @@ if (TRACE) {
   }, true);
   // Distinguish 3D canvas taps ("trying to click on a building/object") vs camera drags!
   document.addEventListener('pointerdown', e => {
-    if (e.target === cv) TRACE.ptr = { x: e.clientX, y: e.clientY, t: performance.now(), pt: e.pointerType || 'mouse' };
+    if (e.target === cv && !privateInputEvent(e)) TRACE.ptr = { x: e.clientX, y: e.clientY, t: performance.now(), pt: e.pointerType || 'mouse' };
   }, true);
   document.addEventListener('pointerup', e => {
     const p = TRACE.ptr; if (!p) return; TRACE.ptr = null;
+    if (privateInputEvent(e)) return;
     const dx = Math.round(e.clientX - p.x), dy = Math.round(e.clientY - p.y), dist = Math.hypot(dx, dy);
     const ms = Math.round(performance.now() - p.t);
     if (dist < 12) {
@@ -12065,7 +12085,7 @@ if (TRACE) {
   }, true);
   // Throttled keyboard intent (WASD, Arrows, Space, Shift, Fly/J, Menu/Esc)
   document.addEventListener('keydown', e => {
-    if (e.repeat) return;
+    if (e.repeat || privateInputEvent(e)) return;
     const code = e.code || e.key || '';
     if (!/^(Key[WASDJMEFV]|Arrow|Space|Shift|Escape|Enter)/.test(code)) return;
     const now = performance.now();
@@ -17255,7 +17275,7 @@ function payFor(price, what){ if (!Number.isFinite(price) || price < 0 || !adjus
     $('storeNote').textContent = `You need ${displayUSD(price - (save.coins || 0), localCurrency(), Math.ceil)} more for ${what}. You have ${funds()}.`; return false; }
   persist(); flushCloud(); [784, 988, 1319].forEach((f, i) => sfx(f, .12, 'triangle', .05, i*.07));
   if (typeof trackEvt === 'function') trackEvt('act_buy');
-  maybeNudgeSave(`Keep your new ${what} & ${funds()}? Sign in free.`); return true; }
+  maybeNudgeSave(`Save your new ${what} and ${funds()} on any device?`); return true; }
 function renderStore(){
   const r = storeAt, menu = storeMenu(r), box = $('storeItems'), cv = $('storeCone'); $('storeName').textContent = r.name; box.innerHTML = '';
   const city = walletCity(), code = currencyFor(city), hour = SKYCLOCK.hourOverride ?? laHour();
@@ -17754,10 +17774,7 @@ function openShelterPanel(){
       if (!account){
         setTimeout(() => {
           if (!account && !paused && playing() && PET.st !== 'fetch_go' && PET.st !== 'fetch_back'){
-            openLogin(true);
-            $('loginKicker').textContent = `Save ${cleanName} forever!`;
-            $('loginTitle').textContent = `Save ${cleanName} & your progress`;
-            $('loginExplain').textContent = `Log in or make a free account so ${cleanName} stays saved on any phone, iPad, or computer.`;
+            openLogin({pet:cleanName});
           }
         }, 14000);
       }
@@ -22216,9 +22233,9 @@ function renderPanel(){
       ? `<span class="wchip on" style="background:rgb(${z.water.join(',')})">${z.name}</span>` : `<span class="wchip">??? world</span>`).join('')
     : `<span class="wchip">7 ocean worlds are waiting past the gate</span>`;
   $('homeBtn').hidden = !(mode === 'ocean' && (save.houseFound || save.homeRuns)); $('promBtn').hidden = $('aptWayBtn').hidden = $('aptBtn').hidden = mode !== 'ocean';
-  $('panelLoginBtn').hidden = !(STANDALONE && !account); $('panelCloneBtn').hidden = !STANDALONE; $('panelCloneBtn').textContent = fbAuth && account ? 'Clone a player' : 'Clone an account';
+  $('panelLoginBtn').hidden = !(STANDALONE && !account); $('panelCloneBtn').hidden = !STANDALONE;
   $('logoutBtn').hidden = !(STANDALONE && fbAuth && account); $('switchBtn').hidden = $('shareBtn').hidden = !(STANDALONE && fbAuth && account && save.sid); $('moveBtn').hidden = STANDALONE;
-  $('saveInfo').textContent = STANDALONE ? (fbAuth && account ? `Logged in as ${fbAuth.name}. Your player saves to your account.` : 'Playing as guest. Sign in free anytime to save across devices.') : account ? 'Progress saves to your account, so you can continue on any device.'
+  $('saveInfo').textContent = STANDALONE ? (fbAuth && account ? `Logged in as ${fbAuth.name}. Your player saves to your account.` : 'Playing as a guest. Log in to save across devices.') : account ? 'Progress saves to your account, so you can continue on any device.'
     : 'Progress saves on this device.';
   const box = $('chars'); box.innerHTML = '';
   for (const c of CHARS){
@@ -22247,8 +22264,8 @@ if ($('myNameSave')){
   $('myNameSave').onclick = applyMyName;
   $('myNameIn').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); applyMyName(); } };
 }
-$('signInBtn').onclick = () => { initAudio(); hideSaveNudge(false); openLogin(false); };
-$('panelLoginBtn').onclick = () => { initAudio(); hideSaveNudge(false); openLogin(false); };
+$('signInBtn').onclick = () => { initAudio(); hideSaveNudge(false); openLogin(); };
+$('panelLoginBtn').onclick = () => { initAudio(); hideSaveNudge(false); openLogin(); };
 $('panelCloneBtn').onclick = () => { initAudio(); openClone(); };
 // camera views: behind you, through your own eyes, or from above (the View button, or C)
 const viewLabel = () => { $('viewBtn').textContent = camMode === 'first' ? 'View: your eyes' : 'View: God view'; };
@@ -22271,7 +22288,7 @@ if (TOUCH_DEVICE){ $('moreBtn').parentNode.insertBefore($('coinChip'), $('phoneB
 function morePop(open){ const pop = $('morePop'); open = open ?? pop.hidden; pop.hidden = !open; $('moreBtn').setAttribute('aria-expanded', open); if (!open) return;
   const vw = camMode === 'first' ? 'your eyes' : 'God view';
   const items = [];
-  if (STANDALONE && !account) items.push(['👤', 'Sign in / Save progress', 'signInBtn']);
+  if (STANDALONE && !account) items.push(['👤', 'Log in to save progress', 'signInBtn']);
   items.push(...[['🤖', 'Builder: beam in & enhance', 'builderBtn'], ['🌍', 'Places: teleport anywhere', 'placesBtn'], ['👁️', `View: ${vw}`, 'viewBtn'], ['☰', 'Menu: settings & more', 'swimmerBtn']].filter(([, , id]) => !$(id).hidden));
   pop.innerHTML = `<div class="mpcoins">${funds()}</div>` + items.map(([e, n, id, b]) => `<button type="button" role="menuitem" data-for="${id}"><span>${e}</span>${htmlText(n)}${b ? `<b>${b}</b>` : ''}</button>`).join(''); }
 $('moreBtn').onclick = e => { e.stopPropagation(); initAudio(); morePop(); };
@@ -22303,14 +22320,14 @@ function limbsNow(){ return mode === 'race' ? race && race.limbs : mode === 'poo
 /* ---------- Keyboard menus: up/down to choose, Space or Enter to press ---------- */
 let pick = 0;
 function menuEl(){ for (const id of ['loginPanel','gatePanel','movePanel','shopPanel','bookPanel','musicPanel','gamePanel','puzzlePanel','illPanel','storePanel','leaguePanel','questPanel','mapPanel','panel','results','choose']) if (!$(id).hidden) return $(id); return null; }
-function menuBtns(){ const el = menuEl(); return el ? [...el.querySelectorAll('.btn')].filter(b => !b.disabled && !b.closest('[hidden]')) : []; }
+function menuBtns(){ const el = menuEl(); return el && el.id !== 'loginPanel' ? [...el.querySelectorAll('.btn')].filter(b => !b.disabled && !b.closest('[hidden]')) : []; }
 function showPick(){ const bs = menuBtns(); bs.forEach((b,i) => b.classList.toggle('picked', i === pick)); }
 function resetPick(){ pick = 0; showPick(); }
 document.querySelectorAll('.btn').forEach(b => b.addEventListener('pointerenter', () => { const i = menuBtns().indexOf(b); if (i >= 0){ pick = i; showPick(); } }));
 addEventListener('keydown', e => {
   if (zooVisit || !loadGone || !$('phonePanel').hidden) return;   // (nothing to press while it's loading)
   if (e.target?.closest?.('.sheet button') && (e.key === ' ' || e.key === 'Enter')) return;
-  if (e.target && e.target.tagName === 'INPUT'){ if (e.key === 'Enter' && e.target.closest('#loginPanel')){ e.preventDefault(); $('loginGo').click(); } return; }
+  if (!$('loginPanel').hidden || e.target?.tagName === 'INPUT') return;
   if (midKey(e)){ e.preventDefault(); return; }   // (playing a midway game: the keys are the game's)
   if (cayKey(e)){ e.preventDefault(); return; }   // (playing at the Cayton: the same)
   const bs = menuBtns(); if (!bs.length) return;
@@ -22337,7 +22354,7 @@ function arrangeTitle(){
   if (!co.disabled) co.textContent = back ? 'Continue playing' : STANDALONE ? 'Log in' : 'Continue';
   st.classList.toggle('primary', !back); st.classList.toggle('textlink', back); co.classList.toggle('primary', back); co.classList.toggle('secondary', !back);   // one big button; starting over is a small link
   if (back) st.before(co); else co.before(st);
-  $('makeBtn').hidden = !STANDALONE || !!fbAuth; $('cloneBtn').hidden = !STANDALONE; $('cloneBtn').textContent = fbAuth ? 'Clone a player' : 'Clone an account';
+  $('makeBtn').hidden = !STANDALONE || !!fbAuth; $('cloneBtn').hidden = !STANDALONE;
 }
 if (VISIT){ const T = $('title'), K = T.querySelector('.kicker'), E = T.querySelector('.explain'); if (K) K.textContent = 'Try it before you go'; if (E) E.textContent = VISIT.stops.length ? `Walk your trip in a real-size 3D city before you get there: ${VISIT.stops.length} stops, with a gold arrow from one to the next. No account needed.` : 'Walk around the real place, real size, before you get there. No account needed.'; }   // (came from a trip link)
 function titleNote(text, warn){ const n = $('titleNote'); n.textContent = text; n.className = 'note' + (warn ? ' warn' : ''); }
@@ -22350,7 +22367,7 @@ $('chooseBack').onclick = () => { persist(); flushCloud(); enterGame(); resetPic
 
 $('startBtn').onclick = () => {
   initAudio();
-  if (STANDALONE && fbAuth){ pendingNew = true; titleNote('Logging in…'); fbToken().then(startAccount).catch(() => { pendingNew = false; openLogin(false); }); return; }   // with an account, Start new adds a swimmer
+  if (STANDALONE && fbAuth){ pendingNew = true; titleNote('Logging in…'); fbToken().then(startAccount).catch(() => { pendingNew = false; openLogin(); }); return; }   // with an account, Start new adds a swimmer
   const had = readLocal();
   if (hasSwimmer(had) && !startArmed){
     startArmed = true; $('startBtn').textContent = $('startBtn').classList.contains('textlink') ? 'Tap again to erase your player and start over' : 'Yes, start over';
@@ -22363,18 +22380,19 @@ $('startBtn').onclick = () => {
 const GUEST_SECS = 60;
 const SAVETIP = { t: 0, done: (() => { try { return !!localStorage.getItem('smw.saveTip'); } catch(e){ return true; } })() };
 let guestT = 0;
-/* Accounts on the public website: a swimmer name + password, kept by Firebase (free plan, never bills). The name becomes a
+/* Accounts on the public website use a player name and password. The name becomes a
    made-up email (name@swimworld.game) because that's what Firebase logs in with. Each save lives at saves/<user id>, and the
    database rules only let you read and write your own. The API key below is a public ID, not a secret. */
 const FB = { key: 'AIzaSyAgYkL8in6pDCgcYEZJBE5FM5529hwCp3M', project: 'testing123-ac9c1' }, AUTH_KEY = 'swimworld.auth';
 const nameSlug = n => n.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
 let fbAuth = (() => { try { return JSON.parse(localStorage.getItem(AUTH_KEY)) || null; } catch(e){ return null; } })();
 function fbKeep(a){ fbAuth = a; try { a ? localStorage.setItem(AUTH_KEY, JSON.stringify(a)) : localStorage.removeItem(AUTH_KEY); } catch(e){} }
-async function fbPost(url, body){ const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+async function fbPost(url, body, signal){ const r = await fetch(url, { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || 'NETWORK'); return j; }
-async function fbSign(name, pass, create){
+async function fbSign(name, pass, create, signal){
   const j = await fbPost(`https://identitytoolkit.googleapis.com/v1/accounts:${create ? 'signUp' : 'signInWithPassword'}?key=${FB.key}`,
-    { email: nameSlug(name) + '@swimworld.game', password: pass, returnSecureToken: true });
+    { email: nameSlug(name) + '@swimworld.game', password: pass, returnSecureToken: true }, signal);
+  if (signal.aborted) return;
   fbKeep({ uid: j.localId, name: name.trim(), refresh: j.refreshToken, token: j.idToken, exp: Date.now() + (+j.expiresIn - 60)*1000 }); return fbAuth; }
 async function fbToken(){
   if (!fbAuth) throw new Error('LOGGED_OUT');
@@ -22393,39 +22411,148 @@ const fbDb = { doc: () => ({
       headers: { Authorization: 'Bearer ' + await fbToken(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ fields: { data: { stringValue: JSON.stringify(obj) }, name: { stringValue: fbAuth.name }, updatedAt: { integerValue: String(Date.now()) } } }) });
     if (!r.ok){ const e = new Error('save failed'); e.code = r.status >= 500 || r.status === 0 ? 'unavailable' : 'denied'; throw e; } } }) };
-const FB_ERR = { EMAIL_EXISTS: 'That player name is taken. Try another one, or log in.', INVALID_LOGIN_CREDENTIALS: 'Wrong player name or password.', INVALID_PASSWORD: 'Wrong player name or password.',
-  EMAIL_NOT_FOUND: 'No player with that name yet. Make a new account?', INVALID_EMAIL: 'Names can use letters, numbers, dots, dashes and underscores.', TOO_MANY_ATTEMPTS_TRY_LATER: 'Too many tries. Wait a minute and try again.' };
-let loginCreate = false, loginGate = false;
-// a login message: problems show in red right under the boxes, and the box to fix is outlined (bad = true, or the box's id)
-function loginSay(text, bad){ const n = $('loginNote'); n.textContent = text; n.classList.toggle('bad', !!bad); for (const id of ['loginName', 'loginPass']) $(id).classList.toggle('bad', bad === id);
-  if (typeof bad === 'string'){ try { $(bad).focus(); } catch(e){} sfx(200, .15, 'square', .04); } }
-for (const id of ['loginName', 'loginPass']) $(id).addEventListener('input', () => { $(id).classList.remove('bad'); });
-function openLogin(gate){
+const wrongLogin = 'Check your player name and password and try again.';
+const FB_ERR = {
+  EMAIL_EXISTS: 'That player name is taken. Try another name or log in.',
+  INVALID_LOGIN_CREDENTIALS: wrongLogin, INVALID_PASSWORD: wrongLogin, EMAIL_NOT_FOUND: wrongLogin,
+  INVALID_EMAIL: 'Use letters, numbers, dots, dashes or underscores for your player name.',
+  TOO_MANY_ATTEMPTS_TRY_LATER: 'Too many tries. Wait a minute and try again.'
+};
+let loginCreate = false, loginPet = '', loginRequest = null;
+function loginSay(message = '', field = '') {
+  $('loginNote').textContent = message;
+  $('loginNote').classList.toggle('bad', !!message);
+  for (const id of ['loginName','loginPass']){
+    const input = $(id), invalid = id === field;
+    input.classList.toggle('bad', invalid);
+    if (invalid){
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', 'loginNote');
+    } else {
+      input.removeAttribute('aria-invalid');
+      if (id === 'loginPass' && loginCreate) input.setAttribute('aria-describedby', 'loginHint');
+      else input.removeAttribute('aria-describedby');
+    }
+  }
+  if (field) $(field).focus();
+}
+function revealPassword(show) {
+  const action = show ? 'Hide' : 'Show';
+  $('loginPass').type = show ? 'text' : 'password';
+  $('loginReveal').setAttribute('aria-label', action + ' password');
+  $('loginReveal').querySelector('span').textContent = action;
+}
+function clearLoginPassword() {
+  $('loginPass').value = '';
+  revealPassword(false);
+}
+function loginBusy(busy) {
+  $('loginGo').disabled = $('loginSwap').disabled = $('loginReveal').disabled = busy;
+  $('loginName').readOnly = $('loginPass').readOnly = busy;
+  $('loginForm').setAttribute('aria-busy', String(busy));
+  $('loginGo').textContent = busy ? (loginCreate ? 'Creating account…' : 'Logging in…') : (loginCreate ? 'Create account' : 'Log in');
+}
+function setLoginMode(create) {
+  // Preserve a browser-filled pair on first open. Never reuse a password across modes.
+  if (create || loginCreate) clearLoginPassword();
+  loginCreate = create;
+  $('loginTitle').textContent = create ? 'Create an account' : 'Log in';
+  $('loginExplain').textContent = pendingClone ? `${create ? 'Create an account' : 'Log in'} to start with your clone of ${pendingClone.label}.`
+    : loginPet ? `Keep ${loginPet} and your progress with you on any device.`
+    : create ? 'Save your progress and play on any device.' : 'Pick up where you left off on any device.';
+  $('loginPrompt').textContent = create ? 'Already have an account?' : 'New here?';
+  $('loginSwap').textContent = create ? 'Log in' : 'Create an account';
+  $('loginPass').autocomplete = create ? 'new-password' : 'current-password';
+  $('loginHint').hidden = !create;
+  loginBusy(false);
+  loginSay();
+  $('loginForm').closest('.sheet').scrollTop = 0;
+  $('loginName').focus({preventScroll:true});
+}
+// A phone keyboard can cover the lower part of a fixed overlay without resizing the page.
+function fitLoginViewport() {
+  const panel = $('loginPanel'), view = window.visualViewport;
+  if (panel.hidden || !view) return;
+  panel.style.top = Math.max(0, view.offsetTop) + 'px';
+  panel.style.bottom = Math.max(0, document.documentElement.clientHeight - view.offsetTop - view.height) + 'px';
+}
+window.visualViewport?.addEventListener('resize', fitLoginViewport);
+window.visualViewport?.addEventListener('scroll', fitLoginViewport);
+function openLogin({create = false, pet = ''} = {}) {
+  if (!$('loginPanel').hidden) return;
   if (typeof trackOnce === 'function') trackOnce('fn_signup_show');
-  loginGate = !!gate; loginCreate = false; if (playing()){ paused = true; ptr.down = false; }
+  loginPet = pet;
+  if (playing()){
+    paused = true; ptr.down = false;
+    for (const key in keys) keys[key] = false;
+    gadgetHeld = flyHeld = false;
+  }
   for (const id of ['panel','shopPanel','mapPanel','movePanel']) $(id).hidden = true;
-  $('loginKicker').textContent = gate ? 'Save your progress' : 'Your player, on any device';
-  $('loginBack').hidden = false; loginSay(''); setLoginMode(false); $('loginPanel').hidden = false; resetPick();
-  setTimeout(() => { try { $('loginName').focus(); } catch(e){} }, 50); }
-function setLoginMode(create){
-  loginCreate = create; $('loginTitle').textContent = create ? 'Make an account' : (loginGate ? 'Log in to keep playing' : 'Log in');
-  $('loginExplain').textContent = create ? 'Pick a player name and a password. Use them to log in on any iPad, phone or computer.'
-    : loginGate ? 'Log in or make a free account to keep playing. Your money, XP and gear are saved, and you can play on any device.' : 'Log in with your player name and password to load your player. New here? Make an account.';
-  $('loginGo').textContent = create ? 'Make my account' : 'Log in'; $('loginSwap').textContent = create ? 'I already have an account' : 'Make a new account';
-  $('loginPass').autocomplete = create ? 'new-password' : 'current-password'; loginSay(''); }
+  $('loginKicker').textContent = pet ? 'Save your progress' : 'EarthSkip';
+  $('loginPanel').hidden = false;
+  fitLoginViewport();
+  setLoginMode(create);
+}
+function loginKeys(e) {
+  if (e.isComposing) return;
+  if (e.key === 'Escape' && !e.repeat){ e.preventDefault(); $('loginBack').click(); }
+  if (e.key === 'Enter' && e.repeat) e.preventDefault();
+  if (e.key !== 'Tab') return;
+  const first = $('loginBack'), last = $('loginSwap').disabled ? $('loginPass') : $('loginSwap');
+  if (!$('loginPanel').contains(e.target) || e.target === (e.shiftKey ? first : last)){
+    e.preventDefault(); (e.shiftKey ? last : first).focus();
+  }
+}
+$('loginForm').oninput = () => { if ($('loginNote').textContent) loginSay(); };
+$('loginReveal').onclick = () => revealPassword($('loginPass').type === 'password');
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && !$('loginPanel').hidden) revealPassword(false);
+});
 $('loginSwap').onclick = () => setLoginMode(!loginCreate);
-$('loginBack').onclick = () => { $('loginPanel').hidden = true; if (playing()) paused = false; resetPick(); };
-$('loginGo').onclick = async () => {
-  const name = $('loginName').value, pass = $('loginPass').value;
-  if (nameSlug(name).length < 3) return loginSay('Player names need at least 3 letters or numbers.', 'loginName');
-  if (pass.length < 6) return loginSay(`Passwords need at least 6 letters or numbers. "${'•'.repeat(pass.length)}" is only ${pass.length}.`, 'loginPass');
-  const btn = $('loginGo'); btn.disabled = true; loginSay(loginCreate ? 'Making your account…' : 'Logging in…');
-  try { await fbSign(name, pass, loginCreate); await startAccount(); }
-  catch(e){ const code = (e.message || '').split(' ')[0]; loginSay(FB_ERR[code] || "Couldn't reach the server. Check the internet and try again.", code === 'EMAIL_EXISTS' || code === 'EMAIL_NOT_FOUND' ? 'loginName' : code.includes('PASSWORD') || code.includes('CREDENTIALS') ? 'loginPass' : true); }
-  finally { btn.disabled = false; }
+$('loginBack').onclick = () => {
+  loginRequest?.abort();
+  loginRequest = null;
+  pendingClone = null;
+  clearLoginPassword();
+  $('loginName').value = '';
+  $('loginPanel').hidden = true;
+  loginSay();
+  loginBusy(false);
+  if (playing()){ paused = false; graceAfterPause(); }
+  resetPick();
+};
+$('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  if ($('loginPanel').hidden || loginRequest) return;
+  const name = $('loginName').value.trim(), pass = $('loginPass').value;
+  if (!name) return loginSay(loginCreate ? 'Choose a player name.' : 'Enter the player name you signed up with.', 'loginName');
+  if (nameSlug(name).length < 3) return loginSay('Use at least 3 letters, numbers, dots, dashes or underscores.', 'loginName');
+  if (!pass) return loginSay(loginCreate ? 'Choose a password.' : 'Enter your password.', 'loginPass');
+  if (pass.length < 6) return loginSay('Use at least 6 characters for your password.', 'loginPass');
+  const request = loginRequest = new AbortController();
+  let failure;
+  revealPassword(false);
+  loginSay();
+  loginBusy(true);
+  try {
+    await fbSign(name, pass, loginCreate, request.signal);
+    if (request.signal.aborted) return;
+    clearLoginPassword();
+    $('loginName').value = '';
+    await startAccount();
+  } catch (error) {
+    failure = error;
+  } finally {
+    if (loginRequest === request){ loginRequest = null; loginBusy(false); }
+  }
+  if (failure && !request.signal.aborted){
+    const code = (failure.message || '').split(' ')[0];
+    const field = code === 'EMAIL_EXISTS' || code === 'INVALID_EMAIL' ? 'loginName' : FB_ERR[code] === wrongLogin ? 'loginPass' : '';
+    loginSay(FB_ERR[code] || 'Couldn’t connect. Check your connection and try again.', field);
+  }
 };
 /* ---------- Swimmers, clone codes and neighbors (the website) ----------
-   One account (a swimmer name + password) holds any number of swimmers, each saved as its own document at
+   One account (a player name + password) holds any number of swimmers, each saved as its own document at
    saves/<user id>/swimmers/<swimmer id>. An account from before swimmers becomes swimmer #1 the first time it logs in.
    Clone codes: the owner taps Share a clone code and gets something like SHARK-4821, a snapshot of their swimmer kept at
    clonecodes/<code> for 24 hours. A friend types the code in to get a copy (without the blocks, which turn back into coins)
@@ -22558,7 +22685,7 @@ function openClone(){
 $('cloneGo').onclick = async () => {
   const note = $('cloneNote'), btn = $('cloneGo');
   if (cloneFound){ const pc = cloneFound;   // step 2: make the clone
-    if (!fbAuth){ pendingClone = pc; $('clonePanel').hidden = true; openLogin(false); setLoginMode(true); $('loginExplain').textContent = `Pick your own player name and password. Your new account starts with your clone of ${pc.label}.`; return; }
+    if (!fbAuth){ pendingClone = pc; $('clonePanel').hidden = true; openLogin({create:true}); return; }
     btn.disabled = true; note.textContent = 'Cloning…';
     try { await fbToken(); const sv = await makeClone(pc); swimmers.unshift(sv); if (playing()) paused = false; playSwimmer(sv, `You cloned ${pc.label}!`); }
     catch(e){ note.textContent = "Couldn't reach the server. Check the internet and try again."; }
@@ -22567,12 +22694,12 @@ $('cloneGo').onclick = async () => {
   if (!/^[A-Z]+-\d{4}$/.test(code)){ note.textContent = 'Clone codes look like SHARK-4821.'; return; }
   btn.disabled = true; note.textContent = 'Looking…';
   try { const d = await fsReq(`/clonecodes/${code}`, {}, false), v = d && fsData(d);
-    if (!v){ note.textContent = "There's no swimmer with that code. Check it and try again."; return; }
+    if (!v){ note.textContent = "There's no player with that code. Check it and try again."; return; }
     if (v.exp < Date.now()){ note.textContent = 'That code is too old. Ask your friend for a new one.'; return; }
     cloneFound = v; const sn = v.snap || {};
     $('cloneTitle').textContent = `Clone ${v.label}?`; $('cloneCode').hidden = true; note.textContent = '';
-    $('cloneExplain').textContent = `${v.owner}'s swimmer: ${RANKS[rankOf(sn.xp || 0)].n}, ${(sn.xp || 0).toLocaleString()} XP, ${funds(sn)}. Your clone gets everything except the blocks (those get refunded), and its own island right next door.`;
-    btn.textContent = fbAuth ? 'Clone it!' : 'Clone it and make my account'; }
+    $('cloneExplain').textContent = `${v.owner}’s player · ${RANKS[rankOf(sn.xp || 0)].n} · ${(sn.xp || 0).toLocaleString()} XP · ${funds(sn)}. Your clone gets everything except the blocks (those get refunded), and its own island right next door.`;
+    btn.textContent = fbAuth ? 'Clone it!' : 'Continue to account setup'; }
   catch(e){ note.textContent = "Couldn't reach the server. Check the internet and try again."; }
   finally { btn.disabled = false; } };
 $('cloneBack').onclick = () => { $('clonePanel').hidden = true; if (playing()) paused = false; resetPick(); };
@@ -22591,7 +22718,7 @@ async function neighborSpot(at, fromIid){
     if (taken.every(h => Math.hypot(h.x - x, h.y - y) > 1400) && Math.hypot(x, y) > 20500) return { x, y }; }
   return randomHouse(); }
 $('cloneBtn').onclick = () => { initAudio(); openClone(); };
-$('makeBtn').onclick = () => { initAudio(); openLogin(false); setLoginMode(true); };
+$('makeBtn').onclick = () => { initAudio(); openLogin({create:true}); };
 /* ---------- The phone ----------
    Everyone starts with one. Apps: Camera (share pictures), Friends (friend codes, like clone codes, so only people you
    choose can reach you), Messages (walkie-talkie voice clips: hold to talk, up to 15 seconds; they ring on your friend's
@@ -22724,7 +22851,7 @@ const phoneIcon = name => `<svg class="ui-icon" aria-hidden="true"><use href="#u
 const phoneApps = {
   go:['Places','🌎'], map:['Map','🗺️'], bag:['Backpack','🎒'], settings:['Menu','⚙️'],
   camera:['Camera','📷'], controls:['View','👁️'], friends:['Friends','👥'], music:['Music','🎵'],
-  store:['Store','🛍️'], wallet:['Wallet','💳'], health:['Health','❤️'], player:['Player','🏅'], signin:['Sign in','🔑'],
+  store:['Store','🛍️'], wallet:['Wallet','💳'], health:['Health','❤️'], player:['Player','🏅'], signin:['Log in','🔑'],
   builder:['Builder','🤖'], build:['Build','🏗️'], boat:['Boats','⛵'],
   shows:['Shows','🎭'], tours:['Tours','🎟️'], next:['Next stop','➡️'], shareZoo:['Share zoo','🔗'], return:['Return','↩️']
 };
@@ -22830,7 +22957,7 @@ function phoneSignIn(scr){
     messages:['bell','Voice messages','Send a short recording to a friend or listen to a message they left for you.'],
     find:['locate','Find friends','See which direction to walk and how far away your friends are in the game.']
   }[scr];
-  return phoneIntro(icon,title,detail) + '<button class="pbtn wide" data-act="login" type="button">Sign in or create an account</button>';
+  return phoneIntro(icon,title,detail) + '<button class="pbtn wide" data-act="login" type="button">Log in or create an account</button>';
 }
 let phoneClockTimer;
 function updatePhoneClock(){
@@ -22992,7 +23119,7 @@ $('phonePanel').addEventListener('click', async e => {
   if (ph){ showPhone('photo', +ph.dataset.photo); return; }
   if (act === 'lens'){ closePhone(); explorer.open(); return; }
   if (act === 'snap'){ takePhoto(); return; }
-  if (act === 'login'){ closePhone(); openLogin(false); return; }
+  if (act === 'login'){ closePhone(); openLogin(); return; }
   if (act === 'share'){ sharePhoto(phoneArg); return; }
   if (act === 'code'){ phoneNote('Making a code…'); try { myFriendCode = await makeFriendCode(); showPhone('friends'); } catch(err){ phoneNote("Couldn't make a code. Check the internet and try again."); } return; }
   if (act === 'add'){ const v = document.getElementById('friendCodeIn')?.value || ''; phoneNote('Looking…'); try { const msg = await addFriend(v); showPhone('friends'); phoneNote(msg); } catch(err){ phoneNote("Couldn't reach the server. Check the internet and try again."); } return; }
@@ -23905,7 +24032,7 @@ function leaveHumanThings(){
   if (o.onShip){ const was = paused; paused = false; jumpOffShip(); paused = was; }
   if (o.onBoat){ const was = paused; paused = false; jumpOffBoat(); paused = was; }
 }
-function logOut(){ mpLeave(); persist(); flushCloud(); fbKeep(null); account = null; guestDirty = false; guestEarned = 0; save = fresh(); setNeighbors([]); swimmers = []; friends = []; inbox = []; myFriendCode = null; inboxReady = false; phoneBadge(); try { localStorage.removeItem(LOCAL_KEY); } catch(e){} syncSignInBtn(); enterGame(); banner('Logged out', 'Playing as guest · sign in anytime from Menu'); }
+function logOut(){ mpLeave(); persist(); flushCloud(); fbKeep(null); account = null; guestDirty = false; guestEarned = 0; save = fresh(); setNeighbors([]); swimmers = []; friends = []; inbox = []; myFriendCode = null; inboxReady = false; phoneBadge(); try { localStorage.removeItem(LOCAL_KEY); } catch(e){} syncSignInBtn(); enterGame(); banner('Logged out', 'Playing as a guest · log in from the phone'); }
 function openGate(){ paused = true; ptr.down = false; for (const id of ['panel','shopPanel','mapPanel']) $(id).hidden = true; $('gateNote').textContent = ''; $('gatePanel').hidden = false; resetPick(); }
 $('gateLogin').onclick = async () => {
   const btn = $('gateLogin'); btn.disabled = true; btn.textContent = 'Logging in…'; $('gateNote').textContent = '';
@@ -23921,12 +24048,12 @@ $('gateLogin').onclick = async () => {
     if (cloud){ save = Object.assign(fresh(), mergeSaves(save, cloud)); if (ocean) buildMinimap(); }
     persist(); cloudDirty = true; flushCloud();
     $('gatePanel').hidden = true; paused = false; showPick();
-    banner('Logged in!', keepCloud ? `Loaded your saved swimmer: ${RANKS[rankOf()].n}, ${xpNow().toLocaleString()} XP` : 'Your progress now saves to your account.');
+    banner('Logged in!', keepCloud ? `Saved player loaded · ${RANKS[rankOf()].n} · ${xpNow().toLocaleString()} XP` : 'Your progress now saves to your account.');
   } finally { btn.disabled = false; btn.textContent = 'Log in and keep playing'; }
 };
 $('continueBtn').onclick = async () => {
   initAudio();
-  if (STANDALONE){ if (fbAuth){ titleNote('Logging in…'); try { await fbToken(); await startAccount(); return; } catch(e){ if (fbAuth){ titleNote("Couldn't reach the server. Check the internet and try again.", true); return; } } } openLogin(false); return; }
+  if (STANDALONE){ if (fbAuth){ titleNote('Logging in…'); try { await fbToken(); await startAccount(); return; } catch(e){ if (fbAuth){ titleNote("Couldn't reach the server. Check the internet and try again.", true); return; } } } openLogin(); return; }
   const btn = $('continueBtn'); btn.disabled = true; btn.textContent = 'Logging in…'; titleNote('Checking your account…');
   try {
     const [user, db] = await Promise.all([useCap('user'), useCap('db')]);
@@ -23943,9 +24070,9 @@ $('continueBtn').onclick = async () => {
       banner(loaded ? `Welcome back${name ? ', ' + name.split(' ')[0] : ''}!` : 'Logged in', loaded ? `Top speed ${speedMul().toFixed(2)}×` : 'Your player now saves to your account.');
     } else if (local){
       account = null; save = Object.assign(fresh(), local); enterGame();
-      banner('Welcome back!', 'Loaded the swimmer saved on this device.');
+      banner('Welcome back!', 'Loaded the player saved on this device.');
     } else {
-      titleNote("Couldn't log in here and there's no saved swimmer on this device. Press Start Game to begin.", true);
+      titleNote("Couldn't log in here and there's no saved player on this device. Press Start Game to begin.", true);
     }
   } finally { btn.disabled = false; arrangeTitle(); }
 };
@@ -24231,7 +24358,7 @@ function frame(now){
   // a guest who has played 5 minutes hears once (per device) that the game is saved here, and can sign in to keep it everywhere (Dec 6: nobody ever opened sign-in)
   if (STANDALONE && !fbAuth && !account && mode === 'ocean' && playing() && !paused && posReady && !SAVETIP.done && (SAVETIP.t += dt) > 300 && $('coach').hidden){ SAVETIP.done = true; try { localStorage.setItem('smw.saveTip', '1'); } catch(e){}
     if (typeof trackOnce === 'function') trackOnce('fn_signup_tip');
-    const c = save.coins || 0; coach(`Your game is saved on this ${document.body.classList.contains('touch') ? 'phone' : 'computer'}. Tap here to sign in and keep ${c ? `your ${cash(c)}` : 'it'} on any device.`, 12, () => openLogin(false)); }
+    const c = save.coins || 0; coach(`Your game is saved on this ${document.body.classList.contains('touch') ? 'phone' : 'computer'}. Tap here to log in and keep ${c ? `your ${cash(c)}` : 'it'} on any device.`, 12, () => openLogin()); }
   chipT -= dt; if (chipT <= 0){ chipT = .5; refreshLevelChip(); paintWallet(); }
 }
 function initTitleNotes(){

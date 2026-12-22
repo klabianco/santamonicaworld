@@ -159,7 +159,9 @@ function paintFoliage(buffer,depth,w,h,f,cam){
  }}}
 }
 async function materials(){
- await Promise.all(['sky','concrete_floor_02','bark_willow_02'].map(async key=>{
+ const keys=['concrete_floor_02','bark_willow_02']
+ if(!worldSky)keys.push('sky')
+ await Promise.all(keys.map(async key=>{
  let im=new Image();im.src=key+'.jpg';await im.decode()
  let tex=new T.Texture(im);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4;tex.needsUpdate=true
  if(!cpu){surfaces[key]={tex};return}
@@ -167,9 +169,11 @@ async function materials(){
  let a=c.getContext('2d');a.drawImage(im,0,0)
  surfaces[key]={tex,pix:new Uint32Array(a.getImageData(0,0,c.width,c.height).data.buffer)}
  }))
- surfaces.sky.tex.colorSpace=T.SRGBColorSpace
- sky.material=new T.MeshBasicMaterial({map:surfaces.sky.tex,side:T.BackSide,fog:false,depthWrite:false})
- sky.rotation.y=1.9;sky.renderOrder=-1
+ if(!worldSky){
+  surfaces.sky.tex.colorSpace=T.SRGBColorSpace
+  sky=new T.Mesh(new T.SphereGeometry(140,32,24),new T.MeshBasicMaterial({map:surfaces.sky.tex,side:T.BackSide,fog:false,depthWrite:false}))
+  sky.rotation.y=1.9;sky.renderOrder=-1;scene.add(sky)
+ }
 }
 function detail(mat,ground=false){
  mat.onBeforeCompile=shader=>{

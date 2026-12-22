@@ -4,10 +4,13 @@ lookSurface.id='look'
 document.body.prepend(lookSurface)
 function resize(){cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?78:62;cam.updateProjectionMatrix();if(gameHost)return;r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.setSize(innerWidth,innerHeight)}
 onresize=resize;resize()
-scene.background=new T.Color(0xfff5d6);scene.fog=new T.FogExp2(0xfff3db,.010)
-let sky=new T.Mesh(new T.SphereGeometry(140,32,24),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying float y;void main(){y=position.y/140.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float y;void main(){gl_FragColor=vec4(mix(vec3(1.,.95,.8),vec3(.24,.71,.96),pow(clamp(y*1.65,0.,1.),.58)),1.);}' }))
+scene.fog=new T.FogExp2(0xfff3db,.010)
+// Only the offline map preview needs its own panorama. The in-game camera
+// draws EarthSkip's shared sky, which remains owned by the parent on exit.
+const worldSky=gameHost?.sky
+let sky=null
 const skylight=new T.HemisphereLight(0xe4f1ff,0xcdbb9e,1.98)
-scene.add(sky,skylight)
+scene.add(skylight)
 let sun=new T.DirectionalLight(0xfff4e4,4.15);sun.position.set(-32,55,25);scene.add(sun);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-37,right:37,top:37,bottom:-37,far:130});sun.shadow.mapSize.setScalar(gameHost?.shadowSize||2048);sun.shadow.normalBias=.026;sun.shadow.bias=-.00018;r.shadowMap.enabled=!!r.isWebGLRenderer;scene.add(sun.target);r.shadowMap.type=T.PCFShadowMap;r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true
 let seed=38,R=()=>((seed=seed*16807%2147483647)/2147483647),pick=a=>a[Math.floor(R()*a.length)],leaf=['#55852e','#88ae39','#246549','#438238','#99bd46'],rock=['#a58666','#bd9874','#937056'],wood='#824a29',dark='#271e21',milk='#fff5df'
 let box=new T.BoxGeometry(),ball=new T.SphereGeometry(1,9,6),round=new T.SphereGeometry(1,18,13),rod=new T.CylinderGeometry(1,1,1,8),cone=new T.CylinderGeometry(.05,1,1,7),parts=[],moving=[]
@@ -461,18 +464,15 @@ function buildTile(t){
  r.shadowMap.needsUpdate=true
 }
 // The trail is surveyed in metres, east along X and south along Z.
-// Project the shared astronomical clock into that frame, even if the last
-// teleport came from another time zone. Keep the standalone preview at noon.
-const lightVector=new V(38,59,-24), skyTint=new T.Color(), canopyTint=new T.Color()
+// Hosts share sky, sunlight direction and twilight. Keep the existing zoo
+// light intensities for its canopy cards, exhibits and walkable paths.
+const lightVector=new V(38,59,-24),canopyTint=new T.Color()
 let nextLight=0
 function updateZooLight(ms){
- if(!gameHost?.sunPosition || ms<nextLight)return
+ if(!worldSky || (ms<nextLight && !worldSky.dirty))return
  nextLight=ms+10000
- const {alt,az}=ZooDay.sun||ZooTours.sun||gameHost.sunPosition()
- const day=Math.max(0,Math.min(1,(alt+.11)/.34))
- const warm=Math.max(0,1-Math.abs(alt-.075)*5.1)
- const el=alt<-.11?.75:Math.max(.12,alt),dir=alt<-.11?az+pi:az
- lightVector.set(S(dir)*C(el),S(el),-C(dir)*C(el)).multiplyScalar(72)
+ const {day,golden:warm}=worldSky.update(ZooDay.sun||ZooTours.sun)
+ lightVector.copy(worldSky.direction).multiplyScalar(72)
  exhibitDay.value=day
  exhibitSun.value.copy(lightVector).normalize()
  sun.position.copy(sun.target.position).add(lightVector)
@@ -484,8 +484,6 @@ function updateZooLight(ms){
  skylight.color.setRGB(.48+.31*day,.61+.3*day,1.)
  scene.fog.color.setRGB(.049+.78*day+.26*warm,.075+.80*day,.14+.79*day-.11*warm)
  scene.fog.density=.0078
- skyTint.setRGB(.023+.977*day+warm*.3,.042+.958*day,.10+.90*day-.12*warm)
- sky.material.color?.copy(skyTint)
  // Leaf cards use unlit materials. Tint them too so the trees don't glow at night.
  canopyTint.setRGB(.15+.85*day,.21+.79*day,.33+.67*day)
  for(const [batch] of batches)batch.material.color.copy(canopyTint)
@@ -1074,9 +1072,14 @@ if(gameHost){
    sun.shadow.dispose()
  }
 }
+function renderScene(){
+ if(worldSky)return worldSky.render(scene,cam)
+ sky?.position.copy(cam.position)
+ r.render(scene,cam)
+}
 function drawZoo(origin){
- if(gameHost?.explorer?.active)gameHost.explorer.draw(scene,cam,origin,gameHost.model,()=>r.render(scene,cam))
- else r.render(scene,cam)
+ if(gameHost?.explorer?.active)gameHost.explorer.draw(scene,cam,origin,gameHost.model,renderScene)
+ else renderScene()
  gameHost?.capturePhoto?.()
 }
 function renderVisit(p,travel,dt){
@@ -1152,7 +1155,7 @@ function frame(ms){
      walker.ang=ZooRides.local.ang
      roadHeight=ZooRides.local.h
    }
-   cam.rotation.set(pitch,yaw,0,'YXZ');sky.position.copy(cam.position);refresh()
+   cam.rotation.set(pitch,yaw,0,'YXZ');refresh()
    shadeClock.value=ms*.001;moving.forEach(fn=>fn(ms*.001))
    if(gameHost)nearby=gameHost.sync(dt,ms/1000,cam.position.x,cam.position.z,roadHeight,walker.ang)
    if(ms-mapTime>120){mapTime=ms;updateUI()}
@@ -1256,7 +1259,7 @@ function frame(ms){
  // A slight downward glance makes the near edge visible at eye level.
  // This changes only the view, never the hands or collision positions.
  carryLook+=((carrying?.145:0)-carryLook)*(1-Math.exp(-dt*13))
- cam.rotation.set(Math.max(-1.32,pitch-(chase?0:carryLook)),yaw,0,'YXZ');sky.position.copy(p);shadeClock.value=ms*.001;moving.forEach(fn=>fn(ms*.001))
+ cam.rotation.set(Math.max(-1.32,pitch-(chase?0:carryLook)),yaw,0,'YXZ');shadeClock.value=ms*.001;moving.forEach(fn=>fn(ms*.001))
  if(gameHost){
    nearby=gameHost.sync(dt,ms/1000,p.x,p.z,p.y-1.65,walker.ang)
  }

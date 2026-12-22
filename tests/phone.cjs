@@ -11,7 +11,8 @@ const ctx = {
   fullNow:()=>70,wetNow:()=>80,inbox:[],friends:[],musicOn:false,photos:[],myFriendCode:null,
   RANKS:[{n:'Visitor',xp:0},{n:'Day Tripper',xp:200}],rankOf:()=>0,xpNow:()=>0,
   clamp:(x,a,b)=>Math.min(b,Math.max(a,x)),funds:()=>'$250',footCamera:()=>true,camMode:'chase',
-  socialOn:()=>!!ctx.account,friendsOnline:()=>[],phoneScreen:'home',phoneArg:null
+  socialOn:()=>!!ctx.account,friendsOnline:()=>[],phoneScreen:'home',phoneArg:null,
+  localCityClock:short=>short?'12:17 PM':'12:17 PM GMT+9'
 };
 const src = slice('const htmlText =','\n') + '\n' + slice('function healthAlerts()', '// camera:') +
   slice('const phoneIcon =','function phoneNote(t)');
@@ -25,6 +26,7 @@ const apps = str => [...str.matchAll(/data-app="(\w+)"/g)].map(m=>m[1]);
 const dock = () => apps($('phoneDock').innerHTML);
 $('hudVal').textContent = '<Promenade>';
 const home = render();
+assert.equal($('phoneClock').textContent,'12:17 PM');
 assert.equal($('phoneBrand').textContent,'<Promenade>');
 assert(!home.includes('phone-profile') && !home.includes('pnotif'));
 assert(render('player').includes('&lt;Promenade&gt;'));

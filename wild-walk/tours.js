@@ -427,7 +427,7 @@ const ZooTours=(()=>{
      cam.position.copy(ride.eye)
    }
    cam.rotation.set(pitch+incline,yaw,0,'YXZ')
-   sky.position.copy(cam.position);refresh()
+   refresh()
    shadeClock.value=ms*.001;moving.forEach(fn=>fn(ms*.001))
    if(gameHost)nearby=gameHost.sync(dt,ms/1000,cam.position.x,cam.position.z,roadHeight,walker.ang)
    if(ms-mapTime>120){

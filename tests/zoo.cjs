@@ -14,7 +14,11 @@ function destinations(value, visiting = false) {
     return node;
   }};
   run.runInNewContext({ document, visitors:{count:(...args)=>counts.push(args)}, zooVisit:visiting ? {leave:()=>trips.push("return")} : null, previewTrip() {}, ocean: {}, BOOTH: {}, PHONE_BOOTHS: [], BOOTH_CITIES: {},
-    requestAnimationFrame() {}, primeTrip() {}, window: {}, coastX: () => 0, landXY: () => [0,0], htmlText: s=>s,
+    requestAnimationFrame() {}, primeTrip() {}, window: {open(url,tab,features){
+      assert.equal(tab,'_blank');
+      assert.equal(features,'noopener,noreferrer');
+      trips.push(url);
+    }}, coastX: () => 0, landXY: () => [0,0], htmlText: s=>s,
     mapPlaces: () => [{name:'Rent a bike',e:'🚲'}, {name:'Teleport to a bike',booth:{}}, {name:'Drinking fountain',more:'water'}],
     boothZapSmPlace: place => trips.push(place.name),
     $: () => ({ value, appendChild() {} }), cityOf: () => 'sm', landST: () => [0,0],
@@ -32,7 +36,9 @@ assert.deepEqual(local.sort((a,b)=>a-b), stops.map((_,i)=>i));
 assert.deepEqual(destinations('bike',true), ['Rent a bike']);
 assert.deepEqual(destinations('fountain'), []);
 assert.deepEqual(destinations('Giant Panda',true), [3]);
-assert.deepEqual(destinations('San Diego Zoo'), [0]);
+assert.deepEqual(destinations('San Diego Zoo'), [0,'./zoo.html']);
+assert.deepEqual(destinations('plan visit'), ['./zoo.html']);
+assert.deepEqual(destinations('itinerary',true), ['./zoo.html']);
 assert.deepEqual(destinations('Panda Ridge'), [3]);
 assert.deepEqual(destinations('unrelated'), []);
 stops.forEach(([name], i) => assert.deepEqual(destinations(name), [i], name));

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://earthskip.com/sd-zoo/family/">
+<title>A two-hour family walk at the San Diego Zoo · EarthSkip</title>
+<meta name="description" content="Try a family walk in 3D before you go. Pick your stops, budget time for breaks and bring a checklist to the zoo.">
+<meta property="og:title" content="Two hours at the San Diego Zoo. What fits?">
+<meta property="og:description" content="Try giraffes, koalas and lunch in EarthSkip. Walk the route in 3D, change the plan together and bring it to the zoo.">
+<meta property="og:image" content="https://earthskip.com/sd-zoo/family/giraffes.jpg">
+<meta property="og:image:alt" content="A giraffe seen from the path in EarthSkip’s 3D simulation">
+<meta property="og:url" content="https://earthskip.com/sd-zoo/family/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<p><a id="family" href="../../zoo.html?walk=giraffes,koalas,lunch&amp;time=120&amp;group=family&amp;break=10&amp;start=11%3A00">Try the two-hour family walk in EarthSkip</a></p>
+<noscript>Turn on JavaScript to use the planner or visit the <a href="https://zoo.sandiegozoo.org/plan-your-visit">official visitor guide</a>.</noscript>
+<script>
+  const url = new URL(document.getElementById('family').href)
+  const options = new URLSearchParams(location.search)
+  if (options.get('notrace') === '1' || options.get('trace') === '0') url.searchParams.set('notrace','1')
+  location.replace(url)
+</script>
+</html>

@@ -220,7 +220,7 @@ onkeydown=e=>{
 onkeyup=e=>delete keys[e.code];onblur=()=>{keys={};reset()}
 let cv=lookSurface, goal=null, chaseDistance=4, carryLook=0
 const pointers=new Map()
-let tap=null,turnDrag=false,manualUntil=0,signTurn=null
+let tap=null,turnDrag=false,manualUntil=0,signTurn=null,signTilt=-.045
 function centerView(){
  signTurn=null
  walker.turnTarget=null
@@ -674,7 +674,8 @@ function separateSpawn(){
    return
  }
 }
-function aim(x,z,X,Z,pref,tilt){
+function aim(x,z,X,Z,pref,tilt,publicCourt=false){
+ VisitGuide.interrupt()
  gameHost?.explorer?.close()
  ZooDay.travel()
  ZooTours.travel()
@@ -687,7 +688,14 @@ function aim(x,z,X,Z,pref,tilt){
  walker.jumps=walker.jumpV=walker.jumpY=0
  spawnCheck=!!gameHost
  goal=null;walker.vx=walker.vy=0
- let n=nearest(x,z,null,pref);current=n.s;roadHeight=n.Y;cam.position.set(n.X,n.Y+1.65,n.Z)
+ let n=nearest(x,z,null,pref)
+ // A planned patio destination can be on a walkable apron between
+ // centerlines. Use the normal collision resolver for that last step.
+ if(publicCourt&&ZooPaths.inCourt(x,z,data)){
+   const foot=trailSurface(x,z,H(x,z))
+   if(foot)n={s:foot.surface,X:foot.x,Y:foot.h,Z:foot.z}
+ }
+ current=n.s;roadHeight=n.Y;cam.position.set(n.X,n.Y+1.65,n.Z)
  yaw=Math.atan2(n.X-X,n.Z-Z);walker.ang=-yaw-pi/2;walker.turnTarget=null;chaseDistance=4;pitch=tilt??(x===184.6?.225:x===-99.53?.21:x===185.4?.165:x===232?.14:x===9.09?.16:x===192.1||x===-303.4?.28:-.09);guide.close();refresh();updateUI()}
 function jump(i){
  if(i===0&&gameHost){
@@ -704,7 +712,7 @@ function paint(el,zoom){
  c.strokeStyle='#d9f6ac';c.lineWidth=2;line(c,data.boundary)
  for(let [n,w,b,p] of data.paths){c.lineWidth=zoom?1.65:2.6;c.strokeStyle=b?'#ffb447':'#fff6d8';line(c,p)}
  if(data.tram?.length>1){c.save();c.strokeStyle='#38bdf8';c.lineWidth=zoom?2.2:3.6;c.setLineDash([10,7]);line(c,data.tram.map(([tx,tz])=>[tx,tz]));c.restore()}
- if(!zoom)UrbanJungle.map(c,giraffeWalkRoute,x,z)
+ if(!zoom&&!VisitGuide.trail(c))UrbanJungle.map(c,giraffeWalkRoute,x,z)
  paintSigns(c,zoom)
  c.save();c.translate(x,z);c.rotate(-yaw);if(zoom)c.scale(.55,.55);c.fillStyle='#ff713f';c.strokeStyle='white';c.lineWidth=3;c.beginPath();c.moveTo(0,-22);c.lineTo(-12,13);c.lineTo(0,8);c.lineTo(12,13);c.closePath();c.fill();c.stroke();c.restore();c.restore()
  if(!zoom){c.fillStyle='white';c.font='bold 22px Arial';c.fillText('↑ N',28,42);c.fillText('100 m',30,851);c.fillRect(30,860,100,5)}}
@@ -818,7 +826,9 @@ function showSign(p,fromMap=false,uv){
  else describeDirections(p,fromMap,element)
  element('button',fromMap?'Back to map':'Open zoo map','signMap').onclick=()=>mapBtn.click()
 }
-function faceDirection(deg){
+function faceDirection(deg,tilt=-.045){
+ VisitGuide.pause()
+ signTilt=tilt
  walker.vx=walker.vy=0
  walker.turnTarget=null
  signTurn=-deg*pi/180
@@ -947,6 +957,7 @@ function updateUI(){
   rideBtn.hidden=!st
   if(st)rideBtn.textContent=st.label
  }
+ VisitGuide.draw()
  if(entryCue)updateEntryCue()
  if(!gameHost)paint(mini,true)}
 mapBtn.onclick=mini.onclick=()=>{
@@ -977,8 +988,9 @@ mapBtn.onclick=mini.onclick=()=>{
    nearestBtn.textContent='Read nearby sign '+closest.id+' · ~'+Math.round(Math.hypot(closest.x-cam.position.x,closest.z-cam.position.z))+' m away'
    nearestBtn.onclick=()=>showSign(closest,true)
  }
- document.getElementById('walkCue').textContent=skyRide?'':UrbanJungle.cue(giraffeWalkRoute,cam.position.x,cam.position.z)
- const back=skyRide?null:UrbanJungle.rejoin(giraffeWalkRoute,cam.position.x,cam.position.z)
+ const planned=VisitGuide.mapInfo()
+ document.getElementById('walkCue').textContent=skyRide?'':planned?.cue||UrbanJungle.cue(giraffeWalkRoute,cam.position.x,cam.position.z)
+ const back=skyRide||planned?null:UrbanJungle.rejoin(giraffeWalkRoute,cam.position.x,cam.position.z)
  const face=document.getElementById('faceRoute')
  face.hidden=!back
  face.onclick=back?()=>faceDirection(back.deg):null
@@ -1136,10 +1148,12 @@ function frame(ms){
  }
  if(!guide.open&&!gameHost?.menuOpen){
  if(ZooTours.riding){
+   VisitGuide.pause()
    ZooTours.drive(dt,ms)
    requestAnimationFrame(frame);return
  }
  if(skyRide&&window.SKYFARI){
+  VisitGuide.pause()
   const k=c=>keys[c]||0
   const turn=(k('ArrowRight')||k('KeyD')?1:0)-(k('ArrowLeft')||k('KeyA')?1:0)
   if(turn)yaw-=turn*1.8*dt
@@ -1177,10 +1191,11 @@ function frame(ms){
    const delta=Math.atan2(S(signTurn-yaw),C(signTurn-yaw))
    const limit=dt*3.3
    yaw+=Math.max(-limit,Math.min(limit,delta))
-   pitch+=(-.045-pitch)*(1-Math.exp(-dt*10))
+   pitch+=(signTilt-pitch)*(1-Math.exp(-dt*10))
    if(chase)walker.turnTarget=-signTurn-pi/2
-   if(Math.abs(delta)<=limit){signTurn=null;pitch=-.045}
+   if(Math.abs(delta)<=limit){signTurn=null;pitch=signTilt}
  }
+ VisitGuide.steer(dt,F||D||turn||gameHost?.running||k('Space'))
  if((F||D||goal)&&window.ZooHands?.seated){
    const destination=goal
    if(!ZooHands.stand()){F=D=0;goal=null}
@@ -1192,14 +1207,17 @@ function frame(ms){
  const carrying=window.ZooHands?.held?.big
  let speedMps=carrying?1.18:EarthMotion.footSpeed(running)
  if(goal){
+   if(goal.planned)speedMps=Math.min(speedMps,goal.speed)
    const x=goal.x-cam.position.x,z=goal.z-cam.position.z,d=Math.hypot(x,z)
    if(d<.25)goal=null
    else{
      D=(C(yaw)*x-S(yaw)*z)/d;F=(-S(yaw)*x-C(yaw)*z)/d
      speedMps=Math.min(speedMps,d/Math.max(dt,.001))
-     goal.stuck=d>=(goal.last??Infinity)-.0001?goal.stuck+dt:0
-     goal.last=d
-     if(goal.stuck>.42)goal=null
+     if(!goal.planned){
+       goal.stuck=d>=(goal.last??Infinity)-.0001?goal.stuck+dt:0
+       goal.last=d
+       if(goal.stuck>.42)goal=null
+     }
    }
  }
  let p=cam.position
@@ -1238,11 +1256,12 @@ function frame(ms){
    for(let i=0;i<steps;i++){
      const d=EarthMotion.step(walker,dt/steps,walkingSurface,travel/steps,.5)
      walked+=d
-     visitSignals?.step(d)
+     if(!goal?.planned)visitSignals?.step(d)
      if(!d)break
    }
    current=walker.surface;roadHeight=walker.gh
    p.set(walker.x,roadHeight+1.65,walker.y);refresh()
+   VisitGuide.observe(walked-startDistance)
  }
  if(walker.jumps){
    // Keep horizontal collision on the trail, and land on the current deck or slope.
@@ -1342,7 +1361,7 @@ async function init(){
    pitch=.064
  }else{
    jump(startStop)
-   if(startStop===0)startEntryCue()
+   if(startStop===0&&!gameHost?.planned)startEntryCue()
  }
  loading.hidden=true;requestAnimationFrame(frame)
   if(gameHost){
@@ -1350,6 +1369,7 @@ async function init(){
     gameHost.paintMap=el=>{ if(data&&el) paint(el,false); };
     gameHost.clickMap=(el,cx,cy)=>data&&el?clickZooMapAt(el,cx,cy):null;
     gameHost.getZooStops=()=>({ stops:(data?.stops||[]).map(s=>s[0]), currentId:id });
+    VisitGuide.install()
     gameHost.ready();
     visitSignals=attachZooVisit(gameHost)
   }}

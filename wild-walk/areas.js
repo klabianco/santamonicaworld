@@ -1659,7 +1659,8 @@ function liontailMacaque(x,y,z,a){
  for(const [lx,lz] of [[-.07,.12],[.07,.12],[-.07,-.12],[.07,-.12]])L(g,k,[lx,.28,lz],[lx,0,lz],.03);L(g,k,[0,.3,-.2],[0,.1,-.6],.02)
 }
 function sunBearForest(){
- const wall=[[-56,179],[-46,173.5],[-38,171.5],[-27,171.5],[-20,172.5]],rock=['#7d7366','#8a8072','#6f675b']
+ // Turn the east end back into the habitat before the public switchback on path 7.
+ const wall=[[-56,179],[-46,173.5],[-38,171.5],[-29,171.5],[-28,165]],rock=['#7d7366','#8a8072','#6f675b']
  for(let j=1;j<wall.length;j++){const [x,z]=wall[j-1],[u,v]=wall[j],n=Math.ceil(Math.hypot(u-x,v-z)/1.6)
    for(let k=0;k<=n;k++){const X=x+(u-x)*k/n,Z=z+(v-z)*k/n;const sill=X>-44&&X< -32
      B(scene,rock[k%3],X,H(X,Z)+(sill?.04:.15),Z,.95,sill?.28:.5,.7,round)}

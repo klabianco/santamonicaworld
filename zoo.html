@@ -1,203 +1,59 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,">
-<title>San Diego Zoo walk planner · Earthskip</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#f7f6ee;color:#123e33;font:16px/1.45 system-ui,sans-serif}
-main{width:min(1080px,92%);margin:auto;padding-bottom:32px}
-header,.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
-header{padding:20px 0;border-bottom:1px solid #cdd5c5}
-a{color:inherit;text-underline-offset:3px}
-.brand{font:bold 23px Georgia;text-decoration:none;letter-spacing:-1px}
-.tour{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
-.tour a{background:#173f34;color:white;padding:12px 18px;border-radius:12px;font-weight:650;text-decoration:none}
-.tour a:hover,.tour a:focus-visible{background:#24634e;text-decoration:underline}
-small,footer{font-size:14px;color:#486258}
-h1,h2,p{margin:0}
-h1{font:normal clamp(36px,5.6vw,68px)/1.1 Georgia;letter-spacing:-.04em;margin:26px 0 8px}
-h2{font:normal 30px/1.1 Georgia}
-.layout{display:grid;grid-template-columns:1fr 1.13fr;gap:28px;margin:24px 0}
-button,select,input{font:inherit;color:inherit;border:1px solid #b2c2b3;border-radius:12px;background:white;padding:12px;min-height:46px}
-button,select{cursor:pointer;font-weight:650}
-button:hover{border-color:#135844}
-button:focus-visible,select:focus-visible{outline:3px solid #d66928;outline-offset:2px}
-label,.tag{font-size:12px;text-transform:uppercase;letter-spacing:1.4px;font-weight:750}
-select{font-size:16px;margin-left:8px}
-#choices{display:grid;gap:9px;margin:16px 0}
-#choices button{text-align:left;display:flex;align-items:center;gap:14px;padding:15px}
-#choices button:before{content:'';width:15px;height:15px;border-radius:50%;border:2px solid #91ab98;flex:none}
-#choices [aria-pressed=true]{background:#e4efd9;border-color:#16614b;box-shadow:inset 0 0 0 1px #16614b}
-#choices [aria-pressed=true]:before{background:#185841;box-shadow:inset 0 0 0 3px white;border-color:#185841}
-#choices small{display:block;font-weight:450}
-.time{margin-left:auto;white-space:nowrap}
-#budget{padding:18px;background:#fff;border-radius:15px}
-#bar{height:10px;border-radius:6px;background:#edbd63;margin:14px 0;overflow:hidden}
-#walk{height:100%;background:#23795d}
-#feedback{font-size:15px}
-aside{background:#103e34;color:#fffdf0;border-radius:22px;overflow:hidden;display:flex;flex-direction:column}
-svg{width:100%;display:block;background:#dce8c2}
-#card{padding:22px;display:flex;flex-direction:column;gap:12px;flex:1}
-.tag{color:#f5d08b}
-.actions{margin-top:auto;padding-top:8px}
-.actions button{color:#103e34;background:#f6d58c;border:0}
-#back{background:none;border:1px solid #ffffff65;color:white}
-#back:disabled{opacity:.4}
-#share{background:#174f3f;color:white}
-#copy{width:100%;margin-top:8px}
-footer{border-top:1px solid #cdd5c5;padding-top:16px}
-@media(max-width:760px){.layout{grid-template-columns:1fr;gap:16px}header{padding:12px 0}.row{flex-wrap:wrap}h1{margin-top:18px}#card{padding:18px}main{max-width:540px}#choices button{padding:12px;gap:9px}select{padding:9px}}
-</style>
-<main>
-<header><a class="brand" href="./index.html">◉ Earthskip</a><button id="share">Share this walk ↗</button></header>
-<div id="status" role="status"></div><input id="copy" readonly hidden aria-label="Copy this walk">
-<h1>San Diego Zoo</h1>
-<p>Pick your first walk from the entrance. See how much time you’ll have for animals and breaks.</p>
-<div class="tour">
-  <a id="explore3d" href="./?place=zoo" target="_blank" rel="noopener">Explore the zoo in 3D ↗</a>
-  <small>Preview real canyon hills, 25 stops, and ride the Skyfari tram before you go.</small>
-</div>
-<div class="layout">
-<section>
-<div class="row"><strong>Where to first?</strong><div><label for="minutes">Time available</label><select id="minutes">
-<option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>1 hour</option><option value="90">90 min</option><option value="120">2 hours</option></select></div></div>
-<div id="choices"></div>
-<div id="budget" aria-live="polite">
-<div class="row"><b id="walking"></b><b id="free"></b></div>
-<div id="bar"><div id="walk"></div></div>
-<p id="feedback"></p>
-</div>
-</section>
-<aside>
-<svg viewBox="0 0 490 284" role="img" aria-label="Schematic of six routes from the entrance. The selected trail is highlighted.">
-<defs>
-<pattern id="trees" width="82" height="68" patternUnits="userSpaceOnUse">
-<path fill="#c0d8ab" d="M8 24Q4 9 19 8Q36 5 36 23Q31 37 17 35Q9 35 8 24M49 57Q41 37 58 34Q77 30 78 49Q80 63 66 65Q53 68 49 57"/>
-<path fill="#99c292" d="M17 28Q27 22 26 14Q34 20 29 26Q26 30 17 28M56 53Q69 51 69 42Q77 55 66 58Z"/>
-</pattern>
-<path id="fork" d="M244 239L244 196Q236 166 172 165T76 114 M244 196Q210 158 156 122T145 58 M244 196C301 131 232 118 262 54 M244 196Q263 165 337 146T406 58 M244 196Q315 184 373 194T411 173L351 130"/>
-</defs>
-<rect width="490" height="284" fill="url(#trees)"/>
-<path d="M-10 198Q59 180 111 205T234 213T367 200T500 172" fill="none" stroke="#faf5dd" stroke-width="16"/>
-<use href="#fork" stroke="#faf5dd" stroke-width="17" fill="none"/>
-<path d="M312 198L94 166" fill="none" stroke="#38bdf8" stroke-width="4" stroke-dasharray="9 6" opacity=".7"/>
-<path id="line" fill="none" stroke="#13614b" stroke-width="7" stroke-linecap="round"/>
-<g fill="#173f34" font-family="system-ui" font-weight="700" font-size="14" text-anchor="middle">
-<rect x="14" y="66" width="104" height="31" rx="15" fill="#fffcef"/><text x="66" y="87">Gorillas</text>
-<rect x="88" y="12" width="114" height="31" rx="15" fill="#fffcef"/><text x="145" y="33">Giant Pandas</text>
-<rect x="218" y="12" width="88" height="31" rx="15" fill="#fffcef"/><text x="262" y="33">Tigers</text>
-<rect x="300" y="90" width="100" height="30" rx="15" fill="#fffcef"/><text x="350" y="110">Giraffes</text><circle cx="351" cy="130" r="6"/>
-<rect x="339" y="12" width="134" height="31" rx="15" fill="#fffcef"/><text x="406" y="33">Africa Rocks</text>
-<rect x="18" y="128" width="102" height="28" rx="14" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/><text x="69" y="147" fill="#0369a1" font-size="13">🚡 Skyfari</text>
-<circle cx="76" cy="114" r="6"/><circle cx="145" cy="58" r="6"/><circle cx="262" cy="54" r="6"/><circle cx="406" cy="58" r="6"/><circle cx="94" cy="166" r="6" fill="#0284c7"/>
-<rect x="183" y="241" width="122" height="34" rx="17" fill="#173f34"/><text x="244" y="263" fill="white" font-size="15">Entrance</text>
-<text x="414" y="268" font-size="13">Not to scale</text>
-</g>
-<circle id="pin" r="10" fill="#f6b548" stroke="#123e33" stroke-width="4"/>
-</svg>
-<div id="card">
-<div id="step" class="tag"></div>
-<h2 id="title" aria-live="polite"></h2>
-<p id="tip"></p>
-<div class="actions"><button id="back">← Back</button><button id="next"></button></div>
-</div>
-</aside>
-</div>
-<footer>Independent planning guide. The giraffe walk is a simulation estimate at 1.4 m/s. Other trail estimates use the zoo’s <a href="https://zoo.sandiegozoo.org/sites/default/files/2026-01/Zoo_ADA_Map_01-05-26_web.pdf" target="_blank" rel="noopener">January 2026 visitor map</a>. We double the walking time for a return on the same trail. Allow extra time for entry, crowds and your group’s pace. Check <a href="https://zoo.sandiegozoo.org/visit">today’s zoo information</a> before you go.</footer>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f6f7f1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Plan a San Diego Zoo walk with time for stops and breaks. Try your route in 3D, then bring a checklist to the zoo.">
+  <meta property="og:title" content="Our day at the San Diego Zoo · EarthSkip">
+  <meta property="og:image" content="https://earthskip.com/zoo/lagoon.jpg">
+  <meta property="og:image:alt" content="Flamingos at the lagoon in EarthSkip’s 3D zoo">
+  <title>San Diego Zoo visit planner · EarthSkip</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/zoo-plan.css?v=visit1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Nunito:wght@600;800;900&amp;display=swap" media="print" onload="this.media='all'">
+</head>
+<body class="visit-planner">
+<header class="zp site-head">
+  <a class="brand" href="./" aria-label="EarthSkip home">
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="zp-icon"><path d="M2 14C10 15 5 3 15 3q6 0 7 7c-6-6-10 4-3 4h3M2 19q2 2 5 0t5 0 5 0 5 0"/></svg>EarthSkip
+  </a>
+  <span id="saved"></span>
+  <button id="share" type="button">Share plan</button>
+</header>
+<main class="zp" id="planner">
+  <div id="notice" role="status" hidden></div>
+  <input id="copy" aria-label="Copy visit link" hidden readonly>
+  <header class="hero">
+    <div><h1>San Diego Zoo</h1><p id="subtitle">Plan your visit and try the walk in 3D.</p></div>
+  </header>
+  <nav id="modes" aria-label="Visit planner">
+    <button type="button" id="edit">Plan your visit</button>
+    <button type="button" id="visit">At the zoo</button>
+  </nav>
+  <div id="otherPlan" hidden>
+    <span>A different plan is saved here.</span>
+    <a id="openSaved">Open saved plan</a>
+    <button id="keepCurrent" type="button">Keep this one</button>
+  </div>
+  <div id="editor"></div>
+  <div id="day" hidden></div>
+  <section id="responses" aria-label="Visit feedback"></section>
+  <div class="mobile-actions" id="mobile" hidden></div>
+  <noscript>Turn on JavaScript for the interactive planner or use the <a href="https://zoo.sandiegozoo.org/plan-your-visit">San Diego Zoo visitor guide</a>.</noscript>
+  <footer>
+    <details id="estimates">
+      <summary>How we estimate walking time</summary>
+      <p>Distances follow the paths in EarthSkip, including the walk back. Timing starts at the gate. The steady pace is 1.4 metres per second. Slower paces allow more time. Each leg rounds up to the next minute.</p>
+      <p>We allow the zoo’s published trail times for the full approach to gorillas, tigers and Africa Rocks. We use the Center Street and Sun Bear Trail allowances on the longer canyon route. Shared stretches count only when your plan walks them. The 3D guide walks at your selected pace. Your actual visit can take longer.</p>
+      <p>Plan extra time for ticketing, queues, detours and crowds. A steep trail can take longer on the way back. We haven’t timed these routes in person or confirmed step-free access. Check the <a id="trails" rel="noopener noreferrer" target="_blank">zoo’s accessibility map</a> before choosing a route.</p>
+      <p>Trail data © <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">OpenStreetMap contributors</a>. Estimates checked against the November 2026 visitor map and January 2026 trail guide. Images show the game.</p>
+    </details>
+    <p>EarthSkip is an independent simulation. Routes and times are estimates. Check <a id="info" target="_blank" rel="noopener noreferrer">visitor information</a> and the <a id="guide" target="_blank" rel="noopener noreferrer">official zoo map</a> before going.</p>
+    <p class="paper-note">Trail data © OpenStreetMap contributors. After the visit, <a id="paperLink">give feedback at earthskip.com/zoo.html</a>.</p>
+  </footer>
 </main>
-<script>
-const routes = [
-  {id:'giraffes', name:'Giraffes', trail:'Front Street to Urban Jungle', terrain:'~542 m modeled', minutes:7, stop:0,
-   path:'Q315 184 373 194T411 173L351 130', end:[351,130],
-   cue:'Turn right on Front Street. Follow Urban Jungle at red 5, Outback at 6, then Urban Jungle at 8. Keep Sydney’s red sign on your left. Turn left beyond the patio. Pass the first left path and take the next left.',
-   activity:'Follow the bend right. Find the green panels on the left and tap to read them. Look for two giraffes and compare their patches.'},
-  {id:'pandas', name:'Giant Pandas', trail:'Panda Ridge · -31 m canyon drop', terrain:'Steep return (or Skyfari!)', minutes:15, stop:3,
-   path:'Q210 158 156 122T145 58', end:[145,58],
-   cue:'Walk down into the canyon to Panda Ridge (31 m below the entrance — about 10 stories!). Save your legs on the way back by riding Skyfari West up the hill.',
-   activity:'Watch Yun Chuan & Xin Bao among the bamboo. Check the 3D terrain preview to see the canyon climb before deciding whether to bring a stroller.'},
-  {id:'skyfari', name:'Skyfari Aerial Tram', trail:'East ↔ West Canyon Crossing', terrain:'Zero climb · Stroller-friendly', minutes:10, stop:16,
-   path:'L312 198L94 166', end:[94,166], tram:true,
-   cue:'Skip the steep canyon climbs! Board Skyfari East near Reptile House and glide 535 m over the treetops straight to Polar Bear Plunge & Elephant Odyssey.',
-   activity:'Try riding Skyfari right now in 3D to preview the aerial canyon views and see exactly where Skyfari West drops you off.'},
-  {id:'gorillas', name:'Gorillas', trail:'Monkey Trail', terrain:'Mild', minutes:15, stop:13,
-   path:'Q236 166 172 165T76 114', end:[76,114],
-   cue:'Look for Monkey Trail in Lost Forest. The elevated walkway takes you into the tree canopy. Look above and below you for monkeys.',
-   activity:'At the gorilla habitat, watch one member of the group. What does it do when another gorilla moves closer?'},
-  {id:'tigers', name:'Tigers', trail:'Tiger Trail', terrain:'Mild to steep', minutes:20, stop:8,
-   path:'C301 131 232 118 262 54', end:[262,54],
-   cue:'Follow signs for Tiger Trail in Lost Forest. Save energy for the climb back. If steep grades are a concern, compare Monkey Trail before you set off.',
-   activity:'Look for stripes among the shadows and leaves. Can you spot a tiger before anyone else in your group?'},
-  {id:'africa', name:'Africa Rocks', trail:'Africa Rocks', terrain:'Mild', minutes:20, stop:7,
-   path:'Q263 165 337 146T406 58', end:[406,58],
-   cue:'Use Front Street and follow the signs for Africa Rocks. The walking estimate gets you to the area. Budget extra time to explore the habitats.',
-   activity:'Pick one habitat to explore first. If you visit the penguins, compare how they move on land and in the water.'}
-];
-const $ = id => document.getElementById(id);
-const params = new URLSearchParams(location.search);
-let route = routes.find(r => r.id === params.get('walk')) || routes[0], step = 0;
-if (Array.from($('minutes').options).some(o => o.value === params.get('time'))) $('minutes').value = params.get('time');
-function planURL(){
-  const url = new URL(location.href);
-  url.search = new URLSearchParams({walk:route.id,time:$('minutes').value});
-  url.hash = '';
-  return url.href;
-}
-function render(){
-  const total = Number($('minutes').value), walking = route.minutes*2, left = total-walking;
-  routes.forEach(r => $(r.id).setAttribute('aria-pressed',String(r === route)));
-  $('walking').textContent = walking+' min round trip';
-  $('free').textContent = left < 0 ? -left+' min over' : left+' min for stops';
-  $('walk').style.width = Math.min(100,walking/total*100)+'%';
-  $('feedback').textContent = left <= 0 ? 'Walking alone '+(left ? 'exceeds' : 'fills')+' your time. Try '+(walking === 30 ? '45 minutes' : 'an hour')+' to leave room for stops.' :
-    'Allow about '+route.minutes+' minutes each way. Start back by minute '+(total-route.minutes)+' at the latest, earlier if your group walks slowly.';
-  $('line').setAttribute('d','M244 239L244 196'+route.path);
-  $('line').setAttribute('stroke',route.tram?'#0284c7':'#13614b');
-  $('line').setAttribute('stroke-dasharray',route.tram?'10 7':'none');
-  const [x,y] = [[244,239],[244,196],route.end,[244,239]][step];
-  $('pin').setAttribute('cx',x);
-  $('pin').setAttribute('cy',y);
-  $('step').textContent = 'Walk preview  /  '+(step+1)+' of 4';
-  $('title').textContent = ['At the entrance',route.trail,route.name,'Back to the entrance'][step];
-  $('tip').textContent = [
-    'Once everyone is inside, choose a meeting point. Find '+route.trail+' on the zoo map before you head out.',
-    route.cue, route.activity,
-    'Retrace your route via '+route.trail+'. Follow exit signs near the entrance and regroup at your meeting point.'
-  ][step];
-  $('back').disabled = !step;
-  $('next').textContent = ['Preview the trail →','At the habitat →','Plan the return →','Replay ↺'][step];
-  const ex = $('explore3d'); if (ex){ ex.href = './?place=zoo&stop=' + (route.stop ?? 0); ex.textContent = route.id === 'giraffes' ? 'Walk to the giraffes in 3D ↗' : 'Walk ' + route.name + ' in 3D ↗'; }
-}
-function changePlan(){
-  step = 0;
-  $('status').textContent = '';
-  $('copy').hidden = true;
-  if (location.protocol !== 'file:') history.replaceState(null,'',planURL());
-  render();
-}
-for (const r of routes){
-  const b = document.createElement('button');
-  b.id = r.id;
-  b.innerHTML = '<span>'+r.name+'<small>'+r.trail+' · '+r.terrain+'</small></span><span class="time">'+r.minutes+' min<small>one way</small></span>';
-  b.onclick = () => {route = r; changePlan()};
-  $('choices').append(b);
-}
-$('minutes').onchange = changePlan;
-$('next').onclick = () => {step = (step+1)%4;render()};
-$('back').onclick = () => {step = Math.max(0,step-1);render()};
-$('share').onclick = async () => {
-  const local = location.protocol === 'file:';
-  const text = 'San Diego Zoo · '+route.name+' via '+route.trail+' · '+route.terrain+' terrain · '+route.minutes+' min each way · '+$('minutes').value+' min planned. '+$('feedback').textContent;
-  const payload = local ? {text} : {text,url:planURL()};
-  if (navigator.share){
-    try {await navigator.share(payload);return}
-    catch(e){if(e.name === 'AbortError') return}
-  }
-  const value = local ? text : payload.url;
-  try {await navigator.clipboard.writeText(value); $('status').textContent = local ? 'Walk summary copied.' : 'Walk link copied.'}
-  catch { $('copy').hidden = false; $('copy').value = value; $('copy').select(); $('status').textContent = 'Copy your selected walk below.' }
-};
-render();
-</script>
+<script type="module" src="js/zoo-visit.js?v=visit1"></script>
+</body>
 </html>

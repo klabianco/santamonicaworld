@@ -1,58 +1,8 @@
 // Test actual route geometry, terrain, walls, tree contacts and acceleration.
 // No fake straight line, navmesh shortcuts, graphics driver or network needed.
-const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
-const read=f=>fs.readFileSync(__dirname+'/../'+f)
-const walk=read('wild-walk/walk.js').toString()
-function part(a,b) {
- const from=walk.indexOf(a),to=walk.indexOf(b,from)
- assert.ok(from>=0&&to>from,a)
- return walk.slice(from,to)
-}
-const context={data:JSON.parse(read('wild-walk/map.json')),heights:new Uint16Array(read('wild-walk/ground.bin').buffer.slice(0)),console:{warn(){},log:console.log},assert}
-const program=['js/earth-motion.js','js/earth-sight.js',...['three','letters','sydney','paths','urban','plaza','wayfinding','venue-decor','venues','landmarks','giraffe-view','areas','life','visitors','habitats/giraffe-yard','entry','marvels','grounds','visuals','carry','hands'].map(s=>'wild-walk/'+s+'.js')].map(f=>read(f).toString())
-program.push(`const T=THREE,V=T.Vector3,scene=new T.Scene(),pi=Math.PI,tau=2*pi,C=Math.cos,S=Math.sin,cpu=true
-const document={getElementById:()=>null},cam=new T.PerspectiveCamera(),guide={open:false},skyRide=null,current={bridge:false}
-let clockMs=1,localLayout=null
-const localStorage={setItem(k,v){if(k==='zooHands1')localLayout=JSON.parse(v)}}
-const performance={now:()=>clockMs}
-let roadHeight=0,spawnCheck=false,signTurn=null
-const segments=[],tiles=new Map(),r={shadowMap:{}}
-let gameHost=null
-const giraffeWalkRoute=UrbanJungle.connect(data)
-`,part('let seed=','let yaw=0'),part('function H(','function terrain('),part('function block(','const pendingTiles'),part('function pathways(','let spawnCheck='),
-`const publicCourts=data.paving.courts.slice()
-ZooVenues.connect(data,ZooPaths.polygon);gradeRadyPassage();globeCourt();Spineless.connect();pathways()
-{
- const start=AREA_HOOKS.length
- planPatios()
- const tables=AREA_HOOKS.slice(start)
- assert.ok(tables.length>0)
- const welcome=ZooSigns.readable.find(p=>p.source==='welcome')
- for(const [i,[x,z,build]] of tables.entries()){
-   assert.ok(Math.hypot(welcome.x-x,welcome.z-z)>=4,'Umbrella blocking the Front Street map')
-   assert.ok(ZooVenues.clearPatio(x,z),'Umbrella blocking a doorway')
-   assert.ok(tables.slice(0,i).every(([a,b])=>Math.hypot(a-x,b-z)>=3.6),'Overlapping patios')
-   const first=parts.length
-   build()
-   const fabric=parts.slice(first).find(([,g])=>g.parameters?.openEnded&&g.parameters.radiusBottom>1)
-   assert.ok(fabric,'Missing canopy')
-   const [mesh,geometry]=fabric,positions=geometry.attributes.position
-   const height=i=>mesh.localToWorld(new V().fromBufferAttribute(positions,i)).y-H(x,z)
-   const peak=height(0),rim=height(positions.count-1)
-   assert.ok(peak>rim+.3&&rim>=2.1,'Inverted or low umbrella at '+[x,z])
-   parts.length=first
- }
- console.log(tables.length+' upright patio umbrellas clear of doors and each other')
-}
-ZooPaths.build();exhibitDetails();ZooPlaza.build();visitorGardens();ZooSigns.build();ZooHands.build()`,part(' for(const [x,z,h] of data.trees){',' for(let [i,a] of data.blocks.entries())'),
-`for(const [i,building] of data.blocks.entries()){
- if(!data.booths.some(p=>p[0][0]===building[0][0][0]&&p[0][1]===building[0][0][1]))structure(i,building)
-}
-waterAndFences()
-for(const [x,z,build] of AREA_HOOKS){
- if(ZooVenues.at(x,z,18)||giraffeWalkRoute.line.some(([u,v])=>Math.hypot(x-u,z-v)<65))build()
-}
-// Include grid edges, narrow forks, named paths and elevated crossings.
+const assert=require('node:assert/strict'),vm=require('node:vm')
+const {read,part,context,program}=require('./zoo-scene.cjs')()
+program.push(`// Include grid edges, narrow forks, named paths and elevated crossings.
 let probes=0
 for(let i=0;i<segments.length;i+=5){
  const s=segments[i]
@@ -696,6 +646,25 @@ console.log('Patio actions and '+prev.size+' visitors passed, '+distance.toFixed
  assert(contacts>=8)
  assert(!tongue.visible&&!f.busy,'Feeder was not released')
  console.log('East yard feeding and release passed, '+contacts+' tongue contact samples')
+ // Force a failed search for a new destination during the release blend.
+ // A random initial wait in the normal opening pose only hits this occasionally.
+ const held=giraffeActor(f.x+2.65,f.z-.48,-1.39,.87)
+ const actor={g:held,seed:.55}
+ Math.random=()=>.09
+ actor.brain=browser(held,{ground:yardGround,extra:g=>g.userData.idle(lifeClock)},f,.87,true)
+ Math.random=()=>.99
+ for(let j=1;j<=625;j++){
+   lifeClock=j*.05
+   actor.brain(actor,lifeClock,.05)
+   const {head,neck}=held.userData
+   if(j>=600){
+     assert(Math.abs(head.rotation.x-prevHead)<.12,'Head jumped on blocked step')
+     assert(Math.abs(neck.rotation.x-prevNeck)<.12,'Neck jumped on blocked step')
+   }
+   prevHead=head.rotation.x;prevNeck=neck.rotation.x
+ }
+ held.removeFromParent()
+ assert(!f.busy)
 }
 {
  const top=yardGround(68.5,85.5)
@@ -756,11 +725,13 @@ function node(){
 }
 const element=id=>nodes[id]??=node()
 const dom={document:{getElementById:element,createElement:node},location:{hash:'',search:'?walk=giraffes'},history:{replaceState(){}},URLSearchParams}
-element('minutes').value='60'
-vm.runInNewContext(script('zoo.html'),dom)
-assert.equal(element('choices').children.length,6)
-assert.equal(element('explore3d').href,'./?place=zoo&stop=0')
-assert.match(element('walking').textContent,/14 min/)
+const planner = require('../js/zoo-plan.js')
+const trip = planner.parsePlan(dom.location.search)
+const launch = new URL(planner.planLink(trip,'game','https://earthskip.com/zoo.html'))
+assert.equal(launch.searchParams.get('stop'),'0')
+assert.equal(launch.searchParams.get('walk'),'giraffes')
+assert.equal(planner.itinerary(trip).walking,14)
+for(const key of ['giraffes','pandas','skyfari','gorillas','tigers','africa'])assert.ok(planner.choices[key],key)
 vm.runInNewContext(script('docs/zoo/index.html'),{...dom})
 const choices=element('places').children
 assert.equal(choices.length,6)

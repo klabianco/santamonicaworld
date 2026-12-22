@@ -133,6 +133,7 @@ function roamer(g,poly,o={}){
    if(head){head.rotation.x+=(hx-head.rotation.x)*e;head.rotation.y+=(hy-head.rotation.y)*e}
    if(legs[0]?.userData?.sole&&!g.userData.kk&&!g.userData.ibexLie)plantStockFeet(g,gy,lift)
    if(o.extra)o.extra(g,t,dt,wait>0?mode:'walk',a)
+   return true // The pose was updated. A rejected destination skips this frame.
  }
 }
 function roam(build,poly,o){return actor(build,g=>roamer(g,poly,o))}
@@ -1610,10 +1611,14 @@ function browser(g,o,feed,s,feeding=false){
  },atGoal:(at,g)=>at===target?1:o.atGoal(at,g)})
  return (a,t,dt)=>{
    left-=dt
-   if(mode==='roam'){ground(a,t,dt)
+   if(mode==='roam'){
+     const posed=ground(a,t,dt)
      if(release){
        // Ease back from the feeder over one second, including the first
        // walking step. The normal idle controller supplies the moving target.
+       // If the next step was blocked, avoid blending a second time into
+       // the previous frame's already blended head and neck.
+       if(!posed)g.userData.idle(lifeClock)
        release.t=Math.min(1,release.t+dt)
        const k=release.t*release.t*(3-2*release.t),neck=g.userData.neck
        neck.rotation.x=release.neck+(neck.rotation.x-release.neck)*k

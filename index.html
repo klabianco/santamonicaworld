@@ -12773,6 +12773,9 @@ function enterZoo(stop = 0, startSign = null){
   const first = stop === 0 || camMode === 'first';
   const url = new URL(location.href);
   const previousPlace = url.searchParams.get('place');
+  // Defer visit planning to zoo players. Other worlds never need the route data.
+  const planModule = import('./js/zoo-phone.js?v=visit1').catch(e => { console.warn('Zoo planner unavailable',e); });
+  const planned = !!url.searchParams.get('walk') && previousPlace==='zoo' && stop===0 && !startSign;
   if (!url.searchParams.has('at') && !url.searchParams.has('stops')){
     url.searchParams.set('place','zoo');
     history.replaceState(history.state, '', url);
@@ -12816,7 +12819,7 @@ function enterZoo(stop = 0, startSign = null){
       if (event === 'exhibit') traceLog('zoo', { action:'exhibit' });
       visitFlush();
     },
-    THREE, renderer, explorer, contactShade, stop, startSign, first, model:m,
+    THREE, renderer, explorer, contactShade, stop, startSign, first, planned, model:m,
     benchmark:window.frameElement?.dataset.zooBenchmark === '1',
     sunPosition:()=>sunNow(zooLocation),
     get zooHour(){ return skyHour(zooLocation); },
@@ -12924,6 +12927,15 @@ function enterZoo(stop = 0, startSign = null){
       loading.remove();
       mountControls();
       hud.focus();
+      planModule.then(module => {
+        if (!module || state!==zooVisit || state.leaving || !state.walkGuide) return;
+        state.planner = module.installPlanner(state,{
+          open:()=>openPhone('plan'), close:closePhone, home:()=>showPhone('home'),
+          count:name=>visitors?.count(name,'zoo')
+        });
+        if (planned) state.walkGuide.show();
+        if (!$('phonePanel').hidden && phoneScreen==='home') showPhone();
+      });
       // Silently pre-warm Santa Monica CPU geometry while player explores the Zoo (no WebGL calls so Zoo renderer stays untouched!)
       if (!LOWMEM && !smBuilt){
         const pump = () => {
@@ -12970,6 +12982,7 @@ function enterZoo(stop = 0, startSign = null){
       mpLast = ''; mpSendT = 0;
       origin.add(m);
       m.visible = camMode !== 'first';
+      state.planner?.clearLink(url);
       try { state.dispose?.(); } catch (e){ console.warn('Zoo cleanup', e); }
       if (url.searchParams.get('place') === 'zoo'){
         if (previousPlace && PLACE_ALIASES[previousPlace.toLowerCase()] !== 'zoo') url.searchParams.set('place',previousPlace);
@@ -12993,7 +13006,7 @@ function enterZoo(stop = 0, startSign = null){
   loading.onclick = () => state.leave();
   modal.oncancel = e => { e.preventDefault(); if (!$('phonePanel').hidden) closePhone(); else if (!$('boothPanel').hidden) state.resume(); else state.leave(); };
   hud.earthskip = state;
-  hud.src = './wild-walk/index.html?game=42';
+  hud.src = './wild-walk/index.html?game=43';
   modal.append(hud, loading);
   document.body.appendChild(modal);
   cv.style.zIndex = '2147483646';
@@ -13219,6 +13232,10 @@ function boothMountLocalMap(box, here, all, o, zooStops){
     card.appendChild(legend);
     const info = zooVisit.getZooStops?.() || { stops: zooStops, currentId: 0 };
     const names = info.stops?.length ? info.stops : zooStops;
+    if (zooVisit.planner) addChip(zooVisit.planner.guide ? 'My walk' : 'Plan visit', () => {
+      closeBooth();
+      zooVisit.planner.open();
+    }).dataset.zooPlan = '';
     // Featured stops first, then remaining stops for fast 1-tap jump
     const priority = [0, 1, 3, 4, 5, 6, 8, 9, 14, 16, 17, 18, 2, 7, 10, 11, 12, 13, 15, 19, 20, 21, 22, 23, 24, 25];
     for (const idx of priority){
@@ -13433,6 +13450,10 @@ function boothRender(){ const o = ocean, box = $('boothList'); box.innerHTML = '
     hits.sort((a, b) => (bnorm(a.name).startsWith(q) ? 0 : 1) - (bnorm(b.name).startsWith(q) ? 0 : 1) || d2(a) - d2(b));
     const zooMatch = words.every(w => 'san diego zoo wild walk walkthrough 3d main gate entrance'.split(' ').some(term => term.startsWith(w)));
     if (zooMatch) zooGuide(box);
+    const planMatch = words.some(w=>['zoo','visit','plan','planner','itinerary'].includes(w)) &&
+      words.every(w=>['san','diego','zoo','visit','planner','walk','itinerary'].some(t=>t.startsWith(w)));
+    if (planMatch) mk('Plan a San Diego Zoo visit ↗<small>Choose stops and try the walk in 3D</small>',
+      () => window.open(zooVisit?.planner?.url() || './zoo.html','_blank','noopener,noreferrer'), 'secondary');
     const stops = zooStops.map((name,i) => ({name,i})).filter(({name,i}) => i && words.every(w =>
       ('san diego zoo ' + bnorm(name) + (i === 3 ? ' ridge' : '')).replace(/[’']/g,'').split(' ').some(term =>
         term.startsWith(w.replace(/[’']/g,'').replace(/(.{3,})s$/, '$1')))));
@@ -13445,7 +13466,7 @@ function boothRender(){ const o = ocean, box = $('boothList'); box.innerHTML = '
       if (hits.some(b => bnorm(b.name).includes(bnorm(pl.name)))) continue;
       mk(`${pl.e} ${htmlText(pl.name)}<small>Santa Monica</small>`, () => boothZapSmPlace(pl));
     }
-    if (!hits.length && !zooMatch && !stops.length && !smLocalHits.length) head('No place by that name yet');
+    if (!hits.length && !zooMatch && !planMatch && !stops.length && !smLocalHits.length) head('No place by that name yet');
     else if (hits.length > 6) head(`${hits.length - 6} more: type a bit more`);
     return; }
 
@@ -22863,13 +22884,14 @@ const phoneApps = {
   camera:['Camera','📷'], controls:['View','👁️'], friends:['Friends','👥'], music:['Music','🎵'],
   store:['Store','🛍️'], wallet:['Wallet','💳'], health:['Health','❤️'], player:['Player','🏅'], signin:['Log in','🔑'],
   builder:['Builder','🤖'], build:['Build','🏗️'], boat:['Boats','⛵'],
+  plan:['Plan visit','📋'], myWalk:['My walk','📋'],
   shows:['Shows','🎭'], tours:['Tours','🎟️'], next:['Next stop','➡️'], shareZoo:['Share zoo','🔗'], return:['Return','↩️']
 };
 function phoneShortcuts(){
   const personal = ['store','wallet','health','player'];
   if (zooVisit) return {
-    tools:['shows','tours','camera',...(zooVisit.onCart ? [] : ['controls']),'shareZoo',...(account ? ['friends'] : []),...personal],
-    dock:['go','map','next','return']
+    tools:[...(zooVisit.planner && !zooVisit.planner.guide ? ['plan'] : []),'shows','tours','camera',...(zooVisit.onCart ? [] : ['controls']),'shareZoo',...(account ? ['friends'] : []),...personal],
+    dock:['go','map',zooVisit.planner?.guide ? 'myWalk' : 'next','return']
   };
   if (STANDALONE && !account) personal.push('signin');
   if (mode !== 'ocean') return {
@@ -22944,7 +22966,7 @@ function phonePlayer(){
   const name = fbAuth ? whoName() : save.label;
   return `<h3>${htmlText(name || 'Guest')}</h3>${phoneRank()}
     <div class="prow"><div class="who">${htmlText(location)}<small>${htmlText(city)}${speed == null ? '' : ' · '+speed+' mph'}</small></div></div>
-    ${zooVisit?.nextLabel ? `<button class="phone-action" type="button" data-app="next">Next stop · ${htmlText(zooVisit.nextLabel)} ${phoneIcon('next')}</button>` : ''}`;
+    ${zooVisit?.planner?.guide ? '<button class="phone-action" type="button" data-app="myWalk">My zoo walk</button>' : zooVisit?.nextLabel ? `<button class="phone-action" type="button" data-app="next">Next stop · ${htmlText(zooVisit.nextLabel)} ${phoneIcon('next')}</button>` : ''}`;
 }
 const socialTabs = {friends:'Friends', messages:'Messages', find:'Find friends'};
 const phoneGroups = [
@@ -22984,6 +23006,11 @@ function showPhone(scr = 'home', arg = null){
   $('phoneHome').hidden = $('phoneBack').hidden = home;
   $('phoneBrand').hidden = !home;
   let h = '';
+  if (scr==='plan' && zooVisit?.planner){
+    zooVisit.planner.render(el);
+    el.scrollTop=0;
+    return;
+  }
   if (home) h = phoneHomeScreen();
   else if (scr === 'store') h = storeScreen(save,arg,cash,funds);
   else if (scr === 'player') h = phonePlayer();
@@ -23090,6 +23117,9 @@ $('phonePanel').addEventListener('click', async e => {
   if(storeButton && phoneScreen==='store'){ storeAction(storeButton); return; }
   if(app==='store'){ showPhone('store'); return; }
   if (app === 'center'){ closePhone(); centerView(); return; }
+  if (zooVisit?.planner && (app==='plan' || app==='myWalk' || (app==='next' && zooVisit.planner.guide))){
+    showPhone('plan'); return;
+  }
   if (zooVisit && app === 'shareZoo'){
     const button = e.target.closest('[data-app]');
     const url = 'https://earthskip.com/sd-zoo/';

@@ -117,3 +117,20 @@ body.cartRide #tourBar #tourHint{white-space:normal}
  #showBar #showCaption{font-size:12px}
  #showBar button:not(#showClose){min-height:44px;font-size:13px;flex:1}
 }
+
+/* The compact guide only exists during an opted-in rehearsal. */
+#visitBar{position:fixed;z-index:3;top:calc(77px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 18px);display:flex;align-items:center;gap:5px;padding:5px 3px 5px 10px;border-radius:18px;color:#fff;background:#103c37f5;box-shadow:0 4px 14px #0a302b38;border:1px solid #ffffff60}
+#visitBar button{background:none;border:0;box-shadow:none;font:800 14px/1.25 system-ui;padding:6px;min-height:44px}
+#visitBar #visitInfo{display:block;min-width:0;text-align:left;padding:0 4px}
+#visitInfo span,#visitInfo strong{font-size:14px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#visitInfo span{font-size:12px;color:#cceee5;font-weight:500;margin-top:2px}
+#visitInfo strong:after{content:' ›';opacity:.9}
+#visitInfo span{white-space:normal;line-height:1.2}
+#visitBar #visitGo{background:#ffdb80;color:#12382e;border-radius:12px;padding:8px 14px;white-space:nowrap}
+#visitBar #visitClose{font:24px Arial;min-width:37px}
+#visitBar[hidden],#look.looking~#visitBar,body:has(#guide[open],#showBar:not([hidden]),#tourBar:not([hidden])) #visitBar{display:none}
+body:has(#visitBar:not([hidden])) #showToast:not([hidden]){top:calc(139px + env(safe-area-inset-top,0px))}
+@media(min-width:1160px){#visitBar{top:14px}body:has(#visitBar:not([hidden])) #showToast:not([hidden]){top:78px}}
+@media(min-width:580px) and (max-width:865px) and (min-height:481px){#visitBar{top:94px}}
+@media(max-width:360px){#visitBar #visitGo{padding:7px 10px}#visitBar{gap:1px}}
+@media(max-height:480px){#visitBar{top:60px}#visitBar button{min-height:38px}body:has(#visitBar:not([hidden])) #label{display:none}}

@@ -1,5 +1,5 @@
 import {choices,groups,paces,budgets,breaks,stays,metres,duration,clock,toggleStop,nameOf,
-  itinerary,groupedPlan,spareText,advice,sources,planLink} from './zoo-plan.js?v=visit1'
+  itinerary,groupedPlan,spareText,advice,sources,planLink} from './zoo-plan.js?v=visit2'
 import {trails} from '../data/zoo-trails.js?v=visit1'
 
 const shapes={

@@ -78,12 +78,11 @@ export function planLink(plan,mode='edit',base=location.href) {
   // Construct from scratch. The game URL can contain a private save, trace
   // flags or an unrelated itinerary. None of those belong in a plan.
   const url = new URL(mode==='game'?'./':'./zoo.html',base)
-  const p=parameters(plan)
-  if(mode==='game')url.search='place=zoo&stop=0&'+p
-  else {
-    if(mode==='visit')p.set('view','visit')
-    url.search=p
-  }
+  // The whitelist in parsePlan leaves only simple keys, numbers, list
+  // separators and a clock. Literal commas and colons keep the QR smaller
+  // without omitting a chosen pace or stay. Old encoded links still parse.
+  const prefix=mode==='game'?'place=zoo&stop=0&':mode==='visit'?'view=visit&':''
+  url.search=prefix+parameters(plan).toString().replaceAll('%2C',',').replace('%3A',':')
   return url.href
 }
 

@@ -1,4 +1,4 @@
-import {choices} from './zoo-plan.js?v=visit1'
+import {choices} from './zoo-plan.js?v=visit2'
 
 // A visitor deliberately submits three categorical answers. These use
 // the existing increment-only counters, never traces or player profiles.

@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Earthskip</title>
+<link rel="icon" href="./earthskip.svg" type="image/svg+xml">
 <link rel="modulepreload" href="./js/graphics.js?v=2">
 <link rel="modulepreload" href="./js/money.js?v=1">
 <script>
@@ -12774,7 +12775,7 @@ function enterZoo(stop = 0, startSign = null){
   const url = new URL(location.href);
   const previousPlace = url.searchParams.get('place');
   // Defer visit planning to zoo players. Other worlds never need the route data.
-  const planModule = import('./js/zoo-phone.js?v=visit1').catch(e => { console.warn('Zoo planner unavailable',e); });
+  const planModule = import('./js/zoo-phone.js?v=visit2').catch(e => { console.warn('Zoo planner unavailable',e); });
   const planned = !!url.searchParams.get('walk') && previousPlace==='zoo' && stop===0 && !startSign;
   if (!url.searchParams.has('at') && !url.searchParams.has('stops')){
     url.searchParams.set('place','zoo');

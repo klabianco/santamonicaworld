@@ -85,6 +85,8 @@ async function planner(browser){
   await p.click('#share')
   const url=await p.evaluate(()=>shared.url),params=new URL(url).searchParams
   assert.equal(params.get('view'),'visit')
+  assert.match(url,/zoo\.html\?view=visit&walk=giraffes,koalas,lunch&/)
+  assert.ok(!/%2C|%3A/.test(url))
   assert.equal(params.get('walk'),'giraffes,koalas,lunch')
   assert.ok(!/private|save=|notrace|#/.test(url))
   await p.click('#visit')

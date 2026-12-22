@@ -43,6 +43,10 @@ for(const mode of ['edit','visit','game']){
   const u=new URL(planLink(family,mode,'https://earthskip.com/?place=zoo&trace=secret&ref=private&stops=private&sign=8&team=1#save=private'))
   assert.ok(!/secret|private|&sign|team=/.test(u.href))
   assert.equal(u.hash,'')
+  assert.ok(!/%2C|%3A/.test(u.href))
+  if(mode==='visit')assert.ok(u.search.startsWith('?view=visit&walk='))
+  const encoded=new URLSearchParams(u.search).toString()
+  assert.deepEqual(parsePlan(encoded),family)
   assert.deepEqual(parsePlan(u.search),family)
   if(mode==='game'){
     assert.equal(u.searchParams.get('stop'),'0')
@@ -87,6 +91,9 @@ for(const id of [...catalogue,'gate']){
 for(const group of Object.keys(groups))for(const pace of Object.keys(paces)){
   const plan=parsePlan('walk='+catalogue.join(',')+'&group='+group+'&pace='+pace+'&time=480')
   assert.deepEqual(parsePlan(parameters(plan)),plan)
+  const shared=new URL(planLink(plan,'visit','https://earthskip.com/'))
+  assert.deepEqual(parsePlan(shared.search),plan)
+  assert.ok(shared.href.length<=230)
   const t=itinerary(plan)
   assert.equal(t.walking+t.staying+t.spare,480)
   assert.equal(t.legs.length,1+catalogue.length)

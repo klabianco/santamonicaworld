@@ -1,4 +1,4 @@
-import {choices,itinerary,nameOf,metres} from './zoo-plan.js?v=visit1'
+import {choices,itinerary,nameOf,metres} from './zoo-plan.js?v=visit2'
 import {trails} from '../data/zoo-trails.js?v=visit1'
 
 // The simulation has its own cursor. It cannot tick off anything in

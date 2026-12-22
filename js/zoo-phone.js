@@ -1,6 +1,6 @@
-import {choices,parsePlan,parameters,planLink,lastPlan,remember,nameOf,metres,clock,groups,paces,spareText,duration} from './zoo-plan.js?v=visit1'
-import {mountEditor,icon,sharePlan} from './zoo-editor.js?v=visit1'
-import {createGuide} from './zoo-guide.js?v=visit1'
+import {choices,parsePlan,parameters,planLink,lastPlan,remember,nameOf,metres,clock,groups,paces,spareText,duration} from './zoo-plan.js?v=visit2'
+import {mountEditor,icon,sharePlan} from './zoo-editor.js?v=visit2'
+import {createGuide} from './zoo-guide.js?v=visit2'
 
 // Loaded on demand when the user enters the zoo, including from another city.
 const sheet=document.createElement('link')

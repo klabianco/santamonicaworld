@@ -1,4 +1,4 @@
-// Shared renderer helpers. All detail comes from the existing 256px noise map.
+// Shared renderer helpers.
 // A sliding window in each direction keeps the periodic box filter O(area).
 export function tileBlur(a, n, radius) {
   const tmp = new Float32Array(n*n), out = new Float32Array(n*n);
@@ -142,79 +142,19 @@ export function coat(mat, kind, noise) {
   return mat;
 }
 
-// A shared leaf mask gives a detailed silhouette and cut-out shadows without
-// sending thousands of high-poly trees through the renderer. Clusters are
-// painted back to front, with less direct light under the branches.
-let crownMap;
-function crownTexture(T, random) {
-  const canvas=document.createElement('canvas');
-  canvas.width=canvas.height=256;
-  const ctx=canvas.getContext('2d');
-  const greens=['#243c27','#314e2e','#3d612e','#4b7238','#67853b','#80a248','#9fb458'];
-  const clusters=[];
-  for (let i=0;i<87;i++) {
-    const angle=i*2.4, d=90*Math.sqrt(random());
-    const x=128+d*Math.cos(angle), y=123+d*Math.sin(angle)*.95;
-    clusters.push({x,y,r:19+random()*15,light:(217-y)/175+random()*.5});
-  }
-  ctx.strokeStyle='#574431';
-  ctx.lineCap='round';
-  for (let a=-2;a<=2;a++) {
-    ctx.lineWidth=5-Math.abs(a);
-    ctx.beginPath(); ctx.moveTo(128,223);
-    ctx.quadraticCurveTo(128+6*a,173,128+40*a,130+random()*18);
-    ctx.stroke();
-  }
-  for (const {x,y,r,light} of clusters.sort((a,b)=>a.light-b.light)) {
-    for (let j=0;j<72;j++) {
-      const a=random()*Math.PI*2, t=Math.sqrt(random());
-      const dx=r*t*Math.cos(a), dy=r*t*Math.sin(a)*.88;
-      const shade=Math.floor(light*3.25+random()*2.5-dy/13-t);
-      ctx.fillStyle=greens[Math.min(6,Math.max(0,shade))];
-      ctx.beginPath();
-      ctx.ellipse(x+dx,y+dy,2+random()*5,1.7+random()*2,a+random(),0,Math.PI*2);
-      ctx.fill();
-    }
-  }
-  const map=new T.CanvasTexture(canvas);
-  map.colorSpace=T.SRGBColorSpace;
-  return map;
-}
-
 // All vegetation and wavelets share one clock, including across teleports.
 export const windTime={value:0};
 
-export function treeCrown(T,radius,random,sun,bloom=0) {
-  crownMap ??= crownTexture(T,random);
-  // Arc the leaf sprays and calculate normals from the centre of the whole
-  // tree. The outer sprays break up the rim when trees are viewed in a row.
-  const pos=[],uv=[],normals=[],index=[];
-  function spray(a,ox,oy,oz,size,bend) {
-    const ca=Math.cos(a),sa=Math.sin(a),base=pos.length/3;
-    for(let j=0;j<9;j++){
-      const x=j%3-1, y=Math.floor(j/3)-1;
-      const z=(.35*(1-x*x)-.31*y*y+.07*y)*bend;
-      const X=ox+size*(ca*x-sa*z), Y=oy+size*y, Z=oz+size*(sa*x+ca*z);
-      const k=base+j;
-      pos.push(radius*X,radius*Y,radius*Z);
-      normals.push(X,.78+Y*.63,Z);
-      uv.push(.5+.5*x,.5+.5*y);
-      if (x<1 && y<1) index.push(k,k+1,k+3,k+1,k+4,k+3);
-    }
-  }
-  for(let i=0;i<3;i++) spray(i*Math.PI/3,0,.07*i,0,1.1-.08*i,i===1?-1:1);
-  for(let i=0;i<4;i++){
-    const a=i*1.571+.38, side=.72+.08*Math.sin(13*a);
-    spray(a+1.57,Math.cos(a)*side,Math.sin(5*a)*.39,Math.sin(a)*side,.47,1);
-  }
-  const geo=new T.BufferGeometry();
-  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-  geo.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
-  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  geo.setIndex(index);
-  const mat=new T.MeshLambertMaterial({map:crownMap,side:T.DoubleSide,alphaTest:.42});
+export function treeCrown(T,plants,radius,random,sun,bloom=0,kind='tree') {
+  const geo=plants.geometry(kind,1,1+Math.floor(random()*1e6));
+  const size=kind==='tree'?radius*2.38:radius*2;
+  geo.scale(size,size,size);
+  // World prop batches preserve positions, normals and UVs. The street
+  // lighting and transmitted light below supply the shade on both faces.
+  geo.deleteAttribute('color');
+  const mat=new T.MeshLambertMaterial({map:plants.map,side:T.DoubleSide,alphaTest:.39});
   mat.userData.canopy=true;
-  mat.customProgramCacheKey=()=>'canopy2';
+  mat.customProgramCacheKey=()=>'canopy3';
   mat.onBeforeCompile=sh=>{
     sh.uniforms.uBreeze=windTime;
     sh.uniforms.uRay={value:sun};
@@ -228,10 +168,11 @@ export function treeCrown(T,radius,random,sun,bloom=0) {
         float phase=dot(mod(anchor.xz,128.),vec2(.31,.17));
         vTwig=fract(phase*4.137);
         float flow=sin(uBreeze*1.18+phase+position.y*.48);
-        transformed.xz+=vec2(.032,.014)*(flow+.3*sin(phase+uBreeze*2.4+position.x))*uv.y;
+        transformed.xz+=vec2(.032,.014)*(flow+.3*sin(phase+uBreeze*2.4+position.x))*clamp(.5+.26*position.y,.15,1.);
         #include <project_vertex>`);
     sh.fragmentShader='uniform vec3 uRay; uniform float uBloom; varying float vTwig;\n'+sh.fragmentShader
-      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal *= faceDirection;')
+      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+        normal=normalize(normal*faceDirection+mat3(viewMatrix)*vec3(0.,.68,0.));`)
       .replace('#include <color_fragment>',`#include <color_fragment>
         float cluster=uBloom*smoothstep(.10,.32,diffuseColor.g);
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.g*vec3(1.59,.94,2.83),cluster);

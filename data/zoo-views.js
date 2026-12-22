@@ -7,6 +7,7 @@ const ZooViewpoints=Object.freeze({
   lower: [-95.81,258.65,-87.88,254.09,0.045],
   ttbistro: [-100.42883,302.49838,-96.37,301.43,0.012],
   monkey: [75.14,294.75,65.96,296.75,-0.17],
+  canopy: [7.980706,319.410824,1.4,316.7,0.32],
   underneath: [38.96,281.04,29.66,281.42,-0.025],
   tiger: [84.2,296.66,79.9,285.94,0.025],
   eagledeck: [-268.43276,421.52279,-256,407,-0.15],
@@ -41,7 +42,7 @@ const ZooViewpoints=Object.freeze({
 // View-to-path index used by the evidence map. The closure view at
 // Owens stays in the gallery and the CSV, outside the survey subset.
 const ZooViewSegments=Object.freeze({
-  midbridge:32,upper:8,lower:82,ttbistro:28,monkey:18,underneath:34,tiger:13,
+  midbridge:32,upper:8,lower:82,ttbistro:28,monkey:18,canopy:176,underneath:34,tiger:13,
   eagledeck:12,eastsky:35,westapproach:60,bridgebench:123,campunder:121,
   splashfront:142,splashinside:129,huamei:50,rocksapproach:198,meerkat:52,
   owens:null,beararch:189,bearwindow:189,polarcourt:190,exitview:149,

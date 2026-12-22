@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tileBlur, trackLight, contactShade, coat, grassBorder, stillWater, treeCrown, windTime, contactOutput } from '../js/graphics.js';
 import { shadeRoom } from '../js/shelter.js';
+import { createPlants } from '../js/foliage.js';
 import { decodeSky } from '../js/sky-worker.js';
 const T=createRequire(import.meta.url)('../wild-walk/three.js');
 
@@ -127,7 +128,14 @@ assert.deepEqual(new T.Vector3().setFromMatrixPosition(matrix).toArray(),[35,1,-
 assert.equal(shaderFor(tuft.material,'lambert').uniforms.uWind,windTime);
 const mock=new Proxy({},{get:()=>()=>{}});
 globalThis.document={createElement:()=>({getContext:()=>mock})};
-const tree=treeCrown(T,2,()=>.5,sunRay), flower=treeCrown(T,1,()=>.5,sunRay,1);
+let resizes=0;
+const plants=createPlants(T,canvas=>{resizes++;return canvas;});
+assert.equal(resizes,0);
+const tree=treeCrown(T,plants,2,()=>.5,sunRay), flower=treeCrown(T,plants,1,()=>.5,sunRay,1);
+const palm=treeCrown(T,plants,3,()=>.5,sunRay,0,'fan');
+assert.equal(resizes,1);
+assert.equal(palm.material.map,tree.material.map);
+assert.equal(tree.material.vertexColors,false);
 delete globalThis.document;
 assert.equal(tree.material.map,flower.material.map);
 assert.equal(tree.geometry.attributes.position.count,tree.geometry.attributes.uv.count);

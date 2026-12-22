@@ -1414,11 +1414,43 @@ function fallingWater(g,x,z,w,low,top,shallow=false){
    }else for(let i=0;i<15;i++)B(g,'#e0f4f4',x+w*.48*S(i*7),low+.05,z+.66+.24*C(i)+w*.10*S(i*7),.54,.078+.064*Math.abs(C(i)),.48)
  }
 
+// HG 34:28–34:38. The right bank has a small branching tree behind
+// a fern, a trailing bright-green plant and a short band of grasses.
+// Place the leaves in the same world batches as the rest of the zoo.
+const fallsYaw=Math.atan2(.607,.794)
+function radyPlants(){
+ const c=C(fallsYaw),s=S(fallsYaw)
+ function clump(x,h,z,w,r,index){
+   patches.push([-105.4+x*c+z*s,data.water[1][1]+h,8.6-x*s+z*c,w,r,index])
+ }
+ for(let i=0;i<13;i++){
+   const x=-7.8+i*1.34
+   if(x<-.9||x>1.72)clump(x,6.16+.44*S(i),-1.16+.48*C(i),3.4,2.52,i%4)
+   if(Math.abs(x-1)>1.42)clump(x,9.87+S(i),-4.78,4.5,5.94,i%4)
+   if(x<-.6||x>1.36)clump(x,7.24+.75*S(i),-1.77+.42*S(i*6),3.74+.45*C(3*i),4.12,1+i%3)
+ }
+ for(let i=0;i<6;i++){
+   const x=4.21+1.5*C(i),z=3.1+1.35*S(i),h=4.1+.55*C(i*4)
+   clump(x,h+.33,z,3.1,3.06,i%4)
+   clump(3.87+1.16*S(i),1.03,4.96+1.1*C(i),2.2,1.95,6+i%2)
+   clump(3.83+.74*C(i),2.23,2.23+.73*S(i),2.12,2.78,4+i%2)
+ }
+ for(let i=0;i<7;i++)clump(1.94+.42*C(i),1.37+.19*S(i*4),3.65+.53*S(i),1.12,.99,i%2)
+ clump(3.1,1.76,3.91,2.72,2.48,4)
+ clump(2.46,1.53,2.34,1.69,1.8,6)
+ for(let i=0;i<10;i++){
+   const a=i*2.4,x=3.38+1.03*C(a),z=2.2+S(a)
+   clump(x,4.72+.57*S(a),z,2.28,2.27,i%4)
+   clump(x+.26,3.07+.46*C(a),z,1.83,2.1,4+i%2)
+ }
+ for(let i=0;i<5;i++)clump(2.28+i*.74,.66,6.48+.55*S(i),1.52,1.52,6+i%2)
+}
+
 // HG walkthrough X5ABcCKzKnE 34:04–34:38. The two lower curtains are
 // visible from both sides of the limestone lip. Individual drop heights,
 // ledge shapes and rail offsets within the mapped footprint are estimates.
 function radyFalls(){
- const y=data.water[1][1],g=group(scene,-105.4,y,8.6,Math.atan2(.607,.794)),fresh=!radyFalls.built
+ const y=data.water[1][1],g=group(scene,-105.4,y,8.6,fallsYaw),fresh=!radyFalls.built
  radyFalls.built=true
  const colors=['#544d46','#716761','#8d7f71','#b3895d','#655951','#9d978b','#c4b49e']
  // Fractured, horizontally bedded rock. Share the same deformed buffers
@@ -1482,48 +1514,15 @@ function radyFalls(){
    ledge(x,h-.32,z-1.81,w,.39,1.72,4)
    ledge(x-.1,h-.85,z-2.51,w+.24,.64,2.13,0)
  }
- // HG 34:28–34:38. The right bank has a small branching tree behind
- // a fern, a trailing bright-green plant and a short band of grasses.
- function clump(x,h,z,w,r,index){
-   if(cpu||!leaves[index]){
-     for(let j=0;j<5;j++)B(g,leaf[j],x+.28*w*C(j*5),h+.1*r*S(3*j),z+.28*w*S(j*5),w*.3,r*.34,w*.3)
-   }else{
-     const {pos,uv}=clusters[index]??={pos:[],uv:[]}
-     for(let i=0;i<2;i++){
-       const a=x*3.61+z+i*pi/2
-       for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
-         pos.push(x+w*(u-.5)*C(a),h+r*(v-.5),z-w*(u-.5)*S(a))
-         uv.push(u,v)
-       }
-     }
-   }
- }
- const clusters=[]
- for(let i=0;i<13;i++){
-   const x=-7.8+i*1.34
-   if(x<-.9||x>1.72)clump(x,6.16+.44*S(i),-1.16+.48*C(i),3.4,2.52,i%4)
-   if(Math.abs(x-1)>1.42)clump(x,9.87+S(i),-4.78,4.5,5.94,i%4)
-   if(x<-.6||x>1.36)clump(x,7.24+.75*S(i),-1.77+.42*S(i*6),3.74+.45*C(3*i),4.12,1+i%3)
- }
+ // The island tree's branch tips align with the clusters in radyPlants.
  L(g,'#706354',[3.91,.2,3.32],[4.28,3.5,3],.143)
  for(let i=0;i<6;i++){
    const x=4.21+1.5*C(i),z=3.1+1.35*S(i),h=4.1+.55*C(i*4)
    L(g,'#877a64',[4.07,2+.22*i,3.19],[x,h,z],.098,cone)
-   clump(x,h+.33,z,3.1,3.06,i%4)
-   clump(3.87+1.16*S(i),1.03,4.96+1.1*C(i),2.2,1.95,6+i%2)
-   // Keep the fern against the trunk, behind the inside cable of
-   // the Rady passage. Both crossed leaves and fallback spheres fit.
-   clump(3.83+.74*C(i),2.23,2.23+.73*S(i),2.12,2.78,4+i%2)
  }
- for(let i=0;i<7;i++)clump(1.94+.42*C(i),1.37+.19*S(i*4),3.65+.53*S(i),1.12,.99,i%2)
- clump(3.1,1.76,3.91,2.72,2.48,4)
- clump(2.46,1.53,2.34,1.69,1.8,6)
- // Trailing plants and the backlit edge of the canopy over the east bank.
  for(let i=0;i<10;i++){
    const a=i*2.4,x=3.38+1.03*C(a),z=2.2+S(a)
    L(g,'#61503b',[4.12,2.54,3.07],[x,4.77+.57*S(a),z],.071,cone)
-   clump(x,4.72+.57*S(a),z,2.28,2.27,i%4)
-   clump(x+.26,3.07+.46*C(a),z,1.83,2.1,4+i%2)
  }
  for(let j=0;j<7;j++){
    const x=1.63+.23*j,z=4.05+.41*S(2*j)
@@ -1550,14 +1549,6 @@ function radyFalls(){
    const x=1.8+.71*S(i*1.78),h=1.55+.29*C(i*4.7),z=3.72+.72*C(i*1.78)
    B(g,['#779938','#a0b639','#98b44a'][i%3],x,h,z,.21,.053,.16).rotation.set(.59*S(i),i,.35*C(i))
  }
- for(let i=0;i<5;i++)clump(2.28+i*.74,.66,6.48+.55*S(i),1.52,1.52,6+i%2)
- // One draw per leaf atlas tile, even for the densely planted upper lip.
- clusters.forEach(({pos,uv},index)=>{
-   const geo=new T.BufferGeometry()
-   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-   g.add(new T.Mesh(geo,new T.MeshBasicMaterial({map:leaves[index].texture,side:T.DoubleSide,alphaTest:.42})))
- })
  // Join the mapped pool to the wet curb below the rail at the west turn.
  const edge=[[-5.31,4.01],[-4.81,1.8],[-4.52,-.32],[-3.97,-1.39],[-2.56,-.33],[-2.6,.09],[-3.71,3.16],[-3.62,6.75],[-4.23,6.75]]
  const waterEdge=new T.ShapeGeometry(new T.Shape(edge.map(([x,z])=>new T.Vector2(x,-z))))

@@ -37,7 +37,7 @@ async function check(browser,touch){
    await f.waitForFunction(()=>!!gameHost.planner&&roadHeight>10&&!pendingTiles.size,{timeout:52000})
    assert.equal(await f.evaluate(()=>cpu),false,'Requires WebGL')
    const keys=await f.evaluate(()=>Object.keys(ZooViewpoints))
-   assert.equal(keys.length,34)
+   assert.equal(keys.length,35)
    assert.ok(await f.evaluate(()=>!startAtView('__proto__')&&!startAtView('constructor')&&!startAtView('-11,17')))
    await wait(1250)
    for(const key of [first,...keys.filter(k=>k!==first)]){
@@ -52,6 +52,27 @@ async function check(browser,touch){
        const [u,v,X,Z,tilt]=ZooViewpoints[key]
        const {x,y,z}=cam.position,q=trailSurface(x,z,roadHeight)
        const desired=Math.atan2(x-X,z-Z)
+       const meshes=batches.flatMap(group=>group.levels)
+       if(!meshes.length||!meshes.every(m=>m.isInstancedMesh&&m.count<=m.instanceMatrix.count&&
+         m.castShadow&&m.material.map===gameHost.plants.map&&!m.geometry.isPlaneGeometry)){
+         throw Error(key+' invalid plant buffers or missing shared leaves')
+       }
+       if(key==='canopy'){
+         // Look up at the reported tree. All three boughs and the clump
+         // at its foot should be in the most detailed batch on either screen.
+         let boughs=0,blades=0
+         const matrix=new T.Matrix4(),centre=new V()
+         for(const {levels} of batches){
+           const mesh=levels[2]
+           for(let i=0;i<mesh.count;i++){
+             mesh.getMatrixAt(i,matrix);centre.setFromMatrixPosition(matrix)
+             if(Math.hypot(centre.x-2,centre.z-317)>1)continue
+             if(centre.y>roadHeight+3)boughs++
+             else blades++
+           }
+         }
+         if(boughs!==3||blades!==1)throw Error('Monkey Trail tree lost detail '+[boughs,blades])
+       }
        return {x,y,z,yaw,pitch,id:current.id,name:place.textContent,view:chase?'third':'first',
          offset:Math.hypot(u-x,v-z),floor:q?Math.hypot(x-q.x,z-q.z,y-1.65-q.h):null,
          angle:Math.abs(pitch-tilt)+Math.abs(Math.atan2(Math.sin(yaw-desired),Math.cos(yaw-desired)))}
@@ -63,7 +84,7 @@ async function check(browser,touch){
      assert.ok(pos.name&&!/Zoo trails/i.test(pos.name),key+' place label '+pos.name)
      const labels={reptileentry:'Reptile Walk',turtlewalk:'Reptile Walk',centennial:'Centennial Plaza',sabertooth:'Sabertooth Grill',
        lagroom:'Front Street',lagturn:'Terrace Lagoon',lagstone:'Terrace Lagoon',lagbridge:'Terrace Lagoon',lagfalls:'Terrace Lagoon',
-       hippobend:'Hippo Trail',hippoglass:'Hippo Trail',hippolook:'Hippo Trail'}
+       hippobend:'Hippo Trail',hippoglass:'Hippo Trail',hippolook:'Hippo Trail',canopy:'Monkey Trail'}
      if(labels[key])assert.equal(pos.name,labels[key],key+' place label')
      assert.deepEqual(errors,[])
    }

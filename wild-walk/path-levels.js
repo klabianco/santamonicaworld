@@ -209,8 +209,8 @@ const ZooLevels=(()=>{
        const a=surfaceY(s,Math.max(0,f-reach/s.l)),b=surfaceY(s,Math.min(1,f+reach/s.l)),c=surfaceY(s,f)
        const lo=Math.min(a,b,c)+.42,hi=Math.max(a,b,c)+2.16
        if(bottom>hi||top<lo)continue
-       // Keep the larger area, by shortening or by narrowing the
-       // curved leaf cards. Subsequent tiers can only reduce that area.
+       // Shorten or narrow the plant to keep the larger cross-section.
+       // Subsequent tiers can only reduce that area.
        const width=Math.max(d,0),area=width*(top-bottom)
        if((top-hi)*r>=area&&top-hi>=lo-bottom)bottom=hi
        else if((lo-bottom)*r>=area)top=lo

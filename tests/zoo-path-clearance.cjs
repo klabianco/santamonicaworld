@@ -129,17 +129,15 @@ for(const side of [-1,1]){
  }
 }
 scan(T,scene,parts,lines,ACTORS,free)
-// Both bent leaf cards, allowing for motion in the shader. Also check
-// the space between each lift threshold and its waiting position.
+// Test the full swept volume of every rotation and detail level, with
+// room for the breeze and for the visitor's head. Include lift thresholds.
 const offenders={}
 let seen=0
 function canopyClear(candidates,id,x,h,z){
   seen++
   for(const [X,Y,Z,W,Hh] of candidates) {
-   if(Math.abs(x-X)>W*.52+.05||Math.abs(z-Z)>W*.52+.05||Math.abs(h-Y)>Hh*.5+.03)continue
-   const v=(h-Y)/Hh,a=X*2.17+Z*.9,c=C(a),d=S(a),u=(x-X)*c-(z-Z)*d,w=(x-X)*d+(z-Z)*c
-   const inside=(s,b)=>Math.abs(s)<W*.50+.1&&Math.abs(b-W*(.135-.49*(s/W)**2-.31*v*v))<.39
-   if(inside(u,w)||inside(-w,u)){
+   if(Math.abs(h-Y)>Hh*.5+.03)continue
+   if(Math.hypot(x-X,z-Z)<W*.52+.2){
     offenders[id]=(offenders[id]||0)+1;break
    }
   }

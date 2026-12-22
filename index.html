@@ -4,7 +4,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Earthskip</title>
 <link rel="icon" href="./earthskip.svg" type="image/svg+xml">
-<link rel="modulepreload" href="./js/graphics.js?v=2">
+<link rel="modulepreload" href="./js/graphics.js?v=grove1">
+<link rel="modulepreload" href="./js/foliage.js?v=grove1">
 <link rel="modulepreload" href="./js/money.js?v=1">
 <script>
 /* Santa Monica World is now Earthskip. Players' saves and logins are stored in the browser for
@@ -642,7 +643,8 @@ import { createPublicActions } from './js/public-actions.js?v=1';
 import { createPlantCare } from './js/plant-care.js?v=1';
 import { createLooseSeats } from './js/loose-seats.js?v=2';
 import { visitorMetrics } from './js/visitors.js?v=1';
-import { tileBlur, trackLight, contactShade, coat, treeCrown, windTime, stillWater, grassBorder, contactOutput } from './js/graphics.js?v=2';
+import { createPlants } from './js/foliage.js?v=grove1';
+import { tileBlur, trackLight, contactShade, coat, treeCrown, windTime, stillWater, grassBorder, contactOutput } from './js/graphics.js?v=grove1';
 import { CURRENCIES, RATE_DATE, currencyFor, available, changeBalance, mergeWallet, mergeReceipts, displayUSD, formatLocal, inDollars,
   USD_PRICES, KYOTO_PRICES, cityPrices, menuPrice, parisDayMenu } from './js/money.js?v=1';
 import { details } from './js/world-details.js?v=4';
@@ -5066,6 +5068,10 @@ function drawScene(scene){
   FOGCULL.on = false;
   if (fresh || shadowWipe){ shadowWipe = false; wipeShadows(); } }
 applyGfx(true); window.__r3d = true; resize3D();
+const worldPlants=createPlants(THREE,shrinkCanvas);
+function landCrown(radius,seed,bloom=0,kind='tree'){
+  return treeCrown(THREE,worldPlants,radius,mulberry(seed),SUN,bloom,kind);
+}
 const worldSky = createWorldSky(THREE,Sky,mulberry(5));
 const SUN = worldSky.light, SKY_TOP = worldSky.top, HORIZON = worldSky.horizon;
 const pmrem = new THREE.PMREMGenerator(renderer);
@@ -7308,7 +7314,7 @@ const registerPlant = createPlantCare({
   hint:message=>coach(message,4),sound:sfx
 });
 const PLACE_API = { THREE, unit:U, publicActions, registerPlant, addDetail, indexPavement, grassBorder,
-  canopy: (r,seed)=>treeCrown(THREE,r,mulberry(seed),SUN), MVCamera:globalThis.MVCamera, std, canvasTex, labelTex, shrinkCanvas, bakeByMat, mergeGeometries, mulberry, clamp, lerp, TAU, segD: (...a) => segD(...a), roadW: r => roadW(r), packGround: (pk, x, y) => packGround(pk, x, y), placeTexture: k => placeTexture(k), packMask: (pk, x, y) => packMask(pk, x, y), packE: (pk, x, y) => packE(pk, x, y), packBld: (pk, x, y) => packBld(pk, x, y), addPackSolid: (...a) => addPackSolid(...a), addPackOBB: (...a) => addPackOBB(...a), addPackDynSolid: (...a) => addPackDynSolid(...a), resolveCircleVsSolid: (...a) => resolveCircleVsSolid(...a), syncNoAOLayers: r => syncNoAOLayers(r), inPoly: (p, x, y) => inPoly(p, x, y), addSeat: (...a) => addSeat(...a), bindSeatObject: looseSeats.bindObject, makeCarModel: (...a) => makeCarModel(...a), get MAXANI(){ return MAXANI; }, get MQ(){ return MQ; }, get MQ_STAIR(){ return MQ_STAIR; }, get MQ_DESK(){ return MQ_DESK; }, mqXY: (...a) => mqXY(...a), mqAB: (...a) => mqAB(...a), mqIn: (...a) => mqIn(...a), mqTowerH: (...a) => mqTowerH(...a), mqDeskHole: (...a) => mqDeskHole(...a), mqTG: (...a) => mqTG(...a), mqTY: (...a) => mqTY(...a), mqTRect: (...a) => mqTRect(...a), mqTBlk: (...a) => mqTBlk(...a), mqTSign: (...a) => mqTSign(...a), mqLoungeT: (...a) => mqLoungeT(...a), mqLoungeB: (...a) => mqLoungeB(...a), get SOMA_PEOPLE(){ return SOMA_PEOPLE; }, get YBG_TERR(){ return YBG_TERR; }, ybgZT: (...a) => ybgZT(...a), pitStair: (...a) => pitStair(...a), get MV_HOME(){ return MV_HOME; }, get GTRAM(){ return GTRAM; }, get GETTY_KINETIC(){ return GETTY_KINETIC; }, gtramStep: dt => gtramStep(dt), get MATTER(){ return MATTER; }, mtAt: (...a) => mtAt(...a), mtDofT: (...a) => mtDofT(...a), mtClear: (...a) => mtClear(...a), placeSled: (...a) => placeSled(...a), matterStep: dt => matterStep(dt), banner, sfx,
+  canopy: landCrown, MVCamera:globalThis.MVCamera, std, canvasTex, labelTex, shrinkCanvas, bakeByMat, mergeGeometries, mulberry, clamp, lerp, TAU, segD: (...a) => segD(...a), roadW: r => roadW(r), packGround: (pk, x, y) => packGround(pk, x, y), placeTexture: k => placeTexture(k), packMask: (pk, x, y) => packMask(pk, x, y), packE: (pk, x, y) => packE(pk, x, y), packBld: (pk, x, y) => packBld(pk, x, y), addPackSolid: (...a) => addPackSolid(...a), addPackOBB: (...a) => addPackOBB(...a), addPackDynSolid: (...a) => addPackDynSolid(...a), resolveCircleVsSolid: (...a) => resolveCircleVsSolid(...a), syncNoAOLayers: r => syncNoAOLayers(r), inPoly: (p, x, y) => inPoly(p, x, y), addSeat: (...a) => addSeat(...a), bindSeatObject: looseSeats.bindObject, makeCarModel: (...a) => makeCarModel(...a), get MAXANI(){ return MAXANI; }, get MQ(){ return MQ; }, get MQ_STAIR(){ return MQ_STAIR; }, get MQ_DESK(){ return MQ_DESK; }, mqXY: (...a) => mqXY(...a), mqAB: (...a) => mqAB(...a), mqIn: (...a) => mqIn(...a), mqTowerH: (...a) => mqTowerH(...a), mqDeskHole: (...a) => mqDeskHole(...a), mqTG: (...a) => mqTG(...a), mqTY: (...a) => mqTY(...a), mqTRect: (...a) => mqTRect(...a), mqTBlk: (...a) => mqTBlk(...a), mqTSign: (...a) => mqTSign(...a), mqLoungeT: (...a) => mqLoungeT(...a), mqLoungeB: (...a) => mqLoungeB(...a), get SOMA_PEOPLE(){ return SOMA_PEOPLE; }, get YBG_TERR(){ return YBG_TERR; }, ybgZT: (...a) => ybgZT(...a), pitStair: (...a) => pitStair(...a), get MV_HOME(){ return MV_HOME; }, get GTRAM(){ return GTRAM; }, get GETTY_KINETIC(){ return GETTY_KINETIC; }, gtramStep: dt => gtramStep(dt), get MATTER(){ return MATTER; }, mtAt: (...a) => mtAt(...a), mtDofT: (...a) => mtDofT(...a), mtClear: (...a) => mtClear(...a), placeSled: (...a) => placeSled(...a), matterStep: dt => matterStep(dt), banner, sfx,
   // A front-door visit is specific to this swimmer in this tab.
   homePlayer:()=>save,
   registerParkedBike,
@@ -8182,7 +8188,7 @@ function buildPack(pk){ if (pk.id === 'marquis'){ MQ.flat = null; MQ.flat = pack
         if (z > .5 && i % 3 === 0){ const gh = packGround(pk, a[0], a[1]), pq = new THREE.CylinderGeometry(.25, .3, z, 6); pq.translate(...W3(a[0], a[1], gh + z/2)); posts.push(pq); addPackSolid(pk, a[0], a[1], .34, gh - .3, gh + z); } } }
     if (beams.length) g.add(new THREE.Mesh(mergeGeometries(beams), std(0xd8d6d0, .5, .3))); if (posts.length) g.add(new THREE.Mesh(mergeGeometries(posts), std(0xc9c6bf, .6, .2))); if (rails.length) g.add(new THREE.Mesh(mergeGeometries(rails), std(0x6a6058, .9))); }
   // trees, and Arashiyama's bamboo
-  { const pts = (D.trees || []).map(([x, y]) => [x, y]), tree = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(.14, .22, 3, 6), std(0x5a4636, .9)); tr.position.y = 1.5; tree.add(tr); const top = treeCrown(THREE, 2, mulberry(193), SUN); top.position.y = 4; top.scale.y = .75; tree.add(top);
+  { const pts = (D.trees || []).map(([x, y]) => [x, y]), tree = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(.14, .22, 3, 6), std(0x5a4636, .9)); tr.position.y = 1.5; tree.add(tr); const top = landCrown(2,193); top.position.y = 4; top.scale.y = .75; tree.add(top);
     const inst = (proto, spots, sc) => { proto.updateMatrixWorld(true); proto.traverse(o => { if (!o.isMesh) return; const geo = o.geometry.clone().applyMatrix4(o.matrixWorld), im = new THREE.InstancedMesh(geo, o.material, spots.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s3 = new THREE.Vector3();
       spots.forEach(([x, y, k], i) => { const [wx, , wz] = W3(x, y, 0); m4.compose(v.set(wx, packGround(pk, x, y), wz), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (x*7 + y*3) % 6.28), s3.setScalar(k || sc)); im.setMatrixAt(i, m4); });
       im.castShadow = im.receiveShadow = true;
@@ -10446,10 +10452,8 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   yield;
   // ---- palms: Mexican fan palms (tall and skinny) and Canary Island date palms (thick, with a big round crown) in rows down Palisades Park ----
   const canary = (h = 6) => { const p = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(.32, .42, h, 9), std(0x7a5f43, .95)); tr.position.y = h/2; p.add(tr);
-    const leafM = new THREE.MeshStandardMaterial({ color: 0x4f8a34, roughness: .75, side: THREE.DoubleSide });
-    for (let i = 0; i < 16; i++){ const shp = new THREE.Shape(); shp.moveTo(0, 0); shp.quadraticCurveTo(1.4, .35, 3.1, 0); shp.quadraticCurveTo(1.4, -.35, 0, 0);
-      const lg = new THREE.ShapeGeometry(shp, 6), lp = lg.attributes.position; for (let k = 0; k < lp.count; k++){ const px = lp.getX(k); lp.setZ(k, -px*px*.07); } lg.computeVertexNormals();
-      const leaf = new THREE.Mesh(lg, leafM); leaf.rotation.set(-Math.PI/2 + (i % 2 ? .1 : .45), i/16*TAU, 0, 'YXZ'); leaf.position.y = h; p.add(leaf); }
+    const crown=landCrown(3.1,178,0,'palm');
+    crown.position.y=h;crown.scale.y=.8;p.add(crown);
     return p; };
   const instanceOf = (proto, spots, target = g) => {   // one model, drawn at many spots: [s, t, scale, turn]
     proto.updateMatrixWorld(true); const by = new Map();
@@ -10531,7 +10535,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     for (const q of fan) addSolid(q[0], q[1], .3); for (const q of can) addSolid(q[0], q[1], .45);
     instC(palm(10.5), fan); instC(canary(6.5), can);
     const tree = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(.14, .2, 3, 6), std(0x6b5440, .9)); tr.position.y = 1.5; tree.add(tr);
-    const top = treeCrown(THREE, 1.9, mulberry(193), SUN); top.position.y = 3.9; top.scale.y = .8; tree.add(top);
+    const top = landCrown(1.9,193); top.position.y = 3.9; top.scale.y = .8; tree.add(top);
     const PR2 = mulberry(3), st = CITY.trees.filter(([s, t]) => !bldAt(s, t) && !(t > 300 && s < 300) && !onRoadway(s, t)); for (const [s, t] of st) addSolid(s, t, .22); instC(tree, st.map(([s, t]) => [s, t, .85 + PR2()*.4, PR2()*TAU])); });
   defer((cg, atC, instC) => {
     const mk = (ph0) => { const pa = [], pb = [], ed = [], ph = [], idx = []; let n = 0;
@@ -12833,6 +12837,7 @@ function enterZoo(stop = 0, startSign = null, startView = null){
       direction:worldSky.light,
       render(scene,cam){ worldSky.drawBehind(renderer,scene,cam); }
     },
+    plants:worldPlants,
     shadowSize:LOWMEM ? 1024 : 2048,
     peers: new THREE.Group(),
     stick, mph:0,
@@ -13020,7 +13025,7 @@ function enterZoo(stop = 0, startSign = null, startView = null){
   loading.onclick = () => state.leave();
   modal.oncancel = e => { e.preventDefault(); if (!$('phonePanel').hidden) closePhone(); else if (!$('boothPanel').hidden) state.resume(); else state.leave(); };
   hud.earthskip = state;
-  hud.src = './wild-walk/index.html?game=45';
+  hud.src = './wild-walk/index.html?game=46';
   modal.append(hud, loading);
   document.body.appendChild(modal);
   cv.style.zIndex = '2147483646';
@@ -19398,7 +19403,7 @@ function buildPromenade(g, P3, at, instanceOf){
     const V = (x, y, z) => new THREE.Vector3(x, y, z), fork = V(0, 2.6, 0); lim(V(0, 0, 0), fork, .2, .15);
     addDetail(barkM,'timber');
     { const mo = new Date().getMonth(), bloom = mo >= 3 && mo <= 5 ? 1 : mo === 6 ? .4 : 0, JR = mulberry(7), tips = [];
-      const spray=treeCrown(THREE,1,mulberry(193),SUN,bloom);
+      const spray=landCrown(1,193,bloom);
       for (let k = 0; k < 4; k++){ const a = k/4*TAU + .4, mid = V(Math.cos(a)*1.1, 4.6, Math.sin(a)*1.1), tip = V(Math.cos(a)*2.3, 6.2, Math.sin(a)*2.3); lim(fork, mid, .12, .09); lim(mid, tip, .09, .05); tips.push(tip);
         const a2 = a + .9, side = V(Math.cos(a2)*1.9, 5.6, Math.sin(a2)*1.9); lim(mid, side, .06, .04); tips.push(side); }
       // Keep the surveyed low forks. Flatten each crown along the existing
@@ -20062,15 +20067,19 @@ function bisonStep(o, dt){
   o.depth = 0; o.vd = 0; o.air = airMax(); o.jumpY = 0;
 }
 function palm(h = 6){
-  const g = new THREE.Group(), trunkM = addDetail(std(0x8a6a48, .9),'timber'),
-    leafM = addDetail(new THREE.MeshStandardMaterial({ color: 0x4d803c, roughness: .79, side: THREE.DoubleSide }),'leaves');
-  let x = 0, y = 0; const lean = (Math.random()-.5)*.5;
-  for (let i=0;i<6;i++){ const seg = new THREE.Mesh(new THREE.CylinderGeometry(.14 - i*.012, .17 - i*.012, h/6, 8), trunkM);
-    seg.position.set(x, y + h/12, 0); seg.rotation.z = -lean*i/6; seg.castShadow = true; g.add(seg); x += Math.sin(lean*i/6)*h/6; y += h/6; }
-  for (let i=0;i<9;i++){ const shp = new THREE.Shape(); shp.moveTo(0,0); shp.quadraticCurveTo(1.2,.45,2.8,0); shp.quadraticCurveTo(1.2,-.45,0,0);
-    const lg = new THREE.ShapeGeometry(shp, 8); const pos = lg.attributes.position;
-    for (let k=0;k<pos.count;k++){ const px = pos.getX(k); pos.setZ(k, -px*px*.09); } lg.computeVertexNormals();
-    const leaf = new THREE.Mesh(lg, leafM); leaf.rotation.set(-Math.PI/2 + .25, i/9*TAU, 0, 'YXZ'); leaf.position.set(x, y, 0); leaf.castShadow = true; g.add(leaf); }
+  const g=new THREE.Group(), trunkM=addDetail(std(0x8a6a48,.9),'timber');
+  // A continuous bent trunk ends at the bud, including on leaning palms.
+  const trunk=new THREE.CylinderGeometry(.097,.17,h,8,6,true);
+  const pos=trunk.attributes.position,lean=(Math.random()-.5)*h*.2;
+  for(let i=0;i<pos.count;i++){
+    const t=pos.getY(i)/h+.5;
+    pos.setX(i,pos.getX(i)+lean*t*t);
+  }
+  trunk.computeVertexNormals();
+  const stem=new THREE.Mesh(trunk,trunkM);
+  stem.position.y=h/2;stem.castShadow=true;g.add(stem);
+  const crown=landCrown(Math.min(2.77,1.24+h*.14),518,0,'fan');
+  crown.position.set(lean,h,0);crown.castShadow=true;g.add(crown);
   return g;
 }
 function umbrella(color){

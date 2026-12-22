@@ -1,4 +1,7 @@
-// Shared tree crowns, palm fronds and understory with alpha cutouts.
+// The game renders planted volumes. Only the offline software preview
+// needs small, camera-facing stamps for its pixel buffer.
+let plants
+const treeCrowns=new WeakMap()
 const leaves=[],batches=[],patches=[],surfaces={},shadeClock={value:0}
 function canopy(kind,variant){
  let c=document.createElement('canvas');c.width=c.height=384
@@ -43,8 +46,7 @@ function canopy(kind,variant){
  let pixels=a.getImageData(0,0,384,384),p=pixels.data
  for(let i=0;i<p.length;i+=4){let f=.88+.22*R();p[i]*=f+variant*.035;p[i+1]*=f;p[i+2]*=f+variant*.15}
  a.putImageData(pixels,0,0)
- let texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace
- leaves.push({texture,pixels:cpu?new Uint32Array(p.buffer):null})}
+ leaves.push(new Uint32Array(p.buffer))}
 // Use the same astronomical sun and moving air as the water. The CPU
 // fallback paints the original sprites and never needs these uniforms.
 const exhibitSun={value:new THREE.Vector3(38,59,-24).normalize()}, exhibitDay={value:1}
@@ -54,21 +56,33 @@ function lightLeaves(shader){
    vec3 base=instanceMatrix[3].xyz;
    float phase=dot(base.xz,vec2(.28,.17));
    float gust=sin(phase+seconds*1.18)+.32*sin(2.4*seconds+phase+base.y);
-   transformed.x+=.009*gust*uv.y;
+   float height=position.y+.5;
+   float freeEnd=height*height+.64*length(position.xz);
+   transformed.x+=.009*gust*freeEnd;
+   transformed.z+=.004*sin(phase+seconds*1.74+position.x*4.)*freeEnd;
+   // Nonuniform instance scaling needs the inverse transpose for normals.
+   float w2=dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz);
+   float h2=instanceMatrix[1].y*instanceMatrix[1].y;
+   vec3 n=normalize(mat3(instanceMatrix)*(normal/max(vec3(w2,h2,w2),vec3(.0001))));
    float warm=pow(max(0.,dot(normalize(base-cameraPosition),leafSun)),3.)*leafDay;
-   float face=dot(normalize(instanceMatrix[0].xz),leafSun.xz);
-   float exposure=clamp(uv.y+.42*face*(uv.x-.5)+.12*sin(phase),0.,1.);
-   canopyLight=mix(vec3(.33,.46,.57),vec3(1.58,1.49,1.03),exposure)*(1.+.49*leafDay)
-     +vec3(.71,.53,.16)*warm*uv.y;
+   float exposure=clamp(1.15*height+.21*dot(n,leafSun)+.075*sin(phase)-.16,0.,1.);
+   canopyLight=mix(vec3(.14,.28,.54),vec3(1.49,1.46,1.04),exposure)*(1.+.46*leafDay)
+     +vec3(.47,.42,.21)*warm*height;
+   canopyLight*=mix(vec3(.86,1.,1.18),vec3(1.19,1.03,.78),.5+.5*sin(5.8*phase));
    #include <project_vertex>`)
  shader.fragmentShader='varying vec3 canopyLight;\n'+shader.fragmentShader.replace('#include <color_fragment>',
    '#include <color_fragment>\ndiffuseColor.rgb*=canopyLight;')
 }
 function makeFoliage(){
  visitorGardens()
- for(let i=0;i<4;i++)canopy(0,i)
- canopy(1,0);canopy(1,1);canopy(2,0);canopy(2,1)
- for(let [x,z,h,tx=x,tz=z] of data.trees){
+ if(cpu){
+   for(let i=0;i<4;i++)canopy(0,i)
+   canopy(1,0);canopy(1,1);canopy(2,0);canopy(2,1)
+ }
+ // Preserve the published planting layout independently of texture work.
+ seed=417900486
+ for(const tree of data.trees){
+ const [x,z,h,tx=x,tz=z]=tree,start=patches.length
  let palm=(Math.abs(tx*71+tz*17)%19===1&&h>8)||((tx-104)**2+(tz-268)**2<540&&h>10&&tx%3===0)
  let w=palm?Math.min(8,h*.53):Math.min(11,h*.72),y=H(x,z)
  if(palm)patches.push([x,y+h-w*.41,z,w,w*.85,4+(Math.floor(Math.abs(x))%2)])
@@ -77,6 +91,7 @@ function makeFoliage(){
  for(let i=0;i<3;i++){
  let q=a+2.094*i,k=w*(.74+R()*.21)
  patches.push([x+C(q)*w*.19,y+h*.73+(i-1)*h*.057,z+S(q)*w*.19,k,Math.min(k*1.45,h*.52),Math.floor(R()*4)])}}
+ treeCrowns.set(tree,patches.slice(start))
  if((tx+tz)%3!==0){
    const size=2.5+R()*2.6
    if(ZooPaths.clear(x,z,size*.42,data))patches.push([x,y+.63,z,size,1.85,6+(Math.floor(Math.abs(x))%2)])
@@ -98,7 +113,8 @@ function makeFoliage(){
    if(!palm)patches.push([x+.8,y+h-1,z-.6,6.2,5.6,3])
    patches.push([x,y+.83,z,3.6,2.6,7])
  }
- // Clear low billboard foliage on the same public aprons as the player.
+ radyPlants()
+ // Clear low foliage on the same public aprons as the player.
  for(let i=patches.length;i--;){
    const [x,y,z,w,h]=patches[i]
    if(y-h/2>H(x,z)+2.8)continue
@@ -110,42 +126,85 @@ function makeFoliage(){
  if(typeof ZooRondavel!=='undefined')ZooRondavel.foliage(patches)
  if(typeof ZooTreetops!=='undefined')ZooTreetops.foliage?.(patches)
  if(typeof ZooSkyfari!=='undefined')ZooSkyfari.foliage(patches,data.tram)
+ // Never grow a bare fork into a gap cleared for a bridge or a cable.
+ const kept=new Set(patches)
+ for(const tree of data.trees){
+   const crowns=treeCrowns.get(tree)
+   if(crowns.some(p=>!kept.has(p)))treeCrowns.set(tree,crowns.filter(p=>kept.has(p)))
+ }
  bake(scene)
- if(!cpu){
- // Bend both crossing surfaces around the crown, including the shadow pass.
- const plane=new T.PlaneGeometry(1,1,3,2),points=plane.attributes.position
- for(let i=0;i<points.count;i++){
-   const x=points.getX(i),y=points.getY(i)
-   points.setZ(i,.135-.49*x*x-.31*y*y)
- }
- plane.computeBoundingSphere()
- for(let idx=0;idx<8;idx++){
- let entries=patches.filter(v=>v[5]===idx),mat=new T.MeshBasicMaterial({map:leaves[idx].texture,alphaTest:.43,side:T.DoubleSide})
- mat.onBeforeCompile=lightLeaves
- let batch=new T.InstancedMesh(plane,mat,entries.length*2)
- batch.frustumCulled=false;batch.castShadow=true;batch.count=0;scene.add(batch)
- batches.push([batch,entries])
- }}
+ if(!cpu)plantBatches()
 }
-function visibleTrees(pos){
- let dummy=new T.Object3D()
- for(let [batch,entries] of batches){
- let i=0
- for(let [x,y,z,w,h] of entries){
- let d2=(pos.x-x)**2+(pos.z-z)**2
- if(d2>16641)continue
- for(let a of (d2>9409?[0]:[0,pi/2])){
- dummy.position.set(x,y,z);dummy.rotation.set(0,a+x*2.17+z*.9,0);dummy.scale.set(w,h,w);dummy.updateMatrix()
- batch.setMatrixAt(i++,dummy.matrix)}
+// The atlas, material and light tint are shared by all nine draws.
+const plantEye=new THREE.Vector3(Infinity,0,Infinity),plantLook=new THREE.Vector3(),facing=new THREE.Vector3()
+let plantAspect=0
+const plantCell=32,plantRanges=[129,44,17]
+function plantBatches(){
+ const map=plants.map
+ const material=new T.MeshBasicMaterial({map,vertexColors:true,alphaTest:.39,side:T.DoubleSide})
+ material.color=canopyTint
+ material.onBeforeCompile=lightLeaves
+ for(const [type,lo,hi] of [['tree',0,4],['palm',4,6],['blade',6,8]]){
+   const grid=new Map()
+   for(const patch of patches){
+     const [x,,z,,,kind]=patch
+     if(kind<lo||kind>=hi)continue
+     const a=Math.floor(x/plantCell),b=Math.floor(z/plantCell),key=a+','+b
+     if(!grid.has(key))grid.set(key,{x:(a+.5)*plantCell,z:(b+.5)*plantCell,rows:[]})
+     grid.get(key).rows.push(patch)
+   }
+   // A square of side 2r overlaps at most ceil(2r/cell)+1 cells per
+   // axis. Even the fullest possible set fits in this instance buffer.
+   const cells=[...grid.values()].sort((a,b)=>b.rows.length-a.rows.length)
+   const levels=plantRanges.map((radius,detail)=>{
+     const count=(Math.ceil(2*radius/plantCell)+1)**2
+     const capacity=cells.slice(0,count).reduce((n,cell)=>n+cell.rows.length,0)
+     const batch=new T.InstancedMesh(plants.geometry(type,detail),material,capacity)
+     batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
+     batch.count=0;batch.frustumCulled=false;batch.castShadow=true
+     scene.add(batch)
+     return batch
+   })
+   batches.push({levels,cells})
  }
- batch.count=i
- // Only the visible prefix changed. Uploading the whole zoo on every
- // update copied mostly unused matrices while walking.
- const buffer=batch.instanceMatrix
- buffer.clearUpdateRanges?.()
- if(i){buffer.addUpdateRange?.(0,i*16);buffer.needsUpdate=true}
- batch.boundingSphere=null
- }}
+}
+function visibleTrees(camera){
+ const pos=camera.position
+ facing.set(0,0,-1).applyQuaternion(camera.quaternion)
+ if(pos.distanceToSquared(plantEye)<2.25&&facing.dot(plantLook)>.985&&plantAspect===camera.aspect)return
+ plantEye.copy(pos);plantLook.copy(facing);plantAspect=camera.aspect
+ // Leave a generous angular margin for turning and for the entire crown.
+ // Keep nearby off-screen trees so they still cast shadows on the trail.
+ const diagonal=Math.atan(Math.tan(camera.fov*pi/360)*Math.hypot(1,camera.aspect))
+ const limit=C(diagonal+.4)
+ const [far,mid,near]=plantRanges
+ for(const {levels,cells} of batches){
+   for(const mesh of levels)mesh.count=0
+   for(const cell of cells){
+    if((cell.x-pos.x)**2+(cell.z-pos.z)**2>(far+plantCell*Math.SQRT1_2)**2)continue
+    for(const [x,y,z,w,h,k] of cell.rows){
+     const dx=x-pos.x,dy=y-pos.y,dz=z-pos.z,ground=dx*dx+dz*dz
+     if(ground>far*far)continue
+     const distance=Math.sqrt(ground+dy*dy)
+     if(distance>72&&facing.x*dx+facing.y*dy+facing.z*dz<distance*limit)continue
+     const size=Math.max(w,h)
+     const mesh=levels[distance<Math.min(near,2.9*size+2.6)?2:distance<Math.min(mid,8.5*size+5)?1:0]
+     const m=mesh.instanceMatrix.array,i=mesh.count++*16
+     const a=x*2.17+z*.9+k*.85,c=w*C(a),s=w*S(a)
+     m[i]=c;m[i+1]=0;m[i+2]=-s;m[i+3]=0
+     m[i+4]=0;m[i+5]=h;m[i+6]=0;m[i+7]=0
+     m[i+8]=s;m[i+9]=0;m[i+10]=c;m[i+11]=0
+     m[i+12]=x;m[i+13]=y;m[i+14]=z;m[i+15]=1
+    }
+   }
+   for(const mesh of levels){
+     const buffer=mesh.instanceMatrix
+     buffer.clearUpdateRanges?.()
+     if(mesh.count){buffer.addUpdateRange?.(0,mesh.count*16);buffer.needsUpdate=true}
+     mesh.boundingSphere=null
+   }
+ }
+}
 function paintFoliage(buffer,depth,w,h,f,cam){
  let m=cam.matrixWorldInverse.elements
  for(let [x,y,z,W,H,k] of patches){
@@ -154,7 +213,7 @@ function paintFoliage(buffer,depth,w,h,f,cam){
  let s=f/d,X=w*.5+s*(x*m[0]+y*m[4]+z*m[8]+m[12]),Y=h*.5-s*(x*m[1]+y*m[5]+z*m[9]+m[13])
  let a=X-s*W/2,b=Y-s*H/2,L=Math.max(0,Math.ceil(a)),R=Math.min(w,a+s*W),U=Math.max(0,Math.ceil(b)),B=Math.min(h,b+s*H)
  if(R<=L||B<=U)continue
- let pix=leaves[k].pixels,du=384/(s*W),dv=384/(s*H),D=1/d
+ let pix=leaves[k],du=384/(s*W),dv=384/(s*H),D=1/d
  for(let j=U;j<B;j++){
  let base=384*Math.floor((j-b)*dv)
  for(let i=L,t=j*w+L;i<R;i++,t++){

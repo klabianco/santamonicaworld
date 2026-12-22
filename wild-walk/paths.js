@@ -104,7 +104,7 @@ const ZooPaths=(()=>{
    if(typeof ZooSabertooth!=='undefined')ZooSabertooth.connect(courts,polygon,d)
    const holes=[polygon(d.garden,'soil'),...d.water.map(([p])=>polygon(p,'water'))]
    // Index only at-grade paths for landscaping. Include 3 m outside the
-   // pavement so even the largest low foliage cards clear shoulders.
+   // pavement so even the largest low plants clear shoulders.
    const bins=new Map(),lanes=[]
    for(const [id,[,width,bridge,p]] of d.paths.entries()){
      if(bridge||p.length<2)continue

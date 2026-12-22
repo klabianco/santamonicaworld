@@ -500,7 +500,7 @@ function buildTile(t){
 }
 // The trail is surveyed in metres, east along X and south along Z.
 // Hosts share sky, sunlight direction and twilight. Keep the existing zoo
-// light intensities for its canopy cards, exhibits and walkable paths.
+// light intensities for its canopy, exhibits and walkable paths.
 const lightVector=new V(38,59,-24),canopyTint=new T.Color()
 let nextLight=0
 function updateZooLight(ms){
@@ -519,9 +519,8 @@ function updateZooLight(ms){
  skylight.color.setRGB(.48+.31*day,.61+.3*day,1.)
  scene.fog.color.setRGB(.049+.78*day+.26*warm,.075+.80*day,.14+.79*day-.11*warm)
  scene.fog.density=.0078
- // Leaf cards use unlit materials. Tint them too so the trees don't glow at night.
+ // The plants have their own light model. Tint them too so the trees don't glow at night.
  canopyTint.setRGB(.15+.85*day,.21+.79*day,.33+.67*day)
- for(const [batch] of batches)batch.material.color.copy(canopyTint)
  r.shadowMap.needsUpdate=true
 }
 const tileEye=new V(Infinity,0,Infinity)
@@ -529,7 +528,7 @@ let lensDetail=false
 function refresh(){
  const p=cam.position,reading=!!gameHost?.explorer?.active
  if(!cpu&&p.distanceToSquared(sun.target.position)>196){
-   visibleTrees(p);sun.target.position.copy(p);sun.position.copy(p).add(lightVector);r.shadowMap.needsUpdate=true
+   sun.target.position.copy(p);sun.position.copy(p).add(lightVector);r.shadowMap.needsUpdate=true
  }
  // Walking and collisions are sampled every frame. Only re-evaluate the
  // distant scenery when the eye has moved 25 cm. Pending builds keep
@@ -564,12 +563,26 @@ function refresh(){
 // Open-ended branches terminate within the crown and trunk.
 const trunk=new T.CylinderGeometry(.45,1,1,7,1,true)
 const branch=new T.CylinderGeometry(.49,1,1,5,1,true)
-function grove([x,z,h]){
- let y=H(x,z),w=Math.min(.39,h*.018),top=h*.78
+function grove(tree){
+ const [x,z,h]=tree,crowns=treeCrowns.get(tree)
+ const y=H(x,z),w=Math.min(.39,h*.018)
+ if(crowns[0]?.[5]>=4){
+   // Palm fronds spring from one bud. The last leaf bases cluster
+   // around the crownshaft, with no hardwood forks on the stem.
+   const top=crowns[0][1]-y
+   add(scene,trunk,'#877258',x,y+top*.5-.19,z,w,top+.42,w)
+   for(let i=0;i<5;i++){
+     const radius=w*(.62+i*.074)
+     add(scene,trunk,i%2?'#755831':'#675137',x,y+top-w*(3-i*.68),z,radius,w*1.09,radius)
+   }
+   return
+ }
+ let top=h*.78
+ if(crowns.length)top=Math.min(top,Math.max(...crowns.map(([,v,,,height])=>v-y+height*.17)))
  add(scene,trunk,'#685443',x,y+top*.5-.21,z,w,top+.42,w)
- if(h>5)for(let i=0;i<3;i++){
- let t=x+z+i*2.094+.48*S(z+i),reach=h*(.14+.046*C(x+i))
- const fork=[x,y+h*(.4+.046*i),z],tip=[x+C(t)*reach,y+h*(.7+.064*S(t)),z+S(t)*reach]
+ if(h>5)for(let i=0;i<crowns.length;i++){
+ const [u,v,b]=crowns[i],t=Math.atan2(b-z,u-x),reach=Math.hypot(b-z,u-x)
+ const fork=[x,y+h*(.4+.046*i),z],tip=[u,v,b]
  if(h<8){L(scene,'#685443',fork,tip,w*.38,branch);continue}
  const elbow=[x+C(t-.31)*reach*.72,y+h*.58,z+S(t-.31)*reach*.72]
  L(scene,'#685443',fork,elbow,w*.54,branch)
@@ -1239,6 +1252,9 @@ if(gameHost){
      }
    })
    for(const item of Object.values(surfaces))resources.add(item.tex)
+   // A trip releases its own meshes. The street trees still use the
+   // parent's leaf texture after the zoo iframe has gone away.
+   if(gameHost.plants)resources.delete(gameHost.plants.map)
    for(const item of resources)item?.dispose()
    routeMask?.dispose()
    sun.shadow.dispose()
@@ -1250,6 +1266,7 @@ function renderScene(){
  r.render(scene,cam)
 }
 function drawZoo(origin){
+ if(!cpu)visibleTrees(cam)
  if(gameHost?.explorer?.active)gameHost.explorer.draw(scene,cam,origin,gameHost.model,renderScene)
  else renderScene()
  gameHost?.capturePhoto?.()
@@ -1471,7 +1488,9 @@ function frame(ms){
  }
  requestAnimationFrame(frame)}
 async function init(){
- let [d,b]=await Promise.all([fetch('map.json?v=walk2').then(v=>v.json()),fetch('ground.bin').then(v=>v.arrayBuffer()),surface.decode(),materials()])
+ const library=cpu?null:gameHost?.plants??import('../js/foliage.js?v=grove1').then(m=>m.createPlants(T))
+ let [d,b,kit]=await Promise.all([fetch('map.json?v=walk2').then(v=>v.json()),fetch('ground.bin').then(v=>v.arrayBuffer()),library,surface.decode(),materials()])
+ plants=kit
  data=d;giraffeWalkRoute=UrbanJungle.connect(d);heights=new Uint16Array(b)
  capeFynbosDepth()
  hippoPoolDepth()

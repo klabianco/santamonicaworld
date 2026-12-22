@@ -93,7 +93,7 @@ try {
   window.preloadZoo = () => {
     if (primedZoo) return;
     primedZoo = true;
-    for (const file of ['map.json','ground.bin']) _pre('preload','wild-walk/'+file,'fetch');
+    for (const file of ['map.json?v=walk2','ground.bin']) _pre('preload','wild-walk/'+file,'fetch');
     // The zoo iframe loads its versioned classic scripts. Module-preloading
     // unversioned copies here fetched the renderer and exhibits twice.
     for (const file of ['surface.jpg','aerial.jpg','bark_willow_02.jpg','concrete_floor_02.jpg']){
@@ -8758,7 +8758,9 @@ function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) retu
       if (worldDone && !posReady){ clearSpawnSpot(o); posReady = true; }
       const query = new URLSearchParams(location.search);
       const zStop = +(query.get('stop') || 0);
-      enterZoo(Number.isFinite(zStop) && zStop > 0 ? Math.min(25, Math.floor(zStop)) : 0, query.has('stop') ? null : query.get('sign'));
+      const start = Number.isFinite(zStop) && zStop > 0 ? Math.min(25, Math.floor(zStop)) : 0;
+      const view = query.has('stop') || query.has('sign') || query.has('walk') ? null : query.get('viewpoint');
+      enterZoo(start, query.has('stop') ? null : query.get('sign'), view);
     });
   }
   const booth = !V.at && V.place ? PHONE_BOOTHS.find(b => b.id === V.place) : null;
@@ -12747,7 +12749,7 @@ async function buildReturnWorld(selected = false){
   shaderWarm = 2;
   loadAssets();
 }
-function enterZoo(stop = 0, startSign = null){
+function enterZoo(stop = 0, startSign = null, startView = null){
   if (teleporting || !ocean) return;
   explorer.close();
   if (zooVisit){ zooVisit.resume(); zooVisit.jump?.(stop); return; }
@@ -12775,7 +12777,7 @@ function enterZoo(stop = 0, startSign = null){
   const url = new URL(location.href);
   const previousPlace = url.searchParams.get('place');
   // Defer visit planning to zoo players. Other worlds never need the route data.
-  const planModule = import('./js/zoo-phone.js?v=visit2').catch(e => { console.warn('Zoo planner unavailable',e); });
+  const planModule = import('./js/zoo-phone.js?v=visit3').catch(e => { console.warn('Zoo planner unavailable',e); });
   const planned = !!url.searchParams.get('walk') && previousPlace==='zoo' && stop===0 && !startSign;
   if (!url.searchParams.has('at') && !url.searchParams.has('stops')){
     url.searchParams.set('place','zoo');
@@ -12820,7 +12822,7 @@ function enterZoo(stop = 0, startSign = null){
       if (event === 'exhibit') traceLog('zoo', { action:'exhibit' });
       visitFlush();
     },
-    THREE, renderer, explorer, contactShade, stop, startSign, first, planned, model:m,
+    THREE, renderer, explorer, contactShade, stop, startSign, startView, first, planned, model:m,
     benchmark:window.frameElement?.dataset.zooBenchmark === '1',
     sunPosition:()=>sunNow(zooLocation),
     get zooHour(){ return skyHour(zooLocation); },
@@ -12882,8 +12884,9 @@ function enterZoo(stop = 0, startSign = null){
       phoneBadge();
       if (!$('phonePanel').hidden && phoneScreen==='home') showPhone();
     },
-    cart(active){
+    cart(active,kind){
       state.onCart = active;
+      state.onLift = active && kind === 'elevator';
       if (active && m.userData.real) m.userData.real.s.visible=false;
       modal.classList.toggle('onCart',active);
     },
@@ -12899,13 +12902,14 @@ function enterZoo(stop = 0, startSign = null){
     get menuOpen(){ return !$('phonePanel').hidden || !$('boothPanel').hidden || teleporting || state.leaving; },
     get hydrated(){ return mpHydrated; },
     get spawnAngle(){ return spawnAngle(); },
-    sharesSpawn(x,z){ return spawnOccupied((ZOO_X+x)*METERS,z*METERS,.65,mpKey()); },
-    occupied(x,z,radius){ return spawnOccupied((ZOO_X+x)*METERS,z*METERS,radius); },
+    sharesSpawn(x,z,h){ return spawnOccupied((ZOO_X+x)*METERS,z*METERS,.65,mpKey(),h); },
+    occupied(x,z,radius,h){ return spawnOccupied((ZOO_X+x)*METERS,z*METERS,radius,null,h); },
     sync(dt, seconds, x, z, height, angle){
       const seat = state.rides?.local;
       const pose = seat ? zooPresence(seat.x,seat.z,seat.h,seat.ang,m.userData.kind==='swimmer')
                         : zooPresence(x,z,height,angle,m.userData.kind==='swimmer');
       if (state.seated || seat) pose.l=4;
+      state.presence = {x:pose.x,y:pose.y,h:seat?.h ?? height};
       const ride = seat?.tag || state.previewTag?.() || '';
       pose.rd=ride || state.poseTag?.() || '';
       if (ride !== state.lastRide){ state.lastRide=ride; mpSendT=0; }
@@ -12983,9 +12987,18 @@ function enterZoo(stop = 0, startSign = null){
       mpLast = ''; mpSendT = 0;
       origin.add(m);
       m.visible = camMode !== 'first';
+      // The detailed avatar is a sibling of the simple rig. Rescue both
+      // before disposing of the zoo's meshes and materials.
+      const detailed = m.userData.real?.s;
+      if (detailed){ origin.add(detailed); detailed.visible = m.visible && REAL.on(); }
       state.planner?.clearLink(url);
       try { state.dispose?.(); } catch (e){ console.warn('Zoo cleanup', e); }
       if (url.searchParams.get('place') === 'zoo'){
+        // Only consume arrival parameters that belonged to this trip.
+        // A later visit through Places should reopen at the main gate.
+        if (previousPlace && PLACE_ALIASES[previousPlace.toLowerCase()] === 'zoo'){
+          for (const key of ['stop','sign','viewpoint']) url.searchParams.delete(key);
+        }
         if (previousPlace && PLACE_ALIASES[previousPlace.toLowerCase()] !== 'zoo') url.searchParams.set('place',previousPlace);
         else url.searchParams.delete('place');
         history.replaceState(history.state, '', url);
@@ -13007,7 +13020,7 @@ function enterZoo(stop = 0, startSign = null){
   loading.onclick = () => state.leave();
   modal.oncancel = e => { e.preventDefault(); if (!$('phonePanel').hidden) closePhone(); else if (!$('boothPanel').hidden) state.resume(); else state.leave(); };
   hud.earthskip = state;
-  hud.src = './wild-walk/index.html?game=43';
+  hud.src = './wild-walk/index.html?game=44';
   modal.append(hud, loading);
   document.body.appendChild(modal);
   cv.style.zIndex = '2147483646';
@@ -22872,8 +22885,20 @@ let musicT = null;
 function toggleMusic(){ musicOn = !musicOn; clearInterval(musicT); if (musicOn){ let i = 0; const tune = [523, 659, 784, 659, 587, 698, 880, 698, 523, 659, 784, 1047, 988, 784, 659, 587];
   musicT = setInterval(() => { if (!document.hidden) sfx(tune[i++ % tune.length], .32, 'triangle', .025); if (i % 4 === 1) sfx(131, .3, 'sine', .04); }, 380); } }
 // which way and how far
-function friendsOnline(){ const out = []; if (!ocean) return out;
-  for (const f of friends){ const o = [...others].find(([k]) => k === f.uid || k.startsWith(f.uid + '_'))?.[1]; if (!o) continue; const dx = o.x - ocean.x, dy = o.y - ocean.y, m = Math.round(Math.hypot(dx, dy)/METERS);
+function friendsOnline(){ const out = [], me = zooVisit ? zooVisit.presence : ocean; if (!me) return out;
+  for (const f of friends){
+    const o = [...others].find(([k]) => k === f.uid || k.startsWith(f.uid + '_'))?.[1]; if (!o) continue;
+    if ((o.ac === 'zoo') !== !!zooVisit){
+      out.push({ ...f, location:o.ac === 'zoo' ? 'San Diego Zoo' : 'Outside the zoo' });
+      continue;
+    }
+    const dx = o.x - me.x, dy = o.y - me.y;
+    const rise = zooVisit && Number.isFinite(o.w) ? zooPeerFloor(o) - me.h : 0;
+    const horizontal = Math.hypot(dx, dy)/METERS, m = Math.round(Math.hypot(horizontal, rise));
+    if (horizontal < 1 && Math.abs(rise) >= 2){
+      out.push({ ...f, location:m+' m '+(rise>0?'above':'below')+' you' });
+      continue;
+    }
     const dirs = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];   // (-y is north and +x, the beach, is east, as on the maps)
     out.push({ ...f, m, dir: dirs[((Math.round(Math.atan2(dy, dx)/(Math.PI/4)) % 8) + 8) % 8] }); } return out; }
 // the screens
@@ -22891,7 +22916,7 @@ const phoneApps = {
 function phoneShortcuts(){
   const personal = ['store','wallet','health','player'];
   if (zooVisit) return {
-    tools:[...(zooVisit.planner && !zooVisit.planner.guide ? ['plan'] : []),'shows','tours','camera',...(zooVisit.onCart ? [] : ['controls']),'shareZoo',...(account ? ['friends'] : []),...personal],
+    tools:[...(zooVisit.planner && !zooVisit.planner.guide ? ['plan'] : []),...(zooVisit.onLift ? [] : ['shows','tours']),'camera',...(zooVisit.onCart ? [] : ['controls']),'shareZoo',...(account ? ['friends'] : []),...personal],
     dock:['go','map',zooVisit.planner?.guide ? 'myWalk' : 'next','return']
   };
   if (STANDALONE && !account) personal.push('signin');
@@ -22907,7 +22932,7 @@ function phoneTile(id){
   const [name, icon] = phoneApps[id];
   const count = id === 'friends' ? inbox.length : id === 'health' ? healthAlerts() : id === 'shows' && zooVisit?.showDue ? 1 : 0;
   const badge = count ? `<b>${count}</b>` : '';
-  const hint = id === 'next' && zooVisit?.nextLabel ? ` title="${htmlText(zooVisit.nextLabel)}"` : '';
+  const hint = id === 'next' && zooVisit?.nextLabel ? ` title="Jump to ${htmlText(zooVisit.nextLabel)}" aria-label="Next stop. Jump to ${htmlText(zooVisit.nextLabel)}"` : '';
   return `<button class="app" data-app="${id}" type="button"${hint}><i><span aria-hidden="true">${icon}</span>${badge}</i><span>${name}</span></button>`;
 }
 function phoneRank(){
@@ -22967,7 +22992,7 @@ function phonePlayer(){
   const name = fbAuth ? whoName() : save.label;
   return `<h3>${htmlText(name || 'Guest')}</h3>${phoneRank()}
     <div class="prow"><div class="who">${htmlText(location)}<small>${htmlText(city)}${speed == null ? '' : ' · '+speed+' mph'}</small></div></div>
-    ${zooVisit?.planner?.guide ? '<button class="phone-action" type="button" data-app="myWalk">My zoo walk</button>' : zooVisit?.nextLabel ? `<button class="phone-action" type="button" data-app="next">Next stop · ${htmlText(zooVisit.nextLabel)} ${phoneIcon('next')}</button>` : ''}`;
+    ${zooVisit?.planner?.guide ? '<button class="phone-action" type="button" data-app="myWalk">My zoo walk</button>' : zooVisit?.nextLabel ? `<button class="phone-action" type="button" data-app="next">Jump to ${htmlText(zooVisit.nextLabel)} ${phoneIcon('next')}</button>` : ''}`;
 }
 const socialTabs = {friends:'Friends', messages:'Messages', find:'Find friends'};
 const phoneGroups = [
@@ -23033,7 +23058,7 @@ function showPhone(scr = 'home', arg = null){
     <h3>Send a voice message</h3><p>Hold the button, talk, and let go to send (up to 15 seconds).</p><p class="pnote" id="phoneNote" role="status"></p>
     ${friends.length ? friends.map((f, i) => `<div class="prow"><div class="who">${htmlText(f.name)}</div><button class="pbtn talk" data-talk="${i}" type="button">Hold to talk</button></div>`).join('') : '<p>Add a friend first (in the Friends app).</p>'}`;
   else if (scr === 'find'){ const on = friendsOnline(); h = `
-    ${on.length ? on.map(f => `<div class="prow"><div class="who">${htmlText(f.name)}<small>${f.m} m to the ${f.dir}</small></div></div>`).join('') : `<p>${friends.length ? 'No friends are nearby right now.' : 'Add someone in Friends to see their direction and distance here.'}</p>`}`; }
+    ${on.length ? on.map(f => `<div class="prow"><div class="who">${htmlText(f.name)}<small>${htmlText(f.location || (f.m ? f.m+' m to the '+f.dir : 'Right here'))}</small></div></div>`).join('') : `<p>${friends.length ? 'No friends are nearby right now.' : 'Add someone in Friends to see their direction and distance here.'}</p>`}`; }
   else if (scr === 'health'){ const f = Math.round(fullNow()), w = Math.round(wetNow()), bar = (v, c) => `<div class="hbar"><i style="width:${v}%;background:${v < 25 ? '#e53935' : c}"></i></div>`;
     h = `<div class="prow">${phoneIcon('food')}<div class="who">Food · ${f}%<small>${f < 25 ? 'Very hungry! Find something to eat.' : f < 45 ? 'Getting hungry.' : 'Full enough.'}</small>${bar(f, '#43a047')}</div></div>
     <div class="prow">${phoneIcon('water')}<div class="who">Water · ${w}%<small>${w < 25 ? 'Very thirsty! Find something to drink.' : w < 45 ? 'Getting thirsty.' : 'Not thirsty.'}</small>${bar(w, '#29a3e0')}</div></div>`; }
@@ -23258,11 +23283,13 @@ function stepBeams(dt){
     }
   }
 }
-function spawnOccupied(x, y, radius = 1.65, yieldTo = null){
+function zooPeerFloor(q){ return q.w - (q.c === 'swimmer' ? 1.2 : .12); }
+function spawnOccupied(x, y, radius = 1.65, yieldTo = null, floor){
   for (const [id,q] of others){
     // Only one client moves if two new arrivals pick the same spot.
     if (yieldTo && id >= yieldTo) continue;
     if (q.t && Date.now() - q.t > 90000) continue;
+    if (Number.isFinite(floor) && q.ac === 'zoo' && Math.abs(zooPeerFloor(q) - floor) > 2) continue;
     if (Math.hypot((q.x ?? q.sx) - x, (q.y ?? q.sy) - y) < radius*METERS) return true;
   }
   return false;

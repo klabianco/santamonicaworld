@@ -1,0 +1,10 @@
+#atlasTools:not([hidden]){display:flex;align-items:center;gap:5px;width:fit-content;margin:10px 0 7px}
+#guide #atlasTools button{min-width:44px;height:44px;padding:0 10px;border:0;border-radius:12px;background:#13564a;color:white;font:700 24px/1 system-ui;box-shadow:none}
+#guide #atlasTools #atlasFit{font-size:14px;margin-left:3px}
+#guide #atlasTools button:disabled{background:#e1ebe9;color:#516966;cursor:default}
+#atlasScale{font:700 14px system-ui;font-variant-numeric:tabular-nums;min-width:48px;text-align:center}
+#atlasPanel :focus-visible{outline:3px solid #167bbc;outline-offset:2px}
+#atlasView[tabindex]{overflow:hidden;border-radius:12px;margin-bottom:12px}
+#atlasView[tabindex] #atlas{transform-origin:0 0;margin:0;border-radius:0;touch-action:none}
+#atlasView.zoomed #atlas{cursor:grab}
+#atlasView.zoomed #atlas:active{cursor:grabbing}

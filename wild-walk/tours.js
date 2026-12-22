@@ -238,6 +238,13 @@ const ZooTours=(()=>{
      lens.textContent='Eat'
    }
  }
+ // Riding between floors is part of the same walk. Stow the lens and
+ // guide during the ride, keeping this stop and its lighting on arrival.
+ function lift(active){
+   if(!trip||ride)return
+   if(active)zoom(false)
+   bar.hidden=active
+ }
  function walk(){
    if(tracked){
      if(pointers.size||goal||Math.hypot(walker.vx,walker.vy)>.01||keys.ArrowLeft||keys.ArrowRight||keys.KeyA||keys.KeyD)tracked=null
@@ -455,7 +462,7 @@ const ZooTours=(()=>{
    try{jump(stop())}finally{internal=false}
    zoom(false);updateBar()
  }
- return {init,open,drive,walk,skip,end,startBus,
+ return {init,open,drive,walk,skip,end,startBus,lift,
    get bus(){return !!ride?.bus},
    get destination(){return ride?.bus?[128,184]:data.stops[stop()][1]},
    travel(){if(!internal)end()},

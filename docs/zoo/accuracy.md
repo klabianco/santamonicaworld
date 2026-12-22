@@ -1,5 +1,7 @@
 # San Diego Zoo • entrance to the giraffes
 
+[22 December path review](public-paths.md) · [Matched game views](path-views/) · [Height and GPS comparisons](path-views/survey.html)
+
 Reviewed 16 December 2026. Scope is the public walk through Front Street and the Outback to the Urban Jungle viewing fence. All estimates remain open accuracy issues. Use the [live walk](https://earthskip.com/?place=zoo&hour=12) to rehearse. Rely on posted signs and staff for current access and closures. [Compare six views](https://earthskip.com/docs/zoo/).
 
 [Visitor behavior, hands and playtests](people.md) · [Path surfaces and clearances](paths.md) · [Sydney’s Grill, return paths and current measurements](sydney.md) · [Giraffe viewing rail and sign evidence](visitor-rail.md) · [Wayfinding update and sign photographs used for reference](signs.md) · [Current sign tests](https://earthskip.com/tests/zoo-benchmark.html?game&signs). The five original comparisons and timings below are a 13 December baseline.

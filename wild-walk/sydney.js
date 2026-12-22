@@ -218,6 +218,7 @@ const SydneyCourt=(()=>{
  }
  function build(){
    sign();garden();skyline()
+   if(typeof ZooPathVerges!=='undefined')ZooPathVerges.junction()
    // Palm trunks at the ends of the two light strands.
    const [a,b,c]=palms.map(([x,z],j)=>[x,z,H(x,z)+[5.65,5.94,5.5][j]])
    for(const [x,z,h] of palms){

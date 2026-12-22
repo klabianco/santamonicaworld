@@ -1,0 +1,100 @@
+// Keep the public underwater route, both galleries and the pool volume
+// in agreement. Includes animated geometry, not just the rig's origin.
+const vm=require('node:vm')
+const {program,context}=require('./zoo-scene.cjs')(true)
+function audit(){
+ const {room,upper}=ZooPlunge
+ const path=data.paths[189][3],plaza=data.paths[190][3]
+ const [pool,level]=data.water[5]
+ let count=0,peak=0,walked=0
+ for(let j=1;j<path.length;j++){
+   const [x,z]=path[j-1],dx=path[j][0]-x,dz=path[j][1]-z
+   const len=Math.hypot(dx,dz),steps=Math.ceil(len/.14)
+   for(const offset of [-.72,0,.72]){
+     let last
+     for(let i=0;i<=steps;i++){
+       const u=x+dx*i/steps+dz*offset/len,v=z+dz*i/steps-dx*offset/len
+       const h=H(u,v),q=trailSurface(u,v,h)
+       assert.ok(q&&Math.hypot(q.x-u,q.z-v,q.h-h)<.03,'Pinched ramp at '+[u,v])
+       if(i)peak=Math.max(peak,Math.abs(q.h-last)*steps/len)
+       last=q.h
+       count++
+     }
+   }
+ }
+ assert.ok(peak<.1,'Unexpected ramp grade '+peak)
+ // Aim an eye-height ray at the visitor side of the pane. The glass is
+ // an opaque barrier to the reach test. It must still stop a person.
+ for(const [f,s,t] of [[room,6.42,1.85],[room,10.2,1.76],[room,14,1.63],
+     [upper,1.91,2.14],[upper,5.31,2.14]]){
+   const [x,z]=f.xy(s,t),h=H(x,z),eye=h+1.65
+   const [u,v]=f.xy(s,.21)
+   assert.ok(EarthSight.clear({x,y:eye,z},{x:u,y:eye,z:v},trailSolids,H),'Blocked view at '+s)
+   assert.ok((f===room?eye<level-.35:eye>level+.24),'Wrong view of waterline')
+   let d=t
+   for(let i=0;i<40;i++){
+     const hit=trailSurface(...f.xy(s,d-.08),h)
+     d=f.local(hit.x,hit.z)[1]
+     assert.ok(d>(f===room?.76:.30),'Walked past guard or glass at '+[s,d])
+   }
+   assert.equal(ZooPlunge.location(x,z,nearest(x,z).s.id),data.stops[6][0])
+ }
+ const line=[...path,...plaza.slice(1,4),[-354.6,333.65],[-352.8,333.35],[-350.45,333.25],
+   upper.xy(5.31,2.15),upper.xy(1.91,2.18),[-349.56,326.67],[-351,325.52],
+   [-352.79,323.15],[-355.83,319.68],[-358.24,319.13],plaza[6]]
+ for(const reverse of [false,true])for(const brisk of [false,true]){
+   const [first,...through]=reverse?line.slice().reverse():line
+   const dt=brisk?1/60:1/30
+   Object.assign(walker,{x:first[0],y:first[1],gh:H(...first),vx:0,vy:0})
+   for(const [u,v] of through)for(let i=0;;i++){
+     const dx=u-walker.x,dz=v-walker.y,d=Math.hypot(dx,dz)
+     if(d<.085)break
+     assert.ok(i<650,'Blocked heading to '+[u,v]+' at '+[walker.x,walker.y])
+     const h=walker.gh
+     EarthMotion.onFoot(walker,dx/d,dz/d,EarthMotion.footSpeed(brisk),dt)
+     walked+=EarthMotion.step(walker,dt,trailSurface,Math.hypot(walker.vx,walker.vy)*dt,.5)
+     assert.ok(Math.abs(h-walker.gh)<.033,'Bad gallery step at '+[walker.x,walker.y])
+   }
+ }
+ console.log('Polar Bear Plunge',walked.toFixed(1),'m walked,',count,'ramp probes, peak',(peak*100).toFixed(2)+'%')
+ // Exercise the actual swim controller, including normal gliding,
+ // turning, dives and voluntary approaches to visitors in both rooms.
+ const g=actor(()=>polarSwimmer(-342,334,.4),()=>null).g,v=new T.Vector3()
+ let seq=2718
+ Math.random=()=>(seq=seq*16807%2147483647)/2147483647
+ const tick=swimmer(g,pool,level,{peek:true,clear:ZooPlunge.swimClear,aim:ZooPlunge.swimAim,dive:ZooPlunge.swimDepth})
+ const state={seed:.3}
+ lifeCam=cam
+ let frames=0,checks=0,dives=0,peeks=0,meters=0,low=Infinity,high=-Infinity,minGap=Infinity
+ for(let i=0;i<30*300;i++){
+   const {x,z}=g.position
+   cam.position.set(...(i<4500?room.at(10,1.79,68.96):upper.at(2.5,1.67,69.81)))
+   tick(state,i/30,1/30)
+   meters+=Math.hypot(x-g.position.x,z-g.position.z)
+   if(i%9)continue
+   frames++
+   if(g.position.y<level-1.3)dives++
+   if(g.userData.peeking)peeks++
+   low=Math.min(low,g.position.z)
+   high=Math.max(high,g.position.z)
+   assert.ok(ZooPlunge.swimClear(g.position.x,g.position.z,pool))
+   g.updateMatrixWorld(true)
+   g.traverseVisible(o=>{
+     if(!o.isMesh||o===g.userData.ring)return
+     const pos=o.geometry.getAttribute('position')
+     for(let j=0;j<pos.count;j+=3){
+       v.fromBufferAttribute(pos,j).applyMatrix4(o.matrixWorld)
+       // All sampled points must be closer to the origin than the
+       // minimum edge clearance, even while the bear is turning.
+       assert.ok((v.x-g.position.x)**2+(v.z-g.position.z)**2<1.93**2,'Through the wall')
+       minGap=Math.min(minGap,v.y-H(v.x,v.z))
+       checks++
+     }
+   })
+ }
+ assert.ok(minGap>0,'Swimmer in bed '+minGap)
+ assert.ok(dives&&peeks&&meters>110&&low<333&&high>344,'Did not exercise both ends and dive '+[dives,peeks,meters,low,high])
+ console.log(frames,'swim poses,',checks,'vertex checks,',meters.toFixed(1),'m swum, minimum sampled floor gap',minGap.toFixed(3),'m')
+}
+program.push('('+audit.toString()+')()')
+vm.runInNewContext(program.join('\n;\n'),context)

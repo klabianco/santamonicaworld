@@ -188,11 +188,11 @@ var ZooHands=(()=>{
  // Fixed benches face local +Z. Their seats stay out of the movable
  // prop protocol, and reloading a scenery tile reuses the same entry.
  const benches=new Map()
- function bench(x,z,a){
+ function bench(x,z,a,floor=H(x,z)){
    if(!gameHost)return
    const key=x+','+z
    if(benches.has(key))return
-   const position=new THREE.Vector3(x,H(x,z),z)
+   const position=new THREE.Vector3(x,floor,z)
    benches.set(key,{fixed:true,big:true,g:{position,rotation:{y:a+Math.PI}}})
  }
  const fwd=()=>[Math.cos(walker.ang),Math.sin(walker.ang)]
@@ -200,7 +200,14 @@ var ZooHands=(()=>{
    if(q.owner)return Infinity
    const p=cam.position,u=q.g.position,x=u.x-p.x,z=u.z-p.z,d=Math.hypot(x,z)
    if(d>(q.big?1.36:1.38)||Math.abs(u.y-roadHeight)>1.12||q===seat?.chair)return Infinity
-   const [fx,fz]=fwd(),dot=(x*fx+z*fz)/(d||1)
+   const [fx,fz]=fwd()
+   let dot=(x*fx+z*fz)/(d||1)
+   // In third person, a visitor can walk along a gallery and then
+   // turn the camera toward the bench without turning their avatar.
+   // The front, height, line of sight and occupancy checks still apply.
+   if(q.fixed&&typeof chase!=='undefined'&&chase&&typeof yaw==='number'){
+     dot=Math.max(dot,(-x*Math.sin(yaw)-z*Math.cos(yaw))/(d||1))
+   }
    if(aim&&dot<.26)return Infinity
    if(q.fixed){
      // Approach the seat from its open side, never through the back rail.
@@ -224,7 +231,7 @@ var ZooHands=(()=>{
    return d*(1.6-dot)*(q.big?1:.44)
  }
  function occupied(x,z,h,r){
-   return !!gameHost?.occupied?.(x,z,r+.32)||ZooVisitors.occupied(x,z,r,null,h)
+   return !!gameHost?.occupied?.(x,z,r+.32,h)||ZooVisitors.occupied(x,z,r,null,h)
  }
  function inWay(x,z,h,a){
    const d=ZooCarry.reach
@@ -243,7 +250,7 @@ var ZooHands=(()=>{
  function move(body,next,surface){
    return ZooCarry.move(body,next,surface,trailSolids,inWay)
  }
- function available(){return !skyRide&&!guide.open&&!gameHost?.menuOpen&&!walker.jumps}
+ function available(){return !skyRide&&!(typeof ZooLifts!=='undefined'&&ZooLifts.active)&&!guide.open&&!gameHost?.menuOpen&&!walker.jumps}
  function look(){
    focus=visitor=chairTarget=hatTarget=null
    if(!available()||held?.big)return
@@ -660,5 +667,7 @@ var ZooHands=(()=>{
      h.position.set(g.position.x-fz*across-fx*back,g.position.y+(held.big?.912:.085),g.position.z+fx*across-fz*back)
    }
  }
- return {build,bench,bowlSeat,tableSeat,use,action,carry,pose,poseTag,peerPose,releasePeers,tap,reset,stand,toggleSeat,move,turn,blocks,get seated(){return !!seat},get held(){return held}}
+ return {build,bench,bowlSeat,tableSeat,use,action,carry,pose,poseTag,peerPose,releasePeers,tap,reset,stand,toggleSeat,move,turn,blocks,
+   get seatReady(){return !!chairTarget&&available()&&Number.isFinite(reachable(chairTarget))},
+   get seated(){return !!seat},get held(){return held}}
 })()

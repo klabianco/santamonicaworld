@@ -1,5 +1,7 @@
 # San Diego Zoo walkthrough views
 
+[22 December path review](public-paths.md) · [Matched game views](path-views/) · [Height and GPS comparisons](path-views/survey.html)
+
 19 December 2026 · [Walk the zoo](https://earthskip.com/sd-zoo/) · [Earlier route evidence](accuracy.md)
 
 These are sight lines to check against the HG Virtual Tour. The footage is an edited walk. The model uses approximate eye positions, dimensions, planting and materials. It does not establish current venue operations, accessibility or animal locations.
@@ -13,7 +15,7 @@ These are sight lines to check against the HG Virtual Tour. The footage is an ed
 | [42:12–42:37](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=2532s) | Look past the low rail toward the feeding basket and rock shelter. Try the three-species panel | The eastern basket location is inferred. The western panel has separate photographic evidence |
 | [46:30–46:52](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=2790s) | Basecamp sign, lanterns, globe, animal sculptures, butterfly façade and glazed doors | The film turns before entering Spineless Marvels. It does not validate the gallery interior |
 | [1:00:30–1:01:22](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=3630s) | Panda Ridge gate, bamboo layers, glass and the unobstructed panda label | Viewing depth and plant density remain estimates |
-| [1:06:15–1:06:31](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=3975s) | Polar Bear Plunge rock shelves, teal beams, paved viewing shelter and pool-facing benches | Only the above-water approach is covered here |
+| [1:06:15–1:06:31](https://www.youtube.com/watch?v=X5ABcCKzKnE&t=3975s) | Polar Bear Plunge rock shelves, teal beams, paved viewing shelter and pool-facing benches | This cue covers the upper gallery. See the [underwater entrance](path-views/#beararch) for the separate lower route |
 
 ## Rechecking the walk
 

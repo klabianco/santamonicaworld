@@ -10,6 +10,8 @@ function part(start,end){
 }
 const code=['wild-walk/three.js','js/earth-sight.js','wild-walk/visitors.js','wild-walk/hands.js'].map(read)
 code.push(part('const ZOO_X =','const directZoo ='),
+ part('function zooPeerFloor(','function spawnAngle('),
+ part('function friendsOnline()', '// the screens'),
  part('function barefoot(o)', 'function toggleShoes('),
  part('function mpTick(','// what another player is doing'),
  part('function drawOthers(','\n}\n')+'\n}',
@@ -57,6 +59,22 @@ code.push(part('const ZOO_X =','const directZoo ='),
  state.sync(.3,2,1,0,-.39,0)
  assert.equal(packet.rd,'')
  assert.equal(packet.l,4)
+ // The phone and collision checks must agree at vertically stacked
+ // lobbies, even when the parked ocean avatar is on another continent.
+ let zooVisit=state
+ const friends=[{uid:'local-test'}]
+ state.presence={x:other.x,y:other.y,h:81.21}
+ other.w=60.15+1.2
+ assert.equal(spawnOccupied(other.x,other.y,1,null,81.21),false)
+ assert.equal(spawnOccupied(other.x,other.y,1,null,60.15),true)
+ assert.equal(friendsOnline()[0].location,'21 m below you')
+ other.c='turtle';other.w=81.21+.12
+ other.x+=4*METERS
+ assert.equal(friendsOnline()[0].m,4)
+ assert.equal(friendsOnline()[0].dir,'east')
+ assert.equal(spawnOccupied(other.x,other.y,1,null,81.21),true)
+ zooVisit=null
+ assert.equal(friendsOnline()[0].location,'San Diego Zoo')
  for(const tag of ['c:9:1','zw:NaN','zw:2320',{},null]){
    ZooHands.peerPose(peer.userData,tag,0)
    assert.equal(arm.rotation.z,Math.PI,'Malformed tag changed pose')

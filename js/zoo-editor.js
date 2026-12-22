@@ -1,6 +1,6 @@
 import {choices,groups,paces,budgets,breaks,stays,metres,duration,clock,toggleStop,nameOf,
-  itinerary,groupedPlan,spareText,advice,sources,planLink} from './zoo-plan.js?v=visit2'
-import {trails} from '../data/zoo-trails.js?v=visit1'
+  itinerary,groupedPlan,spareText,advice,sources,planLink} from './zoo-plan.js?v=visit3'
+import {trails} from '../data/zoo-trails.js?v=visit3'
 
 const shapes={
   share:'M12 15V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2',

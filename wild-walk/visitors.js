@@ -312,7 +312,16 @@ const ZooVisitors=(()=>{
    }
  }
  function build(){
-   lanes=segments.filter(s=>!s.bridge&&s.width>=2)
+   // These groups plant each shoe against the terrain grid. A stair can
+   // start on the ground yet rise to a deck, or pass above another lane.
+   // Keep group spawns and their next turns on continuous ground paths.
+   lanes=segments.filter(s=>{
+     if(s.bridge||s.level||ZooPaths.exterior(s.id)||s.width<2)return false
+     // Groups can start anywhere on a segment and turn at its far end.
+     // Leave the last approach to each construction screen clear.
+     const gate=visitorLimit(s.id)
+     return !gate||s.index+1<gate.i
+   })
    for(let i=0;i<7;i++){
      const a=actor(()=>{
        const g=group(scene),n=1+Math.floor(Math.random()*3)

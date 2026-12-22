@@ -22,9 +22,9 @@ for(let i=0;i<=60;i++){
    within(bottom(sq.userData.tail),0,.15,mode+' tail')
  }
 }
-within(prairieGround(170.5,477.4),.199,.201,'sand')
-within(prairieGround(166.4,475.2),.453,.455,'burrow slope')
-within(prairieGround(167,477),.499,.501,'mound')
+within(prairieGround(209.03,448.07),.199,.201,'sand')
+within(prairieGround(209.86,444.07),.453,.455,'burrow slope')
+within(prairieGround(...prairieHills[0]),.499,.501,'mound')
 const dog=prairieDogActor(0,0,0,0),u=dog.userData;bake(dog)
 for(let i=0;i<=50;i++){
  const t=i/50

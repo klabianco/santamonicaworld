@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f6ee">
+<title>Zoo path evidence · EarthSkip</title>
+<meta name="description" content="See where EarthSkip’s San Diego Zoo paths have support from public GPS traces and 2024 laser measurements. Explore the ground profile of a trail or bridge.">
+<link rel="icon" href="../../../earthskip.svg" type="image/svg+xml">
+<link rel="stylesheet" href="views.css">
+<link rel="stylesheet" href="survey.css">
+<script src="../../../data/zoo-views.js?v=walk1" defer></script>
+<script src="survey.js" defer></script>
+</head>
+<body>
+<header>
+  <a href="../../../" class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 14C10 15 5 3 15 3q6 0 7 7c-6-6-10 4-3 4h3M2 19q2 2 5 0t5 0 5 0 5 0"/></svg>EarthSkip</a>
+  <span class="where">San Diego Zoo</span>
+  <a href="./" class="plan">Compare the views →</a>
+</header>
+<main>
+  <div class="heading">
+    <div><div class="eyebrow">Trail survey · December 2026</div>
+    <h1>Where we have evidence</h1></div>
+    <a href="../path-survey.csv" download>Download data ↓</a>
+  </div>
+  <p id="intro">Select a line to check the game against the evidence. Segment numbers belong to EarthSkip. The signs at the zoo use a different numbering system.</p>
+  <section class="survey">
+    <figure>
+      <div class="toolbar">
+        <div class="modes" role="group" aria-label="Color the map by">
+          <button id="trace" aria-pressed="true">GPS traces</button>
+          <button id="lidar" aria-pressed="false">Laser survey</button>
+        </div>
+        <button id="zoom" type="button" aria-pressed="false">Zoom in</button>
+      </div>
+      <div class="paper">
+        <svg aria-label="San Diego Zoo game segments. Choose a path here or in the list." id="map" viewBox="-435 -260 830 820">
+          <image x="-450" y="-257" width="960" height="850" href="trails.svg"/>
+          <g id="segments"></g>
+          <path id="halo" stroke="white"/><path id="pick" stroke="#bf4129"/>
+          <circle id="point" fill="#bf4129" stroke="white" stroke-width="2" r="7"/>
+        </svg>
+        <span class="north" aria-hidden="true">↑ N</span>
+        <span id="selected"></span>
+        <span id="ruler"></span>
+      </div>
+      <figcaption id="key"><span>0%</span><span>1–49%</span><span>50–89%</span><span>90–100%</span><span>Selected</span></figcaption>
+      <p id="metric"></p>
+    </figure>
+    <aside>
+      <label for="paths">Choose a game segment</label>
+      <select id="paths"></select>
+      <div aria-live="polite">
+        <h2 id="name">Loading trail survey…</h2>
+        <p id="type"></p>
+        <div class="results">
+          <p><strong id="gps"></strong>within 6 m of a GPS trace pixel</p>
+          <p><strong id="heights"></strong>usable laser comparisons</p>
+        </div>
+        <h3>Walking height in metres</h3>
+        <div class="legend"><span>Game floor</span><span>Laser samples</span><span id="other" hidden>Other level</span></div>
+        <svg viewBox="0 0 430 155" aria-label="Height in NAVD88 metres against distance along this path" role="img" id="profile"></svg>
+        <p id="delta"></p>
+      </div>
+      <div class="links"><a id="google" target="_blank" rel="noopener">Google Maps ↗</a>
+        <a id="osm" target="_blank" rel="noopener"></a><a id="see" href="./">Compare in game →</a>
+      </div>
+      <p id="problem" role="alert" hidden>The survey could not be loaded. <a href="../path-survey.csv">Open the data table.</a></p>
+    </aside>
+  </section>
+  <section class="limits">
+    <div><h3>What the map covers</h3><p>These 196 segments include the visitor paths and nine modeled connections. The full data table includes the closed and screened approaches, perimeter paths, gates and lift doors too. Several routes overlap at different heights. Select each level from the list.</p></div>
+    <div><h3>How to read the colors</h3><p>Color shows the share of samples with evidence. A nearby trace can be on another path. Trace dates, transport and users are unknown. Missing traces can mean poor reception or sparse coverage. Some survey measurements also helped set the game heights.</p></div>
+    <div><h3>Where the data came from</h3><p><a href="https://www.openstreetmap.org/?layers=G#map=16/32.736/-117.151">Public GPS traces</a> · <a href="https://www.fisheries.noaa.gov/inport/item/80431/full-list">2024 laser survey</a> · <a href="https://github.com/klabianco/santamonicaworld/blob/main/docs/zoo/public-paths.md">Method and sources</a></p><p>For your visit, check the <a href="https://zoo.sandiegozoo.org/plan-your-visit">zoo’s current information</a>.</p></div>
+  </section>
+  <footer>Map and GPS layer © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · ODbL. Terrain survey by USGS. Independent reconstruction.</footer>
+</main>
+</body>
+</html>

@@ -1,6 +1,6 @@
 // One plan for the editor, in-game phone, guided walk and visit-day checklist.
 // No account, save data, party names, dates or player position in shared links.
-import { trails } from '../data/zoo-trails.js?v=visit1'
+import { trails } from '../data/zoo-trails.js?v=visit3'
 
 export const choices = {
   giraffes: {name:'Giraffes', area:'Urban Jungle', stop:4, stay:10, look:[48.24,86.14], tilt:.075,
@@ -107,7 +107,7 @@ export function toggleStop(plan,id) {
 // Forward and reverse hints are tied to sections, not hard-coded itineraries.
 // Each can be used on the way to a second destination or back to the exit.
 const cues = {
-  front:['Walk through the gates to Front Street.','Follow Zoo Exit signs back to the main entrance.'],
+  front:['Walk through the entrance gates to Front Street.'],
   outback:['On Front Street follow Urban Jungle at red 5, then Outback at 6 toward Sydney’s at 8.',
            'Follow Front Street past Outback and red 6 and 5 to the entrance plaza.'],
   patio:['At red 8 keep Sydney’s patio on your left.','Pass the patio toward red 8.'],
@@ -131,8 +131,11 @@ const cues = {
   flamingos:['Take the path toward Flamingo Lagoon and Monkey Trail.','Walk back from the lagoon to Front Street.'],
   gorillas:['Continue on Monkey Trail to the gorilla viewing area.',
             'Follow Monkey Trail back toward Flamingo Lagoon.'],
+  shops:['Stay on Front Street to the Kids Store junction.','Continue past the shops toward the entrance plaza.'],
+  exit:['Follow the macaw EXIT sign by the Kids Store and pass through the exit gates.'],
+  forecourt:['Outside the gates, bear left across the forecourt to the main entrance.'],
   reptiles:['Follow Front Street past Reptile House toward point 1.',
-            'Return on Front Street past Reptile House toward the entrance.'],
+            'Follow Front Street north to the Kids Store junction.'],
   skyfari:['Follow signs for Skyfari East.','Head back to Front Street from the east station.'],
   basecamp:['Continue toward Wildlife Explorers Basecamp.','Return to Front Street toward Skyfari East.']
 }
@@ -152,7 +155,9 @@ for(const [id,{from,line}] of Object.entries(trails)){
   edges[id]={length,minutes,line}
 }
 export function route(from,to) {
-  const a=branch(from),b=branch(to)
+  // Start and finish at the same meeting point outside the zoo.
+  // The last leg uses the exit, never the entrance gates in reverse.
+  const a=branch(from),b=branch(to==='gate'&&from!=='gate'?'forecourt':to)
   while(a.length&&b.length&&a[0]===b[0]){a.shift();b.shift()}
   const line=[],steps=[],metresAt=[0]
   let minutes=0
@@ -177,6 +182,11 @@ export function route(from,to) {
   for(const [i,s] of steps.entries()){
     if(s.back)continue
     const prior=steps[i-1]
+    if(to==='gate'){
+      if(s.key==='plaza')s.hint='At red 4, follow Zoo Exit toward the shops.'
+      if(s.key==='south')s.hint='Follow Front Street south toward the exit.'
+      if(s.key==='exit')s.hint='Turn '+(prior?.back?'right':'left')+' at the macaw EXIT sign by the Kids Store. Walk through the exit gates.'
+    }
     if(s.key==='outback'&&prior?.key==='front')s.hint='Turn right. '+s.hint
     if(s.key==='grill'&&prior?.key==='patio')s.hint='Turn left just beyond the patio.'
     if(s.key==='jungle'&&prior?.key==='grill')s.hint='Pass the first left by the covered walkway.'
@@ -217,10 +227,10 @@ export function itinerary(plan) {
   return {plan,speed,legs,length,walking,staying,elapsed,spare,backBy,steep}
 }
 
-// Compare complete visit orders, including the return. Depth-first order
-// on this tree uses each selected branch twice and keeps nearby stops together.
+// Group nearby stops and leave the branch toward the exit until last.
+// That way the final walk to the gate does not retrace the shops.
 export function groupedPlan(plan) {
-  const ordered=[]
+  const ordered=[],towardExit=['gate',...branch('forecourt')]
   function visit(id) {
     const stop=plan.stops.find(s=>s.id===id)
     if(stop)ordered.push(stop)
@@ -230,7 +240,9 @@ export function groupedPlan(plan) {
       const pos=path.indexOf(id)
       if(pos>=0&&path[pos+1]&&!branches.includes(path[pos+1]))branches.push(path[pos+1])
     }
-    for(const child of branches)visit(child)
+    const next=towardExit[towardExit.indexOf(id)+1]
+    for(const child of branches)if(child!==next)visit(child)
+    if(branches.includes(next))visit(next)
   }
   visit('gate')
   return {...plan,stops:ordered}

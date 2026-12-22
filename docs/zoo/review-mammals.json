@@ -371,15 +371,15 @@
     ]
   },
   {
-    "habitat": "Wildlife Explorers Basecamp · Wild Woods",
+    "habitat": "Africa Rocks · Kopje",
     "species": "Meerkat",
     "variants": [
       "Meerkat"
     ],
-    "status": "unverified",
-    "source": "https://zoo.sandiegozoo.org/animals/meerkat",
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/africa-rocks",
     "date": "undated",
-    "notes": "The game puts a mob on mapped way 1268823845. The Zoo guide lists Africa Rocks. Check whether there is also a Basecamp exhibit or whether the roster changed.",
+    "notes": "The zoo lists meerkats in the Kopje. The sign and glazing in the walk align with OSM way 1481687652 beside path 52. Group size and positions are estimates.",
     "tests": [
       "zoo-mammals.cjs"
     ]
@@ -393,7 +393,7 @@
     "status": "documented",
     "source": "https://zoo.sandiegozoo.org/wildlife-explorers-basecamp",
     "date": "undated",
-    "notes": "The Zoo confirms prairie dogs in Desert Dunes. The species choice, burrow spacing and apparent shared yard with the fox are unconfirmed.",
+    "notes": "The zoo confirms prairie dogs in Desert Dunes. The walk passes their sign beside path 121. Burrows, group size and the precise partition within the mapped outline are estimates.",
     "tests": [
       "zoo-rodents.cjs"
     ]
@@ -436,7 +436,7 @@
     "status": "documented",
     "source": "https://zoo.sandiegozoo.org/wildlife-explorers-basecamp",
     "date": "undated",
-    "notes": "The Zoo identifies the species in Desert Dunes. The game shares a sandy outline with prairie dogs. Verify the real partitions and daytime resting spot.",
+    "notes": "The zoo identifies the species in Desert Dunes. The fox uses the smaller eastern section along the return walk. The partition and resting place are estimates.",
     "tests": [
       "zoo-mammals.cjs"
     ]

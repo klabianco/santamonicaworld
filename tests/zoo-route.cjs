@@ -21,11 +21,15 @@ assert.equal(data.stops[0][0],'Main Entrance')
 assert.equal(data.stops[4][0],'Giraffe')
 assert.ok(data.stops.length>16&&data.stops[16][0]==='Skyfari East')
 assert.ok(Math.abs(length-541.51)<.02)
-assert.equal(data.paths.length,206)
-assert.equal(data.paving.lanes.length,170)
+assert.equal(data.paths.length,214)
+assert.equal(data.paving.lanes.length,163)
+assert.equal(data.marvelsStairs,206)
+assert.equal(data.marvelsWalk,207)
+assert.equal(data.monkeyLower,208)
+assert.equal(data.monkeyUpper,209)
 for(const [i,[,w,bridge,p]] of data.paths.entries()){
  const lane=data.paving.lanes.find(v=>v.id===i)
- assert.equal(Boolean(lane),!bridge,'Raised span painted on ground '+i)
+ assert.equal(Boolean(lane),!bridge&&p.length>1,'Incorrect ground lane for way '+i)
  if(!lane)continue
  assert.equal(lane.width,w)
  assert.equal(lane.p,p)
@@ -34,7 +38,7 @@ for(const [i,[,w,bridge,p]] of data.paths.entries()){
    assert.ok(!data.paving.holes.some(a=>inside(x,z,a.p)),'Way enters water or garden '+i)
  }
 }
-for(const [material,count] of [['concrete',59],['asphalt',12],['wood',3],['paved',14],['unknown',118]])
+for(const [material,count] of [['concrete',74],['asphalt',12],['wood',7],['paved',14],['unknown',107]])
  assert.equal(data.paths.filter((_,i)=>ZooPaths.finish(i)===material).length,count,material)
 for(const [x,z,h] of data.trees){
  if(!ZooPaths.inCourt(x,z,data)&&!goneTree([x,z]))
@@ -78,6 +82,10 @@ assert.equal(ZooSigns.relative(90,pi),-90)
 assert.equal(ZooSigns.relative(5,-355*pi/180),10)
 assert.equal(ZooSigns.nearestPost(150.84,127.09).arms[0].labels.join('/'),'Outback/Sydney’s Grille/Africa Rocks')
 assert.equal(ZooSigns.nearestPost(148.73,-4.18).id,8)
+const kopje=ZooSigns.nearestPost(13,-198.82)
+assert.equal(kopje.id,10)
+assert.equal(kopje.arms[0].deg,90,'Walk east from 10 along the Kopje windows')
+assert.equal(ZooSigns.nearestPost(105.4,-183.7)?.id!==10,true)
 assert.equal(ZooSigns.nearestPost(129.81,228.32).id,5)
 assert.ok(ZooSigns.nearestPost(129.81,228.32).arms[0].labels.includes('Rondavel Room'))
 // At these junctions the closest centerline belongs to a narrower spur.
@@ -136,9 +144,9 @@ const grades=Array.from({length:Math.floor(length)-9},(_,m)=>10*(gradeSample(m+1
 const peak=Math.max(...grades.map(Math.abs))
 assert.ok(Number.isFinite(peak))
 console.log('Largest modeled 10 m grade',peak.toFixed(1)+'%, starting at',grades.findIndex(g=>Math.abs(g)===peak),'m')
-function walkRoute(points){
+function walkRoute(points,level){
  const [x,y]=points[0]
- Object.assign(walker,{x,y,gh:H(x,y),vx:0,vy:0})
+ Object.assign(walker,{x,y,gh:level??H(x,y),vx:0,vy:0})
  let steps=0,m=0,high=walker.gh,low=high
  for(const [u,v] of points.slice(1)){
    let n=0
@@ -163,15 +171,15 @@ assert.equal(new Set(ZooVenues.all.map(v=>v.name)).size,18)
 assert.equal(ZooVenues.all.filter(v=>v.windowService).length,8)
 for(const v of ZooVenues.all){
  const {point,reach,shift,d,name,windowService}=v
- const origin=point(shift,reach),q=nearest(...origin,null,null,true)
+ const origin=point(shift,reach),q=nearest(...origin,v.level,null,true)
  assert.ok(q.d<=q.s.width/2-.32||publicCourts.some(c=>inside(...origin,c.p)),'Disconnected '+name)
  const end=windowService?.46:1.55-d
  const steps=[origin,point(0,.72),point(0,end)]
- walkRoute(steps)
- assert.equal(ZooVenues.at(walker.x,walker.y)?.name,name)
- const [x,z]=point(0,end-.16),limit=trailSurface(x,z,H(x,z))
+ walkRoute(steps,v.level)
+ assert.equal(ZooVenues.at(walker.x,walker.y,undefined,walker.gh)?.name,name)
+ const [x,z]=point(0,end-.16),limit=trailSurface(x,z,v.level??H(x,z))
  assert.ok(limit&&(limit.x-v.x)*v.s+(limit.z-v.z)*v.c>=end-.09,'Crossed counter '+name)
- walkRoute(steps.reverse())
+ walkRoute(steps.reverse(),v.level)
 }
 for(const [i,n] of [[0,6],[1,10],[2,5]]){
  const v=ZooVenues.street[i]
@@ -203,21 +211,26 @@ for(const [id,start,end] of [[110],[111],[112],[31,3,7],[31,28,33],[17,3,9],[94,
 {
  gameHost={}
  AREA_HOOKS.find(([x,z])=>x===-344&&z===345)[2]()
- const [a,b]=data.water[5][0].slice(9,11),ang=Math.atan2(a[0]-b[0],a[1]-b[1])
- const at=(s,d)=>[b[0]+S(ang)*s-C(ang)*d,b[1]+C(ang)*s+S(ang)*d]
- for(const s of [8.64,11.91]){
-   const [x,z]=at(s,2.78),[u,v]=at(s,3.72)
-   assert.ok(ZooPaths.inCourt(...at(s,4.57),data),'Gap behind bench')
+ const at=ZooPlunge.upper.xy
+ for(const s of [1.91,5.31]){
+   const [x,z]=at(s,2.22),[u,v]=at(s,3.16)
+   assert.ok(ZooPaths.inCourt(...at(s,3.95),data),'Gap behind bench')
    assert.ok(!ZooPaths.inCourt(...at(s,-.3),data),'Gallery extends into pool')
    const p=trailSurface(x,z,H(x,z))
-   cam.position.set(p.x,p.h+1.65,p.z);roadHeight=p.h;walker.ang=Math.atan2(v-p.z,u-p.x)
+   cam.position.set(p.x,p.h+1.65,p.z);roadHeight=p.h
+   // In third person the camera faces the seat after walking sideways.
+   globalThis.chase=s>5
+   globalThis.yaw=Math.atan2(p.x-u,p.z-v)
+   walker.ang=Math.atan2(v-p.z,u-p.x)+(chase?pi/2:0)
    assert.ok(ZooHands.toggleSeat()&&gameHost.seated,'Cannot sit by the polar pool')
    assert.ok(Math.hypot(cam.position.x-u,cam.position.z-v)<.02)
    assert.ok(ZooHands.toggleSeat()&&!gameHost.seated,'Cannot leave gallery bench')
    assert.ok(Math.hypot(cam.position.x-x,cam.position.z-z)<.02)
    const contact=trailSurface(...at(s,.05),p.h),[X,Z]=at(s,0)
-   assert.ok((contact.z-Z)*S(ang)-(contact.x-X)*C(ang)>.29,'Passed through the polar window')
+   assert.ok((contact.z-Z)*S(ZooPlunge.upper.angle)-(contact.x-X)*C(ZooPlunge.upper.angle)>.29,'Passed through the polar window')
  }
+ delete globalThis.chase
+ delete globalThis.yaw
  gameHost=null
  console.log('Polar gallery seats, exits and pool barrier passed')
 }
@@ -692,7 +705,8 @@ console.log('Patio actions and '+prev.size+' visitors passed, '+distance.toFixed
  const stops=data.stops.map(s=>s.slice())
  habitatArrivals(stops)
  const views=stops.filter(s=>Number.isFinite(s[3]))
- assert.equal(views.length,15)
+ assert.equal(views.length,17)
+ assert.ok([16,17].every(i=>views.includes(stops[i])),'Both tram views face the platforms')
  assert.equal(new Set(views.map(s=>s[0])).size,views.length)
  for(const [name,[x,z],[u,v],tilt] of views){
    const n=nearest(x,z,null,name==='Eagle Trail'?name:null)
@@ -709,7 +723,7 @@ console.log('Patio actions and '+prev.size+' visitors passed, '+distance.toFixed
  catYard(densePoly(OKAPI_YARD))
  assert.equal(walls(),count)
  assert.equal(yardWindows.size,yards)
- console.log('15 clear public trail views, original sign route and repeat exhibit walls passed')
+ console.log('15 clear public trail views plus 2 tram approaches, original sign route and repeat exhibit walls passed')
 }
 
 `)
@@ -730,7 +744,7 @@ const trip = planner.parsePlan(dom.location.search)
 const launch = new URL(planner.planLink(trip,'game','https://earthskip.com/zoo.html'))
 assert.equal(launch.searchParams.get('stop'),'0')
 assert.equal(launch.searchParams.get('walk'),'giraffes')
-assert.equal(planner.itinerary(trip).walking,14)
+assert.equal(planner.itinerary(trip).walking,15)
 for(const key of ['giraffes','pandas','skyfari','gorillas','tigers','africa'])assert.ok(planner.choices[key],key)
 vm.runInNewContext(script('docs/zoo/index.html'),{...dom})
 const choices=element('places').children

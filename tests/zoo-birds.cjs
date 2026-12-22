@@ -258,12 +258,14 @@ for(const [kind,min,max] of [['macaw',.81,.915],['rock',.27,.32],['motmot',.38,.
    section(life,'function lifeTick(','function insideBy('),
    section(life,'const FLAMINGO_LAGOON','// Scripps Aviary:'),
    section(read('grounds'),'const lagoonStarts=','function barrier('),
+   read('path-plunge'),
    `;({
      water(){seed=38;waterAndFences();return seed},
      build(){seed=577261;tileActors=[];AREA_HOOKS[0][2]();return tileActors},
      get seed(){return seed},lifeTick,dropActors,ACTORS,lagoonStarts,lagoonFooting
    })`
  ].join('\n'),{Math:clockRandom,T,V:T.Vector3,scene:lagoonScene,pi:Math.PI,data:{...map,rails:[]},
+   shadeClock:{value:0},exhibitDay:{value:1},
    heights:new Uint16Array(fs.readFileSync(__dirname+'/../wild-walk/ground.bin').buffer),
    AREA_HOOKS:hooks,lifeCam:null,busesMade:true,visitorsMade:true,hummersMade:true,fliesMade:true,lizardsMade:true,skyMade:true,trunkGap:()=>Infinity,barrier(){},cpu:false,gameHost:null,detail:x=>x})
  assert.equal(rig.water(),1824730819,'unchanged seed after water decoration')

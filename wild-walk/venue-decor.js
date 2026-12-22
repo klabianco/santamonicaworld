@@ -185,6 +185,34 @@ function venueDecor(g,name,shop,w,d,windowService=false){
  }
 }
 
+// The service faces on the shaded courts have different roof lines
+// and signs. See the visitor photographs in docs/zoo/path-courts.md.
+function venueCourtFront(g,i,span,top,gap,offset=0){
+ if(i===43){
+   // The right half of the Rocks Box frontage is a silver roll-down
+   // shutter. Its left edge stops against the open service window.
+   const end=span/2-offset,w=end-gap-.27,u=(end+gap)/2
+   Q(g,'#a9abad',u,1.79,.078,w,1.61,.082)
+   if(!cpu)for(let k=0;k<16;k++)Q(g,'#747372',u,1.06+k*.098,.129,w,.012,.018)
+   Q(g,'#d5d5cd',u,2.16,.145,w*.82,.49,.042)
+   placard(g,u,2.16,.172,w*.78,.44,'#c4c8c3',[['ROCKS BOX',.5,.69,'#31434d']])
+   Q(g,'#773627',-offset,2.74,.139,span-.08,.18,.29)
+   Q(g,'#8d4234',-offset,top-.16,.085,span+.08,.32,.23)
+   Q(g,'#999fa1',0,.81,.114,2*gap+.2,.36,.16)
+   return
+ }
+ const green='#306e56',red='#bc3823',cream='#fff1ca'
+ Q(g,green,0,(top+4.14)/2,.068,span,top-4.14,.17)
+ Q(g,'#cc775d',0,3.81,.76,span-.5,.146,1.99).rotation.x=.41
+ Q(g,red,0,3,.99,span-.62,.78,.2)
+ Q(g,'#854331',0,4.84,.186,4.3,.86,.136)
+ placard(g,0,4.84,.261,4.13,.74,cream,[['HUA MEI CAFÉ',.5,.64,'#7e2821','bold italic']])
+ for(const x of [-gap,gap])Q(g,green,x,1.76,.162,.172,1.66,.269)
+ if(!cpu){
+   for(let j=0;j<8;j++)Q(g,'#21513e',0,4.31+j*.26,.161,span,.022,.01)
+   for(let j=0;j<4;j++)Q(g,'#a62d23',0,2.69+j*.191,1.096,span-.62,.016,.01)
+ }
+}
 // Storefront colours, roof treatments and displays reference the photos
 // at zoo.sandiegozoo.org/shopping. Keep all trim clear of the door opening.
 function venueShopFront(g,name,w){
@@ -212,6 +240,11 @@ function venueShopFront(g,name,w){
    placard(g,0,2.95,.348,w-.015,.62,ivory,[['PANDA  SHOP',.54,.63,'#962622']])
    for(const s of [-1,1]){
      Q(g,dark,s*1.22,1.31,.178,.16,2.62,.069)
+     // Corrugated silver wings flanking the covered shop entrance.
+     Q(g,'#b4bdbf',s*4.37,1.45,.094,5.28,3.12,.115)
+     Q(g,dark,s*4.37,3.02,.2,5.38,.127,.46)
+     Q(g,dark,s*1.77,1.75,.24,.16,3.6,.17)
+     if(!cpu)for(let j=0;j<35;j++)Q(g,'#788285',s*(1.91+j*.145),1.5,.158,.032,2.93,.03)
      L(g,dark,[0,3.86,.88],[s*1.89,3.39,.88],.054)
      Q(g,'#83837e',s*.94,3.625,.48,1.96,.084,.8).rotation.z=-s*.245
      for(const z of [-.39,-1.93]){

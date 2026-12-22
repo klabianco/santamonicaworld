@@ -118,7 +118,128 @@ const ZooPlaza=(()=>{
    B(g,paint,0,4.62,0,.063,.092,.063)
    EarthMotion.addPackSolid(trailSolids,x,z,.408,y-.3,y+4.67)
  }
+ // The macaw marks the turn into the exit passage. Its wing and lettering
+ // shapes are estimates. The two-height cluster above 23 fixes its location.
+ function exitMarker(){
+   const x=152.18,z=314.82,y=H(x,z),g=group(scene,x,y,z,-.97)
+   const pole='#273933',blue='#155783',red='#ac2536',white='#fffdf0'
+   B(g,pole,0,.056,0,.31,.112,.31,rod)
+   L(g,pole,[0,-.25,0],[0,5.96,0],.105)
+   EarthMotion.addPackSolid(trailSolids,x,z,.24,y-.14,y+5.96)
+   // Raised white lettering is visible in software mode too.
+   for(const angle of [0,pi]){
+     const face=group(g,0,3.82,0,angle)
+     Q(face,blue,0,0,.255,.88,2.67,.22)
+     Q(face,red,0,0,.39,.743,2.46,.083)
+     function bar(u,h,w,d,a=0){Q(face,white,u,h,.459,w,d,.071).rotation.z=a}
+     bar(-.173,.89,.102,.49)
+     for(const h of [.69,.89,1.09])bar(.036,h,.353,.091)
+     for(const a of [-.665,.665])bar(0,.298,.113,.586,a)
+     bar(0,-.298,.125,.433)
+     for(const h of [-.095,-.5])bar(0,h,.356,.082)
+     bar(0,-.902,.113,.48)
+     bar(0,-.701,.484,.099)
+   }
+   // The bird faces into the passage. The coloured wing tips and long
+   // tail rise above the peak of the lettering.
+   const bird=group(scene,x,94.03,z,2.078)
+   const scarlet='#cf3636',gold='#efae25',azure='#267aa6'
+   B(bird,scarlet,0,0,0,.22,.217,.615).rotation.x=.19
+   B(bird,scarlet,0,-.043,.5,.19,.179,.23)
+   B(bird,'#392b28',0,-.12,.714,.09,.113,.064)
+   B(bird,'#e4d0a9',0,-.041,.69,.132,.122,.105)
+   for(const side of [-1,1]){
+     B(bird,white,.153*side,-.053,.56,.047,.107,.12)
+     B(bird,pole,.196*side,-.032,.58,.022)
+     B(bird,scarlet,.041*side,.107,-.844,.084,.035,.68).rotation.x=.105
+     B(bird,azure,.125*side,.116,-.726,.042,.025,.524).rotation.x=.105
+     const wing=group(bird,0,0,-.043)
+     wing.rotation.z=.224*side
+     B(wing,scarlet,.583*side,0,0,.64,.095,.36)
+     B(wing,gold,1.071*side,.01,-.01,.46,.066,.33)
+     for(let i=0;i<6;i++){
+       const m=B(wing,i>2?azure:gold,1.38*side,0,.242-i*.119,.494-.028*i,.043,.104)
+       m.rotation.y=side*(i-.5)*.15
+     }
+   }
+ }
+
+ // OSM 1118759015 and 13587192670. The old flat slab inherited palm
+ // heights. The USGS profile peaks at 92.46 m about 1.4 m past the scanners.
+ function exitGate(){
+   const [,[x,z],[u,v]]=data.paths[149][3],yaw=Math.atan2(u-x,v-z)
+   const y=H(x,z),g=group(scene,x,y,z,yaw)
+   const frame='#443b39',canvas='#e9dfcc',metal='#bdc7c8',silver='#e1e3df'
+   const eave=91.79-y,ridge=92.46-y,mid=1.36,run=2.46
+   function contact(a,b,w,d,h){
+     EarthMotion.addPackOBB(trailSolids,x,z,-yaw,a-w/2,a+w/2,-b-d/2,-b+d/2,y-.32,y+h)
+   }
+   for(const side of [-1,1]){
+     const end=mid+side*run
+     const roof=Q(g,canvas,0,(eave+ridge)/2,(end+mid)/2,9.32,.084,Math.hypot(run,ridge-eave)+.05)
+     roof.rotation.x=side*Math.atan2(ridge-eave,run)
+     Q(g,canvas,0,eave-.261,end,9.35,.536,.082)
+     Q(g,frame,0,eave-.532,end,9.35,.047,.092)
+     for(let j=-4;j<=4;j++){
+       const a=1.15*j
+       L(g,frame,[a,eave-.052,end],[a,ridge-.052,mid],.041,box)
+     }
+     for(const a of [-4.56,4.56]){
+       Q(g,frame,a,eave/2-.09,end,.109,eave+.18,.109)
+       contact(a,end,.109,.109,eave)
+     }
+   }
+   // The side return runs back along the shop. Both end gates are open.
+   Q(g,'#a9977e',5.67,92.35-y,.5,2.21,.19,11.61)
+   for(const b of [-5,6.05]){
+     Q(g,frame,5.67,(92.35-y)/2-.1,b,.136,92.35-y+.2,.136)
+     contact(5.67,b,.136,.136,92.35-y)
+   }
+   for(const a of [-2.735,4.35]){
+     Q(g,frame,a,1.425,7.1,.12,3,.12)
+     contact(a,7.1,.12,.12,3)
+   }
+   Q(g,frame,.81,2.963,7.1,7.25,.139,.15)
+   Q(g,frame,0,ridge-.072,mid,9.23,.086,.097)
+   for(let i=-5;i<=5;i++)B(g,'#fff3cb',i*.79,ridge-.154,mid,.054,.068,.054,rod)
+   for(const a of [-2.25,2.25]){
+     const f=mid+run-.062
+     Q(g,'#608136',a,eave-.269,f,3.31,.503,.054)
+     placard(g,a,eave-.269,f-.032,3.26,.472,'#67863a',[
+       ['Thank you for visiting the San Diego Zoo',.536,.285,'#fff9eb']],pi)
+   }
+   // Open stainless channels. Keep both directions clear, including
+   // for a player who leaves by mistake and wants to turn around.
+   for(const a of [-3.09,-1.03,1.03,3.09]){
+     Q(g,metal,a,.469,.27,.38,1.04,1.22)
+     Q(g,silver,a,1.013,.27,.4,.055,1.24)
+     Q(g,frame,a,.085,.27,.405,.113,1.235)
+     Q(g,frame,a,1.15,-.014,.08,.226,.087)
+     Q(g,metal,a,1.31,-.04,.404,.313,.12)
+     Q(g,'#283b49',a,1.31,-.103,.31,.213,.024)
+     for(const side of [-.279,.279]){
+       const t=a+side
+       for(const d of [-.48,.91])L(g,silver,[t,-.04,d],[t,.865,d],.028)
+       L(g,silver,[t,.865,-.48],[t,.865,.91],.032)
+     }
+     contact(a,.216,.618,1.465,1.47)
+   }
+   // Dark belt rails beside the scanners, clear of the through lanes.
+   for(const [a,b] of [[-3.09,-2.735],[3.09,4.35]]){
+     for(let i=0;i<=2;i++){
+       const t=a+(b-a)*i/2,d=.97+i*3
+       L(g,frame,[t,-.02,d],[t,1.02,d],.035)
+       B(g,metal,t,.039,d,.161,.052,.161,rod)
+       contact(t,d,.265,.265,1.02)
+     }
+     for(const h of [.52,.97])L(g,frame,[a,h,.97],[b,h,6.97],.042,box)
+     const at=(t,d)=>[x+t*C(yaw)+d*S(yaw),z-t*S(yaw)+d*C(yaw)]
+     EarthMotion.wall(trailSolids,...at(a,.97),...at(b,6.97),y-.08,y+1,.023)
+   }
+ }
  function build(){
+   exitMarker()
+   exitGate()
    // Move the coarse three-metre canopy behind the map, keeping the
    // foliage and the trunk contact together, clear of the printed face.
    const tree=data.trees.find(([x,z,h])=>x===146&&z===250&&h===3)
@@ -127,6 +248,7 @@ const ZooPlaza=(()=>{
    bronze(133.67,265.84,1.82,'NGAGI')
    lamp(136.57,263.9)
    lamp(137.36,276.56)
+   if(typeof ZooPathVerges!=='undefined')ZooPathVerges.cover(132.94,237.18,.369)
    for(const [x,z] of [[137.36,264.03],[135.54,264.51],[138.08,275.53]]){
      const y=H(x,z),g=group(scene,x,y,z)
      B(g,'#bd8a51',0,.353,0,.352,.79,.352,new T.CylinderGeometry(1,.61,1,12))

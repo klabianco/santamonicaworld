@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f6ee">
+<title>San Diego Zoo path comparisons · EarthSkip</title>
+<meta name="description" content="Compare 34 views through EarthSkip’s San Diego Zoo. See how each trail changed, check the sources and start walking in 3D.">
+<link rel="icon" href="../../../earthskip.svg" type="image/svg+xml">
+<link rel="stylesheet" href="views.css">
+<script src="../../../data/zoo-views.js?v=walk1" defer></script>
+<script src="notes.js" defer></script>
+<script src="views.js" defer></script>
+</head>
+<body>
+<header>
+  <a href="../../../" class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 14C10 15 5 3 15 3q6 0 7 7c-6-6-10 4-3 4h3M2 19q2 2 5 0t5 0 5 0 5 0"/></svg>EarthSkip</a>
+  <span class="where">San Diego Zoo</span>
+  <a href="../../../zoo.html" class="plan">Plan a visit <span aria-hidden="true">↗</span></a>
+</header>
+<main>
+  <div class="heading">
+    <div aria-live="polite">
+      <div class="eyebrow"><span id="counter"></span><span id="area"></span></div>
+      <h1 id="title">Zoo path comparisons</h1>
+    </div>
+    <nav aria-label="Viewpoints">
+      <button id="prev" aria-label="Previous viewpoint" title="Previous viewpoint">←</button>
+      <label class="choose">All views <span aria-hidden="true">⌄</span>
+        <select id="scenes" aria-label="Choose a viewpoint"></select>
+      </label>
+      <button id="next" aria-label="Next viewpoint" title="Next viewpoint">→</button>
+    </nav>
+  </div>
+  <div class="layout">
+    <figure>
+      <div id="frame" class="frame">
+        <img id="before" width="1240" height="765" alt="">
+        <img id="after" width="1240" height="765" alt="">
+        <span class="tag old">Before</span><span class="tag new">Now</span>
+        <span class="divider" aria-hidden="true"></span>
+        <input id="slider" type="range" min="0" max="100" value="38" aria-label="Amount of earlier view shown" aria-describedby="hint">
+      </div>
+      <figcaption>
+        <div class="modes" role="group" aria-label="Compare game versions">
+          <button data-mode="100">Before</button><button data-mode="50">Compare</button><button data-mode="0">Now</button>
+        </div>
+        <button id="device" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="2" width="13" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg>Phone view</button>
+      </figcaption>
+      <p id="hint">Drag the divider or use the arrow keys. Both images are from EarthSkip, at the same position and direction. Eye height is 1.65 m above each version’s floor.</p>
+    </figure>
+    <aside>
+      <a class="play" id="play" href="../../../?place=zoo">Walk from here <span aria-hidden="true">→</span></a>
+      <p id="scene"></p>
+      <div class="reference">
+        <div class="locator">
+          <svg viewBox="-450 -257 960 850" aria-label="Location and viewing direction on the game’s trails" role="img">
+            <image x="-450" y="-257" width="960" height="850" href="trails.svg"/>
+            <g id="here">
+              <circle r="81" fill="#f4c44a" opacity=".48"/>
+              <path d="M0 -103L53 43 0 19 -53 43Z" fill="#bd4230" stroke="white" stroke-width="15" stroke-linejoin="round"/>
+            </g>
+          </svg>
+          <div>
+            <h2>Check the location</h2>
+            <a id="satellite" target="_blank" rel="noopener">Google Maps ↗</a>
+            <a id="pano" target="_blank" rel="noopener" hidden></a>
+          </div>
+        </div>
+        <div class="source">
+          <a id="watch" target="_blank" rel="noopener"></a>
+          <a id="survey" href="survey.html">Explore the path survey →</a>
+          <p id="note"></p>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <nav id="strip" aria-label="Browse the 34 views"></nav>
+  <footer>
+    <p><strong>Independent reconstruction · December 2026</strong><br>Visitors and animals move freely. Route widths, furniture and some covered sections are estimates. Check the <a href="https://zoo.sandiegozoo.org/plan-your-visit">zoo’s visitor information</a> before going.</p>
+    <div><a href="https://github.com/klabianco/santamonicaworld/blob/main/docs/zoo/public-paths.md">Sources and measurements</a> · <a href="../path-survey.csv" download>Path data</a><br>Locator © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · ODbL</div>
+  </footer>
+</main>
+<noscript>Enable JavaScript to compare the paths, or <a href="../path-survey.csv">read the path data</a>.</noscript>
+</body>
+</html>

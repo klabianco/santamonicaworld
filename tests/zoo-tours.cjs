@@ -93,6 +93,15 @@ for(const [id,stops] of Object.entries({pandas:[1,2,3],inside:[4,23],asia:[8,20,
   for(const n of stops){
     if(tours.riding)tours.skip()
     assert.equal(ctx.arrived,n,id)
+    if(n===2){
+      el('tourLens').onclick()
+      assert(ctx.camera.zoom>1)
+      tours.lift(true)
+      assert(tours.quiet&&el('tourBar').hidden&&ctx.camera.zoom===1)
+      tours.lift(false)
+      assert(tours.quiet&&!el('tourBar').hidden)
+      assert.match(el('tourName').textContent,/2\/3 · Bashor Bridge/)
+    }
     advance()
   }
   assert(!tours.active&&!tours.quiet&&!tours.sun)

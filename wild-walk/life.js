@@ -678,17 +678,17 @@ function polarSwimmer(x,z,a){
 // viewing room, you can see how agile and playful these Arctic bruins really are. In fact, they're known to swim right up
 // to the glass to check out all the humans on display"). With o.peek, when the visitor stands within about 9 m of the
 // pool's edge, every 20-40 s there is an even chance the bear swims over to the edge nearest them and stops there
-// about 1.5 m out, turned to face them with its head raised, paddling slowly in place for 6-12 s, then swims off. The
-// viewing glass's exact place isn't modelled, so the "glass" is whichever stretch of edge the visitor is nearest.
+// about 2 m out, turned to face them with its head raised, paddling slowly in place for 6-12 s, then swims off.
 // Estimates: how often, how long, how close, the reach of 9 m.
-function poolPeekSpot(poly,c){let best=null,bd=1e9;for(let j=1;j<poly.length;j++){const [x,z]=poly[j-1],[u,v]=poly[j],dx=u-x,dz=v-z,L2=dx*dx+dz*dz||1
+function poolPeekSpot(poly,c,clear){let best=null,bd=1e9;for(let j=1;j<poly.length;j++){const [x,z]=poly[j-1],[u,v]=poly[j],dx=u-x,dz=v-z,L2=dx*dx+dz*dz||1
    const k=Math.max(0,Math.min(1,((c.x-x)*dx+(c.z-z)*dz)/L2)),qx=x+dx*k,qz=z+dz*k,d=Math.hypot(c.x-qx,c.z-qz);if(d<bd){bd=d;best=[qx,qz]}}
  if(!best||bd>9)return null;const ix=best[0]-c.x,iz=best[1]-c.z,il=Math.hypot(ix,iz)||1
- for(const r of [1.5,2,2.6]){const x=best[0]+ix/il*r,z=best[1]+iz/il*r;if(insideBy(x,z,poly,1.2))return [x,z]}return null}
+ for(const r of [2,2.3,2.6]){const x=best[0]+ix/il*r,z=best[1]+iz/il*r;if(clear(x,z,poly))return [x,z]}return null}
 function swimmer(g,poly,lvl,o={}){
  const {speed=.9,float=-.18,deep=-1.7,every=[20,40]}=o,legs=g.userData.legs,head=g.userData.head,ring=g.userData.ring
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
- const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,1.3))return [x,z]}return null}
+ const clear=o.clear||((x,z,p)=>insideBy(x,z,p,1.3))
+ const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(clear(x,z,poly))return [x,z]}return null}
  let goal=null,depth=float,dive=every[0]*Math.random()+4,under=0,splash=0
  g.position.y=lvl+float
  return (a,t,dt)=>{
@@ -699,19 +699,21 @@ function swimmer(g,poly,lvl,o={}){
        g.position.y=lvl+depth+.05*Math.sin(t*1.8+a.seed);g.rotation.x=-.12;legs.forEach((l,i)=>l.rotation.x=i<2?-.25+.35*Math.sin(t*1.6+(i%2)*Math.PI):1.25)
        head.rotation.x+=(-.5-head.rotation.x)*Math.min(1,dt*2);ring.visible=true;waterRing(g,ring,lvl-g.position.y+.04);ring.scale.set(1,1,1);u.peeking=1;if(u.pk<=0){u.peeking=0;goal=null;u.pg=null;dive=Math.max(dive,6)}return}
      u.pn=(u.pn??10+Math.random()*15)-dt
-     if(u.pn<=0&&under<=0){u.pn=20+Math.random()*20;const q=Math.random()<.5&&poolPeekSpot(poly,c);if(q){goal=q;u.pg=q}}
+     if(u.pn<=0&&under<=0){u.pn=20+Math.random()*20;const q=Math.random()<.5&&poolPeekSpot(poly,c,clear);if(q){goal=q;u.pg=q}}
      if(u.pg&&goal===u.pg&&Math.hypot(goal[0]-g.position.x,goal[1]-g.position.z)<1.1){u.pk=6+Math.random()*6;u.pg=null;return}}
    if(!goal)goal=spot()
-   if(goal){const dx=goal[0]-g.position.x,dz=goal[1]-g.position.z
-     if(Math.hypot(dx,dz)<1)goal=null
+   if(goal){const target=o.aim?o.aim(g.position,goal):goal,dx=target[0]-g.position.x,dz=target[1]-g.position.z
+     if(target===goal&&Math.hypot(dx,dz)<1)goal=null
      else{const want=Math.atan2(dx,dz),off=Math.atan2(Math.sin(want-g.rotation.y),Math.cos(want-g.rotation.y))
        g.rotation.y+=Math.max(-.9*dt,Math.min(.9*dt,off))
        const v=speed*dt*(under>0?1.3:lure?1.8:1)*Math.max(.3,Math.cos(off)),nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
-       if(inside(nx,nz,poly)){g.position.x=nx;g.position.z=nz}else goal=null}}
+       if(clear(nx,nz,poly)){g.position.x=nx;g.position.z=nz}
+       else if(Math.abs(off)<.26)goal=null}}
    dive-=dt
    if(dive<=0&&under<=0){under=3+Math.random()*3;dive=every[0]+Math.random()*(every[1]-every[0])}
    if(under>0){under-=dt;if(under<=0)splash=1}
-   const want=under>0?deep:float;depth+=(want-depth)*Math.min(1,dt*(under>0?1.2:2.2))
+   const want=under>0?(o.dive?o.dive(g.position,g.rotation.y,poly,deep,float):deep):float
+   depth+=(want-depth)*Math.min(1,dt*(want<depth?1.2:3.1))
    g.position.y=lvl+depth+.05*Math.sin(t*1.8+a.seed)
    g.rotation.x=under>0?.25:(depth<float-.2?-.3:-.08)
    legs.forEach((l,i)=>l.rotation.x=i<2?-.25+.7*Math.sin(t*3.2+(i%2)*Math.PI):1.25+.08*Math.sin(t*1.6+(i%2)*Math.PI))
@@ -733,7 +735,13 @@ function bearBall(poly,lvl,bear){const ball=new T.Mesh(new T.SphereGeometry(.45,
      vx*=1-Math.min(1,dt*.5);vz*=1-Math.min(1,dt*.5);vx+=Math.sin(t*.1)*.01*dt;vz+=Math.cos(t*.13)*.01*dt
      const nx=p.x+vx*dt,nz=p.z+vz*dt;if(insideBy(nx,nz,poly,.6)){p.x=nx;p.z=nz}else{vx*=-.5;vz*=-.5}
      p.y=lvl+.12+.04*Math.sin(t*1.7);const sp=Math.hypot(vx,vz);ball.rotation.x+=vz*dt/.45;ball.rotation.z-=vx*dt/.45;ball.rotation.y+=.05*sp*dt}})}
-AREA_HOOKS.push([-341,338,()=>{const [poly,lvl]=data.water[5],lure={on:false};const bear=actor(()=>polarSwimmer(-342,334,.4),g=>swimmer(g,poly,lvl,{lure,peek:true}));keeperFeed(poly,lvl,lure);bearBall(poly,lvl,bear)}])
+AREA_HOOKS.push([-341,338,()=>{
+ const [poly,lvl]=data.water[5],lure={on:false}
+ const bear=actor(()=>polarSwimmer(-342,334,.4),g=>swimmer(g,poly,lvl,
+   {lure,peek:true,clear:ZooPlunge.swimClear,aim:ZooPlunge.swimAim,dive:ZooPlunge.swimDepth}))
+ keeperFeed(poly,lvl,lure,{margin:2.45})
+ bearBall(poly,lvl,bear)
+}])
 
 // Cape Fynbos, Africa Rocks: African penguins swimming in the pool (OpenStreetMap water outline). They "fly" fast with
 // beating flippers, glide underwater past the viewing glass, and porpoise: short leaps clean out of the water with a
@@ -2010,10 +2018,18 @@ function aviaryBird(x,y,z,a,body,wing,bill,bl=0,perched=false,kind){
  g.userData.species=({gouldian:'Gouldian finch',wompoo:'wompoo fruit dove',crested:'crested pigeon',small:'bird',rock:'cock-of-the-rock',goaway:'go-away-bird',golden:'golden-breasted starling',bishop:'bishop bird'})[kind]||kind
  return g
 }
-function flitter(g,poly,ceiling,lowBranch=false,returnSeat=null){
+function flitter(g,poly,ceiling,lowBranch=false,returnSeat=null,clearSeat=null){
  const wings=g.userData.legs,neutral=new T.Quaternion()
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
- const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,1.5)){const f=H(x,z);return [x,Math.min(ceiling,f+1.2+Math.random()*Math.max(.5,ceiling-f-2)),z]}}return null}
+ const spot=()=>{
+   for(let i=0;i<40;i++){
+     const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0)
+     if(!insideBy(x,z,poly,1.5)||clearSeat&&!clearSeat(x,z))continue
+     const f=H(x,z)
+     return [x,Math.min(ceiling,f+1.2+Math.random()*Math.max(.5,ceiling-f-2)),z]
+   }
+   return null
+ }
  // Give each flying bird real perches at the ends of its flights.
  const start=g.position.toArray(),other=returnSeat||spot(),seats=other?[start,other]:[start]
  for(const seat of returnSeat?[]:seats){
@@ -3776,7 +3792,7 @@ function macaqueTroop(plats,inH,o={}){
  })
 }
 
-// The meerkat mob (Wild Woods): one sentry stands bolt upright on the rock mound, propped on its tail, head turning in quick
+// The meerkat mob (Africa Rocks): one sentry stands bolt upright on the rock mound, propped on its tail, head turning in quick
 // little jerks to scan, while the rest forage in short scurrying dashes, stop to dig with fast front paws, and now and then
 // pop up on their hind legs for a look. Sentries take turns. Every few minutes something overhead startles them and the
 // whole mob stands up together staring at the sky before going back to digging. Guesses: dash speed, turn lengths, and how
@@ -5128,10 +5144,29 @@ function mallardModel(x,y,z,drake){const g=group(scene,x,y,z,Math.random()*6.3),
    w.rotation.set(0,-s*e*Math.PI/2,s*e*flap,'ZYX')})
  g.userData.species='mallard'
  return g}
-function ducks(poly,lvl,n){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
- const spot=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(insideBy(x,z,poly,1))return [x,z]}return null}
+function ducks(poly,lvl,n,marsh=false,clear=null){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
+ const flock=[],wet=(x,z)=>insideBy(x,z,poly,.68)&&(!clear||clear(x,z))
+ // Where islands split the swimming area, choose a reach of open water.
+ // A clear destination can be on the opposite side of a rock or a tree.
+ function spot(from){
+   for(let i=0;i<(clear?180:40);i++){
+     const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0)
+     if(!insideBy(x,z,poly,1))continue
+     if(!clear)return [x,z]
+     if(!clear(x,z)||flock.some(p=>Math.hypot(p.x-x,p.z-z)<1.21))continue
+     if(from){
+       const dx=x-from.x,dz=z-from.z,n=Math.ceil(Math.hypot(dx,dz)/.12)
+       let i=1
+       while(i<n&&wet(from.x+dx*i/n,from.z+dz*i/n))i++
+       if(i<n)continue
+     }
+     return [x,z]
+   }
+   return null
+ }
  for(let k=0;k<n;k++){const st=spot();if(!st)continue
    actor(()=>mallardModel(st[0],lvl-.03,st[1],k%2===0),g=>{let goal=null,wait=Math.random()*5,act=null,at=0
+     if(clear)flock.push(g.position)
      return (a,t,dt)=>{const u=g.userData,b=u.body;at+=dt
        u.feet.forEach((f,i)=>f.rotation.x=-.42+(goal?.58:.16)*Math.sin(t*7+i*Math.PI))
        if(act){const k=at,D=act==='dabble'?4:act==='flap'?2.2:5
@@ -5139,13 +5174,35 @@ function ducks(poly,lvl,n){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Ma
          else if(act==='flap'){const e=Math.min(1,k*4,(D-k)*4);b.rotation.x=-.9*e;b.position.y=.06*e;u.spread(Math.max(0,e),.6+.9*Math.sin(k*20))}
          else b.rotation.z=.15*Math.sin(k*2)
          if(k>D){act=null;b.rotation.set(0,0,0);b.position.y=0;u.spread(0,0);wait=1+Math.random()*4}return}
-       if(wait>0){wait-=dt;if(wait<=0){const r=Math.random();if(r<.35){act='dabble';at=0}else if(r<.42){act='flap';at=0}else if(r<.55){act='preen';at=0}else goal=spot()}return}
+       if(wait>0){
+         wait-=dt
+         if(wait<=0){
+           const r=Math.random()
+           if(r<.35){
+             // At the shallow edge of the marsh a diving bill would
+             // strike the sloping bed. Preen until farther from shore.
+             act=marsh&&!insideBy(g.position.x,g.position.z,poly,.95)?'preen':'dabble'
+             at=0
+           }else if(r<.42){act='flap';at=0}else if(r<.55){act='preen';at=0}else goal=spot(g.position)
+         }
+         return
+       }
        if(!goal){wait=2;return}
        const dx=goal[0]-g.position.x,dz=goal[1]-g.position.z,d=Math.hypot(dx,dz);if(d<.2){goal=null;wait=2+Math.random()*6;return}
        const want=Math.atan2(dx,dz);g.rotation.y+=wrapA(want-g.rotation.y)*Math.min(1,dt*2)
-       const v=.4*Math.max(0,Math.cos(wrapA(want-g.rotation.y)));g.position.x+=Math.sin(g.rotation.y)*v*dt;g.position.z+=Math.cos(g.rotation.y)*v*dt
+       if(clear&&Math.abs(wrapA(want-g.rotation.y))>.22)return
+       const v=.4*Math.max(0,Math.cos(wrapA(want-g.rotation.y)))
+       const x=g.position.x+Math.sin(g.rotation.y)*v*dt,z=g.position.z+Math.cos(g.rotation.y)*v*dt
+       if((marsh||clear)&&(!wet(x,z)||flock.some(p=>p!==g.position&&Math.hypot(p.x-x,p.z-z)<.73))){goal=null;wait=1;return}
+       g.position.x=x;g.position.z=z
        b.rotation.z=.03*Math.sin(t*4+a.seed)}})}}
-for(const [i,n,x,z] of [[0,3,143,186],[3,3,215,469],[4,2,104,268]])AREA_HOOKS.push([x,z,()=>{const [poly,lvl]=data.water[i];ducks(poly,lvl,n)}])
+for(const [i,n,x,z] of [[0,3,143,186],[3,3,215,469],[4,2,104,268]])AREA_HOOKS.push([x,z,()=>{
+ const [poly,lvl]=data.water[i]
+ if(i===3&&data.marshPools){
+   ducks(data.marshPools[0],lvl,2,true)
+   ducks(data.marshPools[1],lvl,1,true)
+ }else ducks(poly,lvl,n,false,i===0&&typeof ZooLagoon!=='undefined'?ZooLagoon.swim:null)
+}])
 // Butterflies over the plantings: a few monarchs, painted ladies and cabbage whites, all common in San Diego gardens,
 // flutter near you in the bouncy, wandering flight butterflies have (wings beating about 8-10 times a second, the body
 // bobbing with each beat), land on a plant for a few seconds with the wings slowly opening and closing, then flutter
@@ -5292,10 +5349,10 @@ function prairieDogActor(x,y,z,a){
  g.userData.species='prairie dog'
  return g
 }
-// Match the upper ellipsoid surfaces of desertDunes, including the small
+// Match the upper ellipsoid surfaces of ZooCanopies.dunes, including the small
 // burrow lips. A greeting can cross two mounds and the low sand between.
-const prairieHills=[[167,477,3.2],[174,478,2.6],[164,481,2]]
-const prairieBurrows=[[166,475.5],[168.5,478],[173,476.5],[175,479.5],[165,480]]
+const prairieHills=[[210.6,444.6,1.42],[210.3,448.54,1.35],[211.5,447.15,1.06]]
+const prairieBurrows=[[209.46,444.37],[211.88,445.54],[208.87,446.81],[210.12,447.75],[211.76,448.74]]
 function prairieGround(x,z){
  let y=H(x,z)+.2
  for(const [u,v,r] of prairieHills){
@@ -5348,11 +5405,21 @@ function prairieGreet(me,dt,t){const g=me.g,u=g.userData,p=g.position,G=me.gr,e=
 // the sun is back up it trots home and lies down again. The zoo closes around dusk in winter, so a visitor at closing time
 // may just catch it. Estimates: the sun angle it wakes at, speeds, how often it stops, how it avoids the mounds.
 function fennecAwake(){const sp=habitatClock().sun;if(sp&&isFinite(sp.alt))return sp.alt<.05;const h=habitatClock().hour;return h>=17||h<7}
-const FENNEC_BUMPS=[[167,477,1.9],[174,478,1.6],[164,481,1.3],[178,480,1],[161.5,474,.9],[171,482,.8],[166,475.5,.45],[168.5,478,.45],[173,476.5,.45],[175,479.5,.45],[165,480,.45],[179,477.5,.4]]
-function fennecClear(x0,z0,x1,z1){for(let k=0;k<=10;k++){const x=x0+(x1-x0)*k/10,z=z0+(z1-z0)*k/10;if(typeof DUNES_YARD!=='undefined'&&!insideBy(x,z,DUNES_YARD,.9))return false
-   for(const [bx,bz,r] of FENNEC_BUMPS)if(Math.hypot(x-bx,z-bz)<r+.25)return false}return true}
+// These are also the centres, radii and heights of the visible outcrops.
+const FENNEC_BUMPS=[[214.53,450.31,.66,1.19],[214.37,449.53,.66,1.76],
+ [216.06,449.19,1.19,3.56],[217.82,449.52,.98,3.26],[219.67,449.43,.86,2.3],
+ [221.01,447.41,.8,3.8],[221.56,446.61,.54,2.2]]
+function fennecClear(x0,z0,x1,z1){
+ const n=Math.ceil(Math.hypot(x1-x0,z1-z0)/.16)
+ for(let k=0;k<=n;k++){
+   const t=k/(n||1),x=x0+(x1-x0)*t,z=z0+(z1-z0)*t
+   if(typeof FOX_YARD!=='undefined'&&!insideBy(x,z,FOX_YARD,.68))return false
+   for(const [bx,bz,r] of FENNEC_BUMPS)if(Math.hypot(x-bx,z-bz)<r+.25)return false
+ }
+ return true
+}
 function fennecRun(g,u,t,dt,home,gy){const p=g.position,F=u.fr||(u.fr={goal:null,wait:1.5,ph:0}),awake=fennecAwake(),e=Math.min(1,dt*4),h=u.head
- const atHome=Math.hypot(p.x-home[0],p.z-home[1])<.12;u.st=u.st||0
+ const atHome=Math.hypot(p.x-home[0],p.z-home[1])<.01;u.st=u.st||0
  if(!awake&&atHome&&u.st<=0){u.awake=0;return false}
  const want=!awake&&atHome?0:1;u.st=Math.max(0,Math.min(1,u.st+(want?dt/.8:-dt/.8)));const sm=u.st*u.st*(3-2*u.st)
  p.y=gy(p.x,p.z)+.09*sm*g.scale.y;for(const l of u.legs){l.visible=sm>.05;l.scale.y=Math.max(.05,sm)}for(const q of u.paws)q.visible=sm<.5;u.awake=1;u.groom=0
@@ -5367,13 +5434,24 @@ function fennecRun(g,u,t,dt,home,gy){const p=g.position,F=u.fr||(u.fr={goal:null
      else for(let i=0;i<30&&!F.goal;i++){const an=Math.random()*6.3,r=2+Math.random()*4,x=p.x+Math.cos(an)*r,z=p.z+Math.sin(an)*r;if(fennecClear(p.x,p.z,x,z))F.goal=[x,z]}}
    if(F.goal){const dx=F.goal[0]-p.x,dz=F.goal[1]-p.z,d=Math.hypot(dx,dz)
      if(d<.1){p.x=F.goal[0];p.z=F.goal[1];F.goal=null;F.wait=F.home?0:1.5+Math.random()*4.5;F.ph=Math.random()*6}
-     else{const want=Math.atan2(dx,dz),off=wrapA(want-g.rotation.y);g.rotation.y+=Math.max(-4*dt,Math.min(4*dt,off));const v=Math.min(d,1.1*dt*Math.max(.2,Math.cos(off)));p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v;mv=true}}}
+     else{
+       const want=Math.atan2(dx,dz),off=wrapA(want-g.rotation.y)
+       g.rotation.y+=Math.max(-4*dt,Math.min(4*dt,off))
+       const v=Math.min(d,1.1*dt*Math.max(0,Math.cos(off)))
+       const x=p.x+Math.sin(g.rotation.y)*v,z=p.z+Math.cos(g.rotation.y)*v
+       // A clear chord does not guarantee clearance on the turning arc.
+       if(v>0&&fennecClear(x,z,x,z)){p.x=x;p.z=z;mv=true}
+       else if(Math.abs(off)<.12)F.goal=null
+     }
+   }
+ }
  if(mv){F.ph+=dt*13;const sw=.55*Math.sin(F.ph);u.legs[0].rotation.x=u.legs[3].rotation.x=sw;u.legs[1].rotation.x=u.legs[2].rotation.x=-sw;h.rotation.x+=(.05-h.rotation.x)*e;h.rotation.y*=1-e}
  else legsTo(0)
  mammalStep(u.legs,mv,.55,.021,.09)
+ p.y=gy(p.x,p.z)+.09*sm*g.scale.y
  return true}
-function fennecFox(x,z,a){
- actor(()=>{const c='#e3cfa3',g=group(scene,x,H(x,z),z,a),u=g.userData
+function fennecFox(x,z,a,floor=0){
+ actor(()=>{const c='#e3cfa3',g=group(scene,x,H(x,z)+floor,z,a),u=g.userData
    g.scale.setScalar(.65)
    B(g,c,0,.18,0,.112,.11,.22,round);B(g,c,0,.196,.155,.087,.105,.099,round)
    u.tail=limb(g,0,.104,-.178,q=>{
@@ -6025,14 +6103,24 @@ function slothActor(x,y,z){
  g.userData.species='sloth'
  return g
 }
-AREA_HOOKS.push([-180,162,()=>{
- const A=[-182.2,159.3],Bp=[-179.6,165.6],ya=H(...A),yb=H(...Bp),top=2.6,bark='#6b5139'
+AREA_HOOKS.push([-180,162,function slothTree(){
+ // Keep the full fence off path 71. Shift both branch anchors together
+ // so its length, heading and the sloth's range are preserved.
+ const A=[-181.42,158.70],Bp=[-178.82,165.00],ya=H(...A),yb=H(...Bp),top=2.6,bark='#6b5139'
  for(const [x,z,y] of [[A[0],A[1],ya],[Bp[0],Bp[1],yb]])L(scene,bark,[x,y,z],[x,y+top+.25,z],.09)
  L(scene,bark,[A[0],ya+top,A[1]],[Bp[0],yb+top,Bp[1]],.06);L(scene,bark,[A[0]+.2,ya+.9,A[1]+.4],[A[0]+1.1,ya+top-.05,A[1]+2.3],.045)
  for(let k=0;k<4;k++)B(scene,'#5f8f45',Bp[0]+.25*Math.sin(k*1.7),yb+top-.15-.12*k,Bp[1]-.35+.15*Math.cos(k*2.3),.2,.16,.2)
  const len=Math.hypot(Bp[0]-A[0],Bp[1]-A[1]),head=Math.atan2(Bp[0]-A[0],Bp[1]-A[1])
  {const dx=(Bp[0]-A[0])/len,dz=(Bp[1]-A[1])/len,C=[[-1,-1],[-1,1],[1,1],[1,-1],[-1,-1]].map(([e,n])=>{const q=e<0?A:Bp,x=q[0]+dx*e*1.1-dz*n*1.4,z=q[1]+dz*e*1.1+dx*n*1.4;return [x,H(x,z),z]})
-   for(let i=0;i<4;i++){const [x,y,z]=C[i],[u,w,v]=C[i+1];L(scene,'#4a3a2c',[x,y,z],[x,y+.95,z],.04);L(scene,'#4a3a2c',[x,y+.9,z],[u,w+.9,v],.025);L(scene,'#4a3a2c',[x,y+.45,z],[u,w+.45,v],.02)}}
+   for(let i=0;i<4;i++){
+     const [x,y,z]=C[i],[u,w,v]=C[i+1]
+     L(scene,'#4a3a2c',[x,y,z],[x,y+.95,z],.04)
+     L(scene,'#4a3a2c',[x,y+.9,z],[u,w+.9,v],.025)
+     L(scene,'#4a3a2c',[x,y+.45,z],[u,w+.45,v],.02)
+     if(!slothTree.built)EarthMotion.wall(trailSolids,x,z,u,v,Math.min(y,w)-.1,Math.max(y,w)+.95,.04)
+   }
+   slothTree.built=true
+ }
  actor(()=>slothActor(A[0]+(Bp[0]-A[0])*.3,ya+top+(yb-ya)*.3,A[1]+(Bp[1]-A[1])*.3),g=>{const u=g.userData,L4=u.lmb,body=u.body,hd=u.head;g.rotation.y=head
    let s=.3*len,dir=1,mode='sleep',left=40+Math.random()*80,ph=0,k=0,scN=30+Math.random()*60,sc=-1,scD=0,scI=1
    return (a,t,dt)=>{

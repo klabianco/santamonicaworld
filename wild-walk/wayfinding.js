@@ -22,7 +22,9 @@ const ZooSigns=(()=>{
  post(6,154.35,127.5,'front',[26,front,'Outback','Sydney’s Grille','Africa Rocks'],[206,front,'Lost Forest','Zoo Exit','Restrooms'])
  post(8,144.75,-3.85,'sydney',[325,front,'Africa Rocks','Urban Jungle','Restrooms','Elephant Odyssey'])
  post(9,105.7,-88.9,'map',[314,'','Africa Rocks','Elephant Odyssey'],[142,front,'Outback','Zoo Exit'])
- post(10,105.4,-183.7,'archive',[169,front,'Outback','Urban Jungle','Zoo Exit'],[271,'','Elephant Odyssey'])
+ // HG 12:04–12:07. At the break in the road guard opposite the
+ // restrooms. Four blades point back towards the Kopje windows.
+ post(10,12.7,-200.96,'kopje',[90,front,'Outback','Urban Jungle','Zoo Exit'])
  post(11,46.2,171.1,'center',[48,'CENTER ST.','Outback','Urban Jungle','Zoo Exit'],[264,'','Sun Bear Trail','Asian Passage','Africa Rocks','Restrooms'])
  post(13,-69.5,198.1,'map',[213,'LOWER CENTER ST.','Panda Ridge','Lost Forest'],[330,'','Africa Rocks'],[67,'','Sun Bear Trail','Zoo Exit'])
  post(14,-172.9,341.4,'map',[137,'HIPPO TRAIL','Lost Forest'],[42,lower,'Panda Ridge','Asian Passage'],[222,lower,'Eagle Trail'])
@@ -173,9 +175,10 @@ const ZooSigns=(()=>{
      // The discs face the arriving visitor even where the blades follow
      // the route straight ahead. The low plate straddles the post.
      // At 8 both discs share the blade face toward the approach (HG 06:38).
-     const facing=id===5?37:p.arms[0].deg
+     const facing=id===5?37:id===10?0:p.arms[0].deg
      const a=facing*pi/180
      for(const [h,r,depth] of [[cap,.334,.097],[1.43,.132,.19]]){
+       if(id===10&&h!==cap)continue
        B(g,'#8e2734',0,h,0,r,depth,r,new T.CylinderGeometry(1,1,1,28)).rotation.set(pi/2,pi/2-a,0,'YXZ')
        if(paint){
          const u=(id-1)%10*204+2,v=1260+Math.floor((id-1)/10)*204

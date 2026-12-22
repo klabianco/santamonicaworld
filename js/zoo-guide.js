@@ -1,5 +1,5 @@
-import {choices,itinerary,nameOf,metres} from './zoo-plan.js?v=visit2'
-import {trails} from '../data/zoo-trails.js?v=visit1'
+import {choices,itinerary,nameOf,metres} from './zoo-plan.js?v=visit3'
+import {trails} from '../data/zoo-trails.js?v=visit3'
 
 // The simulation has its own cursor. It cannot tick off anything in
 // the real visitor's checklist or move a character through a barrier.
@@ -26,7 +26,7 @@ function pointAt(leg,m){
 // Approach each junction from the same path used by the full walk. Red
 // numbers are zoo signs. The itinerary's ordinal markers are unrelated.
 const junctions={
-  front:['Front Street','Toward the exit'],outback:['Toward Outback','Front Street to the exit'],
+  front:['Front Street'],outback:['Toward Outback','Front Street to the exit'],
   patio:['Past Sydney’s patio','Toward red 8'],grill:['Into Urban Jungle','Back to Front Street'],
   jungle:['Past the covered path','Toward Sydney’s Grill'],giraffes:['Toward the giraffes','Return to the fork'],
   koalas:['Take the Outback path','Return to the fork'],lunch:['Onto the patio','Leave the patio'],
@@ -34,7 +34,9 @@ const junctions={
   sunbears:['Sun Bear Trail','Climb Sun Bear Trail'],pandas:['Toward Panda Ridge','Lower Center Street'],
   plaza:['Across the plaza','Toward the plaza'],south:['Toward Reptile House','Toward the entrance'],
   flamingos:['Toward the lagoon','Back to Front Street'],gorillas:['Onto Monkey Trail','Back toward the lagoon'],
-  tigers:['Toward Tiger Trail','Toward Treetops Way'],reptiles:['Past Reptile House','Back past Reptile House'],
+  tigers:['Toward Tiger Trail','Toward Treetops Way'],shops:['Toward the Kids Store','Toward the plaza'],
+  exit:['Through the exit gates'],forecourt:['Left to the main entrance'],
+  reptiles:['Past Reptile House','Back past Reptile House'],
   skyfari:['Toward Skyfari East','From the east station'],basecamp:['Toward Basecamp','Back toward Skyfari']
 }
 export function turns(leg){
@@ -54,8 +56,12 @@ export function turns(leg){
     if((!back&&prev?.key==='outback'&&!prev.back)||(back&&key==='outback'))sign=8
     if((!back&&key==='sunbears')||(back&&key==='center'))sign=11
     if(!back&&prev?.key==='reptiles'&&!prev.back)sign=1
-    if(back&&key==='front')sign=4
-    if(key!=='plaza'&&key!=='jungle')add(start,title,hint,sign)
+    if(leg.to==='gate'){
+      if(key==='plaza'){title='Follow Zoo Exit';sign=4}
+      if(key==='south')title='Toward the exit'
+      if(key==='exit')title=prev.back?'Right at the EXIT sign':'Left at the EXIT sign'
+    }
+    if((key!=='plaza'||sign)&&key!=='jungle')add(start,title,hint,sign)
     // Red 5 and 6 sit along the same unbroken section of Front Street.
     if(key==='outback'){
       if(!back){

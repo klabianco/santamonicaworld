@@ -7,27 +7,29 @@ import {responseBody,outcomes,differences} from '../js/zoo-feedback.js'
 
 const legacy=parsePlan('walk=giraffes&time=45')
 const simple=itinerary(legacy)
-assert.equal(simple.walking,14)
-assert.equal(simple.backBy,38)
-assert.equal(simple.spare,21)
-assert.ok(Math.abs(simple.length-1083.02)<.05)
+assert.equal(simple.walking,15)
+assert.equal(simple.backBy,37)
+assert.equal(simple.spare,20)
+assert.ok(Math.abs(simple.length-1207.70)<.05)
 assert.equal(simple.legs.at(-1).to,'gate')
-assert.deepEqual(simple.legs[1].line,simple.legs[0].line.slice().reverse())
+assert.deepEqual(simple.legs[0].line.slice(0,4),[[185.4,244.64],[170.4,248.86],[162.47,251.09],[154.18,253.46]])
+assert.deepEqual(simple.legs[1].line.slice(-12),[[185.31,298.87],[190,295.7],[191.5,289],[192,282],[192,279.2],
+  [195.1,274.8],[196.5,269],[196,265],[191.5,260],[186.1,255],[186.1,248.5],[185.4,244.64]])
 assert.equal(toggleStop(legacy,'giraffes'),false)
 assert.ok(toggleStop(legacy,'pandas')&&toggleStop(legacy,'giraffes'))
 assert.deepEqual(legacy.stops,[{id:'pandas',minutes:20}])
 const family=parsePlan('walk=giraffes,koalas,lunch&time=120&group=family&break=10&start=10:45')
 const proposal=itinerary(family)
 assert.equal(proposal.speed,1)
-assert.equal(proposal.walking,23)
+assert.equal(proposal.walking,25)
 assert.equal(proposal.staying,50)
-assert.equal(proposal.spare,37)
-assert.equal(proposal.elapsed,83)
+assert.equal(proposal.spare,35)
+assert.equal(proposal.elapsed,85)
 assert.equal(proposal.legs[1].rest,10)
-assert.equal(clock(family,proposal.elapsed),'12:08 PM')
-assert.equal(returnWalk(family,'giraffes').walk,10)
+assert.equal(clock(family,proposal.elapsed),'12:10 PM')
+assert.equal(returnWalk(family,'giraffes').walk,12)
 assert.equal(returnWalk(family,'lunch').backBy,proposal.backBy)
-assert.equal(clock(family,returnWalk(family,'giraffes').backBy),'12:35 PM')
+assert.equal(clock(family,returnWalk(family,'giraffes').backBy),'12:33 PM')
 assert.equal(clock({...family,start:'23:45'},30),'12:15 AM +1d')
 assert.equal(clock({...family,start:'00:00'},0),'12:00 AM')
 assert.equal(clock({...family,start:''},14),'+14 min')
@@ -72,7 +74,27 @@ for(const id of [...catalogue,'gate']){
     if(id===destination)continue
     const way=route(id,destination)
     const reverse=route(destination,id)
-    assert.deepEqual(way.line,reverse.line.reverse())
+    if(id==='gate'){
+      assert.equal(way.steps[0].key,'front')
+      assert.ok(way.steps.every(s=>s.key!=='exit'&&s.key!=='forecourt'))
+    }else if(destination==='gate'){
+      assert.deepEqual(way.steps.slice(-2).map(s=>s.key),['exit','forecourt'])
+      assert.ok(!way.steps.some(s=>s.key==='front'))
+      assert.ok(!way.line.some(([x,z])=>x===162.47&&z===251.09),'Return through entrance')
+      const k=way.line.findIndex(([x,z])=>x===145.75&&z===313.5)
+      assert.ok(k>0)
+      assert.deepEqual(way.line.slice(k,k+7),[[145.75,313.5],[148.85,314.03],[158.13,313.46],
+        [176.93,303.64],[179.14,302.41],[181.34,301.19],[185.31,298.87]])
+      const [x,z]=way.line[k-1],[u,v]=way.line[k],[a,b]=way.line[k+1]
+      const right=(u-x)*(b-v)-(v-z)*(a-u)>0
+      assert.equal(right,id==='basecamp'||id==='skyfari')
+      assert.match(way.steps.at(-2).hint,right?/Turn right/:/Turn left/)
+      assert.deepEqual(way.line.at(-1),reverse.line[0])
+    }else{
+      assert.deepEqual(way.line,reverse.line.slice().reverse())
+      assert.ok(Math.abs(way.length-reverse.length)<1e-6)
+      assert.ok(Math.abs(way.minutes-reverse.minutes)<1e-6)
+    }
     assert.ok(way.steps.every(s=>s.hint?.length))
     const views=turns(way)
     views.forEach((turn,i)=>{
@@ -83,8 +105,9 @@ for(const id of [...catalogue,'gate']){
       assert.ok(Math.abs(project(way,...turn.point).along-turn.at+8)<.01)
     })
     assert.ok(way.metresAt.every((n,i)=>!i||n>way.metresAt[i-1]))
-    assert.ok(way.length>0&&Math.abs(way.length-reverse.length)<1e-6)
-    assert.ok(Math.abs(way.minutes-reverse.minutes)<1e-6)
+    assert.ok(way.length>0&&way.minutes>0)
+    assert.ok(Math.abs(way.length-way.metresAt.at(-1))<1e-6)
+    assert.ok(way.minutes+1e-6>=way.length/84)
     assert.ok(project(way,...way.line.at(-1)).gap<.001)
   }
 }

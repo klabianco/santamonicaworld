@@ -88,6 +88,8 @@ function makeFoliage(){
  if(typeof goneTree==='function')for(let i=patches.length;i--;){const q=patches[i];if(GONE_TREES.some(([a,b])=>Math.hypot(q[0]-a,q[2]-b)<2.2))patches.splice(i,1)}
  if(typeof bareYardFloor==='function')for(let i=patches.length;i--;){const q=patches[i];if(q[1]-H(q[0],q[2])<2.5&&bareYardFloor(q[0],q[2]))patches.splice(i,1)}
  SydneyCourt.foliage()
+ if(typeof ZooKopje!=='undefined')ZooKopje.foliage(patches)
+ if(typeof ZooCanopies!=='undefined')ZooCanopies.foliage(patches)
  GiraffeView.addFoliage(data.rails[18][1])
  // Preserve the older seed sequence for all other exhibits.
  for(const [x,z,h] of campTrees){
@@ -104,6 +106,10 @@ function makeFoliage(){
    if(!ZooVenues.planted(x,z)||!ZooVenues.planted(x+r,z)||!ZooVenues.planted(x-r,z)||
       !ZooVenues.planted(x,z+r)||!ZooVenues.planted(x,z-r))patches.splice(i,1)
  }
+ if(typeof ZooLevels!=='undefined')ZooLevels.trimCanopy(patches)
+ if(typeof ZooRondavel!=='undefined')ZooRondavel.foliage(patches)
+ if(typeof ZooTreetops!=='undefined')ZooTreetops.foliage?.(patches)
+ if(typeof ZooSkyfari!=='undefined')ZooSkyfari.foliage(patches,data.tram)
  bake(scene)
  if(!cpu){
  // Bend both crossing surfaces around the crown, including the shadow pass.
@@ -194,6 +200,9 @@ function detail(mat,ground=false){
   float glint=pow(max(0.,dot(reflect(-viewDir,ripple),poolSun)),360.)*poolDay;
   float fres=.03+.97*grazing*grazing*grazing;
   diffuseColor.rgb=mix(vec3(.021,.184,.156),vec3(.31,.6,.69),fres)*(.88+.31*r);
+  if(worldP.x>130. && worldP.x<157. && worldP.z>175. && worldP.z<198.){
+    diffuseColor.rgb=mix(vec3(.048,.069,.039),vec3(.31,.36,.30),fres)*(.93+.28*r);
+  }
   reflection=vec3(1.,.84,.6)*glint*2.4+vec3(.09,.14,.17)*fres*poolDay;
  }else if(distance(col,vec3(.009,.045,.056))<.005){
   // A soft sky gradient reflected in the exhibit glazing.
@@ -205,13 +214,28 @@ function detail(mat,ground=false){
   float grainV=texture2D(grain,vec2((worldP.x+worldP.z)*.87,worldP.y*.19)).r;
   diffuseColor.rgb*=clamp(.06+1.52*grainV+.56*bark,.26,1.57);
  }else{
-  // Mineral staining and shaded bedding at the Madagascar grotto.
-  if(distance(worldP.xz,vec2(-105.4,8.6))<13. && col.r>col.g && col.g>col.b){
+  // Mineral staining on the waterfall rocks and retaining walls.
+  bool woods=worldP.x>265. && worldP.x<278. && worldP.z>441. && worldP.z<456. && col.r-col.b>.18;
+  bool stone=col.r>.23 && col.r<.30 && col.g>.18 && col.g<.24 && col.b>.14 && col.b<.20;
+  bool hippoWall=stone && worldP.x> -106. && worldP.x< -67. && worldP.z>407. && worldP.z<426.5 && worldP.y<58.19;
+  bool garden=stone && worldP.x>130. && worldP.x<157. && worldP.z>175. && worldP.z<198. && worldP.y<90.2;
+  if((distance(worldP.xz,vec2(-105.4,8.6))<13. || woods || hippoWall || garden) && col.r>col.g && col.g>col.b){
     vec2 face=vec2(worldP.x-.57*worldP.z,worldP.y);
     float band=texture2D(grain,face.yx*vec2(.38,.13)).r;
     float veins=texture2D(stucco,face*.68).r;
-    float wet=1.-smoothstep(.25,1.46,worldP.y-67.5+veins*.43);
+    float wet=1.-smoothstep(.25,1.46,worldP.y-(garden?87.52:hippoWall?55.7:woods?86.4:67.5)+veins*.43);
     diffuseColor.rgb*=clamp(.93+1.35*(veins-.48)+1.77*(band-.4),.27,1.94)*mix(vec3(1.),vec3(.55,.63,.59),wet);
+    if(woods){
+      float top=smoothstep(88.55,89.32,worldP.y+.28*(bark-.5));
+      // Fractures run down the pale rock. Only the cap has pronounced
+      // bedding. Vary the seam spacing around the alcoves and columns.
+      vec2 stone=worldP.xz+vec2(.12,-.25)*face.y+.27*(noiseV-.5)+.13*(bark-.4);
+      float joint=abs(sin(stone.x*2.6+stone.y+sin(stone.y*4.2)*.73));
+      float split=(1.-smoothstep(.023,.106,joint))*smoothstep(.37,.63,veins+.18*sin(stone.x*4.));
+      float stratum=sin(21.*worldP.y+4.*bark+7.*band+4.*noiseV+stone.x+sin(stone.y*3.));
+      diffuseColor.rgb*=mix(vec3(1.07,1.04,.93),vec3(.98,.76,.62),top);
+      diffuseColor.rgb*=mix(1.18-.5*band,.98+.102*stratum,top)*(1.-.59*split);
+    }
   }
   float foliage=smoothstep(.02,.13,col.g-max(col.r,col.b));
   vec3 variation=(noiseV-.5)*vec3(.70,.52,.34)+(bark-.42)*vec3(.33,.38,.22);
@@ -606,6 +630,13 @@ function paintRoute(a){
  draw(a,[[156,.4],[159.6,14.7],[163.9,36.4],[164.9,56.4],[164.8,64],[161,69.8],[146.8,93.6],
    [143.6,105.6],[138.8,122.7],[133.5,134.4],[123.2,154.9],[122,177.1],[121.8,198.4],
    [120.4,210.9],[118.7,215.7],[123,238.2]],'#666764',6.25)
+ // Upper Center Street (OSM 5945212) branches off by marker 8.
+ // Service vehicles only. No walk mask, directions or public shortcuts.
+ if(typeof ZooPathVerges!=='undefined'){
+   const {p,width}=ZooPathVerges.upper
+   draw(a,p,'#666764',width)
+   if(m)draw(m,p,'#000',width)
+ }
  for(const {id,p,material,width} of lanes){
    if(id===21){
      // Front Street changes from reddish concrete by boarding to pale
@@ -615,19 +646,36 @@ function paintRoute(a){
    }else surface(p,material,width)
  }
  for(const {p,material} of courts)surface(p,material)
+ if(typeof ZooKopje!=='undefined')ZooKopje.paint(a,m,draw)
+ if(typeof ZooPathVerges!=='undefined')ZooPathVerges.paint(a,m,draw,data)
  for(const {p,material} of holes)surface(p,material)
  if(m){
+   // Green without red marks the bed seen through the underwater window.
+   // All other material keys have green <= red, including blended edges.
+   draw(m,data.water[5][0],'#0f0')
+   draw(m,data.water[5][0].slice(0,10),'#0f0',1.75)
    routeMask=new T.CanvasTexture(canvas)
    routeMask.anisotropy=4
  }
 }
 function paving(mat){
- mat.customProgramCacheKey=()=> 'zoo-paths-v1'
+ mat.customProgramCacheKey=()=> 'zoo-paths-v2'
  mat.onBeforeCompile=s=>{
-   Object.assign(s.uniforms,{finishMask:{value:routeMask},aggregate:{value:surfaces.concrete_floor_02.tex}})
+   Object.assign(s.uniforms,{finishMask:{value:routeMask},aggregate:{value:surfaces.concrete_floor_02.tex},
+     plungeLevel:{value:data.water[5][1]},plungeDay:exhibitDay})
    s.vertexShader='varying vec3 pathPos;\n'+s.vertexShader.replace('#include <project_vertex>',
     '#include <project_vertex>\npathPos=(modelMatrix*vec4(transformed,1.)).xyz;')
-   s.fragmentShader='uniform sampler2D finishMask, aggregate; varying vec3 pathPos;\n'+s.fragmentShader
+   s.fragmentShader='uniform sampler2D finishMask, aggregate; uniform float plungeLevel,plungeDay; varying vec3 pathPos;\n'+s.fragmentShader
+    .replace('#include <opaque_fragment>',`
+     // Soften the sharp shadow boundaries on the submerged one-metre
+     // terrain grid. The bear, fish and glass keep their own materials.
+     if(finish.g>finish.r && pathPos.y<plungeLevel){
+       float d=plungeLevel-pathPos.y;
+       float wet=smoothstep(.02,.56,finish.g-finish.r)*smoothstep(.02,.31,d);
+       vec3 tint=mix(vec3(.046,.24,.182),vec3(.014,.074,.068),smoothstep(.2,3.4,d));
+       outgoingLight=mix(outgoingLight,tint*(.24+.76*plungeDay)*(1.+noiseV*.64),wet);
+     }
+     #include <opaque_fragment>`)
     .replace('#include <color_fragment>',`#include <color_fragment>
      vec2 pos=pathPos.xz;
      vec2 uvGround=(pos+vec2(480.,300.))/vec2(1000.,900.);

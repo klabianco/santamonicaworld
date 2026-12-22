@@ -32,9 +32,12 @@ html.game body{background:transparent;color:#082b45;font:800 15px Nunito,system-
 #readSign kbd{background:white;color:#153d37;border-radius:6px;padding:3px 6px;font:bold 12px Arial}
 @media(pointer:coarse),(max-width:600px){#readSign kbd{display:none}#readSign{bottom:114px}}
 #guide .locatorKey::before{display:inline-block;content:'';background:#b82240;border:1px solid white;box-shadow:0 0 0 1px #b82240;border-radius:50%;width:10px;height:10px;margin:0 6px -1px 1px}
-#guide:not(.reading) #signCard,#guide.reading>:not(#close):not(#signCard){display:none}
+#guide:not(.reading) #signCard,#guide.reading>:not(.guideHeading):not(#signCard){display:none}
 #guide.reading{width:min(93vw,455px)}
-#guide #close{position:sticky;top:0;z-index:2}
+#guide{padding-top:0;scroll-padding-top:68px}
+#guide .guideHeading{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:2;background:inherit;border-bottom:1px solid #64857738;margin-bottom:12px;padding:10px 0}
+#guide .guideHeading h2{margin:0;font-size:22px;line-height:1.1}
+#guide .guideHeading #close{float:none;flex:none;min-width:44px;min-height:44px}
 #guide .signHeading{display:flex;align-items:center;gap:10px;margin:2px 0 4px;font-size:21px}
 .signDisc{background:#b62344;color:white;min-width:37px;line-height:37px;text-align:center;border-radius:50%;border:2px solid #fff5f0;box-shadow:0 0 0 2px #9f1837;font:800 20px/37px Arial}
 .signNote{font-weight:500;font-size:14px;line-height:1.4;margin:10px 0 14px}

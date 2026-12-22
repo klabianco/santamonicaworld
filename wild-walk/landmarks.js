@@ -712,6 +712,18 @@ function streetArchitecture(){
  tourBus(141.22,113.15,-.262)
  bake(scene)
  for(const v of ZooVenues.street)cafeFront(v)
+ // Covered passage between the two concessions. The short passage is
+ // public up to the gate (OSM 926024978). The closure style is estimated.
+ const [[x,z],[u,v]]=data.paths[4][3],y=H(u,v),a=Math.atan2(x-u,z-v)
+ const gate=group(scene,u,y,v,a),metal='#344944'
+ Q(gate,'#766247',0,3.42,3.4,3.15,.25,7.5)
+ for(let s of [-1,1]){
+   L(gate,metal,[s*1.48,-.24,0],[s*1.48,3.36,0],.08)
+   Q(gate,'#4c6959',s*.745,1,0,1.47,2,.08)
+   for(let k=0;k<8;k++)Q(gate,'#607a67',s*(.105+k*.184),1,.054,.152,1.83,.035)
+ }
+ for(const h of [.13,1.89])Q(gate,metal,0,h,.073,3,.1,.05)
+ EarthMotion.addPackOBB(trailSolids,u,v,-a,-1.6,1.6,-.05,.05,y-.35,y+2.05)
  SydneyCourt.build()
  bake(scene)
 }
@@ -858,7 +870,7 @@ function visitorGardens(){
  bank(129,147,111,163,8,4.3,1.75);bank(168,141,163,102,8,4.3,1.43)
  for(const p of [[136,202,8.8,4],[132,173,9,3.8],[146,178,8,4.5],[140,173,11.6,5],
    [142,137,11,4],[163,125,12,4],[162,118,9.6,3]])palm(...p)
- bench(132.83,207.52,-1.45);bench(138.46,135.74,1.04)
+ bench(132.83,209.24,-1.45);bench(138.46,135.74,1.04)
  const pond=data.water[0][0]
  for(let i=1;i<pond.length;i++){
    const [x,z]=pond[i-1],[u,v]=pond[i]
@@ -870,6 +882,7 @@ function visitorGardens(){
    EarthMotion.wall(trailSolids,x,z,u,v,Math.min(y,h)-.35,Math.max(y,h)+.98,.06)
  }
  bake(scene)
+ const vergeStart=patches.length
  bank(172,112,182,49,8,3.2,1.4);bank(157,102,162,22,9,3.3,1.52)
  // Keep low groundcover across the sight lines from the wombat
  // glass and devil windows. Trim after seeding so later beds keep
@@ -886,7 +899,7 @@ function visitorGardens(){
    q[1]=H(x,z)+.42*height;q[3]=height*w/h;q[4]=height
  }
  bank(143,13,151,26,5,4.3,1.44);bank(142,21,141,57,6,3.1,1.12)
- for(const p of [[144,1,12.3,5],[134,12,13,4.5],[134,6,11,4.89],[131.5,-1.4,10.4,4.23],
+ for(const p of [[142.54,1.99,12.3,5,'#999386'],[134,12,13,4.5],[134,6,11,4.89],[131.5,-1.4,10.4,4.23],
   [118,19,13.6,5.1],[105,7,10.8,4],[105,2,14.3,5],[100,-4,13,4.2],[161,9,12.64,4.36],
   [141,-23,10,4],[135,-21,11,4],[128,-26,14,4]])palm(...p)
  bank(103,4,114,-7,4,3.5,.7);bank(135,-26,151,-25,4,3.5,1.27)
@@ -902,12 +915,13 @@ function visitorGardens(){
  bank(127,-74,132,-46,5,4.1,1.5);bank(115,-60,115,-72,3.2,4,1.2)
  bank(116,-80,133,-82,4.5,5.4,1.54)
  for(const p of [[121.6,226,11.8,4],[137,229,10.9,4],[159,123,9.1,4.1],
-   [145.4,-1.9,11.8,4.3],[146.9,-1.3,10.1,4.1],[125,-80,9.1,3.8]])palm(...p)
+   [144.03,-1.36,11.8,4.3,'#a49e91'],[143.38,.19,10.1,4.1,'#8e8778'],[125,-80,9.1,3.8]])palm(...p)
  // In the filmed approach, the straight trunk row opposite the hedge
  // gives way to taller understory and deep shade above the shopfront.
  bank(132.5,193.6,133.7,181,1.6,4.4,1.48)
  bank(157.1,104.3,166.7,83,2.3,4,1.36)
  bank(168.5,109,176,90,2.8,4.5,1.56)
+ if(typeof ZooPathVerges!=='undefined')ZooPathVerges.trim(patches,vergeStart)
  bank(121.8,227.2,121.6,214.6,1.1,3.4,1.58)
  for(const [x,z,h] of [[132,186,6.5],[132.7,191,7.7],[163,95,7.2],[171.7,98,8.3],[175.28,92,7.1]]){
    const q=nearest(x,z)
@@ -945,7 +959,9 @@ function visitorGardens(){
    }
    for(let j=0;j<4;j++)patches.push([128.9+j*.96,y+h+.3*S(j),z+.92*C(2*j),4.64,2.28,j])
  }
- for(const [x,z,lamp] of [[146.1,-1.32,true],[146.52,-3.44,false]]){
+ // HG 06:37. The palms, lamp and hydrant share the narrow island
+ // between the public footway and Upper Center Street.
+ for(const [x,z,lamp] of [[144.65,-2.57,true],[145.12,-3.14,false]]){
    const y=H(x,z),g=group(scene,x,y,z)
    EarthMotion.addPackSolid(trailSolids,x,z,.16,y-.3,y+(lamp?4.1:.76))
    if(lamp){

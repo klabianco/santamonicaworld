@@ -20,7 +20,7 @@ const VisitGuide=(()=>{
  }
  function draw(){
    const active=plan()
-   bar.hidden=!active||dismissed||guide.open||gameHost?.menuOpen||!!skyRide||
+   bar.hidden=!active||dismissed||guide.open||gameHost?.menuOpen||!!skyRide||ZooLifts.active||
      ZooTours.active||ZooDay.watching||!!window.ZooHands?.seated
    if(bar.hidden)return
    const s=status()
@@ -71,6 +71,7 @@ const VisitGuide=(()=>{
    show()
  }
  function run(walkFromHere=false){
+   if(ZooLifts.active)return
    const active=plan(),s=status()
    if(!s)return
    if(s.complete){gameHost.planner.open();return}
@@ -138,7 +139,7 @@ const VisitGuide=(()=>{
    byId('visitClose').onclick=()=>{pause();dismissed=true;draw()}
    gameHost.walkGuide={run,show,status,preview,previewTurn,pause,
      refresh(){if(goal?.planned)goal=null;draw()},
-     get busy(){return !!(skyRide||ZooTours.active||ZooDay.watching||window.ZooHands?.held?.big)}
+     get busy(){return !!(skyRide||ZooLifts.active||ZooTours.active||ZooDay.watching||window.ZooHands?.held?.big)}
    }
  }
  return {install,steer,interrupt,observe,draw,pause,trail,mapInfo}

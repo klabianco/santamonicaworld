@@ -5,9 +5,9 @@ const vm = require('node:vm')
 const assert = require('node:assert/strict')
 const read = name => fs.readFileSync(__dirname + '/../wild-walk/' + name, 'utf8')
 const data = JSON.parse(read('map.json'))
-const sources = ['three','giraffe-view','sydney','paths','urban'].map(name => read(name+'.js'))
+const sources = ['three','giraffe-view','sydney','path-grades','path-monkey','path-treetops','path-skyfari','path-basecamp','paths','urban'].map(name => read(name+'.js'))
 const {line} = vm.runInNewContext(sources.join('\n;\n') + '\n; UrbanJungle.connect(data)',
-  {data, GONE_TREES:[], goneTree:()=>false})
+  {data, C:Math.cos, S:Math.sin, GONE_TREES:[], goneTree:()=>false})
 const path = (id,from,to) => {
   const p = data.paths[id][3].slice(Math.min(from,to),Math.max(from,to)+1)
   assert.equal(p.length,Math.abs(from-to)+1)
@@ -43,9 +43,18 @@ add('plaza','front',path(47,1,2))
 add('tigers','plaza',path(155,4,3),path(10,0,7),path(27,1,0),path(13,50,9))
 add('south','plaza',path(155,4,5))
 add('flamingos','south',path(36,3,0),path(19,5,3))
-add('gorillas','flamingos',path(19,3,0),path(18,0,24),path(176,0,8))
-add('reptiles','south',path(155,5,15))
-add('skyfari','reptiles',path(35,0,3))
+add('gorillas','flamingos',path(19,3,0),path(18,0,data.paths[18][3].length-1),path(176,0,8))
+// At the Kids Store fork, north and south approaches share one exit.
+// Enter via 48, leave through 149, then follow the outside forecourt.
+// This is a walk back to the entrance meeting point, not re-entry.
+add('shops','south',path(155,5,9))
+add('exit','shops',path(23,2,0),path(5,0,1),path(149,0,3))
+add('forecourt','exit',[data.paths[89][3].at(-1),[190,295.7],[191.5,289],[192,282],[192,279.2],
+  [195.1,274.8],[196.5,269],[196,265],[191.5,260],[186.1,255],[186.1,248.5],data.stops[0][1]])
+add('reptiles','shops',path(155,9,15))
+// Stop where the passenger steps off at East. The walk includes the
+// final bend beyond the approach pin, in both directions.
+add('skyfari','reptiles',path(35,0,data.paths[35][3].length-1))
 add('basecamp','reptiles',path(155,15,16),path(115,0,1))
 // The café is a short detour to the public side of the patio.
 add('lunch','grill',[line[48],[109,-5],[108,0],[109.95,5.36],[112.22,7.32]])

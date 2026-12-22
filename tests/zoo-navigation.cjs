@@ -23,6 +23,26 @@ function step(dt,ms){
  const startDistance=walked
  ${part(" const k=c=>keys[c]||0\n const turn=(k('ArrowRight')||gameHost"," if(walker.jumps){\n   // Keep horizontal collision")}
 }
+// Check the player's actual trajectory at the two scanner banks. A list
+// of correct waypoints alone cannot detect a cut through open paving.
+function scanner(id,events){
+ const p=data.paths[id][3],[x,z]=p[1],[u,v]=p[2]
+ const l=Math.hypot(u-x,v-z),dx=(u-x)/l,dz=(v-z)/l
+ const along=point=>(point.x-x)*dx+(point.z-z)*dz
+ let previous=along(cam.position)
+ return point=>{
+   const now=along(point)
+   if((previous>=0)!==(now>=0)){
+     const side=(point.x-x)*dz-(point.z-z)*dx
+     if(Math.abs(side)<7){
+       assert.ok(now>previous,'Wrong direction at scanner '+id)
+       assert.ok(Math.abs(side)<.4,'Missed centre scanner lane at '+[id,side])
+       events.push(id)
+     }
+   }
+   previous=now
+ }
+}
 function testRoute(ids,pace,hz,third) {
  const active=gameHost.planner.guide=createGuide(parsePlan('walk='+ids+'&pace='+pace))
  const [x,z]=active.leg.line[0]
@@ -34,13 +54,27 @@ function testRoute(ids,pace,hz,third) {
    const before=walked
    const dt=1/hz
    const limit=Math.ceil((leg.length/active.trip.speed*1.4+20)*hz)
-   for(let frame=0;frame<limit&&active.stage==='walking';frame++)step(dt,1+1000*dt*frame)
+   const gates=[],enter=scanner(48,gates),exit=scanner(149,gates)
+   for(let frame=0;frame<limit&&active.stage==='walking';frame++){
+     step(dt,1+1000*dt*frame)
+     enter(cam.position);exit(cam.position)
+   }
    const [u,v]=leg.line.at(-1)
    const where=[cam.position.x.toFixed(2),cam.position.z.toFixed(2)]
    const descr=ids+' '+leg.from+' to '+leg.to+' '+pace+' '+hz+' Hz camera '+(chase?3:1)+' at '+where
    assert.equal(active.stage,'arrived',descr+' '+active.stage)
+   assert.deepEqual(gates,leg.from==='gate'?[48]:leg.to==='gate'?[149]:[],descr+' scanner crossing')
    assert.ok(Math.hypot(cam.position.x-u,cam.position.z-v)<.33,descr+' missed endpoint')
    assert.ok(Math.abs(walked-before-leg.length)<Math.max(1.5,.02*leg.length),descr+' extra distance')
+   if(leg.to==='skyfari'){
+     const [rx,rz]=ZooSkyfari.exit(data,16)
+     assert.equal(ZooSkyfari.board(data,cam.position.x,cam.position.z,roadHeight),16,'Cannot ride from the planner stop')
+     assert.ok(Math.hypot(u-rx,v-rz)<.01,'Wrong East return walk')
+     // A round trip interrupts steering at the station. The player can
+     // start the next walk from the actual East arrival, without a jump.
+     VisitGuide.interrupt()
+     assert.equal(active.state(rx,rz).away,false,'Jump back after a round trip')
+   }
    walkedPairs.add(leg.from+'-'+leg.to)
    for(let i=0;i<hz*2;i++)step(dt,999999)
  }
@@ -58,6 +92,21 @@ for(const id of Object.keys(choices))for(const to of Object.keys(choices)){
    const pair=leg.from+'-'+leg.to
    if(visited.has(pair))continue
    visited.add(pair)
+   function contains(points){
+     return leg.line.some((_,i)=>points.every(([x,z],j)=>{
+       const p=leg.line[i+j]
+       return p&&Math.hypot(p[0]-x,p[1]-z)<.01
+     }))
+   }
+   for(const [id,needed] of [[48,leg.from==='gate'],[149,leg.to==='gate']]){
+     const line=data.paths[id][3]
+     assert.equal(contains(line),needed,pair+' misses or misuses gate '+id)
+     assert.equal(contains(line.slice().reverse()),false,pair+' wrong way at gate '+id)
+   }
+   if(leg.to==='gate'){
+     assert.ok(contains([data.paths[89][3].at(-1),[190,295.7],[191.5,289]]),pair+' misses exit apron')
+     assert.ok(contains([[186.1,255],[186.1,248.5],data.stops[0][1]]),pair+' misses entrance meeting point')
+   }
    for(const t of leg.turns){
      const [x,z]=t.point
      const ground=trailSurface(x,z,H(x,z))

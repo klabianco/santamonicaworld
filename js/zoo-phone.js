@@ -1,6 +1,6 @@
-import {choices,parsePlan,parameters,planLink,lastPlan,remember,nameOf,metres,clock,groups,paces,spareText,duration} from './zoo-plan.js?v=visit2'
-import {mountEditor,icon,sharePlan} from './zoo-editor.js?v=visit2'
-import {createGuide} from './zoo-guide.js?v=visit2'
+import {choices,parsePlan,parameters,planLink,lastPlan,remember,nameOf,metres,clock,groups,paces,spareText,duration} from './zoo-plan.js?v=visit3'
+import {mountEditor,icon,sharePlan} from './zoo-editor.js?v=visit3'
+import {createGuide} from './zoo-guide.js?v=visit3'
 
 // Loaded on demand when the user enters the zoo, including from another city.
 const sheet=document.createElement('link')
@@ -27,6 +27,7 @@ export function installPlanner(host,api) {
     linked=!!guide
     if(guide){
       url.searchParams.delete('sign')
+      url.searchParams.delete('viewpoint')
       url.searchParams.set('stop','0')
       for(const [key,value] of parameters(plan))url.searchParams.set(key,value)
     }

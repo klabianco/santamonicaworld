@@ -1,5 +1,7 @@
 # Walking surfaces and path edges
 
+[22 December path review](public-paths.md) · [Matched game views](path-views/) · [Height and GPS comparisons](path-views/survey.html)
+
 16 December 2026 · [Accuracy checklist](accuracy.md) · [Compare the bus station](https://earthskip.com/docs/zoo/#front)
 
 The visitor paths use the centerlines and widths used for movement. The controller leaves 32 cm from a body center to a narrow path edge. Plaza pedestrians can cross open paving between paths. Fences, booths, trunks and furniture still have physical contacts. The tour lane stays separate from the visitor surface. Raised decks do not paint a second path on the ground below.
@@ -16,5 +18,5 @@ The visitor paths use the centerlines and widths used for movement. The controll
 ## Next checks
 
 - Measure sidewalk width at both bus stops, the Outback curve and red 5. Verify where each curb drops and where the station admits visitors.
-- Confirm the passage widths. Check the ten ways tagged as steps against footage before modeling individual risers.
+- Confirm the passage widths. Verify the [estimated stairs](path-levels.md) against on-site counts, step heights and landing widths.
 - Compare generic finishes with photographs from the canyons. Repeat the [walk benchmark](https://earthskip.com/tests/zoo-benchmark.html?game&native&traverse=1) on a physical Pixel 5.

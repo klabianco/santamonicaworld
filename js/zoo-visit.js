@@ -1,7 +1,7 @@
 import {choices,parsePlan,lastPlan,remember,planLink,parameters,itinerary,duration,nameOf,metres,
-  groups,paces,clock,spareText,sources,returnWalk} from './zoo-plan.js?v=visit2'
-import {icon,mountEditor,details,routeMap,sharePlan} from './zoo-editor.js?v=visit2'
-import {feedback} from './zoo-feedback.js?v=visit2'
+  groups,paces,clock,spareText,sources,returnWalk} from './zoo-plan.js?v=visit3'
+import {icon,mountEditor,details,routeMap,sharePlan} from './zoo-editor.js?v=visit3'
+import {feedback} from './zoo-feedback.js?v=visit3'
 
 const $=id=>document.getElementById(id)
 const query=new URLSearchParams(location.search)

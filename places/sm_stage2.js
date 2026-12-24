@@ -6441,6 +6441,33 @@ export function buildLobster(g, P3){ const B = CITY.bldgs.find(b => b.box && Mat
     const ft = new THREE.CanvasTexture(fc); ft.colorSpace = THREE.SRGBColorSpace; const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1), new THREE.MeshStandardMaterial({ map: ft, roughness: .8, side: THREE.DoubleSide }));
     face(flag, ts, tt + 1, TH + 6.9, 1, 0); }
   g.add(grp); mergeStatic(grp); }
+// Hyatt Centric Delfina, 530 Pico Blvd (see DELFINA)
+export function buildDelfina(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 928.2) < 1.2 && Math.abs(b.box[1] - 660.4) < 1.2); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h;
+  const W = (s, t, y) => P3(s, t, Y0 + y);
+  const ext = streetExtrusion(grp, W);
+  const R = (s0, t0, s1, t1) => [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];
+  const GF = 4.5, FH = 3, NF = 10, H = GF + NF*FH, AH = 3.8, tan = mat(0xcdbb9e, .85), tanD = mat(0xb9a688, .85);
+  // the rooms: tan stucco, a French door to a little round-fronted balcony with a white rail in every bay
+  const rT = canvasTex(128, 128, x => { x.fillStyle = '#cdbb9e'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#eef0ee'; x.fillRect(38, 10, 52, 100); x.fillStyle = '#3d4a54'; x.fillRect(42, 14, 21, 92); x.fillRect(65, 14, 21, 92); x.fillStyle = 'rgba(200,220,235,.3)'; x.fillRect(42, 14, 44, 26);
+    x.fillStyle = '#b8a587'; x.beginPath(); x.ellipse(64, 112, 36, 10, 0, 0, Math.PI*2); x.fill(); x.strokeStyle = '#f4f4f2'; x.lineWidth = 3; for (let i = 32; i <= 96; i += 8){ x.beginPath(); x.moveTo(i, 80); x.lineTo(i, 108); x.stroke(); } x.beginPath(); x.moveTo(30, 80); x.lineTo(98, 80); x.stroke(); x.fillStyle = '#a99677'; x.fillRect(0, 0, 4, 128); x.fillRect(124, 0, 4, 128); }, true); rT.repeat.set(1/3.4, 1/FH);
+  const rm = new THREE.MeshStandardMaterial({ map: rT, roughness: .85 });
+  // the top floor: a row of big round arches
+  const aT = canvasTex(128, 128, x => { x.fillStyle = '#cdbb9e'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#5a5248'; x.beginPath(); x.moveTo(20, 128); x.lineTo(20, 52); x.arc(64, 52, 44, Math.PI, 0); x.lineTo(108, 128); x.fill(); x.fillStyle = '#34414b'; x.fillRect(30, 70, 68, 58); }, true); aT.repeat.set(1/5.2, 1/AH);
+  const am = new THREE.MeshStandardMaterial({ map: aT, roughness: .85 });
+  const gT = canvasTex(128, 128, x => { x.fillStyle = '#8f8270'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#2b3239'; x.fillRect(10, 20, 108, 108); x.fillStyle = 'rgba(190,215,230,.3)'; x.fillRect(10, 20, 108, 34); }, true); gT.repeat.set(1/3.4, 1/GF);
+  const gm = new THREE.MeshStandardMaterial({ map: gT, roughness: .4 });
+  // the slab along Pico (its outline follows the satellite's slight skew)
+  const SL = [[955, 660.8], [1020.4, 664.2], [1019, 684.2], [955, 680]];
+  ext(SL, 0, GF, gm); ext(SL, GF, H, rm); ext(SL, H, H + AH, am); ext(SL, H + AH, H + AH + .8, tan); LAND_BOXES.push([955, 661, 1020, 684, Y0 + H + AH + .8]);
+  ext([[1008, 663.6], [1020.4, 664.2], [1019, 684.2], [1008, 683.5]], H + AH + .8, H + AH + 3.6, tan);
+  // pilasters standing out a little between pairs of bays, up both long faces
+  for (let s = 958.4; s < 1018; s += 6.8){ const f = (s - 955)/65.4, t0 = 660.8 + f*3.4, t1 = 680 + f*4.2; ext(R(s - .45, t0 - .4, s + .45, t0 + .1), GF, H + AH, tanD); ext(R(s - .45, t1 - .1, s + .45, t1 + .4), GF, H + AH, tanD); }
+  // the wing at the west end steps down toward the sea in terraces, a white rail along each edge
+  { const S0 = 929, S1 = 955, T0 = 668, T1 = 706.5, N = 9, d = (S1 - S0)/N, rail = mat(0xf2f2ef, .6);
+    ext(R(S0, T0, S1, T1), 0, GF, gm); LAND_BOXES.push([S0, T0, S1, T1, Y0 + GF]);
+    for (let k = 0; k < N; k++){ const s = S0 + k*d + d, y0 = GF + k*FH; ext(R(s, T0, S1, T1), y0, y0 + FH, rm); ext(R(s - .1, T0, s + .05, T1), y0 + FH, y0 + FH + 1, rail); LAND_BOXES.push([s, T0, S1, T1, Y0 + y0 + FH]); } }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

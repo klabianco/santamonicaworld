@@ -6354,6 +6354,52 @@ export function buildWestTowers(g, P3){ const B = CITY.bldgs.find(b => b.box && 
   // the open parking lot behind, off the alley
   { const asph = mat(0x3a3c3e, .95), ln = mat(0xe8e8e2, .8); ext(R(S0, T0, SB, T1), -.4, .05, asph); for (let t = T0 + 2; t < T1 - 2; t += 2.7) ext(R(S0 + 1, t, S0 + 6, t + .12), .05, .07, ln); }
   g.add(grp); mergeStatic(grp); }
+// St. Augustine by-the-Sea, 1227 4th St (see STAUG)
+export function buildStAugustine(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 787.4) < 1.2 && Math.abs(b.box[1] + 771.2) < 1.2); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h;
+  const W = (s, t, y) => P3(s, t, Y0 + y);
+  const ext = streetExtrusion(grp, W);
+  const R = (s0, t0, s1, t1) => [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];
+  const white = mat(0xeeece6, .8), roofM = new THREE.MeshStandardMaterial({ color: 0x5c302c, roughness: .85, side: THREE.DoubleSide }), dark = mat(0x2e3236, .6);
+  // concrete panels, and the panels with tall slits of bright stained glass for the nave's sides
+  const pT = canvasTex(128, 128, x => { x.fillStyle = '#eeece6'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#d6d3cb'; x.fillRect(0, 0, 128, 2); x.fillRect(0, 0, 2, 128); }, true); pT.repeat.set(1/1.6, 1/2.4);
+  const panel = new THREE.MeshStandardMaterial({ map: pT, roughness: .8 });
+  const sT = canvasTex(128, 256, x => { x.fillStyle = '#eeece6'; x.fillRect(0, 0, 128, 256); x.fillStyle = '#d6d3cb'; x.fillRect(0, 0, 2, 256); const cs = ['#c8352e', '#2f62b5', '#e7b52c', '#3c8f5a', '#7a3d9a']; for (let y = 26; y < 236; y += 14){ x.fillStyle = cs[(y/14 | 0) % 5]; x.fillRect(54, y, 20, 13); } x.fillStyle = '#3a3a3a'; for (let y = 26; y < 236; y += 14) x.fillRect(54, y, 20, 1); }, true); sT.repeat.set(1/2.4, 1/10.5);
+  const slit = new THREE.MeshStandardMaterial({ map: sT, roughness: .5 });
+  const gable = (s0, s1, t0, t1, e, r, alongS) => { const P = [], v = (a, b, y) => P.push(...(alongS ? W(a, b, y) : W(b, a, y)));
+    const [a0, a1, b0, b1] = alongS ? [s0, s1, t0, t1] : [t0, t1, s0, s1], bm = (b0 + b1)/2;
+    v(a0, b0, e); v(a1, b0, e); v(a1, bm, r); v(a0, b0, e); v(a1, bm, r); v(a0, bm, r);
+    v(a0, b1, e); v(a0, bm, r); v(a1, bm, r); v(a0, b1, e); v(a1, bm, r); v(a1, b1, e);
+    v(a0, b0, e); v(a0, bm, r); v(a0, b1, e); v(a1, b0, e); v(a1, b1, e); v(a1, bm, r);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, roofM)); };
+  // the nave runs back from 4th, the transept crosses it near the altar end: white walls, dark maroon gable roofs meeting at the crossing
+  const NS0 = 789.3, NS1 = 829.3, NT0 = -759.7, NT1 = -749.8, XS0 = 810.8, XS1 = 820.2, XT0 = -766.7, XT1 = -742.8, E = 10.4, RG = 14.1;
+  ext(R(NS0 + .8, NT0, NS1, NT1), 0, E, slit); ext(R(XS0, XT0, XS1, XT1), 0, E, slit);
+  gable(NS0 + .8, NS1 + .4, NT0 - .4, NT1 + .4, E, RG, true); gable(XS0 - .4, XS1 + .4, XT0 - .4, XT1 + .4, E, RG, false);
+  LAND_BOXES.push([NS0, NT0, NS1, NT1, Y0 + E], [XS0, XT0, XS1, XT1, Y0 + E]);
+  // the front on 4th: a tall flat white screen wall standing above the roof, a strip of stained glass up the middle, glass doors under a flat canopy
+  ext(R(NS0, NT0 - .6, NS0 + .8, NT1 + .6), 0, RG + .6, panel);
+  { const m = new THREE.Mesh(uvs(new THREE.PlaneGeometry(1.4, 8), 1, 1), slit); m.position.set(...W(NS0 - .02, (NT0 + NT1)/2, 7.4)); m.rotation.y = -Math.PI/2; grp.add(m);
+    ext(R(NS0 - .05, (NT0 + NT1)/2 - 1.6, NS0 + .05, (NT0 + NT1)/2 + 1.6), 0, 2.8, mat(0x3a4650, .25));
+    ext(R(NS0 - 2.4, (NT0 + NT1)/2 - 2.6, NS0, (NT0 + NT1)/2 + 2.6), 3.2, 3.5, white); for (let k = 0; k < 3; k++) ext(R(NS0 - 2.4 - k*.4, (NT0 + NT1)/2 - 2.6, NS0, (NT0 + NT1)/2 + 2.6), -.4, .48 - k*.32, mat(0xd8d5cc, .9)); }
+  // the bell tower at the front's south corner: panelled white concrete, an open belfry of tall fins with the bells inside, a dark cross with rings on top
+  { const TS0 = 791, TS1 = 796.7, TT0 = -747.7, TT1 = -743.2, TH = 20, BH = 5.2, ts = (TS0 + TS1)/2, tt = (TT0 + TT1)/2;
+    ext(R(TS0, TT0, TS1, TT1), 0, TH - BH, panel); ext(R(TS0, TT0, TS1, TT1), TH - .5, TH, white); LAND_BOXES.push([TS0, TT0, TS1, TT1, Y0 + TH]);
+    for (const [a, b] of [[TS0, TS0 + .5], [TS1 - .5, TS1]]) for (const [c, d] of [[TT0, TT0 + .5], [TT1 - .5, TT1]]) ext(R(a, c, b, d), TH - BH, TH - .5, white);
+    for (let k = 1; k < 8; k++){ const s = TS0 + k*(TS1 - TS0)/8; ext(R(s - .12, TT0, s + .12, TT0 + .5), TH - BH, TH - .5, white); ext(R(s - .12, TT1 - .5, s + .12, TT1), TH - BH, TH - .5, white); }
+    for (let k = 1; k < 6; k++){ const t = TT0 + k*(TT1 - TT0)/6; ext(R(TS0, t - .12, TS0 + .5, t + .12), TH - BH, TH - .5, white); ext(R(TS1 - .5, t - .12, TS1, t + .12), TH - BH, TH - .5, white); }
+    ext(R(TS0 + .5, TT0 + .5, TS1 - .5, TT1 - .5), TH - BH, TH - BH + .3, white); ext(R(TS0 + .5, TT0 + .5, TS1 - .5, TT1 - .5), TH - .8, TH - .5, white);
+    const bronze = mat(0x5a4a32, .4); for (const [ds, dt] of [[-1, -.8], [.9, .6], [-.2, 1]]){ const b = new THREE.Mesh(new THREE.CylinderGeometry(.25, .5, .8, 10), bronze); b.position.set(...W(ts + ds, tt + dt, TH - BH + 1.8)); grp.add(b); }
+    const iron = mat(0x2b2b2d, .5); ext(R(ts - .12, tt - .12, ts + .12, tt + .12), TH, TH + 5.5, iron); ext(R(ts - .12, tt - 1.3, ts + .12, tt + 1.3), TH + 3.6, TH + 3.9, iron);
+    for (const ry of [0, Math.PI/2, Math.PI/4]){ const r = new THREE.Mesh(new THREE.TorusGeometry(.9, .03, 4, 24), iron); r.position.set(...W(ts, tt, TH + 3.75)); r.rotation.y = ry; grp.add(r); } }
+  // the parish school round the courtyard: a low wing along 4th, two floors along the south and back, and a big tree in the middle
+  { const st = mat(0xe9e5dc, .85), sr = mat(0xc9c5bc, .9), wT = canvasTex(128, 128, x => { x.fillStyle = '#e9e5dc'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#4a5560'; x.fillRect(24, 34, 80, 56); x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(24, 34, 80, 16); }, true); wT.repeat.set(1/3.2, 1/3.4);
+    const wm = new THREE.MeshStandardMaterial({ map: wT, roughness: .8 });
+    for (const [s0, t0, s1, t1, h] of [[787.6, -742.8, 791.8, -720.5, 4.2], [787.6, -719.3, 826.8, -710.6, 7.2], [816.5, -742.4, 826.8, -719.3, 7.2]]){ ext(R(s0, t0, s1, t1), 0, h, wm); ext(R(s0 - .15, t0 - .15, s1 + .15, t1 + .15), h, h + .5, st); ext(R(s0 + .5, t0 + .5, s1 - .5, t1 - .5), h + .45, h + .5, sr); LAND_BOXES.push([s0, t0, s1, t1, Y0 + h + .5]); }
+    const tr = mat(0x6b5a48, .9), lf = mat(0x47683a, .9), base = new THREE.Vector3(...W(803, -734, landH(803, -734) - Y0));
+    const tk = new THREE.Mesh(new THREE.CylinderGeometry(.4, .55, 5, 8), tr); tk.position.set(base.x, base.y + 2.5, base.z); grp.add(tk);
+    for (const [dx, dy, dz, r] of [[0, 7, 0, 4.6], [2.6, 6, 1.4, 3.2], [-2.4, 6.2, -1.6, 3.4], [1, 8.6, -2, 3]]){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), lf); c.position.set(base.x + dx, base.y + dy, base.z + dz); c.scale.y = .75; grp.add(c); } }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

@@ -2899,6 +2899,10 @@ export function buildOMB(g, P3){ const grp = new THREE.Group(), steel = std(0x5f
     add(d, new THREE.BoxGeometry(.5, .01, .5), new THREE.MeshStandardMaterial({ roughness: .5, map: canvasTex(64, 64, x => { for (let a = 0; a < 8; a++) for (let b2 = 0; b2 < 8; b2++){ x.fillStyle = (a + b2) % 2 ? '#2a2a2a' : '#e8e0cc'; x.fillRect(a*8, b2*8, 8, 8); } }, false) }), 0, .785, 0);
     for (const z of [-.7, .7]) add(d, new THREE.CylinderGeometry(.18, .18, .45, 8), stone, 0, .22, z);
     put({ s, t }, d); }
+  // the low concrete climbing domes on the sand between the swings and the rings, placed from a satellite view (2022 Commons photos show them)
+  const domeM = std(0xd6c4b4, .9);
+  for (const [s, t, r] of [[223.9, 193.9, 1.3], [228.7, 200.4, 1.4], [221.6, 203.2, 1], [211.1, 198.2, 1.3], [206.8, 203.4, 1], [204, 199.6, .8]]){ const h = r*.72, R = (r*r + h*h)/(2*h), gy = landH(s, t), d = new THREE.Mesh(new THREE.SphereGeometry(R, 20, 8, 0, TAU, 0, Math.acos((R - h)/R)), domeM);
+    d.position.set(...P3(s, t, gy - (R - h) - .05)); grp.add(d); LAND_BOXES.push([s - r*.55, t - r*.55, s + r*.55, t + r*.55, gy + h - .1, gy - .5]); }
   g.add(grp); mergeStatic(grp); }
 
 export function buildOceanHotels(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);

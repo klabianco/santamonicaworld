@@ -6724,6 +6724,58 @@ export function buildZucky(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.
   for (const [ds, ry] of [[-.31, -Math.PI/2], [.31, Math.PI/2]]){ const me = new THREE.Mesh(new THREE.PlaneGeometry(3.3, H1 - H0 - .2), new THREE.MeshStandardMaterial({ map: sign, roughness: .6, emissive: 0x3a1a08, emissiveIntensity: .6 })); me.position.set(...P3(ps + ds, pt, (H0 + H1)/2)); me.rotation.y = ry; grp.add(me); }
   g.add(grp); mergeStatic(grp); }
 
+// Luminaries of Pantheism (see LUMIN in index.html): the painted building on the south corner of Ocean Front Walk and South Venice Blvd, the beige block at the beach end
+export function buildLuminaries(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), mat = mattePalette(.85);
+  const s0 = 174.2, sB = 180, s1 = 199.6, t0 = 3752.6, t1 = 3769.8, gy = landH(s0 + 6, t0 - 2) - .3, H = 10.6, beige = 0xcdb894;
+  const bx = streetBox(grp, P3, mat), wall = streetWall(grp, P3);
+  // a painted face: hair behind, a shaded oval, eyes, brows, nose and mouth, then any beard, moustache or hood
+  const face = (x, cx, cy, r, o) => { x.save();
+    if (o.hair){ x.fillStyle = o.hair; x.beginPath(); x.ellipse(cx, cy - r*.12, r*(o.wild ? 1.45 : 1.08), r*(o.wild ? 1.2 : 1.12), 0, 0, Math.PI*2); x.fill(); if (o.wild) for (let i = 0; i < 26; i++){ const an = Math.PI*(.85 + i/26*1.3), d = r*(1.25 + .25*Math.sin(i*2.7)); x.beginPath(); x.arc(cx + Math.cos(an)*d*1.1, cy - r*.1 + Math.sin(an)*d, r*.28, 0, Math.PI*2); x.fill(); } if (o.long){ x.fillRect(cx - r*1.05, cy - r*.2, r*2.1, r*1.5); } }
+    if (o.hood){ x.fillStyle = o.hood; x.beginPath(); x.ellipse(cx, cy - r*.05, r*1.3, r*1.35, 0, 0, Math.PI*2); x.fill(); }
+    const gr = x.createRadialGradient(cx - r*.3, cy - r*.3, r*.1, cx, cy, r*1.1); gr.addColorStop(0, o.skin[0]); gr.addColorStop(1, o.skin[1]); x.fillStyle = gr; x.beginPath(); x.ellipse(cx, cy, r*.78, r, 0, 0, Math.PI*2); x.fill();
+    if (o.hair && !o.bald){ x.fillStyle = o.hair; x.beginPath(); x.ellipse(cx, cy - r*.72, r*.8, r*.38, 0, Math.PI, Math.PI*2); x.fill(); }
+    x.fillStyle = '#1b1410'; for (const d of [-1, 1]){ x.beginPath(); x.ellipse(cx + d*r*.3, cy - r*.12, r*.11, r*.07, 0, 0, Math.PI*2); x.fill(); x.fillRect(cx + d*r*.3 - r*.17, cy - r*.3, r*.34, r*.06); }
+    x.strokeStyle = 'rgba(60,30,20,.6)'; x.lineWidth = Math.max(2, r*.05); x.beginPath(); x.moveTo(cx, cy - r*.05); x.lineTo(cx - r*.08, cy + r*.3); x.lineTo(cx + r*.06, cy + r*.32); x.stroke();
+    x.strokeStyle = '#7a3a30'; x.beginPath(); x.moveTo(cx - r*.22, cy + r*.55); x.quadraticCurveTo(cx, cy + r*.62, cx + r*.22, cy + r*.55); x.stroke();
+    if (o.beard){ x.fillStyle = o.beard; x.beginPath(); x.moveTo(cx - r*.76, cy + r*.05); x.quadraticCurveTo(cx - r*.6, cy + r*(o.longBeard ? 1.9 : 1.25), cx, cy + r*(o.longBeard ? 2.1 : 1.3)); x.quadraticCurveTo(cx + r*.6, cy + r*(o.longBeard ? 1.9 : 1.25), cx + r*.76, cy + r*.05); x.quadraticCurveTo(cx, cy + r*.75, cx - r*.76, cy + r*.05); x.fill(); }
+    if (o.stache){ x.fillStyle = o.stache; x.beginPath(); x.ellipse(cx - r*.17, cy + r*.42, r*.22, r*.09, -.25, 0, Math.PI*2); x.ellipse(cx + r*.17, cy + r*.42, r*.22, r*.09, .25, 0, Math.PI*2); x.fill(); }
+    if (o.coat){ x.fillStyle = o.coat; x.beginPath(); x.moveTo(cx - r*1.5, cy + r*2.4); x.quadraticCurveTo(cx - r*1.3, cy + r*1.05, cx, cy + r*1.1); x.quadraticCurveTo(cx + r*1.3, cy + r*1.05, cx + r*1.5, cy + r*2.4); x.fill(); }
+    x.restore(); };
+  const win = (x, X, Y, w, h) => { x.fillStyle = '#f2f0ea'; x.fillRect(X - 6, Y - 6, w + 12, h + 12); x.fillStyle = '#4a5866'; x.fillRect(X, Y, w, h); x.fillStyle = '#f2f0ea'; x.fillRect(X + w/2 - 2, Y, 4, h); };
+  const stars = (x, w, y0, y1, n) => { for (let i = 0; i < n; i++){ x.fillStyle = i % 5 ? 'rgba(255,255,255,.7)' : '#fff6c8'; x.fillRect((i*733) % w, y0 + (i*389) % (y1 - y0), i % 7 ? 2 : 4, i % 7 ? 2 : 4); } };
+  const SK = [['#f1c9a5', '#b98262'], ['#e9b98f', '#9c6646'], ['#d9a27a', '#8a5434'], ['#c88a5e', '#7a4a2c']];
+  // the side on South Venice Blvd, inland (left) to the beige block (right): space and a galaxy over the sea, faces along the top, the sages and the lotus low on the right
+  wall([s1, t0 - .05], [sB, t0 - .05], gy, gy + H, canvasTex(1568, 848, (x, w, h) => {
+    const gr = x.createLinearGradient(0, 0, 0, h*.64); gr.addColorStop(0, '#0b1238'); gr.addColorStop(1, '#22409a'); x.fillStyle = gr; x.fillRect(0, 0, w, h); stars(x, w, 0, h*.62, 260);
+    const gx = x.createRadialGradient(820, 250, 10, 820, 250, 300); gx.addColorStop(0, 'rgba(240,200,255,.9)'); gx.addColorStop(.35, 'rgba(170,90,200,.55)'); gx.addColorStop(1, 'rgba(60,30,120,0)'); x.fillStyle = gx; x.fillRect(480, 0, 680, 560);
+    const sg = x.createLinearGradient(0, h*.6, 0, h*.74); sg.addColorStop(0, '#bfe2ff'); sg.addColorStop(.2, '#4f8fe0'); sg.addColorStop(1, '#173a8a'); x.fillStyle = sg; x.fillRect(0, h*.6, w, h*.14);
+    x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 3; for (let i = 0; i < 40; i++){ const X = (i*211) % w, Y = h*.63 + (i*37) % (h*.1); x.beginPath(); x.moveTo(X, Y); x.quadraticCurveTo(X + 30, Y - 8, X + 70, Y); x.stroke(); }
+    x.fillStyle = '#14245e'; x.fillRect(0, h*.74, w, h*.14); x.fillStyle = '#c9b48a'; x.fillRect(0, h*.88, w, h*.12); x.fillStyle = '#5f7a3a'; for (let X = 20; X < w*.8; X += 46) { x.beginPath(); x.ellipse(X, h*.885, 22, 14, 0, 0, Math.PI*2); x.fill(); }
+    const heads = [[80, 170, 62, 1, { hair: '#3a2a20', long: 1 }], [80, 420, 58, 0, { hair: '#2a2420', stache: '#2a2420' }], [190, 300, 60, 2, { hair: '#1e1a18', beard: '#1e1a18' }], [330, 170, 66, 0, { hair: '#5a4a3a', beard: '#6a5a4a' }],
+      [480, 160, 64, 1, { hair: '#d8d8d8', bald: 1 }], [700, 130, 70, 0, { hair: '#2a1e18' }], [880, 110, 70, 1, { hair: '#3a2418', long: 1 }], [1050, 140, 74, 0, { hair: '#1a1410', stache: '#1a1410' }], [870, 400, 64, 0, { hood: '#7a2a3a' }]];
+    for (const [cx, cy, r, k, o] of heads) face(x, cx, cy, r, { skin: SK[k], coat: '#2a2a3a', ...o });
+    x.fillStyle = '#3a66c8'; for (let i = 0; i < 9; i++){ const a = Math.PI*(1 + i/8); x.beginPath(); x.ellipse(1300 + Math.cos(a)*120, 600 + Math.sin(a)*90, 30, 90, a + Math.PI/2, 0, Math.PI*2); x.fill(); }
+    face(x, 1170, 610, 60, { skin: SK[0], hood: '#e8e4dc', beard: '#f4f2ee', longBeard: 1, coat: '#2f6a8a' }); face(x, 1310, 540, 64, { skin: SK[2], hair: '#2a1a14', long: 1, hood: '#d8662a', coat: '#d8662a' });
+    x.fillStyle = '#8a5a4a'; x.fillRect(1380, 380, w - 1380, 300); x.strokeStyle = '#b07a64'; x.lineWidth = 4; for (let i = 0; i < 22; i++){ x.beginPath(); x.arc(1400 + (i*47) % 170, 400 + (i*61) % 260, 18, 0, Math.PI*1.4); x.stroke(); }
+    face(x, 1460, 600, 62, { skin: SK[1], hair: '#eeeeee', bald: 1, beard: '#f4f2ee', longBeard: 1, coat: '#c8662a' });
+    for (const [X, Y] of [[250, 60], [600, 300], [1010, 330], [420, 470], [700, 520], [1130, 420], [1220, 700], [1400, 700]]) win(x, X, Y, 64, 70); }, false));
+  // the back, on the alley: a sunset with the big white-haired face near the street corner (right) and a dark-haired man under him
+  wall([s1 + .05, t1], [s1 + .05, t0], gy, gy + H, canvasTex(1376, 848, (x, w, h) => {
+    const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#24185a'); gr.addColorStop(.4, '#a8407a'); gr.addColorStop(.75, '#ee8a3a'); gr.addColorStop(1, '#f6c45a'); x.fillStyle = gr; x.fillRect(0, 0, w, h); stars(x, w, 0, h*.3, 90);
+    face(x, 980, 300, 150, { skin: SK[0], hair: '#f2f2f2', wild: 1, stache: '#c8c8c8', coat: '#2a2a32' }); face(x, 1020, 680, 85, { skin: SK[1], hair: '#1a1410', long: 1, stache: '#1a1410' });
+    for (const [X, Y] of [[160, 120], [420, 120], [160, 400], [420, 400], [660, 400], [160, 660], [420, 660]]) win(x, X, Y, 70, 76); }, false));
+  // the beige block at the beach end, a floor higher, with frosted glass balconies on the walk and on the street
+  bx(s0, sB, t0, t1, gy, gy + 12.4, beige); bx(s0 - .1, sB + .1, t0 - .1, t1 + .1, gy + 12.4, gy + 12.8, 0xe6dcc4);
+  const glass = new THREE.MeshStandardMaterial({ color: 0xdfe9e6, roughness: .3, transparent: true, opacity: .6 });
+  for (const y of [3.4, 6.4, 9.4]){ const Y = gy + y;
+    bx(s0 - 1.4, s0, t0 + 1, t1 - 1, Y - .18, Y, beige); bx(s0 - 1.4, s0 - 1.32, t0 + 1, t1 - 1, Y, Y + 1.05, null, glass); bx(s0 - .04, s0 + .02, t0 + 1.6, t1 - 1.6, Y + .15, Y + 2.5, 0x55656e);
+    bx(s0 + .3, sB - .3, t0 - 1.3, t0, Y - .18, Y, beige); bx(s0 + .3, sB - .3, t0 - 1.3, t0 - 1.22, Y, Y + 1.05, null, glass); bx(s0 + .6, sB - .6, t0 - .04, t0 + .02, Y + .15, Y + 2.5, 0x55656e); }
+  // the raised terrace along the street: a tan planter wall with succulents and a bronze rail over it
+  bx(sB, s1 - 3, t0 - 1.5, t0 - .05, gy, gy + .6, 0xc9b48a);
+  for (let s = sB + .6; s < s1 - 3; s += 1.1) bx(s - .25, s + .25, t0 - 1.1, t0 - .5, gy + .6, gy + 1, 0x4f7a42);
+  bx(sB, s1 - 3, t0 - 1.55, t0 - 1.5, gy + 1.55, gy + 1.6, 0x8a6a3a); for (let s = sB; s <= s1 - 3; s += 1.6) bx(s - .03, s + .03, t0 - 1.55, t0 - 1.5, gy + .6, gy + 1.6, 0x8a6a3a);
+  g.add(grp); mergeStatic(grp); }
+
 // 321-323 Ocean Front Walk (see OFW321): the face on the walk at s0, from t0 (north) to t1, the cafe at the south end
 export function buildOFW321(g, P3){ if (!SOUTHP.on) return; const L = OFW321[0], grp = new THREE.Group(), mat = mattePalette(.85);
   const s0 = L.s, t0 = L.t0, t1 = 2355.2, len = t1 - t0, cafe = 6.2, H = L.ht, gy = landH(s0 - 1, (t0 + t1)/2) - .3;

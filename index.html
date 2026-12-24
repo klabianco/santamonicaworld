@@ -6588,6 +6588,12 @@ const VSUITES = [{ s: 237.8, t0: 2401.0, ht: 16.8, c: 0x8a4636, roof: 0xb9b3a6, 
    Food & Drink, the VENICE BEACH bar, Ocean View & Booze over a thin red awning, red roll-up doors below; a cafe under a blue awning at the
    south end. (Guesses: where the cafe starts, the back, that the bar is still there.) See buildOFW321. */
 const OFW321 = [{ s: 237.4, t0: 2335.4, ht: 7.4, c: 0x6b4a3a, roof: 0xb9b3a6, name: 'Venice Beach Bar' }];
+/* Luminaries of Pantheism, Ocean Front Walk at South Venice Blvd (Levi Ponce for the Paradise Project, 2015), from Commons photos (2016,
+   2020): the three-floor building on the south corner is painted all over, dark blue space with a purple galaxy over a band of sea, a row
+   of great thinkers' faces up top and three robed sages in front of a blue lotus low down, a sunset and a huge white-haired face round the
+   back; the beach end is a taller beige block with frosted glass balconies. (Guesses: the faces are only likenesses, the back and the roof.)
+   See buildLuminaries. */
+const LUMIN = [{ s: 174.2, t0: 3752.6, ht: 10.6, c: 0x1d2a5c, roof: 0xb9b3a6, name: 'Luminaries of Pantheism' }, { s: 173.2, t0: 3760.6, ht: 10.6, c: 0x1d2a5c, roof: 0xb9b3a6, name: 'Luminaries of Pantheism' }];
 const CADILLAC = [{ s: 239.4, t0: 2363.6, ht: 17.8, c: 0xc3a493, roof: 0xb9b3a6, name: 'Cadillac Hotel' }, { s: 239.8, t0: 2378.8, c: 0xd98a72, roof: 0xb9b3a6, win: true, name: 'OFW salmon two-story' }];
 /* Venice Beach Suites (1305 Ocean Front Walk, 1912) and the one-story shops at 1301 in front of it, from a Commons photo (June 2025):
    beige stucco, four floors, dark brown brackets under the eaves, bays on corbels with iron balconies, its hanging sign; the shops are
@@ -10302,7 +10308,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     for (let i = 0; i < F.length - 1; i++){ if (F[i + 1] - F[i] < 1e-4) continue; const tm = lerp(a[1], b[1], (F[i] + F[i + 1])/2), r = R.find(r => tm > r.t0 && tm < r.t1); out.push([F[i], F[i + 1], r ? r.floor + (r.openH || 3.5) : null]); }
     return out; };
   // Pre-index building override lists into 40m spatial cells once (avoids 30,000 array spreads & 6M linear scans!)
-  const _lkSList = [...OCEAN_S, ...PIERSIDE, ...VENICE_LM, ...CAMOB, ...EDGEMAR, ...OPLIB, ...PE_XFER, ...PARKHURST, ...CIRCLEBLK, ...MENDOTA, ...BIGDEANS, ...OFW_ROW, ...OFW505, ...VSUITES, ...CADILLAC, ...OFW321, ...VBSUITES, ...GOODSEE, ...CHARLY, ...BIGDADDY, ...VENV, ...BREEZE, ...MUCKHOUSE, ...VB_POLICE, ...GOLDS];
+  const _lkSList = [...OCEAN_S, ...PIERSIDE, ...VENICE_LM, ...CAMOB, ...EDGEMAR, ...OPLIB, ...PE_XFER, ...PARKHURST, ...CIRCLEBLK, ...MENDOTA, ...BIGDEANS, ...OFW_ROW, ...OFW505, ...VSUITES, ...CADILLAC, ...OFW321, ...LUMIN, ...VBSUITES, ...GOODSEE, ...CHARLY, ...BIGDADDY, ...VENV, ...BREEZE, ...MUCKHOUSE, ...VB_POLICE, ...GOLDS];
   const _lkSMap = new Map();
   _lkSList.forEach((L, idx) => { const k = Math.floor(L.s/40) + ',' + Math.floor(L.t0/40); let a = _lkSMap.get(k); if (!a) _lkSMap.set(k, a = []); a.push([idx, L]); });
   const _findLkS = (s0, t0) => {
@@ -10614,7 +10620,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   deferSM2((M, cg) => { M.buildFire1(cg, P3); M.buildHistMuseum(cg, P3); M.buildPostOffice(cg, P3); M.buildRapp(cg, P3); M.buildCharmont(cg, P3); M.buildWil301(cg, P3); M.buildSovereign(cg, P3); M.buildColoradoCourt(cg, P3); M.buildHuntley(cg, P3); M.buildBarnum(cg, P3); M.buildWilGlass(cg, P3); M.buildAnimalShelter(cg, P3); }, 0, BG_TASKS, 'shelter');
   deferSM2((M, cg) => { M.buildGold(cg, P3); M.buildNBeach(cg, P3); M.buildShores(cg, P3); });
   deferSM2((M, cg) => { M.buildWindward(cg, P3); M.buildKinneyCircle(cg, P3); M.buildAbbotHabit(cg, P3); M.buildVeniceLib(cg, P3); M.buildVeraDavis(cg, P3); M.buildMishkon(cg, P3); }, 8, VENICE_TASKS, 'venice');
-  deferSM2((M, cg, atC, instC) => { buildSkatepark(cg, P3); M.buildMBV(cg, P3); M.buildVPlay(cg, P3); M.buildBino(cg, P3); M.buildOFW505(cg, P3); M.buildVSuites(cg, P3); M.buildCadillac(cg, P3); M.buildOFW321(cg, P3); M.buildOFWBeach(cg, P3); M.buildVBSuites(cg, P3); M.buildGoodSee(cg, P3); M.buildCharly(cg, P3); M.buildBigDaddy(cg, P3); M.buildVenV(cg, P3); M.buildBreeze(cg, P3); M.buildMuckHouse(cg, P3); M.buildMainTrees(instC); buildAbbotPalms(instC); buildVeniceBlvdTrees(instC); buildGoldsGym(cg, P3); buildNavyEnd(cg, P3); buildStarryWall(cg, P3); M.buildWindwardArt(cg, P3); M.buildOFWVendors(cg, P3); M.buildClown(cg, P3); M.buildVHM(cg, P3); M.buildChagall(cg, P3); }, 8, VENICE_TASKS, 'venice');
+  deferSM2((M, cg, atC, instC) => { buildSkatepark(cg, P3); M.buildMBV(cg, P3); M.buildVPlay(cg, P3); M.buildBino(cg, P3); M.buildOFW505(cg, P3); M.buildVSuites(cg, P3); M.buildCadillac(cg, P3); M.buildOFW321(cg, P3); M.buildLuminaries(cg, P3); M.buildOFWBeach(cg, P3); M.buildVBSuites(cg, P3); M.buildGoodSee(cg, P3); M.buildCharly(cg, P3); M.buildBigDaddy(cg, P3); M.buildVenV(cg, P3); M.buildBreeze(cg, P3); M.buildMuckHouse(cg, P3); M.buildMainTrees(instC); buildAbbotPalms(instC); buildVeniceBlvdTrees(instC); buildGoldsGym(cg, P3); buildNavyEnd(cg, P3); buildStarryWall(cg, P3); M.buildWindwardArt(cg, P3); M.buildOFWVendors(cg, P3); M.buildClown(cg, P3); M.buildVHM(cg, P3); M.buildChagall(cg, P3); }, 8, VENICE_TASKS, 'venice');
   deferSM2((M, cg) => { M.buildEdgemar(cg, P3); M.buildOPLib(cg, P3); M.buildMerle(cg, P3); M.buildHeritage(cg, P3); M.buildHoratio(cg, P3); M.buildXfer(cg, P3); M.buildParkhurst(cg, P3); M.buildCircleBar(cg, P3); M.buildMendota(cg, P3); M.buildOceanView(cg, P3); M.buildBigDeans(cg, P3); M.buildOFWRow(cg, P3); });
   deferSM2((M, cg) => M.buildLots(cg, P3, parkBatchedCar));
   deferSM2((M, cg) => { M.buildBeachHotels(cg, P3); M.buildOceanHotels(cg, P3); M.buildLobster(cg, P3); M.buildDelfina(cg, P3); M.buildBayside(cg, P3); M.buildClockTower(cg, P3); M.buildPS6(cg, P3); M.buildGarages(cg, P3); M.buildSMBlvd(cg, P3); M.buildO1299(cg, P3); M.buildShore(cg, P3); });

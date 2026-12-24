@@ -6311,6 +6311,49 @@ export function buildCol711(g, P3){ const B = CITY.bldgs.find(b => b.box && Math
   { const pv = mat(0x24324a, .3); for (let i = 0; i < 3; i++) ext(R(S0 + 9 + i*4.2, T0 + 3, S0 + 12.6 + i*4.2, T0 + 14), H + 1.1, H + 1.3, pv);
     ext(R(S0 + 3, T0 + 18, S0 + 7, T0 + 21), H + 1, H + 2.4, mat(0xc9cbcb, .7)); ext(R(S1 - 7, T0 + 18, S1 - 3, T0 + 22), H + 1, H + 2.2, mat(0xc9cbcb, .7)); }
   g.add(grp); mergeStatic(grp); }
+// Westminster Towers, 1112 7th St (see WESTTOW)
+export function buildWestTowers(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1084) < 1.2 && Math.abs(b.box[1] + 1028) < 1.2); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;
+  const W = (s, t, y) => P3(s, t, Y0 + y);
+  const ext = streetExtrusion(grp, W);
+  const R = (s0, t0, s1, t1) => [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];
+  const SB = S1 - 24, TA = T0 + 3, TB = T1 - 3.4, GF = 4.2, FH = 3, NF = 15, H = GF + NF*FH, pale = mat(0xaebdc0, .8), pier = mat(0xc3cfd0, .8), white = mat(0xf2f3f1, .7);
+  // the slab: pale grey-blue floor bands over ribbons of sliding windows in white frames, one band per floor
+  const fT = canvasTex(256, 128, x => { x.fillStyle = '#afbfc2'; x.fillRect(0, 0, 256, 128); x.fillStyle = '#dde3e2'; x.fillRect(0, 44, 256, 70); x.fillStyle = '#3e4c58'; for (let i = 0; i < 4; i++) x.fillRect(i*64 + 4, 48, 56, 62); x.fillStyle = 'rgba(200,220,235,.35)'; for (let i = 0; i < 4; i++) x.fillRect(i*64 + 4, 48, 28, 62); x.fillStyle = '#d4dbda'; for (let i = 0; i < 4; i++) x.fillRect(i*64 + 31, 48, 3, 62); x.fillStyle = '#b3c0c1'; x.fillRect(0, 114, 256, 4); }, true); fT.repeat.set(1/4.8, 1/FH);
+  const fm = new THREE.MeshStandardMaterial({ map: fT, roughness: .8 });
+  ext(R(SB, TA, S1, TB), GF + FH, H, fm);
+  ext(R(SB - .2, TA - .2, S1 + .2, TB + .2), H, H + 1.6, pale); ext(R(SB + .6, TA + .6, S1 - .6, TB - .6), H + 1.2, H + 1.7, mat(0xb9bdbd, .9));
+  LAND_BOXES.push([SB, TA, S1, TB, Y0 + H + 1.6]);
+  // piers up the long faces every 7.2 m, and the floor edges standing out a little on 7th
+  for (let t = TA; t <= TB + .1; t += (TB - TA)/7){ ext(R(S1 - .2, t - .35, S1 + .35, t + .35), GF, H + 1.6, pier); ext(R(SB - .35, t - .35, SB + .2, t + .35), GF, H + 1.6, pier); }
+  for (let f = 2; f <= NF; f++){ const y = GF + f*FH - .25; ext(R(S1, TA, S1 + .25, TB), y, y + .25, pale); }
+  // the second floor sits back behind a terrace with white X-pattern rails; the lobby under it, glass doors, behind the columns
+  ext(R(SB, TA, S1 - 2.4, TB), GF, GF + FH, fm); ext(R(SB, TA, S1, TB), GF - .35, GF, white);
+  { const xT = canvasTex(128, 64, x => { x.clearRect(0, 0, 128, 64); x.strokeStyle = '#f4f4f2'; x.lineWidth = 5; x.strokeRect(2, 2, 124, 60); x.beginPath(); x.moveTo(4, 4); x.lineTo(124, 60); x.moveTo(124, 4); x.lineTo(4, 60); x.stroke(); }, true);
+    const rail = new THREE.MeshStandardMaterial({ map: xT, transparent: true, alphaTest: .5, side: THREE.DoubleSide, roughness: .7 }), L = TB - TA - 1;
+    const m = new THREE.Mesh(uvs(new THREE.PlaneGeometry(L, 1.05), L/1.9, 1), rail); m.position.set(...W(S1 - .1, (TA + TB)/2, GF + .52)); m.rotation.y = Math.PI/2; grp.add(m); }
+  const gT = canvasTex(128, 128, x => { x.fillStyle = '#2f3a42'; x.fillRect(0, 0, 128, 128); x.fillStyle = 'rgba(190,215,230,.3)'; x.fillRect(0, 0, 128, 40); x.fillStyle = '#9aa3a6'; x.fillRect(0, 0, 128, 6); x.fillRect(0, 0, 5, 128); x.fillRect(62, 0, 4, 128); }, true); gT.repeat.set(1/2.4, 1/GF);
+  ext(R(SB, TA, S1 - 4, TB), 0, GF - .35, new THREE.MeshStandardMaterial({ map: gT, roughness: .3 }));
+  for (let t = TA + .2; t <= TB; t += (TB - TA)/7) ext(R(S1 - .7, t - .35, S1, t + .35), 0, GF, pier);
+  // the brick planter along 7th with WESTMINSTER TOWERS 1112 on it, the driveway to the lobby at the south end
+  const gy = (s, t) => landH(s, t) - Y0;
+  { const brick = mat(0xa45f48, .9), soil = mat(0x4a3a2c, 1), sh = mat(0x3e5a32, .9), tp = TB - 9, y = Math.max(gy(S1 + 3, TA + 2), gy(S1 + 3, tp - 2));
+    ext(R(S1 + .4, TA, S1 + 5.2, tp), y - .6, y + 1, brick); ext(R(S1 + .5, TA + .1, S1 + 5.1, tp - .1), y + 1, y + 1.05, soil);
+    for (let t = TA + 1.5; t < tp - 1; t += 3.1) ext(R(S1 + 1.2, t, S1 + 4.4, t + 2.2), y + 1, y + 1.8, sh);
+    const c = document.createElement('canvas'); c.width = 512; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#a45f48'; x.fillRect(0, 0, 512, 64); x.fillStyle = '#d9c9a6'; x.font = 'bold 27px Georgia'; x.textAlign = 'center'; x.fillText('WESTMINSTER TOWERS  1112', 256, 42);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; const me = new THREE.Mesh(new THREE.PlaneGeometry(6, .75), new THREE.MeshStandardMaterial({ map: tx, roughness: .8 }));
+    me.position.set(...W(S1 + 5.23, tp - 5, y + .55)); me.rotation.y = Math.PI/2; grp.add(me);
+    ext(R(S1, tp, S1 + 9, TB - 1), Math.min(0, y) - .3, y + .06, mat(0xbdbab2, .9)); }
+  // a deodar cedar on the lawn in front
+  { const tr = mat(0x5b4636, .9), nd = mat(0x3c5446, .9), s = S1 + 7.5, t = TA + 9, base = new THREE.Vector3(...W(s, t, gy(s, t) - .1));
+    const add = (geo, m, y) => { const me = new THREE.Mesh(geo, m); me.position.set(base.x, base.y + y, base.z); grp.add(me); };
+    add(new THREE.CylinderGeometry(.35, .5, 6, 8), tr, 3); for (let k = 0; k < 4; k++) add(new THREE.ConeGeometry(4.2 - k*.9, 4.2, 9), nd, 4.2 + k*2.6); }
+  // the roof: the lift and stair penthouse, a few units
+  ext(R(SB + 9, TA + 20, SB + 15, TB - 20), H + 1.6, H + 4.6, pale); LAND_BOXES.push([SB + 9, TA + 20, SB + 15, TB - 20, Y0 + H + 4.6]);
+  for (const t of [TA + 6, TB - 9]) ext(R(SB + 6, t, SB + 10, t + 3), H + 1.6, H + 3, mat(0xb4b8b8, .7));
+  // the open parking lot behind, off the alley
+  { const asph = mat(0x3a3c3e, .95), ln = mat(0xe8e8e2, .8); ext(R(S0, T0, SB, T1), -.4, .05, asph); for (let t = T0 + 2; t < T1 - 2; t += 2.7) ext(R(S0 + 1, t, S0 + 6, t + .12), .05, .07, ln); }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

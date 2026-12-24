@@ -6746,7 +6746,7 @@ export function buildLuminaries(g, P3){ if (!SOUTHP.on) return; const grp = new 
   const SK = [['#f1c9a5', '#b98262'], ['#e9b98f', '#9c6646'], ['#d9a27a', '#8a5434'], ['#c88a5e', '#7a4a2c']];
   // the side on South Venice Blvd, inland (left) to the beige block (right): space and a galaxy over the sea, faces along the top, the sages and the lotus low on the right
   wall([s1, t0 - .05], [sB, t0 - .05], gy, gy + H, canvasTex(1568, 848, (x, w, h) => {
-    const gr = x.createLinearGradient(0, 0, 0, h*.64); gr.addColorStop(0, '#0b1238'); gr.addColorStop(1, '#22409a'); x.fillStyle = gr; x.fillRect(0, 0, w, h); stars(x, w, 0, h*.62, 260);
+    const gr = x.createLinearGradient(0, 0, 0, h*.64); gr.addColorStop(0, '#0b1238'); gr.addColorStop(1, '#22409a'); x.fillStyle = gr; x.fillRect(0, 0, w, h); stars(x, w, 0, h*.62, 260); const wg = x.createLinearGradient(0, 0, 340, 0); wg.addColorStop(0, '#c87a3a'); wg.addColorStop(.6, '#8a4a3a'); wg.addColorStop(1, 'rgba(34,64,154,0)'); x.fillStyle = wg; x.fillRect(0, 0, 340, h*.74);
     const gx = x.createRadialGradient(820, 250, 10, 820, 250, 300); gx.addColorStop(0, 'rgba(240,200,255,.9)'); gx.addColorStop(.35, 'rgba(170,90,200,.55)'); gx.addColorStop(1, 'rgba(60,30,120,0)'); x.fillStyle = gx; x.fillRect(480, 0, 680, 560);
     const sg = x.createLinearGradient(0, h*.6, 0, h*.74); sg.addColorStop(0, '#bfe2ff'); sg.addColorStop(.2, '#4f8fe0'); sg.addColorStop(1, '#173a8a'); x.fillStyle = sg; x.fillRect(0, h*.6, w, h*.14);
     x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 3; for (let i = 0; i < 40; i++){ const X = (i*211) % w, Y = h*.63 + (i*37) % (h*.1); x.beginPath(); x.moveTo(X, Y); x.quadraticCurveTo(X + 30, Y - 8, X + 70, Y); x.stroke(); }

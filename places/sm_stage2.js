@@ -6468,6 +6468,38 @@ export function buildDelfina(g, P3){ const B = CITY.bldgs.find(b => b.box && Mat
     ext(R(S0, T0, S1, T1), 0, GF, gm); LAND_BOXES.push([S0, T0, S1, T1, Y0 + GF]);
     for (let k = 0; k < N; k++){ const s = S0 + k*d + d, y0 = GF + k*FH; ext(R(s, T0, S1, T1), y0, y0 + FH, rm); ext(R(s - .1, T0, s + .05, T1), y0 + FH, y0 + FH + 1, rail); LAND_BOXES.push([s, T0, S1, T1, Y0 + y0 + FH]); } }
   g.add(grp); mergeStatic(grp); }
+// the Bayside Hotel, 2001 Ocean Ave (see BAYSIDE)
+export function buildBayside(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 341) < 1.2 && Math.abs(b.box[1] - 725.6) < 1.2); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h;
+  const W = (s, t, y) => P3(s, t, Y0 + y);
+  const ext = streetExtrusion(grp, W);
+  const R = (s0, t0, s1, t1) => [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];
+  const H = 7.6, FH = 3.8, white = mat(0xf4f5f2, .7), green = mat(0x9fb8ae, .8), rail = mat(0xf2f2ef, .6);
+  // two floors of pale sea-green stucco: a door and a window to every room, white trim
+  const wT = canvasTex(128, 128, x => { x.fillStyle = '#b7cbc3'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#e9ece8'; x.fillRect(14, 28, 30, 100); x.fillRect(62, 40, 52, 48); x.fillStyle = '#5d6f6b'; x.fillRect(18, 32, 22, 96); x.fillStyle = '#34424a'; x.fillRect(66, 44, 44, 40); x.fillStyle = 'rgba(200,220,235,.3)'; x.fillRect(66, 44, 44, 14); }, true); wT.repeat.set(1/4, 1/FH);
+  const wm = new THREE.MeshStandardMaterial({ map: wT, roughness: .85 });
+  // a U round a courtyard open to Ocean Ave: the inland wing, and the Bay St and south wings (the Bay St one cut on the corner, like the lot)
+  const parts = [[[362.6, 726.3], [373, 726.6], [372.2, 768.2], [362.6, 767.4]], [[358.4, 725.6], [362.6, 726.3], [362.6, 736.5], [349, 736.5]], R(342, 757.4, 362.6, 767.4)];
+  for (const P of parts){ ext(P, 0, H, wm); ext(P, H, H + .45, white); }
+  LAND_BOXES.push([362.6, 726.3, 372.6, 767.6, Y0 + H + .45], [349, 726, 362.6, 736.5, Y0 + H + .45], [342, 757.4, 362.6, 767.4, Y0 + H + .45]);
+  // the upstairs walkways round the courtyard, white rails
+  for (const [a, b, c, d] of [[360.8, 736.5, 362.6, 757.4], [349, 736.5, 362.6, 738.2], [342, 755.7, 362.6, 757.4]]){ ext(R(a, b, c, d), FH - .25, FH, white); }
+  ext(R(360.75, 738.2, 360.85, 755.7), FH, FH + 1, rail); ext(R(349, 738.15, 360.8, 738.25), FH, FH + 1, rail); ext(R(342, 755.65, 360.8, 755.75), FH, FH + 1, rail);
+  for (let t = 739; t < 755; t += 3.4) ext(R(360.65, t - .12, 360.95, t + .12), 0, FH, white);
+  // the courtyard: pale paving and palms
+  ext(R(342.5, 738.2, 360.6, 755.7), -.3, .06, mat(0xd9d4c8, .9));
+  for (const [s, t, h] of [[350, 744, 7], [354, 751, 8.5], [347, 752, 6], [356, 742, 9]]){ const p = palm(h); p.position.set(...W(s, t, .06)); g.add(p); }
+  // the sign on the Bay St corner: a tall white and sea-green pylon with HOTEL down it, BAYSIDE in a box on top braced by a strut
+  { const ps = 351, pt = 729.6, PH = 15.5, nrm = [-1, 0];
+    ext(R(ps - .9, pt - .5, ps + .9, pt + .5), 0, PH, white); ext(R(ps - .9, pt - .52, ps + .9, pt - .5), 1.5, PH - .2, green);
+    const lab = (txt, w, h, y, size, font) => { const c = document.createElement('canvas'); c.width = 256; c.height = Math.round(256*h/w); const x = c.getContext('2d'); x.fillStyle = '#a9c2b8'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#f7f7f4'; x.strokeStyle = '#6d7f78'; x.lineWidth = 3; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = font; x.strokeText(txt, 128, c.height/2); x.fillText(txt, 128, c.height/2); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: tx, roughness: .7 }); };
+    const put = (m, w, h, s, t, y, ns, nt) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m), a = new THREE.Vector3(...W(s, t, y)), b = new THREE.Vector3(...W(s + ns, t + nt, y)); me.position.copy(a); me.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); grp.add(me); };
+    for (const [k, ch] of [...'HOTEL'].entries()){ const m = lab(ch, 1.2, 1.5, 0, 0, 'bold 190px Arial'); put(m, 1.1, 1.4, ps - .92, pt, PH - 4.2 - k*1.75, -1, 0); }
+    ext(R(ps - .7, pt + .5, ps + .7, pt + 4.6), PH - 2.2, PH, white); const bm = lab('BAYSIDE', 4, 1.6, 0, 0, 'italic bold 64px Georgia'); put(bm, 4, 1.7, ps - .72, pt + 2.55, PH - 1.1, -1, 0);
+    const strut = (t0, t1, y0, y1) => { const a = new THREE.Vector3(...W(ps, t0, y0)), b = new THREE.Vector3(...W(ps, t1, y1)), L = a.distanceTo(b), me = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, L, 6), white); me.position.copy(a).lerp(b, .5); me.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); grp.add(me); };
+    strut(pt + 4.2, pt + 5.6, PH - 2.2, H + .45); strut(pt + 3.4, pt + 3.9, PH - 2.2, H + .45); strut(pt + 3.7, pt + 4.9, PH - 6.5, PH - 6.5);
+    LAND_BOXES.push([ps - .9, pt - .5, ps + .9, pt + .5, Y0 + PH]); }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

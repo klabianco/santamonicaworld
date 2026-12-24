@@ -6400,6 +6400,44 @@ export function buildStAugustine(g, P3){ const B = CITY.bldgs.find(b => b.box &&
     const tk = new THREE.Mesh(new THREE.CylinderGeometry(.4, .55, 5, 8), tr); tk.position.set(base.x, base.y + 2.5, base.z); grp.add(tk);
     for (const [dx, dy, dz, r] of [[0, 7, 0, 4.6], [2.6, 6, 1.4, 3.2], [-2.4, 6.2, -1.6, 3.4], [1, 8.6, -2, 3]]){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), lf); c.position.set(base.x + dx, base.y + dy, base.z + dz); c.scale.y = .75; grp.add(c); } }
   g.add(grp); mergeStatic(grp); }
+// The Lobster, 1602 Ocean Ave (see LOBSTER)
+export function buildLobster(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 349.8) < 1.2 && Math.abs(b.box[1] - 12.8) < 1.2); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h;
+  const W = (s, t, y) => P3(s, t, Y0 + y);
+  const ext = streetExtrusion(grp, W);
+  const R = (s0, t0, s1, t1) => [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];
+  const face = (m, s, t, y, ns, nt) => { const a = new THREE.Vector3(...W(s, t, y)), b = new THREE.Vector3(...W(s + ns, t + nt, y)); m.position.copy(a); m.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); grp.add(m); return m; };
+  const hS = Math.max(landH(392, 18) - Y0, 3), white = mat(0xf6f6f3, .8), dark = mat(0x55595d, .8), blk = mat(0x1e2022, .5);
+  // the street-level block on the corner: white stucco, a few dark windows
+  const wT = canvasTex(256, 128, x => { x.fillStyle = '#f6f6f3'; x.fillRect(0, 0, 256, 128); x.fillStyle = '#2e3a44'; x.fillRect(150, 30, 70, 64); x.fillStyle = 'rgba(200,220,235,.3)'; x.fillRect(150, 30, 70, 20); }, true); wT.repeat.set(1/7, 1/(hS + 6.2));
+  const FB = [[371.2, 13.8], [379.4, 13.8], [382.4, 12.8], [389.4, 19.8], [383.4, 26], [379.8, 22.4], [379.8, 29], [371.2, 29.1]];
+  ext(FB, 0, hS + 6.2, new THREE.MeshStandardMaterial({ map: wT, roughness: .8 })); ext(FB, hS + 6.2, hS + 6.5, white);
+  ext(R(372.5, 18.5, 379, 27.5), hS + 6.5, hS + 8.1, dark); LAND_BOXES.push([371.2, 13.8, 389.4, 29.1, Y0 + hS + 6.5]);
+  // the dining room on the bluff side: glass walls in black frames under a dark blue-grey roof with a deep fascia, over a white base
+  const BK = [[371.2, 13.8], [371.2, 29.1], [357.6, 29.2], [357.6, 29.8], [352, 29.8], [349.8, 20.4], [351, 18], [353.2, 16.4], [353.2, 13.8]];
+  const gT = canvasTex(128, 128, x => { x.fillStyle = '#26323b'; x.fillRect(0, 0, 128, 128); x.fillStyle = 'rgba(180,210,230,.35)'; x.fillRect(0, 0, 128, 50); x.fillStyle = '#16181a'; x.fillRect(0, 0, 128, 6); x.fillRect(0, 0, 6, 128); }, true); gT.repeat.set(1/2.2, 1/4.4);
+  const fl = Math.max(hS - .6, .4); ext(BK, 0, fl, white); ext(BK, fl, fl + 4.4, new THREE.MeshStandardMaterial({ map: gT, roughness: .2, metalness: .2 }));
+  const rf = mat(0x4b5763, .6); ext([[371.2, 13], [371.2, 29.9], [357, 30.6], [351.2, 30.6], [348.8, 20.4], [350.2, 17.4], [352.6, 15.6], [352.6, 13]], fl + 4.4, fl + 5.1, rf);
+  LAND_BOXES.push([349.8, 13.8, 371.2, 29.8, Y0 + fl + 5.1]);
+  // the corner entrance up a few steps, black rails, and the white sign with THE LOBSTER RESTAURANT in red
+  { const cs = 385.9, ct = 16.3, n = [Math.SQRT1_2, -Math.SQRT1_2], st = mat(0xcfcdc6, .9);
+    const door = new THREE.Mesh(new THREE.PlaneGeometry(3, 3.2), new THREE.MeshStandardMaterial({ color: 0x1d2226, roughness: .4 })); face(door, cs + n[0]*.03, ct + n[1]*.03, hS + 1.6, ...n);
+    for (let k = 0; k < 4; k++){ const d = 1 + k*.45, y = hS - k*.18; ext([[cs - 2.2*n[1] + d*n[0] - .45*n[0], ct + 2.2*n[0] + d*n[1] - .45*n[1]], [cs + 2.2*n[1] + d*n[0] - .45*n[0], ct - 2.2*n[0] + d*n[1] - .45*n[1]], [cs + 2.2*n[1] + d*n[0], ct - 2.2*n[0] + d*n[1]], [cs - 2.2*n[1] + d*n[0], ct + 2.2*n[0] + d*n[1]]], y - .5, y, st); }
+    for (const side of [-1, 1]){ const ps = cs + side*2.3*n[1], pt = ct - side*2.3*n[0]; ext([[ps, pt], [ps + 2.6*n[0], pt + 2.6*n[1]], [ps + 2.6*n[0] + .05, pt + 2.6*n[1] + .05], [ps + .05, pt + .05]], hS + .9, hS + 1, blk); ext(R(ps + 2.5*n[0] - .03, pt + 2.5*n[1] - .03, ps + 2.5*n[0] + .03, pt + 2.5*n[1] + .03), hS - .7, hS + 1, blk); }
+    const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 512, 128); x.strokeStyle = '#b5242a'; x.lineWidth = 5; x.strokeRect(10, 12, 492, 104);
+    x.fillStyle = '#b5242a'; x.textAlign = 'center'; x.font = 'bold 18px Arial'; x.fillText('THE', 256, 34); x.font = 'bold 54px Georgia'; x.fillText('LOBSTER', 256, 88); x.font = 'bold 16px Arial'; x.fillText('RESTAURANT', 256, 108);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; face(new THREE.Mesh(new THREE.PlaneGeometry(5.4, 1.35), new THREE.MeshStandardMaterial({ map: tx, roughness: .7 })), cs + n[0]*.08, ct + n[1]*.08, hS + 4.4, ...n); }
+  // the white tower behind the corner: a glass lantern under a curved white cap, and the flag
+  { const ts = 376.5, tt = 15.6, TH = hS + 9.5;
+    ext(R(ts - 1.6, tt - 1.6, ts + 1.6, tt + 1.6), hS + 6.2, TH, white); LAND_BOXES.push([ts - 1.6, tt - 1.6, ts + 1.6, tt + 1.6, Y0 + TH]);
+    const lg = new THREE.MeshStandardMaterial({ color: 0x9fb6c4, roughness: .1, metalness: .3, transparent: true, opacity: .55 }); ext(R(ts - 1.5, tt - 1.5, ts + 1.5, tt + 1.5), TH, TH + 2.2, lg);
+    for (const [a, b] of [[-1.5, -1.5], [1.5, -1.5], [1.5, 1.5], [-1.5, 1.5]]) ext(R(ts + a - .08, tt + b - .08, ts + a + .08, tt + b + .08), TH, TH + 2.2, white);
+    ext(R(ts - 2.4, tt - 1.9, ts + 2.4, tt + 1.9), TH + 2.2, TH + 2.45, white); ext(R(ts - 2.6, tt - 1.6, ts - 2.2, tt + 1.6), TH + 2.3, TH + 2.7, white); ext(R(ts + 2.2, tt - 1.6, ts + 2.6, tt + 1.6), TH + 2.3, TH + 2.7, white);
+    ext(R(ts - .05, tt - .05, ts + .05, tt + .05), TH + 2.45, TH + 7.5, mat(0xd8dadb, .4));
+    const fc = document.createElement('canvas'); fc.width = 76; fc.height = 40; const f = fc.getContext('2d'); for (let i = 0; i < 13; i++){ f.fillStyle = i % 2 ? '#ffffff' : '#b22234'; f.fillRect(0, i*40/13, 76, 40/13 + .5); } f.fillStyle = '#3c3b6e'; f.fillRect(0, 0, 30, 21.5);
+    const ft = new THREE.CanvasTexture(fc); ft.colorSpace = THREE.SRGBColorSpace; const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1), new THREE.MeshStandardMaterial({ map: ft, roughness: .8, side: THREE.DoubleSide }));
+    face(flag, ts, tt + 1, TH + 6.9, 1, 0); }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

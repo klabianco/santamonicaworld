@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Earthskip</title>
 <link rel="icon" href="./earthskip.svg" type="image/svg+xml">
-<link rel="modulepreload" href="./js/graphics.js?v=grove1">
+<link rel="modulepreload" href="./js/graphics.js?v=sun2">
 <link rel="modulepreload" href="./js/foliage.js?v=grove1">
 <link rel="modulepreload" href="./js/money.js?v=1">
 <script>
@@ -644,7 +644,7 @@ import { createPlantCare } from './js/plant-care.js?v=1';
 import { createLooseSeats } from './js/loose-seats.js?v=2';
 import { visitorMetrics } from './js/visitors.js?v=1';
 import { createPlants } from './js/foliage.js?v=grove1';
-import { tileBlur, trackLight, contactShade, coat, treeCrown, windTime, stillWater, grassBorder, contactOutput } from './js/graphics.js?v=grove1';
+import { tileBlur, trackLight, contactShade, coat, treeCrown, windTime, stillWater, grassBorder, contactOutput } from './js/graphics.js?v=sun2';
 import { CURRENCIES, RATE_DATE, currencyFor, available, changeBalance, mergeWallet, mergeReceipts, displayUSD, formatLocal, inDollars,
   USD_PRICES, KYOTO_PRICES, cityPrices, menuPrice, parisDayMenu } from './js/money.js?v=1';
 import { details } from './js/world-details.js?v=4';
@@ -652,7 +652,8 @@ import * as initialGameplay from './js/gameplay.js?v=2';
 let gameplay=initialGameplay;
 import { detailLayers, watchWorld, versioned, prepare, nextFrame, stageStyles, overlayCells, disposeLayer, warmHome } from './js/live-world.js?v=2';
 import * as THREE from 'three';
-import { coastView, vehicleView } from './js/coast-view.js?v=1';
+import { coastView, vehicleView } from './js/coast-view.js?v=2';
+import { leafMaker, roomGlass, paneGlass } from './js/realism.js?v=1';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { createWorldSky, skyLocation, zooLocation, skyTime, sunPosition } from './js/world-sky.js?v=1';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -4716,6 +4717,15 @@ vec3 RRTAndODTFit`)
     return swGrade( saturate( color ) );`);
 }
 applyGrade();
+// The sun has two shadow maps: a sharp one round the player and a wide one for the city (buildings and trees across the street).
+// The wide one hangs on a second light that gives no light of its own; the sun reads both and takes the darker.
+THREE.ShaderChunk.lights_fragment_begin = (() => { const C = THREE.ShaderChunk.lights_fragment_begin, k = C.indexOf('getDirectionalLightInfo( directionalLight, directLight );'); if (k < 0) return C;
+  const head = C.slice(0, k), tail = C.slice(k).replace('RE_Direct( directLight', `#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1 && UNROLLED_LOOP_INDEX == 0
+		if ( receiveShadow && directionalLightShadows[ 1 ].shadowIntensity > 0. ) directLight.color *= getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowIntensity, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] );
+		#endif
+		#if ! ( NUM_DIR_LIGHT_SHADOWS > 1 && UNROLLED_LOOP_INDEX == 1 )
+		RE_Direct( directLight`).replace('material, reflectedLight );', 'material, reflectedLight );\n\t\t#endif');
+  return head + tail; })();
 // Extend clear-air haze into the middle distance. Preserve the short
 // extinction distances used for diving, tunnels and indoor activities.
 THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace(
@@ -4905,6 +4915,7 @@ const FOGCULL = { on: false, x: 0, y: 0, z: 0, d: 1e9, k: 0, scene: null }, _fcS
 THREE.Frustum.prototype.intersectsObject = function(o){
   if (o.boundingSphere !== undefined){ if (o.boundingSphere === null) o.computeBoundingSphere(); _fcS.copy(o.boundingSphere).applyMatrix4(o.matrixWorld); }
   else { const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); _fcS.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); }
+  if (this.city) return _fcS.radius > 3.5 && this.intersectsSphere(_fcS);   // (the city-wide shadows: nothing small)
   if (FOGCULL.on){ const c = _fcS.center, dx = c.x - FOGCULL.x, dy = c.y - FOGCULL.y, dz = c.z - FOGCULL.z, d2 = dx*dx + dy*dy + dz*dz, R = _fcS.radius;
     const m = Array.isArray(o.material) ? o.material[0] : o.material;
     // Keep the close-up cutoff at two pixels. As the fog hides contrast,
@@ -5026,6 +5037,24 @@ function batchStep(){ if (window.__NOBATCH) return; const now = performance.now(
   // a piece that came back is drawn on its own at once, so its old tile is rebuilt this frame (no ghost copy); past ~4 ms, it's hidden until its turn
   const t0 = performance.now(); for (const T of BATCH.urgent){ BATCH.urgent.delete(T); if (performance.now() - t0 < 4){ BATCH.dirty.delete(T); btBuild(T); } else if (T.mesh) T.mesh.visible = false; }
   const t2 = performance.now(); for (const T of BATCH.dirty){ BATCH.dirty.delete(T); btBuild(T); if (performance.now() - t2 > 3 && ![...BATCH.dirty].some(d => !d.mesh)) break; } }
+/* The city's shadows: redrawn only after ~60 m of walking, when the sun has moved, or every 30 s (new blocks load in), and only what stands
+   still goes in, or a parked shadow of the player would stay behind on the street. On that one frame the near map waits its turn. */
+function citySunDue(){ const K = CITYSUN, o = ocean; K.due = false;
+  const on = !window.__NOCITYSUN && GFX[gfx].shadow && o && !inSFu(o.x) && !placeAtX(o.x*U) && !underNow && coastGroup?.visible && !!coastGroup.parent;
+  if (!on){ if (K.on && K.L.shadow.map){ const c0 = renderer.getClearColor(new THREE.Color()), a0 = renderer.getClearAlpha(), rt = renderer.getRenderTarget(); renderer.setRenderTarget(K.L.shadow.map); renderer.setClearColor(0xffffff, 1); renderer.clear(); renderer.setRenderTarget(rt); renderer.setClearColor(c0, a0); } K.on = false; K.x = 1e9; K.L.shadow.intensity = 0; if (!K.L.shadow.map) K.L.shadow.needsUpdate = true; return false; }
+  const x = camera.position.x, z = camera.position.z, now = performance.now(), far = Math.hypot(x - K.x, z - K.z);
+  if (K.on && far < 60 && K.dir.dot(SUN) > .99995 && now - K.at < 30000) return false;
+  if (K.on && now - K.at < 700 && far < 120) return false;
+  K.on = true; K.L.shadow.intensity = 1; K.x = x; K.z = z; K.at = now; K.dir.copy(SUN); const y = lastShadowY || 0, tx = x + SUN.x*30, tz = z + SUN.z*30;
+  K.L.target.position.set(tx, y, tz); K.L.position.set(tx, y, tz).addScaledVector(SUN, 700); K.L.target.updateMatrixWorld(); K.L.updateMatrixWorld();
+  K.L.shadow.updateMatrices(K.L); K.view = K.L.shadow.getFrustum(); K.L.shadow.needsUpdate = true; oceanSun.shadow.needsUpdate = false; K.due = true;
+  renderer.shadowMap.needsUpdate = true; return true; }
+const FLAT_KINDS = new Set(['asph', 'walk', 'conc', 'curb', 'ground', 'dirt', 'paver', 'terrain']);
+function cityCaster(o){ const m = o.material; if (o.frustumCulled === false || o.isSkinnedMesh || Array.isArray(m) || !m || m.transparent || m.isShaderMaterial || m.visible === false || FLAT_KINDS.has(m.userData.detail)) return false;   // (never-culled sets are the traffic: it moves)
+  const g = o.geometry, u = g.userData; if (u.tall === undefined){ const p = g.attributes.position; u.tall = o.castShadow; if (p?.array?.length > 8){ g.boundingBox || g.computeBoundingBox(); const b = g.boundingBox; u.tall = Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z) > 1.6; } }
+  return u.tall; }
+function citySunCasters(){ const L = CITYSUN.off; oceanScene.traverseVisible(o => { if (!o.isMesh) return; const c = cityCaster(o); if (o.castShadow !== c){ o.castShadow = c; L.push(o); } }); }
+function citySunDone(){ const K = CITYSUN; for (const m of K.off) m.castShadow = !m.castShadow; K.off = []; K.due = false; oceanSun.userData.shadowAt = 0; }
 function draw(scene){
   if(explorer.active)return explorer.draw(scene,camera,camMode==='first'?null:lensEye,player,()=>drawScene(scene));
   drawScene(scene);
@@ -5037,12 +5066,14 @@ function drawScene(scene){
   if (fresh) renderer.shadowMap.needsUpdate = true;
   if (window.__CAMFIX && scene === oceanScene){ const F = window.__CAMFIX; camera.position.set(...F.pos); camera.lookAt(...F.look); if (F.fov && camera.fov !== F.fov){ camera.fov = F.fov; camera.updateProjectionMatrix(); } }   // (testing only: hold the camera where a reference photo was taken)
   worldSky.follow(scene,camera,underNow);
-  if (scene === oceanScene){ batchStep(); warmStep(); }
+  if (scene === oceanScene){ batchStep(); warmStep(); indoorLight(); }
   if (scene === oceanScene && !window.__NOTILES){ if (performance.now() > tileScanT){ tileScanT = performance.now() + 8000; tileScan(scene); } tileWatch(); }   // (new places load in later, so it looks again every few seconds)
   { const f = scene.fog, d = f?.isFogExp2 ? 2.3/Math.max(1e-6, f.density) : f?.isFog ? f.far : 0; FOGCULL.on = !window.__NOFOGCULL; FOGCULL.scene = scene; FOGCULL.d = d > 0 ? d : 1e9; FOGCULL.k = camera.zoom*(composer && GFX[gfx].bloom ? composer.readBuffer.height : renderer.domElement.height)/(2*Math.tan(camera.fov*Math.PI/360)); FOGCULL.x = camera.position.x; FOGCULL.y = camera.position.y; FOGCULL.z = camera.position.z; }
+  const citySun = scene === oceanScene && citySunDue();
   if (scene === oceanScene && coastGroup?.visible && coastGroup.parent){
-    coastVisibility.update(camera, FOGCULL.d, FOGCULL.k);
+    coastVisibility.update(camera, FOGCULL.d, FOGCULL.k, citySun ? CITYSUN.view : null);
     coastCars?.draw(coastCars.cars, parked, coastCars.scenery);
+    if (citySun) citySunCasters();
   }
   let done = false;
   const _ia = scene === oceanScene && window.WORLD_INDOOR_AMBIENT != null && window.WORLD_INDOOR_AMBIENT < .999 ? window.WORLD_INDOOR_AMBIENT : 1;
@@ -5065,13 +5096,14 @@ function drawScene(scene){
       scene.environmentIntensity = _sEnv;
     }
   }
-  FOGCULL.on = false;
+  FOGCULL.on = false; if (citySun) citySunDone();
   if (fresh || shadowWipe){ shadowWipe = false; wipeShadows(); } }
 applyGfx(true); window.__r3d = true; resize3D();
 const worldPlants=createPlants(THREE,shrinkCanvas);
 function landCrown(radius,seed,bloom=0,kind='tree'){
   return treeCrown(THREE,worldPlants,radius,mulberry(seed),SUN,bloom,kind);
 }
+const leafBlob = leafMaker(THREE, landCrown, L => mergeGeometries(L));   // (a ball of leaves, for trees and shrubs: see js/realism.js)
 const worldSky = createWorldSky(THREE,Sky,mulberry(5));
 const SUN = worldSky.light, SKY_TOP = worldSky.top, HORIZON = worldSky.horizon;
 const pmrem = new THREE.PMREMGenerator(renderer);
@@ -5080,12 +5112,13 @@ worldSky.attach(envScene,true);
 let skyTarget = null, photoTarget = null, reflectionNight = -1, reflectionMix = -1;
 const reflectionSun = new THREE.Vector3();
 
+const CITYSUN_R = 210;   // (metres each way the city-wide shadow map covers)
 function addLights(scene){
   const fill = scene.userData.skyFill = new THREE.HemisphereLight(0xdff3ff, 0xb6a68e, .62);
   scene.add(fill);
   const sun = new THREE.DirectionalLight(0xfff0dc, 2.2);
   sun.castShadow = true; sun.shadow.mapSize.set(2048,2048); SUNS.push(sun);
-  const c = sun.shadow.camera; c.left = -18; c.right = 18; c.top = 18; c.bottom = -18; c.near = 1; c.far = 160;
+  const c = sun.shadow.camera; c.left = -24; c.right = 24; c.top = 24; c.bottom = -24; c.near = 1; c.far = 160;
   sun.shadow.bias = -.00014; sun.shadow.normalBias = .022;
   scene.add(sun, sun.target); return sun;
 }
@@ -5098,7 +5131,11 @@ poolScene.fog = new THREE.FogExp2(0xbcd9ea, .005);
 const poolSun = addLights(poolScene);
 const oceanScene = new THREE.Scene(); worldSky.attach(oceanScene);
 oceanScene.fog = new THREE.FogExp2(0xbfdcea, .0105);
+let lastShadowY = 0;
 const oceanSun = addLights(oceanScene);
+const CITYSUN = (() => { const L = new THREE.DirectionalLight(0xffffff, 0), sh = L.shadow, c = sh.camera; L.name = 'City shadows'; L.castShadow = true;
+  sh.mapSize.setScalar(LOWMEM ? 1024 : 2048); c.left = c.bottom = -CITYSUN_R; c.right = c.top = CITYSUN_R; c.near = 1; c.far = 1400; sh.autoUpdate = false; sh.needsUpdate = false; sh.getFrustum().city = true;
+  sh.bias = -.00025; sh.normalBias = LOWMEM ? 1 : .55; oceanScene.add(L, L.target); return { L, x: 1e9, z: 1e9, dir: new THREE.Vector3(), at: 0, on: false, due: false, off: [] }; })();
 // Pre-create coast afternoon fill light at intensity 0 so NUM_DIR_LIGHTS stays constant from frame 0 (never invalidates all 42 scene shaders when teleporting from SF/other cities to Santa Monica!)
 const coastFillLight = new THREE.DirectionalLight(0xfff1dc, 0);
 coastFillLight.position.set(-1, .55, .3);
@@ -5210,8 +5247,13 @@ uniform sampler2D uDet; uniform vec4 uDK; uniform vec2 uDK2; varying vec3 vDW; v
   float f = texture2D(uDet, p / (uDK2.x * 64.0)).r, f2 = texture2D(uDet, p / (uDK2.x * 64.0) * 3.7 + .31).r, m = texture2D(uDet, p / 38.0).g, c = texture2D(uDet, p / 11.0).b;
   float k = 1.0 + ((f + f2) * .5 - .5) * uDK.x * nearF * 2.0 + (m - .5) * uDK.y * 1.6 - c * uDK.z * .45 * (1.0 - smoothstep(40.0, 140.0, dist));
   if (uDK.w > 0.0){ vec2 j = abs(fract(p / uDK.w + .5) - .5) * uDK.w; float line = 1.0 - smoothstep(.006, .02, min(j.x, j.y)); k -= line * .22 * (1.0 - smoothstep(15.0, 60.0, dist)); }
+  if (uDK.z > .4){   // asphalt: resurfaced patches, sealed cracks, and oil and rubber down the middle of things
+    vec2 pc = floor(p / vec2(17.0, 11.0)); float ph = fract(sin(dot(pc, vec2(127.1, 311.7))) * 43758.5), ph2 = fract(ph * 31.7); vec2 pf = fract(p / vec2(17.0, 11.0));
+    float cut = step(.12 + ph2 * .3, pf.x) * step(pf.x, .55 + ph2 * .35) * step(.2, pf.y) * step(pf.y, .5 + ph * 2.0); k *= 1.0 - cut * step(ph, .16) * .2;
+    float w1 = texture2D(uDet, p / 90.0 + .37).g + texture2D(uDet, p / 9.0).g * .1, seal = 1.0 - smoothstep(.0025, .006 + fwidth(w1), abs(w1 - .56));
+    k *= 1.0 - seal * .2 * (1.0 - smoothstep(30.0, 90.0, dist)); k *= mix(.86, 1.08, texture2D(uDet, p / 53.0 + .61).g); }
   if (uDK2.y > 1.5){ vec3 col = diffuseColor.rgb; float green = smoothstep(.02, .12, col.g - max(col.r, col.b));   // grass: a real lawn's olive green, clumps, and dry yellowed patches
-    float lum = dot(col, vec3(.3, .59, .11)); col = mix(col, vec3(lum), .22 * green) * mix(1.0, .9, green); float dry = smoothstep(.5, .8, texture2D(uDet, p / 23.0 + .5).g) * green; col = mix(col, col * vec3(1.25, 1.08, .62), dry * .7);
+    float lum = dot(col, vec3(.3, .59, .11)); col = mix(col, vec3(lum) * vec3(1.06, 1.0, .72), .45 * green) * mix(1.0, .86, green); float dry = smoothstep(.5, .8, texture2D(uDet, p / 23.0 + .5).g) * green; col = mix(col, col * vec3(1.25, 1.08, .62), dry * .7);
     float tuft = texture2D(uDet, p / 6.0).r; col *= mix(1.0, .8 + tuft * .4, green * nearF); diffuseColor.rgb = col;
     if (vSand.z > .01){ vec3 sc = diffuseColor.rgb; float s = vSand.x, tt = vSand.y, close = 1.0 - smoothstep(4.0, 30.0, dist);   // ---- the sand (Santa Monica: fine, pale warm tan) ----
       float mac = texture2D(uDet, p / 170.0 + .23).g, mac2 = texture2D(uDet, p / 61.0 + .7).g;   // big soft patches: drier and paler, or a little warmer
@@ -6325,14 +6367,14 @@ function landColor(s, t, h, c){
   if (wild > .5) return h < 1.2 ? (landColor.sand = 1, c.setHex(0xcdb88f)) : c.setHex(n > .2 ? 0x7d7a4c : 0x6b7140).lerp(c2.setHex(0x9a7d5a), smooth(15, 2, h) * (t > 0 ? 1 : 0));   // Malibu chaparral, Palos Verdes rock
   { const mt = smooth(-2150, -2500, t)*smooth(450, 900, s); if (mt > .03) return c.setHex(0xb9b3a6).lerp(c2.setHex(0x74774a).lerp(c3.setHex(0x8c8a62), (n + 1)/2), smooth(.03, .25, mt)); }   // the mountains behind Pacific Palisades
   if (s < 1.6){ landColor.sand = 1; return c.setHex(0xc8b289); }                                                    // the sand at the water (the shader darkens it and makes it shine as the waves slide back)
-  const inc = inclineAt(s, t); if (inc && inc.d < INCLINE.w + .3) return c.setHex(0x45484d);                         // the Incline
+  const inc = inclineAt(s, t); if (inc && inc.d < INCLINE.w + .3) return c.setHex(0x64635f);                         // the Incline
   if (onRamp(s, t, .2)) return c.setHex(0x3c3f44);
   const m = bluffMid(t);
   if (!isNaN(m) && Math.abs(s - m) < 12){ const k = Math.sin(t*.023 + 1.3)*Math.cos(t*.0071) + Math.sin(s*.09 + t*.005)*.5;   // the bluff face: sandstone, with big soft patches of ice plant and brush
     return c.setHex(0xb99c74).lerp(c2.setHex(0x97795a), (n + 1)/4).lerp(c2.setHex(0x66713f), smooth(.1, .7, k)*.8); }
   const beachTo = !isNaN(m) ? m - 12 : t > 25 ? 236 : 300;
   if (t < -332 && t > -650 && s > 286 && s < pchMid(t)) return c.setHex(0xb0aca3).lerp(c2.setHex(0x9b978d), (n + 1)/2);   // (driveways and paving round the beach houses)
-  if (t < PCHL.t0 && t > PCHL.t1 && s < beachTo && s > pchMid(t) + 4) return pchJoin(t) > 3 && s < pchMid(t) + pchHalf(t) + pchJoin(t) ? c.setHex(0x45484d) : c.setHex(0xa28b66).lerp(c2.setHex(0x66713f), .35 + .35*n);   // the strip of dirt and brush between PCH's sidewalk and the bluff
+  if (t < PCHL.t0 && t > PCHL.t1 && s < beachTo && s > pchMid(t) + 4) return pchJoin(t) > 3 && s < pchMid(t) + pchHalf(t) + pchJoin(t) ? c.setHex(0x64635f) : c.setHex(0xa28b66).lerp(c2.setHex(0x66713f), .35 + .35*n);   // the strip of dirt and brush between PCH's sidewalk and the bluff
   if (s < beachTo){ if (s > 320 || (t > -150 && t < 25 && s > 290)) return c.setHex(0xb9b3a6); landColor.sand = 1;   // Santa Monica sand: a warm pale tan (not white), a little greyer and damp in the pier's shade
     return onPierDeck(s, t) && s > 2 ? c.setHex(0xa8946f) : c.setHex(0xcdb88f).lerp(c2.setHex(0xc2ab82), (n + 1)*.25); }   // the sand (the land at the foot of the bluff)
   if (t < -40 && s < AVES.ocean - 10.5 && t > -2420) return c.setHex(0x5a8f3c).lerp(c2.setHex(0x6c9e48), (n + 1)/2);   // Palisades Park
@@ -9414,7 +9456,7 @@ function nearestFacade(s, t){ let best = null; const wind = t > 600;   // (south
         if (d > 18) continue; const len = Math.sqrt(L2); let nx = -dy/len, ny = dx/len; if (wind ? (b.ccw ??= P.reduce((a, q, i) => a + q[0]*P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0]*q[1], 0) > 0) : (px + nx - cs)*nx + (py + ny - ct)*ny < (px - cs)*nx + (py - ct)*ny) { nx = -nx; ny = -ny; }   // (outward, away from the middle of the building)
         const road = [5, 8, 11, 15].some(k => onRoadway(px + nx*k, py + ny*k)) ? 0 : 30;   // (strongly prefer a side that faces a street)
         if (!best || d + road < best.score) best = { score: d + road, b, px, py, nx, ny, ex: [A, B], u, len }; } } } return best; }
-function buildStorefronts(g){ bldIndex(); const glass = new THREE.MeshStandardMaterial({ color: 0x6f8794, roughness: .04, metalness: .65, emissive: 0x2a3a44, emissiveIntensity: .35, envMapIntensity: 1.5 }), frame = std(0x2c3035, .45, .35), cab = std(0x1b1e22, .55, .25), groups = new Map(), signs = [];
+function buildStorefronts(g){ bldIndex(); const glass = new THREE.MeshStandardMaterial({ color: 0x6f8794, roughness: .04, metalness: .65, emissive: 0x2a3a44, emissiveIntensity: .35, envMapIntensity: 1.5 }), frame = std(0x2c3035, .45, .35), cab = std(0x1b1e22, .55, .25), groups = new Map(), signs = []; roomGlass(glass);
   const box = (geos, cx, cy, y, w, h, d, ang) => { const q = new THREE.BoxGeometry(w, h, d); q.rotateY(ang); const [x, z] = landXY(cx, cy); q.translate(x*U, y, z*U); geos.push(q); };
   const G = k => groups.get(k) || groups.set(k, []).get(k);
   const PAL = [['#1d3242', '#ffffff', 'min'], ['#4e3529', '#f7eedc', 'cafe'], ['#244d34', '#f5f2ea', 'cafe'], ['#691d28', '#fff4e6', 'cafe'], ['#f2ece0', '#242424', 'lux'], ['#1f262c', '#e6c56c', 'lux']];
@@ -9566,7 +9608,7 @@ function buildLot1N(g, P3, instanceOf){ const R = mulberry(1701), pos = [], lp =
     for (const v of [a, b, c]) pos.push(...P3(v[0], v[1], H(v[0], v[1]))); };
   for (const poly of LOT1N){ const tri = THREE.ShapeUtils.triangulateShape(poly.map(([s, t]) => new THREE.Vector2(s, t)), []); for (const [i, j, k] of tri) put(poly[i], poly[k], poly[j], 0); }
   { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.computeVertexNormals();
-    const m = new THREE.Mesh(ge, addDetail(new THREE.MeshStandardMaterial({ color: 0x45484d, roughness: .9, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide }), 'asph')); m.receiveShadow = true; g.add(m); }
+    const m = new THREE.Mesh(ge, addDetail(new THREE.MeshStandardMaterial({ color: 0x64635f, roughness: .92, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide }), 'asph')); m.receiveShadow = true; g.add(m); }
   // stalls 2.6 m wide in double rows (5.5 m each side of a line), 7 m aisles; white lines and parked cars
   const inLot = (s, t) => LOT1N.some(q => inPoly(q, s, t)), cars = [[], [], [], [], [], []], palms = [];
   const quad = (s0, t0, s1, t1) => { const a = P3(s0, t0, H(s0, t0) + .01), b = P3(s1, t0, H(s1, t0) + .01), c = P3(s1, t1, H(s1, t1) + .01), d = P3(s0, t1, H(s0, t1) + .01); lp.push(...a, ...b, ...c, ...a, ...c, ...d); };
@@ -10122,9 +10164,9 @@ function buildTongvaReal(g, P3){ const TG = SOUTHP.TG, grp = new THREE.Group(), 
   { const kinds = { tree: [], pine: [], olive: [], palm: [] }; for (const [s, t, k, h] of TG.T) (kinds[k] || kinds.tree).push([s, t, h]);   // the trees, by kind
     const inst = (proto, spots, base) => { proto.updateMatrixWorld(true); proto.traverse(o => { if (!o.isMesh) return; const geo = o.geometry.clone().applyMatrix4(o.matrixWorld), im = new THREE.InstancedMesh(geo, o.material, spots.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
       spots.forEach(([s, t, h], i) => { const [x, y] = landXY(s, t), k = clamp(h/base, .5, 1.8); m4.compose(v.set(x*U, landH(s, t), y*U), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (s*7 + t*3) % 6.28), sc.set(k, k, k)); im.setMatrixAt(i, m4); }); im.castShadow = true; im.computeBoundingSphere(); grp.add(im); }); };
-    const broad = new THREE.Group(); { const tr = new THREE.Mesh(new THREE.CylinderGeometry(.2, .3, 4, 7), std(0xd9d2c0, .8)); tr.position.y = 2; broad.add(tr); const cr = new THREE.Mesh(new THREE.IcosahedronGeometry(3.2, 1), std(0x7aa14e, .85)); cr.position.y = 6; cr.scale.y = .8; broad.add(cr); }   // (sycamores: pale trunks, broad light-green crowns)
+    const broad = new THREE.Group(); { const tr = new THREE.Mesh(new THREE.CylinderGeometry(.2, .3, 4, 7), std(0xd9d2c0, .8)); tr.position.y = 2; broad.add(tr); leafBlob(broad, std(0x7aa14e, .85), 3.2, 0, 6, 0, .8); }   // (sycamores: pale trunks, broad light-green crowns)
     const pine = new THREE.Group(); { const tr = new THREE.Mesh(new THREE.CylinderGeometry(.18, .26, 3, 6), std(0x6b5440, .9)); tr.position.y = 1.5; pine.add(tr); const cr = new THREE.Mesh(new THREE.ConeGeometry(2.4, 6, 8), std(0x3e6a3a, .85)); cr.position.y = 5.5; pine.add(cr); }
-    const olive = new THREE.Group(); { const tr = new THREE.Mesh(new THREE.CylinderGeometry(.18, .28, 1.8, 6), std(0x6b5a48, .9)); tr.position.y = .9; olive.add(tr); const cr = new THREE.Mesh(new THREE.IcosahedronGeometry(1.8, 1), std(0x8a9a72, .85)); cr.position.y = 2.8; cr.scale.y = .75; olive.add(cr); }
+    const olive = new THREE.Group(); { const tr = new THREE.Mesh(new THREE.CylinderGeometry(.18, .28, 1.8, 6), std(0x6b5a48, .9)); tr.position.y = .9; olive.add(tr); leafBlob(olive, std(0x8a9a72, .85), 1.8, 0, 2.8, 0, .75); }
     if (kinds.tree.length) inst(broad, kinds.tree, 8); if (kinds.pine.length) inst(pine, kinds.pine, 8); if (kinds.olive.length) inst(olive, kinds.olive, 4); if (kinds.palm.length) inst(palm(10), kinds.palm, 10); }
   const steel = std(0xe6e8e6, .3, .55), jarrah = std(0x8a5a3c, .7);
   for (const O of TG.O){ const [s, t] = O.c, f = Math.atan2(O.f[1], O.f[0]), og = new THREE.Group(), deck = O.deck, long = O.n.startsWith('Pier'), R = O.h/2;   // the overlooks: lattice tubes of white steel ribs on a hardwood deck
@@ -10147,7 +10189,7 @@ function buildTongvaReal(g, P3){ const TG = SOUTHP.TG, grp = new THREE.Group(), 
   { const fig = (c, sc, seed) => { const R = mulberry(seed), bark = std(0x8a7f74, .9), H = landH(...c), at = (s2, t2, y) => P3(s2, t2, H + y*sc), trunk = new THREE.Mesh(new THREE.CylinderGeometry(1.4*sc, 2.3*sc, 6*sc, 10), bark); trunk.position.set(...at(c[0], c[1], 3)); grp.add(trunk);
       for (let k = 0; k < 7; k++){ const a = k/7*TAU + R()*.4, root = new THREE.Mesh(new THREE.CylinderGeometry(.22*sc, .6*sc, 4.5*sc, 6), bark); root.position.set(...at(c[0] + Math.cos(a)*2.5*sc, c[1] + Math.sin(a)*2.5*sc, .3)); root.rotation.set(Math.sin(a)*1.35, 0, -Math.cos(a)*1.35); grp.add(root); }
       for (let k = 0; k < 5; k++){ const a = k/5*TAU + .3, br = new THREE.Mesh(new THREE.CylinderGeometry(.3*sc, .7*sc, 8*sc, 7), bark); br.position.set(...at(c[0] + Math.cos(a)*3.5*sc, c[1] + Math.sin(a)*3.5*sc, 8)); br.rotation.set(Math.sin(a)*.9, 0, -Math.cos(a)*.9); grp.add(br); }
-      const leafM = std(0x2e5a2c, .85); for (let k = 0; k < 14; k++){ const a = R()*TAU, d = R()*10*sc, blob = new THREE.Mesh(new THREE.IcosahedronGeometry((3.6 + R()*2.6)*sc, 1), leafM); blob.position.set(...at(c[0] + Math.cos(a)*d, c[1] + Math.sin(a)*d, 11 + R()*4)); blob.scale.y = .6; grp.add(blob); }
+      const leafM = std(0x2e5a2c, .85), crown = new THREE.Group(); for (let k = 0; k < 14; k++){ const a = R()*TAU, d = R()*10*sc, r = (3.6 + R()*2.6)*sc; leafBlob(crown, leafM, r, ...at(c[0] + Math.cos(a)*d, c[1] + Math.sin(a)*d, 11 + R()*4), .6); } grp.add(crown);
       LAND_BOXES.push([c[0] - 1.6*sc, c[1] - 1.6*sc, c[0] + 1.6*sc, c[1] + 1.6*sc, H + 6*sc]); };
     fig([527, 80], 1, 1910); for (const [c, sd] of [[[546, 76], 3], [[558, 80], 5], [[569, 75], 7]]) fig(c, .8, sd);
     for (const [ps, pt] of [[519, 87], [524, 92], [533, 90]]){ const H = landH(ps, pt), wood = std(0x9c7a55, .8); for (const [w, h, d, y] of [[1.9, .06, .8, .75], [1.9, .05, .3, .45]]){ const top = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wood); top.position.set(...P3(ps, pt, H + y)); grp.add(top); } const b2 = new THREE.Mesh(new THREE.BoxGeometry(1.9, .05, .3), wood); b2.position.set(...P3(ps, pt + .8, H + .45)); grp.add(b2); addSeatST(ps, pt - .55, H + .47, 0, 1, 1.6, 1, 0); addSeatST(ps, pt + .8, H + .47, 0, -1, 1.6, 1, 0); }   // (picnic tables)
@@ -10234,7 +10276,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
       strip(pts, .12, 'yellow', .075); } }
   for (const r of CITY.roads){ const M = /Moomat/.test(r.name), w = M ? 3.85 : 5.1; if (!M && !(r.c === 0 && /Freeway|Pacific Coast/.test(r.name))) continue; const P = r.p.filter(([s, t]) => s > 300 && s < 412 && t > PCHL.t0 - 1 && t < (M ? 112 : -80)); if (P.length < 2 || P.length < r.p.length) continue;   // (one-way: yellow along the left edge, white along the right)
     for (const [off, key] of [[-w, 'yellow'], [w, 'wline']]) strip(P.map(([s, t], i) => { const [s0, t0] = P[Math.max(0, i - 1)], [s1, t1] = P[Math.min(P.length - 1, i + 1)], L = Math.hypot(s1 - s0, t1 - t0) || 1; return [s - (t1 - t0)/L*off, t + (s1 - s0)/L*off]; }), .13, key, M ? .16 : .09); }
-  const STRIPMAT = { wline: new THREE.MeshBasicMaterial({ color: 0xe8e8e2 }), dg: std(0xc8ad83, .97), asph: std(0x3c3f44, .9), paver: null, curb: std(0xc4c0b8, .8), bike: std(0x8f8b85, .9), walk: std(0xd6ccb4, .9), yellow: new THREE.MeshBasicMaterial({ color: 0xf2c230 }) };
+  const STRIPMAT = { wline: new THREE.MeshBasicMaterial({ color: 0xe8e8e2 }), dg: std(0xc8ad83, .97), asph: std(0x64635f, .92), paver: null, curb: std(0xc4c0b8, .8), bike: std(0x8f8b85, .9), walk: std(0xd6ccb4, .9), yellow: new THREE.MeshBasicMaterial({ color: 0xf2c230 }) };
   { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'); x.fillStyle = '#d9c7a2'; x.fillRect(0, 0, 128, 128);   // the Promenade's pavers
     for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++){ x.fillStyle = (i + j) % 2 ? '#cdb994' : '#e2d2b0'; x.fillRect(i*16 + 1, j*16 + 1, 14, 14); }
     const tx = new THREE.CanvasTexture(shrinkCanvas(cv)); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; STRIPMAT.paver = new THREE.MeshStandardMaterial({ map: tx, roughness: .9 }); }
@@ -10253,7 +10295,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   strips.clear();   // (the plain number lists are copied into the meshes: let them go, or they sit in memory, ~50 MB, for good)
   yield;
   // ---- parks, playgrounds, ball fields and parking lots ----
-  { const PCOL = [0x5f9a45, 0xc9a77a, 0x5b9a4a, 0x55585d, null, null], pos = [], col = [], cc = new THREE.Color();
+  { const PCOL = [0x5f9a45, 0xc9a77a, 0x5b9a4a, 0x62615e, null, null], pos = [], col = [], cc = new THREE.Color();
     for (const q of CITY.polys){ const hex = PCOL[q.k]; if (hex == null || q.name === 'Venice Skate Park' || q.p.length < 3 || (q.k === 2 && q.p[0][0] < 300)) continue; cc.setHex(hex);   // (the ball fields on the sand are volleyball courts: sand)
       const tri = THREE.ShapeUtils.triangulateShape(q.p.map(([s, t]) => new THREE.Vector2(s, t)), []);
       const put = (a, b, c, depth) => { const L = Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.hypot(b[0] - c[0], b[1] - c[1]), Math.hypot(c[0] - a[0], c[1] - a[1]));
@@ -10281,7 +10323,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
       x.fillStyle = 'rgb(200,128,200)'; x.fillRect(wx, wy, 5, wh); x.fillStyle = 'rgb(60,128,200)'; x.fillRect(wx + ww - 5, wy, 5, wh);   //  its sides,
       x.fillStyle = 'rgb(128,40,180)'; x.fillRect(wx - 6, wy + wh + 8, ww + 12, 3); }   //  and the edge of the sill)
     const t = new THREE.CanvasTexture(shrinkCanvas(cv)); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
-  const bldMat = addDetail(new THREE.MeshStandardMaterial({ map: winTex, normalMap: winNor, normalScale: new THREE.Vector2(1.4, 1.4), vertexColors: true, roughness: .85, side: THREE.DoubleSide }), 'wall');   // (two-sided: the walls are wound facing in, and shop rooms look at their inside)
+  const bldMat = addDetail(new THREE.MeshStandardMaterial({ map: winTex, normalMap: winNor, normalScale: new THREE.Vector2(1.4, 1.4), vertexColors: true, roughness: .85, side: THREE.DoubleSide }), 'wall'); paneGlass(bldMat);   // (two-sided: the walls are wound facing in, and shop rooms look at their inside)
   const parMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide });   // (the parapets along the rooflines)
   const PAL = [[0xf1e6cf, 0xf4f2ee, 0xe2cfae, 0xe9c6bd, 0xeadcc0, 0xd8a88a, 0xc9d3d6, 0xe8c98f], [0xf4efe4, 0xe8d9c0, 0xd9c2a8, 0xc9b79c, 0xcf9f82, 0xb9c7cc], [0xe9dcc6, 0xd8cfc4, 0xf0e2d0, 0xc7b8a8, 0xb9c4c8], [0xcfd3d6, 0xbfc6cc, 0xe0ddd6, 0xa9b4bb], [0xf4f2ee, 0x63c7bd, 0xeee3cf, 0xf1d9c4], [0xf2ede2], [0x9aa0a6], [0xc0bfbb]];
   const tiles = new Map(), cc = new THREE.Color(), rc = new THREE.Color();
@@ -15178,7 +15220,7 @@ function buildStreetPaint(g, P3){ const arr = { w: [], y: [] }, XT = [XST.califo
    too aren't drawn.) By curb line s: the spots along t, clear of awnings, doors and the trees already there. */
 const CURB_FICUS = { '523.3': [-813, -788.6, -764.1, -739.7, -715.3, -690.9, -666.4, -642, -602, -577.3, -552.5, -527.8, -496.9, -472.1, -447.4, -395, -371, -347, -323, -299, -275, -251, -227, -187, -162.3, -137.6, -112.9, -88.2, -63.5, -38.8], '538.7': [-800.8, -776.4, -751.9, -727.5, -703.1, -678.6, -654.2, -589.6, -564.9, -540.1, -515.4, -490.7, -465.9, -441.2, -383, -359, -335, -311, -287, -263, -174.7, -125.3, -100.6, -75.9, -51.2, -26.5], '766.9': [-813, -782.5, -764.1, -739.7, -715.3, -690.9, -666.4, -642, -602, -577.3, -552.5, -527.8, -503, -478.3, -453.6, -395, -371, -347, -323, -299, -275, -251, -227, -88.2, -63.5, -38.8], '782.3': [-800.8, -776.4, -751.9, -727.5, -703.1, -678.6, -654.2, -589.6, -564.9, -540.1, -515.4, -490.7, -465.9, -441.2, -383, -353, -329, -305, -281, -257, -233, -174.7, -150, -125.3, -100.6, -75.9, -51.2, -26.5] };
 const CURB_GINKGO = { '523.3': [-800.8, -776.4, -751.9, -727.5, -703.1, -678.6, -654.2, -589.6, -564.9, -540.1, -484.5, -459.7, -435, -383, -359, -335, -311, -287, -263, -239, -174.7, -150, -125.3, -100.6, -75.9, -51.2, -26.5], '538.7': [-813, -788.6, -764.1, -739.7, -715.3, -690.9, -666.4, -642, -602, -577.3, -552.5, -527.8, -503, -478.3, -395, -371, -347, -323, -299, -275, -251, -187, -162.3, -112.9, -88.2, -63.5, -38.8], '766.9': [-800.8, -751.9, -727.5, -703.1, -678.6, -654.2, -589.6, -564.9, -540.1, -515.4, -490.7, -465.9, -441.2, -383, -359, -335, -311, -287, -263, -239, -100.6, -75.9, -51.2, -26.5], '782.3': [-813, -788.6, -764.1, -739.7, -715.3, -690.9, -666.4, -642, -602, -577.3, -552.5, -527.8, -503, -478.3, -453.6, -395, -365, -341, -317, -293, -269, -245, -187, -162.3, -137.6, -112.9, -88.2, -63.5, -38.8] };
-function buildCurbTrees(instanceOf){ const R = mulberry(1965), blob = (grp, m, r, x, y, z, sy = .8) => { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), m); c.position.set(x, y, z); c.scale.y = sy; grp.add(c); };
+function buildCurbTrees(instanceOf){ const R = mulberry(1965), blob = leafBlob;
   const stick = (grp, m, r0, r1, a, b) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), c = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, A.distanceTo(B), 7), m); c.position.copy(A).add(B).multiplyScalar(.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.sub(A).normalize()); grp.add(c); };
   const ficus = () => { const f = new THREE.Group(), bark = std(0xa39d92, .9), leaf = std(0x2f5a2a, .85); stick(f, bark, .48, .36, [0, 0, 0], [0, 2.8, 0]); for (const [x, z] of [[2.4, .6], [-1.9, 1.7], [-.6, -2.4], [1.2, -1.6]]) stick(f, bark, .27, .14, [0, 2.6, 0], [x, 5.4, z]);   // a thick pale trunk that forks low into spreading limbs, under a broad, dense, dark dome (KartaView, 4th St, Nov 2017: the domes nearly close over the street)
     blob(f, leaf, 5.6, 0, 7.0, 0, .5); for (const [x, z] of [[3.4, .8], [-3, 1.9], [-.8, -3.5], [2.3, -2.7]]) blob(f, leaf, 3.3, x, 6.1, z, .58); blob(f, leaf, 3.5, .3, 8.4, -.2, .5); return f; };
@@ -15220,7 +15262,7 @@ function buildArizonaSt(g, instanceOf){ const R = mulberry(622), C = s => -619 -
 /* Santa Monica Blvd from 2nd to past 6th, from a KartaView drive (Nov 2017, frames 760-800): medium leafy street trees close together along both
    curbs, some green and some turning russet (silk trees, by the note at SMB400; not confirmed, so the shape is generic; spots and sizes are guesses) */
 function buildSMBTrees(instanceOf){ const R = mulberry(415), edge = (s, k) => { for (let d = 2; d < 16; d += .25) if (!onRoadway(s, -419 + k*d)) return -419 + k*d; return null; };
-  const blob = (grp, m, r, x, y, z, sy) => { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), m); c.position.set(x, y, z); c.scale.y = sy; grp.add(c); };
+  const blob = leafBlob;
   const tree = hex => { const f = new THREE.Group(), bark = std(0x6f6457, .9), leaf = std(hex, .85), tr = new THREE.Mesh(new THREE.CylinderGeometry(.13, .19, 3.4, 7), bark); tr.position.y = 1.7; f.add(tr);
     for (const [r, x, y, z] of [[2.2, 0, 4.7, 0], [1.7, 1.5, 4.2, .6], [1.7, -1.4, 4.3, -.7], [1.6, .2, 5.8, .3], [1.5, -.5, 4.1, 1.4]]) blob(f, leaf, r, x, y, z, .8); return f; };
   const spots = [[], []], lights = ST_LIGHTS.filter(([, t]) => Math.abs(t + 414) < 14);
@@ -15231,7 +15273,7 @@ function buildSMBTrees(instanceOf){ const R = mulberry(415), edge = (s, k) => { 
 /* Broadway from 4th to Lincoln, from KartaView drive 972373 (Nov 2017, frames 68-96): medium leafy street trees along both curbs, in front of
    the new apartment blocks. (The species isn't known, so the shape is generic; the spots and sizes are guesses.) */
 function buildBwayTrees(instanceOf){ const R = mulberry(207), C = XST.broadway, edge = (s, k) => { for (let d = 2; d < 16; d += .25) if (!onRoadway(s, C + k*d)) return C + k*d; return null; };
-  const blob = (grp, m, r, x, y, z, sy) => { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), m); c.position.set(x, y, z); c.scale.y = sy; grp.add(c); };
+  const blob = leafBlob;
   const tree = hex => { const f = new THREE.Group(), bark = std(0x6a5f52, .9), leaf = std(hex, .85), tr = new THREE.Mesh(new THREE.CylinderGeometry(.14, .2, 3.6, 7), bark); tr.position.y = 1.8; f.add(tr);
     for (const [r, x, y, z] of [[2.3, 0, 5, 0], [1.8, 1.5, 4.4, .5], [1.7, -1.5, 4.5, -.6], [1.6, .3, 6.1, -.2], [1.5, -.4, 4.3, 1.4]]) blob(f, leaf, r, x, y, z, .82); return f; };
   const spots = [[], []], lights = ST_LIGHTS.filter(([, t]) => Math.abs(t - C) < 16);
@@ -15244,7 +15286,7 @@ function buildBwayTrees(instanceOf){ const R = mulberry(207), C = XST.broadway, 
 function buildFwTrees(instanceOf){ const R = mulberry(10), bark = std(0xd8d0c0, .9), leaf = std(0x5a6b4c, .9);
   const euc = () => { const f = new THREE.Group(), stick = (r0, r1, a, b) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), c = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, A.distanceTo(B), 6), bark); c.position.copy(A).add(B).multiplyScalar(.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.sub(A).normalize()); f.add(c); };
     stick(.38, .24, [0, 0, 0], [.4, 8, .2]); stick(.22, .1, [.4, 7.5, .2], [2.4, 13, .8]); stick(.2, .09, [.4, 7.8, .2], [-1.6, 14, -.6]); stick(.16, .08, [.3, 6, .1], [-.4, 11, 2]);
-    for (const [r, x, y, z] of [[2.6, 2.6, 13.6, .9], [2.3, -1.8, 14.6, -.6], [2, -.5, 11.6, 2.2], [1.8, 1.2, 10.4, -1.6], [1.6, .4, 15.6, .3]]){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), leaf); c.position.set(x, y, z); c.scale.set(1, .75, 1); f.add(c); } return f; };
+    for (const [r, x, y, z] of [[2.6, 2.6, 13.6, .9], [2.3, -1.8, 14.6, -.6], [2, -.5, 11.6, 2.2], [1.8, 1.2, 10.4, -1.6], [1.6, .4, 15.6, .3]])leafBlob(f, leaf, r, x, y, z, .75); return f; };
   const E = [], P = [], took = [];
   for (const [a, b] of FREEWAY.segs){ const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ns = -(b[1] - a[1])/L, nt = (b[0] - a[0])/L;
     for (const sd of [-1, 1]) for (let d = R()*6; d < L; d += 7 + R()*7){ const o = sd*(11 + R()*6), s = a[0] + (b[0] - a[0])*d/L + ns*o, t = a[1] + (b[1] - a[1])*d/L + nt*o;
@@ -15255,7 +15297,7 @@ function buildFwTrees(instanceOf){ const R = mulberry(10), bark = std(0xd8d0c0, 
    (September 2022) - 001" (up 6th from Santa Monica Blvd, past the Main Library). (Only that block is seen; the other blocks, the spots
    and sizes are guesses.) */
 function buildSixthTrees(instanceOf){ const R = mulberry(606), C = 1013, edge = (t, k) => { for (let d = 2; d < 16; d += .25) if (!onRoadway(C + k*d, t)) return C + k*d; return null; };
-  const blob = (grp, m, r, x, y, z, sy) => { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), m); c.position.set(x, y, z); c.scale.y = sy; grp.add(c); };
+  const blob = leafBlob;
   const tree = hex => { const f = new THREE.Group(), bark = std(0x6d6254, .9), leaf = std(hex, .85), tr = new THREE.Mesh(new THREE.CylinderGeometry(.13, .19, 3.5, 7), bark); tr.position.y = 1.75; f.add(tr);
     for (const [r, x, y, z] of [[2.1, 0, 4.8, 0], [1.7, 1.4, 4.3, .6], [1.6, -1.3, 4.4, -.7], [1.5, .2, 5.9, .2], [1.4, -.5, 4.2, 1.3]]) blob(f, leaf, r, x, y, z, .85); return f; };
   const spots = [[], []], lights = ST_LIGHTS.filter(([s]) => Math.abs(s - C) < 16);
@@ -15266,7 +15308,7 @@ function buildSixthTrees(instanceOf){ const R = mulberry(606), C = 1013, edge = 
 /* 5th St from Broadway to Arizona: big Indian laurel figs along both curbs (the west curb only south of Santa Monica Blvd), from listing
    photos of 429 and 501 Santa Monica Blvd (2020-2026) and the plan-set photos of 5th at Broadway (2024-25). (Spots, spacing and sizes are guesses; the other blocks of 5th aren't seen.) */
 function buildFifthTrees(instanceOf){ const R = mulberry(505), C = AVES.fifth, edge = (t, k) => { for (let d = 2; d < 16; d += .25) if (!onRoadway(C + k*d, t)) return C + k*d; return null; };
-  const blob = (grp, m, r, x, y, z, sy) => { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), m); c.position.set(x, y, z); c.scale.y = sy; grp.add(c); };
+  const blob = leafBlob;
   const tree = hex => { const f = new THREE.Group(), bark = std(0x9a958a, .9), leaf = std(hex, .85);
     for (const [x, z, h, lean] of [[0, 0, 4.2, 0], [.35, .2, 3.6, .35], [-.3, -.25, 3.8, -.3]]){ const tr = new THREE.Mesh(new THREE.CylinderGeometry(.14, .24, h, 7), bark); tr.position.set(x + lean*.9, h/2, z); tr.rotation.z = -lean*.45; f.add(tr); }
     for (const [r, x, y, z] of [[2.8, 0, 6.4, 0], [2.4, 2.2, 5.8, .8], [2.3, -2.1, 5.9, -.8], [2.1, .6, 7.6, -1.4], [2.2, -.8, 6.2, 2.1], [2, 1.1, 5.6, -2.2]]) blob(f, leaf, r, x, y, z, .7); return f; };
@@ -15308,7 +15350,7 @@ function buildOceanSouth(g, P3, instanceOf){ const R = mulberry(860), M = 405, A
       c.position.set(Math.cos(a)*.3, .5, Math.sin(a)*.3); c.rotation.set(Math.sin(a)*up, 0, -Math.cos(a)*up); f.add(c); } return f; };
   const bop = () => { const f = new THREE.Group(), m = std(0x3f6b3a, .8), o = std(0xe8731c, .6); for (let i = 0; i < 9; i++){ const b = new THREE.Mesh(new THREE.BoxGeometry(.15, 1.2, .03), m), a = i*.7;
       b.position.set(Math.cos(a)*.2, .7, Math.sin(a)*.2); b.rotation.set(Math.sin(a)*.45, a, -Math.cos(a)*.45); f.add(b); if (i % 3 === 0){ const c = new THREE.Mesh(new THREE.ConeGeometry(.06, .35, 4), o); c.position.set(Math.cos(a)*.3, 1.35, Math.sin(a)*.3); c.rotation.z = Math.PI/2; f.add(c); } } return f; };
-  const shrub = () => { const f = new THREE.Group(), c = new THREE.Mesh(new THREE.IcosahedronGeometry(.75, 0), addDetail(std(0x4a6a3a, .9),'leaves')); c.position.y = .45; c.scale.y = .7; f.add(c); return f; };
+  const shrub = () => { const f = new THREE.Group(); leafBlob(f, std(0x4a6a3a, .9), .75, 0, .45, 0, .7); return f; };
   const kinds = [[], [], []]; for (const [a, b] of A) for (let t = a + 1.2; t < b - 1; t += .8 + R()*.7) kinds[R() < .4 ? 0 : R() < .55 ? 1 : 2].push([M + (R() - .5)*5.4, t, .75 + R()*.5, R()*TAU]);
   kinds.forEach((L, i) => { if (!L.length) return; const f = [agave, bop, shrub][i](); f.children.forEach(c => c.position.y += .2); instanceOf(f, L); });   // (up on the median's soil)
   const palms = []; for (let t = 130 + R()*6; t < 590; t += 16 + R()*8){ let e = null; for (let d = 3; d < 20; d += .25) if (!onRoadway(M - d, t)){ e = M - d - 1.2; break; } if (e != null && !bldAt(e, t) && !onRoadway(e, t)){ palms.push([e, t, .9 + R()*.25, R()*TAU]); addSolid(e, t, .3); } }
@@ -15333,7 +15375,7 @@ function buildNeilsonMedian(g, P3, instanceOf){ const R = mulberry(765), V = { t
   if (seg.length) put('side', (([t, , Q]) => [P(Q[0] - Q[1], t + 3, .08), P(Q[0] + Q[1], t + 3, .08), P(Q[0] + Q[1] - .2, t + 3, .22), P(Q[0] - Q[1] + .2, t + 3, .22)])(seg[seg.length - 1]));
   for (const [k, hex, f] of [['top', 0x5b4a3a, 2], ['side', 0xc9c5bb, 3]]){ const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(V[k], 3)); ge.computeVertexNormals();
     const me = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: hex, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -f, polygonOffsetUnits: -f*2 })); me.receiveShadow = true; g.add(me); }
-  const blob = (f, m, r, x, y, z, sy) => { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); c.position.set(x, y, z); c.scale.y = sy; f.add(c); };
+  const blob = leafBlob;
   const tree = () => { const f = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(.12, .17, 3, 7), std(0x6a5d50, .9)); tr.position.y = 1.7; f.add(tr); const lf = std(0x52703a, .85);
     for (const [r, x, y, z] of [[1.9, 0, 4.4, 0], [1.4, 1.2, 3.9, .5], [1.4, -1.1, 4.0, -.6], [1.3, .2, 5.4, .2]]) blob(f, lf, r, x, y, z, .75); return f; };
   const purple = () => { const f = new THREE.Group(); blob(f, std(0x4f6b3c, .9), .6, 0, .55, 0, .75); const pm = std(0x9c88cf, .8); for (let i = 0; i < 12; i++){ const a = i*.55; blob(f, pm, .08, Math.cos(a)*(.3 + (i % 2)*.2), .62 + (i % 3)*.1, Math.sin(a)*(.3 + (i % 2)*.2), 1); } return f; };
@@ -16194,7 +16236,7 @@ const PALI_SPOTS = [];   // things to tap in Palisades Park (the totem pole's wo
    (Santa Monica and Venice, Sept 2022, 084 and 085): thickly planted, not lawn. Low shrubs in several greens, gray-green succulents, big clumps of
    magenta bougainvillea, short fan palms and a few tall ones. Only the bank is planted (the park on top stays lawn), never a road or ramp.
    Guesses: the mix and spacing. Not built: the white retaining walls along the ramps and the round painted panels on them. */
-function buildPierBluff(instanceOf){ const R = mulberry(4242), mk = (hex, sx, sy) => { const gr = new THREE.Group(), m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), std(hex, .9)); m.scale.set(sx, sy, sx); m.position.y = sy*.45; gr.add(m); return gr; };
+function buildPierBluff(instanceOf){ const R = mulberry(4242), mk = (hex, sx, sy) => { const gr = new THREE.Group(), m = std(hex, .9); leafBlob(gr, m, 1, 0, sy*.45, 0, sy, sx); return gr; };
   const kinds = [[mk(0x4f7a3a, 1.3, .8), []], [mk(0x3d6630, 1.1, .9), []], [mk(0x7f9473, .8, .5), []], [mk(0xc2185b, 1.4, 1.1), []], [mk(0xd23a6e, 1.1, .9), []], [palm(4.5), []], [palm(10.5), []]];
   const steep = (s, t) => { const h = landH(s, t); return h > 7.4 && h < 17.4; };   // (the bank: above PCH, below the park on top; the game's bank is gentler than the real one)
   for (let t = -200; t < 20; t += 1.9) for (let s = 316; s < 400; s += 1.9){ const ss = s + (R() - .5)*2, tt = t + (R() - .5)*2, r = R();
@@ -16205,7 +16247,7 @@ function buildPierBluff(instanceOf){ const R = mulberry(4242), mk = (hex, sx, sy
    is covered in scrubby shrubs and ice plant in gray-greens and olives, thickest in patches, with sandstone showing between. The clumps follow the
    ice-plant patches already painted on the ground, kept off the Incline, the ramps, the footbridges, roads and buildings. (Guesses: the mix,
    sizes and spacing) */
-function buildBluffBrush(instanceOf){ const R = mulberry(1464), mk = (hex, sx, sy) => { const gr = new THREE.Group(), m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), std(hex, .95)); m.scale.set(sx, sy, sx); m.position.y = sy*.35; gr.add(m); return gr; };
+function buildBluffBrush(instanceOf){ const R = mulberry(1464), mk = (hex, sx, sy) => { const gr = new THREE.Group(), m = std(hex, .95); leafBlob(gr, m, 1, 0, sy*.35, 0, sy, sx); return gr; };
   const kinds = [[mk(0x6b7a4f, 1.4, .9), []], [mk(0x55683a, 1.2, 1), []], [mk(0x8a8c62, 1, .6), []], [mk(0x3f5a32, 1.5, 1.2), []], [mk(0x6f8a3c, 1.8, .35), []]];
   overInit(); const onOver = (s, t) => OVERX.some(O => O.box && s > O.box[0] - 3 && s < O.box[2] + 3 && t > O.box[1] - 3 && t < O.box[3] + 3);
   for (let t = -200; t > -2400; t -= 2.3){ const m = bluffMid(t); if (isNaN(m)) continue;
@@ -21681,6 +21723,13 @@ function skyAxes(){
   SKYCLOCK.E = new THREE.Vector3(c.x-a.x,0,c.y-a.y).normalize();
 }
 
+const SUNLIT = { sun: 8, fill: .2, env: .46, fillIn: 0, fillOut: 0, envIn: 0, envOut: 0, inside: 0, want: 0, look: 0, t: 0 };
+// Indoors the sun doesn't reach, so rooms keep the even light they were built for: eased in and out at the door, as eyes adjust.
+function indoorLight(){ const L = SUNLIT, now = performance.now(), dt = Math.min(.1, (now - L.t)/1000); L.t = now;
+  if (now > L.look){ L.look = now + 250; let r = false; const o = ocean;
+    if (o?.onLand && !o.car && skyGeo().id === 'sm'){ r = !!anyRoomAt(o.x, o.y, true); if (!r){ const [s, t] = landST(o.x, o.y), b = bldAt(s, t); r = !!b && (o.gh ?? landH(s, t)) < b.top - 2; } } L.want = r ? 1 : 0; }
+  if (L.inside === L.want) return; L.inside += clamp(L.want - L.inside, -dt*2, dt*2);
+  oceanScene.userData.skyFill.intensity = lerp(L.fillOut, L.fillIn, L.inside); oceanScene.environmentIntensity = lerp(L.envOut, L.envIn, L.inside); }
 function skyClock(preview = null){
   const K = SKYCLOCK, G = skyGeo(), now = performance.now();
   if (K.placeId === G.id && now < K.next && !preview) return worldSky.state;
@@ -21710,18 +21759,22 @@ function skyClock(preview = null){
     for (const sc of [poolScene,oceanScene]) sc.environment = skyTarget.texture;
     if (previous && previous !== skyTarget) previous.dispose();
   }
-  const sunI = 2.24*day*lerp(1,.94,golden);
+  // Santa Monica in the sun: most of the light comes straight from the sun, so shade is really shade. (The even light everywhere else is
+  // so strong that switching the sun off barely changed the picture.)
+  const clear = G.id === 'sm' ? Math.sqrt(day)*(1 - night) : 0, SL = SUNLIT;
+  const sunI = lerp(2.24, SL.sun, clear)*(G.id === 'sm' ? Math.sqrt(day)*clamp((deg + .5)/2.5, 0, 1) : day)*lerp(1,.94,golden);   // (low sun still lights the walls it faces, until it sets)
   for (const sun of SUNS){
     if (night>.5){ sun.color.setRGB(.68,.76,1); sun.intensity = .62*night; }
     else { sun.color.setRGB(1,lerp(.94,.62,golden),lerp(.86,.38,golden)); sun.intensity = Math.max(sunI,.25); }
   }
   for (const sc of [poolScene,oceanScene]){
     const fill = sc.userData.skyFill;
-    fill.intensity = lerp(lerp(.96,.46,night),1.24,photoMix);
+    fill.intensity = SL.fillOut = lerp(SL.fillIn = lerp(lerp(.96,.46,night),1.24,photoMix), SL.fill, clear);
     fill.color.setRGB(lerp(.71,.48,night),lerp(.87,.60,night),1);
     fill.groundColor.setRGB(lerp(.59,.18,night),lerp(.51,.20,night),lerp(.42,.26,night));
-    sc.environmentIntensity = lerp(.92,.83,photoMix);
+    sc.environmentIntensity = SL.envOut = lerp(SL.envIn = lerp(.92,.83,photoMix), SL.env, clear);
   }
+  if (SL.inside){ oceanScene.userData.skyFill.intensity = lerp(SL.fillOut, SL.fillIn, SL.inside); oceanScene.environmentIntensity = lerp(SL.envOut, SL.envIn, SL.inside); }
   PIERSIGN.light?.(night);
   return frame;
 }
@@ -22206,7 +22259,7 @@ function render3D(dt){
     amesLook(m, ocean); drawVehicle(ocean, dt, wy); drawGadgets(ocean, px, m.position.y, pz); drawTreat(ocean, m); setMuscle(m, muscleNow());
     if (myPlayerTag) myPlayerTag.visible = false;
     if (!(ocean.hugT > time) && !((treat || ocean.workout || save.pet) && time - heartsAt < 2.6)) hideHearts(); if (bells && !ocean.workout) bells.visible = false; if (golfVis && ocean.workout?.k !== 'golf') golfVis.ball.visible = golfVis.line.visible = golfVis.club.visible = false;
-    followSun(oceanSun, px, pz, shadowY);
+    followSun(oceanSun, px, pz, shadowY); lastShadowY = shadowY;
     if ((ocean.onLand || ocean.landJump) && camMode !== 'first' && !ocean.sleeping && ocean.sitting == null &&
         !ocean.workout && !ocean.bike && !ocean.bison && !ocean.climb && !ocean.car && !ocean.customDrive &&
         !ocean.onBoat && !ocean.vehicle && !ocean.surfing && !ocean.ride && !ocean.skating)

@@ -5,14 +5,17 @@ export function coastView(T) {
   const selectors = [], eye = new T.Vector3(), sphere = new T.Sphere();
   let horizon = Infinity, detail = 100;
 
-  function update(camera, fogDistance, focalPixels) {
+  // `also`: a second view (the sun's, when the city's shadows are redrawn)
+  // whose blocks have to be there even if they are behind the camera.
+  function update(camera, fogDistance, focalPixels, also = null) {
     camera.updateMatrixWorld();
     eye.copy(camera.position);
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     horizon = Math.min(camera.far, fogDistance);
     // A sedan at the transition is roughly thirty pixels long.
     detail = Math.min(225, Math.max(85, focalPixels * .16));
-    for (const select of selectors) select(frustum, eye, horizon);
+    const view = also ? {intersectsBox:b => frustum.intersectsBox(b) || also.intersectsBox(b)} : frustum;
+    for (const select of selectors) select(view, eye, horizon);
   }
 
   function vehicle(x, y, z, length) {

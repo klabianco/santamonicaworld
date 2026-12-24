@@ -154,7 +154,7 @@ export function treeCrown(T,plants,radius,random,sun,bloom=0,kind='tree') {
   geo.deleteAttribute('color');
   const mat=new T.MeshLambertMaterial({map:plants.map,side:T.DoubleSide,alphaTest:.39});
   mat.userData.canopy=true;
-  mat.customProgramCacheKey=()=>'canopy3';
+  mat.customProgramCacheKey=()=>'canopy4';
   mat.onBeforeCompile=sh=>{
     sh.uniforms.uBreeze=windTime;
     sh.uniforms.uRay={value:sun};
@@ -181,7 +181,7 @@ export function treeCrown(T,plants,radius,random,sun,bloom=0,kind='tree') {
         vec3 ray=mat3(viewMatrix)*uRay;
         float transmit=pow(max(0.,dot(-normalize(vViewPosition),ray)),3.);
         #if NUM_DIR_LIGHTS > 0
-          outgoingLight+=diffuseColor.rgb*directionalLights[0].color*vec3(.61,.50,.25)*transmit;
+          outgoingLight+=diffuseColor.rgb*min(directionalLights[0].color,vec3(2.24))*vec3(.61,.50,.25)*transmit;
         #endif
         #include <opaque_fragment>`);
   };

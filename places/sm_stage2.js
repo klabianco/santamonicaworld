@@ -88,6 +88,9 @@ function streetExtrusion(group, project) {
     const geo = new THREE.ExtrudeGeometry(shape, {depth: y1 - y0, bevelEnabled: false, curveSegments: 1});
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) pos.setXYZ(i, ...project(pos.getX(i), pos.getY(i), y0 + pos.getZ(i)));
+    // (project swaps height and t, a mirror, so every triangle comes out inside-out: flip them so the walls face outward)
+    if (geo.index){ const ix = geo.index; for (let i = 0; i < ix.count; i += 3){ const a = ix.getX(i + 1); ix.setX(i + 1, ix.getX(i + 2)); ix.setX(i + 2, a); } }
+    else for (const at of [pos, geo.attributes.uv]) if (at) for (let i = 0; i < at.count; i += 3) for (let c = 0; c < at.itemSize; c++){ const a = at.array[(i + 1)*at.itemSize + c]; at.array[(i + 1)*at.itemSize + c] = at.array[(i + 2)*at.itemSize + c]; at.array[(i + 2)*at.itemSize + c] = a; }
     geo.computeVertexNormals();
     group.add(new THREE.Mesh(geo, material));
   };

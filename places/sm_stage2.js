@@ -6726,7 +6726,7 @@ export function buildZucky(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.
 
 // Luminaries of Pantheism (see LUMIN in index.html): the painted building on the south corner of Ocean Front Walk and South Venice Blvd, the beige block at the beach end
 export function buildLuminaries(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), mat = mattePalette(.85);
-  const s0 = 174.2, sB = 180, s1 = 199.6, t0 = 3752.6, t1 = 3769.8, gy = landH(s0 + 6, t0 - 2) - .3, H = 10.6, beige = 0xcdb894;
+  const s0 = 173.2, sB = 180, s1 = 199.6, t0 = 3752.6, t1 = 3769.8, gy = landH(s0 + 6, t0 - 2) - .3, H = 10.6, beige = 0xcdb894;
   const bx = streetBox(grp, P3, mat), wall = streetWall(grp, P3);
   // a painted face: hair behind, a shaded oval, eyes, brows, nose and mouth, then any beard, moustache or hood
   const face = (x, cx, cy, r, o) => { x.save();
@@ -6774,6 +6774,28 @@ export function buildLuminaries(g, P3){ if (!SOUTHP.on) return; const grp = new 
   bx(sB, s1 - 3, t0 - 1.5, t0 - .05, gy, gy + .6, 0xc9b48a);
   for (let s = sB + .6; s < s1 - 3; s += 1.1) bx(s - .25, s + .25, t0 - 1.1, t0 - .5, gy + .6, gy + 1, 0x4f7a42);
   bx(sB, s1 - 3, t0 - 1.55, t0 - 1.5, gy + 1.55, gy + 1.6, 0x8a6a3a); for (let s = sB; s <= s1 - 3; s += 1.6) bx(s - .03, s + .03, t0 - 1.55, t0 - 1.5, gy + .6, gy + 1.6, 0x8a6a3a);
+  g.add(grp); mergeStatic(grp); }
+
+// the 1980 apartments between North and South Venice Blvd (see OFW1980 in index.html): stacked balconies on the walk, a white wall and planted terrace in front
+export function buildOFW1980(g, P3){ if (!SOUTHP.on) return; const grp = new THREE.Group(), mat = mattePalette(.85);
+  const t0 = 3684.4, t1 = 3740.2, sw = 173.9, gy = landH(sw - 1, (t0 + t1)/2) - .3, slab = 0xd9d1c2, iron = 0x2a2a2a, dark = 0x4a5a64;
+  const bx = streetBox(grp, P3, mat), glass = new THREE.MeshStandardMaterial({ color: 0xcfdad8, roughness: .3, transparent: true, opacity: .5 });
+  // the walk face isn't straight: its s along t, from the OSM outline
+  const E = [[3684.4, 180.2], [3708.4, 179], [3708.6, 178.2], [3713.2, 178.2], [3734.8, 176.4], [3737.6, 178.2]];
+  const edge = t => { for (let i = 0; i < E.length - 1; i++) if (t <= E[i + 1][0]) return lerp(E[i][1], E[i + 1][1], clamp((t - E[i][0])/(E[i + 1][0] - E[i][0]), 0, 1)); return E[E.length - 1][1]; };
+  // five floors of balconies over a ground floor, in bays of three
+  for (const [a, b] of [[3686, 3706], [3714.5, 3734]]) for (let q = 0; q < 3; q++){ const ta = lerp(a, b, q/3) + .3, tb = lerp(a, b, (q + 1)/3) - .3, e = Math.min(edge(ta), edge(tb));
+    for (let f = 0; f < 6; f++){ const y = gy + 1.4 + f*3.1;
+      bx(e - .04, e + .02, ta + .5, tb - .5, y + .2, y + 2.6, dark);
+      if (f === 0) continue;
+      bx(e - 1.7, e, ta, tb, y - .22, y, slab); bx(e - 1.72, e - 1.62, ta, tb, y + .95, y + 1.05, iron); bx(e - 1.7, e - 1.64, ta, tb, y, y + .95, null, glass);
+      for (const t of [ta, tb]) bx(e - 1.72, e - 1.62, t - .05, t + .05, y, y + 1.05, iron); } }
+  // the street ends, North and South Venice Blvd: rows of windows
+  for (const [t, d] of [[t0, -1], [t1, 1]]) for (let f = 0; f < 6; f++) for (let k = 0; k < 3; k++){ const s = 183.5 + k*4.6, y = gy + 1.6 + f*3.1; bx(s, s + 2.4, t + d*.04 - .03, t + d*.04 + .03, y, y + 2, dark); }
+  // the white wall along the walk with a planted terrace and palms behind it
+  bx(sw, sw + .3, t0 - .5, t1 + .5, gy, gy + 1.5, 0xf2f0ec);
+  for (let t = t0 + 1; t < t1; t += 2.3) bx(sw + .5, sw + 1.6, t - .8, t + .8, gy + .3, gy + 1.5 + (Math.round(t*7) % 3)*.25, (Math.round(t) % 3) ? 0x4f7a3e : 0x8a3a4a);
+  for (const t of [3688, 3697, 3705, 3716, 3725, 3733]){ const p = palm(t % 2 ? 11 : 13); p.position.set(...P3(sw + 1.1, t, gy + 1.2)); grp.add(p); }
   g.add(grp); mergeStatic(grp); }
 
 // 321-323 Ocean Front Walk (see OFW321): the face on the walk at s0, from t0 (north) to t1, the cafe at the south end

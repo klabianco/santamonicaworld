@@ -152,7 +152,8 @@ const quality = {
   mode:'ocean', coastGroup:{visible:true, parent:{}}, BG_TASKS:[1], oceanScene:new T.Scene(),
   composer:{readBuffer:{}}, GFX:[{bloom:false},{bloom:true}], gfx:1, gfxCap:1,
   gfxUpAt:-99, frameMs:16, gfxT:0, time:0, displayCadence:{limited:false}, applyGfx(){},
-  warmLater(mesh, target, done){work.push({target,done});}
+  warmLater(mesh, target, done){work.push({target,done});},
+  TOUCH_DEVICE:false, BATCH:{queue:[],dirty:new Set(),scan:null}, WARMQ:{i:0,q:[]}
 };
 quality.oceanScene.add(new T.Mesh(geo.paint,material), new T.Mesh(geo.dark,material));
 const controller = source.slice(source.indexOf('let coastSlowTime ='),source.indexOf('// Shaders built in the background'));
@@ -178,4 +179,13 @@ assert.equal(work[0].target,quality.composer.readBuffer);
 work.shift().done();
 frames(1,1/60);
 assert.equal(quality.gfx,1);
+// While the city is still being merged, slow frames never cost a computer its shadows.
+quality.GFX = Array.from({length:8},()=>({bloom:false}));
+Object.assign(quality,{gfx:6,gfxCap:7,gfxT:0,frameMs:16});
+quality.BATCH.queue.push(1);
+frames(400,.05);
+assert.equal(quality.gfx,3);
+quality.BATCH.queue.length = 0;
+frames(400,.05);
+assert.equal(quality.gfx,0);
 console.log('Coast visibility, terrain, car boarding, Venice streaming and shader transitions passed');

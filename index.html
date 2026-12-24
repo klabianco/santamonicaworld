@@ -4843,7 +4843,7 @@ function syncNoAOLayers(root){
     }
   });
 }
-let coastSlowTime = 0;
+let coastSlowTime = 0, gfxCapAt = 0;
 function adaptQuality(dt){
   const coast = mode === 'ocean' && coastGroup?.visible && coastGroup.parent;
   // A one-off scenery build or post-teleport arrival frame is poor evidence that the GPU needs fewer
@@ -4853,11 +4853,15 @@ function adaptQuality(dt){
   if (displayCadence.limited) displayCadence.measure(dt*1000);
   const slow=displayCadence.limited ? 36.7 : 24;
   coastSlowTime = coast && frameMs > slow ? coastSlowTime + dt : 0;
-  if (frameMs > slow && gfxT > 1.5 && gfx > 0 && (!coast || coastSlowTime > .55)){
+  // While the city is still being merged and its shaders built, slow frames are the processor's doing: fewer pixels wouldn't help much,
+  // so don't go below the level that keeps the shadows. (It used to fall to the bottom on arrival and take a minute to climb back.)
+  const settling = coast && (BATCH.queue.length > 0 || BATCH.dirty.size > 0 || !!BATCH.scan || WARMQ.i < WARMQ.q.length), floor = settling && !TOUCH_DEVICE ? 3 : 0;
+  if (gfxCap < GFX.length - 1 && time - gfxCapAt > 60){ gfxCap = GFX.length - 1; }   // (a step up that failed once may hold later)
+  if (frameMs > slow && gfxT > 1.5 && gfx > floor && (!coast || coastSlowTime > .55)){
     if (composer && GFX[gfx].bloom && !GFX[gfx-1].bloom && !passReady(false)) return;
-    if (time - gfxUpAt < 12) gfxCap = gfx - 1;                   // we just stepped up and it didn't hold: stay below that level
+    if (time - gfxUpAt < 12){ gfxCap = gfx - 1; gfxCapAt = time; }                   // we just stepped up and it didn't hold: stay below that level
     gfx--; gfxT = 0; frameMs = 16; applyGfx(); }
-  else if (frameMs < 17.5 && gfxT > 8 && gfx < gfxCap){   // smooth for a while: try a notch higher
+  else if (frameMs < 17.5 && gfxT > (gfx < 4 ? 3 : 8) && gfx < gfxCap){   // smooth for a while: try a notch higher
     if (composer && GFX[gfx + 1].bloom && !GFX[gfx].bloom && !passReady(true)) return;
     gfx++; gfxT = 0; gfxUpAt = time; applyGfx(); }
 }
@@ -5038,9 +5042,10 @@ function batchStep(){ if (window.__NOBATCH) return; const now = performance.now(
   const t0 = performance.now(); for (const T of BATCH.urgent){ BATCH.urgent.delete(T); if (performance.now() - t0 < 4){ BATCH.dirty.delete(T); btBuild(T); } else if (T.mesh) T.mesh.visible = false; }
   const t2 = performance.now(); for (const T of BATCH.dirty){ BATCH.dirty.delete(T); btBuild(T); if (performance.now() - t2 > 3 && ![...BATCH.dirty].some(d => !d.mesh)) break; } }
 /* The city's shadows: redrawn only after ~60 m of walking, when the sun has moved, or every 30 s (new blocks load in), and only what stands
-   still goes in, or a parked shadow of the player would stay behind on the street. On that one frame the near map waits its turn. */
+   still goes in, or a parked shadow of the player would stay behind on the street. On that one frame the near map waits its turn.
+   It costs next to nothing between redraws, so it stays on at every level but the lowest, even where the sharp near shadows are off. */
 function citySunDue(){ const K = CITYSUN, o = ocean; K.due = false;
-  const on = !window.__NOCITYSUN && GFX[gfx].shadow && o && !inSFu(o.x) && !placeAtX(o.x*U) && !underNow && coastGroup?.visible && !!coastGroup.parent;
+  const on = !window.__NOCITYSUN && gfx > 0 && o && !inSFu(o.x) && !placeAtX(o.x*U) && !underNow && coastGroup?.visible && !!coastGroup.parent;
   if (!on){ if (K.on && K.L.shadow.map){ const c0 = renderer.getClearColor(new THREE.Color()), a0 = renderer.getClearAlpha(), rt = renderer.getRenderTarget(); renderer.setRenderTarget(K.L.shadow.map); renderer.setClearColor(0xffffff, 1); renderer.clear(); renderer.setRenderTarget(rt); renderer.setClearColor(c0, a0); } K.on = false; K.x = 1e9; K.L.shadow.intensity = 0; if (!K.L.shadow.map) K.L.shadow.needsUpdate = true; return false; }
   const x = camera.position.x, z = camera.position.z, now = performance.now(), far = Math.hypot(x - K.x, z - K.z);
   if (K.on && far < 60 && K.dir.dot(SUN) > .99995 && now - K.at < 30000) return false;
@@ -21723,7 +21728,7 @@ function skyAxes(){
   SKYCLOCK.E = new THREE.Vector3(c.x-a.x,0,c.y-a.y).normalize();
 }
 
-const SUNLIT = { sun: 8, fill: .2, env: .46, fillIn: 0, fillOut: 0, envIn: 0, envOut: 0, inside: 0, want: 0, look: 0, t: 0 };
+const SUNLIT = { sun: 6.6, fill: .2, env: .46, fillIn: 0, fillOut: 0, envIn: 0, envOut: 0, inside: 0, want: 0, look: 0, t: 0 };
 // Indoors the sun doesn't reach, so rooms keep the even light they were built for: eased in and out at the door, as eyes adjust.
 function indoorLight(){ const L = SUNLIT, now = performance.now(), dt = Math.min(.1, (now - L.t)/1000); L.t = now;
   if (now > L.look){ L.look = now + 250; let r = false; const o = ocean;

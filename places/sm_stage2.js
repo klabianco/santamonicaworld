@@ -6572,6 +6572,57 @@ export function buildEugenia(g, P3){ const B = CITY.bldgs.find(b => b.box && Mat
     const R3 = mulberry(3); for (const [r, x, y, z] of [[2.1, 0, 3.8, 0], [1.6, 1.3, 3.4, .5], [1.6, -1.2, 3.5, -.6], [1.4, .3, 4.8, .2]]){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), mat(0x4a6a32, .9)); c.position.set(...P3(647.2 + x, -1210.2 + z, landH(647.2, -1210.2) + y)); c.scale.y = .8 + R3()*.1; grp.add(c); }
     addSolid(647.2, -1210.2, .25); }
   g.add(grp); mergeStatic(grp); }
+// the HI Santa Monica hostel, 1436 2nd St (see HOSTEL)
+export function buildHostel(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 473) < 1.2 && Math.abs(b.box[1] + 311.4) < 1.2); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = landH(522, -296);
+  const W = (s, t, y) => P3(s, t, Y0 + y);
+  const ext = streetExtrusion(grp, W), bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0);
+  const R = (s0, t0, s1, t1) => [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];
+  const FH = 3.6, H = 4*FH + .4, tan = 0xd5bd94, red = 0xa5302a, cap = mat(0xc9b089, .9);
+  // four floors of tan stucco, a red-framed window of four panes to each room
+  const wT = canvasTex(128, 128, x => { x.fillStyle = '#d5bd94'; x.fillRect(0, 0, 128, 128); x.fillStyle = 'rgba(120,95,60,.08)'; for (let i = 0; i < 40; i++) x.fillRect((i*37) % 128, (i*53) % 128, 6, 3);
+    x.fillStyle = '#a5302a'; x.fillRect(36, 34, 56, 60); x.fillStyle = '#3a4248'; x.fillRect(41, 39, 21, 23); x.fillRect(66, 39, 21, 23); x.fillRect(41, 66, 21, 23); x.fillRect(66, 66, 21, 23); x.fillStyle = 'rgba(210,225,235,.3)'; x.fillRect(41, 39, 46, 8); x.fillStyle = '#c4ab80'; x.fillRect(32, 94, 64, 4); }, true);
+  wT.repeat.set(1/3.4, 1/FH);
+  ext(B.p, -.5, H, new THREE.MeshStandardMaterial({ map: wT, roughness: .9 })); ext(B.p, H, H + .5, cap);
+  LAND_BOXES.push([473, -311.4, 518.8, -304.5, Y0 + H + .5], [473, -289.2, 518.6, -280.8, Y0 + H + .5], [496.8, -304.6, 508, -289.2, Y0 + H + .5], [508, -297.2, 518.8, -295, Y0 + H + .5]);
+  for (const [s, t] of [[486, -308], [500, -300], [505, -284], [482, -285]]) bx(s - 1.2, s + 1.2, t - .9, t + .9, H + .5, H + 1.6, 0, mat(0xb8b4aa, .8));   // (rooftop units)
+  // the courtyard between the wings: pale paving, the round stone fountain, string lights
+  const CS0 = 473.2, CS1 = 496.8, CT0 = -304.5, CT1 = -289.2;
+  bx(CS0, CS1, CT0, CT1, -.3, .04, 0, mat(0xcfc8ba, .9));
+  { const fs = 484, ft = -297; const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.55, .7, 24, 1, true), mat(0xb7b0a4, .95)); ring.material.side = THREE.DoubleSide; ring.position.set(...W(fs, ft, .35)); grp.add(ring);
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(1.52, .1, 6, 24), mat(0x8a5a3c, .8)); lip.rotation.x = Math.PI/2; lip.position.set(...W(fs, ft, .7)); grp.add(lip);
+    const wat = new THREE.Mesh(new THREE.CircleGeometry(1.45, 24), mat(0x6a8c96, .2)); wat.rotation.x = -Math.PI/2; wat.position.set(...W(fs, ft, .55)); grp.add(wat);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(.3, .35, 1.2, 8), mat(0x6f6f6b, .7)); st.position.set(...W(fs, ft, 1.0)); grp.add(st);
+    const bl = new THREE.Mesh(new THREE.SphereGeometry(.32, 10, 8), mat(0x5c5c58, .7)); bl.position.set(...W(fs, ft, 1.75)); grp.add(bl); addSolid(fs, ft, 1.55); }
+  // the arcade along the middle block's courtyard face: round arches on square piers, a flat roof over the walk
+  { const S = CS1 - 2.6, n = 4, L = CT1 - CT0 - 1, a0 = CT0 + .5, w = L/n, AH = 3.4;
+    const aT = canvasTex(256, 128, (x, cw, ch) => { x.clearRect(0, 0, cw, ch); x.fillStyle = '#d5bd94'; x.fillRect(0, 0, cw, ch); x.globalCompositeOperation = 'destination-out'; const r = cw*.36; x.beginPath(); x.moveTo(cw/2 - r, ch); x.lineTo(cw/2 - r, ch - (ch*.62)); x.arc(cw/2, ch - ch*.62, r, Math.PI, 0); x.lineTo(cw/2 + r, ch); x.closePath(); x.fill(); }, false, true);
+    const am = new THREE.MeshStandardMaterial({ map: aT, transparent: true, alphaTest: .5, side: THREE.DoubleSide, roughness: .9 });
+    for (let i = 0; i < n; i++) pl(am, w, AH, S, a0 + w*(i + .5), AH/2, -1, 0);
+    bx(S, CS1, CT0, CT1, AH, AH + .35, 0, cap); for (let i = 0; i <= n; i++) addSolid(S, a0 + w*i, .3); }
+  // a low corrugated metal roof on posts along the south wing's courtyard face
+  { const ms = mat(0xa7aaa8, .5), y0 = 3.0; const sh = canvasTex(64, 64, x => { for (let i = 0; i < 64; i += 8){ x.fillStyle = '#b4b7b5'; x.fillRect(i, 0, 4, 64); x.fillStyle = '#93979a'; x.fillRect(i + 4, 0, 4, 64); } }, true); sh.repeat.set(12, 1);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(CS1 - 2.6 - CS0, .08, 2.8), new THREE.MeshStandardMaterial({ map: sh, roughness: .5, metalness: .3 })); roof.position.set(...W((CS0 + CS1 - 2.6)/2, CT1 - 1.4, y0 + .25)); roof.rotation.x = -.18; grp.add(roof);
+    bx(CS0, CS1 - 2.6, CT1 - 2.85, CT1 - 2.7, y0 - .05, y0 + .1, 0, mat(red, .7));
+    for (let s = CS0 + 1.5; s < CS1 - 3; s += 5) { bx(s - .15, s + .15, CT1 - 2.75, CT1 - 2.45, 0, y0, 0, mat(0xe6dccb, .8)); addSolid(s, CT1 - 2.6, .2); } }
+  // string lights criss-crossing the courtyard
+  { const bulb = new THREE.MeshBasicMaterial({ color: 0xfff1c8 }), wire = mat(0x222222, .8), Q = [];
+    for (const [a, b] of [[[CS0 + .3, CT0 + .3], [CS1 - 2.7, CT1 - .3]], [[CS0 + .3, CT1 - .3], [CS1 - 2.7, CT0 + .3]], [[CS0 + .3, (CT0 + CT1)/2], [CS1 - 2.7, (CT0 + CT1)/2]]]){
+      const N = 16; for (let i = 0; i <= N; i++){ const u = i/N, s = a[0] + (b[0] - a[0])*u, t = a[1] + (b[1] - a[1])*u, y = 5.2 - Math.sin(u*Math.PI)*.9; Q.push([s, t, y]); const bm = new THREE.Mesh(new THREE.SphereGeometry(.07, 6, 4), bulb); bm.position.set(...W(s, t, y - .08)); grp.add(bm); } } }
+  // potted dracaenas and striped lounge cushions
+  for (const [s, t] of [[494, -302], [494, -292], [476, -301]]){ const pot = new THREE.Mesh(new THREE.CylinderGeometry(.35, .28, .6, 10), mat(0x3b3b3b, .8)); pot.position.set(...W(s, t, .3)); grp.add(pot);
+    for (const [dx, dz, y] of [[0, 0, 1.6], [.25, .2, 2.1], [-.2, -.15, 1.9]]){ const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(.45, 0), mat(0x6f9a3a, .85)); lf.position.set(...W(s + dx, t + dz, y)); lf.scale.y = .7; grp.add(lf); }
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, 1.6, 5), mat(0xb8ab92, .9)); stem.position.set(...W(s, t, 1.1)); grp.add(stem); addSolid(s, t, .4); }
+  { const cuT = canvasTex(64, 32, x => { const C = ['#d8cdb6', '#7a6f63', '#c9bda6', '#9b8f7f', '#e3d9c4']; for (let i = 0; i < 64; i += 4){ x.fillStyle = C[(i/4) % 5]; x.fillRect(i, 0, 4, 32); } }, true);
+    const cm = new THREE.MeshStandardMaterial({ map: cuT, roughness: .95 });
+    for (const [s0, s1, t0, t1] of [[CS0 + .5, CS0 + 4.5, CT1 - 2.3, CT1 - .4], [CS0 + .5, CS0 + 2.4, CT0 + .5, CT0 + 4.5]]){ bx(s0, s1, t0, t1, 0, .35, 0, mat(0x3c4146, .8)); bx(s0, s1, t0, t1, .35, .5, 0, cm); } }
+  // the lobby's glass front in the notch on 2nd St, and the blue HI sign over it (the sign is a guess)
+  { const N0 = 508, N1 = 518.6, T0 = -295, T1 = -289.2, glass = mat(0x2c363c, .2), frame = mat(0x2e2e2e, .5);
+    bx(N0 - .05, N0 + .05, T0, T1, 0, 3.4, 0, glass); for (let t = T0; t <= T1 + .01; t += (T1 - T0)/4) bx(N0, N0 + .12, t - .05, t + .05, 0, 3.4, 0, frame); bx(N0, N0 + .12, T0, T1, 2.4, 2.5, 0, frame); bx(N0, N0 + .12, T0, T1, 3.35, 3.5, 0, frame);
+    bx(N0, N1, T0, T1, -.3, .05, 0, mat(0xbdb5a8, .9));
+    const sT = canvasTex(512, 160, (x, w, h) => { x.fillStyle = '#1d4f91'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffffff'; x.font = 'bold 110px Arial, sans-serif'; x.textBaseline = 'middle'; x.fillText('HI', 26, h/2 + 4); x.fillRect(170, 26, 5, h - 52); x.font = 'bold 44px Arial, sans-serif'; x.fillText('Santa Monica', 192, h/2 - 22); x.font = '30px Arial, sans-serif'; x.fillText('Hostel', 192, h/2 + 30); }, false, true);
+    pl(new THREE.MeshStandardMaterial({ map: sT, roughness: .6 }), 4.2, 1.3, 518.75, -285, 4.4, 1, 0); }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

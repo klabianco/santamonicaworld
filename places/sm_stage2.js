@@ -6749,6 +6749,56 @@ export function buildOPChurch(g, P3){ const grp = new THREE.Group(), mat = matte
   const Rn = mulberry(235); for (let i = 0; i < 8; i++){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(.5 + Rn()*.35, 1), mat(i % 3 ? 0x5f7f45 : 0xb9c2b0, .9)); c.position.set(...W(S0 + 7 + Rn()*9, T1 + .7 + Rn()*.8, .3)); grp.add(c); }
   { const tr = new THREE.Mesh(new THREE.CylinderGeometry(.12, .16, 2.4, 6), mat(0x5a4636, .9)); tr.position.set(...W(S0 - 2.2, T0 + 5.5, 1.2)); grp.add(tr); for (const [ds, dt, dy, r] of [[0, 0, 3.6, 1.1], [.6, .9, 3.2, .9], [-.5, -.8, 3.3, .95], [.3, -.6, 4.2, .8], [-.4, .7, 4.1, .85]]){ const cr = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), mat((ds*10 | 0) % 2 ? 0x8f2236 : 0xa8344a, .9)); cr.position.set(...W(S0 - 2.2 + ds, T0 + 5.5 + dt, dy)); grp.add(cr); } addSolid(S0 - 2.2, T0 + 5.5, .2); }
   g.add(grp); mergeStatic(grp); }
+// the old First Baptist Church, 2nd St & Hill St (see FBAPTIST)
+export function buildFirstBaptist(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 591) < 1.2 && Math.abs(b.box[1] - 1639.2) < 1.2); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = landH(589.5, 1641), W = (s, t, y) => P3(s, t, Y0 + y);
+  const ext = streetExtrusion(grp, W), bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0);
+  const st = mat(0xe8e1d0, .9), brown = mat(0x6e4b3a, .8), roofM = mat(0x7d5a48, .85);
+  const tri = (pts, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => p), 3)); geo.computeVertexNormals(); const mm = m.clone(); mm.side = THREE.DoubleSide; grp.add(new THREE.Mesh(geo, mm)); };
+  const gable = (s0, s1, t0, t1, y, peak, alongT, o) => { if (alongT){ const sm = (s0 + s1)/2; tri([W(s0 - o, t0 - o, y), W(sm, t0 - o, y + peak), W(sm, t1 + o, y + peak), W(s0 - o, t0 - o, y), W(sm, t1 + o, y + peak), W(s0 - o, t1 + o, y),
+        W(s1 + o, t0 - o, y), W(sm, t0 - o, y + peak), W(sm, t1 + o, y + peak), W(s1 + o, t0 - o, y), W(sm, t1 + o, y + peak), W(s1 + o, t1 + o, y)], roofM); tri([W(s0, t0, y), W(s1, t0, y), W(sm, t0, y + peak - .15), W(s0, t1, y), W(s1, t1, y), W(sm, t1, y + peak - .15)], st); }
+    else { const tm = (t0 + t1)/2; tri([W(s0 - o, t0 - o, y), W(s0 - o, tm, y + peak), W(s1 + o, tm, y + peak), W(s0 - o, t0 - o, y), W(s1 + o, tm, y + peak), W(s1 + o, t0 - o, y),
+        W(s0 - o, t1 + o, y), W(s0 - o, tm, y + peak), W(s1 + o, tm, y + peak), W(s0 - o, t1 + o, y), W(s1 + o, tm, y + peak), W(s1 + o, t1 + o, y)], roofM); tri([W(s0, t0, y), W(s0, t1, y), W(s0, tm, y + peak - .15), W(s1, t0, y), W(s1, t1, y), W(s1, tm, y + peak - .15)], st); } };
+  // the low wings behind (the whole outline), then the tall parts over it
+  ext(B.p, -3, 7, st); bx(613, 631, 1641.5, 1677.5, 7, 7.3, 0, brown);
+  const S0 = 590.9, TT = 1639, TW = 6;
+  bx(S0, 606, TT + TW, 1667, -3, 9.6, 0, st); bx(S0 - .6, 606.6, TT + TW, 1667.6, 9.6, 9.85, 0, brown); gable(S0, 606, TT + TW, 1657.5, 9.85, 2.2, false, .6);
+  bx(597, 613, TT - .1, 1656, -3, 8.8, 0, st); gable(597, 613, TT - .1, 1656, 8.8, 3.4, true, .6);
+  bx(S0, S0 + TW, TT - .1, TT + TW, -3, 16, 0, st);
+  for (const [a, b2, c, d] of [[S0 - .22, S0, TT, TT + TW], [S0 + TW, S0 + TW + .22, TT, TT + TW], [S0, S0 + TW, TT - .32, TT - .1], [S0, S0 + TW, TT + TW, TT + TW + .22]]) bx(a, b2, c, d, 16, 16.6, 0, st);
+  for (let k = .3; k < TW; k += .75){ bx(S0 - .18, S0, TT + k, TT + k + .35, 15.3, 16, 0, st); bx(S0 + k, S0 + k + .35, TT - .28, TT - .1, 15.3, 16, 0, st); }
+  { const o = .7, y = 16.6, c = [W(S0 - o, TT - o, y), W(S0 + TW + o, TT - o, y), W(S0 + TW + o, TT + TW + o, y), W(S0 - o, TT + TW + o, y)], a = W(S0 + TW/2, TT + TW/2, y + 1.3), v = []; for (let i = 0; i < 4; i++) v.push(c[i], c[(i + 1) % 4], a); tri(v, roofM); }
+  LAND_BOXES.push([S0, TT + TW, 606, 1667, Y0 + 9.85]); LAND_BOXES.push([597, TT, 613, 1656, Y0 + 8.8]); LAND_BOXES.push([S0, TT, S0 + TW, TT + TW, Y0 + 16.6]);
+  // stained-glass windows in brown frames
+  const gT = canvasTex(96, 128, (x, w, h) => { x.fillStyle = '#5b3f30'; x.fillRect(0, 0, w, h); const cs = ['#7d9a7c', '#b49a66', '#8fa58a', '#a5865a', '#6f8c78']; for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++){ x.fillStyle = cs[(r*3 + c) % 5]; x.fillRect(8 + c*20, 8 + r*19, 18, 17); }
+    x.fillStyle = '#5b3f30'; x.fillRect(w/2 - 3, 0, 6, h); x.fillRect(0, 44, w, 5); }, false);
+  const gm = new THREE.MeshStandardMaterial({ map: gT, roughness: .45 });
+  const win = (s, t, y, w, h, ns, nt) => pl(gm, w, h, s, t, y, ns, nt);
+  for (const y of [7.2, 3.9]) for (const t of y > 5 ? [1648, 1650.4, 1653.6, 1656.4, 1659.2, 1662, 1664.8] : [1657.2, 1659.8, 1662.4, 1665]) win(S0 - .03, t, y, 1.7, 1.8, -1, 0);
+  win(S0 - .03, 1649.5, 3.9, 1.8, 2.3, -1, 0); win(S0 - .03, 1652, 3.9, 1.8, 2.3, -1, 0);
+  for (const y of [13.6, 10.6, 7.2]){ win(S0 - .03, TT + TW/2, y, 1.1, 1.8, -1, 0); win(S0 + TW/2, TT - .13, y, 1.1, 1.8, 0, -1); }
+  for (const s of [599, 601.5, 604]) win(s, TT - .13, 4.0, 1.5, 2.0, 0, -1); for (const s of [598.6, 610.6]) win(s, TT - .13, 6.6, 1.3, 1.8, 0, -1);
+  // the big pointed double window in the sanctuary gable on Hill St
+  { const aT = canvasTex(192, 256, (x, w, h) => { x.clearRect(0, 0, w, h); const arch = (l, r, ys) => { const rr = r - l; x.beginPath(); x.moveTo(l, h); x.lineTo(l, ys); x.arc(r, ys, rr, Math.PI, Math.PI*4/3); x.arc(l, ys, rr, Math.PI*5/3, 0); x.lineTo(r, h); x.closePath(); };
+      x.fillStyle = '#f1ece0'; arch(0, w, 110); x.fill(); const cs = ['#7d9a7c', '#b49a66', '#a5865a', '#6f8c78'];
+      for (const [l, r] of [[22, 90], [102, 170]]){ x.fillStyle = '#5b3f30'; arch(l, r, 120); x.fill(); x.save(); arch(l + 6, r - 6, 124); x.clip(); for (let yy = 30; yy < h; yy += 18) for (let xx = l; xx < r; xx += 16){ x.fillStyle = cs[((xx + yy)/2 | 0) % 4]; x.fillRect(xx + 2, yy + 2, 13, 15); } x.restore(); } }, false);
+    pl(new THREE.MeshStandardMaterial({ map: aT, roughness: .5, alphaTest: .5 }), 3.4, 5.6, 605.4, TT - .14, 7.4, 0, -1); }
+  // the porch at the foot of the tower: two columns under a pediment, steps up behind an iron gate
+  for (const t of [TT + .9, TT + TW - .9]){ const c = new THREE.Mesh(new THREE.CylinderGeometry(.22, .25, 3.4, 12), st); c.position.set(...W(S0 - 1.3, t, 2.2)); grp.add(c); addSolid(S0 - 1.3, t, .25); }
+  bx(S0 - 1.8, S0, TT + .4, TT + TW - .4, 3.9, 4.3, 0, st); tri([W(S0 - 1.8, TT + .4, 4.3), W(S0 - 1.8, TT + TW - .4, 4.3), W(S0 - 1.8, TT + TW/2, 5.3)], st); bx(S0 - 1.8, S0, TT + .3, TT + TW - .3, 4.3, 4.4, 0, brown);
+  for (let k = 0; k < 4; k++) bx(S0 - 1.8 - k*.32, S0, TT + 1, TT + TW - 1, -.6, .5 - k*.13, 0, mat(0x7a5a48, .8));
+  bx(S0 - .04, S0, TT + 1.6, TT + TW - 1.6, .5, 3.4, 0, mat(0x5a3a2a, .6)); bx(S0 - .05, S0, TT + 2.5, TT + 3.5, 3.5, 3.85, 0, brown);
+  for (const t of [1647.9, 1650.75, 1653.6]){ const c = new THREE.Mesh(new THREE.CylinderGeometry(.2, .22, 3.0, 12), st); c.position.set(...W(S0 - .7, t, 4.0)); grp.add(c); }
+  bx(S0 - 1.05, S0, 1647.5, 1654, 5.5, 6.0, 0, st); bx(S0 - 1.15, S0, 1647.4, 1654.1, 6.0, 6.12, 0, brown); bx(S0 - 1.05, S0, 1647.5, 1654, 2.3, 2.5, 0, st);
+  // the brick-pier iron fence along 2nd St and the vertical sign on the tower
+  const fT = canvasTex(128, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#2b2422'; x.fillRect(0, 2, w, 4); x.fillRect(0, h - 10, w, 4); for (let i = 4; i < w; i += 10) x.fillRect(i, 0, 3, h); }, true);
+  fT.repeat.set(4, 1); const fm = new THREE.MeshStandardMaterial({ map: fT, alphaTest: .5, side: THREE.DoubleSide, roughness: .6 });
+  for (let t = TT + TW; t < 1666; t += 3.4){ bx(S0 - 1.7, S0 - 1.2, t, t + .5, -.6, 1.7, 0, mat(0xa0533c, .9)); pl(fm, 2.9, 1.5, S0 - 1.45, t + 1.95, .85, -1, 0); }
+  { const sT = canvasTex(64, 320, (x, w, h) => { x.fillStyle = '#f2f0ea'; x.fillRect(0, 0, w, h); x.strokeStyle = '#3c3c3c'; x.lineWidth = 4; x.strokeRect(3, 3, w - 6, h - 6); x.fillStyle = '#2c2c2c'; x.textAlign = 'center'; x.font = 'bold 17px Arial, sans-serif';
+      'IGLESIA EL SERMON DEL MONTE'.split(' ').forEach((wd, i) => x.fillText(wd, w/2, 34 + i*40)); x.font = 'bold 11px Arial, sans-serif'; x.fillText('ASAMBLEAS', w/2, 270); x.fillText('DE DIOS', w/2, 290); }, false, true);
+    const sm = new THREE.MeshStandardMaterial({ map: sT, roughness: .6, side: THREE.DoubleSide }); pl(sm, .7, 3.4, S0 - .45, TT + .15, 8.6, 0, -1); bx(S0 - .1, S0, TT + .1, TT + .2, 6.8, 10.4, 0, mat(0x3a3a3a, .5)); }
+  { const p = palm(4.2); p.position.set(...W(S0 - 3.2, TT + 3, 0)); g.add(p); addSolid(S0 - 3.2, TT + 3, .25); }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

@@ -2903,6 +2903,12 @@ export function buildOMB(g, P3){ const grp = new THREE.Group(), steel = std(0x5f
   const domeM = std(0xd6c4b4, .9);
   for (const [s, t, r] of [[223.9, 193.9, 1.3], [228.7, 200.4, 1.4], [221.6, 203.2, 1], [211.1, 198.2, 1.3], [206.8, 203.4, 1], [204, 199.6, .8]]){ const h = r*.72, R = (r*r + h*h)/(2*h), gy = landH(s, t), d = new THREE.Mesh(new THREE.SphereGeometry(R, 20, 8, 0, TAU, 0, Math.acos((R - h)/R)), domeM);
     d.position.set(...P3(s, t, gy - (R - h) - .05)); grp.add(d); LAND_BOXES.push([s - r*.55, t - r*.55, s + r*.55, t + r*.55, gy + h - .1, gy - .5]); }
+  // the low white concrete walls curving round the domes and the swings, traced from the same satellite view (the 2022 photos show them
+  // knee-high and flat-topped, good for sitting on; the height and width are guesses)
+  { const wm = std(0xe4ded2, .85);
+    for (const L of [[[211.1,188.3],[212.4,192.1]],[[214.2,192.3],[214.6,193.6],[215.0,195.1],[215.2,196.6],[215.2,198.2]],[[199.6,183.9],[199.9,185.2],[200.0,186.7]],[[216.3,200.2],[216.3,201.7],[216.1,203.2],[215.7,204.7],[215.2,206.1],[214.6,207.5],[214.2,208.2]],[[198.6,188.1],[198.6,189.5],[198.6,191.0],[198.3,192.4]],[[196.9,194.6],[197.7,193.6]],[[197.2,197.3],[196.3,198.4],[195.2,199.5],[194.3,200.7],[193.3,201.9],[192.4,203.1],[191.7,204.3],[190.9,205.7],[190.3,207.1],[189.7,208.5]]]) for (let i = 0; i + 1 < L.length; i++){ const [s0, t0] = L[i], [s1, t1] = L[i + 1], gy = Math.min(landH(s0, t0), landH(s1, t1)), a = new THREE.Vector3(...P3(s0, t0, gy)), b = new THREE.Vector3(...P3(s1, t1, gy)), len = a.distanceTo(b);
+      const w = new THREE.Mesh(new THREE.BoxGeometry(.4, .5, len + .2), wm); w.position.copy(a).lerp(b, .5); w.position.y = gy + .2; w.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); grp.add(w);
+      for (let u = 0; u <= 1.001; u += .5){ const s = s0 + (s1 - s0)*u, t = t0 + (t1 - t0)*u; LAND_BOXES.push([s - .22, t - .22, s + .22, t + .22, gy + .45, gy - .5]); } } }
   g.add(grp); mergeStatic(grp); }
 
 export function buildOceanHotels(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);

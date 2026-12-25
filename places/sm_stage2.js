@@ -7056,6 +7056,29 @@ export function buildMathews(g, P3){ const grp = new THREE.Group(), mat = matteP
   for (const s of [548, 548.6, 549.2, 552.8, 553.4]) vent(s, T0, 7.0, 0, -1);
   { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 1), mat(0x8a3a4a, .9)); c.position.set(...W(S1 + 1.6, 1079.6, 3.0)); grp.add(c); const tr = new THREE.Mesh(new THREE.CylinderGeometry(.12, .16, 2.2, 6), mat(0x5a4636, .9)); tr.position.set(...W(S1 + 1.6, 1079.6, 1.1)); grp.add(tr); addSolid(S1 + 1.6, 1079.6, .2); }
   g.add(grp); mergeStatic(grp); }
+// the apartments at 602-612 Ashland Ave (see ASHLAND6)
+export function buildAshland6(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1045) < 1.2 && Math.abs(b.box[1] - 1879.8) < 1.2); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = landH(1057, 1878) - .1, W = (s, t, y) => P3(s, t, Y0 + y);
+  const ext = streetExtrusion(grp, W), bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0);
+  const cream = mat(0xeee6d6, .9), tile = mat(0xb5553a, .8), glass = mat(0x3a4248, .3), white = mat(0xf6f4ee, .8);
+  const E = 6.8; ext(B.p, -2, E, cream); LAND_BOXES.push([1045, 1879.8, 1069.4, 1895, Y0 + E]);
+  const tri = (pts, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => p), 3)); geo.computeVertexNormals(); const mm = m.clone(); mm.side = THREE.DoubleSide; grp.add(new THREE.Mesh(geo, mm)); };
+  // a wavy parapet along the street ends of both wings and across the back
+  const wave = (sa, sb, t, d) => { const n = 16, v = []; for (let i = 0; i < n; i++){ const u1 = i/n, u2 = (i + 1)/n, y1 = E + .5 + .45*Math.sin(u1*Math.PI), y2 = E + .5 + .45*Math.sin(u2*Math.PI), s1 = sa + u1*(sb - sa), s2 = sa + u2*(sb - sa);
+      for (const tt of [t, t + d]) v.push(W(s1, tt, E), W(s2, tt, E), W(s2, tt, y2), W(s1, tt, E), W(s2, tt, y2), W(s1, tt, y1)); v.push(W(s1, t, y1), W(s2, t, y2), W(s2, t + d, y2), W(s1, t, y1), W(s2, t + d, y2), W(s1, t + d, y1)); } tri(v, cream); };
+  wave(1045, 1053.6, 1879.9, .3); wave(1059.9, 1068.4, 1881.1, .3); for (const [sa, sb, ta, tb] of [[1045, 1053.6, 1880.2, 1893.6], [1059.9, 1068.6, 1881.4, 1895]]) for (const s of [sa, sb - .3]) bx(s, s + .3, ta, tb, E, E + .5, 0, cream);
+  // each wing's front: a wide window under a little red tile hood on each floor, a small window, the arched entry trimmed in brick, steps
+  const hood = (s, t, y, w) => { tri([W(s - w/2 - .2, t, y), W(s + w/2 + .2, t, y), W(s + w/2 + .2, t - .55, y - .3), W(s - w/2 - .2, t, y), W(s + w/2 + .2, t - .55, y - .3), W(s - w/2 - .2, t - .55, y - .3)], tile); bx(s - w/2 - .1, s - w/2, t - .5, t, y - .9, y - .1, 0, cream); bx(s + w/2, s + w/2 + .1, t - .5, t, y - .9, y - .1, 0, cream); };
+  const win = (s, t, y, w, h) => { pl(white, w + .22, h + .22, s, t - .02, y, 0, -1); pl(glass, w, h, s, t - .04, y, 0, -1); for (let k = 1; k < 3; k++) pl(white, .07, h, s - w/2 + k*w/3, t - .05, y, 0, -1); };
+  const aT = canvasTex(96, 160, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#a8503a'; x.beginPath(); x.moveTo(0, h); x.lineTo(0, w/2); x.arc(w/2, w/2, w/2, Math.PI, 0); x.lineTo(w, h); x.fill(); x.fillStyle = '#d9c9b0'; for (let a = 0; a < 12; a++){ const an = Math.PI + a*Math.PI/11; x.fillRect(w/2 + 42*Math.cos(an) - 3, w/2 + 42*Math.sin(an) - 3, 6, 6); }
+    x.fillStyle = '#f6f4ee'; x.beginPath(); x.moveTo(10, h); x.lineTo(10, w/2); x.arc(w/2, w/2, w/2 - 10, Math.PI, 0); x.lineTo(w - 10, h); x.fill(); x.fillStyle = '#3a4248'; x.fillRect(22, 60, w - 44, 50); x.fillStyle = '#f6f4ee'; x.fillRect(w/2 - 2, 60, 4, 50); }, false);
+  const am = new THREE.MeshStandardMaterial({ map: aT, alphaTest: .5, roughness: .7 });
+  for (const [s0, t] of [[1045, 1879.9], [1059.9, 1881.1]]){ const big = s0 + 5.7, ent = s0 + 2.0, sm = s0 + 1.2; win(big, t, 2.3, 2.4, 1.6); hood(big, t, 3.4, 2.4); win(big, t, 5.2, 2.4, 1.5); hood(big, t, 6.25, 2.4);
+    pl(white, .7, .8, sm, t - .02, 5.4, 0, -1); pl(glass, .5, .6, sm, t - .04, 5.4, 0, -1); pl(white, .7, .8, sm + 1.6, t - .02, 5.4, 0, -1); pl(glass, .5, .6, sm + 1.6, t - .04, 5.4, 0, -1);
+    pl(am, 1.5, 2.6, ent, t - .03, 1.85, 0, -1); for (let k = 0; k < 3; k++) bx(ent - .9, ent + .9, t - .35 - k*.3, t, -.6, .55 - k*.2, 0, mat(0xb08870, .85)); }
+  pl(am, 1.4, 2.3, 1056.9, 1885.5, 1.15, 0, -1); bx(1053.8, 1059.9, 1885.4, 1885.6, -.5, 2.4, 0, cream);
+  for (const [s, t] of [[1049.5, 1878], [1056.9, 1880.6], [1064, 1879]]){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(.6, 1), mat(0x5d7f48, .9)); c.position.set(...W(s, t, .45)); c.scale.y = .8; grp.add(c); }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

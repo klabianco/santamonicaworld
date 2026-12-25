@@ -6949,6 +6949,36 @@ export function buildHillCenter(g, P3){ const grp = new THREE.Group(), mat = mat
   const R = mulberry(237); for (let i = 0; i < 7; i++){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(.5 + R()*.4, 1), mat(i % 3 ? 0x557a3c : 0x6e8f48, .9)); c.position.set(...W(621.8 + R()*3.4, T1 + .6 + R()*1.2, .5 + R()*.4)); grp.add(c); }
   { const p = palm(3.2); p.position.set(...W(624.6, T1 + 1.2, 0)); g.add(p); }
   g.add(grp); mergeStatic(grp); }
+// the Archer House, 245 Hill St (see ARCHER)
+export function buildArcher(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = landH(655, 1630), W = (s, t, y) => P3(s, t, Y0 + y);
+  const ext = streetExtrusion(grp, W), bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0);
+  const trim = mat(0x6c7769, .8), shg = mat(0x6f7372, .95);
+  const tri = (pts, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => p), 3)); geo.computeVertexNormals(); const mm = m.clone(); mm.side = THREE.DoubleSide; grp.add(new THREE.Mesh(geo, mm)); };
+  const cT = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#9ba796'; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8){ x.fillStyle = '#7f8b7a'; x.fillRect(0, y, w, 2); x.fillStyle = '#a9b4a4'; x.fillRect(0, y + 2, w, 2); } }, true); cT.repeat.set(1, 1/.6);
+  const clap = new THREE.MeshStandardMaterial({ map: cT, roughness: .9 });
+  const S0 = 651.4, S1 = 662.4, T0 = 1614.2, T1 = 1624.6, E = 6.0, box = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
+  ext(box(S0, S1, T0, T1), -1.5, E, clap); bx(S0 - .1, S1 + .1, T0 - .1, T1 + .1, -1.5, .5, 0, mat(0x8d8f86, .9));
+  for (const [s, t] of [[S0, T0], [S1, T0], [S1, T1], [S0, T1]]) bx(s - .1, s + .1, t - .1, t + .1, .5, E, 0, trim);
+  { const o = .65, y = E, c = [W(S0 - o, T0 - o, y), W(S1 + o, T0 - o, y), W(S1 + o, T1 + o, y), W(S0 - o, T1 + o, y)], sm = (S0 + S1)/2, a = W(sm, T0 + 3.2, y + 2.4), b = W(sm, T1 - 3.2, y + 2.4);
+    tri([c[0], c[1], a, c[2], c[3], b, c[1], c[2], b, c[1], b, a, c[3], c[0], a, c[3], a, b], shg); bx(S0 - o, S1 + o, T0 - o, T1 + o, E - .2, E, 0, trim); }
+  LAND_BOXES.push([S0, T0, S1, T1, Y0 + E + .5]);
+  // the one-story shed addition along the west side, its two doors
+  ext(box(648.6, S0, 1614.4, 1623), -1.5, 3.0, clap); tri([W(648.3, 1614.1, 3.0), W(648.3, 1623.3, 3.0), W(S0, 1623.3, 3.6), W(648.3, 1614.1, 3.0), W(S0, 1623.3, 3.6), W(S0, 1614.1, 3.6)], shg);
+  for (const t of [1616, 1619]) pl(mat(0x8f998b, .8), .95, 2.1, 648.57, t, 1.05, -1, 0); pl(mat(0x8f998b, .8), .9, 2.05, 648.57, 1621.6, 1.03, -1, 0);
+  // windows in plain trim
+  const wm = mat(0x2c3236, .3), win = (s, t, y, ns, nt, w = .85, h = 1.5) => { pl(trim, w + .22, h + .22, s + ns*.02, t + nt*.02, y, ns, nt); pl(wm, w, h, s + ns*.04, t + nt*.04, y, ns, nt); };
+  for (const t of [1615.8, 1617, 1619.8, 1622.8]) win(S0, t, 4.4, -1, 0);
+  win(S0 + 1.6, T1, 4.4, 0, 1); win(S0 + 3.6, T1, 4.4, 0, 1); win(S1 - 1.6, T1, 4.4, 0, 1, .8, 2.0); win(S1 - 4.2, T1, 4.4, 0, 1); win(S0 + 2.6, T1, 1.6, 0, 1, 1.2, 1.7); pl(mat(0x5a4a3c, .6), .95, 2.1, S1 - 1.6, T1 + .03, 1.55, 0, 1);
+  for (const t of [1616.6, 1621.2]){ win(S1, t, 4.4, 1, 0); win(S1, t, 1.6, 1, 0); }
+  // the front porch with the balcony over it, posts, rails, steps down to Hill St
+  { const pa = S0 + 4.6, pb = S1 + .2, PT = T1 + 2.6, rail = mat(0x7d8879, .8); bx(pa, pb, T1, PT, -.6, .5, 0, mat(0x8d8f86, .9)); bx(pa - .1, pb + .1, T1, PT + .1, 2.9, 3.1, 0, trim);
+    for (const s of [pa + .1, pb - .1]){ bx(s - .1, s + .1, PT - .2, PT, .5, 2.9, 0, trim); addSolid(s, PT - .1, .12); }
+    for (const [y0, y1] of [[.5, 1.4], [3.1, 4.1]]){ bx(pa, pb, PT - .06, PT, y1 - .08, y1, 0, rail); for (let s = pa + .2; s < pb - .1; s += .3) bx(s - .03, s + .03, PT - .05, PT - .01, y0, y1, 0, rail); }
+    for (let k = 0; k < 4; k++) bx(pb - 1.5, pb - .3, PT + k*.3, PT + .3 + k*.3, -.6, .38 - k*.12, 0, mat(0x9a9a92, .9)); }
+  // the red-brown wooden gate and fence at the corner of the yard
+  { const rb = mat(0x8a4a3a, .85); for (let s = 647.2; s < S0 + .4; s += .16) bx(s, s + .1, T1 + 2.2, T1 + 2.3, 0, 1.4 + (s > 648.8 ? .2 : 0), 0, rb); bx(647.2, S0 + .5, T1 + 2.15, T1 + 2.35, 1.1, 1.22, 0, rb); }
+  { const p = palm(9); p.position.set(...W(647, 1612.5, 0)); p.scale.set(1.5, 1, 1.5); g.add(p); addSolid(647, 1612.5, .4); }
+  g.add(grp); mergeStatic(grp); }
 // the Weiman Apartments, 2nd St & Marine St (see WEIMAN)
 export function buildWeiman(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85);
   const BH = 1.2, FH = 3.0, white = mat(0xf1efe9, .9), stone = mat(0x9c9284, .95), blk = mat(0x1e1e1e, .6), red = mat(0x9a3a2e, .7);

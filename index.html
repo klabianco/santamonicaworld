@@ -10674,7 +10674,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   deferSM2((M, cg, atC, instC) => { buildSkatepark(cg, P3); M.buildMBV(cg, P3); M.buildVPlay(cg, P3); M.buildBino(cg, P3); M.buildOFW505(cg, P3); M.buildVSuites(cg, P3); M.buildCadillac(cg, P3); M.buildOFW321(cg, P3); M.buildLuminaries(cg, P3); M.buildOFW1980(cg, P3); M.buildOFWBeach(cg, P3); M.buildVBSuites(cg, P3); M.buildGoodSee(cg, P3); M.buildCharly(cg, P3); M.buildBigDaddy(cg, P3); M.buildVenV(cg, P3); M.buildBreeze(cg, P3); M.buildMuckHouse(cg, P3); M.buildMainTrees(instC); buildAbbotPalms(instC); buildVeniceBlvdTrees(instC); buildGoldsGym(cg, P3); buildNavyEnd(cg, P3); buildStarryWall(cg, P3); M.buildWindwardArt(cg, P3); M.buildOFWVendors(cg, P3); M.buildClown(cg, P3); M.buildVHM(cg, P3); M.buildChagall(cg, P3); }, 8, VENICE_TASKS, 'venice');
   deferSM2((M, cg) => { M.buildEdgemar(cg, P3); M.buildOPLib(cg, P3); M.buildMerle(cg, P3); M.buildHeritage(cg, P3); M.buildHoratio(cg, P3); M.buildXfer(cg, P3); M.buildParkhurst(cg, P3); M.buildCircleBar(cg, P3); M.buildMendota(cg, P3); M.buildOceanView(cg, P3); M.buildBigDeans(cg, P3); M.buildOFWRow(cg, P3); });
   deferSM2((M, cg) => M.buildLots(cg, P3, parkBatchedCar));
-  deferSM2((M, cg) => { M.buildBeachHotels(cg, P3); M.buildOceanHotels(cg, P3); M.buildLobster(cg, P3); M.buildDelfina(cg, P3); M.buildBayside(cg, P3); M.buildEugenia(cg, P3); M.buildHostel(cg, P3); M.buildCrescentBay(cg, P3); M.buildClockTower(cg, P3); M.buildPS6(cg, P3); M.buildGarages(cg, P3); M.buildSMBlvd(cg, P3); M.buildO1299(cg, P3); M.buildShore(cg, P3); });
+  deferSM2((M, cg) => { M.buildBeachHotels(cg, P3); M.buildOceanHotels(cg, P3); M.buildLobster(cg, P3); M.buildDelfina(cg, P3); M.buildBayside(cg, P3); M.buildEugenia(cg, P3); M.buildHostel(cg, P3); M.buildCrescentBay(cg, P3); buildCBLot(cg, P3); M.buildClockTower(cg, P3); M.buildPS6(cg, P3); M.buildGarages(cg, P3); M.buildSMBlvd(cg, P3); M.buildO1299(cg, P3); M.buildShore(cg, P3); });
   deferSM2((M, cg) => { buildGulls(cg); M.buildAir(cg); M.buildBBB(cg); buildVball(cg, P3); buildBeachBits(cg, P3); buildBikeways(cg, P3); });
   // ---- street signs at every corner downtown: populate XINGS math immediately (< 1 ms) and defer the 1024x184 blade atlas to top of BG_TASKS! ----
   const _signCorners = [];
@@ -15430,6 +15430,20 @@ function parkRow(cars){
   cars.forEach(([s,t,ds,dt,r], i) => parkInRow(s, t, ds, dt, landH(s, t) + .06,
     pickW(VEH_MIX, (r*9.7 + i*.23) % 1), pickW(VEH_COLORS, r)));
 }
+/* The beach lot beside Crescent Bay Park (Ocean Ave at Bay St), on OpenStreetMap's outline, from a satellite view (Esri, z20): asphalt
+   following the ground, rows of white stalls along the long side (a single row on the beach side, two double rows), and parked cars you
+   can drive. (Guesses: the stall layout and width, how full it is.) */
+const CB_LOT = [[198.1, 713.9], [174.4, 716.3], [173.3, 794.9], [199.3, 798.5], [209.6, 803.8], [215, 804.7], [216.8, 713.4], [210.4, 715.6]];
+function buildCBLot(g, P3){ if (!SOUTHP.on) return; const Q = CB_LOT, V = [], L = [], R = mulberry(2001), cars = [];
+  const quad = (A, a, b, lift) => { const P = [a, [b[0], a[1]], b, [a[0], b[1]]].map(([s, t]) => P3(s, t, landH(s, t) + lift)); A.push(...P[0], ...P[2], ...P[1], ...P[0], ...P[3], ...P[2]); };
+  for (let s = 173; s < 217; s += 2) for (let t = 713; t < 805; t += 2){ const n = [[s, t], [s + 2, t], [s, t + 2], [s + 2, t + 2]].filter(([a, b]) => inPoly(Q, a, b)).length; if (n >= 2 || inPoly(Q, s + 1, t + 1)) quad(V, [s, t], [s + 2, t + 2], .05); }
+  const rows = [[175, 180.5, -1], [187.5, 193, -1], [193, 198.5, 1], [205.5, 211, -1], [211, 216.5, 1]];
+  for (const [s0, s1, nose] of rows) for (let t = 718; t < 800; t += 2.7){ if (!inPoly(Q, s0 - .3, t) || !inPoly(Q, s1 + .3, t) || !inPoly(Q, s0 - .3, t + 2.7) || !inPoly(Q, s1 + .3, t + 2.7)) continue;
+    quad(L, [s0, t - .05], [s1, t + .05], .07); if (R() < .72) cars.push([(s0 + s1)/2, t + 1.35, nose, 0, R()]); }
+  const mk = (A, m) => { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(A, 3)); ge.computeVertexNormals(); const me = new THREE.Mesh(ge, m); me.receiveShadow = true; g.add(me); };
+  mk(V, new THREE.MeshStandardMaterial({ color: 0x55585a, roughness: .95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  mk(L, new THREE.MeshBasicMaterial({ color: 0xe8e8e2, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }));
+  parkRow(cars); }
 function buildBikeways(g, P3){ const oc = t => { const E = CITY.E, f = clamp((t - E.t0)/E.dt, 0, E.nt - 1.001), j = Math.floor(f); return lerp(OCEAN_C[j], OCEAN_C[j + 1], f - j); };
   const arr = { asph: [], w: [], y: [], gr: [], cb: [] }, put = (k, q, lift) => { const V = q.map(([s, t, up = 0]) => P3(s, t, landH(s, t) + lift + up)); arr[k].push(...V[0], ...V[1], ...V[2], ...V[0], ...V[2], ...V[3]); };
   const B = BIKEWAY.ocean, mid = t => { for (let i = 0; i + 1 < B.length; i++) if (t >= B[i][1] && t <= B[i + 1][1]) return lerp(B[i][0], B[i + 1][0], (t - B[i][1])/(B[i + 1][1] - B[i][1])); return null; };

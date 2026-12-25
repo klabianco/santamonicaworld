@@ -6970,6 +6970,37 @@ export function buildWeiman(g, P3){ const grp = new THREE.Group(), mat = mattePa
     pl(red, 1.0, 2.2, s + ns*.04, t + nt*.04, BH + 1.1, ns, nt);
     for (let k = 0; k < 4; k++){ const d = 2 + (k + 1)*.3; if (ns) bx(Math.min(s, s + ns*d), Math.max(s, s + ns*d) - (ns > 0 ? 0 : 0), t + 1.7, t + 2.8, -1, BH - (k + 1)*.28, 0, stone); else bx(s + 1.7, s + 2.8, Math.min(t, t + nt*d), Math.max(t, t + nt*d), -1, BH - (k + 1)*.28, 0, stone); } }
   g.add(grp); mergeStatic(grp); }
+// the Cameron Apartments, 2906 3rd St (see CAMERON)
+export function buildCameron(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = landH(679, 1874) - .1, W = (s, t, y) => P3(s, t, Y0 + y);
+  const ext = streetExtrusion(grp, W), bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0);
+  const white = mat(0xf3f1ec, .9), red = mat(0xa8473f, .7), blk = mat(0x1d1d1d, .6), glass = mat(0x34404a, .3);
+  const S0 = 641.8, SF = 676, T0 = 1866.4, T1 = 1881.6, B = .8, FH = 3.0, TOP = B + 2*FH;
+  const sT = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#f3f1ec'; x.fillRect(0, 0, w, h); x.fillStyle = '#e6e2d8'; x.fillRect(38, 30, 52, 66); x.fillStyle = '#3a444c'; x.fillRect(42, 34, 44, 58); x.fillStyle = '#e6e2d8'; x.fillRect(42, 60, 44, 4); x.fillRect(62, 34, 4, 58); }, true);
+  sT.repeat.set(1/3.0, 1/FH); sT.offset.y = -B/FH;
+  const P = [[S0, T0], [SF, T0], [SF, T1], [S0, T1]]; ext(P, -1.5, B, white); ext(P, B, TOP, new THREE.MeshStandardMaterial({ map: sT, roughness: .9 })); ext(P, TOP, TOP + .6, white);
+  bx(SF - .02, SF + .04, T0, T1, B, TOP + .6, 0, white); LAND_BOXES.push([S0, T0, SF, T1, Y0 + TOP + .6]);
+  // the curved Mission parapet over the south part of the front, with its round vent
+  { const ta = 1870.6, tb = T1, n = 24, v = []; const hgt = (u) => TOP + .6 + (u < .25 ? 0 : u > .75 ? 0 : Math.sin((u - .25)*2*Math.PI/1)*0 + 1.0 + .9*Math.cos((u - .5)*Math.PI*2.2)*(Math.abs(u - .5) < .23 ? 1 : 0));
+    const prof = []; for (let i = 0; i <= n; i++){ const u = i/n; let y = TOP + .6; if (u > .18 && u < .82){ const k = Math.abs(u - .5)/.32; y += k > .55 ? 1.1*(1 - (k - .55)/.45)*(1 - (k - .55)/.45)*0 + 1.1*(k < .8 ? 1 : (1 - k)/.2) : 1.1 + .9*Math.cos(k/.55*Math.PI/2); } prof.push([ta + u*(tb - ta), y]); }
+    for (let i = 0; i < n; i++){ const [t1, y1] = prof[i], [t2, y2] = prof[i + 1]; for (const s of [SF + .05, SF - .35]) v.push(W(s, t1, TOP + .6), W(s, t2, TOP + .6), W(s, t2, y2), W(s, t1, TOP + .6), W(s, t2, y2), W(s, t1, y1)); v.push(W(SF + .05, t1, y1), W(SF + .05, t2, y2), W(SF - .35, t2, y2), W(SF + .05, t1, y1), W(SF - .35, t2, y2), W(SF - .35, t1, y1)); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v.flatMap(p => p), 3)); geo.computeVertexNormals(); const mm = white.clone(); mm.side = THREE.DoubleSide; grp.add(new THREE.Mesh(geo, mm));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.22, .36, 20), red); ring.position.set(...W(SF + .08, (ta + tb)/2, TOP + 2.0)); ring.lookAt(new THREE.Vector3(...W(SF + 5, (ta + tb)/2, TOP + 2.0))); grp.add(ring);
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(.22, 20), mat(0x2a2a2a, .6)); hole.position.set(...W(SF + .07, (ta + tb)/2, TOP + 2.0)); hole.lookAt(new THREE.Vector3(...W(SF + 5, (ta + tb)/2, TOP + 2.0))); grp.add(hole); }
+  // windows and doors in red trim on the front
+  const fw = (t, y, w, h) => { pl(red, w + .3, h + .3, SF + .06, t, y, 1, 0); pl(glass, w, h, SF + .08, t, y, 1, 0); pl(mat(0xf3f1ec, .8), w, .08, SF + .09, t, y + .1, 1, 0); };
+  fw(1879.6, B + 1.1, .95, 2.1); fw(1876.6, B + 1.5, 1.3, 1.3); fw(1868.6, B + 1.5, 2.2, 1.4); fw(1873.2, B + 1.5, 1.0, 1.4);
+  fw(1879.8, B + FH + 1.5, 1.4, 1.4); fw(1876.6, B + FH + 1.1, .95, 2.1); fw(1873.4, B + FH + 1.5, 1.2, 1.4); fw(1868.6, B + FH + 1.5, 2.2, 1.4);
+  // the balconies and the entry porch, black iron rails with X panels; white posts under the long balcony
+  const rT = canvasTex(256, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = '#1d1d1d'; x.lineWidth = 4; x.strokeRect(2, 2, w - 4, h - 4); for (let i = 0; i < w; i += 10){ x.beginPath(); x.moveTo(i, 2); x.lineTo(i, h - 2); x.stroke(); }
+    x.lineWidth = 3; for (const c of [w/2]){ x.clearRect(c - 34, 6, 68, h - 12); x.strokeRect(c - 34, 6, 68, h - 12); x.beginPath(); x.moveTo(c - 34, 6); x.lineTo(c + 34, h - 6); x.moveTo(c + 34, 6); x.lineTo(c - 34, h - 6); x.stroke(); } }, false);
+  const rm = new THREE.MeshStandardMaterial({ map: rT, alphaTest: .5, side: THREE.DoubleSide, roughness: .6 });
+  const bal = (ta, tb, y, d) => { bx(SF, SF + d, ta, tb, y - .18, y, 0, white); pl(rm, tb - ta, 1.0, SF + d, (ta + tb)/2, y + .5, 1, 0); for (const t of [ta + .03, tb - .03]){ const m = pl(rm, d, 1.0, SF + d/2, t, y + .5, 0, 1); } };
+  bal(1871.6, 1881.4, B + FH, 1.5); bal(1866.8, 1870.6, B + FH, .7);
+  for (const t of [1871.8, 1881.2]){ bx(SF + 1.25, SF + 1.5, t - .15, t + .15, 0, B + FH - .18, 0, white); addSolid(SF + 1.37, t, .2); }
+  bx(SF, SF + 1.5, 1877.6, 1881.4, -.5, B, 0, white); pl(rm, 3.8, .9, SF + 1.5, 1879.5, B + .45, 1, 0);
+  for (let k = 0; k < 3; k++) bx(SF + 1.5, SF + 1.5 + (k + 1)*.3, 1877.8, 1879.2, -.5, B - (k + 1)*.22, 0, mat(0xb9a89a, .9));
+  bx(SF + .1, SF + .9, 1866.6, 1870.2, -.4, .9, 0, mat(0xd8d4ca, .9)); pl(rm, 3.6, .7, SF + .9, 1868.4, 1.25, 1, 0);
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

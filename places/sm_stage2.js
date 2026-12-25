@@ -6699,6 +6699,56 @@ export function buildEmeritus(g, P3){ const BS = [[544.2, -741.4], [543.8, -756.
     for (let k = 1; k <= NF; k++){ const y = GF + (k - 1)*FH; bx(s0, s1, t0, t1, y - .15, y, 0, white); bx(s0 - .03, s0 + .03, t0, t1, y + 1, y + 1.05, 0, white); for (let t = t0 + .15; t < t1; t += .15) bx(s0 - .02, s0 + .02, t - .01, t + .01, y, y + 1, 0, white); }
     for (let k = 0; k < NF + 1; k++){ const y0 = k ? GF + (k - 1)*FH : 0, y1 = y0 + (k ? FH : GF), A = new THREE.Vector3(...W(s0 + 1.5, t0 + 1, y0)), Bv = new THREE.Vector3(...W(s1 - 1.5, t1 - 1, y1)), L = A.distanceTo(Bv), m = new THREE.Mesh(new THREE.BoxGeometry(.9, .12, L), white); m.position.copy(A).lerp(Bv, .5); m.lookAt(Bv); grp.add(m); } }
   g.add(grp); mergeStatic(grp); }
+// the Church in Ocean Park, 2nd St & Hill St (see OPCHURCH)
+export function buildOPChurch(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85);
+  const S0 = 586.6, S1 = 603.6, T0 = 1595, T1 = 1620.6, TW = 6.2, Y0 = Math.min(landH(S0 - 1, T1 + 1), landH(S0 - 1, T0)), W = (s, t, y) => P3(s, t, Y0 + y);
+  const ext = streetExtrusion(grp, W), bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0);
+  const white = mat(0xf1efe8, .85), red = mat(0xb4583e, .8), dk = mat(0x8a3f2c, .85), cream = mat(0xe6dcc6, .85);
+  const bT = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#b9a58c'; x.fillRect(0, 0, w, h); for (let r = 0; r < 16; r++) for (let c = -1; c < 5; c++){ const v = (r*7 + c*13) % 5; x.fillStyle = ['#c98650', '#c27c48', '#d09460', '#bb7444', '#c88a58'][v]; x.fillRect(c*32 + (r % 2)*16 + 1, r*8 + 1, 30, 6); } }, true);
+  bT.repeat.set(1/1.3, 1/1.3); const brick = new THREE.MeshStandardMaterial({ map: bT, roughness: .9 });
+  const R = [[S0, T0], [S1, T0], [S1, T1], [S0, T1]];
+  ext(R, -3, 3.4, white); ext(R, 3.6, 9.4, brick); bx(S0 - .1, S1 + .1, T0 - .1, T1 + .1, 3.4, 3.6, 0, cream);
+  bx(S0 - .75, S1 + .75, T0 - .75, T1 + .75, 9.4, 9.7, 0, red); bx(S0 - .2, S1 + .2, T0 - .2, T1 + .2, 9.7, 10.5, 0, white);
+  LAND_BOXES.push([S0, T0, S1, T1, Y0 + 10.5]);
+  const hip = (s0, s1, t0, t1, y, peak, m) => { const c = [W(s0, t0, y), W(s1, t0, y), W(s1, t1, y), W(s0, t1, y)], a = W((s0 + s1)/2, (t0 + t1)/2, y + peak), v = [];
+    for (let i = 0; i < 4; i++) v.push(...c[i], ...c[(i + 1) % 4], ...a); const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.computeVertexNormals();
+    const mm = m.clone(); mm.side = THREE.DoubleSide; grp.add(new THREE.Mesh(geo, mm)); };
+  // tall pointed-arch stained-glass windows in dark brick surrounds
+  const wT = canvasTex(128, 256, (x, w, h) => { x.clearRect(0, 0, w, h); const arch = (m) => { x.beginPath(); x.moveTo(m, h); x.lineTo(m, 96); x.arc(w - m, 96, w - 2*m, Math.PI, Math.PI*1.33); x.arc(m, 96, w - 2*m, Math.PI*1.67, 0); x.lineTo(w - m, h); x.closePath(); };
+    x.fillStyle = '#7e3a28'; arch(0); x.fill(); x.fillStyle = '#41505e'; arch(12); x.fill(); x.save(); arch(12); x.clip();
+    const cs = ['#6f8fb0', '#b89a5a', '#8aa0a8', '#a0705a', '#5f7f8f', '#c4b07a']; for (let yy = 20; yy < h; yy += 22) for (let xx = 12; xx < w; xx += 26){ x.fillStyle = cs[((xx + yy)/2 | 0) % cs.length]; x.globalAlpha = .75; x.fillRect(xx + 2, yy + 2, 22, 18); }
+    x.globalAlpha = 1; x.fillStyle = '#e9e4da'; x.fillRect(w/2 - 3, 0, 6, h); x.fillRect(0, 150, w, 5); x.restore(); x.fillStyle = '#7e3a28'; x.fillRect(0, h - 10, w, 10); }, false);
+  const wm = new THREE.MeshStandardMaterial({ map: wT, roughness: .4, alphaTest: .5, side: THREE.DoubleSide });
+  const lowWin = (s, t, ns, nt, w) => { pl(mat(0x2f3a40, .3), w, 1.4, s, t, 1.8, ns, nt); const fw = w + .2; if (ns) bx(s - .1, s, t - fw/2, t + fw/2, 1.0, 1.1, 0, white); else bx(s - fw/2, s + fw/2, t, t + .1, 1.0, 1.1, 0, white); };
+  // the 2nd St side: four windows, dark brick pilasters between them
+  const span = (T1 - TW) - T0;
+  for (let i = 0; i <= 4; i++){ const t = T0 + span*i/4; bx(S0 - .14, S0, Math.max(T0, t - .35), t + .35, 3.6, 9.4, 0, dk); }
+  bx(S0 - .14, S0, T1 - .7, T1, 3.6, 9.4, 0, dk);
+  for (let i = 0; i < 4; i++){ const t = T0 + span*(i + .5)/4; pl(wm, 2.5, 4.4, S0 - .08, t, 6.5, -1, 0); if (i) lowWin(S0 - .02, t, -1, 0, 1.9); }
+  bx(S0 - .06, S0, T0 + 1.4, T0 + 2.4, 0, 2.4, 0, mat(0xdcdcd6, .7));
+  // the Hill St side: three windows, the middle one bigger
+  for (const s of [S0, S0 + TW, S1 - .7]) bx(s, s + .7, T1, T1 + .14, 3.6, 9.4, 0, dk);
+  pl(wm, 2.4, 4.2, S0 + TW/2, T1 + .08, 6.6, 0, 1); pl(wm, 3.2, 4.8, S0 + TW + 3.4, T1 + .08, 6.4, 0, 1); pl(wm, 2.4, 4.2, S1 - 2.6, T1 + .08, 6.6, 0, 1);
+  lowWin(S0 + TW + 3.4, T1 + .02, 0, 1, 2.2);
+  // the white bell tower over the corner, louvered arches, red tile hip roof
+  const ta = T1 - TW, sb = S0 + TW; bx(S0 - .05, sb + .05, ta - .05, T1 + .05, 9.4, 13.4, 0, white); bx(S0 - .4, sb + .4, ta - .4, T1 + .4, 13.4, 13.7, 0, white);
+  hip(S0 - .6, sb + .6, ta - .6, T1 + .6, 13.7, 2.1, red);
+  const lT = canvasTex(128, 192, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#e4e2da'; x.beginPath(); x.moveTo(0, h); x.lineTo(0, w/2); x.arc(w/2, w/2, w/2, Math.PI, 0); x.lineTo(w, h); x.fill();
+    x.fillStyle = '#4a4f52'; x.beginPath(); x.moveTo(10, h - 6); x.lineTo(10, w/2); x.arc(w/2, w/2, w/2 - 10, Math.PI, 0); x.lineTo(w - 10, h - 6); x.fill(); x.fillStyle = '#d8d6ce'; for (let y = 16; y < h - 6; y += 11) x.fillRect(10, y, w - 20, 6); }, false);
+  const lm = new THREE.MeshStandardMaterial({ map: lT, roughness: .7, alphaTest: .5, side: THREE.DoubleSide });
+  pl(lm, 1.7, 2.6, S0 - .1, (ta + T1)/2, 11.5, -1, 0); pl(lm, 1.7, 2.6, (S0 + sb)/2, T1 + .1, 11.5, 0, 1); pl(lm, 1.7, 2.6, sb + .1, (ta + T1)/2, 11.5, 1, 0); pl(lm, 1.7, 2.6, (S0 + sb)/2, ta - .1, 11.5, 0, -1);
+  // the entrance porch at the foot of the tower: white columns, a red tile roof, steps, the name by the door
+  const ps0 = S0 + .5, ps1 = S0 + 5.7, pt = T1 + 2.4; bx(ps0, ps1, T1, pt, 3.2, 3.45, 0, white); hip(ps0 - .3, ps1 + .3, T1 - .2, pt + .3, 3.45, .9, red);
+  for (const s of [ps0 + .4, ps1 - .4]){ const c = new THREE.Mesh(new THREE.CylinderGeometry(.17, .2, 3.2, 12), white); c.position.set(...W(s, pt - .3, 1.6)); grp.add(c); addSolid(s, pt - .3, .2); }
+  bx(ps0, ps1, T1, pt, -.6, .18, 0, mat(0xc9c5bc, .9)); bx(ps0 + .5, ps1 - .5, pt, pt + .45, -.6, .02, 0, mat(0xc9c5bc, .9));
+  bx(S0 + 2.3, S0 + 3.9, T1, T1 + .06, .18, 2.7, 0, mat(0x2b2522, .5));
+  { const sT = canvasTex(256, 96, (x, w, h) => { x.fillStyle = '#f4f1e8'; x.fillRect(0, 0, w, h); x.strokeStyle = '#4b4136'; x.lineWidth = 4; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#4b4136'; x.textAlign = 'center'; x.font = 'bold 24px Georgia, serif'; x.fillText('The Church', w/2, 42); x.fillText('in Ocean Park', w/2, 72); }, false, true);
+    pl(new THREE.MeshStandardMaterial({ map: sT, roughness: .7 }), 1.3, .5, S0 + 1.3, T1 + .08, 1.9, 0, 1); }
+  // a palm and shrubs along Hill St, the red-leaved tree on 2nd St
+  { const p = palm(6.5); p.position.set(...W(S1 - 4.5, T1 + 1.6, 0)); g.add(p); addSolid(S1 - 4.5, T1 + 1.6, .25); }
+  const Rn = mulberry(235); for (let i = 0; i < 8; i++){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(.5 + Rn()*.35, 1), mat(i % 3 ? 0x5f7f45 : 0xb9c2b0, .9)); c.position.set(...W(S0 + 7 + Rn()*9, T1 + .7 + Rn()*.8, .3)); grp.add(c); }
+  { const tr = new THREE.Mesh(new THREE.CylinderGeometry(.12, .16, 2.4, 6), mat(0x5a4636, .9)); tr.position.set(...W(S0 - 2.2, T0 + 5.5, 1.2)); grp.add(tr); for (const [ds, dt, dy, r] of [[0, 0, 3.6, 1.1], [.6, .9, 3.2, .9], [-.5, -.8, 3.3, .95], [.3, -.6, 4.2, .8], [-.4, .7, 4.1, .85]]){ const cr = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), mat((ds*10 | 0) % 2 ? 0x8f2236 : 0xa8344a, .9)); cr.position.set(...W(S0 - 2.2 + ds, T0 + 5.5 + dt, dy)); grp.add(cr); } addSolid(S0 - 2.2, T0 + 5.5, .2); }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

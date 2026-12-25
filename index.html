@@ -6553,6 +6553,12 @@ const EDGEMAR = [{ noFronts: true, s: 497.4, t0: 1231.6, c: 0x8e9396, roof: 0x7f
    Ocean Park Blvd and a palm in front. (Guesses: the north and back sides, the addition, the garden, the step count) */
 const OPLIB = [{ noFronts: true, s: 524.2, t0: 1406.8, skip: true, name: 'Ocean Park Library' }, { noFronts: true, s: 497.4, t0: 1360.6, skip: true, name: 'Merle Norman Building' }, { noFronts: true, s: 460.4, t0: 1448.2, skip: true, name: 'California Heritage Museum' }, ...[[336.4, 1133.0], [349.2, 1134.6], [335.8, 1148.2], [349.8, 1150.0]].map(([s, t0]) => ({ s, t0, skip: true, name: 'Horatio West Court' }))];   // (the Merle Norman Building: buildMerle)
 // buildOPLib moved to lazy ES module: ./places/sm_stage2.js
+/* The Church in Ocean Park (the Ocean Park Methodist Church), 2nd St at Hill St, built 1923: from street photos of both sides
+   (Ocean Park News "The Street Seen", 2025). A white stucco ground floor under an orange brick main floor with darker brick
+   pilasters and tall pointed-arch stained-glass windows (four on 2nd St, three on Hill), red tile eaves, a white bell tower over
+   the corner with louvered arches and a red tile hip roof, and the entrance porch on white columns at its foot. (Guesses: the
+   back, the roof behind the parapet, exact window spacing, the plantings.) See buildOPChurch. */
+const OPCHURCH = [{ noFronts: true, s: 585.8, t0: 1594.2, skip: true, name: 'The Church in Ocean Park' }];
 /* The old Santa Monica transfer station (174 Kinney St at Neilson Way, 1909), where the Pacific Electric's standard-gauge and narrow-gauge
    streetcars met; Enterprise Fish Co. from 1979 to 2020. From the Commons photo "Santa Monica transfer station, July 2017": one story of red
    brick, the front on Kinney St stepped up in three parts between tall pilasters with blue caps, a big window each side of the door; the
@@ -10359,7 +10365,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     for (let i = 0; i < F.length - 1; i++){ if (F[i + 1] - F[i] < 1e-4) continue; const tm = lerp(a[1], b[1], (F[i] + F[i + 1])/2), r = R.find(r => tm > r.t0 && tm < r.t1); out.push([F[i], F[i + 1], r ? r.floor + (r.openH || 3.5) : null]); }
     return out; };
   // Pre-index building override lists into 40m spatial cells once (avoids 30,000 array spreads & 6M linear scans!)
-  const _lkSList = [...OCEAN_S, ...PIERSIDE, ...VENICE_LM, ...CAMOB, ...EDGEMAR, ...OPLIB, ...PE_XFER, ...PARKHURST, ...CIRCLEBLK, ...MENDOTA, ...BIGDEANS, ...OFW_ROW, ...OFW505, ...VSUITES, ...CADILLAC, ...OFW321, ...LUMIN, ...OFW1980, ...VBSUITES, ...GOODSEE, ...CHARLY, ...BIGDADDY, ...VENV, ...BREEZE, ...MUCKHOUSE, ...VB_POLICE, ...GOLDS];
+  const _lkSList = [...OCEAN_S, ...PIERSIDE, ...VENICE_LM, ...CAMOB, ...EDGEMAR, ...OPLIB, ...OPCHURCH, ...PE_XFER, ...PARKHURST, ...CIRCLEBLK, ...MENDOTA, ...BIGDEANS, ...OFW_ROW, ...OFW505, ...VSUITES, ...CADILLAC, ...OFW321, ...LUMIN, ...OFW1980, ...VBSUITES, ...GOODSEE, ...CHARLY, ...BIGDADDY, ...VENV, ...BREEZE, ...MUCKHOUSE, ...VB_POLICE, ...GOLDS];
   const _lkSMap = new Map();
   _lkSList.forEach((L, idx) => { const k = Math.floor(L.s/40) + ',' + Math.floor(L.t0/40); let a = _lkSMap.get(k); if (!a) _lkSMap.set(k, a = []); a.push([idx, L]); });
   const _findLkS = (s0, t0) => {
@@ -10672,7 +10678,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   deferSM2((M, cg) => { M.buildGold(cg, P3); M.buildNBeach(cg, P3); M.buildShores(cg, P3); });
   deferSM2((M, cg) => { M.buildWindward(cg, P3); M.buildKinneyCircle(cg, P3); M.buildAbbotHabit(cg, P3); M.buildVeniceLib(cg, P3); M.buildVeraDavis(cg, P3); M.buildMishkon(cg, P3); }, 8, VENICE_TASKS, 'venice');
   deferSM2((M, cg, atC, instC) => { buildSkatepark(cg, P3); M.buildMBV(cg, P3); M.buildVPlay(cg, P3); M.buildBino(cg, P3); M.buildOFW505(cg, P3); M.buildVSuites(cg, P3); M.buildCadillac(cg, P3); M.buildOFW321(cg, P3); M.buildLuminaries(cg, P3); M.buildOFW1980(cg, P3); M.buildOFWBeach(cg, P3); M.buildVBSuites(cg, P3); M.buildGoodSee(cg, P3); M.buildCharly(cg, P3); M.buildBigDaddy(cg, P3); M.buildVenV(cg, P3); M.buildBreeze(cg, P3); M.buildMuckHouse(cg, P3); M.buildMainTrees(instC); buildAbbotPalms(instC); buildVeniceBlvdTrees(instC); buildGoldsGym(cg, P3); buildNavyEnd(cg, P3); buildStarryWall(cg, P3); M.buildWindwardArt(cg, P3); M.buildOFWVendors(cg, P3); M.buildClown(cg, P3); M.buildVHM(cg, P3); M.buildChagall(cg, P3); }, 8, VENICE_TASKS, 'venice');
-  deferSM2((M, cg) => { M.buildEdgemar(cg, P3); M.buildOPLib(cg, P3); M.buildMerle(cg, P3); M.buildHeritage(cg, P3); M.buildHoratio(cg, P3); M.buildXfer(cg, P3); M.buildParkhurst(cg, P3); M.buildCircleBar(cg, P3); M.buildMendota(cg, P3); M.buildOceanView(cg, P3); M.buildBigDeans(cg, P3); M.buildOFWRow(cg, P3); });
+  deferSM2((M, cg) => { M.buildEdgemar(cg, P3); M.buildOPLib(cg, P3); M.buildOPChurch(cg, P3); M.buildMerle(cg, P3); M.buildHeritage(cg, P3); M.buildHoratio(cg, P3); M.buildXfer(cg, P3); M.buildParkhurst(cg, P3); M.buildCircleBar(cg, P3); M.buildMendota(cg, P3); M.buildOceanView(cg, P3); M.buildBigDeans(cg, P3); M.buildOFWRow(cg, P3); });
   deferSM2((M, cg) => M.buildLots(cg, P3, parkBatchedCar));
   deferSM2((M, cg) => { M.buildBeachHotels(cg, P3); M.buildOceanHotels(cg, P3); M.buildLobster(cg, P3); M.buildDelfina(cg, P3); M.buildBayside(cg, P3); M.buildEugenia(cg, P3); M.buildHostel(cg, P3); M.buildEmeritus(cg, P3); M.buildCrescentBay(cg, P3); buildBeachLots(cg, P3); M.buildClockTower(cg, P3); M.buildPS6(cg, P3); M.buildGarages(cg, P3); M.buildSMBlvd(cg, P3); M.buildO1299(cg, P3); M.buildShore(cg, P3); });
   deferSM2((M, cg) => { buildGulls(cg); M.buildAir(cg); M.buildBBB(cg); buildVball(cg, P3); buildBeachBits(cg, P3); buildBikeways(cg, P3); });

@@ -6837,6 +6837,29 @@ export function buildPhillips(g, P3){ const grp = new THREE.Group(), mat = matte
   const R = mulberry(2001); for (let i = 0; i < 9; i++){ const side = i < 5, c = new THREE.Mesh(new THREE.IcosahedronGeometry(.55 + R()*.25, 1), mat(0x4f7a3e, .9));
     c.position.set(...(side ? W(782 + i*3.3 + R(), T0 - .9, .45) : W(S0 - 1, i < 7 ? 749.8 + (i - 5)*.9 : 757.4 + (i - 7)*1.1, .45))); c.scale.y = .8; grp.add(c); }
   g.add(grp); mergeStatic(grp); }
+// the Sea Castle Apartments on the beach, 1725 Ocean Front Walk (see SEACASTLE)
+export function buildSeaCastle(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = landH(244, 397), W = (s, t, y) => P3(s, t, Y0 + y);
+  const ext = streetExtrusion(grp, W), bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0);
+  const FH = 3.1, win = (wall) => { const tx = canvasTex(128, 128, (x, w, h) => { x.fillStyle = wall; x.fillRect(0, 0, w, h); x.fillStyle = '#f4f4f0'; x.fillRect(22, 26, 84, 74); x.fillStyle = '#7fb9c0'; x.fillRect(27, 31, 35, 64); x.fillRect(66, 31, 35, 64);
+      x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(27, 31, 74, 18); x.fillStyle = wall === '#f2f2ee' ? '#dcdcd6' : '#a9aaa4'; x.fillRect(0, h - 6, w, 6); }, true); tx.repeat.set(1/2.7, 1/FH); return new THREE.MeshStandardMaterial({ map: tx, roughness: .6 }); };
+  const wG = win('#bfc0ba'), wW = win('#f2f2ee'), gray = mat(0xb9bab4, .85), white = mat(0xf2f2ee, .85), base = mat(0xa7a8a2, .85);
+  const S0 = 245.6, S1 = 283.4, TA = 372.4, TB = 384.5, TC = 409.5, TD = 422.2;
+  const box = (s0, s1, t0, t1) => [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];
+  for (const [t0, t1] of [[TA, TB], [TC, TD]]){ ext(box(S0, S1, t0, t1), FH, 6*FH, wG); ext(box(S0, S1, t0, t1), -2, FH, base); bx(S0 - .1, S1 + .1, t0 - .1, t1 + .1, 6*FH, 6*FH + .7, 0, gray); LAND_BOXES.push([S0, t0, S1, t1, Y0 + 6*FH + .7]); }
+  ext(box(S0 - .4, S1, TB, TC), FH, 9*FH, wW); ext(box(S0 - .4, S1, TB, TC), -2, FH, base); bx(S0 - .5, S1 + .1, TB - .1, TC + .1, 9*FH, 9*FH + .8, 0, white); LAND_BOXES.push([S0, TB, S1, TC, Y0 + 9*FH + .8]);
+  // the slot up the middle of the white block with its balconies, and the stair tower over it
+  const tm = (TB + TC)/2; bx(S0 - .6, S0 + 2.2, tm - 1.7, tm + 1.7, FH, 9*FH + .8, 0, mat(0xe2e2dc, .8));
+  for (let k = 2; k <= 9; k++) bx(S0 - 1.3, S0 - .4, tm - 1.6, tm + 1.6, k*FH - .15, k*FH, 0, white);
+  ext(box(S0 + 1, S0 + 9, tm - 3.4, tm + 3.4), 9*FH + .8, 9*FH + 4.4, wW); bx(S0 + .9, S0 + 9.1, tm - 3.5, tm + 3.5, 9*FH + 4.4, 9*FH + 4.9, 0, white);
+  for (const t of [TB, TC]) bx(S0 - .5, S0, t - .3, t + .3, 0, 9*FH + .8, 0, mat(0xe6e6e0, .8));
+  // the blue entrance frame with the name, glass doors, planters along the walk
+  const blue = mat(0x2f7fc8, .5); bx(S0 - 1.4, S0 - .4, tm - 2.8, tm - 2.1, 0, 2*FH + .6, 0, blue); bx(S0 - 1.4, S0 - .4, tm + 2.1, tm + 2.8, 0, 2*FH + .6, 0, blue); bx(S0 - 1.4, S0 - .4, tm - 2.8, tm + 2.8, 2*FH - .4, 2*FH + .6, 0, blue);
+  { const nT = canvasTex(256, 48, (x, w, h) => { x.fillStyle = '#2f7fc8'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.font = 'bold 28px Georgia, serif'; x.fillText('SEA CASTLE', w/2, 34); }, false, true);
+    pl(new THREE.MeshStandardMaterial({ map: nT, roughness: .6 }), 4.4, .8, S0 - 1.45, tm, 2*FH + .1, -1, 0); }
+  bx(S0 - .5, S0 - .4, tm - 2.1, tm + 2.1, 0, 2*FH - .4, 0, mat(0x5a7a88, .2, .3));
+  const R = mulberry(1725); for (let i = 0; i < 16; i++){ const t = TA + 1 + i*3.1; if (Math.abs(t - tm) < 3.4) continue; const c = new THREE.Mesh(new THREE.IcosahedronGeometry(.7 + R()*.3, 1), mat(i % 4 ? 0x5d7f48 : 0x8a6a7c, .9)); c.position.set(...W(S0 - 1.6, t, .4)); c.scale.y = .7; grp.add(c); }
+  bx(S0 - 2.4, S0 - .8, TA, tm - 3.4, -.5, .35, 0, mat(0xcfc8b8, .9)); bx(S0 - 2.4, S0 - .8, tm + 3.4, TD, -.5, .35, 0, mat(0xcfc8b8, .9));
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

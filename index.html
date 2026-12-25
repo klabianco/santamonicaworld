@@ -10674,7 +10674,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
   deferSM2((M, cg, atC, instC) => { buildSkatepark(cg, P3); M.buildMBV(cg, P3); M.buildVPlay(cg, P3); M.buildBino(cg, P3); M.buildOFW505(cg, P3); M.buildVSuites(cg, P3); M.buildCadillac(cg, P3); M.buildOFW321(cg, P3); M.buildLuminaries(cg, P3); M.buildOFW1980(cg, P3); M.buildOFWBeach(cg, P3); M.buildVBSuites(cg, P3); M.buildGoodSee(cg, P3); M.buildCharly(cg, P3); M.buildBigDaddy(cg, P3); M.buildVenV(cg, P3); M.buildBreeze(cg, P3); M.buildMuckHouse(cg, P3); M.buildMainTrees(instC); buildAbbotPalms(instC); buildVeniceBlvdTrees(instC); buildGoldsGym(cg, P3); buildNavyEnd(cg, P3); buildStarryWall(cg, P3); M.buildWindwardArt(cg, P3); M.buildOFWVendors(cg, P3); M.buildClown(cg, P3); M.buildVHM(cg, P3); M.buildChagall(cg, P3); }, 8, VENICE_TASKS, 'venice');
   deferSM2((M, cg) => { M.buildEdgemar(cg, P3); M.buildOPLib(cg, P3); M.buildMerle(cg, P3); M.buildHeritage(cg, P3); M.buildHoratio(cg, P3); M.buildXfer(cg, P3); M.buildParkhurst(cg, P3); M.buildCircleBar(cg, P3); M.buildMendota(cg, P3); M.buildOceanView(cg, P3); M.buildBigDeans(cg, P3); M.buildOFWRow(cg, P3); });
   deferSM2((M, cg) => M.buildLots(cg, P3, parkBatchedCar));
-  deferSM2((M, cg) => { M.buildBeachHotels(cg, P3); M.buildOceanHotels(cg, P3); M.buildLobster(cg, P3); M.buildDelfina(cg, P3); M.buildBayside(cg, P3); M.buildEugenia(cg, P3); M.buildHostel(cg, P3); M.buildCrescentBay(cg, P3); buildCBLot(cg, P3); M.buildClockTower(cg, P3); M.buildPS6(cg, P3); M.buildGarages(cg, P3); M.buildSMBlvd(cg, P3); M.buildO1299(cg, P3); M.buildShore(cg, P3); });
+  deferSM2((M, cg) => { M.buildBeachHotels(cg, P3); M.buildOceanHotels(cg, P3); M.buildLobster(cg, P3); M.buildDelfina(cg, P3); M.buildBayside(cg, P3); M.buildEugenia(cg, P3); M.buildHostel(cg, P3); M.buildCrescentBay(cg, P3); buildBeachLots(cg, P3); M.buildClockTower(cg, P3); M.buildPS6(cg, P3); M.buildGarages(cg, P3); M.buildSMBlvd(cg, P3); M.buildO1299(cg, P3); M.buildShore(cg, P3); });
   deferSM2((M, cg) => { buildGulls(cg); M.buildAir(cg); M.buildBBB(cg); buildVball(cg, P3); buildBeachBits(cg, P3); buildBikeways(cg, P3); });
   // ---- street signs at every corner downtown: populate XINGS math immediately (< 1 ms) and defer the 1024x184 blade atlas to top of BG_TASKS! ----
   const _signCorners = [];
@@ -15430,16 +15430,22 @@ function parkRow(cars){
   cars.forEach(([s,t,ds,dt,r], i) => parkInRow(s, t, ds, dt, landH(s, t) + .06,
     pickW(VEH_MIX, (r*9.7 + i*.23) % 1), pickW(VEH_COLORS, r)));
 }
-/* The beach lot beside Crescent Bay Park (Ocean Ave at Bay St), on OpenStreetMap's outline, from a satellite view (Esri, z20): asphalt
-   following the ground, rows of white stalls along the long side (a single row on the beach side, two double rows), and parked cars you
-   can drive. (Guesses: the stall layout and width, how full it is.) */
-const CB_LOT = [[198.1, 713.9], [174.4, 716.3], [173.3, 794.9], [199.3, 798.5], [209.6, 803.8], [215, 804.7], [216.8, 713.4], [210.4, 715.6]];
-function buildCBLot(g, P3){ if (!SOUTHP.on) return; const Q = CB_LOT, V = [], L = [], R = mulberry(2001), cars = [];
+/* The beach lots south of the pier that the map only had as outlines (or as lawn and sand): beside Original Muscle Beach on Appian Way,
+   south of Shutters, beside Crescent Bay Park, and the big lot at the foot of Ocean Park Blvd. OpenStreetMap's outlines; satellite views
+   (Esri) show each one as asphalt with rows of stalls running along the beach and most of them full. Drawn here: asphalt following the
+   ground, white stall lines (a single row on one side, then double rows between aisles) and parked cars you can drive. (Guesses: the
+   stall layout and width; the big lot shows fewer cars than it really has, to keep the game fast.) */
+const BEACH_LOTS = [{ car: .6, q: [[290.2,260.0],[257.6,260.0],[253.6,253.7],[256.0,215.1],[258.6,213.0],[291.6,213.3]] },
+  { car: .7, q: [[277.2,513.5],[239.8,512.4],[243.6,429.9],[251.4,429.5],[251.1,423.1],[276.2,422.7],[276.2,428.6],[275.5,436.1],[280.7,436.6]] },
+  { car: .7, q: [[198.1,713.9],[174.4,716.3],[173.3,794.9],[199.3,798.5],[209.6,803.8],[215,804.7],[216.8,713.4],[210.4,715.6]] },
+  { car: .15, q: [[241.3,1783.2],[234.5,1786.8],[233.5,1795.6],[234.6,1800.6],[156.3,1792.6],[151.3,1667.4],[148.4,1532.1],[160.5,1514.8],[163.1,1515.0],[160.0,1508.0],[220.7,1514.6],[223.1,1519.4],[233.5,1520.7],[234.1,1536.8],[226.9,1541.8],[201.3,1539.7],[203.6,1545.8],[175.4,1543.0],[175.2,1564.9],[221.0,1569.9],[225.8,1573.5],[236.0,1570.6]] }];
+function buildBeachLots(g, P3){ if (!SOUTHP.on) return; const V = [], L = [], R = mulberry(2001), cars = [];
   const quad = (A, a, b, lift) => { const P = [a, [b[0], a[1]], b, [a[0], b[1]]].map(([s, t]) => P3(s, t, landH(s, t) + lift)); A.push(...P[0], ...P[2], ...P[1], ...P[0], ...P[3], ...P[2]); };
-  for (let s = 173; s < 217; s += 2) for (let t = 713; t < 805; t += 2){ const n = [[s, t], [s + 2, t], [s, t + 2], [s + 2, t + 2]].filter(([a, b]) => inPoly(Q, a, b)).length; if (n >= 2 || inPoly(Q, s + 1, t + 1)) quad(V, [s, t], [s + 2, t + 2], .05); }
-  const rows = [[175, 180.5, -1], [187.5, 193, -1], [193, 198.5, 1], [205.5, 211, -1], [211, 216.5, 1]];
-  for (const [s0, s1, nose] of rows) for (let t = 718; t < 800; t += 2.7){ if (!inPoly(Q, s0 - .3, t) || !inPoly(Q, s1 + .3, t) || !inPoly(Q, s0 - .3, t + 2.7) || !inPoly(Q, s1 + .3, t + 2.7)) continue;
-    quad(L, [s0, t - .05], [s1, t + .05], .07); if (R() < .72) cars.push([(s0 + s1)/2, t + 1.35, nose, 0, R()]); }
+  for (const { q: Q, car } of BEACH_LOTS){ const S = Q.map(p => p[0]), T = Q.map(p => p[1]), s0 = Math.min(...S), s1 = Math.max(...S), t0 = Math.min(...T), t1 = Math.max(...T);
+    for (let s = Math.floor(s0); s < s1; s += 2) for (let t = Math.floor(t0); t < t1; t += 2){ const n = [[s, t], [s + 2, t], [s, t + 2], [s + 2, t + 2]].filter(([a, b]) => inPoly(Q, a, b)).length; if (n >= 2 || inPoly(Q, s + 1, t + 1)) quad(V, [s, t], [s + 2, t + 2], .05); }
+    const rows = []; let a = s0 + 1.2; rows.push([a, a + 5.5, -1]); a += 5.5 + 7; while (a + 11 <= s1 - .8){ rows.push([a, a + 5.5, 1], [a + 5.5, a + 11, -1]); a += 18; } if (a + 5.5 <= s1 - .8) rows.push([a, a + 5.5, 1]);
+    for (const [r0, r1, nose] of rows) for (let t = t0 + 3; t < t1 - 3; t += 2.7){ if (![[r0 - .3, t], [r1 + .3, t], [r0 - .3, t + 2.7], [r1 + .3, t + 2.7]].every(([a, b]) => inPoly(Q, a, b))) continue;
+      quad(L, [r0, t - .05], [r1, t + .05], .07); if (R() < car) cars.push([(r0 + r1)/2, t + 1.35, nose, 0, R()]); } }
   const mk = (A, m) => { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(A, 3)); ge.computeVertexNormals(); const me = new THREE.Mesh(ge, m); me.receiveShadow = true; g.add(me); };
   mk(V, new THREE.MeshStandardMaterial({ color: 0x55585a, roughness: .95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
   mk(L, new THREE.MeshBasicMaterial({ color: 0xe8e8e2, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }));

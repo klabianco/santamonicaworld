@@ -6860,6 +6860,34 @@ export function buildSeaCastle(g, P3){ const grp = new THREE.Group(), mat = matt
   const R = mulberry(1725); for (let i = 0; i < 16; i++){ const t = TA + 1 + i*3.1; if (Math.abs(t - tm) < 3.4) continue; const c = new THREE.Mesh(new THREE.IcosahedronGeometry(.7 + R()*.3, 1), mat(i % 4 ? 0x5d7f48 : 0x8a6a7c, .9)); c.position.set(...W(S0 - 1.6, t, .4)); c.scale.y = .7; grp.add(c); }
   bx(S0 - 2.4, S0 - .8, TA, tm - 3.4, -.5, .35, 0, mat(0xcfc8b8, .9)); bx(S0 - 2.4, S0 - .8, tm + 3.4, TD, -.5, .35, 0, mat(0xcfc8b8, .9));
   g.add(grp); mergeStatic(grp); }
+// the Appian Way Apartments, 3 Vicente Terrace (see APPIANAPTS)
+export function buildAppianApts(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = landH(288.5, 512), W = (s, t, y) => P3(s, t, Y0 + y);
+  const ext = streetExtrusion(grp, W), bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0);
+  const S0 = 289.8, S1 = 302.6, T0 = 483.6, T1 = 514.2, RC = 2.6, BH = 1.7, FH = 3.0, cream = mat(0xf0ead8, .85);
+  const P = [[S1, T0], [S1, T1], [S0 + RC, T1]]; for (let k = 1; k < 8; k++){ const a = Math.PI/2*k/8; P.push([S0 + RC - RC*Math.sin(a), T1 - RC + RC*Math.cos(a)]); } P.push([S0, T1 - RC], [S0, T0]);
+  const bT = canvasTex(128, 140, (x, w, h) => { const cs = ['#9c4434', '#a84b38', '#93402f', '#b0553f', '#8e3c2e']; x.fillStyle = '#c9b8a6'; x.fillRect(0, 0, w, h); for (let r = 0; r < 20; r++) for (let c = -1; c < 9; c++){ x.fillStyle = cs[(r*5 + c*3 + (r*c) % 3) % 5]; x.fillRect(c*16 + (r % 2)*8 + 1, r*7 + 1, 14, 5); }
+    const X0 = 37, X1 = 91, Y1 = 22, Y2 = 100; x.fillStyle = '#e9e4d8'; x.fillRect(X0 - 4, Y2, X1 - X0 + 8, 6); x.fillStyle = '#f6f4ee'; x.fillRect(X0, Y1, X1 - X0, Y2 - Y1); x.fillStyle = '#34404a'; const m = (Y1 + Y2)/2;
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) x.fillRect(X0 + 4 + i*16, Y1 + 4 + j*17, 13, 14); x.fillRect(X0 + 4, m + 3, X1 - X0 - 8, Y2 - m - 7); x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(X0 + 4, m + 3, X1 - X0 - 8, 8); }, true);
+  bT.repeat.set(1/2.75, 1/FH); bT.offset.y = -BH/FH;
+  ext(P, -2.5, BH, mat(0xd6dcc0, .9)); ext(P, BH, BH + 3*FH, new THREE.MeshStandardMaterial({ map: bT, roughness: .9 }));
+  const C = BH + 3*FH; ext(P.map(([s, t]) => [s + (s < (S0 + S1)/2 ? -.12 : .12), t + (t < (T0 + T1)/2 ? -.12 : .12)]), C - .05, C + .45, cream);
+  ext(P.map(([s, t]) => [s + (s < (S0 + S1)/2 ? -.35 : .35), t + (t < (T0 + T1)/2 ? -.35 : .35)]), C + .45, C + .65, cream); ext(P, C + .65, C + 1.0, cream);
+  ext(P.map(([s, t]) => [s + (s < (S0 + S1)/2 ? -.06 : .06), t + (t < (T0 + T1)/2 ? -.06 : .06)]), BH - .1, BH + .08, cream);
+  LAND_BOXES.push([S0, T0, S1, T1, Y0 + C + 1.0]);
+  // little basement windows along Appian Way
+  for (let t = T0 + 1.4; t < T1 - 3; t += 2.75) pl(mat(0x3a3f3a, .6), .8, .45, S0 - .03, t, .9, -1, 0);
+  // the cast-stone arched entry on Vicente Terrace with the "3", the steps up to it
+  { const eT = canvasTex(128, 192, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#e4dccb'; x.beginPath(); x.moveTo(0, h); x.lineTo(0, 64); x.arc(w/2, 64, w/2, Math.PI, 0); x.lineTo(w, h); x.fill(); x.strokeStyle = '#c9bfa8'; x.lineWidth = 2; for (let a = 0; a < 9; a++){ const an = Math.PI + a*Math.PI/8; x.beginPath(); x.moveTo(w/2 + 36*Math.cos(an), 64 + 36*Math.sin(an)); x.lineTo(w/2 + 62*Math.cos(an), 64 + 62*Math.sin(an)); x.stroke(); }
+      x.fillStyle = '#23272a'; x.beginPath(); x.moveTo(24, h); x.lineTo(24, 72); x.arc(w/2, 72, w/2 - 24, Math.PI, 0); x.lineTo(w - 24, h); x.fill(); x.fillStyle = '#e4dccb'; x.fillRect(w/2 - 3, 80, 6, h - 80); x.fillStyle = '#8a5a3a'; for (const [px, py] of [[16, 96], [w - 16, 96], [w/2, 22]]){ x.save(); x.translate(px, py); x.rotate(Math.PI/4); x.fillRect(-5, -5, 10, 10); x.restore(); }
+      x.fillStyle = '#f4f2ec'; x.font = 'bold 20px Georgia, serif'; x.textAlign = 'center'; x.fillText('3', w/2 + 18, 120); }, false, true);
+    const es = 297.6; pl(new THREE.MeshStandardMaterial({ map: eT, alphaTest: .5, roughness: .8 }), 2.6, 3.9, es, T1 + .32, 2.55, 0, 1);
+    for (const d of [-1.15, 1.15]) bx(es + d - .15, es + d + .15, T1, T1 + .3, .6, 3.1, 0, mat(0xe4dccb, .85));
+    for (let k = 0; k < 4; k++) bx(es - 1, es + 1, T1, T1 + .3 + (4 - k)*.3, -.6, .15 + k*.16, 0, mat(0xa0584a, .85));
+    for (const d of [-1.6, 1.6]){ const l = new THREE.Mesh(new THREE.CylinderGeometry(.09, .12, .45, 8), mat(0xd8d8cc, .3)); l.position.set(...W(es + d, T1 + .2, 2.5)); grp.add(l); } }
+  // the fire escape on the north end by the alley
+  { const blk = mat(0x1f1f1f, .6); for (let k = 1; k <= 3; k++){ const y = BH + (k - 1)*FH + .05; bx(S0 + 2.6, S0 + 7.6, T0 - 1.3, T0, y - .08, y, 0, blk); bx(S0 + 2.6, S0 + 7.6, T0 - 1.3, T0 - 1.24, y + .92, y + 1.0, 0, blk); for (let q = 0; q <= 5; q++) bx(S0 + 2.6 + q - .03, S0 + 2.6 + q + .03, T0 - 1.3, T0 - 1.24, y, y + 1.0, 0, blk);
+      const A = new THREE.Vector3(...W(S0 + 3, T0 - .65, y)), B = new THREE.Vector3(...W(S0 + 7.2, T0 - .65, y + FH)); if (k < 3){ const m = new THREE.Mesh(new THREE.BoxGeometry(.6, .06, A.distanceTo(B)), blk); m.position.copy(A).lerp(B, .5); m.lookAt(B); grp.add(m); } } }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

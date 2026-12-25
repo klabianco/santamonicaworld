@@ -6799,6 +6799,44 @@ export function buildFirstBaptist(g, P3){ const B = CITY.bldgs.find(b => b.box &
     const sm = new THREE.MeshStandardMaterial({ map: sT, roughness: .6, side: THREE.DoubleSide }); pl(sm, .7, 3.4, S0 - .45, TT + .15, 8.6, 0, -1); bx(S0 - .1, S0, TT + .1, TT + .2, 6.8, 10.4, 0, mat(0x3a3a3a, .5)); }
   { const p = palm(4.2); p.position.set(...W(S0 - 3.2, TT + 3, 0)); g.add(p); addSolid(S0 - 3.2, TT + 3, .25); }
   g.add(grp); mergeStatic(grp); }
+// Phillips Chapel CME, 4th St & Bay St (see PHILLIPS)
+export function buildPhillips(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = landH(779.5, 750), W = (s, t, y) => P3(s, t, Y0 + y);
+  const bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0);
+  const st = mat(0xe8dbbf, .9), brown = mat(0x8a6a4a, .8), shg = mat(0x80878a, .95);
+  const tri = (pts, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => p), 3)); geo.computeVertexNormals(); const mm = m.clone(); mm.side = THREE.DoubleSide; grp.add(new THREE.Mesh(geo, mm)); };
+  const S0 = 780.6, S1 = 798.8, T0 = 749.2, T1 = 759, E = 4.6, PK = 3.4, tm = (T0 + T1)/2, o = .7;
+  bx(S0, S1, T0, T1, -2, .45, 0, mat(0xd9cdb2, .9)); bx(S0, S1, T0, T1, .45, E, 0, st);
+  tri([W(S0 - o*.5, T0 - o, E), W(S0 - o*.5, tm, E + PK + .35), W(S1 + .3, tm, E + PK + .35), W(S0 - o*.5, T0 - o, E), W(S1 + .3, tm, E + PK + .35), W(S1 + .3, T0 - o, E),
+       W(S0 - o*.5, T1 + o, E), W(S0 - o*.5, tm, E + PK + .35), W(S1 + .3, tm, E + PK + .35), W(S0 - o*.5, T1 + o, E), W(S1 + .3, tm, E + PK + .35), W(S1 + .3, T1 + o, E)], shg);
+  tri([W(S0, T0, E), W(S0, T1, E), W(S0, tm, E + PK), W(S1, T0, E), W(S1, T1, E), W(S1, tm, E + PK)], st);
+  for (const t of [T0 - o, T1 + o]) bx(S0 - o*.5, S1 + .3, Math.min(t, t + (t < tm ? .12 : -.12)), Math.max(t, t + (t < tm ? .12 : -.12)), E - .25, E + .02, 0, brown);
+  { const L = Math.hypot(tm - T0 + o, PK + .35), ang = Math.atan2(PK + .35, tm - T0 + o); for (const sg of [-1, 1]){ const a = new THREE.Vector3(...W(S0 - o*.5 - .05, tm + sg*(tm - T0 + o), E)), b = new THREE.Vector3(...W(S0 - o*.5 - .05, tm, E + PK + .35)); const m = new THREE.Mesh(new THREE.BoxGeometry(.1, .3, a.distanceTo(b)), brown); m.position.copy(a).lerp(b, .5); m.lookAt(b); grp.add(m); } }
+  LAND_BOXES.push([S0, T0, S1, T1, Y0 + E + 1.5]);
+  // the low wing behind
+  bx(S1, 807.2, 751.8, 760.2, -2, 4.0, 0, st); bx(S1 - .2, 807.6, 751.4, 760.6, 4.0, 4.25, 0, shg);
+  // the belfry at the front of the ridge: a small square base and an eight-sided shingled spire with a finial
+  { const bs = S0 + 1.4; bx(bs - .75, bs + .75, tm - .75, tm + .75, E + PK - .9, E + PK + 1.1, 0, st); bx(bs - .95, bs + .95, tm - .95, tm + .95, E + PK + 1.1, E + PK + 1.3, 0, brown);
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(.95, 2.4, 8), shg); sp.position.set(...W(bs, tm, E + PK + 2.5)); grp.add(sp);
+    const fn = new THREE.Mesh(new THREE.ConeGeometry(.07, .6, 6), mat(0xc8a040, .4)); fn.position.set(...W(bs, tm, E + PK + 4)); grp.add(fn); }
+  // tall leaded windows, the arched entry with its iron gate, the name over it, a round vent in the gable
+  const wT = canvasTex(64, 192, (x, w, h) => { x.fillStyle = '#6a5038'; x.fillRect(0, 0, w, h); x.fillStyle = '#2f3b48'; x.fillRect(5, 5, w - 10, h - 10); x.strokeStyle = '#d8d2c0'; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(8, 80); x.quadraticCurveTo(w/2, 10, w - 8, 80); x.moveTo(w/2, 8); x.lineTo(w/2, h - 8); x.stroke(); for (let y = 60; y < h - 20; y += 28){ x.beginPath(); x.moveTo(8, y + 14); x.lineTo(w/2, y); x.lineTo(w - 8, y + 14); x.lineTo(w/2, y + 28); x.closePath(); x.stroke(); } }, false);
+  const wm = new THREE.MeshStandardMaterial({ map: wT, roughness: .35 });
+  for (const s of [784, 789.4, 794.8]){ pl(wm, .85, 2.5, s, T0 - .03, 2.4, 0, -1); pl(wm, .85, 2.5, s, T1 + .03, 2.4, 0, 1); }
+  pl(wm, .85, 2.3, S0 - .03, 751, 2.4, -1, 0); pl(wm, .85, 2.3, S0 - .03, 757.6, 2.4, -1, 0);
+  const dT = canvasTex(96, 160, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#d9c9a6'; x.beginPath(); x.moveTo(0, h); x.lineTo(0, w/2); x.arc(w/2, w/2, w/2, Math.PI, 0); x.lineTo(w, h); x.fill();
+    x.fillStyle = '#8a5a34'; x.beginPath(); x.moveTo(8, h); x.lineTo(8, w/2); x.arc(w/2, w/2, w/2 - 8, Math.PI, 0); x.lineTo(w - 8, h); x.fill(); x.fillStyle = '#6e4628'; for (let i = 16; i < w - 10; i += 9) x.fillRect(i, 40, 3, h - 40); }, false);
+  pl(new THREE.MeshStandardMaterial({ map: dT, alphaTest: .5, roughness: .6 }), 1.9, 3.1, S0 - .03, 754, 1.95, -1, 0);
+  const gT = canvasTex(96, 160, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = '#3a3836'; x.lineWidth = 3; x.beginPath(); x.moveTo(4, h); x.lineTo(4, 50); x.quadraticCurveTo(w/2, 10, w - 4, 50); x.lineTo(w - 4, h); x.stroke(); for (let i = 10; i < w - 6; i += 8){ x.beginPath(); x.moveTo(i, h); x.lineTo(i, 40); x.stroke(); } x.beginPath(); x.moveTo(4, 90); x.lineTo(w - 4, 90); x.stroke(); }, false);
+  pl(new THREE.MeshStandardMaterial({ map: gT, alphaTest: .5, roughness: .6, side: THREE.DoubleSide }), 1.9, 2.4, S0 - 1.2, 754, 1.55, -1, 0);
+  bx(S0 - 2, S0, 752.3, 755.7, -.4, .32, 0, mat(0x8fa2b4, .8));
+  { const nT = canvasTex(256, 96, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#6a4a2c'; x.textAlign = 'center'; x.font = 'bold 22px Georgia, serif'; x.fillText('PHILLIPS CHAPEL', w/2, 26); x.fillText('CHRISTIAN METHODIST', w/2, 56); x.fillText('EPISCOPAL CHURCH', w/2, 86); }, false, true);
+    pl(new THREE.MeshStandardMaterial({ map: nT, transparent: true, roughness: .8 }), 2.4, .9, S0 - .04, 754.2, 4.0, -1, 0); }
+  { const v = new THREE.Mesh(new THREE.CircleGeometry(.32, 16), mat(0x3a3a3a, .6)); v.position.set(...W(S0 - .04, 754.2, 5.9)); v.lookAt(new THREE.Vector3(...W(S0 - 5, 754.2, 5.9))); grp.add(v); }
+  // shrubs along both streets
+  const R = mulberry(2001); for (let i = 0; i < 9; i++){ const side = i < 5, c = new THREE.Mesh(new THREE.IcosahedronGeometry(.55 + R()*.25, 1), mat(0x4f7a3e, .9));
+    c.position.set(...(side ? W(782 + i*3.3 + R(), T0 - .9, .45) : W(S0 - 1, i < 7 ? 749.8 + (i - 5)*.9 : 757.4 + (i - 7)*1.1, .45))); c.scale.y = .8; grp.add(c); }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

@@ -6629,6 +6629,42 @@ export function buildHostel(g, P3){ const B = CITY.bldgs.find(b => b.box && Math
     const sT = canvasTex(512, 160, (x, w, h) => { x.fillStyle = '#1d4f91'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffffff'; x.font = 'bold 110px Arial, sans-serif'; x.textBaseline = 'middle'; x.fillText('HI', 26, h/2 + 4); x.fillRect(170, 26, 5, h - 52); x.font = 'bold 44px Arial, sans-serif'; x.fillText('Santa Monica', 192, h/2 - 22); x.font = '30px Arial, sans-serif'; x.fillText('Hostel', 192, h/2 + 30); }, false, true);
     pl(new THREE.MeshStandardMaterial({ map: sT, roughness: .6 }), 4.2, 1.3, 518.75, -285, 4.4, 1, 0); }
   g.add(grp); mergeStatic(grp); }
+// Crescent Bay Park (2000 Ocean Ave at Bay St), from a satellite view (Esri, z20): the long steel trellis over a brick walk along the
+// parking-lot side, the path along the Ocean Ave side with a curving branch into the native garden, the octagonal gazebo on the south
+// corner, a big round shade tree in the lawn, a grove of palms at the north end and more along the paths, shrubs in the dry garden.
+// (Guesses: every height, the trellis and gazebo details and colors, which trees are which kind.)
+export function buildCrescentBay(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85), H = (s, t) => landH(s, t);
+  const seg = (a, b, w, y0, y1, m) => { const ga = H(...a), gb = H(...b), A = new THREE.Vector3(...P3(a[0], a[1], ga)), B = new THREE.Vector3(...P3(b[0], b[1], gb)), L = A.distanceTo(B);
+    const me = new THREE.Mesh(new THREE.BoxGeometry(w, y1 - y0, L), m); me.position.copy(A).lerp(B, .5); me.position.y = (ga + gb)/2 + (y0 + y1)/2; me.rotation.y = Math.atan2(B.x - A.x, B.z - A.z); grp.add(me); return me; };
+  // the paths: pale concrete, a little above the lawn
+  const conc = mat(0xd2cdc2, .9);
+  for (const L of [[[277.3,715.3],[277.3,731.0],[276.4,746.0],[275.4,759.6],[275.3,772.5],[275.5,783.3],[275.0,796.5]], [[255.5,754.5],[262.3,761.4],[269.5,763.4],[271.1,763.0]]]) for (let i = 0; i + 1 < L.length; i++) seg(L[i], L[i + 1], i === 0 && L.length > 5 ? 2.6 : L.length > 5 ? 2.6 : 1.8, -.2, .05, conc);
+  // the trellis: square steel posts both sides, a lattice of thin bars on top, a brick walk under it
+  { const [a, b] = [[228.7,733.0],[228.5,785.9]], steel = mat(0x8f9a94, .5), brick = mat(0xa0583f, .9), n = 18, W = 3.4, ds = W/2, HT = 3.3;
+    for (let i = 0; i < 6; i++){ const P = u => [a[0] + (b[0] - a[0])*u, a[1] + (b[1] - a[1])*u]; seg(P(i/6), P((i + 1)/6), W + .6, -.3, .12, brick); }
+    const ns = b[1] - a[1], nt = -(b[0] - a[0]), nl = Math.hypot(ns, nt), os = ns/nl*ds, ot = nt/nl*ds;
+    for (let i = 0; i <= n; i++){ const u = i/n, s = a[0] + (b[0] - a[0])*u, t = a[1] + (b[1] - a[1])*u;
+      for (const k of [-1, 1]){ const ps = s + k*os, pt = t + k*ot, p = new THREE.Mesh(new THREE.BoxGeometry(.16, HT, .16), steel); p.position.set(...P3(ps, pt, H(ps, pt) + HT/2)); grp.add(p); addSolid(ps, pt, .15); }
+      seg([s - os, t - ot], [s + os, t + ot], .08, HT - .1, HT, steel); }
+    for (let k = -4; k <= 4; k++){ const f = k/4; seg([a[0] + os*f, a[1] + ot*f], [b[0] + os*f, b[1] + ot*f], .06, HT - .05, HT + .05, steel); }
+    for (let i = 0; i < n*2; i++){ const u0 = i/(n*2), u1 = (i + 1)/(n*2), P = u => [a[0] + (b[0] - a[0])*u, a[1] + (b[1] - a[1])*u], [s0, t0] = P(u0), [s1, t1] = P(u1);
+      seg([s0 - os, t0 - ot], [s1 + os, t1 + ot], .04, HT + .02, HT + .08, steel); seg([s0 + os, t0 + ot], [s1 - os, t1 - ot], .04, HT + .02, HT + .08, steel); } }
+  // the octagonal gazebo on the south corner: eight posts, a low wall, a dark shingled roof rising to a point
+  { const [gs, gt] = [269.6,800.7], gy = H(gs, gt), R = 3.2, wood = mat(0xe8e2d4, .8), roofM = mat(0x5f5a52, .95);
+    const fl = new THREE.Mesh(new THREE.CylinderGeometry(R + .2, R + .3, .3, 8), conc); fl.position.set(...P3(gs, gt, gy + .05)); grp.add(fl);
+    for (let i = 0; i < 8; i++){ const a = i/8*TAU + TAU/16, s = gs + Math.cos(a)*R, t = gt + Math.sin(a)*R, p = new THREE.Mesh(new THREE.BoxGeometry(.2, 2.8, .2), wood); p.position.set(...P3(s, t, gy + .2 + 1.4)); grp.add(p); addSolid(s, t, .15); }
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(R + .8, 1.9, 8), roofM); roof.position.set(...P3(gs, gt, gy + 3.0 + .95)); grp.add(roof);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(R + .8, R + .8, .25, 8, 1, true), wood); rim.material.side = THREE.DoubleSide; rim.position.set(...P3(gs, gt, gy + 3.0)); grp.add(rim);
+    const fin = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 6), wood); fin.position.set(...P3(gs, gt, gy + 5.0)); grp.add(fin);
+    for (let i = 0; i < 3; i++){ const a = i/3*TAU + .4, s = gs + Math.cos(a)*1.4, t = gt + Math.sin(a)*1.4; const b = new THREE.Mesh(new THREE.BoxGeometry(1.6, .45, .45), mat(0x7a5c3e, .85)); b.position.set(...P3(s, t, gy + .4)); b.rotation.y = a; grp.add(b); }
+    LAND_BOXES.push([gs - R, gt - R, gs + R, gt + R, gy + 4.4, gy + 2.9]); }
+  // trees: round shade trees, palms, and low shrubs in the dry native garden
+  { const bark = mat(0x6c5c4a, .9), Rr = mulberry(2000);
+    for (const [s, t, r] of [[250.2,774.0,4.6],[258.5,787.6,2.8],[260.3,766.4,2.2],[252.0,805.9,2.4],[263.9,743.6,2.0],[260.3,722.9,1.8],[260.5,807.5,2.2]]){ const gy = H(s, t), tr = new THREE.Mesh(new THREE.CylinderGeometry(.16*r/2, .26*r/2, r*.9, 7), bark); tr.position.set(...P3(s, t, gy + r*.45)); grp.add(tr); addSolid(s, t, .12*r);
+      const leaf = mat(r > 4 ? 0x3a5a2c : 0x4a6b34, .9); for (let k = 0; k < 5; k++){ const a = k/5*TAU + Rr(), rr = k ? r*.45 : 0, c = new THREE.Mesh(new THREE.IcosahedronGeometry(r*(k ? .55 : .75), 1), leaf); c.position.set(...P3(s + Math.cos(a)*rr, t + Math.sin(a)*rr, gy + r*.9 + r*.35 + (k ? -r*.1 : r*.15))); c.scale.y = .75; grp.add(c); } }
+    for (const [s, t] of [[242.3,807.7],[225.5,806.2],[240.6,763.8],[258.1,728.8],[269.5,715.8],[263.0,727.0],[239.9,729.0],[226.3,722.5],[236.3,731.1],[250.0,758.7],[238.8,780.4],[284.7,730.1],[292.9,728.4],[291.7,736.7],[277.7,739.3],[279.2,743.9],[296.6,735.0],[301.5,734.9],[302.1,746.5],[291.0,763.2],[282.1,765.0],[275.6,761.3],[280.3,772.4],[280.7,777.4],[279.7,784.1],[272.6,779.2],[277.7,789.9],[281.4,802.3],[285.1,721.0]]){ const p = palm(7 + Rr()*6); p.position.set(...P3(s, t, H(s, t))); p.rotation.y = Rr()*TAU; g.add(p); addSolid(s, t, .25); }
+    for (const [s, t] of [[260.5,742.0],[259.1,748.6],[252.1,740.4],[263.7,749.0],[252.7,755.7],[263.3,776.8],[258.8,772.7],[267.8,780.9],[258.2,784.3],[265.5,792.5],[256.0,797.6],[256.0,805.0],[249.8,801.0],[259.4,737.9],[264.3,770.1],[262.4,757.7]]){ const gy = H(s, t); for (let k = 0; k < 3; k++){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(.6 + Rr()*.5, 0), mat([0x6b7a45, 0x8a8a5a, 0x5a6e3c][k], .95)); c.position.set(...P3(s + (Rr() - .5)*1.6, t + (Rr() - .5)*1.6, gy + .35)); c.scale.y = .7; grp.add(c); } } }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

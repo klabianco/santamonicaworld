@@ -7962,6 +7962,29 @@ export function buildBeach237(g, P3){ const B = CITY.bldgs.find(b => b.box && Ma
   for (const v of [-4.5, -8.5]){ const [s1, t1] = ST(-.02, v); const me = new THREE.Mesh(new THREE.PlaneGeometry(.8, 1.3), glass); me.position.set(...P3(s1, t1, Y0 + F + 1.8)); me.lookAt(...W(-10, v, F + 1.8)); grp.add(me); }
   LAND_BOXES.push([608.6, 1476.8, 617.8, 1489.2, Y0 + E + .5]);
   g.add(grp); mergeStatic(grp); }
+// the 1924 Mission Revival court at 2547 2nd St / 227 Beach St (see COURT227)
+export function buildCourt227(g, P3){ const bs = [[579, 1457.6], [579.6, 1470], [580.2, 1478.8]].map(([s0, t0]) => CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - s0) < 1.2 && Math.abs(b.box[1] - t0) < 1.2)).filter(Boolean); if (!bs.length) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), pink = mat(0xeab7a2, .95), tile = mat(0xb4553a, .8), frame = mat(0x9a4a3a, .7), glass = mat(0x343c44, .3), door = mat(0x6b3a2a, .7), cream = mat(0xf0e6dc, .8);
+  for (const B of bs){ const Y0 = landH((B.box[0] + B.box[2])/2, (B.box[1] + B.box[3])/2) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 3.5, P = B.p;
+    streetExtrusion(grp, W)(P, -2, H + .45, pink); LAND_BOXES.push([...B.box, Y0 + H + .5]);
+    const cs = P.reduce((a, p) => a + p[0], 0)/P.length, ct = P.reduce((a, p) => a + p[1], 0)/P.length;
+    const rbox = (s, t, y, w, h, d, ns, nt, tilt, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); me.position.set(...W(s, t, y)); me.lookAt(...W(s + ns*10, t + nt*10, y)); if (tilt) me.rotateX(tilt); grp.add(me); return me; };
+    const plane = (m, w, h, s, t, y, ns, nt) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(...W(s, t, y)); me.lookAt(...W(s + ns*10, t + nt*10, y)); grp.add(me); };
+    for (let i = 0; i < P.length; i++){ const A = P[i], Bp = P[(i + 1) % P.length], ds = Bp[0] - A[0], dt = Bp[1] - A[1], L = Math.hypot(ds, dt); if (L < 1.2) continue;
+      let ns = dt/L, nt = -ds/L; const ms = (A[0] + Bp[0])/2, mt = (A[1] + Bp[1])/2; if ((ms - cs)*ns + (mt - ct)*nt < 0){ ns = -ns; nt = -nt; }
+      const at = (u, out) => [A[0] + ds*u/L + ns*out, A[1] + dt*u/L + nt*out];
+      // red tile cap on the parapet and the tiled roof skirt below it
+      rbox(...at(L/2, .05), H + .5, L + .1, .1, .5, ns, nt, 0, tile); rbox(...at(L/2, .32), H - .55, L + .5, .07, .75, ns, nt, .38, tile);
+      for (let u = 2.5; u < L - 1.5; u += 6.5) rbox(...at(u, .02), H + .75, 1.3, .55, .36, ns, nt, 0, pink), rbox(...at(u, .05), H + 1.05, 1.45, .08, .5, ns, nt, 0, tile);
+      if (L < 2.8) continue;
+      const n = Math.max(1, Math.floor((L - 1) / 2.9)), sp = L/n;
+      for (let k = 0; k < n; k++){ const u = sp*(k + .5), [s, t] = at(u, 0), isDoor = L > 8 && k % 3 === 1;
+        if (isDoor){ plane(frame, 1.15, 2.25, s + ns*.02, t + nt*.02, 1.1, ns, nt); plane(door, .95, 2.1, s + ns*.04, t + nt*.04, 1.05, ns, nt); rbox(s + ns*.4, t + nt*.4, 2.45, 1.6, .07, .8, ns, nt, .4, tile); }
+        else { plane(frame, 1.6, 1.35, s + ns*.02, t + nt*.02, 1.75, ns, nt); plane(glass, 1.4, 1.15, s + ns*.04, t + nt*.04, 1.75, ns, nt); plane(cream, .06, 1.15, s + ns*.05, t + nt*.05, 1.75, ns, nt); rbox(s + ns*.3, t + nt*.3, 2.62, 1.9, .07, .6, ns, nt, .45, tile); } } } }
+  // the low concrete retaining wall along 2nd St and some succulents
+  { const Y = landH(578, 1474) - .1; for (const [t0, t1] of [[1457, 1468.6], [1470.4, 1487.2]]){ const me = new THREE.Mesh(new THREE.BoxGeometry(.3, .7, t1 - t0), cream); me.position.set(...P3(577.8, (t0 + t1)/2, Y + .2)); me.lookAt(...P3(577.8, t1 + 10, Y + .2)); grp.add(me); } }
+  for (const [s, t] of [[586, 1490.2], [592, 1490.7], [600, 1491.3], [578.6, 1462], [578.6, 1482]]){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(.5, 1), mat(0x6f9a68, .9)); c.position.set(...P3(s, t, landH(s, t) + .35)); c.scale.y = .7; grp.add(c); }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

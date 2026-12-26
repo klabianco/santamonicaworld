@@ -8006,6 +8006,11 @@ function beachHouse(grp, P3, o){ const mat = mattePalette(.85), white = mat(0xf7
     else if (o.roofType === 'gambrel'){ const o2 = .45, vm = D/2, kn = 1.3, a1 = E - .2, a2 = E + 2.5, a3 = E + 3.7;
       for (const [v0, v1] of [[o2, -kn], [D - o2, D + kn]]){ tri([W(-o2, v0, a1), W(w + o2, v0, a1), W(w + o2, v1, a2), W(-o2, v0, a1), W(w + o2, v1, a2), W(-o2, v1, a2)], roofM); tri([W(-o2, v1, a2), W(w + o2, v1, a2), W(w + o2, vm, a3), W(-o2, v1, a2), W(w + o2, vm, a3), W(-o2, vm, a3)], roofM); }
       for (const u of [0, w]) tri([W(u, 0, E), W(u, -kn, a2), W(u, vm, a3), W(u, 0, E), W(u, vm, a3), W(u, D, E), W(u, D, E), W(u, vm, a3), W(u, D + kn, a2)], dbl(wall)); }
+    // a gambrel with its end to the street (3008 3rd St): the shingled gable end with two upstairs windows
+    else if (o.roofType === 'gambrelFront'){ const o2 = .45, um = w/2, kn = 1.3, a1 = E - .2, a2 = E + 2.6, a3 = E + 3.9, prof = [[-o2, a1], [kn, a2], [um, a3], [w - kn, a2], [w + o2, a1]];
+      for (let i = 0; i < 4; i++){ const [u0, y0] = prof[i], [u1, y1] = prof[i + 1]; tri([W(u0, o2, y0), W(u1, o2, y1), W(u1, D - o2, y1), W(u0, o2, y0), W(u1, D - o2, y1), W(u0, D - o2, y0)], roofM); }
+      for (const v of [0, D]) tri([W(0, v, E), W(kn, v, a2), W(um, v, a3), W(0, v, E), W(um, v, a3), W(w, v, E), W(w, v, E), W(um, v, a3), W(w - kn, v, a2)], dbl(wall));
+      for (const e of [-1.1, 1.1]){ pl(white, 1.0, 1.4, um + e, .02, E + 1.4); pl(glass, .85, 1.25, um + e, .04, E + 1.4); } }
     else {
     // a hip roof with flared eaves (two slopes: steep, then a kick at the edge)
     { const o2 = .55, rise = o.two ? 3.6 : 3.0, um = w/2, vm = D/2, half = Math.min(w, -D)/2, r0 = W(um, Math.min(-half + 0, vm), E + rise), r1 = W(um, Math.max(D + half, vm), E + rise), ca = [W(-o2, o2, E - .25), W(w + o2, o2, E - .25), W(w + o2, D - o2, E - .25), W(-o2, D - o2, E - .25)];
@@ -8242,6 +8247,11 @@ export function buildFourth2614(g, P3){ const grp = new THREE.Group(), mat = mat
   bx(sF + .35, sF + .45, tA, tB, y0 + .55, y0 + .62, 0, white); for (let t = tA + .1; t < tB; t += .16) bx(sF + .38, sF + .42, t - .02, t + .02, y0 - .1, y0 + .55, 0, white);
   // the brick chimney on the south side
   bx(S0 - 6.6, S0 - 5.7, T0 + w, T0 + w + .55, -.4, E + 3.0, 0, mat(0x8e4a38, .85));
+  g.add(grp); mergeStatic(grp); }
+// two houses on the west side of 3rd St near Marine: 3008 (1903 Dutch Colonial) and 3018 (1911 Craftsman) (see THIRD30)
+export function buildThird30(g, P3){ const grp = new THREE.Group();
+  beachHouse(grp, P3, { box: [660.4, 1973], s0: 675.8, t0: 1974.2, e: [0, 1], out: [1, 0], w: 8.4, d: 13, F: 1.6, roofType: 'gambrelFront', c1: '#9fb3c4', c2: '#8aa0b2', trim: 0xf3f3ee, roof: 0x5a4a40, enclosed: false, porch: 2.6, step: 4.2, doorC: 0x6a4a32 });
+  beachHouse(grp, P3, { box: [660.2, 1988], s0: 679.8, t0: 1990.0, e: [0, 1], out: [1, 0], w: 11.6, d: 16, F: 1.2, c1: '#a9ad9c', c2: '#959a89', trim: 0xe8e6dc, roof: 0x55595c, enclosed: false, porch: 2.6, step: 5.8, dormer: 'twin', picket: true, doorC: 0x5a3a2a });
   g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;

@@ -8052,6 +8052,27 @@ export function buildWadsworth(g, P3){ const grp = new THREE.Group();
   beachHouse(grp, P3, { box: [312.8, 1173.6], s0: 312.9, t0: 1190.4, north: true, k: .09, w: 8.6, d: 16, F: 1.5, two: true, c1: '#a7b4bf', c2: '#8f9ca8', trim: 0xf5f5f2, roof: 0x6f7478, enclosed: false, porch: 2.6, step: 4.7, tower: { u: 6.9, v: -.5, r: 1.7 }, balc: true, stepC: 0x2f4a78, picket: true });
   beachHouse(grp, P3, { box: [325, 1209.2], s0: 325.4, t0: 1209.3, k: .1, w: 7.9, d: 13, F: 1.0, two: true, c1: '#b9c1a6', c2: '#a3ab90', trim: 0x8a8f78, roof: 0x737678, enclosed: true, door: 3.95, step: 3.95, dormer: 'gable', picket: true });
   g.add(grp); mergeStatic(grp); }
+// Clark Court, the 1922 bungalow court at 2411 3rd St (see CLARKCT)
+export function buildClarkCourt(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85), cream = mat(0xf0e4c6, .95), cap = mat(0xf6eedc, .9), tile = mat(0xb5543a, .8), teal = mat(0x3f8f8a, .6), glass = mat(0x343c44, .3), white = mat(0xf7f6f1, .8), step = mat(0xc98a6a, .9);
+  const TC = 1237.2;
+  const plane = (m, w, h, s, t, y, ns, nt) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(...P3(s, t, y)); me.lookAt(...P3(s + ns*10, t + nt*10, y)); grp.add(me); };
+  const rbox = (s, t, y, w, h, d, ns, nt, tilt, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); me.position.set(...P3(s, t, y)); me.lookAt(...P3(s + ns*10, t + nt*10, y)); if (tilt) me.rotateX(tilt); grp.add(me); };
+  for (const [s0, t0] of [[672.2, 1222], [680.2, 1222.6], [688, 1223.2], [695.8, 1223.4], [704, 1224.4], [672.2, 1239], [680, 1239.6], [687.8, 1240.2], [696, 1240.6], [704, 1241.4]]){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - s0) < .6 && Math.abs(b.box[1] - t0) < .6); if (!B) continue;
+    const north = t0 < TC, [bs0, bt0, bs1, bt1] = B.box, Y0 = landH((bs0 + bs1)/2, north ? bt1 : bt0) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 3.3;
+    streetExtrusion(grp, W)(B.p, -3, H, cream); streetExtrusion(grp, W)(B.p, H, H + .22, cap); LAND_BOXES.push([...B.box, Y0 + H + .3]);
+    // the front line (the side on the parkway) fitted through the outline's points on that side
+    const pts = B.p.filter(([, t]) => north ? t > bt1 - 1.2 : t < bt0 + 1.2), sa = Math.min(...pts.map(p => p[0])), sb = Math.max(...pts.map(p => p[0])), ta = pts.find(p => p[0] === sa)[1], tb = pts.find(p => p[0] === sb)[1];
+    const fT = s => ta + (tb - ta)*(s - sa)/((sb - sa) || 1), k = (tb - ta)/((sb - sa) || 1), sd = north ? 1 : -1, ns = -k*sd, nt = sd, Yf = y => Y0 + y;
+    const wd = s0 % 2 < 1 ? 1.4 : sb - sa - 1.4, ww = s0 % 2 < 1 ? sa + 4.0 : sa + 1.9;
+    const ds = sa + wd; plane(teal, .95, 2.05, ds, fT(ds) + sd*.04, Yf(1.25), ns, nt); plane(white, 1.15, 2.25, ds, fT(ds) + sd*.02, Yf(1.3), ns, nt); rbox(ds, fT(ds) + sd*.45, Yf(2.7), 1.7, .07, .9, ns, nt, .42, tile);
+    for (let i = 0; i < 3; i++){ const top = .02 + (i + 1)*.15; rbox(ds, fT(ds) + sd*(.15 + (2 - i)*.3), Yf(top - (top + 1)/2), 1.5, top + 1, .3, ns, nt, 0, step); }
+    plane(white, 2.0, 1.45, ww, fT(ww) + sd*.02, Yf(1.75), ns, nt); plane(glass, 1.8, 1.25, ww, fT(ww) + sd*.04, Yf(1.75), ns, nt); plane(white, .06, 1.25, ww, fT(ww) + sd*.05, Yf(1.75), ns, nt); rbox(ww, fT(ww) + sd*.35, Yf(2.75), 2.5, .07, .75, ns, nt, .42, tile);
+    const sh = new THREE.Mesh(new THREE.IcosahedronGeometry(.55, 1), mat(0x587e45, .9)); sh.position.set(...P3(ww + 1.4*(s0 % 2 < 1 ? 1 : -1), fT(ww) + sd*.8, landH(ww, fT(ww) + sd*.8) + .4)); sh.scale.y = .8; grp.add(sh); }
+  // the walk up the middle with its post-top lamps, steps up from 3rd St, picket fences along the yards
+  { let prev = null; for (let s = 667.5; s < 712; s += 1.5){ const y = landH(s, TC); if (prev !== null && y - prev > .02){} rbox(s + .75, TC, y - .05, 1.55, .2, 1.9, 0, 1, 0, mat(0xd2cbc0, .9)); prev = y; }
+    for (const s of [676, 691, 706]){ const y = landH(s, TC + 1.2), p = new THREE.Mesh(new THREE.CylinderGeometry(.07, .1, 3.0, 8), mat(0x8c8c88, .5)); p.position.set(...P3(s, TC + 1.2, y + 1.5)); grp.add(p); const gl = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 8), mat(0xf6f3e6, .3)); gl.position.set(...P3(s, TC + 1.2, y + 3.15)); grp.add(gl); }
+    for (const t of [TC - 1.15, TC + 1.15]) for (let s = 668; s < 711; s += .2) rbox(s, t, landH(s, t) + .45, .07, .9, .04, 0, 1, 0, white); }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

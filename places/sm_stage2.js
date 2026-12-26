@@ -8294,6 +8294,24 @@ export function buildMain2015(g, P3){ if (!CITY.bldgs.find(b => b.box && Math.ab
   bx(S - .2, S, 762.5, 766.7, 3.1, 3.5, 0, navy); pl(mat(0x2a8fd0, .7), 1.1, 2.2, S - .03, 768.0, 1.1, -1, 0); pl(glass, .9, .8, S - .03, 768.0, 3.1, -1, 0);
   for (const t of [751.4, 761.5, 768.9]) bx(S - .15, S, t - .2, t + .2, 0, H - .25, 0, mat(0x1a8cc6, .8));
   g.add(grp); mergeStatic(grp); }
+// the 1907 McIsaac cottage at 2414 2nd St: white lap siding, a front gable with red trim, the big colorful front window (see SECOND2414)
+export function buildSecond2414(g, P3){ if (!CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 538.6) < .8 && Math.abs(b.box[1] - 1228.4) < .8)) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), red = mat(0xb8402e, .8), glass = mat(0x353d45, .3), Y0 = landH(558, 1232.8) - .1, W = (s, t, y) => P3(s, t, Y0 + y);
+  const bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0), F = .6, E = F + 2.8, SB = 545, SF = 558.1, T0 = 1229.4, T1 = 1236.2, TM = (T0 + T1)/2, R = E + 2.3, o = .45;
+  const tri = (pts, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => p), 3)); geo.computeVertexNormals(); const mm = m.clone(); mm.side = THREE.DoubleSide; grp.add(new THREE.Mesh(geo, mm)); };
+  const lap = new THREE.MeshStandardMaterial({ roughness: .85, map: canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#f3f1ea'; x.fillRect(0, 0, w, h); x.fillStyle = '#d9d6cc'; for (let y = 10; y < h; y += 11) x.fillRect(0, y, w, 2); }, true) });
+  bx(SB, SF, T0, T1, -.6, E, 0, lap); LAND_BOXES.push([538.6, 1228.4, 558.4, 1236.4, Y0 + R + .3]);
+  tri([W(SB - o, T0 - o, E - .3), W(SF + o, T0 - o, E - .3), W(SF + o, TM, R), W(SB - o, T0 - o, E - .3), W(SF + o, TM, R), W(SB - o, TM, R), W(SB - o, T1 + o, E - .3), W(SF + o, T1 + o, E - .3), W(SF + o, TM, R), W(SB - o, T1 + o, E - .3), W(SF + o, TM, R), W(SB - o, TM, R)], mat(0x6a5a50, .9));
+  for (const s of [SB, SF]) tri([W(s, T0, E), W(s, T1, E), W(s, TM, R - .05)], lap);
+  // red bargeboards up the gable, a red band under it, the colorful window, the door with its step
+  for (const t0 of [T0 - o, T1 + o]){ const sb = SF + o + .03; tri([W(sb, t0, E - .3), W(sb, TM, R), W(sb, TM, R - .28), W(sb, t0, E - .3), W(sb, TM, R - .28), W(sb, t0, E - .58)], red); }
+  bx(SF, SF + .12, T0 - .1, T1 + .1, E - .1, E + .1, 0, red);
+  const art = new THREE.MeshStandardMaterial({ roughness: .4, map: canvasTex(64, 48, (x, w, h) => { const c = ['#2f6fb8', '#e7c23a', '#d2462f', '#3a9a5c', '#f2f0e6', '#7a4aa0']; for (let i = 0; i < 48; i++){ x.fillStyle = c[(i*5 + (i >> 3)) % 6]; x.fillRect((i % 8)*8, (i >> 3)*8, 8, 8); } x.fillStyle = '#c8462f'; x.fillRect(0, 0, w, 3); x.fillRect(0, h - 3, w, 3); }, false) });
+  pl(red, 2.6, 1.8, SF + .02, 1234.3, F + 1.5, 1, 0); pl(art, 2.4, 1.6, SF + .04, 1234.3, F + 1.5, 1, 0);
+  pl(red, 1.1, 2.2, SF + .02, 1231.0, F + 1.1, 1, 0); pl(mat(0xf3efe4, .7), .9, 2.05, SF + .04, 1231.0, F + 1.03, 1, 0); bx(SF, SF + .9, 1230.2, 1231.8, -.4, F - .2, 0, mat(0xc9c2b6, .9));
+  pl(red, .9, .5, SF + .02, TM, E + .9, 1, 0); pl(glass, .7, .32, SF + .04, TM, E + .9, 1, 0);
+  for (const s of [548.5, 552.5]){ pl(red, 1.0, 1.4, s, T0 - .02, F + 1.6, 0, -1); pl(glass, .82, 1.22, s, T0 - .04, F + 1.6, 0, -1); }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

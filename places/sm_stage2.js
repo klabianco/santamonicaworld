@@ -7854,6 +7854,34 @@ export function buildPatriotic(g, P3){ const B = CITY.bldgs.find(b => b.box && M
   for (const [s, t, r] of [[587.6, 1512.6, 1.9], [588.0, 1505.6, 1.4], [588.0, 1517.4, 1.5]]){ const tr = new THREE.Mesh(new THREE.CylinderGeometry(.12, .18, 4, 6), mat(0xb8b0a0, .9)); tr.position.set(...P3(s, t, landH(s, t) + 1.8)); grp.add(tr); addSolid(s, t, .2);
     for (const [a, b, c, rr] of [[0, 0, 4.6, r], [.5, .6, 3.6, r*.7], [-.4, -.5, 5.6, r*.6]]){ const cr = new THREE.Mesh(new THREE.IcosahedronGeometry(rr, 1), mat(0x5b7f3c, .95)); cr.position.set(...P3(s + a, t + b, landH(s, t) + c)); grp.add(cr); } }
   g.add(grp); mergeStatic(grp); }
+// 2211-2217 Ocean Ave (see OCEAN2211)
+export function buildOcean2211(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 297.8) < 1.2 && Math.abs(b.box[1] - 974.4) < 1.2); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = landH(297, 980) - .1, F = 2.0, W = (s, t, y) => P3(s, t, Y0 + y);
+  const ext = streetExtrusion(grp, W), bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0);
+  const white = mat(0xf4f5f3, .9), blue = mat(0x4b84c4, .6), wood = mat(0x9a5a2c, .6), glass = mat(0x2f3740, .3), tile = mat(0xb8603e, .8), iron = mat(0x1e1e1e, .6), S = 297.8;
+  ext(B.p, -2, 7.0, white); ext(B.p, 7.0, 7.4, white); LAND_BOXES.push([297.8, 974.4, 320.4, 987.4, Y0 + 7.5]);
+  // the stepped parapet across the front, each step capped with red tile
+  for (const [t0, t1, y] of [[974.4, 977.4, 7.2], [977.4, 978.6, 7.8], [978.6, 981.6, 8.7], [981.6, 985.4, 8.4], [985.4, 986.7, 9.1]]){ bx(S, S + .35, t0, t1, 6.9, y, 0, white); bx(S - .12, S + .47, t0 - .05, t1 + .05, y, y + .12, 0, tile); }
+  const arch = (w, h) => { const sh = new THREE.Shape(); sh.moveTo(-w/2, 0); sh.lineTo(-w/2, h - w/2); sh.absarc(0, h - w/2, w/2, Math.PI, 0, true); sh.lineTo(w/2, 0); sh.lineTo(-w/2, 0); return sh; };
+  const face = (sh, m, t, y, d) => { const me = new THREE.Mesh(new THREE.ShapeGeometry(sh, 10), m); me.position.set(...W(S - d, t, y)); me.lookAt(...W(S - 10, t, y)); grp.add(me); return me; };
+  // arched triple windows in wood frames below, the arched front door with blue voussoirs
+  const tripl = (t, y, w, h) => { face(arch(w + .3, h + .15), white, t, y - .08, .02); face(arch(w, h), wood, t, y, .04); face(arch(w - .2, h - .1), glass, t, y + .05, .06); for (const e of [-1, 1]) pl(wood, .12, h - w*.3, S - .07, t + e*w/6, y + (h - w*.3)/2, -1, 0); bx(S - .25, S, t - w/2 - .15, t + w/2 + .15, y - .12, y, 0, white); };
+  tripl(976.35, F + .1, 1.9, 1.95); tripl(983.2, F + .1, 2.9, 2.15);
+  face(arch(2.1, 2.5), blue, 979.7, F, .02); face(arch(1.5, 2.1), white, 979.7, F, .03); face(arch(1.3, 2.0), mat(0x2a221c, .8), 979.7, F, .05);
+  // upstairs: two blue-framed windows and two small arched slits, a blue slot and little blue vents up in the parapet
+  const rwin = (t, y, w, h) => { pl(blue, w + .24, h + .24, S - .02, t, y, -1, 0); pl(glass, w, h, S - .04, t, y, -1, 0); };
+  rwin(976.4, 5.4, 1.9, 1.5); rwin(983.2, 6.25, 3.0, 1.85);
+  for (const t of [978.55, 980.3]){ face(arch(.55, 1.05), blue, t, 5.55, .02); face(arch(.36, .9), glass, t, 5.6, .04); }
+  pl(blue, .9, .25, S - .03, 979.5, 7.25, -1, 0); for (const t of [979.0, 979.5, 980.1]){ face(arch(.14, .5), blue, t, 7.85, .03); }
+  for (const [t, y] of [[985.7, 8.4], [985.9, 7.9], [985.7, 7.45]]) pl(blue, .2, .2, S - .03, t, y, -1, 0);
+  bx(S - .14, S - .02, 974.45, 974.6, 0, 7.6, 0, blue);
+  // the raised front terrace: steps up from the left, a white wall with cross cutouts, then a black iron fence on the right
+  const T0 = 296.2; bx(T0, S, 976.6, 981.0, -.5, F, 0, white); bx(T0 - .2, T0, 976.6, 981.0, -.5, F + .55, 0, white);
+  for (let k = 0; k < 8; k++) bx(T0, S, 974.6 + k*.25, 976.6, -.5, (k + 1)*F/8, 0, mat(0xe8e8e4, .9));
+  for (const [t, y] of [[977.8, 1.2], [979.9, 1.2]]){ pl(mat(0x30343a, .7), .4, .12, T0 - .22, t, y, -1, 0); pl(mat(0x30343a, .7), .12, .4, T0 - .22, t, y, -1, 0); }
+  { const f0 = 981.1, f1 = 986.6; bx(T0, T0 + .05, f0, f1, 1.1, 1.15, 0, iron); for (let t = f0; t <= f1; t += .14) bx(T0, T0 + .03, t, t + .03, 0, 1.15, 0, iron); bx(T0 + .2, S, 981.0, 986.6, -.5, .6, 0, white); }
+  for (const [s, t] of [[296.7, 980.6], [297.1, 985.8]]){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(.45, 1), mat(0x527a3c, .9)); c.position.set(...W(s, t, (s < 297 ? F : .6) + .9)); grp.add(c); }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

@@ -8187,6 +8187,19 @@ export function buildBelvedere(g, P3){ const B = CITY.bldgs.find(b => b.box && M
   for (let k = 0; k < 3; k++) bx(S1, S1 + .35*(3 - k), 1157.8, 1159.8, -.4, (k + 1)*F/3.2, 0, mat(0xd2ccc0, .9));
   for (let t = T0 + 1.5; t < T1 - 1; t += 3) pl(mat(0x55575a, .7), .7, .3, S1 + .03, t, .4, 1, 0);
   g.add(grp); mergeStatic(grp); }
+// two Ocean Park landmark cottages: 2501 2nd St (1904) at Mills and 502 Raymond Ave (1913 Craftsman) (see OP_LANDMARKS)
+export function buildOPLandmarks(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85), white = mat(0xf7f6f1, .8), glass = mat(0x353e47, .3), brick = mat(0x9a4a36, .85);
+  // 2501 2nd St: white clapboard under a gray hip roof, a bay window to 2nd St, the door at the south end up red steps, a picket fence
+  beachHouse(grp, P3, { box: [580, 1337.8], s0: 580.3, t0: 1338.0, e: [0, 1], out: [-1, 0], w: 9.6, d: 13.4, F: 1.0, c1: '#f4f2ec', c2: '#dcd9d0', trim: 0xf4f2ec, roof: 0x6c7074, enclosed: true, door: 8.3, step: 8.3, stepC: 0x9a4a3c, doorC: 0x8c7a52, picket: true });
+  { const Y0 = landH(580.3, 1342.8) - .1, bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0), S = 580.3;
+    bx(S - .9, S, 1340.0, 1343.2, -.4, 3.4, 0, mat(0xf4f2ec, .85)); bx(S - 1.05, S + .1, 1339.85, 1343.35, 3.4, 3.6, 0, mat(0x6c7074, .9));
+    for (const t of [1340.6, 1341.6, 1342.6]){ pl(white, .9, 1.5, S - .92, t, 2.0, -1, 0); pl(glass, .75, 1.35, S - .94, t, 2.0, -1, 0); } }
+  // 502 Raymond: dark shingles, the porch gable on fat red brick piers, the brick chimney on the east side
+  beachHouse(grp, P3, { box: [928, 1772.8], s0: 928.1, t0: 1772.9, k: 0, w: 9.6, d: 15, F: .7, c1: '#3d4245', c2: '#33383b', trim: 0x2f3437, roof: 0x3a3e41, enclosed: false, porch: 2.6, step: 4.8, stepC: 0x9a4a36, dormer: 'front', doorC: 0x5a3a26 });
+  { const Y0 = landH(932.9, 1772.9) - .1, bx = streetBox(grp, P3, mat, () => Y0), S = 928.1, T = 1772.9;
+    for (const u of [.3, 3.6, 6.0, 9.3]){ const tall = u < 1 || u > 9; bx(S + u - .4, S + u + .4, T - .2 + .15, T + .65, -.4, tall ? 3.7 : 1.5, 0, brick); }
+    bx(S + 9.6, S + 10.2, T + 6.5, T + 7.4, -.4, 6.6, 0, brick); }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

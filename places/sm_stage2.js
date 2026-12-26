@@ -8360,6 +8360,30 @@ export function buildMain2810(g, P3){ const B = CITY.bldgs.find(b => b.box && Ma
   { const u0 = 3*bw, u1 = 5*bw, uc = (u0 + u1)/2; for (const [a, b] of [[u0 + .25, u0 + 1.2], [u1 - 1.2, u1 - .25]]) rb((a + b)/2, .2, b - a, .4, -.2, H - .1, stone); rb(uc, .2, u1 - u0 - .5, .4, 3.6, H - .1, stone);
     pl(glass, u1 - u0 - 2.6, 3.3, uc, .03, 1.85); pl(black, 1.4, 2.4, uc, .05, 1.2); rb(uc, .5, u1 - u0 - 2.4, .8, 3.45, 3.6, black); }
   g.add(grp); mergeStatic(grp); }
+// the Beidler-Heuer Building, 2701 Main St at Hill (1923, a city landmark): red brick, a tile pent roof on brackets, shop windows (see MAIN2701)
+export function buildMain2701(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 513.6) < .8 && Math.abs(b.box[1] - 1633.2) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), cream = mat(0xf1ece0, .85), black = mat(0x1e2023, .6), glass = mat(0x2c3238, .3), tile = mat(0xa8452e, .85), Y0 = landH(514.5, 1645) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 4.6;
+  const brick = new THREE.MeshStandardMaterial({ roughness: .9, map: canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#d9cfc0'; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 5) for (let i = -8; i < w; i += 16){ x.fillStyle = `hsl(10,${45 + (i*3 + y*7) % 15}%,${34 + (i*11 + y*5) % 9}%)`; x.fillRect(i + (y % 10 ? 8 : 0), y, 15, 4); } }, true) });
+  const tri = (pts, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => p), 3)); geo.computeVertexNormals(); const mm = m.clone(); mm.side = THREE.DoubleSide; grp.add(new THREE.Mesh(geo, mm)); };
+  streetExtrusion(grp, W)(B.p, -2, H, brick); LAND_BOXES.push([...B.box, Y0 + H + .8]);
+  const face = (A, Bp) => { const L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L], n = [d[1], -d[0]], at = (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o];
+    const pl = (m, w, h, u, o, y) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m), p = at(u, o), q = at(u, o + 10); me.position.set(...W(...p, y)); me.lookAt(...W(...q, y)); grp.add(me); };
+    const rb = (u, o, w, dd, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, y1 - y0, dd), m), p = at(u, o), q = at(u, o + 10); me.position.set(...W(...p, (y0 + y1)/2)); me.lookAt(...W(...q, (y0 + y1)/2)); grp.add(me); };
+    // the tile pent roof along the top, on little brackets
+    tri([W(...at(0, -.2), H + .65), W(...at(L, -.2), H + .65), W(...at(L, .75), H + .05), W(...at(0, -.2), H + .65), W(...at(L, .75), H + .05), W(...at(0, .75), H + .05)], tile); rb(L/2, -.6, L, .9, H - .1, H + .62, brick);
+    for (let u = .4; u < L; u += 1.6) rb(u, .35, .14, .7, H - .35, H + .05, mat(0x7a3a26, .85));
+    rb(L/2, .04, L, .08, H - .7, H - .6, cream);
+    return { L, pl, rb }; };
+  // Main St: the corner shop's tall black-framed glass, then two more shops (one under a green awning), white-outlined panels above
+  { const { L, pl, rb } = face([515.4, 1656.6], [513.6, 1633.2]);
+    for (const [u0, u1] of [[.4, 4.2], [5.2, 9.6], [14.2, 23.1]]){ const uc = (u0 + u1)/2, w = u1 - u0; pl(black, w, 3.1, uc, .02, 1.9); pl(glass, w - .2, 1.9, uc, .04, 1.35); pl(glass, w - .2, .75, uc, .04, 3.0); rb(uc, .1, w, .2, -.2, .35, brick); rb(uc, .05, w + .2, .12, 3.45, 3.55, cream); }
+    pl(glass, 3.4, 2.5, 11.9, .03, 1.4); rb(11.9, .05, 3.6, .1, 2.7, 2.8, cream);
+    const aw = new THREE.Mesh(new THREE.BoxGeometry(3.6, .12, 1.2), mat(0x2f7a46, .8)); { const me = aw; me.position.set(...W(...(([s, t]) => [s, t])([515.4 - .0767*11.9 - .997*.6, 1656.6 - .997*11.9 + .0767*.6]), 2.95)); me.lookAt(...W(515.4 - .0767*11.9 - .997*10, 1656.6 - .997*11.9 + .0767*10, 2.95)); me.rotateX(-.35); grp.add(me); }
+    for (const [u0, u1] of [[1.0, 8.6], [10.4, 13.4], [15.0, 22.4]]){ const uc = (u0 + u1)/2; for (const y of [3.75, 4.25]) rb(uc, .05, u1 - u0, .06, y - .03, y + .03, cream); for (const u of [u0, u1]) rb(u, .05, .06, .06, 3.72, 4.28, cream); } }
+  // Hill St: the corner shop's glass wraps around, then brick with two windows
+  { const { pl, rb } = face([513.6, 1633.2], [531.6, 1634.6]); pl(black, 4.4, 3.1, 2.6, .02, 1.9); pl(glass, 4.2, 2.6, 2.6, .04, 1.65);
+    for (const u of [9.5, 14.5]){ pl(cream, 1.1, 1.4, u, .02, 2.3); pl(glass, .95, 1.25, u, .04, 2.3); } pl(mat(0x3a3d40, .7), 1.0, 2.2, 17.2, .02, 1.1); }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

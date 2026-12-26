@@ -8345,6 +8345,21 @@ export function buildAshland217(g, P3){ const B = CITY.bldgs.find(b => b.box && 
   // the garden wall to the west
   bx(559.2, 567, 1826.3, 1826.7, -.4, 2.3, 0, taupe);
   g.add(grp); mergeStatic(grp); }
+// 2810-2818 Main St: the 1912 row of five brick stores north of Ashland, moved back 40 ft in 1926 (see MAIN2810)
+export function buildMain2810(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 474.8) < .8 && Math.abs(b.box[1] - 1729.6) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), wall = mat(0xe9e6de, .9), white = mat(0xf7f6f1, .8), black = mat(0x1e2023, .7), glass = mat(0x2c3238, .3), Y0 = landH(493, 1742) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 5.0;
+  const A = [492.2, 1730.8], Bp = [493.2, 1752.8], L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L], n = [d[1], -d[0]], at = (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o];
+  const pl = (m, w, h, u, o, y) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m), p = at(u, o), q = at(u, o + 10); me.position.set(...W(...p, y)); me.lookAt(...W(...q, y)); grp.add(me); };
+  const rb = (u, o, w, dd, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, y1 - y0, dd), m), p = at(u, o), q = at(u, o + 10); me.position.set(...W(...p, (y0 + y1)/2)); me.lookAt(...W(...q, (y0 + y1)/2)); grp.add(me); };
+  streetExtrusion(grp, W)(B.p, -2, H, wall); LAND_BOXES.push([...B.box, Y0 + H + .4]);
+  rb(L/2, .1, L + .2, .3, H - .1, H + .25, white);
+  // five bays from the north end: three shops with white piers and black sign boards, and the stone-clad shop on the south two
+  const bw = L/5; for (let i = 0; i <= 5; i++) if (i < 4 || i === 5) rb(i*bw, .15, .55, .3, -.2, H - .1, white);
+  for (let i = 0; i < 3; i++){ const uc = (i + .5)*bw; pl(black, bw - .6, .75, uc, .32, 3.55); pl(glass, bw - .8, 2.7, uc, .03, 1.6); pl(black, 1.1, 2.3, uc, .05, 1.2); for (const e of [-1, 1]) rb(uc + e*.75, .05, .06, .06, .1, 3.0, black); rb(uc, .05, bw - .7, .06, 3.0, 3.1, black); }
+  const stone = new THREE.MeshStandardMaterial({ roughness: .95, map: canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#7d7f80'; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 6) for (let i = 0; i < w; i += 10){ x.fillStyle = `hsl(200,4%,${38 + (i*7 + y*13) % 22}%)`; x.fillRect(i + (y % 12 ? 5 : 0), y, 9, 5); } }, true) });
+  { const u0 = 3*bw, u1 = 5*bw, uc = (u0 + u1)/2; for (const [a, b] of [[u0 + .25, u0 + 1.2], [u1 - 1.2, u1 - .25]]) rb((a + b)/2, .2, b - a, .4, -.2, H - .1, stone); rb(uc, .2, u1 - u0 - .5, .4, 3.6, H - .1, stone);
+    pl(glass, u1 - u0 - 2.6, 3.3, uc, .03, 1.85); pl(black, 1.4, 2.4, uc, .05, 1.2); rb(uc, .5, u1 - u0 - 2.4, .8, 3.45, 3.6, black); }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

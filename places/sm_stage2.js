@@ -7882,6 +7882,51 @@ export function buildOcean2211(g, P3){ const B = CITY.bldgs.find(b => b.box && M
   { const f0 = 981.1, f1 = 986.6; bx(T0, T0 + .05, f0, f1, 1.1, 1.15, 0, iron); for (let t = f0; t <= f1; t += .14) bx(T0, T0 + .03, t, t + .03, 0, 1.15, 0, iron); bx(T0 + .2, S, 981.0, 986.6, -.5, .6, 0, white); }
   for (const [s, t] of [[296.7, 980.6], [297.1, 985.8]]){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(.45, 1), mat(0x527a3c, .9)); c.position.set(...W(s, t, (s < 297 ? F : .6) + .9)); grp.add(c); }
   g.add(grp); mergeStatic(grp); }
+// the Moses Hostetter House, 2601 2nd St at Beach St (see HOSTETTER)
+export function buildHostetter(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 589.6) < 1.2 && Math.abs(b.box[1] - 1505.6) < 1.2); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = landH(590, 1511) - .1, F = 1.3, E = F + 6.0, W = (s, t, y) => P3(s, t, Y0 + y);
+  const ext = streetExtrusion(grp, W), bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0);
+  const cT = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#7096c8'; x.fillRect(0, 0, w, h); x.fillStyle = '#5b7fb0'; for (let y = 14; y < h; y += 16) x.fillRect(0, y, w, 3); }, true); cT.repeat.set(1, 1/.8);
+  const blueW = new THREE.MeshStandardMaterial({ map: cT, roughness: .85 }), white = mat(0xf6f5f0, .8), roof = mat(0x5f6368, .9), glass = mat(0x343e48, .3), grayS = mat(0x8f99a6, .9), rust = mat(0xa0442e, .7);
+  const dbl = m => { const mm = m.clone(); mm.side = THREE.DoubleSide; return mm; }, roofD = dbl(roof), fishD = dbl(mat(0x6d86a8, .9));
+  const tri = (pts, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => p), 3)); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const S0 = 590.4, S1 = 604.2, T0 = 1506, T1 = 1516.8, R = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]];
+  // two floors of blue clapboard on a white base, a white band between the floors and a white frieze under the eaves
+  ext(R(S0, T0, S1, T1), -2, F, white); ext(R(S0, T0, S1, T1), F, E, blueW); ext(R(S0 - .04, T0 - .04, S1 + .04, T1 + .04), F + 2.95, F + 3.15, white); ext(R(S0 - .04, T0 - .04, S1 + .04, T1 + .04), E - .4, E, white);
+  for (const [s, t] of [[S0, T0], [S0, T1], [S1, T0], [S1, T1]]) bx(s - .1, s + .1, t - .1, t + .1, F, E, 0, white);
+  LAND_BOXES.push([S0, T0, S1, T1, Y0 + E + 1]);
+  // the hip roof, eaves out half a meter
+  { const o = .5, rise = 3.0, a = W(S0 - o, T0 - o, E), b = W(S1 + o, T0 - o, E), c = W(S1 + o, T1 + o, E), d = W(S0 - o, T1 + o, E), tm = (T0 + T1)/2, hw = (T1 - T0)/2, r0 = W(S0 + hw, tm, E + rise), r1 = W(S1 - hw, tm, E + rise);
+    tri([a, b, r1, a, r1, r0, d, c, r1, d, r1, r0, a, d, r0, b, c, r1], roofD); }
+  // a window: white casing, two sashes
+  const win = (s, t, y, w, h, ns, nt) => { pl(white, w + .24, h + .3, s + ns*.02, t + nt*.02, y, ns, nt); pl(glass, w, h, s + ns*.04, t + nt*.04, y, ns, nt); pl(white, w, .07, s + ns*.05, t + nt*.05, y, ns, nt); pl(white, w + .4, .1, s + ns*.06, t + nt*.06, y + h/2 + .2, ns, nt); };
+  // the three-sided bays, two floors high: one on 2nd St under a pointed turret roof, one on Beach St under a little hip
+  const bay = (sc, tc, alongT, top) => { const P = alongT ? [[S0, tc - 1.8], [S0 - .95, tc - .9], [S0 - .95, tc + .9], [S0, tc + 1.8]] : [[sc - 1.6, T0], [sc - .8, T0 - .85], [sc + .8, T0 - .85], [sc + 1.6, T0]];
+    ext(P, -2, F, white); ext(P, F, E, blueW); ext(P, E - .4, E, white);
+    const faces = [[P[0], P[1]], [P[1], P[2]], [P[2], P[3]]];
+    for (const [A, Bp] of faces){ const ms = (A[0] + Bp[0])/2, mt = (A[1] + Bp[1])/2, ds = Bp[0] - A[0], dt = Bp[1] - A[1], L = Math.hypot(ds, dt), ns = alongT ? -Math.abs(dt)/L : dt/L, nt = alongT ? (ds > 0 ? -1 : ds < 0 ? 1 : 0)*Math.abs(ds)/L : -Math.abs(ds)/L, w = L > 1.5 ? 1.1 : .55;
+      win(ms, mt, F + 1.6, w, 1.75, alongT ? -Math.abs(dt)/L : ns, alongT ? nt : -Math.abs(ds)/L); win(ms, mt, F + 4.5, w, 1.6, alongT ? -Math.abs(dt)/L : ns, alongT ? nt : -Math.abs(ds)/L); }
+    const o = .3, cx = P.reduce((a, p) => a + p[0], 0)/4, cy = P.reduce((a, p) => a + p[1], 0)/4, Q = P.map(([s, t]) => [s + (s - cx)*o, t + (t - cy)*o]), ap = alongT ? W(S0 - .35, tc, E + top) : W(sc, T0 - .3, E + top);
+    for (let i = 0; i < 3; i++) tri([W(Q[i][0], Q[i][1], E), W(Q[i + 1][0], Q[i + 1][1], E), ap], roofD);
+    tri([W(Q[0][0], Q[0][1], E), W(Q[3][0], Q[3][1], E), ap], roofD); };
+  bay(0, 1511.8, true, 3.6); bay(596.3, 0, false, 1.4);
+  // the front porch: turned white posts, a red spindle frieze, a gable with fish-scale shingles, the door with its transom, steps with white rails
+  { const p0 = 588.2, ta = 1506.3, tb = 1509.9, tm = (ta + tb)/2; bx(p0, S0, ta, tb, -.5, F, 0, grayS);
+    for (const t of [ta + .1, tb - .1]) for (const s of [p0 + .12, S0 - .15]){ const c = new THREE.Mesh(new THREE.CylinderGeometry(.08, .1, 2.6, 8), white); c.position.set(...W(s, t, F + 1.3)); grp.add(c); }
+    bx(p0, S0, ta, tb, F + 2.5, F + 2.8, 0, white); for (let t = ta + .2; t < tb - .1; t += .18) bx(p0 - .03, p0 + .03, t, t + .05, F + 2.28, F + 2.5, 0, rust); bx(p0 - .04, p0 + .04, ta, tb, F + 2.22, F + 2.28, 0, white);
+    const o = .2, y = F + 2.8, pk = F + 4.5; tri([W(p0 - o, ta - o, y), W(S0, ta - o, y), W(S0, tm, pk), W(p0 - o, ta - o, y), W(S0, tm, pk), W(p0 - o, tm, pk), W(p0 - o, tb + o, y), W(S0, tb + o, y), W(S0, tm, pk), W(p0 - o, tb + o, y), W(S0, tm, pk), W(p0 - o, tm, pk)], roofD);
+    tri([W(p0 + .02, ta, y), W(p0 + .02, tb, y), W(p0 + .02, tm, pk - .15)], fishD); bx(p0 - .1, p0 + .05, ta - .1, tb + .1, y - .1, y + .05, 0, white);
+    pl(white, 1.2, 2.6, S0 - .02, 1508.1, F + 1.3, -1, 0); pl(mat(0xfbfaf6, .7), .95, 2.1, S0 - .04, 1508.1, F + 1.05, -1, 0); pl(glass, .9, .3, S0 - .04, 1508.1, F + 2.35, -1, 0);
+    for (let k = 0; k < 6; k++) bx(p0 - .32*(k + 1), p0, ta + .5, tb - .5, -.6, F - (k + 1)*F/7, 0, grayS);
+    for (const t of [ta + .45, tb - .45]){ { const A = W(p0 - 2.0, t, 1.0), Bq = W(p0, t, F + .9), me = new THREE.Mesh(new THREE.BoxGeometry(.07, .09, Math.hypot(Bq[0] - A[0], Bq[1] - A[1], Bq[2] - A[2])), white); me.position.set((A[0] + Bq[0])/2, (A[1] + Bq[1])/2, (A[2] + Bq[2])/2); me.lookAt(...Bq); grp.add(me); for (let k = 1; k < 10; k++){ const u = k/10, bal = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .8, 5), white); bal.position.set(...W(p0 - 2.0 + 2.0*u, t, 1.0 + (F - .1)*u - .4)); grp.add(bal); } } const nw = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, 1.0, 8), white); nw.position.set(...W(p0 - 2.0, t, .55)); grp.add(nw); } }
+  // windows on the walls: over the porch, the 2nd St wall south of the bay, the Beach St side and the back
+  win(S0, 1508.1, F + 4.5, .9, 1.6, -1, 0); win(S0, 1515.6, F + 1.6, .7, 1.7, -1, 0); win(S0, 1515.6, F + 4.5, .7, 1.6, -1, 0);
+  for (const s of [592.6, 600.6, 602.8]){ win(s, T0, F + 1.6, .8, 1.7, 0, -1); win(s, T0, F + 4.5, .8, 1.6, 0, -1); }
+  for (const s of [593, 597, 601]){ win(s, T1, F + 1.6, .8, 1.7, 0, 1); win(s, T1, F + 4.5, .8, 1.6, 0, 1); }
+  // a palm on the corner, a fence along Beach St
+  { const s = 587.8, t = 1502.6, h = 7, tr = new THREE.Mesh(new THREE.CylinderGeometry(.22, .3, h, 7), mat(0x7a6650, .95)); tr.position.set(...P3(s, t, landH(s, t) + h/2)); grp.add(tr); addSolid(s, t, .3);
+    for (let k = 0; k < 9; k++){ const a = k/9*Math.PI*2, fr = new THREE.Mesh(new THREE.ConeGeometry(.35, 3.2, 4), mat(0x4f7a38, .9)); fr.position.set(...P3(s + Math.cos(a)*1.3, t + Math.sin(a)*1.3, landH(s, t) + h - .2)); fr.rotation.set(Math.sin(a)*1.9, 0, -Math.cos(a)*1.9); grp.add(fr); } }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

@@ -7993,7 +7993,7 @@ function beachHouse(grp, P3, o){ const mat = mattePalette(.85), white = mat(0xf7
   const clapTex = (c1, c2) => { const tx = canvasTex(64, 64, (x, w, h) => { x.fillStyle = c1; x.fillRect(0, 0, w, h); x.fillStyle = c2; for (let y = 12; y < h; y += 13) x.fillRect(0, y, w, 2); }, true); tx.repeat.set(1, 1/.65); return new THREE.MeshStandardMaterial({ map: tx, roughness: .85 }); };
  const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - o.box[0]) < 1.2 && Math.abs(b.box[1] - o.box[1]) < 1.2); if (!B) return;
     // u along the front (+s), v out toward Fraser Ave, from the front corner at the smaller s
-    const sd = o.north ? 1 : -1, ST = (u, v) => [o.s0 + u/n - sd*v*k/n, o.t0 + u*k/n + sd*v/n];
+    const sd = o.north ? 1 : -1, ST = o.e ? (u, v) => [o.s0 + u*o.e[0] + v*o.out[0], o.t0 + u*o.e[1] + v*o.out[1]] : (u, v) => [o.s0 + u/n - sd*v*k/n, o.t0 + u*k/n + sd*v/n];
     const Y0 = landH(...ST(o.w/2, 0)) - .1, W = (u, v, y) => P3(...ST(u, v), Y0 + y), F = o.F, E = F + (o.two ? 5.6 : 3.1);
     const ext = (u0, u1, v0, v1, y0, y1, m) => { const P = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => ST(u, v)); streetExtrusion(grp, (s, t, y) => P3(s, t, Y0 + y))(P, y0, y1, m); };
     const pl = (m, w, h, u, v, y) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(...W(u, v, y)); me.lookAt(...W(u, v + 10, y)); grp.add(me); return me; };
@@ -8002,7 +8002,8 @@ function beachHouse(grp, P3, o){ const mat = mattePalette(.85), white = mat(0xf7
     ext(0, w, D, 0, -2, F, o.garage ? mat(0xd8c9a8, .9) : trim); ext(0, w, D, o.enclosed ? 0 : -P, F, E, wall); LAND_BOXES.push([...B.box, Y0 + E + .5]);
     for (const u of [0, w]) rb(u - .08, u + .08, -.08, .08, F, E, white);
     // a gambrel roof with its ridge along the street (Dutch Colonial): steep lower slopes, shallow upper ones, the ends filled with siding
-    if (o.roofType === 'gambrel'){ const o2 = .45, vm = D/2, kn = 1.3, a1 = E - .2, a2 = E + 2.5, a3 = E + 3.7;
+    if (o.roofType === 'flat'){ const capM = mat(0xf4efe4, .85); ext(-.15, w + .15, D - .15, .15, E, E + .2, capM); rb(-.1, w + .1, -.12, .12, E, E + .75, wall); rb(w*.3, w*.7, -.12, .12, E + .75, E + 1.1, wall); rb(w*.3 - .05, w*.7 + .05, -.18, .18, E + 1.1, E + 1.2, capM); for (const u of [0, w]) ext(u - .1, u + .1, D, 0, E, E + .75, wall); rb(-.15, w + .15, -.18, .18, E + .75, E + .85, capM); }
+    else if (o.roofType === 'gambrel'){ const o2 = .45, vm = D/2, kn = 1.3, a1 = E - .2, a2 = E + 2.5, a3 = E + 3.7;
       for (const [v0, v1] of [[o2, -kn], [D - o2, D + kn]]){ tri([W(-o2, v0, a1), W(w + o2, v0, a1), W(w + o2, v1, a2), W(-o2, v0, a1), W(w + o2, v1, a2), W(-o2, v1, a2)], roofM); tri([W(-o2, v1, a2), W(w + o2, v1, a2), W(w + o2, vm, a3), W(-o2, v1, a2), W(w + o2, vm, a3), W(-o2, vm, a3)], roofM); }
       for (const u of [0, w]) tri([W(u, 0, E), W(u, -kn, a2), W(u, vm, a3), W(u, 0, E), W(u, vm, a3), W(u, D, E), W(u, D, E), W(u, vm, a3), W(u, D + kn, a2)], dbl(wall)); }
     else {
@@ -8099,6 +8100,14 @@ export function buildThird2425(g, P3){ const B = CITY.bldgs.find(b => b.box && M
     for (const [v, nv] of [[VA, 1], [VB, -1]]){ rb((a + sg.b)/2, v + nv*.35, H - .55, sg.b - a, .07, .7, 0, nv, .38, tile);
       for (let u = a + 1.6; u < sg.b - 1; u += 4.2){ pl(door, .9, 2.05, u, v + nv*.03, 1.03, 0, nv); rb(u, v + nv*.4, 2.5, 1.5, .06, .8, 0, nv, .42, tile); pl(glass, 1.3, 1.1, u + 1.9, v + nv*.03, 1.8, 0, nv); pl(glass, 1.3, 1.1, u + 1.2, v + nv*.03, 4.8, 0, nv); } } }
   LAND_BOXES.push([673.6, 1267, 717, 1283.8, seg[0].y + H]);
+  g.add(grp); mergeStatic(grp); }
+// three houses on 2nd and 3rd St in Ocean Park: 2408 2nd St, 2503 and 2527 3rd St (see OP_HOUSES)
+export function buildOPHouses(g, P3){ const grp = new THREE.Group(), q = Math.hypot(1, .071), e3 = [.071/q, 1/q], w3 = [-1/q, .071/q];
+  beachHouse(grp, P3, { box: [539, 1206], s0: 554.2, t0: 1206.4, e: [0, 1], out: [1, 0], w: 7.4, d: 14, F: 1.0, c1: '#efe3c4', c2: '#d9cba8', trim: 0x6b6a50, roof: 0x6f7378, enclosed: true, door: 1.4, step: 1.4, doorC: 0x8a6a3c });
+  beachHouse(grp, P3, { box: [679.8, 1344], s0: 679.8, t0: 1344.3, e: e3, out: w3, w: 12.4, d: 15, F: 1.2, c1: '#f0cf85', c2: '#e6c47a', trim: 0xf0cf85, roof: 0x9a9a9a, roofType: 'flat', enclosed: false, porch: 2.2, step: 8.6 });
+  { const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 682.6) < 1.2 && Math.abs(b.box[1] - 1405.4) < 1.2); if (B){
+    beachHouse(grp, P3, { box: [682.6, 1405.4], s0: 682.7, t0: 1405.6, e: e3, out: w3, w: 9.6, d: 11, F: 2.4, c1: '#8494a8', c2: '#6f7f93', trim: 0x7d8da1, roof: 0x5d6168, enclosed: true, door: 1.6, step: 1.6, dormer: 'front', stepC: 0x7d8796 });
+    const Y = landH(700, 1412) - .1, P = [[694.4, 1405.8], [721.4, 1407.6], [721.4, 1419.6], [694.4, 1418.6]], m = mattePalette(.85)(0x7f8fa3, .85); streetExtrusion(grp, (s, t, y) => P3(s, t, Y + y))(P, -3, 6.6, m); streetExtrusion(grp, (s, t, y) => P3(s, t, Y + y))(P, 6.6, 6.8, mattePalette(.85)(0xf3f3f0, .8)); } }
   g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;

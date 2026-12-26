@@ -7820,8 +7820,8 @@ export function buildMaryland(g, P3){ const B = CITY.bldgs.find(b => b.box && Ma
     for (const [a, b, c, rr] of [[0, 0, 6.2, r], [.9, .3, 5.0, r*.75], [-.8, -.2, 7.4, r*.7]]){ const cr = new THREE.Mesh(new THREE.IcosahedronGeometry(rr, 1), mat(0x3d5f33, .95)); cr.position.set(...P3(s + a, t0 + b, landH(s, t0) + c)); grp.add(cr); } }
   g.add(grp); mergeStatic(grp); }
 // Patriotic Hall, 2621 2nd St, the old Ocean Park Methodist church (see PATRIOTIC)
-export function buildPatriotic(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 589.6) < 1.2 && Math.abs(b.box[1] - 1505.6) < 1.2); if (!B) return;
-  const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = landH(590, 1511) - .1, F = 1.2, W = (s, t, y) => P3(s, t, Y0 + y);
+export function buildPatriotic(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 594.4) < 1.2 && Math.abs(b.box[1] - 1580.2) < 1.2); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = landH(595, 1585.4) - .1, F = 1.2, W = (s, t, y) => P3(s, t, Y0 + y);
   const ext = streetExtrusion(grp, W), bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0);
   const cT = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#f4f2ec'; x.fillRect(0, 0, w, h); x.fillStyle = '#d9d6cc'; for (let y = 14; y < h; y += 16) x.fillRect(0, y, w, 3); }, true); cT.repeat.set(1, 1/.8);
   const clap = new THREE.MeshStandardMaterial({ map: cT, roughness: .85 }), white = mat(0xf6f5f0, .8), red = mat(0xb8402e, .8), glass = mat(0x3a4450, .3), brick = mat(0x8e5646, .95);
@@ -7834,24 +7834,24 @@ export function buildPatriotic(g, P3){ const B = CITY.bldgs.find(b => b.box && M
     for (const [p, q] of [[[s0 - o, t0 - o, y - o*.6], [s0 - o, tm, y + rise]], [[s0 - o, t1 + o, y - o*.6], [s0 - o, tm, y + rise]]]){ const A = W(...p), Bq = W(...q), L = Math.hypot(Bq[0] - A[0], Bq[1] - A[1], Bq[2] - A[2]), me = new THREE.Mesh(new THREE.BoxGeometry(.12, .22, L), white); me.position.set((A[0] + Bq[0])/2, (A[1] + Bq[1])/2, (A[2] + Bq[2])/2); me.lookAt(...Bq); grp.add(me); } };
   const wallTop = F + 4.2;
   // the big red pyramid roof over the old church body, the tall front gable, the little forward gable with the pointed window, the entry wing
-  ext(R(594, 1506, 604.2, 1517.2), -2, wallTop, clap); { const ap = W(599.1, 1511.6, 10.6), c = [W(593.6, 1505.6, wallTop - .2), W(604.6, 1505.6, wallTop - .2), W(604.6, 1517.6, wallTop - .2), W(593.6, 1517.6, wallTop - .2)]; for (let i = 0; i < 4; i++) tri([c[i], c[(i + 1)%4], ap], redD); }
-  ext(R(590.4, 1506, 594.2, 1512.8), -2, wallTop, clap); gable(590.4, 595.5, 1506, 1512.8, wallTop, 4.4, .35);
-  ext(R(589.6, 1508.4, 590.5, 1512.2), -2, F + 3.0, clap); gable(589.6, 590.6, 1508.4, 1512.2, F + 3.0, 2.0, .2);
-  ext(R(590.6, 1512.8, 594.2, 1516.4), -2, wallTop - .4, clap); gable(590.6, 594.3, 1512.8, 1516.4, wallTop - .4, 2.1, .25);
-  LAND_BOXES.push([589.6, 1505.6, 604.2, 1517.2, Y0 + wallTop + 1]);
+  ext(R(599, 1580.4, 615.4, 1595.2), -2, wallTop, clap); { const ap = W(607.2, 1587.8, 11.4), c = [W(598.6, 1580, wallTop - .2), W(615.8, 1580, wallTop - .2), W(615.8, 1595.6, wallTop - .2), W(598.6, 1595.6, wallTop - .2)]; for (let i = 0; i < 4; i++) tri([c[i], c[(i + 1)%4], ap], redD); }
+  ext(R(595.4, 1581.2, 599.2, 1588.2), -2, wallTop, clap); gable(595.4, 600.5, 1581.2, 1588.2, wallTop, 4.4, .35);
+  ext(R(594.6, 1582.8, 595.5, 1586.6), -2, F + 3.0, clap); gable(594.6, 595.6, 1582.8, 1586.6, F + 3.0, 2.0, .2);
+  ext(R(595.6, 1588.2, 599.2, 1594.2), -2, wallTop - .4, clap); gable(595.6, 599.3, 1588.2, 1594.2, wallTop - .4, 2.1, .25);
+  LAND_BOXES.push([594.4, 1580.2, 615.4, 1595.4, Y0 + wallTop + 1]);
   // pointed windows: white frame, dark glass, a lattice of white bars
   const lan = (s, t, y, w, h) => { const sh = new THREE.Shape(); sh.moveTo(-w/2, 0); sh.lineTo(-w/2, h - w*.6); sh.quadraticCurveTo(-w/2, h - w*.1, 0, h); sh.quadraticCurveTo(w/2, h - w*.1, w/2, h - w*.6); sh.lineTo(w/2, 0); sh.lineTo(-w/2, 0);
     for (const [m, k, d] of [[white, 1.18, .03], [glass, 1, .05]]){ const me = new THREE.Mesh(new THREE.ShapeGeometry(sh), m); me.scale.set(k, k, 1); me.position.set(...W(s - d, t, y - (k - 1)*h/2)); me.lookAt(...W(s - 10, t, y)); grp.add(me); }
     for (let k = 1; k < 4; k++) pl(white, w, .04, s - .06, t, y + k*h/4.5, -1, 0); pl(white, .05, h*.9, s - .06, t, y + h*.45, -1, 0); };
-  lan(589.6, 1510.3, F + .5, 1.3, 2.3); lan(590.4, 1506.9, F + .9, .6, 1.8); pl(mat(0x55565a, .7), .9, .45, 590.37, 1509.4, F + 5.6, -1, 0);
+  lan(594.6, 1584.7, F + .5, 1.3, 2.3); lan(595.4, 1582.1, F + .9, .6, 1.8); pl(mat(0x55565a, .7), .9, .45, 595.37, 1584.7, F + 5.6, -1, 0);
   // the entry: double doors with a pointed hood, a lamp, white steps down to the brick planter at the sidewalk
-  { const t = 1514.6; pl(white, 1.7, 2.4, 590.57, t, F + 1.2, -1, 0); pl(white, 1.4, 2.2, 590.54, t, F + 1.1, -1, 0); for (const e of [-.35, .35]) pl(glass, .45, 1.3, 590.52, t + e, F + 1.4, -1, 0);
-    tri([W(590.0, t - 1.05, F + 2.5), W(590.0, t + 1.05, F + 2.5), W(590.0, t, F + 3.3)], clapD); for (const e of [-1, 1]) tri([W(590.0, t + e*1.05, F + 2.5), W(590.6, t + e*1.05, F + 2.5), W(590.6, t, F + 3.3), W(590.0, t + e*1.05, F + 2.5), W(590.6, t, F + 3.3), W(590.0, t, F + 3.3)], redD);
-    for (let k = 0; k < 6; k++) bx(590.6 - .3*(k + 1), 590.6, t - 1, t + 1, -.6, F - k*.2, 0, white); for (const e of [-1.05, 1.05]) bx(588.6, 590.6, t + e - .06, t + e + .06, 0, F + .9, 0, white);
-    pl(mat(0x3a3a3a, .5), .14, .3, 590.55, t + 1.0, F + 2.0, -1, 0); }
-  for (const [t0, t1] of [[1506.4, 1513.5], [1515.7, 1517.2]]) bx(587.9, 588.3, t0, t1, -.4, .6, 0, brick);
+  { const t = 1591.2; pl(white, 1.7, 2.4, 595.57, t, F + 1.2, -1, 0); pl(white, 1.4, 2.2, 595.54, t, F + 1.1, -1, 0); for (const e of [-.35, .35]) pl(glass, .45, 1.3, 595.52, t + e, F + 1.4, -1, 0);
+    tri([W(595, t - 1.05, F + 2.5), W(595, t + 1.05, F + 2.5), W(595, t, F + 3.3)], clapD); for (const e of [-1, 1]) tri([W(595, t + e*1.05, F + 2.5), W(595.6, t + e*1.05, F + 2.5), W(595.6, t, F + 3.3), W(595, t + e*1.05, F + 2.5), W(595.6, t, F + 3.3), W(595, t, F + 3.3)], redD);
+    for (let k = 0; k < 6; k++) bx(595.6 - .3*(k + 1), 595.6, t - 1, t + 1, -.6, F - k*.2, 0, white); for (const e of [-1.05, 1.05]) bx(593.6, 595.6, t + e - .06, t + e + .06, 0, F + .9, 0, white);
+    pl(mat(0x3a3a3a, .5), .14, .3, 595.55, t + 1.0, F + 2.0, -1, 0); }
+  for (const [t0, t1] of [[1580.8, 1590.0], [1592.4, 1594.6]]) bx(592.9, 593.3, t0, t1, -.4, .6, 0, brick);
   // the trees out front: two leafy ones and a birch by the steps
-  for (const [s, t, r] of [[587.6, 1512.6, 1.9], [588.0, 1505.6, 1.4], [588.0, 1517.4, 1.5]]){ const tr = new THREE.Mesh(new THREE.CylinderGeometry(.12, .18, 4, 6), mat(0xb8b0a0, .9)); tr.position.set(...P3(s, t, landH(s, t) + 1.8)); grp.add(tr); addSolid(s, t, .2);
+  for (const [s, t, r] of [[592.6, 1588.6, 1.9], [593, 1580.4, 1.4], [593, 1595.2, 1.5]]){ const tr = new THREE.Mesh(new THREE.CylinderGeometry(.12, .18, 4, 6), mat(0xb8b0a0, .9)); tr.position.set(...P3(s, t, landH(s, t) + 1.8)); grp.add(tr); addSolid(s, t, .2);
     for (const [a, b, c, rr] of [[0, 0, 4.6, r], [.5, .6, 3.6, r*.7], [-.4, -.5, 5.6, r*.6]]){ const cr = new THREE.Mesh(new THREE.IcosahedronGeometry(rr, 1), mat(0x5b7f3c, .95)); cr.position.set(...P3(s + a, t + b, landH(s, t) + c)); grp.add(cr); } }
   g.add(grp); mergeStatic(grp); }
 // 2211-2217 Ocean Ave (see OCEAN2211)

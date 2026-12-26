@@ -8162,6 +8162,31 @@ export function buildRaymond4(g, P3){ const grp = new THREE.Group(), mat = matte
   // 413 Raymond: a little white stucco cottage under a gray hip roof, the porch at its west end, a picket fence
   beachHouse(grp, P3, { box: [836.2, 1733.4], s0: 836.2, t0: 1743.6, north: true, k: .02, w: 11.4, d: 10, F: .8, c1: '#f2f2ee', c2: '#e4e4de', trim: 0xe4e4de, roof: 0x8a8e92, enclosed: true, door: 1.5, step: 1.5, picket: true });
   g.add(grp); mergeStatic(grp); }
+// the Belvedere Apartments, 2328 3rd St at Hollister Ave (see BELVEDERE)
+export function buildBelvedere(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 641) < .8 && Math.abs(b.box[1] - 1144.4) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), cream = mat(0xf2eddf, .95), white = mat(0xfbf9f3, .8), glass = mat(0x353d45, .3), brk = mat(0x9a5a48, .8), tile = mat(0xb5543a, .8);
+  const S0 = 641.4, S1 = 654.2, T0 = 1144.8, T1 = 1173.6, Y0 = landH(654, 1160) - .1, W = (s, t, y) => P3(s, t, Y0 + y), F = .8, FH = 3.05, C = F + 3*FH, R = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]];
+  const ext = (P, y0, y1, m) => streetExtrusion(grp, W)(P, y0, y1, m), bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0);
+  ext(R(S0, T0, S1, T1), -3, C, cream); ext(R(S0 - .05, T0 - .05, S1 + .05, T1 + .05), -3, F, mat(0xe2dccb, .95)); LAND_BOXES.push([641, 1144.4, 654.2, 1174, Y0 + C + 3]);
+  // the deep bracketed cornice and the roof deck with its railing
+  ext(R(S0 - .9, T0 - .9, S1 + .9, T1 + .9), C + .25, C + .55, white); ext(R(S0 - .95, T0 - .95, S1 + .95, T1 + .95), C + .55, C + .7, brk);
+  for (let t = T0 - .5; t <= T1 + .5; t += 1.0) for (const s of [S0 - .45, S1 + .45]) bx(s - .45, s + .45, t - .07, t + .07, C - .05, C + .25, 0, brk);
+  for (let s = S0 - .5; s <= S1 + .5; s += 1.0) for (const t of [T0 - .45, T1 + .45]) bx(s - .07, s + .07, t - .45, t + .45, C - .05, C + .25, 0, brk);
+  for (const [a, b, c, d] of [[S0 - .85, T0 - .85, S1 + .85, T0 - .75], [S0 - .85, T1 + .75, S1 + .85, T1 + .85], [S0 - .85, T0 - .85, S0 - .75, T1 + .85], [S1 + .75, T0 - .85, S1 + .85, T1 + .85]]){ bx(a, c, b, d, C + 1.6, C + 1.7, 0, white); const L = Math.max(c - a, d - b), along = c - a > d - b; for (let x = .15; x < L; x += .3) along ? bx(a + x - .03, a + x + .03, b, d, C + .7, C + 1.6, 0, white) : bx(a, c, b + x - .03, b + x + .03, C + .7, C + 1.6, 0, white); }
+  // the rooftop belvedere floor, set back from the edges, with its own small cornice
+  { const i = 1.5, BH = 2.7; ext(R(S0 + i, T0 + i, S1 - i, T1 - i), C + .55, C + .55 + BH, cream); ext(R(S0 + i - .4, T0 + i - .4, S1 - i + .4, T1 - i + .4), C + .55 + BH, C + .75 + BH, white);
+    for (let t = T0 + i + 1; t < T1 - i - .5; t += 1.8){ pl(glass, .8, 1.2, S1 - i + .02, t, C + 1.9, 1, 0); pl(glass, .8, 1.2, S0 + i - .02, t, C + 1.9, -1, 0); } for (let s = S0 + i + 1; s < S1 - i - .5; s += 1.8){ pl(glass, .8, 1.2, s, T1 - i + .02, C + 1.9, 0, 1); pl(glass, .8, 1.2, s, T0 + i - .02, C + 1.9, 0, -1); } }
+  // windows: in pairs and singles down the 3rd St front, the same round the Hollister end and the back
+  const win = (s, t, y, ns, nt) => { pl(white, 1.0, 1.65, s + ns*.02, t + nt*.02, y, ns, nt); pl(glass, .82, 1.45, s + ns*.04, t + nt*.04, y, ns, nt); pl(white, .82, .06, s + ns*.05, t + nt*.05, y + .1, ns, nt); };
+  const rowT = [1146.6, 1148.4, 1149.5, 1152.2, 1154.3, 1155.4, 1162.2, 1163.3, 1165.4, 1168.1, 1169.2, 1171.6];
+  for (let f = 0; f < 3; f++){ const y = F + 1.55 + f*FH; for (const t of rowT){ if (f === 0 && Math.abs(t - 1159) < 3) continue; win(S1, t, y, 1, 0); win(S0, t, y, -1, 0); }
+    for (const s of [643.4, 645.2, 650.4, 652.2]){ win(s, T1, y, 0, 1); win(s, T0, y, 0, -1); } if (f > 0) win(S1, 1158.8, y, 1, 0); }
+  // the front door on 3rd St under a little tile hood, with steps; a basement vent row
+  pl(white, 1.6, 2.6, S1 + .02, 1158.8, F + 1.3, 1, 0); pl(mat(0x3d3a36, .7), 1.3, 2.3, S1 + .04, 1158.8, F + 1.15, 1, 0);
+  { const h = new THREE.Mesh(new THREE.BoxGeometry(.9, .07, 2.4), tile); h.position.set(...W(S1 + .45, 1158.8, F + 2.85)); h.rotation.set(0, 0, 0); grp.add(h); h.lookAt(...W(S1 + .45, 1158.8 + 10, F + 2.85)); h.rotateZ(.4); }
+  for (let k = 0; k < 3; k++) bx(S1, S1 + .35*(3 - k), 1157.8, 1159.8, -.4, (k + 1)*F/3.2, 0, mat(0xd2ccc0, .9));
+  for (let t = T0 + 1.5; t < T1 - 1; t += 3) pl(mat(0x55575a, .7), .7, .3, S1 + .03, t, .4, 1, 0);
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

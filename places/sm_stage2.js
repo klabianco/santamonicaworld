@@ -8136,6 +8136,32 @@ export function buildFrancesCourt(g, P3){ const grp = new THREE.Group(), mat = m
     for (const t of [TW - 1.6, TW + 1.6]){ const y = landH(674, t), col = new THREE.Mesh(new THREE.CylinderGeometry(.16, .2, 2.6, 10), white); col.position.set(...P3(674, t, y + 1.3)); grp.add(col); const gl = new THREE.Mesh(new THREE.SphereGeometry(.28, 12, 9), mat(0xfbfaf4, .3)); gl.position.set(...P3(674, t, y + 2.85)); grp.add(gl); addSolid(674, t, .25); }
     for (let s = 674.5; s < 717; s += 1.5){ const st = new THREE.Mesh(new THREE.BoxGeometry(1.55, .6, 1.6), step); st.position.set(...P3(s, TW, landH(s, TW) - .18)); st.lookAt(...P3(s, TW + 10, landH(s, TW) - .18)); grp.add(st); } }
   g.add(grp); mergeStatic(grp); }
+// 2731 4th St at Raymond Ave (1928) and its garage apartment, and the 1903 cottage at 413 Raymond (see RAYMOND4)
+export function buildRaymond4(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85), cream = mat(0xf1e9d2, .95), tile = mat(0xb5543a, .8), glass = mat(0x343c44, .3), white = mat(0xf7f6f1, .8);
+  const find = (s0, t0) => CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - s0) < .6 && Math.abs(b.box[1] - t0) < .6);
+  const edges = (B, fn) => { const P = B.p, cs = P.reduce((q, p) => q + p[0], 0)/P.length, ct = P.reduce((q, p) => q + p[1], 0)/P.length;
+    for (let i = 0; i < P.length; i++){ const A = P[i], Bp = P[(i + 1) % P.length], ds = Bp[0] - A[0], dt = Bp[1] - A[1], L = Math.hypot(ds, dt); if (L < 1.2) continue; let ns = dt/L, nt = -ds/L; const ms = (A[0] + Bp[0])/2, mt = (A[1] + Bp[1])/2; if ((ms - cs)*ns + (mt - ct)*nt < 0){ ns = -ns; nt = -nt; } fn(A, ds/L, dt/L, L, ns, nt); } };
+  const kit = Y0 => { const W = (s, t, y) => P3(s, t, Y0 + y); return { W,
+    pl: (m, w, h, s, t, y, ns, nt) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(...W(s, t, y)); me.lookAt(...W(s + ns*10, t + nt*10, y)); grp.add(me); },
+    rb: (s, t, y, w, h, d, ns, nt, tilt, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); me.position.set(...W(s, t, y)); me.lookAt(...W(s + ns*10, t + nt*10, y)); if (tilt) me.rotateX(tilt); grp.add(me); } }; };
+  // the 1928 apartments on the corner: two floors of cream stucco, red tile along the parapet, tile skirts over the windows and doors
+  { const B = find(807.2, 1729); if (B){ const Y0 = landH(813.8, 1736) - .1, H = 6.6, { W, pl, rb } = kit(Y0); streetExtrusion(grp, W)(B.p, -3, H, cream); LAND_BOXES.push([...B.box, Y0 + H + .3]);
+    edges(B, (A, es, et, L, ns, nt) => { rb(A[0] + es*L/2 + ns*.05, A[1] + et*L/2 + nt*.05, H + .05, L + .1, .1, .45, ns, nt, 0, tile); if (L < 2.6) return;
+      const n = Math.max(1, Math.floor(L/2.8)); for (let k = 0; k < n; k++){ const u = L*(k + .5)/n, s = A[0] + es*u, t = A[1] + et*u, door = L > 9 && k === 1;
+        for (const y of [1.7, 4.9]){ if (door && y < 3){ pl(mat(0x6b3a2a, .7), .95, 2.1, s + ns*.04, t + nt*.04, 1.05, ns, nt); rb(s + ns*.4, t + nt*.4, 2.45, 1.6, .07, .8, ns, nt, .42, tile); continue; }
+          pl(white, 1.4, 1.35, s + ns*.02, t + nt*.02, y, ns, nt); pl(glass, 1.2, 1.15, s + ns*.04, t + nt*.04, y, ns, nt); rb(s + ns*.3, t + nt*.3, y + .95, 1.8, .06, .6, ns, nt, .45, tile); } } }); } }
+  // the garage apartment on Raymond: four old garage doors, the flat upstairs with a tiled hood over its wide window, a stair up the west side
+  { const B = find(822.4, 1731.6); if (B){ const Y0 = landH(828.7, 1744) - .1, H = 6.4, { W, pl, rb } = kit(Y0); streetExtrusion(grp, W)(B.p, -3, H, cream); LAND_BOXES.push([...B.box, Y0 + H + .3]);
+    const k = (1744.2 - 1743.2)/12.6, fT = s => 1743.4 + (s - 822.4)*k + .05, ns = -k, nt = 1;
+    const gT = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#f2efe6'; x.fillRect(0, 0, w, h); x.fillStyle = '#d9d4c6'; for (let i = 8; i < w; i += 12) x.fillRect(i, 0, 2, h); x.fillStyle = 'rgba(120,110,90,.25)'; x.fillRect(0, h - 10, w, 10); }, false), gm = new THREE.MeshStandardMaterial({ map: gT, roughness: .8 });
+    for (let i = 0; i < 4; i++){ const s = 823.6 + 1.4 + i*2.75; pl(white, 2.6, 2.4, s, fT(s), 1.2, ns, nt); pl(gm, 2.4, 2.25, s, fT(s) + .02, 1.12, ns, nt); }
+    rb(828.7, fT(828.7) + .05, 3.0, 12.4, .1, .2, ns, nt, 0, cream);
+    for (const [s, w] of [[824.6, 1.4], [828.7, 4.0], [832.8, 1.4]]){ pl(white, w + .2, 1.6, s, fT(s), 4.6, ns, nt); pl(glass, w, 1.4, s, fT(s) + .02, 4.6, ns, nt); }
+    rb(828.7, fT(828.7) + .45, 5.65, 5.0, .08, .95, ns, nt, .4, tile);
+    for (let i = 0; i < 12; i++){ const st = new THREE.Mesh(new THREE.BoxGeometry(1.0, .28, .3), white); st.position.set(...W(821.8, fT(822) - .2 - i*.3, .2 + i*.27)); grp.add(st); } } }
+  // 413 Raymond: a little white stucco cottage under a gray hip roof, the porch at its west end, a picket fence
+  beachHouse(grp, P3, { box: [836.2, 1733.4], s0: 836.2, t0: 1743.6, north: true, k: .02, w: 11.4, d: 10, F: .8, c1: '#f2f2ee', c2: '#e4e4de', trim: 0xe4e4de, roof: 0x8a8e92, enclosed: true, door: 1.5, step: 1.5, picket: true });
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

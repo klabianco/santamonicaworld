@@ -8312,6 +8312,21 @@ export function buildSecond2414(g, P3){ if (!CITY.bldgs.find(b => b.box && Math.
   pl(red, .9, .5, SF + .02, TM, E + .9, 1, 0); pl(glass, .7, .32, SF + .04, TM, E + .9, 1, 0);
   for (const s of [548.5, 552.5]){ pl(red, 1.0, 1.4, s, T0 - .02, F + 1.6, 0, -1); pl(glass, .82, 1.22, s, T0 - .04, F + 1.6, 0, -1); }
   g.add(grp); mergeStatic(grp); }
+// the 1912 Streator bungalow at 2820 2nd St: lime-green shingles, a gable over the porch, red brick porch walls (see SECOND2820)
+export function buildSecond2820(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85), S0 = 576.5, T0 = 1737.6, w = 11, F = 1.2;
+  beachHouse(grp, P3, { box: [550.4, 1736.4], s0: S0, t0: T0, e: [0, 1], out: [1, 0], w, d: 15, F, c1: '#a8b84a', c2: '#93a23d', trim: 0xf6f5ef, roof: 0x5a5e62, enclosed: false, porch: 2.4, step: w/2, stepC: 0x9a4a3c, dormer: 'front', doorC: 0x7a4a2a });
+  if (CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 550.4) < 1.2 && Math.abs(b.box[1] - 1736.4) < 1.2)){ const Y0 = landH(S0, T0 + w/2) - .1, bx = streetBox(grp, P3, mat, () => Y0), brick = mat(0x9a4a3c, .85);
+    for (const [a, b] of [[T0 + .05, T0 + w/2 - .75], [T0 + w/2 + .75, T0 + w - .05]]) bx(S0 - .3, S0 + .02, a, b, -.4, F + .95, 0, brick); }
+  g.add(grp); mergeStatic(grp); }
+// 3010 4th St at Pier Ave (1904): a white hip-roofed house with its boxy lookout room on the roof, green trim (see FOURTH3010)
+export function buildFourth3010(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85), S0 = 788.2, T0 = 1982.3, w = 13.0, F = 1.0, E = F + 3.1;
+  beachHouse(grp, P3, { box: [770.2, 1982], s0: S0, t0: T0, e: [0, 1], out: [1, 0], w, d: 13.4, F, c1: '#efede6', c2: '#d9d6cd', trim: 0x2f5a46, roof: 0x8e9396, enclosed: true, door: 6.4, step: 6.4, stepC: 0x3a5a4a, doorC: 0x2f5a46 });
+  if (CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 770.2) < 1.2 && Math.abs(b.box[1] - 1982) < 1.2)){ const Y0 = landH(S0, T0 + w/2) - .1, bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0), green = mat(0x2f5a46, .8), glass = mat(0x353d45, .3);
+    const lap = new THREE.MeshStandardMaterial({ roughness: .85, map: canvasTex(64, 64, (x, ww, hh) => { x.fillStyle = '#efede6'; x.fillRect(0, 0, ww, hh); x.fillStyle = '#d6d3ca'; for (let y = 10; y < hh; y += 11) x.fillRect(0, y, ww, 2); }, true) });
+    const a = S0 - 6.2, b = S0 - 2.2, c = T0 + 2.6, d = T0 + 8.2, y0 = E + .6, y1 = E + 3.2; bx(a, b, c, d, y0, y1, 0, lap); bx(a - .35, b + .35, c - .35, d + .35, y1, y1 + .25, 0, mat(0xf4f2ec, .8));
+    for (const t of [c + .9, (c + d)/2, d - .9]){ pl(green, 1.3, 1.0, b + .02, t, y1 - 1.0, 1, 0); pl(glass, 1.1, .85, b + .04, t, y1 - 1.0, 1, 0); }
+    for (const t of [T0 + 2.2, T0 + w - 2.2]){ pl(green, 2.2, 1.5, S0 + .02, t, F + 1.7, 1, 0); pl(glass, 2.0, 1.3, S0 + .04, t, F + 1.7, 1, 0); } }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

@@ -8253,6 +8253,35 @@ export function buildThird30(g, P3){ const grp = new THREE.Group();
   beachHouse(grp, P3, { box: [660.4, 1973], s0: 675.8, t0: 1974.2, e: [0, 1], out: [1, 0], w: 8.4, d: 13, F: 1.6, roofType: 'gambrelFront', c1: '#9fb3c4', c2: '#8aa0b2', trim: 0xf3f3ee, roof: 0x5a4a40, enclosed: false, porch: 2.6, step: 4.2, doorC: 0x6a4a32 });
   beachHouse(grp, P3, { box: [660.2, 1988], s0: 679.8, t0: 1990.0, e: [0, 1], out: [1, 0], w: 11.6, d: 16, F: 1.2, c1: '#a9ad9c', c2: '#959a89', trim: 0xe8e6dc, roof: 0x55595c, enclosed: false, porch: 2.6, step: 5.8, dormer: 'twin', picket: true, doorC: 0x5a3a2a });
   g.add(grp); mergeStatic(grp); }
+// the 1912 airplane bungalow at 2544 3rd St: cedar shakes, river-rock piers and chimney, the little upstairs room (see THIRD2544)
+export function buildThird2544(g, P3){ if (!CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 635.2) < .8 && Math.abs(b.box[1] - 1461.6) < .8)) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), white = mat(0xf2efe6, .8), glass = mat(0x353d45, .3), green = mat(0x55705c, .8), Y0 = landH(654, 1468) - .1, W = (s, t, y) => P3(s, t, Y0 + y);
+  const bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0), F = .8, EV = F + 2.85, T0 = 1461.8, T1 = 1474.4, TM = (T0 + T1)/2, SB = 635.4, SF = 651.6, SP = 654.2;
+  const tri = (pts, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => p), 3)); geo.computeVertexNormals(); const mm = m.clone(); mm.side = THREE.DoubleSide; grp.add(new THREE.Mesh(geo, mm)); };
+  const shake = new THREE.MeshStandardMaterial({ roughness: .9, map: canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#5e3a26'; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) for (let i = 0; i < w; i += 4){ x.fillStyle = `hsl(24,${40 + (i*7 + y*3) % 15}%,${40 + (i*13 + y*5) % 10}%)`; x.fillRect(i + (y % 32 ? 2 : 0), y, 3.4, 15); } }, true) });
+  const stone = new THREE.MeshStandardMaterial({ roughness: .95, map: canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#8e8a80'; x.fillRect(0, 0, w, h); for (let i = 0; i < 70; i++){ const a = (i*37) % w, b = (i*53 + (i >> 2)*11) % h; x.fillStyle = ['#d8d4c8', '#b9b3a6', '#e6e2d8', '#a39d90'][i % 4]; x.beginPath(); x.ellipse(a, b, 4 + i % 3, 3 + i % 2, 0, 0, 7); x.fill(); } }, true) });
+  const roofM = mat(0x4f5a52, .9);
+  // the house and the deep porch in front, under a low gable with wide eaves
+  bx(SB, SF, T0, T1, -.6, EV, 0, shake); bx(SF, SP, T0, T1, -.6, F, 0, mat(0x9a948a, .9)); LAND_BOXES.push([635.2, 1461.6, 654.4, 1474.6, Y0 + F + 5.6]);
+  { const o = 1.0, yE = EV - .1, yR = EV + 1.7, a = SB - .8, b = SP + .9; tri([W(a, T0 - o, yE), W(b, T0 - o, yE), W(b, TM, yR), W(a, T0 - o, yE), W(b, TM, yR), W(a, TM, yR), W(a, T1 + o, yE), W(b, T1 + o, yE), W(b, TM, yR), W(a, T1 + o, yE), W(b, TM, yR), W(a, TM, yR)], roofM);
+    for (const s of [SB, SP]) tri([W(s, T0, EV), W(s, T1, EV), W(s, TM, yR - .1)], shake); bx(SP - .1, SP + .9, T0 - .8, T1 + .8, EV - .3, EV, 0, green);
+    for (const t of [T0 + 1.6, TM - 2, TM, TM + 2, T1 - 1.6]) bx(SP - .3, SP + 1.1, t - .07, t + .07, EV, EV + .25, 0, green); }
+  // the upstairs room: a band of windows under its own low gable, crosswise
+  { const a = 641.2, b = 648.2, c = 1464.6, d = 1471.6, y0 = EV + .8, y1 = EV + 3.0, yR = y1 + .9, o = .9; bx(a, b, c, d, y0, y1, 0, shake);
+    tri([W(a - o, c - .6, y1 - .1), W(a - o, d + .6, y1 - .1), W((a + b)/2, d + .6, yR), W(a - o, c - .6, y1 - .1), W((a + b)/2, d + .6, yR), W((a + b)/2, c - .6, yR), W(b + o, c - .6, y1 - .1), W(b + o, d + .6, y1 - .1), W((a + b)/2, d + .6, yR), W(b + o, c - .6, y1 - .1), W((a + b)/2, d + .6, yR), W((a + b)/2, c - .6, yR)], roofM);
+    for (const t of [c, d]) tri([W(a, t, y1), W(b, t, y1), W((a + b)/2, t, yR - .05)], shake);
+    for (const t of [1465.6, 1466.9, 1469.3, 1470.6]){ pl(green, 1.15, 1.0, b + .02, t, y0 + 1.2, 1, 0); pl(glass, 1.0, .85, b + .04, t, y0 + 1.2, 1, 0); } }
+  // the front: windows either side of the green door, river-rock piers carrying the porch beam, steps between the middle piers
+  for (const t of [1463.9, 1472.3]){ pl(green, 2.3, 1.55, SF + .02, t, F + 1.55, 1, 0); pl(glass, 2.1, 1.4, SF + .04, t, F + 1.55, 1, 0); }
+  pl(green, 1.1, 2.25, SF + .02, TM, F + 1.12, 1, 0); pl(mat(0x6a8a6e, .7), .95, 2.1, SF + .04, TM, F + 1.05, 1, 0);
+  for (const t of [T0 + .5, TM - 1.6, TM + 1.6, T1 - .5]){ bx(SP - .9, SP - .05, t - .45, t + .45, -.5, F + 1.3, 0, stone); bx(SP - .7, SP - .25, t - .2, t + .2, F + 1.3, EV - .3, 0, green); }
+  for (let i = 0; i < 4; i++) bx(SP, SP + .3*(4 - i), TM - 1.0, TM + 1.0, -.5, F*(i + 1)/4.5, 0, mat(0xb8b2a6, .9));
+  for (const [s, t] of [[640, T0 + .02], [645, T0 + .02], [640, T1 - .02], [645, T1 - .02]]){ const n = t < TM ? -1 : 1; pl(green, 1.3, 1.4, s, t + n*.02, F + 1.6, 0, n); pl(glass, 1.15, 1.25, s, t + n*.04, F + 1.6, 0, n); }
+  // the river-rock chimney on the south side, the low rock gate piers and green rail fence at the walk
+  bx(642.4, 643.8, T1, T1 + .8, -.5, EV + 3.4, 0, stone);
+  for (const t of [TM - 1.2, TM + 1.2]){ bx(654.6, 655.5, t - .45, t + .45, -.3, 1.15, 0, stone); bx(654.7, 655.4, t - .18, t + .18, 1.15, 1.45, 0, mat(0xf3e7b8, .5)); }
+  for (const [a, b] of [[T0, TM - 1.65], [TM + 1.65, T1]]){ bx(654.95, 655.15, a, b, .75, .9, 0, green); bx(654.95, 655.15, a, b, .3, .4, 0, green); for (let t = a + .1; t < b; t += 1.5) bx(654.9, 655.2, t - .07, t + .07, -.3, .95, 0, green); }
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

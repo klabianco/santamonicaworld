@@ -8225,6 +8225,24 @@ export function buildStrand214(g, P3){ const find = (s, t) => CITY.bldgs.find(b 
   for (const [s, dir] of [[532.2, 1], [534, -1], [524.4, -1], [541.8, 1]]) for (const t of (s > 530 && s < 536 ? [1071.6, 1077.4] : [1068, 1072, 1076.4])){ pl(white, 1.1, 1.35, s + dir*.02, t, 2.0, dir, 0); pl(glass, .95, 1.2, s + dir*.04, t, 2.0, dir, 0); }
   { const post = new THREE.Mesh(new THREE.CylinderGeometry(.06, .09, 2.1, 8), mat(0xc9c6bd, .7)); post.position.set(...W(533.1, 1071.2, 1.05)); grp.add(post); const glb = new THREE.Mesh(new THREE.SphereGeometry(.2, 12, 8), mat(0xfdfcf6, .4)); glb.position.set(...W(533.1, 1071.2, 2.25)); grp.add(glb); }
   g.add(grp); mergeStatic(grp); }
+// the 1910 Craftsman at 2614 4th St: white clapboard, a deep full-width porch, the wide gabled dormer with its railing, a brick chimney on the south side (see FOURTH2614)
+export function buildFourth2614(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85), white = mat(0xf7f6f1, .8), glass = mat(0x353e47, .3), roofM = mat(0x8d9094, .9), wallM = mat(0xf2f1ec, .9);
+  const S0 = 815.4, T0 = 1541.9, w = 10.4, F = 1.1, E = F + 3.1;
+  beachHouse(grp, P3, { box: [797.4, 1541.6], s0: S0, t0: T0, e: [0, 1], out: [1, 0], w, d: 15, F, c1: '#f2f1ec', c2: '#dcdbd5', trim: 0xf2f1ec, roof: 0x8d9094, enclosed: false, porch: 2.8, step: w/2, doorC: 0x5a3a2a, picket: true });
+  if (!CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 797.4) < 1.2 && Math.abs(b.box[1] - 1541.6) < 1.2)) return;
+  const Y0 = landH(S0, T0 + w/2) - .1, W = (s, t, y) => P3(s, t, Y0 + y), bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0);
+  const tri = (pts, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => p), 3)); geo.computeVertexNormals(); const mm = m.clone(); mm.side = THREE.DoubleSide; grp.add(new THREE.Mesh(geo, mm)); };
+  // the dormer: a wide box on the front slope, its own gable roof, windows in pairs, a railing across its front
+  const sF = S0 - 1.5, sB = S0 - 4.6, tA = T0 + 2.3, tB = T0 + 8.1, y0 = E + .2, y1 = E + 2.4, pk = y1 + 1.3, tm = (tA + tB)/2;
+  bx(sB, sF, tA, tB, y0, y1, 0, wallM);
+  tri([W(sF + .5, tA - .4, y1 - .2), W(sF + .5, tm, pk), W(sB, tm, pk), W(sF + .5, tA - .4, y1 - .2), W(sB, tm, pk), W(sB, tA - .4, y1 - .2), W(sF + .5, tB + .4, y1 - .2), W(sF + .5, tm, pk), W(sB, tm, pk), W(sF + .5, tB + .4, y1 - .2), W(sB, tm, pk), W(sB, tB + .4, y1 - .2)], roofM);
+  tri([W(sF + .01, tA, y1), W(sF + .01, tB, y1), W(sF + .01, tm, pk - .05)], wallM); bx(sF, sF + .5, tA - .3, tB + .3, y1 - .15, y1 + .05, 0, white);
+  for (const t of [tA + .2, tm - .9, tm + .9, tB - .2]) bx(sF + .3, sF + .5, t - .1, t + .1, y0 - .2, y1 - .15, 0, white);
+  for (const t of [tm - 1.6, tm - .8, tm + .8, tm + 1.6]){ pl(white, .75, 1.15, sF + .02, t, y0 + 1.15, 1, 0); pl(glass, .62, 1.0, sF + .04, t, y0 + 1.15, 1, 0); }
+  bx(sF + .35, sF + .45, tA, tB, y0 + .55, y0 + .62, 0, white); for (let t = tA + .1; t < tB; t += .16) bx(sF + .38, sF + .42, t - .02, t + .02, y0 - .1, y0 + .55, 0, white);
+  // the brick chimney on the south side
+  bx(S0 - 6.6, S0 - 5.7, T0 + w, T0 + w + .55, -.4, E + 3.0, 0, mat(0x8e4a38, .85));
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

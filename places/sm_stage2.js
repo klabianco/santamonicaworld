@@ -8327,6 +8327,24 @@ export function buildFourth3010(g, P3){ const grp = new THREE.Group(), mat = mat
     for (const t of [c + .9, (c + d)/2, d - .9]){ pl(green, 1.3, 1.0, b + .02, t, y1 - 1.0, 1, 0); pl(glass, 1.1, .85, b + .04, t, y1 - 1.0, 1, 0); }
     for (const t of [T0 + 2.2, T0 + w - 2.2]){ pl(green, 2.2, 1.5, S0 + .02, t, F + 1.7, 1, 0); pl(glass, 2.0, 1.3, S0 + .04, t, F + 1.7, 1, 0); } }
   g.add(grp); mergeStatic(grp); }
+// 217 Ashland Ave at 2nd St: the 1915 4-unit apartment house, now one house in taupe stucco (see ASHLAND217)
+export function buildAshland217(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 563.8) < .8 && Math.abs(b.box[1] - 1813.4) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), taupe = mat(0xc9bba4, .95), trimM = mat(0xd6cab5, .9), dark = mat(0x2e3236, .6), glass = mat(0x353d45, .3), Y0 = landH(574.5, 1828) - .1, W = (s, t, y) => P3(s, t, Y0 + y);
+  const bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0), H = 7.0, TF = 1827.25, SE = 580.62;
+  streetExtrusion(grp, W)(B.p, -2, H, taupe); LAND_BOXES.push([...B.box, Y0 + H + 2.4]);
+  // the deep flat cornice, the little penthouse and the chimney on the west side
+  bx(566.4, 581.4, 1812.8, 1828.1, H - .1, H + .35, 0, trimM); bx(566.3, 581.5, 1812.7, 1828.2, H - .3, H - .1, 0, mat(0xb8aa92, .9));
+  bx(571.6, 577.4, 1816.4, 1821.6, H + .35, H + 1.9, 0, taupe); bx(571.2, 577.8, 1816.0, 1822.0, H + 1.9, H + 2.15, 0, trimM);
+  bx(567.4, 568.6, 1818.4, 1819.6, H - .5, H + 2.6, 0, taupe); bx(567.3, 568.7, 1818.3, 1819.7, H + 2.6, H + 2.75, 0, trimM);
+  // the Ashland front: big dark-framed windows either side, the bronze door under a flat hood, a small window over it
+  for (const [s, w, y] of [[570.6, 2.4, 1.7], [578.4, 2.4, 1.7], [570.6, 2.4, 4.9], [578.4, 2.4, 4.9], [574.5, 1.0, 4.9]]){ pl(dark, w + .2, 1.55, s, TF + .02, y, 0, 1); pl(glass, w, 1.35, s, TF + .04, y, 0, 1); }
+  pl(trimM, 1.6, 2.7, 574.5, TF + .02, 1.35, 0, 1); pl(mat(0x5a3a26, .5), 1.3, 2.45, 574.5, TF + .04, 1.25, 0, 1); bx(573.3, 575.7, TF, TF + .7, 2.75, 3.15, 0, trimM);
+  for (let i = 0; i < 4; i++) bx(573.6, 575.4, TF + .1 + .32*i, TF + .42 + .32*i, -.4, .15*(4 - i), 0, mat(0xd0c6b6, .9));
+  // the 2nd St side
+  for (const t of [1816.2, 1820.3, 1824.4]) for (const y of [1.7, 4.9]){ pl(dark, 2.0, 1.55, SE + .02, t, y, 1, 0); pl(glass, 1.8, 1.35, SE + .04, t, y, 1, 0); }
+  // the garden wall to the west
+  bx(559.2, 567, 1826.3, 1826.7, -.4, 2.3, 0, taupe);
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

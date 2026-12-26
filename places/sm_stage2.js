@@ -8282,6 +8282,18 @@ export function buildThird2544(g, P3){ if (!CITY.bldgs.find(b => b.box && Math.a
   for (const t of [TM - 1.2, TM + 1.2]){ bx(654.6, 655.5, t - .45, t + .45, -.3, 1.15, 0, stone); bx(654.7, 655.4, t - .18, t + .18, 1.15, 1.45, 0, mat(0xf3e7b8, .5)); }
   for (const [a, b] of [[T0, TM - 1.65], [TM + 1.65, T1]]){ bx(654.95, 655.15, a, b, .75, .9, 0, green); bx(654.95, 655.15, a, b, .3, .4, 0, green); for (let t = a + .1; t < b; t += 1.5) bx(654.9, 655.2, t - .07, t + .07, -.3, .95, 0, green); }
   g.add(grp); mergeStatic(grp); }
+// 2015-2017 Main St: the 1923 Paige-Jewett auto showroom, now a bright blue market (see MAIN2015)
+export function buildMain2015(g, P3){ if (!CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 482.4) < .8 && Math.abs(b.box[1] - 735.4) < .8)) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), blue = mat(0x1e9bd8, .8), navy = mat(0x1d3550, .8), glass = mat(0x2c3238, .3), Y0 = landH(482, 760) - .1, W = (s, t, y) => P3(s, t, Y0 + y);
+  const ext = (P, y0, y1, m) => streetExtrusion(grp, W)(P, y0, y1, m), bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0), H = 5.0, S = 482.34;
+  ext([[482.4, 735.4], [488.8, 735.6], [488.6, 751], [482.4, 751]], -2, 4.2, mat(0xd9d2c2, .95)); ext([[482.4, 751], [498, 751.6], [497.6, 770.4], [482.4, 769.2]], -2, H, blue);
+  LAND_BOXES.push([482.4, 735.4, 498, 770.4, Y0 + H + .3]);
+  // the parapet cap, big shop windows, the recessed glass entry, the blue side door with a window over it
+  bx(S - .25, S + 1.0, 751, 769.2, H - .25, H + .05, 0, navy);
+  for (const [t, w, h, y] of [[755, 4.6, 2.0, 1.8], [759.8, 2.6, 2.0, 1.8], [764.6, 4.0, 2.6, 1.5]]){ pl(navy, w + .2, h + .2, S - .02, t, y, -1, 0); pl(glass, w, h, S - .04, t, y, -1, 0); }
+  bx(S - .2, S, 762.5, 766.7, 3.1, 3.5, 0, navy); pl(mat(0x2a8fd0, .7), 1.1, 2.2, S - .03, 768.0, 1.1, -1, 0); pl(glass, .9, .8, S - .03, 768.0, 3.1, -1, 0);
+  for (const t of [751.4, 761.5, 768.9]) bx(S - .15, S, t - .2, t + .2, 0, H - .25, 0, mat(0x1a8cc6, .8));
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

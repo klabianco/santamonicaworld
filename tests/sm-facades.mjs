@@ -21,9 +21,10 @@ init({
   SMCT:spec(1031.8,-724.4,6), WIL530:spec(961.2,-816.7,18.4),
   SIXTH1218:spec(0,0,1), SIXTH1519:spec(1030.6,-195.2,17.6)
 });
+const run=r=>{ if(r?.next) for(const _ of r); };   // (some builders work in slices)
 for(const build of [buildSMCT,buildWil530,buildSixth1519]){
   const group=new THREE.Group();
-  build(group,P3);
+  run(build(group,P3));
   assert.equal(boxes.length,1);
   const box=boxes.pop();
   let hit=false;
@@ -37,7 +38,7 @@ for(const build of [buildSMCT,buildWil530,buildSixth1519]){
 }
 
 const beach=new THREE.Group(), roofs=[];
-buildNBeach(beach,P3);
+run(buildNBeach(beach,P3));
 beach.traverse(mesh=>{
   if(mesh.material?.color.getHex()===0x6b4b3f && mesh.material.side===THREE.DoubleSide) roofs.push(mesh);
 });
@@ -45,7 +46,7 @@ assert(roofs.length>=2,'North Beach houses have double-sided hipped roofs');
 assert(roofs.every(m=>m.material===roofs[0].material),'same-color roofs share their material');
 
 const site=new THREE.Group();
-buildSite1435(site,P3);
+run(buildSite1435(site,P3));
 const sides=site.children[0].children.filter(m=>m.geometry?.type==='BufferGeometry'&&m.geometry.attributes.uv);
 assert.equal(sides.length,4);
 for(const mesh of sides){

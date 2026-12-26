@@ -153,7 +153,7 @@ const quality = {
   composer:{readBuffer:{}}, GFX:[{bloom:false},{bloom:true}], gfx:1, gfxCap:1,
   gfxUpAt:-99, frameMs:16, gfxT:0, time:0, displayCadence:{limited:false}, applyGfx(){},
   warmLater(mesh, target, done){work.push({target,done});},
-  TOUCH_DEVICE:false, BATCH:{queue:[],dirty:new Set(),scan:null}, WARMQ:{i:0,q:[]}
+  TOUCH_DEVICE:false, REVEAL:{q:[]}, BATCH:{queue:[],dirty:new Set(),scan:null}, WARMQ:{i:0,q:[]}
 };
 quality.oceanScene.add(new T.Mesh(geo.paint,material), new T.Mesh(geo.dark,material));
 const controller = source.slice(source.indexOf('let coastSlowTime ='),source.indexOf('// Shaders built in the background'));

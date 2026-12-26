@@ -7985,6 +7985,54 @@ export function buildCourt227(g, P3){ const bs = [[579, 1457.6], [579.6, 1470], 
   { const Y = landH(578, 1474) - .1; for (const [t0, t1] of [[1457, 1468.6], [1470.4, 1487.2]]){ const me = new THREE.Mesh(new THREE.BoxGeometry(.3, .7, t1 - t0), cream); me.position.set(...P3(577.8, (t0 + t1)/2, Y + .2)); me.lookAt(...P3(577.8, t1 + 10, Y + .2)); grp.add(me); } }
   for (const [s, t] of [[586, 1490.2], [592, 1490.7], [600, 1491.3], [578.6, 1462], [578.6, 1482]]){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(.5, 1), mat(0x6f9a68, .9)); c.position.set(...P3(s, t, landH(s, t) + .35)); c.scale.y = .7; grp.add(c); }
   g.add(grp); mergeStatic(grp); }
+// the 1901-1904 beach cottages on Fraser Ave (see FRASER)
+export function buildFraser(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85), white = mat(0xf7f6f1, .8), glass = mat(0x353e47, .3), k = .088, n = Math.hypot(1, k);
+  const dbl = m => { const mm = m.clone(); mm.side = THREE.DoubleSide; return mm; };
+  const tri = (pts, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => p), 3)); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const clapTex = (c1, c2) => { const tx = canvasTex(64, 64, (x, w, h) => { x.fillStyle = c1; x.fillRect(0, 0, w, h); x.fillStyle = c2; for (let y = 12; y < h; y += 13) x.fillRect(0, y, w, 2); }, true); tx.repeat.set(1, 1/.65); return new THREE.MeshStandardMaterial({ map: tx, roughness: .85 }); };
+  const house = o => { const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - o.box[0]) < 1.2 && Math.abs(b.box[1] - o.box[1]) < 1.2); if (!B) return;
+    // u along the front (+s), v out toward Fraser Ave, from the front corner at the smaller s
+    const sd = o.north ? 1 : -1, ST = (u, v) => [o.s0 + u/n - sd*v*k/n, o.t0 + u*k/n + sd*v/n];
+    const Y0 = landH(...ST(o.w/2, 0)) - .1, W = (u, v, y) => P3(...ST(u, v), Y0 + y), F = o.F, E = F + (o.two ? 5.6 : 3.1);
+    const ext = (u0, u1, v0, v1, y0, y1, m) => { const P = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => ST(u, v)); streetExtrusion(grp, (s, t, y) => P3(s, t, Y0 + y))(P, y0, y1, m); };
+    const pl = (m, w, h, u, v, y) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(...W(u, v, y)); me.lookAt(...W(u, v + 10, y)); grp.add(me); return me; };
+    const rb = (u0, u1, v0, v1, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, y1 - y0, v1 - v0), m), uc = (u0 + u1)/2, vc = (v0 + v1)/2, yc = (y0 + y1)/2; me.position.set(...W(uc, vc, yc)); me.lookAt(...W(uc, vc + 10, yc)); grp.add(me); return me; };
+    const wall = clapTex(o.c1, o.c2), trim = mat(o.trim, .8), roofM = dbl(mat(o.roof, .9)), w = o.w, D = -o.d, P = o.porch || 2.4;
+    ext(0, w, D, 0, -2, F, o.garage ? mat(0xd8c9a8, .9) : trim); ext(0, w, D, o.enclosed ? 0 : -P, F, E, wall); LAND_BOXES.push([...B.box, Y0 + E + .5]);
+    for (const u of [0, w]) rb(u - .08, u + .08, -.08, .08, F, E, white);
+    // a hip roof with flared eaves (two slopes: steep, then a kick at the edge)
+    { const o2 = .55, rise = o.two ? 3.6 : 3.0, um = w/2, vm = D/2, half = Math.min(w, -D)/2, r0 = W(um, Math.min(-half + 0, vm), E + rise), r1 = W(um, Math.max(D + half, vm), E + rise), ca = [W(-o2, o2, E - .25), W(w + o2, o2, E - .25), W(w + o2, D - o2, E - .25), W(-o2, D - o2, E - .25)];
+      const kk = [W(.25, -.25, E + .25), W(w - .25, -.25, E + .25), W(w - .25, D + .25, E + .25), W(.25, D + .25, E + .25)];
+      for (let i = 0; i < 4; i++){ const j = (i + 1) % 4; tri([ca[i], ca[j], kk[j], ca[i], kk[j], kk[i]], roofM); }
+      tri([kk[0], kk[1], r0, kk[1], kk[2], r1, kk[1], r1, r0, kk[2], kk[3], r1, kk[3], kk[0], r0, kk[3], r0, r1], roofM); }
+    // the full-width front porch under the main roof: enclosed with windows, or open on tapered columns with a railing
+    rb(0, w, -P, 0, -.6, F, mat(0xbdb5aa, .9));
+    if (o.enclosed){ ext(.1, w - .1, -.25, 0, F, F + .8, wall); for (let u = .5; u < w - .3; u += 1.05){ if (Math.abs(u - o.door) < .6) continue; pl(white, .95, 1.4, u, .02, F + 1.6); pl(glass, .8, 1.25, u, .04, F + 1.6); } pl(white, 1.05, 2.25, o.door, .02, F + 1.12); pl(mat(o.doorC || 0xf3f1ea, .7), .9, 2.1, o.door, .04, F + 1.05); rb(0, w, -.2, .1, E - .45, E, white); }
+    else { for (const u of [.2, w/2 - 1.4, w/2 + 1.4, w - .2]){ rb(u - .16, u + .16, -.3, .02, F, F + .9, wall); const ch = (o.two ? F + 2.8 : E - .5) - F - .9, c = new THREE.Mesh(new THREE.CylinderGeometry(.11, .17, ch, 6), white); c.position.set(...W(u, -.14, F + .9 + ch/2)); grp.add(c); }
+      for (const [a, b] of [[.2, w/2 - .7], [w/2 + .7, w - .2]]){ rb(a, b, -.2, -.08, F + .8, F + .9, white); for (let u = a + .12; u < b; u += .14) rb(u - .025, u + .025, -.16, -.12, F, F + .8, white); }
+      if (o.two){ rb(0, w, -.2, .1, F + 2.8, F + 3.1, white); ext(0, w, -P, -.15, F + 3.1, E, wall); tri([W(-.2, .5, F + 3.1), W(w + .2, .5, F + 3.1), W(w + .2, -.15, F + 3.5), W(-.2, .5, F + 3.1), W(w + .2, -.15, F + 3.5), W(-.2, -.15, F + 3.5)], roofM); for (const e of [-3, -1, 1, 3]){ pl(white, 1.0, 1.45, w/2 + e, -.13, F + 4.4); pl(glass, .85, 1.3, w/2 + e, -.11, F + 4.4); } } else rb(0, w, -.2, .1, E - .5, E, white); pl(white, 1.1, 2.3, w/2, -P + .03, F + 1.15); pl(mat(o.doorC || 0x2b2b2b, .7), .9, 2.1, w/2, -P + .05, F + 1.05); for (const e of [-1.9, 1.9]){ pl(white, 1.2, 1.5, w/2 + e, -P + .03, F + 1.7); pl(glass, 1.0, 1.3, w/2 + e, -P + .05, F + 1.7); } }
+    // steps up to the porch
+    { const nS = Math.max(2, Math.round(F/.2)), sw = 1.4; for (let i = 0; i < nS; i++) rb(o.step - sw/2, o.step + sw/2, 0, .3*(nS - i), -.6, F*(i + 1)/(nS + .5), mat(o.stepC || 0xd8d4cc, .9)); }
+    // a dormer in the middle of the front slope: twin gables, or one gable (half-timbered), or a whole front gable over the porch
+    const roofY = E + .25, dv = -1.0;
+    const gableBox = (uc, wd, v0, y0, h, face) => { rb(uc - wd/2, uc + wd/2, v0 - 1.6, v0, y0, y0 + h, wall); const pk = y0 + h + wd*.45; tri([W(uc - wd/2 - .2, v0 + .25, y0 + h), W(uc, v0 + .25, pk), W(uc, v0 - 1.8, pk), W(uc - wd/2 - .2, v0 + .25, y0 + h), W(uc, v0 - 1.8, pk), W(uc - wd/2 - .2, v0 - 1.8, y0 + h), W(uc + wd/2 + .2, v0 + .25, y0 + h), W(uc, v0 + .25, pk), W(uc, v0 - 1.8, pk), W(uc + wd/2 + .2, v0 + .25, y0 + h), W(uc, v0 - 1.8, pk), W(uc + wd/2 + .2, v0 - 1.8, y0 + h)], roofM);
+      tri([W(uc - wd/2, v0 + .01, y0 + h), W(uc + wd/2, v0 + .01, y0 + h), W(uc, v0 + .01, pk - .05)], dbl(face || wall)); };
+    if (o.dormer === 'twin'){ const uc = w/2; for (const e of [-.75, .75]) gableBox(uc + e, 1.5, dv, roofY, 1.0); for (const e of [-.75, .75]){ pl(white, 1.2, .75, uc + e, dv + .02, roofY + .5); pl(glass, 1.05, .6, uc + e, dv + .04, roofY + .5); } }
+    if (o.dormer === 'gable'){ const uc = w/2, ht = canvasTex(64, 64, (x, ww, hh) => { x.fillStyle = o.c1; x.fillRect(0, 0, ww, hh); x.fillStyle = '#f7f6f1'; for (let i = 6; i < ww; i += 13) x.fillRect(i, 0, 3, hh); x.fillRect(0, hh - 6, ww, 6); }, false); gableBox(uc, 2.6, dv, roofY, 1.1, new THREE.MeshStandardMaterial({ map: ht, roughness: .8 })); for (const e of [-.8, 0, .8]){ pl(white, .7, .7, uc + e, dv + .02, roofY + .55); pl(glass, .56, .56, uc + e, dv + .04, roofY + .55); } }
+    if (o.dormer === 'front'){ const uc = w/2, wd = w*.62, y0 = E - .3, pk = y0 + 2.4; rb(uc - wd/2, uc + wd/2, -.25, .05, E - .6, y0, white);
+      tri([W(uc - wd/2 - .3, .35, y0), W(uc, .35, pk), W(uc, -4, pk), W(uc - wd/2 - .3, .35, y0), W(uc, -4, pk), W(uc - wd/2 - .3, -4, y0), W(uc + wd/2 + .3, .35, y0), W(uc, .35, pk), W(uc, -4, pk), W(uc + wd/2 + .3, .35, y0), W(uc, -4, pk), W(uc + wd/2 + .3, -4, y0)], roofM);
+      tri([W(uc - wd/2, .02, y0), W(uc + wd/2, .02, y0), W(uc, .02, pk - .1)], dbl(wall)); for (let i = -3; i <= 3; i++){ const a = i*.32, me = new THREE.Mesh(new THREE.BoxGeometry(.06, 1.5, .04), white); me.position.set(...W(uc + Math.sin(a)*.75, .05, y0 + .1 + Math.cos(a)*.75)); me.lookAt(...W(uc + Math.sin(a)*.75, 10, y0 + .1 + Math.cos(a)*.75)); me.rotateZ(-a); grp.add(me); } }
+    // the garage dug in under 129, its door at the sidewalk
+    if (o.garage){ rb(.6, w - .6, 0, 2.6, -.5, F - .1, mat(0xd8c9a8, .9)); pl(mat(0xd9c49a, .8), w - 2.2, 2.1, w/2, 2.62, 1.05); for (let y = .45; y < 2.1; y += .42) pl(mat(0xc4ae86, .8), w - 2.2, .05, w/2, 2.64, y); rb(.4, w - .4, 0, 2.7, F - .1, F + .2, mat(0x8a5a46, .9)); const iv = new THREE.Mesh(new THREE.BoxGeometry(w - 1, .7, .8), mat(0x4f7a38, .95)); iv.position.set(...W(w/2, 2.2, F + .5)); iv.lookAt(...W(w/2, 12, F + .5)); grp.add(iv); }
+    // side windows
+    for (const v of [-P - 1.5, -P - 4.5, D + 2]) for (const u of [-.02, w + .02]){ const me = new THREE.Mesh(new THREE.PlaneGeometry(.8, 1.2), glass); me.position.set(...W(u, v, F + 1.7)); me.lookAt(...W(u < 1 ? -10 : w + 10, v, F + 1.7)); grp.add(me); }
+    if (o.picket) for (let u = -.4; u < w + .4; u += .22){ if (Math.abs(u - o.step) < .8) continue; rb(u - .04, u + .04, 2.0, 2.05, -.3, .95, white); } };
+  house({ box: [269.8, 1353.4], s0: 270.0, t0: 1353.7, w: 6.2, d: 11.4, F: .9, c1: '#efe6cf', c2: '#d8ceb4', trim: 0x4e7a64, roof: 0x55705f, enclosed: true, door: 4.9, step: 4.9, dormer: 'twin', stepC: 0x4e8a76 });
+  house({ box: [277.6, 1352], s0: 277.7, t0: 1354.6, w: 6.8, d: 12, F: 2.8, c1: '#8d9aa6', c2: '#79868f', trim: 0xe9e3d6, roof: 0x6c6e70, enclosed: true, door: 5.6, step: 5.6, dormer: 'twin', garage: true });
+  house({ box: [285.4, 1355], s0: 285.5, t0: 1355.1, w: 6.4, d: 12, F: 1.3, c1: '#79a9e6', c2: '#6390cc', trim: 0x6a9ad8, roof: 0x9c9a8e, enclosed: true, door: 3.2, step: 3.2, dormer: 'gable', stepC: 0xf3f3f3 });
+  house({ box: [292.6, 1352.8], s0: 292.7, t0: 1352.9, w: 6.6, d: 13, F: .9, c1: '#7fb5b3', c2: '#6c9f9d', trim: 0x6c9f9d, roof: 0x7a6a5e, P: 2.4, porch: 2.4, enclosed: false, step: 3.3, dormer: 'front', picket: false, doorC: 0x2a2a2a });
+  house({ box: [284.4, 1309.4], s0: 286.4, t0: 1336.2, north: true, two: true, w: 9.2, d: 19, F: 1.5, c1: '#f2ead6', c2: '#ddd3bb', trim: 0xf2ead6, roof: 0x8a5a48, enclosed: false, porch: 2.6, step: 4.6, dormer: 'twin', picket: true });
+  g.add(grp); mergeStatic(grp); }
 // the Big Blue Bus yard on 7th St (see BBBYARD)
 export function buildBBBYard(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1088.2) < 1.2 && Math.abs(b.box[1] - 52.4) < 1.2); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), Y0 = B.top - B.h, [S0, T0, S1, T1] = B.box;

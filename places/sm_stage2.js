@@ -9217,3 +9217,26 @@ export function buildFirehouse(g, P3){ const B = CITY.bldgs.find(b => b.box && M
     m.scale.set((s1 - s0)/Math.SQRT2, rise, (t1 - t0)/Math.SQRT2); grp.add(m); };
   hip(548.6, 2289.6, 565.4, 2315.8, 2.6); hip(548.4, 2282.6, 555, 2290.4, 1.8);
   g.add(grp); mergeStatic(grp); }
+// 220 Rose Ave, Venice, the old gas company office (1938) that was The Rose cafe 1979-2024: a 1-story gray concrete block building, the
+// recessed front door in a frame painted with big pink roses, teal steel multi-pane windows, rusty steel planters out front (OPN "Street Seen"
+// 2012-2015 photos; OSM 413242013 = the game's 1938 box). The Rose closed Dec 15, 2024, so no name on it. Guesses: sizes, the mural, the other sides.
+export function buildRose220(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 567.2) < .8 && Math.abs(b.box[1] - 2341.2) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), block = mat(0xb9b9b4, .9), rust = mat(0x8a4a2a, .9), Y0 = Math.min(landH(573, 2341.2), landH(596.6, 2345)) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 5.1, PX = 30;
+  streetExtrusion(grp, W)(B.p, -2, H, block); LAND_BOXES.push([...B.box, Y0 + H + .8]);
+  const facade = (A, Bp, draw) => { const L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L], n = [d[1], -d[0]], at = (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o];
+    const tex = canvasTex(Math.round(L*PX), Math.round(H*PX), (x, w, h) => { const X = v => v*PX, Yp = y => (H - y)*PX, R = (v0, y0, v1, y1, c) => { x.fillStyle = c; x.fillRect(X(v0), Yp(y1), X(v1 - v0), (y1 - y0)*PX); }, Lv = w/PX;
+      x.fillStyle = '#b9b9b4'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(90,90,86,.3)'; x.lineWidth = 1; for (let y = 0; y < h; y += 6){ x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); for (let i = (y/6 % 2)*6; i < w; i += 12){ x.beginPath(); x.moveTo(i, y); x.lineTo(i, y + 6); x.stroke(); } }
+      R(0, 4.85, Lv, 5.1, '#cfcfca');
+      const win = (v0, v1) => { R(v0, 1.0, v1, 3.7, '#2f7a7a'); for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) R(v0 + .08 + i*(v1 - v0 - .1)/6, 1.08 + j*.65, v0 + (i + 1)*(v1 - v0 - .1)/6, 1.0 + (j + 1)*.65, '#33404a'); };
+      draw(x, X, Yp, R, win, Lv); }, false, true);
+    const fm = new THREE.Mesh(new THREE.PlaneGeometry(L, H), new THREE.MeshStandardMaterial({ map: tex, roughness: .85 })), q = at(L/2, .04), r = at(L/2, 10); fm.position.set(...W(...q, H/2)); fm.lookAt(...W(...r, H/2)); grp.add(fm);
+    return (u, o, w, dd, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, y1 - y0, dd), m), q2 = at(u, o), r2 = at(u, o + 10); me.position.set(...W(...q2, (y0 + y1)/2)); me.lookAt(...W(...r2, (y0 + y1)/2)); grp.add(me); }; };
+  // the Rose Ave front: the rose-painted entry between two windows, one more window on the short west part
+  const rb = facade([582, 2342.2], [596.6, 2345], (x, X, Yp, R, win, Lv) => { const c = Lv/2; win(1.0, 3.8); win(Lv - 3.8, Lv - 1.0);
+    R(c - 2.9, 0, c + 2.9, 4.3, '#d9d9d4'); R(c - 2.5, 0, c + 2.5, 3.95, '#e9a7bd');
+    for (const [rx, ry, rr] of [[c - 1.5, 2.7, .9], [c + 1.3, 3.0, 1.0], [c - 1.9, 1.2, .7], [c + 1.8, 1.4, .8], [c, 3.4, .5]]) for (let k = 0; k < 7; k++){ const f = 1 - k*.13, an = k*1.1; x.fillStyle = ['#c84f7e', '#f0b3c8', '#d9668f', '#f6c9d7', '#b8456f', '#eea1bb', '#9e3a60'][k]; x.beginPath(); x.ellipse(X(rx + Math.cos(an)*rr*.12*k/3), Yp(ry + Math.sin(an)*rr*.1*k/3), rr*PX*f, rr*PX*f*.78, an, 0, 7); x.fill(); }
+    R(c - .55, 0, c + .55, 2.4, '#1e2224'); R(c - .45, .1, c + .45, 2.3, '#3a4044'); x.fillStyle = '#555'; x.font = 'bold 12px sans-serif'; x.textAlign = 'center'; x.fillText('220', X(c), Yp(4.08)); });
+  facade([573, 2341.2], [582, 2342.2], (x, X, Yp, R, win, Lv) => { win(Lv/2 - 1.4, Lv/2 + 1.4); });
+  rb(14.6/2, .2, 6.0, .4, 4.1, 4.35, block);
+  for (const u of [2.4, 12.2]) rb(u, 1.4, 3.0, .9, 0, .75, rust);
+  g.add(grp); mergeStatic(grp); }

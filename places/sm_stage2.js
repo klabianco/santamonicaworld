@@ -8071,6 +8071,26 @@ export function buildHollisterCourt(g, P3){ const grp = new THREE.Group(), mat =
     for (let i = 0; i < seg.length - 1; i++){ const [a0, b0] = seg[i], [a1, b1] = seg[i + 1], G = (s, t) => P3(s, t, landH(s, t) + .05), q = [G(a0, b0 - .8), G(a1, b1 - .8), G(a1, b1 + .8), G(a0, b0 + .8)];
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute([...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]], 3)); geo.computeVertexNormals(); const mm = walk.clone(); mm.side = THREE.DoubleSide; grp.add(new THREE.Mesh(geo, mm)); } }
   g.add(grp); mergeStatic(grp); }
+/* Three more Ocean Park houses from the Ocean Park News's "The Street Seen": 126 Wadsworth Ave (1905, rebuilt bigger in 1986: two floors of
+   gray-green siding, bay windows, a porch, a picket fence), 123 Ocean Park Blvd (the 1902 beach cottage: a white front gable, blue trim,
+   the broad porch on columns, its brick base from 1946), and 437 Ashland Ave (1912 Craftsman bungalow: cream siding, the front gable on
+   brackets, clinker brick porch piers and chimney, a dark wood door). (Guesses: 123's lot is counted on the parcel map, the 4th from
+   Barnard Way; the backs and sides; 126's depth.) See OP_HOUSES2. */
+export function buildOPHouses2(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85);
+  const clinker = new THREE.MeshStandardMaterial({ roughness: .95, map: canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#6a4a40'; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 6) for (let i = -10; i < w; i += 14){ const v = (i*7 + y*13) % 5; x.fillStyle = ['#8a4a3a', '#5a3a36', '#9a6048', '#4a3434', '#7a5446'][v]; x.fillRect(i + (y % 12 ? 7 : 0) + (v - 2), y + (v % 2), 12 + v % 3, 5); } }, true) });
+  const brick = new THREE.MeshStandardMaterial({ roughness: .9, map: canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#d6cbbd'; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 5) for (let i = -8; i < w; i += 16){ x.fillStyle = `hsl(9,${48 + (i*3 + y*7) % 12}%,${40 + (i*11 + y*5) % 8}%)`; x.fillRect(i + (y % 10 ? 8 : 0), y, 15, 4); } }, true) });
+  const put = (m, w, h, dd, s, t, y) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), m); me.position.set(...P3(s, t, y)); grp.add(me); return me; };
+  // 126 Wadsworth Ave (south side, faces north)
+  beachHouse(grp, P3, { box: [292.6, 1206.2], s0: 292.8, t0: 1206.4, e: [1, 0], out: [0, -1], w: 7.4, d: 24, F: 1.0, two: true, c1: '#a9b9b2', c2: '#93a39c', trim: 0xf4f3ee, roof: 0x6c7175, enclosed: false, porch: 2.6, step: 3.7, picket: true, stepC: 0xd8d4cc });
+  { const Y = landH(299.5, 1212) - .1, wh = mat(0xf4f3ee, .8), gl = mat(0x353e47, .3); put(mat(0xa9b9b2, .85), 1.0, 5.2, 3.0, 300.65, 1213, Y + 3.7); for (const y of [2.2, 5.0]){ const pn = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.4), gl); pn.position.set(...P3(301.17, 1213, Y + y)); pn.lookAt(...P3(311, 1213, Y + y)); grp.add(pn); } put(wh, 1.2, .2, 3.2, 300.65, 1213, Y + 6.35); }
+  // 123 Ocean Park Blvd (north side, faces south)
+  beachHouse(grp, P3, { box: [285.8, 1388.4], s0: 286.1, t0: 1406.1, e: [1, 0], out: [0, 1], w: 7.4, d: 16.8, F: 1.1, c1: '#f2f1ec', c2: '#dcdad2', trim: 0x7f97c2, roof: 0x6d5f52, enclosed: true, door: 3.7, step: 3.7, dormer: 'front', doorC: 0xf3f1ea, stepC: 0xa5553f });
+  { const Y = landH(289.8, 1406) - .1, bm = brick.clone(); bm.map = brick.map.clone(); bm.map.repeat.set(5, 1.1); bm.map.needsUpdate = true; put(bm, 7.5, 1.6, .25, 289.8, 1406.2, Y + .3); }
+  // 437 Ashland Ave (north side, faces south)
+  beachHouse(grp, P3, { box: [860.6, 1827.6], s0: 862.0, t0: 1845.6, e: [1, 0], out: [0, 1], w: 11.6, d: 15.5, F: .9, c1: '#e8ddb6', c2: '#d2c79f', trim: 0x6b4a32, roof: 0x7d6e60, enclosed: false, porch: 2.8, step: 5.8, dormer: 'front', doorC: 0x5a3422, stepC: 0x9a4a3a });
+  { const Y = landH(867.8, 1845) - .1, w = 11.6; for (const u of [.2, w/2 - 1.4, w/2 + 1.4, w - .2]) put(clinker, .55, .9 + .9 + .35, .55, 862.0 + u, 1845.45, Y + .55 + .2);
+    put(clinker, .9, 7.2, 1.3, 861.55, 1838, Y + 3.1); put(mat(0x8a3a2a, .9), 1.0, .25, 1.4, 861.55, 1838, Y + 6.8); }
+  g.add(grp); mergeStatic(grp); }
 export function buildFraser(g, P3){ const grp = new THREE.Group();
   beachHouse(grp, P3, { box: [269.8, 1353.4], s0: 270.0, t0: 1353.7, w: 6.2, d: 11.4, F: .9, c1: '#efe6cf', c2: '#d8ceb4', trim: 0x4e7a64, roof: 0x55705f, enclosed: true, door: 4.9, step: 4.9, dormer: 'twin', stepC: 0x4e8a76 });
   beachHouse(grp, P3, { box: [277.6, 1352], s0: 277.7, t0: 1354.6, w: 6.8, d: 12, F: 2.8, c1: '#8d9aa6', c2: '#79868f', trim: 0xe9e3d6, roof: 0x6c6e70, enclosed: true, door: 5.6, step: 5.6, dormer: 'twin', garage: true });

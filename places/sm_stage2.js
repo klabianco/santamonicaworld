@@ -8551,6 +8551,35 @@ export function buildMain2401(g, P3){ const B1 = CITY.bldgs.find(b => b.box && M
     pl(new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(128, 48, (x, w, h) => { x.fillStyle = '#5a5f63'; x.font = '30px Arial, sans-serif'; x.textAlign = 'center'; x.fillText('2403', w/2, 34); }, false) }), .5, .19, L - .9, .05, 2.2);
     if (!B1) g.add(grp); }
   mergeStatic(grp); }
+/* 2820 Main St, the northwest corner of Main and Ashland (rebuilt 1986, the box's date). From the Ocean Park News's photo looking across
+   the corner: one story of white stucco set back behind a patio, walls of glass between thin white mullions on the corner, the north part
+   a white wall with a cornice and two navy dome awnings over its doors, tables and a red umbrella out front. (Guesses: the tenant and its
+   sign, left off; the back; the big ficus trees in front are left to the street trees.) See MAIN2820. */
+export function buildMain2820(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 471) < .8 && Math.abs(b.box[1] - 1797) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), white = mat(0xf3f2ee, .9), glass = mat(0x2a3238, .25), navy = mat(0x1f2a48, .7), Y0 = landH(486, 1810) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 4.0;
+  streetExtrusion(grp, W)(B.p, -2, H, white); LAND_BOXES.push([...B.box, Y0 + H + .8]);
+  const face = (A, Bp) => { const L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L], n = [d[1], -d[0]], at = (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o];
+    const pl = (m, w, h, u, o, y) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m), q = at(u, o), r = at(u, o + 10); me.position.set(...W(...q, y)); me.lookAt(...W(...r, y)); grp.add(me); return me; };
+    const rb = (u, o, w, dd, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, y1 - y0, dd), m), q = at(u, o), r = at(u, o + 10); me.position.set(...W(...q, (y0 + y1)/2)); me.lookAt(...W(...r, (y0 + y1)/2)); grp.add(me); return me; };
+    return { L, pl, rb, at }; };
+  // walls of glass on the corner, thin white mullions, a white cap over them
+  const glassWall = (A, Bp) => { const { L, pl, rb } = face(A, Bp); pl(glass, L - .3, 2.9, L/2, .03, 1.85); for (let u = .15; u < L; u += 1.6) rb(u, .06, .1, .1, .35, 3.3, white); rb(L/2, .1, L, .2, 3.3, 3.55, white); rb(L/2, .08, L, .16, -.2, .4, white); };
+  glassWall([484.8, 1808.4], [484.8, 1811.4]); glassWall([484.8, 1811.4], [487.6, 1819.4]); glassWall([487.6, 1819.4], [483.8, 1820.2]); glassWall([483.6, 1821], [476.6, 1819.35]);
+  { const { L, rb } = face([483.6, 1821], [472.6, 1818.4]); rb(L/2, .08, L, .16, H - .1, H + .2, white); }
+  // the front building on Main (dated 1926): white walls with a cornice, two doors under navy dome awnings, one on Main and one on the corner
+  { const B2 = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 485.6) < .8 && Math.abs(b.box[1] - 1798.2) < .8);
+    if (B2){ streetExtrusion(grp, W)(B2.p, -2, 4.4, white); LAND_BOXES.push([...B2.box, Y0 + 5.4]);
+      for (const [A, Bp, du] of [[[495.4, 1799.2], [495.6, 1803.2], 2.0], [[495.6, 1803.2], [491.8, 1805.6], 2.25]]){ const F = face(A, Bp), { L, pl, rb } = F;
+        rb(L/2, .15, L + .2, .3, 3.75, 3.95, white); rb(L/2, .1, L, .2, 4.4, 4.95, white); rb(L/2, .16, L + .3, .32, 4.85, 5.0, white);
+        pl(mat(0x2b2b2b, .6), 1.2, 2.4, du, .03, 1.2); pl(glass, 1.0, 2.25, du, .05, 1.15);
+        const aw = new THREE.Mesh(new THREE.SphereGeometry(.85, 12, 6, 0, Math.PI, 0, Math.PI/2), navy); aw.scale.set(1, 1.05, .9); aw.position.set(...W(...F.at(du, .02), 2.55)); aw.lookAt(...W(...F.at(du, 10), 2.55)); grp.add(aw); }
+      { const { pl } = face([491.8, 1806.6], [486.2, 1806.2]); pl(white, 2.2, 1.6, 2.8, .02, 1.9); pl(glass, 2.0, 1.4, 2.8, .04, 1.9); } } }
+  // the patio out front: little tables, chairs, a red umbrella
+  const dark = mat(0x3a3a3a, .5), wood = mat(0x8a6a4a, .8);
+  for (const [s, t] of [[490.2, 1811.5], [491.2, 1815], [489.6, 1802.5]]){ const Yt = landH(s, t) - Y0, put = (w, h, d, ds, dt, y, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); me.position.set(...W(s + ds, t + dt, Yt + y)); grp.add(me); };
+    put(.8, .05, .8, 0, 0, .74, wood); put(.07, .72, .07, 0, 0, .37, dark); for (const e of [-.65, .65]){ put(.42, .05, .42, 0, e, .45, wood); put(.42, .45, .05, 0, e*1.3, .7, wood); } }
+  { const [s, t] = [491.2, 1815], Yt = landH(s, t) - Y0, pole = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 2.4, 6), dark); pole.position.set(...W(s, t, Yt + 1.2)); grp.add(pole); const um = new THREE.Mesh(new THREE.ConeGeometry(1.3, .5, 8), mat(0xc0302a, .8)); um.position.set(...W(s, t, Yt + 2.35)); grp.add(um); }
+  g.add(grp); mergeStatic(grp); }
 // the Beidler-Heuer Building, 2701 Main St at Hill (1923, a city landmark): red brick, a tile pent roof on brackets, shop windows (see MAIN2701)
 export function buildMain2701(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 513.6) < .8 && Math.abs(b.box[1] - 1633.2) < .8); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), cream = mat(0xf1ece0, .85), black = mat(0x1e2023, .6), glass = mat(0x2c3238, .3), tile = mat(0xa8452e, .85), Y0 = landH(514.5, 1645) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 4.6;

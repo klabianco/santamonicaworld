@@ -8471,10 +8471,10 @@ export function buildAshland217(g, P3){ const B = CITY.bldgs.find(b => b.box && 
   // the garden wall to the west
   bx(559.2, 567, 1826.3, 1826.7, -.4, 2.3, 0, taupe);
   g.add(grp); mergeStatic(grp); }
-// 2810-2818 Main St: the 1912 row of five brick stores north of Ashland, moved back 40 ft in 1926 (see MAIN2810)
-export function buildMain2810(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 474.8) < .8 && Math.abs(b.box[1] - 1729.6) < .8); if (!B) return;
-  const grp = new THREE.Group(), mat = mattePalette(.85), wall = mat(0xe9e6de, .9), white = mat(0xf7f6f1, .8), black = mat(0x1e2023, .7), glass = mat(0x2c3238, .3), Y0 = landH(493, 1742) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 5.0;
-  const A = [492.2, 1730.8], Bp = [493.2, 1752.8], L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L], n = [d[1], -d[0]], at = (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o];
+// 2810-2818 Main St: the 1912 row of five brick stores north of Ashland, moved back 40 ft in 1926 (see MAIN2810). The 1926 box, 100 ft along Main, next to the corner building.
+export function buildMain2810(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 470.8) < .8 && Math.abs(b.box[1] - 1767.4) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), wall = mat(0xe9e6de, .9), white = mat(0xf7f6f1, .8), black = mat(0x1e2023, .7), glass = mat(0x2c3238, .3), Y0 = landH(495, 1784) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 5.0;
+  const A = [494.4, 1769.2], Bp = [495.4, 1799.2], L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L], n = [d[1], -d[0]], at = (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o];
   const pl = (m, w, h, u, o, y) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m), p = at(u, o), q = at(u, o + 10); me.position.set(...W(...p, y)); me.lookAt(...W(...q, y)); grp.add(me); };
   const rb = (u, o, w, dd, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, y1 - y0, dd), m), p = at(u, o), q = at(u, o + 10); me.position.set(...W(...p, (y0 + y1)/2)); me.lookAt(...W(...q, (y0 + y1)/2)); grp.add(me); };
   streetExtrusion(grp, W)(B.p, -2, H, wall); LAND_BOXES.push([...B.box, Y0 + H + .4]);

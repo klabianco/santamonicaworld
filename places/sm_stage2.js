@@ -9151,3 +9151,37 @@ export function buildStrand305(g, P3){ const B = CITY.bldgs.find(b => b.box && M
   facade([699.4, 1063.4], [675, 1061.6], 6, 5);
   const rb3 = facade([675, 1061.6], [674.8, 1048.8], 0, 3); rb3(6.4, .7, 11.5, 1.0, 0, 1.3, hedge);
   g.add(grp); mergeStatic(grp); }
+// El Tovar, 603 Ocean Ave at Alta (1927 "Hillsonia" by Frank H. Webster; renamed El Tovar 1936, Streamline remodel and penthouse added later):
+// a cream 4-story apartment house, five bays A-B-A-B-A on Ocean (projecting bays with single windows, recessed loggias with pink railings
+// between), a pale green cornice, the set-back penthouse with railings and the two-post tower in the middle (OPN "Street Seen" recent photo;
+// the game's box is OSM 422268381, dated 1996, 24.9 m). Guesses: that this box is it (SE corner of Ocean and Alta), sizes, the sides and back.
+export function buildElTovar(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 421) < .8 && Math.abs(b.box[1] + 1930.6) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), cream = mat(0xf1e9d6, .9), pink = mat(0xd98a84, .7), green = mat(0xb9d4c4, .8), Y0 = Math.min(...B.p.map(q => landH(...q))) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 19, PX = 20;
+  streetExtrusion(grp, W)(B.p, -2, H, cream); LAND_BOXES.push([...B.box, Y0 + H + 4]);
+  const win = (x, X, Yp, R, v0, v1, y0, y1) => { R(v0 - .12, y0 - .12, v1 + .12, y1 + .12, '#faf7ee'); R(v0, y0, v1, y1, '#4a3a34'); R((v0 + v1)/2 - .04, y0, (v0 + v1)/2 + .04, y1, '#faf7ee'); };
+  const facade = (A, Bp, draw) => { const L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L], n = [d[1], -d[0]], at = (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o];
+    const tex = canvasTex(Math.round(L*PX), Math.round(H*PX), (x, w, h) => { const X = v => v*PX, Yp = y => (H - y)*PX, R = (v0, y0, v1, y1, c) => { x.fillStyle = c; x.fillRect(X(v0), Yp(y1), X(v1 - v0), (y1 - y0)*PX); }, Lv = w/PX;
+      x.fillStyle = '#f1e9d6'; x.fillRect(0, 0, w, h); R(0, 17.6, Lv, 18.4, '#b9d4c4'); R(0, 17.45, Lv, 17.6, '#e2dccb'); R(0, 0, Lv, .6, '#ddd3bd'); draw(x, X, Yp, R, Lv); }, false);
+    const fm = new THREE.Mesh(new THREE.PlaneGeometry(L, H), new THREE.MeshStandardMaterial({ map: tex, roughness: .85 })), q = at(L/2, .04), r = at(L/2, 10); fm.position.set(...W(...q, H/2)); fm.lookAt(...W(...r, H/2)); grp.add(fm);
+    const rb = (u, o, w, dd, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, y1 - y0, dd), m), q2 = at(u, o), r2 = at(u, o + 10); me.position.set(...W(...q2, (y0 + y1)/2)); me.lookAt(...W(...r2, (y0 + y1)/2)); grp.add(me); };
+    rb(L/2, .25, L + .4, .5, 17.6, 18.4, green); rb(L/2, -.3, L - .6, .06, H + .9, H + 1.0, pink); for (let u = .4; u < L; u += .9) rb(u, -.3, .06, .06, H, H + 1.0, pink);
+    return { rb, L }; };
+  // Ocean Ave: the five bays (A 4 m, B 6.1 m)
+  const O = facade([421, -1906.2], [421, -1930.4], (x, X, Yp, R, Lv) => { const bays = [4, 6.1, 4, 6.1, 4]; let v = 0;
+    for (let k = 0; k < 5; k++){ const bw = bays[k], c = v + bw/2;
+      if (k % 2 === 0){ R(v, 0, v + .12, 17.45, '#e2dccb'); R(v + bw - .12, 0, v + bw, 17.45, '#e2dccb'); for (const y0 of [1.4, 5.6, 10.0, 14.4]) win(x, X, Yp, R, c - .6, c + .6, y0, y0 + 2.0); x.fillStyle = '#e2dccb'; x.beginPath(); x.arc(X(c), Yp(16.9), .35*PX, 0, 7); x.fill(); }
+      else { win(x, X, Yp, R, c - 1.6, c + 1.6, 1.4, 3.4); for (const y0 of [4.6, 9.0, 13.4]){ R(c - 2.3, y0, c + 2.3, y0 + 3.4, '#8a7a68'); R(c - 1.4, y0 + .3, c + 1.4, y0 + 2.9, '#5a4a40'); R(c - 2.4, y0 - .2, c + 2.4, y0, '#faf7ee'); R(c - 2.3, y0 + .9, c + 2.3, y0 + 1.0, '#d98a84'); for (let b = c - 2.2; b < c + 2.3; b += .25) R(b, y0, b + .07, y0 + .9, '#d98a84'); } }
+      v += bw; } });
+  for (const u of [6.6, 17.6]) for (const y0 of [4.6, 9.0, 13.4]) O.rb(u, .5, 4.8, 1.0, y0 - .25, y0, cream);
+  // the two sides get the same windows; the penthouse and the tower on top
+  const side = (A, Bp) => facade(A, Bp, (x, X, Yp, R, Lv) => { const nW = Math.max(2, Math.round(Lv/3.4)); for (let k = 0; k < nW; k++){ const c = (k + .5)*Lv/nW; for (const y0 of [1.4, 5.6, 10.0, 14.4]) win(x, X, Yp, R, c - .55, c + .55, y0, y0 + 1.9); } });
+  side([442.6, -1906.6], [422, -1906.2]); side([422, -1930.4], [442.6, -1930.6]);
+  const ph = [[424.5, -1927.6], [440.5, -1927.6], [440.5, -1909.2], [424.5, -1909.2]];
+  streetExtrusion(grp, W)(ph, H, H + 3.4, cream);
+  for (const [a, b] of [[ph[3], ph[0]], [ph[0], ph[1]], [ph[1], ph[2]], [ph[2], ph[3]]]){ const L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = [(a[0] + b[0])/2, (a[1] + b[1])/2], n = [(b[1] - a[1])/L, -(b[0] - a[0])/L];
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(L - 2, 1.8), mat(0x4a3a34, .4)); gl.position.set(...W(m[0] + n[0]*.03, m[1] + n[1]*.03, H + 1.6)); gl.lookAt(...W(m[0] + n[0]*5, m[1] + n[1]*5, H + 1.6)); grp.add(gl);
+    const rl = new THREE.Mesh(new THREE.BoxGeometry(L, .08, .08), pink); rl.position.set(...W(m[0] - n[0]*.3, m[1] - n[1]*.3, H + 4.4)); rl.lookAt(...W(m[0] + n[0]*5, m[1] + n[1]*5, H + 4.4)); grp.add(rl);
+    for (let u = 0; u <= L; u += 1.6){ const q = [a[0] + (b[0] - a[0])*u/L - n[0]*.3, a[1] + (b[1] - a[1])*u/L - n[1]*.3], pp = new THREE.Mesh(new THREE.BoxGeometry(.06, 1.0, .06), pink); pp.position.set(...W(...q, H + 3.9)); grp.add(pp); } }
+  for (const t of [-1920.4, -1916.2]){ const p = new THREE.Mesh(new THREE.BoxGeometry(1.2, 6.4, 1.2), cream); p.position.set(...W(423.2, t, H + 3.2)); grp.add(p); }
+  { const top = new THREE.Mesh(new THREE.BoxGeometry(.3, .3, 5.4), cream); top.position.set(...W(423.2, -1918.3, H + 6.3)); grp.add(top); }
+  g.add(grp); mergeStatic(grp); }

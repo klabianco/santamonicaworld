@@ -8486,6 +8486,39 @@ export function buildMain2810(g, P3){ const B = CITY.bldgs.find(b => b.box && Ma
   { const u0 = 3*bw, u1 = 5*bw, uc = (u0 + u1)/2; for (const [a, b] of [[u0 + .25, u0 + 1.2], [u1 - 1.2, u1 - .25]]) rb((a + b)/2, .2, b - a, .4, -.2, H - .1, stone); rb(uc, .2, u1 - u0 - .5, .4, 3.6, H - .1, stone);
     pl(glass, u1 - u0 - 2.6, 3.3, uc, .03, 1.85); pl(black, 1.4, 2.4, uc, .05, 1.2); rb(uc, .5, u1 - u0 - 2.4, .8, 3.45, 3.6, black); }
   g.add(grp); mergeStatic(grp); }
+/* 2720 Main St (1934, a 1-story brick store built after the 1926 widening; Lula Cocina Mexicana since 1991). From the Ocean Park News's
+   2025 post photos: brick below, a yellow stucco band on top with LULA cocina mexicana in red and 2720 in blue, three big teal-framed
+   windows of small panes, the teal double door in a yellow lattice surround at the north end, green gooseneck lamps over the sign, little
+   yellow cafe chairs and potted agaves on the sidewalk. (Guesses: the sides and back.) See MAIN2720. */
+export function buildMain2720(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 477) < .8 && Math.abs(b.box[1] - 1698.8) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), yel = mat(0xe6b03c, .85), teal = mat(0x1f9a8a, .6), glass = mat(0x2a2f33, .3), green = mat(0x2f6b45, .6), Y0 = landH(492, 1707) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 5.3;
+  const brick = new THREE.MeshStandardMaterial({ roughness: .9, map: canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#c9b8a8'; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 5) for (let i = -8; i < w; i += 16){ x.fillStyle = `hsl(${10 + (i + y) % 12},${30 + (i*3 + y*7) % 16}%,${38 + (i*11 + y*5) % 12}%)`; x.fillRect(i + (y % 10 ? 8 : 0), y, 15, 4); } }, true) });
+  streetExtrusion(grp, W)(B.p, -2, 3.5, brick); streetExtrusion(grp, W)(B.p, 3.5, H, yel); LAND_BOXES.push([...B.box, Y0 + H + .4]);
+  const A = [491.4, 1699.8], Bp = [492, 1715], L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L], n = [d[1], -d[0]], at = (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o];
+  const pl = (m, w, h, u, o, y) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m), q = at(u, o), r = at(u, o + 10); me.position.set(...W(...q, y)); me.lookAt(...W(...r, y)); grp.add(me); return me; };
+  const rb = (u, o, w, dd, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, y1 - y0, dd), m), q = at(u, o), r = at(u, o + 10); me.position.set(...W(...q, (y0 + y1)/2)); me.lookAt(...W(...r, (y0 + y1)/2)); grp.add(me); return me; };
+  // the yellow end pilasters and the cap
+  for (const u of [.25, L - .25]) rb(u, .12, .5, .25, 0, H, yel); rb(L/2, .1, L + .1, .3, H - .05, H + .12, yel);
+  // three teal window grids of small panes
+  const grid = new THREE.MeshStandardMaterial({ roughness: .4, map: canvasTex(128, 96, (x, w, h) => { x.fillStyle = '#2a2f33'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(255,190,120,.18)'; x.fillRect(0, 40, w, 56); x.fillStyle = '#1f9a8a'; for (let i = 0; i <= 6; i++) x.fillRect(Math.min(w - 4, i*w/6 - 2), 0, 4, h); for (let j = 0; j <= 4; j++) x.fillRect(0, Math.min(h - 4, j*h/4 - 2), w, 4); x.fillRect(0, 30, w, 5); }, false) });
+  for (const uc of [5.9, 9.5, 13.1]){ pl(teal, 3.45, 2.6, uc, .02, 1.85); pl(grid, 3.3, 2.45, uc, .04, 1.85); }
+  // the door: teal double door in a yellow diamond-lattice surround, with its little window
+  const lat = new THREE.MeshStandardMaterial({ roughness: .7, map: canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#e6b03c'; x.fillRect(0, 0, w, h); x.strokeStyle = '#b8862a'; x.lineWidth = 2; for (let i = -64; i < 128; i += 12){ x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 64, 64); x.stroke(); x.beginPath(); x.moveTo(i, 64); x.lineTo(i + 64, 0); x.stroke(); } }, true) });
+  pl(lat, 3.0, 3.3, 2.45, .02, 1.65); pl(teal, 1.7, 2.35, 2.45, .04, 1.17); pl(mat(0xf2c25a, .3), .5, .45, 2.95, .06, 1.6); rb(2.45, .06, .04, .04, .05, 2.3, mat(0x16786c, .6));
+  // the sign band: LULA cocina mexicana, 2720, the zigzag stripes under them
+  const sign = new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(1024, 160, (x, w, h) => { x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = "900 96px Georgia, 'Times New Roman', serif"; x.lineWidth = 8; x.strokeStyle = '#7a1a3a'; x.strokeText('LULA', 520, 62); x.fillStyle = '#e8285a'; x.fillText('LULA', 520, 62); x.font = "italic 34px Georgia, serif"; x.fillStyle = '#9a2a4a'; x.fillText('cocina mexicana', 520, 128);
+    x.font = "bold 64px Georgia, serif"; x.fillStyle = '#2a5ab8'; x.fillText('2720', 912, 80); }, false) });
+  { const me = pl(sign, 14.4, 2.25, 7.6, .06, 4.45); }
+  const zig = new THREE.MeshBasicMaterial({ map: canvasTex(128, 16, (x, w, h) => { const c = ['#f04a8a', '#3ac0e8', '#8ae04a', '#f0d040']; for (let k = 0; k < 4; k++){ x.strokeStyle = c[k]; x.lineWidth = 2; x.beginPath(); for (let i = 0; i <= w; i += 8) x.lineTo(i, 2 + k*4 + ((i/8) % 2)*2); x.stroke(); } }, false) });
+  for (const uc of [5.9, 9.5, 13.1, 2.45]) pl(zig, 2.6, .28, uc, .05, 3.78);
+  // green gooseneck lamps over the sign
+  for (const u of [1.4, 5.2, 9.5, 13.8]){ rb(u, .3, .06, .6, H + .05, H + .12, green); const sh = new THREE.Mesh(new THREE.ConeGeometry(.22, .2, 10, 1, true), green); sh.position.set(...W(...at(u, .6), H - .05)); grp.add(sh); }
+  // cafe tables with yellow chairs and potted agaves on the sidewalk
+  const chair = mat(0xf2c21a, .6), pot = mat(0xb8603a, .9), ag = mat(0x5e8a5a, .9);
+  for (const uc of [5.9, 9.5, 13.1]){ const [s, t] = at(uc, 1.0), Yt = landH(s, t) - Y0; rb(uc, 1.0, .6, .6, Yt + .72, Yt + .76, mat(0x3a3a3a, .5)); rb(uc, 1.0, .06, .06, Yt, Yt + .72, mat(0x3a3a3a, .5));
+    for (const e of [-.55, .55]){ rb(uc + e, 1.0, .4, .4, Yt + .42, Yt + .46, chair); rb(uc + e*1.35, 1.0, .05, .4, Yt + .46, Yt + .9, chair); for (const f of [-.17, .17]) rb(uc + e, 1.0 + f, .04, .04, Yt, Yt + .42, chair); } }
+  for (const uc of [4.0, 7.7, 11.3, 14.6]){ const [s, t] = at(uc, .45), Yt = landH(s, t) - Y0, c = new THREE.Mesh(new THREE.CylinderGeometry(.28, .2, .45, 10), pot); c.position.set(...W(s, t, Yt + .22)); grp.add(c); for (let k = 0; k < 6; k++){ const lf = new THREE.Mesh(new THREE.ConeGeometry(.06, .6, 4), ag); lf.position.set(...W(s, t, Yt + .7)); lf.rotation.set(Math.cos(k)*.5, k, Math.sin(k)*.5); grp.add(lf); } }
+  g.add(grp); mergeStatic(grp); }
 // the Beidler-Heuer Building, 2701 Main St at Hill (1923, a city landmark): red brick, a tile pent roof on brackets, shop windows (see MAIN2701)
 export function buildMain2701(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 513.6) < .8 && Math.abs(b.box[1] - 1633.2) < .8); if (!B) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), cream = mat(0xf1ece0, .85), black = mat(0x1e2023, .6), glass = mat(0x2c3238, .3), tile = mat(0xa8452e, .85), Y0 = landH(514.5, 1645) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 4.6;

@@ -8282,17 +8282,48 @@ export function buildThird2544(g, P3){ if (!CITY.bldgs.find(b => b.box && Math.a
   for (const t of [TM - 1.2, TM + 1.2]){ bx(654.6, 655.5, t - .45, t + .45, -.3, 1.15, 0, stone); bx(654.7, 655.4, t - .18, t + .18, 1.15, 1.45, 0, mat(0xf3e7b8, .5)); }
   for (const [a, b] of [[T0, TM - 1.65], [TM + 1.65, T1]]){ bx(654.95, 655.15, a, b, .75, .9, 0, green); bx(654.95, 655.15, a, b, .3, .4, 0, green); for (let t = a + .1; t < b; t += 1.5) bx(654.9, 655.2, t - .07, t + .07, -.3, .95, 0, green); }
   g.add(grp); mergeStatic(grp); }
-// 2015-2017 Main St: the 1923 Paige-Jewett auto showroom, now a bright blue market (see MAIN2015)
-export function buildMain2015(g, P3){ if (!CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 482.4) < .8 && Math.abs(b.box[1] - 735.4) < .8)) return;
-  const grp = new THREE.Group(), mat = mattePalette(.85), blue = mat(0x1e9bd8, .8), navy = mat(0x1d3550, .8), glass = mat(0x2c3238, .3), Y0 = landH(482, 760) - .1, W = (s, t, y) => P3(s, t, Y0 + y);
+// 2015-2017 Main St: the 1923 Paige-Jewett auto showroom, now a bright blue market (see MAIN2015). The box south of the old Zephyr shop.
+export function buildMain2015(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 482.4) < .8 && Math.abs(b.box[1] - 769.2) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), blue = mat(0x1e9bd8, .8), navy = mat(0x1d3550, .8), glass = mat(0x2c3238, .3), Y0 = landH(483, 777) - .1, W = (s, t, y) => P3(s, t, Y0 + y);
   const ext = (P, y0, y1, m) => streetExtrusion(grp, W)(P, y0, y1, m), bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0), H = 5.0, S = 482.34;
-  ext([[482.4, 735.4], [488.8, 735.6], [488.6, 751], [482.4, 751]], -2, 4.2, mat(0xd9d2c2, .95)); ext([[482.4, 751], [498, 751.6], [497.6, 770.4], [482.4, 769.2]], -2, H, blue);
-  LAND_BOXES.push([482.4, 735.4, 498, 770.4, Y0 + H + .3]);
+  ext([[495.9, 770.1], [512, 771], [512.6, 780.8], [520.4, 781.4], [520.6, 787.2], [517.8, 787], [518, 789], [495.8, 787.6], [495.8, 785.6]], -2, H - .3, mat(0xd9d2c2, .95)); ext([[482.4, 769.2], [495.9, 770.1], [495.8, 785.6], [482.4, 784.8]], -2, H, blue);
+  LAND_BOXES.push([...B.box, Y0 + H + .3]);
   // the parapet cap, big shop windows, the recessed glass entry, the blue side door with a window over it
-  bx(S - .25, S + 1.0, 751, 769.2, H - .25, H + .05, 0, navy);
-  for (const [t, w, h, y] of [[755, 4.6, 2.0, 1.8], [759.8, 2.6, 2.0, 1.8], [764.6, 4.0, 2.6, 1.5]]){ pl(navy, w + .2, h + .2, S - .02, t, y, -1, 0); pl(glass, w, h, S - .04, t, y, -1, 0); }
-  bx(S - .2, S, 762.5, 766.7, 3.1, 3.5, 0, navy); pl(mat(0x2a8fd0, .7), 1.1, 2.2, S - .03, 768.0, 1.1, -1, 0); pl(glass, .9, .8, S - .03, 768.0, 3.1, -1, 0);
-  for (const t of [751.4, 761.5, 768.9]) bx(S - .15, S, t - .2, t + .2, 0, H - .25, 0, mat(0x1a8cc6, .8));
+  bx(S - .25, S + 1.0, 769.3, 784.8, H - .25, H + .05, 0, navy);
+  for (const [t, w, h, y] of [[772.6, 4.0, 2.0, 1.8], [776.7, 2.2, 2.0, 1.8], [780.8, 3.4, 2.6, 1.5]]){ pl(navy, w + .2, h + .2, S - .02, t, y, -1, 0); pl(glass, w, h, S - .04, t, y, -1, 0); }
+  bx(S - .2, S, 779.0, 782.6, 3.1, 3.5, 0, navy); pl(mat(0x2a8fd0, .7), 1.0, 2.2, S - .03, 783.8, 1.1, -1, 0); pl(glass, .8, .8, S - .03, 783.8, 3.1, -1, 0);
+  for (const t of [769.6, 778.2, 784.5]) bx(S - .15, S, t - .2, t + .2, 0, H - .25, 0, mat(0x1a8cc6, .8));
+  g.add(grp); mergeStatic(grp); }
+/* 2001-2011 Main St at Bay St (1922, a city landmark since 2007): the Jeff Ho Surfboards & Zephyr shop where the Z-Boys started, then Horizons
+   West Surf Shop (1977-2010), now Dogtown Coffee at the north end. From 2013-2015 Flickr photos (CC, "Dogtown Coffee on Main Street in Santa Monica", "Dogtown Coffee at Night") and a 2009 one (Horizons West):
+   one story of white stucco, a flat parapet along Main St, a low gray roof behind it, the black DOGTOWN COFFEE sign and DTC circle at the
+   corner, big dark shop windows down the block. (Guesses: the window spacing, the Bay St side, the back.) See HORIZONS. */
+export function buildHorizons(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 482.4) < .8 && Math.abs(b.box[1] - 735.4) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), white = mat(0xeeece6, .95), black = mat(0x1d1f21, .6), glass = mat(0x2a3036, .3), roof = mat(0x8e9092, .9), Y0 = landH(483, 752) - .1, W = (s, t, y) => P3(s, t, Y0 + y);
+  const ext = (P, y0, y1, m) => streetExtrusion(grp, W)(P, y0, y1, m), bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0), H = 3.9, S = 482.25;
+  const tri = (pts, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => p), 3)); geo.computeVertexNormals(); const mm = m.clone(); mm.side = THREE.DoubleSide; grp.add(new THREE.Mesh(geo, mm)); };
+  ext(B.p, -2, H, white); LAND_BOXES.push([...B.box, Y0 + 5.6]);
+  // the low gray roofs: a gable over the narrow north part, a wider one over the south part, both running along Main St
+  const gable = (s0, s1, t0, t1, y0, y1) => { const sm = (s0 + s1)/2;
+    tri([W(s0, t0, y0), W(sm, t0, y1), W(sm, t1, y1), W(s0, t0, y0), W(sm, t1, y1), W(s0, t1, y0), W(s1, t0, y0), W(sm, t0, y1), W(sm, t1, y1), W(s1, t0, y0), W(sm, t1, y1), W(s1, t1, y0)], roof);
+    for (const t of [t0, t1]) tri([W(s0, t, y0), W(s1, t, y0), W(sm, t, y1)], white); };
+  gable(483.0, 488.9, 735.5, 751.2, H, 4.7); gable(483.0, 498.1, 751.2, 770.2, H, 5.4);
+  // the flat parapet along Main St and around the corner onto Bay St
+  bx(S, S + .3, 735.3, 769.3, H - .1, 4.6, 0, white); bx(S, 488.9, 735.1, 735.4, H - .1, 4.6, 0, white);
+  // DOGTOWN COFFEE and the DTC circle on the corner
+  const sign = new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(1024, 256, (x, w, h) => { x.fillStyle = '#1b1c1e'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = "900 96px 'Arial Black', Impact, sans-serif"; x.fillText('DOGTOWN', 330, 82); x.fillText('COFFEE', 330, 182);
+    x.lineWidth = 14; x.strokeStyle = '#1b1c1e'; x.beginPath(); x.arc(800, 128, 100, 0, Math.PI*2); x.stroke(); x.font = "900 84px 'Arial Black', Impact, sans-serif"; x.fillText('DTC', 800, 132); }, false) });
+  pl(sign, 5.6, 1.4, S - .04, 739.6, 3.75, -1, 0);
+  { const m = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15), sign); m.position.set(...W(485.6, 735.0, 3.75)); m.lookAt(...W(485.6, 725, 3.75)); grp.add(m); }
+  // shop fronts: the coffee bar's glass door and windows, the long windows of the middle shops, their doors
+  const win = (t0, t1, y0, y1) => { const w = t1 - t0, tc = (t0 + t1)/2; pl(black, w + .16, y1 - y0 + .16, S - .02, tc, (y0 + y1)/2, -1, 0); pl(glass, w, y1 - y0, S - .04, tc, (y0 + y1)/2, -1, 0); };
+  const door = (t, c) => { pl(black, 1.15, 2.3, S - .02, t, 1.15, -1, 0); pl(c || glass, .95, 2.15, S - .04, t, 1.1, -1, 0); };
+  door(737.4); win(738.4, 743.6, .55, 2.75); win(744.4, 750.2, .55, 2.75);
+  win(752.2, 757.6, .55, 2.75); door(758.8); win(760.0, 765.4, .55, 2.75); door(766.7, mat(0x3a3d40, .7)); win(767.6, 768.9, 1.4, 2.5);
+  for (const t of [738.0, 744.0, 751.2, 759.6, 767.2]) bx(S - .1, S, t - .15, t + .15, 0, 2.95, 0, white);
+  bx(S - .12, S, 735.4, 769.2, -.3, .5, 0, mat(0xd8d4cc, .95));
+  // the Bay St side: one window and a side door
+  { const pB = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.6), glass); pB.position.set(...W(486.0, 735.32, 1.9)); pB.lookAt(...W(486.0, 725, 1.9)); grp.add(pB); }
   g.add(grp); mergeStatic(grp); }
 // the 1907 McIsaac cottage at 2414 2nd St: white lap siding, a front gable with red trim, the big colorful front window (see SECOND2414)
 export function buildSecond2414(g, P3){ if (!CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 538.6) < .8 && Math.abs(b.box[1] - 1228.4) < .8)) return;

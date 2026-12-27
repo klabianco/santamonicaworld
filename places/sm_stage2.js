@@ -9085,3 +9085,24 @@ export function buildMain1921(g, P3){ const B = CITY.bldgs.find(b => b.box && Ma
     x.fillStyle = '#3a6fd8'; x.beginPath(); x.ellipse(X((m0 + m1)/2), Yp(2.35), 1.3*PX, 1.15*PX, 0, 0, 7); x.fill(); x.fillStyle = '#9ec3ff'; x.beginPath(); x.ellipse(X((m0 + m1)/2 - .25), Yp(2.6), .12*PX, .32*PX, 0, 0, 7); x.ellipse(X((m0 + m1)/2 + .25), Yp(2.6), .12*PX, .32*PX, 0, 0, 7); x.fill();
     x.fillStyle = '#e53935'; x.beginPath(); x.ellipse(X((m0 + m1)/2), Yp(1.55), .7*PX, .35*PX, 0, Math.PI, 0); x.fill(); R((m0 + m1)/2 - .12, 1.1, (m0 + m1)/2 + .12, 1.55, '#f2f0ea'); });
   g.add(grp); mergeStatic(grp); }
+// 2434 Main St (1986, Lomax-Rock for Perloff & Webster): a 2-story gray block office-over-retail building, big square teal windows upstairs,
+// a glass shopfront under a long black awning, and the drive-through to city Parking Lot 11 under the south end (9 FT CLEARANCE)
+// (OPN "Street Seen" photos; the game's 1986 box). Guesses: window count, which end the drive-through is on (the photo shows it at the south), sizes.
+export function buildMain2434(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 452.2) < .8 && Math.abs(b.box[1] - 1228.2) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), gray = mat(0x9c9e9a, .9), black = mat(0x1d1f21, .7), Y0 = Math.min(landH(472.6, 1230), landH(470.8, 1259)) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 8.7, PX = 30;
+  streetExtrusion(grp, W)(B.p, -2, H, gray); LAND_BOXES.push([...B.box, Y0 + H + .8]);
+  const facade = (A, Bp, draw) => { const L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L], n = [d[1], -d[0]], at = (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o];
+    const tex = canvasTex(Math.round(L*PX), Math.round(H*PX), (x, w, h) => { const X = v => v*PX, Yp = y => (H - y)*PX, R = (v0, y0, v1, y1, c) => { x.fillStyle = c; x.fillRect(X(v0), Yp(y1), X(v1 - v0), (y1 - y0)*PX); };
+      x.fillStyle = '#9c9e9a'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(70,72,70,.25)'; x.lineWidth = 1; for (let y = 0; y < h; y += 6){ x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); }
+      const win = (v0, v1, y0, y1) => { R(v0 - .12, y0 - .12, v1 + .12, y1 + .12, '#6f7270'); R(v0, y0, v1, y1, '#3d7f86'); R((v0 + v1)/2 - .05, y0, (v0 + v1)/2 + .05, y1, '#d8dad6'); R(v0, y0 + (y1 - y0)*.62, v1, y0 + (y1 - y0)*.62 + .1, '#d8dad6'); };
+      draw(x, X, Yp, R, win, w/PX); }, false, true);
+    const fm = new THREE.Mesh(new THREE.PlaneGeometry(L, H), new THREE.MeshStandardMaterial({ map: tex, roughness: .85 })), q = at(L/2, .03), r = at(L/2, 10); fm.position.set(...W(...q, H/2)); fm.lookAt(...W(...r, H/2)); grp.add(fm);
+    return (u, o, w, dd, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, y1 - y0, dd), m), q2 = at(u, o), r2 = at(u, o + 10); me.position.set(...W(...q2, (y0 + y1)/2)); me.lookAt(...W(...r2, (y0 + y1)/2)); grp.add(me); }; };
+  // the main front: four big windows upstairs, glass below under the awning
+  const rb = facade([472.6, 1229.8], [472.6, 1248.4], (x, X, Yp, R, win, Lv) => { for (let k = 0; k < 4; k++){ const v0 = .7 + k*(Lv - 1.4)/4; win(v0 + .25, v0 + (Lv - 1.4)/4 - .25, 4.6, 7.7); }
+    R(.5, .25, Lv - .5, 3.4, '#2a3238'); for (let v = .5; v <= Lv - .4; v += 2.2) R(v - .05, .25, v + .05, 3.4, '#cfd2cf'); R(Lv/2 - .9, .25, Lv/2 + .9, 2.5, '#1b2024'); });
+  rb(18.6/2, .7, 18.0, 1.4, 3.35, 3.75, black);
+  // the south end: the drive-through to the lot with its clearance bar, two windows over it
+  facade([470.8, 1248.2], [470.8, 1259.6], (x, X, Yp, R, win, Lv) => { win(1.0, 4.4, 4.6, 7.7); win(5.6, 9.0, 4.6, 7.7);
+    R(0, 0, 8.6, 3.0, '#26292b'); R(.3, 0, 8.3, 2.7, '#3b3f42'); R(0, 3.0, 8.6, 3.45, '#1d1f21'); x.fillStyle = '#f2f2ee'; x.font = 'bold 10px sans-serif'; x.textAlign = 'center'; x.fillText('9 FT CLEARANCE', X(2.2), Yp(3.12)); x.fillText('9 FT CLEARANCE', X(6.4), Yp(3.12)); R(8.6, 0, Lv, 3.45, '#8f918d'); });
+  g.add(grp); mergeStatic(grp); }

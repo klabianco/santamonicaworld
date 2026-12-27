@@ -9132,3 +9132,22 @@ export function buildJamesons(g, P3){ const B = CITY.bldgs.find(b => b.box && Ma
     x.fillStyle = '#e0bb5a'; x.textAlign = 'center'; x.font = 'bold 30px Georgia, serif'; x.fillText("JAMESON'S", w/2, 62, w - 50); x.font = 'bold 34px Georgia, serif'; x.fillText('PUB', w/2, 100); }, false, true);
   { const u = F.L - (.85 + 1.5*(F.L - 1)/5), sm = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.0), new THREE.MeshStandardMaterial({ map: sign, transparent: true, alphaTest: .5, roughness: .6 })), q = F.at(u, .4), r = F.at(u, 10); sm.position.set(...W(...q, 4.15)); sm.lookAt(...W(...r, 4.15)); grp.add(sm); }
   g.add(grp); mergeStatic(grp); }
+// 305 Strand St, NE corner of Strand and 3rd St (1959, Vern R. Johnson for H.C. Donald): a cream stucco hillside apartment house, two floors of
+// aluminum sliders over a row of garage doors on Strand (the old carports, enclosed after 1965) with a brick band over them, and a roof-deck railing
+// (OPN "Street Seen" photos; the game's 1959 box). Guesses: window and garage counts, sizes, the hedge on 3rd St.
+export function buildStrand305(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 674.8) < .8 && Math.abs(b.box[1] - 1048.8) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), cream = mat(0xece4d2, .9), white = mat(0xf6f5f0, .7), hedge = mat(0x3f6a3a, .95), Y0 = Math.min(landH(699, 1063.4), landH(675, 1061.6), landH(675, 1049)) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 8.1, PX = 30;
+  streetExtrusion(grp, W)(B.p, -2, H, cream); LAND_BOXES.push([...B.box, Y0 + H + 1.2]);
+  const facade = (A, Bp, garages, nWin) => { const L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L], n = [d[1], -d[0]], at = (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o];
+    const tex = canvasTex(Math.round(L*PX), Math.round(H*PX), (x, w, h) => { const X = v => v*PX, Yp = y => (H - y)*PX, R = (v0, y0, v1, y1, c) => { x.fillStyle = c; x.fillRect(X(v0), Yp(y1), X(v1 - v0), (y1 - y0)*PX); }, Lv = w/PX;
+      x.fillStyle = '#ece4d2'; x.fillRect(0, 0, w, h); R(0, 7.85, Lv, 8.1, '#f6f5f0');
+      if (garages){ const gw = (Lv - 2)/garages; for (let k = 0; k < garages; k++){ const v0 = 1 + k*gw + .2, v1 = v0 + gw - .4; R(v0, 0, v1, 2.3, '#f4f2ec'); for (let y = .45; y < 2.3; y += .45) R(v0, y, v1, y + .03, '#c9c6be'); } R(.6, 2.45, Lv - .6, 2.95, '#a0503c'); for (let v = .6; v < Lv - .6; v += .25) R(v, 2.45, v + .02, 2.95, '#c08a76'); }
+      const ww = (Lv - 1.5)/nWin; for (const [y0, y1] of [[3.6, 5.0], [6.0, 7.3]]) for (let k = 0; k < nWin; k++){ const v0 = .75 + k*ww + ww*.18, v1 = v0 + ww*.64; R(v0 - .08, y0 - .08, v1 + .08, y1 + .08, '#f6f5f0'); R(v0, y0, v1, y1, '#3a444b'); R((v0 + v1)/2 - .04, y0, (v0 + v1)/2 + .04, y1, '#c9ccc8'); } }, false);
+    const fm = new THREE.Mesh(new THREE.PlaneGeometry(L, H), new THREE.MeshStandardMaterial({ map: tex, roughness: .85 })), q = at(L/2, .03), r = at(L/2, 10); fm.position.set(...W(...q, H/2)); fm.lookAt(...W(...r, H/2)); grp.add(fm);
+    const rb = (u, o, w, dd, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, y1 - y0, dd), m), q2 = at(u, o), r2 = at(u, o + 10); me.position.set(...W(...q2, (y0 + y1)/2)); me.lookAt(...W(...r2, (y0 + y1)/2)); grp.add(me); };
+    rb(L/2, -.25, L - .3, .05, H + .95, H + 1.0, white); rb(L/2, -.25, L - .3, .04, H + .45, H + .5, white); for (let u = .3; u < L; u += 1.5) rb(u, -.25, .05, .05, H, H + 1.0, white);
+    return rb; };
+  // Strand St side (garages) and 3rd St side (a hedge along the bottom)
+  facade([699.4, 1063.4], [675, 1061.6], 6, 5);
+  const rb3 = facade([675, 1061.6], [674.8, 1048.8], 0, 3); rb3(6.4, .7, 11.5, 1.0, 0, 1.3, hedge);
+  g.add(grp); mergeStatic(grp); }

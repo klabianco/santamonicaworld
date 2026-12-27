@@ -9106,3 +9106,29 @@ export function buildMain2434(g, P3){ const B = CITY.bldgs.find(b => b.box && Ma
   facade([470.8, 1248.2], [470.8, 1259.6], (x, X, Yp, R, win, Lv) => { win(1.0, 4.4, 4.6, 7.7); win(5.6, 9.0, 4.6, 7.7);
     R(0, 0, 8.6, 3.0, '#26292b'); R(.3, 0, 8.3, 2.7, '#3b3f42'); R(0, 3.0, 8.6, 3.45, '#1d1f21'); x.fillStyle = '#f2f2ee'; x.font = 'bold 10px sans-serif'; x.textAlign = 'center'; x.fillText('9 FT CLEARANCE', X(2.2), Yp(3.12)); x.fillText('9 FT CLEARANCE', X(6.4), Yp(3.12)); R(8.6, 0, Lv, 3.45, '#8f918d'); });
   g.add(grp); mergeStatic(grp); }
+// 2700-2706 Main St at Hill, Jameson's Pub (before: Finn McCool's, Merlin McFly's from 1979): the 1-story brick shop block moved 40 ft west
+// when Main was widened in 1926. Dark green cornice with gooseneck lamps, a patterned tile frieze, dark green window bays with small lit transom
+// panes, the black and gold JAMESON'S PUB sign (OPN "Street Seen" photos; the game's 1916 box at the corner). Guesses: bay count, sizes, the Hill side.
+export function buildJamesons(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 463.8) < .8 && Math.abs(b.box[1] - 1629.6) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), tanM = mat(0xc9b79a, .9), green = mat(0x1f3b36, .7), Y0 = Math.min(landH(488.6, 1632), landH(489, 1646)) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 5.2, PX = 40;
+  streetExtrusion(grp, W)(B.p, -2, H, tanM); LAND_BOXES.push([...B.box, Y0 + H + .8]);
+  const facade = (A, Bp, bays, door, brickEnd) => { const L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L], n = [d[1], -d[0]], at = (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o];
+    const tex = canvasTex(Math.round(L*PX), Math.round(H*PX), (x, w, h) => { const X = v => v*PX, Yp = y => (H - y)*PX, R = (v0, y0, v1, y1, c) => { x.fillStyle = c; x.fillRect(X(v0), Yp(y1), X(v1 - v0), (y1 - y0)*PX); }, Lv = w/PX;
+      x.fillStyle = '#c9b79a'; x.fillRect(0, 0, w, h); R(0, 4.65, Lv, 5.2, '#1f3b36');
+      R(0, 3.7, Lv, 4.6, '#c49686'); for (let v = 0; v < Lv; v += .3) for (let k = 0; k < 3; k++){ x.fillStyle = (k + Math.round(v/.3)) % 2 ? '#ead8c6' : '#8a5a50'; x.beginPath(); const cx = X(v + .15), cy = Yp(3.85 + k*.3); x.moveTo(cx, cy - 5); x.lineTo(cx + 5, cy); x.lineTo(cx, cy + 5); x.lineTo(cx - 5, cy); x.fill(); }
+      if (brickEnd){ R(0, 0, .7, 5.2, '#8e4a36'); for (let y = 0; y < 5.2; y += .15) R(0, y, .7, y + .02, '#b98a76'); }
+      const bw = (Lv - 1.0)/bays; for (let k = 0; k < bays; k++){ const v0 = .85 + k*bw, v1 = v0 + bw - .15; R(v0, .1, v1, 3.62, '#1f3b36');
+        if (k === door){ R(v0 + .4, .1, v1 - .4, 2.9, '#4a2e1e'); R(v0 + .55, 1.4, v1 - .55, 2.7, '#d9a85a'); }
+        else { R(v0 + .12, .95, v1 - .12, 2.88, '#5a3e2a'); for (let j = 0; j < 3; j++) R(v0 + .2 + j*(v1 - v0 - .3)/3, 1.3, v0 + .1 + (j + 1)*(v1 - v0 - .3)/3, 2.7, '#d6a456'); R(v0 + .12, .2, v1 - .12, .85, '#284a43'); }
+        for (let j = 0; j < 4; j++) R(v0 + .15 + j*(v1 - v0 - .25)/4, 3.05, v0 + .1 + (j + 1)*(v1 - v0 - .25)/4, 3.5, '#e2b768'); } }, false);
+    const fm = new THREE.Mesh(new THREE.PlaneGeometry(L, H), new THREE.MeshStandardMaterial({ map: tex, roughness: .85 })), q = at(L/2, .03), r = at(L/2, 10); fm.position.set(...W(...q, H/2)); fm.lookAt(...W(...r, H/2)); grp.add(fm);
+    const rb = (u, o, w, dd, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, y1 - y0, dd), m), q2 = at(u, o), r2 = at(u, o + 10); me.position.set(...W(...q2, (y0 + y1)/2)); me.lookAt(...W(...r2, (y0 + y1)/2)); grp.add(me); return me; };
+    rb(L/2, .18, L + .3, .36, 4.65, 5.25, green);
+    for (let u = 1.2; u < L - .5; u += 2.4){ rb(u, .55, .05, .7, 4.55, 4.6, green); rb(u, .85, .3, .3, 4.38, 4.55, mat(0x2a2f2d, .6)); }
+    return { rb, L, at }; };
+  // Main St (read from the south end; the corner with Hill is the north end), then the Hill St side
+  const F = facade([488.2, 1631.4], [489, 1646.8], 5, 1, true); facade([464, 1629.6], [488.2, 1631.4], 6, -1, false);
+  const sign = canvasTex(256, 128, (x, w, h) => { x.fillStyle = '#121414'; x.beginPath(); x.ellipse(w/2, h/2, w/2 - 2, h/2 - 2, 0, 0, 7); x.fill(); x.strokeStyle = '#c9a24a'; x.lineWidth = 4; x.beginPath(); x.ellipse(w/2, h/2, w/2 - 8, h/2 - 8, 0, 0, 7); x.stroke();
+    x.fillStyle = '#e0bb5a'; x.textAlign = 'center'; x.font = 'bold 30px Georgia, serif'; x.fillText("JAMESON'S", w/2, 62, w - 50); x.font = 'bold 34px Georgia, serif'; x.fillText('PUB', w/2, 100); }, false, true);
+  { const u = F.L - (.85 + 1.5*(F.L - 1)/5), sm = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.0), new THREE.MeshStandardMaterial({ map: sign, transparent: true, alphaTest: .5, roughness: .6 })), q = F.at(u, .4), r = F.at(u, 10); sm.position.set(...W(...q, 4.15)); sm.lookAt(...W(...r, 4.15)); grp.add(sm); }
+  g.add(grp); mergeStatic(grp); }

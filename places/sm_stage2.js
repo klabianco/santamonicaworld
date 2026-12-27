@@ -8325,6 +8325,54 @@ export function buildHorizons(g, P3){ const B = CITY.bldgs.find(b => b.box && Ma
   // the Bay St side: one window and a side door
   { const pB = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.6), glass); pB.position.set(...W(486.0, 735.32, 1.9)); pB.lookAt(...W(486.0, 725, 1.9)); grp.add(pB); }
   g.add(grp); mergeStatic(grp); }
+/* Santa Monica Fire Station No. 2, 222 Hollister Ave at 2nd St (1952-54, rebuilt inside after the 2002 fire). From the city's photo of
+   the Hollister St front: a red brick block with three tall glass bay doors in yellow frames and "City of Santa Monica-Fire Station No. 2"
+   in white letters; on the 2nd St corner a two-story wing (brick below, pale yellow stucco above, gray gable roof, yellow trellis shades);
+   the yellow upper room that sticks out at the back on the east side; the flagpole with the US and California flags. (Guesses: the back,
+   the 2nd St side, the roof heights.) See FIRE2. */
+export function buildFire2(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 576.8) < .8 && Math.abs(b.box[1] - 1192.2) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), yel = mat(0xeee3a4, .9), trim = mat(0xd9b437, .7), glass = mat(0x2e363e, .3), roof = mat(0x6f7478, .9), Y0 = landH(592, 1194) - .1, W = (s, t, y) => P3(s, t, Y0 + y);
+  const ext = (P, y0, y1, m) => streetExtrusion(grp, W)(P, y0, y1, m);
+  const brick = new THREE.MeshStandardMaterial({ roughness: .9, map: canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#c9a99a'; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 5) for (let i = -8; i < w; i += 16){ x.fillStyle = `hsl(10,${46 + (i*3 + y*7) % 14}%,${43 + (i*11 + y*5) % 8}%)`; x.fillRect(i + (y % 10 ? 8 : 0), y, 15, 4); } }, true) });
+  const tri = (pts, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => p), 3)); geo.computeVertexNormals(); const mm = m.clone(); mm.side = THREE.DoubleSide; grp.add(new THREE.Mesh(geo, mm)); };
+  const face = (A, Bp) => { const L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L], n = [d[1], -d[0]], at = (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o];
+    const pl = (m, w, h, u, o, y) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m), q = at(u, o), r = at(u, o + 10); me.position.set(...W(...q, y)); me.lookAt(...W(...r, y)); grp.add(me); return me; };
+    const rb = (u, o, w, dd, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, y1 - y0, dd), m), q = at(u, o), r = at(u, o + 10); me.position.set(...W(...q, (y0 + y1)/2)); me.lookAt(...W(...r, (y0 + y1)/2)); grp.add(me); };
+    return { L, pl, rb }; };
+  const HB = 7.4, HW = 6.6, TW = 1206;
+  // the brick block (everything but the corner wing), and the corner wing: brick below, yellow stucco above, a gray gable roof
+  ext([[585, 1192.8], [585, 1193.6], [600, 1194.6], [600, 1196.6], [601, 1196.6], [601.2, 1209.2], [602.6, 1209.4], [602.8, 1220], [577, 1218.2], [576.9, TW], [585, TW]], -2, HB, brick);
+  ext([[576.8, 1192.2], [585, 1192.8], [585, TW], [576.9, TW]], -2, 3.4, brick); ext([[576.8, 1192.2], [585, 1192.8], [585, TW], [576.9, TW]], 3.4, HW, yel);
+  { const s0 = 576.3, s1 = 585.3, sm = (s0 + s1)/2, t0 = 1191.6, t1 = TW, R = HW + 2.2;
+    tri([W(s0, t0, HW - .3), W(sm, t0, R), W(sm, t1, R), W(s0, t0, HW - .3), W(sm, t1, R), W(s0, t1, HW - .3), W(s1, t0, HW - .3), W(sm, t0, R), W(sm, t1, R), W(s1, t0, HW - .3), W(sm, t1, R), W(s1, t1, HW - .3)], roof);
+    tri([W(576.8, 1192.15, HW), W(585, 1192.75, HW), W(sm, 1192.4, R - .3)], yel); }
+  ext([[594, 1211.5], [603.6, 1211.9], [603.6, 1219.6], [594, 1219.2]], 4.4, 8.2, yel); ext([[593.6, 1211.1], [604.1, 1211.5], [604.1, 1220], [593.6, 1219.6]], 8.2, 8.45, mat(0xf3f0e6, .9));
+  LAND_BOXES.push([...B.box, Y0 + 9]);
+  { const G = (s, t) => W(s, t, landH(s, t) - Y0 + .06), a = G(585, 1188.2), b = G(600, 1189.2), c = G(600, 1194.6), d = G(585, 1193.6); tri([a, b, c, a, c, d], mat(0xc9c6bf, .95)); }
+  // the three bay doors: pale blue-gray panels and a band of dark glass in yellow frames, the lettering over them, lamps
+  const doorM = new THREE.MeshStandardMaterial({ roughness: .4, map: canvasTex(128, 160, (x, w, h) => { x.fillStyle = '#aebccb'; x.fillRect(0, 0, w, h); x.fillStyle = '#2a3137'; x.fillRect(0, 80, w, 40); x.fillStyle = '#d9b437'; for (let i = 0; i <= 4; i++) x.fillRect(Math.min(w - 5, i*w/4 - 2), 0, 5, h); for (let j = 0; j <= 8; j++) x.fillRect(0, Math.min(h - 5, j*h/8 - 2), w, 5); }, false) });
+  { const { L, pl, rb } = face([585, 1193.6], [600, 1194.6]);
+    for (const u of [2.75, 7.5, 12.25]){ pl(trim, 4.0, 4.65, u, .02, 2.32); pl(doorM, 3.8, 4.5, u, .04, 2.25); }
+    pl(new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(1024, 72, (x, w, h) => { x.fillStyle = '#f4f2ec'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = "bold 50px 'Helvetica Neue', Arial, sans-serif"; x.fillText('City of Santa Monica-Fire Station No. 2', w/2, h/2 + 2); }, false) }), 9.6, .68, L/2, .04, 5.55);
+    for (const u of [4.6, 10.4]){ rb(u, .1, .22, .2, 6.3, 6.52, mat(0x3a3a3a, .5)); }
+    rb(L/2, .12, L + .3, .24, HB - .25, HB, brick); }
+  // the corner wing on Hollister: the front door and windows under yellow trellis shades, two windows upstairs, the 222
+  const trellis = (pl, rb, u, w, y) => { rb(u, .55, w, 1.0, y, y + .08, trim); for (let k = -w/2 + .15; k <= w/2 - .1; k += .35) rb(u + k, .55, .06, 1.0, y + .08, y + .16, trim); };
+  { const { pl, rb } = face([576.8, 1192.2], [585, 1192.8]);
+    pl(trim, 1.15, 2.3, 6.9, .02, 1.15); pl(glass, .95, 2.1, 6.9, .04, 1.1); pl(trim, 2.7, 1.5, 3.6, .02, 1.65); pl(glass, 2.5, 1.3, 3.6, .04, 1.65); pl(trim, 1.2, 1.5, 1.0, .02, 1.65); pl(glass, 1.0, 1.3, 1.0, .04, 1.65);
+    trellis(pl, rb, 3.6, 3.0, 2.75); trellis(pl, rb, 6.9, 1.6, 2.75);
+    for (const u of [2.4, 5.8]){ pl(trim, 1.8, 1.4, u, .02, 4.9); pl(glass, 1.6, 1.2, u, .04, 4.9); trellis(pl, rb, u, 2.0, 5.85); }
+    pl(new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(128, 64, (x, w, h) => { x.fillStyle = '#f4f2ec'; x.font = "bold 44px Arial, sans-serif"; x.textAlign = 'center'; x.fillText('222', w/2, 46); }, false) }), .5, .25, 7.9, .04, 3.1); }
+  // the 2nd St side: windows up and down; the east side: a row of small windows under a trellis, the yellow gate to the yard
+  { const { pl } = face([577, 1218.2], [576.8, 1192.2]); for (const u of [16, 20, 24]){ pl(trim, 1.6, 1.4, u, .02, 4.9); pl(glass, 1.4, 1.2, u, .04, 4.9); pl(trim, 1.6, 1.4, u, .02, 1.7); pl(glass, 1.4, 1.2, u, .04, 1.7); } for (const u of [4, 9]){ pl(trim, 1.2, 1.2, u, .02, 4.5); pl(glass, 1.0, 1.0, u, .04, 4.5); } }
+  { const { pl, rb } = face([601, 1196.6], [601.2, 1209.2]); for (let u = 1.2; u < 12; u += 1.6){ pl(trim, .8, 1.1, u, .02, 3.1); pl(glass, .62, .92, u, .04, 3.1); } trellis(pl, rb, 6, 11, 4.0); }
+  { const { rb } = face([601.2, 1196.9], [608.4, 1197.3]); rb(3.6, 0, 7.2, .06, 1.75, 1.85, trim); rb(3.6, 0, 7.2, .06, .1, .2, trim); for (let u = .05; u < 7.2; u += .25) rb(u, 0, .04, .04, .1, 1.85, trim); }
+  // the flagpole with the US and California flags
+  { const [x, y, z] = W(582.6, 1189.6, 0), pole = new THREE.Mesh(new THREE.CylinderGeometry(.05, .07, 9, 8), mat(0xd8dadc, .3)); pole.position.set(x, y + 4.5, z); grp.add(pole);
+    const us = canvasTex(96, 50, (c, w, h) => { for (let i = 0; i < 13; i++){ c.fillStyle = i % 2 ? '#f4f4f4' : '#b22234'; c.fillRect(0, i*h/13, w, h/13 + 1); } c.fillStyle = '#3c3b6e'; c.fillRect(0, 0, 40, 27); c.fillStyle = '#fff'; for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) c.fillRect(4 + i*7, 3 + j*6, 2, 2); }, false);
+    const ca = canvasTex(96, 64, (c, w, h) => { c.fillStyle = '#f4f2ec'; c.fillRect(0, 0, w, h); c.fillStyle = '#b8282f'; c.fillRect(0, h - 12, w, 12); c.fillRect(6, 4, 9, 9); c.fillStyle = '#6b4a2b'; c.beginPath(); c.ellipse(50, 34, 22, 9, 0, 0, Math.PI*2); c.fill(); c.fillRect(32, 36, 5, 10); c.fillRect(62, 36, 5, 10); c.fillStyle = '#3e7d3a'; c.fillRect(20, 46, 60, 3); }, false);
+    for (const [m, yy] of [[us, 8.3], [ca, 7.0]]){ const f = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .85), new THREE.MeshStandardMaterial({ map: m, roughness: .8, side: THREE.DoubleSide })); f.position.set(...W(582.6 - .78, 1189.6, yy)); f.lookAt(...W(582.6 - .78, 1179.6, yy)); grp.add(f); } }
+  g.add(grp); mergeStatic(grp); }
 // the 1907 McIsaac cottage at 2414 2nd St: white lap siding, a front gable with red trim, the big colorful front window (see SECOND2414)
 export function buildSecond2414(g, P3){ if (!CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 538.6) < .8 && Math.abs(b.box[1] - 1228.4) < .8)) return;
   const grp = new THREE.Group(), mat = mattePalette(.85), red = mat(0xb8402e, .8), glass = mat(0x353d45, .3), Y0 = landH(558, 1232.8) - .1, W = (s, t, y) => P3(s, t, Y0 + y);

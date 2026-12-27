@@ -9054,3 +9054,34 @@ export function buildMain2736(g, P3){ const B = CITY.bldgs.find(b => b.box && Ma
   const fm = new THREE.Mesh(new THREE.PlaneGeometry(L, H), new THREE.MeshStandardMaterial({ map: tex, roughness: .85 })), q = at(L/2, .03), r = at(L/2, 10); fm.position.set(...W(...q, H/2)); fm.lookAt(...W(...r, H/2)); grp.add(fm);
   rb(L/2, .2, L - 1.0, .35, 2.75, 3.2, white); rb(L/2, .12, L + .1, .22, H - .3, H + .05, stoneC);
   g.add(grp); mergeStatic(grp); }
+// 1921-1929 Main St and 205 Bay St, NE corner of Main and Bay (1923, a 1-story row of shops built for Henry T. Anderson by J.L. Schimmer):
+// buff brick shopfronts with sign bands and scissor gates on Main, the red-painted corner shop, red tile coping along the top, and the red Bay St
+// wall with the 2021 striped mural (OPN "Street Seen", 2016-2025 photos; the game's 1923 box). Guesses: how many fronts, sizes, the mural drawing.
+export function buildMain1921(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 483.8) < .8 && Math.abs(b.box[1] - 688.4) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), redM = mat(0xa8372b, .9), tile = mat(0x9a4a32, .85), Y0 = Math.min(landH(484, 690), landH(484, 713), landH(504, 714)) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 5.0;
+  streetExtrusion(grp, W)(B.p, -2, H, redM); LAND_BOXES.push([...B.box, Y0 + H + .8]);
+  const PX = 30, bricks = (x, w, h, hue, sat, lit) => { let r = 9; for (let y = 0; y < h; y += 4) for (let i = (y/4 % 2)*5 - 5; i < w; i += 10){ r = (r*31 + 3) % 83; x.fillStyle = `hsl(${hue + r % 6},${sat + r % 10}%,${lit + r % 8}%)`; x.fillRect(i, y, 9, 3); } };
+  const facade = (A, Bp, draw) => { const L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L], n = [d[1], -d[0]], at = (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o];
+    const tex = canvasTex(Math.round(L*PX), Math.round(H*PX), (x, w, h) => { const X = v => v*PX, Yp = y => (H - y)*PX, R = (v0, y0, v1, y1, c) => { x.fillStyle = c; x.fillRect(X(v0), Yp(y1), X(v1 - v0), (y1 - y0)*PX); };
+      draw(x, w, h, X, Yp, R, w/PX); R(0, 4.62, w/PX, 5.0, '#9a4a32'); for (let v = 0; v < w/PX; v += .3){ x.fillStyle = '#7d3a26'; x.beginPath(); x.arc(X(v + .15), Yp(4.62), .15*PX, 0, Math.PI); x.fill(); } }, false);
+    const fm = new THREE.Mesh(new THREE.PlaneGeometry(L, H), new THREE.MeshStandardMaterial({ map: tex, roughness: .85 })), q = at(L/2, .03), r = at(L/2, 10); fm.position.set(...W(...q, H/2)); fm.lookAt(...W(...r, H/2)); grp.add(fm);
+    const cp = new THREE.Mesh(new THREE.BoxGeometry(L + .3, .25, .35), tile), q2 = at(L/2, .1), r2 = at(L/2, 10); cp.position.set(...W(...q2, H + .05)); cp.lookAt(...W(...r2, H + .05)); grp.add(cp); };
+  // Main St, read from the north end: four buff brick fronts, then the red corner shop with its door on the corner
+  facade([483.8, 713.2], [485.2, 688.4], (x, w, h, X, Yp, R, Lv) => {
+    const red0 = Lv - 5.2; x.fillStyle = '#c9ad84'; x.fillRect(0, 0, X(red0), h); x.save(); x.beginPath(); x.rect(0, 0, X(red0), h); x.clip(); bricks(x, X(red0), h, 30, 32, 58); x.restore();
+    x.fillStyle = '#a8372b'; x.fillRect(X(red0), 0, w - X(red0), h); x.save(); x.beginPath(); x.rect(X(red0), 0, w - X(red0), h); x.clip(); x.translate(X(red0), 0); bricks(x, w - X(red0), h, 4, 50, 34); x.restore();
+    const uw = red0/4; for (let k = 0; k < 4; k++){ const v0 = uw*k; R(v0 + .4, 3.25, v0 + uw - .4, 3.85, '#f2f0ea'); R(v0 + .5, .35, v0 + uw - .5, 3.1, '#2b3338'); R(v0 + uw/2 - .05, .35, v0 + uw/2 + .05, 3.1, '#e8e6e0');
+      x.strokeStyle = 'rgba(205,205,200,.85)'; x.lineWidth = 1.5; for (let v = v0 + .6; v < v0 + uw - .5; v += .35){ x.beginPath(); x.moveTo(X(v), Yp(.35)); x.lineTo(X(v + .35), Yp(3.1)); x.moveTo(X(v + .35), Yp(.35)); x.lineTo(X(v), Yp(3.1)); x.stroke(); }
+      R(v0 + uw - .25, 0, v0 + uw + .05, 4.62, '#b89a70'); }
+    R(red0 + .6, 3.3, Lv - 1.4, 3.95, '#1f4f9a'); R(red0 + .7, 1.0, red0 + 2.6, 2.6, '#2b3338');
+    x.fillStyle = '#f2f0ea'; x.beginPath(); x.moveTo(X(Lv - 1.2), Yp(0)); x.lineTo(X(Lv - 1.2), Yp(2.4)); x.arc(X(Lv - .6), Yp(2.4), .6*PX, Math.PI, 0); x.lineTo(X(Lv), Yp(0)); x.fill(); R(Lv - 1.05, 0, Lv - .15, 2.3, '#33393d'); });
+  // Bay St: the red wall with small windows and the striped mural with a big blue circle
+  facade([505.2, 714.8], [483.8, 713.2], (x, w, h, X, Yp, R, Lv) => { x.fillStyle = '#a8372b'; x.fillRect(0, 0, w, h); bricks(x, w, h, 4, 50, 34);
+    x.fillStyle = '#f2f0ea'; x.beginPath(); x.moveTo(X(0), Yp(0)); x.lineTo(X(0), Yp(2.4)); x.arc(X(.6), Yp(2.4), .6*PX, Math.PI, 0); x.lineTo(X(1.2), Yp(0)); x.fill(); R(.15, 0, 1.05, 2.3, '#33393d');
+    R(2.0, 1.0, 3.6, 2.6, '#2b3338'); R(15.5, 1.2, 16.7, 2.6, '#2b3338'); R(18.4, 0, 19.4, 2.3, '#4a3a30');
+    const m0 = 8.2, m1 = 13.4, y0 = .35, y1 = 3.9, cols = ['#f2c230', '#2f6fb5', '#4caf50', '#e8462e', '#f2f0ea'];
+    for (let k = 0; k < 5; k++){ const e = k*.16; R(m0 + e, y0 + e, m1 - e, y1 - e, cols[k]); }
+    R(m0 + .8, y0 + .8, m1 - .8, y1 - .8, '#1c1c1c'); for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2) R(m0 + .8 + i*(m1 - m0 - 1.6)/6, y0 + .8 + j*.4, m0 + .8 + (i + 1)*(m1 - m0 - 1.6)/6, y0 + 1.2 + j*.4, '#f2f0ea');
+    x.fillStyle = '#3a6fd8'; x.beginPath(); x.ellipse(X((m0 + m1)/2), Yp(2.35), 1.3*PX, 1.15*PX, 0, 0, 7); x.fill(); x.fillStyle = '#9ec3ff'; x.beginPath(); x.ellipse(X((m0 + m1)/2 - .25), Yp(2.6), .12*PX, .32*PX, 0, 0, 7); x.ellipse(X((m0 + m1)/2 + .25), Yp(2.6), .12*PX, .32*PX, 0, 0, 7); x.fill();
+    x.fillStyle = '#e53935'; x.beginPath(); x.ellipse(X((m0 + m1)/2), Yp(1.55), .7*PX, .35*PX, 0, Math.PI, 0); x.fill(); R((m0 + m1)/2 - .12, 1.1, (m0 + m1)/2 + .12, 1.55, '#f2f0ea'); });
+  g.add(grp); mergeStatic(grp); }

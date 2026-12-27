@@ -9259,3 +9259,20 @@ export function buildPowerhouse(g, P3){ const B = CITY.bldgs.find(b => b.box && 
     arch(.9, 2.7, .4, 3.4, '#2f3538'); arch(Lv - 2.7, Lv - .9, .4, 3.4, '#2f3538'); arch(c - .8, c + .8, 0, 3.5, '#f4f2ea'); x.fillStyle = '#c9c6bc'; x.fillRect(X(c - .7), Yp(2.6), X(1.4), 2); }, false);
   const fm = new THREE.Mesh(new THREE.PlaneGeometry(L, HP), new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: .5, side: THREE.DoubleSide, roughness: .85 })), q = at(L/2, .05), rr = at(L/2, 10); fm.position.set(...W(...q, HP/2)); fm.lookAt(...W(...rr, HP/2)); grp.add(fm);
   g.add(grp); mergeStatic(grp); }
+// The Trask-Kyte house at Heritage Square, 2640 Main St (1903 on Ocean Ave at Washington; the Kytes added the 2-story curved front; moved here
+// in 1977, now The Victorian event venue): yellow shingle walls with white-framed windows, a gray roof with green trim, the round 2-story bay,
+// the navy "V" awning over the door (OPN "Street Seen" photo; the game's box, whose outline has the round bay). Guesses: roof shapes, sizes, sides.
+export function buildTraskKyte(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 460.4) < .8 && Math.abs(b.box[1] - 1517.4) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), roofM = mat(0x7d8084, .9), greenM = mat(0x2f5a46, .7), Y0 = Math.min(...B.p.map(q => landH(...q))) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 7.6;
+  const wt = canvasTex(130, 190, (x, w, h) => { x.fillStyle = '#e9d67a'; x.fillRect(0, 0, w, h); x.fillStyle = '#d2bf62'; for (let y = 0; y < h; y += 7) x.fillRect(0, y, w, 2);
+    x.fillStyle = '#fbf9f2'; x.fillRect(29, 45, 72, 95); x.fillStyle = '#3c4650'; x.fillRect(35, 51, 60, 83); x.fillStyle = '#fbf9f2'; x.fillRect(62, 51, 6, 83); x.fillRect(35, 88, 60, 5); for (let i = 1; i < 3; i++) x.fillRect(35 + i*20 - (i > 1 ? 0 : 0), 51, 2, 37); }, true);
+  wt.repeat.set(1/2.6, 1/3.8); const wall = new THREE.MeshStandardMaterial({ map: wt, roughness: .85 });
+  const ext = streetExtrusion(grp, W); ext(B.p, -2, 0, mat(0x9a4a3a, .9)); ext(B.p, 0, H, wall); ext(B.p, H - .35, H, greenM); LAND_BOXES.push([...B.box, Y0 + H + 2.5]);
+  const cone = (s, t, r, rise, sides, rot) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, rise, sides), roofM); m.position.set(...W(s, t, H + rise/2)); m.rotation.y = rot; grp.add(m); return m; };
+  { const c = [471, 1539], m = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4), roofM); m.geometry.rotateY(Math.PI/4); m.position.set(...W(...c, H + 1.6)); m.lookAt(...W(c[0], c[1] + 10, H + 1.6)); m.scale.set(22/Math.SQRT2, 3.2, 34/Math.SQRT2); grp.add(m); }
+  cone(469.6, 1521.4, 4.4, 3.0, 12, 0);
+  // the door under the navy V awning, west of the round bay
+  { const aw = canvasTex(128, 96, (x, w, h) => { x.fillStyle = '#1f2f55'; x.fillRect(0, 0, w, h); x.fillStyle = '#d8b862'; x.font = 'italic bold 60px Georgia, serif'; x.textAlign = 'center'; x.fillText('V', w/2, 70); }, false, true);
+    const a = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.4), new THREE.MeshStandardMaterial({ map: aw, roughness: .7, side: THREE.DoubleSide })); a.position.set(...W(463.3, 1522.2, 2.9)); a.lookAt(...W(463.25, 1512, 2.9)); a.rotateX(-.35); grp.add(a);
+    const dr = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.3), mat(0x3a2a20, .6)); dr.position.set(...W(463.3, 1523.2, 1.15)); dr.lookAt(...W(463.25, 1512, 1.15)); grp.add(dr); }
+  g.add(grp); mergeStatic(grp); }

@@ -8044,6 +8044,33 @@ function beachHouse(grp, P3, o){ const mat = mattePalette(.85), white = mat(0xf7
     // side windows
     for (const v of [-P - 1.5, -P - 4.5, D + 2]) for (const u of [-.02, w + .02]){ const me = new THREE.Mesh(new THREE.PlaneGeometry(.8, 1.2), glass); me.position.set(...W(u, v, F + 1.7)); me.lookAt(...W(u < 1 ? -10 : w + 10, v, F + 1.7)); grp.add(me); }
     if (o.picket) for (let u = -.4; u < w + .4; u += .22){ if (Math.abs(u - o.step) < .8) continue; rb(u - .04, u + .04, 2.0, 2.05, -.3, .95, white); } }
+/* Hollister Court, 2301 3rd St to 2402 4th St, south of Hotchkiss Park (a city landmark since 1990): Craftsman cottages (one 1907, eight
+   1911-13 at the 4th St end, three 1922 at the 3rd St end) in two rows facing a long walk that runs street to street, and the 1954 stucco
+   apartment over carports on 3rd St. From the Ocean Park News's 2026 post (cottage #1: green siding, a white pergola over the porch, a red
+   brick chimney) and the parcel map. (Guesses: each cottage's colors and porch, which ones face the walk, the walk's width.) See HOLLISTERCT. */
+export function buildHollisterCourt(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85);
+  const C = [['#f4f2ea', '#dcd9cf', 0x5b6b5a, 0x4f5a52], ['#7f9a7a', '#6c8668', 0xf3f1ea, 0x4c524d], ['#efe6cf', '#d8ceb4', 0x6b5a48, 0x5d5a55], ['#f4f2ea', '#dcd9cf', 0x3f5a6a, 0x55585b], ['#c9b28a', '#b39c74', 0xf3f1ea, 0x5a4e45], ['#9fb3bf', '#889ca8', 0xf3f1ea, 0x50565c], ['#f4f2ea', '#dcd9cf', 0x8a4a3a, 0x4e5250]];
+  // the south row (fronts face north onto the walk) and the north row (fronts face south), 3rd St end to 4th St end
+  const S = [[677.6, 1194, 688.2, 1205.6], [690.2, 1194.6, 700.8, 1207], [702.2, 1195.2, 712.8, 1207.8], [714, 1196, 725, 1208.6], [725.6, 1197, 738.2, 1209.8], [739, 1199, 748.8, 1211.4], [749.8, 1198.8, 762, 1212.4]];
+  const N = [[697, 1180.4, 710.8, 1190.4], [714.2, 1179.2, 724.8, 1192], [726, 1180.4, 738, 1192.6], [739, 1181, 748.8, 1192.6], [749.4, 1181.6, 762, 1194.6]];
+  const one = (b, north, i) => { const [s0, t0, s1, t1] = b, w = s1 - s0 - .5, d = t1 - t0 - .4, c = i === 0 ? C[1] : C[(i*3 + (north ? 2 : 0)) % C.length], pt = w > 11.5 || i % 2;
+    beachHouse(grp, P3, { box: [s0, t0], s0: s0 + .25, t0: north ? t1 - .2 : t0 + .2, e: [1, 0], out: north ? [0, 1] : [0, -1], w, d, F: .6, c1: c[0], c2: c[1], trim: c[2], roof: c[3], enclosed: false, porch: 2.4, step: w/2, dormer: pt ? 'front' : undefined, stepC: 0xbdb5aa });
+    // a brick chimney on the side, and the white pergola beams over the porch on the 4th St end cottages
+    const sd = north ? 1 : -1, tf = north ? t1 - .2 : t0 + .2, tc = tf - sd*d*.55, Y = landH(s1, tc) - .1, ch = new THREE.Mesh(new THREE.BoxGeometry(.7, 6.4, 1.0), mat(0xa4503a, .9)); ch.position.set(...P3(s1 - .1, tc, Y + 2.9)); ch.lookAt(...P3(s1 - .1, tc + 10, Y + 2.9)); grp.add(ch);
+    if (i >= S.length - 2 || i === 0){ const Yf = landH(s0 + w/2, tf) - .1, white = mat(0xf7f6f1, .8); for (let k = 0; k < 7; k++){ const u = s0 + .8 + k*(w - 1.2)/6, bm = new THREE.Mesh(new THREE.BoxGeometry(.12, .22, 3.0), white); bm.position.set(...P3(u, tf - sd*.1, Yf + 3.55)); bm.lookAt(...P3(u, tf + sd*10, Yf + 3.55)); grp.add(bm); } } };
+  S.forEach((b, i) => one(b, false, i)); N.forEach((b, i) => one(b, true, i + 2));
+  // cottage #15 (1954): two floors of white stucco over carports, on 3rd St
+  { const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 675.4) < .8 && Math.abs(b.box[1] - 1176.8) < .8);
+    if (B){ const Y0 = landH(676, 1183) - .1, W = (s, t, y) => P3(s, t, Y0 + y), bx = streetBox(grp, P3, mat, () => Y0), pl = streetPlane(grp, P3, () => Y0), wh = mat(0xf1efe8, .95), glass = mat(0x353e47, .3), dark = mat(0x2b2d2f, .9);
+      streetExtrusion(grp, W)([[675.4, 1176.8], [683.4, 1177.2], [683.4, 1189.6], [675.4, 1189.2]], 2.6, 6.2, wh); bx(675.2, 683.6, 1176.6, 1189.8, 6.2, 6.45, 0, mat(0xdedad0, .9)); bx(682.6, 683.4, 1177.2, 1189.6, -.5, 2.6, 0, wh);
+      bx(676.0, 682.6, 1177.2, 1189.4, -.5, .05, 0, mat(0xb9b4ab, .95)); bx(676.2, 682.4, 1177.4, 1189.2, 2.2, 2.6, 0, wh); for (const t of [1177.4, 1180.4, 1183.4, 1186.4, 1189.2]) bx(675.5, 675.8, t - .15, t + .15, 0, 2.6, 0, wh);
+      bx(676.4, 682.4, 1177.6, 1189.0, .05, 2.2, 0, dark); LAND_BOXES.push([...B.box, Y0 + 6.6]);
+      for (const t of [1179.2, 1183.2, 1187.2]){ pl(wh, 1.7, 1.3, 675.32, t, 4.4, -1, 0); pl(glass, 1.5, 1.1, 675.3, t, 4.4, -1, 0); } } }
+  // the long concrete walk down the middle, street to street, following the hill
+  { const walk = mat(0xcfcac0, .95), seg = [[669, 1192.0], [690, 1193.0], [712, 1194.0], [738, 1195.4], [750, 1196.4], [763, 1196.8]];
+    for (let i = 0; i < seg.length - 1; i++){ const [a0, b0] = seg[i], [a1, b1] = seg[i + 1], G = (s, t) => P3(s, t, landH(s, t) + .05), q = [G(a0, b0 - .8), G(a1, b1 - .8), G(a1, b1 + .8), G(a0, b0 + .8)];
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute([...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]], 3)); geo.computeVertexNormals(); const mm = walk.clone(); mm.side = THREE.DoubleSide; grp.add(new THREE.Mesh(geo, mm)); } }
+  g.add(grp); mergeStatic(grp); }
 export function buildFraser(g, P3){ const grp = new THREE.Group();
   beachHouse(grp, P3, { box: [269.8, 1353.4], s0: 270.0, t0: 1353.7, w: 6.2, d: 11.4, F: .9, c1: '#efe6cf', c2: '#d8ceb4', trim: 0x4e7a64, roof: 0x55705f, enclosed: true, door: 4.9, step: 4.9, dormer: 'twin', stepC: 0x4e8a76 });
   beachHouse(grp, P3, { box: [277.6, 1352], s0: 277.7, t0: 1354.6, w: 6.8, d: 12, F: 2.8, c1: '#8d9aa6', c2: '#79868f', trim: 0xe9e3d6, roof: 0x6c6e70, enclosed: true, door: 5.6, step: 5.6, dormer: 'twin', garage: true });

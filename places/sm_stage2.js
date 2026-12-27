@@ -9028,3 +9028,29 @@ export function buildMain2919(g, P3){ const B = CITY.bldgs.find(b => b.box && Ma
   rb(L/2, .14, L + .2, .28, H - .25, H + .05, white); rb(L/2, .1, L + .1, .2, 4.3, 4.48, red);
   for (const u of [.12, L - .12]) rb(u, .1, .24, .2, 0, H - .25, white);
   g.add(grp); mergeStatic(grp); }
+// 2736 Main St (1927, a $5,000 brick store for E.B. Leepy by Simpson & Simpson, designed by H.A. Klabunde): one tall room, 25 ft on Main,
+// the finish stripped to the bare brick, an art-stone frieze of shields over the red-framed transom, shield cartouches at the corners and a
+// white shopfront under it (OPN "Street Seen", 2026 photo; the game's 1927 box). Guesses: exact sizes, the back. Tenant names left off.
+export function buildMain2736(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 468.2) < .8 && Math.abs(b.box[1] - 1721.4) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), white = mat(0xf3f2ee, .85), stoneC = mat(0xd6c6a2, .9), Y0 = landH(492, 1727) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 6.8;
+  const brickTex = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#c9b9a4'; x.fillRect(0, 0, w, h); let r = 3; for (let y = 0; y < h; y += 5) for (let i = (y/5 % 2)*8 - 8; i < w; i += 16){ r = (r*29 + 7) % 89; x.fillStyle = `hsl(${10 + r % 10},${40 + r % 20}%,${36 + r % 14}%)`; x.fillRect(i, y, 15, 4); } });
+  brickTex.repeat.set(4, 2.5); const brick = new THREE.MeshStandardMaterial({ map: brickTex, roughness: .9 });
+  streetExtrusion(grp, W)(B.p, -2, H, brick); LAND_BOXES.push([...B.box, Y0 + H + .8]);
+  const A = [492.8, 1723], Bp = [493, 1730.6], L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L], n = [d[1], -d[0]], at = (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o];
+  const rb = (u, o, w, dd, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, y1 - y0, dd), m), q = at(u, o), r = at(u, o + 10); me.position.set(...W(...q, (y0 + y1)/2)); me.lookAt(...W(...r, (y0 + y1)/2)); grp.add(me); };
+  const PX = 60, tex = canvasTex(Math.round(L*PX), Math.round(H*PX), (x, w, h) => { const X = v => v*PX, Yp = y => (H - y)*PX, R = (v0, y0, v1, y1, c) => { x.fillStyle = c; x.fillRect(X(v0), Yp(y1), X(v1 - v0), (y1 - y0)*PX); };
+    x.fillStyle = '#cbbba6'; x.fillRect(0, 0, w, h); let r = 5; for (let y = 0; y < h; y += 6) for (let i = (y/6 % 2)*9 - 9; i < w; i += 18){ r = (r*29 + 7) % 89; x.fillStyle = `hsl(${10 + r % 10},${38 + r % 22}%,${36 + r % 16}%)`; x.fillRect(i, y, 17, 5); }
+    const tan = '#d9caa6', tanD = '#b8a47c', Lv = w/PX;
+    R(0, 6.5, Lv, 6.8, tan); R(0, 6.42, Lv, 6.5, tanD);
+    for (const v0 of [.22, Lv - .52]){ R(v0, .3, v0 + .3, 4.4, tan); R(v0 + .1, .5, v0 + .2, 4.2, tanD); }
+    R(.6, 4.5, Lv - .6, 5.05, tan); R(.6, 4.5, Lv - .6, 4.56, tanD); R(.6, 4.99, Lv - .6, 5.05, tanD);
+    const shield = (c, y, rw, rh) => { x.fillStyle = tanD; x.beginPath(); x.ellipse(X(c), Yp(y), rw*PX, rh*PX, 0, 0, 7); x.fill(); x.fillStyle = tan; x.beginPath(); x.moveTo(X(c - rw*.55), Yp(y + rh*.55)); x.lineTo(X(c + rw*.55), Yp(y + rh*.55)); x.lineTo(X(c + rw*.55), Yp(y - rh*.1)); x.quadraticCurveTo(X(c), Yp(y - rh*.9), X(c - rw*.55), Yp(y - rh*.1)); x.fill(); };
+    for (let k = 0; k < 6; k++) shield(1.05 + (Lv - 2.1)*k/5, 4.775, .2, .22);
+    for (const c of [.37, Lv - .37]){ R(c - .32, 4.35, c + .32, 5.75, tan); shield(c, 5.05, .26, .5); }
+    R(.75, 3.25, Lv - .75, 4.45, '#a3262a'); for (let k = 0; k < 5; k++){ const a = .85 + (Lv - 1.7)*k/5, b = .85 + (Lv - 1.7)*(k + 1)/5 - .1; R(a, 3.35, b, 4.35, '#283038'); }
+    R(.55, 2.7, Lv - .55, 3.25, '#f3f2ee'); x.fillStyle = '#333'; x.font = 'bold 16px sans-serif'; x.textAlign = 'center'; x.fillText('2736', X(Lv/2), Yp(2.88));
+    R(.55, 0, Lv - .55, 2.7, '#f3f2ee'); R(.75, .3, 2.45, 2.55, '#2a3238'); R(Lv - 2.45, .3, Lv - .75, 2.55, '#2a3238'); R(2.7, .3, Lv - 2.7, 2.55, '#1e2023'); R(2.85, .45, Lv/2 - .06, 2.4, '#3a444c'); R(Lv/2 + .06, .45, Lv - 2.85, 2.4, '#3a444c');
+  }, false, true);
+  const fm = new THREE.Mesh(new THREE.PlaneGeometry(L, H), new THREE.MeshStandardMaterial({ map: tex, roughness: .85 })), q = at(L/2, .03), r = at(L/2, 10); fm.position.set(...W(...q, H/2)); fm.lookAt(...W(...r, H/2)); grp.add(fm);
+  rb(L/2, .2, L - 1.0, .35, 2.75, 3.2, white); rb(L/2, .12, L + .1, .22, H - .3, H + .05, stoneC);
+  g.add(grp); mergeStatic(grp); }

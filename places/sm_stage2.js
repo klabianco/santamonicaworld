@@ -8933,3 +8933,73 @@ export function buildOFW321(g, P3){ if (!SOUTHP.on) return; const L = OFW321[0],
   // gooseneck lamps over the upstairs windows
   for (let t = t0 + 1.6; t < t1 - 1; t += 3.7){ bx(s0 - .5, s0 - .05, t - .03, t + .03, gy + H - .55, gy + H - .5, 0x222222); const sh = new THREE.Mesh(new THREE.ConeGeometry(.16, .14, 8), mat(0x2a2a2a)); sh.position.set(...P3(s0 - .5, t, gy + H - .62)); grp.add(sh); }
   g.add(grp); mergeStatic(grp); }
+// Joslyn Park, 633 Kensington Rd (city park since 1958, on the old 1927 McGinley estate; OPN "Street Seen" photos; OSM ways for every outline):
+// the 1960s community building (deep flat brown roof on thin posts, glass walls, a rubble-stone wall, tan stucco), the basketball court,
+// the fenced playground, the fenced dog run down the east slope and the white wall with the JOSLYN PARK sign at the Kensington steps (see JOSLYN).
+// Guesses: which faces are glass or stone, the play structures, the court colors, wall and fence heights.
+export function buildJoslyn(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85), tan = mat(0xd8c49c, .9), brown = mat(0x4a3428, .7), glass = mat(0x3a4650, .25), white = mat(0xf1f0ea, .9), green = mat(0x5f8a6a, .6), dark = mat(0x2a2a2a, .6);
+  const stone = new THREE.MeshStandardMaterial({ roughness: .95, map: canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#6b5440'; x.fillRect(0, 0, w, h); let r = 7; for (let y = 0; y < h; y += 9) for (let i = (y/9 % 2)*6; i < w; i += 13){ r = (r*37 + 11) % 97; x.fillStyle = `hsl(${22 + r % 12},${25 + r % 20}%,${48 + r % 22}%)`; x.fillRect(i, y, 11, 7); } }) });
+  stone.map.repeat.set(2, 1.2);
+  const W = (s, t, y) => P3(s, t, y);
+  const face = (A, Bp) => { const L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L], n = [d[1], -d[0]], at = (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o];
+    const pl = (m, w, h, u, o, y) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m), q = at(u, o), r = at(u, o + 10); me.position.set(...W(...q, y)); me.lookAt(...W(...r, y)); grp.add(me); return me; };
+    const rb = (u, o, w, dd, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, y1 - y0, dd), m), q = at(u, o), r = at(u, o + 10); me.position.set(...W(...q, (y0 + y1)/2)); me.lookAt(...W(...r, (y0 + y1)/2)); grp.add(me); return me; };
+    return { L, pl, rb, at }; };
+  const put = (w, h, d, s, t, y, m, ry = 0) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); me.position.set(...W(s, t, y)); me.rotation.y = ry; grp.add(me); return me; };
+  // the community building on its generic box
+  const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1049) < .8 && Math.abs(b.box[1] - 1104.4) < .8);
+  if (B){ const P = B.p, Y0 = Math.min(...P.map(q => landH(...q))) - .1, H = 3.3, ext = streetExtrusion(grp, W);
+    ext(P, Y0 - 2, Y0 + H, tan); LAND_BOXES.push([...B.box, Y0 + H + .9]);
+    let A2 = 0; for (let i = 0; i < P.length; i++){ const a = P[i], b = P[(i + 1) % P.length]; A2 += a[0]*b[1] - b[0]*a[1]; }
+    const sg = A2 > 0 ? 1 : -1, nrm = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [sg*(b[1] - a[1])/L, -sg*(b[0] - a[0])/L]; };
+    const off = d => P.map((q, i) => { const a = P[(i + P.length - 1) % P.length], b = P[(i + 1) % P.length], n1 = nrm(a, q), n2 = nrm(q, b), k = 1 + n1[0]*n2[0] + n1[1]*n2[1]; return k < .2 ? [q[0] + n1[0]*d, q[1] + n1[1]*d] : [q[0] + (n1[0] + n2[0])*d/k, q[1] + (n1[1] + n2[1])*d/k]; });
+    const R = off(1.5); ext(R, Y0 + H, Y0 + H + .4, brown);
+    for (const q of R){ const c = new THREE.Mesh(new THREE.BoxGeometry(.1, H, .1), brown); c.position.set(...W(q[0], q[1], Y0 + H/2)); grp.add(c); }
+    for (let i = 0; i < P.length; i++){ const a = P[i], b = P[(i + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 3) continue;
+      const n = nrm(a, b), A = sg > 0 ? b : a, Bq = sg > 0 ? a : b, F = face(A, Bq), fl = F.at(1, 1), test = [fl[0] - n[0]*2, fl[1] - n[1]*2], o = Math.hypot(test[0] - A[0], test[1] - A[1]) < Math.hypot(fl[0] - A[0], fl[1] - A[1]) ? -1 : 1;
+      if (i % 3 === 1) F.rb(L/2, .12*o, Math.min(L - .6, 4.5), .3, Y0, Y0 + H, stone);
+      else { F.pl(glass, L - .8, 2.4, L/2, .04*o, Y0 + 1.3); for (let u = .4; u < L; u += 1.8) F.rb(u, .07*o, .08, .08, Y0, Y0 + 2.6, brown); } } }
+  // the basketball court: blue-gray with white lines, a hoop at each end
+  { const C = [[1078.1, 1097.9], [1096.5, 1100.8], [1098.8, 1076.6], [1079.7, 1073.4]], ct = canvasTex(256, 340, (x, w, h) => { x.fillStyle = '#4a7590'; x.fillRect(0, 0, w, h); x.strokeStyle = '#f4f4f0'; x.lineWidth = 3; x.strokeRect(14, 14, w - 28, h - 28);
+      x.beginPath(); x.moveTo(14, h/2); x.lineTo(w - 14, h/2); x.stroke(); x.beginPath(); x.arc(w/2, h/2, 26, 0, 7); x.stroke();
+      for (const [y0, sgn] of [[14, 1], [h - 14, -1]]){ x.strokeRect(w/2 - 30, Math.min(y0, y0 + sgn*80), 60, 80); x.beginPath(); x.arc(w/2, y0, 100, sgn > 0 ? .15 : Math.PI + .15, sgn > 0 ? Math.PI - .15 : 2*Math.PI - .15); x.stroke(); } }, false);
+    const cm = new THREE.MeshStandardMaterial({ map: ct, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    const v = [], uv = [0, 1, 1, 1, 1, 0, 0, 0]; for (const q of C) v.push(...W(...q, landH(...q) + .08));
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, cm));
+    for (const [a, b, c2] of [[C[0], C[1], C[2]], [C[2], C[3], C[0]]]){ const m = [(a[0] + b[0])/2, (a[1] + b[1])/2], o = [(c2[0] + C[(C.indexOf(c2) + 1) % 4][0])/2, (c2[1] + C[(C.indexOf(c2) + 1) % 4][1])/2], L = Math.hypot(o[0] - m[0], o[1] - m[1]), d = [(o[0] - m[0])/L, (o[1] - m[1])/L];
+      const p = [m[0] - d[0]*.4, m[1] - d[1]*.4], gy = landH(...p), pole = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, 3.4, 8), dark); pole.position.set(...W(...p, gy + 1.7)); grp.add(pole);
+      const bb = [m[0] + d[0]*.8, m[1] + d[1]*.8], board = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.05, .06), white); board.position.set(...W(...bb, gy + 3.35)); board.lookAt(...W(o[0], o[1], gy + 3.35)); grp.add(board);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(.08, .08, 1.2), dark); arm.position.set(...W((p[0] + bb[0])/2, (p[1] + bb[1])/2, gy + 3.3)); arm.lookAt(...W(...bb, gy + 3.3)); grp.add(arm);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(.23, .02, 6, 14), mat(0xe2531e, .5)); rim.rotation.x = Math.PI/2; rim.position.set(...W(bb[0] + d[0]*.3, bb[1] + d[1]*.3, gy + 3.05)); grp.add(rim); } }
+  // black iron fences: the playground and the dog run (split into short pieces so they follow the slope)
+  const pick = canvasTex(64, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#222'; x.fillRect(28, 0, 7, h); }, true);
+  const fence = (pts, Hf) => { for (let i = 0; i + 1 < pts.length; i++){ const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.ceil(L/3));
+      for (let j = 0; j < k; j++){ const p = [a[0] + (b[0] - a[0])*j/k, a[1] + (b[1] - a[1])*j/k], q = [a[0] + (b[0] - a[0])*(j + 1)/k, a[1] + (b[1] - a[1])*(j + 1)/k], l = L/k, m = [(p[0] + q[0])/2, (p[1] + q[1])/2], gy = Math.min(landH(...p), landH(...q));
+        const t2 = pick.clone(); t2.repeat.set(Math.max(1, Math.round(l/.13)), 1); t2.needsUpdate = true;
+        const me = new THREE.Mesh(new THREE.PlaneGeometry(l, Hf), new THREE.MeshStandardMaterial({ map: t2, transparent: true, alphaTest: .5, side: THREE.DoubleSide, roughness: .6 })), n = [(q[1] - p[1])/l, -(q[0] - p[0])/l];
+        me.position.set(...W(...m, gy + Hf/2)); me.lookAt(...W(m[0] + n[0], m[1] + n[1], gy + Hf/2)); grp.add(me);
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(l, .05, .05), dark); rail.position.set(...W(...m, gy + Hf)); rail.lookAt(...W(m[0] + n[0], m[1] + n[1], gy + Hf)); grp.add(rail);
+        const post = new THREE.Mesh(new THREE.BoxGeometry(.07, Hf + .1, .07), dark); post.position.set(...W(...p, landH(...p) + Hf/2)); grp.add(post); } } };
+  fence([[1046.7, 1063.1], [1046.8, 1065.3], [1037.9, 1064.9], [1038.4, 1080.9], [1038.4, 1083], [1040.9, 1083.4], [1047.7, 1085.6], [1050, 1086.1], [1056.3, 1087.6], [1061.6, 1094.2], [1066.3, 1095.2], [1075.5, 1097.3], [1076.1, 1089.8], [1076.9, 1077.4], [1077.2, 1073.1], [1074.8, 1072.7], [1075.1, 1067.6]], 1.1);
+  fence([[1146.2, 1151.1], [1142.5, 1108.9], [1148.9, 1109.8], [1151.8, 1110.5], [1154.1, 1112.1], [1155.2, 1113.7], [1155.9, 1114.8], [1156.7, 1117.9], [1160.6, 1153.1]], 1.4);
+  // in the playground: a play tower with a red roof and a yellow slide, and a swing set
+  { const s = 1060, t = 1080, gy = landH(s, t), blue = mat(0x2f6fb5, .6), yellow = mat(0xf2c230, .6), red = mat(0xc8382e, .6);
+    for (const [ds, dt] of [[-1.3, -1.3], [1.3, -1.3], [1.3, 1.3], [-1.3, 1.3]]) put(.14, 3.2, .14, s + ds, t + dt, gy + 1.6, blue);
+    put(2.8, .12, 2.8, s, t, gy + 1.5, mat(0x8a6a4a, .8)); put(2.8, .5, .06, s, t - 1.35, gy + 1.85, blue);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(2.2, 1.0, 4), red); roof.rotation.y = Math.PI/4; roof.position.set(...W(s, t, gy + 3.7)); grp.add(roof);
+    const sl = put(.8, .08, 3.4, s, t + 2.7, gy + .85, yellow); sl.rotation.x = -.47;
+    const ss = 1049, st = 1074, sy = landH(ss, st);
+    for (const e of [-2, 2]) for (const f of [-.7, .7]){ const leg = put(.1, 2.6, .1, ss + e, st + f*.6, sy + 1.25, blue); leg.rotation.x = f*.45; }
+    put(4.2, .1, .1, ss, st, sy + 2.45, blue);
+    for (const e of [-1, 1]){ put(.02, 1.9, .02, ss + e - .2, st, sy + 1.5, dark); put(.02, 1.9, .02, ss + e + .2, st, sy + 1.5, dark); put(.55, .05, .2, ss + e, st, sy + .55, dark); } }
+  // the Kensington Rd entry: a white wall up the slope with green rails on top and the wooden JOSLYN PARK sign on two posts over the steps
+  { const A = [1072.8, 1138.2], Bq = [1087.5, 1139.6], F = face(A, Bq), mid = F.at(F.L/2, 0), top = landH(mid[0], mid[1] - 1.2), bot = Math.min(landH(...F.at(F.L/2, -1.5)), landH(...F.at(F.L/2, 1.5)));
+    const wt = Math.max(top + .5, bot + 1.2); F.rb(F.L/2, 0, F.L, .35, bot - .6, wt, white);
+    for (const o of [-1, 1]) F.rb(F.L/2, o*.2, F.L, .05, wt + .9, wt + .95, green);
+    for (let u = .2; u < F.L; u += 1.6) F.rb(u, 0, .05, .45, wt, wt + .95, green);
+    const signTex = canvasTex(512, 128, (x, w, h) => { x.fillStyle = '#6b3a24'; x.fillRect(0, 0, w, h); x.strokeStyle = '#e8dcc0'; x.lineWidth = 4; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#f2ead8'; x.font = 'bold 54px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('JOSLYN PARK', w/2, h/2 + 3, w - 40); }, false, true);
+    const su = F.L/2 + 1.0, wood = mat(0x5a3220, .8);
+    for (const e of [-1.5, 1.5]) F.rb(su + e, .5, .18, .18, top, top + 3.2, wood);
+    F.rb(su, .5, 3.4, .1, top + 2.3, top + 3.0, wood); F.pl(new THREE.MeshStandardMaterial({ map: signTex, roughness: .8 }), 3.2, .62, su, .44, top + 2.65).rotateY(Math.PI); F.pl(new THREE.MeshStandardMaterial({ map: signTex, roughness: .8 }), 3.2, .62, su, .56, top + 2.65);
+    F.rb(su, .5, 2.0, .08, top + 1.9, top + 2.2, wood); }
+  g.add(grp); mergeStatic(grp); }

@@ -9003,3 +9003,28 @@ export function buildJoslyn(g, P3){ const grp = new THREE.Group(), mat = mattePa
     F.rb(su, .5, 3.4, .1, top + 2.3, top + 3.0, wood); F.pl(new THREE.MeshStandardMaterial({ map: signTex, roughness: .8 }), 3.2, .62, su, .44, top + 2.65).rotateY(Math.PI); F.pl(new THREE.MeshStandardMaterial({ map: signTex, roughness: .8 }), 3.2, .62, su, .56, top + 2.65);
     F.rb(su, .5, 2.0, .08, top + 1.9, top + 2.2, wood); }
   g.add(grp); mergeStatic(grp); }
+// 2919-2921 Main St (1912, Peasgood Bros for Joseph James; the old Crescent Apartments Hotel upstairs): a 2-story brick block painted white, red brick
+// trim, a corbel-table cornice, four upstairs windows in two outlined panels, two shopfronts with four arched transoms each and a blue door between
+// (OPN "Street Seen" 2014/2020 photos; OSM 413245308 = the 1912, 8.5 m game box). Guesses: exact window sizes, the back. Shop names left off, they change.
+export function buildMain2919(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 522.8) < .8 && Math.abs(b.box[1] - 1893.2) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), white = mat(0xf2f0ea, .9), red = mat(0xa8432e, .85), Y0 = landH(523, 1900) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 8.5;
+  streetExtrusion(grp, W)(B.p, -2, H, white); LAND_BOXES.push([...B.box, Y0 + H + .8]);
+  const A = [523.4, 1906.8], Bp = [522.8, 1893.2], L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L], n = [d[1], -d[0]], at = (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o];
+  const rb = (u, o, w, dd, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, y1 - y0, dd), m), q = at(u, o), r = at(u, o + 10); me.position.set(...W(...q, (y0 + y1)/2)); me.lookAt(...W(...r, (y0 + y1)/2)); grp.add(me); };
+  const PX = 40, tw = Math.round(L*PX), th = Math.round(H*PX);
+  const tex = canvasTex(tw, th, (x, w, h) => { const X = v => v*PX, Yp = y => (H - y)*PX, R = (v0, y0, v1, y1, c) => { x.fillStyle = c; x.fillRect(X(v0), Yp(y1), X(v1 - v0), (y1 - y0)*PX); };
+    x.fillStyle = '#f2f0ea'; x.fillRect(0, 0, w, h);
+    const glass = '#2f3a42', brick = '#a8432e';
+    for (const [v0, v1] of [[.3, 6.0], [7.6, 13.3]]){ R(v0, .35, v1, 2.75, glass); for (let k = 0; k <= 3; k++) R(v0 + (v1 - v0)*k/3 - .04, .35, v0 + (v1 - v0)*k/3 + .04, 2.75, '#f6f5f0'); R(v0, 0, v1, .35, '#e4e1d8');
+      const aw = (v1 - v0)/4; for (let k = 0; k < 4; k++){ const c = v0 + aw*(k + .5), r = aw*.4; x.fillStyle = '#f6f5f0'; x.beginPath(); x.moveTo(X(c - r - .06), Yp(2.95)); x.lineTo(X(c - r - .06), Yp(3.55)); x.arc(X(c), Yp(3.55), (r + .06)*PX, Math.PI, 0); x.lineTo(X(c + r + .06), Yp(2.95)); x.fill();
+        x.fillStyle = glass; x.beginPath(); x.moveTo(X(c - r), Yp(3.0)); x.lineTo(X(c - r), Yp(3.55)); x.arc(X(c), Yp(3.55), r*PX, Math.PI, 0); x.lineTo(X(c + r), Yp(3.0)); x.fill(); R(c - .03, 3.0, c + .03, 3.55 + r, '#f6f5f0'); } }
+    R(6.2, 0, 7.4, 2.6, '#2f6db0'); x.fillStyle = '#cfd8dc'; x.beginPath(); x.arc(X(6.8), Yp(1.75), .3*PX, 0, 7); x.fill(); R(6.1, 2.6, 7.5, 2.75, '#f6f5f0');
+    R(0, 4.3, w/PX, 4.48, brick); for (let v = .1; v < L; v += .3) R(v, 4.18, v + .14, 4.3, brick);
+    x.strokeStyle = brick; x.lineWidth = 5; for (const [v0, v1] of [[.9, 6.3], [7.3, 12.7]]) x.strokeRect(X(v0), Yp(7.3), X(v1 - v0), 2.5*PX);
+    for (const c of [2.3, 4.9, 8.7, 11.3]){ R(c - .7, 5.15, c + .7, 5.3, brick); R(c - .75, 6.95, c + .75, 7.12, brick); R(c - .6, 5.3, c + .6, 6.95, '#f6f5f0'); R(c - .52, 5.36, c + .52, 6.1, '#3a464e'); R(c - .52, 6.16, c + .52, 6.9, '#46525a'); }
+    R(0, 7.55, w/PX, 7.72, brick); for (let v = .05; v < L; v += .34){ R(v, 7.72, v + .18, 7.95, brick); R(v + .04, 7.95, v + .14, 8.05, brick); } R(0, 8.05, w/PX, 8.2, brick);
+  }, false);
+  const fm = new THREE.Mesh(new THREE.PlaneGeometry(L, H), new THREE.MeshStandardMaterial({ map: tex, roughness: .85 })), q = at(L/2, .03), r = at(L/2, 10); fm.position.set(...W(...q, H/2)); fm.lookAt(...W(...r, H/2)); grp.add(fm);
+  rb(L/2, .14, L + .2, .28, H - .25, H + .05, white); rb(L/2, .1, L + .1, .2, 4.3, 4.48, red);
+  for (const u of [.12, L - .12]) rb(u, .1, .24, .2, 0, H - .25, white);
+  g.add(grp); mergeStatic(grp); }

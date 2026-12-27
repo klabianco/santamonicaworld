@@ -9185,3 +9185,35 @@ export function buildElTovar(g, P3){ const B = CITY.bldgs.find(b => b.box && Mat
   for (const t of [-1920.4, -1916.2]){ const p = new THREE.Mesh(new THREE.BoxGeometry(1.2, 6.4, 1.2), cream); p.position.set(...W(423.2, t, H + 3.2)); grp.add(p); }
   { const top = new THREE.Mesh(new THREE.BoxGeometry(.3, .3, 5.4), cream); top.position.set(...W(423.2, -1918.3, H + 6.3)); grp.add(top); }
   g.add(grp); mergeStatic(grp); }
+// The Firehouse, 213 Rose Ave at Main, Venice (1909, the City of Ocean Park's fire house, later LAFD Engine 62, a restaurant since the 1970s):
+// red lap-sided 2-story with white-framed windows, a low gray hip roof, white posts and header around the old engine doors on Rose, and the
+// little front tower with a stepped parapet and a flagpole (OPN "Street Seen" photo; OSM 413241979 = the game's 1909 box). Guesses: sizes,
+// window counts, the north end and the roof shape (two hips).
+export function buildFirehouse(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 549) < .8 && Math.abs(b.box[1] - 2283) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), red = mat(0xc0262b, .85), white = mat(0xf4f3ee, .8), roofM = mat(0x9a9a96, .9), Y0 = Math.min(landH(550.8, 2314), landH(565, 2315), landH(549, 2283)) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 7.2, PX = 30;
+  streetExtrusion(grp, W)(B.p, -2, H, red); LAND_BOXES.push([...B.box, Y0 + H + 2.5]);
+  const facade = (A, Bp, draw) => { const L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L], n = [d[1], -d[0]], at = (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o];
+    const tex = canvasTex(Math.round(L*PX), Math.round(H*PX), (x, w, h) => { const X = v => v*PX, Yp = y => (H - y)*PX, R = (v0, y0, v1, y1, c) => { x.fillStyle = c; x.fillRect(X(v0), Yp(y1), X(v1 - v0), (y1 - y0)*PX); }, Lv = w/PX;
+      x.fillStyle = '#c0262b'; x.fillRect(0, 0, w, h); for (let y = 0; y < H; y += .18) R(0, y, Lv, y + .03, '#9e1d22'); R(0, 0, Lv, .55, '#8a4a3a'); R(0, H - .3, Lv, H, '#f4f3ee');
+      const win = (c, y0, y1, ww) => { R(c - ww/2 - .14, y0 - .14, c + ww/2 + .14, y1 + .14, '#f4f3ee'); R(c - ww/2, y0, c + ww/2, y1, '#3c4448'); R(c - ww/2, (y0 + y1)/2 - .04, c + ww/2, (y0 + y1)/2 + .04, '#f4f3ee'); };
+      draw(x, X, Yp, R, win, Lv); }, false);
+    const fm = new THREE.Mesh(new THREE.PlaneGeometry(L, H), new THREE.MeshStandardMaterial({ map: tex, roughness: .85 })), q = at(L/2, .04), r = at(L/2, 10); fm.position.set(...W(...q, H/2)); fm.lookAt(...W(...r, H/2)); grp.add(fm);
+    const rb = (u, o, w, dd, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, y1 - y0, dd), m), q2 = at(u, o), r2 = at(u, o + 10); me.position.set(...W(...q2, (y0 + y1)/2)); me.lookAt(...W(...r2, (y0 + y1)/2)); grp.add(me); return me; };
+    return { rb, L, at }; };
+  // Rose Ave front (read from the Main St corner on the left): the white posts and header around the engine doors, windows upstairs
+  const F = facade([565, 2315.2], [550.8, 2314], (x, X, Yp, R, win, Lv) => { win(.9, 1.3, 2.6, .8);
+    R(2.2, .55, 7.0, 3.3, '#c0262b'); R(3.0, .55, 4.4, 3.0, '#a01e24'); R(3.15, 1.6, 4.25, 2.8, '#3c4448'); R(8.0, .55, 12.4, 3.4, '#b4232a'); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) R(8.25 + i*1.02, 1.0 + j*.58, 9.05 + i*1.02, 1.45 + j*.58, '#3c4448');
+    win(2.6, 4.4, 6.2, .9); win(5.4, 4.4, 6.4, 1.8); win(9.6, 4.4, 6.4, 1.8); win(12.7, 4.4, 6.2, .9); });
+  for (const u of [F.L - 2.0, F.L - 7.4, F.L - 12.6]) F.rb(u, .25, .45, .45, 0, 3.7, white);
+  F.rb(F.L - 7.3, .25, 11.2, .5, 3.5, 4.0, white);
+  // the tower over the right door: red, a pair of white windows, stepped parapet, flagpole
+  { const u = F.L - 9.6, tw = 3.4; F.rb(u, -.6, tw, 1.6, H - .3, H + 2.6, red); F.rb(u, .22, tw + .1, .06, H + .5, H + 1.6, white); F.rb(u, .26, tw - .6, .06, H + .65, H + 1.45, mat(0x3c4448, .4));
+    F.rb(u, -.6, tw + .2, 1.8, H + 2.6, H + 2.8, white); F.rb(u, -.6, tw * .55, 1.6, H + 2.8, H + 3.5, red); F.rb(u, -.6, tw * .55 + .15, 1.7, H + 3.5, H + 3.65, white);
+    const fp = new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, 3.2, 6), white), q = F.at(u, -.8); fp.position.set(...W(...q, H + 5.2)); grp.add(fp); }
+  // Main St side: rows of white-framed windows, two floors
+  for (const [A, Bp] of [[[550.8, 2314], [549.2, 2294.2]], [[549.8, 2294.2], [549, 2283]]]) facade(A, Bp, (x, X, Yp, R, win, Lv) => { for (let c = 1.3; c < Lv - .6; c += 2.5){ win(c, 4.4, 6.2, .95); if (Math.round(c/2.5) % 2) win(c, 1.3, 2.7, .8); } });
+  // two low hip roofs with a white fascia
+  const hip = (s0, t0, s1, t1, rise) => { const c = [(s0 + s1)/2, (t0 + t1)/2], m = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4), roofM); m.geometry.rotateY(Math.PI/4); m.position.set(...W(...c, H + rise/2)); m.lookAt(...W(c[0], c[1] + 10, H + rise/2));
+    m.scale.set((s1 - s0)/Math.SQRT2, rise, (t1 - t0)/Math.SQRT2); grp.add(m); };
+  hip(548.6, 2289.6, 565.4, 2315.8, 2.6); hip(548.4, 2282.6, 555, 2290.4, 1.8);
+  g.add(grp); mergeStatic(grp); }

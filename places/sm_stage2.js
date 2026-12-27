@@ -9240,3 +9240,22 @@ export function buildRose220(g, P3){ const B = CITY.bldgs.find(b => b.box && Mat
   rb(14.6/2, .2, 6.0, .4, 4.1, 4.35, block);
   for (const u of [2.4, 12.2]) rb(u, 1.4, 3.0, .9, 0, .75, rust);
   g.add(grp); mergeStatic(grp); }
+// The Powerhouse Theatre, 3116 2nd St (1909 Mission Revival Edison substation for Ocean Park, a playhouse from 1982): the curved Mission parapet
+// with a round window, now painted black with big orange and yellow poppies, three white arches (window, door, window) and tan side walls
+// (OPN "Street Seen" recent photo; OSM 413245282 = the game's 1909 box beside the 2006 Sail House lofts). Guesses: sizes, the poppy layout, the sides.
+export function buildPowerhouse(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 574.6) < .8 && Math.abs(b.box[1] - 2092.8) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), side = mat(0xd9965a, .9), Y0 = Math.min(landH(591, 2094.2), landH(591.8, 2103.2)) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 6.0, HP = 8.4, PX = 40;
+  streetExtrusion(grp, W)(B.p, -2, H, side); LAND_BOXES.push([...B.box, Y0 + H + .8]);
+  const A = [591, 2094.2], Bp = [591.8, 2103.2], L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L], n = [d[1], -d[0]], at = (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o];
+  const tex = canvasTex(Math.round(L*PX), Math.round(HP*PX), (x, w, h) => { const X = v => v*PX, Yp = y => (HP - y)*PX, Lv = w/PX, c = Lv/2;
+    x.clearRect(0, 0, w, h); const sil = () => { x.beginPath(); x.moveTo(0, Yp(0)); x.lineTo(0, Yp(H)); x.lineTo(X(.6), Yp(H)); x.quadraticCurveTo(X(1.6), Yp(H + .1), X(1.9), Yp(H + .9)); x.quadraticCurveTo(X(2.6), Yp(H + 1.5), X(c - 1.0), Yp(H + 1.6));
+      x.quadraticCurveTo(X(c - .6), Yp(HP), X(c), Yp(HP)); x.quadraticCurveTo(X(c + .6), Yp(HP), X(c + 1.0), Yp(H + 1.6)); x.quadraticCurveTo(X(Lv - 2.6), Yp(H + 1.5), X(Lv - 1.9), Yp(H + .9)); x.quadraticCurveTo(X(Lv - 1.6), Yp(H + .1), X(Lv - .6), Yp(H)); x.lineTo(X(Lv), Yp(H)); x.lineTo(X(Lv), Yp(0)); x.closePath(); };
+    sil(); x.fillStyle = '#f4f2ea'; x.fill(); x.save(); x.translate(w/2, h); x.scale(.97, .975); x.translate(-w/2, -h); sil(); x.fillStyle = '#1b1b1b'; x.fill(); x.restore();
+    let r = 11; const poppy = (px, py, s) => { for (let k = 0; k < 5; k++){ const an = k*1.256 + px; x.fillStyle = k % 2 ? '#f6c64a' : '#f29a2e'; x.beginPath(); x.ellipse(X(px + Math.cos(an)*s*.45), Yp(py + Math.sin(an)*s*.45), s*.5*PX, s*.32*PX, an, 0, 7); x.fill(); } x.fillStyle = '#5a3a10'; x.beginPath(); x.arc(X(px), Yp(py), s*.13*PX, 0, 7); x.fill(); };
+    for (const [px, py, s] of [[.8, 4.4, .9], [2.0, 5.6, .8], [1.2, 2.6, .6], [7.9, 4.8, .9], [6.9, 5.9, .7], [8.2, 2.9, .6], [3.0, 4.6, .55], [6.0, 4.5, .55], [4.0, 6.4, .5], [5.2, 6.6, .45]]){ r = (r*17 + 5) % 31; poppy(Math.min(px, Lv - .6), py, s); }
+    x.fillStyle = '#f4f2ea'; x.beginPath(); x.arc(X(c), Yp(7.1), .55*PX, 0, 7); x.fill(); x.fillStyle = '#2a2e30'; x.beginPath(); x.arc(X(c), Yp(7.1), .38*PX, 0, 7); x.fill();
+    const arch = (v0, v1, y0, y1, fill) => { const rr = (v1 - v0)/2; x.fillStyle = '#f4f2ea'; x.beginPath(); x.moveTo(X(v0 - .15), Yp(y0)); x.lineTo(X(v0 - .15), Yp(y1 - rr)); x.arc(X((v0 + v1)/2), Yp(y1 - rr), (rr + .15)*PX, Math.PI, 0); x.lineTo(X(v1 + .15), Yp(y0)); x.fill();
+      x.fillStyle = fill; x.beginPath(); x.moveTo(X(v0), Yp(y0)); x.lineTo(X(v0), Yp(y1 - rr)); x.arc(X((v0 + v1)/2), Yp(y1 - rr), rr*PX, Math.PI, 0); x.lineTo(X(v1), Yp(y0)); x.fill(); };
+    arch(.9, 2.7, .4, 3.4, '#2f3538'); arch(Lv - 2.7, Lv - .9, .4, 3.4, '#2f3538'); arch(c - .8, c + .8, 0, 3.5, '#f4f2ea'); x.fillStyle = '#c9c6bc'; x.fillRect(X(c - .7), Yp(2.6), X(1.4), 2); }, false);
+  const fm = new THREE.Mesh(new THREE.PlaneGeometry(L, HP), new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: .5, side: THREE.DoubleSide, roughness: .85 })), q = at(L/2, .05), rr = at(L/2, 10); fm.position.set(...W(...q, HP/2)); fm.lookAt(...W(...rr, HP/2)); grp.add(fm);
+  g.add(grp); mergeStatic(grp); }

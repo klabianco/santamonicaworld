@@ -9340,7 +9340,7 @@ export function buildCourt2823(g, P3){ const B = CITY.bldgs.find(b => b.box && M
 function craftsman3rd(grp, P3, o){ const mat = mattePalette(.85), white = mat(0xf4f3ee, .8), glass = mat(0x313b40, .3), dbl = m => { const mm = m.clone(); mm.side = THREE.DoubleSide; return mm; };
   const sid = canvasTex(64, 64, (x, w, h) => { x.fillStyle = o.c1; x.fillRect(0, 0, w, h); x.fillStyle = o.c2; for (let y = 10; y < h; y += 11) x.fillRect(0, y, w, 2); }, true); sid.repeat.set(1, 1/.6);
   const wall = new THREE.MeshStandardMaterial({ map: sid, roughness: .85 }), trim = mat(o.trim, .8), roofM = dbl(mat(o.roof, .9)), { w, D, P, F, k } = o, E = F + 3.1, rise = o.rise, vf = .6, vb = -P - o.dm, vm = (vf + vb)/2;
-  const ST = (u, v) => [o.sF + v + u*k, o.t0 + u], Y0 = landH(...ST(w/2, 0)) - .1, W = (u, v, y) => P3(...ST(u, v), Y0 + y);
+  const dir = o.dir || 1, ST = (u, v) => [o.sF + dir*v + u*k, o.t0 + u], Y0 = landH(...ST(w/2, 0)) - .1, W = (u, v, y) => P3(...ST(u, v), Y0 + y);
   const tri = (pts, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => p), 3)); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
   const quad = (a, b, c, d, m) => tri([a, b, c, a, c, d], m);
   const ext = (u0, u1, v0, v1, y0, y1, m) => streetExtrusion(grp, (s, t, y) => P3(s, t, Y0 + y))([[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => ST(u, v)), y0, y1, m);
@@ -9348,7 +9348,7 @@ function craftsman3rd(grp, P3, o){ const mat = mattePalette(.85), white = mat(0x
   const pl = (m, ww, hh, u, v, y, face = 1) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(ww, hh), m); me.position.set(...W(u, v, y)); me.lookAt(...W(u, v + 10*face, y)); grp.add(me); return me; };
   const win = (ww, hh, u, v, y, face = 1) => { pl(white, ww + .2, hh + .2, u, v + .02*face, y, face); pl(glass, ww, hh, u, v + .04*face, y, face); pl(white, .07, hh, u, v + .05*face, y, face); };
   // walls (down the slope to the west), the main side-gable roof, its gable ends, and the lower rear wing
-  ext(0, w, -D, -P, -6, F, mat(0x8f8a80, .9)); ext(0, w, -D, -P, F, E, wall); LAND_BOXES.push([o.sF - D, o.t0, o.sF + .5, o.t0 + w, Y0 + E + rise]);
+  ext(0, w, -D, -P, -6, F, o.sidingBase ? wall : mat(0x8f8a80, .9)); ext(0, w, -D, -P, F, E, wall); LAND_BOXES.push([Math.min(o.sF - dir*D, o.sF + dir*.5), o.t0, Math.max(o.sF - dir*D, o.sF + dir*.5), o.t0 + w, Y0 + E + rise]);
   const ey = E - .35, yAt = v => ey + (vf - v)*rise/(vf - vm), ov = .45;
   quad(W(-ov, vf, ey), W(w + ov, vf, ey), W(w + ov, vm, ey + rise), W(-ov, vm, ey + rise), roofM); quad(W(-ov, vm, ey + rise), W(w + ov, vm, ey + rise), W(w + ov, vb, ey), W(-ov, vb, ey), roofM);
   for (const u of [0, w]) tri([W(u, vf, ey), W(u, vm, ey + rise - .05), W(u, vb, ey)], dbl(wall));
@@ -9361,7 +9361,7 @@ function craftsman3rd(grp, P3, o){ const mat = mattePalette(.85), white = mat(0x
   rb(-.1, w + .1, -.1, .4, ey - .3, ey, trim);
   pl(trim, 1.15, 2.3, w/2, -P + .02, F + 1.15); pl(mat(o.door, .6), .95, 2.15, w/2, -P + .04, F + 1.08); for (const e of [-2.4, 2.4]) win(2.0, 1.5, w/2 + e, -P, F + 1.6);
   // steps down to the walk
-  for (let i = 0; i < 4; i++) rb(w/2 - .8, w/2 + .8, .2, .2 + .32*(4 - i), -1, F*(i + 1)/4.5, mat(0xc9c3b6, .9));
+  { const nS = Math.max(4, Math.round(F/.3)); for (let i = 0; i < nS; i++) rb(w/2 - .8, w/2 + .8, .2, .2 + .3*(nS - i), -1, F*(i + 1)/(nS + .5), mat(o.stepC || 0xc9c3b6, .9)); }
   // side windows on both floors' worth of wall, two upstairs windows in each gable end
   for (const [u, f] of [[-.02, -1], [w + .02, 1]]){ for (let v = -P - 1.4; v > -D + 1; v -= 3.2){ const me = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.4), glass); me.position.set(...W(u, v, F + 1.6)); me.lookAt(...W(u + 10*f, v, F + 1.6)); grp.add(me); }
     for (const e of [-1.0, 1.0]){ const me = new THREE.Mesh(new THREE.PlaneGeometry(.75, 1.2), glass); me.position.set(...W(u, vm + e, E + 1.1)); me.lookAt(...W(u + 10*f, vm + e, E + 1.1)); grp.add(me); } }
@@ -9378,8 +9378,8 @@ function craftsman3rd(grp, P3, o){ const mat = mattePalette(.85), white = mat(0x
   if (o.porchGable){ const wd = 4.6, y0 = ey - .1, pk = y0 + 1.7; for (const sgn of [-1, 1]) quad(W(w/2 + sgn*(wd/2 + .3), .7, y0 - .1), W(w/2, .7, pk), W(w/2, -1.4, pk), W(w/2 + sgn*(wd/2 + .3), -1.4, y0 - .1), roofM);
     tri([W(w/2 - wd/2, .35, y0), W(w/2 + wd/2, .35, y0), W(w/2, .35, pk - .05)], dbl(wall)); rb(w/2 - wd/2, w/2 + wd/2, .3, .4, y0 - .2, y0, white); }
   // the chimney on one side, the fence along 3rd St
-  { const u = o.chim.u, top = ey + rise + .9, c = rb(u - .45, u + .45, o.chim.v - .5, o.chim.v + .5, -2, top, mat(o.chim.c, .9)); rb(u - .55, u + .55, o.chim.v - .6, o.chim.v + .6, top - .25, top, mat(o.chim.c, .9)); }
-  { const fv = o.fenceV, fc = mat(o.fence, .7); for (let u = -.3; u < w + .3; u += .2){ if (Math.abs(u - w/2) < .7) continue; rb(u - .045, u + .045, fv - .03, fv + .03, -.3, 1.0, fc); } for (const y of [.25, .8]) for (const [a, b] of [[-.3, w/2 - .7], [w/2 + .7, w + .3]]) rb(a, b, fv - .08, fv - .03, y, y + .08, fc);
+  if (o.chim){ const u = o.chim.u, top = ey + rise + .9, c = rb(u - .45, u + .45, o.chim.v - .5, o.chim.v + .5, -2, top, mat(o.chim.c, .9)); rb(u - .55, u + .55, o.chim.v - .6, o.chim.v + .6, top - .25, top, mat(o.chim.c, .9)); }
+  if (o.fence){ const fv = o.fenceV, fc = mat(o.fence, .7); for (let u = -.3; u < w + .3; u += .2){ if (Math.abs(u - w/2) < .7) continue; rb(u - .045, u + .045, fv - .03, fv + .03, -.3, 1.0, fc); } for (const y of [.25, .8]) for (const [a, b] of [[-.3, w/2 - .7], [w/2 + .7, w + .3]]) rb(a, b, fv - .08, fv - .03, y, y + .08, fc);
     for (let u = .5; u < w - .2; u += 1.6){ if (Math.abs(u - w/2) < 1.4) continue; const h = new THREE.Mesh(new THREE.IcosahedronGeometry(.75, 1), mat(0x4e7a3e, .9)); h.position.set(...W(u, fv - 1.0, .3)); h.scale.set(1.1, .8, 1); grp.add(h); } } }
 export function buildThird3014(g, P3){ const grp = new THREE.Group();
   if (CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 660.2) < .8 && Math.abs(b.box[1] - 1988) < .8))
@@ -9465,4 +9465,27 @@ export function buildAshland212(g, P3){ const grp = new THREE.Group(), mat = mat
     // a low red tile hip roof over the whole, with a white chimney on the west
     { const [s0, t0, s1, t1] = A2.box, c = [(s0 + s1)/2, (t0 + t1)/2], m = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4), roofM); m.geometry.rotateY(Math.PI/4); m.position.set(...W(...c, H + 1.1)); m.lookAt(...W(c[0], c[1] + 10, H + 1.1)); m.scale.set((s1 - s0 + 1)/Math.SQRT2, 2.2, (t1 - t0 + 1)/Math.SQRT2); grp.add(m);
       const ch = new THREE.Mesh(new THREE.BoxGeometry(.9, 3.6, .9), white); ch.position.set(...W(568.6, 1846, H + .8)); grp.add(ch); } }
+  g.add(grp); mergeStatic(grp); }
+// 2507 3rd St (1909, built by contractor John Waite; the Spellmires' home from 1923): a Craftsman high on the east side of 3rd St, one floor
+// over a basement, rust-red clapboard with white trim, a steep roof with two shingled front-gable dormers, the long stair up to the porch.
+// 2520 3rd St, "Debby Den" (1958, Sam Weinberg): two floors of beige stucco around a pool court, a maroon band, black lava rock panels with
+// red 2520 numbers and a red ball, tuck-under parking at the back (OPN "Street Seen" 2025 photos; the game's 1910 and 1958 boxes. Guess:
+// which east-side box is 2507, by the post's "just south of Mills" and its height; the backs).
+export function buildThird2507(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85);
+  if (CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 693.8) < .8 && Math.abs(b.box[1] - 1359.8) < .8))
+    craftsman3rd(grp, P3, { dir: -1, sF: 694.0, t0: 1360.0, k: .02, w: 10.9, D: 25.8, P: 2.6, dm: 8.6, F: 2.5, rise: 4.4, c1: '#b4543e', c2: '#9a4332', trim: 0xf4f3ee, roof: 0x4a4c50, door: 0x5a3a2a, dormer: 'twin', stepC: 0x9ea2a4, sidingBase: true });
+  const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 620.6) < .8 && Math.abs(b.box[1] - 1385.4) < .8);
+  if (B){ const P = B.p, Y0 = Math.max(landH(651.2, 1392), landH(651.4, 1411)) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 6.4, beige = mat(0xe4d4b2, .9), lava = new THREE.MeshStandardMaterial({ roughness: .95, map: canvasTex(64, 64, x => { x.fillStyle = '#26221f'; x.fillRect(0, 0, 64, 64); for (let i = 0; i < 70; i++){ x.fillStyle = ['#3a3430', '#171513', '#4a423c'][i % 3]; x.beginPath(); x.ellipse(Math.random()*64, Math.random()*64, 3 + Math.random()*5, 2 + Math.random()*4, Math.random()*3, 0, 7); x.fill(); } }, true) });
+    streetExtrusion(grp, W)(P, -7, H, beige); streetExtrusion(grp, W)(P, H, H + .15, mat(0xf2ede0, .9)); LAND_BOXES.push([...B.box, Y0 + H + .3]);
+    const winRow = (R, Lv, skip0, skip1) => { for (let v = 1.6; v < Lv - 1; v += 3.3){ if (v > skip0 && v < skip1) continue; for (const y of [1.0, 4.1]){ R(v - 1.05, y - .08, v + 1.05, y + 1.28, '#f6f3ea'); R(v - .95, y, v + .95, y + 1.2, '#3c464c'); R(v - .03, y, v + .03, y + 1.2, '#f6f3ea'); } } };
+    // 3rd St front: the lava rock panels near both ends with the numbers and the ball, the maroon band, Debby Den in script
+    const F = outFacade(grp, W, P, [650.8, 1388.8], [651.6, 1414.4], 0, H, 30, '#e4d4b2', (x, X, Yp, R, Lv) => { R(0, 3.05, Lv, 3.45, '#7a2e2a'); winRow(R, Lv, 0, 0);
+      x.fillStyle = '#8a2a26'; x.font = 'italic bold ' + Math.round(.62*30) + 'px Georgia, serif'; x.textAlign = 'center'; x.fillText('Debby Den', X(Lv*.32), Yp(2.55)); });
+    for (const u of [2.6, F.L - 2.6]){ F.box(u, .15, 2.6, .3, -.3, H + .05, lava); }
+    { const tx = canvasTex(256, 96, x => { x.fillStyle = '#c4352c'; x.font = 'bold 72px Helvetica, Arial, sans-serif'; x.textAlign = 'center'; x.fillText('2520', 128, 76); }, false, true);
+      for (const u of [2.6, F.L - 2.6]){ const q = F.at(u, .32), r = F.at(u, 10), m = new THREE.Mesh(new THREE.PlaneGeometry(1.9, .7), new THREE.MeshStandardMaterial({ map: tx, transparent: true, roughness: .6 })); m.position.set(...W(...q, 4.9)); m.lookAt(...W(...r, 4.9)); grp.add(m);
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(.38, 14, 10), mat(0xc4473a, .5)), qb = F.at(u, .5); ball.position.set(...W(...qb, 3.9)); grp.add(ball); } }
+    // the other sides: the same two rows of windows; the driveways down both sides go to the parking at the back
+    for (const [a, b] of [[[651.6, 1414.4], [631, 1413.8]], [[631.4, 1386.2], [650.8, 1388.8]], [[621.4, 1413], [620.6, 1385.4]]]) outFacade(grp, W, P, a, b, 0, H, 20, '#e4d4b2', (x, X, Yp, R, Lv) => { R(0, 3.05, Lv, 3.45, '#7a2e2a'); winRow(R, Lv, 0, 0); });
+    const hedge = mat(0x3d6a33, .95); for (let u = 6; u < F.L - 5; u += 2.2){ const h = new THREE.Mesh(new THREE.IcosahedronGeometry(.9, 1), hedge), q = F.at(u, 1.0); h.position.set(...W(...q, landH(...q) - Y0 + .5)); h.scale.set(1.2, .9, .8); grp.add(h); } }
   g.add(grp); mergeStatic(grp); }

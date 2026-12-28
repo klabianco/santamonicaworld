@@ -9660,3 +9660,27 @@ export function buildMainFronts28(g, P3){ const grp = new THREE.Group(), mat = m
     const aw = [0xb08a5a, 0x2f5f8a, 0x8a3a3a]; for (let k = 0; k < 3; k++) F.box((k + .5)*F.L/3, .55, F.L/3 - 1.2, 1.1, 2.9, 3.0, mat(aw[k], .8), -.35);
     F.box(F.L/2, .12, F.L + .2, .25, H - .1, H + .2, mat(0xe2e0d8, .9)); }
   g.add(grp); mergeStatic(grp); }
+// ZJ Boarding House, 2619 Main St at Ocean Park Blvd (the 1920 corner building): the surf shop opened here in 1988 as Zuma Jay Surfboards, and
+// reopened in the same corner in 2022 after a new roof and steel. Two floors of white stucco, a blue band with little gray brackets under it at
+// the second floor, gray-framed shop windows, the scissor gate at the door, the black ZJ square sign, ZJ BOARDING HOUSE along Ocean Park Blvd
+// (OPN "Street Seen" 2020/2022 photos; the game's 1920 corner box, then the 1949 and 2004 boxes = 2623 and 2625 Main, as in the post).
+// Guesses: the upper windows on Ocean Park Blvd; the big wave mural on that wall in 2020 may be gone since the 2022 repaint, so it's left off.
+export function buildZJ(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 501) < .8 && Math.abs(b.box[1] - 1444.2) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), P = B.p, Y0 = Math.min(landH(501.6, 1459.2), landH(501, 1446.4)) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 7.6, white = mat(0xf4f4f1, .9), blue = mat(0x2f5fa0, .7);
+  streetExtrusion(grp, W)(P, -2, H, white); LAND_BOXES.push([...B.box, Y0 + H + .4]);
+  const shop = (R, v0, v1) => { R(v0 - .22, .45, v1 + .22, 2.95, '#9a9c9e'); R(v0, .6, v1, 2.8, '#2c3438'); };
+  const upper = (R, Lv, step) => { for (let v = step/2; v < Lv - .5; v += step){ R(v - .7, 4.6, v + .7, 6.4, '#f8f8f5'); R(v - .6, 4.7, v + .6, 6.3, '#3a454c'); R(v - .03, 4.7, v + .03, 6.3, '#f8f8f5'); R(v - .6, 5.5, v + .6, 5.55, '#f8f8f5'); } };
+  // Main St: two windows and the gated door, the ZJ square above
+  const M = outFacade(grp, W, P, [501.6, 1459.2], [501, 1446.4], 0, H, 40, '#f4f4f1', (x, X, Yp, R, Lv) => { R(0, 3.6, Lv, 4.0, '#2f5fa0'); upper(R, Lv, 3.2);
+    shop(R, 1.0, 3.6); shop(R, Lv - 3.6, Lv - 1.0); R(Lv/2 - 1.1, 0, Lv/2 + 1.1, 2.9, '#9a9c9e'); R(Lv/2 - .9, 0, Lv/2 + .9, 2.75, '#2c3438');
+    x.strokeStyle = '#d8dadc'; x.lineWidth = 2; for (let v = Lv/2 - .9; v < Lv/2 + .9; v += .3){ x.beginPath(); x.moveTo(X(v), Yp(0)); x.lineTo(X(v + .3), Yp(2.75)); x.moveTo(X(v + .3), Yp(0)); x.lineTo(X(v), Yp(2.75)); x.stroke(); }
+    });
+  { const tx = canvasTex(128, 128, x => { x.fillStyle = '#111'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#fff'; x.fillRect(6, 6, 116, 116); x.fillStyle = '#111'; x.font = 'bold 76px Helvetica, Arial, sans-serif'; x.textAlign = 'center'; x.fillText('ZJ', 64, 92); }, false, true);
+    const q = M.at(M.L/2, .05), r = M.at(M.L/2, 10), m = new THREE.Mesh(new THREE.PlaneGeometry(.95, .95), new THREE.MeshStandardMaterial({ map: tx, roughness: .6 })); m.position.set(...W(...q, 3.3 + .2)); m.lookAt(...W(...r, 3.5)); grp.add(m); }
+  for (let u = .4; u < M.L; u += .8) M.box(u, .1, .12, .2, 3.4, 3.6, mat(0x9a9c9e, .8)); M.box(M.L/2, .06, M.L, .12, 3.6, 4.0, blue);
+  // Ocean Park Blvd: shop windows, the long blue band with ZJ BOARDING HOUSE, upstairs windows
+  const O = outFacade(grp, W, P, [504, 1444.2], [532, 1446.4], 0, H, 30, '#f4f4f1', (x, X, Yp, R, Lv) => { R(0, 3.6, Lv, 4.0, '#2f5fa0'); upper(R, Lv, 3.4);
+    for (let v = 1.0; v < Lv - 3; v += 4.2) shop(R, v, v + 2.8); x.fillStyle = '#ffffff'; x.font = 'bold ' + Math.round(.34*30) + 'px Helvetica, Arial, sans-serif'; x.textAlign = 'left'; x.fillText('ZJ  BOARDING HOUSE', X(.6), Yp(3.68)); });
+  for (let u = .4; u < O.L; u += .8) O.box(u, .1, .12, .2, 3.4, 3.6, mat(0x9a9c9e, .8));
+  outFacade(grp, W, P, [501.8, 1446.4], [504, 1444.2], 0, H, 30, '#f4f4f1', (x, X, Yp, R, Lv) => { R(0, 3.6, Lv, 4.0, '#2f5fa0'); R(.4, 0, Lv - .4, 2.7, '#2c3438'); });
+  g.add(grp); mergeStatic(grp); }

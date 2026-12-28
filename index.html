@@ -15274,27 +15274,8 @@ function buildBlock1300S(g, P3){ const grp = new THREE.Group(), M = {}, mat = (h
      with white planter boxes holding tall green columnar cacti, giant dimpled white golf ball at the entrance, and bistro string lights */
   { const B = L('1315'), W = 0xf0f0ec, G0 = promRooms().find(r => r.hm)?.floor ?? gl(B), a = B.t0, b = B.t1, sE = 710.8, TG = std(0x5a9db5, .1, .2); TG.transparent = true; TG.opacity = .55;
     /* (Dec 26, 2026 walk: the whole second floor opens onto a deep balcony over the Promenade, straight on top of the sign band. The building's walls and roof, hollow inside.) */
-    bx(B.s - .14, B.s, a, b, 4.6, 6.3, 0xe4e2da, G0); for (let y = 4.72; y < 6.25; y += .17) bx(B.s - .15, B.s, a, b, y, y + .02, 0xb9b7af, G0);   // off-white ribbed siding
-    bx(B.s - .1, B.s, a + 6.6, b, 0, 4.6, 0x1b1c20, G0); bx(B.s - .12, B.s, a, a + .32, 0, 4.6, W, G0);
     for (const [t0, t1] of [[a, a + .2], [b - .3, b]]){ bx(B.s + 5.7, sE, t0, t1, 0, 11.4, W, G0); bx(B.s, B.s + 5.7, t0, t1, 0, 7.4, W, G0); } bx(sE - .28, sE, a, b, 0, 11.4, W, G0); bx(B.s + 5.7, sE, a, b, 11.25, 11.4, W, G0); bx(B.s + 5.5, B.s + 5.7, a, b, 10.2, 11.4, W, G0);
-    { const hmTex = canvasTex(1024, 240, (x, w, h) => { x.fillStyle = '#e4e2da'; x.fillRect(0, 0, w, h);
-        const word = 'HOLEY MOLEY', cols = ['#e53935','#fdd835','#1e88e5','#43a047','#ff7043','#fff','#e53935','#fdd835','#1e88e5','#e91e63','#00acc1'];
-        x.font = '900 108px "Arial Black", Impact, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-        let cx = 92; for (let i = 0; i < word.length; i++){ const ch = word[i]; if (ch !== ' '){ x.fillStyle = '#141618'; x.fillText(ch, cx + 5, 102); x.fillStyle = cols[i % cols.length]; x.fillText(ch, cx, 96); } cx += ch === ' ' ? 48 : 82; }
-        x.fillStyle = '#1d2226'; x.font = '800 44px "Helvetica Neue", Arial, sans-serif'; x.fillText('G O L F   C L U B', w*.62, 186); }, false);
-      const sg = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 1.8), new THREE.MeshBasicMaterial({ map: hmTex })); sg.scale.setScalar(.72); sg.position.set(...P3(B.s - .22, a + 4, G0 + 5.42)); sg.rotation.y = -Math.PI/2; grp.add(sg); }
-    // Aug 2026 Street View sidewalk patio: hot-pink patterned fence, white planter boxes with tall columnar cacti & giant golf ball
-    { const pink = 0xe91e63, pW = 0xf4f4f0, cac = 0x3b7a2c;
-      bx(B.s - 2.4, B.s - 2.3, a + .8, a + 9.4, 0, .98, pink, G0);
-      bx(B.s - 2.4, B.s - .2, a + .8, a + .92, 0, .98, pink, G0);
-      bx(B.s - 2.4, B.s - .2, a + 9.3, a + 9.42, 0, .98, pink, G0);
-      for (const tc of [a + 2.5, a + 7.4]){
-        bx(B.s - 2.35, B.s - 1.55, tc - 1.2, tc + 1.2, .12, .95, pW, G0);
-        for (const [dt, ch] of [[-.5, 1.5], [0, 2.25], [.55, 1.35]]){ const c = new THREE.Mesh(new THREE.CylinderGeometry(.11, .13, ch, 8), mat(cac)); c.position.set(...P3(B.s - 1.95, tc + dt, G0 + .95 + ch/2)); grp.add(c); }
-      }
-      const gb = new THREE.Mesh(new THREE.SphereGeometry(.42, 14, 12), mat(0xf6f6f2)); gb.position.set(...P3(B.s - 1.4, a + 10.6, G0 + .82)); grp.add(gb);
-      bx(B.s - 1.52, B.s - 1.28, a + 10.48, a + 10.72, 0, .44, 0x5c3d24, G0); }
-    { const cn = bx(B.s - 1.2, B.s, b - 3.6, b - .6, 4.65, 5.2, 0x4a4f55, G0); sign(B, b - 2.1, 4.92, 2.8, .4, '• 1315 3RD •', '#4a4f55', '#ffffff', 150, 1.22); }   // (the charcoal box canopy over the office lobby door)
+    // (the sign, the entrance, the banner and the sidewalk: places/holeymoley/street.js)
     const sT = B.s + 5.9;
     const s4 = B.s + 6.4; bx(s4, sE, a, b, 11.4, 14.6, W, G0); win1315(s4, a + 1, b - 1, 11.9, 14.1); bx(sT - .1, sT, a + .5, b - .5, 11.4, 12.4, 0xf6f6f3, G0); bx(sT - .15, sT + .05, a + .5, b - .5, 12.4, 12.5, 0xf6f6f3, G0);   // the floor above, a thin white rail at its balcony
     const s5 = B.s + 8.5, ta = a + 3.6, tb = b - 3.6, tc = (ta + tb)/2; bx(s5 + 4, sE, a + .5, b - .5, 14.6, 17.6, W, G0); bx(s5, s5 + 14, ta, tb, 14.6, 19.0, W, G0);   // the narrow top

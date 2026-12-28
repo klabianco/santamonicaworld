@@ -2,6 +2,7 @@
 // imported until this player opens the door.
 import {askAtDoor,currentVisit,enterHome,leaveHome,openRoom} from '../js/home-lock.js?v=2';
 import {prepare,versioned} from '../js/live-world.js?v=2';
+import {homeLevel} from '../js/floors.js?v=2';
 const revision='7d516b4991590eedfc51f49e4d5fe7c93b01ac7ed0af92007e40f83bcf342227';
 // Update the complete house together. Keep home-lock on its stable URL so
 // replacing a fixture never drops the current tab's non-exportable key.
@@ -361,7 +362,7 @@ export function step(dt,api){
   if(!r?.actions || p?.paused) return;
   if(p?.placeId!=='mv' || p.mode!=='ocean') return r.actions.tick(0,0,0,0);
   const dx=p.x-r.ox,dy=p.y-r.oy,d=dx*r.nx+dy*r.ny,w=dx*r.ux+dy*r.uy;
-  r.actions.tick(dt,d,w,p.h>r.floor+1.9?2:1);
+  r.actions.tick(dt,d,w,homeLevel(r,p.h)+1);
   const safe=resumePoint(r,p.x,p.y,p.h);
   if(safe)api.teleportLocal?.(pk.place,safe.x,safe.y,pk.ang);
 }
@@ -373,7 +374,7 @@ export function resumePoint(r,x,y,h){
   if(!r?.homeGroup?.entry?.locked)return null;
   const dx=x-r.ox,dy=y-r.oy,d=dx*r.nx+dy*r.ny,w=dx*r.ux+dy*r.uy;
   const indoors=w>.15 && w<r.W-.15 && d<r.D && (d>1.5 || (w>4 && d>.1));
-  const roof=h>r.floor+1.9 && d> -2.4 && d<r.D+.5 &&
+  const roof=homeLevel(r,h) && d> -2.4 && d<r.D+.5 &&
     w>(r.rowMin ?? 0)-.2 && w<(r.rowMax ?? r.W)+.2;
   if(!indoors && !roof)return null;
   const along=r.door ?? 2.155;

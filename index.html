@@ -32,7 +32,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap"></noscript>
-<link rel="stylesheet" href="css/main.css?v=account1">
+<link rel="stylesheet" href="css/main.css?v=golf1">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js">
 <link rel="modulepreload" href="./data/smd.js">
 <link rel="modulepreload" href="./js/buildings/registry.js?v=2">
@@ -11827,7 +11827,7 @@ function startGolf(r, sp){ const o = ocean; if (!o || paused) return; initAudio(
   o.workout = { k: 'golf', r, sp, h: H, b, aim: faceFrom(H, b), pow: 0, phase: 'aim', strokes: 0, t0: time, tapT: -9, lvl: 1, n: 0, ex: o.x, ey: o.y };
   golfBehind(o, o.workout); camHead = o.ang; banner(`⛳ Hole ${H.n}: ${H.name}`, `Par ${H.par}. Aim with left and right, then tap Putt when the yellow line is just right`); sfx(660, .1, 'triangle', .05); }
 function golfBehind(o, w){ const b = w.b, [x, y] = golfXY(w, b.x - Math.cos(w.aim)*.55, b.y - Math.sin(w.aim)*.55), [bx, by] = golfXY(w, b.x, b.y); o.x = x; o.y = y; w.x = x; w.y = y; o.ang = Math.atan2(by - y, bx - x); }
-function golfStep(o, w, dt){ const H = w.h, b = w.b, G = golfMeshes(), y0 = golfFloor(w); o.vx = o.vy = 0; o.walking = false; o.air = airMax(); o.idle = 0; o.x = w.x; o.y = w.y; o.gh = y0; walkRef = y0 + .3;
+function golfStep(o, w, dt){ const H = w.h, b = w.b, G = golfMeshes(), y0 = golfFloor(w); o.vx = o.vy = 0; o.walking = false; o.air = airMax(); o.idle = 0; o.x = w.x; o.y = w.y; o.gh = y0 + (w.phase === 'aim' ? b.h : (w.hit?.h ?? 0)); walkRef = o.gh + .3;
   if (w.phase === 'aim'){ const s = moveInput();
     if (Math.abs(s.x) > .15){ const wa = a => { const [x0, z0] = golfXY(w, b.x, b.y), [x1, z1] = golfXY(w, b.x + Math.cos(a), b.y + Math.sin(a)); return Math.atan2(z1 - z0, x1 - x0); };   // (which way round the aim turns in the world)
       w.aim += s.x*dt*1.3*(angDiff(wa(w.aim + .01), wa(w.aim)) > 0 ? 1 : -1); }   // right: the line swings right on screen; left: left
@@ -11845,7 +11845,25 @@ function golfStep(o, w, dt){ const H = w.h, b = w.b, G = golfMeshes(), y0 = golf
   G.line.visible = w.phase === 'aim'; G.line.position.set(ex*U, y + .03, ez*U); G.line.scale.x = L; G.line.rotation.y = -Math.atan2(fz - bz, fx - bx);
   G.club.visible = true; const sw = time - w.tapT < .35 ? Math.sin((time - w.tapT)/.35*Math.PI)*.5 : 0, hp = w.phase === 'aim' || !w.hit ? { x: b.x, y: b.y, h: b.h, aim: w.aim } : w.hit,   // (in your hands, where you putted from: it doesn't follow the ball)
     [cx, cz] = golfXY(w, hp.x - Math.cos(hp.aim)*(.14 + sw*.3), hp.y - Math.sin(hp.aim)*(.14 + sw*.3));
-  G.club.position.set(cx*U, y0 + hp.h + .48, cz*U); G.club.rotation.set(0, -o.ang, .12); }
+  leanClub(G.club, cx*U, y0 + hp.h + .035, cz*U, o.ang); }
+// a putter stands at the ball and leans to the golfer's side, clear of the line
+function leanClub(c, x, y, z, a){ const q = .62; c.position.set(x + Math.sin(a)*.45*Math.sin(q), y + .45*Math.cos(q), z - Math.cos(a)*.45*Math.sin(q)); c.rotation.set(-q, -a, 0, 'YXZ'); }
+// how others see you play: your ball and your putter, where they really are
+const golfTag = w => { const b = w.b; return `golf:${b.x.toFixed(2)}:${b.y.toFixed(2)}:${b.h.toFixed(2)}:${w.aim.toFixed(2)}:${GOLF.ball.toString(16)}:${time - w.tapT < .5 ? 1 : 0}`; };
+const golfOthers = new Map();
+function golfOther(m, arg){ const r = HM.room, u = m.userData; if (!r) return; const [x, y, h, a, col, sw] = arg.split(':').map((v, i) => i === 4 ? parseInt(v, 16) : +v); if (![x, y, h, a].every(Number.isFinite)) return;
+  let G = golfOthers.get(m); if (!G){ const S = golfMeshes(); G = { ball: S.ball.clone(), club: S.club.clone(), x, y, h, a, sw: -9 }; G.ball.material = S.ball.material.clone(); for (const q of [G.ball, G.club]){ q.userData.noBatch = true; oceanScene.add(q); } golfOthers.set(m, G); }
+  const e = Math.hypot(x - G.x, y - G.y) > 2 ? 1 : .2; G.x += (x - G.x)*e; G.y += (y - G.y)*e; G.h += (h - G.h)*e; if (sw && time - G.sw > 1) G.sw = time; G.t = time; const y0 = r.lvs[1].y, w = { r }, [bx, bz] = golfXY(w, G.x, G.y), k = time - G.sw < .35 ? Math.sin((time - G.sw)/.35*Math.PI)*.5 : 0;
+  if (Math.hypot(x - G.x, y - G.y) < .05 && !k){ G.a = a; G.cx = G.x; G.cy = G.y; G.ch = G.h; } const [cx, cz] = golfXY(w, (G.cx ?? x) - Math.cos(G.a)*(.14 + k*.3), (G.cy ?? y) - Math.sin(G.a)*(.14 + k*.3)), [fx, fz] = golfXY(w, Math.cos(G.a), Math.sin(G.a)), [ox, oz] = golfXY(w, 0, 0);
+  G.ball.visible = G.club.visible = true; G.ball.material.color.setHex(Number.isFinite(col) ? col : 0xffffff); G.ball.position.set(bx*U, y0 + G.h + .05, bz*U); leanClub(G.club, cx*U, y0 + (G.ch ?? h) + .035, cz*U, Math.atan2(fz - oz, fx - ox));
+  if (u.kind === 'swimmer' && u.arms) for (const q of ['la', 'ra']){ u.arms[q].sh.rotation.set(0, 0, Math.PI + .3 + k); u.arms[q].el.rotation.set(0, 0, .1); } }
+function golfTidy(){ for (const [m, G] of golfOthers) if (time - G.t > .4 || !m.parent){ oceanScene.remove(G.ball, G.club); G.ball.material.dispose(); golfOthers.delete(m); } }
+// the view while you putt: low behind the ball, down the line you're aiming; it follows the ball as it rolls (your own body is hidden from you: it would be in the way)
+function golfCam(w, dt){ const b = w.b, C = w.cam ??= { x: b.x, y: b.y, h: b.h, a: w.aim, d: 1.5 }, e = 1 - Math.exp(-dt*(w.phase === 'roll' ? 5 : 9)), G = w.r.lvs?.[w.h.lv ?? 1].grid;
+  C.x += (b.x - C.x)*e; C.y += (b.y - C.y)*e; C.h += (b.h - C.h)*e; C.a += angDiff(w.aim, C.a)*(1 - Math.exp(-dt*7));
+  const ca = Math.cos(C.a), sa = Math.sin(C.a), up = 1.18; let d = .35; while (d < 1.7 && !(G && G.at(C.x - ca*(d + .1), C.y - sa*(d + .1)) > C.h + up - .1)) d += .1;   // (as far back as the wall behind lets it)
+  C.d += (d - C.d)*(1 - Math.exp(-dt*6)); const y0 = golfFloor(w), [x, z] = golfXY(w, C.x - ca*C.d, C.y - sa*C.d), [lx, lz] = golfXY(w, C.x + ca*1.1, C.y + sa*1.1);
+  camPos.set(x*U, y0 + C.h + up + (1.7 - C.d)*.35, z*U); camLook.set(lx*U, y0 + C.h + .28, lz*U); }
 function golfPutt(w){ if (w.phase !== 'aim') return; w.hit = { x: w.b.x, y: w.b.y, h: w.b.h, aim: w.aim }; puttBall(w.b, w.aim, .5 + w.pow*4.6); w.strokes++; w.phase = 'roll'; sfx(520, .05, 'square', .04); sfx(180, .08, 'triangle', .04); }
 /* ---- Holey Moley Golf Club, 1315 3rd Street Promenade: laid out from a walk through the real one on Dec 26, 2026. Its plan and every set are in places/holeymoley;
    they load when you come near, and are built a slice at a time. Here: the floors, the seats, the holes and the things to do, joined to the game. */
@@ -11861,7 +11879,7 @@ function* hmBuild(M, mods){ const r = HM.room, it = M.build({ THREE, canvasTex }
   r.golf = K.holes.sort((a, b) => a.n - b.n); r.golf.forEach((H, i) => r.spots.push({ k: 'golf', hole: i, lv: H.lv, d: H.tee[0], t: roomT(r, H.tee[1]), rad: 1.3 }));
   for (const q of K.spots) r.spots.push({ k: 'hm', lv: q.lv, d: q.x, t: roomT(r, q.y), rad: q.r || 1.4, label: q.label, menu: q.menu, go: q.go && (o => { initAudio(); q.go(o, api); }) });
   HM.K = K; HM.st = 3; revealLater(site); }
-function hmStep(dt){ const r = HM.room, o = ocean; if (!r || !o) return; const [s, t] = landST(o.x, o.y), near = Math.hypot(s - r.fs, t - r.door);
+function hmStep(dt){ if (golfOthers.size) golfTidy(); document.body.classList.toggle('golfing', ocean?.workout?.k === 'golf'); const r = HM.room, o = ocean; if (!r || !o) return; const [s, t] = landST(o.x, o.y), near = Math.hypot(s - r.fs, t - r.door);
   if (!HM.st && near < 150 && worldDone){ HM.st = 1; Promise.all([import('./places/holeymoley/index.js?v=1').then(M => M.load().then(mods => [M, mods])), hmFonts()]).then(([[M, mods]]) => { HM.st = 2; BG_TASKS.unshift(() => hmBuild(M, mods)); }).catch(e => { console.warn('Holey Moley did not load', e?.stack || e); setTimeout(() => { HM.st = 0; }, 15000); }); }
   if (HM.st === 3 && near < 150){ const d = Math.round((worldSky.state.day ?? 1)*40)/40; if (d !== HM.day) HM.K.daylight(HM.day = d); }
   { const d = (s - r.fs)*r.inw, inn = o.onLand && roomAt(s, t, true) === r && !(o.gh > r.floor + 3 && d < 5.7), F = oceanScene.userData.skyFill, L = SUNLIT;   // (among the stage lights: enough light on people at any hour, tinted like the room)
@@ -22513,6 +22531,7 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
     camInit = true; camPull = 1;
     return;
   }
+  if (kind !== 'title' && ocean?.workout?.k === 'golf'){ golfCam(ocean.workout, dt); camera.position.copy(camPos); camera.lookAt(camLook); camInit = true; camPull = 1; return; }
   if (kind !== 'title' && camMode === 'first'){   // through your own eyes
     const onMt = ocean?.workout?.key === 'matter', p = fpPitch + (footCamera() ? footPitch : 0) + (onMt ? MATTER.pitch || 0 : 0) + (rideCam != null ? fpLookP : 0), eyeFwd = (pRoom || jumpRoom)?.mv2Story ? 0 : .62, fpBaseY = ocean?.sleeping?.bedY != null ? ocean.sleeping.bedY + .28 : (bounds?.length && ocean.landJump ? eyeY : py + fpEye + worldCrouchCur), eye = _tp.set(px + fx*eyeFwd, fpBaseY, pz + fz*eyeFwd);
     if (rideCam != null && fpYaw){ const h2 = camHead + fpYaw; fx2 = Math.cos(h2); fz2 = Math.sin(h2); } else { fx2 = fx; fz2 = fz; }   // (turning your head on a ride: your eyes stay put, the look turns)
@@ -22822,7 +22841,7 @@ function render3D(dt){
     if (dep > .45 && Math.random() < dt*2.5) sprayAt(px + Math.cos(ocean.ang)*.6, -dep + .05, pz + Math.sin(ocean.ang)*.6, 0, .3, 0, 1);
     amesLook(m, ocean); drawVehicle(ocean, dt, wy); drawGadgets(ocean, px, m.position.y, pz); drawTreat(ocean, m); setMuscle(m, muscleNow());
     if (myPlayerTag) myPlayerTag.visible = false;
-    if (!(ocean.hugT > time) && !((treat || ocean.workout || save.pet) && time - heartsAt < 2.6)) hideHearts(); if (bells && !ocean.workout) bells.visible = false; if (golfVis && ocean.workout?.k !== 'golf') golfVis.ball.visible = golfVis.line.visible = golfVis.club.visible = false;
+    if (!(ocean.hugT > time) && !((treat || ocean.workout || save.pet) && time - heartsAt < 2.6)) hideHearts(); if (bells && !ocean.workout) bells.visible = false; if (golfVis && ocean.workout?.k !== 'golf') golfVis.ball.visible = golfVis.line.visible = golfVis.club.visible = golfVis.shade.visible = false;
     followSun(oceanSun, px, pz, shadowY); lastShadowY = shadowY;
     if ((ocean.onLand || ocean.landJump) && camMode !== 'first' && !ocean.sleeping && ocean.sitting == null &&
         !ocean.workout && !ocean.bike && !ocean.bison && !ocean.climb && !ocean.car && !ocean.customDrive &&
@@ -22830,9 +22849,9 @@ function render3D(dt){
       footShade(px, shadowY, pz, ocean.ang, ocean.landJump ? ocean.jumpY-shadowY : 0);
     else footShade();
     updSpray(dt, wy); stepBeams(dt);
-    fpPitch = ocean.workout?.key === 'swing' && PARK_ANIM.swing ? PARK_ANIM.swing.pivot.rotation.z*.9 - .05 : ocean.workout?.pitch ? ocean.workout.pitch*.85 - .05 : ocean.onLand ? -.05 : (ocean.pitch || 0);   /* (on the Seaside Swing you tip back and forth with the bench) */ fpEye = ocean.car || ocean.customDrive ? .55 : ocean.workout?.k === 'wheel' || ocean.workout?.k === 'coaster' || KID_RIDES[ocean.workout?.key] ? .25 : ocean.onLand ? 1.05 : .1; m.visible = camMode !== 'first' && !VEH[ocean.vehicle]?.hide && !ocean.car && !ocean.customDrive; updateGearLook(m, (!!ocean.onLand || !!ocean.landJump) && !ocean.onShip && !ocean.onBoat);   /* (a jump on land keeps your clothes on) */ updDiveLight(ocean.wIn ? 1 : Math.max(OC.dark, 1 - Math.exp(-dep/7)));   // how dark it is around you, 0 to 1
+    fpPitch = ocean.workout?.key === 'swing' && PARK_ANIM.swing ? PARK_ANIM.swing.pivot.rotation.z*.9 - .05 : ocean.workout?.pitch ? ocean.workout.pitch*.85 - .05 : ocean.onLand ? -.05 : (ocean.pitch || 0);   /* (on the Seaside Swing you tip back and forth with the bench) */ fpEye = ocean.car || ocean.customDrive ? .55 : ocean.workout?.k === 'wheel' || ocean.workout?.k === 'coaster' || KID_RIDES[ocean.workout?.key] ? .25 : ocean.onLand ? 1.05 : .1; m.visible = camMode !== 'first' && ocean.workout?.k !== 'golf' && !VEH[ocean.vehicle]?.hide && !ocean.car && !ocean.customDrive; updateGearLook(m, (!!ocean.onLand || !!ocean.landJump) && !ocean.onShip && !ocean.onBoat);   /* (a jump on land keeps your clothes on) */ updDiveLight(ocean.wIn ? 1 : Math.max(OC.dark, 1 - Math.exp(-dep/7)));   // how dark it is around you, 0 to 1
     houseLook(ocean, dt); casinoLook(ocean, dt); houseItems(ocean, dt); camAir = ocean.onLand ? 0 : Math.min(12, Math.max(0, (ocean.jumpY || 0) - Math.max(0, groundAt(ocean.x, ocean.y)))); rideCamStep(dt);   // (camAir: height above the ground under you, not above the sea: flying from the Promenade, 25 m up, put the camera 18 m back)
-    placeCamera(px, ocean.car ? ocean.car.h + .6 : ocean.onLand ? (ocean.workout?.py != null ? ocean.workout.py + .6 : ocean.workout?.sy != null ? ocean.workout.sy + .6 : landY(ocean) + .6 + (ocean.climb?.h || 0)) : ocean.landJump ? (ocean.jumpY || 0) + .6 : wy*.5*(1 - sub) - dep + (ocean.jumpY || 0)*(ocean.jetOn || ocean.glide || ocean.flew ? 1 : .85), pz,   /* the camera rises with monkey bars, swings, slides, land jumps and leaps (all the way when flying or jumping on hills) */ ocean.ang, dt, mode === 'title' || mode === 'choose' ? 'title' : (ocean.car || ocean.customDrive) ? 'car' : ocean.onShip || ocean.onBoat ? 'ship' : ocean.vehicle ? 'vehicle' : ocean.onLand && (ocean.inHouse || ocean.inCasino) ? 'house' : 'ocean', ocean.onLand || ocean.landJump ? 0 : sub, floorY(ocean.x, ocean.y) + .4); if (ocean.onLand) camOutOfBlocks(px, landY(ocean), pz);
+    placeCamera(px, ocean.car ? ocean.car.h + .6 : ocean.onLand ? (ocean.workout?.py != null ? ocean.workout.py + .6 : ocean.workout?.sy != null ? ocean.workout.sy + .6 : landY(ocean) + .6 + (ocean.climb?.h || 0)) : ocean.landJump ? (ocean.jumpY || 0) + .6 : wy*.5*(1 - sub) - dep + (ocean.jumpY || 0)*(ocean.jetOn || ocean.glide || ocean.flew ? 1 : .85), pz,   /* the camera rises with monkey bars, swings, slides, land jumps and leaps (all the way when flying or jumping on hills) */ ocean.ang, dt, mode === 'title' || mode === 'choose' ? 'title' : (ocean.car || ocean.customDrive) ? 'car' : ocean.onShip || ocean.onBoat ? 'ship' : ocean.vehicle ? 'vehicle' : ocean.onLand && (ocean.inHouse || ocean.inCasino) ? 'house' : 'ocean', ocean.onLand || ocean.landJump ? 0 : sub, floorY(ocean.x, ocean.y) + .4); if (ocean.onLand && ocean.workout?.k !== 'golf') camOutOfBlocks(px, landY(ocean), pz);
     if (mvCam.eyeView || (mvCam.active && placeNow?.home &&
         coversHomeTarget(placeNow.home.point,px,ocean.gh,pz))) m.visible = false;
     // The rig is a sibling of the placeholder. Synchronize only once the
@@ -24088,7 +24107,7 @@ function mpTick(dt, visitPose = null){
     x: Math.round(o.x), y: Math.round(o.y), w: +m.position.y.toFixed(2), a: +o.ang.toFixed(2), p: +m.rotation.z.toFixed(2),
     l: o.workout?.k === 'sit' ? 4 : o.onShip ? 2 : o.onBoat ? 3 : (o.onLand || o.landJump) ? 1 : 0, d: +(o.depth || 0).toFixed(2),
     wr: ['shirt', 'shoes', 'shades'].map(k => save.wear?.[k] || '').concat(save.pet && !save.pet.atHome ? [`dog:${save.pet.breed}:${(save.pet.collar || '#e53935').replace('#','')}:${(save.pet.name || '').slice(0, 12)}`] : []).join('|').slice(0, 80), sf: o.surfing && !o.onLand && !o.vehicle && !o.ride ? 1 : 0,
-    ac: (o.car ? `car:${o.car.color}:${(+o.car.h || 0).toFixed(2)}` : o.vehicle ? `veh:${o.vehicle}` : o.sleeping ? 'sleep' : o.skating ? 'skate' : o.bike?.scooter ? `scoot:${o.bike.scooter}` : o.bike ? `bike:${o.bike.color}` : o.workout?.k === 'slide' ? `slide:${(o.workout.pitch || 0).toFixed(2)}:${o.workout.armsUp ? 1 : 0}` : o.workout?.k === 'mbar' ? `mbar:${o.workout.gripL >= 0 ? 1 : 0}:${o.workout.gripR >= 0 ? 1 : 0}:${(o.workout.theta || 0).toFixed(2)}` : o.workout?.k === 'swing' ? `swing:${(o.workout.theta || 0).toFixed(2)}` : (o.workout?.k === 'hbar' || o.workout?.k === 'rings') ? `pull:${(o.workout.pull || 0).toFixed(2)}` : o.jetOn ? 'fly' : o.glide && o.jumpY > 0 ? 'glide' : o.dancing && !o.walking ? 'dance' : '').slice(0, 40) };
+    ac: (o.car ? `car:${o.car.color}:${(+o.car.h || 0).toFixed(2)}` : o.vehicle ? `veh:${o.vehicle}` : o.sleeping ? 'sleep' : o.skating ? 'skate' : o.bike?.scooter ? `scoot:${o.bike.scooter}` : o.bike ? `bike:${o.bike.color}` : o.workout?.k === 'slide' ? `slide:${(o.workout.pitch || 0).toFixed(2)}:${o.workout.armsUp ? 1 : 0}` : o.workout?.k === 'golf' ? golfTag(o.workout) : o.workout?.k === 'mbar' ? `mbar:${o.workout.gripL >= 0 ? 1 : 0}:${o.workout.gripR >= 0 ? 1 : 0}:${(o.workout.theta || 0).toFixed(2)}` : o.workout?.k === 'swing' ? `swing:${(o.workout.theta || 0).toFixed(2)}` : (o.workout?.k === 'hbar' || o.workout?.k === 'rings') ? `pull:${(o.workout.pull || 0).toFixed(2)}` : o.jetOn ? 'fly' : o.glide && o.jumpY > 0 ? 'glide' : o.dancing && !o.walking ? 'dance' : '').slice(0, 40) };
   if (visitPose){
     Object.assign(me,visitPose);
     me.wr = me.wr.split('|').slice(0,3).join('|');
@@ -24120,6 +24139,7 @@ function otherDoing(o, m, u, t, moving){ const ac = o.ac || '', i = ac.indexOf('
     else if (k === 'skate' && human){ o.ph = (o.ph || 0) + (moving ? .1 : 0); poseWalk(m, o.ph, moving); u.arms.la.sh.rotation.set(0, 1.3, 0); u.arms.ra.sh.rotation.set(0, -1.3, 0); u.arms.la.el.rotation.set(0, 0, 0); u.arms.ra.el.rotation.set(0, 0, 0); }
     else if (k === 'dance' && human){ poseWalk(m, 0, false); const a = Math.sin(t*6.5); u.arms.la.sh.rotation.set(0, 0, .4 + a*.5); u.arms.ra.sh.rotation.set(0, 0, -.4 + a*.5); u.legs.ll.hp.rotation.z = a*.3; u.legs.rl.hp.rotation.z = -a*.3; }
     else if (k === 'slide' && human){ const [ptc, up] = arg.split(':'); poseWalk(m, 0, false); m.rotation.z = Math.PI/2 - .34 + (+ptc || 0)*.55; for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = 1.46; u.legs[l].kn.rotation.z = -.12; } if (+up){ u.arms.la.sh.rotation.set(0, .25, .15); u.arms.ra.sh.rotation.set(0, -.25, -.15); } else { u.arms.la.sh.rotation.set(0, .95, Math.PI + .2); u.arms.ra.sh.rotation.set(0, -.95, Math.PI + .2); } }
+    else if (k === 'golf') golfOther(m, arg);
     else if (k === 'mbar' && human){ const [gL, gR, th] = arg.split(':'); poseWalk(m, 0, false); m.rotation.z = Math.PI/2 + (+th || 0)*.85; u.arms.la.sh.rotation.set(0, .18, +gL ? -.05 : -.45); u.arms.ra.sh.rotation.set(0, -.18, +gR ? -.05 : -.45); u.arms.la.el.rotation.set(0, 0, -.25); u.arms.ra.el.rotation.set(0, 0, -.25); for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = -(+th || 0)*.6; u.legs[l].kn.rotation.z = -.4; } }
     else if (k === 'swing' && human){ const th = +arg || 0; poseWalk(m, 0, false); m.rotation.z = Math.PI/2 + th*.85; for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = 1.45; u.legs[l].kn.rotation.z = clamp(-.75 + th*.75, -1.55, -.08); } for (const a of ['la', 'ra']){ u.arms[a].sh.rotation.set(0, a === 'la' ? .22 : -.22, .45); u.arms[a].el.rotation.set(0, 0, -.55); } }
     else if (k === 'pull' && human){ const p = +arg || 0; poseWalk(m, 0, false); for (const a of ['la', 'ra']){ u.arms[a].sh.rotation.set(0, a === 'la' ? .22 + p*.35 : -.22 - p*.35, -.05 + p*.9); u.arms[a].el.rotation.set(0, 0, -.15 - p*1.55); } for (const l of ['ll', 'rl']) u.legs[l].kn.rotation.z = -.35 - p*.45; } } }

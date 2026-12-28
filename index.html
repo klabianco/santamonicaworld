@@ -4778,12 +4778,14 @@ addEventListener('touchstart', () => enableTouchMode(), { passive: true, once: t
    the lowest graphics, smaller pictures, and nothing extra out at sea or on the horizon. (?light=1 to try it) */
 const LOADSTAGE = (() => { let prev = null; try { prev = JSON.parse(sessionStorage.getItem('smw.stage') || 'null'); } catch(e){}
   const fresh = prev && Date.now() - prev.t < 15*60e3, died = !!fresh && prev.s !== 'ok' && prev.s !== 'left';
-  return { died, light: died || !!(fresh && prev.light) || /light=1/.test(location.search), prev: prev?.s || '' }; })();
+  let past = null; try { past = JSON.parse(localStorage.getItem('smw.light') || 'null'); } catch(e){}   // (this device lost its picture in the last three days: start light, so it doesn't happen again)
+  if (past && !(Date.now() - past.t < 3*864e5)) past = null;
+  return { died, light: died || !!past || !!(fresh && prev.light) || /light=[12]/.test(location.search), tiny: (past?.n || 0) > 1 || /light=2/.test(location.search), prev: prev?.s || '' }; })();
 function loadStage(s){ LOADSTAGE.s = s; LOADSTAGE.at = performance.now(); try { sessionStorage.setItem('smw.stage', JSON.stringify({ s, t: Date.now(), light: LOADSTAGE.light })); } catch(e){} }
 loadStage('boot'); addEventListener('pagehide', () => loadStage('left'));
 setInterval(() => { if ((LOADSTAGE.s === 'title' || LOADSTAGE.s === 'arrived') && performance.now() - LOADSTAGE.at > 20000) loadStage('ok'); }, 5000);   // (20 s on the title or in a new place: it made it)
 const LOWMEM = LOADSTAGE.light || TOUCH_DEVICE || /lowmem=1/.test(location.search) || (navigator.deviceMemory || 8) <= 4;
-const TEX_CAP = LOADSTAGE.light ? 384 : LOWMEM ? 512 : 1e9;   // (light mode: pictures at 384, Dec 1; they were 256 and blurry, and the light-mode total stays well under normal touch mode's)
+const TEX_CAP = LOADSTAGE.tiny ? 256 : LOADSTAGE.light ? 384 : LOWMEM ? 512 : 1e9;   // (light mode: pictures at 384, Dec 1; they were 256 and blurry, and the light-mode total stays well under normal touch mode's)
 // (iPads, Nov 29: the whole city's shapes were kept twice, once on the graphics chip and once as plain numbers in the page, ~300 MB.
 //  On low-memory devices the big unchanging ones drop the page copy as soon as they're on the chip. Anything that changes shape
 //  while you play (the water, the sea floor, flags, ropes) is small or named, and is never touched.)
@@ -4794,9 +4796,9 @@ function leanTree(root){ if (!LOWMEM || !root) return; const uses = new Map(); r
     for (const a of [...Object.values(g.attributes), g.index]) if (a && !a.isInterleavedBufferAttribute && a.usage === THREE.StaticDrawUsage) a.onUpload(function(){ this.array = null; }); }); }
 function shrinkCanvas(c){ const k = (LOADSTAGE.light && c.__text ? (c.__text === 2 ? 512 : 384) : TEX_CAP)/Math.max(c.width, c.height);   // (in light mode words stay sharper than pictures, so signs stay readable: the hotel's signs and the conference's booth names at 512 px, other signs at 384; pictures at 384 too)
   if (!(k < 1)) return c; const d = document.createElement('canvas'); d.width = Math.max(1, Math.round(c.width*k)); d.height = Math.max(1, Math.round(c.height*k));
-  const g = d.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, d.width, d.height); return d; }
+  const g = d.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, d.width, d.height); d.__text = c.__text; c.width = c.height = 0; return d; }   // (the big one is let go at once: left to the browser, a city's worth of them piled up to 640 MB on Troy's iPad, Dec 28)
 document.body.classList.toggle('touch', TOUCH_DEVICE);   // (the start screen shows the phone way to play, or the keyboard way)
-let gfx = LOADSTAGE.light ? 0 : TOUCH_DEVICE ? 2 : 6, gfxCap = GFX.length - 1, gfxT = 0, gfxUpAt = -99, frameMs = 16, VIEW_R = 6, NEAR_R = 3, FISH_R = 32;
+let gfx = LOADSTAGE.light ? 0 : TOUCH_DEVICE ? 2 : 6, gfxCap = LOADSTAGE.tiny ? 1 : LOADSTAGE.light ? 2 : GFX.length - 1, gfxT = 0, gfxUpAt = -99, frameMs = 16, VIEW_R = 6, NEAR_R = 3, FISH_R = 32;
 const SAND_Q = { value: 1 };   // (the sand's close-up detail: rake marks, footprints, tire tracks, ripples; off on the lowest graphics levels)
 function applyGfx(first){
   const g = GFX[gfx]; maxPR = g.pr; VIEW_R = g.view; NEAR_R = g.near; FISH_R = g.fish; SAND_Q.value = gfx >= 2 ? 1 : 0;
@@ -4858,7 +4860,7 @@ function adaptQuality(dt){
   // While the city is still being merged and its shaders built, slow frames are the processor's doing: fewer pixels wouldn't help much,
   // so don't go below the level that keeps the shadows. (It used to fall to the bottom on arrival and take a minute to climb back.)
   const settling = coast && (BATCH.queue.length > 0 || BATCH.dirty.size > 0 || !!BATCH.scan || WARMQ.i < WARMQ.q.length), floor = settling && !TOUCH_DEVICE ? 3 : 0;
-  if (gfxCap < GFX.length - 1 && time - gfxCapAt > 60){ gfxCap = GFX.length - 1; }   // (a step up that failed once may hold later)
+  if (!LOADSTAGE.light && gfxCap < GFX.length - 1 && time - gfxCapAt > 60){ gfxCap = GFX.length - 1; }   // (a step up that failed once may hold later)
   if (frameMs > slow && gfxT > 1.5 && gfx > floor && (!coast || coastSlowTime > .55)){
     if (composer && GFX[gfx].bloom && !GFX[gfx-1].bloom && !passReady(false)) return;
     if (time - gfxUpAt < 12){ gfxCap = gfx - 1; gfxCapAt = time; }                   // we just stepped up and it didn't hold: stay below that level
@@ -5218,18 +5220,22 @@ function drawHearts(x, y, z, dt){
   heartSprites.forEach((sp, i) => { const t = (k*.8 + i/6) % 1; sp.visible = k < 2.6; sp.position.set(x + Math.sin(i*2.1 + k*2)*.35, y + t*1.4, z + Math.cos(i*1.7)*.3); sp.material.opacity = 1 - t; });
 }
 function hideHearts(){ if (heartSprites) for (const sp of heartSprites) sp.visible = false; }
-function canvasTex(w, h, draw, repeat = true, text = false){
+function canvasTex(w, h, draw, repeat = true, text = false, still = false){   // (still: never drawn on again, so it can be let go and repainted at any size)
   const c = document.createElement('canvas'); c.width = w; c.height = h; c.__text = text; draw(c.getContext('2d'), w, h);
   const d = shrinkCanvas(c), t = new THREE.CanvasTexture(d); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANI;
-  if (d !== c){ const dw = d.width, dh = d.height; d.__redo = () => { const c2 = document.createElement('canvas'); c2.width = w; c2.height = h; draw(c2.getContext('2d'), w, h);
-      d.width = dw; d.height = dh; const g = d.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c2, 0, 0, dw, dh); d.__freed = false; }; LEANTEX.add(t); }
+  if (d !== c || (still && LOWMEM)){ const dw = d.width, dh = d.height; d.__redo = () => { d.__freed = false; d.width = dw; d.height = dh; const g = d.getContext('2d'); if (d === c){ draw(g, w, h); return; }
+      const c2 = document.createElement('canvas'); c2.width = w; c2.height = h; draw(c2.getContext('2d'), w, h); g.imageSmoothingQuality = 'high'; g.drawImage(c2, 0, 0, dw, dh); c2.width = c2.height = 0; }; LEANTEX.add(t); if (LOWMEM) leanWait(d, dw*dh*4); }
   if (repeat){ t.wrapS = t.wrapT = THREE.RepeatWrapping; } return t;
 }
 /* (iPads, Nov 29: about 1,400 shop signs and fronts kept their 512 px picture in the page after it went to the graphics chip, ~250 MB.
    On low-memory devices the picture is let go once it's on the chip, and painted again by itself if it's ever needed again.) */
 const LEANTEX = new Set();
+// Pictures painted but not looked at yet wait here, 40 MB of them at most: past that the oldest are let go, and painted again when they first come into view
+const LEANQ = { q: [], i: 0, b: 0, max: 40e6 };
+function leanWait(d, by){ const Q = LEANQ; Q.q.push([d, by]); Q.b += by; while (Q.b > Q.max && Q.i < Q.q.length - 1){ const [o, b] = Q.q[Q.i]; Q.q[Q.i++] = null; Q.b -= b; if (!o.__freed && o.__redo){ o.width = o.height = 1; o.__freed = true; } }
+  if (Q.i > 500){ Q.q.splice(0, Q.i); Q.i = 0; } }
 { const D = Object.getOwnPropertyDescriptor(THREE.Texture.prototype, 'image'); if (D?.get) Object.defineProperty(THREE.Texture.prototype, 'image', { configurable: true, set: D.set,
-    get(){ const d = D.get.call(this); if (d && d.__freed) d.__redo(); return d; } }); }
+    get(){ const d = D.get.call(this); if (d && d.__freed) d.__redo?.(); return d; } }); }
 if (LOWMEM) setInterval(() => { for (const t of LEANTEX){ const d = t.source.data; if (!d || d.__freed || !t.version) continue; const P = renderer.properties.get(t); if (P.__webglTexture && P.__version === t.version){ d.width = d.height = 1; d.__freed = true; } } }, 2000);
 /* Close-up detail, painted in world space so nothing needs UVs: one small tiling noise texture (R: fine grain, G: soft blotches, B: thin cracks)
    sampled at three scales and mixed into a material's color and roughness. Fine grain fades out with distance (no shimmer far away), so up
@@ -5322,7 +5328,7 @@ function labelTex(text, bg, fg = '#fff', w = 512, h = 256, size = 150){
     if (bg){ g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(8,8,w-16,h-16,40) : g.rect(8,8,w-16,h-16); g.fill(); }
     g.font = `${size}px 'Lilita One', 'Arial Rounded MT Bold', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = size*.12; g.strokeStyle = 'rgba(8,43,69,.7)'; g.strokeText(text, w/2, h/2+6); g.fillStyle = fg; g.fillText(text, w/2, h/2+6);
-  }, false, true);
+  }, false, true, true);
 }
 function sprite(tex, w, h){ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); s.scale.set(w, h, 1); s.renderOrder = 10; return s; }   // drawn after the see-through water, so the water can't wash signs out
 
@@ -8983,6 +8989,7 @@ const PLACE_ALIASES = { 'reed-tennis': 'reed-tennis', tennis: 'reed-tennis', ree
   getty: 'getty-center', 'getty-center': 'getty-center', disney: 'disney-resort', disneyland: 'disney-resort', 'disney-resort': 'disney-resort', hb: 'hb-pier', 'huntington-beach': 'hb-pier', 'hb-pier': 'hb-pier',
   marquis: 'sf-door', 'sf-marquis': 'sf-door', 'marriott-marquis': 'sf-door', soma: 'sf-marquis', 'yerba-buena': 'sf-marquis', 'yerba-buena-ballroom': 'sf-yerbabuena', lobby: 'sf-lobby', 'sf-lobby': 'sf-lobby', 'marquis-lobby': 'sf-lobby', 'front-desk': 'sf-lobby', atrium: 'sf-atrium', b55: 'sf-b55', pantry: 'sf-pantry', 'mission-street-pantry': 'sf-pantry', paris: 'paris-eiffel', eiffel: 'paris-eiffel', 'eiffel-tower': 'paris-eiffel', 'mv-christmas': 'mv_christmas-tour', mv_christmas: 'mv_christmas-tour', christmas: 'mv_christmas-tour', lights: 'mv_christmas-tour', spadra: 'mv_christmas-tour', preciados: 'mv_christmas-tour', terreno: 'mv_christmas-tour', amato: 'mv_christmas-amato', buscador: 'mv_christmas-buscador', cosala: 'mv_christmas-cosala', camargo: 'mv_christmas-cosala', gingerbread: 'mv_christmas-cosala', maze: 'mv_christmas-cosala', starbase: 'starbase-pad', bocachica: 'starbase-pad', 'boca-chica': 'starbase-pad', spacex: 'starbase-pad', starship: 'starbase-pad', mechazilla: 'starbase-pad' };
 const VISIT = (() => { let q; try { q = new URLSearchParams(location.search); } catch(e){ return null; }
+  try { const T = JSON.parse(sessionStorage.getItem('smw.trip') || 'null'); sessionStorage.removeItem('smw.trip'); if (T?.id && Date.now() - T.t < 90e3) return { at: null, place: String(T.id), sid: T.sid || null, heading: null, stops: [], ref: '', done: false, marks: [], next: 0 }; } catch(e){}   // (a trip that starts with a clean slate: freshTrip)
   const num = v => { const n = parseFloat(v); return isFinite(n) ? n : null; };
   let at = null; { const m = (q.get('at') || '').split(','); if (m.length === 2 && num(m[0]) != null && num(m[1]) != null) at = { lat: num(m[0]), lon: num(m[1]) }; }
   let stops = []; { const raw = q.get('stops'); if (raw){ let j = null; try { j = JSON.parse(raw); } catch(e){ try { j = JSON.parse(atob(raw.replace(/-/g, '+').replace(/_/g, '/'))); } catch(_){} }
@@ -9018,10 +9025,10 @@ function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) retu
   const booth = !V.at && V.place ? PHONE_BOOTHS.find(b => b.id === V.place) : null;
   const where = booth ? (() => { const [x, y] = landXY(booth.s, booth.t); return { city: boothCity(booth), pack: booth.pack || null, x, y, booth }; })() : (V.at ? geoToGame(V.at.lat, V.at.lon) : null);
   if (where && !where.pack && where.city !== 'sf') queueVenice(landST(where.x, where.y)[1]);
-  if (!where?.pack && where?.city !== 'sf' && (!smBuilt || (BG_TASKS.length && booth?.id !== 'prom' && booth?.id !== 'holey-moley'))) ensureSantaMonica();   // only build Santa Monica if landing in Santa Monica!
+  let cityReady = null; if (!where?.pack && where?.city !== 'sf' && (!smBuilt || (BG_TASKS.length && booth?.id !== 'prom' && booth?.id !== 'holey-moley'))) cityReady = SM2_MOD ? ensureSantaMonica() : Promise.race([loadSM2(), new Promise(r => setTimeout(r, 15000))]).then(() => ensureSantaMonica());   // only build Santa Monica if landing in Santa Monica!
   if (booth?.id === 'holey-moley') hmLoad();
   const places = V.stops.map(s => ({ ...s, g: geoToGame(s.lat, s.lon) }));
-  const go = () => { if (where){ o.x = where.x; o.y = where.y; o.vx = o.vy = 0; walkRef = where.booth?.lvl && MQ.L ? MQ.L[where.booth.lvl] + .3 : 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; camInit = false; if (where.booth?.ang != null) o.ang = camHead = where.booth.ang; if (where.booth?.pitch != null) camPitch = where.booth.pitch;
+  const go = () => { if (where){ o.x = where.x; o.y = where.y; o.vx = o.vy = 0; walkRef = where.booth?.lvl && MQ.L ? MQ.L[where.booth.lvl] + .3 : where.booth?.gz ?? 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; camInit = false; if (where.booth?.ang != null) o.ang = camHead = where.booth.ang; if (where.booth?.pitch != null) camPitch = where.booth.pitch;
       if (V.at && V.heading != null){ const a = geoToGame(V.at.lat + Math.cos(V.heading*Math.PI/180)*1e-4, V.at.lon + Math.sin(V.heading*Math.PI/180)*1.2e-4); if (a) o.ang = camHead = Math.atan2(a.y - o.y, a.x - o.x); }
       o.spawnedAt = performance.now(); o.spawnedMoved = false; restoreFooting(o); clearSpawnSpot(o); }
     const mat = new THREE.MeshBasicMaterial({ color: 0xffc23a, transparent: true, opacity: .35, depthWrite: false });
@@ -9040,7 +9047,7 @@ function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) retu
     try { SKYCLOCK.next = 0; skyClock(); placeModStep(.016); } catch(_){}
     visitNext(); };
   const needSF = (where?.city === 'sf' && !where.pack) || places.some(P => P.g?.city === 'sf' && !P.g.pack), packs = [...new Set([where?.pack, ...places.map(P => P.g?.pack)].filter(Boolean))];
-  return Promise.all([needSF && !SF.walk ? loadSF() : null, ...packs.map(loadPack)]).then(go).then(() => booth?.id === 'holey-moley' ? hmArrive() : null); }
+  return Promise.all([cityReady, needSF && !SF.walk ? loadSF() : null, ...packs.map(loadPack)]).then(go).then(() => booth?.id === 'holey-moley' ? hmArrive() : null); }
 // (the gold arrow only points to stops in the city you're in)
 const cityOf = o => o.ac === 'zoo' ? 'zoo' : placeAtX(o.x*U)?.id || (inSFu(o.x) ? 'sf' : 'sm');
 // the places you've been, for the Menu
@@ -12527,6 +12534,7 @@ if (TRACE) {
         if (TRACE.isIdle) { TRACE.isIdle = false; traceLog('move', { pl, loc }); }
         TRACE.idleSince = 0;
       }
+      if ((TRACE.pfT = (TRACE.pfT || 0) + 1) % 10 === 1) traceLog('pf', { ms: Math.round(frameMs), gfx, light: LOADSTAGE.light ? LOADSTAGE.tiny ? 2 : 1 : 0, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries, bg: BG_TASKS.length, sm2: SM2_MOD ? 1 : 0 });
       traceLog('p', rec);
     } catch(_) {}
   }, TRACE.sampleMs);
@@ -13065,6 +13073,15 @@ function runTaggedTasks(tag){
   }
   if (ran){ revealAll(); syncNoAOLayers(oceanScene); applyAssetsToOcean(); }
 }
+const smTag = (s, t) => (s < 260 && Math.abs(t) < 120) ? 'pier' : (s > 1150 && s < 1600 && t > 0 && t < 300) ? 'shelter' : (s > 300 && s < 460 && t < -300 && t > -2400) ? 'park' : s > 2400 ? 'bergamot' : (s > 530 && s < 775 && t > -205 && t < 0) ? 'smp' : t > 300 ? 'venice' : null;
+/* Before you're let into a spot in Santa Monica, what stands around it has to be there: the area's own pieces if it has a tag, else the whole city, in
+   slices behind the curtain (only the first time). Links, travel and coming back after the picture dropped out all use this. The Promenade is always built. */
+async function settleCity(s, t, tag = smTag(s, t), cap = 15000){ const t0 = performance.now(), left = () => cap - (performance.now() - t0);
+  if (t > 300) queueVenice(t); if (!BG_TASKS.length && SM2_MOD) return; if (!tag && s > 520 && s < 800 && t < -190 && t > -850) return;
+  await Promise.race([loadSM2(), new Promise(r => setTimeout(r, cap))]); if (!SM2_MOD) return;
+  if (tag){ if (BG_TASKS.some(fn => fn.tag === tag)) runTaggedTasks(tag); return; }
+  while (BG_TASKS.length && left() > 0){ stepDeferred(90); await new Promise(r => setTimeout(r, 0)); }
+  revealAll(); }
 async function buildReturnWorld(selected = false){
   if (worldDone) return;
   if (!selected && !VISIT.remoteReturn) await prepareCoast();
@@ -13895,6 +13912,13 @@ $('boothQ').addEventListener('input', () => { BOOTH.city = null; boothRender(); 
 $('boothQ').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); const b = $('boothList').querySelector('.btn'); if (b) b.click(); } });
 function closeBooth(){ if (zooVisit) return zooVisit.resume(); $('boothPanel').hidden = true; paused = false; graceAfterPause(); }
 $('boothClose').onclick = closeBooth;
+/* Every city you've been to stays in memory, so a long day of travelling used to fill up an iPad until the picture dropped out. On phones and
+   tablets, once three places are loaded the next new one starts with a clean slate: you're saved, and the page comes back at your destination. */
+function freshTrip(b){ if (!LOWMEM || zooVisit || b.sea || VISIT?.stops?.length || !PHONE_BOOTHS.includes(b) || window.__noFreshTrip) return false;
+  const packs = PLACES.concat(SF_SOMA).flatMap(P => P.packs || []), n = (smBuilt || worldDone ? 1 : 0) + (SF.group ? 1 : 0) + packs.filter(k => k.group).length, there = b.pack ? !!b.pack.group : (b.wharf || b.id === 'sf') ? !!SF.group : !!smBuilt || worldDone;
+  if (there || n < 3) return false;
+  try { leaveForTravel(ocean); captureLastPos(true); persist(); flushCloud(); sessionStorage.setItem('smw.trip', JSON.stringify({ id: b.id, t: Date.now(), sid: account?.sid || save.sid || null })); } catch(e){ return false; }
+  traceLog('fresh', { to: b.id, n }); updGoing = true; loadStage('left'); setTimeout(() => location.reload(), 350); return true; }
 async function zapTo(b){
   if (teleporting || zooVisit?.leaving) return;
   teleporting = true;
@@ -13911,6 +13935,7 @@ async function zapTo(b){
   z.style.transition = 'opacity .12s';
   z.style.opacity = '1';
   [523,784,1046,1568].forEach((f,i) => sfx(f,.1,'triangle',.05,i*.05));
+  if (freshTrip(b)) return;
   try {
     if (b.pack){
       if (!b.pack.group) await new Promise(r => setTimeout(r, 16));
@@ -13921,19 +13946,8 @@ async function zapTo(b){
       if (!SF.walk) throw new Error('Wharf unavailable');
     } else {
       await prepareCoast(b);
-      const needVenice = b.t > 300;
-      if (needVenice) queueVenice(b.t);
-      const wantTag = b.id === 'pier' || (b.s < 260 && Math.abs(b.t) < 120) ? 'pier'
-        : b.id === 'shelter' || (b.s > 1150 && b.s < 1600 && b.t > 0 && b.t < 300) ? 'shelter'
-        : b.id === 'park' || (b.s > 300 && b.s < 460 && b.t < -300 && b.t > -2400) ? 'park'
-        : b.id === 'bergamot' || b.s > 2400 ? 'bergamot'
-        : (b.s > 530 && b.s < 775 && b.t > -205 && b.t < 0) ? 'smp'
-        : needVenice ? 'venice' : null;
       if (b.sea) ensureOceanLife();
-      if (wantTag && BG_TASKS.some(fn => fn.tag === wantTag)){
-        await loadSM2();
-        runTaggedTasks(wantTag);
-      }
+      await settleCity(b.s, b.t, ['pier', 'shelter', 'park', 'bergamot'].includes(b.id) ? b.id : undefined);
       loadSmAssets();
     }
     if (zooVisit){
@@ -18751,7 +18765,10 @@ $('puzzleNext').onclick = () => newPuzzle(puzzle?.n || 3, ((puzzle?.pic ?? 0) + 
 $('musicClose').onclick = closeMusic; $('gameRoll').onclick = () => { if (game && game.turn === 0) rollGame(); }; $('gameClose').onclick = closeGame;
 $('gameNew').onclick = () => { if (!game || game.busy) return; Object.assign(game, { pos: [0, 0], turn: 0, die: 0, won: 0, msg: 'New game! You go first.' }); drawGame(); };
 $('bookPrev').onclick = () => turnBook(-1); $('bookNext').onclick = () => turnBook(1); $('bookClose').onclick = closeBook;
-$('buyBtn').onclick = () => doPlace(); $('treatBtn').onclick = () => useTreat(); $('storeClose').onclick = closeStore;
+$('buyBtn').onclick = () => doPlace(); { let at = -1e9; const inMatch = () => ocean?.workout?.k === 'racket' && !paused;   // (in a match the hit counts when your finger lands, not when it lifts)
+  $('treatBtn').addEventListener('pointerdown', e => { if (!inMatch()) return; at = performance.now(); e.preventDefault(); useTreat(); });
+  $('treatBtn').onclick = () => { if (performance.now() - at < 900) return; useTreat(); };
+  cv.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && inMatch() && ocean.workout.M.phase !== 'over' && e.clientX > innerWidth*.5 && e.clientY > innerHeight*.3) useTreat(); }); }   // (and anywhere on the right half of the screen will do) $('storeClose').onclick = closeStore;
 const BIG_SHOP = { 'JOHN REED Fitness': { w: 3, half: 15.4, deep: 46, jr: true }, 'Apple Store': { w: 1, half: 11.7, deep: 37, apple: true }, 'Barnes & Noble': { w: 2, half: 7.6, deep: 18, down: true }, 'Holey Moley': { w: 2, half: 7.8, deep: HMP.D, hm: true }, 'Museum of Illusions': { w: 2, half: 6.5, deep: 16 }, 'PicklePop': { w: 2, half: 7.5, deep: 18 }, 'Starbucks': { w: 1, half: 3.05, deep: 15, sbx: true }, "Barney's Beanery": { w: 1.5, half: 4.8, deep: 27, ceil: 4.9, barneys: true } };   // (the real one is 21,000 square feet over two floors, in the old Athleta at 1318: a staircase in the middle goes down to the kids' books, toys, games and records)
 function promRooms(){   // (worked out once: where each shop's sign, door and room go)
   if (PROM_ROOMS) return PROM_ROOMS; bldIndex(); PROM_ROOMS = [];
@@ -20823,7 +20840,10 @@ function loadSM2(){
   if (SM2_MOD) return Promise.resolve(SM2_MOD);
   if (sm2LoadP) return sm2LoadP;
   const api = { THREE, U, TAU, std, canvasTex, labelTex, mergeGeometries, mergeStatic, mulberry, clamp, lerp, inPoly, landH, landST, landXY, pierDeckH, pierSides, addSeatST, addSolid, roadAt, inclineAt, parkCurb, palm, MAXANI, CITY, XST, LAND_BOXES, SKYCLOCK, BLOCK1100, OCEAN1300, REED, PALI_SPOTS, PIERSIGN, PIER_DO, PIER_SPOTS, PP, PARK_ANIM, MIDWAY, CAROUSEL, carouselBoardTex, carouselPanelTex, carouselStep, buildPlayland, buildHippoInside, buildPelican, DSM, dsmE, dsmP, ELINE, elineAt, elineStep, WINDWARD, NBEACH, SOUTH, SHELTER, DOG_BREEDS, DOG_COLLARS, buildDogMesh, SIGN_GLYPH, MICHAELS, MARI, oceanWorld, openPlaceMenu, banner, sfx, initAudio, windOf, fenceS, AIR, AQUA, AQUA_TANKS, AVES, BAY_TOWERS, BBB, BEACHLOT, BEACON, BERG, BRIDGEWORK, CAR_MAT, CHESS, FIRE1, FISH, TARGET420, PARK500, BWAY600, OCEANVIEW, FCCS, MURAL710, MONICA_CC, AZ604, SMB501, SMB429, SMB502, SITE1435, SMB_SW, WIL530, SIXTH1218, WIL601, YMCA6, SMCT, SIXTH1423, SIXTH1422, SIXTH1519, SEVENTH1530, FIFTH1430, KINGS, ZUCKY, PALI, OFW505, VSUITES, CADILLAC, OFW321, VBSUITES, GOODSEE, CHARLY, BIGDADDY, VENV, BREEZE, MUCKHOUSE, CIRCLEBLK, MAIN_TREES, VB_POLICE, GOLD, INCLINE, LIBRARY, LOTS, MBV, OCEAN_HOTELS, OMB, OVERX, PCHL, POSTOFFICE, SOUTHP, SWINGS, TONGVA, VEH_COLORS, VEH_MIX, VPIER, VPLAY, W100, addDetail, addMonkeyBars, aquaOpenNow, bergFree, bldAt, buildCanalHouses, buildFairFront, buildFairLobby, buildFairPool, buildFairTower, buildLinnie, buildTongvaReal, canalD, carGeo, geoToGame, goldOf, incH, incSea, landColor, laneRoute, lotInit, mbvFence, onRoadway, overInit, overNear, paintOn, parked, pchHalf, pchIn, pchJoin, pchMid, pickW, rampH, roundRect, segD, shoreOf, smooth, vpierDeck, vpierInit, vpierSpan, setPacPark: v => { pacPark = v; }, pulseHearts: () => { heartsAt = time; } };
-  return sm2LoadP = import('./places/sm_stage2.js?v=8').then(m => { m.init(api); SM2_MOD = m; return m; }).catch(e => { sm2LoadP = null; console.warn('SM2 load failed', e?.stack || e); return null; });
+  // Most of the city is in this file. If it doesn't arrive (a busy iPad, a weak connection) ask again: giving up left an open field with no walls or fences
+  const get = n => import('./places/sm_stage2.js?v=8' + (n ? '&again=' + n : '')).then(m => { m.init(api); SM2_MOD = m; return m; }).catch(e => { console.warn('SM2 load failed', e?.stack || e); traceLog('miss', { f: 'sm2', n, msg: String(e?.message || e).slice(0, 100) });
+    if (n >= 6){ sm2LoadP = null; return null; } return new Promise(r => setTimeout(r, Math.min(8000, 700*2**n))).then(() => get(n + 1)); });
+  return sm2LoadP = get(0);
 }
 function ensureSantaMonica(){
   loadSouth();
@@ -20862,7 +20882,13 @@ function revealSig(o){ const rt = composer && GFX[gfx].bloom ? composer.readBuff
 const REVEAL_TEX = ['map', 'normalMap', 'roughnessMap', 'emissiveMap', 'alphaMap', 'bumpMap'];
 // A share of the frame, not a fixed few ms: at 60 frames a second about a third of it; where frames are slower, more, or the city would take minutes to fill in
 function fillPace(){ const R = REVEAL, now = performance.now(), d = Math.min(100, now - R.at); R.at = now; R.dt += (d - R.dt)*.1; return R.k = clamp(R.dt/26, 1, 4); }
-function revealStep(budgetMs){ const R = REVEAL; if (R.i >= R.q.length){ if (R.q.length) R.q.length = R.i = 0; return; }
+// The pieces nearest you come first (Dec 28: on Troy's iPad the fences next to him were behind the whole city in the line, so he stood in an open field)
+const _rvC = new THREE.Vector3(), revealAt = new WeakMap();
+function revealSort(){ const R = REVEAL, n = R.q.length - R.i, now = performance.now(); if (n < 60 || !ocean || (n <= R.sn && now - (R.st || 0) < 2500) || now - (R.st || 0) < 400) return;
+  const x = ocean.x*U, z = ocean.y*U, L = R.i ? R.q.slice(R.i) : R.q;
+  for (const o of L) if (!revealAt.has(o)){ const g = o.geometry; if (g && !g.boundingSphere && g.attributes?.position) g.computeBoundingSphere(); const b = g?.boundingSphere; o.updateWorldMatrix(true, false); if (b) _rvC.copy(b.center).applyMatrix4(o.matrixWorld); else _rvC.setFromMatrixPosition(o.matrixWorld); revealAt.set(o, [_rvC.x || 0, _rvC.z || 0, Math.min(b?.radius || 0, 60)]); }
+  const D = o => { const c = revealAt.get(o); return Math.hypot(c[0] - x, c[1] - z) - c[2]; }, K = new Map(L.map(o => [o, D(o)])); L.sort((a, b) => K.get(a) - K.get(b)); R.q = L; R.i = 0; R.sn = L.length; R.st = performance.now(); }
+function revealStep(budgetMs){ const R = REVEAL; if (R.i >= R.q.length){ if (R.q.length) R.q.length = R.i = 0; R.sn = 0; return; } revealSort();
   const t0 = performance.now(), over = () => performance.now() - t0 >= budgetMs; let n = 0, fresh = 0, verts = 0;
   for (let j = R.i; j < R.q.length && j < R.i + 150; j++) revealSig(R.q[j]);   // (ask for the next ones' shaders ahead of time)
   while (R.i < R.q.length && n < 40*R.k && verts < 60000*R.k && !over()){ const o = R.q[R.i], k = revealSig(o);
@@ -24962,10 +24988,14 @@ function recoverGraphics(){
 // The picture dropping out (Kevin, Dec 6, in Surrender Tattoo on his Pixel: the game kept running but the screen went plain blue). Phones
 // take the 3D drawing away from a page when memory runs short or after switching apps, and nothing brought it back. Now the game saves
 // where you are and reloads you right there (once you're back on the page); never twice in a minute, so it can't loop.
-cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (updGoing) return; let at = 0; try { at = +sessionStorage.getItem('smw.glLost') || 0; } catch(_){}
-  if (Date.now() - at < 60e3){ coach('The phone ran short of memory for the picture. Close some other apps or tabs, then reload the page', 0); return; }
-  try { sessionStorage.setItem('smw.glLost', String(Date.now())); } catch(_){}
-  const go = () => recoverGraphics(); if (!document.hidden) go(); else addEventListener('visibilitychange', function back(){ if (!document.hidden){ removeEventListener('visibilitychange', back); go(); } }); });
+// Dec 28 (Troy's iPad): it came back at full quality and dropped out again, and a second time within a minute stayed blue. Now every loss comes
+// back in light mode, a second one lighter still, and the device remembers for three days. Only after four in five minutes does it stop and ask.
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (updGoing) return; const now = Date.now(); let L = []; try { L = JSON.parse(sessionStorage.getItem('smw.glLosses') || '[]').filter(t => now - t < 3e5); } catch(_){}
+  L.push(now); traceLog('gl', { n: L.length, gfx, light: LOADSTAGE.light ? LOADSTAGE.tiny ? 2 : 1 : 0, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries, bg: BG_TASKS.length }); traceFlush(true);
+  try { sessionStorage.setItem('smw.glLosses', JSON.stringify(L)); sessionStorage.setItem('smw.glLost', String(now)); } catch(_){}
+  if (LOWMEM || L.length > 1){ let n = 0; try { n = JSON.parse(localStorage.getItem('smw.light') || 'null')?.n || 0; } catch(_){} try { localStorage.setItem('smw.light', JSON.stringify({ t: now, n: LOADSTAGE.light ? Math.max(2, n + 1) : 1 })); } catch(_){} LOADSTAGE.light = true; loadStage(LOADSTAGE.s); }
+  const go = () => recoverGraphics(); if (L.length > 4){ coach('The picture keeps dropping out. Close some other apps or tabs, then tap here to try again', 0, () => { try { sessionStorage.removeItem('smw.glLosses'); } catch(_){} go(); }); return; }
+  if (!document.hidden) go(); else addEventListener('visibilitychange', function back(){ if (!document.hidden){ removeEventListener('visibilitychange', back); go(); } }); });
 function unfreeze(){ const f = $('freeze'); if (!f) return; f.style.opacity = '0'; setTimeout(() => f.remove(), 280); }
 let booted = false, authPrefetch = null, hashImported = false;
 function startAuthPrefetch(){
@@ -24973,7 +25003,7 @@ function startAuthPrefetch(){
   authPrefetch = fbToken().then(() => listSwimmers()).then(list => ({ ok: true, list })).catch(e => ({ ok: false, err: e }));
 }
 async function bootIntoGame(fromResume){
-  if (booted) return; booted = true;
+  if (booted) return; booted = true; if (VISIT?.sid) resumeSid ??= VISIT.sid;
   if (STANDALONE && fbAuth){
     try {
       const p = authPrefetch || fbToken().then(() => listSwimmers()).then(list => ({ ok: true, list })).catch(e => ({ ok: false, err: e }));
@@ -24999,7 +25029,7 @@ async function bootIntoGame(fromResume){
   if (LOADSTAGE.died) setTimeout(() => coach('Light mode is on so everything runs smoothly on this device.', 5), 600);
 }
 function resumeAfterUpdate(){ let R = null; try { R = JSON.parse(sessionStorage.getItem(UPD_KEY) || 'null'); sessionStorage.removeItem(UPD_KEY); } catch(e){} if (!R || Date.now() - R.at > 5*60*1000){ bootIntoGame(); return unfreeze(); }
-  resumingUpdate = true; resumeSid = R.sid || null; setTimeout(unfreeze, 12000); bannerQuietUntil = performance.now() + 8000;
+  resumingUpdate = true; resumeSid = R.sid || null; setTimeout(unfreeze, 22000); bannerQuietUntil = performance.now() + 8000;
   let tries = 0; const go = () => { if (mode !== 'ocean' || !ocean || !worldDone){ if (++tries < 100) setTimeout(go, 120); return; }
     const apply = () => {
       const o = ocean; if (!o){ resumingUpdate = false; return unfreeze(); }
@@ -25028,6 +25058,7 @@ function resumeAfterUpdate(){ let R = null; try { R = JSON.parse(sessionStorage.
     const needSF = !pk && inSFu(R.x) && !SF.walk;
     if (pk && !pk.data) loadPack(pk).then(apply);
     else if (needSF) loadSF().then(apply);
+    else if (!pk && !inSFu(R.x)) settleCity(...landST(R.x, R.y), undefined, 10000).then(apply, apply);
     else apply();
   };
   bootIntoGame(true); go(); }

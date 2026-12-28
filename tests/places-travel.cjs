@@ -68,7 +68,7 @@ assert.equal(warm.smShadersDone,true);
     ...warm, smShadersQueued:true, smShadersDone:false, worldPrewarmTimer:0,
     ocean:{bike:{}}, document:{body:{append(){}}}, $:()=>panel, sfx(){},
     loadPack:async()=>false, openBooth(){panel.hidden=false;}, console:{warn(){}},
-    performance:{now:()=>1},leaveForTravel(o){o.bike=null;}
+    performance:{now:()=>1},leaveForTravel(o){o.bike=null;},freshTrip:()=>false
   };
   const zap = vm.runInNewContext(part('async function zapTo(', '/* 3rd Street between Wilshire')+'zapTo',fail);
   await zap({name:'Unavailable',pack:{group:{}}});

@@ -9550,3 +9550,34 @@ export function buildSecond2315(g, P3){ const B = CITY.bldgs.find(b => b.box && 
   for (const [u, f] of [[-.02, -1], [w + .02, 1]]) for (let v = -PD - 2; v > -D + 1; v -= 3.4) for (const y of [F + 1.6, G + 1.5]){ const me = new THREE.Mesh(new THREE.PlaneGeometry(.9, 1.4), glass); me.position.set(...W(u, v, y)); me.lookAt(...W(u + 10*f, v, y)); grp.add(me); }
   for (let u = .4; u < w; u += 1.3){ if (Math.abs(u - 2.0) < 1) continue; const h = new THREE.Mesh(new THREE.IcosahedronGeometry(.7, 1), mat(0x3f6e34, .9)); h.position.set(...W(u, 2.2, .3)); h.scale.set(1, .9, .8); grp.add(h); }
   g.add(grp); mergeStatic(grp); }
+// The Galley, 2442 Main St: Santa Monica's oldest restaurant (opened on the pier in the mid-1930s, on Main St since 1946 in the old Gallo Cafe).
+// A 1-story front dressed as a ship: pale blue lap siding with portholes and white piers, a white upper wall with a blue wave, the red boat
+// bow over the door under the arched THE GALLEY sign, wood pilings along the base, a blue deck rail on the roof with a mast and strings of
+// signal flags, the black GALLEY box sign (OPN "Street Seen" photos; the OSM point sits in the game's 1936 box). Guesses: sizes, the sides.
+export function buildGalley(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 455.4) < .8 && Math.abs(b.box[1] - 1258.8) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), P = B.p, Y0 = Math.min(landH(472.6, 1260), landH(472.6, 1275)) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 4.6, white = mat(0xf5f6f4, .9), blue = mat(0x4f8fc8, .6), red = mat(0xc8322a, .6), wood = mat(0x5a4632, .95);
+  streetExtrusion(grp, W)(P, -2, H, white); LAND_BOXES.push([...B.box, Y0 + H + .4]);
+  const F = outFacade(grp, W, P, [472.6, 1259.8], [472.6, 1275.4], 0, H, 40, '#f5f6f4', (x, X, Yp, R, Lv) => { const c = Lv/2;
+    R(0, 0, Lv, 2.7, '#8cc0de'); for (let y = .18; y < 2.7; y += .2) R(0, y, Lv, y + .025, '#6fa3c4');
+    x.fillStyle = '#3d86c4'; x.beginPath(); x.moveTo(0, Yp(2.7)); for (let v = 0; v <= Lv; v += .1) x.lineTo(X(v), Yp(2.85 + Math.sin(v*1.6)*.18 + Math.sin(v*4.1)*.06)); x.lineTo(X(Lv), Yp(2.7)); x.fill();
+    x.fillStyle = '#ffffff'; for (let v = .5; v < Lv; v += 1.9){ x.beginPath(); x.ellipse(X(v), Yp(3.0 + (v % 3)*.1), 14, 5, 0, 0, 7); x.fill(); }
+    for (const v of [.15, 3.2, c - 1.4, c + 1.4, Lv - 3.2, Lv - .15]) R(v - .2, 0, v + .2, 3.3, '#fbfbf8');
+    for (const v of [1.7, 4.6, Lv - 4.6, Lv - 1.7]){ x.fillStyle = '#c9a552'; x.beginPath(); x.arc(X(v), Yp(1.75), .38*40, 0, 7); x.fill(); x.fillStyle = '#2f5c78'; x.beginPath(); x.arc(X(v), Yp(1.75), .29*40, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.arc(X(v) - 4, Yp(1.85), 4, 0, 7); x.fill(); }
+    R(c - .75, 0, c + .75, 2.3, '#5a3d28'); R(c - .65, .05, c + .65, 2.2, '#7a5236'); R(c - .5, 1.2, c + .5, 2.0, '#3a2a20'); R(c - .85, 2.3, c + .85, 2.4, '#5a3d28');
+    x.fillStyle = '#2a2a2a'; x.font = 'bold 13px Helvetica, Arial, sans-serif'; x.textAlign = 'center'; x.fillText('2442', X(c), Yp(2.48)); });
+  const c = F.L/2;
+  // wood pilings along the base, the red boat bow with its white stripe, and the sign arched over it
+  for (let u = .6; u < F.L - .4; u += .32){ if (Math.abs(u - c) < 1.8) continue; F.box(u, .16, .26, .26, -.3, .95 + (Math.round(u*7) % 3)*.12, wood); }
+  F.box(c, .55, 6.2, 1.0, 2.75, 3.25, red); F.box(c, .55, 6.25, 1.04, 3.1, 3.18, white); F.box(c + 3.35, .45, .9, .7, 2.82, 3.25, red).rotateY(.45); F.box(c - 3.35, .45, .9, .7, 2.82, 3.25, red).rotateY(-.45);
+  { const tx = canvasTex(512, 160, x => { x.fillStyle = '#7a2a26'; x.beginPath(); x.moveTo(20, 150); x.quadraticCurveTo(256, 10, 492, 150); x.lineTo(492, 100); x.quadraticCurveTo(256, -40, 20, 100); x.fill(); x.fillStyle = '#f4ede0'; x.font = 'bold 52px Georgia, serif'; x.textAlign = 'center'; x.fillText('the GALLEY', 256, 112); }, false, true);
+    const q = F.at(c, .3), r = F.at(c, 10), m = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.3), new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: .3, roughness: .6 })); m.position.set(...W(...q, 3.95)); m.lookAt(...W(...r, 3.95)); grp.add(m); }
+  // the black box sign on the right and the blue deck rail on the roof, the mast and signal flags
+  { F.box(F.L - 1.4, .6, .3, 1.2, 3.4, 4.9, mat(0x1e1e1e, .5)); const tx = canvasTex(64, 192, x => { x.fillStyle = '#1e1e1e'; x.fillRect(0, 0, 64, 192); x.fillStyle = '#fff'; x.font = 'bold 26px Helvetica, Arial, sans-serif'; x.textAlign = 'center'; 'GALLEY'.split('').forEach((ch, i) => x.fillText(ch, 32, 30 + i*28)); }, false, true);
+    for (const sd of [1, -1]){ const q = F.at(F.L - 1.4 + sd*.16, .6), m = new THREE.Mesh(new THREE.PlaneGeometry(.4, 1.4), new THREE.MeshStandardMaterial({ map: tx, roughness: .6 })); m.position.set(...W(...q, 4.15)); const ax = F.at(F.L - 1.4 + sd*10, .6); m.lookAt(...W(...ax, 4.15)); grp.add(m); } }
+  F.box(c, -.15, F.L - .2, .07, H + .95, H + 1.02, blue); F.box(c, -.15, F.L - .2, .05, H + .5, H + .55, blue); for (let u = .2; u < F.L; u += .9) F.box(u, -.15, .07, .07, H, H + 1.0, blue);
+  { const q = F.at(c, -4), mast = new THREE.Mesh(new THREE.CylinderGeometry(.07, .1, 6, 8), white); mast.position.set(...W(...q, H + 3)); grp.add(mast); const yd = F.box(c, -4, 3.2, .08, H + 4.8, H + 4.88, white);
+    const cols = [0xe53935, 0xffd200, 0x1e88e5, 0xffffff, 0x43a047, 0xff7043];
+    for (const end of [.3, F.L - .3]){ const a = W(...q, H + 5.9), bq = F.at(end, -.15), b = W(...bq, H + 1.0), n = 9;
+      const line = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), 4), mat(0x333333, .8)); line.position.set((a[0] + b[0])/2, (a[1] + b[1])/2, (a[2] + b[2])/2); line.lookAt(...b); line.rotateX(Math.PI/2); grp.add(line);
+      for (let k = 1; k < n; k++){ const f = k/n, fl = new THREE.Mesh(new THREE.PlaneGeometry(.32, .32), new THREE.MeshStandardMaterial({ color: cols[k % cols.length], roughness: .7, side: THREE.DoubleSide })); fl.position.set(a[0] + (b[0] - a[0])*f, a[1] + (b[1] - a[1])*f - .2, a[2] + (b[2] - a[2])*f); fl.lookAt(...W(...F.at(end, 10), H + 2)); grp.add(fl); } } }
+  g.add(grp); mergeStatic(grp); }

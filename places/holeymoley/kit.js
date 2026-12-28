@@ -1,6 +1,6 @@
 /* The set builder's kit: boxes, shapes, pictures and neon, with coloured stage lighting baked in, so a room full of neon costs no lights at all.
    Coordinates are the plan's (see plan.js): x inland, y from the north wall, h up from the level's floor. In three.js terms: X = x, Y = h, Z = y. */
-import * as F from '../../js/floors.js?v=1';
+import * as F from '../../js/floors.js?v=2';
 export function makeKit({ THREE, canvasTex, levelY }){
   const root = new THREE.Group(), buckets = new Map(), lights = [], zones = [], anims = [], holes = [], spots = [], seats = [], solids = [], C = new THREE.Color(), V = new THREE.Vector3(), N = new THREE.Vector3(), M3 = new THREE.Matrix3(), O = new THREE.Object3D();
   let lv = 1, sway = 0;

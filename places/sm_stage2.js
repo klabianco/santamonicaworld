@@ -9332,3 +9332,58 @@ export function buildCourt2823(g, P3){ const B = CITY.bldgs.find(b => b.box && M
     for (let k = 0; k < 9; k++){ const u = (k + .5)*L/9, q = [A[0] + d[0]*u + .06, A[1] + d[1]*u], dp = new THREE.Mesh(new THREE.PlaneGeometry(L/9 - .25, 2.2), dm); dp.position.set(...GW(...q, 1.1)); dp.lookAt(...GW(q[0] + 10, q[1], 1.1)); grp.add(dp); }
     const cap = new THREE.Mesh(new THREE.BoxGeometry(.3, .14, L), mat(0xd8d4ca, .9)); cap.position.set(...GW((A[0] + Bp[0])/2, (A[1] + Bp[1])/2, gh + .07)); cap.lookAt(...GW(Bp[0], Bp[1], gh + .07)); grp.add(cap); }
   g.add(grp); mergeStatic(grp); }
+// two 1911-12 Craftsman houses on the west side of 3rd St near Marine: 3014 (1912, built for J.N. Hawley; Mayor Herman Michel's home 1920-69)
+// and 3018 (1911, built by Hennings Ehlers; a Structure of Merit since 2009). Both have a steep side-gable roof with its ridge along 3rd St, a
+// front dormer (3014: twin gables; 3018: one wide dormer with two gables and an open sleeping porch), lap siding and a porch across the front
+// (3014: a small gable over the porch; 3018: thick stucco piers). The lots fall away steeply to the west. (OPN "Street Seen" photos; OSM
+// 413245279 and 413245141 = the game's 1912 and 1911 boxes.) Guesses: the depth of the main roof, the rear wings, colors from the photos.
+function craftsman3rd(grp, P3, o){ const mat = mattePalette(.85), white = mat(0xf4f3ee, .8), glass = mat(0x313b40, .3), dbl = m => { const mm = m.clone(); mm.side = THREE.DoubleSide; return mm; };
+  const sid = canvasTex(64, 64, (x, w, h) => { x.fillStyle = o.c1; x.fillRect(0, 0, w, h); x.fillStyle = o.c2; for (let y = 10; y < h; y += 11) x.fillRect(0, y, w, 2); }, true); sid.repeat.set(1, 1/.6);
+  const wall = new THREE.MeshStandardMaterial({ map: sid, roughness: .85 }), trim = mat(o.trim, .8), roofM = dbl(mat(o.roof, .9)), { w, D, P, F, k } = o, E = F + 3.1, rise = o.rise, vf = .6, vb = -P - o.dm, vm = (vf + vb)/2;
+  const ST = (u, v) => [o.sF + v + u*k, o.t0 + u], Y0 = landH(...ST(w/2, 0)) - .1, W = (u, v, y) => P3(...ST(u, v), Y0 + y);
+  const tri = (pts, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => p), 3)); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const quad = (a, b, c, d, m) => tri([a, b, c, a, c, d], m);
+  const ext = (u0, u1, v0, v1, y0, y1, m) => streetExtrusion(grp, (s, t, y) => P3(s, t, Y0 + y))([[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => ST(u, v)), y0, y1, m);
+  const rb = (u0, u1, v0, v1, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, y1 - y0, v1 - v0), m), uc = (u0 + u1)/2, vc = (v0 + v1)/2, yc = (y0 + y1)/2; me.position.set(...W(uc, vc, yc)); me.lookAt(...W(uc, vc + 10, yc)); grp.add(me); return me; };
+  const pl = (m, ww, hh, u, v, y, face = 1) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(ww, hh), m); me.position.set(...W(u, v, y)); me.lookAt(...W(u, v + 10*face, y)); grp.add(me); return me; };
+  const win = (ww, hh, u, v, y, face = 1) => { pl(white, ww + .2, hh + .2, u, v + .02*face, y, face); pl(glass, ww, hh, u, v + .04*face, y, face); pl(white, .07, hh, u, v + .05*face, y, face); };
+  // walls (down the slope to the west), the main side-gable roof, its gable ends, and the lower rear wing
+  ext(0, w, -D, -P, -6, F, mat(0x8f8a80, .9)); ext(0, w, -D, -P, F, E, wall); LAND_BOXES.push([o.sF - D, o.t0, o.sF + .5, o.t0 + w, Y0 + E + rise]);
+  const ey = E - .35, yAt = v => ey + (vf - v)*rise/(vf - vm), ov = .45;
+  quad(W(-ov, vf, ey), W(w + ov, vf, ey), W(w + ov, vm, ey + rise), W(-ov, vm, ey + rise), roofM); quad(W(-ov, vm, ey + rise), W(w + ov, vm, ey + rise), W(w + ov, vb, ey), W(-ov, vb, ey), roofM);
+  for (const u of [0, w]) tri([W(u, vf, ey), W(u, vm, ey + rise - .05), W(u, vb, ey)], dbl(wall));
+  if (-D < vb){ const rv0 = vb + .3, rr = 2.0, um = w/2; quad(W(-ov, rv0, E - .2), W(um, rv0, E - .2 + rr), W(um, -D - ov, E - .2 + rr), W(-ov, -D - ov, E - .2), roofM); quad(W(w + ov, rv0, E - .2), W(um, rv0, E - .2 + rr), W(um, -D - ov, E - .2 + rr), W(w + ov, -D - ov, E - .2), roofM);
+    tri([W(0, -D, E - .2), W(w, -D, E - .2), W(um, -D, E - .2 + rr - .05)], dbl(wall)); }
+  // the porch: floor, piers or posts, the front wall with the door between two wide windows
+  rb(-.1, w + .1, -P, .2, -1.5, F, mat(0xb9b2a6, .9)); rb(-.1, w + .1, .05, .2, F - .1, F, white);
+  const pierU = o.piers || [.35, w/2 - 1.6, w/2 + 1.6, w - .35];
+  for (const u of pierU){ if (o.stuccoPiers){ rb(u - .4, u + .4, -.6, .2, F, F + 1.0, mat(0xcfcabd, .9)); rb(u - .3, u + .3, -.5, .1, F + 1.0, ey, mat(0xcfcabd, .9)); } else { rb(u - .32, u + .32, -.45, .15, F, F + .9, wall); rb(u - .13, u + .13, -.3, 0, F + .9, ey, trim); } }
+  rb(-.1, w + .1, -.1, .4, ey - .3, ey, trim);
+  pl(trim, 1.15, 2.3, w/2, -P + .02, F + 1.15); pl(mat(o.door, .6), .95, 2.15, w/2, -P + .04, F + 1.08); for (const e of [-2.4, 2.4]) win(2.0, 1.5, w/2 + e, -P, F + 1.6);
+  // steps down to the walk
+  for (let i = 0; i < 4; i++) rb(w/2 - .8, w/2 + .8, .2, .2 + .32*(4 - i), -1, F*(i + 1)/4.5, mat(0xc9c3b6, .9));
+  // side windows on both floors' worth of wall, two upstairs windows in each gable end
+  for (const [u, f] of [[-.02, -1], [w + .02, 1]]){ for (let v = -P - 1.4; v > -D + 1; v -= 3.2){ const me = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.4), glass); me.position.set(...W(u, v, F + 1.6)); me.lookAt(...W(u + 10*f, v, F + 1.6)); grp.add(me); }
+    for (const e of [-1.0, 1.0]){ const me = new THREE.Mesh(new THREE.PlaneGeometry(.75, 1.2), glass); me.position.set(...W(u, vm + e, E + 1.1)); me.lookAt(...W(u + 10*f, vm + e, E + 1.1)); grp.add(me); } }
+  // the front dormer(s)
+  const gable = (uc, wd, v0, y0, h, face, peakK = .5) => { rb(uc - wd/2, uc + wd/2, v0 - 3, v0, y0, y0 + h, wall); const pk = y0 + h + wd*peakK, yb = y0 + h;
+    for (const sgn of [-1, 1]) quad(W(uc + sgn*(wd/2 + .25), v0 + .35, yb - .15), W(uc, v0 + .35, pk), W(uc, v0 - 3.2, pk), W(uc + sgn*(wd/2 + .25), v0 - 3.2, yb - .15), roofM);
+    tri([W(uc - wd/2, v0 + .01, yb), W(uc + wd/2, v0 + .01, yb), W(uc, v0 + .01, pk - .05)], dbl(face || wall)); rb(uc - wd/2 - .05, uc + wd/2 + .05, v0, v0 + .1, yb - .12, yb, trim); };
+  const dv = -P + .2, dy = yAt(dv) - .3;
+  if (o.dormer === 'twin'){ for (const e of [-1.25, 1.25]){ gable(w/2 + e, 2.5, dv, dy, 1.9); win(1.6, 1.1, w/2 + e, dv, dy + 1.05); } }
+  if (o.dormer === 'porch'){ const wd = 5.6; rb(w/2 - wd/2, w/2 + wd/2, dv - 3, dv - .9, dy, dy + 2.0, wall); pl(mat(0x2e3436, .9), wd - .4, 1.6, w/2, dv - .88, dy + 1.1); rb(w/2 - wd/2, w/2 + wd/2, dv - .15, dv + .05, dy, dy + .9, wall);
+    for (const e of [-wd/2 + .1, 0, wd/2 - .1]) rb(w/2 + e - .1, w/2 + e + .1, dv - .2, dv, dy + .9, dy + 2.0, white); for (const e of [-1.4, 1.4]){ gable(w/2 + e, 2.8, dv, dy + 2.0 - .01, .01, null, .42); }
+    for (const e of [-1.4, 1.4]) win(1.0, .9, w/2 + e, dv - .9, dy + 1.25); }
+  // the porch gable on 3014: a small front gable over the middle of the porch
+  if (o.porchGable){ const wd = 4.6, y0 = ey - .1, pk = y0 + 1.7; for (const sgn of [-1, 1]) quad(W(w/2 + sgn*(wd/2 + .3), .7, y0 - .1), W(w/2, .7, pk), W(w/2, -1.4, pk), W(w/2 + sgn*(wd/2 + .3), -1.4, y0 - .1), roofM);
+    tri([W(w/2 - wd/2, .35, y0), W(w/2 + wd/2, .35, y0), W(w/2, .35, pk - .05)], dbl(wall)); rb(w/2 - wd/2, w/2 + wd/2, .3, .4, y0 - .2, y0, white); }
+  // the chimney on one side, the fence along 3rd St
+  { const u = o.chim.u, top = ey + rise + .9, c = rb(u - .45, u + .45, o.chim.v - .5, o.chim.v + .5, -2, top, mat(o.chim.c, .9)); rb(u - .55, u + .55, o.chim.v - .6, o.chim.v + .6, top - .25, top, mat(o.chim.c, .9)); }
+  { const fv = o.fenceV, fc = mat(o.fence, .7); for (let u = -.3; u < w + .3; u += .2){ if (Math.abs(u - w/2) < .7) continue; rb(u - .045, u + .045, fv - .03, fv + .03, -.3, 1.0, fc); } for (const y of [.25, .8]) for (const [a, b] of [[-.3, w/2 - .7], [w/2 + .7, w + .3]]) rb(a, b, fv - .08, fv - .03, y, y + .08, fc);
+    for (let u = .5; u < w - .2; u += 1.6){ if (Math.abs(u - w/2) < 1.4) continue; const h = new THREE.Mesh(new THREE.IcosahedronGeometry(.75, 1), mat(0x4e7a3e, .9)); h.position.set(...W(u, fv - 1.0, .3)); h.scale.set(1.1, .8, 1); grp.add(h); } } }
+export function buildThird3014(g, P3){ const grp = new THREE.Group();
+  if (CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 660.2) < .8 && Math.abs(b.box[1] - 1988) < .8))
+    craftsman3rd(grp, P3, { sF: 679.8, t0: 1989.9, k: .033, w: 12.0, D: 19.4, P: 2.6, dm: 8.4, F: .9, rise: 4.6, c1: '#8d9a88', c2: '#78857a', trim: 0x34443e, roof: 0x4b4e50, door: 0x6a3a22, dormer: 'twin', porchGable: true, chim: { u: .1, v: -6.5, c: 0xa8aaa6 }, fence: 0x3c4a50, fenceV: 5.6 });
+  if (CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 658.8) < .8 && Math.abs(b.box[1] - 2003.4) < .8))
+    craftsman3rd(grp, P3, { sF: 680.5, t0: 2004.8, k: .04, w: 9.8, D: 21.5, P: 2.8, dm: 8.0, F: 1.0, rise: 4.4, c1: '#c9cbbd', c2: '#b4b6a8', trim: 0xf4f3ee, roof: 0x5a5d60, door: 0x7a4a2a, dormer: 'porch', stuccoPiers: true, piers: [.4, 3.2, 6.6, 9.4], chim: { u: 9.9, v: -9, c: 0x9a4a36 }, fence: 0x3a5478, fenceV: 5.0 });
+  g.add(grp); mergeStatic(grp); }

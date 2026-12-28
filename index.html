@@ -642,6 +642,7 @@ import { curtains, hearth } from './js/fixture-kit.js?v=1';
 import { createPublicActions } from './js/public-actions.js?v=1';
 import { createPlantCare } from './js/plant-care.js?v=1';
 import { createLooseSeats } from './js/loose-seats.js?v=2';
+import { pickFloor, floorsAt, levelAt, ceilingLevel, carry, cutHoles } from './js/floors.js?v=1';
 import { visitorMetrics } from './js/visitors.js?v=1';
 import { createPlants } from './js/foliage.js?v=grove1';
 import { tileBlur, trackLight, contactShade, coat, treeCrown, windTime, stillWater, grassBorder, contactOutput } from './js/graphics.js?v=sun2';
@@ -18821,16 +18822,16 @@ function shopGlass(o, x0, y0){   /* you can't walk through a shop window: only t
 function roomTop(r, s, t, G = r.grid){ if (!G) return 0; const i = Math.floor((s - r.fs)*r.inw/.2), j = Math.floor((t - r.t0)/.2); return i < 0 || j < 0 || i >= G.n || j >= G.m ? 0 : G.top[i*G.m + j]; }   // (the counter, a table, a shelf...)
 function roomH(r, s, t){   // the floor you're standing on in a shop (a shop with a downstairs: the floor you're on, see walkRef)
   if (!r.down && !r.lvs) return mainH(r, s, t); const L = roomLayers(r, s, t);
-  if (L.length === 1) return L[0]; const below = L.filter(v => v <= walkRef + .6); return below.length ? Math.max(...below) : Math.min(...L); }
+  return pickFloor(L, walkRef); }
+const roomY = (r, t) => r.yt0 ? t - r.t0 : r.t1 - t, roomT = (r, Y) => r.yt0 ? r.t0 + Y : r.t1 - Y;   // (across the shop, from the side wall its plan is measured from)
 function roomLayers(r, s, t){ const d = (s - r.fs)*r.inw, St = r.down;
-  if (r.lvs){ const Y = r.t1 - t, L = [];   // (stacked floors with holes in them, and stairs between: John Reed, Barney's Beanery)
-    const mLv = r.mainLv ?? 1;
-    r.lvs.forEach((lv, i) => { if (!lv.holes.some(h => d > h[0] && d < h[1] && Y > h[2] && Y < h[3])) L.push(i === mLv ? mainH(r, s, t) : lv.y + (lv.grid ? roomTop(r, s, t, lv.grid) : 0)); });
-    for (const q of r.stairs) if (d >= q.x0 && d <= q.x1 && Y >= q.y0 && Y <= q.y1) L.push(q.ha + (q.hb - q.ha)*(d - q.x0)/(q.x1 - q.x0));
-    return L.length ? L : [r.floor]; }
+  if (r.lvs){ const L = floorsAt(roomPlan(r), d, roomY(r, t)); return L.length ? L : [r.floor]; }   // (stacked floors with stairs between: see js/floors.js)
   if (d >= St.d0 && d <= St.d1 && Math.abs(t - St.tm) <= St.hw) return [r.floor - (r.floor - St.yB)*(d - St.d0)/(St.d1 - St.d0)];   // on the stairs
   if (d >= St.o0 && d <= St.o1 && Math.abs(t - St.tm) <= St.ow) return [St.yB + roomTop(r, s, t, r.gridB)];   // (under the open well: only the floor downstairs)
   return [St.yB + roomTop(r, s, t, r.gridB), mainH(r, s, t)]; }
+function roomPlan(r){ if (r.plan) return r.plan; const mLv = r.mainLv ?? 1;
+  r.lvs.forEach((lv, i) => { lv.top = (d, Y) => { const s = r.fs + r.inw*d, t = roomT(r, Y); return i === mLv ? mainH(r, s, t) - lv.y : lv.grid ? roomTop(r, s, t, lv.grid) : 0; }; });
+  return r.plan = { levels: r.lvs, ramps: r.stairs }; }
 function mainH(r, s, t){ const d = (s - r.fs)*r.inw; return (r.door0 != null && d < 1 ? lerp(r.door0, r.floor, clamp(d, 0, 1)) : r.floor) + roomTop(r, s, t); }   // (up the little ramp in from the door)
 const downIn = o => { if (!o?.onLand || o.car) return null; const [s, t] = landST(o.x, o.y), r = s > PROM.s0 - 47 && s < PROM.s1 + 47 ? roomAt(s, t, true) : null; return r?.down && (o.gh ?? 1e9) < r.floor - 2 ? r : null; };   // downstairs in a shop
 function roomAt(s, t, inside){   // the shop you're in (or in the doorway of)
@@ -18871,9 +18872,8 @@ const JR = { H: [-4.6, 0, 5], CEIL: [4.2, 4.6, 4.1] };
 function jrLevels(r){ const y = r.floor;   // (set when the room is laid out: walking needs it before anything is built)
   r.lvs = [{ y: y - 4.6, ceil: 4, holes: [] }, { y, ceil: 4.4, holes: [[18, 27.6, 14, 16.4]] }, { y: y + 5, ceil: 3.9, holes: [[15.2, 29.7, 10.7, 20.1]] }];
   r.stairs = [{ x0: 18.6, x1: 29.7, y0: 11.9, y1: 13.7, ha: y, hb: y + 5 }, { x0: 18, x1: 27.6, y0: 14.1, y1: 16.3, ha: y, hb: y - 4.6 }]; }   // the grand staircase: up to the top floor, and down to the lower level
-const lvOf = (r, h) => r.lvs.reduce((k, lv, i) => h > lv.y - 1.2 ? i : k, 0);
-const jrCeilLv = (r, gh, cs, ct) => { let k = lvOf(r, gh + 1.6); const d = (cs - r.fs)*r.inw, Y = r.t1 - ct;   // the camera's ceiling: the floor your head is on (not your feet, halfway down the stairs),
-  while (k + 1 < r.lvs.length && r.lvs[k + 1].holes.some(h => d > h[0] && d < h[1] && Y > h[2] && Y < h[3])) k++; return k; };   //   and over the stairwell, the next ceiling up
+const lvOf = (r, h) => levelAt(r.lvs, h);
+const jrCeilLv = (r, gh, cs, ct) => ceilingLevel(r.lvs, gh, (cs - r.fs)*r.inw, roomY(r, ct));   // the camera's ceiling: over the floor your head is on (over the stairwell, the next one up)
 function jrGo(r, o, lv, X, Y, title, sub){ const [x, y] = landXY(r.fs + r.inw*X, r.t1 - Y); o.x = x; o.y = y; o.vx = o.vy = 0; walkRef = r.lvs[lv].y + .5; o.gh = groundAt(x, y); walkRef = o.gh + .3; sfx(1046, .25, 'sine', .05); sfx(784, .35, 'sine', .05, .22); banner(title, sub); }
 function* buildJohnReed(r, g, y0){
   const W = r.t1 - r.t0, D = r.D, H = JR.H, L = new THREE.Group(); L.position.set(...(() => { const [x, z] = landXY(r.fs, r.t1); return [x*U, y0, z*U]; })()); L.rotation.y = Math.PI; g.add(L);   // (turned round: +X runs away from the Promenade, +Y toward Wilshire)
@@ -18892,8 +18892,7 @@ function* buildJohnReed(r, g, y0){
   const seat = (lv, X, Y, h, fX, fY, len = 0, aX = 0, aY = 0) => addSeatST(r.fs + r.inw*X, r.t1 - Y, y0 + H[lv] + h, r.inw*fX, -fY, len, r.inw*aX, -aY);
   r.spots = []; const spot = (lv, k, X, Y, o = {}) => r.spots.push({ k, lv, d: X, t: r.t1 - Y, face: o.fx || 0, ft: o.fy ? -o.fy : 0, ed: o.ex ?? X, et: r.t1 - (o.ey ?? Y), rad: o.rad, label: o.label, say: o.say, menu: o.menu, go: o.go });
   yield;
-  const cut = (rect, holes) => { let out = [rect]; for (const h of holes){ const nx = []; for (const [a, b, c, d] of out){ if (h[0] >= b || h[1] <= a || h[2] >= d || h[3] <= c){ nx.push([a, b, c, d]); continue; }
-      if (h[0] > a) nx.push([a, h[0], c, d]); if (h[1] < b) nx.push([h[1], b, c, d]); const ma = Math.max(a, h[0]), mb = Math.min(b, h[1]); if (h[2] > c) nx.push([ma, mb, c, h[2]]); if (h[3] < d) nx.push([ma, mb, h[3], d]); } out = nx; } return out; };
+  const cut = cutHoles;
   const R = mulberry(1202), mat = o => new THREE.MeshStandardMaterial(o);
   const plane = (m, X, Y, h, w, ht, face) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, ht), m); p.position.set(X, h, Y); p.rotation.y = { '+X': Math.PI/2, '-X': -Math.PI/2, '+Y': 0, '-Y': Math.PI }[face]; L.add(p); return p; };
   yield;

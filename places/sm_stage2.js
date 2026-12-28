@@ -9424,7 +9424,7 @@ export function buildCourt3007(g, P3){ const grp = new THREE.Group(), mat = matt
 function outFacade(grp, W, P, A, Bp, y0, y1, PX, bg, draw){ const L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]); let d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L], n = [d[1], -d[0]];
   const inside = (s, t) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++){ const [a, b] = P[i], [e, f] = P[j]; if ((b > t) !== (f > t) && s < (e - a)*(t - b)/(f - b) + a) c = !c; } return c; };
   const m0 = [(A[0] + Bp[0])/2, (A[1] + Bp[1])/2]; if (inside(m0[0] + n[0]*.3, m0[1] + n[1]*.3)){ [A, Bp] = [Bp, A]; d = [-d[0], -d[1]]; n = [d[1], -d[0]]; }
-  const at = (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o], H = y1 - y0;
+  const at = (u, o) => [A[0] + d[0]*(L - u) + n[0]*o, A[1] + d[1]*(L - u) + n[1]*o], H = y1 - y0;   // (u runs from the left as you face the wall, like the painted texture)
   const box = (u, o, w, dd, ya, yb, m, tilt) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, yb - ya, dd), m), q = at(u, o), r = at(u, o + 10); me.position.set(...W(...q, (ya + yb)/2)); me.lookAt(...W(...r, (ya + yb)/2)); if (tilt) me.rotateX(tilt); grp.add(me); return me; };
   if (draw){ const tex = canvasTex(Math.round(L*PX), Math.round(H*PX), (x, w, h) => { const X = v => v*PX, Yp = y => (H - y)*PX, R = (v0, ya, v1, yb, c) => { x.fillStyle = c; x.fillRect(X(v0), Yp(yb), X(v1 - v0), (yb - ya)*PX); };
       x.fillStyle = bg; x.fillRect(0, 0, w, h); draw(x, X, Yp, R, w/PX); }, false);
@@ -9683,4 +9683,25 @@ export function buildZJ(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs
     for (let v = 1.0; v < Lv - 3; v += 4.2) shop(R, v, v + 2.8); x.fillStyle = '#ffffff'; x.font = 'bold ' + Math.round(.34*30) + 'px Helvetica, Arial, sans-serif'; x.textAlign = 'left'; x.fillText('ZJ  BOARDING HOUSE', X(.6), Yp(3.68)); });
   for (let u = .4; u < O.L; u += .8) O.box(u, .1, .12, .2, 3.4, 3.6, mat(0x9a9c9e, .8));
   outFacade(grp, W, P, [501.8, 1446.4], [504, 1444.2], 0, H, 30, '#f4f4f1', (x, X, Yp, R, Lv) => { R(0, 3.6, Lv, 4.0, '#2f5fa0'); R(.4, 0, Lv - .4, 2.7, '#2c3438'); });
+  g.add(grp); mergeStatic(grp); }
+// 2654 Main St (1938, built as a Safeway; remodeled for Josephina's in 1982 and split into four shops plus an office in 1988): from the 2019
+// street photo, south to north: a plain pale gray 2-story front with tall glass shopfronts (2654-A, a Chase branch since 2018), the mint green
+// part with three square windows upstairs and the green awning of Main Attraction Nails & Spa, and the dark red band over a black awning of
+// the pizzeria (OPN "Street Seen" 2019; the game's 1938 box). Guesses: where one shop ends and the next begins, the upper floor's depth.
+export function buildMain2654(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 462) < .8 && Math.abs(b.box[1] - 1554.2) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), P = B.p, Y0 = Math.min(landH(483.2, 1555.6), landH(485.6, 1596.4)) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 7.8;
+  streetExtrusion(grp, W)(P, -2, H, mat(0xd9dad6, .9)); LAND_BOXES.push([...B.box, Y0 + H + .4]);
+  const glass = (R, v0, v1, y1) => { R(v0, .3, v1, y1, '#2e383d'); for (let v = v0 + 1.4; v < v1 - .2; v += 1.4) R(v - .04, .3, v + .04, y1, '#b9bcbc'); R(v0, 0, v1, .3, '#c9cbc8'); };
+  // the south part: pale gray, tall glass shopfronts, a plain upper wall with one band of windows set in
+  outFacade(grp, W, P, [483.6, 1574.8], [485.6, 1596.4], 0, H, 30, '#d9dad6', (x, X, Yp, R, Lv) => { glass(R, .8, Lv*.45, 3.2); glass(R, Lv*.5, Lv - 3.4, 3.2); R(Lv - 2.8, 0, Lv - .8, 2.6, '#5a6064');
+    R(0, 3.4, Lv, 3.6, '#c4c6c2'); for (let v = 1.5; v < Lv - 1; v += 3.6){ R(v - 1.1, 4.6, v + 1.1, 6.2, '#3a454c'); } R(0, H - .3, Lv, H, '#c4c6c2'); });
+  // the north part: the mint green nail salon with its green awning, then the pizzeria's dark red band and black awning
+  const N = outFacade(grp, W, P, [483.2, 1555.6], [484.8, 1574.8], 0, H, 30, '#c9e2d2', (x, X, Yp, R, Lv) => { const m = Lv*.5;
+    R(0, 0, m, H, '#cfe6d6'); for (const v of [m*.25, m*.5, m*.75]){ R(v - .6, 4.9, v + .6, 6.1, '#f4f4ee'); R(v - .5, 5.0, v + .5, 6.0, '#3a454c'); } glass(R, .5, m - .5, 2.7);
+    R(m, 0, Lv, H, '#e6e2d8'); R(m, 4.3, Lv, 7.0, '#7a2e26'); for (let v = m + .9; v < Lv - .4; v += 1.6) R(v - .3, 4.8, v + .3, 6.4, '#5e2620'); glass(R, m + .4, Lv - .4, 2.7);
+    R(m - .1, 0, m + .1, H, '#bfc2bd'); });
+  { const aw = (u0, u1, col, text, tc) => { const L = u1 - u0, tx = canvasTex(Math.round(L*40), 40, x => { x.fillStyle = col; x.fillRect(0, 0, L*40, 40); x.fillStyle = tc; x.font = 'bold 18px Georgia, serif'; x.textAlign = 'center'; x.fillText(text, L*20, 27); }, false, true);
+      N.box((u0 + u1)/2, .6, L, 1.2, 2.85, 2.95, mat(typeof col === 'string' ? parseInt(col.slice(1), 16) : col, .8), -.32);
+      const q = N.at((u0 + u1)/2, 1.22), r = N.at((u0 + u1)/2, 10), fm = new THREE.Mesh(new THREE.PlaneGeometry(L, .45), new THREE.MeshStandardMaterial({ map: tx, roughness: .7 })); fm.position.set(...W(...q, 2.62)); fm.lookAt(...W(...r, 2.62)); grp.add(fm); };
+    aw(.4, N.L*.5 - .4, '#2f7a4a', 'MAIN ATTRACTION NAILS & SPA', '#f4efe0'); aw(N.L*.5 + .3, N.L - .3, '#1e1e1e', 'RISTORANTE · BAR · PIZZERIA', '#e9dcc0'); }
   g.add(grp); mergeStatic(grp); }

@@ -4,7 +4,7 @@
    Level 0: the street entrance and the escalators. Level 1: the bar, the balcony and the first course (holes 1 to 9). The second course is up another floor (not built yet). */
 export const W = 15.6, D = 44.6, UP = 5.8, CEIL = [5.5, 4.5];
 export const WELL = [6.2, 15.4, .7, 4.3];                      // the open well over the escalators, in the upstairs floor
-export const ESC = { x0: 6.2, x1: 15.6, up: [2.6, 3.8], down: [1.2, 2.4], flat: .09 };   // two lanes, both climbing inland; facing in, you ride up on the right
+export const ESC = { x0: 6.2, x1: 15.6, up: [1.2, 2.4], down: [2.6, 3.8], flat: .09 };   // two lanes, both climbing inland; facing in, you ride up on the left, beside the big letters
 export const levels = y => [{ y, ceil: CEIL[0], holes: [], has: (x, Y) => x < 16.2 && Y < 6.4 }, { y: y + UP, ceil: CEIL[1], holes: [WELL] }];
 export const ramps = y => [{ x0: ESC.x0, x1: ESC.x1, y0: ESC.up[0], y1: ESC.up[1], ha: y, hb: y + UP, axis: 'x', move: .65, flat: ESC.flat }, { x0: ESC.x0, x1: ESC.x1, y0: ESC.down[0], y1: ESC.down[1], ha: y, hb: y + UP, axis: 'x', move: -.65, flat: ESC.flat }];
 export const DOOR = 3.1;                                       // the street door's middle

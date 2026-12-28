@@ -25,7 +25,7 @@ export function* build(K){ const R = (n => () => (n = (n*16807) % 2147483647)/21
   for (const [a, b, p, q] of [[sky[0], sky[1], sky[2] - .1, sky[2] - .01], [sky[0], sky[1], sky[3] + .01, sky[3] + .1], [sky[1] + .01, sky[1] + .1, sky[2], sky[3]]]) K.box(a, b, p, q, c + .11, c + .55, 0xd8d4e0, { solid: false });
   for (let x = 7.5; x < 27; x += 3) K.light(x, 1.7, c - .3, 0xe8e0ff, .5, 6.2); yield;
   // columns
-  for (const [x, y] of [[16.4, 5.4], [23.9, 7.6], [36.6, 8.2]]){ K.box(x - .16, x + .16, y - .16, y + .16, 0, c, 0x33343c); }
+  for (const [x, y] of [[16.4, 5.4], [23.9, 7.6], [36.6, 8.95]]){ K.box(x - .16, x + .16, y - .16, y + .16, 0, c, 0x33343c); }
   // the glass wall onto the balcony, black steel frames; the doors stand open
   const x0 = 5.62, x1 = 5.78, steel = 0x17181b, glass = K.tex('hm-glass', 64, 64, (g, w) => { g.fillStyle = 'rgba(190,215,235,.16)'; g.fillRect(0, 0, w, w); });
   for (const [a, b] of [[0, 7.2], [9.2, W]]){ for (let y = a; y <= b + .01; y += (b - a)/Math.round((b - a)/1.05)) K.box(x0, x1, y - .035, y + .035, 0, 3.4, steel, { solid: false }); for (const h of [0, .95, 1.8, 2.6, 3.36]) K.box(x0, x1, a, b, h, h + .06, steel, { solid: false }); K.panel(5.7, (a + b)/2, 1.7, b - a, 3.4, '-x', { tex: glass, glow: true, alpha: 2 }); K.solid(x0, x1, a, b, 3); }

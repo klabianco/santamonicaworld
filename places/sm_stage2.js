@@ -9355,7 +9355,7 @@ function craftsman3rd(grp, P3, o){ const mat = mattePalette(.85), white = mat(0x
   if (-D < vb){ const rv0 = vb + .3, rr = 2.0, um = w/2; quad(W(-ov, rv0, E - .2), W(um, rv0, E - .2 + rr), W(um, -D - ov, E - .2 + rr), W(-ov, -D - ov, E - .2), roofM); quad(W(w + ov, rv0, E - .2), W(um, rv0, E - .2 + rr), W(um, -D - ov, E - .2 + rr), W(w + ov, -D - ov, E - .2), roofM);
     tri([W(0, -D, E - .2), W(w, -D, E - .2), W(um, -D, E - .2 + rr - .05)], dbl(wall)); }
   // the porch: floor, piers or posts, the front wall with the door between two wide windows
-  rb(-.1, w + .1, -P, .2, -1.5, F, mat(0xb9b2a6, .9)); rb(-.1, w + .1, .05, .2, F - .1, F, white);
+  rb(-.1, w + .1, -P, .2, -1.5, F, o.sidingBase ? wall : mat(0xb9b2a6, .9)); rb(-.1, w + .1, .05, .2, F - .1, F, white);
   const pierU = o.piers || [.35, w/2 - 1.6, w/2 + 1.6, w - .35];
   for (const u of pierU){ if (o.stuccoPiers){ rb(u - .4, u + .4, -.6, .2, F, F + 1.0, mat(0xcfcabd, .9)); rb(u - .3, u + .3, -.5, .1, F + 1.0, ey, mat(0xcfcabd, .9)); } else { rb(u - .32, u + .32, -.45, .15, F, F + .9, wall); rb(u - .13, u + .13, -.3, 0, F + .9, ey, trim); } }
   rb(-.1, w + .1, -.1, .4, ey - .3, ey, trim);
@@ -9488,4 +9488,32 @@ export function buildThird2507(g, P3){ const grp = new THREE.Group(), mat = matt
     // the other sides: the same two rows of windows; the driveways down both sides go to the parking at the back
     for (const [a, b] of [[[651.6, 1414.4], [631, 1413.8]], [[631.4, 1386.2], [650.8, 1388.8]], [[621.4, 1413], [620.6, 1385.4]]]) outFacade(grp, W, P, a, b, 0, H, 20, '#e4d4b2', (x, X, Yp, R, Lv) => { R(0, 3.05, Lv, 3.45, '#7a2e2a'); winRow(R, Lv, 0, 0); });
     const hedge = mat(0x3d6a33, .95); for (let u = 6; u < F.L - 5; u += 2.2){ const h = new THREE.Mesh(new THREE.IcosahedronGeometry(.9, 1), hedge), q = F.at(u, 1.0); h.position.set(...W(...q, landH(...q) - Y0 + .5)); h.scale.set(1.2, .9, .8); grp.add(h); } }
+  g.add(grp); mergeStatic(grp); }
+// The Tiki, 2501 Beverley Ave (1960, Sam Weinberg; drawn by "Bill Ding", engineer Paul J. Toien): on Ocean Park's high point, where the 1906
+// Ocean Park Water Co. reservoir stood. Two floors of apartments (white stucco, panels of rust-colored stone between the windows, a brown
+// fascia) over a concrete parking level set in the old reservoir floor, the drive curving in from Beverley to the court, the pool behind glass,
+// the TIKI 2501 sign with a carved tiki by the drive (OPN "Street Seen" photos and the 1959 plan; OSM 440292632 = the game's 1960 box, a U
+// around the drive). Guesses: the pool's spot in the court, the podium height, the back sides.
+export function buildTiki(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 1062.6) < .8 && Math.abs(b.box[1] - 1318) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), P = B.p, Y0 = Math.min(...P.map(q => landH(...q))) - .1, W = (s, t, y) => P3(s, t, Y0 + y), PD = 2.6, H = PD + 5.8, conc = mat(0xc9c6bd, .95), white = mat(0xf3f2ec, .9), brown = mat(0x5a3e2c, .8);
+  streetExtrusion(grp, W)(P, -3, PD, conc); streetExtrusion(grp, W)(P, PD, H, white); streetExtrusion(grp, W)(P, H, H + .35, brown); LAND_BOXES.push([...B.box, Y0 + H + .4]);
+  const stone = (x, X, Yp, R, v0, v1) => { R(v0, PD - PD, v1, H - PD, '#b2735a'); for (let i = 0; i < (v1 - v0)*40; i++){ x.fillStyle = ['#c48a6e', '#9a5e48', '#d6a083', '#8a5240'][i % 4]; x.fillRect(X(v0) + Math.random()*X(v1 - v0), Math.random()*Yp(0), 4, 3); } };
+  for (let i = 0; i < P.length; i++){ const a = P[i], b = P[(i + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 4) continue;
+    outFacade(grp, W, P, a, b, PD, H, 22, '#f3f2ec', (x, X, Yp, R, Lv) => { const nB = Math.max(1, Math.round(Lv/7.5)), bw = Lv/nB;
+      for (let k = 0; k < nB; k++){ const v0 = k*bw; stone(x, X, Yp, R, v0, v0 + 1.6); for (const y of [.9, 3.8]){ R(v0 + 2.3, y - .08, v0 + bw - .7, y + 1.38, '#f8f7f2'); R(v0 + 2.4, y, v0 + bw - .8, y + 1.3, '#39434a'); R((v0 + 2.4 + v0 + bw - .8)/2 - .04, y, (v0 + 2.4 + v0 + bw - .8)/2 + .04, y + 1.3, '#f8f7f2'); } } });
+    outFacade(grp, W, P, a, b, -.5, PD, 14, '#c9c6bd', (x, X, Yp, R, Lv) => { for (let v = 0; v < Lv; v += 2.4) R(v, 0, v + .04, PD + .5, '#b3b0a7'); R(0, PD + .3, Lv, PD + .5, '#a9a69d'); }); }
+  // the court: the pool deck on the podium with its kidney pool, blue posts, and the glass rail along the drive side
+  { const deck = mat(0xd8d0c0, .9), water = new THREE.MeshStandardMaterial({ color: 0x2bb6d8, roughness: .15, metalness: .1 }), glassM = new THREE.MeshStandardMaterial({ color: 0xcfe8ee, roughness: .1, transparent: true, opacity: .35 });
+    streetExtrusion(grp, W)([[1066.6, 1337.6], [1079.2, 1339.6], [1080.2, 1345.2], [1064, 1342.2]], PD - .3, PD, deck);
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(1, 24), water); pool.rotation.x = -Math.PI/2; pool.scale.set(4.2, 1.6, 1); pool.position.set(...W(1073, 1340.8, PD + .03)); grp.add(pool);
+    for (const [s, t] of [[1069, 1339.4], [1076, 1340.6]]){ const c = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, H - PD - 2.9, 10), mat(0x2f86a8, .5)); c.position.set(...W(s, t, PD + (H - PD - 2.9)/2)); grp.add(c); }
+    const gr = new THREE.Mesh(new THREE.BoxGeometry(.06, 1.1, 6.0), glassM); gr.position.set(...W(1064.6, 1339.8, PD + .55)); gr.lookAt(...W(1063.8, 1342.2 + 10, PD + .55)); grp.add(gr); }
+  // the low retaining wall along Beverley, and the sign by the drive: TIKI 2501 on dark planks, with a carved tiki
+  { const ty = landH(1060, 1348) - Y0; const wl = new THREE.Mesh(new THREE.BoxGeometry(.4, 1.3, 40), conc); wl.position.set(...W(1060.6, 1340, ty + .3)); wl.lookAt(...W(1061.6, 1380, ty + .3)); grp.add(wl);
+    const tx = canvasTex(256, 128, x => { x.fillStyle = '#3a2a1e'; x.fillRect(0, 0, 256, 128); x.fillStyle = '#4a3626'; for (let y = 0; y < 128; y += 21) x.fillRect(0, y, 256, 3); x.fillStyle = '#efe7d6'; x.font = 'bold italic 66px Georgia, serif'; x.fillText('TIKI', 18, 82); x.font = 'bold 34px Helvetica, Arial, sans-serif'; x.fillText('2501', 160, 104); }, false, true);
+    const sg = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.2, .2), brown); sg.position.set(...W(1061.6, 1346.4, ty + 1.6)); sg.lookAt(...W(1040, 1343, ty + 1.6)); grp.add(sg);
+    const sf = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.2), new THREE.MeshStandardMaterial({ map: tx, roughness: .8 })); sf.position.set(...W(1061.48, 1346.38, ty + 1.6)); sf.lookAt(...W(1040, 1343, ty + 1.6)); grp.add(sf);
+    const tk = new THREE.Mesh(new THREE.CylinderGeometry(.32, .38, 2.6, 8), mat(0x6b4a30, .9)); tk.position.set(...W(1061.4, 1348.6, ty + 1.3)); grp.add(tk);
+    const face = canvasTex(64, 128, x => { x.fillStyle = '#6b4a30'; x.fillRect(0, 0, 64, 128); x.fillStyle = '#2a1a10'; x.fillRect(12, 30, 14, 10); x.fillRect(38, 30, 14, 10); x.fillRect(26, 48, 12, 22); x.fillRect(10, 80, 44, 14); x.fillStyle = '#e8dcc0'; for (let i = 0; i < 5; i++) x.fillRect(13 + i*8, 82, 5, 10); }, false);
+    const fm = new THREE.Mesh(new THREE.PlaneGeometry(.6, 1.2), new THREE.MeshStandardMaterial({ map: face, roughness: .9 })); fm.position.set(...W(1061.0, 1348.6, ty + 1.8)); fm.lookAt(...W(1040, 1348.6, ty + 1.8)); grp.add(fm); }
   g.add(grp); mergeStatic(grp); }

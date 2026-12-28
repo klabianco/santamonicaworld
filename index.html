@@ -12666,7 +12666,7 @@ function racketFind(){ const L = []; for (const c of REED_COURTS) L.push(racketC
   rktCourts = L; }
 let rktT = 0;
 function racketStep(dt){ const o = ocean; if (!o) return; if ((rktT -= dt) <= 0){ rktT = 1; const [s, t] = landST(o.x, o.y), near = s > 1040 && s < 1370 && t > -1040 && t < -730 || promRooms().some(r => r.pk && Math.abs(t - r.door) < 90 && Math.abs(s - r.fs) < 90);
-    if (near && !rktLoad) rktLoad = import('./js/racket-play.js?v=1').then(P => { racketFind(); RKT = P.makePlay(racketApi()); }).catch(e => { console.warn('tennis', e); setTimeout(() => { rktLoad = null; }, 8000); });
+    if (near && !rktLoad) rktLoad = import('./js/racket-play.js?v=2').then(P => { racketFind(); RKT = P.makePlay(racketApi()); }).catch(e => { console.warn('tennis', e); setTimeout(() => { rktLoad = null; }, 8000); });
     if (RKT && near) racketFind(); }
   RKT?.draw(dt);
   { const w = o.workout?.k === 'racket' && o.workout.ct.sport === "tennis", dk = 1 - (worldSky.state.day ?? 1); if (w && dk > .4){ const F = oceanScene.userData.skyFill; F.intensity = 1.5*dk; F.color.set(0xf2f5ff); racketStep.lit = true; } else if (racketStep.lit){ racketStep.lit = false; SUNLIT.inside = clamp(SUNLIT.inside, .01, .99); SKYCLOCK.next = 0; } } }   // (under the court lights at night you can see the players)

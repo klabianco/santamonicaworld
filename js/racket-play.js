@@ -24,7 +24,7 @@ export function makePlay(A){   // A: what the game lends (see racketApi in index
     [...hud.children].forEach((e, i) => { if (e.textContent !== t[i]) e.textContent = t[i]; }); hud.classList.toggle('mine', !!s.serving); }
 
   // ---- start, stop
-  const opts = (ct, side) => ({ level: level(), seed: Date.now() & 0xffffff, server: 0, cpu: 1 - side, scale: ct.scale, back: ct.back, side: ct.wide });
+  const opts = (ct, side) => ({ level: level(), seed: Date.now() & 0xffffff, server: side, cpu: 1 - side, scale: ct.scale, back: ct.back, side: ct.wide });
   const fresh = w => w.L ? w.L.newMatch(opts(w.ct, w.side)) : newMatch(w.ct.sport, opts(w.ct, w.side));
   function start(ct){ const o = A.ocean(); if (!o || A.paused()) return; A.initAudio(); snd ??= look.sounds(A.sfx);
     const side = ct.coachHere ? 0 : uv(ct, o.x*U, o.y*U)[0] > 0 ? 1 : 0;   // (outdoors you play the end you walked up to)

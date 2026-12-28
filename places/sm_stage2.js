@@ -9599,3 +9599,34 @@ export function buildPaloria(g, P3){ const B = CITY.bldgs.find(b => b.box && Mat
   for (const u of [.35, F.L - .35]){ F.box(u, .1, .7, .3, 0, H + .55, buff); F.box(u, .1, .85, .42, H + .55, H + .68, mat(0xc4a476, .9)); }
   F.box(F.L/2, -.05, F.L, .3, H, H + .2, mat(0xc4a476, .9));
   g.add(grp); mergeStatic(grp); }
+// The Ocean Park Chapel of the Church of Jesus Christ of Latter-day Saints, SE corner of 2nd St and Strand (1922, much enlarged 1961-63): white
+// walls, the chapel's front gable toward 2nd St with tall windows, the square white steeple near Strand with a louvered belfry and a green spire,
+// low white wings around it, lawn and a green fence along both streets (OPN "Street Seen" 2022 photo; the game's 1922 box at the corner).
+// Guesses: the nave's size and the steeple's exact spot, the wings' windows.
+export function buildLDSChapel(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 576.4) < .8 && Math.abs(b.box[1] - 1072) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), P = B.p, Y0 = Math.min(...P.map(q => landH(...q))) - .1, W = (s, t, y) => P3(s, t, Y0 + y), white = mat(0xf6f6f2, .9), roofM = mat(0x8c8f92, .9), green = mat(0x3f8a62, .6), dbl = m => { const mm = m.clone(); mm.side = THREE.DoubleSide; return mm; }, HW = 4.6;
+  const ext = streetExtrusion(grp, W); ext(P, -3, HW, white); ext(P, HW, HW + .25, mat(0xe8e8e2, .9)); LAND_BOXES.push([...B.box, Y0 + 12]);
+  const inNave = (a, b) => Math.max(a[0], b[0]) < 578 && Math.min(a[1], b[1]) < 1093.4 && Math.max(a[1], b[1]) > 1079.6;
+  const tall = (x, X, Yp, R, Lv, y0, y1, step) => { for (let v = step/2 + .3; v < Lv - .5; v += step){ R(v - .45, y0, v + .45, y1, '#3a454c'); R(v - .05, y0, v + .05, y1, '#f6f6f2'); for (let y = y0 + .6; y < y1; y += .6) R(v - .45, y, v + .45, y + .04, '#f6f6f2'); } };
+  for (let i = 0; i < P.length; i++){ const a = P[i], b = P[(i + 1) % P.length]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 6 || (inNave(a, b) && Math.abs(a[1] - b[1]) < 16)) continue; outFacade(grp, W, P, a, b, 0, HW, 24, '#f6f6f2', (x, X, Yp, R, Lv) => tall(x, X, Yp, R, Lv, .7, 3.6, 2.4)); }
+  // the chapel: walls up to 7.2 m, a gable roof with its ridge east-west, the front gable on 2nd St with three tall windows and a round vent
+  const s0 = 576.7, s1 = 600.4, t0 = 1079.6, t1 = 1093.4, HN = 7.2, rise = 4.2, tm = (t0 + t1)/2, Nn = [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];
+  ext(Nn, HW, HN, white);
+  const tri = (pts, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => p), 3)); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  for (const [ta, tb] of [[t0 - .5, tm], [t1 + .5, tm]]) tri([W(s0 - .5, ta, HN - .2), W(s1 + .5, ta, HN - .2), W(s1 + .5, tb, HN + rise), W(s0 - .5, ta, HN - .2), W(s1 + .5, tb, HN + rise), W(s0 - .5, tb, HN + rise)], dbl(roofM));
+  for (const s of [s0, s1]) tri([W(s, t0, HN), W(s, t1, HN), W(s, tm, HN + rise - .05)], dbl(white));
+  outFacade(grp, W, Nn, [s0, t1], [s0, t0], 0, HN, 24, '#f6f6f2', (x, X, Yp, R, Lv) => { for (const v of [Lv/2 - 3.6, Lv/2, Lv/2 + 3.6]){ R(v - .7, 1.0, v + .7, 5.8, '#3a454c'); x.fillStyle = '#3a454c'; x.beginPath(); x.arc(X(v), Yp(5.8), .7*24, Math.PI, 0); x.fill(); R(v - .05, 1.0, v + .05, 6.4, '#f6f6f2'); for (let y = 1.6; y < 5.8; y += .7) R(v - .7, y, v + .7, y + .05, '#f6f6f2'); } R(Lv/2 - 2.2, 0, Lv/2 + 2.2, .6, '#dcdcd6'); });
+  outFacade(grp, W, Nn, [s0, t0], [s1, t0], HW, HN, 24, '#f6f6f2', (x, X, Yp, R, Lv) => tall(x, X, Yp, R, Lv, .4, 2.3, 3.0)); outFacade(grp, W, Nn, [s1, t1], [s0, t1], HW, HN, 24, '#f6f6f2', (x, X, Yp, R, Lv) => tall(x, X, Yp, R, Lv, .4, 2.3, 3.0));
+  { const q = [s0 - .06, tm], m = new THREE.Mesh(new THREE.CircleGeometry(.55, 16), mat(0x3a454c, .4)); m.position.set(...W(...q, HN + 1.6)); m.lookAt(...W(s0 - 10, tm, HN + 1.6)); grp.add(m); }
+  // the steeple near Strand: a square white tower, the louvered belfry, a cornice, and the tall green spire with a little finial
+  { const cs = 602.4, ct = 1075.6, tw = 3.6; ext([[cs - tw/2, ct - tw/2], [cs + tw/2, ct - tw/2], [cs + tw/2, ct + tw/2], [cs - tw/2, ct + tw/2]], HW, 12.4, white);
+    const lv = canvasTex(64, 96, x => { x.fillStyle = '#f6f6f2'; x.fillRect(0, 0, 64, 96); x.fillStyle = '#5a6066'; x.beginPath(); x.moveTo(14, 90); x.lineTo(14, 30); x.arc(32, 30, 18, Math.PI, 0); x.lineTo(50, 90); x.fill(); x.fillStyle = '#e4e4de'; for (let y = 34; y < 90; y += 8) x.fillRect(14, y, 36, 3); }, false);
+    for (const [ds, dt] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const m = new THREE.Mesh(new THREE.PlaneGeometry(tw - .4, 2.6), new THREE.MeshStandardMaterial({ map: lv, roughness: .8 })); m.position.set(...W(cs + ds*(tw/2 + .03), ct + dt*(tw/2 + .03), 10.9)); m.lookAt(...W(cs + ds*10, ct + dt*10, 10.9)); grp.add(m); }
+    const cor = new THREE.Mesh(new THREE.BoxGeometry(tw + .5, .35, tw + .5), white); cor.position.set(...W(cs, ct, 12.55)); grp.add(cor); const base = new THREE.Mesh(new THREE.BoxGeometry(tw - .4, 1.0, tw - .4), white); base.position.set(...W(cs, ct, 13.2)); grp.add(base);
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(1.75, 8.6, 8), green); sp.position.set(...W(cs, ct, 13.7 + 4.3)); sp.rotation.y = Math.PI/8; grp.add(sp); const fin = new THREE.Mesh(new THREE.SphereGeometry(.14, 8, 6), mat(0xd8c070, .4)); fin.position.set(...W(cs, ct, 22.4)); grp.add(fin); }
+  // the green fence along 2nd St and Strand, on a low curb
+  { const fence = [[[574.6, 1112.4], [574.8, 1074.6]], [[574.8, 1074.6], [611.6, 1071.6]]]; for (const [a, b] of fence){ const L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0])/L, (b[1] - a[1])/L];
+      for (let u = 0; u < L; u += 2.4){ const q = [a[0] + d[0]*u, a[1] + d[1]*u], y = landH(...q) - Y0; const p = new THREE.Mesh(new THREE.BoxGeometry(.06, 1.2, .06), green); p.position.set(...W(...q, y + .6)); grp.add(p); const m2 = [a[0] + d[0]*(u + 1.2), a[1] + d[1]*(u + 1.2)];
+        for (const yy of [.15, 1.15]){ const r = new THREE.Mesh(new THREE.BoxGeometry(.04, .04, 2.4), green); r.position.set(...W(...m2, y + yy)); r.lookAt(...W(m2[0] + d[0]*5, m2[1] + d[1]*5, y + yy)); grp.add(r); }
+        for (let k = .2; k < 2.4; k += .2){ const q2 = [a[0] + d[0]*(u + k), a[1] + d[1]*(u + k)], pk = new THREE.Mesh(new THREE.BoxGeometry(.025, 1.0, .025), green); pk.position.set(...W(...q2, landH(...q2) - Y0 + .65)); grp.add(pk); } } } }
+  g.add(grp); mergeStatic(grp); }

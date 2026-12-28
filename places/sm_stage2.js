@@ -9581,3 +9581,21 @@ export function buildGalley(g, P3){ const B = CITY.bldgs.find(b => b.box && Math
       const line = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), 4), mat(0x333333, .8)); line.position.set((a[0] + b[0])/2, (a[1] + b[1])/2, (a[2] + b[2])/2); line.lookAt(...b); line.rotateX(Math.PI/2); grp.add(line);
       for (let k = 1; k < n; k++){ const f = k/n, fl = new THREE.Mesh(new THREE.PlaneGeometry(.32, .32), new THREE.MeshStandardMaterial({ color: cols[k % cols.length], roughness: .7, side: THREE.DoubleSide })); fl.position.set(a[0] + (b[0] - a[0])*f, a[1] + (b[1] - a[1])*f - .2, a[2] + (b[2] - a[2])*f); fl.lookAt(...W(...F.at(end, 10), H + 2)); grp.add(fl); } } }
   g.add(grp); mergeStatic(grp); }
+// 2708 Main St, the Paloria Building (1927, built for W.E. Jones after the 1926 widening of Main St; W.J. Jordan and Fred Nowell Jones): a
+// 25-ft 1-story brick store with a mezzanine, buff brick with dark red patterned panels, PALORIA BLDG in the parapet panel, brick piers up both
+// sides, a row of white small-paned transom windows over the white shopfront with the door set back in the middle (OPN "Street Seen" 1994-2023
+// photos; the game's 1927 box first south of Hill, 25 x 80 ft, 6.3 m). Vacant since 2023, so no shop sign. Guesses: the sides and back.
+export function buildPaloria(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 465.4) < .8 && Math.abs(b.box[1] - 1660) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), P = B.p, Y0 = Math.min(landH(489.4, 1662), landH(489.8, 1669.6)) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 6.4, buff = mat(0xd4b386, .9), white = mat(0xf6f4ee, .7);
+  streetExtrusion(grp, W)(P, -2, H, buff); LAND_BOXES.push([...B.box, Y0 + H + .8]);
+  const F = outFacade(grp, W, P, [489.4, 1662], [489.8, 1669.6], 0, H, 50, '#d4b386', (x, X, Yp, R, Lv) => {
+    for (let y = 0; y < H; y += .08){ R(0, y, Lv, y + .012, '#b89a72'); for (let v = ((y/.08) % 2)*.12; v < Lv; v += .24) R(v, y, v + .012, y + .08, '#b89a72'); }
+    R(.7, 5.0, Lv - .7, 6.05, '#8a4a3a'); R(.85, 5.12, Lv - .85, 5.93, '#c9a67a'); R(.7, 4.82, Lv - .7, 4.92, '#8a4a3a');
+    x.fillStyle = '#efe6d2'; x.font = 'bold ' + Math.round(.42*50) + 'px Georgia, serif'; x.textAlign = 'center'; x.fillText('PALORIA · BLDG', X(Lv/2), Yp(5.36));
+    const nW = 5, w0 = .85, w1 = Lv - .85; for (let k = 0; k < nW; k++){ const a = w0 + k*(w1 - w0)/nW, b = a + (w1 - w0)/nW; R(a, 3.35, b, 4.75, '#f6f4ee'); R(a + .1, 3.45, b - .1, 4.65, '#3a454c'); R((a + b)/2 - .03, 3.45, (a + b)/2 + .03, 4.65, '#f6f4ee'); for (let y = 3.75; y < 4.6; y += .3) R(a + .1, y, b - .1, y + .03, '#f6f4ee'); }
+    R(.85, 2.85, Lv - .85, 3.3, '#f6f4ee'); R(.85, 0, Lv - .85, .45, '#e8e4da');
+    for (const [a, b] of [[.95, 2.9], [Lv - 2.9, Lv - .95]]){ R(a, .45, b, 2.8, '#f6f4ee'); R(a + .1, .5, b - .1, 2.75, '#3a454c'); }
+    R(2.9, .0, Lv - 2.9, 2.85, '#5a5f60'); R(3.2, 0, Lv - 3.2, 2.6, '#2e3437'); R(Lv/2 - .03, 0, Lv/2 + .03, 2.6, '#f6f4ee'); });
+  for (const u of [.35, F.L - .35]){ F.box(u, .1, .7, .3, 0, H + .55, buff); F.box(u, .1, .85, .42, H + .55, H + .68, mat(0xc4a476, .9)); }
+  F.box(F.L/2, -.05, F.L, .3, H, H + .2, mat(0xc4a476, .9));
+  g.add(grp); mergeStatic(grp); }

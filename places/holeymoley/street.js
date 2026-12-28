@@ -65,14 +65,14 @@ export function* build(K){ const T = K.THREE, R = (n => () => (n = (n*16807) % 2
 
   // ---- the mural banner, y 8.5 to 15
   K.box(-.1, -.06, 8.55, 14.95, .18, 4.48, 0x060607, { solid: false });
-  K.panel(-.105, 11.75, 2.33, 6.3, 4.22, '-x', { tex: mural });
+  K.outdoor(false); K.panel(-.105, 11.75, 2.33, 6.3, 4.22, '-x', { tex: mural }); K.outdoor(true);   // (floodlit after dark, like the letters)
   yield;
 
   // ---- the siding band, h 4.6 to 5.75: off-white horizontal ribs, HOLEY MOLEY letters over the entrance, GOLF CLUB under
   K.box(-.07, .05, 0, 15.6, GLASS_TOP, BAND, 0xeceae2, { solid: false, seg: 4 });
   K.box(-.12, .05, 0, 15.6, GLASS_TOP - .06, GLASS_TOP + .02, 0x1a1a1c, { solid: false, seg: 4 });
   for (let h = GLASS_TOP + .1; h < BAND - .03; h += .1) K.box(-.1, -.07, 0, 15.6, h - .018, h + .018, 0xf4f2ea, { solid: false, seg: 4 });
-  pic(-.15, 3.2, 5.15, 4.3, 1.075, '-x', [0, 0, 1024, 256], { alpha: 1 });
+  K.outdoor(false); pic(-.15, 3.2, 5.15, 4.3, 1.075, '-x', [0, 0, 1024, 256], { alpha: 1, glow: true }); K.outdoor(true);
   yield;
 
   // ---- sidewalk: planters with tall columnar cacti and low succulents

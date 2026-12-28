@@ -9003,8 +9003,9 @@ function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) retu
   const where = booth ? (() => { const [x, y] = landXY(booth.s, booth.t); return { city: boothCity(booth), pack: booth.pack || null, x, y, booth }; })() : (V.at ? geoToGame(V.at.lat, V.at.lon) : null);
   if (where && !where.pack && where.city !== 'sf') queueVenice(landST(where.x, where.y)[1]);
   if (!where?.pack && where?.city !== 'sf' && (!smBuilt || (BG_TASKS.length && booth?.id !== 'prom' && booth?.id !== 'holey-moley'))) ensureSantaMonica();   // only build Santa Monica if landing in Santa Monica!
+  if (booth?.id === 'holey-moley') hmLoad();
   const places = V.stops.map(s => ({ ...s, g: geoToGame(s.lat, s.lon) }));
-  const go = () => { if (where){ o.x = where.x; o.y = where.y; o.vx = o.vy = 0; walkRef = where.booth?.lvl && MQ.L ? MQ.L[where.booth.lvl] + .3 : 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; camInit = false; if (where.booth?.ang != null) o.ang = camHead = where.booth.ang;
+  const go = () => { if (where){ o.x = where.x; o.y = where.y; o.vx = o.vy = 0; walkRef = where.booth?.lvl && MQ.L ? MQ.L[where.booth.lvl] + .3 : 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; camInit = false; if (where.booth?.ang != null) o.ang = camHead = where.booth.ang; if (where.booth?.pitch != null) camPitch = where.booth.pitch;
       if (V.at && V.heading != null){ const a = geoToGame(V.at.lat + Math.cos(V.heading*Math.PI/180)*1e-4, V.at.lon + Math.sin(V.heading*Math.PI/180)*1.2e-4); if (a) o.ang = camHead = Math.atan2(a.y - o.y, a.x - o.x); }
       o.spawnedAt = performance.now(); o.spawnedMoved = false; restoreFooting(o); clearSpawnSpot(o); }
     const mat = new THREE.MeshBasicMaterial({ color: 0xffc23a, transparent: true, opacity: .35, depthWrite: false });
@@ -9023,7 +9024,7 @@ function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) retu
     try { SKYCLOCK.next = 0; skyClock(); placeModStep(.016); } catch(_){}
     visitNext(); };
   const needSF = (where?.city === 'sf' && !where.pack) || places.some(P => P.g?.city === 'sf' && !P.g.pack), packs = [...new Set([where?.pack, ...places.map(P => P.g?.pack)].filter(Boolean))];
-  return Promise.all([needSF && !SF.walk ? loadSF() : null, ...packs.map(loadPack)]).then(go); }
+  return Promise.all([needSF && !SF.walk ? loadSF() : null, ...packs.map(loadPack)]).then(go).then(() => booth?.id === 'holey-moley' ? hmArrive() : null); }
 // (the gold arrow only points to stops in the city you're in)
 const cityOf = o => o.ac === 'zoo' ? 'zoo' : placeAtX(o.x*U)?.id || (inSFu(o.x) ? 'sf' : 'sm');
 // the places you've been, for the Menu
@@ -11856,7 +11857,7 @@ function golfCam(w, dt){ const b = w.b, C = w.cam ??= { x: b.x, y: b.y, h: b.h, 
   C.x += (b.x - C.x)*e; C.y += (b.y - C.y)*e; C.h += (b.h - C.h)*e; C.a += angDiff(w.aim, C.a)*(1 - Math.exp(-dt*7));
   const ca = Math.cos(C.a), sa = Math.sin(C.a), up = 1.18; let d = .35; while (d < 1.7 && !(G && G.at(C.x - ca*(d + .1), C.y - sa*(d + .1)) > C.h + up - .1)) d += .1;   // (as far back as the wall behind lets it)
   C.d += (d - C.d)*(1 - Math.exp(-dt*6)); const y0 = golfFloor(w), [x, z] = golfXY(w, C.x - ca*C.d, C.y - sa*C.d), [lx, lz] = golfXY(w, C.x + ca*1.1, C.y + sa*1.1);
-  camPos.set(x*U, y0 + C.h + up + (1.7 - C.d)*.35, z*U); camLook.set(lx*U, y0 + C.h + .28, lz*U); }
+  camPos.set(x*U, y0 + C.h + up + (1.7 - C.d)*.35, z*U); camLook.set(lx*U, y0 + C.h + (camera.aspect < 1 ? -.12 : .28), lz*U); }   // (on a phone held upright: the ball clear of the buttons)
 function golfPutt(w){ if (w.phase !== 'aim') return; w.hit = { x: w.b.x, y: w.b.y, h: w.b.h, aim: w.aim }; puttBall(w.b, w.aim, .5 + w.pow*4.6); w.strokes++; w.phase = 'roll'; sfx(520, .05, 'square', .04); sfx(180, .08, 'triangle', .04); }
 /* ---- Holey Moley Golf Club, 1315 3rd Street Promenade: laid out from a walk through the real one on Dec 26, 2026. Its plan and every set are in places/holeymoley;
    they load when you come near, and are built a slice at a time. Here: the floors, the seats, the holes and the things to do, joined to the game. */
@@ -11872,8 +11873,12 @@ function* hmBuild(M, mods){ const r = HM.room, it = M.build({ THREE, canvasTex }
   r.golf = K.holes.sort((a, b) => a.n - b.n); r.golf.forEach((H, i) => r.spots.push({ k: 'golf', hole: i, lv: H.lv, d: H.tee[0], t: roomT(r, H.tee[1]), rad: 1.3 }));
   for (const q of K.spots) r.spots.push({ k: 'hm', lv: q.lv, d: q.x, t: roomT(r, q.y), rad: q.r || 1.4, label: q.label, menu: q.menu, go: q.go && (o => { initAudio(); q.go(o, api); }) });
   HM.K = K; HM.st = 3; revealLater(site); }
+const hmLoad = () => HM.load ??= Promise.all([import('./places/holeymoley/index.js?v=1').then(M => M.load().then(mods => [M, mods])), hmFonts()]);
+// arriving by link: the store is built behind the loading screen, so the first thing you see is the real place
+function hmArrive(){ return new Promise(done => { const t0 = performance.now(), go = () => { if (HM.st === 3 || performance.now() - t0 > 12000){ revealAll(); return requestAnimationFrame(() => requestAnimationFrame(done)); }
+    try { if (BG_TASKS.length && (HM.st === 2 || !HM.room)) stepDeferred(45); hmStep(0); } catch(e){ console.warn('Holey Moley arrival', e); return done(); } setTimeout(go, 12); }; go(); }); }
 function hmStep(dt){ if (golfOthers.size) golfTidy(); document.body.classList.toggle('golfing', ocean?.workout?.k === 'golf'); const r = HM.room, o = ocean; if (!r || !o) return; const [s, t] = landST(o.x, o.y), near = Math.hypot(s - r.fs, t - r.door);
-  if (!HM.st && near < 150 && worldDone){ HM.st = 1; Promise.all([import('./places/holeymoley/index.js?v=1').then(M => M.load().then(mods => [M, mods])), hmFonts()]).then(([[M, mods]]) => { HM.st = 2; BG_TASKS.unshift(() => hmBuild(M, mods)); }).catch(e => { console.warn('Holey Moley did not load', e?.stack || e); setTimeout(() => { HM.st = 0; }, 15000); }); }
+  if (!HM.st && near < 150 && worldDone){ HM.st = 1; hmLoad().then(([[M, mods]]) => { HM.st = 2; BG_TASKS.unshift(() => hmBuild(M, mods)); }).catch(e => { console.warn('Holey Moley did not load', e?.stack || e); HM.load = null; setTimeout(() => { HM.st = 0; }, 15000); }); }
   if (HM.st === 3 && near < 150){ const d = Math.round((worldSky.state.day ?? 1)*40)/40; if (d !== HM.day) HM.K.daylight(HM.day = d); }
   { const d = (s - r.fs)*r.inw, inn = o.onLand && roomAt(s, t, true) === r && !(o.gh > r.floor + 3 && d < 5.7), F = oceanScene.userData.skyFill, L = SUNLIT;   // (among the stage lights: enough light on people at any hour, tinted like the room)
     if (inn){ const y = roomY(r, t), up = o.gh > r.floor + 3, uv = up && d > 37.4 && y > 5.3 && y < 12.2, bar = !up || d < 24; F.intensity = uv ? .55 : bar ? 1.5 : 1.25; F.color.set(uv ? 0x6a5cff : bar ? 0xffeedd : 0xd8b0ff); F.groundColor.set(uv ? 0x3020a0 : bar ? 0x8a6f7c : 0x8a50a8); oceanScene.environmentIntensity = uv ? .2 : .8; HM.lit = true; }
@@ -12743,10 +12748,10 @@ const SPOT = { sit: ['', ''], slide: ['', '🙌 Hands up!'], spin: ['', ''], mba
 let placeNow = null, bells = null;
 const inGym = o => { if (!o?.onLand || o.car) return false; const [s, t] = landST(o.x, o.y); return s > PROM.s0 - 47 && s < PROM.s1 + 47 && roomAt(s, t, true)?.cat === 'gym'; };
 /* Phone booths: step inside one and dial another, and you're zapped there. San Francisco's is coming next. */
-const LAND_IN = (() => { const [x0, y0] = landXY(657, -560), [x1, y1] = landXY(665, -560); return Math.atan2(y1 - y0, x1 - x0); })();   // (facing inland on the Promenade)
+const LAND_IN = (() => { const [x0, y0] = landXY(652.5, -549.5), [x1, y1] = landXY(665, -558.2); return Math.atan2(y1 - y0, x1 - x0); })();   // (across the Promenade from Holey Moley's door, looking at it)
 const PHONE_BOOTHS = [
   { id: 'prom', name: '3rd Street Promenade', s: 645.4, t: -458, face: 1, more: 'at Santa Monica Boulevard' },
-  { id: 'holey-moley', name: 'Holey Moley Golf Club', s: 657.5, t: -559.4, face: 1, ang: LAND_IN, more: '1315 3rd Street Promenade. Walk in and take the escalator up', virt: true, hide: true },
+  { id: 'holey-moley', name: 'Holey Moley Golf Club', s: 652.5, t: -549.5, face: 1, ang: LAND_IN, pitch: .02, more: '1315 3rd Street Promenade. Walk in and take the escalator up', virt: true, hide: true },
   { id: 'pier', name: 'Santa Monica Pier', s: 85, t: 5.2, face: 0, more: "at Route 66's End of the Trail sign", deck: true },
   { id: 'park', name: 'Palisades Park', s: 392, t: -846, face: 2, more: 'at the end of Wilshire' },
   { id: 'shelter', name: 'Santa Monica Animal Shelter', s: 1381.8, t: 131.8, face: 2, ang: Math.PI, more: '1640 9th St · adopt a real shelter dog!' },

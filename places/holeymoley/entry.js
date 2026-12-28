@@ -1,7 +1,7 @@
 /* The way in: the street hall, the pair of escalators, the letters up the wall, and the mirror balls under the skylight.
    Everything here is measured up from the street floor (level 0), even the parts you see from upstairs. Which lane goes up comes from ramps() in plan.js, so swapping them there is enough. */
 import { UP, CEIL, WELL, ESC, DOOR, ramps } from './plan.js';
-import { rampH } from '../../js/floors.js?v=1';
+import { rampH } from '../../js/floors.js?v=2';
 const N0 = .72, S0 = 4.3, SLAT = 5.4, TOP = UP + CEIL[1], LANES = ramps(0), Q = LANES[0], IN = 5.3;   // north wall, the well's south wall, the slat wall, the upstairs ceiling, where the photo wall stands
 // the climb with its corners rounded off, for the rails and skirts (the steps use rampH itself)
 const climb = x => { let s = 0; for (let i = -3; i <= 3; i++) s += rampH(Q, x + i*.12, Q.y0); return s/7; };

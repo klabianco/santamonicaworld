@@ -32,7 +32,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap"></noscript>
-<link rel="stylesheet" href="css/main.css?v=golf1">
+<link rel="stylesheet" href="css/main.css?v=racket1">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js">
 <link rel="modulepreload" href="./data/smd.js">
 <link rel="modulepreload" href="./js/buildings/registry.js?v=2">
@@ -642,6 +642,7 @@ import { curtains, hearth } from './js/fixture-kit.js?v=1';
 import { createPublicActions } from './js/public-actions.js?v=1';
 import { createPlantCare } from './js/plant-care.js?v=1';
 import { createLooseSeats } from './js/loose-seats.js?v=2';
+import { REED_COURTS, REED_LIFT, reedLevel, reedPaved } from './places/reed-tennis.js?v=1';
 import { pickFloor, floorsAt, walkHeight, levelAt, ceilingLevel, carry, cutHoles, solidRamp, homeLevel, HALFWAY, onRamp as inRamp, rampH as rampY, rampAtFeet, atFeet, deckOver, gridAt, solidGrid } from './js/floors.js?v=2';
 import { newBall, faceFrom, putt as puttBall, roll as rollBall, scoreName } from './js/mini-golf.js?v=1';
 import * as HMP from './places/holeymoley/plan.js?v=1';
@@ -912,6 +913,7 @@ addEventListener('keydown', e => { if (!$('loginPanel').hidden) return loginKeys
   if (mode === 'ocean' && !paused && (ocean?.workout?.k === 'swing' || ocean?.workout?.k === 'hbar' || ocean?.workout?.k === 'rings')){
     if ((k === ' ' || k === 'j') && !e.repeat){ physLaunch(); return; }
   }
+  if (k === ' ' && mode === 'ocean' && !paused && ocean?.workout?.k === 'racket'){ if (!e.repeat) workTap(); return; }
   if(!paused && !e.repeat && mode==='ocean' && gameplay.useRideKey(k,ocean,placeNow,bikeAction,initAudio)){
     e.preventDefault();return;
   }
@@ -1167,7 +1169,7 @@ function firstWalkStep(o){
       o.firstWalk = null;
       if (guide.star) coach(''); // The truck already has a live proximity cue and a Drive button.
       else if (VISIT?.marks.length) coach('Follow the gold arrow to your first stop.', 6);
-      else coach(TOUCH_DEVICE ? 'Tap the place name at the top to travel.' : 'Click the place name at the top to travel.', 6);
+      else if (ocean?.workout?.k !== 'racket') coach(TOUCH_DEVICE ? 'Tap the place name at the top to travel.' : 'Click the place name at the top to travel.', 6);
       return;
     }
     guide.text = TOUCH_DEVICE ? 'Hold Run to reach the green dinosaurs faster.' : 'Hold Space while walking to run toward the green dinosaurs.';
@@ -1238,7 +1240,7 @@ const camSweeps = () => mode === 'ocean' && !!ocean?.onLand && !ocean.car && !oc
 // Like Roblox: on foot and swimming the camera stays where you put it (drag the screen to turn and tilt it, the mouse wheel zooms,
 // the ← → arrow keys turn it) and the stick or W A S D move you relative to it. In a car, a boat or on a dolphin it follows behind you.
 const camFollows = () => mode !== 'ocean' || !ocean || !!ocean.car || !!ocean.customDrive || !!ocean.vehicle || !!ocean.ride || camMode === 'first';
-const gameArrows = () => mode === 'ocean' && (ocean?.workout?.k === 'golf' || ocean?.workout?.k === 'pickle');
+const gameArrows = () => mode === 'ocean' && (ocean?.workout?.k === 'golf' || ocean?.workout?.k === 'racket');
 function moveInput(){
   let x = stick.x, y = stick.y;
   if (!stick.active){ const arrows = (camFollows() && camMode !== 'first') || gameArrows(); x = (keys.d || (arrows && keys.arrowright) ? 1 : 0) - (keys.a || (arrows && keys.arrowleft) ? 1 : 0); y = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0); }
@@ -3709,7 +3711,7 @@ function landH(s, t){   // the ground (what the 3D land shows)
     const hM = .15 + Math.min(s, 8)*.1 + smooth(8, 70, s)*30*(.7 + .3*Math.sin(to*.05)) + smooth(90, 210, s)*30; h = lerp(h, hM, km); }
   h += smooth(-2150, -2500, t)*smooth(450, 900, s)*70*(.7 + .3*Math.sin(t*.011 + 1)*Math.cos(s*.008));   // the Santa Monica Mountains rise behind Pacific Palisades
   if (kp > 0){ const hP = .3 + smooth(0, 9, s)*20 + smooth(9, 90, s)*25*(.75 + .25*Math.sin(t*.06 + s*.03)) + smooth(30, 110, s)*14*Math.sin(t*.13)*Math.sin(s*.07); h = lerp(h, hP, kp); }   // the cliffs of Palos Verdes
-  return h;
+  return reedLevel(s, t, h);   // (Reed Park's tennis courts are level: places/reed-tennis.js)
 }
 /* The Fairmont Miramar's buildings (research: fairmont_wilshire.json "fairmont_detail", from the 2020 EIR, the Coastal Commission's 2022 report,
    OpenStreetMap/LA County footprints and aerial photos). OpenStreetMap merges the Palisades Building, the Ocean Tower and the Administration
@@ -3824,6 +3826,7 @@ function landName(x, y){
   if (inSFu(x)) return sfPlaceName(x*U, y*U);
   { const [s, t] = landST(x, y); if (s > 415 && s < 590 && t > 70 && t < 255 && Math.abs(fwDist(s, t)) > 10 && t < 256 - (s < 470 ? 0 : 0)) return s > 480 && t > 180 ? 'Tongva Park · Discovery Hill' : 'Tongva Park'; }
   const [s, t] = landST(x, y);
+  if (s > 1160 && s < 1250 && t > -920 && t < -850) return 'Reed Park tennis courts';
   if (t > 3140 && t < 3220 && s > 112 && s < 172 && inPoly(SKPK.outer, s, t)) return 'The Venice Skatepark';
   if (s > 660 && s < 762 && t > 478 && t < 626) return 'Historic Belmar Park';
   if (Math.hypot(s - 166.1, t - 690.7) < 7) return 'The Ink Well';
@@ -4550,7 +4553,7 @@ function updOcean(dt){
   { const cb = $('carBtn'), showC = !!o.car || !!carNear(o); if (cb.hidden === showC) cb.hidden = !showC;   // hop into a car / get out
     const ct = o.car ? 'Get out' : 'Drive the car'; if (cb.firstChild.textContent !== ct) cb.firstChild.textContent = ct;
     const hb = $('hornBtn'); if (hb.hidden === !!o.car) hb.hidden = !o.car;
-    const db = $('diveBtn'), busyHud = onRideNow() || !!o.customDrive || o.sitting != null || o.sleeping || o.inCasino || o.workout?.k === 'mbar' || o.workout?.k === 'swing' || o.workout?.k === 'hbar' || o.workout?.k === 'rings' || o.workout?.k === 'wheel' || o.workout?.k === 'coaster' || o.workout?.k === 'ride2' || o.workout?.k === 'midway';
+    const db = $('diveBtn'), busyHud = onRideNow() || !!o.customDrive || o.sitting != null || o.sleeping || o.inCasino || o.workout?.k === 'mbar' || o.workout?.k === 'swing' || o.workout?.k === 'hbar' || o.workout?.k === 'rings' || o.workout?.k === 'wheel' || o.workout?.k === 'coaster' || o.workout?.k === 'ride2' || o.workout?.k === 'midway' || o.workout?.k === 'racket';
     const onR = busyHud || (o.jumpY > 0 && !o.landJump); if (mode === 'ocean' && db.hidden !== onR) db.hidden = onR;   /* nothing to dive or run with on a ride, custom vehicle, seated, or bars, or up in the air flying */ const dt2 = o.car ? 'Drift' : (o.onLand || o.landJump) && onMainland(o.x, o.y) ? 'Run' : 'Dive'; if (db.firstChild.textContent !== dt2) db.firstChild.textContent = dt2;
     const onMb = o.workout?.k === 'mbar'; for (const id of ['mbarL', 'mbarR', 'mbarDrop']){ const el = $(id); if (el && el.hidden === onMb) el.hidden = !onMb; }
     // Auto-dismiss coach card once the player actively hops into a vehicle, bike, ride, or walks into a shop!
@@ -8974,7 +8977,7 @@ function hopOff(o){ const S = BUS.stopAt; if (!S) return; o.workout = null; cons
      ?stops=[{"title":"The pier","lat":34.0094,"lon":-118.4973},...]   (JSON, or the same JSON in base64url): numbered markers, and a gold arrow from stop to stop
      ?ref=plantrip   where the visitor came from (kept with their swimmer)
    Visitors play without logging in. Only the places built so far work: Santa Monica, and San Francisco's Fisherman's Wharf. */
-const PLACE_ALIASES = { 'holey-moley': 'holey-moley', holeymoley: 'holey-moley', zoo:'zoo', 'san-diego-zoo':'zoo', sm: 'prom', promenade: 'prom', prom: 'prom', pier: 'pier', park: 'park', palisades: 'park', fairmont: 'park', shelter: 'shelter', 'animal-shelter': 'shelter', dogs: 'shelter', pets: 'shelter', mv: 'mv-finisterra', missionviejo: 'mv-finisterra', 'mission-viejo': 'mv-finisterra', finisterra: 'mv-finisterra', '27826': 'mv-finisterra',
+const PLACE_ALIASES = { 'reed-tennis': 'reed-tennis', tennis: 'reed-tennis', reed: 'reed-tennis', 'reed-park': 'reed-tennis', 'holey-moley': 'holey-moley', holeymoley: 'holey-moley', zoo:'zoo', 'san-diego-zoo':'zoo', sm: 'prom', promenade: 'prom', prom: 'prom', pier: 'pier', park: 'park', palisades: 'park', fairmont: 'park', shelter: 'shelter', 'animal-shelter': 'shelter', dogs: 'shelter', pets: 'shelter', mv: 'mv-finisterra', missionviejo: 'mv-finisterra', 'mission-viejo': 'mv-finisterra', finisterra: 'mv-finisterra', '27826': 'mv-finisterra',
   sf: 'sf', 'san-francisco': 'sf', wharf: 'sf', kyoto: 'kyoto-core', gion: 'kyoto-core', 'kyoto-core': 'kyoto-core',
   fushimi: 'kyoto-fushimi', 'kyoto-fushimi': 'kyoto-fushimi', arashiyama: 'kyoto-arashiyama', 'kyoto-arashiyama': 'kyoto-arashiyama',
   getty: 'getty-center', 'getty-center': 'getty-center', disney: 'disney-resort', disneyland: 'disney-resort', 'disney-resort': 'disney-resort', hb: 'hb-pier', 'huntington-beach': 'hb-pier', 'hb-pier': 'hb-pier',
@@ -10483,6 +10486,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     const WELLS = promRooms().filter(r => r.down).map(r => { const a = r.fs, b = r.fs + r.inw*(r.D + .12); return [Math.min(a, b), Math.max(a, b), r.t0, r.t1, r.down.yB - 1.5]; });   // (under the whole store: the downstairs runs under all of it, and the street's ground cut through its rooms; a little past the back wall so the edge of the hole hides behind it)
     for (const r of promRooms().filter(r => r.hm)) WELLS.push([r.fs + .1, r.fs + r.D, r.t0, r.t1, r.floor - .4]);   // (Holey Moley: the hall is level with the sidewalk at its door; the ground behind rises)
     for (const r of promRooms().filter(r => r.jr)) WELLS.push([r.fs - r.D, r.fs, r.t0, r.t1, r.lvs[0].y - 1.5]);   // (John Reed's lower level runs under the whole building)
+    WELLS.push([1166.5, 1243.4, -916.6, -852, 37.6]);   // (Reed Park's tennis courts have their own floors)
     for (const [s0, s1, t0, t1] of WELLS){ S.push(s0 - .05, s0 + .05, s1 - .05, s1 + .05); Tl.push(t0 - .05, t0 + .05, t1 - .05, t1 + .05); }
     S.sort((a, b) => a - b); Tl.sort((a, b) => a - b);
     const inWell = (s, t) => { for (const w of WELLS) if (s > w[0] && s < w[1] && t > w[2] && t < w[3]) return w[4]; return null; };
@@ -10559,7 +10563,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     for (const q of CITY.polys){ const hex = PCOL[q.k]; if (hex == null || q.name === 'Venice Skate Park' || q.p.length < 3 || (q.k === 2 && q.p[0][0] < 300)) continue; cc.setHex(hex);   // (the ball fields on the sand are volleyball courts: sand)
       const tri = THREE.ShapeUtils.triangulateShape(q.p.map(([s, t]) => new THREE.Vector2(s, t)), []);
       const put = (a, b, c, depth) => { const L = Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.hypot(b[0] - c[0], b[1] - c[1]), Math.hypot(c[0] - a[0], c[1] - a[1]));
-        const byRamp = a[0] > 340 && a[0] < 400 && a[1] > 5 && a[1] < 65; if (L > (byRamp ? 2 : 12) && depth < (byRamp ? 9 : 6)){ const m = (u, v) => [(u[0] + v[0])/2, (u[1] + v[1])/2], ab = m(a, b), bc = m(b, c), ca = m(c, a); put(a, ab, ca, depth + 1); put(ab, b, bc, depth + 1); put(ca, bc, c, depth + 1); put(ab, bc, ca, depth + 1); return; }
+        const byRamp = a[0] > 340 && a[0] < 400 && a[1] > 5 && a[1] < 65 || a[0] > 1150 && a[0] < 1254 && a[1] > -925 && a[1] < -844; if (L > (byRamp ? 2 : 12) && depth < (byRamp ? 9 : 6)){ const m = (u, v) => [(u[0] + v[0])/2, (u[1] + v[1])/2], ab = m(a, b), bc = m(b, c), ca = m(c, a); put(a, ab, ca, depth + 1); put(ab, b, bc, depth + 1); put(ca, bc, c, depth + 1); put(ab, bc, ca, depth + 1); return; }
         if (byRamp && [a, b, c].some(v => onRamp(v[0], v[1], 5.2))) return;   // (not down the bank beside Moomat Ahiko Way)
         for (const v of [a, b, c]){ pos.push(...P3(v[0], v[1], landH(v[0], v[1]) + .04)); col.push(cc.r, cc.g, cc.b); } };
       for (const [i, j, k] of tri) put(q.p[i], q.p[k], q.p[j], 0); }
@@ -11691,7 +11695,7 @@ function grassStep(){ const o = ocean; if (!o?.onLand || o.x < coastX(o.y) || gf
   for (let i = Math.floor((ps - R)/C); i <= Math.ceil((ps + R)/C) && n < max; i++) for (let j = Math.floor((pt - R)/C); j <= Math.ceil((pt + R)/C) && n < max; j++){
     let hsh = Math.imul(i, 73856093) ^ Math.imul(j, 19349663); hsh = Math.imul(hsh ^ (hsh >>> 13), 1274126177); const r1 = (hsh & 1023)/1023, r2 = ((hsh >>> 10) & 1023)/1023, r3 = ((hsh >>> 20) & 1023)/1023;
     if (gfx < 3 && r3 < .5) continue; const s = (i + r1)*C, t = (j + r2)*C; if (Math.hypot(s - ps, t - pt) > R) continue;
-    const h = landH(s, t); landColor(s, t, h, c); if (!(c.g - Math.max(c.r, c.b) > .06) || onPath(s, t) || bldAt(s, t) || onRoadway(s, t)) continue;
+    const h = landH(s, t); landColor(s, t, h, c); if (!(c.g - Math.max(c.r, c.b) > .06) || reedPaved(s, t) || onPath(s, t) || bldAt(s, t) || onRoadway(s, t)) continue;
     const [x, y] = landXY(s, t); e.set(0, r3*TAU, 0); q.setFromEuler(e); const k = .7 + r1*.7; sc.set(k, k*(.8 + r2*.6), k); M.compose(new THREE.Vector3(x*U, h + .02, y*U), q, sc); GRASS.mesh.setMatrixAt(n++, M); }
   GRASS.mesh.count = n; GRASS.mesh.instanceMatrix.needsUpdate = true; GRASS.mesh.visible = n > 0; }
 function airStep(dt){ const now = Date.now()/1000, cam = camera.position, v = new THREE.Vector3(), tg = new THREE.Vector3(); let heliD = 1e9;
@@ -12636,8 +12640,6 @@ const spiralTex = () => spiralT || (spiralT = canvasTex(256, 256, (x, w, h) => {
 const PROM_SPIN = [];   // (the vortex tunnel)
 let amesK = 1, amesT = -9, vortexOn = false, illZone = '', illSeen = {};
 function kidStep(dt, o){ const rooms = PROM_ROOMS; if (!rooms) return; const [s, t] = landST(o.x, o.y);
-  { const pr = rooms.find(r => r.pk); if (pr && o.workout?.k !== 'pickle'){ const G = pkMeshes(); G.ball.visible = G.shadow.visible = G.pad.visible = false;   // PicklePop: Coach Pip waits on the court
-    if (Math.abs(t - pr.door) < 90) pkOpp(pr, { d: pr.pk.cd1 - .5, t: pr.pk.tm + Math.sin(time*.6)*.6, run: 1 }, null); else G.opp.visible = false; } }
   for (const m of PROM_SPIN) m.rotation.y += dt*1.8;
   const r = o.onLand && !o.car ? roomAt(s, t, true) : null, d = r ? (s - r.fs)*r.inw : 0, inZ = q => q && d > q[0] && d < q[1] && t > q[2] && t < q[3];
   let zone = '', want = 1;
@@ -12651,68 +12653,23 @@ function amesLook(m, o){ const u = m.userData; if (u.s0 == null) u.s0 = m.scale.
   if (Math.abs(k - 1) < .003){ if (m.scale.x !== u.s0) m.scale.setScalar(u.s0); }
   else { m.scale.setScalar(u.s0*k); const gy = landY(o); m.position.y = gy + (m.position.y - gy)*k; }
   if (vortexOn && time - amesT < .5 && !o.workout) m.rotation.x += Math.sin(time*2.3)*.16; }   // (whoa, wobbly)
-// PicklePop: indoor pickleball. A game to 5 against Coach Pip: move with the stick (you step toward the ball by yourself too), tap Hit! when it comes to you
-let pkVis = null;
-function pkMeshes(){ if (pkVis) return pkVis;
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(.06, 14, 10), std(0xd7f03c, .5)), shadow = new THREE.Mesh(new THREE.CircleGeometry(.08, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .35, depthWrite: false }));
-  shadow.rotation.x = -Math.PI/2; const pad = new THREE.Mesh(new THREE.BoxGeometry(.24, .3, .025), std(0xff5aa5, .5)), hnd = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, .13, 6), std(0x222222)); hnd.position.y = -.2; pad.add(hnd);
-  const opp = new THREE.Group(), body = new THREE.Mesh(new THREE.CylinderGeometry(.22, .26, 1.05, 10), std(0x2e7d4f, .8)), head = new THREE.Mesh(new THREE.SphereGeometry(.17, 12, 10), std(0x8d5a3b, .7)), legs = new THREE.Mesh(new THREE.CylinderGeometry(.2, .16, .45, 8), std(0x1d1d1f, .8)), visor = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .05, 14), std(0xffffff, .6));
-  body.position.y = .95; head.position.y = 1.66; legs.position.y = .22; visor.position.y = 1.78; const op = pad.clone(); op.material = std(0x1e88e5, .5); op.position.set(-.38, 1.0, .15); opp.add(body, head, legs, visor, op); opp.userData.pad = op;
-  for (const m of [ball, shadow, pad, opp]){ m.visible = false; oceanScene.add(m); } return pkVis = { ball, shadow, pad, opp }; }
-function pkOpp(r, op, B){ const G = pkMeshes(), S = d => r.fs + r.inw*d, [x, y] = landXY(S(op.d), op.t), [tx, ty] = B ? landXY(S(B.d), B.t) : landXY(S(op.d - 3), op.t);
-  G.opp.visible = true; G.opp.position.set(x*U, r.floor + (op.run ? Math.abs(Math.sin(time*9))*.05 : 0), y*U); G.opp.lookAt(tx*U, r.floor, ty*U);
-  const sw = time - (op.swT ?? -9) < .3 ? Math.sin((time - op.swT)/.3*Math.PI) : 0; G.opp.userData.pad.rotation.set(0, sw*1.4, 0); }
-function startPickle(r, sp){ const o = ocean; if (!o || paused || !r.pk) return; initAudio(); const P = r.pk; walkRef = r.floor + 1.5;
-  o.workout = { k: 'pickle', r, sp, P, me: { d: P.cd0 + .5, t: P.tm }, op: { d: P.cd1 - .5, t: P.tm, swT: -9 }, ball: null, score: [0, 0], server: 0, phase: 'serve', phT: time, rally: 0, t0: time, tapT: -9, lvl: 1, n: 0, run: 0 };
-  pkPlace(o, o.workout); o.gh = groundAt(o.x, o.y); sfx(660, .1, 'triangle', .05);
-  banner('🏓 Pickleball with Coach Pip!', 'First to 5 wins. Tap Hit! to serve. Then move with the stick, and tap Hit! when the ball comes to you'); }
-function pkPlace(o, w){ const r = w.r, S = d => r.fs + r.inw*d, [x, y] = landXY(S(w.me.d), w.me.t), [fx, fy] = landXY(S(w.me.d + 1), w.me.t); o.x = x; o.y = y; w.x = x; w.y = y; o.vx = o.vy = 0; o.ang = Math.atan2(fy - y, fx - x); }
-const pkMeet = (b, d) => { if (Math.abs(b.vd) < .01) return null; const k = (d - b.d)/b.vd; return k < 0 ? null : b.t + b.vt*k; };   // (where the ball will cross this line)
-function pkShot(w, b, td, tt, v){ const P = w.P; let T = Math.max(.5, Math.hypot(td - b.d, tt - b.t)/v);   // hit it so it lands at (td, tt), high enough to clear the net
-  for (let k = 0; k < 12; k++){ const vh = (4.9*T*T - b.h + .03)/T, vd = (td - b.d)/T, tn = (P.cm - b.d)/vd; if (tn <= 0 || tn >= T || b.h + vh*tn - 4.9*tn*tn > 1.1) break; T *= 1.12; }
-  b.vd = (td - b.d)/T; b.vt = (tt - b.t)/T; b.vh = (4.9*T*T - b.h + .03)/T; b.bounces = 0; sfx(900, .04, 'square', .05); sfx(450, .05, 'triangle', .04); }   // pock!
-function pkServe(w, who){ const P = w.P, f = who ? w.op : w.me, b = w.ball = { d: f.d + (who ? -.3 : .3), t: f.t, h: .8, vd: 0, vt: 0, vh: 0, by: who, bounces: 0 };
-  const td = who ? lerp(P.cd0 + .8, P.cm - P.kz - .4, Math.random()) : lerp(P.cm + P.kz + .4, P.cd1 - .8, Math.random()), tt = who ? clamp(w.me.t + (Math.random()*2 - 1)*1.2, P.tm - P.hw + .3, P.tm + P.hw - .3) : P.tm + (f.t > P.tm ? -1 : 1)*P.hw*.5;
-  if (who) w.op.swT = time; else { w.tapT = time; w.op.miss = Math.random() < .15; }
-  pkShot(w, b, td, tt, who ? 6.5 : 7); w.phase = 'play'; w.rally = 0; }
-function pkReset(w){ const P = w.P; w.me.d = P.cd0 + .5; w.me.t = P.tm; w.op.d = P.cd1 - .5; w.op.t = P.tm; w.ball = null; }
-function pkPoint(w, who, why){ if (w.phase !== 'play') return; w.score[who]++; w.phase = 'point'; w.phT = time; w.server = who; const [a, b] = w.score;
-  if (who === 0){ heartsAt = time; [659, 784, 988].forEach((f, i) => sfx(f, .1, 'triangle', .05, i*.07)); } else sfx(220, .3, 'sine', .05, 0, -80);
-  if (a >= 5 || b >= 5){ w.phase = 'over'; banner(a > b ? `🏆 You win, ${a} to ${b}!` : `Coach Pip wins, ${b} to ${a}`, a > b ? 'Pickleball champion! Tap Hit! to play again' : 'So close! Tap Hit! to play again');
-    if (a > b) [523, 659, 784, 1046, 1318].forEach((f, i) => sfx(f, .15, 'triangle', .05, .3 + i*.1)); return; }
-  coach(`${why} ${who ? "Coach Pip's point." : 'Your point!'} You ${a}, Coach Pip ${b}`, 2.5); }
-function pkHit(w){ const P = w.P, b = w.ball, me = w.me; w.tapT = time;
-  if (w.phase === 'over'){ w.score = [0, 0]; w.server = 0; w.phase = 'serve'; w.phT = time; pkReset(w); coach('New game! Your serve. Tap Hit!', 2); return; }
-  if (w.phase === 'serve'){ if (w.server === 0 && time - w.phT > .3) pkServe(w, 0); return; }
-  if (w.phase !== 'play' || !b || b.by !== 1) return;
-  const dist = Math.hypot(b.d - me.d, b.t - me.t);
-  if (dist > 1.6 || b.h > 2.4 || b.d > P.cm){ coach(b.d > me.d + 1.6 ? 'Too early! Wait for the ball' : 'Get closer to the ball!', 1.5); sfx(250, .08, 'triangle', .02); return; }
-  const away = w.op.t > P.tm ? -1 : 1, tt = clamp(P.tm + away*P.hw*(.3 + Math.random()*.45), P.tm - P.hw + .3, P.tm + P.hw - .3), td = lerp(P.cm + P.kz + .3, P.cd1 - .5, .3 + Math.random()*.7);
-  b.by = 0; pkShot(w, b, td, tt, dist < .8 ? 9 : 7.5); w.rally++; w.op.miss = Math.random() < Math.min(.5, .2 + w.rally*.05); if (dist < .8) coach('Great shot!', 1); }
-function pickleStep(o, w, dt){ const r = w.r, P = w.P, me = w.me, op = w.op, G = pkMeshes(); o.walking = false; o.air = airMax(); o.idle = 0;
-  const h = wantHeading(); w.run = 0;
-  if (h && w.phase !== 'over'){ const [s0, t0] = landST(o.x, o.y), [s1, t1] = landST(o.x + Math.cos(h.ang)*METERS, o.y + Math.sin(h.ang)*METERS), v = 3.4*h.m*dt; me.d += (s1 - s0)*r.inw*v; me.t += (t1 - t0)*v; w.run = 1; }
-  else if (w.ball && w.phase === 'play' && w.ball.by === 1){ const tt = pkMeet(w.ball, me.d); if (tt != null){ const k = clamp(tt - me.t, -1.6*dt, 1.6*dt); me.t += k; if (Math.abs(k) > dt*.3) w.run = 1; } }   // (you step toward the ball by yourself, a little)
-  me.d = clamp(me.d, P.cd0 - .9, P.cm - .35); me.t = clamp(me.t, P.tm - P.hw - .8, P.tm + P.hw + .8); pkPlace(o, w);
-  const b = w.ball;
-  { let want = P.tm; if (b && w.phase === 'play' && b.by === 0){ const tt = pkMeet(b, op.d); if (tt != null) want = tt; } const k = clamp(want - op.t, -3*dt, 3*dt); op.t = clamp(op.t + k, P.tm - P.hw - .8, P.tm + P.hw + .8); op.run = Math.abs(k) > dt*.3; }   // Coach Pip runs to meet the ball
-  if (w.phase === 'serve' && w.server === 1 && time - w.phT > 1.4) pkServe(w, 1);
-  if (w.phase === 'point' && time - w.phT > 1.5){ pkReset(w); w.phase = 'serve'; w.phT = time; if (w.server === 0) coach('Your serve! Tap Hit!', 2); }
-  if (b && w.phase === 'play'){ const nd = b.d + b.vd*dt;
-    if ((b.d - P.cm)*(nd - P.cm) < 0 && b.h < .9){ b.vd *= -.15; b.vt *= .3; pkPoint(w, 1 - b.by, 'Into the net!'); }
-    else { b.d = nd; b.t += b.vt*dt; b.vh -= 9.8*dt; b.h += b.vh*dt;
-      if (b.h < .03 && b.vh < 0){ b.h = .03; b.vh = -b.vh*.6; b.vd *= .78; b.vt *= .78; b.bounces++; sfx(1300, .03, 'square', .02);
-        const inn = b.d > P.cd0 - .05 && b.d < P.cd1 + .05 && Math.abs(b.t - P.tm) < P.hw + .05, theirs = b.by === 0 ? b.d > P.cm : b.d < P.cm;
-        if (b.bounces === 1 && (!inn || !theirs)) pkPoint(w, 1 - b.by, 'Out!');
-        else if (b.bounces >= 2) pkPoint(w, b.by, b.by ? 'Too slow!' : 'Coach Pip missed it!'); }
-      if (w.phase === 'play' && (b.d < .4 || b.d > r.D - .15 || Math.abs(b.t - P.tm) > (r.t1 - r.t0)/2 - .2)) pkPoint(w, b.bounces ? b.by : 1 - b.by, b.bounces ? (b.by ? 'Too slow!' : 'Coach Pip missed it!') : 'Out!');   // (it hit the wall)
-      if (w.phase === 'play' && b.by === 0 && !op.miss && b.d > op.d - .4 && b.h < 1.7 && Math.abs(b.t - op.t) < 1.1 && (b.bounces === 1 || b.h < 1.1)){   // Coach Pip hits it back
-        const err = Math.random() < .08, tt = err ? P.tm + (Math.random() < .5 ? -1 : 1)*(P.hw + .7) : clamp(me.t + (Math.random()*2 - 1)*Math.min(2.2, 1 + w.rally*.15), P.tm - P.hw + .3, P.tm + P.hw - .3), td = lerp(P.cd0 + .6, P.cm - P.kz - .2, Math.random());
-        b.by = 1; op.swT = time; pkShot(w, b, td, tt, 6 + Math.min(3, w.rally*.4)); } } }
-  // the ball (in the server's hand before the serve) and its shadow, so you can tell where it'll land
-  const B = w.ball, show = (B || w.phase === 'serve'); G.ball.visible = G.shadow.visible = !!show;
-  if (show){ const f = w.server ? op : me, bd = B ? B.d : f.d + (w.server ? -.35 : .35), bt = B ? B.t : f.t + .3, bh = B ? B.h : 1, [x, y] = landXY(r.fs + r.inw*bd, bt); G.ball.position.set(x*U, r.floor + bh, y*U); G.shadow.position.set(x*U, r.floor + .03, y*U); }
-  pkOpp(r, op, B); }
+/* Tennis at Reed Park and pickleball at PicklePop: one racket game (js/racket.js the rules and the ball, js/racket-play.js the game around it), loaded
+   when you come near a court. A court here: the middle of its net, which way it runs, and who plays you when no friend is there. */
+let RKT = null, rktLoad = null, rktCourts = [];
+const racketApi = () => ({ THREE, U, canvasTex, std, world: () => oceanWorld, ocean: () => ocean, time: () => time, paused: () => paused, save: () => save, persist: () => { markGuestDirty(); persist(); }, initAudio, sfx, banner, coach, moveInput, stopWorkout,
+  buildModel, poseWalk, humanSync, hearts: () => { heartsAt = time; }, setCam: a => { camHead = a; }, courts: () => rktCourts, busy: on => document.body.classList.toggle('racketing', on),
+  dress: (m, n) => { const L = buildNpcLook(n, false), wear = { shirt: L.shirt, shoes: '#ffffff', shades: L.shades }; m.userData.npcLook = L; m.userData.otherWear = wear; showGear(m, () => false, true, wear); },
+  online: () => mpReady(), myKey: () => mpKey(), clock: () => Date.now() + mpClockOffset, sendNow: () => { mpSendT = 0; }, tags: () => [...others].map(([k, o]) => [k, o.ac || '', o.t || 0]), nameOf: k => others.get(k)?.n || '', isKey: (m, k) => others.get(k)?.model === m });
+function racketCourt(q){ const [x0, y0] = q.at, [x1, y1] = q.to; return { ...q, x: x0*U, z: y0*U, a: Math.atan2(y1 - y0, x1 - x0) }; }
+function racketFind(){ const L = []; for (const c of REED_COURTS) L.push(racketCourt({ id: 'reed' + c.n, sport: 'tennis', n: c.n, at: landXY(...c.c), to: landXY(c.c[0] + c.ax[0], c.c[1] + c.ax[1]), y: landH(...c.c) + REED_LIFT, room: 8.2, scale: 1, coach: 'Coach Pip' }));
+  for (const r of promRooms()) if (r.pk){ const P = r.pk, S = d => r.fs + r.inw*d; L.push(racketCourt({ id: 'picklepop', sport: 'pickle', n: 0, at: landXY(S(P.cm), P.tm), to: landXY(S(P.cm + 1), P.tm), y: r.floor + .02, back: P.cd0 - .4, roof: 3.2, scale: (P.cd1 - P.cd0)/13.41, coach: 'Coach Pip', coachHere: true })); }
+  rktCourts = L; }
+let rktT = 0;
+function racketStep(dt){ const o = ocean; if (!o) return; if ((rktT -= dt) <= 0){ rktT = 1; const [s, t] = landST(o.x, o.y), near = s > 1040 && s < 1370 && t > -1040 && t < -730 || promRooms().some(r => r.pk && Math.abs(t - r.door) < 90 && Math.abs(s - r.fs) < 90);
+    if (near && !rktLoad) rktLoad = import('./js/racket-play.js?v=1').then(P => { racketFind(); RKT = P.makePlay(racketApi()); }).catch(e => { console.warn('tennis', e); setTimeout(() => { rktLoad = null; }, 8000); });
+    if (RKT && near) racketFind(); }
+  RKT?.draw(dt);
+  { const w = o.workout?.k === 'racket' && o.workout.ct.sport === "tennis", dk = 1 - (worldSky.state.day ?? 1); if (w && dk > .4){ const F = oceanScene.userData.skyFill; F.intensity = 1.5*dk; F.color.set(0xf2f5ff); racketStep.lit = true; } else if (racketStep.lit){ racketStep.lit = false; SUNLIT.inside = clamp(SUNLIT.inside, .01, .99); SKYCLOCK.next = 0; } } }   // (under the court lights at night you can see the players)
 // Yogurtland: fill your own cup (up to three flavors), add toppings, then weigh it at the register
 const FROYO = [['Plain Tart', '#f7f3ea'], ['Strawberry', '#f4a7b9'], ['Taro', '#c9a6d8'], ['Cookies & Cream', '#d8d2c8'], ['Mango', '#ffc94a'], ['Pistachio', '#c4dc9a'], ['Chocolate', '#6b3f2a'], ['Cake Batter', '#f6e3b4']];   // (Yogurtland's flavors change all the time: these are a guess at some regulars)
 const FROYO_TOP = [['🍓', 'Strawberries'], ['🫐', 'Blueberries'], ['🍡', 'Mochi'], ['🌈', 'Rainbow sprinkles'], ['🐻', 'Gummy bears'], ['🍪', 'Cookie crumbles'], ['🫧', 'Popping boba'], ['🍫', 'Chocolate chips']];
@@ -12765,6 +12722,7 @@ const LAND_IN = (() => { const [x0, y0] = landXY(652.5, -549.5), [x1, y1] = land
 const PHONE_BOOTHS = [
   { id: 'prom', name: '3rd Street Promenade', s: 645.4, t: -458, face: 1, more: 'at Santa Monica Boulevard' },
   { id: 'holey-moley', name: 'Holey Moley Golf Club', s: 652.5, t: -549.5, face: 1, ang: LAND_IN, pitch: .02, more: '1315 3rd Street Promenade. Walk in and take the escalator up', virt: true, hide: true },
+  { id: 'reed-tennis', name: 'Reed Park tennis courts', s: 1198.25, t: -874.9, face: 1, ang: (() => { const [x0, y0] = landXY(1198.25, -874.9), [x1, y1] = landXY(1198.25, -896); return Math.atan2(y1 - y0, x1 - x0); })(), more: 'Six courts at Wilshire and Lincoln. Walk onto one to play', virt: true },
   { id: 'pier', name: 'Santa Monica Pier', s: 85, t: 5.2, face: 0, more: "at Route 66's End of the Trail sign", deck: true },
   { id: 'park', name: 'Palisades Park', s: 392, t: -846, face: 2, more: 'at the end of Wilshire' },
   { id: 'shelter', name: 'Santa Monica Animal Shelter', s: 1381.8, t: 131.8, face: 2, ang: Math.PI, more: '1640 9th St · adopt a real shelter dog!' },
@@ -17382,6 +17340,7 @@ function placeHere(o){   // what you can do right where you're standing (or null
   { const ps = nearPierSpot(o); if (ps && !o.workout) return ps.k === 'coaster' ? coGate(o, ps) : { label: wheelStopped(pacPark?.wc) ? '🎡 Step into the gondola' : `🎡 Pacific Wheel: next stop in ${Math.max(1, Math.ceil((pacPark?.wc?.next ?? 0) + (pacPark?.wc?.stop ? 0 : 0)))} s`, go: () => startRide(ps) }; }
   if (o.workout) return { label: o.workout.k === 'stage' ? '⏹ Get off the stage' : o.workout.k === 'dj' ? '⏹ Stop the music' : '⏹ Stop', go: stopWorkout };
   { const ia = iceAction(o); if (ia) return ia; }
+  { const c = !o.bike && !o.skating && RKT?.spot(o); if (c && !c.indoor) return c; }
   const [s, t] = landST(o.x, o.y); if (s < PROM.s0 - 47 || s > PROM.s1 + 47) return null;
   const r = roomAt(s, t, true); if (!r) return null; const d = (s - r.fs)*r.inw;
   return roomAction(o, r, d, s, t); }
@@ -17392,7 +17351,7 @@ function roomAction(o, r, d, s, t){
     if (best?.k === 'elevator') return { label: dn ? '🛗 Elevator up' : '🛗 Elevator down', go: () => rideElevator(r, !dn) };
     if (best?.go) return { label: best.label, go: () => best.go(o) };
     if (best?.menu) return { label: best.label, go: () => openPlaceMenu(best.menu, 'food') };
-    if (best) return { label: best.label || SPOT[best.k][0], go: () => best.k === 'art' ? showArt(best) : best.k === 'paint' ? openPaint() : best.k === 'vr' ? startVR(o) : best.k === 'gallery' ? openIllusions() : best.k === 'froyo' ? openStoreHere() : best.k === 'pickle' ? startPickle(r, best) : best.k === 'phone' ? tryPhone() : best.k === 'records' ? openMusic() : best.k === 'boardgame' ? openGame('store') : startWorkout(r, best) };
+    if (best) return { label: best.label || SPOT[best.k][0], go: () => best.k === 'art' ? showArt(best) : best.k === 'paint' ? openPaint() : best.k === 'vr' ? startVR(o) : best.k === 'gallery' ? openIllusions() : best.k === 'froyo' ? openStoreHere() : best.k === 'pickle' ? RKT?.start(rktCourts.find(c => c.id === 'picklepop')) : best.k === 'phone' ? tryPhone() : best.k === 'records' ? openMusic() : best.k === 'boardgame' ? openGame('store') : startWorkout(r, best) };
   }
   if (r.cat === 'soon') return d > .4 ? { label: '📋 Read Coming Soon sign', go: () => { const info = /BROT/i.test(r.name) ? 'German artisan bakery & coffee bar opening soon at 1340 3rd St Promenade!' : /Cotti/i.test(r.name) ? 'Specialty coffee bar opening soon on 3rd Street Promenade!' : `${r.name.replace(/\s*\(coming soon\)/i, '')} — opening soon on 3rd Street Promenade!`; banner(`📋 ${r.name.replace(/\s*\(coming soon\)/i, '')}`, info); sfx(660, .07, 'sine', .03); } } : null;
   if (r.customHome || r.hm || r.cat === 'gym' || r.cat === 'vacant' || r.cat === 'gallery' || r.cat === 'illusions' || r.cat === 'pickle') return null;
@@ -17414,18 +17373,17 @@ function startWorkout(r, sp){ const o = ocean; if (!o || paused) return; initAud
   const hi = { tread: ['On the treadmill!', 'Tap Faster to speed up. Walk away when you\'re done'], bike: ['Spin time!', 'Tap Pedal faster to go faster'], weights: ['Pump some iron!', 'Tap Lift! for every lift'],
     stretch: ['Stretch it out', 'Reach up high! Tap Big stretch'], dj: ['You\'re the DJ!', 'Tap Drop the beat and people will come dance'], stage: ['You\'re on stage!', 'Dance! Tap Take a bow when you\'re done'] }[sp.k];
   banner(...(sp.say || hi)); sfx(660, .1, 'triangle', .05); }
-function stopWorkout(){ const o = ocean, w = o?.workout; if (!w) return; o.workout = null;
+function stopWorkout(){ const o = ocean, w = o?.workout; if (!w) return; o.workout = null; if (w.k === 'racket'){ RKT.stop(); walkRef = w.ct.y + .4; o.gh = groundAt(o.x, o.y); return; }
   if (w.k==='sit' && coachLast===seatHint(w.seat)) coach('');
   if (mbarRing) mbarRing.visible = false; if (w.k === 'swing' && w.SW?.pivot) w.SW.pivot.rotation.z = 0; if (w.k === 'sit' || w.k === 'slide' || w.k === 'spin' || w.k === 'mbar' || w.k === 'swing' || w.k === 'hbar' || w.k === 'rings'){ o.x = w.ex; o.y = w.ey; walkRef = w.eg + .3; o.gh = groundAt(o.x, o.y); return; }   /* stand up where you were standing */ if (w.k === 'ride2') return endRide2(o, w); if (w.pier) return endRide(o, w, w.k === 'wheel' ? 'Back on the platform' : 'Back at the station'); if (w.k === 'rc'){ if (rcObj) rcObj.visible = false; sfx(600, .08, 'triangle', .04); return banner('Picked up your mini car', 'Tap Drive to drive it again'); }
   if (w.k === 'golf'){ o.x = w.ex; o.y = w.ey; walkRef = golfFloor(w) + .3; o.gh = groundAt(o.x, o.y); return; }   // (back where you stood by the tee)
   { const [x, y] = landXY(w.r.fs + w.r.inw*(w.sp.ed ?? w.sp.d), w.sp.et ?? w.sp.t); if (Number.isFinite(x) && Number.isFinite(y)){ o.x = x; o.y = y; } walkRef = (w.r.lvs ? w.r.lvs[w.sp.lv ?? 1].y : w.r.floor) + .3; o.gh = groundAt(o.x, o.y); }
   const secs = Math.round(time - w.t0), how = w.k === 'tread' ? `You ran ${Math.round(w.dist)} meters` : w.k === 'bike' ? `You rode ${Math.round(w.dist)} meters` : w.k === 'weights' ? `${w.n} lift${w.n === 1 ? '' : 's'}. Strength ${strengthLv()} 💪` : w.k === 'stretch' ? `${secs} seconds of stretching` : '';
   if (w.k === 'weights' && w.n){ flushCloud(); o.flexT = time + 2.2; }
-  if (w.k === 'pickle'){ if (pkVis) pkVis.ball.visible = pkVis.shadow.visible = pkVis.pad.visible = false; banner('Good game! 🏓', `You ${w.score[0]}, Coach Pip ${w.score[1]}`); return; }
   if (w.k === 'golf') return;
   if (w.k === 'dj') banner('What a set!', w.tips ? `The whole gym was dancing, and they tipped you ${cash(w.tips)}!` : 'The whole gym was dancing'); else if (w.k === 'stage') banner('What a show!', 'Take a bow next time too'); else banner('Great workout! 💪', how); }
 function workTap(){ const o = ocean, w = o?.workout; if (!w || paused) return; initAudio(); w.tapT = time; if (w.k === 'rc') return stopWorkout(); if (w.k === 'ride2'){ sfx(700 + Math.random()*300, .4, 'sine', .04, 0, 300); heartsAt = time; return; }
-  if (w.k === 'wheel') return takePhoto(); if (w.k === 'golf') return golfPutt(w); if (w.k === 'pickle') return pkHit(w); if (w.k === 'coaster' || w.k === 'slide'){ sfx(920, .35, 'sine', .03, 0, 240); return; }
+  if (w.k === 'wheel') return takePhoto(); if (w.k === 'golf') return golfPutt(w); if (w.k === 'racket') return RKT.tap(w); if (w.k === 'coaster' || w.k === 'slide'){ sfx(920, .35, 'sine', .03, 0, 240); return; }
   if (w.k === 'swing') return physLaunch();
   if (w.k === 'hbar' || w.k === 'rings'){ if (time - (w.tapT0 || 0) < .45) return; w.tapT0 = time; w.n++; save.lifts = (save.lifts || 0) + 1; markGuestDirty(); persist(); sfx(170, .12, 'triangle', .045, 0, 90);
     if (save.lifts % 20 === 0){ flex(); banner(`Stronger! 💪 Strength ${strengthLv()}`, save.lifts < 200 ? 'Your muscles are growing!' : 'Maximum muscles!'); } return; }
@@ -17435,7 +17393,7 @@ function workTap(){ const o = ocean, w = o?.workout; if (!w || paused) return; i
   else if (w.k === 'stretch'){ w.n++; sfx(400, .4, 'sine', .03, 0, 300); coach(['Reach for the sky!', 'Breathe in... and out', 'Stretch, stretch, stretch!'][w.n % 3], 2); }
   else if (w.k === 'dj'){ w.lvl = w.lvl % 3 + 1; [0, .13, .26].forEach(dl => sfx(466, .11, 'sawtooth', .03, dl)); coach(['', 'Chill beat', 'Turn it up!', 'Full party mode!'][w.lvl], 2); }
   else if (w.k === 'stage'){ w.bowT = time; heartsAt = time; for (let k = 0; k < 26; k++) sfx(1800 + Math.random()*2500, .04, 'square', .012, Math.random()*1.4); banner('Bravo! 👏', 'The audience loves you'); } }
-function workStep(o, dt){ const w = o.workout; if (w.k === 'slide') return slideStep(o, w, dt); if (w.k === 'mbar') return mbarStep(o, w, dt); if (w.k === 'swing') return swingStep(o, w, dt); if (w.k === 'hbar' || w.k === 'rings') return barHangStep(o, w, dt); if (w.k === 'spin'){ o.x = w.x; o.y = w.y; o.ang += dt*5; o.vx = o.vy = 0; o.walking = false; if (time - w.t0 > .6 && wantHeading()) stopWorkout(); return; } if (w.k === 'rc') return rcStep(o, w, dt); if (w.k === 'ride2') return ride2Step(o, w, dt); if (w.pier) return rideStep(o, w, dt); if (w.k === 'golf') return golfStep(o, w, dt); if (w.k === 'pickle') return pickleStep(o, w, dt); o.vx = o.vy = 0; o.x = w.x; o.y = w.y; o.walking = false; o.air = airMax(); o.idle = 0;
+function workStep(o, dt){ const w = o.workout; if (w.k === 'slide') return slideStep(o, w, dt); if (w.k === 'mbar') return mbarStep(o, w, dt); if (w.k === 'swing') return swingStep(o, w, dt); if (w.k === 'hbar' || w.k === 'rings') return barHangStep(o, w, dt); if (w.k === 'spin'){ o.x = w.x; o.y = w.y; o.ang += dt*5; o.vx = o.vy = 0; o.walking = false; if (time - w.t0 > .6 && wantHeading()) stopWorkout(); return; } if (w.k === 'rc') return rcStep(o, w, dt); if (w.k === 'ride2') return ride2Step(o, w, dt); if (w.pier) return rideStep(o, w, dt); if (w.k === 'golf') return golfStep(o, w, dt); if (w.k === 'racket') return RKT.step(o, w, dt); o.vx = o.vy = 0; o.x = w.x; o.y = w.y; o.walking = false; o.air = airMax(); o.idle = 0;
   if (time - w.t0 > .6 && wantHeading()) return stopWorkout();
   if (w.k === 'tread' || w.k === 'bike'){ const v = [0, 1.5, 2.7, 4][w.lvl]*(w.k === 'bike' ? 2 : 1), before = w.dist; w.dist += v*dt;
     if (Math.floor(w.dist/100) > Math.floor(before/100)){ coach(`${Math.floor(w.dist/100)*100} meters! Keep going!`, 2); sfx(880, .1, 'triangle', .04); }
@@ -17478,10 +17436,7 @@ function poseWork(m, px, gy, pz, human){ const w = ocean.workout, u = m.userData
       const bar = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .14, 8), std(0x9aa0a6, .4)); bar.rotation.x = Math.PI/2; g.add(bar); bells.add(g); } }
     if (bells.parent !== oceanScene) oceanScene.add(bells); bells.visible = true; m.updateMatrixWorld(true);
     ['la', 'ra'].forEach((a, i) => { const g = bells.children[i]; g.position.set(.33, 0, 0).applyMatrix4(u.arms[a].el.matrixWorld); g.rotation.set(0, -ocean.ang, 0); g.scale.setScalar(1 + .9*muscleNow()); }); return; }   // (heavier weights as you get stronger)
-  if (k === 'pickle'){ if (w.run) poseWalk(m, time*11, true); const G = pkMeshes(), sw = time - w.tapT < .3 ? Math.sin((time - w.tapT)/.3*Math.PI) : 0; G.pad.visible = true;
-    if (human){ u.arms.ra.sh.rotation.set(0, -sw*1.1, Math.PI + .8 + sw*.5); u.arms.ra.el.rotation.set(0, 0, .4); m.updateMatrixWorld(true); _cv.set(.36, 0, 0).applyMatrix4(u.arms.ra.el.matrixWorld); G.pad.position.copy(_cv); }
-    else G.pad.position.set(px + Math.cos(ocean.ang + Math.PI/2)*.35, gy + .5, pz + Math.sin(ocean.ang + Math.PI/2)*.35);
-    G.pad.rotation.set(0, -ocean.ang + Math.PI/2 - sw*1.1, 0); return; }
+  if (k === 'racket') return RKT.pose(m);
   if (k === 'golf'){ if (!human) return; const sw = time - w.tapT < .35 ? Math.sin((time - w.tapT)/.35*Math.PI)*.5 : 0; for (const a of ['la', 'ra']){ u.arms[a].sh.rotation.set(0, 0, Math.PI + .3 + sw); u.arms[a].el.rotation.set(0, 0, .1); } return; }
   if (k === 'stretch'){ if (!human) return; const sw = Math.sin(time*1.4)*.35, up = time - w.tapT < 1.2 ? .12 : 0; m.position.y += up;
     u.arms.la.sh.rotation.set(0, 0, .12 + sw*.4); u.arms.ra.sh.rotation.set(0, 0, .12 - sw*.4); u.arms.la.el.rotation.set(0, 0, 0); u.arms.ra.el.rotation.set(0, 0, 0); return; }
@@ -18736,7 +18691,7 @@ function drawTreat(o, m){   // hold what you bought in your hand (and show the b
     }
   }
   placeNow = paused ? null : placeAction(o);
-  const w = o.workout, tb = $('treatBtn'), fetching = PET.st === 'fetch_go' || PET.st === 'fetch_back', tt = paused || !o.onLand || o.car ? '' : (w?.k === 'sit' || o.sitting!=null) && !treat ? (w?.seat?.order ? '🍴 Order food' : o.shoesOff ? '👟 Put shoes on' : '👟 Take shoes off') : w && w.k !== 'sit' ? (w.k === 'golf' ? (w.phase === 'aim' ? '⛳ Putt! ' + '▮'.repeat(1 + Math.round(w.pow*5)) + '▯'.repeat(5 - Math.round(w.pow*5)) : '⛳ ...') : w.k === 'ride2' && ['bus', 'eline', 'bbb', 'gtram', 'matter', 'sfcruise'].includes(w.key) ? '' : SPOT[w.k][1] + (w.k === 'weights' && w.n ? ` · ${w.n}` : '')) : o.bike ? (o.bike.scooter ? '🛴 Get off' : '🚲 Get off') : o.skating ? '🌀 Spin' : treat ? treatLabel(treat,o,fetching) : o.looseSeat ? 'Return '+o.looseSeat.loose.name : placeNow?.loose ? 'Pick up '+placeNow.loose.loose.name : inGym(o) ? '💪 Flex' : '';
+  const w = o.workout, tb = $('treatBtn'), fetching = PET.st === 'fetch_go' || PET.st === 'fetch_back', tt = paused || !o.onLand || o.car ? '' : (w?.k === 'sit' || o.sitting!=null) && !treat ? (w?.seat?.order ? '🍴 Order food' : o.shoesOff ? '👟 Put shoes on' : '👟 Take shoes off') : w && w.k !== 'sit' ? (w.k === 'racket' ? RKT.label(w) : w.k === 'golf' ? (w.phase === 'aim' ? '⛳ Putt! ' + '▮'.repeat(1 + Math.round(w.pow*5)) + '▯'.repeat(5 - Math.round(w.pow*5)) : '⛳ ...') : w.k === 'ride2' && ['bus', 'eline', 'bbb', 'gtram', 'matter', 'sfcruise'].includes(w.key) ? '' : SPOT[w.k][1] + (w.k === 'weights' && w.n ? ` · ${w.n}` : '')) : o.bike ? (o.bike.scooter ? '🛴 Get off' : '🚲 Get off') : o.skating ? '🌀 Spin' : treat ? treatLabel(treat,o,fetching) : o.looseSeat ? 'Return '+o.looseSeat.loose.name : placeNow?.loose ? 'Pick up '+placeNow.loose.loose.name : inGym(o) ? '💪 Flex' : '';
   if (tb.hidden === !!tt) tb.hidden = !tt; if (tt && tb.firstChild.textContent !== tt) tb.firstChild.textContent = tt;
   if (song && ac && ac.currentTime > song.end){ song = null; if (!$('musicPanel').hidden) renderMusic(); } const bb = $('buyBtn'), bt = placeNow ? placeNow.label : '';
   const shortcut=gameplay.shortcut(placeNow);
@@ -20528,7 +20483,7 @@ function updCoast(o){
   if (!coastCars || !o) return; const [ps, pt] = landST(o.x, o.y);
   attnStep(dt, o); visitStep(dt, o); ballStep(dt, o); fishStep(dt, o); skateStep();   // (everywhere: they used to run only near the Promenade, so nothing ever bit off the pier, and the beach, the pier and Venice were never counted)
   if (coastFill) coastFill.intensity = underNow || ps < -160 ? 0 : .75*smooth(-160, -60, ps);   // (only near the beach, and never under water)
-  if (SF.group) sfStep(dt); somaPeopleStep(dt); busStep(dt); signalStep(); smpStep(o, dt); shopCarry(o, dt); hmStep(dt); tripVisitStep(o); bergStep(dt); elineStep(dt); gtramStep(dt); matterStep(dt); placeModStep(dt); vrStep(o, dt); trackCity(o); farStep(o);   // (the tour bus keeps going round, even while you're away)
+  if (SF.group) sfStep(dt); somaPeopleStep(dt); busStep(dt); signalStep(); smpStep(o, dt); shopCarry(o, dt); hmStep(dt); racketStep(dt); tripVisitStep(o); bergStep(dt); elineStep(dt); gtramStep(dt); matterStep(dt); placeModStep(dt); vrStep(o, dt); trackCity(o); farStep(o);   // (the tour bus keeps going round, even while you're away)
   { const r = o.onLand && !o.car ? anyRoomAt(o.x, o.y, true) : null; if (r !== updCoast.shop){ updCoast.shop = r; if (song?.from === 'store') stopSong(); if (r){ banner(r.name, STORE_HELLO[r.cat] || ''); if (typeof trackEvt === 'function') trackEvt('act_store'); } }
     const dn = !!(r?.down && downIn(o)); if (dn !== !!updCoast.down){ updCoast.down = dn; if (dn) banner('Downstairs', "Kids' books, toys, games and records"); else if (r?.down) banner('Upstairs', 'Fiction, mysteries, sci-fi and New & Noteworthy'); } }
   if (pt > 700 || pt < -3000 || ps < -400) return;   /* far away: the Santa Monica cars can wait */
@@ -20868,7 +20823,7 @@ function loadSM2(){
   if (SM2_MOD) return Promise.resolve(SM2_MOD);
   if (sm2LoadP) return sm2LoadP;
   const api = { THREE, U, TAU, std, canvasTex, labelTex, mergeGeometries, mergeStatic, mulberry, clamp, lerp, inPoly, landH, landST, landXY, pierDeckH, pierSides, addSeatST, addSolid, roadAt, inclineAt, parkCurb, palm, MAXANI, CITY, XST, LAND_BOXES, SKYCLOCK, BLOCK1100, OCEAN1300, REED, PALI_SPOTS, PIERSIGN, PIER_DO, PIER_SPOTS, PP, PARK_ANIM, MIDWAY, CAROUSEL, carouselBoardTex, carouselPanelTex, carouselStep, buildPlayland, buildHippoInside, buildPelican, DSM, dsmE, dsmP, ELINE, elineAt, elineStep, WINDWARD, NBEACH, SOUTH, SHELTER, DOG_BREEDS, DOG_COLLARS, buildDogMesh, SIGN_GLYPH, MICHAELS, MARI, oceanWorld, openPlaceMenu, banner, sfx, initAudio, windOf, fenceS, AIR, AQUA, AQUA_TANKS, AVES, BAY_TOWERS, BBB, BEACHLOT, BEACON, BERG, BRIDGEWORK, CAR_MAT, CHESS, FIRE1, FISH, TARGET420, PARK500, BWAY600, OCEANVIEW, FCCS, MURAL710, MONICA_CC, AZ604, SMB501, SMB429, SMB502, SITE1435, SMB_SW, WIL530, SIXTH1218, WIL601, YMCA6, SMCT, SIXTH1423, SIXTH1422, SIXTH1519, SEVENTH1530, FIFTH1430, KINGS, ZUCKY, PALI, OFW505, VSUITES, CADILLAC, OFW321, VBSUITES, GOODSEE, CHARLY, BIGDADDY, VENV, BREEZE, MUCKHOUSE, CIRCLEBLK, MAIN_TREES, VB_POLICE, GOLD, INCLINE, LIBRARY, LOTS, MBV, OCEAN_HOTELS, OMB, OVERX, PCHL, POSTOFFICE, SOUTHP, SWINGS, TONGVA, VEH_COLORS, VEH_MIX, VPIER, VPLAY, W100, addDetail, addMonkeyBars, aquaOpenNow, bergFree, bldAt, buildCanalHouses, buildFairFront, buildFairLobby, buildFairPool, buildFairTower, buildLinnie, buildTongvaReal, canalD, carGeo, geoToGame, goldOf, incH, incSea, landColor, laneRoute, lotInit, mbvFence, onRoadway, overInit, overNear, paintOn, parked, pchHalf, pchIn, pchJoin, pchMid, pickW, rampH, roundRect, segD, shoreOf, smooth, vpierDeck, vpierInit, vpierSpan, setPacPark: v => { pacPark = v; }, pulseHearts: () => { heartsAt = time; } };
-  return sm2LoadP = import('./places/sm_stage2.js?v=7').then(m => { m.init(api); SM2_MOD = m; return m; }).catch(e => { sm2LoadP = null; console.warn('SM2 load failed', e?.stack || e); return null; });
+  return sm2LoadP = import('./places/sm_stage2.js?v=8').then(m => { m.init(api); SM2_MOD = m; return m; }).catch(e => { sm2LoadP = null; console.warn('SM2 load failed', e?.stack || e); return null; });
 }
 function ensureSantaMonica(){
   loadSouth();
@@ -22542,6 +22497,7 @@ function placeCamera(px, py, pz, heading, dt, kind, sub = 0, floorY = -99){
     camInit = true; camPull = 1;
     return;
   }
+  if (kind !== 'title' && ocean?.workout?.k === 'racket' && RKT){ RKT.cam(ocean.workout, dt, camPos, camLook, camera.aspect); camera.position.copy(camPos); camera.lookAt(camLook); camInit = true; camPull = 1; return; }
   if (kind !== 'title' && ocean?.workout?.k === 'golf'){ golfCam(ocean.workout, dt); camera.position.copy(camPos); camera.lookAt(camLook); camInit = true; camPull = 1; return; }
   if (kind !== 'title' && camMode === 'first'){   // through your own eyes
     const onMt = ocean?.workout?.key === 'matter', p = fpPitch + (footCamera() ? footPitch : 0) + (onMt ? MATTER.pitch || 0 : 0) + (rideCam != null ? fpLookP : 0), eyeFwd = (pRoom || jumpRoom)?.mv2Story ? 0 : .62, fpBaseY = ocean?.sleeping?.bedY != null ? ocean.sleeping.bedY + .28 : (bounds?.length && ocean.landJump ? eyeY : py + fpEye + worldCrouchCur), eye = _tp.set(px + fx*eyeFwd, fpBaseY, pz + fz*eyeFwd);
@@ -22868,7 +22824,7 @@ function render3D(dt){
     // The rig is a sibling of the placeholder. Synchronize only once the
     // camera has decided visibility for this frame, including on recovery.
     if (!m.visible && treatObj) treatObj.visible = false;
-    humanSync(m); positionHeldMug(m,ocean); setTattoo(m, save.tattoo);
+    humanSync(m); if (m.userData.rkHold) RKT?.grip(m); positionHeldMug(m,ocean); setTattoo(m, save.tattoo);
     clearCameraBooths(px,m.position.y,pz);
     if (building) buildCamera();
     const cUnder = camera.position.y < waveH(camera.position.x, camera.position.z, OC.amp, 1) - .02;
@@ -24111,19 +24067,19 @@ function mpTick(dt, visitPose = null){
   if (mpActiveKey && mpActiveKey !== mpKey()){ mpLeave(); }   // signed in or switched player: drop old guest/swimmer key and reconnect cleanly
   if (!mpSrc){ if ((mpRetryT -= dt) <= 0) mpConnect(); return; }
   const step = others.size > 35 ? 3.5 : others.size > 20 ? 1.8 : others.size > 8 ? .6 : .25;   // ease off sharply in a viral crowd so RTDB stays fast & cheap
-  if ((mpSendT -= dt) > 0) return; mpSendT = step;
+  if ((mpSendT -= dt) > 0) return; mpSendT = RKT?.W?.pal ? Math.min(step, .25) : step;
   const o = ocean, m = player; if (!m) return;
   const me = { n: (leagueBadge() + mpDisplayName()).slice(0, 20),   // your league badge shows on your name tag
     c: curChar().id, g: LOOK_GEAR.filter(id=>hasGear(id)).concat(barefoot(o)?['bare']:[],o.bike?.noBasket?['noBasket']:[]).join(',').slice(0,60),
     x: Math.round(o.x), y: Math.round(o.y), w: +m.position.y.toFixed(2), a: +o.ang.toFixed(2), p: +m.rotation.z.toFixed(2),
     l: o.workout?.k === 'sit' ? 4 : o.onShip ? 2 : o.onBoat ? 3 : (o.onLand || o.landJump) ? 1 : 0, d: +(o.depth || 0).toFixed(2),
     wr: ['shirt', 'shoes', 'shades'].map(k => save.wear?.[k] || '').concat(save.pet && !save.pet.atHome ? [`dog:${save.pet.breed}:${(save.pet.collar || '#e53935').replace('#','')}:${(save.pet.name || '').slice(0, 12)}`] : []).join('|').slice(0, 80), sf: o.surfing && !o.onLand && !o.vehicle && !o.ride ? 1 : 0,
-    ac: (o.car ? `car:${o.car.color}:${(+o.car.h || 0).toFixed(2)}` : o.vehicle ? `veh:${o.vehicle}` : o.sleeping ? 'sleep' : o.skating ? 'skate' : o.bike?.scooter ? `scoot:${o.bike.scooter}` : o.bike ? `bike:${o.bike.color}` : o.workout?.k === 'slide' ? `slide:${(o.workout.pitch || 0).toFixed(2)}:${o.workout.armsUp ? 1 : 0}` : o.workout?.k === 'golf' ? golfTag(o.workout) : o.workout?.k === 'mbar' ? `mbar:${o.workout.gripL >= 0 ? 1 : 0}:${o.workout.gripR >= 0 ? 1 : 0}:${(o.workout.theta || 0).toFixed(2)}` : o.workout?.k === 'swing' ? `swing:${(o.workout.theta || 0).toFixed(2)}` : (o.workout?.k === 'hbar' || o.workout?.k === 'rings') ? `pull:${(o.workout.pull || 0).toFixed(2)}` : o.jetOn ? 'fly' : o.glide && o.jumpY > 0 ? 'glide' : o.dancing && !o.walking ? 'dance' : '').slice(0, 40) };
+    ac: (o.car ? `car:${o.car.color}:${(+o.car.h || 0).toFixed(2)}` : o.vehicle ? `veh:${o.vehicle}` : o.sleeping ? 'sleep' : o.skating ? 'skate' : o.bike?.scooter ? `scoot:${o.bike.scooter}` : o.bike ? `bike:${o.bike.color}` : o.workout?.k === 'slide' ? `slide:${(o.workout.pitch || 0).toFixed(2)}:${o.workout.armsUp ? 1 : 0}` : o.workout?.k === 'golf' ? golfTag(o.workout) : o.workout?.k === 'racket' && RKT?.tag(o.workout) ? RKT.tag(o.workout) : o.workout?.k === 'mbar' ? `mbar:${o.workout.gripL >= 0 ? 1 : 0}:${o.workout.gripR >= 0 ? 1 : 0}:${(o.workout.theta || 0).toFixed(2)}` : o.workout?.k === 'swing' ? `swing:${(o.workout.theta || 0).toFixed(2)}` : (o.workout?.k === 'hbar' || o.workout?.k === 'rings') ? `pull:${(o.workout.pull || 0).toFixed(2)}` : o.jetOn ? 'fly' : o.glide && o.jumpY > 0 ? 'glide' : o.dancing && !o.walking ? 'dance' : '').slice(0, 40) };
   if (visitPose){
     Object.assign(me,visitPose);
     me.wr = me.wr.split('|').slice(0,3).join('|');
   } else { const rd = rideTagOf(o.workout); if (rd) me.rd = rd; }   // (on a ride: which ride, your seat and which go round, so everyone sees you in your seat)
-  const key = JSON.stringify(me); if (key === mpLast && (mpSendT = step, (o.mpIdle = (o.mpIdle || 0) + step) < 4)) return;   // still: resend only now and then so you don't vanish
+  const key = JSON.stringify(me); if (key === mpLast && (mpSendT = RKT?.W?.pal ? Math.min(step, .25) : step, (o.mpIdle = (o.mpIdle || 0) + step) < 4)) return;   // still: resend only now and then so you don't vanish
   o.mpIdle = 0; mpLast = key; mpSay({ ...me, t: { '.sv': 'timestamp' } });
 }
 // what another player is doing (o.ac): their bike, scooter, car or boat drawn under them, and the pose to match, the same as they see themselves
@@ -24151,6 +24107,7 @@ function otherDoing(o, m, u, t, moving){ const ac = o.ac || '', i = ac.indexOf('
     else if (k === 'dance' && human){ poseWalk(m, 0, false); const a = Math.sin(t*6.5); u.arms.la.sh.rotation.set(0, 0, .4 + a*.5); u.arms.ra.sh.rotation.set(0, 0, -.4 + a*.5); u.legs.ll.hp.rotation.z = a*.3; u.legs.rl.hp.rotation.z = -a*.3; }
     else if (k === 'slide' && human){ const [ptc, up] = arg.split(':'); poseWalk(m, 0, false); m.rotation.z = Math.PI/2 - .34 + (+ptc || 0)*.55; for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = 1.46; u.legs[l].kn.rotation.z = -.12; } if (+up){ u.arms.la.sh.rotation.set(0, .25, .15); u.arms.ra.sh.rotation.set(0, -.25, -.15); } else { u.arms.la.sh.rotation.set(0, .95, Math.PI + .2); u.arms.ra.sh.rotation.set(0, -.95, Math.PI + .2); } }
     else if (k === 'golf') golfOther(m, arg);
+    else if (k === 'tennis' || k === 'pickle') RKT?.other(m, ac);
     else if (k === 'mbar' && human){ const [gL, gR, th] = arg.split(':'); poseWalk(m, 0, false); m.rotation.z = Math.PI/2 + (+th || 0)*.85; u.arms.la.sh.rotation.set(0, .18, +gL ? -.05 : -.45); u.arms.ra.sh.rotation.set(0, -.18, +gR ? -.05 : -.45); u.arms.la.el.rotation.set(0, 0, -.25); u.arms.ra.el.rotation.set(0, 0, -.25); for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = -(+th || 0)*.6; u.legs[l].kn.rotation.z = -.4; } }
     else if (k === 'swing' && human){ const th = +arg || 0; poseWalk(m, 0, false); m.rotation.z = Math.PI/2 + th*.85; for (const l of ['ll', 'rl']){ u.legs[l].hp.rotation.z = 1.45; u.legs[l].kn.rotation.z = clamp(-.75 + th*.75, -1.55, -.08); } for (const a of ['la', 'ra']){ u.arms[a].sh.rotation.set(0, a === 'la' ? .22 : -.22, .45); u.arms[a].el.rotation.set(0, 0, -.55); } }
     else if (k === 'pull' && human){ const p = +arg || 0; poseWalk(m, 0, false); for (const a of ['la', 'ra']){ u.arms[a].sh.rotation.set(0, a === 'la' ? .22 + p*.35 : -.22 - p*.35, -.05 + p*.9); u.arms[a].el.rotation.set(0, 0, -.15 - p*1.55); } for (const l of ['ll', 'rl']) u.legs[l].kn.rotation.z = -.35 - p*.45; } } }
@@ -24231,7 +24188,7 @@ function drawOthers(t, viewer = ocean, layer = oceanWorld, zooGesture = null, se
     // Set the arms before retargeting, then fit the shared object to the visible hands.
     const fitGrip = o.ac === 'zoo' && o.rd && zooGesture?.(u,o.rd,performance.now()-o.seen,o);
     const seated = o.ac !== 'zoo' && !!o.rd && placeOtherRider(o, m, u);   // (on a ride: in their seat, moving with the ride)
-    humanSync(m);   // (other players are real people too)
+    humanSync(m); if (u.rkHold) RKT?.grip(m);   // (other players are real people too)
     if (fitGrip) fitGrip(m,o.sa);
     if (!seated && o.tag) o.tag.position.set(o.sx*U, o.sw + (o.l ? 1.2 : .9), o.sy*U); }
 }

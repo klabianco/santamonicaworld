@@ -1,4 +1,5 @@
 // Santa Monica Stage 2 Districts & Pier — Lazy ES Module extracted from index.html
+import { buildReedTennis } from './reed-tennis.js?v=1';
 let _api;
 let THREE, U, TAU, std, canvasTex, labelTex, mergeGeometries, mergeStatic, mulberry, clamp, lerp, inPoly, landH, landST, landXY, pierDeckH, pierSides, addSeatST, addSolid, roadAt, inclineAt, parkCurb, palm, MAXANI, CITY, XST, LAND_BOXES, SKYCLOCK, BLOCK1100, OCEAN1300, REED, PALI_SPOTS, PIERSIGN, PIER_DO, PIER_SPOTS, PP, PARK_ANIM, MIDWAY, CAROUSEL, carouselBoardTex, carouselPanelTex, carouselStep, buildPlayland, buildHippoInside, buildPelican, DSM, dsmE, dsmP, ELINE, elineAt, elineStep, WINDWARD, NBEACH, SOUTH, SHELTER, DOG_BREEDS, DOG_COLLARS, buildDogMesh, SIGN_GLYPH, MICHAELS, MARI, oceanWorld, openPlaceMenu, banner, sfx, initAudio, windOf, fenceS, AIR, AQUA, AQUA_TANKS, AVES, BAY_TOWERS, BBB, BEACHLOT, BEACON, BERG, BRIDGEWORK, CAR_MAT, CHESS, FIRE1, FISH, TARGET420, PARK500, BWAY600, OCEANVIEW, FCCS, MURAL710, MONICA_CC, AZ604, SMB501, SMB429, SMB502, SITE1435, SMB_SW, WIL530, SIXTH1218, WIL601, YMCA6, SMCT, SIXTH1423, SIXTH1422, SIXTH1519, SEVENTH1530, FIFTH1430, KINGS, ZUCKY, PALI, OFW505, VSUITES, CADILLAC, OFW321, VBSUITES, GOODSEE, CHARLY, BIGDADDY, VENV, BREEZE, MUCKHOUSE, CIRCLEBLK, MAIN_TREES, VB_POLICE, GOLD, INCLINE, LIBRARY, LOTS, MBV, OCEAN_HOTELS, OMB, OVERX, PCHL, POSTOFFICE, SOUTHP, SWINGS, TONGVA, VEH_COLORS, VEH_MIX, VPIER, VPLAY, W100, addDetail, addMonkeyBars, aquaOpenNow, bergFree, bldAt, buildCanalHouses, buildFairFront, buildFairLobby, buildFairPool, buildFairTower, buildLinnie, buildTongvaReal, canalD, carGeo, geoToGame, goldOf, incH, incSea, landColor, laneRoute, lotInit, mbvFence, onRoadway, overInit, overNear, paintOn, parked, pchHalf, pchIn, pchJoin, pchMid, pickW, rampH, roundRect, segD, shoreOf, smooth, vpierDeck, vpierInit, vpierSpan;
 export function init(api) {
@@ -2282,26 +2283,11 @@ export function* buildReedPark(g, P3, inst){ const grp = new THREE.Group(), R = 
     for (const [s, t] of P) v.push(...P3(s, t, landH(s, t) + lift)); const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
   const bx = streetBox(grp, P3, material => material);
   const ground = (m, off) => Object.assign(m, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off });
+  const post = std(0x3a3e40, .5, .5), white = std(0xf2f1ec, .6);
   yield;
-  const tennis = ground(new THREE.MeshStandardMaterial({ roughness: .9, map: canvasTex(256, 556, (x, w, h) => { x.fillStyle = '#3f7a5c'; x.fillRect(0, 0, w, h); x.strokeStyle = '#f4f4f0'; x.lineWidth = 4; x.strokeRect(2, 2, w - 4, h - 4);
-    const sx = 1.37/10.97*w, sy = 5.485/23.77*h; x.beginPath(); x.moveTo(sx, 0); x.lineTo(sx, h); x.moveTo(w - sx, 0); x.lineTo(w - sx, h); x.moveTo(sx, sy); x.lineTo(w - sx, sy); x.moveTo(sx, h - sy); x.lineTo(w - sx, h - sy); x.moveTo(w/2, sy); x.lineTo(w/2, h - sy); x.stroke(); }, false) }), -3);
-  const hard = ground(std(0x2e5a40, .9), -2), net = std(0x1d1f20, .8), post = std(0x3a3e40, .5, .5), white = std(0xf2f1ec, .6);
-  const courts = [[1170.2, -910.6, 1181.2, -886.8], [1192.2, -910.6, 1203.2, -886.8], [1210.8, -910.6, 1221.8, -886.6], [1229.2, -910.6, 1240.2, -886.6], [1169, -870, 1192.6, -858.8], [1210, -870, 1233.6, -858.8]];
+  // the six tennis courts with their fences, nets, lights, benches and bleachers: places/reed-tennis.js (kept out of mergeStatic: they follow the hour)
+  { const tg = new THREE.Group(); yield* buildReedTennis({ THREE, canvasTex, landH, addSolid, addSeatST, SKYCLOCK, P3, grp: tg }); g.add(tg); }
   yield;
-  for (const [s0, t0, s1, t1] of courts){ const alongT = t1 - t0 > s1 - s0; flat(s0, t0, s1, t1, tennis, .08, alongT); const gh = landH((s0 + s1)/2, (t0 + t1)/2) + .08;
-    if (alongT){ const tm = (t0 + t1)/2; bx(s0 - .5, s1 + .5, tm - .02, tm + .02, gh, gh + .95, net); for (const s of [s0 - .5, s1 + .5]) bx(s - .05, s + .05, tm - .05, tm + .05, gh, gh + 1.07, post); }
-    else { const sm = (s0 + s1)/2; bx(sm - .02, sm + .02, t0 - .5, t1 + .5, gh, gh + .95, net); for (const t of [t0 - .5, t1 + .5]) bx(sm - .05, sm + .05, t - .05, t + .05, gh, gh + 1.07, post); }  yield; }
-  // the fenced areas round the courts: dark green paving, chain link 3.6 m tall on posts, one gate each
-  const chain = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, transparent: true, alphaTest: .25, metalness: .5, roughness: .5, map: canvasTex(64, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = 'rgba(70,74,76,1)'; x.lineWidth = 3; for (let k = -1; k < 3; k++){ x.beginPath(); x.moveTo(k*w/2, 0); x.lineTo(k*w/2 + w/2, h); x.moveTo(k*w/2 + w/2, 0); x.lineTo(k*w/2, h); x.stroke(); } }) });
-  yield;
-  const fence = (s0, t0, s1, t1, gate) => { flat(s0, t0, s1, t1, hard, .05, true); const H = 3.6;
-    const side = (a, b, c, d, gs, gt) => { const L = Math.hypot(c - a, d - b), y0 = landH(a, b) + .05, y1 = landH(c, d) + .05, A = P3(a, b, y0), B = P3(c, d, y1), geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...B, B[0], y1 + H, B[2], A[0], y0 + H, A[2]], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, L/.6, 0, L/.6, H/.6, 0, H/.6], 2)); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, chain));
-      for (let u = 0; u <= L + .01; u += L/Math.ceil(L/3)){ const s = a + (c - a)*u/L, t = b + (d - b)*u/L; bx(s - .04, s + .04, t - .04, t + .04, landH(s, t), landH(s, t) + H + .05, post); }
-      for (let u = .6; u < L; u += 1.2){ const s = a + (c - a)*u/L, t = b + (d - b)*u/L; if (gs == null || Math.hypot(s - gs, t - gt) > 1.4) addSolid(s, t, .45); } };
-    side(s0, t0, s1, t0); side(s1, t0, s1, t1); side(s0, t1, s1, t1, gate[0], gate[1]); side(s0, t0, s0, t1); };
-  yield;
-  fence(1167.5, -913, 1242.8, -884.3, [1206.5, -884.3]); fence(1166.5, -872.5, 1195, -856.5, [1180.8, -872.5]); fence(1207.5, -872.5, 1236, -856.5, [1221.8, -872.5]);
   // the basketball courts: blue-gray with white lines, a hoop at each end
   const ball = ground(new THREE.MeshStandardMaterial({ roughness: .9, map: canvasTex(270, 500, (x, w, h) => { x.fillStyle = '#5d7186'; x.fillRect(0, 0, w, h); x.strokeStyle = '#f4f4f0'; x.lineWidth = 4; x.strokeRect(2, 2, w - 4, h - 4);
     x.beginPath(); x.moveTo(0, h/2); x.lineTo(w, h/2); x.stroke(); x.beginPath(); x.arc(w/2, h/2, w*.12, 0, TAU); x.stroke();
@@ -2312,9 +2298,9 @@ export function* buildReedPark(g, P3, inst){ const grp = new THREE.Group(), R = 
     for (const [tp, tb, dir] of [[t0 - .9, t0 + .35, 1], [t1 + .9, t1 - .35, -1]]){ const gh = landH(sm, tp); bx(sm - .08, sm + .08, tp - .08, tp + .08, gh, gh + 3.3, post); bx(sm - .06, sm + .06, Math.min(tp, tb), Math.max(tp, tb), gh + 3.1, gh + 3.22, post);
       bx(sm - .9, sm + .9, tb - .03, tb + .03, gh + 2.85, gh + 3.9, white); const r = new THREE.Mesh(new THREE.TorusGeometry(.23, .02, 6, 16), rim); r.position.set(...P3(sm, tb + dir*.3, gh + 3.05)); r.rotation.x = Math.PI/2; grp.add(r); addSolid(sm, tp, .3); }  yield; }
   yield;
-  // the park sign at 7th and Wilshire: brown wood on two posts, agaves and river rocks round it
-  { const wood = std(0x5e4128, .8), ss = 1160.5, ts = -853.5, gh = landH(ss, ts), sg = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .8), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .8, map: labelTex('CHRISTINE EMERSON REED PARK', '#6b4a2b', '#f1e6cf', 1024, 300, 92) }));
-    sg.position.set(...P3(ss, ts, gh + .95)); sg.lookAt(new THREE.Vector3(...P3(1150, -843, gh + .95))); grp.add(sg);
+  // the park sign at 7th and Wilshire: brown wood on two posts, agaves and river rocks round it (just outside the corner of court 5's fence, where the laser scan leaves room)
+  { const wood = std(0x5e4128, .8), ss = 1157, ts = -850.2, gh = landH(ss, ts), sg = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .8), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .8, map: labelTex('CHRISTINE EMERSON REED PARK', '#6b4a2b', '#f1e6cf', 1024, 300, 92) }));
+    sg.position.set(...P3(ss, ts, gh + .95)); sg.lookAt(new THREE.Vector3(...P3(1146.5, -839.7, gh + .95))); grp.add(sg);
     const back = new THREE.Mesh(new THREE.BoxGeometry(2.7, .9, .1), wood); back.position.copy(sg.position); back.quaternion.copy(sg.quaternion); back.translateZ(-.07); grp.add(back);
     for (const k of [-1, 1]){ const p = new THREE.Mesh(new THREE.BoxGeometry(.14, .9, .14), wood); p.position.copy(back.position); p.quaternion.copy(sg.quaternion); p.translateX(k*1.05); p.position.y = gh + .3; grp.add(p); }
   yield;
@@ -2333,10 +2319,10 @@ export function* buildReedPark(g, P3, inst){ const grp = new THREE.Group(), R = 
   { const tree = new THREE.Group(), bark = std(0x5a4636, .9), leaf = [std(0x3f6b35, .9), std(0x4c7a3e, .9)];
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(.28, .42, 5, 8), bark); tr.position.y = 2.5; tree.add(tr);
     for (const [x, y, z, r] of [[0, 6.6, 0, 3], [2, 5.8, .8, 2.3], [-1.8, 6, -.9, 2.4], [.6, 7.6, -1.6, 2.1], [-.8, 5.4, 2, 2.2]]){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), leaf[(x > 0) | 0]); c.position.set(x, y, z); tree.add(c); }
-    const keep = [[1164, -915.5, 1245.3, -881.8], [1164, -875, 1238.5, -854], [1176, -1024, 1199, -962], [1159, -959, 1191, -915], [1205, -959, 1238.5, -932], [1152, -886, 1168, -873], [1156, -858, 1168, -848]];
+    const keep = [[1158, -920, 1246.5, -873], [1160.5, -875, 1243.2, -851.2], [1176, -1024, 1199, -962], [1159, -959, 1191, -915], [1205, -959, 1238.5, -932], [1152, -886, 1168, -873], [1152, -855, 1160, -846]];
     const spots = [], ok = (s, t) => !keep.some(([a, b, c, d]) => s > a - 2.5 && s < c + 2.5 && t > b - 2.5 && t < d + 2.5) && !roadAt(s, t) && !spots.some(([x, y]) => Math.hypot(x - s, y - t) < 7);
   yield;
-    const ring = [[1157, -851, 1157, -1027], [1157, -1027, 1246.5, -1027], [1246.5, -1027, 1246.5, -851], [1246.5, -851, 1157, -851]];
+    const ring = [[1154.8, -848, 1154.8, -1027], [1157, -1027, 1246.5, -1027], [1249.7, -1027, 1249.7, -848], [1246.5, -848, 1157, -848]];   // (west, north, east and south of the courts, as in the laser scan)
     for (const [a, b, c, d] of ring){ const L = Math.hypot(c - a, d - b); for (let u = 3; u < L; u += 8){ const s = a + (c - a)*u/L + (R() - .5)*2.5, t = b + (d - b)*u/L + (R() - .5)*2.5; if (ok(s, t)) spots.push([s, t, .8 + R()*.45, R()*TAU]); } }
     for (let i = 0; i < 40 && spots.length < 48; i++){ const s = 1160 + R()*84, t = -1024 + R()*100; if (ok(s, t)) spots.push([s, t, .8 + R()*.4, R()*TAU]); }
     for (const [s, t] of spots) addSolid(s, t, .5); inst(tree, spots); }

@@ -966,6 +966,17 @@ body:has(.overlay:not([hidden])) :is(#worldProx,.coach){visibility:hidden}
 @media(max-width:320px){.lens-tools button{width:40px}}
 
   /* mini golf: the buttons sit under the ball, not over the hole */
-  body.golfing .ridebtn{top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}
-  body.golfing #treatBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
-  body.touch.golfing .actstack{bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+  #racketHud{position:fixed;z-index:30;left:50%;top:calc(env(safe-area-inset-top,0px) + 74px);transform:translateX(-50%);display:flex;gap:10px;align-items:baseline;padding:6px 14px;border-radius:12px;background:rgba(16,32,48,.82);color:#fff;font-family:var(--body);pointer-events:none;white-space:nowrap;max-width:92vw}
+  #racketHud[hidden]{display:none}
+  #racketHud b{font-weight:800;font-size:13px;opacity:.85;overflow:hidden;text-overflow:ellipsis} #racketHud span{font-weight:900;font-size:19px} #racketHud i{font-style:normal;font-weight:700;font-size:13px;opacity:.85}
+  #racketHud.mine span{color:#d7f03c}
+  body.touch #racketHud{top:calc(var(--hudB,calc(env(safe-area-inset-top,0px) + 60px)) + 4px)}
+  body.racketing:not(.touch) .banner{top:192px}
+  body.touch.racketing .banner{top:calc(var(--hudB,72px) + 112px)!important}
+  body.racketing:not(.touch) .coach{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 122px);width:auto;padding:9px 14px}
+  body.touch.racketing .coach{top:calc(var(--hudB,calc(env(safe-area-inset-top,0px) + 60px)) + 50px)}
+  body.touch.racketing #treatBtn{font-size:22px;padding:24px 28px;animation:none}
+  body:is(.golfing,.racketing) .ridebtn{top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}
+  body:is(.golfing,.racketing) #treatBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+  body.touch:is(.golfing,.racketing) .actstack{bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+  body.touch.racketing .actstack{left:auto;right:16px;transform:none;align-items:flex-end}

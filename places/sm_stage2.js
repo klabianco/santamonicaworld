@@ -9420,3 +9420,49 @@ export function buildCourt3007(g, P3){ const grp = new THREE.Group(), mat = matt
   one([708.6, 1976.2], '#8f9494', '#7e8383', true); one([708.8, 1984.4], '#f2f1ec', '#dcdad3', true);
   one([734.8, 1978], '#e9e7e0', '#d4d2ca', false); one([732.6, 1986], '#9aa0a2', '#878d8f', false);
   g.add(grp); mergeStatic(grp); }
+// a painted facade on one wall of a footprint P (it turns itself to face out), plus a box helper on that wall (u along it, o out from it)
+function outFacade(grp, W, P, A, Bp, y0, y1, PX, bg, draw){ const L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]); let d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L], n = [d[1], -d[0]];
+  const inside = (s, t) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++){ const [a, b] = P[i], [e, f] = P[j]; if ((b > t) !== (f > t) && s < (e - a)*(t - b)/(f - b) + a) c = !c; } return c; };
+  const m0 = [(A[0] + Bp[0])/2, (A[1] + Bp[1])/2]; if (inside(m0[0] + n[0]*.3, m0[1] + n[1]*.3)){ [A, Bp] = [Bp, A]; d = [-d[0], -d[1]]; n = [d[1], -d[0]]; }
+  const at = (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o], H = y1 - y0;
+  const box = (u, o, w, dd, ya, yb, m, tilt) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, yb - ya, dd), m), q = at(u, o), r = at(u, o + 10); me.position.set(...W(...q, (ya + yb)/2)); me.lookAt(...W(...r, (ya + yb)/2)); if (tilt) me.rotateX(tilt); grp.add(me); return me; };
+  if (draw){ const tex = canvasTex(Math.round(L*PX), Math.round(H*PX), (x, w, h) => { const X = v => v*PX, Yp = y => (H - y)*PX, R = (v0, ya, v1, yb, c) => { x.fillStyle = c; x.fillRect(X(v0), Yp(yb), X(v1 - v0), (yb - ya)*PX); };
+      x.fillStyle = bg; x.fillRect(0, 0, w, h); draw(x, X, Yp, R, w/PX); }, false);
+    const fm = new THREE.Mesh(new THREE.PlaneGeometry(L, H), new THREE.MeshStandardMaterial({ map: tex, roughness: .88 })), q = at(L/2, .04), r = at(L/2, 10); fm.position.set(...W(...q, y0 + H/2)); fm.lookAt(...W(...r, y0 + H/2)); grp.add(fm); }
+  return { box, at, L, n }; }
+// 212-214 Ashland Ave (1926, Nesbitt & Miller for Josie Morgan: flats over Morgan's Cafe, which lasted two months) and 216-222 Ashland Ave at
+// 2nd St (1932, her 4-unit apartment on the corner). 212-214: cream stucco, two pent roofs of green-glazed Spanish tile, green-framed windows,
+// a teal tile base with a black stripe, two doors (the Coop on the Stoop window dog lived here 2011-2024). 216-222: white Spanish style, red
+// tile hip roof, the outside stair with a black iron railing up to the balcony in the corner notch, big black-framed windows (OPN "Street Seen"
+// 2023-2024 photos; OSM 413245222 and 413245183 = the game's 1926 and 1933 boxes). Guesses: the backs and sides, the roof shape of 216.
+export function buildAshland212(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85);
+  const A1 = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 552.4) < .8 && Math.abs(b.box[1] - 1841.2) < .8);
+  if (A1){ const P = A1.p, Y0 = Math.min(...P.map(q => landH(...q))) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 7.0, cream = mat(0xf1e6cf, .9), gt = mat(0x3f9282, .5);
+    streetExtrusion(grp, W)(P, -2, H, cream); LAND_BOXES.push([...A1.box, Y0 + H + .5]);
+    const frame = (R, v0, ya, v1, yb, panes) => { R(v0 - .12, ya - .12, v1 + .12, yb + .12, '#2f6b55'); R(v0, ya, v1, yb, '#3b4548'); for (let k = 1; k < panes; k++) R(v0 + (v1 - v0)*k/panes - .05, ya, v0 + (v1 - v0)*k/panes + .05, yb, '#2f6b55'); R(v0, yb - (yb - ya)*.3, v1, yb - (yb - ya)*.3 + .08, '#2f6b55'); };
+    const F = outFacade(grp, W, P, [552.4, 1841.2], [559.8, 1841.8], 0, H, 40, '#f1e6cf', (x, X, Yp, R, Lv) => {
+      R(0, 0, Lv, .85, '#7cc3b2'); for (let v = 0; v < Lv; v += .15) R(v, 0, v + .01, .85, '#5ea898'); R(0, .85, Lv, .95, '#1b2624'); R(0, 0, Lv, .08, '#1b2624');
+      R(.55, 0, 1.55, 2.3, '#2f6b55'); R(.65, .05, 1.45, 2.2, '#e8e2d4'); for (let y = .2; y < 2.1; y += .12) R(.7, y, 1.4, y + .03, '#8a8a84'); R(.55, 2.35, 1.55, 2.75, '#3b4548');
+      R(Lv - 1.55, 0, Lv - .55, 2.3, '#2f6b55'); R(Lv - 1.45, .05, Lv - .65, 2.2, '#7a3428'); R(Lv - 1.55, 2.35, Lv - .55, 2.75, '#3b4548');
+      frame(R, 2.35, 1.05, Lv - 2.35, 2.45, 3); frame(R, 1.0, 3.75, 2.0, 5.15, 1); frame(R, 2.55, 3.75, Lv - 2.55, 5.15, 2); frame(R, Lv - 2.0, 3.75, Lv - 1.0, 5.15, 1);
+      x.fillStyle = '#c9a85a'; for (const v of [1.05, Lv - 1.05]){ x.beginPath(); x.arc(X(v), Yp(2.95), 4, 0, 7); x.fill(); } });
+    // the two green tile pent roofs and the parapet's little raised middle
+    for (const [y, dd] of [[2.95, .55], [5.85, .7]]){ F.box(F.L/2, dd/2, F.L + .3, dd + .1, y - .06, y + .06, gt, -.35); for (let u = .1; u < F.L; u += .22) F.box(u, dd/2 + .02, .1, dd, y + .02, y + .1, mat(0x2f7a6c, .45), -.35); }
+    F.box(F.L/2, -.1, 3.2, .3, H, H + .35, cream); F.box(F.L/2, -.1, F.L + .1, .35, H - .1, H + .05, cream);
+    for (const [a, b] of [[[559.8, 1841.8], [560, 1854]], [[552.6, 1853.4], [552.4, 1841.2]]]) outFacade(grp, W, P, a, b, 0, H, 20, '#f1e6cf', (x, X, Yp, R, Lv) => { for (let v = 2.2; v < Lv - 1; v += 3.6){ R(v - .5, 3.8, v + .5, 5.0, '#2f6b55'); R(v - .42, 3.88, v + .42, 4.92, '#3b4548'); R(v - .5, 1.2, v + .5, 2.3, '#2f6b55'); R(v - .42, 1.28, v + .42, 2.22, '#3b4548'); } }); }
+  const A2 = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 568) < .8 && Math.abs(b.box[1] - 1842.8) < .8);
+  if (A2){ const P = A2.p, Y0 = Math.min(...P.map(q => landH(...q))) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 6.4, white = mat(0xf5f4ef, .9), iron = mat(0x1a1a1a, .5), roofM = mat(0xb4563a, .85);
+    streetExtrusion(grp, W)(P, -2, H, white); LAND_BOXES.push([...A2.box, Y0 + H + 2.4]);
+    const blk = (R, v0, ya, v1, yb, k) => { R(v0 - .1, ya - .1, v1 + .1, yb + .1, '#1e1e1e'); R(v0, ya, v1, yb, '#3a4246'); for (let i = 1; i < k; i++) R(v0 + (v1 - v0)*i/k - .04, ya, v0 + (v1 - v0)*i/k + .04, yb, '#1e1e1e'); R(v0 - .15, ya - .2, v1 + .15, ya - .1, '#e4e2dc'); };
+    // Ashland: the west part with the big upstairs window, the corner notch with the doors, the stair and the balcony
+    outFacade(grp, W, P, [568.6, 1842.8], [576.4, 1843.4], 0, H, 30, '#f5f4ef', (x, X, Yp, R, Lv) => { blk(R, 1.2, 3.7, 4.6, 5.4, 3); blk(R, 5.4, 3.9, 6.6, 5.2, 1); blk(R, 1.4, 1.0, 3.2, 2.3, 2); blk(R, 4.6, 1.0, 6.4, 2.3, 2); });
+    const N = outFacade(grp, W, P, [578.6, 1845.4], [582.2, 1845.8], 0, H, 30, '#f5f4ef', (x, X, Yp, R, Lv) => { R(.6, .3, 1.6, 2.5, '#2a2a2a'); R(2.2, 1.1, 3.2, 2.2, '#3a4246'); R(.7, 3.4, 1.7, 5.5, '#2a2a2a'); R(2.2, 4.0, 3.2, 5.2, '#3a4246'); });
+    N.box(N.L/2, .6, N.L, 1.2, 3.15, 3.35, white); N.box(N.L/2, 1.18, N.L, .05, 4.25, 4.3, iron); for (let u = .1; u < N.L; u += .16) N.box(u, 1.18, .03, .03, 3.35, 4.25, iron);
+    for (let k = 0; k < 10; k++){ N.box(N.L - .18 - k*.36, 1.8, .38, 1.0, -.5, .32*(k + 1), white); N.box(N.L - .18 - k*.36, 2.28, .03, .03, .32*(k + 1), .32*(k + 1) + .9, iron); }
+    N.box(N.L/2, 2.28, 4.85, .05, 2.0, 2.05, iron).rotateZ(-Math.atan2(3.2, 3.6));
+    // the 2nd St side: two floors of windows
+    outFacade(grp, W, P, [582.2, 1845.8], [582.4, 1858.6], 0, H, 30, '#f5f4ef', (x, X, Yp, R, Lv) => { for (const v of [2.4, 6.4, 10.4]){ blk(R, v - .8, 3.8, v + .8, 5.2, 2); blk(R, v - .8, 1.0, v + .8, 2.4, 2); } });
+    // a low red tile hip roof over the whole, with a white chimney on the west
+    { const [s0, t0, s1, t1] = A2.box, c = [(s0 + s1)/2, (t0 + t1)/2], m = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4), roofM); m.geometry.rotateY(Math.PI/4); m.position.set(...W(...c, H + 1.1)); m.lookAt(...W(c[0], c[1] + 10, H + 1.1)); m.scale.set((s1 - s0 + 1)/Math.SQRT2, 2.2, (t1 - t0 + 1)/Math.SQRT2); grp.add(m);
+      const ch = new THREE.Mesh(new THREE.BoxGeometry(.9, 3.6, .9), white); ch.position.set(...W(568.6, 1846, H + .8)); grp.add(ch); } }
+  g.add(grp); mergeStatic(grp); }

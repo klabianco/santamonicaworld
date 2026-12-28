@@ -63,21 +63,23 @@ export function contactShade(T, scene) {
   map.minFilter=map.magFilter=T.LinearFilter;
   map.needsUpdate=true;
   const mat=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,fog:false,
-    toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+    toneMapped:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-6});
   const mesh=new T.Mesh(new T.PlaneGeometry(1.26,1.15),mat);
   mesh.name='Foot contact';
   mesh.rotation.set(-Math.PI/2,0,0,'YXZ');
   mesh.visible=false;
   scene.add(mesh);
-  return function place(x,y,z,heading,height=0) {
+  const place=function(x,y,z,heading,height=0,wide=1) {
     mesh.visible=Number.isFinite(y) && height<1.6;
     if (!mesh.visible) return;
     const air=Math.max(0,height);
     mesh.position.set(x,y+.018,z);
     mesh.rotation.y=-heading;
-    mesh.scale.setScalar(1+air*.42);
+    mesh.scale.setScalar(1+air*.42); mesh.scale.y*=wide;   // (wide: feet planted apart)
     mat.opacity=.54*(1-air/1.6)**2;
   };
+  place.drop=()=>{ mesh.removeFromParent(); mesh.geometry.dispose(); mat.dispose(); map.dispose(); };
+  return place;
 }
 
 // Fine grain, broad weathering, vertical grain, and leaf contrast. These are

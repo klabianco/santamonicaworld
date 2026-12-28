@@ -76,7 +76,7 @@ export function makePlay(A){   // A: what the game lends (see racketApi in index
     if (age >= 0 && age < (SWING_LEN[P.swK] || .85)){ const at = own ? [S.b[0], S.b[1], S.b[2], S.p?.[0] ?? P.u, S.p?.[1] ?? P.v] : pb ? [pb[0], pb[1], m[2], P.u, P.v] : null; return { ...q, kind: P.swK || 'forehand', t: age, ...(at && P.swK !== 'serve' ? { side: (at[1] - at[4])*f, front: (at[0] - at[3])*f, h: at[2] } : {}) }; }
     return m && m[3] < .95 ? { ...q, kind: 'ready', t: age, prep: clamp(1.15 - m[3]/.95, 0, 1), side: ((pb ? pb[1] : B.v) - P.v)*f < 0 ? -.7 : .7 } : { ...q, kind: 'ready', t: 9 }; }
   function person(m, rk, c, P, side, sw, ph){ const [x, z] = xz(c, P.u, P.v), human = m.userData.kind === 'swimmer', q = { ...sw, ph, sport: c.sport, now: A.time() }; m.visible = true; m.position.set(x, c.y + (human ? 1.2 : .12), z); m.rotation.set(0, -faceOf(c, side), human ? Math.PI/2 : 0);
-    if (human) A.poseWalk(m, sw.run ? ph : 0, !!sw.run); m.userData.rkHold = [rk, look.poseSwing(m, q) || q]; rk.visible = true; }
+    if (human) A.poseWalk(m, sw.run ? ph : 0, !!sw.run); m.userData.rkHold = [rk, look.poseSwing(m, q) || q]; rk.visible = true; if (human) A.shade?.(m, c.y, sw.run ? 1.3 : 2.4); }
   // the racket goes in the hand once the real body has moved (after humanSync)
   function grip(m){ const h = m.userData.rkHold; if (!h) return; m.userData.rkHold = null; h[0].visible = m.visible; if (m.visible) look.placeRacket(h[0], m, h[1]); }
   function pose(m){ const w = W; if (!w) return; kit.body = m; kit.me ??= racketFor(w.ct.sport, 0x1e88e5); person(m, kit.me, w.ct, w.M.players[w.side], w.side, swingOf(w.M.players[w.side], w.M, w.side, w), w.ph); }

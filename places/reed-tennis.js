@@ -108,7 +108,7 @@ export function* buildReedTennis({ THREE, canvasTex, landH, addSolid, addSeatST,
   diffuseColor.rgb = vec3(.52, .435, .33)*(.90 + .12*rNoise(vQ.xy*.6) + .06*rNoise(vQ.xy*4.) + .10*mix(rNoise(vQ.xy*60.) - .5, 0., far))*(.96 + .06*rHash(floor(vQ.xy/1.5)))*(1. - .4*g); }`, glow: '.30' }), false); }
   yield;
   // ---- everything solid, in one mesh: pipes, windscreens, posts, benches, bleachers, hedges ----
-  const S = buf(), W = buf(), lens = buf(), halo = [];
+  const S = buf(), N = buf(), W = buf(), lens = buf(), halo = [];
   const box = (s0, s1, t0, t1, y0, y1, c) => { const A = P3(s0, t0, y0), Z = P3(s1, t1, y1), [x0, , z0] = A, [x1, , z1] = Z, v = (x, y, z) => [x, y, z];
     quad(S, [v(x0, y1, z0), v(x0, y1, z1), v(x1, y1, z1), v(x1, y1, z0)], c); quad(S, [v(x0, y0, z1), v(x1, y0, z1), v(x1, y1, z1), v(x0, y1, z1)], c); quad(S, [v(x1, y0, z0), v(x0, y0, z0), v(x0, y1, z0), v(x1, y1, z0)], c);
     quad(S, [v(x1, y0, z1), v(x1, y0, z0), v(x1, y1, z0), v(x1, y1, z1)], c); quad(S, [v(x0, y0, z0), v(x0, y0, z1), v(x0, y1, z1), v(x0, y1, z0)], c); };
@@ -128,7 +128,7 @@ export function* buildReedTennis({ THREE, canvasTex, landH, addSolid, addSeatST,
       tube(pt(u0, H), pt(u1, H), .024, pipe, 5); if (isGate) tube(pt(u0, 2.2), pt(u1, 2.2), .028, pipe, 5); else { tube(pt(u0, f.mid), pt(u1, f.mid), .021, pipe, 5); tube(pt(u0, .06), pt(u1, .06), .012, pipe, 4); }
       wires([pt(u0, lo), pt(u1, lo), pt(u1, H), pt(u0, H)], [[u0, lo], [u1, lo], [u1, H], [u0, H]], .0778, .052, pipe, true);
       if (f.ws && !isGate){ const n = 6, h1 = f.ws - .05, sag = [0, .5, .85, 1, .85, .5, 0], c = i % 2 ? screen : screenB;   // the windscreen, laced on: it bellies out a little and dips between ties
-        for (let k = 0; k < n; k++){ const p = mix(u0, u1, k/n), q = mix(u0, u1, (k + 1)/n), o = j => .05 + .035*sag[j], d = j => (j % 3 ? .03 : 0); for (const [ya, yb2, cc] of [[.12, h1 - .07, c], [h1 - .07, h1, hem], [.06, .12, hem]]) quad(S, [pt(p, ya, o(k)), pt(q, ya, o(k + 1)), pt(q, yb2 - (yb2 === h1 ? d(k + 1) : 0), o(k + 1)), pt(p, yb2 - (yb2 === h1 ? d(k) : 0), o(k))], cc); } }
+        for (let k = 0; k < n; k++){ const p = mix(u0, u1, k/n), q = mix(u0, u1, (k + 1)/n), o = j => .05 + .035*sag[j], d = j => (j % 3 ? .03 : 0); for (const [ya, yb2, cc] of [[.12, h1 - .07, c], [h1 - .07, h1, hem], [.06, .12, hem]]) quad(N, [pt(p, ya, o(k)), pt(q, ya, o(k + 1)), pt(q, yb2 - (yb2 === h1 ? d(k + 1) : 0), o(k + 1)), pt(p, yb2 - (yb2 === h1 ? d(k) : 0), o(k))], cc); } }
       if (!isGate){ const [s, t] = at(um), l = (u1 - u0)/2, y = yb(um); box(s - (ds ? l : .1), s + (ds ? l : .1), t - (dt ? l : .1), t + (dt ? l : .1), y - .5, y + .07, conc); } });   // a concrete curb under it
     for (const g of gates) for (const k of [-1, 1]){ const h = g + k*hw, leaf = (o, y) => { const [s, t] = at(h - k*.03 + k*o*.10); return P3(s + f.in[0]*o, t + f.in[1]*o, yb(h) + y); }, w = hw - .06;   // the two leaves, standing open into the court
       for (const [o0, y0, o1, y1] of [[.05, .1, .05, 2.1], [w, .1, w, 2.1], [.05, .1, w, .1], [.05, 2.1, w, 2.1], [.05, 1.1, w, 1.1]]) tube(leaf(o0, y0), leaf(o1, y1), .02, pipe, 5);
@@ -163,7 +163,10 @@ export function* buildReedTennis({ THREE, canvasTex, landH, addSolid, addSeatST,
     for (const [s0, t0, s1, t1, H] of HEDGES){ jit.clear(); const J = (s, t, y) => { const k = `${s.toFixed(2)},${t.toFixed(2)},${y.toFixed(2)}`; let v = jit.get(k); if (!v) jit.set(k, v = P3(s + (R() - .5)*.2, t + (R() - .5)*.2, G(s, t) - .1 + y + (y > .1 ? (R() - .5)*.16 : 0))); return v; }, C = .42;
       const face = (a, b, n, m, f) => { for (let i = 0; i < n; i++) for (let j = 0; j < m; j++){ const p = f(i/n, j/m), q = f((i + 1)/n, j/m), r = f((i + 1)/n, (j + 1)/m), o = f(i/n, (j + 1)/m); quad(S, [J(...p), J(...q), J(...r), J(...o)], leaf[(R()*5) | 0]); } }, ns = Math.ceil((s1 - s0)/C), nt = Math.ceil((t1 - t0)/C), nh = Math.ceil(H/C);
       face(0, 0, ns, nt, (u, v) => [mix(s0, s1, u), mix(t1, t0, v), H]); for (const [t, k] of [[t0, 1], [t1, 0]]) face(0, 0, ns, nh, (u, v) => [k ? mix(s1, s0, u) : mix(s0, s1, u), t, v*H]); yield; for (const [s, k] of [[s0, 0], [s1, 1]]) face(0, 0, nt, nh, (u, v) => [s, k ? mix(t1, t0, u) : mix(t0, t1, u), v*H]); yield; } }
-  make(S, lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78, side: THREE.DoubleSide }), 'solid', { glow: '.42' }), true);
+  const solid = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78, side: THREE.DoubleSide }), 'solid', { glow: '.42' }); make(S, solid, true);
+  // the windscreens are open mesh, so about a quarter of the sun comes through: one in four dots is left out of their shadow, and the soft edges blend it (GUESS: how open the weave is)
+  { const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); dm.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'void main() { if (mod(floor(gl_FragCoord.x), 2.) + mod(floor(gl_FragCoord.y), 2.) < .5) discard;'); }; dm.customProgramCacheKey = () => 'reed-screen';
+    make(N, solid, true).customDepthMaterial = dm; }
   yield;
   // chain link and nets: real wires up close, a fine veil from far away
   make(W, lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, side: THREE.DoubleSide, transparent: true, depthWrite: false, forceSinglePass: true }), 'wire', { glow: '.6',

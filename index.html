@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Earthskip</title>
 <link rel="icon" href="./earthskip.svg" type="image/svg+xml">
-<link rel="modulepreload" href="./js/graphics.js?v=sun2">
+<link rel="modulepreload" href="./js/graphics.js?v=sun3">
 <link rel="modulepreload" href="./js/foliage.js?v=grove1">
 <link rel="modulepreload" href="./js/money.js?v=1">
 <script>
@@ -642,13 +642,13 @@ import { curtains, hearth } from './js/fixture-kit.js?v=1';
 import { createPublicActions } from './js/public-actions.js?v=1';
 import { createPlantCare } from './js/plant-care.js?v=1';
 import { createLooseSeats } from './js/loose-seats.js?v=2';
-import { REED_COURTS, REED_LIFT, reedLevel, reedPaved } from './places/reed-tennis.js?v=1';
+import { REED_COURTS, REED_LIFT, reedLevel, reedPaved } from './places/reed-tennis.js?v=2';
 import { pickFloor, floorsAt, walkHeight, levelAt, ceilingLevel, carry, cutHoles, solidRamp, homeLevel, HALFWAY, onRamp as inRamp, rampH as rampY, rampAtFeet, atFeet, deckOver, gridAt, solidGrid } from './js/floors.js?v=2';
 import { newBall, faceFrom, putt as puttBall, roll as rollBall, scoreName } from './js/mini-golf.js?v=1';
 import * as HMP from './places/holeymoley/plan.js?v=1';
 import { visitorMetrics } from './js/visitors.js?v=1';
 import { createPlants } from './js/foliage.js?v=grove1';
-import { tileBlur, trackLight, contactShade, coat, treeCrown, windTime, stillWater, grassBorder, contactOutput } from './js/graphics.js?v=sun2';
+import { tileBlur, trackLight, contactShade, coat, treeCrown, windTime, stillWater, grassBorder, contactOutput } from './js/graphics.js?v=sun3';
 import { CURRENCIES, RATE_DATE, currencyFor, available, changeBalance, mergeWallet, mergeReceipts, displayUSD, formatLocal, inDollars,
   USD_PRICES, KYOTO_PRICES, cityPrices, menuPrice, parisDayMenu } from './js/money.js?v=1';
 import { details } from './js/world-details.js?v=4';
@@ -5207,6 +5207,10 @@ function syncWorldPointLights(px, py, pz){
   }
 }
 const footShade = contactShade(THREE, oceanScene);
+// The same soft shadow under everyone else's feet: other players near you, your tennis partner, and you in a match. Without it people look like they float in shade and at night.
+const bodyShades = new Map();
+function bodyShade(m, floor, lift = 0, wide = 1){ let s = bodyShades.get(m); if (!s){ if (bodyShades.size >= 24) return; bodyShades.set(m, s = { put: contactShade(THREE, oceanScene) }); } s.at = performance.now(); s.put(m.position.x, floor, m.position.z, -m.rotation.y, lift, wide); }
+function sweepShades(){ const now = performance.now(); for (const [m, s] of bodyShades) if (now - s.at > 120 || !m.visible){ s.put(); if (now - s.at > 5000){ s.put.drop(); bodyShades.delete(m); } } }
 
 /* ---------- Textures drawn on canvases (no image downloads needed) ---------- */
 const MAXANI = renderer.capabilities.getMaxAnisotropy();
@@ -12665,7 +12669,7 @@ function amesLook(m, o){ const u = m.userData; if (u.s0 == null) u.s0 = m.scale.
    when you come near a court. A court here: the middle of its net, which way it runs, and who plays you when no friend is there. */
 let RKT = null, rktLoad = null, rktCourts = [];
 const racketApi = () => ({ THREE, U, canvasTex, std, world: () => oceanWorld, ocean: () => ocean, time: () => time, paused: () => paused, save: () => save, persist: () => { markGuestDirty(); persist(); }, initAudio, sfx, banner, coach, moveInput, stopWorkout,
-  buildModel, poseWalk, humanSync, hearts: () => { heartsAt = time; }, setCam: a => { camHead = a; }, courts: () => rktCourts, busy: on => document.body.classList.toggle('racketing', on),
+  buildModel, poseWalk, humanSync, shade: (m, floor, wide) => { if (m !== playerModel(oceanScene) || camMode !== 'first') bodyShade(m, floor, 0, wide); }, hearts: () => { heartsAt = time; }, setCam: a => { camHead = a; }, courts: () => rktCourts, busy: on => document.body.classList.toggle('racketing', on),
   dress: (m, n) => { const L = buildNpcLook(n, false), wear = { shirt: L.shirt, shoes: '#ffffff', shades: L.shades }; m.userData.npcLook = L; m.userData.otherWear = wear; showGear(m, () => false, true, wear); },
   online: () => mpReady(), myKey: () => mpKey(), clock: () => Date.now() + mpClockOffset, sendNow: () => { mpSendT = 0; }, tags: () => [...others].map(([k, o]) => [k, o.ac || '', o.t || 0]), nameOf: k => others.get(k)?.n || '', isKey: (m, k) => others.get(k)?.model === m });
 function racketCourt(q){ const [x0, y0] = q.at, [x1, y1] = q.to; return { ...q, x: x0*U, z: y0*U, a: Math.atan2(y1 - y0, x1 - x0) }; }
@@ -12674,7 +12678,7 @@ function racketFind(){ const L = []; for (const c of REED_COURTS) L.push(racketC
   rktCourts = L; }
 let rktT = 0;
 function racketStep(dt){ const o = ocean; if (!o) return; if ((rktT -= dt) <= 0){ rktT = 1; const [s, t] = landST(o.x, o.y), near = s > 1040 && s < 1370 && t > -1040 && t < -730 || promRooms().some(r => r.pk && Math.abs(t - r.door) < 90 && Math.abs(s - r.fs) < 90);
-    if (near && !rktLoad) rktLoad = import('./js/racket-play.js?v=2').then(P => { racketFind(); RKT = P.makePlay(racketApi()); }).catch(e => { console.warn('tennis', e); setTimeout(() => { rktLoad = null; }, 8000); });
+    if (near && !rktLoad) rktLoad = import('./js/racket-play.js?v=3').then(P => { racketFind(); RKT = P.makePlay(racketApi()); }).catch(e => { console.warn('tennis', e); setTimeout(() => { rktLoad = null; }, 8000); });
     if (RKT && near) racketFind(); }
   RKT?.draw(dt);
   { const w = o.workout?.k === 'racket' && o.workout.ct.sport === "tennis", dk = 1 - (worldSky.state.day ?? 1); if (w && dk > .4){ const F = oceanScene.userData.skyFill; F.intensity = 1.5*dk; F.color.set(0xf2f5ff); racketStep.lit = true; } else if (racketStep.lit){ racketStep.lit = false; SUNLIT.inside = clamp(SUNLIT.inside, .01, .99); SKYCLOCK.next = 0; } } }   // (under the court lights at night you can see the players)
@@ -20841,7 +20845,7 @@ function loadSM2(){
   if (sm2LoadP) return sm2LoadP;
   const api = { THREE, U, TAU, std, canvasTex, labelTex, mergeGeometries, mergeStatic, mulberry, clamp, lerp, inPoly, landH, landST, landXY, pierDeckH, pierSides, addSeatST, addSolid, roadAt, inclineAt, parkCurb, palm, MAXANI, CITY, XST, LAND_BOXES, SKYCLOCK, BLOCK1100, OCEAN1300, REED, PALI_SPOTS, PIERSIGN, PIER_DO, PIER_SPOTS, PP, PARK_ANIM, MIDWAY, CAROUSEL, carouselBoardTex, carouselPanelTex, carouselStep, buildPlayland, buildHippoInside, buildPelican, DSM, dsmE, dsmP, ELINE, elineAt, elineStep, WINDWARD, NBEACH, SOUTH, SHELTER, DOG_BREEDS, DOG_COLLARS, buildDogMesh, SIGN_GLYPH, MICHAELS, MARI, oceanWorld, openPlaceMenu, banner, sfx, initAudio, windOf, fenceS, AIR, AQUA, AQUA_TANKS, AVES, BAY_TOWERS, BBB, BEACHLOT, BEACON, BERG, BRIDGEWORK, CAR_MAT, CHESS, FIRE1, FISH, TARGET420, PARK500, BWAY600, OCEANVIEW, FCCS, MURAL710, MONICA_CC, AZ604, SMB501, SMB429, SMB502, SITE1435, SMB_SW, WIL530, SIXTH1218, WIL601, YMCA6, SMCT, SIXTH1423, SIXTH1422, SIXTH1519, SEVENTH1530, FIFTH1430, KINGS, ZUCKY, PALI, OFW505, VSUITES, CADILLAC, OFW321, VBSUITES, GOODSEE, CHARLY, BIGDADDY, VENV, BREEZE, MUCKHOUSE, CIRCLEBLK, MAIN_TREES, VB_POLICE, GOLD, INCLINE, LIBRARY, LOTS, MBV, OCEAN_HOTELS, OMB, OVERX, PCHL, POSTOFFICE, SOUTHP, SWINGS, TONGVA, VEH_COLORS, VEH_MIX, VPIER, VPLAY, W100, addDetail, addMonkeyBars, aquaOpenNow, bergFree, bldAt, buildCanalHouses, buildFairFront, buildFairLobby, buildFairPool, buildFairTower, buildLinnie, buildTongvaReal, canalD, carGeo, geoToGame, goldOf, incH, incSea, landColor, laneRoute, lotInit, mbvFence, onRoadway, overInit, overNear, paintOn, parked, pchHalf, pchIn, pchJoin, pchMid, pickW, rampH, roundRect, segD, shoreOf, smooth, vpierDeck, vpierInit, vpierSpan, setPacPark: v => { pacPark = v; }, pulseHearts: () => { heartsAt = time; } };
   // Most of the city is in this file. If it doesn't arrive (a busy iPad, a weak connection) ask again: giving up left an open field with no walls or fences
-  const get = n => import('./places/sm_stage2.js?v=8' + (n ? '&again=' + n : '')).then(m => { m.init(api); SM2_MOD = m; return m; }).catch(e => { console.warn('SM2 load failed', e?.stack || e); traceLog('miss', { f: 'sm2', n, msg: String(e?.message || e).slice(0, 100) });
+  const get = n => import('./places/sm_stage2.js?v=9' + (n ? '&again=' + n : '')).then(m => { m.init(api); SM2_MOD = m; return m; }).catch(e => { console.warn('SM2 load failed', e?.stack || e); traceLog('miss', { f: 'sm2', n, msg: String(e?.message || e).slice(0, 100) });
     if (n >= 6){ sm2LoadP = null; return null; } return new Promise(r => setTimeout(r, Math.min(8000, 700*2**n))).then(() => get(n + 1)); });
   return sm2LoadP = get(0);
 }
@@ -22841,6 +22845,7 @@ function render3D(dt){
         !ocean.onBoat && !ocean.vehicle && !ocean.surfing && !ocean.ride && !ocean.skating)
       footShade(px, shadowY, pz, ocean.ang, ocean.landJump ? ocean.jumpY-shadowY : 0);
     else footShade();
+    sweepShades();
     updSpray(dt, wy); stepBeams(dt);
     fpPitch = ocean.workout?.key === 'swing' && PARK_ANIM.swing ? PARK_ANIM.swing.pivot.rotation.z*.9 - .05 : ocean.workout?.pitch ? ocean.workout.pitch*.85 - .05 : ocean.onLand ? -.05 : (ocean.pitch || 0);   /* (on the Seaside Swing you tip back and forth with the bench) */ fpEye = ocean.car || ocean.customDrive ? .55 : ocean.workout?.k === 'wheel' || ocean.workout?.k === 'coaster' || KID_RIDES[ocean.workout?.key] ? .25 : ocean.onLand ? 1.05 : .1; m.visible = camMode !== 'first' && ocean.workout?.k !== 'golf' && !VEH[ocean.vehicle]?.hide && !ocean.car && !ocean.customDrive; updateGearLook(m, (!!ocean.onLand || !!ocean.landJump) && !ocean.onShip && !ocean.onBoat);   /* (a jump on land keeps your clothes on) */ updDiveLight(ocean.wIn ? 1 : Math.max(OC.dark, 1 - Math.exp(-dep/7)));   // how dark it is around you, 0 to 1
     houseLook(ocean, dt); casinoLook(ocean, dt); houseItems(ocean, dt); camAir = ocean.onLand ? 0 : Math.min(12, Math.max(0, (ocean.jumpY || 0) - Math.max(0, groundAt(ocean.x, ocean.y)))); rideCamStep(dt);   // (camAir: height above the ground under you, not above the sea: flying from the Promenade, 25 m up, put the camera 18 m back)
@@ -24216,7 +24221,8 @@ function drawOthers(t, viewer = ocean, layer = oceanWorld, zooGesture = null, se
     const seated = o.ac !== 'zoo' && !!o.rd && placeOtherRider(o, m, u);   // (on a ride: in their seat, moving with the ride)
     humanSync(m); if (u.rkHold) RKT?.grip(m);   // (other players are real people too)
     if (fitGrip) fitGrip(m,o.sa);
-    if (!seated && o.tag) o.tag.position.set(o.sx*U, o.sw + (o.l ? 1.2 : .9), o.sy*U); }
+    if (!seated && o.tag) o.tag.position.set(o.sx*U, o.sw + (o.l ? 1.2 : .9), o.sy*U);
+    if (layer === oceanWorld && !seated && !o.board && (o.l === 1 || o.l === 4) && u.kind === 'swimmer' && Math.abs((o.p ?? 0) - Math.PI/2) < .3 && Math.hypot(o.sx - viewer.x, o.sy - viewer.y)*U < 30){ const f = visibleFloor(o.sx*U, o.sy*U, o.sw - 1.2); bodyShade(m, f, Math.max(0, o.sw - 1.2 - f)); } }
 }
 /* ---------- Live AI Builder Agents: real AI coding agents building Earthskip in real time! ----------
    Authorized agents publish live state to RTDB /agents/<id>:

@@ -642,7 +642,9 @@ import { curtains, hearth } from './js/fixture-kit.js?v=1';
 import { createPublicActions } from './js/public-actions.js?v=1';
 import { createPlantCare } from './js/plant-care.js?v=1';
 import { createLooseSeats } from './js/loose-seats.js?v=2';
-import { pickFloor, floorsAt, levelAt, ceilingLevel, carry, cutHoles } from './js/floors.js?v=1';
+import { pickFloor, floorsAt, levelAt, ceilingLevel, carry, cutHoles, solidGrid } from './js/floors.js?v=1';
+import { newBall, faceFrom, putt as puttBall, roll as rollBall, scoreName } from './js/mini-golf.js?v=1';
+import * as HMP from './places/holeymoley/plan.js?v=1';
 import { visitorMetrics } from './js/visitors.js?v=1';
 import { createPlants } from './js/foliage.js?v=grove1';
 import { tileBlur, trackLight, contactShade, coat, treeCrown, windTime, stillWater, grassBorder, contactOutput } from './js/graphics.js?v=sun2';
@@ -8966,7 +8968,7 @@ function hopOff(o){ const S = BUS.stopAt; if (!S) return; o.workout = null; cons
      ?stops=[{"title":"The pier","lat":34.0094,"lon":-118.4973},...]   (JSON, or the same JSON in base64url): numbered markers, and a gold arrow from stop to stop
      ?ref=plantrip   where the visitor came from (kept with their swimmer)
    Visitors play without logging in. Only the places built so far work: Santa Monica, and San Francisco's Fisherman's Wharf. */
-const PLACE_ALIASES = { zoo:'zoo', 'san-diego-zoo':'zoo', sm: 'prom', promenade: 'prom', prom: 'prom', pier: 'pier', park: 'park', palisades: 'park', fairmont: 'park', shelter: 'shelter', 'animal-shelter': 'shelter', dogs: 'shelter', pets: 'shelter', mv: 'mv-finisterra', missionviejo: 'mv-finisterra', 'mission-viejo': 'mv-finisterra', finisterra: 'mv-finisterra', '27826': 'mv-finisterra',
+const PLACE_ALIASES = { 'holey-moley': 'holey-moley', holeymoley: 'holey-moley', zoo:'zoo', 'san-diego-zoo':'zoo', sm: 'prom', promenade: 'prom', prom: 'prom', pier: 'pier', park: 'park', palisades: 'park', fairmont: 'park', shelter: 'shelter', 'animal-shelter': 'shelter', dogs: 'shelter', pets: 'shelter', mv: 'mv-finisterra', missionviejo: 'mv-finisterra', 'mission-viejo': 'mv-finisterra', finisterra: 'mv-finisterra', '27826': 'mv-finisterra',
   sf: 'sf', 'san-francisco': 'sf', wharf: 'sf', kyoto: 'kyoto-core', gion: 'kyoto-core', 'kyoto-core': 'kyoto-core',
   fushimi: 'kyoto-fushimi', 'kyoto-fushimi': 'kyoto-fushimi', arashiyama: 'kyoto-arashiyama', 'kyoto-arashiyama': 'kyoto-arashiyama',
   getty: 'getty-center', 'getty-center': 'getty-center', disney: 'disney-resort', disneyland: 'disney-resort', 'disney-resort': 'disney-resort', hb: 'hb-pier', 'huntington-beach': 'hb-pier', 'hb-pier': 'hb-pier',
@@ -9007,7 +9009,7 @@ function visitArrive(){ const V = VISIT, o = ocean; if (!V || V.done || !o) retu
   const booth = !V.at && V.place ? PHONE_BOOTHS.find(b => b.id === V.place) : null;
   const where = booth ? (() => { const [x, y] = landXY(booth.s, booth.t); return { city: boothCity(booth), pack: booth.pack || null, x, y, booth }; })() : (V.at ? geoToGame(V.at.lat, V.at.lon) : null);
   if (where && !where.pack && where.city !== 'sf') queueVenice(landST(where.x, where.y)[1]);
-  if (!where?.pack && where?.city !== 'sf' && (!smBuilt || (BG_TASKS.length && booth?.id !== 'prom'))) ensureSantaMonica();   // only build Santa Monica if landing in Santa Monica!
+  if (!where?.pack && where?.city !== 'sf' && (!smBuilt || (BG_TASKS.length && booth?.id !== 'prom' && booth?.id !== 'holey-moley'))) ensureSantaMonica();   // only build Santa Monica if landing in Santa Monica!
   const places = V.stops.map(s => ({ ...s, g: geoToGame(s.lat, s.lon) }));
   const go = () => { if (where){ o.x = where.x; o.y = where.y; o.vx = o.vy = 0; walkRef = where.booth?.lvl && MQ.L ? MQ.L[where.booth.lvl] + .3 : 1e9; o.gh = groundAt(o.x, o.y); walkRef = o.gh + .3; o.onLand = true; camInit = false; if (where.booth?.ang != null) o.ang = camHead = where.booth.ang;
       if (V.at && V.heading != null){ const a = geoToGame(V.at.lat + Math.cos(V.heading*Math.PI/180)*1e-4, V.at.lon + Math.sin(V.heading*Math.PI/180)*1.2e-4); if (a) o.ang = camHead = Math.atan2(a.y - o.y, a.x - o.x); }
@@ -10472,6 +10474,7 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     const Tl = []; for (let v = -2700; v < -2300; v += 20) Tl.push(v); for (let v = -2300; v < -1480; v += 10) Tl.push(v); for (let v = -1480; v < -1030; v += 4) Tl.push(v); for (let v = -1030; v < -330; v += 10) Tl.push(v); for (let v = -330; v < 114; v += 4) Tl.push(v); for (let v = 114; v < 200; v += 10) Tl.push(v); for (let v = 200; v <= 420; v += 20) Tl.push(v); for (let v = 460; v <= (SOUTHP.on ? 4800 : 3000); v += 40) Tl.push(v);   // (south: Ocean Park and Venice's flat beach)
     // stairwells down through a shop floor (Barnes & Noble): the ground must open up there, or you'd look down into... the ground
     const WELLS = promRooms().filter(r => r.down).map(r => { const a = r.fs, b = r.fs + r.inw*(r.D + .12); return [Math.min(a, b), Math.max(a, b), r.t0, r.t1, r.down.yB - 1.5]; });   // (under the whole store: the downstairs runs under all of it, and the street's ground cut through its rooms; a little past the back wall so the edge of the hole hides behind it)
+    for (const r of promRooms().filter(r => r.hm)) WELLS.push([r.fs + .1, r.fs + r.D, r.t0, r.t1, r.floor - .4]);   // (Holey Moley: the hall is level with the sidewalk at its door; the ground behind rises)
     for (const r of promRooms().filter(r => r.jr)) WELLS.push([r.fs - r.D, r.fs, r.t0, r.t1, r.lvs[0].y - 1.5]);   // (John Reed's lower level runs under the whole building)
     for (const [s0, s1, t0, t1] of WELLS){ S.push(s0 - .05, s0 + .05, s1 - .05, s1 + .05); Tl.push(t0 - .05, t0 + .05, t1 - .05, t1 + .05); }
     S.sort((a, b) => a - b); Tl.sort((a, b) => a - b);
@@ -10635,7 +10638,8 @@ function* buildCoastSteps(){   // (in steps: the loading screen runs one batch a
     const pal = PAL[b.k] || PAL[3], onProm = t1 > PROM.t0 - 12 && t0 < PROM.t1 + 12 && ((s0 < PROM.s0 + 1.5 && s1 > PROM.s0 - 2.5) || (s0 > PROM.s1 - 2.5 && s0 < PROM.s1 + 1.5)), pav = s0 > PROM.s0 + 4 && s1 < PROM.s1 - 4 && tc > PROM.t0 && tc < PROM.t1;
     const ERA = b.yr && b.yr < 1930 ? [0xece2cc, 0xd9b98f, 0xb8674c, 0xf1e9da, 0xc9a27e] : b.yr && b.yr < 1950 ? [0xf2efe8, 0xe6dac6, 0xd8c7a8, 0xefe4cf] : b.yr && b.yr < 1980 ? [0xf4f2ee, 0xdcd8d0, 0xe9e4da] : b.yr ? [0xffffff, 0xd5d9dc, 0x9aa5ad, 0x3a444c, 0xf0ece4] : [0xefe8dc];
     if (pav){ b.noRoof = true; pavilions.push(b); continue; }
-    if (b.apple){ b.noRoof = true; continue; }   // (the Apple Store is built by hand: buildAppleStore)
+    if (b.apple || (Math.abs(s0 - 665.4) < .2 && Math.abs(t0 + 564) < .2)){ b.noRoof = true; continue; }   // (1315, Holey Moley: its walls and roof are in buildBlock1300, so its two floors are open inside)
+      // (the Apple Store is built by hand: buildAppleStore)
     if (inSMP(sc, tc)){ b.noRoof = true; continue; }
     if (sc > 2600 && b.k === 3 && b.h < 9){ extrude(b.p, b.base, b.top, [0xb7bcbf, 0xa9aeb1, 0xc4c6c4, 0x9fa6aa][hashOf(b) % 4], 0x8e9396, true); continue; }   // (Bergamot Station: the old rail-yard warehouses, gray corrugated metal, no windows)
     if (BY_HAND.has(b.name) || (b.look && b.look.s === 192 && b.look.t === 132)){ b.noRoof = true; continue; }   // (Casa del Mar, Shutters and the lifeguard headquarters: see buildBeachHotels)
@@ -11252,7 +11256,7 @@ const BRAND_MENU = {   // what the real places sell (a few favorites each)
   'MINISO': [M('🧸', 'Plush toy', 15, 'hug'), M('🎧', 'Pink headphones', 25, 'wear', { slot: 'phones', col: '#f48fb1' }), M('🎧', 'White headphones', 25, 'wear', { slot: 'phones', col: '#f4f4f0' }), M('🖊️', 'Cute pen', 3, 'play', { say: 'So cute!' })],
   'Wilson': [M('🏀', 'Basketball', 20, 'ball', { ball: 'bball' }), M('🎾', 'Tennis racket and ball', 30, 'ball', { ball: 'tennis' }), M('🏈', 'Football', 20, 'ball', { ball: 'football' }), M('👕', 'Wilson T-shirt', 30, 'wear', { slot: 'shirt', col: '#c8102e', g: 'wilson_tee' })],
   'Gacha & Catch': [M('🥚', 'Capsule toy', 5, 'gacha'), M('🥚', 'Capsule toy (5 pack)', 20, 'gacha', { left: 5 })],
-  'Holey Moley': [M('🍔', 'Slider', 8), M('🍕', 'Pizza', 10), M('🥨', 'Churros', 6), M('🍦', 'Ice cream', 6), M('🍋', 'Lemonade', 4, 'drink')],
+  'Holey Moley': [M('🍕', 'Margherita pizza', 21), M('🍕', 'Supreme pizza', 21), M('🍕', 'Hot Honey Pepperoni pizza', 22), M('🍗', 'Firecracker Chicken Bites', 16), M('🧀', 'Golden Cheddar Bites', 12), M('🥨', 'Pretzel Bites', 12), M('🌽', 'Elote Corn Ribs', 14), M('🍟', 'Waffly Good Fries', 9), M('🥑', 'Holey Guacamole Nachos', 17), M('🍋', 'Lemonade', 4, 'drink')],
   'TMNT Pizzeria': [M('🍕', 'Cheese slice', 6), M('🍕', 'Pepperoni slice', 7), M('🍕', 'Whole pie to share', 22, 'eat', { bites: 8 }), M('🧄', 'Garlic knots', 5), M('🥤', 'Soda', 4, 'drink')],   // (New York–style pies)
   'Ugo': [M('🍨', 'Gelato', 6), M('🍰', 'Tiramisu', 7), M('☕', 'Hot chocolate', 5, 'drink')],
   'Lids': COLORS.map(([c, h]) => M('👕', `${c} T-shirt`, 40, 'wear', { slot: 'shirt', col: h })), 'Dodgers Clubhouse': [M('🧢', 'Dodgers cap', 35, 'wear', { slot: 'hat', col: '#005a9c' }), M('👕', 'Dodgers jersey', 60, 'wear', { slot: 'shirt', col: '#f4f4f0', g: 'dodgers_jersey' }), M('👕', 'Dodgers LA tee', 35, 'wear', { slot: 'shirt', col: '#005a9c', g: 'dodgers_tee' })],
@@ -11812,38 +11816,61 @@ function rideStep(o, w, dt){ const P = pacPark; o.vx = o.vy = 0; o.walking = fal
     if (camMode === 'first') p.add(new THREE.Vector3(S.fwd.x, 0, S.fwd.z).normalize().multiplyScalar(-.55)); }   // (your eyes in your seat: the eye view sits a little ahead of where you are)
   o.x = p.x/U; o.y = p.z/U; w.x = o.x; w.y = o.y; w.py = p.y; o.ang = face; }
 function endRide(o, w, msg){ o.workout = null; const [x, y] = landXY(w.sp.es, w.sp.et); o.x = x; o.y = y; walkRef = pierDeckH(w.sp.es) + .5; o.gh = groundAt(x, y); banner(msg, ''); [523, 659, 784].forEach((f, i) => sfx(f, .12, 'triangle', .04, i*.1)); }
-// ---- mini golf at Holey Moley: walk up to a tee, aim with left/right (or the stick), tap Putt when the power is right ----
-let golfVis = null;
-function golfMeshes(){ if (golfVis) return golfVis; const ball = new THREE.Mesh(new THREE.SphereGeometry(.06, 14, 10), std(0xffffff, .3)), line = new THREE.Mesh(new THREE.BoxGeometry(1, .02, .04), new THREE.MeshBasicMaterial({ color: 0xffeb3b }));
-  const club = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, .95, 6), std(0x9aa0a6, .3, .6)); const head = new THREE.Mesh(new THREE.BoxGeometry(.04, .05, .14), std(0x333333, .4, .5)); head.position.y = -.47; club.add(head);
-  for (const m of [ball, line, club]){ m.visible = false; oceanScene.add(m); } return golfVis = { ball, line, club }; }
-function startGolf(r, sp){ const o = ocean; if (!o || paused) return; initAudio(); const H = r.golf[sp.hole];
-  o.workout = { k: 'golf', r, sp, h: H, b: { d: H.tee[0], t: H.tee[1], vd: 0, vt: 0 }, aim: Math.atan2(H.cup[1] - H.tee[1], H.cup[0] - H.tee[0]), pow: 0, phase: 'aim', strokes: 0, t0: time, tapT: -9, lvl: 1, n: 0 };
-  golfBehind(o, o.workout); camHead = o.ang; banner(`⛳ Hole ${sp.hole + 1}: ${H.name}`, 'Aim with left and right. Tap Putt when the yellow line is just right'); sfx(660, .1, 'triangle', .05); }
-function golfBehind(o, w){ const r = w.r, b = w.b, S = d => r.fs + r.inw*d, pd = b.d - Math.cos(w.aim)*.55, pt = b.t - Math.sin(w.aim)*.55;
-  const [x, y] = landXY(S(pd), pt), [bx, by] = landXY(S(b.d), b.t); o.x = x; o.y = y; w.x = x; w.y = y; o.ang = Math.atan2(by - y, bx - x); }
-function golfStep(o, w, dt){ const r = w.r, H = w.h, b = w.b, S = d => r.fs + r.inw*d, G = golfMeshes(); o.vx = o.vy = 0; o.walking = false; o.air = airMax(); o.idle = 0; o.x = w.x; o.y = w.y;
+// ---- mini golf: walk up to a tee, aim with left/right (or the stick), tap Putt when the power is right. How the ball rolls is js/mini-golf.js; r.golf holds the holes ----
+let golfVis = null; const GOLF = { ball: 0xffffff, card: {} };
+function golfMeshes(){ if (golfVis) return golfVis; const ball = new THREE.Mesh(new THREE.SphereGeometry(.05, 16, 12), new THREE.MeshBasicMaterial({ color: GOLF.ball, fog: false })), line = new THREE.Mesh(new THREE.BoxGeometry(1, .012, .035), new THREE.MeshBasicMaterial({ color: 0xffeb3b, toneMapped: false }));
+  const club = new THREE.Mesh(new THREE.CylinderGeometry(.013, .013, .9, 6), std(0xc4c8cc, .3, .6)), head = new THREE.Mesh(new THREE.BoxGeometry(.04, .05, .15), std(0xff4fa3, .4)); head.position.y = -.45; club.add(head);
+  const shade = new THREE.Mesh(new THREE.CircleGeometry(.055, 16), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .4, depthWrite: false })); shade.rotation.x = -Math.PI/2;
+  for (const m of [ball, line, club, shade]){ m.visible = false; m.userData.noBatch = true; oceanScene.add(m); } return golfVis = { ball, line, club, shade }; }
+const golfFloor = w => w.r.lvs ? w.r.lvs[w.h.lv ?? 1].y : w.r.floor, golfXY = (w, x, y) => landXY(w.r.fs + w.r.inw*x, roomT(w.r, y));
+function startGolf(r, sp){ const o = ocean; if (!o || paused) return; initAudio(); const H = r.golf[sp.hole], b = newBall(H);
+  o.workout = { k: 'golf', r, sp, h: H, b, aim: faceFrom(H, b), pow: 0, phase: 'aim', strokes: 0, t0: time, tapT: -9, lvl: 1, n: 0, ex: o.x, ey: o.y };
+  golfBehind(o, o.workout); camHead = o.ang; banner(`⛳ Hole ${H.n}: ${H.name}`, `Par ${H.par}. Aim with left and right, then tap Putt when the yellow line is just right`); sfx(660, .1, 'triangle', .05); }
+function golfBehind(o, w){ const b = w.b, [x, y] = golfXY(w, b.x - Math.cos(w.aim)*.55, b.y - Math.sin(w.aim)*.55), [bx, by] = golfXY(w, b.x, b.y); o.x = x; o.y = y; w.x = x; w.y = y; o.ang = Math.atan2(by - y, bx - x); }
+function golfStep(o, w, dt){ const H = w.h, b = w.b, G = golfMeshes(), y0 = golfFloor(w); o.vx = o.vy = 0; o.walking = false; o.air = airMax(); o.idle = 0; o.x = w.x; o.y = w.y; o.gh = y0; walkRef = y0 + .3;
   if (w.phase === 'aim'){ const s = moveInput();
-    if (Math.abs(s.x) > .15){ const wa = a => { const [x0, y0] = landXY(S(b.d), b.t), [x1, y1] = landXY(S(b.d + Math.cos(a)), b.t + Math.sin(a)); return Math.atan2(y1 - y0, x1 - x0); };   // (which way round the aim turns in the world)
+    if (Math.abs(s.x) > .15){ const wa = a => { const [x0, z0] = golfXY(w, b.x, b.y), [x1, z1] = golfXY(w, b.x + Math.cos(a), b.y + Math.sin(a)); return Math.atan2(z1 - z0, x1 - x0); };   // (which way round the aim turns in the world)
       w.aim += s.x*dt*1.3*(angDiff(wa(w.aim + .01), wa(w.aim)) > 0 ? 1 : -1); }   // right: the line swings right on screen; left: left
+    if (s.y < -.6){ w.back = (w.back || 0) + dt; if (w.back > .7) return stopWorkout(); } else w.back = 0;   // (hold back to walk away)
     w.pow = .5 - .5*Math.cos((time - w.t0)*2.4); golfBehind(o, w); }
-  else if (w.phase === 'roll'){ const sp = Math.hypot(b.vd, b.vt);
-    if (sp < .06){ b.vd = b.vt = 0; w.phase = 'aim'; w.aim = Math.atan2(H.cup[1] - b.t, H.cup[0] - b.d); golfBehind(o, w); camHead = o.ang; }   // (walk up to the ball, and look down the line)
-    else { const k = Math.max(0, sp - 1.15*dt)/sp; b.vd *= k; b.vt *= k; let nd = b.d + b.vd*dt, nt = b.t + b.vt*dt, hit = false;
-      if (nt < H.la + .08 || nt > H.lb - .08){ b.vt = -b.vt*.8; nt = clamp(nt, H.la + .08, H.lb - .08); hit = true; }
-      if (nd < H.d0 + .08 || nd > H.d1 - .08){ b.vd = -b.vd*.8; nd = clamp(nd, H.d0 + .08, H.d1 - .08); hit = true; }
-      for (const [da, db, ta, tb] of H.obs) if (nd > da - .06 && nd < db + .06 && nt > ta - .06 && nt < tb + .06){ if (b.d > da - .06 && b.d < db + .06) b.vt = -b.vt*.8; else b.vd = -b.vd*.8; nd = b.d; nt = b.t; hit = true; }
-      if (hit) sfx(260, .04, 'square', .02); b.d = nd; b.t = nt;
-      if (Math.hypot(b.d - H.cup[0], b.t - H.cup[1]) < .13 && sp < 3){ w.phase = 'in'; w.inT = time; heartsAt = time; [523, 659, 784, 1046].forEach((f, i) => sfx(f, .12, 'triangle', .05, .15 + i*.08));
-        const n = w.strokes, par = H.par; banner(n === 1 ? 'HOLE IN ONE! ⛳🎉' : n < par ? `Birdie! ${n} putts` : n === par ? `Par! ${n} putts` : `In! ${n} putts`, n === 1 ? 'Amazing!' : 'Walk to another tee to play the next hole'); } } }
+  else if (w.phase === 'roll'){ const ev = rollBall(H, b, Math.min(dt, .05));
+    if (ev.has('wall')) sfx(260, .04, 'square', .02); if (ev.has('tunnel')){ sfx(420, .35, 'sine', .035, 0, 300); w.say = time; } if (ev.has('out')) sfx(700, .12, 'triangle', .04, 0, -200); if (ev.has('weak')) banner('A bit more power!', 'It rolled back down. Give it some elbow grease');
+    if (ev.has('cup')){ w.phase = 'in'; w.inT = time; heartsAt = time; [523, 659, 784, 1046].forEach((f, i) => sfx(f, .12, 'triangle', .05, .15 + i*.08)); GOLF.card[H.n] = Math.min(GOLF.card[H.n] || 99, w.strokes);
+      const C = GOLF.card, ns = Object.keys(C), of = w.r.golf.length, sum = ns.reduce((n, k) => n + C[k], 0), par = w.r.golf.reduce((n, q) => n + (C[q.n] ? q.par : 0), 0), d = sum - par, how = d ? `${Math.abs(d)} ${d < 0 ? 'under' : 'over'} par` : 'even par';
+      banner(scoreName(w.strokes, H.par), ns.length === of ? `🏆 All ${of} holes: ${sum} putts, ${how}!` : `${ns.length} of ${of} holes played, ${how}. Hole ${H.n % of + 1} is next`); }
+    else if (ev.has('stop')){ w.phase = 'aim'; w.t0 = time; w.aim = faceFrom(H, b); golfBehind(o, w); camHead = o.ang; } }   // (walk up to the ball, and look down the line)
   else if (w.phase === 'in' && time - w.inT > 2.2) return stopWorkout();
-  const y = r.floor + .07, [bx, by] = landXY(S(b.d), b.t); G.ball.visible = w.phase !== 'in'; G.ball.position.set(bx*U, y, by*U);
-  const L = .3 + w.pow*1.6, [ex, ey] = landXY(S(b.d + Math.cos(w.aim)*L/2), b.t + Math.sin(w.aim)*L/2), [fx, fy] = landXY(S(b.d + Math.cos(w.aim)), b.t + Math.sin(w.aim));
-  G.line.visible = w.phase === 'aim'; G.line.position.set(ex*U, r.floor + .03, ey*U); G.line.scale.x = L; G.line.rotation.y = -Math.atan2(fy - by, fx - bx);
-  G.club.visible = true; const sw = time - w.tapT < .35 ? Math.sin((time - w.tapT)/.35*Math.PI)*.5 : 0, hp = w.phase === 'aim' ? { d: b.d, t: b.t, aim: w.aim } : w.hit || { d: b.d, t: b.t, aim: w.aim },   // (in your hands, where you putted from: it doesn't follow the ball)
-    [cx, cy] = landXY(S(hp.d - Math.cos(hp.aim)*(.16 + sw*.3)), hp.t - Math.sin(hp.aim)*(.16 + sw*.3));
-  G.club.position.set(cx*U, r.floor + .5, cy*U); G.club.rotation.set(0, -o.ang, .12); }
-function golfPutt(w){ if (w.phase !== 'aim') return; w.hit = { d: w.b.d, t: w.b.t, aim: w.aim }; const v = .5 + w.pow*4.6; w.b.vd = Math.cos(w.aim)*v; w.b.vt = Math.sin(w.aim)*v; w.strokes++; w.phase = 'roll'; sfx(520, .05, 'square', .04); sfx(180, .08, 'triangle', .04); }
+  const [bx, bz] = golfXY(w, b.x, b.y), y = y0 + b.h; G.ball.visible = w.phase !== 'in' || time - w.inT < .25; G.ball.position.set(bx*U, y + .05, bz*U); G.shade.visible = w.phase !== 'in' && !b.tun; G.shade.position.set(bx*U, y + .012, bz*U);
+  const L = .3 + w.pow*1.6, [ex, ez] = golfXY(w, b.x + Math.cos(w.aim)*L/2, b.y + Math.sin(w.aim)*L/2), [fx, fz] = golfXY(w, b.x + Math.cos(w.aim), b.y + Math.sin(w.aim));
+  G.line.visible = w.phase === 'aim'; G.line.position.set(ex*U, y + .03, ez*U); G.line.scale.x = L; G.line.rotation.y = -Math.atan2(fz - bz, fx - bx);
+  G.club.visible = true; const sw = time - w.tapT < .35 ? Math.sin((time - w.tapT)/.35*Math.PI)*.5 : 0, hp = w.phase === 'aim' || !w.hit ? { x: b.x, y: b.y, h: b.h, aim: w.aim } : w.hit,   // (in your hands, where you putted from: it doesn't follow the ball)
+    [cx, cz] = golfXY(w, hp.x - Math.cos(hp.aim)*(.14 + sw*.3), hp.y - Math.sin(hp.aim)*(.14 + sw*.3));
+  G.club.position.set(cx*U, y0 + hp.h + .48, cz*U); G.club.rotation.set(0, -o.ang, .12); }
+function golfPutt(w){ if (w.phase !== 'aim') return; w.hit = { x: w.b.x, y: w.b.y, h: w.b.h, aim: w.aim }; puttBall(w.b, w.aim, .5 + w.pow*4.6); w.strokes++; w.phase = 'roll'; sfx(520, .05, 'square', .04); sfx(180, .08, 'triangle', .04); }
+/* ---- Holey Moley Golf Club, 1315 3rd Street Promenade: laid out from a walk through the real one on Dec 26, 2026. Its plan and every set are in places/holeymoley;
+   they load when you come near, and are built a slice at a time. Here: the floors, the seats, the holes and the things to do, joined to the game. */
+const HM = { room: null, st: 0, K: null };
+const hmFonts = () => { if (HM.fonts) return HM.fonts; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Pacifico&display=swap'; document.head.append(l);
+  return HM.fonts = Promise.race([new Promise(r => { l.onload = l.onerror = r; }).then(() => Promise.all(['400 20px Pacifico', '900 20px Nunito', '800 20px Nunito'].map(f => document.fonts.load(f)))), new Promise(r => setTimeout(r, 2500))]).catch(() => {}); };   // (the neon handwriting; drawn with what's there if it doesn't come)
+function* hmBuild(M, mods){ const r = HM.room, it = M.build({ THREE, canvasTex }, mods); let q; while (!(q = it.next()).done) yield; const K = q.value, [x, z] = landXY(r.fs, r.t0), site = new THREE.Group();
+  K.root.position.set(x*U, r.floor, z*U); if (r.inw < 0) K.root.rotation.y = Math.PI; site.add(K.root); oceanWorld.add(coastVisibility.block(site, 130)); yield;
+  const grids = r.lvs.map(() => solidGrid(HMP.D, HMP.W)); for (const [lv, x0, x1, y0, y1, h] of K.solids) if (grids[lv]) grids[lv].solid(x0, x1, y0, y1, h);
+  r.grid = grids[0]; r.lvs.forEach((lv, i) => { lv.grid = grids[i]; });
+  for (const q of K.seats) addSeatST(r.fs + r.inw*q.x, roomT(r, q.y), r.lvs[q.lv].y + q.h, r.inw*q.fx, r.yt0 ? q.fy : -q.fy, q.len, r.inw*q.ax, r.yt0 ? q.ay : -q.ay);
+  const api = { banner, sfx, time: () => time, ballColor(hex, name){ GOLF.ball = hex; golfMeshes().ball.material.color.set(hex); GOLF.name = name; } };
+  r.golf = K.holes.sort((a, b) => a.n - b.n); r.golf.forEach((H, i) => r.spots.push({ k: 'golf', hole: i, lv: H.lv, d: H.tee[0], t: roomT(r, H.tee[1]), rad: 1.3 }));
+  for (const q of K.spots) r.spots.push({ k: 'hm', lv: q.lv, d: q.x, t: roomT(r, q.y), rad: q.r || 1.4, label: q.label, menu: q.menu, go: q.go && (o => { initAudio(); q.go(o, api); }) });
+  HM.K = K; HM.st = 3; revealLater(site); }
+function hmStep(dt){ const r = HM.room, o = ocean; if (!r || !o) return; const [s, t] = landST(o.x, o.y), near = Math.hypot(s - r.fs, t - r.door);
+  if (!HM.st && near < 150 && worldDone){ HM.st = 1; Promise.all([import('./places/holeymoley/index.js?v=1').then(M => M.load().then(mods => [M, mods])), hmFonts()]).then(([[M, mods]]) => { HM.st = 2; BG_TASKS.unshift(() => hmBuild(M, mods)); }).catch(e => { console.warn('Holey Moley did not load', e?.stack || e); setTimeout(() => { HM.st = 0; }, 15000); }); }
+  if (HM.st === 3 && near < 150){ const d = Math.round((worldSky.state.day ?? 1)*40)/40; if (d !== HM.day) HM.K.daylight(HM.day = d); }
+  { const d = (s - r.fs)*r.inw, inn = o.onLand && roomAt(s, t, true) === r && !(o.gh > r.floor + 3 && d < 5.7), F = oceanScene.userData.skyFill, L = SUNLIT;   // (among the stage lights: enough light on people at any hour, tinted like the room)
+    if (inn){ const y = roomY(r, t), up = o.gh > r.floor + 3, uv = up && d > 37.4 && y > 5.3 && y < 12.2, bar = !up || d < 24; F.intensity = uv ? .55 : bar ? 1.5 : 1.25; F.color.set(uv ? 0x6a5cff : bar ? 0xffeedd : 0xd8b0ff); F.groundColor.set(uv ? 0x3020a0 : bar ? 0x8a6f7c : 0x8a50a8); oceanScene.environmentIntensity = uv ? .2 : .8; HM.lit = true; }
+    else if (HM.lit){ HM.lit = false; L.inside = clamp(L.inside, .01, .99); SKYCLOCK.next = 0; } }
+  if (HM.st === 3 && near < 70) for (const f of HM.K.anims) f(time, dt); }
+// an escalator in a shop carries you (js/floors.js)
+function shopCarry(o, dt){ if (!o?.onLand || o.car || o.bike || o.workout || o.jumpY > 0 || !Number.isFinite(o.gh)) return; const [s, t] = landST(o.x, o.y), r = roomAt(s, t, true); if (!r?.lvs || !r.stairs.some(q => q.move)) return;
+  const m = carry(roomPlan(r), (s - r.fs)*r.inw, roomY(r, t), o.gh, dt); if (!m) return; const [x, y] = landXY(s + r.inw*m[0], t + (r.yt0 ? m[1] : -m[1])); o.x = x; o.y = y; walkRef = o.gh + .3; o.gh = groundAt(x, y); }
 // ---- Frost on 5th (it was called ICE at Santa Monica): the winter ice rink in the parking lot on the corner of 5th and Arizona (1324 5th Street), copied from
 // photos (Nov 2026), the satellite view and the news (SMDP 2023-24): a 120 x 60 ft rink with clear boards, its end toward the Bank of America wall across the alley (they show movies on it:
 // the Chill Zone), a little kids' rink, a wood deck with glass railings, the skate building with its clear roof, three fire pits with seats right by the rink, white tents,
@@ -12704,8 +12731,10 @@ const SPOT = { sit: ['', ''], slide: ['', '🙌 Hands up!'], spin: ['', ''], mba
 let placeNow = null, bells = null;
 const inGym = o => { if (!o?.onLand || o.car) return false; const [s, t] = landST(o.x, o.y); return s > PROM.s0 - 47 && s < PROM.s1 + 47 && roomAt(s, t, true)?.cat === 'gym'; };
 /* Phone booths: step inside one and dial another, and you're zapped there. San Francisco's is coming next. */
+const LAND_IN = (() => { const [x0, y0] = landXY(657, -560), [x1, y1] = landXY(665, -560); return Math.atan2(y1 - y0, x1 - x0); })();   // (facing inland on the Promenade)
 const PHONE_BOOTHS = [
   { id: 'prom', name: '3rd Street Promenade', s: 645.4, t: -458, face: 1, more: 'at Santa Monica Boulevard' },
+  { id: 'holey-moley', name: 'Holey Moley Golf Club', s: 657.5, t: -559.4, face: 1, ang: LAND_IN, more: '1315 3rd Street Promenade. Walk in and take the escalator up', virt: true, hide: true },
   { id: 'pier', name: 'Santa Monica Pier', s: 85, t: 5.2, face: 0, more: "at Route 66's End of the Trail sign", deck: true },
   { id: 'park', name: 'Palisades Park', s: 392, t: -846, face: 2, more: 'at the end of Wilshire' },
   { id: 'shelter', name: 'Santa Monica Animal Shelter', s: 1381.8, t: 131.8, face: 2, ang: Math.PI, more: '1640 9th St · adopt a real shelter dog!' },
@@ -15243,14 +15272,17 @@ function buildBlock1300S(g, P3){ const grp = new THREE.Group(), M = {}, mat = (h
   /* 1315 (1991; Holey Moley since Dec 2024), updated from August 2026 Google Street View + CBRE photos: white wedding-cake upper tiers,
      corrugated grey metal lower fascia with multi-colored 3D HOLEY MOLEY / GOLF CLUB letters, hot-pink patterned sidewalk patio fence
      with white planter boxes holding tall green columnar cacti, giant dimpled white golf ball at the entrance, and bistro string lights */
-  { const B = L('1315'), W = 0xf0f0ec, G0 = gl(B), a = B.t0, b = B.t1, sE = 710.8, TG = std(0x5a9db5, .1, .2); TG.transparent = true; TG.opacity = .55;
-    f(B, a, b, 4.7, 7.1, 0x8a8f94, .16);   // grey ribbed metal fascia behind Holey Moley sign (Aug 2026 Street View)
-    { const hmTex = canvasTex(1024, 240, (x, w, h) => { x.fillStyle = '#8a8f94'; x.fillRect(0, 0, w, h);
+  { const B = L('1315'), W = 0xf0f0ec, G0 = promRooms().find(r => r.hm)?.floor ?? gl(B), a = B.t0, b = B.t1, sE = 710.8, TG = std(0x5a9db5, .1, .2); TG.transparent = true; TG.opacity = .55;
+    /* (Dec 26, 2026 walk: the whole second floor opens onto a deep balcony over the Promenade, straight on top of the sign band. The building's walls and roof, hollow inside.) */
+    bx(B.s - .14, B.s, a, b, 4.6, 6.3, 0xe4e2da, G0); for (let y = 4.72; y < 6.25; y += .17) bx(B.s - .15, B.s, a, b, y, y + .02, 0xb9b7af, G0);   // off-white ribbed siding
+    bx(B.s - .1, B.s, a + 6.6, b, 0, 4.6, 0x1b1c20, G0); bx(B.s - .12, B.s, a, a + .32, 0, 4.6, W, G0);
+    for (const [t0, t1] of [[a, a + .2], [b - .3, b]]){ bx(B.s + 5.7, sE, t0, t1, 0, 11.4, W, G0); bx(B.s, B.s + 5.7, t0, t1, 0, 7.4, W, G0); } bx(sE - .28, sE, a, b, 0, 11.4, W, G0); bx(B.s + 5.7, sE, a, b, 11.25, 11.4, W, G0); bx(B.s + 5.5, B.s + 5.7, a, b, 10.2, 11.4, W, G0);
+    { const hmTex = canvasTex(1024, 240, (x, w, h) => { x.fillStyle = '#e4e2da'; x.fillRect(0, 0, w, h);
         const word = 'HOLEY MOLEY', cols = ['#e53935','#fdd835','#1e88e5','#43a047','#ff7043','#fff','#e53935','#fdd835','#1e88e5','#e91e63','#00acc1'];
         x.font = '900 108px "Arial Black", Impact, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
         let cx = 92; for (let i = 0; i < word.length; i++){ const ch = word[i]; if (ch !== ' '){ x.fillStyle = '#141618'; x.fillText(ch, cx + 5, 102); x.fillStyle = cols[i % cols.length]; x.fillText(ch, cx, 96); } cx += ch === ' ' ? 48 : 82; }
         x.fillStyle = '#1d2226'; x.font = '800 44px "Helvetica Neue", Arial, sans-serif'; x.fillText('G O L F   C L U B', w*.62, 186); }, false);
-      const sg = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 1.8), new THREE.MeshBasicMaterial({ map: hmTex })); sg.position.set(...P3(B.s - .22, a + 5.8, G0 + 5.95)); sg.rotation.y = -Math.PI/2; grp.add(sg); }
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 1.8), new THREE.MeshBasicMaterial({ map: hmTex })); sg.scale.setScalar(.72); sg.position.set(...P3(B.s - .22, a + 4, G0 + 5.42)); sg.rotation.y = -Math.PI/2; grp.add(sg); }
     // Aug 2026 Street View sidewalk patio: hot-pink patterned fence, white planter boxes with tall columnar cacti & giant golf ball
     { const pink = 0xe91e63, pW = 0xf4f4f0, cac = 0x3b7a2c;
       bx(B.s - 2.4, B.s - 2.3, a + .8, a + 9.4, 0, .98, pink, G0);
@@ -15263,14 +15295,9 @@ function buildBlock1300S(g, P3){ const grp = new THREE.Group(), M = {}, mat = (h
       const gb = new THREE.Mesh(new THREE.SphereGeometry(.42, 14, 12), mat(0xf6f6f2)); gb.position.set(...P3(B.s - 1.4, a + 10.6, G0 + .82)); grp.add(gb);
       bx(B.s - 1.52, B.s - 1.28, a + 10.48, a + 10.72, 0, .44, 0x5c3d24, G0); }
     { const cn = bx(B.s - 1.2, B.s, b - 3.6, b - .6, 4.65, 5.2, 0x4a4f55, G0); sign(B, b - 2.1, 4.92, 2.8, .4, '• 1315 3RD •', '#4a4f55', '#ffffff', 150, 1.22); }   // (the charcoal box canopy over the office lobby door)
-    const sT = B.s + 3;   // the terrace: the floor sets back 3 m behind a glass rail, under a white frame
-    bx(sT, sE, a + .3, b - .3, 7.4, 10.9, W, G0); win1315(sT, a + 1, b - 1, 7.9, 10.4);
-    const rl = new THREE.Mesh(new THREE.BoxGeometry(.06, 1.1, b - a - 1.2), TG); rl.position.set(...P3(B.s + .15, (a + b)/2, G0 + 7.95)); grp.add(rl); bx(B.s + .05, B.s + .25, a + .6, b - .6, 8.5, 8.56, 0xd0d4d4, G0);
-    for (const t of [a, b - .6]) bx(B.s, sT, t, t + .6, 7.4, 11.4, W, G0); bx(B.s - .1, sT + .2, a, b, 10.9, 11.4, W, G0);   // (the big white frame)
-    for (let k = 0; k < 9; k++){ const t = a + 1.2 + k*1.6, sl = bx(B.s + .5, sT - .1, t, t + .12, 10.6, 10.75, 0xf6f6f3, G0); sl.rotation.y = .35; }   // the slatted pergola, set at an angle
-    for (const t of [a + 4, a + 10.5]){ at(new THREE.ConeGeometry(1.4, .6, 10), 0xf2c418, B.s + 1.6, t, G0 + 9.9, 0); bx(B.s + 1.57, B.s + 1.63, t - .03, t + .03, 7.4, 9.7, 0xdddddd, G0); }   // (yellow umbrellas)
-    const s4 = B.s + 4.4; bx(s4, sE, a, b, 11.4, 14.6, W, G0); win1315(s4, a + 1, b - 1, 11.9, 14.1); bx(sT - .1, sT, a + .5, b - .5, 11.4, 12.4, 0xf6f6f3, G0); bx(sT - .15, sT + .05, a + .5, b - .5, 12.4, 12.5, 0xf6f6f3, G0);   // the floor above, a thin white rail at its balcony
-    const s5 = B.s + 6.5, ta = a + 3.6, tb = b - 3.6, tc = (ta + tb)/2; bx(s5 + 4, sE, a + .5, b - .5, 14.6, 17.6, W, G0); bx(s5, s5 + 14, ta, tb, 14.6, 19.0, W, G0);   // the narrow top
+    const sT = B.s + 5.9;
+    const s4 = B.s + 6.4; bx(s4, sE, a, b, 11.4, 14.6, W, G0); win1315(s4, a + 1, b - 1, 11.9, 14.1); bx(sT - .1, sT, a + .5, b - .5, 11.4, 12.4, 0xf6f6f3, G0); bx(sT - .15, sT + .05, a + .5, b - .5, 12.4, 12.5, 0xf6f6f3, G0);   // the floor above, a thin white rail at its balcony
+    const s5 = B.s + 8.5, ta = a + 3.6, tb = b - 3.6, tc = (ta + tb)/2; bx(s5 + 4, sE, a + .5, b - .5, 14.6, 17.6, W, G0); bx(s5, s5 + 14, ta, tb, 14.6, 19.0, W, G0);   // the narrow top
     bx(s5 - .06, s5, tc - 2.4, tc + 2.4, 14.9, 18.8, 0x2e3a45, G0); for (const t of [tc - 1.2, tc, tc + 1.2]) bx(s5 - .14, s5, t - .05, t + .05, 14.9, 18.8, 0xffffff, G0); bx(s5 - .14, s5, tc - 2.4, tc + 2.4, 16.8, 16.9, 0xffffff, G0);
     for (const t of [ta + .7, tb - .7]) bx(s5 - .06, s5, t - .4, t + .4, 16.3, 17.1, 0x2e3a45, G0);   // (small square windows either side)
     const ar = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.1, 3, 20, 1, false, 0, Math.PI), mat(W)); ar.rotation.z = Math.PI/2; ar.rotation.x = Math.PI/2; ar.position.set(...P3(s5 + 1.5, tc, G0 + 19.0)); grp.add(ar);   // the round-topped gable over the arched window
@@ -17349,14 +17376,14 @@ function placeHere(o){   // what you can do right where you're standing (or null
 function roomAction(o, r, d, s, t){
   if (r.spots?.length && s != null){
     let best = null, bd = 9; const dn = r.down && downIn(o), lvNow = r.lvs ? lvOf(r, o.gh ?? r.floor) : 1; for (const sp of r.spots || []){ if (!!sp.down !== !!dn || (sp.lv ?? 1) !== lvNow) continue; const k = Math.hypot(sp.d - d, sp.t - t); if (k < (sp.rad || 1.2) && k < bd){ bd = k; best = sp; } }
-    if (best?.k === 'golf') return { label: `⛳ Hole ${best.hole + 1}: ${r.golf[best.hole].name}`, go: () => startGolf(r, best) };
+    if (best?.k === 'golf') return { label: `⛳ Hole ${r.golf[best.hole].n}: ${r.golf[best.hole].name}`, go: () => startGolf(r, best) };
     if (best?.k === 'elevator') return { label: dn ? '🛗 Elevator up' : '🛗 Elevator down', go: () => rideElevator(r, !dn) };
     if (best?.go) return { label: best.label, go: () => best.go(o) };
     if (best?.menu) return { label: best.label, go: () => openPlaceMenu(best.menu, 'food') };
     if (best) return { label: best.label || SPOT[best.k][0], go: () => best.k === 'art' ? showArt(best) : best.k === 'paint' ? openPaint() : best.k === 'vr' ? startVR(o) : best.k === 'gallery' ? openIllusions() : best.k === 'froyo' ? openStoreHere() : best.k === 'pickle' ? startPickle(r, best) : best.k === 'phone' ? tryPhone() : best.k === 'records' ? openMusic() : best.k === 'boardgame' ? openGame('store') : startWorkout(r, best) };
   }
   if (r.cat === 'soon') return d > .4 ? { label: '📋 Read Coming Soon sign', go: () => { const info = /BROT/i.test(r.name) ? 'German artisan bakery & coffee bar opening soon at 1340 3rd St Promenade!' : /Cotti/i.test(r.name) ? 'Specialty coffee bar opening soon on 3rd Street Promenade!' : `${r.name.replace(/\s*\(coming soon\)/i, '')} — opening soon on 3rd Street Promenade!`; banner(`📋 ${r.name.replace(/\s*\(coming soon\)/i, '')}`, info); sfx(660, .07, 'sine', .03); } } : null;
-  if (r.customHome || r.cat === 'gym' || r.cat === 'vacant' || r.cat === 'gallery' || r.cat === 'illusions' || r.cat === 'pickle') return null;
+  if (r.customHome || r.hm || r.cat === 'gym' || r.cat === 'vacant' || r.cat === 'gallery' || r.cat === 'illusions' || r.cat === 'pickle') return null;
   if (r.cat === 'books') return d > .8 ? { label: '📖 Read a book', go: openStoreHere } : null;
   if (r.cat === 'theatre') return d > .8 && d < r.D - 2.6 ? { label: '🎟️ Watch the show', go: openStoreHere } : null;
   { const SHOP = r.name === 'Oakley' ? '🕶️ Try on Oakley Prizm shades' : r.name === 'Lids' ? '👕 Browse Lids LA sports gear' : { shoes: '👟 Shop for shoes', clothes: '👕 Shop for clothes', shades: '🕶️ Try on sunglasses', beauty: '💄 Shop here', gift: '🎁 Shop here', toys: '🧸 Shop for toys', candy: '🍬 Pick some candy', tattoo: '🐉 Temporary tattoos', convenience: '🏪 Shop here', tech: '📱 Browse tech' }[r.cat];
@@ -17378,7 +17405,7 @@ function startWorkout(r, sp){ const o = ocean; if (!o || paused) return; initAud
 function stopWorkout(){ const o = ocean, w = o?.workout; if (!w) return; o.workout = null;
   if (w.k==='sit' && coachLast===seatHint(w.seat)) coach('');
   if (mbarRing) mbarRing.visible = false; if (w.k === 'swing' && w.SW?.pivot) w.SW.pivot.rotation.z = 0; if (w.k === 'sit' || w.k === 'slide' || w.k === 'spin' || w.k === 'mbar' || w.k === 'swing' || w.k === 'hbar' || w.k === 'rings'){ o.x = w.ex; o.y = w.ey; walkRef = w.eg + .3; o.gh = groundAt(o.x, o.y); return; }   /* stand up where you were standing */ if (w.k === 'ride2') return endRide2(o, w); if (w.pier) return endRide(o, w, w.k === 'wheel' ? 'Back on the platform' : 'Back at the station'); if (w.k === 'rc'){ if (rcObj) rcObj.visible = false; sfx(600, .08, 'triangle', .04); return banner('Picked up your mini car', 'Tap Drive to drive it again'); }
-  if (w.k === 'golf'){ const [x, y] = landXY(w.r.fs + w.r.inw*(w.sp.d - .8), w.sp.t); if (Number.isFinite(x) && Number.isFinite(y)){ o.x = x; o.y = y; } walkRef = w.r.floor + .3; o.gh = groundAt(o.x, o.y); return; }   // (step back off the tee: golf spots have no exit point)
+  if (w.k === 'golf'){ o.x = w.ex; o.y = w.ey; walkRef = golfFloor(w) + .3; o.gh = groundAt(o.x, o.y); return; }   // (back where you stood by the tee)
   { const [x, y] = landXY(w.r.fs + w.r.inw*(w.sp.ed ?? w.sp.d), w.sp.et ?? w.sp.t); if (Number.isFinite(x) && Number.isFinite(y)){ o.x = x; o.y = y; } walkRef = (w.r.lvs ? w.r.lvs[w.sp.lv ?? 1].y : w.r.floor) + .3; o.gh = groundAt(o.x, o.y); }
   const secs = Math.round(time - w.t0), how = w.k === 'tread' ? `You ran ${Math.round(w.dist)} meters` : w.k === 'bike' ? `You rode ${Math.round(w.dist)} meters` : w.k === 'weights' ? `${w.n} lift${w.n === 1 ? '' : 's'}. Strength ${strengthLv()} 💪` : w.k === 'stretch' ? `${secs} seconds of stretching` : '';
   if (w.k === 'weights' && w.n){ flushCloud(); o.flexT = time + 2.2; }
@@ -18758,7 +18785,7 @@ $('musicClose').onclick = closeMusic; $('gameRoll').onclick = () => { if (game &
 $('gameNew').onclick = () => { if (!game || game.busy) return; Object.assign(game, { pos: [0, 0], turn: 0, die: 0, won: 0, msg: 'New game! You go first.' }); drawGame(); };
 $('bookPrev').onclick = () => turnBook(-1); $('bookNext').onclick = () => turnBook(1); $('bookClose').onclick = closeBook;
 $('buyBtn').onclick = () => doPlace(); $('treatBtn').onclick = () => useTreat(); $('storeClose').onclick = closeStore;
-const BIG_SHOP = { 'JOHN REED Fitness': { w: 3, half: 15.4, deep: 46, jr: true }, 'Apple Store': { w: 1, half: 11.7, deep: 37, apple: true }, 'Barnes & Noble': { w: 2, half: 7.6, deep: 18, down: true }, 'Holey Moley': { w: 2, half: 7, deep: 15 }, 'Museum of Illusions': { w: 2, half: 6.5, deep: 16 }, 'PicklePop': { w: 2, half: 7.5, deep: 18 }, 'Starbucks': { w: 1, half: 3.05, deep: 15, sbx: true }, "Barney's Beanery": { w: 1.5, half: 4.8, deep: 27, ceil: 4.9, barneys: true } };   // (the real one is 21,000 square feet over two floors, in the old Athleta at 1318: a staircase in the middle goes down to the kids' books, toys, games and records)
+const BIG_SHOP = { 'JOHN REED Fitness': { w: 3, half: 15.4, deep: 46, jr: true }, 'Apple Store': { w: 1, half: 11.7, deep: 37, apple: true }, 'Barnes & Noble': { w: 2, half: 7.6, deep: 18, down: true }, 'Holey Moley': { w: 2, half: 7.8, deep: HMP.D, hm: true }, 'Museum of Illusions': { w: 2, half: 6.5, deep: 16 }, 'PicklePop': { w: 2, half: 7.5, deep: 18 }, 'Starbucks': { w: 1, half: 3.05, deep: 15, sbx: true }, "Barney's Beanery": { w: 1.5, half: 4.8, deep: 27, ceil: 4.9, barneys: true } };   // (the real one is 21,000 square feet over two floors, in the old Athleta at 1318: a staircase in the middle goes down to the kids' books, toys, games and records)
 function promRooms(){   // (worked out once: where each shop's sign, door and room go)
   if (PROM_ROOMS) return PROM_ROOMS; bldIndex(); PROM_ROOMS = [];
   const L = PROM_STORES.map(([side, t, name, kind], i) => ({ i, side, t, name, kind, cat: STORE_KIND[name] || (/soon\)$/.test(name) ? 'soon' : kind === 1 ? 'food' : kind === 2 ? 'movies' : 'clothes') }));
@@ -18779,6 +18806,7 @@ function promRooms(){   // (worked out once: where each shop's sign, door and ro
     if (big?.jr){ r.jr = true; r.door = t1 - 15.6; r.dw = 1.8; }   // (JOHN REED: the steel doors into the lobby, from the plans)   // (the Apple Store: its doors are the two middle glass bays)   // (the door in the middle, looking straight at the stairs)
     if (big?.barneys){ r.barneys = true; r.door = (t0 + t1)/2; r.dw = 2.6; r.floor = landH(fs, r.door); }   // Barney's Beanery (1351 3rd St Promenade): wide open-front hubcap porch -> French doors -> long bar & motorcycle booths -> back billiards hall!
     if (big){ let hi = r.floor; for (let d = .3; d <= D; d += 1) for (let k = 0; k <= 8; k++) hi = Math.max(hi, landH(fs + inw*d, t0 + (t1 - t0)*k/8)); if (hi > r.floor){ r.door0 = r.floor; r.floor = hi + .02; } }   // (a wide shop on a sloping street: level with its highest corner, so the street doesn't poke through)
+    if (big?.hm){ r.hm = true; r.t0 = own.box[1] + .35; r.t1 = r.t0 + HMP.W; r.yt0 = true; r.door = r.t0 + HMP.DOOR; r.dw = .95; r.mainLv = 0; delete r.door0; r.floor = landH(fs, r.door) + .03; r.lvs = HMP.levels(r.floor); r.stairs = HMP.ramps(r.floor); }   // (Holey Moley: the street hall, and upstairs the bar, the balcony and the course: places/holeymoley)
     if (r.jr) jrLevels(r);   // (three floors: see buildJohnReed)
     if (big?.down && D > 12){ const yB = r.floor - 4.5; r.down = { yB, d0: D/2 - 3.3, d1: D/2 + 3.3, tm: (t0 + t1)/2, hw: 1.2, o0: D/2 - 3.3, o1: D/2 + 4.5, ow: 3 }; }   // the staircase down, in the middle of the store
     return r; };
@@ -19421,7 +19449,7 @@ function* buildRooms(g, P3){
     const S = d => r.fs + inw*d;   // (meters in from the shopfront)
     const wall = r.name === 'TMNT Pizzeria' ? 0x1c3d27 : r.name === "Victoria's Secret" ? 0xff7ab8 : WALL[r.cat] ?? [0xf4efe6, 0xeae4d8, 0xf1ece2][r.i % 3];
     // the room: floor, ceiling, back and side walls, and the wall over the shopfront
-    if (!r.apple && !r.jr && !r.sbx){ if (!r.down) quad(shell, P3(front, T0, y0), P3(back, T0, y0), P3(back, T1, y0), P3(front, T1, y0), FLOOR[r.cat] ?? 0xc9b79c);
+    if (!r.apple && !r.jr && !r.sbx && !r.hm){ if (!r.down) quad(shell, P3(front, T0, y0), P3(back, T0, y0), P3(back, T1, y0), P3(front, T1, y0), FLOOR[r.cat] ?? 0xc9b79c);
     quad(shell, P3(front, T0, y1), P3(front, T1, y1), P3(back, T1, y1), P3(back, T0, y1), 0xf4f2ee);
     quad(shell, P3(back, T0, y0), P3(back, T0, y1), P3(back, T1, y1), P3(back, T1, y0), wall);
     for (const tt of [T0, T1]) quad(shell, P3(front, tt, y0), P3(back, tt, y0), P3(back, tt, y1), P3(front, tt, y1), wall);
@@ -19582,24 +19610,7 @@ function* buildRooms(g, P3){
       case 'movies': B(r.D - 2.6, r.D - 1.6, T0 + .6, T1 - .6, 0, 1.05, 0xa0101e); { const tm = T0 + 1.2; B(r.D - 2.4, r.D - 1.8, tm, tm + .7, 1.05, 1.9, 0xfdd835); B(r.D - 2.35, r.D - 1.85, tm + .05, tm + .65, 1.9, 2, 0xffffff); }   // the snack bar and the popcorn machine
         for (let k = 0; k < 3; k++) for (const tt of [T0 + .02, T1 - .08]) B(1.2 + k*2, 2.4 + k*2, tt, tt + .06, 1, 2.8, pick());   // movie posters
         B(r.D - .9, r.D - .5, T0 + W - 2.2, T0 + W - 1.6, 0, 1.1, 0x2d3d58); B(r.D - .95, r.D - .45, T0 + W - 2.25, T0 + W - 1.55, 1.1, 1.75, 0xa0101e); B(r.D - .82, r.D - .58, T0 + W - 2.05, T0 + W - 1.75, 1.8, 2.1, 0xc99a74); break;
-      case 'golf': { const D = r.D, nL = W > 10 ? 3 : 2, Lw = (W - .4)/nL, names = ['Pacific Park', 'Vincent Van Golf', 'Morning Tee With Granny'], vbox = (da, db, ta, tb, ha, hb, hex) => box(props, S(da), S(db), ta, tb, y0 + ha, y0 + hb, hex);
-        r.golf = []; r.spots = [];   // Holey Moley: mini golf lanes on green carpet with neon bumpers (the real holes are upstairs; three of them are here: the Pacific Park hole with its Ferris wheel, Vincent Van Golf, Morning Tee With Granny)
-        for (let k = 0; k < nL; k++){ const la = T0 + .2 + k*Lw, lb = la + Lw - .35, tc = (la + lb)/2, d0 = 2.2, d1 = D - 2.9, m = (d0 + d1)/2;
-          quad(shell, P3(S(d0), la, y0 + .015), P3(S(d1), la, y0 + .015), P3(S(d1), lb, y0 + .015), P3(S(d0), lb, y0 + .015), 0x2e8b3e);
-          for (const [da, db, ta, tb] of [[d0 - .1, d1 + .1, la - .1, la], [d0 - .1, d1 + .1, lb, lb + .1], [d0 - .1, d0, la, lb], [d1, d1 + .1, la, lb]]) vbox(da, db, ta, tb, 0, .12, [0xff4fa3, 0x00e5ff, 0xffeb3b][k]);
-          const H = { name: names[k], la, lb, d0, d1, tee: [d0 + .5, tc], cup: [d1 - .6, tc + (k === 1 ? Lw*.22 : k === 2 ? -Lw*.2 : 0)], obs: [], par: 2 };
-          if (k === 0){ H.obs.push([m - .15, m + .15, la, tc - .4], [m - .15, m + .15, tc + .4, lb]); for (const [, , ta, tb] of H.obs) vbox(m - .15, m + .15, ta, tb, 0, .25, 0xffffff);   // a gate under a little Ferris wheel
-            for (let a = 0; a < 16; a++){ const ang = a/16*TAU; vbox(m - .05, m + .05, tc + Math.cos(ang) - .06, tc + Math.cos(ang) + .06, 1.4 + Math.sin(ang) - .06, 1.4 + Math.sin(ang) + .06, BRIGHT[a % 8]); }
-            for (const tt of [tc - .7, tc + .7]) vbox(m - .04, m + .04, tt - .04, tt + .04, .25, 1.4, 0xffffff); }
-          if (k === 1){ H.obs.push([m - 1.6, m - 1.3, la, tc + .3], [m + 1.3, m + 1.6, tc - .3, lb]); for (const [da, db, ta, tb] of H.obs) vbox(da, db, ta, tb, 0, .25, 0x2b59c3);
-            vbox(d1 + .12, d1 + .2, la + .2, lb - .2, .2, 1.9, 0x2b59c3); vbox(d1 + .1, d1 + .12, la + .5, lb - .5, .5, 1.6, 0xf2c230); }   // Van Gogh's bedroom on the wall
-          if (k === 2){ H.obs.push([m - .4, m + .4, tc - .4, tc + .4]); vbox(m - .4, m + .4, tc - .4, tc + .4, 0, .5, 0xf4f4f0); vbox(m - .3, m + .3, tc - .3, tc + .3, .5, .75, 0xf4f4f0); vbox(m - .05, m + .05, tc + .4, tc + .7, .3, .45, 0xf4f4f0); vbox(m - .1, m + .1, tc - .1, tc + .1, .75, .85, 0xe91e63); }   // Granny's giant teapot
-          const [cd, ct] = H.cup; quad(shell, P3(S(cd - .1), ct - .1, y0 + .02), P3(S(cd + .1), ct - .1, y0 + .02), P3(S(cd + .1), ct + .1, y0 + .02), P3(S(cd - .1), ct + .1, y0 + .02), 0x111111);
-          vbox(cd - .01, cd + .01, ct + .09, ct + .11, 0, 1.1, 0xf4f4f0); vbox(cd - .01, cd + .01, ct + .11, ct + .45, .8, 1.05, 0xff4fa3);   // the flag
-          r.golf.push(H); r.spots.push({ k: 'golf', hole: k, d: d0 - .4, t: tc, rad: 1.1 }); }
-        tq('sign:NO IFS, JUST PUTTS|8', P3(S(D - .05), T0 + 1, y0 + 2.4), P3(S(D - .05), T1 - 1, y0 + 2.4), P3(S(D - .05), T1 - 1, y0 + 2.9), P3(S(D - .05), T0 + 1, y0 + 2.9), 1, 1, inw < 0);
-        for (let k = 0; k < 4; k++){ const ball = new THREE.Mesh(new THREE.SphereGeometry(.28, 16, 12), std(0xdddddd, .15, 1)); ball.position.set(...P3(S(2.5 + k*(D - 4)/3), T0 + W*(k % 2 ? .3 : .7), y1 - .5)); g.add(ball); }   // disco balls on the ceiling
-        counter(0x1d1d1f); break; }
+      case 'golf': r.golf = []; r.spots = []; HM.room = r; HM.P3 = P3; HM.y0 = y0; break;   // (Holey Moley: its inside is its own set of files, loaded when you're near: see hmStep)
       case 'gacha': for (let d = 1.5; d + .6 < r.D - 3.3; d += 1.1) for (const tm of [T0 + W*.3, T0 + W*.7]) for (const o2 of [-.3, .3]){ B(d, d + .5, tm + o2 - .25, tm + o2 + .25, 0, 1.1, pick()); B(d + .08, d + .42, tm + o2 - .17, tm + o2 + .17, 1.1, 1.45, 0xe0f4ff); }   // capsule machines,
         for (const [ta, tb] of [[T0, T0 + .9], [T1 - .9, T1]]) for (let d = 1.2; d < r.D - 3.5; d += 1.2){ B(d, d + 1, ta, tb, 0, .9, 0xff3e8a); B(d + .05, d + .95, ta + .05, tb - .05, .9, 1.8, 0xd6f0ff); B(d + .3, d + .6, ta + .3, tb - .3, .9, 1.05, pick()); }   //   and claw machines full of plushies
         counter(); break;
@@ -19861,7 +19872,7 @@ function buildPromenade(g, P3, at, instanceOf){
       signUV.push(...(q.side < 0 ? [u1, v1, u0, v1, u0, v0, u1, v1, u0, v0, u1, v0] : [u0, v1, u1, v1, u1, v0, u0, v1, u1, v0, u0, v0]));
     }
     // Projecting perpendicular blade sign on active named shops (gives the iconic 3rd Street Promenade corridor depth)
-    if (!big && !isVacant(q.name) && q.name !== 'Barnes & Noble' && w >= 4){
+    if (!big && !isVacant(q.name) && q.name !== 'Barnes & Noble' && q.name !== 'Holey Moley' && w >= 4){
       const hiBlade = q.name === "Barney's Beanery";
       const bt = tb - .35, by0 = h0 + (hiBlade ? 3.84 : 2.94), by1 = h0 + (hiBlade ? 4.30 : 3.36), bs0 = fs + out*.16, bs1 = fs + out*1.12;
       cQuad(cab, cabCol, P3(fs + out*.04, bt - .03, by1 + .03), P3(bs1 + out*.04, bt - .03, by1 + .03), P3(bs1 + out*.04, bt + .03, by1 + .03), P3(fs + out*.04, bt + .03, by1 + .03), 0x1c2024);
@@ -19904,7 +19915,7 @@ function buildPromenade(g, P3, at, instanceOf){
     for (const [t0, t1] of [[PROM.t0, XST.arizona - 9], [XST.arizona + 9, XST.smblvd - 9], [XST.smblvd + 9, PROM.t1]]){
       const cuts = [t0, t1]; for (let t = t0 + 3; t < t1; t += 3) cuts.push(t); for (const r of R) if (r.t0 < t1 && r.t1 > t0) cuts.push(r.t0, r.t1, r.door - 1.05, r.door + 1.05);
       const cs = [...new Set(cuts.filter(t => t >= t0 && t <= t1))].sort((a, b) => a - b);
-      for (let i = 0; i < cs.length - 1; i++){ const ta = cs[i], tb = cs[i + 1]; if (tb - ta < .01) continue; const tm = (ta + tb)/2, room = R.find(r => tm > r.t0 && tm < r.t1), h0 = landH(fs - side*2, tm), apple = side > 0 && tm > -359 && tm < -333 && !room, top = h0 + (apple ? 13.5 : 3.48); if (room?.apple) continue;
+      for (let i = 0; i < cs.length - 1; i++){ const ta = cs[i], tb = cs[i + 1]; if (tb - ta < .01) continue; const tm = (ta + tb)/2, room = R.find(r => tm > r.t0 && tm < r.t1), h0 = landH(fs - side*2, tm), apple = side > 0 && tm > -359 && tm < -333 && !room, top = h0 + (apple ? 13.5 : 3.48); if (room?.apple || room?.hm) continue;
         const frM = frMats[room ? Math.abs(Math.round(room.t0)) % frMats.length : 0], vac = room && isVacant(room.name);
         if (room && Math.abs(tm - room.door) < 1.05){ const y = room.floor, rh = room.openH || 3.5, d0 = room.door - 1.05, d1 = room.door + 1.05;
           quad(clear, P3(fs, ta, y + rh), P3(fs, tb, y + rh), P3(fs, tb, y + 2.65), P3(fs, ta, y + 2.65));
@@ -20507,7 +20518,7 @@ function updCoast(o){
   if (!coastCars || !o) return; const [ps, pt] = landST(o.x, o.y);
   attnStep(dt, o); visitStep(dt, o); ballStep(dt, o); fishStep(dt, o); skateStep();   // (everywhere: they used to run only near the Promenade, so nothing ever bit off the pier, and the beach, the pier and Venice were never counted)
   if (coastFill) coastFill.intensity = underNow || ps < -160 ? 0 : .75*smooth(-160, -60, ps);   // (only near the beach, and never under water)
-  if (SF.group) sfStep(dt); somaPeopleStep(dt); busStep(dt); signalStep(); smpStep(o, dt); tripVisitStep(o); bergStep(dt); elineStep(dt); gtramStep(dt); matterStep(dt); placeModStep(dt); vrStep(o, dt); trackCity(o); farStep(o);   // (the tour bus keeps going round, even while you're away)
+  if (SF.group) sfStep(dt); somaPeopleStep(dt); busStep(dt); signalStep(); smpStep(o, dt); shopCarry(o, dt); hmStep(dt); tripVisitStep(o); bergStep(dt); elineStep(dt); gtramStep(dt); matterStep(dt); placeModStep(dt); vrStep(o, dt); trackCity(o); farStep(o);   // (the tour bus keeps going round, even while you're away)
   { const r = o.onLand && !o.car ? anyRoomAt(o.x, o.y, true) : null; if (r !== updCoast.shop){ updCoast.shop = r; if (song?.from === 'store') stopSong(); if (r){ banner(r.name, STORE_HELLO[r.cat] || ''); if (typeof trackEvt === 'function') trackEvt('act_store'); } }
     const dn = !!(r?.down && downIn(o)); if (dn !== !!updCoast.down){ updCoast.down = dn; if (dn) banner('Downstairs', "Kids' books, toys, games and records"); else if (r?.down) banner('Upstairs', 'Fiction, mysteries, sci-fi and New & Noteworthy'); } }
   if (pt > 700 || pt < -3000 || ps < -400) return;   /* far away: the Santa Monica cars can wait */

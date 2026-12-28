@@ -3,10 +3,12 @@
 import * as F from '../../js/floors.js?v=1';
 export function makeKit({ THREE, canvasTex, levelY }){
   const root = new THREE.Group(), buckets = new Map(), lights = [], zones = [], anims = [], holes = [], spots = [], seats = [], solids = [], C = new THREE.Color(), V = new THREE.Vector3(), N = new THREE.Vector3(), M3 = new THREE.Matrix3(), O = new THREE.Object3D();
-  let lv = 1, sway = 0;
-  const bucket = (tex, glow, alpha) => { const k = `${tex ? tex.uuid : '-'}|${glow ? 1 : 0}|${alpha || 0}`; let b = buckets.get(k); if (!b) buckets.set(k, b = { tex, glow, alpha, pos: [], nor: [], uv: [], col: [] }); return b; };
+  let lv = 1, out = false; const outside = [];
+  const bucket = (tex, glow, alpha) => { const k = `${tex ? tex.uuid : '-'}|${glow ? 1 : 0}|${alpha || 0}|${out ? 1 : 0}`; let b = buckets.get(k); if (!b) buckets.set(k, b = { tex, glow, alpha, out, pos: [], nor: [], uv: [], col: [] }); return b; };
   const K = { THREE, root, W: 0, holes, spots, seats, solids, anims, lights, zones,
     level(n){ lv = n; return K; }, get lv(){ return lv; },
+    /* things in the open air (true) dim with the evening; indoors (false) it's always the same light */
+    outdoor(v){ out = !!v; return K; }, daylight(d){ const k = .16 + .84*d; for (const m of outside) m.color.setRGB(k, k*(.98 + .02*d), Math.min(1, k*(1.25 - .25*d))); },
     /* a picture drawn on a canvas, drawn once per name: K.tex('mural', 1024, 512, (g, w, h) => ...). opts.repeat for tiles */
     tex(name, w, h, draw, repeat = false){ const c = K.tex.c || (K.tex.c = new Map()); if (!c.has(name)) c.set(name, canvasTex(w, h, draw, repeat, false)); return c.get(name); },
     /* any three.js geometry. o: { x, y, h, rx, ry, rz, s | [sx, sh, sy], color, tex, glow, alpha } (glow: shines by itself, unlit; alpha: 1 = see-through picture, 2 = also from behind) */
@@ -60,7 +62,7 @@ export function makeKit({ THREE, canvasTex, levelY }){
             for (const q of Ls){ if (q.box && (px < q.box[0] || px > q.box[1] || py < q.box[2] || py > q.box[3])) continue; const dx = q.x - x, dh = q.h - h, dy = q.y - y, d2 = dx*dx + dh*dh + dy*dy; if (d2 > q.R*q.R) continue; const d = Math.sqrt(d2) || .01, dot = (dx*nx + dh*nh + dy*ny)/d; if (dot < -.25) continue; const w = 1 - d2/(q.R*q.R), k = w*w*(dot + .25)/1.25*1.35; r += q.r*k; g += q.g*k; bl += q.b*k; }
             col[i*3] *= r; col[i*3 + 1] *= g; col[i*3 + 2] *= bl; if ((++work & 8191) === 0) yield; }
         const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeBoundingSphere();
-        const m = new THREE.MeshBasicMaterial({ map: b.tex || null, vertexColors: true, fog: false, toneMapped: false, transparent: !!b.alpha, depthWrite: !b.alpha, side: b.alpha === 2 ? THREE.DoubleSide : THREE.FrontSide }); const me = new THREE.Mesh(geo, m); me.userData.baked = true; if (b.alpha) me.renderOrder = 2; root.add(me); b.pos = b.nor = b.uv = b.col = null; yield; }
+        const m = new THREE.MeshBasicMaterial({ map: b.tex || null, vertexColors: true, fog: false, toneMapped: false, transparent: !!b.alpha, depthWrite: !b.alpha, side: b.alpha === 2 ? THREE.DoubleSide : THREE.FrontSide }); if (b.out && !(b.glow && b.alpha)) outside.push(m); const me = new THREE.Mesh(geo, m); me.userData.baked = true; if (b.alpha) me.renderOrder = 2; root.add(me); b.pos = b.nor = b.uv = b.col = null; yield; }
       buckets.clear(); } };
   return K; }
 export { F as floors };

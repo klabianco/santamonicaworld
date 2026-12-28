@@ -9630,3 +9630,33 @@ export function buildLDSChapel(g, P3){ const B = CITY.bldgs.find(b => b.box && M
         for (const yy of [.15, 1.15]){ const r = new THREE.Mesh(new THREE.BoxGeometry(.04, .04, 2.4), green); r.position.set(...W(...m2, y + yy)); r.lookAt(...W(m2[0] + d[0]*5, m2[1] + d[1]*5, y + yy)); grp.add(r); }
         for (let k = .2; k < 2.4; k += .2){ const q2 = [a[0] + d[0]*(u + k), a[1] + d[1]*(u + k)], pk = new THREE.Mesh(new THREE.BoxGeometry(.025, 1.0, .025), green); pk.position.set(...W(...q2, landH(...q2) - Y0 + .65)); grp.add(pk); } } } }
   g.add(grp); mergeStatic(grp); }
+// Two Main St fronts from OPN "Street Seen": 2651 Main St (1921, Hughes Sheet Metal Works c.1922-1960, later the Workshop; Ten Women in 2022):
+// a 1-story front of black boards under a stepped parapet, the old WORKSHOP sign with red and cream bands, red speed lines, the red-framed
+// door set back, a teal shopfront under a black awning, a red door on the right. The Virginia Apartments, 2804-2806 Main St (1926, Virginia M.
+// Palm, after Main St was widened): two floors, white-painted brick, pairs of windows upstairs, shopfronts with awnings below (2020-2022
+// photos; the game's 1921 and 1926 boxes. Guesses: which 1921 box is 2651, by lot width; the sides and backs).
+export function buildMainFronts28(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85);
+  const H1 = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 507.2) < .8 && Math.abs(b.box[1] - 1542.4) < .8);
+  if (H1){ const P = H1.p, Y0 = Math.min(landH(507.2, 1542.4), landH(507.6, 1548.4)) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 5.0, blk = mat(0x22252a, .9);
+    streetExtrusion(grp, W)(P, -2, H, blk); LAND_BOXES.push([...H1.box, Y0 + H + .6]);
+    const F = outFacade(grp, W, P, [507.2, 1542.4], [507.6, 1548.4], 0, H + .5, 50, '#22252a', (x, X, Yp, R, Lv) => {
+      x.fillStyle = '#22252a'; x.beginPath(); x.moveTo(0, Yp(0)); x.lineTo(0, Yp(H)); x.lineTo(X(.8), Yp(H)); x.lineTo(X(.8), Yp(H + .5)); x.lineTo(X(Lv - .8), Yp(H + .5)); x.lineTo(X(Lv - .8), Yp(H)); x.lineTo(X(Lv), Yp(H)); x.lineTo(X(Lv), Yp(0)); x.fill();
+      x.fillStyle = '#2d3036'; for (let v = 0; v < Lv; v += .16) x.fillRect(X(v), 0, 1, Yp(0));
+      R(.9, 4.0, Lv - .9, 4.75, '#c8443a'); R(1.0, 4.08, Lv - 1.0, 4.67, '#f1e6cf'); x.fillStyle = '#c8443a'; x.font = 'bold ' + Math.round(.48*50) + 'px Georgia, serif'; x.textAlign = 'center'; x.fillText('WORKSHOP', X(Lv/2), Yp(4.2));
+      for (const y of [3.35, 3.55, 3.75]) R(.3, y, Lv - .3, y + .07, y === 3.55 ? '#f1e6cf' : '#c8443a');
+      R(.4, 0, 1.9, 2.7, '#b8322c'); R(.6, 0, 1.7, 2.5, '#2a2020'); R(.75, .1, 1.55, 2.3, '#a8302a');
+      R(2.2, 0, Lv - 1.4, .5, '#2fa39a'); R(2.2, .5, 2.35, 2.6, '#2fa39a'); R(Lv - 1.55, .5, Lv - 1.4, 2.6, '#2fa39a'); R(2.35, .55, Lv - 1.55, 2.5, '#3a4a50');
+      R(Lv - 1.25, 0, Lv - .3, 2.3, '#c0362e'); for (let y = .3; y < 2.1; y += .5) R(Lv - 1.1, y, Lv - .45, y + .3, '#a82c26'); });
+    F.box((2.2 + F.L - 1.4)/2, .55, F.L - 3.4, 1.1, 2.75, 2.85, blk, -.3); }
+  const V = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 470.2) < .8 && Math.abs(b.box[1] - 1751.6) < .8);
+  if (V){ const P = V.p, Y0 = Math.min(landH(493.2, 1752.8), landH(494.4, 1769.2)) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H = 8.2, white = mat(0xf0efe9, .9);
+    streetExtrusion(grp, W)(P, -2, H, white); LAND_BOXES.push([...V.box, Y0 + H + .5]);
+    const F = outFacade(grp, W, P, [493.2, 1752.8], [494.4, 1769.2], 0, H, 30, '#f0efe9', (x, X, Yp, R, Lv) => {
+      for (let y = 0; y < H; y += .1) R(0, y, Lv, y + .012, 'rgba(160,158,150,.35)');
+      R(0, 7.5, Lv, 7.75, '#e2e0d8'); R(0, 3.55, Lv, 3.8, '#e2e0d8');
+      const pairs = [1.4, 4.6, 8.2, 11.6, 14.8].filter(v => v < Lv - .8); for (const v of pairs) for (const e of [-.55, .55]){ R(v + e - .45, 4.6, v + e + .45, 6.5, '#f8f7f2'); R(v + e - .38, 4.7, v + e + .38, 6.4, '#3a454c'); R(v + e - .38, 5.55, v + e + .38, 5.6, '#f8f7f2'); }
+      for (const v of [0, Lv/3, 2*Lv/3, Lv - .35]) R(v, 0, v + .35, 3.55, '#e6e4dc');
+      for (let k = 0; k < 3; k++){ const a = k*Lv/3 + .5, b = (k + 1)*Lv/3 - .2; R(a, .5, b, 2.9, '#36424a'); R(a, 0, b, .5, '#d8d6ce'); R((a + b)/2 - .5, 0, (a + b)/2 + .5, 2.5, '#5a6266'); } });
+    const aw = [0xb08a5a, 0x2f5f8a, 0x8a3a3a]; for (let k = 0; k < 3; k++) F.box((k + .5)*F.L/3, .55, F.L/3 - 1.2, 1.1, 2.9, 3.0, mat(aw[k], .8), -.35);
+    F.box(F.L/2, .12, F.L + .2, .25, H - .1, H + .2, mat(0xe2e0d8, .9)); }
+  g.add(grp); mergeStatic(grp); }

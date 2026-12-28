@@ -9387,3 +9387,36 @@ export function buildThird3014(g, P3){ const grp = new THREE.Group();
   if (CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 658.8) < .8 && Math.abs(b.box[1] - 2003.4) < .8))
     craftsman3rd(grp, P3, { sF: 680.5, t0: 2004.8, k: .04, w: 9.8, D: 21.5, P: 2.8, dm: 8.0, F: 1.0, rise: 4.4, c1: '#c9cbbd', c2: '#b4b6a8', trim: 0xf4f3ee, roof: 0x5a5d60, door: 0x7a4a2a, dormer: 'porch', stuccoPiers: true, piers: [.4, 3.2, 6.6, 9.4], chim: { u: 9.9, v: -9, c: 0x9a4a36 }, fence: 0x3a5478, fenceV: 5.0 });
   g.add(grp); mergeStatic(grp); }
+// 3007-3009 3rd St (1911, M.J. Delahunt): four Craftsman cottages on the east-side hill of 3rd St between Ashland and Marine, two on the street
+// and two behind, astride a narrow walk with no parking. Low front gables with deep eaves and exposed rafter tails, the old front porches
+// enclosed with rows of small-paned windows, stairs up from 3rd St under white pergolas; 3007 is painted gray and 3009 white (OPN "Street Seen"
+// recent photos and aerial; the game's four small boxes, dated 1908 by the assessor). Guesses: the back pair's look, sizes, which side the stairs are on.
+export function buildCourt3007(g, P3){ const grp = new THREE.Group(), mat = mattePalette(.85), white = mat(0xf6f5f0, .8), glass = mat(0x323c42, .3), roofM = (() => { const m = mat(0x8a8d90, .9).clone(); m.side = THREE.DoubleSide; return m; })();
+  const tri = (pts, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => p), 3)); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const paneTex = canvasTex(96, 64, x => { x.fillStyle = '#f6f5f0'; x.fillRect(0, 0, 96, 64); x.fillStyle = '#3a454b'; for (let i = 0; i < 3; i++){ x.fillRect(5 + i*31, 6, 26, 52); } x.fillStyle = '#f6f5f0'; for (let i = 0; i < 3; i++){ x.fillRect(5 + i*31 + 12, 6, 2, 52); x.fillRect(5 + i*31, 20, 26, 2); } }, true);
+  const one = (box, c1, c2, front) => { const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - box[0]) < .8 && Math.abs(b.box[1] - box[1]) < .8); if (!B) return;
+    const [s0, t0, s1, t1] = B.box, w = t1 - t0 - .6, D = s1 - s0 - .4, sF = s0 + .2, ST = (u, v) => [sF - v, t0 + .3 + u], Y0 = landH(...ST(w/2, 0)) - .1, W = (u, v, y) => P3(...ST(u, v), Y0 + y), F = front ? 1.3 : .6, E = F + 2.9, rise = 1.7, ov = .7;
+    const sid = canvasTex(64, 64, (x, ww, hh) => { x.fillStyle = c1; x.fillRect(0, 0, ww, hh); x.fillStyle = c2; for (let y = 10; y < hh; y += 11) x.fillRect(0, y, ww, 2); }, true); sid.repeat.set(1, 1/.6); const wall = new THREE.MeshStandardMaterial({ map: sid, roughness: .85 }), gwall = new THREE.MeshStandardMaterial({ map: sid, roughness: .85, side: THREE.DoubleSide });
+    const ext = (u0, u1, v0, v1, y0, y1, m) => streetExtrusion(grp, (s, t, y) => P3(s, t, Y0 + y))([[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => ST(u, v)), y0, y1, m);
+    const rb = (u0, u1, v0, v1, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, y1 - y0, v1 - v0), m), uc = (u0 + u1)/2, vc = (v0 + v1)/2, yc = (y0 + y1)/2; me.position.set(...W(uc, vc, yc)); me.lookAt(...W(uc, vc + 10, yc)); grp.add(me); return me; };
+    const pl = (m, ww, hh, u, v, y) => { const me = new THREE.Mesh(new THREE.PlaneGeometry(ww, hh), m); me.position.set(...W(u, v, y)); me.lookAt(...W(u, v + 10, y)); grp.add(me); return me; };
+    ext(0, w, -D, 0, -4, F, mat(0x8e8a82, .9)); ext(0, w, -D, 0, F, E, wall); LAND_BOXES.push([s0, t0, s1, t1, Y0 + E + rise + .3]);
+    // the low front gable: two roof slopes with deep eaves, the gable end, rafter tails along both sides
+    const um = w/2; for (const [ua, ub] of [[-ov, um], [w + ov, um]]) tri([W(ua, ov, E - .15), W(ub, ov, E + rise), W(ub, -D - ov, E + rise), W(ua, ov, E - .15), W(ub, -D - ov, E + rise), W(ua, -D - ov, E - .15)], roofM);
+    for (const v of [0, -D]) tri([W(0, v, E), W(w, v, E), W(um, v, E + rise - .05)], gwall);
+    rb(-.05, w + .05, -.05, .1, E - .2, E, white); for (const sg of [-1, 1]){ const me = new THREE.Mesh(new THREE.BoxGeometry(.12, .14, Math.hypot(um + ov, rise) + .1), white); me.position.set(...W(um + sg*(um + ov)/2, ov + .02, E + rise/2 - .05)); me.lookAt(...W(um + sg*(um + ov)/2 + sg*10*(um + ov), ov + .02, E + rise/2 - .05 - 10*rise)); grp.add(me); }
+    for (let v = 0; v > -D; v -= .9) for (const u of [-ov + .3, w + ov - .3]) rb(u - .05, u + .05, v - .05, v + .05, E - .25, E - .1, white);
+    // the enclosed porch across the front: rows of small-paned windows over a solid base; a vent in the gable
+    const pt = new THREE.MeshStandardMaterial({ map: paneTex.clone(), roughness: .5 }); pt.map.needsUpdate = true; pt.map.repeat.set(Math.max(1, Math.round((w - 2.2)/1.4)), 1);
+    pl(pt, w - 2.2, 1.5, (w - 2.2)/2 + .2, .03, F + 1.75); pl(white, .08, 3.0, .1, .04, F + 1.5); rb(.1, w - .1, -.05, .08, F + .95, F + 1.0, white); rb(.1, w - .1, -.05, .08, F + 2.5, F + 2.6, white);
+    pl(white, .9, .5, um, .03, E + .55); pl(mat(0x4a4f52, .8), .75, .38, um, .05, E + .55);
+    const du = w - 1.0; pl(white, 1.05, 2.25, du, .03, F + 1.12); pl(mat(front && c1 === '#f2f1ec' ? 0xd2603a : 0x2f2f2f, .6), .9, 2.1, du, .05, F + 1.05);
+    if (!front) return; // the stairs up from 3rd St and the white pergola over the landing
+    const nS = 7; for (let i = 0; i < nS; i++) rb(du - .8, du + .6, .2 + i*.38, .2 + (i + 1)*.38 + 2, -1.2, F - i*F/nS - .02, mat(0xb9b5ac, .9));
+    rb(du - 1.0, du + .8, 0, 1.6, -1.2, F, mat(0xb9b5ac, .9)); for (const [u, v] of [[du - .9, 1.5], [du + .7, 1.5]]) rb(u - .09, u + .09, v - .09, v + .09, F, F + 2.6, white);
+    for (const u of [du - .9, du + .7]) rb(u - .06, u + .06, -.2, 2.2, F + 2.6, F + 2.8, white); for (let v = .1; v < 2.1; v += .4) rb(du - 1.3, du + 1.1, v - .04, v + .04, F + 2.8, F + 2.95, white);
+    const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(.5, 1), mat(0x3f6e34, .9)); bush.position.set(...W(du - 1.6, 1.2, F - .2)); bush.scale.set(1, 1.3, 1); grp.add(bush);
+    for (let i = 0; i < 6; i++){ const fl = new THREE.Mesh(new THREE.IcosahedronGeometry(.13, 0), mat(0xd23c7e, .8)); fl.position.set(...W(du - 1.6 + Math.cos(i*2.1)*.42, 1.2 + Math.sin(i*2.1)*.35, F - .1 + (i % 3)*.25)); grp.add(fl); } };
+  one([708.6, 1976.2], '#8f9494', '#7e8383', true); one([708.8, 1984.4], '#f2f1ec', '#dcdad3', true);
+  one([734.8, 1978], '#e9e7e0', '#d4d2ca', false); one([732.6, 1986], '#9aa0a2', '#878d8f', false);
+  g.add(grp); mergeStatic(grp); }

@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { runInNewContext } from 'node:vm';
 import { footprintBounds, indexFootprint, registerRoom } from '../js/footprints.js';
 import { syncGarageWall } from '../js/garage-door.js';
+import * as floors from '../js/floors.js';
 import { build, step, resumePoint } from '../places/mv-home.js';
 const require=createRequire(import.meta.url);
 const THREE=require('../wild-walk/three.js');
@@ -25,7 +26,7 @@ const pk={id:'finisterra',place:P,data:D,roomCells:new Map(),rooms:[],...placeme
 const {ang}=pk;
 D.E.h=Float32Array.from(D.E.h);
 const W3=(x,y,h)=>[P.X+x,h,P.Z-y];
-const ctx={footprintBounds,indexFootprint,registerRoom,window,P,pk,D,W3,THREE,EarthMotion,console,U:1/40,METERS:40,
+const ctx={...floors,footprintBounds,indexFootprint,registerRoom,window,P,pk,D,W3,THREE,EarthMotion,console,U:1/40,METERS:40,
   lerp:(a,b,k)=>a+(b-a)*k,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),
   prepPackRooms(){},packAt:()=>pk,packAtWorld:()=>pk,placeAtX:()=>P,
   SOUTHP:{},MATTER:{},looseSeats:{at:()=>null},onFreeway:()=>false,coastX:()=>0,walkRef:0,
@@ -38,7 +39,7 @@ run(part('function inPoly(')+part('const smooth =')+part('const placeLocal =')+
     part('const wallCache =','function placeName(')+
     part('const roomXY =')+part('const roomDW =')+
     part('function packRoomAt(','function packRoomAtWorld(')+
-    part('function packRoomH(','function anyRoomAt(')+
+    part('const mvPlans =','function anyRoomAt(')+
     part('const MV_HOME =','// Mission Viejo builder moved')+
     part('const ROADW_P =')+part('const roadW =')+
     part('function steepStop(','function walkStep(')+

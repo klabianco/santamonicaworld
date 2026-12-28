@@ -1,14 +1,14 @@
 /* The set builder's kit: boxes, shapes, pictures and neon, with coloured stage lighting baked in, so a room full of neon costs no lights at all.
    Coordinates are the plan's (see plan.js): x inland, y from the north wall, h up from the level's floor. In three.js terms: X = x, Y = h, Z = y. */
-import * as F from '../../js/floors.js?v=1';
+import * as F from '../../js/floors.js?v=2';
 export function makeKit({ THREE, canvasTex, levelY }){
   const root = new THREE.Group(), buckets = new Map(), lights = [], zones = [], anims = [], holes = [], spots = [], seats = [], solids = [], C = new THREE.Color(), V = new THREE.Vector3(), N = new THREE.Vector3(), M3 = new THREE.Matrix3(), O = new THREE.Object3D();
-  let lv = 1, out = false, part = root; const course = new THREE.Group(); root.add(course); const outside = [];
+  let lv = 1, out = false, part = root; const course = new THREE.Group(); const outside = [];
   const bucket = (tex, glow, alpha) => { const k = `${tex ? tex.uuid : '-'}|${glow ? 1 : 0}|${alpha || 0}|${out ? 1 : 0}|${part === course ? 1 : 0}`; let b = buckets.get(k); if (!b) buckets.set(k, b = { tex, glow, alpha, out, part, pos: [], nor: [], uv: [], col: [] }); return b; };
   const K = { THREE, root, W: 0, holes, spots, seats, solids, anims, lights, zones,
     level(n){ lv = n; return K; }, get lv(){ return lv; },
     /* the golf holes are a group of their own, so they needn't be drawn when you're downstairs or in the street */
-    course, inCourse(v){ part = v ? course : root; return K; },
+    course, inCourse(v){ if (v && !course.parent) root.add(course); part = v ? course : root; return K; },
     /* things in the open air (true) dim with the evening; indoors (false) it's always the same light */
     outdoor(v){ out = !!v; return K; }, daylight(d){ const k = .16 + .84*d; for (const m of outside) m.color.setRGB(k, k*(.98 + .02*d), Math.min(1, k*(1.25 - .25*d))); },
     /* a picture drawn on a canvas, drawn once per name: K.tex('mural', 1024, 512, (g, w, h) => ...). opts.repeat for tiles */

@@ -1,5 +1,6 @@
 // Hot-replaceable rules. State, meshes, input listeners and the current
 // account stay with the running game. Never install listeners on import.
+import {homeLevel} from './floors.js?v=2';
 export function shortcut(action){
   return action?.bicycle ? 'E' : 'G';
 }
@@ -41,7 +42,7 @@ export function findBike(o,ray,bikeSlots,U,camHead,heldItem,THREE){
 export function bikeRoomAllowed(o,r,U,inHomeBuilding,roomDW,placeLocal){
   if(!r)return !inHomeBuilding(o);
   const entry=r.homeGroup?.entry;
-  if(!entry?.garage || o.bike?.scooter || o.gh>r.floor+1.9)return false;
+  if(!entry?.garage || o.bike?.scooter || homeLevel(r,o.gh))return false;
   const [d,w]=roomDW(r,...placeLocal(r.pk.place,o.x*U,o.y*U));
   return entry.garage.canRide(d,w);
 }

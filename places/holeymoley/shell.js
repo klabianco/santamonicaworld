@@ -1,6 +1,6 @@
 /* The building itself: floors, walls, the black ceiling with its ducts, and the long skylight down the north side. The sets stand inside it. */
 import { W, D, UP, CEIL, WELL, BOX } from './plan.js';
-import { cutHoles } from '../../js/floors.js?v=1';
+import { cutHoles } from '../../js/floors.js?v=2';
 export function* build(K){ const R = (n => () => (n = (n*16807) % 2147483647)/2147483647)(1315), c = CEIL[1];
   K.level(1);
   // the big vinyl checkers, set on the diagonal: charcoal, dark green, white

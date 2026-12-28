@@ -11885,6 +11885,7 @@ function hmStep(dt){ if (golfOthers.size) golfTidy(); document.body.classList.to
   { const d = (s - r.fs)*r.inw, inn = o.onLand && roomAt(s, t, true) === r && !(o.gh > r.floor + 3 && d < 5.7), F = oceanScene.userData.skyFill, L = SUNLIT;   // (among the stage lights: enough light on people at any hour, tinted like the room)
     if (inn){ const y = roomY(r, t), up = o.gh > r.floor + 3, uv = up && d > 37.4 && y > 5.3 && y < 12.2, bar = !up || d < 24; F.intensity = uv ? .55 : bar ? 1.5 : 1.25; F.color.set(uv ? 0x6a5cff : bar ? 0xffeedd : 0xd8b0ff); F.groundColor.set(uv ? 0x3020a0 : bar ? 0x8a6f7c : 0x8a50a8); oceanScene.environmentIntensity = uv ? .2 : .8; HM.lit = true; }
     else if (HM.lit){ HM.lit = false; L.inside = clamp(L.inside, .01, .99); SKYCLOCK.next = 0; } }
+  if (HM.st === 3) HM.K.course.visible = near < 70 && (o.gh ?? 0) + (o.jumpY || 0) > r.floor + 2.6;   // (from the street or the foot of the escalators you can't see the holes)
   if (HM.st === 3 && near < 70) for (const f of HM.K.anims) f(time, dt); }
 // an escalator in a shop carries you (js/floors.js)
 function shopCarry(o, dt){ if (!o?.onLand || o.car || o.bike || o.workout || o.jumpY > 0 || !Number.isFinite(o.gh)) return; const [s, t] = landST(o.x, o.y), r = roomAt(s, t, true); if (!r?.lvs || !r.stairs.some(q => q.move)) return;

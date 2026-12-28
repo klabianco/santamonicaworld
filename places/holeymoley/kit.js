@@ -3,10 +3,12 @@
 import * as F from '../../js/floors.js?v=1';
 export function makeKit({ THREE, canvasTex, levelY }){
   const root = new THREE.Group(), buckets = new Map(), lights = [], zones = [], anims = [], holes = [], spots = [], seats = [], solids = [], C = new THREE.Color(), V = new THREE.Vector3(), N = new THREE.Vector3(), M3 = new THREE.Matrix3(), O = new THREE.Object3D();
-  let lv = 1, out = false; const outside = [];
-  const bucket = (tex, glow, alpha) => { const k = `${tex ? tex.uuid : '-'}|${glow ? 1 : 0}|${alpha || 0}|${out ? 1 : 0}`; let b = buckets.get(k); if (!b) buckets.set(k, b = { tex, glow, alpha, out, pos: [], nor: [], uv: [], col: [] }); return b; };
+  let lv = 1, out = false, part = root; const course = new THREE.Group(); root.add(course); const outside = [];
+  const bucket = (tex, glow, alpha) => { const k = `${tex ? tex.uuid : '-'}|${glow ? 1 : 0}|${alpha || 0}|${out ? 1 : 0}|${part === course ? 1 : 0}`; let b = buckets.get(k); if (!b) buckets.set(k, b = { tex, glow, alpha, out, part, pos: [], nor: [], uv: [], col: [] }); return b; };
   const K = { THREE, root, W: 0, holes, spots, seats, solids, anims, lights, zones,
     level(n){ lv = n; return K; }, get lv(){ return lv; },
+    /* the golf holes are a group of their own, so they needn't be drawn when you're downstairs or in the street */
+    course, inCourse(v){ part = v ? course : root; return K; },
     /* things in the open air (true) dim with the evening; indoors (false) it's always the same light */
     outdoor(v){ out = !!v; return K; }, daylight(d){ const k = .16 + .84*d; for (const m of outside) m.color.setRGB(k, k*(.98 + .02*d), Math.min(1, k*(1.25 - .25*d))); },
     /* a picture drawn on a canvas, drawn once per name: K.tex('mural', 1024, 512, (g, w, h) => ...). opts.repeat for tiles */
@@ -39,7 +41,7 @@ export function makeKit({ THREE, canvasTex, levelY }){
     zone(x0, x1, y0, y1, color, power = 1){ const c = new THREE.Color(color); zones.push({ x0, x1, y0, y1, lv, a: (x1 - x0)*(y1 - y0), r: c.r*power, g: c.g*power, b: c.b*power }); return K; },
     solid(x0, x1, y0, y1, h){ solids.push([lv, x0, x1, y0, y1, h]); return K; },
     /* things that move: K.moving((g, k) => { k.box(...); return t => { g.rotation.z = t; } }, x, y, h). Inside, build round 0, 0, 0 */
-    moving(fn, x, y, h){ const g = new THREE.Group(), base = levelY(lv), k = makeKit({ THREE, canvasTex, levelY: () => 0 }); k.tex = K.tex; g.position.set(x, h + base, y); const step = fn(g, k); for (const _ of k.finish({ at: [x, h + base, y], lights, zones, lv }));; g.add(k.root); g.userData.noBatch = true; root.add(g); if (step) anims.push(step); return g; },
+    moving(fn, x, y, h){ const g = new THREE.Group(), base = levelY(lv), k = makeKit({ THREE, canvasTex, levelY: () => 0 }); k.tex = K.tex; g.position.set(x, h + base, y); const step = fn(g, k); for (const _ of k.finish({ at: [x, h + base, y], lights, zones, lv }));; g.add(k.root); g.userData.noBatch = true; part.add(g); if (step) anims.push(step); return g; },
     seat(x, y, h, fx, fy, len = 0, ax = 0, ay = 0){ seats.push({ lv, x, y, h, fx, fy, len, ax, ay }); return K; },
     /* something to do: { x, y, r, label, go(o, api) } */
     spot(o){ spots.push({ lv, ...o }); return K; },
@@ -62,7 +64,7 @@ export function makeKit({ THREE, canvasTex, levelY }){
             for (const q of Ls){ if (q.box && (px < q.box[0] || px > q.box[1] || py < q.box[2] || py > q.box[3])) continue; const dx = q.x - x, dh = q.h - h, dy = q.y - y, d2 = dx*dx + dh*dh + dy*dy; if (d2 > q.R*q.R) continue; const d = Math.sqrt(d2) || .01, dot = (dx*nx + dh*nh + dy*ny)/d; if (dot < -.25) continue; const w = 1 - d2/(q.R*q.R), k = w*w*(dot + .25)/1.25*1.35; r += q.r*k; g += q.g*k; bl += q.b*k; }
             col[i*3] *= r; col[i*3 + 1] *= g; col[i*3 + 2] *= bl; if ((++work & 8191) === 0) yield; }
         const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeBoundingSphere();
-        const m = new THREE.MeshBasicMaterial({ map: b.tex || null, vertexColors: true, fog: false, toneMapped: false, transparent: !!b.alpha, depthWrite: !b.alpha, side: b.alpha === 2 ? THREE.DoubleSide : THREE.FrontSide }); if (b.out && !(b.glow && b.alpha)) outside.push(m); const me = new THREE.Mesh(geo, m); me.userData.baked = true; if (b.alpha) me.renderOrder = 2; root.add(me); b.pos = b.nor = b.uv = b.col = null; yield; }
+        const m = new THREE.MeshBasicMaterial({ map: b.tex || null, vertexColors: true, fog: false, toneMapped: false, transparent: !!b.alpha, depthWrite: !b.alpha, side: b.alpha === 2 ? THREE.DoubleSide : THREE.FrontSide }); if (b.out && !(b.glow && b.alpha)) outside.push(m); const me = new THREE.Mesh(geo, m); me.userData.baked = true; if (b.alpha) me.renderOrder = 2; b.part.add(me); b.pos = b.nor = b.uv = b.col = null; yield; }
       buckets.clear(); } };
   return K; }
 export { F as floors };

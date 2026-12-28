@@ -9276,3 +9276,59 @@ export function buildTraskKyte(g, P3){ const B = CITY.bldgs.find(b => b.box && M
     const a = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.4), new THREE.MeshStandardMaterial({ map: aw, roughness: .7, side: THREE.DoubleSide })); a.position.set(...W(463.3, 1522.2, 2.9)); a.lookAt(...W(463.25, 1512, 2.9)); a.rotateX(-.35); grp.add(a);
     const dr = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.3), mat(0x3a2a20, .6)); dr.position.set(...W(463.3, 1523.2, 1.15)); dr.lookAt(...W(463.25, 1512, 1.15)); grp.add(dr); }
   g.add(grp); mergeStatic(grp); }
+// 2823 2nd St at Ashland (1928, P.J. Rowell for J.C. Heiner): a Mission Revival apartment court, white stucco with flat roofs behind red-tile
+// parapets, mostly 1-story with the 2-story building across the back (north), four units opening straight onto 2nd St, the courtyard walk from
+// Ashland to the stair at the back, dark green steel casements, a green pipe fence on a low wall, and the 9-stall garage along the east edge
+// (OPN "Street Seen" 2020/2025 photos; OSM 413245195 + 413245230 = the game's two 1928 boxes). Guesses: window and door spots, the garage doors
+// facing east (they became 3 ADUs in 2026, so they may look different now), the fence line.
+export function buildCourt2823(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 599.2) < .8 && Math.abs(b.box[1] - 1803.2) < .8), G = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 632.2) < .8 && Math.abs(b.box[1] - 1803.8) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), white = mat(0xf3f1ea, .9), green = mat(0x2f7a5a, .6), dark = mat(0x1f2a26, .5), Y0 = Math.min(...B.p.map(q => landH(...q))) - .1, W = (s, t, y) => P3(s, t, Y0 + y), H1 = 3.9, H2 = 6.8, PX = 30;
+  const tileTex = canvasTex(128, 32, x => { x.fillStyle = '#9e4128'; x.fillRect(0, 0, 128, 32); for (let r = 0; r < 2; r++) for (let c = 0; c < 9; c++){ x.fillStyle = (r + c) % 3 ? '#c0603a' : '#b14e2d'; x.beginPath(); x.arc(7 + c*15 + (r % 2)*7, r*14 + 13, 7, Math.PI, 0); x.fill(); } });
+  tileTex.repeat.set(1, 1); const tile = new THREE.MeshStandardMaterial({ map: tileTex, roughness: .8 });
+  const N = [[599.2, 1803.2], [628.4, 1805.6], [628.6, 1811.2], [599.6, 1809.6]];
+  const ext = streetExtrusion(grp, W); ext(B.p, -2, H1, white); ext(N, H1 - .1, H2, white); LAND_BOXES.push([...B.box, Y0 + H2 + .6]);
+  const inside = (P, s, t) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++){ const [a, b] = P[i], [e, f] = P[j]; if ((b > t) !== (f > t) && s < (e - a)*(t - b)/(f - b) + a) c = !c; } return c; };
+  // one facade plane per wall: stucco, dark green casements (doors where it faces the courtyard or the street units), red tile coping on top
+  const facade = (A, Bp, P, y0, y1, kind) => { const L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]); if (L < 1.2) return; let d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L], n = [d[1], -d[0]];
+    const m0 = [(A[0] + Bp[0])/2, (A[1] + Bp[1])/2]; if (inside(P, m0[0] + n[0]*.3, m0[1] + n[1]*.3)){ [A, Bp] = [Bp, A]; d = [-d[0], -d[1]]; n = [d[1], -d[0]]; }
+    const at = (u, o) => [A[0] + d[0]*u + n[0]*o, A[1] + d[1]*u + n[1]*o], H = y1 - y0;
+    const box = (u, o, w, dd, ya, yb, m, tilt) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, yb - ya, dd), m), q = at(u, o), r = at(u, o + 10); me.position.set(...W(...q, (ya + yb)/2)); me.lookAt(...W(...r, (ya + yb)/2)); if (tilt) me.rotateX(tilt); grp.add(me); return me; };
+    box(L/2, -.15, L + .3, .5, y1 - .02, y1 + .16, tile);
+    if (L < 2.4) return { box, L };
+    const tex = canvasTex(Math.round(L*PX), Math.round(H*PX), (x, w, h) => { const X = v => v*PX, Yp = y => (H - y)*PX, R = (v0, ya, v1, yb, c) => { x.fillStyle = c; x.fillRect(X(v0), Yp(yb), X(v1 - v0), (yb - ya)*PX); }, Lv = w/PX;
+      x.fillStyle = '#f3f1ea'; x.fillRect(0, 0, w, h); for (let k = 0; k < Lv*H*6; k++){ x.fillStyle = k % 2 ? 'rgba(200,196,186,.25)' : 'rgba(255,255,255,.35)'; x.fillRect(Math.random()*w, Math.random()*h, 3, 2); }
+      const win = (c, ya, yb, ww) => { R(c - ww/2 - .08, ya - .08, c + ww/2 + .08, yb + .08, '#1f2a26'); R(c - ww/2, ya, c + ww/2, yb, '#3d4b4a'); R(c - .03, ya, c + .03, yb, '#1f2a26'); R(c - ww/2, ya + (yb - ya)*.62, c + ww/2, ya + (yb - ya)*.62 + .05, '#1f2a26'); R(c - ww/2 - .1, ya - .14, c + ww/2 + .1, ya - .06, '#e2ded4'); };
+      const door = c => { R(c - .5, 0, c + .5, 2.15, '#1f2a26'); R(c - .38, 1.3, c + .38, 2.0, '#33403e'); R(c + .3, 1.0, c + .38, 1.08, '#b9a46a'); };
+      const floors = kind === 'back' ? [0, 3.05] : kind === 'top' ? [3.05] : [0];
+      for (const f of floors){ const base = kind === 'top' ? 0 : f, nB = Math.max(1, Math.round(Lv/3.3));
+        for (let k = 0; k < nB; k++){ const c = (k + .5)*Lv/nB; if ((kind === 'court' || kind === 'units') && f === 0 && k % 2 === 0 && Lv > 3) door(c); else win(c, base + 1.0, base + 2.3, kind === 'units' ? 1.7 : 1.1); } } }, false);
+    const fm = new THREE.Mesh(new THREE.PlaneGeometry(L, H), new THREE.MeshStandardMaterial({ map: tex, roughness: .9 })), q = at(L/2, .04), r = at(L/2, 10); fm.position.set(...W(...q, y0 + H/2)); fm.lookAt(...W(...r, y0 + H/2)); grp.add(fm);
+    return { box, L }; };
+  // the 1-story wings: which walls face 2nd St (the four street units), Ashland, the courtyard, or the neighbors
+  for (let i = 0; i < B.p.length; i++){ const A = B.p[i], Bp = B.p[(i + 1) % B.p.length]; if (A[1] < 1811.4 && Bp[1] < 1811.4) continue;
+    const kind = A[0] < 601.4 && Bp[0] < 601.4 ? 'units' : Math.abs(A[0] - Bp[0]) < 1.5 && A[0] > 607 && A[0] < 627 ? 'court' : 'plain', F = facade(A, Bp, B.p, 0, H1, kind);
+    if (F && kind === 'units' && F.L > 3) F.box(F.L/2, .35, F.L + .3, .9, H1 - .45, H1 - .33, tile, -.45); }
+  // the 2-story back building: two floors of windows outside, upstairs windows over the wings
+  facade(N[3], N[0], N, 0, H2, 'back'); facade(N[0], N[1], N, 0, H2, 'back'); facade(N[1], N[2], N, 0, H2, 'back');
+  facade(N[2], N[3], N, H1 - .1, H2, 'top');
+  // the courtyard walk: pale pavers from Ashland to the back, the black steel stair up to the 2nd-floor door under a little tile hood, planters
+  { const cs = 619.2, pav = mat(0xd9d6cc, .9); for (let t = 1813; t < 1832; t += 2){ const m = new THREE.Mesh(new THREE.BoxGeometry(2.4, .08, 1.9), pav); m.position.set(...W(cs, t, landH(cs, t) - Y0 + .02)); grp.add(m); }
+    const gy = landH(cs, 1813) - Y0; for (let k = 0; k < 9; k++){ const st = new THREE.Mesh(new THREE.BoxGeometry(1.2, .1, .32), dark); st.position.set(...W(cs, 1813.2 + k*.3, gy + .34*(k + 1))); grp.add(st); }
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, 3.0), dark); rail.position.set(...W(cs + .62, 1814.4, gy + 2.3)); rail.lookAt(...W(cs + .62, 1811.6, gy + 3.5)); grp.add(rail);
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(1.8, .12, 1.0), tile); hood.position.set(...W(cs, 1812.1, H2 - .7)); hood.rotation.x = .3; grp.add(hood);
+    const dr = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 2.1), dark); dr.position.set(...W(cs, 1811.62, gy + 3.1 + 1.05)); dr.lookAt(...W(cs, 1830, gy + 4.1)); grp.add(dr);
+    const leaf = mat(0x4f8a3a, .8); for (const [s, t] of [[618.3, 1817], [620.2, 1823], [618.3, 1828]]){ const pl = new THREE.Mesh(new THREE.SphereGeometry(.55, 7, 5), leaf); pl.scale.set(1, 1.5, 1); pl.position.set(...W(s, t, landH(s, t) - Y0 + .7)); grp.add(pl); } }
+  // the green pipe fence on a low wall along 2nd St and Ashland (open at the courtyard and the street units' walks)
+  { const runs = [[[598.6, 1803.6], [598.6, 1833.0]], [[598.6, 1833.0], [617.6, 1833.0]], [[621.2, 1833.0], [631.6, 1833.4]]], lowW = mat(0xe6e2d8, .9);
+    for (const [a, b] of runs){ const L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let u = 0; u < L - .5; u += 2.5){ const v = Math.min(u + 2.5, L), m = [(a[0] + (b[0] - a[0])*(u + v)/2/L), (a[1] + (b[1] - a[1])*(u + v)/2/L)], y = landH(...m) - Y0, len = v - u;
+        if (a[0] === b[0] && [1812, 1819, 1826].some(t => Math.abs(m[1] - t) < 1.2)) continue;
+        const wl = new THREE.Mesh(new THREE.BoxGeometry(len, .4, .25), lowW), dir = [(b[0] - a[0])/L, (b[1] - a[1])/L]; wl.position.set(...W(...m, y + .2)); wl.lookAt(...W(m[0] - dir[1]*5, m[1] + dir[0]*5, y + .2)); grp.add(wl);
+        const tr = new THREE.Mesh(new THREE.BoxGeometry(len, .05, .05), green); tr.position.set(...W(...m, y + 1.0)); tr.lookAt(...W(m[0] - dir[1]*5, m[1] + dir[0]*5, y + 1.0)); grp.add(tr);
+        for (const k of [u, v]){ const pp = new THREE.Mesh(new THREE.BoxGeometry(.05, .6, .05), green); pp.position.set(...W(a[0] + dir[0]*k, a[1] + dir[1]*k, landH(a[0] + dir[0]*k, a[1] + dir[1]*k) - Y0 + .7)); grp.add(pp); } } } }
+  // the garage along the east edge: white stucco, nine green board doors facing east
+  if (G){ const gy = Math.min(...G.p.map(q => landH(...q))) - .1, GW = (s, t, y) => P3(s, t, gy + y), gh = 2.9; streetExtrusion(grp, GW)(G.p, -2, gh, white); LAND_BOXES.push([...G.box, gy + gh + .3]);
+    const doorT = canvasTex(96, 64, x => { x.fillStyle = '#1f8f78'; x.fillRect(0, 0, 96, 64); x.fillStyle = '#167060'; for (let i = 0; i < 96; i += 8) x.fillRect(i, 0, 2, 64); x.fillStyle = '#20a084'; x.fillRect(0, 4, 96, 6); x.fillRect(0, 54, 96, 6); x.save(); x.strokeStyle = '#20a084'; x.lineWidth = 6; x.beginPath(); x.moveTo(4, 56); x.lineTo(46, 8); x.moveTo(50, 56); x.lineTo(92, 8); x.stroke(); x.restore(); x.fillStyle = '#0e4a40'; x.fillRect(47, 0, 2, 64); }, false);
+    const dm = new THREE.MeshStandardMaterial({ map: doorT, roughness: .7 }), A = G.p[3], Bp = G.p[0], L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), d = [(Bp[0] - A[0])/L, (Bp[1] - A[1])/L];
+    for (let k = 0; k < 9; k++){ const u = (k + .5)*L/9, q = [A[0] + d[0]*u + .06, A[1] + d[1]*u], dp = new THREE.Mesh(new THREE.PlaneGeometry(L/9 - .25, 2.2), dm); dp.position.set(...GW(...q, 1.1)); dp.lookAt(...GW(q[0] + 10, q[1], 1.1)); grp.add(dp); }
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(.3, .14, L), mat(0xd8d4ca, .9)); cap.position.set(...GW((A[0] + Bp[0])/2, (A[1] + Bp[1])/2, gh + .07)); cap.lookAt(...GW(Bp[0], Bp[1], gh + .07)); grp.add(cap); }
+  g.add(grp); mergeStatic(grp); }

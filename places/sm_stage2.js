@@ -9517,3 +9517,36 @@ export function buildTiki(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.a
     const face = canvasTex(64, 128, x => { x.fillStyle = '#6b4a30'; x.fillRect(0, 0, 64, 128); x.fillStyle = '#2a1a10'; x.fillRect(12, 30, 14, 10); x.fillRect(38, 30, 14, 10); x.fillRect(26, 48, 12, 22); x.fillRect(10, 80, 44, 14); x.fillStyle = '#e8dcc0'; for (let i = 0; i < 5; i++) x.fillRect(13 + i*8, 82, 5, 10); }, false);
     const fm = new THREE.Mesh(new THREE.PlaneGeometry(.6, 1.2), new THREE.MeshStandardMaterial({ map: face, roughness: .9 })); fm.position.set(...W(1061.0, 1348.6, ty + 1.8)); fm.lookAt(...W(1040, 1348.6, ty + 1.8)); grp.add(fm); }
   g.add(grp); mergeStatic(grp); }
+// 2315 2nd St near Strand: a 2-story Queen Anne moved onto this lot in 1912 by J.E. Ramsey and made into three flats. Sage green siding
+// downstairs, yellow upstairs, brown-red trim, the 2-story bay on the right with its shingled front gable and big framed windows, the porch on
+// the left with the balcony above behind a red railing, a gray hip roof (OPN "Street Seen" photo). Guess: the box (the undated 2-story box
+// on the lot after the 1922 corner building, by lot widths), the sides and back.
+export function buildSecond2315(g, P3){ const B = CITY.bldgs.find(b => b.box && Math.abs(b.box[0] - 579) < .8 && Math.abs(b.box[1] - 1118) < .8); if (!B) return;
+  const grp = new THREE.Group(), mat = mattePalette(.85), glass = mat(0x323a40, .3), brownM = mat(0x7a3b2a, .8), red = mat(0xb5463a, .7), roofM = mat(0x6b6e72, .9), dbl = m => { const mm = m.clone(); mm.side = THREE.DoubleSide; return mm; };
+  const sid = (c1, c2) => { const tx = canvasTex(64, 64, (x, w, h) => { x.fillStyle = c1; x.fillRect(0, 0, w, h); x.fillStyle = c2; for (let y = 10; y < h; y += 11) x.fillRect(0, y, w, 2); }, true); tx.repeat.set(1, 1/.6); return new THREE.MeshStandardMaterial({ map: tx, roughness: .85 }); };
+  const green = sid('#8fa07a', '#7a8b66'), yellow = sid('#e2c45c', '#c9ab46'), shing = (() => { const tx = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#8fa07a'; x.fillRect(0, 0, w, h); x.fillStyle = '#6f8058'; for (let y = 0; y < h; y += 8) for (let i = (y/8 % 2)*4; i < w; i += 8) x.fillRect(i, y + 6, 6, 2); }, true); return new THREE.MeshStandardMaterial({ map: tx, roughness: .9, side: THREE.DoubleSide }); })();
+  const sF = 579.3, t0 = 1118.6, w = 9.6, D = 17.6, ST = (u, v) => [sF - v, t0 + u], Y0 = landH(...ST(w/2, 0)) - .1, W = (u, v, y) => P3(...ST(u, v), Y0 + y), F = .7, G = F + 3.0, E = G + 3.0, PU = 4.0, PD = 1.6;
+  const tri = (pts, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => p), 3)); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, m)); };
+  const ext = (u0, u1, v0, v1, y0, y1, m) => streetExtrusion(grp, (s, t, y) => P3(s, t, Y0 + y))([[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => ST(u, v)), y0, y1, m);
+  const rb = (u0, u1, v0, v1, y0, y1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, y1 - y0, v1 - v0), m), uc = (u0 + u1)/2, vc = (v0 + v1)/2, yc = (y0 + y1)/2; me.position.set(...W(uc, vc, yc)); me.lookAt(...W(uc, vc + 10, yc)); grp.add(me); return me; };
+  const win = (ww, hh, u, v, y) => { rb(u - ww/2 - .14, u + ww/2 + .14, v, v + .06, y - hh/2 - .14, y + hh/2 + .14, brownM); rb(u - ww/2, u + ww/2, v + .06, v + .08, y - hh/2, y + hh/2, glass); };
+  // body (green below, yellow above), the 2-story bay out front on the right, trim bands
+  ext(0, w, -D, -PD, -3, F, mat(0x8a6a5a, .9)); ext(0, w, -D, -PD, F, G, green); ext(0, w, -D, -PD, G, E, yellow);
+  ext(PU, w, -PD, 0, -3, F, mat(0x8a6a5a, .9)); ext(PU, w, -PD, 0, F, G, green); ext(PU, w, -PD, 0, G, E, yellow); LAND_BOXES.push([...B.box, Y0 + E + 3.4]);
+  rb(-.05, w + .05, -D, .08, G - .1, G + .12, brownM); rb(-.05, w + .05, -D, .1, E - .15, E + .05, brownM);
+  // the bay's windows: a wide one downstairs, the big framed window with side lights upstairs
+  win(2.6, 1.6, (PU + w)/2, 0, F + 1.6); win(2.2, 1.9, (PU + w)/2, 0, G + 1.4); for (const e of [-1.75, 1.75]) win(.6, 1.9, (PU + w)/2 + e, 0, G + 1.4);
+  // the porch and the balcony over it: posts, the red railing, a door on each floor
+  rb(-.1, PU, -PD, .1, -1, F, mat(0x9a8a7a, .9)); for (const u of [.15, PU/2, PU - .15]){ rb(u - .1, u + .1, -.15, .05, F, E - .1, mat(0xf2ede0, .8)); }
+  rb(0, PU, -.15, .1, G - .05, G + .15, brownM); rb(0, PU, -.12, .05, G + 1.0, G + 1.08, red); for (let u = .1; u < PU; u += .17) rb(u - .025, u + .025, -.1, 0, G + .15, G + 1.0, red);
+  win(1.0, 1.4, 1.1, -PD, F + 1.5); rb(2.4, 3.4, -PD, -PD + .06, F, F + 2.2, mat(0x3a2a22, .6)); rb(1.6, 2.6, -PD, -PD + .06, G, G + 2.1, mat(0x3a2a22, .6)); win(.8, 1.3, 3.3, -PD, G + 1.4);
+  for (let i = 0; i < 4; i++) rb(1.4, 2.6, .1, .1 + .32*(4 - i), -1, F*(i + 1)/4.5, mat(0x9a8a7a, .9));
+  // a gray hip roof over the body, and the bay's front gable with green shingles
+  { const c = [w/2, (-D - PD)/2 + .2], m = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4), roofM); m.geometry.rotateY(Math.PI/4); m.position.set(...W(...c, E + 1.5)); m.lookAt(...W(c[0], c[1] + 10, E + 1.5)); m.scale.set((w + 1)/Math.SQRT2, 3.0, (D - PD + 1.2)/Math.SQRT2); grp.add(m); }
+  { const u0 = PU - .2, u1 = w + .2, um = (u0 + u1)/2, pk = E + 2.6, rm = dbl(roofM); tri([W(u0 + .2, .02, E), W(u1 - .2, .02, E), W(um, .02, pk - .1)], shing);
+    tri([W(u0, .4, E - .1), W(um, .4, pk), W(um, -4.5, pk), W(u0, .4, E - .1), W(um, -4.5, pk), W(u0, -4.5, E - .1)], rm); tri([W(u1, .4, E - .1), W(um, .4, pk), W(um, -4.5, pk), W(u1, .4, E - .1), W(um, -4.5, pk), W(u1, -4.5, E - .1)], rm);
+    rb(um - .45, um + .45, .03, .07, E + 1.0, E + 1.35, mat(0x3a3a3a, .8)); }
+  // side windows and the hedge along 2nd St
+  for (const [u, f] of [[-.02, -1], [w + .02, 1]]) for (let v = -PD - 2; v > -D + 1; v -= 3.4) for (const y of [F + 1.6, G + 1.5]){ const me = new THREE.Mesh(new THREE.PlaneGeometry(.9, 1.4), glass); me.position.set(...W(u, v, y)); me.lookAt(...W(u + 10*f, v, y)); grp.add(me); }
+  for (let u = .4; u < w; u += 1.3){ if (Math.abs(u - 2.0) < 1) continue; const h = new THREE.Mesh(new THREE.IcosahedronGeometry(.7, 1), mat(0x3f6e34, .9)); h.position.set(...W(u, 2.2, .3)); h.scale.set(1, .9, .8); grp.add(h); }
+  g.add(grp); mergeStatic(grp); }

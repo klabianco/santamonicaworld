@@ -43,3 +43,7 @@ Behaviour notes for the tiger in `wild-walk/life.js` (Tiger Trail hook, `tigerMa
   - From a path point 5.2 m away, with a clear line of sight, the kick and the patch both show.
   - Frame rate was 60, and the route check passed.
 - Estimates: how often, the kick count and pace, the patch's size and colour, how long it lasts. Real scrapes are also marked with urine. That isn't shown.
+
+### 2026-12-29: the grass roll plays again
+- Before: the roll added on 2026-12-17 had stopped. It waited for the tiger's body to be lower than -.27, but a later change that keeps resting cats out of the ground stops them at -.268. A 20-minute simulated run had 0 rolls.
+- Change: the limit is -.26. The same 20-minute run now has 3 rolls. `tests/zoo-mammals.cjs` checks that a settled cat gets below that limit.

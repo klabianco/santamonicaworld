@@ -9,7 +9,7 @@ function fn(name){
  while(n&&end<life.length){const c=life[end++];n+=(c==='{')-(c==='}')}
  return life.slice(start,end)
 }
-const names=['pandaHandstand','mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','rollDust','calfRoll','stockProfile','hoofHide','stockSole','clovenLeg','pigActor','pigMud','pigBath','otterActor','otterPair','bearNest','andeanClimb','catDive','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
+const names=['lionBelly','lionUp','pandaHandstand','mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','rollDust','calfRoll','stockProfile','hoofHide','stockSole','clovenLeg','pigActor','pigMud','pigBath','otterActor','otterPair','bearNest','andeanClimb','catDive','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
 let fox
 let seedValue=2718
 const stableMath=Object.create(Math)
@@ -85,6 +85,24 @@ for(const [kind,s,min,max,lo,hi] of [
  assert(Math.abs(g.userData.body.position.y)<.001)
  bounds(g)
 }
+// A lion rolls onto its back: something always rests on the ground and nothing sinks into it.
+for(const [kind,s] of [['male',1.3],['female',1.1]])for(const side of [-1,1]){
+ const g=model('catActor',kind,s),u=g.userData,N={k:0,dur:9,side,go:0,tw:99},life=ctx.catLife()
+ for(let i=0;i<60;i++)life(g,0,.1,'look',{seed:.3})
+ assert(u.body.position.y<-.26,'a settled cat is low enough to start a roll (lionNap, the tiger)')
+ for(let i=0;i<539;i++){
+   ctx.lionBelly(g,1/60,i/60,N,{})
+   if(i%9)continue
+   const n=kind+' belly-up '+(i/60).toFixed(2)+' s ',body=bounds(u.body,[u.head,...u.legs,u.tail]).min.y
+   within(n+'body',body,-.09,.07) // the male's mane squashes under him
+   within(n+'head',bounds(u.head).min.y,-.07,.36)
+   within(n+'tail',bounds(u.tail).min.y,-.03,.2)
+   for(const l of u.legs)within(n+'paw',bounds(l).min.y,-.05,.55)
+   if(i===270)for(const l of u.legs)assert(bounds(l).max.y>.45*s,n+'paws in the air')
+ }
+ ctx.lionBelly(g,1/60,9,N,{});assert(!u.nap&&u.body.rotation.z===0&&u.legs.every(l=>l.rotation.z===0))
+ for(let i=0;i<5;i++)life(g,9+i/60,1/60,'look',{seed:.3})
+ within(kind+' back on its belly',bounds(g).min.y,-.001,.001)}
 measure('polar',model('bearActor',false,false,true),1.8,2.7,1.5,1.7)
 measure('grizzly',model('bearActor'),1.8,3,.9,1.2)
 measure('sun bear',model('bearActor',false,true),1.1,1.4,.6,.8)

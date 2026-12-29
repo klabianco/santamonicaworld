@@ -3274,6 +3274,28 @@ function lionMark(ex){return (g,t,dt,mode,a)=>{const u=g.userData,pm=a.lmPm;a.lm
      u.head.rotation.z=0;if(!tigerScrape(g,dt,t,M.sc)){a.lm=null;u.marking=0;a.lmN=150+Math.random()*150}else return}}
  if(pm==='walk'&&mode!=='walk'&&a.lmN<=0&&u.body.position.y>-.1&&Math.random()<.2){a.lm={k:0,sc:{k:0}};return}
  ex(g,t,dt,mode,a)}}
+// A resting lion rolls right over and sleeps on its back, paws limp in the air and hind legs flopped wide. Sources and
+// guesses are in habitats/lion.md. N = {k, dur, side}; it returns false once the lion is back on its belly.
+function lionBelly(g,dt,t,N,a){
+ const u=g.userData,b=u.body,h=.62,sm=x=>x*x*(3-2*x),k=N.k+=dt,up=sm(Math.max(0,Math.min(1,k/1.7,(N.dur-k)/1.5))),e=Math.min(1,dt*5),male=u.species==='male'
+ const th=N.side*(Math.PI-.16+.05*Math.sin(t*.31))*up,air=male?.365:.31,sp=sm(Math.max(0,(up-.6)/.4))
+ // The male's thick mane props his chest up, so his rump rests lower.
+ b.rotation.z=th;b.rotation.x=male?-.19*sp:0;b.position.x=h*Math.sin(th);b.position.y=.352+(air-.352)*up-.035*Math.sin(Math.PI*up)-h*Math.cos(th);b.scale.y=1+.014*Math.sin(t*1.5)*up
+ N.ly=N.ly||u.legs.map(l=>l.position.y)
+ // Now and then a paw twitches or bats at nothing.
+ N.tw=(N.tw??4)-dt;if(N.tw<=0){N.tw=5+Math.random()*9;N.paw=Math.floor(Math.random()*4);N.go=1.1}if(N.go>0)N.go-=dt
+ u.legs.forEach((l,i)=>{const hind=i>1,out=i%2?1:-1,j=N.go>0&&N.paw===i?.24*Math.sin(N.go*11)*Math.min(1,N.go*3):0
+   l.position.y=N.ly[i]+(h-N.ly[i])*up+.105*Math.sin(Math.PI*Math.min(1,up/.6));l.userData.last=l.rotation.x=(hind?-1.115:-1.198)*(1-up)+((hind?-.62:-.98)+(i%2?.16:-.1)+j)*up;l.rotation.z=out*(hind?.62:.2)*sp})
+ // The head flops to one side; the tail lies along the ground.
+ const H9=u.head;H9.position.y=h+.149-.075*up;H9.rotation.z=-th*.42;H9.rotation.y+=(N.side*.18*up-H9.rotation.y)*e;H9.rotation.x=-.1*(1-up)+.12*up;H9.userData.jaw.rotation.x=.1*up
+ u.tail.rotation.order='ZXY';u.tail.rotation.z=-th;u.tail.rotation.x=.194+.06*up+(male?.15*sp:0);u.tail.rotation.y=.4*(1-up)+.2*Math.sin(t*.7)*up
+ if(k<N.dur)return true
+ lionUp(g);b.position.y=-.268;return false}
+function lionUp(g){const u=g.userData;u.body.rotation.z=u.body.position.x=u.head.rotation.z=u.tail.rotation.z=0;u.body.rotation.x=0;u.body.scale.y=1;u.head.position.y=.769;u.tail.rotation.order='XYZ';for(const l of u.legs)l.rotation.z=0;u.nap=null}
+function lionNap(ex){return (g,t,dt,mode,a)=>{const u=g.userData;a.napN=(a.napN??30+Math.random()*120)-dt
+ if(u.nap){if(mode==='walk')lionUp(g);else if(lionBelly(g,dt,t,u.nap,a))return;a.napN=120+Math.random()*200}
+ ex(g,t,dt,mode,a)
+ if(a.napN<=0&&mode==='look'&&u.body.position.y<-.26&&!(a.gr>0)&&!u.marking)u.nap={k:0,dur:35+Math.random()*50,side:Math.random()<.5?1:-1}}}
 // Sample a paw-length either side of each axis to estimate the plane
 // under a ground cat. Pitch in the direction of travel, then account for
 // the cross-slope in that pitched frame (YXZ). Do not follow cliff faces.
@@ -3289,7 +3311,7 @@ function bigCats(list,poly,o){
  const out=[]
  for(const [x,z,a,kind,s] of list)if(inside(x,z,poly)){
    const ex0=o.roar&&kind==='male'?roarLife():o.extra||catLife()
-   const op={leg:.62,swing:.38,bob:0,turn:1.4,space:2,spot:edgeSpots(poly,1.6),rise:catRise,...o,extra:o.mark?lionMark(ex0):ex0}
+   const op={leg:.62,swing:.38,bob:0,turn:1.4,space:2,spot:edgeSpots(poly,1.6),rise:catRise,...o,extra:o.mark?lionMark(o.belly?lionNap(ex0):ex0):ex0}
    out.push(actor(()=>catActor(x,z,a,kind,s),g=>{
      const br=roamer(g,poly,op),tick=o.wrap?o.wrap(g,br,kind):br
      catGrade(g)
@@ -3360,11 +3382,11 @@ function lionGreet(){const L=[]
          if(d<.1||G.k>8){me.gr=null;o.held=0;me.cool=240+Math.random()*240;u.tail.rotation.x=0;u.tail.rotation.y=0;u.body.rotation.z=0;u.head.rotation.z=0}}
        return}
      brain(a,t,dt)
-     if(me.cool<=0&&Math.random()<dt/20){const o=L.find(q=>q!==me&&!q.gr&&q.held<=0&&q.g.userData.body.position.y<-.2&&Math.hypot(q.g.position.x-g.position.x,q.g.position.z-g.position.z)<14)
+     if(me.cool<=0&&!u.nap&&Math.random()<dt/20){const o=L.find(q=>q!==me&&!q.gr&&q.held<=0&&!q.g.userData.nap&&q.g.userData.body.position.y<-.2&&Math.hypot(q.g.position.x-g.position.x,q.g.position.z-g.position.z)<14)
        if(o&&insideBy(o.g.position.x+Math.sin(o.g.rotation.y)*1.6,o.g.position.z+Math.cos(o.g.rotation.y)*1.6,LION_YARD,.4)){const of=[Math.sin(o.g.rotation.y),Math.cos(o.g.rotation.y)],sc=g.scale.x,ok=sd=>insideBy(o.g.position.x+of[1]*sd*.85*sc,o.g.position.z-of[0]*sd*.85*sc,LION_YARD,.5)&&insideBy(o.g.position.x+of[1]*sd*.8*sc-of[0]*.7*sc,o.g.position.z-of[0]*sd*.8*sc-of[1]*.7*sc,LION_YARD,.5)
          let side=Math.random()<.5?1:-1;if(!ok(side))side=-side;if(ok(side)){me.gr={o,ph:'go',k:0,side};o.held=1}else me.cool=30}else me.cool=20}}}
 }
-AREA_HOOKS.push([-200,172,()=>{const pride=bigCats([[-198,175,2.2,'male',1.3],[-202.5,170,.9,'female',1.1],[-197,181.5,-2.4,'female',1.1]],LION_YARD,{speed:.9,pause:[40,120],roar:true,mark:true,wrap:lionGreet()});if(pride[1])lionCubs(pride[1])}])
+AREA_HOOKS.push([-200,172,()=>{const pride=bigCats([[-198,175,2.2,'male',1.3],[-202.5,170,.9,'female',1.1],[-197,181.5,-2.4,'female',1.1]],LION_YARD,{speed:.9,pause:[40,120],roar:true,mark:true,belly:true,rise:(g,mode)=>g.userData.nap?g.userData.nap.dur-g.userData.nap.k+.5:catRise(g,mode),wrap:lionGreet()});if(pride[1])lionCubs(pride[1])}])
 // The jaguar marks its trees (SDZWA fact sheet "Jaguar", Behavior & Ecology, Olfaction/Scent Marking: "Claw and scrape
 // trees (tree raking)", "Rub the head onto objects"; Territory: "Spray urine (backwards), cheek-rub, and claw to claim
 // territory"). About one walk in seven it goes to one of the five trees in its yard, rubs its cheek along the bark, and
@@ -3437,7 +3459,7 @@ AREA_HOOKS.push([8,388,()=>{const pool=[4.6,392.6],water=[4.2,391.3],edge=edgeSp
      if(scr){if(mode==='walk'||!tigerScrape(g,dt,t,scr)){scr=null;scrN=150+Math.random()*150};if(scr)return}
      if(pm==='walk'&&mode!=='walk'&&!sip&&!tree&&scrN<=0&&Math.random()<.25&&Math.hypot(g.position.x-pool[0],g.position.z-pool[1])>3){scr={k:0};return}
      if(roll){if(mode==='walk'||!tigerRoll(g,dt,t,roll)){if(mode==='walk'){const b=g.userData.body;b.rotation.z=0;b.position.x=0;g.userData.head.rotation.z=0}roll=null;rollN=180+Math.random()*240}return}
-     rollN-=dt;if(rollN<=0&&mode==='look'&&!sip&&g.userData.body.position.y<-.27&&Math.hypot(g.position.x-pool[0],g.position.z-pool[1])>3){roll={k:0,dur:6+Math.random()*4,side:Math.random()<.5?1:-1};rollN=60;return}
+     rollN-=dt;if(rollN<=0&&mode==='look'&&!sip&&g.userData.body.position.y<-.26&&Math.hypot(g.position.x-pool[0],g.position.z-pool[1])>3){roll={k:0,dur:6+Math.random()*4,side:Math.random()<.5?1:-1};rollN=60;return}
      life(g,t,dt,mode,a);const near=Math.hypot(g.position.x-pool[0],(g.position.z-pool[1])*1.6)<1.6?1:0,u=g.userData
      const on=sip&&mode!=='walk'&&Math.hypot(g.position.x-sip[0],g.position.z-sip[1])<.7;a.dk=Math.max(0,Math.min(1,(a.dk||0)+(on?dt/.8:-dt/.6)))
      if(on)g.rotation.y+=wrapA(Math.atan2(water[0]-g.position.x,water[1]-g.position.z)-g.rotation.y)*Math.min(1,dt*2)

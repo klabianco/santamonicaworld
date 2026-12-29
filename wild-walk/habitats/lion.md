@@ -7,6 +7,7 @@ Behaviour notes for the lion pride in `wild-walk/life.js` (`bigCats`, `lionGreet
 |---|---|---|---|
 | LI1 | SDZWA fact sheet "Lions, African and Asian", Behavior, Tactile communication: "Greeting ceremony": "Approach each other, sometimes with soft moans; then rub heads and sides of body together"; "Tails raised or draped over the other lion's back"; "Lean against each other"; head rubbing "often reciprocal between females, but not usually males"; "Males usually reserve greetings for other males". Social licking "less prevalent than head rubbing". Rest "up to 20-21 hours per day"; "Lions in zoos sleep 10-15 hours". Cubs "wrestle frequently from 2-6 months old". | last updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/lions/behavior |
 | LI2 | San Diego Zoo Animals & Plants "Lion": "They spread their scent by rubbing their muzzle on tufts of grass or shrubs, and they rake the earth with their hind paws, as the paws have scent glands, too. Adult males also spray urine as a message." | page undated; read 2026-12-17 | https://zoo.sandiegozoo.org/animals/lion |
+| LI3 | San Diego Zoo "Lion": "Lions sometimes lie around in crazy poses, such as on their backs with their feet in the air, or legs spread wide apart!"; "long bouts of lying around that total up to 21 hours!" | page undated, (c) 2026; read 2026-12-29 | https://animals.sandiegozoo.org/animals/lion |
 
 ## Changelog
 ### 2026-12-17: the lionesses greet
@@ -51,3 +52,16 @@ Behaviour notes for the lion pride in `wild-walk/life.js` (`bigCats`, `lionGreet
   - From the nearest path point (15 m away, through the glass), boulders in the foreground hid all of him but his mane at that moment. It can be seen when he marks on the open grass.
   - Frame rate was 60. The route check passed. One of two test runs timed out loading on the busy machine.
 - Estimates: how often, how long, the rub motion. The male's urine spray (also on that page) is not shown.
+
+### 2026-12-29: asleep on their backs, feet in the air
+- Source: LI3. The page is about lions in general, not a dated sighting of this pride.
+- Before: a resting lion always lay on its belly with its head up.
+- Change (`lionNap`, `lionBelly`, all three adults): every few minutes a lion that is lying down rolls right over and stays on its back for 35-85 s, forepaws limp in the air, hind legs flopped wide, head tipped to one side. A paw twitches now and then. Then it rolls back onto its belly.
+  - The male's mane props his chest up, so he lies tilted with his rump on the ground.
+  - A lion won't walk off or be greeted by a lioness in the middle of a nap.
+- Check:
+  - In 20 simulated minutes the three lions took 13 naps, about 19% of their time. In 11 of the 13, at least one spot on the nearby path had a clear line to the lion, 4-18 m away.
+  - `tests/zoo-mammals.cjs` measures the roll on flat ground, both ways, for the male and a lioness: paws and tail never sink more than 5 cm, the lioness's back stays within a few cm of the ground, and up to 9 cm of the male's mane squashes under him.
+  - First version: it never played, because the check for "lying down" was set lower than a lion can lie. Then the male's mane sank 20 cm and his rump hovered. Both fixed.
+  - 60 fps before and after, no page errors.
+- Estimates: how often, how long, which way they roll, the leg angles, the twitch. Their eyes stay open; the cat model has no eyelids.

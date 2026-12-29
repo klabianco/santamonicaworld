@@ -646,6 +646,20 @@
     ]
   },
   {
+    "habitat": "Reptile Walk · Mixed-species pool",
+    "species": "Narrow-headed softshell turtle",
+    "variants": [
+      "Narrow-headed softshell turtle"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2018/06/26/a-jewel-of-a-pool",
+    "date": "2018-06-26",
+    "notes": "The Zoo describes these turtles digging into round sand pits in this pool and striking at fish. One turtle, its size and the pit's place are estimates, and so is whether they are still there.",
+    "tests": [
+      "zoo-softshell.cjs"
+    ]
+  },
+  {
     "habitat": "Zoo gardens and paths",
     "species": "Western fence lizard",
     "variants": [

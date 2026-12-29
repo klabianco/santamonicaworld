@@ -6,6 +6,7 @@
 |---|---|---|---|
 | G1 | SDZWA fact sheet "Gharial", Behavior & Ecology, Activity Cycle: "Basking is the main activity while on land"; "More hours are spent basking in cooler winter months than during the hot summer"; "Winter months - bask from 9:00 AM until 4:00 PM"; "Gaping: resting with jaws wide open"; "Common among basking gharials (10-20 minute periods with head raised ~20 degrees)"; "Fairly social; bask in groups". | updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/gharial/behavior |
 | G2 | SDZWA Story Hub, "Oh, Snap!" (Peggy Scott), quoting Brandon Scott, wildlife care manager for herpetology and ichthyology at the Zoo: "They can lie perfectly still at the bottom of their habitat or just below the surface, waiting for the perfect moment. As a fish swims by, specialized sensory organs along their snout detect even the slightest vibrations in the water. Then, wham! In a split second, their long, narrow jaws snap shut". The Zoo has "Indian gharials and their turtle habitat-mates" on Reptile Walk. | 2026-10-16 | https://sandiegozoowildlifealliance.org/story-hub/2026/10/16/oh-snap |
+| G3 | SDZWA Story Hub, "A Jewel of a Pool" (Karyl Carmignani), with Tommy Owens, senior keeper of reptiles: the pool "with basking logs and sandy beaches is home to about 15 species". "Gigantic narrow-headed softshell turtles who lumber into circular underwater 'sand pits' and quickly dig themselves in"; "they can swiftly shoot their narrow head out two feet or so to catch a hapless fish"; one "remained tucked beneath a veil of sand without coming up for air". A photo shows a "turtle tub". | 2018-06-26 | https://sandiegozoowildlifealliance.org/story-hub/2018/06/26/a-jewel-of-a-pool |
 
 ## Changes
 
@@ -48,3 +49,20 @@
 ### 2026-12-29: splash clean-up
 - The splash drops and ring from the hunting change stayed in memory each time the area was left and reloaded. They are now freed when the splash ends or the area unloads.
 - A fleeing fish is capped at 2 m/s.
+
+### 2026-12-29: a softshell turtle in its sand pit
+- Source: G3; G2 still mentions the gharials' "turtle habitat-mates" in October 2026.
+- Before: gharials and fish only.
+- Change (`softshellActor`, `softshell`):
+  - A round sand pit lies on the bottom, about 3.7 m from the path.
+  - A narrow-headed softshell turtle wriggles into it, flinging sand, until only its snout shows.
+  - When a fish passes, it shoots its neck out about 60 cm in an eighth of a second. A little over half the strikes catch the fish.
+  - After two or three strikes it shakes off the sand, swims for about half a minute and comes back.
+  - The gharials swim round the pit, do not stop on it, and pause when the turtle is right beside them.
+- Check:
+  - From the path the pale pit shows clearly through the water. The snout is small but visible; the digging and the strike are easy to see.
+  - About 60 fps before and after, no page errors. `tests/zoo-softshell.cjs` follows it for 25 simulated minutes.
+  - The first version never found its way home after a swim. Fixed before shipping.
+- Verified: the species, the pit, the digging, the strike and its reach (G3, from 2018).
+- Estimates: that this species is still there, one turtle, where the pit is, the shell's size (about 75 cm), the success rate and the timings.
+- Not shown: the other turtle species G3 names, and the basking logs.

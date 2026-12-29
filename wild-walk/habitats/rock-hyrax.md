@@ -5,8 +5,27 @@
 | ID | What | Date | Where |
 |---|---|---|---|
 | RH1 | San Diego Zoo Animals & Plants "Rock Hyrax": "Each day starts with a group sunbathing session for several hours. Once warmed up, they head out for a short period of feeding"; rock and bush hyraxes "huddle together to warm up in the morning"; hyraxes "spend most of the time, however, doing nothing; only about five percent of their time is spent in active pursuits". | undated page, read 2026-12-17 | https://animals.sandiegozoo.org/animals/rock-hyrax |
+| RH2 | The same page: "Rock hyraxes feed in a circle formation, with their head pointing to the outside of the circle to keep an eye out for predators"; "During each feeding period, the dominant male pauses between bites to watch for danger." | undated page, read 2026-12-29 | https://animals.sandiegozoo.org/animals/rock-hyrax |
 
 ## Changes
+
+### 2026-12-29: feeding in a ring
+- Source: RH2, and RH1 for the order of the day (sunbathing first, then feeding).
+- Before: three ground hyraxes nibbled on their own all afternoon.
+- Change:
+  - Five ground hyraxes instead of three, so the ring reads as a ring.
+  - After the morning's sunbathing they gather every few minutes at the open spot nearest the path, and feed for 80-120 s in a ring, rumps in and heads out.
+  - They walk round tree trunks to reach their places.
+  - One, the male, looks up longer and more often than the others.
+  - In the morning the five sit in a tight heap, three in front and two behind.
+  - The gathering spot now has to be clear and level for 0.6 m all round.
+- Check:
+  - On three visits a full ring formed 4, 5 and 6 times in 18 simulated minutes.
+  - Close views and an eye-level view from the path, 5.1 m away. The spot is picked at random on each visit, so the best place to stand varies.
+  - Frame rate about 60 before and after, no page errors.
+  - `tests/zoo-hoof-primates.cjs` runs 15 simulated minutes of afternoon and of morning.
+- Estimates: the number of hyraxes, how often and how long they feed (RH1 says only "a short period"), the spacing, and how long the male looks up.
+- Not done: his alarm shriek and the scramble for cover (same page); the pellets, produce and hay the Zoo feeds them.
 
 ### 2026-12-17: morning huddle in the sun, long rests later
 - Source: RH1.

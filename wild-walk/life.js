@@ -5768,17 +5768,47 @@ function hyraxes(tops,free){
  const spot=()=>{for(let i=0;i<40;i++){const x=74+Math.random()*32,z=-196+Math.random()*18;if(free(x,z))return [x,z]}return null}
  let hs=null,hd=1e9
  const pick=()=>{const rc=new T.Raycaster(),O=new T.Vector3(),E=new T.Vector3(),dn=new T.Vector3(0,-1,0),solid=h=>!(h.object.material&&h.object.material.transparent)&&!h.object.isInstancedMesh
-   for(let i=0;i<60;i++){const q=spot();if(!q)break;const n=nearest(q[0],q[1]);if(!n||n.d>=hd)continue;const y=H(q[0],q[1])
+   // The quick checks come first: room and level ground for a ring, and nearer the path than the best so far.
+   for(let i=0,rays=0;i<500&&rays<60;i++){const q=spot();if(!q)break;const n=nearest(q[0],q[1]);if(!n||n.d>=hd)continue;const y=H(q[0],q[1])
+     const rim=Array.from({length:6},(_,k)=>[q[0]+Math.sin(k*1.047)*.6,q[1]+Math.cos(k*1.047)*.6]);if(!rim.every(([x,z])=>free(x,z)&&Math.abs(H(x,z)-y)<.2))continue
+     rays++
      rc.set(O.set(q[0],y+3,q[1]),dn);rc.far=3.2;const hit=rc.intersectObjects(habitatObjects(),true).filter(solid)[0];if(hit&&hit.point.y>y+.15)continue
      E.set(n.X,H(n.X,n.Z)+1.6,n.Z);O.set(q[0],y+.15,q[1]);const v=O.clone().sub(E),L=v.length();rc.set(E,v.normalize());rc.far=L-.3;if(rc.intersectObjects(habitatObjects(),true).filter(solid).length)continue
+     let open=true;for(const [x,z] of rim){if(!open)break;const g=H(x,z);rc.set(O.set(x,g+3,z),dn);rc.far=3.2;const top=rc.intersectObjects(habitatObjects(),true).filter(solid)[0];open=!(top&&top.point.y>g+.15)}
+     if(!open)continue
      hd=n.d;hs=q}
    return hs}
+ // Feeding in a ring, rumps in and heads out, while the male looks up between bites. After the morning's sunbathing.
+ // Sources and guesses are in habitats/rock-hyrax.md.
+ const RING=5,feed={next:null,end:0,now:0,seats:[]},herd=[],atRing=(i,p)=>{const q=feed.seats[i];return q&&feed.now<feed.end?Math.hypot(p.x-q[0],p.z-q[1]):1e9}
+ // Straight there, or by way of a spot beside whatever tree is in the way.
+ const clear=(x,z,u,v)=>{const n=Math.ceil(Math.hypot(u-x,v-z)/.3);for(let k=1;k<n;k++)if(trunkGap(x+(u-x)*k/n,z+(v-z)*k/n)<.35)return false;return true}
+ const toRing=(p,q)=>{if(clear(p.x,p.z,q[0],q[1]))return q;let best=q,bd=1e9;for(let k=0;k<40;k++){const a=Math.random()*6.283,l=1+Math.random()*5,x=p.x+Math.sin(a)*l,z=p.z+Math.cos(a)*l,d=l+Math.hypot(q[0]-x,q[1]-z);if(d<bd&&insideBy(x,z,poly,.5)&&trunkGap(x,z)>.5&&clear(p.x,p.z,x,z)&&clear(x,z,q[0],q[1])){bd=d;best=[x,z]}}return best}
+ const ringUp=t=>{feed.now=t;feed.next??=t+15+Math.random()*20;if(t<feed.next)return
+   feed.next=t+20;if(hyraxMorning()!=null)return
+   if(hd===1e9&&!hs){hd=1e8;pick()}if(!hs)return
+   // Each takes the place nearest its own side, so nobody crosses the ring.
+   const by=herd.map((g,i)=>[Math.atan2(g.position.x-hs[0],g.position.z-hs[1]),i]).sort((a,b)=>a[0]-b[0]);let turn=0;by.forEach(([a],k)=>{turn+=wrapA(a-by[0][0]-k*6.283/herd.length)/herd.length})
+   by.forEach(([,i],k)=>{const a=by[0][0]+turn+k*6.283/herd.length;feed.seats[i]=[hs[0]+Math.sin(a)*.42,hs[1]+Math.cos(a)*.42,a];herd[i].userData.fs=0})
+   feed.from=t;feed.end=t+80+Math.random()*40;feed.next=feed.end+60+Math.random()*90}
+ const ringLife=(g,i,t,dt,a)=>{const u=g.userData,p=g.position,q=feed.seats[i],d=atRing(i,p),e=Math.min(1,dt*4)
+   if(d>.02){const v=Math.min(d,.25*dt);p.x+=(q[0]-p.x)/d*v;p.z+=(q[1]-p.z)/d*v;p.y=H(p.x,p.z)}
+   const off=wrapA(q[2]-g.rotation.y);g.rotation.y+=Math.max(-2.5*dt,Math.min(2.5*dt,off))
+   if(d>.02||Math.abs(off)>.05)u.legs.forEach((l,k)=>l.rotation.x=.3*Math.sin(t*16+(k===0||k===3?0:Math.PI)))
+   u.fs=(u.fs||0)-dt;if(u.fs<=0){u.up=!u.up;u.fs=u.up?(i?1+Math.random()*1.5:2.5+Math.random()*3):(i?5+Math.random()*8:3+Math.random()*3);u.fy=(Math.random()-.5)*(i?.8:2)}
+   const settled=Math.abs(off)<.4,down=settled&&!u.up
+   u.body.rotation.x+=((down?.09:0)-u.body.rotation.x)*e
+   u.head.rotation.x+=((down?1.22+.09*Math.sin(t*9+a.seed):i?.05+.04*Math.sin(t*11):-.18)-u.head.rotation.x)*e
+   u.head.rotation.y+=((down?.25*Math.sin(t*.8+a.seed):u.fy)-u.head.rotation.y)*e}
 
- for(let i=0;i<3;i++){const st=spot();if(!st)return;let seat=null;const seatOf=()=>{if(hd===1e9&&!hs){hd=1e8;pick()}return seat=seat||hs&&[hs[0]+Math.cos(i*2.1)*.17,hs[1]+Math.sin(i*2.1)*.17]}
-   actor(()=>hyraxActor(st[0],H(...st),st[1],Math.random()*6.3),g=>roamer(g,poly,{speed:1,leg:.08,swing:.6,bob:.01,turn:4,graze:.6,pause:[6,25],space:.25,
-     spot:()=>{const p=g.position,u=g.userData;if(!(u.hq>0)&&hyraxMorning()!=null&&seatOf())return seat;for(let i=0;i<20;i++){const q=spot();if(!q)return null;let ok=Math.hypot(q[0]-p.x,q[1]-p.z)<8;for(let k=1;k<6&&ok;k++)ok=free(p.x+(q[0]-p.x)*k/6,p.z+(q[1]-p.z)*k/6);if(ok)return q}return null},
-     atGoal:(at,g)=>{const m=hyraxMorning();if(m!=null&&seat&&!(g.userData.hq>0))return Math.hypot(g.position.x-seat[0],g.position.z-seat[1])<1?-(90+Math.random()*90):-(.5+Math.random());return Math.random()<.7?-(30+Math.random()*60):0},
-     extra:(g,t,dt,mode,a)=>{const u=g.userData,p=g.position
+ for(let i=0;i<RING;i++){const st=spot();if(!st)return;let seat=null;const seatOf=()=>{if(hd===1e9&&!hs){hd=1e8;pick()}if(!seat&&hs){const az=hyraxMorning()??1.9,across=i<3?(i-1)*.23:(i-3.5)*.23,along=i<3?.17:-.2;seat=[hs[0]+Math.sin(az)*along+Math.cos(az)*across,hs[1]+Math.cos(az)*along-Math.sin(az)*across]}return seat}
+   actor(()=>{const g=hyraxActor(st[0],H(...st),st[1],Math.random()*6.3);herd.push(g);return g},g=>roamer(g,poly,{speed:1,leg:.08,swing:.6,bob:.01,turn:4,graze:.6,pause:[6,25],space:.25,
+     spot:()=>{const p=g.position,u=g.userData;if(!(u.hq>0)&&hyraxMorning()!=null&&seatOf())return seat;if(feed.now<feed.end-8&&(feed.now<feed.from+60||atRing(i,p)<1))return toRing(p,feed.seats[i]);for(let i=0;i<20;i++){const q=spot();if(!q)return null;let ok=Math.hypot(q[0]-p.x,q[1]-p.z)<8;for(let k=1;k<6&&ok;k++)ok=free(p.x+(q[0]-p.x)*k/6,p.z+(q[1]-p.z)*k/6);if(ok)return q}return null},
+     atGoal:(at,g)=>{const m=hyraxMorning();if(m==null){if(atRing(i,g.position)<1e8&&atRing(i,g.position)>=1)return -.05;if(atRing(i,g.position)<1)return -(feed.end-feed.now+Math.random()*3);if(feed.next>feed.now&&feed.next-feed.now<90)return -(Math.min(6+Math.random()*30,feed.next-feed.now)+Math.random()*2)}
+       if(m!=null&&seat&&!(g.userData.hq>0))return Math.hypot(g.position.x-seat[0],g.position.z-seat[1])<1?-(90+Math.random()*90):-(.5+Math.random());return Math.random()<.7?-(30+Math.random()*60):0},
+     extra:(g,t,dt,mode,a)=>{const u=g.userData,p=g.position;if(i===0)ringUp(t)
+       if(mode==='look'&&atRing(i,p)<1){ringLife(g,i,t,dt,a);return}
+       if(u.body.rotation.x)u.body.rotation.x*=Math.max(0,1-dt*5)
        if(seat){if(u.hq>0)u.hq-=dt;else{const d=Math.hypot(p.x-seat[0],p.z-seat[1]);if(d>1&&a.az!==null){if(d<(a.hb??1e9)-.3){a.hb=d;a.ht=0}else if((a.ht=(a.ht||0)+dt)>15){u.hq=300;a.hb=null;a.ht=0}}else{a.hb=null;a.ht=0}}}
        if(mode==='look'&&seat&&(a.hm=(a.hm||0)-dt)<=0){a.hm=5;a.az=hyraxMorning()}
        if(mode==='look'&&seat&&a.az!=null&&Math.hypot(p.x-seat[0],p.z-seat[1])<1){const f=Math.min(1,dt*.6);p.x+=(seat[0]-p.x)*f;p.z+=(seat[1]-p.z)*f;p.y=H(p.x,p.z)

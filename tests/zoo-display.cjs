@@ -12,10 +12,11 @@ const life=read('life')
 const rig=vm.runInNewContext([
  section(read('walk'),'let seed=','function animal('),
  section(life,'const ACTORS=','function dropActors('),
+ 'const wrapA=d=>Math.atan2(Math.sin(d),Math.cos(d))',
  section(life,'function peafowlActor(','function peaDark('),
  section(life,'function burrowingOwl(','function squirrelActor('),
  section(read('areas'),'const tamarinTailPath=','// Parker Aviary ('),
- '({ACTORS,actor,peafowlActor,peaFan,burrowingOwl,tamarinActor,tamarinTailPath})'
+ '({ACTORS,actor,peafowlActor,peaFan,burrowingOwl,tamarinActor,tamarinTailPath,tamarinTrees,TAMARIN_BRANCH})'
 ].join('\n'),{T,V:T.Vector3,H:()=>0,scene,cpu:false,gameHost:null,detail:x=>x})
 function bounds(g){
  g.updateWorldMatrix(true,true)
@@ -67,3 +68,23 @@ tail.visible=true
 const line=rig.tamarinTailPath.map(p=>new T.Vector3(...p))
 range('Tamarin tail along curve',line.reduce((d,v,i)=>i?d+v.distanceTo(line[i-1]):0,0),.32,.4)
 assert(bounds(tail).min.y<-.18)
+// The tamarin pair: always on a branch or in a short leap, never through each other, and both busy.
+{
+ for(const a of [...rig.ACTORS])rig.ACTORS.delete(a)
+ rig.tamarinTrees(0,0)
+ const pair=[...rig.ACTORS];assert.equal(pair.length,2)
+ const lines=rig.TAMARIN_BRANCH.map(b=>new T.Line3(new T.Vector3(...b.slice(0,3)),new T.Vector3(...b.slice(3)))),v=new T.Vector3()
+ const last=pair.map(a=>a.g.position.clone()),air=[0,0],leaps=[0,0],probe=[0,0];let near=9,beside=0,worst=''
+ for(let n=0;n<60*3600;n++){
+   pair.forEach((a,i)=>{
+     a.brain(a,n/60,1/60);const p=a.g.position,off=Math.min(...lines.map(l=>l.closestPointToPoint(p,true,v).distanceTo(p)))
+     assert(p.distanceTo(last[i])<.09,'tamarin jumped a frame');last[i].copy(p)
+     if(off>.05){if(!air[i]++)leaps[i]++;assert(air[i]<60,'tamarin hung in the air')}else air[i]=0
+     if(a.g.userData.legs.some(l=>Math.abs(l.rotation.z)>1))probe[i]++
+   })
+   const d=last[0].distanceTo(last[1]);if(d<near){near=d;worst=n+' '+last.map(p=>p.toArray().map(x=>x.toFixed(2)))+' air '+air};if(d<.25)beside++
+ }
+ console.log('Tamarin leaps',leaps,'probing s',probe.map(n=>n/60|0),'side by side s',beside/60|0,'closest',near.toFixed(3),worst)
+ assert(Math.min(...leaps)>50&&Math.min(...probe)>600&&beside>600,'tamarins busy')
+ assert(near>.12,'tamarins passed through each other')
+}

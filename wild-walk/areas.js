@@ -922,6 +922,119 @@ function tamarinStep(u,distance){
  const angle=u.legs[0].rotation.x
  u.body.position.y=.084*(Math.cos(angle)-1)+.041*Math.abs(Math.sin(angle))
 }
+// A pair of golden lion tamarins in two small trees by the aviary's south mesh, where the path comes closest. They run
+// along the branches, leap between them, feel inside bromeliads for food and groom each other. Sources and guesses are in
+// habitats/golden-lion-tamarin.md.
+const TAMARIN_AT=[-6.2,276.9]
+// Each branch runs from its trunk (x along the mesh, height, z towards the path) to its tip.
+const TAMARIN_BRANCH=[[0,1.75,.05,2,2.15,.62],[0,2.4,.05,-1.9,2.75,.6],[-3.3,2.05,.02,-2.2,2.4,.55],[3.5,3.2,0,1.3,3.35,.58],[3.5,2.35,0,2.4,2.65,.5]]
+// Leaps join [branch, how far along] to [branch, how far along].
+const TAMARIN_LEAP=[[2,.93,1,.95],[1,.22,3,.95],[3,.5,4,.55],[4,.93,0,.93],[0,.3,1,.4]]
+const TAMARIN_PLANT=[[0,.6],[1,.66],[2,.45],[3,.72],[4,.3]]
+function tamarinTrees(cx,cz){
+ const base=H(cx,cz),dot=.045
+ for(const u of [-3.3,0,3.5]){
+   const y=H(cx+u,cz);L(scene,'#6a5743',[cx+u,y-.1,cz],[cx+u,base+4.6,cz],.1)
+   for(let k=0;k<9;k++){const a=k*.698+u,l=1.15+.2*Math.sin(k*2+u);L(scene,k%2?'#3f7d3a':'#4b8a3f',[cx+u,base+4.55,cz],[cx+u+Math.cos(a)*l,base+4.5+.25*Math.sin(k*3),cz+Math.sin(a)*l],.13,cone)}}
+ const at=(b,q)=>{const m=TAMARIN_BRANCH[b];return new V(cx+m[0]+(m[3]-m[0])*q,base+m[1]+(m[4]-m[1])*q,cz+m[2]+(m[5]-m[2])*q)}
+ const long=TAMARIN_BRANCH.map((_,b)=>at(b,0).distanceTo(at(b,1)))
+ TAMARIN_BRANCH.forEach((_,b)=>{const a=at(b,0),q=at(b,1);L(scene,'#75604a',a.toArray(),q.toArray(),dot);B(scene,'#75604a',...q.toArray(),dot)})
+ for(const [b,q] of TAMARIN_PLANT){
+   // A bromeliad: a rosette of strap leaves with a red heart, rooted on the side of the branch facing the path.
+   const c=at(b,q);c.z+=.1;c.y-=.01
+   for(let k=0;k<13;k++){const a=k*2.4,l=.1+.1*k/13;L(scene,k%3?'#5f9a45':'#7fb255',[c.x,c.y,c.z],[c.x+Math.cos(a)*l,c.y+.17-.09*k/13,c.z+.03+Math.sin(a)*l],.021,cone)}
+   for(let k=0;k<5;k++){const a=k*1.257;L(scene,'#c8352b',[c.x,c.y+.02,c.z],[c.x+Math.cos(a)*.045,c.y+.13,c.z+Math.sin(a)*.045],.015,cone)}
+ }
+ const pair=[],groom={next:35+Math.random()*30,on:null}
+ const stand=(b,q)=>{const p=at(b,q);p.y+=dot-.003;return p}
+ // The shortest way from one branch to another, as a list of leaps.
+ const route=(from,to)=>{
+   const seen=new Set([from]),line=[[from,[]]]
+   while(line.length){const [b,way]=line.shift();if(b===to)return way
+     for(const [a,p,c,q] of TAMARIN_LEAP)for(const [u,v,w,x] of [[a,p,c,q],[c,q,a,p]])if(u===b&&!seen.has(w)){seen.add(w);line.push([w,[...way,[v,w,x]]])}}
+   return []}
+ for(let i=0;i<2;i++){const b0=i?3:1
+   actor(()=>{const p=stand(b0,.8);return tamarinActor(p.x,p.y,p.z)},g=>{
+     const o={i,g,b:b0,q:.8,hold:b0,act:'look',left:1+Math.random()*3,way:[],goal:null,yaw:0,look:0,lx:0,ly:0},u=g.userData
+     g.userData.species='golden lion tamarin';pair[i]=o
+     const heading=(b,d)=>{const m=TAMARIN_BRANCH[b];return Math.atan2((m[3]-m[0])*d,(m[5]-m[2])*d)}
+     const slope=(b,d)=>-Math.atan2((TAMARIN_BRANCH[b][4]-TAMARIN_BRANCH[b][1])*d,Math.hypot(TAMARIN_BRANCH[b][3]-TAMARIN_BRANCH[b][0],TAMARIN_BRANCH[b][5]-TAMARIN_BRANCH[b][2]))
+     o.dir=1;o.yaw=g.rotation.y=heading(b0,1);g.rotation.x=slope(b0,1)
+     const free=b=>pair.every(m=>m===o||(m.b!==b&&m.hold!==b))||(groom.on&&groom.on.from===i&&groom.on.b===b)
+     const go=(b,q,then)=>{o.way=route(o.b,b);o.goal={b,q,then};o.act='run'}
+     const choose=()=>{
+       const v=Math.random()
+       if(v<.62){const [b,q]=TAMARIN_PLANT[Math.floor(Math.random()*TAMARIN_PLANT.length)];if(free(b)||b===o.b)return go(b,q,'probe')}
+       const b=Math.floor(Math.random()*TAMARIN_BRANCH.length)
+       if(free(b)||b===o.b)go(b,.25+Math.random()*.6,'look');else{o.act='look';o.left=1+Math.random()*2}}
+     return (a,t,dt)=>{
+       const mate=pair[1-i],e=Math.min(1,dt*12),turn=(want,rate=10)=>{const off=wrapA(want-g.rotation.y);g.rotation.y+=Math.max(-rate*dt,Math.min(rate*dt,off));return Math.abs(off)}
+       const pose=(l,x,z=0)=>{const q=u.legs[l].rotation;q.x+=(x-q.x)*e;q.z+=(z-q.z)*e}
+       const face=(x,y)=>{u.head.rotation.x+=(x-u.head.rotation.x)*e;u.head.rotation.y+=(y-u.head.rotation.y)*e}
+       const settle=(y=0,x=0,z=0)=>{u.body.position.y+=(y-u.body.position.y)*e;u.body.rotation.x+=(x-u.body.rotation.x)*e;u.body.rotation.z+=(z-u.body.rotation.z)*e}
+       u.tail.rotation.x+=(-u.tail.rotation.x)*e
+       if(i===0&&mate&&!groom.on&&(groom.next-=dt)<=0&&o.act==='look'&&mate.act==='look'){
+         // One stays where it is and the other comes over to sit beside it.
+         const room=(host,guest)=>{const w=route(guest.b,host.b);return host.q>.3&&host.q<.85&&Math.abs((w.length?w.at(-1)[2]:guest.q)-host.q)*long[host.b]>.23}
+         const by=room(o,mate)?0:room(mate,o)?1:-1
+         if(by>=0){const m=pair[by];groom.on={b:m.b,to:by,from:1-by,k:0,swapped:false,left:14+Math.random()*10};m.act='groomed';pair[1-by].act='come'}else groom.next=3}
+       const G=groom.on
+       if(o.act==='come'&&G){const w=route(o.b,G.b),entry=w.length?w.at(-1)[2]:o.q,m=pair[G.to];G.side=entry>m.q?1:-1;go(G.b,m.q+G.side*.215/long[G.b],'groom')}
+       if(o.act==='run'){
+         settle();pose(0,u.legs[0].rotation.x);pose(1,u.legs[1].rotation.x)
+         const hop=o.way[0],to=hop?hop[0]:o.goal.q,d=(to-o.q)*long[o.b]
+         if(Math.abs(d)>.004){
+           o.dir=Math.sign(d)
+           // There is no passing on a branch.
+           const gap=mate&&mate.b===o.b?(mate.q-o.q)*long[o.b]:9
+           if(gap*o.dir>0&&Math.abs(gap)<.205){o.act=o.goal.then==='groom'?'groom':'look';o.left=.8+Math.random()*2;return}
+           const off=turn(heading(o.b,o.dir))
+           if(off<.5){const v=Math.sign(d)*Math.min(Math.abs(d),1.15*dt);o.q+=v/long[o.b];tamarinStep(u,Math.abs(v))}else tamarinStep(u,0)
+           g.rotation.x+=(slope(o.b,o.dir)-g.rotation.x)*e;g.position.copy(stand(o.b,o.q));face(-.05,0);return}
+         tamarinStep(u,0)
+         if(hop){
+           // Wait for the branch to be free and the way there to be clear of the other one.
+           const from=stand(o.b,o.q),to=stand(hop[1],hop[2]),dist=from.distanceTo(to),rise=.1+.09*dist,p=new V()
+           let open=free(hop[1]);for(let k=0;k<=10&&open;k++){p.lerpVectors(from,to,k/10);p.y+=rise*.4*k*(1-k/10);if(p.distanceTo(mate.g.position)<.17)open=false}
+           if(!open){o.wait=(o.wait||0)+dt;face(-.1,.5*Math.sin(t*2));if(o.wait>3){o.wait=0;o.act='look';o.left=.5+Math.random();if(o.goal.then==='groom'){groom.on=null;groom.next=12;mate.act='look';mate.left=.5}}return}
+           o.wait=0;o.hold=hop[1];o.from=from;o.to=to;o.span=.24+dist*.17;o.act='leap';o.k=-.35;o.rise=rise;return}
+         o.act=o.goal.then;o.left=o.act==='probe'?6+Math.random()*7:1.5+Math.random()*4;o.k=0;return}
+       if(o.act==='leap'){
+         const dx=o.to.x-o.from.x,dz=o.to.z-o.from.z,dy=o.to.y-o.from.y;o.k+=dt;turn(Math.atan2(dx,dz),14)
+         if(o.k<0){settle(-.03,.12);for(let l=0;l<4;l++)pose(l,l<2?-.35:.5);face(-.3,0);return}
+         const q=Math.min(1,o.k/o.span);g.position.lerpVectors(o.from,o.to,q);g.position.y+=o.rise*4*q*(1-q)
+         const vy=dy+o.rise*4*(1-2*q);g.rotation.x+=(-Math.atan2(vy,Math.hypot(dx,dz))*.8-g.rotation.x)*e
+         settle();for(let l=0;l<4;l++)pose(l,l<2?-1.25:q<.6?1.15:-.7);face(-.15,0);u.tail.rotation.x=.9*Math.sin(Math.PI*q)
+         if(q>=1){const hop=o.way.shift();o.b=hop[1];o.q=hop[2];o.act='run'}return}
+       // Settled on a branch from here on.
+       g.position.copy(stand(o.b,o.q))
+       if((o.act==='groom'||o.act==='groomed')&&G){
+         if(o.act==='groom')G.ready=true
+         // The one being groomed faces away from the other. They change places in the middle.
+         const side=G.side||0,away=G.swapped?side:-side;if(side)o.dir=away;turn(heading(o.b,o.dir),6);g.rotation.x+=(slope(o.b,o.dir)-g.rotation.x)*e
+         const active=G.swapped?o.act==='groomed':o.act==='groom'
+         if(!G.ready){settle();for(let l=0;l<4;l++)pose(l,0);face(0,.6*Math.sin(t*.9+i))}
+         else if(active){const c=Math.sin(t*9+i);settle(-.012,-.22);pose(0,-1.05+.28*c);pose(1,-1.05-.28*c);pose(2,.12);pose(3,.12);face(.42+.06*c,.18*Math.sin(t*1.3))}
+         else{settle(-.047,0,.12*Math.sin(t*.35));pose(0,-1.25);pose(1,-1.25);pose(2,1.2);pose(3,1.2);face(.12,.25*Math.sin(t*.35))}
+         if(o.act==='groomed'&&G.ready){G.k+=dt;if(G.k>G.left){if(!G.swapped){G.swapped=true;G.k=0}else{groom.on=null;groom.next=70+Math.random()*60;for(const m of pair){m.act='look';m.left=1+Math.random()*3}}}}
+         return}
+       turn(heading(o.b,o.dir),6);g.rotation.x+=(slope(o.b,o.dir)-g.rotation.x)*e
+       o.left-=dt
+       if(o.act==='probe'){
+         // One arm goes deep into the leaves and feels about. Then the hand comes to the mouth.
+         o.k+=dt;const side=-Math.sin(g.rotation.y)>0?1:-1,near=side>0?1:0,eat=o.k%4.2>2.9,c=Math.sin(t*(eat?13:8))
+         settle(0,eat?-.2:.06,eat?0:-.2*side)
+         pose(near,eat?-1.95+.1*c:-.35+.25*c,eat?-.25*side:side*(1.2+.12*Math.sin(t*5)));pose(1-near,eat?-1.95-.1*c:0,eat?.25*side:0);pose(2,0);pose(3,0)
+         face(eat?.3+.07*c:.38,eat?0:side*(.95+.1*Math.sin(t*2.2)))
+       }else{
+         settle();for(let l=0;l<4;l++)pose(l,0)
+         if((o.look-=dt)<=0){o.look=.3+Math.random()*1.2;o.ly=(Math.random()-.5)*2.2;o.lx=(Math.random()-.5)*.6}
+         face(o.lx,o.ly)}
+       if(o.left<=0)choose()
+     }
+   })
+ }
+}
 // Parker Aviary (OpenStreetMap 1430020594; Wikipedia: a walk-through aviary of South American birds - Andean
 // cock-of-the-rocks, motmots, macaws, oropendolas, Inca terns, toucans, teals, sunbitterns - and golden lion tamarins).
 // The mapped box becomes a dark-green mesh aviary with a flat top, plants, a small pond, birds and tamarins. Guesses: the
@@ -951,15 +1064,7 @@ function parkerAviary([p]){
    const [body,bill,bl]=kinds[i%5],kind=['toucan','macaw','rock','motmot','oropendola'][i%5],y=H(x,z)+(i%2?2+R()*6:1.4),fa=R()*6.3
    if(i%2){actor(()=>aviaryBird(x,y,z,fa,body,body,bill,bl,false,kind),g=>flitter(g,p,top-1));continue}
    perchedBird(x,y,z,fa,body,body,bill,bl,kind)}
- for(const [x,z] of [[-6,262],[-12,256],[-4,270]]){if(!inside(x,z,p))continue;const y=H(x,z)+3.2
-   L(scene,'#6b513a',[x-.8,y-.1,z],[x+.8,y-.1,z],.06)
-   actor(()=>tamarinActor(x,y-.04,z),g=>{
-     let goal=x,wait=Math.random()*3,look=0;const head=g.userData.head
-     return (a,t,dt)=>{const p=g.position
-       if(wait>0){wait-=dt;tamarinStep(g.userData,0);look-=dt;if(look<=0){look=.3+Math.random()*1.2;head.rotation.y=(Math.random()-.5)*2.2;head.rotation.x=(Math.random()-.5)*.6}
-         if(wait<=0){goal=x+(Math.random()-.5)*1.3}return}
-       const d=goal-p.x,v=Math.sign(d)*Math.min(Math.abs(d),1.6*dt);g.rotation.y=d>0?Math.PI/2:-Math.PI/2;p.x+=v;head.rotation.set(0,0,0)
-       tamarinStep(g.userData,Math.abs(v));if(Math.abs(goal-p.x)<.02){wait=.8+Math.random()*4}}})}
+ tamarinTrees(TAMARIN_AT[0],TAMARIN_AT[1])
 }
 
 // Elephant Odyssey's lion and jaguar habitats either side of its building (block 18), from OpenStreetMap's "Lion" and

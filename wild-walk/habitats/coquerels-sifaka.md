@@ -5,6 +5,8 @@
 | ID | What | Date | Where |
 |---|---|---|---|
 | CS1 | SDZWA fact sheet "Coquerel's Sifaka", Behavior & Ecology, Activity Cycle (dry season): "Initiate activity 1-2 hours after sunrise; move to stations high in trees where exposed to the sun"; "Bask in sun c. 1 hour or more"; "Sit in tree crowns, facing east with upraised arms (Mittermeier et al. 2013)"; "Travel follows 'sunning'". | updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/coquerelssifaka/behavior |
+| CS2 | Same page, movement. Leaping: "Bound from trunk to trunk"; "Turn 180° in mid-air, shortly after launch"; "Jump 10-12 m". On the ground: bipedal hops; "Cover several meters in each hop (> 10 ft)"; "Body remains vertical"; "Elevate arms, hands near shoulder height". | updated 2026-01-14, read 2026-12-29 | https://ielc.libguides.com/sdzg/factsheets/coquerelssifaka/behavior |
+| CS3 | San Diego Zoo Animals & Plants, "Coquerel's Sifaka": "Here they hop, like kangaroos, bounding off their back feet with arms raised high in the air". | undated, read 2026-12-29 | https://animals.sandiegozoo.org/animals/coquerels-sifaka |
 
 ## Changes
 
@@ -25,3 +27,19 @@
   - The time window.
   - It's applied every morning of the year; the source describes it for Madagascar's dry season.
   - The arm angle and head tilt.
+
+### 2026-12-29: the mid-air turn, longer hops, and no dancing across the path
+- Before:
+  - A sifaka snapped round to face the next tree in one frame, then flew there in one fixed pose.
+  - Ground hops were about 1.3 m, and the animal snapped round when a dance began and ended.
+  - In a 30-minute simulation one sifaka spent 585 frames (about 10 s) on or over a visitor path.
+- Change:
+  - It turns its back to the next tree, glances over its shoulder, kicks off backwards, twists round early in the flight and lands feet first (CS2).
+  - Hops are about 2.1 m, higher and slower, still sideways with arms up (CS2, CS3).
+  - A dance only runs over ground at least 2.6 m from any path's centre line, bending round one if needed. The sifaka whose tree was cut off by a path now starts in another tree.
+- Check:
+  - 30 simulated minutes: 0 frames over a path, largest turn in a frame 0.2 rad (3.1 before), and both animals dance.
+  - Strips of a leap and a dance compared before and after. From the path 5.2 m away the leap up from a dance reads plainly.
+  - Frame rate was 60 before and after. The primate, roster, habitat and route tests passed.
+- Verified: the turn in mid-air, the upright hop and the raised arms.
+- Estimates: the timing of the turn, limb angles, glance, hop height and pace. Hops are shorter than the "> 10 ft" the source gives, to suit the short runs here. A dance can still pass through a boulder.

@@ -3573,17 +3573,88 @@ function grizzlyPlay(g,t,dt,mode,a,bears){const u=g.userData,p=g.position;u.gmod
 // Where the grizzly pool really holds water: inside its outline and where the ground lies below the water surface (the bank
 // rises above the water near the edges, and a bear standing there used to sink into the gravel).
 const grizzlyWet=(x,z)=>Math.hypot(x-100,(z-103)/.7)<3.8&&H(x,z)<H(100,103)+.03
+// An Andean bear climbs to a leafy platform in a tree, eats and dozes there, then backs down. One bear at a time.
+// Sources and guesses are in habitats/andean-bear.md.
+const BEAR_NEST={see:[62,159],high:3.3,busy:null}
+function bearNest(){
+ const n=BEAR_NEST
+ if(n.tree)return n
+ let best=9
+ for(const [x,z,h] of data.trees){const d=Math.hypot(x-57,z-152);if(h>8&&d<best){best=d;n.tree=[x,z];n.r=Math.min(.39,h*.018)}}
+ const [x,z]=n.tree,a=n.yaw=Math.atan2(n.see[0]-x,n.see[1]-z)
+ // It climbs the side toward the path. The platform is out to one side, so the trunk doesn't hide it.
+ n.base=[x+Math.sin(a)*1.45,z+Math.cos(a)*1.45];n.trunk=[x+Math.sin(a)*(n.r-.13),z+Math.cos(a)*(n.r-.13)]
+ n.seat=[x+Math.cos(a)*1.2-Math.sin(a)*.12,z-Math.sin(a)*1.2-Math.cos(a)*.12];n.y=H(x,z)+n.high
+ return n
+}
+AREA_HOOKS.push([62,140,()=>{
+ const n=bearNest(),[x,z]=n.tree,[u,v]=n.seat,y=n.y
+ for(const k of [-1,0,1])L(scene,'#6d5a45',[x,y-1+.12*k,z],[u+Math.sin(n.yaw)*.62*k+(u-x)*.45,y-.1,v+Math.cos(n.yaw)*.62*k+(v-z)*.45],.065)
+ for(let i=0;i<22;i++){
+   const a=i*2.4,d=.2+.62*Math.sqrt(i/22),X=u+Math.sin(a)*d,Z=v+Math.cos(a)*d
+   L(scene,i%3?'#6b5a3f':'#85714f',[X-Math.cos(a)*.42,y-.07+.02*(i%4),Z+Math.sin(a)*.42],[X+Math.cos(a)*.42,y-.05+.02*(i%3),Z-Math.sin(a)*.42],.018)
+   const leaf=B(scene,['#4f7d38','#63924a','#3f6a30','#7d8a48'][i%4],X+Math.sin(a)*.16,y-.02+.02*(i%3),Z+Math.cos(a)*.16,.2,.03,.11,round)
+   leaf.rotation.set(.3*Math.sin(i*5),a,.25+.3*Math.sin(i*3))}
+}])
+const NEST_MOUNT=2,NEST_OVER=2.6,nestClimb=()=>(BEAR_NEST.high+.15)/.36,nestUp=()=>NEST_MOUNT+nestClimb()+NEST_OVER
+function andeanClimb(g,t,dt){
+ const u=g.userData,n=bearNest(),c=u.nest,s=g.scale.y,up=nestUp(),ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)}
+ c.k+=dt
+ const total=2*up+c.stay,q=Math.min(c.k,total-c.k),[fl,fr,bl,br]=u.legs,body=u.body,head=u.head
+ const ground=H(...n.base),foot=H(...n.trunk)+.52*s,top=n.y+.2
+ const mount=ease(q/NEST_MOUNT),climb=Math.max(0,Math.min(1,(q-NEST_MOUNT)/nestClimb())),over=ease((q-NEST_MOUNT-nestClimb())/NEST_OVER)
+ // Ground, then upright against the trunk, then sitting on the platform.
+ const X=n.base[0]+(n.trunk[0]-n.base[0])*mount,Z=n.base[1]+(n.trunk[1]-n.base[1])*mount,Y=ground+(foot-ground)*mount+(top-foot)*climb
+ g.position.set(X+(n.seat[0]-X)*over,Y+(n.y-Y)*over+.45*Math.sin(Math.PI*over),Z+(n.seat[1]-Z)*over)
+ g.rotation.y=n.yaw+Math.PI-(Math.PI-.35)*over
+ g.rotation.x=-1.5*mount*(1-over)
+ g.rotation.z=0
+ // One front paw and the opposite hind paw reach up while the other two hold.
+ const step=climb*(n.high/.42)*Math.PI,on=mount*(1-over),lift=climb>0&&climb<1?1:.35
+ const sit=over,rest=c.k-up,eat=rest>0?Math.min(1,rest/1.5)*(1-ease((rest-c.eat)/3))*ease((total-c.k-up)/1.5):0,doze=rest>0?ease((rest-c.eat)/4)*ease((total-c.k-up)/2.5):0
+ body.rotation.x=(-1.02+.2*doze)*sit;body.rotation.z=0;body.position.y=.45-.16*sit
+ ;[fl,fr,bl,br].forEach((l,i)=>{
+   const front=i<2,side=i%2?1:-1,ph=Math.sin(step+(i===0||i===3?0:Math.PI))
+   l.position.y=front?.05:.5-.3*sit
+   l.rotation.z=side*(.3*on+.12*sit)
+   l.rotation.x=on*(-.12+.42*lift*ph)+sit*(front?-.25-.1*doze:-1.35)
+ })
+ const bite=.5+.5*Math.sin(t*1.5+Math.sin(t*.6))
+ fr.rotation.x-=eat*(.35+.8*bite);fr.rotation.z-=eat*.38*bite
+ head.rotation.x=-.25*on+sit*(.72+.42*doze)+.1*eat*bite+.02*Math.sin(t*1.3)*doze
+ head.rotation.y=(.22*Math.sin(t*.9))*on*lift+sit*(1-doze)*(1-.8*eat)*.5*Math.sin(t*.35)+.25*doze
+ head.rotation.z=.18*doze
+ if(!c.snack){c.snack=u.snack=u.snack||limb(fr,0,-.46,.13,p=>{for(let i=0;i<5;i++)L(p,i%2?'#6fa04a':'#8db860',[0,0,0],[.1*(i-2),.03-.02*Math.abs(i-2),.24],.016,cone)})}
+ c.snack.visible=eat>.3
+ if(c.k<total)return
+ g.position.set(n.base[0],ground,n.base[1]);g.rotation.x=0;body.rotation.x=0;body.position.y=.45
+ for(const l of u.legs)l.rotation.set(0,0,0)
+ head.rotation.set(0,0,0);c.snack.visible=false;u.nest=null;n.busy=null
+}
 function bearRoam(andean,bears=[]){
  const pool=andean?null:[100,103],mont=!andean&&bears.length===2
  const yard=andean?ANDEAN_YARD:GRIZZLY_YARD
  const xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1]),st=andean?null:{rub:null},tr=andean?[]:data.trees.filter(([x,z,h])=>h>4&&inside(x,z,yard))
- const spot=()=>{if(st)st.rub=null;if(tr.length&&Math.random()<.12){const [x,z,h]=pick(tr),a=Math.random()*6.3,X=x+1.35*Math.sin(a),Z=z+1.35*Math.cos(a);if(insideBy(X,Z,yard,1.2)&&!(pool&&Math.hypot(X-pool[0],(Z-pool[1])/.7)<4.5)){st.rub=[x,z,Math.min(.39,h*.018)];return [X,Z]}}
+ const spot=()=>{if(andean&&!BEAR_NEST.busy?.parent&&Math.random()<.35)return bearNest().base
+   if(st)st.rub=null;if(tr.length&&Math.random()<.12){const [x,z,h]=pick(tr),a=Math.random()*6.3,X=x+1.35*Math.sin(a),Z=z+1.35*Math.cos(a);if(insideBy(X,Z,yard,1.2)&&!(pool&&Math.hypot(X-pool[0],(Z-pool[1])/.7)<4.5)){st.rub=[x,z,Math.min(.39,h*.018)];return [X,Z]}}
    if(pool&&Math.random()<(mont?.45:.3))for(let i=0;i<12;i++){const x=pool[0]+(Math.random()-.5)*4,z=pool[1]+(Math.random()-.5)*3;if(grizzlyWet(x,z))return [x,z]}
    for(let i=0;i<40;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,yard,1.5))return [x,z]}return null}
  const life=bearLife(pool,st)
  return {speed:andean?.7:.9,leg:.5,swing:.4,bob:.03,gait:'pace',pause:[6,20],graze:.45,turn:1,space:2.5,spot,
    rise:g=>{const P=g.userData.pl,Q=g.userData.hp;if(g.userData.soakLeft>0&&!P&&!Q)return g.userData.soakLeft+.5;return P?(P.lead&&P.go>0?P.go:Math.max(.3,P.dur-P.k))+.5:Q&&!(g.userData.bed>0)?Math.max(1,Q.go)+2:bearRise(g)},
-   extra:andean?life:(g,t,dt,mode,a)=>{const u=g.userData;if(mont&&!u.montana){u.montana=1;g.scale.setScalar(g.scale.x*1.05)}
+   atGoal:andean?(at,g)=>{
+     if(at!==BEAR_NEST.base||BEAR_NEST.busy&&BEAR_NEST.busy!==g&&BEAR_NEST.busy.parent)return 0
+     BEAR_NEST.busy=g;const eat=18+Math.random()*16,stay=eat+20+Math.random()*30
+     // The walk stops up to 40 cm short. Ease the last of it.
+     g.userData.nest={k:0,eat,stay,from:g.position.clone(),yaw:g.rotation.y};return -(2*nestUp()+stay+.2)
+   }:null,
+   extra:andean?(g,t,dt,mode,a)=>{
+     const c=g.userData.nest
+     if(!c){life(g,t,dt,mode,a);return}
+     andeanClimb(g,t,dt)
+     const v=Math.max(0,1-c.k/1.6),w=v*v*(3-2*v)
+     if(w&&g.userData.nest){g.position.x+=(c.from.x-BEAR_NEST.base[0])*w;g.position.z+=(c.from.z-BEAR_NEST.base[1])*w;g.position.y+=(c.from.y-H(...BEAR_NEST.base))*w;g.rotation.y+=wrapA(c.yaw-g.rotation.y)*w}
+   }:(g,t,dt,mode,a)=>{const u=g.userData;if(mont&&!u.montana){u.montana=1;g.scale.setScalar(g.scale.x*1.05)}
      if(mont){const inP=grizzlyWet(g.position.x,g.position.z);if(mode==='walk'||!inP)u.soakLeft=null;else if(u.soakLeft==null)u.soakLeft=40+Math.random()*60;else u.soakLeft=Math.max(0,u.soakLeft-dt)}
      if(grizzlyPlay(g,t,dt,mode,a,bears))return;life(g,t,dt,mode,a)}}
 }
@@ -3602,7 +3673,7 @@ function bearBed(g){const s=g.scale.x,p=g.position;bedMat=bedMat||new T.MeshLamb
  if(!m.parent)scene.add(m);m.material.opacity=0;m.position.set(p.x,H(p.x,p.z)+.03,p.z);m.rotation.set(-Math.PI/2,0,-g.rotation.y);m.scale.set(.75*s,1.15*s,1);return m}
 const bearRise=g=>g.userData.bed>0?g.userData.bed+1.3:g.userData.bl>.2?1.3:0
 function bearLife(pool,st){
- let rear=0,up=0,sink=0
+ let rear=0,up=0,sink=0,calm=0
  return (g,t,dt,mode,a)=>{
    const body=g.userData.body,[fl,fr]=g.userData.legs,head=g.userData.head,p=g.position
    const U=g.userData
@@ -3614,9 +3685,9 @@ function bearLife(pool,st){
    if(rk&&a.bm2){a.bm2.material.opacity=Math.min(.75,a.bm2.material.opacity+dt*.15);const sw=Math.sin(t*4.5);head.rotation.x=.6+.08*sw;fl.rotation.x=-.5+.8*sw;fr.rotation.x=-.5-.8*sw;body.rotation.x=.12;return}
    if(body.rotation.x===.12)body.rotation.x=0
    if(mode==='walk'){rear=0;head.rotation.y=.18*Math.sin(t*2.6+a.seed)}
-   else if(mode==='look'&&!a.blie&&rear===0&&up<=0&&Math.random()<dt/12&&sink<.1)rear=3+Math.random()*3
-   if(rear>0){rear-=dt;if(rear<=0){rear=0;up=-1}}
-   up+=((rear>0?1:0)-Math.max(0,up))*Math.min(1,dt*2.5);if(up<0)up=Math.min(0,up+dt)
+   else if(mode==='look'&&!a.blie&&rear===0&&up<=0&&calm<=0&&Math.random()<dt/12&&sink<.1)rear=3+Math.random()*3
+   if(rear>0){rear-=dt;if(rear<=0){rear=0;calm=2}}else calm-=dt
+   up+=((rear>0?1:0)-Math.max(0,up))*Math.min(1,dt*2.5);if(!rear&&up<.002)up=0
    const k=Math.max(0,up);body.rotation.x=-1.2*k
    fl.rotation.x=fl.rotation.x*(1-k)+1.1*k;fr.rotation.x=fr.rotation.x*(1-k)+.9*k
    if(k>.05){head.rotation.x=.8*k-.25*Math.max(0,Math.sin(t*1.7));head.rotation.y=.5*Math.sin(t*.8+a.seed)}

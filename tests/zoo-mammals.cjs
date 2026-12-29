@@ -9,7 +9,7 @@ function fn(name){
  while(n&&end<life.length){const c=life[end++];n+=(c==='{')-(c==='}')}
  return life.slice(start,end)
 }
-const names=['mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','calfRoll','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
+const names=['mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','calfRoll','bearNest','andeanClimb','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
 let fox
 let seedValue=2718
 const stableMath=Object.create(Math)
@@ -17,7 +17,7 @@ stableMath.random=()=>((seedValue=seedValue*16807%2147483647)/2147483647)
 const ctx={Math:stableMath,T,V:T.Vector3,scene:new T.Scene(),H:()=>0,detail:m=>m,cpu:true,gameHost:null,
  actor:build=>fox=build(),fennecAwake:()=>true,wrapA:a=>a,inside:()=>true,insideBy:()=>true,stir:()=>{}}
 vm.runInNewContext([walk.slice(walk.indexOf('let seed='),walk.indexOf('function animal(')),
- 'const CALF_ROLL=17;let dustMat=null',...names.map(fn)].join('\n'),ctx)
+ 'const CALF_ROLL=17;let dustMat=null;const BEAR_NEST={see:[62,159],high:3.3,busy:null},NEST_MOUNT=2,NEST_OVER=2.6,nestClimb=()=>(BEAR_NEST.high+.15)/.36,nestUp=()=>NEST_MOUNT+nestClimb()+NEST_OVER',...names.map(fn)].join('\n'),ctx)
 function model(name,...args){
  const g=ctx[name](0,0,0,...args)||fox
  g.rotation.order="YXZ"
@@ -188,6 +188,27 @@ for(const [g,swing,offset=0] of [[model('elephantActor',1),.3],[model('elephantA
  }
 }
 console.log('Elephant, calf, fossa, binturong and fennec stance passed')
+
+// An Andean bear climbs to the platform, sits on it and comes back down to the same place.
+{
+ ctx.data={trees:[[57,152,11.4]]}
+ const g=model('bearActor',true),u=g.userData,n=ctx.bearNest(),head=new T.Vector3(),last=new T.Vector3()
+ let step=0,trunk=0,frames=0,sat=null
+ u.nest={k:0,eat:8,stay:22}
+ while(u.nest&&frames++<6000){
+   ctx.andeanClimb(g,frames/60,1/60);g.updateMatrixWorld(true);u.head.getWorldPosition(head)
+   if(frames>1)step=Math.max(step,head.distanceTo(last));last.copy(head)
+   const k=u.nest?.k
+   if(k>3&&k<10)trunk=Math.max(trunk,Math.hypot(g.position.x-57,g.position.z-152))
+   if(k>18&&!sat)sat={y:g.position.y,x:Math.hypot(g.position.x-n.seat[0],g.position.z-n.seat[1]),low:bounds(g).min.y}
+ }
+ within('bear head step',step,0,.06)
+ within('bear to trunk centre',trunk,0,.2)
+ within('bear on the platform',sat.x+Math.abs(sat.y-n.y),0,.01)
+ within('bear seat',sat.low-n.y,-.12,.06)
+ within('bear back at the foot',Math.hypot(g.position.x-n.base[0],g.position.z-n.base[1])+Math.abs(g.position.y),0,.001)
+ console.log('Andean bear climb passed')
+}
 
 // The calf rolls right over and gets up where it lay down, without a jump on the way.
 {

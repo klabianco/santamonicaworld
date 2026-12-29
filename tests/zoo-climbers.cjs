@@ -52,6 +52,16 @@ macaqueTroop(plats,near)
  assert.ok(bites>30&&filled>4&&emptied>4&&low===0,'monkeys fill and empty their cheeks')
  assert.ok(reach<.09&&jerk<.14&&big>.045,'mouthfuls reach the mouth')}
 nobody()
+// The sloth climbs over its branch and sleeps curled in the fork, all of it slowly.
+{globalThis.EarthMotion={wall(){}};globalThis.trailSolids=[];AREA_HOOKS.find(q=>q[0]===-180&&q[1]===162)[2]()
+ const a=[...ACTORS][0],g=a.g,u=g.userData,v=new V(),last=u.body.getWorldPosition(new V());let step=0,turn=0,balls=0,was=0,time=0,hang=0,yaw=g.rotation.y,roll=g.rotation.z,rest=0,flat=1
+ for(let n=0;n<60*3600;n++){a.brain(a,n/60,1/60);u.body.getWorldPosition(v);step=Math.max(step,v.distanceTo(last));last.copy(v)
+   turn=Math.max(turn,Math.abs(wrapA(g.rotation.y-yaw)),Math.abs(g.rotation.z-roll));yaw=g.rotation.y;roll=g.rotation.z
+   const ball=u.ball===1;if(ball){time+=1/60;rest=v.y-g.position.y;flat=Math.min(flat,Math.abs(Math.abs(g.rotation.z)/Math.PI))}if(ball&&!was)balls++;if(Math.abs(g.rotation.z)<.01)hang+=1/60;was=ball}
+ console.log('Sloth: balls',balls,'curled s',time|0,'hanging s',hang|0,'fastest m/s',(step*60).toFixed(3),'turn rad/s',(turn*60).toFixed(2),'ball above branch',rest.toFixed(3))
+ assert.ok(balls>1&&time>400&&hang>400,'the sloth hangs and curls up')
+ assert.ok(step*60<.16&&turn*60<.41&&flat>.999&&rest>.2&&rest<.24,'at sloth pace, resting on the branch')}
+nobody()
 const frame={x:-66,z:356.5,y:H(-66),poles:[[-2.5,-2],[2.5,-2],[2.5,2],[-2.5,2]]}
 for(const [x,z] of [[-56,358],[-71,352]])actor(()=>apeActor(x,z,0,.62,false,true),g=>climberApe(g,BONOBO_YARD,frame,null))
 watch('Bonobos',()=>frame.y+3.08,1200)

@@ -8613,14 +8613,28 @@ function slothActor(x,y,z){
  g.userData.species='sloth'
  return g
 }
+// The sloth climbs round to the top of the branch (over: 0 hanging, 1 on top) and curls into a ball in the fork (curl: 0
+// to 1). Its group sits on the branch, so the claws stay hooked on as it swings round. Sources are in habitats/two-toed-sloth.md.
+function slothBall(g,over,curl,side,t){
+ const u=g.userData,b=u.body,h=u.head,m=b.children.find(q=>q.isMesh),sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},c=sm(curl),o=sm(over)
+ g.rotation.z=side*Math.PI*o;b.position.set(0,-.4+.18*c,.1*c)
+ const air=1+.022*Math.sin(t*1.1)*c;m.scale.set((1+.16*c)*air,(1+.2*c)*air,1-.2*c)
+ h.position.set(0,-.02+.05*c,.24-.055*c)
+ // One paw at a time lets go and takes a new hold on the way round.
+ u.lmb.forEach((l,i)=>{const front=i%2,out=i<2?-1:1,q=(over*2+i*.25)%1,go=over>0&&over<1&&q<.35?Math.sin(q/.35*Math.PI):0
+   l.scale.y=1-.44*c-.12*go;if(over>0){l.rotation.z=out*(-.5*c-.3*go);l.rotation.x=(front?-1:1)*.95*c+.12*go}})
+ u.ball=c
+}
 AREA_HOOKS.push([-180,162,function slothTree(){
  // Keep the full fence off path 71. Shift both branch anchors together
  // so its length, heading and the sloth's range are preserved.
  const A=[-181.42,158.70],Bp=[-178.82,165.00],ya=H(...A),yb=H(...Bp),top=2.6,bark='#6b5139'
  for(const [x,z,y] of [[A[0],A[1],ya],[Bp[0],Bp[1],yb]])L(scene,bark,[x,y,z],[x,y+top+.25,z],.09)
  L(scene,bark,[A[0],ya+top,A[1]],[Bp[0],yb+top,Bp[1]],.06);L(scene,bark,[A[0]+.2,ya+.9,A[1]+.4],[A[0]+1.1,ya+top-.05,A[1]+2.3],.045)
- for(let k=0;k<4;k++)B(scene,'#5f8f45',Bp[0]+.25*Math.sin(k*1.7),yb+top-.15-.12*k,Bp[1]-.35+.15*Math.cos(k*2.3),.2,.16,.2)
  const len=Math.hypot(Bp[0]-A[0],Bp[1]-A[1]),head=Math.atan2(Bp[0]-A[0],Bp[1]-A[1])
+ // The fork: two limbs spread from the top of the near post.
+ for(const e of [-1,1]){const px=C(head)*e,pz=-S(head)*e,P=(o,h,f)=>[A[0]+px*o+S(head)*f,ya+top+h,A[1]+pz*o+C(head)*f];L(scene,bark,P(0,-.12,0),P(.27,.2,-.02),.075);L(scene,bark,P(.27,.2,-.02),P(.42,.85,.05),.05);L(scene,bark,P(.42,.85,.05),P(.62,1.35,-.1),.03);for(let k=0;k<3;k++)B(scene,'#5f8f45',...P(.6+.16*Math.sin(k*2.2),1.3+.12*k,-.1+.18*Math.cos(k*2.2)),.17,.12,.17)}
+ for(let k=0;k<4;k++)B(scene,'#5f8f45',Bp[0]+.25*Math.sin(k*1.7),yb+top-.15-.12*k,Bp[1]-.35+.15*Math.cos(k*2.3),.2,.16,.2)
  {const dx=(Bp[0]-A[0])/len,dz=(Bp[1]-A[1])/len,C=[[-1,-1],[-1,1],[1,1],[1,-1],[-1,-1]].map(([e,n])=>{const q=e<0?A:Bp,x=q[0]+dx*e*1.1-dz*n*1.4,z=q[1]+dz*e*1.1+dx*n*1.4;return [x,H(x,z),z]})
    for(let i=0;i<4;i++){
      const [x,y,z]=C[i],[u,w,v]=C[i+1]
@@ -8632,14 +8646,25 @@ AREA_HOOKS.push([-180,162,function slothTree(){
    slothTree.built=true
  }
  actor(()=>slothActor(A[0]+(Bp[0]-A[0])*.3,ya+top+(yb-ya)*.3,A[1]+(Bp[1]-A[1])*.3),g=>{const u=g.userData,L4=u.lmb,body=u.body,hd=u.head;g.rotation.y=head
-   let s=.3*len,dir=1,mode='sleep',left=40+Math.random()*80,ph=0,k=0,scN=30+Math.random()*60,sc=-1,scD=0,scI=1
+   let s=.3*len,dir=1,mode='sleep',left=40+Math.random()*80,ph=0,k=0,scN=30+Math.random()*60,sc=-1,scD=0,scI=1,over=0,curl=0,side=1
+   // Half the time a visitor finds it already asleep in the fork.
+   if(Math.random()<.5){s=.5;dir=-1;mode='ball';left=60+Math.random()*120;over=curl=1;g.rotation.y=head+Math.PI;hd.rotation.x=-1.9}
    return (a,t,dt)=>{
      const f=s/len;g.position.set(A[0]+(Bp[0]-A[0])*f,ya+(yb-ya)*f+top,A[1]+(Bp[1]-A[1])*f)
-     g.rotation.y+=wrapA(head+(dir<0?Math.PI:0)-g.rotation.y)*Math.min(1,dt*1.6)
-     if(mode==='move'){const v=.06;ph+=dt/7;s+=dir*v*dt;const end=dir>0?len-.35:.35
+     // It takes about eight seconds to turn round, and doesn't set off until it has.
+     const off=wrapA(head+(dir<0?Math.PI:0)-g.rotation.y);g.rotation.y+=Math.max(-.4*dt,Math.min(.4*dt,off))
+     if(mode==='move'){const v=.06;ph+=dt/7;s+=dir*v*dt*Math.max(0,1-2*Math.abs(off));const end=dir>0?len-.35:.5
        L4.forEach((l,i)=>{const q=(ph+[0,.25,.5,.75][i])%1,a0=.32;l.rotation.x=q<.8?a0-2*a0*q/.8:-a0+2*a0*(q-.8)/.2;l.rotation.z=q>=.8?(i<2?-1:1)*.25*Math.sin(Math.PI*(q-.8)/.2):0})
        hd.rotation.x+=(.35-hd.rotation.x)*Math.min(1,dt*.3);hd.rotation.y=.25*Math.sin(t*.12);body.rotation.z=.04*Math.sin(ph*2*Math.PI)
-       if((dir>0&&s>=end)||(dir<0&&s<=end)){mode=dir>0?'eat':'sleep';left=mode==='eat'?25+Math.random()*25:60+Math.random()*120}}
+       if((dir>0&&s>=end)||(dir<0&&s<=end)){mode=dir>0?'eat':Math.random()<.75?'over':'sleep';side=Math.random()<.5?1:-1;left=mode==='eat'?25+Math.random()*25:60+Math.random()*120}}
+     else if(mode==='over'||mode==='ball'||mode==='back'){
+       // Up and over in about 16 s, then curl up with the face tucked into the chest. The other way round to wake.
+       const e=Math.min(1,dt*.7);left-=dt
+       if(mode==='over'){for(const l of L4){l.rotation.x*=1-e;l.rotation.z*=1-e}if(over<1)over=Math.min(1,over+dt/16);else curl=Math.min(1,curl+dt/9);if(curl===1){mode='ball';left=180+Math.random()*240}}
+       else if(mode==='ball'){if(left<=0)mode='back'}
+       else if(curl>0)curl=Math.max(0,curl-dt/9);else{over=Math.max(0,over-dt/16);if(over===0){mode='sleep';left=15+Math.random()*25;for(const l of L4)l.rotation.x=l.rotation.z=0}}
+       hd.rotation.x+=((curl>0?-.9-curl:mode==='back'?.2:-.2)-hd.rotation.x)*e;hd.rotation.y+=((curl>0?0:.3*Math.sin(t*.3))-hd.rotation.y)*e;body.rotation.z*=1-e
+       slothBall(g,over,curl,side,t)}
      else{left-=dt;k=Math.min(1,dt*.4)
        for(const l of L4){l.rotation.x+=((mode==='sleep'?.08:0)-l.rotation.x)*k;l.rotation.z*=1-k}
        if(mode==='sleep'){hd.rotation.x+=(-1-hd.rotation.x)*k;hd.rotation.y*=1-k;body.rotation.z=.02*Math.sin(t*.8)

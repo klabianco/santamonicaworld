@@ -9,7 +9,7 @@ function fn(name){
  while(n&&end<life.length){const c=life[end++];n+=(c==='{')-(c==='}')}
  return life.slice(start,end)
 }
-const names=['mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','calfRoll','otterActor','otterPair','bearNest','andeanClimb','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
+const names=['mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','calfRoll','stockProfile','hoofHide','stockSole','clovenLeg','pigActor','pigMud','pigBath','otterActor','otterPair','bearNest','andeanClimb','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
 let fox
 let seedValue=2718
 const stableMath=Object.create(Math)
@@ -17,7 +17,7 @@ stableMath.random=()=>((seedValue=seedValue*16807%2147483647)/2147483647)
 const ctx={Math:stableMath,T,V:T.Vector3,scene:new T.Scene(),H:()=>0,detail:m=>m,cpu:true,gameHost:null,
  actor:build=>fox=build(),fennecAwake:()=>true,wrapA:a=>a,inside:()=>true,insideBy:()=>true,stir:()=>{}}
 vm.runInNewContext([walk.slice(walk.indexOf('let seed='),walk.indexOf('function animal(')),
- 'const CALF_ROLL=17;let dustMat=null;const BEAR_NEST={see:[62,159],high:3.3,busy:null},NEST_MOUNT=2,NEST_OVER=2.6,nestClimb=()=>(BEAR_NEST.high+.15)/.36,nestUp=()=>NEST_MOUNT+nestClimb()+NEST_OVER',...names.map(fn)].join('\n'),ctx)
+ 'const pi=Math.PI,tau=2*pi,S=Math.sin,C=Math.cos,CALF_ROLL=17,MUD_BATH=27;let dustMat=null;const BEAR_NEST={see:[62,159],high:3.3,busy:null},NEST_MOUNT=2,NEST_OVER=2.6,nestClimb=()=>(BEAR_NEST.high+.15)/.36,nestUp=()=>NEST_MOUNT+nestClimb()+NEST_OVER',...names.map(fn)].join('\n'),ctx)
 function model(name,...args){
  const g=ctx[name](0,0,0,...args)||fox
  g.rotation.order="YXZ"
@@ -281,4 +281,24 @@ console.log('Elephant, calf, fossa, binturong and fennec stance passed')
  assert(dives>10&&land>600&&lying>600,'otter activities '+[dives,land,lying])
  ctx.actor=before;ctx.H=flat
  console.log('Otter dives, tag, bank rests and smooth movement passed')
+}
+// The warty pig's mud bath: down on its side, back on its feet where it started, no jumps, and mud left on its coat.
+{
+ const flat=ctx.H;ctx.H=(x,z)=>.12*x-.08*z
+ for(const side of [-1,1]){
+   const g=ctx.pigActor(0,0,.7,'#2e2a27','#d8cdb8',true);g.rotation.order='YXZ';ctx.bake(g)
+   const u=g.userData,last=g.position.clone();let most=0,turn=0,n=0
+   u.bath={k:0,side,at:g.position.clone(),hx:0,hy:0}
+   while(u.bath&&n++<3000){
+     ctx.pigBath(g,n/60,1/60);assert(g.position.distanceTo(last)<.03,'pig jumped');last.copy(g.position)
+     assert(Math.abs(g.rotation.z-turn)<.08,'pig snapped over');turn=g.rotation.z;most=Math.max(most,side*turn)
+     // Centre of the body: never sunk into the ground, never floating.
+     const c=g.localToWorld(new T.Vector3(0,.42,0));within('bathing pig height',c.y-ctx.H(c.x,c.z),.15,.46)
+   }
+   within('mud bath seconds',n/60,26,28);within('pig lies on its side',most,1.2,2)
+   assert(g.rotation.z===0&&g.position.length()<1e-6,'pig stands where it started')
+   assert(u.wet>.9&&u.mud.material.transparent,'mud stays on the coat')
+ }
+ ctx.H=flat
+ console.log('Warty pig mud bath passed')
 }

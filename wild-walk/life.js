@@ -131,7 +131,7 @@ function roamer(g,poly,o={}){
      hx=.07*Math.min(1,cur/speed)*Math.sin(phase*2);hy=0
    }
    if(head){head.rotation.x+=(hx-head.rotation.x)*e;head.rotation.y+=(hy-head.rotation.y)*e}
-   if(legs[0]?.userData?.sole&&!g.userData.kk&&!g.userData.ibexLie)plantStockFeet(g,gy,lift)
+   if(legs[0]?.userData?.sole&&!g.userData.kk&&!g.userData.ibexLie&&!g.userData.bath)plantStockFeet(g,gy,lift)
    if(o.extra)o.extra(g,t,dt,wait>0?mode:'walk',a)
    return true // The pose was updated. A rejected destination skips this frame.
  }
@@ -407,6 +407,69 @@ function wartyPigLife(poly){return (g,t,dt,mode,a)=>{const u=g.userData
    u.head.rotation.y+=(.25*Math.sin(t*2.8)-u.head.rotation.y)*k
  }
 }}
+// A mud bath: the pig roots and paws at the wallow, kneels, flops on its side, wriggles, gets up and shakes.
+// The mud stays on its coat and wears off over a few minutes. Sources and guesses are in habitats/warty-pig.md.
+const MUD_BATH=27
+function pigMud(g){
+ // A thin coat just outside the body. It covers the belly and most of the flank the pig lay on.
+ const rings=[[-.49,.427,.03,.04],[-.43,.409,.156,.169],[-.29,.394,.227,.226],[-.062,.404,.239,.252],[.17,.428,.234,.263],[.314,.437,.199,.238],[.42,.424,.14,.155]]
+ const pos=[],col=[],ix=[],N=28,M=30,c=new T.Color('#7a614a')
+ for(let i=0;i<=M;i++){
+   const f=i/M*(rings.length-1),j=Math.min(rings.length-2,Math.floor(f)),q=f-j,[z,y,a,b]=rings[j].map((v,k)=>v+(rings[j+1][k]-v)*q)
+   for(let k=0;k<=N;k++){
+     const w=k/N*Math.PI*2,x=Math.sin(w),h=-Math.cos(w)
+     const line=.1+.6*x+.16*Math.sin(z*9+x*4)+.1*Math.sin(z*23-h*7),bare=Math.sin(z*19+h*6)*Math.sin(h*9-z*8+x*4),v=Math.max(0,Math.min(1,(line-h)/.22))*Math.max(0,Math.min(1,1.25-1.5*Math.max(0,bare)))
+     pos.push(x*(a+.011),y+h*(b+.011),z);col.push(c.r,c.g,c.b,v*.9)
+     if(i<M&&k<N){const o=i*(N+1)+k;ix.push(o,o+1,o+N+1,o+1,o+N+2,o+N+1)}
+   }
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,4));geo.setIndex(ix);geo.computeVertexNormals()
+ const m=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}))
+ m.visible=false;g.add(m);return m
+}
+function pigBath(g,t,dt,u=g.userData){
+ const b=u.bath,k=b.k+=dt,ease=(a,z)=>{const v=Math.max(0,Math.min(1,(k-a)/(z-a)));return v*v*(3-2*v)}
+ const front=ease(4.2,5.5)*(1-ease(21.4,22.5)),hind=ease(5.1,6.6)*(1-ease(22.1,23.6)),fold=(front+hind)/2
+ const over=ease(6.6,7.9)*(1-ease(19.4,21)),rub=ease(8.2,9.2)*(1-ease(12.6,13.4))+ease(14.8,15.6)*(1-ease(18.4,19.2))
+ const paw=ease(.3,1)*(1-ease(3.6,4.2)),shake=ease(23.8,24.1)*(1-ease(25.2,25.8))
+ const wave=Math.sin((k-8.2)*3.1),d=b.side,yaw=g.rotation.y,c=Math.cos(yaw),n=Math.sin(yaw),at=b.at
+ // Lie along the slope of the ground and settle a little way into the mud.
+ const roll=Math.atan2(H(at.x+c*.25,at.z-n*.25)-H(at.x-c*.25,at.z+n*.25),.5),pitch=Math.atan2(H(at.x+n*.35,at.z+c*.35)-H(at.x-n*.35,at.z-c*.35),.7)
+ const tilt=d*(1.38*over+rub*(.16+.2*wave))+roll*fold+.1*shake*Math.sin(k*34)
+ const high=.42-.2*fold+.05*over*(1-over)*4-.012*over,side=.42*Math.sin(tilt)
+ g.rotation.z=tilt;g.rotation.x=.5*(front-hind)-pitch*fold
+ g.position.set(at.x+c*side,H(at.x,at.z)+high-.42*Math.cos(tilt),at.z-n*side)
+ const e=Math.min(1,dt*8)
+ u.legs.forEach((l,i)=>{
+   const f=i<2,down=f?-1.35*front:1.3*hind,kick=(f?-.35:.35)+rub*.42*Math.sin(k*5+i*1.9)
+   const dig=f?paw*-.75*Math.max(0,Math.sin(k*7+(k%2<1?0:9)))*((Math.floor(k)%2)===i?1:0):0
+   l.rotation.x+=(down*(1-over)+kick*over+dig-l.rotation.x)*e
+   l.position.y+=(.34-l.position.y)*e
+ })
+ b.hx+=((1.12*paw+.1*paw*Math.sin(k*6)-.35*front*(1-hind)-.2*over+.16*rub*wave)-b.hx)*Math.min(1,dt*6)
+ b.hy+=((.25*paw*Math.sin(k*2.6)+.3*rub*Math.sin(k*2.3))-b.hy)*Math.min(1,dt*6)
+ u.head.rotation.x=b.hx;u.head.rotation.y=b.hy;u.head.rotation.z=.22*shake*Math.sin(k*34+1)
+ u.tail.rotation.z=.4*Math.sin(k*8)*Math.max(rub,shake,paw*.6);u.tail.rotation.x=0
+ if(over>0){u.mud=u.mud||pigMud(g);u.mud.scale.x=d;u.wet=Math.max(u.wet||0,over*Math.min(1,(k-6.6)/6))}
+ if(k>=MUD_BATH){g.rotation.x=g.rotation.z=0;u.head.rotation.z=0;g.position.set(at.x,H(at.x,at.z),at.z);u.bath=null}
+}
+function wartyWallow(poly,[wx,wz]){
+ const dig=wartyPigLife(poly),xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]);let busy=null,first=true
+ const x0=Math.min(...xs),z0=Math.min(...zs),dx=Math.max(...xs)-x0,dz=Math.max(...zs)-z0
+ const any=()=>{for(let i=0;i<40;i++){const x=x0+Math.random()*dx,z=z0+Math.random()*dz;if(insideBy(x,z,poly,1)&&Math.hypot(x-wx,z-wz)>1.5)return [x,z]}return null}
+ return g=>{
+     const u=g.userData;u.due=first?12+Math.random()*15:80+Math.random()*60;first=false
+     return {spot(){if(u.due<=0&&(!busy||busy===g)){busy=g;return [wx,wz]}return any()},
+       atGoal:at=>{if(busy!==g||at[0]!==wx||at[1]!==wz)return 0
+         u.trot=0;u.root=0;u.bath={k:0,side:Math.random()<.5?1:-1,at:g.position.clone(),hx:0,hy:0};return -(MUD_BATH+.4)},
+       extra:(q,t,dt,mode,a)=>{
+         if(u.bath){pigBath(g,t,dt);if(!u.bath){busy=null;u.due=150+Math.random()*120}}
+         else{u.due-=dt;if(busy===g&&u.due<-45){busy=null;u.due=30}dig(q,t,dt,mode,a)}
+         // Wet mud is dark. It dries paler and flakes off.
+         if(u.wet>0&&u.mud){if(!u.bath)u.wet-=dt/240;u.mud.visible=u.wet>0;u.mud.material.opacity=Math.min(1,Math.max(0,u.wet)*1.5)
+           u.mud.material.color.setScalar(.62+.45*(1-Math.max(0,u.wet)))}}}
+ }
+}
 // Retain the shoulder pivots used by the digging and sunning poses.
 // Wombat forepaws are especially broad, with projecting digging claws.
 function marsupialFeet(g,c,wombat){

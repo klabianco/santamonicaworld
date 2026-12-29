@@ -2849,6 +2849,21 @@ AREA_HOOKS.push([62,452,()=>{
 const COUGAR_YARDS=[[[-247.2,237.5],[-246.3,241.7],[-258.4,244.3],[-258.6,243.6],[-260.2,236],[-253.9,234.7],[-253,238.8],[-247.2,237.5]],[[-285.4,236.7],[-275.1,235.3],[-268.8,235.6],[-260.6,234],[-260.2,236],[-258.6,243.6],[-262,244.4],[-268.5,243.9],[-277.4,246.1],[-282.1,248.2],[-286.4,246.9],[-285.4,236.7]]]
 const PECCARY_YARD=[[-300.9,297.7],[-287.9,296.5],[-287.6,287.7],[-291,284.1],[-295.1,280.1],[-300,275.5],[-303.2,279.6],[-300.9,297.7]]
 const WARTY_YARD=[[-300.9,297.7],[-299.5,313.1],[-283.6,311.8],[-285.4,307],[-288,300.9],[-287.9,296.5],[-300.9,297.7]]
+// The warty pigs' mud wallow, on open ground beside the path. Its place and size are guesses. See habitats/warty-pig.md.
+const WARTY_WALLOW=[-295.5,303.75]
+function mudWallow(cx,cz){
+ // Churned mud laid over the ground: trampled lumps round the edge, and a thin wet film in the hollow.
+ const pos=[],col=[],ix=[],N=72,M=22,wet=new T.Color('#33271d'),dry=new T.Color('#6a5138')
+ const reach=a=>1.45+.13*Math.sin(a*3+1)+.09*Math.sin(a*5)+.03*Math.sin(a*11+2)
+ for(let i=0;i<=M;i++)for(let k=0;k<=N;k++){
+   const a=k%N/N*Math.PI*2,q=i/M,r=q*reach(a),x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r*.86
+   const lump=(.5+.5*Math.sin(x*15+z*6)*Math.sin(z*17-x*7))*(.35+.65*Math.sin(x*5.3+z*8.1)**2),rough=Math.min(1,Math.max(0,(q-.4)*4))*Math.min(1,(1-q)*7)
+   pos.push(x,H(x,z)+(i===M?-.05:.022+.05*rough*lump),z)
+   const c=wet.clone().lerp(dry,Math.max(0,Math.min(1,(q-.5)*1.7+(lump-.4)*.5*rough)));col.push(c.r,c.g,c.b)
+   if(i<M&&k<N){const o=i*(N+1)+k;ix.push(o,o+1,o+N+1,o+1,o+N+2,o+N+1)}}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setIndex(ix);geo.computeVertexNormals()
+ const m=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));m.receiveShadow=true;scene.add(m)
+}
 function pig(x,z,a,c,band,crest){
  const g=group(scene,x,H(x,z),z,a)
  B(g,c,0,.42,0,.26,.26,.5,round);B(g,c,0,.42,.5,.17,.18,.24,round);B(g,'#3a302a',0,.38,.72,.08,.07,.05,round)
@@ -2861,9 +2876,9 @@ AREA_HOOKS.push([-268,241,()=>{for(const p of COUGAR_YARDS)catYard(densePoly(p))
  bigCats([[-253.5,239.5,-2.6,'cougar',.85]],COUGAR_YARDS[0],{speed:.9,pause:[20,60]});bigCats([[-272,241,1.4,'cougar',.85]],COUGAR_YARDS[1],{speed:.9,pause:[20,60]})}])
 AREA_HOOKS.push([-294,296,()=>{catYard(densePoly(PECCARY_YARD));catYard(densePoly(WARTY_YARD))
  sandCover(PECCARY_YARD,12,['#9c8462','#8f7a5a']);sandCover(WARTY_YARD,10,['#8f7a5a','#7f6c50'])
- const prub=peccaryRub(PECCARY_YARD)
+ mudWallow(...WARTY_WALLOW);const wallow=wartyWallow(WARTY_YARD,WARTY_WALLOW),prub=peccaryRub(PECCARY_YARD)
  for(const [x,z,a] of [[-299,288,1.4],[-297,293,-2],[-301,283,.4]])if(inside(x,z,PECCARY_YARD))roam(()=>pigActor(x,z,a,'#6f675c','#d8cdb8',false),PECCARY_YARD,{speed:.6,leg:.32,swing:.55,space:1,graze:.7,pause:[2,6],turn:2.5,extra:prub.extra,rise:prub.rise})
- for(const [x,z,a] of [[-297,306,1.6],[-295,301,-.8]])if(inside(x,z,WARTY_YARD))roam(()=>pigActor(x,z,a,'#2e2a27','#d8cdb8',true),WARTY_YARD,{speed:.6,leg:.32,swing:.55,space:1,graze:.7,pause:[2,6],turn:2.5,extra:wartyPigLife(WARTY_YARD)})}])
+ for(const [x,z,a] of [[-297,306,1.6],[-295,301,-.8]])if(inside(x,z,WARTY_YARD))actor(()=>pigActor(x,z,a,'#2e2a27','#d8cdb8',true),g=>roamer(g,WARTY_YARD,{speed:.6,leg:.32,swing:.55,space:1,graze:.7,pause:[2,6],turn:2.5,...wallow(g)}))}])
 
 // Africa Rocks: the gelada and Nubian ibex hillside, outlined from OpenStreetMap (way 1127396131 "Gelada and Ibex").
 // It gets the zoo's yard edge, grey rock outcrops on the slope, four Nubian ibex (sandy brown, long backswept ridged

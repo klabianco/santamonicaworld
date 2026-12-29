@@ -6,6 +6,7 @@
 |---|---|---|---|
 | GT1 | SDZWA fact sheet "Galapagos Tortoises", Behavior & Ecology, Activity Cycle: "Rest about 16 hours per day"; "Rest in sun/shade for much of the day"; sleep-like behaviours: "Rest plastron on ground", "Relax limbs", "Rest head on plastron or on ground/object", "Close eyes"; "Warmer hours: head and limbs extended"; "Cooler hours: head and limbs withdrawn". | updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/galapagostortoises/behavior |
 | GT2 | Same fact sheet, Social Behavior, Dominance behaviors: "Establish dominance ranks by stretching necks and comparing neck lengths (Schafer 1982; Orenstein 2012)"; "'He who can stretch his neck highest wins.'"; "Observed in both saddleback and domed GGTs"; "Compete for food, mates, and resting sites". | read 2026-12-18 | https://ielc.libguides.com/sdzg/factsheets/galapagostortoises/behavior |
+| GT3 | San Diego Zoo Animals & Plants "Galápagos Tortoise": "At the San Diego Zoo, Galápagos giant tortoises are offered Bermuda hay, cactus pads, and romaine lettuce"; they "use the bony outer edges of their mouth to bite off and mash food and then quickly swallow it"; "prickly pear cactus (a favorite)". | page undated; read 2026-12-29 | https://animals.sandiegozoo.org/animals/galapagos-tortoise |
 
 ## Changes
 
@@ -39,3 +40,22 @@
   - From the nearest clear path point (15 m away), the two raised shells and the necks between them are visible across the yard.
   - Frame rate was 60. The route check passed.
 - Estimates: how often, the reach, how long, the poses, who wins. Real contests are mostly between males; sexes aren't modelled.
+
+### 2026-12-29: cactus pads and romaine
+- Source: GT3.
+- Before: the yard had no food in it, and the tortoises never ate.
+- Change (`tortoiseFood`, `tortoiseSpot`, `tortoiseStop`, `tortoiseEat`):
+  - Six cactus pads and four bunches of romaine lie on the ground about 6 m from the path.
+  - A tortoise plods up to one, reaches down with its mouth open, clamps on, tugs a piece off, lifts its head, mashes it a few times and swallows. It takes 8-11 bites, one every 7 s or so, and the food shrinks to nothing.
+  - The two tortoises nearest the food start hungry. After that, half of all walks go to food while any is left. No two share a piece.
+  - Eaten food comes back when the yard is loaded again, or once it is all gone and the visitor is more than 70 m away.
+- Also fixed:
+  - A tortoise standing tall dropped up to 15 cm in one frame when it stopped to rest or was picked for a neck contest. It now sinks.
+  - The loser of a contest popped up 11 cm when it ended. It now rises slowly out of its tuck. A tucked tortoise's shell now sits lower too.
+  - The loser of a neck contest turned away at up to 1.6 rad/s. It now turns at 0.4 rad/s at most.
+- Check:
+  - From the path, 6.1 m away, both the food and the tortoises eating it are in clear view over the parapet.
+  - 60 fps before and after, no page errors.
+  - `tests/zoo-tortoise.cjs` follows the herd for 40 simulated minutes.
+- Verified: the foods, and that they bite off, mash and quickly swallow.
+- Estimates: where the food is put, how much, that it lies loose on the ground, the pace, the tug. Bermuda hay isn't shown.

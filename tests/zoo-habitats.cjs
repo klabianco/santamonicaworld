@@ -66,7 +66,7 @@ const AREA_HOOKS = [], animals = [];
 vm.runInNewContext(part(life,'function tortoiseLife(', '// Secretarybird preening')+
  part(areas,'AREA_HOOKS.push([62,452,', '// Mountain lions, peccaries'),{
   AREA_HOOKS, T:{IcosahedronGeometry:class{}}, tortoiseEdge:noOp,tortoiseGarden:noOp,inside:()=>true,
-  tortoiseHold:noOp,tortoiseRise:noOp,TORTOISE_YARD:[],H:()=>0,
+  tortoiseStop:noOp,tortoiseSpot:noOp,tortoiseFood:noOp,tortoiseRise:noOp,TORTOISE_YARD:[],H:()=>0,
   tortoiseActor(x,z){
     const g=pig();
     g.position={x,z};

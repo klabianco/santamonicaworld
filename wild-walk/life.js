@@ -854,7 +854,8 @@ function tortoiseActor(x,z,a){
    for(let i=0;i<4;i++)B(p,'#81715e',0,.070+.011*i,.232+.047*i,.12-.006*i,.111-.004*i,.078)
    B(p,'#7a6f5c',0,.12,.48,.118,.099,.15,round)
    B(p,'#574833',0,.083,.544,.082,.015,.082)
-   B(p,'#94836a',0,.066,.53,.081,.026,.082)
+   g.userData.jaw=limb(p,0,.075,.46,j=>{B(j,'#94836a',0,-.009,.07,.081,.026,.082)
+     const bit=g.userData.bit=B(j,'#7d9c4e',0,.022,.13,.05,.016,.045);bit.visible=false})
    for(const s of [-1,1]){B(p,'#211e19',s*.101,.14,.55,.017);B(p,'#332c24',s*.033,.136,.621,.009)}})
  g.userData.legs=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([s,d])=>limb(g,s*.385,.32,d*.438,l=>{
    const fore=d>0,x=s*(fore?.137:.078),z=fore?.127:-.059
@@ -898,30 +899,67 @@ function tortoiseFaceOff(g,t,dt,mode,u,h){const F=u.fo,me=F.a===g,o=me?F.b:F.a,p
      else u.legs.forEach(l=>l.rotation.x*=1-e)
      if(d<=1.52&&Math.abs(wrapA(face-g.rotation.y))<.15&&Math.abs(wrapA(face+Math.PI-o.rotation.y))<.25){F.ph='face';F.k=0}}}
  else{const k=F.k,D=F.dur,lose=F.win!==g,end=lose?D-3.5:D,r=Math.max(0,Math.min(1,k/1.5,(end+1.5-k)/1.5));up=r*r*(3-2*r)
-   if(lose&&k>D-3.5){const w=Math.min(1,(k-D+3.5)/1.5);tuck=w*w*(3-2*w);g.rotation.y+=wrapA(face+Math.PI-g.rotation.y)*Math.min(1,dt*.5)}
+   if(lose&&k>D-3.5){const w=Math.min(1,(k-D+3.5)/1.5);tuck=w*w*(3-2*w);g.rotation.y+=Math.max(-.4*dt,Math.min(.4*dt,wrapA(face+Math.PI-g.rotation.y)))}
    else g.rotation.y+=wrapA(face-g.rotation.y)*e
    u.legs.forEach(l=>l.rotation.x*=1-e);u.facing=up>.9?1:0
-   if(me&&k>D+1.6){for(const x of [g,o]){const v=x.userData;v.fo=null;v.facing=0;v.tw=null;v.tk=0;v.foN=240+Math.random()*300}return true}}
+   if(me&&k>D+1.6){for(const x of [g,o]){const v=x.userData;v.fo=null;v.facing=0;v.tw=null;v.tk=F.win===x?0:1;v.last='tuck';v.foN=240+Math.random()*300}return true}}
  const sw=.08*Math.sin(t*1.3+(me?0:1.7))*up
- g.position.y=H(p.x,p.z)+(.22*up-.128*tuck)*g.scale.y;u.legs.forEach(l=>l.scale.y=1+.6875*up-.4*tuck)
- h.position.set(0,.35+.18*up,.62+.14*up-.3*tuck);h.rotation.x=-1.15*up+sw+.2*tuck;h.rotation.y=.15*Math.sin(t*.7+(me?0:2))*up;h.scale.setScalar(1-.3*tuck)
+ // Ease out of standing tall, or out of the shell, if it was doing either when the contest began.
+ u.tk=Math.max(0,(u.tk||0)-dt/1.5);const was=u.tk*u.tk*(3-2*u.tk),hi=u.last==='tall'?was:0,tu=Math.max(tuck,u.last==='tuck'?was:0)
+ g.position.y=H(p.x,p.z)+(.22*up+.18*hi-.128*tu)*g.scale.y;u.legs.forEach(l=>l.scale.y=1+.6875*up+.56*hi-.4*tu)
+ h.position.set(0,.35+.18*up+.12*hi,.62+.14*up+.08*hi-.3*tu);h.rotation.x=-1.15*up-.85*hi+sw+.2*tu;h.rotation.y=.15*Math.sin(t*.7+(me?0:2))*up;h.scale.setScalar(1-.3*tu)
  return true}
+// Feeding (sources in habitats/galapagos-tortoise.md): cactus pads and romaine lie on the ground, and a tortoise plods up to
+// one, reaches down, clamps it in its beak, tugs a piece off and gulps it, until that one is gone.
+function tortoiseFood(x,z){const L=[]
+ for(let i=0;i<10;i++){const a=i*2.4,d=.55+.5*Math.sqrt(i),X=x+d*Math.cos(a)*1.5,Z=z+d*Math.sin(a),pad=i%5<3,g=group(scene,X,H(X,Z)+.03,Z,a*1.7)
+   g.rotation.order='YXZ';g.rotation.x=Math.atan((H(X-.2*Math.sin(a*1.7),Z-.2*Math.cos(a*1.7))-H(X+.2*Math.sin(a*1.7),Z+.2*Math.cos(a*1.7)))/.4)
+   if(pad){B(g,'#6f9150',0,0,0,.105,.022,.155,round);B(g,'#7a9c58',.09,.024,.12,.085,.02,.12,round).rotation.y=.8
+     for(let k=0;k<7;k++)B(g,'#c9c08a',.06*Math.cos(k*2.4)*(k%3)/1.4,.021,.09*Math.sin(k*2.4)*(k%3)/1.4,.007)}
+   else for(let k=0;k<5;k++){const r=(k-2)*.38,s=limb(g,0,.004*k,-.13,q=>{B(q,k%2?'#86b24c':'#74a343',0,.012,.17,.055,.014,.16,round);B(q,'#e3ebc4',0,.022,.12,.012,.008,.12)});s.rotation.y=r}
+   L.push({g,x:X,z:Z,left:1,pad,who:null})}
+ return L}
+function tortoiseSpot(g,poly,food){const u=g.userData,p=g.position;if(u.fd){if(u.fd.f.who===g)u.fd.f.who=null;u.fd=null}
+ if(lifeCam&&Math.hypot(lifeCam.position.x-food[0].x,lifeCam.position.z-food[0].z)>70&&food.every(f=>!f.left))for(const f of food){f.left=1;f.g.visible=true;f.g.scale.setScalar(1)}
+ if(u.hungry||Math.random()<.5){const L=food.filter(f=>f.left&&!f.who).map(f=>[Math.hypot(f.x-p.x,f.z-p.z),f]).filter(q=>q[0]>1.1).sort((a,b)=>a[0]-b[0])
+   if(L.length){const [d,f]=L[0],k=.56/d,q=[f.x+(p.x-f.x)*k,f.z+(p.z-f.z)*k];if(insideBy(q[0],q[1],poly,.5)){f.who=g;u.fd={f,at:q,on:false,k:0,w:0,dur:0};return q}}}
+ const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1])
+ for(let i=0;i<40;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,1))return [x,z]}return null}
+function tortoiseStop(at,g){const F=g.userData.fd
+ if(F&&at===F.at){F.on=true;F.n=8+Math.floor(Math.random()*4);F.p=6.5+Math.random()*1.5;F.dur=F.n*F.p;g.userData.hungry=false;return -(F.dur+2.5)}
+ return tortoiseHold(at,g)}
+function tortoiseEat(g,t,dt,u,h){const F=u.fd,f=F.f,p=g.position,sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+ F.k+=dt;const done=F.k>=F.dur,s=g.scale.y,i=Math.min(F.n-1,Math.floor(F.k/F.p)),c=done?1:F.k/F.p-i
+ F.w=Math.max(0,Math.min(1,F.w+(done?-dt:dt)/1.4));const w=sm(F.w)
+ const off=wrapA(Math.atan2(f.x-p.x,f.z-p.z)-g.rotation.y);g.rotation.y+=Math.max(-.25*dt,Math.min(.25*dt,off))
+ // The pitch that brings the beak down to the food, and how far the neck must stretch.
+ const dy=Math.max(-.56,Math.min(0,(f.g.position.y+.045-H(p.x,p.z))/s-.35)),q=Math.asin(-dy/.585),far=Math.max(-.16,Math.min(.16,Math.hypot(f.x-p.x,f.z-p.z)/s-.62-.585*Math.cos(q)))
+ const down=sm(c/.2)*(1-sm((c-.3)/.2)),tug=sm((c-.26)/.06)*(1-sm((c-.5)/.12))*(.7+.3*Math.sin((c-.26)*F.p*7)),up=sm((c-.5)/.14)*(1-sm((c-.9)/.1))
+ const chew=c>.58&&c<.86?Math.max(0,Math.sin((c-.58)*F.p*6.5)):0,open=sm((c-.1)/.08)*(1-sm((c-.2)/.04))
+ p.y=H(p.x,p.z);u.legs.forEach(l=>{l.scale.y=1;l.rotation.z=0})
+ h.scale.setScalar(1);h.position.set(0,.35,.62+w*(far*(.4+.6*down)-.09*tug));h.rotation.x=w*(.3+(.128+q-.3)*down-.12*tug-.28*up);F.hy=(F.hy??h.rotation.y)*(1-Math.min(1,dt*3));h.rotation.y=F.hy
+ u.jaw.rotation.x=w*(.5*open+.32*chew);u.bit.visible=!done&&c>.27&&c<.8;u.eating=w>.99&&!done?1:0;u.reach=down
+ const left=Math.max(0,1-(i+sm((c-.26)/.08))/F.n);if(left<f.left){f.left=left;f.g.scale.setScalar(.3+.7*left);if(left===0)f.g.visible=false}
+ if(done&&F.w===0){f.who=null;u.fd=null;u.eating=0;u.jaw.rotation.x=0;u.tk=0;u.tw=null}}
 function tortoiseLife(g,t,dt,mode,herd){const u=g.userData,h=u.head
  u.md=mode
+ if(u.fd&&u.fd.on){if(mode!=='walk'){tortoiseEat(g,t,dt,u,h);return}u.fd.f.who=null;u.fd=null;u.eating=0;u.bit.visible=false}
  if(u.fo&&!(u.rk>0&&u.fo.ph==='approach')){if(tortoiseFaceOff(g,t,dt,mode,u,h))return;h.rotation.y=0}
  if(mode!=='walk'&&!u.fo){u.foN=(u.foN??60+Math.random()*120)-dt
-   if(u.foN<=0){u.foN=5;const o=herd.find(o=>{const v=o.userData,d=Math.hypot(o.position.x-g.position.x,o.position.z-g.position.z);return o!==g&&!v.fo&&v.md!=='walk'&&d>1.8&&d<10})
+   if(u.foN<=0){u.foN=5;const o=herd.find(o=>{const v=o.userData,d=Math.hypot(o.position.x-g.position.x,o.position.z-g.position.z);return o!==g&&!v.fo&&!v.fd&&v.md!=='walk'&&d>1.8&&d<10})
      if(o){const F={a:g,b:o,k:0,ph:'approach',dur:8+Math.random()*6,win:Math.random()<.5?g:o};u.fo=o.userData.fo=F;u.tw=o.userData.tw=null;u.rest=o.userData.rest=0}}}
  if(mode==='walk'){u.rest=0;if(u.rk){u.rk=0;u.legs.forEach(l=>{l.rotation.z=0;l.scale.y=1})}}
  else if(u.rest>0||u.rk>0){u.rest-=dt;u.rk=Math.max(0,Math.min(1,(u.rk||0)+(u.rest>0?dt/1.5:-dt/1.5)));const k=u.rk*u.rk*(3-2*u.rk),w=u.warm?1:0
-   g.position.y=H(g.position.x,g.position.z)-.175*k*g.scale.y;u.legs.forEach((l,i)=>{l.rotation.z=(i%2?1:-1)*1.1*k*w;l.scale.y=1-.55*k*(1-w)})
-   h.position.set(0,.35-.12*k*w,.62+.12*k*w-.3*k*(1-w));h.rotation.x=(.35*w+.2*(1-w))*k;h.scale.setScalar(1-.3*k*(1-w));return}
+   // If it had been standing tall, it sinks from there.
+   u.tk=Math.max(0,(u.tk||0)-dt/1.5);const e=u.last==='tall'?u.tk*u.tk*(3-2*u.tk):0,d=u.last==='tuck'?u.tk*u.tk*(3-2*u.tk)*(1-k):0
+   g.position.y=H(g.position.x,g.position.z)+(.18*e-.175*k-.128*d)*g.scale.y;u.legs.forEach((l,i)=>{l.rotation.z=(i%2?1:-1)*1.1*k*w;l.scale.y=1+.56*e-.4*d-.55*k*(1-w)})
+   h.position.set(0,.35+.12*e-.12*k*w,.62+.12*k*w-.3*k*(1-w));h.rotation.x=(.35*w+.2*(1-w))*k;h.scale.setScalar(1-.3*k*(1-w));return}
  u.tn=(u.tn??20+Math.random()*40)-dt;u.tk=u.tk||0
  if(mode==='walk'){u.tw=null;u.tk=Math.max(0,u.tk-dt)}
- else if(!u.tw&&u.tn<=0){u.tw=Math.random()<.45?'tall':'tuck';u.td=u.tw==='tall'?7+Math.random()*6:20+Math.random()*25}
+ else if(!u.tw&&u.tn<=0&&u.tk===0){u.tw=Math.random()<.45?'tall':'tuck';u.td=u.tw==='tall'?7+Math.random()*6:20+Math.random()*25}
  if(u.tw){u.td-=dt;u.tk=Math.min(1,u.tk+dt/1.5);if(u.td<=0){u.tw=null;u.tn=30+Math.random()*50}}else u.tk=Math.max(0,u.tk-dt/1.5)
  const k=u.tk*u.tk*(3-2*u.tk),tall=u.tw==='tall'||(!u.tw&&u.last==='tall'),tk=tall?k:0,tu=tall?0:k;if(u.tw)u.last=u.tw
- g.position.y=H(g.position.x,g.position.z)+.18*tk*g.scale.y;u.legs.forEach(l=>l.scale.y=1+.56*tk)
+ g.position.y=H(g.position.x,g.position.z)+(.18*tk-.128*tu)*g.scale.y;u.legs.forEach(l=>l.scale.y=1+.56*tk-.4*tu)
  h.position.set(0,.35+.12*tk,.62+.08*tk-.3*tu);h.rotation.x=mode==='walk'?h.rotation.x:-.85*tk+.2*tu;h.scale.setScalar(1-.3*tu)}
 // Secretarybird preening (SDZWA fact sheet "Secretarybird", Behavior & Ecology, updated 2026-01-14: "Spend time preening
 // and warming in the sun"; "Take breaks to preen, rest, dust bathe, and drink"). About a quarter of the times a bird stops

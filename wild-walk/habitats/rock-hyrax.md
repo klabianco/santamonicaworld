@@ -6,8 +6,25 @@
 |---|---|---|---|
 | RH1 | San Diego Zoo Animals & Plants "Rock Hyrax": "Each day starts with a group sunbathing session for several hours. Once warmed up, they head out for a short period of feeding"; rock and bush hyraxes "huddle together to warm up in the morning"; hyraxes "spend most of the time, however, doing nothing; only about five percent of their time is spent in active pursuits". | undated page, read 2026-12-17 | https://animals.sandiegozoo.org/animals/rock-hyrax |
 | RH2 | The same page: "Rock hyraxes feed in a circle formation, with their head pointing to the outside of the circle to keep an eye out for predators"; "During each feeding period, the dominant male pauses between bites to watch for danger." | undated page, read 2026-12-29 | https://animals.sandiegozoo.org/animals/rock-hyrax |
+| RH3 | The same page, on the male: "He sounds a shriek alarm if he sees anything of concern, which sends all of the hyraxes scrambling for cover", "where they remain absolutely still until they think the danger has passed." | undated page, read 2026-12-29 | https://animals.sandiegozoo.org/animals/rock-hyrax |
 
 ## Changes
+
+### 2026-12-29: the alarm
+- Source: RH3.
+- Before: the ring always broke up at its own pace.
+- Change:
+  - During about half the feeding rings the male stiffens and looks up, and about a second later all five dash to the foot of the nearest boulder.
+  - They press low against the rock and don't move at all for about 20-35 s, then wander off.
+  - A hyrax arriving late walks round the outside of the ring to its place. Before, it often got stuck behind a neighbour.
+  - Hyraxes now keep out of the boulders and walk round them. Before, they could walk straight through.
+- Check:
+  - On three visits there were 5, 5 and 6 alarms in 30 simulated minutes, and 22 of 28 feeding rings had all five in place 50 s in.
+  - Close views, and an eye-level view from the path 5.1 m away. The spot varies by visit.
+  - Frame rate about 60, no page errors.
+  - First try: two hyraxes hid behind a boulder just outside the yard and could never walk back. Hiding places are now inside the yard. The new test, `tests/zoo-hyrax.cjs`, then showed the same fault in the feeding ring, whose seats could fall outside the edge. That is fixed too.
+- Estimates: how often, the dash (2.8 m/s at most), the second's delay, how long they stay hidden, and hiding at the foot of a boulder instead of in a gap (the model has no gaps).
+- Not done: the shriek itself, because this world has no sound yet.
 
 ### 2026-12-29: feeding in a ring
 - Source: RH2, and RH1 for the order of the day (sunbathing first, then feeding).
@@ -23,9 +40,9 @@
   - On three visits a full ring formed 4, 5 and 6 times in 18 simulated minutes.
   - Close views and an eye-level view from the path, 5.1 m away. The spot is picked at random on each visit, so the best place to stand varies.
   - Frame rate about 60 before and after, no page errors.
-  - `tests/zoo-hoof-primates.cjs` runs 15 simulated minutes of afternoon and of morning.
+  - `tests/zoo-hyrax.cjs` runs 15 simulated minutes of afternoon and of morning.
 - Estimates: the number of hyraxes, how often and how long they feed (RH1 says only "a short period"), the spacing, and how long the male looks up.
-- Not done: his alarm shriek and the scramble for cover (same page); the pellets, produce and hay the Zoo feeds them.
+- Not done: the pellets, produce and hay the Zoo feeds them.
 
 ### 2026-12-17: morning huddle in the sun, long rests later
 - Source: RH1.

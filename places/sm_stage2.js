@@ -1740,6 +1740,21 @@ export function* buildPalisades(g, P3){ const grp = new THREE.Group(), mat = mat
       plate(s, t, .405, .5, .34, tab(['OF OUR LIVING', 'THE TREES', '(1905-2000)'], '#2f3b36', '#b0b8a8', .5, .34), 0, -Math.PI/2); }
     rock(380.4, -1907.6, .95, 1.35, 1.25, 0x9a9a96, 1732); plate(380.4 - .4, -1907.6, .7, .56, .4, tab(['1732 · 1932', 'GEORGE WASHINGTON', 'TWO-HUNDREDTH BIRTHDAY', 'DAUGHTERS OF THE AMERICAN REVOLUTION'], '#4a3f30', '#c2ad86', .56, .4), -Math.PI/2);
     spot(379, -1907.6, 2, '📜 Washington stone', '📜 George Washington, 1732', 'Put here on his 200th birthday, February 22, 1932.'); }
+  yield;
+  // the park's rules signs, from photos (Commons "SantaMonicaPalisadesParkSign", near Palisades Ave; Santa Monica and Venice, Sept 2022, 161, at the north
+  //   end): a dark green panel on two brown posts, the city's yellow sun-and-wave mark, PALISADES PARK, the opening hours and the rules in white.
+  //   (Guess: the north one's spot, since the game's park stops short of San Vicente.)
+  { const tx = canvasTex(256, 320, (x, w, h) => { x.fillStyle = '#3e5b39'; x.fillRect(0, 0, w, h); x.fillStyle = '#5a4a3c'; x.fillRect(0, 0, w, 4); x.fillStyle = '#e7d43a'; x.beginPath(); x.roundRect(10, 10, 58, 48, 8); x.fill();
+      x.strokeStyle = '#3e5b39'; x.lineWidth = 5; x.beginPath(); x.arc(38, 40, 16, Math.PI, 1.9*Math.PI); x.stroke(); x.beginPath(); x.moveTo(14, 46); x.quadraticCurveTo(38, 30, 64, 46); x.stroke();
+      x.fillStyle = '#ffffff'; x.textAlign = 'left'; x.font = 'bold 22px Helvetica, Arial, sans-serif'; x.fillText('Palisades Park', 76, 38); x.font = 'bold 11px Helvetica, Arial, sans-serif'; x.fillText('OPEN 5:00AM TO MIDNIGHT 12:00AM', 78, 56);
+      x.fillRect(10, 66, w - 20, 2); x.font = 'bold 13px Helvetica, Arial, sans-serif'; x.fillText('This is your Park. Help us care for it.', 12, 86); x.fillRect(10, 94, w - 20, 1.5);
+      x.font = '10px Helvetica, Arial, sans-serif'; ['Smoking', 'Dogs off leash', 'Littering', 'Camping', 'Golfing', 'Amplified sound 10PM-8AM', 'Entering the bluffs', 'Entering park after closure'].forEach((L, i) => x.fillText(L, 16 + (i % 2)*120, 114 + Math.floor(i/2)*22));
+      x.fillRect(10, h - 40, w - 20, 1.5); x.font = '9px Helvetica, Arial, sans-serif'; x.fillText('Violations may result in a citation, fine or other penalties', 12, h - 22); }, false);
+    const face = new THREE.MeshStandardMaterial({ map: tx, roughness: .7 }), brown = mat(0x5a4a3c);
+    const parkSign = (s, t) => { const y = landH(s, t); for (const d of [-.62, .62]){ const p = new THREE.Mesh(new THREE.BoxGeometry(.1, 2.3, .1), brown); p.position.set(...P3(s, t + d, y + 1.15)); grp.add(p); }
+      const b = new THREE.Mesh(new THREE.BoxGeometry(.05, 1.56, 1.26), brown); b.position.set(...P3(s, t, y + 1.42)); grp.add(b);
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.5), face); f.position.set(...P3(s + .03, t, y + 1.42)); f.rotation.y = Math.PI/2; grp.add(f); addSolid(s, t, .5); };
+    parkSign(parkCurb(-1891) - 3.5, -1891); { const t = northT(9) + 14; parkSign(parkS(t, 4, 2), t); } }
   // the totem pole at Ocean and San Vicente (given to the city in 1926; carved about 1925, said to be Tlingit work from Alaska): a wolf at the bottom
   //   (runners tap its nose for luck), a bear, a fish and a raven on top, about 5.5 m tall. (Its paint colors aren't documented: classic black, red and blue-green on cedar is a guess.)
   { const t = northT(9) + 6, s = parkS(t, 5, 2), cedar = 0x8a5a3a, tex = canvasTex(256, 1024, (x, w, h) => { x.fillStyle = '#8a5a3a'; x.fillRect(0, 0, w, h);

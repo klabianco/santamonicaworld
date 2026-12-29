@@ -326,6 +326,7 @@ seedRandom(+process.env.ZOO_SEED||2718)
 vm.runInContext('{'+(()=>{
  ;[inside,insideBy]=REAL_YARD;trunkGap=()=>9
  if(insideBy(.5,8,[[0,0],[14,0],[14,16],[0,16],[0,0]],1)||!insideBy(1.5,8,[[0,0],[14,0],[14,16],[0,16],[0,0]],1))throw Error('fence margin not tested')
+ habitatClock=()=>({hour:9,month:11,second:1}) // Midday naps are in zoo-peccary.
  const poly=[[0,0],[14,0],[14,16],[0,16],[0,0]],rub=peccaryRub(poly),old=new Set(ACTORS),N=[]
  for(const a of old)a.g.visible=false
  for(const [x,z,a] of [[4,5,1],[9,11,-2],[4,12,.4]])N.push(roam(()=>pigActor(x,z,a,'#6f675c','#d8cdb8',false),poly,{speed:.6,leg:.32,swing:.55,space:1,graze:.7,pause:[2,6],turn:2.5,extra:rub.extra,rise:rub.rise}))

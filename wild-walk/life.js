@@ -116,10 +116,11 @@ function roamer(g,poly,o={}){
      if(dist<.4){stop();return}
      const want=Math.atan2(dx,dz),off=Math.atan2(Math.sin(want-g.rotation.y),Math.cos(want-g.rotation.y))
      const rot=Math.max(-turn*dt,Math.min(turn*dt,off));g.rotation.y+=rot
-     const target=speed*Math.max(0,Math.cos(off))*Math.min(1,dist/(1.5*g.scale.x)+.25)
+     // o.pivot: turn on the spot before setting off, so a trunk beside the animal can't pin it.
+     const hold=o.pivot&&Math.abs(off)>.4,target=hold?0:speed*Math.max(0,Math.cos(off))*Math.min(1,dist/(1.5*g.scale.x)+.25)
      cur+=(target-cur)*Math.min(1,dt*(target>cur?1.2:3))
      if(blocked(a,want)){goal=null;wait=1+Math.random()*2;mode='look';return}
-     const v=cur*dt,nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
+     const v=hold?0:cur*dt,nx=g.position.x+Math.sin(g.rotation.y)*v,nz=g.position.z+Math.cos(g.rotation.y)*v
      if(!(o.margin?insideBy(nx,nz,poly,o.margin):inside(nx,nz,poly))){goal=null;return}
      const fx=Math.sin(g.rotation.y),fz=Math.cos(g.rotation.y),N=.7*g.scale.x,px=g.position.x,pz=g.position.z
      const gn=Math.min(trunkGap(nx,nz),trunkGap(nx+fx*N,nz+fz*N))
@@ -3736,20 +3737,76 @@ function pandaMark(g,t,dt,mode){const u=g.userData,M=u.mark;if(!M||!M.dur||mode=
  head.rotation.y=(.9*Math.sin(M.k*.6)>0?.9:-.9)*Math.max(0,Math.sin(M.k*.6))*w;head.rotation.x=.1*w;u.marking=w>.5?1:0
  bearFeet(u,false)
  if(M.k>=M.dur){u.mark=null;u.marking=0;body.rotation.z=0}return true}
+// The male's handstand: he backs up to a trunk, plants his forepaws, walks his hind feet up the bark and holds his rump
+// high to leave his scent. Sources and guesses are in habitats/giant-panda.md. The two trees (x, z, the way he faces)
+// are in plain side view of the path.
+const PANDA_HANDSTANDS=[[-131,276,2.356],[-134,281,-.785]]
+function pandaHandstand(g,t,dt,mode){
+ const u=g.userData,M=u.mark;if(!M||!M.hand||!M.dur)return false
+ const body=u.body,head=u.head,[fl,fr,bl,br]=u.legs,p=g.position,sx=g.scale.x,ease=(a,b,k)=>{k=Math.max(0,Math.min(1,(k-a)/(b-a)));return k*k*(3-2*k)}
+ const away=wrapA(M.away-g.rotation.y),fx=Math.sin(M.away),fz=Math.cos(M.away),out=(p.x-M.tx)*fx+(p.z-M.tz)*fz
+ if(M.k===0){
+   // Turn his back to the trunk, then step backwards up to it.
+   const turn=Math.max(-.9*dt,Math.min(.9*dt,away)),lined=Math.abs(away)<.04,back=lined?Math.min(.3*dt,Math.max(0,out-M.tr-.5)):0
+   g.rotation.y+=turn;p.x-=fx*back;p.z-=fz*back
+   if(lined){const side=(p.x-M.tx)*fz-(p.z-M.tz)*fx,e=Math.min(.12*dt,Math.abs(side))*Math.sign(side);p.x-=fz*e;p.z+=fx*e}
+   M.ph=(M.ph||0)+(Math.abs(turn)*.55+back)*5.5;M.sw=(M.sw||0)+((back||Math.abs(turn)>.2*dt?.24:0)-(M.sw||0))*Math.min(1,dt*5)
+   u.legs.forEach((l,i)=>l.rotation.x=-M.sw*Math.sin(M.ph+(i%2)*Math.PI));head.rotation.y=lined?.5*Math.sin(t*1.1):0;head.rotation.x=.1
+   body.rotation.x=body.rotation.z=0;body.position.y=.45;p.y=H(p.x,p.z);bearFeet(u,true)
+   if(lined&&out-M.tr<.505&&M.sw<.02&&Math.abs((p.x-M.tx)*fz-(p.z-M.tz)*fx)<.01)M.k=1e-6
+   return true
+ }
+ M.k+=dt
+ const left=M.dur-M.k,hop=(a,b)=>ease(a,b,M.k)*ease(a*.6,b*.6+.3,left),up=hop(.1,1.7),high=up*(1+.035*Math.sin(M.k*2.7)*ease(2,3,M.k)*ease(1.8,2.6,left)),pitch=1.1*high
+ const d=M.tr+.5+.25*up;p.x=M.tx+fx*d;p.z=M.tz+fz*d;p.y=H(p.x,p.z);g.rotation.y=M.away
+ const s=Math.sin(pitch),c=Math.cos(pitch)
+ body.rotation.x=pitch;body.rotation.z=.04*Math.sin(M.k*1.9)*up
+ fl.rotation.x=-pitch+.05*Math.sin(M.k*1.9)*up;fr.rotation.x=-pitch-.05*Math.sin(M.k*1.9)*up
+ // Forelegs stay upright under the shoulders and carry him.
+ const stand=Math.max(mammalSupport(fl,fl.rotation.x+pitch),mammalSupport(fr,fr.rotation.x+pitch))
+ body.position.y=.45+(stand+.87*s-.05*c-.45)*Math.min(1,pitch/.3)
+ bearFeet(u,false)
+ for(const l of [fl,fr])l.position.y=(mammalSupport(l,l.rotation.x+pitch)-body.position.y+.87*s)/c
+ // One hind foot goes up the bark after the other.
+ const bark=(M.tr-d)/sx+.012
+ ;[bl,br].forEach((l,i)=>{const k=hop(.1+.45*i,1.25+.45*i),on=Math.min(1,pitch/.25),floor=l.position.y,x=(i?1:-1)*(.228-.1*k)
+   const hy=body.position.y+.05*c-.03*s,hz=-.45+.05*s+.03*c,reach=Math.max(0,Math.min(1,(hz-bark-Math.max(0,M.tr/sx-Math.sqrt(Math.max(0,(M.tr/sx)**2-x*x)))*-1)/.483))
+   const lean=Math.asin(reach),a=k<.5?lean*k*2:lean+(Math.PI-2*lean)*(k-.5)*2*.8
+   l.rotation.x=a;l.position.x=x;l.position.y=floor+(hy-floor)*on;l.position.z=-.42+(hz+.42)*on})
+ head.position.set(0,.181+.14*up,1.188-.17*up);head.rotation.set(.1-1.05*up,.35*Math.sin(M.k*.9)*up,0)
+ u.marking=up>.5?1:0;u.handstand=up
+ if(left<=0){for(const [l,x] of [[bl,-.228],[br,.228]])l.position.set(x,.5,-.42);head.position.set(0,.181,1.188);body.rotation.z=0;u.mark=null;u.marking=u.handstand=0}
+ return true
+}
 // The OpenStreetMap outline also takes in a corner on the far side of the visitor path; the pandas keep to the main yard.
 AREA_HOOKS.push([-135,284,()=>{const yard=data.edge[29].filter(([x,z])=>!(x<-142&&z>296)),free=(x,z)=>insideBy(x,z,yard,2)&&nearest(x,z).d>3.5,xs=yard.map(q=>q[0]),zs=yard.map(q=>q[1])
  const rnd=()=>{for(let i=0;i<50;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(free(x,z))return [x,z]}return null}
  const piles=pandaPiles(yard,free),trees=(data.trees||[]).filter(([x,z,h])=>h>3&&insideBy(x,z,yard,1.5)&&!(typeof goneTree==='function'&&goneTree([x,z])))
- const spotFor=g=>()=>{const u=g.userData;if(u.pq&&u.pt++<15)return u.pq;u.pq=null;for(const p of piles)if(p.by===g)p.by=null;const p=piles.find(q=>!q.by);if(p&&Math.random()<.6){for(let i=0;i<8;i++){const a=Math.random()*6.3,x=p.x+Math.sin(a)*.95,z=p.z+Math.cos(a)*.95
-     const P=g.position,ok=insideBy(x,z,yard,1.2)&&[.2,.4,.6,.8].every(f=>insideBy(P.x+(x-P.x)*f,P.z+(z-P.z)*f,yard,.5));if(ok){p.by=g;const q=[x,z];q.pile=p;u.pq=q;u.pt=1;return q}}}return rnd()}
+ // Each walk goes somewhere with a clear way to it, so a trunk or the other panda can't hold one up for minutes.
+ const spotFor=(g,open)=>()=>{const u=g.userData,here=[g.position.x,g.position.z];if(u.pq&&u.pt++<15&&open(here,u.pq))return u.pq;u.pq=null;for(const p of piles)if(p.by===g)p.by=null;const p=piles.find(q=>!q.by);if(p&&Math.random()<.6){for(let i=0;i<8;i++){const a=Math.random()*6.3,x=p.x+Math.sin(a)*.95,z=p.z+Math.cos(a)*.95
+     const ok=insideBy(x,z,yard,1.2)&&open(here,[x,z]);if(ok){p.by=g;const q=[x,z];q.pile=p;u.pq=q;u.pt=1;return q}}}let v=null;for(let i=0;i<30;i++){v=rnd();if(v&&open(here,v))break}return v}
  const atPile=(at,g)=>{if(!at||!at.pile)return 0;g.userData.pq=null;g.userData.face=Math.atan2(at.pile.x-g.position.x,at.pile.z-g.position.z);return 40+Math.random()*50}
- for(const [x,z,a] of [[-138,284,1.4],[-140,290,-.4]]){let st=[x,z];if(!free(x,z))st=rnd()||st
-   actor(()=>pandaActor(st[0],st[1],a),g=>{const life=pandaLife(),sp=spotFor(g)
-     return roamer(g,yard,{speed:.45,leg:.45,swing:.35,bob:0,gait:'pace',pause:[25,70],graze:.001,turn:.9,space:2.5,
-       spot:()=>{const u=g.userData;u.mark=null;if(trees.length&&!u.pq&&Math.random()<.12){const [tx,tz,h]=trees[Math.floor(Math.random()*trees.length)],tr=Math.min(.39,h*.018),an=Math.random()*6.3,d=tr+.5*g.scale.x+.9,X=tx+Math.sin(an)*d,Z=tz+Math.cos(an)*d
-           if(insideBy(X,Z,yard,1.2)){u.mark={tx,tz,tr,away:an,k:0};return [X,Z]}}return sp()},
-       atGoal:(at,g)=>{const M=g.userData.mark;if(M&&!M.dur){M.dur=8+Math.random()*4;return -(M.dur+.3)}return atPile(at,g)},rise:downRise,
-       extra:(g,t,dt,mode,a)=>{if(pandaMark(g,t,dt,mode))return;life(g,t,dt,mode,a)}})})}}])
+ const pals=[],stands=PANDA_HANDSTANDS.map(([x,z,a])=>[trees.find(q=>Math.hypot(q[0]-x,q[1]-z)<.3),a]).filter(q=>q[0])
+ for(const [x,z,a,male] of [[-138,284,1.4,true],[-140,290,-.4]]){let st=[x,z];if(!free(x,z))st=rnd()||st
+   actor(()=>pandaActor(st[0],st[1],a),g=>{pals.push(g);const life=pandaLife();let clock=0,rested=40+Math.random()*80;const now=()=>clock
+     // Is the straight walk inside the yard and clear of trunks? One he already stands beside only counts if he heads for it.
+     const open=([x,z],[X,Z])=>{const pal=pals.find(q=>q!==g)?.position,L=Math.hypot(X-x,Z-z)||1
+       if(pal){const a=pal.x-x,b=pal.z-z,s=Math.max(0,Math.min(1,(a*(X-x)+b*(Z-z))/(L*L))),off=Math.hypot(x+(X-x)*s-pal.x,z+(Z-z)*s-pal.z),D=Math.hypot(a,b);if(off<2.2&&(a*(X-x)+b*(Z-z))/(D*L)>.45)return false}
+       const n=Math.ceil(Math.hypot(X-x,Z-z)/.25);let gap=trunkGap(x,z);for(let k=1;k<=n;k++){const a=x+(X-x)*k/n,b=z+(Z-z)*k/n,c=trunkGap(a,b);if(!insideBy(a,b,yard,.5)||c<.6&&c<gap)return false;gap=c}return true},sp=spotFor(g,open)
+     return roamer(g,yard,{speed:.45,leg:.45,swing:.35,bob:0,gait:'pace',pause:[25,70],graze:.001,turn:.9,space:2.5,pivot:true,
+       spot:()=>{const u=g.userData;u.mark=null
+         // Every several minutes he sets off for a handstand, going round by another spot if a trunk is in the way.
+         if(male&&stands.length&&!u.pq&&!u.hs&&now()>rested&&Math.random()<.5)u.hs={at:stands[Math.floor(Math.random()*stands.length)],n:0}
+         if(u.hs){const {at:[[tx,tz,h],an]}=u.hs,tr=Math.min(.39,h*.018),d=tr+1.1,to=[tx+Math.sin(an)*d,tz+Math.cos(an)*d],P=[g.position.x,g.position.z]
+           if(++u.hs.n>12)u.hs=null
+           else if(open(P,to)){u.mark={tx,tz,tr,away:an,k:0,hand:true};return to}
+           else if(u.hs.via&&open(P,u.hs.via))return u.hs.via
+           else{let best=null,len=1e9;for(let k=0;k<40;k++){const v=rnd();if(!v||!open(P,v))continue;const l=Math.hypot(v[0]-P[0],v[1]-P[1])+Math.hypot(v[0]-to[0],v[1]-to[1])+(open(v,to)?0:30);if(l<len){len=l;best=v}}
+             if(best){best.via=true;u.hs.via=best;return best}}}
+         if(trees.length&&!u.pq&&Math.random()<.12){const [tx,tz,h]=trees[Math.floor(Math.random()*trees.length)],tr=Math.min(.39,h*.018),an=Math.random()*6.3,d=tr+.5*g.scale.x+.9,X=tx+Math.sin(an)*d,Z=tz+Math.cos(an)*d
+           if(insideBy(X,Z,yard,1.2)&&open([g.position.x,g.position.z],[X,Z])){u.mark={tx,tz,tr,away:an,k:0};return [X,Z]}}return sp()},
+       atGoal:(at,g)=>{const M=g.userData.mark;if(at&&at.via){if(g.userData.hs)g.userData.hs.via=null;return -.3}if(M&&M.hand&&!M.dur){g.userData.hs=null;rested=now()+120+Math.random()*120;M.dur=9+Math.random()*4;return -25}if(M&&!M.dur){M.dur=8+Math.random()*4;return -(M.dur+.3)}return atPile(at,g)},rise:downRise,
+       extra:(g,t,dt,mode,a)=>{clock+=dt;if(mode!=='walk'&&pandaHandstand(g,t,dt,mode)||pandaMark(g,t,dt,mode))return;life(g,t,dt,mode,a)}})})}}])
 // Polar Bear Plunge: the polar bear that stood frozen on the rocks now walks the tundra shore beside the pool (one more
 // bear stays in the water): the long pigeon-toed shuffle with the head swinging low, sniffing about, now and then rising
 // on its hind legs to look around, and lying down to rest. Guesses: the land area (OSM habitat outline minus the pool),

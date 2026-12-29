@@ -5,6 +5,8 @@
 | ID | What | Date | Where |
 |---|---|---|---|
 | GP1 | San Diego Zoo Animals & Plants "Giant Panda": "At the San Diego Zoo, we offer several hundred pounds of fresh, homegrown bamboo to giant pandas every day"; "Pandas use their teeth to peel off the tough outer layers to reveal the soft inner tissue of the stalk"; they "spend at least 12 hours each day eating bamboo". | undated page, read 2026-12-17 | https://animals.sandiegozoo.org/animals/giant-panda |
+| GP2 | Same page: "Male pandas often perform “handstands” to leave scent marks. A handstand gets a panda's rear end higher up the tree, so the scent mark will be higher, too." Also: Yun Chuan and Xin Bao "now live in the Zoo's Panda Ridge". | undated page, read 2026-12-29 | https://animals.sandiegozoo.org/animals/giant-panda |
+| GP3 | SDZWA Library fact sheet "Giant Panda", marking postures: "Raise hindquarters, or “headstand position” (adult males only, urine only)"; "Thought to convey information about a male's competitive ability". | updated 2026-11-11, read 2026-12-29 | https://ielc.libguides.com/sdzg/factsheets/giantpanda/behavior |
 
 ## Changes
 
@@ -50,3 +52,20 @@
   - From the nearest clear path point (6.9 m) the whole panda and the tree are visible.
   - Frame rate was 60. The route check passed.
 - Estimates: how often, how long, the rub motion and rate, which trees. Urine marking, the leg-raise and the handstand posture are not shown.
+
+### 2026-12-29: the male's handstand
+- Sources: GP2, GP3.
+- Before: the male only rubbed his rump on trees with all four feet down.
+- Change:
+  - Every 6-10 minutes the male walks to one of two trees, turns his back to it and steps backwards up to the trunk.
+  - He plants his forepaws, walks his hind feet up the bark and holds his rump about 1.2 m up for 6-10 s, looking about. Then he comes down.
+  - Only the male does it (GP3).
+  - Both pandas now turn on the spot before setting off, and pick walks with a clear way. Before, a goal behind a trunk or behind the other panda could hold one up for minutes.
+- Check:
+  - Both trees were chosen because the path sees them side-on with nothing in between: (-131, 276) from 5.9 m and (-134, 281) from 6 m.
+  - 80 simulated minutes, four visits: 8 to 15 handstands each. Some tries are given up when the other panda or a trunk is in the way.
+  - Spells of over 4 minutes without moving: 5 in 100 simulated minutes before, none in 200 after. A coarser count in three more visits (240 minutes) found one spell of five minutes.
+  - About 60 fps, no page errors.
+  - `tests/zoo-mammals.cjs` checks that the forepaws stay on the ground, the hind feet stay on the bark, the head stays clear, and nothing jumps.
+- Verified for the species: the handstand, that it's the male, and why. The zoo says males do it "often".
+- Estimates: how often and how long, which trees, the climb and the pose. No dated footage of Yun Chuan doing this was checked. The urine is not shown.

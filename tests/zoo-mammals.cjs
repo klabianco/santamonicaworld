@@ -9,7 +9,7 @@ function fn(name){
  while(n&&end<life.length){const c=life[end++];n+=(c==='{')-(c==='}')}
  return life.slice(start,end)
 }
-const names=['mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','rollDust','calfRoll','stockProfile','hoofHide','stockSole','clovenLeg','pigActor','pigMud','pigBath','otterActor','otterPair','bearNest','andeanClimb','catDive','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
+const names=['pandaHandstand','mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','rollDust','calfRoll','stockProfile','hoofHide','stockSole','clovenLeg','pigActor','pigMud','pigBath','otterActor','otterPair','bearNest','andeanClimb','catDive','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
 let fox
 let seedValue=2718
 const stableMath=Object.create(Math)
@@ -137,6 +137,28 @@ for(const pose of ['sit','peel','recline','rest']){
    ctx.pandaMark(g,i*.1,.1,'look')
    within('panda marking',bounds(g).min.y,-.01,.001)
  }
+}
+{
+ // The male backs up to a trunk, walks his hind feet up it, holds his rump high, and comes down as he was.
+ const g=model('pandaActor'),u=g.userData,tr=.25,rest=u.legs.map(l=>l.position.clone()),neck=u.head.position.clone()
+ g.position.set(.2,0,1.3);g.rotation.y=2.2
+ u.mark={k:0,dur:9,tr,away:0,tx:0,tz:0,hand:true}
+ let last=g.position.clone(),step=0,rump=0,held=0,i=0
+ for(;u.mark&&i<60*40;i++){
+   const M=u.mark;ctx.pandaHandstand(g,i/60,1/60,'look');g.updateMatrixWorld(true)
+   step=Math.max(step,g.position.distanceTo(last));last.copy(g.position)
+   if(i%12)continue
+   const front=u.legs.slice(0,2).map(l=>bounds(l).min.y);within('panda handstand forepaws',Math.min(...front),-.02,.03);within('panda handstand other forepaw',Math.max(...front),-.02,.08)
+   within('panda handstand head clear of the ground',bounds(u.head).min.y,.005,1)
+   if(u.handstand>.98){
+     held+=.2;rump=Math.max(rump,bounds(u.body,[...u.legs,u.head,u.bam]).max.y)
+     for(const l of u.legs.slice(2)){const b=bounds(l);within('panda hind foot on the bark',b.min.z,tr-.1,tr+.05);within('panda hind foot height',b.min.y,.45,1.1)}
+   }
+ }
+ assert(!u.mark,'panda finishes its handstand');assert(step<.02,'panda handstand moves smoothly '+step)
+ assert(rump>1.1&&held>3,'panda holds its rump high '+rump+' '+held)
+ u.legs.slice(2).forEach((l,j)=>assert(l.position.distanceTo(rest[j+2])<1e-6));assert(u.head.position.distanceTo(neck)<1e-6)
+ console.log('Panda handstand: rump',rump.toFixed(2),'m up, held',held.toFixed(1),'s, largest step',step.toFixed(3),'m')
 }
 console.log('Panda floor contact, feeding grips, rest, rise and gait passed')
 

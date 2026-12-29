@@ -11,6 +11,22 @@ Notes for `snowTail` and the `kind==='snow'` tail in `catActor` (`wild-walk/life
 Not found: an SDZWA fact sheet for snow leopards (the library's mammal list has none).
 
 ## Changelog
+### 2026-12-29: the leap from the boulder
+- Source: S2, read again 2026-12-29 (still undated): "Snow leopards stalk their prey, then spring and grab onto it."; they "can jump and pounce on prey as far as six times their body length"; the tail "also helps with balance".
+- Before: the cats only hopped to and from the wooden shelf, and walked straight through the boulders.
+- Change (`leapPlan`, `boulderLeap`, `roundRocks`):
+  - Every minute or two, plus the walk over, one cat springs onto the tall boulder in the middle of the yard, lies down and watches for 9-21 seconds.
+  - Then it gathers itself, haunches shifting, and leaps about 6 m to the ground, its tail streaming behind, and runs out a few strides.
+  - Both leopard yards: cats now walk round the boulders.
+  - Both leopard yards: boulders that poked out through the netting were slid back inside, and no conifer grows out of a boulder.
+- Best view: the path at the east end of the yard, near (-176.8, 342.2), about 9 m away. The cat leaps toward it.
+- Check:
+  - Before, the snow leopards spent 115 seconds of 20 simulated minutes inside a boulder. After, none.
+  - 10 leaps in 20 minutes. A 50-minute run, made before the boulder was moved, never stalled.
+  - About 60 frames per second before and after, no page errors.
+  - `tests/zoo-hoof-primates.cjs` follows two cats for 20 minutes.
+- Estimates: that these cats leap from this boulder, how often, and every pose. 6 m is within the "six times" S2 gives for a cat this size (about 1 m long). The flight falls at 9.8 m/s2. The boulder itself was already a guess. Lying on the domed top, the forepaws reach slightly past the rock.
+
 ### 2026-12-17: long thick tail that wraps when lying
 - Before: the snow leopards had the same thin two-piece tail as the other cats (about 0.75 of the body's length, 4 cm thick), hanging the same way whether walking or lying.
 - Change: the snow leopard tail is now five jointed pieces, about 1 m at the cats' size (nearly body length, S2) and about twice as thick, with dark bands near the end and a dark tip.

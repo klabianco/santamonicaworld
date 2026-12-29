@@ -268,3 +268,22 @@ vm.runInContext(`{
  console.log('Gelada grazing s',sat/60|0,'shuffled m',moved.toFixed(1),'three together s',together/60|0,'closest m',near.toFixed(2))
  assert.ok(sat>60*600&&moved>10&&plucks>5000&&together>60*60&&near>.3)
 }`,context)
+// Snow leopards go round the boulders, spring onto the big one and leap about 6 m down from it, over and over.
+vm.runInContext(`{
+ for(const a of [...ACTORS])ACTORS.delete(a)
+ inside=(x,z)=>Math.abs(x)<13&&Math.abs(z)<5;insideBy=(x,z,p,m)=>Math.abs(x)<13-m&&Math.abs(z)<5-m;globalThis.nearest=()=>({d:3})
+ const yard=[[-13,-5],[13,-5],[13,5],[-13,5],[-13,-5]],rocks=[[0,.4,2.26],[-8,-2,1.2]]
+ leapingCats(yard,[9,3,-2,0],'snow',{start:[5,2],rocks,firs:[[3,-4]],ramps:[]})
+ const L=[...ACTORS];assert.equal(L.length,2)
+ const last=L.map(a=>a.g.position.clone()),was=['',''],from=[];let leaps=0,since=0,gap=0,far=0,step=0,rock=9
+ for(let n=0;n<60*1200;n++){since++;L.forEach((a,i)=>{
+   a.brain(a,n/60,1/60);const g=a.g,p=g.position,s=g.userData.leap||'',d=p.distanceTo(last[i])
+   assert.ok(Number.isFinite(p.lengthSq()+g.rotation.y),'snow leopard position')
+   if(s==='down'&&was[i]!=='down')from[i]=[p.x,p.z]
+   if(s==='land'&&was[i]==='down'){leaps++;gap=Math.max(gap,since);since=0;far=Math.max(far,Math.hypot(p.x-from[i][0],p.z-from[i][1]))}
+   if(s||was[i])step=Math.max(step,d)
+   if(!s&&p.y<.1)for(const [x,z,r] of rocks)rock=Math.min(rock,Math.hypot((p.x-x)/r,(p.z-z)/(r*.85)))
+   last[i].copy(p);was[i]=s})}
+ console.log('Snow leopard leaps',leaps,'longest wait s',gap/60|0,'reach m',far.toFixed(1),'fastest m/s',(step*60).toFixed(1),'closest to a boulder',rock.toFixed(2))
+ assert.ok(leaps>=5&&gap<60*420,'leaps keep coming');assert.ok(far>4&&far<6.7,'leap length');assert.ok(step*60<14,'smooth flight');assert.ok(rock>.85,'walks round boulders')
+}`,context)

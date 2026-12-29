@@ -1868,18 +1868,20 @@ function leopardCage([p],snow,who){
  const free=(x,z)=>inside(x,z,p)&&nearest(x,z).d>2.2,rp2=()=>[x0+R()*(x1-x0),z0+R()*(z1-z0)]
  // Keep the ground cat's first rest position clear of the outcrops.
  const center=p.slice(0,-1).reduce(([a,b],[x,z],_,v)=>[a+x/v.length,b+z/v.length],[0,0])
- const rock=snow?['#9a9a94','#86867f','#a9a8a0']:['#8f7f68','#a08e74','#7d6f5c']
- for(let i=0,n=0;i<80&&n<5;i++){const [x,z]=rp2();if(!free(x,z))continue;n++;const s=1+R()*1.3;
+ const rocks=[],firs=[],rock=snow?['#9a9a94','#86867f','#a9a8a0']:['#8f7f68','#a08e74','#7d6f5c']
+ for(let i=0,n=0;i<80&&n<5;i++){let [x,z]=rp2();if(!free(x,z))continue;n++;const s=1+R()*1.3;
    if(!who&&Math.hypot(x-center[0],z-center[1])<s+1.35)continue
-   B(scene,rock[n%3],x,H(x,z)+s*.35,z,s,s*.65,s*.85,round)}
+   // Slide a boulder that would poke through the netting back inside.
+   if(!who)for(let k=0;k<30;k++){let bd=1e9,X=0,Z=0;for(let j=1;j<p.length;j++){const [a,b]=p[j-1],u=p[j][0]-a,v=p[j][1]-b,f=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v))),d=Math.hypot(x-a-u*f,z-b-v*f);if(d<bd){bd=d;X=(x-a-u*f)/d;Z=(z-b-v*f)/d}}if(bd>s+.12)break;const m=Math.min(.12,s+.13-bd);x+=X*m;z+=Z*m}
+   B(scene,rock[n%3],x,H(x,z)+s*.35,z,s,s*.65,s*.85,round);rocks.push([x,z,s])}
  let shelf=null;const ramps=[]
  for(let i=0,n=0;i<80&&n<3;i++){const [x,z]=rp2();if(!free(x,z))continue;n++;const y=H(x,z),a=R()*6.3,l=4,h=2.5+n*.8
    L(scene,'#7a6650',[x,y,z],[x+Math.cos(a)*l,y+h,z+Math.sin(a)*l],.18);L(scene,'#5a4a3a',[x+Math.cos(a)*l,y,z+Math.sin(a)*l],[x+Math.cos(a)*l,y+h,z+Math.sin(a)*l],.14)
    const X=x+Math.cos(a)*l,Z=z+Math.sin(a)*l;Q(scene,'#8a7258',X,y+h+.05,Z,1.6,.12,1.2);ramps.push([x,y,z,X,y+h+.11,Z]);if(!shelf)shelf=[X,y+h+.11,Z,a]}
  for(let i=0;i<60;i++){const [x,z]=rp2();if(!free(x,z))continue;const y=H(x,z)
-   if(snow&&i%5===0){L(scene,'#5a4636',[x,y,z],[x,y+1,z],.08);L(scene,'#2f5a3c',[x,y+.6,z],[x,y+3.6,z],.9,cone)}
+   if(snow&&i%5===0){if(rockGap(rocks,x,z)<.3)continue;firs.push([x,z]);L(scene,'#5a4636',[x,y,z],[x,y+1,z],.08);L(scene,'#2f5a3c',[x,y+.6,z],[x,y+3.6,z],.9,cone)}
    else for(let k=0;k<3;k++)L(scene,pick(snow?['#8a9468','#9aa070']:['#6f8f4a','#7e9a4a','#8aa055']),[x,y,z],[x+(R()-.5)*.6,y+.5+R()*.5,z+(R()-.5)*.6],.05,cone)}
- if(!who&&shelf){leapingCats(p,shelf,snow?'snow':'leopard',{start:center});return}
+ if(!who&&shelf){leapingCats(p,shelf,snow?'snow':'leopard',{start:center,rocks,firs,ramps});return}
  if(who&&who.life){who.life(p,ramps,free);return}
  // Even if a shelf could not be placed, use the same animated ground animal.
  const put=who||((x,y,z,a)=>bigCats([[x,z,a,snow?'snow':'leopard',.85]],p,{speed:.8,pause:[10,30]}))

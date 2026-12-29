@@ -324,9 +324,13 @@ function pigActor(x,z,a,c,band,crest){
    [-.062,.404,.239,.252],[.17,.428,.234,.263],[.314,.437,.199,.238],[.444,.421,.121,.132],[.47,.422,.02,.024]])
  if(!crest){
    for(const side of [-1,1]){
-     const path=[[.135,.619,.078],[.203,.538,.142],[.226,.444,.217],[.195,.349,.291],[.123,.29,.339]]
-     const collar=new T.CatmullRomCurve3(path.map(([x,y,z])=>new V(side*x,y,z)))
-     add(g,new T.TubeGeometry(collar,10,.025,7,false),band,0,0,0,1,1,1)
+     // The collar lies on the coat, from behind the withers round to the throat.
+     const rings=[[-.062,.404,.239,.252],[.17,.428,.234,.263],[.314,.437,.199,.238],[.444,.421,.121,.132]]
+     const collar=new T.CatmullRomCurve3(Array.from({length:12},(_,i)=>{
+       const f=i/11,z=.06+.29*f,w=.25+2.45*f,j=z<.17?0:z<.314?1:2,q=(z-rings[j][0])/(rings[j+1][0]-rings[j][0]),[y,rx,ry]=[1,2,3].map(k=>rings[j][k]+(rings[j+1][k]-rings[j][k])*q)
+       return new V(side*(rx-.012)*Math.sin(w),y+(ry-.012)*Math.cos(w),z)
+     }))
+     add(g,new T.TubeGeometry(collar,28,.026,7,false),band,0,0,0,1,1,1)
    }
  }
  const bristle=crest?'#292221':'#544c43'
@@ -362,10 +366,59 @@ function pigActor(x,z,a,c,band,crest){
 // an idle peccary walks up beside a resting herd-mate, turns to stand head to tail with it, and the two rub their cheeks
 // on each other's rump for 8-15 s, heads turned in and working side to side, then wander off. Estimates: how often,
 // how long, the spacing (bodies about 0.55 m apart), the rubbing motion.
-function peccaryRub(poly){const herd=[]
+// Now and then one breaks into a frolic: two springy hops on the spot, a bounding run in a circle or two, a last hop and
+// a shake of the head, while the others stand and watch. Sources and guesses are in habitats/chacoan-peccary.md.
+const FRISK_AIR=.32,FRISK_STEP=.46
+function peccaryRing(g,poly){const p=g.position.clone()
+ for(let i=0;i<24;i++){
+   const a=g.rotation.y+(Math.random()-.5)*(1+i*.2),side=Math.random()<.5?1:-1,R=2-.04*i,at=s=>{const h=a+side*s/R;return [p.x+side*R*(Math.cos(a)-Math.cos(h)),p.z+side*R*(Math.sin(h)-Math.sin(a)),h]}
+   let ok=true
+   for(let k=0;k<20&&ok;k++){const [x,z]=at(k*.05*6.283*R);ok=insideBy(x,z,poly,1.3)&&trunkGap(x,z)>.6
+     for(const b of ACTORS){if(!ok)break;if(b.g!==g&&b.g.visible&&Math.hypot(b.g.position.x-x,b.g.position.z-z)<1.05)ok=false}}
+   if(ok)return {a,side,R,at}
+ }
+ return null
+}
+function peccaryFrisk(g,F,dt){
+ const u=g.userData,p=g.position;F.t+=dt;F.left-=dt
+ const q=(F.t%FRISK_STEP)/FRISK_AIR,air=q<1,st=air?0:(F.t%FRISK_STEP-FRISK_AIR)/(FRISK_STEP-FRISK_AIR),hop=Math.floor(F.t/FRISK_STEP)
+ let v=0,h=0,lean=0
+ if(hop<2){
+   // Hops on the spot, all four feet at once, turning in the air.
+   h=.15;if(air){const w=q*q*(3-2*q);g.rotation.y=hop?F.mid+wrapA(F.ring.a-F.mid)*w:F.from+wrapA(F.mid-F.from)*w}
+ }else if(!F.done){
+   for(const b of ACTORS)if(b.g!==g&&b.g.visible&&!F.cut){const dx=b.g.position.x-p.x,dz=b.g.position.z-p.z,d=Math.hypot(dx,dz);if(d<1.1&&(dx*Math.sin(g.rotation.y)+dz*Math.cos(g.rotation.y))/d>.3){F.cut=1;F.len=Math.min(F.len,F.s+F.v*F.v/14)}}
+   F.v=Math.min(2.7,F.v+4.5*dt,Math.sqrt(9*Math.max(0,F.len-F.s)));v=F.v;F.s=Math.min(F.len,F.s+v*dt)
+   const [x,z,a]=F.ring.at(F.s);p.x=x;p.z=z;g.rotation.y=a;h=.05+.07*Math.min(1,v/1.8);lean=-F.ring.side*.11*v/2.7
+   if(F.len-F.s<.02&&!air){F.done=1;F.end=hop+2}
+ }else if(hop<F.end){h=hop===F.end-1?.13:0}
+ else{F.shake=(F.shake||0)+dt}
+ // Legs swing back on the ground and forward in the air, the hind pair a little behind the front.
+ const amp=Math.asin(Math.min(.8,v*(FRISK_STEP-FRISK_AIR)/.68)),on=h>0?1:0
+ u.legs.forEach((l,i)=>{const k=i<2?amp:amp*1.1;l.rotation.x=air?k*Math.cos(Math.PI*q):-k*Math.cos(Math.PI*st)})
+ plantStockFeet(g,H)
+ const rock=(v>.3?.15:.05)*on;g.rotation.x=air?-rock*Math.cos(Math.PI*q):rock*Math.cos(Math.PI*st);g.rotation.z+=(lean-g.rotation.z)*Math.min(1,dt*8)
+ p.y+=(air?4*h*q*(1-q):0)+.36*Math.abs(Math.sin(g.rotation.x))+.13*Math.abs(Math.sin(g.rotation.z))
+ const sh=F.shake?Math.max(0,1-F.shake/.8):0
+ u.head.rotation.x=-.16*on-g.rotation.x*.6;u.head.rotation.y=F.shake?.45*sh*Math.sin(F.shake*24):F.ring.side*.2*Math.min(1,v);u.head.rotation.z=.25*sh*Math.sin(F.shake*24+1||0)
+ return !(F.shake>.8)
+}
+function peccaryRub(poly){const herd=[];let play=null,calm=20+Math.random()*40
+ const frisk=(g,dt,mode)=>{const u=g.userData
+  if(play===g){if(peccaryFrisk(g,u.frisk,dt))return true
+   u.frisk=play=null;u.head.rotation.z=0;g.rotation.x=g.rotation.z=0;calm=Math.random()<.35?3:50+Math.random()*80;return true}
+  if(play){const q=g.position,o=play.position,rel=wrapA(Math.atan2(o.x-q.x,o.z-q.z)-g.rotation.y);if(mode!=='walk'&&mode!=='graze')u.head.rotation.y+=(Math.max(-1,Math.min(1,rel))-u.head.rotation.y)*Math.min(1,dt*6);return false}
+  calm-=dt/Math.max(1,herd.length)
+  if(calm>0||mode==='walk'||mode==='rise'||herd.some(o=>o.userData.pr))return false
+  // Nobody nearby may be on the move.
+  if(herd.some(o=>o!==g&&o.userData.pm==='walk'&&o.position.distanceTo(g.position)<8)){calm=.5;return false}
+  const ring=peccaryRing(g,poly);if(!ring){calm=2;return false}
+  const len=(1.3+Math.random()*1.2)*6.283*ring.R;g.rotation.order='YXZ'
+  u.frisk={ring,len,t:0,s:0,v:0,from:g.rotation.y,mid:g.rotation.y+(Math.random()<.5?-1:1)*(.5+Math.random()*.4),left:len/2.7+5.2};play=g;return true}
  const reset=g=>{const u=g.userData;u.pr=null;u.head.rotation.z=0}
  const extra=(g,t,dt,mode)=>{const u=g.userData,q=g.position;if(!herd.includes(g))herd.push(g);u.pm=mode
-  if(!u.pr){if(mode==='walk'||mode==='rise'||Math.random()>=dt/70)return
+  if(frisk(g,dt,mode))return
+  if(!u.pr){if(play||mode==='walk'||mode==='rise'||Math.random()>=dt/70)return
    const o=herd.find(h=>h!==g&&!h.userData.pr&&h.userData.pm&&h.userData.pm!=='walk'&&h.position.distanceTo(q)<6);if(!o)return
    const s=Math.random()<.5?1:-1,ra=o.rotation.y,tx=o.position.x+Math.cos(ra)*.55*s,tz=o.position.z-Math.sin(ra)*.55*s
    if(!insideBy(tx,tz,poly,.4))return
@@ -382,7 +435,7 @@ function peccaryRub(poly){const herd=[]
   u.head.rotation.z=.3*w*Math.sin(P.k*5+(P.lead?0:1.3));u.head.rotation.x+=(.15*w-u.head.rotation.x)*e;u.head.rotation.y=rel+.12*w*Math.sin(P.k*5+(P.lead?0:1.3))
   u.legs.forEach(l=>l.rotation.x*=1-e);u.pr.rub=1
   if(P.k>=P.dur){reset(g);if(o.userData.pr&&o.userData.pr.o===g)reset(o)}}
- return {extra,rise:g=>{const P=g.userData.pr;return P?(P.lead&&P.go>0?P.go:Math.max(.5,P.dur-P.k))+.3:0}}}
+ return {extra,rise:g=>{const P=g.userData.pr;if(play)return Math.max(.3,play.userData.frisk.left);return P?(P.lead&&P.go>0?P.go:Math.max(.5,P.dur-P.k))+.3:0}}}
 // The Visayan warty pigs forage standing up, nosing through soil. A short
 // trot and a loose tail flick are estimates. See habitats/warthog.md.
 function wartyPigLife(poly){return (g,t,dt,mode,a)=>{const u=g.userData

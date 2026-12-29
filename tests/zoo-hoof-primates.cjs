@@ -311,3 +311,28 @@ vm.runInContext(`{
  const low=Math.min(...chin),high=Math.max(...chin);console.log('Zebra rests',rests/2,'for s',on/120|0,'head height over the ground m',low.toFixed(2),high.toFixed(2))
  assert.ok(rests>=6&&on>120*120);assert.ok(low>1.45&&high<1.75,'chin on the back')
 }`,context)
+// Peccaries hop, bound round in a circle and settle. They stay in the yard, clear of each other and off the ground only in hops.
+seedRandom(+process.env.ZOO_SEED||2718)
+vm.runInContext('{'+(()=>{
+ const poly=[[0,0],[14,0],[14,16],[0,16],[0,0]],rub=peccaryRub(poly),old=new Set(ACTORS),N=[]
+ for(const a of old)a.g.visible=false
+ for(const [x,z,a] of [[4,5,1],[9,11,-2],[4,12,.4]])N.push(roam(()=>pigActor(x,z,a,'#6f675c','#d8cdb8',false),poly,{speed:.6,leg:.32,swing:.55,space:1,graze:.7,pause:[2,6],turn:2.5,extra:rub.extra,rise:rub.rise}))
+ let runs=0,laps=0,top=0,high=0,low=9,near=9,step=0,was=null,turn=0
+ const last=N.map(a=>a.g.position.clone()),box=new T.Box3()
+ for(let n=0;n<60*1200;n++){
+   let on=null
+   N.forEach((a,i)=>{a.brain(a,n/60,1/60);const p=a.g.position,d=Math.hypot(p.x-last[i].x,p.z-last[i].z)
+     if(a.g.userData.frisk&&!insideBy(p.x,p.z,poly,1))throw Error('peccary frolicked over the fence')
+     step=Math.max(step,d);if(a.g.userData.frisk){on=a;top=Math.max(top,d*60)}last[i].copy(p)})
+   if(on){if(on!==was){runs++}
+     high=Math.max(high,on.g.position.y);turn=Math.max(turn,on.g.userData.frisk.s/on.g.userData.frisk.ring.R/6.283)
+     for(const b of N)if(b!==on)near=Math.min(near,b.g.position.distanceTo(on.g.position))
+     if(n%3===0){on.g.updateMatrixWorld(true);low=Math.min(low,box.setFromObject(on.g,true).min.y)}}
+   else if(was){const g=was.g;if(Math.abs(g.rotation.x)+Math.abs(g.rotation.z)>1e-6)throw Error('peccary left tilted')}
+   was=on
+ }
+ console.log('Peccary frolics',runs,'most laps',turn.toFixed(1),'top speed m/s',top.toFixed(1),'highest hop m',high.toFixed(2),'lowest foot',low.toFixed(3),'nearest herd-mate m',near.toFixed(2),'largest step',step.toFixed(3))
+ if(runs<6||turn<1||top<2||top>3||high<.1||high>.25||low<-.03||near<.6||step>.06)throw Error('peccary frolic')
+ for(const a of N)ACTORS.delete(a)
+ for(const a of old)a.g.visible=true
+}).toString().replace(/^\(\)=>\{/,'').replace(/\}$/,'')+'}',context)

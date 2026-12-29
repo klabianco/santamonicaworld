@@ -434,9 +434,9 @@
       "Fennec fox"
     ],
     "status": "documented",
-    "source": "https://zoo.sandiegozoo.org/wildlife-explorers-basecamp",
-    "date": "undated",
-    "notes": "The zoo identifies the species in Desert Dunes. The fox uses the smaller eastern section along the return walk. The partition and resting place are estimates.",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2026/12/08/new-kits-block",
+    "date": "2026-12-08",
+    "notes": "The Zoo introduces two brothers in Desert Dunes who use the high planters, dig and sunbathe. Which planter, its shape and the timings are estimates.",
     "tests": [
       "zoo-mammals.cjs"
     ]

@@ -702,6 +702,34 @@
     ]
   },
   {
+    "habitat": "Africa Rocks · Rady Falls",
+    "species": "Madagascar big-headed turtle",
+    "variants": [
+      "Madagascar big-headed turtle"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/zoonooz/rock-on",
+    "date": "2018-07-09",
+    "notes": "The Zoo says both turtles share the Rady Madagascar Habitat and Falls. Two of each, their sizes, the beach and the timings are estimates, and so is whether they are still there.",
+    "tests": [
+      "zoo-turtles.cjs"
+    ]
+  },
+  {
+    "habitat": "Africa Rocks · Rady Falls",
+    "species": "West African mud turtle",
+    "variants": [
+      "West African mud turtle"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/zoonooz/rock-on",
+    "date": "2018-07-09",
+    "notes": "The Zoo says both turtles share the Rady Madagascar Habitat and Falls. Two of each, their sizes, the beach and the timings are estimates, and so is whether they are still there.",
+    "tests": [
+      "zoo-turtles.cjs"
+    ]
+  },
+  {
     "habitat": "Wildlife Explorers Basecamp · Marsh Meadows",
     "species": "Wood turtle",
     "variants": [

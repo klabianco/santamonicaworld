@@ -6206,6 +6206,53 @@ function tapirs(poly,starts,[px,pz,pr,py]){
      else if(was){g.rotation.z=0;u.head.rotation.z=0;g.scale.y=1;g.position.y=H(g.position.x,g.position.z)}}})}
 }
 
+// The turtles in the pool below Rady Falls: Madagascar big-headed turtles and smaller West African mud turtles. They haul
+// out on the little beach with necks stretched and hind legs spread to the sun, plod down to the water, paddle about with
+// their backs awash, and dive for a while before a head comes up again. Sources and guesses are in habitats/rady-falls.md.
+function riverTurtleActor(x,y,z,a,big){
+ const g=group(scene,x,y,z,a),u=g.userData,shell=big?'#4d3d2b':'#3a3128',rim=big?'#5d4b35':'#463b2f',skin=big?'#76664c':'#5b5041',pale=big?'#c4aa72':'#a8946a',k=big?1.25:1
+ g.scale.setScalar(big?1:.62)
+ B(g,'#a48d5e',0,.035,0,.13,.022,.175,round);B(g,rim,0,.05,-.005,.158,.024,.208,round);B(g,shell,0,.06,-.005,.143,.084,.19,round)
+ for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){const zz=i*.066-.005,xx=j*(.078-.006*i*i),h=.06+.084*Math.sqrt(Math.max(0,1-(xx/.143)**2-((zz+.005)/.19)**2));B(g,j?(i%2?rim:shell):(i%2?shell:rim),xx,h-.006,zz,.034,.011,.03,round).rotation.set(i*.2,0,-j*.55)}
+ u.head=limb(g,0,.058,.165,h=>{L(h,skin,[0,0,0],[0,.012,.1],.03*k);B(h,skin,0,.02,.125,.034*k,.028*k,.05*k,round);B(h,pale,0,.006,.138,.029*k,.015*k,.04*k,round);B(h,skin,0,.022,.125+.05*k,.013*k,.01*k,.012,round)
+   for(const s of [-1,1]){B(h,'#cfae54',s*.026*k,.032,.15,.0068);B(h,'#15120e',s*.029*k,.033,.153,.0047)}})
+ B(g,skin,0,.05,-.2,.012,.01,.035,cone).rotation.x=-1.4
+ u.legs=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([s,d])=>limb(g,s*.105,.045,d*.125,p=>{L(p,skin,[0,0,0],[s*.055,-.014,d*.012],.027);L(p,skin,[s*.055,-.014,d*.012],[s*.085,-.036,d*.03],.022);B(p,skin,s*.09,-.04,d*.035,.024,.007,.028,round)}))
+ u.species=big?'Madagascar big-headed turtle':'West African mud turtle';return g}
+function radyTurtles(beach,swim,lvl,log){
+ const all=[],hill=(x,z)=>{const q=1-((x-beach[0])/beach[2])**2-((z-beach[1])/beach[3])**2;return q>0?lvl-.2+(beach[4]+.2)*Math.sqrt(q):-99}
+ const inSwim=(x,z,m=1)=>((x-swim[0])/swim[2])**2+((z-swim[1])/swim[3])**2<m*m,rnd=(a,b)=>a+Math.random()*(b-a)
+ beach[5].forEach(([hx,hz,big,wet],i)=>{const face=Math.PI+rnd(-.5,.5),door=[hx+(swim[0]+.6-hx)*.35,swim[1]+swim[3]*.62],s=big?1:.62,deep=lvl-.075*s-.012
+   actor(()=>riverTurtleActor(hx,hill(hx,hz)-.004,hz,face,big),g=>{const u=g.userData,p=g.position,pit={v:0};let mode='bask',left=rnd(25,90),goal=null,down=0,dive=0,nextDive=rnd(8,20),ph=0,v=0,look=0,lt=0,ln=0,stuck=0
+     if(wet){mode='swim';left=rnd(15,50);const q=[swim[0]+rnd(-.5,.5)*swim[2]+i*.3,swim[1]+rnd(-.4,.4)*swim[3]];p.set(q[0],deep,q[1])}
+     const me={p,r:.19*s,u,ashore:()=>mode==='bask'||mode==='out'||mode==='in'};all.push(me)
+     const ripple=limb(g,0,0,0,()=>{});if(!cpu){const m=new T.Mesh(new T.RingGeometry(.9,1,36),new T.MeshBasicMaterial({color:'#e3f3f0',transparent:true,opacity:0,depthWrite:false}));m.visible=false;ripple.add(m);u.ring=m}let rk=9
+     return (A,t,dt)=>{const e=Math.min(1,dt*2.5),busy=all.some(o=>o!==me&&(o.u.mode==='out'||o.u.mode==='in'));left-=dt;u.mode=mode
+       if((ln-=dt)<=0){ln=rnd(2.5,8);lt=rnd(-.6,.6)}look+=(lt-look)*Math.min(1,dt*1.6)
+       let want=0,to=null
+       if(mode==='bask'){if(left<=0&&!busy){mode='in';goal=door}}
+       else if(mode==='in'){want=.055*(big?1.15:.9);to=goal;if(inSwim(p.x,p.z)||Math.hypot(p.x-door[0],p.z-door[1])<.12){mode='swim';left=rnd(45,110);goal=null}}
+       else if(mode==='swim'){want=big?.15:.12;if(!goal||stuck>2.5){stuck=0;const an=rnd(0,6.283),q=Math.sqrt(Math.random())*.9;goal=[swim[0]+Math.cos(an)*swim[2]*q,swim[1]+Math.sin(an)*swim[3]*q]}to=goal
+         nextDive-=dt;if(nextDive<=0){if(dive){dive=0;nextDive=rnd(12,30);rk=0}else{dive=1;nextDive=rnd(7,16)}}
+         if(left<=0&&!dive&&!busy&&!all.some(o=>o!==me&&o.ashore()&&Math.hypot(o.p.x-hx,o.p.z-hz)<.3)){mode='out';goal=door}}
+       else{want=goal===door?.13:.055;to=goal;dive=0}
+       if(to){const dx=to[0]-p.x,dz=to[1]-p.z,d=Math.hypot(dx,dz);let off=wrapA(Math.atan2(dx,dz)-g.rotation.y)
+         if(d<.09){if(mode==='out'){if(goal===door)goal=[hx,hz];else{mode='bask';left=rnd(70,170);goal=null;want=0}}else goal=null}
+         // Go round another turtle in the way: head along its side, the shorter way to the goal.
+         for(const o of all)if(o!==me){const X=o.p.x-p.x,Z=o.p.z-p.z,D=Math.hypot(X,Z),gap=D-me.r-o.r;if(gap<.12){const b=Math.atan2(X,Z),q=wrapA(b-Math.atan2(dx,dz));if(Math.abs(q)<1.5){off=wrapA(b+(q>0?-1:1)*(gap<.03?1.9:1.55)-g.rotation.y);stuck+=dt}
+             if(gap<.03&&Math.cos(wrapA(b-g.rotation.y))>.1)want=0}}
+         g.rotation.y+=Math.max(-.7*dt,Math.min(.7*dt,off));want*=Math.max(0,Math.cos(off))
+         v+=(want-v)*Math.min(1,dt*2);p.x+=Math.sin(g.rotation.y)*v*dt;p.z+=Math.cos(g.rotation.y)*v*dt}
+       else{v=0;if(mode==='bask'){const off=wrapA(face-g.rotation.y);g.rotation.y+=Math.max(-.25*dt,Math.min(.25*dt,off))}}
+       down+=((dive?.17:0)-down)*Math.min(1,dt*1.3);const land=hill(p.x,p.z)-.004,float=deep-down+.004*Math.sin(t*1.7+i),ashore=land>float;p.y=Math.max(land,float)
+       const f=.13*s,sl=ashore?Math.atan2(Math.max(hill(p.x+Math.sin(g.rotation.y)*f,p.z+Math.cos(g.rotation.y)*f),deep)-Math.max(hill(p.x-Math.sin(g.rotation.y)*f,p.z-Math.cos(g.rotation.y)*f),deep),2*f):0
+       pit.v+=(sl-pit.v)*Math.min(1,dt*3);g.rotation.x=-pit.v+(dive&&down<.12?.25:0)*Math.min(1,down*12)
+       ph+=v*dt*(ashore?26:19)/s;const bask=mode==='bask'
+       u.legs.forEach((l,j)=>{const w=Math.sin(ph+(j===0||j===3?0:Math.PI)),b=j<2?1:-1,sd=j%2?1:-1;l.rotation.y+=((bask?(j>1?-sd*-.55:sd*-.25):(ashore?.4:.75)*w*sd)-l.rotation.y)*Math.min(1,dt*(bask?1.2:10));l.rotation.x+=((bask?0:ashore?-.22*Math.max(0,Math.cos(ph+(j===0||j===3?0:Math.PI))):.15*w*b)-l.rotation.x)*Math.min(1,dt*8)})
+       u.head.rotation.x+=((bask?-.42+.05*Math.sin(t*.5+i):!ashore&&!dive?-.38:-.05)-u.head.rotation.x)*e;u.head.rotation.y+=((bask||v<.03?look:look*.3)-u.head.rotation.y)*e
+       u.head.position.z+=((bask?.178:.16)-u.head.position.z)*e
+       if(u.ring){rk+=dt;const m=u.ring;m.visible=rk<2.2;if(m.visible){ripple.matrixAutoUpdate=true;ripple.rotation.x=-g.rotation.x;waterRing(ripple,m,0);const q=(.08+rk*.28)/s;m.scale.setScalar(q);m.position.y=(lvl+.014-p.y)/s;m.material.opacity=.45*(1-rk/2.2)}}
+     }})})}
 // Gharials: one basks on the sandy bank, lying flat with its long thin jaws slowly gaping open, as crocodilians do to shed
 // heat, while another drifts in the pool with only its back and snout above water, gliding in slow sweeps of its tail with
 // its legs tucked back. Now and then the basker high-walks down and slides into the water and the swimmer hauls out to

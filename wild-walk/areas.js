@@ -1606,6 +1606,19 @@ function radyPlants(){
 // HG walkthrough X5ABcCKzKnE 34:04–34:38. The two lower curtains are
 // visible from both sides of the limestone lip. Individual drop heights,
 // ledge shapes and rail offsets within the mapped footprint are estimates.
+// A small beach in the notch of the mapped pool, by the rail, with a log running into the water. The water now reaches the
+// rail's kerb: its mapped edge used to hang above the low ground there.
+function radyBeach(y){
+ const fill=[[-107.26,15.05],[-104.5,16.7],[-103.3,17.5],[-102,18.3],[-100.3,19.25],[-98.8,16.2],[-97.1,13.36],[-99.2,12.6],[-101.5,11.5],[-105,12]]
+ const sheet=new T.ShapeGeometry(new T.Shape(fill.map(([x,z])=>new T.Vector2(x,-z))))
+ add(scene,sheet.rotateX(-pi/2),'#409897',0,y-.006,0,1,1,1)
+ const [bx,bz,rx,rz,h]=[-101.35,16.75,1.75,1.35,.13]
+ const mound=new T.SphereGeometry(1,44,20);B(scene,'#b3a27f',bx,y-.2,bz,rx,h+.2,rz,mound);B(scene,'#8f805f',bx,y-.2,bz,rx*1.045,h+.105,rz*1.045,mound)
+ for(let i=0;i<34;i++){const a=i*2.4,q=.62+.36*((i*7%11)/11),X=bx+rx*q*C(a),Z=bz+rz*q*S(a),H1=y-.2+(h+.2)*Math.sqrt(1-q*q),r=.035+.03*(i*5%7)/7;if(i%3||Z>bz+.3)B(scene,['#8f8474','#a59a86','#77705f'][i%3],X,H1+r*.25,Z,r*1.3,r*.7,r,round)}
+ L(scene,'#5d4a36',[-99.95,y+.1,17.35],[-98.75,y-.09,15.35],.1);L(scene,'#6d5840',[-99.5,y+.06,16.6],[-99.05,y+.2,16.75],.03,cone)
+ for(const [x,z] of [[-100.2,17.75],[-102.3,17.75],[-103.2,16.9]])for(let i=0;i<9;i++){const a=i*2.4,q=.12+.1*(i%3);L(scene,i%2?'#6f9440':'#86a650',[x,y+.02,z],[x+q*C(a),y+.38+.1*(i%4),z+q*S(a)],.012,cone)}
+ radyTurtles([bx,bz,rx,rz,h,[[-102,16.05,true,false],[-101.25,16.2,false,false],[-100.55,16.25,true,true],[-101.65,16.75,false,true]]],[-103.3,13.1,2.3,1.35],y)
+}
 function radyFalls(){
  const y=data.water[1][1],g=group(scene,-105.4,y,8.6,fallsYaw),fresh=!radyFalls.built
  radyFalls.built=true
@@ -1742,6 +1755,7 @@ function radyFalls(){
  const drop=(...args)=>fallingWater(g,...args)
  drop(-1.68,.32,3.59,0,5.32);drop(1.13,.74,1.56,0,5.18)
  drop(.86,-3.2,2.4,5.37,11.8);drop(2.55,-9,2.2,11.8,19.8)
+ radyBeach(y)
  if(!cpu)fallMist(g,[[-1.68,.95,3.4],[1.13,1.35,1.45]],.03)
  // Bind the shader meshes to tile visibility and disposal. The global
  // surface clock drives the flow, so no per-frame transform is needed.

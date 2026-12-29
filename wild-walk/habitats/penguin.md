@@ -36,7 +36,7 @@ Behaviour notes for the penguins in `wild-walk/life.js` (Penguin Beach section).
   - A blocked bird steps aside, and birds edge round each other.
 - Check:
   - Two runs of 45 simulated minutes: 29 twigs laid and 8-9 stolen in each. The longest carry was 158 s. No bird left the beach in a separate 15-minute run.
-  - Frames with two birds closer than 0.27 m, out of 162,000 per run: 0 and 302 (all a preening pair), against 3,154 and 4,279 before.
+  - Frames with two birds closer than 0.27 m, out of 162,000 per run: 0 and 302 (299 of them a preening pair), against 3,154 and 4,279 before.
   - Seen from the path 11.6 m away, across the pool, before and after. The birds and nests read small from there; the twig in the bill is only clear close up.
   - The nests are removed with the birds when a visitor leaves the area.
   - Frame rate was 60 before and after. The bird, primate, roster, habitat and route tests passed, with a new check that a stolen twig leaves one nest and joins the other.

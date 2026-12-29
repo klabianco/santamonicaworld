@@ -6,8 +6,10 @@ Behaviour notes for the prairie dogs in `wild-walk/life.js` (`prairieDogs`), pla
 | ID | What | Date | Where |
 |---|---|---|---|
 | D1 | SDZWA fact sheet "Black-tailed Prairie Dog": "'Jump-yip' given while standing on hindfeet and throwing front legs and head upward"; "Sit upright on haunches, sometimes on burrow mounds, to scan for predators and monitor nearby prairie dogs"; "Family group behavior includes grooming, play, and mouth-to-mouth contact"; body length "Average: 374 mm". | last updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/black-tailed-prairie-dog |
+| D2 | Same fact sheet: "Stare, charge, chase, wrestle, flare tail hairs, chatter teeth, and give high-pitched whistle during territorial disputes." | updated 2026-01-14, read 2026-12-29 | https://ielc.libguides.com/sdzg/factsheets/black-tailed-prairie-dog |
+| D3 | San Diego Zoo Animals & Plants, "Prairie Dog": "To show who is the boss, they stare at each other, chatter their teeth, and flare their tail"; "territorial arguments may last for more than 30 minutes and sometimes include fights and chases". | undated, read 2026-12-29 | https://animals.sandiegozoo.org/animals/prairie-dog |
 
-The zoo's own prairie dog page (zoo.sandiegozoo.org/animals/prairie-dog) returns 404. Their place at Basecamp rests on the sources cited in `areas.js` (Basecamp fact sheet, 2022 press).
+The older address of the zoo's prairie dog page (zoo.sandiegozoo.org/animals/prairie-dog) returns 404; D3 is the current one. Their place at Basecamp rests on the sources cited in `areas.js` (Basecamp fact sheet, 2022 press).
 
 ## Changelog
 ### 2026-12-16: the prairie dogs come alive, with the jump-yip
@@ -33,3 +35,19 @@ The zoo's own prairie dog page (zoo.sandiegozoo.org/animals/prairie-dog) returns
   - From the nearest path (9 m away, behind the rail) the dogs are small but the scurry can be seen.
   - Draw calls and frame rate were unchanged (60), and the route check passed.
 - Estimates: how often, how long, the tilt, the scurry speed, and the 3.4 m neighbour limit. Grooming and play are still not shown.
+
+### 2026-12-29: a quarrel and a chase
+- Sources: D2, D3.
+- Before: the dogs only met to greet. Climbing onto a burrow, they popped up as much as 20 cm in one frame.
+- Change:
+  - About every two minutes two of the four dogs round the open sand run out to its middle and face off, tails raised and flared, heads trembling as their teeth chatter.
+  - They lunge at each other by turns, then one chases the other one or two times round the sand between the mounds.
+  - The loser runs home. The winner sits up to watch it go, then goes home too.
+  - A dog going up or down a burrow's lip now hops over 15 cm of ground.
+- Check:
+  - From the rail at (209.5, 452), 6 m away, the whole chase is in view, through the mesh. The dogs are small but their running catches the eye. The nearest path spot (5.8 m, by their sign) has a boulder in the way.
+  - Two 25-minute runs: 10 and 11 quarrels, about 20 s each. 60 fps, no page errors.
+  - `tests/zoo-rodents.cjs` checks every stage, and that no dog jumps or runs into another.
+- Verified for the species: staring, charging, chasing, flared tails, chattering teeth.
+- Estimates: how often, how long, the route, who wins, the speed and the poses. Real arguments can last far longer (D3). The dogs here may well be one family, which would quarrel less.
+- Not shown: wrestling, smelling each other, and the whistle.

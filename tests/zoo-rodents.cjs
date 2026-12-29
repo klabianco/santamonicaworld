@@ -45,5 +45,26 @@ for(let i=0;i<360&&me.gr;i++){
  sw=Math.max(sw,Math.abs(u.hind[0].rotation.x-u.hind[1].rotation.x))
 }
 assert.ok(sw>.6&&me.gr===null,'hind feet alternate and animal returns')
+// A quarrel: face off, lunge, chase round the sand, and home again, with no jumps and nobody run over.
+{
+ for(const a of [...ACTORS])ACTORS.delete(a)
+ let k=2718;Math.random=()=>((k=k*16807%2147483647)/2147483647)
+ prairieDogs([[209.86,444.07,3.1,true],[211.58,445.3,2.3,true],[209.17,446.44,1,false],[210.54,447.75,3.9,false],[212.1,448.97,.2,true]])
+ const N=[...ACTORS],last=N.map(a=>a.g.position.clone()),home=N.map(a=>a.g.position.clone()),phases=new Set(),run=prairieRow
+ let rows=0,row=null,seen=null,side=0,rise=0,near=9,flare=0,low=9
+ prairieRow=(me,dt,t)=>{row=me.row;phases.add(row.ph);return run(me,dt,t)}
+ for(let i=0;i<60*1200;i++){
+   row=null;for(const a of N)a.brain(a,i/60,1/60)
+   if(row&&row!==seen){rows++;seen=row}
+   N.forEach((a,j)=>{const p=a.g.position;assert.ok(Number.isFinite(p.lengthSq()+a.g.rotation.y));side=Math.max(side,Math.hypot(p.x-last[j].x,p.z-last[j].z));rise=Math.max(rise,Math.abs(p.y-last[j].y));last[j].copy(p)
+     flare=Math.max(flare,a.g.userData.tail.scale.x);for(let m=0;m<j;m++)near=Math.min(near,p.distanceTo(N[m].g.position))
+     if(row&&i%20===0)low=Math.min(low,bottom(a.g)-p.y)})
+ }
+ console.log('Prairie dog quarrels',rows,[...phases].join(),'largest step',side.toFixed(3),'height step',rise.toFixed(3),'nearest',near.toFixed(2),'tail',flare.toFixed(2),'lowest',low.toFixed(3))
+ assert.deepEqual([...phases],['come','stare','charge','chase','part'])
+ assert.ok(rows>=5&&side<.05&&rise<.08&&near>.33&&flare>1.8&&low>-.02,'prairie dog quarrel')
+ while(row){row=null;for(const a of N)a.brain(a,0,1/60)}
+ N.forEach((a,j)=>assert.ok(a.g.position.distanceTo(home[j])<3.5))
+}
 console.log('Squirrel pose and tail, prairie dog mound, grazing and greeting contact passed')
 `,ctx)

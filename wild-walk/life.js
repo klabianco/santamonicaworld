@@ -6600,9 +6600,11 @@ function makeSky(){
 function prairieDogActor(x,y,z,a){
  const g=group(scene,x,y,z,a),c='#b08a5a',dk='#3b2e22',u=g.userData
  const pale='#ddbb8a'
- const path=new T.CatmullRomCurve3([new V(0,.067,-.034),new V(0,.029,-.109),new V(0,.026,-.157)])
- add(g,new T.TubeGeometry(path,7,.02,7,false),c,0,0,0,1,1,1)
- B(g,dk,0,.027,-.17,.019,.018,.044).rotation.x=.14
+ u.tail=limb(g,0,.067,-.034,p=>{
+   const path=new T.CatmullRomCurve3([new V(0,0,0),new V(0,-.038,-.075),new V(0,-.041,-.123)])
+   add(p,new T.TubeGeometry(path,7,.02,7,false),c,0,0,0,1,1,1)
+   B(p,dk,0,-.04,-.136,.019,.018,.044).rotation.x=.14
+ })
  u.body=limb(g,0,0,0,b=>{
    hoofHide(b,[[.286,0,.027,.034,c],[.226,.014,.061,.065,c],[.148,.009,.074,.081,c],
      [.086,-.008,.081,.079,c],[.026,-.017,.059,.047,c],[.014,-.014,.003,.003,c]])
@@ -6646,6 +6648,8 @@ function prairieGround(x,z){
  for(const [u,v] of prairieBurrows){
    const q=1-((x-u)**2+(z-v)**2)/.55**2
    if(q>0)y=Math.max(y,H(u,v)+.35+.25*Math.sqrt(q))
+   // The lip stands clear of the sand. Hop up or down it over 15 cm rather than all at once.
+   else{const k=1-(Math.hypot(x-u,z-v)-.55)/.15;if(k>0)y+=Math.max(0,H(u,v)+.35-y)*k*k*(3-2*k)}
  }
  return y
 }
@@ -6775,19 +6779,70 @@ function fennecFox(x,z,a,floor=0){
      if(gt<5){P.rotation.x+=(-.9-P.rotation.x)*e;h.rotation.x+=(.7+.08*Math.sin(t*14)*ramp-h.rotation.x)*e;h.rotation.y+=(sd*.3-h.rotation.y)*e}
      else if(gt<9.5){const w=(gt-5)%1.5/1.5,up=Math.sin(Math.PI*w);P.rotation.x=-.9-.7*up;P.rotation.z=-sd*.6*up;h.rotation.x+=(.55+.2*up-h.rotation.x)*e;h.rotation.z+=(-sd*.25*up-h.rotation.z)*e;h.rotation.y+=(sd*.2-h.rotation.y)*e}
      else{P.rotation.x*=1-e;P.rotation.z*=1-e;h.rotation.z*=1-e;if(gt>11){gt=-1;gn=45+Math.random()*60;u.groom=0}}}})}
-function prairieDogs(list){const dogs=[]
+// Two rivals have it out: they face off with tails flared, charge at each other, and one chases the other round the open
+// sand between the mounds. Sources and guesses are in habitats/prairie-dog.md. The loop keeps clear of every burrow.
+const PRAIRIE_LOOP=[210.55,446.1,.72,1]
+function prairieRow(me,dt,t){
+ const R=me.row,i=R.who.indexOf(me),o=R.who[1-i],g=me.g,u=g.userData,p=g.position,q=o.g.position,e=Math.min(1,dt*9),[cx,cz,rx,rz]=PRAIRIE_LOOP
+ const pose=(pitch,hx,arm)=>{u.body.rotation.x+=(pitch-u.body.rotation.x)*e;u.head.rotation.x+=(hx-u.head.rotation.x)*e;u.head.rotation.y*=1-e;u.head.rotation.z*=1-e;u.arms.rotation.x+=(arm-u.arms.rotation.x)*e;u.body.scale.y=1}
+ const tail=(up,flare)=>{u.tail.rotation.x+=(up-u.tail.rotation.x)*e;const k=1+(u.flare=(u.flare||0)+(flare-(u.flare||0))*e);u.tail.scale.set(k,1+(k-1)*.7,1)}
+ const face=(X,Z,w=7)=>{const off=wrapA(Math.atan2(X-p.x,Z-p.z)-g.rotation.y);g.rotation.y+=Math.max(-w*dt,Math.min(w*dt,off));return Math.abs(off)}
+ const at=(x,z,run)=>{const d=Math.hypot(x-p.x,z-p.z);p.x=x;p.z=z;p.y=prairieGround(x,z);prairieFeet(u,run?d*.55:0);return d}
+ const go=(X,Z,v)=>{const d=Math.hypot(X-p.x,Z-p.z);if(d<.015){prairieFeet(u);return true}
+   const off=face(X,Z),m=Math.min(d,v*dt*Math.max(0,Math.cos(Math.min(1.5,off))));pose(1.15,-.5,-.57);tail(.15,0);at(p.x+(X-p.x)/d*m,p.z+(Z-p.z)/d*m,true);return false}
+ const loop=f=>[cx+rx*Math.sin(f),cz+rz*Math.cos(f)]
+ if(i===0)R.k+=dt
+ const spot=R.spots[i]
+ if(R.ph==='come'){if(go(spot[0],spot[1],.9)){pose(1.1,-.55,-.57);tail(.8,.9);if(face(q.x,q.z)<.1)R.ready[i]=true}
+   if(i&&(R.ready[0]&&R.ready[1]||R.k>12)){R.ph='stare';R.k=0}return}
+ if(R.ph==='stare'||R.ph==='charge'){
+   // They hold each other's eye, teeth chattering; then each lunges by turns and the other gives a little.
+   face(q.x,q.z);pose(1.1,-.55+.05*Math.sin(t*23+i*2),-.57);tail(.95+.16*Math.sin(t*9+i),1)
+   let push=0;if(R.ph==='charge'){const w=R.k/.75,n=Math.floor(w),s=Math.sin(Math.PI*(w-n));push=n%2===i?.17*s*s:-.07*s*s}
+   const dx=R.spots[1-i][0]-spot[0],dz=R.spots[1-i][1]-spot[1],d=Math.hypot(dx,dz);at(spot[0]+dx/d*push,spot[1]+dz/d*push,true)
+   if(i&&R.ph==='stare'&&R.k>R.stare){R.ph='charge';R.k=0}
+   else if(i&&R.ph==='charge'&&R.k>=.75*R.lunges){R.ph='chase';R.k=0;R.f=Math.atan2((R.spots[R.loser][0]-cx)/rx,(R.spots[R.loser][1]-cz)/rz);R.run=0}
+   return}
+ if(R.ph==='chase'){
+   let over=false
+   if(i===0){const v=1.75*Math.min(1,.35+R.k),df=v*dt/Math.hypot(rx*Math.cos(R.f),rz*Math.sin(R.f));R.f+=df*R.dir;R.run+=df
+     const h=R.who[R.loser].home,off=wrapA(Math.atan2((h[0]-cx)/rx,(h[2]-cz)/rz)-R.f)
+     over=R.run>R.laps*tau&&Math.abs(off)<.35||R.run>4*tau}
+   const lost=i===R.loser,[x,z]=loop(R.f-(lost?0:R.dir*.72)),k=Math.min(1,Math.max(0,(R.k-(lost?0:.2))/.8)),s=k*k*(3-2*k),X=spot[0]+(x-spot[0])*s,Z=spot[1]+(z-spot[1])*s
+   if(Math.hypot(X-p.x,Z-p.z)>1e-4)face(X+(X-p.x)*4,Z+(Z-p.z)*4,11)
+   pose(1.12+.12*Math.sin(t*26+i),-.5,-.57);tail(lost?.1:.7,lost?.2:1);at(X,Z,true);if(over){R.ph='part';R.k=0}return}
+ // One runs home. The other sits up and watches it go, then goes home too.
+ me.rt=(me.rt||0)+dt
+ if(i!==R.loser&&me.rt<2.6){face(q.x,q.z,5);pose(.05,-.1,0);tail(.6,.8);prairieFeet(u);return}
+ if(!me.home2){if(go(me.home[0],me.home[2],i===R.loser?1.5:.65)){me.home2=true;me.rt=9}return}
+ pose(.05,-.05,0);tail(0,0);prairieFeet(u);const off=wrapA(me.a0-g.rotation.y);g.rotation.y+=Math.max(-4*dt,Math.min(4*dt,off))
+ if((me.rt+=dt)>11.5&&Math.abs(off)<.02){p.set(...me.home);u.tail.rotation.x=0;u.tail.scale.set(1,1,1);u.flare=0;me.row=null;me.rt=0;me.home2=false;me.busy=false;R.left--}
+}
+function prairieDogs(list){const dogs=[],row={next:20+Math.random()*50,on:null}
+ // Every couple of minutes two of the four round the open sand quarrel.
+ const quarrel=dt=>{
+   if(row.on){if(row.on.left<=0){row.on=null;row.next=80+Math.random()*90}return}
+   row.next-=dt;if(row.next>0)return
+   if(dogs.some(d=>d.gr||d.held>0)){row.next=3;return}
+   const free=dogs.slice(0,4);if(free.length<2)return
+   const who=[free.splice(Math.random()*free.length|0,1)[0],free.splice(Math.random()*free.length|0,1)[0]],[A,B]=who.map(d=>d.home),d=Math.hypot(B[0]-A[0],B[2]-A[2]),[cx,cz]=PRAIRIE_LOOP,x=(B[0]-A[0])/d*.3,z=(B[2]-A[2])/d*.3
+   row.on={who,k:0,ph:'come',spots:[[cx-x,cz-z],[cx+x,cz+z]],ready:[false,false],stare:2+Math.random()*1.5,lunges:3+(Math.random()*3|0),loser:Math.random()<.5?0:1,dir:Math.random()<.5?1:-1,laps:1.3+Math.random()*.9,left:2}
+   for(const d of who){d.row=row.on;d.busy=true;d.rt=0;d.home2=false}
+ }
  for(const [x,z,a,up] of list){const y=prairieGround(x,z)
    actor(()=>prairieDogActor(x,y,z,a),g=>{const u=g.userData,a0=a;let mode=up?'sit':'graze',left=4+Math.random()*12,look=0,lk=0,yip=0,yips=0,pitch=up?0:1.25
      const me={g,home:[x,y,z],a0,gr:null,held:0,next:60+Math.random()*200};dogs.push(me)
      return (A,t,dt)=>{
        const e=Math.min(1,dt*4)
+       if(dogs[0]===me)quarrel(dt)
+       if(me.row){prairieRow(me,dt,t);if(!me.row){mode='sit';left=4+Math.random()*8;pitch=u.body.rotation.x;yip=0}return}
        if(me.gr){if(prairieGreet(me,dt,t)){mode='sit';left=4+Math.random()*8;pitch=u.body.rotation.x}return}
        if(me.held>0){me.held-=dt;const w=me.by.g.position;g.rotation.y+=wrapA(Math.atan2(w.x-g.position.x,w.z-g.position.z)-g.rotation.y)*Math.min(1,dt*5)
          u.body.rotation.x+=(.5-u.body.rotation.x)*e;u.arms.rotation.x+=(-.5-u.arms.rotation.x)*e;u.head.rotation.y*=.85;const near=Math.hypot(w.x-g.position.x,w.z-g.position.z)<.5
          u.head.rotation.x+=((near?-.15+.08*Math.sin(t*6+1):-.05)-u.head.rotation.x)*e;u.head.rotation.z+=((near?-.3:0)-u.head.rotation.z)*e;u.body.scale.y=1;prairieFeet(u);yip=0
          if(me.held<=0){u.head.rotation.z=0;g.rotation.y=a0;mode='sit';left=3+Math.random()*6;pitch=u.body.rotation.x}return}
        left-=dt;me.next-=dt
-       if(me.next<=0&&yip<=0){me.next=90+Math.random()*210;const c=dogs.filter(o=>o!==me&&!o.gr&&!(o.held>0)&&!o.busy&&Math.hypot(o.home[0]-x,o.home[2]-z)<3.4);if(c.length){const o=c[Math.random()*c.length|0];me.gr={o,ph:'go',k:0};o.held=16;o.by=me;return}}
+       if(me.next<=0&&yip<=0&&!row.on){me.next=90+Math.random()*210;const c=dogs.filter(o=>o!==me&&!o.gr&&!(o.held>0)&&!o.busy&&Math.hypot(o.home[0]-x,o.home[2]-z)<3.4);if(c.length){const o=c[Math.random()*c.length|0];me.gr={o,ph:'go',k:0};o.held=16;o.by=me;return}}
        if(yip>0){yip-=dt;const k=1.15-yip,r=k<.3?Math.sin(k/.3*Math.PI/2):k<.7?1:Math.max(0,1-(k-.7)/.45)
          u.body.rotation.x=-.3*r;u.body.scale.y=1+.2*r;u.arms.rotation.x=-2.6*r;prairieFeet(u);u.head.rotation.x=-.9*r;u.head.rotation.y*=.8
          if(yip<=0){u.body.scale.y=1;if(--yips>0)yip=1.15}return}

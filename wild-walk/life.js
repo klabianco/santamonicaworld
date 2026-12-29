@@ -4691,7 +4691,26 @@ function lemurTailWave(g,t,dt,W,sitUp){const u=g.userData,[fl,fr]=u.legs,o=W.o.p
  if(k<3.2){sitUp(g,true,dt,false);const s=Math.sin(k*9);fl.rotation.x=.9+.3*s;fr.rotation.x=.9-.3*s;u.tail.rotation.x+=(1-u.tail.rotation.x)*e;u.tail.rotation.z+=(.45+.1*s-u.tail.rotation.z)*e;u.head.rotation.x=.45;u.head.rotation.y*=.9;u.tailWave=1}
  else if(k<7.2){sitUp(g,false,dt);fl.rotation.x*=1-e;fr.rotation.x*=1-e;u.tail.rotation.x+=(1.25+.18*Math.sin(t*15)-u.tail.rotation.x)*e;u.tail.rotation.z=.22*Math.sin(t*11);u.head.rotation.x=-.1;u.head.rotation.y*=.9;u.tailWave=2}
  else{u.tail.rotation.z=0;u.tailWave=0;W.done=1}}
-function lemurTroop(perches,ground,free){
+// Sifakas groom each other: one holds an arm out to the other, which licks and combs along it, then works over the head
+// and shoulder. Sources and guesses are in habitats/coquerels-sifaka.md. w is the side the partner is on (+1 = its left).
+function sifakaGroom(g,t,dt,k,groomer,w,face){
+ const u=g.userData,e=Math.min(1,dt*3.2),[fl,fr,bl,br]=u.legs,to=(o,a,v)=>{o.rotation[a]+=(v-o.rotation[a])*e}
+ to(bl,'x',-1.2);to(br,'x',-1.2);u.body.position.y+=(.24-u.body.position.y)*e;u.tail.rotation.x+=(.2-u.tail.rotation.x)*e
+ g.rotation.y+=wrapA(face-g.rotation.y)*Math.min(1,dt*2.5)
+ const start=Math.min(1,Math.max(0,(k-2.2)/1.2)),high=k%26>15,comb=Math.sin(t*8),pause=k%9>7.6
+ if(groomer){
+   to(u.body,'x',-1.35+(.3+.03*comb)*start);to(fl,'x',-.15-.35*start*high+.06*comb*start);to(fr,'x',-.15-.35*start*high-.06*comb*start);to(fl,'z',.12);to(fr,'z',-.12)
+   to(u.head,'x',1.05+(pause?0:(high?-.1:.3)*start)+(pause?0:.12*comb*start));to(u.head,'y',(high?.12:-.1)*start);to(u.head,'z',pause?0:.12*start*Math.sin(t*2.3))
+ }else{
+   const near=w>0?fr:fl,off=w>0?fl:fr,ask=k<3.4?1:high?0:.85
+   to(u.body,'x',-1.35);to(near,'z',w*1.25*ask);to(near,'x',.9-1.5*ask);to(off,'z',0);to(off,'x',.9)
+   to(u.head,'x',high?1.5:1.1);to(u.head,'y',(k<3.4?w*.9:high?-w*.25:-w*.45)+.05*Math.sin(t*.6));to(u.head,'z',high?w*.18:0)
+ }
+}
+function lemurTroop(perches,ground,free,bough){
+ // The sifakas' grooming date: both make for the bough, one asks, the other grooms, and sometimes they swap.
+ const pals=[],date={on:false,next:35+Math.random()*50,k:0,len:0,first:0,swap:false,wait:0}
+ if(bough){const [p,q]=bough.seats;bough.along=Math.atan2(q[0]-p[0],q[2]-p[2])}
  const busy=new Set(),box=[[-74,-20],[-44,-20],[-44,6],[-74,6],[-74,-20]]
  const sitUp=(g,on,dt,arms)=>{const u=g.userData,[fl,fr,bl,br]=u.legs;u.body.rotation.x+=((on?-1.35:0)-u.body.rotation.x)*Math.min(1,dt*5)
    if(on){bl.rotation.x=br.rotation.x=-1.2;fl.rotation.z=arms?-1.1:0;fr.rotation.z=arms?1.1:0;fl.rotation.x=fr.rotation.x=arms?0:.9}else{fl.rotation.z=fr.rotation.z=0}}
@@ -4737,21 +4756,41 @@ function lemurTroop(perches,ground,free){
    if(kind==='sifaka'){const joined=p=>perches.filter(q=>q!==p&&dancePath(p,q)).length>1;if(!joined(p0))p0=perches.find((q,i)=>(i===1||i===3||i>5)&&!busy.has(q)&&joined(q))||p0}
    busy.add(p0)
    actor(()=>lemurActor(p0[0],p0[1],p0[2],Math.random()*6.3,kind),g=>{
-     const u=g.userData;let at=p0,mode='sit',left=25+Math.random()*50,from=null,to=null,uu=0,dur=1,hops=null,hi=0,side=0
+     const u=g.userData,pal=kind==='sifaka'&&bough?pals.push({g,at:()=>at,sit:()=>mode==='sit',spots:()=>mode==='sit'?[at]:mode==='crouch'?[at,to]:[to],leg:()=>mode==='sit'?null:[mode==='dance'?hops[hops.length-2]||at:at,to]})-1:-1;let at=p0,mode='sit',left=25+Math.random()*50,from=null,to=null,uu=0,dur=1,hops=null,hi=0,side=0
+     // Would a leap from a to b go through the other sifaka (where it sits or is about to land), or end in its way?
+     const by=(q,a,b)=>{const x=b[0]-a[0],z=b[2]-a[2],s=Math.max(0,Math.min(1,((q[0]-a[0])*x+(q[2]-a[2])*z)/(x*x+z*z||1)));return Math.hypot(a[0]+x*s-q[0],a[2]+z*s-q[2])<.32}
+     const cuts=(a,b)=>pals.some((o,i)=>{if(i===pal)return false;const l=o.leg();return o.spots().some(q=>by(q,a,b))||!!l&&by(b,...l)})
+     // Down to the ground and across it in hops to a tree out of leaping range.
+     const leapDance=goal=>{const p=g.position,way=goal&&dancePath(at,goal);if(!way||way.some((q,i)=>i&&cuts(way[i-1],q)))return false
+       to=goal;busy.add(to);busy.delete(at);hops=[]
+       for(let l=1;l<way.length;l++){const [sx,,sz]=l===1?[p.x,0,p.z]:way[l-1],[ex,,ez]=way[l],n=Math.max(2,Math.round(Math.hypot(ex-sx,ez-sz)/2.1)),last=l===way.length-1
+         for(let i=1;i<=n-(last?1:0);i++){const x=sx+(ex-sx)*i/n,z=sz+(ez-sz)*i/n;hops.push([x,H(x,z),z])}}
+       hops.push(to);hi=0;from=[p.x,p.y,p.z];uu=0;mode='dance';return true}
      return (a,t,dt)=>{
        const p=g.position;left-=dt
        if(mode==='sit'&&kind==='sifaka'){if((a.sk=(a.sk||0)-dt)<=0){a.sk=4;a.sun=sifakaSun()}
          a.sb=Math.max(0,Math.min(1,(a.sb||0)+(a.sun!=null?dt/2:-dt/1.5)))
          if(a.sb>0){sitUp(g,true,dt,true);const [fl,fr]=u.legs,k=a.sb*a.sb*(3-2*a.sb);fl.rotation.x=fr.rotation.x=-2*k;fl.rotation.z=-1.1+.35*k;fr.rotation.z=-fl.rotation.z;u.head.rotation.x=-.45*k;u.tail.rotation.x=.2
            if(a.sun!=null){g.rotation.y+=wrapA(a.sun-g.rotation.y)*Math.min(1,dt*.8);u.head.rotation.y*=.97;left=Math.max(left,8);return}}}
+       if(pal===0&&pals.length===2){
+         if(!date.on){date.next-=dt;if(date.next<=0){if(sifakaSun()!=null)date.next=60;else{date.on=true;date.k=0;date.wait=0;date.first=Math.random()<.5?0:1;date.len=52+Math.random()*30;date.swap=Math.random()<.3;date.seat=pals[1].at()===bough.seats[0]?[1,0]:[0,1]}}}
+         else{const ready=pals.every((q,i)=>q.sit()&&q.at()===bough.seats[date.seat[i]]);if(ready)date.k+=dt;else date.wait+=dt
+           if(date.k>date.len*(date.swap?1.7:1)||date.wait>170){date.on=false;date.next=110+Math.random()*120;date.done=date.k>0}}}
+       if(date.on&&pal>=0&&mode==='sit'){const seat=bough.seats[date.seat[pal]]
+         if(at===seat){left=Math.max(left,6+pal*7)
+           if(date.k>0){const inner=date.seat[pal]===0,gr=(date.k>date.len?1-date.first:date.first)===pal,w=inner?-1:1
+             a.gm=1;sifakaGroom(g,t,dt,date.k>date.len?date.k-date.len:date.k,gr,w,gr?bough.along+(inner?0:Math.PI):bough.face);return}}
+         else if(left>3)left=3*Math.random()
+         else if(left<=0&&!busy.has(seat)){const far=Math.hypot(seat[0]-at[0],seat[2]-at[2])
+           if(far<10&&!cuts(at,seat)){to=seat;busy.add(to);mode='crouch';left=1.1;return}
+           if(far>=10&&leapDance(seat))return
+           const next=perches.filter(q=>!busy.has(q)&&!bough.seats.includes(q)&&!cuts(at,q)&&Math.hypot(q[0]-at[0],q[2]-at[2])<10).sort((p,q)=>Math.hypot(p[0]-seat[0],p[2]-seat[2])-Math.hypot(q[0]-seat[0],q[2]-seat[2]))[0]
+           if(next){to=next;busy.add(to);mode='crouch';left=1.1;return}left=8}}
+       if(a.gm){const e=Math.min(1,dt*2),[fl,fr]=u.legs;let far=0;for(const [o,ax] of [[u.head,'x'],[u.head,'z'],[fl,'z'],[fr,'z']]){far+=Math.abs(o.rotation[ax]);o.rotation[ax]*=1-e}u.body.rotation.x+=(-1.35-u.body.rotation.x)*e;fl.rotation.x+=(.9-fl.rotation.x)*e;fr.rotation.x+=(.9-fr.rotation.x)*e;left=Math.max(left,1);if(far<.05)a.gm=0;return}
        if(mode==='sit'){sitUp(g,true,dt,false);u.tail.rotation.x=kind==='ring'?.9:.2;u.head.rotation.y=.8*Math.sin(t*.4+a.seed)
          if(left<=0&&kind==='sifaka'&&Math.random()<.45){const far=perches.filter(q=>!busy.has(q)&&q!==at&&Math.hypot(q[0]-at[0],q[2]-at[2])>4&&Math.hypot(q[0]-at[0],q[2]-at[2])<30)
-           const goal=far[Math.floor(Math.random()*far.length)],way=goal&&dancePath(at,goal)
-           if(way){to=goal;busy.add(to);busy.delete(at);hops=[]
-             for(let l=1;l<way.length;l++){const [sx,,sz]=l===1?[p.x,0,p.z]:way[l-1],[ex,,ez]=way[l],n=Math.max(2,Math.round(Math.hypot(ex-sx,ez-sz)/2.1)),last=l===way.length-1
-               for(let i=1;i<=n-(last?1:0);i++){const x=sx+(ex-sx)*i/n,z=sz+(ez-sz)*i/n;hops.push([x,H(x,z),z])}}
-             hops.push(to);hi=0;from=[p.x,p.y,p.z];uu=0;mode='dance';return}}
-         if(left<=0){const opts=perches.filter(q=>!busy.has(q)&&Math.hypot(q[0]-at[0],q[2]-at[2])<10);if(opts.length){to=opts[Math.floor(Math.random()*opts.length)];busy.add(to);mode='crouch';left=kind==='sifaka'?1.1:.6;if(kind!=='sifaka')g.rotation.y=Math.atan2(to[0]-p.x,to[2]-p.z)}else left=20}
+           if(leapDance(far[Math.floor(Math.random()*far.length)]))return}
+         if(left<=0){const opts=perches.filter(q=>!busy.has(q)&&(kind==='sifaka'||!bough||!bough.seats.includes(q))&&!cuts(at,q)&&Math.hypot(q[0]-at[0],q[2]-at[2])<10);if(opts.length){to=opts[Math.floor(Math.random()*opts.length)];busy.add(to);mode='crouch';left=kind==='sifaka'?1.1:.6;if(kind!=='sifaka')g.rotation.y=Math.atan2(to[0]-p.x,to[2]-p.z)}else left=20}
          return}
        if(mode==='crouch'){
          if(kind==='sifaka'){

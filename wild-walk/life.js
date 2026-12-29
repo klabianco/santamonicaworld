@@ -6254,29 +6254,105 @@ function gharialActor(x,y,z,a){
 // So a basker lies with its head lifted about 20 degrees and jaws wide for 10-20 minutes at a time, closing them for a few
 // minutes between. From November to February, between 9:00 and 16:00 on the zoo clock, both gharials spend most of
 // their time out on the banks. Estimates: the closed spells (3-8 min), which months count as winter, bask lengths.
+// Hunting: a gharial lies still just under the surface until a fish swims past its snout, then snaps sideways at it.
+// Sources and guesses are in habitats/gharial.md. The shoal lives in the same pool and keeps clear of the big bodies.
+function gharialShoal(pool,w){
+ const N=16,F=[],xs=pool.map(q=>q[0]),zs=pool.map(q=>q[1]),rnd=(a,b)=>a+Math.random()*(b-a),big=[]
+ const wet=(x,z)=>insideBy(x,z,pool,.3)&&H(x,z)<w-.24
+ const open=far=>{let best=null;for(let i=0;i<40;i++){const x=rnd(Math.min(...xs),Math.max(...xs)),z=rnd(Math.min(...zs),Math.max(...zs));if(!wet(x,z))continue;const d=nearest(x,z)?.d??9,k=far?-d:d+rnd(0,6);if(!best||k<best[1])best=[[x,z],k]}return best?best[0]:null}
+ const mid=pool.slice(1).reduce((s,q)=>[s[0]+q[0]/(pool.length-1),s[1]+q[1]/(pool.length-1)],[0,0]),flock={at:null,next:0};let mesh
+ actor(()=>{const g=group(scene,mid[0],w,mid[1],0);mesh=new T.InstancedMesh(cichlidShape(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),N)
+   mesh.frustumCulled=false;mesh.raycast=()=>{};const c=new T.Color();for(let i=0;i<N;i++)mesh.setColorAt(i,c.set(['#d9dcc6','#c3c9b0','#e4dfc4'][i%3]));g.add(mesh);g.userData.species='pool fish';g.userData.fish=F;return g},()=>{
+   for(let i=0;i<N;i++){const q=open()||mid;F.push({p:new V(q[0],w-.2,q[1]),v:new V(),yaw:rnd(0,6.3),pit:0,roll:0,s:rnd(.95,1.3),at:null,next:0,ph:rnd(0,6.3),fast:0,cross:null,held:false,gone:0})}
+   const l=new V(),E=new T.Euler(0,0,0,'YXZ'),Q=new T.Quaternion(),m=new T.Matrix4(),sc=new V()
+   return (a,t,dt)=>{flock.next-=dt;if(flock.next<=0||!flock.at){flock.at=open()||mid;flock.next=rnd(10,22)}
+     for(let i=0;i<N;i++){const f=F[i],p=f.p
+       if(f.gone>0){f.gone-=dt;if(f.gone<=0){const q=open(true)||mid;p.set(q[0],H(...q)+.1,q[1]);f.v.set(0,0,0);f.at=null}}
+       else if(!f.held){f.next-=dt;f.fast=Math.max(0,f.fast-dt)
+         if(f.cross){f.at=f.cross;f.next=1}
+         else if(f.next<=0||!f.at){const x=flock.at[0]+rnd(-1.4,1.4),z=flock.at[1]+rnd(-1.4,1.4),q=wet(x,z)?[x,z]:flock.at;f.at=[q[0],w-rnd(.12,.34),q[1]];f.next=rnd(2,6)}
+         l.set(...f.at).sub(p);const d=l.length(),v=Math.min(f.fast>0?1.7:f.cross?.42:.3,d*2);if(d>1e-4)l.multiplyScalar(v/d)
+         // Give the gharials room, except the one fish that strays past.
+         if(!f.cross)for(const g of big){const dx=p.x-g.position.x,dz=p.z-g.position.z,s=Math.sin(g.rotation.y),c=Math.cos(g.rotation.y),z=Math.max(-2,Math.min(2,dx*s+dz*c)),ex=dx-s*z,ez=dz-c*z,e=Math.hypot(ex,ez);if(e<.8&&e>.001){l.x+=ex/e*(.8-e);l.z+=ez/e*(.8-e)}}
+         f.v.lerp(l,Math.min(1,dt*(f.fast>0?9:3)))
+         const x=p.x+f.v.x*dt,z=p.z+f.v.z*dt;if(wet(x,z)){p.x=x;p.z=z}else if(!f.cross)f.at=null
+         p.y=Math.max(H(p.x,p.z)+.07,Math.min(w-.07,p.y+f.v.y*dt));const g=Math.hypot(f.v.x,f.v.z);f.roll*=1-Math.min(1,dt*6)
+         if(g>.02)f.yaw+=wrapA(Math.atan2(f.v.x,f.v.z)-f.yaw)*Math.min(1,dt*8);f.pit+=(Math.max(-.6,Math.min(.6,-Math.atan2(f.v.y,g+.05)))-f.pit)*Math.min(1,dt*5)}
+       const go=f.held?0:Math.min(1,f.v.length()/.5);f.ph+=dt*(6+16*go);E.set(f.pit,f.yaw+(.08+.14*go)*Math.sin(f.ph),f.roll);Q.setFromEuler(E);sc.setScalar(f.gone>0?0:f.s);l.set(p.x-mid[0],p.y-w,p.z-mid[1]);mesh.setMatrixAt(i,m.compose(l,Q,sc))}
+     mesh.instanceMatrix.needsUpdate=true}})
+ return {F,big,wet}}
+// Spots where a whole gharial fits under water, side-on to the nearest path: [x, z, heading].
+function gharialLie(pool,w){let best=null
+ for(let i=0;i<260;i++){const xs=pool.map(q=>q[0]),zs=pool.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs)),a=Math.random()*6.283,s=Math.sin(a),c=Math.cos(a)
+   if(![-2.1,-1,0,1,2.1].every(k=>insideBy(x+s*k,z+c*k,pool,.35)&&H(x+s*k,z+c*k)<w-.4))continue
+   const N=nearest(x,z),d=N?.d??9,side=N?Math.abs(Math.sin(a-Math.atan2(N.X-x,N.Z-z))):1,k=d+3*(1-side)+Math.random()*1.5;if(!best||k<best[1])best=[[x,z,a],k]}
+ return best&&best[0]}
+function gharialSplash(g){const n=26,geo=new T.BufferGeometry(),at=new Float32Array(n*3),v=[];geo.setAttribute('position',new T.BufferAttribute(at,3))
+ const pts=new T.Points(geo,new T.PointsMaterial({color:'#dff0ea',size:.045,transparent:true,opacity:.85,depthWrite:false}));pts.visible=false;pts.frustumCulled=false;scene.add(pts)
+ const ring=new T.Mesh(new T.RingGeometry(.9,1,40),new T.MeshBasicMaterial({color:'#e8f5ef',transparent:true,opacity:0,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.visible=false;scene.add(ring)
+ let k=9
+ return {go(x,y,z){k=0;for(let i=0;i<n;i++){const a=Math.random()*6.283,r=.3+Math.random()*1.1;at[i*3]=x;at[i*3+1]=y;at[i*3+2]=z;v[i]=[Math.cos(a)*r,1+Math.random()*1.9,Math.sin(a)*r]}ring.position.set(x,y+.012,z);pts.visible=ring.visible=true},
+   step(dt,y){if(k>2.4){pts.visible=ring.visible=false;return}k+=dt;const s=.15+k*.5;ring.scale.set(s,s,1);ring.material.opacity=Math.max(0,.5*(1-k/2.4))
+     for(let i=0;i<n;i++){v[i][1]-=9.8*dt;for(let j=0;j<3;j++)at[i*3+j]+=v[i][j]*dt;if(at[i*3+1]<y)at[i*3+1]=y-1}geo.attributes.position.needsUpdate=true;if(k>1)pts.visible=false}}}
+// One spell of hunting: turn and sink, lie still, strike when the fish is beside the jaws, then swallow it or lose it.
+function gharialHunt(g,t,dt,w,shoal,splash){const u=g.userData,h=u.hunt,p=g.position,sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},ease=(o,k,v,r)=>o[k]+=(v-o[k])*Math.min(1,dt*r)
+ const loc=(x,z)=>{const s=Math.sin(g.rotation.y),c=Math.cos(g.rotation.y);return [p.x+c*x+s*z,p.z-s*x+c*z]}
+ h.k+=dt;ease(p,'y',w-.42,.8);u.legs.forEach((l,i)=>{ease(l.rotation,'x',0,2);ease(l.rotation,'y',(i%2?1:-1)*.55,1)});u.tail.forEach((s,i)=>ease(s.rotation,'y',.03*Math.sin(t*.35-i),1.2))
+ if(h.step==='turn'){const off=wrapA(h.yaw-g.rotation.y);g.rotation.y+=Math.max(-.3*dt,Math.min(.3*dt,off));if(Math.abs(off)<.02&&Math.abs(p.y-w+.42)<.02){h.step='still';h.k=0;h.wait=5+Math.random()*6}return true}
+ if(h.step==='still'){ease(u.head.rotation,'x',0,2);ease(u.head.rotation,'y',0,2);ease(u.jaw.rotation,'x',.03,2)
+   if(!h.f&&h.k>h.wait){const free=shoal.F.filter(f=>!f.held&&!(f.gone>0)&&!f.cross);h.f=free.sort((a,b)=>a.p.distanceTo(p)-b.p.distanceTo(p))[0]||null;h.side=0;h.k=0
+     if(!h.f)return false;h.leg=0;const q=loc(0,1.5);h.side=(h.f.p.x-p.x)*Math.cos(g.rotation.y)-(h.f.p.z-p.z)*Math.sin(g.rotation.y)<0?-1:1;h.far=loc(h.side*1.15,1.75);h.pass=loc(-h.side*1.2,1.4);if(!shoal.wet(...h.far)){h.far=loc(h.side*.6,2.1)}}
+   if(h.f){const f=h.f,to=h.leg?h.pass:h.far;f.cross=[to[0],w-.23,to[1]]
+     const dx=f.p.x-p.x,dz=f.p.z-p.z,s=Math.sin(g.rotation.y),c=Math.cos(g.rotation.y),x=dx*c-dz*s,z=dx*s+dz*c
+     if(!h.leg&&Math.hypot(f.p.x-to[0],f.p.z-to[1])<.25)h.leg=1
+     if(h.leg&&Math.abs(x)<.36&&z>1.15&&z<1.8){h.step='strike';h.k=0;h.aim=Math.atan2(x,z-.75);h.hit=Math.random()<.6}
+     else if(h.k>25){f.cross=null;h.f=null;h.k=0;h.wait=4}}
+   return true}
+ const f=h.f
+ if(h.step==='strike'){const k=h.k
+   u.head.rotation.y=h.aim*(h.hit?1:.72)*sm(k/.13);u.jaw.rotation.x=.42*sm(k/.09)*(1-sm((k-.13)/.06));u.head.rotation.x=-.06*sm(k/.13)
+   if(!h.hit&&k>.05&&f.cross){f.cross=null;f.fast=1.6;const q=loc(-h.side*4,3.5);f.at=[q[0],w-.25,q[1]];f.next=2}
+   if(k>.17&&!h.done){h.done=true;const q=g.userData.head.localToWorld(new V(0,0,.85));splash.go(q.x,w,q.z);if(h.hit){f.cross=null;f.held=true}}
+   if(h.done&&h.hit)gharialHold(g,f,.85,0)
+   if(k>.45){h.step=h.hit?'gulp':'miss';h.k=0}
+   return true}
+ if(h.step==='gulp'){const k=h.k,up=sm(k/.9)*(1-sm((k-4.6)/1.1)),c=(k-1.1)/1.1,i=Math.floor(c),q=c-i,on=k>1.1&&i<3?Math.sin(Math.PI*Math.min(1,q/.55)):0
+   ease(u.head.rotation,'y',0,2.5);u.head.rotation.x=-.06*(1-up)-.52*up-.16*Math.max(0,on);u.jaw.rotation.x=.05*up+.3*Math.max(0,on)
+   const far=k<1.1?0:Math.min(3,i+sm(q/.5));if(f.held){gharialHold(g,f,.85-.26*far,far/3);if(far>=2.95){f.held=false;f.gone=70+Math.random()*60}}
+   if(k>5.8){h.f=null;h.done=false;h.n--;h.step='still';h.k=0;h.wait=14+Math.random()*16;return h.n>0}
+   return true}
+ ease(u.head.rotation,'y',0,2);ease(u.head.rotation,'x',0,2);ease(u.jaw.rotation,'x',.03,4)
+ if(h.k>2){h.f=null;h.done=false;h.n--;h.step='still';h.k=0;h.wait=9+Math.random()*12;return h.n>0}
+ return true}
+// The fish held crosswise in the jaws, turning head first down the throat as it is swallowed.
+function gharialHold(g,f,z,turn){const h=g.userData.head;h.updateWorldMatrix(true,false);f.p.set(0,-.045,z).applyMatrix4(h.matrixWorld);f.v.set(0,0,0);f.yaw=g.rotation.y+h.rotation.y+Math.PI/2*(1+turn);f.pit=-h.rotation.x*-turn;f.roll=.2*(1-turn)}
 const gharialWinter=()=>{const {month:m,hour:h}=habitatClock();return (m>=10||m<=1)&&h>=9&&h<16}
 function gharials(pool,w,banks){
  const roles=[{bask:true,bank:banks[0]},{bask:false,bank:null}]
  if(!banks.length)return
  const xs=pool.map(q=>q[0]),zs=pool.map(q=>q[1])
  const inPool=()=>{for(let i=0;i<40;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,pool,1.4))return [x,z]}return [6.5,457]}
- const taken=new Set([banks[0]])
- roles.forEach((r,i)=>{const st=r.bask?r.bank:[6.5,457],y=r.bask?H(...st):w-.1
-   actor(()=>gharialActor(st[0],y,st[1],r.bask?-.2:2.6),g=>{
-     const u=g.userData;let mode=r.bask?'bask':'float',left=(r.bask?60:30)+Math.random()*60,goal=null,bank=r.bank,ph=0
+ const taken=new Set([banks[0]]),shoal=gharialShoal(pool,w),lie=gharialLie(pool,w)
+ roles.forEach((r,i)=>{const st=r.bask?r.bank:lie||[6.5,457],y=r.bask?H(...st):w-.3
+   actor(()=>gharialActor(st[0],y,st[1],r.bask?-.2:lie?lie[2]:2.6),g=>{
+     shoal.big.push(g);const splash=gharialSplash(g);let spot=r.bask?null:lie
+     const u=g.userData;let mode=r.bask?'bask':'float',left=r.bask?60+Math.random()*60:4,goal=null,bank=r.bank,ph=0
      return (a,t,dt)=>{
-       const p=g.position;left-=dt
+       const p=g.position;left-=dt;splash.step(dt,w)
        const wet=inside(p.x,p.z,pool)
+       if(mode==='hunt'){if(!gharialHunt(g,t,dt,w,shoal,splash)){u.hunt=null;mode='float';left=8+Math.random()*12}return}
        if(mode==='bask'){u.legs.forEach(l=>l.rotation.y=0);u.gp=(u.gp??(Math.random()<.6?-(600+Math.random()*600):180+Math.random()*300))
          if(u.gp<0){u.gp+=dt;if(u.gp>=0)u.gp=180+Math.random()*300}else{u.gp-=dt;if(u.gp<=0)u.gp=-(600+Math.random()*600)}
          const op=u.gp<0?1:0,e=Math.min(1,dt*.6);u.jaw.rotation.x+=(.5*op-u.jaw.rotation.x)*e;u.head.rotation.x+=(-.35*op-u.head.rotation.x)*e;u.tail.forEach((s,k)=>s.rotation.y*=.98)
-         if(left<=0){if(gharialWinter()&&Math.random()<.8){left=300+Math.random()*600;return}goal=inPool();mode='move';taken.delete(bank);bank=null;u.head.rotation.x=0}return}
-       if(mode==='float'){u.jaw.rotation.x*=.95;u.legs.forEach((l,i)=>l.rotation.y=(i%2?1:-1)*.85);u.tail.forEach((s,k)=>s.rotation.y=.08*Math.sin(t*.8-k));if(left<=0){const free=banks.filter(b=>!taken.has(b))
-           if(free.length&&Math.random()<(gharialWinter()?.9:.4)){bank=free[Math.floor(Math.random()*free.length)];taken.add(bank);goal=bank}else goal=inPool();mode='move'}return}
+         if(left<=0){if(gharialWinter()&&Math.random()<.8){left=300+Math.random()*600;return}spot=gharialLie(pool,w);goal=spot||inPool();mode='move';taken.delete(bank);bank=null;u.head.rotation.x=0}return}
+       if(mode==='float'){u.jaw.rotation.x*=.95;u.legs.forEach((l,i)=>l.rotation.y=(i%2?1:-1)*.85);u.tail.forEach((s,k)=>s.rotation.y=.08*Math.sin(t*.8-k));p.y+=(Math.max(H(p.x,p.z),w-.3)-p.y)*Math.min(1,dt);if(left<=0){
+           if(spot){u.hunt={step:'turn',k:0,yaw:spot[2],n:2+Math.floor(Math.random()*2),f:null};spot=null;mode='hunt';return}
+           const free=banks.filter(b=>!taken.has(b))
+           if(free.length&&Math.random()<(gharialWinter()?.7:.35)){bank=free[Math.floor(Math.random()*free.length)];taken.add(bank);goal=bank}else{spot=gharialLie(pool,w);goal=spot||inPool()}mode='move'}return}
        const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz)
-       g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*(wet?.6:1.2))
+       {const off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-.6*dt,Math.min(.6*dt,off*Math.min(1,dt*(wet?.6:1.2))))}
        const v=Math.min(d,(wet?.35:.3)*dt*Math.max(.2,Math.cos(wrapA(Math.atan2(dx,dz)-g.rotation.y))));p.x+=Math.sin(g.rotation.y)*v;p.z+=Math.cos(g.rotation.y)*v
-       const nowWet=inside(p.x,p.z,pool);p.y+=((nowWet?w-.1:H(p.x,p.z))-p.y)*Math.min(1,dt*3);ph+=v/(nowWet?.5:.35)*Math.PI
+       const nowWet=inside(p.x,p.z,pool);p.y+=((nowWet?Math.max(H(p.x,p.z),w-.3):H(p.x,p.z))-p.y)*Math.min(1,dt*3);ph+=v/(nowWet?.5:.35)*Math.PI
        if(nowWet){u.tail.forEach((s,k)=>s.rotation.y=.35*Math.sin(ph*.5-k*.9));u.legs.forEach((l,k)=>{l.rotation.x=k<2?-.6:.6;l.rotation.y=0})}
        else{u.legs.forEach((l,k)=>{l.rotation.x=0;l.rotation.y=.45*Math.sin(ph+((k===0||k===3)?0:Math.PI))});u.tail.forEach((s,k)=>s.rotation.y=.15*Math.sin(ph-k))}
        if(d<.15){u.legs.forEach(l=>l.rotation.x=0);if(bank&&goal===bank){mode='bask';left=60+Math.random()*90}else{mode='float';left=20+Math.random()*40}}
@@ -8016,7 +8092,9 @@ function squirrelPose(u,t,up,mode,flick){
  u.tail.rotation.x=pitch-.18+.24*up+(flick?.42:0)
 }
 function squirrels(ax,az){
- const ok=(x,z)=>{const n=nearest(x,z);return n&&n.d>1.6&&n.d<6}
+ // They stay out of the gharials' yard, which is mostly under water.
+ const ok=(x,z)=>{const n=nearest(x,z);return n&&n.d>1.6&&n.d<6&&!(typeof GHARIAL_YARD!=='undefined'&&inside(x,z,GHARIAL_YARD))}
+ const dry=p=>{for(let k=0;k<=24;k++)if(typeof GHARIAL_YARD!=='undefined'&&inside(p.x+(burrow[0]-p.x)*k/24,p.z+(burrow[1]-p.z)*k/24,GHARIAL_YARD))return false;return true}
  const pick=()=>{for(let i=0;i<40;i++){const x=ax+(Math.random()-.5)*24,z=az+(Math.random()-.5)*24;if(ok(x,z))return [x,z]}return null}
  const burrow=pick();if(!burrow)return
  const poly=[[ax-12,az-12],[ax+12,az-12],[ax+12,az+12],[ax-12,az+12],[ax-12,az-12]]
@@ -8030,7 +8108,7 @@ function squirrels(ax,az){
        squirrelPose(u,t,up,mode,flick<.2)}})
      return (a,t,dt)=>{
        const p=g.position;left-=dt
-       if(mode==='roam'){roam(a,t,dt);if(left<=0)mode='home';return}
+       if(mode==='roam'){roam(a,t,dt);if(left<=0){if(dry(p))mode='home';else left=5}return}
        if(mode==='home'){const dx=burrow[0]-p.x,dz=burrow[1]-p.z,d=Math.hypot(dx,dz);g.rotation.y=Math.atan2(dx,dz);const v=Math.min(d,2.5*dt);p.x+=dx/(d||1)*v;p.z+=dz/(d||1)*v;p.y=H(p.x,p.z)
          up=0;squirrelPose(u,t,0,'home',false)
          if(d<.05){mode='gone';gone=20+Math.random()*40;a.hidden=true}return}

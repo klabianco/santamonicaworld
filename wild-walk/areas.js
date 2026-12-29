@@ -2976,7 +2976,13 @@ function gharialPool(){
  const w=H(10.6,448.5)-.06
  const geometry=new T.ShapeGeometry(new T.Shape(pool.map(([x,z])=>new T.Vector2(x,-z))))
  geometry.rotateX(-pi/2)
- add(scene,geometry,'#368d77',0,w,0,1,1,1)
+ if(cpu)add(scene,geometry,'#368d77',0,w,0,1,1,1)
+ else{
+   // Green water you can see a little way into, over a dark bed.
+   // It fills the yard's low ground out to the glass, so its edge never hangs above the bed.
+   const all=new T.ShapeGeometry(new T.Shape(GHARIAL_YARD.map(([x,z])=>new T.Vector2(x,-z))));all.rotateX(-pi/2)
+   const water=new T.Mesh(all,new T.MeshLambertMaterial({color:'#2f7d69',transparent:true,opacity:.66,depthWrite:false}));water.position.y=w;water.receiveShadow=true;scene.add(water)
+ }
  // Low rock edging and a clear view over the water on the visitor side.
  const edge=densePoly(GHARIAL_YARD),stone=new T.IcosahedronGeometry(1,0)
  for(let j=1;j<edge.length;j++){

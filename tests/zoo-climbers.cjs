@@ -38,6 +38,20 @@ for(const a of ACTORS){a.g.updateMatrixWorld(true)
 watch('Sun bears',()=>H(-40)+3.6,1200);nobody()
 const plats=[[-29.1,H(-30)+3.3,150,-30],[-49.1,H(-50)+4,158,-50]]
 assert.ok(watch('Macaques',(macaqueTroop(plats,near),p=>p.x>-40?plats[0][1]:plats[1][1]),1200)>60,'macaques groom');nobody()
+// They stuff their cheeks on the ground and empty them up on a platform.
+macaqueTroop(plats,near)
+{const A=[...ACTORS],was=A.map(a=>a.g.userData.food.full),v=new V(),w=new V(),arm=A.map(()=>[0,0]);let bites=0,filled=0,emptied=0,low=0,jerk=0,reach=0,big=0;const k0=A.map(()=>-1)
+ for(let n=0;n<60*900;n++)A.forEach((a,i)=>{a.brain(a,n/60,1/60);const u=a.g.userData,F=u.food,p=a.g.position,up=p.y>H(p.x,p.z)+2
+   if(F.k>=0&&k0[i]<0){bites++;if(up)low++}
+   if(F.k>1.25&&k0[i]>=0&&k0[i]<=1.25){a.g.updateWorldMatrix(true,true);u.morsel[F.arm].getWorldPosition(v);w.set(0,-.034,.12).applyMatrix4(u.head.matrixWorld);reach=Math.max(reach,v.distanceTo(w))}
+   for(const j of [0,1]){const r=u.legs[j].rotation.x;if(F.k>=0&&k0[i]>=0)jerk=Math.max(jerk,Math.abs(r-arm[i][j]));arm[i][j]=r}
+   if(F.full<was[i]&&!up)low++
+   if(F.full>.9&&was[i]<=.9)filled++;if(F.full<=.02&&was[i]>.02)emptied++
+   if(F.full>.99)big=Math.max(big,u.pouch[0].scale.y);was[i]=F.full;k0[i]=F.k})
+ console.log('Cheek pouches: mouthfuls',bites,'filled',filled,'emptied up high',emptied,'in the wrong place',low,'hand to mouth',reach.toFixed(3),'arm step',jerk.toFixed(3),'pouch',big.toFixed(3))
+ assert.ok(bites>30&&filled>4&&emptied>4&&low===0,'monkeys fill and empty their cheeks')
+ assert.ok(reach<.09&&jerk<.14&&big>.045,'mouthfuls reach the mouth')}
+nobody()
 const frame={x:-66,z:356.5,y:H(-66),poles:[[-2.5,-2],[2.5,-2],[2.5,2],[-2.5,2]]}
 for(const [x,z] of [[-56,358],[-71,352]])actor(()=>apeActor(x,z,0,.62,false,true),g=>climberApe(g,BONOBO_YARD,frame,null))
 watch('Bonobos',()=>frame.y+3.08,1200)

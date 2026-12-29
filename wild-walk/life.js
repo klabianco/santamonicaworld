@@ -5057,8 +5057,30 @@ function macaqueActor(x,z,a,k='#1d1b1a',face='#b9b4aa',tl=.42){
  g.userData.tail=limb(body,0,.03,-.02,p=>{const pt=t=>[0,tl*(.135*S(pi*t)-.23*t*t),-t*tl]
    for(let i=0;i<9;i++)L(p,k,pt(i/9),pt((i+1)/9),.023-.001*i)
    if(!swamp)B(p,'#322d2a',...pt(1),.037,.039,.062,round).rotation.x=-.56})
+ // Cheek pouches, tucked inside the face until they fill, and the morsel in each hand.
+ g.userData.pouch=[-1,1].map(s=>{const m=new T.Mesh(new T.SphereGeometry(1,10,8),new T.MeshLambertMaterial({color:swamp?'#5f4a3d':'#2c2522'}));m.position.set(s*.05,-.045,.035);m.scale.setScalar(.02);m.userData.s=s;g.userData.head.add(m);return m})
+ g.userData.morsel=front.map(l=>{const m=new T.Mesh(new T.SphereGeometry(.019,7,5),new T.MeshLambertMaterial({color:'#c77a2e'}));m.position.set(0,-.283,.05);m.visible=false;l.add(m);return m})
  g.userData.species=swamp?"Allen's swamp monkey":'lion-tailed macaque'
  return g
+}
+// Old World monkeys stuff their cheek pouches as they forage and chew the food later, somewhere safe. Sources and guesses
+// are in habitats/lion-tailed-macaque.md. F = {full: 0 to 1, k: seconds into a mouthful or -1, arm, wait}.
+const MONKEY_BITE=1.9
+function monkeyCheeks(g,F,chew){
+ g.userData.pouch.forEach((m,i)=>{const f=Math.max(0,Math.min(1,F.full*2-(i===F.first?0:1))),s=f*f*(3-2*f),b=1+.09*Math.sin(chew*8.5)*(chew?1:0)*s
+   m.position.set(m.userData.s*(.03+.036*s),-.035-.02*s,.066+.006*s);m.scale.set(.015+.031*s*b,.015+.033*s,.015+.035*s*b)})
+}
+// One mouthful: the hand goes to the ground, closes on something, and pushes it into a cheek.
+function monkeyForage(g,F,dt){
+ const u=g.userData,l=u.legs[F.arm],m=u.morsel[F.arm],k=F.k+=dt,sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+ const down=sm(k/.35)*(1-sm((k-.75)/.35)),up=sm((k-.75)/.4)*(1-sm((k-1.5)/.4)),s=F.arm?1:-1
+ l.rotation.x=-.34*down-(1.7+.09*Math.sin(Math.max(0,k-1.15)*20)*(k<1.5?1:0))*up;l.rotation.z=-s*.24*up;l.scale.y=1-.37*up // the elbow bends
+ u.head.rotation.x=.42*down+.3*up;u.head.rotation.y+=(s*(.12*down-.16*up)-u.head.rotation.y)*Math.min(1,dt*8)
+ m.visible=k>.6&&k<1.36
+ if(k>1.2&&!F.in){F.in=1;F.add=.17}
+ if(F.add>0){const q=Math.min(F.add,dt*.35);F.add-=q;F.full=Math.min(1,F.full+q)}
+ if(k>=MONKEY_BITE){F.k=-1;F.in=0;l.rotation.x=l.rotation.z=u.head.rotation.x=0;l.scale.y=1;return false}
+ return true
 }
 // Grooming each other (San Diego Zoo Animals & Plants "Monkey", read 2026-12-17: "To keep family bonds, monkeys engage in
 // daily mutual grooming"; "Monkeys express affection and make peace with others by grooming each other"). Now and then on
@@ -5092,23 +5114,30 @@ function monkeyMeet(me,t,dt){const g=me.g,m=me.meet,u=g.userData,p=g.position,[f
 function macaqueTroop(plats,inH,o={}){
  const poly=o.poly||[[-57,144],[-21,144],[-21,166],[-57,166],[-57,144]],busy=new Set(),troop=[],floor=o.floor||H
  if(o.share)o.share.troop=troop
- const look=(g,t,dt,mode,a)=>{g.userData.gm=mode;g.userData.tail.rotation.x=.25*Math.sin(t*1.3+a.seed);if(mode!=='walk')g.userData.head.rotation.y=.7*Math.sin(t*.6+a.seed)}
+ const look=(g,t,dt,mode,a)=>{const F=g.userData.food;g.userData.gm=mode;g.userData.tail.rotation.x=.25*Math.sin(t*1.3+a.seed)
+   if(F.k>=0){monkeyForage(g,F,dt);if(F.k<0){F.run--;F.wait=.15}return}
+   F.wait-=dt;if(mode==='walk')F.run=null;else F.run??=2+Math.floor(Math.random()*4)
+   if(mode!=='walk'&&F.run>0&&F.wait<=0&&F.full<.99&&Math.abs(g.userData.legs[0].rotation.x)+Math.abs(g.userData.legs[1].rotation.x)<.03&&floor(g.position.x,g.position.z)===H(g.position.x,g.position.z)){F.k=0;F.arm=Math.random()<.5?0:1}
+   if(mode!=='walk')g.userData.head.rotation.y+=(.7*Math.sin(t*.6+a.seed)-g.userData.head.rotation.y)*Math.min(1,dt*4)}
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),z0=Math.min(...zs),dx0=Math.max(...xs)-x0,dz0=Math.max(...zs)-z0
  const starts=[];for(let i=0;i<300&&starts.length<(o.n||3);i++){const x=x0+Math.random()*dx0,z=z0+Math.random()*dz0;if(inH(x,z))starts.push([x,z])}
  for(const [x,z] of starts)actor(()=>(o.build||macaqueActor)(x,z,Math.random()*6.3),g=>{
-   const ground=roamer(g,poly,{speed:.7,leg:.3,swing:.5,bob:.02,turn:2.5,pause:[3,9],space:.8,extra:look,spot:o.spot,ground:o.floor})
+   const F=g.userData.food={full:Math.random()*.4,k:-1,arm:0,first:Math.random()<.5?0:1,wait:1}
+   const ground=roamer(g,poly,{speed:.7,leg:.3,swing:.5,bob:.02,turn:2.5,pause:[3,9],space:.8,extra:look,spot:o.spot,ground:o.floor,rise:()=>F.k>=0?MONKEY_BITE-F.k+.02+(F.full<.85?(F.run-1)*(MONKEY_BITE+.17):0):0})
    const body=g.userData.body,head=g.userData.head,[fl,fr,bl,br]=g.userData.legs
    let mode='ground',left=10+Math.random()*30,h=0,pl=null,base=0,over=null,aim=0
    const me={g,floor,gr:null,gn:15+Math.random()*30,get mode(){return mode}};troop.push(me)
+   const drop=()=>{F.k=-1;F.in=0;F.wait=2;g.userData.morsel.forEach(m=>m.visible=false);fl.rotation.z=fr.rotation.z=0;fl.scale.y=fr.scale.y=1}
    return (a,t,dt)=>{
-     const p=g.position;left-=dt
+     const p=g.position;left-=dt;monkeyCheeks(g,F,mode==='top'&&F.full>.02?t:0)
+     if((me.meet||me.gr)&&F.k>=0)drop()
      if(me.meet){monkeyMeet(me,t,dt);return}
      if(me.gr){monkeyGroomPair(me,t,dt);if(me.gr&&!me.gr.lead&&!me.gr.on&&me.gr.o.gr!==me.gr.mate)me.gr=null;return}
-     if(mode==='ground'&&(me.gn-=dt)<=0){me.gn=8+Math.random()*12
-       const f=troop.filter(q=>q!==me&&!q.gr&&!q.meet&&q.mode==='ground'&&q.g.userData.gm&&q.g.position.distanceTo(p)<12&&[q.g.position,p].every(v=>floor(v.x,v.z)===H(v.x,v.z)))[0]
+     if(mode==='ground'&&F.k<0&&(me.gn-=dt)<=0){me.gn=8+Math.random()*12
+       const f=troop.filter(q=>q!==me&&!q.gr&&!q.meet&&!(q.g.userData.food.k>=0)&&q.mode==='ground'&&q.g.userData.gm&&q.g.position.distanceTo(p)<12&&[q.g.position,p].every(v=>floor(v.x,v.z)===H(v.x,v.z)))[0]
        if(f){me.gn=60+Math.random()*120;const dur=20+Math.random()*20,A={lead:1,o:f,on:0,k:0,dur,go:15},Bq={lead:0,o:me,on:0,k:0,dur,mate:A};A.mate=Bq;me.gr=A;f.gr=Bq
          Object.defineProperty(Bq,'on',{get:()=>A.on});return}}
-     if(mode==='ground'){ground(a,t,dt);if(left<=0){pl=plats.find(q=>!busy.has(q))||null;if(pl){busy.add(pl);mode='go'}else left=15}return}
+     if(mode==='ground'){ground(a,t,dt);if(left<=0&&F.k<0&&(F.full>.7||left<-50)){pl=plats.find(q=>!busy.has(q))||null;if(pl){busy.add(pl);mode='go'}else left=15}return}
      const pole=[pl[3]-.18,pl[4]??pl[2]]
      if(mode==='go'){const dx=pole[0]-p.x,dz=pole[1]-p.z,d=Math.hypot(dx,dz),off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-4*dt,Math.min(4*dt,off))
        if(d<.1){const o=wrapA(Math.PI/2-g.rotation.y);g.rotation.y+=Math.max(-4*dt,Math.min(4*dt,o))-Math.max(-4*dt,Math.min(4*dt,off));if(Math.abs(o)<.07){mode='up';h=0;base=H(...pole)}return}
@@ -5124,8 +5153,10 @@ function macaqueTroop(plats,inH,o={}){
      if(mode==='land'){if(climbDown(g,base,dt)){mode='ground';left=20+Math.random()*40;busy.delete(pl)}return}
      if(mode==='over'){g.userData.standY=.3;if(climbOver(g,over,t,dt,11)){if(over.out){mode='down';h=pl[1]-base-.05}else{mode='top';left=15+Math.random()*30;aim=g.rotation.y+(Math.random()-.5)*4}}return}
      if(mode==='top'){body.rotation.x+=(-.9-body.rotation.x)*Math.min(1,dt*3);bl.rotation.x=br.rotation.x=-1.3
-       const groom=Math.sin(t*.4+a.seed)>.3;fl.rotation.x=groom?1.6+.3*Math.sin(t*6):.9;fr.rotation.x=.9
-       head.rotation.y=groom?.2:.8*Math.sin(t*.5+a.seed);head.rotation.x=groom?.6:0;g.userData.tail.rotation.x=-.6
+       // Safe up here: empty the cheeks first, then groom.
+       const chew=F.full>.02,groom=!chew&&Math.sin(t*.4+a.seed)>.3,e=Math.min(1,dt*6);if(chew){F.full=Math.max(0,F.full-dt/34);left=Math.max(left,4)}
+       fl.rotation.x+=((groom?1.6+.3*Math.sin(t*6):.9)-fl.rotation.x)*e;fr.rotation.x=.9
+       head.rotation.y+=((groom?.2:(chew?.45:.8)*Math.sin(t*.5+a.seed))-head.rotation.y)*e;head.rotation.x+=((groom?.6:chew?.62+.045*Math.sin(t*8.5):0)-head.rotation.x)*(chew?Math.min(1,dt*18):e);g.userData.tail.rotation.x=-.6
        const o=wrapA(aim-g.rotation.y);g.rotation.y+=Math.max(-1.5*dt,Math.min(1.5*dt,o))
        if(left<=0){mode='over';over=overEdge([pole[0],pl[1]-.2,pole[1]],[pl[0],pl[1],pl[2]],Math.PI/2,-1.45,1.5,.85,true)}}
    }

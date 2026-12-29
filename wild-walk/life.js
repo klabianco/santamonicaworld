@@ -7089,21 +7089,57 @@ function butterflyModel(kind){const [fill,edge,span]={monarch:['#e07a1f','#1a1a1
    if(kind==='lady')for(let i=0;i<4;i++)B(l,edge,s*(.012+i*.005),0,-.021+.001*i,.002,.0018,.002)
    if(kind==='white')B(l,'#353638',s*.029,0,.009,.003,.0019,.003)
    if(kind==='monarch')for(const z of [-.021,-.009,.009,.023])L(l,edge,[s*.001,.001,0],[s*(z<0?.03:.043),.001,z],.0008)}))
+ // The tongue: a coil under the face, and the same tongue held out as a bent straw.
+ g.userData.coil=limb(b,0,-.0015,.0185,q=>add(q,new T.TorusGeometry(.0017,.00045,5,12),'#241a14',0,0,0,1,1,1).rotation.y=Math.PI/2)
+ g.userData.straw=limb(b,0,-.001,.017,q=>{L(q,'#241a14',[0,0,0],[0,-.003,.0075],.0005);L(q,'#241a14',[0,-.003,.0075],[0,-.0165,.0085],.0004)})
+ g.userData.coil.visible=g.userData.straw.visible=false
  g.scale.setScalar(span/.10);g.userData.b=b;
  g.userData.species='butterfly'
  return g}
-function makeFlies(){for(let k=0;k<5;k++){const a=actor(()=>butterflyModel(['monarch','lady','white','white','monarch'][k]),g=>{let land=0,goal=null,ph=Math.random()*9,head=Math.random()*6
-   const spot=c=>{for(let i=0;i<30;i++){const x=c.x+(Math.random()-.5)*30,z=c.z+(Math.random()-.5)*30,n=nearest(x,z);if(n.d>1.5&&n.d<5)return [x,z]}return null}
-   return (A,t,dt)=>{const c=lifeCam.position,p=g.position,u=g.userData
-     if(!goal||Math.hypot(p.x-c.x,p.z-c.z)>40){goal=spot(c);if(!goal)return;p.set(goal[0]+(Math.random()-.5)*6,H(goal[0],goal[1])+1.5,goal[1]+(Math.random()-.5)*6);land=0;return}
-     if(land>0){land-=dt;const o=.3+.6*Math.max(0,Math.sin(t*1.3+A.seed));u.wings[0].rotation.z=o;u.wings[1].rotation.z=-o;if(land<=0){goal=spot(c)||goal;p.y+=.05}return}
-     ph+=dt*9*Math.PI*2;const fl=Math.sin(ph);u.wings[0].rotation.z=-1.1*fl;u.wings[1].rotation.z=1.1*fl
-     const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz);head+=wrapA(Math.atan2(dx,dz)-head)*Math.min(1,dt*1.2)+(Math.random()-.5)*dt*6
-     const v=.9+.5*Math.sin(t*.7+A.seed);p.x+=Math.sin(head)*v*dt;p.z+=Math.cos(head)*v*dt
-     const gy=H(p.x,p.z),want=d<1.2?gy+.35:gy+.7+.6*Math.sin(t*.4+A.seed);p.y+=(want-p.y)*Math.min(1,dt*1.5)+.25*Math.cos(ph)*dt*3
-     g.rotation.y=head
-     if(d<.4){land=3+Math.random()*7;p.y=gy+.35}}})
-   a.always=true;a.far=30}}
+// Butterflies feed at the firespike in Fern Canyon. A flower is a tube 4 cm out and 3 cm up from its spike. The butterfly
+// stands along it, head at the open end, uncurls its tongue into the flower, then flits to the next. Elsewhere they settle
+// on open ground. Sources and guesses are in habitats/wild-butterflies.md.
+function flySeat(f,size){
+ const tilt=Math.atan2(.028,.04),back=.0488*f[4]-.024*size,up=.0065+.0035*size,c=Math.cos(tilt)*back-Math.sin(tilt)*up,x=Math.cos(f[3]),z=Math.sin(f[3])
+ return {f,at:[f[0]+x*c,f[1]+Math.sin(tilt)*back+Math.cos(tilt)*up,f[2]+z*c],yaw:Math.atan2(x,z),tilt:-tilt}
+}
+const FLY_FEEDING=new Set()
+function butterflyLife(g,kind){
+ let goal=null,rest=0,k=0,ph=Math.random()*9,head=Math.random()*6,v=0,tongue=0
+ const u=g.userData,[wl,wr]=u.wings,size=g.scale.x;g.rotation.order='YXZ'
+ const wings=o=>{wl.rotation.z=-o;wr.rotation.z=o}
+ const spot=c=>{
+   const p=g.position,F=typeof FIRESPIKE_FLOWERS==='undefined'?[]:FIRESPIKE_FLOWERS.filter(f=>!FLY_FEEDING.has(f)&&Math.hypot(f[0]-c.x,f[2]-c.z)<25)
+   if(goal?.f)FLY_FEEDING.delete(goal.f)
+   if(F.length&&Math.random()<(kind==='white'?.45:.8)){
+     const near=F.filter(f=>{const d=Math.hypot(f[0]-p.x,f[1]-p.y,f[2]-p.z);return d>.12&&d<1.6}),f=pickFly(near.length&&Math.random()<.75?near:F);FLY_FEEDING.add(f);return flySeat(f,size)}
+   for(let i=0;i<30;i++){const x=c.x+(Math.random()-.5)*30,z=c.z+(Math.random()-.5)*30,n=nearest(x,z)
+     if(n.d>1.5&&n.d<5&&!data.water.some(w=>inside(x,z,w[0])))return {at:[x,H(x,z)+.005,z],yaw:null,tilt:0}}
+   return null}
+ return (A,t,dt)=>{const c=lifeCam.position,p=g.position,step=(a,b)=>Math.min(1,Math.max(0,a/b))
+   if(!goal||Math.hypot(p.x-c.x,p.z-c.z)>40){goal=spot(c);if(!goal)return;const [x,y,z]=goal.at;p.set(x+(Math.random()-.5)*6,y+1.5,z+(Math.random()-.5)*6);rest=0;v=.5;return}
+   const [x,y,z]=goal.at
+   if(rest>0){
+     // The wings open and close slowly over the back.
+     rest-=dt;k+=dt;const o=.75-.62*Math.cos(k*1.15)*Math.min(1,k);wings(o+(goal.f?.1:0))
+     const out=goal.f?step(k-.7,1.1)*step(rest-.5,.8):0;tongue+=(out-tongue)*Math.min(1,dt*8);u.straw.visible=tongue>.03;u.straw.scale.set(1,Math.max(.03,tongue),Math.max(.03,tongue));u.coil.visible=!u.straw.visible
+     u.feeding=goal.f&&tongue>.9?1:0
+     if(rest<=0){u.straw.visible=u.coil.visible=false;u.feeding=0;tongue=0;v=.1;goal=spot(c)||goal}
+     return}
+   ph+=dt*9*Math.PI*2;const beat=Math.sin(ph);wings(1.1*beat)
+   const dx=x-p.x,dy=y-p.y,dz=z-p.z,flat=Math.hypot(dx,dz),d=Math.hypot(flat,dy),close=step(.9-d,.8)
+   // Wander on the way there. Close to the perch, slow down and settle straight onto it.
+   head+=wrapA(Math.atan2(dx,dz)-head)*Math.min(1,dt*(1.2+10*close))+(Math.random()-.5)*dt*6*(1-close)
+   const want=Math.min(.9+.5*Math.sin(t*.7+A.seed),.12+d*1.3);v+=(want-v)*Math.min(1,dt*2.5)
+   const free=1-close,gy=H(p.x,p.z),high=Math.max(gy+.7,y+.25)+.6*(.5+.5*Math.sin(t*.4+A.seed)),m=Math.min(d,v*dt)
+   if(d<.008){p.set(x,y,z);rest=goal.f?7+Math.random()*11:4+Math.random()*7;k=0;u.coil.visible=!!goal.f;if(goal.yaw!==null)g.rotation.y=goal.yaw;return}
+   p.x+=(Math.sin(head)*v*dt)*free+dx/d*m*close;p.z+=(Math.cos(head)*v*dt)*free+dz/d*m*close
+   p.y+=(Math.max(-1.1,Math.min(1.1,(high*step(flat,2)+(y+.12)*(1-step(flat,2))-p.y)*1.6))+.75*Math.cos(ph))*dt*free+(dy/d*m+.12*Math.cos(ph)*dt*step(d,.15))*close
+   const line=step(.35-d,.3)*(goal.yaw===null?0:1);g.rotation.y+=wrapA((line?head+wrapA(goal.yaw-head)*line:head)-g.rotation.y)*Math.min(1,dt*14);g.rotation.x+=(goal.tilt*step(.3-d,.28)-g.rotation.x)*Math.min(1,dt*10)
+ }
+}
+const pickFly=F=>F[Math.floor(Math.random()*F.length)]
+function makeFlies(){for(const kind of ['monarch','lady','white','white','monarch']){const a=actor(()=>butterflyModel(kind),g=>butterflyLife(g,kind));a.always=true;a.far=30}}
 // Western fence lizards, the little blue-bellied lizards found all over San Diego: a few bask on the ground beside the
 // paths near you, belly flat, now and then doing their famous push-up display (the front legs straighten and bend,
 // bobbing the body two or three times), turning the head in jerks, and dashing off in a quick, wriggling sprint of a

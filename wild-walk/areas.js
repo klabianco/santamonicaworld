@@ -3050,15 +3050,23 @@ AREA_HOOKS.push([150,262,coralBloom])
 // in partial shade. Its red flowers attract hummingbirds and butterflies"). A few dark, glossy-leaved shrubs about waist to
 // chest high stand on the shady banks of the trail's lower stretch, and from August to February each carries upright red
 // flower spikes. Estimates: exactly where (stop 12 of 13 puts it near the Center Street end), how many, their size.
-const FIRESPIKE_SPOTS=[]
-function fernFirespike(){const mo=new Date().getMonth(),bloom=mo>=7||mo<=1,line=[[55.96,188.73],[59.86,195.11],[68.28,202.37]],hs=(x,z)=>Math.abs(Math.sin(x*12.9898+z*78.233)*43758.5453)%1
+// Each flower: the point on its spike, and the way it leans out. Butterflies feed at them (life.js).
+const FIRESPIKE_SPOTS=[],FIRESPIKE_FLOWERS=[]
+function fernFirespike(){FIRESPIKE_SPOTS.length=FIRESPIKE_FLOWERS.length=0;const mo=new Date().getMonth(),bloom=mo>=7||mo<=1,line=[[55.96,188.73],[59.86,195.11],[68.28,202.37]],hs=(x,z)=>Math.abs(Math.sin(x*12.9898+z*78.233)*43758.5453)%1
  for(let j=1;j<line.length&&FIRESPIKE_SPOTS.length<6;j++){const [ax,az]=line[j-1],[bx,bz]=line[j],len=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/len,uz=(bz-az)/len
    for(let d=1.5;d<len&&FIRESPIKE_SPOTS.length<6;d+=2.6){const h=hs(ax+d,az+d*.7),sd=h<.5?-1:1,o=2+h*.9,x=ax+ux*d-uz*o*sd,z=az+uz*d+ux*o*sd
      const n=nearest(x,z);if(!n||n.d<1.7||data.trees.some(t=>Math.hypot(t[0]-x,t[1]-z)<.9))continue
      const y=H(x,z),w=.7+h*.4;FIRESPIKE_SPOTS.push([x,y,z,bloom])
-     for(let k=0;k<4;k++){const a=k*1.7+h*9,r=k?w*.3:0;B(scene,k%2?'#2c5528':'#386830',x+Math.cos(a)*r,y+.3+k*.06,z+Math.sin(a)*r,w*(k?.65:.9),.55+h*.25,w*(k?.6:.85),round)}
+     const leaves=[]
+     for(let k=0;k<4;k++){const a=k*1.7+h*9,r=k?w*.3:0,q=[x+Math.cos(a)*r,y+.3+k*.06,z+Math.sin(a)*r,w*(k?.65:.9),.55+h*.25,w*(k?.6:.85)];leaves.push(q);B(scene,k%2?'#2c5528':'#386830',...q,round)}
+     // The flower spikes stand clear of the leaves.
+     const top=(u,v)=>Math.max(...leaves.map(q=>q[1]+q[4]*Math.sqrt(Math.max(0,1-((u-q[0])/q[3])**2-((v-q[2])/q[5])**2))))
      if(!bloom)continue
-     for(let k=0;k<5+Math.floor(h*4);k++){const a=k*2.4+h*7,r=w*(.15+.25*((k*.37+h)%1)),sx=x+Math.cos(a)*r,sz=z+Math.sin(a)*r,sy=y+.7+h*.2,tp=sy+.3+((k*.53+h)%1)*.2
-       L(scene,'#b81e26',[sx,sy,sz],[sx,tp,sz],.022);L(scene,'#d42a2e',[sx,tp-.02,sz],[sx,tp+.08,sz],.02,cone)
-       for(let q=0;q<3;q++){const fy=sy+.08+q*(tp-sy-.08)/3,fa=a+q*2.1;L(scene,'#d42a2e',[sx,fy,sz],[sx+Math.cos(fa)*.07,fy+.05,sz+Math.sin(fa)*.07],.012)}}}}}
+     for(let k=0;k<5+Math.floor(h*4);k++){const a=k*2.4+h*7,r=w*(.15+.25*((k*.37+h)%1)),sx=x+Math.cos(a)*r,sz=z+Math.sin(a)*r,sy=top(sx,sz)-.05,tp=sy+.3+((k*.53+h)%1)*.2
+       // A thin stem ringed with small tubes, longest at the bottom.
+       L(scene,'#8f2a2c',[sx,sy,sz],[sx,tp,sz],.007);L(scene,'#d42a2e',[sx,tp-.01,sz],[sx,tp+.05,sz],.009,cone)
+       const rows=Math.floor((tp-sy-.09)/.034)
+       for(let q=0;q<rows;q++)for(let e=0;e<4;e++){const fy=sy+.08+q*.034,fa=a+q*.8+e*tau/4,g=1.15-.35*q/rows
+         L(scene,(q+e)%3?'#d42a2e':'#e5463c',[sx,fy,sz],[sx+Math.cos(fa)*.04*g,fy+.028*g,sz+Math.sin(fa)*.04*g],.0065)
+         if(q>=rows-2)FIRESPIKE_FLOWERS.push([sx,fy,sz,fa,g])}}}}}
 AREA_HOOKS.push([62,196,fernFirespike])

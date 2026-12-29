@@ -4307,7 +4307,13 @@ function koalaActor(x,y,z,a,withJoey=false,male=false){
  })
  browse.visible=false
  if(withJoey){
-   const jb=limb(body,.166,.297,-.117,j=>{
+   // A second sprig, in her other hand, for the joey. The stem runs along +x from the paw.
+   const sprig=g.userData.sprig=limb(g.userData.arms[1],-.081,-.12,.235,b=>{
+     L(b,'#7e7956',[-.05,0,0],[.15,.012,0],.007)
+     for(let i=0;i<5;i++){const m=B(b,i%2?'#69945f':'#7a9f6a',.075+i*.024,-.034+.006*(i%2),(i%2?-1:1)*.016,.015,.052,.008);m.rotation.z=.35-.16*i;m.rotation.x=(i%2?-1:1)*.35}
+   })
+   sprig.visible=false
+   const jb=g.userData.joeyBody=limb(body,.166,.297,-.117,j=>{
      B(j,fur,0,0,0,.138,.152,.126,round)
      for(const s of [-1,1]){
        L(j,fur,[s*.078,.054,.044],[s*.114,-.016,.14],.036)
@@ -4331,7 +4337,27 @@ function koalaActor(x,y,z,a,withJoey=false,male=false){
 // Guesses: its size, which koala has it.
 function joeyLife(g,t,dt,asleep){const j=g.userData.joey;if(!j)return
  if(asleep){j.rotation.x+=(.6-j.rotation.x)*Math.min(1,dt);j.rotation.y*=.98}
- else{j.rotation.x+=(-.15-j.rotation.x)*Math.min(1,dt*2);j.rotation.y=.9*Math.sin(t*.27)+.25*Math.sin(t*1.1)}}
+ else{j.rotation.x+=(-.15-j.rotation.x)*Math.min(1,dt*2);j.rotation.y+=(.9*Math.sin(t*.27)+.25*Math.sin(t*1.1)-j.rotation.y)*Math.min(1,dt*3)}}
+// The joey learns to eat leaves: its mother holds out a sprig and it goes for it with its mouth, "like a game of bobbing
+// for apples", its nose pushing the leaves away until it gets one. Sources and guesses are in habitats/koala.md.
+const JOEY_MEAL=13
+function joeyBob(g,k,t,dt){
+ const u=g.userData,j=u.joey,sp=u.sprig,arm=u.arms[1],f=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},m=u.meal||(u.meal={a:0,v:0,n:0}),e=Math.min(1,dt*5)
+ const out=f(k/1.1)*f((JOEY_MEAL-k)/1),q=(k-1.7)/1.45,n=Math.floor(q),c=q-n,bob=q>=0&&n<4&&c<.5?Math.sin(Math.PI*c/.5):0,got=k>1.7+3*1.45+.36,done=f((k-11.3)/.6)
+ // It scrambles out onto her shoulder, clear of her head, and back again.
+ u.joeyBody.position.set(.166+.095*out,.297+.02*out+.02*Math.sin(Math.PI*out),-.117+.092*out);u.joeyBody.rotation.z=-.1*out
+ arm.rotation.x+=(-.98*out-arm.rotation.x)*e;arm.rotation.y+=(.42*out-arm.rotation.y)*e
+ // Three misses: the nose arrives and the sprig swings off. The fourth try gets it.
+ if(bob&&n<3&&c>=.2&&m.n<=n){m.v-=6.5;m.n=n+1}
+ m.v+=(-46*m.a-3.2*m.v)*dt;m.a+=m.v*dt
+ const chew=got?(1-done)*Math.sin(t*11):0,near=got?f((k-6.4)/.5)*(1-done):0,lean=Math.max(bob,got?.85*(1-done):0)*out
+ j.rotation.x+=(-.06+.34*lean+.05*chew-j.rotation.x)*Math.min(1,dt*16);j.rotation.y+=(-.72*out-j.rotation.y)*e
+ j.position.set(.042+.02*lean,.188-.012*lean,.049+.062*lean)
+ sp.visible=arm.rotation.x<-.7;sp.scale.setScalar(1);sp.scale.x=1-.22*f((k-7.2)/3.6)
+ sp.quaternion.copy(arm.quaternion).invert().multiply(sprigTurn(.95+m.a+.3*near,.3+.05*chew*near-.12*Math.abs(m.a)))
+}
+const sprigQ={q:null}
+function sprigTurn(y,z){const Z=sprigQ;if(!Z.q){Z.q=new T.Quaternion();Z.e=new T.Euler()}return Z.q.setFromEuler(Z.e.set(0,y,z,'YXZ'))}
 // Now and then an awake koala changes trees, as they do mostly at dusk: it backs down the trunk rump-first, crosses the
 // ground in a slow bounding walk (forelegs together, then hind legs together) and climbs the next free tree into its fork.
 // Guesses: how often (rare), ground speed (about 1 m/s), climb timing.
@@ -4352,7 +4378,7 @@ function koalaTemp(){const {month:m,hour:h}=habitatClock();if(m>=4&&m<=9&&h>=11&
 function koalaLife(g,tree,trees){
  const male=g.userData.male
  const body=g.userData.body,head=g.userData.head,[al,ar]=g.userData.arms,[fl,fr]=g.userData.feet
- let fork=tree.fork,up=tree.up,state=male||Math.random()<.16?'awake':'sleep',left=state==='sleep'?20+Math.random()*80:8+Math.random()*15,act=male?'eat':'look',actLeft=4,u=0,dir=0,mv=null
+ let fork=tree.fork,up=tree.up,state=male||Math.random()<.16?'awake':'sleep',left=state==='sleep'?20+Math.random()*80:8+Math.random()*15,act=male?'eat':'look',actLeft=4,meal=0,fed=15,u=0,dir=0,mv=null
  const legs=[al,ar,fl,fr],target=new V()
  // Keep the chest facing the bark. Turn while supported by the fork,
  // then alternate grips as the animal moves along the actual trunk.
@@ -4368,7 +4394,7 @@ function koalaLife(g,tree,trees){
  const face=(x,z)=>{g.rotation.y=Math.atan2(x-g.position.x,z-g.position.z)}
  return (a,t,dt)=>{
    left-=dt
-   g.userData.browse.visible=false
+   g.userData.browse.visible=false;if(g.userData.sprig){g.userData.sprig.visible=false;fed-=dt}
    g.userData.eyes.scale.y+=((state==='sleep'?.08:1)-g.userData.eyes.scale.y)*Math.min(1,dt*5)
    if(mv){const p=g.position;mv.k+=dt
      if(mv.ph==='down'){
@@ -4403,7 +4429,7 @@ function koalaLife(g,tree,trees){
      climbPose(t,dir*2.2,reach)
      if(u<=0||u>=1){dir=0;body.rotation.x=0}
      return}
-   joeyLife(g,t,dt,state==='sleep')
+   if(!g.userData.share)joeyLife(g,t,dt,state==='sleep')
    if(state==='sleep'){
      head.rotation.x+=(.75-head.rotation.x)*Math.min(1,dt);head.rotation.y*=.98
      body.scale.set(1,1+.03*Math.sin(t*1.3+a.seed),1);const tp=koalaTemp(),e=Math.min(1,dt*.6);g.userData.posture=tp
@@ -4416,11 +4442,13 @@ function koalaLife(g,tree,trees){
    body.scale.set(1,1,1);actLeft-=dt
    if(actLeft<=0&&u===0&&Math.random()<.04){const o=trees.filter(q=>!q.busy&&q!==tree&&Math.hypot(q.x-tree.x,q.z-tree.z)<14);if(o.length){const n=o[Math.floor(Math.random()*o.length)];n.busy=true;mv={ph:'down',k:0,to:n,gy:H(fork[0],fork[2])};return}}
    if(actLeft<=0){const r=Math.random();act=r<.35?'eat':r<.55?'scratch':r<.7&&u===0?'climb':r<.7?'down':'look';actLeft=act==='scratch'?2+Math.random():4+Math.random()*6
+     g.userData.share=act==='eat'&&!!g.userData.sprig&&fed<=0;if(g.userData.share){actLeft=JOEY_MEAL;fed=60+Math.random()*60;g.userData.meal=null}
      if(act==='climb'){dir=1;return}if(act==='down'){dir=-1;return}}
    if(act==='look'){head.rotation.x+=(-.05-head.rotation.x)*Math.min(1,dt*2);head.rotation.y=.7*Math.sin(t*.35+a.seed)}
    if(act==='eat'){head.rotation.x=-.35+.05*Math.sin(t*9);al.rotation.x+=(-1.24-al.rotation.x)*Math.min(1,dt*4);head.rotation.y*=.8;g.userData.browse.visible=al.rotation.x<-.92}else al.rotation.x*=.95
+   if(g.userData.share){joeyBob(g,JOEY_MEAL-actLeft,t,dt);if(actLeft<=dt)g.userData.share=false}else{ar.rotation.x*=.95;ar.rotation.y*=.95}
    if(act==='scratch'){fr.rotation.x=-1.2+.45*Math.sin(t*16);head.rotation.x=.2}else fr.rotation.x*=.9
-   if(left<=0&&u===0){state='sleep';left=40+Math.random()*90}
+   if(left<=0&&u===0&&!g.userData.share){state='sleep';left=40+Math.random()*90}
  }
 }
 

@@ -270,6 +270,25 @@ assert.ok(family[0].g.userData.joey&&family[1].g.userData.male)
  assert(maxGap<.04,'gripping paws miss branch '+maxGap)
  console.log('Koala branch contact over '+samples+' samples, largest gripping paw centre gap '+maxGap.toFixed(3)+' m')
 }
+// The joey bobs for leaves: three misses that push the sprig away, a fourth that gets it, and back to its mother's back.
+{
+ const g=koalaActor(0,0,0,0,true),u=g.userData,j=u.joey,at=j.position.clone(),seat=u.joeyBody.position.clone();bake(scene)
+ let misses=0,away=false,jerk=0,far=0,old=0
+ for(let i=0;i<=60*JOEY_MEAL;i++){
+   const k=i/60;joeyBob(g,k,k,1/60)
+   jerk=Math.max(jerk,Math.abs(j.rotation.x-old));old=j.rotation.x
+   if(u.meal.a<-.35&&!away){misses++;away=true}if(u.meal.a>-.1)away=false
+   if(k>7.5&&k<10.5&&i%15===0){
+     g.updateWorldMatrix(true,true);assert.ok(u.sprig.visible)
+     const nose=j.localToWorld(new V(0,-.03,.11));far=Math.max(far,new T.Box3().setFromObject(u.sprig,true).distanceToPoint(nose))
+   }
+ }
+ for(let i=0;i<90;i++){u.arms[1].rotation.x*=.95}
+ console.log('Koala joey: misses',misses,'leaf gap while chewing',far.toFixed(3),'largest nod per frame',jerk.toFixed(3))
+ assert.equal(misses,3);assert.ok(far<.03&&jerk<.05,'joey misses its leaves')
+ assert.ok(j.position.distanceTo(at)<.002&&u.joeyBody.position.distanceTo(seat)<.002,'joey does not settle back')
+ scene.remove(g)
+}
 `,context)
 // Earlier checks pin Math.random to one value. The behaviour runs below need varied but repeatable numbers.
 // Later tests swap in simple yards. The peccary test puts the real fence functions back.

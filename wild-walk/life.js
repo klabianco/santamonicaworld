@@ -609,18 +609,23 @@ function marsupialFeet(g,c,wombat){
 }
 // Level each paw at its ankle. Tilting the entire paw with the upper leg
 // drove the long front claws underground and buried the rear feet at rest.
+let PAW_LEVEL=null,PAW_TURN=null
 function outbackPaws(g,wombat,walk,rest=0,dig=0){
+ PAW_LEVEL=PAW_LEVEL||new T.Quaternion();PAW_TURN=PAW_TURN||new T.Euler()
  const u=g.userData,p=g.position,hip=wombat?.2:.16,s=g.scale.x
  const f=(wombat?.3:.2)*s,w=(wombat?.2:.1)*s,a=S(g.rotation.y),b=C(g.rotation.y)
  const pitch=Math.atan((H(p.x-a*f,p.z-b*f)-H(p.x+a*f,p.z+b*f))/(2*f))
  const roll=Math.atan((H(p.x+b*w,p.z-a*w)-H(p.x-b*w,p.z+a*w))*C(pitch)/(2*w))
- g.rotation.x=pitch+.105*dig
- g.rotation.z=roll+(u.wside?1:-1)*.04*dig
+ const sway=wombat&&walk&&!u.play?.115*u.legs[0].rotation.x:0,level=(u.rock||0)+(u.tip||0)
+ g.rotation.x=pitch+.105*dig+(u.rock||0)
+ // Wombats walk with a waddle: the barrel rolls from side to side over the planted feet.
+ g.rotation.z=roll+(u.wside?1:-1)*.04*dig+sway
  p.y=H(p.x,p.z)-(wombat?.034:.08)*s*rest
  const v=u.pawPoint??=new V()
  for(const leg of u.legs){
    const paw=leg.userData.paw
    paw.quaternion.copy(leg.quaternion).invert()
+   if(sway||level)paw.quaternion.multiply(PAW_LEVEL.setFromEuler(PAW_TURN.set(-level,0,-sway)))
    leg.position.y=hip
    v.copy(paw.position).applyQuaternion(leg.quaternion).add(leg.position)
    v.y-=hip+paw.position.y
@@ -669,6 +674,57 @@ function wombatLife(g,t,dt,mode){const u=g.userData,L4=u.legs,h=u.head
    u.dirt.visible=true;u.dirt.children.forEach(m=>{const q=(t*1.6+m.userData.o)%1;m.position.set((m.userData.o-.4)*.2+(side?.1:-.1),.05+.5*q-.9*q*q,.25-1.1*q)})}
  else{h.rotation.x=.15;L4.forEach((l,i)=>{l.rotation.z=(i%2?1:-1)*.62*u.wk;l.rotation.x=(i<2?-.4:.4)*u.wk})}
  outbackPaws(g,true,false,u.ww==='flop'?u.wk:0,u.ww==='dig'?u.wk:0)
+}
+// Somewhere to stroll to in a straight line without going through the log or the mound. solids: [ax,az,bx,bz,r]
+function wombatGap(x,z,solids){let m=9;for(const [a,b,c,d,r] of solids){const ex=c-a,ez=d-b,f=Math.max(0,Math.min(1,((x-a)*ex+(z-b)*ez)/(ex*ex+ez*ez||1)));m=Math.min(m,Math.hypot(x-a-ex*f,z-b-ez*f)-r)}return m}
+function wombatSpot(g,poly,solids){
+ const p=g.position,xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
+ for(let i=0;i<60;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(!insideBy(x,z,poly,1)||wombatGap(x,z,solids)<.3||g.userData.eager&&i<40&&!g.userData.eager(x,z))continue
+   const d=Math.hypot(x-p.x,z-p.z);let ok=true;for(let r=.4;r<d&&ok;r+=.2)ok=wombatGap(p.x+(x-p.x)*r/d,p.z+(z-p.z)*r/d,solids)>.24
+   if(ok)return [x,z]}
+ return null
+}
+// A wombat's burst of play: it freezes on stiff front legs, jerks its head and shoulders up, tosses its head, bounces off
+// all four feet, gallops across the yard, stops dead and races back, and chases its own tail. Sources and guesses are in
+// habitats/wombat.md. solids: [ax,az,bx,bz,r] the log and the mound. stage: the open ground where visitors can see it.
+function wombatPlay(g,wander,poly,solids,stage=()=>true){
+ const u=g.userData,p=g.position,ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+ let next=15+Math.random()*35,seq=null,k=0,i=0,goal=null,v=0,ph=0,way=1,yaw=0
+ const open=(x,z)=>{
+   if(!insideBy(x,z,poly,.55)||!stage(x,z)||trunkGap(x,z)<.45)return false
+   if(wombatGap(x,z,solids)<.32)return false
+   for(const o of ACTORS)if(o.g!==g&&o.g.visible&&o.g.userData.species==='wombat'&&Math.hypot(o.g.position.x-x,o.g.position.z-z)<1.1)return false
+   return true}
+ const lane=()=>{for(let n=0;n<40;n++){const a=Math.random()*6.3,d=2.4+Math.random()*4.5,sx=Math.sin(a),sz=Math.cos(a);let ok=true;for(let r=.2;r<=d+.3&&ok;r+=.2)ok=open(p.x+sx*r,p.z+sz*r);if(ok)return [p.x+sx*d,p.z+sz*d]}return null}
+ const legs=(f,h,e)=>u.legs.forEach((l,j)=>l.rotation.x+=((j<2?f:h)-l.rotation.x)*e)
+ const step=()=>{i++;k=0;goal=null}
+ return (a,t,dt)=>{
+   next-=dt;u.eager=next<=0&&stage
+   if(!seq){if(next>0||u.ww||!open(p.x,p.z))return wander(a,t,dt)
+     seq=['still','jerk','toss','hop','dash','stop','dash','stop',...(Math.random()<.6?['spin']:['hop']),'dash','stop','hop','rest'];i=0;k=0;v=0}
+   const e=Math.min(1,dt*18),h=u.head,m=seq[i];k+=dt;u.play=m
+   let lift=0,tilt=0,rest=0,run=false,hx=0,hy=0,hz=0
+   if(m==='still'){legs(-.12,.05,e);hx=.12;if(k>1.3)step()}
+   else if(m==='jerk'){const q=Math.sin(Math.PI*Math.min(1,(k%.42)/.3));tilt=-.24*q;hx=-.4*q;legs(-.12-.3*q,.05,e);if(k>.84)step()}
+   else if(m==='toss'){hz=.35*Math.sin(k*13);hy=.5*Math.sin(k*13+.6);hx=-.2;legs(-.1,.05,e);if(k>1)step()}
+   else if(m==='hop'){if(k===dt){way=Math.random()<.5?1:-1;yaw=0}
+     const f=(k-.14)/.34;if(f<0){rest=.9*ease(k/.14);legs(-.25,.25,e)}else if(f<1){lift=.6*f*(1-f);tilt=-.16*Math.cos(Math.PI*f);legs(-.65*Math.sin(Math.PI*f),.75*Math.sin(Math.PI*f),e);const y=way*.7*ease(f);g.rotation.y+=y-yaw;yaw=y;hz=.25*way}else legs(0,0,e)
+     if(k>.62)step()}
+   else if(m==='dash'){if(!goal){goal=lane();if(!goal){step();return outbackPaws(g,true,false)}}
+     const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz),off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-7*dt,Math.min(7*dt,off))
+     v=Math.abs(off)>.35?v*.8:Math.min(2.8,v+7*dt,Math.sqrt(2*13*d)+.1);const s=Math.min(d,v*dt);if(d>.001){p.x+=dx/d*s;p.z+=dz/d*s}
+     run=true;ph+=dt*(9+6*v);if(d<.04||k>6){v=0;step()}}
+   else if(m==='stop'){tilt=.1*Math.sin(Math.PI*Math.min(1,k/.3));legs(-.4*(1-ease((k-.3)/.3)),0,e);hx=-.15;if(k>.75)step()}
+   else if(m==='spin'){if(k===dt){way=Math.random()<.5?1:-1}
+     const w=5.2*ease(k/.4)*ease((2.7-k)/.4);g.rotation.y+=way*w*dt;p.x+=Math.sin(g.rotation.y)*w*.13*dt;p.z+=Math.cos(g.rotation.y)*w*.13*dt;hy=way*.85*Math.min(1,w);run=true;ph+=dt*(5+2.4*w);if(k>=2.7)step()}
+   else{legs(0,0,Math.min(1,dt*6));if(k>1){seq=null;u.play=null;u.rock=u.tip=0;next=75+Math.random()*110;u.fresh=true;return wander(a,t,dt)}}
+   const c=Math.min(1,dt*20);h.rotation.x+=(hx-h.rotation.x)*c;h.rotation.y+=(hy-h.rotation.y)*c;h.rotation.z+=(hz-h.rotation.z)*c
+   u.rock=0
+   if(run){const n=.75*Math.min(1,.35+v/2);u.legs.forEach((l,j)=>l.rotation.x+=(n*Math.sin(ph+(j<2?0:2.5)+(j%2)*.45)-l.rotation.x)*Math.min(1,dt*30));u.rock=.07*Math.cos(ph)*Math.min(1,v);lift=.035*Math.min(1,v)*Math.max(0,Math.sin(ph+1))}
+   u.tip=tilt;outbackPaws(g,true,run,rest)
+   // Tip about the feet that stay down, then leave the ground.
+   g.rotation.x+=tilt;p.y+=.3*g.scale.x*Math.abs(Math.sin(tilt))*(lift?0:1)+lift
+ }
 }
 function devilActor(x,z,a){
  const c='#211e1d',g=group(scene,x,H(x,z),z,a);g.scale.setScalar(.695)

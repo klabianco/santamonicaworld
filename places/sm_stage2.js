@@ -3595,6 +3595,26 @@ export function* buildOcean800(g, P3){ const grp = new THREE.Group(), mat = mate
     bx(S - 4.5, S - 2, t0 + .5, t0 + 12, 0, .12, 0x5d9442); bx(S - 4.5, S - 2, t0 + 16.5, t1 - .5, 0, .12, 0x5d9442);
     for (const t of [t0 + 2, t1 - 2]) palmAt(S - 3.2, t, 11); }
   yield;
+  // ---- the Oceana hotel, 849 Ocean (1957, built as apartments; a hotel since the 1990s, LXR since 2019): reviews (Michelin, Oyster, Time Out)
+  //   describe a low-key front covered in ivy; the hotel's own photos (2026) show cream walls and black iron balcony rails in geometric panels round
+  //   the pool court. Three floors of ivy with cream-framed windows, iron balconies, a cream cornice, a dark canopy over the door. (Guesses: the floor
+  //   count, where the door is, the canopy, the low OCEANA letters.)
+  { const S = 423.4, t0 = -1534.0, t1 = -1476.6, H = 11, CRM = 0xeee6d2, FH = 3.4; G = landH(S, (t0 + t1)/2);
+    const ivy = canvasTex(256, 256, (x, w, h) => { const r = mulberry(849); x.fillStyle = '#2f5a2a'; x.fillRect(0, 0, w, h); const C = ['#3c6e32', '#4d8040', '#27501f', '#5b8f45', '#355f2b'];
+      for (let k = 0; k < 900; k++){ x.fillStyle = C[(r()*C.length) | 0]; x.beginPath(); x.ellipse(r()*w, r()*h, 4 + r()*6, 3 + r()*4, r()*3, 0, TAU); x.fill(); } });
+    ivy.wrapS = ivy.wrapT = THREE.RepeatWrapping; ivy.repeat.set((t1 - t0)/4, H/4); const ivyM = new THREE.MeshStandardMaterial({ map: ivy, roughness: 1 });
+    bx(S - .18, S - .02, t0, t1, 0, H - .7, null, ivyM);
+    const ironM = new THREE.MeshStandardMaterial({ map: canvasTex(128, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = '#141414'; x.lineWidth = 4; x.strokeRect(2, 2, w - 4, h - 4); x.beginPath(); for (let k = 0; k < w; k += 32){ x.moveTo(k, 2); x.lineTo(k + 32, h - 2); x.moveTo(k + 32, 2); x.lineTo(k, h - 2); } x.stroke(); x.beginPath(); x.moveTo(0, h/2); x.lineTo(w, h/2); x.stroke(); }, false), transparent: true, alphaTest: .4, side: THREE.DoubleSide });
+    const dc = (t0 + t1)/2;
+    for (let i = 0; i < 3; i++){ const y = .4 + i*FH; for (let t = t0 + 2.5; t < t1 - 2; t += 4.4){ if (i === 0 && Math.abs(t + 1 - dc) < 3.5) continue;
+        bx(S - .3, S - .16, t, t + 2, y + .6, y + 2.6, CRM); bx(S - .34, S - .3, t + .15, t + 1.85, y + .75, y + 2.45, GL);
+        if (i > 0){ bx(S - 1.1, S - .16, t - .2, t + 2.2, y + .45, y + .6, CRM); const pl = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .95), ironM); pl.position.set(...P3(S - 1.08, t + 1, G + y + 1.08)); pl.rotation.y = Math.PI/2; grp.add(pl); } } }
+    bx(S - .45, S, t0 - .1, t1 + .1, H - .8, H, CRM);
+    bx(S - .3, S - .1, dc - 1.4, dc + 1.4, 0, 2.7, 0x2a2622); bx(S - 3.2, S, dc - 2, dc + 2, 2.9, 3.1, 0x1d2b2a); for (const d of [-1.85, 1.85]) bx(S - 3.15, S - 3, dc + d - .07, dc + d + .07, 0, 2.9, 0x1a1a1a);
+    { const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .4), new THREE.MeshBasicMaterial({ map: labelTex('OCEANA', '#eee6d2', '#1d2b2a', 512, 80, 54) })); sg.position.set(...P3(S - 5.31, dc + 6, G + .55)); sg.rotation.y = -Math.PI/2; grp.add(sg); bx(S - 5.3, S - 4.7, dc + 4.2, dc + 7.8, 0, .9, CRM); }
+    for (const t of [t0 + 1, t1 - 1]) bx(S - 4.6, S - .5, t - .5, t + .5, 0, 1, 0x35602d); bx(S - 4.6, S - 3.6, t0 + 1, dc - 2.5, 0, 1, 0x35602d); bx(S - 4.6, S - 3.6, dc + 8.3, t1 - 1, 0, 1, 0x35602d);
+    for (const t of [t0 + 8, t1 - 8]) palmAt(S - 4.2, t, 13); }
+  yield;
   // ---- 801 Ocean at Montana (1977), from a listing aerial (CRMLS, 2025): seven floors of cream stucco, ribbon windows across the Ocean Ave end,
   //   square stair towers rising past the roof, recessed balconies with white rails between them on the south side over the pool. (Guesses: which
   //   face is which, the tower spots.)

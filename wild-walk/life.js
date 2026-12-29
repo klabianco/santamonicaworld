@@ -7216,6 +7216,16 @@ function prairieDogs(list){const dogs=[],row={next:20+Math.random()*50,on:null}
 // active during daytime hours"). It watches about, snapping its head round to a new direction every few seconds, now
 // and then bobs up and down several times, and sometimes preens its breast and shoulder. Estimates: how far it turns its
 // head, how often it bobs or preens and the timing, the plumage pattern and eye colour.
+// Every few minutes it bluffs at the nearest prairie dog (owlBluff): feathers puffed, wings held out, drooping and tilted
+// forward, with deep bobs. Sources and guesses are in habitats/burrowing-owl.md.
+const OWL_BLUFF=9
+function owlBluff(g,k,t,look){
+ const u=g.userData,b=u.body,q=Math.max(0,Math.sin(t*4.2))**2*k
+ b.scale.set(1+.24*k,1+.05*k,1+.26*k);u.head.scale.set(1/b.scale.x*(1+.1*k),1/b.scale.y*(1+.05*k),1/b.scale.z*(1+.1*k))
+ b.rotation.y=look*k;b.rotation.x=(.24+.38*q)*k;u.head.rotation.x=-(.2+.36*q)*k
+ u.folded.visible=k<.12
+ u.fans.forEach((w,i)=>{const e=i?1:-1;w.visible=k>=.12;w.scale.setScalar(.45+.55*k);w.rotation.set(.12*k,e*(1.25-1.75*k),-e*(.55-.17*k+.05*Math.sin(t*9)*k))})
+}
 function burrowingOwl(x,y,z,a){
  actor(()=>{const g=group(scene,x,y,z,a),br='#8a6a46',pale='#d8c6a0',u=g.userData
    for(const e of [-1,1]){
@@ -7226,13 +7236,19 @@ function burrowingOwl(x,y,z,a){
      B(b,br,0,.065,-.005,.045,.068,.05,round);B(b,pale,0,.055,.018,.036,.05,.034,round)
      B(b,br,0,.026,-.045,.025,.032,.012).rotation.x=.6
      for(const e of [-1,1]){
-       B(b,'#7a5c3c',e*.038,.07,-.01,.012,.05,.035,round)
-       for(const j of [-1,0,1]){
-         B(b,pale,e*.049,.07+j*.018,-.011,.003,.004,.006)
-         B(b,br,e*.013,.052+j*.016,.048,.011,.003,.003)
-       }
+       for(const j of [-1,0,1])B(b,br,e*.013,.052+j*.016,.048,.011,.003,.003)
      }
    })
+   u.body.rotation.order='YXZ'
+   u.folded=limb(u.body,0,0,0,b=>{for(const e of [-1,1]){B(b,'#7a5c3c',e*.038,.07,-.01,.012,.05,.035,round)
+     for(const j of [-1,0,1])B(b,pale,e*.049,.07+j*.018,-.011,.003,.004,.006)}})
+   // The half-open wings, shown only while it bluffs: barred flight feathers fanned from the wrist.
+   u.fans=[-1,1].map(e=>{const w=limb(u.body,e*.03,.108,0,w=>{
+     B(w,'#7a5c3c',e*.026,-.004,.003,.034,.016,.009,round);B(w,br,e*.042,-.022,.003,.034,.03,.007,round)
+     for(let i=0;i<8;i++){const a=-.12-i*.2,l=.1-.003*i,c=Math.cos(a)*e,n=Math.sin(a),x=e*(.05-.004*i)
+       B(w,i%2?'#7a5c3c':'#84643f',x+c*l*.5,n*l*.5,-.001*i,l*.5,.0125,.0025,round).rotation.z=Math.atan2(n,c)
+       for(const q of [.55,.8])B(w,pale,x+c*l*q,n*l*q,.0022-.001*i,.0035,.0085,.0015).rotation.z=Math.atan2(n,c)}
+     });w.visible=false;return w})
    u.head=limb(u.body,0,.135,0,h=>{B(h,br,0,.02,0,.042,.038,.04,round);for(const e of [-1,1]){B(h,'#efe8d8',e*.017,.034,.03,.016,.006,.01,round);B(h,'#e8c84a',e*.017,.02,.035,.01,.01,.006,round);B(h,'#1a1612',e*.017,.02,.04,.005,.005,.003,round)}
      for(const s of [-1,1]){
        B(h,'#c6aa76',s*.021,.02,.026,.019,.019,.01)
@@ -7240,8 +7256,15 @@ function burrowingOwl(x,y,z,a){
        for(let i=-2;i<=2;i++)B(h,'#dfc58a',s*.03,.03+i*.007,-.017,.004,.002,.004)}
      B(h,'#efe8d8',0,0,.036,.02,.008,.006,round);L(h,'#8f8a78',[0,.012,.04],[0,.002,.048],.004,cone)})
    g.userData.species='burrowing owl'
-   return g},g=>{const u=g.userData;let look=1+Math.random()*3,lk=0,bob=0,nb=15+Math.random()*30,preen=0,np=30+Math.random()*50
+   return g},g=>{const u=g.userData;let look=1+Math.random()*3,lk=0,bob=0,nb=15+Math.random()*30,preen=0,np=30+Math.random()*50,bluff=0,nf=40+Math.random()*60,face=0
    return (A,t,dt)=>{
+     if(bluff>0){bluff-=dt;const f=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},s=OWL_BLUFF-bluff
+       u.bluff=bluff>0;owlBluff(g,bluff>0?f(s/.6)*f(bluff/1.1):0,s,face);u.head.rotation.y+=(face*.35-u.head.rotation.y)*Math.min(1,dt*9)
+       if(bluff<=0){nf=110+Math.random()*110;nb=Math.max(nb,12)}return}
+     nf-=dt
+     if(nf<=0&&preen<=0&&bob<=0&&Math.abs(u.body.rotation.x)<.02){
+       let d=4.5;face=0;for(const o of ACTORS){const p=o.g.position;if(o.g.userData.species!=='prairie dog'||o.hidden)continue;const q=Math.hypot(p.x-g.position.x,p.z-g.position.z);if(q<d){d=q;face=Math.max(-.7,Math.min(.7,wrapA(Math.atan2(p.x-g.position.x,p.z-g.position.z)-g.rotation.y)))}}
+       if(d<4.5){bluff=OWL_BLUFF;return}nf=20}
      if(preen>0){preen-=dt;const s=Math.sin(t*1.3);u.head.rotation.y+=((s>0?1.4:-1.4)-u.head.rotation.y)*Math.min(1,dt*3);u.head.rotation.x=.9+.12*Math.max(0,Math.sin(t*11));u.body.rotation.x*=.9;if(preen<=0)np=40+Math.random()*60;return}
      if(bob>0){bob-=dt;const k=Math.sin(bob*Math.PI*2/.42);u.body.rotation.x=.45*Math.max(0,k);u.head.rotation.x=-.4*Math.max(0,k);u.head.rotation.y*=.85;if(bob<=0){u.body.rotation.x=0;u.head.rotation.x=0;nb=25+Math.random()*45}return}
      nb-=dt;np-=dt;if(nb<=0){bob=.42*(3+(Math.random()*4|0));return}if(np<=0){preen=4+Math.random()*5;return}

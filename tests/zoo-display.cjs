@@ -14,9 +14,9 @@ const rig=vm.runInNewContext([
  section(life,'const ACTORS=','function dropActors('),
  'const wrapA=d=>Math.atan2(Math.sin(d),Math.cos(d))',
  section(life,'function peafowlActor(','function peaDark('),
- section(life,'function burrowingOwl(','function squirrelActor('),
+ section(life,'const OWL_BLUFF=','function squirrelActor('),
  section(read('areas'),'const tamarinTailPath=','// Parker Aviary ('),
- '({ACTORS,actor,peafowlActor,peaFan,burrowingOwl,tamarinActor,tamarinTailPath,tamarinTrees,TAMARIN_BRANCH})'
+ '({ACTORS,actor,peafowlActor,peaFan,burrowingOwl,owlBluff,tamarinActor,tamarinTailPath,tamarinTrees,TAMARIN_BRANCH})'
 ].join('\n'),{T,V:T.Vector3,H:()=>0,scene,cpu:false,gameHost:null,detail:x=>x})
 function bounds(g){
  g.updateWorldMatrix(true,true)
@@ -57,6 +57,17 @@ rig.burrowingOwl(0,0,0,0)
 const owl=Array.from(rig.ACTORS).at(-1)
 range('Burrowing owl height',bounds(owl.g).max.y,.19,.25)
 range('Owl foot contact',bounds(owl.g).min.y,-.003,.003)
+// Bluffing: wings out and drooping, feet still on the post, no wing tip through it, and the folded shape comes back exactly.
+{
+ const rest=bounds(owl.g).getSize(new T.Vector3());let low=9,wide=0
+ for(let i=0;i<=120;i++)for(const look of [-.7,0,.7]){
+   rig.owlBluff(owl.g,1,i/30,look);const b=bounds(owl.g);wide=Math.max(wide,look?0:b.getSize(new T.Vector3()).x)
+   for(const w of owl.g.userData.fans)low=Math.min(low,bounds(w).min.y)
+   assert(Math.abs(b.min.y)<.003,'owl leaves its post')
+ }
+ range('Bluffing owl width',wide,.2,.45);range('Lowest wing tip',low,.004,.12)
+ rig.owlBluff(owl.g,0,0,0);assert(bounds(owl.g).getSize(new T.Vector3()).distanceTo(rest)<.002,'owl does not fold up again')
+}
 // https://nationalzoo.si.edu/animals/golden-lion-tamarin
 // Head + body 15–25 cm, tail 32–40 cm.
 const monkey=rig.actor(()=>rig.tamarinActor(0,0,0),()=>null).g

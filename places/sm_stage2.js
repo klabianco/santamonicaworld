@@ -3637,6 +3637,20 @@ export function* buildOcean800(g, P3){ const grp = new THREE.Group(), mat = mate
     bx(S - .2, S, t0, t1, H - .2, H + .2, 0xd9b45c); bx(S + 14, S + 18, t0 + 15, t0 + 19, H, H + 2.4, YE);
     bx(S - .6, S, t0 + 15.2, t0 + 18.8, 0, 2.6, 0xd9b45c); bx(S - .3, S - .1, t0 + 16, t0 + 18, .1, 2.3, 0xf2efe6); palmAt(S - 4, t1 - 4, 12); }
   yield;
+  // ---- the Oceanaire, 535 Ocean at Alta (Jones & Emmons, 1963, 13 floors), from a listing aerial and balcony photos (CRMLS, 2025): a slab set
+  //   end-on to Ocean Ave, both long sides lined with continuous white balcony slabs and glass rails over floor-to-ceiling green-gray glass,
+  //   plain white end walls with a narrow column of windows, a glass lobby at the foot. (Guesses: the north side matching the south, the lobby spot.)
+  { const S = 409.2, s1 = 460.8, t0 = -1990.2, t1 = -1961.8, H = 42.3, FH = 3.15, WT = 0xeeeeea, GG = 0x3d5250; G = landH(S + 10, (t0 + t1)/2);
+    const glassM = std(0x9fc2bd, .1, .3); glassM.transparent = true; glassM.opacity = .45;
+    for (const [tf, o] of [[t0, -1], [t1, 1]]){ for (let y = 3.6; y < H - 1; y += FH){ const a = Math.min(tf, tf + o*1.9), b = Math.max(tf, tf + o*1.9);
+        bx(S + 1.5, s1 - 1.5, Math.min(tf, tf + o*.1), Math.max(tf, tf + o*.1), y + .2, y + FH - .2, GG); for (let s2 = S + 3; s2 < s1 - 1.5; s2 += 2.2) bx(s2 - .04, s2 + .04, Math.min(tf, tf + o*.14), Math.max(tf, tf + o*.14), y + .2, y + FH - .2, 0x9a9a96);
+        bx(S + 1, s1 - 1, a, b, y - .1, y + .14, WT); const g2 = o > 0 ? b - .05 : a + .05; bx(S + 1, s1 - 1, g2 - .03, g2 + .03, y + .14, y + 1.15, null, glassM); bx(S + 1, s1 - 1, g2 - .05, g2 + .05, y + 1.1, y + 1.18, 0x8a8a86); }
+      yield; }
+    bx(S - .05, S, t0, t1, 3.4, H, WT); for (let y = 3.6; y < H - 1; y += FH) bx(S - .12, S - .02, (t0 + t1)/2 - 1.2, (t0 + t1)/2 + 1.2, y + .7, y + 2.3, GG);
+    bx(S - .1, S, t0 + 2, t1 - 2, 0, 3.4, 0x6f8a88); for (let t = t0 + 2; t <= t1 - 1.9; t += 2.4) bx(S - .2, S, t - .08, t + .08, 0, 3.4, 0xdedcd6);
+    bx(S - .6, s1 + .6, t0 - 2.2, t1 + 2.2, H - .2, H + .4, WT); bx(S + 18, S + 26, (t0 + t1)/2 - 3, (t0 + t1)/2 + 3, H, H + 3, WT);
+    for (const t of [t0 + 3, t1 - 3]) palmAt(S - 3, t, 14); }
+  yield;
   g.add(grp); mergeStatic(grp); }
 
 export function* buildAz4th(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);

@@ -8,6 +8,8 @@ Behaviour notes for the prairie dogs in `wild-walk/life.js` (`prairieDogs`), pla
 | D1 | SDZWA fact sheet "Black-tailed Prairie Dog": "'Jump-yip' given while standing on hindfeet and throwing front legs and head upward"; "Sit upright on haunches, sometimes on burrow mounds, to scan for predators and monitor nearby prairie dogs"; "Family group behavior includes grooming, play, and mouth-to-mouth contact"; body length "Average: 374 mm". | last updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/black-tailed-prairie-dog |
 | D2 | Same fact sheet: "Stare, charge, chase, wrestle, flare tail hairs, chatter teeth, and give high-pitched whistle during territorial disputes." | updated 2026-01-14, read 2026-12-29 | https://ielc.libguides.com/sdzg/factsheets/black-tailed-prairie-dog |
 | D3 | San Diego Zoo Animals & Plants, "Prairie Dog": "To show who is the boss, they stare at each other, chatter their teeth, and flare their tail"; "territorial arguments may last for more than 30 minutes and sometimes include fights and chases". | undated, read 2026-12-29 | https://animals.sandiegozoo.org/animals/prairie-dog |
+| D4 | D3's page: "When a predator approaches, the first alert prairie dog gives a sharp warning call, bobs up and down in excitement, calls again, and then plunges into the burrow below. This warning call is a 2-syllable bark, issued at about 40 barks per minute. Other lookouts farther from the danger zone take up the watch". | undated, read 2026-12-29 | as D3 |
+| D5 | National Park Service, "Prairie Dogs" (Theodore Roosevelt NP): warns "by barking and flicking its tail. If danger gets too close, the prairie dog dives into its burrow. After the threat has passed, the prairie dogs emerge to give an 'all clear' signal." | updated 2025-04-07 | https://www.nps.gov/thro/learn/nature/prairie-dogs.htm |
 
 The older address of the zoo's prairie dog page (zoo.sandiegozoo.org/animals/prairie-dog) returns 404; D3 is the current one. Their place at Basecamp rests on the sources cited in `areas.js` (Basecamp fact sheet, 2022 press).
 
@@ -51,3 +53,15 @@ The older address of the zoo's prairie dog page (zoo.sandiegozoo.org/animals/pra
 - Verified for the species: staring, charging, chasing, flared tails, chattering teeth.
 - Estimates: how often, how long, the route, who wins, the speed and the poses. Real arguments can last far longer (D3). The dogs here may well be one family, which would quarrel less.
 - Not shown: wrestling, smelling each other, and the whistle.
+
+### 2026-12-29: the alarm, and a dive down the burrow
+- Sources: D4, D5. About the species in general, not these five.
+- Before: the dogs never used their burrows. The holes were scenery.
+- Change (`prairieAlarm`): every 4-7 minutes one dog sits up and barks, flicking its tail. Each bark is two quick jerks, 40 a minute (D4). It bobs for 2 s, barks twice more, runs to its burrow and plunges in headfirst.
+  - Its two nearest neighbours go down after it. The two farthest stand watch and take up the bark.
+  - After 9-15 s the heads come up and look round. A watcher gives the jump-yip as the all clear, and the three climb out and walk home.
+- Check:
+  - 25 simulated minutes: 5 alarms, 240-450 s apart. Before: none.
+  - From the rail at (209.5, 452), 6 m away, through the mesh: the empty mounds and the heads coming up can be seen; they are small. A zoom shows the black tail tip going last.
+  - 60 fps before and after, no page errors. `tests/zoo-rodents.cjs` checks the order of every stage, that three go under and two watch, and that each dog dives only at its own burrow.
+- Estimates: how often, that nothing visible sets it off, who dives and who watches, the time below, and using the jump-yip as D5's "all clear" (neither source says what the signal looks like). The bark is silent: Wild Walk has no sound.

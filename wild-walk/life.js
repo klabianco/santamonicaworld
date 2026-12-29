@@ -7175,11 +7175,58 @@ function prairieRow(me,dt,t){
  pose(.05,-.05,0);tail(0,0);prairieFeet(u);const off=wrapA(me.a0-g.rotation.y);g.rotation.y+=Math.max(-4*dt,Math.min(4*dt,off))
  if((me.rt+=dt)>11.5&&Math.abs(off)<.02){p.set(...me.home);u.tail.rotation.x=0;u.tail.scale.set(1,1,1);u.flare=0;me.row=null;me.rt=0;me.home2=false;me.busy=false;R.left--}
 }
-function prairieDogs(list){const dogs=[],row={next:20+Math.random()*50,on:null}
+// The alarm: one dog barks and flicks its tail, bobs, barks again and plunges headfirst down its burrow. Its two nearest
+// neighbours follow while the two farthest stand watch and take up the bark. Later the heads come up, a watcher throws
+// itself upright, and they climb out. Sources and guesses are in habitats/prairie-dog.md.
+const PRAIRIE_BARK=1.5
+function prairieAlarm(me,A,dt){
+ const L=me.al,W=L.town,g=me.g,u=g.userData,p=g.position,e=Math.min(1,dt*9),[hx,hz]=L.hole,top=prairieGround(hx,hz)
+ const pose=(pitch,head,arm,tall=0)=>{u.body.rotation.x+=(pitch-u.body.rotation.x)*e;u.head.rotation.x+=(head-u.head.rotation.x)*e;u.head.rotation.z*=1-e;u.arms.rotation.x+=(arm-u.arms.rotation.x)*e;u.body.scale.y=1+tall;prairieFeet(u)}
+ const tail=v=>u.tail.rotation.x+=(v-u.tail.rotation.x)*Math.min(1,dt*16)
+ const face=(a,w=5)=>{const off=wrapA(a-g.rotation.y);g.rotation.y+=Math.max(-w*dt,Math.min(w*dt,off));return Math.abs(off)}
+ const go=(X,Z,v,stop)=>{const dx=X-p.x,dz=Z-p.z,d=Math.hypot(dx,dz);if(d<=stop+.004)return true
+   const off=face(Math.atan2(dx,dz),11),m=Math.min(d-stop,v*dt*Math.max(0,Math.cos(Math.min(1.5,off))));p.x+=dx/d*m;p.z+=dz/d*m;p.y=prairieGround(p.x,p.z);pose(1.15,-.5,-.57);prairieFeet(u,m);tail(.3);return false}
+ // One bark is two quick syllables, each a jerk of the whole body.
+ const bark=k=>{const c=k/PRAIRIE_BARK%1,s=c<.14?Math.sin(Math.PI*c/.14):c>.18&&c<.32?Math.sin(Math.PI*(c-.18)/.14):0;pose(-.04*s,-.05-.45*s,-.25*s,.09*s);tail(.25+.75*Math.abs(Math.sin(k*7)))}
+ const watch=()=>{face(W.dir);u.head.rotation.y+=(.35*Math.sin(W.k*.9+L.i)-u.head.rotation.y)*Math.min(1,dt*4)}
+ L.k+=dt
+ if(L.ph==='call'){
+   // Three barks, two seconds of bobbing, two more barks.
+   watch();const a=3*PRAIRIE_BARK,b=a+2
+   if(L.k<a)bark(L.k);else if(L.k<b){const q=Math.abs(Math.sin((L.k-a)*Math.PI*1.5));pose(.55*q,-.35*q,-.3*q);tail(.8)}else bark(L.k-b)
+   if(L.k>=b+2*PRAIRIE_BARK){L.ph='run';L.k=0;W.bolt=W.k}return}
+ if(L.ph==='alert'){watch();pose(-.02,-.12,0,.03);tail(.2);if(W.bolt&&W.k-W.bolt>L.late){L.ph='run';L.k=0}return}
+ if(L.ph==='run'){if(go(hx,hz,1.5,.25)){L.ph='dive';L.k=0;L.from=[p.x,p.y,p.z]}return}
+ if(L.ph==='dive'){const q=Math.min(1,L.k/.5),s=q*q*(3-2*q),d=Math.max(0,(q-.3)/.7);u.body.rotation.x=1.15;u.head.rotation.x=-.5+.4*s;prairieFeet(u,1.2*dt)
+   g.rotation.x=1.5*s;p.x=L.from[0]+(hx-L.from[0])*s;p.z=L.from[2]+(hz-L.from[2])*s;p.y=L.from[1]+(top-L.from[1])*s-.6*d*d;u.under=true
+   if(q>=1){L.ph='down';L.k=0;A.hidden=true}return}
+ if(L.ph==='down'){if(W.up&&W.k>W.up+L.late){L.ph='peek';L.k=0;g.rotation.x=0;g.rotation.y=W.dir;u.body.rotation.x=.02;u.head.rotation.set(0,0,0);u.arms.rotation.x=0;u.tail.rotation.x=0;p.set(hx,top-.5,hz);A.hidden=false}return}
+ if(L.ph==='peek'){const q=Math.min(1,L.k/.9);p.y=top-.5+.31*q*q*(3-2*q);pose(.02,-.1,0);u.head.rotation.y+=(1.1*Math.sin(L.k*1.7+L.i)-u.head.rotation.y)*e
+   if(W.clear&&W.k>W.clear+.6+L.late){L.ph='climb';L.k=0;L.y=p.y}return}
+ if(L.ph==='climb'){const q=Math.min(1,L.k/.7);p.y=L.y+(top-L.y)*q*q*(3-2*q);pose(.3*Math.sin(Math.PI*q),-.1,-.5*Math.sin(Math.PI*q));if(q>=1){p.y=top;u.under=false;L.ph='home';L.k=0}return}
+ if(L.ph==='watch'){
+   // The first watcher takes up the bark, and gives the all clear once every head is out.
+   watch();const on=W.bolt&&W.k>W.bolt+1.5&&!W.up
+   if(L.lead&&W.up&&!W.clear&&W.k>W.up+5.5){W.clear=W.k;L.yip=1.15}
+   if(L.yip>0){L.yip-=dt;const k=1.15-L.yip,q=k<.3?Math.sin(k/.3*Math.PI/2):k<.7?1:Math.max(0,1-(k-.7)/.45);u.body.rotation.x=-.3*q;u.body.scale.y=1+.2*q;u.arms.rotation.x=-2.6*q;u.head.rotation.x=-.9*q;prairieFeet(u)}
+   else if(on&&(L.lead||W.k>W.bolt+7))bark(W.k+(L.lead?0:.7));else{pose(-.02,-.12,0,.03);tail(.2)}
+   if(W.clear&&W.k>W.clear+3){L.ph='home';L.k=0}return}
+ if(!L.in){if(go(me.home[0],me.home[2],.6,0)){p.set(...me.home);L.in=true}return}
+ pose(.05,-.05,0);tail(0);if(face(me.a0,4)<.02&&Math.abs(u.tail.rotation.x)<.02){u.tail.rotation.x=0;me.al=null;me.busy=false;W.left--}
+}
+function prairieDogs(list){const dogs=[],row={next:20+Math.random()*50,on:null,town:null,scare:45+Math.random()*60}
+ const scare=dt=>{
+   if(row.town){const W=row.town;W.k+=dt;if(W.bolt&&!W.up&&W.k>W.bolt+W.hide)W.up=W.k;if(W.left<=0){row.town=null;row.scare=200+Math.random()*200;row.next=Math.max(row.next,25)}return}
+   row.scare-=dt;if(row.scare>0||dogs.length<5)return
+   if(row.on||dogs.some(d=>d.gr||d.held>0||d.yipping)){row.scare=2;return}
+   const i=Math.random()*5|0,by=dogs.map((d,j)=>[Math.hypot(d.home[0]-dogs[i].home[0],d.home[2]-dogs[i].home[2]),j]).sort((a,b)=>a[0]-b[0]).map(q=>q[1])
+   row.town={k:0,dir:Math.random()*tau,bolt:0,up:0,clear:0,hide:9+Math.random()*6,left:5}
+   by.forEach((j,n)=>{const d=dogs[j];d.busy=true;d.al={town:row.town,i:j,k:0,ph:n?n<3?'alert':'watch':'call',late:n*.55,lead:n===3,hole:prairieBurrows[j]}})
+ }
  // Every couple of minutes two of the four round the open sand quarrel.
  const quarrel=dt=>{
    if(row.on){if(row.on.left<=0){row.on=null;row.next=80+Math.random()*90}return}
-   row.next-=dt;if(row.next>0)return
+   row.next-=dt;if(row.next>0||row.town)return
    if(dogs.some(d=>d.gr||d.held>0)){row.next=3;return}
    const free=dogs.slice(0,4);if(free.length<2)return
    const who=[free.splice(Math.random()*free.length|0,1)[0],free.splice(Math.random()*free.length|0,1)[0]],[A,B]=who.map(d=>d.home),d=Math.hypot(B[0]-A[0],B[2]-A[2]),[cx,cz]=PRAIRIE_LOOP,x=(B[0]-A[0])/d*.3,z=(B[2]-A[2])/d*.3
@@ -7191,7 +7238,9 @@ function prairieDogs(list){const dogs=[],row={next:20+Math.random()*50,on:null}
      const me={g,home:[x,y,z],a0,gr:null,held:0,next:60+Math.random()*200};dogs.push(me)
      return (A,t,dt)=>{
        const e=Math.min(1,dt*4)
-       if(dogs[0]===me)quarrel(dt)
+       if(dogs[0]===me){quarrel(dt);scare(dt)}
+       me.yipping=yip>0
+       if(me.al){prairieAlarm(me,A,dt);if(!me.al){mode='sit';left=4+Math.random()*8;pitch=u.body.rotation.x;yip=0;u.body.scale.y=1}return}
        if(me.row){prairieRow(me,dt,t);if(!me.row){mode='sit';left=4+Math.random()*8;pitch=u.body.rotation.x;yip=0}return}
        if(me.gr){if(prairieGreet(me,dt,t)){mode='sit';left=4+Math.random()*8;pitch=u.body.rotation.x}return}
        if(me.held>0){me.held-=dt;const w=me.by.g.position;g.rotation.y+=wrapA(Math.atan2(w.x-g.position.x,w.z-g.position.z)-g.rotation.y)*Math.min(1,dt*5)
@@ -7199,7 +7248,7 @@ function prairieDogs(list){const dogs=[],row={next:20+Math.random()*50,on:null}
          u.head.rotation.x+=((near?-.15+.08*Math.sin(t*6+1):-.05)-u.head.rotation.x)*e;u.head.rotation.z+=((near?-.3:0)-u.head.rotation.z)*e;u.body.scale.y=1;prairieFeet(u);yip=0
          if(me.held<=0){u.head.rotation.z=0;g.rotation.y=a0;mode='sit';left=3+Math.random()*6;pitch=u.body.rotation.x}return}
        left-=dt;me.next-=dt
-       if(me.next<=0&&yip<=0&&!row.on){me.next=90+Math.random()*210;const c=dogs.filter(o=>o!==me&&!o.gr&&!(o.held>0)&&!o.busy&&Math.hypot(o.home[0]-x,o.home[2]-z)<3.4);if(c.length){const o=c[Math.random()*c.length|0];me.gr={o,ph:'go',k:0};o.held=16;o.by=me;return}}
+       if(me.next<=0&&yip<=0&&!row.on&&!row.town){me.next=90+Math.random()*210;const c=dogs.filter(o=>o!==me&&!o.gr&&!(o.held>0)&&!o.busy&&Math.hypot(o.home[0]-x,o.home[2]-z)<3.4);if(c.length){const o=c[Math.random()*c.length|0];me.gr={o,ph:'go',k:0};o.held=16;o.by=me;return}}
        if(yip>0){yip-=dt;const k=1.15-yip,r=k<.3?Math.sin(k/.3*Math.PI/2):k<.7?1:Math.max(0,1-(k-.7)/.45)
          u.body.rotation.x=-.3*r;u.body.scale.y=1+.2*r;u.arms.rotation.x=-2.6*r;prairieFeet(u);u.head.rotation.x=-.9*r;u.head.rotation.y*=.8
          if(yip<=0){u.body.scale.y=1;if(--yips>0)yip=1.15}return}

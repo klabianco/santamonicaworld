@@ -40,7 +40,8 @@ program.push(`{
    for(const dog of dogs){
      const p=dog.g.position
      assert.ok(inside(p.x,p.z,DUNES_YARD)&&p.x<214.4)
-     assert.ok(Math.abs(p.y-prairieGround(p.x,p.z))<.02,'Burrow contact')
+     if(dog.g.userData.under)assert.ok(prairieBurrows.some(([x,z])=>Math.hypot(x-p.x,z-p.z)<.27),'Dives only at a burrow')
+     else assert.ok(Math.abs(p.y-prairieGround(p.x,p.z))<.02,'Burrow contact')
    }
  }
  for(let i=0;i<9000;i++)tick(1/30)

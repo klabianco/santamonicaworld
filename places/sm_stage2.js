@@ -1720,6 +1720,26 @@ export function* buildPalisades(g, P3){ const grp = new THREE.Group(), mat = mat
     for (const m of [outM, inM]){ const me = add(geo, 0, s, t, 1.55, 0, ry, 0, m); me.scale.set(1.04, .97, .92); }
     for (const k of [-1, 1]) addSolid(s - .5, t + k*1.05, .75); addSolid(s - 1.25, t, .6);
     spot(s + 1.4, t, 2.6, '🌅 Gestation III', '🌅 Gestation III', 'Baile Oakes carved it from cedar in 1990. It points at the winter solstice sunset.'); }
+  yield;
+  // memorial stones, from Commons photos (Santa Monica and Venice, Sept 2022, 140, 141, 142 and 158; spots from their camera GPS and headings):
+  //   between Wilshire and California near the curb, a tall tan sandstone boulder with a green bronze tablet for Cabrillo's 1542 discovery of the bay
+  //   (Native Sons of the Golden West), a gray cut block with the dark plaque to George T. Hastings, author of "Trees of Santa Monica" (1963), and a low
+  //   square stone to a tree lover (1905-2000); north of Palisades Ave, a gray granite boulder with the George Washington bicentennial tablet, his
+  //   portrait in a medallion on top (Daughters of the American Revolution, Feb 22, 1932). (Guesses: the sizes, the exact spots within a few meters.)
+  { const tab = (lines, bg, fg, w, h) => canvasTex(256, Math.round(256*h/w), (x, W, H) => { x.fillStyle = bg; x.fillRect(0, 0, W, H); x.strokeStyle = fg; x.lineWidth = 4; x.strokeRect(6, 6, W - 12, H - 12); x.fillStyle = fg; x.textAlign = 'center';
+      lines.forEach((L, i) => { x.font = (i === 1 ? 'bold 20px' : '13px') + ' Georgia, serif'; x.fillText(L, W/2, 28 + i*(H - 40)/lines.length); }); }, false);
+    const rock = (s, t, w, h, d, hex, seed) => { const R = mulberry(seed), ge = new THREE.IcosahedronGeometry(1, 2), P = ge.attributes.position;
+      for (let i = 0; i < P.count; i++){ const y = P.getY(i), k = .9 + R()*.18; P.setXYZ(i, P.getX(i)*k*(1 - Math.max(0, y)*.35), Math.max(y, -.15), P.getZ(i)*k*(1 - Math.max(0, y)*.35)); } ge.computeVertexNormals(); ge.scale(w/2, h/1.15, d/2);
+      const me = new THREE.Mesh(ge, std(hex, .95)); me.position.set(...P3(s, t, landH(s, t) + .15*h/1.15)); grp.add(me); addSolid(s, t, Math.max(w, d)*.45); };
+    const plate = (s, t, y, w, h, tex, ry, rx = 0) => { const pl = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: .5, metalness: .5 })); pl.position.set(...P3(s, t, landH(s, t) + y)); pl.rotation.order = 'YXZ'; pl.rotation.set(rx, ry, 0); grp.add(pl); };
+    rock(383.5, -1011.1, 1.0, 1.7, 1.5, 0xb3a68c, 1542); plate(383.5 - .44, -1011.1, .95, .62, .45, tab(['IN COMMEMORATION OF THE', 'CABRILLO', 'DISCOVERY OF SANTA MONICA BAY', 'NATIVE SONS OF THE GOLDEN WEST'], '#35594c', '#a9c4b5', .62, .45), -Math.PI/2);
+    spot(382, -1011.1, 2.2, '📜 Cabrillo stone', '📜 Cabrillo', 'Juan Rodríguez Cabrillo sailed into this bay in October 1542.');
+    { const s = 387.1, t = -1004.2, y = landH(s, t); const b = new THREE.Mesh(new THREE.BoxGeometry(.75, .6, 1.05), std(0xb9b5ab, .9)); b.position.set(...P3(s, t, y + .3)); grp.add(b); addSolid(s, t, .5);
+      plate(s + .38, t, .32, .8, .42, tab(['TO HONOR', 'GEORGE T HASTINGS', 'AUTHOR OF TREES OF SANTA MONICA', 'OCTOBER 10, 1963'], '#2c2b28', '#b9b29c', .8, .42), Math.PI/2); }
+    { const s = 381.2, t = -1009.6, y = landH(s, t); const b = new THREE.Mesh(new THREE.BoxGeometry(.9, .4, .9), std(0xa59d90, .95)); b.position.set(...P3(s, t, y + .2)); grp.add(b);
+      plate(s, t, .405, .5, .34, tab(['OF OUR LIVING', 'THE TREES', '(1905-2000)'], '#2f3b36', '#b0b8a8', .5, .34), 0, -Math.PI/2); }
+    rock(380.4, -1907.6, .95, 1.35, 1.25, 0x9a9a96, 1732); plate(380.4 - .4, -1907.6, .7, .56, .4, tab(['1732 · 1932', 'GEORGE WASHINGTON', 'TWO-HUNDREDTH BIRTHDAY', 'DAUGHTERS OF THE AMERICAN REVOLUTION'], '#4a3f30', '#c2ad86', .56, .4), -Math.PI/2);
+    spot(379, -1907.6, 2, '📜 Washington stone', '📜 George Washington, 1732', 'Put here on his 200th birthday, February 22, 1932.'); }
   // the totem pole at Ocean and San Vicente (given to the city in 1926; carved about 1925, said to be Tlingit work from Alaska): a wolf at the bottom
   //   (runners tap its nose for luck), a bear, a fish and a raven on top, about 5.5 m tall. (Its paint colors aren't documented: classic black, red and blue-green on cedar is a guess.)
   { const t = northT(9) + 6, s = parkS(t, 5, 2), cedar = 0x8a5a3a, tex = canvasTex(256, 1024, (x, w, h) => { x.fillStyle = '#8a5a3a'; x.fillRect(0, 0, w, h);

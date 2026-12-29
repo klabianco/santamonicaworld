@@ -686,10 +686,13 @@ function devilActor(x,z,a){
    B(p,'#362c2b',0,-.028,.191,.084,.054,.095,round)
    B(p,'#0d0d0d',0,-.018,.273,.047,.031,.021)
    for(const s of [-1,1]){
-     B(p,'#803834',s*.097,.121,.019,.051,.066,.024,round)
-     B(p,'#d98a8a',s*.097,.128,.035,.039,.051,.016)
      B(p,'#85563a',s*.095,.034,.178,.018);B(p,'#160f11',s*.099,.035,.188,.013)
    }})
+ // The ears are a part of their own, with their own material, so they can flush (devilEars).
+ g.userData.ears=limb(g.userData.head,0,0,0,p=>{for(const s of [-1,1]){
+   B(p,'#803834',s*.097,.121,.019,.051,.066,.024,round)
+   B(p,'#d98a8a',s*.097,.128,.035,.039,.051,.016)
+ }})
  g.userData.jaw=limb(g.userData.head,0,-.058,.098,j=>{
    B(j,c,0,-.027,.077,.087,.037,.106,round);B(j,'#c4667a',0,-.002,.078,.074,.019,.094)
    for(const s of [-1,1])L(j,'#f2eee4',[s*.049,0,.127],[s*.043,.044,.127],.013,cone)
@@ -705,6 +708,72 @@ function devilActor(x,z,a){
 // "Usually nocturnal; will come out during the day to lie in sun"). About one stop in three, a devil flops down flat on
 // its belly, forelegs stretched out in front and hind legs out behind, chin low, and lies there in the sun for a minute
 // or two before scrambling up again. Estimates: how often, how long, the pose.
+// The devils' face-off: sources and guesses are in habitats/tasmanian-devil.md. One walks up to the other nose to nose,
+// their ears flush red, one sneezes, both gape, and most times they stand up on hind legs and tails, forepaws on each
+// other, and wrestle with open jaws. Then the loser trots off.
+function devilEars(u){
+ for(const m of u.ears.children){if(!m.isMesh)continue
+   if(!u.earMat){const o=m.material,c=u.earMat=o.clone();c.onBeforeCompile=o.onBeforeCompile;c.customProgramCacheKey=o.customProgramCacheKey}
+   m.material=u.earMat;const f=u.flush||0;m.material.color.setRGB(1+.12*f,1-.6*f,1-.62*f)}
+}
+function devilStep(me,x,z,v,t,dt,a){
+ const g=me.g,u=g.userData,p=g.position,dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz),off=wrapA(Math.atan2(dx,dz)-g.rotation.y)
+ g.rotation.y+=Math.max(-3.2*dt,Math.min(3.2*dt,off))
+ const m=Math.min(d,v*dt*Math.max(0,Math.cos(off)));if(d>.001){p.x+=dx/d*m;p.z+=dz/d*m}
+ me.ph=(me.ph||0)+(m+Math.abs(off)*dt*.1)/.36*Math.PI*2
+ u.legs.forEach((l,i)=>l.rotation.x=.6*Math.min(1,.35+m/dt)*Math.sin(me.ph+(i===0||i===3?0:Math.PI)))
+ u.head.rotation.x*=.9;u.head.rotation.y*=.9;devilLife(g,t,dt,'walk');return d
+}
+function devilRoom(x,z){return insideBy(x,z,DEVIL_YARD,.7)&&trunkGap(x,z)>.6&&Math.hypot(x-180,z+10)>1.7&&Math.hypot(x-188,z+9)>1.5}
+function devilStart(pair){
+ const k=Math.random()<.5?0:1,A=pair[k],B=pair[1-k],p=A.g.position,q=B.g.position,d=Math.hypot(p.x-q.x,p.z-q.z)
+ if(d<1||d>11)return false
+ const n=[(p.x-q.x)/d,(p.z-q.z)/d]
+ for(let r=-.5;r<d;r+=.4)if(!devilRoom(q.x+n[0]*r,q.z+n[1]*r))return false
+ const S={A,B,k:-1,go:0,n,q:[q.x,q.z],M:[q.x+n[0]*.43,q.z+n[1]*.43],wr:Math.random()<.75?6+Math.random()*4:0,loser:Math.random()<.5?A:B}
+ for(const w of [A,B]){w.sp=S;w.g.userData.sun=0;w.g.userData.dy=0;w.to=null}
+ return true
+}
+function devilSpar(S,me,t,dt,a){
+ const g=me.g,u=g.userData,p=g.position,lead=me===S.A,dir=lead?-1:1,e=Math.min(1,dt*6),s=g.scale.x,sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+ const face=Math.atan2(S.n[0]*dir,S.n[1]*dir);u.dn=20+Math.random()*20
+ if(S.k<0){
+   if(lead&&u.sk>0){u.head.rotation.x*=1-e;devilLife(g,t,dt,'look')} // up from sunbathing first
+   else if(lead){S.go+=dt;if(devilStep(me,S.q[0]+S.n[0]*.86,S.q[1]+S.n[1]*.86,.8,t,dt,a)<.015)S.k=0;else if(S.go>20)devilPart(S)}
+   else{g.rotation.y+=Math.max(-2*dt,Math.min(2*dt,wrapA(face-g.rotation.y)));u.legs.forEach(l=>l.rotation.x*=1-e);u.head.rotation.x+=(.1-u.head.rotation.x)*e;u.head.rotation.y*=1-e;devilLife(g,t,dt,'look')}
+   return}
+ if(lead)S.k+=dt
+ const k=S.k,W=7.2,end=W+S.wr
+ if(k>=end&&me===S.loser&&!me.to){me.to=[p.x,p.z];for(const an of [0,.6,-.6,1.2,-1.2]){const x=p.x-Math.sin(face+an)*3,z=p.z-Math.cos(face+an)*3;if(devilRoom(x,z)&&devilRoom((x+p.x)/2,(z+p.z)/2)){me.to=[x,z];break}}}
+ if(me.to){if(devilStep(me,me.to[0],me.to[1],1.2,t,dt,a)<.05||k>end+5)devilPart(S);return}
+ // Nose to nose, ears flushing.
+ u.flush=Math.max(u.flush||0,sm((k-.6)/2.2));g.rotation.y+=wrapA(face-g.rotation.y)*e
+ u.legs.forEach(l=>l.rotation.x*=1-e);u.head.rotation.y*=1-e;u.head.rotation.z*=1-e;devilLife(g,t,dt,'look')
+ const off=lead?0:.9,sn=k-1.7-off*1.2,sneeze=sn>0&&sn<.5?Math.sin(Math.PI*Math.min(1,sn/.18))*(sn<.18?-.25:0)+(sn>=.18?.45*Math.sin(Math.PI*(sn-.18)/.32):0):0
+ const gp=sm((k-3.9-off)/.5)*sm((7-k)/.4),up=S.wr?sm((k-W+.3)/.9)*sm((end-k)/.6):0
+ const w=k-W,push=.07*Math.sin(w*1.9)+.03*Math.sin(w*4.3),th=up*(1.02+.07*Math.sin(w*2.6+off*3))
+ u.head.rotation.x=(.12+sneeze)*(1-gp)*(1-up)-.42*gp*(1-up)+(th*.8-.05+.12*Math.sin(w*3.1+off*2))*up
+ u.head.rotation.y=(.4+.16*Math.sin(w*2.3))*up;u.head.rotation.z=.3*Math.sin(w*2.3+off)*up
+ u.jaw.rotation.x=1.2*gp*(1-up)+(.75+.3*Math.sin(w*5.2+off*4))*up
+ // Up on its hind legs: the hind paws stay planted, a little closer to the other devil than when it stood on all fours.
+ const D=(1.138+(.52-1.138)*up)/2,hx=S.M[0]-S.n[0]*dir*D+S.n[0]*push*up,hz=S.M[1]-S.n[1]*dir*D+S.n[1]*push*up,h=.16,sn1=Math.sin(th),cs=Math.cos(th),fw=(.2+h*sn1-.2*(1-cs))*s
+ p.x=hx+S.n[0]*dir*fw;p.z=hz+S.n[1]*dir*fw
+ if(up>0){
+   p.y=H(hx,hz)+(h-h*cs+.2*sn1)*s;g.rotation.x=g.rotation.x*(1-up)-th
+   u.legs.forEach((l,i)=>{const paw=l.userData.paw;l.position.y+=(h-l.position.y)*up;l.rotation.x=i>1?th:(-.35+.22*Math.sin(w*4.6+i*2+off))*up;paw.rotation.x=i>1?0:.35*up})
+   u.tail.rotation.x=th+.12*up;u.tail.rotation.y*=1-up
+ }else u.tail.rotation.x=0
+}
+function devilPart(S){for(const w of [S.A,S.B]){w.sp=null;w.to=null;const u=w.g.userData;u.tail.rotation.x=0;u.head.rotation.z=0;for(const l of u.legs)l.rotation.x=0;outbackPaws(w.g,false,false)}S.pair.next=150+Math.random()*180}
+function devilPair(){
+ const pair=[];pair.next=40+Math.random()*60
+ return (g,brain)=>{const me={g};pair.push(me);devilEars(g.userData)
+   return (a,t,dt)=>{const u=g.userData
+     if(u.flush>0){u.flush=Math.max(0,u.flush-dt/25);devilEars(u)}
+     if(me.sp){devilSpar(me.sp,me,t,dt,a);return}
+     brain(a,t,dt)
+     if(me===pair[0]&&pair.length>1){pair.next-=dt;if(pair.next<=0){if(devilStart(pair))pair[0].sp.pair=pair;else pair.next=3}}}}
+}
 function devilHold(at,g){const u=g.userData;if(Math.random()<.35){u.sun=40+Math.random()*80;return u.sun+.6}return 0}
 function devilLife(g,t,dt,mode){const u=g.userData;u.tail.rotation.y=(mode==='walk'?.24:.065)*Math.sin(t*(mode==='walk'?6:1.8));u.dn=(u.dn??10+Math.random()*30)-dt;u.dy=u.dy||0
  if(mode==='walk'){if(u.sk){u.sk=0;u.legs.forEach(l=>l.rotation.x=0);u.head.rotation.x=0}u.sun=0}

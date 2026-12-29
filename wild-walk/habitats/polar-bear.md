@@ -9,6 +9,7 @@ Notes for the swimming bear in `wild-walk/life.js` (`polarSwimmer`, `swimmer`). 
 | PB2 | San Diego Zoo Animals & Plants "Polar Bear": "From the underwater viewing room, you can see how agile and playful these Arctic bruins really are. In fact, they're known to swim right up to the glass to check out all the humans on display." | page undated; read 2026-12-17 | https://zoo.sandiegozoo.org/animals/polar-bear |
 | PB3 | San Diego Zoo Animals & Plants "Polar Bear", At the Zoo: outdoor viewing follows the water level up to the beach area, "where bears often dig around or take a nap—just like they would in the Arctic". | undated; read 2026-12-29 | https://animals.sandiegozoo.org/animals/polar-bear |
 | PB4 | Polar Bears International, "Behavior": "Landlocked bears sleep on the tundra or dig sleeping pits in the sand or gravel ridges along the shore." | undated; read 2026-12-29 | https://polarbearsinternational.org/polar-bears-changing-arctic/polar-bear-facts/behavior/ |
+| PB5 | San Diego Zoo Animals & Plants "Polar Bear", Family Life: "Polar bears are highly intelligent and playful"; "Individual polar bears have been observed sliding repeatedly downhill or across ice for no apparent reason other than just for the fun of it!" | undated, © 2026; read 2026-12-29 | As PB3 |
 
 ## Changelog
 ### 2026-12-16: forepaws paddle, hind legs trail
@@ -50,3 +51,16 @@ Notes for the swimming bear in `wild-walk/life.js` (`polarSwimmer`, `swimmer`). 
   - The first version could get stuck behind a tree or the pool and never reach a bed. It now goes round the pool in steps, and wanders off before trying again. Started from seven places round the pool, it dug within 6 minutes each time (before the tree fix), and six test runs in a row passed after it.
 - Verified for this zoo: bears dig around and nap on the beach. Verified for the species: sleeping pits near the shore.
 - Estimates: where the beds are (open, level ground in view of the path), their size and color, how long it digs and naps, and the strokes. The real beach isn't modelled: the zoo's page doesn't say what it is made of.
+### 2026-12-29: sliding down the bank for fun
+- Source: PB5.
+- Before: the shore bear wandered, dug and napped. It stood level on sloping ground, so its paws missed the slope by 26 cm on average.
+- Change:
+  - Every few minutes the shore bear goes to the top of the bank above the beds. It lies down facing downhill, kicks off with its hind legs and slides about 7 m on its belly, dropping about 2 m. It gets up, walks back to the top and goes again, two or three slides in all.
+  - The bear now leans with the slope whenever it is on all fours or lying down. The paws miss the ground by about 8 cm on average.
+- Check:
+  - From the covered viewing by the glass at (-359.6, 317) the sliding bear is about 12 m away in plain view and comes towards the visitor.
+  - 25 simulated minutes: 11 slides, 5 digs, never in the pool or outside the yard, no jumps.
+  - 60 fps before and after, no page errors. `tests/zoo-path-plunge.cjs` checks the slides, the speed and that the belly touches the ground.
+- Verified for the species: sliding downhill repeatedly. The zoo's page doesn't say its own bears do it.
+- Estimates: where it slides, the speed (up to 2.7 m/s), how often, the number of slides, the pose and the kicks. The bank here is bare earth and grass, not ice, so a real bear would slide less easily.
+- Still open: the zoo's animals cast no shadow, so the bear can look slightly above the ground although it touches it.

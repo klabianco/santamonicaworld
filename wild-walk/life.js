@@ -4164,6 +4164,49 @@ function polarDig(g,t,dt,mode,st){
  if(done){st.on=false;u.dirt.visible=false;u.body.rotation.x=0;u.head.rotation.y=0;for(const l of u.legs)l.rotation.x=0;return false}
  return true
 }
+// The shore bear slides down the bank on its belly, gets up, walks back to the top and does it again. Sources and guesses
+// are in habitats/polar-bear.md. SLIDE: the top and the foot of the run.
+const POLAR_SLIDE=[[-342,312.5],[-347.2,317.2]]
+function polarSlide(g,wander,st){
+ const u=g.userData,p=g.position,[A,Z]=POLAR_SLIDE,L=Math.hypot(Z[0]-A[0],Z[1]-A[1]),dx=(Z[0]-A[0])/L,dz=(Z[1]-A[1])/L,down=Math.atan2(dx,dz)
+ const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+ let m=null,k=0,left=0,v=0,q=0,flat=0,ph=0,skew=0,way=1
+ const go=n=>{m=n;k=0}
+ // Walk or turn on the spot, a pigeon-toed pacing step as when it wanders.
+ const walk=(to,dt)=>{const X=to[0]-p.x,Y=to[1]-p.z,d=Math.hypot(X,Y),off=wrapA(Math.atan2(X,Y)-g.rotation.y),w=Math.max(-1.1*dt,Math.min(1.1*dt,off));g.rotation.y+=w
+   v+=((Math.abs(off)>.4?0:.85)-v)*Math.min(1,dt*3);const s=Math.min(d,v*dt);p.x+=X/(d||1)*s;p.z+=Y/(d||1)*s;pace(s+Math.abs(w)*.4);return d}
+ const pace=s=>{ph+=s/1.26*Math.PI*2;u.legs.forEach((l,i)=>l.rotation.x+=(.38*Math.sin(ph+(i%2)*Math.PI)-l.rotation.x)*.25);u.head.rotation.x+=(.12-u.head.rotation.x)*.05;u.head.rotation.y*=.95}
+ return (a,t,dt)=>{
+   st.slip-=dt
+   if(!m){
+     if(st.slip>0||st.on||st.bed||Math.hypot(p.x-A[0],p.z-A[1])>.6||u.bl>.02||Math.abs(u.body.rotation.x)>.02)wander(a,t,dt)
+     else{left=2+Math.floor(Math.random()*2);v=.6;go('climb')}
+   }
+   if(m){
+     k+=dt;u.slide=m;const [fl,fr,bl,br]=u.legs,e=Math.min(1,dt*6)
+     if(m==='climb'){if(walk(A,dt)<.03)go('face')}
+     else if(m==='face'){const off=wrapA(down-g.rotation.y),w=Math.max(-1.1*dt,Math.min(1.1*dt,off));g.rotation.y+=w;pace(Math.abs(w)*.4);if(Math.abs(off)<.02){q=0;v=0;way=Math.random()<.5?1:-1;go('drop')}}
+     else if(m==='drop'){flat=sm(k/1.2);if(k>1.3)go('slide')}
+     else if(m==='slide'){
+       // A few kicks to get going, then the slope does the rest, until the ground levels out.
+       v=Math.min(2.7,v+(k<1.2?1.1:.95)*dt,Math.sqrt(2*2.4*Math.max(0,L-q))+.02);q=Math.min(L,q+v*dt);p.x=A[0]+dx*q;p.z=A[1]+dz*q
+       skew=way*.32*sm((q-1.5)/(L-2));g.rotation.y=down+skew;if(q>L-.02)go('rest')}
+     else if(m==='rest'){if(k>1.6)go('rise')}
+     else if(m==='rise'){flat=1-sm(k/1.2);if(k>1.25){flat=0;v=0;left--;if(left>0)go('climb');else{m=null;u.slide=null;st.slip=150+Math.random()*170;st.fresh=true;st.want=null}}}
+     u.body.position.y=.45
+     if(flat>0){const l=flat,kick=m==='slide'&&k<2?Math.max(0,Math.sin(k*8))*(1-sm((k-1.2)/.8)):0,alt=m==='slide'&&k<2?Math.max(0,-Math.sin(k*8))*(1-sm((k-1.2)/.8)):0
+       u.body.position.y=Math.max(.45-.32*l,mammalSupport(u.body,0))
+       fl.rotation.x+=(-1.4*l+(1-l)*fl.rotation.x-fl.rotation.x)*e;fr.rotation.x+=(-1.4*l+(1-l)*fr.rotation.x-fr.rotation.x)*e
+       bl.rotation.x+=((1.4-.75*kick)*l-bl.rotation.x)*e;br.rotation.x+=((1.4-.75*alt)*l-br.rotation.x)*e
+       if(m==='rise'){const z=Math.min(1,dt*5);for(const x of u.legs)x.rotation.x+=((x===fl||x===fr?-1.4:1.4)*l-x.rotation.x)*z}
+       u.head.rotation.x+=((m==='rest'?-.1+.12*Math.sin(k*2):-.22)*l-u.head.rotation.x)*e;u.head.rotation.y+=((m==='rest'?.5*Math.sin(k*2.4):-.5*skew)*l-u.head.rotation.y)*e}
+     bearFeet(u,m==='climb'||m==='face')
+     p.y=H(p.x,p.z)
+   }
+   // Lean with the hill, except when it stands up on its hind legs.
+   catGrade(g);const up=1-Math.max(0,Math.min(1,-u.body.rotation.x/1.2));g.rotation.x*=up;g.rotation.z*=up
+ }
+}
 // Polar Bear Plunge: the polar bear that stood frozen on the rocks now walks the tundra shore beside the pool (one more
 // bear stays in the water): the long pigeon-toed shuffle with the head swinging low, sniffing about, now and then rising
 // on its hind legs to look around, and lying down to rest. Guesses: the land area (OSM habitat outline minus the pool),
@@ -4175,16 +4218,19 @@ AREA_HOOKS.push([-337,339,()=>{const yard=data.edge[0],[pool]=data.water[5],xs=y
    let ok=true;for(let k=1;k<10&&ok;k++){const f=k/10;ok=!inside(at[0]+(x-at[0])*f,at[1]+(z-at[1])*f,pool)};if(ok){at=[x,z];return at}}return null}
  if(!land(...at)){const p=spot();if(p)at=p}
  // Now and then it heads for one of its beds. A finished bed is only tidied before the next nap.
- const beds=polarBeds||(polarBeds=POLAR_BEDS.map(q=>{const pit=polarPit(...q);scene.add(pit);return {at:q,pit,depth:0,shown:0}})),st={bed:null,on:false,k:0,dur:0,wait:15+Math.random()*30},life=bearLife(null);let bear=null
+ const beds=polarBeds||(polarBeds=POLAR_BEDS.map(q=>{const pit=polarPit(...q);scene.add(pit);return {at:q,pit,depth:0,shown:0}})),st={bed:null,on:false,k:0,dur:0,wait:15+Math.random()*30,slip:35+Math.random()*50},life=bearLife(null);let bear=null
  const way=(x,z)=>{const p=bear.position;for(let k=1;k<=14;k++){const f=k/14;if(inside(p.x+(x-p.x)*f,p.z+(z-p.z)*f,pool))return false}return true}
  // If a tree turns it back, it wanders somewhere else before it tries again.
  const goal=()=>{const again=st.tried;st.tried=false;if(bear&&st.wait<=0&&!again){st.tried=true;const ok=beds.filter(b=>way(b.at[0],b.at[1]));if(ok.length){const b=ok[Math.floor(Math.random()*ok.length)],[x,z,a]=b.at;st.bed=b;st.k=0;st.want=[x-Math.sin(a)*.62,z-Math.cos(a)*.62];return at=st.want}
    // The pool is in the way: go round by the nearest of these to the beds that it can walk straight to.
    const q=[[-338,318],[-334,325],[-331.5,332],[-331,339],[-331.5,345],[-335,351]].find(([x,z])=>land(x,z)&&way(x,z)&&Math.hypot(x-bear.position.x,z-bear.position.z)>1.5);if(q){st.want=null;return at=q}}
-   st.want=null;return spot()}
- roam(()=>bearActor(at[0],at[1],1.2,false,false,true),yard,{speed:.8,leg:.6,swing:.4,bob:.03,gait:'pace',pause:[10,30],graze:.45,turn:1,space:2.5,spot:goal,rise:bearRise,
+   st.want=null
+   if(bear&&!again&&st.slip<=0){st.tried=true;const top=POLAR_SLIDE[0];if(way(...top))return at=[...top]
+     const q=[[-338,318],[-334,325],[-331.5,332],[-331,339],[-331.5,345],[-335,351]].find(([x,z])=>land(x,z)&&way(x,z)&&Math.hypot(x-bear.position.x,z-bear.position.z)>1.5);if(q)return at=q}
+   return spot()}
+ actor(()=>bearActor(at[0],at[1],1.2,false,false,true),g=>polarSlide(g,roamer(g,yard,{interrupt:()=>{const q=st.fresh;st.fresh=false;return q},speed:.8,leg:.6,swing:.4,bob:.03,gait:'pace',pause:[10,30],graze:.45,turn:1,space:2.5,spot:goal,rise:bearRise,
    atGoal:(q,g)=>{st.tried=false;if(!st.bed||q!==st.want)return 0;const u=g.userData;st.on=true;st.k=0;st.dur=st.bed.depth?5+Math.random()*3:16+Math.random()*6;u.bed=st.dur+4+100+Math.random()*120;st.wait=150+Math.random()*150;return -(st.dur+4)},
-   extra:(g,t,dt,mode,a)=>{bear=g;st.wait-=dt;if(!polarDig(g,t,dt,mode,st))life(g,t,dt,mode,a)}})}])
+   extra:(g,t,dt,mode,a)=>{bear=g;st.wait-=dt;if(!polarDig(g,t,dt,mode,st))life(g,t,dt,mode,a)}}),st))}])
 // The grizzly brothers play-wrestle (San Diego Zoo Animals & Plants "Grizzly Bear", read 2026-12-17: "the Zoo is home to
 // two grizzly bear brothers, Scout and Montana"; "The brothers play and enjoy each other's company"; "Scout is always eager
 // to play". SDZWA fact sheet "Brown Bear", Behavior & Ecology, updated 2026-01-14: "Bears of all ages play"; "Young bears

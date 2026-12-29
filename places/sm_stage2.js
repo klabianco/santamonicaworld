@@ -3615,6 +3615,24 @@ export function* buildOcean800(g, P3){ const grp = new THREE.Group(), mat = mate
     for (const t of [t0 + 1, t1 - 1]) bx(S - 4.6, S - .5, t - .5, t + .5, 0, 1, 0x35602d); bx(S - 4.6, S - 3.6, t0 + 1, dc - 2.5, 0, 1, 0x35602d); bx(S - 4.6, S - 3.6, dc + 8.3, t1 - 1, 0, 1, 0x35602d);
     for (const t of [t0 + 8, t1 - 8]) palmAt(S - 4.2, t, 13); }
   yield;
+  // ---- 901 Ocean at Idaho (1961, redone as "Ocean Santa Monica"), from listing photos (CRMLS, 2025): white stucco, a tall glass lobby and a dark
+  //   garage mouth on the ground floor behind slim columns, two floors of boxy balcony bays standing out (wide ones each side, a narrow one in the
+  //   middle) with glass rails and white frames, a deep white roof brim and a glass rail round the roof deck, the OCEAN logo on the corner, a low
+  //   white wall with glass on top along the walk. (Guesses: the exact bay widths.)
+  { const S = 423.2, t0 = -1448.8, t1 = -1421.4, CW = 0xf2f1ec; G = landH(S, (t0 + t1)/2);
+    bx(S - .05, S, t0, t1, 0, 10.6, CW);
+    bx(S - .2, S - .04, t0 + 1, t0 + 8, .1, 3.6, 0x1c1f22); bx(S - .2, S - .04, t0 + 12.5, t0 + 20.5, .1, 3.8, GL); for (let t = t0 + 12.5; t <= t0 + 20.6; t += 2) bx(S - .24, S - .04, t - .05, t + .05, .1, 3.8, 0x8b9196);
+    for (const t of [t0 + 9.5, t0 + 11.5, t0 + 21.5]) bx(S - 1.2, S - .9, t - .2, t + .2, 0, 4, CW);
+    bx(S - 1.6, S, t0 + .5, t1 - .5, 3.9, 4.25, CW);
+    for (const [a, b, o] of [[t0 + 1, t0 + 9.6, 1.6], [t0 + 12.2, t0 + 14.9, .9], [t0 + 17.2, t0 + 25.9, 1.6]]){ for (const y of [4.25, 7.45]){ bx(S - .16, S - .04, a + .3, b - .3, y + .1, y + 2.9, GL); for (let t = a + .3; t <= b - .29; t += 1.9) bx(S - .2, S - .04, t - .04, t + .04, y + .1, y + 2.9, 0xe8e8e4);
+        if (y > 5) bx(S - o, S, a, b, y - .2, y + .12, CW); bx(S - o + .02, S - o + .08, a + .1, b - .1, y + .12, y + 1.1, null, railM); }
+      bx(S - o - .1, S, a - .15, b + .15, 10.35, 10.75, CW); for (const e of [a, b]) bx(S - o, S, e - .12, e + .12, 4.25, 10.4, CW); }
+  yield;
+    bx(S - .35, S - .29, t0 + 2, t1 - 2, 10.75, 11.8, null, railM); bx(S + 6, S + 10, t1 - 7, t1 - 3, 10.6, 13, CW);
+    for (const y of [4.25, 7.45]) for (let s2 = S + 2; s2 < S + 40; s2 += 6){ bx(s2, s2 + 4, t0 - .12, t0 + .02, y + .1, y + 2.9, GL); bx(s2 - .1, s2 + 4.1, t0 - 1.2, t0, y - .2, y + .1, CW); bx(s2, s2 + 4, t0 - 1.18, t0 - 1.12, y + .1, y + 1.1, null, railM); }   // (the Idaho Ave side)
+    { const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.2, .55), new THREE.MeshBasicMaterial({ map: labelTex('OCEAN', '#f2f1ec', '#55636e', 512, 128, 72) })); sg.position.set(...P3(S - .06, t1 - 1, G + 6.1)); sg.rotation.y = -Math.PI/2; grp.add(sg); }
+    bx(S - 3.2, S - 2.9, t0, t1, 0, .9, CW); bx(S - 3.08, S - 3.02, t0 + 9, t1, .9, 1.7, null, railM); bx(S - 2.9, S - 1.4, t0 + 9, t1, 0, .4, 0x5d8a43); }
+  yield;
   // ---- 801 Ocean at Montana (1977), from a listing aerial (CRMLS, 2025): seven floors of cream stucco, ribbon windows across the Ocean Ave end,
   //   square stair towers rising past the roof, recessed balconies with white rails between them on the south side over the pool. (Guesses: which
   //   face is which, the tower spots.)

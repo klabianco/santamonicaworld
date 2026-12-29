@@ -1667,7 +1667,8 @@ const FLAMINGO_LAGOON=[[117.7,265.8],[113.8,260.4],[104.6,261],[96.1,261.5],[89.
 const FLAMINGO_YARD=[[-19.9,106.6],[-24.1,116.4],[-26.3,115.4],[-36.5,111.7],[-41.4,106],[-38.4,98.1],[-36.2,93.4],[-35.2,92.3],[-30.7,96.2],[-26.1,102.5],[-21.2,106.4],[-19.9,106.6]]
 function flamingoActor(x,y,z,a,pink=pick(['#f2876f','#ef7d6a','#f59a7e'])){
  const g=group(scene,x,y,z,a)
- B(g,pink,0,.74,0,.15,.14,.29,round);B(g,'#e2675e',0,.75,-.23,.099,.06,.12)
+ B(g,pink,0,.74,0,.15,.14,.29,round);
+ g.userData.tail=limb(g,0,.76,-.15,p=>B(p,'#e2675e',0,-.01,-.08,.099,.06,.12))
  g.userData.wings=[-1,1].map(s=>limb(g,s*.115,.78,.08,p=>{
    B(p,'#e2675e',s*.012,0,-.13,.04,.097,.235,round)
    B(p,'#1e1c1c',s*.002,-.028,-.315,.03,.046,.115)
@@ -1787,15 +1788,34 @@ function flamingoLife(g,t,dt,mode,a){
  if(a.pk>0){const k=a.pk*a.pk*(3-2*a.pk),j=.07*Math.sin(t*15);neck.rotation.x=neck.rotation.x*(1-k)+(-1.35+j)*k;neck.rotation.y=neck.rotation.y*(1-k)+(a.ps*.7+j)*k;g.userData.wings[a.ps>0?1:0].rotation.z=a.ps*.25*k}
 }
 // Flamingo group display: every few minutes the flock bunches up and "marches", the whole group walking together in a
-// tight pack, necks stretched straight up, heads flicking side to side (head-flagging), and now and then one gives a
-// wing salute, opening its wings for a second to flash the black flight feathers, before they drift apart again. Real
-// flamingos do this mostly in breeding season. Guesses: how often (shortened), how long, how many salute.
+// tight pack, necks stretched straight up, heads flicking side to side (head-flagging). In a wing salute the wings are
+// "spread for a few seconds", neck stretched out and tail flipped up, "usually followed by head twist to the back".
+// A salute spreads: "One does it, then another", faster and faster. Some birds stop to twist-preen, "rapidly alternating
+// between stretching neck forward and twisting head around to the back, bill touching shoulders".
+// Sources and guesses are in habitats/flamingo.md.
+// Blend the display poses. sal and tw count down; te is time into the twist; one marks the single twist after a salute.
+function flamingoDisplay(g,t,dt,a){
+ const u=g.userData,neck=u.head,ease=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)}
+ const sal=a.sal>0?ease(Math.min(3-a.sal,a.sal)*2.5):0
+ let env=0,back=1
+ if(a.tw>0){
+   a.te+=dt;a.tw-=dt;env=ease(Math.min(a.te,Math.max(0,a.tw))*4)
+   if(!a.one)back=ease(.5-.9*Math.cos(a.te*5.2))
+ }
+ // Reach forward at one end of the twist and lay the bill on the shoulder at the other.
+ const mix=(rest,fore,aft)=>rest+((fore+(aft-fore)*back)-rest)*env
+ const k=a.sk*mix(.08+.3*sal,.62,0)
+ u.curve(k)
+ neck.rotation.x=a.sk*mix(-.13+.2*sal,.62,-1.48)
+ neck.rotation.y=a.sk*mix(.8*Math.sin(t*2.2+a.seed*.11)*(1-sal),0,(a.ts||0)*.3)
+ u.skull.rotation.x=.08*k+1.6*env*back*a.sk
+}
 function flock(poly,n,ground,starts=[]){
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),rnd=()=>{for(let i=0;i<40;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,1.2))return [x,z]}return null}
  // The Zoo describes the flock marching together and reversing direction.
  // https://ielc.libguides.com/sdzg/factsheets/americanflamingo/behavior
  const lagoon=poly===FLAMINGO_LAGOON
- const show={on:0,next:60+Math.random()*90,boss:null,leg:0,version:0,dir:1}
+ const show={on:0,heat:0,next:60+Math.random()*90,boss:null,leg:0,version:0,dir:1}
  const reverse=()=>{
    show.dir*=-1;show.version++;show.leg=9
  }
@@ -1808,7 +1828,8 @@ function flock(poly,n,ground,starts=[]){
    if(!show.boss)show.boss=a
    if(show.boss===a){
      if(show.on>0){show.on-=dt;show.leg-=dt;if(show.leg<=0)reverse()}
-     else if((show.next-=dt)<=0){show.on=36+Math.random()*6;show.next=150+Math.random()*150;reverse()}
+     show.heat*=Math.exp(-dt/5)
+     if(show.on<=0&&(show.next-=dt)<=0){show.heat=0;show.on=36+Math.random()*6;show.next=150+Math.random()*150;reverse()}
    }
    const u=g.userData,[wl,wr]=u.wings,neck=u.head
    a.depth=lagoon?data.water[4][1]-g.position.y:0
@@ -1825,15 +1846,19 @@ function flock(poly,n,ground,starts=[]){
        }
      }
    }
-   const display=show.on>0
+   // Let a bird finish a salute or twist it has begun when the flock's display ends.
+   const display=show.on>0||a.sk>0&&(a.tw>0||a.sal>0)
    a.sk=(a.sk||0)+((display?1:0)-(a.sk||0))*Math.min(1,dt*3)
    if(display){
      a.fd=a.lg=a.sl=a.pk=0
-     u.curve(.08*a.sk)
-     neck.rotation.x=-.13*a.sk
-     neck.rotation.y=.8*Math.sin(t*2.2+a.seed*.11)
-     if(!a.sal&&Math.random()<dt/12)a.sal=1.8
+     if(show.on>0&&!a.sal&&!(a.tw>0)){
+       if(u.twist){u.twist=false;a.tw=3+Math.random()*1.5;a.te=0;a.one=false;a.ts=Math.random()<.5?1:-1}
+       // Each salute makes the next one likelier while the wave runs.
+       else if(Math.random()<dt*(.012+.03*Math.min(4,show.heat))){a.sal=3;show.heat++}
+     }
+     flamingoDisplay(g,t,dt,a)
    }else{
+     a.tw=0;u.twist=false
      if(a.sk>.001&&!a.fd)u.curve(.08*a.sk)
      flamingoLife(g,t,dt,mode,a)
    }
@@ -1841,7 +1866,9 @@ function flock(poly,n,ground,starts=[]){
    u.step(dt,mode==='walk',fold*fold*(3-2*fold),stamp,ground)
    if(a.sal>0){
      a.sal=Math.max(0,a.sal-dt)
-     const k=Math.sin(Math.PI*a.sal/1.8)
+     const q=Math.min(1,Math.min(3-a.sal,a.sal)*2.5),k=q*q*(3-2*q)
+     u.tail.rotation.x=.95*k
+     if(!a.sal&&show.on>0&&Math.random()<.8){a.tw=1.6;a.te=0;a.one=true;a.ts=Math.random()<.5?1:-1}
      wl.rotation.y=1.25*k;wr.rotation.y=-1.25*k
      wl.rotation.z=-.53*k;wr.rotation.z=.53*k
      wl.rotation.x=wr.rotation.x=.27*k
@@ -1859,7 +1886,12 @@ function flock(poly,n,ground,starts=[]){
    let version=show.version
    const spot=()=>{version=show.version;return show.on>0?march(slot):rnd()}
    positions.push([x,z])
-   roam(()=>flamingoActor(x,ground(x,z),z,yaw,pink),poly,{speed:.4,leg:.705,swing:.3,bob:0,graze:2.5,space:.6,pause:[3,12],turn:1.2,ground,extra,spot,interrupt:()=>show.on>0&&version!==show.version,atGoal:()=>show.on>0?-(.3+Math.random()*1.2):0})
+   roam(()=>flamingoActor(x,ground(x,z),z,yaw,pink),poly,{speed:.4,leg:.705,swing:.3,bob:0,graze:2.5,space:.6,pause:[3,12],turn:1.2,ground,extra,spot,interrupt:()=>show.on>0&&version!==show.version,atGoal:(at,g)=>{
+     if(show.on<=0)return 0
+     // About one arrival in three, a bird stands to twist-preen.
+     g.userData.twist=Math.random()<.35
+     return g.userData.twist?-5:-(.3+Math.random()*1.2)
+   }})
  }
  for(let i=0,k=0;i<60&&k<n;i++){
    const x=Math.min(...xs)+R()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+R()*(Math.max(...zs)-Math.min(...zs))

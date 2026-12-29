@@ -8,7 +8,7 @@ function section(source,start,end){
  assert(i>=0&&j>i,start)
  return source.slice(i,j)
 }
-const names=['skyBird','legsOf','mallardModel','secretaryActor','tortoiseActor','hornbillActor','flamingoActor','flamingoFeed','flamingoLife','penguinPlumage','penguinFace','penguinTorso','penguinFlipper','penguinFoot','penguinSwimmer','penguinWalker','penguinStep','hummerModel','phoebeModel','lizardModel','butterflyModel','aviaryBird','flitter','gharialActor','perchFlier']
+const names=['skyBird','legsOf','mallardModel','secretaryActor','tortoiseActor','hornbillActor','flamingoActor','flamingoFeed','flamingoDisplay','flamingoLife','penguinPlumage','penguinFace','penguinTorso','penguinFlipper','penguinFoot','penguinSwimmer','penguinWalker','penguinStep','hummerModel','phoebeModel','lizardModel','butterflyModel','aviaryBird','flitter','gharialActor','perchFlier']
 const source=[section(walk,'let seed=','function animal('),section(life,'const ACTORS=','function dropActors('),
  ...names.map(name=>section(life,'function '+name+'(','\nfunction ')),
  section(life,'function porpoiser(','AREA_HOOKS.push('),
@@ -87,6 +87,15 @@ for(const [fold,stamp] of [[1,0],[0,1],[0,-1]]){
 assert.equal(flamingo.userData.head.scale.y,1)
 m.flamingoLife(flamingo,0,1,'walk',a)
 assert.equal(a.fd,0)
+// Group display: a bird that has never twisted keeps a finite neck, and the bill comes to rest on the back.
+const dancer=build('flamingoActor',0,0,0,0),bill=()=>{dancer.updateMatrixWorld(true);return dancer.userData.skull.localToWorld(new T.Vector3(0,-.075,.166))}
+m.flamingoDisplay(dancer,0,1/60,{seed:0,sk:1})
+check('Flamingo bill while head-flagging',bill().y,1.2,1.5)
+m.flamingoDisplay(dancer,0,1/60,{seed:0,sk:1,sal:1.5})
+check('Flamingo bill in a wing salute',bill().y,1.25,1.6)
+m.flamingoDisplay(dancer,0,1/60,{seed:0,sk:1,tw:.8,te:.8,one:true,ts:1})
+check('Flamingo bill on its back',bill().y,.8,.93)
+assert(bill().z<0&&Math.abs(bill().x)<.2,'head twist reaches the back')
 const walker=build('penguinWalker',0,0,0,0),u=walker.userData
 check('Penguin height',size(walker).y,.61,.69)
 const raised=[false,false]

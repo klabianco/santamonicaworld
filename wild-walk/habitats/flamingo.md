@@ -7,6 +7,9 @@ Animal behaviour notes for the flamingos in `wild-walk/life.js` (flamingo sectio
 |---|---|---|---|
 | F1 | SDZWA fact sheet "Flamingo, American", Diet & Feeding: "Head held upside down in shallow water (beak parallel to waterline), sweeping side to side." "Tongue pumps water in and out of beak like a piston (5-6 times/second)." Feeding behaviours after Rooth (1965), including "Stamping - 'marking time': standing in one place, lifting feet up and down; in muddy bottoms; flushes out prey" and "Stamping in a circle". | page last updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/americanflamingo/diet |
 | F2 | Same fact sheet, Behavior & Ecology: "Most feeding occurs just prior to courtship." | 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/americanflamingo/behavior |
+| F3 | Same fact sheet, Behavior & Ecology, breeding displays. Twist-preening: "rapidly alternating between stretching neck forward and twisting head around to the back, bill touching shoulders". Wing salute: "wings are spread for a few seconds, showing a flash of color; the neck is stretched out and the tail is flipped up. Usually followed by head twist to the back". Marching: "tight group marches together in one direction, then suddenly flips around". | 2026-01-14, read 2026-12-29 | https://ielc.libguides.com/sdzg/factsheets/americanflamingo/behavior |
+| F4 | San Diego Zoo flamingo page: lists head-flagging, wing salute, twist-preen and marching. No timings. | undated, read 2026-12-29 | https://animals.sandiegozoo.org/animals/flamingo |
+| F5 | Woodland Park Zoo (Seattle) keeper's post, a different flock: a wing salute spreads: "One does it, then another, and as it progresses through the flock it gets faster and faster". | 2009-04-09 | https://blog.zoo.org/2009/04/flamingo-courtship-begins.html |
 
 ## Changelog
 ### 2026-12-16: feeding with the head upside down, sweeping, and stamping
@@ -14,3 +17,14 @@ Animal behaviour notes for the flamingos in `wild-walk/life.js` (flamingo sectio
 - Change: while feeding, the neck straightens out of its S-curve (drawn as the neck lengthening ~30%) and dips so the bill lies at the waterline, held backwards as in F1. The lowered head sweeps side to side (F1). In about a third of feeding bouts the bird also marks time, lifting its feet up and down in turn (F1, "stamping").
 - Check: side view at 2.6 m shows the bill at the waterline and the legs alternating. From the lagoon's south path, the feeding birds read with their heads down in the water among the standing and resting ones. No new meshes. The route check passed.
 - Estimates: sweep width and pace (~0.35 rad, ~0.5 s each way), stamping rate (~1.5 steps/s), how often birds stamp, and the neck-lengthening stand-in for the straightened S-curve. Not modelled: stamping in a circle (F1), the tongue pumping (too small to see), and ripples.
+
+### 2026-12-29: the wing salute spreads, and twist-preening
+- Before: during the group display each bird opened its wings for 1.8 s at random. The tail did not move, no head twist followed, and there was no twist-preening.
+- Change:
+  - A salute holds the wings open for 3 s with the neck stretched and the tail flipped up, and is usually (80%) followed by a head twist to the back (F3).
+  - Each salute makes the next one likelier, so they start singly and spread through the flock (F5).
+  - About one bird in three that reaches the end of a march leg stands and twist-preens: neck stretched forward, then head round to the back with the bill on it, over and over (F3).
+  - A bird finishes the move it has begun when the display ends.
+- Check: from the lagoon path 5.3 m from the display, the spreading salutes and twists read clearly, before and after compared. Frame rate was 60 both ways. Close views and `tests/zoo-birds.cjs` confirm the bill rests on the back. Path and signs untouched.
+- Verified: the moves, their order, and that salutes spread (F5, another zoo's flock).
+- Estimates: every duration (F3 says only "a few seconds"), the twist's pace (~1.2 s a cycle), how many birds twist, how fast salutes spread, and how often the flock displays. The display runs all year here; the sources tie it to breeding. No dated footage of San Diego Zoo's own flock displaying was found.

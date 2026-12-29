@@ -886,6 +886,41 @@ function swampMonkeys(){
  swampTroop(trees.map(([x,z])=>[x,H(x,z),z]),pool,(x,z)=>insideBy(x,z,p,1)&&Math.hypot(x-pool.x,(z-pool.z)/.8)>pool.r+.7&&trees.every(([u,v])=>Math.hypot(x-u,z-v)>1))
 }
 
+// The African Marsh below Eagle Trail: a hedged lawn with a pond, reeds and a bleached dead tree, home to the white-breasted
+// cormorant colony. The lawn, the clipped hedge and the pale snag come from aerial photos; the pond, the reeds and the fine
+// netting are estimates. Sources are in habitats/african-marsh.md.
+const MARSH_YARD=[[-244.6,424.2],[-247.4,428],[-250.3,431.6],[-252.9,435],[-254.6,438.6],[-255.3,442],[-251.5,445],[-246,444.8],[-241,443.2],[-239.2,438],[-240.4,432],[-242.2,427],[-244.6,424.2]]
+const MARSH_POND={x:-248,z:437.6,a:4.1,b:2.6,ux:.62,uz:.785}
+function marshEdge(k,q=1){const p=MARSH_POND,c=C(k)*p.a*q,s=S(k)*p.b*q*(1+.09*S(k*3+1));return [p.x+p.ux*c+p.uz*s,p.z+p.uz*c-p.ux*s]}
+function africanMarsh(){
+ const yard=MARSH_YARD,sh=new T.Shape(),n=36;let lvl=-99
+ for(let i=0;i<n;i++)for(const q of [.35,.7,1])lvl=Math.max(lvl,H(...marshEdge(i/n*6.283,q)));lvl+=.05
+ for(let i=0;i<n;i++){const [x,z]=marshEdge(i/n*6.283);i?sh.lineTo(x,-z):sh.moveTo(x,-z)}
+ add(scene,new T.ShapeGeometry(sh).rotateX(-pi/2),'#4e6d5b',0,lvl,0,1,1,1)
+ // A low muddy lip hides the water's edge where the ground dips.
+ for(let i=0;i<n;i++){const [x,z]=marshEdge(i/n*6.283,1.05);B(scene,['#7a6f55','#6f644b','#83775c'][i%3],x,lvl-.09,z,.52+.1*(i%2),.12,.44+.08*(i%4),round)}
+ // The clipped hedge runs along the visitors' side. A fine net keeps herons and egrets out.
+ const top=Math.max(...yard.map(([x,z])=>H(x,z)))+4.6,net=[],post='#4a4f48'
+ for(let j=1;j<yard.length;j++){const [x,z]=yard[j-1],[u,v]=yard[j],a=H(x,z),b=H(u,v)
+   L(scene,post,[x,a-.2,z],[x,top,z],.035);L(scene,post,[x,top,z],[u,top,v],.018)
+   net.push(x,a,z,u,b,v,u,top,v,x,a,z,u,top,v,x,top,z)
+   EarthMotion.wall(trailSolids,x,z,u,v,Math.min(a,b)-.5,top)
+   if(j>5)continue
+   const len=Math.hypot(u-x,v-z),m=Math.ceil(len/.8);for(let k=0;k<m;k++){const X=x+(u-x)*(k+.5)/m+.45,Z=z+(v-z)*(k+.5)/m,h=group(scene,X,H(X,Z),Z,Math.atan2(u-x,v-z));Q(h,k%2?'#48652f':'#4d6b33',0,.22,0,.56,.62,len/m+.12)
+     for(let q=0;q<9;q++)B(h,['#5c7d3c','#456029','#54743a'][q%3],-.27+.27*(q%3),.45+.05*(q%2),len/m*((q+.5)/9-.5),.13,.09,.13,round)}}
+ if(!cpu)northNet(yard,net,false)
+ // Reeds on the far side leave the view from the path open.
+ for(let i=0;i<30;i++){const k=.35+i/30*2.5,[x,z]=marshEdge(k,1.1+.14*(i%3)),y=H(x,z);if(!insideBy(x,z,yard,.4)||Math.hypot(x+249.6,z-432.9)<1.1)continue
+   for(let q=0;q<7;q++){const a=q*2.4+i,h=.8+.13*((i*3+q*5)%7);L(scene,['#5d8a35','#74a03f','#4d7a30','#8aa552'][(i+q)%4],[x+.16*C(a),y-.05,z+.16*S(a)],[x+.4*C(a),y+h,z+.4*S(a)],.022,cone)}}
+ // The bleached snag, with a second pile of dead branches at the water's edge.
+ const wood='#b9ae9e',pale='#cfc6b8',y=H(-242.4,437.4),low=H(-249.6,432.9)
+ const at=[[-242.9,y+1.62,437.9],[-249.6,low+.62,432.9]]
+ for(const [a,b,w] of [[[-242.3,y-.1,437.4],[-242.5,y+1.2,437.6],.13],[[-242.5,y+1.15,437.6],[-243.2,y+1.6,438.2],.075],[[-242.5,y+1.15,437.6],[-242.7,y+1.6,437.5],.07],[[-242.5,y+1.1,437.6],[-241.7,y+2.3,436.8],.08],[[-241.95,y+1.95,437.05],[-240.9,y+2.55,437.2],.05],[[-242.05,y+1.8,437.15],[-242.5,y+2.75,436.3],.045],[[-242.4,y+.7,437.5],[-243.9,y+1.05,436.7],.055],[[-243.2,y+1.6,438.2],[-243.8,y+2.2,438.9],.035],
+   [[-250.4,low-.1,432.6],[-249.4,low+.6,433.1],.085],[[-248.9,low-.1,432.5],[-249.8,low+.6,433],.075],[[-249.3,low-.1,433.8],[-249.7,low+.6,432.6],.075],[[-249.5,low+.45,433],[-248.5,low+1.15,433.5],.04],[[-249.5,low+.4,433.1],[-250.2,low+.95,433.9],.035],
+   [[-251.6,lvl-.15,435.5],[-250.2,lvl+.5,436.1],.085],[[-250.8,lvl+.2,435.85],[-250.5,lvl+.75,435.2],.035]])L(scene,(w*1000)%2?wood:pale,a,b,w)
+ cormorantColony({nests:at,perch:[[-241.7,y+2.38,436.8,-1.9],[-250.35,lvl+.56,436.03,-2.4]],lvl,edge:marshEdge})
+}
+
 // Golden lion tamarin, facing along a horizontal branch. Anchor the feet
 // at its upper surface and drape the non-prehensile tail over one side.
 const tamarinTailPath=[[0,0,0],[.045,-.015,-.044],[.077,-.071,-.065],[.083,-.188,-.06],[.074,-.282,-.031]]
@@ -1120,7 +1155,7 @@ function elephantOdysseyCats(){
 const AREA_HOOKS=[]
 // Keep these yards in the same map tiles as their residents, including
 // on devices with the shorter viewing distance.
-AREA_HOOKS.push([8,388,tigerTrail],[-60,354,bonoboHabitat])
+AREA_HOOKS.push([8,388,tigerTrail],[-60,354,bonoboHabitat],[-247,436,africanMarsh])
 
 // Walkthrough X5ABcCKzKnE, 1:00:31–1:01:44. The entry spans the first
 // straight segment of path 33, clear of the public street and standby lane.

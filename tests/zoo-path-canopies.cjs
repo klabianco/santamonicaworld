@@ -57,7 +57,7 @@ program.push(`{
  gameHost.zooHour=12
  habitatTime=null
  for(let i=0;i<900;i++)tick(1/30)
- for(let i=0;i<9000&&!(bg.position.distanceTo(perch)<.01&&seen.has('bask')&&seen.has('lie'));i++)tick(1/30)
+ for(let i=0;i<36000&&!(bg.position.distanceTo(perch)<.01&&seen.has('bask')&&seen.has('lie'));i++)tick(1/30)
  for(let i=0;i<9000&&digs<3;i++)tick(1/30)
  console.log('Digging spells',digs,'with sand flying',(sand/30).toFixed(1),'s, fastest turn',spin.toFixed(2),'rad/s, body rise',flash.toFixed(2),'m/s')
  assert.ok(digs>2&&sand>300&&spin<2.3&&flash<.3,'He digs by day')

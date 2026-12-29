@@ -100,6 +100,7 @@ function roster(){
  r('Gharial',()=>gharialActor(0,0,0,0))
  r('Madagascar big-headed turtle',()=>riverTurtleActor(0,0,0,0,true))
  r('West African mud turtle',()=>riverTurtleActor(0,0,0,0,false))
+ b('White-breasted cormorant',()=>cormorantActor(0,0,0,0))
  r('Western fence lizard',()=>lizardModel())
  for(const [n,k] of [['Monarch','monarch'],['Painted lady','lady'],['Cabbage white','white']])r(n,()=>butterflyModel(k))
  if(typeof basecampTurtle==='function'){

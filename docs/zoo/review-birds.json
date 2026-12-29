@@ -160,6 +160,20 @@
     ]
   },
   {
+    "habitat": "African Marsh",
+    "species": "White-breasted cormorant",
+    "variants": [
+      "White-breasted cormorant"
+    ],
+    "status": "documented",
+    "source": "https://sandiegozoowildlifealliance.org/story-hub/2025/03/17/air-and-sea",
+    "date": "2025-03-17",
+    "notes": "The Zoo describes a colony of 35 nesting in the African Marsh below Eagle Trail. The exact lawn is inferred from aerial photos. Seven birds, the pond and the timings are estimates.",
+    "tests": [
+      "zoo-cormorants.cjs"
+    ]
+  },
+  {
     "habitat": "Eagle Trail",
     "species": "Andean condor",
     "variants": [

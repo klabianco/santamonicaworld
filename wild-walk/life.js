@@ -6206,6 +6206,79 @@ function tapirs(poly,starts,[px,pz,pr,py]){
      else if(was){g.rotation.z=0;u.head.rotation.z=0;g.scale.y=1;g.position.y=H(g.position.x,g.position.z)}}})}
 }
 
+// White-breasted cormorants of the African Marsh. On each nest one bird sits and its mate stands on the rim. Now and then the
+// mate arranges the sticks, waggling one in its bill; the pair wind their necks round each other; or it waves its folded
+// wings with its head thrown back. One bird dries its wings by the water and one swims low and dives. Sources and guesses
+// are in habitats/african-marsh.md.
+function cormorantActor(x,y,z,a,parent=scene){
+ const g=group(parent,x,y,z,a),u=g.userData,ink='#22262b',back='#4b4138',edge='#2a2825',cream='#eee5d3',tan='#b98f66',bill='#a3957f'
+ u.legs=[-1,1].map(s=>limb(g,s*.05,.17,-.01,p=>{L(p,ink,[0,.02,0],[0,-.155,.01],.017);for(const t of [-.5,0,.5])L(p,'#1b1d20',[0,-.158,.005],[t*.07,-.163,.09-.02*Math.abs(t)],.009);B(p,'#1b1d20',0,-.163,.05,.034,.005,.04,round)}))
+ const body=u.body=limb(g,0,.17,0,b=>{
+   B(b,ink,0,.16,.0,.093,.2,.098,round);B(b,back,0,.17,-.056,.072,.175,.062,round);B(b,cream,0,.265,.042,.07,.095,.062,round);B(b,ink,0,.03,-.02,.075,.09,.08,round)
+   L(b,'#1b1d20',[0,.03,-.05],[0,-.13,-.075],.034);for(const s of [-.024,0,.024])L(b,ink,[s,-.05,-.068],[s*1.9,-.175,-.083],.014)})
+ u.wings=[-1,1].map(s=>limb(body,s*.07,.3,-.02,p=>{B(p,back,s*.012,-.14,-.028,.032,.175,.074,round)
+   for(let i=0;i<7;i++)for(let j=-1;j<=1;j++){const Y=-.03-.037*i,Z=-.028+j*.036+(i%2?.009:-.009),r=1-((Y+.14)/.175)**2-((Z+.028)/.074)**2;if(r>.06){const X=s*(.012+.032*Math.sqrt(r));B(p,edge,X-s*.0012,Y-.004,Z,.0026,.0245,.0205,round);B(p,'#584b40',X-s*.0004,Y,Z,.0024,.0215,.0178,round)}}L(p,'#1b1d20',[s*.004,-.2,-.05],[-s*.03,-.35,-.075],.022,cone)}))
+ // Open wings, shown only while the bird dries them.
+ u.open=[-1,1].map(s=>{const w=limb(body,s*.07,.29,-.02,p=>{L(p,back,[0,0,0],[s*.2,.055,0],.022);L(p,back,[s*.2,.055,0],[s*.36,.02,0],.017)
+   for(let i=0;i<11;i++){const q=i/10,X=s*(.03+.34*q),Y=.05*Math.sin(Math.min(1,q*1.7)*1.571)-.02*q,l=.17+.07*q;B(p,i%2?'#2a2d31':'#373230',X+s*.028*q,Y-l*.48,-.006,.024,l*.54,.007,round).rotation.z=s*.32*q}});w.visible=false;return w})
+ const neck=u.neck=limb(body,0,.325,.025,n=>{L(n,cream,[0,-.03,.004],[0,.13,.006],.043);L(n,ink,[0,-.03,-.022],[0,.13,-.014],.036)})
+ const up=u.up=limb(neck,0,.125,0,n=>{L(n,cream,[0,-.01,.006],[0,.115,.006],.033);L(n,ink,[0,-.01,-.012],[0,.12,-.008],.031);B(n,cream,0,.004,.006,.041,.05,.04,round);B(n,ink,0,.004,-.013,.036,.05,.034,round)})
+ u.head=limb(up,0,.125,0,h=>{B(h,ink,0,.022,.004,.034,.03,.05,round);B(h,tan,0,.004,.026,.031,.021,.036,round);B(h,'#e2b23a',0,-.002,.053,.02,.012,.016,round)
+   L(h,bill,[0,.012,.045],[0,.008,.128],.0068);B(h,bill,0,.009,.056,.012,.011,.024,round);L(h,bill,[0,.011,.124],[0,-.008,.134],.006,cone);for(const s of [-1,1]){B(h,'#2fae97',s*.03,.022,.034,.0075);B(h,'#0d0f10',s*.0345,.022,.036,.0044)}})
+ u.stick=limb(u.head,0,.006,.112,p=>{L(p,'#8b7a5e',[-.17,.004,0],[.15,-.006,.012],.0065);L(p,'#74885a',[.08,0,.006],[.17,.03,.01],.005);B(p,'#8d7bb4',.18,.034,.011,.012,.009,.009,round)});u.stick.visible=false
+ // One pose: body lean, lower and upper neck, neck sway, look, bill tilt, open wings, waving wings.
+ const q=u.q={b:.3,l:.25,p:-.3,r:0,y:0,h:0,o:0,w:0};u.want={...q}
+ u.pose=(dt,rate=3)=>{const e=Math.min(1,dt*rate);for(const k in q)q[k]+=(u.want[k]-q[k])*e
+   body.rotation.x=q.b;neck.rotation.set(q.l,q.y*.35,q.r);up.rotation.set(q.p,q.y*.3,q.r*.2);u.head.rotation.set(q.h-q.b-q.l-q.p,q.y*.6,-q.r*.9)
+   const open=q.o>.04;u.open.forEach((w,i)=>{const s=i?1:-1;w.visible=open;w.rotation.set(-q.b*.6,s*(1-q.o)*1.35,s*(.1+(q.f||0)));w.scale.setScalar(.35+.65*q.o)})
+   u.wings.forEach((w,i)=>{w.visible=!open;w.rotation.z=(i?1:-1)*q.w;w.rotation.x=.35*q.w})}
+ u.set=o=>Object.assign(u.want,o);u.pose(1,1);u.species='White-breasted cormorant';return g}
+function cormorantNest(x,y,z,seed){
+ for(let i=0;i<46;i++){const a=i*2.4+seed,r=.2+.09*((i*7)%5)/5,h=y-.03+.13*(i/46),t=a+1.57+.5*Math.sin(i*5),l=.13+.05*(i%3);L(scene,['#a08d6c','#8b7a5e','#b5a381','#74885a','#7d6f59'][i%5],[x+r*Math.cos(a)-l*Math.cos(t),h+.02*Math.sin(i*3),z+r*Math.sin(a)-l*Math.sin(t)],[x+r*Math.cos(a)+l*Math.cos(t),h-.02*Math.sin(i*3),z+r*Math.sin(a)+l*Math.sin(t)],.0085)}
+ B(scene,'#7b6c52',x,y-.01,z,.24,.06,.24,round)
+ for(let i=0;i<7;i++){const a=i*.9+seed,r=.27;B(scene,i===3?'#f0a3a0':i%2?'#efece4':'#8d7bb4',x+r*Math.cos(a),y+.08,z+r*Math.sin(a),i%2?.045:.02,.009,.016,round).rotation.set(.2,a,.3)}}
+function cormorantColony({nests,perch,lvl,edge}){
+ const rnd=(a,b)=>a+Math.random()*(b-a),look=()=>{let n=0,y=0;return dt=>{if((n-=dt)<=0){n=rnd(1.5,6);y=rnd(-.9,.9)}return y}}
+ nests.forEach(([x,y,z],i)=>{cormorantNest(x,y,z,i*1.7)
+   const face=i?-1.1:-.1
+   actor(()=>{const g=group(scene,x,y,z,face);g.userData.pair=[cormorantActor(0,-.03,-.02,0,g),cormorantActor(.235,.07,-.05,-.1,g)];g.userData.species='White-breasted cormorant';return g},g=>{
+     const [sit,mate]=g.userData.pair.map(b=>b.userData),see=[look(),look()];sit.legs.forEach(l=>l.visible=false);sit.set({b:1.2,l:-.75,p:-.45});sit.pose(1,1);let act='rest',k=0,left=rnd(4,14),last=''
+     const all=['sticks','twine','wave'];g.userData.seen={}
+     return (A,t,dt)=>{k+=dt;const u=g.userData;u.act=act;u.seen[act]=1
+       if(act==='rest'){sit.set({b:1.2,l:-.75,p:-.45,r:0,y:see[0](dt),h:0});mate.set({b:.3+.03*Math.sin(t*.7),l:.25,p:-.3,r:0,y:see[1](dt),h:0,w:0});mate.stick.visible=false
+         if(k>left){act=pick(all.filter(q=>q!==last));last=act;k=0}}
+       else if(act==='sticks'){
+         // Pick a stick off one side of the nest, lift it, waggle it, lay it down on the other side and nudge it in.
+         const bow=k<2.2||k>6.2,side=k<3.5?.5:-.9;mate.stick.visible=k>1.5&&k<7.6
+         if(bow&&k<9)mate.set({b:.95,l:.75,p:.7,y:side,h:1.25+.1*Math.sin(t*9)*(k>7.6),r:0});else{mate.set({b:.25,l:.1,p:-.1,h:0,r:0,y:0});mate.q.y+=.05*Math.cos(t*10)*Math.min(1,Math.max(0,k-3),Math.max(0,6-k))}
+         sit.set({y:-.7,h:k>7.6?.5:0});if(k>10){act='rest';k=0;left=rnd(12,35)}}
+       else if(act==='twine'){
+         // Necks up and crossed, each winding slowly round the other.
+         const s=Math.sin(k*1.5),c=Math.cos(k*1.5),m=Math.min(1,k,Math.max(0,11-k));sit.set({b:1.05,l:-1.05+.3*c*m,p:.05,r:-(.82+.2*s)*m,y:.3*s,h:-.15});mate.set({b:.85,l:-.75-.3*c*m,p:-.1,r:(.82-.2*s)*m,y:-.3*s,h:-.1});if(k>11.5){act='rest';k=0;left=rnd(12,35)}}
+       else{const on=k<7,f=Math.max(0,Math.sin(k*7.5));mate.set({b:.62,l:-.25,p:-.75,h:on?-1.05:0,y:0,r:0,w:0});if(on)mate.q.w=.75*f*Math.min(1,k);sit.set({y:.7,h:0});if(k>8){act='rest';k=0;left=rnd(12,35)}}
+       sit.pose(dt,act==='twine'?4:2.5);mate.pose(dt,3)}})})
+ perch.forEach(([x,y,z,a],i)=>actor(()=>cormorantActor(x,y,z,a),g=>{const u=g.userData,see=look();let mode=i?'dry':'rest',left=rnd(20,45);u.seen={}
+   return (A,t,dt)=>{left-=dt;u.act=mode;u.seen[mode]=1
+     if(mode==='dry'){u.set({b:.22,l:.15,p:-.25,y:see(dt)*.7,h:-.05,o:1,r:0});u.q.f=.06*Math.sin(t*2.1)*Math.max(0,Math.sin(t*.35));if(left<0){mode='preen';left=rnd(9,18)}}
+     else if(mode==='preen'){const n=.12*Math.sin(t*6);u.set({b:.35,l:.05,p:.75,y:2.1*(i?1:-1),h:1.1+n,o:0,r:0});if(left<0){mode='rest';left=rnd(8,25)}}
+     else{u.set({b:.3+.02*Math.sin(t*.8),l:.25,p:-.3,y:see(dt),h:0,o:0,r:0});if(left<0){mode=i||Math.random()<.3?'dry':'preen';left=mode==='dry'?rnd(35,80):rnd(9,18)}}
+     u.pose(dt,2.4)}}))
+ // The swimmer sits low with its back awash, bill tipped up. It leaps a little, dives, and comes up somewhere else.
+ const spot=()=>edge(rnd(0,6.283),Math.sqrt(Math.random())*.74),[sx,sz]=spot(),float=lvl-.215
+ actor(()=>cormorantActor(sx,float,sz,rnd(0,6)),g=>{const u=g.userData,p=g.position,see=look();let goal=spot(),v=0,mode='swim',k=0,next=rnd(8,20),down=0,rk=9,ring=null;u.legs.forEach(l=>l.visible=false);u.seen={}
+   if(!cpu){ring=new T.Mesh(new T.RingGeometry(.9,1,36),new T.MeshBasicMaterial({color:'#dcebe4',transparent:true,opacity:0,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.visible=false;g.add(ring)}
+   u.set({b:1.45,l:-1.1,p:-.35});u.pose(1,1)
+   return (A,t,dt)=>{k+=dt;u.act=mode;u.seen[mode]=1
+     let dx=goal[0]-p.x,dz=goal[1]-p.z;if(Math.hypot(dx,dz)<.25){goal=spot();dx=goal[0]-p.x;dz=goal[1]-p.z}
+     const off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-1.3*dt,Math.min(1.3*dt,off));v+=((mode==='under'?.55:mode==='dive'?.35:.24)*Math.max(0,Math.cos(off))-v)*Math.min(1,dt*2)
+     p.x+=Math.sin(g.rotation.y)*v*dt;p.z+=Math.cos(g.rotation.y)*v*dt
+     if(mode==='swim'){down+=(0-down)*Math.min(1,dt*2.4);u.set({b:1.45,l:-1.1,p:-.35,y:see(dt)*.6,h:-.18});if(k>next){mode='dive';k=0;rk=0}}
+     else if(mode==='dive'){const q=Math.min(1,k/1.1);down=-.07*Math.sin(Math.min(1,q*2.2)*Math.PI)+.62*q*q;u.set({b:1.45+1.05*Math.min(1,q*1.6),l:-.2,p:.1,y:0,h:.9});if(k>1.1){mode='under';k=0;next=rnd(5,12)}}
+     else{down+=(.62-down)*Math.min(1,dt*3);u.set({b:1.45,l:-1.1,p:-.35,h:-.1});if(k>next){mode='swim';k=0;next=rnd(12,30);rk=0}}
+     p.y=float-down+.006*Math.sin(t*1.8);u.pose(dt,mode==='dive'?5:3)
+     if(ring){rk+=dt;ring.visible=rk<2.4;if(ring.visible){ring.position.y=lvl+.015-p.y;ring.scale.setScalar(.12+rk*.36);ring.material.opacity=.5*(1-rk/2.4)}}
+   }})
+}
 // The turtles in the pool below Rady Falls: Madagascar big-headed turtles and smaller West African mud turtles. They haul
 // out on the little beach with necks stretched and hind legs spread to the sun, plod down to the water, paddle about with
 // their backs awash, and dive for a while before a head comes up again. Sources and guesses are in habitats/rady-falls.md.

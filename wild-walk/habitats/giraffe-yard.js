@@ -12,7 +12,9 @@
 // Those buildings aren't modelled: no photo shows them. They stay in data.trees, so the shared builders draw the global
 // R() the same number of times and every other destination keeps its look; clearOfTrees (areas.js) skips their trunks
 // and solids, visuals.js drops their canopy patches and ground shadows, and life.js their collision trunks.
-const GONE_TREES=[[-19,108],[-13,107],[-4,106],[-13,115],[-7,116],[-3,116],[-16,118],[-5,118]]
+const GONE_TREES=[[-19,108],[-13,107],[-4,106],[-13,115],[-7,116],[-3,116],[-16,118],[-5,118],
+ // On the African Marsh lawn, open in aerial photos.
+ [-247,432],[-242,442]]
 function goneTree([x,z]){return GONE_TREES.some(([a,b])=>a===x&&b===z)}
 function bareYardFloor(x,z){return x>14&&inside(x,z,GIRAFFE_YARD)}
 // Tile builds batch all ordinary parts into one disposable mesh. Only the

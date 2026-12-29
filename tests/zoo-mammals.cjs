@@ -9,7 +9,7 @@ function fn(name){
  while(n&&end<life.length){const c=life[end++];n+=(c==='{')-(c==='}')}
  return life.slice(start,end)
 }
-const names=['mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
+const names=['mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','calfRoll','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
 let fox
 let seedValue=2718
 const stableMath=Object.create(Math)
@@ -17,7 +17,7 @@ stableMath.random=()=>((seedValue=seedValue*16807%2147483647)/2147483647)
 const ctx={Math:stableMath,T,V:T.Vector3,scene:new T.Scene(),H:()=>0,detail:m=>m,cpu:true,gameHost:null,
  actor:build=>fox=build(),fennecAwake:()=>true,wrapA:a=>a,inside:()=>true,insideBy:()=>true,stir:()=>{}}
 vm.runInNewContext([walk.slice(walk.indexOf('let seed='),walk.indexOf('function animal(')),
- ...names.map(fn)].join('\n'),ctx)
+ 'const CALF_ROLL=17;let dustMat=null',...names.map(fn)].join('\n'),ctx)
 function model(name,...args){
  const g=ctx[name](0,0,0,...args)||fox
  g.rotation.order="YXZ"
@@ -188,6 +188,24 @@ for(const [g,swing,offset=0] of [[model('elephantActor',1),.3],[model('elephantA
  }
 }
 console.log('Elephant, calf, fossa, binturong and fennec stance passed')
+
+// The calf rolls right over and gets up where it lay down, without a jump on the way.
+{
+ const g=model('elephantActor',.5),u=g.userData,last=g.position.clone()
+ let on=true,over=0,step=0,low=9,frames=0
+ u.roll=0
+ while(on&&frames++<1200){
+   on=ctx.calfRoll(g,frames/60,1/60)
+   over=Math.max(over,g.rotation.z);step=Math.max(step,g.position.distanceTo(last));last.copy(g.position)
+   if(frames%30===0)low=Math.min(low,bounds(g,u.ears).min.y)
+ }
+ within('calf roll length',frames/60,16.9,17.1)
+ within('calf roll angle',over,1.9,2.4)
+ within('calf roll step',step,0,.05)
+ within('calf lowest point',low,-.12,.02)
+ within('calf back on its feet',Math.hypot(...g.position)+Math.abs(g.rotation.z),0,.001)
+ console.log('Calf dust roll passed')
+}
 
 // Elephant Odyssey. Use the actual height field and the original stop's
 // nearest-path position so the herd stays visible even from the old approach.

@@ -5,6 +5,7 @@
 | ID | What | Date | Where |
 |---|---|---|---|
 | WG1 | SDZWA fact sheet "Western Lowland Gorilla", Behavior & Ecology, Activity Cycle: "Morning and afternoon feeding periods with a long mid-day rest in between"; "Morning feeding is intense - at least 2 hours"; "Weather influences length of rest period (longer on cooler days); a nest is usually not constructed". | updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/westernlowlandgorilla/behavior |
+| WG2 | San Diego Zoo page: "he beats his chest with cupped hands to make a loud noise, screams, bares his teeth, and then charges forward. Sometimes he breaks off branches and shakes them at the intruder." | undated, read 2026-12-29 | https://animals.sandiegozoo.org/animals/gorilla |
 
 ## Changes
 
@@ -35,3 +36,18 @@
   - From the nearest clear path point (12.5 m) a log hides his lower half, but the raised arm and body lean show over it.
   - Frame rate was 60. The route check passed.
 - Estimates: the share, timing and side. Running and tearing or throwing vegetation are not modelled.
+
+### 2026-12-29: the silverback charges
+- Source: WG2 for the charge after the chest-beating; the fact sheet's "Running, slapping" quoted above.
+- Before: after drumming he dropped back to sitting, sometimes slapping the ground. He never ran. His body also snapped from sitting to standing in one frame when the display began.
+- Change:
+  - About half the time he now charges after drumming: up to 5 m on all fours at about 4 m/s, then he pulls up, slaps the ground twice and sits.
+  - `gorillaLane` picks clear ground, toward the visitor if it can, inside the fence line, away from the pool, logs, trunks and the other gorillas. If there isn't 3 m of it he doesn't charge.
+  - He now rises out of the sitting pose and sinks back into it.
+- Check:
+  - Two runs of 90 simulated minutes at 9:30: 17 drummings each, with 6 and 8 charges, mostly 4-5 m. The nearest another gorilla came was 1.75 m between centres. In an earlier version one walked into his path (0.4 m), so he now pulls up short.
+  - From a path 12 m away the run reads clearly across the open bank. Trees, the rail and the mound can hide the start or the end.
+  - The largest body tilt in one frame fell from 0.77 to 0.09 rad. 60 fps before and after, no page errors.
+  - `tests/zoo-hoof-primates.cjs` checks the distance, speed, contact with the ground, and that he settles again.
+- Estimates: how often (half of the drummings), the speed and distance, stopping short, and running toward the visitor.
+- Not shown: screaming, baring his teeth, and shaking branches.

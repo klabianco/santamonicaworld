@@ -2942,9 +2942,24 @@ function apeActor(x,z,a,s,male,bonobo=false){
 // vegetation can occur"). Half the times he drums, as he drops back onto all fours he slaps the ground hard with one
 // hand, twice, the arm swinging high and coming down fast, then settles. Estimates: the share, the slap timing, the
 // side; running and throwing vegetation are not modelled.
+// About half the time he ends the display with a short charge on all fours (gorillaLane finds him clear ground, toward the
+// visitor if it can), pulls up and slaps the ground. Sources and guesses are in habitats/gorilla.md.
+function gorillaLane(g,yard){
+ const p=g.position,c=lifeCam&&lifeCam.position,to=c&&Math.hypot(c.x-p.x,c.z-p.z)<45?Math.atan2(c.x-p.x,c.z-p.z):g.rotation.y
+ let best=null
+ for(const off of [0,.35,-.35,.7,-.7,1.05,-1.05,1.5,-1.5]){
+   const w=to+off,sx=Math.sin(w),cz=Math.cos(w);let d=0,y=H(p.x,p.z)
+   for(let k=.4;k<=5.6;k+=.4){const x=p.x+sx*k,z=p.z+cz*k,h=H(x,z)
+     if(!insideBy(x,z,yard,1.6)||trunkGap(x,z)<.95||Math.abs(h-y)>.16||GORILLA_KEEP.some(([u,v,q])=>Math.hypot(x-u,z-v)<q))break
+     let near=false;for(const b of ACTORS)if(b.g!==g&&b.g.userData.species==='gorilla'&&Math.hypot(b.g.position.x-x,b.g.position.z-z)<1.7)near=true
+     if(near)break;d=k;y=h}
+   if(d>=3&&(!best||d>best.d+.9))best={yaw:w,d}
+ }
+ return best
+}
 const gorillaSiesta=()=>{const h=habitatClock().hour;return h>=11.5&&h<14.5}
 function apeLife(male,naps){
- let sit=0,eat=0,drum=0,nextDrum=90+Math.random()*180
+ let sit=0,eat=0,drum=0,nextDrum=90+Math.random()*180,lane=null,run=0,gone=0
  return (g,t,dt,mode,a)=>{
    // An older frame timestamp must never advance the wake-up blend
    // backwards and start a nap with an undefined left/right direction.
@@ -2953,24 +2968,43 @@ function apeLife(male,naps){
    if(g.userData.baby)babyPlay(g,t,dt,mode,a)
    if(g.userData.babyHead){const bh=g.userData.babyHead;bh.rotation.y=.7*Math.sin(t*.45+a.seed)+.3*Math.sin(t*1.3);bh.rotation.x=.2*Math.sin(t*.3)}
    nextDrum-=dt
-   if(male&&mode!=='walk'&&nextDrum<=0&&drum<=0&&!(a.nk>0)){drum=3.2;nextDrum=180+Math.random()*240;stir(g.position.x,g.position.z,5)}
+   if(male&&mode!=='walk'&&nextDrum<=0&&drum<=0&&!(a.nk>0)){drum=3.2;nextDrum=180+Math.random()*240;lane=g.userData.yard&&Math.random()<.55?gorillaLane(g,g.userData.yard):null;stir(g.position.x,g.position.z,5)}
+   g.userData.show=Math.max(0,drum)+(lane?4.6:0)+(a.slap>0?a.slap:0)
    const want=mode==='walk'?0:1;sit+=(want-sit)*Math.min(1,dt*1.5)
+   if(lane&&drum<=0){
+     // Off the mark fast, then hard on the brakes. The arms and legs keep step with the ground covered.
+     // He pulls up short if one of the troop steps into his path.
+     for(const b of ACTORS)if(b.g!==g&&b.g.userData.species==='gorilla'){const q=b.g.position,x=q.x-g.position.x,z=q.z-g.position.z,on=x*Math.sin(lane.yaw)+z*Math.cos(lane.yaw),by=Math.abs(x*Math.cos(lane.yaw)-z*Math.sin(lane.yaw));if(on>-.5&&on<3&&by<1.5)lane.d=Math.min(lane.d,gone+Math.max(0,on-1.7))}
+     run+=dt;const left=lane.d-gone,v=Math.max(.25,Math.min(4.2,run*7,Math.sqrt(Math.max(0,left)*9))),m=Math.min(left,v*dt),k=Math.min(1,v/2.5)
+     gone+=m;g.position.x+=Math.sin(lane.yaw)*m;g.position.z+=Math.cos(lane.yaw)*m;g.position.y=H(g.position.x,g.position.z)
+     // Lie along the slope he runs over.
+     const fx=Math.sin(lane.yaw)*.5,fz=Math.cos(lane.yaw)*.5,p=g.position;g.rotation.x+=(-Math.atan2(H(p.x+fx,p.z+fz)-H(p.x-fx,p.z-fz),1)-g.rotation.x)*Math.min(1,dt*8)
+     sit*=1-Math.min(1,dt*7);const ph=gone/(1.75*g.scale.x)*Math.PI,sw=.55*k
+     body.rotation.x=-.75*sit+.035*k*Math.sin(ph*2);body.position.y=-.1*sit+k*(.045+.05*Math.abs(Math.sin(ph)))
+     // A bounding gait: hands land nearly together, then the feet.
+     al.rotation.x=sw*Math.sin(ph)+.55*sit;ar.rotation.x=sw*Math.sin(ph-.5)+.5*sit;ll.rotation.x=sw*Math.sin(ph+2.6)-1.2*sit;lr.rotation.x=sw*Math.sin(ph+2.2)-1.2*sit
+     head.rotation.x=-.12*k;head.rotation.y*=.9;g.userData.charge=1
+     if(left-m<.01){lane=null;g.userData.charge=0;a.slap=1.7;a.sls=Math.random()<.5?1:-1}
+     return}
+   if(g.rotation.x)g.rotation.x=Math.abs(g.rotation.x)<.001?0:g.rotation.x*(1-Math.min(1,dt*2.5))
    if(a.slap>0){a.slap-=dt;const f=((1.7-a.slap)%.85)/.85,k=Math.min(1,(1.7-a.slap)*4,a.slap*4),sa=a.sls>0?ar:al
-     body.rotation.x=-.75+.35*k;body.position.y=-.1;ll.rotation.x=lr.rotation.x=-1.2;(sa===al?ar:al).rotation.x=.3
+     body.rotation.x=(-.75+.35*k)*sit;body.position.y=-.1*sit;ll.rotation.x=lr.rotation.x=-1.2*sit;(sa===al?ar:al).rotation.x=.3*sit
      sa.rotation.x=(f<.65?-2.3*Math.sin(Math.PI*.5*f/.65):-2.3+2.75*Math.min(1,(f-.65)/.12))*k;head.rotation.x=.35*k
      if(f>=.77&&!a.sld){a.sld=1;stir(g.position.x,g.position.z,4)}else if(f<.77)a.sld=0;g.userData.slap=1;return}
    g.userData.slap=0
-   if(drum>0){drum-=dt;if(drum<=0&&male&&Math.random()<.5){a.slap=1.7;a.sls=Math.random()<.5?1:-1}const k=Math.max(0,Math.min(1,Math.min(3.2-drum,drum)*3))
+   if(drum>0){drum-=dt;if(lane){run=0;gone=0;g.rotation.y+=Math.max(-1.6*dt,Math.min(1.6*dt,wrapA(lane.yaw-g.rotation.y)));if(drum<=0)g.rotation.y=lane.yaw}
+     else if(drum<=0&&male&&Math.random()<.5){a.slap=1.7;a.sls=Math.random()<.5?1:-1}const k=Math.max(0,Math.min(1,Math.min(3.2-drum,drum)*3))
      // Counter-rotate the feet and keep the hip pivot 72 cm above the soles in rig space.
      const lift=1.25*k
-     body.rotation.x=-lift;body.position.y=.72*(1-C(lift))+.45*S(lift);ll.rotation.x=lr.rotation.x=lift
+     // Rise out of the sitting pose and sink back into it.
+     const down=sit*(1-k);body.rotation.x=-lift-.75*down;body.position.y=.72*(1-C(lift))+.45*S(lift)-.1*down;ll.rotation.x=lr.rotation.x=lift-1.2*down
      const beat=Math.sin(t*22)
      for(const side of [-1,1]){
        const arm=side===1?ar:al
-       arm.rotation.set(0,0,side*.53*k)
+       arm.rotation.set(.52*down,0,side*.53*k)
        arm.userData.forearm.rotation.z=-side*(1.62+.23*beat*side)*k
      }
-     head.rotation.x=.9*k;return}
+     head.rotation.x=.9*k+.6*down;return}
    body.rotation.x=-.75*sit;body.position.y=-.1*sit
    if(sit>.05){ll.rotation.x=lr.rotation.x=-1.2*sit;ar.rotation.x=.5*sit
      if(mode==='graze'){eat+=dt;const r=Math.max(0,Math.sin(eat*1.3));al.rotation.x=(.3-2.1*r)*sit}else al.rotation.x=.55*sit
@@ -3014,12 +3048,14 @@ function babyPlay(g,t,dt,mode,a){const u=g.userData,r=u.baby;if(!r)return
 // Starting forage groups on the visitor bank and on the far side of
 // the stream. Keep the ground positions clear of the plunge pool and logs.
 const gorillaStarts=[[-37.52,319.06,.51,1.05,true],[-41.6,320.13,.89,.82,false,true],[-58,312,1,.8,false],[-62,320,-.5,.84,false],[-36.22,316.66,.27,.55,false]]
+// The plunge pool and the logs: x, z, clearance.
+const GORILLA_KEEP=[[-43.6,325.6,3.2],[-55,316,3.3],[-66.5,313.5,4]]
 const gorillaBrowse=[[-38.84,318.2],[-40.12,317],[-37.45,316.18],[-36.72,319.2],[-40.33,320.26]]
 AREA_HOOKS.push([-50,315,()=>{
  const food=scatterFeed(GORILLA_YARD)
  for(const [x,z,a,s,m,baby] of gorillaStarts){
    if(!inside(x,z,GORILLA_YARD))continue
-   actor(()=>{const g=apeActor(x,z,a,s,m);if(baby)babyOnBack(g);return g},g=>{
+   actor(()=>{const g=apeActor(x,z,a,s,m);g.userData.yard=GORILLA_YARD;if(baby)babyOnBack(g);return g},g=>{
      let first=true
      const def=()=>{
        if(x>-43&&(first||Math.random()<.48)){
@@ -3032,11 +3068,11 @@ AREA_HOOKS.push([-50,315,()=>{
        }
        for(let i=0;i<40;i++){
          const u=-71+48*Math.random(),v=298+32*Math.random()
-         if(insideBy(u,v,GORILLA_YARD,1.6)&&Math.hypot(u+43.6,v-325.6)>3.2&&Math.hypot(u+55,v-316)>3.3&&Math.hypot(u+66.5,v-313.5)>4)return [u,v]
+         if(insideBy(u,v,GORILLA_YARD,1.6)&&GORILLA_KEEP.every(([x,z,d])=>Math.hypot(u-x,v-z)>d))return [u,v]
        }
        return null
      }
-     return roamer(g,GORILLA_YARD,{speed:.6,leg:1,swing:.38,bob:.04,pause:[8,25],graze:.2,turn:.9,space:2,extra:apeLife(m,true),rise:g=>g.userData.nap>0?g.userData.nap+2.2:Math.abs(g.userData.body.rotation.z)>.2?2.2:0,spot:food.spot(g,def),atGoal:food.atGoal,interrupt:food.interrupt})
+     return roamer(g,GORILLA_YARD,{speed:.6,leg:1,swing:.38,bob:.04,pause:[8,25],graze:.2,turn:.9,space:2,extra:apeLife(m,true),rise:g=>g.userData.show>0?g.userData.show:g.userData.nap>0?g.userData.nap+2.2:Math.abs(g.userData.body.rotation.z)>.2?2.2:0,spot:food.spot(g,def),atGoal:food.atGoal,interrupt:food.interrupt})
    })
  }
 }])

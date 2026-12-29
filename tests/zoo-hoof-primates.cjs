@@ -270,6 +270,25 @@ assert.ok(family[0].g.userData.joey&&family[1].g.userData.male)
  assert(maxGap<.04,'gripping paws miss branch '+maxGap)
  console.log('Koala branch contact over '+samples+' samples, largest gripping paw centre gap '+maxGap.toFixed(3)+' m')
 }
+// The silverback drums, charges a short way over clear ground, slaps it and sits. No pose may snap.
+{
+ const [x,z,a,s]=gorillaStarts[0],g=apeActor(x,z,a,s,true),u=g.userData,state={seed:3},random=Math.random,gap=trunkGap;bake(scene);u.yard=GORILLA_YARD
+ Math.random=()=>.5;trunkGap=()=>9
+ const life=apeLife(true,false),from=new V(),last=g.position.clone();let pop=0,old=0,step=0,ran=0,slapped=0,low=9,sat=9,drummed=false
+ for(let i=0;i<60*200;i++){
+   life(g,i/60,1/60,'look',state)
+   if(i>200)pop=Math.max(pop,Math.abs(u.body.rotation.x-old));old=u.body.rotation.x
+   if(u.body.rotation.x<-1.2)drummed=true
+   if(!u.charge)from.copy(ran?from:g.position);else{ran=g.position.distanceTo(from);assert.ok(drummed&&insideBy(g.position.x,g.position.z,GORILLA_YARD,1.5));if(i%6===0){const y=new T.Box3().setFromObject(g,true).min.y;if(u.body.rotation.x>-.2)low=Math.min(low,y);else sat=Math.min(sat,y)}}
+   if(u.slap&&ran)slapped++
+   step=Math.max(step,g.position.distanceTo(last));last.copy(g.position)
+ }
+ Math.random=random;trunkGap=gap
+ console.log('Silverback charge',ran.toFixed(2),'m, fastest',(step*60).toFixed(1),'m/s, largest pitch step',pop.toFixed(3),'lowest point',low.toFixed(3),'while still rising from its seat',sat.toFixed(3))
+ assert.ok(ran>=2.8&&ran<5.7&&step*60<4.4&&slapped>90&&pop<.12&&low>-.06,'silverback charge')
+ assert.ok(Math.abs(u.body.rotation.x+.75)<.02&&g.rotation.x===0,'does not sit down again')
+ scene.remove(g)
+}
 // The joey bobs for leaves: three misses that push the sprig away, a fourth that gets it, and back to its mother's back.
 {
  const g=koalaActor(0,0,0,0,true),u=g.userData,j=u.joey,at=j.position.clone(),seat=u.joeyBody.position.clone();bake(scene)

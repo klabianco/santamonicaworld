@@ -242,3 +242,29 @@ assert.ok(family[0].g.userData.joey&&family[1].g.userData.male)
  console.log('Koala branch contact over '+samples+' samples, largest gripping paw centre gap '+maxGap.toFixed(3)+' m')
 }
 `,context)
+// Geladas graze sitting down on their lawn and shuffle along without standing up. They never walk through each other.
+vm.runInContext(`{
+ for(const a of [...ACTORS])ACTORS.delete(a)
+ trunkGap=()=>9;inside=(x,z)=>Math.hypot(x,z)<12;insideBy=inside;lifeCam=null
+ const lawn=[0,0,4.6,2.9],yard=[[-12,-12],[12,-12],[12,12],[-12,12],[-12,-12]]
+ baboonTroop(yard,(x,z)=>Math.hypot(x,z)<11,[],[],[[8,0,'gelada'],[-8,2,'gelada'],[3,8,'gelada'],[0,-8,'gelada']],lawn)
+ const L=[...ACTORS];assert.equal(L.length,4)
+ const last=L.map(a=>a.g.position.clone());let sat=0,moved=0,near=9,plucks=0,together=0
+ for(let n=0;n<60*900;n++){
+   let k=0
+   L.forEach((a,i)=>{
+     a.brain(a,n/60,1/60);const g=a.g,u=g.userData,step=g.position.distanceTo(last[i]);last[i].copy(g.position)
+     assert.ok(step<.06,'gelada jumped '+step)
+     if(u.low&&u.legs[2].position.y<.2){
+       k++;sat++;moved+=step
+       assert.ok(u.body.position.y<.3&&step<.02,'grazing gelada stays seated')
+       assert.ok(Math.hypot(g.position.x/4.6,g.position.z/2.9)<1.1,'grazing on the lawn')
+       if(u.blade.some(b=>b.visible))plucks++
+     }
+     for(let j=0;j<i;j++)near=Math.min(near,last[i].distanceTo(last[j]))
+   })
+   if(k>2)together++
+ }
+ console.log('Gelada grazing s',sat/60|0,'shuffled m',moved.toFixed(1),'three together s',together/60|0,'closest m',near.toFixed(2))
+ assert.ok(sat>60*600&&moved>10&&plucks>5000&&together>60*60&&near>.3)
+}`,context)

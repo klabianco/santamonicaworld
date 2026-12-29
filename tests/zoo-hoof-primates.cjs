@@ -83,6 +83,12 @@ const gorilla=apeActor(0,0,0,1.05,true)
 check(measure('silverback',gorilla).width,.7,1)
 const bonobo=apeActor(0,0,0,.62,false,true)
 check(measure('bonobo',bonobo).length,.83,.95)
+// The play pose lays the hand across the eyes, just ahead of the brow.
+{const u=bonobo.userData,arm=u.legs[1]
+ arm.rotation.set(...HAND_ON_EYES[0]);arm.userData.forearm.rotation.set(...HAND_ON_EYES[1]);bonobo.updateMatrixWorld(true)
+ const hand=arm.userData.forearm.localToWorld(new V(-.067,-.575,.193)),eyes=u.head.localToWorld(new V(0,.067,.42))
+ check(hand.distanceTo(eyes)/bonobo.scale.x,.02,.14)
+ arm.rotation.set(0,0,0);arm.userData.forearm.rotation.set(0,0,0)}
 const female=apeActor(0,0,0,.82,false)
 babyOnBack(female);measure('female with infant',female)
 const infant=new T.Box3().setFromObject(female.userData.baby,true)

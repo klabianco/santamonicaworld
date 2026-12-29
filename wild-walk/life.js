@@ -2535,13 +2535,112 @@ function bonoboCarry(g,dt,t,c,poly){const body=g.userData.body,[al,ar,ll,lr]=g.u
    const r=Math.max(0,Math.sin(c.k*1.2));ar.rotation.x=(.3-2.1*r)*sit;g.userData.head.rotation.x=.25*sit
    if(c.k>=c.end){u.food[0].visible=false;body.rotation.x=0;body.position.y=0;return false}return true}
  return false}
-function climberApe(g,poly,frame){
+// The zoo describes a game "where young bonobos cover their eyes with their hands and run around chasing each other".
+// The two youngsters meet, one lays a hand over its eyes and gropes after the other on three limbs, and the other
+// scampers round it just out of reach. Then they swap. Sources and guesses are in habitats/bonobo.md.
+// Open ground between the fallen log and the visitor side of the yard.
+const BONOBO_PLAY=[-53.2,361.4]
+// Gap to the log and the two boulders built by bonoboHabitat in areas.js.
+function bonoboProps(x,z){
+ const k=Math.max(0,Math.min(1,((x+58)*5+(z-357)*2.5)/31.25))
+ return Math.min(Math.hypot(x+58-5*k,z-357-2.5*k)-.55,Math.hypot((x+50)/1.3,z-355)-1.65,Math.hypot((x+60)/1.3,z-360)-1.35)
+}
+const HAND_ON_EYES=[[-1.55,.43,.19],[.13,-.19,-1.4]]
+// Walking distance to the play spot on a half-metre grid, so a youngster finds its way there from any part of the yard.
+function bonoboField(poly,frame){
+ const N=90,M=50,x0=-82,z0=342,far=new Float32Array(N*M).fill(Infinity)
+ const open=(x,z)=>insideBy(x,z,poly,.7)&&Math.hypot(x-frame.x,z-frame.z)>3.4&&trunkGap(x,z)>.4&&bonoboProps(x,z)>0
+ const at=(x,z)=>Math.round((x-x0)*2)+N*Math.round((z-z0)*2),free=[]
+ for(let i=0;i<N*M;i++)free.push(open(x0+(i%N)/2,z0+Math.floor(i/N)/2))
+ const queue=[at(...BONOBO_PLAY)];far[queue[0]]=0
+ for(let n=0;n<queue.length;n++){const i=queue[n]
+   for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+     const u=i%N+a,v=Math.floor(i/N)+b,j=u+N*v,d=far[i]+Math.hypot(a,b)/2
+     if(u>=0&&u<N&&v>=0&&v<M&&free[j]&&d<far[j]-.01){far[j]=d;queue.push(j)}}}
+ // The heading toward the reachable grid point that is nearest to the play spot from here.
+ const heading=(x,z)=>{let best=Infinity,aim=null
+   for(let r=1;r<9&&aim===null;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){
+     const X=x0+Math.round((x-x0)*2)/2+a/2,Z=z0+Math.round((z-z0)*2)/2+b/2,j=at(X,Z)
+     if(X<x0||X>=x0+N/2||j<0||j>=N*M)continue
+     const d=far[j]+(r>1?2:1)*Math.hypot(X-x,Z-z);if(d<best&&Math.hypot(X-x,Z-z)>.2){best=d;aim=Math.atan2(X-x,Z-z)}}
+   return aim}
+ return {open,heading,far:(x,z)=>far[at(x,z)]}
+}
+function bonoboGame(g,dt,t,game,me,poly,frame){
+ const u=g.userData,p=g.position,field=game.field??=bonoboField(poly,frame),mate=game.kids[1-me],q=mate.position,body=u.body,[al,ar,ll,lr]=u.legs
+ const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz)||.01,to=Math.atan2(dx,dz)
+ const blind=game.ph==='blind'&&game.it===me
+ let aim=to,want=0
+ if(game.ph==='meet'){
+   const mx=BONOBO_PLAY[0]+(me?.7:-.7)-p.x,mz=BONOBO_PLAY[1]-p.z,m=Math.hypot(mx,mz)
+   if(m>.5){aim=m<1.6?Math.atan2(mx,mz):field.heading(p.x,p.z)??Math.atan2(mx,mz);want=1}
+ }
+ else if(blind){aim=to+.9*Math.sin(game.t*.9)+.5*Math.sin(game.t*2.3);want=game.t>1.2&&Math.sin(game.t*.8+1)>-.55?.45:0}
+ else{
+   // Circle just out of reach, stopping now and then to be found.
+   const out=d<1.5?1.15:d>2.2?-.75:0
+   aim=to+Math.PI*.5*game.dir+out*game.dir
+   want=d<1.2||d>2.2||Math.sin(game.t*1.1+2)>-.2?1.2:0
+ }
+ const leash=(x,z)=>Math.hypot(x-BONOBO_PLAY[0],z-BONOBO_PLAY[1]),far=leash(p.x,p.z),stuck=!field.open(p.x,p.z)
+ const clear=(x,z)=>(field.open(x,z)||stuck&&inside(x,z,poly))&&(game.ph==='meet'||leash(x,z)<Math.max(2.9,far))&&
+   [...ACTORS].every(({g:b})=>b===g||!b.userData.body||Math.hypot(b.position.x-x,b.position.z-z)>Math.min(.75,Math.hypot(b.position.x-p.x,b.position.z-p.z)))
+ let head=null
+ if(want)for(const k of [0,.4,-.4,.8,-.8,1.3,-1.3,1.9,-1.9,2.6,-2.6])if(clear(p.x+Math.sin(aim+k)*.45,p.z+Math.cos(aim+k)*.45)){head=aim+k;break}
+ if(head===null)want=0
+ // A sitting partner turns to watch.
+ const off=wrapA((head??to)-g.rotation.y),turn=blind?1.6:3.4
+ if(want||!blind)g.rotation.y+=Math.max(-turn*dt,Math.min(turn*dt,off))
+ u.gv=(u.gv||0)+(want*Math.max(.15,Math.cos(off))-(u.gv||0))*Math.min(1,dt*4)
+ const x=p.x+Math.sin(g.rotation.y)*u.gv*dt,z=p.z+Math.cos(g.rotation.y)*u.gv*dt
+ if(clear(x,z)){p.x=x;p.z=z}else u.gv=0
+ u.gp=(u.gp||0)+u.gv*dt*8.5
+ const go=Math.min(1,u.gv/.35),sw=Math.sin(u.gp)*go,e=Math.min(1,dt*6)
+ p.y=H(p.x,p.z)+(blind?0:.05*go*Math.abs(Math.sin(u.gp)))
+ u.eyes=Math.max(0,Math.min(1,(u.eyes||0)+(blind?dt/.6:-dt/.5)))
+ const k=u.eyes*u.eyes*(3-2*u.eyes)
+ body.position.y+=(0-body.position.y)*e;body.position.x=0
+ body.rotation.x+=(-.3*k-body.rotation.x)*e;body.rotation.z=.07*sw*k
+ ll.rotation.x=.3*k+.42*sw;lr.rotation.x=.3*k-.42*sw;al.rotation.x=.3*k-.42*sw
+ ar.rotation.set(.42*sw*(1-k)+HAND_ON_EYES[0][0]*k,HAND_ON_EYES[0][1]*k,HAND_ON_EYES[0][2]*k)
+ ar.userData.forearm.rotation.set(...HAND_ON_EYES[1].map(v=>v*k))
+ u.head.rotation.x+=(.15*k-u.head.rotation.x)*e
+ u.head.rotation.y+=((blind?0:Math.max(-.9,Math.min(.9,wrapA(to-g.rotation.y))))-u.head.rotation.y)*e
+}
+// One youngster keeps the time for both. Returns whether a game is on.
+function bonoboGameClock(game,dt){
+ const [a,b]=game.kids
+ if(!a||!b)return
+ if(!game.ph){
+   if((game.next-=dt)<=0){
+     if(a.userData.free&&b.userData.free){game.ph='meet';game.t=0;game.left=2+Math.floor(Math.random()*2);game.it=Math.random()<.5?0:1}
+     else game.next=3
+   }
+   return
+ }
+ game.t+=dt
+ const d=Math.hypot(a.position.x-b.position.x,a.position.z-b.position.z)
+ if(game.ph==='meet'){
+   if([a,b].every(g=>Math.hypot(g.position.x-BONOBO_PLAY[0],g.position.z-BONOBO_PLAY[1])<1.9)){game.ph='blind';game.t=0;game.dir=Math.random()<.5?1:-1;game.end=12+Math.random()*7}
+   else if(game.t>50)game.ph='stop'
+ }else if(game.ph==='blind'&&(game.t>game.end||game.t>9&&d<.85)){
+   game.t=0;game.dir*=-1;game.it=1-game.it;game.end=12+Math.random()*7
+   if(--game.left<=0)game.ph='stop'
+ }else if(game.ph==='stop'&&game.t>.9){game.ph=null;game.next=70+Math.random()*110}
+}
+function climberApe(g,poly,frame,game,me){
+ if(game)game.kids[me]=g
  const ground=roamer(g,poly,{speed:.7,leg:1,swing:.4,bob:.04,pause:[5,15],graze:.2,turn:1.2,space:1.2,extra:apeLife(false)})
  const sitPose=apeLife(false),body=g.userData.body,[al,ar,ll,lr]=g.userData.legs,s=g.scale.x
  let state='ground',timer=8+Math.random()*30,pole=null,h=0,carry=null,carryN=40+Math.random()*150
  return (a,t,dt)=>{
    const p=g.position
    if(state==='carry'){if(!bonoboCarry(g,dt,t,carry,poly)){state='ground';carry=null;carryN=120+Math.random()*240};return}
+   if(game){
+     if(me===0)bonoboGameClock(game,dt)
+     g.userData.free=state==='ground'
+     if(game.ph){bonoboGame(g,dt,t,game,me,poly,frame);timer=Math.max(timer,6);carryN=Math.max(carryN,20);return}
+   }
    if(state==='ground'){ground(a,t,dt);timer-=dt;carryN-=dt
      if(carryN<=0&&timer>3){for(let i=0;i<12;i++){const an=Math.random()*6.283,L_=3+Math.random()*4,x=p.x+Math.sin(an)*L_,z=p.z+Math.cos(an)*L_;if(insideBy(x,z,poly,1.2)&&Math.hypot(x-frame.x,z-frame.z)>3.5&&Math.hypot((x+p.x)/2-frame.x,(z+p.z)/2-frame.z)>3.5){carry=g.userData.carry={ph:'pick',k:0,to:[x,z],bi:Math.random()<.5};state='carry';break}}
        if(!carry)carryN=20;return}
@@ -2565,7 +2664,8 @@ function climberApe(g,poly,frame){
  }
 }
 AREA_HOOKS.push([-60,354,()=>{const fx=-66,fz=356.5,frame={x:fx,z:fz,y:H(fx,fz),poles:[[-2.5,-2],[2.5,-2],[2.5,2],[-2.5,2]]}
- for(const [x,z,a] of [[-56,358,1.2],[-52.5,356,-.8],[-71,352,3],[-60,360,2],[-73,350,.4]])if(inside(x,z,BONOBO_YARD))actor(()=>apeActor(x,z,a,.62,false,true),g=>climberApe(g,BONOBO_YARD,frame))}])
+ const game={kids:[],ph:null,next:25+Math.random()*50}
+ for(const [x,z,a,kid] of [[-56,358,1.2],[-52.5,356,-.8],[-71,352,3],[-60,360,2,0],[-73,350,.4,1]])if(inside(x,z,BONOBO_YARD))actor(()=>apeActor(x,z,a,kid===undefined?.62:.45,false,true),g=>climberApe(g,BONOBO_YARD,frame,kid===undefined?null:game,kid))}])
 
 // The big cats: Elephant Odyssey's lions and jaguar and the Sumatran tiger on Tiger Trail. They move as real cats do: an
 // unhurried walk with head low, patrolling along the edge of the habitat, then lying down for long spells, head up and

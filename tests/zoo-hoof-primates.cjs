@@ -146,6 +146,24 @@ for(const [scale,to] of [[1,[4,4.5,6]],[.7,[0,3.6,5]],[.95,[1,4.2,1]]]){
  console.log('gibbon rope',q.len.toFixed(2),'m swing',q.step.toFixed(2),'m top speed',top.toFixed(1),'m/s')
  assert.equal(flights,q.n-1);check(q.step,0,3);check(top,1,7.5)
 }
+// Running along the top of the rope: the standing foot stays put on it, and the arms are held out.
+for(const [scale,to] of [[1,[4,4.5,6]],[.7,[0,3.6,5]],[.95,[1,4.2,1]]]){
+ const g=gibbonActor(0,0,0,false,scale),from=[0,4.2,0],q=gibbonWalkRoute(from,to,scale),u=g.userData
+ const rope=new T.Line3(new V(0,5.1,0),new V(to[0],to[1]+.9,to[2])),spot=new V(),near=new V(),hip=new V(),last=new V(),feet=[new V(),new V()]
+ let top=0,worst=0,slip=0,frames=0
+ for(let i=0;i<=q.time*120;i++){
+   gibbonWalk(g,q,i/120,i/120);g.updateMatrixWorld(true)
+   let low=9,moved=9
+   u.lgs.forEach((l,j)=>{l.localToWorld(spot.set(0,-.325,0));rope.closestPointToPoint(spot,true,near);low=Math.min(low,spot.distanceTo(near));moved=Math.min(moved,spot.distanceTo(feet[j]));feet[j].copy(spot)})
+   worst=Math.max(worst,low)
+   u.rig.localToWorld(hip.set(0,-.75,0))
+   if(i){top=Math.max(top,hip.distanceTo(last)*120);if(i>80&&i<q.time*120-80){slip+=moved;frames++}}
+   last.copy(hip)
+   for(const l of u.arms){l.localToWorld(spot.set(0,-.6,.02));l.localToWorld(near.set(0,0,0));assert.ok(spot.y>near.y,'arms out')}
+ }
+ console.log('gibbon on foot',q.len.toFixed(2),'m top speed',top.toFixed(2),'m/s foot off rope',worst.toFixed(3),'m slip',(slip/frames*120).toFixed(2),'m/s')
+ check(worst,0,.07);check(top,.8,2.2);if(frames>60)check(slip/frames*120,0,.35)
+}
 measure('macaque',macaqueActor(0,0,0))
 measure('swamp monkey',macaqueActor(0,0,0,'#76735a','#a9a688',.62))
 const tamarin=tamarinActor(0,0,0)

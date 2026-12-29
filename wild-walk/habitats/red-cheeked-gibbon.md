@@ -7,6 +7,7 @@
 | RG1 | SDZWA Library fact sheet "Red-cheeked Gibbon": "Often loud calls around sunrise"; "Adult male and female usually sing in duet"; "Singing bouts about 12 minutes long"; "Immatures do not usually duet but occasionally call with group"; "Diurnal—active early morning until late afternoon". | last updated 2026-01-14, read 2026-12-17 | https://ielc.libguides.com/sdzg/factsheets/red-cheeked-gibbon |
 | RG2 | Same fact sheet, locomotion: "Swing among tree branches from hand to hand ("brachiation"), climb, run on two feet, leap (Fleagle 1976)." | last updated 2026-01-14, read 2026-12-29 | https://ielc.libguides.com/sdzg/factsheets/red-cheeked-gibbon |
 | RG3 | San Diego Zoo Animals & Plants, "Siamang" (a larger relative, not this species): "hang from a branch by one hand while swinging their body around to allow the other hand to grasp the next handhold"; "cover up to 10 feet (3 meters) in a single swing". | undated, read 2026-12-29 | https://animals.sandiegozoo.org/animals/siamang |
+| RG4 | Same siamang page (a larger relative): "walking along branches with their arms outstretched to help them keep their balance"; on the ground, "they walk on two legs, holding their arms over their heads for balance". | undated, read 2026-12-29 | https://animals.sandiegozoo.org/animals/siamang |
 
 ## Changes
 
@@ -45,4 +46,18 @@
   - Twelve frames of one trip, seen side on. From the path 22.8 m away with a clear view of the ropes, a swinging gibbon is small but easy to pick out; the nearest good view is about 14.6 m.
   - Frame rate was 60 before and after.
 - Verified for the species: swinging hand to hand, and leaping. The 3 m limit is for the siamang.
-- Estimates: letting go between holds on every swing, the hold and flight times, speed, poses, and how often they carry on. Running on two feet (RG2) is not modelled.
+- Estimates: letting go between holds on every swing, the hold and flight times, speed, poses, and how often they carry on. Running on two feet (RG2) was added in the next change.
+
+### 2026-12-29: running along the rope on two feet
+- Sources: RG2 "run on two feet", RG4.
+- Before: gibbons only swung under the ropes. One rope ran straight through a tree trunk, so they passed through it.
+- Change:
+  - Just under a quarter of the time a sitting gibbon is ready to move, it hops up onto the rope and runs along the top on two feet to the next tree.
+  - Its arms are stretched out wide and tip against each wobble. Each foot stays put on the rope while the body passes over it.
+  - The six platforms moved round their trees by up to 0.9 m. Every rope now clears every trunk by at least 0.47 m. In 25 simulated minutes no gibbon's hips came within 0.33 m of a trunk.
+- Check:
+  - The nearest clear view found is about 16.5 m, from the path at (-65, 181.6). The arms-out shape is small but unlike anything else in the trees.
+  - 60 fps, no page errors.
+  - `tests/zoo-hoof-primates.cjs` checks that a foot is always within 7 cm of the rope, that the standing foot barely slides, and the speed (about 1.5 m/s).
+- Verified: running on two feet, for this species. Outstretched arms on a branch, for the siamang.
+- Estimates: that they do it on ropes here, how often, the speed, the stride and the wobble. The knees don't bend.

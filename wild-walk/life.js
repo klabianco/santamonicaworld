@@ -7578,6 +7578,26 @@ function gibbonSwing(g,q,time){
  u.head.rotation.set(-.3-.35*tilt,0,0)
  return air
 }
+// Now and then a gibbon hops up and runs along the top of the rope on two feet, arms stretched out for balance. Each foot
+// stays put on the rope while the body passes over it. Sources and guesses are in habitats/red-cheeked-gibbon.md.
+function gibbonWalkRoute(A,B,scale){
+ const len=Math.hypot(B[0]-A[0],B[1]-A[1],B[2]-A[2]),v=1.45*Math.sqrt(scale),ramp=.55,n=Math.max(2,Math.round(len/(.36*scale)))
+ return {A,B,len,v,ramp,step:len/n,time:len/v+ramp,walk:true}
+}
+function gibbonWalk(g,q,time,t){
+ const u=g.userData,{A,B,ramp}=q,k=Math.max(0,Math.min(q.time,time)),end=q.time-k,scale=g.scale.x,leg=.325
+ const along=k<ramp?q.v*k*k/2/ramp:end<ramp?q.len-q.v*end*end/2/ramp:q.v*(k-ramp/2),f=along/q.len,go=Math.min(1,k/ramp,end/ramp)
+ const n=along/q.step,i=Math.floor(n),c=n-i,half=q.step/2/scale,e=c*c*(3-2*c)
+ const off=[half*(1-2*c),half*(2*e-1)].map(d=>Math.asin(Math.max(-.95,Math.min(.95,d/leg)))*Math.min(1,go*2))
+ g.position.set(A[0]+(B[0]-A[0])*f,A[1]+.925+(B[1]-A[1])*f,A[2]+(B[2]-A[2])*f)
+ // Teeter a little to each side; the arms tip the other way.
+ const tip=.055*Math.sin(t*2.7)+.03*Math.sin(t*4.9+1)
+ g.rotation.set(0,Math.atan2(B[0]-A[0],B[2]-A[2]),tip);u.rig.rotation.set(0,0,0)
+ u.rig.position.set(0,.9+leg*Math.cos(off[0]),0)
+ u.lgs.forEach((l,j)=>{const sw=(i+j)%2;l.rotation.x=-off[sw];l.rotation.z=j?-.185:.185;l.position.y=-.9+(sw?.075*Math.sin(Math.PI*c)*Math.min(1,go*2):0)})
+ u.arms.forEach((l,j)=>{const s=j?1:-1;l.rotation.x=.16*Math.sin(Math.PI*(n+j));l.rotation.z=s*(1.95+.12*Math.sin(t*3.1+j*2))-tip*3.2})
+ u.head.rotation.set(.1,.12*Math.sin(t*1.3),-tip)
+}
 function gibbonActor(x,y,z,female,s){
  const c=female?'#d8b57a':'#1f1c1b',face='#2a2420',g=group(scene,x,y,z,0);g.rotation.order='YXZ';g.scale.setScalar(s)
  const rig=g.userData.rig=limb(g,0,.92,0,q=>{B(q,c,0,-.76,0,.1,.17,.09,round)
@@ -7600,8 +7620,9 @@ function gibbonActor(x,y,z,female,s){
  return g
 }
 AREA_HOOKS.push([-64,168,()=>{
- const T=[[-74,175],[-69,174],[-62,169],[-56,167],[-65,164],[-70,168]],cx=-66,cz=170
- const N=T.map(([x,z])=>{const d=Math.hypot(cx-x,cz-z),px=x+(cx-x)/d*.55,pz=z+(cz-z)/d*.55,y=H(x,z)+4.2;B(scene,'#7a5a3a',px,y-.04,pz,.95,.08,.95,box);return [px,y,pz]})
+ // One platform against each of six trees, on the side where every rope clears every trunk by about half a metre.
+ const N=[[-74.25,174.24],[-69,173.2],[-62,169.8],[-56.25,167.76],[-65,164.8],[-69.35,168.47]],TREES=[[-74,175],[-69,174],[-62,169],[-56,167],[-65,164],[-70,168]]
+ N.forEach((q,i)=>{const [x,z]=q,y=H(...TREES[i])+4.2;B(scene,'#7a5a3a',x,y-.04,z,1.05,.08,1.05,box);q.splice(0,2,x,y,z)})
  const E=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[1,5]],nb=N.map((_,i)=>E.filter(e=>e.includes(i)).map(e=>e[0]===i?e[1]:e[0]))
  for(const [i,j] of E){const a=N[i],b=N[j];L(scene,'#5a4632',[a[0],a[1]+.9,a[2]],[b[0],b[1]+.9,b[2]],.02)}
  const taken=new Map()
@@ -7610,16 +7631,17 @@ AREA_HOOKS.push([-64,168,()=>{
    let at=k,from=-1,mode='sit',left=3+Math.random()*8,sw=0,route=null,face=look(k),mix=1,was=null
    taken.set(g,k)
    // Keep the pose at each change and ease out of it, so nothing snaps.
-   const change=m=>{mode=m;mix=0;was={p:g.position.clone(),rx:g.rotation.x,ry:g.rotation.y,q:rig.position.clone(),y:rig.rotation.y,l:[al,ar,...u.lgs].map(l=>l.rotation.x)}}
-   const go=()=>{
+   const change=m=>{mode=m;mix=0;was={p:g.position.clone(),rx:g.rotation.x,ry:g.rotation.y,rz:g.rotation.z,z:[al,ar,...u.lgs].map(l=>l.rotation.z),q:rig.position.clone(),y:rig.rotation.y,l:[al,ar,...u.lgs].map(l=>l.rotation.x)}}
+   const go=afoot=>{
      const free=nb[at].filter(i=>![...taken].some(([b,j])=>b!==g&&j===i)),on=free.filter(i=>i!==from),c=on.length?on:free
      if(!c.length)return false
      const to=c[Math.floor(Math.random()*c.length)]
-     route=gibbonRoute(N[at],N[to],g.scale.x);from=at;at=to;taken.set(g,to);sw=0;change('go');return true
+     route=(afoot?gibbonWalkRoute:gibbonRoute)(N[at],N[to],g.scale.x);from=at;at=to;taken.set(g,to);sw=0;change('go');return true
    }
    const pose=(a,t,dt)=>{
+     g.rotation.z=0;for(const l of [al,ar])l.rotation.z=0;for(const l of u.lgs){l.rotation.z=0;l.position.y=-.9}
      if(mode==='go'){
-       sw+=dt;gibbonSwing(g,route,Math.min(sw,route.time));gibbonSing(u,t,dt,a,female,false)
+       sw+=dt;if(route.walk)gibbonWalk(g,route,sw,t);else gibbonSwing(g,route,Math.min(sw,route.time));gibbonSing(u,t,dt,a,female,false)
        return
      }
      const [x,y,z]=N[at]
@@ -7640,18 +7662,19 @@ AREA_HOOKS.push([-64,168,()=>{
    return (a,t,dt)=>{
      if((a.gc=(a.gc||0)-dt)<=0){a.gc=5;a.dawn=s>.9&&gibbonDawn()}
      if(mode==='go'){
+       a.afoot=!!route.walk
        // Often it carries straight on along the next rope.
        if(sw>=route.time&&(a.dawn||Math.random()>.5||!go())){face=look(at);left=6+Math.random()*16;change('sit')}
      }else{
-       left-=dt;if(a.dawn)left=Math.max(left,2)
-       if(left<=0){if(mode==='sit'&&Math.random()<.25){left=5+Math.random()*8;change('hang')}else if(!go())left=2}
+       a.afoot=false;left-=dt;if(a.dawn)left=Math.max(left,2)
+       if(left<=0){if(mode==='sit'&&Math.random()<.25){left=5+Math.random()*8;change('hang')}else if(!go(mode==='sit'&&Math.random()<.3))left=2}
      }
      pose(a,t,dt)
      if(mix<1){
-       mix=Math.min(1,mix+dt/(mode==='go'?.3:.45));const v=mix*mix*(3-2*mix),b=(p,q)=>p+(q-p)*v
+       mix=Math.min(1,mix+dt/(mode==='go'&&!route.walk?.3:.45));const v=mix*mix*(3-2*mix),b=(p,q)=>p+(q-p)*v
        g.position.lerpVectors(was.p,g.position,v);rig.position.lerpVectors(was.q,rig.position,v)
-       g.rotation.x=b(was.rx,g.rotation.x);g.rotation.y=was.ry+wrapA(g.rotation.y-was.ry)*v;rig.rotation.y=b(was.y,rig.rotation.y);
-       [al,ar,...u.lgs].forEach((l,i)=>l.rotation.x=b(was.l[i],l.rotation.x))
+       g.rotation.x=b(was.rx,g.rotation.x);g.rotation.y=was.ry+wrapA(g.rotation.y-was.ry)*v;g.rotation.z=b(was.rz,g.rotation.z);rig.rotation.y=b(was.y,rig.rotation.y);
+       [al,ar,...u.lgs].forEach((l,i)=>{l.rotation.x=b(was.l[i],l.rotation.x);l.rotation.z=b(was.z[i],l.rotation.z)})
      }
      if(mode!=='go')gibbonSing(u,t,dt,a,female,a.dawn)
    }})

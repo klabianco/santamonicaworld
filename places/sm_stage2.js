@@ -1537,12 +1537,39 @@ export function* buildPalisades(g, P3){ const grp = new THREE.Group(), mat = mat
     for (const [a, b] of ropes){ for (let k = 0; k < 3; k++){ const f0 = k/3, f1 = (k + 1)/3, sag = f => -Math.sin(f*Math.PI)*.16, A = new THREE.Vector3(...P3(lerp(a[0], b[0], f0), lerp(a[1], b[1], f0), lerp(a[2], b[2], f0) + .62 + sag(f0))), B = new THREE.Vector3(...P3(lerp(a[0], b[0], f1), lerp(a[1], b[1], f1), lerp(a[2], b[2], f1) + .62 + sag(f1)));
       const r = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, A.distanceTo(B), 5), ropeM); r.position.copy(A).add(B).multiplyScalar(.5); r.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); grp.add(r); }  yield; } }
   yield;
-  // the 1912 pergola past Washington: sage-green timber posts and lattice, an open slatted roof, built-in benches
-  { const t = XST.washington - 96, f = fenceS(t, 1), s = isNaN(f) ? parkCurb(t) - 23 : Math.max(parkCurb(t) - 23, f + 3.6), sage = 0x7d9b86;
-    for (const ds of [-2, 2]) for (let dt = -5; dt <= 5; dt += 2.5) add(new THREE.BoxGeometry(.25, 2.8, .25), sage, s + ds, t + dt, 1.4);
-    for (const ds of [-2, 2]) add(new THREE.BoxGeometry(.2, .3, 11), sage, s + ds, t, 2.9); for (let dt = -5.3; dt <= 5.3; dt += .6) add(new THREE.BoxGeometry(5.2, .12, .12), sage, s, t + dt, 3.1);
-    for (const ds of [-1.6, 1.6]){ add(new THREE.BoxGeometry(.5, .45, 9), 0x8d6e53, s + ds, t, .25); addSeatST(s + ds, t, landH(s + ds, t) + .48, -Math.sign(ds), 0, 9, 0, 1); }
-    add(new THREE.BoxGeometry(4.4, .02, 11), 0xc8ad83, s, t, .02); }
+  // the 1912 pergola past Washington
+  //   Rebuilt from a Commons photo (Santa Monica and Venice, Sept 2022, 166, taken from the lawn): a long pergola along the bluff fence, about 30 m,
+  //   in gray-green painted timber. Square posts, a lattice band under the beams front and back, rafter tails sticking out, slatted roofs, panels of
+  //   vertical slats along the back of the wings; in the middle a taller open gable facing the park, with a king post and V struts, framing the sea.
+  //   (Guesses: the length, the bay count, the depth, the heights; the photo was taken into the sun.)
+  { const t = XST.washington - 100, f = fenceS(t, 1), sc = isNaN(f) ? parkCurb(t) - 23 : Math.max(parkCurb(t) - 23, f + 3.4), D = 4.2, s0 = sc - D/2, s1 = sc + D/2, HL = 15, Y = landH(sc, t), sageM = mat(0x7b9387);
+    const bx = (sa, sb, ta, tb, ya, yb, m = sageM) => { const me = new THREE.Mesh(new THREE.BoxGeometry(sb - sa, yb - ya, tb - ta), m); me.position.set(...P3((sa + sb)/2, (ta + tb)/2, (ya + yb)/2)); grp.add(me); return me; };
+    const post = (ps, pt, top) => { const g0 = landH(ps, pt) - .1; bx(ps - .13, ps + .13, pt - .13, pt + .13, g0, top); bx(ps - .2, ps + .2, pt - .2, pt + .2, g0, g0 + .35); addSolid(ps, pt, .25); };
+    const lat = (cell, slats) => { const tx = canvasTex(256, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = '#6f877a'; x.lineWidth = slats ? 9 : 5; if (slats){ for (let k = 6; k < w; k += 18){ x.beginPath(); x.moveTo(k, 0); x.lineTo(k, h); x.stroke(); } x.strokeRect(0, 0, w, h); return; } for (let k = 0; k <= w; k += cell){ x.beginPath(); x.moveTo(k, 0); x.lineTo(k, h); x.stroke(); } for (let k = 0; k <= h; k += cell){ x.beginPath(); x.moveTo(0, k); x.lineTo(w, k); x.stroke(); } x.lineWidth = 8; x.strokeRect(0, 0, w, h); });
+      return new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: .4, side: THREE.DoubleSide, roughness: .9 }); };
+    const latM = lat(16), slatM = lat(0, true), panel = (ss, ta, tb, ya, yb, m) => { const pl = new THREE.Mesh(new THREE.PlaneGeometry(tb - ta, yb - ya), m); pl.position.set(...P3(ss, (ta + tb)/2, (ya + yb)/2)); pl.rotation.y = Math.PI/2; grp.add(pl); };
+  yield;
+    // the two wings: posts every 3 m, beams, lattice bands, rafters across with tails, slats along the top, slat panels on the bluff side
+    const TOP = Y + 3.15, BAYS = [];
+    for (const side of [-1, 1]){ const ta = side < 0 ? t - HL : t + 3, tb = side < 0 ? t - 3 : t + HL;
+      for (let pt = ta; pt <= tb + .01; pt += 3){ post(s0 + .15, pt, TOP); post(s1 - .15, pt, TOP); bx(s0 - .45, s1 + .45, pt - .09, pt + .09, TOP, TOP + .26); if (pt < tb - .01) BAYS.push([pt, pt + 3]); }
+      for (const ss of [s0 + .15, s1 - .15]) bx(ss - .1, ss + .1, ta - .4, tb + .4, TOP - .3, TOP);
+      for (let ss = s0 - .2; ss <= s1 + .2; ss += .45) bx(ss - .045, ss + .045, ta - .3, tb + .3, TOP + .26, TOP + .38);
+      for (const ss of [s0 + .15, s1 - .15]) panel(ss, ta, tb, TOP - .85, TOP - .3, latM);
+      bx(s0 + .45, s0 + .95, ta + .3, tb - .3, Y, Y + .45, mat(0x8d6e53)); addSeatST(s0 + .7, (ta + tb)/2, Y + .48, 1, 0, tb - ta - .6, 0, 1); }
+  yield;
+    for (const [a, b] of BAYS) panel(s0 + .02, a + .15, b - .15, Y + .1, Y + 2.2, slatM);
+    const strut = (sa, ta, ya, sb, tb, yb, r) => { const A = new THREE.Vector3(...P3(sa, ta, ya)), B = new THREE.Vector3(...P3(sb, tb, yb)), me = new THREE.Mesh(new THREE.BoxGeometry(r, A.distanceTo(B), r), sageM); me.position.copy(A).add(B).multiplyScalar(.5); me.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); grp.add(me); };
+    // the middle: a taller open gable facing the park, with a king post and V struts, a slatted pitched roof
+    const R0 = TOP + .3, RIDGE = Y + 5.2, W = 3.4;
+    for (const ss of [s0 + .15, s1 + .45]) for (const dt of [-W + .25, -W + .55, W - .55, W - .25]) post(ss, t + dt, R0);
+    for (const ss of [s0 + .15, s1 + .45]){ bx(ss - .12, ss + .12, t - W - .3, t + W + .3, R0 - .3, R0);
+      for (const k of [-1, 1]) strut(ss, t + k*(W + .5), R0, ss, t, RIDGE, .22); }
+    bx(s0, s1 + .6, t - .12, t + .12, RIDGE - .05, RIDGE + .2); { const ss = s1 + .45; bx(ss - .08, ss + .08, t - .08, t + .08, R0, RIDGE);
+      for (const k of [-1, 1]) strut(ss, t, R0 + .1, ss, t + k*1.25, RIDGE - .5, .12); }
+    for (const k of [-1, 1]) for (let f2 = .12; f2 < .98; f2 += .14){ const pt = t + k*(W + .5)*(1 - f2), py = R0 + (RIDGE - R0)*f2; bx(s0 - .1, s1 + .7, pt - .05, pt + .05, py + .12, py + .22); }
+    panel(s1 + .45, t - W + .55, t - 1.4, R0 - .85, R0 - .3, latM); panel(s1 + .45, t + 1.4, t + W - .55, R0 - .85, R0 - .3, latM);
+    bx(s0 - .3, s1 + .9, t - HL - .3, t + HL + .3, Y - .1, Y + .02, mat(0xc8ad83)); }
   yield;
   // the Idaho Gate (1912): two rough fieldstone pillars with brick caps either side of the path in from Idaho Ave
   /* From Commons photos (Santa Monica and Venice, Sept 2022, 152, 164 and 165): square pillars of big rounded gray fieldstones, wide at the foot

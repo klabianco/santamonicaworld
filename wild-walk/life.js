@@ -3015,9 +3015,67 @@ function hippoLife(g,poly,lvl,lure,herd){
    puff.visible=splash>.4;puff.material.opacity=Math.max(0,(splash-.4)*1.2);puff.position.y=.32+(1-splash)*.58
  }
 }
+// The cleaning crew: bright cichlids swim round the hippos and peck their skin clean. Most of the school keeps with one
+// hippo or another, and a few loiter by the glass. Sources and guesses are in habitats/hippo.md.
+function cichlidShape(){const pos=[],col=[],put=(a,k)=>{pos.push(...a);col.push(k,k,k)}
+ const body=new T.SphereGeometry(1,10,8).toNonIndexed().attributes.position
+ for(let i=0;i<body.count;i++){const x=body.getX(i),y=body.getY(i),z=body.getZ(i),w=1-.45*Math.max(0,-z)**2;put([x*.021*w,y*.041*w,z*.078],1-.28*Math.max(0,y)-(z>.72?.12:0))}
+ const fin=(a,b,c,k)=>{for(const q of [a,b,c])put(q,k)}
+ fin([0,0,-.062],[0,.04,-.112],[0,-.04,-.112],.8);fin([0,.012,-.066],[0,-.012,-.066],[0,0,-.105],.8)
+ fin([0,.03,.035],[0,.066,-.05],[0,.02,-.062],.62);fin([0,-.03,-.012],[0,-.06,-.055],[0,-.018,-.062],.7)
+ for(const e of [-1,1]){fin([e*.018,-.004,.03],[e*.046,-.022,-.004],[e*.018,-.018,.012],.75)
+   fin([e*.0175,.017,.055],[e*.0175,.017,.043],[e*.0185,.006,.049],.08)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.computeVertexNormals();return g}
+// How wide a hippo's barrel is at z along it, as a share of its widest.
+function hippoGirth(z){return Math.sqrt(Math.max(0,1-(z/1.6)**4))}
+function cichlids(poly,lvl,herd){
+ const N=78,cx=-100,cz=403,F=[],xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),rnd=(a,b)=>a+Math.random()*(b-a)
+ const wet=(x,z)=>insideBy(x,z,poly,.35)&&H(x,z)<lvl-.5
+ const open=()=>{let best=null;for(let i=0;i<30;i++){const x=rnd(Math.min(...xs),Math.max(...xs)),z=rnd(Math.min(...zs),Math.max(...zs));if(!wet(x,z))continue;const d=nearest(x,z)?.d??9;if(!best||d<best[1])best=[[x,rnd(Math.max(H(x,z),lvl-2.2)+.25,lvl-.3),z],d];if(d<3.5)break}return best&&best[0]}
+ const shoal={at:null,next:0}
+ let mesh
+ actor(()=>{const g=group(scene,cx,lvl,cz,0);mesh=new T.InstancedMesh(cichlidShape(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),N)
+   mesh.frustumCulled=false;mesh.raycast=()=>{};const c=new T.Color()
+   for(let i=0;i<N;i++)mesh.setColorAt(i,c.set(['#ffd21f','#2f8dff','#ff8a1f','#ffd21f','#58b9ff','#f4f0dc'][(i*5+(i/6|0))%6]))
+   g.add(mesh);g.userData.species='cichlid';g.userData.fish=F;g.userData.school=mesh;return g},()=>{
+   for(let i=0;i<N;i++){const near=i%13<9?herd.list[i%herd.list.length]:null,q=open()||[cx,lvl-.8,cz],p=near?near.localToWorld(new V((i%2?1:-1)*rnd(1,1.5),rnd(-.7,.2),rnd(-1.4,1))):new V(...q)
+     if(!wet(p.x,p.z))p.set(...q)
+     F.push({p,v:new V(),yaw:Math.random()*6.3,pit:0,s:rnd(1,1.5),near,at:null,next:0,peck:0,ph:Math.random()*6.3,side:i%2?1:-1,a:0,z:0,off:.4,swap:rnd(20,70)})}
+   const want=new V(),l=new V(),n=new V(),m=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(0,0,0,'YXZ'),sc=new V()
+   return (a,t,dt)=>{shoal.next-=dt;if(shoal.next<=0||!shoal.at){shoal.at=open()||shoal.at;shoal.next=rnd(12,28)}
+    for(let i=0;i<N;i++){const f=F[i],h=f.near
+     f.next-=dt;f.swap-=dt
+     if(f.swap<=0){f.swap=rnd(25,80);f.near=Math.random()<.3?null:herd.list[Math.floor(Math.random()*herd.list.length)];f.next=0;f.peck=0;f.at=null;continue}
+     if(h){
+       if(f.next<=0){f.peck=!f.peck&&Math.random()<.6?1:0;f.next=f.peck?rnd(3,5.5):rnd(1.2,3.5);if(Math.random()<.15)f.side=-f.side
+         f.a=rnd(-.95,.3);f.z=rnd(-1.15,.75);f.off=f.peck?0:rnd(.2,.75)}
+       // A place on the hippo's side, and the way out from the skin there.
+       const w=hippoGirth(f.z),b=Math.cos(f.a)*f.side,q=Math.sin(f.a)
+       n.set(b/.8,q/.74,0).normalize().transformDirection(h.matrixWorld)
+       want.set(b*.79*w,q*.73*w-.02,f.z).applyMatrix4(h.matrixWorld).addScaledVector(n,f.off+(f.peck?.082*f.s+.012*Math.sin(t*13+f.ph):0))
+       want.y=Math.min(want.y,lvl-.13)
+     }else{if(f.next<=0||!f.at||f.sh!==shoal.at){f.sh=shoal.at;if(!f.sh)continue;const x=f.sh[0]+rnd(-1.5,1.5),z=f.sh[2]+rnd(-1.5,1.5);f.at=wet(x,z)?[x,f.sh[1]+rnd(-.5,.5),z]:[...f.sh];f.next=rnd(2,6)}want.set(...f.at)}
+     l.copy(want).sub(f.p);const d=l.length(),top=h?Math.min(1.3,.22+d*.75):.24,sp=Math.min(top,d*2.2);if(d>1e-5)l.multiplyScalar(sp/d)
+     f.v.lerp(l,Math.min(1,dt*(d<.25?6:2.6)));n.multiplyScalar(-1)
+     let x=f.p.x+f.v.x*dt,y=f.p.y+f.v.y*dt,z=f.p.z+f.v.z*dt
+     // Round the hippos, not through them.
+     for(const o of herd.list){if(Math.abs(x-o.position.x)>2.6||Math.abs(z-o.position.z)>2.6)continue
+       l.set(x,y,z);o.worldToLocal(l);const k=l.z<1.05?.79*hippoGirth(Math.max(-1.55,l.z))+.05:0,r=Math.hypot(l.x,(l.y+.02)*1.07)
+       if(l.z>-1.6&&k&&r<k){const g=(k-r)*Math.min(1,dt*9),e=r||1;l.x+=l.x/e*g;l.y+=l.y/e*g;o.localToWorld(l);x=l.x;y=l.y;z=l.z}
+       else if(l.z>=1.05&&l.z<2.35){const u=Math.hypot(l.x/.62,(l.y-.2)/.5);if(u<1){const g=(1-u)*Math.min(1,dt*9);l.x+=(l.x<0?-1:1)*.62*g;l.y-=.4*g;o.localToWorld(l);x=l.x;y=l.y;z=l.z}}}
+     {const e=Math.hypot(x-f.p.x,y-f.p.y,z-f.p.z),k=Math.min(1,1.5*dt/(e||1));x=f.p.x+(x-f.p.x)*k;y=f.p.y+(y-f.p.y)*k;z=f.p.z+(z-f.p.z)*k}
+     if(wet(x,z)){f.p.x=x;f.p.z=z}else{f.v.x*=.5;f.v.z*=.5;if(!h)f.at=null}
+     f.p.y=Math.max(Math.max(H(f.p.x,f.p.z),lvl-2.25)+.08,Math.min(lvl-.1,y))
+     const pecking=h&&f.peck&&d<.16,X=pecking?n.x:f.v.x,Y=pecking?n.y:f.v.y,Z=pecking?n.z:f.v.z,g=Math.hypot(X,Z);f.on=!!pecking
+     if(g>.02){const off=wrapA(Math.atan2(X,Z)-f.yaw);f.yaw+=Math.max(-7*dt,Math.min(7*dt,off*Math.min(1,dt*9)));f.pit+=(Math.max(-.75,Math.min(.75,-Math.atan2(Y,g)))-f.pit)*Math.min(1,dt*6)}
+     const go=Math.min(1,f.v.length()/.5);f.ph+=dt*(7+15*go)
+     E.set(f.pit,f.yaw+(.1+.13*go)*Math.sin(f.ph),0);Q.setFromEuler(E);sc.setScalar(f.s);l.copy(f.p);l.x-=cx;l.y-=lvl;l.z-=cz;mesh.setMatrixAt(i,m.compose(l,Q,sc))}
+     mesh.instanceMatrix.needsUpdate=true}})
+}
 AREA_HOOKS.push([-102,400,()=>{const [poly,lvl]=data.water[2]
  const lure={on:false},herd={list:[],names:[]}
  for(const [x,z,a,s,n] of [[-101.65,400.4,-.96,1,'Funani'],[-97,405,-1.2,.97,'Lupe'],[-93,410,2.2,.9,'Amahle']])if(inside(x,z,poly)){const A=actor(()=>hippoActor(x,z,a,s),g=>hippoLife(g,poly,lvl,lure,herd));herd.list.push(A.g);herd.names.push(n);if(n==='Funani')herd.watch=A.g}
+ if(herd.list.length)cichlids(poly,lvl,herd)
  keeperFeed(poly,lvl,lure,{n:[3,5],gap:[3,6],arc:2.4,margin:2.5,food:'#7fb04a',big:2.2})}])
 
 // Gorilla Tropics: a western lowland gorilla troop that moves like real gorillas. They knuckle-walk on their long arms,

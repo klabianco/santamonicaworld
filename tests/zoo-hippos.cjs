@@ -22,6 +22,7 @@ const {H,inside,ACTORS}=vm.runInNewContext([
  section(life,'function hippoActor(','// Gorilla Tropics:'),
  ';hippoPoolDepth();AREA_HOOKS[0][2]();({H,ACTORS,inside})'
 ].join('\n'),{Math:random,T,V:T.Vector3,data,heights,scene:new T.Scene(),cpu:false,gameHost:null,
+ nearest:(x,z)=>({d:Math.hypot(x+105.5,z-410.9)}),
  detail:x=>x,AREA_HOOKS:[],stir(){},keeperFeed(){},wrapA:x=>Math.atan2(Math.sin(x),Math.cos(x))})
 for(let i=0;i<original.length;i++)if(heights[i]!==original[i])
  assert(inside(i%1001-480,Math.floor(i/1001)-300,pool),'preserve the bank')
@@ -34,9 +35,10 @@ for(const [name,width,,line] of data.paths)if(name==='Hippo Trail'){
    }
  }
 }
-assert.equal(ACTORS.size,3)
+const school=[...ACTORS].find(a=>a.g.userData.fish),hippos=[...ACTORS].filter(a=>a!==school)
+assert.equal(hippos.length,3)
 const bed=lvl-2.25
-for(const a of ACTORS){
+for(const a of hippos){
  const g=a.g,p=g.position,s=g.scale.x,head=g.userData.head,start=p.clone()
  assert(Math.abs(H(p.x,p.z)-bed)<.001)
  assert(head.localToWorld(new T.Vector3(.21,.315,1.168)).y>lvl,'breathing at the surface')
@@ -55,4 +57,16 @@ for(const a of ACTORS){
  }
  assert(grounded&&moved,'bottom contact and travel')
 }
+// The cichlids keep with the hippos, peck at them from outside the skin, and stay in the water.
+{const F=school.g.userData.fish,last=F.map(f=>f.p.clone()),l=new T.Vector3()
+ let pecks=0,near=0,n=0,step=0,deep=0,in_=0,spin=0;const yaw=F.map(f=>f.yaw)
+ for(let i=0;i<60*180;i++){const t=500+i/60;for(const a of hippos){a.brain(a,t,1/60);a.g.updateMatrixWorld(true)}school.brain(school,t,1/60)
+   F.forEach((f,j)=>{step=Math.max(step,f.p.distanceTo(last[j]));last[j].copy(f.p);spin=Math.max(spin,Math.abs(Math.atan2(Math.sin(f.yaw-yaw[j]),Math.cos(f.yaw-yaw[j]))));yaw[j]=f.yaw
+     assert(f.p.y<lvl-.09&&f.p.y>lvl-2.25&&inside(f.p.x,f.p.z,pool),'fish in the water')
+     if(i<600||i%6)return;n++;if(f.on)pecks++
+     let best=9;for(const a of hippos){l.copy(f.p);a.g.worldToLocal(l);best=Math.min(best,Math.hypot(Math.max(0,Math.abs(l.x)-.8),l.y>.8?l.y:0,Math.max(0,Math.abs(l.z)-1.6)))
+       if(Math.abs(l.z)<1&&Math.hypot(l.x,l.y)<.6)deep++}
+     if(best<1)near++})}
+ console.log('Cichlids:',F.length,'with a hippo',(near/n).toFixed(2),'pecking',(pecks/n).toFixed(2),'inside a hippo',(deep/n).toFixed(4),'largest step',step.toFixed(3),'turn',spin.toFixed(3))
+ assert(near/n>.6&&pecks/n>.08,'cichlids clean the hippos');assert(deep/n<.01,'fish stay outside');assert(step<.03&&spin<.13,'fish swim smoothly')}
 console.log('Hippo pool, unchanged trail heights, nostril clearance and seven simulated minutes per animal passed')

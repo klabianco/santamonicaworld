@@ -14,7 +14,7 @@ Behaviour notes for the hippos in `wild-walk/life.js` (Hippo Trail section). Quo
 - Before: only two hippos ever appeared. The third's starting spot, (-106,406), lies outside the pool outline (OSM water), so it was never placed; and it was sized as a calf (0.62), but the herd has no calf (H1).
 - Change: three adult females. Funani 1.0, Lupe 0.97, Amahle 0.9 (six years old), with Amahle starting at (-93,410) inside the pool. When choosing where to go next, Funani and Lupe pick spots at least ~7 m apart where the pool allows, and Amahle settles 2.5-6 m from one or the other at random. Resting at the surface, Funani slowly turns to face the midpoint of the other two (H1, "keep an eye on both").
 - Check: positions sampled every 2 s for 2 min: three hippos present (before: two). Funani-Lupe averaged 8.4 m apart (min 2.2 m, when crossing under water). Amahle averaged 7.3 m from Funani and 6.0 m from Lupe. Eye-level shot from the Hippopotamus stop shows the backs at the surface. One more hippo actor (as the herd always had on paper). The route check passed; one run stopped on "THREE is not defined", a three.js load flake in the headless browser, not this code.
-- Estimates: sizes, spacing distances, which starting spot is whose, how Amahle chooses whom to join. The fish that once cleaned the pool (older zoo blog posts) are not modelled: no current source confirms them.
+- Estimates: sizes, spacing distances, which starting spot is whose, how Amahle chooses whom to join. (This entry first said no current source confirms the pool's cleaner fish. That was wrong: H1 does. See 2026-12-29.)
 ### 2026-12-17: dozing under water, bobbing up to breathe
 - Source: H3.
 - Before: a hippo that went under always walked off somewhere else and came up there after 15-35 s.
@@ -32,3 +32,18 @@ Behaviour notes for the hippos in `wild-walk/life.js` (Hippo Trail section). Quo
   - How often they doze, and how long.
   - The breath interval. It is shortened from the real five minutes or more, as the other dives are.
   - How high they rise.
+
+### 2026-12-29: the cichlids' cleaning crew
+- Source: H1, 2026-07-01: "The brightly-colored fish you see swimming around the hippos are cichlids"; the fish "act as a cleaning crew—for both the hippos and the water"; "If they get close enough to the hippos, their mouths clean the hippos while they eat".
+- Before: the pool had no fish.
+- Change (`cichlids`, `cichlidShape`):
+  - 78 cichlids, 19-28 cm long, in yellow, orange, blues and cream. About two in three keep with a hippo. The rest drift along the glass in a loose shoal.
+  - A hippo's fish hover beside it, then dart in nose first and peck at its skin for 3-5 s before backing off. They follow when it sinks, walks or comes up, and swap hippos now and then.
+  - All the fish are one instanced mesh, so one draw call.
+- Check:
+  - Best from under the pergola on Hippo Trail, near (-105.5, 410.9), where the glass is about 1 m away.
+  - About 60 fps before and after, no page errors. The fish cost about 0.4 ms a frame.
+  - `tests/zoo-hippos.cjs` follows them for three simulated minutes: always in the water, not inside the hippos, no jumps.
+- Verified: cichlids live in the pool, are brightly coloured, swim round the hippos and clean them with their mouths.
+- Estimates: how many, the exact colours and sizes (no species is named), how long they peck, the shoal by the glass.
+- Not shown: the tigerfish that H1 says share the pool, and the fish grazing on droppings.

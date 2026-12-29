@@ -6065,27 +6065,35 @@ function tapirSunUp(){const sp=habitatClock().sun;if(sp&&isFinite(sp.alt))return
 // where it went down, walks slowly along the bottom for 15-40 s (a faint swirl on the surface above it), then comes up
 // again a few metres on with another ring. The pond is opaque, so under water it can't be seen. Estimates: how often, how
 // long, the walking pace, the surface marks.
+// Snorkelling (same zoo page, read 2026-12-29: the snout "can be used as a snorkel when the tapir is underwater"). Every
+// few seconds of a dive it slows, tips its head back and pokes just the snout out for a few breaths. Estimates: how often,
+// how long, the pose.
 let tapirRingMat=null
 function tapirRing(u){if(!u.rg){tapirRingMat=tapirRingMat||new T.MeshBasicMaterial({color:'#f2f4ee',transparent:true,depthWrite:false});u.rg=new T.Mesh(new T.RingGeometry(.42,.5,24),tapirRingMat.clone());u.rg.rotation.x=-Math.PI/2;scene.add(u.rg)}return u.rg}
+// How far out in the pond a tapir is: under 1, its whole length is clear of the bank whichever way it faces.
+function tapirOut(x,z,px,pz,pr){return Math.hypot((x-px)/(.8*pr-1.1),(z-pz)/(.6*pr-1.1))}
 function tapirDive(g,t,dt,mode,u,px,pz,pr,py){const p=g.position
  if(mode==='walk'&&!u.dv)u.dvN=undefined
- if(!u.dv&&mode!=='walk'&&u.wet>.95&&!(u.bk>0)){u.dvN=(u.dvN??4+Math.random()*6)-dt;if(u.dvN<=0){u.dvN=1e9;if(Math.random()<.5){u.dv={k:0,dur:15+Math.random()*25};u.rgk=1;u.rgx=p.x;u.rgz=p.z}}}
+ if(!u.dv&&mode!=='walk'&&u.wet>.95&&!(u.bk>0)){u.dvN=(u.dvN??4+Math.random()*6)-dt;if(u.dvN<=0){u.dvN=1e9;if(Math.random()<.7&&tapirOut(p.x,p.z,px,pz,pr)<1.05){u.dv={k:0,dur:25+Math.random()*30,h0:u.head.rotation.x,next:6+Math.random()*4,end:0,s:0};u.rgk=1;u.rgx=p.x;u.rgz=p.z}}}
  if(u.dv){const V=u.dv;V.k+=dt;const e=Math.max(0,Math.min(1,V.k/1.5,(V.dur-V.k)/1.5)),k=e*e*(3-2*e);u.dk=k
-   if(V.k>1.5&&V.k<V.dur-1.5){const nx=p.x+Math.sin(g.rotation.y)*.3*dt,nz=p.z+Math.cos(g.rotation.y)*.3*dt
-     if(Math.hypot(nx-px,(nz-pz)/.75)<pr*.65){p.x=nx;p.z=nz}else g.rotation.y+=1.2*dt
-     const ph=t*2.2;u.legs.forEach((l,i)=>l.rotation.x=.35*Math.sin(ph+((i===0||i===3)?0:Math.PI)))}
+   if(V.k>V.next){V.end=V.k+5+Math.random()*3;V.next=V.end+7+Math.random()*5;if(V.end>V.dur-3)V.end=0}
+   V.s=Math.max(0,Math.min(1,V.s+(V.k<V.end?dt:-dt)/1.3));const up=V.s*V.s*(3-2*V.s),go=.3*(1-.6*up);u.snorkel=up
+   u.head.rotation.x=V.h0*(1-k)-.95*up;u.snout.rotation.x=u.snout.rotation.x*(1-.75*up)-.9*up;g.rotation.x=-.2*up;u.head.rotation.y*=1-up;u.snout.rotation.y*=1-up
+   if(V.k>1.5&&V.k<V.dur-1.5){const nx=p.x+Math.sin(g.rotation.y)*go*dt,nz=p.z+Math.cos(g.rotation.y)*go*dt
+     if(tapirOut(nx,nz,px,pz,pr)<1||tapirOut(nx,nz,px,pz,pr)<tapirOut(p.x,p.z,px,pz,pr)){p.x=nx;p.z=nz}else g.rotation.y+=1.2*dt
+     V.ph=(V.ph||0)+dt*7.3*go;const ph=V.ph;u.legs.forEach((l,i)=>l.rotation.x=.35*Math.sin(ph+((i===0||i===3)?0:Math.PI)))}
    p.y-=.65*k;u.diving=k>.9?1:0
-   if(V.k>=V.dur){u.dv=null;u.dk=0;u.diving=0;u.rgk=1;u.rgx=p.x;u.rgz=p.z;u.legs.forEach(l=>l.rotation.x=0)}}
+   if(V.k>=V.dur){u.dv=null;u.dk=0;u.diving=0;u.snorkel=0;g.rotation.x=0;u.rgk=1;u.rgx=p.x;u.rgz=p.z;u.legs.forEach(l=>l.rotation.x=0)}}
  if(u.rgk>0||u.diving){const r=tapirRing(u);r.visible=true
    if(u.rgk>0){u.rgk=Math.max(0,u.rgk-dt/2.2);const s=1+(1-u.rgk)*3;r.position.set(u.rgx,py+.03,u.rgz);r.scale.set(s,s,1);r.material.opacity=.55*u.rgk}
-   else{const s=.8+.15*Math.sin(t*2.7);r.position.set(p.x+Math.sin(g.rotation.y)*.5,py+.03,p.z+Math.cos(g.rotation.y)*.5);r.scale.set(s,s,1);r.material.opacity=.16+.05*Math.sin(t*4.1)}}
+   else{const n=u.snorkel,s=(.8+.15*Math.sin(t*2.7))*(1-.55*n),f=.5+.2*n;r.position.set(p.x+Math.sin(g.rotation.y)*f,py+.03,p.z+Math.cos(g.rotation.y)*f);r.scale.set(s,s,1);r.material.opacity=.16+.2*n+.05*Math.sin(t*4.1)}}
  else if(u.rg)u.rg.visible=false}
 function tapirs(poly,starts,[px,pz,pr,py]){
  for(const [x,z] of starts){const zz={n:0,side:1,dir:0,at:null,g:null,on:false}
  roam(()=>{const g=tapirActor(x,z,Math.random()*6.3);zz.g=g;return g},poly,{speed:.7,leg:.4,swing:.4,bob:.02,graze:.6,pause:[5,15],space:2,turn:1.2,
    spot:()=>{const g=zz.g;if(zz.n>0&&zz.at){const q=tapirZig(poly,zz,zz.at);if(q)return q}zz.on=false
      if(g&&Math.random()<.5&&!(py!=null&&Math.hypot(g.position.x-px,g.position.z-pz)<pr)){zz.n=6+Math.floor(Math.random()*5);zz.side=Math.random()<.5?1:-1;zz.dir=g.rotation.y+(Math.random()-.5)*1.5;const q=tapirZig(poly,zz,[g.position.x,g.position.z]);if(q){zz.on=true;return q}}
-     zz.n=0;if(Math.random()<.35){const an=Math.random()*6.3,r=Math.random()*pr*.6;return [px+Math.cos(an)*r,pz+Math.sin(an)*r*.7]}
+     zz.n=0;if(Math.random()<.35){const an=Math.random()*6.3,r=Math.random()*.8;return [px+Math.cos(an)*r*(.8*pr-1.1),pz+Math.sin(an)*r*(.6*pr-1.1)]}
      for(let i=0;i<40;i++){const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,1.5))return [x,z]}return null},
    atGoal:(at,g)=>{const b=zz.on&&zz.n>0?.5+Math.random()*.9:py!=null&&Math.hypot(g.position.x-px,g.position.z-pz)<pr*.75?-(20+Math.random()*25):0;if(b)return b
      if(tapirSunUp()&&Math.random()<.2){const u=g.userData;u.bask=150+Math.random()*150;u.bs=Math.random()<.5?1:-1;return -(u.bask+.5)}return 0},

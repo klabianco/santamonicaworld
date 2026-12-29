@@ -6,6 +6,7 @@
 |---|---|---|---|
 | TP1 | SDZWA fact sheet "Tapir", Behavior & Ecology: Activity Cycle "Constantly foraging when awake"; Locomotion "Walk with snout close to ground (detection of food, predators, other tapirs)", "Move in zig-zag constantly foraging". | updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/tapirs/behavior |
 | TP2 | San Diego Zoo Animals & Plants "Tapir": "a large pool provides a great place for the tapirs to take a dip. The animals don't swim; instead, they hold their breath, sink to the bottom, and walk!" | page undated; read 2026-12-17 | https://zoo.sandiegozoo.org/animals/tapir |
+| TP3 | San Diego Zoo Animals & Plants "Tapir": the snout "can be used as a snorkel when the tapir is underwater"; "When frightened, tapirs can take to the water and breathe with their snout poked above the surface like a snorkel"; "Tapirs like to spend a lot of time in the water". | page undated; read 2026-12-29 | https://animals.sandiegozoo.org/animals/tapir |
 
 ## Changes
 
@@ -55,3 +56,17 @@
   - The first version left part of the back 5 cm above the surface, which showed as a white fleck. The dive now goes 0.65 m deeper than wading, and the tapir's top sits 0.10 m under.
   - Frame rate was 60. The route check passed.
 - Estimates: how often, how long, the pace, the ring and swirl. How long real tapirs stay under isn't on the page.
+
+### 2026-12-29: snorkelling
+- Source: TP3.
+- Before: once a tapir sank, only a faint swirl showed until it came up again. Near the edge its side poked out through the pond's bank.
+- Change (`tapirDive`):
+  - Every 7-12 s under water, a tapir slows, tips its head back and pokes just the tip of its snout above the surface for 5-8 s. Then the snout slips under again.
+  - Dives last 25-55 s (were 15-40 s) and start 70% of the time a tapir stops in the pond (was 50%).
+  - Tapirs dive only where their whole body is clear of the bank (`tapirOut`).
+- Check:
+  - From the nearest path point, 8.6-10.1 m away through the glass, the dark snout shows on the water. It is small: about 10 cm.
+  - About 60 fps before and after, no page errors.
+  - `tests/zoo-tapir.cjs` follows two tapirs for a simulated hour: only the snout breaks the surface, nothing shows between breaths, and no part reaches the bank.
+- Verified for tapirs in general: using the snout as a snorkel. The page ties it to being frightened in one place and says it more generally in another.
+- Estimates: that these tapirs do it unprompted, how often, how long, the pose.

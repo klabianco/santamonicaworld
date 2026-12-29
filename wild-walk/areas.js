@@ -2954,6 +2954,9 @@ AREA_HOOKS.push([62,452,()=>{
 // the pigs are one simple model: grizzled grey-brown Chacoan peccaries, and dark warty pigs with a
 // pale snout band and a spiky crest along the back. Guesses: edge build, the number of animals and where they stand.
 const COUGAR_YARDS=[[[-247.2,237.5],[-246.3,241.7],[-258.4,244.3],[-258.6,243.6],[-260.2,236],[-253.9,234.7],[-253,238.8],[-247.2,237.5]],[[-285.4,236.7],[-275.1,235.3],[-268.8,235.6],[-260.6,234],[-260.2,236],[-258.6,243.6],[-262,244.4],[-268.5,243.9],[-277.4,246.1],[-282.1,248.2],[-286.4,246.9],[-285.4,236.7]]]
+// Shaded open ground in clear view of the west path, [x, z, heading toward it]: where the herd
+// lies down at midday. Searched for with rays in this layout.
+const PECCARY_SHADE=[[-298.87,289.69,4.11],[-298.76,290.27,4.58],[-298.78,289.81,4.95],[-298.7,290.09,3.73]]
 const PECCARY_YARD=[[-300.9,297.7],[-287.9,296.5],[-287.6,287.7],[-291,284.1],[-295.1,280.1],[-300,275.5],[-303.2,279.6],[-300.9,297.7]]
 const WARTY_YARD=[[-300.9,297.7],[-299.5,313.1],[-283.6,311.8],[-285.4,307],[-288,300.9],[-287.9,296.5],[-300.9,297.7]]
 // The warty pigs' mud wallow, on open ground beside the path. Its place and size are guesses. See habitats/warty-pig.md.
@@ -2983,7 +2986,7 @@ AREA_HOOKS.push([-268,241,()=>{for(const p of COUGAR_YARDS)catYard(densePoly(p))
  bigCats([[-253.5,239.5,-2.6,'cougar',.85]],COUGAR_YARDS[0],{speed:.9,pause:[20,60]});bigCats([[-272,241,1.4,'cougar',.85]],COUGAR_YARDS[1],{speed:.9,pause:[20,60]})}])
 AREA_HOOKS.push([-294,296,()=>{catYard(densePoly(PECCARY_YARD));catYard(densePoly(WARTY_YARD))
  sandCover(PECCARY_YARD,12,['#9c8462','#8f7a5a']);sandCover(WARTY_YARD,10,['#8f7a5a','#7f6c50'])
- mudWallow(...WARTY_WALLOW);const wallow=wartyWallow(WARTY_YARD,WARTY_WALLOW),prub=peccaryRub(PECCARY_YARD)
+ mudWallow(...WARTY_WALLOW);const wallow=wartyWallow(WARTY_YARD,WARTY_WALLOW),prub=peccaryRub(PECCARY_YARD,PECCARY_SHADE)
  for(const [x,z,a] of [[-299,288,1.4],[-297,293,-2],[-301,283,.4]])if(inside(x,z,PECCARY_YARD))roam(()=>pigActor(x,z,a,'#6f675c','#d8cdb8',false),PECCARY_YARD,{speed:.6,leg:.32,swing:.55,space:1,graze:.7,pause:[2,6],turn:2.5,extra:prub.extra,rise:prub.rise})
  for(const [x,z,a] of [[-297,306,1.6],[-295,301,-.8]])if(inside(x,z,WARTY_YARD))actor(()=>pigActor(x,z,a,'#2e2a27','#d8cdb8',true),g=>roamer(g,WARTY_YARD,{speed:.6,leg:.32,swing:.55,space:1,graze:.7,pause:[2,6],turn:2.5,...wallow(g)}))}])
 

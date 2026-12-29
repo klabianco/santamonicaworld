@@ -403,7 +403,68 @@ function peccaryFrisk(g,F,dt){
  u.head.rotation.x=-.16*on-g.rotation.x*.6;u.head.rotation.y=F.shake?.45*sh*Math.sin(F.shake*24):F.ring.side*.2*Math.min(1,v);u.head.rotation.z=.25*sh*Math.sin(F.shake*24+1||0)
  return !(F.shake>.8)
 }
-function peccaryRub(poly){const herd=[];let play=null,calm=20+Math.random()*40
+// How much of a tree's shade falls on a spot: 0 in the open, up to 1 under the middle of a crown. The crown is taken as a
+// ball a fifth of the tree's height across each way, three quarters of the way up.
+function treeShade(x,z){
+ const l=typeof lightVector==='undefined'?[38,59,-24]:[lightVector.x,lightVector.y,lightVector.z],n=Math.hypot(...l),[lx,ly,lz]=l.map(v=>v/n);if(ly<.15)return 1
+ let best=0;const y=H(x,z)
+ for(const [tx,tz,h] of data.trees){if(h<4||Math.abs(tx-x)>30||Math.abs(tz-z)>30)continue
+   const dx=tx-x,dy=H(tx,tz)+.75*h-y,dz=tz-z,k=dx*lx+dy*ly+dz*lz;best=Math.max(best,1-Math.hypot(dx-lx*k,dy-ly*k,dz-lz*k)/(.24*h))}
+ return best
+}
+// Peccaries lie close together in the shade through the heat of the day. The herd files in side by side, folds down onto
+// its bellies and dozes. Now and then one lifts its head or nuzzles its neighbour. Sources and guesses are in
+// habitats/chacoan-peccary.md.
+function peccaryNap(poly,herd,spots){
+ const N={on:false,next:5+Math.random()*10,end:0,seat:[]},ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)}
+ const hot=()=>{const h=habitatClock().hour;return h>=11&&h<15}
+ N.start=t=>{
+   if(N.on||t<N.next||herd.length<2)return false;N.next=t+10;if(!hot())return false
+   const c=herd.reduce((q,g)=>[q[0]+g.position.x/herd.length,q[1]+g.position.z/herd.length],[0,0]);const found=[]
+   for(let i=0;i<(spots?spots.length:260);i++){
+     const q=poly[Math.floor(Math.random()*(poly.length-1))],k=Math.random()*.95,[x,z,a]=spots?spots[i]:[c[0]+(q[0]-c[0])*k,c[1]+(q[1]-c[1])*k,Math.random()*6.283],sn=Math.sin(a),cs=Math.cos(a),wide=herd.length*.27
+     let ok=true,flat=0;for(const [u,v] of [[0,0],[wide,.7],[-wide,.7],[wide,-.7],[-wide,-.7],[wide+.9,-1.6],[-wide-.9,-1.6],[0,-1.8]]){const X=x+cs*u+sn*v,Z=z-sn*u+cs*v;if(!insideBy(X,Z,poly,.7)||trunkGap(X,Z)<.45){ok=false;break}if(Math.abs(v)<1)flat=Math.max(flat,Math.abs(H(X,Z)-H(x,z)))}
+     if(!ok||flat>.3)continue
+     const shade=[-1,0,1].reduce((m,u)=>m+Math.min(.5,treeShade(x+cs*u*wide,z-sn*u*wide)),0),n=nearest(x,z),w=shade*8-(n?n.d*.25:0)-flat*4-Math.abs(wrapA(Math.atan2(x-c[0],z-c[1])-a))*.3
+     found.push([w,x,z,a])}
+   if(!found.length)return false
+   const best=found.reduce((p,q)=>q[0]>p[0]?q:p).slice(1)
+   const [x,z,a]=best,sn=Math.sin(a),cs=Math.cos(a),side=g=>(g.position.x-x)*cs-(g.position.z-z)*sn
+   N.seat=[...herd].sort((p,q)=>side(p)-side(q)).map((g,i)=>{const u=(i-(herd.length-1)/2)*.53,v=(i%2?.16:-.06)+Math.random()*.08;return {g,u,x:x+cs*u+sn*v,z:z-sn*u+cs*v,a:a+(Math.random()-.5)*.12,k:0,step:0,nod:2+Math.random()*6,pose:0}})
+   N.at=best;N.on=true;N.from=t;N.end=t+150+Math.random()*120;return true}
+ N.left=t=>N.on?Math.max(.5,N.end-t+8):0
+ N.live=(g,t,dt,mode)=>{
+   const s=N.seat.find(q=>q.g===g);if(!N.on||!s||s.gone)return false
+   if(mode==='walk')return false
+   const u=g.userData,p=g.position,e=Math.min(1,dt*5),[cx,cz,a]=N.at,sn=Math.sin(a),cs=Math.cos(a)
+   if(t>N.end&&s.k===0||t>N.end+20&&!s.down){s.gone=true;g.rotation.x=g.rotation.z=0;if(N.seat.every(q=>q.gone)){N.on=false;N.next=t+70+Math.random()*60}return true}
+   if(!s.down){
+     // Round the side of the group if it comes from the front, then up from behind into its place.
+     const f=(p.x-cx)*sn+(p.z-cz)*cs,back=[s.x-sn*1.35,s.z-cs*1.35];let to=[s.x,s.z]
+     const inLine=Math.abs((p.x-s.x)*cs-(p.z-s.z)*sn)<.12
+     if(!(inLine&&f<.4)){to=back;if(f>-1){const w=(s.u||((p.x-cx)*cs-(p.z-cz)*sn))<0?-1:1,U=herd.length*.27+.9;to=[cx+cs*w*U-sn*1.5,cz-sn*w*U-cs*1.5];if(f>.9&&Math.abs((p.x-cx)*cs-(p.z-cz)*sn)<U-.25)to=[cx+cs*w*U+sn*1.1,cz-sn*w*U+cs*1.1]}}
+     const dx=to[0]-p.x,dz=to[1]-p.z,d=Math.hypot(dx,dz),last=to[0]===s.x&&to[1]===s.z,off=wrapA((last&&d<.25?s.a:Math.atan2(dx,dz))-g.rotation.y)
+     g.rotation.y+=Math.max(-2.4*dt,Math.min(2.4*dt,off));// Give way to a herd-mate just ahead that is still walking in.
+     const i=N.seat.indexOf(s),wait=N.seat.some((q,j)=>{const X=q.g.position.x-p.x,Z=q.g.position.z-p.z,l=Math.hypot(X,Z);return j<i&&!q.down&&l<1.1&&l>.01&&(X*dx+Z*dz)/(l*(d||1))>.2})&&(s.held=(s.held||0)+dt)<9
+     const v=wait?0:Math.min(d,.6*dt*Math.max(last&&d<.25?.5:.1,Math.cos(off)));if(d>.01){p.x+=dx/d*v;p.z+=dz/d*v;p.y=H(p.x,p.z)}
+     s.step+=v/.3*Math.PI+Math.abs(off)*dt*2;u.legs.forEach((l,i)=>l.rotation.x=.5*Math.min(1,d*4+Math.abs(off)*3)*Math.sin(s.step+(i===0||i===3?0:Math.PI)));u.head.rotation.x+=(.1-u.head.rotation.x)*e;u.head.rotation.y*=1-e
+     if(last&&d<.02&&Math.abs(off)<.03){s.down=true;s.y=g.rotation.y}
+     return true}
+   // Front knees first, then the haunches. Up again the same end first.
+   const up=t>N.end+s.nod*.25;s.k=Math.max(0,Math.min(2.6,s.k+(up?-dt:dt)))
+   const front=up?ease((s.k-1.1)/1.4):ease(s.k/1.3),hind=up?ease(s.k/1.4):ease((s.k-1)/1.5),fold=(front+hind)/2
+   const c=Math.cos(g.rotation.y),n=Math.sin(g.rotation.y),roll=Math.atan2(H(p.x+c*.2,p.z-n*.2)-H(p.x-c*.2,p.z+n*.2),.4),pitch=Math.atan2(H(p.x+n*.35,p.z+c*.35)-H(p.x-n*.35,p.z-c*.35),.7)
+   g.rotation.x=.42*(front-hind)-pitch*fold;g.rotation.z=roll*fold;p.y=H(p.x,p.z)-.185*fold
+   u.legs.forEach((l,i)=>{const w=i<2?1.45*front:-1.45*hind;l.rotation.x+=(w-l.rotation.x)*Math.min(1,dt*9)})
+   // Doze with the chin low, look up, or nuzzle the neighbour.
+   s.nod-=dt;if(s.nod<=0){const i=N.seat.indexOf(s),m=[N.seat[i-1],N.seat[i+1]].filter(q=>q&&q.k>2.5),x=Math.random();s.pose=s.pose?0:x<.45&&m.length?2:1;s.nod=s.pose===0?8+Math.random()*16:s.pose===2?3.5+Math.random()*3:2+Math.random()*3;if(s.pose===2)s.to=Math.sign(m[Math.floor(Math.random()*m.length)].u-s.u);s.look=(Math.random()-.5)*1.2}
+   const pose=s.k<2.5?1:s.pose,w=Math.sin(t*4.5),hx=pose===0?.34:pose===2?.12+.1*w:-.05,hy=pose===2?s.to*(.95+.12*w):pose===1&&s.k>2.5?s.look:0,q=Math.min(1,dt*(pose===2?4:2.5))
+   // Kept here, because the walking code eases the head back to the middle every frame.
+   const m=s.head=s.head||[u.head.rotation.x,u.head.rotation.y,0];[hx-g.rotation.x*.7,hy,pose===2?.18*w:0].forEach((v,i)=>m[i]+=(v-m[i])*q);u.head.rotation.set(...m)
+   return true}
+ return N
+}
+function peccaryRub(poly,spots){const herd=[],nap=peccaryNap(poly,herd,spots);let play=null,calm=20+Math.random()*40,now=0
  const frisk=(g,dt,mode)=>{const u=g.userData
   if(play===g){if(peccaryFrisk(g,u.frisk,dt))return true
    u.frisk=play=null;u.head.rotation.z=0;g.rotation.x=g.rotation.z=0;calm=Math.random()<.35?3:50+Math.random()*80;return true}
@@ -416,11 +477,14 @@ function peccaryRub(poly){const herd=[];let play=null,calm=20+Math.random()*40
   const len=(1.3+Math.random()*1.2)*6.283*ring.R;g.rotation.order='YXZ'
   u.frisk={ring,len,t:0,s:0,v:0,from:g.rotation.y,mid:g.rotation.y+(Math.random()<.5?-1:1)*(.5+Math.random()*.4),left:len/2.7+5.2};play=g;return true}
  const reset=g=>{const u=g.userData;u.pr=null;u.head.rotation.z=0}
- const extra=(g,t,dt,mode)=>{const u=g.userData,q=g.position;if(!herd.includes(g))herd.push(g);u.pm=mode
+ const extra=(g,t,dt,mode)=>{const u=g.userData,q=g.position;if(!herd.includes(g))herd.push(g);u.pm=mode;now=t
+  if(g===herd[0]&&!play&&!herd.some(o=>o.userData.pr))nap.start(t)
+  u.nap=nap.on;if(nap.on&&nap.live(g,t,dt,mode))return
+  if(nap.on&&(mode==='walk'||!u.pr))return
   if(frisk(g,dt,mode))return
   if(!u.pr){if(play||mode==='walk'||mode==='rise'||Math.random()>=dt/70)return
    const o=herd.find(h=>h!==g&&!h.userData.pr&&h.userData.pm&&h.userData.pm!=='walk'&&h.position.distanceTo(q)<6);if(!o)return
-   const s=Math.random()<.5?1:-1,ra=o.rotation.y,tx=o.position.x+Math.cos(ra)*.55*s,tz=o.position.z-Math.sin(ra)*.55*s
+   const ra=o.rotation.y,s=(q.x-o.position.x)*Math.cos(ra)-(q.z-o.position.z)*Math.sin(ra)<0?-1:1,tx=o.position.x+Math.cos(ra)*.55*s,tz=o.position.z-Math.sin(ra)*.55*s
    if(!insideBy(tx,tz,poly,.4))return
    const dur=8+Math.random()*7;u.pr={o,lead:1,go:12,tx,tz,dur,k:0,ph:0};o.userData.pr={o:g,lead:0,dur,k:0};return}
   const P=u.pr,o=P.o,op=o.userData.pr,e=Math.min(1,dt*4);if(!op||op.o!==g){reset(g);return}
@@ -435,7 +499,7 @@ function peccaryRub(poly){const herd=[];let play=null,calm=20+Math.random()*40
   u.head.rotation.z=.3*w*Math.sin(P.k*5+(P.lead?0:1.3));u.head.rotation.x+=(.15*w-u.head.rotation.x)*e;u.head.rotation.y=rel+.12*w*Math.sin(P.k*5+(P.lead?0:1.3))
   u.legs.forEach(l=>l.rotation.x*=1-e);u.pr.rub=1
   if(P.k>=P.dur){reset(g);if(o.userData.pr&&o.userData.pr.o===g)reset(o)}}
- return {extra,rise:g=>{const P=g.userData.pr;if(play)return Math.max(.3,play.userData.frisk.left);return P?(P.lead&&P.go>0?P.go:Math.max(.5,P.dur-P.k))+.3:0}}}
+ return {extra,rise:g=>{const P=g.userData.pr;if(nap.on)return nap.left(now);if(play)return Math.max(.3,play.userData.frisk.left);return P?(P.lead&&P.go>0?P.go:Math.max(.5,P.dur-P.k))+.3:0}}}
 // The Visayan warty pigs forage standing up, nosing through soil. A short
 // trot and a loose tail flick are estimates. See habitats/warthog.md.
 function wartyPigLife(poly){return (g,t,dt,mode,a)=>{const u=g.userData

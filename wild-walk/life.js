@@ -635,13 +635,19 @@ function secretaryActor(x,z,a){
    for(const s of [-1,1])B(p,'#141416',s*.057,.265,.155,.013)
    B(p,'#8a8274',0,.246,.207,.025,.022,.042)
    L(p,'#544b45',[0,.248,.231],[0,.207,.244],.016,cone)
-   for(let k=-3;k<=3;k++){
-     const tip=[k*.024,.408+.019*k,-.171+.008*k]
-     L(p,'#1d1d1d',[0,.28,.04],tip,.005)
-     B(p,'#242428',...tip,.011,.012,.053).rotation.x=.61}})
+   g.userData.crest=limb(p,0,.28,.04,q=>{for(let k=-3;k<=3;k++){
+     const tip=[k*.024,.128+.019*k,-.211+.008*k]
+     L(q,'#1d1d1d',[0,0,0],tip,.005)
+     B(q,'#242428',...tip,.011,.012,.053).rotation.x=.61}})})
+ g.userData.folded=limb(g,0,0,0,p=>{for(const s of [-1,1]){
+   B(p,'#979b9e',s*.13,.8,-.067,.062,.141,.276,round)
+   for(let i=0;i<4;i++)B(p,'#29272b',s*(.111+i*.012),.727+i*.022,-.285,.018,.034,.204-i*.017).rotation.x=-.23}})
+ // Open wings, hidden until the pair runs: pale grey coverts ahead of black flight feathers.
+ g.userData.wings=[-1,1].map(s=>{const w=limb(g,s*.1,.9,.06,p=>{
+   B(p,'#b9bcbc',s*.24,0,.03,.27,.022,.1,round);B(p,'#a9adae',s*.54,0,.03,.2,.016,.075,round)
+   for(let i=0;i<11;i++)B(p,'#29272b',s*(.06+i*.066),-.006,-.17+.004*i,.046,.006,.19-.004*i).rotation.y=s*i*.075})
+   w.visible=false;return w})
  for(const s of [-1,1]){
-   B(g,'#979b9e',s*.13,.8,-.067,.062,.141,.276,round)
-   for(let i=0;i<4;i++)B(g,'#29272b',s*(.111+i*.012),.727+i*.022,-.285,.018,.034,.204-i*.017).rotation.x=-.23
    B(g,'#28262b',s*.026,.731,-.482,.031,.014,.289).rotation.x=-.12}
  g.userData.legs=[-1,1].map(s=>limb(g,s*.07,.64,0,p=>{
    B(p,'#1d1d1d',0,-.062,0,.049,.128,.06)
@@ -649,6 +655,66 @@ function secretaryActor(x,z,a){
    for(let i=-1;i<=1;i++)L(p,'#a98c78',[0,-.63,0],[i*.035,-.633,.08],.008)}))
  g.userData.species='secretarybird'
  return g
+}
+
+// The crest lifts while a bird stamps or runs ("Often, the bird hunts with its crest feathers raised"), and now and then
+// the two run together the length of the yard, wings held up over their backs ("Sometimes pairs run over grassland with
+// wings held above the back"). Sources and guesses are in habitats/secretarybird.md.
+function secretaryPose(g,dt,crest,open){
+ const u=g.userData,e=Math.min(1,dt*5)
+ u.ck=(u.ck||0)+((crest?1:0)-(u.ck||0))*e
+ u.crest.rotation.x=.55*u.ck;u.crest.scale.x=1+1.1*u.ck
+ u.wk=Math.max(0,Math.min(1,(u.wk||0)+(open?dt/.5:-dt/.6)))
+ const k=u.wk*u.wk*(3-2*u.wk)
+ u.folded.visible=k<.25
+ u.wings.forEach((w,i)=>{const s=i?1:-1
+   w.visible=k>=.25;w.scale.x=.35+.65*k
+   w.rotation.set(0,s*.5*(1-k),s*(.15+.85*k))})
+}
+const SECRETARY_ENDS=[[-208.9,-42.6],[-212.5,-30.6]]
+function secretaryBrain(g,poly,pair,slot){
+ const u=g.userData,stroll=roamer(g,poly,{speed:.7,leg:.64,swing:.35,space:1,stomp:true,pause:[1,4],atGoal:secretaryPreenHold,extra:(g,t,dt,mode)=>{
+   secretaryPreen(g,t,dt,mode);secretaryPose(g,dt,mode==='stomp',false)}})
+ pair.birds[slot]=g
+ let v=0,phase=0
+ return (a,t,dt)=>{
+   if(slot===0){
+     if(!pair.on&&(pair.next-=dt)<=0){
+       // Run toward the farther end, then usually back again.
+       const d=SECRETARY_ENDS.map(([x,z])=>Math.hypot(x-g.position.x,z-g.position.z))
+       pair.end=d[0]>d[1]?0:1;pair.legs=Math.random()<.7?2:1;pair.on=true;pair.t=0
+       for(const b of pair.birds)if(b)b.userData.pr=0
+     }
+     if(pair.on&&(pair.t+=dt)>9){pair.t=0;pair.legs--;pair.end=1-pair.end
+       if(pair.legs<=0){pair.on=false;pair.next=100+Math.random()*140}}
+   }
+   if(!pair.on){v=0;return stroll(a,t,dt)}
+   const p=g.position,mate=pair.birds[1-slot],[ex,ez]=SECRETARY_ENDS[pair.end]
+   // Side by side: each aims for its own point across the end of the run.
+   const side=(slot?1:-1)*.65,gx=ex+side*.96,gz=ez+side*.28,dx=gx-p.x,dz=gz-p.z,dist=Math.hypot(dx,dz)
+   // Take the clear heading closest to the goal: not into a trunk, the yard's edge or the other bird.
+   const aim=Math.atan2(dx,dz),here=trunkGap(p.x,p.z)
+   const clear=(x,z)=>{const gap=trunkGap(x,z);return (insideBy(x,z,poly,.5)||!insideBy(p.x,p.z,poly,.5)&&inside(x,z,poly))&&(gap>.45||gap>here+.02)&&
+     !(mate&&Math.hypot(mate.position.x-x,mate.position.z-z)<Math.min(.95,Math.hypot(mate.position.x-p.x,mate.position.z-p.z)))}
+   let head=null
+   for(const d of [0,.3,-.3,.6,-.6,.95,-.95,1.35,-1.35,1.8,-1.8]){
+     const h=aim+d,sx=Math.sin(h),sz=Math.cos(h)
+     if([.35,.8].every(q=>clear(p.x+sx*q,p.z+sz*q))){head=h;break}
+   }
+   const off=head===null?0:wrapA(head-g.rotation.y),near=dist<.5
+   if(!near)g.rotation.y+=Math.max(-2.6*dt,Math.min(2.6*dt,off))
+   const fx=Math.sin(g.rotation.y),fz=Math.cos(g.rotation.y)
+   let want=near||head===null||pair.t<.25*slot?0:2.5*Math.max(.12,Math.cos(off))*Math.min(1,dist/1.6+.2)
+   v+=(want-v)*Math.min(1,dt*(want>v?3:5))
+   const nx=p.x+fx*v*dt,nz=p.z+fz*v*dt
+   if(clear(nx,nz)){p.x=nx;p.z=nz;phase+=v*dt/1.35*2*Math.PI}else v=0
+   const go=Math.min(1,v/1.2)
+   p.y=H(p.x,p.z)+.045*go*Math.abs(Math.sin(phase))
+   u.legs.forEach((l,i)=>l.rotation.x=.55*go*Math.sin(phase+i*Math.PI))
+   u.head.rotation.x+=(.12*go-u.head.rotation.x)*Math.min(1,dt*4);u.head.rotation.y*=1-Math.min(1,dt*4)
+   secretaryPose(g,dt,true,v>.7||u.wk>0&&v>.25)
+   return true
+ }
 }
 
 // Polar Bear Plunge: a polar bear swimming laps of the pool (OpenStreetMap water outline), paddling with its big front

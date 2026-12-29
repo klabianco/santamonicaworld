@@ -1455,6 +1455,49 @@ function waterSpray(group,pos,seeds,fan=false){
        }`})
    group.add(new T.Points(geom,mat))
  }
+// Mist where a fall lands: soft puffs roll up from the pool, some drifting out over the water and some back towards the
+// path behind the fall, and thin away. Sources and guesses are in habitats/rady-falls.md. falls: [x, z, width], low: the pool.
+function fallMist(g,falls,low){
+ const at=[],corner=[],seed=[],index=[],pos=[],drops=[]
+ let n=0
+ for(const [x,z,w] of falls)for(let i=0,k=Math.round(w*9);i<k;i++){
+   const px=x+w*((i*.618+.3)%1-.5),pz=z+.12*S(i*5),q=[(i*.381+x)%1,i*2.4,(i*.71)%1,(i*.27)%1].map(Math.abs)
+   for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){at.push(px,low,pz);corner.push(a,b);seed.push(...q)}
+   index.push(n,n+1,n+2,n,n+2,n+3);n+=4
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(at,3));geo.setAttribute('corner',new T.Float32BufferAttribute(corner,2))
+ geo.setAttribute('seed',new T.Float32BufferAttribute(seed,4));geo.setIndex(index)
+ geo.computeBoundingSphere();geo.boundingSphere.radius+=3
+ const mist=new T.Mesh(geo,new T.ShaderMaterial({uniforms:{time:shadeClock,day:exhibitDay,grain:{value:surfaces.concrete_floor_02.tex}},transparent:true,depthWrite:false,
+   vertexShader:`attribute vec2 corner;attribute vec4 seed;uniform float time;varying vec2 p;varying vec2 q;varying float fade,high;
+     void main(){
+       float t=fract(time/(4.2+2.4*seed.z)+seed.x),size=mix(.35,1.2+.5*seed.w,sqrt(t));
+       vec3 c=position;
+       // Falling water pushes the air down and outwards, so it rolls out low before it lifts.
+       float out_=seed.w>.36?1.:-.62;
+       c.z+=out_*(1.-pow(1.-t,1.7))*(1.15+.9*seed.z);
+       c.x+=.35*sin(seed.y)*t+.12*sin(time*.5+seed.y);
+       c.y+=.1+(.7+1.3*seed.w)*pow(t,1.3);
+       vec4 v=modelViewMatrix*vec4(c,1.);
+       float turn=seed.y+.25*t*sin(seed.y*3.),cs=cos(turn),sn=sin(turn);
+       v.xy+=mat2(cs,sn,-sn,cs)*corner*size*vec2(1.,.8);
+       p=corner;q=corner*.16+seed.zx*3.+vec2(.02,.035)*time;
+       high=c.y-position.y+(corner.y*cs+corner.x*sn)*size*.8;
+       fade=pow(sin(3.14159*t),1.2)*smoothstep(.5,2.2,-v.z);
+       gl_Position=projectionMatrix*v;
+     }`,
+   fragmentShader:`uniform float day;uniform sampler2D grain;varying vec2 p;varying vec2 q;varying float fade,high;
+     void main(){
+       float d=length(p),cloud=.45+1.1*texture2D(grain,q).g;
+       // Thin out before the puff meets the pool, or its flat edge would show.
+       float a=.42*fade*cloud*pow(max(0.,1.-d),1.5)*smoothstep(0.,.3,high);
+       gl_FragColor=vec4(mix(vec3(.2,.27,.33),vec3(.93,.97,1.),day),a);
+     }`}))
+ mist.renderOrder=3;g.add(mist)
+ for(const [x,z,w] of falls)for(let i=0;i<w*26;i++){pos.push(x+w*((i*.618)%1-.5),low+.03,z+.16*S(i*3));drops.push((i*.37)%1,i*2.4,.12+.42*Math.abs(S(i*1.7)),1.5+1.5*Math.abs(C(i*2.9)))}
+ waterSpray(g,pos,drops,true)
+}
 // A shallow cascade stops on the terrace. Only Rady has the foam curtain.
 function fallingWater(g,x,z,w,low,top,shallow=false){
    if(cpu){
@@ -1699,6 +1742,7 @@ function radyFalls(){
  const drop=(...args)=>fallingWater(g,...args)
  drop(-1.68,.32,3.59,0,5.32);drop(1.13,.74,1.56,0,5.18)
  drop(.86,-3.2,2.4,5.37,11.8);drop(2.55,-9,2.2,11.8,19.8)
+ if(!cpu)fallMist(g,[[-1.68,.95,3.4],[1.13,1.35,1.45]],.03)
  // Bind the shader meshes to tile visibility and disposal. The global
  // surface clock drives the flow, so no per-frame transform is needed.
  if(!cpu)actor(()=>g,()=>()=>{})

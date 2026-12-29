@@ -4786,6 +4786,26 @@ function boulderLeap(g,plan,life){
    return false
  }
 }
+// A leopard rolls about on the ground: over onto its back, from one side to the other with its paws in the air, then back
+// onto its belly. Sources and guesses are in habitats/leopard.md. N = {k, dur, side, n}; false once it is lying again.
+const LEOPARD_ROLL=.3
+function leopardRoll(g,dt,t,N){
+ const u=g.userData,b=u.body,h=.62,sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},k=N.k+=dt
+ // How far the body must be raised to rest on the ground at each angle of the roll.
+ if(!u.rollRest){const P=b.children.find(m=>m.isMesh).geometry.attributes.position;u.rollRest=[];for(let i=0;i<=64;i++){const a=i/64*Math.PI*2,s=Math.sin(a),c=Math.cos(a);let lo=9;for(let j=0;j<P.count;j++)lo=Math.min(lo,P.getX(j)*s+P.getY(j)*c);u.rollRest.push(-lo)}}
+ const up=sm(k/1.5)*sm((N.dur-k)/1.5),env=sm((k-1.3)/.7)*sm((N.dur-1.2-k)/.8),w=(N.dur-2.5)/N.n,sway=Math.sin((k-1.3)/w*Math.PI*2)
+ const turn=(Math.PI-.1)*up+.85*env*sway,th=N.side*turn,q=(((th/(Math.PI*2))%1)+1)%1*64,i=Math.floor(q),rest=u.rollRest[i]+(u.rollRest[Math.min(64,i+1)]-u.rollRest[i])*(q-i)
+ u.rolling=turn
+ b.rotation.z=th;b.rotation.x=0;b.position.x=h*Math.sin(th)-LEOPARD_ROLL*th;b.position.y=N.y0===undefined?(N.y0=b.position.y):rest+(N.y0-rest)*(1-sm(Math.min(k,N.dur-k)/.35))
+ u.legs.forEach((l,j)=>{const hind=j>1,out=j%2?1:-1,kick=Math.sin(k*(hind?3.1:4.3)+j*2.1)*env
+   l.position.y=h+.105*Math.sin(Math.PI*Math.min(1,up/.6));l.userData.last=l.rotation.x=(hind?-1.115:-1.198)*(1-up)+((hind?-.55:-1)+(hind?.3:.42)*kick)*up;l.rotation.z=out*((hind?.4:.16)*up-(hind?.75:.5)*Math.max(0,-out*Math.sin(th)))})
+ // The head stays loose and rubs along the ground, a little behind the shoulders.
+ const H9=u.head;H9.position.y=h+.149-.075*up;H9.rotation.z=-N.side*(.42*Math.PI*up+.5*env*Math.sin((k-1.7)/w*Math.PI*2));H9.rotation.y+=(.35*env*sway*N.side-H9.rotation.y)*Math.min(1,dt*5);H9.rotation.x+=(-.1*(1-up)-.12*env-H9.rotation.x)*Math.min(1,dt*6);H9.userData.jaw.rotation.x=.12*env
+ u.tail.rotation.order='ZXY';u.tail.rotation.z=-th;u.tail.rotation.x=.194+.08*up;u.tail.rotation.y=.4*(1-up)+.55*Math.sin(t*2.6)*up
+ if(k<N.dur)return true
+ b.rotation.z=b.position.x=H9.rotation.z=u.tail.rotation.z=u.rolling=0;b.position.y=N.y0;H9.position.y=h+.149;H9.userData.jaw.rotation.x=0;u.tail.rotation.order='XYZ';for(const l of u.legs){l.rotation.z=0;l.position.y=h}
+ return false
+}
 function leapingCats(poly,shelf,kind,o={}){
  const rocks=o.rocks||[],plan=kind==='snow'?leapPlan(poly,o):null,rockUse={by:null,next:15+Math.random()*25}
  // Cats walk round the boulders.
@@ -4797,7 +4817,9 @@ const route=o.route||[[sx,sy,sz]]
  for(const up of [true,false]){
    const st=!up&&(o.start||o.spot?.()),x0=up?sx:st?st[0]:c[0],z0=up?sz:st?st[1]:c[1];if(!up&&!inside(x0,z0,poly))continue
    const hold={},a=actor(()=>catActor(x0,z0,o.start?(up?1.57:1.09):Math.random()*6.3,kind,s),g=>{
-     const sp0=o.spot||edgeSpots(poly,1.4),gl=catLife(),sp=rocks.length?()=>{for(let i=0;i<8;i++){const q=sp0();if(q&&rockGap(rocks,...q)>.4)return roundRocks(rocks,poly,g.position,q)}return null}:sp0;let mk=null,want=null,leap=null,via=null,away=false
+     const sp0=o.spot||edgeSpots(poly,1.4),gl=catLife(),sp=rocks.length?()=>{for(let i=0;i<8;i++){const q=sp0();if(q&&rockGap(rocks,...q)>.4)return roundRocks(rocks,poly,g.position,q)}return null}:sp0;let mk=null,want=null,leap=null,via=null,away=false,roll=null,rollN=15+Math.random()*50
+     // Room to roll on that side: about a metre of clear ground inside the yard.
+     const room=side=>{const p=g.position,c=Math.cos(g.rotation.y),n=Math.sin(g.rotation.y);for(const d of [.5,1.2]){const x=p.x-side*c*d,z=p.z+side*n*d;if(!insideBy(x,z,poly,.7)||Math.hypot(x-bx,z-bz)<2||rockGap(rocks,x,z)<.7||trunkGap(x,z)<.8||o.open&&!o.open(x,z))return false}return true}
      const ground=roamer(g,poly,{speed:.8,leg:.62,swing:.38,bob:0,turn:1.4,space:2,pause:[10,30],
        interrupt:()=>{const was=away;away=false;return was}, // back from the shelf or boulder: the old destination no longer fits
        spot:()=>{mk=null;if(shared.mark===hold)shared.mark=null
@@ -4805,18 +4827,24 @@ const route=o.route||[[sx,sy,sz]]
            if(want){const [x,z,S]=plan.big,d=S+.8,to=[x+Math.sin(want.an)*d,z+Math.cos(want.an)*d],w=want.n++<8&&!rockUse.by?roundRocks(rocks,poly,g.position,to):null;if(!w)want=null;else{if(w===to){mk={rock:plan.big,an:want.an,k:0};shared.mark=hold;want=null}return w}}}
          if(o.tree&&Math.random()<.14){const [x,z,tr]=o.tree,an=(o.treeAn||0)+(Math.random()-.5)*1.2,d=tr+.9*g.scale.x,X=x+Math.sin(an)*d,Z=z+Math.cos(an)*d;if(insideBy(X,Z,poly,.6)){mk={tree:o.tree,an,k:0};return [X,Z]}}return sp()},
        atGoal:()=>mk&&mk.rock?(mk.scr=Math.random()<.65,mk.side=Math.random()<.5?1:-1,mk.rub=5.5+Math.random()*1.5,mk.end=mk.rub+(mk.scr?6.1+Math.random():0),mk.end+7):want?-.05:mk?(mk.scr=Math.random()<.6,mk.side=Math.random()<.5?1:-1,mk.end=mk.scr?9.5+Math.random()*1.5:5.2,mk.end+.3):0,
-       extra:(g,t,dt,mode,a)=>{g.userData.mark=mk;if(mk&&mk.end&&mode!=='walk'){if(!(mk.rock?rockMark:tigerMark)(g,dt,t,mk)){mk=null;if(shared.mark===hold)shared.mark=null}else if(g.userData.tailSeg)snowTail(g,t,a);return}gl(g,t,dt,mode,a)}}),life=catLife()
+       rise:()=>roll?roll.dur-roll.k+.4:0,
+       extra:(g,t,dt,mode,a)=>{g.userData.mark=mk
+         if(roll){if(!leopardRoll(g,dt,t,roll)){roll=null;rollN=100+Math.random()*120}return}
+         rollN-=dt
+         if(kind==='leopard'&&rollN<=0&&!mk&&mode==='look'&&g.userData.body.position.y<-.262&&!(a.gr>0)&&!a.yawning){const side=[1,-1].sort(()=>Math.random()-.5).find(room);if(side){roll={k:0,dur:8+Math.random()*5,side,n:2+Math.floor(Math.random()*2)};return}rollN=8}
+         if(mk&&mk.end&&mode!=='walk'){if(!(mk.rock?rockMark:tigerMark)(g,dt,t,mk)){mk=null;if(shared.mark===hold)shared.mark=null}else if(g.userData.tailSeg)snowTail(g,t,a);return}gl(g,t,dt,mode,a)}}),life=catLife()
      const body=g.userData.body,legs=g.userData.legs,head=g.userData.head
      let mode=up?'rest':'ground',left=up?30+Math.random()*60:20+Math.random()*40,u=0,from=null,to=null,step=0,path=null
      if(up){g.position.y=sy;shared.on=hold}
      const jump=(A,Bp,dur)=>{from=A;to=Bp;u=0;hold.dur=dur;mode='air'}
-     return (a,t,dt)=>{
+     const lean=dt=>{const x=g.rotation.x,z=g.rotation.z,w=Math.min(1,dt*5);if(mode==='ground'||mode==='go')catGrade(g);else g.rotation.x=g.rotation.z=0;g.rotation.x=x+(g.rotation.x-x)*w;g.rotation.z=z+(g.rotation.z-z)*w}
+     const live=(a,t,dt)=>{
        const p=g.position;left-=dt;if(mode!=='ground')away=true
        if(mode==='leap'){if(leap(a,t,dt)){mode='ground';leap=null;rockUse.by=null;rockUse.next=50+Math.random()*60;left=Math.max(left,15)}return}
        if(plan&&rockUse.by===hold&&mode==='ground')rockUse.by=null
        if(plan&&up)rockUse.next-=dt
        if(mode==='ground'&&plan&&rockUse.next<=0&&!rockUse.by&&!shared.mark&&!(mk&&mk.end)){rockUse.by=hold;via=null;mode='stalk'}
-       if(mode==='ground'){ground(a,t,dt);if(left<=0&&!shared.on&&!(mk&&mk.end)){mk=want=null;if(shared.mark===hold)shared.mark=null;shared.on=hold;via=null;mode='go'}else if(left<=0)left=20;return}
+       if(mode==='ground'){ground(a,t,dt);if(left<=0&&!shared.on&&!(mk&&mk.end)&&!roll){mk=want=null;if(shared.mark===hold)shared.mark=null;shared.on=hold;via=null;mode='go'}else if(left<=0)left=20;return}
        if(mode==='go'||mode==='stalk'){const rock=mode==='stalk',end=rock?[plan.up[0],plan.up[2]]:[bx,bz];if(rocks.length&&(!via||Math.hypot(via[0]-p.x,via[1]-p.z)<.25))via=roundRocks(rocks,poly,p,end)||end;const to=via||end,dx=to[0]-p.x,dz=to[1]-p.z,d=Math.hypot(end[0]-p.x,end[1]-p.z),off=wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-2*dt,Math.min(2*dt,off))
          if(d<.2&&rock){leap=boulderLeap(g,plan,life);mode='leap';return}
          if(d<.2){path=route;step=0;g.rotation.y=Math.atan2(path[0][0]-p.x,path[0][2]-p.z);mode='crouch';left=.8;return}
@@ -4831,6 +4859,7 @@ const route=o.route||[[sx,sy,sz]]
        if(mode==='rest'){life(g,t,dt,'look',a);g.userData.head.rotation.y=.7*Math.sin(t*.3+a.seed)
          if(left<=0){path=route.slice(0,-1).reverse().concat([[bx,H(bx,bz),bz]]);step=0;body.position.y=0;legs.forEach(l=>l.rotation.x=0);g.rotation.y=Math.atan2(path[0][0]-sx,path[0][2]-sz);mode='crouch';left=.4}}
      }
+     return kind==='leopard'?(a,t,dt)=>{live(a,t,dt);lean(dt)}:live
    })
  }
 }

@@ -8,6 +8,7 @@ Behaviour notes for the fennec fox (`fennecFox` in `wild-walk/life.js`; placed i
 | F1 | San Diego Zoo Wildlife Alliance Library fact sheet "Fennec Fox", Behavior & Ecology: "Primarily nocturnal; use dens during the day"; Grooming: "Lick forepaws to groom head, like a cat (Rosevear 1974)". | Last Updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/fennec-fox/behavior |
 | F2 | Same fact sheet, Physical Characteristics: "Largest ears of any canid ... relative to body size"; tympanic bullae "Provide exceptional hearing". | Last Updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/fennec-fox/characteristics |
 | F3 | Same fact sheet, Behavior & Ecology, Activity Cycle: "Primarily nocturnal; use dens during the day"; "Peak activity period: 19:00 to 05:00"; "Very active after dusk"; "Also active before sunrise". | read 2026-12-18 | https://ielc.libguides.com/sdzg/factsheets/fennec-fox/behavior |
+| F4 | SDZWA Story Hub, "New 'Kits' on the Block" (Peggy Scott): "Last month, the Zoo's Denny Sanford Wildlife Explorers Basecamp welcomed two new fennec foxes. The one-year-old brothers, Pluto and Apollo"; in Desert Dunes; "The brothers have been choosing to spend their days in their habitat and can often be found in one of the high planters, where they can keep an eye on their surroundings"; "both enjoy digging and sunbathing". Its photos show a fox sitting upright on a rock ledge in the sun with its eyes shut and nose lifted, a tan back, a pale face and legs, and very wide ears. | 2026-12-08 | https://sandiegozoowildlifealliance.org/story-hub/2026/12/08/new-kits-block |
 
 ## Changelog
 ### 2026-12-17: a live, grooming fox where visitors can see it
@@ -44,3 +45,20 @@ Behaviour notes for the fennec fox (`fennecFox` in `wild-walk/life.js`; placed i
   - Frame rate was 60.
   - Route check: three tries before the push failed with load errors ("THREE is not defined", "GiraffeView is not defined", "ZooVenues is not defined") after a dropped connection on the overloaded local test server. The fox shipped on that run by mistake. A rerun right after passed with no errors.
 - Estimates: the sun angle it wakes at, the speeds, how often it stops, the leg build, the mound clearances (the mounds' sizes are copied by hand from `desertDunes`). Dusk falls around the zoo's winter closing time, so few visitors would see it.
+
+### 2026-12-29: two brothers, one on the high planter
+- Source: F4.
+- Before: one fox, lying on the sand, with narrow ears and one flat colour.
+- Change (`fennecBrother`, `fennecSit`, `fennecActor`):
+  - A second fox spends the day on a raised rock planter with sand, stones and grass. It is about 1 m above the sand, near a visitor's eye height.
+  - He sits up and looks about, ears turning. Then he shuts his eyes and lifts his nose toward the sun, or lies down for a while.
+  - At dusk he hops down by a boulder and trots about like his brother. In the morning he climbs back.
+  - They never touch: the closest pass over six test nights was 36 cm, centre to centre.
+  - Both foxes have wider ears, tan backs and eyes that close.
+- Check:
+  - From the path (4 m) he shows above the rail, sitting, sunning and lying. The first fox is still in view on the sand.
+  - About 60 fps before and after, no page errors.
+  - `tests/zoo-path-canopies.cjs` follows both through a night and the next day: no rock or fence crossed, and he ends exactly where he started. It was run with six random seeds. Early versions left him stuck behind his resting brother, so the first fox now rests at (221.15, 451.2).
+- Verified: two brothers in Desert Dunes, days spent in the high planters, keeping watch, sunbathing, the sitting pose and coat.
+- Estimates: which planter, its shape, size and place, the boulder step, how long each spell lasts, and coming down at dusk. We do not show which brother is which.
+- Not shown: digging (F4), inside the burrows.

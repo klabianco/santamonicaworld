@@ -7787,7 +7787,9 @@ function fennecAwake(){const sp=habitatClock().sun;if(sp&&isFinite(sp.alt))retur
 // These are also the centres, radii and heights of the visible outcrops.
 const FENNEC_BUMPS=[[214.53,450.31,.66,1.19],[214.37,449.53,.66,1.76],
  [216.06,449.19,1.19,3.56],[217.82,449.52,.98,3.26],[219.67,449.43,.86,2.3],
- [221.01,447.41,.8,3.8],[221.56,446.61,.54,2.2]]
+ [221.01,447.41,.8,3.8],[221.56,446.61,.54,2.2],
+ // The raised planter and the boulder that steps up to it.
+ [219.35,450.6,.75,1.35],[218.62,451.02,.42,.84]]
 function fennecClear(x0,z0,x1,z1){
  const n=Math.ceil(Math.hypot(x1-x0,z1-z0)/.16)
  for(let k=0;k<=n;k++){
@@ -7809,14 +7811,19 @@ function fennecRun(g,u,t,dt,home,gy){const p=g.position,F=u.fr||(u.fr={goal:null
  let mv=false
  if(F.wait>0){F.wait-=dt;h.rotation.x+=(.5+.05*Math.sin(t*9)-h.rotation.x)*e;h.rotation.y+=(.35*Math.sin(t*.9+F.ph)-h.rotation.y)*e;u.sniffing=1}
  else{u.sniffing=0
-   if(!F.goal){if(F.home&&fennecClear(p.x,p.z,home[0],home[1]))F.goal=[home[0],home[1]]
-     else for(let i=0;i<30&&!F.goal;i++){const an=Math.random()*6.3,r=2+Math.random()*4,x=p.x+Math.cos(an)*r,z=p.z+Math.sin(an)*r;if(fennecClear(p.x,p.z,x,z))F.goal=[x,z]}}
+   if(!F.goal){if(F.home&&!F.dodge&&fennecClear(p.x,p.z,home[0],home[1]))F.goal=[home[0],home[1]]
+     else for(let i=0;i<30&&!F.goal;i++){const an=Math.random()*6.3,r=(F.home?.6:2)+Math.random()*4,x=p.x+Math.cos(an)*r,z=p.z+Math.sin(an)*r;if(fennecClear(p.x,p.z,x,z))F.goal=[x,z]}
+     F.dodge=false}
    if(F.goal){const dx=F.goal[0]-p.x,dz=F.goal[1]-p.z,d=Math.hypot(dx,dz)
-     if(d<.1){p.x=F.goal[0];p.z=F.goal[1];F.goal=null;F.wait=F.home?0:1.5+Math.random()*4.5;F.ph=Math.random()*6}
+     const M=u.mate?.position,near=M?Math.hypot(M.x-p.x,M.z-p.z):9
+     const room=M&&near<(u.mate.userData.awake===0?.42:.6)
+     if(room&&(M.x-p.x)*dx+(M.z-p.z)*dz>0){F.goal=null;F.wait=.4+Math.random();F.dodge=true}
+     else if(d<.1){p.x=F.goal[0];p.z=F.goal[1];F.goal=null;F.wait=F.home?0:1.5+Math.random()*4.5;F.ph=Math.random()*6}
      else{
        const want=Math.atan2(dx,dz),off=wrapA(want-g.rotation.y)
        g.rotation.y+=Math.max(-4*dt,Math.min(4*dt,off))
-       const v=Math.min(d,1.1*dt*Math.max(0,Math.cos(off)))
+       // Too close to the other fox: turn away first, then step.
+       const v=room&&(M.x-p.x)*Math.sin(g.rotation.y)+(M.z-p.z)*Math.cos(g.rotation.y)>0?0:Math.min(d,1.1*dt*Math.max(0,Math.cos(off)))
        const x=p.x+Math.sin(g.rotation.y)*v,z=p.z+Math.cos(g.rotation.y)*v
        // A clear chord does not guarantee clearance on the turning arc.
        if(v>0&&fennecClear(x,z,x,z)){p.x=x;p.z=z;mv=true}
@@ -7829,34 +7836,86 @@ function fennecRun(g,u,t,dt,home,gy){const p=g.position,F=u.fr||(u.fr={goal:null
  mammalStep(u.legs,mv,.55,.021,.09)
  p.y=gy(p.x,p.z)+.09*sm*g.scale.y
  return true}
-function fennecFox(x,z,a,floor=0){
- actor(()=>{const c='#e3cfa3',g=group(scene,x,H(x,z)+floor,z,a),u=g.userData
+function fennecActor(x,y,z,a){const c='#e3cfa3',g=group(scene,x,y,z,a),u=g.userData
    g.scale.setScalar(.65)
-   B(g,c,0,.18,0,.112,.11,.22,round);B(g,c,0,.196,.155,.087,.105,.099,round)
+   u.body=limb(g,0,0,0,g=>{
+   B(g,c,0,.18,0,.112,.11,.22,round);B(g,'#c99f6d',0,.224,-.014,.109,.08,.214,round);B(g,c,0,.196,.155,.087,.105,.099,round)
    u.tail=limb(g,0,.104,-.178,q=>{
      mammalContour(q,c,[[-.368,.018,0,0],[-.327,.006,.045,.045],[-.239,-.017,.067,.069],[-.143,-.018,.071,.071],[-.052,.017,.056,.051],[.059,.048,0,0]],true)
      B(q,'#473427',0,.023,-.356,.038,.037,.061).rotation.x=.42
    })
    for(const e of [-1,1])B(g,c,e*.065,.077,-.112,.051,.077,.081)
    u.head=limb(g,0,.28,.24,h=>{
-     B(h,c,0,0,0,.097,.082,.096,round);B(h,'#f2e6cc',0,-.024,.072,.056,.034,.069,round)
+     B(h,c,0,0,0,.097,.082,.096,round);B(h,'#c99f6d',0,.031,-.014,.09,.058,.09,round);B(h,'#f2e6cc',0,-.024,.072,.056,.034,.069,round)
      B(h,'#2a2420',0,-.014,.139,.017,.011,.011,round)
-     for(const e of [-1,1]){
-       B(h,'#fff2d5',e*.058,-.016,.065,.044,.028,.03)
-       B(h,'#241b16',e*.046,.011,.084,.017,.019,.012)
-       B(h,'#fff5de',e*.044,.016,.095,.004)
-     }
+     for(const e of [-1,1])B(h,'#fff2d5',e*.058,-.016,.065,.044,.028,.03)
+     u.eyes=[-1,1].map(e=>limb(h,e*.046,.011,.084,q=>{B(q,'#241b16',0,0,0,.017,.019,.012);B(q,'#fff5de',-e*.002,.005,.011,.004)}))
    })
    u.ears=[-1,1].map(e=>{
      const ear=limb(u.head,e*.054,.049,0,q=>{
-       mammalContour(q,c,[[.222,-.02,0,0],[.194,-.014,.029,.011],[.139,-.009,.051,.018],[.067,0,.058,.025],[.012,0,.042,.031],[-.02,0,0,0]])
-       mammalContour(q,'#ca977a',[[.194,0,0,0],[.13,.011,.03,.008],[.071,.021,.041,.007],[.025,.03,.016,.003],[.017,.03,0,0]])
-     });ear.rotation.z=-e*.42;return ear
+       mammalContour(q,c,[[.226,-.02,0,0],[.2,-.014,.041,.011],[.143,-.009,.068,.018],[.067,0,.068,.025],[.012,0,.042,.031],[-.02,0,0,0]])
+       mammalContour(q,'#ca977a',[[.201,0,0,0],[.138,.011,.046,.008],[.071,.021,.05,.007],[.025,.03,.016,.003],[.017,.03,0,0]])
+     });ear.rotation.z=-e*.68;return ear
    })
+   })
+   // Hind feet, seen when it sits up on its haunches.
+   u.hind=[-1,1].map(e=>limb(g,e*.07,.022,-.02,q=>B(q,'#f2e6cc',0,0,0,.027,.022,.066)));for(const q of u.hind)q.visible=false
    u.paws=[-1,1].map(e=>limb(g,e*.06,.1,.14,q=>{L(q,c,[0,0,0],[0,-.063,.105],.024);B(q,'#f2e6cc',0,-.077,.105,.032,.023,.046)}));for(const q of u.paws)q.rotation.order='ZXY'
    u.legs=[[-.053,.118],[.053,.118],[-.053,-.11],[.053,-.11]].map(([lx,lz])=>limb(g,lx,.16,lz,q=>smallPaw(q,c,.25,lz<0?.046:.037,lz<0)));for(const l of u.legs)l.visible=false
    g.userData.species='fennec fox'
-   return g},
+   return g}
+// Sit up on the haunches: the body tips back about the hips, the forelegs stand straight and the tail lies on the ground.
+function fennecSit(g,s){const u=g.userData,b=u.body,a=-.55*s,c=Math.cos(a),n=Math.sin(a)
+ b.rotation.x=a;b.position.set(0,.1-.1*c-.12*n,-.12-.1*n+.12*c)
+ u.tail.rotation.x=-a;u.tail.rotation.y=.75*s
+ for(const q of u.hind)q.visible=s>.35
+ if(s>0){for(const q of u.paws)q.visible=s<.35
+   for(const l of u.legs.slice(0,2)){const y=.1+.06*c-.238*n,z=-.12+.06*n+.238*c;l.visible=s>.35;l.position.y=y;l.position.z=z;l.scale.y=y/.25;l.rotation.x=0}}
+ else for(const l of u.legs.slice(0,2))l.position.z=.118}
+// The second brother keeps watch from the raised planter by day: he sits up and looks about, shuts his eyes with his nose
+// lifted to the sun, or lies down. At dusk he hops down by the boulder to trot about, and he climbs back in the morning.
+// Sources and guesses are in habitats/fennec-fox.md.
+function fennecBrother(first){
+ const [px,pz,,ph]=FENNEC_BUMPS[7],[sx,sz,,sh]=FENNEC_BUMPS[8],top=H(px,pz)-.25+ph,step=H(sx,sz)-.25+sh,sand='#d8c08e',down=[218.75,451.78]
+ B(scene,sand,px,top-.02,pz,.55,.13,.46,round);B(scene,'#c2a376',sx,step-.03,sz,.3,.08,.25,round)
+ for(const [x,z,r] of [[-.33,-.2,.13],[.36,-.16,.1],[-.42,.05,.08]])B(scene,'#b98f63',px+x,top+.07,pz+z,r,r*.8,r*.85,round)
+ for(let i=0;i<22;i++){const a=i*2.4,k=i%3?-.24:.3,x=px+k+.03*Math.cos(a),z=pz-.27+.03*Math.sin(a),r=.1+.12*(i%4)/3,h=.24+.13*(i%5)/4;L(scene,i%2?'#a7a86a':'#8f9a5c',[x,top+.04,z],[x+r*Math.cos(a),top+h,z+r*.8*Math.sin(a)],.006,cone)}
+ const stops=[[px,top+.1,pz],[sx,step+.045,sz],[down[0],H(...down)+.2,down[1]]],face=.75
+ return actor(()=>fennecActor(px,top+.1,pz,face),g=>{const u=g.userData,p=g.position,h=u.head,gy=(X,Z)=>H(X,Z)+.2,rnd=(a,b)=>a+Math.random()*(b-a),sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+   if(first){u.mate=first.g;first.g.userData.mate=g}
+   let mode='watch',left=rnd(6,12),sit=1,shut=0,look=0,lookT=0,nl=1,at=0,to=0,k=0,ear=[0,0],earT=[0,0],en=2;u.st=0
+   if(fennecAwake()){mode='run';sit=0;u.st=1;at=2;p.set(...stops[2])}
+   const stand=v=>{u.st=v;const s=sm(v);p.y=stops[at][1]+.09*s*g.scale.y;for(const l of u.legs){l.visible=s>.05;l.scale.y=Math.max(.05,s)}for(const q of u.paws)q.visible=s<.5;mammalStep(u.legs,false,.55,.021,.09)}
+   fennecSit(g,sit)
+   return (A,t,dt)=>{const e=Math.min(1,dt*3)
+     en-=dt;if(en<=0){en=rnd(1.5,5);const i=Math.random()<.5?0:1;earT[i]=(i?1:-1)*rnd(-.2,.5)}
+     for(let i=0;i<2;i++){ear[i]+=((mode==='bask'?(i?.35:-.35):earT[i])-ear[i])*Math.min(1,dt*6);u.ears[i].rotation.y=ear[i]}
+     const lid=mode==='bask'?.92:Math.sin(t*.9+A.seed)>.995?1:0;shut+=(lid-shut)*Math.min(1,dt*(mode==='bask'?2:20));for(const q of u.eyes)q.scale.y=1-.9*shut
+     u.perch=mode
+     if(mode==='run'){if(!fennecRun(g,u,t,dt,[...down,2.6],gy)){mode='hop';to=0;k=-.7}return}
+     if(mode==='hop'){
+       // Stand, turn, crouch, then spring in an arc from stop to stop.
+       h.rotation.x+=((k<0?.25:0)-h.rotation.x)*e;h.rotation.y*=1-e;k+=dt
+       if(at===to){mode=to?'run':'watch';left=rnd(8,16);nl=1;return}
+       if(u.st<1){stand(Math.min(1,u.st+dt/.5));k=-.7;return}
+       const n=at+Math.sign(to-at),a=stops[at],b=stops[n],off=wrapA(Math.atan2(b[0]-a[0],b[2]-a[2])-g.rotation.y)
+       if(k<0){g.rotation.y+=Math.max(-5*dt,Math.min(5*dt,off));if(Math.abs(off)>.05)k=-.35;p.y=a[1]+.09*g.scale.y*(1-.45*sm(1-Math.abs(k+.12)/.12));return}
+       const q=Math.min(1,k/.5),lift=.14+Math.max(0,b[1]-a[1])*.25
+       p.set(a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q+4*lift*q*(1-q)+.09*g.scale.y,a[2]+(b[2]-a[2])*q);const w=Math.sin(Math.PI*q);u.legs.forEach((l,i)=>l.rotation.x=(i<2?-.7:.7)*w)
+       if(q>=1){at=n;k=-.6;u.legs.forEach(l=>l.rotation.x=0)}
+       return}
+     if(fennecAwake()){sit=Math.max(0,sit-dt/.8);fennecSit(g,sm(sit));if(!sit){mode='hop';to=2;k=-.7}return}
+     if(u.st>0){stand(Math.max(0,u.st-dt/.5))}
+     const off=wrapA(face-g.rotation.y);g.rotation.y+=Math.max(-3*dt,Math.min(3*dt,off))
+     left-=dt;if(left<=0){const r=Math.random();mode=mode==='watch'?(r<.7?'bask':'lie'):'watch';left=mode==='watch'?rnd(12,25):mode==='bask'?rnd(14,28):rnd(20,40)}
+     if(u.st<=0){sit=Math.max(0,Math.min(1,sit+(mode==='lie'?-dt/1.1:dt/1.1)));fennecSit(g,sm(sit))}
+     nl-=dt;if(nl<=0){nl=rnd(1.5,5);lookT=rnd(-1,1)}
+     const sp=habitatClock().sun,sun=sp&&isFinite(sp.alt)?Math.atan2(Math.sin(sp.az),-Math.cos(sp.az)):0
+     look+=((mode==='bask'?Math.max(-1,Math.min(1,wrapA(sun-face))):lookT)-look)*Math.min(1,dt*(mode==='bask'?1.2:5))
+     h.rotation.y=look;h.rotation.x+=(.55*sm(sit)+(mode==='bask'?-.3+.02*Math.sin(t*1.9):.08)-h.rotation.x)*e
+     u.body.scale.x=1+.025*Math.sin(t*2.4)}})}
+function fennecFox(x,z,a,floor=0){
+ return actor(()=>fennecActor(x,H(x,z)+floor,z,a),
   g=>{const u=g.userData,h=u.head,home=[g.position.x,g.position.z,g.rotation.y],y0=g.position.y-H(x,z),gy=(X,Z)=>H(X,Z)+y0;let gn=20+Math.random()*40,gt=-1,side=1,ear=[0,0],earT=[0,0],en=2
    return (A,t,dt)=>{const e=Math.min(1,dt*3)
      en-=dt;if(en<=0){en=2+Math.random()*5;const i=Math.random()<.5?0:1;earT[i]=(i?1:-1)*(Math.random()*.7-.2)}

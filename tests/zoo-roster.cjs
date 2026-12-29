@@ -58,7 +58,7 @@ function roster(){
  m('Black-tailed prairie dog',()=>prairieDogActor(0,0,0,0))
  m('California ground squirrel',()=>squirrelActor(0,0,0))
  m('Rock hyrax',()=>hyraxActor(0,0,0,0))
- m('Fennec fox',()=>fennecFox(0,0,0))
+ m('Fennec fox',()=>{fennecFox(0,0,0)})
  p('Silverback gorilla',()=>apeActor(0,0,0,1.05,true))
  p('Gorilla with infant',()=>{const g=apeActor(0,0,0,.84,false);babyOnBack(g);return g})
  p('Bonobo',()=>apeActor(0,0,0,.62,false,true))

@@ -8,7 +8,7 @@ program.push(`{
  const names=['prairie dog','burrowing owl','fennec fox']
  const desert=()=>[...ACTORS].filter(a=>names.includes(a.g.userData.species))
  const initial=desert(),solids=count()
- assert.equal(initial.length,7)
+ assert.equal(initial.length,8)
  dropActors(initial)
  assert.equal(desert().length,0)
  parts=[]
@@ -16,8 +16,10 @@ program.push(`{
  for(const build of [ZooCanopies.dunes,ZooCanopies.rainforest])build()
  const animals=desert()
  assert.equal(count(),solids,'Duplicate contact on return to the bridge')
- assert.deepEqual(names.map(s=>animals.filter(a=>a.g.userData.species===s).length),[5,1,1])
- const [fox]=animals.filter(a=>a.g.userData.species==='fennec fox')
+ assert.deepEqual(names.map(s=>animals.filter(a=>a.g.userData.species===s).length),[5,1,2])
+ const [fox,brother]=animals.filter(a=>a.g.userData.species==='fennec fox'),bg=brother.g,perch=bg.position.clone(),was=perch.clone(),turned=new V()
+ let jump=0,close=9,seen=new Set(),low=9,high=0
+ assert.ok(perch.y-H(perch.x,perch.z)-.2>.8,'He starts up on the planter')
  const dogs=animals.filter(a=>a.g.userData.species==='prairie dog')
  const owl=animals.find(a=>a.g.userData.species==='burrowing owl').g
  assert.ok(Math.abs(owl.position.y-H(owl.position.x,owl.position.z)-1.10)<.02)
@@ -32,6 +34,9 @@ program.push(`{
    t+=dt
    for(const a of animals)a.brain(a,t,dt)
    const {x,y,z}=root.position
+   jump=Math.max(jump,bg.position.distanceTo(was)/dt);was.copy(bg.position);seen.add(bg.userData.perch)
+   close=Math.min(close,Math.hypot(was.x-x,was.z-z));const up=was.y-H(was.x,was.z)-.2;low=Math.min(low,up);high=Math.max(high,up)
+   if(bg.userData.perch==='run'&&!fennecClear(was.x,was.z,was.x,was.z))missing++
    distance+=Math.hypot(x-old.x,z-old.z)
    if(!fennecClear(x,z,x,z))missing++
    const rise=y-H(x,z)-.2
@@ -49,6 +54,10 @@ program.push(`{
  gameHost.zooHour=12
  habitatTime=null
  for(let i=0;i<900;i++)tick(1/30)
+ for(let i=0;i<9000&&!(bg.position.distanceTo(perch)<.01&&seen.has('bask')&&seen.has('lie'));i++)tick(1/30)
+ console.log('Brother: back on the planter within',bg.position.distanceTo(perch).toFixed(3),'fastest',jump.toFixed(2),'m/s, closest to the other fox',close.toFixed(2),'height',low.toFixed(2),'to',high.toFixed(2),[...seen].join(' '))
+ assert.ok(bg.position.distanceTo(perch)<.02&&jump<4.5&&close>.33&&low>-.03,'Brother climbs down and back')
+ for(const s of ['run','hop','watch','bask','lie'])assert.ok(seen.has(s),'Never '+s)
  console.log('Resting offset',root.position.distanceTo(home).toFixed(3))
  assert.equal(missing,0,'Crossed an exhibit partition or rock')
  assert.ok(distance>36&&root.position.distanceTo(home)<.13&&root.userData.awake===0)

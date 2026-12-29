@@ -39,3 +39,9 @@ Behaviour notes for the hamadryas baboons (`baboonActor`, `baboonTroop` in `wild
   - 60 fps before and after, no page errors. New test: `tests/zoo-baboons.cjs`.
 - Estimates: how often and how long they yawn, that the yawn is aimed at another male, the size of the teeth and hair, the footholds and speed of the leaps.
 - Not shown: head bobbing, the other threat B2 names.
+
+### 2026-12-29: sitting on the ground
+- Before: a sitting baboon or gelada tipped upright without lowering its hips, so its rump was 9-11 cm above the ground and its hind feet about 20 cm. They also sat level on slopes.
+- Change: the hips, hind legs and tail come down until the rump rests on the ground or rock. On the ground the animal leans with the slope.
+- Check: the rump touches on level ground. Over 171 samples in the real yard, slopes included, the typical gap is 1 cm and the worst is 7 cm, on the steepest banks. The hind feet are still 4-5 cm up at the lowest point. `tests/zoo-baboons.cjs` checks the rump on a slope.
+- Estimates: the angle of the hind legs.

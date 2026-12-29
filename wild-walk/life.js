@@ -5647,9 +5647,14 @@ function baboonTroop(poly,free,seats,kinds,grd,lawn,rocks){
    seats.forEach((s,i)=>{if(!yard.ways.has(s)){const q=yard.settle(s[0],s[2]);if(q)grd.push([...q,kinds[i]])}})
    kinds=kinds.filter((k,i)=>i>=seats.length||yard.ways.has(seats[i]));seats=seats.filter(s=>yard.ways.has(s))}
  const taken=new Set(),troop=[]
- const sitPose=(g,on,dt,pick,t)=>{const u=g.userData,[fl,fr,bl,br]=u.legs;u.body.rotation.x+=((on?-.95:0)-u.body.rotation.x)*Math.min(1,dt*5);u.body.position.y+=((on?.25:.4)-u.body.position.y)*Math.min(1,dt*5)
-   if(u.low){u.tail.position.y+=(.44-u.tail.position.y)*Math.min(1,dt*6);for(const l of [bl,br]){l.position.y+=(.4-l.position.y)*Math.min(1,dt*6);l.rotation.z*=1-Math.min(1,dt*6)}fl.rotation.z*=.9;fr.rotation.z*=.9;if(bl.position.y>.399){u.tail.position.y=.44;bl.position.y=br.position.y=.4;for(const l of u.legs)l.rotation.z=0;u.low=0}}
-   if(!on)return;const hip=u.low?Math.min(1,dt*7):1;bl.rotation.x+=(-1.3-bl.rotation.x)*hip;br.rotation.x+=(-1.3-br.rotation.x)*hip;u.tail.rotation.x=.3
+ const sitPose=(g,on,dt,pick,t)=>{const u=g.userData,[fl,fr,bl,br]=u.legs;u.body.rotation.x+=((on?-.95:0)-u.body.rotation.x)*Math.min(1,dt*5)
+   // Sit right down: the rump rests on the ground, and the hips and tail come down with it.
+   const seated=u.seated??(u.seated=mammalSupport(u.body,-.95)),drop=on?Math.max(0,.25-seated):0
+   u.sat=(u.sat||0)+(drop-(u.sat||0))*Math.min(1,dt*5);if(!on&&u.sat<.0005)u.sat=0
+   u.body.position.y+=((on?seated:.4)-u.body.position.y)*Math.min(1,dt*5)
+   if(!u.low){u.tail.position.y=.44-u.sat;u.legs[2].position.y=u.legs[3].position.y=.4-u.sat}
+   if(u.low){u.tail.position.y+=(.44-u.sat-u.tail.position.y)*Math.min(1,dt*6);for(const l of [bl,br]){l.position.y+=(.4-u.sat-l.position.y)*Math.min(1,dt*6);l.rotation.z*=1-Math.min(1,dt*6)}fl.rotation.z*=.9;fr.rotation.z*=.9;if(Math.abs(bl.position.y-.4+u.sat)<.001){u.tail.position.y=.44-u.sat;bl.position.y=br.position.y=.4-u.sat;for(const l of u.legs)l.rotation.z=0;u.low=0}}
+   if(!on)return;const hip=u.low?Math.min(1,dt*7):1;bl.rotation.x+=(-1.02-bl.rotation.x)*hip;br.rotation.x+=(-1.02-br.rotation.x)*hip;u.tail.rotation.x=.3
    // The head levels out as the back comes upright, so a sitting animal looks ahead and not at the sky.
    const up=u.level=Math.min(1,-u.body.rotation.x/.95)
    if(pick){const c=Math.sin(t*2.2);fl.rotation.x=c>0?-.2+1.6*c:-.2;fr.rotation.x=.5;u.head.rotation.x=(1.15-.25*Math.max(0,c))*up}else{fl.rotation.x=fr.rotation.x=.6;u.head.rotation.x=.85*up}}
@@ -5733,10 +5738,12 @@ function baboonTroop(poly,free,seats,kinds,grd,lawn,rocks){
          if(face0!==null){const o=wrapA(face0-g.rotation.y);g.rotation.y+=Math.max(-1.6*dt,Math.min(1.6*dt,o));if(Math.abs(o)<.03)face0=null}
          if(left<=0){const w=yard.ways.get(at);if(troop.some(q=>q!==st&&q.g&&Math.hypot(q.g.position.x-w[0][0],q.g.position.z-w[0][2])<.7))left=8;else{taken.delete(at);way=[w[2],w[1],w[0]];from=null;mode='climb'}}}
      }
-     const live=yard?(a,t,dt)=>{brain(a,t,dt)
+     // Lean with the hill on the ground, and stay level on a rock or in a leap.
+     const lean=dt=>{const px=g.rotation.x,pz=g.rotation.z,w=Math.min(1,dt*6);if(mode==='seat'||mode==='climb')g.rotation.x=g.rotation.z=0;else catGrade(g);g.rotation.x=px+(g.rotation.x-px)*w;g.rotation.z=pz+(g.rotation.z-pz)*w}
+     const live=yard?(a,t,dt)=>{brain(a,t,dt);lean(dt)
        if(mode==='seat'||mode==='climb')return
        // Give up on a place that a rock keeps the animal from reaching.
-       if(yard.out(g.position,g.rotation.y)){stuck+=dt;if(stuck>5){stuck=0;st.now=1}}else stuck=Math.max(0,stuck-dt*.5)}:brain
+       if(yard.out(g.position,g.rotation.y)){stuck+=dt;if(stuck>5){stuck=0;st.now=1}}else stuck=Math.max(0,stuck-dt*.5)}:(a,t,dt)=>{brain(a,t,dt);lean(dt)}
      if(kind!=='male')return live
      let next=10+Math.random()*40,k=-1,look=0,back=0
      return (a,t,dt)=>{
@@ -7306,7 +7313,62 @@ function butterflyLife(g,kind){
  }
 }
 const pickFly=F=>F[Math.floor(Math.random()*F.length)]
-function makeFlies(){for(const kind of ['monarch','lady','white','white','monarch']){const a=actor(()=>butterflyModel(kind),g=>butterflyLife(g,kind));a.always=true;a.far=30}}
+// Soft shade on the ground under every animal near the visitor, so it stands on the ground instead of seeming to float.
+// The hoofed herds have their own (yardContacts in visuals.js). One mesh for all: each animal owns a small grid that lies
+// on the terrain. The shade follows the body's real outline, darkens as the body nears the ground and fades as it climbs,
+// flies or swims. Notes are in habitats/animal-shade.md.
+const SHADES=64,SHADE_N=6
+function makeShades(){
+ const n=SHADE_N,each=n*n,at=new Float32Array(SHADES*each*3),spot=new Float32Array(SHADES*each*3),index=[]
+ for(let k=0;k<SHADES;k++)for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+   const v=k*each+j*n+i;spot[v*3]=i/(n-1)*2-1;spot[v*3+1]=j/(n-1)*2-1
+   if(i<n-1&&j<n-1)index.push(v,v+n,v+1,v+1,v+n,v+n+1)}
+ const geo=new T.BufferGeometry(),pos=new T.BufferAttribute(at,3),sp=new T.BufferAttribute(spot,3)
+ geo.setAttribute('position',pos);geo.setAttribute('spot',sp);geo.setIndex(index);geo.setDrawRange(0,0)
+ const mesh=new T.Mesh(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
+   vertexShader:'attribute vec3 spot;varying vec3 p;void main(){p=spot;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:'varying vec3 p;void main(){float f=max(0.,1.-dot(p.xy,p.xy));gl_FragColor=vec4(.05,.043,.035,p.z*f*f*(1.6-.6*f));}'}))
+ mesh.name='Animal shade';mesh.raycast=()=>{};mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=false;scene.add(mesh)
+ const slots=[],c=new V(),X=new V(),Y=new V(),Z=new V()
+ // The body's box in its own frame, measured once.
+ const solid=g=>{const u=g.userData;if(u.shadeBox!==undefined)return u.shadeBox
+   let best=null,size=0;const from=u.body||g
+   from.traverse(m=>{if(!m.isMesh||m.userData.o!==undefined)return;m.geometry.boundingBox||m.geometry.computeBoundingBox();const b=m.geometry.boundingBox,v=(b.max.x-b.min.x)*(b.max.y-b.min.y)*(b.max.z-b.min.z);if(v>size){size=v;best={m,c:b.getCenter(new V()),h:b.getSize(new V()).multiplyScalar(.5)}}})
+   return u.shadeBox=best}
+ const brain=()=>{
+   if(!lifeCam)return
+   let k=0;const eye=lifeCam.position
+   for(const a of ACTORS){
+     const g=a.g,u=g.userData;if(!g.visible||!u.species||u.kind==='soemmerring'||u.legs?.[0]?.userData.hoof)continue
+     const d=Math.hypot(g.position.x-eye.x,g.position.z-eye.z);if(d>50)continue
+     const b=solid(g);if(!b)continue
+     // Last frame's matrices are close enough, and free.
+     const M=b.m.matrixWorld;if(M.elements[15]!==1||(!M.elements[12]&&!M.elements[14]))continue
+     c.copy(b.c).applyMatrix4(M);M.extractBasis(X,Y,Z);X.multiplyScalar(b.h.x);Y.multiplyScalar(b.h.y);Z.multiplyScalar(b.h.z)
+     // Outline of the ellipsoid that fills the box, across and along the way the animal faces.
+     const yaw=g.rotation.y,cs=Math.cos(yaw),sn=Math.sin(yaw),across=q=>q.x*cs-q.z*sn,along=q=>q.x*sn+q.z*cs
+     const w=Math.hypot(across(X),across(Y),across(Z)),l=Math.hypot(along(X),along(Y),along(Z)),tall=Math.hypot(X.y,Y.y,Z.y),r=Math.sqrt(w*l)
+     const floor=yardGround(c.x,c.z),gap=Math.max(0,c.y-tall-floor)
+     if(gap>3*r||c.y+tall<floor)continue
+     const dark=.8*Math.exp(-.6*gap/r)*Math.min(1,(3*r-gap)/r)*Math.min(1,(50-d)/12);if(dark<.02)continue
+     const W=w*1.75+.15*gap,L=l*1.42+.15*gap,s=slots[k]||(slots[k]={x:1e9,z:0,yaw:0,W:0,L:0}),o=k*each
+     // Lay the grid on the ground again only when the animal has moved.
+     if(Math.abs(s.x-c.x)+Math.abs(s.z-c.z)>.004||Math.abs(s.yaw-yaw)>.004||Math.abs(s.W-W)+Math.abs(s.L-L)>.006){
+       s.x=c.x;s.z=c.z;s.yaw=yaw;s.W=W;s.L=L
+       for(let v=0;v<each;v++){const i=(o+v)*3,p=spot[i]*W,q=spot[i+1]*L,x=c.x+p*cs+q*sn,z=c.z-p*sn+q*cs;at[i]=x;at[i+1]=yardGround(x,z)+.012;at[i+2]=z}
+       pos.needsUpdate=true}
+     if(Math.abs((s.dark??-1)-dark)>.004){s.dark=dark;for(let v=0;v<each;v++)spot[(o+v)*3+2]=dark;sp.needsUpdate=true}
+     if(++k>=SHADES)break
+   }
+   geo.setDrawRange(0,k*(n-1)*(n-1)*6);mesh.visible=k>0
+ }
+ const holder=new T.Group();holder.userData.shades=()=>mesh;scene.add(holder)
+ ACTORS.add({g:holder,brain,seed:0,always:true,far:1e9})
+ return {mesh,brain}
+}
+function makeFlies(){
+ if(!cpu)makeShades()
+ for(const kind of ['monarch','lady','white','white','monarch']){const a=actor(()=>butterflyModel(kind),g=>butterflyLife(g,kind));a.always=true;a.far=30}}
 // Western fence lizards, the little blue-bellied lizards found all over San Diego: a few bask on the ground beside the
 // paths near you, belly flat, now and then doing their famous push-up display (the front legs straighten and bend,
 // bobbing the body two or three times), turning the head in jerks, and dashing off in a quick, wriggling sprint of a

@@ -1515,6 +1515,42 @@ function elephantDoze(g,t,dt,a){const u=g.userData,k=u.nk=Math.min(1,(u.nk||0)+d
  const f=Math.pow(Math.max(0,Math.sin((t+a.seed*7)*.22)),30)
  u.ears.forEach((ear,i)=>ear.rotation.y+=((i?-1:1)*(.04+.5*f)-ear.rotation.y)*Math.min(1,dt*4))
  u.tail.rotation.z+=(.04*Math.sin(t*.4+a.seed)-u.tail.rotation.z)*e;u.tail.rotation.x+=(-.05-u.tail.rotation.x)*e}
+// Bend the trunk so its tip reaches a point in the world. Each frame every joint tries a small turn either way and keeps
+// what brings the tip closer without a sharp kink or going through `ball` ([centre, radius], in the world).
+const trunkTmp={p:null}
+function trunkReach(g,target,w,dt,ball){
+ const u=g.userData,Z=trunkTmp;if(!Z.p){Z.p=new V();Z.v=new V();Z.t=new V();Z.tip=new V(0,-.47,.092);Z.b=new V();Z.q=new T.Quaternion();Z.r=new T.Quaternion();Z.e=new T.Euler()}
+ u.head.updateWorldMatrix(true,false);u.head.worldToLocal(Z.t.copy(target));let br=0
+ if(ball){u.head.worldToLocal(Z.b.copy(ball[0]));br=ball[1]/g.scale.x}
+ const q=u.reach||(u.reach=(ball?[-1.1,-.2,.15,.35,.45]:[-.75,-.35,-.25,-.15,-.1]).map(x=>[x,ball?.24*u.hug.side:0]))
+ const cost=()=>{Z.p.copy(u.trunk[0].position);Z.q.identity();let c=0
+   for(let i=0;i<5;i++){Z.q.multiply(Z.r.setFromEuler(Z.e.set(q[i][0],0,q[i][1])))
+     Z.p.add(Z.v.copy(i<4?u.trunk[i+1].position:Z.tip).applyQuaternion(Z.q))
+     // Stay out of its own head, and of the other's.
+     if(i){const d=.86-Math.hypot(Z.p.x/1.02,Z.p.y,Z.p.z-.3);if(d>0)c+=6*d*d}
+     if(br&&i<4){const d=br-Z.p.distanceTo(Z.b);if(d>0)c+=4*d*d}
+     if(i){const a=q[i][0]-q[i-1][0],b=q[i][1]-q[i-1][1];c+=.012*(a*a+b*b)}}
+   return c+Z.p.distanceToSquared(Z.t)}
+ let c=cost()
+ for(let n=0;n<2;n++)for(let i=0;i<5;i++)for(let k=0;k<2;k++){
+   const was=q[i][k],d=Math.min(1.1*dt,.1*Math.sqrt(c)+.0004),lim=k?.75:1.25,top=i||k?lim:.12
+   for(const s of [d,-d]){q[i][k]=Math.max(-lim,Math.min(top,was+s));const v=cost();if(v<c){c=v;break}q[i][k]=was}}
+ u.trunk.forEach((s,i)=>{s.rotation.x+=(q[i][0]-s.rotation.x)*w;s.rotation.z+=(q[i][1]-s.rotation.z)*w})
+ return Math.sqrt(c)
+}
+// The calf greets its mother: trunk tip in her mouth, while she lowers her head and strokes its crown with her trunk.
+// hug = {o: the other, k: seconds, w: 0 to 1, side}. Sources and guesses are in habitats/elephant.md.
+const CALF_HUG=13
+function elephantHug(g,t,dt,mother){
+ const u=g.userData,h=u.hug,o=h.o.userData,w=h.w,e=w*Math.min(1,dt*4),at=u.hugAt||(u.hugAt=new V()),mid=u.hugMid||(u.hugMid=new V())
+ u.head.rotation.x+=((mother?.3+.03*Math.sin(t*.8):-.34)-u.head.rotation.x)*e
+ u.head.rotation.y+=((mother?.3*h.side:0)-u.head.rotation.y)*e
+ o.head.updateWorldMatrix(true,false);o.head.localToWorld(mid.set(0,0,.32))
+ if(mother)o.head.localToWorld(at.set(0,.95-.1*Math.abs(Math.sin(t*1.25)),.1-.38*Math.sin(t*1.25)))
+ else o.head.localToWorld(at.set(-.0,-.72,.66))
+ trunkReach(g,at,Math.min(1,w*w*(dt*7+w**6)),dt,mother?[mid,.84*h.o.scale.x]:null)
+ u.ears.forEach((ear,i)=>ear.rotation.y+=((i?-1:1)*(mother?.12+.16*Math.max(0,Math.sin(t*1.1)):.3+.3*Math.sin(t*4.2))-ear.rotation.y)*w)
+}
 function mammalStep(legs,walking,swing,clearance,offset=0){
  for(const leg of legs){
    const x=leg.rotation.x,last=leg.userData.last??x
@@ -1568,6 +1604,7 @@ function elephantLife(g,t,dt,mode,a){
  if(T>0&&u.head){u.head.rotation.x=-.3*T;u.head.rotation.y*=1-T}
  if(G>0&&u.head)u.head.rotation.y+=(gr*.5-u.head.rotation.y)*G*Math.min(1,dt*4)
  g.userData.tail.rotation.z=.35*Math.sin(q*2.3);g.userData.tail.rotation.x=-.15+.5*T
+ if(u.hug)elephantHug(g,t,dt,u.hug.mother)
 }
 // Dust bathing: now and then a standing elephant sweeps its trunk tip along the ground to gather loose dirt, then swings
 // the trunk up and back to toss it over its head and back in a puff of dust, two or three tosses in a row, as elephants do
@@ -1639,13 +1676,14 @@ AREA_HOOKS.push([-186,70,()=>{const yard=data.rails[0][1],eo={speed:1.1,leg:1.7,
    const roam=roamer(g,yard,{...eo,spot:()=>elephantNap()?here():family?forage():Math.random()<.2&&wade()||food(),atGoal:(at,g)=>{const n=elephantNap();return n?-(n+1):family?(Math.random()<.2?-15:20+Math.random()*26):inside(g.position.x,g.position.z,data.water[6][0])?20+Math.random()*25:hay.atGoal(at,g)},interrupt:g=>elephantNap()?!g.userData.napGo&&(g.userData.napGo=1):(g.userData.napGo=0,!family&&!!(hay.interrupt&&hay.interrupt(g)))})
    let meal=family?24:0
    return (state,t,dt)=>{
+     if(g.userData.hug){elephantLife(g,t,dt,'look',state);return}
      if(meal>0){meal-=dt;elephantLife(g,t,dt,'graze',state);return}
      roam(state,t,dt)
    }
  })
  const mom=ele(...browse.mom,true)
  ele(...browse.adult)
- const st={food:hay,mom:mom.g}
+ const st={food:hay,mom:mom.g,yard}
  actor(()=>elephantActor(...browse.calf),g=>follower(g,mom.g,{stride:1.3,speed:1.3,state:st,extra:calfLife(st)}))}])
 // The calf nurses: every few minutes, when its mother stands still, the calf goes to her side, stands facing her foreleg
 // with its head raised and trunk curled up over its forehead out of the way, and suckles for half a minute or so, as
@@ -1708,13 +1746,37 @@ function calfRoll(g,t,dt,u=g.userData){
  g.position.copy(at);g.rotation.z=0;u.puff.visible=false;u.roll=u.rollAt=null
  return false
 }
-function calfLife(st){let next=40+Math.random()*80,nurse=0,walkT=0,roll=20+Math.random()*30
+function calfLife(st){let next=40+Math.random()*80,nurse=0,walkT=0,roll=20+Math.random()*30,hug=35+Math.random()*40,still=0,go=0;const was=new V()
+ // Where the calf stands to greet: beside her face, clear of food, trunks and the fence.
+ const place=k=>{const m=st.mom.position,y=st.mom.rotation.y,c=Math.cos(y),n=Math.sin(y),x=m.x+c*1.42*k+n*2.02,z=m.z-n*1.42*k+c*2.02
+   return insideBy(x,z,st.yard,.9)&&trunkGap(x,z)>.9&&Math.abs(H(x,z)-m.y)<.4?[x,z]:null}
+ const part=(g,far)=>{const m=st.mom.userData;for(const u of [g.userData,m]){u.hug=null;u.reach=null;u.head.rotation.x=0}st.off=null;st.face=0;go=0;hug=far?110+Math.random()*110:25}
  // Bare dirt on the visitors' side of the hay, clear of the boulders and the fallen tree.
  const spot=[-208.6,57.8]
  const back=()=>{st.at=null;st.face=0;roll=150+Math.random()*150}
  const open=()=>Math.hypot(st.mom.position.x-spot[0],st.mom.position.z-spot[1])<11&&st.food.pieces.every(q=>Math.hypot(spot[0]-q.x,spot[1]-q.z)>1.6)
  return (g,t,dt,mode,a)=>{
    if(st.held){next-=dt;st.held=calfRoll(g,t,dt);if(!st.held)back();return}
+   still=was.distanceTo(st.mom.position)<.002?still+dt:0;was.copy(st.mom.position);hug-=dt
+   const K=g.userData.hug
+   if(K||go>0){
+     const m=st.mom,mu=m.userData
+     if(!K){ // on its way round to her face
+       go+=dt;elephantLife(g,t,dt,mode,a)
+       if(go>14||elephantNap()||still<=0)part(g,false)
+       else if(mode==='look'){
+         const [x,z]=st.spot,dx=x-g.position.x,dz=z-g.position.z,d=Math.hypot(dx,dz),off=wrapA(m.rotation.y+st.face-g.rotation.y)
+         if(d>.04||Math.abs(off)>.06){const v=Math.min(d,.45*dt);if(d>.001){g.position.x+=dx/d*v;g.position.z+=dz/d*v}g.position.y=H(g.position.x,g.position.z)
+           g.rotation.y+=Math.max(-.9*dt,Math.min(.9*dt,off));g.userData.legs.forEach((l,i)=>l.rotation.x=.2*Math.sin(t*4.5+(i===0||i===3?0:Math.PI)));elephantFeet(g,true)}
+         else{g.userData.hug={o:m,k:0,w:0,side:st.side};mu.hug={o:g,k:0,w:0,side:st.side,mother:true}}}
+       return}
+     K.k+=dt;const f=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};K.w=mu.hug.w=f(K.k/1.2)*f((CALF_HUG-K.k)/1.5)
+     elephantLife(g,t,dt,'look',a);if(K.k>=CALF_HUG)part(g,true)
+     return}
+   if(hug<=0&&still>3&&!nurse&&!st.at&&mode==='look'&&roll>16&&!elephantNap()&&!g.userData.dOn&&!st.mom.userData.dOn){
+     const m=st.mom,side=Math.cos(m.rotation.y)*(g.position.x-m.position.x)-Math.sin(m.rotation.y)*(g.position.z-m.position.z)>0?1:-1
+     for(const k of [side,-side]){const p=place(k);if(p){st.spot=p;st.side=k;st.off=[1.42*k,2.02];st.face=-k*Math.PI/2;go=.001;break}}
+     if(!go)hug=12;else{elephantLife(g,t,dt,mode,a);return}}
    roll-=dt
    if(st.at){
      // Turn side on to the path, then go down.

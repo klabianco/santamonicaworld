@@ -8,6 +8,7 @@ Behaviour notes for the elephant herd (`elephantLife`, `elephantDoze` and the he
 | E1 | San Diego Zoo Wildlife Alliance Library fact sheet "African Elephant", Behavior & Ecology, Resting and sleeping: "Generally, rest for short periods several times a day"; "Commonly rest/sleep late at night, between midnight and dawn, and during the early afternoon (hottest time of day)"; "May sleep at night lying down, but usually rest standing up during the day"; "For groups, sleeping and waking often synchronized within the herd". | Last Updated 2026-11-17 | https://ielc.libguides.com/sdzg/factsheets/african_elephant/behavior |
 | E2 | Same fact sheet, play: "Roll in mud", "Wrestle, shove, and spar", "Splash and spray water". | Last Updated 2026-11-17, read 2026-12-29 | https://ielc.libguides.com/sdzg/factsheets/african_elephant/behavior |
 | E3 | San Diego Zoo Animals & Plants, "Elephant": elephants "roll in the mud or dust for protection from the sun and biting insects"; "powdering with dirt, is an important part of elephant skin care". | undated, read 2026-12-29 | https://animals.sandiegozoo.org/animals/elephant |
+| E4 | E3's page: "Trunks are used in greeting: a lower-ranking individual will insert its trunk tip into the other's mouth"; a trunk held out as a greeting "is also used in caressing". E1's page: "Sometimes insert trunk tip into another elephant's mouth"; "Mother often uses trunk to guide or communicate with calf". | read 2026-12-29 | as E1, E3 |
 
 ## Changelog
 ### 2026-12-17: the early-afternoon rest, standing, together
@@ -39,3 +40,16 @@ Behaviour notes for the elephant herd (`elephantLife`, `elephantDoze` and the he
   - Frame rate was 60 before and after.
 - Verified for the species: elephants roll in mud or dust, both as play and to protect the skin.
 - Estimates: that it is the calf that does it here (neither page describes the zoo's own herd, and the calf itself is a guess), the place, how often, how long, the pose and the dust.
+
+### 2026-12-29: the calf greets its mother
+- Source: E4. About elephants in general, not this herd.
+- Before: elephants near each other sometimes held a trunk out toward the other's face, without touching. The calf and its mother never touched trunks.
+- Change (`elephantHug`, `trunkReach`): every 2-4 minutes, when its mother has been standing still, the calf walks round to the side of her face. It lifts its trunk tip to her mouth, ears fluttering. She lowers her head and lays her trunk across its neck, stroking to and fro. It lasts 13 s and she stays put for it. It doesn't happen while the calf nurses or rolls, or during the herd's rest.
+  - The trunks bend joint by joint to reach a real point, and stay out of their owner's head.
+- Check:
+  - 25 simulated minutes: 6-7 greetings, and all could be seen from the path, 18-29 m away. No jumps (largest move in a frame 4 cm, as before).
+  - While they hold, the calf's trunk tip is within 1 cm of the mouth, and the mother's within 3 cm of the calf's neck.
+  - First versions: her trunk curled back through her own head, then floated up to 59 cm off the calf.
+  - From the path 24.6 m away the pair standing together reads well. The trunks need a zoom, and she can stand in the way.
+  - 60 fps before and after, no page errors. `tests/zoo-mammals.cjs` checks the reach on level, higher and lower ground, on both sides.
+- Estimates: that it is the calf and its mother, how often, how long, where it stands, the stroking.

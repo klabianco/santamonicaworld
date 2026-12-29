@@ -9,7 +9,7 @@ function fn(name){
  while(n&&end<life.length){const c=life[end++];n+=(c==='{')-(c==='}')}
  return life.slice(start,end)
 }
-const names=['monkeyLeg','macaqueActor','monkeyMeet','prideWave','roarLife','lionBelly','lionUp','pandaHandstand','mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','rollDust','calfRoll','stockProfile','hoofHide','stockSole','clovenLeg','pigActor','pigMud','pigBath','otterActor','otterPair','bearNest','andeanClimb','catDive','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
+const names=['trunkReach','elephantHug','monkeyLeg','macaqueActor','monkeyMeet','prideWave','roarLife','lionBelly','lionUp','pandaHandstand','mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','rollDust','calfRoll','stockProfile','hoofHide','stockSole','clovenLeg','pigActor','pigMud','pigBath','otterActor','otterPair','bearNest','andeanClimb','catDive','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
 let fox
 let seedValue=2718
 const stableMath=Object.create(Math)
@@ -318,6 +318,23 @@ console.log('Elephant, calf, fossa, binturong and fennec stance passed')
  within('family viewing distance',Math.hypot(mom[0]+224.294,mom[1]-52.845),17,25)
  within('browse placement',Math.hypot(mom[0]-hay[0][0],mom[1]-hay[0][1]),2,2.3)
  console.log('Elephant Odyssey grade, browse and approach passed')
+}
+ctx.trunkTmp={p:null}
+// The calf greets its mother: its trunk tip goes to her mouth, hers to its neck, and neither passes through her own head.
+for(const side of [-1,1])for(const drop of [-.2,0,.15]){
+ const m=model('elephantActor',1),c=model('elephantActor',.5),tip=u=>u.trunk[4].localToWorld(new T.Vector3(0,-.47,.092))
+ m.position.set(0,0,0);c.position.set(1.42*side,drop,2.02);c.rotation.y=-side*Math.PI/2
+ const mh=m.userData.hug={o:c,w:0,side,mother:true},ch=c.userData.hug={o:m,w:0,side};let jerk=0,far=0,own=9
+ for(let i=0;i<60*11;i++){
+   const t=i/60,was=[m,c].flatMap(g=>g.userData.trunk.map(s=>s.rotation.x));mh.w=ch.w=Math.min(1,t/1.2)
+   ctx.elephantHug(m,t,1/60,true);ctx.elephantHug(c,t,1/60,false)
+   ;[m,c].flatMap(g=>g.userData.trunk.map(s=>s.rotation.x)).forEach((x,j)=>jerk=Math.max(jerk,Math.abs(x-was[j])))
+   if(i>240&&i%10===0){m.updateWorldMatrix(true,true);c.updateWorldMatrix(true,true)
+     far=Math.max(far,tip(c.userData).distanceTo(m.userData.head.localToWorld(new T.Vector3(0,-.72,.66))))
+     for(const g of [m,c])for(const s of g.userData.trunk.slice(1)){const p=g.userData.head.worldToLocal(s.getWorldPosition(new T.Vector3()));own=Math.min(own,Math.hypot(p.x/.72,p.y/.78,(p.z-.32)/.66))}}
+ }
+ console.log('calf greeting',side,drop,far.toFixed(2),own.toFixed(2),jerk.toFixed(3))
+ within('trunk tip to mouth',far,0,.22);within('trunk outside its own head',own,.9,9);assert(jerk<.12,'trunk jerks '+jerk)
 }
 // The otters stay in their yard, dive for less than 20 seconds, never jump, and visit both water and bank.
 {

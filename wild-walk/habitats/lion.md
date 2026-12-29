@@ -7,7 +7,7 @@ Behaviour notes for the lion pride in `wild-walk/life.js` (`bigCats`, `lionGreet
 |---|---|---|---|
 | LI1 | SDZWA fact sheet "Lions, African and Asian", Behavior, Tactile communication: "Greeting ceremony": "Approach each other, sometimes with soft moans; then rub heads and sides of body together"; "Tails raised or draped over the other lion's back"; "Lean against each other"; head rubbing "often reciprocal between females, but not usually males"; "Males usually reserve greetings for other males". Social licking "less prevalent than head rubbing". Rest "up to 20-21 hours per day"; "Lions in zoos sleep 10-15 hours". Cubs "wrestle frequently from 2-6 months old". | last updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/lions/behavior |
 | LI2 | San Diego Zoo Animals & Plants "Lion": "They spread their scent by rubbing their muzzle on tufts of grass or shrubs, and they rake the earth with their hind paws, as the paws have scent glands, too. Adult males also spray urine as a message." | page undated; read 2026-12-17 | https://zoo.sandiegozoo.org/animals/lion |
-| LI3 | San Diego Zoo "Lion": "Lions sometimes lie around in crazy poses, such as on their backs with their feet in the air, or legs spread wide apart!"; "long bouts of lying around that total up to 21 hours!" | page undated, (c) 2026; read 2026-12-29 | https://animals.sandiegozoo.org/animals/lion |
+| LI3 | San Diego Zoo "Lion": "Lions sometimes lie around in crazy poses, such as on their backs with their feet in the air, or legs spread wide apart!"; "long bouts of lying around that total up to 21 hours!"; "If one lion yawns, grooms themself, or roars, it sets off a wave of yawning, grooming, or roaring!" | page undated, (c) 2026; read 2026-12-29 | https://animals.sandiegozoo.org/animals/lion |
 
 ## Changelog
 ### 2026-12-17: the lionesses greet
@@ -65,3 +65,14 @@ Behaviour notes for the lion pride in `wild-walk/life.js` (`bigCats`, `lionGreet
   - First version: it never played, because the check for "lying down" was set lower than a lion can lie. Then the male's mane sank 20 cm and his rump hovered. Both fixed.
   - 60 fps before and after, no page errors.
 - Estimates: how often, how long, which way they roll, the leg angles, the twitch. Their eyes stay open; the cat model has no eyelids.
+
+### 2026-12-29: yawns, grooming and roars spread through the pride
+- Source: LI3 (the "wave" quote). SDZWA fact sheet "Lions" (https://ielc.libguides.com/sdzg/factsheets/lions/behavior, updated 2026-12-29): lions "Typically roar while standing" but "Can produce in any body position".
+- Before: each lion yawned and groomed on its own clock, and only the male roared.
+- Change (`prideWave`): when an adult starts a yawn or a roar, or about one time in three when it starts grooming, the others that are lying down and free catch it 1-8 s later, the nearest first. The cubs catch yawns and grooming but don't roar or start a wave. Lionesses roar only when they join the male.
+- Check, one simulated hour each (the old version with the same counters added):
+  - Yawns shared by two or more lions within 9 s: 11 before, 23 after. Most lions in one wave: 2 before, 5 after.
+  - Shared grooming: 36 before, 60 after. Shared roars: 0 before, 7 after.
+  - Two lions yawning at once were filmed from the path 5.7 m away. In the roar filmed from 13.6 m, boulders hid all but the heads.
+  - 60 fps before and after, no page errors. `tests/zoo-mammals.cjs` checks that all three reach the lionesses.
+- Estimates: the delays, how often grooming spreads, that lionesses never start a roar. They roar lying down here. There is no sound.

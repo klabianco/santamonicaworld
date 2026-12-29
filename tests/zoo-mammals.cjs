@@ -9,7 +9,7 @@ function fn(name){
  while(n&&end<life.length){const c=life[end++];n+=(c==='{')-(c==='}')}
  return life.slice(start,end)
 }
-const names=['lionBelly','lionUp','pandaHandstand','mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','rollDust','calfRoll','stockProfile','hoofHide','stockSole','clovenLeg','pigActor','pigMud','pigBath','otterActor','otterPair','bearNest','andeanClimb','catDive','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
+const names=['prideWave','roarLife','lionBelly','lionUp','pandaHandstand','mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','rollDust','calfRoll','stockProfile','hoofHide','stockSole','clovenLeg','pigActor','pigMud','pigBath','otterActor','otterPair','bearNest','andeanClimb','catDive','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
 let fox
 let seedValue=2718
 const stableMath=Object.create(Math)
@@ -85,6 +85,25 @@ for(const [kind,s,min,max,lo,hi] of [
  assert(Math.abs(g.userData.body.position.y)<.001)
  bounds(g)
 }
+// One lion's roar, yawn or grooming spreads to the resting pride, and only from the lion that began it.
+const rolling=stableMath.random
+stableMath.random=()=>.5 // nobody starts anything by chance
+for(const what of ['roar','yawn','groom']){
+ const pride=[],cats=[['male',1.3],['female',1.1],['female',1.1]].map(([kind,s],i)=>{
+   const g=model('catActor',kind,s);g.position.x=i*3;g.userData.pride=pride
+   return {g,a:{seed:i},life:ctx.roarLife(i>0)}
+ })
+ let t=0
+ const run=n=>{for(let i=0;i<n;i++){t+=.05;for(const c of cats)c.life(c.g,t,.05,'look',c.a)}}
+ run(100);assert.equal(pride.length,3)
+ cats.forEach(c=>{c.a.echo=null;c.a.gr=0})
+ ctx.prideWave(cats[0].g,cats[0].a,t,what)
+ assert(!cats[0].a.echo&&cats[1].a.echo&&cats[2].a.echo)
+ const seen=new Set()
+ for(let i=0;i<110;i++){run(1);cats.forEach((c,j)=>{if(what==='roar'?c.a.roaring:what==='yawn'?c.a.yawning:c.a.gr>0)seen.add(j)})}
+ assert(seen.has(1)&&seen.has(2),what+' reaches both lionesses')
+}
+stableMath.random=rolling
 // A lion rolls onto its back: something always rests on the ground and nothing sinks into it.
 for(const [kind,s] of [['male',1.3],['female',1.1]])for(const side of [-1,1]){
  const g=model('catActor',kind,s),u=g.userData,N={k:0,dur:9,side,go:0,tw:99},life=ctx.catLife()

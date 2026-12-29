@@ -3221,6 +3221,11 @@ function catFeet(g,mode,groom){
    leg.position.y=foot
  })
 }
+// Yawning, grooming and roaring spread through a pride (sources in habitats/lion.md). Lions that share a userData.pride
+// list catch it from an adult that starts by itself, the nearest first; one that caught it doesn't pass it on.
+function prideWave(g,a,t,what){
+ if(g.scale.x>.6)for(const q of g.userData.pride||[])if(q.a!==a)q.a.echo={what,at:t+1+.35*Math.hypot(q.g.position.x-g.position.x,q.g.position.z-g.position.z)+Math.random()*1.5}
+}
 function catLife(){
  let lie=0,yawn=0,nextYawn=40+Math.random()*120
  return (g,t,dt,mode,a)=>{
@@ -3236,9 +3241,17 @@ function catLife(){
    else{tail.rotation.y=.15*Math.sin(t*1.1+a.seed);tail.rotation.x=0}
    a.chx=(a.chx||0)+((mode==='walk'?.25:-.1)-(a.chx||0))*Math.min(1,dt*2);head.rotation.x=a.chx
    nextYawn-=dt
-   if(lie>.9&&nextYawn<=0&&yawn<=0&&!(a.gr>0)){yawn=3;nextYawn=90+Math.random()*180}
+   const pride=g.userData.pride
+   if(pride&&!a.inPride){a.inPride=true;pride.push({g,a})}
+   // What this lion catches in this frame, if it is lying down and free. A chance missed by 2 s is gone.
+   a.caught=null
+   if(a.echo&&t>=a.echo.at){if(t<a.echo.at+2&&lie>.9&&yawn<=0&&!(a.gr>0)&&!a.roaring)a.caught=a.echo.what;a.echo=null}
+   if(lie>.9&&nextYawn<=0&&yawn<=0&&!(a.gr>0)&&!a.roaring){yawn=3;nextYawn=90+Math.random()*180;prideWave(g,a,t,'yawn')}
+   if(a.caught==='yawn'&&yawn<=0){yawn=3;nextYawn=90+Math.random()*180}
+   a.yawning=yawn>0
    if(yawn>0){yawn-=dt;const k=Math.sin(Math.PI*(3-yawn)/3);head.rotation.x=-.6*k;jaw.rotation.x=.9*k}else jaw.rotation.x*=.9
-   if(lie>.9&&yawn<=0&&!(a.gr>0)&&Math.random()<dt/35)a.gr=7
+   if(a.caught==='groom')a.gr=7
+   if(lie>.9&&yawn<=0&&!(a.gr>0)&&!a.roaring&&Math.random()<dt/35){a.gr=7;if(pride&&Math.random()<.3)prideWave(g,a,t,'groom')}
    if(g.userData.tailSeg)snowTail(g,t,a)
    if(a.gr>0&&mode!=='walk'){a.gr-=dt;const k=Math.max(0,Math.min(1,(7-a.gr)/.8,a.gr/.8)),lk=Math.max(0,Math.sin(t*9))
      legs[1].rotation.x=-1.45-.6*k;head.rotation.x=a.chx*(1-k)+(.35+.12*lk)*k;head.rotation.y=head.rotation.y*(1-k)+.3*k;jaw.rotation.x=.15*k*lk}
@@ -3255,8 +3268,11 @@ function edgeSpots(poly,m){
 // roaring bout, a few long full-throated roars, mouth wide, then a run of shorter grunts, as lions do to tell the
 // neighbourhood the pride is here. (No sound in the zoo, just the look.) Guesses: how often (real lions roar mostly at
 // dusk and night) and the bout timing.
-function roarLife(){const life=catLife();let roar=0,next=60+Math.random()*120
- return (g,t,dt,mode,a)=>{life(g,t,dt,mode,a);next-=dt;if(mode!=='walk'&&next<=0&&roar<=0){roar=14;next=200+Math.random()*200;stir(g.position.x,g.position.z,12)}
+// A lioness (joins) roars only when she joins in with him.
+function roarLife(joins){const life=catLife();let roar=0,next=joins?Infinity:60+Math.random()*120
+ return (g,t,dt,mode,a)=>{life(g,t,dt,mode,a);next-=dt;if(mode!=='walk'&&next<=0&&roar<=0&&!a.yawning&&!(a.gr>0)){roar=14;next=200+Math.random()*200;stir(g.position.x,g.position.z,12);prideWave(g,a,t,'roar')}
+   if(a.caught==='roar'&&roar<=0)roar=14
+   a.roaring=roar>0&&mode!=='walk'
    if(roar>0){roar-=dt;if(mode==='walk'){roar=0;return}const k=14-roar,head=g.userData.head,jaw=head.userData.jaw,body=g.userData.body
      const call=k<8?Math.max(0,Math.sin(k/2*Math.PI)):Math.max(0,Math.sin((k-8)*2.4*Math.PI))*.6,up=Math.min(1,k,roar)
      head.rotation.x=(-.35-.15*call)*up;jaw.rotation.x=1*call*up;body.scale.y=1+.04*call*up}else g.userData.body.scale.y=1}}
@@ -3295,7 +3311,7 @@ function lionUp(g){const u=g.userData;u.body.rotation.z=u.body.position.x=u.head
 function lionNap(ex){return (g,t,dt,mode,a)=>{const u=g.userData;a.napN=(a.napN??30+Math.random()*120)-dt
  if(u.nap){if(mode==='walk')lionUp(g);else if(lionBelly(g,dt,t,u.nap,a))return;a.napN=120+Math.random()*200}
  ex(g,t,dt,mode,a)
- if(a.napN<=0&&mode==='look'&&u.body.position.y<-.26&&!(a.gr>0)&&!u.marking)u.nap={k:0,dur:35+Math.random()*50,side:Math.random()<.5?1:-1}}}
+ if(a.napN<=0&&mode==='look'&&u.body.position.y<-.26&&!(a.gr>0)&&!a.yawning&&!a.roaring&&!a.echo&&!u.marking)u.nap={k:0,dur:35+Math.random()*50,side:Math.random()<.5?1:-1}}}
 // Sample a paw-length either side of each axis to estimate the plane
 // under a ground cat. Pitch in the direction of travel, then account for
 // the cross-slope in that pitched frame (YXZ). Do not follow cliff faces.
@@ -3308,11 +3324,12 @@ function catGrade(g){
  g.rotation.z=Math.max(-.4,Math.min(.4,Math.atan(slope(c,-s,across)*Math.cos(g.rotation.x))))
 }
 function bigCats(list,poly,o){
- const out=[]
+ const out=[],pride=o.belly?[]:null
  for(const [x,z,a,kind,s] of list)if(inside(x,z,poly)){
-   const ex0=o.roar&&kind==='male'?roarLife():o.extra||catLife()
+   const ex0=o.roar?roarLife(kind!=='male'):o.extra||catLife()
    const op={leg:.62,swing:.38,bob:0,turn:1.4,space:2,spot:edgeSpots(poly,1.6),rise:catRise,...o,extra:o.mark?lionMark(o.belly?lionNap(ex0):ex0):ex0}
    out.push(actor(()=>catActor(x,z,a,kind,s),g=>{
+     if(pride)g.userData.pride=pride
      const br=roamer(g,poly,op),tick=o.wrap?o.wrap(g,br,kind):br
      catGrade(g)
      return (a,t,dt)=>{tick(a,t,dt);catGrade(g)}
@@ -3332,7 +3349,7 @@ function bigCats(list,poly,o){
 // often, how long, the stroke rate.
 function lionCubs(mom){let mx=0,mz=0,still=0;const lick={on:-1,next:40+Math.random()*80}
  for(const k of [0,1]){const st={},seed=k*Math.PI
-   actor(()=>catActor(mom.g.position.x+1+k,mom.g.position.z+1,0,'female',.42),g=>{const base=follower(g,mom.g,{stride:.45,speed:1.6,swing:.5,off:[k?1:-1,-1.2],state:st,extra:catLife()})
+   actor(()=>catActor(mom.g.position.x+1+k,mom.g.position.z+1,0,'female',.42),g=>{g.userData.pride=mom.g.userData.pride;const base=follower(g,mom.g,{stride:.45,speed:1.6,swing:.5,off:[k?1:-1,-1.2],state:st,extra:catLife()})
      return (a,t,dt)=>{if(!k){const p=mom.g.position,d=Math.hypot(p.x-mx,p.z-mz);mx=p.x;mz=p.z;still=d<.01?still+dt:0}
        const play=still>6&&Math.sin(t*.05+seed*.1)>-.3,ang=t*.9+seed,r=1.8+.5*Math.sin(t*.37)
        st.off=play&&Math.sin(t*.6)>-.4?[Math.cos(ang)*r,Math.sin(ang)*r]:null

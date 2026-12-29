@@ -982,19 +982,111 @@ function penguinStep(u,walking,dt){
  u.body.rotation.z=.107*u.shift
  u.body.position.y=.08+.007*Math.abs(u.shift)
 }
+// Nest building, by day. Both parents collect twigs, and material "may be stolen from other nests". Two pairs each keep
+// a small ring of twigs on the beach. A bird waddles off, bows to pick up a twig, carries it back crosswise in its bill
+// and bows to lay it down. Now and then it takes one from the other pair's nest while they are away.
+// Sources and guesses are in habitats/penguin.md.
+const PENGUIN_NESTS=[[-107.7,117.4,[1,2]],[-107.7,121.9,[4,5]]],NEST_BOW=2.6
+function penguinNest(x,y,z){
+ const max=16,geo=new T.CylinderGeometry(.007,.01,.25,5);geo.rotateZ(Math.PI/2)
+ const mesh=new T.InstancedMesh(geo,new T.MeshLambertMaterial({color:'#6d553b'}),max),m=new T.Object3D()
+ for(let i=0;i<max;i++){
+   const a=i*2.4,d=.15+.05*Math.sin(i*5)
+   const dx=Math.sin(a)*d,dz=Math.cos(a)*d
+   m.position.set(dx,Math.max(0,H(x+dx,z+dz)-y)+.012+.0045*i,dz);m.rotation.set(0,a+.5*Math.sin(i*7),.12*Math.sin(i*3));m.updateMatrix();mesh.setMatrixAt(i,m.matrix)
+ }
+ mesh.position.set(x,y,z);mesh.count=6;scene.add(mesh)
+ return {x,z,mesh,max,birds:[]}
+}
+function penguinTrip(me,poly,nests){
+ const T_=me.trip,rim=n=>{
+   // The nearest side of the nest with nobody standing on it.
+   let best=null,score=1e9
+   for(let i=0;i<10;i++){
+     const a=i*.628,x=n.x+Math.sin(a)*.5,z=n.z+Math.cos(a)*.5
+     if(!insideBy(x,z,poly,.08))continue
+     let d=Math.hypot(x-me.g.position.x,z-me.g.position.z)
+     for(const b of me.flock)if(b!==me&&b.g&&Math.hypot(b.g.position.x-x,b.g.position.z-z)<.5)d+=5
+     if(d<score){score=d;best=[x,z]}
+   }
+   return best||[n.x,n.z+.5]}
+ if(T_){
+   // A blocked walk asks again. Step aside first, so two birds meeting head-on can pass. Give up on a source after
+   // several tries, but always bring a twig home.
+   T_.tries++
+   if(T_.ph==='fetch'&&T_.tries>12){me.trip=null;return null}
+   if(T_.ph==='carry')T_.at=rim(me.nest)
+   if(T_.tries%2===0)return T_.at
+   const p=me.g.position
+   for(let i=0;i<16;i++){
+     const a=Math.random()*6.283,fx=Math.sin(a),fz=Math.cos(a),x=p.x+fx*1.1,z=p.z+fz*1.1
+     if(insideBy(x,z,poly,.1)&&me.flock.every(b=>{if(b===me||!b.g)return true
+       const u=b.g.position.x-p.x,v=b.g.position.z-p.z,d=Math.hypot(u,v);return d>1.5||(u*fx+v*fz)/Math.max(.01,d)<.3}))return T_.aside=[x,z]
+   }
+   return T_.at
+ }
+ const h=habitatClock().hour
+ if(!me.g||!me.nest||me.nest.mesh.count>=me.nest.max||h<7||h>=18||Math.random()>.6)return null
+ const other=nests.find(n=>n!==me.nest)
+ const away=other.birds.every(b=>!b.g||Math.hypot(b.g.position.x-other.x,b.g.position.z-other.z)>.9)
+ const steal=other.mesh.count>3&&away&&Math.random()<.6
+ let at=steal?rim(other):null
+ for(let i=0;!at&&i<20;i++){
+   const x=-108.2+Math.random()*1.6,z=112.8+Math.random()*12.6
+   if(insideBy(x,z,poly,.15)&&nests.every(n=>Math.hypot(n.x-x,n.z-z)>1))at=[x,z]
+ }
+ if(!at)return null
+ me.trip={ph:'fetch',at,steal,from:steal?other:null,tries:0,k:0}
+ return at
+}
+// Bow to the ground and pick up or lay down the twig halfway through.
+function penguinBow(me,g,dt,t){
+ const u=g.userData,trip=me.trip,nest=trip.ph==='lay'?me.nest:trip.from,[fl,fr]=u.flips
+ trip.k-=dt
+ const v=Math.max(0,Math.min(1,Math.min(NEST_BOW-trip.k,trip.k)*1.6)),w=v*v*(3-2*v)
+ if(nest)g.rotation.y+=wrapA(Math.atan2(nest.x-g.position.x,nest.z-g.position.z)-g.rotation.y)*Math.min(1,dt*5)
+ u.body.rotation.x=1.12*w;u.body.rotation.z*=.85
+ u.head.rotation.set(.42*w+.09*Math.sin(t*8)*w,u.head.rotation.y*.85,0)
+ fl.rotation.z+=(-.45*w-.08-fl.rotation.z)*Math.min(1,dt*8);fr.rotation.z+=(.45*w+.08-fr.rotation.z)*Math.min(1,dt*8)
+ if(!trip.done&&trip.k<NEST_BOW/2){
+   trip.done=true
+   if(trip.ph==='lay'){me.twig.visible=false;me.nest.mesh.count=Math.min(me.nest.max,me.nest.mesh.count+1)}
+   else if(!trip.from)me.twig.visible=true
+   else if(trip.from.mesh.count>3){trip.from.mesh.count--;me.twig.visible=true}
+ }
+ if(trip.k<=0){
+   if(trip.ph==='lay'||!me.twig.visible)me.trip=null
+   else{trip.ph='carry';trip.done=false;trip.tries=1}
+ }
+}
 function penguinBeach(poly,y,starts,stage){
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1])
  const spot=()=>{if(stage&&Math.random()<.75){const [x,z]=pick(stage),X=x+(Math.random()-.5)*.8,Z=z+(Math.random()-.5)*.8;if(inside(X,Z,poly))return [X,Z]}
    for(let i=0;i<30;i++){const x=Math.min(...xs)+Math.random()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+Math.random()*(Math.max(...zs)-Math.min(...zs));if(insideBy(x,z,poly,.6))return [x,z]}return null}
- const pens=[]
+ const pens=[],nests=starts===stage&&starts.length>5?PENGUIN_NESTS.map(([x,z])=>penguinNest(x,y,z)):[]
  for(const [x,z,a] of starts){let bray=0,preen=0,shake=0,nap=0;const me={g:null,stand:false,ap:0,hold:0,pal:null,want:null};pens.push(me)
-   const pairSpot=()=>{if(!me.g||me.ap>0||me.hold>0||Math.random()>.1)return null;const p=me.g.position,c=pens.filter(q=>q!==me&&q.g&&q.stand&&!(q.ap>0)&&!(q.hold>0)&&Math.hypot(q.g.position.x-p.x,q.g.position.z-p.z)<5);if(!c.length)return null
+   const own=nests.findIndex((n,i)=>PENGUIN_NESTS[i][2].includes(pens.length-1))
+   if(own>=0){me.nest=nests[own];me.nest.birds.push(me);me.flock=pens}
+   const pairSpot=()=>{if(!me.g||me.trip||me.ap>0||me.hold>0||Math.random()>.1)return null;const p=me.g.position,c=pens.filter(q=>q!==me&&q.g&&q.stand&&!(q.ap>0)&&!(q.hold>0)&&Math.hypot(q.g.position.x-p.x,q.g.position.z-p.z)<5);if(!c.length)return null
      const q=pick(c),an=Math.atan2(p.x-q.g.position.x,p.z-q.g.position.z),X=q.g.position.x+Math.sin(an)*.55,Z=q.g.position.z+Math.cos(an)*.55;if(!inside(X,Z,poly))return null;me.want=q;return [X,Z]}
-   roam(()=>penguinWalker(x,Math.max(H(x,z),y),z,a),poly,{speed:.3,leg:.08,swing:.55,bob:0,pause:[4,14],turn:2.4,space:.5,spot:()=>pairSpot()||spot(),ground:(x,z)=>Math.max(H(x,z),y),rise:()=>Math.max(me.ap,me.hold),
+   roam(()=>{const g=penguinWalker(x,Math.max(H(x,z),y),z,a)
+     if(me.nest){
+       me.twig=limb(g.userData.head,0,.05,.145,p=>L(p,'#6d553b',[-.12,-.006,0],[.13,.008,.012],.008));me.twig.visible=false
+       // The nest is not part of a bird. dropActors removes it with the pair's first bird.
+       if(me.nest.birds[0]===me)g.userData.scrape=me.nest.mesh
+     }
+     return g},poly,{speed:.3,leg:.08,swing:.55,bob:0,pause:[4,14],turn:2.4,space:.38,spot:()=>me.nest&&penguinTrip(me,poly,nests)||pairSpot()||spot(),ground:(x,z)=>Math.max(H(x,z),y),rise:()=>Math.max(me.ap,me.hold),
+     atGoal:at=>{const T_=me.trip;if(!T_)return 0;if(at===T_.aside)return -.3;if(at!==T_.at)return 0;if(T_.ph==='carry')T_.ph='lay';else if(T_.ph!=='fetch')return 0;T_.k=NEST_BOW;T_.done=false;return -(NEST_BOW+.3)},
      extra:(g,t,dt,mode,o)=>{const u=g.userData,body=u.body,head=u.head,[fl,fr]=u.flips
        penguinStep(u,mode==='walk',dt)
        head.userData.jaw.rotation.x=bray>0?.31+.08*Math.sin(t*14):0
-       me.g=g;u.pg=me;me.stand=mode!=='walk'
+       me.g=g;u.pg=me;me.stand=mode!=='walk'&&!me.trip
+       // Edge round a neighbour instead of passing through it. A preening pair may stand close.
+       const near=mode==='walk'?.34:.28,at=g.position
+       for(const b of pens)if(b!==me&&b.g&&!((me.ap>0||me.hold>0)&&b===me.pal)){
+         const dx=at.x-b.g.position.x,dz=at.z-b.g.position.z,d=Math.hypot(dx,dz)
+         if(d<near&&d>.001){const v=Math.min(near-d,.4*dt)/d,X=at.x+dx*v,Z=at.z+dz*v;if(inside(X,Z,poly)){at.x=X;at.z=Z;at.y=Math.max(H(X,Z),y)}}}
+       if(me.trip?.k>0&&mode!=='walk'&&!(me.ap>0)&&!(me.hold>0)){bray=preen=nap=shake=0;o.pk=0;penguinBow(me,g,dt,t);return}
        if(me.want&&mode!=='walk'){const q=me.want;me.want=null;if(q.stand&&!(q.ap>0)&&!(q.hold>0)&&Math.hypot(q.g.position.x-g.position.x,q.g.position.z-g.position.z)<.9){me.ap=6+Math.random()*5;me.pal=q;q.hold=me.ap;q.pal=me}}
        if(me.ap>0||me.hold>0){const q=me.pal,pp=g.position;if(me.ap>0)me.ap-=dt;else me.hold-=dt;bray=preen=nap=shake=0;body.rotation.z*=.85;body.rotation.x*=.9
          if(q&&q.g){const dx=q.g.position.x-pp.x,dz=q.g.position.z-pp.z,d=Math.hypot(dx,dz);if(me.ap>0){g.rotation.y+=wrapA(Math.atan2(dx,dz)-g.rotation.y)*Math.min(1,dt*4);if(d>.34){const v=Math.min(d-.34,.25*dt);pp.x+=dx/d*v;pp.z+=dz/d*v;pp.y=Math.max(H(pp.x,pp.z),y)}}

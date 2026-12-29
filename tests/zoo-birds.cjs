@@ -8,7 +8,7 @@ function section(source,start,end){
  assert(i>=0&&j>i,start)
  return source.slice(i,j)
 }
-const names=['skyBird','legsOf','mallardModel','secretaryActor','tortoiseActor','hornbillActor','flamingoActor','flamingoFeed','flamingoDisplay','flamingoLife','penguinPlumage','penguinFace','penguinTorso','penguinFlipper','penguinFoot','penguinSwimmer','penguinWalker','penguinStep','hummerModel','phoebeModel','lizardModel','butterflyModel','aviaryBird','flitter','gharialActor','perchFlier']
+const names=['skyBird','legsOf','mallardModel','secretaryActor','tortoiseActor','hornbillActor','flamingoActor','flamingoFeed','flamingoDisplay','flamingoLife','penguinPlumage','penguinFace','penguinTorso','penguinFlipper','penguinFoot','penguinSwimmer','penguinWalker','penguinStep','penguinBow','hummerModel','phoebeModel','lizardModel','butterflyModel','aviaryBird','flitter','gharialActor','perchFlier']
 const source=[section(walk,'let seed=','function animal('),section(life,'const ACTORS=','function dropActors('),
  ...names.map(name=>section(life,'function '+name+'(','\nfunction ')),
  section(life,'function porpoiser(','AREA_HOOKS.push('),
@@ -109,6 +109,20 @@ for(let frame=0;frame<90;frame++){
  for(const i of [0,1])if(feet[i]>.014)raised[i]=true
 }
 assert(raised.every(Boolean),'each foot lifts during a stride')
+// A twig is picked up, then laid on the pair's own nest. A stolen one leaves the other nest.
+{
+ const g=build('penguinWalker',0,0,0,0),nest=n=>({x:0,z:.5,max:16,mesh:{count:n}}),mine=nest(6),other=nest(6)
+ const me={nest:mine,twig:{visible:false},trip:{ph:'fetch',from:other,k:2.6}}
+ let low=9
+ const bow=()=>{for(let i=0;i<160&&me.trip?.k>0;i++){
+   m.penguinBow(me,g,1/60,i/60);g.updateMatrixWorld(true)
+   low=Math.min(low,g.userData.head.localToWorld(new T.Vector3(0,.05,.15)).y)}}
+ bow()
+ assert(me.twig.visible&&other.mesh.count===5&&me.trip.ph==='carry','stolen twig is in the bill')
+ me.trip.ph='lay';me.trip.k=2.6;bow()
+ assert(!me.twig.visible&&mine.mesh.count===7&&!me.trip,'twig joins the nest')
+ check('Penguin bill while bowing to the nest',low,-.02,.13)
+}
 const swim=build('penguinSwimmer',0,0,0)
 const ring=swim.userData.ring
 ring.removeFromParent()
@@ -343,7 +357,7 @@ for(const [kind,min,max] of [['macaw',.81,.915],['rock',.27,.32],['motmot',.38,.
    section(areas,'function capeFynbosDepth(','// Gorilla Tropics'),
    ';capeFynbosDepth();capeFynbos(data.blocks[116]);AREA_HOOKS[0][2]();({H,ACTORS,inside,penguinShore})'
  ].join('\n'),{Math:random,T,V:T.Vector3,data,heights,scene:new T.Scene(),cpu:false,gameHost:null,detail:x=>x,
-   AREA_HOOKS:[],trunkGap:()=>Infinity,lifeCam:null,glassRun(){},perimeter(){},keeperFeed(){},trailSolids:{},
+   AREA_HOOKS:[],trunkGap:()=>Infinity,lifeCam:null,habitatClock:()=>({hour:14}),glassRun(){},perimeter(){},keeperFeed(){},trailSolids:{},
    wrapA:x=>Math.atan2(Math.sin(x),Math.cos(x))})
  for(let i=0;i<original.length;i++)if(heights[i]!==original[i])
    assert(rig.inside(i%1001-480,Math.floor(i/1001)-300,pool),'preserve the path and dry bank')

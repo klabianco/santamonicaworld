@@ -7,6 +7,8 @@ Behaviour notes for the penguins in `wild-walk/life.js` (Penguin Beach section).
 |---|---|---|---|
 | P1 | SDZWA fact sheet "African Penguin", Behavior & Ecology: allopreening, "mutual preening between chicks, chicks and parents, breeding pairs, and colony members (Eggleton and Siegfried 1979)", "believed to reduce aggression"; "ecstatic" and "loud mutual" displays. | last updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/africanpenguin/behavior-page |
 | P2 | Same fact sheet, Physical Characteristics: "whitish, bare skin over eye (becomes pinkish-red in hot conditions)". | last updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/africanpenguin/characteristics-page |
+| P3 | Same fact sheet, Behavior & Ecology: "Nest building carried out during the day"; pecking happens when birds are close, "e.g. gathering or stealing nesting materials". | last updated 2026-01-14, read 2026-12-29 | https://ielc.libguides.com/sdzg/factsheets/africanpenguin/behavior-page |
+| P4 | Same fact sheet, Reproduction: "Nests are lined with collected materials"; "Materials include twigs, feathers, bones, and stones"; "Collected by both parents"; "May be stolen from other nests"; "Breeding recorded in all months". | last updated 2026-01-14, read 2026-12-29 | https://ielc.libguides.com/sdzg/factsheets/africanpenguin/reproduction-page |
 
 ## Changelog
 ### 2026-12-16: penguins preen each other
@@ -26,3 +28,17 @@ Behaviour notes for the penguins in `wild-walk/life.js` (Penguin Beach section).
   - The pool is drawn as an opaque water plane (`waterAndFences` in grounds.js), and the terrain under it is only about 0.34 m below the surface.
   - Anything swimming below the surface can't be seen. That includes the penguins' underwater "under" mode (0.7 m down, below the terrain), and any shark.
   - Showing the sharks, or the penguins gliding past the viewing glass, would need a see-through water surface and a dug-out pool basin. Both are shared water and terrain code, not done here.
+
+### 2026-12-29: pairs build nests, and steal twigs
+- Before: the birds on the beach stood, walked, preened, brayed and dozed. There were no nests. Birds sometimes passed through each other.
+- Change:
+  - Two pairs each keep a small ring of twigs on the beach. By day a bird waddles off, bows to pick up a twig, carries it back crosswise in its bill and bows to lay it on the nest. Sometimes it takes one from the other pair's nest while they are away (P3, P4).
+  - A blocked bird steps aside, and birds edge round each other.
+- Check:
+  - Two runs of 45 simulated minutes: 29 twigs laid and 8-9 stolen in each. The longest carry was 158 s. No bird left the beach in a separate 15-minute run.
+  - Frames with two birds closer than 0.27 m, out of 162,000 per run: 0 and 302 (all a preening pair), against 3,154 and 4,279 before.
+  - Seen from the path 11.6 m away, across the pool, before and after. The birds and nests read small from there; the twig in the bill is only clear close up.
+  - The nests are removed with the birds when a visitor leaves the area.
+  - Frame rate was 60 before and after. The bird, primate, roster, habitat and route tests passed, with a new check that a stolen twig leaves one nest and joins the other.
+- Verified for the species: both parents collect twigs, nests are built by day, and material is stolen from other nests.
+- Estimates: that the zoo's own birds do this on this beach (neither page mentions them), open nests and where they are, which birds pair up, twig size, 6 twigs growing to 16 (a full nest stops the fetching), how often they fetch and steal, and the length of a bow.

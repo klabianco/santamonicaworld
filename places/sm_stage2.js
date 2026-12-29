@@ -3578,7 +3578,7 @@ export function* buildOcean1000(g, P3){ const grp = new THREE.Group(), mat = mat
    recessed stair and entry stack between the wings, a lawn out front with steps up. (Guesses: the window count, the wing split, the entry spot.) */
 export function* buildOcean800(g, P3){ const grp = new THREE.Group(), mat = materialPalette(.8);
   let G = 0;
-  const bx = streetBox(grp, P3, mat, () => G), palmAt = streetPalm(grp, P3), GL = 0x2b3439, BK = 0x161616, WH = 0xf3f2ee;
+  const bx = streetBox(grp, P3, mat, () => G), at = streetShape(grp, P3, mat, () => G), palmAt = streetPalm(grp, P3), GL = 0x2b3439, BK = 0x161616, WH = 0xf3f2ee;
   const railM = std(0x3a4248, .15, .3); railM.transparent = true; railM.opacity = .55;
   // ---- 833 Ocean ----
   { const S = 423.2, t0 = -1565.0, t1 = -1536.8, H = 12.5; G = landH(S, (t0 + t1)/2);
@@ -3594,6 +3594,37 @@ export function* buildOcean800(g, P3){ const grp = new THREE.Group(), mat = mate
     bx(S - 1.4, S - .4, t0 + 12.6, t0 + 15.8, 0, .9, WH); for (let k = 0; k < 4; k++) bx(S - 5 + k*.9, S - 4.1 + k*.9, t0 + 13, t0 + 15.4, 0, .2 + k*.2, 0xd8d4ca);
     bx(S - 4.5, S - 2, t0 + .5, t0 + 12, 0, .12, 0x5d9442); bx(S - 4.5, S - 2, t0 + 16.5, t1 - .5, 0, .12, 0x5d9442);
     for (const t of [t0 + 2, t1 - 2]) palmAt(S - 3.2, t, 11); }
+  yield;
+  // ---- 801 Ocean at Montana (1977), from a listing aerial (CRMLS, 2025): seven floors of cream stucco, ribbon windows across the Ocean Ave end,
+  //   square stair towers rising past the roof, recessed balconies with white rails between them on the south side over the pool. (Guesses: which
+  //   face is which, the tower spots.)
+  { const S = 423.4, t0 = -1655.0, t1 = -1615.0, H = 19.2, CR = 0xece6d8, FH = 2.7; G = landH(S, (t0 + t1)/2);
+    bx(S - .05, S, t0, t1, 0, H, CR);
+    for (let y = .5; y < H - 1; y += FH){ bx(S - .12, S - .04, t0 + 2.2, t1 - 2.2, y + .9, y + 2.1, GL); for (let t = t0 + 3.4; t < t1 - 2.2; t += 2.4) bx(S - .16, S - .04, t - .04, t + .04, y + .9, y + 2.1, BK); }
+    for (const t of [t0 + 1.1, t1 - 1.1]) bx(S - .6, S, t - 1.1, t + 1.1, 0, H + .4, CR);
+    for (let y = .5; y < H - 1; y += FH){ bx(S + 2.4, S + 41.4, t0 - .1, t0 + .02, y + .9, y + 2.1, GL); for (let s2 = S + 3.6; s2 < S + 41.4; s2 += 2.4) bx(s2 - .04, s2 + .04, t0 - .14, t0 + .02, y + .9, y + 2.1, BK); }   // (the Montana Ave side)
+    for (const s2 of [S + 6, S + 21, S + 36]){ bx(s2 - 2, s2 + 2, t1 - .4, t1 + .9, 0, H + 1.6, CR); }
+    for (const [a, b] of [[S + 8.2, S + 18.8], [S + 23.2, S + 33.8]]) for (let y = 3.2; y < H - 1; y += FH){ bx(a, b, t1 - .02, t1 + .05, y + .1, y + 2.3, 0x3a4044); bx(a, b, t1, t1 + 1.3, y - .12, y + .1, CR); bx(a, b, t1 + 1.24, t1 + 1.3, y + .1, y + 1.1, 0xf6f4ee); }
+    bx(S + 8, S + 20, t1 + 2, t1 + 9, 0, .1, 0xc9a98a); bx(S + 10, S + 18, t1 + 3.5, t1 + 7.5, .02, .12, 0x2fb5c9);
+    bx(S - .3, S, t0, t1, H - .3, H + .3, 0xd9d2c2); palmAt(S - 3.5, t0 + 6, 13); }
+  yield;
+  // ---- 701 Ocean north of Montana (1993), from a listing photo (CRMLS, 2025): five floors of cream stucco in a long Mediterranean front, balcony
+  //   bays stepping out with white slab fronts and glass rails over dark sliders, flush piers between them with tall windows, arched windows on the
+  //   second floor and round windows under the cornice, curved eyebrow hoods on top, glass rails round the roof deck, a clipped hedge and lawn in front.
+  //   (Guesses: the bay rhythm, the depths.)
+  { const S = 428.6, t0 = -1781.8, t1 = -1722.4, H = 16.9, CR = 0xf1ece0, FH = 3.2; G = landH(S, (t0 + t1)/2);
+    bx(S - .05, S, t0, t1, 0, H, CR);
+    const N = 8, w = (t1 - t0)/N;
+    for (let i = 0; i < N; i++){ const a = t0 + i*w, pa = a + .3, pb = a + 2.8, ba = a + 3.2, bb = a + w - .3;
+      for (let y = .3; y < H - 1.5; y += FH){ bx(S - .14, S - .04, pa + .5, pb - .5, y + .5, y + 2.6, GL); bx(S - .16, S - .04, pa + .4, pb - .4, y + 2.6, y + 2.7, 0xf8f6f0);
+        bx(S - 1.7, S, ba, bb, y - .05, y + .5, CR); if (y > 1){ bx(S - 1.66, S - 1.6, ba, bb, y + .5, y + 1.05, null, railM); } bx(S - .14, S - .04, ba + .3, bb - .3, y + .5, y + 2.7, GL);
+        for (const e of [ba, bb]) bx(S - 1.7, S, e - .12, e + .12, y, y + FH, CR); }
+      { const c = (pa + pb)/2, ar = at(new THREE.CylinderGeometry(.75, .75, .1, 16, 1, false, 0, Math.PI), GL, S - .06, c, 3.5 + 2.6); ar.rotation.set(0, 0, Math.PI/2); }
+      { const c = (pa + pb)/2, oc = at(new THREE.CylinderGeometry(.42, .42, .1, 16), GL, S - .06, c, H - .9); oc.rotation.z = Math.PI/2; const ring = at(new THREE.TorusGeometry(.45, .07, 6, 18), 0xf8f6f0, S - .1, c, H - .9); ring.rotation.y = Math.PI/2; }
+      { const hood = at(new THREE.CylinderGeometry(1, 1, bb - ba, 12, 1, true, Math.PI, Math.PI), CR, S - 1, (ba + bb)/2, H - .6); hood.rotation.x = Math.PI/2; hood.scale.set(1.7, 1, .5); } }
+    bx(S - .2, S, t0, t1, H - .25, H + .15, 0xf8f6f0); bx(S - .6, S - .54, t0, t1, H + .15, H + 1.2, null, railM);
+    bx(S - 3.2, S - 1.9, t0 + 1, t1 - 1, 0, 1.2, 0x3f6b34); bx(S - 6, S - 3.2, t0 + 1, t1 - 1, 0, .1, 0x5d9442);
+    for (const t of [t0 + 14, t1 - 16]) palmAt(S - 5, t, 14); }
   yield;
   g.add(grp); mergeStatic(grp); }
 

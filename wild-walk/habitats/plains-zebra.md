@@ -6,8 +6,27 @@ Behaviour notes for the plains zebras (`plainsHerd`, `zebraRub` in `wild-walk/li
 | ID | What | Date | Where |
 |---|---|---|---|
 | Z1 | San Diego Zoo Wildlife Alliance Library fact sheet "Plains Zebra", Behavior & Ecology, Other Behaviors: "Dust bath ... Roll onto the back in the dust"; "Rub head and body against objects (Estes 2012)"; "Trees, rocks, and termite mounds used to scratch". Social grooming: "Mutually clean one another's coat and mane". | Last Updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/plains_zebra/behavior |
+| Z2 | Same fact sheet, same page, read 2026-12-29. Social grooming: "Pair stands head-to-tail or looking over one another's shoulder"; "Head rests on partner's back"; "Tails swish flies from partner". | Last Updated 2026-01-14 | https://ielc.libguides.com/sdzg/factsheets/plains_zebra/behavior |
+| Z3 | San Diego Zoo zebra page: "You might see two zebras standing head to back, apparently biting each other, but they are really only nibbling". | undated (read 2026-12-29) | https://animals.sandiegozoo.org/animals/zebra |
 
 ## Changelog
+### 2026-12-29: resting with their heads on each other's backs
+- Source: Z2.
+- Before: pairs stood head to tail and nibbled, but never rested their heads.
+- Change (`pairWalk`, `pairRest`, in `plainsHerd`):
+  - An idle zebra walks round a herd-mate and stands close beside it, facing the other way.
+  - Each lifts its head over and lowers its chin onto the other's back. They stay for 1 to 2.5 minutes, tails flicking by each other's faces.
+  - A herd spook, or no clear way in, ends it. Other adults keep their distance.
+  - Both plains herds now favour the side of their yard nearer the path.
+- Fixed: a zebra scratching on an acacia could walk off to groom, then snap back up to 9 m to its tree.
+- Best view: the path on the south side of the yard, near (-335.6, 424.3).
+- Check:
+  - 5, 6 and 7 rests in three runs of 20 simulated minutes, mostly 5 to 18 m from a path (one at 28 m). Other adults stayed at least 2 m away.
+  - The herd's average distance from a path went from 20 m to 9-13 m.
+  - About 60 frames per second before and after, no page errors.
+  - `tests/zoo-hoof-primates.cjs` follows a pair.
+- Estimates: how often, how long, how close they stand, the tail rhythm, and that the herd likes the path side. Nothing was found about how this zoo's own zebras rest.
+
 ### 2026-12-17: scratching on the acacias
 - Before: zebras grazed, walked, dust-bathed, groomed each other and spooked, but never used the yard's trees.
 - Change:

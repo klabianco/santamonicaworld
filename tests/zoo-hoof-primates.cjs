@@ -242,6 +242,9 @@ assert.ok(family[0].g.userData.joey&&family[1].g.userData.male)
  console.log('Koala branch contact over '+samples+' samples, largest gripping paw centre gap '+maxGap.toFixed(3)+' m')
 }
 `,context)
+// Earlier checks pin Math.random to one value. The behaviour runs below need varied but repeatable numbers.
+const seedRandom=n=>vm.runInContext(`{let k=${n};Math.random=()=>((k=k*16807%2147483647)/2147483647)}`,context)
+seedRandom(+process.env.ZOO_SEED||2718)
 // Geladas graze sitting down on their lawn and shuffle along without standing up. They never walk through each other.
 vm.runInContext(`{
  for(const a of [...ACTORS])ACTORS.delete(a)
@@ -268,6 +271,7 @@ vm.runInContext(`{
  console.log('Gelada grazing s',sat/60|0,'shuffled m',moved.toFixed(1),'three together s',together/60|0,'closest m',near.toFixed(2))
  assert.ok(sat>60*600&&moved>10&&plucks>5000&&together>60*60&&near>.3)
 }`,context)
+seedRandom(+process.env.ZOO_SEED||2718)
 // Snow leopards go round the boulders, spring onto the big one and leap about 6 m down from it, over and over.
 vm.runInContext(`{
  for(const a of [...ACTORS])ACTORS.delete(a)
@@ -286,4 +290,24 @@ vm.runInContext(`{
    last[i].copy(p);was[i]=s})}
  console.log('Snow leopard leaps',leaps,'longest wait s',gap/60|0,'reach m',far.toFixed(1),'fastest m/s',(step*60).toFixed(1),'closest to a boulder',rock.toFixed(2))
  assert.ok(leaps>=5&&gap<60*420,'leaps keep coming');assert.ok(far>4&&far<6.7,'leap length');assert.ok(step*60<14,'smooth flight');assert.ok(rock>.85,'walks round boulders')
+}`,context)
+seedRandom(+process.env.ZOO_SEED||2718)
+// Zebras rest in pairs, head to tail, each with its chin just over the other's back.
+vm.runInContext(`{
+ for(const a of [...ACTORS])ACTORS.delete(a)
+ inside=(x,z)=>Math.abs(x)<12&&Math.abs(z)<12;insideBy=inside;trunkGap=()=>9;stir=()=>{}
+ plainsHerd([[-12,-12],[12,-12],[12,12],[-12,12],[-12,-12]],[['zebra',3]],inside,[[0,0,0]])
+ const Z=[...ACTORS].filter(a=>a.g.scale.x===1);assert.equal(Z.length,3)
+ const last=Z.map(a=>a.g.position.clone()),head=new V(),chin=[];let rests=0,on=0
+ for(let n=0;n<60*2400;n++)Z.forEach((a,i)=>{
+   a.brain(a,n/60,1/60);const g=a.g,u=g.userData,G=u.gr;if(n)assert.ok(g.position.distanceTo(last[i])<.12,'zebra jumped '+g.position.distanceTo(last[i]));last[i].copy(g.position)
+   if(!G||!G.rest||!(G.lay>8)||G.left<4)return
+   on++;if(!G.seen){G.seen=true;rests++}
+   const o=G.o;assert.ok(Math.cos(g.rotation.y-o.rotation.y)<-.98,'zebras stand head to tail')
+   if(n%30)return
+   g.updateMatrixWorld(true);o.updateMatrixWorld(true);o.worldToLocal(u.head.localToWorld(head.set(0,.56,.8)))
+   chin.push(head.y);assert.ok(Math.abs(head.x)<.3&&Math.abs(head.z)<.7,'head is over the partner '+head.x.toFixed(2)+' '+head.z.toFixed(2))
+ })
+ const low=Math.min(...chin),high=Math.max(...chin);console.log('Zebra rests',rests/2,'for s',on/120|0,'head height over the ground m',low.toFixed(2),high.toFixed(2))
+ assert.ok(rests>=6&&on>120*120);assert.ok(low>1.45&&high<1.75,'chin on the back')
 }`,context)

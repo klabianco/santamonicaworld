@@ -4029,7 +4029,7 @@ function cheetahs(f,run,poly){
 const rockGap=(rocks,x,z)=>rocks.reduce((m,q)=>Math.min(m,Math.hypot(x-q[0],z-q[1])-q[2]),9)
 // The first leg of the shortest way to the goal, round any boulders in between; null when there is no way.
 function roundRocks(rocks,poly,p,goal){
- const free=(x,z,X,Z)=>{let was=rockGap(rocks,x,z);for(let i=1;i<=16;i++){const a=x+(X-x)*i/16,b=z+(Z-z)*i/16,gap=rockGap(rocks,a,b);if(gap<.25&&gap<=was||!inside(a,b,poly))return false;was=gap}return true}
+ const free=(x,z,X,Z)=>{let was=rockGap(rocks,x,z);const n=Math.ceil(Math.hypot(X-x,Z-z)/.3);for(let i=1;i<=n;i++){const a=x+(X-x)*i/n,b=z+(Z-z)*i/n,gap=rockGap(rocks,a,b);if(gap<.25&&gap<=was||!inside(a,b,poly))return false;was=gap}return true}
  if(free(p.x,p.z,...goal))return goal
  if(!rocks.net){
    const at=[];for(const [x,z,s] of rocks)for(let k=0;k<16;k++){const a=k*.3927,X=x+Math.sin(a)*(s+.6),Z=z+Math.cos(a)*(s+.6);if(insideBy(X,Z,poly,.4)&&rockGap(rocks,X,Z)>.35)at.push([X,Z])}
@@ -4096,8 +4096,9 @@ const route=o.route||[[sx,sy,sz]]
  for(const up of [true,false]){
    const st=!up&&(o.start||o.spot?.()),x0=up?sx:st?st[0]:c[0],z0=up?sz:st?st[1]:c[1];if(!up&&!inside(x0,z0,poly))continue
    const hold={},a=actor(()=>catActor(x0,z0,o.start?(up?1.57:1.09):Math.random()*6.3,kind,s),g=>{
-     const sp0=o.spot||edgeSpots(poly,1.4),gl=catLife(),sp=rocks.length?()=>{for(let i=0;i<8;i++){const q=sp0();if(q&&rockGap(rocks,...q)>.4)return roundRocks(rocks,poly,g.position,q)}return null}:sp0;let mk=null,leap=null,via=null
+     const sp0=o.spot||edgeSpots(poly,1.4),gl=catLife(),sp=rocks.length?()=>{for(let i=0;i<8;i++){const q=sp0();if(q&&rockGap(rocks,...q)>.4)return roundRocks(rocks,poly,g.position,q)}return null}:sp0;let mk=null,leap=null,via=null,away=false
      const ground=roamer(g,poly,{speed:.8,leg:.62,swing:.38,bob:0,turn:1.4,space:2,pause:[10,30],
+       interrupt:()=>{const was=away;away=false;return was}, // back from the shelf or boulder: the old destination no longer fits
        spot:()=>{mk=null;if(o.tree&&Math.random()<.14){const [x,z,tr]=o.tree,an=(o.treeAn||0)+(Math.random()-.5)*1.2,d=tr+.9*g.scale.x,X=x+Math.sin(an)*d,Z=z+Math.cos(an)*d;if(insideBy(X,Z,poly,.6)){mk={tree:o.tree,an,k:0};return [X,Z]}}return sp()},
        atGoal:()=>mk?(mk.scr=Math.random()<.6,mk.side=Math.random()<.5?1:-1,mk.end=mk.scr?9.5+Math.random()*1.5:5.2,mk.end+.3):0,
        extra:(g,t,dt,mode,a)=>{g.userData.mark=mk;if(mk&&mk.end&&mode!=='walk'){if(!tigerMark(g,dt,t,mk))mk=null;return}gl(g,t,dt,mode,a)}}),life=catLife()
@@ -4106,7 +4107,7 @@ const route=o.route||[[sx,sy,sz]]
      if(up){g.position.y=sy;shared.on=hold}
      const jump=(A,Bp,dur)=>{from=A;to=Bp;u=0;hold.dur=dur;mode='air'}
      return (a,t,dt)=>{
-       const p=g.position;left-=dt
+       const p=g.position;left-=dt;if(mode!=='ground')away=true
        if(mode==='leap'){if(leap(a,t,dt)){mode='ground';leap=null;rockUse.by=null;rockUse.next=50+Math.random()*60;left=Math.max(left,15)}return}
        if(plan&&rockUse.by===hold&&mode==='ground')rockUse.by=null
        if(plan&&up)rockUse.next-=dt
@@ -6687,19 +6688,57 @@ function zebraRub(g,t,dt,trees,free){const u=g.userData,q=g.position
  u.body.rotation.z=-Rb.s*.1*w;u.head.rotation.y+=(Rb.s*.55*w-u.head.rotation.y)*e;u.head.rotation.x+=((.05+.12*Math.sin(k*2.6+1))*w-u.head.rotation.x)*e
  u.legs.forEach((l,i)=>l.rotation.x=.12*w*Math.cos(k*2.6+(i<2?0:Math.PI)));u.tail.rotation.z=.4*w*Math.sin(t*5)
  if(k>=Rb.dur){u.rb=null;u.body.rotation.z=0;u.head.rotation.y=0;return false}return true}
+// Two zebras rest standing head to tail, each with its chin laid across the other's back, while their tails keep the
+// flies off each other's faces. Sources and guesses are in habitats/plains-zebra.md.
+const PAIR_SIDE=.76,PAIR_AHEAD=1
+// Walks the arriving zebra round its partner and into place. False means there is no way in.
+function pairWalk(g,dt,G,free){
+ const o=G.o,q=g.position,u=g.userData,fx=Math.sin(o.rotation.y),fz=Math.cos(o.rotation.y),rx=fz*G.s,rz=-fx*G.s
+ const al=(q.x-o.position.x)*fx+(q.z-o.position.z)*fz,la=(q.x-o.position.x)*rx+(q.z-o.position.z)*rz,at=(a,b)=>[o.position.x+fx*a+rx*b,o.position.z+fz*a+rz*b]
+ if(!G.in&&al>1.9&&la>.6)G.in=true
+ const [tx,tz]=G.in?at(PAIR_AHEAD,PAIR_SIDE):la<1.15?at(al,1.5):at(2.5,1.25),dx=tx-q.x,dz=tz-q.z,d=Math.hypot(dx,dz),home=wrapA(o.rotation.y+Math.PI-g.rotation.y)
+ if(G.in&&d<.05&&Math.abs(home)<.05)return 'there'
+ const off=G.in&&d<.45?home:wrapA(Math.atan2(dx,dz)-g.rotation.y);g.rotation.y+=Math.max(-1.6*dt,Math.min(1.6*dt,off))
+ const v=Math.min(d,(G.in&&d<.5?.35:.85)*dt)*Math.max(0,1-Math.abs(G.in?off*.6:off)),nx=q.x+dx/(d||1)*v,nz=q.z+dz/(d||1)*v
+ if(!free(nx,nz))return false
+ q.x=nx;q.z=nz;q.y=H(nx,nz);G.ph+=(v+Math.abs(off)*dt*.3)/1.1*Math.PI*2;[0,Math.PI,Math.PI,0].forEach((p,i)=>u.legs[i].rotation.x=.3*Math.min(1,v/dt*2)*Math.sin(G.ph+p))
+ u.head.rotation.x+=(.1-u.head.rotation.x)*Math.min(1,dt*3);u.head.rotation.y*=1-Math.min(1,dt*3);return true
+}
+function pairRest(g,t,dt,G){
+ const u=g.userData,o=G.o,e=Math.min(1,dt*1.6),side=G.lead?G.s:o.userData.gr.s
+ // Lift the head over first, then lower the chin onto the other's back. Uneven ground makes one back higher.
+ G.lay=(G.lay||0)+dt;const over=Math.min(1,G.lay/2.2),down=Math.max(0,Math.min(1,(G.lay-1.8)/1.6)),up=G.left<2.6?Math.max(0,1-G.left/1.2):0,rise=o.position.y-g.position.y
+ const k=over*(1-up),nod=.025*Math.sin(t*1.1+(G.lead?0:2))
+ u.head.rotation.y+=(.9*side*k-u.head.rotation.y)*e;u.head.rotation.x+=((-.12+(.46-Math.max(-.25,Math.min(.25,rise*1.5)))*down+nod*down)*k-u.head.rotation.x)*e
+ for(const l of u.legs)l.rotation.x*=1-Math.min(1,dt*4)
+ // The tail flicks across the partner's face in bursts.
+ G.sw=(G.sw??1)-dt;if(G.sw<0)G.sw=2+Math.random()*3.5;const w=G.sw<1.1?Math.sin(Math.PI*G.sw/1.1):0;u.tail.rotation.z=side*(.12+.55*w*Math.sin(t*8));u.tail.rotation.x=-.1+.35*w
+}
 function plainsHerd(p,herd,free,trees){
  const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs),mates=[]
- const rnd=()=>{for(let i=0;i<60;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(free(x,z))return [x,z]}return null}
+ // Of two places the herd takes the one nearer the path, and nobody walks up to a pair at rest.
+ const clear=(x,z)=>free(x,z)&&!zeb.some(m=>m.userData.gr&&m.userData.gr.rest&&Math.hypot(m.position.x-x,m.position.z-z)<3.4)
+ const nearer=pick=>()=>{const a=pick(),b=pick();return a&&b&&nearest(...b).d<nearest(...a).d?b:a||b}
+ const rnd=()=>{for(let i=0;i<60;i++){const x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0);if(clear(x,z))return [x,z]}return null}
  const near=()=>{if(!mates.length||Math.random()<.15)return rnd();let cx=0,cz=0;for(const m of mates){cx+=m.position.x;cz+=m.position.z}cx/=mates.length;cz/=mates.length
-   for(let i=0;i<30;i++){const x=cx+(Math.random()-.5)*16,z=cz+(Math.random()-.5)*16;if(free(x,z))return [x,z]}return rnd()}
- const home=rnd();if(!home)return
- let foal=false;const spook={next:180+Math.random()*240,dir:0,id:0},zeb=[]
+   for(let i=0;i<30;i++){const x=cx+(Math.random()-.5)*16,z=cz+(Math.random()-.5)*16;if(clear(x,z))return [x,z]}return rnd()}
+ const zeb=[],home=nearer(rnd)();if(!home)return
+ let foal=false;const spook={next:180+Math.random()*240,dir:0,id:0}
  const grEnd=g=>{const u=g.userData,o=u.gr&&u.gr.o;u.gr=null;if(o&&o.userData.gr&&o.userData.gr.o===g)o.userData.gr=null}
  const groom=(g,t,dt)=>{const u=g.userData,q=g.position
-   if(!u.gr){if(!(u.mv<.05)||u.roll!=null||Math.random()>=dt/90)return false
-     const o=zeb.find(z=>z!==g&&!z.userData.gr&&z.userData.mv<.05&&z.userData.roll==null&&q.distanceTo(z.position)<9);if(!o)return false
+   if(!u.gr){if(!(u.mv<.05)||u.roll!=null||u.rb||Math.random()>=dt/90)return false
+     const o=zeb.find(z=>z!==g&&!z.userData.gr&&!z.userData.rb&&z.userData.mv<.05&&z.userData.roll==null&&q.distanceTo(z.position)<9);if(!o)return false
+     if(Math.random()<.6){
+       const a=o.rotation.y,f=[Math.sin(a),Math.cos(a)],s=(q.x-o.position.x)*f[1]-(q.z-o.position.z)*f[0]<0?-1:1,x=o.position.x+f[0]*PAIR_AHEAD+f[1]*PAIR_SIDE*s,z=o.position.z+f[1]*PAIR_AHEAD-f[0]*PAIR_SIDE*s
+       if(!free(x,z)||mates.some(m=>m!==g&&m!==o&&Math.hypot(m.position.x-x,m.position.z-z)<2))return false
+       const stay=60+Math.random()*90;u.gr={o,rest:true,lead:true,s,left:stay+30,stay,go:30,ph:0};o.userData.gr={o:g,rest:true,s,left:stay+30};return true}
      const dur=20+Math.random()*25;u.gr={o,lead:true,s:Math.random()<.5?1:-1,left:dur+15,go:15,ph:0};o.userData.gr={o:g,lead:false,left:dur+15};return true}
    const G=u.gr,o=G.o,ou=o.userData,fx=Math.sin(o.rotation.y),fz=Math.cos(o.rotation.y);G.left-=dt;if(G.left<=0||!ou.gr){grEnd(g);return false}
+   if(G.rest){
+     const L=G.lead?G:ou.gr
+     if(G.lead&&G.go>0){G.go-=dt;const w=G.go>0&&pairWalk(g,dt,G,free);if(!w){grEnd(g);return false}if(w==='there'){G.go=0;G.left=ou.gr.left=G.stay}plantHooves(g);return true}
+     if(L.go>0){u.head.rotation.x*=1-Math.min(1,dt*2);u.head.rotation.y*=1-Math.min(1,dt*2);for(const l of u.legs)l.rotation.x*=1-Math.min(1,dt*3)}else pairRest(g,t,dt,G)
+     plantHooves(g);return true}
    const e=Math.min(1,dt*3)
    if(G.lead&&G.go>0){G.go-=dt;if(G.go<=0){grEnd(g);return false}
      const tx=o.position.x+fx*1.5+fz*.6*G.s,tz=o.position.z+fz*1.5-fx*.6*G.s,dx=tx-q.x,dz=tz-q.z,d=Math.hypot(dx,dz)
@@ -6715,7 +6754,7 @@ function plainsHerd(p,herd,free,trees){
    const o={zebra:{speed:1.1,pause:[5,16]},eland:{speed:1,pause:[6,18]},gazelle:{speed:.9,pause:[4,12]}}[kind]
    const ac=actor(()=>hoofedActor(st[0],st[1],kind,Math.random()*6.3),g=>{mates.push(g);if(kind==='zebra')zeb.push(g);const u=g.userData;let sw=0
      let run=0,del=0,seen=0,cur=0,ph=0,hd=0
-     const R=roamer(g,p,{...o,leg:1,swing:.32,bob:.03,graze:1.9,turn:1,space:2.2,spot:near,atGoal:kind==='zebra'?dustStart:kind==='gazelle'?stotStart:null,extra:(g,t,dt,mode,a)=>{
+     const R=roamer(g,p,{...o,leg:1,swing:.32,bob:.03,graze:1.9,turn:1,space:kind==='eland'?3.4:2.2,spot:nearer(near),atGoal:kind==='zebra'?dustStart:kind==='gazelle'?stotStart:null,extra:(g,t,dt,mode,a)=>{
        sw-=dt;if(sw<=0)sw=2+Math.random()*5;u.tail.rotation.z=sw<.8?.5*Math.sin(t*9):0;u.tail.rotation.x=-.1
        if(kind==='zebra'){if(u.roll==null)plantHooves(g);dust(g,t,dt,mode,a)}if(kind==='gazelle')stot(g,dt,free)}})
      return (a,t,dt)=>{

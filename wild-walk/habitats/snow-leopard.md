@@ -25,6 +25,7 @@ Not found: an SDZWA fact sheet for snow leopards (the library's mammal list has 
   - 10 leaps in 20 minutes. A 50-minute run, made before the boulder was moved, never stalled.
   - About 60 frames per second before and after, no page errors.
   - `tests/zoo-hoof-primates.cjs` follows two cats for 20 minutes.
+  - Later the same day: that test had been running on a fixed random number. With varied numbers a cat sometimes resumed an old walk through a boulder after a leap. Fixed, and six different random runs pass.
 - Estimates: that these cats leap from this boulder, how often, and every pose. 6 m is within the "six times" S2 gives for a cat this size (about 1 m long). The flight falls at 9.8 m/s2. The boulder itself was already a guess. Lying on the domed top, the forepaws reach slightly past the rock.
 
 ### 2026-12-17: long thick tail that wraps when lying

@@ -9,7 +9,7 @@ function fn(name){
  while(n&&end<life.length){const c=life[end++];n+=(c==='{')-(c==='}')}
  return life.slice(start,end)
 }
-const names=['prideWave','roarLife','lionBelly','lionUp','pandaHandstand','mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','rollDust','calfRoll','stockProfile','hoofHide','stockSole','clovenLeg','pigActor','pigMud','pigBath','otterActor','otterPair','bearNest','andeanClimb','catDive','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
+const names=['monkeyLeg','macaqueActor','monkeyMeet','prideWave','roarLife','lionBelly','lionUp','pandaHandstand','mammalContour','mammalTail','smallPaw','mammalStep','waterRing','limb','hippoActor','hippoLife','elephantActor','elephantDoze','elephantBrowse','elephantFeet','rollDust','calfRoll','stockProfile','hoofHide','stockSole','clovenLeg','pigActor','pigMud','pigBath','otterActor','otterPair','bearNest','andeanClimb','catDive','catCoat','catFeet','catActor','catLife','snowTail','bearActor','bearLife','polarSwimmer','swimmer','pandaActor','mammalSupport','bearFeet','pandaLife','pandaMark','fossaActor','fennecFox','fennecRun','binturongActor','meerkatActor']
 let fox
 let seedValue=2718
 const stableMath=Object.create(Math)
@@ -338,6 +338,22 @@ console.log('Elephant, calf, fossa, binturong and fennec stance passed')
    })
  }
  assert(dives>10&&land>600&&lying>600,'otter activities '+[dives,land,lying])
+ // An otter leaves the water to greet a monkey: up on its hind legs, noses close but not through each other, then back.
+ pair.length=0
+ const pool={x:0,z:0,r:3.8,y:.05},mk=model('macaqueActor','#76735a','#a9a688',.62);mk.position.set(6.5,0,1);mk.rotation.y=2;mk.userData.gm='look'
+ const m={g:mk,mode:'ground',floor:()=>0};pool.troop=[m];ctx.otterPair(pool)
+ const was=pair.map(o=>o.g.position.clone()),a=new T.Vector3(),b=new T.Vector3();let greets=0,on=false,gap=9,low=9,step=0,tall=0
+ for(let n=0,t=0;n<60*500;n++){
+   t+=1/60;for(const o of pair)o.step(o,t,1/60);if(m.meet)ctx.monkeyMeet(m,t,1/60)
+   pair.forEach((o,i)=>{step=Math.max(step,o.g.position.distanceTo(was[i]));was[i].copy(o.g.position)})
+   const o=pair.find(o=>o.g.userData.greeting);if(o&&!on)greets++;on=!!o
+   if(o&&n%5===0){o.g.updateWorldMatrix(true,true);mk.updateWorldMatrix(true,true)
+     gap=Math.min(gap,o.g.userData.head.localToWorld(a.set(0,0,.125)).distanceTo(mk.userData.head.localToWorld(b.set(0,-.034,.16))))
+     low=Math.min(low,bounds(o.g,[o.g.userData.ring]).min.y,bounds(mk).min.y);tall=Math.max(tall,a.y)}
+ }
+ console.log('otter greetings',{greets,gap,low,step,tall})
+ assert(greets>1&&!m.meet===!on);within('nose to nose',gap,.005,.12);within('greeting floor',low,-.03,.01);within('otter stands',tall,.6,.9);assert(step<.08,'otter jumped '+step)
+ assert(pair.every(o=>!o.g.userData.greeting)||on)
  ctx.actor=before;ctx.H=flat
  console.log('Otter dives, tag, bank rests and smooth movement passed')
 }

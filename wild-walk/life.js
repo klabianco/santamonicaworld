@@ -4735,8 +4735,19 @@ function monkeyGroomPair(m,t,dt){const g=m.g,G=m.gr,o=G.o.g,p=g.position,body=g.
  else{fl.rotation.x+=(.75-fl.rotation.x)*e;fr.rotation.x=fl.rotation.x;head.rotation.x+=(.6-head.rotation.x)*e;head.rotation.y*=.95;g.userData.groomed=1}
  g.userData.tail.rotation.x=-.6
  if(G.k>=G.dur){for(const x of [m,G.o]){x.gr=null;const u=x.g.userData;u.grooming=u.groomed=0;u.body.rotation.x=0;x.g.position.y=H(x.g.position.x,x.g.position.z);u.head.rotation.x=0;u.legs.forEach(l=>l.rotation.x=0)}}}
+// A monkey stands still and watches an otter come up, then lowers its face to the otter's nose and reaches out a hand.
+// me.meet = {at:[x,z] of the otter, k: how close to touching, 0 to 1, done}. Sources: habitats/swamp-monkeys-otters.md.
+function monkeyMeet(me,t,dt){const g=me.g,m=me.meet,u=g.userData,p=g.position,[fl,fr,bl,br]=u.legs,e=Math.min(1,dt*4)
+ const off=wrapA(Math.atan2(m.at[0]-p.x,m.at[1]-p.z)-g.rotation.y),turn=Math.max(-1.8*dt,Math.min(1.8*dt,off)),step=Math.abs(off)>.12?.3*Math.sin(t*9):0
+ g.rotation.y+=turn;p.y=(me.floor||H)(p.x,p.z);const k=m.done?0:m.k
+ bl.rotation.x+=(step-bl.rotation.x)*e;br.rotation.x+=(-step-br.rotation.x)*e;fr.rotation.x+=(step-fr.rotation.x)*e
+ fl.rotation.x+=(-step-(1.15+.12*Math.sin(t*2.3))*k-fl.rotation.x)*e
+ u.body.rotation.x+=(.07*k-u.body.rotation.x)*e;u.head.rotation.x+=(.18+.2*k+.05*Math.sin(t*3.1)*k-u.head.rotation.x)*e;u.head.rotation.y+=(Math.max(-.9,Math.min(.9,off))-u.head.rotation.y)*e
+ u.tail.rotation.x=.2*Math.sin(t*1.3);u.gm='look'
+ if(m.done&&Math.abs(fl.rotation.x)<.04){me.meet=null;u.body.rotation.x=0;for(const l of u.legs)l.rotation.x=0}}
 function macaqueTroop(plats,inH,o={}){
  const poly=o.poly||[[-57,144],[-21,144],[-21,166],[-57,166],[-57,144]],busy=new Set(),troop=[],floor=o.floor||H
+ if(o.share)o.share.troop=troop
  const look=(g,t,dt,mode,a)=>{g.userData.gm=mode;g.userData.tail.rotation.x=.25*Math.sin(t*1.3+a.seed);if(mode!=='walk')g.userData.head.rotation.y=.7*Math.sin(t*.6+a.seed)}
  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]),x0=Math.min(...xs),z0=Math.min(...zs),dx0=Math.max(...xs)-x0,dz0=Math.max(...zs)-z0
  const starts=[];for(let i=0;i<300&&starts.length<(o.n||3);i++){const x=x0+Math.random()*dx0,z=z0+Math.random()*dz0;if(inH(x,z))starts.push([x,z])}
@@ -4747,9 +4758,10 @@ function macaqueTroop(plats,inH,o={}){
    const me={g,floor,gr:null,gn:15+Math.random()*30,get mode(){return mode}};troop.push(me)
    return (a,t,dt)=>{
      const p=g.position;left-=dt
+     if(me.meet){monkeyMeet(me,t,dt);return}
      if(me.gr){monkeyGroomPair(me,t,dt);if(me.gr&&!me.gr.lead&&!me.gr.on&&me.gr.o.gr!==me.gr.mate)me.gr=null;return}
      if(mode==='ground'&&(me.gn-=dt)<=0){me.gn=8+Math.random()*12
-       const f=troop.filter(q=>q!==me&&!q.gr&&q.mode==='ground'&&q.g.userData.gm&&q.g.position.distanceTo(p)<12&&[q.g.position,p].every(v=>floor(v.x,v.z)===H(v.x,v.z)))[0]
+       const f=troop.filter(q=>q!==me&&!q.gr&&!q.meet&&q.mode==='ground'&&q.g.userData.gm&&q.g.position.distanceTo(p)<12&&[q.g.position,p].every(v=>floor(v.x,v.z)===H(v.x,v.z)))[0]
        if(f){me.gn=60+Math.random()*120;const dur=20+Math.random()*20,A={lead:1,o:f,on:0,k:0,dur,go:15},Bq={lead:0,o:me,on:0,k:0,dur,mate:A};A.mate=Bq;me.gr=A;f.gr=Bq
          Object.defineProperty(Bq,'on',{get:()=>A.on});return}}
      if(mode==='ground'){ground(a,t,dt);if(left<=0){pl=plats.find(q=>!busy.has(q))||null;if(pl){busy.add(pl);mode='go'}else left=15}return}
@@ -5844,7 +5856,7 @@ function swampTroop(trees,pool,inH){
  // Walk round the pool. A monkey that has to cross swims with its head and back out.
  YARD_SOLIDS.push([pool.x,pool.z,pool.r*.95])
  const wet=(x,z)=>Math.hypot((x-pool.x)/pool.r,(z-pool.z)/(pool.r*.75))<.9
- macaqueTroop(plats,inH,{poly:SWAMP_YARD,n:5,floor:(x,z)=>wet(x,z)?Math.max(H(x,z),pool.y-.16):H(x,z),build:(x,z,a)=>macaqueActor(x,z,a,'#76735a','#a9a688',.62),
+ macaqueTroop(plats,inH,{share:pool,poly:SWAMP_YARD,n:5,floor:(x,z)=>wet(x,z)?Math.max(H(x,z),pool.y-.16):H(x,z),build:(x,z,a)=>macaqueActor(x,z,a,'#76735a','#a9a688',.62),
    spot:()=>{
      if(Math.random()<.35)for(let i=0;i<12;i++){const an=Math.random()*6.3,x=pool.x+Math.cos(an)*(pool.r+1.1),z=pool.z+Math.sin(an)*(pool.r+.9);if(inH(x,z))return [x,z]}
      for(let i=0;i<40;i++){const x=-209+Math.random()*27,z=362+Math.random()*37;if(inH(x,z))return [x,z]}return null}})
@@ -5900,10 +5912,25 @@ function otterPair(pool){
    const spot=Math.floor(Math.random()*Math.min(5,banks.length))
    all.forEach((o,i)=>{o.to=null;o.hold=0;o.bed=banks[Math.min(banks.length-1,spot+i*4)]})
  }
+ // A curious otter goes to greet a monkey that has stopped on the ground nearby: along the bank, up to its face, up on
+ // its hind legs for a look, nose to nose, and back to the water.
+ let greet=25+Math.random()*30
+ const open=(a,b)=>{const d=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let r=0;r<=d;r+=.3){const x=a[0]+(b[0]-a[0])*r/d,z=a[1]+(b[1]-a[1])*r/d;if(!insideBy(x,z,SWAMP_YARD,.4)||trunkGap(x,z)<.35&&r>.9||r>.9&&Math.hypot((x-cx)/r9,(z-cz)/(r9*.75))<1.12)return false}return true},r9=r
+ const visit=o=>{
+   const M=(pool.troop||[]).filter(m=>m.mode==='ground'&&!m.gr&&!m.meet&&m.g.userData.gm&&m.g.userData.gm!=='walk')
+     .sort((u,v)=>Math.hypot(u.g.position.x-near.X,u.g.position.z-near.Z)-Math.hypot(v.g.position.x-near.X,v.g.position.z-near.Z))
+   for(const m of M){const q=m.g.position;if(m.floor(q.x,q.z)!==H(q.x,q.z))continue
+     const b=banks.slice().sort((u,v)=>Math.hypot(u[0]-q.x,u[1]-q.z)-Math.hypot(v[0]-q.x,v[1]-q.z))[0];if(!b)return
+     const d=Math.hypot(b[0]-q.x,b[1]-q.z);if(d<1.6||d>11||!open(b,[q.x,q.z]))continue
+     const n=[(b[0]-q.x)/d,(b[1]-q.z)/d]
+     o.greet={m,b,meet:[q.x+n[0]*.76,q.z+n[1]*.76],ph:'bank',k:0,go:0};m.meet={at:[o.g.position.x,o.g.position.z],k:0,done:false};o.dive=0;o.hold=0;o.to=null;return true}
+   return false}
  for(let i=0;i<2;i++)actor(()=>{const [x,z]=water();return otterActor(x,top-.16,z)},g=>{
    const u=g.userData,o={g,to:null,v:0,vy:0,ph:Math.random()*6,dive:0,air:3+Math.random()*5,hold:0,lie:0,pitch:0,land:0};all[i]=o
    return (a,t,dt)=>{
-     if(i===0)next(dt)
+     if(i===0){next(dt);if((greet-=dt)<=0){if(play.kind==='tag'||!all.every(Boolean))greet=4;else{const w=Math.random()<.5?0:1;greet=visit(all[w])?70+Math.random()*90:3}}}
+     // Undo the shift that stood it on its hind feet in the last frame.
+     if(o.up){g.position.x-=o.up[0];g.position.y-=o.up[1];g.position.z-=o.up[2];o.up=null}
      const p=g.position,mate=all[1-i],tag=play.kind==='tag',lead=play.lead===i
      let speed=.6,near=.35
      const inWater=wet(p.x,p.z)
@@ -5912,6 +5939,17 @@ function otterPair(pool){
        speed=inWater?(lead?1.45:1.62):(lead?1.5:1.7)
        if(!lead&&mate){o.to=[mate.g.position.x,mate.g.position.z];near=.1
          if(play.cool<=0&&mate.g.position.distanceTo(p)<.5){play.lead=i;play.cool=2.5;o.to=null;mate.hold=.7}}
+     }
+     const G=o.greet
+     if(G){
+       play.kind='swim';play.left=Math.max(play.left,3);G.go+=dt;o.hold=0;o.dive=0;speed=1.15;near=G.ph==='bank'||G.ph==='back'?.3:.05
+       o.to=G.ph==='bank'||G.ph==='back'?G.b:G.meet;if(G.m.meet)G.m.meet.at=[p.x,p.z]
+       const left=Math.hypot(o.to[0]-p.x,o.to[1]-p.z)
+       if(G.ph==='bank'&&left<.3){G.ph='go';o.to=G.meet}
+       else if(G.ph==='go'&&left<.07)G.ph='meet'
+       else if(G.ph==='meet'){G.k+=dt;if(G.k>9.5){G.ph='back';if(G.m.meet)G.m.meet.done=true}}
+       else if(G.ph==='back'&&left<.3){o.greet=null;o.to=water()}
+       if(G.go>45){if(G.m.meet)G.m.meet.done=true;o.greet=null;o.to=null}
      }
      if(!o.to&&!(o.hold>0)){
        // Now and then the one being chased runs along the bank and jumps back in.
@@ -5923,7 +5961,8 @@ function otterPair(pool){
      let want=0,d=0
      if(o.to){
        const dx=o.to[0]-p.x,dz=o.to[1]-p.z;d=Math.hypot(dx,dz)
-       if(d<near){if(play.kind!=='rest'){o.to=null;if(!tag&&!(o.dive>0)&&Math.random()<.5)o.hold=1+Math.random()*2.5}}
+       if(G&&G.ph==='meet'){const q=G.m.g.position;g.rotation.y+=wrapA(Math.atan2(q.x-p.x,q.z-p.z)-g.rotation.y)*Math.min(1,dt*5)}
+       else if(d<near){if(play.kind!=='rest'&&!G){o.to=null;if(!tag&&!(o.dive>0)&&Math.random()<.5)o.hold=1+Math.random()*2.5}}
        else if(!(o.hold>0)){
          const off=wrapA(Math.atan2(dx,dz)-g.rotation.y),rate=(inWater?3.2:5)*dt
          g.rotation.y+=Math.max(-rate,Math.min(rate,off));want=speed*(o.dive>0?1.5:1)*Math.max(.12,Math.cos(off))*Math.min(1,.25+d)}
@@ -5963,6 +6002,17 @@ function otterPair(pool){
      u.legs.forEach((l,j)=>{const front=j<2,e=j%2?1:-1
        l.rotation.x=(1-o.land)*(1.15+.3*Math.sin(o.ph+j*1.6))+o.land*((1-k)*run*.85*Math.sin(o.ph+(front?0:2.4)+.35*(j%2))+k*(front?-1.25:1.1))
        l.rotation.z=e*.35*k;l.position.y=.115-.05*k})
+     u.greeting=G&&G.ph==='meet'?G.m.g:null
+     if(u.greeting){
+       // Up tall for a look, then down to the monkey's face, sniffing.
+       const ease=(a,b)=>{const x=Math.max(0,Math.min(1,(G.k-a)/(b-a)));return x*x*(3-2*x)},tall=ease(.2,1)*(1-ease(2.3,3)),low=ease(2.3,3)*(1-ease(8.5,9.3)),th=1.12*tall+(.42+.03*Math.sin(t*2.1))*low,h=.115,up=tall+low
+       if(G.m.meet)G.m.meet.k=ease(3,4)*(1-ease(7.8,8.6))
+       const fw=h*Math.sin(th)-.2*(1-Math.cos(th));o.up=[Math.sin(g.rotation.y)*fw,h-h*Math.cos(th)+.2*Math.sin(th),Math.cos(g.rotation.y)*fw]
+       p.x+=o.up[0];p.y+=o.up[1];p.z+=o.up[2];g.rotation.x=o.pitch-th
+       u.head.rotation.x=.62*th*up+.05*Math.sin(t*9)*low;u.head.rotation.y=.35*Math.sin(t*1.6)*tall
+       u.tail[0].rotation.x=th*.95-.18*(1-up);u.tail[1].rotation.x=u.tail[2].rotation.x=.04
+       u.legs.forEach((l,j)=>l.rotation.x=j<2?-.45*up+.1*Math.sin(t*3+j)*up:th)
+     }
      const s=u.ring;s.visible=swim&&!(o.dive>.0)&&p.y>top-.24
      if(s.visible){waterRing(g,s,top-p.y+.015);const q=.75+.35*((t*1.1+i*.5)%1);s.scale.setScalar(q);s.material.opacity=.4*(1.1-q)*(.6+Math.min(1,o.v))}
    }

@@ -33,7 +33,7 @@
   - One, picked at random, turns and trots about 3 m away. The ears fade over about 25 s.
   - It only starts where there is room, away from the log, the mound and trunks. Grass tufts aren't avoided and can hide part of it.
 - Check:
-  - In 30 simulated minutes there were 5-7 face-offs, 4-6 of them with a stand-up wrestle.
+  - In 30 simulated minutes there were 5-7 face-offs (three runs), 4-7 of them with a stand-up wrestle.
   - From the path it was seen 6.5 m away over the low wall, and 6.7 m away through the devils' window.
   - First version: a devil called up from sunbathing popped 6 cm to its feet in one frame. It now stands up first. The largest step is 2 cm.
   - `tests/zoo-marsupials.cjs` runs the face-off on flat ground: they gape, flush, stand up, and don't jump or sink.

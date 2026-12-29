@@ -5326,7 +5326,7 @@ function otterActor(x,y,z){
    const r=.031-.008*i;at=limb(at,...p,q=>{L(q,i?dark:c,[0,0,0],[0,0,-.14],r);B(q,i?dark:c,0,0,-.14,r*.95)})
    g.userData.tail.push(at);p=[0,0,-.14]}
  g.userData.legs=[[-1,.17],[1,.17],[-1,-.2],[1,-.2]].map(([e,q])=>limb(g,e*.052,.115,q,l=>{
-   L(l,c,[0,0,0],[e*.012,-.085,.004],.024);B(l,dark,e*.014,-.104,.022,.027,.011,q<0?.045:.036)}))
+   L(l,c,[0,0,0],[e*.012,-.06,.003],.024);L(l,c,[e*.012,-.055,.003],[e*.014,-.1,.008],.018);B(l,dark,e*.014,-.104,.022,.027,.011,q<0?.045:.036)}))
  g.userData.species='spotted-necked otter'
  const ring=g.userData.ring=new T.Mesh(new T.RingGeometry(.3,.36,24),new T.MeshBasicMaterial({color:'#d9efe8',transparent:true,opacity:.35,depthWrite:false}))
  ring.visible=false;g.add(ring)

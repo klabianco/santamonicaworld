@@ -440,5 +440,19 @@
     "tests": [
       "zoo-mammals.cjs"
     ]
+  },
+  {
+    "habitat": "Lower Park Way · Swamp monkey yard",
+    "species": "Spotted-necked otter",
+    "variants": [
+      "Spotted-necked otter"
+    ],
+    "status": "documented",
+    "source": "https://zoo.sandiegozoo.org/animals/monkey",
+    "date": "undated",
+    "notes": "The Zoo says these otters live with Allen's swamp monkeys along Hippo Trail. The number of otters, the pool and its place in this yard are estimates.",
+    "tests": [
+      "zoo-mammals.cjs"
+    ]
   }
 ]

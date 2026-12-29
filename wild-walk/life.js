@@ -5683,19 +5683,54 @@ function ibexRest(g,t,dt,mode,a){const u=g.userData;if((a.ic=(a.ic||0)-dt)<=0){a
  rockRest(g,l)
 }
 const klipNoon=()=>{const h=habitatClock().hour;return h>=11&&h<15}
+// Where a klipspringer comes down to eat: a step on the shoulder of its boulder, a place at the foot, and cut branches
+// there (the Zoo feeds browse). On the side nearest the path if there's room. Sources and guesses: habitats/klipspringer.md.
+function klipMeal(k,boulders,open){
+ const [x,z,s]=boulders[k],y=H(x,z),room=(u,v,skip)=>Math.min(9,...boulders.map(([a,b,r],j)=>j===skip?9:Math.hypot(u-a,(v-b)/.85)-.866*r))
+ let best=null,bd=1e9
+ for(let i=0;i<=16;i++)for(const w of [1,-1]){const a=-2.034+(i-8)*.13,sx=Math.sin(a),cz=Math.cos(a)
+   const at=(f,g=0)=>[x+sx*(f*s+g),z+cz*.85*(f*s+g)],[ux,uz]=at(.7),[fx,fz]=at(.866,.5),l=Math.hypot(cz,sx*.85),tx=w*cz/l,tz=-w*sx*.85/l,px=fx+tx*.38,pz=fz+tz*.38
+   if(room(ux,uz,k)<.2||room(fx,fz)<.3||room(px,pz)<.15||!open(fx,fz)||!open(px,pz)||trunkGap(fx,fz)<.5||trunkGap(px,pz)<.3)continue
+   const n=nearest(fx,fz),d=n?n.d:99;if(d<bd){bd=d;best={step:[ux,y+.85*s,uz],foot:[fx,H(fx,fz),fz],face:Math.atan2(tx,tz),plant:[px,H(px,pz),pz]}}}
+ return best
+}
+function klipBranches([px,py,pz]){
+   for(let i=0;i<7;i++){const a=i*.9+Math.random()*.5,l=i?.1+Math.random()*.07:0,h=.42+Math.random()*.2,X=px+Math.sin(a)*l,Z=pz+Math.cos(a)*l
+     L(scene,'#6a553c',[px+Math.sin(a)*.02,py-.02,pz+Math.cos(a)*.02],[X,py+h,Z],.009)
+     for(let j=0;j<6;j++){const f=.4+j*.12,b=a+j*2.4,q=[px+(X-px)*f,py+h*f,pz+(Z-pz)*f];L(scene,['#5f8a3e','#4f7a38','#769a4a'][(i+j)%3],q,[q[0]+Math.sin(b)*.075,q[1]+.03,q[2]+Math.cos(b)*.075],.017,cone)}}
+}
 function klipspringers(tops,o={}){
  if(tops.length<2)return
+ // The pair starts on the two tops that are closest together and have an eating place each, down their own boulder or
+ // over the shoulder of one beside it. They take turns: one eats while the other stands guard.
+ let meals=null
+ if(o.boulders){const all=o.boulders.map((q,k)=>klipMeal(k,o.boulders,o.open)),far=(p,q)=>Math.hypot(p[0]-q[0],p[2]-q[2])
+   const reachable=p=>all.filter(m=>m&&far(p,m.step)<3.2).sort((a,b)=>far(p,a.step)-far(p,b.step));let best=null,bd=1e9
+   for(let i=0;i<tops.length;i++)for(let j=i+1;j<tops.length;j++)for(const m of reachable(tops[i]))for(const n of reachable(tops[j])){const d=far(tops[i],tops[j]);if(m!==n&&d<bd){bd=d;best=[i,j,m,n]}}
+   if(best){const [i,j,m,n]=best;tops=[tops[i],tops[j],...tops.filter((q,k)=>k!==i&&k!==j)];meals=[m,n];klipBranches(m.plant);klipBranches(n.plant)}}
+ const duty={who:-1,turn:Math.random()<.5?0:1,next:null,until:0},pair=[]
  const taken=new Set(),build=o.build||klipActor,reach=o.reach||7
  for(let i=0;i<Math.min(o.n||2,tops.length-1);i++){let at=tops[i];taken.add(at)
    actor(()=>build(at[0],at[1],at[2],Math.random()*6.3,i),g=>{
-     const u=g.userData,body=u.body;let left=20+Math.random()*40,jump=null,k=0,look=0,plan=[],start=null,end=null
+     const u=g.userData,body=u.body,me=pair[i]={busy:false};let home=null,left=20+Math.random()*40,jump=null,k=0,look=0,plan=[],start=null,end=null
      const J=(from,to)=>({walk:false,from,to,d:Math.hypot(to[0]-from[0],to[2]-from[2])})
      const next=()=>{jump=plan.shift();k=jump.walk?0:-.5;g.rotation.y=Math.atan2(jump.to[0]-jump.from[0],jump.to[2]-jump.from[2])}
      return (a,t,dt)=>{
        const p=g.position
        if(!jump){if((a.kc=(a.kc||0)-dt)<=0){a.kc=10;a.kn=klipNoon();u.klip=1}a.kl=Math.max(0,Math.min(1,(a.kl||0)+(a.kn?dt/2:-dt/1.5)));const l=a.kl*a.kl*(3-2*a.kl)
          rockRest(g,l);if(a.kn)left=Math.max(left,5);else if(a.kl>0)left=Math.max(left,1)}
-       if(!jump){left-=dt;look-=dt;if(look<=0){look=2+Math.random()*4;u.head.userData.aim=(Math.random()-.5)*2.4}
+       if(meals){const meal=meals[tops.indexOf(home||at)];me.busy=!!jump||a.kl>0||!!a.kn;duty.next??=t+10+Math.random()*15
+         if(duty.who<0&&duty.turn===i&&t>duty.next&&!jump&&pair.length>1){if(!meal)duty.turn=1-i;else if(!pair.some(q=>q.busy)){duty.who=i;duty.until=t+45+Math.random()*35;home=at;start=null;end=meal.foot;plan=[J(at,meal.step),J(meal.step,meal.foot)];u.head.rotation.y=0;next();return}}
+         if(duty.who===1-i&&!jump)left=Math.max(left,8)
+         if(home&&!jump){
+           if(t>duty.until||klipNoon()){start=null;end=home;plan=[J(at,meal.step),J(meal.step,home)];home=null;duty.who=-1;duty.turn=1-i;duty.next=t+8+Math.random()*14;a.kf=0;u.head.rotation.set(0,0,0);next();return}
+           // Turn to the branches, then nibble with a pause now and then to lift the head and chew.
+           const off=wrapA(meal.face-g.rotation.y),v=Math.max(-2.2*dt,Math.min(2.2*dt,off)),e=Math.min(1,dt*4);g.rotation.y+=v
+           u.legs.forEach((l,j)=>l.rotation.x=Math.abs(off)>.05?.22*Math.sin(t*9+(j===0||j===3?0:Math.PI)):l.rotation.x*(1-e))
+           if((a.kf=(a.kf||0)-dt)<=0){a.ku=!a.ku;a.kf=a.ku?2+Math.random()*2.5:6+Math.random()*7}
+           body.rotation.x+=(-Math.atan((H(p.x+Math.sin(g.rotation.y)*.14,p.z+Math.cos(g.rotation.y)*.14)-H(p.x-Math.sin(g.rotation.y)*.14,p.z-Math.cos(g.rotation.y)*.14))/.28)-body.rotation.x)*Math.min(1,dt*10)
+           const eat=Math.abs(off)<.2&&!a.ku;u.head.rotation.x+=((eat?.85-body.rotation.x+.07*Math.sin(t*6):.02+.025*Math.sin(t*10))-u.head.rotation.x)*e;u.head.rotation.y+=((eat?.18*Math.sin(t*.9):.5*Math.sin(t*.5+a.seed))-u.head.rotation.y)*e;return}}
+       if(!jump){left-=dt;look-=dt;if(look<=0){look=(duty.who>=0?4:2)+Math.random()*4;u.head.userData.aim=(Math.random()-.5)*2.4}
          u.head.rotation.y+=((u.head.userData.aim||0)-u.head.rotation.y)*Math.min(1,dt*3);u.head.rotation.x=.05*Math.sin(t*.7+a.seed)
          if(left<=0){const free=tops.filter(q=>!taken.has(q)),opts=free.filter(q=>Math.hypot(q[0]-at[0],q[2]-at[2])<reach)
            const to=opts.length?opts[Math.floor(Math.random()*opts.length)]:o.walk&&free.length?free[Math.floor(Math.random()*free.length)]:null

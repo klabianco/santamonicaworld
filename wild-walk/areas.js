@@ -1838,7 +1838,7 @@ function africaKopje(){
  for(let i=0,n=0;i<200&&n<7;i++){const x=74+R()*32,z=-196+R()*18,s=1.6+R()*1.6;if(!free(x,z,s+3.8))continue;n++;const y=H(x,z)
    B(scene,rock[n%3],x,y+s*.35,z,s,s*.7,s*.85,round);B(scene,rock[(n+1)%3],x+s*.2,y+s*.85,z+s*.1,s*.65,s*.5,s*.6,round);tops.push([x+s*.2,y+s*1.33,z+s*.1]);boulders.push([x,z,s])
    for(let k=0;k<2;k++){const a=R()*6.3,X=x+Math.cos(a)*(s+.4),Z=z+Math.sin(a)*(s+.4),Y=H(X,Z);for(let m=0;m<7;m++){const b=m*.9;L(scene,'#6f8a5a',[X,Y,Z],[X+Math.cos(b)*.45,Y+.45,Z+Math.sin(b)*.45],.05,cone)}aloeBloom(X,Y,Z)}}
- const hy=tops.filter((q,k)=>k%2).map(([x,y,z])=>[x,y-.05,z]);klipspringers(tops.filter((q,k)=>!(k%2)).map(([x,y,z])=>[x,y-.05,z]))
+ const hy=tops.filter((q,k)=>k%2).map(([x,y,z])=>[x,y-.05,z]);klipspringers(tops.filter((q,k)=>!(k%2)).map(([x,y,z])=>[x,y-.05,z]),{boulders,open:(x,z)=>free(x,z,3.4)&&ALOE_SPOTS.every(([u,,v])=>Math.hypot(u-x,v-z)>.75)})
  hyraxes(hy,(x,z)=>free(x,z,4.5),boulders)
  groundHornbills((x,z)=>free(x,z,4.5))
 }

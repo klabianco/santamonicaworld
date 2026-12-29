@@ -5,8 +5,26 @@
 | ID | What | Date | Where |
 |---|---|---|---|
 | KS1 | San Diego Zoo Animals & Plants "Klipspringer": "Klipspringers are active mostly during the early morning and late afternoon hours, resting during the hottest part of the day." | undated page, read 2026-12-17 | https://animals.sandiegozoo.org/animals/klipspringer |
+| KS2 | The same page: "Sometimes a klipspringer pair takes turns eating so the other can 'watch their back' as they browse"; "They stand still and erect for long periods of time, presumably watching out for predators"; "At the Zoo they receive browse and a tasty ungulate pellet with vitamins and minerals." | undated page, read 2026-12-29 | https://animals.sandiegozoo.org/animals/klipspringer |
 
 ## Changes
+
+### 2026-12-29: taking turns to eat
+- Source: KS2.
+- Before: the two stood on boulders about 15 m apart and only hopped between tops. Neither ever ate.
+- Change:
+  - The pair now lives on two neighbouring boulders by the path.
+  - Outside the 11:00-15:00 rest, one hops down over the rock's shoulder to cut branches at its foot and nibbles for 45-80 s, lifting its head to chew. The other stays on its boulder top and looks around.
+  - It hops back up, and after 8-22 s the other takes its turn.
+- Check:
+  - In 20 simulated minutes in the real yard each took 8 turns, never both at once.
+  - From the path both are in one view, the eater 5.1 m away and the guard 6.4 m.
+  - Frame rate about 60, no page errors.
+  - First try: only one ever ate, and they were still about 15 m apart, because the other boulder had no room at its foot.
+  - `tests/zoo-klipspringer.cjs` covers the turns and the midday rest.
+- Estimates: the timing, the spacing, the route down, the branches' look and place. KS2 says "sometimes"; here it's every time.
+- Lost: with both boulders taken, the pair no longer hops from top to top.
+- Not done: the alarm whistle (no sound here yet), the pellets.
 
 ### 2026-12-17: lying down through the middle of the day
 - Source: KS1.

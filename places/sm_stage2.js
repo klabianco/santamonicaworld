@@ -1698,11 +1698,16 @@ export function* buildPalisades(g, P3){ const grp = new THREE.Group(), mat = mat
   yield;
     spot(s + 1.2, t, 2, '🛣️ Read the Route 66 plaque', '🛣️ Will Rogers Highway', 'A 1952 plaque naming Route 66 for Will Rogers, the cowboy humorist. Route 66 ran from Chicago all the way here to Santa Monica'); }
   yield;
-  // the Veterans Memorial (1999) between Santa Monica Blvd and Arizona: a curve of stone pillars, one for each branch of the service
-  { const tc = (XST.smblvd + XST.arizona)/2, sc = parkS(tc, 6, 3), names = ['ARMY', 'NAVY', 'AIR FORCE', 'MARINES', 'COAST GUARD'];
-    names.forEach((nm, k) => { const a = (k - 2)*.42, s = sc + 1.2 - Math.cos(a)*2.6, t = tc + Math.sin(a)*4; add(new THREE.BoxGeometry(.7, 2, .7), 0x8b8880, s, t, 1, 0, a); add(new THREE.BoxGeometry(.8, .15, .8), 0x6f6c66, s, t, 2.05, 0, a); sign(nm, s + .36, t, 1.4, .66, '#6f6c66', '#f4f1ea'); addSolid(s, t, .5); });
-    add(new THREE.CylinderGeometry(3, 3, .04, 32), 0xcdc6b8, sc, tc, .02);
-    spot(sc, tc, 3, '🇺🇸 Veterans Memorial', '🇺🇸 Veterans Memorial', 'Stone pillars for the Army, Navy, Air Force, Marines and Coast Guard, honoring everyone who served. (Sources differ on four or five pillars.)'); }
+  // the Veterans Memorial (1999) between Santa Monica Blvd and Arizona. Rebuilt from a Commons photo (Santa Monica and Venice, Sept 2022, 126, with its GPS
+  //   and heading): five tall dark granite pillars in a straight row along a concrete walk running out to the bluff fence, each with a round seal near the
+  //   top and the branch's name down its face, lights set in the walk. (Guesses: the order after ARMY and MARINES, the exact spot within a few meters.)
+  { const t = -493.5, f = fenceS(t, 1), s0 = isNaN(f) ? parkCurb(t) - 30 : f + 2.2, names = ['COAST GUARD', 'AIR FORCE', 'NAVY', 'MARINES', 'ARMY'], gran = mat(0x55524e);
+    add(new THREE.BoxGeometry(12.5, .05, 1.7), 0xc9c4b8, s0 + 5, t - 1.2, .025); for (let k = 0; k < 5; k++) add(new THREE.CylinderGeometry(.13, .13, .02, 12), 0x9a9a96, s0 + k*2.2, t - .65, .055);
+    names.forEach((nm, k) => { const s = s0 + k*2.2; add(new THREE.BoxGeometry(.6, 2.7, .6), 0, s, t, 1.35, 0, 0, 0, gran); addSolid(s, t, .45);
+      const tx = canvasTex(64, 288, (x, w, h) => { x.fillStyle = '#55524e'; x.fillRect(0, 0, w, h); x.fillStyle = '#d9d4c8'; x.beginPath(); x.arc(w/2, 26, 16, 0, TAU); x.fill(); x.fillStyle = '#55524e'; x.beginPath(); x.arc(w/2, 26, 11, 0, TAU); x.fill();
+        x.fillStyle = '#e8e3d6'; x.font = 'bold 15px Georgia, serif'; x.textAlign = 'center'; [...nm].forEach((c, i) => x.fillText(c, w*.3, 66 + i*16)); x.fillStyle = 'rgba(232,227,214,.5)'; for (let r = 0; r < 9; r++) x.fillRect(w*.48, 64 + r*14, w*.42, 2); }, false);
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(.56, 2.52), new THREE.MeshStandardMaterial({ map: tx, roughness: .5 })); pl.position.set(...P3(s, t - .305, landH(s, t) + 1.38)); pl.rotation.y = Math.PI; grp.add(pl); });
+    spot(s0 + 6, t - 1.2, 3, '🇺🇸 Veterans Memorial', '🇺🇸 Veterans Memorial', 'Five pillars for the Army, Marines, Navy, Air Force and Coast Guard.'); }
   yield;
   // restrooms (OSM): small block buildings between Wilshire and California, at Idaho, and at the north end
   for (const t of [XST.wilshire - 123, XST.washington - 188, northT(12) + 40]){ const s = parkS(t, 21, 3.4); if (isNaN(s)) continue; hut(s, t, 4.5, 7, 2.8, 0xd8cdb8, 0x6b5a48, 'RESTROOMS'); spot(s + 3.2, t, 2.2, '🚻 Restrooms', '🚻 Restrooms', 'Wash your hands! There are restrooms like these up and down the park'); }
